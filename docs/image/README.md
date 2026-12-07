@@ -7,7 +7,8 @@
 
 - [メンバ関数の棚卸しと矩形領域の処理基盤案](proposals/member-functions-and-views.md):
   v0.6.16 との対応、v0.8 の追加候補、共通 kernel と SIMD の検討。
-  view と矩形 copy / fill の基盤は実装済み。色調補正・filter などは未採用。
+  view と矩形 copy / fill の基盤は実装済み。初期案は grayscale → mosaic → Gaussian の順。
+  色調補正・filter などは未採用。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
 - [stb_image_resize2 の保守](../development/stb-image-resize2.md):

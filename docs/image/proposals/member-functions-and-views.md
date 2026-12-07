@@ -148,7 +148,8 @@ RGBA8 の `Image` メンバとして一律に増やすより、適切な出力�
 
 公開 view の使い方、寿命、コピー、実装経路は [Image ガイド](../README.md) を参照する。
 `ImageView` と `MutableImageView` は Image の左辺値から取得し、局所座標と親の行 stride を持つ。
-`image(rect)` の互換用別名は未採用。旧 ROI の公開フィールドは引き継いでいない。
+領域の取得は `image(rect)` と整数座標・寸法、`Point` / `Size` のオーバーロードで行う。
+旧 ROI の公開フィールドは引き継いでいない。
 
 今後の色調補正・filter は全体 Image と view の両方から同じ kernel に接続する。
 `scaled` / `rotated90` は const view から所有画像を返せる形を検討する。
@@ -205,6 +206,7 @@ destination rectangle を別に渡す処理を用意する案とする。単な�
 
 | 操作 | 第一案・確認点 |
 | --- | --- |
+| grayscale | `Color::grayscale8()` と同じ整数式で格納 RGB を変換し、alpha は保持する。straight / PMA のどちらにも適用でき、alpha 表現の指定は不要とする案 |
 | RGB の色調補正 | alpha 保持を基本に、入力 alpha 表現を明示する設計を決める。PMA に単純な `255 - RGB` や加算をしてよいわけではない |
 | LUT / gamma / posterize | straight RGB に定義する案。PMA 対応は変換と再乗算を kernel 内で融合し、画像全体の往復コピーを避ける。8-bit の往復誤差は残る |
 | blur / scale / warp | 透明境界の色にじみを防ぐ PMA での重み付き処理を基準に検討。格納値の独立 channel filter とは意味を分ける |
@@ -215,8 +217,9 @@ destination rectangle を別に渡す処理を用意する案とする。単な�
 現在の [ImagePixel](../../../Siv3D/include/Siv3D/ImagePixel.hpp) は straight-alpha の
 Source Over を実装している。新画像合成の意味を合わせる場合はこれを基準にし、
 旧 `ImagePainting::Paint/Stamp` を名前だけ復活させない。
-alpha 表現の自動推測や画素ごとの状態判定はしない。明示指定の型・既定値を決めてから
-色を変える最初の API を実装する。既定の stored-byte 処理と linear-light 処理も区別する。
+alpha 表現の自動推測や画素ごとの状態判定はしない。複数画素を混ぜる処理と非線形の
+色調補正では、既存の `IsAlphaPremultiplied` を利用する案を基に、指定と既定値を決める。
+既定の stored-byte 処理と linear-light 処理も区別する。
 
 **重複と出力先。** view の矩形コピーは方向付きの `memmove` を実装済み。
 今後の点処理・合成・近傍 filter は同じ実装を機械的に使わず、必要な source の退避を検討する。
@@ -254,15 +257,63 @@ x86 の SSE / AVX2 と ARM の NEON を個別に評価し、plain の自動 vect
 
 ## 実装の分け方と検証
 
-view と矩形 copy / fill は採用済み。以降を次の単位で進める。
+view と矩形 copy / fill は採用済み。序盤は以下の 3 機能を、一機能ずつ完成させる案とする。
+順序は Siv3D の用途と実装の依存関係からの提案であり、利用頻度を計測した順位ではない。
 
-1. **基本操作**: alpha 契約を決め、negate / grayscale / brighten / LUT 系、
-   mirror / flip / 直角回転、clipped / border、既存 resizer を使う scale / fit。
-   source → destination、in-place、値返し版を同じ演算へまとめる。
-2. **近傍・集計**: box / Gaussian、mosaic、histogram / Otsu、morphology、median。
-   作業領域の再利用と ROI 境界を含めて評価する。合成は alpha 契約の決定後に独立して進める。
-3. **用途別の拡張**: affine / perspective、flood fill、輪郭、bilateral、追加 codec。
-   OpenCV 互換の維持費と Siv3D の用途を機能ごとに比較する。
+### 1. grayscale / grayscaled
+
+- 無効状態の UI、モノクロ演出、二値化の前処理を想定する。
+- `Color::grayscale8()` の `(299 * r + 587 * g + 114 * b) / 1000` と切り捨てを揃え、
+  RGB をその値に置き換える。alpha は保持する。線形光への変換は含めない。
+  格納 RGB の線形な重み付けなので PMA にも直接適用できるが、
+  8-bit での unpremultiply / 再乗算を挟んだ結果との画素一致までは保証しない。
+- `Image` / `MutableImageView` の破壊的版を共通の画素処理に接続する。
+  結果画像版は `Image` / `ImageView` / `MutableImageView` から同じ出力先指定の内部処理を使う。
+  `Image` の右辺値の結果画像版では、既存の記憶領域を再利用する。
+- 全体画像の連続走査と、ROI の行単位走査を用意する。
+  この段階で非整列の開始位置、端数画素、scalar / SIMD の一致を確立する。
+
+### 2. mosaic / mosaiced
+
+- 一部を隠す処理、ピクセル風の演出を想定する。
+  `mosaic(blockSize)` と `mosaic(blockWidth, blockHeight)` を最初の形とする。
+- ブロックは clip 後の view の左上から数え、右端・下端の端数ブロックは実在する画素数で平均する。
+  1×1 ブロックは恒等変換、非正のブロック寸法は何もしない案とする。
+- alpha も含めてブロックを平均し、PMA 入力は格納 RGBA を直接集計する。
+  straight 入力は alpha を重みとして RGB を集計し、結果を straight に戻す案とする。
+  透明画素内の RGB が不透明部分へ混ざるのを避ける。alpha の固定保持は別の仕様であり、初期形には含めない。
+- 入力表現には既存の `IsAlphaPremultiplied` を使い、画像読み込みの既定値に合わせて
+  `Yes` を既定候補とする。画像自体には表現を識別するメタデータがないことを公開契約に記す。
+- 各ブロックを集計してから共通の矩形 fill へ渡す。in-place でも画像全体の退避は不要。
+  集計の桁幅、除算・丸めを定めてから SIMD を評価する。
+
+### 3. gaussianBlur / gaussianBlurred
+
+- 背景ぼかし、発光・影用素材、柔らかい画像効果を想定する。
+  初期 API は `gaussianBlur(radius)` と横・縦の半径指定を基本に検討する。
+- 半径 0 はその軸を処理しない。画像の幅・高さ 1、画像より大きい半径でも境界を定義する。
+  半径から sigma を決める規則と係数の正規化を、v0.6 の出力も比較して確定する。
+  境界方式の既定候補は旧 API と同じ `Reflect_101` とする。
+- view の外側は読まず、view を独立した画像として境界を扱う。
+  親画像の周囲を参照する部分更新は、別の入出力 API の検討事項とする。
+- 水平・垂直の分離畳み込みで実装する。中間結果の精度を保持し、RGBA8 への量子化は最終出力で行う。
+  PMA / straight の指定は mosaic と共通にし、PMA で混合して入力と同じ表現で出力する。
+- 係数生成、境界処理、作業領域、計算 kernel を分ける。
+  まず内部で係数・作業領域を再利用できる形にし、繰り返し呼び出しの測定を基に
+  出力先指定・準備済み係数・workspace の公開形を判断する。
+  view への in-place 書き込みでは、まだ必要な元画素を壊さない処理順を保証する。
+- 大半径で近似方式へ黙って切り替えず、必要なら明示的な高速近似 API を後続で検討する。
+
+### 次の追加候補
+
+この 3 機能の後は、分離 filter の境界・作業領域を使える box `blur`、
+grayscale を使う `threshold`、alpha 表現に依存しない `mirror` / `flip` / `rotate180` を優先候補にする。
+`negate` / `brighten` / LUT 系は alpha の契約を共有して追加する。
+median、morphology、Otsu、任意変換、輪郭、bilateral はその後に機能単位で判断する。
+
+各機能では scalar の参照実装、正しさのテスト、コンパイラの自動 vectorize を確認した上で、
+NEON / SSE / AVX2 の専用経路を評価する。ISA の選択は画像処理呼び出しごとに行い、
+行や画素ごとには繰り返さない。共通化は画素処理・ブロック集計・近傍処理の実際の重なりに限定する。
 
 既存の高速な全体画像処理が回帰しない粒度で移行する。
 
