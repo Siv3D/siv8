@@ -1,0 +1,203 @@
+# Vendored third-party maintenance
+
+This note records non-obvious local patches, build macros, license nuances, and
+update hazards for bundled dependencies other than [GLFW](glfw.md) and
+[Catch2](README.md#catch2). Release versions are tracked in
+[ThirdParty.md](../../ThirdParty.md) and runtime attributions in
+[LicenseList.hpp](../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp).
+
+## Common update checklist
+
+1. Diff the existing bundled files against the exact upstream release recorded
+   in `ThirdParty.md` before replacing anything so local patches are preserved.
+2. Normalize line endings to LF and strip newly introduced trailing whitespace
+   (`git diff --check`).
+3. Update `ThirdParty.md` and verify `LicenseList.hpp` against the bundled
+   headers and upstream license files (check actual copyright notices rather
+   than inferring years from release dates).
+4. If added, removed, or renamed files affect engine targets, update both
+   platform projects and `.filters` (`./macOS/validate-projects.sh`).
+5. Rebuild the engine and test targets together—upstream libraries generally do
+   not guarantee ABI compatibility across releases—and run the library's focused
+   filter followed by the [host test suite](README.md#build-and-test).
+
+## fast_float
+
+- **Location & callers**: Unmodified single-header distribution at
+  [fast_float.h](../../Siv3D/src/ThirdParty/fast_float/fast_float.h), used by
+  [SivParseFloat.cpp](../../Siv3D/src/Siv3D/ParseFloat/SivParseFloat.cpp) and
+  [SivBigFloat.cpp](../../Siv3D/src/Siv3D/BigFloat/SivBigFloat.cpp).
+- **Verification**: Compare the release asset against
+  `python3 script/amalgamate.py > fast_float.h` from an upstream tag checkout
+  (retains all three upstream license notices; `LicenseList.hpp` uses MIT).
+- **Macro invariant**: Leave `FASTFLOAT_ROUNDS_TO_NEAREST` **undefined**. Siv3D
+  does not require the process to keep nearest-even rounding active, and
+  defining the macro removes upstream's runtime rounding-mode check.
+- **Focused tests**: `--test-case=ParseFloat*,BigFloat*`
+  ([Test_ParseFloat.cpp](../../Test/Test_ParseFloat.cpp) tests all four standard
+  rounding modes and restores the FP environment).
+
+## fmt
+
+- **Location**: Subset of headers in
+  [include/ThirdParty/fmt](../../Siv3D/include/ThirdParty/fmt) plus compiled
+  [format.cc](../../Siv3D/src/ThirdParty/fmt/format.cc) and relocated
+  [format-inl.h](../../Siv3D/src/ThirdParty/fmt/format-inl.h) (mapped from
+  upstream `src/format.cc` and `include/fmt/`; optional headers such as
+  `compile.h` and `std.h` are omitted).
+- **Local patch**: Preserve `#include <ThirdParty/fmt/format.h>` in
+  `format-inl.h` in place of upstream `#include "format.h"`.
+- **Focused tests**: `--test-case=FmtExtension*,*Formatter`
+  ([Test_FmtExtension.cpp](../../Test/Test_FmtExtension.cpp) includes the
+  `size_t`-overflow `std::bad_alloc` buffer-preservation regression).
+
+## libcpprime
+
+- **Location & wrapper**:
+  [include/ThirdParty/libcpprime](../../Siv3D/include/ThirdParty/libcpprime)
+  from [sortA0329/libcpprime](https://github.com/sortA0329/libcpprime) (formerly
+  `Rac75116/libcpprime`), wrapped by
+  [IsPrime.hpp](../../Siv3D/include/Siv3D/IsPrime.hpp) and
+  [IsPrime_impl.ipp](../../Siv3D/include/Siv3D/detail/IsPrime_impl.ipp)
+  (`Math::IsPrime` -> `cppr::IsPrimeCompact`, `constexpr bool(uint64) noexcept`,
+  no signed overload).
+- **Subset invariant**: Import only the 7-file compact closure
+  (`IsPrimeCompact.hpp`, `internal/Environment.hpp`,
+  `internal/IsPrimeCommon.hpp`, `internal/Utils.hpp`,
+  `internal/IsPrimeTable10.txt`, `internal/IsPrimeBases32.txt`,
+  `internal/IsPrimeBases64Compact.txt`, plus `LICENSE`). Do **not** switch to
+  upstream's large-table `cppr::IsPrime`. Preserve the wrapper's scoped warning
+  suppression.
+- **Licenses**: Retain all three notices in `LicenseList.hpp`: main MIT, Bradley
+  Berg's algorithm notice, and libdivide's Boost Software License 1.0 (using
+  header-specific copyright end years where they differ from root `LICENSE`).
+- **Focused tests**: `--test-case=IsPrime.*`
+  ([Test_IsPrime.cpp](../../Test/Test_IsPrime.cpp)). On algorithm updates, also
+  verify a deterministic 64-bit spread (strong pseudoprimes, prime squares,
+  32-bit/Montgomery/`UINT64_MAX` boundaries) against an independent reference.
+
+## miniaudio
+
+- **Location & callers**:
+  [src/ThirdParty/miniaudio](../../Siv3D/src/ThirdParty/miniaudio), compiled as
+  C via `miniaudio.c` (`MINIAUDIO_IMPLEMENTATION`) with no local patches or
+  feature/backend overrides. Owned by
+  [CAudio.cpp](../../Siv3D/src/Siv3D/Audio/CAudio.cpp) and used by
+  [SivMicrophoneInfo.cpp](../../Siv3D/src/Siv3D/MicrophoneInfo/SivMicrophoneInfo.cpp)
+  (Wave codec tests do not exercise miniaudio).
+- **License**: Siv3D uses the **MIT-0** (MIT No Attribution) option. Check the
+  copyright year in `miniaudio.h`'s license footer directly (upstream's separate
+  `LICENSE` file can lag) and do not replace MIT-0 with attribution-requiring MIT.
+- **Focused tests**: `--test-case=Miniaudio*`
+  ([Test_Miniaudio.cpp](../../Test/Test_Miniaudio.cpp), null-backend in-memory
+  lifecycle, channel maps, and volume smoothing).
+
+## nanoflann
+
+- **Location & wrapper**: Unmodified single header at
+  [nanoflann.hpp](../../Siv3D/include/ThirdParty/nanoflann/nanoflann.hpp),
+  wrapped by [KDTree.hpp](../../Siv3D/include/Siv3D/KDTree.hpp) and
+  [KDTree.ipp](../../Siv3D/include/Siv3D/detail/KDTree.ipp)
+  (`KDTreeSingleIndexAdaptor` + `L2_Simple_Adaptor`, with MSVC warning
+  suppression in the wrapper).
+- **Adapter contract**: Custom Siv3D result adapters depend on `DistanceType`,
+  `IndexType`, `worstDist()`, `sort()`, and upstream's search loop filtering by
+  `dist < worstDist()` before calling `addPoint()`. Keep squared-distance
+  outputs and the explicit tree argument to `freeIndex()` / `usedMemory()`
+  (`usedMemory()` need not report zero after releasing nodes).
+- **Focused tests**: `--test-case=KDTree.*`
+  ([Test_KDTree.cpp](../../Test/Test_KDTree.cpp)).
+
+## Parallel Hashmap
+
+- **Location & aliases**: Eight headers under
+  [include/ThirdParty/parallel_hashmap](../../Siv3D/include/ThirdParty/parallel_hashmap),
+  aliased directly by [HashMap.hpp](../../Siv3D/include/Siv3D/HashMap.hpp),
+  [HashSet.hpp](../../Siv3D/include/Siv3D/HashSet.hpp),
+  [BTreeMap.hpp](../../Siv3D/include/Siv3D/BTreeMap.hpp), and
+  [BTreeSet.hpp](../../Siv3D/include/Siv3D/BTreeSet.hpp) with Siv3D's
+  transparent string hash/equality defaults.
+- **Local patch & macros**: In `phmap_bits.h`, preserve braced statements in
+  `CountLeadingZeros64Slow` and `CountLeadingZeros32Slow` (replacing upstream
+  comma-expression statements). Preserve the public wrappers' temporary
+  `PHMAP_HAVE_SSE2` / `PHMAP_HAVE_SSSE3` definitions on SSE hosts. Audit
+  `phmap::priv` changes on updates, and never rely on hash iteration order
+  (`phmap_dump` / `phmap_load` are unused).
+- **Licenses**: Check both Apache 2.0 entries in `LicenseList.hpp` (Gregory
+  Popovitch and the Abseil authors).
+- **Focused tests**: `--test-case=ParallelHashmap.*,AssetHandleManager.*`
+  ([Test_ParallelHashmap.cpp](../../Test/Test_ParallelHashmap.cpp); check spare
+  capacity before absent-key lookup in rehash regressions so a full-table bug
+  cannot hang).
+
+## polylabel
+
+- **Pinned release**:
+  [polylabel.hpp](../../Siv3D/src/ThirdParty/mapbox/polylabel.hpp) from
+  `mapbox/polylabel` **v2.0.1**, called by
+  [SivGeometry2D_PoleOfInaccessibility.cpp](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PoleOfInaccessibility.cpp)
+  (`mapbox::polylabel<double>` on outer ring). Upstream removed the C++ header
+  after v2.0.1 ([PR #124](https://github.com/mapbox/polylabel/pull/124)); v2.1.0+
+  is JavaScript-only, so do not advance `ThirdParty.md` to JS releases.
+- **Local patch**: The four geometry includes use
+  `<ThirdParty/mapbox/geometry/...>` (separately versioned `geometry.hpp`).
+  Preserve ISC 2016 Mapbox attribution in `LicenseList.hpp`.
+
+## simdutf
+
+- **Location & callers**: Official `simdutf.h` and `simdutf.cpp` amalgamations in
+  [src/ThirdParty/simdutf](../../Siv3D/src/ThirdParty/simdutf), used by
+  [SivUnicode.cpp](../../Siv3D/src/Siv3D/Unicode/SivUnicode.cpp) and
+  [SivBase64Value.cpp](../../Siv3D/src/Siv3D/Base64Value/SivBase64Value.cpp).
+- **Build & wrapper rules**: No local macros override runtime CPU dispatch;
+  Xcode suppresses `-Wunused-function` on `simdutf.cpp` only. Preserve
+  conversion failure handling and code-unit error offsets. In
+  [Test_Base64Value.cpp](../../Test/Test_Base64Value.cpp), output write guards
+  start at the actual decoded length while allocation satisfies
+  `getMaxBinarySize()` (catching extra writes on whitespace inputs).
+- **License**: MIT option; retain embedded third-party notices in both files and
+  `LicenseList.hpp`.
+- **Focused tests**: `--test-case=Unicode.*,UnicodeConverter.*,Base64Value*`.
+
+## stb_image_resize2
+
+- **Location & callers**:
+  [stb_image_resize2.h](../../Siv3D/src/ThirdParty/stb/stb_image_resize2.h) from
+  [nothings/stb_image_resize](https://github.com/nothings/stb_image_resize) (not
+  `nothings/stb/deprecated/`; record the exact commit hash when untagged).
+  [SivImageProcessing.cpp](../../Siv3D/src/Siv3D/ImageProcessing/SivImageProcessing.cpp)
+  defines `STB_IMAGE_RESIZE_IMPLEMENTATION` once (`STBIR_RGBA_PM`,
+  `STBIR_TYPE_UINT8`, `STBIR_EDGE_CLAMP`, `STBIR_FILTER_DEFAULT` = Catmull-Rom
+  enlarge / Mitchell reduce), also used by
+  [BCnEncoder.cpp](../../Siv3D/src/Siv3D/ImageFormat/BCn/BCnEncoder.cpp) for
+  mipmaps.
+- **Local data-race patch**: Until upstream resolves
+  [issue #3](https://github.com/nothings/stb_image_resize/issues/3), remove the
+  unused file-scope `stbir__chose_vertical_first` definition and its assignment
+  in `stbir__should_do_vertical_first` so concurrent resizes do not race.
+- **Update verification**: `LicenseList.hpp` displays the MIT option. Coefficient
+  or order changes (as in v2.50) can shift output pixels and BCn mipmap bytes:
+  compare old vs. new outputs across odd/1px/PMA/mipmap inputs before updating
+  goldens, and verify concurrent resizes under ThreadSanitizer (`-O0`) in an
+  external harness.
+- **Focused tests**: `--test-case=ImageProcessing.*,BCnEncoder.*,BCnDecoder.*`.
+
+## Wuffs
+
+- **Location & version**:
+  [wuffs-v0.4.h](../../Siv3D/src/ThirdParty/wuffs/wuffs-v0.4.h), copied
+  unmodified from upstream `release/c/wuffs-v0.4.c` (renamed locally to `.h`;
+  read `WUFFS_VERSION_STRING` inside the file for the exact alpha version, and
+  never substitute `wuffs-unsupported-snapshot.c` or rewrite version macros).
+- **Integration invariants**: Confine compilation to static functions inside
+  [WuffsCodecs.cpp](../../Siv3D/src/ThirdParty/wuffs/WuffsCodecs.cpp). Preserve
+  its module selection (`BASE`, `ADLER32`, `CRC32`, `DEFLATE`, `ZLIB`, `GIF`,
+  `PNG`), `RGBA_NONPREMUL` destination allowlist, MSVC x64 `V2` setting (`V3` is
+  not enabled), and wrapper-owned APNG probing, interlace rejection, input
+  refill, memory limits, disposal/compositing, and error mapping. Static PNG
+  decoding uses libpng, not Wuffs.
+- **License**: MIT option; preserve both the generated file's notice and the
+  root license copyright year.
+- **Focused tests**:
+  `--test-case=GIFDecoder,PNGDecoder animated image info,*AnimatedImage*`
+  ([Test_AnimatedImage.cpp](../../Test/Test_AnimatedImage.cpp)).

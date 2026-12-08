@@ -1,108 +1,54 @@
 # Geometry2D
 
-API contracts live in the public headers, including
-[Raycast](../../Siv3D/include/Siv3D/Geometry2D/Raycast.hpp),
-[distance queries](../../Siv3D/include/Siv3D/Geometry2D/Distance.hpp), and
-[boundary distance queries](../../Siv3D/include/Siv3D/Geometry2D/SignedDistance.hpp).
+Public contracts live in the headers, including
+[Raycast.hpp](../../Siv3D/include/Siv3D/Geometry2D/Raycast.hpp),
+[Distance.hpp](../../Siv3D/include/Siv3D/Geometry2D/Distance.hpp), and
+[SignedDistance.hpp](../../Siv3D/include/Siv3D/Geometry2D/SignedDistance.hpp).
 
-## Image writing
-
-[Writing 2D shapes to Image](image-writing.md) covers compositing, the CPU/GPU
-API inventory, validation, and reproducible performance measurements.
-
-## Drawing extension proposals
-
-[Drawing extensions](proposals/drawing-extensions.md) describes potential style,
-arrow, shape-generation and path APIs, their uses, design questions and evaluation
-criteria. Variable-width strokes depend on experience from Trail development.
-These proposals are unadopted; their release scope and implementation schedule are undecided.
-
-## Dashed curves, paths and arcs
-
-[Dashed drawing](dashed-drawing.md) covers `draw(LineStyle, ...)` and Circle/Ellipse
-`drawArc(LineStyle, ...)`, `RoundRect::drawFrame(LineStyle, ...)`, fitted closed
-contours, phase settings, and the
-accepted corner/overlap limits. It links the
-public-API manual program, tests, and submission benchmark.
-
-## Spline paths
-
-[Spline paths](splines.md) explains reusable curves, distance-based movement,
-ownership, drawing buffers, and the interactive gallery for `Spline2D` and
-`Spline2DMeasure`.
-
-## Bezier drawing
-
-[Curve drawing](bezier-drawing.md) explains single-ended and double-headed arrows for Bezier, circle arcs, LineString,
-and Spline2D, quality units, segment
-budgets, transform handling, and the density placement shared by Bezier2,
-Bezier3, Spline2D, and Bezier Image writing. It
-records the comparison with recursive subdivision and Wang's formula and links
-to the reproducible renderer gallery and benchmarks.
-
-## Rounded shape drawing
-
-[Drawing tessellation budgets](rounded-drawing.md) compares circle, ellipse,
-rounded-rectangle, cap, join, texture, and shadow paths against Circle's bounded
-drawing cost. It distinguishes GPU subdivision from arc-length calculations,
-records short-dash findings, and explains SuperEllipse's private tessellator.
-It also covers [direct independent-corner fills and frames](rounded-drawing.md#independent-corner-rectangles)
-and [rounded speech balloons](rounded-drawing.md#rounded-speech-balloons).
-
-## Crescents, lenses and teardrops
-
-[Circular shape drawing](circular-shapes.md) covers direct Circle fills, stored
-Shape2D geometry including symmetric lenses, Polygon conversion, shared construction
-and the visual gallery.
+- [Writing 2D shapes to Image](image-writing.md): CPU rasterization, compositing,
+  CPU/GPU differences, and profiling conclusions.
+- [Dashed drawing](dashed-drawing.md): `LineStyle` on paths, curves, arcs, and
+  `RoundRect` frames, perimeter period fitting, and corner/seam limits.
+- [Spline paths](splines.md): `Spline2D` and `Spline2DMeasure` ownership,
+  arc-length inversion, and outline caching.
+- [Bezier and Spline drawing](bezier-drawing.md): density tessellation, curved
+  and double-headed arrows, algorithm tradeoffs, and spline integration costs.
+- [Rounded drawing tessellation](rounded-drawing.md): `252`-interval reference
+  budgets, [independent-corner rectangles](rounded-drawing.md#independent-corner-rectangles),
+  [rounded speech balloons](rounded-drawing.md#rounded-speech-balloons), ellipse
+  dash length caches, and `SuperEllipse` octant subdivision.
+- [Crescents, lenses, and teardrops](circular-shapes.md): direct `Circle` fills,
+  `Shape2D` builders, and cancellation-free boundary construction.
+- [Drawing extension proposals](proposals/drawing-extensions.md): unadopted
+  style, arrow, shape-generation, variable-width trail, and compound-path designs.
 
 ## Continuing a ray after contact
 
-Use `Raycast(ray, shape, minDistance, maxDistance)` to continue searching the same
-target beyond a previous contact. Distances remain relative to the original ray
-origin. Choose the excluded distance from the application's coordinate scale and
-smallest relevant feature; there is no universal safe offset.
+`Raycast(ray, shape, minDistance, maxDistance)` continues searching the same
+target beyond a prior hit while keeping all distances relative to the original
+`ray.origin` (see [RaycastContinuation.md](../../Test/Manual/RaycastContinuation.md)
+and [Test_Geometry2D_Raycast.cpp](../../Test/Test_Geometry2D_Raycast.cpp)):
 
-The [continuation diagnostic](../../Test/Manual/RaycastContinuation.md) compares
-this form with unchanged origins, displaced origins, and one-representable-step
-moves. It covers reflections, holes, concave shapes, separated and point-touching
-members, sliding, and changes of numerical scale. Automated boundary and range
-cases are in [Test_Geometry2D_Raycast.cpp](../../Test/Test_Geometry2D_Raycast.cpp).
-
-A positive lower bound lets a reflected ray reach another boundary of the same
-Polygon or MultiPolygon, but also excludes other geometry in that interval.
-Discarding the first result or ignoring the entire target cannot retrieve those
-later boundaries. Unlike displacing the origin, a lower bound does not relocate
-the ray or change the distance budget. Charge each returned distance to the
-remaining travel budget, and bound the number of contacts processed per update.
-
-Range selection is not a collision-response policy. Sliding along a straight edge
-still intersects an interval of that edge. At corners or point-touching members,
-reflecting against one returned normal can leave a container or enter another
-member. Applications must choose their allowed movement region and response to
-simultaneous contacts; an iteration cap alone does not resolve them.
-
-Numerical hit positions can lie slightly off a boundary, so restarting may yield
-zero, a tiny positive distance, or no immediate hit. Normal displacement requires
-choosing the allowed side (container interior versus solid obstacle exterior),
-and a tangent displacement can remain in a curve's contact band. See the diagnostic
-for examples rather than treating one displacement size as a general solution.
+- Choose `minDistance` from the scene's coordinate scale and smallest relevant
+  feature; there is no universal safe epsilon.
+- A positive `minDistance` reaches later boundaries of the same `Polygon` or
+  `MultiPolygon` without relocating `ray.origin` or altering the travel budget,
+  but it also skips other geometry inside `[0, minDistance)`. Charge each hit to
+  the remaining travel budget and cap contacts per update.
+- Numerical hit coordinates can sit slightly off a boundary (restarting can
+  yield `0`, a tiny positive hit, or a miss). Normal displacement requires
+  knowing which side is valid (container interior vs. obstacle exterior), and
+  tangent displacement can stay inside a curved boundary's contact band.
+- Range filtering is not collision response: sliding along an edge still
+  intersects that edge, and reflecting against only one normal at a corner or
+  touching vertex can exit a container or enter an adjacent obstacle.
 
 ## Reflection and sliding
 
-The [reflection and sliding example](../../Test/Manual/RaycastResponse.md) moves a
-point among stationary axis-aligned rectangular walls. It demonstrates corner
-reflection, tangential motion, point-touching obstacles, thin walls, and a bounded
-contact loop. It is separate from the numerical query diagnostic above.
-
-For this movement policy, query from distance zero and use the known rectangle
-faces to decide whether the point would enter a wall. Collect all simultaneous
-blocking faces before changing velocity: reflect every blocked component, or
-remove it for sliding. Departing and tangent contacts with a convex rectangle can
-be skipped for the current straight segment. Recheck all walls after changing
-direction so a different wall at the same position remains visible.
-
-The sample accounts for elapsed time at every hit, keeps the last contact position
-when the iteration budget is exhausted, and exposes unused time. Its rectangle-specific contact logic
-and scene tolerance should not be copied unchanged to arbitrary polygons, curved
-surfaces, or bodies with radius. The manual defines those limits and the chosen
-behavior at a blocked touching vertex.
+[RaycastResponse.md](../../Test/Manual/RaycastResponse.md) demonstrates bounded
+point motion against axis-aligned rectangles: query from distance `0`, collect
+**all** simultaneous blocking faces before updating velocity (reflecting every
+blocked axis for bounce, or zeroing it for slide), skip departing/tangent convex
+contacts on the current segment, and recheck all walls after each direction
+change. Do not copy its rectangle-specific face logic verbatim to arbitrary
+polygons, curves, or finite-radius bodies.

@@ -1,8 +1,9 @@
 # Documentation
 
-Durable usage guides and development notes are organized by subject. API contracts
-live in the public headers; executable tests and their expected results live in
-Test. Unfinished work is tracked in [TODO](../TODO.md).
+Internal design notes and engineering guides for implementation agents and
+maintainers are organized by subject. Public API contracts live in the public
+headers; executable tests and their expected results live in `Test/`; unfinished
+work is tracked in [TODO](../TODO.md).
 
 - [Development](development/README.md): repository workflow, documentation ownership, and validation.
 - [Array](array/README.md): sequence operations, Array-like owners and views, allocators, and migration.

@@ -11,7 +11,7 @@
   色調補正・filter などは未採用。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
-- [stb_image_resize2 の保守](../development/stb-image-resize2.md):
+- [stb_image_resize2 の保守](../development/third-party.md#stb_image_resize2):
   `ImageProcessing::Resize` と mipmap 生成に使う実装。
 
 現行実装の確認先は [Image.ipp](../../Siv3D/include/Siv3D/detail/Image.ipp)、
