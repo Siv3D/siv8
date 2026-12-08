@@ -48,10 +48,10 @@ namespace s3d
 		: m_string(first, last) {}
 
 	constexpr String::String(const StringViewLike auto& s)
-		: m_string(s) {}
+		: m_string(static_cast<StringView>(s).view()) {}
 
 	constexpr String::String(const StringViewLike auto& s, const size_type pos, const size_type count)
-		: m_string(s, pos, count) {}
+		: m_string(static_cast<StringView>(s).view(), pos, count) {}
 
 	template <class Range>
 		requires Concept::ContainerCompatibleRange<String::value_type, Range>
@@ -102,7 +102,7 @@ namespace s3d
 
 	constexpr String& String::operator =(const StringViewLike auto& s)
 	{
-		m_string = s;
+		m_string = static_cast<StringView>(s).view();
 		return *this;
 	}
 
@@ -181,13 +181,13 @@ namespace s3d
 
 	constexpr String& String::assign(const StringViewLike auto& s) &
 	{
-		m_string.assign(s);
+		m_string.assign(static_cast<StringView>(s).view());
 		return *this;
 	}
 
 	constexpr String& String::assign(const StringViewLike auto& s, const size_type pos, const size_type count) &
 	{
-		m_string.assign(s, pos, count);
+		m_string.assign(static_cast<StringView>(s).view(), pos, count);
 		return *this;
 	}
 
@@ -757,13 +757,13 @@ namespace s3d
 
 	constexpr String& String::insert(const size_type offset, const StringViewLike auto& s) &
 	{
-		m_string.insert(offset, s);
+		m_string.insert(offset, static_cast<StringView>(s).view());
 		return *this;
 	}
 
 	constexpr String& String::insert(const size_type offset, const StringViewLike auto& s, const size_type offset2, const size_type count) &
 	{
-		m_string.insert(offset, s, offset2, count);
+		m_string.insert(offset, static_cast<StringView>(s).view(), offset2, count);
 		return *this;
 	}
 
@@ -1058,13 +1058,13 @@ namespace s3d
 
 	constexpr String& String::append(const StringViewLike auto& s) &
 	{
-		m_string.append(s);
+		m_string.append(static_cast<StringView>(s).view());
 		return *this;
 	}
 
 	constexpr String& String::append(const StringViewLike auto& s, const size_type pos, const size_type count) &
 	{
-		m_string.append(s, pos, count);
+		m_string.append(static_cast<StringView>(s).view(), pos, count);
 		return *this;
 	}
 
@@ -1194,7 +1194,7 @@ namespace s3d
 
 	constexpr String& String::operator +=(const StringViewLike auto& s) &
 	{
-		m_string.append(s);
+		m_string.append(static_cast<StringView>(s).view());
 		return *this;
 	}
 
@@ -1260,7 +1260,7 @@ namespace s3d
 
 	constexpr String& String::replace(const_iterator first, const_iterator last, const StringViewLike auto& s) &
 	{
-		m_string.replace(first, last, s);
+		m_string.replace(first, last, static_cast<StringView>(s).view());
 		return *this;
 	}
 
@@ -1279,7 +1279,7 @@ namespace s3d
 
 	constexpr String& String::replace(const size_type pos, const size_type count, const StringViewLike auto& s) &
 	{
-		m_string.replace(pos, count, s);
+		m_string.replace(pos, count, static_cast<StringView>(s).view());
 		return *this;
 	}
 
@@ -1383,7 +1383,7 @@ namespace s3d
 
 	constexpr String::size_type String::find(const StringViewLike auto& s, const size_type offset) const noexcept
 	{
-		return m_string.find(s, offset);
+		return m_string.find(static_cast<StringView>(s).view(), offset);
 	}
 
 	constexpr String::size_type String::find(const value_type ch, const size_type offset) const noexcept
@@ -1409,7 +1409,7 @@ namespace s3d
 
 	constexpr String::size_type String::rfind(const StringViewLike auto& s, const size_type offset) const noexcept
 	{
-		return m_string.rfind(s, offset);
+		return m_string.rfind(static_cast<StringView>(s).view(), offset);
 	}
 
 	constexpr String::size_type String::rfind(const value_type ch, const size_type offset) const noexcept
@@ -1435,7 +1435,7 @@ namespace s3d
 
 	constexpr String::size_type String::find_first_of(const StringViewLike auto& s, const size_type offset) const noexcept
 	{
-		return m_string.find_first_of(s, offset);
+		return m_string.find_first_of(static_cast<StringView>(s).view(), offset);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1456,7 +1456,7 @@ namespace s3d
 
 	constexpr String::size_type String::find_first_not_of(const StringViewLike auto& s, const size_type offset) const noexcept
 	{
-		return m_string.find_first_not_of(s, offset);
+		return m_string.find_first_not_of(static_cast<StringView>(s).view(), offset);
 	}
 
 	constexpr String::size_type String::find_first_not_of(const value_type ch, const size_type offset) const noexcept
@@ -1482,7 +1482,7 @@ namespace s3d
 
 	constexpr String::size_type String::find_last_of(const StringViewLike auto& s, const size_type offset) const noexcept
 	{
-		return m_string.find_last_of(s, offset);
+		return m_string.find_last_of(static_cast<StringView>(s).view(), offset);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1503,7 +1503,7 @@ namespace s3d
 
 	constexpr String::size_type String::find_last_not_of(const StringViewLike auto& s, size_type const offset) const noexcept
 	{
-		return m_string.find_last_not_of(s, offset);
+		return m_string.find_last_not_of(static_cast<StringView>(s).view(), offset);
 	}
 
 	constexpr String::size_type String::find_last_not_of(const value_type ch, const size_type offset) const noexcept
@@ -1529,7 +1529,7 @@ namespace s3d
 
 	constexpr int32 String::compare(const StringViewLike auto& s) const noexcept
 	{
-		return m_string.compare(s);
+		return m_string.compare(static_cast<StringView>(s).view());
 	}
 
 	////////////////////////////////////////////////////////////////

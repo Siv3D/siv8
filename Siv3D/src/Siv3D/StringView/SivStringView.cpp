@@ -515,9 +515,32 @@ namespace s3d
 
 	Array<String> StringView::split(const value_type ch) const
 	{
-		auto split_views = m_view | std::views::split(ch) | std::views::transform([](auto&& part) { return String{ part.begin(), part.end() }; });
+		Array<String> result;
 
-		return Array<String>(split_views.begin(), split_views.end());
+		if (m_view.empty())
+		{
+			return result;
+		}
+
+		const size_type count = static_cast<size_type>(std::ranges::count(m_view, ch));
+		result.reserve(count + 1);
+
+		const value_type* const data = m_view.data();
+		const size_type length = m_view.size();
+		size_type start = 0;
+
+		for (size_type i = 0; i < length; ++i)
+		{
+			if (data[i] == ch)
+			{
+				result.emplace_back((data + start), (i - start));
+				start = (i + 1);
+			}
+		}
+
+		result.emplace_back((data + start), (length - start));
+
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -528,9 +551,32 @@ namespace s3d
 
 	Array<StringView> StringView::splitView(const value_type ch) const
 	{
-		auto split_views = m_view | std::views::split(ch) | std::views::transform([](auto&& part) { return StringView{ part }; });
+		Array<StringView> result;
 
-		return Array<StringView>(split_views.begin(), split_views.end());
+		if (m_view.empty())
+		{
+			return result;
+		}
+
+		const size_type count = static_cast<size_type>(std::ranges::count(m_view, ch));
+		result.reserve(count + 1);
+
+		const value_type* const data = m_view.data();
+		const size_type length = m_view.size();
+		size_type start = 0;
+
+		for (size_type i = 0; i < length; ++i)
+		{
+			if (data[i] == ch)
+			{
+				result.emplace_back((data + start), (i - start));
+				start = (i + 1);
+			}
+		}
+
+		result.emplace_back((data + start), (length - start));
+
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -658,7 +704,7 @@ namespace s3d
 		result.reserve(m_view.size());
 
 		StringStableUniqueHelper pred;
-		pred.reserve(m_view.size());
+		pred.reserve(Min<size_t>(m_view.size(), 256));
 
 		std::ranges::copy_if(m_view, std::back_inserter(result), std::ref(pred));
 

@@ -239,4 +239,14 @@ TEST_CASE("StringView.queries_and_text_utilities")
 		== (U"&lt;tag attr=&quot;a&quot; single=&apos;b&apos;&gt;\\&amp;&lt;/tag&gt;"));
 	CHECK((StringView{ U"ab\r\ncde" }.layout(2)) == (U"ab\ncd\ne"));
 	CHECK((StringView{ U"abc" }.layout(0)) == (U"a\nb\nc"));
+
+	CHECK(StringView{ U"" }.split(U',').isEmpty());
+	CHECK(StringView{ U"" }.splitView(U',').isEmpty());
+	CHECK((StringView{ U"," }.split(U',')) == (Array<String>{ U"", U"" }));
+	CHECK((StringView{ U"," }.splitView(U',')) == (Array<StringView>{ U"", U"" }));
+	CHECK((StringView{ U"a,b," }.split(U',')) == (Array<String>{ U"a", U"b", U"" }));
+	CHECK((StringView{ U"a,b," }.splitView(U',')) == (Array<StringView>{ U"a", U"b", U"" }));
+	CHECK((StringView{ U"abc" }.split(U',')) == (Array<String>{ U"abc" }));
+	CHECK((StringView{ U"abc" }.splitView(U',')) == (Array<StringView>{ U"abc" }));
+	CHECK((StringView{ U"abracadabra" }.stable_uniqued()) == (U"abrcd"));
 }

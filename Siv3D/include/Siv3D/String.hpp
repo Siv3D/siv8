@@ -26,7 +26,10 @@ namespace s3d
 	class Array;
 
 	template <class Type>
-	concept StringViewLike = (std::is_convertible_v<const Type&, std::u32string_view> && (not std::is_convertible_v<const Type&, const char32*>));
+	concept StringViewLike = (
+		(not std::same_as<std::remove_cvref_t<Type>, String>)
+		&& std::is_convertible_v<const Type&, StringView>
+		&& (not std::is_convertible_v<const Type&, const char32*>));
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -3430,7 +3433,19 @@ namespace s3d
 					return false;
 				}
 
-				return StringView::StringEquals(lhs.m_string.data(), rhs.m_string.data(), length);
+				const char32* const p1 = lhs.m_string.data();
+				const char32* const p2 = rhs.m_string.data();
+
+				if ((length == 0) || (p1 == p2))
+				{
+					return true;
+				}
+
+			# if SIV3D_INTRINSIC(SSE)
+				return StringView::StringEquals(p1, p2, length);
+			# else
+				return (std::memcmp(p1, p2, (length * sizeof(char32))) == 0);
+			# endif
 			}
 		}
 
@@ -3461,7 +3476,18 @@ namespace s3d
 					return false;
 				}
 
-				return StringView::StringEquals(lhs.m_string.data(), rhs, length);
+				const char32* const p1 = lhs.m_string.data();
+
+				if ((length == 0) || (p1 == rhs))
+				{
+					return true;
+				}
+
+			# if SIV3D_INTRINSIC(SSE)
+				return StringView::StringEquals(p1, rhs, length);
+			# else
+				return (std::memcmp(p1, rhs, (length * sizeof(char32))) == 0);
+			# endif
 			}
 		}
 

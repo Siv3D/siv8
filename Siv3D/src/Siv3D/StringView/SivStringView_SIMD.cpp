@@ -22,6 +22,11 @@ namespace s3d
 
 	bool StringView::StringEquals(const char32* s1, const char32* s2, size_t length) noexcept
 	{
+		if ((length == 0) || (s1 == s2))
+		{
+			return true;
+		}
+
 	# if SIV3D_INTRINSIC(SSE)
 
 		const uint32* p1 = reinterpret_cast<const uint32*>(s1);
@@ -54,11 +59,6 @@ namespace s3d
 		return true;
 
 	# else
-
-		if (length == 0)
-		{
-			return true;
-		}
 
 		return (std::memcmp(s1, s2, (length * sizeof(char32))) == 0);
 

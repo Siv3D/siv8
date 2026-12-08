@@ -11,12 +11,15 @@
 
 # include <iostream>
 # include <algorithm>
+# include <cstring>
+# include <functional>
 # include <stdexcept>
 # include <Siv3D/String.hpp>
 # include <Siv3D/Char.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/FormatData.hpp>
 # include <Siv3D/Array.hpp>
+# include <Siv3D/HashSet.hpp>
 # include <Siv3D/RegExp.hpp>
 # include <Siv3D/StringRandom.hpp>
 
@@ -339,12 +342,82 @@ namespace s3d
 
 	String& String::replace(const StringView oldStr, const StringView newStr)&
 	{
+		if (oldStr.isEmpty())
+		{
+			return *this;
+		}
+
+		size_type foundPos = m_string.find(oldStr.view());
+
+		if (foundPos == npos)
+		{
+			return *this;
+		}
+
+		const auto aliasesSelf = [&](const StringView sv) noexcept
+		{
+			if (sv.isEmpty())
+			{
+				return false;
+			}
+
+			const value_type* const bufBegin = m_string.data();
+			const value_type* const bufEnd = (bufBegin + m_string.size());
+			const value_type* const svBegin = sv.data();
+			const value_type* const svEnd = (svBegin + sv.size());
+
+			return std::less<const value_type*>{}(svBegin, bufEnd)
+				&& std::less<const value_type*>{}(bufBegin, svEnd);
+		};
+
+		if ((newStr.size() <= oldStr.size()) && (not aliasesSelf(oldStr)) && (not aliasesSelf(newStr)))
+		{
+			value_type* const data = m_string.data();
+			const size_type oldLen = oldStr.size();
+			const size_type newLen = newStr.size();
+			const size_type totalLen = m_string.size();
+			size_type readPos = foundPos;
+			size_type writePos = foundPos;
+
+			while (foundPos != npos)
+			{
+				const size_type copyLen = (foundPos - readPos);
+
+				if ((0 < copyLen) && (writePos != readPos))
+				{
+					std::memmove((data + writePos), (data + readPos), (copyLen * sizeof(value_type)));
+				}
+
+				writePos += copyLen;
+
+				if (0 < newLen)
+				{
+					std::memcpy((data + writePos), newStr.data(), (newLen * sizeof(value_type)));
+					writePos += newLen;
+				}
+
+				readPos = (foundPos + oldLen);
+				foundPos = m_string.find(oldStr.view(), readPos);
+			}
+
+			const size_type tailLen = (totalLen - readPos);
+
+			if ((0 < tailLen) && (writePos != readPos))
+			{
+				std::memmove((data + writePos), (data + readPos), (tailLen * sizeof(value_type)));
+			}
+
+			writePos += tailLen;
+			m_string.resize(writePos);
+			return *this;
+		}
+
 		return (*this = replaced(oldStr, newStr));
 	}
 
 	String String::replace(const StringView oldStr, const StringView newStr)&&
 	{
-		return replaced(oldStr, newStr);
+		return std::move(replace(oldStr, newStr));
 	}
 
 	String String::replaced(const StringView oldStr, const StringView newStr) const&
@@ -837,12 +910,38 @@ namespace s3d
 
 	String& String::stable_unique() &
 	{
-		return (*this = stable_uniqued());
+		if (m_string.size() <= 1)
+		{
+			return *this;
+		}
+
+		HashSet<value_type> seen;
+		seen.reserve(Min<size_t>(m_string.size(), 256));
+
+		size_type writePos = 0;
+
+		for (size_type readPos = 0; readPos < m_string.size(); ++readPos)
+		{
+			const value_type ch = m_string[readPos];
+
+			if (seen.insert(ch).second)
+			{
+				if (writePos != readPos)
+				{
+					m_string[writePos] = ch;
+				}
+
+				++writePos;
+			}
+		}
+
+		m_string.resize(writePos);
+		return *this;
 	}
 
 	String String::stable_unique() &&
 	{
-		return stable_uniqued();
+		return std::move(stable_unique());
 	}
 
 	String String::stable_uniqued() const

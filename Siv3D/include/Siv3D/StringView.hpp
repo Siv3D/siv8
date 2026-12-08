@@ -11,6 +11,7 @@
 
 # pragma once
 # include <cassert>
+# include <cstring>
 # include <optional>
 # include <ranges>
 # include <string_view>
@@ -1762,7 +1763,19 @@ namespace s3d
 					return false;
 				}
 
-				return StringView::StringEquals(lhs.m_view.data(), rhs.m_view.data(), length);
+				const char32* const p1 = lhs.m_view.data();
+				const char32* const p2 = rhs.m_view.data();
+
+				if ((length == 0) || (p1 == p2))
+				{
+					return true;
+				}
+
+			# if SIV3D_INTRINSIC(SSE)
+				return StringView::StringEquals(p1, p2, length);
+			# else
+				return (std::memcmp(p1, p2, (length * sizeof(char32))) == 0);
+			# endif
 			}
 		}
 

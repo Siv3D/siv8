@@ -534,3 +534,64 @@ TEST_CASE("String.trimmedView_erase_and_fill")
 	CHECK((firstTarget) == (U"cdab_cd"));
 	CHECK_FALSE(firstTarget.erase_first_if([](char32 ch) { return ch == U'!'; }));
 }
+
+TEST_CASE("String.replace_stable_unique_and_StringViewLike")
+{
+	// In-place replace preserves storage when unmatched or newStr.size() <= oldStr.size()
+	String s = U"abc--abc--abc";
+	s.reserve(128);
+	const auto storage = s.data();
+	s.replace(U"ZZZ", U"Y");
+	CHECK((s) == (U"abc--abc--abc"));
+	CHECK((s.data()) == (storage));
+	s.replace(U"abc", U"XYZ");
+	CHECK((s) == (U"XYZ--XYZ--XYZ"));
+	CHECK((s.data()) == (storage));
+	s.replace(U"XYZ", U"k");
+	CHECK((s) == (U"k--k--k"));
+	CHECK((s.data()) == (storage));
+	s.replace(U"--", U"");
+	CHECK((s) == (U"kkk"));
+	CHECK((s.data()) == (storage));
+
+	// Self-aliasing replace must stay safe
+	String aliased = U"ababcc";
+	aliased.replace(aliased.subview(0, 2), aliased.subview(4, 2));
+	CHECK((aliased) == (U"cccccc"));
+	String aliasedShrink = U"abcabc";
+	aliasedShrink.replace(U"abc", aliasedShrink.subview(0, 1));
+	CHECK((aliasedShrink) == (U"aa"));
+
+	// Rvalue replace reuses storage
+	String rv = U"foo_bar_foo";
+	rv.reserve(128);
+	const auto rvStorage = rv.data();
+	auto rvResult = std::move(rv).replace(U"foo", U"x");
+	CHECK((rvResult) == (U"x_bar_x"));
+	CHECK((rvResult.data()) == (rvStorage));
+
+	// In-place stable_unique preserves storage
+	String dup = U"abracadabra_abracadabra";
+	dup.reserve(128);
+	const auto dupStorage = dup.data();
+	dup.stable_unique();
+	CHECK((dup) == (U"abrcd_"));
+	CHECK((dup.data()) == (dupStorage));
+
+	// StringViewLike accepts Siv3D types convertible to StringView
+	struct SivViewAdapter
+	{
+		StringView sv;
+		constexpr operator StringView() const noexcept { return sv; }
+	};
+	static_assert(StringViewLike<SivViewAdapter>);
+	constexpr SivViewAdapter adapter{ U"Siv3D" };
+	String adapted{ adapter };
+	CHECK((adapted) == (U"Siv3D"));
+	adapted.append(SivViewAdapter{ U"_v8" });
+	CHECK((adapted) == (U"Siv3D_v8"));
+	adapted += SivViewAdapter{ U"!" };
+	CHECK((adapted) == (U"Siv3D_v8!"));
+	CHECK((adapted.find(SivViewAdapter{ U"v8" })) == (size_t{ 6 }));
+	CHECK((adapted.compare(SivViewAdapter{ U"Siv3D_v8!" })) == (0));
+}
