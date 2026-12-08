@@ -15,7 +15,6 @@
 # include <ranges>
 # include <span>
 # include <string>
-# include <version>
 # include "Concepts.hpp"
 # include "RangeConcepts.hpp"
 # include "StringView.hpp"
@@ -1073,7 +1072,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 先頭の文字を削除します。
-		constexpr void pop_front();
+		/// @pre `not empty()`
+		constexpr void pop_front() noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1084,7 +1084,7 @@ namespace s3d
 		/// @brief 先頭の n 文字を削除します。
 		/// @remark n が現在の文字数より大きい場合は空の文字列にします。
 		/// @param n 削除する文字数
-		constexpr void pop_front_N(size_type n);
+		constexpr void pop_front_N(size_type n) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1093,6 +1093,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 末尾の文字を削除します。
+		/// @pre `not empty()`
 		constexpr void pop_back() noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -1816,6 +1817,7 @@ namespace s3d
 		/// @brief 部分配列を指す span を返します。
 		/// @param pos 部分配列の開始位置
 		/// @param count 部分配列の要素数
+		/// @pre `pos <= size()` かつ `count <= (size() - pos)`
 		/// @return 部分配列を指す span
 		[[nodiscard]]
 		constexpr std::span<value_type> subspan(size_type pos, size_type count) & noexcept SIV3D_LIFETIMEBOUND;
@@ -1823,6 +1825,7 @@ namespace s3d
 		/// @brief 部分配列を指す span を返します。
 		/// @param pos 部分配列の開始位置
 		/// @param count 部分配列の要素数
+		/// @pre `pos <= size()` かつ `count <= (size() - pos)`
 		/// @return 部分配列を指す span
 		[[nodiscard]]
 		constexpr std::span<const value_type> subspan(size_type pos, size_type count) const& noexcept SIV3D_LIFETIMEBOUND;

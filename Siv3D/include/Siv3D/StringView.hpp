@@ -19,7 +19,6 @@
 # include "Hash.hpp"
 # include "Utility.hpp"
 # include "FunctionRef.hpp"
-# include "PredefinedNamedParameter.hpp"
 
 namespace s3d
 {
@@ -242,8 +241,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 先頭の要素への参照を返します。
+		/// @pre `not empty()`
 		/// @return 先頭の要素への参照
-		/// @remark `[0]` と同じです。空の文字列ビューに対しては使えません。
+		/// @remark `[0]` と同じです。
 		[[nodiscard]]
 		constexpr const_reference front() const noexcept;
 
@@ -254,8 +254,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 末尾の要素への参照を返します。
+		/// @pre `not empty()`
 		/// @return 末尾の要素への参照
-		/// @remark `[size() - 1]` と同じです。空の文字列ビューに対しては使えません。
+		/// @remark `[size() - 1]` と同じです。
 		[[nodiscard]]
 		constexpr const_reference back() const noexcept;
 
@@ -393,6 +394,7 @@ namespace s3d
 
 		/// @brief 文字列ビューの先頭から指定した文字数を削除します。
 		/// @param n 削除する文字数
+		/// @pre `n <= size()`
 		constexpr void remove_prefix(size_type n) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -403,6 +405,7 @@ namespace s3d
 
 		/// @brief 文字列ビューの末尾から指定した文字数を削除します。
 		/// @param n 削除する文字数
+		/// @pre `n <= size()`
 		constexpr void remove_suffix(size_type n) noexcept;
 
 		////////////////////////////////////////////////////////////////

@@ -939,7 +939,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr void String::pop_front()
+	constexpr void String::pop_front() noexcept
 	{
 		m_string.erase(m_string.begin());
 	}
@@ -950,7 +950,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr void String::pop_front_N(const size_type n)
+	constexpr void String::pop_front_N(const size_type n) noexcept
 	{
 		m_string.erase(m_string.begin(), (m_string.begin() + Min(n, m_string.size())));
 	}
