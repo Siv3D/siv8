@@ -78,6 +78,21 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	drop_while
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Fty>
+	constexpr StringView StringView::drop_while(Fty f) const
+		requires std::predicate<Fty&, const value_type&>
+	{
+		const auto it = std::find_if_not(m_view.begin(), m_view.end(), detail::PassFunction(std::forward<Fty>(f)));
+		const size_type offset = static_cast<size_type>(it - m_view.begin());
+		return StringView{ (m_view.data() + offset), (m_view.size() - offset) };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	each
 	//
 	////////////////////////////////////////////////////////////////
@@ -143,6 +158,34 @@ namespace s3d
 		}
 
 		return result;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	find_if
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Fty>
+	constexpr const StringView::value_type* StringView::find_if(Fty f) const
+		requires std::predicate<Fty&, const value_type&>
+	{
+		const auto it = std::find_if(m_view.begin(), m_view.end(), detail::PassFunction(std::forward<Fty>(f)));
+		return (it == m_view.end()) ? nullptr : std::addressof(*it);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	indexOf_if
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Fty>
+	constexpr std::optional<StringView::size_type> StringView::indexOf_if(Fty f) const
+		requires std::predicate<Fty&, const value_type&>
+	{
+		const auto it = std::find_if(m_view.begin(), m_view.end(), detail::PassFunction(std::forward<Fty>(f)));
+		return (it == m_view.end()) ? std::nullopt : std::optional<size_type>{ static_cast<size_type>(it - m_view.begin()) };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -255,39 +298,16 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	tail
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr String StringView::tail(const size_type n) const
-	{
-		const auto k = Min(n, m_view.size());
-		return String((m_view.end() - k), m_view.end());
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	take
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr String StringView::take(const size_type n) const
-	{
-		const auto k = Min(n, m_view.size());
-		return String(m_view.begin(), (m_view.begin() + k));
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	take_while
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <class Fty>
-	String StringView::take_while(Fty f) const
+	constexpr StringView StringView::take_while(Fty f) const
 		requires std::predicate<Fty&, const value_type&>
 	{
-		return String(m_view.begin(), std::find_if_not(m_view.begin(), m_view.end(), detail::PassFunction(std::forward<Fty>(f))));
+		const auto it = std::find_if_not(m_view.begin(), m_view.end(), detail::PassFunction(std::forward<Fty>(f)));
+		return StringView{ m_view.data(), static_cast<size_type>(it - m_view.begin()) };
 	}
 
 	////////////////////////////////////////////////////////////////

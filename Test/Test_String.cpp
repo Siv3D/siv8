@@ -408,6 +408,18 @@ namespace
 		static_assert(not requires(const T&& v) { std::move(v).splitView(U','); });
 		static_assert(not requires(T&& v) { std::move(v).splitLines(); });
 		static_assert(not requires(const T&& v) { std::move(v).splitLines(); });
+		static_assert(not requires(T&& v) { std::move(v).trimmedView(); });
+		static_assert(not requires(const T&& v) { std::move(v).trimmedView(); });
+		static_assert(not requires(T&& v) { std::move(v).trimmedView(U" "); });
+		static_assert(not requires(const T&& v) { std::move(v).trimmedView(U" "); });
+		static_assert(not requires(T&& v) { std::move(v).leftTrimmedView(); });
+		static_assert(not requires(const T&& v) { std::move(v).leftTrimmedView(); });
+		static_assert(not requires(T&& v) { std::move(v).leftTrimmedView(U" "); });
+		static_assert(not requires(const T&& v) { std::move(v).leftTrimmedView(U" "); });
+		static_assert(not requires(T&& v) { std::move(v).rightTrimmedView(); });
+		static_assert(not requires(const T&& v) { std::move(v).rightTrimmedView(); });
+		static_assert(not requires(T&& v) { std::move(v).rightTrimmedView(U" "); });
+		static_assert(not requires(const T&& v) { std::move(v).rightTrimmedView(U" "); });
 		static_assert(not requires(const T& v) { v.map([](char32) {}); });
 	}
 }
@@ -472,4 +484,53 @@ TEST_CASE("String.owning_storage_transfer")
 
 	const String multiline = U"alpha\r\nbeta\rgamma\n";
 	CHECK((multiline.splitLines()) == (Array<StringView>{ U"alpha", U"beta", U"gamma", U"" }));
+}
+
+TEST_CASE("String.trimmedView_erase_and_fill")
+{
+	const String padded = U" \t\u3000hello\u3000\r\n ";
+	const StringView tv = padded.trimmedView();
+	const StringView ltv = padded.leftTrimmedView();
+	const StringView rtv = padded.rightTrimmedView();
+	CHECK((tv) == (U"\u3000hello\u3000"));
+	CHECK((tv.data()) == (padded.data() + 2));
+	CHECK((ltv) == (U"\u3000hello\u3000\r\n "));
+	CHECK((ltv.data()) == (padded.data() + 2));
+	CHECK((rtv) == (U" \t\u3000hello\u3000"));
+	CHECK((rtv.data()) == (padded.data()));
+	CHECK((padded.trimmed()) == (tv));
+
+	const String customPadded = U"--==Siv3D==--";
+	CHECK((customPadded.trimmedView(U"-=")) == (U"Siv3D"));
+	CHECK((customPadded.trimmedView(U"-=").data()) == (customPadded.data() + 4));
+	CHECK((customPadded.leftTrimmedView(U"-=")) == (U"Siv3D==--"));
+	CHECK((customPadded.rightTrimmedView(U"-=")) == (U"--==Siv3D"));
+
+	String filled(5, U'a');
+	CHECK((&(filled.fill(U'b'))) == (&filled));
+	CHECK((filled) == (U"bbbbb"));
+	filled.reserve(64);
+	const auto filledStorage = filled.data();
+	auto movedFilled = std::move(filled).fill(U'c').append(U'!');
+	CHECK((movedFilled) == (U"ccccc!"));
+	CHECK((movedFilled.data()) == (filledStorage));
+
+	String erased = U"abcd";
+	CHECK((&(erased.erase_at(1))) == (&erased));
+	CHECK((erased) == (U"acd"));
+	CHECK_THROWS_AS(erased.erase_at(3), std::out_of_range);
+	CHECK_THROWS_AS((void) String{ U"xy" }.erase_at(2), std::out_of_range);
+	CHECK((String{ U"xyz" }.erase_at(0)) == (U"yz"));
+
+	String firstTarget = U"ab_cd_ab_cd";
+	CHECK(firstTarget.erase_first(U'_'));
+	CHECK((firstTarget) == (U"abcd_ab_cd"));
+	CHECK_FALSE(firstTarget.erase_first(U'?'));
+	CHECK_FALSE(firstTarget.erase_first(U""));
+	CHECK(firstTarget.erase_first(U"ab"));
+	CHECK((firstTarget) == (U"cd_ab_cd"));
+	CHECK_FALSE(firstTarget.erase_first(U"xyz"));
+	CHECK(firstTarget.erase_first_if([](char32 ch) { return ch == U'_'; }));
+	CHECK((firstTarget) == (U"cdab_cd"));
+	CHECK_FALSE(firstTarget.erase_first_if([](char32 ch) { return ch == U'!'; }));
 }

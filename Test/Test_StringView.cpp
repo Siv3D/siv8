@@ -69,6 +69,29 @@ namespace
 	static_assert(noexcept(std::declval<StringView>().find_first_not_of(U"a", 0, 1)));
 	static_assert(noexcept(std::declval<StringView>().find_first_not_of(U"a", 0)));
 	static_assert(noexcept(std::declval<StringView>().splitAt(0)));
+	static_assert(std::same_as<decltype(std::declval<StringView>().take(0)), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().tail(0)), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().drop(0)), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().take_while([](char32) { return true; })), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().drop_while([](char32) { return true; })), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().trimmed()), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().trimmed(StringView{})), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().leftTrimmed()), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().leftTrimmed(StringView{})), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().rightTrimmed()), StringView>);
+	static_assert(std::same_as<decltype(std::declval<StringView>().rightTrimmed(StringView{})), StringView>);
+	static_assert(noexcept(std::declval<StringView>().take(0)));
+	static_assert(noexcept(std::declval<StringView>().tail(0)));
+	static_assert(noexcept(std::declval<StringView>().drop(0)));
+	static_assert(noexcept(std::declval<StringView>().trimmed()));
+	static_assert(noexcept(std::declval<StringView>().trimmed(StringView{})));
+	static_assert(noexcept(std::declval<StringView>().leftTrimmed()));
+	static_assert(noexcept(std::declval<StringView>().leftTrimmed(StringView{})));
+	static_assert(noexcept(std::declval<StringView>().rightTrimmed()));
+	static_assert(noexcept(std::declval<StringView>().rightTrimmed(StringView{})));
+	static_assert(noexcept(std::declval<StringView>().get_if(0)));
+	static_assert(noexcept(std::declval<StringView>().reverse_view()));
+	static_assert(noexcept(std::declval<StringView>().count(StringView{})));
 }
 
 TEST_CASE("StringView.range_and_conversion_constructor")
@@ -138,4 +161,82 @@ TEST_CASE("StringView.splitLines")
 		CHECK(not line.contains(U'\r'));
 		CHECK(not line.contains(U'\n'));
 	}
+}
+
+TEST_CASE("StringView.zero_copy_slicing_and_trimming")
+{
+	constexpr StringView sv = U"abcdef";
+	static_assert(sv.take(0) == U"");
+	static_assert(sv.take(3) == U"abc");
+	static_assert(sv.take(99) == U"abcdef");
+	static_assert(sv.tail(0) == U"");
+	static_assert(sv.tail(2) == U"ef");
+	static_assert(sv.tail(99) == U"abcdef");
+	static_assert(sv.drop(0) == U"abcdef");
+	static_assert(sv.drop(2) == U"cdef");
+	static_assert(sv.drop(99) == U"");
+	static_assert(sv.take_while([](char32 ch) { return ch < U'd'; }) == U"abc");
+	static_assert(sv.drop_while([](char32 ch) { return ch < U'd'; }) == U"def");
+
+	constexpr StringView padded{ U"\0 \t\r\n\u3000core\u3000\x7F\x9F ", 14 };
+	static_assert(padded.leftTrimmed() == U"\u3000core\u3000\x7F\x9F ");
+	static_assert(padded.rightTrimmed() == StringView{ U"\0 \t\r\n\u3000core\u3000", 11 });
+	static_assert(padded.trimmed() == U"\u3000core\u3000");
+	static_assert(StringView{ U" \t\r\n" }.trimmed().isEmpty());
+	static_assert(StringView{}.trimmed().isEmpty());
+	static_assert(StringView{ U"--==abc==--" }.trimmed(U"-=") == U"abc");
+	static_assert(StringView{ U"--==abc==--" }.leftTrimmed(U"-=") == U"abc==--");
+	static_assert(StringView{ U"--==abc==--" }.rightTrimmed(U"-=") == U"--==abc");
+
+	const String owner = U"  alpha,beta  ";
+	const StringView trimmed = StringView{ owner }.trimmed();
+	const StringView taken = StringView{ owner }.drop(2).take(5);
+	const StringView tailed = StringView{ owner }.rightTrimmed().tail(4);
+	const StringView takenWhile = StringView{ owner }.leftTrimmed().take_while([](char32 ch) { return ch != U','; });
+	const StringView droppedWhile = StringView{ owner }.leftTrimmed().drop_while([](char32 ch) { return ch != U','; });
+	CHECK((trimmed) == (U"alpha,beta"));
+	CHECK((trimmed.data()) == (owner.data() + 2));
+	CHECK((taken) == (U"alpha"));
+	CHECK((taken.data()) == (owner.data() + 2));
+	CHECK((tailed) == (U"beta"));
+	CHECK((tailed.data()) == (owner.data() + 8));
+	CHECK((takenWhile) == (U"alpha"));
+	CHECK((takenWhile.data()) == (owner.data() + 2));
+	CHECK((droppedWhile) == (U",beta  "));
+	CHECK((droppedWhile.data()) == (owner.data() + 7));
+}
+
+TEST_CASE("StringView.queries_and_text_utilities")
+{
+	constexpr StringView sv = U"abCde";
+	static_assert(*sv.get_if(2) == U'C');
+	static_assert(sv.get_if(5) == nullptr);
+	static_assert(*sv.find_if([](char32 ch) { return (U'A' <= ch) && (ch <= U'Z'); }) == U'C');
+	static_assert(sv.find_if([](char32 ch) { return ch == U'z'; }) == nullptr);
+	static_assert(sv.indexOf_if([](char32 ch) { return (U'A' <= ch) && (ch <= U'Z'); }) == Optional<size_t>{ 2 });
+	static_assert(sv.indexOf_if([](char32 ch) { return ch == U'z'; }) == none);
+
+	const String owner = U"xyz";
+	CHECK((StringView{ owner }.get_if(1)) == (owner.data() + 1));
+	CHECK((StringView{ owner }.find_if([](char32 ch) { return ch == U'z'; })) == (owner.data() + 2));
+
+	String reversed;
+	for (const char32 ch : StringView{ owner }.reverse_view())
+	{
+		reversed.push_back(ch);
+	}
+	CHECK((reversed) == (U"zyx"));
+
+	StringView a = U"one";
+	StringView b = U"two";
+	swap(a, b);
+	CHECK((a) == (U"two"));
+	CHECK((b) == (U"one"));
+
+	CHECK((StringView{ U"aaa" }.count(U"aa")) == (2));
+	CHECK((StringView{ U"aaa" }.count(U"")) == (0));
+	CHECK((StringView{ U"<tag attr=\"a\" single='b'>\\&</tag>" }.xml_escaped())
+		== (U"&lt;tag attr=&quot;a&quot; single=&apos;b&apos;&gt;\\&amp;&lt;/tag&gt;"));
+	CHECK((StringView{ U"ab\r\ncde" }.layout(2)) == (U"ab\ncd\ne"));
+	CHECK((StringView{ U"abc" }.layout(0)) == (U"a\nb\nc"));
 }

@@ -856,11 +856,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String& String::erase_at(const size_type index) & noexcept
+	constexpr String& String::erase_at(const size_type index) &
 	{
 		if (m_string.size() <= index)
 		{
-			return *this;
+			ThrowEraseAtOutOfRange();
 		}
 
 		m_string.erase(index, 1);
@@ -868,9 +868,47 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String String::erase_at(const size_type index) && noexcept
+	constexpr String String::erase_at(const size_type index) &&
 	{
 		return std::move(erase_at(index));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	erase_first
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr bool String::erase_first(const value_type ch) noexcept
+	{
+		const size_type pos = m_string.find(ch);
+
+		if (pos == npos)
+		{
+			return false;
+		}
+
+		m_string.erase(m_string.begin() + static_cast<difference_type>(pos));
+		return true;
+	}
+
+	constexpr bool String::erase_first(const StringView s) noexcept
+	{
+		if (s.isEmpty())
+		{
+			return false;
+		}
+
+		const size_type pos = m_string.find(s);
+
+		if (pos == npos)
+		{
+			return false;
+		}
+
+		const auto first = (m_string.begin() + static_cast<difference_type>(pos));
+		m_string.erase(first, (first + static_cast<difference_type>(s.size())));
+		return true;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1637,6 +1675,64 @@ namespace s3d
 		}
 
 		return m_string[index];
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	fill
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr String& String::fill(const value_type value) & noexcept
+	{
+		for (auto& ch : m_string)
+		{
+			ch = value;
+		}
+
+		return *this;
+	}
+
+	constexpr String String::fill(const value_type value) && noexcept
+	{
+		fill(value);
+		return std::move(*this);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	leftTrimmedView, rightTrimmedView, trimmedView
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr StringView String::leftTrimmedView() const& noexcept
+	{
+		return StringView{ m_string }.leftTrimmed();
+	}
+
+	constexpr StringView String::leftTrimmedView(const StringView chars) const& noexcept
+	{
+		return StringView{ m_string }.leftTrimmed(chars);
+	}
+
+	constexpr StringView String::rightTrimmedView() const& noexcept
+	{
+		return StringView{ m_string }.rightTrimmed();
+	}
+
+	constexpr StringView String::rightTrimmedView(const StringView chars) const& noexcept
+	{
+		return StringView{ m_string }.rightTrimmed(chars);
+	}
+
+	constexpr StringView String::trimmedView() const& noexcept
+	{
+		return StringView{ m_string }.trimmed();
+	}
+
+	constexpr StringView String::trimmedView(const StringView chars) const& noexcept
+	{
+		return StringView{ m_string }.trimmed(chars);
 	}
 
 	////////////////////////////////////////////////////////////////

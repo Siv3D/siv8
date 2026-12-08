@@ -92,8 +92,12 @@ Implicit conversion from String to StringView, and construction from a
 `std::u32string`, retain lifetime annotations. They support passing a temporary
 owner to a function that consumes the view during the call. They do not extend
 the owner's lifetime. In particular, do not keep the view after that full
-expression ends. `String::subview`, `splitView`, and `splitLines` require a named
-owner, including when the source is const.
+expression ends. `String::subview`, `trimmedView`, `leftTrimmedView`,
+`rightTrimmedView`, `splitView`, and `splitLines` require a named owner,
+including when the source is const. Slicing and trimming operations on
+`StringView` (`take`, `tail`, `take_while`, `drop`, `drop_while`, `trimmed`,
+`leftTrimmed`, and `rightTrimmed`) return borrowed `StringView`s without
+allocating.
 
 ## Migration and verification
 

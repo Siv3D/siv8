@@ -26,12 +26,6 @@ namespace s3d
 {
 	namespace
 	{
-		[[nodiscard]]
-		inline static constexpr bool IsTrimmable(const char32 ch) noexcept
-		{
-			return (ch <= 0x20) || ((ch - 0x7F) <= (0x9F - 0x7F));
-		}
-
 		class StringStableUniqueHelper
 		{
 		public:
@@ -189,7 +183,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	int64 StringView::count(const StringView s) const
+	int64 StringView::count(const StringView s) const noexcept
 	{
 		if (s.isEmpty())
 		{
@@ -331,30 +325,6 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	leftTrim, leftTrimmed
-	//
-	////////////////////////////////////////////////////////////////
-
-	String StringView::leftTrimmed() const
-	{
-		auto it = std::ranges::find_if_not(m_view, IsTrimmable);
-		return String(it, m_view.end());
-	}
-
-	String StringView::leftTrimmed(const StringView chars) const
-	{
-		auto it = m_view.begin();
-
-		while (it != m_view.end() && chars.contains(*it))
-		{
-			++it;
-		}
-
-		return String(it, m_view.end());
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	repeat
 	//
 	////////////////////////////////////////////////////////////////
@@ -489,30 +459,6 @@ namespace s3d
 		result.append((length - m_view.size()), fillChar);
 
 		return result;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	rightTrim, rightTrimmed
-	//
-	////////////////////////////////////////////////////////////////
-
-	String StringView::rightTrimmed() const
-	{
-		auto it = std::find_if_not(m_view.rbegin(), m_view.rend(), IsTrimmable).base();
-		return String(m_view.begin(), it);
-	}
-
-	String StringView::rightTrimmed(const StringView chars) const
-	{
-		auto it = m_view.rbegin();
-		
-		while (it != m_view.rend() && chars.contains(*it))
-		{
-			++it;
-		}
-		
-		return String(m_view.begin(), it.base());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -680,53 +626,6 @@ namespace s3d
 		}
 
 		return result;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	trimmed
-	//
-	////////////////////////////////////////////////////////////////
-
-	String StringView::trimmed() const
-	{
-		if (m_view.empty())
-		{
-			return {};
-		}
-
-		const char32* start = m_view.data();
-		const char32* end = (start + m_view.size());
-
-		while ((start < end) && IsTrimmable(*start))
-		{
-			++start;
-		}
-
-		while ((start < end) && IsTrimmable(*(end - 1)))
-		{
-			--end;
-		}
-
-		return String(start, end);
-	}
-
-	String StringView::trimmed(const StringView chars) const
-	{
-		const char32* start = m_view.data();
-		const char32* end = (start + m_view.size());
-		
-		while ((start < end) && chars.contains(*start))
-		{
-			++start;
-		}
-		
-		while ((start < end) && chars.contains(*(end - 1)))
-		{
-			--end;
-		}
-		
-		return String(start, end);
 	}
 
 	////////////////////////////////////////////////////////////////

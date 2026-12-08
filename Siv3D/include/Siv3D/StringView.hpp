@@ -11,6 +11,8 @@
 
 # pragma once
 # include <cassert>
+# include <optional>
+# include <ranges>
 # include <string_view>
 # include <string>
 # include "Hash.hpp"
@@ -48,7 +50,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 所有権を持たない文字列クラス | Non-owning string class
+	/// @brief 所有権を持たない文字列クラス
 	/// @remark 文字列を所有しません。一時的なビューからの借用も有効ですが、元の文字列は結果の使用が終わるまで存続する必要があります。
 	class StringView
 	{
@@ -213,9 +215,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置の要素を返します。 | Returns the element at the specified index.
-		/// @param index インデックス | Index
-		/// @return 指定したインデックスの要素 | Element at the specified index
+		/// @brief 指定した位置の要素を返します。
+		/// @param index インデックス
+		/// @return 指定したインデックスの要素
 		[[nodiscard]]
 		constexpr const_reference operator [](size_type index) const noexcept;
 
@@ -225,10 +227,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置の要素を返します。 | Returns the element at the specified index.
-		/// @param index インデックス | Index
-		/// @return 指定したインデックスの要素 | Element at the specified index
-		/// @throw std::out_of_range index が範囲外の場合 | Throws if index is out of range
+		/// @brief 指定した位置の要素を返します。
+		/// @param index インデックス
+		/// @return 指定したインデックスの要素
+		/// @throw std::out_of_range index が範囲外の場合
 		[[nodiscard]]
 		constexpr const_reference at(size_type index) const;
 
@@ -238,9 +240,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 先頭の要素への参照を返します。 | Returns a reference to the first element.
-		/// @return 先頭の要素への参照 | Reference to the first element
-		/// @remark `[0]` と同じです。 | Same as `[0]`.
+		/// @brief 先頭の要素への参照を返します。
+		/// @return 先頭の要素への参照
+		/// @remark `[0]` と同じです。空の文字列ビューに対しては使えません。
 		[[nodiscard]]
 		constexpr const_reference front() const noexcept;
 
@@ -250,9 +252,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 末尾の要素への参照を返します。 | Returns a reference to the last element.
-		/// @return 末尾の要素への参照 | Reference to the last element
-		/// @remark `[size() - 1]` と同じです。 | Same as `[size() - 1]`.
+		/// @brief 末尾の要素への参照を返します。
+		/// @return 末尾の要素への参照
+		/// @remark `[size() - 1]` と同じです。空の文字列ビューに対しては使えません。
 		[[nodiscard]]
 		constexpr const_reference back() const noexcept;
 
@@ -273,8 +275,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の長さ（要素数）を返します。 | Returns the length of the string (number of elements).
-		/// @return 文字列の長さ（要素数） | Length of the string (number of elements)
+		/// @brief 文字列の長さ（要素数）を返します。
+		/// @return 文字列の長さ（要素数）
 		[[nodiscard]]
 		constexpr size_type size() const noexcept;
 
@@ -284,8 +286,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の長さ（要素数）を符号付き整数型で返します。 | Returns the length of the string (number of elements) as a signed integer type.
-		/// @return 文字列の長さ（要素数） | Length of the string (number of elements)
+		/// @brief 文字列の長さ（要素数）を符号付き整数型で返します。
+		/// @return 文字列の長さ（要素数）
 		[[nodiscard]]
 		constexpr isize ssize() const noexcept;
 
@@ -295,9 +297,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列のバイト数を返します。 | Returns the number of bytes in the string.
-		/// @remark `size() * sizeof(value_type)` と同じです。 | Same as `size() * sizeof(value_type)`.
-		/// @return 文字列のバイト数 | Number of bytes in the string
+		/// @brief 文字列のバイト数を返します。
+		/// @remark `size() * sizeof(value_type)` と同じです。
+		/// @return 文字列のバイト数
 		[[nodiscard]]
 		constexpr size_type size_bytes() const noexcept;
 
@@ -307,9 +309,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の長さ（要素数）を返します。 | Returns the length of the string (number of elements).
-		/// @remark `.size()` と同じです。 | Same as `size()`.
-		/// @return 文字列の長さ（要素数） | Length of the string (number of elements)
+		/// @brief 文字列の長さ（要素数）を返します。
+		/// @remark `.size()` と同じです。
+		/// @return 文字列の長さ（要素数）
 		[[nodiscard]]
 		constexpr size_type length() const noexcept;
 
@@ -330,8 +332,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列が空であるかを返します。 | Returns whether the string is empty.
-		/// @return 文字列が空である場合 true, それ以外の場合は false | If the string is empty, true, otherwise false
+		/// @brief 文字列が空であるかを返します。
+		/// @return 文字列が空である場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool empty() const noexcept;
 
@@ -341,9 +343,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列が空であるかを返します。 | Returns whether the string is empty.
-		/// @remark `empty()` と同じです。 | Same as `empty()`.
-		/// @return 文字列が空である場合 true, それ以外の場合は false | If the string is empty, true, otherwise false
+		/// @brief 文字列が空であるかを返します。
+		/// @remark `empty()` と同じです。
+		/// @return 文字列が空である場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool isEmpty() const noexcept;
 
@@ -366,8 +368,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列が空でないかを返します。 | Returns whether the string is not empty.
-		/// @return 文字列が空でない場合 true, それ以外の場合は false | If the string is not empty, true, otherwise false
+		/// @brief 文字列が空でないかを返します。
+		/// @return 文字列が空でない場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr explicit operator bool() const noexcept;
 
@@ -511,21 +513,21 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列が指定した文字から始まるかを返します。 | Returns whether the string starts with the specified character.
-		/// @param ch 検索する文字 | Character to search for
-		/// @return 指定した文字から始まる場合 true, それ以外の場合は false | If the string starts with the specified character, true, otherwise false
+		/// @brief 文字列が指定した文字から始まるかを返します。
+		/// @param ch 検索する文字
+		/// @return 指定した文字から始まる場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool starts_with(value_type ch) const noexcept;
 
-		/// @brief 文字列が指定した文字列から始まるかを返します。 | Returns whether the string starts with the specified string.
-		/// @param s 検索する文字列 | String to search for
-		/// @return 指定した文字列から始まる場合 true, それ以外の場合は false | If the string starts with the specified string, true, otherwise false
+		/// @brief 文字列が指定した文字列から始まるかを返します。
+		/// @param s 検索する文字列
+		/// @return 指定した文字列から始まる場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool starts_with(const value_type* s) const noexcept;
 
-		/// @brief 文字列が指定した文字列から始まるかを返します。 | Returns whether the string starts with the specified string.
-		/// @param s 検索する文字列 | String to search for
-		/// @return 指定した文字列から始まる場合 true, それ以外の場合は false | If the string starts with the specified string, true, otherwise false
+		/// @brief 文字列が指定した文字列から始まるかを返します。
+		/// @param s 検索する文字列
+		/// @return 指定した文字列から始まる場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool starts_with(StringView s) const noexcept;
 
@@ -535,21 +537,21 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列が指定した文字で終わるかを返します。 | Returns whether the string ends with the specified character.
-		/// @param ch 検索する文字 | Character to search for
-		/// @return 指定した文字で終わる場合 true, それ以外の場合は false | If the string ends with the specified character, true, otherwise false
+		/// @brief 文字列が指定した文字で終わるかを返します。
+		/// @param ch 検索する文字
+		/// @return 指定した文字で終わる場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool ends_with(value_type ch) const noexcept;
 
-		/// @brief 文字列が指定した文字列で終わるかを返します。 | Returns whether the string ends with the specified string.
-		/// @param s 検索する文字列 | String to search for
-		/// @return 指定した文字列で終わる場合 true, それ以外の場合は false | If the string ends with the specified string, true, otherwise false
+		/// @brief 文字列が指定した文字列で終わるかを返します。
+		/// @param s 検索する文字列
+		/// @return 指定した文字列で終わる場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool ends_with(const value_type* s) const noexcept;
 
-		/// @brief 文字列が指定した文字列で終わるかを返します。 | Returns whether the string ends with the specified string.
-		/// @param s 検索する文字列 | String to search for
-		/// @return 指定した文字列で終わる場合 true, それ以外の場合は false | If the string ends with the specified string, true, otherwise false
+		/// @brief 文字列が指定した文字列で終わるかを返します。
+		/// @param s 検索する文字列
+		/// @return 指定した文字列で終わる場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool ends_with(StringView s) const noexcept;
 
@@ -559,21 +561,21 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列が指定した文字を含むかを返します。 | Returns whether the string contains the specified character.
-		/// @param ch 検索する文字 | Character to search for
-		/// @return 指定した文字を含む場合 true, それ以外の場合は false | If the string contains the specified character, true, otherwise false
+		/// @brief 文字列が指定した文字を含むかを返します。
+		/// @param ch 検索する文字
+		/// @return 指定した文字を含む場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool contains(value_type ch) const noexcept;
 
-		/// @brief 文字列が指定した文字列を含むかを返します。 | Returns whether the string contains the specified string.
-		/// @param s 検索する文字列 | String to search for
-		/// @return 指定した文字列を含む場合 true, それ以外の場合は false | If the string contains the specified string, true, otherwise false
+		/// @brief 文字列が指定した文字列を含むかを返します。
+		/// @param s 検索する文字列
+		/// @return 指定した文字列を含む場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool contains(const value_type* s) const noexcept;
 
-		/// @brief 文字列が指定した文字列を含むかを返します。 | Returns whether the string contains the specified string.
-		/// @param s 検索する文字列 | String to search for
-		/// @return 指定した文字列を含む場合 true, それ以外の場合は false | If the string contains the specified string, true, otherwise false
+		/// @brief 文字列が指定した文字列を含むかを返します。
+		/// @param s 検索する文字列
+		/// @return 指定した文字列を含む場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool contains(StringView s) const noexcept;
 
@@ -793,8 +795,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列のハッシュ値を返します。 | Returns the hash value of the string.
-		/// @return 文字列のハッシュ値 | Hash value of the string
+		/// @brief 文字列のハッシュ値を返します。
+		/// @return 文字列のハッシュ値
 		[[nodiscard]]
 		uint64 hash() const noexcept;
 
@@ -804,8 +806,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列を UTF-8 文字列に変換します。 | Converts the string to a UTF-8 string.
-		/// @return 変換された文字列 | Converted string
+		/// @brief 文字列を UTF-8 文字列に変換します。
+		/// @return 変換された文字列
 		[[nodiscard]]
 		std::string toUTF8() const;
 
@@ -815,8 +817,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列を UTF-16 文字列に変換します。 | Converts the string to a UTF-16 string.
-		/// @return 変換された文字列 | Converted string
+		/// @brief 文字列を UTF-16 文字列に変換します。
+		/// @return 変換された文字列
 		[[nodiscard]]
 		std::u16string toUTF16() const;
 
@@ -826,8 +828,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列を std::wstring に変換します。 | Converts the string to a std::wstring.
-		/// @return 変換された文字列 | Converted string
+		/// @brief 文字列を std::wstring に変換します。
+		/// @return 変換された文字列
 		[[nodiscard]]
 		std::wstring toWstr() const;
 
@@ -837,8 +839,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列を UTF-32 文字列に変換します。 | Converts the string to a UTF-32 string.
-		/// @return 変換された文字列 | Converted string
+		/// @brief 文字列を UTF-32 文字列に変換します。
+		/// @return 変換された文字列
 		[[nodiscard]]
 		constexpr std::u32string toUTF32() const;
 
@@ -848,8 +850,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief std::u32string_view を返します。 | Returns std::u32string_view.
-		/// @return std::u32string_view 
+		/// @brief std::u32string_view を返します。
+		/// @return std::u32string_view
+		[[nodiscard]]
 		constexpr std::u32string_view view() const noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -858,8 +861,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列を String 型に変換します。 | Converts the string to a String.
-		/// @return 変換された文字列 | Converted string
+		/// @brief 文字列を String 型に変換します。
+		/// @return 変換された文字列
 		[[nodiscard]]
 		String toString() const;
 
@@ -936,15 +939,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 文字列の要素を 1 つランダムに返します。
-		/// @return 文字列からランダムに選ばれた要素への参照
+		/// @return 文字列からランダムに選ばれた要素
 		/// @throw std::out_of_range 文字列が空の場合
 		[[nodiscard]]
 		value_type choice() const;
 
-		/// @brief 指定した乱数エンジンを用いて、配列の要素を 1 つランダムに返します。
-		/// @tparam URBG 乱数生成器の型
+		/// @brief 指定した乱数エンジンを用いて、文字列の要素を 1 つランダムに返します。
 		/// @param urbg 使用する乱数エンジン
-		/// @return 文字列からランダムに選ばれた要素への参照
+		/// @return 文字列からランダムに選ばれた要素
 		/// @throw std::out_of_range 文字列が空の場合
 		[[nodiscard]]
 		value_type choice(Concept::UniformRandomBitGenerator auto&& urbg) const;
@@ -979,10 +981,10 @@ namespace s3d
 
 		/// @brief 指定した文字列の個数を数えます。
 		/// @param s 検索する文字列
-		/// @remark `"aaa"` から `"aa"` を検索する場合の結果は 2 です。
+		/// @remark 重複する一致も数えます（例: `U"aaa"` から `U"aa"` を検索する場合の結果は 2）。空文字列を検索した場合は 0 を返します。
 		/// @return 見つかった文字列の個数
 		[[nodiscard]]
-		int64 count(StringView s) const;
+		int64 count(StringView s) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -997,6 +999,35 @@ namespace s3d
 		template <class Fty>
 		[[nodiscard]]
 		constexpr int64 count_if(Fty f) const
+			requires std::predicate<Fty&, const value_type&>;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drop
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 先頭の最大 n 個の要素を除いた文字列ビューを返します。
+		/// @param n 除く最大要素数
+		/// @return 先頭の `Min(n, size())` 個の要素を除いた文字列ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		[[nodiscard]]
+		constexpr StringView drop(size_type n) const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drop_while
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 先頭から条件を満たし続ける間の要素を除いた文字列ビューを返します。
+		/// @tparam Fty 条件を記述した関数の型
+		/// @param f 条件を記述した関数
+		/// @return 条件を満たさなくなった最初の位置から末尾までの文字列ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		template <class Fty>
+		[[nodiscard]]
+		constexpr StringView drop_while(Fty f) const
 			requires std::predicate<Fty&, const value_type&>;
 
 		////////////////////////////////////////////////////////////////
@@ -1049,7 +1080,8 @@ namespace s3d
 
 		/// @brief タブ文字を半角空白に置換した文字列を返します。
 		/// @param tabSize タブ置換後の半角空白の数
-		/// @return 新しい文字列	
+		/// @return 新しい文字列
+		/// @remark 各 `\t` を一律に `tabSize` 個の半角空白へ置換します（列位置に応じたタブストップ整列ではありません）。
 		[[nodiscard]]
 		String expandTabs(size_type tabSize = 4) const;
 
@@ -1083,6 +1115,50 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	find_if
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 最初に条件を満たす要素へのポインタを返します。見つからない場合は nullptr を返します。
+		/// @tparam Fty 条件を記述した関数の型
+		/// @param f 条件を記述した関数
+		/// @return 最初に条件を満たす要素へのポインタ。見つからない場合は nullptr
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		template <class Fty>
+		[[nodiscard]]
+		constexpr const value_type* find_if(Fty f) const
+			requires std::predicate<Fty&, const value_type&>;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	get_if
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定位置の要素へのポインタを返します。範囲外では nullptr を返します。
+		/// @param index インデックス
+		/// @return 指定位置の要素へのポインタ。範囲外の場合は nullptr
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		[[nodiscard]]
+		constexpr const value_type* get_if(size_type index) const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	indexOf_if
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 最初に条件を満たす要素の位置を返します。見つからない場合は none を返します。
+		/// @tparam Fty 条件を記述した関数の型
+		/// @param f 条件を記述した関数
+		/// @return 最初に条件を満たす要素のインデックス。見つからない場合は none
+		template <class Fty>
+		[[nodiscard]]
+		constexpr std::optional<size_type> indexOf_if(Fty f) const
+			requires std::predicate<Fty&, const value_type&>;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	isSorted
 		//
 		////////////////////////////////////////////////////////////////
@@ -1100,7 +1176,8 @@ namespace s3d
 
 		/// @brief 指定した文字数で改行するようにした新しい文字列を返します。
 		/// @param width 1 行の文字数
-		/// @return 新しい文字列	
+		/// @return 新しい文字列
+		/// @remark 入力に含まれる `\r` は除去されます。`width` に 0 を指定した場合は 1 として扱われます。
 		[[nodiscard]]
 		String layout(size_type width) const;
 
@@ -1157,20 +1234,22 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	leftTrim, leftTrimmed
+		//	leftTrimmed
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の先頭から空白文字を削除した新しい文字列を返します。
-		/// @return 新しい文字列
+		/// @brief 文字列の先頭から ASCII の空白・制御文字を除いた文字列ビューを返します。
+		/// @return 先頭の空白・制御文字を除いた文字列ビュー
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。結果は元の文字列を借用します。
 		[[nodiscard]]
-		String leftTrimmed() const;
+		constexpr StringView leftTrimmed() const noexcept;
 
-		/// @brief 文字列の先頭から指定した文字を削除した新しい文字列を返します。
-		/// @param chars 削除する文字の集合
-		/// @return 新しい文字列
+		/// @brief 文字列の先頭から指定した文字を除いた文字列ビューを返します。
+		/// @param chars 除く文字の集合
+		/// @return 先頭の指定文字を除いた文字列ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
-		String leftTrimmed(StringView chars) const;
+		constexpr StringView leftTrimmed(StringView chars) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1313,6 +1392,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	reverse_view
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 文字列の逆順ビューを返します。
+		/// @return 文字列の逆順ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		[[nodiscard]]
+		constexpr auto reverse_view() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	rightPadded
 		//
 		////////////////////////////////////////////////////////////////
@@ -1331,16 +1422,18 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の末尾から空白文字を削除した新しい文字列を返します。
-		/// @return 新しい文字列
+		/// @brief 文字列の末尾から ASCII の空白・制御文字を除いた文字列ビューを返します。
+		/// @return 末尾の空白・制御文字を除いた文字列ビュー
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。結果は元の文字列を借用します。
 		[[nodiscard]]
-		String rightTrimmed() const;
+		constexpr StringView rightTrimmed() const noexcept;
 
-		/// @brief 文字列の末尾から指定した文字を削除した新しい文字列を返します。
-		/// @param chars 削除する文字の集合
-		/// @return 新しい文字列
+		/// @brief 文字列の末尾から指定した文字を除いた文字列ビューを返します。
+		/// @param chars 除く文字の集合
+		/// @return 末尾の指定文字を除いた文字列ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
-		String rightTrimmed(StringView chars) const;
+		constexpr StringView rightTrimmed(StringView chars) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1378,7 +1471,6 @@ namespace s3d
 		String shuffled() const;
 
 		/// @brief 指定された乱数生成器を使って要素をシャッフルした新しい文字列を返します。
-		/// @tparam URBG 乱数生成器の型
 		/// @param urbg 乱数生成器
 		/// @return 新しい文字列
 		[[nodiscard]]
@@ -1431,7 +1523,6 @@ namespace s3d
 		/// @brief 指定した区切り文字で文字列を分割した結果を StringView の配列で返します。
 		/// @param ch 区切り文字
 		/// @return 分割された文字列
-		/// @remark 戻り値は元の文字列を参照します。元の文字列のライフタイムに注意してください。
 		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
 		Array<StringView, std::allocator<StringView>> splitView(value_type ch) const;
@@ -1478,12 +1569,12 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 末尾の最大 n 個の要素を取り出した新しい文字列を返します。
+		/// @brief 末尾の最大 n 個の要素を参照する文字列ビューを返します。
 		/// @param n 取り出す最大要素数
-		/// @return 末尾の最大 n 個の要素を含む新しい文字列
-		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
+		/// @return 末尾の `Min(n, size())` 個の要素を参照する文字列ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
-		constexpr String tail(size_type n) const;
+		constexpr StringView tail(size_type n) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1491,12 +1582,12 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 先頭から最大 n 個の要素を取り出した新しい文字列を返します。
+		/// @brief 先頭から最大 n 個の要素を参照する文字列ビューを返します。
 		/// @param n 取り出す最大要素数
-		/// @return 先頭から最大 n 個の要素を含む新しい文字列
-		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
+		/// @return 先頭から `Min(n, size())` 個の要素を参照する文字列ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
-		constexpr String take(size_type n) const;
+		constexpr StringView take(size_type n) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1504,13 +1595,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 先頭から指定された条件を満たし続ける間、要素を取り出します。
+		/// @brief 先頭から条件を満たし続ける間の要素を参照する文字列ビューを返します。
 		/// @tparam Fty 条件を記述した関数の型
 		/// @param f 条件を記述した関数
-		/// @return 新しい文字列
+		/// @return 先頭から条件を満たし続ける範囲の文字列ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		template <class Fty>
 		[[nodiscard]]
-		String take_while(Fty f) const
+		constexpr StringView take_while(Fty f) const
 			requires std::predicate<Fty&, const value_type&>;
 
 		////////////////////////////////////////////////////////////////
@@ -1519,16 +1611,18 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の先頭と末尾から空白文字を削除した新しい文字列を返します。
-		/// @return 新しい文字列
+		/// @brief 文字列の先頭と末尾から ASCII の空白・制御文字を除いた文字列ビューを返します。
+		/// @return 先頭と末尾の空白・制御文字を除いた文字列ビュー
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。結果は元の文字列を借用します。
 		[[nodiscard]]
-		String trimmed() const;
+		constexpr StringView trimmed() const noexcept;
 
-		/// @brief 文字列の先頭と末尾から指定した文字を削除した新しい文字列を返します。
-		/// @param chars 削除する文字の集合
-		/// @return 新しい文字列
+		/// @brief 文字列の先頭と末尾から指定した文字を除いた文字列ビューを返します。
+		/// @param chars 除く文字の集合
+		/// @return 先頭と末尾の指定文字を除いた文字列ビュー
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
-		String trimmed(StringView chars) const;
+		constexpr StringView trimmed(StringView chars) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1636,12 +1730,12 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	xml_escape, xml_escaped
+		//	xml_escaped
 		//
 		////////////////////////////////////////////////////////////////
 
 		/// @brief XML エスケープした文字列を返します。
-		/// @remark &quot;, \, &amp;, &gt;, &lt; のエスケープを行います
+		/// @remark `&quot;`, `&apos;`, `&amp;`, `&gt;`, `&lt;`（`"`, `'`, `&`, `>`, `<`）のエスケープを行います。
 		/// @return 新しい文字列
 		[[nodiscard]]
 		String xml_escaped() const;
@@ -1681,7 +1775,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		friend void swap(StringView& lhs, StringView& rhs) noexcept
+		friend constexpr void swap(StringView& lhs, StringView& rhs) noexcept
 		{
 			lhs.swap(rhs);
 		}

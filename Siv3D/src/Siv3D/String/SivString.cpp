@@ -22,15 +22,6 @@
 
 namespace s3d
 {
-	namespace
-	{
-		[[nodiscard]]
-		inline static constexpr bool IsTrimmable(const char32 ch) noexcept
-		{
-			return (ch <= 0x20) || ((ch - 0x7F) <= (0x9F - 0x7F));
-		}
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	erase_all
@@ -160,7 +151,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	int64 String::count(const StringView s) const
+	int64 String::count(const StringView s) const noexcept
 	{
 		return StringView{ m_string }.count(s);
 	}
@@ -259,7 +250,7 @@ namespace s3d
 
 	String& String::leftTrim() & noexcept
 	{
-		auto it = std::ranges::find_if_not(m_string, IsTrimmable);
+		auto it = std::ranges::find_if_not(m_string, detail::IsTrimmable);
 		m_string.erase(m_string.begin(), it);
 		return *this;
 	}
@@ -290,7 +281,7 @@ namespace s3d
 
 	String String::leftTrimmed() const&
 	{
-		return StringView{ m_string }.leftTrimmed();
+		return String{ StringView{ m_string }.leftTrimmed() };
 	}
 
 	String String::leftTrimmed() && noexcept
@@ -300,7 +291,7 @@ namespace s3d
 
 	String String::leftTrimmed(const StringView chars) const&
 	{
-		return StringView{ m_string }.leftTrimmed(chars);
+		return String{ StringView{ m_string }.leftTrimmed(chars) };
 	}
 
 	String String::leftTrimmed(const StringView chars) && noexcept
@@ -471,7 +462,7 @@ namespace s3d
 
 	String& String::rightTrim() & noexcept
 	{
-		m_string.erase(std::find_if_not(m_string.rbegin(), m_string.rend(), IsTrimmable).base(), m_string.end());
+		m_string.erase(std::find_if_not(m_string.rbegin(), m_string.rend(), detail::IsTrimmable).base(), m_string.end());
 		return *this;
 	}
 
@@ -501,7 +492,7 @@ namespace s3d
 
 	String String::rightTrimmed() const&
 	{
-		return StringView{ m_string }.rightTrimmed();
+		return String{ StringView{ m_string }.rightTrimmed() };
 	}
 
 	String String::rightTrimmed() && noexcept
@@ -511,7 +502,7 @@ namespace s3d
 
 	String String::rightTrimmed(const StringView chars) const&
 	{
-		return StringView{ m_string }.rightTrimmed(chars);
+		return String{ StringView{ m_string }.rightTrimmed(chars) };
 	}
 
 	String String::rightTrimmed(const StringView chars) && noexcept
@@ -735,12 +726,12 @@ namespace s3d
 		size_t first = 0;
 		size_t last = m_string.size();
 
-		while (first < last && IsTrimmable(m_string[first]))
+		while (first < last && detail::IsTrimmable(m_string[first]))
 		{
 			++first;
 		}
 
-		while (first < last && IsTrimmable(m_string[last - 1]))
+		while (first < last && detail::IsTrimmable(m_string[last - 1]))
 		{
 			--last;
 		}
@@ -789,7 +780,7 @@ namespace s3d
 
 	String String::trimmed() const&
 	{
-		return StringView{ m_string }.trimmed();
+		return String{ StringView{ m_string }.trimmed() };
 	}
 
 	String String::trimmed() && noexcept
@@ -799,7 +790,7 @@ namespace s3d
 
 	String String::trimmed(const StringView chars) const&
 	{
-		return StringView{ m_string }.trimmed(chars);
+		return String{ StringView{ m_string }.trimmed(chars) };
 	}
 
 	String String::trimmed(const StringView chars) && noexcept
@@ -1069,6 +1060,11 @@ namespace s3d
 	void String::ThrowAtOutOfRange()
 	{
 		throw std::out_of_range{ "String::at(): index out of range" };
+	}
+
+	void String::ThrowEraseAtOutOfRange()
+	{
+		throw std::out_of_range{ "String::erase_at(): index out of range" };
 	}
 
 	void String::ThrowChoiceOutOfRange()

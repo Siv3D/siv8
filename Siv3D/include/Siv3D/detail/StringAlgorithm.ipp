@@ -37,6 +37,28 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	erase_first_if
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Fty>
+	constexpr bool String::erase_first_if(Fty f)
+		requires std::predicate<Fty&, const value_type&>
+	{
+		if (const auto it = std::ranges::find_if(m_string, detail::PassFunction(std::forward<Fty>(f)));
+			it != m_string.end())
+		{
+			m_string.erase(it);
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	all
 	//
 	////////////////////////////////////////////////////////////////
@@ -208,17 +230,6 @@ namespace s3d
 		{
 			std::invoke(f, i++, ch);
 		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	fill
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr void String::fill(const value_type value)
-	{
-		std::ranges::fill(m_string, value);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -543,14 +554,14 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Fty>
-	String String::take_while(Fty f) const&
+	constexpr String String::take_while(Fty f) const&
 		requires std::predicate<Fty&, const value_type&>
 	{
 		return String(m_string.begin(), std::find_if_not(m_string.begin(), m_string.end(), detail::PassFunction(std::forward<Fty>(f))));
 	}
 
 	template <class Fty>
-	String String::take_while(Fty f) &&
+	constexpr String String::take_while(Fty f) &&
 		requires std::predicate<Fty&, const value_type&>
 	{
 		const auto it = std::find_if_not(m_string.begin(), m_string.end(), detail::PassFunction(std::forward<Fty>(f)));
