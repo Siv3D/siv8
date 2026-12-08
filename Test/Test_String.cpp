@@ -9,392 +9,17 @@
 //
 //-----------------------------------------------
 
+# include <sstream>
 # include "Siv3DTest.hpp"
-
-[[nodiscard]]
-static std::u32string RandomString(size_t length)
-{
-	std::u32string s;
-
-	s.reserve(length);
-
-	for (size_t i = 0; i < length; ++i)
-	{
-		s.push_back(static_cast<char32_t>(Random(0x110000)));
-	}
-
-	return s;
-}
-
-TEST_CASE("String.operator ==")
-{
-	const String s0 = RandomString(0);
-	const String s3 = RandomString(3);
-	const String s5 = RandomString(5);
-	const String s8 = RandomString(8);
-	const String s15 = RandomString(15);
-	const String s9999 = RandomString(9999);
-	const String s10000a = (s9999 + U'a');
-	const String s10000b = (s9999 + U'b');
-	const String sa10000 = (U'a' + s9999);
-	const String sb10000 = (U'b' + s9999);
-
-	CHECK((s0) == (s0));
-	CHECK((s3) == (s3));
-	CHECK((s5) == (s5));
-	CHECK((s8) == (s8));
-	CHECK((s15) == (s15));
-
-	CHECK((s9999) == (s9999));
-	CHECK((s10000a) == (s10000a));
-	CHECK((s10000b) == (s10000b));
-	CHECK((sa10000) == (sa10000));
-	CHECK((sb10000) == (sb10000));
-
-	CHECK((s0) != (s3));
-	CHECK((s0) != (s9999));
-	CHECK((s3) != (s5));
-	CHECK((s3) != (s9999));
-	CHECK((s5) != (s8));
-	CHECK((s5) != (s9999));
-	CHECK((s8) != (s15));
-	CHECK((s8) != (s9999));
-	CHECK((s15) != (s9999));
-
-	CHECK((s9999) != (s0));
-	CHECK((s9999) != (s10000a));
-	CHECK((s9999) != (s10000b));
-	CHECK((s9999) != (sa10000));
-	CHECK((s9999) != (sb10000));
-
-	CHECK((s10000a) != (s0));
-	CHECK((s10000a) != (s9999));
-	CHECK((s10000a) != (s10000b));
-	CHECK((s10000a) != (sa10000));
-	CHECK((s10000a) != (sb10000));
-
-	CHECK((s10000b) != (s0));
-	CHECK((s10000b) != (s9999));
-	CHECK((s10000b) != (s10000a));
-	CHECK((s10000b) != (sa10000));
-	CHECK((s10000b) != (sb10000));
-
-	CHECK((sa10000) != (s0));
-	CHECK((sa10000) != (s9999));
-	CHECK((sa10000) != (s10000a));
-	CHECK((sa10000) != (s10000b));
-	CHECK((sa10000) != (sb10000));
-
-	CHECK((sb10000) != (s0));
-	CHECK((sb10000) != (s9999));
-	CHECK((sb10000) != (s10000a));
-	CHECK((sb10000) != (s10000b));
-	CHECK((sb10000) != (sa10000));
-}
-
-TEST_CASE("String.replacedAll")
-{
-	{
-		const String text = UR"(<Div class="Test">Hello <SPAN>World</SPAN></Div>)";
-		const String result = text.replacedAll(U"<(/?)([A-Za-z][A-Za-z0-9]*)([^>]*)>"_re,
-			[](const MatchResults& match)
-			{
-				return U"<{}{}{}>"_fmt(match[1], match[2].lowercased(), match[3]);
-			});
-		const String expected = UR"(<div class="Test">Hello <span>World</span></div>)";
-		CHECK((result) == (expected));
-	}
-
-	{
-		const String text = U"I have 8 apples, 9 oranges, and 10 bananas.";
-		const String result = text.replacedAll(U"\\d+"_re,
-			[](const MatchResults& match)
-			{
-				return Format(Parse<int32>(match[0]) + 1);
-			});
-		const String expected = U"I have 9 apples, 10 oranges, and 11 bananas.";
-		CHECK((result) == (expected));
-	}
-}
-
-# if SIV3D_RUN_BENCHMARK
-
-TEST_CASE("String.levenshteinDistanceFrom.Benchmark")
-{
-	const ScopedLogSilencer logSilencer;
-
-	{
-		const String s0a = RandomString(0);
-		const String s0b = RandomString(0);
-
-		const String s10a = RandomString(10);
-		const String s10b = RandomString(10);
-
-		const String s100a = RandomString(100);
-		const String s100b = RandomString(100);
-
-		const String s1000a = RandomString(1000);
-		const String s1000b = RandomString(1000);
-
-		const String s4000a = RandomString(4000);
-		const String s4000b = RandomString(4000);
-
-		{
-			Bench{}.title("String::levenshteinDistanceFrom").run("s0", [&]() { doNotOptimizeAway(s0a.levenshteinDistanceFrom(s0b)); });
-			Bench{}.title("String::levenshteinDistanceFrom").run("s10", [&]() { doNotOptimizeAway(s10a.levenshteinDistanceFrom(s10b)); });
-			Bench{}.title("String::levenshteinDistanceFrom").run("s100", [&]() { doNotOptimizeAway(s100a.levenshteinDistanceFrom(s100b)); });
-			Bench{}.title("String::levenshteinDistanceFrom").run("s1000", [&]() { doNotOptimizeAway(s1000a.levenshteinDistanceFrom(s1000b)); });
-			Bench{}.title("String::levenshteinDistanceFrom").run("s4000", [&]() { doNotOptimizeAway(s4000a.levenshteinDistanceFrom(s4000b)); });
-		}
-	}
-}
-
-TEST_CASE("String.operator ==.Benchmark")
-{
-	const ScopedLogSilencer logSilencer;
-	
-	{
-		const std::u32string s0 = RandomString(0);
-		const std::u32string s3 = RandomString(3);
-		const std::u32string s5 = RandomString(5);
-		const std::u32string s8 = RandomString(8);
-		const std::u32string s10 = RandomString(10);
-		const std::u32string s15 = RandomString(15);
-		const std::u32string s20 = RandomString(20);
-		const std::u32string s31 = RandomString(31);
-		const std::u32string s32 = RandomString(32);
-		const std::u32string s100 = RandomString(100);
-		const std::u32string s445 = RandomString(445);
-		const std::u32string s999 = RandomString(999);
-		const std::u32string s9999 = RandomString(9999);
-
-		{
-			Bench{}.title("std::u32string::operator ==").run("s0", [&]() { doNotOptimizeAway(s0 == s0); });
-			Bench{}.title("std::u32string::operator ==").run("s3", [&]() { doNotOptimizeAway(s3 == s3); });
-			Bench{}.title("std::u32string::operator ==").run("s5", [&]() { doNotOptimizeAway(s5 == s5); });
-			Bench{}.title("std::u32string::operator ==").run("s8", [&]() { doNotOptimizeAway(s8 == s8); });
-			Bench{}.title("std::u32string::operator ==").run("s10", [&]() { doNotOptimizeAway(s10 == s10); });
-			Bench{}.title("std::u32string::operator ==").run("s15", [&]() { doNotOptimizeAway(s15 == s15); });
-			Bench{}.title("std::u32string::operator ==").run("s20", [&]() { doNotOptimizeAway(s20 == s20); });
-			Bench{}.title("std::u32string::operator ==").run("s31", [&]() { doNotOptimizeAway(s31 == s31); });
-			Bench{}.title("std::u32string::operator ==").run("s32", [&]() { doNotOptimizeAway(s32 == s32); });
-			Bench{}.title("std::u32string::operator ==").run("s100", [&]() { doNotOptimizeAway(s100 == s100); });
-			Bench{}.title("std::u32string::operator ==").run("s445", [&]() { doNotOptimizeAway(s445 == s445); });
-			Bench{}.title("std::u32string::operator ==").run("s999", [&]() { doNotOptimizeAway(s999 == s999); });
-			Bench{}.title("std::u32string::operator ==").run("s9999", [&]() { doNotOptimizeAway(s9999 == s9999); });
-		}
-
-		{
-			std::u32string t0 = s0;
-			std::u32string t3 = s3;
-			std::u32string t5 = s5;
-			std::u32string t8 = s8;
-			std::u32string t10 = s10;
-			std::u32string t15 = s15;
-			std::u32string t20 = s20;
-			std::u32string t31 = s31;
-			std::u32string t32 = s32;
-			std::u32string t100 = s100;
-			std::u32string t445 = s445;
-			std::u32string t999 = s999;
-			std::u32string t9999 = s9999;
-
-			++t3.back();
-			++t5.back();
-			++t8.back();
-			++t10.back();
-			++t15.back();
-			++t20.back();
-			++t31.back();
-			++t32.back();
-			++t100.back();
-			++t445.back();
-			++t999.back();
-			++t9999.back();
-
-			Bench{}.title("std::u32string::operator ==").run("t0", [&]() { doNotOptimizeAway(s0 == t0); });
-			Bench{}.title("std::u32string::operator ==").run("t3", [&]() { doNotOptimizeAway(s3 == t3); });
-			Bench{}.title("std::u32string::operator ==").run("t5", [&]() { doNotOptimizeAway(s5 == t5); });
-			Bench{}.title("std::u32string::operator ==").run("t8", [&]() { doNotOptimizeAway(s8 == t8); });
-			Bench{}.title("std::u32string::operator ==").run("t10", [&]() { doNotOptimizeAway(s10 == t10); });
-			Bench{}.title("std::u32string::operator ==").run("t15", [&]() { doNotOptimizeAway(s15 == t15); });
-			Bench{}.title("std::u32string::operator ==").run("t20", [&]() { doNotOptimizeAway(s20 == t20); });
-			Bench{}.title("std::u32string::operator ==").run("t31", [&]() { doNotOptimizeAway(s31 == t31); });
-			Bench{}.title("std::u32string::operator ==").run("t32", [&]() { doNotOptimizeAway(s32 == t32); });
-			Bench{}.title("std::u32string::operator ==").run("t100", [&]() { doNotOptimizeAway(s100 == t100); });
-			Bench{}.title("std::u32string::operator ==").run("t445", [&]() { doNotOptimizeAway(s445 == t445); });
-			Bench{}.title("std::u32string::operator ==").run("t999", [&]() { doNotOptimizeAway(s999 == t999); });
-			Bench{}.title("std::u32string::operator ==").run("t9999", [&]() { doNotOptimizeAway(s9999 == t9999); });
-		}
-
-		{
-			std::u32string u0 = s0;
-			std::u32string u3 = s3;
-			std::u32string u5 = s5;
-			std::u32string u8 = s8;
-			std::u32string u10 = s10;
-			std::u32string u15 = s15;
-			std::u32string u20 = s20;
-			std::u32string u31 = s31;
-			std::u32string u32 = s32;
-			std::u32string u100 = s100;
-			std::u32string u445 = s445;
-			std::u32string u999 = s999;
-			std::u32string u9999 = s9999;
-
-			++u3.front();
-			++u5.front();
-			++u8.front();
-			++u10.front();
-			++u15.front();
-			++u20.front();
-			++u31.front();
-			++u32.front();
-			++u100.front();
-			++u445.front();
-			++u999.front();
-			++u9999.front();
-
-			Bench{}.title("std::u32string::operator ==").run("u0", [&]() { doNotOptimizeAway(s0 == u0); });
-			Bench{}.title("std::u32string::operator ==").run("u3", [&]() { doNotOptimizeAway(s3 == u3); });
-			Bench{}.title("std::u32string::operator ==").run("u5", [&]() { doNotOptimizeAway(s5 == u5); });
-			Bench{}.title("std::u32string::operator ==").run("u8", [&]() { doNotOptimizeAway(s8 == u8); });
-			Bench{}.title("std::u32string::operator ==").run("u10", [&]() { doNotOptimizeAway(s10 == u10); });
-			Bench{}.title("std::u32string::operator ==").run("u15", [&]() { doNotOptimizeAway(s15 == u15); });
-			Bench{}.title("std::u32string::operator ==").run("u20", [&]() { doNotOptimizeAway(s20 == u20); });
-			Bench{}.title("std::u32string::operator ==").run("u31", [&]() { doNotOptimizeAway(s31 == u31); });
-			Bench{}.title("std::u32string::operator ==").run("u32", [&]() { doNotOptimizeAway(s32 == u32); });
-			Bench{}.title("std::u32string::operator ==").run("u100", [&]() { doNotOptimizeAway(s100 == u100); });
-			Bench{}.title("std::u32string::operator ==").run("u445", [&]() { doNotOptimizeAway(s445 == u445); });
-			Bench{}.title("std::u32string::operator ==").run("u999", [&]() { doNotOptimizeAway(s999 == u999); });
-			Bench{}.title("std::u32string::operator ==").run("u9999", [&]() { doNotOptimizeAway(s9999 == u9999); });
-		}
-	}
-
-	{
-		const String s0 = RandomString(0);
-		const String s3 = RandomString(3);
-		const String s5 = RandomString(5);
-		const String s8 = RandomString(8);
-		const String s10 = RandomString(10);
-		const String s15 = RandomString(15);
-		const String s20 = RandomString(20);
-		const String s31 = RandomString(31);
-		const String s32 = RandomString(32);
-		const String s100 = RandomString(100);
-		const String s445 = RandomString(445);
-		const String s999 = RandomString(999);
-		const String s9999 = RandomString(9999);
-
-		{
-			Bench{}.title("String::operator ==").run("s0", [&]() { doNotOptimizeAway(s0 == s0); });
-			Bench{}.title("String::operator ==").run("s3", [&]() { doNotOptimizeAway(s3 == s3); });
-			Bench{}.title("String::operator ==").run("s5", [&]() { doNotOptimizeAway(s5 == s5); });
-			Bench{}.title("String::operator ==").run("s8", [&]() { doNotOptimizeAway(s8 == s8); });
-			Bench{}.title("String::operator ==").run("s10", [&]() { doNotOptimizeAway(s10 == s10); });
-			Bench{}.title("String::operator ==").run("s15", [&]() { doNotOptimizeAway(s15 == s15); });
-			Bench{}.title("String::operator ==").run("s20", [&]() { doNotOptimizeAway(s20 == s20); });
-			Bench{}.title("String::operator ==").run("s31", [&]() { doNotOptimizeAway(s31 == s31); });
-			Bench{}.title("String::operator ==").run("s32", [&]() { doNotOptimizeAway(s32 == s32); });
-			Bench{}.title("String::operator ==").run("s100", [&]() { doNotOptimizeAway(s100 == s100); });
-			Bench{}.title("String::operator ==").run("s445", [&]() { doNotOptimizeAway(s445 == s445); });
-			Bench{}.title("String::operator ==").run("s999", [&]() { doNotOptimizeAway(s999 == s999); });
-			Bench{}.title("String::operator ==").run("s9999", [&]() { doNotOptimizeAway(s9999 == s9999); });
-		}
-
-		{
-			String t0 = s0;
-			String t3 = s3;
-			String t5 = s5;
-			String t8 = s8;
-			String t10 = s10;
-			String t15 = s15;
-			String t20 = s20;
-			String t31 = s31;
-			String t32 = s32;
-			String t100 = s100;
-			String t445 = s445;
-			String t999 = s999;
-			String t9999 = s9999;
-
-			++t3.back();
-			++t5.back();
-			++t8.back();
-			++t10.back();
-			++t15.back();
-			++t20.back();
-			++t31.back();
-			++t32.back();
-			++t100.back();
-			++t445.back();
-			++t999.back();
-			++t9999.back();
-
-			Bench{}.title("String::operator ==").run("t0", [&]() { doNotOptimizeAway(s0 == t0); });
-			Bench{}.title("String::operator ==").run("t3", [&]() { doNotOptimizeAway(s3 == t3); });
-			Bench{}.title("String::operator ==").run("t5", [&]() { doNotOptimizeAway(s5 == t5); });
-			Bench{}.title("String::operator ==").run("t8", [&]() { doNotOptimizeAway(s8 == t8); });
-			Bench{}.title("String::operator ==").run("t10", [&]() { doNotOptimizeAway(s10 == t10); });
-			Bench{}.title("String::operator ==").run("t15", [&]() { doNotOptimizeAway(s15 == t15); });
-			Bench{}.title("String::operator ==").run("t20", [&]() { doNotOptimizeAway(s20 == t20); });
-			Bench{}.title("String::operator ==").run("t31", [&]() { doNotOptimizeAway(s31 == t31); });
-			Bench{}.title("String::operator ==").run("t32", [&]() { doNotOptimizeAway(s32 == t32); });
-			Bench{}.title("String::operator ==").run("t100", [&]() { doNotOptimizeAway(s100 == t100); });
-			Bench{}.title("String::operator ==").run("t445", [&]() { doNotOptimizeAway(s445 == t445); });
-			Bench{}.title("String::operator ==").run("t999", [&]() { doNotOptimizeAway(s999 == t999); });
-			Bench{}.title("String::operator ==").run("t9999", [&]() { doNotOptimizeAway(s9999 == t9999); });
-		}
-
-		{
-			String u0 = s0;
-			String u3 = s3;
-			String u5 = s5;
-			String u8 = s8;
-			String u10 = s10;
-			String u15 = s15;
-			String u20 = s20;
-			String u31 = s31;
-			String u32 = s32;
-			String u100 = s100;
-			String u445 = s445;
-			String u999 = s999;
-			String u9999 = s9999;
-
-			++u3.front();
-			++u5.front();
-			++u8.front();
-			++u10.front();
-			++u15.front();
-			++u20.front();
-			++u31.front();
-			++u32.front();
-			++u100.front();
-			++u445.front();
-			++u999.front();
-			++u9999.front();
-
-			Bench{}.title("String::operator ==").run("u0", [&]() { doNotOptimizeAway(s0 == u0); });
-			Bench{}.title("String::operator ==").run("u3", [&]() { doNotOptimizeAway(s3 == u3); });
-			Bench{}.title("String::operator ==").run("u5", [&]() { doNotOptimizeAway(s5 == u5); });
-			Bench{}.title("String::operator ==").run("u8", [&]() { doNotOptimizeAway(s8 == u8); });
-			Bench{}.title("String::operator ==").run("u10", [&]() { doNotOptimizeAway(s10 == u10); });
-			Bench{}.title("String::operator ==").run("u15", [&]() { doNotOptimizeAway(s15 == u15); });
-			Bench{}.title("String::operator ==").run("u20", [&]() { doNotOptimizeAway(s20 == u20); });
-			Bench{}.title("String::operator ==").run("u31", [&]() { doNotOptimizeAway(s31 == u31); });
-			Bench{}.title("String::operator ==").run("u32", [&]() { doNotOptimizeAway(s32 == u32); });
-			Bench{}.title("String::operator ==").run("u100", [&]() { doNotOptimizeAway(s100 == u100); });
-			Bench{}.title("String::operator ==").run("u445", [&]() { doNotOptimizeAway(s445 == u445); });
-			Bench{}.title("String::operator ==").run("u999", [&]() { doNotOptimizeAway(s999 == u999); });
-			Bench{}.title("String::operator ==").run("u9999", [&]() { doNotOptimizeAway(s9999 == u9999); });
-		}
-	}
-}
-
-
-# endif
 
 namespace
 {
+	struct SivViewAdapter
+	{
+		StringView sv;
+		constexpr operator StringView() const noexcept { return sv; }
+	};
+
 	template <class T>
 	constexpr void CheckStringBorrowing()
 	{
@@ -404,6 +29,7 @@ namespace
 		static_assert(not requires(const T&& v) { std::move(v).c_str(); });
 		static_assert(not requires(T&& v) { std::move(v).subview(); });
 		static_assert(not requires(const T&& v) { std::move(v).subview(); });
+		static_assert(not requires(const T&& v) { std::move(v).subspan(0, 0); });
 		static_assert(not requires(T&& v) { std::move(v).splitView(U','); });
 		static_assert(not requires(const T&& v) { std::move(v).splitView(U','); });
 		static_assert(not requires(T&& v) { std::move(v).splitLines(); });
@@ -422,72 +48,444 @@ namespace
 		static_assert(not requires(const T&& v) { std::move(v).rightTrimmedView(U" "); });
 		static_assert(not requires(const T& v) { v.map([](char32) {}); });
 	}
-}
 
-TEST_CASE("String.array_like_contract")
-{
-	CheckStringBorrowing<String>();
+	static_assert(not std::is_convertible_v<StringView, String>);
+	static_assert(not std::is_convertible_v<std::u32string_view, String>);
+	static_assert(not std::is_convertible_v<SivViewAdapter, String>);
+	static_assert(std::is_convertible_v<const std::u32string&, String>);
+	static_assert(not std::is_constructible_v<String, std::nullptr_t>);
+	static_assert(not std::is_assignable_v<String&, std::nullptr_t>);
 	static_assert(std::same_as<decltype(String{}.str()), std::u32string>);
 	static_assert(std::same_as<decltype(std::declval<const String&>().toUTF32()), const std::u32string&>);
 	static_assert(std::same_as<decltype(String{}.toUTF32()), std::u32string>);
 	static_assert(std::same_as<decltype(String{}.append(U'a')), String>);
 	static_assert(std::same_as<decltype(String{} += U'a'), String>);
 	static_assert(std::same_as<decltype(String{} << U'a'), String>);
-	String s = U"a\U0001F600bc";
-	CHECK((s.size()) == (size_t{ 4 }));
-	CHECK((s.get_if(1)) == (&s[1]));
-	CHECK((std::as_const(s).get_if(1)) == (&s[1]));
-	CHECK((s.get_if(4)) == (nullptr));
-	CHECK((s.find_if([](char32 ch) { return ch == U'b'; })) == (&s[2]));
-	CHECK((s.find_if([](char32 ch) { return ch == U'z'; })) == (nullptr));
-	CHECK((s.indexOf_if([](char32 ch) { return ch == U'b'; })) == (Optional<size_t>{ 2 }));
-	CHECK((s.indexOf_if([](char32 ch) { return ch == U'z'; })) == (none));
-	CHECK((s.drop(1)) == (U"\U0001F600bc"));
-	CHECK(s.drop(100).isEmpty());
-	CHECK((s.drop_while([](char32 ch) { return ch != U'b'; })) == (U"bc"));
-	CHECK((s.drop_while([](char32) { return false; })) == (s));
-	CHECK(s.drop_while([](char32) { return true; }).isEmpty());
-	CHECK((s.filter([](char32 ch) { return ch <= U'z'; })) == (U"abc"));
-	s.reserve(128);
-	const auto storage = s.data();
-	auto result = std::move(s).drop(1).filter([](char32 ch) { return ch <= U'z'; }).append(U'd');
-	CHECK((result) == (U"bcd"));
-	CHECK((result.data()) == (storage));
-	CHECK((String{ U"abc" }.append(StringView{ U"def" })) == (U"abcdef"));
-	CHECK((String{ U"abc" }.assign(2, U'z').append(2, U'x')) == (U"zzxx"));
-	CHECK((String{ U"abc" }.insert(1, U"XY").erase(0, 1)) == (U"XYbc"));
-	CHECK(((String{ U"ab" } += U"cd")) == (U"abcd"));
-	CHECK((String{ U"ab" }.keep_if([](char32 ch) { return ch == U'b'; })) == (U"b"));
-	CHECK_THROWS_AS((void) result.filter([](char32) -> bool { throw std::runtime_error("predicate"); }), std::runtime_error);
-	CHECK_THROWS_AS((void) result.erase_all_if([](char32) -> bool { throw std::runtime_error("predicate"); }), std::runtime_error);
-	CHECK_THROWS_AS((void) result.replace_if([](char32) -> bool { throw std::runtime_error("predicate"); }, U'x'), std::runtime_error);
-	CHECK_THROWS_AS((void) String{ U"abc" }.take_while([](char32) -> bool { throw std::runtime_error("predicate"); }), std::runtime_error);
-	CHECK_THROWS_AS((void) result.sort_by([](char32, char32) -> bool { throw std::runtime_error("comparison"); }), std::runtime_error);
+	static_assert(noexcept(std::declval<String&>().pop_front()));
+	static_assert(noexcept(std::declval<String&>().pop_front_N(1)));
+	static_assert(noexcept(std::declval<String&>().pop_back()));
+	static_assert(noexcept(std::declval<String&>().pop_back_N(1)));
 }
 
-TEST_CASE("String.owning_storage_transfer")
+TEST_CASE("String.contracts_and_storage_transfer")
 {
+	CheckStringBorrowing<String>();
+
+	// Owning storage transfer via str(), toUTF32(), and release()
 	String s(64, U'x');
 	const auto storage = s.data();
 	auto underlying = std::move(s).str();
 	CHECK((underlying.data()) == (storage));
 	CHECK((underlying.size()) == (size_t{ 64 }));
+
 	s.assign(128, U'y');
 	const auto utf32Storage = s.data();
 	auto movedUTF32 = std::move(s).toUTF32();
 	CHECK((movedUTF32.data()) == (utf32Storage));
 	CHECK((movedUTF32.size()) == (size_t{ 128 }));
+
 	s.assign(128, U'z');
 	s.release();
 	CHECK(s.isEmpty());
 	CHECK((s.capacity()) == (String{}.capacity()));
 
-	const String multiline = U"alpha\r\nbeta\rgamma\n";
-	CHECK((multiline.splitLines()) == (Array<StringView>{ U"alpha", U"beta", U"gamma", U"" }));
+	// Rvalue fluent chaining reuses allocated storage
+	String chain = U"a\U0001F600bc";
+	chain.reserve(128);
+	const auto chainStorage = chain.data();
+	auto result = std::move(chain).drop(1).filter([](char32 ch) { return ch <= U'z'; }).append(U'd');
+	CHECK((result) == (U"bcd"));
+	CHECK((result.data()) == (chainStorage));
 }
 
-TEST_CASE("String.trimmedView_erase_and_fill")
+TEST_CASE("String.construction_and_overload_unification")
 {
+	const String str = U"abcdef";
+	std::u32string u32 = U"abcdef";
+	const std::u32string cu32 = U"abcdef";
+	const std::u32string_view stdsv = U"abcdef";
+	const StringView sv = U"abcdef";
+	const SivViewAdapter adapter{ U"abcdef" };
+
+	// Constructors (implicit/explicit/range/literal/substring)
+	String implicitFromU32 = cu32;
+	CHECK((implicitFromU32) == (U"abcdef"));
+	{
+		std::u32string movedU32(64, U'z');
+		const auto movedPtr = movedU32.data();
+		String fromMovedU32{ std::move(movedU32) };
+		CHECK((fromMovedU32.data()) == (movedPtr));
+	}
+	CHECK((String(3, U'k')) == (U"kkk"));
+	CHECK((String{ U'a', U'b', U'c' }) == (U"abc"));
+	CHECK((String{ str.begin() + 1, str.begin() + 4 }) == (U"bcd"));
+	CHECK((String{ std::from_range, Array<char32>{ U'x', U'y', U'z' } }) == (U"xyz"));
+	CHECK((U"ab\0cd"_s.size()) == (size_t{ 5 }));
+	CHECK((String{ sv }) == (U"abcdef"));
+	CHECK((String{ stdsv }) == (U"abcdef"));
+	CHECK((String{ adapter }) == (U"abcdef"));
+	CHECK((String{ U"abcdef", 2 }) == (U"ab"));
+	CHECK((String{ U"abcdef", 2, 3 }) == (U"cde"));
+	CHECK_THROWS_AS((void) String(sv, 7), std::out_of_range);
+
+	const auto checkUnified = [&](const auto& src)
+	{
+		CHECK((String{ src, 2 }) == (U"cdef"));
+		CHECK((String{ src, 2, 3 }) == (U"cde"));
+
+		String t;
+		t = src;
+		CHECK((t) == (U"abcdef"));
+
+		t.assign(src);
+		CHECK((t) == (U"abcdef"));
+		t.assign(src, 2);
+		CHECK((t) == (U"cdef"));
+		t.assign(src, 1, 3);
+		CHECK((t) == (U"bcd"));
+		CHECK((String{}.assign(src)) == (U"abcdef"));
+		CHECK((String{}.assign(src, 1, 2)) == (U"bc"));
+
+		t = U"[]";
+		t.insert(1, src);
+		CHECK((t) == (U"[abcdef]"));
+		t = U"[]";
+		t.insert(1, src, 2, 2);
+		CHECK((t) == (U"[cd]"));
+		CHECK((String{ U"[]" }.insert(1, src)) == (U"[abcdef]"));
+		CHECK((String{ U"[]" }.insert(1, src, 4)) == (U"[ef]"));
+
+		t = U"0";
+		t.append(src).append(src, 4).append(src, 1, 2);
+		CHECK((t) == (U"0abcdefefbc"));
+		CHECK((String{ U"0" }.append(src).append(src, 1, 2)) == (U"0abcdefbc"));
+
+		t = U"0";
+		t += src;
+		CHECK((t) == (U"0abcdef"));
+		CHECK((String{ U"0" } += src) == (U"0abcdef"));
+
+		t = U"0123";
+		t.replace(1, 2, src);
+		CHECK((t) == (U"0abcdef3"));
+		t.replace(t.begin() + 1, t.begin() + 7, src);
+		CHECK((t) == (U"0abcdef3"));
+		CHECK((String{ U"0123" }.replace(1, 2, src)) == (U"0abcdef3"));
+		{
+			String r = U"0123";
+			CHECK((std::move(r).replace(r.begin() + 1, r.begin() + 3, src)) == (U"0abcdef3"));
+		}
+
+		const String hay = U"__abcdef__abcdef__";
+		CHECK((hay.find(src)) == (size_t{ 2 }));
+		CHECK((hay.rfind(src)) == (size_t{ 10 }));
+		CHECK((hay.find_first_of(src)) == (size_t{ 2 }));
+		CHECK((hay.find_first_not_of(src)) == (size_t{ 0 }));
+		CHECK((hay.find_last_of(src)) == (size_t{ 15 }));
+		CHECK((hay.find_last_not_of(src)) == (size_t{ 17 }));
+		CHECK((str.compare(src)) == (0));
+	};
+
+	checkUnified(str);
+	checkUnified(u32);
+	checkUnified(cu32);
+	checkUnified(stdsv);
+	checkUnified(sv);
+	checkUnified(adapter);
+
+	// C-string (ptr, count) vs (StringView, pos, count), move assign, self-aliasing
+	String s;
+	s = U"xy";
+	CHECK((s) == (U"xy"));
+	s = { U'p', U'q' };
+	CHECK((s) == (U"pq"));
+	{
+		std::u32string movedU32(64, U'm');
+		const auto movedPtr = movedU32.data();
+		s = std::move(movedU32);
+		CHECK((s.data()) == (movedPtr));
+	}
+	{
+		String movedStr(64, U'r');
+		const auto movedPtr = movedStr.data();
+		s.assign(std::move(movedStr));
+		CHECK((s.data()) == (movedPtr));
+	}
+	{
+		std::u32string movedU32(64, U'u');
+		const auto movedPtr = movedU32.data();
+		s.assign(std::move(movedU32));
+		CHECK((s.data()) == (movedPtr));
+	}
+
+	s.assign(U"abcdef", 2);
+	CHECK((s) == (U"ab"));
+	s.append(U"abcdef", 2).append(U"abcdef", 2, 2);
+	CHECK((s) == (U"ababcd"));
+	s.insert(2, U"XYZZ", 2);
+	CHECK((s) == (U"abXYabcd"));
+	s.assign(s);
+	CHECK((s) == (U"abXYabcd"));
+	s.assign(s.subview(2, 4));
+	CHECK((s) == (U"XYab"));
+	s.append(s);
+	CHECK((s) == (U"XYabXYab"));
+	s += s;
+	CHECK((s) == (U"XYabXYabXYabXYab"));
+	s.insert(1, s.subview(0, 2));
+	CHECK((s.starts_with(U"XXYYab")));
+	s.replace(0, 2, s.subview(2, 2));
+	CHECK((s.starts_with(U"YYYYab")));
+	s += U'!';
+	s += { U'1', U'2' };
+	CHECK((s.ends_with(U"!12")));
+	CHECK((str.compare(U"abcdef")) == (0));
+	CHECK((str.compare(SivViewAdapter{ U"abcdeg" })) < (0));
+}
+
+TEST_CASE("String.access_capacity_and_storage")
+{
+	String s = U"abcd";
+	CHECK((s.get_allocator()) == (std::allocator<char32>{}));
+	CHECK_FALSE(s.empty());
+	CHECK_FALSE(s.isEmpty());
+	CHECK(static_cast<bool>(s));
+	CHECK((s.size()) == (size_t{ 4 }));
+	CHECK((s.ssize()) == (int64{ 4 }));
+	CHECK((s.size_bytes()) == (4 * sizeof(char32)));
+	CHECK((s.length()) == (size_t{ 4 }));
+	CHECK(s.max_size() > size_t{ 0 });
+	CHECK(s.indexInBounds(3));
+	CHECK_FALSE(s.indexInBounds(4));
+	CHECK((s[1]) == (U'b'));
+	CHECK((s.at(2)) == (U'c'));
+	CHECK_THROWS_AS((void) s.at(4), std::out_of_range);
+	CHECK((s.front()) == (U'a'));
+	CHECK((s.back()) == (U'd'));
+	CHECK((s.c_str()[4]) == (U'\0'));
+	CHECK((s.str()) == (std::u32string{ U"abcd" }));
+	CHECK((static_cast<StringView>(s)) == (U"abcd"));
+
+	// Iterators
+	CHECK((String{ s.begin(), s.end() }) == (U"abcd"));
+	CHECK((String{ s.cbegin(), s.cend() }) == (U"abcd"));
+	CHECK((String{ s.rbegin(), s.rend() }) == (U"dcba"));
+	CHECK((String{ s.crbegin(), s.crend() }) == (U"dcba"));
+
+	// substr, subview, subspan
+	CHECK((s.substr(1, 2)) == (U"bc"));
+	CHECK_THROWS_AS((void) s.substr(5), std::out_of_range);
+	const StringView sv = s.subview(1, 2);
+	CHECK((sv) == (U"bc"));
+	CHECK((sv.data()) == (s.data() + 1));
+	CHECK((s.subview(1, 99)) == (U"bcd"));
+	CHECK(s.subview(5).isEmpty());
+
+	auto sp = s.subspan(1, 2);
+	CHECK((sp.data()) == (s.data() + 1));
+	sp[0] = U'B';
+	CHECK((s) == (U"aBcd"));
+	const auto csp = std::as_const(s).subspan(2, 2);
+	CHECK((csp[0]) == (U'c'));
+
+	// reserve, capacity, shrink_to_fit, resize, resize_and_overwrite, swap, clear
+	s.reserve(256);
+	CHECK(s.capacity() >= size_t{ 256 });
+	s.resize(6, U'!');
+	CHECK((s) == (U"aBcd!!"));
+	s.resize(8);
+	CHECK((s[6]) == (U'\0'));
+	CHECK((s[7]) == (U'\0'));
+	s.resize(2);
+	CHECK((s) == (U"aB"));
+	s.resize_and_overwrite(5, [](char32* buf, size_t n) noexcept
+	{
+		for (size_t i = 0; i < n; ++i)
+		{
+			buf[i] = static_cast<char32>(U'0' + i);
+		}
+		return size_t{ 4 };
+	});
+	CHECK((s) == (U"0123"));
+
+	String other = U"xy";
+	s.swap(other);
+	CHECK((s) == (U"xy"));
+	CHECK((other) == (U"0123"));
+	swap(s, other);
+	CHECK((s) == (U"0123"));
+	s.clear();
+	CHECK(s.isEmpty());
+	s.shrink_to_fit();
+	CHECK(s.isEmpty());
+}
+
+TEST_CASE("String.modifiers_and_ranges")
+{
+	const Array<char32> range = { U'a', U'b', U'c' };
+	String s;
+	s.assign_range(range);
+	CHECK((s) == (U"abc"));
+	s.append_range(Array<char32>{ U'd', U'e' });
+	CHECK((s) == (U"abcde"));
+	s.insert_range(s.begin() + 2, Array<char32>{ U'X', U'Y' });
+	CHECK((s) == (U"abXYcde"));
+	CHECK((String{}.assign_range(range).append_range(Array<char32>{ U'!' })) == (U"abc!"));
+
+	// push / pop / operator <<
+	s = U"bc";
+	s.push_front(U'a');
+	s.push_back(U'd');
+	s << U'e';
+	CHECK((s) == (U"abcde"));
+	s.pop_front();
+	s.pop_back();
+	CHECK((s) == (U"bcd"));
+	s.pop_front_N(2);
+	CHECK((s) == (U"d"));
+	s.pop_front_N(99);
+	CHECK(s.isEmpty());
+	s = U"abcd";
+	s.pop_back_N(2);
+	CHECK((s) == (U"ab"));
+	s.pop_back_N(99);
+	CHECK(s.isEmpty());
+	CHECK((String{ U"a" } << U'b') == (U"ab"));
+
+	// erase / erase_at / erase_all / erase_first / *_if / keep_if / fill
+	s = U"abcdef";
+	s.erase(1, 2);
+	CHECK((s) == (U"adef"));
+	s.erase(s.begin() + 1);
+	CHECK((s) == (U"aef"));
+	s.erase(s.begin() + 1, s.end());
+	CHECK((s) == (U"a"));
+	CHECK((String{ U"abc" }.insert(1, U"XY").erase(0, 1)) == (U"XYbc"));
+
+	String erased = U"abcd";
+	CHECK((&(erased.erase_at(1))) == (&erased));
+	CHECK((erased) == (U"acd"));
+	CHECK_THROWS_AS(erased.erase_at(3), std::out_of_range);
+	CHECK_THROWS_AS((void) String{ U"xy" }.erase_at(2), std::out_of_range);
+	CHECK((String{ U"xyz" }.erase_at(0)) == (U"yz"));
+
+	String ea = U"ab_cd_ab_ef";
+	ea.erase_all(U'_');
+	CHECK((ea) == (U"abcdabef"));
+	ea.erase_all(U"ab");
+	CHECK((ea) == (U"cdef"));
+	ea.erase_all(U"");
+	CHECK((ea) == (U"cdef"));
+	ea.erase_all_if([](char32 ch) { return ch == U'd' || ch == U'f'; });
+	CHECK((ea) == (U"ce"));
+	CHECK((String{ U"a1b2" }.erase_all(U'1').erase_all(U"2")) == (U"ab"));
+	CHECK_THROWS_AS((void) ea.erase_all_if([](char32) -> bool { throw std::runtime_error("pred"); }), std::runtime_error);
+
+	String ef = U"ab_cd_ab_cd";
+	CHECK(ef.erase_first(U'_'));
+	CHECK((ef) == (U"abcd_ab_cd"));
+	CHECK_FALSE(ef.erase_first(U'?'));
+	CHECK_FALSE(ef.erase_first(U""));
+	CHECK(ef.erase_first(U"ab"));
+	CHECK((ef) == (U"cd_ab_cd"));
+	CHECK_FALSE(ef.erase_first(U"xyz"));
+	CHECK(ef.erase_first_if([](char32 ch) { return ch == U'_'; }));
+	CHECK((ef) == (U"cdab_cd"));
+	CHECK_FALSE(ef.erase_first_if([](char32 ch) { return ch == U'!'; }));
+
+	CHECK((String{ U"a1b2" }.keep_if([](char32 ch) { return ch >= U'a'; })) == (U"ab"));
+
+	String filled(5, U'a');
+	CHECK((&(filled.fill(U'b'))) == (&filled));
+	CHECK((filled) == (U"bbbbb"));
+	filled.reserve(64);
+	const auto filledStorage = filled.data();
+	auto movedFilled = std::move(filled).fill(U'c').append(U'!');
+	CHECK((movedFilled) == (U"ccccc!"));
+	CHECK((movedFilled.data()) == (filledStorage));
+}
+
+TEST_CASE("String.search_compare_and_equality")
+{
+	const String s = U"ab_cd_ab_ef";
+	CHECK(s.starts_with(U'a'));
+	CHECK(s.starts_with(U"ab_"));
+	CHECK(s.starts_with(StringView{ U"ab" }));
+	CHECK(s.ends_with(U'f'));
+	CHECK(s.ends_with(U"_ef"));
+	CHECK(s.ends_with(StringView{ U"ef" }));
+	CHECK(s.contains(U'd'));
+	CHECK(s.contains(U"cd_"));
+	CHECK(s.contains(StringView{ U"ab" }));
+	CHECK_FALSE(s.contains(U"zz"));
+
+	CHECK((String{ U"Siv3D" }.case_insensitive_compare(U"siv3d")) == (0));
+	CHECK((String{ U"abc" }.case_insensitive_compare(U"ABD")) < (0));
+	CHECK(String{ U"Hello" }.case_insensitive_equals(U"hElLo"));
+	CHECK_FALSE(String{ U"Hello" }.case_insensitive_equals(U"World"));
+
+	// Deterministic equality & <=> across SIMD lane boundaries
+	for (const size_t len : { size_t{ 0 }, size_t{ 1 }, size_t{ 3 }, size_t{ 4 }, size_t{ 7 }, size_t{ 8 },
+		size_t{ 15 }, size_t{ 16 }, size_t{ 31 }, size_t{ 32 }, size_t{ 33 }, size_t{ 64 }, size_t{ 257 }, size_t{ 1025 } })
+	{
+		String a(len, U'a');
+		for (size_t i = 0; i < len; ++i)
+		{
+			a[i] = static_cast<char32>(U'a' + (i % 26));
+		}
+		String b = a;
+		CHECK((a) == (a));
+		CHECK((a) == (b));
+		CHECK((a) == (b.c_str()));
+		CHECK((a <=> b) == (std::strong_ordering::equal));
+		CHECK((a <=> b.c_str()) == (std::strong_ordering::equal));
+		CHECK((a) != (a + U'z'));
+
+		if (0 < len)
+		{
+			for (const size_t diffPos : { size_t{ 0 }, (len / 2), (len - 1) })
+			{
+				String c = a;
+				++c[diffPos];
+				CHECK((a) != (c));
+				CHECK((a) != (c.c_str()));
+				CHECK((a < c));
+				CHECK((a <=> c.c_str()) < 0);
+			}
+		}
+	}
+}
+
+TEST_CASE("String.slicing_split_and_trim")
+{
+	const String u = U"a\U0001F600bc";
+	CHECK((u.take(2)) == (U"a\U0001F600"));
+	CHECK((u.take(99)) == (u));
+	CHECK((u.tail(2)) == (U"bc"));
+	CHECK((u.tail(99)) == (u));
+	CHECK((u.drop(1)) == (U"\U0001F600bc"));
+	CHECK(u.drop(100).isEmpty());
+	CHECK((u.take_while([](char32 ch) { return ch != U'b'; })) == (U"a\U0001F600"));
+	CHECK((u.drop_while([](char32 ch) { return ch != U'b'; })) == (U"bc"));
+	CHECK((u.drop_while([](char32) { return false; })) == (u));
+	CHECK(u.drop_while([](char32) { return true; }).isEmpty());
+	CHECK_THROWS_AS((void) String{ U"abc" }.take_while([](char32) -> bool { throw std::runtime_error("pred"); }), std::runtime_error);
+
+	// split / splitView / splitAt / splitLines
+	const String csv = U"alpha,beta,";
+	CHECK((csv.split(U',')) == (Array<String>{ U"alpha", U"beta", U"" }));
+	const auto parts = csv.splitView(U',');
+	REQUIRE((parts.size()) == (size_t{ 3 }));
+	CHECK((parts[0].data()) == (csv.data()));
+	CHECK((parts[1].data()) == (csv.data() + 6));
+	CHECK((csv.splitAt(5)) == (std::pair<String, String>{ U"alpha", U",beta," }));
+
+	const String ml = U"alpha\r\nbeta\rgamma\n";
+	const auto lines = ml.splitLines();
+	CHECK((lines) == (Array<StringView>{ U"alpha", U"beta", U"gamma", U"" }));
+	CHECK((lines[0].data()) == (ml.data()));
+
+	// trim / trimmed / trimmedView (default + custom char set)
 	const String padded = U" \t\u3000hello\u3000\r\n ";
 	const StringView tv = padded.trimmedView();
 	const StringView ltv = padded.leftTrimmedView();
@@ -499,44 +497,45 @@ TEST_CASE("String.trimmedView_erase_and_fill")
 	CHECK((rtv) == (U" \t\u3000hello\u3000"));
 	CHECK((rtv.data()) == (padded.data()));
 	CHECK((padded.trimmed()) == (tv));
+	CHECK((padded.leftTrimmed()) == (ltv));
+	CHECK((padded.rightTrimmed()) == (rtv));
+	CHECK((String{ padded }.trim()) == (tv));
+	CHECK((String{ padded }.leftTrim()) == (ltv));
+	CHECK((String{ padded }.rightTrim()) == (rtv));
 
-	const String customPadded = U"--==Siv3D==--";
-	CHECK((customPadded.trimmedView(U"-=")) == (U"Siv3D"));
-	CHECK((customPadded.trimmedView(U"-=").data()) == (customPadded.data() + 4));
-	CHECK((customPadded.leftTrimmedView(U"-=")) == (U"Siv3D==--"));
-	CHECK((customPadded.rightTrimmedView(U"-=")) == (U"--==Siv3D"));
-
-	String filled(5, U'a');
-	CHECK((&(filled.fill(U'b'))) == (&filled));
-	CHECK((filled) == (U"bbbbb"));
-	filled.reserve(64);
-	const auto filledStorage = filled.data();
-	auto movedFilled = std::move(filled).fill(U'c').append(U'!');
-	CHECK((movedFilled) == (U"ccccc!"));
-	CHECK((movedFilled.data()) == (filledStorage));
-
-	String erased = U"abcd";
-	CHECK((&(erased.erase_at(1))) == (&erased));
-	CHECK((erased) == (U"acd"));
-	CHECK_THROWS_AS(erased.erase_at(3), std::out_of_range);
-	CHECK_THROWS_AS((void) String{ U"xy" }.erase_at(2), std::out_of_range);
-	CHECK((String{ U"xyz" }.erase_at(0)) == (U"yz"));
-
-	String firstTarget = U"ab_cd_ab_cd";
-	CHECK(firstTarget.erase_first(U'_'));
-	CHECK((firstTarget) == (U"abcd_ab_cd"));
-	CHECK_FALSE(firstTarget.erase_first(U'?'));
-	CHECK_FALSE(firstTarget.erase_first(U""));
-	CHECK(firstTarget.erase_first(U"ab"));
-	CHECK((firstTarget) == (U"cd_ab_cd"));
-	CHECK_FALSE(firstTarget.erase_first(U"xyz"));
-	CHECK(firstTarget.erase_first_if([](char32 ch) { return ch == U'_'; }));
-	CHECK((firstTarget) == (U"cdab_cd"));
-	CHECK_FALSE(firstTarget.erase_first_if([](char32 ch) { return ch == U'!'; }));
+	const String custom = U"--==Siv3D==--";
+	CHECK((custom.trimmedView(U"-=")) == (U"Siv3D"));
+	CHECK((custom.trimmedView(U"-=").data()) == (custom.data() + 4));
+	CHECK((custom.leftTrimmedView(U"-=")) == (U"Siv3D==--"));
+	CHECK((custom.rightTrimmedView(U"-=")) == (U"--==Siv3D"));
+	CHECK((String{ custom }.trim(U"-=")) == (U"Siv3D"));
+	CHECK((String{ custom }.leftTrim(U"-=")) == (U"Siv3D==--"));
+	CHECK((String{ custom }.rightTrim(U"-=")) == (U"--==Siv3D"));
 }
 
-TEST_CASE("String.replace_and_stable_unique")
+TEST_CASE("String.text_transforms_and_distance")
 {
+	// Case & padding transforms (in-place &, rvalue &&, non-mutating const&)
+	CHECK((String{ U"123hello" }.capitalize()) == (U"123Hello"));
+	CHECK((String{ U"123hello" }.capitalized()) == (U"123Hello"));
+	CHECK((String{ U"AbCあ" }.lowercase()) == (U"abcあ"));
+	CHECK((String{ U"AbCあ" }.lowercased()) == (U"abcあ"));
+	CHECK((String{ U"AbCあ" }.uppercase()) == (U"ABCあ"));
+	CHECK((String{ U"AbCあ" }.uppercased()) == (U"ABCあ"));
+	CHECK((String{ U"AbCあ" }.swapcase()) == (U"aBcあ"));
+	CHECK((String{ U"AbCあ" }.swapcased()) == (U"aBcあ"));
+
+	CHECK((String{ U"a\tb" }.expandTabs(2)) == (U"a  b"));
+	CHECK((String{ U"ab\r\ncde" }.layout(2)) == (U"ab\ncd\ne"));
+	CHECK((String{ U"42" }.leftPad(4, U'0')) == (U"0042"));
+	CHECK((String{ U"42" }.leftPadded(4, U'0')) == (U"0042"));
+	CHECK((String{ U"42" }.rightPad(4, U'.')) == (U"42.."));
+	CHECK((String{ U"42" }.rightPadded(4, U'.')) == (U"42.."));
+	CHECK((String{ U"ab" }.repeat(3)) == (U"ababab"));
+	CHECK_THROWS_AS((void) String{ U"ab" }.repeat(String{}.max_size()), std::length_error);
+	CHECK((String{ U"<a&b>" }.xml_escape()) == (U"&lt;a&amp;b&gt;"));
+	CHECK((String{ U"<a&b>" }.xml_escaped()) == (U"&lt;a&amp;b&gt;"));
+
 	// In-place replace preserves storage when unmatched or newStr.size() <= oldStr.size()
 	String s = U"abc--abc--abc";
 	s.reserve(128);
@@ -553,16 +552,18 @@ TEST_CASE("String.replace_and_stable_unique")
 	s.replace(U"--", U"");
 	CHECK((s) == (U"kkk"));
 	CHECK((s.data()) == (storage));
+	s.replace(U'k', U'm');
+	CHECK((s) == (U"mmm"));
+	CHECK((s.replaced(U'm', U'n')) == (U"nnn"));
+	CHECK((s.replaced(U"mm", U"XY")) == (U"XYm"));
 
-	// Self-aliasing replace must stay safe
+	// Self-aliasing and rvalue replace
 	String aliased = U"ababcc";
 	aliased.replace(aliased.subview(0, 2), aliased.subview(4, 2));
 	CHECK((aliased) == (U"cccccc"));
 	String aliasedShrink = U"abcabc";
 	aliasedShrink.replace(U"abc", aliasedShrink.subview(0, 1));
 	CHECK((aliasedShrink) == (U"aa"));
-
-	// Rvalue replace reuses storage
 	String rv = U"foo_bar_foo";
 	rv.reserve(128);
 	const auto rvStorage = rv.data();
@@ -570,242 +571,254 @@ TEST_CASE("String.replace_and_stable_unique")
 	CHECK((rvResult) == (U"x_bar_x"));
 	CHECK((rvResult.data()) == (rvStorage));
 
-	// In-place stable_unique preserves storage
+	// replace_if / replaceFirst / replaceAll / replacedAll
+	String rif = U"a1b2";
+	rif.replace_if([](char32 ch) { return (U'0' <= ch) && (ch <= U'9'); }, U'#');
+	CHECK((rif) == (U"a#b#"));
+	CHECK((String{ U"a1b2" }.replaced_if([](char32 ch) { return ch == U'1'; }, U'!')) == (U"a!b2"));
+	CHECK_THROWS_AS((void) rif.replace_if([](char32) -> bool { throw std::runtime_error("pred"); }, U'x'), std::runtime_error);
+
+	CHECK((String{ U"a1b22c" }.replaceFirst(U"\\d+"_re, U"#")) == (U"a#b22c"));
+	CHECK((String{ U"a1b22c" }.replacedFirst(U"\\d+"_re, U"#")) == (U"a#b22c"));
+	CHECK((String{ U"a1b22c" }.replaceAll(U"\\d+"_re, U"#")) == (U"a#b#c"));
+	{
+		const String html = UR"(<Div class="Test">Hello <SPAN>World</SPAN></Div>)";
+		const String result = html.replacedAll(U"<(/?)([A-Za-z][A-Za-z0-9]*)([^>]*)>"_re,
+			[](const MatchResults& m) { return U"<{}{}{}>"_fmt(m[1], m[2].lowercased(), m[3]); });
+		CHECK((result) == (UR"(<div class="Test">Hello <span>World</span></div>)"));
+	}
+	{
+		String text = U"I have 8 apples, 9 oranges, and 10 bananas.";
+		text.replaceAll(U"\\d+"_re, [](const MatchResults& m) { return Format(Parse<int32>(m[0]) + 1); });
+		CHECK((text) == (U"I have 9 apples, 10 oranges, and 11 bananas."));
+	}
+
+	CHECK((String{ U"kitten" }.levenshteinDistanceFrom(U"sitting")) == (size_t{ 3 }));
+	CHECK((String{ U"kitten" }.levenshteinDistanceTo(U"sitting")) == (size_t{ 3 }));
+}
+
+TEST_CASE("String.algorithms_and_random")
+{
+	String s = U"a\U0001F600bc";
+	CHECK(s.all([](char32 ch) { return ch != U'\0'; }));
+	CHECK(s.any([](char32 ch) { return ch == U'b'; }));
+	CHECK(s.none([](char32 ch) { return ch == U'z'; }));
+	CHECK(s.contains_if([](char32 ch) { return ch == U'c'; }));
+	CHECK((String{ U"ababa" }.count(U'a')) == (int64{ 3 }));
+	CHECK((String{ U"aaa" }.count(U"aa")) == (int64{ 2 }));
+	CHECK((s.count_if([](char32 ch) { return ch <= U'z'; })) == (int64{ 3 }));
+	CHECK((s.fetch(2, U'?')) == (U'b'));
+	CHECK((s.fetch(9, U'?')) == (U'?'));
+	CHECK((s.get_if(1)) == (&s[1]));
+	CHECK((std::as_const(s).get_if(1)) == (&s[1]));
+	CHECK((s.get_if(4)) == (nullptr));
+	CHECK((s.find_if([](char32 ch) { return ch == U'b'; })) == (&s[2]));
+	CHECK((s.find_if([](char32 ch) { return ch == U'z'; })) == (nullptr));
+	CHECK((s.indexOf_if([](char32 ch) { return ch == U'b'; })) == (Optional<size_t>{ 2 }));
+	CHECK((s.indexOf_if([](char32 ch) { return ch == U'z'; })) == (none));
+
+	// Iteration, filter, map, values_at, without*
+	String collected;
+	size_t idxSum = 0;
+	int64 sidxSum = 0;
+	String{ U"xyz" }.each([&](char32 ch) { collected.push_back(ch); });
+	String{ U"xyz" }.each_index([&](size_t i, char32) { idxSum += i; });
+	String{ U"xyz" }.each_sindex([&](ptrdiff_t i, char32) { sidxSum += i; });
+	CHECK((collected) == (U"xyz"));
+	CHECK((idxSum) == (size_t{ 3 }));
+	CHECK((sidxSum) == (int64{ 3 }));
+
+	String rev;
+	String{ U"xyz" }.reverse_each([&](char32 ch) { rev.push_back(ch); });
+	CHECK((rev) == (U"zyx"));
+	String revView;
+	for (const char32 ch : String{ U"xyz" }.reverse_view())
+	{
+		revView.push_back(ch);
+	}
+	CHECK((revView) == (U"zyx"));
+
+	CHECK((s.filter([](char32 ch) { return ch <= U'z'; })) == (U"abc"));
+	CHECK_THROWS_AS((void) s.filter([](char32) -> bool { throw std::runtime_error("pred"); }), std::runtime_error);
+	CHECK((String{ U"abc" }.map([](char32 ch) { return static_cast<int32>(ch); })) == (Array<int32>{ 97, 98, 99 }));
+	CHECK((String{ U"abcde" }.values_at({ 4, 0, 2 })) == (U"eac"));
+	CHECK_THROWS_AS((void) String{ U"abc" }.values_at({ 3 }), std::out_of_range);
+	CHECK((String{ U"abac" }.without(U'a')) == (U"bc"));
+	CHECK((String{ U"ab_cd_ab" }.without(U"ab")) == (U"_cd_"));
+	CHECK((String{ U"abcd" }.without_at(1)) == (U"acd"));
+	CHECK_THROWS_AS((void) String{ U"ab" }.without_at(2), std::out_of_range);
+	CHECK((String{ U"a1b2" }.without_if([](char32 ch) { return ch < U'a'; })) == (U"ab"));
+
+	// Reordering & deduplication
+	CHECK((String{ U"abcd" }.reverse()) == (U"dcba"));
+	CHECK((String{ U"abcd" }.reversed()) == (U"dcba"));
+	CHECK((String{ U"abcdef" }.rotate(2)) == (U"cdefab"));
+	CHECK((String{ U"abcdef" }.rotated(2)) == (U"cdefab"));
+	CHECK(String{ U"abccde" }.isSorted());
+	CHECK_FALSE(String{ U"acb" }.isSorted());
+	CHECK((String{ U"dcab" }.sort()) == (U"abcd"));
+	CHECK((String{ U"dcab" }.sorted()) == (U"abcd"));
+	CHECK((String{ U"dcab" }.rsort()) == (U"dcba"));
+	CHECK((String{ U"dcab" }.rsorted()) == (U"dcba"));
+	CHECK((String{ U"acbd" }.sort_by([](char32 a, char32 b) { return a > b; })) == (U"dcba"));
+	CHECK((String{ U"acbd" }.sorted_by([](char32 a, char32 b) { return a > b; })) == (U"dcba"));
+	CHECK_THROWS_AS((void) String{ U"ba" }.sort_by([](char32, char32) -> bool { throw std::runtime_error("cmp"); }), std::runtime_error);
+
 	String dup = U"abracadabra_abracadabra";
 	dup.reserve(128);
 	const auto dupStorage = dup.data();
 	dup.stable_unique();
 	CHECK((dup) == (U"abrcd_"));
 	CHECK((dup.data()) == (dupStorage));
+	CHECK((String{ U"abracadabra" }.stable_uniqued()) == (U"abrcd"));
+	CHECK((String{ U"abracadabra" }.sort_and_unique()) == (U"abcdr"));
+	CHECK((String{ U"abracadabra" }.sorted_and_uniqued()) == (U"abcdr"));
+	CHECK((String{ U"aaabbbccaa" }.unique_consecutive()) == (U"abca"));
+	CHECK((String{ U"aaabbbccaa" }.uniqued_consecutive()) == (U"abca"));
+
+	// Deterministic random (choice & / const& / &&, shuffle / shuffled)
+	DefaultRNG rng1{ uint64{ 54321 } };
+	DefaultRNG rng2{ uint64{ 54321 } };
+	String alpha = U"abcdefgh";
+	char32& chosenRef = alpha.choice(rng1);
+	const char32 chosenVal = std::as_const(alpha).choice(rng2);
+	CHECK((chosenRef) == (chosenVal));
+	chosenRef = U'Z';
+	CHECK(alpha.contains(U'Z'));
+	CHECK((String{ U"x" }.choice(rng1)) == (U'x'));
+	CHECK_THROWS_AS((void) String{}.choice(rng1), std::out_of_range);
+
+	String base = U"abcdefgh";
+	DefaultRNG rng3{ uint64{ 777 } };
+	DefaultRNG rng4{ uint64{ 777 } };
+	const String shufCopy = base.shuffled(rng3);
+	String shufMut = base;
+	shufMut.shuffle(rng4);
+	CHECK((shufCopy) == (shufMut));
+	CHECK((shufMut.sorted()) == (base));
+	CHECK((String{ base }.shuffle().sorted()) == (base));
 }
 
-TEST_CASE("String.StringView_overload_unification")
+TEST_CASE("String.encoding_format_and_operators")
 {
-	struct SivViewAdapter
+	const String unicode = U"Aあ\U0001F600";
+	CHECK((Unicode::FromUTF8(unicode.toUTF8())) == (unicode));
+	CHECK((Unicode::FromUTF16(unicode.toUTF16())) == (unicode));
+	CHECK((Unicode::FromWstring(unicode.toWstr())) == (unicode));
+	CHECK((unicode.toUTF32()) == (std::u32string{ U"Aあ\U0001F600" }));
+	CHECK((std::hash<String>{}(unicode)) == (unicode.hash()));
+
+	// operator + (all lvalue/rvalue combinations + rvalue buffer reuse)
+	const String a = U"foo";
+	const String b = U"bar";
+	const StringView sv = U"baz";
+	CHECK((a + b) == (U"foobar"));
+	CHECK((a + U"baz") == (U"foobaz"));
+	CHECK((a + U'!') == (U"foo!"));
+	CHECK((U"pre_" + b) == (U"pre_bar"));
+	CHECK((U'[' + b) == (U"[bar"));
+	CHECK((a + sv) == (U"foobaz"));
+	CHECK((sv + b) == (U"bazbar"));
+	CHECK((String{ a } + String{ b }) == (U"foobar"));
+	CHECK((String{ a } + b) == (U"foobar"));
+	CHECK((String{ a } + U"baz") == (U"foobaz"));
+	CHECK((String{ a } + U'!') == (U"foo!"));
+	CHECK((a + String{ b }) == (U"foobar"));
+	CHECK((U"pre_" + String{ b }) == (U"pre_bar"));
+	CHECK((U'[' + String{ b }) == (U"[bar"));
+	CHECK((String{ a } + sv) == (U"foobaz"));
+	CHECK((sv + String{ b }) == (U"bazbar"));
 	{
-		StringView sv;
-		constexpr operator StringView() const noexcept { return sv; }
+		String lhs = U"foo";
+		lhs.reserve(128);
+		const auto ptr = lhs.data();
+		String cat = std::move(lhs) + sv;
+		CHECK((cat) == (U"foobaz"));
+		CHECK((cat.data()) == (ptr));
+	}
+
+	// Stream I/O & Formatter
+	std::ostringstream oss;
+	oss << String{ U"Siv3D" };
+	CHECK((oss.str()) == ("Siv3D"));
+	std::wostringstream woss;
+	woss << String{ U"Siv3D" };
+	CHECK((woss.str()) == (L"Siv3D"));
+	std::basic_ostringstream<char32> u32oss;
+	u32oss << unicode;
+	CHECK((u32oss.str()) == (std::u32string{ U"Aあ\U0001F600" }));
+
+	String readStr;
+	std::istringstream iss("hello world");
+	iss >> readStr;
+	CHECK((readStr) == (U"hello"));
+	std::wistringstream wiss(L"Siv3D v8");
+	wiss >> readStr;
+	CHECK((readStr) == (U"Siv3D"));
+
+	CHECK((Format(String{ U"fmt" })) == (U"fmt"));
+	CHECK((U"[{}]"_fmt(String{ U"abc" })) == (U"[abc]"));
+}
+
+# if SIV3D_RUN_BENCHMARK
+
+[[nodiscard]]
+static std::u32string RandomString(const size_t length)
+{
+	std::u32string s;
+	s.reserve(length);
+	for (size_t i = 0; i < length; ++i)
+	{
+		s.push_back(static_cast<char32_t>(Random(0x110000)));
+	}
+	return s;
+}
+
+TEST_CASE("String.levenshteinDistanceFrom.Benchmark")
+{
+	const ScopedLogSilencer logSilencer;
+
+	for (const size_t len : { size_t{ 0 }, size_t{ 10 }, size_t{ 100 }, size_t{ 1000 }, size_t{ 4000 } })
+	{
+		const String a = RandomString(len);
+		const String b = RandomString(len);
+		const std::string label = ("s" + std::to_string(len));
+		Bench{}.title("String::levenshteinDistanceFrom").run(label, [&]() { doNotOptimizeAway(a.levenshteinDistanceFrom(b)); });
+	}
+}
+
+TEST_CASE("String.operator ==.Benchmark")
+{
+	const ScopedLogSilencer logSilencer;
+
+	constexpr size_t Lengths[] = { 0, 3, 5, 8, 10, 15, 20, 31, 32, 100, 445, 999, 9999 };
+
+	const auto runBenchSuite = [&](const char* title, const auto makeString)
+	{
+		for (const size_t len : Lengths)
+		{
+			const auto s = makeString(RandomString(len));
+			const std::string n = std::to_string(len);
+			Bench{}.title(title).run(("s" + n), [&]() { doNotOptimizeAway(s == s); });
+
+			auto t = s;
+			if (not t.empty())
+			{
+				++t.back();
+			}
+			Bench{}.title(title).run(("t" + n), [&]() { doNotOptimizeAway(s == t); });
+
+			auto u = s;
+			if (not u.empty())
+			{
+				++u.front();
+			}
+			Bench{}.title(title).run(("u" + n), [&]() { doNotOptimizeAway(s == u); });
+		}
 	};
 
-	static_assert(not std::is_convertible_v<StringView, String>);
-	static_assert(not std::is_convertible_v<std::u32string_view, String>);
-	static_assert(not std::is_convertible_v<SivViewAdapter, String>);
-	static_assert(std::is_convertible_v<const std::u32string&, String>);
-	static_assert(not std::is_constructible_v<String, std::nullptr_t>);
-	static_assert(not std::is_assignable_v<String&, std::nullptr_t>);
-
-	const String str = U"abcdef";
-	std::u32string u32 = U"abcdef";
-	const std::u32string cu32 = U"abcdef";
-	const std::u32string_view stdsv = U"abcdef";
-	const StringView sv = U"abcdef";
-	const SivViewAdapter adapter{ U"abcdef" };
-
-	// Constructors
-	String implicitFromU32 = cu32;
-	CHECK((implicitFromU32) == (U"abcdef"));
-	{
-		std::u32string movedU32(64, U'z');
-		const auto movedPtr = movedU32.data();
-		String fromMovedU32{ std::move(movedU32) };
-		CHECK((fromMovedU32.data()) == (movedPtr));
-	}
-	CHECK((String{ sv }) == (U"abcdef"));
-	CHECK((String{ stdsv }) == (U"abcdef"));
-	CHECK((String{ adapter }) == (U"abcdef"));
-	CHECK((String{ U"abcdef", 2 }) == (U"ab"));
-	CHECK((String{ U"abcdef", 2, 3 }) == (U"cde"));
-	CHECK((String{ str, 2 }) == (U"cdef"));
-	CHECK((String{ str, 2, 3 }) == (U"cde"));
-	CHECK((String{ cu32, 2 }) == (U"cdef"));
-	CHECK((String{ cu32, 2, 3 }) == (U"cde"));
-	CHECK((String{ stdsv, 2 }) == (U"cdef"));
-	CHECK((String{ stdsv, 2, 3 }) == (U"cde"));
-	CHECK((String{ sv, 2 }) == (U"cdef"));
-	CHECK((String{ sv, 2, 3 }) == (U"cde"));
-	CHECK((String{ adapter, 2 }) == (U"cdef"));
-	CHECK((String{ adapter, 2, 3 }) == (U"cde"));
-	CHECK_THROWS_AS((void) String(sv, 7), std::out_of_range);
-
-	// operator =
-	String s;
-	s = str;
-	CHECK((s) == (U"abcdef"));
-	s = u32;
-	CHECK((s) == (U"abcdef"));
-	s = cu32;
-	CHECK((s) == (U"abcdef"));
-	s = stdsv;
-	CHECK((s) == (U"abcdef"));
-	s = sv;
-	CHECK((s) == (U"abcdef"));
-	s = adapter;
-	CHECK((s) == (U"abcdef"));
-	s = U"xy";
-	CHECK((s) == (U"xy"));
-	s = { U'p', U'q' };
-	CHECK((s) == (U"pq"));
-	{
-		std::u32string movedU32(64, U'm');
-		const auto movedPtr = movedU32.data();
-		s = std::move(movedU32);
-		CHECK((s.data()) == (movedPtr));
-	}
-
-	// assign (& and &&)
-	s.assign(str);
-	CHECK((s) == (U"abcdef"));
-	s.assign(s);
-	CHECK((s) == (U"abcdef"));
-	s.assign(s.subview(1, 3));
-	CHECK((s) == (U"bcd"));
-	s.assign(u32);
-	CHECK((s) == (U"abcdef"));
-	s.assign(cu32);
-	CHECK((s) == (U"abcdef"));
-	s.assign(stdsv);
-	CHECK((s) == (U"abcdef"));
-	s.assign(sv);
-	CHECK((s) == (U"abcdef"));
-	s.assign(adapter);
-	CHECK((s) == (U"abcdef"));
-	s.assign(U"abcdef", 2);
-	CHECK((s) == (U"ab"));
-	s.assign(str, 2);
-	CHECK((s) == (U"cdef"));
-	s.assign(str, 2, 2);
-	CHECK((s) == (U"cd"));
-	s.assign(cu32, 1, 3);
-	CHECK((s) == (U"bcd"));
-	s.assign(stdsv, 3);
-	CHECK((s) == (U"def"));
-	s.assign(adapter, 1, 2);
-	CHECK((s) == (U"bc"));
-	{
-		String movedStr(64, U'r');
-		const auto movedPtr = movedStr.data();
-		s.assign(std::move(movedStr));
-		CHECK((s.data()) == (movedPtr));
-	}
-	{
-		std::u32string movedU32(64, U'u');
-		const auto movedPtr = movedU32.data();
-		s.assign(std::move(movedU32));
-		CHECK((s.data()) == (movedPtr));
-	}
-	CHECK((String{}.assign(str)) == (U"abcdef"));
-	CHECK((String{}.assign(cu32)) == (U"abcdef"));
-	CHECK((String{}.assign(stdsv, 1, 2)) == (U"bc"));
-	CHECK((String{}.assign(adapter)) == (U"abcdef"));
-
-	// insert (& and &&)
-	s = U"[]";
-	s.insert(1, str);
-	CHECK((s) == (U"[abcdef]"));
-	s.insert(1, s.subview(1, 2));
-	CHECK((s) == (U"[ababcdef]"));
-	s = U"[]";
-	s.insert(1, cu32);
-	CHECK((s) == (U"[abcdef]"));
-	s = U"[]";
-	s.insert(1, stdsv, 2, 2);
-	CHECK((s) == (U"[cd]"));
-	s = U"[]";
-	s.insert(1, adapter, 4);
-	CHECK((s) == (U"[ef]"));
-	s = U"[]";
-	s.insert(1, U"abcdef", 2);
-	CHECK((s) == (U"[ab]"));
-	CHECK((String{ U"[]" }.insert(1, str)) == (U"[abcdef]"));
-	CHECK((String{ U"[]" }.insert(1, adapter, 1, 2)) == (U"[bc]"));
-
-	// append (& and &&)
-	s = U"0";
-	s.append(str).append(cu32).append(stdsv).append(sv).append(adapter);
-	CHECK((s) == (U"0abcdefabcdefabcdefabcdefabcdef"));
-	s = U"ab";
-	s.append(s);
-	CHECK((s) == (U"abab"));
-	s = U"0";
-	s.append(U"abcdef", 2).append(U"abcdef", 2, 2).append(str, 4).append(adapter, 1, 2);
-	CHECK((s) == (U"0abcd" U"efbc"));
-	CHECK((String{ U"0" }.append(str).append(cu32, 1, 2).append(adapter)) == (U"0abcdefbcabcdef"));
-
-	// operator += (& and &&)
-	s = U"";
-	s += str;
-	s += cu32;
-	s += stdsv;
-	s += sv;
-	s += adapter;
-	s += U"!";
-	s += U'?';
-	s += { U'1', U'2' };
-	CHECK((s) == (U"abcdefabcdefabcdefabcdefabcdef!?12"));
-	s = U"ab";
-	s += s;
-	CHECK((s) == (U"abab"));
-	CHECK((String{ U"x" } += str) == (U"xabcdef"));
-	CHECK((String{ U"x" } += cu32) == (U"xabcdef"));
-	CHECK((String{ U"x" } += adapter) == (U"xabcdef"));
-
-	// replace (& and &&)
-	s = U"012345";
-	s.replace(1, 2, str);
-	CHECK((s) == (U"0abcdef345"));
-	s.replace(s.begin() + 1, s.begin() + 7, cu32);
-	CHECK((s) == (U"0abcdef345"));
-	s.replace(1, 6, stdsv);
-	CHECK((s) == (U"0abcdef345"));
-	s.replace(s.begin() + 1, s.begin() + 7, adapter);
-	CHECK((s) == (U"0abcdef345"));
-	s.replace(0, 1, s.subview(1, 2));
-	CHECK((s) == (U"ababcdef345"));
-	CHECK((String{ U"0123" }.replace(1, 2, str)) == (U"0abcdef3"));
-	CHECK((String{ U"0123" }.replace(1, 2, adapter)) == (U"0abcdef3"));
-
-	// find, rfind, find_first_of, find_first_not_of, find_last_of, find_last_not_of, compare
-	const String hay = U"__abcdef__abcdef__";
-	const String needleStr = U"bcd";
-	const std::u32string needleU32 = U"bcd";
-	const std::u32string_view needleStdSV = U"bcd";
-	const StringView needleSV = U"bcd";
-	const SivViewAdapter needleAd{ U"bcd" };
-
-	CHECK((hay.find(needleStr)) == (size_t{ 3 }));
-	CHECK((hay.find(needleU32)) == (size_t{ 3 }));
-	CHECK((hay.find(needleStdSV)) == (size_t{ 3 }));
-	CHECK((hay.find(needleSV)) == (size_t{ 3 }));
-	CHECK((hay.find(needleAd)) == (size_t{ 3 }));
-	CHECK((hay.find(U"bcd")) == (size_t{ 3 }));
-
-	CHECK((hay.rfind(needleStr)) == (size_t{ 11 }));
-	CHECK((hay.rfind(needleU32)) == (size_t{ 11 }));
-	CHECK((hay.rfind(needleStdSV)) == (size_t{ 11 }));
-	CHECK((hay.rfind(needleSV)) == (size_t{ 11 }));
-	CHECK((hay.rfind(needleAd)) == (size_t{ 11 }));
-
-	CHECK((hay.find_first_of(needleStr)) == (size_t{ 3 }));
-	CHECK((hay.find_first_of(needleU32)) == (size_t{ 3 }));
-	CHECK((hay.find_first_of(needleAd)) == (size_t{ 3 }));
-
-	CHECK((hay.find_first_not_of(String{ U"_" })) == (size_t{ 2 }));
-	CHECK((hay.find_first_not_of(std::u32string{ U"_" })) == (size_t{ 2 }));
-	CHECK((hay.find_first_not_of(SivViewAdapter{ U"_" })) == (size_t{ 2 }));
-
-	CHECK((hay.find_last_of(needleStr)) == (size_t{ 13 }));
-	CHECK((hay.find_last_of(needleU32)) == (size_t{ 13 }));
-	CHECK((hay.find_last_of(needleAd)) == (size_t{ 13 }));
-
-	CHECK((hay.find_last_not_of(String{ U"_" })) == (size_t{ 15 }));
-	CHECK((hay.find_last_not_of(std::u32string{ U"_" })) == (size_t{ 15 }));
-	CHECK((hay.find_last_not_of(SivViewAdapter{ U"_" })) == (size_t{ 15 }));
-
-	CHECK((str.compare(str)) == (0));
-	CHECK((str.compare(cu32)) == (0));
-	CHECK((str.compare(stdsv)) == (0));
-	CHECK((str.compare(sv)) == (0));
-	CHECK((str.compare(adapter)) == (0));
-	CHECK((str.compare(U"abcdef")) == (0));
-	CHECK((str.compare(SivViewAdapter{ U"abcdeg" })) < (0));
+	runBenchSuite("std::u32string::operator ==", [](std::u32string s) { return s; });
+	runBenchSuite("String::operator ==", [](std::u32string s) { return String{ std::move(s) }; });
 }
+
+# endif
