@@ -1430,11 +1430,11 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	substrView
+	//	subview
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr StringView String::subview(size_type offset, size_type count) const&
+	constexpr StringView String::subview(size_type offset, size_type count) const& noexcept
 	{
 		const size_t strSize = m_string.size();
 

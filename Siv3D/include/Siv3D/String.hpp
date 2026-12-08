@@ -1560,15 +1560,16 @@ namespace s3d
 		/// @brief 部分文字列へのビューを取得します。
 		/// @param offset 開始インデックス
 		/// @param count 取得する文字数。末尾までの場合 npos
+		/// @remark offset がサイズを超える場合は空の StringView を返します。
 		/// @return 部分文字列へのビュー
 		[[nodiscard]]
-		constexpr StringView subview(size_type offset = 0, size_type count = npos) const& SIV3D_LIFETIMEBOUND;
+		constexpr StringView subview(size_type offset = 0, size_type count = npos) const& noexcept SIV3D_LIFETIMEBOUND;
 
 		/// @brief const 右辺値からの借用を禁止します。
 		void subview(size_type offset = 0, size_type count = npos) const&& = delete;
 
 		[[nodiscard]]
-		constexpr StringView subview(size_type offset = 0, size_type count = npos)&& SIV3D_LIFETIMEBOUND = delete;
+		constexpr StringView subview(size_type offset = 0, size_type count = npos) && noexcept SIV3D_LIFETIMEBOUND = delete;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -40,12 +40,7 @@ namespace s3d
 
 	String& String::erase_all(const StringView s) &
 	{
-		if (s.isEmpty() || (m_string.find(s) == npos))
-		{
-			return *this;
-		}
-
-		return (*this = without(s));
+		return replace(s, StringView{});
 	}
 
 	String String::erase_all(const value_type ch) && noexcept

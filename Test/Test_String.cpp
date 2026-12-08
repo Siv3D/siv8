@@ -61,6 +61,7 @@ namespace
 	static_assert(std::same_as<decltype(String{}.append(U'a')), String>);
 	static_assert(std::same_as<decltype(String{} += U'a'), String>);
 	static_assert(std::same_as<decltype(String{} << U'a'), String>);
+	static_assert(noexcept(std::declval<const String&>().subview()));
 	static_assert(noexcept(std::declval<String&>().pop_front()));
 	static_assert(noexcept(std::declval<String&>().pop_front_N(1)));
 	static_assert(noexcept(std::declval<String&>().pop_back()));
@@ -370,12 +371,18 @@ TEST_CASE("String.modifiers_and_ranges")
 	CHECK((String{ U"xyz" }.erase_at(0)) == (U"yz"));
 
 	String ea = U"ab_cd_ab_ef";
+	ea.reserve(128);
+	const auto eaStorage = ea.data();
 	ea.erase_all(U'_');
 	CHECK((ea) == (U"abcdabef"));
 	ea.erase_all(U"ab");
 	CHECK((ea) == (U"cdef"));
+	CHECK((ea.data()) == (eaStorage));
 	ea.erase_all(U"");
 	CHECK((ea) == (U"cdef"));
+	String eaAlias = U"ababcc";
+	eaAlias.erase_all(eaAlias.subview(0, 2));
+	CHECK((eaAlias) == (U"cc"));
 	ea.erase_all_if([](char32 ch) { return ch == U'd' || ch == U'f'; });
 	CHECK((ea) == (U"ce"));
 	CHECK((String{ U"a1b2" }.erase_all(U'1').erase_all(U"2")) == (U"ab"));
