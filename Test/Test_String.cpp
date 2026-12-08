@@ -535,7 +535,7 @@ TEST_CASE("String.trimmedView_erase_and_fill")
 	CHECK_FALSE(firstTarget.erase_first_if([](char32 ch) { return ch == U'!'; }));
 }
 
-TEST_CASE("String.replace_stable_unique_and_StringViewLike")
+TEST_CASE("String.replace_and_stable_unique")
 {
 	// In-place replace preserves storage when unmatched or newStr.size() <= oldStr.size()
 	String s = U"abc--abc--abc";
@@ -577,21 +577,235 @@ TEST_CASE("String.replace_stable_unique_and_StringViewLike")
 	dup.stable_unique();
 	CHECK((dup) == (U"abrcd_"));
 	CHECK((dup.data()) == (dupStorage));
+}
 
-	// StringViewLike accepts Siv3D types convertible to StringView
+TEST_CASE("String.StringView_overload_unification")
+{
 	struct SivViewAdapter
 	{
 		StringView sv;
 		constexpr operator StringView() const noexcept { return sv; }
 	};
-	static_assert(StringViewLike<SivViewAdapter>);
-	constexpr SivViewAdapter adapter{ U"Siv3D" };
-	String adapted{ adapter };
-	CHECK((adapted) == (U"Siv3D"));
-	adapted.append(SivViewAdapter{ U"_v8" });
-	CHECK((adapted) == (U"Siv3D_v8"));
-	adapted += SivViewAdapter{ U"!" };
-	CHECK((adapted) == (U"Siv3D_v8!"));
-	CHECK((adapted.find(SivViewAdapter{ U"v8" })) == (size_t{ 6 }));
-	CHECK((adapted.compare(SivViewAdapter{ U"Siv3D_v8!" })) == (0));
+
+	static_assert(not std::is_convertible_v<StringView, String>);
+	static_assert(not std::is_convertible_v<std::u32string_view, String>);
+	static_assert(not std::is_convertible_v<SivViewAdapter, String>);
+	static_assert(std::is_convertible_v<const std::u32string&, String>);
+	static_assert(not std::is_constructible_v<String, std::nullptr_t>);
+	static_assert(not std::is_assignable_v<String&, std::nullptr_t>);
+
+	const String str = U"abcdef";
+	std::u32string u32 = U"abcdef";
+	const std::u32string cu32 = U"abcdef";
+	const std::u32string_view stdsv = U"abcdef";
+	const StringView sv = U"abcdef";
+	const SivViewAdapter adapter{ U"abcdef" };
+
+	// Constructors
+	String implicitFromU32 = cu32;
+	CHECK((implicitFromU32) == (U"abcdef"));
+	{
+		std::u32string movedU32(64, U'z');
+		const auto movedPtr = movedU32.data();
+		String fromMovedU32{ std::move(movedU32) };
+		CHECK((fromMovedU32.data()) == (movedPtr));
+	}
+	CHECK((String{ sv }) == (U"abcdef"));
+	CHECK((String{ stdsv }) == (U"abcdef"));
+	CHECK((String{ adapter }) == (U"abcdef"));
+	CHECK((String{ U"abcdef", 2 }) == (U"ab"));
+	CHECK((String{ U"abcdef", 2, 3 }) == (U"cde"));
+	CHECK((String{ str, 2 }) == (U"cdef"));
+	CHECK((String{ str, 2, 3 }) == (U"cde"));
+	CHECK((String{ cu32, 2 }) == (U"cdef"));
+	CHECK((String{ cu32, 2, 3 }) == (U"cde"));
+	CHECK((String{ stdsv, 2 }) == (U"cdef"));
+	CHECK((String{ stdsv, 2, 3 }) == (U"cde"));
+	CHECK((String{ sv, 2 }) == (U"cdef"));
+	CHECK((String{ sv, 2, 3 }) == (U"cde"));
+	CHECK((String{ adapter, 2 }) == (U"cdef"));
+	CHECK((String{ adapter, 2, 3 }) == (U"cde"));
+	CHECK_THROWS_AS((void) String(sv, 7), std::out_of_range);
+
+	// operator =
+	String s;
+	s = str;
+	CHECK((s) == (U"abcdef"));
+	s = u32;
+	CHECK((s) == (U"abcdef"));
+	s = cu32;
+	CHECK((s) == (U"abcdef"));
+	s = stdsv;
+	CHECK((s) == (U"abcdef"));
+	s = sv;
+	CHECK((s) == (U"abcdef"));
+	s = adapter;
+	CHECK((s) == (U"abcdef"));
+	s = U"xy";
+	CHECK((s) == (U"xy"));
+	s = { U'p', U'q' };
+	CHECK((s) == (U"pq"));
+	{
+		std::u32string movedU32(64, U'm');
+		const auto movedPtr = movedU32.data();
+		s = std::move(movedU32);
+		CHECK((s.data()) == (movedPtr));
+	}
+
+	// assign (& and &&)
+	s.assign(str);
+	CHECK((s) == (U"abcdef"));
+	s.assign(s);
+	CHECK((s) == (U"abcdef"));
+	s.assign(s.subview(1, 3));
+	CHECK((s) == (U"bcd"));
+	s.assign(u32);
+	CHECK((s) == (U"abcdef"));
+	s.assign(cu32);
+	CHECK((s) == (U"abcdef"));
+	s.assign(stdsv);
+	CHECK((s) == (U"abcdef"));
+	s.assign(sv);
+	CHECK((s) == (U"abcdef"));
+	s.assign(adapter);
+	CHECK((s) == (U"abcdef"));
+	s.assign(U"abcdef", 2);
+	CHECK((s) == (U"ab"));
+	s.assign(str, 2);
+	CHECK((s) == (U"cdef"));
+	s.assign(str, 2, 2);
+	CHECK((s) == (U"cd"));
+	s.assign(cu32, 1, 3);
+	CHECK((s) == (U"bcd"));
+	s.assign(stdsv, 3);
+	CHECK((s) == (U"def"));
+	s.assign(adapter, 1, 2);
+	CHECK((s) == (U"bc"));
+	{
+		String movedStr(64, U'r');
+		const auto movedPtr = movedStr.data();
+		s.assign(std::move(movedStr));
+		CHECK((s.data()) == (movedPtr));
+	}
+	{
+		std::u32string movedU32(64, U'u');
+		const auto movedPtr = movedU32.data();
+		s.assign(std::move(movedU32));
+		CHECK((s.data()) == (movedPtr));
+	}
+	CHECK((String{}.assign(str)) == (U"abcdef"));
+	CHECK((String{}.assign(cu32)) == (U"abcdef"));
+	CHECK((String{}.assign(stdsv, 1, 2)) == (U"bc"));
+	CHECK((String{}.assign(adapter)) == (U"abcdef"));
+
+	// insert (& and &&)
+	s = U"[]";
+	s.insert(1, str);
+	CHECK((s) == (U"[abcdef]"));
+	s.insert(1, s.subview(1, 2));
+	CHECK((s) == (U"[ababcdef]"));
+	s = U"[]";
+	s.insert(1, cu32);
+	CHECK((s) == (U"[abcdef]"));
+	s = U"[]";
+	s.insert(1, stdsv, 2, 2);
+	CHECK((s) == (U"[cd]"));
+	s = U"[]";
+	s.insert(1, adapter, 4);
+	CHECK((s) == (U"[ef]"));
+	s = U"[]";
+	s.insert(1, U"abcdef", 2);
+	CHECK((s) == (U"[ab]"));
+	CHECK((String{ U"[]" }.insert(1, str)) == (U"[abcdef]"));
+	CHECK((String{ U"[]" }.insert(1, adapter, 1, 2)) == (U"[bc]"));
+
+	// append (& and &&)
+	s = U"0";
+	s.append(str).append(cu32).append(stdsv).append(sv).append(adapter);
+	CHECK((s) == (U"0abcdefabcdefabcdefabcdefabcdef"));
+	s = U"ab";
+	s.append(s);
+	CHECK((s) == (U"abab"));
+	s = U"0";
+	s.append(U"abcdef", 2).append(U"abcdef", 2, 2).append(str, 4).append(adapter, 1, 2);
+	CHECK((s) == (U"0abcd" U"efbc"));
+	CHECK((String{ U"0" }.append(str).append(cu32, 1, 2).append(adapter)) == (U"0abcdefbcabcdef"));
+
+	// operator += (& and &&)
+	s = U"";
+	s += str;
+	s += cu32;
+	s += stdsv;
+	s += sv;
+	s += adapter;
+	s += U"!";
+	s += U'?';
+	s += { U'1', U'2' };
+	CHECK((s) == (U"abcdefabcdefabcdefabcdefabcdef!?12"));
+	s = U"ab";
+	s += s;
+	CHECK((s) == (U"abab"));
+	CHECK((String{ U"x" } += str) == (U"xabcdef"));
+	CHECK((String{ U"x" } += cu32) == (U"xabcdef"));
+	CHECK((String{ U"x" } += adapter) == (U"xabcdef"));
+
+	// replace (& and &&)
+	s = U"012345";
+	s.replace(1, 2, str);
+	CHECK((s) == (U"0abcdef345"));
+	s.replace(s.begin() + 1, s.begin() + 7, cu32);
+	CHECK((s) == (U"0abcdef345"));
+	s.replace(1, 6, stdsv);
+	CHECK((s) == (U"0abcdef345"));
+	s.replace(s.begin() + 1, s.begin() + 7, adapter);
+	CHECK((s) == (U"0abcdef345"));
+	s.replace(0, 1, s.subview(1, 2));
+	CHECK((s) == (U"ababcdef345"));
+	CHECK((String{ U"0123" }.replace(1, 2, str)) == (U"0abcdef3"));
+	CHECK((String{ U"0123" }.replace(1, 2, adapter)) == (U"0abcdef3"));
+
+	// find, rfind, find_first_of, find_first_not_of, find_last_of, find_last_not_of, compare
+	const String hay = U"__abcdef__abcdef__";
+	const String needleStr = U"bcd";
+	const std::u32string needleU32 = U"bcd";
+	const std::u32string_view needleStdSV = U"bcd";
+	const StringView needleSV = U"bcd";
+	const SivViewAdapter needleAd{ U"bcd" };
+
+	CHECK((hay.find(needleStr)) == (size_t{ 3 }));
+	CHECK((hay.find(needleU32)) == (size_t{ 3 }));
+	CHECK((hay.find(needleStdSV)) == (size_t{ 3 }));
+	CHECK((hay.find(needleSV)) == (size_t{ 3 }));
+	CHECK((hay.find(needleAd)) == (size_t{ 3 }));
+	CHECK((hay.find(U"bcd")) == (size_t{ 3 }));
+
+	CHECK((hay.rfind(needleStr)) == (size_t{ 11 }));
+	CHECK((hay.rfind(needleU32)) == (size_t{ 11 }));
+	CHECK((hay.rfind(needleStdSV)) == (size_t{ 11 }));
+	CHECK((hay.rfind(needleSV)) == (size_t{ 11 }));
+	CHECK((hay.rfind(needleAd)) == (size_t{ 11 }));
+
+	CHECK((hay.find_first_of(needleStr)) == (size_t{ 3 }));
+	CHECK((hay.find_first_of(needleU32)) == (size_t{ 3 }));
+	CHECK((hay.find_first_of(needleAd)) == (size_t{ 3 }));
+
+	CHECK((hay.find_first_not_of(String{ U"_" })) == (size_t{ 2 }));
+	CHECK((hay.find_first_not_of(std::u32string{ U"_" })) == (size_t{ 2 }));
+	CHECK((hay.find_first_not_of(SivViewAdapter{ U"_" })) == (size_t{ 2 }));
+
+	CHECK((hay.find_last_of(needleStr)) == (size_t{ 13 }));
+	CHECK((hay.find_last_of(needleU32)) == (size_t{ 13 }));
+	CHECK((hay.find_last_of(needleAd)) == (size_t{ 13 }));
+
+	CHECK((hay.find_last_not_of(String{ U"_" })) == (size_t{ 15 }));
+	CHECK((hay.find_last_not_of(std::u32string{ U"_" })) == (size_t{ 15 }));
+	CHECK((hay.find_last_not_of(SivViewAdapter{ U"_" })) == (size_t{ 15 }));
+
+	CHECK((str.compare(str)) == (0));
+	CHECK((str.compare(cu32)) == (0));
+	CHECK((str.compare(stdsv)) == (0));
+	CHECK((str.compare(sv)) == (0));
+	CHECK((str.compare(adapter)) == (0));
+	CHECK((str.compare(U"abcdef")) == (0));
+	CHECK((str.compare(SivViewAdapter{ U"abcdeg" })) < (0));
 }
