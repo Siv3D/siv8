@@ -27,6 +27,7 @@ namespace s3d
 			return true;
 		}
 
+		// Keep SSE2 path on x64: faster than MSVC 14.52 std::u32string::== (scalar) and CRT memcmp on short strings (len 3..32).
 	# if SIV3D_INTRINSIC(SSE)
 
 		const uint32* p1 = reinterpret_cast<const uint32*>(s1);

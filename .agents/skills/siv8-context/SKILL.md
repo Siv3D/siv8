@@ -9,7 +9,7 @@ description: >-
 
 # Siv3D v0.8 (`siv8`) Architecture & Context Map
 
- Note: Repository rules (`AGENTS.md`) are already injected in `<user_rules>`. This skill records structural facts, implementation status, and codebase idioms not listed in `AGENTS.md` to avoid repetitive codebase reconnaissance.
+ Note: Repository rules (`AGENTS.md`) are already injected in `<user_rules>`. Keep this skill compact (target ≤ 130 lines): record only cross-cutting architecture, toolchain limits, and author policies. Put class-local rationale in source comments or `docs/<subject>/`, and omit rules the compiler already diagnoses.
 
 ## 1. Baseline & Build Targets
 
@@ -20,13 +20,6 @@ description: >-
 | Graphics Backend | **Metal** (`metal-cpp`, `.metal` shaders) | **Direct3D 11** (`.hlsl` shaders, DirectXMath/DirectXMesh) |
 | Projects | `macOS/OpenSiv3D.xcodeproj` (`Siv3D`, `Siv3D-Test`) | `WindowsDesktop/OpenSiv3D.slnx`, `Siv3D.vcxproj`, `Siv3D-Test.vcxproj` (+ `.filters`) |
 | Test Runner | `./macOS/run-tests.sh` (run **outside sandbox** for Xcode/Metal) | `./WindowsDesktop/run-tests.ps1` (Release `/O2`, LTCG off due to MSVC v145 linker ICE on huge test binary) |
-
-- **Scale snapshot (excluding `ThirdParty`)**:
-  - `Siv3D/include/Siv3D/`: ~850 files, ~192k lines (`Siv3D/include/Siv3D.hpp` is the 1,894-line master umbrella header).
-  - `Siv3D/src/Siv3D/`: ~620 files, ~154k lines (shared implementations).
-  - `Siv3D/src/Siv3D-Platform/`: ~270 files, ~49k lines (`WindowsDesktop/`, `macOS/`, `macOS_Linux/`).
-  - `Test/`: ~241 `Test_*.cpp` files (~92k lines, Catch2 v3.16.1 + nanobench) + 34 `Test/Manual/*.md` visual programs.
-  - `docs/`: 65 Markdown files (~11k lines); `TODO.md` tracks deferred APIs and unresolved contracts.
 
 ## 2. Internal Engine Architecture
 
@@ -66,6 +59,7 @@ Check `Siv3D/include/Siv3D.hpp` for exact active vs commented-out headers and `T
    - `////` 64-slash section comment blocks separate member groups in `.hpp`, `.ipp`, and `.cpp`.
    - `[[nodiscard]]` on value constructors, factories, conversions, and pure queries.
    - Declarations + Doxygen in `Siv3D/include/Siv3D/Foo.hpp`; inline bodies in `Siv3D/include/Siv3D/detail/Foo.ipp`.
+   - **Overload & C++23 toolchain limits**: Prefer non-template view parameters (e.g., `StringView`) over custom `*ViewLike` concept templates (keep `const underlying_type&` only where `const Owner&`/`Owner&&` also exist and the underlying type converts to both). Do **not** use C++23 Deducing `this` for `&`/`&&` compression on Apple Clang 21 (`SIV3D_LIFETIMEBOUND` emits false `-Wdangling` on value-returning `&&`, and non-dependent `requires` causes hard errors instead of SFINAE).
 2. **Real-Time API Ergonomics + Zero-Overhead Core**:
    - Canonical implementation writes into a destination buffer or reuses caller-owned `Workspace`/scratch capacity; value-returning overloads wrap the destination-writing core.
    - Ergonomic public geometry/modeling parameters typically take `double` (`Vec2`, `Vec3`, `SizeF`) and convert once at the implementation boundary to `float` (`Float2`, `Float3`) for vertex/GPU storage.
@@ -114,4 +108,4 @@ Established directly with the author of Siv3D (Ryo Suzuki):
    - **Doxygen language**: **Unify on Japanese only** (no `日本語 | English` bilingual requirement; English API docs can be machine-generated at release time). Keep Doxygen concise, visual, and contract-focused.
    - **`docs/` audience & diet**: `docs/` is **strictly internal notes for implementation AI agents** (not end-user manuals). Actively slim bloated guides by removing prose that merely re-narrates `.cpp` structs/algorithms or lists `Test_*.cpp` cases, **provided zero non-obvious design decisions, rejected alternatives, platform/GPU/math invariants, or measurement lessons are lost**.
 5. **Test Suite Evolution**:
-   - High-value test refactoring is encouraged: avoid combinatorial bloat in new tests, and where worthwhile, consolidate fragmented per-PR `Test_*.cpp` files or separate `[.benchmark]` harnesses toward `tools/` to keep build/link cost (and Windows MSVC linker stability) healthy while preserving real boundary/regression coverage.
+   - High-value test refactoring is encouraged: avoid combinatorial bloat in new tests (group by feature into ~6–10 `TEST_CASE`s, fold `constexpr`/`noexcept`/borrowing contracts into `static_assert`, compress multi-type and boundary loops with local helpers), and where worthwhile, consolidate fragmented per-PR `Test_*.cpp` files or separate `[.benchmark]` harnesses toward `tools/` to keep build/link cost (and Windows MSVC linker stability) healthy while preserving real boundary/regression coverage.
