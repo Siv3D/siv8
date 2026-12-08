@@ -589,29 +589,72 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	splitAt
-	//
-	////////////////////////////////////////////////////////////////
-
-	std::pair<StringView, StringView> StringView::splitAt(const size_type pos) const SIV3D_LIFETIMEBOUND
-	{
-		if (m_view.size() <= pos)
-		{
-			return{ *this, StringView{} };
-		}
-
-		return{ substr(0, pos), substr(pos) };
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	splitLines
 	//
 	////////////////////////////////////////////////////////////////
 
 	Array<StringView> StringView::splitLines() const
 	{
-		return splitView(U'\n');
+		Array<StringView> lines;
+
+		if (m_view.empty())
+		{
+			return lines;
+		}
+
+		const value_type* const data = m_view.data();
+		const size_type length = m_view.size();
+
+		size_type lineCount = 1;
+
+		for (size_type i = 0; i < length; ++i)
+		{
+			const value_type ch = data[i];
+
+			if (ch == U'\n')
+			{
+				++lineCount;
+			}
+			else if (ch == U'\r')
+			{
+				++lineCount;
+
+				if (((i + 1) < length) && (data[i + 1] == U'\n'))
+				{
+					++i;
+				}
+			}
+		}
+
+		lines.reserve(lineCount);
+
+		size_type lineStart = 0;
+
+		for (size_type i = 0; i < length; ++i)
+		{
+			const value_type ch = data[i];
+
+			if (ch == U'\n')
+			{
+				lines.emplace_back((data + lineStart), (i - lineStart));
+				lineStart = (i + 1);
+			}
+			else if (ch == U'\r')
+			{
+				lines.emplace_back((data + lineStart), (i - lineStart));
+
+				if (((i + 1) < length) && (data[i + 1] == U'\n'))
+				{
+					++i;
+				}
+
+				lineStart = (i + 1);
+			}
+		}
+
+		lines.emplace_back((data + lineStart), (length - lineStart));
+
+		return lines;
 	}
 
 	////////////////////////////////////////////////////////////////

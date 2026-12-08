@@ -1773,10 +1773,18 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列を UTF-32 文字列に変換します。
-		/// @return 変換された文字列
+		/// @brief 内部の UTF-32 文字列への const 参照を返します。
+		/// @return 内部の std::u32string への const 参照
 		[[nodiscard]]
-		constexpr const std::u32string& toUTF32() const noexcept SIV3D_LIFETIMEBOUND;
+		constexpr const std::u32string& toUTF32() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 内部の UTF-32 文字列をムーブして返します。
+		/// @return ムーブされた std::u32string
+		[[nodiscard]]
+		constexpr std::u32string toUTF32() && noexcept;
+
+		/// @brief const 右辺値からの借用を禁止します。
+		void toUTF32() const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2962,7 +2970,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 文字列を行ごとに分割します。
-		/// @return 分割された文字列
+		/// @return 分割された各行（改行文字を含まない）の配列。空文字列の場合は空の配列
+		/// @remark `\r\n`, `\n`, `\r` を改行として扱います。戻り値は元の文字列を参照するため、元の文字列のライフタイムに注意してください。
 		[[nodiscard]]
 		Array<StringView, std::allocator<StringView>> splitLines() const& SIV3D_LIFETIMEBOUND;
 

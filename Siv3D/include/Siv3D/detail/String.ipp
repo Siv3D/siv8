@@ -1613,9 +1613,30 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr const std::u32string& String::toUTF32() const noexcept
+	constexpr const std::u32string& String::toUTF32() const& noexcept
 	{
 		return m_string;
+	}
+
+	constexpr std::u32string String::toUTF32() && noexcept
+	{
+		return std::move(m_string);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	fetch
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr String::value_type String::fetch(const size_type index, const value_type defaultValue) const noexcept
+	{
+		if (m_string.size() <= index)
+		{
+			return defaultValue;
+		}
+
+		return m_string[index];
 	}
 
 	////////////////////////////////////////////////////////////////

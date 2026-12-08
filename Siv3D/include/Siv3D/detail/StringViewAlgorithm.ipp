@@ -123,22 +123,6 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	fetch
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr StringView::value_type StringView::fetch(const size_type index, const value_type defaultValue) const noexcept
-	{
-		if (m_view.size() <= index)
-		{
-			return defaultValue;
-		}
-
-		return m_view[index];
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	filter
 	//
 	////////////////////////////////////////////////////////////////
@@ -262,10 +246,10 @@ namespace s3d
 
 	template <class Fty>
 	String StringView::sorted_by(Fty f) const
-		requires std::predicate<Fty&, const value_type&, const value_type&>
+		requires std::strict_weak_order<Fty&, const value_type&, const value_type&>
 	{
 		String result{ m_view };
-		result.sort_by(std::forward<Fty>(f));
+		std::ranges::sort(result, detail::PassFunction(std::forward<Fty>(f)));
 		return result;
 	}
 

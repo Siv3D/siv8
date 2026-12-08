@@ -25,9 +25,22 @@ namespace s3d
 
 	struct FormatData;
 	class String;
+	class StringView;
 
 	class RegExp;
 	class MatchResults;
+
+	namespace detail
+	{
+		template <class Range>
+		concept StringViewCompatibleRange = (
+			(not std::same_as<std::remove_cvref_t<Range>, StringView>)
+			&& std::ranges::contiguous_range<Range>
+			&& std::ranges::sized_range<Range>
+			&& std::same_as<std::ranges::range_value_t<Range>, char32>
+			&& (not std::is_convertible_v<Range, const char32*>)
+			&& (not requires(std::remove_cvref_t<Range>& range) { range.operator ::s3d::StringView(); }));
+	}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -103,14 +116,7 @@ namespace s3d
 		/// @tparam Range 範囲の型
 		/// @param range 範囲
 		template <class Range>
-			requires(
-			!std::same_as<std::remove_cvref_t<Range>, StringView>
-			&& std::ranges::contiguous_range<Range>
-			&& std::ranges::sized_range<Range>
-			&& std::same_as<std::ranges::range_value_t<Range>, char32>
-			&& !std::is_convertible_v<Range, const char32*>
-			&& !requires(std::remove_cvref_t<Range>& range) { range.operator StringView; }
-			&& std::ranges::borrowed_range<Range>)
+			requires (detail::StringViewCompatibleRange<Range> && std::ranges::borrowed_range<Range>)
 		[[nodiscard]]
 		explicit constexpr StringView(Range&& range);
 
@@ -118,24 +124,18 @@ namespace s3d
 		/// @tparam Range 範囲の型
 		/// @param range 範囲
 		template <class Range>
-			requires(
-		!std::same_as<std::remove_cvref_t<Range>, StringView>
-			&& std::ranges::contiguous_range<Range>
-			&& std::ranges::sized_range<Range>
-			&& std::same_as<std::ranges::range_value_t<Range>, char32>
-			&& !std::is_convertible_v<Range, const char32*>
-			&& !requires(std::remove_cvref_t<Range>& range) { range.operator StringView; }
-			&& !std::ranges::borrowed_range<Range>)
-			[[nodiscard]]
+			requires (detail::StringViewCompatibleRange<Range> && (not std::ranges::borrowed_range<Range>))
+		[[nodiscard]]
 		explicit constexpr StringView(Range&& range SIV3D_LIFETIMEBOUND);
+
+		/// @brief nullptr からの構築は禁止されています。
+		constexpr StringView(std::nullptr_t) = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
 		//	operator =
 		//
 		////////////////////////////////////////////////////////////////
-
-		constexpr StringView(std::nullptr_t) = delete;
 
 		constexpr StringView& operator =(const StringView&) = default;
 
@@ -465,8 +465,9 @@ namespace s3d
 		/// @param n1 この文字列の比較文字数
 		/// @param s 比較する文字列ビュー
 		/// @return 比較結果 (負の値: this < s, 0: this == s, 正の値: this > s)
+		/// @throw std::out_of_range pos1 が範囲外の場合
 		[[nodiscard]]
-		constexpr int32 compare(size_type pos1, size_type n1, StringView s) const noexcept;
+		constexpr int32 compare(size_type pos1, size_type n1, StringView s) const;
 
 		/// @brief 文字列の一部を他の文字列ビューの一部と比較します。
 		/// @param pos1 この文字列の比較開始位置
@@ -475,8 +476,9 @@ namespace s3d
 		/// @param pos2 比較する文字列の開始位置
 		/// @param n2 比較する文字列の文字数
 		/// @return 比較結果 (負の値: this < s, 0: this == s, 正の値: this > s)
+		/// @throw std::out_of_range pos1 または pos2 が範囲外の場合
 		[[nodiscard]]
-		constexpr int32 compare(size_type pos1, size_type n1, StringView s, size_type pos2, size_type n2) const noexcept;
+		constexpr int32 compare(size_type pos1, size_type n1, StringView s, size_type pos2, size_type n2) const;
 
 		/// @brief C スタイル文字列と比較します。
 		/// @param s 比較する C スタイル文字列
@@ -489,8 +491,9 @@ namespace s3d
 		/// @param n1 この文字列の比較文字数
 		/// @param s 比較する C スタイル文字列
 		/// @return 比較結果 (負の値: this < s, 0: this == s, 正の値: this > s)
+		/// @throw std::out_of_range pos1 が範囲外の場合
 		[[nodiscard]]
-		constexpr int32 compare(size_type pos1, size_type n1, const value_type* s) const noexcept;
+		constexpr int32 compare(size_type pos1, size_type n1, const value_type* s) const;
 
 		/// @brief 文字列の一部を C スタイル文字列の一部と比較します。
 		/// @param pos1 この文字列の比較開始位置
@@ -498,8 +501,9 @@ namespace s3d
 		/// @param s 比較する C スタイル文字列
 		/// @param n2 比較する文字列の文字数
 		/// @return 比較結果 (負の値: this < s, 0: this == s, 正の値: this > s)
+		/// @throw std::out_of_range pos1 が範囲外の場合
 		[[nodiscard]]
-		constexpr int32 compare(size_type pos1, size_type n1, const value_type* s, size_type n2) const noexcept;
+		constexpr int32 compare(size_type pos1, size_type n1, const value_type* s, size_type n2) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -739,14 +743,14 @@ namespace s3d
 		/// @param count 検索する文字数
 		/// @return 見つかった位置、見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find_first_not_of(const value_type* s, size_type pos, size_type count) const;
+		constexpr size_type find_first_not_of(const value_type* s, size_type pos, size_type count) const noexcept;
 
 		/// @brief 指定した C スタイル文字列に含まれない文字を先頭から検索します。
 		/// @param s 除外する文字の集合を表す C スタイル文字列
 		/// @param pos 検索を開始する位置 (デフォルトは 0)
 		/// @return 見つかった位置、見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find_first_not_of(const value_type* s, size_type pos = 0) const;
+		constexpr size_type find_first_not_of(const value_type* s, size_type pos = 0) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1404,7 +1408,7 @@ namespace s3d
 		template <class Fty>
 		[[nodiscard]]
 		String sorted_by(Fty f) const
-			requires std::predicate<Fty&, const value_type&, const value_type&>;
+			requires std::strict_weak_order<Fty&, const value_type&, const value_type&>;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1440,10 +1444,10 @@ namespace s3d
 
 		/// @brief 指定した位置で文字列を分割します。
 		/// @param pos 位置
-		/// @remark pos が文字列の長さ以上の場合 `{ *this, U"" }` を返します。
-		/// @return 分割された文字列
+		/// @return 分割された前方と後方の文字列ビューのペア。pos が文字列の長さ以上の場合 `{ *this, U"" }`
+		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
-		std::pair<StringView, StringView> splitAt(size_type pos) const SIV3D_LIFETIMEBOUND;
+		constexpr std::pair<StringView, StringView> splitAt(size_type pos) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1452,8 +1456,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 文字列を行ごとに分割します。
-		/// @return 分割された文字列
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 分割された各行（改行文字を含まない）の配列。空文字列の場合は空の配列
+		/// @remark `\r\n`, `\n`, `\r` を改行として扱います。結果は元の文字列を借用し、この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
 		Array<StringView, std::allocator<StringView>> splitLines() const;
 

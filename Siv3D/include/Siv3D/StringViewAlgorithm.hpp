@@ -12,5 +12,6 @@
 # pragma once
 # include <algorithm>
 # include <cstring>
+# include "String.hpp"
 
 # include "detail/StringViewAlgorithm.ipp"

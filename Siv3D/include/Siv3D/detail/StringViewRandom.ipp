@@ -24,7 +24,7 @@ namespace s3d
 		return choice(GetDefaultRNG());
 	}
 
-	String::value_type StringView::choice(Concept::UniformRandomBitGenerator auto&& urbg) const
+	StringView::value_type StringView::choice(Concept::UniformRandomBitGenerator auto&& urbg) const
 	{
 		const size_t size = m_view.size();
 
@@ -50,7 +50,7 @@ namespace s3d
 	String StringView::shuffled(Concept::UniformRandomBitGenerator auto&& urbg) const
 	{
 		String result{ m_view };
-		result.shuffle(urbg);
+		Shuffle(result.begin(), result.end(), urbg);
 		return result;
 	}
 }

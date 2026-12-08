@@ -399,6 +399,7 @@ namespace
 	constexpr void CheckStringBorrowing()
 	{
 		static_assert(not requires(const T&& v) { std::move(v).str(); });
+		static_assert(not requires(const T&& v) { std::move(v).toUTF32(); });
 		static_assert(not requires(T&& v) { std::move(v).c_str(); });
 		static_assert(not requires(const T&& v) { std::move(v).c_str(); });
 		static_assert(not requires(T&& v) { std::move(v).subview(); });
@@ -415,6 +416,8 @@ TEST_CASE("String.array_like_contract")
 {
 	CheckStringBorrowing<String>();
 	static_assert(std::same_as<decltype(String{}.str()), std::u32string>);
+	static_assert(std::same_as<decltype(std::declval<const String&>().toUTF32()), const std::u32string&>);
+	static_assert(std::same_as<decltype(String{}.toUTF32()), std::u32string>);
 	static_assert(std::same_as<decltype(String{}.append(U'a')), String>);
 	static_assert(std::same_as<decltype(String{} += U'a'), String>);
 	static_assert(std::same_as<decltype(String{} << U'a'), String>);
@@ -458,7 +461,15 @@ TEST_CASE("String.owning_storage_transfer")
 	CHECK((underlying.data()) == (storage));
 	CHECK((underlying.size()) == (size_t{ 64 }));
 	s.assign(128, U'y');
+	const auto utf32Storage = s.data();
+	auto movedUTF32 = std::move(s).toUTF32();
+	CHECK((movedUTF32.data()) == (utf32Storage));
+	CHECK((movedUTF32.size()) == (size_t{ 128 }));
+	s.assign(128, U'z');
 	s.release();
 	CHECK(s.isEmpty());
 	CHECK((s.capacity()) == (String{}.capacity()));
+
+	const String multiline = U"alpha\r\nbeta\rgamma\n";
+	CHECK((multiline.splitLines()) == (Array<StringView>{ U"alpha", U"beta", U"gamma", U"" }));
 }

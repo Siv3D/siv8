@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "String.hpp"
 # include "Shuffle.hpp"
 
 # include "detail/StringViewRandom.ipp"
