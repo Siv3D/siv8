@@ -325,6 +325,22 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	leftTrimmed
+	//
+	////////////////////////////////////////////////////////////////
+
+	String StringView::leftTrimmed() const
+	{
+		return String{ detail::LeftTrimView(*this) };
+	}
+
+	String StringView::leftTrimmed(const StringView chars) const
+	{
+		return String{ detail::LeftTrimView(*this, chars) };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	repeat
 	//
 	////////////////////////////////////////////////////////////////
@@ -459,6 +475,22 @@ namespace s3d
 		result.append((length - m_view.size()), fillChar);
 
 		return result;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	rightTrimmed
+	//
+	////////////////////////////////////////////////////////////////
+
+	String StringView::rightTrimmed() const
+	{
+		return String{ detail::RightTrimView(*this) };
+	}
+
+	String StringView::rightTrimmed(const StringView chars) const
+	{
+		return String{ detail::RightTrimView(*this, chars) };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -672,6 +704,22 @@ namespace s3d
 		}
 
 		return result;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	trimmed
+	//
+	////////////////////////////////////////////////////////////////
+
+	String StringView::trimmed() const
+	{
+		return String{ detail::TrimView(*this) };
+	}
+
+	String StringView::trimmed(const StringView chars) const
+	{
+		return String{ detail::TrimView(*this, chars) };
 	}
 
 	////////////////////////////////////////////////////////////////

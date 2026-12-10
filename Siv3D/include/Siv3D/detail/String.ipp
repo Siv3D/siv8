@@ -1524,32 +1524,32 @@ namespace s3d
 
 	constexpr StringView String::leftTrimmedView() const& noexcept
 	{
-		return StringView{ m_string }.leftTrimmed();
+		return detail::LeftTrimView(StringView{ m_string });
 	}
 
 	constexpr StringView String::leftTrimmedView(const StringView chars) const& noexcept
 	{
-		return StringView{ m_string }.leftTrimmed(chars);
+		return detail::LeftTrimView(StringView{ m_string }, chars);
 	}
 
 	constexpr StringView String::rightTrimmedView() const& noexcept
 	{
-		return StringView{ m_string }.rightTrimmed();
+		return detail::RightTrimView(StringView{ m_string });
 	}
 
 	constexpr StringView String::rightTrimmedView(const StringView chars) const& noexcept
 	{
-		return StringView{ m_string }.rightTrimmed(chars);
+		return detail::RightTrimView(StringView{ m_string }, chars);
 	}
 
 	constexpr StringView String::trimmedView() const& noexcept
 	{
-		return StringView{ m_string }.trimmed();
+		return detail::TrimView(StringView{ m_string });
 	}
 
 	constexpr StringView String::trimmedView(const StringView chars) const& noexcept
 	{
-		return StringView{ m_string }.trimmed(chars);
+		return detail::TrimView(StringView{ m_string }, chars);
 	}
 
 	////////////////////////////////////////////////////////////////

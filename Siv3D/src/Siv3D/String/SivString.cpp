@@ -279,7 +279,7 @@ namespace s3d
 
 	String String::leftTrimmed() const&
 	{
-		return String{ StringView{ m_string }.leftTrimmed() };
+		return StringView{ m_string }.leftTrimmed();
 	}
 
 	String String::leftTrimmed() && noexcept
@@ -289,7 +289,7 @@ namespace s3d
 
 	String String::leftTrimmed(const StringView chars) const&
 	{
-		return String{ StringView{ m_string }.leftTrimmed(chars) };
+		return StringView{ m_string }.leftTrimmed(chars);
 	}
 
 	String String::leftTrimmed(const StringView chars) && noexcept
@@ -560,7 +560,7 @@ namespace s3d
 
 	String String::rightTrimmed() const&
 	{
-		return String{ StringView{ m_string }.rightTrimmed() };
+		return StringView{ m_string }.rightTrimmed();
 	}
 
 	String String::rightTrimmed() && noexcept
@@ -570,7 +570,7 @@ namespace s3d
 
 	String String::rightTrimmed(const StringView chars) const&
 	{
-		return String{ StringView{ m_string }.rightTrimmed(chars) };
+		return StringView{ m_string }.rightTrimmed(chars);
 	}
 
 	String String::rightTrimmed(const StringView chars) && noexcept
@@ -848,7 +848,7 @@ namespace s3d
 
 	String String::trimmed() const&
 	{
-		return String{ StringView{ m_string }.trimmed() };
+		return StringView{ m_string }.trimmed();
 	}
 
 	String String::trimmed() && noexcept
@@ -858,7 +858,7 @@ namespace s3d
 
 	String String::trimmed(const StringView chars) const&
 	{
-		return String{ StringView{ m_string }.trimmed(chars) };
+		return StringView{ m_string }.trimmed(chars);
 	}
 
 	String String::trimmed(const StringView chars) && noexcept

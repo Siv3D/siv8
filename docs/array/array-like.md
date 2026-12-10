@@ -94,10 +94,7 @@ owner to a function that consumes the view during the call. They do not extend
 the owner's lifetime. In particular, do not keep the view after that full
 expression ends. `String::subview`, `trimmedView`, `leftTrimmedView`,
 `rightTrimmedView`, `splitView`, and `splitLines` require a named owner,
-including when the source is const. Slicing and trimming operations on
-`StringView` (`take`, `tail`, `take_while`, `drop`, `drop_while`, `trimmed`,
-`leftTrimmed`, and `rightTrimmed`) return borrowed `StringView`s without
-allocating.
+including when the source is const.
 
 ## Migration and verification
 

@@ -1011,12 +1011,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 先頭の最大 n 個の要素を除いた文字列ビューを返します。
+		/// @brief 先頭の最大 n 個の要素を除いた新しい文字列を返します。
 		/// @param n 除く最大要素数
-		/// @return 先頭の `Min(n, size())` 個の要素を除いた文字列ビュー
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 先頭の `Min(n, size())` 個の要素を除いた新しい文字列
 		[[nodiscard]]
-		constexpr StringView drop(size_type n) const noexcept;
+		constexpr String drop(size_type n) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1024,14 +1023,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 先頭から条件を満たし続ける間の要素を除いた文字列ビューを返します。
+		/// @brief 先頭から条件を満たし続ける間の要素を除いた新しい文字列を返します。
 		/// @tparam Fty 条件を記述した関数の型
 		/// @param f 条件を記述した関数
-		/// @return 条件を満たさなくなった最初の位置から末尾までの文字列ビュー
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 条件を満たさなくなった最初の位置から末尾までの新しい文字列
 		template <class Fty>
 		[[nodiscard]]
-		constexpr StringView drop_while(Fty f) const
+		constexpr String drop_while(Fty f) const
 			requires std::predicate<Fty&, const value_type&>;
 
 		////////////////////////////////////////////////////////////////
@@ -1242,18 +1240,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の先頭から ASCII の空白・制御文字を除いた文字列ビューを返します。
-		/// @return 先頭の空白・制御文字を除いた文字列ビュー
-		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。結果は元の文字列を借用します。
+		/// @brief 文字列の先頭から ASCII の空白・制御文字を除いた新しい文字列を返します。
+		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
-		constexpr StringView leftTrimmed() const noexcept;
+		String leftTrimmed() const;
 
-		/// @brief 文字列の先頭から指定した文字を除いた文字列ビューを返します。
+		/// @brief 文字列の先頭から指定した文字を除いた新しい文字列を返します。
 		/// @param chars 除く文字の集合
-		/// @return 先頭の指定文字を除いた文字列ビュー
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 新しい文字列
 		[[nodiscard]]
-		constexpr StringView leftTrimmed(StringView chars) const noexcept;
+		String leftTrimmed(StringView chars) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1426,18 +1423,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の末尾から ASCII の空白・制御文字を除いた文字列ビューを返します。
-		/// @return 末尾の空白・制御文字を除いた文字列ビュー
-		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。結果は元の文字列を借用します。
+		/// @brief 文字列の末尾から ASCII の空白・制御文字を除いた新しい文字列を返します。
+		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
-		constexpr StringView rightTrimmed() const noexcept;
+		String rightTrimmed() const;
 
-		/// @brief 文字列の末尾から指定した文字を除いた文字列ビューを返します。
+		/// @brief 文字列の末尾から指定した文字を除いた新しい文字列を返します。
 		/// @param chars 除く文字の集合
-		/// @return 末尾の指定文字を除いた文字列ビュー
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 新しい文字列
 		[[nodiscard]]
-		constexpr StringView rightTrimmed(StringView chars) const noexcept;
+		String rightTrimmed(StringView chars) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1573,12 +1569,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 末尾の最大 n 個の要素を参照する文字列ビューを返します。
+		/// @brief 末尾の最大 n 個の要素からなる新しい文字列を返します。
 		/// @param n 取り出す最大要素数
-		/// @return 末尾の `Min(n, size())` 個の要素を参照する文字列ビュー
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 新しい文字列
 		[[nodiscard]]
-		constexpr StringView tail(size_type n) const noexcept;
+		constexpr String tail(size_type n) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1586,12 +1581,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 先頭から最大 n 個の要素を参照する文字列ビューを返します。
+		/// @brief 先頭から最大 n 個の要素からなる新しい文字列を返します。
 		/// @param n 取り出す最大要素数
-		/// @return 先頭から `Min(n, size())` 個の要素を参照する文字列ビュー
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 新しい文字列
 		[[nodiscard]]
-		constexpr StringView take(size_type n) const noexcept;
+		constexpr String take(size_type n) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1599,14 +1593,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 先頭から条件を満たし続ける間の要素を参照する文字列ビューを返します。
+		/// @brief 先頭から条件を満たし続ける間の要素からなる新しい文字列を返します。
 		/// @tparam Fty 条件を記述した関数の型
 		/// @param f 条件を記述した関数
-		/// @return 先頭から条件を満たし続ける範囲の文字列ビュー
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 新しい文字列
 		template <class Fty>
 		[[nodiscard]]
-		constexpr StringView take_while(Fty f) const
+		constexpr String take_while(Fty f) const
 			requires std::predicate<Fty&, const value_type&>;
 
 		////////////////////////////////////////////////////////////////
@@ -1615,18 +1608,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の先頭と末尾から ASCII の空白・制御文字を除いた文字列ビューを返します。
-		/// @return 先頭と末尾の空白・制御文字を除いた文字列ビュー
-		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。結果は元の文字列を借用します。
+		/// @brief 文字列の先頭と末尾から ASCII の空白・制御文字を除いた新しい文字列を返します。
+		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
-		constexpr StringView trimmed() const noexcept;
+		String trimmed() const;
 
-		/// @brief 文字列の先頭と末尾から指定した文字を除いた文字列ビューを返します。
+		/// @brief 文字列の先頭と末尾から指定した文字を除いた新しい文字列を返します。
 		/// @param chars 除く文字の集合
-		/// @return 先頭と末尾の指定文字を除いた文字列ビュー
-		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
+		/// @return 新しい文字列
 		[[nodiscard]]
-		constexpr StringView trimmed(StringView chars) const noexcept;
+		String trimmed(StringView chars) const;
 
 		////////////////////////////////////////////////////////////////
 		//

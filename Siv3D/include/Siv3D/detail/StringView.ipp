@@ -699,18 +699,6 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	drop
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr StringView StringView::drop(const size_type n) const noexcept
-	{
-		const size_type k = Min(n, m_view.size());
-		return StringView{ (m_view.data() + k), (m_view.size() - k) };
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	get_if
 	//
 	////////////////////////////////////////////////////////////////
@@ -718,38 +706,6 @@ namespace s3d
 	constexpr const StringView::value_type* StringView::get_if(const size_type index) const noexcept
 	{
 		return (index < m_view.size()) ? (m_view.data() + index) : nullptr;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	leftTrimmed
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr StringView StringView::leftTrimmed() const noexcept
-	{
-		size_type start = 0;
-		const size_type len = m_view.size();
-
-		while ((start < len) && detail::IsTrimmable(m_view[start]))
-		{
-			++start;
-		}
-
-		return StringView{ (m_view.data() + start), (len - start) };
-	}
-
-	constexpr StringView StringView::leftTrimmed(const StringView chars) const noexcept
-	{
-		size_type start = 0;
-		const size_type len = m_view.size();
-
-		while ((start < len) && chars.contains(m_view[start]))
-		{
-			++start;
-		}
-
-		return StringView{ (m_view.data() + start), (len - start) };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -763,100 +719,99 @@ namespace s3d
 		return std::views::reverse(m_view);
 	}
 
-	////////////////////////////////////////////////////////////////
-	//
-	//	rightTrimmed
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr StringView StringView::rightTrimmed() const noexcept
+	namespace detail
 	{
-		size_type end = m_view.size();
-
-		while ((0 < end) && detail::IsTrimmable(m_view[end - 1]))
+		[[nodiscard]]
+		constexpr StringView LeftTrimView(const StringView sv) noexcept
 		{
-			--end;
+			size_t start = 0;
+			const size_t len = sv.size();
+
+			while ((start < len) && IsTrimmable(sv[start]))
+			{
+				++start;
+			}
+
+			return StringView{ (sv.data() + start), (len - start) };
 		}
 
-		return StringView{ m_view.data(), end };
-	}
-
-	constexpr StringView StringView::rightTrimmed(const StringView chars) const noexcept
-	{
-		size_type end = m_view.size();
-
-		while ((0 < end) && chars.contains(m_view[end - 1]))
+		[[nodiscard]]
+		constexpr StringView LeftTrimView(const StringView sv, const StringView chars) noexcept
 		{
-			--end;
+			size_t start = 0;
+			const size_t len = sv.size();
+
+			while ((start < len) && chars.contains(sv[start]))
+			{
+				++start;
+			}
+
+			return StringView{ (sv.data() + start), (len - start) };
 		}
 
-		return StringView{ m_view.data(), end };
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	tail
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr StringView StringView::tail(const size_type n) const noexcept
-	{
-		const size_type k = Min(n, m_view.size());
-		return StringView{ (m_view.data() + (m_view.size() - k)), k };
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	take
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr StringView StringView::take(const size_type n) const noexcept
-	{
-		const size_type k = Min(n, m_view.size());
-		return StringView{ m_view.data(), k };
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	trimmed
-	//
-	////////////////////////////////////////////////////////////////
-
-	constexpr StringView StringView::trimmed() const noexcept
-	{
-		size_type start = 0;
-		size_type end = m_view.size();
-
-		while ((start < end) && detail::IsTrimmable(m_view[start]))
+		[[nodiscard]]
+		constexpr StringView RightTrimView(const StringView sv) noexcept
 		{
-			++start;
+			size_t end = sv.size();
+
+			while ((0 < end) && IsTrimmable(sv[end - 1]))
+			{
+				--end;
+			}
+
+			return StringView{ sv.data(), end };
 		}
 
-		while ((start < end) && detail::IsTrimmable(m_view[end - 1]))
+		[[nodiscard]]
+		constexpr StringView RightTrimView(const StringView sv, const StringView chars) noexcept
 		{
-			--end;
+			size_t end = sv.size();
+
+			while ((0 < end) && chars.contains(sv[end - 1]))
+			{
+				--end;
+			}
+
+			return StringView{ sv.data(), end };
 		}
 
-		return StringView{ (m_view.data() + start), (end - start) };
-	}
-
-	constexpr StringView StringView::trimmed(const StringView chars) const noexcept
-	{
-		size_type start = 0;
-		size_type end = m_view.size();
-
-		while ((start < end) && chars.contains(m_view[start]))
+		[[nodiscard]]
+		constexpr StringView TrimView(const StringView sv) noexcept
 		{
-			++start;
+			size_t start = 0;
+			size_t end = sv.size();
+
+			while ((start < end) && IsTrimmable(sv[start]))
+			{
+				++start;
+			}
+
+			while ((start < end) && IsTrimmable(sv[end - 1]))
+			{
+				--end;
+			}
+
+			return StringView{ (sv.data() + start), (end - start) };
 		}
 
-		while ((start < end) && chars.contains(m_view[end - 1]))
+		[[nodiscard]]
+		constexpr StringView TrimView(const StringView sv, const StringView chars) noexcept
 		{
-			--end;
-		}
+			size_t start = 0;
+			size_t end = sv.size();
 
-		return StringView{ (m_view.data() + start), (end - start) };
+			while ((start < end) && chars.contains(sv[start]))
+			{
+				++start;
+			}
+
+			while ((start < end) && chars.contains(sv[end - 1]))
+			{
+				--end;
+			}
+
+			return StringView{ (sv.data() + start), (end - start) };
+		}
 	}
 
 	inline namespace Literals

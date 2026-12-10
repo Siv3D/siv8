@@ -78,17 +78,28 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	drop
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr String StringView::drop(const size_type n) const
+	{
+		const size_type k = Min(n, m_view.size());
+		return String((m_view.begin() + k), m_view.end());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	drop_while
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <class Fty>
-	constexpr StringView StringView::drop_while(Fty f) const
+	constexpr String StringView::drop_while(Fty f) const
 		requires std::predicate<Fty&, const value_type&>
 	{
 		const auto it = std::find_if_not(m_view.begin(), m_view.end(), detail::PassFunction(std::forward<Fty>(f)));
-		const size_type offset = static_cast<size_type>(it - m_view.begin());
-		return StringView{ (m_view.data() + offset), (m_view.size() - offset) };
+		return String(it, m_view.end());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -298,16 +309,40 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	tail
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr String StringView::tail(const size_type n) const
+	{
+		const size_type k = Min(n, m_view.size());
+		return String((m_view.end() - k), m_view.end());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	take
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr String StringView::take(const size_type n) const
+	{
+		const size_type k = Min(n, m_view.size());
+		return String(m_view.begin(), (m_view.begin() + k));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	take_while
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <class Fty>
-	constexpr StringView StringView::take_while(Fty f) const
+	constexpr String StringView::take_while(Fty f) const
 		requires std::predicate<Fty&, const value_type&>
 	{
 		const auto it = std::find_if_not(m_view.begin(), m_view.end(), detail::PassFunction(std::forward<Fty>(f)));
-		return StringView{ m_view.data(), static_cast<size_type>(it - m_view.begin()) };
+		return String(m_view.begin(), it);
 	}
 
 	////////////////////////////////////////////////////////////////
