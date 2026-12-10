@@ -65,12 +65,15 @@ namespace
 		static_assert(not requires(const T&& v) { std::move(v).dataAsUint8(); });
 		static_assert(not requires(const T& v) { v.map([](const auto&) {}); });
 		static_assert(not requires(const T& v) { v.map_indexed([](Point, const auto&) {}); });
-		if constexpr (std::same_as<T, LineString> || std::same_as<T, MultiPolygon>)
+		if constexpr (std::same_as<T, Array<int32>> || std::same_as<T, Array<bool>>
+			|| std::same_as<T, LineString> || std::same_as<T, MultiPolygon>)
 		{
 			static_assert(not requires(const T&& v) { std::move(v).choice(); });
 			static_assert(not requires(const T&& v, DefaultRNG& rng) { std::move(v).choice(rng); });
 			static_assert(not requires(T&& v) { std::move(v).emplace_back(); });
 			static_assert(not requires(T&& v) { std::move(v).emplace_front(); });
+			static_assert(not requires(T&& v) { std::move(v).emplace(v.begin()); });
+			static_assert(not requires(T&& v, std::array<typename T::value_type, 1> r) { std::move(v).insert_range(v.begin(), r); });
 		}
 		if constexpr (requires(T& v) { v.insert(v.begin(), *v.begin()); })
 		{
@@ -85,6 +88,8 @@ namespace
 
 TEST_CASE("ArrayLike.owning_borrow_contract")
 {
+	CheckOwningBorrows<Array<int32>>();
+	CheckOwningBorrows<Array<bool>>();
 	CheckOwningBorrows<LineString>();
 	CheckOwningBorrows<MultiPolygon>();
 	CheckOwningBorrows<Grid<int32>>();

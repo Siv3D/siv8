@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <numeric>
+# include "Array.hpp"
 # include "HashSet.hpp"
 
 # include "detail/ArrayAlgorithm.ipp"

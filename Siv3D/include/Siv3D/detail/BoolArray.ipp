@@ -22,6 +22,8 @@ namespace s3d
 			using off_type	= size_t;
 			using pos_type	= size_t;
 
+			static_assert(sizeof(bool) == 1);
+
 			static constexpr void assign(char_type& c1, const char_type& c2) noexcept
 			{
 				c1 = c2;
@@ -29,6 +31,17 @@ namespace s3d
 
 			static constexpr char_type* assign(char_type* s, size_t n, char_type a) noexcept
 			{
+				if (n == 0)
+				{
+					return s;
+				}
+
+				if not consteval
+				{
+					std::memset(s, static_cast<unsigned char>(a), n);
+					return s;
+				}
+
 				for (size_t i = 0; i < n; ++i)
 				{
 					s[i] = a;
@@ -49,6 +62,17 @@ namespace s3d
 
 			static constexpr char_type* move(char_type* dst, const char_type* src, size_t n) noexcept
 			{
+				if (n == 0)
+				{
+					return dst;
+				}
+
+				if not consteval
+				{
+					std::memmove(dst, src, n);
+					return dst;
+				}
+
 				if (dst < src)
 				{
 					for (size_t i = 0; i < n; ++i)
@@ -69,6 +93,17 @@ namespace s3d
 
 			static constexpr char_type* copy(char_type* dst, const char_type* src, size_t n) noexcept
 			{
+				if (n == 0)
+				{
+					return dst;
+				}
+
+				if not consteval
+				{
+					std::memcpy(dst, src, n);
+					return dst;
+				}
+
 				for (size_t i = 0; i < n; ++i)
 				{
 					dst[i] = src[i];
@@ -79,6 +114,16 @@ namespace s3d
 
 			static constexpr int compare(const char_type* s1, const char_type* s2, size_t n) noexcept
 			{
+				if (n == 0)
+				{
+					return 0;
+				}
+
+				if not consteval
+				{
+					return std::memcmp(s1, s2, n);
+				}
+
 				for (size_t i = 0; i < n; ++i)
 				{
 					if (s1[i] < s2[i])
@@ -108,6 +153,16 @@ namespace s3d
 
 			static constexpr const char_type* find(const char_type* s, size_t n, const char_type& a) noexcept
 			{
+				if (n == 0)
+				{
+					return nullptr;
+				}
+
+				if not consteval
+				{
+					return static_cast<const char_type*>(std::memchr(s, static_cast<unsigned char>(a), n));
+				}
+
 				for (size_t i = 0; i < n; ++i)
 				{
 					if (s[i] == a)
@@ -217,16 +272,16 @@ namespace s3d
 		[[nodiscard]]
 		Array(Array&& other) = default;
 
-		/// @brief std::vector からのコピーで配列を作成します。
-		/// @param other コピーする配列
+		/// @brief 内部コンテナからのコピーで配列を作成します。
+		/// @param other コピーする内部コンテナ
 		[[nodiscard]]
 		constexpr Array(const container_type& other)
 			: m_container(other) {}
 
-		/// @brief std::vector からのムーブで配列を作成します。
-		/// @param other ムーブする配列
+		/// @brief 内部コンテナからのムーブで配列を作成します。
+		/// @param other ムーブする内部コンテナ
 		[[nodiscard]]
-		constexpr Array(container_type&& other)
+		constexpr Array(container_type&& other) noexcept
 			: m_container(std::move(other)) {}
 
 		/// @brief アロケータを指定して空の配列を作成します。
@@ -272,20 +327,22 @@ namespace s3d
 		/// @param alloc アロケータ
 		[[nodiscard]]
 		constexpr Array(Array&& other, const Allocator& alloc)
+			noexcept(std::allocator_traits<Allocator>::is_always_equal::value)
 			: m_container(std::move(other.m_container), alloc) {}
 
-		/// @brief アロケータを指定して、std::vector から配列を作成します。
-		/// @param other コピーする配列
+		/// @brief アロケータを指定して、内部コンテナから配列を作成します。
+		/// @param other コピーする内部コンテナ
 		/// @param alloc アロケータ
 		[[nodiscard]]
 		constexpr Array(const container_type& other, const Allocator& alloc)
 			: m_container(other, alloc) {}
 
-		/// @brief アロケータを指定して、std::vector から配列を作成します。
-		/// @param other ムーブする配列
+		/// @brief アロケータを指定して、内部コンテナから配列を作成します。
+		/// @param other ムーブする内部コンテナ
 		/// @param alloc アロケータ
 		[[nodiscard]]
 		constexpr Array(container_type&& other, const Allocator& alloc)
+			noexcept(std::allocator_traits<Allocator>::is_always_equal::value)
 			: m_container(std::move(other), alloc) {}
 
 		/// @brief 同じ Array 型または container_type を返す `.asArray()` から配列を作成します。
@@ -368,9 +425,10 @@ namespace s3d
 		}
 
 		/// @brief ムーブ代入演算子
-		/// @param other ムーブする配列
+		/// @param other ムーブする内部コンテナ
 		/// @return *this
-		constexpr Array& operator =(container_type&& other) SIV3D_LIFETIMEBOUND
+		constexpr Array& operator =(container_type&& other)
+			noexcept(std::allocator_traits<Allocator>::propagate_on_container_move_assignment::value || std::allocator_traits<Allocator>::is_always_equal::value) SIV3D_LIFETIMEBOUND
 		{
 			m_container = std::move(other);
 			return *this;
@@ -414,7 +472,6 @@ namespace s3d
 		/// @brief 指定した個数の要素からなる配列を作成します。
 		/// @param count 要素数
 		/// @param value 要素の値
-		/// @return *this
 		constexpr void assign(size_type count, value_type value)
 		{
 			m_container.assign(count, value);
@@ -424,7 +481,6 @@ namespace s3d
 		/// @tparam Iterator イテレータ
 		/// @param first 範囲の開始位置を指すイテレータ
 		/// @param last 範囲の終端位置を指すイテレータ
-		/// @return *this
 		template <std::input_iterator Iterator>
 		constexpr void assign(Iterator first, Iterator last)
 		{
@@ -433,7 +489,6 @@ namespace s3d
 
 		/// @brief リストから配列を作成します。
 		/// @param list リスト
-		/// @return *this
 		constexpr void assign(std::initializer_list<value_type> list)
 		{
 			m_container.assign(list);
@@ -448,7 +503,6 @@ namespace s3d
 		/// @brief 範囲から配列を作成します。
 		/// @tparam Range 範囲の型
 		/// @param range 範囲
-		/// @return *this
 		template <Concept::ContainerCompatibleRange<bool> Range>
 		constexpr void assign_range(Range&& range)
 		{
@@ -475,8 +529,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief std::basic_string&gt;bool&lt; への const 参照を返します。
-		/// @return std::basic_string&gt;bool&lt; への const 参照
+		/// @brief 内部コンテナへの const 参照を返します。
+		/// @return 内部コンテナへの const 参照
 		[[nodiscard]]
 		constexpr const container_type& getContainer() const& noexcept SIV3D_LIFETIMEBOUND
 		{
@@ -909,7 +963,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 配列の要素数を符号付き整数型で返します。 | Return the number of elements in the array as a signed integer type.
+		/// @brief 配列の要素数を符号付き整数型で返します。
 		/// @return 配列の要素数
 		[[nodiscard]]
 		constexpr isize ssize() const noexcept
@@ -1063,11 +1117,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 指定した位置に範囲の要素を挿入します。
-		/// @param pos 挿入する位置
 		/// @tparam Range 範囲の型
+		/// @param pos 挿入する位置
 		/// @param range 範囲
+		/// @return 挿入された要素の先頭を指すイテレータ
 		template <Concept::ContainerCompatibleRange<bool> Range>
-		constexpr iterator insert_range(const_iterator pos, Range&& range) &
+		constexpr iterator insert_range(const_iterator pos, Range&& range) & SIV3D_LIFETIMEBOUND
 		{
 			return m_container.insert_range(pos, std::forward<Range>(range));
 		}
@@ -1190,6 +1245,7 @@ namespace s3d
 		/// @param index インデックス
 		/// @return 新しい配列
 		/// @remark 削除対象を末尾の要素と入れ替えてから末尾を削除します。
+		[[nodiscard]]
 		constexpr Array erase_at_unstable(size_type index)&&
 		{
 			return std::move(erase_at_unstable(index));
@@ -1314,6 +1370,7 @@ namespace s3d
 		/// @return 削除した要素の個数
 		template <class Fty>
 		constexpr size_type erase_all_if(Fty f)
+			requires std::predicate<Fty&, const value_type&>
 		{
 			return std::erase_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
 		}
@@ -1331,6 +1388,7 @@ namespace s3d
 		/// @remark 削除対象を末尾の要素と入れ替えてから末尾を削除します。
 		template <class Fty>
 		constexpr size_type erase_all_if_unstable(Fty f)
+			requires std::predicate<Fty&, const value_type&>
 		{
 			size_type count = 0;
 
@@ -1370,6 +1428,7 @@ namespace s3d
 		/// @return 削除された要素があった場合 true, それ以外の場合は false
 		template <class Fty>
 		constexpr bool erase_first_if(Fty f)
+			requires std::predicate<Fty&, const value_type&>
 		{
 			if (const auto it = std::ranges::find_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
 				it != m_container.end())
@@ -1396,6 +1455,7 @@ namespace s3d
 		/// @remark 削除対象を末尾の要素と入れ替えてから末尾を削除します。
 		template <class Fty>
 		constexpr bool erase_first_if_unstable(Fty f)
+			requires std::predicate<Fty&, const value_type&>
 		{
 			if (const auto it = std::ranges::find_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
 				it != m_container.end())
@@ -1490,7 +1550,8 @@ namespace s3d
 
 		/// @brief 他の配列と要素を入れ替えます。
 		/// @param other 入れ替える配列
-		constexpr void swap(Array& other) noexcept
+		constexpr void swap(Array& other)
+			noexcept(std::allocator_traits<Allocator>::propagate_on_container_swap::value || std::allocator_traits<Allocator>::is_always_equal::value)
 		{
 			m_container.swap(other.m_container);
 		}
@@ -1519,7 +1580,7 @@ namespace s3d
 		/// @param ...args 構築する要素の引数
 		/// @return 追加された要素への参照
 		template <class... Args>
-		constexpr reference emplace_front(Args&&... args) &
+		constexpr reference emplace_front(Args&&... args) & SIV3D_LIFETIMEBOUND
 		{
 			const value_type value(std::forward<Args>(args)...);
 			m_container.insert(m_container.begin(), value);
@@ -1628,7 +1689,7 @@ namespace s3d
 		constexpr std::span<value_type> subspan(size_type pos, size_type count) && = delete;
 
 		/// @brief const な一時配列からの借用を禁止します。
-		constexpr std::span<value_type> subspan(size_type pos, size_type count) const&& = delete;
+		constexpr std::span<const value_type> subspan(size_type pos, size_type count) const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2199,6 +2260,7 @@ namespace s3d
 			requires std::predicate<Fty&, const value_type&>
 		{
 			Array result(m_container.get_allocator());
+			result.reserve(m_container.size());
 
 			for (const auto& value : m_container)
 			{
@@ -2237,7 +2299,11 @@ namespace s3d
 		/// @param f 関数
 		/// @return まとめられた値
 		template <class R, class Fty>
-		constexpr auto fold_left(R init, Fty f) const;
+		[[nodiscard]]
+		constexpr auto fold_left(R init, Fty f) const
+		{
+			return std::ranges::fold_left(m_container.begin(), m_container.end(), std::move(init), detail::PassFunction(std::forward<Fty>(f)));
+		}
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2281,7 +2347,7 @@ namespace s3d
 		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
 		/// @remark ダングリング参照を防ぐため、右辺値オブジェクトからの呼び出しはコンパイルエラーになります。
 		[[nodiscard]]
-		constexpr std::span<value_type> head_span(size_type n) & noexcept
+		constexpr std::span<value_type> head_span(size_type n) & noexcept SIV3D_LIFETIMEBOUND
 		{
 			const auto k = Min(n, m_container.size());
 			return std::span<value_type>{ m_container }.first(k);
@@ -2294,7 +2360,7 @@ namespace s3d
 		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
 		/// @remark ダングリング参照を防ぐため、右辺値オブジェクトからの呼び出しはコンパイルエラーになります。	
 		[[nodiscard]]
-		constexpr std::span<const value_type> head_span(size_type n) const& noexcept
+		constexpr std::span<const value_type> head_span(size_type n) const& noexcept SIV3D_LIFETIMEBOUND
 		{
 			const auto k = Min(n, m_container.size());
 			return std::span<const value_type>{ m_container }.first(k);
@@ -2309,7 +2375,7 @@ namespace s3d
 		constexpr std::span<value_type> head_span(size_type n) && = delete;
 
 		/// @brief const な一時配列からの借用を禁止します。
-		constexpr std::span<value_type> head_span(size_type n) const&& = delete;
+		constexpr std::span<const value_type> head_span(size_type n) const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2391,6 +2457,29 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	indexOf
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定した値と等しい最初の要素のインデックスを返します。
+		/// @param value 検索する値
+		/// @return 見つかった要素のインデックス。見つからなければ none
+		[[nodiscard]]
+		constexpr Optional<size_t> indexOf(const value_type& value) const noexcept
+		{
+			if (const auto it = std::ranges::find(m_container, value);
+				it != m_container.end())
+			{
+				return static_cast<size_t>(it - m_container.begin());
+			}
+			else
+			{
+				return s3d::none;
+			}
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	indexOf_if
 		//
 		////////////////////////////////////////////////////////////////
@@ -2423,25 +2512,6 @@ namespace s3d
 		constexpr bool isSorted() const
 		{
 			return std::ranges::is_sorted(m_container);
-		}
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	indexOf
-		//
-		////////////////////////////////////////////////////////////////
-
-		constexpr Optional<size_t> indexOf(const value_type& value) const noexcept
-		{
-			if (const auto it = std::ranges::find(m_container, value); 
-				it != m_container.end())
-			{
-				return std::ranges::distance(m_container.begin(), it);
-			}
-			else
-			{
-				return s3d::none;
-			}
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -2633,7 +2703,14 @@ namespace s3d
 		constexpr Array& replace_if(Fty f, const value_type& newValue)& SIV3D_LIFETIMEBOUND
 			requires std::predicate<Fty&, const value_type&>
 		{
-			std::ranges::replace_if(m_container, f, newValue);
+			for (auto& v : m_container)
+			{
+				if (std::invoke(f, v))
+				{
+					v = newValue;
+				}
+			}
+
 			return *this;
 		}
 
@@ -2647,7 +2724,7 @@ namespace s3d
 		constexpr Array replace_if(Fty f, const value_type& newValue) &&
 			requires std::predicate<Fty&, const value_type&>
 		{
-			return std::move(replace_if(f, newValue));
+			return std::move(replace_if(std::forward<Fty>(f), newValue));
 		}
 
 		/// @brief 指定した条件を満たすすべての要素を別の値に置き換えた新しい配列を返します。
@@ -2681,7 +2758,7 @@ namespace s3d
 		constexpr Array replaced_if(Fty f, const value_type& newValue) &&
 			requires std::predicate<Fty&, const value_type&>
 		{
-			return std::move(replace_if(f, newValue));
+			return std::move(replace_if(std::forward<Fty>(f), newValue));
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -2731,7 +2808,7 @@ namespace s3d
 		/// @brief 末尾から順番に、すべての要素に対して関数を呼び出します。
 		/// @tparam Fty 呼び出す関数の型
 		/// @param f 呼び出す関数
-		/// @remark `for (auto& x : xs) f(x);` と同じです。
+		/// @remark `for (auto& x : xs | std::views::reverse) f(x);` と同じです。
 		template <class Fty>
 		constexpr void reverse_each(Fty f)
 			requires std::invocable<Fty&, value_type&>
@@ -2742,7 +2819,7 @@ namespace s3d
 		/// @brief 末尾から順番に、すべての要素に対して関数を呼び出します。
 		/// @tparam Fty 呼び出す関数の型
 		/// @param f 呼び出す関数
-		/// @remark `for (const auto& x : xs) f(x);` と同じです。
+		/// @remark `for (const auto& x : xs | std::views::reverse) f(x);` と同じです。
 		template <class Fty>
 		constexpr void reverse_each(Fty f) const
 			requires std::invocable<Fty&, const value_type&>
@@ -2949,7 +3026,7 @@ namespace s3d
 		/// @return 新しい配列
 		/// @remark `Array((v.begin() + index), (v.begin() + index + length))` と同じです。
 		[[nodiscard]]
-		constexpr Array slice(size_type index, size_type length) const
+		constexpr Array slice(size_type index, size_type length) const&
 		{
 			if (m_container.size() < index)
 			{
@@ -2964,6 +3041,31 @@ namespace s3d
 			}
 
 			return Array((m_container.begin() + index), (m_container.begin() + index + length), m_container.get_allocator());
+		}
+
+		/// @brief 指定した範囲の要素からなる新しい配列を返します。
+		/// @param index インデックス
+		/// @param length 長さ
+		/// @return 新しい配列
+		/// @remark `Array((v.begin() + index), (v.begin() + index + length))` と同じです。
+		[[nodiscard]]
+		constexpr Array slice(size_type index, size_type length) &&
+		{
+			if (m_container.size() < index)
+			{
+				detail::ThrowArraySliceIndexOutOfRange();
+			}
+
+			const size_type maxLength = (m_container.size() - index);
+
+			if (maxLength < length)
+			{
+				detail::ThrowArraySliceIndexOutOfRange();
+			}
+
+			m_container.erase(index + length);
+			m_container.erase(0, index);
+			return std::move(*this);
 		}
 
 		/// @brief index から末尾までの配列を返します。
@@ -3052,20 +3154,21 @@ namespace s3d
 		/// @return *this
 		constexpr Array& sort_and_unique() & SIV3D_LIFETIMEBOUND
 		{
-			const bool hasTrue = (std::ranges::find(m_container, true) != m_container.end());
-			const bool hasFalse = (std::ranges::find(m_container, false) != m_container.end());
+			if (m_container.empty())
+			{
+				return *this;
+			}
 
-			if (hasTrue && hasFalse)
+			const bool first = m_container.front();
+			const bool hasOther = (detail::BoolCharTraits::find((m_container.data() + 1), (m_container.size() - 1), (not first)) != nullptr);
+
+			if (hasOther)
 			{
 				m_container = { false, true };
 			}
-			else if (hasTrue)
+			else
 			{
-				m_container = { true };
-			}
-			else if (hasFalse)
-			{
-				m_container = { false };
+				m_container = { first };
 			}
 
 			return *this;
@@ -3084,23 +3187,22 @@ namespace s3d
 		[[nodiscard]]
 		constexpr Array sorted_and_uniqued() const&
 		{
-			const bool hasTrue = (std::ranges::find(m_container, true) != m_container.end());
-			const bool hasFalse = (std::ranges::find(m_container, false) != m_container.end());
+			if (m_container.empty())
+			{
+				return Array(m_container.get_allocator());
+			}
 
-			if (hasTrue && hasFalse)
+			const bool first = m_container.front();
+			const bool hasOther = (detail::BoolCharTraits::find((m_container.data() + 1), (m_container.size() - 1), (not first)) != nullptr);
+
+			if (hasOther)
 			{
 				return Array({ false, true }, m_container.get_allocator());
 			}
-			else if (hasTrue)
+			else
 			{
-				return Array({ true }, m_container.get_allocator());
+				return Array({ first }, m_container.get_allocator());
 			}
-			else if (hasFalse)
-			{
-				return Array({ false }, m_container.get_allocator());
-			}
-
-			return Array(m_container.get_allocator());
 		}
 
 		/// @brief 配列をソートしたあとに重複する要素を削除した新しい配列を返します。
@@ -3298,30 +3400,21 @@ namespace s3d
 		/// @return *this
 		constexpr Array& stable_unique() & noexcept SIV3D_LIFETIMEBOUND
 		{
-			const auto itTrue = std::ranges::find(m_container, true);
-			const auto itFalse = std::ranges::find(m_container, false);
-
-			const bool hasTrue = (itTrue != m_container.end());
-			const bool hasFalse = (itFalse != m_container.end());
-
-			if (hasTrue && hasFalse)
+			if (m_container.empty())
 			{
-				if (itFalse < itTrue)
-				{
-					m_container = { false, true };
-				}
-				else
-				{
-					m_container = { true, false };
-				}
+				return *this;
 			}
-			else if (hasTrue)
+
+			const bool first = m_container.front();
+			const bool hasOther = (detail::BoolCharTraits::find((m_container.data() + 1), (m_container.size() - 1), (not first)) != nullptr);
+
+			if (hasOther)
 			{
-				m_container = { true };
+				m_container = { first, (not first) };
 			}
-			else if (hasFalse)
+			else
 			{
-				m_container = { false };
+				m_container = { first };
 			}
 
 			return *this;
@@ -3338,35 +3431,32 @@ namespace s3d
 		/// @brief 要素をソートせずに、重複する要素を削除した新しい配列を返します。
 		/// @return 新しい配列
 		[[nodiscard]]
-		constexpr Array stable_uniqued() const
+		constexpr Array stable_uniqued() const&
 		{
-			const auto itTrue = std::ranges::find(m_container, true);
-			const auto itFalse = std::ranges::find(m_container, false);
-
-			const bool hasTrue = (itTrue != m_container.end());
-			const bool hasFalse = (itFalse != m_container.end());
-
-			if (hasTrue && hasFalse)
+			if (m_container.empty())
 			{
-				if (itFalse < itTrue)
-				{
-					return Array({ false, true }, m_container.get_allocator());
-				}
-				else
-				{
-					return Array({ true, false }, m_container.get_allocator());
-				}
-			}
-			else if (hasTrue)
-			{
-				return Array({ true }, m_container.get_allocator());
-			}
-			else if (hasFalse)
-			{
-				return Array({ false }, m_container.get_allocator());
+				return Array(m_container.get_allocator());
 			}
 
-			return Array(m_container.get_allocator());
+			const bool first = m_container.front();
+			const bool hasOther = (detail::BoolCharTraits::find((m_container.data() + 1), (m_container.size() - 1), (not first)) != nullptr);
+
+			if (hasOther)
+			{
+				return Array({ first, (not first) }, m_container.get_allocator());
+			}
+			else
+			{
+				return Array({ first }, m_container.get_allocator());
+			}
+		}
+
+		/// @brief 要素をソートせずに、重複する要素を削除した新しい配列を返します。
+		/// @return 新しい配列
+		[[nodiscard]]
+		constexpr Array stable_uniqued() && noexcept
+		{
+			return std::move(stable_unique());
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -3376,11 +3466,30 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 要素を `+` 演算子を用いて合計します。
+		/// @tparam ResultType 合計値の型
 		/// @return 合計値
+		template <class ResultType = isize>
 		[[nodiscard]]
-		constexpr isize sum() const
+		constexpr ResultType sum() const
+			requires (std::default_initializable<ResultType> && requires (ResultType& r, const value_type& v) { r += v; })
 		{
-			return std::ranges::count(m_container, true);
+			const isize trueCount = std::ranges::count(m_container, true);
+
+			if constexpr (std::is_arithmetic_v<ResultType>)
+			{
+				return static_cast<ResultType>(trueCount);
+			}
+			else
+			{
+				ResultType result{};
+
+				for (isize i = 0; i < trueCount; ++i)
+				{
+					result += true;
+				}
+
+				return result;
+			}
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -3408,10 +3517,8 @@ namespace s3d
 		constexpr Array tail(size_type n)&&
 		{
 			const auto k = Min(n, m_container.size());
-			return Array(
-				std::make_move_iterator(m_container.end() - k),
-				std::make_move_iterator(m_container.end()),
-				m_container.get_allocator());
+			m_container.erase(0, (m_container.size() - k));
+			return std::move(*this);
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -3427,7 +3534,7 @@ namespace s3d
 		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
 		/// @remark ダングリング参照を防ぐため、右辺値オブジェクトからの呼び出しはコンパイルエラーになります。
 		[[nodiscard]]
-		constexpr std::span<value_type> tail_span(size_type n) & noexcept
+		constexpr std::span<value_type> tail_span(size_type n) & noexcept SIV3D_LIFETIMEBOUND
 		{
 			const auto k = Min(n, m_container.size());
 			return std::span<value_type>{ m_container }.last(k);
@@ -3440,7 +3547,7 @@ namespace s3d
 		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
 		/// @remark ダングリング参照を防ぐため、右辺値オブジェクトからの呼び出しはコンパイルエラーになります。	
 		[[nodiscard]]
-		constexpr std::span<const value_type> tail_span(size_type n) const& noexcept
+		constexpr std::span<const value_type> tail_span(size_type n) const& noexcept SIV3D_LIFETIMEBOUND
 		{
 			const auto k = Min(n, m_container.size());
 			return std::span<const value_type>{ m_container }.last(k);
@@ -3455,7 +3562,7 @@ namespace s3d
 		constexpr std::span<value_type> tail_span(size_type n) && = delete;
 
 		/// @brief const な一時配列からの借用を禁止します。
-		constexpr std::span<value_type> tail_span(size_type n) const&& = delete;
+		constexpr std::span<const value_type> tail_span(size_type n) const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -3465,7 +3572,7 @@ namespace s3d
 
 		/// @brief 末尾の最大 n 個の要素を取り出す Ranges ビューを返します。
 		/// @param n 取り出す最大要素数
-		/// @return `std::views::take` による遅延評価ビュー
+		/// @return `std::views::drop` による遅延評価ビュー
 		[[nodiscard]]
 		constexpr auto tail_view(size_type n) & noexcept
 		{
@@ -3475,7 +3582,7 @@ namespace s3d
 
 		/// @brief 末尾の最大 n 個の要素を取り出す Ranges ビューを返します。
 		/// @param n 取り出す最大要素数
-		/// @return `std::views::take` による遅延評価ビュー
+		/// @return `std::views::drop` による遅延評価ビュー
 		[[nodiscard]]
 		constexpr auto tail_view(size_type n) const& noexcept
 		{
@@ -3485,7 +3592,7 @@ namespace s3d
 
 		/// @brief 末尾の最大 n 個の要素を取り出す Ranges ビューを返します。
 		/// @param n 取り出す最大要素数
-		/// @return `std::views::take` による遅延評価ビュー
+		/// @return `std::views::drop` による遅延評価ビュー
 		[[nodiscard]]
 		constexpr auto tail_view(size_type n) && noexcept
 		{
@@ -3565,22 +3672,38 @@ namespace s3d
 
 		/// @brief 同じ要素が連続する場合、その先頭以外を除去します。
 		/// @return *this
-		constexpr Array& unique_consecutive() & noexcept SIV3D_LIFETIMEBOUND;
+		constexpr Array& unique_consecutive() & noexcept SIV3D_LIFETIMEBOUND
+		{
+			auto result = std::ranges::unique(m_container);
+			m_container.erase(result.begin(), result.end());
+			return *this;
+		}
 
 		/// @brief 同じ要素が連続する場合、その先頭以外を除去した新しい配列を返します。
 		/// @return 新しい配列
 		[[nodiscard]]
-		constexpr Array unique_consecutive() && noexcept;
+		constexpr Array unique_consecutive() && noexcept
+		{
+			return std::move(unique_consecutive());
+		}
 
 		/// @brief 同じ要素が連続する場合、その先頭以外を除去した新しい配列を返します。
 		/// @return 新しい配列
 		[[nodiscard]]
-		constexpr Array uniqued_consecutive() const&;
+		constexpr Array uniqued_consecutive() const&
+		{
+			Array result(m_container.get_allocator());
+			std::ranges::unique_copy(m_container, std::back_inserter(result));
+			return result;
+		}
 
 		/// @brief 同じ要素が連続する場合、その先頭以外を除去した新しい配列を返します。
 		/// @return 新しい配列
 		[[nodiscard]]
-		constexpr Array uniqued_consecutive() && noexcept;
+		constexpr Array uniqued_consecutive() && noexcept
+		{
+			return std::move(unique_consecutive());
+		}
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -3635,7 +3758,8 @@ namespace s3d
 		[[nodiscard]]
 		constexpr Array without(const value_type& value)&&
 		{
-			return std::move(without(value));
+			erase_all(value);
+			return std::move(*this);
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -3669,7 +3793,13 @@ namespace s3d
 		[[nodiscard]]
 		constexpr Array without_at(size_type index)&&
 		{
-			return std::move(without_at(index));
+			if (m_container.size() <= index)
+			{
+				detail::ThrowArrayWithoutAtIndexOutOfRange();
+			}
+
+			m_container.erase(m_container.begin() + index);
+			return std::move(*this);
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -3688,6 +3818,7 @@ namespace s3d
 			requires std::predicate<Fty&, const value_type&>
 		{
 			Array result(m_container.get_allocator());
+			result.reserve(m_container.size());
 
 			for (const auto& v : m_container)
 			{
@@ -3709,19 +3840,9 @@ namespace s3d
 		constexpr Array without_if(Fty f) &&
 			requires std::predicate<Fty&, const value_type&>
 		{
-			return std::move(without_if(detail::PassFunction(std::forward<Fty>(f))));
+			std::erase_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
+			return std::move(*this);
 		}
-
-		////////////////////////////////////////////////////////////////
-
-		/// @brief 各要素の変換結果を元の順序で返します（並列実行）。
-		/// @param f 全 worker が共有する関数。関数自身と参照する状態への同時アクセスの同期は呼び出し側の責任です。
-		/// @return std::allocator を使う変換結果の配列。結果型は構築・ムーブ構築可能である必要があります。デフォルト構築・代入は不要です。
-		/// @remark 呼び出し順序は未規定です。例外は開始済み worker の終了を待ってから伝播します。入力を変更してはいけません。
-		template <class Fty>
-		[[nodiscard]]
-		auto parallel_map(Fty f) const
-			requires detail::ArrayMapFunction<Fty, value_type>;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -3732,7 +3853,7 @@ namespace s3d
 		/// @brief 各要素に関数を適用します。
 		/// @tparam Fty 適用する関数の型
 		/// @param f 適用する関数
-		/// @remark Fty が戻り値を持たない場合 `.each(f), 戻り値を持つ場合は `.map(f)` と同じです。
+		/// @remark Fty が戻り値を持たない場合 `.each(f)`, 戻り値を持つ場合は `.map(f)` と同じです。
 		/// @return 各要素に関数を適用した結果の配列。Fty が戻り値を持たない場合 void
 		template <class Fty>
 		constexpr auto operator >>(Fty f) const
@@ -3756,19 +3877,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		friend std::ostream& operator <<(std::ostream& output, const Array& value)
+		template <class CharType>
+		friend std::basic_ostream<CharType>& operator <<(std::basic_ostream<CharType>& output, const Array& value)
 		{
-			return (output << Unicode::ToUTF8(Format(value)));
-		}
-
-		friend std::wostream& operator <<(std::wostream& output, const Array& value)
-		{
-			return (output << Unicode::ToWstring(Format(value)));
-		}
-
-		friend std::basic_ostream<char32>& operator <<(std::basic_ostream<char32>& output, const Array& value)
-		{
-			return output << Unicode::ToUTF32(Format(value));
+			return (output << Format(value));
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -3852,7 +3964,7 @@ namespace s3d
 		/// @brief 2 つの配列を入れ替えます。
 		/// @param lhs 一方の配列
 		/// @param rhs もう一方の配列
-		friend constexpr void swap(Array& lhs, Array& rhs) noexcept
+		friend constexpr void swap(Array& lhs, Array& rhs) noexcept(noexcept(lhs.swap(rhs)))
 		{
 			lhs.swap(rhs);
 		}

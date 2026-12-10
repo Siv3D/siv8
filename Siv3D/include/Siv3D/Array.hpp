@@ -11,10 +11,10 @@
 
 # pragma once
 # include <algorithm>
+# include <cstring>
 # include <functional>
 # include <ranges>
 # include <vector>
-# include <version>
 # include "String.hpp"
 # include "Optional.hpp"
 # include "Unicode.hpp"
@@ -143,7 +143,7 @@ namespace s3d
 		/// @brief std::vector からのムーブで配列を作成します。
 		/// @param other ムーブする配列
 		[[nodiscard]]
-		constexpr Array(container_type&& other);
+		constexpr Array(container_type&& other) noexcept;
 
 		/// @brief アロケータを指定して空の配列を作成します。
 		/// @param alloc アロケータ
@@ -182,7 +182,8 @@ namespace s3d
 		/// @param other ムーブする配列
 		/// @param alloc アロケータ
 		[[nodiscard]]
-		constexpr Array(Array&& other, const Allocator& alloc);
+		constexpr Array(Array&& other, const Allocator& alloc)
+			noexcept(std::allocator_traits<Allocator>::is_always_equal::value);
 
 		/// @brief アロケータを指定して、std::vector から配列を作成します。
 		/// @param other コピーする配列
@@ -194,7 +195,8 @@ namespace s3d
 		/// @param other ムーブする配列
 		/// @param alloc アロケータ
 		[[nodiscard]]
-		constexpr Array(container_type&& other, const Allocator& alloc);
+		constexpr Array(container_type&& other, const Allocator& alloc)
+			noexcept(std::allocator_traits<Allocator>::is_always_equal::value);
 
 		/// @brief 同じ Array 型または container_type を返す `.asArray()` から配列を作成します。
 		/// @tparam ArrayIsh メンバ関数 `.asArray()` を持つ型
@@ -265,7 +267,8 @@ namespace s3d
 		/// @brief ムーブ代入演算子
 		/// @param other ムーブする配列
 		/// @return *this
-		constexpr Array& operator =(container_type&& other) SIV3D_LIFETIMEBOUND;
+		constexpr Array& operator =(container_type&& other)
+			noexcept(std::allocator_traits<Allocator>::propagate_on_container_move_assignment::value || std::allocator_traits<Allocator>::is_always_equal::value) SIV3D_LIFETIMEBOUND;
 
 		/// @brief コピー代入演算子
 		/// @param a 同じ Array 型または container_type を返す `.asArray()` を持つ型
@@ -664,7 +667,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 配列の要素数を符号付き整数型で返します。 | Return the number of elements in the array as a signed integer type.
+		/// @brief 配列の要素数を符号付き整数型で返します。
 		/// @return 配列の要素数
 		[[nodiscard]]
 		constexpr isize ssize() const noexcept;
@@ -794,7 +797,7 @@ namespace s3d
 		/// @param range 範囲
 		/// @return 挿入された要素の先頭を指すイテレータ
 		template <Concept::ContainerCompatibleRange<Type> Range>
-		constexpr iterator insert_range(const_iterator pos, Range&& range) &;
+		constexpr iterator insert_range(const_iterator pos, Range&& range) & SIV3D_LIFETIMEBOUND;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1067,7 +1070,7 @@ namespace s3d
 		/// @param ...args 構築する要素の引数
 		/// @return 追加された要素への参照
 		template <class... Args>
-		constexpr reference emplace_front(Args&&... args) &;
+		constexpr reference emplace_front(Args&&... args) & SIV3D_LIFETIMEBOUND;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1149,7 +1152,7 @@ namespace s3d
 		constexpr std::span<value_type> subspan(size_type pos, size_type count) && = delete;
 
 		/// @brief const な一時配列からの借用を禁止します。
-		constexpr std::span<value_type> subspan(size_type pos, size_type count) const&& = delete;
+		constexpr std::span<const value_type> subspan(size_type pos, size_type count) const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1600,6 +1603,7 @@ namespace s3d
 		/// @param f 関数
 		/// @return まとめられた値
 		template <class R, class Fty>
+		[[nodiscard]]
 		constexpr auto fold_left(R init, Fty f) const;
 
 		////////////////////////////////////////////////////////////////
@@ -1638,7 +1642,7 @@ namespace s3d
 		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
 		/// @remark ダングリング参照を防ぐため、右辺値オブジェクトからの呼び出しはコンパイルエラーになります。
 		[[nodiscard]]
-		constexpr std::span<value_type> head_span(size_type n) & noexcept;
+		constexpr std::span<value_type> head_span(size_type n) & noexcept SIV3D_LIFETIMEBOUND;
 
 		/// @brief 先頭から最大 n 個の要素を参照する span を返します。
 		/// @param n 参照する最大要素数
@@ -1647,7 +1651,7 @@ namespace s3d
 		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
 		/// @remark ダングリング参照を防ぐため、右辺値オブジェクトからの呼び出しはコンパイルエラーになります。	
 		[[nodiscard]]
-		constexpr std::span<const value_type> head_span(size_type n) const& noexcept;
+		constexpr std::span<const value_type> head_span(size_type n) const& noexcept SIV3D_LIFETIMEBOUND;
 
 		/// @brief 先頭から最大 n 個の要素を参照する span を返します。
 		/// @param n 参照する最大要素数
@@ -1658,7 +1662,7 @@ namespace s3d
 		constexpr std::span<value_type> head_span(size_type n) && = delete;
 
 		/// @brief const な一時配列からの借用を禁止します。
-		constexpr std::span<value_type> head_span(size_type n) const&& = delete;
+		constexpr std::span<const value_type> head_span(size_type n) const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1750,7 +1754,8 @@ namespace s3d
 		/// @param sep 要素の間に挿入する文字列
 		/// @return 生成された文字列
 		[[nodiscard]]
-		String join(StringView sep = U", ") const;
+		String join(StringView sep = U", ") const
+			requires Concept::Formattable<value_type>;
 
 		/// @brief 配列の要素から文字列を生成します。
 		/// @param sep 要素の間に挿入する文字列
@@ -1758,7 +1763,8 @@ namespace s3d
 		/// @param end 末尾に挿入する文字列
 		/// @return 生成された文字列
 		[[nodiscard]]
-		String join(StringView sep, StringView begin, StringView end) const;
+		String join(StringView sep, StringView begin, StringView end) const
+			requires Concept::Formattable<value_type>;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1917,7 +1923,7 @@ namespace s3d
 		/// @brief 末尾から順番に、すべての要素に対して関数を呼び出します。
 		/// @tparam Fty 呼び出す関数の型
 		/// @param f 呼び出す関数
-		/// @remark `for (auto& x : xs) f(x);` と同じです。
+		/// @remark `for (auto& x : xs | std::views::reverse) f(x);` と同じです。
 		template <class Fty>
 		constexpr void reverse_each(Fty f)
 			requires std::invocable<Fty&, value_type&>;
@@ -1925,7 +1931,7 @@ namespace s3d
 		/// @brief 末尾から順番に、すべての要素に対して関数を呼び出します。
 		/// @tparam Fty 呼び出す関数の型
 		/// @param f 呼び出す関数
-		/// @remark `for (const auto& x : xs) f(x);` と同じです。
+		/// @remark `for (const auto& x : xs | std::views::reverse) f(x);` と同じです。
 		template <class Fty>
 		constexpr void reverse_each(Fty f) const
 			requires std::invocable<Fty&, const value_type&>;
@@ -2306,7 +2312,14 @@ namespace s3d
 		/// @remark 要素はコピー可能で、等値比較および std::hash または ADL の hash_value に対応する必要があります。同値な要素のハッシュ値は一致する必要があります。
 		/// @return 新しい配列
 		[[nodiscard]]
-		constexpr Array stable_uniqued() const
+		constexpr Array stable_uniqued() const&
+			requires detail::ArrayStableUniqueElement<value_type>;
+
+		/// @brief 要素をソートせずに、重複する要素を削除した新しい配列を返します。
+		/// @remark 要素はコピー可能で、等値比較および std::hash または ADL の hash_value に対応する必要があります。同値な要素のハッシュ値は一致する必要があります。
+		/// @return 新しい配列
+		[[nodiscard]]
+		constexpr Array stable_uniqued() &&
 			requires detail::ArrayStableUniqueElement<value_type>;
 
 		////////////////////////////////////////////////////////////////
@@ -2315,7 +2328,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 要素を `+` 演算子を用いて合計します。a
+		/// @brief 要素を `+` 演算子を用いて合計します。
 		/// @tparam ResultType 合計値の型
 		/// @return 合計値
 		template <class ResultType = Type>
@@ -2369,7 +2382,7 @@ namespace s3d
 		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
 		/// @remark ダングリング参照を防ぐため、右辺値オブジェクトからの呼び出しはコンパイルエラーになります。
 		[[nodiscard]]
-		constexpr std::span<value_type> tail_span(size_type n) & noexcept;
+		constexpr std::span<value_type> tail_span(size_type n) & noexcept SIV3D_LIFETIMEBOUND;
 
 		/// @brief 末尾の最大 n 個の要素を参照する span を返します。
 		/// @param n 参照する最大要素数
@@ -2378,7 +2391,7 @@ namespace s3d
 		/// @remark `n` が現在の要素数を超える場合は現在の要素数にクランプされます。
 		/// @remark ダングリング参照を防ぐため、右辺値オブジェクトからの呼び出しはコンパイルエラーになります。	
 		[[nodiscard]]
-		constexpr std::span<const value_type> tail_span(size_type n) const& noexcept;
+		constexpr std::span<const value_type> tail_span(size_type n) const& noexcept SIV3D_LIFETIMEBOUND;
 
 		/// @brief 末尾の最大 n 個の要素を参照する span を返します。
 		/// @param n 参照する最大要素数
@@ -2389,7 +2402,7 @@ namespace s3d
 		constexpr std::span<value_type> tail_span(size_type n) && = delete;
 
 		/// @brief const な一時配列からの借用を禁止します。
-		constexpr std::span<value_type> tail_span(size_type n) const&& = delete;
+		constexpr std::span<const value_type> tail_span(size_type n) const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2399,19 +2412,19 @@ namespace s3d
 
 		/// @brief 末尾の最大 n 個の要素を取り出す Ranges ビューを返します。
 		/// @param n 取り出す最大要素数
-		/// @return `std::views::take` による遅延評価ビュー
+		/// @return `std::views::drop` による遅延評価ビュー
 		[[nodiscard]]
 		constexpr auto tail_view(size_type n) & noexcept;
 
 		/// @brief 末尾の最大 n 個の要素を取り出す Ranges ビューを返します。
 		/// @param n 取り出す最大要素数
-		/// @return `std::views::take` による遅延評価ビュー
+		/// @return `std::views::drop` による遅延評価ビュー
 		[[nodiscard]]
 		constexpr auto tail_view(size_type n) const& noexcept;
 
 		/// @brief 末尾の最大 n 個の要素を取り出す Ranges ビューを返します。
 		/// @param n 取り出す最大要素数
-		/// @return `std::views::take` による遅延評価ビュー
+		/// @return `std::views::drop` による遅延評価ビュー
 		[[nodiscard]]
 		constexpr auto tail_view(size_type n) && noexcept;
 
@@ -2622,7 +2635,7 @@ namespace s3d
 		/// @brief 各要素に関数を適用します。
 		/// @tparam Fty 適用する関数の型
 		/// @param f 適用する関数
-		/// @remark Fty が戻り値を持たない場合 `.each(f), 戻り値を持つ場合は `.map(f)` と同じです。
+		/// @remark Fty が戻り値を持たない場合 `.each(f)`, 戻り値を持つ場合は `.map(f)` と同じです。
 		/// @return 各要素に関数を適用した結果の配列。Fty が戻り値を持たない場合 void
 		template <class Fty>
 		constexpr auto operator >>(Fty f) const
@@ -2636,6 +2649,7 @@ namespace s3d
 
 		template <class CharType>
 		friend std::basic_ostream<CharType>& operator <<(std::basic_ostream<CharType>& output, const Array& value)
+			requires Concept::Formattable<value_type>
 		{
 			return output << Format(value);
 		}

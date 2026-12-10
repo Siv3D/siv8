@@ -15,6 +15,7 @@
 #	include <execution>
 # endif
 # include <future>
+# include "Array.hpp"
 # include "Threading.hpp"
 
 # include "detail/ArrayParallel.ipp"

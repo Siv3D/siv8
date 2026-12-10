@@ -10,248 +10,76 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-
-struct IntArray
-{
-	using value_type = int32;
-
-	Array<int32> v = { 1, 2, 3 };
-
-	constexpr const Array<int32>& asArray() const&
-	{
-		return v;
-	}
-
-	constexpr Array<int32>&& asArray()&&
-	{
-		return std::move(v);
-	}
-};
-
-TEST_CASE("Array")
-{
-	const Array<int32> a123{ 1, 2, 3 };
-	const Array<int32> a111{ 1, 1, 1 };
-	const Array<int32> a000{ 0, 0, 0 };
-	const std::vector<int32> v123{ 1, 2, 3 };
-
-	{
-		const Array<int32> v;
-		CHECK((v) == (Array<int32>()));
-	}
-
-	{
-		const Array<int32> a(a123);
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a{ Array<int32>(a123) };
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a(v123);
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a{ std::vector<int32>(v123) };
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a(std::allocator<int32>{});
-		CHECK(a.isEmpty());
-		CHECK((a.get_allocator()) == (std::allocator<int32>{}));
-	}
-
-	{
-		const Array<int32> a(3, 1);
-		CHECK((a) == (a111));
-	}
-
-	{
-		const Array<int32> a(3);
-		CHECK((a) == (a000));
-	}
-
-	{
-		const Array<int32> a(a123.begin(), a123.end());
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a(a123, a123.get_allocator());
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a(Array<int32>(a123), a123.get_allocator());
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a(v123, v123.get_allocator());
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a(std::vector<int32>(v123), v123.get_allocator());
-		CHECK((a) == (a123));
-	}
-
-	{
-		const Array<int32> a{ 1, 2, 3 };
-		CHECK((a) == (a123));
-	}
-
-	{
-		static_assert(HasAsArray<IntArray>);
-		static_assert(Array<int32>{ IntArray() } == Array<int32>{ 1, 2, 3 });
-	}
-
-	{
-		static_assert(HasAsArray<IntArray>);
-		const IntArray ia;
-		const Array<int32> a{ ia };
-		CHECK((a) == (a123));
-	}
-
-	{
-		int32 i = 1;
-		const Array<int32> v(3, Arg::generator = [&i]() { return i++; });
-		CHECK((v) == (a123));
-	}
-
-	{
-		const Array<int32> v(3, Arg::generator = [](size_t i) { return static_cast<int32>(i + 1); });
-		CHECK((v) == (a123));
-	}
-
-	{
-		Array<int32> v{ Arg::reserve = 100 };
-		CHECK(v.isEmpty());
-		CHECK(100 <= v.capacity());
-	}
-
-	{
-		Array<int32> v;
-		v = a123;
-		CHECK((v) == (a123));
-	}
-
-	{
-		Array<int32> v;
-		v = Array<int32>(a123);
-		CHECK((v) == (a123));
-	}
-
-	{
-		Array<int32> v;
-		v = v123;
-		CHECK((v) == (a123));
-	}
-
-	{
-		Array<int32> v;
-		v = std::vector<int32>(v123);
-		CHECK((v) == (a123));
-	}
-
-}
-
-TEST_CASE("Array.all")
-{
-	{
-		const Array<int32> v{ 1, 3, 5 };
-		CHECK(v.all([](int32 x) { return (0 < x); }));
-		CHECK(not v.all([](int32 x) { return (1 < x); }));
-		CHECK(v.all(IsOdd));
-		CHECK(not v.all(IsEven));
-	}
-
-	{
-		const Array<String> v{ U"abc", U"def", U"ghi" };
-		CHECK(v.all([](const String& s) { return (s.length() == 3); }));
-		CHECK(not v.all([](const String& s) { return (s.length() == 2); }));
-		CHECK(v.all(&String::operator bool));
-		CHECK(not v.all(&String::isEmpty));
-	}
-
-	{
-		static_assert(Array<int32>{}.all(IsEven) == true);
-		static_assert(Array<int32>{ 1 }.all(IsEven) == false);
-		static_assert(Array<int32>{ 1, 2, 3 }.all(IsEven) == false);
-		static_assert(Array<int32>{ 1, 3, 5 }.all(IsEven) == false);
-		static_assert(Array<int32>{ 2, 4, 6 }.all(IsEven) == true);
-
-		static_assert(Array<int32>{}.all(IsOdd) == true);
-		static_assert(Array<int32>{ 1 }.all(IsOdd) == true);
-		static_assert(Array<int32>{ 1, 2, 3 }.all(IsOdd) == false);
-		static_assert(Array<int32>{ 1, 3, 5 }.all(IsOdd) == true);
-		static_assert(Array<int32>{ 2, 4, 6 }.all(IsOdd) == false);
-	}
-}
-
-TEST_CASE("Array<bool>.sort_by")
-{
-	const Array<bool> source = { true, false, true, false };
-	const Array<bool> ascending = { false, false, true, true };
-	const Array<bool> descending = { true, true, false, false };
-
-	Array<bool> values = source;
-	CHECK((&(values.sort_by(std::greater<>{}))) == (&values));
-	CHECK((values) == (descending));
-
-	CHECK((Array<bool>{ source }.sort_by(std::less<>{})) == (ascending));
-	CHECK((source.sorted_by(std::greater<>{})) == (descending));
-	CHECK((Array<bool>{ source }.sorted_by(std::less<>{})) == (ascending));
-	CHECK((source) == (Array<bool>{ true, false, true, false }));
-	CHECK(Array<bool>{}.sort_by(std::less<>{}).isEmpty());
-	CHECK((Array<bool>{ true }.sorted_by(std::greater<>{})) == (Array<bool>{ true }));
-}
-
-TEST_CASE("Array<bool>.stable_sort_by")
-{
-	const Array<bool> source = { true, false, true, false };
-	const Array<bool> ascending = { false, false, true, true };
-	const Array<bool> descending = { true, true, false, false };
-
-	Array<bool> values = source;
-	CHECK((&(values.stable_sort_by(std::greater<>{}))) == (&values));
-	CHECK((values) == (descending));
-
-	CHECK((Array<bool>{ source }.stable_sort_by(std::less<>{})) == (ascending));
-	CHECK((source.stable_sorted_by(std::greater<>{})) == (descending));
-	CHECK((Array<bool>{ source }.stable_sorted_by(std::less<>{})) == (ascending));
-
-	const auto equivalent = [](const bool, const bool) { return false; };
-	CHECK((source.stable_sorted_by(equivalent)) == (source));
-	CHECK(Array<bool>{}.stable_sort_by(std::less<>{}).isEmpty());
-	CHECK((Array<bool>{ false }.stable_sorted_by(std::greater<>{})) == (Array<bool>{ false }));
-}
+# include <sstream>
 
 namespace
 {
+	struct IntArrayAdapter
+	{
+		using value_type = int32;
+
+		Array<int32> v = { 1, 2, 3 };
+
+		constexpr const Array<int32>& asArray() const&
+		{
+			return v;
+		}
+
+		constexpr Array<int32>&& asArray() &&
+		{
+			return std::move(v);
+		}
+	};
+
+	struct BoolArrayAdapter
+	{
+		Array<bool> v = { true, false, true };
+
+		constexpr const Array<bool>& asArray() const&
+		{
+			return v;
+		}
+
+		constexpr Array<bool>&& asArray() &&
+		{
+			return std::move(v);
+		}
+	};
+
 	struct ArrayTestRecord
 	{
-		int value;
+		int32 value;
 		bool selected;
-		int doubled() const { return (value * 2); }
+
+		constexpr int32 doubled() const noexcept
+		{
+			return (value * 2);
+		}
+
+		constexpr void bump() noexcept
+		{
+			value += 10;
+		}
+
+		friend constexpr bool operator ==(const ArrayTestRecord&, const ArrayTestRecord&) = default;
 	};
 
 	struct ArrayLessOnly
 	{
-		int value;
-		friend bool operator <(const ArrayLessOnly& a, const ArrayLessOnly& b) { return (a.value < b.value); }
+		int32 value;
+
+		friend constexpr bool operator <(const ArrayLessOnly& a, const ArrayLessOnly& b) noexcept
+		{
+			return (a.value < b.value);
+		}
 	};
 
 	struct ArrayConstructOnly
 	{
-		int value;
+		int32 value;
+
 		ArrayConstructOnly() = delete;
-		explicit ArrayConstructOnly(int v) : value(v) {}
+		explicit ArrayConstructOnly(int32 v) noexcept : value(v) {}
 		ArrayConstructOnly(ArrayConstructOnly&&) = default;
 		ArrayConstructOnly(const ArrayConstructOnly&) = delete;
 		ArrayConstructOnly& operator =(ArrayConstructOnly&&) = delete;
@@ -259,21 +87,43 @@ namespace
 
 	struct ArrayThrowingEquality
 	{
-		int value;
-		friend bool operator ==(const ArrayThrowingEquality&, const ArrayThrowingEquality&) { throw std::runtime_error("comparison"); }
+		int32 value;
+
+		friend bool operator ==(const ArrayThrowingEquality&, const ArrayThrowingEquality&)
+		{
+			throw std::runtime_error("comparison");
+		}
 	};
 
 	struct ArrayUnhashable
 	{
-		int value;
-		[[maybe_unused]] friend bool operator ==(const ArrayUnhashable&, const ArrayUnhashable&) = default;
+		int32 value;
+
+		[[maybe_unused]]
+		friend bool operator ==(const ArrayUnhashable&, const ArrayUnhashable&) = default;
 	};
 
 	struct ArrayAdlHash
 	{
-		int value;
+		int32 value;
+
 		friend bool operator ==(const ArrayAdlHash&, const ArrayAdlHash&) = default;
-		friend size_t hash_value(const ArrayAdlHash& v) { return static_cast<size_t>(v.value); }
+
+		friend size_t hash_value(const ArrayAdlHash& v) noexcept
+		{
+			return static_cast<size_t>(v.value);
+		}
+	};
+
+	struct BoolAccumulator
+	{
+		int32 count = 0;
+
+		constexpr BoolAccumulator& operator +=(const bool v) noexcept
+		{
+			count += (v ? 10 : 1);
+			return *this;
+		}
 	};
 
 	struct ArrayAllocationState
@@ -282,29 +132,53 @@ namespace
 		size_t deallocations = 0;
 	};
 
-	template <class T>
+	template <class T, bool Propagate = false, bool AlwaysEqual = false>
 	struct ArrayTestAllocator
 	{
 		using value_type = T;
-		ArrayAllocationState* state = nullptr;
-		ArrayTestAllocator() = default;
-		explicit ArrayTestAllocator(ArrayAllocationState* s) : state(s) {}
+		using propagate_on_container_move_assignment = std::bool_constant<Propagate>;
+		using propagate_on_container_swap = std::bool_constant<Propagate>;
+		using is_always_equal = std::bool_constant<AlwaysEqual>;
 		template <class U>
-		ArrayTestAllocator(const ArrayTestAllocator<U>& a) : state(a.state) {}
-		T* allocate(size_t n)
+		struct rebind { using other = ArrayTestAllocator<U, Propagate, AlwaysEqual>; };
+
+		ArrayAllocationState* state = nullptr;
+
+		ArrayTestAllocator() = default;
+		explicit ArrayTestAllocator(ArrayAllocationState* s) noexcept : state(s) {}
+
+		template <class U>
+		ArrayTestAllocator(const ArrayTestAllocator<U, Propagate, AlwaysEqual>& a) noexcept : state(a.state) {}
+
+		T* allocate(const size_t n)
 		{
-			if (state) { ++state->allocations; }
+			if (state)
+			{
+				++state->allocations;
+			}
 			return std::allocator<T>{}.allocate(n);
 		}
-		void deallocate(T* ptr, size_t n)
+
+		void deallocate(T* const ptr, const size_t n) noexcept
 		{
-			if (state) { ++state->deallocations; }
+			if (state)
+			{
+				++state->deallocations;
+			}
 			std::allocator<T>{}.deallocate(ptr, n);
 		}
-		// Deliberately select a different allocator for ordinary copies.
-		ArrayTestAllocator select_on_container_copy_construction() const { return {}; }
+
+		// Ordinary copy construction intentionally resets state to verify select_on_container_copy_construction.
+		ArrayTestAllocator select_on_container_copy_construction() const noexcept
+		{
+			return {};
+		}
+
 		template <class U>
-		bool operator ==(const ArrayTestAllocator<U>& a) const { return (state == a.state); }
+		bool operator ==(const ArrayTestAllocator<U, Propagate, AlwaysEqual>& a) const noexcept
+		{
+			return (AlwaysEqual || (state == a.state));
+		}
 	};
 
 	template <class A>
@@ -320,290 +194,965 @@ namespace
 	};
 
 	template <class A>
-	concept ArrayCanPartition = requires(A&& a) { std::forward<A>(a).partition([](auto) { return true; }); };
-
-	template <class A>
-	concept ArrayCanStableUnique = requires(A& a) { a.stable_unique(); };
-
-	template <class A>
-	concept ArrayCanMapVoid = requires(const A& a) { a.map([](auto) {}); };
-
-	template <class A>
-	concept ArrayCanConstRvalueFront = requires(const A&& a) { std::move(a).front(); };
-
-	template <class A>
-	void CheckArrayLifetimeTypes()
+	concept ArrayHasParallelOps = requires(A& a, const A& ca)
 	{
+		ca.parallel_map(Identity);
+		ca.parallel_count_if([](const auto&) { return true; });
+		a.parallel_each([](auto&) {});
+	};
+
+	template <class A>
+	concept ArrayHasFlatten = requires(const A& a) { a.flatten(); };
+
+	template <class A>
+	concept ArrayHasSumF = requires(const A& a) { a.sumF(); };
+
+	template <class A>
+	concept ArrayHasSizeBytes = requires(const A& a) { a.size_bytes(); };
+
+	template <class A>
+	concept ArrayHasStableUnique = requires(A& a, const A& ca) { a.stable_unique(); ca.stable_uniqued(); };
+
+	template <class A>
+	concept ArrayHasLessSorting = requires(A& a, const A& ca) { a.sort(); a.rsort(); a.stable_sort(); ca.isSorted(); };
+
+	template <class A>
+	concept ArrayHasUniqueConsecutive = requires(A& a) { a.unique_consecutive(); };
+
+	template <class A>
+	concept ArrayHasSortAndUnique = requires(A& a) { a.sort_and_unique(); };
+
+	template <class A>
+	concept ArrayHasJoin = requires(const A& a) { a.join(); };
+
+	template <class A>
+	concept ArrayIsOstreamable = requires(std::ostream& os, const A& a) { os << a; };
+
+	template <class A>
+	constexpr void CheckArrayCompileTimeContracts()
+	{
+		using V = typename A::value_type;
+
+		static_assert(ArrayLike<A>);
+		static_assert(ArrayLike<typename A::container_type>);
+		static_assert(std::same_as<typename A::pointer, V*>);
+		static_assert(std::same_as<typename A::const_pointer, const V*>);
+		static_assert(std::same_as<typename A::reference, V&>);
+		static_assert(std::same_as<typename A::const_reference, const V&>);
+		static_assert(std::same_as<typename A::size_type, size_t>);
+
 		static_assert(ArrayCanBorrow<A&>);
 		static_assert(ArrayCanBorrow<const A&>);
 		static_assert(not ArrayCanBorrow<A>);
 		static_assert(not ArrayCanBorrow<const A>);
-		static_assert(ArrayCanPartition<A&>);
-		static_assert(not ArrayCanPartition<A>);
-		static_assert(not ArrayCanConstRvalueFront<A>);
-		static_assert(not requires(A&& a) { std::move(a).data(); });
-		static_assert(not requires(const A&& a) { std::move(a).data(); });
-		static_assert(not requires(A&& a) { std::move(a).begin(); });
-		static_assert(not requires(const A&& a) { std::move(a).begin(); });
-		static_assert(not requires(A&& a) { std::move(a).end(); });
-		static_assert(not requires(const A&& a) { std::move(a).end(); });
-		static_assert(not requires(A&& a) { std::move(a).cbegin(); });
-		static_assert(not requires(const A&& a) { std::move(a).cbegin(); });
-		static_assert(not requires(A&& a) { std::move(a).cend(); });
-		static_assert(not requires(const A&& a) { std::move(a).cend(); });
-		static_assert(not requires(A&& a) { std::move(a).rbegin(); });
-		static_assert(not requires(const A&& a) { std::move(a).rbegin(); });
-		static_assert(not requires(A&& a) { std::move(a).rend(); });
-		static_assert(not requires(const A&& a) { std::move(a).rend(); });
-		static_assert(not requires(A&& a) { std::move(a).crbegin(); });
-		static_assert(not requires(const A&& a) { std::move(a).crbegin(); });
-		static_assert(not requires(A&& a) { std::move(a).crend(); });
-		static_assert(not requires(const A&& a) { std::move(a).crend(); });
-		static_assert(not requires(A&& a) { std::move(a).subspan(0, 0); });
-		static_assert(not requires(const A&& a) { std::move(a).subspan(0, 0); });
-		static_assert(not requires(A&& a) { std::move(a).head_span(0); });
-		static_assert(not requires(const A&& a) { std::move(a).head_span(0); });
-		static_assert(not requires(A&& a) { std::move(a).tail_span(0); });
-		static_assert(not requires(const A&& a) { std::move(a).tail_span(0); });
-		static_assert(not requires(A&& a) { std::move(a).get_if(0); });
-		static_assert(not requires(const A&& a) { std::move(a).get_if(0); });
-		static_assert(not requires(A&& a) { std::move(a).find_if([](auto) { return true; }); });
-		static_assert(not requires(const A&& a) { std::move(a).find_if([](auto) { return true; }); });
+
+		static_assert(requires(A& a) { a.partition([](auto) { return true; }); });
+		static_assert(requires(A& a) { a.stable_partition([](auto) { return true; }); });
 		static_assert(not requires(A&& a) { std::move(a).partition([](auto) { return true; }); });
 		static_assert(not requires(const A&& a) { std::move(a).partition([](auto) { return true; }); });
 		static_assert(not requires(A&& a) { std::move(a).stable_partition([](auto) { return true; }); });
 		static_assert(not requires(const A&& a) { std::move(a).stable_partition([](auto) { return true; }); });
-		static_assert(not requires(const A&& a) { std::move(a).front(); });
-		static_assert(not requires(const A&& a) { std::move(a).back(); });
-		static_assert(not requires(const A&& a) { std::move(a).at(0); });
-		static_assert(not requires(const A&& a) { std::move(a).operator [](0); });
-		static_assert(not requires(const A&& a) { std::move(a).getContainer(); });
-		static_assert(not requires(const A&& a) { std::move(a).head_view(0); });
-		static_assert(not requires(const A&& a) { std::move(a).tail_view(0); });
-		static_assert(not requires(const A&& a) { std::move(a).reverse_view(); });
-		static_assert(not requires(const A&& a) { std::move(a).choice(); });
-		static_assert(not ArrayCanMapVoid<A>);
-		static_assert(std::same_as<decltype(std::declval<A&&>().front()), typename A::value_type>);
-		static_assert(std::same_as<decltype(std::declval<A&&>().back()), typename A::value_type>);
-		static_assert(std::same_as<decltype(std::declval<A&&>().choice()), typename A::value_type>);
-		static_assert(std::same_as<decltype(std::declval<A&&>().fill({})), A>);
+
+		static_assert(not requires(const A& a) { a.map([](auto) {}); });
+		static_assert(not requires(A& a) { a.erase_all_if(123); });
+		static_assert(not requires(A& a) { a.erase_all_if_unstable(123); });
+		static_assert(not requires(A& a) { a.erase_first_if(123); });
+		static_assert(not requires(A& a) { a.erase_first_if_unstable(123); });
+
+		static_assert(std::is_nothrow_constructible_v<A, typename A::container_type&&>);
+		static_assert(std::is_nothrow_assignable_v<A&, typename A::container_type&&>);
+
+		static_assert(std::same_as<decltype(std::declval<A&&>().front()), V>);
+		static_assert(std::same_as<decltype(std::declval<A&&>().back()), V>);
+		static_assert(std::same_as<decltype(std::declval<A&&>()[0]), V>);
+		static_assert(std::same_as<decltype(std::declval<A&&>().at(0)), V>);
+		static_assert(std::same_as<decltype(std::declval<A&&>().choice()), V>);
+		static_assert(std::same_as<decltype(std::declval<A&&>().fill(V{})), A>);
 		static_assert(std::same_as<decltype(std::declval<A&&>().append(std::declval<A&&>())), A>);
-		static_assert(std::same_as<decltype(std::declval<A&&>() << typename A::value_type{}), A>);
+		static_assert(std::same_as<decltype(std::declval<A&&>() << V{}), A>);
 		static_assert(std::same_as<decltype(std::declval<A&>().partition([](auto) { return true; })), typename A::iterator>);
+	}
+
+	constexpr bool CheckConstexprIntArray()
+	{
+		Array<int32> a{ 3, 1, 2, 1, 3 };
+		a.push_back(4);
+		a.push_front(0);
+		if (a != Array<int32>{ 0, 3, 1, 2, 1, 3, 4 }) { return false; }
+		if ((*a.get_if(2) != 1) || (a.get_if(99) != nullptr)) { return false; }
+		if ((a.find_if(IsEven) != &a[0]) || (a.indexOf(3) != Optional<size_t>{ 1 }) || (a.indexOf_if(IsOdd) != Optional<size_t>{ 1 })) { return false; }
+		if ((a.count(1) != 2) || (a.count_if(IsEven) != 3) || (a.sum() != 14) || (a.fold_left(1, std::plus<>{}) != 15)) { return false; }
+		if ((a.take(3) != Array<int32>{ 0, 3, 1 }) || (a.drop(5) != Array<int32>{ 3, 4 }) || (a.tail(2) != Array<int32>{ 3, 4 })) { return false; }
+		if ((a.slice(2, 3) != Array<int32>{ 1, 2, 1 }) || (a.filter(IsEven) != Array<int32>{ 0, 2, 4 })) { return false; }
+		if ((a.without(1) != Array<int32>{ 0, 3, 2, 3, 4 }) || (a.without_at(0) != Array<int32>{ 3, 1, 2, 1, 3, 4 })) { return false; }
+		if ((a.replaced(1, 9).count(9) != 2) || (a.sorted_and_uniqued() != Array<int32>{ 0, 1, 2, 3, 4 })) { return false; }
+		if (Array<int32>{ 1, 1, 2, 2, 1 }.uniqued_consecutive() != Array<int32>{ 1, 2, 1 }) { return false; }
+		return ((Array<int32>{ 1, 2 } <=> Array<int32>{ 1, 3 }) < 0);
+	}
+
+	constexpr bool CheckConstexprBoolArray()
+	{
+		// Exercises BoolCharTraits constexpr paths (assign, copy, move, compare, find).
+		Array<bool> b(4, true);
+		b.insert(b.begin() + 1, false);
+		b.push_front(false);
+		b.push_back(true);
+		if (b != Array<bool>{ false, true, false, true, true, true, true }) { return false; }
+		if (b.any() != true || b.all() != false || b.none() != false) { return false; }
+		if ((b.count(true) != 5) || (b.sum() != 5) || (b.sum<int32>() != 5)) { return false; }
+		if ((b.indexOf(true) != Optional<size_t>{ 1 }) || (b.indexOf(false) != Optional<size_t>{ 0 })) { return false; }
+		if ((b.take(3) != Array<bool>{ false, true, false }) || (b.tail(2) != Array<bool>{ true, true })) { return false; }
+		if ((std::move(Array<bool>{ b }).slice(1, 3) != Array<bool>{ true, false, true })) { return false; }
+		if ((std::move(Array<bool>{ b }).without(false) != Array<bool>(5, true))) { return false; }
+		if ((std::move(Array<bool>{ b }).without_at(0) != Array<bool>{ true, false, true, true, true, true })) { return false; }
+		if ((b.stable_uniqued() != Array<bool>{ false, true }) || (b.sorted_and_uniqued() != Array<bool>{ false, true })) { return false; }
+		if (Array<bool>{ true, true, false, false, true }.uniqued_consecutive() != Array<bool>{ true, false, true }) { return false; }
+		Array<bool> c = b;
+		c.reverse();
+		c.sort();
+		if (not c.isSorted() || (c.take(2) != Array<bool>{ false, false })) { return false; }
+		return ((Array<bool>{ false, true } <=> Array<bool>{ true, false }) < 0);
+	}
+
+	template <class T>
+	void CheckConstructAndAssign()
+	{
+		using A = Array<T>;
+		using C = typename A::container_type;
+		const T v0 = static_cast<T>(0);
+		const T v1 = static_cast<T>(1);
+
+		const A sample{ v0, v1, v0 };
+		const C raw{ v0, v1, v0 };
+
+		CHECK(A{}.isEmpty());
+		CHECK((A{ std::allocator<T>{} }.get_allocator()) == (std::allocator<T>{}));
+		CHECK((A(sample)) == (sample));
+		CHECK((A(A{ sample })) == (sample));
+		CHECK((A(raw)) == (sample));
+		CHECK((A(C{ raw })) == (sample));
+		CHECK((A(3, v1)) == (A{ v1, v1, v1 }));
+		CHECK((A(3)) == (A{ v0, v0, v0 }));
+		CHECK((A(sample.begin(), sample.end())) == (sample));
+		CHECK((A(sample, sample.get_allocator())) == (sample));
+		CHECK((A(A{ sample }, sample.get_allocator())) == (sample));
+		CHECK((A(raw, raw.get_allocator())) == (sample));
+		CHECK((A(C{ raw }, raw.get_allocator())) == (sample));
+		CHECK((A({ v0, v1, v0 }, sample.get_allocator())) == (sample));
+
+		const std::array<T, 3> rangeInput{ v1, v0, v1 };
+		CHECK((A(std::from_range, rangeInput)) == (A{ v1, v0, v1 }));
+
+		size_t step = 0;
+		const A fromGen0(3, Arg::generator = [&]() -> T { return static_cast<T>((step++) % 2); });
+		CHECK((fromGen0) == (sample));
+		const A fromGenIdx(3, Arg::generator = [](size_t i) -> T { return static_cast<T>(i % 2); });
+		CHECK((fromGenIdx) == (sample));
+
+		step = 0;
+		CHECK((A::Generate(3, [&]() -> T { return static_cast<T>((step++) % 2); })) == (sample));
+		CHECK((A::IndexedGenerate(3, [](size_t i) -> T { return static_cast<T>(i % 2); })) == (sample));
+
+		const A reserved(Arg::reserve = 64);
+		CHECK(reserved.empty());
+		CHECK((reserved.capacity()) >= (size_t{ 64 }));
+
+		A target;
+		target = sample;
+		CHECK((target) == (sample));
+		target = A{ v1 };
+		CHECK((target) == (A{ v1 }));
+		target = raw;
+		CHECK((target) == (sample));
+		target = C{ v1, v0 };
+		CHECK((target) == (A{ v1, v0 }));
+		target = { v0, v1 };
+		CHECK((target) == (A{ v0, v1 }));
+
+		target.assign(2, v1);
+		CHECK((target) == (A{ v1, v1 }));
+		target.assign(sample.begin(), sample.end());
+		CHECK((target) == (sample));
+		target.assign({ v1, v0 });
+		CHECK((target) == (A{ v1, v0 }));
+		target.assign_range(rangeInput);
+		CHECK((target) == (A{ v1, v0, v1 }));
+
+		CHECK((target.getContainer().size()) == (size_t{ 3 }));
+		const C movedContainer = std::move(target).getContainer();
+		CHECK((movedContainer.size()) == (size_t{ 3 }));
+
+		const Array<int32> converted = sample.template asArray<int32>();
+		CHECK((converted) == (Array<int32>{ 0, 1, 0 }));
+	}
+
+	template <class T>
+	void CheckAccessIteratorsAndCapacity()
+	{
+		using A = Array<T>;
+		const T v0 = static_cast<T>(0);
+		const T v1 = static_cast<T>(1);
+
+		A a{ v0, v1, v0, v1 };
+		CHECK_FALSE(a.empty());
+		CHECK_FALSE(a.isEmpty());
+		CHECK(static_cast<bool>(a));
+		CHECK_FALSE(static_cast<bool>(A{}));
+		CHECK((a.size()) == (size_t{ 4 }));
+		CHECK((a.ssize()) == (isize{ 4 }));
+		CHECK((a.size_bytes()) == (sizeof(T) * 4));
+		CHECK((a.max_size()) > (size_t{ 1000 }));
+
+		CHECK((a.front()) == (v0));
+		CHECK((a.back()) == (v1));
+		CHECK((std::as_const(a).front()) == (v0));
+		CHECK((std::as_const(a).back()) == (v1));
+		CHECK((A{ v1, v0 }.front()) == (v1));
+		CHECK((A{ v1, v0 }.back()) == (v0));
+
+		a[0] = v1;
+		CHECK((a[0]) == (v1));
+		CHECK((std::as_const(a)[1]) == (v1));
+		CHECK((A{ v0, v1 }[1]) == (v1));
+
+		a.at(0) = v0;
+		CHECK((std::as_const(a).at(0)) == (v0));
+		CHECK((A{ v0, v1 }.at(1)) == (v1));
+		CHECK_THROWS_AS((void)a.at(4), std::out_of_range);
+		CHECK_THROWS_AS((void)std::as_const(a).at(4), std::out_of_range);
+		CHECK_THROWS_AS((void)A{ v0 }.at(1), std::out_of_range);
+
+		REQUIRE((a.get_if(2)) == (a.data() + 2));
+		*a.get_if(2) = v1;
+		CHECK((std::as_const(a).get_if(2)) == (a.data() + 2));
+		CHECK((a.get_if(4)) == (nullptr));
+		CHECK((std::as_const(a).get_if(std::numeric_limits<size_t>::max())) == (nullptr));
+		a[2] = v0;
+
+		CHECK((a.fetch(1, v0)) == (v1));
+		CHECK((a.fetch(99, v1)) == (v1));
+		CHECK(a.indexInBounds(3));
+		CHECK_FALSE(a.indexInBounds(4));
+
+		CHECK((a.values_at({ 3, 0, 1 })) == (A{ v1, v0, v1 }));
+		CHECK(a.values_at({}).empty());
+		CHECK_THROWS_AS((void)a.values_at({ 4 }), std::out_of_range);
+
+		// Iterators (forward, const, reverse)
+		CHECK((std::distance(a.begin(), a.end())) == (4));
+		CHECK((std::distance(a.cbegin(), a.cend())) == (4));
+		CHECK((*a.rbegin()) == (v1));
+		CHECK((*(a.rend() - 1)) == (v0));
+		CHECK((*a.crbegin()) == (v1));
+		CHECK((*(a.crend() - 1)) == (v0));
+
+		// Spans and views
+		auto sub = a.subspan(1, 2);
+		CHECK((sub.size()) == (size_t{ 2 }));
+		CHECK((sub[0]) == (v1));
+		CHECK((std::as_const(a).subspan(1, 2)[1]) == (v0));
+
+		CHECK((a.head_span(2).size()) == (size_t{ 2 }));
+		CHECK((std::as_const(a).head_span(99).size()) == (size_t{ 4 }));
+		CHECK((a.tail_span(2)[0]) == (v0));
+		CHECK((std::as_const(a).tail_span(99).size()) == (size_t{ 4 }));
+
+		CHECK((ToArray(a.head_view(2))) == (A{ v0, v1 }));
+		CHECK((ToArray(std::as_const(a).head_view(2))) == (A{ v0, v1 }));
+		CHECK((ToArray(A{ a }.head_view(2))) == (A{ v0, v1 }));
+		CHECK((ToArray(a.tail_view(2))) == (A{ v0, v1 }));
+		CHECK((ToArray(std::as_const(a).tail_view(99))) == (a));
+		CHECK((ToArray(A{ a }.tail_view(2))) == (A{ v0, v1 }));
+		CHECK((ToArray(a.reverse_view())) == (A{ v1, v0, v1, v0 }));
+		CHECK((ToArray(std::as_const(a).reverse_view())) == (A{ v1, v0, v1, v0 }));
+		CHECK((ToArray(A{ a }.reverse_view())) == (A{ v1, v0, v1, v0 }));
+
+		// Capacity, fill, swap, clear, release
+		a.reserve(128);
+		const size_t cap = a.capacity();
+		CHECK((cap) >= (size_t{ 128 }));
+		a.fill(v1);
+		CHECK((a) == (A(4, v1)));
+		CHECK((A(2, v0).fill(v1)) == (A(2, v1)));
+
+		A other{ v0 };
+		a.swap(other);
+		CHECK((a) == (A{ v0 }));
+		CHECK((other) == (A(4, v1)));
+		swap(a, other);
+		CHECK((a) == (A(4, v1)));
+
+		a.shrink_to_fit();
+		CHECK((a.size()) == (size_t{ 4 }));
+		const size_t capAfterShrink = a.capacity();
+		a.clear();
+		CHECK(a.empty());
+		CHECK((a.capacity()) == (capAfterShrink));
+		a.reserve(128);
+		a.release();
+		CHECK(a.empty());
+	}
+
+	template <class T>
+	void CheckModifiersAndErase()
+	{
+		using A = Array<T>;
+		const T v0 = static_cast<T>(0);
+		const T v1 = static_cast<T>(1);
+
+		A a;
+		a.push_back(v1);
+		T movable = v0;
+		a.push_back(std::move(movable));
+		CHECK((a.emplace_back(v1)) == (v1));
+		a.push_front(v1);
+		movable = v0;
+		a.push_front(std::move(movable));
+		CHECK((a.emplace_front(v0)) == (v0));
+		// a == { v0, v0, v1, v1, v0, v1 }
+		CHECK((a) == (A{ v0, v0, v1, v1, v0, v1 }));
+
+		a.pop_back();
+		a.pop_front();
+		CHECK((a) == (A{ v0, v1, v1, v0 }));
+		a.pop_front_N(2);
+		CHECK((a) == (A{ v1, v0 }));
+		a.pop_back_N(1);
+		CHECK((a) == (A{ v1 }));
+		a.pop_back_N(100);
+		CHECK(a.empty());
+		a.append({ v0, v1 });
+		a.pop_front_N(100);
+		CHECK(a.empty());
+
+		a << v0 << v1;
+		CHECK((a) == (A{ v0, v1 }));
+		CHECK(((A{ v1 } << v0 << v1)) == (A{ v1, v0, v1 }));
+
+		// insert / insert_range / emplace / append / append_range / resize
+		auto it = a.insert(a.begin() + 1, v1);
+		CHECK((*it) == (v1));
+		it = a.insert(a.begin(), 2, v0);
+		CHECK((it) == (a.begin()));
+		const std::array<T, 2> pair{ v1, v0 };
+		a.insert(a.end(), pair.begin(), pair.end());
+		a.insert(a.begin(), { v1 });
+		it = a.insert_range(a.begin() + 1, pair);
+		CHECK((*it) == (v1));
+		it = a.emplace(a.end(), v0);
+		CHECK((*it) == (v0));
+
+		a.clear();
+		a.append(A{ v0, v1 });
+		const A tail{ v1, v0 };
+		a.append(tail);
+		a.append(pair.begin(), pair.end());
+		a.append({ v0 });
+		a.append(2, v1);
+		a.append_range(pair);
+		CHECK((a.size()) == (size_t{ 11 }));
+
+		A self{ v0, v1 };
+		self.append(self);
+		CHECK((self) == (A{ v0, v1, v0, v1 }));
+		self.append(std::move(self));
+		CHECK((self) == (A{ v0, v1, v0, v1 }));
+
+		self.resize(2);
+		CHECK((self) == (A{ v0, v1 }));
+		self.resize(4, v1);
+		CHECK((self) == (A{ v0, v1, v1, v1 }));
+		self.resize(5);
+		CHECK((self) == (A{ v0, v1, v1, v1, v0 }));
+
+		// erase / erase_at / erase_at_unstable
+		it = self.erase(self.begin() + 1);
+		CHECK((it) == (self.begin() + 1));
+		it = self.erase(self.begin() + 1, self.begin() + 3);
+		CHECK((self) == (A{ v0, v0 }));
+
+		A ea{ v0, v1, v0 };
+		ea.erase_at(1);
+		CHECK((ea) == (A{ v0, v0 }));
+		CHECK((A{ v0, v1, v0 }.erase_at(0)) == (A{ v1, v0 }));
+		CHECK_THROWS_AS(ea.erase_at(2), std::out_of_range);
+
+		A eu{ v0, v1, v0, v1 };
+		eu.erase_at_unstable(0);
+		CHECK((eu) == (A{ v1, v1, v0 }));
+		eu.erase_at_unstable(2);
+		CHECK((eu) == (A{ v1, v1 }));
+		CHECK((A{ v0, v1, v0 }.erase_at_unstable(0)) == (A{ v0, v1 }));
+		CHECK_THROWS_AS(eu.erase_at_unstable(2), std::out_of_range);
+
+		// All 8 value/predicate erase variants
+		{
+			A x{ v0, v1, v0, v1, v0 };
+			CHECK((x.erase_all(v0)) == (size_t{ 3 }));
+			CHECK((x) == (A{ v1, v1 }));
+			CHECK((x.erase_all(v0)) == (size_t{ 0 }));
+		}
+		{
+			A x{ v0, v1, v0, v1, v0 };
+			CHECK((x.erase_all_unstable(v0)) == (size_t{ 3 }));
+			CHECK((x) == (A{ v1, v1 }));
+			CHECK((x.erase_all_unstable(v0)) == (size_t{ 0 }));
+		}
+		{
+			A x{ v0, v1, v0, v1 };
+			CHECK(x.erase_first(v1));
+			CHECK((x) == (A{ v0, v0, v1 }));
+			CHECK(x.erase_first(v1));
+			CHECK((x) == (A{ v0, v0 }));
+			CHECK_FALSE(x.erase_first(v1));
+		}
+		{
+			A x{ v0, v1, v0, v1 };
+			CHECK(x.erase_first_unstable(v0));
+			CHECK((x) == (A{ v1, v1, v0 }));
+			CHECK(x.erase_first_unstable(v0));
+			CHECK((x) == (A{ v1, v1 }));
+			CHECK_FALSE(x.erase_first_unstable(v0));
+		}
+		const auto isV1 = [](const T v) { return (v == static_cast<T>(1)); };
+		{
+			A x{ v1, v0, v1, v0, v1 };
+			CHECK((x.erase_all_if(isV1)) == (size_t{ 3 }));
+			CHECK((x) == (A{ v0, v0 }));
+			CHECK((x.erase_all_if(isV1)) == (size_t{ 0 }));
+		}
+		{
+			A x{ v1, v0, v1, v0, v1 };
+			CHECK((x.erase_all_if_unstable(isV1)) == (size_t{ 3 }));
+			CHECK((x) == (A{ v0, v0 }));
+			CHECK((x.erase_all_if_unstable(isV1)) == (size_t{ 0 }));
+		}
+		{
+			A x{ v0, v1, v0, v1 };
+			CHECK(x.erase_first_if(isV1));
+			CHECK((x) == (A{ v0, v0, v1 }));
+			CHECK(x.erase_first_if(isV1));
+			CHECK_FALSE(x.erase_first_if(isV1));
+		}
+		{
+			A x{ v1, v0, v0, v1 };
+			CHECK(x.erase_first_if_unstable(isV1));
+			CHECK((x) == (A{ v1, v0, v0 }));
+			CHECK(x.erase_first_if_unstable(isV1));
+			CHECK((x) == (A{ v0, v0 }));
+			CHECK_FALSE(x.erase_first_if_unstable(isV1));
+		}
+	}
+
+	template <class T>
+	void CheckQueriesIterationAndFormatting()
+	{
+		using A = Array<T>;
+		const T v0 = static_cast<T>(0);
+		const T v1 = static_cast<T>(1);
+		const auto isV1 = [](const T v) { return (v == static_cast<T>(1)); };
+
+		const A empty;
+		CHECK(empty.all(isV1));
+		CHECK_FALSE(empty.any(isV1));
+		CHECK(empty.none(isV1));
+
+		const A mixed{ v0, v1, v1 };
+		CHECK_FALSE(mixed.all(isV1));
+		CHECK(mixed.any(isV1));
+		CHECK_FALSE(mixed.none(isV1));
+		CHECK(A{ v1, v1 }.all(isV1));
+		CHECK(A{ v0, v0 }.none(isV1));
+
+		CHECK(mixed.contains(v1));
+		CHECK_FALSE(empty.contains(v1));
+		CHECK(mixed.contains_if(isV1));
+		CHECK_FALSE(A{ v0 }.contains_if(isV1));
+
+		CHECK((mixed.count(v1)) == (2));
+		CHECK((mixed.count_if(isV1)) == (2));
+		CHECK((mixed.indexOf(v1)) == (Optional<size_t>{ 1 }));
+		CHECK((empty.indexOf(v1)) == (none));
+		CHECK((mixed.indexOf_if(isV1)) == (Optional<size_t>{ 1 }));
+		CHECK((A{ v0 }.indexOf_if(isV1)) == (none));
+
+		A mutableArr{ v0, v1, v0 };
+		REQUIRE((mutableArr.find_if(isV1)) == (&mutableArr[1]));
+		*mutableArr.find_if(isV1) = v0;
+		CHECK((std::as_const(mutableArr).find_if(isV1)) == (nullptr));
+
+		// each / each_index / each_sindex / reverse_each / operator >>
+		A visited{ v0, v1, v0 };
+		size_t indexSum = 0;
+		visited.each([&](T& x) { x = static_cast<T>(not static_cast<bool>(x)); });
+		CHECK((visited) == (A{ v1, v0, v1 }));
+		std::as_const(visited).each([&](const T x) { indexSum += static_cast<size_t>(x); });
+		CHECK((indexSum) == (size_t{ 2 }));
+
+		Array<size_t> uIndices;
+		visited.each_index([&](const size_t i, T& x) { uIndices.push_back(i); x = v0; });
+		CHECK((uIndices) == (Array<size_t>{ 0, 1, 2 }));
+		uIndices.clear();
+		std::as_const(visited).each_index([&](const size_t i, const T) { uIndices.push_back(i); });
+		CHECK((uIndices) == (Array<size_t>{ 0, 1, 2 }));
+
+		Array<isize> sIndices;
+		visited.each_sindex([&](const isize i, T& x) { sIndices.push_back(i); x = static_cast<T>(i % 2); });
+		CHECK((sIndices) == (Array<isize>{ 0, 1, 2 }));
+		sIndices.clear();
+		std::as_const(visited).each_sindex([&](const isize i, const T) { sIndices.push_back(i); });
+		CHECK((sIndices) == (Array<isize>{ 0, 1, 2 }));
+
+		Array<int32> revOrder;
+		A revTarget{ v0, v1, v1 };
+		std::as_const(revTarget).reverse_each([&](const T x) { revOrder.push_back(static_cast<int32>(x)); });
+		CHECK((revOrder) == (Array<int32>{ 1, 1, 0 }));
+		revOrder.clear();
+		revTarget.reverse_each([&](T& x) { revOrder.push_back(static_cast<int32>(x)); x = v0; });
+		CHECK((revOrder) == (Array<int32>{ 1, 1, 0 }));
+		CHECK((revTarget) == (A{ v0, v0, v0 }));
+
+		int32 pipeAcc = 0;
+		mixed >> [&](const T x) { pipeAcc += (static_cast<int32>(x) + 1); };
+		CHECK((pipeAcc) == (5));
+		const Array<int32> mapped = (mixed >> [](const T x) { return (static_cast<int32>(x) + 10); });
+		CHECK((mapped) == (Array<int32>{ 10, 11, 11 }));
+
+		CHECK((mixed.fold_left(int32{ 10 }, [](const int32 acc, const T x) { return (acc + static_cast<int32>(x)); })) == (12));
+		CHECK((mixed.sum()) == (static_cast<decltype(mixed.sum())>(2)));
+		CHECK((mixed.template sum<double>()) == (2.0));
+
+		// join / Format / ostream << / comparisons
+		CHECK((empty.join(U"-", U"[", U"]")) == (U"[]"));
+		const String expectedElem0 = Format(v0);
+		const String expectedElem1 = Format(v1);
+		CHECK((A{ v1 }.join(U"-", U"[", U"]")) == (U"[" + expectedElem1 + U"]"));
+		CHECK((A{ v0, v1 }.join()) == (expectedElem0 + U", " + expectedElem1));
+		CHECK((A{ v0, v1 }.join(U"/", U"(", U")")) == (U"(" + expectedElem0 + U"/" + expectedElem1 + U")"));
+
+		std::ostringstream oss;
+		oss << A{ v0, v1 };
+		CHECK((Unicode::FromUTF8(oss.str())) == (Format(A{ v0, v1 })));
+
+		std::wostringstream wss;
+		wss << A{ v0, v1 };
+		CHECK((Unicode::FromWstring(wss.str())) == (Format(A{ v0, v1 })));
+
+		std::basic_ostringstream<char32> u32ss;
+		u32ss << A{ v0, v1 };
+		CHECK((String{ u32ss.str() }) == (Format(A{ v0, v1 })));
+
+		CHECK((A{ v0, v1 }) == (A{ v0, v1 }));
+		CHECK((A{ v0, v1 }) != (A{ v0, v0 }));
+		CHECK(((A{ v0, v0 } <=> A{ v0, v1 }) < 0));
+		CHECK(((A{ v0 } <=> A{ v0, v0 }) < 0));
+		CHECK(((A{ v1, v0 } <=> A{ v0, v1 }) > 0));
+	}
+
+	template <class T>
+	void CheckSlicingFilteringAndStorageReuse()
+	{
+		using A = Array<T>;
+		const T v0 = static_cast<T>(0);
+		const T v1 = static_cast<T>(1);
+		const auto isV0 = [](const T v) { return (v == static_cast<T>(0)); };
+		const auto isV1 = [](const T v) { return (v == static_cast<T>(1)); };
+
+		// Use 128 elements so Array<bool>'s basic_string storage is guaranteed heap-allocated (above SSO).
+		A base(128, v0);
+		for (size_t i = 0; i < base.size(); ++i)
+		{
+			base[i] = static_cast<T>((i % 3) != 0);
+		}
+
+		// Verify lvalue vs rvalue equivalence and exact buffer pointer reuse on rvalues.
+		const auto checkReuse = [&](auto op)
+		{
+			A copyForRvalue = base;
+			const T* const originalPtr = copyForRvalue.data();
+			const A fromLvalue = op(std::as_const(base));
+			const A fromRvalue = op(std::move(copyForRvalue));
+			CHECK((fromRvalue) == (fromLvalue));
+			CHECK((fromRvalue.data()) == (originalPtr));
+		};
+
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).take(65); });
+		checkReuse([&](auto&& arr) { return std::forward<decltype(arr)>(arr).take_while(isV0); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).drop(17); });
+		checkReuse([&](auto&& arr) { return std::forward<decltype(arr)>(arr).drop_while(isV0); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).tail(50); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).slice(10); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).slice(10, 60); });
+		checkReuse([&](auto&& arr) { return std::forward<decltype(arr)>(arr).filter(isV1); });
+		checkReuse([&](auto&& arr) { return std::forward<decltype(arr)>(arr).without(v0); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).without_at(5); });
+		checkReuse([&](auto&& arr) { return std::forward<decltype(arr)>(arr).without_if(isV0); });
+		checkReuse([&](auto&& arr) { return std::forward<decltype(arr)>(arr).replaced(v0, v1); });
+		checkReuse([&](auto&& arr) { return std::forward<decltype(arr)>(arr).replaced_if(isV0, v1); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).reversed(); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).rotated(19); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).sorted(); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).rsorted(); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).stable_sorted(); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).sorted_and_uniqued(); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).stable_uniqued(); });
+		checkReuse([](auto&& arr) { return std::forward<decltype(arr)>(arr).uniqued_consecutive(); });
+
+		// In-place & rvalue replace / replace_if (including move-only predicate)
+		A rep{ v0, v1, v0 };
+		CHECK((&rep.replace(v0, v1)) == (&rep));
+		CHECK((rep) == (A{ v1, v1, v1 }));
+		CHECK((A{ v0, v1 }.replace(v1, v1)) == (A{ v0, v1 }));
+
+		A repIf{ v0, v1, v0 };
+		CHECK((&repIf.replace_if([guard = std::make_unique<T>(v0)](const T x) { return (x == *guard); }, v1)) == (&repIf));
+		CHECK((repIf) == (A{ v1, v1, v1 }));
+		CHECK((A{ v0, v1, v0 }.replace_if([guard = std::make_unique<T>(v1)](const T x) { return (x == *guard); }, v0)) == (A{ v0, v0, v0 }));
+		CHECK((A{ v0, v1, v0 }.replaced_if([guard = std::make_unique<T>(v0)](const T x) { return (x == *guard); }, v1)) == (A{ v1, v1, v1 }));
+
+		// Boundary & exception checks for slice / without_at / rotate
+		const A small{ v0, v1, v0 };
+		CHECK(small.slice(3).empty());
+		CHECK(A{ small }.slice(3).empty());
+		CHECK(small.slice(3, 0).empty());
+		CHECK_THROWS_AS((void)small.slice(4), std::out_of_range);
+		CHECK_THROWS_AS((void)A{ small }.slice(4), std::out_of_range);
+		CHECK_THROWS_AS((void)small.slice(2, 2), std::out_of_range);
+		CHECK_THROWS_AS((void)A{ small }.slice(2, 2), std::out_of_range);
+		CHECK_THROWS_AS((void)small.slice(1, std::numeric_limits<size_t>::max()), std::out_of_range);
+		CHECK_THROWS_AS((void)small.without_at(3), std::out_of_range);
+		CHECK_THROWS_AS((void)A{ small }.without_at(3), std::out_of_range);
 	}
 }
 
-TEST_CASE("Array.asArray_assignment")
+TEST_CASE("Array.ConceptsAndCompileTime")
 {
-	Array<int32> a;
-	IntArray source;
-	a = source;
-	CHECK((a) == (source.v));
-	CHECK((source.v) == (Array<int32>{ 1, 2, 3 }));
-	a = std::as_const(source);
-	CHECK((a) == (source.v));
-	a = IntArray{};
-	CHECK((a) == (Array<int32>{ 1, 2, 3 }));
-	static_assert(not std::is_constructible_v<Array<String>, IntArray>);
-	static_assert(not std::is_assignable_v<Array<String>&, IntArray>);
+	CheckArrayCompileTimeContracts<Array<int32>>();
+	CheckArrayCompileTimeContracts<Array<bool>>();
 
-	struct BoolSource
-	{
-		Array<bool> asArray() const { return { true, false }; }
-	};
-	Array<bool> flags;
-	flags = BoolSource{};
-	CHECK((flags) == (Array<bool>{ true, false }));
-	CHECK((Array<bool>{ BoolSource{} }) == (flags));
+	static_assert(HasAsArray<IntArrayAdapter>);
+	static_assert(HasAsArray<BoolArrayAdapter>);
+	static_assert(not std::is_constructible_v<Array<String>, IntArrayAdapter>);
+	static_assert(not std::is_assignable_v<Array<String>&, IntArrayAdapter>);
 
-	struct MoveSource
+	// Array<bool> intentionally omits parallel ops, flatten, and sumF.
+	static_assert(ArrayHasParallelOps<Array<int32>>);
+	static_assert(not ArrayHasParallelOps<Array<bool>>);
+	static_assert(ArrayHasFlatten<Array<Array<int32>>>);
+	static_assert(not ArrayHasFlatten<Array<bool>>);
+	static_assert(ArrayHasSumF<Array<double>>);
+	static_assert(not ArrayHasSumF<Array<int32>>);
+	static_assert(not ArrayHasSumF<Array<bool>>);
+
+	// Element concept constraints
+	static_assert(ArrayHasSizeBytes<Array<int32>>);
+	static_assert(ArrayHasSizeBytes<Array<bool>>);
+	static_assert(not ArrayHasSizeBytes<Array<String>>);
+	static_assert(ArrayHasStableUnique<Array<int32>>);
+	static_assert(ArrayHasStableUnique<Array<bool>>);
+	static_assert(not ArrayHasStableUnique<Array<ArrayUnhashable>>);
+	static_assert(ArrayHasLessSorting<Array<ArrayLessOnly>>);
+	static_assert(not ArrayHasUniqueConsecutive<Array<ArrayLessOnly>>);
+	static_assert(not ArrayHasSortAndUnique<Array<ArrayLessOnly>>);
+	static_assert(ArrayHasJoin<Array<int32>>);
+	static_assert(ArrayIsOstreamable<Array<int32>>);
+	static_assert(not ArrayHasJoin<Array<ArrayTestRecord>>);
+	static_assert(not ArrayIsOstreamable<Array<ArrayTestRecord>>);
+	static_assert(not noexcept(std::declval<Array<ArrayThrowingEquality>&&>().uniqued_consecutive()));
+
+	// Allocator-dependent swap/move-assign noexcept
+	using NonPropInt = Array<int32, ArrayTestAllocator<int32, false, false>>;
+	using PropInt = Array<int32, ArrayTestAllocator<int32, true, false>>;
+	using NonPropBool = Array<bool, ArrayTestAllocator<bool, false, false>>;
+	using PropBool = Array<bool, ArrayTestAllocator<bool, true, false>>;
+	static_assert(not noexcept(std::declval<NonPropInt&>().swap(std::declval<NonPropInt&>())));
+	static_assert(noexcept(std::declval<PropInt&>().swap(std::declval<PropInt&>())));
+	static_assert(not noexcept(std::declval<NonPropBool&>().swap(std::declval<NonPropBool&>())));
+	static_assert(noexcept(std::declval<PropBool&>().swap(std::declval<PropBool&>())));
+
+	static_assert(CheckConstexprIntArray());
+	static_assert(CheckConstexprBoolArray());
+	CHECK(CheckConstexprIntArray());
+	CHECK(CheckConstexprBoolArray());
+}
+
+TEST_CASE("Array.ConstructAssignAndFactory")
+{
+	CheckConstructAndAssign<int32>();
+	CheckConstructAndAssign<bool>();
+
+	// CTAD deduction guides & ToArray
+	const std::array<int32, 3> arr{ 4, 5, 6 };
+	auto dCount = Array(size_t{ 2 }, 7);
+	static_assert(std::same_as<decltype(dCount), Array<int32>>);
+	CHECK((dCount) == (Array<int32>{ 7, 7 }));
+
+	auto dList = Array{ 1, 2, 3 };
+	static_assert(std::same_as<decltype(dList), Array<int32>>);
+	CHECK((dList.size()) == (size_t{ 3 }));
+
+	auto dIter = Array(arr.begin(), arr.end());
+	static_assert(std::same_as<decltype(dIter), Array<int32>>);
+	CHECK((dIter) == (Array<int32>{ 4, 5, 6 }));
+
+	auto dRange = Array(std::from_range, std::views::iota(1, 4));
+	static_assert(std::same_as<decltype(dRange), Array<int32>>);
+	CHECK((dRange) == (Array<int32>{ 1, 2, 3 }));
+
+	auto dAsArray = Array(IntArrayAdapter{});
+	static_assert(std::same_as<decltype(dAsArray), Array<int32>>);
+	CHECK((dAsArray) == (Array<int32>{ 1, 2, 3 }));
+
+	auto dBoolAsArray = Array(BoolArrayAdapter{});
+	static_assert(std::same_as<decltype(dBoolAsArray), Array<bool>>);
+	CHECK((dBoolAsArray) == (Array<bool>{ true, false, true }));
+
+	CHECK((ToArray(std::views::iota(0, 4) | std::views::filter(IsEven))) == (Array<int32>{ 0, 2 }));
+	CHECK((ToArray<std::ranges::iota_view<int32, int32>, double>(std::views::iota(1, 3))) == (Array<double>{ 1.0, 2.0 }));
+
+	// HasAsArray lvalue/const/rvalue & move-only adapter assignment
+	IntArrayAdapter intSource;
+	Array<int32> assignedInt;
+	assignedInt = intSource;
+	CHECK((assignedInt) == (Array<int32>{ 1, 2, 3 }));
+	assignedInt = std::as_const(intSource);
+	CHECK((assignedInt) == (Array<int32>{ 1, 2, 3 }));
+	assignedInt = IntArrayAdapter{};
+	CHECK((assignedInt) == (Array<int32>{ 1, 2, 3 }));
+
+	BoolArrayAdapter boolSource;
+	Array<bool> assignedBool;
+	assignedBool = boolSource;
+	CHECK((assignedBool) == (Array<bool>{ true, false, true }));
+	assignedBool = std::as_const(boolSource);
+	CHECK((assignedBool) == (Array<bool>{ true, false, true }));
+	assignedBool = BoolArrayAdapter{};
+	CHECK((assignedBool) == (Array<bool>{ true, false, true }));
+
+	struct MoveOnlyAdapter
 	{
-		Array<std::unique_ptr<int>> values;
-		Array<std::unique_ptr<int>> asArray() && { return std::move(values); }
+		Array<std::unique_ptr<int32>> values;
+		Array<std::unique_ptr<int32>> asArray() && { return std::move(values); }
 	};
-	MoveSource movable;
-	movable.values.push_back(std::make_unique<int>(42));
-	Array<std::unique_ptr<int>> owned;
+	MoveOnlyAdapter movable;
+	movable.values.push_back(std::make_unique<int32>(42));
+	Array<std::unique_ptr<int32>> owned;
 	owned = std::move(movable);
 	REQUIRE((owned.size()) == (size_t{ 1 }));
 	CHECK((*owned[0]) == (42));
 }
 
-TEST_CASE("Array.comparison_contracts")
+TEST_CASE("Array.AccessIteratorsAndCapacity")
 {
-	Array<ArrayLessOnly> a{ { 3 }, { 1 }, { 2 }, { 1 } };
-	CHECK_FALSE(a.isSorted());
-	CHECK((a.sorted().map(&ArrayLessOnly::value)) == (Array<int>{ 1, 1, 2, 3 }));
-	CHECK((a.stable_sorted().map(&ArrayLessOnly::value)) == (Array<int>{ 1, 1, 2, 3 }));
-	CHECK((a.rsorted().map(&ArrayLessOnly::value)) == (Array<int>{ 3, 2, 1, 1 }));
-	a.sort();
-	CHECK(a.isSorted());
-	CHECK(Array<ArrayLessOnly>{}.isSorted());
-
-	Array<ArrayTestRecord> records{ { 2, false }, { 1, false }, { 2, true } };
-	records.stable_sort_by([](const auto& x, const auto& y) { return (x.value < y.value); });
-	CHECK((records.map(&ArrayTestRecord::selected)) == (Array<bool>{ false, false, true }));
+	CheckAccessIteratorsAndCapacity<int32>();
+	CheckAccessIteratorsAndCapacity<bool>();
 }
 
-TEST_CASE("Array.invocable_contracts")
+TEST_CASE("Array.ModifiersAndErase")
 {
-	const Array<ArrayTestRecord> a{ { 1, true }, { 2, false }, { 3, true } };
-	CHECK((a.map(&ArrayTestRecord::value)) == (Array<int>{ 1, 2, 3 }));
-	CHECK((a.map(&ArrayTestRecord::doubled)) == (Array<int>{ 2, 4, 6 }));
-	CHECK((a.filter(&ArrayTestRecord::selected).map(&ArrayTestRecord::value)) == (Array<int>{ 1, 3 }));
-	CHECK((a.without_if(&ArrayTestRecord::selected).map(&ArrayTestRecord::value)) == (Array<int>{ 2 }));
-	CHECK((a.replaced_if(&ArrayTestRecord::selected, ArrayTestRecord{ 9, false }).map(&ArrayTestRecord::value)) == (Array<int>{ 9, 2, 9 }));
-	CHECK((a.parallel_map(&ArrayTestRecord::doubled)) == (Array<int>{ 2, 4, 6 }));
+	CheckModifiersAndErase<int32>();
+	CheckModifiersAndErase<bool>();
 }
 
-TEST_CASE("Array.lifetime_and_partition")
+TEST_CASE("Array.QueriesIterationAndFormatting")
 {
-	CheckArrayLifetimeTypes<Array<int>>();
-	CheckArrayLifetimeTypes<Array<bool>>();
-	const auto& value = Array{ 1, 2 }.fill(7).front();
-	CHECK((value) == (7));
-	const auto& flag = Array<bool>{ true, false }.fill(true).back();
-	CHECK(flag);
-	CHECK((Array{ 1 }.append({ 2, 3 })) == (Array{ 1, 2, 3 }));
-	CHECK(((Array{ 1 } << 2 << 3)) == (Array{ 1, 2, 3 }));
+	CheckQueriesIterationAndFormatting<int32>();
+	CheckQueriesIterationAndFormatting<bool>();
 
-	Array<int> a{ 1, 2, 3, 4, 5 };
-	const auto boundary = a.stable_partition(IsEven);
-	CHECK((boundary - a.begin()) == (2));
-	CHECK((a) == (Array{ 2, 4, 1, 3, 5 }));
-	CHECK((a.partition([](int) { return true; })) == (a.end()));
-	CHECK((a.partition([](int) { return false; })) == (a.begin()));
-	Array<int> empty;
-	CHECK((empty.stable_partition(IsEven)) == (empty.end()));
+	// Array<bool>-specific default Identity queries & custom sum<ResultType>
+	CHECK(Array<bool>{}.all());
+	CHECK_FALSE(Array<bool>{}.any());
+	CHECK(Array<bool>{}.none());
+	CHECK(Array<bool>{ true, true }.all());
+	CHECK_FALSE(Array<bool>{ true, false }.all());
+	CHECK(Array<bool>{ false, true }.any());
+	CHECK(Array<bool>{ false, false }.none());
 
-	Array<bool> flags{ true, false, true, false };
-	CHECK((flags.stable_partition(Identity) - flags.begin()) == (2));
-	CHECK((flags) == (Array<bool>{ true, true, false, false }));
+	const Array<bool> flags{ true, false, true, true };
+	static_assert(std::same_as<decltype(flags.sum()), isize>);
+	CHECK((flags.sum()) == (isize{ 3 }));
+	CHECK((flags.sum<size_t>()) == (size_t{ 3 }));
+	CHECK((flags.sum<double>()) == (3.0));
+	CHECK((flags.sum<BoolAccumulator>().count) == (30));
 
-	a.head_span(1)[0] = 10;
-	CHECK((a[0]) == (10));
-	const auto view = Array{ 1, 2, 3 }.head_view(2);
-	CHECK((ToArray(view)) == (Array{ 1, 2 }));
-	CHECK((ToArray(Array{ 1, 2, 3 }.tail_view(2))) == (Array{ 2, 3 }));
-	CHECK((ToArray(Array{ 1, 2, 3 }.reverse_view())) == (Array{ 3, 2, 1 }));
+	// Array<T>::sum<ResultType> & sumF Kahan summation precision
+	const Array<int32> bigInts{ 2'000'000'000, 2'000'000'000 };
+	CHECK((bigInts.sum<int64>()) == (4'000'000'000LL));
+
+	Array<double> cancel{ 1.0e16 };
+	cancel.append(1000, 1.0);
+	cancel.push_back(-1.0e16);
+	CHECK((cancel.sumF()) == (1000.0));
 }
 
-TEST_CASE("Array.search")
+TEST_CASE("Array.SlicingFilteringAndStorageReuse")
 {
-	Array<int> a{ 10, 20, 30, 20 };
-	REQUIRE(a.get_if(1));
-	*a.get_if(1) = 21;
-	CHECK((a[1]) == (21));
-	CHECK((a.get_if(a.size())) == (nullptr));
-	CHECK((a.get_if(std::numeric_limits<size_t>::max())) == (nullptr));
-	CHECK((Array<int>{}.indexOf_if(IsEven)) == (none));
-	CHECK((a.find_if([](int x) { return (x == 20); })) == (&a[3]));
-	CHECK((std::as_const(a).find_if([](int x) { return (x > 100); })) == (nullptr));
-	CHECK((a.indexOf_if([](int x) { return (x >= 20); })) == (Optional<size_t>{ 1 }));
-	CHECK((Array{ 1, 2, 3 }.indexOf_if(IsEven)) == (Optional<size_t>{ 1 }));
-	const Array<ArrayTestRecord> records{ { 1, false }, { 2, true } };
-	CHECK((records.find_if(&ArrayTestRecord::selected)) == (&records[1]));
-	CHECK((records.indexOf_if(&ArrayTestRecord::selected)) == (Optional<size_t>{ 1 }));
-	Array<bool> flags{ false, true, true };
-	CHECK((flags.find_if(Identity)) == (&flags[1]));
-	CHECK((flags.indexOf_if(Identity)) == (Optional<size_t>{ 1 }));
-	CHECK((flags.get_if(3)) == (nullptr));
-}
+	CheckSlicingFilteringAndStorageReuse<int32>();
+	CheckSlicingFilteringAndStorageReuse<bool>();
 
-TEST_CASE("Array.take_drop_slice_filter")
-{
-	const Array<int> a{ 1, 2, 3, 4 };
-	for (const size_t n : { size_t{ 0 }, size_t{ 1 }, size_t{ 4 }, size_t{ 5 }, std::numeric_limits<size_t>::max() })
+	// Move-only storage reuse and non-move-assignable slice/tail fallback
+	Array<std::unique_ptr<int32>> ptrs;
+	ptrs.reserve(16);
+	for (int32 i = 0; i < 6; ++i)
 	{
-		CHECK((a.take(n).append(a.drop(n))) == (a));
-		CHECK((Array{ a }.take(n)) == (a.take(n)));
-		CHECK((Array{ a }.drop(n)) == (a.drop(n)));
+		ptrs.push_back(std::make_unique<int32>(i));
 	}
-	CHECK((a.drop_while([](int x) { return (x < 3); })) == (Array{ 3, 4 }));
-	CHECK((Array{ a }.drop_while([](int x) { return (x < 3); })) == (Array{ 3, 4 }));
-	CHECK(a.drop_while([](int) { return true; }).empty());
-	CHECK((a.drop_while([](int) { return false; })) == (a));
-	CHECK((a.slice(0)) == (a));
-	CHECK((a.slice(2)) == (Array{ 3, 4 }));
-	CHECK(a.slice(4).empty());
-	CHECK(Array{ a }.slice(4).empty());
-	CHECK_THROWS_AS((void)a.slice(5), std::out_of_range);
-	CHECK_THROWS_AS((void)Array{ a }.slice(5), std::out_of_range);
-	CHECK_THROWS_AS((void)a.slice(3, 2), std::out_of_range);
-	CHECK((a.filter(IsEven)) == (Array{ 2, 4 }));
-	CHECK((Array{ a }.filter(IsEven)) == (Array{ 2, 4 }));
-	CHECK(Array<int>{}.drop(4).empty());
-	CHECK(Array<int>{}.filter(IsEven).empty());
-	CHECK((a) == (Array{ 1, 2, 3, 4 }));
+	const auto* const storage = ptrs.data();
+	ptrs = std::move(ptrs).filter([](const auto& p) { return ((*p % 2) == 0); }); // {0, 2, 4}
+	CHECK((ptrs.data()) == (storage));
+	ptrs = std::move(ptrs).slice(1, 2); // {2, 4}
+	CHECK((ptrs.data()) == (storage));
+	CHECK((*ptrs[0]) == (2));
+	ptrs = std::move(ptrs).tail(1); // {4}
+	CHECK((ptrs.data()) == (storage));
+	CHECK((*ptrs[0]) == (4));
 
-	const Array<bool> flags{ false, true, false, true };
-	CHECK((flags.take(2).append(flags.drop(2))) == (flags));
-	CHECK((Array{ flags }.filter(Identity)) == (Array<bool>{ true, true }));
-	CHECK((Array{ flags }.drop_while([](bool v) { return not v; })) == (Array<bool>{ true, false, true }));
-	CHECK((flags.slice(1)) == (Array<bool>{ true, false, true }));
-	CHECK_THROWS_AS((void)Array{ flags }.slice(5), std::out_of_range);
+	Array<ArrayConstructOnly> constructOnly;
+	constructOnly.emplace_back(10);
+	constructOnly.emplace_back(20);
+	constructOnly.emplace_back(30);
+	CHECK((std::move(constructOnly).slice(1, 2).front().value) == (20));
+
+	Array<ArrayConstructOnly> constructOnly2;
+	constructOnly2.emplace_back(10);
+	constructOnly2.emplace_back(20);
+	CHECK((std::move(constructOnly2).tail(1).front().value) == (20));
 }
 
-TEST_CASE("Array.move_only_and_storage_reuse")
+TEST_CASE("Array.OrderUniqueGroupingAndMemberPointers")
 {
-	Array<std::unique_ptr<int>> a;
-	a.reserve(16);
-	a.push_back(std::make_unique<int>(1));
-	a.push_back(std::make_unique<int>(2));
-	a.push_back(std::make_unique<int>(3));
-	const auto storage = a.data();
-	const auto capacity = a.capacity();
-	a = std::move(a).filter([](const auto& p) { return (*p != 2); });
-	CHECK((a.data()) == (storage));
-	CHECK((a.capacity()) == (capacity));
-	CHECK((a.size()) == (size_t{ 2 }));
-	CHECK((*a.back()) == (3));
-	a = std::move(a).take(1);
-	CHECK((a.data()) == (storage));
-	CHECK((*a.front()) == (1));
-	Array<std::unique_ptr<int>> b;
-	b.push_back(std::make_unique<int>(4));
-	a.append(std::move(b));
-	CHECK((*a.back()) == (4));
-	a.append(std::move(a));
-	CHECK((a.size()) == (size_t{ 2 }));
-	CHECK((*a.front()) == (1));
-	a = std::move(a).drop(1);
-	CHECK((a.data()) == (storage));
-	CHECK((*a.front()) == (4));
+	// reverse / rotate / partition / stable_partition
+	Array<int32> a{ 1, 2, 3, 4, 5 };
+	CHECK((a.rotated(2)) == (Array<int32>{ 3, 4, 5, 1, 2 }));
+	CHECK((Array<int32>{ a }.rotate(0)) == (a));
+	CHECK((Array<int32>{ a }.rotate(5)) == (a));
+	CHECK_THROWS_AS((void)a.rotated(6), std::out_of_range);
+	CHECK_THROWS_AS(((void)Array<bool>{ true, false }.rotated(3)), std::out_of_range);
 
-	struct NoDefault
-	{
-		int value;
-		explicit NoDefault(int v) : value(v) {}
-	};
-	Array<NoDefault> values;
-	values.emplace_back(7);
-	CHECK((std::move(values).take(1).front().value) == (7));
+	const auto partIt = a.stable_partition(IsEven);
+	CHECK((partIt - a.begin()) == (2));
+	CHECK((a) == (Array<int32>{ 2, 4, 1, 3, 5 }));
+	CHECK((a.partition([](int32) { return true; })) == (a.end()));
+	CHECK((a.partition([](int32) { return false; })) == (a.begin()));
 
-	Array<int> self{ 1, 2 };
-	self.append(self);
-	CHECK((self) == (Array{ 1, 2, 1, 2 }));
-	self.append(std::move(self));
-	CHECK((self) == (Array{ 1, 2, 1, 2 }));
+	Array<bool> bp{ false, true, false, true };
+	CHECK((bp.stable_partition(Identity) - bp.begin()) == (2));
+	CHECK((bp) == (Array<bool>{ true, true, false, false }));
+
+	// sort / rsort / stable_sort / sort_by / stable_sort_by
+	Array<int32> s{ 3, 1, 4, 1, 2 };
+	CHECK_FALSE(s.isSorted());
+	s.rsort();
+	CHECK((s) == (Array<int32>{ 4, 3, 2, 1, 1 }));
+	s.stable_sort();
+	CHECK(s.isSorted());
+	CHECK((s) == (Array<int32>{ 1, 1, 2, 3, 4 }));
+
+	Array<ArrayLessOnly> lessOnly{ { 3 }, { 1 }, { 2 }, { 1 } };
+	CHECK_FALSE(lessOnly.isSorted());
+	lessOnly.sort();
+	CHECK(lessOnly.isSorted());
+	CHECK((lessOnly.rsorted().map(&ArrayLessOnly::value)) == (Array<int32>{ 3, 2, 1, 1 }));
+
+	Array<ArrayTestRecord> records{ { 2, false }, { 1, true }, { 2, true }, { 1, false } };
+	records.stable_sort_by([](const auto& x, const auto& y) { return (x.value < y.value); });
+	CHECK((records) == (Array<ArrayTestRecord>{ { 1, true }, { 1, false }, { 2, false }, { 2, true } }));
+	CHECK((records.sorted_by([](const auto& x, const auto& y) { return (x.value > y.value); }).front().value) == (2));
+
+	Array<bool> bs{ true, false, true, false };
+	bs.rsort();
+	CHECK((bs) == (Array<bool>{ true, true, false, false }));
+	bs.stable_sort();
+	CHECK((bs) == (Array<bool>{ false, false, true, true }));
+	CHECK((Array<bool>{ true, false, true }.stable_sorted_by([](bool, bool) { return false; })) == (Array<bool>{ true, false, true }));
+	CHECK((Array<bool>{ false, true, false }.sort_by(std::greater<>{})) == (Array<bool>{ true, false, false }));
+
+	// sort_and_unique / stable_unique / unique_consecutive
+	CHECK((Array<int32>{ 3, 1, 3, 2, 1 }.sort_and_unique()) == (Array<int32>{ 1, 2, 3 }));
+	CHECK((Array<int32>{ 3, 1, 3, 2, 1 }.stable_unique()) == (Array<int32>{ 3, 1, 2 }));
+	CHECK((Array<int32>{ 3, 1, 3, 2, 1 }.stable_uniqued()) == (Array<int32>{ 3, 1, 2 }));
+	Array<int32> uc{ 1, 1, 2, 2, 1, 1 };
+	uc.unique_consecutive();
+	CHECK((uc) == (Array<int32>{ 1, 2, 1 }));
+	CHECK((Array<ArrayAdlHash>{ { 2 }, { 1 }, { 2 } }.stable_unique().map(&ArrayAdlHash::value)) == (Array<int32>{ 2, 1 }));
+	CHECK_THROWS_AS((void)(Array<ArrayThrowingEquality>{ { 1 }, { 1 } }.uniqued_consecutive()), std::runtime_error);
+
+	// All 5 Array<bool> unique patterns
+	CHECK(Array<bool>{}.sort_and_unique().empty());
+	CHECK(Array<bool>{}.stable_uniqued().empty());
+	CHECK((Array<bool>{ true, true }.sorted_and_uniqued()) == (Array<bool>{ true }));
+	CHECK((Array<bool>{ true, true }.stable_uniqued()) == (Array<bool>{ true }));
+	CHECK((Array<bool>{ false, false }.sorted_and_uniqued()) == (Array<bool>{ false }));
+	CHECK((Array<bool>{ false, false }.stable_uniqued()) == (Array<bool>{ false }));
+	CHECK((Array<bool>{ true, false, true }.sorted_and_uniqued()) == (Array<bool>{ false, true }));
+	CHECK((Array<bool>{ true, false, true }.stable_uniqued()) == (Array<bool>{ true, false }));
+	CHECK((Array<bool>{ false, true, false }.stable_uniqued()) == (Array<bool>{ false, true }));
+	Array<bool> buc{ true, true, false, false, true };
+	buc.unique_consecutive();
+	CHECK((buc) == (Array<bool>{ true, false, true }));
+
+	// chunk / in_groups / flatten
+	const Array<int32> seq{ 1, 2, 3, 4, 5 };
+	CHECK(seq.chunk(0).empty());
+	CHECK((seq.chunk(2)) == (Array<Array<int32>>{ { 1, 2 }, { 3, 4 }, { 5 } }));
+	CHECK((seq.chunk(2).flatten()) == (seq));
+	CHECK(seq.in_groups(0).empty());
+	CHECK((seq.in_groups(3)) == (Array<Array<int32>>{ { 1, 2 }, { 3, 4 }, { 5 } }));
+	CHECK((seq.in_groups(10).size()) == (size_t{ 5 }));
+
+	Array<Array<std::unique_ptr<int32>>> nested;
+	Array<std::unique_ptr<int32>> inner;
+	inner.push_back(std::make_unique<int32>(99));
+	nested.push_back(std::move(inner));
+	CHECK((*std::move(nested).flatten().front()) == (99));
+
+	// Member data pointers & member function pointers across callables
+	Array<ArrayTestRecord> recs{ { 1, true }, { 2, false }, { 3, true } };
+	CHECK(not recs.all(&ArrayTestRecord::selected));
+	CHECK(recs.any(&ArrayTestRecord::selected));
+	CHECK_FALSE(recs.none(&ArrayTestRecord::selected));
+	CHECK(recs.contains_if(&ArrayTestRecord::selected));
+	CHECK((recs.count_if(&ArrayTestRecord::selected)) == (2));
+	CHECK((recs.find_if(&ArrayTestRecord::selected)) == (&recs[0]));
+	CHECK((recs.indexOf_if(&ArrayTestRecord::selected)) == (Optional<size_t>{ 0 }));
+	CHECK((recs.map(&ArrayTestRecord::value)) == (Array<int32>{ 1, 2, 3 }));
+	CHECK((recs.map(&ArrayTestRecord::doubled)) == (Array<int32>{ 2, 4, 6 }));
+	CHECK(((recs >> &ArrayTestRecord::doubled)) == (Array<int32>{ 2, 4, 6 }));
+	CHECK((recs.filter(&ArrayTestRecord::selected).map(&ArrayTestRecord::value)) == (Array<int32>{ 1, 3 }));
+	CHECK((recs.without_if(&ArrayTestRecord::selected).map(&ArrayTestRecord::value)) == (Array<int32>{ 2 }));
+	CHECK((recs.take_while(&ArrayTestRecord::selected).size()) == (size_t{ 1 }));
+	CHECK((recs.drop_while(&ArrayTestRecord::selected).size()) == (size_t{ 2 }));
+	CHECK((recs.replaced_if(&ArrayTestRecord::selected, ArrayTestRecord{ 9, false }).map(&ArrayTestRecord::value)) == (Array<int32>{ 9, 2, 9 }));
+	recs.each(&ArrayTestRecord::bump);
+	CHECK((recs.map(&ArrayTestRecord::value)) == (Array<int32>{ 11, 12, 13 }));
+	recs.reverse_each(&ArrayTestRecord::bump);
+	CHECK((recs.map(&ArrayTestRecord::value)) == (Array<int32>{ 21, 22, 23 }));
+	CHECK(recs.erase_first_if(&ArrayTestRecord::selected));
+	CHECK((recs.erase_all_if(&ArrayTestRecord::selected)) == (size_t{ 1 }));
+	CHECK((recs.size()) == (size_t{ 1 }));
 }
 
-TEST_CASE("Array.allocator_and_nested_arrays")
+TEST_CASE("Array.AllocatorAndExceptionContracts")
 {
 	ArrayAllocationState state;
-	using A = Array<int, ArrayTestAllocator<int>>;
-	const A a({ 3, 1, 2, 1 }, ArrayTestAllocator<int>{ &state });
+	using A = Array<int32, ArrayTestAllocator<int32>>;
+	const A a({ 3, 1, 2, 1 }, ArrayTestAllocator<int32>{ &state });
 	const auto verify = [&state](const A& result) { CHECK((result.get_allocator().state) == (&state)); };
+
 	verify(a.take(2));
 	verify(a.drop(1));
-	verify(a.take_while([](int x) { return (x > 1); }));
-	verify(a.drop_while([](int x) { return (x > 1); }));
+	verify(a.tail(2));
+	verify(a.take_while([](int32 x) { return (x > 1); }));
+	verify(a.drop_while([](int32 x) { return (x > 1); }));
 	verify(a.slice(1));
+	verify(a.slice(1, 2));
 	verify(a.filter(IsOdd));
 	verify(a.sorted());
 	verify(a.rsorted());
 	verify(a.stable_sorted());
+	verify(a.sorted_and_uniqued());
 	verify(a.reversed());
+	verify(a.rotated(1));
 	verify(a.without(1));
 	verify(a.without_at(0));
 	verify(a.without_if(IsEven));
@@ -614,121 +1163,138 @@ TEST_CASE("Array.allocator_and_nested_arrays")
 	verify(a.uniqued_consecutive());
 	verify(a.choice(2));
 	verify(a.shuffled());
-	verify(a.slice(4));
-	verify(a.take(0));
 
 	const auto chunks = a.chunk(3);
 	static_assert(std::same_as<std::remove_cvref_t<decltype(chunks)>, Array<A>>);
 	REQUIRE((chunks.size()) == (size_t{ 2 }));
 	verify(chunks[0]);
 	verify(chunks[1]);
-	CHECK((chunks.flatten()) == (Array{ 3, 1, 2, 1 }));
-	CHECK((a.in_groups(3).map([](const A& v) { return v.size(); })) == (Array<size_t>{ 2, 1, 1 }));
-	CHECK((a.in_groups(20).size()) == (size_t{ 4 }));
-	CHECK(a.in_groups(0).empty());
-	CHECK(a.chunk(0).empty());
-	CHECK((a.chunk(std::numeric_limits<size_t>::max()).size()) == (size_t{ 1 }));
-	CHECK(A{}.chunk(2).empty());
+	CHECK((chunks.flatten()) == (Array<int32>{ 3, 1, 2, 1 }));
 
-	using Aligned = Array<int, AlignedAllocator<int, 32>>;
-	CHECK((Aligned{ 1, 2, 3 }.chunk(2).flatten()) == (Array{ 1, 2, 3 }));
-	Array<Array<std::unique_ptr<int>>> nested;
-	Array<std::unique_ptr<int>> inner;
-	inner.push_back(std::make_unique<int>(8));
-	nested.push_back(std::move(inner));
-	CHECK((*std::move(nested).flatten().front()) == (8));
+	const auto groups = a.in_groups(2);
+	REQUIRE((groups.size()) == (size_t{ 2 }));
+	verify(groups[0]);
+	verify(groups[1]);
 
-	// Ordinary copy construction still uses select_on_container_copy_construction.
+	// Ordinary copy construction uses select_on_container_copy_construction.
 	const A copied = a;
 	CHECK((copied.get_allocator().state) == (nullptr));
-	A allocated(ArrayTestAllocator<int>{ &state });
-	allocated.reserve(128);
-	// Debug STL implementations may also allocate and free iterator bookkeeping in release().
-	const auto outstanding = (state.allocations - state.deallocations);
-	allocated.release();
-	CHECK(allocated.empty());
-	CHECK((allocated.capacity()) == (size_t{ 0 }));
-	CHECK(((state.allocations - state.deallocations) + 1) == (outstanding));
-	verify(allocated);
 
 	using B = Array<bool, ArrayTestAllocator<bool>>;
-	const B flags({ false, true, false }, ArrayTestAllocator<bool>{ &state });
-	CHECK((flags.filter(Identity).get_allocator().state) == (&state));
-	CHECK((flags.chunk(2)[0].get_allocator().state) == (&state));
-	CHECK((flags.chunk(2).flatten()) == (Array<bool>{ false, true, false }));
-	CHECK((flags.rsorted().get_allocator().state) == (&state));
-	CHECK((flags.without(false).get_allocator().state) == (&state));
-	CHECK((flags.replaced(false, false).get_allocator().state) == (&state));
-	CHECK((flags.replaced(false, true).get_allocator().state) == (&state));
-	CHECK((flags.stable_uniqued().get_allocator().state) == (&state));
-	CHECK((flags.sorted_and_uniqued().get_allocator().state) == (&state));
-	const B allTrue(3, true, ArrayTestAllocator<bool>{ &state });
-	const B allFalse(3, false, ArrayTestAllocator<bool>{ &state });
-	const B emptyFlags(ArrayTestAllocator<bool>{ &state });
-	for (const B* input : { &allTrue, &allFalse, &emptyFlags })
+	const B flags({ false, true, false, true }, ArrayTestAllocator<bool>{ &state });
+	const auto verifyB = [&state](const B& result) { CHECK((result.get_allocator().state) == (&state)); };
+	verifyB(flags.take(2));
+	verifyB(flags.drop(1));
+	verifyB(flags.tail(2));
+	verifyB(flags.slice(1, 2));
+	verifyB(flags.filter(Identity));
+	verifyB(flags.without(false));
+	verifyB(flags.without_at(0));
+	verifyB(flags.without_if(Identity));
+	verifyB(flags.replaced(false, true));
+	verifyB(flags.replaced_if(Identity, false));
+	verifyB(flags.sorted());
+	verifyB(flags.rsorted());
+	verifyB(flags.sorted_and_uniqued());
+	verifyB(flags.stable_uniqued());
+	verifyB(flags.uniqued_consecutive());
+	verifyB(flags.chunk(2)[0]);
+	verifyB(flags.in_groups(2)[0]);
+
+	// Exception from const filter preserves input and leaks nothing.
+	ArrayAllocationState leakState;
 	{
-		CHECK((input->stable_uniqued().get_allocator().state) == (&state));
-		CHECK((input->sorted_and_uniqued().get_allocator().state) == (&state));
+		const A allocated({ 1, 2, 3, 4 }, ArrayTestAllocator<int32>{ &leakState });
+		CHECK_THROWS_AS((void)allocated.filter([](int32 x)
+		{
+			if (x == 3) { throw std::runtime_error("predicate"); }
+			return true;
+		}), std::runtime_error);
+		CHECK((allocated) == (A({ 1, 2, 3, 4 }, ArrayTestAllocator<int32>{ &leakState })));
 	}
-
+	CHECK((leakState.allocations) == (leakState.deallocations));
 }
 
-TEST_CASE("Array.unique_contracts")
+TEST_CASE("Array.RandomAndParallel")
 {
-	CHECK((Array{ 3, 1, 3, 2, 1 }.stable_unique()) == (Array{ 3, 1, 2 }));
-	CHECK((Array{ 3, 1, 3, 2, 1 }.sort_and_unique()) == (Array{ 1, 2, 3 }));
-	CHECK((Array{ 1, 1, 2, 1, 1 }.uniqued_consecutive()) == (Array{ 1, 2, 1 }));
-	CHECK(Array<int>{}.stable_unique().empty());
-	CHECK((Array{ 4 }.uniqued_consecutive()) == (Array{ 4 }));
-	CHECK((Array<bool>{ true, true, false, true }.uniqued_consecutive()) == (Array<bool>{ true, false, true }));
-	CHECK((Array<ArrayAdlHash>{ { 2 }, { 1 }, { 2 } }.stable_unique().map(&ArrayAdlHash::value)) == (Array{ 2, 1 }));
-	static_assert(not ArrayCanStableUnique<Array<ArrayUnhashable>>);
-	static_assert(not noexcept(std::declval<Array<ArrayThrowingEquality>&&>().uniqued_consecutive()));
-	CHECK_THROWS_AS((void)(Array<ArrayThrowingEquality>{ { 1 }, { 1 } }.uniqued_consecutive()), std::runtime_error);
-}
+	// choice & shuffle (both int32 and bool)
+	DefaultRNG rng1{ uint64{ 12345 } };
+	DefaultRNG rng2{ uint64{ 12345 } };
 
-TEST_CASE("Array.random_selection")
-{
-	DefaultRNG rng{ uint64{ 12345 } };
-	Array<int> a{ 1, 2, 3, 4, 5 };
-	int& selected = a.choice(rng);
-	CHECK((&selected >= a.data() && &selected < (a.data() + a.size())));
-	CHECK_THROWS_AS((void)Array<int>{}.choice(rng), std::out_of_range);
-	const auto& owned = Array{ 42 }.choice(rng);
-	CHECK((owned) == (42));
-	CHECK((Array<bool>{ true }.choice(rng)) == (true));
-	CHECK_THROWS_AS((void)Array<bool>{}.choice(rng), std::out_of_range);
-	CHECK(a.choice(0, rng).empty());
-	CHECK((a.choice(20, rng)) == (a));
-	const auto sample = a.choice(3, rng);
-	CHECK((sample.size()) == (size_t{ 3 }));
+	Array<int32> nums{ 1, 2, 3, 4, 5, 6, 7, 8 };
+	int32& picked = nums.choice(rng1);
+	CHECK(((&picked >= nums.data()) && (&picked < (nums.data() + nums.size()))));
+	CHECK((std::as_const(nums).choice(rng2)) == (picked));
+	CHECK((Array<int32>{ 42 }.choice()) == (42));
+	CHECK((Array<bool>{ true }.choice(rng1)) == (true));
+	CHECK_THROWS_AS((void)Array<int32>{}.choice(rng1), std::out_of_range);
+	CHECK_THROWS_AS((void)Array<bool>{}.choice(rng1), std::out_of_range);
+
+	CHECK(nums.choice(0, rng1).empty());
+	CHECK((nums.choice(99, rng1)) == (nums));
+	const auto sample = nums.choice(4, rng1);
+	CHECK((sample.size()) == (size_t{ 4 }));
 	CHECK(sample.isSorted());
-	CHECK((sample.stable_uniqued().size()) == (sample.size()));
-}
+	CHECK((sample.stable_uniqued().size()) == (size_t{ 4 }));
 
-TEST_CASE("Array.parallel_map_contracts")
-{
-	const auto source = Array<int>::IndexedGenerate(97, [](size_t i) { return static_cast<int>(i); });
-	CHECK((source.parallel_map([](int x) { return (x * 3); })) == (source.map([](int x) { return (x * 3); })));
-	CHECK((source.parallel_map([](int x) { return (x % 2 == 0); })) == (source.map([](int x) { return (x % 2 == 0); })));
-	const auto constructed = source.parallel_map([](int x) { return ArrayConstructOnly{ x }; });
+	DefaultRNG sRng1{ uint64{ 67890 } };
+	DefaultRNG sRng2{ uint64{ 67890 } };
+	const Array<int32> shuffled1 = nums.shuffled(sRng1);
+	Array<int32> shuffled2 = nums;
+	shuffled2.shuffle(sRng2);
+	CHECK((shuffled1) == (shuffled2));
+	CHECK((shuffled1.sorted()) == (nums));
+	CHECK((Array<int32>{ nums }.shuffle().sorted()) == (nums));
+
+	Array<bool> boolDeck{ true, false, true, false, true, false };
+	CHECK((boolDeck.shuffled(sRng1).count(true)) == (3));
+	CHECK((Array<bool>{ boolDeck }.shuffle(sRng2).count(false)) == (3));
+
+	// parallel_count_if / parallel_each / parallel_map
+	const auto source = Array<int32>::IndexedGenerate(97, [](size_t i) { return static_cast<int32>(i); });
+	CHECK((Array<int32>{}.parallel_count_if(IsEven)) == (0));
+	CHECK((source.parallel_count_if(IsEven)) == (source.count_if(IsEven)));
+
+	Array<int32> doubled = source;
+	doubled.parallel_each([](int32& x) { x *= 2; });
+	CHECK((doubled) == (source.map([](int32 x) { return (x * 2); })));
+
+	std::atomic<int64> parallelSum{ 0 };
+	std::as_const(source).parallel_each([&](const int32 x) { parallelSum.fetch_add(x, std::memory_order_relaxed); });
+	CHECK((parallelSum.load()) == (source.sum<int64>()));
+	Array<int32> emptyInt;
+	emptyInt.parallel_each([](int32& x) { ++x; });
+	std::as_const(emptyInt).parallel_each([&](const int32 x) { parallelSum.fetch_add(x); });
+
+	const Array<ArrayTestRecord> parRecords{ { 1, true }, { 2, false }, { 3, true }, { 4, true } };
+	CHECK((parRecords.parallel_count_if(&ArrayTestRecord::selected)) == (3));
+	CHECK((parRecords.parallel_map(&ArrayTestRecord::doubled)) == (Array<int32>{ 2, 4, 6, 8 }));
+
+	CHECK((source.parallel_map([](int32 x) { return (x * 3); })) == (source.map([](int32 x) { return (x * 3); })));
+	CHECK((source.parallel_map([](int32 x) { return ((x % 2) == 0); })) == (source.map([](int32 x) { return ((x % 2) == 0); })));
+	const auto constructed = source.parallel_map([](int32 x) { return ArrayConstructOnly{ x }; });
 	CHECK((constructed.map(&ArrayConstructOnly::value)) == (source));
-	CHECK(Array<int>{}.parallel_map([](int x) { return ArrayConstructOnly{ x }; }).empty());
-	CHECK((Array{ 4 }.parallel_map([](int x) { return ArrayConstructOnly{ x }; }).front().value) == (4));
-	std::atomic<int> calls{ 0 };
-	const auto result = source.parallel_map([counter = std::make_unique<int>(0), &calls](int x) { ++calls; return (x + *counter); });
-	CHECK((result) == (source));
+	CHECK(Array<int32>{}.parallel_map([](int32 x) { return ArrayConstructOnly{ x }; }).empty());
+	CHECK((Array<int32>{ 4 }.parallel_map([](int32 x) { return ArrayConstructOnly{ x }; }).front().value) == (4));
+
+	std::atomic<int32> calls{ 0 };
+	const auto moveOnlyMapped = source.parallel_map([counter = std::make_unique<int32>(0), &calls](int32 x)
+	{
+		++calls;
+		return (x + *counter);
+	});
+	CHECK((moveOnlyMapped) == (source));
 	CHECK((static_cast<size_t>(calls.load())) == (source.size()));
 
-	for (const int failAt : { 0, 96 })
+	for (const int32 failAt : { 0, 96 })
 	{
-		std::atomic<int> active{ 0 };
-		CHECK_THROWS_AS((void)source.parallel_map([&](int x)
+		std::atomic<int32> active{ 0 };
+		CHECK_THROWS_AS((void)source.parallel_map([&](int32 x)
 		{
 			struct Guard
 			{
-				std::atomic<int>& count;
-				explicit Guard(std::atomic<int>& c) : count(c) { ++count; }
+				std::atomic<int32>& count;
+				explicit Guard(std::atomic<int32>& c) : count(c) { ++count; }
 				~Guard() { --count; }
 			} guard(active);
 			if (x == failAt) { throw std::runtime_error("map"); }
@@ -736,198 +1302,4 @@ TEST_CASE("Array.parallel_map_contracts")
 		}), std::runtime_error);
 		CHECK((active.load()) == (0));
 	}
-}
-
-TEST_CASE("Array.sequence_operations")
-{
-	Array<int> a;
-	a.reserve(32);
-	const auto capacity = a.capacity();
-	a.push_back(2);
-	a.push_front(1);
-	CHECK((a.emplace_back(4)) == (4));
-	CHECK((a.emplace_front(0)) == (0));
-	const auto inserted = a.insert(a.begin() + 3, 3);
-	CHECK((*inserted) == (3));
-	CHECK((a) == (Array{ 0, 1, 2, 3, 4 }));
-	CHECK((a.at(4)) == (4));
-	CHECK_THROWS_AS((void)a.at(5), std::out_of_range);
-	CHECK((a.fetch(5, 99)) == (99));
-	CHECK(a.indexInBounds(4));
-	CHECK_FALSE(a.indexInBounds(5));
-	CHECK((a.indexOf(3)) == (Optional<size_t>{ 3 }));
-	CHECK((a.indexOf(9)) == (none));
-	CHECK((a.count_if(IsEven)) == (3));
-	CHECK((a.fold_left(0, std::plus<>{})) == (10));
-	CHECK((a.sum()) == (10));
-	CHECK(((Array<double>{ 0.5, 1.5, 2.0 }.sumF())) == (4.0));
-
-	// Obtain the expected iterator after erase(), which invalidates iterators at and after the erased position.
-	const auto afterErase = a.erase(a.begin() + 1);
-	CHECK((afterErase) == (a.begin() + 1));
-	CHECK((a) == (Array{ 0, 2, 3, 4 }));
-	a.erase_at(0);
-	CHECK((a) == (Array{ 2, 3, 4 }));
-	CHECK_THROWS_AS((void)a.erase_at(a.size()), std::out_of_range);
-	CHECK((a) == (Array{ 2, 3, 4 }));
-	a.pop_front();
-	a.pop_back();
-	CHECK((a) == (Array{ 3 }));
-	a.clear();
-	CHECK(a.empty());
-	CHECK((a.capacity()) == (capacity));
-	a.append({ 1, 2, 3, 4 });
-	a.pop_front_N(2);
-	CHECK((a) == (Array{ 3, 4 }));
-	a.pop_back_N(100);
-	CHECK(a.empty());
-	CHECK((a.capacity()) == (capacity));
-}
-
-TEST_CASE("Array.unstable_erase_and_rearrangement")
-{
-	Array<int> a{ 0, 1, 2, 3, 4 };
-	a.erase_at_unstable(1);
-	CHECK((a) == (Array{ 0, 4, 2, 3 }));
-	a.erase_at_unstable(a.size() - 1);
-	CHECK((a) == (Array{ 0, 4, 2 }));
-	CHECK_THROWS_AS((void)a.erase_at_unstable(3), std::out_of_range);
-	CHECK(a.erase_first_unstable(4));
-	CHECK((a) == (Array{ 0, 2 }));
-	CHECK_FALSE(a.erase_first_unstable(9));
-
-	const Array<int> source{ 1, 2, 3, 4 };
-	CHECK((source.rotated(2)) == (Array{ 3, 4, 1, 2 }));
-	CHECK((Array{ source }.rotate(4)) == (source));
-	CHECK((Array{ source }.rotate(0)) == (source));
-	CHECK_THROWS_AS((void)source.rotated(5), std::out_of_range);
-	CHECK((source.reversed().reversed()) == (source));
-	CHECK((source.tail(2)) == (Array{ 3, 4 }));
-	CHECK((source.tail(100)) == (source));
-	CHECK(source.tail(0).empty());
-	CHECK((source.values_at({ 3, 0, 3 })) == (Array{ 4, 1, 4 }));
-	CHECK_THROWS_AS((void)source.values_at({ 4 }), std::out_of_range);
-}
-
-TEST_CASE("Array.range_input_and_empty_algorithms")
-{
-	const auto range = std::views::iota(0, 5);
-	Array<int> a(std::from_range, range);
-	CHECK((a) == (Array{ 0, 1, 2, 3, 4 }));
-	a.assign_range(std::views::iota(5, 8));
-	CHECK((a) == (Array{ 5, 6, 7 }));
-	a.append_range(std::views::iota(8, 10));
-	CHECK((a) == (Array{ 5, 6, 7, 8, 9 }));
-	CHECK((ToArray(range | std::views::filter(IsEven))) == (Array{ 0, 2, 4 }));
-
-	const Array<int> empty;
-	CHECK(empty.all(IsEven));
-	CHECK(empty.none(IsEven));
-	CHECK_FALSE(empty.any(IsEven));
-	CHECK((empty.count(0)) == (0));
-	CHECK((empty.count_if(IsEven)) == (0));
-	CHECK((empty.sum()) == (0));
-	CHECK((empty.fold_left(42, std::plus<>{})) == (42));
-	CHECK(empty.chunk(1).empty());
-	CHECK(empty.in_groups(2).empty());
-	CHECK(empty.slice(0, 0).empty());
-	CHECK(empty.take_while(IsEven).empty());
-	CHECK(empty.drop_while(IsEven).empty());
-}
-
-TEST_CASE("Array.const_filter_exception_preserves_input")
-{
-	const Array<int> source{ 1, 2, 3, 4 };
-	CHECK_THROWS_AS((void)source.filter([](int x)
-	{
-		if (x == 3) { throw std::runtime_error("predicate"); }
-		return IsOdd(x);
-	}), std::runtime_error);
-	CHECK((source) == (Array{ 1, 2, 3, 4 }));
-
-	ArrayAllocationState state;
-	using A = Array<int, ArrayTestAllocator<int>>;
-	{
-		const A allocated({ 1, 2, 3, 4 }, ArrayTestAllocator<int>{ &state });
-		CHECK_THROWS_AS((void)allocated.filter([](int x)
-		{
-			if (x == 3) { throw std::runtime_error("predicate"); }
-			return true;
-		}), std::runtime_error);
-	}
-	CHECK((state.allocations) == (state.deallocations));
-}
-
-TEST_CASE("Array.bool_storage_and_allocator")
-{
-	ArrayAllocationState state;
-	using B = Array<bool, ArrayTestAllocator<bool>>;
-	{
-		B flags(256, true, ArrayTestAllocator<bool>{ &state });
-		flags[1] = false;
-		const auto* address = flags.data();
-		auto taken = std::move(flags).take(128);
-		CHECK((taken.data()) == (address));
-		CHECK((taken.get_allocator().state) == (&state));
-		auto filtered = std::move(taken).filter(Identity);
-		CHECK((filtered.data()) == (address));
-		CHECK((filtered.size()) == (size_t{ 127 }));
-		CHECK(filtered.all());
-		const auto* allocator = filtered.get_allocator().state;
-		// Count outstanding allocations, including any debug iterator bookkeeping.
-		const auto outstanding = (state.allocations - state.deallocations);
-		filtered.release();
-		CHECK(filtered.empty());
-		CHECK((filtered.get_allocator().state) == (allocator));
-		CHECK(((state.allocations - state.deallocations) + 1) == (outstanding));
-	}
-	CHECK((state.allocations) == (state.deallocations));
-	Array<bool> flags{ true, false };
-	flags.append(flags);
-	CHECK((flags) == (Array<bool>{ true, false, true, false }));
-	flags.append(std::move(flags));
-	CHECK((flags) == (Array<bool>{ true, false, true, false }));
-	CHECK(((Array<bool>{ false } << true)) == (Array<bool>{ false, true }));
-}
-
-TEST_CASE("Array.constexpr_basic_operations")
-{
-	static_assert([]
-	{
-		Array<int> a{ 1, 2, 3 };
-		return (*a.get_if(1) == 2) && (a.get_if(3) == nullptr)
-			&& (a.find_if(IsEven) == &a[1]) && (a.indexOf_if(IsEven) == Optional<size_t>{ 1 });
-	}());
-	static_assert(Array{ 1, 2, 3 }.take(2) == Array{ 1, 2 });
-	static_assert(Array{ 1, 2, 3 }.drop(2) == Array{ 3 });
-	static_assert(Array{ 1, 2, 3 }.slice(1) == Array{ 2, 3 });
-	static_assert(Array{ 1, 2, 3 }.filter(IsOdd) == Array{ 1, 3 });
-}
-
-namespace
-{
-	template <class T>
-	void CheckArrayAppendOverloads()
-	{
-		using A = Array<T>;
-		const T low = static_cast<T>(0);
-		const T high = static_cast<T>(1);
-		const A source{ low, high };
-		CHECK((A{ low }.append(source)) == (A{ low, low, high }));
-		CHECK((A{ low }.append(A{ low, high })) == (A{ low, low, high }));
-		CHECK((A{ low }.append(source.begin(), source.end())) == (A{ low, low, high }));
-		CHECK((A{ low }.append({ low, high })) == (A{ low, low, high }));
-		CHECK((A{ low }.append(2, high)) == (A{ low, high, high }));
-		A result{ low };
-		CHECK((&result.append(2, high)) == (&result));
-		CHECK((result) == (A{ low, high, high }));
-		result.append(std::move(result));
-		CHECK((result) == (A{ low, high, high }));
-	}
-}
-
-TEST_CASE("Array.append_overloads")
-{
-	CheckArrayAppendOverloads<int>();
-	CheckArrayAppendOverloads<bool>();
 }

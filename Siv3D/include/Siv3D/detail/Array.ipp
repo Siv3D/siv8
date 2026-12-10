@@ -48,7 +48,7 @@ namespace s3d
 		: m_container(other) {}
 
 	template <class Type, class Allocator>
-	constexpr Array<Type, Allocator>::Array(container_type&& other)
+	constexpr Array<Type, Allocator>::Array(container_type&& other) noexcept
 		: m_container(std::move(other)) {}
 
 	template<class Type, class Allocator>
@@ -74,6 +74,7 @@ namespace s3d
 
 	template <class Type, class Allocator>
 	constexpr Array<Type, Allocator>::Array(Array&& other, const Allocator& alloc)
+		noexcept(std::allocator_traits<Allocator>::is_always_equal::value)
 		: m_container(std::move(other.m_container), alloc) {}
 
 	template <class Type, class Allocator>
@@ -82,6 +83,7 @@ namespace s3d
 
 	template <class Type, class Allocator>
 	constexpr Array<Type, Allocator>::Array(container_type&& other, const Allocator& alloc)
+		noexcept(std::allocator_traits<Allocator>::is_always_equal::value)
 		: m_container(std::move(other), alloc) {}
 
 	template <class Type, class Allocator>
@@ -132,6 +134,7 @@ namespace s3d
 
 	template <class Type, class Allocator>
 	constexpr Array<Type, Allocator>& Array<Type, Allocator>::operator =(container_type&& other)
+		noexcept(std::allocator_traits<Allocator>::propagate_on_container_move_assignment::value || std::allocator_traits<Allocator>::is_always_equal::value)
 	{
 		m_container = std::move(other);
 		return *this;
@@ -817,6 +820,56 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	erase_first
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Type, class Allocator>
+	constexpr bool Array<Type, Allocator>::erase_first(const value_type& value)
+	{
+		if (const auto it = std::ranges::find(m_container, value);
+			it != m_container.end())
+		{
+			m_container.erase(it);
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	erase_first_unstable
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Type, class Allocator>
+	constexpr bool Array<Type, Allocator>::erase_first_unstable(const value_type& value)
+	{
+		if (const auto it = std::ranges::find(m_container, value);
+			it != m_container.end())
+		{
+			const auto last = (m_container.end() - 1);
+
+			if (it != last)
+			{
+				std::ranges::iter_swap(it, last);
+			}
+
+			m_container.pop_back();
+
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	erase_all_if
 	//
 	////////////////////////////////////////////////////////////////
@@ -864,6 +917,60 @@ namespace s3d
 		}
 
 		return count;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	erase_first_if
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Type, class Allocator>
+	template <class Fty>
+	constexpr bool Array<Type, Allocator>::erase_first_if(Fty f)
+		requires std::predicate<Fty&, const value_type&>
+	{
+		if (const auto it = std::ranges::find_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
+			it != m_container.end())
+		{
+			m_container.erase(it);
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	erase_first_if_unstable
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Type, class Allocator>
+	template <class Fty>
+	constexpr bool Array<Type, Allocator>::erase_first_if_unstable(Fty f)
+		requires std::predicate<Fty&, const value_type&>
+	{
+		if (const auto it = std::ranges::find_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
+			it != m_container.end())
+		{
+			const auto last = (m_container.end() - 1);
+
+			if (it != last)
+			{
+				std::ranges::iter_swap(it, last);
+			}
+
+			m_container.pop_back();
+
+			return true;
+		}
+		else
+		{
+			return false;
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1540,6 +1647,19 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	fold_left
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Type, class Allocator>
+	template <class R, class Fty>
+	constexpr auto Array<Type, Allocator>::fold_left(R init, Fty f) const
+	{
+		return std::ranges::fold_left(m_container, std::move(init), detail::PassFunction(std::forward<Fty>(f)));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	get_if
 	//
 	////////////////////////////////////////////////////////////////
@@ -1700,12 +1820,14 @@ namespace s3d
 
 	template <class Type, class Allocator>
 	String Array<Type, Allocator>::join(const StringView sep) const
+		requires Concept::Formattable<value_type>
 	{
 		return join(sep, U"", U"");
 	}
 
 	template <class Type, class Allocator>
 	String Array<Type, Allocator>::join(const StringView sep, const StringView begin, const StringView end) const
+		requires Concept::Formattable<value_type>
 	{
 		const size_t n = m_container.size();
 		const size_t sepCount = (n > 1 ? (n - 1) : 0);
@@ -1834,7 +1956,14 @@ namespace s3d
 	constexpr Array<Type, Allocator>& Array<Type, Allocator>::replace_if(Fty f, const value_type& newValue)&
 		requires std::predicate<Fty&, const value_type&>
 	{
-		std::ranges::replace_if(m_container, detail::PassFunction(std::forward<Fty>(f)), newValue);
+		for (auto& v : m_container)
+		{
+			if (std::invoke(f, v))
+			{
+				v = newValue;
+			}
+		}
+
 		return *this;
 	}
 
@@ -1843,7 +1972,7 @@ namespace s3d
 	constexpr Array<Type, Allocator> Array<Type, Allocator>::replace_if(Fty f, const value_type& newValue) &&
 		requires std::predicate<Fty&, const value_type&>
 	{
-		return std::move(replace_if(f, newValue));
+		return std::move(replace_if(std::forward<Fty>(f), newValue));
 	}
 
 	template <class Type, class Allocator>
@@ -1867,7 +1996,7 @@ namespace s3d
 	constexpr Array<Type, Allocator> Array<Type, Allocator>::replaced_if(Fty f, const value_type& newValue) &&
 		requires std::predicate<Fty&, const value_type&>
 	{
-		return std::move(replace_if(f, newValue));
+		return std::move(replace_if(std::forward<Fty>(f), newValue));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -2072,7 +2201,16 @@ namespace s3d
 			detail::ThrowArraySliceIndexOutOfRange();
 		}
 
-		return Array(std::make_move_iterator(m_container.begin() + index), std::make_move_iterator(m_container.begin() + index + length), m_container.get_allocator());
+		if constexpr (std::is_move_assignable_v<value_type>)
+		{
+			m_container.erase((m_container.begin() + index + length), m_container.end());
+			m_container.erase(m_container.begin(), (m_container.begin() + index));
+			return std::move(*this);
+		}
+		else
+		{
+			return Array(std::make_move_iterator(m_container.begin() + index), std::make_move_iterator(m_container.begin() + index + length), m_container.get_allocator());
+		}
 	}
 
 	template <class Type, class Allocator>
@@ -2362,10 +2500,19 @@ namespace s3d
 	constexpr Array<Type, Allocator> Array<Type, Allocator>::tail(const size_type n) &&
 	{
 		const auto k = Min(n, m_container.size());
-		return Array(
-			std::make_move_iterator(m_container.end() - k),
-			std::make_move_iterator(m_container.end()),
-			m_container.get_allocator());
+
+		if constexpr (std::is_move_assignable_v<value_type>)
+		{
+			m_container.erase(m_container.begin(), (m_container.end() - k));
+			return std::move(*this);
+		}
+		else
+		{
+			return Array(
+				std::make_move_iterator(m_container.end() - k),
+				std::make_move_iterator(m_container.end()),
+				m_container.get_allocator());
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -2458,6 +2605,44 @@ namespace s3d
 		const auto first = std::find_if_not(m_container.begin(), m_container.end(), detail::PassFunction(std::forward<Fty>(f)));
 		m_container.erase(first, m_container.end());
 		return std::move(*this);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	unique_consecutive, uniqued_consecutive
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Type, class Allocator>
+	constexpr Array<Type, Allocator>& Array<Type, Allocator>::unique_consecutive() &
+		requires std::equality_comparable<value_type>
+	{
+		auto result = std::ranges::unique(m_container);
+		m_container.erase(result.begin(), result.end());
+		return *this;
+	}
+
+	template <class Type, class Allocator>
+	constexpr Array<Type, Allocator> Array<Type, Allocator>::unique_consecutive() &&
+		requires std::equality_comparable<value_type>
+	{
+		return std::move(unique_consecutive());
+	}
+
+	template <class Type, class Allocator>
+	constexpr Array<Type, Allocator> Array<Type, Allocator>::uniqued_consecutive() const&
+		requires std::equality_comparable<value_type>
+	{
+		Array result(m_container.get_allocator());
+		std::ranges::unique_copy(m_container, std::back_inserter(result));
+		return result;
+	}
+
+	template <class Type, class Allocator>
+	constexpr Array<Type, Allocator> Array<Type, Allocator>::uniqued_consecutive() &&
+		requires std::equality_comparable<value_type>
+	{
+		return std::move(unique_consecutive());
 	}
 
 	////////////////////////////////////////////////////////////////
