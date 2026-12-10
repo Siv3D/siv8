@@ -1106,6 +1106,17 @@ TEST_CASE("Array.OrderUniqueGroupingAndMemberPointers")
 	nested.push_back(std::move(inner));
 	CHECK((*std::move(nested).flatten().front()) == (99));
 
+	// Move-only chunk / in_groups -> flatten round-trip
+	Array<std::unique_ptr<int32>> moveChunkSrc;
+	for (int32 i = 0; i < 5; ++i) { moveChunkSrc.push_back(std::make_unique<int32>(i + 10)); }
+	auto moveChunks = std::move(moveChunkSrc).chunk(2);
+	REQUIRE((moveChunks.size()) == (size_t{ 3 }));
+	auto moveGroups = std::move(moveChunks).flatten().in_groups(2);
+	REQUIRE((moveGroups.size()) == (size_t{ 2 }));
+	const auto roundTripped = std::move(moveGroups).flatten();
+	REQUIRE((roundTripped.size()) == (size_t{ 5 }));
+	CHECK((*roundTripped[4]) == (14));
+
 	// Member data pointers & member function pointers across callables
 	Array<ArrayTestRecord> recs{ { 1, true }, { 2, false }, { 3, true } };
 	CHECK(not recs.all(&ArrayTestRecord::selected));
@@ -1179,6 +1190,11 @@ TEST_CASE("Array.AllocatorAndExceptionContracts")
 	// Ordinary copy construction uses select_on_container_copy_construction.
 	const A copied = a;
 	CHECK((copied.get_allocator().state) == (nullptr));
+	verify(A(Arg::reserve = 16, ArrayTestAllocator<int32>{ &state }));
+	verify(A(3, Arg::generator = []() { return 1; }, ArrayTestAllocator<int32>{ &state }));
+	verify(A(3, Arg::generator = [](size_t i) { return static_cast<int32>(i); }, ArrayTestAllocator<int32>{ &state }));
+	verify(A::Generate(3, []() { return 1; }, ArrayTestAllocator<int32>{ &state }));
+	verify(A::IndexedGenerate(3, [](size_t i) { return static_cast<int32>(i); }, ArrayTestAllocator<int32>{ &state }));
 
 	using B = Array<bool, ArrayTestAllocator<bool>>;
 	const B flags({ false, true, false, true }, ArrayTestAllocator<bool>{ &state });
@@ -1200,6 +1216,9 @@ TEST_CASE("Array.AllocatorAndExceptionContracts")
 	verifyB(flags.uniqued_consecutive());
 	verifyB(flags.chunk(2)[0]);
 	verifyB(flags.in_groups(2)[0]);
+	verifyB(B(Arg::reserve = 64, ArrayTestAllocator<bool>{ &state }));
+	verifyB(B(3, Arg::generator = []() { return true; }, ArrayTestAllocator<bool>{ &state }));
+	verifyB(B::IndexedGenerate(3, [](size_t i) { return ((i % 2) == 0); }, ArrayTestAllocator<bool>{ &state }));
 
 	// Exception from const filter preserves input and leaks nothing.
 	ArrayAllocationState leakState;

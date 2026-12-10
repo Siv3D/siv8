@@ -229,19 +229,22 @@ namespace s3d
 		/// @brief ジェネレータ関数を使って配列を作成します。
 		/// @param size 作成する配列の要素数
 		/// @param generator ジェネレータ関数
+		/// @param alloc アロケータ
 		[[nodiscard]]
-		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type()>> generator);
+		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type()>> generator, const Allocator& alloc = Allocator{});
 
 		/// @brief インデックス指定ジェネレータ関数を使って配列を作成します。
 		/// @param size 作成する配列の要素数
 		/// @param generator インデックス指定ジェネレータ関数
+		/// @param alloc アロケータ
 		[[nodiscard]]
-		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type(size_t)>> generator);
+		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type(size_t)>> generator, const Allocator& alloc = Allocator{});
 
 		/// @brief 空の配列を作成し、`reserve()` します。
 		/// @param size `reserve()` するサイズ
+		/// @param alloc アロケータ
 		[[nodiscard]]
-		explicit constexpr Array(Arg::reserve_<size_type> size);
+		explicit constexpr Array(Arg::reserve_<size_type> size, const Allocator& alloc = Allocator{});
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1317,7 +1320,13 @@ namespace s3d
 		/// @remark { 0, 1, 2, 3, 4, 5, 6 } を 3 個の要素を持つ配列のグループに分割すると { { 0, 1, 2 }, { 3, 4, 5 }, { 6 }} になります。
 		/// @return 元のアロケータの型と状態を各内側配列に引き継いだグループ
 		[[nodiscard]]
-		constexpr Array<Array<value_type, Allocator>> chunk(size_type n) const;
+		constexpr Array<Array<value_type, Allocator>> chunk(size_type n) const&;
+
+		/// @brief 指定した個数の要素を持つ配列のグループに分割します。最後のグループの要素数は n 個未満になることがあります。
+		/// @param n 1 つのグループが持つ要素数
+		/// @return 元のアロケータの型と状態を各内側配列に引き継いだグループ
+		[[nodiscard]]
+		constexpr Array<Array<value_type, Allocator>> chunk(size_type n) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1703,7 +1712,14 @@ namespace s3d
 		/// @remark group が要素数より大きい場合、空のグループは作られず、返されるグループ数は要素数になります。
 		/// @return 元のアロケータの型と状態を各内側配列に引き継いだグループ
 		[[nodiscard]]
-		constexpr Array<Array<value_type, Allocator>> in_groups(size_type group) const;
+		constexpr Array<Array<value_type, Allocator>> in_groups(size_type group) const&;
+
+		/// @brief 要素を指定したグループ数に分割します。
+		/// @param group グループ数
+		/// @remark group が要素数より大きい場合、空のグループは作られず、返されるグループ数は要素数になります。
+		/// @return 元のアロケータの型と状態を各内側配列に引き継いだグループ
+		[[nodiscard]]
+		constexpr Array<Array<value_type, Allocator>> in_groups(size_type group) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2663,9 +2679,10 @@ namespace s3d
 		/// @brief 関数を用いて配列を生成します。
 		/// @param size 生成する配列の要素数
 		/// @param generator 生成に使用する関数
+		/// @param alloc アロケータ
 		/// @return 生成した配列
 		[[nodiscard]]
-		static constexpr Array Generate(size_type size, FunctionRef<value_type()> generator);
+		static constexpr Array Generate(size_type size, FunctionRef<value_type()> generator, const Allocator& alloc = Allocator{});
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2676,9 +2693,10 @@ namespace s3d
 		/// @brief インデックスと関数を用いて配列を生成します。
 		/// @param size 生成する配列の要素数
 		/// @param generator 生成に使用する関数
+		/// @param alloc アロケータ
 		/// @return 生成した配列
 		[[nodiscard]]
-		static constexpr Array IndexedGenerate(size_type size, FunctionRef<value_type(size_t)> generator);
+		static constexpr Array IndexedGenerate(size_type size, FunctionRef<value_type(size_t)> generator, const Allocator& alloc = Allocator{});
 
 		////////////////////////////////////////////////////////////////
 		//

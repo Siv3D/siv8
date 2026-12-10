@@ -106,15 +106,16 @@ namespace s3d
 		: m_container(std::from_range, std::forward<Range>(range), alloc) {}
 
 	template <class Type, class Allocator>
-	constexpr Array<Type, Allocator>::Array(const size_type size, Arg::generator_<FunctionRef<value_type()>> generator)
-		: Array(Generate(size, *generator)) {}
+	constexpr Array<Type, Allocator>::Array(const size_type size, Arg::generator_<FunctionRef<value_type()>> generator, const Allocator& alloc)
+		: Array(Generate(size, *generator, alloc)) {}
 
 	template <class Type, class Allocator>
-	constexpr Array<Type, Allocator>::Array(const size_type size, Arg::generator_<FunctionRef<value_type(size_t)>> generator)
-		: Array(IndexedGenerate(size, *generator)) {}
+	constexpr Array<Type, Allocator>::Array(const size_type size, Arg::generator_<FunctionRef<value_type(size_t)>> generator, const Allocator& alloc)
+		: Array(IndexedGenerate(size, *generator, alloc)) {}
 
 	template <class Type, class Allocator>
-	constexpr Array<Type, Allocator>::Array(const Arg::reserve_<size_type> size)
+	constexpr Array<Type, Allocator>::Array(const Arg::reserve_<size_type> size, const Allocator& alloc)
+		: m_container(alloc)
 	{
 		m_container.reserve(*size);
 	}
@@ -1296,7 +1297,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Type, class Allocator>
-	constexpr Array<Array<typename Array<Type, Allocator>::value_type, Allocator>> Array<Type, Allocator>::chunk(const size_type n) const
+	constexpr Array<Array<typename Array<Type, Allocator>::value_type, Allocator>> Array<Type, Allocator>::chunk(const size_type n) const&
 	{
 		Array<Array<value_type, Allocator>> result;
 
@@ -1314,6 +1315,33 @@ namespace s3d
 			const size_type index = i * n;
 			const size_type len = (((s - index) < n) ? (s - index) : n); // 最後だけ短く
 			result.push_back(slice(index, len));
+		}
+
+		return result;
+	}
+
+	template <class Type, class Allocator>
+	constexpr Array<Array<typename Array<Type, Allocator>::value_type, Allocator>> Array<Type, Allocator>::chunk(const size_type n) &&
+	{
+		Array<Array<value_type, Allocator>> result;
+
+		if (n == 0)
+		{
+			return result;
+		}
+
+		const size_type s = size();
+		const size_type chunkCount = ((s / n) + static_cast<size_type>((s % n) != 0));
+		result.reserve(chunkCount);
+
+		for (size_type i = 0; i < chunkCount; ++i)
+		{
+			const size_type index = i * n;
+			const size_type len = (((s - index) < n) ? (s - index) : n);
+			result.emplace_back(
+				std::make_move_iterator(m_container.begin() + index),
+				std::make_move_iterator(m_container.begin() + index + len),
+				m_container.get_allocator());
 		}
 
 		return result;
@@ -1727,7 +1755,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Type, class Allocator>
-	constexpr Array<Array<typename Array<Type, Allocator>::value_type, Allocator>> Array<Type, Allocator>::in_groups(const size_type group) const
+	constexpr Array<Array<typename Array<Type, Allocator>::value_type, Allocator>> Array<Type, Allocator>::in_groups(const size_type group) const&
 	{
 		Array<Array<value_type, Allocator>> result;
 
@@ -1753,6 +1781,37 @@ namespace s3d
 		{
 			const size_type length = div + (i < mod ? 1 : 0);
 			result.emplace_back(slice(index, length));
+			index += length;
+		}
+
+		return result;
+	}
+
+	template <class Type, class Allocator>
+	constexpr Array<Array<typename Array<Type, Allocator>::value_type, Allocator>> Array<Type, Allocator>::in_groups(const size_type group) &&
+	{
+		Array<Array<value_type, Allocator>> result;
+
+		if ((group == 0) || empty())
+		{
+			return result;
+		}
+
+		const size_type s = size();
+		const size_type g = ((group < s) ? group : s);
+		result.reserve(g);
+
+		const size_type div = s / g;
+		const size_type mod = s % g;
+
+		size_type index = 0;
+		for (size_type i = 0; i < g; ++i)
+		{
+			const size_type length = div + (i < mod ? 1 : 0);
+			result.emplace_back(
+				std::make_move_iterator(m_container.begin() + index),
+				std::make_move_iterator(m_container.begin() + index + length),
+				m_container.get_allocator());
 			index += length;
 		}
 
@@ -2800,9 +2859,9 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Type, class Allocator>
-	constexpr Array<Type, Allocator> Array<Type, Allocator>::Generate(const size_type size, FunctionRef<value_type()> generator)
+	constexpr Array<Type, Allocator> Array<Type, Allocator>::Generate(const size_type size, FunctionRef<value_type()> generator, const Allocator& alloc)
 	{
-		Array result(Arg::reserve = size);
+		Array result(Arg::reserve = size, alloc);
 
 		for (size_type i = 0; i < size; ++i)
 		{
@@ -2819,9 +2878,9 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Type, class Allocator>
-	constexpr Array<Type, Allocator> Array<Type, Allocator>::IndexedGenerate(const size_type size, FunctionRef<value_type(size_t)> generator)
+	constexpr Array<Type, Allocator> Array<Type, Allocator>::IndexedGenerate(const size_type size, FunctionRef<value_type(size_t)> generator, const Allocator& alloc)
 	{
-		Array result(Arg::reserve = size);
+		Array result(Arg::reserve = size, alloc);
 
 		for (size_type i = 0; i < size; ++i)
 		{

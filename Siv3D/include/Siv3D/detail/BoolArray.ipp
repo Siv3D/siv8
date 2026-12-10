@@ -380,21 +380,25 @@ namespace s3d
 		/// @brief ジェネレータ関数を使って配列を作成します。
 		/// @param size 作成する配列の要素数
 		/// @param generator ジェネレータ関数
+		/// @param alloc アロケータ
 		[[nodiscard]]
-		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type()>> generator)
-			: Array(Generate(size, *generator)) {}
+		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type()>> generator, const Allocator& alloc = Allocator{})
+			: Array(Generate(size, *generator, alloc)) {}
 
 		/// @brief インデックス指定ジェネレータ関数を使って配列を作成します。
 		/// @param size 作成する配列の要素数
 		/// @param generator インデックス指定ジェネレータ関数
+		/// @param alloc アロケータ
 		[[nodiscard]]
-		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type(size_t)>> generator)
-			: Array(IndexedGenerate(size, *generator)) {}
+		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type(size_t)>> generator, const Allocator& alloc = Allocator{})
+			: Array(IndexedGenerate(size, *generator, alloc)) {}
 
 		/// @brief 空の配列を作成し、`reserve()` します。
 		/// @param size `reserve()` するサイズ
+		/// @param alloc アロケータ
 		[[nodiscard]]
-		explicit constexpr Array(Arg::reserve_<size_type> size)
+		explicit constexpr Array(Arg::reserve_<size_type> size, const Allocator& alloc = Allocator{})
+			: m_container(alloc)
 		{
 			m_container.reserve(*size);
 		}
@@ -2524,7 +2528,7 @@ namespace s3d
 		/// @param sep 要素の間に挿入する文字列
 		/// @return 生成された文字列
 		[[nodiscard]]
-		constexpr String join(const StringView sep = U", ") const
+		String join(const StringView sep = U", ") const
 		{
 			return join(sep, U"", U"");
 		}
@@ -2535,7 +2539,7 @@ namespace s3d
 		/// @param end 末尾に挿入する文字列
 		/// @return 生成された文字列
 		[[nodiscard]]
-		constexpr String join(const StringView sep, const StringView begin, const StringView end) const
+		String join(const StringView sep, const StringView begin, const StringView end) const
 		{
 			const size_t n = m_container.size();
 			const size_t sepCount = (n > 1 ? (n - 1) : 0);
@@ -3892,11 +3896,12 @@ namespace s3d
 		/// @brief 関数を用いて配列を生成します。
 		/// @param size 生成する配列の要素数
 		/// @param generator 生成に使用する関数
+		/// @param alloc アロケータ
 		/// @return 生成した配列
 		[[nodiscard]]
-		static constexpr Array Generate(size_type size, FunctionRef<value_type()> generator)
+		static constexpr Array Generate(size_type size, FunctionRef<value_type()> generator, const Allocator& alloc = Allocator{})
 		{
-			Array result(Arg::reserve = size);
+			Array result(Arg::reserve = size, alloc);
 
 			for (size_type i = 0; i < size; ++i)
 			{
@@ -3915,15 +3920,16 @@ namespace s3d
 		/// @brief インデックスと関数を用いて配列を生成します。
 		/// @param size 生成する配列の要素数
 		/// @param generator 生成に使用する関数
+		/// @param alloc アロケータ
 		/// @return 生成した配列
 		[[nodiscard]]
-		static constexpr Array IndexedGenerate(size_type size, FunctionRef<value_type(size_t)> indexedGenerator)
+		static constexpr Array IndexedGenerate(size_type size, FunctionRef<value_type(size_t)> generator, const Allocator& alloc = Allocator{})
 		{
-			Array result(Arg::reserve = size);
+			Array result(Arg::reserve = size, alloc);
 
 			for (size_type i = 0; i < size; ++i)
 			{
-				result.m_container.push_back(indexedGenerator(i));
+				result.m_container.push_back(generator(i));
 			}
 
 			return result;
