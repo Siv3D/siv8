@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <memory>
 
 namespace s3d
 {
@@ -35,6 +36,33 @@ namespace s3d
 
 		[[noreturn]]
 		void ThrowArrayRotateMiddleOutOfRange();
+
+		// Shifting must preserve the effects of constructing the retained elements with their allocator.
+		template <class Type, class Allocator>
+		inline constexpr bool ArrayCanShiftInPlace = (std::same_as<Allocator, std::allocator<Type>>
+			&& std::is_trivially_copyable_v<Type> && std::is_trivially_move_constructible_v<Type>
+			&& std::is_trivially_move_assignable_v<Type>);
+
+		// Moving a default-deleter unique_ptr transfers the same owned pointer in either path.
+		template <class Type>
+		inline constexpr bool ArrayCanShiftInPlace<std::unique_ptr<Type>, std::allocator<std::unique_ptr<Type>>> =
+			(std::is_pointer_v<typename std::unique_ptr<Type>::pointer>
+				&& std::is_trivially_move_constructible_v<std::default_delete<Type>>
+				&& std::is_trivially_move_assignable_v<std::default_delete<Type>>);
+
+		template <class Type, class Allocator>
+		[[nodiscard]]
+		constexpr auto ArrayMoveOrCopyBegin(std::vector<Type, Allocator>& source) noexcept
+		{
+			if constexpr (std::is_move_constructible_v<Type> || (not std::is_copy_constructible_v<Type>))
+			{
+				return std::make_move_iterator(source.begin());
+			}
+			else
+			{
+				return source.cbegin();
+			}
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -880,7 +908,7 @@ namespace s3d
 	constexpr typename Array<Type, Allocator>::size_type Array<Type, Allocator>::erase_all_if(Fty f)
 		requires std::predicate<Fty&, const value_type&>
 	{
-		return std::erase_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
+		return std::erase_if(m_container, std::ref(f));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1338,10 +1366,8 @@ namespace s3d
 		{
 			const size_type index = i * n;
 			const size_type len = (((s - index) < n) ? (s - index) : n);
-			result.emplace_back(
-				std::make_move_iterator(m_container.begin() + index),
-				std::make_move_iterator(m_container.begin() + index + len),
-				m_container.get_allocator());
+			const auto first = (detail::ArrayMoveOrCopyBegin(m_container) + index);
+			result.emplace_back(first, (first + len), m_container.get_allocator());
 		}
 
 		return result;
@@ -1808,10 +1834,8 @@ namespace s3d
 		for (size_type i = 0; i < g; ++i)
 		{
 			const size_type length = div + (i < mod ? 1 : 0);
-			result.emplace_back(
-				std::make_move_iterator(m_container.begin() + index),
-				std::make_move_iterator(m_container.begin() + index + length),
-				m_container.get_allocator());
+			const auto first = (detail::ArrayMoveOrCopyBegin(m_container) + index);
+			result.emplace_back(first, (first + length), m_container.get_allocator());
 			index += length;
 		}
 
@@ -2260,7 +2284,7 @@ namespace s3d
 			detail::ThrowArraySliceIndexOutOfRange();
 		}
 
-		if constexpr (std::is_move_assignable_v<value_type>)
+		if constexpr (detail::ArrayCanShiftInPlace<value_type, Allocator>)
 		{
 			m_container.erase((m_container.begin() + index + length), m_container.end());
 			m_container.erase(m_container.begin(), (m_container.begin() + index));
@@ -2268,7 +2292,8 @@ namespace s3d
 		}
 		else
 		{
-			return Array(std::make_move_iterator(m_container.begin() + index), std::make_move_iterator(m_container.begin() + index + length), m_container.get_allocator());
+			const auto first = (detail::ArrayMoveOrCopyBegin(m_container) + index);
+			return Array(first, (first + length), m_container.get_allocator());
 		}
 	}
 
@@ -2559,19 +2584,7 @@ namespace s3d
 	constexpr Array<Type, Allocator> Array<Type, Allocator>::tail(const size_type n) &&
 	{
 		const auto k = Min(n, m_container.size());
-
-		if constexpr (std::is_move_assignable_v<value_type>)
-		{
-			m_container.erase(m_container.begin(), (m_container.end() - k));
-			return std::move(*this);
-		}
-		else
-		{
-			return Array(
-				std::make_move_iterator(m_container.end() - k),
-				std::make_move_iterator(m_container.end()),
-				m_container.get_allocator());
-		}
+		return std::move(*this).slice((m_container.size() - k), k);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -2825,7 +2838,7 @@ namespace s3d
 	constexpr Array<Type, Allocator> Array<Type, Allocator>::without_if(Fty f) &&
 		requires std::predicate<Fty&, const value_type&>
 	{
-		std::erase_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
+		std::erase_if(m_container, std::ref(f));
 		return std::move(*this);
 	}
 

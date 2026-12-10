@@ -80,6 +80,14 @@ namespace s3d
 	constexpr Array<Type, Allocator> Array<Type, Allocator>::stable_uniqued() &&
 		requires detail::ArrayStableUniqueElement<value_type>
 	{
-		return std::move(stable_unique());
+		if constexpr (detail::ArrayCanShiftInPlace<value_type, Allocator>
+			&& std::is_trivially_copy_constructible_v<value_type> && std::permutable<iterator>)
+		{
+			return std::move(stable_unique());
+		}
+		else
+		{
+			return std::as_const(*this).stable_uniqued();
+		}
 	}
 }

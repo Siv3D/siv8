@@ -1376,7 +1376,7 @@ namespace s3d
 		constexpr size_type erase_all_if(Fty f)
 			requires std::predicate<Fty&, const value_type&>
 		{
-			return std::erase_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
+			return std::erase_if(m_container, std::ref(f));
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -3477,19 +3477,17 @@ namespace s3d
 		constexpr ResultType sum() const
 			requires (std::default_initializable<ResultType> && requires (ResultType& r, const value_type& v) { r += v; })
 		{
-			const isize trueCount = std::ranges::count(m_container, true);
-
 			if constexpr (std::is_arithmetic_v<ResultType>)
 			{
-				return static_cast<ResultType>(trueCount);
+				return static_cast<ResultType>(std::ranges::count(m_container, true));
 			}
 			else
 			{
 				ResultType result{};
 
-				for (isize i = 0; i < trueCount; ++i)
+				for (const auto& elem : m_container)
 				{
-					result += true;
+					result += elem;
 				}
 
 				return result;
@@ -3844,7 +3842,7 @@ namespace s3d
 		constexpr Array without_if(Fty f) &&
 			requires std::predicate<Fty&, const value_type&>
 		{
-			std::erase_if(m_container, detail::PassFunction(std::forward<Fty>(f)));
+			std::erase_if(m_container, std::ref(f));
 			return std::move(*this);
 		}
 

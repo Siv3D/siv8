@@ -10,7 +10,11 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <array>
+# include <memory_resource>
+# include <optional>
 # include <sstream>
+# include <tuple>
 
 namespace
 {
@@ -115,6 +119,49 @@ namespace
 		}
 	};
 
+	struct ArrayConstIdRecord
+	{
+		const int id;
+
+		friend bool operator ==(const ArrayConstIdRecord&, const ArrayConstIdRecord&) = default;
+
+		friend size_t hash_value(const ArrayConstIdRecord& v) noexcept
+		{
+			return static_cast<size_t>(v.id);
+		}
+	};
+
+	struct ArrayVoidAssignmentKey
+	{
+		int32 id;
+
+		explicit ArrayVoidAssignmentKey(const int32 value) noexcept : id(value) {}
+		ArrayVoidAssignmentKey(const ArrayVoidAssignmentKey&) = default;
+
+		void operator =(const ArrayVoidAssignmentKey& other) noexcept
+		{
+			id = other.id;
+		}
+
+		friend bool operator ==(const ArrayVoidAssignmentKey&, const ArrayVoidAssignmentKey&) = default;
+
+		friend size_t hash_value(const ArrayVoidAssignmentKey& key) noexcept
+		{
+			return static_cast<size_t>(key.id);
+		}
+	};
+
+	struct ArrayCopyOnly
+	{
+		int32 value;
+
+		explicit ArrayCopyOnly(const int32 v) noexcept : value(v) {}
+		ArrayCopyOnly(const ArrayCopyOnly&) = default;
+		ArrayCopyOnly(ArrayCopyOnly&&) = delete;
+		ArrayCopyOnly& operator =(const ArrayCopyOnly&) = default;
+		ArrayCopyOnly& operator =(ArrayCopyOnly&&) = delete;
+	};
+
 	struct BoolAccumulator
 	{
 		int32 count = 0;
@@ -126,10 +173,22 @@ namespace
 		}
 	};
 
+	struct BoolOrderAccumulator
+	{
+		String pattern;
+
+		BoolOrderAccumulator& operator +=(const bool v)
+		{
+			pattern.push_back(v ? U'T' : U'F');
+			return *this;
+		}
+	};
+
 	struct ArrayAllocationState
 	{
 		size_t allocations = 0;
 		size_t deallocations = 0;
+		size_t intConstructions = 0;
 	};
 
 	template <class T, bool Propagate = false, bool AlwaysEqual = false>
@@ -166,6 +225,16 @@ namespace
 				++state->deallocations;
 			}
 			std::allocator<T>{}.deallocate(ptr, n);
+		}
+
+		template <class... Args>
+		void construct(int32* ptr, Args&&... args)
+		{
+			std::construct_at(ptr, std::forward<Args>(args)...);
+			if (state)
+			{
+				++state->intConstructions;
+			}
 		}
 
 		// Ordinary copy construction intentionally resets state to verify select_on_container_copy_construction.
@@ -973,7 +1042,10 @@ TEST_CASE("Array.QueriesIterationAndFormatting")
 	CHECK((flags.sum()) == (isize{ 3 }));
 	CHECK((flags.sum<size_t>()) == (size_t{ 3 }));
 	CHECK((flags.sum<double>()) == (3.0));
-	CHECK((flags.sum<BoolAccumulator>().count) == (30));
+	CHECK((flags.sum<BoolAccumulator>().count) == (31));
+	CHECK((flags.sum<BoolOrderAccumulator>().pattern) == (U"TFTT"));
+	CHECK((Array<bool>{ false, true, false }.sum<BoolOrderAccumulator>().pattern) == (U"FTF"));
+	CHECK(Array<bool>{}.sum<BoolOrderAccumulator>().pattern.empty());
 
 	// Array<T>::sum<ResultType> & sumF Kahan summation precision
 	const Array<int32> bigInts{ 2'000'000'000, 2'000'000'000 };
@@ -1000,11 +1072,13 @@ TEST_CASE("Array.SlicingFilteringAndStorageReuse")
 	const auto* const storage = ptrs.data();
 	ptrs = std::move(ptrs).filter([](const auto& p) { return ((*p % 2) == 0); }); // {0, 2, 4}
 	CHECK((ptrs.data()) == (storage));
+	const auto* const lastPointee = ptrs.back().get();
 	ptrs = std::move(ptrs).slice(1, 2); // {2, 4}
 	CHECK((ptrs.data()) == (storage));
 	CHECK((*ptrs[0]) == (2));
 	ptrs = std::move(ptrs).tail(1); // {4}
 	CHECK((ptrs.data()) == (storage));
+	CHECK((ptrs[0].get()) == (lastPointee));
 	CHECK((*ptrs[0]) == (4));
 
 	Array<ArrayConstructOnly> constructOnly;
@@ -1017,6 +1091,89 @@ TEST_CASE("Array.SlicingFilteringAndStorageReuse")
 	constructOnly2.emplace_back(10);
 	constructOnly2.emplace_back(20);
 	CHECK((std::move(constructOnly2).tail(1).front().value) == (20));
+
+	for (const bool useTail : { false, true })
+	{
+		CAPTURE(useTail);
+		const auto keepSecond = [useTail](auto& rows)
+		{
+			return (useTail ? std::move(rows).tail(1) : std::move(rows).slice(1, 1));
+		};
+
+		int x = 1, y = 2;
+		Array<std::tuple<int&>> rows{ std::tie(x), std::tie(y) };
+		const auto result = keepSecond(rows);
+		CHECK((x) == (1));
+		CHECK((y) == (2));
+		REQUIRE((result.size()) == (size_t{ 1 }));
+		CHECK((std::addressof(std::get<0>(result[0]))) == (std::addressof(y)));
+
+		int first = 3, second = 7;
+		Array<std::optional<std::tuple<int&>>> wrapped{ std::tie(first), std::tie(second) };
+		const auto selected = keepSecond(wrapped);
+		REQUIRE((selected.size()) == (size_t{ 1 }));
+		REQUIRE(selected[0].has_value());
+		CHECK((std::addressof(std::get<0>(*selected[0]))) == (std::addressof(second)));
+		CHECK((first) == (3));
+		CHECK((second) == (7));
+
+		std::default_delete<int> firstDeleter, secondDeleter;
+		Array<std::unique_ptr<int, std::default_delete<int>&>> owners;
+		owners.emplace_back(nullptr, firstDeleter);
+		owners.emplace_back(nullptr, secondDeleter);
+		const auto keptOwner = keepSecond(owners);
+		REQUIRE((keptOwner.size()) == (size_t{ 1 }));
+		CHECK((std::addressof(keptOwner[0].get_deleter())) == (&secondDeleter));
+
+		std::pmr::monotonic_buffer_resource firstResource, secondResource;
+		Array<std::pmr::string> strings;
+		strings.emplace_back("a", &firstResource);
+		strings.emplace_back(256, 'b', &secondResource);
+		const auto keptString = keepSecond(strings);
+		REQUIRE((keptString.size()) == (size_t{ 1 }));
+		CHECK((keptString[0].get_allocator().resource()) == (&secondResource));
+		CHECK((keptString[0]) == (std::pmr::string(256, 'b')));
+
+		Array<std::array<float, 4096>> frames(2);
+		frames[1].back() = 7.0f;
+		const auto keptFrame = keepSecond(frames);
+		REQUIRE((keptFrame.size()) == (size_t{ 1 }));
+		CHECK((keptFrame[0].back()) == (7.0f));
+
+		ArrayAllocationState state;
+		using TrackedInts = Array<int32, ArrayTestAllocator<int32>>;
+		TrackedInts tracked({ 10, 20 }, ArrayTestAllocator<int32>{ &state });
+		state.intConstructions = 0;
+		const auto kept = keepSecond(tracked);
+		CHECK((kept) == (TrackedInts{ 20 }));
+		CHECK((state.intConstructions) == (size_t{ 1 }));
+	}
+	{
+		int x = 1, y = 2;
+		Array<std::pair<int&, int>> rows;
+		rows.emplace_back(x, 10);
+		rows.emplace_back(y, 20);
+		const auto result = std::move(rows).slice(1, 1);
+		CHECK((x) == (1));
+		CHECK((y) == (2));
+		REQUIRE((result.size()) == (size_t{ 1 }));
+		CHECK((std::addressof(result[0].first)) == (std::addressof(y)));
+		CHECK((result[0].second) == (20));
+	}
+
+	const auto checkMoveOnlyPredicate = []<class T>(Array<T> values, const T target, const Array<T>& expected)
+	{
+		const auto matching = [target]()
+		{
+			return [owned = std::make_unique<T>(target)](const T v) { return (v == *owned); };
+		};
+		const auto removed = (values.size() - expected.size());
+		CHECK((Array{ values }.without_if(matching())) == (expected));
+		CHECK((values.erase_all_if(matching())) == (removed));
+		CHECK((values) == (expected));
+	};
+	checkMoveOnlyPredicate(Array<bool>{ true, false, true }, true, Array<bool>{ false });
+	checkMoveOnlyPredicate(Array<int32>{ 1, 2, 3, 2 }, 2, Array<int32>{ 1, 3 });
 }
 
 TEST_CASE("Array.OrderUniqueGroupingAndMemberPointers")
@@ -1077,6 +1234,39 @@ TEST_CASE("Array.OrderUniqueGroupingAndMemberPointers")
 	CHECK((Array<ArrayAdlHash>{ { 2 }, { 1 }, { 2 } }.stable_unique().map(&ArrayAdlHash::value)) == (Array<int32>{ 2, 1 }));
 	CHECK_THROWS_AS((void)(Array<ArrayThrowingEquality>{ { 1 }, { 1 } }.uniqued_consecutive()), std::runtime_error);
 
+	Array<ArrayVoidAssignmentKey> keys;
+	for (const int32 id : { 2, 1, 2 }) { keys.emplace_back(id); }
+	CHECK((std::move(keys).stable_uniqued().map(&ArrayVoidAssignmentKey::id)) == (Array<int32>{ 2, 1 }));
+
+	{
+		std::pmr::monotonic_buffer_resource resource;
+		Array<std::pmr::string> words;
+		for (const auto word : { "x", "x", "y" }) { words.emplace_back(word, &resource); }
+		const auto expected = words.stable_uniqued();
+		const auto actual = std::move(words).stable_uniqued();
+		REQUIRE((actual) == (expected));
+		REQUIRE((actual.size()) == (size_t{ 2 }));
+		CHECK((actual[1].get_allocator()) == (expected[1].get_allocator()));
+	}
+
+	// Non-assignable element type on rvalue stable_uniqued() preserves order and allocator.
+	{
+		Array<ArrayConstIdRecord> constIdRecords{ { 2 }, { 1 }, { 2 } };
+		const auto uniqueRecords = std::move(constIdRecords).stable_uniqued();
+		REQUIRE((uniqueRecords.size()) == (size_t{ 2 }));
+		CHECK((uniqueRecords[0].id) == (2));
+		CHECK((uniqueRecords[1].id) == (1));
+
+		ArrayAllocationState allocState;
+		using ConstIdAllocArray = Array<ArrayConstIdRecord, ArrayTestAllocator<ArrayConstIdRecord>>;
+		ConstIdAllocArray allocRecords({ { 2 }, { 1 }, { 2 } }, ArrayTestAllocator<ArrayConstIdRecord>{ &allocState });
+		const auto uniqueAllocRecords = std::move(allocRecords).stable_uniqued();
+		CHECK((uniqueAllocRecords.get_allocator().state) == (&allocState));
+		REQUIRE((uniqueAllocRecords.size()) == (size_t{ 2 }));
+		CHECK((uniqueAllocRecords[0].id) == (2));
+		CHECK((uniqueAllocRecords[1].id) == (1));
+	}
+
 	// All 5 Array<bool> unique patterns
 	CHECK(Array<bool>{}.sort_and_unique().empty());
 	CHECK(Array<bool>{}.stable_uniqued().empty());
@@ -1116,6 +1306,27 @@ TEST_CASE("Array.OrderUniqueGroupingAndMemberPointers")
 	const auto roundTripped = std::move(moveGroups).flatten();
 	REQUIRE((roundTripped.size()) == (size_t{ 5 }));
 	CHECK((*roundTripped[4]) == (14));
+
+	// Copy-only (move constructor deleted) chunk() && and in_groups() && with allocator propagation
+	{
+		ArrayAllocationState state;
+		const ArrayTestAllocator<ArrayCopyOnly> alloc{ &state };
+		using Items = Array<ArrayCopyOnly, ArrayTestAllocator<ArrayCopyOnly>>;
+		const Items source({ ArrayCopyOnly{ 1 }, ArrayCopyOnly{ 2 }, ArrayCopyOnly{ 3 }, ArrayCopyOnly{ 4 }, ArrayCopyOnly{ 5 } }, alloc);
+		const auto usesSourceAllocator = [&](const Items& group) { return (group.get_allocator() == alloc); };
+		const auto chunks = Items(source, alloc).chunk(2);
+		REQUIRE((chunks.size()) == (size_t{ 3 }));
+		CHECK(chunks.all(usesSourceAllocator));
+		CHECK((chunks[0].map(&ArrayCopyOnly::value)) == (Array<int32>{ 1, 2 }));
+		CHECK((chunks[1].map(&ArrayCopyOnly::value)) == (Array<int32>{ 3, 4 }));
+		CHECK((chunks[2].map(&ArrayCopyOnly::value)) == (Array<int32>{ 5 }));
+
+		const auto groups = Items(source, alloc).in_groups(2);
+		REQUIRE((groups.size()) == (size_t{ 2 }));
+		CHECK(groups.all(usesSourceAllocator));
+		CHECK((groups[0].map(&ArrayCopyOnly::value)) == (Array<int32>{ 1, 2, 3 }));
+		CHECK((groups[1].map(&ArrayCopyOnly::value)) == (Array<int32>{ 4, 5 }));
+	}
 
 	// Member data pointers & member function pointers across callables
 	Array<ArrayTestRecord> recs{ { 1, true }, { 2, false }, { 3, true } };
