@@ -194,6 +194,18 @@ APACHE_2_LICENSE
 },
 
 {
+R"-(Basis Universal™ (bc7f))-",
+R"-(Basis Universal™ Supercompressed GPU Texture Compression Library
+Copyright © 2016–2026 Binomial LLC.
+All rights reserved except as granted under the Apache 2.0 license.
+"Basis Universal" is a trademark of Binomial LLC.
+
+BC7 encoder source copyright (C) 2019–2026 Binomial LLC.
+Modified for Siv3D.)-",
+APACHE_2_LICENSE
+},
+
+{
 R"-(CoreRT)-",
 R"-(Copyright (c) .NET Foundation and Contributors)-",
 MIT_LICENSE

@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/IImageEncoder.hpp>
+# include <Siv3D/BC7Preset.hpp>
 
 namespace s3d
 {	
@@ -149,9 +150,34 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 速度優先 (`BC7Preset::PreferSpeed`) で画像を BC7 形式の DDS に圧縮して書き出します。
+		/// @param image エンコードする画像
+		/// @param writer 書き出し先
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return 書き出しに成功した場合は true, それ以外の場合は false
 		bool encodeBC7(const Image& image, IWriter& writer, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
+		/// @brief 指定したプリセットで画像を BC7 形式の DDS に圧縮して書き出します。
+		/// @param image エンコードする画像
+		/// @param writer 書き出し先
+		/// @param preset BC7 圧縮のプリセット
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return 書き出しに成功した場合は true, それ以外の場合は false
+		bool encodeBC7(const Image& image, IWriter& writer, BC7Preset preset, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
+
+		/// @brief 速度優先 (`BC7Preset::PreferSpeed`) で画像を BC7 形式の DDS に圧縮します。
+		/// @param image エンコードする画像
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return DDS データ。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encodeBC7(const Image& image, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
+
+		/// @brief 指定したプリセットで画像を BC7 形式の DDS に圧縮します。
+		/// @param image エンコードする画像
+		/// @param preset BC7 圧縮のプリセット
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return DDS データ。失敗した場合は空の Blob
+		[[nodiscard]]
+		Blob encodeBC7(const Image& image, BC7Preset preset, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 	};
 }

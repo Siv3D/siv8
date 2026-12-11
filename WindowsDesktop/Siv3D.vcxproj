@@ -48,6 +48,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Base64Value.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BasicCamera2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BatteryChargeStatus.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\BC7Preset.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BCnData.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Bezier.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Bezier2.hpp" />
@@ -1332,6 +1333,7 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\zlib\zconf.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\zlib\zlib.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7decomp.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\bc7f\bc7f.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7enc.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\dds_defs.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\ert.h" />
@@ -2136,6 +2138,9 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\absl\random\discrete_distribution.cc" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\absl\random\gaussian_distribution.cc" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7decomp.cpp" />
+    <ClCompile Include="..\Siv3D\src\ThirdParty\bc7f\bc7f.cpp">
+      <WarningLevel>Level3</WarningLevel>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7enc.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\ert.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\rdo_bc_encoder.cpp" />

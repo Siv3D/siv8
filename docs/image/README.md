@@ -87,3 +87,25 @@ opt-in benchmark は以前の全体 fill / 行コピーを比較用に残し、�
 保存する場合は `/tmp/siv8-image-view-benchmark.log` などを明示してリダイレクトする。
 ハードウェア依存の時間を correctness の合否条件にしない。
 Windows の実行・最適化設定は [開発ガイド](../development/README.md#build-and-test) に従う。
+
+## BC7 圧縮
+
+`encodeBC7()` の既定は `BC7Preset::PreferSpeed`。採用時の Apple M2 Release 計測では、8 素材の DDS 出力が
+`PreferQuality` 比でミップなし 7〜27 倍、ミップあり 6〜16 倍速かった。従来の出力を使う場合は `PreferQuality` を指定する。
+
+速度優先では、全画素が不透明な 4×4 ブロックでモード 6 の P-bit を固定して α=255 を保つ。
+α が 255 未満の画素があれば P-bit を最適化し、影や輪郭の階調を保つ。採用時の比較では、速度優先は
+`siv3d-kun.png` の α テスト（しきい値 128）で原画と判定が異なる画素を 132 から 25 に減らした。
+`windmill.png` の輝度 PSNR は品質優先が 47.99 dB、速度優先が 44.10 dB だった。
+[bc7f の手法](https://richg42.blogspot.com/2026/12/bc7-encoding-search-problem-solved-with.html)・[更新手順](../development/third-party.md#basis-universal-bc7f)
+
+同梱の 2 画像でミップ有無の所要時間とベースレベルの画質を再測定するには、Release で
+[BCnEncoder.benchmark.presets](../../Test/Test_BCnEncoder.cpp) を実行する。
+
+```sh
+CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=BCnEncoder.benchmark.presets'
+```
+
+```powershell
+./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=BCnEncoder.benchmark.presets'
+```

@@ -1407,6 +1407,7 @@
 ////# include <Siv3D/ImageFormat/TIFFEncoder.hpp>
 
 // BCn 画像 | BCn image
+# include <Siv3D/BC7Preset.hpp>
 # include <Siv3D/BCnData.hpp>
 # include <Siv3D/ImageFormat/BCnDecoder.hpp>
 # include <Siv3D/ImageFormat/BCnEncoder.hpp>

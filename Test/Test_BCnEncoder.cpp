@@ -8,6 +8,12 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <algorithm>
+# include <array>
+# include <chrono>
+# include <cmath>
+# include <iostream>
+# include <limits>
 
 namespace
 {
@@ -119,6 +125,171 @@ TEST_CASE("BCnEncoder.short_write")
 			for (int64 block = 1; block <= blocks; ++block)
 			{
 				checkShortWrite(bc.headerBytes + block * bc.blockBytes - 1);
+			}
+		}
+	}
+}
+
+TEST_CASE("BCnEncoder.bc7_presets")
+{
+	const BCnEncoder encoder;
+	const BCnDecoder decoder;
+	const Image source{ Size{ 12, 4 }, Arg::generator = [](const int32 x, const int32 y)
+		{
+			if (x < 4) // Opaque ramp sensitive to mode 6 endpoint parity.
+			{
+				return Color{ (12 + 2 * x + 8 * y) };
+			}
+			if (x < 8) // Only the last pixel in this block has alpha below 255.
+			{
+				return (((x == 7) && (y == 3)) ? Color::Zero() : Color{ 64, 128, 192 });
+			}
+			const int32 level = (20 + (x - 8) + 4 * y);
+			return Color{ level, level }; // Exactly representable translucent ramp.
+		} };
+
+	const Blob defaultBase = encoder.encodeBC7(source, GenerateMipmaps::No);
+	constexpr size_t HeaderBytes = (DDSHeaderBytes + DX10HeaderBytes);
+	for (const auto preset : { BC7Preset::PreferSpeed, BC7Preset::PreferQuality })
+	{
+		CAPTURE(FromEnum(preset));
+		const Blob base = encoder.encodeBC7(source, preset, GenerateMipmaps::No);
+		REQUIRE(base.size() == (HeaderBytes + 3 * 16));
+		const Blob chain = encoder.encodeBC7(source, preset);
+		MemoryWriter writer;
+		REQUIRE(encoder.encodeBC7(source, writer, preset));
+		CHECK(writer.getBlob() == chain);
+
+		const BCnData native = decoder.decodeNative(std::make_unique<MemoryViewReader>(chain.data(), chain.size()), false);
+		REQUIRE(native.format == TextureFormat::BC7_RGBA_Unorm);
+		REQUIRE(native.size == source.size());
+		REQUIRE(native.textures.size() == 4); // 12x4 -> 6x2 -> 3x1 -> 1x1.
+		CHECK(native.textures[0] == base.slice(HeaderBytes));
+		const Image mip = ImageProcessing::Resize(source, Size{ 6, 2 });
+		const Image padded{ Size{ 8, 4 }, Arg::generator = [&](const int32 x, const int32 y)
+			{
+				return mip[Min(y, 1)][Min(x, 5)];
+			} };
+		CHECK(native.textures[1] == encoder.encodeBC7(padded, preset, GenerateMipmaps::No).slice(HeaderBytes));
+
+		const Image decoded = decoder.decode(std::make_unique<MemoryViewReader>(base.data(), base.size()), {}, PremultiplyAlpha::No);
+		REQUIRE(decoded.size() == source.size());
+		CHECK(decoded[3][7] == Color::Zero());
+		CHECK(decoded[3][6].a >= 254);
+		for (int32 y = 0; y < 4; ++y)
+		{
+			for (int32 x = 8; x < 12; ++x)
+			{
+				CHECK(decoded[y][x] == source[y][x]);
+			}
+		}
+		if (preset == BC7Preset::PreferSpeed)
+		{
+			CHECK(base == defaultBase);
+			CHECK(chain == encoder.encodeBC7(source));
+			for (int32 y = 0; y < 4; ++y)
+			{
+				for (int32 x = 0; x < 4; ++x)
+				{
+					CHECK(decoded[y][x].a == 255);
+				}
+			}
+		}
+		else
+		{
+			CHECK(base != defaultBase);
+		}
+	}
+}
+
+TEST_CASE("BCnEncoder.bc7_preset_write_failures")
+{
+	const BCnEncoder encoder;
+	const Image misaligned{ 6, 4, Palette::White };
+	const Image valid{ 4, 4, Palette::White };
+	for (const auto preset : { BC7Preset::PreferSpeed, BC7Preset::PreferQuality })
+	{
+		CAPTURE(FromEnum(preset));
+		BoundedWriter rejected{ 0 };
+		CHECK_FALSE(encoder.encodeBC7(misaligned, rejected, preset));
+		CHECK(rejected.shortWrites == 0);
+		CHECK_FALSE(encoder.encodeBC7(misaligned, preset));
+
+		BoundedWriter partialBlock{ DDSHeaderBytes + DX10HeaderBytes + 15 };
+		CHECK_FALSE(encoder.encodeBC7(valid, partialBlock, preset, GenerateMipmaps::No));
+		CHECK(partialBlock.shortWrites == 1);
+	}
+}
+
+namespace
+{
+	void PrintBaseQuality(const Image& source, const Image& decoded, const bool sprite)
+	{
+		const auto onWhite = [](const Color pixel)
+		{
+			const int white = (255 - pixel.a); // RGB is already premultiplied.
+			return Vec3{ Min(255, pixel.r + white), Min(255, pixel.g + white), Min(255, pixel.b + white) };
+		};
+		double squaredError = 0.0;
+		size_t maskFlips = 0;
+		for (size_t i = 0; i < source.pixelCount(); ++i)
+		{
+			const Color a = source.data()[i], b = decoded.data()[i];
+			if (sprite)
+			{
+				squaredError += onWhite(a).distanceFromSq(onWhite(b));
+				maskFlips += ((a.a >= 128) != (b.a >= 128));
+			}
+			else
+			{
+				const double delta = (0.2126 * (a.r - b.r) + 0.7152 * (a.g - b.g) + 0.0722 * (a.b - b.b));
+				squaredError += (delta * delta);
+			}
+		}
+		const size_t samples = (source.pixelCount() * (sprite ? 3 : 1));
+		const double psnr = (squaredError == 0.0) ? std::numeric_limits<double>::infinity()
+			: (10.0 * std::log10(255.0 * 255.0 * static_cast<double>(samples) / squaredError));
+		std::cout << (sprite ? " base_white_rgb_psnr_dB=" : " base_y709_psnr_dB=") << psnr;
+		if (sprite)
+		{
+			std::cout << " base_alpha128_flips=" << maskFlips;
+		}
+	}
+}
+
+TEST_CASE("BCnEncoder.benchmark.presets", "[.benchmark]")
+{
+	using Clock = std::chrono::steady_clock;
+	const BCnEncoder encoder;
+	for (const bool sprite : { false, true })
+	{
+		const FilePathView path = sprite ? U"example/siv3d-kun.png" : U"example/windmill.png";
+		const Image source = PNGDecoder{}.decode(path, PremultiplyAlpha::Yes);
+		REQUIRE(source);
+		for (const BC7Preset preset : { BC7Preset::PreferSpeed, BC7Preset::PreferQuality })
+		{
+			for (const GenerateMipmaps mips : { GenerateMipmaps::No, GenerateMipmaps::Yes })
+			{
+				const Blob warmup = encoder.encodeBC7(source, preset, mips);
+				REQUIRE(warmup);
+				std::array<double, 5> times;
+				for (double& ms : times)
+				{
+					const auto start = Clock::now();
+					const Blob dds = encoder.encodeBC7(source, preset, mips);
+					ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+					REQUIRE(dds.size() == warmup.size());
+				}
+				std::ranges::sort(times);
+				std::cout << path.toUTF8() << ' ' << (preset == BC7Preset::PreferSpeed ? "PreferSpeed" : "PreferQuality")
+					<< " mips=" << mips.getBool() << " median_ms=" << times[times.size() / 2];
+				if (not mips)
+				{
+					const Image decoded = BCnDecoder{}.decode(std::make_unique<MemoryViewReader>(warmup.data(), warmup.size()), {}, PremultiplyAlpha::No);
+					REQUIRE(decoded.size() == source.size());
+					PrintBaseQuality(source, decoded, sprite);
+				}
+				std::cout << '\n';
 			}
 		}
 	}

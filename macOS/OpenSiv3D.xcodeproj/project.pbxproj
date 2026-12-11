@@ -3169,14 +3169,17 @@
 		F9B7DA0F2D8C72C0002ABACE /* rgbcx_table4.h in Headers */ = {isa = PBXBuildFile; fileRef = F9B7DA082D8C72C0002ABACE /* rgbcx_table4.h */; };
 		F9B7DA102D8C72C0002ABACE /* rdo_bc_encoder.h in Headers */ = {isa = PBXBuildFile; fileRef = F9B7DA042D8C72C0002ABACE /* rdo_bc_encoder.h */; };
 		F9B7DA112D8C72C0002ABACE /* rgbcx.h in Headers */ = {isa = PBXBuildFile; fileRef = F9B7DA062D8C72C0002ABACE /* rgbcx.h */; };
+		C894C61B67844A1C809BFD84 /* bc7f.h in Headers */ = {isa = PBXBuildFile; fileRef = 2F77BEAAFF9B48BABC48E84F /* bc7f.h */; };
 		F9B7DA122D8C72C0002ABACE /* bc7enc.h in Headers */ = {isa = PBXBuildFile; fileRef = F9B7D9FF2D8C72C0002ABACE /* bc7enc.h */; };
 		F9B7DA132D8C72C0002ABACE /* utils.h in Headers */ = {isa = PBXBuildFile; fileRef = F9B7DA092D8C72C0002ABACE /* utils.h */; };
 		F9B7DA142D8C72C0002ABACE /* rgbcx.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9B7DA072D8C72C0002ABACE /* rgbcx.cpp */; };
 		F9B7DA152D8C72C0002ABACE /* utils.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9B7DA0A2D8C72C0002ABACE /* utils.cpp */; };
+		A926B566C88C4E75836D477D /* bc7f.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AC2B421F0D1349BB9DFB08CB /* bc7f.cpp */; settings = {COMPILER_FLAGS = "-Wno-conditional-uninitialized"; }; };
 		F9B7DA162D8C72C0002ABACE /* bc7enc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9B7DA002D8C72C0002ABACE /* bc7enc.cpp */; };
 		F9B7DA172D8C72C0002ABACE /* rdo_bc_encoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9B7DA052D8C72C0002ABACE /* rdo_bc_encoder.cpp */; };
 		F9B7DA182D8C72C0002ABACE /* ert.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9B7DA032D8C72C0002ABACE /* ert.cpp */; };
 		F9B7DA192D8C72C0002ABACE /* bc7decomp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9B7D9FE2D8C72C0002ABACE /* bc7decomp.cpp */; };
+		713B107434CD4A6485634E44 /* BC7Preset.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C54074A46DE041298652306F /* BC7Preset.hpp */; };
 		F9B7DA1B2D8C72DF002ABACE /* BCnData.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B7DA1A2D8C72DF002ABACE /* BCnData.hpp */; };
 		F9B7DA1D2D8C72F5002ABACE /* BCnData.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9B7DA1C2D8C72F5002ABACE /* BCnData.ipp */; };
 		F9C0D00130A0000100000001 /* LineStringParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9C0D00330A0000100000001 /* LineStringParser.cpp */; };
@@ -6802,7 +6805,9 @@
 		F9B7D9F92D8C729A002ABACE /* BCnEncoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = BCnEncoder.cpp; sourceTree = "<group>"; };
 		F9B7D9FD2D8C72C0002ABACE /* bc7decomp.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bc7decomp.h; sourceTree = "<group>"; };
 		F9B7D9FE2D8C72C0002ABACE /* bc7decomp.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = bc7decomp.cpp; sourceTree = "<group>"; };
+		2F77BEAAFF9B48BABC48E84F /* bc7f.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bc7f.h; sourceTree = "<group>"; };
 		F9B7D9FF2D8C72C0002ABACE /* bc7enc.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bc7enc.h; sourceTree = "<group>"; };
+		AC2B421F0D1349BB9DFB08CB /* bc7f.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = bc7f.cpp; sourceTree = "<group>"; };
 		F9B7DA002D8C72C0002ABACE /* bc7enc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = bc7enc.cpp; sourceTree = "<group>"; };
 		F9B7DA012D8C72C0002ABACE /* dds_defs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = dds_defs.h; sourceTree = "<group>"; };
 		F9B7DA022D8C72C0002ABACE /* ert.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ert.h; sourceTree = "<group>"; };
@@ -6814,6 +6819,7 @@
 		F9B7DA082D8C72C0002ABACE /* rgbcx_table4.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = rgbcx_table4.h; sourceTree = "<group>"; };
 		F9B7DA092D8C72C0002ABACE /* utils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = utils.h; sourceTree = "<group>"; };
 		F9B7DA0A2D8C72C0002ABACE /* utils.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = utils.cpp; sourceTree = "<group>"; };
+		C54074A46DE041298652306F /* BC7Preset.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BC7Preset.hpp; sourceTree = "<group>"; };
 		F9B7DA1A2D8C72DF002ABACE /* BCnData.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BCnData.hpp; sourceTree = "<group>"; };
 		F9B7DA1C2D8C72F5002ABACE /* BCnData.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BCnData.ipp; sourceTree = "<group>"; };
 		F9C0D00330A0000100000001 /* LineStringParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LineStringParser.cpp; sourceTree = "<group>"; };
@@ -7892,6 +7898,7 @@
 			isa = PBXGroup;
 			children = (
 				F9070A5A2B9DEB5900383E4D /* absl */,
+				429F2B14AF974DA293B6805B /* bc7f */,
 				F9B7DA0B2D8C72C0002ABACE /* bc7enc_rdo */,
 				F9ED45AE2CC156EC006BA10F /* boost */,
 				F9070A6A2B9DEB5900383E4D /* double-conversion */,
@@ -8265,6 +8272,7 @@
 				F9528B1F2BAFB66200222F45 /* Base64Value.hpp */,
 				F9766B742C29C75F00DE4107 /* BasicCamera2D.hpp */,
 				F99881892F487FCE00C8991D /* BatteryChargeStatus.hpp */,
+				C54074A46DE041298652306F /* BC7Preset.hpp */,
 				F9B7DA1A2D8C72DF002ABACE /* BCnData.hpp */,
 				F99881452F40B53300C8991D /* Bezier.hpp */,
 				F95122102CB62E6B00151291 /* Bezier2.hpp */,
@@ -14479,6 +14487,15 @@
 			path = BCn;
 			sourceTree = "<group>";
 		};
+		429F2B14AF974DA293B6805B /* bc7f */ = {
+			isa = PBXGroup;
+			children = (
+				AC2B421F0D1349BB9DFB08CB /* bc7f.cpp */,
+				2F77BEAAFF9B48BABC48E84F /* bc7f.h */,
+			);
+			path = bc7f;
+			sourceTree = "<group>";
+		};
 		F9B7DA0B2D8C72C0002ABACE /* bc7enc_rdo */ = {
 			isa = PBXGroup;
 			children = (
@@ -15766,6 +15783,7 @@
 				F9B7DA0F2D8C72C0002ABACE /* rgbcx_table4.h in Headers */,
 				F9B7DA102D8C72C0002ABACE /* rdo_bc_encoder.h in Headers */,
 				F9B7DA112D8C72C0002ABACE /* rgbcx.h in Headers */,
+				C894C61B67844A1C809BFD84 /* bc7f.h in Headers */,
 				F9B7DA122D8C72C0002ABACE /* bc7enc.h in Headers */,
 				F9B7DA132D8C72C0002ABACE /* utils.h in Headers */,
 				F98600852BCFBB53006A4C0F /* SkTDArray.h in Headers */,
@@ -17093,6 +17111,7 @@
 				F90DA05F2D1A91FB0003E1E8 /* ImageProcessing.hpp in Headers */,
 				F986FA732BCFB53B006A4C0F /* ftadvanc.h in Headers */,
 				F98605872BDA869C006A4C0F /* HighTemporalResolutionCursor.hpp in Headers */,
+				713B107434CD4A6485634E44 /* BC7Preset.hpp in Headers */,
 				F9B7DA1B2D8C72DF002ABACE /* BCnData.hpp in Headers */,
 				F9797EF72F6EB6E800518D26 /* Icon.ipp in Headers */,
 				F9797EF82F6EB6E800518D26 /* TextLayoutResult.ipp in Headers */,
@@ -18060,6 +18079,7 @@
 				F91D415C2F5E997F00E7FEEF /* SivNotificationResponseType.cpp in Sources */,
 				F91D415D2F5E997F00E7FEEF /* SivNotificationAvailability.cpp in Sources */,
 				F99882382F58093E00C8991D /* NetworkingUtils.cpp in Sources */,
+				A926B566C88C4E75836D477D /* bc7f.cpp in Sources */,
 				F9B7DA162D8C72C0002ABACE /* bc7enc.cpp in Sources */,
 				F9B7DA172D8C72C0002ABACE /* rdo_bc_encoder.cpp in Sources */,
 				F9B7DA182D8C72C0002ABACE /* ert.cpp in Sources */,

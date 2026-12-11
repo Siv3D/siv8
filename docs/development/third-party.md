@@ -21,6 +21,16 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
    not guarantee ABI compatibility across releases—and run the library's focused
    filter followed by the [host test suite](README.md#build-and-test).
 
+## Basis Universal (bc7f)
+
+- **Source**: [bc7f.cpp](../../Siv3D/src/ThirdParty/bc7f/bc7f.cpp) records the upstream revision
+  and contains the scalar RGB/RGBA partial-analytical encoders from `transcoder/basisu_transcoder.cpp`.
+  Keep the [LICENSE](../../Siv3D/src/ThirdParty/bc7f/LICENSE) and [NOTICE](../../Siv3D/src/ThirdParty/bc7f/NOTICE).
+- **Updates**: Preserve unaligned buffer support and upstream's mode 5 solid-color tie order
+  (first exact low/high endpoint pair at weight 21). Compare 16-byte blocks with the pinned encoder
+  on solid, opaque and mixed-alpha inputs, including small mips.
+- **Performance and quality**: [BC7 preset comparison](../image/README.md#bc7-圧縮).
+
 ## fast_float
 
 - **Location & callers**: Unmodified single-header distribution at
