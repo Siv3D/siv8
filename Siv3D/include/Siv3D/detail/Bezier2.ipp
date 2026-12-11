@@ -266,9 +266,9 @@ namespace s3d
 
 	constexpr RectF Bezier2::controlPointsBoundingRect() const noexcept
 	{
-		const auto x = MinMax({ p0.x, p1.x, p2.x });
-		const auto y = MinMax({ p0.y, p1.y, p2.y });
-		return{ x.min, y.min, (x.max - x.min), (y.max - y.min) };
+		const auto [xMin, xMax] = MinMax({ p0.x, p1.x, p2.x });
+		const auto [yMin, yMax] = MinMax({ p0.y, p1.y, p2.y });
+		return{ xMin, yMin, (xMax - xMin), (yMax - yMin) };
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -13,6 +13,12 @@
 
 namespace s3d::detail
 {
+	template <class Type>
+	concept LessEqualComparable = requires(const Type& a, const Type& b)
+	{
+		{ a <= b } -> std::convertible_to<bool>;
+	};
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	Abs
@@ -21,6 +27,11 @@ namespace s3d::detail
 
 	struct Abs_impl
 	{
+		/// @brief 絶対値を返します。
+		/// @param x 数値
+		/// @return x の絶対値
+		/// @pre `int` 以上の幅を持つ符号付き整数型では、型の最小値（`std::numeric_limits<T>::min()`）を渡してはいけません。
+		/// @remark `int8` および `int16` は整数昇格により `int` 型で返ります。
 		[[nodiscard]]
 		static constexpr auto operator ()(const Concept::Signed auto x) noexcept
 		{
@@ -42,7 +53,7 @@ namespace s3d::detail
 			return static_cast<std::underlying_type_t<decltype(x)>>(x);
 		}
 	};
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	ToEnum
@@ -56,10 +67,10 @@ namespace s3d::detail
 		SIV3D_MSVC_INTRINSIC
 		static constexpr auto operator ()(const std::underlying_type_t<Enum> x) noexcept
 		{
-			return Enum{ x };
+			return static_cast<Enum>(x);
 		}
 	};
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	IsOdd
@@ -68,16 +79,16 @@ namespace s3d::detail
 
 	struct IsOdd_impl
 	{
-		/// @brief 数が奇数であるかを返します。 | Returns true if the number is odd.
-		/// @param x 数 | Number
-		/// @return 数が奇数の場合 true, それ以外の場合は false | Returns true if the number is odd, false otherwise
+		/// @brief 数が奇数であるかを返します。
+		/// @param x 数
+		/// @return 数が奇数の場合 true, それ以外の場合は false
 		[[nodiscard]]
 		static constexpr bool operator()(const Concept::Integral auto x) noexcept
 		{
 			return ((x % 2) != 0);
 		}
 	};
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	IsEven
@@ -86,16 +97,16 @@ namespace s3d::detail
 
 	struct IsEven_impl
 	{
-		/// @brief 数が偶数であるかを返します。 | Returns true if the number is even.
-		/// @param x 数 | Number
-		/// @return 数が偶数の場合 true, それ以外の場合は false | Returns true if the number is even, false otherwise
+		/// @brief 数が偶数であるかを返します。
+		/// @param x 数
+		/// @return 数が偶数の場合 true, それ以外の場合は false
 		[[nodiscard]]
 		static constexpr bool operator()(const Concept::Integral auto x) noexcept
 		{
 			return ((x % 2) == 0);
 		}
 	};
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	Identity
