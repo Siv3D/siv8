@@ -81,6 +81,16 @@ construction and assignment are not required. Cheap result types use direct
 writes, while other types use per-worker construction followed by ordered
 combination. Parallel execution is not automatically faster for small jobs.
 
+On Windows, keep the MSVC parallel algorithms for `parallel_count_if` and
+`parallel_each`. Dynamic scheduling matters when expensive elements cluster
+in one part of the array. Exceptions escaping a standard execution-policy
+callback terminate the process. For potentially throwing callbacks, catch at
+the boundary of each contiguous range and rethrow after the algorithm returns.
+Per-element exception handling slowed even successful particle updates and
+radius queries in Release measurements. The direct path requires the entire
+callback expression to be nonthrowing, including the predicate's conversion
+to `bool`.
+
 ## Migration within siv8
 
 - Replace `Array::head(n)` with `take(n)`. `head_span` and `head_view` retain their

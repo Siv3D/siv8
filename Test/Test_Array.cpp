@@ -1484,9 +1484,13 @@ TEST_CASE("Array.RandomAndParallel")
 	const auto source = Array<int32>::IndexedGenerate(97, [](size_t i) { return static_cast<int32>(i); });
 	CHECK((Array<int32>{}.parallel_count_if(IsEven)) == (0));
 	CHECK((source.parallel_count_if(IsEven)) == (source.count_if(IsEven)));
+	CHECK(Array<int32>{ 1 }.parallel_count_if([target = std::make_unique<int32>(1)](int32 x) noexcept
+	{
+		return (x == *target);
+	}) == 1);
 
 	Array<int32> doubled = source;
-	doubled.parallel_each([](int32& x) { x *= 2; });
+	doubled.parallel_each([factor = std::make_unique<int32>(2)](int32& x) noexcept { x *= *factor; });
 	CHECK((doubled) == (source.map([](int32 x) { return (x * 2); })));
 
 	std::atomic<int64> parallelSum{ 0 };
@@ -1531,5 +1535,62 @@ TEST_CASE("Array.RandomAndParallel")
 			return ArrayConstructOnly{ x };
 		}), std::runtime_error);
 		CHECK((active.load()) == (0));
+	}
+}
+
+TEST_CASE("Array.ParallelCallbackExceptions")
+{
+	struct CallbackError { int32 value; };
+	const auto source = Array<int32>::IndexedGenerate(97, [](size_t i) { return static_cast<int32>(i); });
+
+	for (const bool failEverywhere : { false, true })
+	{
+		CAPTURE(failEverywhere);
+		std::atomic<int32> active{ 0 };
+		const auto visit = [&](const int32 x)
+		{
+			++active;
+			const ScopeExit leave{ [&] { --active; } };
+			if (failEverywhere || (x == source.back()))
+			{
+				throw CallbackError{ x };
+			}
+			return true;
+		};
+
+		CHECK_THROWS_AS((void)source.parallel_count_if(visit), CallbackError);
+		CHECK(active.load() == 0);
+		CHECK_THROWS_AS(source.parallel_each(visit), CallbackError);
+		CHECK(active.load() == 0);
+
+		auto changed = source;
+		CHECK_THROWS_AS(changed.parallel_each([&](int32& x) { visit(std::exchange(x, -1)); }), CallbackError);
+		CHECK(active.load() == 0);
+		CHECK(changed.contains(-1));
+	}
+
+	struct PredicateResult
+	{
+		int32 value;
+
+		// Implicit conversion is nonthrowing, but contextual conversion uses the explicit operator.
+		operator int32() const noexcept { return (value != 0); }
+		explicit operator bool() const
+		{
+			if (value == 1) { throw CallbackError{ value }; }
+			return (value != 0);
+		}
+	};
+	const auto predicate = [](const int32 x) noexcept { return PredicateResult{ x }; };
+	static_assert(std::is_nothrow_invocable_r_v<bool, decltype(predicate), int32>);
+	CHECK_THROWS_AS((void)Array<int32>{ 1 }.parallel_count_if(predicate), CallbackError);
+	try
+	{
+		(void)source.parallel_count_if(predicate);
+		FAIL("Expected an exception from the predicate result conversion");
+	}
+	catch (const CallbackError& error)
+	{
+		CHECK(error.value == 1);
 	}
 }

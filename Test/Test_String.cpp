@@ -457,7 +457,7 @@ TEST_CASE("String.search_compare_and_equality")
 				CHECK((a) != (c));
 				CHECK((a) != (c.c_str()));
 				CHECK((a < c));
-				CHECK((a <=> c.c_str()) < 0);
+				CHECK(((a <=> c.c_str()) < 0));
 			}
 		}
 	}

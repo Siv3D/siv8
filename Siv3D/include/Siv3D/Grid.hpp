@@ -2241,6 +2241,7 @@ namespace s3d
 		/// @tparam Fty 条件を記述した関数の型
 		/// @param f 条件を記述した関数
 		/// @return 条件を満たす要素の個数
+		/// @see @ref array_parallel_exceptions "並列処理の例外と処理済み要素への変更"
 		template <class Fty>
 		[[nodiscard]]
 		isize parallel_count_if(Fty f) const
@@ -2256,6 +2257,7 @@ namespace s3d
 		/// @brief すべての要素に対して関数を並列実行します。
 		/// @tparam Fty 関数の型
 		/// @param f 関数
+		/// @see @ref array_parallel_exceptions "並列処理の例外と処理済み要素への変更"
 		template <class Fty>
 		void parallel_each(Fty f)
 			requires std::invocable<Fty&, value_type&>
@@ -2264,6 +2266,7 @@ namespace s3d
 		/// @brief すべての要素に対して関数を並列実行します。
 		/// @tparam Fty 関数の型
 		/// @param f 関数
+		/// @see @ref array_parallel_exceptions "並列処理の例外と処理済み要素への変更"
 		template <class Fty>
 		void parallel_each(Fty f) const
 			requires std::invocable<Fty&, const value_type&>
