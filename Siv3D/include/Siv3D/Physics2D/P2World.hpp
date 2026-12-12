@@ -29,6 +29,7 @@ namespace s3d
 	/// @brief m・kg・s・rad を使う 2D 物理ワールド
 	/// @remark 同じワールドの更新、照会、物体の操作と破棄は直列に行ってください。
 	/// @remark 作成した P2Body を保持している間だけ物体が存在します。ワールドを破棄すると全物体が無効になります。
+	/// @remark 通知と検索結果は子形状ごとに得られます。同じ多角形を繰り返し配置するときは P2PreparedShape を共有できます。
 	/// @remark 空間検索のコールバック中に同じワールドを編集・更新すると Error を送出します。物体やワールドの破棄は列挙の終了まで延期します。
 	class P2World
 	{
@@ -144,6 +145,16 @@ namespace s3d
 		[[nodiscard]]
 		P2Body createStatic(const RectF& rect, const P2ShapeDef& def = {});
 
+		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする静的物体を作成します。
+		/// @throws Error 形状を準備できない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createStatic(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の複数の多角形全体の面積重心（穴を除く）を原点とする静的物体を作成します。
+		/// @throws Error 形状を準備できない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createStatic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
 		/// @brief 世界座標の円から運動学的物体を作成します。
 		[[nodiscard]]
 		P2Body createKinematic(const Circle& circle, const P2ShapeDef& def = {});
@@ -152,6 +163,16 @@ namespace s3d
 		[[nodiscard]]
 		P2Body createKinematic(const RectF& rect, const P2ShapeDef& def = {});
 
+		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする運動学的物体を作成します。
+		/// @throws Error 形状を準備できない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createKinematic(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の複数の多角形全体の面積重心（穴を除く）を原点とする運動学的物体を作成します。
+		/// @throws Error 形状を準備できない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createKinematic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
 		/// @brief 世界座標の円の中心を原点とする動的物体を作成します。
 		[[nodiscard]]
 		P2Body createDynamic(const Circle& circle, const P2ShapeDef& def = {});
@@ -159,6 +180,16 @@ namespace s3d
 		/// @brief 世界座標の長方形の中心を原点とする動的物体を作成します。
 		[[nodiscard]]
 		P2Body createDynamic(const RectF& rect, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする動的物体を作成します。
+		/// @throws Error 形状を準備できない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createDynamic(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の複数の多角形全体の面積重心（穴を除く）を原点とする動的物体を作成します。
+		/// @throws Error 形状を準備できない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createDynamic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
 
 		/// @brief 局所座標で指定した円を持つ物体を作成します。
 		/// @throws Error 半径が正でない、動的物体の質量が正でない、または設定が不正な場合
@@ -169,6 +200,21 @@ namespace s3d
 		/// @throws Error 幅または高さが正でない、動的物体の質量が正でない、または設定が不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const RectF& rect, const P2ShapeDef& shape = {});
+
+		/// @brief 局所座標の多角形を 1 つの部品とする物体を作成します。
+		/// @throws Error 形状が不正、動的物体の質量が正でない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const Polygon& polygon, const P2ShapeDef& shape = {});
+
+		/// @brief 局所座標の複数の多角形を 1 つの部品とする物体を作成します。
+		/// @throws Error 形状が不正、動的物体の質量が正でない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const MultiPolygon& polygons, const P2ShapeDef& shape = {});
+
+		/// @brief 準備済みの形状を 1 つの部品とする物体を作成します。
+		/// @throws Error 形状が不正、動的物体の質量が正でない、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const P2PreparedShape& prepared, const P2ShapeDef& shape = {});
 
 	private:
 

@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include "P2WorldDetail.hpp"
+# include "P2PreparedData.hpp"
 # include <Siv3D/ScopeExit.hpp>
 # include <mutex>
 
@@ -214,8 +214,9 @@ namespace s3d
 			{
 				return{};
 			}
-			const auto& slot = shapes.data[it->second];
-			return{ slot.owner, { epoch, it->second, slot.generation }, 0, slot.tag };
+			const auto [index, child] = it->second;
+			const auto& slot = shapes.data[index];
+			return{ slot.owner, { epoch, index, slot.generation }, child, slot.tag };
 		}
 
 		P2BodyID P2WorldDetail::create(const P2BodyDef& body, const P2Geometry& geometry, const P2ShapeDef& shape)
@@ -260,55 +261,137 @@ namespace s3d
 			return id;
 		}
 
+		uint32 P2WorldDetail::acquirePolygon(const std::shared_ptr<const P2PreparedData>& data)
+		{
+			if (freePolygon == P2End)
+			{
+				polygons.emplace_back();
+				freePolygon = static_cast<uint32>(polygons.size() - 1);
+			}
+
+			const uint32 index = freePolygon;
+			auto& instance = polygons[index];
+			if (1 < data->pieces.size())
+			{
+				instance.children.reserve(data->pieces.size());
+			}
+			instance.data = data;
+			freePolygon = instance.nextFree;
+			return index;
+		}
+
+		void P2WorldDetail::releaseShape(const uint32 index) noexcept
+		{
+			const auto& slot = shapes.data[index];
+			if (B2_IS_NON_NULL(slot.handle))
+			{
+				for (const auto child : children(slot))
+				{
+					shapeIndices.erase(b2StoreShapeId(child));
+				}
+			}
+			if (slot.polygon != P2End)
+			{
+				auto& instance = polygons[slot.polygon];
+				instance.data.reset();
+				instance.children.clear();
+				instance.nextFree = freePolygon;
+				freePolygon = slot.polygon;
+			}
+			shapes.release(index);
+		}
+
 		P2ShapeID P2WorldDetail::addShape(const P2BodyID body, const P2Geometry& geometry, const P2ShapeDef& shape)
 		{
 			const auto bodyHandle = editable(body);
 			auto& parent = bodies.data[body.index];
-			const auto def = MakeShapeDef(shape, parent.useContactRule);
+			auto def = MakeShapeDef(shape, parent.useContactRule);
+			const auto* data = (geometry.prepared ? geometry.prepared->get() : nullptr);
+			const size_t count = (data ? data->pieces.size() : 1);
+			def.updateBodyMass = (count == 1);
+
 			const uint32 index = shapes.acquire();
 			auto& slot = shapes.data[index];
+			b2ShapeId pending{};
 			try
 			{
-				// A 16-bit native generation can wrap while an old End event is still pending.
-				for (int32 attempt = 0; attempt < 2; ++attempt)
+				if (data)
 				{
-					slot.handle = CreateShape(bodyHandle, geometry, def);
-					if (B2_IS_NULL(slot.handle))
-					{
-						throw Error{ "P2World: could not create a shape." };
-					}
-
-					if (shapeIndices.emplace(b2StoreShapeId(slot.handle), index).second)
-					{
-						slot.owner = body;
-						slot.tag = shape.tag;
-						slot.createdAt = updates;
-						if (parent.last == P2End)
-						{
-							parent.first = index;
-						}
-						else
-						{
-							shapes.data[parent.last].next = index;
-						}
-						parent.last = index;
-						return{ epoch, index, slot.generation };
-					}
-
-					b2DestroyShape(slot.handle, true);
-					slot.handle = {};
+					slot.polygon = acquirePolygon(*geometry.prepared);
 				}
-				throw Error{ "P2World: could not allocate a distinct shape ID." };
+
+				for (uint32 child = 0; child < count; ++child)
+				{
+					// A 16-bit native generation can wrap while an old End event is still pending.
+					for (int32 attempt = 0; ; ++attempt)
+					{
+						pending = (data ? b2CreatePolygonShape(bodyHandle, &def, &data->pieces[child])
+							: CreateShape(bodyHandle, geometry, def));
+						if (B2_IS_NULL(pending))
+						{
+							throw Error{ "P2World: could not create a shape." };
+						}
+						if (shapeIndices.emplace(b2StoreShapeId(pending), P2Child{ index, child }).second)
+						{
+							break;
+						}
+						if (attempt != 0)
+						{
+							throw Error{ "P2World: could not allocate a distinct shape ID." };
+						}
+						b2DestroyShape(pending, def.updateBodyMass);
+					}
+
+					if (child == 0)
+					{
+						slot.handle = pending;
+					}
+					if (1 < count)
+					{
+						polygons[slot.polygon].children.push_back(pending);
+					}
+					pending = {};
+				}
 			}
 			catch (...)
 			{
+				if (B2_IS_NON_NULL(pending))
+				{
+					b2DestroyShape(pending, def.updateBodyMass);
+				}
 				if (B2_IS_NON_NULL(slot.handle))
 				{
-					b2DestroyShape(slot.handle, true);
+					for (const auto child : children(slot))
+					{
+						b2DestroyShape(child, false);
+					}
 				}
-				shapes.release(index);
+				if (1 < count)
+				{
+					// Clear Box2D's dirty mass flag after rolling back a batch.
+					b2Body_UpdateMassFromShapes(bodyHandle);
+				}
+				releaseShape(index);
 				throw;
 			}
+
+			if (1 < count)
+			{
+				b2Body_UpdateMassFromShapes(bodyHandle);
+			}
+			slot.owner = body;
+			slot.tag = shape.tag;
+			slot.createdAt = updates;
+			if (parent.last == P2End)
+			{
+				parent.first = index;
+			}
+			else
+			{
+				shapes.data[parent.last].next = index;
+			}
+			parent.last = index;
+			return{ epoch, index, slot.generation };
 		}
 
 		void P2WorldDetail::destroy(const P2BodyID id) noexcept
@@ -334,8 +417,7 @@ namespace s3d
 				const uint32 next = part.next;
 				if (part.createdAt == updates)
 				{
-					shapeIndices.erase(b2StoreShapeId(part.handle));
-					shapes.release(index);
+					releaseShape(index);
 				}
 				else
 				{
@@ -355,8 +437,7 @@ namespace s3d
 				const uint32 index = retiredHead;
 				const auto& part = shapes.data[index];
 				retiredHead = part.next;
-				shapeIndices.erase(b2StoreShapeId(part.handle));
-				shapes.release(index);
+				releaseShape(index);
 			}
 		}
 

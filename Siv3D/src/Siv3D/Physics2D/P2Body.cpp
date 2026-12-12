@@ -9,7 +9,8 @@
 //
 //-----------------------------------------------
 
-# include "P2WorldDetail.hpp"
+# include "P2PreparedData.hpp"
+# include <Siv3D/Transformer2D.hpp>
 
 namespace s3d
 {
@@ -47,18 +48,77 @@ namespace s3d
 
 	bool P2Shape::isSensor() const
 	{
-		return b2Shape_IsSensor(world().native(m_id));
+		return b2Shape_IsSensor(world().part(m_id).handle);
+	}
+
+	size_t P2Shape::numChildren() const
+	{
+		const auto& w = world();
+		return w.children(w.part(m_id)).size();
+	}
+
+	double P2Shape::getDensity() const
+	{
+		return b2Shape_GetDensity(world().part(m_id).handle);
+	}
+
+	void P2Shape::setDensity(const double density)
+	{
+		auto& w = world();
+		const auto& part = w.editablePart(m_id);
+		if (density < 0)
+		{
+			throw Error{ "P2Shape: density must be non-negative." };
+		}
+		const float value = static_cast<float>(density);
+		if (value == b2Shape_GetDensity(part.handle))
+		{
+			return;
+		}
+
+		const auto& body = w.bodies.data[part.owner.index];
+		if ((value == 0) && (b2Body_GetType(body.handle) == b2_dynamicBody))
+		{
+			bool hasMass = false;
+			for (uint32 i = body.first; i != detail::P2End; i = w.shapes.data[i].next)
+			{
+				if ((i != m_id.index) && (0 < b2Shape_GetDensity(w.shapes.data[i].handle)))
+				{
+					hasMass = true;
+					break;
+				}
+			}
+			if (not hasMass)
+			{
+				throw Error{ "P2Shape: a dynamic body requires positive mass." };
+			}
+		}
+
+		const auto children = w.children(part);
+		for (const auto child : children)
+		{
+			b2Shape_SetDensity(child, value, (children.size() == 1));
+		}
+		if (1 < children.size())
+		{
+			b2Body_UpdateMassFromShapes(body.handle);
+		}
+		b2Body_SetAwake(body.handle, true);
 	}
 
 	P2Filter P2Shape::getFilter() const
 	{
-		const auto filter = b2Shape_GetFilter(world().native(m_id));
+		const auto filter = b2Shape_GetFilter(world().part(m_id).handle);
 		return{ filter.categoryBits, filter.maskBits, filter.groupIndex };
 	}
 
 	void P2Shape::setFilter(const P2Filter filter)
 	{
-		b2Shape_SetFilter(world().editable(m_id), { filter.category, filter.mask, filter.group });
+		auto& w = world();
+		for (const auto child : w.children(w.editablePart(m_id)))
+		{
+			b2Shape_SetFilter(child, { filter.category, filter.mask, filter.group });
+		}
 	}
 
 	P2BodyRef::P2BodyRef(const std::shared_ptr<detail::P2WorldState>& state, const P2BodyID id) noexcept
@@ -292,13 +352,28 @@ namespace s3d
 
 		for (uint32 i = w.bodies.data[m_id.index].first; i != detail::P2End; i = w.shapes.data[i].next)
 		{
-			const auto part = w.shapes.data[i].handle;
+			const auto& slot = w.shapes.data[i];
+			const auto part = slot.handle;
 			if (b2Shape_IsSensor(part))
 			{
 				continue;
 			}
 
-			if (b2Shape_GetType(part) == b2_circleShape)
+			if (slot.polygon != detail::P2End)
+			{
+				const auto& drawing = w.polygons[slot.polygon].data->drawing;
+				const auto q = transform.q;
+				if (thickness == 0)
+				{
+					drawing.drawTransformed(q.s, q.c, ToVec2(transform.p), color);
+				}
+				else
+				{
+					const Transformer2D local{ Mat3x2{ q.c, q.s, -q.s, q.c, transform.p.x, transform.p.y } };
+					drawing.drawFrame(thickness, color);
+				}
+			}
+			else if (b2Shape_GetType(part) == b2_circleShape)
 			{
 				const auto c = b2Shape_GetCircle(part);
 				const Circle circle{ project(c.center), c.radius };

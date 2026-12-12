@@ -58,7 +58,22 @@ namespace s3d::detail
 
 		// Part of a body while alive, then part of the pending End list.
 		uint32 next = P2End;
+		uint32 polygon = P2End;
 		bool retired = false;
+	};
+
+	struct P2Child
+	{
+		uint32 index;
+		uint32 child;
+	};
+
+	// Only polygon parts need shared drawing data. A single child fits in P2ShapeSlot.
+	struct P2PolygonInstance
+	{
+		std::shared_ptr<const P2PreparedData> data;
+		Array<b2ShapeId> children;
+		uint32 nextFree = P2End;
 	};
 
 	// Intrusive free list. Releasing a handle never grows a container.
@@ -112,9 +127,11 @@ namespace s3d::detail
 		b2Vec2 center;
 		b2Vec2 halfSize;
 		bool circle;
+		const std::shared_ptr<const P2PreparedData>* prepared = nullptr;
 
 		explicit P2Geometry(const Circle& c);
 		explicit P2Geometry(const RectF& r);
+		explicit P2Geometry(const std::shared_ptr<const P2PreparedData>& data);
 	};
 
 	[[nodiscard]]
@@ -152,7 +169,9 @@ namespace s3d::detail
 		P2Slots<P2ShapeSlot> shapes;
 		Array<P2Target> targets;
 		HashMap<uint64, uint32> bodyIndices;
-		HashMap<uint64, uint32> shapeIndices;
+		HashMap<uint64, P2Child> shapeIndices;
+		Array<P2PolygonInstance> polygons;
+		uint32 freePolygon = P2End;
 		uint32 retiredHead = P2End;
 
 		std::function<bool(const P2ContactContext&)> contactRule;
@@ -188,13 +207,13 @@ namespace s3d::detail
 		}
 
 		[[nodiscard]]
-		b2ShapeId native(const P2ShapeID id) const
+		const P2ShapeSlot& part(const P2ShapeID id) const
 		{
 			if (not valid(id))
 			{
 				throw Error{ "Physics2D: invalid shape." };
 			}
-			return shapes.data[id.index].handle;
+			return shapes.data[id.index];
 		}
 
 		[[nodiscard]]
@@ -205,10 +224,10 @@ namespace s3d::detail
 		}
 
 		[[nodiscard]]
-		b2ShapeId editable(const P2ShapeID id) const
+		const P2ShapeSlot& editablePart(const P2ShapeID id) const
 		{
 			ensureEditable();
-			return native(id);
+			return part(id);
 		}
 
 		void ensureEditable() const
@@ -242,6 +261,19 @@ namespace s3d::detail
 
 		P2BodyID create(const P2BodyDef& body, const P2Geometry& geometry, const P2ShapeDef& shape);
 		P2ShapeID addShape(P2BodyID body, const P2Geometry& geometry, const P2ShapeDef& shape);
+
+		[[nodiscard]]
+		std::span<const b2ShapeId> children(const P2ShapeSlot& slot) const noexcept
+		{
+			if ((slot.polygon != P2End) && !polygons[slot.polygon].children.empty())
+			{
+				return polygons[slot.polygon].children;
+			}
+			return{ &slot.handle, 1 };
+		}
+
+		uint32 acquirePolygon(const std::shared_ptr<const P2PreparedData>& data);
+		void releaseShape(uint32 index) noexcept;
 		void destroy(P2BodyID id) noexcept;
 		void releaseRetired() noexcept;
 

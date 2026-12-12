@@ -191,6 +191,8 @@
     <ClCompile Include="..\Test\Test_Physics2DEvents.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DMotion.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DQuery.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DPolygon.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DParts.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DSurface.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DTeleport.cpp" />
     <ClCompile Include="..\Test\Test_SceneTime.cpp" />

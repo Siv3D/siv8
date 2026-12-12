@@ -11,6 +11,7 @@
 
 # pragma once
 # include <box2d/id.h>
+# include <stdbool.h>
 # include <stddef.h>
 
 # ifdef __cplusplus
@@ -20,8 +21,9 @@ extern "C" {
 // Writes up to capacity entries and returns the required count.
 size_t s3d_P2CollectWakeTargets(b2WorldId worldId, b2BodyId bodyId, b2BodyId* targets, size_t capacity);
 
-// Wake the edited shape's touching islands and refresh their material on the next step.
-void s3d_P2RefreshSurfaceContacts(b2ShapeId shapeId);
+// A null predicate selects only shapeId. Otherwise include the other children of the same part.
+typedef bool (*s3d_P2SamePart)(b2ShapeId candidate, const void* context);
+void s3d_P2RefreshSurfaceContacts(b2ShapeId shapeId, s3d_P2SamePart samePart, const void* context);
 
 # ifdef __cplusplus
 }

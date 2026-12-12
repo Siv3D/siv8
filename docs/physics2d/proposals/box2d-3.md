@@ -1,10 +1,10 @@
 # Physics2D の設計と実装計画
 
-**Siv3D v0.8 向け。段階 2b まで実装済み。多角形を扱う段階 3a 以降は設計案。**
+**Siv3D v0.8 向け。多角形を扱う段階 3a まで実装済み。段階 3b 以降は設計案。**
 [導入範囲と計測](../README.md)、[設定変更や境界条件の検証](../box2d-behavior.md)、
 [実装と検証の順序](#実装の順序と完了条件)を参照。
 目標は、図形を置いて動かす数行のコードから、複合地形、接触制御、大量の物体の差分同期まで同じ API で扱えること。
-円と箱、通過床、目標追従、ベルトコンベア、円の検索は [操作用プログラム](../../../Test/Manual/Physics2D.md) で試せる。
+円と箱、穴あきの枠、通過床、目標追従、ベルトコンベア、円の検索は [操作用プログラム](../../../Test/Manual/Physics2D.md) で試せる。
 
 ## 採用を提案する判断
 
@@ -302,11 +302,11 @@ auto actor = world.createBody(
 const P2ShapeID feet = actor.addSensor(RectF{ -0.16, 0.39, 0.32, 0.04 });
 ```
 
-- 簡易生成では世界座標の `Circle / RectF` の中心を物体原点にする。
+- 簡易生成では世界座標の `Circle / RectF` の中心、`Polygon / MultiPolygon` の穴を除いた面積重心を物体原点にする。
   一般形は `createBody(P2BodyDef, localGeometry, P2ShapeDef)`、追加は `addShape / addSensor`。
   種別は `P2Static / P2Kinematic / P2Dynamic`。部品の操作には `actor.shape(feet)` を使う。
-  `RectF` の位置は左上。複合形状でも原点を重心へ移さない。形状なしの静的・運動学的物体はアンカーに使える。
-- 複数部品を最初から持つ物体には `world.createBody(def, parts)` を用意する。`parts` は局所形状と部品設定の列。
+  `RectF` の位置は左上。部品の追加・密度変更で重心が移っても物体原点は変わらない。
+- 段階 3b で形状なしの静的・運動学的物体と、複数部品を最初から持つ `world.createBody(def, parts)` を検討する。`parts` は局所形状と部品設定の列。
   先に全体を検証し、[多角形と同じ一括計算](#多角形の準備)で質量を確定した後に初速度を与える。
   後から `addShape` を繰り返すと毎回の質量計算が必要になり、回転中は初速度の基準点にも影響する。
 - `P2ShapeDef` は密度、表面、衝突層、通知、タグを名前で指定する。
@@ -314,7 +314,7 @@ const P2ShapeID feet = actor.addSensor(RectF{ -0.16, 0.39, 0.32, 0.04 });
   旧来の摩擦 0.2、反発 0.1 が必要なら明示する。転がり抵抗、接線速度、材質 ID は表面に置く。
   センサーは既定密度 0 で、足元検知を加えても重心や慣性を変えない。動的物体には正の総質量が必要。
 
-| 図形 | 物理形状と境界 |
+| 図形 | 物理形状と境界（段階 3b の予定を含む） |
 |---|---|
 | 円・矩形・三角形・四角形 | 円・箱・凸多角形を直接作る。凹四角形を凸包で埋めない |
 | カプセル・角丸矩形 | 中心線と半径、または内側の箱と半径。外寸を保ち、中心線長 0 は円、角丸半径上限はカプセルや円 |
@@ -328,10 +328,22 @@ const P2ShapeID feet = actor.addSensor(RectF{ -0.16, 0.39, 0.32, 0.04 });
 
 ### 多角形の準備
 
-一度だけなら `world.createBody(def, polygon, shapeDef)`。繰り返し配置するときは
-`const auto piece = P2PreparedShape::Prepare(polygon);` の成功後に `bodies << world.createBody(def, *piece, shapeDef)` と書く。
-両者は同じ準備処理を使う。元の描画形状と検証済みの凸片をワールドから独立した不変データとして共有し、配置ごとに姿勢・材質・タグを変えられる。
+世界座標で 1 個置く場合は `world.createDynamic(polygon)`。局所座標のまま配置する場合は `world.createBody(def, polygon, shapeDef)`。
+繰り返し配置する場合は [P2PreparedShape](../../../Siv3D/include/Siv3D/Physics2D/P2PreparedShape.hpp) を使う。
+描画用の輪郭と検証済みの凸片をワールドから独立した不変データとして共有し、配置ごとに姿勢・材質・タグを変えられる。
 円や箱を直接渡す経路には汎用ビルダーや部品ごとの仮想クラスを使わない。
+
+```cpp
+P2World world;
+const Polygon block{ { 0, 0 }, { 1, 0 }, { 1, 0.5 }, { 0.5, 0.5 }, { 0.5, 1 }, { 0, 1 } };
+const auto piece = P2PreparedShape::Prepare(block, { 0.5, 0.5 });
+if (!piece) { throw Error{ piece.error().message() }; }
+Array<P2Body> blocks;
+for (int32 i = 0; i < 10; ++i)
+{
+    blocks << world.createBody({ .type = P2Dynamic, .pos = { 1.5 * i, 1 } }, *piece);
+}
+```
 
 1. **輪郭を入力にする。** [Polygon](../../../Siv3D/include/Siv3D/Polygon.hpp#L259-L300) の `outer() / inners()` を
    `Vec2` のまま物体の局所座標で扱う。世界座標からの変換が必要なら指定した原点を倍精度で先に引く。
@@ -339,25 +351,26 @@ const P2ShapeID feet = actor.addSensor(RectF{ -0.16, 0.39, 0.32, 0.04 });
    [座標精度によって穴が潰れる例](../../../Test/Test_Polygon.cpp#L879) がある。既存の描画用インデックスを輪郭に当てない。
 2. **凸片を作る。** 空・自己交差・不正な穴を準備時に検出する。重複終点や形を変えない直線上の中間点を整理し、
    [上限 8 頂点](https://box2d.org/documentation/md_collision.html) で単一の凸形状になるものを先に処理する。
-   ほかは [既存の Triangulate](../../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp#L113-L129) で外周と穴から三角形を作る。
+   [既存の Triangulate](../../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp#L113-L129) で外周と穴から再構築した描画用メッシュを分割にも使う。
    共有辺で隣接を引き、結合後も単純・凸で上限内の片をまとめる。候補が複数なら細片の解消を優先し、同点は元の辺番号で決める。
    すべての組を総当たりせず、最小片数は保証しない。凹部や穴を凸包で埋めたり、隙間対策に片を重ねたりしない。
 3. **成否を輪郭で判断する。** 最終候補を float に変換し、`b2ComputeHull` の点数と頂点、`b2ValidateHull` を確認してから
    `b2MakePolygon` を呼ぶ。各境界辺が残り、内部辺が逆向きに対を成し、面積と穴が保たれることを調べる。
    [薄い三角形の試験](../README.md#小さい形状と細い三角形) のように、単独で失敗する三角形も隣接片と結合できるので先に捨てない。
-   失敗時は局所的な対角線の変更、穴なし凸形状なら内点からの扇状分割も試す。再試行を限定し、表現できなければ
-   島・輪郭・問題箇所を含む `P2Error` で準備全体を失敗させる。近似や簡略化は呼び出し側が選ぶ。
+   局所的な対角線の変更や、穴なしで内点から全辺が見える場合は扇状分割も試す。「田」のように穴が横に並ぶと、
+   Earcut が穴を結ぶ辺の中間点を除き、内部辺が対にならない場合がある。分割方向を最大 2 回変え、元の座標で検証する。
+   表現できなければ特定できた島・輪郭・頂点を `P2Error` で返し、準備全体を失敗させる。近似や簡略化は呼び出し側が選ぶ。
 4. **論理部品を保つ。** 1 回の追加に 1 個の `P2ShapeID` を割り当て、島・凸片を子番号で識別する。
    `MultiPolygon` は互いに面積の重ならない島を扱い、重複する面を一体として使う場合は先に和集合を求める。
-  複数の子の生成と密度変更は全子で `updateBodyMass = false` とし、最後に `b2Body_UpdateMassFromShapes` を 1 回呼ぶ。
-  [生成時間の比較](../box2d-behavior.md#速度の基準点)を踏まえ、単一形状の直接生成は通常の自動更新を使う。
+   複数の子の生成と密度変更は全子で `updateBodyMass = false` とし、最後に `b2Body_UpdateMassFromShapes` を 1 回呼ぶ。
+   [生成時間の比較](../box2d-behavior.md#速度の基準点)を踏まえ、単一形状の直接生成は通常の自動更新を使う。
    [同じ密度での早期終了](https://github.com/erincatto/box2d/blob/v3.2.0/src/shape.c#L1267-L1293) があるので最後の子に再計算を委ねない。
-   追加・変更から戻った時点で質量、重心、慣性が正しく読めるようにする。
+   追加・変更から戻った時点で質量、重心、慣性を取得できる。[分割ごとの費用と接触数](../README.md#凸片数と接触)も参照。
 
 ### 内部辺と通知
 
 - [滑走とセンサーの試験](../README.md#分割がゲームの挙動に現れる例) を回帰条件にする。片を減らしても内部辺が残ることがある。
-  滑走する静的地形には輪郭ごとの片面 Chain を選べるようにし、穴の向きは外周と逆にする。Chain は面内の検出や質量を持たない。
+  段階 3b では滑走する静的地形に輪郭ごとの片面 Chain を選べるようにし、穴の向きは外周と逆にする。Chain は面内の検出や質量を持たない。
   静的物体でも面のセンサーや内部の点選択には凸片を用いる。動的な凹形状の継ぎ目を一律に PreSolve で無効化しない。
 - 物理形状ごとの接触点・法線と生の通知は保持する。領域への進入を 1 回だけ数えたい場合は、
   対象の論理センサー ID と訪問物体 ID の組ごとに、同じ更新の全子の増減を反映した後で 0 ↔ 正を判定する。
@@ -365,8 +378,8 @@ const P2ShapeID feet = actor.addSensor(RectF{ -0.16, 0.39, 0.32, 0.04 });
 
 ### 描画と空間検索
 
-- `draw / drawFrame / drawWireframe` は物体ごとに姿勢を 1 回取得し、
-  元の輪郭と `Polygon::drawTransformed(s, c, pos)` を活用する。線幅は m で明示する。分割線や接触点は画面単位のデバッグ表示で描く。
+- `draw / drawFrame` は物体ごとに姿勢を 1 回取得し、元の輪郭と `Polygon::drawTransformed(s, c, pos)` を活用する。
+  線幅は m で明示する。分割線や接触点は段階 3b のデバッグ表示で画面単位で描く。
   `b2DefaultDebugDraw()` から初期化し、カメラの可視範囲を与える。
 - 円の重なりは `overlapShape`、移動ベクトルを使う最短の掃引は `shapeCast`、全件の掃引は `shapeCastAll`。
   全件は出力配列を再利用し、値返し版からも同じ処理を呼ぶ。

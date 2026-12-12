@@ -103,7 +103,7 @@ size_t s3d_P2CollectWakeTargets(b2WorldId worldId, b2BodyId bodyId, b2BodyId* ta
 
 // Box2D 3.2 skips material mixing when reusing a contact manifold. Invalidate
 // just the edited shape's cached poses, preserving its contacts and event IDs.
-void s3d_P2RefreshSurfaceContacts(b2ShapeId shapeId)
+void s3d_P2RefreshSurfaceContacts(b2ShapeId shapeId, s3d_P2SamePart samePart, const void* context)
 {
 	b2World* world = b2GetWorld(shapeId.world0);
 	const int index = (shapeId.index1 - 1);
@@ -119,11 +119,26 @@ void s3d_P2RefreshSurfaceContacts(b2ShapeId shapeId)
 	{
 		const int contactId = (key >> 1);
 		b2Contact* contact = b2Array_Get(world->contacts, contactId);
-		key = contact->edges[key & 1].nextKey;
-		if ((contact->shapeIdA != index && contact->shapeIdB != index)
-			|| (contact->flags & b2_contactTouchingFlag) == 0)
+		const int edge = (key & 1);
+		key = contact->edges[edge].nextKey;
+		if ((contact->flags & b2_contactTouchingFlag) == 0)
 		{
 			continue;
+		}
+
+		const int childIndex = (edge == 0 ? contact->shapeIdA : contact->shapeIdB);
+		if (childIndex != index)
+		{
+			if (samePart == NULL)
+			{
+				continue;
+			}
+			const b2Shape* child = b2Array_Get(world->shapes, childIndex);
+			const b2ShapeId childId = { childIndex + 1, shapeId.world0, child->generation };
+			if (!samePart(childId, context))
+			{
+				continue;
+			}
 		}
 
 		// Waking moves contact simulations from the sleeping set to the graph.

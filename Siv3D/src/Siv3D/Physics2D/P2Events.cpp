@@ -85,12 +85,12 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		P2Contact MakeContact(const P2WorldDetail& world, const b2ContactData& data)
+		P2Contact MakeContact(const P2WorldDetail& world, const b2ContactData& data, const P2FilterContext& pair)
 		{
 			const b2Manifold& m = data.manifold;
 			P2Contact contact;
-			contact.a = world.info(data.shapeIdA);
-			contact.b = world.info(data.shapeIdB);
+			contact.a = pair.a;
+			contact.b = pair.b;
 			contact.normal = { m.normal.x, m.normal.y };
 			contact.contactID = P2EventCodec::Store(world.epoch, data.contactId);
 			contact.pointCount = m.pointCount;
@@ -114,7 +114,8 @@ namespace s3d
 		}
 
 		template <class Id, class GetData>
-		void GetContacts(P2WorldDetail& world, const Id id, const int32 capacity, const GetData getData, Array<P2Contact>& dst)
+		void GetContacts(P2WorldDetail& world, const Id id, const int32 capacity, const GetData getData,
+			Array<P2Contact>& dst, const P2ShapeID* const part = nullptr)
 		{
 			if (capacity == 0)
 			{
@@ -129,7 +130,20 @@ namespace s3d
 			}
 
 			const int32 count = getData(id, buffer.data(), capacity);
-			ConvertArray(dst, buffer.data(), count, [&](const b2ContactData& data) { return MakeContact(world, data); });
+			dst.clear();
+			if (not part)
+			{
+				dst.reserve(static_cast<size_t>(count));
+			}
+			for (int32 i = 0; i < count; ++i)
+			{
+				const auto& data = buffer[i];
+				const auto pair = MakePair(world, data.shapeIdA, data.shapeIdB);
+				if (!part || (pair.a.shape == *part) || (pair.b.shape == *part))
+				{
+					dst.push_back(MakeContact(world, data, pair));
+				}
+			}
 		}
 
 		template <class Event>
@@ -218,7 +232,8 @@ namespace s3d
 			return none;
 		}
 
-		return MakeContact(*this, b2Contact_GetData(nativeID));
+		const auto data = b2Contact_GetData(nativeID);
+		return MakeContact(*this, data, MakePair(*this, data.shapeIdA, data.shapeIdB));
 	}
 
 	void P2BodyRef::getContacts(Array<P2Contact>& dst) const
@@ -231,29 +246,42 @@ namespace s3d
 	void P2Shape::getContacts(Array<P2Contact>& dst) const
 	{
 		auto& w = world();
-		const auto shape = w.native(m_id);
-		GetContacts(w, shape, b2Shape_GetContactCapacity(shape), b2Shape_GetContactData, dst);
+		const auto& part = w.part(m_id);
+		if (1 < w.children(part).size())
+		{
+			// Box2D walks the body's contact list for each shape query. Visit it just once.
+			const auto& body = w.bodies.data[part.owner.index];
+			GetContacts(w, body.handle, b2Body_GetContactCapacity(body.handle), b2Body_GetContactData, dst,
+				((body.first == body.last) ? nullptr : &m_id));
+			return;
+		}
+		GetContacts(w, part.handle, b2Shape_GetContactCapacity(part.handle), b2Shape_GetContactData, dst);
 	}
 
 	void P2Shape::getOverlaps(Array<P2ShapeInfo>& dst) const
 	{
 		auto& w = world();
-		const auto shape = w.native(m_id);
-		const int32 capacity = b2Shape_GetSensorCapacity(shape);
-		if (capacity == 0)
-		{
-			dst.clear();
-			return;
-		}
-
+		const auto children = w.children(w.part(m_id));
+		dst.clear();
 		auto& buffer = w.overlapScratch;
-		if (buffer.size() < static_cast<size_t>(capacity))
+		for (const auto child : children)
 		{
-			buffer.resize(static_cast<size_t>(capacity));
-		}
+			const int32 capacity = b2Shape_GetSensorCapacity(child);
+			if (capacity == 0)
+			{
+				continue;
+			}
+			if (buffer.size() < static_cast<size_t>(capacity))
+			{
+				buffer.resize(static_cast<size_t>(capacity));
+			}
 
-		const int32 count = b2Shape_GetSensorData(shape, buffer.data(), capacity);
-		ConvertArray(dst, buffer.data(), count, [&w](const b2ShapeId visitor) { return w.info(visitor); });
+			const int32 count = b2Shape_GetSensorData(child, buffer.data(), capacity);
+			for (int32 i = 0; i < count; ++i)
+			{
+				dst.push_back(w.info(buffer[i]));
+			}
+		}
 	}
 
 	////////////////////////////////////////////////////////////////

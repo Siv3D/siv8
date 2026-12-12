@@ -11,6 +11,7 @@
 
 # pragma once
 # include "P2Events.hpp"
+# include "P2PreparedShape.hpp"
 # include "../2DShapes.hpp"
 # include "../Array.hpp"
 # include "../ColorHSV.hpp"
@@ -44,6 +45,19 @@ namespace s3d
 		[[nodiscard]]
 		bool isSensor() const;
 
+		/// @brief この部品を構成する衝突判定用の子形状の数を返します。
+		[[nodiscard]]
+		size_t numChildren() const;
+
+		/// @brief 部品の密度（kg/m²）を返します。
+		[[nodiscard]]
+		double getDensity() const;
+
+		/// @brief 部品全体の密度（kg/m²）を変更し、物体の質量と重心を更新します。
+		/// @remark 値が変わると物体を起こします。原点の速度を保つため、回転中に重心が移ると重心の速度も変わります。
+		/// @throws Error 密度が負、または動的物体の質量が 0 になる場合
+		void setDensity(double density);
+
 		/// @brief 現在の摩擦係数、反発係数、接線速度などを返します。
 		[[nodiscard]]
 		P2Surface getSurface() const;
@@ -62,7 +76,7 @@ namespace s3d
 		void setFilter(P2Filter filter);
 
 		/// @brief センサーが直前の物理更新で検出した相手を出力します。高速で通過した相手や既に破棄された相手も含みます。
-		/// @remark センサー以外の場合、出力は空になります。
+		/// @remark 子形状の組ごとに出力するため、同じ相手が複数回現れることがあります。センサー以外では空になります。
 		void getOverlaps(Array<P2ShapeInfo>& dst) const;
 
 		/// @brief 部品の接触を出力します。
@@ -224,11 +238,35 @@ namespace s3d
 		/// @brief 局所座標で指定した長方形を追加し、部品の ID を返します。
 		P2ShapeID addShape(const RectF& rect, const P2ShapeDef& def = {});
 
+		/// @brief 局所座標の多角形を 1 つの部品として追加します。
+		/// @throws Error 形状または設定が不正な場合。物体の構成は変わりません。
+		P2ShapeID addShape(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標の複数の多角形を 1 つの部品として追加します。
+		/// @throws Error 形状または設定が不正な場合。物体の構成は変わりません。
+		P2ShapeID addShape(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 準備済みの形状を 1 つの部品として追加します。
+		/// @throws Error 形状または設定が不正な場合。物体の構成は変わりません。
+		P2ShapeID addShape(const P2PreparedShape& prepared, const P2ShapeDef& def = {});
+
 		/// @brief 局所座標で指定した円形のセンサーを追加します。既定の密度は 0 です。
 		P2ShapeID addSensor(const Circle& circle, P2ShapeDef def = {});
 
 		/// @brief 局所座標で指定した長方形のセンサーを追加します。既定の密度は 0 です。
 		P2ShapeID addSensor(const RectF& rect, P2ShapeDef def = {});
+
+		/// @brief 局所座標の多角形を 1 つのセンサーとして追加します。既定の密度は 0 です。
+		/// @throws Error 形状または設定が不正な場合。物体の構成は変わりません。
+		P2ShapeID addSensor(const Polygon& polygon, P2ShapeDef def = {});
+
+		/// @brief 局所座標の複数の多角形を 1 つのセンサーとして追加します。既定の密度は 0 です。
+		/// @throws Error 形状または設定が不正な場合。物体の構成は変わりません。
+		P2ShapeID addSensor(const MultiPolygon& polygons, P2ShapeDef def = {});
+
+		/// @brief 準備済みの形状を 1 つのセンサーとして追加します。既定の密度は 0 です。
+		/// @throws Error 形状または設定が不正な場合。物体の構成は変わりません。
+		P2ShapeID addSensor(const P2PreparedShape& prepared, P2ShapeDef def = {});
 
 		/// @brief 物体の接触を出力します。通知を有効にしていない部品も含みます。
 		void getContacts(Array<P2Contact>& dst) const;

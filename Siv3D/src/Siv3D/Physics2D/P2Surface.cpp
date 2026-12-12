@@ -32,15 +32,16 @@ namespace s3d
 
 	P2Surface P2Shape::getSurface() const
 	{
-		const auto material = b2Shape_GetSurfaceMaterial(world().native(m_id));
+		const auto material = b2Shape_GetSurfaceMaterial(world().part(m_id).handle);
 		return{ material.friction, material.restitution, material.rollingResistance, material.tangentSpeed, material.userMaterialId };
 	}
 
 	void P2Shape::setSurface(const P2Surface& surface)
 	{
-		const auto shape = world().editable(m_id);
+		auto& w = world();
+		const auto& slot = w.editablePart(m_id);
 		const auto material = detail::P2MakeSurface(surface);
-		const auto current = b2Shape_GetSurfaceMaterial(shape);
+		const auto current = b2Shape_GetSurfaceMaterial(slot.handle);
 		if ((current.friction == material.friction) && (current.restitution == material.restitution)
 			&& (current.rollingResistance == material.rollingResistance) && (current.tangentSpeed == material.tangentSpeed)
 			&& (current.userMaterialId == material.userMaterialId))
@@ -48,7 +49,18 @@ namespace s3d
 			return;
 		}
 
-		b2Shape_SetSurfaceMaterial(shape, &material);
-		s3d_P2RefreshSurfaceContacts(shape);
+		const auto children = w.children(slot);
+		for (const auto child : children)
+		{
+			b2Shape_SetSurfaceMaterial(child, &material);
+		}
+
+		// Walk the body's contacts once, even on terrain with many children.
+		constexpr s3d_P2SamePart samePart = [](const b2ShapeId child, const void* context) noexcept
+		{
+			const auto& part = *static_cast<const P2Shape*>(context);
+			return (part.m_state->world->info(child).shape == part.m_id);
+		};
+		s3d_P2RefreshSurfaceContacts(slot.handle, ((children.size() == 1) ? nullptr : samePart), this);
 	}
 }

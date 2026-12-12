@@ -1,8 +1,8 @@
-# Physics2D — moving platforms and collision queries
+# Physics2D — moving platforms, hollow shapes and collision queries
 
 A fixed-step simulation with an orange player, two platforms and a removable
-collection of blue balls. The player and the balls use separate collision layers
-so a pile of balls cannot obstruct the drop.
+collection of balls and hollow frames. The player uses a separate collision
+layer so a pile of objects cannot obstruct the drop.
 
 ## Run
 
@@ -10,7 +10,8 @@ so a pile of balls cannot obstruct the drop.
 2. Wait for the player to settle on the upper platform, then press **Down**.
    Press **R** to reset the player. Try dropping again while still in the air.
 3. Left-click above a platform and then near the left or right edge of the window.
-   Right-click to remove the blue balls.
+   Press **P** above the lower platform to drop a hollow frame. When it settles,
+   left-click inside the hole. Right-click to remove all balls and frames.
 4. Toggle upper platform motion with **M**. Let a ball settle on the lower
    platform, then toggle its conveyor with **C**. **T** moves the lower
    platform instantly between two heights.
@@ -20,9 +21,12 @@ so a pile of balls cannot obstruct the drop.
 
 - The player falls through only the upper platform and lands on the lower one,
   even after going to sleep. Strong impacts briefly draw an expanding ring.
-- A blue ball appears under the cursor. The newest ball has a white outline.
-  Balls collide with one another and both platforms. They pass through the player.
-- When a ball falls off the screen, the body count decreases. Its outline disappears
+- A blue ball appears under the cursor. The newest object has a white outline.
+  Balls and frames collide with one another and both platforms. They pass through the player.
+- A rotating frame has a transparent hole with a continuous outline around it.
+  There are no diagonal lines across the corners. A ball placed in the hole
+  rests on its lower inside edge.
+- When an object falls off the screen, the body count decreases. Its outline disappears
   even though the program keeps the selected ID. Right-click returns the count to
   three. Changing the update rate keeps the fall duration approximately the same.
 - The cursor previews a straight downward sweep of a blue ball through the
@@ -64,7 +68,12 @@ void Main()
         return !(dropping && c.isPair(playerID, floorID));
     });
 
-    Array<P2Body> balls;
+    const auto hollow = P2PreparedShape::Prepare(Polygon{
+        { { -0.6, -0.6 }, { 0.6, -0.6 }, { 0.6, 0.6 }, { -0.6, 0.6 } },
+        Array<Array<Vec2>>{ { { -0.4, -0.4 }, { -0.4, 0.4 }, { 0.4, 0.4 }, { 0.4, -0.4 } } }
+    });
+    if (!hollow) { throw Error{ hollow.error().message() }; }
+    Array<P2Body> objects;
     P2BodyID selected;
     constexpr P2QueryFilter preview{ .category = 4, .mask = (1 | 4), .target = P2QueryTarget::Solids };
     Array<P2ShapeInfo> overlaps;
@@ -109,15 +118,22 @@ void Main()
         {
             const auto transform = camera.createTransformer();
             const Circle probe{ Cursor::PosF(), 0.14 };
-            if (MouseL.down())
+            if (KeyP.down())
             {
-                balls << world.createDynamic(probe,
+                objects << world.createBody(
+                    { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 1.5 }, *hollow,
+                    { .filter = { .category = 4, .mask = (1 | 4) }, .events = P2Event::Hit });
+                selected = objects.back().id();
+            }
+            else if (MouseL.down())
+            {
+                objects << world.createDynamic(probe,
                     { .surface = { .restitution = 0.55 },
                       .filter = { .category = 4, .mask = (1 | 4) },
                       .events = P2Event::Hit });
-                selected = balls.back().id();
+                selected = objects.back().id();
             }
-            if (MouseR.down()) { balls.clear(); }
+            if (MouseR.down()) { objects.clear(); }
 
             const auto frame = clock.advance(dt);
             for (int32 i = 0; i < frame.count; ++i)
@@ -140,13 +156,13 @@ void Main()
                 {
                     if (hit.approachSpeed > 2.0) { impacts << Impact{ hit.point }; }
                 });
-                balls.erase_all_if([](const P2Body& ball) { return (ball.getPos().y > 6.2); });
+                objects.erase_all_if([](const P2Body& body) { return (body.getPos().y > 6.9); });
             }
 
             upper.draw(ColorF{ 0.34, 0.79, 0.65, dropping ? 0.3 : 1.0 });
             lower.draw(conveyor ? ColorF{ 0.94, 0.72, 0.31 } : ColorF{ 0.55, 0.61, 0.72 });
-            for (const auto& ball : balls) { ball.draw(Palette::Skyblue); }
-            if (auto ball = world.findBody(selected)) { ball->drawFrame(0.025); }
+            for (const auto& body : objects) { body.draw(Palette::Skyblue); }
+            if (auto body = world.findBody(selected)) { body->drawFrame(0.025); }
             player.draw(Palette::Orange);
             for (const auto& hit : impacts)
             {
@@ -167,7 +183,7 @@ void Main()
             }
         }
 
-        font(U"Down to drop    R to reset    Left click to add    Right click to clear").draw(20, 15);
+        font(U"Down to drop    R to reset    Left click for ball    P for frame    Right click to clear").draw(20, 15);
         font(U"M to move    C for conveyor    T to teleport    Bodies  ", world.numBodies()).draw(20, 42);
     }
 }
