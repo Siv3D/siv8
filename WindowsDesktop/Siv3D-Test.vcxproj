@@ -189,6 +189,10 @@
     <ClCompile Include="..\Test\Test_Physics2D.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DClock.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DEvents.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DMotion.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DQuery.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DSurface.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DTeleport.cpp" />
     <ClCompile Include="..\Test\Test_SceneTime.cpp" />
     <ClCompile Include="..\Test\Test_SceneHighResolution.cpp" />
     <ClCompile Include="..\Test\Test_SceneConfig.cpp" />

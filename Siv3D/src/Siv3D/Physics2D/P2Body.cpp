@@ -20,13 +20,6 @@ namespace s3d
 		{
 			return{ v.x, v.y };
 		}
-
-		void Teleport(const b2BodyId body, const Vec2 pos, const b2Rot rotation)
-		{
-			b2Body_WakeTouching(body);
-			b2Body_SetAwake(body, true);
-			b2Body_SetTransform(body, detail::P2Vector(pos), rotation);
-		}
 	}
 
 	P2Shape::P2Shape(const std::shared_ptr<detail::P2WorldState>& state, const P2ShapeID id) noexcept
@@ -65,7 +58,7 @@ namespace s3d
 
 	void P2Shape::setFilter(const P2Filter filter)
 	{
-		b2Shape_SetFilter(world().native(m_id), { filter.category, filter.mask, filter.group });
+		b2Shape_SetFilter(world().editable(m_id), { filter.category, filter.mask, filter.group });
 	}
 
 	P2BodyRef::P2BodyRef(const std::shared_ptr<detail::P2WorldState>& state, const P2BodyID id) noexcept
@@ -111,8 +104,9 @@ namespace s3d
 
 	void P2BodyRef::setPos(const Vec2 pos)
 	{
-		const auto body = world().native(m_id);
-		Teleport(body, pos, b2Body_GetRotation(body));
+		auto& w = world();
+		const auto body = w.takeControl(m_id);
+		w.teleport(body, pos, b2Body_GetRotation(body));
 	}
 
 	double P2BodyRef::getAngle() const
@@ -123,7 +117,8 @@ namespace s3d
 
 	void P2BodyRef::setTransform(const Vec2 pos, const double angle)
 	{
-		Teleport(world().native(m_id), pos, detail::P2Rotation(angle));
+		auto& w = world();
+		w.teleport(w.takeControl(m_id), pos, detail::P2Rotation(angle));
 	}
 
 	Vec2 P2BodyRef::getWorldCenter() const
@@ -153,7 +148,7 @@ namespace s3d
 
 	void P2BodyRef::setVelocity(const Vec2 velocity)
 	{
-		b2Body_SetLinearVelocity(world().native(m_id), detail::P2Vector(velocity));
+		b2Body_SetLinearVelocity(world().takeControl(m_id), detail::P2Vector(velocity));
 	}
 
 	Vec2 P2BodyRef::getVelocityAt(const Vec2 worldPoint) const
@@ -168,7 +163,7 @@ namespace s3d
 
 	void P2BodyRef::setAngularVelocity(const double angularVelocity)
 	{
-		b2Body_SetAngularVelocity(world().native(m_id), static_cast<float>(angularVelocity));
+		b2Body_SetAngularVelocity(world().takeControl(m_id), static_cast<float>(angularVelocity));
 	}
 
 	double P2BodyRef::getMass() const
@@ -183,32 +178,32 @@ namespace s3d
 
 	void P2BodyRef::applyForce(const Vec2 force)
 	{
-		b2Body_ApplyForceToCenter(world().native(m_id), detail::P2Vector(force), true);
+		b2Body_ApplyForceToCenter(world().editable(m_id), detail::P2Vector(force), true);
 	}
 
 	void P2BodyRef::applyForceAt(const Vec2 force, const Vec2 point)
 	{
-		b2Body_ApplyForce(world().native(m_id), detail::P2Vector(force), detail::P2Vector(point), true);
+		b2Body_ApplyForce(world().editable(m_id), detail::P2Vector(force), detail::P2Vector(point), true);
 	}
 
 	void P2BodyRef::applyTorque(const double torque)
 	{
-		b2Body_ApplyTorque(world().native(m_id), static_cast<float>(torque), true);
+		b2Body_ApplyTorque(world().editable(m_id), static_cast<float>(torque), true);
 	}
 
 	void P2BodyRef::applyLinearImpulse(const Vec2 impulse)
 	{
-		b2Body_ApplyLinearImpulseToCenter(world().native(m_id), detail::P2Vector(impulse), true);
+		b2Body_ApplyLinearImpulseToCenter(world().editable(m_id), detail::P2Vector(impulse), true);
 	}
 
 	void P2BodyRef::applyLinearImpulseAt(const Vec2 impulse, const Vec2 point)
 	{
-		b2Body_ApplyLinearImpulse(world().native(m_id), detail::P2Vector(impulse), detail::P2Vector(point), true);
+		b2Body_ApplyLinearImpulse(world().editable(m_id), detail::P2Vector(impulse), detail::P2Vector(point), true);
 	}
 
 	void P2BodyRef::applyAngularImpulse(const double impulse)
 	{
-		b2Body_ApplyAngularImpulse(world().native(m_id), static_cast<float>(impulse), true);
+		b2Body_ApplyAngularImpulse(world().editable(m_id), static_cast<float>(impulse), true);
 	}
 
 	bool P2BodyRef::isAwake() const
@@ -218,7 +213,7 @@ namespace s3d
 
 	void P2BodyRef::setAwake(const bool awake)
 	{
-		b2Body_SetAwake(world().native(m_id), awake);
+		b2Body_SetAwake(world().editable(m_id), awake);
 	}
 
 	bool P2BodyRef::isEnabled() const
@@ -228,14 +223,14 @@ namespace s3d
 
 	void P2BodyRef::setEnabled(const bool enabled)
 	{
-		const auto body = world().native(m_id);
+		auto& w = world();
 		if (enabled)
 		{
-			b2Body_Enable(body);
+			b2Body_Enable(w.editable(m_id));
 		}
 		else
 		{
-			b2Body_Disable(body);
+			b2Body_Disable(w.takeControl(m_id));
 		}
 	}
 

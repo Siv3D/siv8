@@ -1,0 +1,78 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include "P2Events.hpp"
+
+namespace s3d
+{
+	/// @brief 空間検索に含める形状の種類
+	enum class P2QueryTarget : uint8
+	{
+		/// @brief 固体とセンサー
+		All,
+
+		/// @brief 固体のみ
+		Solids,
+
+		/// @brief センサーのみ
+		Sensors,
+	};
+
+	/// @brief 形状の重なり判定とキャストで使用する検索条件
+	/// @remark 互いの category と相手の mask に共通のビットがある形状を対象にします。衝突グループや衝突判定関数は適用しません。
+	struct P2QueryFilter
+	{
+		/// @brief 検索側のカテゴリ
+		uint64 category = ~uint64{ 0 };
+
+		/// @brief 検索対象のカテゴリ
+		uint64 mask = ~uint64{ 0 };
+
+		/// @brief 検索対象の種類
+		P2QueryTarget target = P2QueryTarget::All;
+
+		/// @brief 検索から除く物体の ID。既定では除外しません。
+		P2BodyID excludeBody{};
+
+		/// @brief 検索から除く部品の ID。既定では除外しません。
+		P2ShapeID excludeShape{};
+	};
+
+	/// @brief 形状キャストの衝突結果。物体・部品の ID、子形状の番号とタグを含みます。
+	struct P2ShapeCastHit : P2ShapeInfo
+	{
+		/// @brief 衝突位置の推定値（世界座標、m）
+		Vec2 point{ 0, 0 };
+
+		/// @brief 相手の表面の外向き法線。開始時から重なっている場合はゼロベクトル
+		Vec2 normal{ 0, 0 };
+
+		/// @brief 指定した移動量のうち衝突までに進む割合
+		double fraction = 0;
+
+		/// @brief 衝突までの移動距離（m）
+		double distance = 0;
+	};
+
+	/// @brief キャストの結果を受け取った後の探索方法
+	enum class P2CastAction : uint8
+	{
+		/// @brief 現在の範囲で探索を続けます。
+		Continue,
+
+		/// @brief 今回の衝突位置までに探索範囲を短縮します。距離が 0 の場合は終了します。
+		Clip,
+
+		/// @brief 探索を終了します。
+		Stop,
+	};
+}

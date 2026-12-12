@@ -90,7 +90,7 @@ namespace s3d
 		/// @brief 転がり抵抗
 		double rollingResistance = 0.0;
 
-		/// @brief 接線方向の速度（m/s）
+		/// @brief 接線方向の速度（m/s）。両側の値を加算します。水平な床では正の値で上の物体を左へ運びます。
 		double tangentSpeed = 0.0;
 
 		/// @brief 摩擦・反発の合成関数に渡す材質 ID

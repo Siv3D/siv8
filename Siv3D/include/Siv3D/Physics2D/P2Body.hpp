@@ -44,6 +44,16 @@ namespace s3d
 		[[nodiscard]]
 		bool isSensor() const;
 
+		/// @brief 現在の摩擦係数、反発係数、接線速度などを返します。
+		[[nodiscard]]
+		P2Surface getSurface() const;
+
+		/// @brief 部品の表面の性質を変更し、接触している物体を起こします。
+		/// @param surface 新しい表面の性質
+		/// @remark 既存の接触にも次の物理更新で反映されます。変更自体による接触終了や開始の通知はありません。
+		/// @throws Error 摩擦係数、反発係数、転がり抵抗のいずれかが負の場合
+		void setSurface(const P2Surface& surface);
+
 		/// @brief 衝突する組み合わせの設定を返します。
 		[[nodiscard]]
 		P2Filter getFilter() const;
@@ -97,6 +107,7 @@ namespace s3d
 		Vec2 getPos() const;
 
 		/// @brief 回転を保って物体の原点を指定した位置へ瞬間移動します。
+		/// @see setTransform()
 		void setPos(Vec2 pos);
 
 		/// @brief 時計回りの回転角を [−π, π] の範囲で返します。
@@ -104,7 +115,24 @@ namespace s3d
 		double getAngle() const;
 
 		/// @brief 物体の原点と回転角を変更します。移動経路上の衝突は判定しません。
+		/// @remark 通常の速度は保ちます。目標追従中は追従を解除し、速度と角速度を 0 にします。
+		/// @remark 移動前の接触相手を起こします。静的物体の移動時は移動先で接触する可能性のある動的物体も起こします。
 		void setTransform(Vec2 pos, double angle);
+
+		/// @brief 運動学的物体が物理更新ごとに追従する目標を設定します。
+		/// @param pos 物体原点の目標位置（世界座標、m）
+		/// @param angle 目標の回転角（rad）
+		/// @remark 目標の変更時に物体を起こします。速度制限や移動のロックなどで、1 回の更新では到達しないことがあります。
+		/// @remark 目標は到着後も保持します。停止、瞬間移動、無効化、速度や角速度の設定で追従を解除します。
+		/// @throws Error 有効な運動学的物体でない場合
+		void setTargetTransform(Vec2 pos, double angle);
+
+		/// @brief 目標追従を解除し、速度と角速度を 0 にします。追従中でなければ何もしません。
+		void stopTarget();
+
+		/// @brief 追従する目標が設定されているかを返します。
+		[[nodiscard]]
+		bool hasTarget() const;
 
 		/// @brief 物体の重心の世界座標を返します。
 		[[nodiscard]]
@@ -126,7 +154,7 @@ namespace s3d
 		[[nodiscard]]
 		Vec2 getVelocity() const;
 
-		/// @brief 重心の速度を設定します。
+		/// @brief 重心の速度を設定します。目標追従中は追従を解除して角速度も 0 にします。
 		void setVelocity(Vec2 velocity);
 
 		/// @brief 世界座標で指定した点での速度を返します。
@@ -137,7 +165,7 @@ namespace s3d
 		[[nodiscard]]
 		double getAngularVelocity() const;
 
-		/// @brief 角速度を設定します。
+		/// @brief 角速度を設定します。目標追従中は追従を解除して重心の速度も 0 にします。
 		void setAngularVelocity(double angularVelocity);
 
 		/// @brief 質量（kg）を返します。

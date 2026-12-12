@@ -53,6 +53,14 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   removes the unsynchronized shared lookup cache in 3.2.0. Also initialize
   Box2D's timer before the first world starts workers on Windows and macOS
   to avoid a race in the lazy initialization of `s_invFrequency`.
+- [P2Wake.c](../../Siv3D/src/Siv3D/Physics2D/P2Wake.c) is the only engine
+  translation unit that includes private Box2D headers. Match its C flags to
+  the vendored sources. On upgrades, verify unfiltered dynamic tree traversal
+  for positive groups with zero masks and review contact transfer on waking
+  and the `b2_simRelativeTransformValid` cache flag. Run
+  [teleport](../../Test/Test_Physics2DTeleport.cpp) and
+  [surface](../../Test/Test_Physics2DSurface.cpp) tests before relying on
+  those internals. Prefer public operations if the new version covers both cases.
 - Keep `-ffp-contract=off` for Clang and `/fp:precise` for MSVC. On MSVC x64,
   compile only `contact_solver_w8.c` with `/arch:AVX2`. The same binary must run
   on SSE2-only x64. Xcode excludes this empty translation unit on arm64 only.

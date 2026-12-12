@@ -39,7 +39,14 @@ namespace s3d::detail
 		b2BodyId handle{};
 		uint32 first = P2End;
 		uint32 last = P2End;
+		uint32 targetIndex = P2End;
 		bool useContactRule = false;
+	};
+
+	struct P2Target
+	{
+		uint32 bodyIndex;
+		b2WorldTransform transform;
 	};
 
 	struct P2ShapeSlot
@@ -111,6 +118,9 @@ namespace s3d::detail
 	};
 
 	[[nodiscard]]
+	b2SurfaceMaterial P2MakeSurface(const P2Surface& surface);
+
+	[[nodiscard]]
 	inline b2Vec2 P2Vector(const Vec2 v) noexcept
 	{
 		return{ static_cast<float>(v.x), static_cast<float>(v.y) };
@@ -135,9 +145,12 @@ namespace s3d::detail
 		uint64 updates = 0;
 		b2WorldId handle{};
 		uint32 dispatchDepth = 0;
+		uint32 queryDepth = 0;
+		uint32 pendingDestroy = P2End;
 
 		P2Slots<P2BodySlot> bodies;
 		P2Slots<P2ShapeSlot> shapes;
+		Array<P2Target> targets;
 		HashMap<uint64, uint32> bodyIndices;
 		HashMap<uint64, uint32> shapeIndices;
 		uint32 retiredHead = P2End;
@@ -150,6 +163,7 @@ namespace s3d::detail
 		Array<P2HitEvent> hits;
 		Array<b2ContactData> contactScratch;
 		Array<b2ShapeId> overlapScratch;
+		Array<b2BodyId> wakeScratch;
 
 		[[nodiscard]]
 		bool valid(const P2BodyID id) const noexcept
@@ -182,6 +196,44 @@ namespace s3d::detail
 			}
 			return shapes.data[id.index].handle;
 		}
+
+		[[nodiscard]]
+		b2BodyId editable(const P2BodyID id) const
+		{
+			ensureEditable();
+			return native(id);
+		}
+
+		[[nodiscard]]
+		b2ShapeId editable(const P2ShapeID id) const
+		{
+			ensureEditable();
+			return native(id);
+		}
+
+		void ensureEditable() const
+		{
+			if (queryDepth)
+			{
+				throw Error{ "Physics2D: cannot edit the world during a spatial query." };
+			}
+		}
+
+		[[nodiscard]]
+		b2BodyId takeControl(const P2BodyID id)
+		{
+			const auto handleID = editable(id);
+			if (auto& slot = bodies.data[id.index]; slot.targetIndex != P2End)
+			{
+				removeTarget(slot);
+			}
+			return handleID;
+		}
+
+		void prepareTargets(float timeStep) noexcept;
+		void removeTarget(P2BodySlot& body) noexcept;
+		void teleport(b2BodyId body, Vec2 pos, b2Rot rotation);
+		void endQuery() noexcept;
 
 		[[nodiscard]]
 		P2BodyID bodyID(b2BodyId id) const noexcept;

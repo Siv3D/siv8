@@ -11,6 +11,7 @@
 
 # pragma once
 # include "P2Body.hpp"
+# include "P2Query.hpp"
 # include "P2StepClock.hpp"
 # include <functional>
 # include <type_traits>
@@ -28,6 +29,7 @@ namespace s3d
 	/// @brief m・kg・s・rad を使う 2D 物理ワールド
 	/// @remark 同じワールドの更新、照会、物体の操作と破棄は直列に行ってください。
 	/// @remark 作成した P2Body を保持している間だけ物体が存在します。ワールドを破棄すると全物体が無効になります。
+	/// @remark 空間検索のコールバック中に同じワールドを編集・更新すると Error を送出します。物体やワールドの破棄は列挙の終了まで延期します。
 	class P2World
 	{
 	public:
@@ -79,6 +81,44 @@ namespace s3d
 		/// @brief 接触の詳細を取得します。失効した ID には `none` を返します。
 		[[nodiscard]]
 		Optional<P2Contact> getContact(P2ContactID id) const;
+
+		/// @brief 現在の位置で円と重なる形状を順不同で返します。わずかな隙間がある場合も含みます。
+		/// @param circle 世界座標の円（m）
+		/// @param filter 検索条件
+		/// @throws Error 半径が正でない場合
+		[[nodiscard]]
+		Array<P2ShapeInfo> overlapShape(const Circle& circle, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 現在の位置で円と重なる形状で dst を上書きします。
+		void overlapShape(const Circle& circle, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 現在の位置で円と重なる形状を順不同で列挙します。
+		/// @param f 形状ごとに呼ぶ関数。false を返すと列挙を終了します。
+		/// @remark 関数が送出した例外は列挙を終了してから呼び出し元へ伝えます。
+		void forEachOverlap(const Circle& circle, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 現在のワールド内で円を直線移動させたときの最も近い衝突を返します。
+		/// @param circle 開始位置の円（世界座標、m）
+		/// @param translation 終点までの移動ベクトル（m）
+		/// @param filter 検索条件
+		/// @return 衝突しない場合は `none`
+		/// @remark 初期重なりは距離 0 になり得ます。開始位置や終点での重なりを調べるには `overlapShape()` を使います。
+		/// @throws Error 半径が正でない場合
+		[[nodiscard]]
+		Optional<P2ShapeCastHit> shapeCast(const Circle& circle, Vec2 translation, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 円の直線移動で衝突するすべての形状の結果を順不同で返します。
+		[[nodiscard]]
+		Array<P2ShapeCastHit> shapeCastAll(const Circle& circle, Vec2 translation, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 円の直線移動で衝突するすべての形状の結果で dst を上書きします。
+		void shapeCastAll(const Circle& circle, Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 円の直線移動で衝突する形状を順不同で列挙します。
+		/// @param f 衝突ごとに探索の継続、範囲の短縮、終了を選ぶ関数
+		/// @remark 関数が送出した例外は列挙を終了してから呼び出し元へ伝えます。
+		void forEachShapeCastHit(const Circle& circle, Vec2 translation, FunctionRef<P2CastAction(const P2ShapeCastHit&)> f,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 接触への応答を許可するかを決める関数を、最初の更新前に登録します。
 		/// @param rule 通常の接触と連続衝突の候補に対し、応答する場合に true を返す関数

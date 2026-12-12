@@ -107,14 +107,10 @@ namespace s3d
 		{
 			auto def = b2DefaultShapeDef();
 			def.density = static_cast<float>(shape.density.value_or(shape.isSensor ? 0.0 : 1.0));
-			def.material.friction = static_cast<float>(shape.surface.friction);
-			def.material.restitution = static_cast<float>(shape.surface.restitution);
-			def.material.rollingResistance = static_cast<float>(shape.surface.rollingResistance);
-			def.material.tangentSpeed = static_cast<float>(shape.surface.tangentSpeed);
-			def.material.userMaterialId = shape.surface.materialID;
-			if ((def.density < 0) || (def.material.friction < 0) || (def.material.restitution < 0) || (def.material.rollingResistance < 0))
+			def.material = detail::P2MakeSurface(shape.surface);
+			if (def.density < 0)
 			{
-				throw Error{ "P2World: density, friction, restitution and rolling resistance must be non-negative." };
+				throw Error{ "P2World: density must be non-negative." };
 			}
 
 			def.filter = { shape.filter.category, shape.filter.mask, shape.filter.group };
@@ -224,6 +220,7 @@ namespace s3d
 
 		P2BodyID P2WorldDetail::create(const P2BodyDef& body, const P2Geometry& geometry, const P2ShapeDef& shape)
 		{
+			ensureEditable();
 			const auto def = MakeBodyDef(body);
 			const uint32 index = bodies.acquire();
 			auto& slot = bodies.data[index];
@@ -265,7 +262,7 @@ namespace s3d
 
 		P2ShapeID P2WorldDetail::addShape(const P2BodyID body, const P2Geometry& geometry, const P2ShapeDef& shape)
 		{
-			const auto bodyHandle = native(body);
+			const auto bodyHandle = editable(body);
 			auto& parent = bodies.data[body.index];
 			const auto def = MakeShapeDef(shape, parent.useContactRule);
 			const uint32 index = shapes.acquire();
@@ -317,6 +314,17 @@ namespace s3d
 		void P2WorldDetail::destroy(const P2BodyID id) noexcept
 		{
 			auto& slot = bodies.data[id.index];
+			if (queryDepth)
+			{
+				// A destructor cannot throw or mutate the tree being traversed.
+				slot.nextFree = pendingDestroy;
+				pendingDestroy = id.index;
+				return;
+			}
+			if (slot.targetIndex != P2End)
+			{
+				removeTarget(slot);
+			}
 			b2DestroyBody(slot.handle);
 			bodyIndices.erase(b2StoreBodyId(slot.handle));
 
@@ -354,6 +362,7 @@ namespace s3d
 
 		P2StepEvents P2WorldDetail::step(Array<P2MoveEvent>* const moves)
 		{
+			ensureEditable();
 			if (dispatchDepth)
 			{
 				throw Error{ "P2World::step() cannot run during event dispatch." };
@@ -363,7 +372,12 @@ namespace s3d
 			{
 				installCallbacks();
 			}
-			b2World_Step(handle, (1.0f / settings.frequency), settings.subSteps);
+			const float timeStep = (1.0f / settings.frequency);
+			if (not targets.isEmpty())
+			{
+				prepareTargets(timeStep);
+			}
+			b2World_Step(handle, timeStep, settings.subSteps);
 			++updates;
 
 			const ScopeExit release{ [this] { releaseRetired(); } };
@@ -393,6 +407,7 @@ namespace s3d
 	void P2World::clear()
 	{
 		auto& current = world();
+		current.ensureEditable();
 		if (current.dispatchDepth)
 		{
 			throw Error{ "P2World::clear() cannot run during event dispatch." };
@@ -425,6 +440,7 @@ namespace s3d
 	void P2World::setGravity(const Vec2 gravity)
 	{
 		auto& w = world();
+		w.ensureEditable();
 		b2World_SetGravity(w.handle, detail::P2Vector(gravity));
 		w.settings.gravity = gravity;
 	}
@@ -452,6 +468,7 @@ namespace s3d
 	void P2World::registerContactRule(std::function<bool(const P2ContactContext&)> rule)
 	{
 		auto& w = world();
+		w.ensureEditable();
 		if (w.updates || !rule)
 		{
 			throw Error{ "P2World: register a valid contact rule before the first step." };
@@ -462,6 +479,7 @@ namespace s3d
 	void P2World::registerCustomFilter(std::function<bool(const P2FilterContext&)> filter)
 	{
 		auto& w = world();
+		w.ensureEditable();
 		if (w.updates || !filter)
 		{
 			throw Error{ "P2World: register a valid custom filter before the first step." };
