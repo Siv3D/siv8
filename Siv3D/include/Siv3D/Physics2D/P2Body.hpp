@@ -1,0 +1,256 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include "P2Events.hpp"
+# include "../2DShapes.hpp"
+# include "../Array.hpp"
+# include "../ColorHSV.hpp"
+# include <memory>
+
+namespace s3d
+{
+	namespace detail
+	{
+		struct P2WorldState;
+		struct P2WorldDetail;
+	}
+
+	class P2World;
+
+	/// @brief 物体が所有する部品への参照。物体が消えると無効になります。
+	/// @remark 無効な参照では ID と有効性の確認だけができます。その他の操作は Error を送出します。
+	class P2Shape
+	{
+	public:
+
+		/// @brief 部品の ID を返します。
+		[[nodiscard]]
+		P2ShapeID id() const noexcept;
+
+		/// @brief 部品が存在するかを返します。
+		[[nodiscard]]
+		bool isValid() const noexcept;
+
+		/// @brief センサーであるかを返します。
+		[[nodiscard]]
+		bool isSensor() const;
+
+		/// @brief 衝突する組み合わせの設定を返します。
+		[[nodiscard]]
+		P2Filter getFilter() const;
+
+		/// @brief 衝突する組み合わせを変更します。接触中の相手との End と Begin が次の更新で同時に届くことがあります。
+		void setFilter(P2Filter filter);
+
+		/// @brief センサーが直前の物理更新で検出した相手を出力します。高速で通過した相手や既に破棄された相手も含みます。
+		/// @remark センサー以外の場合、出力は空になります。
+		void getOverlaps(Array<P2ShapeInfo>& dst) const;
+
+		/// @brief 部品の接触を出力します。
+		void getContacts(Array<P2Contact>& dst) const;
+
+	private:
+
+		friend class P2BodyRef;
+
+		P2Shape(const std::shared_ptr<detail::P2WorldState>& state, P2ShapeID id) noexcept;
+
+		[[nodiscard]]
+		detail::P2WorldDetail& world() const;
+
+		std::shared_ptr<detail::P2WorldState> m_state;
+		P2ShapeID m_id;
+	};
+
+	/// @brief 寿命を延ばさずに物体を操作する参照
+	/// @remark 無効な参照では ID と有効性の確認だけができます。その他の操作は Error を送出します。
+	/// @remark 位置は m、速度は m/s、角度は rad、角速度は rad/s です。入力は有限で物理演算の範囲内とします。
+	class P2BodyRef
+	{
+	public:
+
+		P2BodyRef(const P2BodyRef&) noexcept = default;
+
+		/// @brief 物体の ID を返します。
+		[[nodiscard]]
+		P2BodyID id() const noexcept;
+
+		/// @brief 物体が存在するかを返します。
+		[[nodiscard]]
+		bool isValid() const noexcept;
+
+		/// @brief 物体の種類を返します。
+		[[nodiscard]]
+		P2BodyType getType() const;
+
+		/// @brief 物体の原点の世界座標を返します。
+		[[nodiscard]]
+		Vec2 getPos() const;
+
+		/// @brief 回転を保って物体の原点を指定した位置へ瞬間移動します。
+		void setPos(Vec2 pos);
+
+		/// @brief 時計回りの回転角を [−π, π] の範囲で返します。
+		[[nodiscard]]
+		double getAngle() const;
+
+		/// @brief 物体の原点と回転角を変更します。移動経路上の衝突は判定しません。
+		void setTransform(Vec2 pos, double angle);
+
+		/// @brief 物体の重心の世界座標を返します。
+		[[nodiscard]]
+		Vec2 getWorldCenter() const;
+
+		/// @brief 物体の重心の局所座標を返します。
+		[[nodiscard]]
+		Vec2 getLocalCenter() const;
+
+		/// @brief 局所座標を世界座標に変換します。
+		[[nodiscard]]
+		Vec2 getWorldPoint(Vec2 localPoint) const;
+
+		/// @brief 世界座標を局所座標に変換します。
+		[[nodiscard]]
+		Vec2 getLocalPoint(Vec2 worldPoint) const;
+
+		/// @brief 重心の速度を返します。
+		[[nodiscard]]
+		Vec2 getVelocity() const;
+
+		/// @brief 重心の速度を設定します。
+		void setVelocity(Vec2 velocity);
+
+		/// @brief 世界座標で指定した点での速度を返します。
+		[[nodiscard]]
+		Vec2 getVelocityAt(Vec2 worldPoint) const;
+
+		/// @brief 角速度を返します。
+		[[nodiscard]]
+		double getAngularVelocity() const;
+
+		/// @brief 角速度を設定します。
+		void setAngularVelocity(double angularVelocity);
+
+		/// @brief 質量（kg）を返します。
+		[[nodiscard]]
+		double getMass() const;
+
+		/// @brief 重心回りの慣性モーメント（kg·m²）を返します。
+		[[nodiscard]]
+		double getInertia() const;
+
+		/// @brief 動的物体の重心に次の物理更新の間だけ力（N）を加えます。
+		void applyForce(Vec2 force);
+
+		/// @brief 世界座標で指定した点に次の物理更新の間だけ力（N）を加えます。
+		void applyForceAt(Vec2 force, Vec2 point);
+
+		/// @brief 次の物理更新の間だけトルク（N·m）を加えます。
+		void applyTorque(double torque);
+
+		/// @brief 動的物体の重心に力積（N·s）を加えます。
+		void applyLinearImpulse(Vec2 impulse);
+
+		/// @brief 世界座標で指定した点に力積（N·s）を加えます。
+		void applyLinearImpulseAt(Vec2 impulse, Vec2 point);
+
+		/// @brief 角力積（N·m·s）を加えます。
+		void applyAngularImpulse(double impulse);
+
+		/// @brief 物体が起きているかを返します。
+		[[nodiscard]]
+		bool isAwake() const;
+
+		/// @brief 物体を起こすか、休眠させます。接触でつながった物体にも影響します。
+		void setAwake(bool awake);
+
+		/// @brief 物理演算に参加しているかを返します。
+		[[nodiscard]]
+		bool isEnabled() const;
+
+		/// @brief 物理演算への参加を切り替えます。
+		void setEnabled(bool enabled);
+
+		/// @brief 最初に取り付けた部品を返します。
+		/// @throws Error 部品がない場合
+		[[nodiscard]]
+		P2Shape shape() const;
+
+		/// @brief 指定した部品を返します。
+		/// @throws Error この物体の部品ではない場合
+		[[nodiscard]]
+		P2Shape shape(P2ShapeID id) const;
+
+		/// @brief 局所座標で指定した円を追加し、部品の ID を返します。
+		P2ShapeID addShape(const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標で指定した長方形を追加し、部品の ID を返します。
+		P2ShapeID addShape(const RectF& rect, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標で指定した円形のセンサーを追加します。既定の密度は 0 です。
+		P2ShapeID addSensor(const Circle& circle, P2ShapeDef def = {});
+
+		/// @brief 局所座標で指定した長方形のセンサーを追加します。既定の密度は 0 です。
+		P2ShapeID addSensor(const RectF& rect, P2ShapeDef def = {});
+
+		/// @brief 物体の接触を出力します。通知を有効にしていない部品も含みます。
+		void getContacts(Array<P2Contact>& dst) const;
+
+		/// @brief センサーを除く部品を現在の姿勢で描画します。
+		void draw(const ColorF& color = Palette::White) const;
+
+		/// @brief センサーを除く部品の輪郭を描画します。
+		/// @param thickness 線幅（m）
+		/// @param color 線の色
+		void drawFrame(double thickness, const ColorF& color = Palette::White) const;
+
+	private:
+
+		friend class P2Body;
+		friend class P2World;
+
+		P2BodyRef() noexcept = default;
+		P2BodyRef(const std::shared_ptr<detail::P2WorldState>& state, P2BodyID id) noexcept;
+		P2BodyRef& operator =(const P2BodyRef&) = delete;
+		[[nodiscard]]
+		detail::P2WorldDetail& world() const;
+		void drawShapes(double thickness, const ColorF& color) const;
+
+		std::shared_ptr<detail::P2WorldState> m_state;
+		P2BodyID m_id;
+	};
+
+	/// @brief 物体を所有する移動専用のハンドル
+	/// @remark ハンドルを破棄すると物体もワールドから消えます。一時的な参照には ID や P2BodyRef を使えます。
+	class P2Body final : public P2BodyRef
+	{
+	public:
+
+		/// @brief 物体を所有しない空のハンドルを作成します。
+		[[nodiscard]]
+		P2Body() noexcept = default;
+
+		P2Body(const P2Body&) = delete;
+		P2Body& operator =(const P2Body&) = delete;
+		P2Body(P2Body&& other) noexcept;
+		P2Body& operator =(P2Body&& other) noexcept;
+		~P2Body();
+
+		/// @brief 物体を破棄して空のハンドルにします。
+		void reset() noexcept;
+
+	private:
+
+		friend class P2World;
+		P2Body(const std::shared_ptr<detail::P2WorldState>& state, P2BodyID id) noexcept;
+	};
+}

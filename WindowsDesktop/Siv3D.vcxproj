@@ -292,6 +292,14 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3DBuilder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3DPlacement.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Types.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Body.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2World.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Events.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2StepClock.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2World.ipp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3DAssembly.hpp" />
 	<ClInclude Include="..\Siv3D\include\Siv3D\Sphere.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\MicrophoneInfo.hpp" />
@@ -1565,6 +1573,42 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\wuffs\WuffsCodecs.hpp" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\wyhash\wyhash.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\xxHash\xxhash.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\base.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\box2d.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\collision.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\config.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\constants.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\id.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\math_functions.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\math_types.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\types.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\aabb.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\arena_allocator.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\bitset.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\body.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\broad_phase.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\constraint_graph.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\contact.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\container.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\core.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\dynamic_tree.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\id_pool.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\island.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\joint.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\parallel_for.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\physics_world.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\platform.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\recording.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\replay.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\scheduler.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\sensor.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\shape.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\simd.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\snapshot.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\solver.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\solver_set.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\table.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\allocations.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bits.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bitstream.h" />
@@ -1941,6 +1985,19 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Mesh3D\Mesh3DOBJ.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Mesh3D\Mesh3DPrimitives.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Mesh3DBuilder\Mesh3DBuilder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2World.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Body.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Events.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2StepClock.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Mesh3DAssembly\Mesh3DAssembly.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\MessageBox\SivMessageBox.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\MessageBoxResult\SivMessageBoxResult.cpp" />
@@ -4172,6 +4229,222 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\toml11\toml11_value_t.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\WinToast\wintoastlib.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\wuffs\WuffsCodecs.cpp" />
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\aabb.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\arena_allocator.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\b2_shape.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\bitset.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\body.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\broad_phase.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\constraint_graph.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\contact.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver_w4.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver_w8.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\core.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\distance.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\distance_joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\dynamic_tree.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\geometry.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\hull.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\id_pool.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\island.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\manifold.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\math_functions.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\motor_joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\mover.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\mover_joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\parallel_for.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\physics_world.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\pogo_joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\prismatic_joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\recording.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\replay.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\revolute_joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\scheduler.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\sensor.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\simd.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\snapshot.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\solver.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\solver_set.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\table.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\timer.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\types.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\weld_joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\wheel_joint.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\entropy_common.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\error_private.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\fse_decompress.c" />
@@ -4205,6 +4478,8 @@
     <None Include="..\Siv3D\include\ThirdParty\DirectXMath\DirectXMathMisc.inl" />
     <None Include="..\Siv3D\include\ThirdParty\DirectXMath\DirectXMathVector.inl" />
     <None Include="..\Siv3D\include\ThirdParty\DirectXMath\DirectXPackedVector.inl" />
+    <None Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver_wide.inl" />
+    <None Include="..\Siv3D\src\ThirdParty\box2d\src\recording_ops.inl" />
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\copy.inl" />
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\define_introspection.inl" />
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\equals.inl" />
@@ -4218,6 +4493,7 @@
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\internal\IsPrimeBases64Compact.txt" />
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\LICENSE" />
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\internal\IsPrimeTable10.txt" />
+    <Text Include="..\Siv3D\src\ThirdParty\box2d\LICENSE" />
     <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

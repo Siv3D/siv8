@@ -3489,6 +3489,102 @@
 		AC40C2B6EE034338AC7BB9B4 /* ShapeExtensions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6102742B73634650A8E5BD74 /* ShapeExtensions.hpp */; };
 		F0DFD061CE1E4CE1AB724597 /* Test_ImageShapeExtensions.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9524B48DE6744DC48921E091 /* Test_ImageShapeExtensions.cpp */; };
 		FF9D952A0A9F43E5A7FC3A9A /* CircleArcArrowGeometry.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5B6F9FB227D3446390063985 /* CircleArcArrowGeometry.hpp */; };
+		0AABC3CACA28C759ADF1BDEF /* Physics2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0D12A2241B911E9E8B515838 /* Physics2D.hpp */; };
+		DED6D5A88154D3DA01530AFB /* P2Types.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4F4E372C025FF2FF3E3443BF /* P2Types.hpp */; };
+		48413FC4EC9EC1D3535E4216 /* P2Body.hpp in Headers */ = {isa = PBXBuildFile; fileRef = EFE2A775588930C3FD3CD5BF /* P2Body.hpp */; };
+		7DFD5933C2628A9A2463402C /* P2World.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 231CE330E3E394EF9B176FD6 /* P2World.hpp */; };
+		50AC604857CB458136B8A668 /* P2Events.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 69C34ABEB82513B6337CDAB0 /* P2Events.hpp */; };
+		0B5BE29D6DE75A6407EC3765 /* P2StepClock.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4207F6E4E2217CC06EDFF071 /* P2StepClock.hpp */; };
+		CCA43DDA12106FA0476185F9 /* P2World.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 384F403812C292A8EAA7059E /* P2World.ipp */; };
+		AE1B21FA0EF49D886E40E126 /* P2WorldDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */; };
+		4CBE8DA82992D6D3A62C39B1 /* P2World.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4770946161EE5363B8FB02F8 /* P2World.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		27F7A9585382C05B74B1B114 /* P2Body.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7C553E8548D2D09FC31F86ED /* P2Body.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		C9B9F01533712CFF9C24E4F8 /* P2Events.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B11F4C731A4E06F5534E8CE4 /* P2Events.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		B21F4B0809D2F745E0F9B6ED /* P2StepClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */; };
+		2DB7D1C9B70A017B9836D326 /* Test_Physics2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 78EE226693E83643F392D16C /* Test_Physics2D.cpp */; };
+		538EE339DAE1DC6574A7DB75 /* Test_Physics2DClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */; };
+		11C1A6709B65A7FBD5AEC7FC /* Test_Physics2DEvents.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9EE9E2C33811E82C2B797EBE /* Test_Physics2DEvents.cpp */; };
+		F5FCC32B225F0D7594527FFA /* base.h in Headers */ = {isa = PBXBuildFile; fileRef = DFDF2182A39090ABAF79489B /* base.h */; };
+		92ED9D4C299AA4398F0AB75D /* box2d.h in Headers */ = {isa = PBXBuildFile; fileRef = B9DAC97081074A85CE7CFB9B /* box2d.h */; };
+		32ED0052443693551CEFD8D0 /* collision.h in Headers */ = {isa = PBXBuildFile; fileRef = 315D9C969E24B283313B752C /* collision.h */; };
+		D5E820F0374E215E1A066FF4 /* config.h in Headers */ = {isa = PBXBuildFile; fileRef = F020AD30323BB255016EC29F /* config.h */; };
+		73C8A0F899EF57C5B63B7A6B /* constants.h in Headers */ = {isa = PBXBuildFile; fileRef = 30F5AB9CDE52DF312CA7AD21 /* constants.h */; };
+		B343D25283A9C5ED2CC57315 /* id.h in Headers */ = {isa = PBXBuildFile; fileRef = 813F8F2F56AA5CE3D814ACAB /* id.h */; };
+		1CF1ADF4EF1B447CA7CFB1C5 /* math_functions.h in Headers */ = {isa = PBXBuildFile; fileRef = 27E193C8CAF4E4889F1DFA32 /* math_functions.h */; };
+		358C61939F78791425083F1D /* math_types.h in Headers */ = {isa = PBXBuildFile; fileRef = 2938ACECF8EDB1D495B20BDA /* math_types.h */; };
+		CE82AD4EA65BE8460747FF09 /* types.h in Headers */ = {isa = PBXBuildFile; fileRef = 2950F5B19A075C4DF9BCFA0F /* types.h */; };
+		A9AB947C97C6463C0EE552BD /* aabb.c in Sources */ = {isa = PBXBuildFile; fileRef = 5BBBEAC1A5A33D1F6375F2D5 /* aabb.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		E130411CE6546D3B021416C1 /* aabb.h in Headers */ = {isa = PBXBuildFile; fileRef = 01BB26B1A13EE4ACDB0ED0B6 /* aabb.h */; };
+		CC5C58D616C967544EF841A8 /* arena_allocator.c in Sources */ = {isa = PBXBuildFile; fileRef = 518F59D8A70B4EAC75A1BD5B /* arena_allocator.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		1164F6F22700264350746B0B /* arena_allocator.h in Headers */ = {isa = PBXBuildFile; fileRef = E9E47B174D3DE63613138D72 /* arena_allocator.h */; };
+		007AF47436C76F08F1AB8CA7 /* b2_shape.c in Sources */ = {isa = PBXBuildFile; fileRef = B3FB8E7B2DFB9AA87EA7FB7E /* b2_shape.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		D47861ADA29D70EAE9510DF3 /* bitset.c in Sources */ = {isa = PBXBuildFile; fileRef = 2D4A680B69B8D535FA062BA8 /* bitset.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		86D3E144407925934526A82A /* bitset.h in Headers */ = {isa = PBXBuildFile; fileRef = 220CA30B9C9E8D1FCC760744 /* bitset.h */; };
+		28FC7F1871CB2270C9CAE433 /* body.c in Sources */ = {isa = PBXBuildFile; fileRef = 208451F54235707322E27A19 /* body.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		54E05EBAF4F112D05B89E9F5 /* body.h in Headers */ = {isa = PBXBuildFile; fileRef = AED6B0766D963B32A9496AEC /* body.h */; };
+		F47564C607BFAFFBC9899824 /* broad_phase.c in Sources */ = {isa = PBXBuildFile; fileRef = 01F5908ECBCA1AF12A70A19F /* broad_phase.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		524198A998228FAA6AA88E34 /* broad_phase.h in Headers */ = {isa = PBXBuildFile; fileRef = 46BC512B5BBD4F6E8C4EE2B0 /* broad_phase.h */; };
+		E158E984D04363C83F0E184A /* constraint_graph.c in Sources */ = {isa = PBXBuildFile; fileRef = ECB8C1A7F19383DE46B53C3D /* constraint_graph.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		0DA974ACCB3A9D08493C14E9 /* constraint_graph.h in Headers */ = {isa = PBXBuildFile; fileRef = 167E43D3208A021498ED3BC2 /* constraint_graph.h */; };
+		86C136A80379854977F68ACE /* contact.c in Sources */ = {isa = PBXBuildFile; fileRef = 341F464C0AA3A2FE909F54EA /* contact.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		7E114EA8C38D1D73D758534E /* contact.h in Headers */ = {isa = PBXBuildFile; fileRef = 586A79312ED1AF1CE91B1732 /* contact.h */; };
+		52B4060D6458FA18828C7B18 /* contact_solver.c in Sources */ = {isa = PBXBuildFile; fileRef = 61617FD187BC43A6C503FD8D /* contact_solver.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		654646ACBF700AB347DA67BC /* contact_solver.h in Headers */ = {isa = PBXBuildFile; fileRef = 59350116B84148017D5C140F /* contact_solver.h */; };
+		1057836B053D0926FE41D6E6 /* contact_solver_w4.c in Sources */ = {isa = PBXBuildFile; fileRef = E8A55154B90A26AA880F53DD /* contact_solver_w4.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		4377BB7CE71B4A5A02C42BFF /* contact_solver_w8.c in Sources */ = {isa = PBXBuildFile; fileRef = EEFF4B13FBBADEC8457BFF28 /* contact_solver_w8.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		898421765AE3E88803BA2316 /* contact_solver_wide.inl in Headers */ = {isa = PBXBuildFile; fileRef = C946DD6EA31A60A127DF162A /* contact_solver_wide.inl */; };
+		95AF84ADF92AC7A1C0B35B35 /* container.h in Headers */ = {isa = PBXBuildFile; fileRef = 765AF6E95010F9036859A966 /* container.h */; };
+		F14B812D8503893DA2A2E344 /* core.c in Sources */ = {isa = PBXBuildFile; fileRef = 450EBFF3534E3A62DBC5B084 /* core.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		B416E0DE6EC4E635324FB2E7 /* core.h in Headers */ = {isa = PBXBuildFile; fileRef = 7376715071AF7657E763D90A /* core.h */; };
+		CC1ABC6158D32833B5449C65 /* distance.c in Sources */ = {isa = PBXBuildFile; fileRef = C491C88E969EBBF79E54D4AC /* distance.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		277336D05A4D2469318AD9F0 /* distance_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 4850F5536A76CA5B94D0E8AE /* distance_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		71E6B92D5499AC465B61D8B8 /* dynamic_tree.c in Sources */ = {isa = PBXBuildFile; fileRef = C3C6529B21CC03C7E557FA13 /* dynamic_tree.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		0EC1CEB4175CF5E7FF69E31A /* dynamic_tree.h in Headers */ = {isa = PBXBuildFile; fileRef = 02178D3F9A544A1E3C703387 /* dynamic_tree.h */; };
+		C498CEBFEEF96CAB243D4EDB /* geometry.c in Sources */ = {isa = PBXBuildFile; fileRef = 7DE48B8F0A83D84F91F3E6AE /* geometry.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		36C16D6D268E9BAB3C705CD4 /* hull.c in Sources */ = {isa = PBXBuildFile; fileRef = 84B4A8FF46A6C153D464E611 /* hull.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		1331EB89380BF52465AA8FB1 /* id_pool.c in Sources */ = {isa = PBXBuildFile; fileRef = B03FD4EB8EA2CC75C15E7F3E /* id_pool.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		D7345EA78E4F8A2704432725 /* id_pool.h in Headers */ = {isa = PBXBuildFile; fileRef = 494B93F073735D7F95D23DC8 /* id_pool.h */; };
+		F304F7D95EAA84C9C6EB7C68 /* island.c in Sources */ = {isa = PBXBuildFile; fileRef = 1E806601CD271F60C309D2B1 /* island.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		CD9F4D131DF1504B57DD30AD /* island.h in Headers */ = {isa = PBXBuildFile; fileRef = 30C4E73ACE50B0B0AD42DACC /* island.h */; };
+		643CF1E0D5295B05BC73CAFC /* joint.c in Sources */ = {isa = PBXBuildFile; fileRef = CF06E61A96F05A5C68C55B62 /* joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		DF0904A5EAF42F570E6A2048 /* joint.h in Headers */ = {isa = PBXBuildFile; fileRef = 1C39250CF5B95FE556B6A1A6 /* joint.h */; };
+		BF179C365D321C7C6ADCBE00 /* manifold.c in Sources */ = {isa = PBXBuildFile; fileRef = AFAB883BE0E99B7041AEACE2 /* manifold.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		0052A18E6B9D1558B52C6E09 /* math_functions.c in Sources */ = {isa = PBXBuildFile; fileRef = F988671567C166BC7D9285F3 /* math_functions.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		8152DA6398C7264ECFC68A5A /* motor_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = A6FFD22A561E92EA5DBAF877 /* motor_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		81275EC2C8B2F570A49BB457 /* mover.c in Sources */ = {isa = PBXBuildFile; fileRef = BA846CD751F23F2CA82A4BCF /* mover.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		F2725501960DB5503659E7D8 /* mover_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 49AF920ADE50E59DBD526C15 /* mover_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		EC44A2899EFA8FAC10008493 /* parallel_for.c in Sources */ = {isa = PBXBuildFile; fileRef = F9ECFBF8F3A3ECB1DDCC8A06 /* parallel_for.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		BC9E13C4C51F9A8E3D982761 /* parallel_for.h in Headers */ = {isa = PBXBuildFile; fileRef = 8342FC5C0815C9C22195AC9C /* parallel_for.h */; };
+		212C29268EC3AA26441C21C5 /* physics_world.c in Sources */ = {isa = PBXBuildFile; fileRef = F6C670032C6381822075B4CA /* physics_world.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		D515F980BC8117E3C6B2100A /* physics_world.h in Headers */ = {isa = PBXBuildFile; fileRef = 06AB756CB570B7814CA11837 /* physics_world.h */; };
+		39BEA26A3CC8F998ECD71E09 /* platform.h in Headers */ = {isa = PBXBuildFile; fileRef = D14DAD686EE36AA5017C0677 /* platform.h */; };
+		DD800A3FCB1B39B6095A592B /* pogo_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = EE16F4C6D4E63725AC5D411D /* pogo_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		C3626D3D872DB7E401EAC673 /* prismatic_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 7F6BA780641794EC79C2A164 /* prismatic_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		B38A78706EA840E4D07D735F /* recording.c in Sources */ = {isa = PBXBuildFile; fileRef = EA188D247B2CFF7B1E8E4E49 /* recording.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		114FC01D7A0D925226A63580 /* recording.h in Headers */ = {isa = PBXBuildFile; fileRef = 336D53B906C85FED1A050B6D /* recording.h */; };
+		7D30D0C9F68B1E7DA0236854 /* recording_ops.inl in Headers */ = {isa = PBXBuildFile; fileRef = A9EE89551321778D68634F76 /* recording_ops.inl */; };
+		4E81507A7C8C893DA41521DF /* replay.c in Sources */ = {isa = PBXBuildFile; fileRef = 904A8C2E68B71ED652C3F437 /* replay.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		338F96A0BB99A8317260CAA4 /* replay.h in Headers */ = {isa = PBXBuildFile; fileRef = 45A5C874B3C126553DD0FF2B /* replay.h */; };
+		DA545EC044EC710F92FE0333 /* revolute_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = A446B2516674414EC59354D3 /* revolute_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		F7753036B2A148A18D5696C8 /* scheduler.c in Sources */ = {isa = PBXBuildFile; fileRef = 40482605C55CB198309A3534 /* scheduler.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		48C0E548D56858274B733D50 /* scheduler.h in Headers */ = {isa = PBXBuildFile; fileRef = AA64CCC438FB098DDCADDDFA /* scheduler.h */; };
+		F5695CB062E16BEE5BC480F1 /* sensor.c in Sources */ = {isa = PBXBuildFile; fileRef = 8F9A259F5E09E41E2649BD8C /* sensor.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		53A2BDF3141792972447F40A /* sensor.h in Headers */ = {isa = PBXBuildFile; fileRef = 704842F99D12085ED29937A6 /* sensor.h */; };
+		83F7C5509DBC4510108EEE87 /* shape.h in Headers */ = {isa = PBXBuildFile; fileRef = E38B56E4483594C0CBA86D22 /* shape.h */; };
+		10EF7F81F09BF037664ED7A6 /* simd.c in Sources */ = {isa = PBXBuildFile; fileRef = 3221FB507F4EDE187A5AE922 /* simd.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		FE8AA9247D30E67EF0DCFA28 /* simd.h in Headers */ = {isa = PBXBuildFile; fileRef = C7DB89E1C8FA78F5F405CDE8 /* simd.h */; };
+		166D7FD37EF9033072503ADC /* snapshot.c in Sources */ = {isa = PBXBuildFile; fileRef = 0AA15CD48E65ACD31F03BBCF /* snapshot.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		7E6A618C39B7DC67186F65DE /* snapshot.h in Headers */ = {isa = PBXBuildFile; fileRef = 9444B00FE3C3B09980872476 /* snapshot.h */; };
+		0A2AF54F480667E25F50F451 /* solver.c in Sources */ = {isa = PBXBuildFile; fileRef = 99AB147E451BBF66F5CB7774 /* solver.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		C978724F35C428272CA2CF84 /* solver.h in Headers */ = {isa = PBXBuildFile; fileRef = FB49EC59A1E18912839FDC35 /* solver.h */; };
+		B09BA3F2A93989670C530C64 /* solver_set.c in Sources */ = {isa = PBXBuildFile; fileRef = C3AA28CE01836BA7D0232309 /* solver_set.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		DF1C47E90791DECBBDBBBC3D /* solver_set.h in Headers */ = {isa = PBXBuildFile; fileRef = B58AEDEBA281A2CA6F37F553 /* solver_set.h */; };
+		78DA20FE269188E101F0894B /* table.c in Sources */ = {isa = PBXBuildFile; fileRef = 5E42E6D0FE64C2EBDF756D6D /* table.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		4C1AAC35D46080F8B7256B76 /* table.h in Headers */ = {isa = PBXBuildFile; fileRef = 0312F3960256EB6DFC86C6F6 /* table.h */; };
+		1284E028DCC0CE8423E9EC0D /* timer.c in Sources */ = {isa = PBXBuildFile; fileRef = 5EC63DCB0185C2C6BFE9FC01 /* timer.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		9E31644585130411A6B54DB1 /* types.c in Sources */ = {isa = PBXBuildFile; fileRef = 8CBBEE9DDCD1C8C8A5623692 /* types.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		6C7D9F35BC11C0D425851B40 /* weld_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = E7C980A86DCF0E213EB3ECAB /* weld_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		8239B70434B16127814469B8 /* wheel_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = DD6F5EEBEFCADE2D9A60869B /* wheel_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -7138,6 +7234,103 @@
 		6102742B73634650A8E5BD74 /* ShapeExtensions.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ShapeExtensions.hpp; sourceTree = "<group>"; };
 		9524B48DE6744DC48921E091 /* Test_ImageShapeExtensions.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImageShapeExtensions.cpp; sourceTree = "<group>"; };
 		5B6F9FB227D3446390063985 /* CircleArcArrowGeometry.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CircleArcArrowGeometry.hpp; sourceTree = "<group>"; };
+		0D12A2241B911E9E8B515838 /* Physics2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Physics2D.hpp; sourceTree = "<group>"; };
+		4F4E372C025FF2FF3E3443BF /* P2Types.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Types.hpp; sourceTree = "<group>"; };
+		EFE2A775588930C3FD3CD5BF /* P2Body.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Body.hpp; sourceTree = "<group>"; };
+		231CE330E3E394EF9B176FD6 /* P2World.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2World.hpp; sourceTree = "<group>"; };
+		69C34ABEB82513B6337CDAB0 /* P2Events.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Events.hpp; sourceTree = "<group>"; };
+		4207F6E4E2217CC06EDFF071 /* P2StepClock.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2StepClock.hpp; sourceTree = "<group>"; };
+		384F403812C292A8EAA7059E /* P2World.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2World.ipp; sourceTree = "<group>"; };
+		3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2WorldDetail.hpp; sourceTree = "<group>"; };
+		4770946161EE5363B8FB02F8 /* P2World.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2World.cpp; sourceTree = "<group>"; };
+		7C553E8548D2D09FC31F86ED /* P2Body.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2Body.cpp; sourceTree = "<group>"; };
+		B11F4C731A4E06F5534E8CE4 /* P2Events.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2Events.cpp; sourceTree = "<group>"; };
+		E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2StepClock.cpp; sourceTree = "<group>"; };
+		78EE226693E83643F392D16C /* Test_Physics2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2D.cpp; sourceTree = "<group>"; };
+		8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DClock.cpp; sourceTree = "<group>"; };
+		9EE9E2C33811E82C2B797EBE /* Test_Physics2DEvents.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DEvents.cpp; sourceTree = "<group>"; };
+		3912D7BF247AD5E0E186EBE5 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
+		DFDF2182A39090ABAF79489B /* base.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = base.h; sourceTree = "<group>"; };
+		B9DAC97081074A85CE7CFB9B /* box2d.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = box2d.h; sourceTree = "<group>"; };
+		315D9C969E24B283313B752C /* collision.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = collision.h; sourceTree = "<group>"; };
+		F020AD30323BB255016EC29F /* config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = config.h; sourceTree = "<group>"; };
+		30F5AB9CDE52DF312CA7AD21 /* constants.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = constants.h; sourceTree = "<group>"; };
+		813F8F2F56AA5CE3D814ACAB /* id.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = id.h; sourceTree = "<group>"; };
+		27E193C8CAF4E4889F1DFA32 /* math_functions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = math_functions.h; sourceTree = "<group>"; };
+		2938ACECF8EDB1D495B20BDA /* math_types.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = math_types.h; sourceTree = "<group>"; };
+		2950F5B19A075C4DF9BCFA0F /* types.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = types.h; sourceTree = "<group>"; };
+		5BBBEAC1A5A33D1F6375F2D5 /* aabb.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = aabb.c; sourceTree = "<group>"; };
+		01BB26B1A13EE4ACDB0ED0B6 /* aabb.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = aabb.h; sourceTree = "<group>"; };
+		518F59D8A70B4EAC75A1BD5B /* arena_allocator.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = arena_allocator.c; sourceTree = "<group>"; };
+		E9E47B174D3DE63613138D72 /* arena_allocator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = arena_allocator.h; sourceTree = "<group>"; };
+		B3FB8E7B2DFB9AA87EA7FB7E /* b2_shape.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = b2_shape.c; sourceTree = "<group>"; };
+		2D4A680B69B8D535FA062BA8 /* bitset.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = bitset.c; sourceTree = "<group>"; };
+		220CA30B9C9E8D1FCC760744 /* bitset.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bitset.h; sourceTree = "<group>"; };
+		208451F54235707322E27A19 /* body.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = body.c; sourceTree = "<group>"; };
+		AED6B0766D963B32A9496AEC /* body.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = body.h; sourceTree = "<group>"; };
+		01F5908ECBCA1AF12A70A19F /* broad_phase.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = broad_phase.c; sourceTree = "<group>"; };
+		46BC512B5BBD4F6E8C4EE2B0 /* broad_phase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = broad_phase.h; sourceTree = "<group>"; };
+		ECB8C1A7F19383DE46B53C3D /* constraint_graph.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = constraint_graph.c; sourceTree = "<group>"; };
+		167E43D3208A021498ED3BC2 /* constraint_graph.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = constraint_graph.h; sourceTree = "<group>"; };
+		341F464C0AA3A2FE909F54EA /* contact.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = contact.c; sourceTree = "<group>"; };
+		586A79312ED1AF1CE91B1732 /* contact.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = contact.h; sourceTree = "<group>"; };
+		61617FD187BC43A6C503FD8D /* contact_solver.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = contact_solver.c; sourceTree = "<group>"; };
+		59350116B84148017D5C140F /* contact_solver.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = contact_solver.h; sourceTree = "<group>"; };
+		E8A55154B90A26AA880F53DD /* contact_solver_w4.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = contact_solver_w4.c; sourceTree = "<group>"; };
+		EEFF4B13FBBADEC8457BFF28 /* contact_solver_w8.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = contact_solver_w8.c; sourceTree = "<group>"; };
+		C946DD6EA31A60A127DF162A /* contact_solver_wide.inl */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = contact_solver_wide.inl; sourceTree = "<group>"; };
+		765AF6E95010F9036859A966 /* container.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = container.h; sourceTree = "<group>"; };
+		450EBFF3534E3A62DBC5B084 /* core.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = core.c; sourceTree = "<group>"; };
+		7376715071AF7657E763D90A /* core.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = core.h; sourceTree = "<group>"; };
+		C491C88E969EBBF79E54D4AC /* distance.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = distance.c; sourceTree = "<group>"; };
+		4850F5536A76CA5B94D0E8AE /* distance_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = distance_joint.c; sourceTree = "<group>"; };
+		C3C6529B21CC03C7E557FA13 /* dynamic_tree.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = dynamic_tree.c; sourceTree = "<group>"; };
+		02178D3F9A544A1E3C703387 /* dynamic_tree.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = dynamic_tree.h; sourceTree = "<group>"; };
+		7DE48B8F0A83D84F91F3E6AE /* geometry.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = geometry.c; sourceTree = "<group>"; };
+		84B4A8FF46A6C153D464E611 /* hull.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = hull.c; sourceTree = "<group>"; };
+		B03FD4EB8EA2CC75C15E7F3E /* id_pool.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = id_pool.c; sourceTree = "<group>"; };
+		494B93F073735D7F95D23DC8 /* id_pool.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = id_pool.h; sourceTree = "<group>"; };
+		1E806601CD271F60C309D2B1 /* island.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = island.c; sourceTree = "<group>"; };
+		30C4E73ACE50B0B0AD42DACC /* island.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = island.h; sourceTree = "<group>"; };
+		CF06E61A96F05A5C68C55B62 /* joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = joint.c; sourceTree = "<group>"; };
+		1C39250CF5B95FE556B6A1A6 /* joint.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = joint.h; sourceTree = "<group>"; };
+		AFAB883BE0E99B7041AEACE2 /* manifold.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = manifold.c; sourceTree = "<group>"; };
+		F988671567C166BC7D9285F3 /* math_functions.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = math_functions.c; sourceTree = "<group>"; };
+		A6FFD22A561E92EA5DBAF877 /* motor_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = motor_joint.c; sourceTree = "<group>"; };
+		BA846CD751F23F2CA82A4BCF /* mover.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mover.c; sourceTree = "<group>"; };
+		49AF920ADE50E59DBD526C15 /* mover_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mover_joint.c; sourceTree = "<group>"; };
+		F9ECFBF8F3A3ECB1DDCC8A06 /* parallel_for.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = parallel_for.c; sourceTree = "<group>"; };
+		8342FC5C0815C9C22195AC9C /* parallel_for.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = parallel_for.h; sourceTree = "<group>"; };
+		F6C670032C6381822075B4CA /* physics_world.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = physics_world.c; sourceTree = "<group>"; };
+		06AB756CB570B7814CA11837 /* physics_world.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = physics_world.h; sourceTree = "<group>"; };
+		D14DAD686EE36AA5017C0677 /* platform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = platform.h; sourceTree = "<group>"; };
+		EE16F4C6D4E63725AC5D411D /* pogo_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pogo_joint.c; sourceTree = "<group>"; };
+		7F6BA780641794EC79C2A164 /* prismatic_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = prismatic_joint.c; sourceTree = "<group>"; };
+		EA188D247B2CFF7B1E8E4E49 /* recording.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = recording.c; sourceTree = "<group>"; };
+		336D53B906C85FED1A050B6D /* recording.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = recording.h; sourceTree = "<group>"; };
+		A9EE89551321778D68634F76 /* recording_ops.inl */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = recording_ops.inl; sourceTree = "<group>"; };
+		904A8C2E68B71ED652C3F437 /* replay.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = replay.c; sourceTree = "<group>"; };
+		45A5C874B3C126553DD0FF2B /* replay.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = replay.h; sourceTree = "<group>"; };
+		A446B2516674414EC59354D3 /* revolute_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = revolute_joint.c; sourceTree = "<group>"; };
+		40482605C55CB198309A3534 /* scheduler.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = scheduler.c; sourceTree = "<group>"; };
+		AA64CCC438FB098DDCADDDFA /* scheduler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = scheduler.h; sourceTree = "<group>"; };
+		8F9A259F5E09E41E2649BD8C /* sensor.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sensor.c; sourceTree = "<group>"; };
+		704842F99D12085ED29937A6 /* sensor.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = sensor.h; sourceTree = "<group>"; };
+		E38B56E4483594C0CBA86D22 /* shape.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shape.h; sourceTree = "<group>"; };
+		3221FB507F4EDE187A5AE922 /* simd.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = simd.c; sourceTree = "<group>"; };
+		C7DB89E1C8FA78F5F405CDE8 /* simd.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = simd.h; sourceTree = "<group>"; };
+		0AA15CD48E65ACD31F03BBCF /* snapshot.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = snapshot.c; sourceTree = "<group>"; };
+		9444B00FE3C3B09980872476 /* snapshot.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = snapshot.h; sourceTree = "<group>"; };
+		99AB147E451BBF66F5CB7774 /* solver.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = solver.c; sourceTree = "<group>"; };
+		FB49EC59A1E18912839FDC35 /* solver.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = solver.h; sourceTree = "<group>"; };
+		C3AA28CE01836BA7D0232309 /* solver_set.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = solver_set.c; sourceTree = "<group>"; };
+		B58AEDEBA281A2CA6F37F553 /* solver_set.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = solver_set.h; sourceTree = "<group>"; };
+		5E42E6D0FE64C2EBDF756D6D /* table.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = table.c; sourceTree = "<group>"; };
+		0312F3960256EB6DFC86C6F6 /* table.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = table.h; sourceTree = "<group>"; };
+		5EC63DCB0185C2C6BFE9FC01 /* timer.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = timer.c; sourceTree = "<group>"; };
+		8CBBEE9DDCD1C8C8A5623692 /* types.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = types.c; sourceTree = "<group>"; };
+		E7C980A86DCF0E213EB3ECAB /* weld_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = weld_joint.c; sourceTree = "<group>"; };
+		DD6F5EEBEFCADE2D9A60869B /* wheel_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = wheel_joint.c; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -7549,6 +7742,9 @@
 				E3A364612F9B437396E7387A /* Test_ScopedColor2D.cpp */,
 				1F7EDA0CBBD6FD59A5CAC880 /* Test_Mat3x3.cpp */,
 				D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */,
+				78EE226693E83643F392D16C /* Test_Physics2D.cpp */,
+				8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */,
+				9EE9E2C33811E82C2B797EBE /* Test_Physics2DEvents.cpp */,
 				B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */,
 				9858F990C7FF495F9A06AED9 /* Test_SceneHighResolution.cpp */,
 				49643C3C2FE04377A86D483C /* Test_SceneConfig.cpp */,
@@ -7889,6 +8085,7 @@
 				429F2B14AF974DA293B6805B /* bc7f */,
 				F9B7DA0B2D8C72C0002ABACE /* bc7enc_rdo */,
 				F9ED45AE2CC156EC006BA10F /* boost */,
+				78D251F6E10C78F640A8E3D8 /* box2d */,
 				F9070A6A2B9DEB5900383E4D /* double-conversion */,
 				F9797ED02F6DCC5D00518D26 /* dr_mp3 */,
 				F951223D2CB822D600151291 /* Earcut */,
@@ -8497,6 +8694,7 @@
 				F9A3D51130A3000000C0DE01 /* Mesh3DBuilder.hpp */,
 				A5D4F65130A6000000000002 /* Mesh3DPlacement.hpp */,
 				A5D4F61030A6000000000002 /* Mesh3DAssembly.hpp */,
+				0D12A2241B911E9E8B515838 /* Physics2D.hpp */,
 				A5D4F51030A5000000000002 /* Sphere.hpp */,
 				F9807D882BF6677600D9B590 /* MessageBox.hpp */,
 				F9807D892BF6677600D9B590 /* MessageBoxResult.hpp */,
@@ -8727,6 +8925,7 @@
 				F93BD77F300FB11A00B3542E /* Geometry2D */,
 				F9528C5E2BC05B0200222F45 /* ImageFormat */,
 				F9D41B812C56057700290998 /* Pattern */,
+				42AAC4D34C070D26D9729324 /* Physics2D */,
 				F98111AA2EC8C6CA00C50DD1 /* SimpleGUI */,
 				F933AD0C2E54A2E7005624D7 /* TextEffect */,
 			);
@@ -9388,6 +9587,7 @@
 				F9A3D01630A1000000C0DE01 /* Mesh3D */,
 				F9A3D51530A3000000C0DE01 /* Mesh3DBuilder */,
 				A5D4F61330A6000000000001 /* Mesh3DAssembly */,
+				6C9133FD14DB11AB23DDEA65 /* Physics2D */,
 				F9807D972BF667C300D9B590 /* MessageBox */,
 				F9A3D22730A1000000C0DE01 /* MessageBoxResult */,
 				F9797F132F6ED8DD00518D26 /* MicrophoneInfo */,
@@ -15113,6 +15313,152 @@
 			path = Spline2DMeasure;
 			sourceTree = "<group>";
 		};
+		42AAC4D34C070D26D9729324 /* Physics2D */ = {
+			isa = PBXGroup;
+			children = (
+				8973DFCDB4B85005FB187E66 /* detail */,
+				EFE2A775588930C3FD3CD5BF /* P2Body.hpp */,
+				69C34ABEB82513B6337CDAB0 /* P2Events.hpp */,
+				4207F6E4E2217CC06EDFF071 /* P2StepClock.hpp */,
+				4F4E372C025FF2FF3E3443BF /* P2Types.hpp */,
+				231CE330E3E394EF9B176FD6 /* P2World.hpp */,
+			);
+			path = Physics2D;
+			sourceTree = "<group>";
+		};
+		8973DFCDB4B85005FB187E66 /* detail */ = {
+			isa = PBXGroup;
+			children = (
+				384F403812C292A8EAA7059E /* P2World.ipp */,
+			);
+			path = detail;
+			sourceTree = "<group>";
+		};
+		6C9133FD14DB11AB23DDEA65 /* Physics2D */ = {
+			isa = PBXGroup;
+			children = (
+				7C553E8548D2D09FC31F86ED /* P2Body.cpp */,
+				B11F4C731A4E06F5534E8CE4 /* P2Events.cpp */,
+				E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */,
+				4770946161EE5363B8FB02F8 /* P2World.cpp */,
+				3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */,
+			);
+			path = Physics2D;
+			sourceTree = "<group>";
+		};
+		78D251F6E10C78F640A8E3D8 /* box2d */ = {
+			isa = PBXGroup;
+			children = (
+				F7EEF1973A4AF053BAAF5C4C /* include */,
+				72ECAA7B6A130119995D669A /* src */,
+				3912D7BF247AD5E0E186EBE5 /* LICENSE */,
+			);
+			path = box2d;
+			sourceTree = "<group>";
+		};
+		F7EEF1973A4AF053BAAF5C4C /* include */ = {
+			isa = PBXGroup;
+			children = (
+				3E640361268CBB276B9AFA09 /* box2d */,
+			);
+			path = include;
+			sourceTree = "<group>";
+		};
+		3E640361268CBB276B9AFA09 /* box2d */ = {
+			isa = PBXGroup;
+			children = (
+				DFDF2182A39090ABAF79489B /* base.h */,
+				B9DAC97081074A85CE7CFB9B /* box2d.h */,
+				315D9C969E24B283313B752C /* collision.h */,
+				F020AD30323BB255016EC29F /* config.h */,
+				30F5AB9CDE52DF312CA7AD21 /* constants.h */,
+				813F8F2F56AA5CE3D814ACAB /* id.h */,
+				27E193C8CAF4E4889F1DFA32 /* math_functions.h */,
+				2938ACECF8EDB1D495B20BDA /* math_types.h */,
+				2950F5B19A075C4DF9BCFA0F /* types.h */,
+			);
+			path = box2d;
+			sourceTree = "<group>";
+		};
+		72ECAA7B6A130119995D669A /* src */ = {
+			isa = PBXGroup;
+			children = (
+				5BBBEAC1A5A33D1F6375F2D5 /* aabb.c */,
+				01BB26B1A13EE4ACDB0ED0B6 /* aabb.h */,
+				518F59D8A70B4EAC75A1BD5B /* arena_allocator.c */,
+				E9E47B174D3DE63613138D72 /* arena_allocator.h */,
+				B3FB8E7B2DFB9AA87EA7FB7E /* b2_shape.c */,
+				2D4A680B69B8D535FA062BA8 /* bitset.c */,
+				220CA30B9C9E8D1FCC760744 /* bitset.h */,
+				208451F54235707322E27A19 /* body.c */,
+				AED6B0766D963B32A9496AEC /* body.h */,
+				01F5908ECBCA1AF12A70A19F /* broad_phase.c */,
+				46BC512B5BBD4F6E8C4EE2B0 /* broad_phase.h */,
+				ECB8C1A7F19383DE46B53C3D /* constraint_graph.c */,
+				167E43D3208A021498ED3BC2 /* constraint_graph.h */,
+				341F464C0AA3A2FE909F54EA /* contact.c */,
+				586A79312ED1AF1CE91B1732 /* contact.h */,
+				61617FD187BC43A6C503FD8D /* contact_solver.c */,
+				59350116B84148017D5C140F /* contact_solver.h */,
+				E8A55154B90A26AA880F53DD /* contact_solver_w4.c */,
+				EEFF4B13FBBADEC8457BFF28 /* contact_solver_w8.c */,
+				C946DD6EA31A60A127DF162A /* contact_solver_wide.inl */,
+				765AF6E95010F9036859A966 /* container.h */,
+				450EBFF3534E3A62DBC5B084 /* core.c */,
+				7376715071AF7657E763D90A /* core.h */,
+				C491C88E969EBBF79E54D4AC /* distance.c */,
+				4850F5536A76CA5B94D0E8AE /* distance_joint.c */,
+				C3C6529B21CC03C7E557FA13 /* dynamic_tree.c */,
+				02178D3F9A544A1E3C703387 /* dynamic_tree.h */,
+				7DE48B8F0A83D84F91F3E6AE /* geometry.c */,
+				84B4A8FF46A6C153D464E611 /* hull.c */,
+				B03FD4EB8EA2CC75C15E7F3E /* id_pool.c */,
+				494B93F073735D7F95D23DC8 /* id_pool.h */,
+				1E806601CD271F60C309D2B1 /* island.c */,
+				30C4E73ACE50B0B0AD42DACC /* island.h */,
+				CF06E61A96F05A5C68C55B62 /* joint.c */,
+				1C39250CF5B95FE556B6A1A6 /* joint.h */,
+				AFAB883BE0E99B7041AEACE2 /* manifold.c */,
+				F988671567C166BC7D9285F3 /* math_functions.c */,
+				A6FFD22A561E92EA5DBAF877 /* motor_joint.c */,
+				BA846CD751F23F2CA82A4BCF /* mover.c */,
+				49AF920ADE50E59DBD526C15 /* mover_joint.c */,
+				F9ECFBF8F3A3ECB1DDCC8A06 /* parallel_for.c */,
+				8342FC5C0815C9C22195AC9C /* parallel_for.h */,
+				F6C670032C6381822075B4CA /* physics_world.c */,
+				06AB756CB570B7814CA11837 /* physics_world.h */,
+				D14DAD686EE36AA5017C0677 /* platform.h */,
+				EE16F4C6D4E63725AC5D411D /* pogo_joint.c */,
+				7F6BA780641794EC79C2A164 /* prismatic_joint.c */,
+				EA188D247B2CFF7B1E8E4E49 /* recording.c */,
+				336D53B906C85FED1A050B6D /* recording.h */,
+				A9EE89551321778D68634F76 /* recording_ops.inl */,
+				904A8C2E68B71ED652C3F437 /* replay.c */,
+				45A5C874B3C126553DD0FF2B /* replay.h */,
+				A446B2516674414EC59354D3 /* revolute_joint.c */,
+				40482605C55CB198309A3534 /* scheduler.c */,
+				AA64CCC438FB098DDCADDDFA /* scheduler.h */,
+				8F9A259F5E09E41E2649BD8C /* sensor.c */,
+				704842F99D12085ED29937A6 /* sensor.h */,
+				E38B56E4483594C0CBA86D22 /* shape.h */,
+				3221FB507F4EDE187A5AE922 /* simd.c */,
+				C7DB89E1C8FA78F5F405CDE8 /* simd.h */,
+				0AA15CD48E65ACD31F03BBCF /* snapshot.c */,
+				9444B00FE3C3B09980872476 /* snapshot.h */,
+				99AB147E451BBF66F5CB7774 /* solver.c */,
+				FB49EC59A1E18912839FDC35 /* solver.h */,
+				C3AA28CE01836BA7D0232309 /* solver_set.c */,
+				B58AEDEBA281A2CA6F37F553 /* solver_set.h */,
+				5E42E6D0FE64C2EBDF756D6D /* table.c */,
+				0312F3960256EB6DFC86C6F6 /* table.h */,
+				5EC63DCB0185C2C6BFE9FC01 /* timer.c */,
+				8CBBEE9DDCD1C8C8A5623692 /* types.c */,
+				E7C980A86DCF0E213EB3ECAB /* weld_joint.c */,
+				DD6F5EEBEFCADE2D9A60869B /* wheel_joint.c */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
@@ -16696,6 +17042,52 @@
 				F98605BF2BE4B65B006A4C0F /* InputGroups.hpp in Headers */,
 				F9E5FC1E2BC13CAB0081A4F7 /* JPEGDecoder.hpp in Headers */,
 				F9070CEA2B9F175100383E4D /* ParseFloat.hpp in Headers */,
+				0AABC3CACA28C759ADF1BDEF /* Physics2D.hpp in Headers */,
+				DED6D5A88154D3DA01530AFB /* P2Types.hpp in Headers */,
+				48413FC4EC9EC1D3535E4216 /* P2Body.hpp in Headers */,
+				7DFD5933C2628A9A2463402C /* P2World.hpp in Headers */,
+				50AC604857CB458136B8A668 /* P2Events.hpp in Headers */,
+				0B5BE29D6DE75A6407EC3765 /* P2StepClock.hpp in Headers */,
+				CCA43DDA12106FA0476185F9 /* P2World.ipp in Headers */,
+				AE1B21FA0EF49D886E40E126 /* P2WorldDetail.hpp in Headers */,
+				F5FCC32B225F0D7594527FFA /* base.h in Headers */,
+				92ED9D4C299AA4398F0AB75D /* box2d.h in Headers */,
+				32ED0052443693551CEFD8D0 /* collision.h in Headers */,
+				D5E820F0374E215E1A066FF4 /* config.h in Headers */,
+				73C8A0F899EF57C5B63B7A6B /* constants.h in Headers */,
+				B343D25283A9C5ED2CC57315 /* id.h in Headers */,
+				1CF1ADF4EF1B447CA7CFB1C5 /* math_functions.h in Headers */,
+				358C61939F78791425083F1D /* math_types.h in Headers */,
+				CE82AD4EA65BE8460747FF09 /* types.h in Headers */,
+				E130411CE6546D3B021416C1 /* aabb.h in Headers */,
+				1164F6F22700264350746B0B /* arena_allocator.h in Headers */,
+				86D3E144407925934526A82A /* bitset.h in Headers */,
+				54E05EBAF4F112D05B89E9F5 /* body.h in Headers */,
+				524198A998228FAA6AA88E34 /* broad_phase.h in Headers */,
+				0DA974ACCB3A9D08493C14E9 /* constraint_graph.h in Headers */,
+				7E114EA8C38D1D73D758534E /* contact.h in Headers */,
+				654646ACBF700AB347DA67BC /* contact_solver.h in Headers */,
+				898421765AE3E88803BA2316 /* contact_solver_wide.inl in Headers */,
+				95AF84ADF92AC7A1C0B35B35 /* container.h in Headers */,
+				B416E0DE6EC4E635324FB2E7 /* core.h in Headers */,
+				0EC1CEB4175CF5E7FF69E31A /* dynamic_tree.h in Headers */,
+				D7345EA78E4F8A2704432725 /* id_pool.h in Headers */,
+				CD9F4D131DF1504B57DD30AD /* island.h in Headers */,
+				DF0904A5EAF42F570E6A2048 /* joint.h in Headers */,
+				BC9E13C4C51F9A8E3D982761 /* parallel_for.h in Headers */,
+				D515F980BC8117E3C6B2100A /* physics_world.h in Headers */,
+				39BEA26A3CC8F998ECD71E09 /* platform.h in Headers */,
+				114FC01D7A0D925226A63580 /* recording.h in Headers */,
+				7D30D0C9F68B1E7DA0236854 /* recording_ops.inl in Headers */,
+				338F96A0BB99A8317260CAA4 /* replay.h in Headers */,
+				48C0E548D56858274B733D50 /* scheduler.h in Headers */,
+				53A2BDF3141792972447F40A /* sensor.h in Headers */,
+				83F7C5509DBC4510108EEE87 /* shape.h in Headers */,
+				FE8AA9247D30E67EF0DCFA28 /* simd.h in Headers */,
+				7E6A618C39B7DC67186F65DE /* snapshot.h in Headers */,
+				C978724F35C428272CA2CF84 /* solver.h in Headers */,
+				DF1C47E90791DECBBDBBBC3D /* solver_set.h in Headers */,
+				4C1AAC35D46080F8B7256B76 /* table.h in Headers */,
 				F9528C1B2BBF026F00222F45 /* zstd_trace.h in Headers */,
 				F98602172BCFBB54006A4C0F /* SkPathMeasurePriv.h in Headers */,
 				F986007F2BCFBB53006A4C0F /* SkOnce.h in Headers */,
@@ -17381,6 +17773,9 @@
 				01A4C683BE414672B1289B7A /* Test_ScopedColor2D.cpp in Sources */,
 				088E1A2CAC7A8EAF8546CE9D /* Test_Mat3x3.cpp in Sources */,
 				63D0EF0156114F15BD644040 /* Test_Graphics2DScaling.cpp in Sources */,
+				2DB7D1C9B70A017B9836D326 /* Test_Physics2D.cpp in Sources */,
+				538EE339DAE1DC6574A7DB75 /* Test_Physics2DClock.cpp in Sources */,
+				11C1A6709B65A7FBD5AEC7FC /* Test_Physics2DEvents.cpp in Sources */,
 				9DD55322D39B4792A03CC4B8 /* Test_SceneTime.cpp in Sources */,
 				45A76FD970C64B5B9ABB3F78 /* Test_SceneHighResolution.cpp in Sources */,
 				D6AFD069CC0B4508BAB1F21E /* Test_SceneConfig.cpp in Sources */,
@@ -17756,6 +18151,53 @@
 				F9070DE02B9F175E00383E4D /* SivParseErrorReason.cpp in Sources */,
 				F998817D2F45A23900C8991D /* CClipboard.mm in Sources */,
 				F9797EF02F6E60C200518D26 /* SivDragDropItemType.cpp in Sources */,
+				4CBE8DA82992D6D3A62C39B1 /* P2World.cpp in Sources */,
+				27F7A9585382C05B74B1B114 /* P2Body.cpp in Sources */,
+				C9B9F01533712CFF9C24E4F8 /* P2Events.cpp in Sources */,
+				B21F4B0809D2F745E0F9B6ED /* P2StepClock.cpp in Sources */,
+				A9AB947C97C6463C0EE552BD /* aabb.c in Sources */,
+				CC5C58D616C967544EF841A8 /* arena_allocator.c in Sources */,
+				007AF47436C76F08F1AB8CA7 /* b2_shape.c in Sources */,
+				D47861ADA29D70EAE9510DF3 /* bitset.c in Sources */,
+				28FC7F1871CB2270C9CAE433 /* body.c in Sources */,
+				F47564C607BFAFFBC9899824 /* broad_phase.c in Sources */,
+				E158E984D04363C83F0E184A /* constraint_graph.c in Sources */,
+				86C136A80379854977F68ACE /* contact.c in Sources */,
+				52B4060D6458FA18828C7B18 /* contact_solver.c in Sources */,
+				1057836B053D0926FE41D6E6 /* contact_solver_w4.c in Sources */,
+				4377BB7CE71B4A5A02C42BFF /* contact_solver_w8.c in Sources */,
+				F14B812D8503893DA2A2E344 /* core.c in Sources */,
+				CC1ABC6158D32833B5449C65 /* distance.c in Sources */,
+				277336D05A4D2469318AD9F0 /* distance_joint.c in Sources */,
+				71E6B92D5499AC465B61D8B8 /* dynamic_tree.c in Sources */,
+				C498CEBFEEF96CAB243D4EDB /* geometry.c in Sources */,
+				36C16D6D268E9BAB3C705CD4 /* hull.c in Sources */,
+				1331EB89380BF52465AA8FB1 /* id_pool.c in Sources */,
+				F304F7D95EAA84C9C6EB7C68 /* island.c in Sources */,
+				643CF1E0D5295B05BC73CAFC /* joint.c in Sources */,
+				BF179C365D321C7C6ADCBE00 /* manifold.c in Sources */,
+				0052A18E6B9D1558B52C6E09 /* math_functions.c in Sources */,
+				8152DA6398C7264ECFC68A5A /* motor_joint.c in Sources */,
+				81275EC2C8B2F570A49BB457 /* mover.c in Sources */,
+				F2725501960DB5503659E7D8 /* mover_joint.c in Sources */,
+				EC44A2899EFA8FAC10008493 /* parallel_for.c in Sources */,
+				212C29268EC3AA26441C21C5 /* physics_world.c in Sources */,
+				DD800A3FCB1B39B6095A592B /* pogo_joint.c in Sources */,
+				C3626D3D872DB7E401EAC673 /* prismatic_joint.c in Sources */,
+				B38A78706EA840E4D07D735F /* recording.c in Sources */,
+				4E81507A7C8C893DA41521DF /* replay.c in Sources */,
+				DA545EC044EC710F92FE0333 /* revolute_joint.c in Sources */,
+				F7753036B2A148A18D5696C8 /* scheduler.c in Sources */,
+				F5695CB062E16BEE5BC480F1 /* sensor.c in Sources */,
+				10EF7F81F09BF037664ED7A6 /* simd.c in Sources */,
+				166D7FD37EF9033072503ADC /* snapshot.c in Sources */,
+				0A2AF54F480667E25F50F451 /* solver.c in Sources */,
+				B09BA3F2A93989670C530C64 /* solver_set.c in Sources */,
+				78DA20FE269188E101F0894B /* table.c in Sources */,
+				1284E028DCC0CE8423E9EC0D /* timer.c in Sources */,
+				9E31644585130411A6B54DB1 /* types.c in Sources */,
+				6C7D9F35BC11C0D425851B40 /* weld_joint.c in Sources */,
+				8239B70434B16127814469B8 /* wheel_joint.c in Sources */,
 				F9528C182BBF026F00222F45 /* zstd_common.c in Sources */,
 				F980C4A22C04C91A00A86B68 /* CursorTransform.cpp in Sources */,
 				F9528B362BB0567000222F45 /* MemoryMappedFileViewDetail.cpp in Sources */,
@@ -19001,6 +19443,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				"EXCLUDED_SOURCE_FILE_NAMES[arch=arm64]" = "$(inherited) contact_solver_w8.c";
 				EXECUTABLE_PREFIX = lib;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
@@ -19084,6 +19527,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				"EXCLUDED_SOURCE_FILE_NAMES[arch=arm64]" = "$(inherited) contact_solver_w8.c";
 				EXECUTABLE_PREFIX = lib;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -19125,6 +19569,7 @@
 					"-fvisibility-inlines-hidden",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SIV3D_BOX2D_ASSERT_FLAGS = "-DNDEBUG";
 				SDKROOT = macosx;
 				WARNING_CFLAGS = (
 					"-Wall",

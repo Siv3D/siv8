@@ -35,6 +35,30 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   on solid, opaque and mixed-alpha inputs, including small mips.
 - **Performance and quality**: [BC7 preset comparison](../image/README.md#bc7-圧縮).
 
+## Box2D
+
+- Import `LICENSE` and the files in `BOX2D_SOURCE_FILES` and `BOX2D_API_FILES`
+  from the release's [src/CMakeLists.txt](https://github.com/erincatto/box2d/blob/v3.2.0/src/CMakeLists.txt)
+  into [box2d](../../Siv3D/src/ThirdParty/box2d). Rename `src/shape.c` to
+  `src/b2_shape.c` to avoid an object name collision with msdfgen's `Shape.cpp`
+  on case-insensitive filesystems.
+- Keep Box2D's include path private to its C17 sources and the Physics2D
+  implementation. Match precision and assert settings across that boundary.
+  The library uses single precision. The Xcode Release configuration sets
+  `NDEBUG` through `SIV3D_BOX2D_ASSERT_FLAGS` for the C sources. In C++, scope
+  it to the Box2D include in [P2WorldDetail.hpp](../../Siv3D/src/Siv3D/Physics2D/P2WorldDetail.hpp)
+  so other inline definitions match the rest of the engine.
+- In [timer.c](../../Siv3D/src/ThirdParty/box2d/src/timer.c), the Windows
+  worker resolves `SetThreadDescription` once at startup. This local patch
+  removes the unsynchronized shared lookup cache in 3.2.0. Also initialize
+  Box2D's timer before the first world starts workers on Windows and macOS
+  to avoid a race in the lazy initialization of `s_invFrequency`.
+- Keep `-ffp-contract=off` for Clang and `/fp:precise` for MSVC. On MSVC x64,
+  compile only `contact_solver_w8.c` with `/arch:AVX2`. The same binary must run
+  on SSE2-only x64. Xcode excludes this empty translation unit on arm64 only.
+  Preserve the [dispatch checks](../physics2d/README.md#x64-の-simd-選択)
+  when upgrading and validate on a host without AVX2.
+
 ## fast_float
 
 - **Location & callers**: Unmodified single-header distribution at

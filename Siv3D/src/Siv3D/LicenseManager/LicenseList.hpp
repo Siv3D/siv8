@@ -206,6 +206,13 @@ APACHE_2_LICENSE
 },
 
 {
+R"-(Box2D)-",
+R"-(Copyright (c) 2022 Erin Catto
+Copyright (c) 2023, 2025, 2026 Erin Catto)-",
+MIT_LICENSE
+},
+
+{
 R"-(CoreRT)-",
 R"-(Copyright (c) .NET Foundation and Contributors)-",
 MIT_LICENSE

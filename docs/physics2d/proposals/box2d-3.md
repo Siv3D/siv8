@@ -1,9 +1,10 @@
 # Physics2D の設計と実装計画
 
-**Siv3D v0.8 向けの設計案。実装着手前。** [Box2D 単体の調査](../README.md)と
-[設定変更や境界条件の検証](../box2d-behavior.md)を基に v3.2.0 を基準版とする。
+**Siv3D v0.8 向け。段階 1・2a を実装し、最初のレビュー対象とした。段階 2b 以降は設計案。**
+[導入範囲と計測](../README.md)、[設定変更や境界条件の検証](../box2d-behavior.md)、
+[実装と検証の順序](#実装の順序と完了条件)を参照。
 目標は、図形を置いて動かす数行のコードから、複合地形、接触制御、大量の物体の差分同期まで同じ API で扱えること。
-以下のコードは利用例を検討するための設計案。
+円と箱の利用例は [操作用プログラム](../../../Test/Manual/Physics2D.md) で一緒に試せる。
 
 ## 採用を提案する判断
 
@@ -207,7 +208,9 @@ while (System::Update())
   全種類をまたぐ発生時刻順は復元できない。複数回走査でき、消費済みにはしない。
 - ID と必要な値をワールドの再利用バッファに確定し、次の `step()`、`clear()`、ワールドの移動・破棄まで読み取り専用とする。
   得点加算、物体の追加・破棄、力積の適用は可能。後続の記録は変更しない。処理中に先に消えた物体は `findBody` で判別する。
-  列挙中の再帰更新・世界全体の変更は禁止。例外が起きてもガードを戻し、完了済みの計算と記録を保つ。
+  `forEach` 中の再帰更新と `clear()` は拒否する。例外が起きてもガードを戻し、完了済みの計算と記録を保つ。
+  シーンの切り替えで世界ごと破棄された場合に備え、`forEach` の呼び出し単位で実体を保持する。
+  `span` やイベントごとには所有権を持たせないため、範囲 for では利用側で世界の寿命を保つ。
 - Contact と Hit は既定で無効。`P2Event::Contact | P2Event::Hit` で併用できる。
   動的・運動学的物体側で有効にする。片側の有効化で成立するため、自分が無効でも相手側の指定で届く。
   センサーと訪問者は両方の `enableSensorEvents` が必要。通常部品は既定で参加し、装飾物などは対象外にできる。
@@ -428,15 +431,15 @@ const P2ShapeID feet = actor.addSensor(RectF{ -0.16, 0.39, 0.32, 0.04 });
   [公式のソース一式](https://github.com/erincatto/box2d/blob/v3.2.0/src/CMakeLists.txt) を
   `Siv3D/src/ThirdParty/box2d/` に置く。サンプルやベンチの依存は含めない。
   `ThirdParty.md` と `LicenseList.hpp` を更新し、Xcode、Visual Studio と `.filters` で C17 と非公開の include パスを指定する。
-  MSVC は既存の `msdfgen/core/Shape.cpp` と `shape.c` の出力名が重ならないよう Box2D の obj 名を分ける。
+  `msdfgen/core/Shape.cpp` と出力名が重ならないよう、両プロジェクトで `src/shape.c` を `src/b2_shape.c` として取り込む。
 - [公式の浮動小数点設定](https://github.com/erincatto/box2d/blob/v3.2.0/CMakeLists.txt) に合わせ、
   Clang/GCC は `-ffp-contract=off`、MSVC は `/fp:precise`。高速演算による再結合を避ける。
   Apple Silicon は NEON。Windows x64 の要件は次節に示す。
 - Box2D の C と直接ヘッダを読む C++ の間で `NDEBUG` と `B2_ENABLE_ASSERT` の設定を揃える。
   [ヘッダ側の assert](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/base.h#L166-L173) だけ有効な組み合わせで
   `b2MakeRotFromUnitVector` を使うと `b2InternalAssert` がリンクできなかった。
-  [Xcode プロジェクト](../../../macOS/OpenSiv3D.xcodeproj/project.pbxproj)の Siv3D ターゲットの Release 設定に `NDEBUG` の明示指定がないので、
-  実際のコンパイル引数を点検し、必要な指定を関連ファイルに限定する。
+  [Xcode の Release 設定](../../../macOS/OpenSiv3D.xcodeproj/project.pbxproj)では Box2D の C ファイルと
+  [C++ 側の include 部分](../../../Siv3D/src/Siv3D/Physics2D/P2WorldDetail.hpp) に `NDEBUG` の指定を限定する。
 - まず単精度を基準にする。[世界位置倍精度](https://github.com/erincatto/box2d/blob/v3.2.0/docs/large_worlds.md)
   は `b2Pos` と世界変換の位置を拡張し、局所演算と AABB は float のまま。
   配布構成は 1 つ。[遠方での低速移動と 1 万体の計測](../box2d-behavior.md#位置と回転の精度)を踏まえ、

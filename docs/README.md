@@ -12,7 +12,7 @@ work is tracked in [TODO](../TODO.md).
 - [Image](image/README.md): CPU image operations, member-function inventory, and rectangular-view design.
 - [JSON](json/README.md): JSON data handling, ownership, representation limits, and validation.
 - [Mesh3D](mesh3d/README.md): CPU modeling, assembly, export, and implementation guidance.
-- [Physics2D](physics2d/README.md) covers Box2D 3.2 behavior, measurements, and the proposed v0.8 API.
+- [Physics2D](physics2d/README.md) covers the Box2D 3.2 integration, collision rules, event lifetimes, performance and the remaining design proposals.
 - [Renderer2D](renderer2d/README.md): pattern coordinates, transforms, and rendering checks.
 - [Window](window/README.md): desktop coordinates, mixed-DPI placement, and macOS coordinate migration.
 

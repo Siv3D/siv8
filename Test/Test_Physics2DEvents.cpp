@@ -1,0 +1,407 @@
+//-----------------------------------------------
+//
+// This file is part of the Siv3D Engine.
+// Copyright (c) 2008-2026 Ryo Suzuki
+// Copyright (c) 2016-2026 OpenSiv3D Project
+// Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+
+namespace
+{
+	template <class F>
+	concept ContactRule = requires(P2World& world, F f) { world.setContactRule(f); };
+
+	template <class F>
+	concept CustomFilter = requires(P2World& world, F f) { world.setCustomFilter(f); };
+
+	static_assert(ContactRule<decltype([](const P2ContactContext&) noexcept { return true; })>);
+	static_assert(not ContactRule<decltype([](const P2ContactContext&) { return true; })>);
+	static_assert(not ContactRule<decltype([allow = true](const P2ContactContext&) mutable noexcept { return allow; })>);
+	static_assert(not CustomFilter<decltype([](const P2FilterContext&) { return true; })>);
+}
+
+TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+	const auto obstacle = world.createStatic(Circle{ 10, 3, 0.5 }, { .tag = 11 });
+	auto ball = world.createBody({ .type = P2Dynamic, .pos = { 7, 3 }, .velocity = { 4, 0 } },
+		Circle{ 2, 0, 0.5 }, { .events = P2Event::Contact | P2Event::Hit, .tag = 22 });
+
+	const auto events = world.step();
+	REQUIRE(events.contactBegins().size() == 1);
+	REQUIRE(events.hits().size() == 1);
+	const auto begin = events.contactBegins().front();
+	HashMap<P2BodyID, P2ShapeID> shapes;
+	shapes.emplace(begin.a.body, begin.a.shape);
+	shapes.emplace(begin.b.body, begin.b.shape);
+	CHECK(shapes.at(ball.id()) == ball.shape().id());
+	HashSet<P2ShapeID> obstacles{ obstacle.shape().id() };
+	CHECK(obstacles.contains(shapes.at(obstacle.id())));
+	HashSet<P2ContactID> touching{ begin.contactID };
+	CHECK(touching.contains(events.hits().front().contactID));
+	CHECK(begin.isPair(obstacle.id(), ball.id()));
+	CHECK(begin.isPair(ball.id(), obstacle.id()));
+	CHECK_FALSE(begin.isPair(ball.id(), ball.id()));
+	CHECK((begin.a.tag + begin.b.tag) == 33);
+
+	int32 hits = 0;
+	events.forEachHit([&](const P2HitEvent& hit)
+	{
+		++hits;
+		CHECK(hit.contactID == begin.contactID);
+		CHECK(hit.approachSpeed == Test::Approx(4.0));
+		CHECK(hit.point.x == Test::Approx(9.5));
+		CHECK(hit.normalFrom(ball.id()).x == Test::Approx(1.0));
+		CHECK(hit.normalFrom(obstacle.id()).x == Test::Approx(-1.0));
+		CHECK(hit.normalFrom({}) == Vec2::Zero());
+	});
+	CHECK(hits == 1);
+
+	const auto contact = world.getContact(begin.contactID);
+	REQUIRE(contact);
+	REQUIRE(contact->pointCount == 1);
+	CHECK(contact->points[0].point.x == Test::Approx(9.5));
+	CHECK(contact->points[0].totalNormalImpulse > 0.0);
+
+	Array<P2Contact> contacts;
+	ball.getContacts(contacts);
+	REQUIRE(contacts.size() == 1);
+	CHECK(contacts.front().contactID == begin.contactID);
+	obstacle.shape().getContacts(contacts);
+	REQUIRE(contacts.size() == 1);
+	CHECK(contacts.front().contactID == begin.contactID);
+
+	P2World other;
+	CHECK_FALSE(other.getContact(begin.contactID));
+	CHECK_FALSE(world.getContact({}));
+	ball.reset();
+	CHECK_FALSE(world.getContact(begin.contactID));
+	obstacle.getContacts(contacts);
+	CHECK(contacts.isEmpty());
+}
+
+TEST_CASE("Physics2DEvents.registration_and_dispatch_lifetime")
+{
+	auto world = std::make_unique<P2World>();
+	bool (*rule)(const P2ContactContext&) noexcept = nullptr;
+	bool (*filter)(const P2FilterContext&) noexcept = nullptr;
+	CHECK_THROWS_AS(world->setContactRule(rule), Error);
+	CHECK_THROWS_AS(world->setCustomFilter(filter), Error);
+	const auto ground = world->createStatic(RectF{ 0, 1, 4, 1 }, { .events = P2Event::Contact });
+	const auto left = world->createDynamic(Circle{ 1, 0.5, 0.5 });
+	const auto right = world->createDynamic(Circle{ 3, 0.5, 0.5 });
+	int32 count = 0;
+	world->step().forEachContactBegin([&](const P2ContactEvent& event)
+	{
+		world.reset();
+		CHECK((event.isPair(ground.id(), left.id()) || event.isPair(ground.id(), right.id())));
+		++count;
+	});
+	CHECK(count == 2);
+	CHECK_FALSE(left.isValid());
+	CHECK_FALSE(right.isValid());
+}
+
+TEST_CASE("Physics2DEvents.snapshot_survives_edits_and_exceptions")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+	const auto obstacle = world.createStatic(Circle{ 0, 0, 0.5 });
+	auto ball = world.createDynamic(Circle{ 0.99, 0, 0.5 }, { .events = P2Event::Contact });
+	const auto oldID = ball.id();
+	const auto events = world.step();
+	REQUIRE(events.contactBegins().size() == 1);
+	const auto oldContact = events.contactBegins().front().contactID;
+
+	CHECK_THROWS_AS(events.forEachContactBegin([&](const P2ContactEvent&) { world.step(); }), Error);
+	CHECK_THROWS_AS(events.forEachContactBegin([&](const P2ContactEvent&) { world.clear(); }), Error);
+
+	events.forEachContactBegin([&](const P2ContactEvent& event)
+	{
+		ball.reset();
+		ball = world.createDynamic(Circle{ 0.99, 0, 0.5 }, { .events = P2Event::Contact });
+		CHECK(event.isPair(obstacle.id(), oldID));
+		CHECK_FALSE(world.findBody(oldID));
+	});
+	CHECK(events.contactBegins().front().contactID == oldContact);
+	CHECK(events.contactEnds().empty());
+
+	const auto next = world.step();
+	REQUIRE(next.contactBegins().size() == 1);
+	REQUIRE(next.contactEnds().size() == 1);
+	CHECK(next.contactBegins().front().isPair(obstacle.id(), ball.id()));
+	next.forEachContactEnd([&](const P2ContactEvent& end)
+	{
+		CHECK(end.isPair(obstacle.id(), oldID));
+		CHECK(end.contactID == oldContact);
+	});
+	CHECK(world.step().contactEnds().empty());
+}
+
+TEST_CASE("Physics2DEvents.recreated_contact_keeps_shape_identity")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+	const auto obstacle = world.createStatic(Circle{ 0, 0, 0.5 });
+	auto ball = world.createDynamic(Circle{ 0.99, 0, 0.5 }, { .events = P2Event::Contact });
+	const auto first = world.step();
+	REQUIRE(first.contactBegins().size() == 1);
+	const auto previous = first.contactBegins().front().contactID;
+
+	ball.shape().setFilter({ .mask = 1 });
+	const auto events = world.step();
+	REQUIRE(events.contactBegins().size() == 1);
+	REQUIRE(events.contactEnds().size() == 1);
+	const auto& begin = events.contactBegins().front();
+	const auto& end = events.contactEnds().front();
+	CHECK(begin.isPair(obstacle.id(), ball.id()));
+	CHECK(end.isPair(obstacle.id(), ball.id()));
+	CHECK(begin.contactID != previous);
+	CHECK(end.contactID == previous);
+}
+
+TEST_CASE("Physics2DEvents.sensor_visitor_id_wrap_and_deferred_end")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+	auto zone = world.createStatic(Circle{ 0, 0, 1 }, { .tag = 71, .isSensor = true });
+	const auto zoneID = zone.id();
+	const Circle circle{ 0, 0, 0.2 };
+	auto ball = world.createDynamic(circle, { .tag = 9 });
+	const auto original = ball.id();
+	const auto originalShape = ball.shape().id();
+	REQUIRE(world.step().sensorBegins().size() == 1);
+
+	// Reuse the same native slot for an entire 16-bit generation cycle, without stepping.
+	for (int32 i = 0; i < 65'536; ++i)
+	{
+		ball.reset();
+		ball = world.createDynamic(circle);
+	}
+	Array<P2ShapeInfo> overlaps;
+	zone.shape().getOverlaps(overlaps);
+	REQUIRE(overlaps.size() == 1);
+	CHECK(overlaps.front().body == original);
+	CHECK(overlaps.front().shape == originalShape);
+
+	const auto events = world.step();
+	REQUIRE(events.sensorBegins().size() == 1);
+	REQUIRE(events.sensorEnds().size() == 1);
+	events.forEachSensorBegin([&](const P2SensorEvent& begin)
+	{
+		CHECK(begin.sensor.body == zoneID);
+		CHECK(begin.sensor.tag == 71);
+		CHECK(begin.visitor.body == ball.id());
+	});
+	events.forEachSensorEnd([&](const P2SensorEvent& end)
+	{
+		CHECK(end.visitor.shape == originalShape);
+		CHECK(end.visitor.tag == 9);
+	});
+	zone.shape().getOverlaps(overlaps);
+	REQUIRE(overlaps.size() == 1);
+	CHECK(overlaps.front().body == ball.id());
+
+	zone.reset();
+	const auto ends = world.step().sensorEnds();
+	REQUIRE(ends.size() == 1);
+	CHECK(ends.front().sensor.body == zoneID);
+	CHECK(ends.front().visitor.body == ball.id());
+	ball.shape().getOverlaps(overlaps);
+	CHECK(overlaps.isEmpty());
+}
+
+TEST_CASE("Physics2DEvents.filter_and_sensor_participation")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+	constexpr uint64 layer = (uint64{ 1 } << 59);
+	constexpr P2Filter filter{ .category = layer, .mask = layer };
+	const auto rejected = world.createStatic(Circle{ 0, 0, 0.5 }, { .filter = filter, .tag = 11, .enableSensorEvents = false });
+	const auto accepted = world.createStatic(Circle{ 0, 0, 1 }, { .filter = filter, .isSensor = true });
+	const auto silent = world.createStatic(Circle{ 0, 0, 1 },
+		{ .filter = filter, .isSensor = true, .enableSensorEvents = false });
+	const auto ball = world.createDynamic(Circle{ 0.99, 0, 0.5 },
+		{ .filter = filter, .events = P2Event::Contact, .enableCustomFiltering = true });
+	world.setCustomFilter([](const P2FilterContext& pair) noexcept
+	{
+		return ((pair.a.tag != 11) && (pair.b.tag != 11));
+	});
+
+	const auto events = world.step();
+	CHECK(events.contactBegins().empty());
+	Array<P2Contact> contacts;
+	ball.getContacts(contacts);
+	CHECK(contacts.isEmpty());
+	Array<P2ShapeInfo> visitors;
+	accepted.shape().getOverlaps(visitors);
+	REQUIRE(visitors.size() == 1);
+	CHECK(visitors.front().body == ball.id());
+	silent.shape().getOverlaps(visitors);
+	CHECK(visitors.isEmpty());
+	CHECK_THROWS_AS(world.setCustomFilter([](const P2FilterContext&) noexcept { return true; }), Error);
+}
+
+TEST_CASE("Physics2DEvents.drop_through_sleeping_contact")
+{
+	for (const int32 workers : { 1, 4 })
+	{
+		CAPTURE(workers);
+		P2World world{ P2WorldSettings{ .workerCount = workers } };
+		const auto upper = world.createStatic(RectF{ 2.5, 3.9, 3, 0.2 });
+		const auto lower = world.createStatic(RectF{ 2.5, 5.9, 3, 0.2 });
+		auto player = world.createBody({ .type = P2Dynamic, .pos = { 4, 2 }, .useContactRule = true },
+			Circle{ 0, 0, 0.18 }, { .events = P2Event::Contact });
+		bool drop = false;
+		world.setContactRule([&drop, floor = upper.id(), actor = player.id()](const P2ContactContext& c) noexcept
+		{
+			return !(drop && c.isPair(floor, actor));
+		});
+
+		for (int32 i = 0; i < 180; ++i)
+		{
+			world.step();
+		}
+		REQUIRE_FALSE(player.isAwake());
+		REQUIRE(player.getPos().y < 4.0);
+
+		drop = true;
+		player.setAwake(true);
+		const auto ends = world.step().contactEnds();
+		REQUIRE(ends.size() == 1);
+		CHECK(ends.front().isPair(upper.id(), player.id()));
+
+		bool landed = false;
+		for (int32 i = 0; i < 180; ++i)
+		{
+			drop = (player.getPos().y <= 4.28);
+			for (const auto& event : world.step().contactBegins())
+			{
+				landed |= event.isPair(lower.id(), player.id());
+			}
+		}
+		CHECK(landed);
+		CHECK(player.getPos().y > 5.68);
+		CHECK(player.getPos().y < 5.76);
+	}
+}
+
+TEST_CASE("Physics2DEvents.continuous_contact_rule_and_move_output")
+{
+	for (const bool allow : { false, true })
+	{
+		CAPTURE(allow);
+		P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+		const auto obstacle = world.createStatic(RectF{ -0.125, -1, 0.25, 2 });
+		const auto ball = world.createBody({ .type = P2Dynamic, .pos = { -2, 0 }, .velocity = { 240, 0 }, .useContactRule = true },
+			Circle{ 0, 0, 0.5 }, { .events = P2Event::Contact | P2Event::Hit });
+		world.setContactRule([allow, id = obstacle.id()](const P2ContactContext& c) noexcept
+		{
+			return (allow || !c.isContinuous() || (c.normalFrom(id).x >= 0.0));
+		});
+
+		Array<P2MoveEvent> moves;
+		const auto first = world.step(moves);
+		REQUIRE(moves.size() == 1);
+		CHECK(moves.front().body == ball.id());
+		CHECK(moves.front().pos == ball.getPos());
+		CHECK(first.contactBegins().empty());
+		CHECK(first.hits().empty());
+		CHECK((ball.getPos().x < 0.0) == allow);
+		const auto next = world.step();
+		CHECK(next.contactBegins().size() == static_cast<size_t>(allow));
+		CHECK(next.hits().size() == static_cast<size_t>(allow));
+		CHECK_THROWS_AS(world.setContactRule([](const P2ContactContext&) noexcept { return true; }), Error);
+	}
+}
+
+TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
+{
+	// Each ball passes through a sensor, bounces and settles on the same floor.
+	// Compare by shape tag and body creation index because IDs are world-specific.
+	constexpr uint32 ballCount = 128;
+	struct Trace
+	{
+		using Pair = std::tuple<int32, uint64, uint64>;
+		Array<Pair> contactBegins, contactEnds, sensorBegins, sensorEnds;
+		Array<std::tuple<int32, uint64, uint64, Vec2, Vec2, double>> hits;
+		Array<std::tuple<int32, uint32, Vec2, double>> moves;
+		Array<std::pair<int32, uint32>> sleeps;
+		Array<std::tuple<Vec2, Vec2, double, double, bool>> finalStates;
+	};
+
+	const auto simulate = [](const int32 workers)
+	{
+		P2World world{ P2WorldSettings{ .workerCount = workers } };
+		const auto ground = world.createStatic(RectF{ -1, 4, ballCount + 1, 1 });
+		Array<P2Body> sensors, balls;
+		for (uint32 i = 0; i < ballCount; ++i)
+		{
+			const double x = i;
+			sensors << world.createStatic(RectF{ x - 0.25, 2, 0.5, 0.1 }, { .tag = ballCount + i + 1, .isSensor = true });
+			balls << world.createBody({ .type = P2Dynamic, .pos = { x, (i % 4) * 0.25 }, .useContactRule = true },
+				Circle{ 0, 0, 0.25 }, { .surface = { .restitution = 0.25 }, .events = P2Event::Contact | P2Event::Hit, .tag = i + 1 });
+		}
+		world.setContactRule([](const P2ContactContext& c) noexcept { return (c.a.tag != c.b.tag); });
+
+		Trace trace;
+		Array<P2MoveEvent> moves;
+		for (int32 step = 0; step < 180; ++step)
+		{
+			const auto events = world.step(moves);
+			for (const auto& e : events.contactBegins())
+			{
+				trace.contactBegins.emplace_back(step, e.a.tag, e.b.tag);
+			}
+			for (const auto& e : events.contactEnds())
+			{
+				trace.contactEnds.emplace_back(step, e.a.tag, e.b.tag);
+			}
+			for (const auto& e : events.sensorBegins())
+			{
+				trace.sensorBegins.emplace_back(step, e.sensor.tag, e.visitor.tag);
+			}
+			for (const auto& e : events.sensorEnds())
+			{
+				trace.sensorEnds.emplace_back(step, e.sensor.tag, e.visitor.tag);
+			}
+			for (const auto& e : events.hits())
+			{
+				trace.hits.emplace_back(step, e.a.tag, e.b.tag, e.point, e.normal, e.approachSpeed);
+			}
+			for (const auto& move : moves)
+			{
+				trace.moves.emplace_back(step, move.body.index, move.pos, move.angle);
+				if (move.fellAsleep)
+				{
+					trace.sleeps.emplace_back(step, move.body.index);
+				}
+			}
+		}
+		for (const auto& ball : balls)
+		{
+			trace.finalStates.emplace_back(ball.getPos(), ball.getVelocity(), ball.getAngle(), ball.getAngularVelocity(), ball.isAwake());
+		}
+		return trace;
+	};
+
+	const auto reference = simulate(1);
+	REQUIRE(reference.contactBegins.size() >= ballCount);
+	REQUIRE_FALSE(reference.contactEnds.isEmpty());
+	REQUIRE(reference.hits.size() >= ballCount);
+	REQUIRE(reference.sensorBegins.size() == ballCount);
+	REQUIRE(reference.sensorEnds.size() == ballCount);
+	REQUIRE(reference.sleeps.size() == ballCount);
+	for (const int32 workers : { 2, 4 })
+	{
+		CAPTURE(workers);
+		const auto actual = simulate(workers);
+		CHECK(actual.contactBegins == reference.contactBegins);
+		CHECK(actual.contactEnds == reference.contactEnds);
+		CHECK(actual.sensorBegins == reference.sensorBegins);
+		CHECK(actual.sensorEnds == reference.sensorEnds);
+		CHECK(actual.hits == reference.hits);
+		CHECK(actual.moves == reference.moves);
+		CHECK(actual.sleeps == reference.sleeps);
+		CHECK(actual.finalStates == reference.finalStates);
+	}
+}

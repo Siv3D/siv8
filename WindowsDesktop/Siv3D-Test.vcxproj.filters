@@ -283,6 +283,15 @@
     <ClCompile Include="..\Test\Test_Graphics2DScaling.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Physics2D.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Physics2DClock.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Physics2DEvents.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_SceneTime.cpp">
       <Filter>Test</Filter>
     </ClCompile>

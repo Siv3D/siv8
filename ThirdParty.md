@@ -7,6 +7,7 @@ Name | Version
 [Abseil](https://github.com/abseil/abseil-cpp) | 20260817.0
 [Basis Universal](https://github.com/BinomialLLC/basis_universal) | v2.50
 [bc7enc](https://github.com/richgel999/bc7enc_rdo) | 
+[Box2D](https://github.com/erincatto/box2d) | v3.2.0
 [CoreRT](https://github.com/dotnet/corert) | 
 [cpu_features](https://github.com/google/cpu_features) | v0.11.0
 [DirectXMath](https://github.com/microsoft/DirectXMath) | June 2026
