@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <stdexcept>
 
 namespace
 {
@@ -19,7 +20,7 @@ namespace
 		constexpr auto operator <=>(const MyInt&) const noexcept = default;
 	};
 
-	// Deliberately defines ONLY operator < (no <=, >, ==) to verify strict LessThanComparable contracts.
+	// Defines only operator <, so it can be used for open intervals but not for closed ones.
 	struct TaggedInt
 	{
 		int32 key = 0;
@@ -31,19 +32,54 @@ namespace
 		}
 	};
 
+	struct ComparisonResult
+	{
+		bool value;
+		bool throwOnConversion;
+
+		constexpr explicit operator bool() const
+		{
+			if (throwOnConversion)
+			{
+				throw std::runtime_error{ "comparison failed" };
+			}
+
+			return value;
+		}
+
+		bool operator !() const = delete;
+		bool operator &&(const ComparisonResult&) const = delete;
+	};
+
 	struct ThrowingOrder
 	{
 		int32 value = 0;
+		bool throwOnConversion = false;
 
-		friend constexpr bool operator <(const ThrowingOrder& a, const ThrowingOrder& b) noexcept(false)
+		friend constexpr ComparisonResult operator <(const ThrowingOrder& a, const ThrowingOrder& b) noexcept
 		{
-			return (a.value < b.value);
+			return { (a.value < b.value), (a.throwOnConversion || b.throwOnConversion) };
 		}
 
-		friend constexpr bool operator <=(const ThrowingOrder& a, const ThrowingOrder& b) noexcept(false)
+		friend constexpr ComparisonResult operator <=(const ThrowingOrder& a, const ThrowingOrder& b) noexcept
 		{
-			return (a.value <= b.value);
+			return { (a.value <= b.value), (a.throwOnConversion || b.throwOnConversion) };
 		}
+	};
+
+	enum class ThrowingEnum { Value };
+
+	bool operator <(ThrowingEnum, ThrowingEnum)
+	{
+		throw std::runtime_error{ "enum comparison failed" };
+	}
+
+	struct ThrowingMove
+	{
+		ThrowingMove() = default;
+		ThrowingMove(const ThrowingMove&) noexcept = default;
+		ThrowingMove(ThrowingMove&&) { throw std::runtime_error{ "move failed" }; }
+		auto operator <=>(const ThrowingMove&) const noexcept = default;
 	};
 
 	struct MoveOnlyOrder
@@ -64,7 +100,7 @@ namespace
 		int32 value = 0;
 
 		constexpr explicit CopyOnlyOrder(int32 v) noexcept : value(v) {}
-		constexpr CopyOnlyOrder(const CopyOnlyOrder&) noexcept = default;
+		constexpr explicit CopyOnlyOrder(const CopyOnlyOrder&) noexcept = default;
 		CopyOnlyOrder(CopyOnlyOrder&&) = delete;
 		CopyOnlyOrder& operator =(const CopyOnlyOrder&) = default;
 		CopyOnlyOrder& operator =(CopyOnlyOrder&&) = delete;
@@ -123,6 +159,16 @@ namespace
 
 	template <class T, class A, class B>
 	concept CanExplicitMinMax = requires(A a, B b) { s3d::MinMax<T>(std::forward<A>(a), std::forward<B>(b)); };
+
+	template <class T>
+	concept BorrowsBracedTemporary = requires(T& v) {
+		{ s3d::MinMax(v, {}) } -> std::same_as<std::pair<const T&, const T&>>;
+	} || requires(T& v) {
+		{ s3d::MinMax({}, v) } -> std::same_as<std::pair<const T&, const T&>>;
+	};
+
+	template <class T>
+	concept CanForceBorrowedMinMax = requires { s3d::MinMax<T, const T&, const T&>(T{}, T{}); };
 
 	template <class T>
 	concept CanListMin = requires(std::initializer_list<T> list) { s3d::Min(list); };
@@ -186,7 +232,7 @@ namespace
 
 	constexpr bool CheckListCase(const std::initializer_list<TaggedInt> values)
 	{
-		// Reference specification: leftmost min for Min and MinMax.first; leftmost max for Max; rightmost max for MinMax.second.
+		// Min and Max select the first match. MinMax selects the first minimum and the last maximum.
 		auto it = values.begin();
 		TaggedInt expMin = *it;
 		TaggedInt expMaxLeft = *it;
@@ -201,12 +247,12 @@ namespace
 
 		const TaggedInt gotMin = Min(values);
 		const TaggedInt gotMax = Max(values);
-		const auto [gotMMFirst, gotMMSecond] = MinMax(values);
+		const auto bounds = MinMax(values);
 
 		return (gotMin.key == expMin.key) && (gotMin.tag == expMin.tag)
 			&& (gotMax.key == expMaxLeft.key) && (gotMax.tag == expMaxLeft.tag)
-			&& (gotMMFirst.key == expMin.key) && (gotMMFirst.tag == expMin.tag)
-			&& (gotMMSecond.key == expMaxRight.key) && (gotMMSecond.tag == expMaxRight.tag);
+			&& (bounds.min.key == expMin.key) && (bounds.min.tag == expMin.tag)
+			&& (bounds.max.key == expMaxRight.key) && (bounds.max.tag == expMaxRight.tag);
 	}
 
 	constexpr bool CheckMinMaxAndListUtility()
@@ -230,8 +276,7 @@ namespace
 		if ((Min({ CopyOnlyOrder{ 3 }, CopyOnlyOrder{ 1 } }).value != 1) || (Max({ CopyOnlyOrder{ 3 }, CopyOnlyOrder{ 1 } }).value != 3)) return false;
 		if ((co5.value != 1) || (co6.value != 8)) return false;
 
-		// ListUtility exhaustive branch coverage: lengths 1..5, all 3-element permutations (including odd-tail strict-min {3,5,1}),
-		// 4-element pairwise branches ({5,6,1,4} where first<=second updates min, {5,6,4,1} where second<first updates min), and ties.
+		// Check the selected tags across different list lengths, orderings, and ties.
 		if (not CheckListCase({ { 42, 1 } })) return false;
 		if (not CheckListCase({ { 1, 1 }, { 2, 2 } })) return false;
 		if (not CheckListCase({ { 2, 1 }, { 1, 2 } })) return false;
@@ -287,6 +332,16 @@ namespace
 
 TEST_CASE("Utility.CompileTimeAndSFINAE")
 {
+	static_assert(Concept::NothrowLessThanTestable<int32> && Concept::NothrowLessEqualTestable<int32>);
+	static_assert(Concept::LessThanTestable<TaggedInt> && not Concept::LessEqualTestable<TaggedInt>);
+	static_assert(not Concept::LessThanTestable<Unordered> && not Concept::LessEqualTestable<Unordered>);
+
+	// A comparison can be used in an if condition even when its conversion to bool is explicit and may throw.
+	static_assert(Concept::LessThanTestable<ThrowingOrder> && Concept::LessEqualTestable<ThrowingOrder>);
+	static_assert(not Concept::LessThanComparable<ThrowingOrder>);
+	static_assert(not Concept::NothrowLessThanTestable<ThrowingOrder> && not Concept::NothrowLessEqualTestable<ThrowingOrder>);
+	static_assert(Concept::LessThanComparable<ThrowingEnum> && not Concept::NothrowLessThanTestable<ThrowingEnum>);
+
 	// Non-comparable types, nullptr_t, and member pointers must SFINAE cleanly without hard errors.
 	using MemberPtr = int32 Unordered::*;
 
@@ -330,6 +385,9 @@ TEST_CASE("Utility.CompileTimeAndSFINAE")
 	static_assert(not CanMinMax<MoveOnlyOrder&&, const MoveOnlyOrder&&> && not CanMinMax<const MoveOnlyOrder&&, MoveOnlyOrder&&>);
 	static_assert(not CanMinMax<const MoveOnlyOrder&&, const MoveOnlyOrder&&>);
 	static_assert(not CanExplicitMinMax<MoveOnlyOrder, MoveOnlyOrder&, MoveOnlyOrder&&>);
+	static_assert(not CanExplicitMinMax<const String&, String, String>);
+	static_assert(not BorrowsBracedTemporary<String>);
+	static_assert(not CanForceBorrowedMinMax<String>);
 
 	static_assert(CanMinMax<CopyOnlyOrder&&, CopyOnlyOrder&&> && CanMinMax<CopyOnlyOrder&, CopyOnlyOrder&&> && CanMinMax<CopyOnlyOrder&&, CopyOnlyOrder&>);
 
@@ -368,10 +426,41 @@ TEST_CASE("Utility.MinMaxClampAndRanges")
 	CHECK((Max(&arr[0], &arr[2], &arr[1])) == (&arr[2]));
 }
 
+TEST_CASE("Utility.ComparisonExceptions")
+{
+	const ThrowingOrder low{ 1 }, high{ 3 }, invalid{ 4, true };
+	static_assert(not noexcept(MinMax(low, high)));
+	static_assert(not noexcept(MinMax(ThrowingEnum::Value, ThrowingEnum::Value)));
+	CHECK_THROWS_AS(Min(ThrowingEnum::Value, ThrowingEnum::Value), std::runtime_error);
+	CHECK_THROWS_AS(MinMax(ThrowingEnum::Value, ThrowingEnum::Value), std::runtime_error);
+	CHECK_THROWS_AS(MinMax(low, invalid), std::runtime_error);
+	CHECK_THROWS_AS(MinMax(ThrowingOrder{ 1 }, invalid), std::runtime_error);
+	CHECK_THROWS_AS(Min({ low, invalid }), std::runtime_error);
+	CHECK_THROWS_AS(Max({ low, invalid }), std::runtime_error);
+	CHECK_THROWS_AS(MinMax({ low, high, invalid }), std::runtime_error);
+	CHECK_THROWS_AS(Clamp(invalid, low, high), std::runtime_error);
+	CHECK_THROWS_AS(InRange(low, low, invalid), std::runtime_error);
+	CHECK_THROWS_AS(InOpenRange(ThrowingOrder{ 2 }, low, invalid), std::runtime_error);
+	CHECK_FALSE(InRange(low, high, invalid));
+	CHECK_FALSE(InOpenRange(low, high, invalid));
+}
+
+TEST_CASE("Utility.MinMaxMoveExceptions")
+{
+	const ThrowingMove a, b;
+	static_assert(noexcept(MinMax(a, std::move(b))));
+	static_assert(noexcept(MinMax(std::move(b), a)));
+	CHECK_NOTHROW(MinMax(a, std::move(b)));
+	CHECK_NOTHROW(MinMax(std::move(b), a));
+
+	static_assert(not noexcept(MinMax(a, ThrowingMove{})));
+	CHECK_THROWS_AS(MinMax(a, ThrowingMove{}), std::runtime_error);
+}
+
 TEST_CASE("Utility.MinMaxPairAndListUtility")
 {
 	static_assert(std::same_as<decltype(MinMax(3, 1)), std::pair<int32, int32>>);
-	static_assert(std::same_as<decltype(MinMax({ 4, 1, 3 })), std::pair<int32, int32>>);
+	static_assert(std::same_as<decltype(MinMax({ 4, 1, 3 })), std::ranges::minmax_result<int32>>);
 	static_assert(CheckMinMaxAndListUtility());
 	CHECK(CheckMinMaxAndListUtility());
 
@@ -393,6 +482,12 @@ TEST_CASE("Utility.MinMaxPairAndListUtility")
 	static_assert(std::same_as<decltype(MinMax<String>(U"beta", U"alpha")), std::pair<String, String>>);
 	static_assert(std::same_as<decltype(MinMax<String>(s1, U"alpha")), std::pair<String, String>>);
 	static_assert(std::same_as<decltype(MinMax<String>(U"alpha", std::as_const(s1))), std::pair<String, String>>);
+	static_assert(std::same_as<decltype(MinMax<String>({}, {})), std::pair<String, String>>);
+	static_assert(std::same_as<decltype(MinMax<String>(s1, {})), std::pair<String, String>>);
+
+	const auto [empty, beta] = MinMax<String>({}, s1);
+	CHECK(empty.isEmpty());
+	CHECK(beta == U"beta");
 
 	const auto [expMin1, expMax1] = MinMax<String>(U"beta", U"alpha");
 	CHECK((expMin1) == (U"alpha"));

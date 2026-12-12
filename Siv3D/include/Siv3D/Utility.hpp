@@ -29,20 +29,21 @@ namespace s3d
 	/// @param b 比較する値
 	/// @return 2 つの値のうち小さい方の値。等しい場合は a
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
+		requires Concept::LessThanTestable<Scalar>
 	[[nodiscard]]
-	constexpr auto Min(Scalar a, Scalar b) noexcept;
+	constexpr auto Min(Scalar a, Scalar b)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>);
 
 	/// @brief 2 つの値のうち小さい方の値を返します。
 	/// @tparam Type 比較する値の型
 	/// @param a 比較する値
 	/// @param b 比較する値
 	/// @return 2 つの値のうち小さい方の値。等しい場合は a
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	[[nodiscard]]
 	constexpr const Type& Min(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(b < a));
+		noexcept(Concept::NothrowLessThanTestable<Type>);
 
 	/// @brief 3 つの値のうち最小の値を返します。
 	/// @tparam Scalar 比較する値の型
@@ -51,9 +52,10 @@ namespace s3d
 	/// @param c 比較する値
 	/// @return 3 つの値のうち最小の値。複数が等しい場合はその中で最も左の値
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
+		requires Concept::LessThanTestable<Scalar>
 	[[nodiscard]]
-	constexpr auto Min(Scalar a, Scalar b, Scalar c) noexcept;
+	constexpr auto Min(Scalar a, Scalar b, Scalar c)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>);
 
 	/// @brief 3 つの値のうち最小の値を返します。
 	/// @tparam Type 比較する値の型
@@ -61,11 +63,11 @@ namespace s3d
 	/// @param b 比較する値
 	/// @param c 比較する値
 	/// @return 3 つの値のうち最小の値。複数が等しい場合はその中で最も左の値
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	[[nodiscard]]
 	constexpr const Type& Min(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND, const Type& c SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(b < a));
+		noexcept(Concept::NothrowLessThanTestable<Type>);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -79,20 +81,21 @@ namespace s3d
 	/// @param b 比較する値
 	/// @return 2 つの値のうち大きい方の値。等しい場合は a
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
+		requires Concept::LessThanTestable<Scalar>
 	[[nodiscard]]
-	constexpr auto Max(Scalar a, Scalar b) noexcept;
+	constexpr auto Max(Scalar a, Scalar b)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>);
 
 	/// @brief 2 つの値のうち大きい方の値を返します。
 	/// @tparam Type 比較する値の型
 	/// @param a 比較する値
 	/// @param b 比較する値
 	/// @return 2 つの値のうち大きい方の値。等しい場合は a
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	[[nodiscard]]
 	constexpr const Type& Max(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(a < b));
+		noexcept(Concept::NothrowLessThanTestable<Type>);
 
 	/// @brief 3 つの値のうち最大の値を返します。
 	/// @tparam Scalar 比較する値の型
@@ -101,9 +104,10 @@ namespace s3d
 	/// @param c 比較する値
 	/// @return 3 つの値のうち最大の値。複数が等しい場合はその中で最も左の値
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
+		requires Concept::LessThanTestable<Scalar>
 	[[nodiscard]]
-	constexpr auto Max(Scalar a, Scalar b, Scalar c) noexcept;
+	constexpr auto Max(Scalar a, Scalar b, Scalar c)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>);
 
 	/// @brief 3 つの値のうち最大の値を返します。
 	/// @tparam Type 比較する値の型
@@ -111,11 +115,11 @@ namespace s3d
 	/// @param b 比較する値
 	/// @param c 比較する値
 	/// @return 3 つの値のうち最大の値。複数が等しい場合はその中で最も左の値
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	[[nodiscard]]
 	constexpr const Type& Max(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND, const Type& c SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(a < b));
+		noexcept(Concept::NothrowLessThanTestable<Type>);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -131,9 +135,10 @@ namespace s3d
 	/// @pre `min <= max` でなければなりません。
 	/// @return v をクランプした値
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
+		requires Concept::LessThanTestable<Scalar>
 	[[nodiscard]]
-	constexpr auto Clamp(Scalar v, Scalar min, Scalar max) noexcept;
+	constexpr auto Clamp(Scalar v, Scalar min, Scalar max)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>);
 
 	/// @brief 最小値と最大値の範囲にクランプした値を返します。
 	/// @tparam Type クランプする値の型
@@ -142,11 +147,11 @@ namespace s3d
 	/// @param max 範囲の最大値
 	/// @pre `min <= max` でなければなりません。
 	/// @return v をクランプした値
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	[[nodiscard]]
 	constexpr const Type& Clamp(const Type& v SIV3D_LIFETIMEBOUND, const Type& min SIV3D_LIFETIMEBOUND, const Type& max SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(max < v) && noexcept(v < min));
+		noexcept(Concept::NothrowLessThanTestable<Type>);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -162,9 +167,10 @@ namespace s3d
 	/// @pre `min <= max` でなければなりません。
 	/// @return 閉区間 [min, max] にある場合 true, それ以外の場合は false
 	template <Concept::Scalar Scalar>
-		requires detail::LessEqualComparable<Scalar>
+		requires Concept::LessEqualTestable<Scalar>
 	[[nodiscard]]
-	constexpr bool InRange(Scalar v, Scalar min, Scalar max) noexcept;
+	constexpr bool InRange(Scalar v, Scalar min, Scalar max)
+		noexcept(Concept::NothrowLessEqualTestable<Scalar>);
 
 	/// @brief 値が閉区間 [min, max] にあるかを返します。
 	/// @tparam Type 比較する値の型
@@ -173,11 +179,11 @@ namespace s3d
 	/// @param max 範囲の最大値
 	/// @pre `min <= max` でなければなりません。
 	/// @return 閉区間 [min, max] にある場合 true, それ以外の場合は false
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && detail::LessEqualComparable<Type>)
+	template <Concept::LessEqualTestable Type>
+		requires (not Concept::Scalar<Type>)
 	[[nodiscard]]
 	constexpr bool InRange(const Type& v, const Type& min, const Type& max)
-		noexcept(noexcept(min <= v) && noexcept(v <= max));
+		noexcept(Concept::NothrowLessEqualTestable<Type>);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -193,9 +199,10 @@ namespace s3d
 	/// @pre `min <= max` でなければなりません。
 	/// @return 開区間 (min, max) にある場合 true, それ以外の場合は false
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
+		requires Concept::LessThanTestable<Scalar>
 	[[nodiscard]]
-	constexpr bool InOpenRange(Scalar v, Scalar min, Scalar max) noexcept;
+	constexpr bool InOpenRange(Scalar v, Scalar min, Scalar max)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>);
 
 	/// @brief 値が開区間 (min, max) にあるかを返します。
 	/// @tparam Type 比較する値の型
@@ -204,11 +211,11 @@ namespace s3d
 	/// @param max 範囲の最大値
 	/// @pre `min <= max` でなければなりません。
 	/// @return 開区間 (min, max) にある場合 true, それ以外の場合は false
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	[[nodiscard]]
 	constexpr bool InOpenRange(const Type& v, const Type& min, const Type& max)
-		noexcept(noexcept(min < v) && noexcept(v < max));
+		noexcept(Concept::NothrowLessThanTestable<Type>);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -253,6 +260,7 @@ namespace s3d
 
 	/// @brief 整数を列挙型の値に変換する関数オブジェクトです。
 	/// @tparam Enum 変換先の列挙型
+	/// @pre 基底型が固定されていない列挙型では、入力がその列挙型の表現可能な値の範囲内でなければなりません。
 	template <Concept::Enum Enum>
 	inline constexpr auto ToEnum = detail::ToEnum_impl<Enum>{};
 

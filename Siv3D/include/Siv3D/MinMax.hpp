@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <memory>
 # include <type_traits>
 # include <utility>
 # include "Common.hpp"
@@ -19,51 +20,54 @@ namespace s3d
 {
 	namespace detail
 	{
-		template <class ExplicitType, class TypeA>
-		using MinMaxTargetType = std::conditional_t<std::is_void_v<ExplicitType>, std::remove_cvref_t<TypeA>, std::remove_cv_t<ExplicitType>>;
+		template <class Type, class Arg>
+		using MinMaxTargetType = std::conditional_t<std::is_void_v<Type>, std::remove_cvref_t<Arg>, std::remove_cv_t<Type>>;
 
-		template <class Target, class Arg>
-		concept MinMaxBindsLvalueDirectly = (std::is_lvalue_reference_v<Arg>
-			&& std::convertible_to<std::add_pointer_t<std::remove_reference_t<Arg>>, const Target*>);
+		template <class Type, class TypeA, class TypeB>
+		concept MinMaxObjectArguments = (not Concept::Scalar<MinMaxTargetType<Type, TypeA>>)
+			&& Concept::LessThanTestable<MinMaxTargetType<Type, TypeA>>
+			&& (not std::is_reference_v<Type>)
+			&& ((std::is_void_v<Type> && std::same_as<std::remove_cvref_t<TypeA>, std::remove_cvref_t<TypeB>>)
+				|| ((not std::is_void_v<Type>) && std::convertible_to<TypeA, const Type&> && std::convertible_to<TypeB, const Type&>));
 
-		template <class ExplicitType, class TypeA, class TypeB>
-		concept MinMaxTypesMatch =
-			(std::is_void_v<ExplicitType> && std::same_as<std::remove_cvref_t<TypeA>, std::remove_cvref_t<TypeB>>)
-			|| ((not std::is_void_v<ExplicitType>) && (not std::is_reference_v<ExplicitType>)
-				&& std::convertible_to<TypeA, const MinMaxTargetType<ExplicitType, TypeA>&>
-				&& std::convertible_to<TypeB, const MinMaxTargetType<ExplicitType, TypeA>&>);
+		template <class Value, class Arg>
+		concept MinMaxBindsDirectly = std::convertible_to<std::add_pointer_t<std::remove_reference_t<Arg>>, const Value*>;
 
-		template <class ExplicitType, class TypeA, class TypeB>
-		concept MinMaxRvalueCandidate =
-			MinMaxTypesMatch<ExplicitType, TypeA, TypeB>
-			&& (not (MinMaxBindsLvalueDirectly<MinMaxTargetType<ExplicitType, TypeA>, TypeA>
-				&& MinMaxBindsLvalueDirectly<MinMaxTargetType<ExplicitType, TypeA>, TypeB>))
-			&& (not Concept::Scalar<MinMaxTargetType<ExplicitType, TypeA>>)
-			&& Concept::LessThanComparable<MinMaxTargetType<ExplicitType, TypeA>>;
+		template <class Type, class TypeA, class TypeB>
+		concept MinMaxReferenceArguments = MinMaxObjectArguments<Type, TypeA, TypeB>
+			&& std::is_lvalue_reference_v<TypeA> && std::is_lvalue_reference_v<TypeB>
+			&& MinMaxBindsDirectly<MinMaxTargetType<Type, TypeA>, TypeA>
+			&& MinMaxBindsDirectly<MinMaxTargetType<Type, TypeA>, TypeB>;
 
-		template <class ValueType, class Arg>
-		concept MinMaxElementConstructible = (std::is_constructible_v<ValueType, Arg>
-			|| (std::same_as<std::remove_cvref_t<Arg>, ValueType> && std::is_copy_constructible_v<ValueType>));
+		// Keep direct arguments in place and materialize each conversion once before comparing.
+		template <class Value, class Arg>
+		using MinMaxInput = std::conditional_t<MinMaxBindsDirectly<Value, Arg>,
+			decltype(std::forward_like<Arg>(std::declval<Value&>())), Value>;
 
-		template <class ValueType, class TypeA, class TypeB>
-		concept MinMaxCanBuildValuePair =
-			MinMaxElementConstructible<ValueType, TypeA>
-			&& MinMaxElementConstructible<ValueType, TypeB>
-			&& (std::same_as<std::remove_cvref_t<TypeA>, ValueType> || MinMaxElementConstructible<ValueType, ValueType>)
-			&& (std::same_as<std::remove_cvref_t<TypeB>, ValueType> || MinMaxElementConstructible<ValueType, ValueType>);
+		// A type with a deleted move constructor can still be copied from its const lvalue.
+		template <class Value, class Arg>
+		using MinMaxElementArg = std::conditional_t<std::is_constructible_v<Value, MinMaxInput<Value, Arg>&&>,
+			MinMaxInput<Value, Arg>&&, const Value&>;
 
-		template <class ValueType, class Arg>
-		inline constexpr bool IsNothrowMinMaxElementConstructible_v = std::conditional_t<
-			std::is_constructible_v<ValueType, Arg>,
-			std::is_nothrow_constructible<ValueType, Arg>,
-			std::is_nothrow_copy_constructible<ValueType>>::value;
+		template <class Value, class Arg>
+		concept MinMaxCanOwn = (std::is_constructible_v<MinMaxInput<Value, Arg>, Arg&&>
+			&& std::is_constructible_v<Value, MinMaxElementArg<Value, Arg>>);
 
-		template <class ValueType, class TypeA, class TypeB>
-		inline constexpr bool IsNothrowMinMaxValuePair_v =
-			IsNothrowMinMaxElementConstructible_v<ValueType, TypeA>
-			&& IsNothrowMinMaxElementConstructible_v<ValueType, TypeB>
-			&& (std::same_as<std::remove_cvref_t<TypeA>, ValueType> || IsNothrowMinMaxElementConstructible_v<ValueType, ValueType>)
-			&& (std::same_as<std::remove_cvref_t<TypeB>, ValueType> || IsNothrowMinMaxElementConstructible_v<ValueType, ValueType>);
+		template <class Type, class TypeA, class TypeB>
+		concept MinMaxValueArguments = MinMaxObjectArguments<Type, TypeA, TypeB>
+			&& (not MinMaxReferenceArguments<Type, TypeA, TypeB>)
+			&& MinMaxCanOwn<MinMaxTargetType<Type, TypeA>, TypeA>
+			&& MinMaxCanOwn<MinMaxTargetType<Type, TypeA>, TypeB>;
+
+		template <class Value, class Arg>
+		inline constexpr bool IsNothrowMinMaxElement_v = (std::is_nothrow_constructible_v<MinMaxInput<Value, Arg>, Arg&&>
+			&& std::is_nothrow_constructible_v<Value, MinMaxElementArg<Value, Arg>>);
+
+		template <class Type, class TypeA, class TypeB>
+		inline constexpr bool IsNothrowMinMaxValue_v =
+			Concept::NothrowLessThanTestable<MinMaxTargetType<Type, TypeA>>
+			&& IsNothrowMinMaxElement_v<MinMaxTargetType<Type, TypeA>, TypeA>
+			&& IsNothrowMinMaxElement_v<MinMaxTargetType<Type, TypeA>, TypeB>;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -78,41 +82,34 @@ namespace s3d
 	/// @param b 比較する値
 	/// @return `{ 最小値, 最大値 }` のペア。等しい場合は `{ a, b }`
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
+		requires Concept::LessThanTestable<Scalar>
 	[[nodiscard]]
-	constexpr std::pair<Scalar, Scalar> MinMax(Scalar a, Scalar b) noexcept;
+	constexpr std::pair<Scalar, Scalar> MinMax(Scalar a, Scalar b) noexcept(Concept::NothrowLessThanTestable<Scalar>);
 
-	/// @brief 2 つの左辺値のうち最小の値と最大の値への参照ペアを返します。
-	/// @tparam Type 比較する値の型
+	// The empty pack keeps TypeA and TypeB deduced, so explicitly supplied const references cannot bind temporaries.
+	/// @brief 両方の左辺値を要素型への参照として直接受け取れる場合、最小値と最大値への参照ペアを返します。
+	/// @tparam Type 明示的に指定する場合の要素型（省略時は引数から推論）
 	/// @param a 比較する値
 	/// @param b 比較する値
 	/// @return `{ 最小値への参照, 最大値への参照 }` のペア。等しい場合は `{ a, b }`
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <class Type = void, class... ExplicitArgs, class TypeA, class TypeB>
+		requires ((sizeof...(ExplicitArgs) == 0) && detail::MinMaxReferenceArguments<Type, TypeA, TypeB>)
 	[[nodiscard]]
-	constexpr std::pair<const Type&, const Type&> MinMax(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(b < a));
+	constexpr auto MinMax(TypeA&& a SIV3D_LIFETIMEBOUND, TypeB&& b SIV3D_LIFETIMEBOUND)
+		noexcept(Concept::NothrowLessThanTestable<detail::MinMaxTargetType<Type, TypeA>>);
 
-	/// @brief 右辺値または一時オブジェクトを含む 2 つの値のうち最小の値と最大の値のペアを値で返します。
+	/// @brief 右辺値や型変換を含む 2 つの引数から、最小値と最大値を所有するペアを返します。
 	/// @tparam Type 明示的に指定する場合の要素型（省略時は引数から推論）
-	/// @tparam TypeA 1 つ目の引数の型
-	/// @tparam TypeB 2 つ目の引数の型
 	/// @param a 比較する値
 	/// @param b 比較する値
-	/// @return `{ 最小値, 最大値 }` の値ペア。等しい場合は `{ a, b }` の順で構築されます
-	template <class Type = void, class TypeA, class TypeB>
-		requires (detail::MinMaxRvalueCandidate<Type, TypeA, TypeB>
-			&& detail::MinMaxCanBuildValuePair<detail::MinMaxTargetType<Type, TypeA>, TypeA, TypeB>)
+	/// @pre 両方の引数が右辺値の場合、それぞれ異なるオブジェクトを渡してください。
+	/// @return `{ 最小値, 最大値 }` のペア。等しい場合は `{ a, b }` の順で構築されます
+	/// @remark 空の文字列と比較する例は `MinMax(s, String{})` または `MinMax<String>(s, {})` です。
+	template <class Type = void, class TypeA = Type, class TypeB = Type>
+		requires detail::MinMaxValueArguments<Type, TypeA, TypeB>
 	[[nodiscard]]
-	constexpr std::pair<detail::MinMaxTargetType<Type, TypeA>, detail::MinMaxTargetType<Type, TypeA>> MinMax(TypeA&& a, TypeB&& b)
-		noexcept(noexcept(std::declval<const detail::MinMaxTargetType<Type, TypeA>&>() < std::declval<const detail::MinMaxTargetType<Type, TypeA>&>())
-			&& detail::IsNothrowMinMaxValuePair_v<detail::MinMaxTargetType<Type, TypeA>, TypeA, TypeB>);
-
-	/// @brief 値ペアを構築できない型における右辺値混在呼び出しからのダングリング参照を防止します。
-	template <class Type = void, class TypeA, class TypeB>
-		requires (detail::MinMaxRvalueCandidate<Type, TypeA, TypeB>
-			&& (not detail::MinMaxCanBuildValuePair<detail::MinMaxTargetType<Type, TypeA>, TypeA, TypeB>))
-	constexpr void MinMax(TypeA&& a, TypeB&& b) = delete;
+	constexpr auto MinMax(TypeA&& a, TypeB&& b)
+		noexcept(detail::IsNothrowMinMaxValue_v<Type, TypeA, TypeB>);
 }
 
 # include "detail/MinMax.ipp"

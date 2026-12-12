@@ -162,14 +162,56 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	LessThanTestable, NothrowLessThanTestable
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 つの `const Type&` に対して `a < b` を条件式に使える型です。
+		/// @remark 比較結果が `explicit operator bool()` を持つ場合も含みます。
+		template <class Type>
+		concept LessThanTestable = requires(const Type& a, const Type& b)
+		{
+			(a < b) ? true : false;
+		};
+
+		/// @brief `a < b` の比較と結果の `bool` への変換がともに例外を送出しない型です。
+		template <class Type>
+		concept NothrowLessThanTestable = LessThanTestable<Type> && requires(const Type& a, const Type& b)
+		{
+			{ static_cast<bool>(a < b) } noexcept;
+		};
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	LessEqualTestable, NothrowLessEqualTestable
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 つの `const Type&` に対して `a <= b` を条件式に使える型です。
+		/// @remark 比較結果が `explicit operator bool()` を持つ場合も含みます。
+		template <class Type>
+		concept LessEqualTestable = requires(const Type& a, const Type& b)
+		{
+			(a <= b) ? true : false;
+		};
+
+		/// @brief `a <= b` の比較と結果の `bool` への変換がともに例外を送出しない型です。
+		template <class Type>
+		concept NothrowLessEqualTestable = LessEqualTestable<Type> && requires(const Type& a, const Type& b)
+		{
+			{ static_cast<bool>(a <= b) } noexcept;
+		};
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	LessThanComparable
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `<` 演算子による比較が可能な型のコンセプト | Less-than comparable type concept
-		/// @tparam Type 型 | Type
+		/// @brief 2 つの `const Type&` に対して `a < b` の結果を `bool` に暗黙変換できる型です。
+		/// @see LessThanTestable
 		template <class Type>
-		concept LessThanComparable = requires(const Type& a, const Type& b)
+		concept LessThanComparable = LessThanTestable<Type> && requires(const Type& a, const Type& b)
 		{
 			{ a < b } -> std::convertible_to<bool>;
 		};
@@ -236,5 +278,15 @@ namespace s3d
 		/// @brief bool 型と同一である型のコンセプト | Exactly bool type concept
 		template <class T>
 		concept ExactlyBool = std::same_as<std::remove_cvref_t<T>, bool>;
+	}
+
+	namespace detail
+	{
+		template <Concept::LessThanTestable Type>
+		[[nodiscard]]
+		constexpr bool LessThan(const Type& a, const Type& b) noexcept(Concept::NothrowLessThanTestable<Type>)
+		{
+			return static_cast<bool>(a < b);
+		}
 	}
 }

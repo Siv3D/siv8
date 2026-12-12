@@ -13,11 +13,12 @@
 
 namespace s3d::detail
 {
-	template <class Type>
-	concept LessEqualComparable = requires(const Type& a, const Type& b)
+	template <Concept::LessEqualTestable Type>
+	[[nodiscard]]
+	constexpr bool LessEqual(const Type& a, const Type& b) noexcept(Concept::NothrowLessEqualTestable<Type>)
 	{
-		{ a <= b } -> std::convertible_to<bool>;
-	};
+		return static_cast<bool>(a <= b);
+	}
 
 	////////////////////////////////////////////////////////////////
 	//

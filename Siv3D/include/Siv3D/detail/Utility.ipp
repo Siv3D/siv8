@@ -20,33 +20,35 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
-	constexpr auto Min(const Scalar a, const Scalar b) noexcept
+		requires Concept::LessThanTestable<Scalar>
+	constexpr auto Min(const Scalar a, const Scalar b)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>)
 	{
-		return ((b < a) ? b : a);
+		return (detail::LessThan(b, a) ? b : a);
 	}
 
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	constexpr const Type& Min(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(b < a))
+		noexcept(Concept::NothrowLessThanTestable<Type>)
 	{
-		return ((b < a) ? b : a);
+		return (detail::LessThan(b, a) ? b : a);
 	}
 
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
-	constexpr auto Min(const Scalar a, const Scalar b, const Scalar c) noexcept
+		requires Concept::LessThanTestable<Scalar>
+	constexpr auto Min(const Scalar a, const Scalar b, const Scalar c)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>)
 	{
-		return Min(Min(a, b), c);
+		return s3d::Min(s3d::Min(a, b), c);
 	}
 
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	constexpr const Type& Min(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND, const Type& c SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(b < a))
+		noexcept(Concept::NothrowLessThanTestable<Type>)
 	{
-		return Min(Min(a, b), c);
+		return s3d::Min(s3d::Min(a, b), c);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -56,33 +58,35 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
-	constexpr auto Max(const Scalar a, const Scalar b) noexcept
+		requires Concept::LessThanTestable<Scalar>
+	constexpr auto Max(const Scalar a, const Scalar b)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>)
 	{
-		return ((a < b) ? b : a);
+		return (detail::LessThan(a, b) ? b : a);
 	}
 
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	constexpr const Type& Max(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(a < b))
+		noexcept(Concept::NothrowLessThanTestable<Type>)
 	{
-		return ((a < b) ? b : a);
+		return (detail::LessThan(a, b) ? b : a);
 	}
 
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
-	constexpr auto Max(const Scalar a, const Scalar b, const Scalar c) noexcept
+		requires Concept::LessThanTestable<Scalar>
+	constexpr auto Max(const Scalar a, const Scalar b, const Scalar c)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>)
 	{
-		return Max(Max(a, b), c);
+		return s3d::Max(s3d::Max(a, b), c);
 	}
 
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	constexpr const Type& Max(const Type& a SIV3D_LIFETIMEBOUND, const Type& b SIV3D_LIFETIMEBOUND, const Type& c SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(a < b))
+		noexcept(Concept::NothrowLessThanTestable<Type>)
 	{
-		return Max(Max(a, b), c);
+		return s3d::Max(s3d::Max(a, b), c);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -92,15 +96,16 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
-	constexpr auto Clamp(const Scalar v, const Scalar min, const Scalar max) noexcept
+		requires Concept::LessThanTestable<Scalar>
+	constexpr auto Clamp(const Scalar v, const Scalar min, const Scalar max)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>)
 	{
-		if (max < v)
+		if (detail::LessThan(max, v))
 		{
 			return max;
 		}
 
-		if (v < min)
+		if (detail::LessThan(v, min))
 		{
 			return min;
 		}
@@ -108,17 +113,17 @@ namespace s3d
 		return v;
 	}
 
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	constexpr const Type& Clamp(const Type& v SIV3D_LIFETIMEBOUND, const Type& min SIV3D_LIFETIMEBOUND, const Type& max SIV3D_LIFETIMEBOUND)
-		noexcept(noexcept(max < v) && noexcept(v < min))
+		noexcept(Concept::NothrowLessThanTestable<Type>)
 	{
-		if (max < v)
+		if (detail::LessThan(max, v))
 		{
 			return max;
 		}
 
-		if (v < min)
+		if (detail::LessThan(v, min))
 		{
 			return min;
 		}
@@ -133,18 +138,19 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::Scalar Scalar>
-		requires detail::LessEqualComparable<Scalar>
-	constexpr bool InRange(const Scalar v, const Scalar min, const Scalar max) noexcept
+		requires Concept::LessEqualTestable<Scalar>
+	constexpr bool InRange(const Scalar v, const Scalar min, const Scalar max)
+		noexcept(Concept::NothrowLessEqualTestable<Scalar>)
 	{
-		return ((min <= v) && (v <= max));
+		return (detail::LessEqual(min, v) && detail::LessEqual(v, max));
 	}
 
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && detail::LessEqualComparable<Type>)
+	template <Concept::LessEqualTestable Type>
+		requires (not Concept::Scalar<Type>)
 	constexpr bool InRange(const Type& v, const Type& min, const Type& max)
-		noexcept(noexcept(min <= v) && noexcept(v <= max))
+		noexcept(Concept::NothrowLessEqualTestable<Type>)
 	{
-		return ((min <= v) && (v <= max));
+		return (detail::LessEqual(min, v) && detail::LessEqual(v, max));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -154,18 +160,19 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::Scalar Scalar>
-		requires Concept::LessThanComparable<Scalar>
-	constexpr bool InOpenRange(const Scalar v, const Scalar min, const Scalar max) noexcept
+		requires Concept::LessThanTestable<Scalar>
+	constexpr bool InOpenRange(const Scalar v, const Scalar min, const Scalar max)
+		noexcept(Concept::NothrowLessThanTestable<Scalar>)
 	{
-		return ((min < v) && (v < max));
+		return (detail::LessThan(min, v) && detail::LessThan(v, max));
 	}
 
-	template <class Type>
-		requires ((not Concept::Scalar<Type>) && Concept::LessThanComparable<Type>)
+	template <Concept::LessThanTestable Type>
+		requires (not Concept::Scalar<Type>)
 	constexpr bool InOpenRange(const Type& v, const Type& min, const Type& max)
-		noexcept(noexcept(min < v) && noexcept(v < max))
+		noexcept(Concept::NothrowLessThanTestable<Type>)
 	{
-		return ((min < v) && (v < max));
+		return (detail::LessThan(min, v) && detail::LessThan(v, max));
 	}
 
 	////////////////////////////////////////////////////////////////
