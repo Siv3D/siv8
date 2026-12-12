@@ -10,6 +10,9 @@
 //-----------------------------------------------
 
 # include "P2PreparedData.hpp"
+# include "P2ChainData.hpp"
+# include <Siv3D/Graphics2D.hpp>
+# include <Siv3D/LineCap.hpp>
 # include <Siv3D/Transformer2D.hpp>
 
 namespace s3d
@@ -69,6 +72,10 @@ namespace s3d
 		if (density < 0)
 		{
 			throw Error{ "P2Shape: density must be non-negative." };
+		}
+		if (part.isLine && (density != 0))
+		{
+			throw Error{ "P2Shape: segments and chains cannot have mass." };
 		}
 		const float value = static_cast<float>(density);
 		if (value == b2Shape_GetDensity(part.handle))
@@ -294,19 +301,33 @@ namespace s3d
 		}
 	}
 
-	P2Shape P2BodyRef::shape() const
+	size_t P2BodyRef::numShapes() const
 	{
 		const auto& w = world();
-		if (not w.valid(m_id))
+		(void)w.native(m_id);
+		return w.bodies.data[m_id.index].shapeCount;
+	}
+
+	P2Shape P2BodyRef::shape(const size_t index) const
+	{
+		const auto& w = world();
+		(void)w.native(m_id);
+		const auto& body = w.bodies.data[m_id.index];
+		if (body.shapeCount <= index)
 		{
-			throw Error{ "P2Body::shape(): invalid body." };
+			throw Error{ "P2Body::shape(): shape index out of range." };
 		}
-		const auto first = w.bodies.data[m_id.index].first;
-		if (first == detail::P2End)
+		auto part = body.first;
+		for (size_t i = 0; i < index; ++i)
 		{
-			throw Error{ "P2Body::shape(): the body has no shapes." };
+			part = w.shapes.data[part].next;
 		}
-		return P2Shape{ m_state, { w.epoch, first, w.shapes.data[first].generation } };
+		return P2Shape{ m_state, { w.epoch, part, w.shapes.data[part].generation } };
+	}
+
+	P2Shape P2BodyRef::shape() const
+	{
+		return shape(0);
 	}
 
 	P2Shape P2BodyRef::shape(const P2ShapeID id) const
@@ -350,6 +371,23 @@ namespace s3d
 			return ToVec2(b2TransformWorldPoint(transform, local));
 		};
 
+		const auto drawPart = [&](const auto& shape)
+		{
+			if (thickness == 0)
+			{
+				shape.draw(color);
+			}
+			else
+			{
+				shape.drawFrame(thickness, color);
+			}
+		};
+		const auto drawTransform = [&]()
+		{
+			const auto q = transform.q;
+			return Transformer2D{ Mat3x2{ q.c, q.s, -q.s, q.c, transform.p.x, transform.p.y } };
+		};
+
 		for (uint32 i = w.bodies.data[m_id.index].first; i != detail::P2End; i = w.shapes.data[i].next)
 		{
 			const auto& slot = w.shapes.data[i];
@@ -359,46 +397,102 @@ namespace s3d
 				continue;
 			}
 
-			if (slot.polygon != detail::P2End)
+			if (slot.isLine)
 			{
-				const auto& drawing = w.polygons[slot.polygon].data->drawing;
-				const auto q = transform.q;
-				if (thickness == 0)
+				double width = thickness;
+				if (width == 0)
 				{
-					drawing.drawTransformed(q.s, q.c, ToVec2(transform.p), color);
+					const double scale = Graphics2D::GetRMSScaling();
+					if (scale == 0)
+					{
+						continue;
+					}
+					width = (1.0 / scale);
+				}
+				if (slot.composite == detail::P2End)
+				{
+					const auto s = b2Shape_GetSegment(part);
+					Line{ project(s.point1), project(s.point2) }.draw(LineCap::Flat, LineCap::Flat, width, color);
 				}
 				else
 				{
-					const Transformer2D local{ Mat3x2{ q.c, q.s, -q.s, q.c, transform.p.x, transform.p.y } };
+					const auto& chain = *w.composites[slot.composite].chain;
+					const auto local = drawTransform();
+					if (chain.closed)
+					{
+						chain.points.drawClosed(width, color);
+					}
+					else
+					{
+						chain.points.draw(LineCap::Flat, width, color);
+					}
+				}
+				continue;
+			}
+			if (slot.composite != detail::P2End)
+			{
+				const auto& drawing = w.composites[slot.composite].polygon->drawing;
+				if (thickness == 0)
+				{
+					drawing.drawTransformed(transform.q.s, transform.q.c, ToVec2(transform.p), color);
+				}
+				else
+				{
+					const auto local = drawTransform();
 					drawing.drawFrame(thickness, color);
 				}
+				continue;
 			}
-			else if (b2Shape_GetType(part) == b2_circleShape)
+
+			switch (b2Shape_GetType(part))
 			{
-				const auto c = b2Shape_GetCircle(part);
-				const Circle circle{ project(c.center), c.radius };
-				if (thickness == 0)
+			case b2_circleShape:
 				{
-					circle.draw(color);
+					const auto c = b2Shape_GetCircle(part);
+					drawPart(Circle{ project(c.center), c.radius });
+					break;
 				}
-				else
+			case b2_capsuleShape:
 				{
-					circle.drawFrame(thickness, color);
+					const auto c = b2Shape_GetCapsule(part);
+					const Vec2 a = project(c.center1);
+					const Vec2 b = project(c.center2);
+					if (thickness == 0)
+					{
+						Line{ a, b }.draw(LineCap::Round, LineCap::Round, (2.0 * c.radius), color);
+					}
+					else
+					{
+						const auto axis = b2Sub(c.center2, c.center1);
+						const float length = b2Length(axis);
+						const auto dir = b2RotateVector(transform.q, b2MulSV((1.0f / length), axis));
+						const Transformer2D local{ Mat3x2{ dir.x, dir.y, -dir.y, dir.x, static_cast<float>(a.x), static_cast<float>(a.y) } };
+						RoundRect{ -c.radius, -c.radius, (length + 2 * c.radius), (2 * c.radius), c.radius }.drawFrame(thickness, color);
+					}
+					break;
 				}
-			}
-			else
-			{
-				const auto box = b2Shape_GetPolygon(part);
-				const auto& v = box.vertices;
-				const Quad quad{ project(v[0]), project(v[1]), project(v[2]), project(v[3]) };
-				if (thickness == 0)
+			case b2_polygonShape:
 				{
-					quad.draw(color);
+					const auto polygon = b2Shape_GetPolygon(part);
+					const auto& v = polygon.vertices;
+					if (0 < polygon.radius)
+					{
+						const auto local = drawTransform();
+						const double r = polygon.radius;
+						drawPart(RoundRect{ (v[0].x - r), (v[0].y - r), (v[2].x - v[0].x + 2 * r), (v[2].y - v[0].y + 2 * r), r });
+					}
+					else if (polygon.count == 3)
+					{
+						drawPart(Triangle{ project(v[0]), project(v[1]), project(v[2]) });
+					}
+					else
+					{
+						drawPart(Quad{ project(v[0]), project(v[1]), project(v[2]), project(v[3]) });
+					}
+					break;
 				}
-				else
-				{
-					quad.drawFrame(thickness, color);
-				}
+			default:
+				break;
 			}
 		}
 	}

@@ -3,14 +3,16 @@
 Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) を使用する。
 [公開 API](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp) と
 [通過床・移動床・コンベア・穴あきの枠と落下位置のプレビュー](../../Test/Manual/Physics2D.md) を参照。
-円・箱・多角形の生成と描画、力と力積、固定更新、衝突前の判定、更新後の通知、接触とセンサーの局所照会に対応する。
-形状の検索は円の重なりと直線移動に対応する。線・カプセル・レイ・ジョイントは [後続の設計案](proposals/box2d-3.md#実装の順序と完了条件) を参照。
+円・箱・カプセル・角丸長方形・多角形・線分・折れ線を組み合わせた物体を作成し、描画できる。
+力と力積、固定更新、衝突前の判定、更新後の通知、接触とセンサーの局所照会、点・AABB・凸形状の検索とレイに対応する。
+ジョイントは [後続の設計案](proposals/box2d-3.md#ジョイント) を参照。
 
 - [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
 - [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)
 - [移動と休眠](proposals/box2d-3.md#瞬間移動と目標追従) / [目標追従](../../Test/Test_Physics2DMotion.cpp)・[瞬間移動](../../Test/Test_Physics2DTeleport.cpp)・[材質変更](../../Test/Test_Physics2DSurface.cpp)のテスト
-- [検索条件と結果](../../Siv3D/include/Siv3D/Physics2D/P2Query.hpp) / [空間検索のテスト](../../Test/Test_Physics2DQuery.cpp)
+- [検索条件と結果](../../Siv3D/include/Siv3D/Physics2D/P2Query.hpp) / [空間検索](../../Test/Test_Physics2DQuery.cpp)・[点選択とキャスト](../../Test/Test_Physics2DCast.cpp)のテスト
+- [形状と材質](proposals/box2d-3.md#形状と材質) / [複合物体](../../Test/Test_Physics2DGeometry.cpp)・[折れ線](../../Test/Test_Physics2DChain.cpp)・[デバッグ描画](../../Test/Test_Physics2DDebugDraw.cpp)のテスト
 - [多角形の準備](../../Siv3D/include/Siv3D/Physics2D/P2PreparedShape.hpp) / [分割と描画](../../Test/Test_Physics2DPolygon.cpp)・[子形状と部品の操作](../../Test/Test_Physics2DParts.cpp)のテスト
 - [依存の更新とローカル変更](../development/third-party.md#box2d) / [配布時の検証](proposals/box2d-3.md#x64-の配布条件)
 
@@ -143,6 +145,26 @@ macOS arm64、Apple Clang 21、単精度、`-ffp-contract=off`。一辺 1 m の�
 
 直接取得は形状 ID、キャスト時は点・法線・移動割合を含む。Siv3D では物体・部品 ID とタグなどを復元し、
 キャスト時には距離も返す。点や法線を利用しない件数確認でも、検索コールバックの途中終了で変換量を抑えられる。
+
+### 複合物体の一括生成
+
+同じ物体を `createBody` で最初の円から作って残りを `addShape` する場合と、あらかじめ用意した
+[P2BodyPart](../../Siv3D/include/Siv3D/Physics2D/P2BodyPart.hpp) の配列を渡す場合を比べた。
+macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、単精度。順序を入れ替えた 19 試行の中央値。単位は ms。
+
+| 部品数 / 物体 | 逐次追加 | 一括生成 | 同じ世界で再生成（逐次 → 一括） |
+|---:|---:|---:|---:|
+| 2 | 0.402 | 0.406 | 0.359 → 0.355 |
+| 4 | 0.790 | 0.726 | 0.728 → 0.670 |
+| 8 | 1.746 | 1.494 | 1.637 → 1.385 |
+| 16 | 4.067 | 3.168 | 3.778 → 2.848 |
+| 32 | 10.573 | 6.798 | 9.855 → 6.089 |
+
+半径 0.1 m の円と一辺 0.2 m の正方形を交互に 8 列、中心間隔 0.3 m で並べる。動的物体 512 個を 64 列、間隔 4 m で生成。
+ワールド作成、部品の準備、所有配列の予約は計測外。再生成では更新を挟まず所有配列を空にしてから計時する。
+各条件で質量・重心・慣性が一致した。部品が少ないと一括計算の差は小さく、部品が増えるほど再走査を省く効果が大きい。
+同じ配置で単一形状を直接 `createDynamic` する費用も一括生成の導入前後で比較した。
+2,048 体の初回生成は半径 0.5 m の円が 0.825 → 0.837 ms、一辺 1 m の箱が 0.931 → 0.931 ms だった。
 
 ## 単体での性能比較
 

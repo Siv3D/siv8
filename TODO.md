@@ -9,9 +9,9 @@
 
 ## Physics2D
 
-- [操作例](Test/Manual/Physics2D.md)で移動床、接触中の表面変更、通過床、円キャストと穴あきの枠の操作感を確認する。
-- [内部辺と通知](docs/physics2d/proposals/box2d-3.md#内部辺と通知)では静的地形の Chain と凸片の滑走を比較し、子形状の乗り換えをまとめるセンサー照会の要否を検討する。
-- [段階 3b 以降](docs/physics2d/proposals/box2d-3.md#実装の順序と完了条件)で複合部品の一括生成、線やカプセル、レイと追加の形状キャスト、ジョイントを実装する。
+- [操作例](Test/Manual/Physics2D.md)で移動床、接触中の表面変更、通過床、複合物体、片面の坂とデバッグ表示の操作感を確認する。
+- [内部辺と通知](docs/physics2d/proposals/box2d-3.md#内部辺と通知)を踏まえ、子形状の乗り換えをまとめるセンサー照会の要否を検討する。
+- [段階 4](docs/physics2d/proposals/box2d-3.md#ジョイント)でジョイントを実装する。
 - [ジョイントの再現条件](docs/physics2d/box2d-behavior.md#ジョイント)でモーター停止を検証する。ばね・集中接続・瞬間的な超過の全てを検出できるまで破断用の閾値通知は保留する。
 - [x64 の配布条件](docs/physics2d/proposals/box2d-3.md#x64-の配布条件)を満たし、両デスクトップ環境の Release 計測でラッパーの費用、位置精度と並列実行の推奨設定を確定する。
 

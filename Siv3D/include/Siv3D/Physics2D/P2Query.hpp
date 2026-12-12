@@ -11,6 +11,8 @@
 
 # pragma once
 # include "P2Events.hpp"
+# include "P2Geometry.hpp"
+# include "../Ray2D.hpp"
 
 namespace s3d
 {
@@ -29,6 +31,7 @@ namespace s3d
 
 	/// @brief 形状の重なり判定とキャストで使用する検索条件
 	/// @remark 互いの category と相手の mask に共通のビットがある形状を対象にします。衝突グループや衝突判定関数は適用しません。
+	/// @remark 検索結果は子形状ごとに得られます。`excludeShape` は部品のすべての子形状を除外します。
 	struct P2QueryFilter
 	{
 		/// @brief 検索側のカテゴリ
@@ -45,6 +48,22 @@ namespace s3d
 
 		/// @brief 検索から除く部品の ID。既定では除外しません。
 		P2ShapeID excludeShape{};
+	};
+
+	/// @brief レイの衝突結果。物体・部品の ID、子形状の番号とタグを含みます。
+	struct P2RaycastHit : P2ShapeInfo
+	{
+		/// @brief 衝突位置（世界座標、m）
+		Vec2 point{ 0, 0 };
+
+		/// @brief 衝突面の法線
+		Vec2 normal{ 0, 0 };
+
+		/// @brief 最大距離に対する衝突距離の割合
+		double fraction = 0;
+
+		/// @brief 始点から衝突位置までの距離（m）
+		double distance = 0;
 	};
 
 	/// @brief 形状キャストの衝突結果。物体・部品の ID、子形状の番号とタグを含みます。

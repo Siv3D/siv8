@@ -11,9 +11,13 @@
 
 # pragma once
 # include "P2Body.hpp"
+# include "P2BodyPart.hpp"
+# include "P2DebugDraw.hpp"
 # include "P2Query.hpp"
 # include "P2StepClock.hpp"
 # include <functional>
+# include <initializer_list>
+# include <span>
 # include <type_traits>
 # include <utility>
 
@@ -79,9 +83,40 @@ namespace s3d
 		/// @param moves 今回の移動と入眠の通知で上書きされる配列
 		P2StepEvents step(Array<P2MoveEvent>& moves);
 
+		/// @brief 物理形状の分割線や接触点などを現在の座標変換で描画します。
+		/// @param options 描画する範囲と項目、画面上の線幅など
+		/// @remark 範囲の省略時は描画先から可視範囲を求めます。範囲は候補の絞り込みに使い、形状は切り抜きません。
+		void drawDebug(const P2DebugDrawOptions& options = {}) const;
+
 		/// @brief 接触の詳細を取得します。失効した ID には `none` を返します。
 		[[nodiscard]]
 		Optional<P2Contact> getContact(P2ContactID id) const;
+
+		/// @brief 指定した点を含む面を持つ形状を順不同で返します。線分とチェーンは対象外です。
+		/// @param point 世界座標の点（m）
+		/// @param filter 検索条件
+		[[nodiscard]]
+		Array<P2ShapeInfo> overlapPoint(Vec2 point, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 指定した点を含む形状で dst を上書きします。
+		void overlapPoint(Vec2 point, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 指定した点を含む形状を順不同で列挙します。f が false を返すと終了します。
+		void forEachPointOverlap(Vec2 point, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 軸に平行な長方形と重なる可能性がある形状を順不同で返します。
+		/// @param bounds 世界座標の長方形（m）。幅や高さが 0 でも検索できます。
+		/// @param filter 検索条件
+		/// @remark 余白を持つ境界ボックスで検索します。形状との重なりを調べるには `overlapShape()` を使います。
+		/// @throws Error 幅または高さが負の場合
+		[[nodiscard]]
+		Array<P2ShapeInfo> overlapAABB(const RectF& bounds, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 長方形と重なる可能性がある形状で dst を上書きします。
+		void overlapAABB(const RectF& bounds, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 長方形と重なる可能性がある形状を順不同で列挙します。f が false を返すと終了します。
+		void forEachAABBOverlap(const RectF& bounds, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 現在の位置で円と重なる形状を順不同で返します。わずかな隙間がある場合も含みます。
 		/// @param circle 世界座標の円（m）
@@ -90,13 +125,50 @@ namespace s3d
 		[[nodiscard]]
 		Array<P2ShapeInfo> overlapShape(const Circle& circle, const P2QueryFilter& filter = {}) const;
 
+		/// @brief 現在の位置で指定した形状と重なる形状を順不同で返します。わずかな隙間がある場合も含みます。
+		/// @param shape 世界座標の検索形状（m）
+		/// @param filter 検索条件
+		/// @throws Error 検索形状が不正な場合
+		[[nodiscard]]
+		Array<P2ShapeInfo> overlapShape(const P2QueryShape& shape, const P2QueryFilter& filter = {}) const;
+
 		/// @brief 現在の位置で円と重なる形状で dst を上書きします。
 		void overlapShape(const Circle& circle, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 指定した形状と重なる形状で dst を上書きします。
+		void overlapShape(const P2QueryShape& shape, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 現在の位置で円と重なる形状を順不同で列挙します。
 		/// @param f 形状ごとに呼ぶ関数。false を返すと列挙を終了します。
 		/// @remark 関数が送出した例外は列挙を終了してから呼び出し元へ伝えます。
 		void forEachOverlap(const Circle& circle, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 指定した形状と重なる形状を順不同で列挙します。f が false を返すと終了します。
+		void forEachOverlap(const P2QueryShape& shape, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
+
+		/// @brief レイが最初に衝突する位置と形状を返します。
+		/// @param ray 世界座標のレイ
+		/// @param maxDistance 始点から調べる有限の最大距離（m）
+		/// @param filter 検索条件
+		/// @return 衝突しない場合や最大距離が 0 の場合は `none`
+		/// @remark レイの検索では距離 0 の衝突を無視します。始点を含む子形状の出口は得られず、同じ部品の別の子形状には当たることがあります。
+		/// @throws Error 最大距離が負の場合
+		[[nodiscard]]
+		Optional<P2RaycastHit> raycast(const Ray2D& ray, double maxDistance, const P2QueryFilter& filter = {}) const;
+
+		/// @brief レイが衝突するすべての形状の結果を順不同で返します。
+		/// @see raycast()
+		[[nodiscard]]
+		Array<P2RaycastHit> raycastAll(const Ray2D& ray, double maxDistance, const P2QueryFilter& filter = {}) const;
+
+		/// @brief レイが衝突するすべての形状の結果で dst を上書きします。
+		void raycastAll(const Ray2D& ray, double maxDistance, Array<P2RaycastHit>& dst, const P2QueryFilter& filter = {}) const;
+
+		/// @brief レイが衝突する形状を順不同で列挙します。
+		/// @param f 衝突ごとに探索の継続、範囲の短縮、終了を選ぶ関数
+		/// @see raycast()
+		void forEachRaycastHit(const Ray2D& ray, double maxDistance, FunctionRef<P2CastAction(const P2RaycastHit&)> f,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 現在のワールド内で円を直線移動させたときの最も近い衝突を返します。
 		/// @param circle 開始位置の円（世界座標、m）
@@ -108,17 +180,38 @@ namespace s3d
 		[[nodiscard]]
 		Optional<P2ShapeCastHit> shapeCast(const Circle& circle, Vec2 translation, const P2QueryFilter& filter = {}) const;
 
+		/// @brief 現在のワールド内で形状を直線移動させたときの最も近い衝突を返します。
+		/// @param shape 開始位置の形状（世界座標、m）
+		/// @param translation 終点までの移動ベクトル（m）
+		/// @param filter 検索条件
+		/// @return 衝突しない場合は `none`。初期重なりは距離 0 になることがあります。
+		/// @throws Error 検索形状が不正な場合
+		[[nodiscard]]
+		Optional<P2ShapeCastHit> shapeCast(const P2QueryShape& shape, Vec2 translation, const P2QueryFilter& filter = {}) const;
+
 		/// @brief 円の直線移動で衝突するすべての形状の結果を順不同で返します。
 		[[nodiscard]]
 		Array<P2ShapeCastHit> shapeCastAll(const Circle& circle, Vec2 translation, const P2QueryFilter& filter = {}) const;
 
+		/// @brief 形状の直線移動で衝突するすべての形状の結果を順不同で返します。
+		[[nodiscard]]
+		Array<P2ShapeCastHit> shapeCastAll(const P2QueryShape& shape, Vec2 translation, const P2QueryFilter& filter = {}) const;
+
 		/// @brief 円の直線移動で衝突するすべての形状の結果で dst を上書きします。
 		void shapeCastAll(const Circle& circle, Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 形状の直線移動で衝突するすべての形状の結果で dst を上書きします。
+		void shapeCastAll(const P2QueryShape& shape, Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 円の直線移動で衝突する形状を順不同で列挙します。
 		/// @param f 衝突ごとに探索の継続、範囲の短縮、終了を選ぶ関数
 		/// @remark 関数が送出した例外は列挙を終了してから呼び出し元へ伝えます。
 		void forEachShapeCastHit(const Circle& circle, Vec2 translation, FunctionRef<P2CastAction(const P2ShapeCastHit&)> f,
+			const P2QueryFilter& filter = {}) const;
+
+		/// @brief 形状の直線移動で衝突する形状を順不同で列挙します。
+		/// @param f 衝突ごとに探索の継続、範囲の短縮、終了を選ぶ関数
+		void forEachShapeCastHit(const P2QueryShape& shape, Vec2 translation, FunctionRef<P2CastAction(const P2ShapeCastHit&)> f,
 			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 接触への応答を許可するかを決める関数を、最初の更新前に登録します。
@@ -145,6 +238,36 @@ namespace s3d
 		[[nodiscard]]
 		P2Body createStatic(const RectF& rect, const P2ShapeDef& def = {});
 
+		/// @brief 世界座標のカプセルの中心線の中点を原点とする静的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createStatic(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の角丸長方形の中心を原点とする静的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createStatic(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の三角形の面積重心を原点とする静的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createStatic(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の四角形の面積重心を原点とする静的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createStatic(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の両面の線分の中点を原点とする静的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const Line&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createStatic(const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 座標原点 (0, 0) を基準に世界座標の折れ線を持つ静的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const P2Chain&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createStatic(const P2Chain& chain, const P2ShapeDef& def = {});
+
 		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする静的物体を作成します。
 		/// @throws Error 形状を準備できない、または設定が不正な場合
 		[[nodiscard]]
@@ -162,6 +285,36 @@ namespace s3d
 		/// @brief 世界座標の長方形から運動学的物体を作成します。
 		[[nodiscard]]
 		P2Body createKinematic(const RectF& rect, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標のカプセルの中心線の中点を原点とする運動学的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createKinematic(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の角丸長方形の中心を原点とする運動学的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createKinematic(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の三角形の面積重心を原点とする運動学的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createKinematic(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の四角形の面積重心を原点とする運動学的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createKinematic(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の両面の線分の中点を原点とする運動学的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const Line&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createKinematic(const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 座標原点 (0, 0) を基準に世界座標の両面の折れ線を持つ運動学的物体を作成します。
+		/// @throws Error 片面の折れ線を指定した場合、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createKinematic(const P2Chain& chain, const P2ShapeDef& def = {});
 
 		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする運動学的物体を作成します。
 		/// @throws Error 形状を準備できない、または設定が不正な場合
@@ -181,6 +334,26 @@ namespace s3d
 		[[nodiscard]]
 		P2Body createDynamic(const RectF& rect, const P2ShapeDef& def = {});
 
+		/// @brief 世界座標のカプセルの中心線の中点を原点とする動的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createDynamic(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の角丸長方形の中心を原点とする動的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createDynamic(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の三角形の面積重心を原点とする動的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createDynamic(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 世界座標の四角形の面積重心を原点とする動的物体を作成します。
+		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
+		[[nodiscard]]
+		P2Body createDynamic(const Quad& quad, const P2ShapeDef& def = {});
+
 		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする動的物体を作成します。
 		/// @throws Error 形状を準備できない、または設定が不正な場合
 		[[nodiscard]]
@@ -191,6 +364,23 @@ namespace s3d
 		[[nodiscard]]
 		P2Body createDynamic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
 
+		/// @brief 部品のない静的物体または運動学的物体を作成します。
+		/// @throws Error 動的物体を指定した場合、または設定が不正な場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body);
+
+		/// @brief 局所座標で指定した部品を一括で取り付け、重心が確定してから初速度を設定します。
+		/// @param body 物体の設定
+		/// @param parts 部品の列。追加順に `shape(index)` で参照できます。
+		/// @throws Error 形状や設定が不正、または動的物体の総質量が正でない場合。物体は作成されません。
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, std::span<const P2BodyPart> parts);
+
+		/// @brief 部品のリストを指定して物体を作成します。
+		/// @see createBody(const P2BodyDef&, std::span<const P2BodyPart>)
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, std::initializer_list<P2BodyPart> parts);
+
 		/// @brief 局所座標で指定した円を持つ物体を作成します。
 		/// @throws Error 半径が正でない、動的物体の質量が正でない、または設定が不正な場合
 		[[nodiscard]]
@@ -200,6 +390,38 @@ namespace s3d
 		/// @throws Error 幅または高さが正でない、動的物体の質量が正でない、または設定が不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const RectF& rect, const P2ShapeDef& shape = {});
+
+		/// @brief 局所座標のカプセルを持つ物体を作成します。中心線の長さは 0 または 0.005 m を超える値を指定します。
+		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const P2Capsule& capsule, const P2ShapeDef& shape = {});
+
+		/// @brief 局所座標の角丸長方形を持つ物体を作成します。半径は 0 以上で、短辺の半分を上限として扱います。
+		/// @remark 上限では幅と高さの差が 0 または 5 mm を超える必要があります。
+		/// @remark 角丸の質量と慣性は近似値です。半径が上限に達すると円またはカプセルとして計算するため、値が不連続になることがあります。
+		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const RoundRect& rect, const P2ShapeDef& shape = {});
+
+		/// @brief 局所座標の三角形を持つ物体を作成します。
+		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const Triangle& triangle, const P2ShapeDef& shape = {});
+
+		/// @brief 局所座標の四角形を持つ物体を作成します。凹四角形は分割して 1 つの部品として扱います。
+		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const Quad& quad, const P2ShapeDef& shape = {});
+
+		/// @brief 局所座標の両面の線分を持つ物体を作成します。長さは 0.005 m を超える値を指定します。密度は 0 です。
+		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const Line& line, const P2ShapeDef& shape = {});
+
+		/// @brief 局所座標の折れ線を持つ物体を作成します。片面の折れ線は静的物体にのみ使用できます。
+		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		[[nodiscard]]
+		P2Body createBody(const P2BodyDef& body, const P2Chain& chain, const P2ShapeDef& shape = {});
 
 		/// @brief 局所座標の多角形を 1 つの部品とする物体を作成します。
 		/// @throws Error 形状が不正、動的物体の質量が正でない、または設定が不正な場合

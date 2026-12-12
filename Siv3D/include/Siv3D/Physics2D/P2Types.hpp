@@ -100,7 +100,7 @@ namespace s3d
 	/// @brief 部品の生成設定
 	struct P2ShapeDef
 	{
-		/// @brief 密度（kg/m²）。省略時は固体で 1、センサーで 0 です。
+		/// @brief 密度（kg/m²）。省略時は固体で 1、センサーで 0 です。線分と折れ線には 0 だけを指定できます。
 		Optional<double> density;
 		P2Surface surface;
 		P2Filter filter;

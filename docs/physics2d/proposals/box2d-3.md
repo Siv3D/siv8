@@ -1,10 +1,10 @@
 # Physics2D の設計と実装計画
 
-**Siv3D v0.8 向け。多角形を扱う段階 3a まで実装済み。段階 3b 以降は設計案。**
+**Siv3D v0.8 向け。複合物体・地形・検索を扱う段階 3b まで実装済み。段階 4 以降は設計案。**
 [導入範囲と計測](../README.md)、[設定変更や境界条件の検証](../box2d-behavior.md)、
 [実装と検証の順序](#実装の順序と完了条件)を参照。
 目標は、図形を置いて動かす数行のコードから、複合地形、接触制御、大量の物体の差分同期まで同じ API で扱えること。
-円と箱、穴あきの枠、通過床、目標追従、ベルトコンベア、円の検索は [操作用プログラム](../../../Test/Manual/Physics2D.md) で試せる。
+通過床、目標追従、ベルトコンベア、穴あきの枠、複合物体、片面の坂、キャストとデバッグ描画を [操作用プログラム](../../../Test/Manual/Physics2D.md) で試せる。
 
 ## 採用を提案する判断
 
@@ -297,34 +297,42 @@ End 後にも有効な接触や[正の隙間を持つ接触点](../box2d-behavio
 ```cpp
 auto actor = world.createBody(
     { .type = P2Dynamic, .pos = { 4, 2 } },
-    RectF{ -0.2, -0.4, 0.4, 0.8 },
-    { .density = 2.0, .surface = { .friction = 0.3 }, .events = P2Event::Contact });
-const P2ShapeID feet = actor.addSensor(RectF{ -0.16, 0.39, 0.32, 0.04 });
+    {
+        { P2Capsule{ Line{ 0, -0.2, 0, 0.2 }, 0.2 }, { .density = 2.0, .events = P2Event::Contact } },
+        { RectF{ -0.16, 0.39, 0.32, 0.04 }, { .isSensor = true } }
+    });
+const P2ShapeID feet = actor.shape(1).id();
 ```
 
-- 簡易生成では世界座標の `Circle / RectF` の中心、`Polygon / MultiPolygon` の穴を除いた面積重心を物体原点にする。
+- 簡易生成では面を持つ図形の面積重心（穴を除く）、線分の中点を物体原点にする。折れ線は世界原点を使う。
   一般形は `createBody(P2BodyDef, localGeometry, P2ShapeDef)`、追加は `addShape / addSensor`。
   種別は `P2Static / P2Kinematic / P2Dynamic`。部品の操作には `actor.shape(feet)` を使う。
   `RectF` の位置は左上。部品の追加・密度変更で重心が移っても物体原点は変わらない。
-- 段階 3b で形状なしの静的・運動学的物体と、複数部品を最初から持つ `world.createBody(def, parts)` を検討する。`parts` は局所形状と部品設定の列。
+- `world.createBody(def)` で形状のない静的・運動学的物体、`world.createBody(def, parts)` で複数部品を持つ物体を作れる。
+  `parts` は局所形状と部品設定の列。繰り返し配置する場合は `Array<P2BodyPart>` を共有できる。
   先に全体を検証し、[多角形と同じ一括計算](#多角形の準備)で質量を確定した後に初速度を与える。
-  後から `addShape` を繰り返すと毎回の質量計算が必要になり、回転中は初速度の基準点にも影響する。
+  後から `addShape` を繰り返すと[毎回の質量計算](../README.md#複合物体の一括生成)が必要になり、回転中は初速度の基準点にも影響する。
 - `P2ShapeDef` は密度、表面、衝突層、通知、タグを名前で指定する。
   [上流の既定値](https://github.com/erincatto/box2d/blob/v3.2.0/src/types.c#L61-L87) に合わせ固体の密度 1、摩擦 0.6、反発 0。
   旧来の摩擦 0.2、反発 0.1 が必要なら明示する。転がり抵抗、接線速度、材質 ID は表面に置く。
   センサーは既定密度 0 で、足元検知を加えても重心や慣性を変えない。動的物体には正の総質量が必要。
 
-| 図形 | 物理形状と境界（段階 3b の予定を含む） |
+| 図形 | 物理形状と境界 |
 |---|---|
 | 円・矩形・三角形・四角形 | 円・箱・凸多角形を直接作る。凹四角形を凸包で埋めない |
 | カプセル・角丸矩形 | 中心線と半径、または内側の箱と半径。外寸を保ち、中心線長 0 は円、角丸半径上限はカプセルや円 |
-| 線・開線・閉線 | 両面や線センサーは独立 Segment 群。片面の静的地形は Chain、単線は単独 ChainSegment も使える。線だけの動的物体は不可 |
+| 線・開線・閉線 | `Line` と `P2Chain::TwoSided` は両面の独立した線分でセンサーにも使える。`P2Chain::OneSided` は片面の静的地形用。線だけの動的物体は不可 |
 | `Polygon / MultiPolygon` | 面を保つ凸分割。穴なしで凸、8 頂点以下ならまず 1 形状を試す。静的な境界だけを使う地形は明示的に Chain を選べる |
 
-[Chain の条件](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/types.h#L493-L547) に合わせ、
-開線 2 点以上の両端に補助点（既定は端の辺を延長）、閉線 3 点以上で重複終点を除く。
-左から右へ進む線の表は画面の上向き。自己交差や短すぎる辺を検出する。
-両面 Segment 群は継ぎ目で引っかかり得る。Chain のセンサー通知設定は検知される側に使う。
+角丸長方形の衝突形状は外寸から半径を引いて作る。一方、[Box2D の質量と慣性](../../../Siv3D/src/ThirdParty/box2d/src/geometry.c#L319-L342)は
+角の頂点を外へ移動して求める近似値で、外接長方形に近い。例えば密度 1 の 2 m 四方では半径が 1 m に近づくと質量は約 3.99 kg、
+1 m で円に切り替わると約 3.14 kg になる。カプセルの中心線は長さ 0 または 5 mm 超が必要で、角丸半径の上限ではこれが長短辺の差に当たる。
+
+[片面の折れ線](../../../Siv3D/include/Siv3D/Physics2D/P2Chain.hpp)は各辺に前後の補助点を与える。左から右の辺の表は画面の上向き。
+開線をつなぐ場合には相手側の頂点を補助点に指定する。両面の独立した線分は継ぎ目で引っかかり得る。
+v3.2.0 の `b2CreateChain` は部品ごとの Contact、Hit、独自フィルターの設定を受け取れない。
+[単独の ChainSegment](../../../Siv3D/src/ThirdParty/box2d/src/b2_shape.c#L360-L381) で同じ隣接情報を渡すと、各辺に設定を適用でき、
+生成に失敗したときも辺ごとに取り消せる。片面はセンサーの検知対象にできる。
 
 ### 多角形の準備
 
@@ -370,7 +378,7 @@ for (int32 i = 0; i < 10; ++i)
 ### 内部辺と通知
 
 - [滑走とセンサーの試験](../README.md#分割がゲームの挙動に現れる例) を回帰条件にする。片を減らしても内部辺が残ることがある。
-  段階 3b では滑走する静的地形に輪郭ごとの片面 Chain を選べるようにし、穴の向きは外周と逆にする。Chain は面内の検出や質量を持たない。
+  滑走する静的地形には輪郭ごとの片面 Chain を使い、穴の向きは外周と逆にする。Chain は面内の検出や質量を持たない。
   静的物体でも面のセンサーや内部の点選択には凸片を用いる。動的な凹形状の継ぎ目を一律に PreSolve で無効化しない。
 - 物理形状ごとの接触点・法線と生の通知は保持する。領域への進入を 1 回だけ数えたい場合は、
   対象の論理センサー ID と訪問物体 ID の組ごとに、同じ更新の全子の増減を反映した後で 0 ↔ 正を判定する。
@@ -379,9 +387,12 @@ for (int32 i = 0; i < 10; ++i)
 ### 描画と空間検索
 
 - `draw / drawFrame` は物体ごとに姿勢を 1 回取得し、元の輪郭と `Polygon::drawTransformed(s, c, pos)` を活用する。
-  線幅は m で明示する。分割線や接触点は段階 3b のデバッグ表示で画面単位で描く。
-  `b2DefaultDebugDraw()` から初期化し、カメラの可視範囲を与える。
-- 円の重なりは `overlapShape`、移動ベクトルを使う最短の掃引は `shapeCast`、全件の掃引は `shapeCastAll`。
+  `drawFrame` の線幅は m。`draw` では面を持たない線だけ画面上で約 1 ピクセルにする。
+- [drawDebug](../../../Siv3D/src/Siv3D/Physics2D/P2DebugDraw.cpp) は `b2DefaultDebugDraw()` を初期化して可視範囲を渡す。
+  分割線の幅、点の直径、接触法線の長さは画面単位。片面の折れ線の法線は Box2D の 0.2 m を保つ。
+  接触法線も汎用の線描画コールバックで渡されるため、依存の更新時には有効な項目のうち `b2_colorDimGray` が接触法線だけか再確認する。
+- 点選択には `overlapPoint`、候補の列挙には `overlapAABB` を使う。凸形状の重なりは `overlapShape`、
+  移動ベクトルを使う最短の掃引は `shapeCast`、全件の掃引は `shapeCastAll`。四角形の検索には凸のものを渡す。
   全件は出力配列を再利用し、値返し版からも同じ処理を呼ぶ。
   `P2QueryFilter` の category と mask は既定で両方とも全 64 bit。双方向で照合するため、mask が 0 の形状は対象外。
   全件は順不同。必要時のみ距離と ID で整列する。AABB は候補、形状の重なりにも上流の許容誤差がある。
@@ -389,9 +400,8 @@ for (int32 i = 0; i < 10; ++i)
   `forEachOverlap` は false、`forEachShapeCastHit` は `P2CastAction::Stop` で終了し、後者は `Clip` で距離も短縮できる。
   利用者関数からの同一世界への編集と更新は拒否する。デストラクタからの物体破棄は最も外側の列挙終了まで延期する。
   出力配列の拡張を含めて例外は C 境界内で捕捉し、走査終了後に再送出する。
-- 点選択、AABB の候補列挙と `raycast` は後続で同じ空間索引を使う。
-  レイは [Ray2D](../../../Siv3D/include/Siv3D/Ray2D.hpp) と有限の最大距離を受け、最短は `Optional<P2RaycastHit>` とする。
-- 最短レイが [始点の重なりを無視](https://github.com/erincatto/box2d/blob/v3.2.0/src/physics_world.c#L2672-L2688) する単位は物理形状。
+- `raycast / raycastAll / forEachRaycastHit` は [Ray2D](../../../Siv3D/include/Siv3D/Ray2D.hpp) と有限の最大距離を受ける。
+  どの経路でも [始点の重なりを無視](https://github.com/erincatto/box2d/blob/v3.2.0/src/physics_world.c#L2672-L2688) する単位は物理形状。
   複合形状の内部からは別の子の内部辺に当たり得る。部品全体の除外は `P2ShapeID` で全子に適用する。
   元の輪郭から出口を求める用途は [Geometry2D の境界検索](../../geometry2d/README.md) に分ける。形状キャストの初期重なりは距離・法線がゼロになり得る。
   自分やセンサーを除く最短検索は列挙中に不採用を飛ばし、採用した距離だけで範囲を短縮する。最初の 1 件を捨てて終えない。

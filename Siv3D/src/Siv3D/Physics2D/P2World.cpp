@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include "P2PreparedData.hpp"
+# include "P2ChainData.hpp"
+# include <boost/container/small_vector.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <mutex>
 
@@ -122,43 +124,27 @@ namespace s3d
 			def.enableHitEvents = ((static_cast<uint8>(shape.events) & static_cast<uint8>(P2Event::Hit)) != 0);
 			return def;
 		}
-
-		b2ShapeId CreateShape(const b2BodyId body, const detail::P2Geometry& geometry, const b2ShapeDef& def)
-		{
-			if (geometry.circle)
-			{
-				const b2Circle circle{ geometry.center, geometry.halfSize.x };
-				return b2CreateCircleShape(body, &def, &circle);
-			}
-
-			const b2Polygon box = b2MakeOffsetBox(geometry.halfSize.x, geometry.halfSize.y, geometry.center, b2Rot_identity);
-			return b2CreatePolygonShape(body, &def, &box);
-		}
 	}
 
 	namespace detail
 	{
-		P2Geometry::P2Geometry(const Circle& c)
-			: center{ P2Vector(c.center) }
-			, halfSize{ static_cast<float>(c.r), 0 }
-			, circle{ true }
+		P2PartPlan::P2PartPlan(P2Geometry&& source, const P2ShapeDef& shape, const bool useContactRule, const bool isStatic)
+			: geometry{ std::move(source) }
+			, def{ MakeShapeDef(shape, useContactRule) }
+			, tag{ shape.tag }
 		{
-			if (!(0 < halfSize.x))
+			if (geometry.isLine())
 			{
-				throw Error{ "P2World: a circle must have a positive radius." };
-			}
-		}
-
-		P2Geometry::P2Geometry(const RectF& r)
-			: center{ P2Vector(r.center()) }
-			, halfSize{ static_cast<float>(r.w * 0.5), static_cast<float>(r.h * 0.5) }
-			, circle{ false }
-		{
-			if (!((0 < halfSize.x) && (0 < halfSize.y))
-				|| ((center.x - halfSize.x) == (center.x + halfSize.x))
-				|| ((center.y - halfSize.y) == (center.y + halfSize.y)))
-			{
-				throw Error{ "P2World: a box must have positive width and height in local coordinates." };
+				if (shape.density.value_or(0) != 0)
+				{
+					throw Error{ "P2World: segments and chains cannot have mass." };
+				}
+				def.density = 0;
+				const auto* chain = std::get_if<P2Geometry::ChainData>(&geometry.value);
+				if (chain && (*chain)->oneSided && (!isStatic || shape.isSensor))
+				{
+					throw Error{ "P2World: a one-sided chain requires a non-sensor shape on a static body." };
+				}
 			}
 		}
 
@@ -219,7 +205,13 @@ namespace s3d
 			return{ slot.owner, { epoch, index, slot.generation }, child, slot.tag };
 		}
 
-		P2BodyID P2WorldDetail::create(const P2BodyDef& body, const P2Geometry& geometry, const P2ShapeDef& shape)
+		P2BodyID P2WorldDetail::create(const P2BodyDef& body, P2Geometry&& geometry, const P2ShapeDef& shape)
+		{
+			const P2PartPlan part{ std::move(geometry), shape, body.useContactRule, (body.type == P2Static) };
+			return create(body, { &part, 1 });
+		}
+
+		P2BodyID P2WorldDetail::create(const P2BodyDef& body, const std::span<const P2PartPlan> parts)
 		{
 			ensureEditable();
 			const auto def = MakeBodyDef(body);
@@ -237,7 +229,14 @@ namespace s3d
 			{
 				bodyIndices.emplace(b2StoreBodyId(slot.handle), index);
 				slot.useContactRule = body.useContactRule;
-				addShape(id, geometry, shape);
+				for (const auto& part : parts)
+				{
+					attach(id, part, (parts.size() == 1));
+				}
+				if (1 < parts.size())
+				{
+					b2Body_UpdateMassFromShapes(slot.handle);
+				}
 				if ((body.type == P2Dynamic) && !(0 < b2Body_GetMass(slot.handle)))
 				{
 					throw Error{ "P2World: a dynamic body requires positive mass." };
@@ -261,22 +260,29 @@ namespace s3d
 			return id;
 		}
 
-		uint32 P2WorldDetail::acquirePolygon(const std::shared_ptr<const P2PreparedData>& data)
+		uint32 P2WorldDetail::acquireComposite(const P2Geometry& geometry, const size_t count)
 		{
-			if (freePolygon == P2End)
+			if (freeComposite == P2End)
 			{
-				polygons.emplace_back();
-				freePolygon = static_cast<uint32>(polygons.size() - 1);
+				composites.emplace_back();
+				freeComposite = static_cast<uint32>(composites.size() - 1);
 			}
 
-			const uint32 index = freePolygon;
-			auto& instance = polygons[index];
-			if (1 < data->pieces.size())
+			const uint32 index = freeComposite;
+			auto& instance = composites[index];
+			if (1 < count)
 			{
-				instance.children.reserve(data->pieces.size());
+				instance.children.reserve(count);
 			}
-			instance.data = data;
-			freePolygon = instance.nextFree;
+			if (const auto* polygon = std::get_if<P2Geometry::PolygonData>(&geometry.value))
+			{
+				instance.polygon = *polygon;
+			}
+			else
+			{
+				instance.chain = std::get<P2Geometry::ChainData>(geometry.value);
+			}
+			freeComposite = instance.nextFree;
 			return index;
 		}
 
@@ -290,34 +296,44 @@ namespace s3d
 					shapeIndices.erase(b2StoreShapeId(child));
 				}
 			}
-			if (slot.polygon != P2End)
+			if (slot.composite != P2End)
 			{
-				auto& instance = polygons[slot.polygon];
-				instance.data.reset();
+				auto& instance = composites[slot.composite];
+				instance.polygon.reset();
+				instance.chain.reset();
 				instance.children.clear();
-				instance.nextFree = freePolygon;
-				freePolygon = slot.polygon;
+				instance.nextFree = freeComposite;
+				freeComposite = slot.composite;
 			}
 			shapes.release(index);
 		}
 
-		P2ShapeID P2WorldDetail::addShape(const P2BodyID body, const P2Geometry& geometry, const P2ShapeDef& shape)
+		P2ShapeID P2WorldDetail::addShape(const P2BodyID body, P2Geometry&& geometry, const P2ShapeDef& shape)
 		{
 			const auto bodyHandle = editable(body);
+			const auto& parent = bodies.data[body.index];
+			const bool isStatic = (b2Body_GetType(bodyHandle) == b2_staticBody);
+			return attach(body, P2PartPlan{ std::move(geometry), shape, parent.useContactRule, isStatic }, true);
+		}
+
+		P2ShapeID P2WorldDetail::attach(const P2BodyID body, const P2PartPlan& part, const bool updateMass)
+		{
 			auto& parent = bodies.data[body.index];
-			auto def = MakeShapeDef(shape, parent.useContactRule);
-			const auto* data = (geometry.prepared ? geometry.prepared->get() : nullptr);
-			const size_t count = (data ? data->pieces.size() : 1);
-			def.updateBodyMass = (count == 1);
+			const auto bodyHandle = parent.handle;
+			const auto& geometry = part.geometry;
+			const size_t count = geometry.numChildren();
+			auto def = part.def;
+			def.updateBodyMass = (updateMass && (count == 1));
 
 			const uint32 index = shapes.acquire();
 			auto& slot = shapes.data[index];
 			b2ShapeId pending{};
 			try
 			{
-				if (data)
+				if (std::holds_alternative<P2Geometry::PolygonData>(geometry.value)
+					|| std::holds_alternative<P2Geometry::ChainData>(geometry.value))
 				{
-					slot.polygon = acquirePolygon(*geometry.prepared);
+					slot.composite = acquireComposite(geometry, count);
 				}
 
 				for (uint32 child = 0; child < count; ++child)
@@ -325,8 +341,7 @@ namespace s3d
 					// A 16-bit native generation can wrap while an old End event is still pending.
 					for (int32 attempt = 0; ; ++attempt)
 					{
-						pending = (data ? b2CreatePolygonShape(bodyHandle, &def, &data->pieces[child])
-							: CreateShape(bodyHandle, geometry, def));
+						pending = geometry.create(bodyHandle, def, child);
 						if (B2_IS_NULL(pending))
 						{
 							throw Error{ "P2World: could not create a shape." };
@@ -348,7 +363,7 @@ namespace s3d
 					}
 					if (1 < count)
 					{
-						polygons[slot.polygon].children.push_back(pending);
+						composites[slot.composite].children.push_back(pending);
 					}
 					pending = {};
 				}
@@ -366,7 +381,7 @@ namespace s3d
 						b2DestroyShape(child, false);
 					}
 				}
-				if (1 < count)
+				if (updateMass && (1 < count))
 				{
 					// Clear Box2D's dirty mass flag after rolling back a batch.
 					b2Body_UpdateMassFromShapes(bodyHandle);
@@ -375,12 +390,13 @@ namespace s3d
 				throw;
 			}
 
-			if (1 < count)
+			if (updateMass && (1 < count))
 			{
 				b2Body_UpdateMassFromShapes(bodyHandle);
 			}
 			slot.owner = body;
-			slot.tag = shape.tag;
+			slot.tag = part.tag;
+			slot.isLine = geometry.isLine();
 			slot.createdAt = updates;
 			if (parent.last == P2End)
 			{
@@ -391,6 +407,7 @@ namespace s3d
 				shapes.data[parent.last].next = index;
 			}
 			parent.last = index;
+			++parent.shapeCount;
 			return{ epoch, index, slot.generation };
 		}
 
@@ -596,6 +613,34 @@ namespace s3d
 	P2Body P2World::createDynamic(const RectF& rect, const P2ShapeDef& def)
 	{
 		return createBody({ .type = P2Dynamic, .pos = rect.center() }, RectF{ (-rect.w * 0.5), (-rect.h * 0.5), rect.w, rect.h }, def);
+	}
+
+	P2Body P2World::createBody(const P2BodyDef& body)
+	{
+		auto& w = world();
+		return P2Body{ w.state, w.create(body, {}) };
+	}
+
+	P2Body P2World::createBody(const P2BodyDef& body, const std::span<const P2BodyPart> parts)
+	{
+		auto& w = world();
+		w.ensureEditable();
+		// Validate the full batch before reserving a native body or mutating the broad phase.
+		boost::container::small_vector<detail::P2PartPlan, 4> plans;
+		plans.reserve(parts.size());
+		for (const auto& part : parts)
+		{
+			std::visit([&](const auto& geometry)
+			{
+				plans.emplace_back(detail::P2Geometry{ geometry }, part.shape, body.useContactRule, (body.type == P2Static));
+			}, part.geometry);
+		}
+		return P2Body{ w.state, w.create(body, { plans.data(), plans.size() }) };
+	}
+
+	P2Body P2World::createBody(const P2BodyDef& body, const std::initializer_list<P2BodyPart> parts)
+	{
+		return createBody(body, std::span<const P2BodyPart>{ parts.begin(), parts.size() });
 	}
 
 	P2Body P2World::createBody(const P2BodyDef& body, const Circle& circle, const P2ShapeDef& shape)

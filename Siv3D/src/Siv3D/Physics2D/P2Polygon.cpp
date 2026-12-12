@@ -103,18 +103,6 @@ namespace s3d
 		return result;
 	}
 
-	detail::P2Geometry::P2Geometry(const std::shared_ptr<const P2PreparedData>& data)
-		: center{}
-		, halfSize{}
-		, circle{ false }
-		, prepared{ &data }
-	{
-		if (not data)
-		{
-			throw Error{ "Physics2D: this prepared shape has been moved." };
-		}
-	}
-
 	P2Body P2World::createStatic(const Polygon& polygon, const P2ShapeDef& def)
 	{
 		return CreateAtCentroid(*this, P2Static, polygon, def);
@@ -158,7 +146,7 @@ namespace s3d
 	P2Body P2World::createBody(const P2BodyDef& body, const P2PreparedShape& prepared, const P2ShapeDef& shape)
 	{
 		auto& w = world();
-		return P2Body{ w.state, w.create(body, detail::P2Geometry{ prepared.m_data }, shape) };
+		return P2Body{ w.state, w.create(body, detail::P2Geometry{ prepared }, shape) };
 	}
 
 	P2ShapeID P2BodyRef::addShape(const Polygon& polygon, const P2ShapeDef& def)
@@ -173,7 +161,7 @@ namespace s3d
 
 	P2ShapeID P2BodyRef::addShape(const P2PreparedShape& prepared, const P2ShapeDef& def)
 	{
-		return world().addShape(m_id, detail::P2Geometry{ prepared.m_data }, def);
+		return world().addShape(m_id, detail::P2Geometry{ prepared }, def);
 	}
 
 	P2ShapeID P2BodyRef::addSensor(const Polygon& polygon, P2ShapeDef def)

@@ -39,6 +39,7 @@ namespace s3d::detail
 		b2BodyId handle{};
 		uint32 first = P2End;
 		uint32 last = P2End;
+		uint32 shapeCount = 0;
 		uint32 targetIndex = P2End;
 		bool useContactRule = false;
 	};
@@ -58,7 +59,8 @@ namespace s3d::detail
 
 		// Part of a body while alive, then part of the pending End list.
 		uint32 next = P2End;
-		uint32 polygon = P2End;
+		uint32 composite = P2End;
+		bool isLine = false;
 		bool retired = false;
 	};
 
@@ -68,10 +70,11 @@ namespace s3d::detail
 		uint32 child;
 	};
 
-	// Only polygon parts need shared drawing data. A single child fits in P2ShapeSlot.
-	struct P2PolygonInstance
+	// Polygons and chains share immutable drawing data. A single child fits in P2ShapeSlot.
+	struct P2Composite
 	{
-		std::shared_ptr<const P2PreparedData> data;
+		std::shared_ptr<const P2PreparedData> polygon;
+		std::shared_ptr<const P2ChainData> chain;
 		Array<b2ShapeId> children;
 		uint32 nextFree = P2End;
 	};
@@ -121,17 +124,50 @@ namespace s3d::detail
 		}
 	};
 
-	// Local geometry, converted once before creating any native objects.
+	[[nodiscard]]
+	b2Circle P2MakeCircle(const Circle& circle);
+
+	[[nodiscard]]
+	b2ShapeProxy P2MakeQueryProxy(const P2QueryShape& shape, b2Pos& origin);
+
+	// The native geometry is fully validated before changing the body or its mass.
 	struct P2Geometry
 	{
-		b2Vec2 center;
-		b2Vec2 halfSize;
-		bool circle;
-		const std::shared_ptr<const P2PreparedData>* prepared = nullptr;
+		using PolygonData = std::shared_ptr<const P2PreparedData>;
+		using ChainData = std::shared_ptr<const P2ChainData>;
+		using Value = std::variant<b2Circle, b2Polygon, b2Capsule, b2Segment, PolygonData, ChainData>;
+		Value value;
 
-		explicit P2Geometry(const Circle& c);
-		explicit P2Geometry(const RectF& r);
-		explicit P2Geometry(const std::shared_ptr<const P2PreparedData>& data);
+		explicit P2Geometry(const Circle& circle);
+		explicit P2Geometry(const RectF& rect);
+		explicit P2Geometry(const RoundRect& rect);
+		explicit P2Geometry(const P2Capsule& capsule);
+		explicit P2Geometry(const Line& line);
+		explicit P2Geometry(const Triangle& triangle);
+		explicit P2Geometry(const Quad& quad, bool requireConvex = false);
+		explicit P2Geometry(const P2PreparedShape& shape);
+		explicit P2Geometry(const P2Chain& chain);
+
+		[[nodiscard]]
+		bool isLine() const noexcept
+		{
+			return std::holds_alternative<b2Segment>(value) || std::holds_alternative<ChainData>(value);
+		}
+
+		[[nodiscard]]
+		size_t numChildren() const noexcept;
+
+		[[nodiscard]]
+		b2ShapeId create(b2BodyId body, const b2ShapeDef& def, uint32 child) const;
+	};
+
+	struct P2PartPlan
+	{
+		P2Geometry geometry;
+		b2ShapeDef def;
+		uint64 tag;
+
+		P2PartPlan(P2Geometry&& geometry, const P2ShapeDef& shape, bool useContactRule, bool isStatic);
 	};
 
 	[[nodiscard]]
@@ -170,8 +206,8 @@ namespace s3d::detail
 		Array<P2Target> targets;
 		HashMap<uint64, uint32> bodyIndices;
 		HashMap<uint64, P2Child> shapeIndices;
-		Array<P2PolygonInstance> polygons;
-		uint32 freePolygon = P2End;
+		Array<P2Composite> composites;
+		uint32 freeComposite = P2End;
 		uint32 retiredHead = P2End;
 
 		std::function<bool(const P2ContactContext&)> contactRule;
@@ -259,20 +295,22 @@ namespace s3d::detail
 		[[nodiscard]]
 		P2ShapeInfo info(b2ShapeId id) const noexcept;
 
-		P2BodyID create(const P2BodyDef& body, const P2Geometry& geometry, const P2ShapeDef& shape);
-		P2ShapeID addShape(P2BodyID body, const P2Geometry& geometry, const P2ShapeDef& shape);
+		P2BodyID create(const P2BodyDef& body, P2Geometry&& geometry, const P2ShapeDef& shape);
+		P2BodyID create(const P2BodyDef& body, std::span<const P2PartPlan> parts);
+		P2ShapeID addShape(P2BodyID body, P2Geometry&& geometry, const P2ShapeDef& shape);
+		P2ShapeID attach(P2BodyID body, const P2PartPlan& part, bool updateMass);
 
 		[[nodiscard]]
 		std::span<const b2ShapeId> children(const P2ShapeSlot& slot) const noexcept
 		{
-			if ((slot.polygon != P2End) && !polygons[slot.polygon].children.empty())
+			if ((slot.composite != P2End) && !composites[slot.composite].children.empty())
 			{
-				return polygons[slot.polygon].children;
+				return composites[slot.composite].children;
 			}
 			return{ &slot.handle, 1 };
 		}
 
-		uint32 acquirePolygon(const std::shared_ptr<const P2PreparedData>& data);
+		uint32 acquireComposite(const P2Geometry& geometry, size_t count);
 		void releaseShape(uint32 index) noexcept;
 		void destroy(P2BodyID id) noexcept;
 		void releaseRetired() noexcept;

@@ -191,6 +191,10 @@
     <ClCompile Include="..\Test\Test_Physics2DEvents.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DMotion.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DQuery.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DCast.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DChain.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DDebugDraw.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DGeometry.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DPolygon.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DParts.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DSurface.cpp" />

@@ -1,0 +1,103 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+
+namespace
+{
+	[[nodiscard]]
+	Image RenderDebug(const P2World& world, const BasicCamera2D& camera, const P2DebugDrawOptions& options)
+	{
+		const RenderTexture texture{ Size{ 128, 128 }, Palette::Black };
+		{
+			const ScopedRenderTarget2D target{ texture };
+			const ScopedViewport2D viewport{ none };
+			const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+			const Transformer2D transform{ camera.getMat3x2(texture.size()), Transformer2D::Target::SetCamera };
+			world.drawDebug(options);
+			Graphics2D::Flush();
+		}
+		Image image;
+		REQUIRE(texture.readAsImage(image));
+		return image;
+	}
+}
+
+TEST_CASE("Physics2DDebugDraw.visible_bounds_and_screen_width")
+{
+	P2World world;
+	const auto box = world.createStatic(RectF{ 8, -1, 1, 2 });
+	for (const double scale : { 16.0, 32.0 })
+	{
+		CAPTURE(scale);
+		const auto image = RenderDebug(world, BasicCamera2D{ { 8, 0 }, scale }, { .lineWidth = 4 });
+		CHECK(image[64][61] == Palette::Black);
+		CHECK(image[64][62] != Palette::Black);
+		CHECK(image[64][65] != Palette::Black);
+		CHECK(image[64][66] == Palette::Black);
+	}
+
+	const BasicCamera2D camera{ { 8, 0 }, 32 };
+	const auto included = RenderDebug(world, camera, { .bounds = RectF{ 8.25, 0, 0.5, 0.5 }, .lineWidth = 4 });
+	CHECK(included[64][64] != Palette::Black); // The bounds select the whole shape.
+	const auto excluded = RenderDebug(world, camera, { .bounds = RectF{ -1, -1, 2, 2 }, .lineWidth = 4 });
+	CHECK(excluded[64][64] == Palette::Black);
+}
+
+TEST_CASE("Physics2DDebugDraw.polygon_child_edges")
+{
+	P2World world;
+	const Polygon frame{
+		{ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } },
+		Array<Array<Vec2>>{ { { -0.5, -0.5 }, { -0.5, 0.5 }, { 0.5, 0.5 }, { 0.5, -0.5 } } }
+	};
+	const auto body = world.createStatic(frame);
+	const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, 32 }, { .lineWidth = 4 });
+	CHECK(image[64][64] == Palette::Black);
+	CHECK(image[32][64] != Palette::Black);
+	CHECK(image[48][64] != Palette::Black);
+	CHECK(image[40][64] == Palette::Black);
+	CHECK(image[40][40] != Palette::Black); // Shared diagonal between two convex children.
+}
+
+TEST_CASE("Physics2DDebugDraw.rounded_boundaries")
+{
+	P2World world;
+	const auto capsule = world.createStatic(P2Capsule{ Line{ -0.75, -0.75, 0.75, -0.75 }, 0.25 });
+	const auto rect = world.createStatic(RoundRect{ -1, 0.5, 2, 0.75, 0.25 });
+	const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, 32 }, { .lineWidth = 3 });
+	CHECK(image[32][64] != Palette::Black);
+	CHECK(image[40][32] != Palette::Black);
+	CHECK(image[40][64] == Palette::Black);
+	CHECK(image[80][64] != Palette::Black);
+	CHECK(image[80][32] == Palette::Black);
+	CHECK(image[82][34] != Palette::Black);
+}
+
+TEST_CASE("Physics2DDebugDraw.contact_points_and_normals_without_events")
+{
+	P2World world;
+	const auto floor = world.createStatic(RectF{ -2, 0, 4, 0.5 });
+	const auto ball = world.createDynamic(Circle{ 0, -0.5, 0.5 });
+	world.step();
+	world.step();
+	for (const double scale : { 16.0, 64.0 })
+	{
+		CAPTURE(scale);
+		const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, scale },
+			{ .drawShapes = false, .drawContactNormals = true, .lineWidth = 2, .pointSize = 8, .normalLength = 20 });
+		CHECK(image[64][66] != Palette::Black);
+		CHECK(image[64][69] == Palette::Black);
+		CHECK(((image[48][64] != Palette::Black) || (image[80][64] != Palette::Black)));
+		CHECK(image[40][64] == Palette::Black);
+		CHECK(image[88][64] == Palette::Black);
+	}
+}

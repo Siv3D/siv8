@@ -20,6 +20,7 @@ namespace s3d
 	namespace detail
 	{
 		struct P2PreparedData;
+		struct P2Geometry;
 	}
 
 	/// @brief 物理形状を準備できなかった理由
@@ -115,8 +116,7 @@ namespace s3d
 
 	private:
 
-		friend class P2World;
-		friend class P2BodyRef;
+		friend struct detail::P2Geometry;
 
 		explicit P2PreparedShape(std::shared_ptr<const detail::P2PreparedData> data) noexcept;
 

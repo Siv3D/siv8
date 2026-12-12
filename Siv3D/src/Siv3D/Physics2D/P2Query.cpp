@@ -11,6 +11,7 @@
 
 # include "P2WorldDetail.hpp"
 # include <exception>
+# include <type_traits>
 
 namespace s3d
 {
@@ -59,7 +60,7 @@ namespace s3d
 			P2QueryFilter filter;
 			const Visitor& visit;
 			double length = 0.0;
-			float limit = 1.0f;
+			bool stopped = false;
 			std::exception_ptr error{};
 
 			[[nodiscard]]
@@ -78,7 +79,7 @@ namespace s3d
 			{
 				auto& q = *static_cast<Query*>(context);
 				// Box2D starts a new traversal for each body type, even after a stop.
-				if (q.limit == 0.0f)
+				if (q.stopped)
 				{
 					return false;
 				}
@@ -86,7 +87,7 @@ namespace s3d
 				try
 				{
 					const auto info = q.world.info(id);
-					if (!q.accepts(id, info) || q.visit(info))
+					if (not q.accepts(id, info) || q.visit(id, info))
 					{
 						return true;
 					}
@@ -95,34 +96,42 @@ namespace s3d
 				{
 					q.error = std::current_exception();
 				}
-				q.limit = 0.0f;
+				q.stopped = true;
 				return false;
 			}
 
+			template <class Hit>
 			static float Cast(const b2ShapeId id, const b2Pos point, const b2Vec2 normal,
 				const float fraction, void* const context) noexcept
 			{
+				if constexpr (std::is_same_v<Hit, P2RaycastHit>)
+				{
+					// Match b2World_CastRayClosest on all ray paths, including filtered rays.
+					if (fraction == 0.0f)
+					{
+						return -1.0f;
+					}
+				}
 				auto& q = *static_cast<Query*>(context);
 				try
 				{
 					const auto info = q.world.info(id);
 					if (q.accepts(id, info))
 					{
-						const P2ShapeCastHit hit{ info, { point.x, point.y }, { normal.x, normal.y },
+						const Hit hit{ info, { point.x, point.y }, { normal.x, normal.y },
 							fraction, (fraction * q.length) };
 						switch (q.visit(hit))
 						{
 						case P2CastAction::Continue:
 							break;
 						case P2CastAction::Clip:
-							q.limit = fraction;
-							break;
+							return fraction;
 						case P2CastAction::Stop:
 							return 0.0f;
 						}
 					}
-					// A rejected or uninteresting hit must not undo an earlier clip.
-					return q.limit;
+					// Keep any earlier clip without recomputing the ray bounds.
+					return -1.0f;
 				}
 				catch (...)
 				{
@@ -132,13 +141,90 @@ namespace s3d
 			}
 		};
 
-		template <class Visitor>
-		void Overlap(const detail::P2WorldDetail& w, const Circle& circle, const P2QueryFilter& filter, const Visitor& visit)
+		struct ShapeProxy
 		{
-			const detail::P2Geometry geometry{ circle };
-			const b2ShapeProxy proxy{ .count = 1, .radius = geometry.halfSize.x };
-			Query<Visitor> query{ w, filter, visit };
-			b2World_OverlapShape(w.handle, geometry.center, &proxy, { filter.category, filter.mask }, Query<Visitor>::Overlap, &query);
+			b2Pos origin;
+			b2ShapeProxy proxy;
+
+			explicit ShapeProxy(const Circle& circle)
+			{
+				const b2Circle geometry = detail::P2MakeCircle(circle);
+				origin = geometry.center;
+				proxy = { .count = 1, .radius = geometry.radius };
+			}
+
+			explicit ShapeProxy(const P2QueryShape& shape)
+				: proxy{ detail::P2MakeQueryProxy(shape, origin) } {}
+		};
+
+		template <class Region, class Visitor>
+		void Overlap(const detail::P2WorldDetail& w, const Region& region, const P2QueryFilter& filter, const Visitor& visit)
+		{
+			const auto found = [&](const b2ShapeId id, const P2ShapeInfo& info)
+			{
+				if constexpr (std::is_same_v<Region, b2Pos>)
+				{
+					if (not b2Shape_TestPoint(id, region))
+					{
+						return true;
+					}
+				}
+				return visit(info);
+			};
+
+			Query<decltype(found)> query{ w, filter, found };
+			const b2QueryFilter categories{ filter.category, filter.mask };
+			const auto callback = decltype(query)::Overlap;
+			if constexpr (std::is_same_v<Region, b2Pos>)
+			{
+				b2World_OverlapAABB(w.handle, region, {}, categories, callback, &query);
+			}
+			else if constexpr (std::is_same_v<Region, RectF>)
+			{
+				if ((region.w < 0) || (region.h < 0))
+				{
+					throw Error{ "P2World::overlapAABB(): width and height must be non-negative." };
+				}
+				const b2AABB bounds{ {}, detail::P2Vector(region.size) };
+				b2World_OverlapAABB(w.handle, detail::P2Vector(region.pos), bounds, categories, callback, &query);
+			}
+			else
+			{
+				b2World_OverlapShape(w.handle, region.origin, &region.proxy, categories, callback, &query);
+			}
+			if (query.error)
+			{
+				std::rethrow_exception(query.error);
+			}
+		}
+
+		template <class Region>
+		void OverlapAll(const detail::P2WorldDetail& w, const Region& region, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter)
+		{
+			dst.clear();
+			Overlap(w, region, filter, [&](const P2ShapeInfo& info)
+			{
+				dst.push_back(info);
+				return true;
+			});
+		}
+
+		template <class Visitor>
+		void Cast(const detail::P2WorldDetail& w, const Ray2D& ray, const double maxDistance,
+			const P2QueryFilter& filter, const Visitor& visit)
+		{
+			if (maxDistance < 0)
+			{
+				throw Error{ "P2World::raycast(): maximum distance must be non-negative." };
+			}
+			if (maxDistance == 0)
+			{
+				return;
+			}
+
+			Query<Visitor> query{ w, filter, visit, maxDistance };
+			b2World_CastRay(w.handle, detail::P2Vector(ray.origin), detail::P2Vector(ray.direction * maxDistance),
+				{ filter.category, filter.mask }, Query<Visitor>::template Cast<P2RaycastHit>, &query);
 			if (query.error)
 			{
 				std::rethrow_exception(query.error);
@@ -146,19 +232,78 @@ namespace s3d
 		}
 
 		template <class Visitor>
-		void Cast(const detail::P2WorldDetail& w, const Circle& circle, const Vec2 translation,
+		void Cast(const detail::P2WorldDetail& w, const ShapeProxy& shape, const Vec2 translation,
 			const P2QueryFilter& filter, const Visitor& visit)
 		{
-			const detail::P2Geometry geometry{ circle };
-			const b2ShapeProxy proxy{ .count = 1, .radius = geometry.halfSize.x };
 			Query<Visitor> query{ w, filter, visit, translation.length() };
-			b2World_CastShape(w.handle, geometry.center, &proxy, detail::P2Vector(translation),
-				{ filter.category, filter.mask }, Query<Visitor>::Cast, &query);
+			b2World_CastShape(w.handle, shape.origin, &shape.proxy, detail::P2Vector(translation),
+				{ filter.category, filter.mask }, Query<Visitor>::template Cast<P2ShapeCastHit>, &query);
 			if (query.error)
 			{
 				std::rethrow_exception(query.error);
 			}
 		}
+
+		template <class Hit, class Source, class Travel>
+		[[nodiscard]]
+		Optional<Hit> Closest(const detail::P2WorldDetail& w, const Source& source, const Travel travel, const P2QueryFilter& filter)
+		{
+			Optional<Hit> closest;
+			Cast(w, source, travel, filter, [&](const Hit& hit) noexcept
+			{
+				closest = hit;
+				return P2CastAction::Clip;
+			});
+			return closest;
+		}
+
+		template <class Hit, class Source, class Travel>
+		void CastAll(const detail::P2WorldDetail& w, const Source& source, const Travel travel, Array<Hit>& dst,
+			const P2QueryFilter& filter)
+		{
+			dst.clear();
+			Cast(w, source, travel, filter, [&](const Hit& hit)
+			{
+				dst.push_back(hit);
+				return P2CastAction::Continue;
+			});
+		}
+	}
+
+	Array<P2ShapeInfo> P2World::overlapPoint(const Vec2 point, const P2QueryFilter& filter) const
+	{
+		Array<P2ShapeInfo> result;
+		overlapPoint(point, result, filter);
+		return result;
+	}
+
+	void P2World::overlapPoint(const Vec2 point, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
+	{
+		OverlapAll(world(), detail::P2Vector(point), dst, filter);
+	}
+
+	void P2World::forEachPointOverlap(const Vec2 point, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter) const
+	{
+		const QueryGuard guard{ world() };
+		Overlap(*guard.world, detail::P2Vector(point), filter, f);
+	}
+
+	Array<P2ShapeInfo> P2World::overlapAABB(const RectF& bounds, const P2QueryFilter& filter) const
+	{
+		Array<P2ShapeInfo> result;
+		overlapAABB(bounds, result, filter);
+		return result;
+	}
+
+	void P2World::overlapAABB(const RectF& bounds, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
+	{
+		OverlapAll(world(), bounds, dst, filter);
+	}
+
+	void P2World::forEachAABBOverlap(const RectF& bounds, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter) const
+	{
+		const QueryGuard guard{ world() };
+		Overlap(*guard.world, bounds, filter, f);
 	}
 
 	Array<P2ShapeInfo> P2World::overlapShape(const Circle& circle, const P2QueryFilter& filter) const
@@ -170,29 +315,60 @@ namespace s3d
 
 	void P2World::overlapShape(const Circle& circle, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
 	{
-		dst.clear();
-		Overlap(world(), circle, filter, [&](const P2ShapeInfo& info)
-		{
-			dst.push_back(info);
-			return true;
-		});
+		OverlapAll(world(), ShapeProxy{ circle }, dst, filter);
 	}
 
 	void P2World::forEachOverlap(const Circle& circle, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter) const
 	{
 		const QueryGuard guard{ world() };
-		Overlap(*guard.world, circle, filter, f);
+		Overlap(*guard.world, ShapeProxy{ circle }, filter, f);
+	}
+
+	Array<P2ShapeInfo> P2World::overlapShape(const P2QueryShape& shape, const P2QueryFilter& filter) const
+	{
+		Array<P2ShapeInfo> result;
+		overlapShape(shape, result, filter);
+		return result;
+	}
+
+	void P2World::overlapShape(const P2QueryShape& shape, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
+	{
+		OverlapAll(world(), ShapeProxy{ shape }, dst, filter);
+	}
+
+	void P2World::forEachOverlap(const P2QueryShape& shape, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter) const
+	{
+		const QueryGuard guard{ world() };
+		Overlap(*guard.world, ShapeProxy{ shape }, filter, f);
+	}
+
+	Optional<P2RaycastHit> P2World::raycast(const Ray2D& ray, const double maxDistance, const P2QueryFilter& filter) const
+	{
+		return Closest<P2RaycastHit>(world(), ray, maxDistance, filter);
+	}
+
+	Array<P2RaycastHit> P2World::raycastAll(const Ray2D& ray, const double maxDistance, const P2QueryFilter& filter) const
+	{
+		Array<P2RaycastHit> result;
+		raycastAll(ray, maxDistance, result, filter);
+		return result;
+	}
+
+	void P2World::raycastAll(const Ray2D& ray, const double maxDistance, Array<P2RaycastHit>& dst, const P2QueryFilter& filter) const
+	{
+		CastAll(world(), ray, maxDistance, dst, filter);
+	}
+
+	void P2World::forEachRaycastHit(const Ray2D& ray, const double maxDistance,
+		FunctionRef<P2CastAction(const P2RaycastHit&)> f, const P2QueryFilter& filter) const
+	{
+		const QueryGuard guard{ world() };
+		Cast(*guard.world, ray, maxDistance, filter, f);
 	}
 
 	Optional<P2ShapeCastHit> P2World::shapeCast(const Circle& circle, const Vec2 translation, const P2QueryFilter& filter) const
 	{
-		Optional<P2ShapeCastHit> closest;
-		Cast(world(), circle, translation, filter, [&](const P2ShapeCastHit& hit) noexcept
-		{
-			closest = hit;
-			return P2CastAction::Clip;
-		});
-		return closest;
+		return Closest<P2ShapeCastHit>(world(), ShapeProxy{ circle }, translation, filter);
 	}
 
 	Array<P2ShapeCastHit> P2World::shapeCastAll(const Circle& circle, const Vec2 translation, const P2QueryFilter& filter) const
@@ -204,18 +380,37 @@ namespace s3d
 
 	void P2World::shapeCastAll(const Circle& circle, const Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter) const
 	{
-		dst.clear();
-		Cast(world(), circle, translation, filter, [&](const P2ShapeCastHit& hit)
-		{
-			dst.push_back(hit);
-			return P2CastAction::Continue;
-		});
+		CastAll(world(), ShapeProxy{ circle }, translation, dst, filter);
 	}
 
 	void P2World::forEachShapeCastHit(const Circle& circle, const Vec2 translation,
 		FunctionRef<P2CastAction(const P2ShapeCastHit&)> f, const P2QueryFilter& filter) const
 	{
 		const QueryGuard guard{ world() };
-		Cast(*guard.world, circle, translation, filter, f);
+		Cast(*guard.world, ShapeProxy{ circle }, translation, filter, f);
+	}
+
+	Optional<P2ShapeCastHit> P2World::shapeCast(const P2QueryShape& shape, const Vec2 translation, const P2QueryFilter& filter) const
+	{
+		return Closest<P2ShapeCastHit>(world(), ShapeProxy{ shape }, translation, filter);
+	}
+
+	Array<P2ShapeCastHit> P2World::shapeCastAll(const P2QueryShape& shape, const Vec2 translation, const P2QueryFilter& filter) const
+	{
+		Array<P2ShapeCastHit> result;
+		shapeCastAll(shape, translation, result, filter);
+		return result;
+	}
+
+	void P2World::shapeCastAll(const P2QueryShape& shape, const Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter) const
+	{
+		CastAll(world(), ShapeProxy{ shape }, translation, dst, filter);
+	}
+
+	void P2World::forEachShapeCastHit(const P2QueryShape& shape, const Vec2 translation,
+		FunctionRef<P2CastAction(const P2ShapeCastHit&)> f, const P2QueryFilter& filter) const
+	{
+		const QueryGuard guard{ world() };
+		Cast(*guard.world, ShapeProxy{ shape }, translation, filter, f);
 	}
 }

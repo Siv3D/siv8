@@ -1,7 +1,7 @@
-# Physics2D — moving platforms, hollow shapes and collision queries
+# Physics2D — moving platforms, compound bodies and collision queries
 
-A fixed-step simulation with an orange player, two platforms and a removable
-collection of balls and hollow frames. The player uses a separate collision
+A fixed-step simulation with an orange player, two platforms, a one-sided
+ramp and a collection of balls, frames and hammers. The player uses a separate collision
 layer so a pile of objects cannot obstruct the drop.
 
 ## Run
@@ -11,18 +11,23 @@ layer so a pile of objects cannot obstruct the drop.
    Press **R** to reset the player. Try dropping again while still in the air.
 3. Left-click above a platform and then near the left or right edge of the window.
    Press **P** above the lower platform to drop a hollow frame. When it settles,
-   left-click inside the hole. Right-click to remove all balls and frames.
+   left-click inside the hole. Press **K** above the right end of the lower
+   platform to drop a hammer. Right-click to clear all three kinds of objects.
 4. Toggle upper platform motion with **M**. Let a ball settle on the lower
    platform, then toggle its conveyor with **C**. **T** moves the lower
    platform instantly between two heights.
-5. Repeat with `frequency = 120` and `.workerCount = 4` in the world settings.
+5. Press **D** to toggle the physics overlay. Drop a ball above the ramp on the
+   left. Move the cursor above a resting frame and across the edge of its hole.
+6. Repeat with `frequency = 120` and `.workerCount = 4` in the world settings.
 
 ## Expected results
 
 - The player falls through only the upper platform and lands on the lower one,
   even after going to sleep. Strong impacts briefly draw an expanding ring.
 - A blue ball appears under the cursor. The newest object has a white outline.
-  Balls and frames collide with one another and both platforms. They pass through the player.
+  Balls, frames and hammers collide with one another and both platforms. They pass through the player.
+- The hammer's rounded head and capsule handle rotate together. Its center
+  marker is inside the heavy head. One hammer adds one body to the count.
 - A rotating frame has a transparent hole with a continuous outline around it.
   There are no diagonal lines across the corners. A ball placed in the hole
   rests on its lower inside edge.
@@ -35,6 +40,10 @@ layer so a pile of objects cannot obstruct the drop.
 - The moving platform stops when **M** is toggled off. The lower conveyor
   carries balls to the right, including ones that were asleep. Moving the
   lower platform down releases any resting balls.
+- The overlay reveals the frame's convex pieces and contact normals. The ramp
+  normals point up and to the right. A yellow dot marks where a thin downward
+  ray hits the surface. Near an edge the ball preview can hit an obstacle
+  the ray misses.
 
 ```cpp
 # include <Siv3D.hpp>
@@ -52,10 +61,12 @@ void Main()
     P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1 } };
     auto clock = world.makeClock();
     auto upper = world.createKinematic(RectF{ 2.5, 3.9, 3, 0.2 });
-    auto lower = world.createStatic(RectF{ 1, 5.5, 6, 0.2 });
+    auto lower = world.createStatic(RoundRect{ 1, 5.5, 6, 0.2, 0.06 });
+    lower.addShape(P2Chain::OneSided({ { -3.9, -0.9 }, { -3.45, -0.42 }, { -2.9, -0.1 } }));
     bool moving = false;
     bool conveyor = false;
     bool raised = false;
+    bool debug = false;
     double phase = 0;
     auto player = world.createBody(
         { .type = P2Dynamic, .pos = { 4, 1.5 }, .useContactRule = true },
@@ -73,6 +84,13 @@ void Main()
         Array<Array<Vec2>>{ { { -0.4, -0.4 }, { -0.4, 0.4 }, { 0.4, 0.4 }, { 0.4, -0.4 } } }
     });
     if (!hollow) { throw Error{ hollow.error().message() }; }
+    const P2ShapeDef solid{ .filter = { .category = 4, .mask = (1 | 4) }, .events = P2Event::Hit };
+    auto head = solid;
+    head.density = 3.0;
+    const Array<P2BodyPart> hammer{
+        { RoundRect{ -0.5, -0.6, 1, 0.32, 0.06 }, head },
+        { P2Capsule{ Line{ 0, -0.2, 0, 0.45 }, 0.08 }, solid }
+    };
     Array<P2Body> objects;
     P2BodyID selected;
     constexpr P2QueryFilter preview{ .category = 4, .mask = (1 | 4), .target = P2QueryTarget::Solids };
@@ -91,6 +109,7 @@ void Main()
         impacts.erase_all_if([](const Impact& hit) { return (hit.age >= 0.25); });
 
         requestDrop |= KeyDown.down();
+        if (KeyD.down()) { debug = !debug; }
         if (KeyM.down())
         {
             moving = !moving;
@@ -118,11 +137,16 @@ void Main()
         {
             const auto transform = camera.createTransformer();
             const Circle probe{ Cursor::PosF(), 0.14 };
-            if (KeyP.down())
+            if (KeyK.down())
             {
                 objects << world.createBody(
-                    { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 1.5 }, *hollow,
-                    { .filter = { .category = 4, .mask = (1 | 4) }, .events = P2Event::Hit });
+                    { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 2.0 }, hammer);
+                selected = objects.back().id();
+            }
+            else if (KeyP.down())
+            {
+                objects << world.createBody(
+                    { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 1.5 }, *hollow, solid);
                 selected = objects.back().id();
             }
             else if (MouseL.down())
@@ -164,6 +188,14 @@ void Main()
             for (const auto& body : objects) { body.draw(Palette::Skyblue); }
             if (auto body = world.findBody(selected)) { body->drawFrame(0.025); }
             player.draw(Palette::Orange);
+            if (debug)
+            {
+                world.drawDebug({ .drawContactNormals = true, .drawChainNormals = true, .drawCenters = true });
+                if (const auto hit = world.raycast(Ray2D{ probe.center, { 0, 1 } }, 6, preview))
+                {
+                    Circle{ hit->point, 0.04 }.draw(Palette::Yellow);
+                }
+            }
             for (const auto& hit : impacts)
             {
                 Circle{ hit.point, (0.06 + hit.age) }.drawFrame(0.02, ColorF{ 1.0, 1.0 - hit.age * 4 });
@@ -183,8 +215,9 @@ void Main()
             }
         }
 
-        font(U"Down to drop    R to reset    Left click for ball    P for frame    Right click to clear").draw(20, 15);
-        font(U"M to move    C for conveyor    T to teleport    Bodies  ", world.numBodies()).draw(20, 42);
+        font(U"Down to drop    R to reset    Left click for ball    P for frame    K for hammer").draw(20, 15);
+        font(U"M to move    C for conveyor    T to teleport    D for debug    Right click to clear").draw(20, 42);
+        font(U"Bodies  ", world.numBodies()).draw(20, 69);
     }
 }
 ```

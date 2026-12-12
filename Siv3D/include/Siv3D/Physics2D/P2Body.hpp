@@ -12,7 +12,8 @@
 # pragma once
 # include "P2Events.hpp"
 # include "P2PreparedShape.hpp"
-# include "../2DShapes.hpp"
+# include "P2Geometry.hpp"
+# include "P2Chain.hpp"
 # include "../Array.hpp"
 # include "../ColorHSV.hpp"
 # include <memory>
@@ -55,7 +56,7 @@ namespace s3d
 
 		/// @brief 部品全体の密度（kg/m²）を変更し、物体の質量と重心を更新します。
 		/// @remark 値が変わると物体を起こします。原点の速度を保つため、回転中に重心が移ると重心の速度も変わります。
-		/// @throws Error 密度が負、または動的物体の質量が 0 になる場合
+		/// @throws Error 密度が負、線に 0 以外の密度を指定、または動的物体の質量が 0 になる場合
 		void setDensity(double density);
 
 		/// @brief 現在の摩擦係数、反発係数、接線速度などを返します。
@@ -97,6 +98,7 @@ namespace s3d
 
 	/// @brief 寿命を延ばさずに物体を操作する参照
 	/// @remark 無効な参照では ID と有効性の確認だけができます。その他の操作は Error を送出します。
+	/// @remark 部品の追加には P2World::createBody() と同じ形状の条件が適用されます。無効な形状や設定には Error を送出します。
 	/// @remark 位置は m、速度は m/s、角度は rad、角速度は rad/s です。入力は有限で物理演算の範囲内とします。
 	class P2BodyRef
 	{
@@ -222,6 +224,17 @@ namespace s3d
 		/// @brief 物理演算への参加を切り替えます。
 		void setEnabled(bool enabled);
 
+		/// @brief 取り付けた部品の数を返します。1 つの部品に属する子形状はまとめて数えます。
+		[[nodiscard]]
+		size_t numShapes() const;
+
+		/// @brief 追加順に部品を取得します。
+		/// @param index 部品の番号（0 から）
+		/// @throws Error 部品の番号が範囲外の場合
+		/// @remark 先頭から順にたどります。繰り返し操作するときは返された P2Shape または ID を保持できます。
+		[[nodiscard]]
+		P2Shape shape(size_t index) const;
+
 		/// @brief 最初に取り付けた部品を返します。
 		/// @throws Error 部品がない場合
 		[[nodiscard]]
@@ -237,6 +250,24 @@ namespace s3d
 
 		/// @brief 局所座標で指定した長方形を追加し、部品の ID を返します。
 		P2ShapeID addShape(const RectF& rect, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標で指定したカプセルを追加し、部品の ID を返します。
+		P2ShapeID addShape(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標で指定した角丸長方形を追加し、部品の ID を返します。
+		P2ShapeID addShape(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標で指定した三角形を追加し、部品の ID を返します。
+		P2ShapeID addShape(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標で指定した四角形を追加し、部品の ID を返します。
+		P2ShapeID addShape(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標で指定した両面の線分を追加し、部品の ID を返します。
+		P2ShapeID addShape(const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 局所座標で指定した折れ線を追加し、部品の ID を返します。
+		P2ShapeID addShape(const P2Chain& chain, const P2ShapeDef& def = {});
 
 		/// @brief 局所座標の多角形を 1 つの部品として追加します。
 		/// @throws Error 形状または設定が不正な場合。物体の構成は変わりません。
@@ -256,6 +287,24 @@ namespace s3d
 		/// @brief 局所座標で指定した長方形のセンサーを追加します。既定の密度は 0 です。
 		P2ShapeID addSensor(const RectF& rect, P2ShapeDef def = {});
 
+		/// @brief 局所座標で指定したカプセルをセンサーとして追加し、部品の ID を返します。
+		P2ShapeID addSensor(const P2Capsule& capsule, P2ShapeDef def = {});
+
+		/// @brief 局所座標で指定した角丸長方形をセンサーとして追加し、部品の ID を返します。
+		P2ShapeID addSensor(const RoundRect& rect, P2ShapeDef def = {});
+
+		/// @brief 局所座標で指定した三角形をセンサーとして追加し、部品の ID を返します。
+		P2ShapeID addSensor(const Triangle& triangle, P2ShapeDef def = {});
+
+		/// @brief 局所座標で指定した四角形をセンサーとして追加し、部品の ID を返します。
+		P2ShapeID addSensor(const Quad& quad, P2ShapeDef def = {});
+
+		/// @brief 局所座標で指定した両面の線分をセンサーとして追加し、部品の ID を返します。
+		P2ShapeID addSensor(const Line& line, P2ShapeDef def = {});
+
+		/// @brief 局所座標で指定した両面の折れ線をセンサーとして追加し、部品の ID を返します。
+		P2ShapeID addSensor(const P2Chain& chain, P2ShapeDef def = {});
+
 		/// @brief 局所座標の多角形を 1 つのセンサーとして追加します。既定の密度は 0 です。
 		/// @throws Error 形状または設定が不正な場合。物体の構成は変わりません。
 		P2ShapeID addSensor(const Polygon& polygon, P2ShapeDef def = {});
@@ -271,7 +320,7 @@ namespace s3d
 		/// @brief 物体の接触を出力します。通知を有効にしていない部品も含みます。
 		void getContacts(Array<P2Contact>& dst) const;
 
-		/// @brief センサーを除く部品を現在の姿勢で描画します。
+		/// @brief センサーを除く部品を現在の姿勢で描画します。線分と折れ線は画面上で約 1 ピクセルの幅になります。
 		void draw(const ColorF& color = Palette::White) const;
 
 		/// @brief センサーを除く部品の輪郭を描画します。
