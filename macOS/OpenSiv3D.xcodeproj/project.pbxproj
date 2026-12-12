@@ -1133,9 +1133,9 @@
 		F9528C032BBF026F00222F45 /* allocations.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BB92BBF026F00222F45 /* allocations.h */; };
 		F9528C042BBF026F00222F45 /* bits.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BBA2BBF026F00222F45 /* bits.h */; };
 		F9528C052BBF026F00222F45 /* bitstream.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BBB2BBF026F00222F45 /* bitstream.h */; };
+		466903EC82EF4B7D9C78C135 /* bmi2.h in Headers */ = {isa = PBXBuildFile; fileRef = 4B3258E96FE2484A955D3DBE /* bmi2.h */; };
 		F9528C062BBF026F00222F45 /* compiler.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BBC2BBF026F00222F45 /* compiler.h */; };
 		F9528C072BBF026F00222F45 /* cpu.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BBD2BBF026F00222F45 /* cpu.h */; };
-		F9528C082BBF026F00222F45 /* debug.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BBE2BBF026F00222F45 /* debug.c */; };
 		F9528C092BBF026F00222F45 /* debug.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BBF2BBF026F00222F45 /* debug.h */; };
 		F9528C0A2BBF026F00222F45 /* entropy_common.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BC02BBF026F00222F45 /* entropy_common.c */; };
 		F9528C0B2BBF026F00222F45 /* error_private.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BC12BBF026F00222F45 /* error_private.c */; };
@@ -1147,7 +1147,6 @@
 		F9528C112BBF026F00222F45 /* pool.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BC72BBF026F00222F45 /* pool.c */; };
 		F9528C122BBF026F00222F45 /* pool.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BC82BBF026F00222F45 /* pool.h */; };
 		F9528C132BBF026F00222F45 /* portability_macros.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BC92BBF026F00222F45 /* portability_macros.h */; };
-		F9528C142BBF026F00222F45 /* threading.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BCA2BBF026F00222F45 /* threading.c */; };
 		F9528C152BBF026F00222F45 /* threading.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BCB2BBF026F00222F45 /* threading.h */; };
 		F9528C162BBF026F00222F45 /* xxhash.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BCC2BBF026F00222F45 /* xxhash.c */; };
 		F9528C172BBF026F00222F45 /* xxhash.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BCD2BBF026F00222F45 /* xxhash.h */; };
@@ -1189,13 +1188,6 @@
 		F9528C3C2BBF026F00222F45 /* zstd_decompress_block.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BF42BBF026F00222F45 /* zstd_decompress_block.h */; };
 		F9528C3D2BBF026F00222F45 /* zstd_decompress_internal.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BF52BBF026F00222F45 /* zstd_decompress_internal.h */; };
 		F9528C3E2BBF026F00222F45 /* zstd_decompress.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BF62BBF026F00222F45 /* zstd_decompress.c */; };
-		F9528C3F2BBF026F00222F45 /* cover.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BF82BBF026F00222F45 /* cover.c */; };
-		F9528C402BBF026F00222F45 /* cover.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BF92BBF026F00222F45 /* cover.h */; };
-		F9528C412BBF026F00222F45 /* divsufsort.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BFA2BBF026F00222F45 /* divsufsort.c */; };
-		F9528C422BBF026F00222F45 /* divsufsort.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BFB2BBF026F00222F45 /* divsufsort.h */; };
-		F9528C432BBF026F00222F45 /* fastcover.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BFC2BBF026F00222F45 /* fastcover.c */; };
-		F9528C442BBF026F00222F45 /* zdict.c in Sources */ = {isa = PBXBuildFile; fileRef = F9528BFD2BBF026F00222F45 /* zdict.c */; };
-		F9528C452BBF026F00222F45 /* zdict.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BFF2BBF026F00222F45 /* zdict.h */; };
 		F9528C462BBF026F00222F45 /* zstd_errors.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528C002BBF026F00222F45 /* zstd_errors.h */; };
 		F9528C472BBF026F00222F45 /* zstd.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528C012BBF026F00222F45 /* zstd.h */; };
 		F9528C492BBF028E00222F45 /* Test_Compression.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528C482BBF028E00222F45 /* Test_Compression.cpp */; };
@@ -4724,9 +4716,9 @@
 		F9528BB92BBF026F00222F45 /* allocations.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = allocations.h; sourceTree = "<group>"; };
 		F9528BBA2BBF026F00222F45 /* bits.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = bits.h; sourceTree = "<group>"; };
 		F9528BBB2BBF026F00222F45 /* bitstream.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = bitstream.h; sourceTree = "<group>"; };
+		4B3258E96FE2484A955D3DBE /* bmi2.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = bmi2.h; sourceTree = "<group>"; };
 		F9528BBC2BBF026F00222F45 /* compiler.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = compiler.h; sourceTree = "<group>"; };
 		F9528BBD2BBF026F00222F45 /* cpu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = cpu.h; sourceTree = "<group>"; };
-		F9528BBE2BBF026F00222F45 /* debug.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = debug.c; sourceTree = "<group>"; };
 		F9528BBF2BBF026F00222F45 /* debug.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = debug.h; sourceTree = "<group>"; };
 		F9528BC02BBF026F00222F45 /* entropy_common.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = entropy_common.c; sourceTree = "<group>"; };
 		F9528BC12BBF026F00222F45 /* error_private.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = error_private.c; sourceTree = "<group>"; };
@@ -4773,7 +4765,6 @@
 		F9528BEB2BBF026F00222F45 /* zstd_opt.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zstd_opt.h; sourceTree = "<group>"; };
 		F9528BEC2BBF026F00222F45 /* zstdmt_compress.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = zstdmt_compress.c; sourceTree = "<group>"; };
 		F9528BED2BBF026F00222F45 /* zstdmt_compress.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zstdmt_compress.h; sourceTree = "<group>"; };
-		F9528BEF2BBF026F00222F45 /* huf_decompress_amd64.S */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.asm; path = huf_decompress_amd64.S; sourceTree = "<group>"; };
 		F9528BF02BBF026F00222F45 /* huf_decompress.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = huf_decompress.c; sourceTree = "<group>"; };
 		F9528BF12BBF026F00222F45 /* zstd_ddict.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = zstd_ddict.c; sourceTree = "<group>"; };
 		F9528BF22BBF026F00222F45 /* zstd_ddict.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zstd_ddict.h; sourceTree = "<group>"; };
@@ -4781,13 +4772,7 @@
 		F9528BF42BBF026F00222F45 /* zstd_decompress_block.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zstd_decompress_block.h; sourceTree = "<group>"; };
 		F9528BF52BBF026F00222F45 /* zstd_decompress_internal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zstd_decompress_internal.h; sourceTree = "<group>"; };
 		F9528BF62BBF026F00222F45 /* zstd_decompress.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = zstd_decompress.c; sourceTree = "<group>"; };
-		F9528BF82BBF026F00222F45 /* cover.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = cover.c; sourceTree = "<group>"; };
-		F9528BF92BBF026F00222F45 /* cover.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = cover.h; sourceTree = "<group>"; };
-		F9528BFA2BBF026F00222F45 /* divsufsort.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = divsufsort.c; sourceTree = "<group>"; };
-		F9528BFB2BBF026F00222F45 /* divsufsort.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = divsufsort.h; sourceTree = "<group>"; };
-		F9528BFC2BBF026F00222F45 /* fastcover.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = fastcover.c; sourceTree = "<group>"; };
-		F9528BFD2BBF026F00222F45 /* zdict.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = zdict.c; sourceTree = "<group>"; };
-		F9528BFF2BBF026F00222F45 /* zdict.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zdict.h; sourceTree = "<group>"; };
+		D5370C25DAF8407B83A710FE /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		F9528C002BBF026F00222F45 /* zstd_errors.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zstd_errors.h; sourceTree = "<group>"; };
 		F9528C012BBF026F00222F45 /* zstd.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zstd.h; sourceTree = "<group>"; };
 		F9528C482BBF028E00222F45 /* Test_Compression.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Compression.cpp; sourceTree = "<group>"; };
@@ -10847,9 +10832,9 @@
 				F9528BB92BBF026F00222F45 /* allocations.h */,
 				F9528BBA2BBF026F00222F45 /* bits.h */,
 				F9528BBB2BBF026F00222F45 /* bitstream.h */,
+				4B3258E96FE2484A955D3DBE /* bmi2.h */,
 				F9528BBC2BBF026F00222F45 /* compiler.h */,
 				F9528BBD2BBF026F00222F45 /* cpu.h */,
-				F9528BBE2BBF026F00222F45 /* debug.c */,
 				F9528BBF2BBF026F00222F45 /* debug.h */,
 				F9528BC02BBF026F00222F45 /* entropy_common.c */,
 				F9528BC12BBF026F00222F45 /* error_private.c */,
@@ -10912,7 +10897,6 @@
 		F9528BF72BBF026F00222F45 /* decompress */ = {
 			isa = PBXGroup;
 			children = (
-				F9528BEF2BBF026F00222F45 /* huf_decompress_amd64.S */,
 				F9528BF02BBF026F00222F45 /* huf_decompress.c */,
 				F9528BF12BBF026F00222F45 /* zstd_ddict.c */,
 				F9528BF22BBF026F00222F45 /* zstd_ddict.h */,
@@ -10924,27 +10908,13 @@
 			path = decompress;
 			sourceTree = "<group>";
 		};
-		F9528BFE2BBF026F00222F45 /* dictBuilder */ = {
-			isa = PBXGroup;
-			children = (
-				F9528BF82BBF026F00222F45 /* cover.c */,
-				F9528BF92BBF026F00222F45 /* cover.h */,
-				F9528BFA2BBF026F00222F45 /* divsufsort.c */,
-				F9528BFB2BBF026F00222F45 /* divsufsort.h */,
-				F9528BFC2BBF026F00222F45 /* fastcover.c */,
-				F9528BFD2BBF026F00222F45 /* zdict.c */,
-			);
-			path = dictBuilder;
-			sourceTree = "<group>";
-		};
 		F9528C022BBF026F00222F45 /* zstd */ = {
 			isa = PBXGroup;
 			children = (
 				F9528BD22BBF026F00222F45 /* common */,
 				F9528BEE2BBF026F00222F45 /* compress */,
 				F9528BF72BBF026F00222F45 /* decompress */,
-				F9528BFE2BBF026F00222F45 /* dictBuilder */,
-				F9528BFF2BBF026F00222F45 /* zdict.h */,
+				D5370C25DAF8407B83A710FE /* LICENSE */,
 				F9528C002BBF026F00222F45 /* zstd_errors.h */,
 				F9528C012BBF026F00222F45 /* zstd.h */,
 			);
@@ -15736,7 +15706,6 @@
 				F98604032BCFBB54006A4C0F /* SkSLEmptyExpression.h in Headers */,
 				F986022E2BCFBB54006A4C0F /* SkPtrRecorder.h in Headers */,
 				F986037A2BCFBB54006A4C0F /* SkOTTable_glyf.h in Headers */,
-				F9528C452BBF026F00222F45 /* zdict.h in Headers */,
 				F99881482F40B54A00C8991D /* PolynomialSolver.hpp in Headers */,
 				F9070C5F2B9F175000383E4D /* Indexed.ipp in Headers */,
 				F9070B072B9DEB5900383E4D /* simdutf.h in Headers */,
@@ -16120,7 +16089,6 @@
 				F986FA5C2BCFB53B006A4C0F /* compiler-macros.h in Headers */,
 				F96F96042C359ED90033353E /* morton.h in Headers */,
 				F99881562F40B59A00C8991D /* Bezier2Walker.hpp in Headers */,
-				F9528C402BBF026F00222F45 /* cover.h in Headers */,
 				F9070CE02B9F175100383E4D /* Obfuscation.hpp in Headers */,
 				F9070C832B9F175000383E4D /* TupleFormatter.ipp in Headers */,
 				F91D415E2F5E997F00E7FEEF /* INotifications.hpp in Headers */,
@@ -16383,6 +16351,7 @@
 				F986FA872BCFB53B006A4C0F /* ftlist.h in Headers */,
 				F9070CCB2B9F175100383E4D /* HSV.hpp in Headers */,
 				F9528C052BBF026F00222F45 /* bitstream.h in Headers */,
+				466903EC82EF4B7D9C78C135 /* bmi2.h in Headers */,
 				F98603872BCFBB54006A4C0F /* SkOTTable_OS_2_V3.h in Headers */,
 				F98606192BEB7651006A4C0F /* FileChange.hpp in Headers */,
 				F9070CB62B9F175000383E4D /* EngineLog.hpp in Headers */,
@@ -17101,7 +17070,6 @@
 				F98605D22BE4BE67006A4C0F /* CKeyboard.hpp in Headers */,
 				F9528C4E2BBFEC3800222F45 /* MappedMemoryView.hpp in Headers */,
 				F98602432BCFBB54006A4C0F /* SkRecordedDrawable.h in Headers */,
-				F9528C422BBF026F00222F45 /* divsufsort.h in Headers */,
 				F986FA902BCFB53B006A4C0F /* ftparams.h in Headers */,
 				F9528C192BBF026F00222F45 /* zstd_deps.h in Headers */,
 				F980C4652C01B22900A86B68 /* BlendStateBuilder.ipp in Headers */,
@@ -17663,7 +17631,6 @@
 				F97204352BF0A39F000E21DD /* Metal.cpp in Sources */,
 				F986F83C2BC7B043006A4C0F /* SivINISection.cpp in Sources */,
 				F986F9CA2BCBEC36006A4C0F /* SivImage_SIMD.cpp in Sources */,
-				F9528C142BBF026F00222F45 /* threading.c in Sources */,
 				F99881412F40B51200C8991D /* SivBezier2.cpp in Sources */,
 				F9E5FC432BC19B110081A4F7 /* SivHalfFloat.cpp in Sources */,
 				F99881D62F57389500C8991D /* SivIPv4Endpoint.cpp in Sources */,
@@ -17826,7 +17793,6 @@
 				F9797F502FA73DB200518D26 /* svggeometryelement.cpp in Sources */,
 				F9797F512FA73DB200518D26 /* svgrenderstate.cpp in Sources */,
 				F9797F522FA73DB200518D26 /* lunasvg.cpp in Sources */,
-				F9528C3F2BBF026F00222F45 /* cover.c in Sources */,
 				F933ACF82E54A2A2005624D7 /* MSDFGlyphRenderer.cpp in Sources */,
 				F9070DE22B9F175E00383E4D /* SivParseInt.cpp in Sources */,
 				F91D41452F5DA84F00E7FEEF /* SivDialog_macOS.mm in Sources */,
@@ -17841,7 +17807,6 @@
 				F9528B7C2BB708A700222F45 /* SivLicenseManager.cpp in Sources */,
 				F9528B7B2BB708A700222F45 /* LicenseManagerFactory.cpp in Sources */,
 				F95122492CB8237900151291 /* SivJoinStyle.cpp in Sources */,
-				F9528C412BBF026F00222F45 /* divsufsort.c in Sources */,
 				F934BD9B2BFA59000003EAD5 /* SivGraphics.cpp in Sources */,
 				F980C4442C00D31000A86B68 /* SivBlendState.cpp in Sources */,
 				F980C4472C00D31000A86B68 /* SivBlendFactor.cpp in Sources */,
@@ -18011,7 +17976,6 @@
 				F911711A2DCBBF0B000A22E6 /* FontData.cpp in Sources */,
 				F911711B2DCBBF0B000A22E6 /* SivFontMethod.cpp in Sources */,
 				F98605A92BE4887C006A4C0F /* SivRegExp.cpp in Sources */,
-				F9528C082BBF026F00222F45 /* debug.c in Sources */,
 				F9797E9E2F667EC600518D26 /* SivDialog.cpp in Sources */,
 				F98605D12BE4BE67006A4C0F /* CKeyboard.cpp in Sources */,
 				F90F79FB2FA904CD0077F398 /* SivTOMLValueType.cpp in Sources */,
@@ -18022,7 +17986,6 @@
 				CB2DC0DE0000000000000004 /* SivScopedConstantBuffer2D.cpp in Sources */,
 				F9E794722C19B720002615BA /* SivArray.cpp in Sources */,
 				F9766B812C29C7A700DE4107 /* SivCamera2D.cpp in Sources */,
-				F9528C442BBF026F00222F45 /* zdict.c in Sources */,
 				F9070EF72B9F1C8900383E4D /* vulkan.c in Sources */,
 				F98605592BD203D4006A4C0F /* muParser.cpp in Sources */,
 				F93BD7FE301B7D1900B3542E /* WuffsCodecs.cpp in Sources */,
@@ -18056,7 +18019,6 @@
 				F9797EE42F6E574E00518D26 /* DragDropFactory.cpp in Sources */,
 				F96F95E62C2B0F640033353E /* SivQuad.cpp in Sources */,
 				F9528C2C2BBF026F00222F45 /* zstd_fast.c in Sources */,
-				F9528C432BBF026F00222F45 /* fastcover.c in Sources */,
 				F99881C62F56CAB700C8991D /* SivDriveInfo.mm in Sources */,
 				F9070DF92B9F175E00383E4D /* CUserAction.cpp in Sources */,
 				F9D41CF62C9FCDE900290998 /* Vertex2DBuilder_Rounded.cpp in Sources */,

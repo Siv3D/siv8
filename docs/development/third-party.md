@@ -14,7 +14,11 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
    (`git diff --check`).
 3. Update `ThirdParty.md` and verify `LicenseList.hpp` against the bundled
    headers and upstream license files (check actual copyright notices rather
-   than inferring years from release dates).
+   than inferring years from release dates). For `BSD_3_LICENSE`, pass the
+   exact name after “Neither the name of” in clause 3. Use the original text
+   if any other wording differs, including the disclaimer (as in
+   [libjpeg-turbo](../../Siv3D/lib/Windows/libjpeg-turbo/LICENSE.md) and
+   [Zstandard](../../Siv3D/src/ThirdParty/zstd/LICENSE)).
 4. If added, removed, or renamed files affect engine targets, update both
    platform projects and `.filters` (`./macOS/validate-projects.sh`).
 5. Rebuild the engine and test targets together—upstream libraries generally do
@@ -211,3 +215,18 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
 - **Focused tests**:
   `--test-case=GIFDecoder,PNGDecoder animated image info,*AnimatedImage*`
   ([Test_AnimatedImage.cpp](../../Test/Test_AnimatedImage.cpp)).
+
+## Zstandard
+
+- Import `lib/zstd.h`, `lib/zstd_errors.h`, and the C sources and headers in
+  `lib/{common,compress,decompress}` into [zstd](../../Siv3D/src/ThirdParty/zstd).
+  Omit dictionary training (`dictBuilder`, `zdict.h`). The decoder still depends
+  on `zstd_ddict.c`. Keep Zstd's private, prefixed xxHash for frame checksums.
+- Keep `ZSTD_MULTITHREAD` for [Compression](../../Siv3D/src/Siv3D/Compression/SivCompression.cpp).
+  With the default `DEBUGLEVEL=0`, only Windows needs `common/threading.c`.
+  Restore it on POSIX at level 1 or higher and restore `common/debug.c` on
+  all platforms at level 2 or higher. For GNU-compatible x86-64 builds,
+  import `decompress/huf_decompress_amd64.S` or define `ZSTD_DISABLE_ASM`.
+- Copy the upstream [LICENSE](../../Siv3D/src/ThirdParty/zstd/LICENSE) and keep
+  its Facebook and Meta clause in the runtime notice.
+- Run `--test-case=Compression*` ([Test_Compression.cpp](../../Test/Test_Compression.cpp)).

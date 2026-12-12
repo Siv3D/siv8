@@ -1568,6 +1568,7 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\allocations.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bits.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bitstream.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bmi2.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\compiler.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\cpu.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\debug.h" />
@@ -1600,9 +1601,6 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\decompress\zstd_ddict.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\decompress\zstd_decompress_block.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\decompress\zstd_decompress_internal.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\cover.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\divsufsort.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\zdict.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\zstd.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\zstd_errors.h" />
   </ItemGroup>
@@ -4174,7 +4172,6 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\toml11\toml11_value_t.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\WinToast\wintoastlib.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\wuffs\WuffsCodecs.cpp" />
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\debug.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\entropy_common.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\error_private.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\fse_decompress.c" />
@@ -4200,10 +4197,6 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\decompress\zstd_ddict.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\decompress\zstd_decompress.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\decompress\zstd_decompress_block.c" />
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\cover.c" />
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\divsufsort.c" />
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\fastcover.c" />
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\zdict.c" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Siv3D\include\ThirdParty\DirectXMath\DirectXCollision.inl" />
@@ -4219,13 +4212,13 @@
     <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPHBDownsampler.inc" />
     <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPHBUpsampler.inc" />
     <None Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkSwizzler_opts.inc" />
-    <None Include="..\Siv3D\src\ThirdParty\zstd\decompress\huf_decompress_amd64.S" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\internal\IsPrimeBases32.txt" />
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\internal\IsPrimeBases64Compact.txt" />
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\LICENSE" />
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\internal\IsPrimeTable10.txt" />
+    <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>

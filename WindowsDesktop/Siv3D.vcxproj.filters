@@ -373,9 +373,6 @@
     <Filter Include="src\ThirdParty\zstd\decompress">
       <UniqueIdentifier>{5d8911cb-97e2-4b27-9820-6aa367b4de8b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\ThirdParty\zstd\dictBuilder">
-      <UniqueIdentifier>{00ee7aac-2028-46fc-b3cf-0fc805445438}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\Siv3D\Compression">
       <UniqueIdentifier>{56fa9914-951d-4712-9734-0219d1966378}</UniqueIdentifier>
     </Filter>
@@ -2514,9 +2511,6 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\MemoryWriter.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\zdict.h">
-      <Filter>src\ThirdParty\zstd</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\zstd.h">
       <Filter>src\ThirdParty\zstd</Filter>
     </ClInclude>
@@ -2530,6 +2524,9 @@
       <Filter>src\ThirdParty\zstd\common</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bitstream.h">
+      <Filter>src\ThirdParty\zstd\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bmi2.h">
       <Filter>src\ThirdParty\zstd\common</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\compiler.h">
@@ -2624,12 +2621,6 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\decompress\zstd_decompress_internal.h">
       <Filter>src\ThirdParty\zstd\decompress</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\divsufsort.h">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\cover.h">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Compression.hpp">
       <Filter>include\Siv3D</Filter>
@@ -6647,9 +6638,6 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\MemoryReader\SivMemoryReader.cpp">
       <Filter>src\Siv3D\MemoryReader</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\debug.c">
-      <Filter>src\ThirdParty\zstd\common</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\entropy_common.c">
       <Filter>src\ThirdParty\zstd\common</Filter>
     </ClCompile>
@@ -6721,18 +6709,6 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\decompress\huf_decompress.c">
       <Filter>src\ThirdParty\zstd\decompress</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\fastcover.c">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\zdict.c">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\cover.c">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\divsufsort.c">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Compression\SivCompression.cpp">
       <Filter>src\Siv3D\Compression</Filter>
@@ -9556,9 +9532,6 @@
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\define_introspection.inl">
       <Filter>src\ThirdParty\cpu_features</Filter>
     </None>
-    <None Include="..\Siv3D\src\ThirdParty\zstd\decompress\huf_decompress_amd64.S">
-      <Filter>src\ThirdParty\zstd\decompress</Filter>
-    </None>
     <None Include="..\Siv3D\include\ThirdParty\DirectXMath\DirectXMathMatrix.inl">
       <Filter>include\ThirdParty\DirectXMath</Filter>
     </None>
@@ -9599,6 +9572,9 @@
     </Text>
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\LICENSE">
       <Filter>include\ThirdParty\libcpprime</Filter>
+    </Text>
+    <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE">
+      <Filter>src\ThirdParty\zstd</Filter>
     </Text>
   </ItemGroup>
   <ItemGroup>

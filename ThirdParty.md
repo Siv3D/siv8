@@ -70,7 +70,7 @@ Name | Version
 [Xoshiro-cpp](https://github.com/Reputeless/Xoshiro-cpp) | v1.1
 [xxHash](https://github.com/Cyan4973/xxHash) | v0.8.2
 [zlib](https://www.zlib.net/) | 1.3.2
-[Zstandard](https://github.com/facebook/zstd) | v1.5.7
+[Zstandard](https://github.com/meta/zstd) | v1.6.0
 
 ## Test dependencies
 
