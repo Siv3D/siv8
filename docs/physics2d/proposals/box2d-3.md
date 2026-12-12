@@ -29,6 +29,7 @@ balls << world.createDynamic(Circle{ 4, 1, 0.2 });
 const auto selected = balls.front().id();
 
 // 固定更新の後
+balls.erase_all_if([](const P2Body& b) { return (b.getPos().y > 6.0); });
 if (auto b = world.findBody(selected)) { b->draw(Palette::Orange); }
 ```
 
