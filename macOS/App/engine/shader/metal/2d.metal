@@ -124,6 +124,37 @@ float4 PS_Texture(	PSInput input [[stage_in]],
 //
 ////////////////////////////////////////////////////////////////
 
+// Straight RoundDot lines share one quad regardless of the fitted pitch.
+struct FittedRoundDotInput
+{
+	float4 position [[position]];
+	float4 colorPMA;
+	float3 uvPitch;
+};
+
+vertex
+FittedRoundDotInput VS_FittedRoundDot(uint vertexID [[vertex_id]],
+									constant VSInput* vertices,
+									constant VSConstants2D* c0)
+{
+	const VSInput input = vertices[vertexID];
+	FittedRoundDotInput result;
+	result.position = s3d_positionTransform(input.position, c0->g_transform);
+	result.colorPMA = s3d_premultiplyAlpha(input.color * c0->g_colorMul);
+	result.uvPitch = float3(input.uv.x, sign(input.uv.y), abs(input.uv.y));
+	return result;
+}
+
+fragment
+float4 PS_FittedRoundDot(FittedRoundDotInput input [[stage_in]],
+						constant PSConstants2D* c0 [[buffer(0)]])
+{
+	const float x = (2.0f * fract(input.uvPitch.x) - 1.0f) * input.uvPitch.z;
+	const float w = 0.5f * fwidth(input.uvPitch.y);
+	const float alpha = 1.0f - smoothstep(1.0f - w, 1.0f + w, length(float2(x, input.uvPitch.y)));
+	return s3d_applyColorAdd(input.colorPMA * alpha, c0->g_colorAdd);
+}
+
 fragment
 float4 PS_LineDot(	PSInput input [[stage_in]],
 					constant PSConstants2D* c0 [[buffer(0)]])
@@ -226,12 +257,34 @@ inline float2 Pattern_Integral(float2 v)
 
 inline float Pattern_CheckersFiltered(float2 p, float2 axisIntensity)
 {
-	const float2 fw = fwidth(p);
-	const float w = max(fw.x, fw.y);
+	// Each axis has its own footprint under nonuniform transforms.
+	const float2 w = fwidth(p);
 	float2 i = (Pattern_Integral(p + 0.5f * w) - Pattern_Integral(p - 0.5f * w));
 	i *= axisIntensity;
 	i /= w;
 	return (i.x + i.y - 2.0f * i.x * i.y);
+}
+
+// Box filter a periodic band. Width and footprint are in periods, distance2
+// is twice the distance to the nearest centerline. Above one period use the mean.
+inline float Pattern_BandCoverage(float width, float distance2, float footprint)
+{
+	const float inv = 1.0f / min(footprint, 1.0f);
+	const float ramp = 0.5f + 0.5f * (width - distance2) * inv;
+	// A pixel can contain at most one band's width and at most one gap's width.
+	const float lower = saturate(1.0f - (1.0f - width) * inv);
+	const float upper = saturate(width * inv);
+	return min(upper, max(lower, ramp));
+}
+
+inline float Pattern_DotCoverage(float2 patternUV, float2 repeat, float radius)
+{
+	// Equal distances on a symmetric 2x2 quad can have zero derivatives.
+	// Use the UV Jacobian's norm to keep this circular filter invariant under rotation.
+	const float2 dx = dfdx(patternUV);
+	const float2 dy = dfdy(patternUV);
+	const float inv = rsqrt(dot(dx, dx) + dot(dy, dy));
+	return (smoothstep(-1.0f, 1.0f, (radius - length(repeat)) * inv) * saturate(radius * inv));
 }
 
 inline float2 Pattern_Skew(float2 v)
@@ -257,17 +310,11 @@ float4 PS_PatternPolkaDot(	PSInput input [[stage_in]],
 	const float2 drawingPosition = input.uv;
 	const float2 patternUV = Pattern_UVTransform(drawingPosition, c1->g_patternUVTransform);
 	const float2 repeat = (2.0f * fract(patternUV) - 1.0f);
-	const float value = length(repeat);
-	const float fw = (length(float2(dfdx(value), dfdy(value))) * 0.70710678118);
-	
-	// Radius in centered cell coordinates spanning [-1, 1].
 	const float normalizedRadius = c1->g_patternUVTransform[1].z;
-	const float c_val = smoothstep((normalizedRadius - fw), (normalizedRadius + fw), value);
-
+	const float coverage = Pattern_DotCoverage(patternUV, repeat, normalizedRadius);
 	const float4 primary = input.colorPMA;
 	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
-	
-	return s3d_applyColorAdd(mix(primary, background, c_val), c0->g_colorAdd);
+	return s3d_applyColorAdd(mix(background, primary, coverage), c0->g_colorAdd);
 }
 
 fragment
@@ -288,10 +335,7 @@ float4 PS_PatternHalftone(PSInput input [[stage_in]],
 	const float radiusBlend = saturate(dot(cellCenter, radiusFieldGradient) + radiusFieldBias);
 	const float normalizedRadius = mix(normalizedMinRadius, normalizedMaxRadius,
 		(radiusBlend * radiusBlend * (3.0f - 2.0f * radiusBlend)));
-	// Differentiate continuous UVs, not the radius that changes between cells.
-	const float fw = length(fwidth(patternUV));
-	const float coverage = ((1.0f - smoothstep(normalizedRadius - fw, normalizedRadius + fw, length(repeat)))
-		* saturate(normalizedRadius / fw));
+	const float coverage = Pattern_DotCoverage(patternUV, repeat, normalizedRadius);
 	const float4 primary = input.colorPMA;
 	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
 	return s3d_applyColorAdd(mix(background, primary, coverage), c0->g_colorAdd);
@@ -316,11 +360,10 @@ float4 PS_PatternWave(PSInput input [[stage_in]],
 	// Differentiate before wrapping; zero amplitude uses the Stripe filter.
 	const float fw = fwidth(waveCoord);
 	const float value = abs(2.0f * fract(waveCoord) - 1.0f);
-	const float thickness = (width * (1.0f + 2.0f * fw) - fw);
-	const float t = smoothstep(thickness - fw, thickness + fw, value);
+	const float coverage = Pattern_BandCoverage(width, value, fw);
 	const float4 primary = input.colorPMA;
 	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
-	return s3d_applyColorAdd(mix(primary, background, t), c0->g_colorAdd);
+	return s3d_applyColorAdd(mix(background, primary, coverage), c0->g_colorAdd);
 }
 
 fragment
@@ -338,11 +381,10 @@ float4 PS_PatternRipple(PSInput input [[stage_in]],
 	// a 2x2 fragment quad whose four samples have equal distance to the center.
 	const float fw = length(fwidth(patternUV));
 	const float value = abs(2.0f * fract(ringCoord) - 1.0f);
-	const float thickness = (normalizedThickness * (1.0f + 2.0f * fw) - fw);
-	const float t = smoothstep(thickness - fw, thickness + fw, value);
+	const float coverage = Pattern_BandCoverage(normalizedThickness, value, fw);
 	const float4 primary = input.colorPMA;
 	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
-	return s3d_applyColorAdd(mix(primary, background, t), c0->g_colorAdd);
+	return s3d_applyColorAdd(mix(background, primary, coverage), c0->g_colorAdd);
 }
 
 fragment
@@ -357,10 +399,10 @@ float4 PS_PatternWeave(PSInput input [[stage_in]],
 	const float2 patternUV = Pattern_UVTransform(drawingPosition, c1->g_patternUVTransform);
 	const float2 fw = fwidth(patternUV);
 	const float2 value = abs(2.0f * fract(patternUV + 0.5f) - 1.0f);
-	const float2 width = (normalizedBandWidth * (1.0f + 2.0f * fw) - fw);
-	const float2 clearance = (normalizedClearanceWidth * (1.0f + 2.0f * fw) - fw);
-	const float2 band = (1.0f - smoothstep(width - fw, width + fw, value));
-	const float2 expanded = (1.0f - smoothstep(clearance - fw, clearance + fw, value));
+	const float2 band = float2(Pattern_BandCoverage(normalizedBandWidth, value.x, fw.x),
+		Pattern_BandCoverage(normalizedBandWidth, value.y, fw.y));
+	const float2 expanded = float2(Pattern_BandCoverage(normalizedClearanceWidth, value.x, fw.x),
+		Pattern_BandCoverage(normalizedClearanceWidth, value.y, fw.y));
 	// Filter the crossing parity too: at maximum gap, cuts reach cell boundaries.
 	const float horizontalOver = Pattern_CheckersFiltered(patternUV + 0.5f, float2(1.0f));
 	const float verticalCut = ((expanded.x - band.x) * band.y);
@@ -387,7 +429,9 @@ inline uint Pattern_TruchetHash(float2 cell, uint seed)
 {
 	// Hash exact IEEE-754 bits of half-integer cell centers. This avoids signed
 	// float-to-int conversion limits and gives +0/-0 the same key at the origin.
-	const uint2 key = as_type<uint2>(cell + 0.5f);
+	uint2 key = as_type<uint2>(cell + 0.5f);
+	// Keep the two sign bits from canceling in the XOR across the origin.
+	key.y ^= (key.y >> 31u);
 	uint h = ((key.x * 0x9E3779B9u) ^ (key.y * 0x85EBCA6Bu) ^ seed);
 	h ^= (h >> 16);
 	h *= 0x7FEB352Du;
@@ -426,8 +470,7 @@ float4 PS_PatternTruchet(PSInput input [[stage_in]],
 		dot(oppositeCornerOffset, oppositeCornerOffset))) - 0.5f);
 	// Differentiate the continuous coordinates, not tile-dependent arc distances.
 	const float fw = length(fwidth(patternUV));
-	const float width = (normalizedThickness * (1.0f + 2.0f * fw) - fw);
-	const float coverage = (1.0f - smoothstep(width - fw, width + fw, 2.0f * distance));
+	const float coverage = Pattern_BandCoverage(normalizedThickness, 2.0f * distance, fw);
 	const float4 primary = input.colorPMA;
 	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
 	return s3d_applyColorAdd(mix(background, primary, coverage), c0->g_colorAdd);
@@ -443,16 +486,11 @@ float4 PS_PatternStripe(	PSInput input [[stage_in]],
 	const float2 drawingPosition = input.uv;
 	const float stripeCoord = Pattern_UVTransform(drawingPosition, c1->g_patternUVTransform).x;
 	const float fw = fwidth(stripeCoord);
-	const float repeat = (2.0f * fract(stripeCoord) - 1.0f);
-	const float value = abs(repeat);
-	
-	const float thicknessScale = (normalizedThickness * (1.0f + 2.0f * fw) - fw);
-	const float t = smoothstep((thicknessScale - fw), (thicknessScale + fw), value);
-
+	const float value = abs(2.0f * fract(stripeCoord) - 1.0f);
+	const float coverage = Pattern_BandCoverage(normalizedThickness, value, fw);
 	const float4 primary = input.colorPMA;
 	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
-
-	return s3d_applyColorAdd(mix(primary, background, t), c0->g_colorAdd);
+	return s3d_applyColorAdd(mix(background, primary, coverage), c0->g_colorAdd);
 }
 
 fragment
@@ -460,22 +498,17 @@ float4 PS_PatternGrid(	PSInput input [[stage_in]],
 						constant PSConstants2D* c0 [[buffer(0)]],
 						constant PSEffectConstants2D* c1 [[buffer(1)]])
 {
-	const float2 normalizedThickness = c1->g_patternUVTransform[1].zz; // thicknessScale / 2 on both axes
+	const float normalizedThickness = c1->g_patternUVTransform[1].z; // thicknessScale / 2 on both axes
 
 	const float2 drawingPosition = input.uv;
 	const float2 patternUV = Pattern_UVTransform(drawingPosition, c1->g_patternUVTransform);
 	const float2 fw = fwidth(patternUV);
-	const float2 repeat = (2.0f * fract(patternUV) - 1.0f);
-	const float2 value = abs(repeat);
-	
-	const float2 thicknessScale = (normalizedThickness * float2(1.0f + fw) - fw);
-	const float2 t1 = smoothstep((thicknessScale - fw), (thicknessScale + fw), value);
-	const float t2 = min(t1.x, t1.y);
-
+	const float2 value = abs(2.0f * fract(patternUV) - 1.0f);
+	const float coverage = max(Pattern_BandCoverage(normalizedThickness, value.x, fw.x),
+		Pattern_BandCoverage(normalizedThickness, value.y, fw.y));
 	const float4 primary = input.colorPMA;
 	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
-
-	return s3d_applyColorAdd(mix(primary, background, t2), c0->g_colorAdd);
+	return s3d_applyColorAdd(mix(background, primary, coverage), c0->g_colorAdd);
 }
 
 fragment
@@ -566,7 +599,7 @@ inline MSDFState MSDF_Init(texture2d<float> texture, float2 uv)
 	
 	// Combine atlas dimensions and UV derivatives before taking the reciprocal.
 	const float2 screenPixelRange = ((0.5f * MSDF_PixelRange) / (textureSize * fwidth(uv)));
-	state.coverageScale = (screenPixelRange.x + screenPixelRange.y);
+	state.coverageScale = max(1.0f, (screenPixelRange.x + screenPixelRange.y));
 
 	return state;
 }
@@ -584,6 +617,17 @@ inline float MSDF_SampleDistance(const texture2d<float> texture, const sampler s
 inline float MSDF_Coverage(const float sampledDistance, const float threshold, const float coverageScale)
 {
 	return saturate((sampledDistance - threshold) * coverageScale + 0.5);
+}
+
+inline float MSDF_OutlineCoverage(const float sampledDistance, const float threshold, const float coverageScale)
+{
+	// Reserve half a screen pixel for AA at the outer distance limit without dividing by coverageScale.
+	return saturate(min((sampledDistance - threshold) * coverageScale + 0.5f, sampledDistance * coverageScale));
+}
+
+inline float4 MSDF_OutlinedColor(const float4 textPMA, const float4 outlinePMA, const float textAlpha, const float outlineAlpha)
+{
+	return ((textPMA * textAlpha) + (outlinePMA * saturate(outlineAlpha - textAlpha)));
 }
 
 inline float MSDF_AlphaAt(const texture2d<float> texture, const sampler sampler, const float2 uv, const float threshold, const MSDFState state)
@@ -621,12 +665,10 @@ float4 PS_MSDFFont_Outline( PSInput input [[stage_in]],
 	const MSDFState state = MSDF_Init(texture0, input.uv);
 	const float sampledDistance = MSDF_SampleDistance(texture0, sampler0, input.uv);
 	
-	const float outlineAlpha = MSDF_Coverage(sampledDistance, outlineThreshold, state.coverageScale);
+	const float outlineAlpha = MSDF_OutlineCoverage(sampledDistance, outlineThreshold, state.coverageScale);
 	const float textAlpha = MSDF_Coverage(sampledDistance, textThreshold, state.coverageScale);
 
-	float4 colorPMA = mix(outlineColorPMA, input.colorPMA, textAlpha);
-	colorPMA *= outlineAlpha;
-	
+	const float4 colorPMA = MSDF_OutlinedColor(input.colorPMA, outlineColorPMA, textAlpha, outlineAlpha);
 	return s3d_applyColorAdd(colorPMA, c0->g_colorAdd);
 }
 
@@ -675,21 +717,18 @@ float4 PS_MSDFFont_OutlineShadow(	PSInput input [[stage_in]],
 	const MSDFState state = MSDF_Init(texture0, input.uv);
 	const float sampledDistance = MSDF_SampleDistance(texture0, sampler0, input.uv);
 
-	const float outlineAlpha = MSDF_Coverage(sampledDistance, outlineThreshold, state.coverageScale);
+	const float outlineAlpha = MSDF_OutlineCoverage(sampledDistance, outlineThreshold, state.coverageScale);
 	const float textAlpha = MSDF_Coverage(sampledDistance, textThreshold, state.coverageScale);
 
 	const float2 shadowOffsetUV = (shadowOffsetTexels * state.invTextureSize);
-	const float shadowAlpha = MSDF_AlphaAt(texture0, sampler0, (input.uv - shadowOffsetUV), outlineThreshold, state);
+	const float shadowDistance = MSDF_SampleDistance(texture0, sampler0, (input.uv - shadowOffsetUV));
+	const float shadowAlpha = MSDF_OutlineCoverage(shadowDistance, outlineThreshold, state.coverageScale);
 
-	const float4 textPMA = (input.colorPMA * textAlpha);
-
-	const float outlineCoverage = saturate(outlineAlpha - textAlpha);
-	const float4 outlinePMA = (outlineColorPMA * outlineCoverage);
-
+	const float4 colorPMA = MSDF_OutlinedColor(input.colorPMA, outlineColorPMA, textAlpha, outlineAlpha);
 	const float shadowCoverage = saturate(shadowAlpha * (1.0 - outlineAlpha));
 	const float4 shadowPMA = (shadowColorPMA * shadowCoverage);
 
-	const float4 finalPMA = (textPMA + outlinePMA + shadowPMA);
+	const float4 finalPMA = (colorPMA + shadowPMA);
 	return s3d_applyColorAdd(finalPMA, c0->g_colorAdd);
 }
 
@@ -720,13 +759,13 @@ float4 PS_MSDFFont_Print(	PSInput input [[stage_in]],
 	const float outlineDistanceOffset = 0.04;
 	const float outlineThreshold = (MSDF_TextThreshold - outlineDistanceOffset);
 
-	const float textAlpha = sqrt(saturate((sampledDistance - 0.5) * state.coverageScale + 0.5));
-	const float outlineAlpha = sqrt(saturate((sampledDistance - outlineThreshold) * state.coverageScale + 0.5));
+	const float textAlpha = sqrt(MSDF_Coverage(sampledDistance, MSDF_TextThreshold, state.coverageScale));
+	const float outlineAlpha = sqrt(MSDF_OutlineCoverage(sampledDistance, outlineThreshold, state.coverageScale));
 
 	const float2 shadowOffsetTexels = float2(0.625, 0.625);
 	const float2 shadowOffsetUV = (shadowOffsetTexels * state.invTextureSize);
 	const float shadowDistance = MSDF_SampleDistance(texture0, sampler0, (input.uv - shadowOffsetUV));
-	const float shadowAlpha = sqrt(saturate((shadowDistance - outlineThreshold) * state.coverageScale + 0.5));
+	const float shadowAlpha = sqrt(MSDF_OutlineCoverage(shadowDistance, outlineThreshold, state.coverageScale));
 
 	float3 color = mix(float3(0.0, 0.0, 0.0), float3(1.0, 1.0, 1.0), textAlpha);
 	const float hollowShadowAlpha = saturate(shadowAlpha * (1.0 - outlineAlpha));

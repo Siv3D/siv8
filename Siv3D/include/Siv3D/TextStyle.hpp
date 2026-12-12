@@ -18,6 +18,9 @@
 namespace s3d
 {
 	/// @brief テキストのスタイル
+	/// @remark MSDF の `Outline` と `OutlineShadow` は、太さ 0 で輪郭が消えます。
+	/// @remark 外側の輪郭の太さには上限があります。基本サイズで等倍描画する場合は最大約 7.5 ピクセルで、縮小すると上限も小さくなります。
+	/// @remark 輪郭や影が切れる場合は、フォント作成時に `bufferThickness` で十分な余白を確保してください。
 	struct TextStyle
 	{
 		float innerThickness = 0.0f;

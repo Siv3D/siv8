@@ -95,6 +95,16 @@ namespace s3d
 			throw InternalEngineError{ "Failed to compile a engine shader" };
 		}
 
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_fitted_round_dot.vs", ShaderStage::Vertex, U"VS_FittedRoundDot"))
+		{
+			throw InternalEngineError{ "Failed to compile VS_FittedRoundDot" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_fitted_round_dot.ps", ShaderStage::Pixel, U"PS_FittedRoundDot"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_FittedRoundDot" };
+		}
+
 		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_pattern_polka_dot.ps", ShaderStage::Pixel, U"PS_PatternPolkaDot"))
 		{
 			throw InternalEngineError{ "Failed to compile a engine shader" };
@@ -241,6 +251,7 @@ namespace s3d
 			m_vertexShaders << HLSL{ U"engine/shader/d3d11/fullscreen_triangle.vs" };
 			m_vertexShaders << HLSL{ U"engine/shader/d3d11/2d.vs" };
 			m_vertexShaders << HLSL{ U"engine/shader/d3d11/2d_pattern.vs" };
+			m_vertexShaders << HLSL{ U"engine/shader/d3d11/2d_fitted_round_dot.vs" };
 			m_vertexShaders << HLSL{ U"engine/shader/d3d11/texture_processing.vs" };
 
 			if (not m_vertexShaders.all([](const auto& vs) { return static_cast<bool>(vs); })) // もしロードに失敗したシェーダがあれば
@@ -275,6 +286,7 @@ namespace s3d
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_ripple.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_weave.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_truchet.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_fitted_round_dot.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/texture_processing_resample.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/texture_processing_resample_region.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/texture_processing_downsample.ps" };

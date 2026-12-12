@@ -57,6 +57,10 @@ namespace s3d
 
 		static constexpr Parameters DashDot{ LinePattern::DashDot, LineCap::Square, 0.0 };
 
+		/// @brief 線幅を直径とする丸い点線です。
+		/// @remark 直線と開いた折れ線・曲線では、位相 0 のときに両端に点の中心が来るよう間隔を調整します。
+		/// 線幅より短い場合は中央に 1 点を置きます。長さ 0 の折れ線・曲線は描画されません。
+		/// 位相を 2 増やすと 1 周期進みます。
 		static constexpr Parameters RoundDot{ LinePattern::RoundDot, LineCap::Square, 0.0 };
 
 		static constexpr Parameters DottedFlat{ LinePattern::Dotted, LineCap::Flat, 0.0 };
@@ -67,6 +71,7 @@ namespace s3d
 
 		static constexpr Parameters DashDotFlat{ LinePattern::DashDot, LineCap::Flat, 0.0 };
 
+		/// @brief 直線と開いた折れ線・曲線で、点の中心間隔を線幅の 2 倍に保ち、両端で切り取る丸い点線です。
 		static constexpr Parameters RoundDotFlat{ LinePattern::RoundDot, LineCap::Flat, 0.0 };
 
 	};

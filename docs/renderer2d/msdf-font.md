@@ -7,12 +7,17 @@ encodes a `16`-texel distance range (`MSDF_PixelRange`), matched by
 
 ## Derivatives, `g_sdfParam`, and color composition
 
-- **Non-square atlas footprint (`MSDF_Init`)**: Reads bound atlas size `T` and
-  `F = fwidth(uv)`, computing `coverageScale = sum(8 / (T * F))`—the exact
-  component-wise reduction of `(16 / T) * (0.5 / F)` across rectangular /
-  non-power-of-two atlases, rotation, and nonuniform scale—plus
-  `invTextureSize = 1 / T` (`Glow` skips `MSDF_Init` and samples alpha rather
-  than the RGB median).
+- For atlas size `T` and `F = fwidth(uv)`, `MSDF_Init` uses
+  `s = max(1, sum(8 / (T * F)))`. Pairing dimensions with derivatives handles
+  rectangular and non-power-of-two atlases under rotation and nonuniform
+  scaling. The one-pixel lower bound keeps atlas padding with RGB median
+  zero transparent under strong minification. `Glow` uses atlas alpha independently.
+- The outer threshold must leave half a screen pixel for antialiasing before
+  the encoded distance bottoms out. For a sampled RGB median `d`, capping
+  coverage at `d * s` is equivalent to raising the threshold to at least
+  `0.5 / s` without another division. This applies to the outline and its
+  shifted shadow, including `Print` before the square root. Increasing glyph
+  padding cannot extend the encoded range of ±8 texels.
 - **Parameter packing**
   ([TextStyle.ipp](../../Siv3D/include/Siv3D/detail/TextStyle.ipp) -> `g_sdfParam`):
   - `Outline` / `OutlineShadow` (`xy`): `textThreshold`, `outlineThreshold`
@@ -22,11 +27,14 @@ encodes a `16`-texel distance range (`MSDF_PixelRange`), matched by
   - `Glow` (`x`): `glowExponent` (reciprocal of scaled glow parameter).
   - `Print`: Dedicated outline/shadow constants and `sqrt`-alpha grayscale
     composition (ignores style colors and `ColorAdd`).
-- **Color composition**: VS applies `ColorMul` to fill color; `Outline`,
-  `Shadow`, and `OutlineShadow` PS multiply `g_sdfOutlineColorPMA` /
-  `g_sdfShadowColorPMA` by `(r*a, g*a, b*a, a)` from straight
-  `g_patternBackgroundColorMul`, composite fill and decoration, and apply
-  `ColorAdd` once.
+- [CFont.cpp](../../Siv3D/src/Siv3D/Font/CFont.cpp) scopes the scaled parameters
+  to the fallback glyph when MSDF base sizes differ. A shader binding alone
+  cannot restore them, even if both fonts use the same pixel shader.
+- Both outline shaders assign the fill its full coverage and the outline
+  only the remaining coverage. Multiplying both by outer coverage would
+  darken antialiased edges at zero width. The VS applies `ColorMul` to the
+  fill. The PS premultiplies `g_patternBackgroundColorMul` to tint the PMA
+  style colors and applies `ColorAdd` once to the composite.
 
 ## Vendored `msdfgen` and validation
 

@@ -23,6 +23,8 @@ namespace s3d
 
 		VertexShader::IDType vsPattern;
 
+		VertexShader::IDType vsFittedRoundDot;
+
 		PixelShader::IDType psShape;
 
 		PixelShader::IDType psTexture;
@@ -36,6 +38,8 @@ namespace s3d
 		PixelShader::IDType psLineDashDot;
 
 		PixelShader::IDType psLineRoundDot;
+
+		PixelShader::IDType psFittedRoundDot;
 
 		PixelShader::IDType psPatternPolkaDot;
 
@@ -67,6 +71,7 @@ namespace s3d
 			}
 			vsShape = engineShader.getVS(EngineVS::Shape2D).id();
 			vsPattern = engineShader.getVS(EngineVS::Pattern2D).id();
+			vsFittedRoundDot = engineShader.getVS(EngineVS::FittedRoundDot).id();
 			psShape = engineShader.getPS(EnginePS::Shape2D).id();
 			psTexture = engineShader.getPS(EnginePS::Texture2D).id();
 			psLineDot = engineShader.getPS(EnginePS::LineDot).id();
@@ -74,6 +79,7 @@ namespace s3d
 			psLineLongDash = engineShader.getPS(EnginePS::LineLongDash).id();
 			psLineDashDot = engineShader.getPS(EnginePS::LineDashDot).id();
 			psLineRoundDot = engineShader.getPS(EnginePS::LineRoundDot).id();
+			psFittedRoundDot = engineShader.getPS(EnginePS::FittedRoundDot).id();
 			psPatternPolkaDot = engineShader.getPS(EnginePS::PatternPolkaDot).id();
 			psPatternStripe = engineShader.getPS(EnginePS::PatternStripe).id();
 			psPatternGrid = engineShader.getPS(EnginePS::PatternGrid).id();
@@ -94,7 +100,7 @@ namespace s3d
 			return (std::find(standardPS.begin(), standardPS.end(), id) != standardPS.end());
 		}
 
-		std::array<PixelShader::IDType, (static_cast<size_t>(EnginePS::PatternTruchet) + 1)> standardPS{};
+		std::array<PixelShader::IDType, static_cast<size_t>(EnginePS::ProcessingResample)> standardPS{};
 
 		[[nodiscard]]
 		PixelShader::IDType getPatternShader(const PatternType pattern) const noexcept

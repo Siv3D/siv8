@@ -21,6 +21,7 @@ namespace s3d
 		FullScreenTriangle,
 		Shape2D,
 		Pattern2D,
+		FittedRoundDot,
 		TextureProcessing,
 	};
 
@@ -51,6 +52,7 @@ namespace s3d
 		PatternRipple,
 		PatternWeave,
 		PatternTruchet,
+		FittedRoundDot,
 		ProcessingResample,
 		ProcessingResampleRegion,
 		ProcessingDownsample,

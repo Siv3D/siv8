@@ -6,7 +6,7 @@
 
 ## 候補一覧と現在の判断
 
-DXBC の approximate instruction `slots`（`vs_4_0` / `ps_4_0`, `OptimizationLevel3 | WarningsAreErrors`, `d3dcompiler_47.dll`）と Metal AIR（`metal -O3 -S -emit-llvm`）の命令削減は相互換算できず、最終 GPU 実行時間の改善率を直接意味しない。
+表の命令数は各候補を評価した時点の差分で、後続の画質改善は含まない。DXBC の approximate instruction `slots`（`vs_4_0` / `ps_4_0`, `OptimizationLevel3 | WarningsAreErrors`, `d3dcompiler_47.dll`）と Metal AIR（`metal -O3 -S -emit-llvm`）の命令削減は相互換算できず、最終 GPU 実行時間の改善率を直接意味しない。
 
 | 状態 | 候補 | Metal AIR / D3D11 DXBC での変化と判断理由 |
 | --- | --- | --- |
@@ -22,18 +22,17 @@ DXBC の approximate instruction `slots`（`vs_4_0` / `ps_4_0`, `OptimizationLev
 
 ## バックエンド・起動時の独立検討項目
 
-- **Windows 通常起動時の HLSL 再コンパイル解除**:
+- **Windows 通常起動時の HLSL 再コンパイル解除は安定後まで保留**。
   [CEngineShader_D3D11.cpp](../../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/EngineShader/D3D11/CEngineShader_D3D11.cpp)
-  の `init()` は現在 `#if 1` で全 30 エントリーポイントを起動時にソースから再コンパイル・保存している。単に `#if 0` にすると HLSL 更新時の配布バイナリ更新漏れを招くため、エントリーポイント一覧の一元化と明示的な再生成/検証手順を同時に整える。
+  の `init()` では変更の多い開発期間中、全エントリーポイントを起動時に再コンパイルして保存する。安定後にコンパイル済みバイナリへ移行する際は、エントリーポイント一覧の一元化と明示的な再生成・検証手順を同時に整える。
 - **Metal 固有候補**:
   - `VS_Shape` / `VS_Pattern` 頂点配列の `constant VSInput*` -> `const device VSInput*` は予備計測で有意差なし（定数バッファは変更しない）。
   - `half` 限定利用は画面転送の `texture2d<half>`・出力色から検討し、UV・位置・微分・MSDF 距離・Truchet hash 入力は `float` を維持する。
   - [MetalRenderPipelineState.mm](../../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/Renderer/Metal/RenderPipelineState/MetalRenderPipelineState.mm) のキャッシュミス同期 PSO 生成は、まず頻出組み合わせの事前生成を計測し、不足時に Binary Archive を検討する。
 
-## 混同しない別判断（非優先・仕様変更扱い）
+## 別途適用した画質改善と既存の最適化
 
-- **PolkaDot の中心対称 quad 微分**: `length(repeat)` の微分は中心を囲む対称 `2x2` quad で `fw = 0` になり得るが、`length(fwidth(uv))` への置換は見え方を変えるため局所最適化には混ぜない（無根拠な epsilon も足さない）。
-- **MSDF 強縮小時の下限**: `msdfgen` 参照実装の screen pixel range `>= 1` 下限は AA 方針の設計判断として別途画像比較する（`MSDF_PixelRange = 16` 自体は生成側と対の定数であり変更不可；通常/Outline の sample は既に 1 回、Shadow/Print は別 UV のため 2 回）。
+- 水玉の連続 UV 微分、細線の被覆率、異方縮小および Truchet のハッシュは [Pattern](../patterns.md)、縮小時の下限と輪郭の合成は [MSDF](../msdf-font.md)、丸い点線の配置は [Styled curve and path drawing](../../geometry2d/dashed-drawing.md) に記載する。
 - **既に最適化済みの箇所**: `Wave` の `sin`/`cos` は DXBC で既に単一 `sincos` 命令、`Pattern_Skew` の定数三角関数は定数畳み込み済み、基本 Shape/Texture PS（`2` / `4` slots）は mega-shader 化せず維持、全画面表示は既に 3 頂点 fullscreen triangle（sample 1 回）。
 
 ## 検証原則

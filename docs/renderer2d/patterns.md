@@ -67,6 +67,30 @@ multiplying by interpolated alpha would misweight unequal alphas), then call
 `s3d_applyColorAdd` **once** after mixing (`A(C) = C + ColorAdd * C.a` is linear,
 so `mix(A(P), A(B), t) == A(mix(P, B, t))`).
 
+## Coverage and filtering
+
+`Stripe`, `Grid`, `Wave`, `Weave`, `Ripple`, and `Truchet` share a one-dimensional
+box filter for periodic bands. In units of one period, let `w` be the band width,
+`d` twice the distance to the nearest centerline, and `f` the pixel footprint.
+For `0 < f <= 1` the overlap fraction is a linear ramp centered at `d = w`.
+Its upper bound is `min(1, w / f)` and its lower bound is
+`max(0, 1 - (1 - w) / f)` because neither the ink nor the gap can contribute
+more than its own width. Moving the threshold inward for antialiasing made
+one-pixel lines nearly disappear when centered on pixel boundaries.
+
+Footprints above one period use the mean band fraction. Curvature, shear,
+overlapping arcs and crossings are approximate. `Grid` and `Weave` retain the
+maximum of the two band coverages at crossings. For `Checker` and the
+crossing parity in `Weave`, integrate each axis over its own footprint. Using
+the larger footprint for both can erase vertical stripes on a Y-only reduction.
+
+`PolkaDot` and `Halftone` differentiate continuous UVs. A symmetric 2×2 fragment
+quad can sample four equal distances, and the Halftone radius can change
+between cells. The footprint is `sqrt(dot(dx, dx) + dot(dy, dy))`, where
+`dx` and `dy` are the screen derivatives of UV. Rotating the lattice leaves
+this norm unchanged. The shared filter fades dots smaller than the footprint
+so that a zero radius gives zero coverage even at a pixel center.
+
 ## Motif-specific math and invariants
 
 ### Halftone
@@ -81,10 +105,7 @@ circular (dots centered beyond `start` can extend across the `start` line).
 CPU packs `q = Rotate(-a) * (pos - origin) / P + (0.5, 0.5)` (`cellCenter = floor(q) + 0.5`,
 `repeat = 2 * (q - cellCenter)` in `[-1, 1]`) and transforms `g = d / dot(d, d)`
 into lattice gradient `gx = P * (c*g.x + s*g.y)`, `gy = P * (-s*g.x + c*g.y)`,
-`bias = dot(origin - start, g) - 0.5 * (gx + gy)`. PS filters continuous `q`
-(`fw = length(fwidth(q))` in doubled coordinates) via
-`coverage = (1 - smoothstep(r - fw, r + fw, length(repeat))) * clamp(r / fw, 0, 1)`,
-fading subpixel dots so `radius == 0` yields exact `0` coverage even at dot centers.
+`bias = dot(origin - start, g) - 0.5 * (gx + gy)`.
 
 ### Wave
 
@@ -123,13 +144,26 @@ centers **before** taking a single `sqrt` and `abs(d - 0.5)` (valid because the
 two radius-`0.5` disks are disjoint: for `a <= b < 0.5`, `a + b >= sqrt(2) > 1`
 implies `0.5 - a < b - 0.5`), filtered with `length(fwidth(uv))`.
 
-**Deterministic random layout**: Hashes IEEE-754 binary32 bits of half-integer
-centers `key = bitcast_uint2(floor(uv) + 0.5f)` (unifying `+0.0` and `-0.0`
-without signed-int float casts):
+**Deterministic random layout** uses IEEE-754 binary32 bits of half-integer
+cell centers, unifying `+0.0` and `-0.0` without signed float-to-int casts.
+Opposite cells differ only in their two sign bits. Odd multiplication
+preserves each bit-31 difference, so XOR alone forced 180° symmetry for
+every seed. Folding the Y sign into its low bit before multiplication breaks
+that symmetry. For existing seeds, only `Random` tiles with negative local
+row indices can change orientation. The origin, angle, and nonnegative rows
+keep their existing interpretation.
+
+The fixed vectors in `Pattern.truchet_packing` use this unsigned 32-bit sequence.
 
 ```text
+key = bitcast_uint2(floor(uv) + 0.5f)
+key.y ^= key.y >> 31
 h = (key.x * 0x9E3779B9u) ^ (key.y * 0x85EBCA6Bu) ^ seed
-h ^= h >> 16; h *= 0x7FEB352Du; h ^= h >> 15; h *= 0x846CA68Bu; h ^= h >> 16
+h ^= h >> 16
+h *= 0x7FEB352Du
+h ^= h >> 15
+h *= 0x846CA68Bu
+h ^= h >> 16
 flip = (h & 1u) != 0
 ```
 
@@ -143,7 +177,8 @@ render-state equality checks.
 `2d.metal` and `2d.hlsl` must stay synchronized with `PSEffectConstants2D` and
 the loader order in
 [IEngineShader.hpp](../../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp)
-(`Halftone` follows `FontPrint`, then `Wave`, `Ripple`, `Weave`, `Truchet`).
+(`Halftone` follows `FontPrint`, then `Wave`, `Ripple`, `Weave`, `Truchet`,
+and `FittedRoundDot` before texture processing).
 After HLSL edits, regenerate tracked `.vs`/`.ps` bytecode assets on Windows via
 the startup compilation block in
 [CEngineShader_D3D11.cpp](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/EngineShader/D3D11/CEngineShader_D3D11.cpp)
@@ -152,11 +187,17 @@ offsets).
 
 ## Validation
 
-[Test_Pattern.cpp](../../Test/Test_Pattern.cpp) validates CPU packing, field/hash
-vectors, 64-byte `extraParams` state transitions, PMA + `ColorAdd` composition,
-all 20 pattern shape entry points, transforms, viewports, split-geometry
-continuity (allowing `1/255` RGB at AA edge pixels on D3D11 `Halftone` split
-geometry for ULP interpolation differences), and custom VS/PS pairing:
+[Test_Pattern.cpp](../../Test/Test_Pattern.cpp) covers CPU packing, field and
+hash vectors, 64-byte state transitions, PMA and `ColorAdd` composition,
+shape entry points, transforms, clipping and custom shader pairing. It uses
+a double-precision integral independent of the shader ramp for band coverage.
+
+For split geometry, interpolation rounding can change a filtered edge by
+one RGB level. The `Grid`, `Ripple` and `Truchet` tests use power-of-two
+triangle widths for byte-exact comparisons. With irregular widths they
+allow this difference only at opaque intermediate grayscale pixels.
+Repeated frames and draw counts still match exactly. `Halftone` also allows
+one RGB level at antialiased edges on D3D11.
 
 ```sh
 ./macOS/run-tests.sh '--test-case=Pattern*'

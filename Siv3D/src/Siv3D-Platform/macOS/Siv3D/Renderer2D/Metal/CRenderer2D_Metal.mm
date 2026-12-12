@@ -143,10 +143,8 @@ namespace s3d
 
 	void CRenderer2D_Metal::addLine(const LineStyle& style, const Float2& start, const Float2& end, float thickness, const Float4(&colors)[2])
 	{
-		if (const auto indexCount = Vertex2DBuilder::BuildLine(std::bind_front(&CRenderer2D_Metal::createBuffer, this), style, start, end, thickness, colors, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitStyledLine(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, style);
-		}
+		Renderer2DDrawSubmission::AddStyledLine(m_commandManager, m_engineShader, m_currentCustomShader,
+			std::bind_front(&CRenderer2D_Metal::createBuffer, this), style, start, end, thickness, colors);
 	}
 
 	////////////////////////////////////////////////////////////////

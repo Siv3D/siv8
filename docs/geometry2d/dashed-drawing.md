@@ -10,17 +10,28 @@ accept [LineStyle.hpp](../../Siv3D/include/Siv3D/LineStyle.hpp) as their first
 | `Dashed` | `2.4 / 1.6` | `4` |
 | `LongDash` | `7 / 3` | `10` |
 | `DashDot` | `6 / 1.5 / 1 / 1.5` | `10` |
-| `RoundDot` | Diameter `1`, center spacing `2` | `2` |
+| `RoundDot` | Diameter `1`, nominal center spacing `2` | `2` |
 
 - **Coordinates & phase**: Distances are measured in source coordinates (on the
   adaptively sampled polyline for curves) before `Local * Camera` transforms.
   Positive `dotOffset` advances the pattern and wraps modulo period.
-- **Open caps vs. closed seams**: On patterned open paths, `Flat` clips at the
-  endpoints; `Square` and `Round` extend the **entire path** by `width / 2`
-  (anchoring phase at the extended start rather than rounding each dash; open
-  non-`Flat` `RoundDot` slightly adjusts pitch like `Line`). Closed paths ignore
-  caps, merge visible stroked runs across the seam, and keep whole `RoundDot`s
-  within one cycle (seam spacing can differ from regular pitch).
+- **Caps and seams**: On patterned open paths, `Flat` clips at the endpoints.
+  `Square` and `Round` extend the **entire path** by half the stroke width and
+  anchor the dash pattern at the extended start. Closed paths ignore caps,
+  merge visible stroked runs across the seam, and keep whole `RoundDot`s within
+  one cycle (seam spacing can differ from regular pitch).
+- **Open non-`Flat` round dots**: At zero phase, a path of length `L >= w`
+  places full dots of diameter `w` at both endpoints. The pitch is
+  `L / round(L / (2w))`. A shorter path with positive length centers a single
+  dot at its midpoint with pitch `2w`. Each unit of `dotOffset` moves the
+  centers by half the pitch, so shifted dots can be clipped by the extended
+  ends. The dot count changes discretely as the path grows. Use `RoundDotFlat`
+  for fixed spacing during animation. The built-in `Line` shader and sampled
+  paths share this placement rule. The built-in `Line` path uses one quad,
+  including for gradients. Its dedicated vertex shader unpacks the side and
+  pitch-to-diameter ratio from the signed V coordinate. Selecting a custom
+  vertex or pixel shader on a straight line preserves the original UV range
+  and spacing behavior, which can stretch or compress the dots.
 - **Piece budget**: Paths/arcs/frames enforce a **`4096`-piece limit** before
   closed-seam merging; exceeding it draws nothing rather than a truncated prefix.
 

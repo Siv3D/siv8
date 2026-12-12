@@ -20,6 +20,7 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 	{
 		{ &Renderer2DEngineShaders::vsShape, EngineVS::Shape2D },
 		{ &Renderer2DEngineShaders::vsPattern, EngineVS::Pattern2D },
+		{ &Renderer2DEngineShaders::vsFittedRoundDot, EngineVS::FittedRoundDot },
 	};
 	for (const auto& [member, type] : vertexShaders)
 	{
@@ -37,6 +38,7 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::psLineLongDash, EnginePS::LineLongDash },
 		{ &Renderer2DEngineShaders::psLineDashDot, EnginePS::LineDashDot },
 		{ &Renderer2DEngineShaders::psLineRoundDot, EnginePS::LineRoundDot },
+		{ &Renderer2DEngineShaders::psFittedRoundDot, EnginePS::FittedRoundDot },
 		{ &Renderer2DEngineShaders::psPatternPolkaDot, EnginePS::PatternPolkaDot },
 		{ &Renderer2DEngineShaders::psPatternStripe, EnginePS::PatternStripe },
 		{ &Renderer2DEngineShaders::psPatternGrid, EnginePS::PatternGrid },
@@ -54,6 +56,7 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		CAPTURE(static_cast<int32>(type));
 		REQUIRE(engine.getPS(type));
 		CHECK((shaders.*member) == engine.getPS(type).id());
+		CHECK(shaders.isStandardPS(engine.getPS(type).id()));
 	}
 }
 

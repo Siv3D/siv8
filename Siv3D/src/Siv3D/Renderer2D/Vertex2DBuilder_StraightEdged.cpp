@@ -13,6 +13,7 @@
 # include <limits>
 # include <type_traits>
 # include "Vertex2DBuilder.hpp"
+# include <Siv3D/Geometry2D/DashPattern.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/FloatQuad.hpp>
 
@@ -303,7 +304,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		Vertex2D::IndexType BuildLine(const BufferCreatorFunc& bufferCreator, const LineStyle& style, const Float2& start, const Float2& end, const float thickness, const Float4(&colors)[2], const float scale)
+		Vertex2D::IndexType BuildLine(const BufferCreatorFunc& bufferCreator, const LineStyle& style, const Float2& start, const Float2& end, const float thickness, const Float4(&colors)[2], const float scale, const bool fittedRoundDot)
 		{
 			if (style.type == LinePattern::Solid)
 			{
@@ -321,34 +322,55 @@ namespace s3d
 
 			const float halfThickness = (thickness * 0.5f);
 			const float length = (end - start).length();
-			float uMax = (length / thickness);
-			const float uOffset = -static_cast<float>(style.dotOffset);
-			const Float2 line = (length ? ((end - start) / length) : Float2{ 1, 0 });
-			const Float2 vNormal{ (-line.y * halfThickness), (line.x * halfThickness) };
-
-			if (style.cap == LineCap::Flat)
+			float u0, u1;
+			float v0 = 1.0f, v1 = 0.0f;
+			if (fittedRoundDot)
 			{
-				pVertex[0].set((start + vNormal), Float2{ uOffset, 1 }, colors[0]);
-				pVertex[1].set((start - vNormal), Float2{ uOffset, 0 }, colors[0]);
-				pVertex[2].set((end + vNormal), Float2{ (uOffset + uMax), 1 }, colors[1]);
-				pVertex[3].set((end - vNormal), Float2{ (uOffset + uMax), 0 }, colors[1]);
+				// One quad for any length. U counts periods, V carries the side and pitch/diameter.
+				const double span = (static_cast<double>(length) / thickness);
+				const double offset = ((std::abs(style.dotOffset) < 2.0) ? style.dotOffset : std::fmod(style.dotOffset, 2.0));
+				const double phase = (0.5 - offset * 0.5);
+				const double intervals = detail::DashPattern::GetOpenRoundDotIntervals(span);
+				// A single centered dot spans half the extended line on each side of its center.
+				const double margin = (intervals ? (0.5 * intervals / span) : (0.25 * (span + 1.0)));
+				u0 = static_cast<float>(phase - margin);
+				u1 = static_cast<float>(phase + intervals + margin);
+				v0 = static_cast<float>(intervals ? (span / intervals) : 2.0);
+				v1 = -v0;
 			}
 			else
 			{
-				const Float2 lineHalf{ line * halfThickness };
-				const Float2 start2 = (start - lineHalf);
-				const Float2 end2 = (end + lineHalf);
-
-				if (style.type == LinePattern::RoundDot)
+				u0 = -static_cast<float>(style.dotOffset);
+				float uMax = (length / thickness);
+				if (style.cap == LineCap::Flat)
 				{
-					uMax = std::ceil(uMax / 2.0f) * 2.0f;
+					u1 = (u0 + uMax);
 				}
-
-				pVertex[0].set((start2 + vNormal), Float2{ uOffset, 1 }, colors[0]);
-				pVertex[1].set((start2 - vNormal), Float2{ uOffset, 0 }, colors[0]);
-				pVertex[2].set((end2 + vNormal), Float2{ ((uOffset + uMax) + 1.0f), 1}, colors[1]);
-				pVertex[3].set((end2 - vNormal), Float2{ ((uOffset + uMax) + 1.0f), 0 }, colors[1]);
+				else
+				{
+					// Preserve the original UV contract for custom shaders.
+					if (style.type == LinePattern::RoundDot)
+					{
+						uMax = std::ceil(uMax / 2.0f) * 2.0f;
+					}
+					u1 = ((u0 + uMax) + 1.0f);
+				}
 			}
+
+			const Float2 line = (length ? ((end - start) / length) : Float2{ 1, 0 });
+			const Float2 vNormal{ (-line.y * halfThickness), (line.x * halfThickness) };
+			Float2 a = start, b = end;
+			if (style.cap != LineCap::Flat)
+			{
+				const Float2 lineHalf{ line * halfThickness };
+				a -= lineHalf;
+				b += lineHalf;
+			}
+
+			pVertex[0].set((a + vNormal), u0, v0, colors[0]);
+			pVertex[1].set((a - vNormal), u0, v1, colors[0]);
+			pVertex[2].set((b + vNormal), u1, v0, colors[1]);
+			pVertex[3].set((b - vNormal), u1, v1, colors[1]);
 
 			for (Vertex2D::IndexType i = 0; i < IndexCount; ++i)
 			{

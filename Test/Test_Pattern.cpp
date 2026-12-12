@@ -11,8 +11,9 @@
 
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommon.hpp"
-# include <cstddef>
+# include <algorithm>
 # include <bit>
+# include <cstddef>
 
 TEST_CASE("PatternParameters.packing")
 {
@@ -152,7 +153,7 @@ namespace
 	uint32 TruchetReferenceHash(const int32 x, const int32 y, const uint32 seed)
 	{
 		const uint32 kx = std::bit_cast<uint32>(static_cast<float>(x) + 0.5f);
-		const uint32 ky = std::bit_cast<uint32>(static_cast<float>(y) + 0.5f);
+		const uint32 ky = (std::bit_cast<uint32>(static_cast<float>(y) + 0.5f) ^ static_cast<uint32>(y < 0));
 		uint32 h = ((kx * 0x9E3779B9u) ^ (ky * 0x85EBCA6Bu) ^ seed);
 		h ^= (h >> 16);
 		h *= 0x7FEB352Du;
@@ -202,10 +203,11 @@ TEST_CASE("Pattern.truchet_packing")
 
 	// Fixed unsigned-32-bit port vectors: coordinate keys are IEEE-754 cell centers.
 	CHECK(TruchetReferenceHash(0, 0, 0) == 0x5FB971A6u);
+	CHECK(TruchetReferenceHash(-1, -1, 0) == 0xC72FDFB5u);
 	CHECK(TruchetReferenceHash(1, 0, 0) == 0xAECF142Du);
 	CHECK(TruchetReferenceHash(-1, 0, 0) == 0x639B032Bu);
 	CHECK(TruchetReferenceHash(-3, 2, 1) == 0x40F4689Fu);
-	CHECK(TruchetReferenceHash(17, -9, 0x10000u) == 0x60836BC3u);
+	CHECK(TruchetReferenceHash(17, -9, 0x10000u) == 0xF5511A92u);
 	CHECK(TruchetReferenceHash(0, 0, 0x80000000u) == 0x639B032Bu);
 	CHECK(TruchetReferenceHash(3, 7, 0xFFFFFFFFu) == 0x2263AF31u);
 }
@@ -377,6 +379,18 @@ namespace
 		FrameMetrics metrics;
 	};
 
+	// Integrate the rectangle wave in drawing units, independently of the shader's ramp.
+	double BandCoverage(const double distance, const double pitch, const double width, const double footprint)
+	{
+		const auto integral = [=](const double x)
+		{
+			const double t = (x + width * 0.5);
+			const double periods = std::floor(t / pitch);
+			return (periods * width + Min(t - periods * pitch, width));
+		};
+		return ((integral(distance + footprint * 0.5) - integral(distance - footprint * 0.5)) / footprint);
+	}
+
 	template <class Draw>
 	PatternFrame CapturePatternDraw(Draw&& draw)
 	{
@@ -455,6 +469,177 @@ namespace
 		CHECK(blackCount > 20);
 		CHECK(mismatches == 0);
 	}
+
+	// Different triangle widths can move the interpolated position across an RGBA8
+	// rounding boundary. Only opaque, antialiased grayscale edges may differ.
+	bool SameFilteredEdge(const Color a, const Color b)
+	{
+		const auto isEdge = [](const Color c)
+		{
+			return ((c.a == 255) && (0 < c.r) && (c.r < 255) && (c.r == c.g) && (c.g == c.b));
+		};
+		return ((a == b) || (isEdge(a) && isEdge(b) && (Abs(int32(a.r) - int32(b.r)) == 1)));
+	}
+
+	void CheckBandState(const PatternParameters& p, const PatternParameters& other)
+	{
+		// Power-of-two triangle widths also allow a byte-exact check against a single rectangle.
+		for (const bool exact : { true, false })
+		{
+			const int32 w = (exact ? 64 : 40);
+			const int32 split = (exact ? (w / 2) : w);
+			const int32 change = (10 + 2 * split);
+			const int32 end = (change + 3 * w);
+			CAPTURE(w, split);
+			const auto draw = [&]
+			{
+				RectF{ 10, 10, split, 64 }.draw(p);
+				RectF{ 10 + split, 10, split, 64 }.draw(p);
+				RectF{ change, 10, w, 64 }.draw(other);
+				RectF{ change + w, 10, w, 64 }.draw(Pattern::Wave{});
+				RectF{ change + 2 * w, 10, w, 64 }.draw(p);
+			};
+			const auto expected = CapturePatternDraw(draw);
+			CHECK(expected.metrics.drawCalls == 4);
+			for (int32 frame = 0; frame < 2; ++frame)
+			{
+				const auto actual = CapturePatternDraw(draw);
+				CHECK(actual.image == expected.image);
+				CHECK(actual.metrics.drawCalls == expected.metrics.drawCalls);
+			}
+			const auto uninterrupted = CapturePatternDraw([&] { RectF{ 10, 10, end - 10, 64 }.draw(p); });
+			int32 differences = 0, mismatches = 0;
+			for (int32 y = 10; y < 74; ++y)
+			{
+				for (int32 x = 10; x < end; ++x)
+				{
+					const Color a = expected.image[y][x], b = uninterrupted.image[y][x];
+					if ((x < change) || (end - w <= x))
+					{
+						mismatches += (exact ? (a != b) : !SameFilteredEdge(a, b));
+					}
+					else if (x < change + w)
+					{
+						differences += (a != b);
+					}
+				}
+			}
+			CHECK(mismatches == 0);
+			CHECK(differences > 100);
+		}
+	}
+}
+
+TEST_CASE("Pattern.band_coverage")
+{
+	constexpr std::array widths{ 0.0, 0.5, 1.0, 2.0, 15.5, 16.0 };
+	const auto frame = CapturePatternDraw([&]
+	{
+		for (int32 column = 0; column < 4; ++column)
+		{
+			const double phase = (column * 0.25);
+			const Vec2 offset{ phase / 16, phase / 16 };
+			const Vec2 origin{ 8 + phase, 8 + phase };
+			int32 y = 16;
+			for (const double width : widths)
+			{
+				const Transformer2D transform{ Mat3x2::Translate(16 + 96 * column, y) };
+				RectF{ 0, 0, 16, 16 }.draw(Pattern::Stripe{ .scale = 16, .thicknessScale = width / 8, .offset = offset });
+				RectF{ 16, 0, 16, 16 }.draw(Pattern::Wave{ .pitch = 16, .thickness = width, .amplitude = 0, .origin = origin });
+				RectF{ 32, 0, 16, 16 }.draw(Pattern::Grid{ .scale = 16, .thicknessScale = width / 8, .offset = offset });
+				RectF{ 48, 0, 16, 16 }.draw(Pattern::Weave{ .pitch = 16, .thickness = width, .gap = 0, .origin = origin });
+				RectF{ 64, 0, 16, 16 }.draw(Pattern::Ripple{ .pitch = 16, .thickness = width,
+					.center = { 64, 0.5 }, .radiusOffset = origin.x });
+				y += 16;
+			}
+		}
+		// More than one period per pixel falls back to the mean coverage.
+		RectF{ 16, 128, 32, 16 }.draw(Pattern::Stripe{ .scale = 0.75, .thicknessScale = 0.5 });
+	});
+	for (int32 column = 0; column < 4; ++column)
+	{
+		const int32 x = (16 + 96 * column);
+		const double center = (8 + column * 0.25);
+		int32 y = 16;
+		for (const double width : widths)
+		{
+			INFO(column);
+			INFO(width);
+			int32 maxError = 0, sum = 0;
+			const auto compare = [&](const Color color, const double coverage)
+			{
+				maxError = Max(maxError, Abs(int32(color.r) - static_cast<int32>(std::lround(255 * coverage))));
+			};
+			for (int32 i = 0; i < 16; ++i)
+			{
+				const double distance = (i + 0.5 - center);
+				const double band = BandCoverage(distance, 16, width, 1);
+				const double grid = Max(band, BandCoverage(0.5 - center, 16, width, 1));
+				compare(frame.image[y][x + i], band);
+				compare(frame.image[y + i][x + 16], band);
+				compare(frame.image[y][x + 32 + i], grid);
+				compare(frame.image[y][x + 48 + i], grid);
+				compare(frame.image[y][x + 64 + i], BandCoverage(distance, 16, width, std::sqrt(2.0)));
+				sum += frame.image[y][x + i].r;
+			}
+			CHECK(maxError <= 1);
+			// Only the two boundary pixels can contribute a half-level rounding error each.
+			CHECK(Abs(sum - 255 * width) <= 1);
+			y += 16;
+		}
+	}
+	for (int32 x = 16; x < 48; ++x)
+	{
+		CHECK(Abs(int32(frame.image[132][x].r) - 64) <= 1);
+	}
+}
+
+TEST_CASE("Pattern.checker_and_polka_dot_filtering")
+{
+	const auto frame = CapturePatternDraw([&]
+	{
+		// Only the axis with zero intensity is minified.
+		{
+			const Transformer2D transform{ Mat3x2::Scale(1, 1.0 / 32) };
+			RectF{ 0, 0, 96, 512 }.draw(Pattern::Checker{ .horizontalIntensity = 0 });
+		}
+		{
+			const Transformer2D transform{ Mat3x2::Scale(1.0 / 32, 1) };
+			RectF{ 0, 16, 512, 96 }.draw(Pattern::Checker{ .verticalIntensity = 0 });
+		}
+		RectF{ 32, 32, 16, 16 }.draw(Pattern::PolkaDot{ .scale = 16, .radiusScale = 0,
+			.offset = { 0.5 / 16, 0.5 / 16 } });
+		RectF{ 48, 32, 16, 16 }.draw(Pattern::PolkaDot{ .scale = 16, .radiusScale = 0.125,
+			.offset = { 1.0 / 16, 1.0 / 16 } });
+		for (const int32 x : { 120, 152 })
+		{
+			RectF{ x - 8, 40, 16, 16 }.draw(Pattern::Halftone{
+				.pitch = 24, .minRadius = 4, .maxRadius = 4, .angle = (x == 120 ? 0_deg : 45_deg),
+				.origin = { x, 48 } });
+		}
+	});
+	for (int32 i = 0; i < 96; ++i)
+	{
+		CHECK(frame.image[8][i] == ((i / 16) % 2 ? Palette::Black : Palette::White));
+		CHECK(frame.image[16 + i][8] == ((i / 16) % 2 ? Palette::White : Palette::Black));
+	}
+	CHECK(frame.image[40][40] == Palette::Black);
+	// Rotating the lattice about a dot must not broaden its antialiasing.
+	for (int32 y = 40; y < 56; ++y)
+	{
+		for (int32 x = 112; x < 128; ++x)
+		{
+			CHECK(Abs(int32(frame.image[y][x].r) - int32(frame.image[y][x + 32].r)) <= 1);
+		}
+	}
+	// All four samples lie on the same circle. Its radius equals the filter half-width.
+	for (const int32 y : { 40, 41 })
+	{
+		for (const int32 x : { 56, 57 })
+		{
+			CHECK(Abs(int32(frame.image[y][x].r) - 128) <= 1);
+		}
+	}
 }
 
 TEST_CASE("Pattern.truchet_rendering")
@@ -474,6 +659,12 @@ TEST_CASE("Pattern.truchet_rendering")
 		if (variation == 6) { p.thickness = 0; }
 		if (variation == 7) { p.thickness = p.pitch; }
 		const auto frame = CapturePatternDraw([&] { RectF{ 10, 10, 240, 240 }.draw(p); });
+		if (variation == 0)
+		{
+			// Opposite cells (0,0) and (-1,-1) must no longer always mirror each other.
+			CHECK(frame.image[139][139] == Palette::White);
+			CHECK(frame.image[116][116] == Palette::Black);
+		}
 		int32 white = 0, black = 0, mismatches = 0;
 		for (int32 y = 12; y < 248; y += 2)
 		{
@@ -571,10 +762,8 @@ TEST_CASE("Pattern.truchet_arc_edges")
 						.pitch = pitch, .thickness = pitch * ratio, .angle = angle,
 						.origin = { 128.5, 128.5 }, .layout = layout, .seed = 0xFFFFFFFFu };
 					const auto frame = CapturePatternDraw([&] { RectF{ 16, 16, 240, 240 }.draw(p); });
-					// Express the existing edge filter in drawing pixels. Compute each
-					// circle's signed radial distance independently in double precision.
+					// Integrate the band at the nearest arc in drawing pixels.
 					const double footprint = (std::sqrt(2.0) * (Abs(std::cos(angle)) + Abs(std::sin(angle))));
-					const double halfWidth = (p.thickness / 2 + (ratio - 0.5) * footprint);
 					int32 edgePixels = 0, maxError = 0;
 					for (int32 y = 18; y < 254; ++y)
 					{
@@ -590,8 +779,7 @@ TEST_CASE("Pattern.truchet_arc_edges")
 							const Vec2 centerB = corner + Vec2{ (flip ? 0 : pitch), pitch };
 							const double distance = Min(Abs(point.distanceFrom(centerA) - pitch / 2),
 								Abs(point.distanceFrom(centerB) - pitch / 2));
-							const double coverage = (1 - Math::Smoothstep(halfWidth - footprint / 2,
-								halfWidth + footprint / 2, distance));
+							const double coverage = BandCoverage(distance, pitch, p.thickness, footprint);
 							const int32 expected = static_cast<int32>(std::lround(255 * coverage));
 							edgePixels += ((0 < expected) && (expected < 255));
 							const Color actual = frame.image[y][x];
@@ -641,40 +829,7 @@ TEST_CASE("Pattern.truchet_transforms_and_state")
 
 	auto other = p;
 	other.seed = 0x10001u;
-	const auto draw = [&]
-	{
-		RectF{ 10, 10, 40, 64 }.draw(p);
-		RectF{ 50, 10, 40, 64 }.draw(p);
-		RectF{ 90, 10, 40, 64 }.draw(other);
-		RectF{ 130, 10, 40, 64 }.draw(Pattern::Wave{});
-		RectF{ 170, 10, 40, 64 }.draw(p);
-	};
-	const auto expected = CapturePatternDraw(draw);
-	CHECK(expected.metrics.drawCalls == 4);
-	for (int32 frame = 0; frame < 2; ++frame)
-	{
-		const auto actual = CapturePatternDraw(draw);
-		CHECK(actual.image == expected.image);
-		CHECK(actual.metrics.drawCalls == expected.metrics.drawCalls);
-	}
-	const auto uninterrupted = CapturePatternDraw([&] { RectF{ 10, 10, 200, 64 }.draw(p); });
-	int32 differences = 0, mismatches = 0;
-	for (int32 y = 10; y < 74; ++y)
-	{
-		for (int32 x = 10; x < 210; ++x)
-		{
-			if ((x < 90) || (170 <= x))
-			{
-				mismatches += (expected.image[y][x] != uninterrupted.image[y][x]);
-			}
-			else if (x < 130)
-			{
-				differences += (expected.image[y][x] != uninterrupted.image[y][x]);
-			}
-		}
-	}
-	CHECK(mismatches == 0);
-	CHECK(differences > 100);
+	CheckBandState(p, other);
 }
 
 TEST_CASE("Pattern.weave_rendering")
@@ -947,40 +1102,7 @@ TEST_CASE("Pattern.ripple_transforms_and_state")
 
 	auto other = p;
 	other.radiusOffset += 9;
-	const auto draw = [&]
-	{
-		RectF{ 10, 10, 40, 64 }.draw(p);
-		RectF{ 50, 10, 40, 64 }.draw(p);
-		RectF{ 90, 10, 40, 64 }.draw(other);
-		RectF{ 130, 10, 40, 64 }.draw(Pattern::Wave{});
-		RectF{ 170, 10, 40, 64 }.draw(p);
-	};
-	const auto expected = CapturePatternDraw(draw);
-	CHECK(expected.metrics.drawCalls == 4);
-	for (int32 frame = 0; frame < 2; ++frame)
-	{
-		const auto actual = CapturePatternDraw(draw);
-		CHECK(actual.image == expected.image);
-		CHECK(actual.metrics.drawCalls == expected.metrics.drawCalls);
-	}
-	const auto uninterrupted = CapturePatternDraw([&] { RectF{ 10, 10, 200, 64 }.draw(p); });
-	int32 differences = 0, mismatches = 0;
-	for (int32 y = 10; y < 74; ++y)
-	{
-		for (int32 x = 10; x < 210; ++x)
-		{
-			if ((x < 90) || (170 <= x))
-			{
-				mismatches += (expected.image[y][x] != uninterrupted.image[y][x]);
-			}
-			else if (x < 130)
-			{
-				differences += (expected.image[y][x] != uninterrupted.image[y][x]);
-			}
-		}
-	}
-	CHECK(mismatches == 0);
-	CHECK(differences > 100);
+	CheckBandState(p, other);
 }
 
 TEST_CASE("Pattern.wave_rendering")
@@ -1326,7 +1448,7 @@ TEST_CASE("Pattern.viewport_and_continuity")
 	{
 		INFO(static_cast<int32>(type));
 		const auto pattern = MakeTestPattern(type);
-		const auto draw = [&](const bool viewport, const bool split)
+		const auto draw = [&](const bool viewport, const bool split, const int32 seam, const int32 width)
 		{
 			RectF{ 20, 180, 20, 20 }.draw(Palette::Red);
 			{
@@ -1336,27 +1458,45 @@ TEST_CASE("Pattern.viewport_and_continuity")
 				if (split)
 				{
 					// The seam is deliberately unrelated to the pattern period.
-					RectF{ 0, 0, 29, 64 }.draw(pattern);
-					Triangle{ 29, 0, 72, 0, 29, 64 }.draw(pattern);
-					Triangle{ 72, 0, 72, 64, 29, 64 }.draw(pattern);
+					RectF{ 0, 0, seam, 64 }.draw(pattern);
+					Triangle{ seam, 0, width, 0, seam, 64 }.draw(pattern);
+					Triangle{ width, 0, width, 64, seam, 64 }.draw(pattern);
 				}
 				else
 				{
-					RectF{ 0, 0, 72, 64 }.draw(pattern);
+					RectF{ 0, 0, width, 64 }.draw(pattern);
 				}
 			}
 			RectF{ 60, 180, 20, 20 }.draw(Palette::Blue);
 		};
-		const auto reference = CapturePatternDraw([&] { draw(false, false); });
+		const auto reference = CapturePatternDraw([&] { draw(false, false, 32, 64); });
 		CHECK(reference.image[190][30] == Palette::Red);
 		CHECK(reference.image[190][70] == Palette::Blue);
 		for (const bool split : { false, true })
 		{
 			INFO(split);
-			const auto actual = CapturePatternDraw([&] { draw(true, split); });
+			const auto actual = CapturePatternDraw([&] { draw(true, split, 32, 64); });
 			CHECK(actual.image == reference.image);
 			// Splitting unchanged pattern state must not split the GPU draw.
 			CHECK(actual.metrics.drawCalls == reference.metrics.drawCalls);
+		}
+
+		// Repeat with unequal triangle widths. Only Grid crossed an AA rounding boundary here.
+		const auto uneven = CapturePatternDraw([&] { draw(false, false, 29, 72); });
+		for (const bool split : { false, true })
+		{
+			INFO(split);
+			const auto actual = CapturePatternDraw([&] { draw(true, split, 29, 72); });
+			if (split && (type == PatternType::Grid))
+			{
+				REQUIRE(actual.image.size() == uneven.image.size());
+				CHECK(std::equal(actual.image.begin(), actual.image.end(), uneven.image.begin(), SameFilteredEdge));
+			}
+			else
+			{
+				CHECK(actual.image == uneven.image);
+			}
+			CHECK(actual.metrics.drawCalls == uneven.metrics.drawCalls);
 		}
 		// Geometry extends beyond a viewport with a nonzero origin. Clipping must
 		// crop the pattern, not restart it at the viewport or leak into its neighbors.

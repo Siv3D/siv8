@@ -74,12 +74,12 @@ TEST_CASE("DashedPath.fixed_pattern_shader_oracle")
 		LineStyle style{ preset(phase) }; style.cap = cap;
 		REQUIRE(Split(out, path, false, width, style));
 		const double extension = (cap == LineCap::Flat ? 0 : width * 0.5);
-		const double unit = (preset.type == LinePattern::RoundDot && extension
-			? (100 + width) / (std::ceil(100 / width * 0.5) * 2 + 1) : width);
+		const double dotPitch = ((extension && (width <= 100)) ? (100 / std::round(50 / width)) : (2 * width));
+		const double firstCenter = (extension ? (width > 100 ? 50 : 0) : (width * 0.5));
 		for (int32 i = 0; i < 420; ++i)
 		{
 			const double d = (i + 0.371) * (100 + 2 * width) / 420 - width;
-			const double x = (d + extension) / unit - phase;
+			const double x = (d + extension) / width - phase;
 			double coverage = 0;
 			switch (preset.type)
 			{
@@ -87,7 +87,9 @@ TEST_CASE("DashedPath.fixed_pattern_shader_oracle")
 			case LinePattern::Dashed: coverage = triangle((x - 1) / 4) - 0.4; break;
 			case LinePattern::LongDash: coverage = triangle((x - 1) / 10) - 0.3; break;
 			case LinePattern::DashDot: coverage = std::max(triangle((x - 1) / 10) - 0.4, triangle((x - 1) / 10 + 0.5) - 0.9); break;
-			case LinePattern::RoundDot: coverage = 0.5 - std::abs(std::remainder(x - 0.5, 2.0)); break;
+			case LinePattern::RoundDot:
+				coverage = 0.5 - std::abs(std::remainder(d - firstCenter - phase * dotPitch * 0.5, dotPitch)) / width;
+				break;
 			default: break;
 			}
 			if (std::abs(coverage) < 1e-5) continue;
@@ -100,6 +102,60 @@ TEST_CASE("DashedPath.fixed_pattern_shader_oracle")
 			for (const auto& dot : out.dots) covered |= (dot.start.x <= d && d < dot.end.x);
 			CHECK(covered == (coverage > 0 && -extension <= d && d < 100 + extension));
 		}
+	}
+}
+
+TEST_CASE("DashedPath.round_dot_endpoints")
+{
+	// Explicit center positions in drawing coordinates for a diameter of 20.
+	struct Row
+	{
+		int32 length;
+		double phase;
+		Array<double> centers;
+	};
+	const Row rows[]{
+		{ 0, 0, { 0 } }, { 1, 0, { 0.5 } }, { 19, 0, { 9.5 } }, { 20, 0, { 0, 20 } },
+		{ 40, 0, { 0, 40 } }, { 41, 0, { 0, 41 } }, { 59, 0, { 0, 59 } }, { 60, 0, { 0, 30, 60 } },
+		{ 64, 0.5, { 8, 40, 72 } }, { 64, -0.5, { -8, 24, 56 } }, { 64, 1.5, { -8, 24, 56 } },
+	};
+	const SceneScope scope;
+	const auto image = Capture([&]
+	{
+		int32 y = 20;
+		for (const auto& row : rows)
+		{
+			const LineStyle style{ LineStyle::RoundDot(row.phase) };
+			Line{ 40, y, 40 + row.length, y }.draw(style, 20);
+			LineString{ { 240, y }, { 240 + row.length * 0.5, y }, { 240 + row.length, y } }.draw(style, 20);
+			y += 32;
+		}
+	});
+	REQUIRE(image.size() == Size{ 480, 360 });
+	int32 y = 20;
+	for (const auto& [length, phase, centers] : rows)
+	{
+		for (const int32 origin : { 40, 240 })
+		{
+			CAPTURE(length, phase, origin);
+			int32 mismatches = 0;
+			for (int32 x = -12; x <= length + 12; ++x)
+			{
+				// Duplicate path points collapse. A zero-length Line keeps its caps.
+				const bool clipped = (x < -10) || (x >= length + 10) || ((origin == 240) && (length == 0));
+				double dx = 100;
+				for (const double center : centers) dx = Min(dx, std::abs(x + 0.5 - center));
+				for (int32 dy = -12; dy <= 12; ++dy)
+				{
+					const double d2 = (dx * dx + (dy + 0.5) * (dy + 0.5));
+					const int32 red = image[y + dy][origin + x].r;
+					if (clipped || (121 < d2)) mismatches += (8 < red);
+					else if (d2 < 81) mismatches += (red < 247);
+				}
+			}
+			CHECK(mismatches == 0);
+		}
+		y += 32;
 	}
 }
 
@@ -170,6 +226,10 @@ TEST_CASE("DashedPath.empty_width_and_budget")
 	}
 	CHECK_FALSE(Split(out, path, false, 1e-12, LineStyle::DashDot));
 	CHECK(out.runs.empty()); CHECK(out.dots.empty());
+	REQUIRE(Split(out, LineString{ { 0, 0 }, { 8190, 0 } }, false, 1, LineStyle::RoundDot));
+	CHECK(out.dots.size() == 4096);
+	CHECK_FALSE(Split(out, path, false, 1, LineStyle::RoundDot));
+	CHECK(out.dots.empty());
 	REQUIRE(Split(out, LineString{ { 0, 0 }, { 0.001, 0 } }, false, 1, LineStyle::DottedFlat(1)));
 	CHECK(out.runs.empty());
 	REQUIRE(Split(out, LineString{ { 0, 0 }, { 0.001, 0 } }, false, 1, LineStyle::DottedFlat));
@@ -258,7 +318,7 @@ TEST_CASE("DashedPath.curve_and_spline_public_apis")
 	const Bezier2 quadratic{ { 35, 190 }, { 180, -110 }, { 325, 190 } };
 	const Bezier3 cubic{ { 30, 175 }, { 80, -30 }, { 270, 270 }, { 330, 60 } };
 	const ColorF ink{ 1.0, 0.5 };
-	for (const auto preset : { LineStyle::DashDot, LineStyle::RoundDotFlat, LineStyle::Round })
+	for (const auto preset : { LineStyle::DashDot, LineStyle::RoundDot, LineStyle::RoundDotFlat, LineStyle::Round })
 	{
 		const LineStyle style{ preset(-0.25) };
 		CHECK(Capture([&] { CHECK(&quadratic.draw(style, 8, ink) == &quadratic); })

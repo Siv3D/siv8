@@ -14,6 +14,7 @@
 # include <Siv3D/TextLayoutResult.hpp>
 # include <Siv3D/Graphics2D.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/TextEffect/NullTextEffect.hpp>
 # include <Siv3D/MemoryMappedFileView.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
@@ -749,19 +750,27 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::pair<double, double> CFont::drawBaseFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const int32 index, const int32 totalGlyphCount, const ReadingDirection readingDirection)
+	std::pair<double, double> CFont::drawBaseFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const int32 index, const int32 totalGlyphCount, const ReadingDirection readingDirection, const int32 mainMSDFBaseSize)
 	{
 		const auto& font = m_fonts[handleID];
 		const auto& fontInfo = font->getInfo();
 		const bool isColorFont = fontInfo.properties.hasColor;
 
-		if ((textStyle.type != TextStyle::Type::Default) && (not isColorFont))
+		const bool changeMSDFParameters = ((textStyle.type != TextStyle::Type::Default) && (not isColorFont)
+			&& (fontInfo.renderingMethod == FontMethod::MSDF) && (fontInfo.baseSize != mainMSDFBaseSize));
+		if (changeMSDFParameters)
 		{
-			if (fontInfo.renderingMethod == FontMethod::MSDF)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-			}
+			Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
 		}
+
+		// ScopedCustomShader2D restores the shader. Its style constants depend on the atlas base size.
+		const ScopeExit restoreMSDFParameters{ [&]
+		{
+			if (changeMSDFParameters && mainMSDFBaseSize)
+			{
+				Graphics2D::SetMSDFParameters(textStyle, mainMSDFBaseSize);
+			}
+		} };
 
 		if (UseCustomShader(textStyle, isColorFont))
 		{

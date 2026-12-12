@@ -66,6 +66,103 @@ namespace
 			}
 		}
 	}
+
+	Image RenderMSDF(const Size size, auto draw)
+	{
+		REQUIRE(System::Update());
+		const RenderTexture canvas{ size, ColorF{ 0, 0 } };
+		const ScopedRenderTarget2D target{ canvas };
+		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+		const ScopedScissorRect2D scissor{ none };
+		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorAdd2D add{ Float3{ 0, 0, 0 }, ScopedColorAdd2D::Target::Set };
+		const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D, SamplerState::ClampLinear };
+		draw();
+		Image image;
+		REQUIRE(canvas.readAsImage(image));
+		return image;
+	}
+}
+
+TEST_CASE("MSDFFont.coverage_limits")
+{
+	// Constant distance strips keep every sample, including the shifted shadow, clear of filter boundaries.
+	Image atlas{ 512, 128, Color{ 0 } };
+	Rect{ 128, 0, 128, 128 }.overwrite(atlas, Color{ 8 });
+	Rect{ 256, 0, 128, 128 }.overwrite(atlas, Color{ 128 });
+	Rect{ 384, 0, 128, 128 }.overwrite(atlas, Color{ 255 });
+	const Texture texture{ atlas, TextureDesc::SDF };
+	REQUIRE(texture);
+	const Image image = RenderMSDF({ 512, 64 }, [&]
+	{
+		const auto strip = texture(Rect{ 0, 0, 512, 8 });
+		const auto draw = [&](int32 row, EnginePS ps, const TextStyle& style)
+		{
+			const ScopedCustomShader2D shader{ SIV3D_ENGINE(EngineShader)->getPS(ps) };
+			Graphics2D::SetMSDFParameters(style, 128);
+			strip.draw(0, row * 8);
+		};
+		draw(0, EnginePS::FontMSDF, TextStyle::Default());
+		draw(1, EnginePS::FontMSDF_Outline, TextStyle::Outline(0.0));
+		draw(2, EnginePS::FontMSDF_Outline, TextStyle::Outline(0.01));
+		draw(3, EnginePS::FontMSDF_OutlineShadow, TextStyle::OutlineShadow(0.01, Palette::Black, Vec2{ 2, 0 }, ColorF{ 0, 0 }));
+		draw(4, EnginePS::FontMSDF_Outline, TextStyle::Outline(0.0, 0.3, Palette::Black));
+		draw(5, EnginePS::FontMSDF_OutlineShadow, TextStyle::OutlineShadow(0.0, 0.3, Vec2{ 2, 0 }));
+		for (size_t i = 0; i < MSDFShaders.size(); ++i)
+		{
+			const ScopedCustomShader2D shader{ SIV3D_ENGINE(EngineShader)->getPS(MSDFShaders[i]) };
+			Graphics2D::SetMSDFParameters(TextStyle::OutlineShadow(0.15, Vec2{ 2, 3 }), 128);
+			texture.scaled(1.0 / 32).draw(static_cast<int32>(i) * 16, 48);
+		}
+	});
+	CHECK(image[4][320] == image[12][320]);
+	CHECK(image[20][320] == image[28][320]);
+	CHECK(image[20][320].r < image[4][320].r);
+	CHECK(image[36][64].a == 0);
+	CHECK(image[44][64].a == 0);
+	CHECK(Abs(int32(image[36][192].a) - 128) <= 1);
+	for (size_t i = 0; i < MSDFShaders.size(); ++i)
+	{
+		CAPTURE(i);
+		CHECK(image[50][i * 16 + 2].a == 0);
+		CHECK(image[50][i * 16 + 14].a == 255);
+	}
+}
+
+TEST_CASE("MSDFFont.fallback_style_parameters")
+{
+	const Font font{ FontMethod::MSDF, 64, 8 };
+	const Font icons{ FontMethod::MSDF, 32, 8, Typeface::Icon_MaterialDesign };
+	REQUIRE(font);
+	REQUIRE(font.addFallback(icons));
+	const auto mixed = font(U"A\U000F02DCA");
+	REQUIRE(mixed.resolvedGlyphs.size() == 3);
+	REQUIRE(mixed.resolvedGlyphs[1].fontIndex == 1);
+
+	// Use identical integer positions for the mixed run and each independently styled glyph.
+	struct PlaceGlyphs final : ITextEffect
+	{
+		int32 column = 0;
+		void draw(const TextureRegion& region, const GlyphContext& context) const override
+		{
+			region.draw(128 * (column + context.index), 0);
+		}
+	};
+	const auto style = TextStyle::OutlineShadow(0.1, Palette::Red, Vec2{ 4, 2 }, Palette::Blue);
+	constexpr Size size{ 384, 128 };
+	const Image reference = RenderMSDF(size, [&]
+	{
+		PlaceGlyphs effect;
+		font(U"A").draw(style, 0, 0, effect);
+		effect.column = 1;
+		icons(U"\U000F02DC").draw(style, 64.0, 0, 0, effect);
+		effect.column = 2;
+		font(U"A").draw(style, 0, 0, effect);
+	});
+	const Image actual = RenderMSDF(size, [&] { mixed.draw(style, 0, 0, PlaceGlyphs{}); });
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
 }
 
 TEST_CASE("MSDFFont.atlas_dimensions")
