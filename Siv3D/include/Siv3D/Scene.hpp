@@ -226,8 +226,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `Scene::DeltaTime()` が返す最大の時間（秒）を設定します。
-		/// @param timeSec 最大の時間（秒）
+		/// @brief フレームごとの経過時間の上限を設定します。
+		/// @param timeSec 上限（秒）。負の値を指定すると 0 に設定されます。
+		/// @remark 次の `System::Update()` から適用され、現在のフレームの `Scene::DeltaTime()` と `Scene::Time()` は変わりません。
 		void SetMaxDeltaTime(double timeSec);
 
 		////////////////////////////////////////////////////////////////
@@ -236,8 +237,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `Scene::DeltaTime()` が返す最大の時間（秒）の現在の設定を返します。
-		/// @return `Scene::DeltaTime()` が返す最大の時間（秒）
+		/// @brief フレームごとの経過時間の上限を返します。
+		/// @return 現在設定されている上限（秒）
 		[[nodiscard]]
 		double GetMaxDeltaTime() noexcept;
 
@@ -247,10 +248,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 前回の System::Update() からの経過時間（秒）を、`Scene::GetMaxDeltaTime()` を超えない値で返します。
+		/// @brief 現在のフレームの経過時間（秒）を返します。
 		/// @remark この値をもとにアニメーションやイベントの処理などを行うことで、フレームレートが上下しても対応できます。
-		/// @remark `System::Update()` を呼ぶことで値が更新されます。
-		/// @return 前回のフレームからの経過時間（秒）と `Scene::GetMaxDeltaTime()` のうち、小さいほうの値
+		/// @return 前回のフレームからの経過時間と、今回の `System::Update()` 時点での上限のうち、小さいほうの値（秒）
 		[[nodiscard]]
 		double DeltaTime() noexcept;
 

@@ -19,7 +19,7 @@ namespace s3d
 	{
 	public:
 
-		void update();
+		void update(int64 currentNanoSec);
 
 		int32 getFrameCount() const noexcept;
 

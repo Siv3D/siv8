@@ -44,6 +44,7 @@
 		5E416ED3BF56463B99B4622C /* Test_LineStringIndexCount.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AFF94ACA4F194DF6A0EF1CA6 /* Test_LineStringIndexCount.cpp */; };
 		5F6B30571A8B487F8EDD0E68 /* Test_Mat3x2.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EC317F48291429EB673AEA0 /* Test_Mat3x2.cpp */; };
 		63D0EF0156114F15BD644040 /* Test_Graphics2DScaling.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */; };
+		9DD55322D39B4792A03CC4B8 /* Test_SceneTime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */; };
 		45A76FD970C64B5B9ABB3F78 /* Test_SceneHighResolution.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9858F990C7FF495F9A06AED9 /* Test_SceneHighResolution.cpp */; };
 		D6AFD069CC0B4508BAB1F21E /* Test_SceneConfig.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 49643C3C2FE04377A86D483C /* Test_SceneConfig.cpp */; };
 		E0B3D84E7D1A4E7EA24A99E8 /* Test_SceneBackground.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8F4ABAF46BD545F9B7B85634 /* Test_SceneBackground.cpp */; };
@@ -3694,6 +3695,7 @@
 		B8E21B2076484F32A048A003 /* BezierTessellationStudy.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BezierTessellationStudy.hpp; sourceTree = "<group>"; };
 		B837C20DEFFA41D0A76A1EF6 /* BezierTessellationLegacy.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BezierTessellationLegacy.hpp; sourceTree = "<group>"; };
 		D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Graphics2DScaling.cpp; sourceTree = "<group>"; };
+		B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SceneTime.cpp; sourceTree = "<group>"; };
 		9858F990C7FF495F9A06AED9 /* Test_SceneHighResolution.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SceneHighResolution.cpp; sourceTree = "<group>"; };
 		49643C3C2FE04377A86D483C /* Test_SceneConfig.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SceneConfig.cpp; sourceTree = "<group>"; };
 		8F4ABAF46BD545F9B7B85634 /* Test_SceneBackground.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SceneBackground.cpp; sourceTree = "<group>"; };
@@ -7547,6 +7549,7 @@
 				E3A364612F9B437396E7387A /* Test_ScopedColor2D.cpp */,
 				1F7EDA0CBBD6FD59A5CAC880 /* Test_Mat3x3.cpp */,
 				D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */,
+				B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */,
 				9858F990C7FF495F9A06AED9 /* Test_SceneHighResolution.cpp */,
 				49643C3C2FE04377A86D483C /* Test_SceneConfig.cpp */,
 				8F4ABAF46BD545F9B7B85634 /* Test_SceneBackground.cpp */,
@@ -17378,6 +17381,7 @@
 				01A4C683BE414672B1289B7A /* Test_ScopedColor2D.cpp in Sources */,
 				088E1A2CAC7A8EAF8546CE9D /* Test_Mat3x3.cpp in Sources */,
 				63D0EF0156114F15BD644040 /* Test_Graphics2DScaling.cpp in Sources */,
+				9DD55322D39B4792A03CC4B8 /* Test_SceneTime.cpp in Sources */,
 				45A76FD970C64B5B9ABB3F78 /* Test_SceneHighResolution.cpp in Sources */,
 				D6AFD069CC0B4508BAB1F21E /* Test_SceneConfig.cpp in Sources */,
 				E0B3D84E7D1A4E7EA24A99E8 /* Test_SceneBackground.cpp in Sources */,

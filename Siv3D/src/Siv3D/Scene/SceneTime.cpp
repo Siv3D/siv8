@@ -9,7 +9,6 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/Time.hpp>
 # include "SceneTime.hpp"
 
 namespace s3d
@@ -20,11 +19,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void SceneTime::update()
+	void SceneTime::update(const int64 currentNanoSec)
 	{
 		++m_userFrameCount;
-
-		const int64 currentNanoSec = Time::GetNanosec();
 
 		const double deltaTimeSec = (m_previousFrameTimeNanosec ?
 			((currentNanoSec - m_previousFrameTimeNanosec) / 1'000'000'000.0) : 0.0);
@@ -77,7 +74,7 @@ namespace s3d
 
 	void SceneTime::setMaxDeltaTimeSec(const double timeSec) noexcept
 	{
-		m_deltaTimeSec = Max(timeSec, 0.0);
+		m_maxDeltaTimeSec = Max(timeSec, 0.0);
 	}
 
 	////////////////////////////////////////////////////////////////

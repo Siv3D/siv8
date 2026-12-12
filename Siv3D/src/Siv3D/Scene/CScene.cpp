@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "CScene.hpp"
+# include <Siv3D/Time.hpp>
 
 namespace s3d
 {
@@ -21,7 +22,7 @@ namespace s3d
 
 	void CScene::update()
 	{
-		m_sceneTime.update();
+		m_sceneTime.update(Time::GetNanosec());
 	}
 
 	////////////////////////////////////////////////////////////////
