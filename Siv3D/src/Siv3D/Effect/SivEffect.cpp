@@ -53,7 +53,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	Effect::Effect(const SortingEnabled sortingEnabled)
-		: Effect{ 10.0, sortingEnabled } {}
+		: Effect{ DefaultMaxLifeTimeSec, sortingEnabled } {}
 
 	Effect::Effect(const double maxLifeTimeSec, const SortingEnabled sortingEnabled)
 		: AssetHandle{ (CheckEngine(), std::make_shared<AssetIDWrapperType>(SIV3D_ENGINE(Effect)->create(maxLifeTimeSec, sortingEnabled.getBool()))) }
@@ -230,13 +230,37 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	advance
+	//
+	////////////////////////////////////////////////////////////////
+
+	const Effect& Effect::advance(const double deltaSec) const
+	{
+		SIV3D_ENGINE(Effect)->advance(m_handle->id(), deltaSec);
+		return *this;
+	}
+
+	const Effect& Effect::advance(const Duration& deltaTime) const
+	{
+		return advance(deltaTime.count());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	update
 	//
 	////////////////////////////////////////////////////////////////
 
-	void Effect::update() const
+	void Effect::update(const double deltaSec) const
 	{
-		SIV3D_ENGINE(Effect)->updateEffect(m_handle->id());
+		// コールバックが最後のハンドルを解放しても、実行終了までグループを保持する
+		const auto handle = m_handle;
+		SIV3D_ENGINE(Effect)->update(handle->id(), deltaSec);
+	}
+
+	void Effect::update(const Duration& deltaTime) const
+	{
+		update(deltaTime.count());
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -26,8 +26,6 @@ namespace s3d
 
 		virtual void init() = 0;
 
-		virtual void update() = 0;
-
 		virtual Effect::IDType create(double maxLifeTimeSec, bool sortingEnabled) = 0;
 
 		virtual void release(Effect::IDType handleID) = 0;
@@ -54,7 +52,9 @@ namespace s3d
 
 		virtual bool isOrderSortingEnabled(Effect::IDType handleID) = 0;
 
-		virtual void updateEffect(Effect::IDType handleID) = 0;
+		virtual void advance(Effect::IDType handleID, double deltaSec) = 0;
+
+		virtual void update(Effect::IDType handleID, double deltaSec) = 0;
 
 		virtual void clear(Effect::IDType handleID) = 0;
 	};

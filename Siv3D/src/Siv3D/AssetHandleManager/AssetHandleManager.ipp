@@ -79,6 +79,8 @@ namespace s3d
 			return;
 		}
 
+		// デストラクタが同種の別のハンドルを解放できるよう、ロック解除後に破棄する
+		std::unique_ptr<Data> removed;
 		std::lock_guard lock{ m_mutex };
 
 		const auto it = m_data.find(id);
@@ -87,6 +89,7 @@ namespace s3d
 
 		LOG_DEBUG(fmt::format("♻️ Released {0}[{1}]", m_assetTypeName, id.value()));
 
+		removed = std::move(it->second);
 		m_data.erase(it);
 
 		SIV3D_ENGINE(AssetMonitor)->reportAssetRelease();

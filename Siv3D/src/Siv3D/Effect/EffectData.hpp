@@ -118,11 +118,11 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	advanceTime
+		//	advance
 		//
 		////////////////////////////////////////////////////////////////
 
-		void advanceTime(uint64 deltaUs) noexcept;
+		void advance(double deltaSec);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -130,7 +130,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void update();
+		void update(double deltaSec);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -145,7 +145,7 @@ namespace s3d
 		struct EffectHolder
 		{
 			std::unique_ptr<IEffect> effect;
-			
+
 			double elapsedTimeSec = 0.0;
 		};
 
@@ -157,7 +157,7 @@ namespace s3d
 
 		double m_timeScale = 1.0;
 
-		double m_lastDeltaSec = 0.0;
+		double m_pendingDeltaSec = 0.0;
 
 		bool m_sortingEnabled = false;
 

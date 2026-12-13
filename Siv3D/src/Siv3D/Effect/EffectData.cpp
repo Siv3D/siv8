@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <Siv3D/Error.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include "EffectData.hpp"
 
@@ -62,7 +63,8 @@ namespace s3d
 		EffectHolder holder
 		{
 			.effect = std::move(effect),
-			.elapsedTimeSec = initialElapsedTimeSec
+			// 次の update() で一括加算される時間のうち、追加前の分を相殺する
+			.elapsedTimeSec = (initialElapsedTimeSec - m_pendingDeltaSec)
 		};
 
 		if (not m_locked)
@@ -174,18 +176,26 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	advanceTime
+	//	advance
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::advanceTime(const uint64 deltaUs) noexcept
+	void EffectData::advance(const double deltaSec)
 	{
-		if (m_paused)
+		if (m_locked)
 		{
-			return;
+			throw Error{ "Effect: cannot advance or update a group during its own update()." };
 		}
 
-		m_lastDeltaSec += (deltaUs / 1'000'000.0 * m_timeScale);
+		if (deltaSec < 0.0)
+		{
+			throw Error{ "Effect: elapsed time must be non-negative." };
+		}
+
+		if ((not m_paused) && (size() != 0))
+		{
+			m_pendingDeltaSec += (deltaSec * m_timeScale);
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -194,13 +204,15 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::update()
+	void EffectData::update(const double deltaSec)
 	{
+		advance(deltaSec);
+
 		m_locked = true;
 		const ScopeExit unlock{ [this]()
 		{
 			m_locked = false;
-			
+
 			if (m_clearRequested)
 			{
 				clear();
@@ -224,14 +236,15 @@ namespace s3d
 			}
 		}
 
-		// 経過時間の更新
+		// コールバックが例外を送出した場合も、全員に同じ時間を反映しておく
+		if (m_pendingDeltaSec != 0.0)
 		{
 			for (auto& effect : m_effects)
 			{
-				effect.elapsedTimeSec += m_lastDeltaSec;
+				effect.elapsedTimeSec += m_pendingDeltaSec;
 			}
 
-			m_lastDeltaSec = 0.0;
+			m_pendingDeltaSec = 0.0;
 		}
 
 		// エフェクトのソート
@@ -245,17 +258,30 @@ namespace s3d
 			m_sortDirty = false;
 		}
 
-		// エフェクトの実行・不要なエフェクトの削除
+		// 例外で中断した場合も、処理済みの範囲だけを詰めて未実行の要素を残す
+		auto read = m_effects.begin();
+		auto write = read;
+		const ScopeExit compact{ [&]()
 		{
-			m_effects.erase_all_if([&](const auto& effect)
+			if (write != read)
 			{
-				if (m_maxLifeTimeSec <= effect.elapsedTimeSec)
-				{
-					return true;
-				}
+				m_effects.erase(write, read);
+			}
+		}};
 
-				return (not effect.effect->update(effect.elapsedTimeSec));
-			});
+		for (; read != m_effects.end(); ++read)
+		{
+			if ((m_maxLifeTimeSec <= read->elapsedTimeSec) || (not read->effect->update(read->elapsedTimeSec)))
+			{
+				continue;
+			}
+
+			if (write != read)
+			{
+				*write = std::move(*read);
+			}
+
+			++write;
 		}
 	}
 
@@ -275,6 +301,7 @@ namespace s3d
 
 		m_effects.clear();
 		m_pendingEffects.clear();
+		m_pendingDeltaSec = 0.0;
 		m_sortDirty = false;
 		m_clearRequested = false;
 	}

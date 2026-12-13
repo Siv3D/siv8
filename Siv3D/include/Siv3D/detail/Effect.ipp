@@ -27,22 +27,23 @@ namespace s3d
 	}
 
 	template <class Fty>
-		requires std::invocable<Fty, double> &&
-				 std::same_as<std::invoke_result_t<Fty, double>, bool>
+		requires std::invocable<std::decay_t<Fty>&, double>
+			&& std::same_as<std::invoke_result_t<std::decay_t<Fty>&, double>, bool>
+			&& std::constructible_from<std::decay_t<Fty>, Fty>
 	const Effect& Effect::add(Fty&& f) const
 	{
 		using Fn = std::decay_t<Fty>;
 
-		class AnonymousEffect final : IEffect
+		class AnonymousEffect final : public IEffect
 		{
 		public:
 
-			explicit AnonymousEffect(Fn&& f)
-				: m_function{ std::move(f) } {}
+			explicit AnonymousEffect(Fty&& function)
+				: m_function(std::forward<Fty>(function)) {}
 
 			bool update(double timeSec) override
 			{
-				return std::invoke(m_function, timeSec);
+				return std::invoke(m_function, std::move(timeSec));
 			}
 
 		private:

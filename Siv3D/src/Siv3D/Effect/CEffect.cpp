@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # include "CEffect.hpp"
-# include <Siv3D/Time.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 
 namespace s3d
@@ -58,31 +57,6 @@ namespace s3d
 
 			// 管理に登録
 			m_effects.setNullData(std::move(nullEffect));
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	update
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CEffect::update()
-	{
-		const uint64 currentTimeUs = Time::GetMicrosec();
-
-		if (m_previousTimeUs == 0) // 初めての呼び出し
-		{
-			m_previousTimeUs = currentTimeUs;
-		}
-		else
-		{
-			const uint64 deltaTimeUs = (currentTimeUs - std::exchange(m_previousTimeUs, currentTimeUs));
-
-			for (auto& data : m_effects)
-			{
-				data.second->advanceTime(deltaTimeUs);
-			}
 		}
 	}
 
@@ -222,13 +196,24 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	updateEffect
+	//	advance
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::updateEffect(const Effect::IDType handleID)
+	void CEffect::advance(const Effect::IDType handleID, const double deltaSec)
 	{
-		m_effects[handleID]->update();
+		m_effects[handleID]->advance(deltaSec);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	update
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CEffect::update(const Effect::IDType handleID, const double deltaSec)
+	{
+		m_effects[handleID]->update(deltaSec);
 	}
 
 	////////////////////////////////////////////////////////////////
