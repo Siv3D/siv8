@@ -95,7 +95,7 @@ namespace s3d
 		/// @brief 転がり抵抗
 		double rollingResistance = 0.0;
 
-		/// @brief 接線方向の速度（m/s）。両側の値を加算します。水平な床では正の値で上の物体を左へ運びます。
+		/// @brief 接線方向の速度（cm/s）。両側の値を加算します。水平な床では正の値で上の物体を左へ運びます。
 		double tangentSpeed = 0.0;
 
 		/// @brief 摩擦・反発の合成関数に渡す材質 ID
@@ -106,6 +106,7 @@ namespace s3d
 	struct P2ShapeDef
 	{
 		/// @brief 密度（kg/m²）。省略時は固体で 1、センサーで 0 です。線分と折れ線には 0 だけを指定できます。
+		/// @remark 密度 1 の 100 cm 四方の箱の質量は 1 kg です。
 		Optional<double> density;
 		P2Surface surface;
 		P2Filter filter;
@@ -131,13 +132,13 @@ namespace s3d
 	{
 		P2BodyType type = P2Static;
 
-		/// @brief 物体の原点の世界座標（m）
+		/// @brief 物体の原点の世界座標（cm）
 		Vec2 pos{ 0, 0 };
 
 		/// @brief 回転角（rad）
 		double angle = 0.0;
 
-		/// @brief 重心の初速度（m/s）
+		/// @brief 重心の初速度（cm/s）
 		Vec2 velocity{ 0, 0 };
 
 		/// @brief 初期角速度（rad/s）
@@ -146,7 +147,9 @@ namespace s3d
 		double linearDamping = 0.0;
 		double angularDamping = 0.0;
 		double gravityScale = 1.0;
-		double sleepThreshold = 0.05;
+
+		/// @brief 休眠の判定に使う速度の閾値（cm/s）
+		double sleepThreshold = 5.0;
 
 		/// @brief 連続衝突判定を開始する移動量の目安。物体の大きさに対する比率です。
 		double safetyFactor = 0.5;
@@ -206,8 +209,8 @@ namespace s3d
 	/// @brief 物理ワールドの生成設定
 	struct P2WorldSettings
 	{
-		/// @brief 重力加速度（m/s²）
-		Vec2 gravity{ 0, 9.8 };
+		/// @brief 重力加速度（cm/s²）
+		Vec2 gravity{ 0, 980 };
 
 		/// @brief 1 秒あたりの物理更新回数
 		int32 frequency = 60;
@@ -218,11 +221,11 @@ namespace s3d
 		/// @brief 呼び出し元を含めた計算スレッド数（1～32）
 		int32 workerCount = 1;
 
-		/// @brief 反発を適用する接近速度の閾値（m/s）
-		double restitutionThreshold = 1.0;
+		/// @brief 反発を適用する接近速度の閾値（cm/s）
+		double restitutionThreshold = 100.0;
 
-		/// @brief Hit イベントの接近速度の閾値（m/s）
-		double hitEventThreshold = 1.0;
+		/// @brief Hit イベントの接近速度の閾値（cm/s）
+		double hitEventThreshold = 100.0;
 
 		bool enableSleep = true;
 		bool enableContinuous = true;

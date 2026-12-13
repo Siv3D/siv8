@@ -48,6 +48,13 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   `NDEBUG` through `SIV3D_BOX2D_ASSERT_FLAGS` for the C sources. In C++, scope
   it to the Box2D include in [P2WorldDetail.hpp](../../Siv3D/src/Siv3D/Physics2D/P2WorldDetail.hpp)
   so other inline definitions match the rest of the engine.
+- Keep the initial value of `b2_lengthUnitsPerMeter` at `100.0f` in the bundled
+  [core.c](../../Siv3D/src/ThirdParty/box2d/src/core.c). Box2D's length scale
+  is process-wide. Hull and chain preparation can read it before any world or
+  engine exists, including during static initialization. Setting it when the
+  first world is created would leave those shapes with different tolerances.
+  Leave the setting alone at runtime. The [public units](../physics2d/proposals/box2d-3.md#v06x-からの単位の移行)
+  use centimeters, with density in kg/m² converted at the shape boundary.
 - In [timer.c](../../Siv3D/src/ThirdParty/box2d/src/timer.c), the Windows
   worker resolves `SetThreadDescription` once at startup. This local patch
   removes the unsynchronized shared lookup cache in 3.2.0. Also initialize

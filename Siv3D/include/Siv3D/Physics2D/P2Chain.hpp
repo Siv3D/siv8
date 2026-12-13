@@ -22,8 +22,8 @@ namespace s3d
 	}
 
 	/// @brief 地形や境界に使う、面積と質量を持たない折れ線
-	/// @remark 頂点は物体の局所座標（m）です。開線は 2 点以上、閉線は 3 点以上とし、閉線の重複終点は取り除きます。
-	/// @remark 単精度で各辺の長さが 5 mm を超えるようにします。片面では、隣り合わない頂点間の距離も 5 mm を超える必要があります。
+	/// @remark 頂点は物体の局所座標（cm）です。開線は 2 点以上、閉線は 3 点以上とし、閉線の重複終点は取り除きます。
+	/// @remark 単精度で各辺の長さが 0.5 cm を超えるようにします。片面では、隣り合わない頂点間の距離も 0.5 cm を超える必要があります。
 	/// @remark 頂点列がこれらの条件を満たさない場合や、自己交差や折り返しがある場合、作成時に Error を送出します。
 	/// @remark 各辺が入力順に 1 個の子形状になります。閉線の最後の子形状は終点と始点を結ぶ辺です。
 	/// @see P2World::createStatic(), P2World::createBody(), P2BodyRef::addShape()
@@ -44,7 +44,7 @@ namespace s3d
 		/// @param previous 始点の 1 つ前の頂点
 		/// @param next 終点の 1 つ後の頂点
 		/// @remark 補助点までの区間は衝突判定にも描画にも含めません。
-		/// @throws Error 補助点と端点の距離が 5 mm 以下、または補助点への辺が折り返す場合
+		/// @throws Error 補助点と端点の距離が 0.5 cm 以下、または補助点への辺が折り返す場合
 		[[nodiscard]]
 		static P2Chain OneSided(LineString points, Vec2 previous, Vec2 next);
 

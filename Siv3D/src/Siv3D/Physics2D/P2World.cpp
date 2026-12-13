@@ -109,9 +109,10 @@ namespace s3d
 		b2ShapeDef MakeShapeDef(const P2ShapeDef& shape, const bool useContactRule)
 		{
 			auto def = b2DefaultShapeDef();
-			def.density = static_cast<float>(shape.density.value_or(shape.isSensor ? 0.0 : 1.0));
+			const double density = shape.density.value_or(shape.isSensor ? 0.0 : 1.0);
+			def.density = detail::P2Density(density);
 			def.material = detail::P2MakeSurface(shape.surface);
-			if (def.density < 0)
+			if (density < 0)
 			{
 				throw Error{ "P2World: density must be non-negative." };
 			}

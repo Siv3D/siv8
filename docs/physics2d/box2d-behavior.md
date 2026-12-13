@@ -3,6 +3,8 @@
 [Physics2D 実装案](proposals/box2d-3.md)の判断に使った [v3.2.0](https://github.com/erincatto/box2d/releases/tag/v3.2.0) 単体の追加試験。
 表の結果は上流タグの値。同梱版には[一部の修正](../development/third-party.md#box2d)を先取りしている。
 特記がなければ macOS arm64、Release 単精度、1 worker、60 Hz、4 サブステップ、長さの単位は m。
+これらは上流の 1 単位/m での計測値。同梱版の初期値は [100 単位/m](../development/third-party.md#box2d)。
+Siv3D から追試するときは[公開 API の単位](proposals/box2d-3.md#v06x-からの単位の移行)に合わせる。
 次の安定版に替えるときは、公開 API の意味を保ちながら回避策を外せるか、同じ条件で確認する。
 [衝突フック・多角形・SIMD・性能の比較](README.md)も参照。
 

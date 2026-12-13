@@ -19,16 +19,16 @@ namespace s3d
 	/// @remark 周波数、減衰比、上限は 0 以上で指定します。減衰比 1 が臨界減衰です。
 	struct P2MotorJointSettings
 	{
-		/// @brief A の接続点に対する B の接続点の目標速度（世界座標、m/s）
+		/// @brief A の接続点に対する B の接続点の目標速度（世界座標、cm/s）
 		Vec2 linearVelocity{ 0, 0 };
 
-		/// @brief 速度制御の最大の力（N）
+		/// @brief 速度制御の最大の力（kg·cm/s²）
 		double maxVelocityForce = 0.0;
 
 		/// @brief A に対する B の目標角速度（rad/s）
 		double angularVelocity = 0.0;
 
-		/// @brief 角速度制御の最大トルク（N·m）
+		/// @brief 角速度制御の最大トルク（kg·cm²/s²）
 		double maxVelocityTorque = 0.0;
 
 		/// @brief 両接続点を引き合わせるばねの周波数（Hz）
@@ -37,7 +37,7 @@ namespace s3d
 		/// @brief 並進ばねの減衰比
 		double linearSpringDampingRatio = 1.0;
 
-		/// @brief 並進ばねの最大の力（N）
+		/// @brief 並進ばねの最大の力（kg·cm/s²）
 		double maxSpringForce = 0.0;
 
 		/// @brief 作成時の相対角に戻すばねの周波数（Hz）
@@ -46,7 +46,7 @@ namespace s3d
 		/// @brief 回転ばねの減衰比
 		double angularSpringDampingRatio = 1.0;
 
-		/// @brief 回転ばねの最大トルク（N·m）
+		/// @brief 回転ばねの最大トルク（kg·cm²/s²）
 		double maxSpringTorque = 0.0;
 
 		/// @brief 接続した物体同士の衝突を許可します。
@@ -70,28 +70,28 @@ namespace s3d
 		P2MotorJointSettings getSettings() const;
 
 		/// @brief 接続点の相対速度を制御します。
-		/// @param velocity A の接続点に対する B の接続点の目標速度（世界座標、m/s）
-		/// @param maxForce 力の上限（N）。0 で速度制御を無効にします。
+		/// @param velocity A の接続点に対する B の接続点の目標速度（世界座標、cm/s）
+		/// @param maxForce 力の上限（kg·cm/s²）。0 で速度制御を無効にします。
 		/// @throws Error 上限が負の場合
 		void setLinearVelocity(Vec2 velocity, double maxForce);
 
 		/// @brief 相対角速度を制御します。
 		/// @param velocity A に対する B の目標角速度（rad/s）
-		/// @param maxTorque トルクの上限（N·m）。0 で角速度制御を無効にします。
+		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 で角速度制御を無効にします。
 		/// @throws Error 上限が負の場合
 		void setAngularVelocity(double velocity, double maxTorque);
 
 		/// @brief 両接続点を引き合わせるばねを設定します。
 		/// @param frequency 周波数（Hz）。0 で無効にします。
 		/// @param dampingRatio 減衰比
-		/// @param maxForce 力の上限（N）。0 で無効にします。
+		/// @param maxForce 力の上限（kg·cm/s²）。0 で無効にします。
 		/// @throws Error いずれかの引数が負の場合
 		void setLinearSpring(double frequency, double dampingRatio, double maxForce);
 
 		/// @brief 作成時の相対角に戻すばねを設定します。
 		/// @param frequency 周波数（Hz）。0 で無効にします。
 		/// @param dampingRatio 減衰比
-		/// @param maxTorque トルクの上限（N·m）。0 で無効にします。
+		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 で無効にします。
 		/// @throws Error いずれかの引数が負の場合
 		void setAngularSpring(double frequency, double dampingRatio, double maxTorque);
 

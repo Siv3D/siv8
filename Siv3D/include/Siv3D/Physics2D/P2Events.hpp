@@ -91,7 +91,7 @@ namespace s3d
 	/// @brief 衝突応答の判定関数に渡される情報
 	struct P2ContactContext : P2ContactPair
 	{
-		/// @brief 連続衝突判定での衝突候補位置（世界座標、m）。通常の接触判定では `none`
+		/// @brief 連続衝突判定での衝突候補位置（世界座標、cm）。通常の接触判定では `none`
 		Optional<Vec2> continuousPoint;
 
 		/// @brief 連続衝突判定かを返します。
@@ -114,10 +114,10 @@ namespace s3d
 		/// @brief 接触の ID
 		P2ContactID contactID;
 
-		/// @brief 衝撃位置の推定値（世界座標、m）
+		/// @brief 衝撃位置の推定値（世界座標、cm）
 		Vec2 point{ 0, 0 };
 
-		/// @brief 衝突前の接近速度（m/s）
+		/// @brief 衝突前の接近速度（cm/s）
 		double approachSpeed = 0.0;
 	};
 
@@ -139,7 +139,7 @@ namespace s3d
 		/// @brief 物体の ID
 		P2BodyID body{};
 
-		/// @brief 更新後の物体原点（世界座標、m）
+		/// @brief 更新後の物体原点（世界座標、cm）
 		Vec2 pos{ 0, 0 };
 
 		/// @brief 更新後の角度（rad）
@@ -152,19 +152,19 @@ namespace s3d
 	/// @brief 固体同士の接触点
 	struct P2ContactPoint
 	{
-		/// @brief 接触位置の推定値（世界座標、m）
+		/// @brief 接触位置の推定値（世界座標、cm）
 		Vec2 point{ 0, 0 };
 
-		/// @brief 面の間隔（m）。負ならめり込み。予測接触などでは正になる場合があります。
+		/// @brief 面の間隔（cm）。負ならめり込み。予測接触などでは正になる場合があります。
 		double separation = 0.0;
 
-		/// @brief 法線方向の力積（N·s）
+		/// @brief 法線方向の力積（kg·cm/s）
 		double normalImpulse = 0.0;
 
-		/// @brief 摩擦による接線方向の力積（N·s）
+		/// @brief 摩擦による接線方向の力積（kg·cm/s）
 		double tangentImpulse = 0.0;
 
-		/// @brief 初期推定、全サブステップ、反発を含む法線方向の総力積（N·s）
+		/// @brief 初期推定、全サブステップ、反発を含む法線方向の総力積（kg·cm/s）
 		double totalNormalImpulse = 0.0;
 
 		/// @brief この接触内で接触点を識別する値
@@ -187,7 +187,7 @@ namespace s3d
 		/// @brief 有効な接触点の数（0 ～ 2）。接触終了後も ID が有効で点数が 0 の場合があります。
 		int32 pointCount = 0;
 
-		/// @brief 転がり抵抗による角力積（N·m·s）
+		/// @brief 転がり抵抗による角力積（kg·cm²/s）
 		double rollingImpulse = 0.0;
 	};
 

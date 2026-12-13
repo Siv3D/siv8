@@ -24,6 +24,7 @@
 
 TEST_CASE("Physics2DSIMD.automatic_and_forced_fallback_preserve_state_and_events")
 {
+	REQUIRE(b2GetLengthUnitsPerMeter() == 100.0f);
 	CHECK(b2IsAVX2Available() == SupportsAVX2());
 
 	// Independent simultaneous impacts leave a partial batch at both widths (4 and 8).
@@ -49,10 +50,11 @@ TEST_CASE("Physics2DSIMD.automatic_and_forced_fallback_preserve_state_and_events
 			b2World_EnableSSE2Fallback(world, true);
 		}
 
-		const auto box = b2MakeBox(0.375f, 0.375f);
+		const auto box = b2MakeBox(37.5f, 37.5f);
 		auto body = b2DefaultBodyDef();
 		body.type = b2_dynamicBody;
 		auto shape = b2DefaultShapeDef();
+		shape.density = 0.0001f;
 		shape.enableContactEvents = true;
 		shape.enableHitEvents = true;
 		for (int32 i = 0; i < pairCount; ++i)
@@ -60,8 +62,8 @@ TEST_CASE("Physics2DSIMD.automatic_and_forced_fallback_preserve_state_and_events
 			shape.material.restitution = (0.5f + 0.05f * static_cast<float>(i % 5));
 			for (const float side : { -1.0f, 1.0f })
 			{
-				body.position = { 0.875f * side, 2.0f * static_cast<float>(i) };
-				body.linearVelocity = { -4.0f * side, 0.0f };
+				body.position = { 87.5f * side, 200.0f * static_cast<float>(i) };
+				body.linearVelocity = { -400.0f * side, 0.0f };
 				++shape.material.userMaterialId;
 				b2CreatePolygonShape(b2CreateBody(world, &body), &shape, &box);
 			}
@@ -113,10 +115,10 @@ namespace
 
 	void Layout(const int32 count, auto&& add)
 	{
-		add(RectF{ -1, 0, (2.0 * (count / Height) + 1), 1 }, true);
+		add(RectF{ -100, 0, (200.0 * (count / Height) + 100), 100 }, true);
 		for (int32 i = 0; i < count; ++i)
 		{
-			add(RectF{ (2.0 * (i / Height)), (-1.0 - (i % Height)), 1, 1 }, false);
+			add(RectF{ (200.0 * (i / Height)), (-100.0 * (1 + i % Height)), 100, 100 }, false);
 		}
 	}
 
@@ -150,7 +152,7 @@ namespace
 	Array<Vec2> Native(const int32 count, const int32 workers)
 	{
 		auto def = b2DefaultWorldDef();
-		def.gravity = { 0, 9.8f };
+		def.gravity = { 0, 980.0f };
 		def.workerCount = workers;
 		def.enableSleep = false;
 		const auto world = b2CreateWorld(&def);
@@ -165,9 +167,10 @@ namespace
 			body.position = { static_cast<float>(rect.center().x), static_cast<float>(rect.center().y) };
 			bodies << b2CreateBody(world, &body);
 			auto shape = b2DefaultShapeDef();
+			shape.density = 0.0001f;
 			shape.enableSensorEvents = true;
 			shape.enableContactEvents = !floor;
-			const auto box = b2MakeBox(static_cast<float>(rect.w * 0.5), 0.5f);
+			const auto box = b2MakeBox(static_cast<float>(rect.w * 0.5), static_cast<float>(rect.h * 0.5));
 			b2CreatePolygonShape(bodies.back(), &shape, &box);
 		});
 
@@ -273,7 +276,7 @@ TEST_CASE("Physics2DBenchmark.draw", "[.benchmark]")
 	P2World world;
 	Array<P2Body> bodies;
 	CreateStack(world, Count, bodies);
-	const BasicCamera2D camera{ { 256, -8 }, 1 };
+	const BasicCamera2D camera{ { 25'600, -800 }, 0.01 };
 	REQUIRE(System::Update());
 	Measure("draw", Count, 1, [&]
 	{

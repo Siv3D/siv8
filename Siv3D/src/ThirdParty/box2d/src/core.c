@@ -32,8 +32,8 @@
 
 #include "platform.h"
 
-// This allows the user to change the length units at runtime
-float b2_lengthUnitsPerMeter = 1.0f;
+// Siv3D uses centimeters, including hull construction before the first world exists.
+float b2_lengthUnitsPerMeter = 100.0f;
 
 void b2SetLengthUnitsPerMeter( float lengthUnits )
 {

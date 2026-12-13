@@ -195,6 +195,15 @@ namespace s3d::detail
 	[[nodiscard]]
 	b2SurfaceMaterial P2MakeSurface(const P2Surface& surface);
 
+	// Public densities are kg/m². Box2D computes areas in cm².
+	inline constexpr double P2SquareCentimetersPerSquareMeter = 10'000.0;
+
+	[[nodiscard]]
+	constexpr float P2Density(const double density) noexcept
+	{
+		return static_cast<float>(density / P2SquareCentimetersPerSquareMeter);
+	}
+
 	[[nodiscard]]
 	inline b2Vec2 P2Vector(const Vec2 v) noexcept
 	{

@@ -34,7 +34,8 @@ namespace s3d
 			&& std::is_nothrow_invocable_r_v<bool, const std::decay_t<F>&, const Context&>);
 	}
 
-	/// @brief m・kg・s・rad を使う 2D 物理ワールド
+	/// @brief cm・kg・s・rad を使う 2D 物理ワールド
+	/// @remark 等倍描画では 1 cm がシーン上の 1 ピクセルに対応します。座標は右向きが +X、下向きが +Y です。
 	/// @remark 同じワールドの更新、照会、物体の操作と破棄は直列に行ってください。
 	/// @remark 作成した P2Body を保持している間だけ物体が存在します。ワールドを破棄すると全物体が無効になります。
 	/// @remark 通知と検索結果は子形状ごとに得られます。同じ多角形を繰り返し配置するときは P2PreparedShape を共有できます。
@@ -83,11 +84,11 @@ namespace s3d
 		[[nodiscard]]
 		Optional<P2JointRef> findJoint(P2JointID id) const;
 
-		/// @brief 重力加速度（m/s²）を返します。
+		/// @brief 重力加速度（cm/s²）を返します。
 		[[nodiscard]]
 		Vec2 getGravity() const;
 
-		/// @brief 重力加速度（m/s²）を設定します。休眠中の物体は起こしません。
+		/// @brief 重力加速度（cm/s²）を設定します。休眠中の物体は起こしません。
 		void setGravity(Vec2 gravity);
 
 		/// @brief ワールドと同じ周波数の時計を作成します。
@@ -114,7 +115,7 @@ namespace s3d
 		Optional<P2Contact> getContact(P2ContactID id) const;
 
 		/// @brief 指定した点を含む面を持つ形状を順不同で返します。線分とチェーンは対象外です。
-		/// @param point 世界座標の点（m）
+		/// @param point 世界座標の点（cm）
 		/// @param filter 検索条件
 		[[nodiscard]]
 		Array<P2ShapeInfo> overlapPoint(Vec2 point, const P2QueryFilter& filter = {}) const;
@@ -126,7 +127,7 @@ namespace s3d
 		void forEachPointOverlap(Vec2 point, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 軸に平行な長方形と重なる可能性がある形状を順不同で返します。
-		/// @param bounds 世界座標の長方形（m）。幅や高さが 0 でも検索できます。
+		/// @param bounds 世界座標の長方形（cm）。幅や高さが 0 でも検索できます。
 		/// @param filter 検索条件
 		/// @remark 余白を持つ境界ボックスで検索します。形状との重なりを調べるには `overlapShape()` を使います。
 		/// @throws Error 幅または高さが負の場合
@@ -140,14 +141,14 @@ namespace s3d
 		void forEachAABBOverlap(const RectF& bounds, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 現在の位置で円と重なる形状を順不同で返します。わずかな隙間がある場合も含みます。
-		/// @param circle 世界座標の円（m）
+		/// @param circle 世界座標の円（cm）
 		/// @param filter 検索条件
 		/// @throws Error 半径が正でない場合
 		[[nodiscard]]
 		Array<P2ShapeInfo> overlapShape(const Circle& circle, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 現在の位置で指定した形状と重なる形状を順不同で返します。わずかな隙間がある場合も含みます。
-		/// @param shape 世界座標の検索形状（m）
+		/// @param shape 世界座標の検索形状（cm）
 		/// @param filter 検索条件
 		/// @throws Error 検索形状が不正な場合
 		[[nodiscard]]
@@ -169,7 +170,7 @@ namespace s3d
 
 		/// @brief レイが最初に衝突する位置と形状を返します。
 		/// @param ray 世界座標のレイ
-		/// @param maxDistance 始点から調べる有限の最大距離（m）
+		/// @param maxDistance 始点から調べる有限の最大距離（cm）
 		/// @param filter 検索条件
 		/// @return 衝突しない場合や最大距離が 0 の場合は `none`
 		/// @remark レイの検索では距離 0 の衝突を無視します。始点を含む子形状の出口は得られず、同じ部品の別の子形状には当たることがあります。
@@ -192,8 +193,8 @@ namespace s3d
 			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 現在のワールド内で円を直線移動させたときの最も近い衝突を返します。
-		/// @param circle 開始位置の円（世界座標、m）
-		/// @param translation 終点までの移動ベクトル（m）
+		/// @param circle 開始位置の円（世界座標、cm）
+		/// @param translation 終点までの移動ベクトル（cm）
 		/// @param filter 検索条件
 		/// @return 衝突しない場合は `none`
 		/// @remark 初期重なりは距離 0 になり得ます。開始位置や終点での重なりを調べるには `overlapShape()` を使います。
@@ -202,8 +203,8 @@ namespace s3d
 		Optional<P2ShapeCastHit> shapeCast(const Circle& circle, Vec2 translation, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 現在のワールド内で形状を直線移動させたときの最も近い衝突を返します。
-		/// @param shape 開始位置の形状（世界座標、m）
-		/// @param translation 終点までの移動ベクトル（m）
+		/// @param shape 開始位置の形状（世界座標、cm）
+		/// @param translation 終点までの移動ベクトル（cm）
 		/// @param filter 検索条件
 		/// @return 衝突しない場合は `none`。初期重なりは距離 0 になることがあります。
 		/// @throws Error 検索形状が不正な場合
@@ -412,13 +413,13 @@ namespace s3d
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const RectF& rect, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標のカプセルを持つ物体を作成します。中心線の長さは 0 または 0.005 m を超える値を指定します。
+		/// @brief 局所座標のカプセルを持つ物体を作成します。中心線の長さは 0 または 0.5 cm を超える値を指定します。
 		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const P2Capsule& capsule, const P2ShapeDef& shape = {});
 
 		/// @brief 局所座標の角丸長方形を持つ物体を作成します。半径は 0 以上で、短辺の半分を上限として扱います。
-		/// @remark 上限では幅と高さの差が 0 または 5 mm を超える必要があります。
+		/// @remark 上限では幅と高さの差が 0 または 0.5 cm を超える必要があります。
 		/// @remark 角丸の質量と慣性は近似値です。半径が上限に達すると円またはカプセルとして計算するため、値が不連続になることがあります。
 		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
 		[[nodiscard]]
@@ -434,7 +435,7 @@ namespace s3d
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const Quad& quad, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標の両面の線分を持つ物体を作成します。長さは 0.005 m を超える値を指定します。密度は 0 です。
+		/// @brief 局所座標の両面の線分を持つ物体を作成します。長さは 0.5 cm を超える値を指定します。密度は 0 です。
 		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const Line& line, const P2ShapeDef& shape = {});
@@ -460,28 +461,28 @@ namespace s3d
 		P2Body createBody(const P2BodyDef& body, const P2PreparedShape& prepared, const P2ShapeDef& shape = {});
 
 		/// @brief 共通の支点を中心に 2 物体を回転できるように接続します。初期の相対角を 0 とします。
-		/// @param anchor 支点（世界座標、m）
+		/// @param anchor 支点（世界座標、cm）
 		[[nodiscard]]
 		P2PivotJoint createPivotJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2JointSettings& settings = {});
 
 		/// @brief 接続点間の距離を作成時の長さに固定します。作成後にばねや長さの制限を設定できます。
-		/// @param anchorA A 側の接続点（世界座標、m）
-		/// @param anchorB B 側の接続点（世界座標、m）
-		/// @throws Error 接続点間の距離が 5 mm 未満の場合
+		/// @param anchorA A 側の接続点（世界座標、cm）
+		/// @param anchorB B 側の接続点（世界座標、cm）
+		/// @throws Error 接続点間の距離が 0.5 cm 未満の場合
 		[[nodiscard]]
 		P2DistanceJoint createDistanceJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchorA, Vec2 anchorB,
 			const P2JointSettings& settings = {});
 
-		/// @brief 接続点間の距離に上限を設けるロープを作成します。物理演算上の下限は 5 mm です。
-		/// @param maxLength ロープの長さ（m）
-		/// @throws Error 長さが 5 mm 以下の場合
+		/// @brief 接続点間の距離に上限を設けるロープを作成します。物理演算上の下限は 0.5 cm です。
+		/// @param maxLength ロープの長さ（cm）
+		/// @throws Error 長さが 0.5 cm 以下の場合
 		/// @see createDistanceJoint()
 		[[nodiscard]]
 		P2DistanceJoint createRopeJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchorA, Vec2 anchorB, double maxLength,
 			const P2JointSettings& settings = {});
 
 		/// @brief 相対角を保って B を A の軸に沿って動かせるように接続します。
-		/// @param anchor 両端の接続点の初期位置（世界座標、m）
+		/// @param anchor 両端の接続点の初期位置（世界座標、cm）
 		/// @param axis B の移動の正方向（世界座標）。長さは問いません。
 		/// @throws Error 軸がゼロベクトルの場合
 		[[nodiscard]]
@@ -489,7 +490,7 @@ namespace s3d
 			const P2JointSettings& settings = {});
 
 		/// @brief B の回転と A の軸に沿った移動を許す車輪を作成します。
-		/// @param anchor 車軸の初期位置（世界座標、m）
+		/// @param anchor 車軸の初期位置（世界座標、cm）
 		/// @param axis サスペンションの正方向（世界座標）。下向きは `Vec2{ 0, 1 }` です。
 		/// @throws Error 軸がゼロベクトルの場合
 		[[nodiscard]]
@@ -497,20 +498,20 @@ namespace s3d
 			const P2JointSettings& settings = {});
 
 		/// @brief 接続点の相対速度や姿勢を制御するモーターを作成します。
-		/// @param anchor 両端の接続点の初期位置（世界座標、m）
+		/// @param anchor 両端の接続点の初期位置（世界座標、cm）
 		/// @param settings 速度とばねの設定
 		/// @throws Error 設定が不正な場合や、すべての駆動が無効な場合
 		[[nodiscard]]
 		P2MotorJoint createMotorJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2MotorJointSettings& settings);
 
 		/// @brief 2 物体の現在の相対位置と角度を保つように接続します。
-		/// @param anchor 溶接する点（世界座標、m）
+		/// @param anchor 溶接する点（世界座標、cm）
 		[[nodiscard]]
 		P2WeldJoint createWeldJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2JointSettings& settings = {});
 
 		/// @brief 動的物体の指定した点を掴みます。`setTarget()` で目標位置を更新できます。
 		/// @param body 掴む物体
-		/// @param anchor 掴む点（世界座標、m）
+		/// @param anchor 掴む点（世界座標、cm）
 		/// @throws Error このワールドの動的物体でない場合、または設定が不正な場合
 		[[nodiscard]]
 		P2DragJoint createDragJoint(const P2BodyRef& body, Vec2 anchor, const P2DragJointSettings& settings = {});

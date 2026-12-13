@@ -62,7 +62,7 @@ namespace s3d
 
 	double P2Shape::getDensity() const
 	{
-		return b2Shape_GetDensity(world().part(m_id).handle);
+		return (b2Shape_GetDensity(world().part(m_id).handle) * detail::P2SquareCentimetersPerSquareMeter);
 	}
 
 	void P2Shape::setDensity(const double density)
@@ -77,7 +77,7 @@ namespace s3d
 		{
 			throw Error{ "P2Shape: segments and chains cannot have mass." };
 		}
-		const float value = static_cast<float>(density);
+		const float value = detail::P2Density(density);
 		if (value == b2Shape_GetDensity(part.handle))
 		{
 			return;

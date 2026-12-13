@@ -99,7 +99,7 @@ namespace s3d
 	/// @brief 寿命を延ばさずに物体を操作する参照
 	/// @remark 無効な参照では ID と有効性の確認だけができます。その他の操作は Error を送出します。
 	/// @remark 部品の追加には P2World::createBody() と同じ形状の条件が適用されます。無効な形状や設定には Error を送出します。
-	/// @remark 位置は m、速度は m/s、角度は rad、角速度は rad/s です。入力は有限で物理演算の範囲内とします。
+	/// @remark 位置は cm、速度は cm/s、角度は rad、角速度は rad/s です。入力は有限で物理演算の範囲内とします。
 	class P2BodyRef
 	{
 	public:
@@ -136,7 +136,7 @@ namespace s3d
 		void setTransform(Vec2 pos, double angle);
 
 		/// @brief 運動学的物体が物理更新ごとに追従する目標を設定します。
-		/// @param pos 物体原点の目標位置（世界座標、m）
+		/// @param pos 物体原点の目標位置（世界座標、cm）
 		/// @param angle 目標の回転角（rad）
 		/// @remark 目標の変更時に物体を起こします。速度制限や移動のロックなどで、1 回の更新では到達しないことがあります。
 		/// @remark 目標は到着後も保持します。停止、瞬間移動、無効化、速度や角速度の設定で追従を解除します。
@@ -188,26 +188,26 @@ namespace s3d
 		[[nodiscard]]
 		double getMass() const;
 
-		/// @brief 重心回りの慣性モーメント（kg·m²）を返します。
+		/// @brief 重心回りの慣性モーメント（kg·cm²）を返します。
 		[[nodiscard]]
 		double getInertia() const;
 
-		/// @brief 動的物体の重心に次の物理更新の間だけ力（N）を加えます。
+		/// @brief 動的物体の重心に次の物理更新の間だけ力（kg·cm/s²）を加えます。
 		void applyForce(Vec2 force);
 
-		/// @brief 世界座標で指定した点に次の物理更新の間だけ力（N）を加えます。
+		/// @brief 世界座標で指定した点に次の物理更新の間だけ力（kg·cm/s²）を加えます。
 		void applyForceAt(Vec2 force, Vec2 point);
 
-		/// @brief 次の物理更新の間だけトルク（N·m）を加えます。
+		/// @brief 次の物理更新の間だけトルク（kg·cm²/s²）を加えます。
 		void applyTorque(double torque);
 
-		/// @brief 動的物体の重心に力積（N·s）を加えます。
+		/// @brief 動的物体の重心に力積（kg·cm/s）を加えます。
 		void applyLinearImpulse(Vec2 impulse);
 
-		/// @brief 世界座標で指定した点に力積（N·s）を加えます。
+		/// @brief 世界座標で指定した点に力積（kg·cm/s）を加えます。
 		void applyLinearImpulseAt(Vec2 impulse, Vec2 point);
 
-		/// @brief 角力積（N·m·s）を加えます。
+		/// @brief 角力積（kg·cm²/s）を加えます。
 		void applyAngularImpulse(double impulse);
 
 		/// @brief 物体が起きているかを返します。
@@ -324,7 +324,7 @@ namespace s3d
 		void draw(const ColorF& color = Palette::White) const;
 
 		/// @brief センサーを除く部品の輪郭を描画します。
-		/// @param thickness 線幅（m）
+		/// @param thickness 線幅（cm）
 		/// @param color 線の色
 		void drawFrame(double thickness, const ColorF& color = Palette::White) const;
 

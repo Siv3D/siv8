@@ -53,7 +53,7 @@ namespace s3d
 	/// @brief レイの衝突結果。物体・部品の ID、子形状の番号とタグを含みます。
 	struct P2RaycastHit : P2ShapeInfo
 	{
-		/// @brief 衝突位置（世界座標、m）
+		/// @brief 衝突位置（世界座標、cm）
 		Vec2 point{ 0, 0 };
 
 		/// @brief 衝突面の法線
@@ -62,14 +62,14 @@ namespace s3d
 		/// @brief 最大距離に対する衝突距離の割合
 		double fraction = 0;
 
-		/// @brief 始点から衝突位置までの距離（m）
+		/// @brief 始点から衝突位置までの距離（cm）
 		double distance = 0;
 	};
 
 	/// @brief 形状キャストの衝突結果。物体・部品の ID、子形状の番号とタグを含みます。
 	struct P2ShapeCastHit : P2ShapeInfo
 	{
-		/// @brief 衝突位置の推定値（世界座標、m）
+		/// @brief 衝突位置の推定値（世界座標、cm）
 		Vec2 point{ 0, 0 };
 
 		/// @brief 相手の表面の外向き法線。開始時から重なっている場合はゼロベクトル
@@ -78,7 +78,7 @@ namespace s3d
 		/// @brief 指定した移動量のうち衝突までに進む割合
 		double fraction = 0;
 
-		/// @brief 衝突までの移動距離（m）
+		/// @brief 衝突までの移動距離（cm）
 		double distance = 0;
 	};
 

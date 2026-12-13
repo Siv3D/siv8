@@ -24,10 +24,10 @@ TEST_CASE("Physics2DJoint.owners_and_connected_bodies")
 	P2World world;
 	Array<P2Body> bodies;
 	Array<P2PivotJoint> joints;
-	bodies << world.createDynamic(Circle{ 0, 0, 0.25 });
+	bodies << world.createDynamic(Circle{ 0, 0, 25 });
 	for (int32 i = 1; i <= 64; ++i)
 	{
-		bodies << world.createDynamic(Circle{ i, 0, 0.25 });
+		bodies << world.createDynamic(Circle{ (100 * i), 0, 25 });
 		auto& a = bodies.front();
 		auto& b = bodies.back();
 		joints << ((i % 2) ? world.createPivotJoint(a, b, b.getPos()) : world.createPivotJoint(b, a, b.getPos()));
@@ -43,7 +43,7 @@ TEST_CASE("Physics2DJoint.owners_and_connected_bodies")
 	CHECK_FALSE(world.findJoint(id));
 	CHECK_FALSE(view->isValid());
 	CHECK_THROWS_AS((void)view->getAnchorA(), Error);
-	auto replacement = world.createPivotJoint(bodies[1], bodies[2], { 1.5, 0 });
+	auto replacement = world.createPivotJoint(bodies[1], bodies[2], { 150, 0 });
 	CHECK(replacement.id() != id);
 	CHECK_FALSE(world.findJoint(id));
 	bodies[12].reset();
@@ -69,8 +69,8 @@ TEST_CASE("Physics2DJoint.world_lifetime_and_invalid_pairs")
 		P2World world, other;
 		auto anchor = world.createBody({});
 		auto kinematic = world.createBody({ .type = P2Kinematic });
-		auto body = world.createDynamic(Circle{ 0, 0, 1 });
-		auto outside = other.createDynamic(Circle{ 0, 0, 1 });
+		auto body = world.createDynamic(Circle{ 0, 0, 100 });
+		auto outside = other.createDynamic(Circle{ 0, 0, 100 });
 		CHECK_THROWS_AS((void)world.createWeldJoint(body, body, {}), Error);
 		CHECK_THROWS_AS((void)world.createWeldJoint(body, outside, {}), Error);
 		CHECK_THROWS_AS((void)world.createWeldJoint(anchor, kinematic, {}), Error);
@@ -86,7 +86,7 @@ TEST_CASE("Physics2DJoint.world_lifetime_and_invalid_pairs")
 		CHECK_FALSE(retained.isValid());
 		CHECK_FALSE(other.findJoint(id));
 		CHECK(other.numJoints() == 0);
-		survivor = other.createDynamic(Circle{ 1, 2, 0.1 });
+		survivor = other.createDynamic(Circle{ 100, 200, 10 });
 		anchor = other.createBody({});
 		retained = other.createWeldJoint(anchor, survivor, {});
 		CHECK(retained.id() != id);
@@ -103,10 +103,10 @@ TEST_CASE("Physics2DJoint.world_lifetime_and_invalid_pairs")
 TEST_CASE("Physics2DJoint.collision_after_disconnect")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	const auto a = world.createStatic(Circle{ 0, 0, 1 });
-	const auto b = world.createDynamic(Circle{ 1.99, 0, 1 }, { .events = P2Event::Contact });
-	auto first = world.createPivotJoint(a, b, { 1, 0 });
-	auto second = world.createWeldJoint(a, b, { 1, 0 });
+	const auto a = world.createStatic(Circle{ 0, 0, 100 });
+	const auto b = world.createDynamic(Circle{ 199, 0, 100 }, { .events = P2Event::Contact });
+	auto first = world.createPivotJoint(a, b, { 100, 0 });
+	auto second = world.createWeldJoint(a, b, { 100, 0 });
 	CHECK_FALSE(first.getCollideConnected());
 	CHECK(world.step().contactBegins().empty());
 	first.setCollideConnected(true);
@@ -124,14 +124,14 @@ TEST_CASE("Physics2DJoint.query_defers_joint_and_body_destruction")
 {
 	P2World world;
 	const auto anchor = world.createBody({});
-	auto body = world.createDynamic(Circle{ 0, 0, 0.5 });
+	auto body = world.createDynamic(Circle{ 0, 0, 50 });
 	auto pivot = world.createPivotJoint(anchor, body, {});
 	auto drag = world.createDragJoint(body, {});
 	const P2JointRef view = pivot;
 	world.forEachPointOverlap({}, [&](const P2ShapeInfo&)
 	{
-		CHECK_THROWS_AS(pivot.setMotor(1, 1), Error);
-		CHECK_THROWS_AS(drag.setTarget({ 1, 1 }), Error);
+		CHECK_THROWS_AS(pivot.setMotor(1, 10'000), Error);
+		CHECK_THROWS_AS(drag.setTarget({ 100, 100 }), Error);
 		CHECK_THROWS_AS((void)world.createDragJoint(body, {}), Error);
 		body.reset();
 		world.forEachPointOverlap({}, [&](const P2ShapeInfo&)
@@ -153,7 +153,7 @@ TEST_CASE("Physics2DJoint.query_defers_joint_and_body_destruction")
 TEST_CASE("Physics2DJoint.drag_in_zero_gravity")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	auto body = world.createDynamic(RectF{ -0.5, -0.5, 1, 1 });
+	auto body = world.createDynamic(RectF{ -50, -50, 100, 100 }, { .density = 2 });
 	auto drag = world.createDragJoint(body, {});
 	CHECK(drag.getBodyA() == P2BodyID{});
 	CHECK(drag.getBodyB() == body.id());
@@ -161,26 +161,28 @@ TEST_CASE("Physics2DJoint.drag_in_zero_gravity")
 	CHECK(world.numBodies() == 1);
 	CHECK(world.numJoints() == 1);
 	Array<P2MoveEvent> moves;
-	drag.setTarget({ 0.5, 0 });
+	drag.setTarget({ 50, 0 });
 	world.step(moves);
 	REQUIRE(moves.size() == 1);
 	CHECK(moves.front().body == body.id());
-	CHECK(drag.getAnchorA().distanceFrom({ 0.5, 0 }) < 1e-5);
+	CHECK(drag.getAnchorA().distanceFrom({ 50, 0 }) < 0.001);
+	// The first pull reaches the default limit of 2 kg × 12,000 cm/s².
+	CHECK(drag.getReactionForce().x == Test::Approx(24'000));
 	for (int32 i = 0; i < 180; ++i)
 	{
 		world.step();
 	}
-	CHECK(Abs(body.getPos().x - 0.5) < 0.001);
+	CHECK(Abs(body.getPos().x - 50) < 0.1);
 	CHECK_FALSE(body.isAwake());
-	drag.setTarget({ 0.5, 0 });
+	drag.setTarget({ 50, 0 });
 	CHECK_FALSE(body.isAwake());
-	drag.setTarget({ 0.5, 1 });
+	drag.setTarget({ 50, 100 });
 	CHECK(body.isAwake());
 	for (int32 i = 0; i < 60; ++i)
 	{
 		world.step();
 	}
-	CHECK(body.getPos().distanceFrom({ 0.5, 1 }) < 0.001);
+	CHECK(body.getPos().distanceFrom({ 50, 100 }) < 0.1);
 	drag.reset();
 	CHECK(world.numJoints() == 0);
 	CHECK(world.numBodies() == 1);
@@ -190,23 +192,23 @@ TEST_CASE("Physics2DJoint.drag_local_grip_and_cleanup")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
 	auto floor = world.createBody({});
-	auto box = world.createDynamic(RectF{ -0.5, -0.5, 1, 1 });
+	auto box = world.createDynamic(RectF{ -50, -50, 100, 100 });
 	CHECK_THROWS_AS((void)world.createDragJoint(floor, {}), Error);
 	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .frequency = 0 }), Error);
 	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .maxForce = 0.0 }), Error);
 	CHECK(world.numBodies() == 2);
 	CHECK(world.numJoints() == 0);
 
-	box.setTransform({ 2, 1 }, 90_deg);
-	auto drag = world.createDragJoint(box, { 2, 1.5 }, { .maxForce = 6.0 });
+	box.setTransform({ 200, 100 }, 90_deg);
+	auto drag = world.createDragJoint(box, { 200, 150 }, { .maxForce = 600.0 });
 	auto mover = world.createBody({ .type = P2Kinematic });
-	mover.setTargetTransform({ 0.5, 0 }, 0);
-	box.setTransform({ 2, 1 }, 0);
-	CHECK(drag.getAnchorB().distanceFrom({ 2.5, 1 }) < 1e-5);
-	drag.setTarget({ 2.5, 2 });
+	mover.setTargetTransform({ 50, 0 }, 0);
+	box.setTransform({ 200, 100 }, 0);
+	CHECK(drag.getAnchorB().distanceFrom({ 250, 100 }) < 0.001);
+	drag.setTarget({ 250, 200 });
 	world.step();
 	CHECK(Abs(box.getAngularVelocity()) > 0.01);
-	CHECK(drag.getReactionForce().length() <= 6.001);
+	CHECK(drag.getReactionForce().length() <= 600.1);
 	const auto id = drag.id();
 	box.reset();
 	CHECK_FALSE(world.findJoint(id));
@@ -214,10 +216,10 @@ TEST_CASE("Physics2DJoint.drag_local_grip_and_cleanup")
 	CHECK_THROWS_AS((void)drag.getTarget(), Error);
 	CHECK(world.numBodies() == 2);
 	CHECK(world.numJoints() == 0);
-	mover.setTargetTransform({ 1, 0 }, 0);
+	mover.setTargetTransform({ 100, 0 }, 0);
 	Array<P2MoveEvent> moves;
 	world.step(moves);
 	REQUIRE(moves.size() == 1);
 	CHECK(moves.front().body == mover.id());
-	CHECK(mover.getPos().x == Test::Approx(1));
+	CHECK(mover.getPos().x == Test::Approx(100));
 }

@@ -86,16 +86,16 @@ namespace s3d
 	public:
 
 		/// @brief 多角形の外周と穴から物理形状を準備します。
-		/// @param polygon 入力の多角形（m）
-		/// @param origin 各頂点から引いて物体の局所原点とする位置（m）
+		/// @param polygon 入力の多角形（cm）
+		/// @param origin 各頂点から引いて物体の局所原点とする位置（cm）
 		/// @return 準備した形状。輪郭を保ったまま分割できない場合は `P2Error`
 		/// @remark 描画用メッシュの頂点・インデックスは使用しません。原点の移動は単精度に変換する前に行います。
 		[[nodiscard]]
 		static Result<P2PreparedShape, P2Error> Prepare(const Polygon& polygon, Vec2 origin = { 0, 0 });
 
 		/// @brief 面積が重ならない複数の多角形を、共通の原点を持つ 1 つの部品として準備します。
-		/// @param polygons 各島の多角形（m）
-		/// @param origin すべての島の頂点から引く位置（m）
+		/// @param polygons 各島の多角形（cm）
+		/// @param origin すべての島の頂点から引く位置（cm）
 		/// @return 準備した形状。1 つでも準備できなければ `P2Error`
 		[[nodiscard]]
 		static Result<P2PreparedShape, P2Error> Prepare(const MultiPolygon& polygons, Vec2 origin = { 0, 0 });

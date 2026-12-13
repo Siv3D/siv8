@@ -79,7 +79,7 @@ namespace s3d
 					const size_t b = intervals[j].index;
 					if (checkSpacing && TooClose(detail::P2Vector(points[a]), detail::P2Vector(points[b])))
 					{
-						throw Error{ Format(U"P2Chain: vertices ", a, U" and ", b, U" must be more than 5 mm apart.") };
+						throw Error{ Format(U"P2Chain: vertices ", a, U" and ", b, U" must be more than 0.5 cm apart.") };
 					}
 					if ((a == count) || (b == count) || (end(a) == b) || (end(b) == a))
 					{
@@ -100,7 +100,7 @@ namespace s3d
 			if (not b2IsValidVec2(ghost) || TooClose(ghost, detail::P2Vector(endpoint))
 				|| FoldsBack(Vec2{ Float2{ point } }, Vec2{ Float2{ endpoint } }, Vec2{ Float2{ adjacent } }))
 			{
-				throw Error{ "P2Chain: a ghost point must extend the path by more than 5 mm without doubling back." };
+				throw Error{ "P2Chain: a ghost point must extend the path by more than 0.5 cm without doubling back." };
 			}
 			return ghost;
 		}
@@ -134,7 +134,7 @@ namespace s3d
 				const size_t edge = ((i == 0) ? (n - 1) : (i - 1));
 				if ((closed || (0 < i)) && TooClose(point, detail::P2Vector(points[edge])))
 				{
-					throw Error{ Format(U"P2Chain: edge ", edge, U" must be longer than 5 mm in local coordinates.") };
+					throw Error{ Format(U"P2Chain: edge ", edge, U" must be longer than 0.5 cm in local coordinates.") };
 				}
 				needsRounding = (needsRounding || (points[i] != Vec2{ point.x, point.y }));
 			}

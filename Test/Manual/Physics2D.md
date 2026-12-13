@@ -5,6 +5,9 @@ ramp and a collection of balls, frames and hammers. Use a motor to drive a
 pendulum and drag objects by their edges. The player uses a separate collision
 layer so a pile of objects cannot obstruct the drop.
 
+The 800 × 600 scene uses one pixel per centimeter. Cursor positions, collision
+shapes and drawing coordinates share the same scale without a camera transform.
+
 ## Run
 
 1. Use the program below as `Main.cpp` in a separate Siv3D application.
@@ -64,24 +67,23 @@ void Main()
     Window::Resize(800, 600);
     Scene::SetBackground(ColorF{ 0.07, 0.10, 0.16 });
     const Font font{ 18 };
-    const BasicCamera2D camera{ { 4, 3 }, 100 };
 
     bool dropping = false;
     bool requestDrop = false;
     constexpr int32 frequency = 60;
     P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1 } };
     auto clock = world.makeClock();
-    auto upper = world.createKinematic(RectF{ 2.5, 3.9, 3, 0.2 });
-    auto lower = world.createStatic(RoundRect{ 1, 5.5, 6, 0.2, 0.06 });
-    lower.addShape(P2Chain::OneSided({ { -3.9, -0.9 }, { -3.45, -0.42 }, { -2.9, -0.1 } }));
+    auto upper = world.createKinematic(RectF{ 250, 390, 300, 20 });
+    auto lower = world.createStatic(RoundRect{ 100, 550, 600, 20, 6 });
+    lower.addShape(P2Chain::OneSided({ { -390, -90 }, { -345, -42 }, { -290, -10 } }));
     bool moving = false;
     bool conveyor = false;
     bool raised = false;
     bool debug = false;
     double phase = 0;
     auto player = world.createBody(
-        { .type = P2Dynamic, .pos = { 4, 1.5 }, .useContactRule = true },
-        Circle{ 0, 0, 0.18 },
+        { .type = P2Dynamic, .pos = { 400, 150 }, .useContactRule = true },
+        Circle{ 0, 0, 18 },
         { .filter = { .category = 2, .mask = 1 }, .events = P2Event::Hit });
 
     world.setContactRule([&dropping, floorID = upper.id(), playerID = player.id()]
@@ -91,16 +93,16 @@ void Main()
     });
 
     const auto hollow = P2PreparedShape::Prepare(Polygon{
-        { { -0.6, -0.6 }, { 0.6, -0.6 }, { 0.6, 0.6 }, { -0.6, 0.6 } },
-        Array<Array<Vec2>>{ { { -0.4, -0.4 }, { -0.4, 0.4 }, { 0.4, 0.4 }, { 0.4, -0.4 } } }
+        { { -60, -60 }, { 60, -60 }, { 60, 60 }, { -60, 60 } },
+        Array<Array<Vec2>>{ { { -40, -40 }, { -40, 40 }, { 40, 40 }, { 40, -40 } } }
     });
     if (!hollow) { throw Error{ hollow.error().message() }; }
     const P2ShapeDef solid{ .filter = { .category = 4, .mask = (1 | 4) }, .events = P2Event::Hit };
     auto head = solid;
     head.density = 3.0;
     const Array<P2BodyPart> hammer{
-        { RoundRect{ -0.5, -0.6, 1, 0.32, 0.06 }, head },
-        { P2Capsule{ Line{ 0, -0.2, 0, 0.45 }, 0.08 }, solid }
+        { RoundRect{ -50, -60, 100, 32, 6 }, head },
+        { P2Capsule{ Line{ 0, -20, 0, 45 }, 8 }, solid }
     };
     Array<P2Body> objects;
     P2BodyID selected;
@@ -131,134 +133,131 @@ void Main()
         if (KeyC.down())
         {
             conveyor = !conveyor;
-            lower.shape().setSurface({ .tangentSpeed = conveyor ? -1.25 : 0.0 });
+            lower.shape().setSurface({ .tangentSpeed = conveyor ? -125.0 : 0.0 });
         }
         if (KeyT.down())
         {
             raised = !raised;
-            lower.setPos({ 4, raised ? 5.1 : 5.6 });
+            lower.setPos({ 400, raised ? 510.0 : 560.0 });
         }
         if (KeyR.down())
         {
             requestDrop = false;
             dropping = false;
-            player.setPos({ 4, 1.5 });
+            player.setPos({ 400, 150 });
             player.setVelocity({ 0, 0 });
             player.setAngularVelocity(0);
         }
 
+        const Circle probe{ Cursor::PosF(), 14 };
+        if (KeyJ.down())
         {
-            const auto transform = camera.createTransformer();
-            const Circle probe{ Cursor::PosF(), 0.14 };
-            if (KeyJ.down())
+            if (pivot.isValid()) { pivot.reset(); }
+            else
             {
-                if (pivot.isValid()) { pivot.reset(); }
-                else
-                {
-                    const Vec2 pin = lower.getPos() + Vec2{ -2.6, -3.4 };
-                    objects << world.createDynamic(Circle{ pin + Vec2{ 0.9, 0 }, 0.18 }, solid);
-                    pivot = world.createPivotJoint(lower, objects.back(), pin);
-                    selected = objects.back().id();
-                }
-            }
-            if (KeySpace.down() && pivot.isValid())
-            {
-                if (pivot.isMotorEnabled()) { pivot.disableMotor(); }
-                else { pivot.setMotor(3.0, 4.0); }
-            }
-            if (KeyK.down())
-            {
-                objects << world.createBody(
-                    { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 2.0 }, hammer);
+                const Vec2 pin = lower.getPos() + Vec2{ -260, -340 };
+                objects << world.createDynamic(Circle{ pin + Vec2{ 90, 0 }, 18 }, solid);
+                pivot = world.createPivotJoint(lower, objects.back(), pin);
                 selected = objects.back().id();
             }
-            else if (KeyP.down())
+        }
+        if (KeySpace.down() && pivot.isValid())
+        {
+            if (pivot.isMotorEnabled()) { pivot.disableMotor(); }
+            else { pivot.setMotor(3.0, 40'000); }
+        }
+        if (KeyK.down())
+        {
+            objects << world.createBody(
+                { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 2.0 }, hammer);
+            selected = objects.back().id();
+        }
+        else if (KeyP.down())
+        {
+            objects << world.createBody(
+                { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 1.5 }, *hollow, solid);
+            selected = objects.back().id();
+        }
+        else if (MouseL.down() && KeyShift.pressed())
+        {
+            world.overlapPoint(probe.center, overlaps, { .category = 4, .mask = 4 });
+            if (!overlaps.isEmpty())
             {
-                objects << world.createBody(
-                    { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 1.5 }, *hollow, solid);
-                selected = objects.back().id();
+                selected = overlaps.front().body;
+                drag = world.createDragJoint(*world.findBody(selected), probe.center);
             }
-            else if (MouseL.down() && KeyShift.pressed())
-            {
-                world.overlapPoint(probe.center, overlaps, { .category = 4, .mask = 4 });
-                if (!overlaps.isEmpty())
-                {
-                    selected = overlaps.front().body;
-                    drag = world.createDragJoint(*world.findBody(selected), probe.center);
-                }
-            }
-            else if (MouseL.down())
-            {
-                objects << world.createDynamic(probe,
-                    { .surface = { .restitution = 0.55 },
-                      .filter = { .category = 4, .mask = (1 | 4) },
-                      .events = P2Event::Hit });
-                selected = objects.back().id();
-            }
-            if (MouseR.down()) { objects.clear(); }
-            if (!MouseL.pressed()) { drag.reset(); }
-            else if (drag.isValid()) { drag.setTarget(probe.center); }
+        }
+        else if (MouseL.down())
+        {
+            objects << world.createDynamic(probe,
+                { .surface = { .restitution = 0.55 },
+                  .filter = { .category = 4, .mask = (1 | 4) },
+                  .events = P2Event::Hit });
+            selected = objects.back().id();
+        }
+        if (MouseR.down()) { objects.clear(); }
+        if (!MouseL.pressed()) { drag.reset(); }
+        else if (drag.isValid()) { drag.setTarget(probe.center); }
 
-            const auto frame = clock.advance(dt);
-            for (int32 i = 0; i < frame.count; ++i)
+        const auto frame = clock.advance(dt);
+        for (int32 i = 0; i < frame.count; ++i)
+        {
+            if (moving)
             {
-                if (moving)
-                {
-                    phase += (1.5 / frequency);
-                    upper.setTargetTransform({ 4 + 0.65 * Math::Sin(phase), 4 }, 0);
-                }
-                const double y = player.getPos().y;
-                if (std::exchange(requestDrop, false) && (y <= 4.28))
-                {
-                    dropping = true;
-                    player.setAwake(true);
-                }
-                // Clear the rule once the entire circle is below the platform.
-                if (y > 4.28) { dropping = false; }
+                phase += (1.5 / frequency);
+                upper.setTargetTransform({ 400 + 65 * Math::Sin(phase), 400 }, 0);
+            }
+            const double y = player.getPos().y;
+            if (std::exchange(requestDrop, false) && (y <= 428))
+            {
+                dropping = true;
+                player.setAwake(true);
+            }
+            // Clear the rule once the entire circle is below the platform.
+            if (y > 428) { dropping = false; }
 
-                world.step().forEachHit([&](const P2HitEvent& hit)
-                {
-                    if (hit.approachSpeed > 2.0) { impacts << Impact{ hit.point }; }
-                });
-                objects.erase_all_if([](const P2Body& body) { return (body.getPos().y > 6.9); });
-            }
+            world.step().forEachHit([&](const P2HitEvent& hit)
+            {
+                if (hit.approachSpeed > 200) { impacts << Impact{ hit.point }; }
+            });
+            objects.erase_all_if([](const P2Body& body) { return (body.getPos().y > 690); });
+        }
 
-            upper.draw(ColorF{ 0.34, 0.79, 0.65, dropping ? 0.3 : 1.0 });
-            lower.draw(conveyor ? ColorF{ 0.94, 0.72, 0.31 } : ColorF{ 0.55, 0.61, 0.72 });
-            if (pivot.isValid())
+        upper.draw(ColorF{ 0.34, 0.79, 0.65, dropping ? 0.3 : 1.0 });
+        lower.draw(conveyor ? ColorF{ 0.94, 0.72, 0.31 } : ColorF{ 0.55, 0.61, 0.72 });
+        if (pivot.isValid())
+        {
+            const auto bob = world.findBody(pivot.getBodyB());
+            Line{ pivot.getAnchorA(), bob->getPos() }.draw(3.5, Palette::Skyblue);
+            Circle{ pivot.getAnchorA(), 6.5 }.draw(pivot.isMotorEnabled() ? Palette::Gold : Palette::White);
+        }
+        for (const auto& body : objects) { body.draw(Palette::Skyblue); }
+        if (drag.isValid()) { Line{ drag.getAnchorB(), drag.getTarget() }.draw(2, Palette::Gold); }
+        if (auto body = world.findBody(selected)) { body->drawFrame(2.5); }
+        player.draw(Palette::Orange);
+        if (debug)
+        {
+            world.drawDebug({ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true, .drawCenters = true });
+            if (const auto hit = world.raycast(Ray2D{ probe.center, { 0, 1 } }, 600, preview))
             {
-                const auto bob = world.findBody(pivot.getBodyB());
-                Line{ pivot.getAnchorA(), bob->getPos() }.draw(0.035, Palette::Skyblue);
-                Circle{ pivot.getAnchorA(), 0.065 }.draw(pivot.isMotorEnabled() ? Palette::Gold : Palette::White);
+                Circle{ hit->point, 4 }.draw(Palette::Yellow);
             }
-            for (const auto& body : objects) { body.draw(Palette::Skyblue); }
-            if (drag.isValid()) { Line{ drag.getAnchorB(), drag.getTarget() }.draw(0.02, Palette::Gold); }
-            if (auto body = world.findBody(selected)) { body->drawFrame(0.025); }
-            player.draw(Palette::Orange);
-            if (debug)
-            {
-                world.drawDebug({ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true, .drawCenters = true });
-                if (const auto hit = world.raycast(Ray2D{ probe.center, { 0, 1 } }, 6, preview))
-                {
-                    Circle{ hit->point, 0.04 }.draw(Palette::Yellow);
-                }
-            }
-            for (const auto& hit : impacts)
-            {
-                Circle{ hit.point, (0.06 + hit.age) }.drawFrame(0.02, ColorF{ 1.0, 1.0 - hit.age * 4 });
-            }
+        }
+        for (const auto& hit : impacts)
+        {
+            Circle{ hit.point, (6 + 100 * hit.age) }.drawFrame(2, ColorF{ 1.0, 1.0 - hit.age * 4 });
+        }
 
-            world.overlapShape(probe, overlaps, preview);
-            probe.drawFrame(0.015, overlaps.isEmpty() ? Palette::Skyblue : Palette::Red);
-            if (overlaps.isEmpty())
+        world.overlapShape(probe, overlaps, preview);
+        probe.drawFrame(1.5, overlaps.isEmpty() ? Palette::Skyblue : Palette::Red);
+        if (overlaps.isEmpty())
+        {
+            const Vec2 delta{ 0, 600 };
+            if (const auto hit = world.shapeCast(probe, delta, preview))
             {
-                const Vec2 delta{ 0, 6 };
-                if (const auto hit = world.shapeCast(probe, delta, preview))
-                {
-                    const Vec2 end = probe.center + delta * hit->fraction;
-                    Line{ probe.center, end }.draw(0.01, ColorF{ 1.0, 0.4 });
-                    Circle{ end, probe.r }.drawFrame(0.015, Palette::Skyblue);
-                }
+                const Vec2 end = probe.center + delta * hit->fraction;
+                Line{ probe.center, end }.draw(1, ColorF{ 1.0, 0.4 });
+                Circle{ end, probe.r }.drawFrame(1.5, Palette::Skyblue);
             }
         }
 

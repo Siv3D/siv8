@@ -34,21 +34,21 @@ namespace
 TEST_CASE("Physics2DDebugDraw.visible_bounds_and_screen_width")
 {
 	P2World world;
-	const auto box = world.createStatic(RectF{ 8, -1, 1, 2 });
-	for (const double scale : { 16.0, 32.0 })
+	const auto box = world.createStatic(RectF{ 800, -100, 100, 200 });
+	for (const double scale : { 0.16, 0.32 })
 	{
 		CAPTURE(scale);
-		const auto image = RenderDebug(world, BasicCamera2D{ { 8, 0 }, scale }, { .lineWidth = 4 });
+		const auto image = RenderDebug(world, BasicCamera2D{ { 800, 0 }, scale }, { .lineWidth = 4 });
 		CHECK(image[64][61] == Palette::Black);
 		CHECK(image[64][62] != Palette::Black);
 		CHECK(image[64][65] != Palette::Black);
 		CHECK(image[64][66] == Palette::Black);
 	}
 
-	const BasicCamera2D camera{ { 8, 0 }, 32 };
-	const auto included = RenderDebug(world, camera, { .bounds = RectF{ 8.25, 0, 0.5, 0.5 }, .lineWidth = 4 });
+	const BasicCamera2D camera{ { 800, 0 }, 0.32 };
+	const auto included = RenderDebug(world, camera, { .bounds = RectF{ 825, 0, 50, 50 }, .lineWidth = 4 });
 	CHECK(included[64][64] != Palette::Black); // The bounds select the whole shape.
-	const auto excluded = RenderDebug(world, camera, { .bounds = RectF{ -1, -1, 2, 2 }, .lineWidth = 4 });
+	const auto excluded = RenderDebug(world, camera, { .bounds = RectF{ -100, -100, 200, 200 }, .lineWidth = 4 });
 	CHECK(excluded[64][64] == Palette::Black);
 }
 
@@ -56,11 +56,11 @@ TEST_CASE("Physics2DDebugDraw.polygon_child_edges")
 {
 	P2World world;
 	const Polygon frame{
-		{ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } },
-		Array<Array<Vec2>>{ { { -0.5, -0.5 }, { -0.5, 0.5 }, { 0.5, 0.5 }, { 0.5, -0.5 } } }
+		{ { -100, -100 }, { 100, -100 }, { 100, 100 }, { -100, 100 } },
+		Array<Array<Vec2>>{ { { -50, -50 }, { -50, 50 }, { 50, 50 }, { 50, -50 } } }
 	};
 	const auto body = world.createStatic(frame);
-	const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, 32 }, { .lineWidth = 4 });
+	const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, 0.32 }, { .lineWidth = 4 });
 	CHECK(image[64][64] == Palette::Black);
 	CHECK(image[32][64] != Palette::Black);
 	CHECK(image[48][64] != Palette::Black);
@@ -72,10 +72,10 @@ TEST_CASE("Physics2DDebugDraw.slider_length_with_contact_normals")
 {
 	P2World world;
 	const auto anchor = world.createBody({});
-	auto box = world.createDynamic(RectF{ -1.75, -0.25, 0.5, 0.5 });
+	auto box = world.createDynamic(RectF{ -175, -25, 50, 50 });
 	const auto slider = world.createSliderJoint(anchor, box, box.getPos(), { 1, 0 });
-	box.setPos({ 1.5, 0 });
-	const BasicCamera2D camera{ { 0, 0 }, 32 };
+	box.setPos({ 150, 0 });
+	const BasicCamera2D camera{ { 0, 0 }, 0.32 };
 	for (const bool normals : { false, true })
 	{
 		const auto image = RenderDebug(world, camera, { .drawShapes = false, .drawJoints = true,
@@ -89,9 +89,9 @@ TEST_CASE("Physics2DDebugDraw.slider_length_with_contact_normals")
 TEST_CASE("Physics2DDebugDraw.rounded_boundaries")
 {
 	P2World world;
-	const auto capsule = world.createStatic(P2Capsule{ Line{ -0.75, -0.75, 0.75, -0.75 }, 0.25 });
-	const auto rect = world.createStatic(RoundRect{ -1, 0.5, 2, 0.75, 0.25 });
-	const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, 32 }, { .lineWidth = 3 });
+	const auto capsule = world.createStatic(P2Capsule{ Line{ -75, -75, 75, -75 }, 25 });
+	const auto rect = world.createStatic(RoundRect{ -100, 50, 200, 75, 25 });
+	const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, 0.32 }, { .lineWidth = 3 });
 	CHECK(image[32][64] != Palette::Black);
 	CHECK(image[40][32] != Palette::Black);
 	CHECK(image[40][64] == Palette::Black);
@@ -103,11 +103,11 @@ TEST_CASE("Physics2DDebugDraw.rounded_boundaries")
 TEST_CASE("Physics2DDebugDraw.contact_points_and_normals_without_events")
 {
 	P2World world;
-	const auto floor = world.createStatic(RectF{ -2, 0, 4, 0.5 });
-	const auto ball = world.createDynamic(Circle{ 0, -0.5, 0.5 });
+	const auto floor = world.createStatic(RectF{ -200, 0, 400, 50 });
+	const auto ball = world.createDynamic(Circle{ 0, -50, 50 });
 	world.step();
 	world.step();
-	for (const double scale : { 16.0, 64.0 })
+	for (const double scale : { 0.16, 0.64 })
 	{
 		CAPTURE(scale);
 		const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, scale },

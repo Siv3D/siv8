@@ -21,7 +21,7 @@ namespace s3d
 			const float value = static_cast<float>(length);
 			if (value < B2_LINEAR_SLOP)
 			{
-				throw Error{ "P2DistanceJoint: the length must be at least 0.005 m." };
+				throw Error{ "P2DistanceJoint: the length must be at least 0.5 cm." };
 			}
 			return value;
 		}
@@ -61,7 +61,7 @@ namespace s3d
 		const float length = static_cast<float>(maxLength);
 		if (length <= B2_LINEAR_SLOP)
 		{
-			throw Error{ "P2World::createRopeJoint(): the maximum length must exceed 0.005 m." };
+			throw Error{ "P2World::createRopeJoint(): the maximum length must exceed 0.5 cm." };
 		}
 
 		auto& w = world();

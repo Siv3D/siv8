@@ -16,7 +16,7 @@ namespace
 	[[nodiscard]]
 	MultiPolygon Platforms()
 	{
-		return{ RectF{ -3, 0, 2, 1 }.asPolygon(), RectF{ 1, 0, 2, 1 }.asPolygon() };
+		return{ RectF{ -300, 0, 200, 100 }.asPolygon(), RectF{ 100, 0, 200, 100 }.asPolygon() };
 	}
 }
 
@@ -29,13 +29,13 @@ TEST_CASE("Physics2DParts.query_and_exclusion")
 	{
 		const auto body = world.createBody({}, *prepared, { .tag = 123 });
 		const auto id = body.shape().id();
-		const auto left = world.overlapShape(Circle{ -2, 0.5, 0.1 });
+		const auto left = world.overlapShape(Circle{ -200, 50, 10 });
 		REQUIRE(left.size() == 1);
 		CHECK(left.front().shape == id);
 		CHECK(left.front().child == 0);
 		CHECK(left.front().tag == 123);
-		const Circle start{ -4, 0.5, 0.1 };
-		const Vec2 delta{ 8, 0 };
+		const Circle start{ -400, 50, 10 };
+		const Vec2 delta{ 800, 0 };
 		const auto hits = world.shapeCastAll(start, delta);
 		REQUIRE(hits.size() == 2);
 		CHECK(hits[0].shape == id);
@@ -43,7 +43,7 @@ TEST_CASE("Physics2DParts.query_and_exclusion")
 		CHECK(hits[0].child != hits[1].child);
 		CHECK_FALSE(world.shapeCast(start, delta, { .excludeShape = id }));
 		body.shape().setFilter({ .mask = 0 });
-		CHECK(world.overlapShape(Circle{ 0, 0, 4 }).isEmpty());
+		CHECK(world.overlapShape(Circle{ 0, 0, 400 }).isEmpty());
 	}
 }
 
@@ -97,10 +97,10 @@ TEST_CASE("Physics2DParts.surface_and_contact_subset")
 {
 	P2World world;
 	auto floor = world.createBody({}, Platforms(), { .events = P2Event::Contact });
-	const auto center = floor.addShape(RectF{ -0.5, 0, 1, 1 });
-	const auto left = world.createDynamic(RectF{ -2.25, -0.5, 0.5, 0.5 });
-	const auto right = world.createDynamic(RectF{ 1.75, -0.5, 0.5, 0.5 });
-	const auto middle = world.createDynamic(RectF{ -0.25, -0.5, 0.5, 0.5 });
+	const auto center = floor.addShape(RectF{ -50, 0, 100, 100 });
+	const auto left = world.createDynamic(RectF{ -225, -50, 50, 50 });
+	const auto right = world.createDynamic(RectF{ 175, -50, 50, 50 });
+	const auto middle = world.createDynamic(RectF{ -25, -50, 50, 50 });
 	REQUIRE(world.step().contactBegins().size() == 2);
 	for (int32 i = 0; i < 120; ++i)
 	{
@@ -121,7 +121,7 @@ TEST_CASE("Physics2DParts.surface_and_contact_subset")
 	CHECK(floor.shape(center).numChildren() == 1);
 	REQUIRE_FALSE(left.isAwake());
 	REQUIRE_FALSE(right.isAwake());
-	part.setSurface({ .tangentSpeed = 1.25 });
+	part.setSurface({ .tangentSpeed = 125 });
 	CHECK(left.isAwake());
 	CHECK(right.isAwake());
 	CHECK_FALSE(middle.isAwake());
@@ -137,18 +137,18 @@ TEST_CASE("Physics2DParts.surface_and_contact_subset")
 TEST_CASE("Physics2DParts.sensor_transitions_across_internal_edges_and_hole")
 {
 	const auto frame = P2PreparedShape::Prepare(Polygon{
-		{ { -0.5, -0.5 }, { 0.5, -0.5 }, { 0.5, 0.5 }, { -0.5, 0.5 } },
-		Array<Array<Vec2>>{ { { -0.25, -0.25 }, { -0.25, 0.25 }, { 0.25, 0.25 }, { 0.25, -0.25 } } }
+		{ { -50, -50 }, { 50, -50 }, { 50, 50 }, { -50, 50 } },
+		Array<Array<Vec2>>{ { { -25, -25 }, { -25, 25 }, { 25, 25 }, { 25, -25 } } }
 	});
 	REQUIRE(frame);
-	for (const double y : { 0.375, 0.0 })
+	for (const double y : { 37.5, 0.0 })
 	{
 		CAPTURE(y);
 		P2World world{ { .gravity = { 0, 0 } } };
-		auto carrier = world.createBody({}, Circle{ 0, -2, 0.1 });
+		auto carrier = world.createBody({}, Circle{ 0, -200, 10 });
 		const auto sensor = carrier.addSensor(*frame);
-		auto ball = world.createDynamic(Circle{ -1, y, 0.04 });
-		ball.setVelocity({ 1, 0 });
+		auto ball = world.createDynamic(Circle{ -100, y, 4 });
+		ball.setVelocity({ 100, 0 });
 		int32 active = 0;
 		int32 entries = 0;
 		int32 childEntries = 0;
@@ -182,8 +182,8 @@ TEST_CASE("Physics2DParts.filter_by_child")
 {
 	P2World world;
 	const auto terrain = world.createStatic(Platforms(), { .events = P2Event::Contact, .enableCustomFiltering = true });
-	const auto left = world.createDynamic(Circle{ -2, -0.5, 0.5 });
-	const auto right = world.createDynamic(Circle{ 2, -0.5, 0.5 });
+	const auto left = world.createDynamic(Circle{ -200, -50, 50 });
+	const auto right = world.createDynamic(Circle{ 200, -50, 50 });
 	world.setCustomFilter([part = terrain.shape().id()](const P2FilterContext& c) noexcept
 	{
 		const auto& info = ((c.a.shape == part) ? c.a : c.b);
@@ -198,7 +198,7 @@ TEST_CASE("Physics2DParts.filter_by_child")
 TEST_CASE("Physics2DParts.sensor_mass_and_zero_density")
 {
 	P2World world;
-	auto body = world.createDynamic(Circle{ 1, 2, 0.25 });
+	auto body = world.createDynamic(Circle{ 100, 200, 25 });
 	const double mass = body.getMass();
 	auto part = body.shape(body.addSensor(Platforms()));
 	CHECK(part.numChildren() == 2);
@@ -209,10 +209,10 @@ TEST_CASE("Physics2DParts.sensor_mass_and_zero_density")
 	part.setDensity(1);
 	CHECK(body.getMass() == Test::Approx(mass + 4));
 	body.shape().setDensity(0);
-	CHECK(body.getLocalCenter() == Vec2(0, 0.5));
+	CHECK(body.getLocalCenter() == Vec2(0, 50));
 	CHECK_THROWS_AS(part.setDensity(0), Error);
 	CHECK(body.getMass() == Test::Approx(4));
-	CHECK(part.getDensity() == 1);
+	CHECK(part.getDensity() == Test::Approx(1));
 }
 
 TEST_CASE("Physics2DParts.collinear_floor")
@@ -221,19 +221,19 @@ TEST_CASE("Physics2DParts.collinear_floor")
 	Array<Vec2> points;
 	for (int32 x = 0; x <= 12; ++x)
 	{
-		points.emplace_back(x, 0);
+		points.emplace_back(100 * x, 0);
 	}
-	points.emplace_back(12, 1);
-	points.emplace_back(0, 1);
+	points.emplace_back(1200, 100);
+	points.emplace_back(0, 100);
 	const auto floor = world.createStatic(Polygon{ points }, { .surface = { .friction = 0 } });
 	REQUIRE(floor.shape().numChildren() == 1);
-	auto box = world.createDynamic(RectF{ 0.75, -0.5, 0.5, 0.5 });
-	box.setVelocity({ 4, 0 });
+	auto box = world.createDynamic(RectF{ 75, -50, 50, 50 });
+	box.setVelocity({ 400, 0 });
 	for (int32 i = 0; i < 120; ++i)
 	{
 		world.step();
 	}
-	CHECK(box.getPos().x == Test::Approx(9));
+	CHECK(box.getPos().x == Test::Approx(900));
 	CHECK(Abs(box.getAngle()) < 0.001);
 }
 
@@ -247,11 +247,11 @@ TEST_CASE("Physics2DParts.reuse_after_failure_and_density_shift")
 	CHECK_THROWS_AS((void)world.createBody({ .type = P2Dynamic }, prepared, { .density = 0 }), Error);
 	CHECK(world.numBodies() == 0);
 	auto body = world.createBody({ .type = P2Dynamic, .angularVelocity = 2 }, prepared);
-	const auto id = body.addShape(RectF{ 3.5, 0, 1, 1 });
+	const auto id = body.addShape(RectF{ 350, 0, 100, 100 });
 	const Vec2 originVelocity = body.getVelocityAt(body.getPos());
 	body.shape().setDensity(2);
-	CHECK(body.getVelocityAt(body.getPos()).distanceFrom(originVelocity) < 1e-6);
-	CHECK(body.shape(id).getDensity() == 1);
+	CHECK(body.getVelocityAt(body.getPos()).distanceFrom(originVelocity) < 1e-4);
+	CHECK(body.shape(id).getDensity() == Test::Approx(1));
 	CHECK(body.getMass() == Test::Approx(9));
 	CHECK_THROWS_AS(body.addShape(*result), Error);
 	CHECK(body.getMass() == Test::Approx(9));

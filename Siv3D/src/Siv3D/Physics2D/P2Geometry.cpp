@@ -27,7 +27,7 @@ namespace s3d
 			const b2Segment segment{ P2Vector(line.start), P2Vector(line.end) };
 			if (b2DistanceSquared(segment.point1, segment.point2) <= (B2_LINEAR_SLOP * B2_LINEAR_SLOP))
 			{
-				throw Error{ "Physics2D: a segment must be longer than 0.005 m." };
+				throw Error{ "Physics2D: a segment must be longer than 0.5 cm." };
 			}
 			return segment;
 		}

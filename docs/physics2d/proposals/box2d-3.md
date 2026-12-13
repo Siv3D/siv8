@@ -13,24 +13,23 @@
 | 所有権 | `P2Body` は移動専用。配列から消すと物体も消える | 共有コピーは廃止。参照を保持する用途は `P2BodyID`、所有の移動は `std::move` |
 | 生成 | `createStatic / createKinematic / createDynamic` に Siv3D の図形を渡す | 形状ごとの生成関数、位置引数の材質、Sensor 接尾辞を廃止 |
 | 多角形 | 外周と穴から凸片を準備し、同じ物体に取り付ける | 描画用三角形と物理形状の 1 対 1 の対応を廃止 |
-| 単位 | m・kg・s・rad。画面への変換は既存のカメラ | 長さを 1/100 にする。+Y 下、正角は時計回りのまま |
+| 単位 | cm・kg・s・rad。等倍で 1 cm = 1 シーンピクセル | 座標とサイズをそのまま使える。+Y 下、正角は時計回り |
 | 時間 | `step()` は固定時間の 1 回。描画との同期は任意の時計で行う | `update()` の暗黙の経過時間、旧反復数指定を廃止 |
 | 衝突 | 計算中の判定、計算後のイベント、現在状態の照会を独立させる | `getCollisions()` の常時集計と物体対への情報の集約を廃止 |
 | 費用 | Contact・Hit・応答フックは対象を指定。移動通知の変換は要求時のみ | 通常の形状はセンサーに検知される。検知用センサーの既定密度は 0 |
 
-旧 API と同じ形でコンパイルできると旧単位が混入する。`P2World{ 980 }` や `P2Material{ 1, 0.8, 0.2 }` を
-新しい物理量として受け取る互換層は作らない。
+重力や材質は設定の名前を指定する。反発の速度閾値などは[単位の移行](#v06x-からの単位の移行)に注意する。
 
 ## 物体の寿命と配列
 
 ```cpp
 P2World world;
 Array<P2Body> balls;
-balls << world.createDynamic(Circle{ 4, 1, 0.2 });
+balls << world.createDynamic(Circle{ 400, 100, 20 });
 const auto selected = balls.front().id();
 
 // 固定更新の後
-balls.erase_all_if([](const P2Body& b) { return (b.getPos().y > 6.0); });
+balls.erase_all_if([](const P2Body& b) { return (b.getPos().y > 600); });
 if (auto b = world.findBody(selected)) { b->draw(Palette::Orange); }
 ```
 
@@ -64,11 +63,10 @@ siv8 の [Array::erase_all_if](../../../Siv3D/include/Siv3D/detail/Array.ipp) �
 
 ```cpp
 P2World world;
-const auto ground = world.createStatic(RectF{ 0.8, 4.85, 6.4, 0.3 });
-auto ball = world.createDynamic(Circle{ 4, 1, 0.2 },
+const auto ground = world.createStatic(RectF{ 80, 485, 640, 30 });
+auto ball = world.createDynamic(Circle{ 400, 100, 20 },
     { .surface = { .restitution = 0.8 } });
 
-const BasicCamera2D camera{ { 4, 3 }, 100 };
 auto clock = world.makeClock();
 bool kick = false;
 
@@ -80,19 +78,18 @@ while (System::Update())
     {
         if (std::exchange(kick, false))
         {
-            ball.applyLinearImpulse({ 0, -0.5 });
+            ball.applyLinearImpulse({ 0, -50 });
         }
         world.step();
     }
 
-    const auto transform = camera.createTransformer();
     ground.draw();
     ball.draw(Palette::Orange);
 }
 ```
 
-床は `ground` の生存中だけ存在する。円の半径は 0.2 m、表示は 20 px。
-[BasicCamera2D](../../../Siv3D/include/Siv3D/detail/BasicCamera2D.ipp) の変換中は `Cursor::PosF()` も m で扱える。
+床は `ground` の生存中だけ存在する。円の半径は 20 cm で、等倍のシーンでは 20 px。
+`Cursor::PosF()` で得た座標をそのまま使える。拡大や移動には [BasicCamera2D](../../../Siv3D/include/Siv3D/detail/BasicCamera2D.ipp) を使い、変換中にカーソルを読む。
 物理計算はエンジン起動や描画に依存せず、テストやリプレイでは `world.step()` だけを必要回数呼ぶ。
 
 ### 固定更新と描画
@@ -124,11 +121,11 @@ while (System::Update())
 ```cpp
 bool dropping = false;
 P2World world;
-const auto upper = world.createStatic(RectF{ 2.5, 3.9, 3, 0.2 });
-const auto lower = world.createStatic(RectF{ 2.5, 5.9, 3, 0.2 });
+const auto upper = world.createStatic(RectF{ 250, 390, 300, 20 });
+const auto lower = world.createStatic(RectF{ 250, 590, 300, 20 });
 auto player = world.createBody(
-    { .type = P2Dynamic, .pos = { 4, 2 }, .useContactRule = true },
-    Circle{ 0, 0, 0.18 }, { .events = P2Event::Hit });
+    { .type = P2Dynamic, .pos = { 400, 200 }, .useContactRule = true },
+    Circle{ 0, 0, 18 }, { .events = P2Event::Hit });
 
 world.setContactRule([floorID = upper.id(), playerID = player.id(), &dropping]
     (const P2ContactContext& c) noexcept
@@ -148,29 +145,29 @@ while (System::Update())
     for (int32 i = 0; i < frame.count; ++i)
     {
         const auto y = player.getPos().y;
-        if (std::exchange(requestDrop, false) && (y <= 4.28))
+        if (std::exchange(requestDrop, false) && (y <= 428))
         {
             dropping = true;
             player.setAwake(true);
         }
-        if (y > 4.28) { dropping = false; }
+        if (y > 428) { dropping = false; }
 
         const auto events = world.step();
         events.forEachHit([&](const P2HitEvent& hit)
         {
-            if (hit.approachSpeed > 2.0) { impacts << hit.point; }
+            if (hit.approachSpeed > 200) { impacts << hit.point; }
         });
     }
 
-    const auto transform = BasicCamera2D{ { 4, 3 }, 90 }.createTransformer();
+    const auto transform = BasicCamera2D{ { 400, 300 }, 0.9 }.createTransformer();
     upper.draw();
     lower.draw();
     player.draw();
-    for (const auto& point : impacts) { Circle{ point, 0.05 }.draw(Palette::Orange); }
+    for (const auto& point : impacts) { Circle{ point, 5 }.draw(Palette::Orange); }
 }
 ```
 
-この例は空中からも降下を予約できる。円の上端が床の下面 4.1 m を過ぎるまで拒否を続ける。
+この例は空中からも降下を予約できる。円の上端が床の下面 410 cm を過ぎるまで拒否を続ける。
 下から跳び抜ける床では、更新前の足元の位置、床との相対速度、床側からの法線で判定する。
 上昇中に法線が反転しても捕まらないよう、抜け切るまで状態を維持する。固定の片面地形には Chain も使える。
 [上流の動く床](https://github.com/erincatto/box2d/blob/v3.2.0/samples/sample_character.cpp#L599-L660) も参照。
@@ -252,25 +249,30 @@ End 後にも有効な接触や[正の隙間を持つ接触点](../box2d-behavio
 
 ### v0.6.x からの単位の移行
 
-既定重力は `{ 0, 9.8 }` m/s²。世界位置も局所寸法も m。Box2D は上向きを固定しないので符号を反転しない。
-プロセス全体に効く `b2SetLengthUnitsPerMeter` は変更しない。旧版は[座標をそのまま渡して密度を換算](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2Common.hpp)し、
-[内部長さ設定](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/ThirdParty/box2d/b2_user_settings.h) は 16 だった。
-下表は旧入力を移すときの目安。許容誤差やソルバーが変わるため軌道一致は保証しない。
+既定重力は `{ 0, 980 }` cm/s²。世界座標、局所寸法、検索の始点・距離、接触位置、ジョイントのアンカーはすべて cm。
+スクリーン上の図形を等倍で配置するときは `Circle` や `Polygon` をそのまま渡せる。
+[旧実装](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2Common.hpp)と同様、密度は kg/m² のまま受け取り、
+Box2D との境界で kg/cm² に換算する。100 cm 四方、密度 1 の箱の質量は 1 kg。
 
-| 旧入力 | 移行時の倍率 | v0.8 |
-|---|---:|---|
-| 長さ・速度・重力、力・線形力積 | 1/100 | m、m/s、m/s²、N、N·s。旧輪郭は準備時に `Polygon::scaledFromOrigin(0.01)` |
-| トルク・角力積・同じ基準点での慣性モーメント | 1/10,000 | N·m、N·m·s、kg·m²。新しい慣性は重心回り。原点回りが必要なら質量 × 局所重心距離² を加える |
-| 質量・密度・時間・角度・角速度・周波数・減衰比 | 1 | 密度 1 kg/m² の 1 m 四方は 1 kg。角度は rad |
-| 反発の速度閾値 | 1 | 旧版も m/s。部品別からワールド共通へ。反発と Hit の閾値は独立、既定は各 1 m/s |
+[旧版の内部長さ設定](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/ThirdParty/box2d/b2_user_settings.h) は 16 単位/m だった。
+同梱版では[初期値を 100 単位/m に固定](../../development/third-party.md#box2d)し、接触許容差も実際の縮尺に合わせる。
+許容差やソルバーが変わるため、旧版と軌道が一致するとは限らない。
+
+| 物理量 | v0.8 の単位 | 移行時の注意 |
+|---|---|---|
+| 長さ・速度・重力 | cm、cm/s、cm/s² | v0.6.x と同じ。m で用意したデータは 100 倍 |
+| 力・線形力積 | kg·cm/s²、kg·cm/s | N、N·s での値を 100 倍。質量 1 kg に力積 100 を与えると速度が 100 cm/s 変わる |
+| トルク・角力積・慣性モーメント | kg·cm²/s²、kg·cm²/s、kg·cm² | N·m、N·m·s、kg·m² での値を 10,000 倍。慣性は重心回り。原点回りは質量 × 局所重心距離² を加える |
+| 反発と Hit の速度閾値 | cm/s | 旧版の反発閾値は m/s なので 100 倍。ワールド共通で独立に指定し、既定は各 100 cm/s |
+| 角度・角速度・周波数 | rad、rad/s、Hz | v0.6.x と同じ |
 
 例えば、重力 980、中心 (400, 100)、半径 20 のボールが Y = 500 の床に当たるたびに得点する処理を移す。
 重力は既定値を使い、[固定更新](#固定更新と描画)の各回で接触開始を読む。接触中の全フレームでの加算を防げる。
 
 ```cpp
 P2World world;
-const auto floor = world.createStatic(RectF{ 0, 5, 8, 0.2 });
-const auto ball = world.createDynamic(Circle{ 4, 1, 0.2 },
+const auto floor = world.createStatic(RectF{ 0, 500, 800, 20 });
+const auto ball = world.createDynamic(Circle{ 400, 100, 20 },
     { .surface = { .restitution = 0.8 }, .events = P2Event::Contact });
 int32 score = 0;
 for (int32 i = 0; i < 120; ++i)
@@ -318,10 +320,10 @@ for (int32 i = 0; i < 120; ++i)
 
 ```cpp
 auto actor = world.createBody(
-    { .type = P2Dynamic, .pos = { 4, 2 } },
+    { .type = P2Dynamic, .pos = { 400, 200 } },
     {
-        { P2Capsule{ Line{ 0, -0.2, 0, 0.2 }, 0.2 }, { .density = 2.0, .events = P2Event::Contact } },
-        { RectF{ -0.16, 0.39, 0.32, 0.04 }, { .isSensor = true } }
+        { P2Capsule{ Line{ 0, -20, 0, 20 }, 20 }, { .density = 2.0, .events = P2Event::Contact } },
+        { RectF{ -16, 39, 32, 4 }, { .isSensor = true } }
     });
 const P2ShapeID feet = actor.shape(1).id();
 ```
@@ -347,8 +349,8 @@ const P2ShapeID feet = actor.shape(1).id();
 | `Polygon / MultiPolygon` | 面を保つ凸分割。穴なしで凸、8 頂点以下ならまず 1 形状を試す。静的な境界だけを使う地形は明示的に Chain を選べる |
 
 角丸長方形の衝突形状は外寸から半径を引いて作る。一方、[Box2D の質量と慣性](../../../Siv3D/src/ThirdParty/box2d/src/geometry.c#L319-L342)は
-角の頂点を外へ移動して求める近似値で、外接長方形に近い。例えば密度 1 の 2 m 四方では半径が 1 m に近づくと質量は約 3.99 kg、
-1 m で円に切り替わると約 3.14 kg になる。カプセルの中心線は長さ 0 または 5 mm 超が必要で、角丸半径の上限ではこれが長短辺の差に当たる。
+角の頂点を外へ移動して求める近似値で、外接長方形に近い。例えば密度 1 の 200 cm 四方では半径が 100 cm に近づくと質量は約 3.99 kg、
+100 cm で円に切り替わると約 3.14 kg になる。カプセルの中心線は長さ 0 または 0.5 cm 超が必要で、角丸半径の上限ではこれが長短辺の差に当たる。
 
 [片面の折れ線](../../../Siv3D/include/Siv3D/Physics2D/P2Chain.hpp)は各辺に前後の補助点を与える。左から右の辺の表は画面の上向き。
 開線をつなぐ場合には相手側の頂点を補助点に指定する。両面の独立した線分は継ぎ目で引っかかり得る。
@@ -365,13 +367,13 @@ v3.2.0 の `b2CreateChain` は部品ごとの Contact、Hit、独自フィルタ
 
 ```cpp
 P2World world;
-const Polygon block{ { 0, 0 }, { 1, 0 }, { 1, 0.5 }, { 0.5, 0.5 }, { 0.5, 1 }, { 0, 1 } };
-const auto piece = P2PreparedShape::Prepare(block, { 0.5, 0.5 });
+const Polygon block{ { 0, 0 }, { 100, 0 }, { 100, 50 }, { 50, 50 }, { 50, 100 }, { 0, 100 } };
+const auto piece = P2PreparedShape::Prepare(block, { 50, 50 });
 if (!piece) { throw Error{ piece.error().message() }; }
 Array<P2Body> blocks;
 for (int32 i = 0; i < 10; ++i)
 {
-    blocks << world.createBody({ .type = P2Dynamic, .pos = { 1.5 * i, 1 } }, *piece);
+    blocks << world.createBody({ .type = P2Dynamic, .pos = { 150 * i, 100 } }, *piece);
 }
 ```
 
@@ -409,9 +411,9 @@ for (int32 i = 0; i < 10; ++i)
 ### 描画と空間検索
 
 - `draw / drawFrame` は物体ごとに姿勢を 1 回取得し、元の輪郭と `Polygon::drawTransformed(s, c, pos)` を活用する。
-  `drawFrame` の線幅は m。`draw` では面を持たない線だけ画面上で約 1 ピクセルにする。
+  `drawFrame` の線幅は cm。`draw` では面を持たない線だけ画面上で約 1 ピクセルにする。
 - [drawDebug](../../../Siv3D/src/Siv3D/Physics2D/P2DebugDraw.cpp) は `b2DefaultDebugDraw()` を初期化して可視範囲を渡す。
-  分割線の幅、点の直径、接触法線の長さは画面単位。片面の折れ線の法線は Box2D の 0.2 m を保つ。
+  分割線の幅、点の直径、接触法線の長さは画面単位。片面の折れ線の法線は Box2D の 20 cm を保つ。
   v3.2.0 は接触法線とスライダーの接続線の両方を `b2_colorDimGray` で渡す。法線の画面長補正を接続線に適用しないよう、
   ジョイントと接触法線を同時に表示する場合だけ走査を分ける。依存の更新時は[描画テスト](../../../Test/Test_Physics2DDebugDraw.cpp)で再確認する。
 - 点選択には `overlapPoint`、候補の列挙には `overlapAABB` を使う。凸形状の重なりは `overlapShape`、
@@ -445,7 +447,7 @@ for (int32 i = 0; i < 10; ++i)
 | `P2PivotJoint` | Revolute。初期相対角を 0 とする。角度制限は上流で ±0.99π までに制限される |
 | `P2DistanceJoint` | 固定長では上流の制限とモーターが効かないため、有効化時に固定を解除する。上下限が等しければ自然長も揃えて固定。ばね力は負が張力で、上限を 0 にすると押し返さない |
 | `P2SliderJoint / P2WheelJoint` | Prismatic / Wheel。指定した軸を A 側の接続枠の X 軸に合わせる。サスペンションの変位速度には A の回転による軸方向の変化も含める |
-| `P2DragJoint` | [公式のドラッグ](https://github.com/erincatto/box2d/blob/v3.2.0/samples/sample.cpp#L448-L482) と同様に内部の形状なし Kinematic と Motor の組。支点は物体数と移動通知から除き、対象先行破棄でも回収。無重力でも引けるよう既定の最大ばね力は作成時の質量 × 120 m/s² |
+| `P2DragJoint` | [公式のドラッグ](https://github.com/erincatto/box2d/blob/v3.2.0/samples/sample.cpp#L448-L482) と同様に内部の形状なし Kinematic と Motor の組。支点は物体数と移動通知から除き、対象先行破棄でも回収。無重力でも引けるよう既定の最大ばね力は作成時の質量 × 12,000 cm/s² |
 | `P2MotorJoint / P2WeldJoint` | 速度・姿勢追従と溶接。Motor は上限とばねが既定でゼロのため、生成時に少なくとも 1 つの駆動を指定する。Weld のばねは 0 Hz で剛結に戻る |
 
 旧 `setLinearStiffness(hz, ratio)` の周波数と減衰比を優先する。旧ばね定数や粘性係数をそのまま Hz や比に流用しない。

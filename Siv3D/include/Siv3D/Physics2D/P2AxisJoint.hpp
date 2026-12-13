@@ -35,7 +35,7 @@ namespace s3d
 
 		/// @brief モーターの目標角速度とトルクの上限を設定します。
 		/// @param speed 目標角速度（rad/s）
-		/// @param maxTorque トルクの上限（N·m）。0 でモーターを無効にします。
+		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 でモーターを無効にします。
 		/// @throws Error 上限が負の場合
 		void setMotor(double speed, double maxTorque);
 
@@ -50,11 +50,11 @@ namespace s3d
 		[[nodiscard]]
 		double getMotorSpeed() const;
 
-		/// @brief モーターのトルクの上限（N·m）を返します。
+		/// @brief モーターのトルクの上限（kg·cm²/s²）を返します。
 		[[nodiscard]]
 		double getMaxMotorTorque() const;
 
-		/// @brief モーターが現在発生しているトルク（N·m）を返します。
+		/// @brief モーターが現在発生しているトルク（kg·cm²/s²）を返します。
 		[[nodiscard]]
 		double getMotorTorque() const;
 
@@ -127,17 +127,17 @@ namespace s3d
 		[[nodiscard]]
 		Vec2 getAxis() const;
 
-		/// @brief 軸方向の変位（m）を返します。
+		/// @brief 軸方向の変位（cm）を返します。
 		[[nodiscard]]
 		double getTranslation() const;
 
-		/// @brief 軸方向の変位の変化率（m/s）を返します。
+		/// @brief 軸方向の変位の変化率（cm/s）を返します。
 		[[nodiscard]]
 		double getSpeed() const;
 
 		/// @brief モーターの目標速度と力の上限を設定します。
-		/// @param speed 目標速度（m/s）
-		/// @param maxForce 力の上限（N）。0 でモーターを無効にします。
+		/// @param speed 目標速度（cm/s）
+		/// @param maxForce 力の上限（kg·cm/s²）。0 でモーターを無効にします。
 		/// @throws Error 上限が負の場合
 		void setMotor(double speed, double maxForce);
 
@@ -148,19 +148,19 @@ namespace s3d
 		[[nodiscard]]
 		bool isMotorEnabled() const;
 
-		/// @brief モーターの目標速度（m/s）を返します。
+		/// @brief モーターの目標速度（cm/s）を返します。
 		[[nodiscard]]
 		double getMotorSpeed() const;
 
-		/// @brief モーターの力の上限（N）を返します。
+		/// @brief モーターの力の上限（kg·cm/s²）を返します。
 		[[nodiscard]]
 		double getMaxMotorForce() const;
 
-		/// @brief モーターが現在発生している力（N）を返します。
+		/// @brief モーターが現在発生している力（kg·cm/s²）を返します。
 		[[nodiscard]]
 		double getMotorForce() const;
 
-		/// @brief 変位の範囲（m）を設定して制限を有効にします。
+		/// @brief 変位の範囲（cm）を設定して制限を有効にします。
 		/// @throws Error 下限が上限を超える場合
 		void setLimits(double lower, double upper);
 
@@ -171,11 +171,11 @@ namespace s3d
 		[[nodiscard]]
 		bool hasLimits() const;
 
-		/// @brief 変位の下限（m）を返します。
+		/// @brief 変位の下限（cm）を返します。
 		[[nodiscard]]
 		double getLowerLimit() const;
 
-		/// @brief 変位の上限（m）を返します。
+		/// @brief 変位の上限（cm）を返します。
 		[[nodiscard]]
 		double getUpperLimit() const;
 
@@ -200,10 +200,10 @@ namespace s3d
 		[[nodiscard]]
 		double getSpringDampingRatio() const;
 
-		/// @brief ばねの目標変位（m）を設定します。
+		/// @brief ばねの目標変位（cm）を設定します。
 		void setTargetTranslation(double translation);
 
-		/// @brief ばねの目標変位（m）を返します。
+		/// @brief ばねの目標変位（cm）を返します。
 		[[nodiscard]]
 		double getTargetTranslation() const;
 
@@ -228,11 +228,11 @@ namespace s3d
 		[[nodiscard]]
 		Vec2 getAxis() const;
 
-		/// @brief 軸方向の変位（m）を返します。
+		/// @brief 軸方向の変位（cm）を返します。
 		[[nodiscard]]
 		double getTranslation() const;
 
-		/// @brief 軸方向の変位の変化率（m/s）を返します。
+		/// @brief 軸方向の変位の変化率（cm/s）を返します。
 		[[nodiscard]]
 		double getSpeed() const;
 
@@ -246,7 +246,7 @@ namespace s3d
 
 		/// @brief モーターの目標角速度とトルクの上限を設定します。
 		/// @param speed 目標角速度（rad/s）
-		/// @param maxTorque トルクの上限（N·m）。0 でモーターを無効にします。
+		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 でモーターを無効にします。
 		/// @throws Error 上限が負の場合
 		void setMotor(double speed, double maxTorque);
 
@@ -261,15 +261,15 @@ namespace s3d
 		[[nodiscard]]
 		double getMotorSpeed() const;
 
-		/// @brief モーターのトルクの上限（N·m）を返します。
+		/// @brief モーターのトルクの上限（kg·cm²/s²）を返します。
 		[[nodiscard]]
 		double getMaxMotorTorque() const;
 
-		/// @brief モーターが現在発生しているトルク（N·m）を返します。
+		/// @brief モーターが現在発生しているトルク（kg·cm²/s²）を返します。
 		[[nodiscard]]
 		double getMotorTorque() const;
 
-		/// @brief 変位の範囲（m）を設定して制限を有効にします。
+		/// @brief 変位の範囲（cm）を設定して制限を有効にします。
 		/// @throws Error 下限が上限を超える場合
 		void setLimits(double lower, double upper);
 
@@ -280,11 +280,11 @@ namespace s3d
 		[[nodiscard]]
 		bool hasLimits() const;
 
-		/// @brief 変位の下限（m）を返します。
+		/// @brief 変位の下限（cm）を返します。
 		[[nodiscard]]
 		double getLowerLimit() const;
 
-		/// @brief 変位の上限（m）を返します。
+		/// @brief 変位の上限（cm）を返します。
 		[[nodiscard]]
 		double getUpperLimit() const;
 
