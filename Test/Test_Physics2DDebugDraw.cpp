@@ -68,6 +68,24 @@ TEST_CASE("Physics2DDebugDraw.polygon_child_edges")
 	CHECK(image[40][40] != Palette::Black); // Shared diagonal between two convex children.
 }
 
+TEST_CASE("Physics2DDebugDraw.slider_length_with_contact_normals")
+{
+	P2World world;
+	const auto anchor = world.createBody({});
+	auto box = world.createDynamic(RectF{ -1.75, -0.25, 0.5, 0.5 });
+	const auto slider = world.createSliderJoint(anchor, box, box.getPos(), { 1, 0 });
+	box.setPos({ 1.5, 0 });
+	const BasicCamera2D camera{ { 0, 0 }, 32 };
+	for (const bool normals : { false, true })
+	{
+		const auto image = RenderDebug(world, camera, { .drawShapes = false, .drawJoints = true,
+			.drawContactNormals = normals, .lineWidth = 2, .normalLength = 10 });
+		CHECK(image[64][64] != Palette::Black);
+		CHECK(image[64][96] != Palette::Black);
+		CHECK(image[68][64] == Palette::Black);
+	}
+}
+
 TEST_CASE("Physics2DDebugDraw.rounded_boundaries")
 {
 	P2World world;

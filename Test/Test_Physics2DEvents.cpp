@@ -314,6 +314,33 @@ TEST_CASE("Physics2DEvents.continuous_contact_rule_and_move_output")
 	}
 }
 
+TEST_CASE("Physics2DEvents.sleep_immediately_after_reenable")
+{
+	// The disabled body's previous move slot is either reused or past the end.
+	for (const bool first : { true, false })
+	{
+		CAPTURE(first);
+		P2World world;
+		auto a = world.createDynamic(Circle{ 0, 0, 0.5 });
+		auto b = world.createDynamic(Circle{ 2, 0, 0.5 });
+		auto& paused = (first ? a : b);
+		const auto& active = (first ? b : a);
+		Array<P2MoveEvent> moves;
+		world.step(moves);
+		REQUIRE(moves.size() == 2);
+		paused.setEnabled(false);
+		world.step(moves);
+		paused.setEnabled(true);
+		paused.setAwake(false);
+		CHECK_FALSE(paused.isAwake());
+		CHECK(active.isAwake());
+		world.step(moves);
+		REQUIRE(moves.size() == 1);
+		CHECK(moves.front().body == active.id());
+		CHECK_FALSE(moves.front().fellAsleep);
+	}
+}
+
 TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 {
 	// Each ball passes through a sensor, bounces and settles on the same floor.

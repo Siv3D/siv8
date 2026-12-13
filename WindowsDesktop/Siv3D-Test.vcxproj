@@ -191,6 +191,10 @@
     <ClCompile Include="..\Test\Test_Physics2DEvents.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DMotion.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DQuery.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DJoint.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DAxisJoint.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DDistanceJoint.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DMotorJoint.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DCast.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DChain.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DDebugDraw.cpp" />

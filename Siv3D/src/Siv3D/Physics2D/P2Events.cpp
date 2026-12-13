@@ -209,12 +209,20 @@ namespace s3d
 		if (moves)
 		{
 			const b2BodyEvents bodyEvents = b2World_GetBodyEvents(handle);
-			ConvertArray(*moves, bodyEvents.moveEvents, bodyEvents.moveCount, [this](const b2BodyMoveEvent& event)
+			moves->clear();
+			moves->reserve(static_cast<size_t>(bodyEvents.moveCount));
+			for (int32 i = 0; i < bodyEvents.moveCount; ++i)
 			{
+				const auto& event = bodyEvents.moveEvents[i];
+				const auto id = bodyID(event.bodyId);
+				if (id.world == 0) // Internal drag anchor
+				{
+					continue;
+				}
 				const auto& [p, q] = event.transform;
-				return P2MoveEvent{ bodyID(event.bodyId), { p.x, p.y },
-					std::atan2(static_cast<double>(q.s), static_cast<double>(q.c)), event.fellAsleep };
-			});
+				moves->push_back({ id, { p.x, p.y },
+					std::atan2(static_cast<double>(q.s), static_cast<double>(q.c)), event.fellAsleep });
+			}
 		}
 	}
 

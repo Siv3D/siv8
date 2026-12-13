@@ -53,6 +53,15 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   removes the unsynchronized shared lookup cache in 3.2.0. Also initialize
   Box2D's timer before the first world starts workers on Windows and macOS
   to avoid a race in the lazy initialization of `s_invFrequency`.
+- The 3.2.0 sources include only these upstream backports. Check for equivalent
+  fixes before carrying them to another release.
+  - [#1137](https://github.com/erincatto/box2d/pull/1137) in `motor_joint.c`,
+    `distance_joint.c` and `solver_set.c`. Clear unused impulses before warm
+    starting and verify the move event still belongs to the body going to sleep.
+  - [#1139](https://github.com/erincatto/box2d/pull/1139) in `revolute_joint.c`,
+    only the `b2GetRevoluteJointTorque` calculation. Include the spring impulse
+    without changing the joint definition or solver. This does not fix
+    [threshold events](../physics2d/box2d-behavior.md#反力と破断判定).
 - [P2Wake.c](../../Siv3D/src/Siv3D/Physics2D/P2Wake.c) is the only engine
   translation unit that includes private Box2D headers. Match its C flags to
   the vendored sources. On upgrades, verify unfiltered dynamic tree traversal

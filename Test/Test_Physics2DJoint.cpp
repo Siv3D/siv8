@@ -1,0 +1,223 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+
+# include "Siv3DTest.hpp"
+
+static_assert(not std::is_copy_constructible_v<P2PivotJoint>);
+static_assert(not std::is_copy_assignable_v<P2PivotJoint>);
+static_assert(std::is_nothrow_move_constructible_v<P2PivotJoint>);
+static_assert(std::is_nothrow_move_assignable_v<P2PivotJoint>);
+static_assert(std::is_copy_constructible_v<P2JointRef>);
+static_assert(not std::is_assignable_v<P2Joint&, P2MotorJoint&&>);
+
+TEST_CASE("Physics2DJoint.owners_and_connected_bodies")
+{
+	P2World world;
+	Array<P2Body> bodies;
+	Array<P2PivotJoint> joints;
+	bodies << world.createDynamic(Circle{ 0, 0, 0.25 });
+	for (int32 i = 1; i <= 64; ++i)
+	{
+		bodies << world.createDynamic(Circle{ i, 0, 0.25 });
+		auto& a = bodies.front();
+		auto& b = bodies.back();
+		joints << ((i % 2) ? world.createPivotJoint(a, b, b.getPos()) : world.createPivotJoint(b, a, b.getPos()));
+	}
+	REQUIRE(world.numJoints() == 64);
+	const auto id = joints[29].id();
+	const auto view = world.findJoint(id);
+	REQUIRE(view);
+	CHECK(view->getBodyA() == bodies[30].id());
+	CHECK(view->getBodyB() == bodies.front().id());
+	std::reverse(joints.begin(), joints.end());
+	joints.erase_all_if([&](const P2PivotJoint& j) { return (j.id() == id); });
+	CHECK_FALSE(world.findJoint(id));
+	CHECK_FALSE(view->isValid());
+	CHECK_THROWS_AS((void)view->getAnchorA(), Error);
+	auto replacement = world.createPivotJoint(bodies[1], bodies[2], { 1.5, 0 });
+	CHECK(replacement.id() != id);
+	CHECK_FALSE(world.findJoint(id));
+	bodies[12].reset();
+	CHECK(world.numJoints() == 63);
+	bodies.front().reset();
+	REQUIRE(world.numJoints() == 1);
+	CHECK(std::none_of(joints.begin(), joints.end(), [](const P2PivotJoint& j) { return j.isValid(); }));
+	joints.clear();
+	CHECK(replacement.isValid());
+	auto& same = replacement;
+	replacement = std::move(same);
+	CHECK(replacement.isValid());
+	replacement.reset();
+	replacement.reset();
+	CHECK(world.numJoints() == 0);
+}
+
+TEST_CASE("Physics2DJoint.world_lifetime_and_invalid_pairs")
+{
+	P2WeldJoint retained;
+	P2Body survivor;
+	{
+		P2World world, other;
+		auto anchor = world.createBody({});
+		auto kinematic = world.createBody({ .type = P2Kinematic });
+		auto body = world.createDynamic(Circle{ 0, 0, 1 });
+		auto outside = other.createDynamic(Circle{ 0, 0, 1 });
+		CHECK_THROWS_AS((void)world.createWeldJoint(body, body, {}), Error);
+		CHECK_THROWS_AS((void)world.createWeldJoint(body, outside, {}), Error);
+		CHECK_THROWS_AS((void)world.createWeldJoint(anchor, kinematic, {}), Error);
+		CHECK_THROWS_AS((void)world.createWeldJoint(P2Body{}, body, {}), Error);
+		CHECK(world.numJoints() == 0);
+		retained = world.createWeldJoint(anchor, body, {});
+		const auto id = retained.id();
+		CHECK_FALSE(other.findJoint(id));
+		other = std::move(world);
+		CHECK_FALSE(world.findJoint(id));
+		REQUIRE(other.findJoint(id));
+		other.clear();
+		CHECK_FALSE(retained.isValid());
+		CHECK_FALSE(other.findJoint(id));
+		CHECK(other.numJoints() == 0);
+		survivor = other.createDynamic(Circle{ 1, 2, 0.1 });
+		anchor = other.createBody({});
+		retained = other.createWeldJoint(anchor, survivor, {});
+		CHECK(retained.id() != id);
+		// Both owners must outlive the world to exercise its early destruction.
+		P2World moved = std::move(other);
+	}
+	CHECK_FALSE(survivor.isValid());
+	CHECK_FALSE(retained.isValid());
+	CHECK_THROWS_AS((void)retained.getReactionForce(), Error);
+	retained.reset();
+	CHECK(retained.id() == P2JointID{});
+}
+
+TEST_CASE("Physics2DJoint.collision_after_disconnect")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+	const auto a = world.createStatic(Circle{ 0, 0, 1 });
+	const auto b = world.createDynamic(Circle{ 1.99, 0, 1 }, { .events = P2Event::Contact });
+	auto first = world.createPivotJoint(a, b, { 1, 0 });
+	auto second = world.createWeldJoint(a, b, { 1, 0 });
+	CHECK_FALSE(first.getCollideConnected());
+	CHECK(world.step().contactBegins().empty());
+	first.setCollideConnected(true);
+	CHECK(first.getCollideConnected());
+	CHECK(world.step().contactBegins().empty());
+	second.reset();
+	CHECK(world.step().contactBegins().size() == 1);
+	first.setCollideConnected(false);
+	CHECK(world.step().contactEnds().size() == 1);
+	first.reset();
+	CHECK(world.step().contactBegins().size() == 1);
+}
+
+TEST_CASE("Physics2DJoint.query_defers_joint_and_body_destruction")
+{
+	P2World world;
+	const auto anchor = world.createBody({});
+	auto body = world.createDynamic(Circle{ 0, 0, 0.5 });
+	auto pivot = world.createPivotJoint(anchor, body, {});
+	auto drag = world.createDragJoint(body, {});
+	const P2JointRef view = pivot;
+	world.forEachPointOverlap({}, [&](const P2ShapeInfo&)
+	{
+		CHECK_THROWS_AS(pivot.setMotor(1, 1), Error);
+		CHECK_THROWS_AS(drag.setTarget({ 1, 1 }), Error);
+		CHECK_THROWS_AS((void)world.createDragJoint(body, {}), Error);
+		body.reset();
+		world.forEachPointOverlap({}, [&](const P2ShapeInfo&)
+		{
+			pivot.reset();
+			return false;
+		});
+		CHECK(view.isValid());
+		CHECK(world.numJoints() == 2);
+		return false;
+	});
+	CHECK_FALSE(view.isValid());
+	CHECK_FALSE(drag.isValid());
+	CHECK(world.numJoints() == 0);
+	CHECK(world.numBodies() == 1);
+	world.step();
+}
+
+TEST_CASE("Physics2DJoint.drag_in_zero_gravity")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+	auto body = world.createDynamic(RectF{ -0.5, -0.5, 1, 1 });
+	auto drag = world.createDragJoint(body, {});
+	CHECK(drag.getBodyA() == P2BodyID{});
+	CHECK(drag.getBodyB() == body.id());
+	CHECK(drag.getTarget() == Vec2::Zero());
+	CHECK(world.numBodies() == 1);
+	CHECK(world.numJoints() == 1);
+	Array<P2MoveEvent> moves;
+	drag.setTarget({ 0.5, 0 });
+	world.step(moves);
+	REQUIRE(moves.size() == 1);
+	CHECK(moves.front().body == body.id());
+	CHECK(drag.getAnchorA().distanceFrom({ 0.5, 0 }) < 1e-5);
+	for (int32 i = 0; i < 180; ++i)
+	{
+		world.step();
+	}
+	CHECK(Abs(body.getPos().x - 0.5) < 0.001);
+	CHECK_FALSE(body.isAwake());
+	drag.setTarget({ 0.5, 0 });
+	CHECK_FALSE(body.isAwake());
+	drag.setTarget({ 0.5, 1 });
+	CHECK(body.isAwake());
+	for (int32 i = 0; i < 60; ++i)
+	{
+		world.step();
+	}
+	CHECK(body.getPos().distanceFrom({ 0.5, 1 }) < 0.001);
+	drag.reset();
+	CHECK(world.numJoints() == 0);
+	CHECK(world.numBodies() == 1);
+}
+
+TEST_CASE("Physics2DJoint.drag_local_grip_and_cleanup")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+	auto floor = world.createBody({});
+	auto box = world.createDynamic(RectF{ -0.5, -0.5, 1, 1 });
+	CHECK_THROWS_AS((void)world.createDragJoint(floor, {}), Error);
+	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .frequency = 0 }), Error);
+	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .maxForce = 0.0 }), Error);
+	CHECK(world.numBodies() == 2);
+	CHECK(world.numJoints() == 0);
+
+	box.setTransform({ 2, 1 }, 90_deg);
+	auto drag = world.createDragJoint(box, { 2, 1.5 }, { .maxForce = 6.0 });
+	auto mover = world.createBody({ .type = P2Kinematic });
+	mover.setTargetTransform({ 0.5, 0 }, 0);
+	box.setTransform({ 2, 1 }, 0);
+	CHECK(drag.getAnchorB().distanceFrom({ 2.5, 1 }) < 1e-5);
+	drag.setTarget({ 2.5, 2 });
+	world.step();
+	CHECK(Abs(box.getAngularVelocity()) > 0.01);
+	CHECK(drag.getReactionForce().length() <= 6.001);
+	const auto id = drag.id();
+	box.reset();
+	CHECK_FALSE(world.findJoint(id));
+	CHECK_FALSE(drag.isValid());
+	CHECK_THROWS_AS((void)drag.getTarget(), Error);
+	CHECK(world.numBodies() == 2);
+	CHECK(world.numJoints() == 0);
+	mover.setTargetTransform({ 1, 0 }, 0);
+	Array<P2MoveEvent> moves;
+	world.step(moves);
+	REQUIRE(moves.size() == 1);
+	CHECK(moves.front().body == mover.id());
+	CHECK(mover.getPos().x == Test::Approx(1));
+}

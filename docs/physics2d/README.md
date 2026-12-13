@@ -1,11 +1,12 @@
 # Physics2D
 
-Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) を使用する。
+Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
+[ジョイントと休眠処理の修正](../development/third-party.md#box2d)を取り込んで使用する。
 [公開 API](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp) と
-[通過床・移動床・コンベア・穴あきの枠と落下位置のプレビュー](../../Test/Manual/Physics2D.md) を参照。
+[移動床・通過床・穴あきの枠・振り子とドラッグの操作例](../../Test/Manual/Physics2D.md) を参照。
 円・箱・カプセル・角丸長方形・多角形・線分・折れ線を組み合わせた物体を作成し、描画できる。
 力と力積、固定更新、衝突前の判定、更新後の通知、接触とセンサーの局所照会、点・AABB・凸形状の検索とレイに対応する。
-ジョイントは [後続の設計案](proposals/box2d-3.md#ジョイント) を参照。
+ジョイントは支点・距離（ロープを含む）・スライダー・車輪・ドラッグ・モーター・溶接の 7 種類。
 
 - [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
@@ -14,6 +15,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) を使用す�
 - [検索条件と結果](../../Siv3D/include/Siv3D/Physics2D/P2Query.hpp) / [空間検索](../../Test/Test_Physics2DQuery.cpp)・[点選択とキャスト](../../Test/Test_Physics2DCast.cpp)のテスト
 - [形状と材質](proposals/box2d-3.md#形状と材質) / [複合物体](../../Test/Test_Physics2DGeometry.cpp)・[折れ線](../../Test/Test_Physics2DChain.cpp)・[デバッグ描画](../../Test/Test_Physics2DDebugDraw.cpp)のテスト
 - [多角形の準備](../../Siv3D/include/Siv3D/Physics2D/P2PreparedShape.hpp) / [分割と描画](../../Test/Test_Physics2DPolygon.cpp)・[子形状と部品の操作](../../Test/Test_Physics2DParts.cpp)のテスト
+- [ジョイントの設計](proposals/box2d-3.md#ジョイント) / [寿命とドラッグ](../../Test/Test_Physics2DJoint.cpp)・[支点と軸](../../Test/Test_Physics2DAxisJoint.cpp)・[距離](../../Test/Test_Physics2DDistanceJoint.cpp)・[モーターと溶接](../../Test/Test_Physics2DMotorJoint.cpp)のテスト
 - [依存の更新とローカル変更](../development/third-party.md#box2d) / [配布時の検証](proposals/box2d-3.md#x64-の配布条件)
 
 Box2D 単体の追加の検証条件は
@@ -166,6 +168,25 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、単精度。�
 同じ配置で単一形状を直接 `createDynamic` する費用も一括生成の導入前後で比較した。
 2,048 体の初回生成は半径 0.5 m の円が 0.825 → 0.837 ms、一辺 1 m の箱が 0.931 → 0.931 ms だった。
 
+### モーター付きの支点
+
+形状のない静的物体 1 個に、幅 1 m、高さ 0.25 m の動的な箱を 2,048 個接続した。
+箱を 64 列、間隔 3 m に並べ、各中心の左 0.375 m を支点に 3 rad/s、上限 25 N·m で回す。箱同士は接触しない。
+macOS arm64、`-O3 -DNDEBUG -ffp-contract=off`、単精度、1 worker、60 Hz、4 サブステップ、重力 +9.8 m/s²、休眠無効。
+各経路で 120 回予熱し 240 回の平均を測定、実行順を循環した 9 試行の中央値を取った。
+
+Box2D 直接で 349.1 µs/step、`step()` で 349.3 µs/step、出力配列を再利用した `step(moves)` で 364.5 µs/step。
+全試行で最終位置・角度・角速度のビット列のハッシュが一致した。接続の管理は生成・破棄時に行う。
+通常の更新でラッパーが全ジョイントを走査すると、休眠中もその費用がかかるため避ける。
+
+### モーターの一部だけを停止する費用
+
+同じビルド設定、無重力で半径 0.4 m の円を 32 × 32 個、間隔 3 m に並べ、各中心を静的物体に Motor で接続した。
+角速度 1 rad/s、上限 1 N·m を保ち、並進の目標 1 m/s に対する上限を 0 N と 6 N で毎回切り替えた。
+20 回予熱後、停止側 60 回の平均を取り、実行順を交替した 9 試行の中央値を比較した。
+1,024 本の停止処理はジョイントの再生成で 93.5 µs、[力積の修正](box2d-behavior.md#設定を変えた後の力)を取り込んだ版で 18.5 µs。
+直後の物理更新はそれぞれ 112.9 µs、113.5 µs。短縮は設定変更時に現れる。
+
 ## 単体での性能比較
 
 [公式ベンチマーク](https://github.com/erincatto/box2d/blob/v3.2.0/benchmark/main.c#L359-L435) と
@@ -279,7 +300,13 @@ assert 無効時には一辺 1 m の正方形になり得る。[旧 Set](https:/
 
 - 開発版では [PreSolve 対象の再利用抑止](https://github.com/erincatto/box2d/pull/1129)、
   [アンカーの基準点修正](https://github.com/erincatto/box2d/issues/1132) が入った。
-  物体単位の回避策やアンカー変換を残すかはオフセット形状と継続接触で判断する。
+  休眠を切った円で既定の再利用設定でも 120 回の更新すべてで PreSolve が呼ばれ、偏心円のアンカーも重心基準になった。
+  現在のフックは法線のみを使う。更新後の接触点に使う重心基準の変換と混同しない。
+- [材質変更時の接触再計算](https://github.com/erincatto/box2d/pull/1137)は子形状ごとに物体の全接触を走査する。
+  静的物体 1 個に円を 1,024 個付け、それぞれ別の動的円と接触させた。全形状の `tangentSpeed` を 0 と 1.25 の間で切り替える
+  `b2Shape_SetSurfaceMaterial` の費用は v3.2.0 の約 5 µs から開発版で約 3 ms に増えた
+  （macOS arm64、Release、16 回の一括変更の平均、5 試行の中央値）。
+  更新時は[部品単位の一括処理](../../Siv3D/src/Siv3D/Physics2D/P2Surface.cpp)と休眠解除の両方を確認する。
 - [タスク API](https://github.com/erincatto/box2d/pull/1133) と
   [移動・回転ロック](https://github.com/erincatto/box2d/pull/1138) も変更されている。
   タグ更新時は [差分](https://github.com/erincatto/box2d/compare/v3.2.0...main) から対象を絞り、採用タグで確かめる。

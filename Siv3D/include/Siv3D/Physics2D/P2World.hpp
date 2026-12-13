@@ -13,6 +13,10 @@
 # include "P2Body.hpp"
 # include "P2BodyPart.hpp"
 # include "P2DebugDraw.hpp"
+# include "P2Joint.hpp"
+# include "P2AxisJoint.hpp"
+# include "P2DistanceJoint.hpp"
+# include "P2MotorJoint.hpp"
 # include "P2Query.hpp"
 # include "P2StepClock.hpp"
 # include <functional>
@@ -34,7 +38,9 @@ namespace s3d
 	/// @remark 同じワールドの更新、照会、物体の操作と破棄は直列に行ってください。
 	/// @remark 作成した P2Body を保持している間だけ物体が存在します。ワールドを破棄すると全物体が無効になります。
 	/// @remark 通知と検索結果は子形状ごとに得られます。同じ多角形を繰り返し配置するときは P2PreparedShape を共有できます。
-	/// @remark 空間検索のコールバック中に同じワールドを編集・更新すると Error を送出します。物体やワールドの破棄は列挙の終了まで延期します。
+	/// @remark 空間検索のコールバック中に同じワールドを編集・更新すると Error を送出します。物体・ジョイント・ワールドの破棄は列挙の終了まで延期します。
+	/// @remark ジョイントには同じワールドの異なる 2 物体を接続し、少なくとも一方を動的物体にします。違反すると Error を送出します。
+	/// @remark 接続点と軸は作成時の世界座標で指定し、接続後は各物体とともに移動・回転します。接続時に両端を起こします。
 	class P2World
 	{
 	public:
@@ -50,10 +56,10 @@ namespace s3d
 		P2World& operator =(P2World&&) noexcept;
 		~P2World();
 
-		/// @brief 全物体と通知を破棄します。重力などの設定と登録した判定関数を維持します。
+		/// @brief 全物体、ジョイントと通知を破棄します。重力などの設定と登録した判定関数を維持します。
 		void clear();
 
-		/// @brief ワールド内の物体数を返します。
+		/// @brief ワールド内の物体数を返します。ドラッグ用の内部の支点は含みません。
 		[[nodiscard]]
 		size_t numBodies() const;
 
@@ -61,6 +67,15 @@ namespace s3d
 		/// @return 対象が存在しない場合や別のワールドの ID の場合は `none`
 		[[nodiscard]]
 		Optional<P2BodyRef> findBody(P2BodyID id) const;
+
+		/// @brief ワールド内のジョイント数を返します。
+		[[nodiscard]]
+		size_t numJoints() const;
+
+		/// @brief ID を使ってジョイントを参照します。
+		/// @return 対象が存在しない場合や別のワールドの ID の場合は `none`
+		[[nodiscard]]
+		Optional<P2JointRef> findJoint(P2JointID id) const;
 
 		/// @brief 重力加速度（m/s²）を返します。
 		[[nodiscard]]
@@ -437,6 +452,62 @@ namespace s3d
 		/// @throws Error 形状が不正、動的物体の質量が正でない、または設定が不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const P2PreparedShape& prepared, const P2ShapeDef& shape = {});
+
+		/// @brief 共通の支点を中心に 2 物体を回転できるように接続します。初期の相対角を 0 とします。
+		/// @param anchor 支点（世界座標、m）
+		[[nodiscard]]
+		P2PivotJoint createPivotJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2JointSettings& settings = {});
+
+		/// @brief 接続点間の距離を作成時の長さに固定します。作成後にばねや長さの制限を設定できます。
+		/// @param anchorA A 側の接続点（世界座標、m）
+		/// @param anchorB B 側の接続点（世界座標、m）
+		/// @throws Error 接続点間の距離が 5 mm 未満の場合
+		[[nodiscard]]
+		P2DistanceJoint createDistanceJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchorA, Vec2 anchorB,
+			const P2JointSettings& settings = {});
+
+		/// @brief 接続点間の距離に上限を設けるロープを作成します。物理演算上の下限は 5 mm です。
+		/// @param maxLength ロープの長さ（m）
+		/// @throws Error 長さが 5 mm 以下の場合
+		/// @see createDistanceJoint()
+		[[nodiscard]]
+		P2DistanceJoint createRopeJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchorA, Vec2 anchorB, double maxLength,
+			const P2JointSettings& settings = {});
+
+		/// @brief 相対角を保って B を A の軸に沿って動かせるように接続します。
+		/// @param anchor 両端の接続点の初期位置（世界座標、m）
+		/// @param axis B の移動の正方向（世界座標）。長さは問いません。
+		/// @throws Error 軸がゼロベクトルの場合
+		[[nodiscard]]
+		P2SliderJoint createSliderJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, Vec2 axis,
+			const P2JointSettings& settings = {});
+
+		/// @brief B の回転と A の軸に沿った移動を許す車輪を作成します。
+		/// @param anchor 車軸の初期位置（世界座標、m）
+		/// @param axis サスペンションの正方向（世界座標）。下向きは `Vec2{ 0, 1 }` です。
+		/// @throws Error 軸がゼロベクトルの場合
+		[[nodiscard]]
+		P2WheelJoint createWheelJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, Vec2 axis,
+			const P2JointSettings& settings = {});
+
+		/// @brief 接続点の相対速度や姿勢を制御するモーターを作成します。
+		/// @param anchor 両端の接続点の初期位置（世界座標、m）
+		/// @param settings 速度とばねの設定
+		/// @throws Error 設定が不正な場合や、すべての駆動が無効な場合
+		[[nodiscard]]
+		P2MotorJoint createMotorJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2MotorJointSettings& settings);
+
+		/// @brief 2 物体の現在の相対位置と角度を保つように接続します。
+		/// @param anchor 溶接する点（世界座標、m）
+		[[nodiscard]]
+		P2WeldJoint createWeldJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2JointSettings& settings = {});
+
+		/// @brief 動的物体の指定した点を掴みます。`setTarget()` で目標位置を更新できます。
+		/// @param body 掴む物体
+		/// @param anchor 掴む点（世界座標、m）
+		/// @throws Error このワールドの動的物体でない場合、または設定が不正な場合
+		[[nodiscard]]
+		P2DragJoint createDragJoint(const P2BodyRef& body, Vec2 anchor, const P2DragJointSettings& settings = {});
 
 	private:
 

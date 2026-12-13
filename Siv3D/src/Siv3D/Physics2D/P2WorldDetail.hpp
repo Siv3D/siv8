@@ -41,7 +41,29 @@ namespace s3d::detail
 		uint32 last = P2End;
 		uint32 shapeCount = 0;
 		uint32 targetIndex = P2End;
+		uint32 firstJoint = P2End;
 		bool useContactRule = false;
+		bool dragAnchor = false;
+	};
+
+	// Index links stay valid when arrays grow. Removing either body only visits its own joints.
+	struct P2JointLink
+	{
+		uint32 body;
+		uint32 previous = P2End;
+		uint32 next = P2End;
+	};
+
+	struct P2JointSlot
+	{
+		b2JointId handle{};
+		P2JointLink a{}, b{};
+
+		[[nodiscard]]
+		P2JointLink& link(const uint32 body) noexcept
+		{
+			return ((body == a.body) ? a : b);
+		}
 	};
 
 	struct P2Target
@@ -200,8 +222,11 @@ namespace s3d::detail
 		uint32 dispatchDepth = 0;
 		uint32 queryDepth = 0;
 		uint32 pendingDestroy = P2End;
+		uint32 pendingJoint = P2End;
 
 		P2Slots<P2BodySlot> bodies;
+		P2Slots<P2JointSlot> joints;
+		size_t jointCount = 0;
 		P2Slots<P2ShapeSlot> shapes;
 		Array<P2Target> targets;
 		HashMap<uint64, uint32> bodyIndices;
@@ -224,6 +249,35 @@ namespace s3d::detail
 		bool valid(const P2BodyID id) const noexcept
 		{
 			return ((id.world == epoch) && bodies.contains(id.index, id.generation));
+		}
+
+		[[nodiscard]]
+		bool valid(const P2JointID id) const noexcept
+		{
+			return ((id.world == epoch) && joints.contains(id.index, id.generation));
+		}
+
+		[[nodiscard]]
+		const P2JointSlot& joint(const P2JointID id) const
+		{
+			if (not valid(id))
+			{
+				throw Error{ "Physics2D: invalid joint." };
+			}
+			return joints.data[id.index];
+		}
+
+		[[nodiscard]]
+		b2JointId native(const P2JointID id) const
+		{
+			return joint(id).handle;
+		}
+
+		[[nodiscard]]
+		b2JointId editable(const P2JointID id) const
+		{
+			ensureEditable();
+			return native(id);
 		}
 
 		[[nodiscard]]
@@ -289,6 +343,11 @@ namespace s3d::detail
 		void removeTarget(P2BodySlot& body) noexcept;
 		void teleport(b2BodyId body, Vec2 pos, b2Rot rotation);
 		void endQuery() noexcept;
+
+		void initJoint(b2JointDef& def, P2BodyID a, P2BodyID b, Vec2 anchorA, Vec2 anchorB, bool collideConnected,
+			Vec2 axis = { 1, 0 }) const;
+		P2JointID addJoint(P2BodyID a, P2BodyID b, b2JointId handleID);
+		void destroyJoint(uint32 index, bool removingBody = false) noexcept;
 
 		[[nodiscard]]
 		P2BodyID bodyID(b2BodyId id) const noexcept;

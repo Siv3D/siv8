@@ -28,6 +28,9 @@ namespace s3d
 		/// @brief 形状の空間検索に使う、余白を含む軸平行境界ボックスを描きます。
 		bool drawBounds = false;
 
+		/// @brief 描画範囲にかかる物体のジョイントを描きます。接続点や可動範囲など、種類に応じて表示が変わります。
+		bool drawJoints = false;
+
 		/// @brief 接触点を描きます。接触イベントを有効にする必要はありません。
 		bool drawContacts = false;
 

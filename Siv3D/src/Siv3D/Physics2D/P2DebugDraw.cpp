@@ -130,6 +130,20 @@ namespace s3d
 			});
 		}
 
+		void DrawJointBox(const b2WorldTransform transform, const b2Vec2* vertices, const int count,
+			const b2HexColor color, void* context) noexcept
+		{
+			DrawPolygon(transform, vertices, count, 0, color, context);
+		}
+
+		void DrawJointCircle(const b2Pos center, const float radius, const b2HexColor color, void* context) noexcept
+		{
+			Draw(context, [&](const DrawContext& draw)
+			{
+				Circle{ Position(center), radius }.drawFrame(draw.width, DebugColor(color));
+			});
+		}
+
 		void DrawCapsule(const b2Pos p1, const b2Pos p2, const float radius, const b2HexColor color, void* context) noexcept
 		{
 			Draw(context, [&](const DrawContext& draw)
@@ -139,14 +153,14 @@ namespace s3d
 			});
 		}
 
+		template <bool ContactNormals>
 		void DrawLine(const b2Pos p1, const b2Pos p2, const b2HexColor color, void* context) noexcept
 		{
 			Draw(context, [&](const DrawContext& draw)
 			{
 				const Vec2 from = Position(p1);
 				Vec2 to = Position(p2);
-				// Box2D 3.2 uses DimGray exclusively for contact normals in the enabled callbacks.
-				if (color == b2_colorDimGray)
+				if (ContactNormals && (color == b2_colorDimGray))
 				{
 					to = (from + (to - from).withLength(draw.normalLength));
 				}
@@ -220,12 +234,35 @@ namespace s3d
 		draw.DrawSolidPolygonFcn = DrawPolygon;
 		draw.DrawSolidCircleFcn = DrawCircle;
 		draw.DrawSolidCapsuleFcn = DrawCapsule;
-		draw.DrawLineFcn = DrawLine;
+		draw.DrawLineFcn = (draw.drawContactNormals ? DrawLine<true> : DrawLine<false>);
 		draw.DrawTransformFcn = DrawCenter;
 		draw.DrawBoundsFcn = DrawBounds;
 		if (points)
 		{
 			draw.DrawPointFcn = DrawPoint;
+		}
+
+		if (lines && options.drawJoints && w.jointCount)
+		{
+			// Box2D 3.2 uses DimGray for both slider links and contact normals. Only
+			// separate the two passes when normals need screen-space scaling.
+			if (draw.drawContactNormals)
+			{
+				b2World_Draw(w.handle, &draw);
+				const auto area = draw.drawingBounds;
+				draw = b2DefaultDebugDraw();
+				draw.context = &context;
+				draw.drawingBounds = area;
+				draw.drawShapes = false;
+				draw.DrawLineFcn = DrawLine<false>;
+				if (points)
+				{
+					draw.DrawPointFcn = DrawPoint;
+				}
+			}
+			draw.drawJoints = true;
+			draw.DrawPolygonFcn = DrawJointBox;
+			draw.DrawCircleFcn = DrawJointCircle;
 		}
 
 		b2World_Draw(w.handle, &draw);

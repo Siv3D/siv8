@@ -1,6 +1,7 @@
 # Box2D 3.2 の挙動と再検証条件
 
 [Physics2D 実装案](proposals/box2d-3.md)の判断に使った [v3.2.0](https://github.com/erincatto/box2d/releases/tag/v3.2.0) 単体の追加試験。
+表の結果は上流タグの値。同梱版には[一部の修正](../development/third-party.md#box2d)を先取りしている。
 特記がなければ macOS arm64、Release 単精度、1 worker、60 Hz、4 サブステップ、長さの単位は m。
 次の安定版に替えるときは、公開 API の意味を保ちながら回避策を外せるか、同じ条件で確認する。
 [衝突フック・多角形・SIMD・性能の比較](README.md)も参照。
@@ -42,6 +43,10 @@
 
 ### 休眠と移動床
 
+- 並べた動的な円 16 個を 1 回更新し、先頭を無効化してもう 1 回更新。再有効化の直後に手動で眠らせると、
+  以前の移動通知の添字で別の物体に `fellAsleep` が付いた。添字が通知数以上ならデバッグ時に assert する。
+  Siv3D は更新直後に移動通知をコピーするが、その後の Box2D 内部の書き込みは防げない。
+  [同梱版](../../Siv3D/src/ThirdParty/box2d/src/solver_set.c)は通知数と物体の ID・世代を照合する。1 / 4 workers で誤更新が消えた。
 - 一辺 1 の箱を重力 9.8 で床に載せ、120 回後に静的な床を下へ 3 移すと、10 回後も箱が眠ったまま浮いた。
   [SetTransform](https://github.com/erincatto/box2d/blob/v3.2.0/src/body.c#L730-L782) だけでは接触が残る。
   [WakeTouching](https://github.com/erincatto/box2d/blob/v3.2.0/src/body.c#L1640-L1674) を併用すると次の更新で End が届き、落下した。
@@ -120,9 +125,19 @@
 
 ## ジョイント
 
-静的な支点と 1 kg の一辺 1 の動的な正方形。無重力、形状同士の衝突なし、ウォームスタート有効を基準にした。
+### 接続を解除した直後の衝突
+
+無重力で半径 1 m の静的円と動的円を距離 1.99 m に置き、初期位置を保つ Revolute でつないだ。
+接続先同士の衝突を無効にして 1 回更新し、両物体を残して接続を解除した。
+`b2DestroyJoint` だけではその後 120 回の更新で Begin は 0 件。
+直前に `b2Joint_SetCollideConnected(joint, true)` を呼ぶと次の更新で Begin が届いた。
+[ジョイントの破棄](../../Siv3D/src/ThirdParty/box2d/src/joint.c#L790-L907)は物体を起こすが、
+[衝突を再び許可する処理](../../Siv3D/src/ThirdParty/box2d/src/joint.c#L976-L1030)とは違い、動かない形状を再探索の対象にしない。
+同じ物体対に衝突を禁止する接続がほかにも残っていれば、再探索しても固体の接触は発生しない。
 
 ### 設定を変えた後の力
+
+静的な支点と 1 kg の一辺 1 の動的な正方形。無重力、形状同士の衝突なし、ウォームスタート有効を基準にした。
 
 | 操作 | 60 回後の結果 | 比較条件 |
 |---|---|---|
@@ -140,6 +155,12 @@ Motor は並進・回転の速度制御とばねの全 4 系統で同様の残�
 Distance では [自然長と制限の setter](https://github.com/erincatto/box2d/blob/v3.2.0/src/distance_joint.c#L19-L48) で力積の扱いが異なり、
 [ばねと固定長の切り替え](https://github.com/erincatto/box2d/blob/v3.2.0/src/distance_joint.c#L415-L444) は上下限にも依存する。
 
+同梱版では [Motor](../../Siv3D/src/ThirdParty/box2d/src/motor_joint.c) と
+[Distance](../../Siv3D/src/ThirdParty/box2d/src/distance_joint.c) の更新準備で無効な制約の力積を除く。
+速度制御を止めた直後は前回の 6 N と 1 N·m が読め、次の更新から 0 N と 1 N·m。60 回後も並進速度は 0.1 m/s。
+Distance は 0 Hz への変更後も速さ 0.0441 m/s、上限解除後は自然長の再設定なしで 10 m/s になった。
+Pivot / Slider / Wheel は引き続き `EnableSpring(false)` が必要。
+
 ### 反力と破断判定
 
 - 3 Hz、減衰比 0.7 のばねで Pivot の目標を +0.5 rad、Slider を +0.5 m にした。
@@ -147,6 +168,8 @@ Distance では [自然長と制限の setter](https://github.com/erincatto/box2
   [Pivot](https://github.com/erincatto/box2d/blob/v3.2.0/src/revolute_joint.c#L239-L243) と
   [Slider](https://github.com/erincatto/box2d/blob/v3.2.0/src/prismatic_joint.c#L238-L253) のばね成分については
   [上流の報告](https://github.com/erincatto/box2d/issues/1142) も参照。
+  [同梱版の Pivot](../../Siv3D/src/ThirdParty/box2d/src/revolute_joint.c) は最終サブステップの 17.91 N·m を返す。
+  1/240 秒ずつ 4 回に分けると、各回で慣性 × 角速度変化 / 経過時間と一致した。閾値通知には別の計算が使われ、両方とも 0 件のまま。
 - 動的な中心物体と別々の動的な相手を Motor でつないだ。目標 100 m/s、上限 6 N、閾値 5 N で最初の更新を比較。
   8 本なら 8 件。40 本では全て閾値以上だったが、通知 20 件、制約グラフの overflow が 20 本。
   [通常の処理](https://github.com/erincatto/box2d/blob/v3.2.0/src/joint.c#L1735-L1757) にある閾値判定が

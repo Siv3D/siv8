@@ -22,6 +22,13 @@ namespace s3d
 			return;
 		}
 
+		// A queued body's destruction may also release a queued joint.
+		while (pendingJoint != P2End)
+		{
+			const uint32 index = pendingJoint;
+			pendingJoint = joints.data[index].nextFree;
+			destroyJoint(index);
+		}
 		while (pendingDestroy != P2End)
 		{
 			const uint32 index = pendingDestroy;

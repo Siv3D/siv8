@@ -421,6 +421,10 @@ namespace s3d
 				pendingDestroy = id.index;
 				return;
 			}
+			while (slot.firstJoint != P2End)
+			{
+				destroyJoint(slot.firstJoint, true);
+			}
 			if (slot.targetIndex != P2End)
 			{
 				removeTarget(slot);
@@ -523,7 +527,7 @@ namespace s3d
 
 	Optional<P2BodyRef> P2World::findBody(const P2BodyID id) const
 	{
-		if (m_detail && m_detail->valid(id))
+		if (m_detail && m_detail->valid(id) && !m_detail->bodies.data[id.index].dragAnchor)
 		{
 			return P2BodyRef{ m_detail->state, id };
 		}

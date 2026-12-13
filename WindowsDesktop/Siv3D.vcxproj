@@ -298,6 +298,10 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2World.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Events.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Query.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Joint.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2AxisJoint.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2DistanceJoint.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2MotorJoint.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyPart.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Chain.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2DebugDraw.hpp" />
@@ -2011,6 +2015,22 @@
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Query.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Joint.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2AxisJoint.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2DistanceJoint.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2MotorJoint.cpp">
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
