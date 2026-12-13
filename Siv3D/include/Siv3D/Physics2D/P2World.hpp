@@ -10,13 +10,12 @@
 //-----------------------------------------------
 
 # pragma once
+# include "P2Types.hpp"
 # include "P2Body.hpp"
 # include "P2BodyPart.hpp"
 # include "P2DebugDraw.hpp"
+# include "P2Events.hpp"
 # include "P2Joint.hpp"
-# include "P2AxisJoint.hpp"
-# include "P2DistanceJoint.hpp"
-# include "P2MotorJoint.hpp"
 # include "P2Query.hpp"
 # include "P2StepClock.hpp"
 # include <functional>
@@ -35,483 +34,901 @@ namespace s3d
 	}
 
 	/// @brief cm・kg・s・rad を使う 2D 物理ワールド
-	/// @remark 等倍描画では 1 cm がシーン上の 1 ピクセルに対応します。座標は右向きが +X、下向きが +Y です。
-	/// @remark 同じワールドの更新、照会、物体の操作と破棄は直列に行ってください。
-	/// @remark 作成した P2Body を保持している間だけ物体が存在します。ワールドを破棄すると全物体が無効になります。
-	/// @remark 通知と検索結果は子形状ごとに得られます。同じ多角形を繰り返し配置するときは P2PreparedShape を共有できます。
-	/// @remark 空間検索のコールバック中に同じワールドを編集・更新すると Error を送出します。物体・ジョイント・ワールドの破棄は列挙の終了まで延期します。
-	/// @remark ジョイントには同じワールドの異なる 2 物体を接続し、少なくとも一方を動的物体にします。違反すると Error を送出します。
-	/// @remark 接続点と軸は作成時の世界座標で指定し、接続後は各物体とともに移動・回転します。接続時に両端を起こします。
+	/// @remark 等倍描画では 1 cm がシーン上の 1 ピクセルに対応します。右向きが +X、下向きが +Y で、角度は時計回りが正です。
+	/// @remark 同じワールドの更新、照会、物体やジョイントの操作と破棄は直列に行ってください。
+	///
+	/// @par 物体とジョイントの寿命
+	/// 作成時に返される P2Body やジョイントのハンドルを保持してください。ハンドルを破棄すると、対応する物体やジョイントが消えます。
+	/// 物体を破棄すると、接続していたジョイントも消えます。ワールドの破棄や `clear()` で、すべての物体とジョイントが無効になります。
+	///
+	/// @par 空間検索
+	/// 通知と検索結果は子形状ごとに得られます。検索のコールバックに渡される参照は、その呼び出し中だけ有効です。
+	/// 検索中に同じワールドを再検索できます。編集や更新を試みると Error を送出します。物体・ジョイント・ワールドの破棄は最も外側の検索が終わるまで延期します。
+	/// コールバックが例外を送出した場合は検索を終了し、例外を呼び出し元に伝えます。
+	///
+	/// @par 物体の作成
+	/// `createStatic()`、`createKinematic()`、`createDynamic()` には世界座標、`createBody()` には物体の原点を基準とする局所座標で形状を渡します。
+	/// 形状や設定が不正な場合、または動的物体の総質量が正でない場合は Error を送出します。同じ多角形を繰り返し配置するときは P2PreparedShape を共有できます。
+	///
+	/// @par ジョイントの作成
+	/// 2 物体を接続する場合は、このワールドの異なる物体を指定し、少なくとも一方を動的物体にします。条件を満たさない場合は Error を送出します。
+	/// 接続点と軸は作成時の世界座標で指定し、接続後は各物体とともに移動・回転します。接続時に両端の物体を起こします。
 	class P2World
 	{
 	public:
 
-		/// @brief 指定した設定で物理ワールドを作成します。
+		////////////////////////////////////////////////////////////////
+		//
+		//	P2World
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 物理ワールドを作成します。
+		/// @param settings 重力、更新周波数、計算スレッド数などの設定
 		/// @throws Error 設定が範囲外、またはワールドを作成できない場合
 		[[nodiscard]]
 		explicit P2World(const P2WorldSettings& settings = {});
 
+		/// @brief ワールドはコピーできません。
 		P2World(const P2World&) = delete;
+
+		/// @brief ワールドはコピー代入できません。
 		P2World& operator =(const P2World&) = delete;
+
+		/// @brief ワールドを移動します。物体やジョイントのハンドルと ID は引き続き使えます。
+		/// @remark 移動元では再代入まで、`findBody()` と `findJoint()` は `none` を返し、ほかの照会・操作は Error を送出します。
 		P2World(P2World&&) noexcept;
+
+		/// @brief 現在のワールドを破棄し、移動元のワールドを引き継ぎます。
+		/// @return 自身への参照
 		P2World& operator =(P2World&&) noexcept;
+
+		/// @brief ワールドと、その中のすべての物体とジョイントを破棄します。
 		~P2World();
 
-		/// @brief 全物体、ジョイントと通知を破棄します。重力などの設定と登録した判定関数を維持します。
+		/// @brief すべての物体、ジョイント、通知を破棄します。
+		/// @remark 重力などの設定と登録した判定関数は維持します。次の更新まで判定関数を再登録できます。
+		/// @throws Error 通知または空間検索のコールバック中に呼び出した場合
 		void clear();
 
-		/// @brief これまでの使用状況から次のワールドの予約量を見積もります。
-		/// @remark 代表的な場面を数回更新してから取得し、次のワールドの `P2WorldSettings::capacity` に渡します。
-		/// @remark 物体の状態や設定は含みません。更新や追加に伴うすべてのメモリ確保を防ぐものではありません。
+		/// @brief これまでの使用状況から、同規模のワールドに必要なメモリの予約量を見積もります。
+		/// @return 次のワールドの `P2WorldSettings::capacity` に渡す予約量の目安
+		/// @remark 代表的な場面を数回更新してから取得します。物体の状態や設定は含みません。追加のメモリ確保が発生することもあります。
 		[[nodiscard]]
 		P2WorldCapacity getCapacityHint() const;
 
-		/// @brief ワールド内の物体数を返します。ドラッグ用の内部の支点は含みません。
+		////////////////////////////////////////////////////////////////
+		//
+		//	numBodies / findBody / numJoints / findJoint
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief ワールド内の物体数を取得します。
+		/// @return ドラッグ用に内部で作成した支点を除く物体数
 		[[nodiscard]]
 		size_t numBodies() const;
 
-		/// @brief ID を使って物体を参照します。
-		/// @return 対象が存在しない場合や別のワールドの ID の場合は `none`
+		/// @brief ID から物体を探します。
+		/// @param id 物体の ID
+		/// @return 物体の寿命を延ばさない参照。対象が存在しない場合や別のワールドの ID の場合は `none`
 		[[nodiscard]]
 		Optional<P2BodyRef> findBody(P2BodyID id) const;
 
-		/// @brief ワールド内のジョイント数を返します。
+		/// @brief ワールド内のジョイント数を取得します。
+		/// @return ドラッグジョイントを含むジョイント数
 		[[nodiscard]]
 		size_t numJoints() const;
 
-		/// @brief ID を使ってジョイントを参照します。
-		/// @return 対象が存在しない場合や別のワールドの ID の場合は `none`
+		/// @brief ID からジョイントを探します。
+		/// @param id ジョイントの ID
+		/// @return ジョイントの寿命を延ばさない参照。対象が存在しない場合や別のワールドの ID の場合は `none`
 		[[nodiscard]]
 		Optional<P2JointRef> findJoint(P2JointID id) const;
 
-		/// @brief 重力加速度（cm/s²）を返します。
+		////////////////////////////////////////////////////////////////
+		//
+		//	getGravity / setGravity / makeClock / step
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 現在の重力加速度を取得します。
+		/// @return 重力加速度（cm/s²）
 		[[nodiscard]]
 		Vec2 getGravity() const;
 
-		/// @brief 重力加速度（cm/s²）を設定します。休眠中の物体は起こしません。
+		/// @brief 重力加速度を設定します。休眠中の物体は起こしません。
+		/// @param gravity 新しい重力加速度（cm/s²）。例えば `{ 0, 980 }` は下向きです。
 		void setGravity(Vec2 gravity);
 
-		/// @brief ワールドと同じ周波数の時計を作成します。
-		/// @param maxSteps 描画 1 フレームで追い付く物理更新回数の上限
+		/// @brief ワールドと同じ更新周波数の時計を作成します。
+		/// @param maxSteps 描画 1 フレームあたりの物理更新回数の上限
+		/// @return 経過時間から `step()` の呼び出し回数を求める、ワールドから独立した時計
+		/// @throws Error maxSteps が 1 未満の場合
 		[[nodiscard]]
 		P2StepClock makeClock(int32 maxSteps = 4) const;
 
-		/// @brief 固定時間だけ物理演算を進め、今回の通知を返します。
-		/// @return 次の更新、全消去、ワールドの移動または破棄まで有効な通知
-		/// @throws Error 通知のコールバック中に再び更新した場合
+		/// @brief 物理演算を固定時間（既定で 1/60 秒）だけ進めます。
+		/// @return 今回の通知のビュー。次の `step()`、`clear()`、ワールドの移動・破棄まで有効です。
+		/// @throws Error 通知または空間検索のコールバック中に呼び出した場合
 		P2StepEvents step();
 
-		/// @brief 固定時間だけ物理演算を進め、移動した物体の情報も出力します。
-		/// @param moves 今回の移動と入眠の通知で上書きされる配列
+		/// @brief 物理演算を固定時間だけ進め、物体の移動と入眠も記録します。
+		/// @param moves 今回の移動と入眠の通知で上書きする配列
+		/// @return 今回の通知のビュー。次の `step()`、`clear()`、ワールドの移動・破棄まで有効です。
+		/// @throws Error 通知または空間検索のコールバック中に呼び出した場合
 		P2StepEvents step(Array<P2MoveEvent>& moves);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drawDebug / getContact
+		//
+		////////////////////////////////////////////////////////////////
 
 		/// @brief 物理形状の分割線や接触点などを現在の座標変換で描画します。
 		/// @param options 描画する範囲と項目、画面上の線幅など
 		/// @remark 範囲の省略時は描画先から可視範囲を求めます。範囲は候補の絞り込みに使い、形状は切り抜きません。
+		/// @remark 範囲の幅や高さが正でない場合や、座標変換の逆行列が存在しない場合は描画しません。
 		void drawDebug(const P2DebugDrawOptions& options = {}) const;
 
-		/// @brief 接触の詳細を取得します。失効した ID には `none` を返します。
+		/// @brief ID から接触の詳細を取得します。
+		/// @param id 接触の ID
+		/// @return 現在の接触情報。失効した ID や別のワールドの ID の場合は `none`
 		[[nodiscard]]
 		Optional<P2Contact> getContact(P2ContactID id) const;
 
-		/// @brief 指定した点を含む面を持つ形状を順不同で返します。線分とチェーンは対象外です。
+		////////////////////////////////////////////////////////////////
+		//
+		//	overlapPoint / overlapAABB / overlapShape
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定した点を含む形状を検索します。
 		/// @param point 世界座標の点（cm）
 		/// @param filter 検索条件
+		/// @return 点を含む子形状の一覧（順不同）。線分と折れ線は対象外です。
 		[[nodiscard]]
 		Array<P2ShapeInfo> overlapPoint(Vec2 point, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 指定した点を含む形状で dst を上書きします。
+		/// @brief 指定した点を含む形状を順不同で配列に出力します。
+		/// @param point 世界座標の点（cm）
+		/// @param dst 検索結果で上書きする配列
+		/// @param filter 検索条件
+		/// @see overlapPoint(Vec2, const P2QueryFilter&)
 		void overlapPoint(Vec2 point, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 指定した点を含む形状を順不同で列挙します。f が false を返すと終了します。
+		/// @brief 指定した点を含む形状を順不同で列挙します。
+		/// @param point 世界座標の点（cm）
+		/// @param f 子形状ごとに呼び出す関数。`false` を返すと列挙を終了します。
+		/// @param filter 検索条件
+		/// @see overlapPoint(Vec2, const P2QueryFilter&)
 		void forEachPointOverlap(Vec2 point, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 軸に平行な長方形と重なる可能性がある形状を順不同で返します。
+		/// @brief 軸に平行な長方形と重なる可能性がある形状を検索します。
 		/// @param bounds 世界座標の長方形（cm）。幅や高さが 0 でも検索できます。
 		/// @param filter 検索条件
+		/// @return 候補となる子形状の一覧（順不同）
 		/// @remark 余白を持つ境界ボックスで検索します。形状との重なりを調べるには `overlapShape()` を使います。
 		/// @throws Error 幅または高さが負の場合
 		[[nodiscard]]
 		Array<P2ShapeInfo> overlapAABB(const RectF& bounds, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 長方形と重なる可能性がある形状で dst を上書きします。
+		/// @brief 長方形と重なる可能性がある形状を順不同で配列に出力します。
+		/// @param bounds 世界座標の長方形（cm）。幅や高さが 0 でも検索できます。
+		/// @param dst 検索結果で上書きする配列
+		/// @param filter 検索条件
+		/// @throws Error 幅または高さが負の場合。この場合、dst は空になります。
+		/// @see overlapAABB(const RectF&, const P2QueryFilter&)
 		void overlapAABB(const RectF& bounds, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 長方形と重なる可能性がある形状を順不同で列挙します。f が false を返すと終了します。
+		/// @brief 長方形と重なる可能性がある形状を順不同で列挙します。
+		/// @param bounds 世界座標の長方形（cm）。幅や高さが 0 でも検索できます。
+		/// @param f 子形状ごとに呼び出す関数。`false` を返すと列挙を終了します。
+		/// @param filter 検索条件
+		/// @throws Error 幅または高さが負の場合
+		/// @see overlapAABB(const RectF&, const P2QueryFilter&)
 		void forEachAABBOverlap(const RectF& bounds, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 現在の位置で円と重なる形状を順不同で返します。わずかな隙間がある場合も含みます。
+		/// @brief 現在の位置で円と重なる形状を検索します。
 		/// @param circle 世界座標の円（cm）
 		/// @param filter 検索条件
+		/// @return 重なる子形状の一覧（順不同）。わずかな隙間がある場合も含みます。
 		/// @throws Error 半径が正でない場合
 		[[nodiscard]]
 		Array<P2ShapeInfo> overlapShape(const Circle& circle, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 現在の位置で指定した形状と重なる形状を順不同で返します。わずかな隙間がある場合も含みます。
-		/// @param shape 世界座標の検索形状（cm）
+		/// @brief 現在の位置で凸形状と重なる形状を検索します。
+		/// @param shape 世界座標の凸形状（cm）
 		/// @param filter 検索条件
+		/// @return 重なる子形状の一覧（順不同）。わずかな隙間がある場合も含みます。
 		/// @throws Error 検索形状が不正な場合
 		[[nodiscard]]
 		Array<P2ShapeInfo> overlapShape(const P2QueryShape& shape, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 現在の位置で円と重なる形状で dst を上書きします。
+		/// @brief 円と重なる形状を順不同で配列に出力します。
+		/// @param circle 世界座標の円（cm）
+		/// @param dst 検索結果で上書きする配列
+		/// @param filter 検索条件
+		/// @throws Error 半径が正でない場合
+		/// @see overlapShape(const Circle&, const P2QueryFilter&)
 		void overlapShape(const Circle& circle, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 指定した形状と重なる形状で dst を上書きします。
+		/// @brief 凸形状と重なる形状を順不同で配列に出力します。
+		/// @param shape 世界座標の凸形状（cm）
+		/// @param dst 検索結果で上書きする配列
+		/// @param filter 検索条件
+		/// @throws Error 検索形状が不正な場合
+		/// @see overlapShape(const P2QueryShape&, const P2QueryFilter&)
 		void overlapShape(const P2QueryShape& shape, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 現在の位置で円と重なる形状を順不同で列挙します。
-		/// @param f 形状ごとに呼ぶ関数。false を返すと列挙を終了します。
-		/// @remark 関数が送出した例外は列挙を終了してから呼び出し元へ伝えます。
+		/// @brief 円と重なる形状を順不同で列挙します。
+		/// @param circle 世界座標の円（cm）
+		/// @param f 子形状ごとに呼び出す関数。`false` を返すと列挙を終了します。
+		/// @param filter 検索条件
+		/// @throws Error 半径が正でない場合
+		/// @see overlapShape(const Circle&, const P2QueryFilter&)
 		void forEachOverlap(const Circle& circle, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 指定した形状と重なる形状を順不同で列挙します。f が false を返すと終了します。
+		/// @brief 凸形状と重なる形状を順不同で列挙します。
+		/// @param shape 世界座標の凸形状（cm）
+		/// @param f 子形状ごとに呼び出す関数。`false` を返すと列挙を終了します。
+		/// @param filter 検索条件
+		/// @throws Error 検索形状が不正な場合
+		/// @see overlapShape(const P2QueryShape&, const P2QueryFilter&)
 		void forEachOverlap(const P2QueryShape& shape, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
 
-		/// @brief レイが最初に衝突する位置と形状を返します。
-		/// @param ray 世界座標のレイ
+		////////////////////////////////////////////////////////////////
+		//
+		//	raycast / raycastAll / forEachRaycastHit
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief レイが最初に衝突する位置と形状を調べます。
+		/// @param ray 世界座標のレイ（始点の単位は cm）
 		/// @param maxDistance 始点から調べる有限の最大距離（cm）
 		/// @param filter 検索条件
-		/// @return 衝突しない場合や最大距離が 0 の場合は `none`
-		/// @remark レイの検索では距離 0 の衝突を無視します。始点を含む子形状の出口は得られず、同じ部品の別の子形状には当たることがあります。
-		/// @throws Error 最大距離が負の場合
+		/// @return 最も近い衝突の情報。衝突しない場合や最大距離が 0 の場合は `none`
+		/// @remark 距離 0 の衝突は無視します。始点を含む子形状の出口は検出しませんが、同じ部品の別の子形状には当たることがあります。
+		/// @throws Error maxDistance が負の場合
 		[[nodiscard]]
 		Optional<P2RaycastHit> raycast(const Ray2D& ray, double maxDistance, const P2QueryFilter& filter = {}) const;
 
-		/// @brief レイが衝突するすべての形状の結果を順不同で返します。
+		/// @brief レイが衝突するすべての形状を調べます。
+		/// @param ray 世界座標のレイ（始点の単位は cm）
+		/// @param maxDistance 始点から調べる有限の最大距離（cm）
+		/// @param filter 検索条件
+		/// @return 衝突結果の一覧（順不同）。最大距離が 0 の場合は空です。
+		/// @throws Error maxDistance が負の場合
 		/// @see raycast()
 		[[nodiscard]]
 		Array<P2RaycastHit> raycastAll(const Ray2D& ray, double maxDistance, const P2QueryFilter& filter = {}) const;
 
-		/// @brief レイが衝突するすべての形状の結果で dst を上書きします。
+		/// @brief レイのすべての衝突結果を順不同で配列に出力します。
+		/// @param ray 世界座標のレイ（始点の単位は cm）
+		/// @param maxDistance 始点から調べる有限の最大距離（cm）
+		/// @param dst 衝突結果で上書きする配列
+		/// @param filter 検索条件
+		/// @throws Error maxDistance が負の場合。この場合、dst は空になります。
+		/// @see raycast()
 		void raycastAll(const Ray2D& ray, double maxDistance, Array<P2RaycastHit>& dst, const P2QueryFilter& filter = {}) const;
 
 		/// @brief レイが衝突する形状を順不同で列挙します。
+		/// @param ray 世界座標のレイ（始点の単位は cm）
+		/// @param maxDistance 始点から調べる有限の最大距離（cm）
 		/// @param f 衝突ごとに探索の継続、範囲の短縮、終了を選ぶ関数
+		/// @param filter 検索条件
+		/// @throws Error maxDistance が負の場合
 		/// @see raycast()
 		void forEachRaycastHit(const Ray2D& ray, double maxDistance, FunctionRef<P2CastAction(const P2RaycastHit&)> f,
 			const P2QueryFilter& filter = {}) const;
 
-		/// @brief 現在のワールド内で円を直線移動させたときの最も近い衝突を返します。
+		////////////////////////////////////////////////////////////////
+		//
+		//	shapeCast / shapeCastAll / forEachShapeCastHit
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 現在のワールド内で円を直線移動させたときの最初の衝突を調べます。
 		/// @param circle 開始位置の円（世界座標、cm）
 		/// @param translation 終点までの移動ベクトル（cm）
 		/// @param filter 検索条件
-		/// @return 衝突しない場合は `none`
-		/// @remark 初期重なりは距離 0 になり得ます。開始位置や終点での重なりを調べるには `overlapShape()` を使います。
+		/// @return 最も近い衝突の情報。衝突しない場合は `none`
+		/// @remark 初めから重なっていると距離が 0 になることがあります。始点や終点での重なりの確認には `overlapShape()` を使います。
 		/// @throws Error 半径が正でない場合
 		[[nodiscard]]
 		Optional<P2ShapeCastHit> shapeCast(const Circle& circle, Vec2 translation, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 現在のワールド内で形状を直線移動させたときの最も近い衝突を返します。
-		/// @param shape 開始位置の形状（世界座標、cm）
+		/// @brief 現在のワールド内で凸形状を直線移動させたときの最初の衝突を調べます。
+		/// @param shape 開始位置の凸形状（世界座標、cm）
 		/// @param translation 終点までの移動ベクトル（cm）
 		/// @param filter 検索条件
-		/// @return 衝突しない場合は `none`。初期重なりは距離 0 になることがあります。
+		/// @return 最も近い衝突の情報。衝突しない場合は `none`
+		/// @remark 初めから重なっていると距離が 0 になることがあります。始点や終点での重なりの確認には `overlapShape()` を使います。
 		/// @throws Error 検索形状が不正な場合
 		[[nodiscard]]
 		Optional<P2ShapeCastHit> shapeCast(const P2QueryShape& shape, Vec2 translation, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 円の直線移動で衝突するすべての形状の結果を順不同で返します。
+		/// @brief 円の直線移動で衝突するすべての形状を調べます。
+		/// @param circle 開始位置の円（世界座標、cm）
+		/// @param translation 終点までの移動ベクトル（cm）
+		/// @param filter 検索条件
+		/// @return 衝突結果の一覧（順不同）
+		/// @throws Error 半径が正でない場合
+		/// @see shapeCast(const Circle&, Vec2, const P2QueryFilter&)
 		[[nodiscard]]
 		Array<P2ShapeCastHit> shapeCastAll(const Circle& circle, Vec2 translation, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 形状の直線移動で衝突するすべての形状の結果を順不同で返します。
+		/// @brief 凸形状の直線移動で衝突するすべての形状を調べます。
+		/// @param shape 開始位置の凸形状（世界座標、cm）
+		/// @param translation 終点までの移動ベクトル（cm）
+		/// @param filter 検索条件
+		/// @return 衝突結果の一覧（順不同）
+		/// @throws Error 検索形状が不正な場合
+		/// @see shapeCast(const P2QueryShape&, Vec2, const P2QueryFilter&)
 		[[nodiscard]]
 		Array<P2ShapeCastHit> shapeCastAll(const P2QueryShape& shape, Vec2 translation, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 円の直線移動で衝突するすべての形状の結果で dst を上書きします。
+		/// @brief 円の直線移動によるすべての衝突結果を順不同で配列に出力します。
+		/// @param circle 開始位置の円（世界座標、cm）
+		/// @param translation 終点までの移動ベクトル（cm）
+		/// @param dst 衝突結果で上書きする配列
+		/// @param filter 検索条件
+		/// @throws Error 半径が正でない場合
+		/// @see shapeCast(const Circle&, Vec2, const P2QueryFilter&)
 		void shapeCastAll(const Circle& circle, Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter = {}) const;
 
-		/// @brief 形状の直線移動で衝突するすべての形状の結果で dst を上書きします。
+		/// @brief 凸形状の直線移動によるすべての衝突結果を順不同で配列に出力します。
+		/// @param shape 開始位置の凸形状（世界座標、cm）
+		/// @param translation 終点までの移動ベクトル（cm）
+		/// @param dst 衝突結果で上書きする配列
+		/// @param filter 検索条件
+		/// @throws Error 検索形状が不正な場合
+		/// @see shapeCast(const P2QueryShape&, Vec2, const P2QueryFilter&)
 		void shapeCastAll(const P2QueryShape& shape, Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 円の直線移動で衝突する形状を順不同で列挙します。
+		/// @param circle 開始位置の円（世界座標、cm）
+		/// @param translation 終点までの移動ベクトル（cm）
 		/// @param f 衝突ごとに探索の継続、範囲の短縮、終了を選ぶ関数
-		/// @remark 関数が送出した例外は列挙を終了してから呼び出し元へ伝えます。
+		/// @param filter 検索条件
+		/// @throws Error 半径が正でない場合
+		/// @see shapeCast(const Circle&, Vec2, const P2QueryFilter&)
 		void forEachShapeCastHit(const Circle& circle, Vec2 translation, FunctionRef<P2CastAction(const P2ShapeCastHit&)> f,
 			const P2QueryFilter& filter = {}) const;
 
-		/// @brief 形状の直線移動で衝突する形状を順不同で列挙します。
+		/// @brief 凸形状の直線移動で衝突する形状を順不同で列挙します。
+		/// @param shape 開始位置の凸形状（世界座標、cm）
+		/// @param translation 終点までの移動ベクトル（cm）
 		/// @param f 衝突ごとに探索の継続、範囲の短縮、終了を選ぶ関数
+		/// @param filter 検索条件
+		/// @throws Error 検索形状が不正な場合
+		/// @see shapeCast(const P2QueryShape&, Vec2, const P2QueryFilter&)
 		void forEachShapeCastHit(const P2QueryShape& shape, Vec2 translation, FunctionRef<P2CastAction(const P2ShapeCastHit&)> f,
 			const P2QueryFilter& filter = {}) const;
 
-		/// @brief 接触への応答を許可するかを決める関数を、最初の更新前に登録します。
-		/// @param rule 通常の接触と連続衝突の候補に対し、応答する場合に true を返す関数
-		/// @remark `useContactRule` を有効にした動的物体が対象です。休眠中は必要に応じて物体を起こしてください。
+		////////////////////////////////////////////////////////////////
+		//
+		//	setContactRule / setCustomFilter
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 接触に応答するかどうかを決める関数を、最初の更新前に登録します。
+		/// @param rule `const P2ContactContext&` を受け取り、衝突に応答する場合に `true` を返す関数
+		/// @remark 関数はコピー可能で、const オブジェクトから `noexcept` で呼び出せる必要があります。
+		/// @remark `P2BodyDef::useContactRule` を有効にした動的物体の固体部品が対象です。通常の接触と連続衝突で呼ばれます。
+		/// @remark 休眠中の物体で判定の結果を変えたい場合は、先に物体を起こしてください。
 		/// @remark 関数はワールドが保持し、並列に実行することがあります。物理 API の呼び出しや外部状態の変更はできません。
-		/// @remark コピー可能で、const オブジェクトから例外を送出せずに呼び出せる関数を指定してください。
+		/// @remark 参照で取り込む変数の寿命が判定中に切れないようにしてください。判定に渡される引数の参照は呼び出し中だけ有効です。
 		/// @throws Error ヌル関数ポインタを渡した場合、または最初の更新後に登録した場合
 		template <class F> requires detail::P2Callback<F, P2ContactContext>
 		void setContactRule(F&& rule);
 
 		/// @brief 衝突候補を絞り込む関数を最初の更新前に登録します。
-		/// @param filter 少なくとも片側で `enableCustomFiltering` を指定した候補について、許可する場合に true を返す関数
-		/// @remark 既存の固体の接触は再評価されません。判定関数の制約は `setContactRule()` と同じです。
+		/// @param filter `const P2FilterContext&` を受け取り、判定を続ける場合に `true` を返す関数
+		/// @remark 少なくとも片側で `P2ShapeDef::enableCustomFiltering` を有効にした候補が対象です。
+		/// @remark 既存の固体の接触は再評価されません。関数の型や寿命、実行時の制約は `setContactRule()` と同じです。
 		/// @throws Error ヌル関数ポインタを渡した場合、または最初の更新後に登録した場合
+		/// @see setContactRule()
 		template <class F> requires detail::P2Callback<F, P2FilterContext>
 		void setCustomFilter(F&& filter);
 
-		/// @brief 世界座標の円から静的物体を作成します。
+		////////////////////////////////////////////////////////////////
+		//
+		//	createStatic
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 円から静的物体を作成します。
+		/// @param circle 世界座標の円（cm）
+		/// @param def 部品の設定
+		/// @return 円の中心を原点とする物体の所有ハンドル
+		/// @throws Error 半径が正でない場合
+		/// @see createBody(const P2BodyDef&, const Circle&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const Circle& circle, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の長方形から静的物体を作成します。
+		/// @brief 長方形から静的物体を作成します。
+		/// @param rect 世界座標の長方形（cm）
+		/// @param def 部品の設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		/// @throws Error 幅または高さが正でない場合
+		/// @see createBody(const P2BodyDef&, const RectF&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const RectF& rect, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標のカプセルの中心線の中点を原点とする静的物体を作成します。
+		/// @brief カプセルから静的物体を作成します。
+		/// @param capsule 世界座標のカプセル（cm）
+		/// @param def 部品の設定
+		/// @return 中心線の中点を原点とする物体の所有ハンドル
+		/// @throws Error 半径や中心線の長さが不正な場合
 		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const P2Capsule& capsule, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の角丸長方形の中心を原点とする静的物体を作成します。
+		/// @brief 角丸長方形から静的物体を作成します。
+		/// @param rect 世界座標の角丸長方形（cm）
+		/// @param def 部品の設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		/// @throws Error 寸法が不正な場合
 		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const RoundRect& rect, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の三角形の面積重心を原点とする静的物体を作成します。
+		/// @brief 三角形から静的物体を作成します。
+		/// @param triangle 世界座標の三角形（cm）
+		/// @param def 部品の設定
+		/// @return 三角形の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 三角形が退化しているか、薄すぎる場合
 		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const Triangle& triangle, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の四角形の面積重心を原点とする静的物体を作成します。
+		/// @brief 四角形から静的物体を作成します。
+		/// @param quad 世界座標の四角形（cm）
+		/// @param def 部品の設定
+		/// @return 四角形の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 四角形が不正な場合
 		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const Quad& quad, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の両面の線分の中点を原点とする静的物体を作成します。
+		/// @brief 両面の線分から静的物体を作成します。
+		/// @param line 世界座標の両面の線分（cm）
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 線分の中点を原点とする物体の所有ハンドル
+		/// @throws Error 長さが 0.5 cm 以下の場合
 		/// @see createBody(const P2BodyDef&, const Line&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const Line& line, const P2ShapeDef& def = {});
 
-		/// @brief 座標原点 (0, 0) を基準に世界座標の折れ線を持つ静的物体を作成します。
+		/// @brief 折れ線から静的物体を作成します。
+		/// @param chain 世界座標の折れ線（cm）
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 世界座標の (0, 0) を原点とする物体の所有ハンドル
+		/// @throws Error 片面の折れ線をセンサーに指定した場合
 		/// @see createBody(const P2BodyDef&, const P2Chain&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const P2Chain& chain, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする静的物体を作成します。
-		/// @throws Error 形状を準備できない、または設定が不正な場合
+		/// @brief 多角形から静的物体を作成します。
+		/// @param polygon 世界座標の多角形（cm）
+		/// @param def 部品の設定
+		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 多角形を準備できない場合
+		/// @see createBody(const P2BodyDef&, const Polygon&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const Polygon& polygon, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の複数の多角形全体の面積重心（穴を除く）を原点とする静的物体を作成します。
-		/// @throws Error 形状を準備できない、または設定が不正な場合
+		/// @brief 複数の多角形から静的物体を作成します。
+		/// @param polygons 世界座標の複数の多角形（cm）
+		/// @param def 部品の設定
+		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 多角形を準備できない場合
+		/// @see createBody(const P2BodyDef&, const MultiPolygon&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createStatic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の円から運動学的物体を作成します。
+		////////////////////////////////////////////////////////////////
+		//
+		//	createKinematic
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 円から運動学的物体を作成します。
+		/// @param circle 世界座標の円（cm）
+		/// @param def 部品の設定
+		/// @return 円の中心を原点とする物体の所有ハンドル
+		/// @throws Error 半径が正でない場合
+		/// @see createBody(const P2BodyDef&, const Circle&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const Circle& circle, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の長方形から運動学的物体を作成します。
+		/// @brief 長方形から運動学的物体を作成します。
+		/// @param rect 世界座標の長方形（cm）
+		/// @param def 部品の設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		/// @throws Error 幅または高さが正でない場合
+		/// @see createBody(const P2BodyDef&, const RectF&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const RectF& rect, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標のカプセルの中心線の中点を原点とする運動学的物体を作成します。
+		/// @brief カプセルから運動学的物体を作成します。
+		/// @param capsule 世界座標のカプセル（cm）
+		/// @param def 部品の設定
+		/// @return 中心線の中点を原点とする物体の所有ハンドル
+		/// @throws Error 半径や中心線の長さが不正な場合
 		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const P2Capsule& capsule, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の角丸長方形の中心を原点とする運動学的物体を作成します。
+		/// @brief 角丸長方形から運動学的物体を作成します。
+		/// @param rect 世界座標の角丸長方形（cm）
+		/// @param def 部品の設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		/// @throws Error 寸法が不正な場合
 		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const RoundRect& rect, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の三角形の面積重心を原点とする運動学的物体を作成します。
+		/// @brief 三角形から運動学的物体を作成します。
+		/// @param triangle 世界座標の三角形（cm）
+		/// @param def 部品の設定
+		/// @return 三角形の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 三角形が退化しているか、薄すぎる場合
 		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const Triangle& triangle, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の四角形の面積重心を原点とする運動学的物体を作成します。
+		/// @brief 四角形から運動学的物体を作成します。
+		/// @param quad 世界座標の四角形（cm）
+		/// @param def 部品の設定
+		/// @return 四角形の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 四角形が不正な場合
 		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const Quad& quad, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の両面の線分の中点を原点とする運動学的物体を作成します。
+		/// @brief 両面の線分から運動学的物体を作成します。
+		/// @param line 世界座標の両面の線分（cm）
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 線分の中点を原点とする物体の所有ハンドル
+		/// @throws Error 長さが 0.5 cm 以下の場合
 		/// @see createBody(const P2BodyDef&, const Line&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const Line& line, const P2ShapeDef& def = {});
 
-		/// @brief 座標原点 (0, 0) を基準に世界座標の両面の折れ線を持つ運動学的物体を作成します。
-		/// @throws Error 片面の折れ線を指定した場合、または設定が不正な場合
+		/// @brief 両面の折れ線から運動学的物体を作成します。
+		/// @param chain 世界座標の両面の折れ線（cm）
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 世界座標の (0, 0) を原点とする物体の所有ハンドル
+		/// @throws Error 片面の折れ線を指定した場合
+		/// @see createBody(const P2BodyDef&, const P2Chain&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const P2Chain& chain, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする運動学的物体を作成します。
-		/// @throws Error 形状を準備できない、または設定が不正な場合
+		/// @brief 多角形から運動学的物体を作成します。
+		/// @param polygon 世界座標の多角形（cm）
+		/// @param def 部品の設定
+		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 多角形を準備できない場合
+		/// @see createBody(const P2BodyDef&, const Polygon&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const Polygon& polygon, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の複数の多角形全体の面積重心（穴を除く）を原点とする運動学的物体を作成します。
-		/// @throws Error 形状を準備できない、または設定が不正な場合
+		/// @brief 複数の多角形から運動学的物体を作成します。
+		/// @param polygons 世界座標の複数の多角形（cm）
+		/// @param def 部品の設定
+		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 多角形を準備できない場合
+		/// @see createBody(const P2BodyDef&, const MultiPolygon&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createKinematic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の円の中心を原点とする動的物体を作成します。
+		////////////////////////////////////////////////////////////////
+		//
+		//	createDynamic
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 円から動的物体を作成します。
+		/// @param circle 世界座標の円（cm）
+		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @return 円の中心を原点とする物体の所有ハンドル
+		/// @throws Error 半径が正でない場合
+		/// @see createBody(const P2BodyDef&, const Circle&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createDynamic(const Circle& circle, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の長方形の中心を原点とする動的物体を作成します。
+		/// @brief 長方形から動的物体を作成します。
+		/// @param rect 世界座標の長方形（cm）
+		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		/// @throws Error 幅または高さが正でない場合
+		/// @see createBody(const P2BodyDef&, const RectF&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createDynamic(const RectF& rect, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標のカプセルの中心線の中点を原点とする動的物体を作成します。
+		/// @brief カプセルから動的物体を作成します。
+		/// @param capsule 世界座標のカプセル（cm）
+		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @return 中心線の中点を原点とする物体の所有ハンドル
+		/// @throws Error 半径や中心線の長さが不正な場合
 		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createDynamic(const P2Capsule& capsule, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の角丸長方形の中心を原点とする動的物体を作成します。
+		/// @brief 角丸長方形から動的物体を作成します。
+		/// @param rect 世界座標の角丸長方形（cm）
+		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		/// @throws Error 寸法が不正な場合
 		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createDynamic(const RoundRect& rect, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の三角形の面積重心を原点とする動的物体を作成します。
+		/// @brief 三角形から動的物体を作成します。
+		/// @param triangle 世界座標の三角形（cm）
+		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @return 三角形の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 三角形が退化しているか、薄すぎる場合
 		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createDynamic(const Triangle& triangle, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の四角形の面積重心を原点とする動的物体を作成します。
+		/// @brief 四角形から動的物体を作成します。
+		/// @param quad 世界座標の四角形（cm）
+		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @return 四角形の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 四角形が不正な場合
 		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createDynamic(const Quad& quad, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の多角形の面積重心（穴を除く）を原点とする動的物体を作成します。
-		/// @throws Error 形状を準備できない、または設定が不正な場合
+		/// @brief 多角形から動的物体を作成します。
+		/// @param polygon 世界座標の多角形（cm）
+		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 多角形を準備できない場合
+		/// @see createBody(const P2BodyDef&, const Polygon&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createDynamic(const Polygon& polygon, const P2ShapeDef& def = {});
 
-		/// @brief 世界座標の複数の多角形全体の面積重心（穴を除く）を原点とする動的物体を作成します。
-		/// @throws Error 形状を準備できない、または設定が不正な場合
+		/// @brief 複数の多角形から動的物体を作成します。
+		/// @param polygons 世界座標の複数の多角形（cm）
+		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
+		/// @throws Error 多角形を準備できない場合
+		/// @see createBody(const P2BodyDef&, const MultiPolygon&, const P2ShapeDef&)
 		[[nodiscard]]
 		P2Body createDynamic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
 
+		////////////////////////////////////////////////////////////////
+		//
+		//	createBody
+		//
+		////////////////////////////////////////////////////////////////
+
 		/// @brief 部品のない静的物体または運動学的物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @return 作成した物体の所有ハンドル
 		/// @throws Error 動的物体を指定した場合、または設定が不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body);
 
-		/// @brief 局所座標で指定した部品を一括で取り付け、重心が確定してから初速度を設定します。
-		/// @param body 物体の設定
-		/// @param parts 部品の列。追加順に `shape(index)` で参照できます。
+		/// @brief 複数の部品を一括で取り付け、重心が確定してから初速度を設定します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param parts 局所座標の部品の列。追加順に `shape(index)` で参照できます。
+		/// @return 作成した物体の所有ハンドル
 		/// @throws Error 形状や設定が不正、または動的物体の総質量が正でない場合。物体は作成されません。
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, std::span<const P2BodyPart> parts);
 
 		/// @brief 部品のリストを指定して物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param parts 局所座標の部品のリスト
+		/// @return 作成した物体の所有ハンドル
 		/// @see createBody(const P2BodyDef&, std::span<const P2BodyPart>)
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, std::initializer_list<P2BodyPart> parts);
 
-		/// @brief 局所座標で指定した円を持つ物体を作成します。
-		/// @throws Error 半径が正でない、動的物体の質量が正でない、または設定が不正な場合
+		/// @brief 円を 1 つの部品とする物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param circle 局所座標の円（cm）。半径は正の値を指定します。
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @throws Error 半径が正でない場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const Circle& circle, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標で指定した長方形を持つ物体を作成します。
-		/// @throws Error 幅または高さが正でない、動的物体の質量が正でない、または設定が不正な場合
+		/// @brief 長方形を 1 つの部品とする物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param rect 局所座標の長方形（cm）。幅と高さは正の値を指定します。
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @throws Error 幅または高さが正でない場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const RectF& rect, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標のカプセルを持つ物体を作成します。中心線の長さは 0 または 0.5 cm を超える値を指定します。
-		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		/// @brief カプセルを 1 つの部品とする物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param capsule 局所座標のカプセル（cm）。半径は正の値、中心線の長さは 0 cm または 0.5 cm より大きい値を指定します。
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @throws Error 半径や中心線の長さが不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const P2Capsule& capsule, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標の角丸長方形を持つ物体を作成します。半径は 0 以上で、短辺の半分を上限として扱います。
-		/// @remark 上限では幅と高さの差が 0 または 0.5 cm を超える必要があります。
-		/// @remark 角丸の質量と慣性は近似値です。半径が上限に達すると円またはカプセルとして計算するため、値が不連続になることがあります。
-		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		/// @brief 角丸長方形を 1 つの部品とする物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param rect 局所座標の角丸長方形（cm）。半径は 0 以上で、短辺の半分を上限として扱います。
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @remark 半径が上限に達する場合、幅と高さが等しいか、両者の差が 0.5 cm を超える必要があります。
+		/// @remark 角丸の質量と慣性は近似値です。上限では円またはカプセルとして計算するため、値が不連続になることがあります。
+		/// @throws Error 寸法が不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const RoundRect& rect, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標の三角形を持つ物体を作成します。
-		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		/// @brief 三角形を 1 つの部品とする物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param triangle 局所座標の三角形（cm）
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @throws Error 三角形が退化しているか、薄すぎる場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const Triangle& triangle, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標の四角形を持つ物体を作成します。凹四角形は分割して 1 つの部品として扱います。
-		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		/// @brief 四角形を 1 つの部品とする物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param quad 局所座標の四角形（cm）
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @remark 凹四角形は分割して 1 つの部品として扱います。
+		/// @throws Error 四角形が不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const Quad& quad, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標の両面の線分を持つ物体を作成します。長さは 0.5 cm を超える値を指定します。密度は 0 です。
-		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		/// @brief 両面の線分を持つ静的物体または運動学的物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param line 局所座標の線分（cm）。長さは 0.5 cm を超える値を指定します。
+		/// @param shape 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 作成した物体の所有ハンドル
+		/// @remark 質量を持たないため、動的物体には質量のある部品と組み合わせて取り付けます。
+		/// @throws Error 動的物体を指定した場合、または形状や設定が不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const Line& line, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標の折れ線を持つ物体を作成します。片面の折れ線は静的物体にのみ使用できます。
-		/// @throws Error 形状や設定が不正、または動的物体の質量が正でない場合
+		/// @brief 折れ線を持つ静的物体または運動学的物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param chain 局所座標の折れ線（cm）
+		/// @param shape 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 作成した物体の所有ハンドル
+		/// @remark 片面の折れ線は静的物体の固体部品にのみ使用できます。
+		/// @remark 両面の折れ線を動的物体に取り付けるには、質量のある部品と組み合わせます。
+		/// @throws Error 動的物体を指定した場合、または形状や設定が不正な場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const P2Chain& chain, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標の多角形を 1 つの部品とする物体を作成します。
-		/// @throws Error 形状が不正、動的物体の質量が正でない、または設定が不正な場合
+		/// @brief 多角形を 1 つの部品とする物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param polygon 局所座標の多角形（cm）
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @remark 物体の原点は `body.pos` に置きます。面積重心への移動は行いません。
+		/// @throws Error 多角形を準備できない場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const Polygon& polygon, const P2ShapeDef& shape = {});
 
-		/// @brief 局所座標の複数の多角形を 1 つの部品とする物体を作成します。
-		/// @throws Error 形状が不正、動的物体の質量が正でない、または設定が不正な場合
+		/// @brief 複数の多角形を 1 つの部品とする物体を作成します。
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param polygons 局所座標の複数の多角形（cm）
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @remark 物体の原点は `body.pos` に置きます。面積重心への移動は行いません。
+		/// @throws Error 多角形を準備できない場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const MultiPolygon& polygons, const P2ShapeDef& shape = {});
 
 		/// @brief 準備済みの形状を 1 つの部品とする物体を作成します。
-		/// @throws Error 形状が不正、動的物体の質量が正でない、または設定が不正な場合
+		/// @param body 物体の種類や初期姿勢などの設定
+		/// @param prepared 局所座標の準備済みの形状（cm）
+		/// @param shape 部品の設定
+		/// @return 作成した物体の所有ハンドル
+		/// @remark 同じ形状を複数の物体で共有できます。作成後に prepared を破棄しても物体は残ります。
+		/// @throws Error 移動済みの形状を指定した場合
 		[[nodiscard]]
 		P2Body createBody(const P2BodyDef& body, const P2PreparedShape& prepared, const P2ShapeDef& shape = {});
 
-		/// @brief 共通の支点を中心に 2 物体を回転できるように接続します。初期の相対角を 0 とします。
+		////////////////////////////////////////////////////////////////
+		//
+		//	Joints
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 共通の支点を中心に 2 物体が回転できるように接続します。初期の相対角を 0 とします。
+		/// @param a 接続する物体 A
+		/// @param b 接続する物体 B
 		/// @param anchor 支点（世界座標、cm）
+		/// @param settings 接続した物体同士の衝突の設定
+		/// @return 作成したジョイントの所有ハンドル
 		[[nodiscard]]
 		P2PivotJoint createPivotJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2JointSettings& settings = {});
 
-		/// @brief 接続点間の距離を作成時の長さに固定します。作成後にばねや長さの制限を設定できます。
+		/// @brief 接続点間の距離を作成時の長さに固定します。
+		/// @param a 接続する物体 A
+		/// @param b 接続する物体 B
 		/// @param anchorA A 側の接続点（世界座標、cm）
 		/// @param anchorB B 側の接続点（世界座標、cm）
+		/// @param settings 接続した物体同士の衝突の設定
+		/// @return 作成したジョイントの所有ハンドル
+		/// @remark 作成後にばねや長さの制限を設定できます。
 		/// @throws Error 接続点間の距離が 0.5 cm 未満の場合
 		[[nodiscard]]
 		P2DistanceJoint createDistanceJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchorA, Vec2 anchorB,
 			const P2JointSettings& settings = {});
 
-		/// @brief 接続点間の距離に上限を設けるロープを作成します。物理演算上の下限は 0.5 cm です。
+		/// @brief 接続点間の距離に上限を設けるロープを作成します。
+		/// @param a 接続する物体 A
+		/// @param b 接続する物体 B
+		/// @param anchorA A 側の接続点（世界座標、cm）
+		/// @param anchorB B 側の接続点（世界座標、cm）
 		/// @param maxLength ロープの長さ（cm）
-		/// @throws Error 長さが 0.5 cm 以下の場合
+		/// @param settings 接続した物体同士の衝突の設定
+		/// @return 長さの制限を有効にした距離ジョイントの所有ハンドル
+		/// @remark 接続点間の距離の下限は 0.5 cm です。
+		/// @throws Error maxLength が 0.5 cm 以下の場合
 		/// @see createDistanceJoint()
 		[[nodiscard]]
 		P2DistanceJoint createRopeJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchorA, Vec2 anchorB, double maxLength,
 			const P2JointSettings& settings = {});
 
 		/// @brief 相対角を保って B を A の軸に沿って動かせるように接続します。
+		/// @param a 軸を持つ物体 A
+		/// @param b 軸に沿って動く物体 B
 		/// @param anchor 両端の接続点の初期位置（世界座標、cm）
-		/// @param axis B の移動の正方向（世界座標）。長さは問いません。
+		/// @param axis B の移動の正方向（世界座標）。正規化は不要です。
+		/// @param settings 接続した物体同士の衝突の設定
+		/// @return 作成したジョイントの所有ハンドル
 		/// @throws Error 軸がゼロベクトルの場合
 		[[nodiscard]]
 		P2SliderJoint createSliderJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, Vec2 axis,
 			const P2JointSettings& settings = {});
 
 		/// @brief B の回転と A の軸に沿った移動を許す車輪を作成します。
+		/// @param a 車体となる物体 A
+		/// @param b 車輪となる物体 B
 		/// @param anchor 車軸の初期位置（世界座標、cm）
 		/// @param axis サスペンションの正方向（世界座標）。下向きは `Vec2{ 0, 1 }` です。
+		/// @param settings 接続した物体同士の衝突の設定
+		/// @return 作成したジョイントの所有ハンドル
 		/// @throws Error 軸がゼロベクトルの場合
 		[[nodiscard]]
 		P2WheelJoint createWheelJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, Vec2 axis,
 			const P2JointSettings& settings = {});
 
 		/// @brief 接続点の相対速度や姿勢を制御するモーターを作成します。
+		/// @param a 接続する物体 A
+		/// @param b 接続する物体 B
 		/// @param anchor 両端の接続点の初期位置（世界座標、cm）
 		/// @param settings 速度とばねの設定
+		/// @return 作成したジョイントの所有ハンドル
 		/// @throws Error 設定が不正な場合や、すべての駆動が無効な場合
 		[[nodiscard]]
 		P2MotorJoint createMotorJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2MotorJointSettings& settings);
 
 		/// @brief 2 物体の現在の相対位置と角度を保つように接続します。
+		/// @param a 接続する物体 A
+		/// @param b 接続する物体 B
 		/// @param anchor 溶接する点（世界座標、cm）
+		/// @param settings 接続した物体同士の衝突の設定
+		/// @return 作成したジョイントの所有ハンドル
 		[[nodiscard]]
 		P2WeldJoint createWeldJoint(const P2BodyRef& a, const P2BodyRef& b, Vec2 anchor, const P2JointSettings& settings = {});
 
-		/// @brief 動的物体の指定した点を掴みます。`setTarget()` で目標位置を更新できます。
+		/// @brief 動的物体の指定した点を掴みます。
 		/// @param body 掴む物体
 		/// @param anchor 掴む点（世界座標、cm）
+		/// @param settings 追従に使うばねや力の上限の設定
+		/// @return `setTarget()` で目標位置を変更できるドラッグジョイントの所有ハンドル
 		/// @throws Error このワールドの動的物体でない場合、または設定が不正な場合
 		[[nodiscard]]
 		P2DragJoint createDragJoint(const P2BodyRef& body, Vec2 anchor, const P2DragJointSettings& settings = {});

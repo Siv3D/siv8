@@ -60,6 +60,7 @@ namespace s3d
 	/// @brief 物理形状の準備に失敗した理由と、特定できた問題箇所
 	struct P2Error
 	{
+		/// @brief 物理形状を準備できなかった理由
 		P2ErrorCode code = P2ErrorCode::Empty;
 
 		/// @brief 入力の多角形の番号（0 から）
@@ -71,7 +72,8 @@ namespace s3d
 		/// @brief 輪郭内の頂点番号（0 から）。重複終点や直線上の中間点を整理した後の番号になることがあります。
 		Optional<size_t> vertex = none;
 
-		/// @brief 失敗理由と位置の説明を返します。
+		/// @brief 失敗した理由を説明する文字列を返します。
+		/// @return 失敗理由と特定できた問題箇所を含むメッセージ
 		[[nodiscard]]
 		String message() const;
 	};
@@ -110,6 +112,7 @@ namespace s3d
 
 		/// @brief 指定した子形状が属する多角形の番号を返します。
 		/// @param child 子形状の番号（0 から）
+		/// @return 入力の多角形の番号（0 から）
 		/// @throws Error 子形状の番号が範囲外の場合
 		[[nodiscard]]
 		size_t islandIndex(size_t child) const;

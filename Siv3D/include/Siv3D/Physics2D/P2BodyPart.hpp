@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "P2Types.hpp"
+# include "P2ShapeDef.hpp"
 # include "P2Geometry.hpp"
 # include "P2PreparedShape.hpp"
 # include "P2Chain.hpp"

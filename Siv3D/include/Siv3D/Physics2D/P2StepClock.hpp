@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/Common.hpp>
+# include "../Common.hpp"
 
 namespace s3d
 {
@@ -43,7 +43,7 @@ namespace s3d
 		/// @brief 時計を進め、1 回の更新に満たない端数を次回に持ち越します。
 		/// @param elapsed 前回からの経過時間（秒）。0 以上の有限値
 		/// @return 物理更新の回数、補間係数、上限を超えて破棄した時間
-		/// @remark 例えば既定の設定で最初に 0.1 秒進めると、4 回更新し、2 回分の時間を破棄します。
+		/// @remark 例えば既定の設定で最初に 0.1 秒進めると、`count` は 4 になり、2 回分の時間を破棄します。
 		/// @throws Error 経過時間が負の場合。時計は進みません。
 		[[nodiscard]]
 		P2StepFrame advance(double elapsed);

@@ -1,0 +1,442 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include "P2BodyDef.hpp"
+# include "P2Shape.hpp"
+# include "P2PreparedShape.hpp"
+# include "P2Geometry.hpp"
+# include "P2Chain.hpp"
+# include "../ColorHSV.hpp"
+
+namespace s3d
+{
+	class P2World;
+
+	/// @brief 物体の寿命を延ばさずに操作できる参照
+	/// @remark 所有者の P2Body が物体を破棄したときや、ワールドを全消去または破棄したときに無効になります。
+	/// @remark 無効な参照からの状態取得（`id()`、`isValid()` を除く）や設定変更は Error を送出します。
+	/// @remark 空間検索のコールバック中に同じワールドの状態を変更しようとすると Error を送出します。
+	/// @remark 部品の追加には P2World::createBody() と同じ形状の条件が適用されます。
+	/// @throws Error addShape() や addSensor() に不正な形状や設定を渡した場合。物体の構成は変わりません。
+	/// @remark addSensor() では P2ShapeDef::isSensor の指定にかかわらずセンサーを追加します。既定の密度は 0 です。
+	/// @remark 位置は cm、速度は cm/s、角度は rad、角速度は rad/s です。入力は有限で物理演算の範囲内とします。
+	class P2BodyRef
+	{
+	public:
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	参照と識別
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 同じ物体を指す参照を作成します。
+		P2BodyRef(const P2BodyRef&) noexcept = default;
+
+		/// @brief 物体の ID を返します。
+		/// @return 失効後も元の ID を返します。空のハンドルでは `P2BodyID{}` です。
+		[[nodiscard]]
+		P2BodyID id() const noexcept;
+
+		/// @brief 参照が有効かを調べます。
+		/// @return 参照先の物体がワールドに存在する場合は true
+		[[nodiscard]]
+		bool isValid() const noexcept;
+
+		/// @brief 物体の種類を返します。
+		[[nodiscard]]
+		P2BodyType getType() const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	位置・回転・目標追従
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 物体の原点の世界座標（cm）を返します。
+		/// @remark 重心の位置は getWorldCenter() で取得できます。
+		[[nodiscard]]
+		Vec2 getPos() const;
+
+		/// @brief 回転を保って物体の原点を指定した位置へ瞬間移動します。
+		/// @param pos 移動先の世界座標（cm）
+		/// @see setTransform()
+		void setPos(Vec2 pos);
+
+		/// @brief 時計回りを正とする回転角（rad）を [−π, π] の範囲で返します。
+		[[nodiscard]]
+		double getAngle() const;
+
+		/// @brief 物体の原点と回転角を変更します。移動経路上の衝突は判定しません。
+		/// @param pos 物体の原点の世界座標（cm）
+		/// @param angle 時計回りを正とする回転角（rad）
+		/// @remark 目標追従中は追従を解除して速度と角速度を 0 にします。それ以外では両方を保ちます。
+		/// @remark 移動前の接触相手を起こします。静的物体の移動時は移動先で接触する可能性のある動的物体も起こします。
+		void setTransform(Vec2 pos, double angle);
+
+		/// @brief 運動学的物体が物理更新ごとに追従する目標を設定します。
+		/// @param pos 物体原点の目標位置（世界座標、cm）
+		/// @param angle 目標の回転角（rad）
+		/// @remark 目標の変更時に物体を起こします。速度制限や移動のロックなどで、1 回の更新では到達しないことがあります。
+		/// @remark 目標は到着後も保持します。停止、瞬間移動、無効化、速度や角速度の設定で追従を解除します。
+		/// @throws Error 有効な運動学的物体でない場合
+		void setTargetTransform(Vec2 pos, double angle);
+
+		/// @brief 目標追従を解除し、速度と角速度を 0 にします。追従中でなければ何もしません。
+		void stopTarget();
+
+		/// @brief 追従する目標が設定されているかを返します。
+		[[nodiscard]]
+		bool hasTarget() const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	重心と座標変換
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 物体の重心の世界座標（cm）を返します。静的物体と運動学的物体では原点の位置を返します。
+		[[nodiscard]]
+		Vec2 getWorldCenter() const;
+
+		/// @brief 物体の重心の局所座標（cm）を返します。静的物体と運動学的物体では (0, 0) を返します。
+		[[nodiscard]]
+		Vec2 getLocalCenter() const;
+
+		/// @brief 局所座標を世界座標に変換します。
+		/// @param localPoint 物体の原点を基準にした点（cm）
+		/// @return 現在の位置と回転を反映した世界座標（cm）
+		[[nodiscard]]
+		Vec2 getWorldPoint(Vec2 localPoint) const;
+
+		/// @brief 世界座標を局所座標に変換します。
+		/// @param worldPoint 世界座標の点（cm）
+		/// @return 物体の原点と向きを基準にした局所座標（cm）
+		[[nodiscard]]
+		Vec2 getLocalPoint(Vec2 worldPoint) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	速度と角速度
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 重心の速度（cm/s）を返します。
+		[[nodiscard]]
+		Vec2 getVelocity() const;
+
+		/// @brief 重心の速度を設定します。目標追従中は追従を解除して角速度も 0 にします。
+		/// @param velocity 世界座標での速度（cm/s）
+		/// @remark 静的物体と無効化中の物体では指定値を無視します。0 でない速度を指定すると物体を起こします。
+		void setVelocity(Vec2 velocity);
+
+		/// @brief 物体とともに移動・回転する点の速度を返します。
+		/// @param worldPoint 速度を調べる点の世界座標（cm）
+		/// @return 重心の移動と回転を合わせた速度（cm/s）
+		[[nodiscard]]
+		Vec2 getVelocityAt(Vec2 worldPoint) const;
+
+		/// @brief 時計回りを正とする角速度（rad/s）を返します。
+		[[nodiscard]]
+		double getAngularVelocity() const;
+
+		/// @brief 角速度を設定します。目標追従中は追従を解除して重心の速度も 0 にします。
+		/// @param angularVelocity 時計回りを正とする角速度（rad/s）
+		/// @remark 静的物体、無効化中の物体、回転をロックした物体では指定値を無視します。0 でない角速度を設定すると物体を起こします。
+		void setAngularVelocity(double angularVelocity);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	質量・力・力積
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 質量（kg）を返します。
+		/// @return 動的物体では各部品の質量の合計、それ以外では 0
+		[[nodiscard]]
+		double getMass() const;
+
+		/// @brief 重心回りの慣性モーメント（kg·cm²）を返します。
+		/// @remark 静的物体、運動学的物体、回転をロックした物体では 0 を返します。
+		[[nodiscard]]
+		double getInertia() const;
+
+		/// @brief 次の物理更新の間だけ物体の重心に力を加えます。
+		/// @param force 世界座標での力（kg·cm/s²）
+		/// @remark 力、トルク、力積、角力積は物理演算に参加している動的物体にだけ作用し、休眠中なら起こします。
+		void applyForce(Vec2 force);
+
+		/// @brief 次の物理更新の間だけ指定した点に力を加えます。
+		/// @param force 世界座標での力（kg·cm/s²）
+		/// @param point 作用点の世界座標（cm）
+		/// @see applyForce()
+		void applyForceAt(Vec2 force, Vec2 point);
+
+		/// @brief 次の物理更新の間だけトルクを加えます。
+		/// @param torque 時計回りを正とするトルク（kg·cm²/s²）
+		/// @see applyForce()
+		void applyTorque(double torque);
+
+		/// @brief 物体の重心に力積を加え、速度を直ちに変化させます。
+		/// @param impulse 世界座標での力積（kg·cm/s）
+		/// @see applyForce()
+		void applyLinearImpulse(Vec2 impulse);
+
+		/// @brief 指定した点に力積を加えます。作用点によっては角速度も変わります。
+		/// @param impulse 世界座標での力積（kg·cm/s）
+		/// @param point 作用点の世界座標（cm）
+		/// @see applyForce()
+		void applyLinearImpulseAt(Vec2 impulse, Vec2 point);
+
+		/// @brief 物体に角力積を加えます。
+		/// @param impulse 時計回りを正とする角力積（kg·cm²/s）
+		/// @see applyForce()
+		void applyAngularImpulse(double impulse);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	休眠と物理演算への参加
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 物体が起きているかを返します。
+		[[nodiscard]]
+		bool isAwake() const;
+
+		/// @brief 物体を起こすか、休眠させます。接触やジョイントでつながった物体にも影響します。
+		/// @param awake 起こす場合は true、休眠させる場合は false
+		void setAwake(bool awake);
+
+		/// @brief 物理演算に参加しているかを返します。
+		[[nodiscard]]
+		bool isEnabled() const;
+
+		/// @brief 物理演算への参加を切り替えます。
+		/// @param enabled 参加させる場合は true
+		/// @remark false にすると目標追従を解除し、衝突判定と空間検索の対象から外します。物体や部品の ID は変わりません。
+		void setEnabled(bool enabled);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	部品の取得
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 取り付けた部品の数を返します。1 つの部品に属する子形状はまとめて数えます。
+		[[nodiscard]]
+		size_t numShapes() const;
+
+		/// @brief 追加順の番号で部品を取得します。
+		/// @param index 部品の番号（0 から）
+		/// @return 指定した部品への参照
+		/// @throws Error 部品の番号が範囲外の場合
+		/// @remark 先頭から順にたどります。繰り返し操作するときは返された P2Shape または ID を保持できます。
+		[[nodiscard]]
+		P2Shape shape(size_t index) const;
+
+		/// @brief 最初に取り付けた部品を返します。
+		/// @throws Error 部品がない場合
+		[[nodiscard]]
+		P2Shape shape() const;
+
+		/// @brief ID で部品を取得します。
+		/// @param id 部品の ID
+		/// @return 指定した部品への参照
+		/// @throws Error この物体の部品ではない場合
+		[[nodiscard]]
+		P2Shape shape(P2ShapeID id) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	部品の追加
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 円を部品として追加します。
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		P2ShapeID addShape(const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 長方形を部品として追加します。
+		/// @param rect 局所座標の長方形。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		P2ShapeID addShape(const RectF& rect, const P2ShapeDef& def = {});
+
+		/// @brief カプセルを部品として追加します。
+		/// @param capsule 局所座標のカプセル。中心線の長さが 0 の場合は円になります。
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		P2ShapeID addShape(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形を部品として追加します。
+		/// @param rect 局所座標の角丸長方形。角の半径が短辺の半分を超える場合はその値に切り詰めます。
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		P2ShapeID addShape(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 三角形を部品として追加します。
+		/// @param triangle 局所座標で指定した三角形の 3 頂点
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		P2ShapeID addShape(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 四角形を部品として追加します。
+		/// @param quad 局所座標で輪郭順に指定した四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		P2ShapeID addShape(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分を部品として追加します。
+		/// @param line 局所座標の線分。長さは 0.5 cm を超える必要があります。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 追加した部品の ID
+		P2ShapeID addShape(const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線を 1 つの部品として追加します。
+		/// @param chain 局所座標で指定した折れ線
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 追加した部品の ID
+		/// @throws Error 片面の折れ線を静的物体以外に追加する場合、またはセンサーにする場合
+		P2ShapeID addShape(const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 多角形を 1 つの部品として追加します。
+		/// @param polygon 局所座標の多角形。穴のある形状も使えます。
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		/// @see P2PreparedShape::Prepare()
+		P2ShapeID addShape(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形を 1 つの部品として追加します。
+		/// @param polygons 局所座標で指定した多角形の集合。各多角形の面積が重ならないようにします。
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		/// @see P2PreparedShape::Prepare()
+		P2ShapeID addShape(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 準備済みの形状を 1 つの部品として追加します。
+		/// @param prepared 準備時の原点を物体の原点に合わせて配置する形状
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		P2ShapeID addShape(const P2PreparedShape& prepared, const P2ShapeDef& def = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	センサーの追加
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 円をセンサーとして追加します。
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		P2ShapeID addSensor(const Circle& circle, P2ShapeDef def = {});
+
+		/// @brief 長方形をセンサーとして追加します。
+		/// @param rect 局所座標の長方形。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		P2ShapeID addSensor(const RectF& rect, P2ShapeDef def = {});
+
+		/// @brief カプセルをセンサーとして追加します。
+		/// @param capsule 局所座標のカプセル。中心線の長さが 0 の場合は円になります。
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		P2ShapeID addSensor(const P2Capsule& capsule, P2ShapeDef def = {});
+
+		/// @brief 角丸長方形をセンサーとして追加します。
+		/// @param rect 局所座標の角丸長方形。角の半径が短辺の半分を超える場合はその値に切り詰めます。
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		P2ShapeID addSensor(const RoundRect& rect, P2ShapeDef def = {});
+
+		/// @brief 三角形をセンサーとして追加します。
+		/// @param triangle 局所座標で指定した三角形の 3 頂点
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		P2ShapeID addSensor(const Triangle& triangle, P2ShapeDef def = {});
+
+		/// @brief 四角形をセンサーとして追加します。
+		/// @param quad 局所座標で輪郭順に指定した四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		P2ShapeID addSensor(const Quad& quad, P2ShapeDef def = {});
+
+		/// @brief 両面の線分をセンサーとして追加します。
+		/// @param line 局所座標の線分。長さは 0.5 cm を超える必要があります。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 追加したセンサーの ID
+		P2ShapeID addSensor(const Line& line, P2ShapeDef def = {});
+
+		/// @brief 両面の折れ線を 1 つのセンサーとして追加します。
+		/// @param chain 局所座標で指定した折れ線
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 追加したセンサーの ID
+		/// @throws Error 片面の折れ線を指定した場合
+		P2ShapeID addSensor(const P2Chain& chain, P2ShapeDef def = {});
+
+		/// @brief 多角形を 1 つのセンサーとして追加します。
+		/// @param polygon 局所座標の多角形。穴のある形状も使えます。
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		/// @see P2PreparedShape::Prepare()
+		P2ShapeID addSensor(const Polygon& polygon, P2ShapeDef def = {});
+
+		/// @brief 複数の多角形を 1 つのセンサーとして追加します。
+		/// @param polygons 局所座標で指定した多角形の集合。各多角形の面積が重ならないようにします。
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		/// @see P2PreparedShape::Prepare()
+		P2ShapeID addSensor(const MultiPolygon& polygons, P2ShapeDef def = {});
+
+		/// @brief 準備済みの形状を 1 つのセンサーとして追加します。
+		/// @param prepared 準備時の原点を物体の原点に合わせて配置する形状
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		P2ShapeID addSensor(const P2PreparedShape& prepared, P2ShapeDef def = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	接触と描画
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 物体の接触を出力します。通知を有効にしていない部品も含みます。
+		/// @param dst 子形状ごとの接触情報で上書きする配列
+		void getContacts(Array<P2Contact>& dst) const;
+
+		/// @brief センサーを除く部品を現在の姿勢で描画します。線分と折れ線は画面上で約 1 ピクセルの幅になります。
+		/// @param color 部品の色
+		void draw(const ColorF& color = Palette::White) const;
+
+		/// @brief センサーを除く部品の輪郭を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 線の色
+		void drawFrame(double thickness, const ColorF& color = Palette::White) const;
+
+	private:
+
+		friend class P2Body;
+		friend class P2World;
+
+		P2BodyRef() noexcept = default;
+		P2BodyRef(const std::shared_ptr<detail::P2WorldState>& state, P2BodyID id) noexcept;
+		P2BodyRef& operator =(const P2BodyRef&) = delete;
+		[[nodiscard]]
+		detail::P2WorldDetail& world() const;
+		void drawShapes(double thickness, const ColorF& color) const;
+
+		std::shared_ptr<detail::P2WorldState> m_state;
+		P2BodyID m_id;
+	};
+}

@@ -435,7 +435,7 @@ for (int32 i = 0; i < 10; ++i)
 
 ### ジョイント
 
-共通の[寿命・接続先・反力取得](../../../Siv3D/include/Siv3D/Physics2D/P2Joint.hpp)をまとめ、操作は型別にする。
+共通の[寿命・接続先・反力取得](../../../Siv3D/include/Siv3D/Physics2D/P2JointBase.hpp)をまとめ、操作は型別にする。
 生成時は世界座標のアンカーと軸を受け、
 両物体の初期姿勢を考慮して [ローカルフレーム](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/types.h#L610-L716) に変換する。
 接続物体同士の衝突は既定で無効。両方の物体を残して接続を切る場合は[静止中の衝突の再開](../box2d-behavior.md#接続を解除した直後の衝突)に注意する。

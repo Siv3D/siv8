@@ -10,12 +10,13 @@
 //-----------------------------------------------
 
 # pragma once
-# include "P2Joint.hpp"
+# include "P2JointBase.hpp"
 # include <utility>
 
 namespace s3d
 {
-	/// @brief 2 つのアンカー間の距離を制御するジョイント
+	/// @brief 2 つの接続点の間の距離を制御するジョイント
+	/// @remark `createDistanceJoint()` は作成時の距離で固定します。`createRopeJoint()` は指定した長さを上限とする距離制限を有効にします。
 	/// @remark 固定長の状態で距離制限、ばね、モーターのいずれかを有効にすると、固定が解除されます。
 	/// @remark これらは併用できます。すべてを無効にすると距離は自由になります。再び固定するには `setFixedLength()` を使います。
 	/// @see P2World::createDistanceJoint(), P2World::createRopeJoint()
@@ -23,15 +24,17 @@ namespace s3d
 	{
 	public:
 
-		/// @brief 空のジョイントを作成します。
+		/// @brief 接続先を持たないジョイントを作成します。
 		[[nodiscard]]
 		P2DistanceJoint() noexcept = default;
 
-		/// @brief 現在のアンカー間の距離（cm）を返します。
+		/// @brief 現在の接続点間の距離（cm）を返します。
+		/// @see getRestLength()
 		[[nodiscard]]
 		double getLength() const;
 
-		/// @brief アンカー間の距離を固定しているかを返します。
+		/// @brief 接続点間の距離を固定しているかを調べます。
+		/// @return 自然長で固定している場合は true
 		[[nodiscard]]
 		bool isFixedLength() const;
 
@@ -41,6 +44,7 @@ namespace s3d
 		void setFixedLength(double length);
 
 		/// @brief 固定長またはばねの基準となる自然長（cm）を返します。
+		/// @return 初期値は作成時の接続点間の距離です。ロープでは作成時に指定した長さです。
 		[[nodiscard]]
 		double getRestLength() const;
 
@@ -49,7 +53,8 @@ namespace s3d
 		/// @throws Error 長さが 0.5 cm 未満の場合
 		void setRestLength(double length);
 
-		/// @brief 距離の上下限が有効かを返します。
+		/// @brief 距離の上下限が有効かを調べます。
+		/// @return 距離制限が有効な場合は true。固定長の場合は false です。
 		[[nodiscard]]
 		bool hasLimits() const;
 
@@ -61,11 +66,11 @@ namespace s3d
 		[[nodiscard]]
 		double getUpperLimit() const;
 
-		/// @brief アンカー間の距離を指定した範囲に制限します。
-		/// @param lower 下限（cm）。0 でロープとして使えます。実際の下限は最小で 0.5 cm です。
+		/// @brief 接続点間の距離を指定した範囲に制限します。
+		/// @param lower 下限（cm）。0 を指定するとロープとして使えます。
 		/// @param upper 上限（cm）
-		/// @remark 上下限が等しい場合は `setFixedLength(lower)` と同じ動作になります。
-		/// @throws Error 下限が負の場合、上限が 0.5 cm 未満の場合、または異なる上下限が有効な範囲を作らない場合
+		/// @remark 上下限が等しい場合は `setFixedLength(lower)` と同じ動作になります。異なる場合、0.5 cm 未満の下限は 0.5 cm に引き上げます。
+		/// @throws Error 下限が負の場合、固定長が 0.5 cm 未満の場合、または異なる上下限を指定して上限が補正後の下限以下になる場合
 		void setLimits(double lower, double upper);
 
 		/// @brief 距離の上下限を解除します。固定長の状態には影響しません。
@@ -83,12 +88,13 @@ namespace s3d
 		[[nodiscard]]
 		double getSpringDampingRatio() const;
 
-		/// @brief ばねが現在加えている力（kg·cm/s²）を返します。正で引き離し、負で引き寄せます。
-		/// @remark 固定長のときやばねが無効なときは 0 です。固定や制限の反力を含む値は `getReactionForce()` で取得します。
+		/// @brief ばねが現在加えている力（kg·cm/s²）を返します。
+		/// @return 押し離す力は正、引き寄せる力は負です。固定長のときやばねが無効なときは 0 です。
+		/// @remark 固定や制限の反力を含む値は `getReactionForce()` で取得します。
 		[[nodiscard]]
 		double getSpringForce() const;
 
-		/// @brief アンカー間にばねを設定します。
+		/// @brief 接続点間にばねを設定します。
 		/// @param hertz 周波数（Hz）。0 でばねを無効にします。
 		/// @param dampingRatio 減衰比。1 で臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
@@ -101,14 +107,15 @@ namespace s3d
 		/// @throws Error 下限が上限を超える場合
 		void setSpringForceRange(double lower, double upper);
 
-		/// @brief ばね力の下限と上限（kg·cm/s²）を返します。既定では単精度の最小の負の値と最大値です。
+		/// @brief ばね力の制限範囲（kg·cm/s²）を返します。
+		/// @return 下限と上限の組。既定値は `{ -FLT_MAX, FLT_MAX }` です。
 		[[nodiscard]]
 		std::pair<double, double> getSpringForceRange() const;
 
 		/// @brief ばね力の制限を既定に戻します。
 		void resetSpringForceRange();
 
-		/// @brief ばねを無効にします。距離制限やモーターの設定は保たれます。
+		/// @brief ばねの周波数を 0 にして無効にします。距離制限やモーターの設定は保たれます。
 		void disableSpring();
 
 		/// @brief モーターが有効かを返します。
@@ -119,15 +126,16 @@ namespace s3d
 		[[nodiscard]]
 		double getMotorSpeed() const;
 
-		/// @brief モーターの最大の力（kg·cm/s²）を返します。
+		/// @brief モーターの力の上限（kg·cm/s²）を返します。
 		[[nodiscard]]
 		double getMaxMotorForce() const;
 
-		/// @brief モーターが現在加えている力（kg·cm/s²）を返します。正で引き離し、負で引き寄せます。
+		/// @brief モーターが現在加えている力（kg·cm/s²）を返します。
+		/// @return 押し離す力は正、引き寄せる力は負です。
 		[[nodiscard]]
 		double getMotorForce() const;
 
-		/// @brief アンカー間の距離を変化させるモーターを設定します。
+		/// @brief 接続点間の距離を変化させるモーターを設定します。
 		/// @param speed 目標速度（cm/s）。正で伸び、負で縮みます。
 		/// @param maxForce 力の大きさの上限（kg·cm/s²）。0 でモーターを無効にします。
 		/// @throws Error 力の上限が負の場合

@@ -1,0 +1,104 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include "../Common.hpp"
+# include "../Optional.hpp"
+
+namespace s3d
+{
+	/// @brief 固体の接触時に受け取る通知。`|` で併用できます。
+	enum class P2Event : uint8
+	{
+		/// @brief 固体の接触と衝撃の通知を要求しません。
+		None = 0,
+
+		/// @brief 接触の開始と終了を通知します。
+		Contact = 1,
+
+		/// @brief 接近速度が `P2WorldSettings::hitEventThreshold` を超える衝撃を通知します。
+		Hit = 2,
+	};
+
+	/// @brief 受け取る通知の種類を組み合わせます。
+	/// @param a 通知の種類
+	/// @param b 追加する通知の種類
+	/// @return 両方の種類を含む設定
+	[[nodiscard]]
+	constexpr P2Event operator |(const P2Event a, const P2Event b) noexcept
+	{
+		return static_cast<P2Event>(static_cast<uint8>(a) | static_cast<uint8>(b));
+	}
+
+	/// @brief 衝突を許可するカテゴリとグループ
+	/// @remark 通常は `(a.category & b.mask)` と `(b.category & a.mask)` がともに 0 以外のときに許可します。
+	struct P2Filter
+	{
+		/// @brief この部品が属するカテゴリのビット集合
+		uint64 category = 1;
+
+		/// @brief 衝突を許可する相手のカテゴリのビット集合
+		uint64 mask = ~uint64{ 0 };
+
+		/// @brief 衝突グループ。固体同士が同じ正の値ならマスクにかかわらず許可し、同じ負の値なら拒否します。
+		int32 group = 0;
+	};
+
+	/// @brief 部品の表面の性質
+	struct P2Surface
+	{
+		/// @brief 摩擦係数（0 以上）
+		double friction = 0.6;
+
+		/// @brief 反発係数（0 以上）
+		double restitution = 0.0;
+
+		/// @brief 転がり抵抗（0 以上）
+		double rollingResistance = 0.0;
+
+		/// @brief 接線方向の速度（cm/s）。両側の値を加算します。水平な床では正の値で上の物体を左へ運びます。
+		double tangentSpeed = 0.0;
+
+		/// @brief 摩擦・反発の合成関数に渡す材質 ID
+		uint64 materialID = 0;
+	};
+
+	/// @brief 部品の生成設定
+	struct P2ShapeDef
+	{
+		/// @brief 密度（kg/m²、0 以上）。省略時は固体で 1、センサー・線分・折れ線で 0 です。
+		/// @remark 線分と折れ線に指定できる密度は 0 のみです。
+		/// @remark 密度 1 の 100 cm 四方の箱の質量は 1 kg です。
+		Optional<double> density;
+
+		/// @brief 摩擦、反発などの表面の性質
+		P2Surface surface;
+
+		/// @brief 衝突やセンサーの検出を許可する相手の条件
+		P2Filter filter;
+
+		/// @brief 受け取る通知の種類。固体の少なくとも片側で指定した種類が通知されます。
+		/// @remark 接触と衝撃を両方受け取るには `P2Event::Contact | P2Event::Hit` を指定します。
+		P2Event events = P2Event::None;
+
+		/// @brief イベントや判定関数で参照できる任意の値
+		uint64 tag = 0;
+
+		/// @brief 他の物体を押し返さず、重なりを検出します。
+		bool isSensor = false;
+
+		/// @brief センサーによる検出を有効にします。センサーと検出される側の両方で有効にしてください。
+		bool enableSensorEvents = true;
+
+		/// @brief 衝突候補の絞り込みに `P2World::setCustomFilter()` で登録した関数を使います。
+		bool enableCustomFiltering = false;
+	};
+}

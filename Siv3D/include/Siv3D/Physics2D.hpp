@@ -9,5 +9,9 @@
 //
 //-----------------------------------------------
 
+/// @file
+/// @brief 2D 物理演算の公開 API
+/// @see s3d::P2World, s3d::P2Body, s3d::P2StepEvents
+
 # pragma once
 # include "Physics2D/P2World.hpp"

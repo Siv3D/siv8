@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "P2Events.hpp"
+# include "P2ShapeInfo.hpp"
 # include "P2Geometry.hpp"
 # include "../Ray2D.hpp"
 
