@@ -11,9 +11,54 @@
 
 
 # include "P2WorldDetail.hpp"
+# include <Siv3D/LineCap.hpp>
+# include <algorithm>
 
 namespace s3d
 {
+	namespace
+	{
+		[[nodiscard]]
+		bool DrawPins(const Vec2 a, const Vec2 b, const double width, const ColorF& color)
+		{
+			const double radius = (2 * width);
+			const double distanceSq = a.distanceFromSq(b);
+			Circle{ a, radius }.draw(color);
+			if (distanceSq <= (width * width))
+			{
+				return false;
+			}
+
+			Circle{ b, radius }.draw(color);
+			return ((4 * radius * radius) < distanceSq);
+		}
+
+		void DrawLink(const Vec2 a, const Vec2 b, const double width, const ColorF& color)
+		{
+			if (DrawPins(a, b, width, color))
+			{
+				Line{ a, b }.stretched(-2 * width).draw(width, color);
+			}
+		}
+
+		void DrawRail(const b2WorldTransform frame, const Vec2 b, const double lower, const double upper,
+			const double width, const ColorF& color)
+		{
+			const Vec2 origin{ frame.p.x, frame.p.y };
+			const Vec2 axis{ frame.q.c, frame.q.s };
+			const Vec2 tick = (axis.rotated90() * (3 * width));
+			const Vec2 start = (origin + axis * lower);
+			const Vec2 end = (origin + axis * upper);
+			Line{ (start - tick), (start + tick) }.draw(LineCap::Flat, LineCap::Flat, width, color);
+			if (lower < upper)
+			{
+				Line{ start, end }.draw(LineCap::Flat, LineCap::Flat, width, color);
+				Line{ (end - tick), (end + tick) }.draw(LineCap::Flat, LineCap::Flat, width, color);
+			}
+			Circle{ b, (2 * width) }.draw(color);
+		}
+	}
+
 	namespace detail
 	{
 		void P2WorldDetail::initJoint(b2JointDef& def, const P2BodyID a, const P2BodyID b,
@@ -203,7 +248,7 @@ namespace s3d
 		return b2Joint_GetCollideConnected(world().native(m_id));
 	}
 
-	void P2JointRef::setCollideConnected(const bool enabled)
+	void P2JointRef::setCollideConnectedImpl(const bool enabled)
 	{
 		const auto joint = world().editable(m_id);
 		if (enabled != b2Joint_GetCollideConnected(joint))
@@ -213,14 +258,87 @@ namespace s3d
 		}
 	}
 
+	const P2JointRef& P2JointRef::draw(const ColorF& color) const&
+	{
+		return draw(1.0, color);
+	}
+
+	const P2JointRef& P2JointRef::draw(const double thickness, const ColorF& color) const&
+	{
+		if (thickness <= 0)
+		{
+			return *this;
+		}
+
+		const auto& w = world();
+		const auto& joint = w.joint(m_id);
+		const auto id = joint.handle;
+		const auto& bodyA = w.bodies.data[joint.a.body];
+		const auto bodyB = w.bodies.data[joint.b.body].handle;
+		const auto p = b2Body_GetWorldPoint(bodyB, b2Joint_GetLocalFrameB(id).p);
+		const Vec2 b{ p.x, p.y };
+		if (bodyA.dragAnchor)
+		{
+			// The target may have moved since the most recent physics step.
+			const auto target = w.targets[bodyA.targetIndex].transform.p;
+			DrawLink({ target.x, target.y }, b, thickness, color);
+			return *this;
+		}
+
+		const auto frame = b2MulWorldTransforms(b2Body_GetTransform(bodyA.handle), b2Joint_GetLocalFrameA(id));
+		const auto type = b2Joint_GetType(id);
+		if ((type == b2_prismaticJoint) && b2PrismaticJoint_IsLimitEnabled(id))
+		{
+			DrawRail(frame, b, b2PrismaticJoint_GetLowerLimit(id), b2PrismaticJoint_GetUpperLimit(id), thickness, color);
+		}
+		else if ((type == b2_wheelJoint) && b2WheelJoint_IsLimitEnabled(id))
+		{
+			DrawRail(frame, b, b2WheelJoint_GetLowerLimit(id), b2WheelJoint_GetUpperLimit(id), thickness, color);
+		}
+		else
+		{
+			DrawLink({ frame.p.x, frame.p.y }, b, thickness, color);
+		}
+		return *this;
+	}
+
+	void P2JointRef::draw(const ColorF& color) const&&
+	{
+		draw(1.0, color);
+	}
+
+	void P2JointRef::draw(const double thickness, const ColorF& color) const&&
+	{
+		draw(thickness, color);
+	}
+
+	const P2DistanceJoint& P2DistanceJoint::drawSpring(const SpringStyle& style, const double thickness,
+		const ColorF& color, const JoinStyle joinStyle) const&
+	{
+		if (thickness <= 0)
+		{
+			return *this;
+		}
+
+		const auto& w = world();
+		const auto& joint = w.joint(m_id);
+		const auto p = b2Body_GetWorldPoint(w.bodies.data[joint.a.body].handle, b2Joint_GetLocalFrameA(joint.handle).p);
+		const auto q = b2Body_GetWorldPoint(w.bodies.data[joint.b.body].handle, b2Joint_GetLocalFrameB(joint.handle).p);
+		const Vec2 a{ p.x, p.y };
+		const Vec2 b{ q.x, q.y };
+		if (DrawPins(a, b, thickness, color))
+		{
+			const double radius = (2 * thickness);
+			auto wire = style;
+			// A slanted cap would overlap the pin when the lead is shorter than its radius.
+			wire.leadLength = std::max((0.5 * thickness), (style.leadLength - radius));
+			Line{ a, b }.stretched(-radius).drawSpring(wire, thickness, color, joinStyle);
+		}
+		return *this;
+	}
+
 	P2Joint::P2Joint(const std::shared_ptr<detail::P2WorldState>& state, const P2JointID id) noexcept
 		: P2JointRef{ state, id } {}
-
-	P2Joint::P2Joint(P2Joint&& other) noexcept
-	{
-		m_state = std::move(other.m_state);
-		m_id = std::exchange(other.m_id, {});
-	}
 
 	P2Joint& P2Joint::operator =(P2Joint&& other) noexcept
 	{
@@ -231,11 +349,6 @@ namespace s3d
 			m_id = std::exchange(other.m_id, {});
 		}
 		return *this;
-	}
-
-	P2Joint::~P2Joint()
-	{
-		reset();
 	}
 
 	void P2Joint::reset() noexcept
@@ -279,7 +392,7 @@ namespace s3d
 		return P2DragJoint{ w.state, id };
 	}
 
-	void P2DragJoint::setTarget(const Vec2 target)
+	P2DragJoint& P2DragJoint::setTarget(const Vec2 target) &
 	{
 		auto& w = world();
 		w.ensureEditable();
@@ -291,6 +404,7 @@ namespace s3d
 			p = next;
 			b2Joint_WakeBodies(joint.handle);
 		}
+		return *this;
 	}
 
 	Vec2 P2DragJoint::getTarget() const

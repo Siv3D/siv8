@@ -35,18 +35,18 @@ namespace s3d
 				set(id, value);
 				return true;
 			}
+
+			void changeAndWake(const b2JointId id, const Type value) const
+			{
+				if (change(id, value))
+				{
+					b2Joint_WakeBodies(id);
+				}
+			}
 		};
 
 		using Switch = Setting<bool>;
 		using Scalar = Setting<float>;
-
-		void Disable(const b2JointId id, const Switch control)
-		{
-			if (control.change(id, false))
-			{
-				b2Joint_WakeBodies(id);
-			}
-		}
 
 		struct Motor
 		{
@@ -70,6 +70,21 @@ namespace s3d
 			{
 				b2Joint_WakeBodies(id);
 			}
+		}
+
+		template <const Motor& control>
+		void SetMotorEnabled(const b2JointId id, const bool enabled)
+		{
+			if (control.enabled.get(id) == enabled)
+			{
+				return;
+			}
+			if (enabled && (control.maximum.get(id) == 0))
+			{
+				throw Error{ "Physics2D: use setMotor() to specify a positive motor limit before enabling the motor." };
+			}
+			control.enabled.set(id, enabled);
+			b2Joint_WakeBodies(id);
 		}
 
 		struct Spring
@@ -237,14 +252,27 @@ namespace s3d
 		return b2RevoluteJoint_GetCurrentSpeed(world().native(m_id));
 	}
 
-	void P2PivotJoint::setMotor(const double speed, const double maxTorque)
+	P2PivotJoint& P2PivotJoint::setMotor(const double speed, const double maxTorque) &
 	{
 		SetMotor<PivotMotor>(world().editable(m_id), speed, maxTorque);
+		return *this;
 	}
 
-	void P2PivotJoint::disableMotor()
+	P2PivotJoint& P2PivotJoint::setMotorSpeed(const double speed) &
 	{
-		Disable(world().editable(m_id), PivotMotor.enabled);
+		PivotMotor.speed.changeAndWake(world().editable(m_id), static_cast<float>(speed));
+		return *this;
+	}
+
+	P2PivotJoint& P2PivotJoint::setMotorEnabled(const bool enabled) &
+	{
+		SetMotorEnabled<PivotMotor>(world().editable(m_id), enabled);
+		return *this;
+	}
+
+	P2PivotJoint& P2PivotJoint::disableMotor() &
+	{
+		return setMotorEnabled(false);
 	}
 
 	bool P2PivotJoint::isMotorEnabled() const
@@ -267,7 +295,7 @@ namespace s3d
 		return b2RevoluteJoint_GetCurrentMotorTorque(world().native(m_id));
 	}
 
-	void P2PivotJoint::setLimits(const double lower, const double upper)
+	P2PivotJoint& P2PivotJoint::setLimits(const double lower, const double upper) &
 	{
 		if ((lower < -Math::Pi) || (Math::Pi < upper) || (upper < lower))
 		{
@@ -275,11 +303,13 @@ namespace s3d
 		}
 		constexpr double Limit = (0.99f * B2_PI);
 		SetLimits<PivotLimits>(world().editable(m_id), std::clamp(lower, -Limit, Limit), std::clamp(upper, -Limit, Limit));
+		return *this;
 	}
 
-	void P2PivotJoint::disableLimits()
+	P2PivotJoint& P2PivotJoint::disableLimits() &
 	{
-		Disable(world().editable(m_id), PivotLimits.enabled);
+		PivotLimits.enabled.changeAndWake(world().editable(m_id), false);
+		return *this;
 	}
 
 	bool P2PivotJoint::hasLimits() const
@@ -297,14 +327,16 @@ namespace s3d
 		return PivotLimits.upper(world().native(m_id));
 	}
 
-	void P2PivotJoint::setSpring(const double hertz, const double dampingRatio)
+	P2PivotJoint& P2PivotJoint::setSpring(const double hertz, const double dampingRatio) &
 	{
 		SetSpring<PivotSpring>(world().editable(m_id), hertz, dampingRatio);
+		return *this;
 	}
 
-	void P2PivotJoint::disableSpring()
+	P2PivotJoint& P2PivotJoint::disableSpring() &
 	{
-		Disable(world().editable(m_id), PivotSpring.enabled);
+		PivotSpring.enabled.changeAndWake(world().editable(m_id), false);
+		return *this;
 	}
 
 	bool P2PivotJoint::isSpringEnabled() const
@@ -322,15 +354,13 @@ namespace s3d
 		return PivotSpring.dampingRatio.get(world().native(m_id));
 	}
 
-	void P2PivotJoint::setTargetAngle(const double angle)
+	P2PivotJoint& P2PivotJoint::setTargetAngle(const double angle) &
 	{
 		constexpr Scalar Target{ b2RevoluteJoint_GetTargetAngle, b2RevoluteJoint_SetTargetAngle };
 		const auto id = world().editable(m_id);
 		const double wrapped = ((Math::Pi < std::abs(angle)) ? std::remainder(angle, Math::TwoPi) : angle);
-		if (Target.change(id, static_cast<float>(wrapped)))
-		{
-			b2Joint_WakeBodies(id);
-		}
+		Target.changeAndWake(id, static_cast<float>(wrapped));
+		return *this;
 	}
 
 	double P2PivotJoint::getTargetAngle() const
@@ -362,14 +392,27 @@ namespace s3d
 		return b2PrismaticJoint_GetCurrentSpeed(world().native(m_id));
 	}
 
-	void P2SliderJoint::setMotor(const double speed, const double maxForce)
+	P2SliderJoint& P2SliderJoint::setMotor(const double speed, const double maxForce) &
 	{
 		SetMotor<SliderMotor>(world().editable(m_id), speed, maxForce);
+		return *this;
 	}
 
-	void P2SliderJoint::disableMotor()
+	P2SliderJoint& P2SliderJoint::setMotorSpeed(const double speed) &
 	{
-		Disable(world().editable(m_id), SliderMotor.enabled);
+		SliderMotor.speed.changeAndWake(world().editable(m_id), static_cast<float>(speed));
+		return *this;
+	}
+
+	P2SliderJoint& P2SliderJoint::setMotorEnabled(const bool enabled) &
+	{
+		SetMotorEnabled<SliderMotor>(world().editable(m_id), enabled);
+		return *this;
+	}
+
+	P2SliderJoint& P2SliderJoint::disableMotor() &
+	{
+		return setMotorEnabled(false);
 	}
 
 	bool P2SliderJoint::isMotorEnabled() const
@@ -392,14 +435,16 @@ namespace s3d
 		return b2PrismaticJoint_GetCurrentMotorForce(world().native(m_id));
 	}
 
-	void P2SliderJoint::setLimits(const double lower, const double upper)
+	P2SliderJoint& P2SliderJoint::setLimits(const double lower, const double upper) &
 	{
 		SetLimits<SliderLimits>(world().editable(m_id), lower, upper);
+		return *this;
 	}
 
-	void P2SliderJoint::disableLimits()
+	P2SliderJoint& P2SliderJoint::disableLimits() &
 	{
-		Disable(world().editable(m_id), SliderLimits.enabled);
+		SliderLimits.enabled.changeAndWake(world().editable(m_id), false);
+		return *this;
 	}
 
 	bool P2SliderJoint::hasLimits() const
@@ -417,14 +462,16 @@ namespace s3d
 		return SliderLimits.upper(world().native(m_id));
 	}
 
-	void P2SliderJoint::setSpring(const double hertz, const double dampingRatio)
+	P2SliderJoint& P2SliderJoint::setSpring(const double hertz, const double dampingRatio) &
 	{
 		SetSpring<SliderSpring>(world().editable(m_id), hertz, dampingRatio);
+		return *this;
 	}
 
-	void P2SliderJoint::disableSpring()
+	P2SliderJoint& P2SliderJoint::disableSpring() &
 	{
-		Disable(world().editable(m_id), SliderSpring.enabled);
+		SliderSpring.enabled.changeAndWake(world().editable(m_id), false);
+		return *this;
 	}
 
 	bool P2SliderJoint::isSpringEnabled() const
@@ -442,14 +489,12 @@ namespace s3d
 		return SliderSpring.dampingRatio.get(world().native(m_id));
 	}
 
-	void P2SliderJoint::setTargetTranslation(const double translation)
+	P2SliderJoint& P2SliderJoint::setTargetTranslation(const double translation) &
 	{
 		constexpr Scalar Target{ b2PrismaticJoint_GetTargetTranslation, b2PrismaticJoint_SetTargetTranslation };
 		const auto id = world().editable(m_id);
-		if (Target.change(id, static_cast<float>(translation)))
-		{
-			b2Joint_WakeBodies(id);
-		}
+		Target.changeAndWake(id, static_cast<float>(translation));
+		return *this;
 	}
 
 	double P2SliderJoint::getTargetTranslation() const
@@ -496,14 +541,27 @@ namespace s3d
 		return (b2Body_GetAngularVelocity(b2Joint_GetBodyB(id)) - b2Body_GetAngularVelocity(b2Joint_GetBodyA(id)));
 	}
 
-	void P2WheelJoint::setMotor(const double speed, const double maxTorque)
+	P2WheelJoint& P2WheelJoint::setMotor(const double speed, const double maxTorque) &
 	{
 		SetMotor<WheelMotor>(world().editable(m_id), speed, maxTorque);
+		return *this;
 	}
 
-	void P2WheelJoint::disableMotor()
+	P2WheelJoint& P2WheelJoint::setMotorSpeed(const double speed) &
 	{
-		Disable(world().editable(m_id), WheelMotor.enabled);
+		WheelMotor.speed.changeAndWake(world().editable(m_id), static_cast<float>(speed));
+		return *this;
+	}
+
+	P2WheelJoint& P2WheelJoint::setMotorEnabled(const bool enabled) &
+	{
+		SetMotorEnabled<WheelMotor>(world().editable(m_id), enabled);
+		return *this;
+	}
+
+	P2WheelJoint& P2WheelJoint::disableMotor() &
+	{
+		return setMotorEnabled(false);
 	}
 
 	bool P2WheelJoint::isMotorEnabled() const
@@ -526,14 +584,16 @@ namespace s3d
 		return b2WheelJoint_GetCurrentMotorTorque(world().native(m_id));
 	}
 
-	void P2WheelJoint::setLimits(const double lower, const double upper)
+	P2WheelJoint& P2WheelJoint::setLimits(const double lower, const double upper) &
 	{
 		SetLimits<WheelLimits>(world().editable(m_id), lower, upper);
+		return *this;
 	}
 
-	void P2WheelJoint::disableLimits()
+	P2WheelJoint& P2WheelJoint::disableLimits() &
 	{
-		Disable(world().editable(m_id), WheelLimits.enabled);
+		WheelLimits.enabled.changeAndWake(world().editable(m_id), false);
+		return *this;
 	}
 
 	bool P2WheelJoint::hasLimits() const
@@ -551,14 +611,16 @@ namespace s3d
 		return WheelLimits.upper(world().native(m_id));
 	}
 
-	void P2WheelJoint::setSpring(const double hertz, const double dampingRatio)
+	P2WheelJoint& P2WheelJoint::setSpring(const double hertz, const double dampingRatio) &
 	{
 		SetSpring<WheelSpring>(world().editable(m_id), hertz, dampingRatio);
+		return *this;
 	}
 
-	void P2WheelJoint::disableSpring()
+	P2WheelJoint& P2WheelJoint::disableSpring() &
 	{
-		Disable(world().editable(m_id), WheelSpring.enabled);
+		WheelSpring.enabled.changeAndWake(world().editable(m_id), false);
+		return *this;
 	}
 
 	bool P2WheelJoint::isSpringEnabled() const

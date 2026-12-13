@@ -201,6 +201,7 @@
     <ClCompile Include="..\Test\Test_Physics2DChain.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DDebugDraw.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DGeometry.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DShape.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DPolygon.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DParts.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DSurface.cpp" />
@@ -312,6 +313,7 @@
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_LineStringIndexCount.cpp" />
+    <ClCompile Include="..\Test\Test_Spring.cpp" />
     <ClCompile Include="..\Test\Test_Mat4x4.cpp" />
     <ClCompile Include="..\Test\Test_SimdFloat4.cpp" />
     <ClCompile Include="..\Test\Test_RangeFormatter.cpp" />

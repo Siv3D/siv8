@@ -84,7 +84,7 @@ namespace s3d
 		return (not b2DistanceJoint_IsSpringEnabled(world().native(m_id)));
 	}
 
-	void P2DistanceJoint::setFixedLength(const double length)
+	P2DistanceJoint& P2DistanceJoint::setFixedLength(const double length) &
 	{
 		const auto id = world().editable(m_id);
 		const float value = CheckedLength(length);
@@ -97,10 +97,11 @@ namespace s3d
 		}
 		else if (value == b2DistanceJoint_GetRestLength(id))
 		{
-			return;
+			return *this;
 		}
 		b2DistanceJoint_SetRestLength(id, value);
 		b2Joint_WakeBodies(id);
+		return *this;
 	}
 
 	double P2DistanceJoint::getRestLength() const
@@ -108,7 +109,7 @@ namespace s3d
 		return b2DistanceJoint_GetRestLength(world().native(m_id));
 	}
 
-	void P2DistanceJoint::setRestLength(const double length)
+	P2DistanceJoint& P2DistanceJoint::setRestLength(const double length) &
 	{
 		const auto id = world().editable(m_id);
 		const float value = CheckedLength(length);
@@ -117,6 +118,7 @@ namespace s3d
 			b2DistanceJoint_SetRestLength(id, value);
 			b2Joint_WakeBodies(id);
 		}
+		return *this;
 	}
 
 	bool P2DistanceJoint::hasLimits() const
@@ -134,12 +136,11 @@ namespace s3d
 		return b2DistanceJoint_GetUpperLimit(world().native(m_id));
 	}
 
-	void P2DistanceJoint::setLimits(const double lower, const double upper)
+	P2DistanceJoint& P2DistanceJoint::setLimits(const double lower, const double upper) &
 	{
 		if (lower == upper)
 		{
-			setFixedLength(lower);
-			return;
+			return setFixedLength(lower);
 		}
 
 		const float minLength = b2MaxFloat(static_cast<float>(lower), B2_LINEAR_SLOP);
@@ -154,16 +155,17 @@ namespace s3d
 			&& (minLength == b2DistanceJoint_GetLowerLimit(id))
 			&& (maxLength == b2DistanceJoint_GetUpperLimit(id)))
 		{
-			return;
+			return *this;
 		}
 		b2DistanceJoint_SetLimits(id, minLength, maxLength);
 		b2DistanceJoint_EnableLimit(id, true);
 		b2DistanceJoint_EnableSpring(id, true);
 		ClearLengthImpulses(id);
 		b2Joint_WakeBodies(id);
+		return *this;
 	}
 
-	void P2DistanceJoint::disableLimits()
+	P2DistanceJoint& P2DistanceJoint::disableLimits() &
 	{
 		const auto id = world().editable(m_id);
 		if (b2DistanceJoint_IsLimitEnabled(id))
@@ -171,6 +173,7 @@ namespace s3d
 			b2DistanceJoint_EnableLimit(id, false);
 			b2Joint_WakeBodies(id);
 		}
+		return *this;
 	}
 
 	bool P2DistanceJoint::isSpringEnabled() const
@@ -194,7 +197,7 @@ namespace s3d
 		return (0 < b2DistanceJoint_GetSpringHertz(id)) ? b2DistanceJoint_GetSpringForce(id) : 0.0;
 	}
 
-	void P2DistanceJoint::setSpring(const double hertz, const double dampingRatio)
+	P2DistanceJoint& P2DistanceJoint::setSpring(const double hertz, const double dampingRatio) &
 	{
 		if ((hertz < 0) || (dampingRatio < 0))
 		{
@@ -206,7 +209,7 @@ namespace s3d
 		const float previous = b2DistanceJoint_GetSpringHertz(id);
 		if ((frequency == previous) && (ratio == b2DistanceJoint_GetSpringDampingRatio(id)))
 		{
-			return;
+			return *this;
 		}
 		if (frequency != previous)
 		{
@@ -218,9 +221,10 @@ namespace s3d
 		}
 		b2DistanceJoint_SetSpringDampingRatio(id, ratio);
 		b2Joint_WakeBodies(id);
+		return *this;
 	}
 
-	void P2DistanceJoint::setSpringForceRange(const double lower, const double upper)
+	P2DistanceJoint& P2DistanceJoint::setSpringForceRange(const double lower, const double upper) &
 	{
 		if (upper < lower)
 		{
@@ -236,6 +240,7 @@ namespace s3d
 			b2DistanceJoint_SetSpringForceRange(id, lo, hi);
 			b2Joint_WakeBodies(id);
 		}
+		return *this;
 	}
 
 	std::pair<double, double> P2DistanceJoint::getSpringForceRange() const
@@ -245,13 +250,13 @@ namespace s3d
 		return{ lower, upper };
 	}
 
-	void P2DistanceJoint::resetSpringForceRange()
+	P2DistanceJoint& P2DistanceJoint::resetSpringForceRange() &
 	{
 		const auto def = b2DefaultDistanceJointDef();
-		setSpringForceRange(def.lowerSpringForce, def.upperSpringForce);
+		return setSpringForceRange(def.lowerSpringForce, def.upperSpringForce);
 	}
 
-	void P2DistanceJoint::disableSpring()
+	P2DistanceJoint& P2DistanceJoint::disableSpring() &
 	{
 		const auto id = world().editable(m_id);
 		if (0 < b2DistanceJoint_GetSpringHertz(id))
@@ -259,6 +264,7 @@ namespace s3d
 			b2DistanceJoint_SetSpringHertz(id, 0);
 			b2Joint_WakeBodies(id);
 		}
+		return *this;
 	}
 
 	bool P2DistanceJoint::isMotorEnabled() const
@@ -281,7 +287,7 @@ namespace s3d
 		return b2DistanceJoint_GetCurrentMotorForce(world().native(m_id));
 	}
 
-	void P2DistanceJoint::setMotor(const double speed, const double maxForce)
+	P2DistanceJoint& P2DistanceJoint::setMotor(const double speed, const double maxForce) &
 	{
 		if (maxForce < 0)
 		{
@@ -295,7 +301,7 @@ namespace s3d
 		if ((enabled == wasEnabled) && (target == b2DistanceJoint_GetTargetMotorSpeed(id))
 			&& (force == b2DistanceJoint_GetMaxMotorForce(id)))
 		{
-			return;
+			return *this;
 		}
 		if (enabled && not wasEnabled)
 		{
@@ -305,15 +311,43 @@ namespace s3d
 		b2DistanceJoint_SetMaxMotorForce(id, force);
 		b2DistanceJoint_EnableMotor(id, enabled);
 		b2Joint_WakeBodies(id);
+		return *this;
 	}
 
-	void P2DistanceJoint::disableMotor()
+	P2DistanceJoint& P2DistanceJoint::setMotorSpeed(const double speed) &
 	{
 		const auto id = world().editable(m_id);
-		if (b2DistanceJoint_IsMotorEnabled(id))
+		const float target = static_cast<float>(speed);
+		if (target != b2DistanceJoint_GetTargetMotorSpeed(id))
 		{
-			b2DistanceJoint_EnableMotor(id, false);
+			b2DistanceJoint_SetTargetMotorSpeed(id, target);
 			b2Joint_WakeBodies(id);
 		}
+		return *this;
+	}
+
+	P2DistanceJoint& P2DistanceJoint::setMotorEnabled(const bool enabled) &
+	{
+		const auto id = world().editable(m_id);
+		if (b2DistanceJoint_IsMotorEnabled(id) == enabled)
+		{
+			return *this;
+		}
+		if (enabled)
+		{
+			if (b2DistanceJoint_GetMaxMotorForce(id) == 0)
+			{
+				throw Error{ "P2DistanceJoint: use setMotor() to specify a positive maximum force before enabling the motor." };
+			}
+			ReleaseFixedLength(id);
+		}
+		b2DistanceJoint_EnableMotor(id, enabled);
+		b2Joint_WakeBodies(id);
+		return *this;
+	}
+
+	P2DistanceJoint& P2DistanceJoint::disableMotor() &
+	{
+		return setMotorEnabled(false);
 	}
 }

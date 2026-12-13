@@ -12,8 +12,12 @@
 # pragma once
 # include "P2ShapeDef.hpp"
 # include "P2Contact.hpp"
+# include "P2Geometry.hpp"
 # include "../Array.hpp"
+# include "../ColorHSV.hpp"
+# include "../MultiPolygon.hpp"
 # include <memory>
+# include <utility>
 
 namespace s3d
 {
@@ -23,9 +27,43 @@ namespace s3d
 		struct P2WorldDetail;
 	}
 
+	/// @brief 部品から取得できる図形の種類
+	enum class P2ShapeType : uint8
+	{
+		/// @brief 円。中心線の長さが 0 のカプセルを含みます。
+		Circle,
+
+		/// @brief カプセル
+		Capsule,
+
+		/// @brief 線分
+		Line,
+
+		/// @brief 折れ線
+		Chain,
+
+		/// @brief 三角形
+		Triangle,
+
+		/// @brief 凸四角形。長方形を含みます。
+		Quad,
+
+		/// @brief 角丸長方形。角の半径によって長方形、カプセル、円になるものを除きます。
+		RoundRect,
+
+		/// @brief 多角形。凹四角形や複数の島からなる多角形を含みます。
+		Polygon,
+	};
+
 	/// @brief 物体が所有する部品への参照。物体が消えると無効になります。
 	/// @remark 無効な参照からの状態取得（`id()`、`isValid()` を除く）や設定変更は Error を送出します。
 	/// @remark 空間検索のコールバック中に同じワールドの状態を変更しようとすると Error を送出します。
+	///
+	/// @par 図形の取得
+	/// 現在の姿勢を反映した世界座標（cm）の図形を返します。取得後に物体が動いても、返した図形は変化しません。
+	/// `const Quad floor = body.shape().getQuad();` のように使用します。種類が不明な場合は getType() で調べます。
+	/// 図形に合わない取得関数を呼ぶと Error を送出します。三角形と凸四角形の頂点順は作成時と異なる場合があります。
+	/// 描画だけが目的なら、図形をコピーせずに draw() や drawFrame() で部品を直接描けます。
 	class P2Shape
 	{
 	public:
@@ -47,6 +85,61 @@ namespace s3d
 		/// @brief この部品を構成する衝突判定用の子形状の数を返します。
 		[[nodiscard]]
 		size_t numChildren() const;
+
+		/// @brief 部品全体から取得できる図形の種類を返します。
+		/// @remark 長方形は Quad、角丸長方形は角の半径に応じて Quad、RoundRect、Capsule、Circle のいずれかになります。
+		[[nodiscard]]
+		P2ShapeType getType() const;
+
+		/// @brief 円を返します。
+		[[nodiscard]]
+		Circle getCircle() const;
+
+		/// @brief カプセルの中心線と半径を返します。
+		[[nodiscard]]
+		P2Capsule getCapsule() const;
+
+		/// @brief 線分を返します。
+		[[nodiscard]]
+		Line getLine() const;
+
+		/// @brief 折れ線の頂点列と閉線・片面の設定を返します。補助点は含みません。
+		[[nodiscard]]
+		P2ChainGeometry getChain() const;
+
+		/// @brief 折れ線の頂点列と閉線・片面の設定を出力します。
+		/// @param dst 結果の格納先。頂点列の領域を再利用します。
+		void getChain(P2ChainGeometry& dst) const;
+
+		/// @brief 三角形を返します。
+		[[nodiscard]]
+		Triangle getTriangle() const;
+
+		/// @brief 長方形または凸四角形の 4 頂点を返します。
+		[[nodiscard]]
+		Quad getQuad() const;
+
+		/// @brief 角丸長方形と、その中心まわりの回転角を返します。
+		[[nodiscard]]
+		P2OrientedRoundRect getRoundRect() const;
+
+		/// @brief 多角形の島の数を返します。穴は数えません。
+		[[nodiscard]]
+		size_t numPolygons() const;
+
+		/// @brief 多角形の指定した島を穴を含めて返します。
+		/// @param index 島の番号（0 から）
+		/// @throws Error 島の番号が範囲外の場合
+		[[nodiscard]]
+		Polygon getPolygon(size_t index = 0) const;
+
+		/// @brief 多角形のすべての島を穴を含めて返します。
+		[[nodiscard]]
+		MultiPolygon getMultiPolygon() const;
+
+		/// @brief 多角形のすべての島を穴を含めて出力します。
+		/// @param dst 結果の格納先
+		void getMultiPolygon(MultiPolygon& dst) const;
 
 		/// @brief 部品の密度（kg/m²）を返します。
 		[[nodiscard]]
@@ -87,16 +180,77 @@ namespace s3d
 		/// @remark 接触通知の設定にかかわらず取得できます。センサーの検出結果には getOverlaps() を使います。
 		void getContacts(Array<P2Contact>& dst) const;
 
+		////////////////////////////////////////////////////////////////
+		//
+		//	描画
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief この部品だけを現在の姿勢で描画します。
+		/// @param color 色
+		/// @remark 線分と折れ線は画面上で約 1 ピクセルの幅になります。センサーも直接指定すれば描画できます。
+		/// @return `*this`
+		const P2Shape& draw(const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
+
+		/// @brief 現在の姿勢で描画します。
+		/// @param color 部品の色
+		/// @return 描画した部品への参照
+		P2Shape draw(const ColorF& color = Palette::White) &&;
+
+		/// @brief この部品の輪郭を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭の色
+		/// @return `*this`
+		const P2Shape& drawFrame(double thickness = 1.0, const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
+
+		/// @brief 輪郭を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭の色
+		/// @return 描画した部品への参照
+		P2Shape drawFrame(double thickness = 1.0, const ColorF& color = Palette::White) &&;
+
+		/// @brief この部品の輪郭と、円の回転を示す半径線を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭と半径線の色
+		/// @remark 半径線は円の中心から物体の局所 X 軸の正方向に引きます。多角形の分割線は描きません。
+		/// @return `*this`
+		const P2Shape& drawWireframe(double thickness = 1.0, const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
+
+		/// @brief 輪郭と円の半径線を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭と半径線の色
+		/// @return 描画した部品への参照
+		P2Shape drawWireframe(double thickness = 1.0, const ColorF& color = Palette::White) &&;
+
+		/// @brief 円の半径線に別の色を指定して輪郭を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭の色
+		/// @param radiusColor 円の中心から物体の局所 X 軸の正方向に引く線の色
+		/// @return `*this`
+		const P2Shape& drawWireframe(double thickness, const ColorF& color, const ColorF& radiusColor) const& SIV3D_LIFETIMEBOUND;
+
+		/// @brief 輪郭と円の半径線を別の色で描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭の色
+		/// @param radiusColor 半径線の色
+		/// @return 描画した部品への参照
+		P2Shape drawWireframe(double thickness, const ColorF& color, const ColorF& radiusColor) &&;
+
 	private:
 
 		friend class P2BodyRef;
+		friend class P2World;
 
 		P2Shape(const std::shared_ptr<detail::P2WorldState>& state, P2ShapeID id) noexcept;
 
 		[[nodiscard]]
 		detail::P2WorldDetail& world() const;
 
+		void drawShape(double thickness, const ColorF& color, const ColorF* radiusColor) const;
+
 		std::shared_ptr<detail::P2WorldState> m_state;
 		P2ShapeID m_id;
 	};
 }
+
+# include "detail/P2Shape.ipp"

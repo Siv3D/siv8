@@ -17,7 +17,8 @@ namespace s3d
 	/// @brief 2 つの物体の接続点を一致させ、作成時の相対角を保つ溶接ジョイント
 	/// @remark 並進と回転のそれぞれに、ばねによる柔らかさを設定できます。既定では両方を固定します。
 	/// @see P2World::createWeldJoint()
-	class P2WeldJoint final : public P2Joint
+	class [[nodiscard]]
+	P2WeldJoint final : public P2Joint
 	{
 	public:
 
@@ -29,13 +30,29 @@ namespace s3d
 		/// @param frequency 周波数（Hz）。0 で固定に戻します。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
-		void setLinearSpring(double frequency, double dampingRatio = 1.0);
+		/// @return `*this`
+		P2WeldJoint& setLinearSpring(double frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 接続点のずれに対するばねを設定します。
+		/// @param frequency 周波数（Hz）。0 で固定に戻します。
+		/// @param dampingRatio 減衰比。1 が臨界減衰です。
+		/// @throws Error 周波数または減衰比が負の場合
+		/// @return 設定後のジョイント
+		P2WeldJoint setLinearSpring(double frequency, double dampingRatio = 1.0) &&;
 
 		/// @brief 相対角のずれに対するばねを設定します。
 		/// @param frequency 周波数（Hz）。0 で固定に戻します。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
-		void setAngularSpring(double frequency, double dampingRatio = 1.0);
+		/// @return `*this`
+		P2WeldJoint& setAngularSpring(double frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 相対角のずれに対するばねを設定します。
+		/// @param frequency 周波数（Hz）。0 で固定に戻します。
+		/// @param dampingRatio 減衰比。1 が臨界減衰です。
+		/// @throws Error 周波数または減衰比が負の場合
+		/// @return 設定後のジョイント
+		P2WeldJoint setAngularSpring(double frequency, double dampingRatio = 1.0) &&;
 
 		/// @brief 並進ばねの周波数（Hz）を返します。固定時は 0 です。
 		[[nodiscard]]
@@ -59,3 +76,5 @@ namespace s3d
 		using P2Joint::P2Joint;
 	};
 }
+
+# include "detail/P2WeldJoint.ipp"

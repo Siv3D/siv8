@@ -83,7 +83,7 @@ namespace s3d
 		P2World& operator =(const P2World&) = delete;
 
 		/// @brief ワールドを移動します。物体やジョイントのハンドルと ID は引き続き使えます。
-		/// @remark 移動元では再代入まで、`findBody()` と `findJoint()` は `none` を返し、ほかの照会・操作は Error を送出します。
+		/// @remark 移動元では再代入まで、`findBody()`、`findShape()`、`findJoint()` は `none` を返し、ほかの照会・操作は Error を送出します。
 		P2World(P2World&&) noexcept;
 
 		/// @brief 現在のワールドを破棄し、移動元のワールドを引き継ぎます。
@@ -106,7 +106,7 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	numBodies / findBody / numJoints / findJoint
+		//	numBodies / findBody / findShape / numJoints / findJoint
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -120,6 +120,12 @@ namespace s3d
 		/// @return 物体の寿命を延ばさない参照。対象が存在しない場合や別のワールドの ID の場合は `none`
 		[[nodiscard]]
 		Optional<P2BodyRef> findBody(P2BodyID id) const;
+
+		/// @brief 衝突通知や空間検索で得た ID から部品を探します。
+		/// @param id 部品の ID
+		/// @return 部品の寿命を延ばさない参照。対象が存在しない場合や別のワールドの ID の場合は `none`
+		[[nodiscard]]
+		Optional<P2Shape> findShape(P2ShapeID id) const;
 
 		/// @brief ワールド内のジョイント数を取得します。
 		/// @return ドラッグジョイントを含むジョイント数

@@ -22,20 +22,23 @@ shapes and drawing coordinates share the same scale without a camera transform.
    platform instantly between two heights.
 5. Press **D** to toggle the physics overlay. Drop a ball above the ramp on the
    left. Move the cursor above a resting frame and across the edge of its hole.
-6. Press **J** to add a pendulum. Toggle its motor with **Space**. Press **J**
-   again to release the ball.
-7. Hold **Shift** and drag a blue object with the left mouse button. Try
-   grabbing the handle of a hammer, then right-click while still holding it.
+6. Press **J** to add a pendulum. Press **Space** to start the motor and again
+   to let the pendulum coast. Press **V** to reverse the target speed, then
+   **Space** to restart the motor. Press **J** again to release the ball.
+7. Hold **Shift** and drag a blue object with the left mouse button. Grab
+   the head of a hammer, then its handle. Right-click while still holding it.
 8. Repeat with `frequency = 120` and `.workerCount = 4` in the world settings.
 
 ## Expected results
 
 - The player falls through only the upper platform and lands on the lower one,
   even after going to sleep. Strong impacts briefly draw an expanding ring.
-- A blue ball appears under the cursor. The newest object has a white outline.
+- A blue ball appears under the cursor. A white outline marks the first part
+  of the newest object. A dark blue radius shows the selected ball rolling.
   Balls, frames and hammers collide with one another and both platforms. They pass through the player.
-- The hammer's rounded head and capsule handle rotate together. Its center
-  marker is inside the heavy head. One hammer adds one body to the count.
+- The hammer's rounded head and capsule handle rotate together. Selecting
+  the handle moves the outline off the head and highlights the handle's
+  center line. One hammer adds one body to the count.
 - A rotating frame has a transparent hole with a continuous outline around it.
   There are no diagonal lines across the corners. A ball placed in the hole
   rests on its lower inside edge.
@@ -53,11 +56,12 @@ shapes and drawing coordinates share the same scale without a camera transform.
   ray hits the surface. Near an edge the ball preview can hit an obstacle
   the ray misses.
 - The pendulum swings around a fixed point, then turns clockwise under motor
-  power. Disabling the motor allows it to coast. Releasing the ball removes the
-  pivot and leaves the ball moving freely.
-- A dragged object follows the cursor at the point you grabbed. The hammer can
-  rotate around its handle. Dragging adds one joint and leaves the body count
-  unchanged. Clearing the objects releases all joints.
+  power. Reversing the target while coasting leaves the pivot white. Restarting
+  the motor turns the pivot gold and drives the pendulum counterclockwise.
+  Releasing the ball removes the pivot and leaves the ball moving freely.
+- A gold link connects the grabbed point to the cursor. The hammer can rotate
+  around its handle. Dragging adds one joint and leaves the body count unchanged.
+  Clearing the objects releases all joints.
 
 ```cpp
 # include <Siv3D.hpp>
@@ -76,6 +80,8 @@ void Main()
     auto upper = world.createKinematicRect(RectF{ 250, 390, 300, 20 });
     auto lower = world.createStaticRoundRect(RoundRect{ 100, 550, 600, 20, 6 })
         .addChain(P2Chain::OneSided({ { -390, -90 }, { -345, -42 }, { -290, -10 } }));
+    auto belt = lower.shape(0);
+    const auto ramp = lower.shape(1);
     bool moving = false;
     bool conveyor = false;
     bool raised = false;
@@ -105,7 +111,7 @@ void Main()
         { P2Capsule{ Line{ 0, -20, 0, 45 }, 8 }, solid }
     };
     Array<P2Body> objects;
-    P2BodyID selected;
+    P2ShapeID selected;
     P2PivotJoint pivot;
     P2DragJoint drag;
     constexpr P2QueryFilter preview{ .category = 4, .mask = (1 | 4), .target = P2QueryTarget::Solids };
@@ -133,7 +139,7 @@ void Main()
         if (KeyC.down())
         {
             conveyor = !conveyor;
-            lower.shape().setSurface({ .tangentSpeed = conveyor ? -125.0 : 0.0 });
+            belt.setSurface({ .tangentSpeed = conveyor ? -125.0 : 0.0 });
         }
         if (KeyT.down())
         {
@@ -152,39 +158,43 @@ void Main()
         const Circle probe{ Cursor::PosF(), 14 };
         if (KeyJ.down())
         {
-            if (pivot.isValid()) { pivot.reset(); }
+            if (pivot) { pivot.reset(); }
             else
             {
                 const Vec2 pin = lower.getPos() + Vec2{ -260, -340 };
                 objects << world.createDynamicCircle(pin + Vec2{ 90, 0 }, 18, solid);
-                pivot = world.createPivotJoint(lower, objects.back(), pin);
-                selected = objects.back().id();
+                pivot = world.createPivotJoint(lower, objects.back(), pin)
+                    .setMotor(3.0, 40'000).disableMotor();
+                selected = objects.back().shape().id();
             }
         }
-        if (KeySpace.down() && pivot.isValid())
+        if (KeySpace.down() && pivot)
         {
-            if (pivot.isMotorEnabled()) { pivot.disableMotor(); }
-            else { pivot.setMotor(3.0, 40'000); }
+            pivot.setMotorEnabled(!pivot.isMotorEnabled());
+        }
+        if (KeyV.down() && pivot)
+        {
+            pivot.setMotorSpeed(-pivot.getMotorSpeed());
         }
         if (KeyK.down())
         {
             objects << world.createBody(
                 { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 2.0 }, hammer);
-            selected = objects.back().id();
+            selected = objects.back().shape().id();
         }
         else if (KeyP.down())
         {
             objects << world.createBody(
                 { .type = P2Dynamic, .pos = probe.center, .angularVelocity = 1.5 }, *hollow, solid);
-            selected = objects.back().id();
+            selected = objects.back().shape().id();
         }
         else if (MouseL.down() && KeyShift.pressed())
         {
             world.overlapPoint(probe.center, overlaps, { .category = 4, .mask = 4 });
             if (!overlaps.isEmpty())
             {
-                selected = overlaps.front().body;
-                drag = world.createDragJoint(*world.findBody(selected), probe.center);
+                selected = overlaps.front().shape;
+                drag = world.createDragJoint(*world.findBody(overlaps.front().body), probe.center);
             }
         }
         else if (MouseL.down())
@@ -193,11 +203,11 @@ void Main()
                 { .surface = { .restitution = 0.55 },
                   .filter = { .category = 4, .mask = (1 | 4) },
                   .events = P2Event::Hit });
-            selected = objects.back().id();
+            selected = objects.back().shape().id();
         }
         if (MouseR.down()) { objects.clear(); }
         if (!MouseL.pressed()) { drag.reset(); }
-        else if (drag.isValid()) { drag.setTarget(probe.center); }
+        else if (drag) { drag.setTarget(probe.center); }
 
         const auto frame = clock.advance(dt);
         for (int32 i = 0; i < frame.count; ++i)
@@ -224,17 +234,25 @@ void Main()
         }
 
         upper.draw(ColorF{ 0.34, 0.79, 0.65, dropping ? 0.3 : 1.0 });
-        lower.draw(conveyor ? ColorF{ 0.94, 0.72, 0.31 } : ColorF{ 0.55, 0.61, 0.72 });
-        if (pivot.isValid())
+        belt.draw(conveyor ? ColorF{ 0.94, 0.72, 0.31 } : ColorF{ 0.55, 0.61, 0.72 });
+        ramp.drawFrame(3, Palette::Aquamarine);
+        if (pivot)
         {
             const auto bob = world.findBody(pivot.getBodyB());
             Line{ pivot.getAnchorA(), bob->getPos() }.draw(3.5, Palette::Skyblue);
-            Circle{ pivot.getAnchorA(), 6.5 }.draw(pivot.isMotorEnabled() ? Palette::Gold : Palette::White);
+            pivot.draw(3.25, pivot.isMotorEnabled() ? Palette::Gold : Palette::White);
         }
         for (const auto& body : objects) { body.draw(Palette::Skyblue); }
-        if (drag.isValid()) { Line{ drag.getAnchorB(), drag.getTarget() }.draw(2, Palette::Gold); }
-        if (auto body = world.findBody(selected)) { body->drawFrame(2.5); }
-        player.draw(Palette::Orange);
+        if (const auto part = world.findShape(selected))
+        {
+            part->drawWireframe(2.5, Palette::White, Palette::Navy);
+            if (part->getType() == P2ShapeType::Capsule)
+            {
+                part->getCapsule().line.draw(3, Palette::Navy);
+            }
+        }
+        if (drag) { drag.draw(2, Palette::Gold); }
+        player.draw(Palette::Orange).drawFrame(2, Palette::Gold);
         if (debug)
         {
             world.drawDebug({ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true, .drawCenters = true });
@@ -263,7 +281,7 @@ void Main()
 
         font(U"Down to drop    R to reset    Left click for ball    P for frame    K for hammer").draw(20, 15);
         font(U"M to move    C for conveyor    T to teleport    D for debug    Right click to clear").draw(20, 42);
-        font(U"J pendulum    Space motor    Shift+drag    Bodies  ", world.numBodies(),
+        font(U"J pendulum    Space motor    V reverse    Shift+drag    Bodies  ", world.numBodies(),
              U"    Joints  ", world.numJoints()).draw(20, 69);
     }
 }

@@ -103,37 +103,39 @@ namespace s3d
 		return ReadMotor(world().native(m_id));
 	}
 
-	void P2MotorJoint::setLinearVelocity(const Vec2 velocity, const double maxForce)
+	P2MotorJoint& P2MotorJoint::setLinearVelocity(const Vec2 velocity, const double maxForce) &
 	{
 		const auto joint = world().editable(m_id);
 		const auto target = detail::P2Vector(velocity);
 		const float limit = MotorLimit(maxForce);
 		if ((target == b2MotorJoint_GetLinearVelocity(joint)) && (limit == b2MotorJoint_GetMaxVelocityForce(joint)))
 		{
-			return;
+			return *this;
 		}
 
 		b2MotorJoint_SetLinearVelocity(joint, target);
 		b2MotorJoint_SetMaxVelocityForce(joint, limit);
 		b2Joint_WakeBodies(joint);
+		return *this;
 	}
 
-	void P2MotorJoint::setAngularVelocity(const double velocity, const double maxTorque)
+	P2MotorJoint& P2MotorJoint::setAngularVelocity(const double velocity, const double maxTorque) &
 	{
 		const auto joint = world().editable(m_id);
 		const float target = static_cast<float>(velocity);
 		const float limit = MotorLimit(maxTorque);
 		if ((target == b2MotorJoint_GetAngularVelocity(joint)) && (limit == b2MotorJoint_GetMaxVelocityTorque(joint)))
 		{
-			return;
+			return *this;
 		}
 
 		b2MotorJoint_SetAngularVelocity(joint, target);
 		b2MotorJoint_SetMaxVelocityTorque(joint, limit);
 		b2Joint_WakeBodies(joint);
+		return *this;
 	}
 
-	void P2MotorJoint::setLinearSpring(const double frequency, const double dampingRatio, const double maxForce)
+	P2MotorJoint& P2MotorJoint::setLinearSpring(const double frequency, const double dampingRatio, const double maxForce) &
 	{
 		const auto joint = world().editable(m_id);
 		CheckSpring(frequency, dampingRatio);
@@ -144,16 +146,17 @@ namespace s3d
 		const float oldLimit = b2MotorJoint_GetMaxSpringForce(joint);
 		if ((hertz == oldHertz) && (limit == oldLimit) && (ratio == b2MotorJoint_GetLinearDampingRatio(joint)))
 		{
-			return;
+			return *this;
 		}
 
 		b2MotorJoint_SetLinearHertz(joint, hertz);
 		b2MotorJoint_SetLinearDampingRatio(joint, ratio);
 		b2MotorJoint_SetMaxSpringForce(joint, limit);
 		b2Joint_WakeBodies(joint);
+		return *this;
 	}
 
-	void P2MotorJoint::setAngularSpring(const double frequency, const double dampingRatio, const double maxTorque)
+	P2MotorJoint& P2MotorJoint::setAngularSpring(const double frequency, const double dampingRatio, const double maxTorque) &
 	{
 		const auto joint = world().editable(m_id);
 		CheckSpring(frequency, dampingRatio);
@@ -164,16 +167,17 @@ namespace s3d
 		const float oldLimit = b2MotorJoint_GetMaxSpringTorque(joint);
 		if ((hertz == oldHertz) && (limit == oldLimit) && (ratio == b2MotorJoint_GetAngularDampingRatio(joint)))
 		{
-			return;
+			return *this;
 		}
 
 		b2MotorJoint_SetAngularHertz(joint, hertz);
 		b2MotorJoint_SetAngularDampingRatio(joint, ratio);
 		b2MotorJoint_SetMaxSpringTorque(joint, limit);
 		b2Joint_WakeBodies(joint);
+		return *this;
 	}
 
-	void P2WeldJoint::setLinearSpring(const double frequency, const double dampingRatio)
+	P2WeldJoint& P2WeldJoint::setLinearSpring(const double frequency, const double dampingRatio) &
 	{
 		const auto joint = world().editable(m_id);
 		CheckSpring(frequency, dampingRatio);
@@ -181,15 +185,16 @@ namespace s3d
 		const float ratio = static_cast<float>(dampingRatio);
 		if ((hertz == b2WeldJoint_GetLinearHertz(joint)) && (ratio == b2WeldJoint_GetLinearDampingRatio(joint)))
 		{
-			return;
+			return *this;
 		}
 
 		b2WeldJoint_SetLinearHertz(joint, hertz);
 		b2WeldJoint_SetLinearDampingRatio(joint, ratio);
 		b2Joint_WakeBodies(joint);
+		return *this;
 	}
 
-	void P2WeldJoint::setAngularSpring(const double frequency, const double dampingRatio)
+	P2WeldJoint& P2WeldJoint::setAngularSpring(const double frequency, const double dampingRatio) &
 	{
 		const auto joint = world().editable(m_id);
 		CheckSpring(frequency, dampingRatio);
@@ -197,12 +202,13 @@ namespace s3d
 		const float ratio = static_cast<float>(dampingRatio);
 		if ((hertz == b2WeldJoint_GetAngularHertz(joint)) && (ratio == b2WeldJoint_GetAngularDampingRatio(joint)))
 		{
-			return;
+			return *this;
 		}
 
 		b2WeldJoint_SetAngularHertz(joint, hertz);
 		b2WeldJoint_SetAngularDampingRatio(joint, ratio);
 		b2Joint_WakeBodies(joint);
+		return *this;
 	}
 
 	double P2WeldJoint::getLinearSpringFrequency() const

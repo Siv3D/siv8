@@ -422,7 +422,8 @@ namespace s3d
 			}
 			slot.owner = body;
 			slot.tag = part.tag;
-			slot.isLine = geometry.isLine();
+			slot.type = geometry.type();
+			slot.isSensor = def.isSensor;
 			slot.createdAt = updates;
 			if (parent.last == P2End)
 			{
@@ -587,6 +588,15 @@ namespace s3d
 		if (m_detail && m_detail->valid(id) && !m_detail->bodies.data[id.index].dragAnchor)
 		{
 			return P2BodyRef{ m_detail->state, id };
+		}
+		return none;
+	}
+
+	Optional<P2Shape> P2World::findShape(const P2ShapeID id) const
+	{
+		if (m_detail && m_detail->valid(id))
+		{
+			return P2Shape{ m_detail->state, id };
 		}
 		return none;
 	}

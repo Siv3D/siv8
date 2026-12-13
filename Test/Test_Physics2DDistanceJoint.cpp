@@ -71,7 +71,9 @@ TEST_CASE("Physics2DDistanceJoint.motor_limits_and_fixed_length")
 	joint.setMotor(300, 3000);
 	Step(world, 60);
 	CHECK(Abs(joint.getLength() - 125) < 0.5);
-	joint.setMotor(-300, 3000);
+	joint.setMotorSpeed(-300);
+	CHECK(joint.getMaxMotorForce() == 3000);
+	CHECK(joint.hasLimits());
 	Step(world, 60);
 	CHECK(Abs(joint.getLength() - 75) < 0.5);
 
@@ -89,6 +91,17 @@ TEST_CASE("Physics2DDistanceJoint.motor_limits_and_fixed_length")
 	Step(world, 60);
 	CHECK(joint.getLength() == Test::Approx(200));
 	CHECK(joint.id() == id);
+
+	joint.setMotorSpeed(100);
+	CHECK(joint.isFixedLength());
+	CHECK_FALSE(joint.isMotorEnabled());
+	joint.setMotorEnabled(true);
+	CHECK_FALSE(joint.isFixedLength());
+	CHECK(joint.isMotorEnabled());
+	CHECK(joint.getMotorSpeed() == 100);
+	CHECK(joint.getMaxMotorForce() == 3000);
+	world.step();
+	CHECK(joint.getLength() > 200);
 }
 
 TEST_CASE("Physics2DDistanceJoint.release_loaded_rope")
@@ -143,8 +156,9 @@ TEST_CASE("Physics2DDistanceJoint.unchanged_settings_allow_sleep")
 	joint.setLimits(0, 210.1);
 	joint.setSpring(3.1, 0.7);
 	joint.setMotor(0, 110.1);
+	joint.setMotorSpeed(0).setMotorEnabled(true);
 	CHECK_FALSE(b.isAwake());
-	joint.setMotor(100, 110.1);
+	joint.setMotorSpeed(100);
 	CHECK(b.isAwake());
 	joint.disableMotor();
 	joint.setMotor(100, 110.1);
@@ -188,6 +202,20 @@ TEST_CASE("Physics2DDistanceJoint.stopped_spring_leaves_no_force")
 	}
 }
 
+TEST_CASE("Physics2DDistanceJoint.motor_without_force_keeps_suspended_body_fixed")
+{
+	P2World world;
+	const auto anchor = world.createBody({});
+	const auto weight = world.createDynamicRect({ 0, 100 }, 100);
+	auto joint = world.createDistanceJoint(anchor, weight, {}, weight.getPos()).setMotorSpeed(75);
+	CHECK_THROWS_AS(joint.setMotorEnabled(true), Error);
+	CHECK(joint.isFixedLength());
+	CHECK_FALSE(joint.isMotorEnabled());
+	CHECK(joint.getMotorSpeed() == 75);
+	Step(world, 60);
+	CHECK(Abs(joint.getLength() - 100) < 0.1);
+}
+
 TEST_CASE("Physics2DDistanceJoint.motor_wakes_and_releases")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
@@ -204,8 +232,11 @@ TEST_CASE("Physics2DDistanceJoint.motor_wakes_and_releases")
 	world.step();
 	CHECK(joint.getMotorForce() == Test::Approx(600));
 	CHECK(b.getVelocity().x == Test::Approx(10));
+	joint.setMotorSpeed(0);
+	CHECK(joint.getMotorForce() == Test::Approx(600));
 	joint.setMotor(10'000, 0);
 	CHECK_FALSE(joint.isMotorEnabled());
+	CHECK(joint.getMotorForce() == 0);
 	Step(world, 60);
 	CHECK(b.getVelocity().x == Test::Approx(10));
 	CHECK(joint.getMotorForce() == 0);
@@ -213,6 +244,12 @@ TEST_CASE("Physics2DDistanceJoint.motor_wakes_and_releases")
 	joint.setSpring(3);
 	joint.setMotor(0, 600);
 	joint.disableMotor();
+	joint.setMotorSpeed(-100);
+	CHECK_FALSE(joint.isMotorEnabled());
+	joint.setMotorEnabled(true);
+	CHECK(joint.isMotorEnabled());
+	CHECK(joint.getMotorSpeed() == -100);
+	joint.setMotorEnabled(false);
 	CHECK_FALSE(joint.isMotorEnabled());
 	CHECK(joint.hasLimits());
 	CHECK(joint.isSpringEnabled());

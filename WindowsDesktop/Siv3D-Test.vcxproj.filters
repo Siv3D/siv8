@@ -328,6 +328,9 @@
     <ClCompile Include="..\Test\Test_Physics2DGeometry.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Physics2DShape.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Physics2DPolygon.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -521,6 +524,9 @@
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_LineStringIndexCount.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Spring.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_Mat4x4.cpp">

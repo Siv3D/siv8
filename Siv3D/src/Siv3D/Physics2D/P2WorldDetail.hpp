@@ -82,7 +82,8 @@ namespace s3d::detail
 		// Part of a body while alive, then part of the pending End list.
 		uint32 next = P2End;
 		uint32 composite = P2End;
-		bool isLine = false;
+		P2ShapeType type{};
+		bool isSensor = false;
 		bool retired = false;
 	};
 
@@ -169,6 +170,9 @@ namespace s3d::detail
 		explicit P2Geometry(const Quad& quad, bool requireConvex = false);
 		explicit P2Geometry(const P2PreparedShape& shape);
 		explicit P2Geometry(const P2Chain& chain);
+
+		[[nodiscard]]
+		P2ShapeType type() const noexcept;
 
 		[[nodiscard]]
 		bool isLine() const noexcept

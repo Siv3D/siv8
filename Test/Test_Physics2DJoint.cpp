@@ -19,6 +19,84 @@ static_assert(std::is_nothrow_move_assignable_v<P2PivotJoint>);
 static_assert(std::is_copy_constructible_v<P2JointRef>);
 static_assert(not std::is_assignable_v<P2Joint&, P2MotorJoint&&>);
 
+namespace
+{
+	template <class T>
+	concept PreservesJointType = requires(T& joint, const T& view)
+	{
+		{ joint.setCollideConnected(true) } -> std::same_as<T&>;
+		{ std::move(joint).setCollideConnected(true) } -> std::same_as<T>;
+		{ static_cast<bool>(view) } noexcept -> std::same_as<bool>;
+	} && (not std::is_convertible_v<T, bool>)
+		&& (not requires(const T& joint) { joint.setCollideConnected(true); });
+
+	static_assert(PreservesJointType<P2PivotJoint> && PreservesJointType<P2DistanceJoint>);
+	static_assert(PreservesJointType<P2SliderJoint> && PreservesJointType<P2WheelJoint>);
+	static_assert(PreservesJointType<P2MotorJoint> && PreservesJointType<P2WeldJoint>);
+	static_assert(PreservesJointType<P2DragJoint> && PreservesJointType<P2JointRef>);
+
+	static_assert(std::same_as<decltype(std::declval<const P2PivotJoint&>().draw().draw(2)), const P2JointRef&>);
+	static_assert(std::same_as<decltype(std::declval<P2PivotJoint>().draw()), void>);
+	static_assert(std::same_as<decltype(std::declval<P2JointRef>().draw(2)), void>);
+}
+
+TEST_CASE("Physics2DJoint.chained_owners_and_references")
+{
+	P2World world;
+	const auto ground = world.createBody({});
+	const auto body = world.createDynamicCircle({ 100, 0 }, 20);
+	Array<P2PivotJoint> joints;
+	CHECK_THROWS_AS(joints << world.createPivotJoint(ground, body, {})
+		.setCollideConnected(true).setLimits(1, -1), Error);
+	CHECK(joints.empty());
+	CHECK(world.numJoints() == 0);
+
+	joints << world.createPivotJoint(ground, body, {})
+		.setCollideConnected(true).setSpring(4, 0.7).setLimits(-30_deg, 30_deg);
+	auto& pivot = joints.front();
+	REQUIRE(pivot);
+	CHECK(pivot.getCollideConnected());
+	CHECK(pivot.isSpringEnabled());
+	CHECK(pivot.hasLimits());
+
+	auto view = P2JointRef{ pivot }.setCollideConnected(false);
+	CHECK_FALSE(pivot.getCollideConnected());
+	auto& same = pivot.disableLimits().setCollideConnected(true);
+	CHECK(&same == &pivot);
+	CHECK(view.getCollideConnected());
+	CHECK_THROWS_AS(pivot.setTargetAngle(20_deg).setSpring(-1), Error);
+	CHECK(pivot.getTargetAngle() == Test::Approx(20_deg));
+	{
+		const auto moved = std::move(pivot).setCollideConnected(false).disableSpring();
+		CHECK_FALSE(pivot);
+		CHECK(pivot.id() == P2JointID{});
+		joints.clear();
+		REQUIRE(view);
+		CHECK(view.id() == moved.id());
+		CHECK_FALSE(moved.isSpringEnabled());
+		CHECK_FALSE(view.getCollideConnected());
+	}
+	CHECK_FALSE(view);
+	CHECK_THROWS_AS(view.setCollideConnected(true), Error);
+	CHECK_THROWS_AS(view.draw(), Error);
+	CHECK(world.numJoints() == 0);
+}
+
+TEST_CASE("Physics2DJoint.chained_temporary_lifetime")
+{
+	P2World world;
+	const auto ground = world.createBody({});
+	const auto body = world.createDynamicCircle({ 100, 0 }, 20);
+	auto&& distance = world.createDistanceJoint(ground, body, {}, body.getPos())
+		.setSpring(4).setSpringForceRange(-100, 0).resetSpringForceRange();
+	REQUIRE(distance);
+	CHECK(distance.isSpringEnabled());
+	CHECK(distance.getSpringForceRange().second > 0);
+	auto& same = distance.disableSpring().resetSpringForceRange();
+	CHECK(&same == &distance);
+	CHECK_FALSE(distance.isSpringEnabled());
+}
+
 TEST_CASE("Physics2DJoint.owners_and_connected_bodies")
 {
 	P2World world;
@@ -131,6 +209,8 @@ TEST_CASE("Physics2DJoint.query_defers_joint_and_body_destruction")
 	world.forEachPointOverlap({}, [&](const P2ShapeInfo&)
 	{
 		CHECK_THROWS_AS(pivot.setMotor(1, 10'000), Error);
+		CHECK_THROWS_AS(pivot.setMotorSpeed(0), Error);
+		CHECK_THROWS_AS(pivot.setMotorEnabled(false), Error);
 		CHECK_THROWS_AS(drag.setTarget({ 100, 100 }), Error);
 		CHECK_THROWS_AS((void)world.createDragJoint(body, {}), Error);
 		body.reset();

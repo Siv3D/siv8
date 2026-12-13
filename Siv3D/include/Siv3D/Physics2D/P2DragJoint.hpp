@@ -31,7 +31,8 @@ namespace s3d
 	/// @brief 動的物体の掴んだ点を目標に追従させるジョイント
 	/// @remark 目標は変更するまで維持します。`reset()` や物体の破棄により支点も消えます。
 	/// @see P2World::createDragJoint()
-	class P2DragJoint final : public P2Joint
+	class [[nodiscard]]
+	P2DragJoint final : public P2Joint
 	{
 	public:
 
@@ -41,7 +42,13 @@ namespace s3d
 
 		/// @brief ドラッグの目標を設定します。変更時に掴んだ物体を起こします。
 		/// @param target 目標の世界座標（cm）
-		void setTarget(Vec2 target);
+		/// @return `*this`
+		P2DragJoint& setTarget(Vec2 target) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief ドラッグの目標を設定します。変更時に掴んだ物体を起こします。
+		/// @param target 目標の世界座標（cm）
+		/// @return 設定後のジョイント
+		P2DragJoint setTarget(Vec2 target) &&;
 
 		/// @brief 最後に指定した目標の世界座標（cm）を返します。初期値は掴んだ点です。
 		[[nodiscard]]
@@ -53,3 +60,5 @@ namespace s3d
 		using P2Joint::P2Joint;
 	};
 }
+
+# include "detail/P2DragJoint.ipp"

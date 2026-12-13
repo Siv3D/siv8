@@ -11,15 +11,24 @@
 
 # pragma once
 # include "P2ID.hpp"
+# include "../ColorHSV.hpp"
 # include "../PointVector.hpp"
+# include <concepts>
 # include <memory>
+# include <type_traits>
+# include <utility>
 
 namespace s3d
 {
+	class P2JointRef;
+
 	namespace detail
 	{
 		struct P2WorldState;
 		struct P2WorldDetail;
+
+		template <class Type>
+		concept P2MutableJoint = (std::derived_from<Type, P2JointRef> && std::same_as<Type, std::remove_cv_t<Type>>);
 	}
 
 	/// @brief 物体を接続するときの共通設定
@@ -32,10 +41,16 @@ namespace s3d
 
 	/// @brief ジョイントの寿命を延ばさずに接続先や反力を調べる参照
 	/// @remark ジョイント、接続先のいずれか、またはワールドを破棄すると失効します。
-	/// @remark 派生クラスを含め、無効な参照からの状態取得（`id()`、`isValid()` を除く）や設定変更は Error を送出します。
+	/// @remark 派生クラスを含め、無効な参照からの状態取得（`id()`、`isValid()`、`bool` への変換を除く）や設定変更は Error を送出します。
 	/// @remark 同じワールドの空間検索中に設定を変更しようとすると Error を送出します。
 	/// @remark モーター、ばね、制限の設定が変わると両端の物体を起こします。同じ設定を繰り返しても休眠を維持します。
 	/// @remark 長さは cm、角度は時計回りを正とする rad、力は kg·cm/s²、トルクは kg·cm²/s² です。入力は物理演算の範囲内の有限値とします。
+	///
+	/// @par 設定のチェーン
+	/// `slider.setSpring(4, 0.7).setLimits(-5, 5)` のように、ジョイントの種類を保ったまま設定を続けられます。
+	/// 設定関数は左辺値に対して同じオブジェクトへの参照を、右辺値に対して同じ型の値を返します。
+	/// 作成直後のジョイントは結果に所有権を移します。`P2JointRef` は非所有のままです。
+	/// 設定は記述順に適用されます。途中で例外が発生しても、それまでの変更は取り消されません。
 	class P2JointRef
 	{
 	public:
@@ -52,6 +67,11 @@ namespace s3d
 		/// @return 参照先のジョイントがワールドに存在する場合は true
 		[[nodiscard]]
 		bool isValid() const noexcept;
+
+		/// @brief 参照が有効かを調べます。
+		/// @return isValid() と同じ結果
+		[[nodiscard]]
+		explicit operator bool() const noexcept;
 
 		/// @brief 接続先 A の ID を返します。
 		/// @return ドラッグの支点には無効な ID `P2BodyID{}` を返します。
@@ -90,7 +110,41 @@ namespace s3d
 		/// @brief 接続先同士の衝突を許可するかを設定します。変更時に両端の物体を起こします。
 		/// @param enabled 衝突を許可する場合は true
 		/// @remark 許可しても、他のジョイントや衝突フィルターによる除外は有効です。センサーの検出には影響しません。
-		void setCollideConnected(bool enabled);
+		/// @return `*this`
+		template <detail::P2MutableJoint Self>
+		Self& setCollideConnected(this Self& self SIV3D_LIFETIMEBOUND, bool enabled);
+
+		/// @brief 接続先同士の衝突を許可するかを設定します。
+		/// @param enabled 衝突を許可する場合は true
+		/// @return 設定後のジョイントまたは非所有参照
+		template <detail::P2MutableJoint Self> requires std::move_constructible<Self>
+		Self setCollideConnected(this Self&& self, bool enabled);
+
+		/// @brief ジョイントを太さ 1 cm で描画します。
+		/// @param color ジョイントの色
+		/// @return `*this`
+		/// @see @ref p2joint_draw
+		const P2JointRef& draw(const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
+
+		/// @anchor p2joint_draw
+		/// @brief ジョイントの接続点を円で示し、2 点を線で結びます。接続点間の距離が線の太さ以下なら円を 1 つだけ描きます。
+		/// @param thickness 線の太さ（cm）。円の半径は太さの 2 倍です。0 以下では描画しません。
+		/// @param color ジョイントの色
+		/// @remark 可動範囲を設定したスライダーと車輪は範囲を線で、B 側の接続点を円で示します。ドラッグでは掴んだ点と現在の目標位置を結びます。
+		/// @return `*this`
+		/// @throws Error 描画時にジョイントが無効な場合
+		const P2JointRef& draw(double thickness, const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
+
+		/// @brief 一時オブジェクトのジョイントを太さ 1 cm で描画します。
+		/// @param color ジョイントの色
+		/// @see @ref p2joint_draw
+		void draw(const ColorF& color = Palette::White) const&&;
+
+		/// @brief 一時オブジェクトのジョイントを描画します。
+		/// @param thickness 線の太さ（cm）。0 以下では描画しません。
+		/// @param color ジョイントの色
+		/// @see @ref p2joint_draw
+		void draw(double thickness, const ColorF& color = Palette::White) const&&;
 
 	protected:
 
@@ -110,6 +164,8 @@ namespace s3d
 		P2JointRef() noexcept = default;
 		P2JointRef(const std::shared_ptr<detail::P2WorldState>& state, P2JointID id) noexcept;
 		P2JointRef& operator =(const P2JointRef&) = delete;
+
+		void setCollideConnectedImpl(bool enabled);
 
 		std::shared_ptr<detail::P2WorldState> m_state;
 	};
@@ -155,3 +211,5 @@ namespace s3d
 		P2Joint(const std::shared_ptr<detail::P2WorldState>& state, P2JointID id) noexcept;
 	};
 }
+
+# include "detail/P2JointBase.ipp"

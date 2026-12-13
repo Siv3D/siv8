@@ -230,6 +230,62 @@ TEST_CASE("Physics2DAxisJoint.zero_does_not_reapply_cached_impulses")
 	}
 }
 
+TEST_CASE("Physics2DAxisJoint.motor_speed_and_enabled_are_independent")
+{
+	P2World world{ { .gravity = { 0, 0 } } };
+	const auto base = world.createBody({});
+	auto body = world.createDynamicRect({ 0, 0 }, 100);
+	const auto check = [&](auto joint)
+	{
+		body.setAwake(false);
+		CHECK_THROWS_AS(joint.setMotorEnabled(true), Error);
+		CHECK_FALSE(joint.isMotorEnabled());
+		CHECK_FALSE(body.isAwake());
+
+		joint.setMotor(3, 60'000).disableMotor().setMotorSpeed(-2.1);
+		CHECK_FALSE(joint.isMotorEnabled());
+		CHECK(joint.getMotorSpeed() == Test::Approx(-2.1));
+
+		body.setAwake(false);
+		joint.setMotorSpeed(-2.1).setMotorEnabled(false);
+		CHECK_FALSE(body.isAwake());
+		joint.setMotorEnabled(true);
+		CHECK(body.isAwake());
+		world.step();
+		if constexpr (std::is_same_v<decltype(joint), P2SliderJoint>)
+		{
+			CHECK(joint.getMaxMotorForce() == 60'000);
+			CHECK(joint.getSpeed() < 0);
+		}
+		else
+		{
+			CHECK(joint.getMaxMotorTorque() == 60'000);
+			CHECK(joint.getAngularVelocity() < 0);
+		}
+
+		joint.setMotorSpeed(1);
+		CHECK(joint.isMotorEnabled());
+		joint.setMotorEnabled(false);
+		CHECK_FALSE(joint.isMotorEnabled());
+		CHECK(joint.getMotorSpeed() == 1);
+		joint.setMotor(1, 0);
+		CHECK_THROWS_AS(joint.setMotorEnabled(true), Error);
+		CHECK_FALSE(joint.isMotorEnabled());
+	};
+	SECTION("Pivot")
+	{
+		check(world.createPivotJoint(base, body, {}));
+	}
+	SECTION("Slider")
+	{
+		check(world.createSliderJoint(base, body, {}, { 1, 0 }));
+	}
+	SECTION("Wheel")
+	{
+		check(world.createWheelJoint(base, body, {}, { 0, 1 }));
+	}
+}
+
 TEST_CASE("Physics2DAxisJoint.invalid_settings_preserve_state")
 {
 	P2World world;

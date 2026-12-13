@@ -9,10 +9,10 @@
 
 ## Physics2D
 
-- [ジョイントの設定チェーン](docs/physics2d/proposals/v06-samples.md#優先順位)で派生型と所有権を保ち、モーター速度と有効状態を個別に変更できるようにする。
-- [v0.6 公式例の差分](docs/physics2d/proposals/v06-samples.md)を基に、部品の図形取得・個別描画、ID 表示、重力指定を検討する。継続接触の列挙と更新ごとの力積取得は重複・休眠中の値・費用を確認する。
+- [v0.6 公式例の差分](docs/physics2d/proposals/v06-samples.md)を基に、ID 表示と色分け、重力のスカラー指定、材質の再利用、部品別の反発閾値を検討する。継続接触の列挙と更新ごとの力積取得は重複・休眠中の値・費用を確認する。
 - [操作例](Test/Manual/Physics2D.md)で移動床、接触中の表面変更、通過床、複合物体、片面の坂、振り子、ドラッグとデバッグ表示の操作感を確認する。
 - [内部辺と通知](docs/physics2d/proposals/box2d-3.md#内部辺と通知)を踏まえ、子形状の乗り換えをまとめるセンサー照会の要否を検討する。
+- [支点・車輪の両端の回転を固定したとき](docs/physics2d/box2d-behavior.md#反力と破断判定)に固定前のトルクが残る問題を Box2D 更新時に再検証する。
 - [反力と破断判定](docs/physics2d/box2d-behavior.md#反力と破断判定)のばね・集中接続・瞬間的な超過の全てを検出できるまで破断用の閾値通知は保留する。
 - Windows で [x64 の配布条件](docs/physics2d/proposals/box2d-3.md#x64-の配布条件)を検証する。同一バイナリを AVX2 対応・非対応環境で実行し、Release の更新・描画費用と [macOS での推奨設定](docs/physics2d/README.md#精度と並列数)を照合する。
 

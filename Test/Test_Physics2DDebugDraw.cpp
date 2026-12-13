@@ -14,7 +14,7 @@
 namespace
 {
 	[[nodiscard]]
-	Image RenderDebug(const P2World& world, const BasicCamera2D& camera, const P2DebugDrawOptions& options)
+	Image Render(const BasicCamera2D& camera, const auto& draw)
 	{
 		const RenderTexture texture{ Size{ 128, 128 }, Palette::Black };
 		{
@@ -22,13 +22,106 @@ namespace
 			const ScopedViewport2D viewport{ none };
 			const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
 			const Transformer2D transform{ camera.getMat3x2(texture.size()), Transformer2D::Target::SetCamera };
-			world.drawDebug(options);
+			draw();
 			Graphics2D::Flush();
 		}
 		Image image;
 		REQUIRE(texture.readAsImage(image));
 		return image;
 	}
+
+	[[nodiscard]]
+	Image RenderDebug(const P2World& world, const BasicCamera2D& camera, const P2DebugDrawOptions& options)
+	{
+		return Render(camera, [&] { world.drawDebug(options); });
+	}
+}
+
+TEST_CASE("Physics2DDraw.individual_parts_and_sensor")
+{
+	P2World world;
+	const Polygon frame{
+		{ { -28, -20 }, { 28, -20 }, { 28, 20 }, { -28, 20 } },
+		Array<Array<Vec2>>{ { { -14, -10 }, { -14, 10 }, { 14, 10 }, { 14, -10 } } }
+	};
+	auto body = world.createBody({ .angle = 90_deg }, frame)
+		.addCircle({ 0, 44 }, 10).addCircleSensor({ 0, -44 }, 10);
+	const auto sensor = body.shape(2);
+	const BasicCamera2D camera{ { 0, 0 }, 1.0 };
+	const auto solids = Render(camera, [&] { body.draw(Palette::Red).drawFrame(4, Palette::White); });
+	const auto selected = Render(camera, [&]
+	{
+		body.shape(0).draw(Palette::Red).drawFrame(4, Palette::White);
+		sensor.draw(Palette::Lime).drawFrame(4, Palette::White);
+	});
+	for (const Image* image : { &solids, &selected })
+	{
+		CHECK((*image)[64][64] == Palette::Black);
+		CHECK((*image)[64][74] == Palette::White);
+		CHECK((*image)[36][64] == Palette::White);
+		CHECK((*image)[85][79] == Palette::Red); // No seam along the diagonal between convex pieces.
+	}
+	CHECK(solids[64][20] == Palette::Red);
+	CHECK(selected[64][20] == Palette::Black);
+	CHECK(solids[64][108] == Palette::Black);
+	CHECK(selected[64][108] == Palette::Lime);
+	CHECK(selected[64][118] == Palette::White);
+	body.reset();
+	CHECK_THROWS_AS(sensor.draw(), Error);
+}
+
+TEST_CASE("Physics2DDraw.wireframe_follows_offset_circle")
+{
+	P2World world;
+	const auto body = world.createBody({ .angle = 90_deg }, Circle{ 0, 24, 20 })
+		.addCircleSensor({ 0, -24 }, 20);
+	const BasicCamera2D camera{ { 0, 0 }, 1.0 };
+	const ColorF rim{ 1.0, 0.5 };
+	const auto frame = Render(camera, [&] { body.drawFrame(4, rim); });
+	const auto wire = Render(camera, [&] { body.drawWireframe(4, rim, Palette::Red); });
+	const auto part = Render(camera, [&]
+	{
+		body.shape(0).drawWireframe(4, rim, Palette::Red);
+		body.drawWireframe(0);
+		body.shape(0).drawWireframe(-1);
+	});
+	CHECK(wire == part);
+	CHECK(frame[74][40] == Palette::Black);
+	CHECK(wire[74][40] == Palette::Red); // The local x-axis now points down from (40, 64).
+	CHECK(wire[54][40] == Palette::Black);
+	CHECK(wire[64][50] == Palette::Black);
+	CHECK(wire[83][40].g > 0);
+	CHECK(wire[83][40] == frame[83][40]); // The marker stops before the translucent rim.
+	CHECK(wire[89][40] == Palette::Black);
+	CHECK(wire[74][88] == Palette::Black);
+}
+
+TEST_CASE("Physics2DDraw.individual_joints")
+{
+	P2World world;
+	const auto anchor = world.createBody({});
+	const auto body = world.createDynamicCircle({ 42, 64 }, 10);
+	const auto rod = world.createDistanceJoint(anchor, body, { 16, 22 }, { 96, 22 });
+	const auto hidden = world.createPivotJoint(anchor, body, { 64, 42 });
+	const auto pivot = world.createPivotJoint(anchor, body, { 108, 64 });
+	const auto wheel = world.createWheelJoint(anchor, body, body.getPos(), { 1, 0 }).setLimits(-24, 24);
+	const auto drag = world.createDragJoint(body, { 44, 104 }).setTarget({ 100, 104 });
+	const auto image = Render(BasicCamera2D{ { 64, 64 }, 1.0 }, [&]
+	{
+		rod.draw(4, Palette::Red);
+		hidden.draw(0);
+		hidden.draw(-1);
+		pivot.draw(Palette::White);
+		wheel.draw(4, Palette::Lime);
+		drag.draw(4, Palette::Blue);
+	});
+	CHECK(image[22][56] == Palette::Red);
+	CHECK(image[42][64] == Palette::Black);
+	CHECK(image[64][108] == Palette::White); // Coincident anchors still show a pin.
+	CHECK(image[64][30] == Palette::Lime);
+	CHECK(image[72][18] == Palette::Lime); // Both travel limits have end bars.
+	CHECK(image[72][66] == Palette::Lime);
+	CHECK(image[104][72] == Palette::Blue); // The drag target is visible before the next step.
 }
 
 TEST_CASE("Physics2DDebugDraw.visible_bounds_and_screen_width")

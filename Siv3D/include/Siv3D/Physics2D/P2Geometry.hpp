@@ -11,6 +11,7 @@
 
 # pragma once
 # include "../2DShapes.hpp"
+# include "../LineString.hpp"
 # include <concepts>
 # include <variant>
 
@@ -32,6 +33,29 @@ namespace s3d
 
 		/// @brief 半径（cm）。正の値を指定します。
 		double r = 50.0;
+	};
+
+	/// @brief 回転した角丸長方形を表す部品の図形
+	struct P2OrientedRoundRect
+	{
+		/// @brief 中心を現在の世界座標に置いた、回転前の角丸長方形（cm）
+		RoundRect rect;
+
+		/// @brief `rect.center()` を中心とした時計回りの回転角（rad）
+		double angle = 0.0;
+	};
+
+	/// @brief 折れ線の部品の図形
+	struct P2ChainGeometry
+	{
+		/// @brief 世界座標の頂点列（cm）。閉線でも始点を末尾に重複させません。
+		LineString points;
+
+		/// @brief 終点と始点を結ぶ場合は true
+		bool closed = false;
+
+		/// @brief 片面からだけ衝突する場合は true
+		bool oneSided = false;
 	};
 
 	/// @brief 重なり検索および形状キャストに使える単一の凸形状

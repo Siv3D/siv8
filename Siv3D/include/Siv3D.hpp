@@ -883,6 +883,9 @@
 // 線のスタイル | Line style
 # include <Siv3D/LineStyle.hpp>
 
+// ばねの形状
+# include <Siv3D/SpringStyle.hpp>
+
 // 円形の破線のスタイル | Circular dashed line style
 # include <Siv3D/CircularDashStyle.hpp>
 

@@ -61,7 +61,8 @@ namespace s3d
 	/// @remark 目標速度を 0、上限を正にするとブレーキとして働きます。駆動を止めるには上限を 0 にします。
 	/// @remark 作成後はすべての駆動を停止しても接続が残ります。設定の変更は次の更新で反力と反トルクに反映されます。
 	/// @see P2World::createMotorJoint()
-	class P2MotorJoint final : public P2Joint
+	class [[nodiscard]]
+	P2MotorJoint final : public P2Joint
 	{
 	public:
 
@@ -78,27 +79,61 @@ namespace s3d
 		/// @param velocity A の接続点に対する B の接続点の目標速度（世界座標、cm/s）
 		/// @param maxForce 力の上限（kg·cm/s²）。0 で速度制御を無効にします。
 		/// @throws Error 上限が負の場合
-		void setLinearVelocity(Vec2 velocity, double maxForce);
+		/// @return `*this`
+		P2MotorJoint& setLinearVelocity(Vec2 velocity, double maxForce) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 接続点の相対速度を制御します。
+		/// @param velocity A の接続点に対する B の接続点の目標速度（世界座標、cm/s）
+		/// @param maxForce 力の上限（kg·cm/s²）。0 で速度制御を無効にします。
+		/// @throws Error 上限が負の場合
+		/// @return 設定後のジョイント
+		P2MotorJoint setLinearVelocity(Vec2 velocity, double maxForce) &&;
 
 		/// @brief 相対角速度を制御します。
 		/// @param velocity A に対する B の目標角速度（rad/s）
 		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 で角速度制御を無効にします。
 		/// @throws Error 上限が負の場合
-		void setAngularVelocity(double velocity, double maxTorque);
+		/// @return `*this`
+		P2MotorJoint& setAngularVelocity(double velocity, double maxTorque) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 相対角速度を制御します。
+		/// @param velocity A に対する B の目標角速度（rad/s）
+		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 で角速度制御を無効にします。
+		/// @throws Error 上限が負の場合
+		/// @return 設定後のジョイント
+		P2MotorJoint setAngularVelocity(double velocity, double maxTorque) &&;
 
 		/// @brief 両接続点を引き合わせるばねを設定します。
 		/// @param frequency 周波数（Hz）。0 で無効にします。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @param maxForce 力の上限（kg·cm/s²）。0 で無効にします。
 		/// @throws Error いずれかの引数が負の場合
-		void setLinearSpring(double frequency, double dampingRatio, double maxForce);
+		/// @return `*this`
+		P2MotorJoint& setLinearSpring(double frequency, double dampingRatio, double maxForce) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 両接続点を引き合わせるばねを設定します。
+		/// @param frequency 周波数（Hz）。0 で無効にします。
+		/// @param dampingRatio 減衰比。1 が臨界減衰です。
+		/// @param maxForce 力の上限（kg·cm/s²）。0 で無効にします。
+		/// @throws Error いずれかの引数が負の場合
+		/// @return 設定後のジョイント
+		P2MotorJoint setLinearSpring(double frequency, double dampingRatio, double maxForce) &&;
 
 		/// @brief 作成時の相対角に戻すばねを設定します。
 		/// @param frequency 周波数（Hz）。0 で無効にします。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 で無効にします。
 		/// @throws Error いずれかの引数が負の場合
-		void setAngularSpring(double frequency, double dampingRatio, double maxTorque);
+		/// @return `*this`
+		P2MotorJoint& setAngularSpring(double frequency, double dampingRatio, double maxTorque) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 作成時の相対角に戻すばねを設定します。
+		/// @param frequency 周波数（Hz）。0 で無効にします。
+		/// @param dampingRatio 減衰比。1 が臨界減衰です。
+		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 で無効にします。
+		/// @throws Error いずれかの引数が負の場合
+		/// @return 設定後のジョイント
+		P2MotorJoint setAngularSpring(double frequency, double dampingRatio, double maxTorque) &&;
 
 	private:
 
@@ -106,3 +141,5 @@ namespace s3d
 		using P2Joint::P2Joint;
 	};
 }
+
+# include "detail/P2MotorJoint.ipp"

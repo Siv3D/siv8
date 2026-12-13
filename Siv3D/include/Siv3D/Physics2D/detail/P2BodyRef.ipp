@@ -293,4 +293,69 @@ namespace s3d
 		self.setEnabled(enabled);
 		return std::move(self);
 	}
+
+	template <detail::P2MutableBody Self>
+	inline const Self& P2BodyRef::draw(this const Self& self, const ColorF& color)
+	{
+		self.drawShapes(0.0, color, nullptr);
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::draw(this Self&& self, const ColorF& color)
+	{
+		self.draw(color);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
+	inline const Self& P2BodyRef::drawFrame(this const Self& self, const double thickness, const ColorF& color)
+	{
+		if (0 < thickness)
+		{
+			self.drawShapes(thickness, color, nullptr);
+		}
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::drawFrame(this Self&& self, const double thickness, const ColorF& color)
+	{
+		self.drawFrame(thickness, color);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
+	inline const Self& P2BodyRef::drawWireframe(this const Self& self, const double thickness, const ColorF& color)
+	{
+		if (0 < thickness)
+		{
+			self.drawShapes(thickness, color, &color);
+		}
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::drawWireframe(this Self&& self, const double thickness, const ColorF& color)
+	{
+		self.drawWireframe(thickness, color);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
+	inline const Self& P2BodyRef::drawWireframe(this const Self& self, const double thickness, const ColorF& color, const ColorF& radiusColor)
+	{
+		if (0 < thickness)
+		{
+			self.drawShapes(thickness, color, &radiusColor);
+		}
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::drawWireframe(this Self&& self, const double thickness, const ColorF& color, const ColorF& radiusColor)
+	{
+		self.drawWireframe(thickness, color, radiusColor);
+		return std::move(self);
+	}
 }

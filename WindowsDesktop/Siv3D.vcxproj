@@ -325,7 +325,16 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2StepClock.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Body.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Shape.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRefAdd.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2JointBase.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2PivotJoint.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SliderJoint.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WheelJoint.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2DistanceJoint.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2DragJoint.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2MotorJoint.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WeldJoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2World.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WorldCreate.ipp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Wake.h" />
@@ -616,6 +625,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\LineCap.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\LineString.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\LineStyle.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\SpringStyle.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\LinePattern.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ListUtility.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Logger.hpp" />
@@ -1986,6 +1996,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\LineString\SivLineString.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\LinePattern\SivLinePattern.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Line\SivLine.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Line\SivLineSpring.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\LoggerBuffer\SivLoggerBuffer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Logger\LoggerFactory.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Logger\SivLogger.cpp" />
@@ -2022,6 +2033,10 @@
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Body.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Shape.cpp">
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>

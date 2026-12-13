@@ -33,7 +33,8 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 - [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)
 - [移動と休眠](proposals/box2d-3.md#瞬間移動と目標追従) / [目標追従](../../Test/Test_Physics2DMotion.cpp)・[瞬間移動](../../Test/Test_Physics2DTeleport.cpp)・[材質変更](../../Test/Test_Physics2DSurface.cpp)のテスト
 - [空間検索](../../Test/Test_Physics2DQuery.cpp)・[点選択とキャスト](../../Test/Test_Physics2DCast.cpp)のテスト
-- [形状と材質](proposals/box2d-3.md#形状と材質) / [複合物体](../../Test/Test_Physics2DGeometry.cpp)・[折れ線](../../Test/Test_Physics2DChain.cpp)・[デバッグ描画](../../Test/Test_Physics2DDebugDraw.cpp)のテスト
+- [形状と材質](proposals/box2d-3.md#形状と材質) / [複合物体](../../Test/Test_Physics2DGeometry.cpp)・[折れ線](../../Test/Test_Physics2DChain.cpp)のテスト
+- [描画と図形の取得](proposals/box2d-3.md#描画と空間検索) / [世界座標の図形](../../Test/Test_Physics2DShape.cpp)・[個別描画とデバッグ描画](../../Test/Test_Physics2DDebugDraw.cpp)・[ばねの描画](../../Test/Test_Spring.cpp)のテスト
 - [多角形の準備](../../Siv3D/include/Siv3D/Physics2D/P2PreparedShape.hpp) / [分割と描画](../../Test/Test_Physics2DPolygon.cpp)・[子形状と部品の操作](../../Test/Test_Physics2DParts.cpp)のテスト
 - [ジョイントの設計](proposals/box2d-3.md#ジョイント) / [寿命とドラッグ](../../Test/Test_Physics2DJoint.cpp)・[支点と軸](../../Test/Test_Physics2DAxisJoint.cpp)・[距離](../../Test/Test_Physics2DDistanceJoint.cpp)・[モーターと溶接](../../Test/Test_Physics2DMotorJoint.cpp)のテスト
 - [v0.6.x からの移行](proposals/box2d-3.md#v06x-からの単位の移行) / [精度と並列数](#精度と並列数) / [ワールドの事前確保](#ワールドの事前確保)

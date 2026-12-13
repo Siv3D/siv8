@@ -234,6 +234,31 @@ namespace s3d
 			}
 		}
 
+		P2ShapeType P2Geometry::type() const noexcept
+		{
+			if (const auto* polygon = std::get_if<b2Polygon>(&value))
+			{
+				if (0 < polygon->radius)
+				{
+					return P2ShapeType::RoundRect;
+				}
+				return ((polygon->count == 3) ? P2ShapeType::Triangle : P2ShapeType::Quad);
+			}
+			if (std::holds_alternative<b2Circle>(value))
+			{
+				return P2ShapeType::Circle;
+			}
+			if (std::holds_alternative<b2Capsule>(value))
+			{
+				return P2ShapeType::Capsule;
+			}
+			if (std::holds_alternative<b2Segment>(value))
+			{
+				return P2ShapeType::Line;
+			}
+			return (std::holds_alternative<ChainData>(value) ? P2ShapeType::Chain : P2ShapeType::Polygon);
+		}
+
 		size_t P2Geometry::numChildren() const noexcept
 		{
 			if (const auto* polygon = std::get_if<PolygonData>(&value))

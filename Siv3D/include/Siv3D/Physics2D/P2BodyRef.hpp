@@ -1191,7 +1191,7 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	接触と描画
+		//	接触
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -1199,14 +1199,69 @@ namespace s3d
 		/// @param dst 子形状ごとの接触情報で上書きする配列
 		void getContacts(Array<P2Contact>& dst) const;
 
-		/// @brief センサーを除く部品を現在の姿勢で描画します。線分と折れ線は画面上で約 1 ピクセルの幅になります。
+		////////////////////////////////////////////////////////////////
+		//
+		//	描画
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief センサーを除く部品を現在の姿勢で描画します。
 		/// @param color 部品の色
-		void draw(const ColorF& color = Palette::White) const;
+		/// @remark 線分と折れ線は画面上で約 1 ピクセルの幅になります。
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		const Self& draw(this const Self& self SIV3D_LIFETIMEBOUND, const ColorF& color = Palette::White);
+
+		/// @brief 現在の姿勢で描画します。
+		/// @param color 部品の色
+		/// @return 描画した物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self draw(this Self&& self, const ColorF& color = Palette::White);
 
 		/// @brief センサーを除く部品の輪郭を描画します。
 		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
-		/// @param color 線の色
-		void drawFrame(double thickness, const ColorF& color = Palette::White) const;
+		/// @param color 輪郭の色
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		const Self& drawFrame(this const Self& self SIV3D_LIFETIMEBOUND, double thickness = 1.0, const ColorF& color = Palette::White);
+
+		/// @brief 輪郭を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭の色
+		/// @return 描画した物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self drawFrame(this Self&& self, double thickness = 1.0, const ColorF& color = Palette::White);
+
+		/// @brief センサーを除く部品の輪郭と、円の回転を示す半径線を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭と半径線の色
+		/// @remark 半径線は円の中心から物体の局所 X 軸の正方向に引きます。多角形の分割線は描きません。
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		const Self& drawWireframe(this const Self& self SIV3D_LIFETIMEBOUND, double thickness = 1.0, const ColorF& color = Palette::White);
+
+		/// @brief 輪郭と円の半径線を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭と半径線の色
+		/// @return 描画した物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self drawWireframe(this Self&& self, double thickness = 1.0, const ColorF& color = Palette::White);
+
+		/// @brief 円の半径線に別の色を指定して輪郭を描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭の色
+		/// @param radiusColor 円の中心から物体の局所 X 軸の正方向に引く線の色
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		const Self& drawWireframe(this const Self& self SIV3D_LIFETIMEBOUND, double thickness, const ColorF& color, const ColorF& radiusColor);
+
+		/// @brief 輪郭と円の半径線を別の色で描画します。
+		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
+		/// @param color 輪郭の色
+		/// @param radiusColor 半径線の色
+		/// @return 描画した物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self drawWireframe(this Self&& self, double thickness, const ColorF& color, const ColorF& radiusColor);
 
 	private:
 
@@ -1238,7 +1293,7 @@ namespace s3d
 		void setAwakeImpl(bool awake);
 		void setEnabledImpl(bool enabled);
 
-		void drawShapes(double thickness, const ColorF& color) const;
+		void drawShapes(double thickness, const ColorF& color, const ColorF* radiusColor) const;
 
 		std::shared_ptr<detail::P2WorldState> m_state;
 		P2BodyID m_id;

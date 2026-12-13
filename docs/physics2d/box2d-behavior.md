@@ -163,8 +163,19 @@ Distance では [自然長と制限の setter](https://github.com/erincatto/box2
 Distance は 0 Hz への変更後も速さ 0.0441 m/s、上限解除後は自然長の再設定なしで 10 m/s になった。
 Pivot / Slider / Wheel は引き続き `EnableSpring(false)` が必要。
 
+同梱版の cm 設定で、長さ 100 cm の Distance に 1 kg の物体を吊り、重力 980 cm/s²、60 Hz、4 分割で 1 秒進めた。
+固定長では 100.01 cm。モーター用に固定長を解除し、ばね 0 Hz・制限なし・目標速度 0・力の上限 0 にすると 592.04 cm まで落ちた。
+上限を 2,000 kg·cm/s² にすると 100.00 cm を保った。[距離ジョイントのテスト](../../Test/Test_Physics2DDistanceJoint.cpp)で、出力を設定する前に固定を解除しないことを確認する。
+
 ### 反力と破断判定
 
+- 同梱版で静的支点と 1 kg の箱の中心をつなぎ、無重力、60 Hz、4 分割で目標 10 rad/s、上限 3,000 kg·cm²/s² のモーターを 1 回更新した。
+  箱の回転を固定して更新し、さらに目標を −10 rad/s、上限を 10 に変更して更新しても、[Pivot](../../Siv3D/src/ThirdParty/box2d/src/revolute_joint.c) と
+  [Wheel](../../Siv3D/src/ThirdParty/box2d/src/wheel_joint.c) のモータートルクと反トルクは 3,000 のままだった。
+  両端とも回転できない間はモーターの計算が省かれ、前回の力積が残る。回転の固定を解除すると次の更新でトルクは −10、角速度は −0.0001 rad/s となった。
+  固定中にモーターを使わない場合は `disableMotor()` でその力積を消せる。
+  上流の `1b7aa84` では [Pivot](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/revolute_joint.c#L319-L334) の力積を新しい上限で制限するが、
+  [Wheel](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/wheel_joint.c#L277-L288) には同じ処理がない。どちらも回転固定を理由に力積を消す処理はない。
 - 3 Hz、減衰比 0.7 のばねで Pivot の目標を +0.5 rad、Slider を +0.5 m にした。
   最初の更新の速度変化から求めた平均は 22.05 N·m と 132.29 N。報告値は各 0、閾値 0.01 の通知も 0 件。
   [Pivot](https://github.com/erincatto/box2d/blob/v3.2.0/src/revolute_joint.c#L239-L243) と
