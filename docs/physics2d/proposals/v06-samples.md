@@ -8,7 +8,7 @@
 
 ## 優先順位
 
-1. **今の接触相手を調べる。** 接地、衝撃の演出、力積によるダメージを別々に扱う。取得コストと重複・休眠時の意味を決めてから全体列挙を加える。
+1. **ワールド全体の接触対と力積を調べる。** 個別の物体からの照会に加え、全体列挙での重複・休眠時の意味と取得コストを検討する。
 2. **部品ごとの反発閾値を検討する。** ピンボールのバンパーだけに効かせたい設定を、ワールド全体に広げずに実現できるかを調べる。
 
 ## チュートリアル
@@ -27,7 +27,7 @@
 | [69.11 初期状態](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/tutorial4/physics2d.md#L815-L844)・69.14 休眠 | 維持 | `setAngle`、`setVelocity`、`setAngularVelocity`、`setAwake` を生成に続けて書き、配列へ直接追加できる。 |
 | 69.12–13 力・力積 | 維持 | 重心への適用は同じ。押し続ける力は物理更新ごとに与え、単発の力積を描画フレーム内の更新回数だけ繰り返さない。 |
 | 69.15 重力 | 維持 | `setGravity` は休眠中の物体を自動で起こさない。旧例のように必要な物体を `setAwake(true)` で起こせる。 |
-| 69.16 接地 | 要補完 | 地面の `getContacts(dst)` から相手を得られる。A/B の順序と複数部品の重複を利用者が毎回処理している。 |
+| 69.16 接地 | 維持 | `ground.getContactBodyIDs()` で相手を 1 体ずつ取得する。特定の物体との接触なら `player.isTouching(ground)` で調べられる。 |
 | 69.17–18 支点・距離 | 維持 | `createDynamicRect(pivot, rect).setAngularDamping(1)` で支点と減衰を指定できる。ジョイント作成に `.setLimits(lower, upper)` を続けて上下限を有効にできる。 |
 | 69.19–20 スライダー・車輪 | 維持 | `setMotorSpeed` で上限と有効状態を保って速度だけ変えられる。`wheel.drawWireframe(2)` で回転も見える。 |
 | 69.21 掴んで動かす | 維持 | `createDragJoint` に周波数・減衰比・力の上限をまとめられる。`setTarget`、`getAnchorB`、`getTarget`、`reset` で操作可能。 |
@@ -62,9 +62,9 @@
 - **原点と材質**　[旧ピンボールの支点とバンパー](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/games.md#L1126-L1158)ではフリッパーの端を原点にし、特定の部品の反発閾値を 0.1 m/s にしている。
   世界座標の箱だけを渡すと原点は中央になる。閾値の換算値は 10 cm/s だが、ワールドに設定すると他の衝突にも効く。[単位の移行](box2d-3.md#v06x-からの単位の移行)も参照。
 - **継続接触**　地面の上に乗り続けていても開始通知は 1 回。物理更新がない描画フレームにも最後の更新結果を使う。
-  相手 ID の列挙は [Box2D の物体別照会](../../../Siv3D/src/ThirdParty/box2d/src/body.c)を 1 回行い、
-  [接触点の世界座標への変換](../../../Siv3D/src/Siv3D/Physics2D/P2Events.cpp)を省いて子形状間の重複を物体単位で除く案を評価する。
-  [正の隙間が残る接触](../box2d-behavior.md#接触と空間検索)もあるため、足元を支えているかの判定には法線や分離距離も必要になる。
+  固体の接触相手は物体・部品の `getContactBodyIDs(dst)` で得られる。センサーの検出結果は `getOverlaps(dst)` で別に取得する。
+  [正の隙間が残る接触](../box2d-behavior.md#接触と空間検索)もある。足元の支持判定では `getContacts(dst)` の
+  `contact.normalFrom(player.id())` で下向きの法線を選び、接触点の分離距離や相対速度も確認する。
 - **衝撃**　[旧リスナーの力積](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)と `hits()` の接近速度は次元が違う。
   [接触点の力積](../../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)には前の更新の結果が残ることもある。今の更新で解いた力積が必要な場合は、捕捉漏れ・重複・追加負荷を測ってから取得方法を決める。
 - **描画**　旧[円のワイヤーフレーム](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2Circle.cpp#L50-L56)と同様に `drawWireframe` は半径線を含む。`drawFrame` は外周だけを描く。

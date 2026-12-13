@@ -6492,7 +6492,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WorldCreate.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Wake.h">
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.h">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp">
@@ -9947,6 +9947,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Events.cpp">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Contact.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Motion.cpp">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClCompile>
@@ -9989,7 +9992,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Teleport.cpp">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Wake.c">
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.c">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2StepClock.cpp">

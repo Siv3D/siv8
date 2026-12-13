@@ -21,6 +21,8 @@
 
 namespace s3d
 {
+	class P2BodyRef;
+
 	namespace detail
 	{
 		struct P2WorldState;
@@ -180,6 +182,35 @@ namespace s3d
 		/// @param dst 検出した相手の情報で上書きする配列
 		/// @remark 子形状の組ごとに出力するため、同じ相手が複数回現れることがあります。センサー以外では空になります。
 		void getOverlaps(Array<P2ShapeInfo>& dst) const;
+
+		/// @brief この部品がほかの物体と接触しているかを調べます。
+		/// @return この部品での固体同士の接触が 1 つ以上あれば true。センサーでは常に false
+		/// @remark 接触の扱いは P2BodyRef::isTouching() と共通です。センサーの検出結果には getOverlaps() を使います。
+		[[nodiscard]]
+		bool isTouching() const;
+
+		/// @brief この部品が指定した物体と接触しているかを調べます。
+		/// @param other 相手の物体の ID
+		/// @return 相手と接触していれば true。所有する物体、別のワールドの ID、無効な ID では false
+		/// @see isTouching()
+		[[nodiscard]]
+		bool isTouching(P2BodyID other) const;
+
+		/// @brief `feet.isTouching(ground)` のように部品と物体の接触を調べます。
+		/// @param other 相手の物体
+		/// @return `isTouching(other.id())` と同じ結果
+		[[nodiscard]]
+		bool isTouching(const P2BodyRef& other) const;
+
+		/// @brief この部品に接触している相手の物体 ID を取得します。
+		/// @return 重複のない物体 ID の配列。順序は未規定です。センサーでは空になります。
+		/// @see isTouching()
+		[[nodiscard]]
+		Array<P2BodyID> getContactBodyIDs() const;
+
+		/// @brief この部品に接触している相手の物体 ID を出力します。
+		/// @param dst getContactBodyIDs() と同じ結果で上書きする配列
+		void getContactBodyIDs(Array<P2BodyID>& dst) const;
 
 		/// @brief 部品の接触を出力します。
 		/// @param dst 子形状ごとの接触情報で上書きする配列

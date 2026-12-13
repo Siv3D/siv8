@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include "P2Wake.h"
+# include "P2Box2D.h"
 
 // Box2D 3.2's public world queries discard shapes with zero category or mask,
 // even when a positive collision group overrides both. Keep the private tree
@@ -101,10 +101,75 @@ size_t s3d_P2CollectWakeTargets(b2WorldId worldId, b2BodyId bodyId, b2BodyId* ta
 	return query.count;
 }
 
+static bool MatchesPart(b2World* world, const s3d_P2PartFilter* part, const b2Contact* contact, int edge)
+{
+	const int childIndex = (edge == 0 ? contact->shapeIdA : contact->shapeIdB);
+	if (childIndex == part->first.index1 - 1)
+	{
+		return true;
+	}
+	if (part->samePart == NULL)
+	{
+		return false;
+	}
+
+	const b2Shape* child = b2Array_Get(world->shapes, childIndex);
+	const b2ShapeId childId = { childIndex + 1, part->first.world0, child->generation };
+	return part->samePart(childId, part->index, part->world);
+}
+
+// Match b2Body_GetContactData without fetching solver sets, manifolds or the other body's shapes.
+int s3d_P2GetContactBodies(b2BodyId bodyId, const s3d_P2PartFilter* part, b2BodyId otherId, b2BodyId* dst, int capacity)
+{
+	b2World* world = b2GetWorldLocked(bodyId.world0);
+	if (world == NULL)
+	{
+		return 0;
+	}
+
+	const b2Body* body = b2GetBodyFullId(world, bodyId);
+	const b2Body* other = B2_IS_NULL(otherId) ? NULL : b2GetBodyFullId(world, otherId);
+	// A floor may have far more contacts than the object being tested against it.
+	const bool reverse = (dst == NULL && other != NULL && other->contactCount < body->contactCount);
+	const b2Body* source = reverse ? other : body;
+	const b2Body* target = reverse ? body : other;
+	int count = 0;
+	int key = source->headContactKey;
+	while (key != B2_NULL_INDEX && count < capacity)
+	{
+		const b2Contact* contact = b2Array_Get(world->contacts, key >> 1);
+		const int edge = (key & 1);
+		key = contact->edges[edge].nextKey;
+		if ((contact->flags & b2_contactTouchingFlag) == 0)
+		{
+			continue;
+		}
+
+		const int partner = contact->edges[edge ^ 1].bodyId;
+		if (target != NULL && partner != target->id)
+		{
+			continue;
+		}
+		// Part selection always belongs to the original body, even on a reversed walk.
+		if (part != NULL && !MatchesPart(world, part, contact, reverse ? (edge ^ 1) : edge))
+		{
+			continue;
+		}
+		if (dst == NULL)
+		{
+			return 1;
+		}
+
+		dst[count++] = b2MakeBodyId(world, partner);
+	}
+	return count;
+}
+
 // Box2D 3.2 skips material mixing when reusing a contact manifold. Invalidate
 // just the edited shape's cached poses, preserving its contacts and event IDs.
-void s3d_P2RefreshSurfaceContacts(b2ShapeId shapeId, s3d_P2SamePart samePart, const void* context)
+void s3d_P2RefreshSurfaceContacts(const s3d_P2PartFilter* part)
 {
+	const b2ShapeId shapeId = part->first;
 	b2World* world = b2GetWorld(shapeId.world0);
 	const int index = (shapeId.index1 - 1);
 	const b2Shape* shape = b2Array_Get(world->shapes, index);
@@ -126,19 +191,9 @@ void s3d_P2RefreshSurfaceContacts(b2ShapeId shapeId, s3d_P2SamePart samePart, co
 			continue;
 		}
 
-		const int childIndex = (edge == 0 ? contact->shapeIdA : contact->shapeIdB);
-		if (childIndex != index)
+		if (!MatchesPart(world, part, contact, edge))
 		{
-			if (samePart == NULL)
-			{
-				continue;
-			}
-			const b2Shape* child = b2Array_Get(world->shapes, childIndex);
-			const b2ShapeId childId = { childIndex + 1, shapeId.world0, child->generation };
-			if (!samePart(childId, context))
-			{
-				continue;
-			}
+			continue;
 		}
 
 		// Waking moves contact simulations from the sleeping set to the graph.

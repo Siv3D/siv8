@@ -69,14 +69,17 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
     only the `b2GetRevoluteJointTorque` calculation. Include the spring impulse
     without changing the joint definition or solver. This does not fix
     [threshold events](../physics2d/box2d-behavior.md#反力と破断判定).
-- [P2Wake.c](../../Siv3D/src/Siv3D/Physics2D/P2Wake.c) is the only engine
+- [P2Box2D.c](../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c) is the only engine
   translation unit that includes private Box2D headers. Match its C flags to
   the vendored sources. On upgrades, verify unfiltered dynamic tree traversal
   for positive groups with zero masks and review contact transfer on waking
-  and the `b2_simRelativeTransformValid` cache flag. Run
+  and the `b2_simRelativeTransformValid` cache flag. For contact partner queries,
+  check that the touching flag and the correspondence between contact edges
+  and shape A/B still agree with `b2Body_GetContactData`. Run
   [teleport](../../Test/Test_Physics2DTeleport.cpp) and
-  [surface](../../Test/Test_Physics2DSurface.cpp) tests before relying on
-  those internals. Prefer public operations if the new version covers both cases.
+  [surface](../../Test/Test_Physics2DSurface.cpp) tests as well as
+  [contact queries](../../Test/Test_Physics2DContact.cpp) before relying on
+  those internals. Prefer public operations when equivalent ones become available.
 - Keep `-ffp-contract=off` for Clang and `/fp:precise` for MSVC. On MSVC x64,
   compile only `contact_solver_w8.c` with `/arch:AVX2`. The same binary must run
   on SSE2-only x64. Xcode excludes this empty translation unit on arm64 only.

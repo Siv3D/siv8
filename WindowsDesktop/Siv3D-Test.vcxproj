@@ -202,6 +202,7 @@
     <ClCompile Include="..\Test\Test_Physics2DDebugDraw.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DGeometry.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DID.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DContact.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DShape.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DPolygon.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DParts.cpp" />

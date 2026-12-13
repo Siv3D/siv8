@@ -1,0 +1,180 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "P2WorldDetail.hpp"
+
+namespace s3d
+{
+	s3d_P2PartFilter detail::P2WorldDetail::partFilter(const P2ShapeID id, const P2ShapeSlot& slot) const noexcept
+	{
+		s3d_P2PartFilter filter{ slot.handle, P2IDAccess::Index(id), this, nullptr };
+		if (1 < children(slot).size())
+		{
+			filter.samePart = [](const b2ShapeId child, const uint32 index, const void* context) noexcept
+			{
+				const auto& lookup = static_cast<const P2WorldDetail*>(context)->shapeIndices;
+				const auto it = lookup.find(b2StoreShapeId(child));
+				return ((it != lookup.end()) && (it->second.index == index));
+			};
+		}
+		return filter;
+	}
+
+	namespace
+	{
+		struct ContactQuery
+		{
+			detail::P2WorldDetail& world;
+			b2BodyId body{};
+			s3d_P2PartFilter part{};
+
+			ContactQuery(detail::P2WorldDetail& w, const P2BodyID id)
+				: world{ w }
+				, body{ w.native(id) } {}
+
+			ContactQuery(detail::P2WorldDetail& w, const P2ShapeID id)
+				: world{ w }
+			{
+				const auto& slot = w.part(id);
+				if (slot.isSensor)
+				{
+					return;
+				}
+
+				const auto& owner = w.bodies.data[detail::P2IDAccess::Index(slot.ownerKey)];
+				body = owner.handle;
+				if (owner.first != owner.last)
+				{
+					part = w.partFilter(id, slot);
+				}
+			}
+
+			[[nodiscard]]
+			const s3d_P2PartFilter* filter() const noexcept
+			{
+				return (B2_IS_NULL(part.first) ? nullptr : &part);
+			}
+
+			[[nodiscard]]
+			bool isTouching(const P2BodyID* const other = nullptr) const noexcept
+			{
+				if (B2_IS_NULL(body))
+				{
+					return false;
+				}
+
+				b2BodyId target{};
+				if (other)
+				{
+					if (not world.valid(*other))
+					{
+						return false;
+					}
+					target = world.bodies.data[detail::P2IDAccess::Index(*other)].handle;
+				}
+				return (s3d_P2GetContactBodies(body, filter(), target, nullptr, 1) != 0);
+			}
+
+			void getContactBodyIDs(Array<P2BodyID>& dst) const
+			{
+				dst.clear();
+				const int32 capacity = B2_IS_NULL(body) ? 0 : b2Body_GetContactCapacity(body);
+				if (capacity == 0)
+				{
+					return;
+				}
+
+				auto& buffer = world.bodyScratch;
+				if (buffer.size() < static_cast<size_t>(capacity))
+				{
+					buffer.resize(static_cast<size_t>(capacity));
+				}
+				const int32 count = s3d_P2GetContactBodies(body, filter(), b2_nullBodyId, buffer.data(), capacity);
+				if (count == 1)
+				{
+					dst.push_back(world.bodyID(buffer[0]));
+					return;
+				}
+
+				// Reserve before marking. No callbacks or allocations can interrupt the marks and their cleanup.
+				dst.reserve(std::min(static_cast<size_t>(count), world.bodyKeys.size()));
+				for (int32 i = 0; i < count; ++i)
+				{
+					const auto id = world.bodyID(buffer[i]);
+					auto& slot = world.bodies.data[detail::P2IDAccess::Index(id)];
+					if (not slot.contactListed)
+					{
+						slot.contactListed = true;
+						dst.push_back(id);
+					}
+				}
+				for (const auto id : dst)
+				{
+					world.bodies.data[detail::P2IDAccess::Index(id)].contactListed = false;
+				}
+			}
+		};
+	}
+
+	bool P2BodyRef::isTouching() const
+	{
+		return ContactQuery{ world(), m_id }.isTouching();
+	}
+
+	bool P2BodyRef::isTouching(const P2BodyID other) const
+	{
+		return ContactQuery{ world(), m_id }.isTouching(&other);
+	}
+
+	bool P2BodyRef::isTouching(const P2BodyRef& other) const
+	{
+		return isTouching(other.m_id);
+	}
+
+	Array<P2BodyID> P2BodyRef::getContactBodyIDs() const
+	{
+		Array<P2BodyID> result;
+		getContactBodyIDs(result);
+		return result;
+	}
+
+	void P2BodyRef::getContactBodyIDs(Array<P2BodyID>& dst) const
+	{
+		ContactQuery{ world(), m_id }.getContactBodyIDs(dst);
+	}
+
+	bool P2Shape::isTouching() const
+	{
+		return ContactQuery{ world(), m_id }.isTouching();
+	}
+
+	bool P2Shape::isTouching(const P2BodyID other) const
+	{
+		return ContactQuery{ world(), m_id }.isTouching(&other);
+	}
+
+	bool P2Shape::isTouching(const P2BodyRef& other) const
+	{
+		return isTouching(other.id());
+	}
+
+	Array<P2BodyID> P2Shape::getContactBodyIDs() const
+	{
+		Array<P2BodyID> result;
+		getContactBodyIDs(result);
+		return result;
+	}
+
+	void P2Shape::getContactBodyIDs(Array<P2BodyID>& dst) const
+	{
+		ContactQuery{ world(), m_id }.getContactBodyIDs(dst);
+	}
+}

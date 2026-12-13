@@ -199,7 +199,7 @@ while (System::Update())
   `enableContactRecycling = false`、その固体部品には `enablePreSolveEvents = true` を設定する。追加部品にも引き継ぐ。
   判定に使う状態を変えたら対象を起こす。
 - [コンベアの速度変更](../box2d-behavior.md#休眠と移動床)など `P2Shape::setSurface` による編集は
-  [対象部品の接触だけ次回再計算する](../../../Siv3D/src/Siv3D/Physics2D/P2Wake.c)。
+  [対象部品の接触だけ次回再計算する](../../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c)。
   休眠解除だけでは既存の接触の材質が更新されず、フィルターの付け直しは接触 ID や通知を変えてしまう。
   対象を限定すれば、生成時からの再利用禁止やワールド全体の再利用距離の変更を避けられる。
 - [計算中のフック](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/types.h#L1267-L1304) はワーカー上で並行実行され得る。
@@ -233,6 +233,8 @@ while (System::Update())
 | 知りたいこと | 経路 | 注意点 |
 |---|---|---|
 | 今回何が変わったか | `step()` のイベント | Begin に接触面は含まれない。End は物体破棄やフィルター変更でも発生 |
+| 固体同士が接触中か | `player.isTouching(ground)`、`feet.isTouching()` | センサーや衝突応答を拒否した対は含まない。予測接触や休眠中の接触は含む |
+| ある物体や部品に接触中の相手 | `ground.getContactBodyIDs(dst)`、`belt.getContactBodyIDs()` | 複数の子形状が接触しても同じ物体は 1 件。通知の設定は不要 |
 | 前回の更新で足元を支えたか | `body.getContacts(dst)`、部品単位の同名操作 | 法線の向き・分離距離・相対速度を確認。再利用や休眠で接触が残る。編集直後の再判定は行わない |
 | 直前にセンサーが何を検出したか | `sensor.getOverlaps(dst)` | [検出結果](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/box2d.h#L892-L900)には高速通過済み・破棄済みの相手も含まれ得る |
 | 今の位置で何に重なるか | `world.overlapShape(...)` | 現在の空間索引と形状を使う。最後の更新後に編集した状態も照会できる |
@@ -251,6 +253,12 @@ End 後にも有効な接触や[正の隙間を持つ接触点](../box2d-behavio
 更新後の点は重心とアンカーから復元し、基準の異なる PreSolve の生アンカーは公開しない。
 `normalImpulse` とウォームスタート・サブステップ・反発込みの `totalNormalImpulse` を区別する。
 休眠中の保持値を新たな衝撃として数えず、Hit 無効時の `normalVelocity` に依存しない。
+
+相手だけの[照会](../../../Siv3D/src/Siv3D/Physics2D/P2Contact.cpp)では、接触面のコピーと座標変換を避けるため、
+既に表面の更新で使う [Box2D の接触リスト](../../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c)を読む。
+特定の相手との判定は候補の少ない側から始める。逆向きに辿っても部品の指定は元の照会側に適用する。
+相手の重複除去に使う一時的な印は、同じワールドの直列利用と、印を付けてから消すまでに
+追加の確保や利用者コードの呼び出しがないことを前提とする。判定関数内では照会せず、引数の `otherBody(id)` を使う。
 
 ## 単位・形状・検索
 
@@ -314,7 +322,7 @@ for (int32 i = 0; i < 120; ++i)
   `setAngle` は物体の原点を保つため、重心がずれた物体では重心の世界座標が変わる。
   [静的な床の移設](../box2d-behavior.md#休眠と移動床)では新しい位置でも休眠中の動的物体を局所検索し、
   列挙後に起こす。公開の空間検索では category や mask が 0 の形状を見落とすため、
-  [内部の動的ツリー](../../../Siv3D/src/Siv3D/Physics2D/P2Wake.c)から候補を得て正の group を含む物理フィルターを適用する。
+  [内部の動的ツリー](../../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c)から候補を得て正の group を含む物理フィルターを適用する。
   利用者の判定関数は次の更新まで呼ばないので、拒否される相手が起きることはある。
   動的・運動学的物体は次の更新で接触相手を起こせる。初期配置や通常の更新には周辺検索を加えない。
 - 移動床は運動学的物体を使い、`setTargetTransform` で指定した目標を保持する。変更時に起こし、追従中の ID だけを集め、

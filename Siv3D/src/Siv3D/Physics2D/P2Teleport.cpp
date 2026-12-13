@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "P2WorldDetail.hpp"
-# include "P2Wake.h"
+# include "P2Box2D.h"
 
 namespace s3d::detail
 {
@@ -22,16 +22,16 @@ namespace s3d::detail
 
 		// Never wake bodies or allocate from the tree callback. Repeat only
 		// when the destination has more sleeping neighbours than seen so far.
-		const size_t count = s3d_P2CollectWakeTargets(handle, body, wakeScratch.data(), wakeScratch.size());
-		if (wakeScratch.size() < count)
+		const size_t count = s3d_P2CollectWakeTargets(handle, body, bodyScratch.data(), bodyScratch.size());
+		if (bodyScratch.size() < count)
 		{
-			wakeScratch.resize(count);
-			s3d_P2CollectWakeTargets(handle, body, wakeScratch.data(), count);
+			bodyScratch.resize(count);
+			s3d_P2CollectWakeTargets(handle, body, bodyScratch.data(), count);
 		}
 
 		for (size_t i = 0; i < count; ++i)
 		{
-			b2Body_SetAwake(wakeScratch[i], true);
+			b2Body_SetAwake(bodyScratch[i], true);
 		}
 	}
 }

@@ -11,7 +11,8 @@ shapes and drawing coordinates share the same scale without a camera transform.
 ## Run
 
 1. Use the program below as `Main.cpp` in a separate Siv3D application.
-2. Wait for the player to settle on the upper platform, then press **Down**.
+2. Wait for the player to settle on the upper platform. Watch its outline and
+   the belt count as you press **Down** and let it land on the lower platform.
    Press **R** to reset the player. Try dropping again while still in the air.
 3. Left-click above a platform and then near the left or right edge of the window.
    Press **P** above the lower platform to drop a hollow frame. When it settles,
@@ -32,8 +33,12 @@ shapes and drawing coordinates share the same scale without a camera transform.
 
 ## Expected results
 
-- The player falls through only the upper platform and lands on the lower one,
-  even after going to sleep. Strong impacts briefly draw an expanding ring.
+- The player's outline turns aquamarine on contact with the upper platform and
+  stays that color during sleep. **Down** lets it fall through that platform
+  and restores the gold outline. Strong impacts briefly draw an expanding ring.
+- The belt count rises from zero to one when the player lands below. Each body
+  touching the belt counts once, even if several parts touch it. A ball touching
+  only the ramp leaves the count unchanged.
 - A ball appears under the cursor. Its hue comes from `body.localID()` and stays
   the same as the array grows or shrinks. A white outline marks the first part
   of the newest object. A dark blue radius shows the selected ball rolling.
@@ -120,6 +125,7 @@ void Main()
     P2DragJoint drag;
     constexpr P2QueryFilter preview{ .category = 4, .mask = (1 | 4), .target = P2QueryTarget::Solids };
     Array<P2ShapeInfo> overlaps;
+    Array<P2BodyID> beltContacts;
     struct Impact
     {
         Vec2 point;
@@ -254,7 +260,7 @@ void Main()
             }
         }
         if (drag) { drag.draw(2, Palette::Gold); }
-        player.draw(Palette::Orange).drawFrame(2, Palette::Gold);
+        player.draw(Palette::Orange).drawFrame(2, player.isTouching(upper) ? Palette::Aquamarine : Palette::Gold);
         if (debug)
         {
             world.drawDebug({ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true, .drawCenters = true });
@@ -286,6 +292,8 @@ void Main()
         font(U"J pendulum    Space motor    V reverse    Shift+drag    Bodies  ", world.numBodies(),
              U"    Joints  ", world.numJoints()).draw(20, 69);
         if (part) { font(U"Selected part  ", selected).draw(20, 96); }
+        belt.getContactBodyIDs(beltContacts);
+        font(U"Bodies touching belt  ", beltContacts.size()).draw(420, 96);
     }
 }
 ```

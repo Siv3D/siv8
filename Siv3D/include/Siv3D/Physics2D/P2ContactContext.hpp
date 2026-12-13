@@ -33,6 +33,13 @@ namespace s3d
 		/// @return 指定した組なら true
 		[[nodiscard]]
 		bool isPair(P2BodyID first, P2BodyID second) const noexcept;
+
+		/// @brief 指定した物体から見た相手の物体 ID を返します。
+		/// @param body A または B の物体 ID
+		/// @return もう一方の物体 ID。どちらの物体でもない場合は `P2BodyID{}`
+		/// @remark 終了通知でも `event.otherBody(player.id())` で破棄済みの相手の ID を取得できます。
+		[[nodiscard]]
+		P2BodyID otherBody(P2BodyID body) const noexcept;
 	};
 
 	/// @brief 接触する形状の対と法線

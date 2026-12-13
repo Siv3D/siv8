@@ -42,6 +42,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 - [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)・[ID のテスト](../../Test/Test_Physics2DID.cpp)
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
 - [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)
+- [接触・センサー・検索の選び分け](proposals/box2d-3.md#接触センサー検索の選び分け) / [接触相手のテスト](../../Test/Test_Physics2DContact.cpp)
 - [移動と休眠](proposals/box2d-3.md#瞬間移動と目標追従) / [目標追従](../../Test/Test_Physics2DMotion.cpp)・[瞬間移動](../../Test/Test_Physics2DTeleport.cpp)・[材質変更](../../Test/Test_Physics2DSurface.cpp)のテスト
 - [空間検索](../../Test/Test_Physics2DQuery.cpp)・[点選択とキャスト](../../Test/Test_Physics2DCast.cpp)のテスト
 - [形状と材質](proposals/box2d-3.md#形状と材質) / [複合物体](../../Test/Test_Physics2DGeometry.cpp)・[折れ線](../../Test/Test_Physics2DChain.cpp)のテスト
@@ -261,13 +262,29 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、単精度、1 
 - **接触詳細**。上表の 100 列で `getContacts(dst)` の配列を再利用した。最上段 100 体だけの 100 件と、
   全 1,000 体で両側から数えた 1,900 件を比較。照会だけで直接 1.54 / 14.31 µs、
   Siv3D 6.40 / 61.82 µs。`P2Contact` は ID、タグ、世界座標での点と力積などを含み、
-  この環境で 264 B（`b2ContactData` は 132 B）。詳細は必要な物体や接触に限って読む。
+  計測時は 264 B。12 B の型付き ID に移行後は 240 B（`b2ContactData` は 132 B）。詳細は必要な物体や接触に限って読む。
 - **一斉に出入りする場合**。静的な床と箱 1,000 個の最初の接触と全破棄直後の更新だけを計時。
   16 回予熱、各試行 60 回。全件購読時は直接 259.6 / 0.14 µs、Siv3D 271.1 / 16.9 µs。
   購読なしでも破棄後の更新は Siv3D で 8.3 µs。破棄済み ID の対応は End を変換した後に解放する。
 - **生成と破棄**。非接触の箱 1,000 個を同じ世界で繰り返し生成・破棄。16 回予熱、各試行 80 回。
   1 組あたり直接 391 µs、Siv3D 455 µs。間に更新を 1 回入れると 451 / 515 µs。
   後者では予熱後も両方で Box2D が 1 組に 1,000 回確保し、Siv3D 側の追加確保は 0 回だった。
+
+### 接触相手の照会
+
+macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、休眠無効。
+静的な床の上に 80 cm 間隔で 256 体を置く。各物体には半径 10 cm の円を 1 個または中心間隔 30 cm で 2 個付ける。
+10 回更新した後に同じ状態を照会し、物理更新の時間は含めない。実行順を入れ替えながら 2 回予熱し、
+13 バッチの中央値を 7 試行で比較した。配列は再利用し、相手の ID の集合が一致することを確認した。
+
+| 操作 | `getContacts(dst)` から相手を抽出 | 相手だけを照会 |
+|---|---:|---:|
+| 円 1 個の物体が床に接触中か | 28.9 ns | `isTouching(floor)` で 7.1 ns |
+| 床から 512 接触の相手を重複なく列挙 | ソートで 16.5 µs、ハッシュ集合で 15.7 µs | `getContactBodyIDs(dst)` で 2.1 µs |
+
+特定の相手との判定は 1 バッチ 32,768 回、列挙は 192 回。逆向きの `floor.isTouching(player)` も 7.1 ns。
+1 / 4 / 64 / 256 体で円 1 / 2 個の各条件を測ると、新しい 2 経路では予熱後 100 回の反復中に
+`operator new` の呼び出しはなかった。単一接触の列挙では値を返す版が 36 ns、配列再利用版が 12 ns だった。
 
 ### 目標追従と空間検索
 

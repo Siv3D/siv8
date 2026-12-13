@@ -15,6 +15,7 @@
 # include <Siv3D/Error.hpp>
 # include <cmath>
 # include "P2Slots.hpp"
+# include "P2Box2D.h"
 
 // Match the C library's assert configuration without changing Siv3D's inline definitions.
 # if SIV3D_BUILD(RELEASE) && !defined(NDEBUG)
@@ -45,6 +46,7 @@ namespace s3d::detail
 		uint32 firstJoint = P2End;
 		bool useContactRule = false;
 		bool dragAnchor = false;
+		bool contactListed = false;
 	};
 
 	// Index links stay valid when arrays grow. Removing either body only visits its own joints.
@@ -217,7 +219,7 @@ namespace s3d::detail
 		Array<P2HitEvent> hits;
 		Array<b2ContactData> contactScratch;
 		Array<b2ShapeId> overlapScratch;
-		Array<b2BodyId> wakeScratch;
+		Array<b2BodyId> bodyScratch;
 
 		[[nodiscard]]
 		bool valid(const P2BodyID id) const noexcept
@@ -327,6 +329,8 @@ namespace s3d::detail
 		P2BodyID bodyID(b2BodyId id) const noexcept;
 		[[nodiscard]]
 		P2ShapeInfo info(b2ShapeId id) const noexcept;
+		[[nodiscard]]
+		s3d_P2PartFilter partFilter(P2ShapeID id, const P2ShapeSlot& slot) const noexcept;
 
 		P2BodyID create(const P2BodyDef& body, P2Geometry&& geometry, const P2ShapeDef& shape);
 		P2BodyID create(const P2BodyDef& body, std::span<const P2PartPlan> parts, bool dragAnchor = false);

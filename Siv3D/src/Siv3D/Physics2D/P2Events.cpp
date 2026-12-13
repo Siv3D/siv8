@@ -304,6 +304,16 @@ namespace s3d
 			|| ((a.body == second) && (b.body == first)));
 	}
 
+	P2BodyID P2FilterContext::otherBody(const P2BodyID body) const noexcept
+	{
+		if (a.body == body)
+		{
+			return b.body;
+		}
+
+		return (b.body == body) ? a.body : P2BodyID{};
+	}
+
 	Vec2 P2ContactPair::normalFrom(const P2BodyID body) const noexcept
 	{
 		if (a.body == body)

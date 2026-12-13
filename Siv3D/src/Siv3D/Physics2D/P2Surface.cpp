@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "P2WorldDetail.hpp"
-# include "P2Wake.h"
+# include "P2Box2D.h"
 
 namespace s3d
 {
@@ -56,11 +56,7 @@ namespace s3d
 		}
 
 		// Walk the body's contacts once, even on terrain with many children.
-		constexpr s3d_P2SamePart samePart = [](const b2ShapeId child, const void* context) noexcept
-		{
-			const auto& part = *static_cast<const P2Shape*>(context);
-			return (part.m_state->world->info(child).shape == part.m_id);
-		};
-		s3d_P2RefreshSurfaceContacts(slot.handle, ((children.size() == 1) ? nullptr : samePart), this);
+		const auto filter = w.partFilter(m_id, slot);
+		s3d_P2RefreshSurfaceContacts(&filter);
 	}
 }

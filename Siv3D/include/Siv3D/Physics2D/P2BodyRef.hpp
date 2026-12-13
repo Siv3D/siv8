@@ -1201,6 +1201,38 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief ほかの物体と接触しているかを調べます。
+		/// @return 固体同士の接触が 1 つ以上あれば true
+		/// @remark 接触の照会には通知の設定は不要です。休眠中の接触や、わずかな隙間のある予測接触も含みます。
+		/// 瞬間移動直後は次の物理更新まで以前の接触が残ることがあります。センサーの検出結果は P2Shape::getOverlaps() で取得します。
+		/// @remark 足元を支えているかを詳しく調べるには getContacts() で法線の向きや接触点の分離距離を確認します。
+		[[nodiscard]]
+		bool isTouching() const;
+
+		/// @brief 指定した物体と接触しているかを調べます。
+		/// @param other 相手の物体の ID
+		/// @return 相手と接触していれば true。自身、別のワールドの ID、無効な ID では false
+		/// @see isTouching()
+		[[nodiscard]]
+		bool isTouching(P2BodyID other) const;
+
+		/// @brief `player.isTouching(ground)` のように物体同士の接触を調べます。
+		/// @param other 相手の物体
+		/// @return `isTouching(other.id())` と同じ結果
+		[[nodiscard]]
+		bool isTouching(const P2BodyRef& other) const;
+
+		/// @brief 接触している相手の物体 ID を取得します。
+		/// @return 重複のない物体 ID の配列。順序は未規定です。
+		/// @remark `for (const auto id : ground.getContactBodyIDs())` のように、複数の部品で接触している物体も 1 回ずつ処理できます。
+		/// @see isTouching()
+		[[nodiscard]]
+		Array<P2BodyID> getContactBodyIDs() const;
+
+		/// @brief 接触している相手の物体 ID を出力します。
+		/// @param dst getContactBodyIDs() と同じ結果で上書きする配列
+		void getContactBodyIDs(Array<P2BodyID>& dst) const;
+
 		/// @brief 物体の接触を出力します。通知を有効にしていない部品も含みます。
 		/// @param dst 子形状ごとの接触情報で上書きする配列
 		void getContacts(Array<P2Contact>& dst) const;

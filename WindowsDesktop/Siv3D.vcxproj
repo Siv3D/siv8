@@ -339,7 +339,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WeldJoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2World.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WorldCreate.ipp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Wake.h" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.h" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Slots.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2ChainData.hpp" />
@@ -2047,6 +2047,10 @@
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Contact.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Motion.cpp">
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
@@ -2103,7 +2107,7 @@
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Wake.c">
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.c">
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;..\Siv3D\src\ThirdParty\box2d\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
