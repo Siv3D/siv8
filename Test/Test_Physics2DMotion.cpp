@@ -71,7 +71,7 @@ TEST_CASE("Physics2DMotion.motion_settings_during_a_query")
 {
 	P2World world;
 	const Circle area{ 0, 0, 50 };
-	auto body = world.createDynamic(area);
+	auto body = world.createDynamicCircle(area);
 	bool visited = false;
 	world.forEachOverlap(area, [&](const P2ShapeInfo&)
 	{
@@ -163,7 +163,7 @@ TEST_CASE("Physics2DMotion.wakes_when_the_target_or_rotation_lock_changes")
 TEST_CASE("Physics2DMotion.cancelling_clears_both_target_velocities")
 {
 	P2World world;
-	auto mover = world.createKinematic(Circle{ 0, 0, 50 });
+	auto mover = world.createKinematicCircle(Circle{ 0, 0, 50 });
 	mover.setTargetTransform({ 1200, 0 }, 90_deg);
 	world.step();
 	REQUIRE(mover.getVelocity().x > 0);
@@ -217,14 +217,14 @@ TEST_CASE("Physics2DMotion.cancelling_clears_both_target_velocities")
 TEST_CASE("Physics2DMotion.removing_a_target_and_reusing_the_body_slot")
 {
 	P2World world;
-	auto first = world.createKinematic(Circle{ 0, 0, 50 });
-	auto second = world.createKinematic(Circle{ 400, 0, 50 });
+	auto first = world.createKinematicCircle(Circle{ 0, 0, 50 });
+	auto second = world.createKinematicCircle(Circle{ 400, 0, 50 });
 	first.setTargetTransform({ 100, 0 }, 0);
 	second.setTargetTransform({ 500, 0 }, 0);
 	auto view = world.findBody(first.id());
 	REQUIRE(view);
 	first.reset();
-	auto replacement = world.createKinematic(Circle{ 200, 0, 50 });
+	auto replacement = world.createKinematicCircle(Circle{ 200, 0, 50 });
 	CHECK_FALSE(replacement.hasTarget());
 	CHECK_THROWS_AS(view->setTargetTransform({ 700, 0 }, 0), Error);
 	second.setTargetTransform({ 600, 0 }, 0);
@@ -239,8 +239,8 @@ TEST_CASE("Physics2DMotion.removing_a_target_and_reusing_the_body_slot")
 TEST_CASE("Physics2DMotion.rejects_nonkinematic_and_disabled_bodies")
 {
 	P2World world;
-	auto floor = world.createStatic(RectF{ 0, 0, 100, 100 });
-	auto ball = world.createDynamic(Circle{ 0, 300, 50 });
+	auto floor = world.createStaticRect(RectF{ 0, 0, 100, 100 });
+	auto ball = world.createDynamicCircle(Circle{ 0, 300, 50 });
 	auto disabled = world.createBody({ .type = P2Kinematic, .isEnabled = false }, Circle{ 100, 100, 50 });
 	CHECK_THROWS_AS(floor.setTargetTransform({ 100, 200 }, 0), Error);
 	CHECK_THROWS_AS(ball.setTargetTransform({ 100, 200 }, 0), Error);

@@ -85,7 +85,7 @@ TEST_CASE("Physics2DGeometry.anchors_and_failed_batches")
 TEST_CASE("Physics2DGeometry.capsule_endpoints_and_zero_axis")
 {
 	P2World world;
-	auto capsule = world.createDynamic(P2Capsule{ Line{ 100, 200, 300, 200 }, 50 }, { .density = 2 });
+	auto capsule = world.createDynamicCapsule(P2Capsule{ Line{ 100, 200, 300, 200 }, 50 }, { .density = 2 });
 	CHECK(capsule.getPos() == Vec2(200, 200));
 	CHECK(capsule.getMass() == Test::Approx((2.0 + Math::Pi * 0.25) * 2));
 	CHECK(world.overlapPoint({ 55, 200 }).size() == 1);
@@ -93,7 +93,7 @@ TEST_CASE("Physics2DGeometry.capsule_endpoints_and_zero_axis")
 	capsule.setTransform({ 0, 0 }, 90_deg);
 	CHECK(world.overlapPoint({ 0, 140 }).size() == 1);
 	CHECK(world.overlapPoint({ 100, 0 }).isEmpty());
-	const auto circle = world.createDynamic(P2Capsule{ Line{ 300, 400, 300, 400 }, 100 });
+	const auto circle = world.createDynamicCapsule(P2Capsule{ Line{ 300, 400, 300, 400 }, 100 });
 	CHECK(circle.getMass() == Test::Approx(Math::Pi));
 	CHECK(circle.getInertia() == Test::Approx(Math::Pi * 5000));
 	CHECK_THROWS_AS(capsule.addShape(P2Capsule{ Line{ 0, 0, 100, 100 }, 0 }), Error);
@@ -106,7 +106,7 @@ TEST_CASE("Physics2DGeometry.rounded_extents_and_limits")
 	for (const double radius : { 0.0, 25.0, 50.0, 100.0, 150.0 })
 	{
 		CAPTURE(radius);
-		auto rect = world.createDynamic(RoundRect{ 100, 200, 400, 200, radius });
+		auto rect = world.createDynamicRoundRect(RoundRect{ 100, 200, 400, 200, radius });
 		CHECK(rect.getPos() == Vec2(300, 300));
 		CHECK(rect.shape().numChildren() == 1);
 		CHECK(world.overlapPoint({ 101, 201 }).isEmpty() == (0 < radius));
@@ -123,26 +123,26 @@ TEST_CASE("Physics2DGeometry.rounded_extents_and_limits")
 			CHECK(rect.getMass() == Test::Approx(8));
 		}
 	}
-	const auto disk = world.createDynamic(RoundRect{ 100, 200, 200, 200, 100 });
+	const auto disk = world.createDynamicRoundRect(RoundRect{ 100, 200, 200, 200, 100 });
 	CHECK(disk.getMass() == Test::Approx(Math::Pi));
 	CHECK(disk.getPos() == Vec2(200, 300));
-	CHECK_THROWS_AS((void)world.createDynamic(RoundRect{ 0, 0, 200.4, 200, 100 }), Error);
-	CHECK_THROWS_AS((void)world.createStatic(RoundRect{ 0, 0, 100, 0, 100 }), Error);
+	CHECK_THROWS_AS((void)world.createDynamicRoundRect(RoundRect{ 0, 0, 200.4, 200, 100 }), Error);
+	CHECK_THROWS_AS((void)world.createStaticRoundRect(RoundRect{ 0, 0, 100, 0, 100 }), Error);
 }
 
 TEST_CASE("Physics2DGeometry.triangle_and_reflex_quad")
 {
 	P2World world;
-	const auto triangle = world.createDynamic(Triangle{ { 0, 0 }, { 0, 300 }, { 300, 0 } });
+	const auto triangle = world.createDynamicTriangle(Triangle{ { 0, 0 }, { 0, 300 }, { 300, 0 } });
 	CHECK(triangle.getMass() == Test::Approx(4.5));
 	CHECK(triangle.getPos() == Vec2(100, 100));
-	const auto box = world.createKinematic(Quad{ { 400, 0 }, { 400, 200 }, { 600, 200 }, { 600, 0 } });
+	const auto box = world.createKinematicQuad(Quad{ { 400, 0 }, { 400, 200 }, { 600, 200 }, { 600, 0 } });
 	CHECK(box.shape().numChildren() == 1);
 	CHECK(box.getPos() == Vec2(500, 100));
 	const Vec2 a{ 1000, 0 }, b{ 1300, 0 }, c{ 1100, 100 }, d{ 1000, 300 };
 	for (const Quad& q : { Quad{ a, b, c, d }, Quad{ b, a, d, c } })
 	{
-		const auto dart = world.createDynamic(q);
+		const auto dart = world.createDynamicQuad(q);
 		CHECK(dart.shape().numChildren() == 2);
 		CHECK(dart.getMass() == Test::Approx(3));
 		CHECK(dart.getLocalCenter().length() < 1e-3);
@@ -150,8 +150,8 @@ TEST_CASE("Physics2DGeometry.triangle_and_reflex_quad")
 		CHECK(world.overlapPoint({ 1125, 125 }).isEmpty());
 		CHECK_FALSE(world.overlapPoint({ 1020, 200 }).isEmpty());
 	}
-	CHECK_THROWS_AS((void)world.createStatic(Quad{ { 0, 0 }, { 300, 200 }, { 0, 200 }, { 200, 0 } }), Error);
-	CHECK_THROWS_AS((void)world.createStatic(Triangle{ { 0, 0 }, { 100, 0 }, { 200, 0 } }), Error);
+	CHECK_THROWS_AS((void)world.createStaticQuad(Quad{ { 0, 0 }, { 300, 200 }, { 0, 200 }, { 200, 0 } }), Error);
+	CHECK_THROWS_AS((void)world.createStaticTriangle(Triangle{ { 0, 0 }, { 100, 0 }, { 200, 0 } }), Error);
 }
 
 TEST_CASE("Physics2DGeometry.rotated_compound_fill_and_frame")

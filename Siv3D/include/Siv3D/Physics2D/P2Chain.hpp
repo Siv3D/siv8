@@ -22,12 +22,12 @@ namespace s3d
 	}
 
 	/// @brief 地形や境界に使う、面積と質量を持たない折れ線
-	/// @remark `createStatic()` と `createKinematic()` には世界座標、`createBody()` や既存の物体への追加には局所座標で頂点を指定します（cm）。
+	/// @remark `createStaticChain(chain)` には世界座標、`createStaticChain(origin, chain)` や P2World::createBody()、部品の追加には局所座標で頂点を指定します（cm）。
 	/// @remark 開線は 2 点以上、閉線は 3 点以上とし、閉線の重複終点は取り除きます。
 	/// @remark 単精度で各辺の長さが 0.5 cm を超えるようにします。片面では、隣り合わない頂点間の距離も 0.5 cm を超える必要があります。
 	/// @remark 頂点列がこれらの条件を満たさない場合や、自己交差や折り返しがある場合、作成時に Error を送出します。
 	/// @remark 各辺が入力順に 1 個の子形状になります。閉線の最後の子形状は終点と始点を結ぶ辺です。
-	/// @see P2World::createStatic(), P2World::createBody(), P2BodyRef::addShape()
+	/// @see P2World::createStaticChain(), P2World::createBody(), P2BodyRef::addShape()
 	class P2Chain
 	{
 	public:

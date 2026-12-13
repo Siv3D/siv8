@@ -103,34 +103,14 @@ namespace s3d
 		return result;
 	}
 
-	P2Body P2World::createStatic(const Polygon& polygon, const P2ShapeDef& def)
+	P2Body P2World::createPolygon(const P2BodyType type, const Polygon& polygon, const P2ShapeDef& def)
 	{
-		return CreateAtCentroid(*this, P2Static, polygon, def);
+		return CreateAtCentroid(*this, type, polygon, def);
 	}
 
-	P2Body P2World::createStatic(const MultiPolygon& polygons, const P2ShapeDef& def)
+	P2Body P2World::createMultiPolygon(const P2BodyType type, const MultiPolygon& polygons, const P2ShapeDef& def)
 	{
-		return CreateAtCentroid(*this, P2Static, polygons, def);
-	}
-
-	P2Body P2World::createKinematic(const Polygon& polygon, const P2ShapeDef& def)
-	{
-		return CreateAtCentroid(*this, P2Kinematic, polygon, def);
-	}
-
-	P2Body P2World::createKinematic(const MultiPolygon& polygons, const P2ShapeDef& def)
-	{
-		return CreateAtCentroid(*this, P2Kinematic, polygons, def);
-	}
-
-	P2Body P2World::createDynamic(const Polygon& polygon, const P2ShapeDef& def)
-	{
-		return CreateAtCentroid(*this, P2Dynamic, polygon, def);
-	}
-
-	P2Body P2World::createDynamic(const MultiPolygon& polygons, const P2ShapeDef& def)
-	{
-		return CreateAtCentroid(*this, P2Dynamic, polygons, def);
+		return CreateAtCentroid(*this, type, polygons, def);
 	}
 
 	P2Body P2World::createBody(const P2BodyDef& body, const Polygon& polygon, const P2ShapeDef& shape)

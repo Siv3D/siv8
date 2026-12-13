@@ -61,7 +61,7 @@ TEST_CASE("Physics2D.chained_owners_and_references")
 {
 	P2World world;
 	Array<P2Body> boxes;
-	boxes << world.createDynamic(RectF{ 0, 0, 100, 100 }).setAngle(30_deg).setVelocity({ 200, -100 });
+	boxes << world.createDynamicRect(RectF{ 0, 0, 100, 100 }).setAngle(30_deg).setVelocity({ 200, -100 });
 	auto& box = boxes.front();
 	REQUIRE(box);
 	CHECK(box.getAngle() == Test::Approx(30_deg));
@@ -81,12 +81,12 @@ TEST_CASE("Physics2D.chained_owners_and_references")
 	CHECK_THROWS_AS(view.setAngle(0), Error);
 	CHECK(world.numBodies() == 0);
 
-	CHECK_THROWS_AS(boxes << world.createDynamic(Circle{ 0, 0, 50 })
+	CHECK_THROWS_AS(boxes << world.createDynamicCircle(Circle{ 0, 0, 50 })
 		.setAngle(30_deg).setTargetTransform({ 100, 0 }, 0), Error);
 	CHECK(boxes.empty());
 	CHECK(world.numBodies() == 0);
 
-	const auto ball = world.createDynamic(Circle{ 0, 0, 50 })
+	const auto ball = world.createDynamicCircle(Circle{ 0, 0, 50 })
 		.setPos(100, 200).setLinearDamping(1).setAngularDamping(2).setFixedRotation(true);
 	CHECK(ball.getPos() == Vec2(100, 200));
 	CHECK(ball.getLinearDamping() == 1);
@@ -98,7 +98,7 @@ TEST_CASE("Physics2D.chained_owners_and_references")
 TEST_CASE("Physics2D.moving_a_chained_owner_preserves_existing_references")
 {
 	P2World world;
-	auto source = world.createDynamic(Circle{ 0, 0, 50 });
+	auto source = world.createDynamicCircle(Circle{ 0, 0, 50 });
 	const P2BodyRef view{ source };
 	const auto id = source.id();
 	const auto destination = std::move(source).setAngle(30_deg).setAwake(false);
@@ -116,7 +116,7 @@ TEST_CASE("Physics2D.moving_a_chained_owner_preserves_existing_references")
 TEST_CASE("Physics2D.chained_target_and_manual_rotation")
 {
 	P2World world;
-	auto&& mover = world.createKinematic(Circle{ 0, 0, 50 }).setTargetTransform({ 1200, 0 }, 90_deg);
+	auto&& mover = world.createKinematicCircle(Circle{ 0, 0, 50 }).setTargetTransform({ 1200, 0 }, 90_deg);
 	REQUIRE(mover.hasTarget());
 	world.step();
 	REQUIRE(mover.getVelocity().x > 0);
@@ -135,14 +135,14 @@ TEST_CASE("Physics2D.array_owns_bodies")
 {
 	P2World world;
 	Array<P2Body> balls;
-	balls << world.createDynamic(Circle{ 400, 700, 20 });
+	balls << world.createDynamicCircle(Circle{ 400, 700, 20 });
 	const auto selected = balls.front().id();
 	const auto view = world.findBody(selected);
 	const auto shape = balls.front().shape();
 	REQUIRE(view);
 	for (int32 i = 0; i < 128; ++i)
 	{
-		balls << world.createDynamic(Circle{ (i * 100), 100, 20 });
+		balls << world.createDynamicCircle(Circle{ (i * 100), 100, 20 });
 	}
 	REQUIRE(world.numBodies() == 129);
 	CHECK(view->getPos() == Vec2(400, 700));
@@ -167,7 +167,7 @@ TEST_CASE("Physics2D.array_owns_bodies")
 	balls.front() = std::move(same);
 	CHECK(world.findBody(survivor));
 
-	auto replacement = world.createDynamic(Circle{ 400, 700, 20 });
+	auto replacement = world.createDynamicCircle(Circle{ 400, 700, 20 });
 	CHECK(replacement.id() != selected);
 	CHECK_FALSE(world.findBody(selected));
 	CHECK_THROWS_AS((void)replacement.shape(shape.id()), Error);
@@ -184,8 +184,8 @@ TEST_CASE("Physics2D.world_move_clear_and_early_destruction")
 	{
 		P2World first;
 		P2World second;
-		auto old = second.createDynamic(RectF{ 0, 0, 100, 100 });
-		auto body = first.createStatic(RectF{ 100, 200, 400, 600 });
+		auto old = second.createDynamicRect(RectF{ 0, 0, 100, 100 });
+		auto body = first.createStaticRect(RectF{ 100, 200, 400, 600 });
 		const auto id = body.id();
 		CHECK_FALSE(second.findBody(id));
 		CHECK_THROWS_AS((void)body.shape(old.shape().id()), Error);
@@ -201,7 +201,7 @@ TEST_CASE("Physics2D.world_move_clear_and_early_destruction")
 		CHECK(second.numBodies() == 0);
 		CHECK(second.getGravity() == Vec2(0, -500));
 
-		retained = second.createDynamic(Circle{ 0, 0, 50 });
+		retained = second.createDynamicCircle(Circle{ 0, 0, 50 });
 		CHECK(retained.isValid());
 		CHECK(retained.id() != id);
 	}
@@ -214,7 +214,7 @@ TEST_CASE("Physics2D.world_move_clear_and_early_destruction")
 TEST_CASE("Physics2D.mass_impulses_and_fixed_step")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .frequency = 120 } };
-	auto box = world.createDynamic(RectF{ 0, 0, 100, 100 });
+	auto box = world.createDynamicRect(RectF{ 0, 0, 100, 100 });
 	CHECK(box.getType() == P2Dynamic);
 	CHECK(box.shape().getDensity() == Test::Approx(1.0));
 	CHECK(box.getMass() == Test::Approx(1.0));
@@ -282,8 +282,8 @@ TEST_CASE("Physics2D.capacity_hint_survives_source_and_allows_growth")
 	{
 		P2World source;
 		CHECK(source.getCapacityHint() == hint);
-		const auto floor = source.createStatic(RectF{ -100, 100, 200, 100 });
-		const auto box = source.createDynamic(RectF{ -50, 0, 100, 100 }, { .events = P2Event::Contact });
+		const auto floor = source.createStaticRect(RectF{ -100, 100, 200, 100 });
+		const auto box = source.createDynamicRect(RectF{ -50, 0, 100, 100 }, { .events = P2Event::Contact });
 		old = box.id();
 		REQUIRE(source.step().contactBegins().size() == 1);
 		hint = source.getCapacityHint();
@@ -295,11 +295,11 @@ TEST_CASE("Physics2D.capacity_hint_survives_source_and_allows_growth")
 	CHECK_FALSE(world.findBody(old));
 	for (int32 round = 0; round < 2; ++round)
 	{
-		const auto floor = world.createStatic(RectF{ -100, 100, 6600, 100 });
+		const auto floor = world.createStaticRect(RectF{ -100, 100, 6600, 100 });
 		Array<P2Body> boxes;
 		for (int32 i = 0; i < 32; ++i)
 		{
-			boxes << world.createDynamic(RectF{ (200.0 * i), 0, 100, 100 }, { .events = P2Event::Contact });
+			boxes << world.createDynamicRect(RectF{ (200.0 * i), 0, 100, 100 }, { .events = P2Event::Contact });
 		}
 		CHECK(world.step().contactBegins().size() == boxes.size());
 		CHECK_FALSE(world.getCapacityHint() == hint);
@@ -312,7 +312,7 @@ TEST_CASE("Physics2D.capacity_hint_survives_source_and_allows_growth")
 TEST_CASE("Physics2D.centimeters_and_surface_density")
 {
 	P2World world;
-	auto box = world.createDynamic(RectF{ 100, 200, 200, 50 }, { .density = 2.5 });
+	auto box = world.createDynamicRect(RectF{ 100, 200, 200, 50 }, { .density = 2.5 });
 	CHECK(box.getPos() == Vec2(200, 225));
 	CHECK(box.getMass() == Test::Approx(2.5));
 	box.shape().setDensity(4);
@@ -326,8 +326,8 @@ TEST_CASE("Physics2D.gravity_and_camera")
 {
 	P2World world;
 	CHECK(world.getGravity() == Vec2(0, 980));
-	const auto ground = world.createStatic(RectF{ 80, 485, 640, 30 });
-	auto ball = world.createDynamic(Circle{ 400, 100, 20 });
+	const auto ground = world.createStaticRect(RectF{ 80, 485, 640, 30 });
+	auto ball = world.createDynamicCircle(Circle{ 400, 100, 20 });
 	CHECK(ball.getPos() == Vec2(400, 100));
 	const BasicCamera2D camera{ { 400, 300 }, 1 };
 	const auto matrix = camera.getMat3x2({ 800, 600 });
@@ -349,10 +349,10 @@ TEST_CASE("Physics2D.creation_failure_keeps_existing_bodies")
 	CHECK_THROWS_AS((void)P2World{ P2WorldSettings{ .subSteps = 0 } }, Error);
 	CHECK_THROWS_AS((void)P2World{ P2WorldSettings{ .workerCount = 33 } }, Error);
 	P2World world;
-	auto body = world.createDynamic(RectF{ 0, 0, 100, 100 });
-	CHECK_THROWS_AS((void)world.createDynamic(Circle{ 0, 0, 0 }), Error);
-	CHECK_THROWS_AS((void)world.createStatic(RectF{ 0, 0, 0, 100 }), Error);
-	CHECK_THROWS_AS((void)world.createDynamic(Circle{ 0, 0, 100 }, { .density = 0 }), Error);
+	auto body = world.createDynamicRect(RectF{ 0, 0, 100, 100 });
+	CHECK_THROWS_AS((void)world.createDynamicCircle(Circle{ 0, 0, 0 }), Error);
+	CHECK_THROWS_AS((void)world.createStaticRect(RectF{ 0, 0, 0, 100 }), Error);
+	CHECK_THROWS_AS((void)world.createDynamicCircle(Circle{ 0, 0, 100 }, { .density = 0 }), Error);
 	CHECK_THROWS_AS((void)world.createBody({ .type = P2Dynamic, .angularVelocity = 1, .lockRotation = true },
 		Circle{ 0, 0, 100 }), Error);
 	CHECK_THROWS_AS(body.addShape(Circle{ 0, 0, 100 }, { .surface = { .friction = -1 } }), Error);
@@ -371,9 +371,9 @@ TEST_CASE("Physics2D.kinematic_motion_and_materials")
 		{
 			return (((a == soft) && (b == hard)) || ((a == hard) && (b == soft))) ? 1.0f : 0.0f;
 		} } };
-	auto mover = world.createKinematic(RectF{ 0, 0, 100, 100 }, { .surface = { .materialID = hard } });
+	auto mover = world.createKinematicRect(RectF{ 0, 0, 100, 100 }, { .surface = { .materialID = hard } });
 	mover.setVelocity({ 300, 0 });
-	auto ball = world.createDynamic(Circle{ 150, 50, 50 }, { .surface = { .materialID = soft } });
+	auto ball = world.createDynamicCircle(Circle{ 150, 50, 50 }, { .surface = { .materialID = soft } });
 	world.step();
 	CHECK(mover.getPos().x == Test::Approx(55));
 	CHECK(ball.getVelocity().x == Test::Approx(600));

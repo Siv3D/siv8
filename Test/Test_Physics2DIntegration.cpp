@@ -191,7 +191,7 @@ namespace
 		bodies.reserve(count + 1);
 		Layout(count, [&](const RectF& rect, const bool floor)
 		{
-			bodies << (floor ? world.createStatic(rect) : world.createDynamic(rect, { .events = P2Event::Contact }));
+			bodies << (floor ? world.createStaticRect(rect) : world.createDynamicRect(rect, { .events = P2Event::Contact }));
 		});
 	}
 }

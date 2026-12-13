@@ -14,8 +14,8 @@
 TEST_CASE("Physics2DTeleport.removing_support_wakes_sleeping_contacts")
 {
 	P2World world;
-	auto floor = world.createStatic(RectF{ -200, 100, 400, 100 });
-	const auto box = world.createDynamic(RectF{ -50, 0, 100, 100 }, { .events = P2Event::Contact });
+	auto floor = world.createStaticRect(RectF{ -200, 100, 400, 100 });
+	const auto box = world.createDynamicRect(RectF{ -50, 0, 100, 100 }, { .events = P2Event::Contact });
 	for (int32 i = 0; i < 120; ++i)
 	{
 		world.step();
@@ -61,7 +61,7 @@ TEST_CASE("Physics2DTeleport.new_contacts_obey_solid_groups")
 TEST_CASE("Physics2DTeleport.rotated_compound_wakes_only_nearby_solids")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	auto floor = world.createStatic(RectF{ -1200, -10, 400, 20 });
+	auto floor = world.createStaticRect(RectF{ -1200, -10, 400, 20 });
 	floor.addShape(Circle{ 300, 0, 20 });
 	floor.addSensor(Circle{ -300, 0, 20 });
 

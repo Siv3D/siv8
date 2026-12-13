@@ -26,7 +26,7 @@ namespace
 TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	const auto obstacle = world.createStatic(Circle{ 1000, 300, 50 }, { .tag = 11 });
+	const auto obstacle = world.createStaticCircle(Circle{ 1000, 300, 50 }, { .tag = 11 });
 	auto ball = world.createBody({ .type = P2Dynamic, .pos = { 700, 300 }, .velocity = { 400, 0 } },
 		Circle{ 200, 0, 50 }, { .events = P2Event::Contact | P2Event::Hit, .tag = 22 });
 
@@ -89,7 +89,7 @@ TEST_CASE("Physics2DEvents.default_hit_and_restitution_thresholds_in_cm_per_seco
 	{
 		CAPTURE(speed);
 		P2World world{ { .gravity = { 0, 0 } } };
-		const auto obstacle = world.createStatic(Circle{ 100, 0, 50 });
+		const auto obstacle = world.createStaticCircle(Circle{ 100, 0, 50 });
 		const auto ball = world.createBody({ .type = P2Dynamic, .velocity = { speed, 0 } },
 			Circle{ 0, 0, 50 }, { .surface = { .restitution = 1 }, .events = P2Event::Hit });
 		const auto events = world.step();
@@ -105,9 +105,9 @@ TEST_CASE("Physics2DEvents.registration_and_dispatch_lifetime")
 	bool (*filter)(const P2FilterContext&) noexcept = nullptr;
 	CHECK_THROWS_AS(world->setContactRule(rule), Error);
 	CHECK_THROWS_AS(world->setCustomFilter(filter), Error);
-	const auto ground = world->createStatic(RectF{ 0, 100, 400, 100 }, { .events = P2Event::Contact });
-	const auto left = world->createDynamic(Circle{ 100, 50, 50 });
-	const auto right = world->createDynamic(Circle{ 300, 50, 50 });
+	const auto ground = world->createStaticRect(RectF{ 0, 100, 400, 100 }, { .events = P2Event::Contact });
+	const auto left = world->createDynamicCircle(Circle{ 100, 50, 50 });
+	const auto right = world->createDynamicCircle(Circle{ 300, 50, 50 });
 	int32 count = 0;
 	world->step().forEachContactBegin([&](const P2ContactEvent& event)
 	{
@@ -123,8 +123,8 @@ TEST_CASE("Physics2DEvents.registration_and_dispatch_lifetime")
 TEST_CASE("Physics2DEvents.snapshot_survives_edits_and_exceptions")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	const auto obstacle = world.createStatic(Circle{ 0, 0, 50 });
-	auto ball = world.createDynamic(Circle{ 99, 0, 50 }, { .events = P2Event::Contact });
+	const auto obstacle = world.createStaticCircle(Circle{ 0, 0, 50 });
+	auto ball = world.createDynamicCircle(Circle{ 99, 0, 50 }, { .events = P2Event::Contact });
 	const auto oldID = ball.id();
 	const auto events = world.step();
 	REQUIRE(events.contactBegins().size() == 1);
@@ -136,7 +136,7 @@ TEST_CASE("Physics2DEvents.snapshot_survives_edits_and_exceptions")
 	events.forEachContactBegin([&](const P2ContactEvent& event)
 	{
 		ball.reset();
-		ball = world.createDynamic(Circle{ 99, 0, 50 }, { .events = P2Event::Contact });
+		ball = world.createDynamicCircle(Circle{ 99, 0, 50 }, { .events = P2Event::Contact });
 		CHECK(event.isPair(obstacle.id(), oldID));
 		CHECK_FALSE(world.findBody(oldID));
 	});
@@ -158,8 +158,8 @@ TEST_CASE("Physics2DEvents.snapshot_survives_edits_and_exceptions")
 TEST_CASE("Physics2DEvents.recreated_contact_keeps_shape_identity")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	const auto obstacle = world.createStatic(Circle{ 0, 0, 50 });
-	auto ball = world.createDynamic(Circle{ 99, 0, 50 }, { .events = P2Event::Contact });
+	const auto obstacle = world.createStaticCircle(Circle{ 0, 0, 50 });
+	auto ball = world.createDynamicCircle(Circle{ 99, 0, 50 }, { .events = P2Event::Contact });
 	const auto first = world.step();
 	REQUIRE(first.contactBegins().size() == 1);
 	const auto previous = first.contactBegins().front().contactID;
@@ -179,10 +179,10 @@ TEST_CASE("Physics2DEvents.recreated_contact_keeps_shape_identity")
 TEST_CASE("Physics2DEvents.sensor_visitor_id_wrap_and_deferred_end")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	auto zone = world.createStatic(Circle{ 0, 0, 100 }, { .tag = 71, .isSensor = true });
+	auto zone = world.createStaticCircle(Circle{ 0, 0, 100 }, { .tag = 71, .isSensor = true });
 	const auto zoneID = zone.id();
 	const Circle circle{ 0, 0, 20 };
-	auto ball = world.createDynamic(circle, { .tag = 9 });
+	auto ball = world.createDynamicCircle(circle, { .tag = 9 });
 	const auto original = ball.id();
 	const auto originalShape = ball.shape().id();
 	REQUIRE(world.step().sensorBegins().size() == 1);
@@ -191,7 +191,7 @@ TEST_CASE("Physics2DEvents.sensor_visitor_id_wrap_and_deferred_end")
 	for (int32 i = 0; i < 65'536; ++i)
 	{
 		ball.reset();
-		ball = world.createDynamic(circle);
+		ball = world.createDynamicCircle(circle);
 	}
 	Array<P2ShapeInfo> overlaps;
 	zone.shape().getOverlaps(overlaps);
@@ -231,11 +231,11 @@ TEST_CASE("Physics2DEvents.filter_and_sensor_participation")
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
 	constexpr uint64 layer = (uint64{ 1 } << 59);
 	constexpr P2Filter filter{ .category = layer, .mask = layer };
-	const auto rejected = world.createStatic(Circle{ 0, 0, 50 }, { .filter = filter, .tag = 11, .enableSensorEvents = false });
-	const auto accepted = world.createStatic(Circle{ 0, 0, 100 }, { .filter = filter, .isSensor = true });
-	const auto silent = world.createStatic(Circle{ 0, 0, 100 },
+	const auto rejected = world.createStaticCircle(Circle{ 0, 0, 50 }, { .filter = filter, .tag = 11, .enableSensorEvents = false });
+	const auto accepted = world.createStaticCircle(Circle{ 0, 0, 100 }, { .filter = filter, .isSensor = true });
+	const auto silent = world.createStaticCircle(Circle{ 0, 0, 100 },
 		{ .filter = filter, .isSensor = true, .enableSensorEvents = false });
-	const auto ball = world.createDynamic(Circle{ 99, 0, 50 },
+	const auto ball = world.createDynamicCircle(Circle{ 99, 0, 50 },
 		{ .filter = filter, .events = P2Event::Contact, .enableCustomFiltering = true });
 	world.setCustomFilter([](const P2FilterContext& pair) noexcept
 	{
@@ -262,8 +262,8 @@ TEST_CASE("Physics2DEvents.drop_through_sleeping_contact")
 	{
 		CAPTURE(workers);
 		P2World world{ P2WorldSettings{ .workerCount = workers } };
-		const auto upper = world.createStatic(RectF{ 250, 390, 300, 20 });
-		const auto lower = world.createStatic(RectF{ 250, 590, 300, 20 });
+		const auto upper = world.createStaticRect(RectF{ 250, 390, 300, 20 });
+		const auto lower = world.createStaticRect(RectF{ 250, 590, 300, 20 });
 		auto player = world.createBody({ .type = P2Dynamic, .pos = { 400, 200 }, .useContactRule = true },
 			Circle{ 0, 0, 18 }, { .events = P2Event::Contact });
 		bool drop = false;
@@ -306,7 +306,7 @@ TEST_CASE("Physics2DEvents.continuous_contact_rule_and_move_output")
 	{
 		CAPTURE(allow);
 		P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-		const auto obstacle = world.createStatic(RectF{ -12.5, -100, 25, 200 });
+		const auto obstacle = world.createStaticRect(RectF{ -12.5, -100, 25, 200 });
 		const auto ball = world.createBody({ .type = P2Dynamic, .pos = { -200, 0 }, .velocity = { 24'000, 0 }, .useContactRule = true },
 			Circle{ 0, 0, 50 }, { .events = P2Event::Contact | P2Event::Hit });
 		world.setContactRule([allow, id = obstacle.id()](const P2ContactContext& c) noexcept
@@ -336,8 +336,8 @@ TEST_CASE("Physics2DEvents.sleep_immediately_after_reenable")
 	{
 		CAPTURE(first);
 		P2World world;
-		auto a = world.createDynamic(Circle{ 0, 0, 50 });
-		auto b = world.createDynamic(Circle{ 200, 0, 50 });
+		auto a = world.createDynamicCircle(Circle{ 0, 0, 50 });
+		auto b = world.createDynamicCircle(Circle{ 200, 0, 50 });
 		auto& paused = (first ? a : b);
 		const auto& active = (first ? b : a);
 		Array<P2MoveEvent> moves;
@@ -376,13 +376,13 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 	const auto simulate = [](const int32 workers, const P2WorldCapacity& hint)
 	{
 		P2World world{ P2WorldSettings{ .workerCount = workers, .capacity = hint } };
-		const auto ground = world.createStatic(RectF{ -100, 400, (ballCount + 1) * 100, 100 });
+		const auto ground = world.createStaticRect(RectF{ -100, 400, (ballCount + 1) * 100, 100 });
 		Array<P2Body> sensors, balls;
 		Array<P2MotorJoint> brakes;
 		for (uint32 i = 0; i < ballCount; ++i)
 		{
 			const double x = (100.0 * i);
-			sensors << world.createStatic(RectF{ x - 25, 200, 50, 10 }, { .tag = ballCount + i + 1, .isSensor = true });
+			sensors << world.createStaticRect(RectF{ x - 25, 200, 50, 10 }, { .tag = ballCount + i + 1, .isSensor = true });
 			balls << world.createBody({ .type = P2Dynamic, .pos = { x, (i % 4) * 25.0 },
 				.angularVelocity = ((i % 2) ? 0.5 : -0.5), .useContactRule = true },
 				Circle{ 0, 0, 25 }, { .surface = { .restitution = 0.25 }, .events = P2Event::Contact | P2Event::Hit, .tag = i + 1 });

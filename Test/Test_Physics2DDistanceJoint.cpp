@@ -58,8 +58,8 @@ TEST_CASE("Physics2DDistanceJoint.world_anchors_follow_rotated_bodies")
 TEST_CASE("Physics2DDistanceJoint.motor_limits_and_fixed_length")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	const auto a = world.createStatic(Circle{ 0, 0, 10 });
-	const auto b = world.createDynamic(RectF{ 50, -50, 100, 100 });
+	const auto a = world.createStaticCircle(Circle{ 0, 0, 10 });
+	const auto b = world.createDynamicRect(RectF{ 50, -50, 100, 100 });
 	auto joint = world.createDistanceJoint(a, b, a.getPos(), b.getPos());
 	const auto id = joint.id();
 	joint.setLimits(75, 125);
@@ -94,8 +94,8 @@ TEST_CASE("Physics2DDistanceJoint.motor_limits_and_fixed_length")
 TEST_CASE("Physics2DDistanceJoint.release_loaded_rope")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 1000 } } };
-	const auto a = world.createStatic(Circle{ 0, 0, 10 });
-	const auto b = world.createDynamic(RectF{ -50, 25, 100, 100 });
+	const auto a = world.createStaticCircle(Circle{ 0, 0, 10 });
+	const auto b = world.createDynamicRect(RectF{ -50, 25, 100, 100 });
 	auto rope = world.createRopeJoint(a, b, a.getPos(), b.getPos(), 100);
 	CHECK(rope.getLength() == Test::Approx(75));
 	CHECK(rope.getRestLength() == 100);
@@ -126,8 +126,8 @@ TEST_CASE("Physics2DDistanceJoint.release_loaded_rope")
 TEST_CASE("Physics2DDistanceJoint.unchanged_settings_allow_sleep")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	const auto a = world.createStatic(Circle{ 0, 0, 10 });
-	const auto b = world.createDynamic(RectF{ 50, -50, 100, 100 });
+	const auto a = world.createStaticCircle(Circle{ 0, 0, 10 });
+	const auto b = world.createDynamicRect(RectF{ 50, -50, 100, 100 });
 	auto joint = world.createDistanceJoint(a, b, a.getPos(), b.getPos());
 	Step(world, 120);
 	REQUIRE_FALSE(b.isAwake());
@@ -159,8 +159,8 @@ TEST_CASE("Physics2DDistanceJoint.stopped_spring_leaves_no_force")
 	{
 		CAPTURE(zeroFrequency);
 		P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .enableSleep = false } };
-		const auto a = world.createStatic(Circle{ 0, 0, 10 });
-		const auto b = world.createDynamic(RectF{ 50, -50, 100, 100 });
+		const auto a = world.createStaticCircle(Circle{ 0, 0, 10 });
+		const auto b = world.createDynamicRect(RectF{ 50, -50, 100, 100 });
 		auto joint = world.createDistanceJoint(a, b, a.getPos(), b.getPos());
 		joint.setRestLength(101);
 		joint.setSpring(3, 0.7);
@@ -191,8 +191,8 @@ TEST_CASE("Physics2DDistanceJoint.stopped_spring_leaves_no_force")
 TEST_CASE("Physics2DDistanceJoint.motor_wakes_and_releases")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
-	const auto a = world.createStatic(Circle{ 0, 0, 10 });
-	const auto b = world.createDynamic(RectF{ 50, -50, 100, 100 });
+	const auto a = world.createStaticCircle(Circle{ 0, 0, 10 });
+	const auto b = world.createDynamicRect(RectF{ 50, -50, 100, 100 });
 	auto joint = world.createDistanceJoint(a, b, a.getPos(), b.getPos());
 	Step(world, 120);
 	REQUIRE_FALSE(b.isAwake());
@@ -222,7 +222,7 @@ TEST_CASE("Physics2DDistanceJoint.tension_only_spring")
 {
 	P2World world{ { .gravity = { 0, 0 } } };
 	const auto a = world.createBody({});
-	auto b = world.createDynamic(RectF{ 50, -50, 100, 100 });
+	auto b = world.createDynamicRect(RectF{ 50, -50, 100, 100 });
 	auto joint = world.createDistanceJoint(a, b, a.getPos(), b.getPos());
 	const auto defaults = joint.getSpringForceRange();
 	joint.setSpring(5);
@@ -247,8 +247,8 @@ TEST_CASE("Physics2DDistanceJoint.tension_only_spring")
 TEST_CASE("Physics2DDistanceJoint.invalid_settings_preserve_constraints")
 {
 	P2World world;
-	const auto a = world.createStatic(Circle{ 0, 0, 10 });
-	const auto b = world.createDynamic(RectF{ 50, -50, 100, 100 });
+	const auto a = world.createStaticCircle(Circle{ 0, 0, 10 });
+	const auto b = world.createDynamicRect(RectF{ 50, -50, 100, 100 });
 	CHECK_THROWS_AS((void)world.createDistanceJoint(a, b, { 0, 0 }, { 0.4, 0 }), Error);
 	CHECK_THROWS_AS((void)world.createRopeJoint(a, b, a.getPos(), b.getPos(), 0.5), Error);
 	CHECK(world.numJoints() == 0);

@@ -15,7 +15,7 @@ TEST_CASE("Physics2DMotorJoint.stop_one_drive_and_restart")
 {
 	P2World world{ { .gravity = { 0, 0 }, .enableSleep = false } };
 	const auto base = world.createBody({ .type = P2Static, .pos = { 100, 0 }, .angle = 90_deg });
-	const auto box = world.createDynamic(RectF{ -50, -50, 100, 100 });
+	const auto box = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 	auto motor = world.createMotorJoint(base, box, { 0, 0 }, {
 		.linearVelocity = { 10'000, 0 }, .maxVelocityForce = 600,
 		.angularVelocity = 100, .maxVelocityTorque = 10'000,
@@ -75,7 +75,7 @@ TEST_CASE("Physics2DMotorJoint.stop_springs_by_frequency_or_limit")
 		CAPTURE(byFrequency);
 		P2World world{ { .gravity = { 0, 0 }, .enableSleep = false } };
 		const auto base = world.createBody({ .type = P2Static, .angle = 30_deg });
-		auto box = world.createDynamic(RectF{ -50, -50, 100, 100 });
+		auto box = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 		auto motor = world.createMotorJoint(base, box, { 0, 0 }, {
 			.linearSpringFrequency = 3, .maxSpringForce = 600,
 			.angularSpringFrequency = 3, .maxSpringTorque = 10'000,
@@ -124,7 +124,7 @@ TEST_CASE("Physics2DMotorJoint.validation_and_wake")
 {
 	P2World world{ { .gravity = { 0, 0 } } };
 	const auto base = world.createBody({ .type = P2Static });
-	auto box = world.createDynamic(RectF{ -50, -50, 100, 100 });
+	auto box = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 	CHECK_THROWS_AS((void)world.createMotorJoint(base, box, { 0, 0 }, {}), Error);
 	CHECK_THROWS_AS((void)world.createMotorJoint(base, box, { 0, 0 }, { .linearVelocity = { 100, 0 } }), Error);
 	CHECK_THROWS_AS((void)world.createMotorJoint(base, box, { 0, 0 }, { .maxSpringTorque = 100'000 }), Error);

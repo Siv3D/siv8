@@ -101,7 +101,7 @@ TEST_CASE("Physics2DAxisJoint.pivot_spring_reaction_torque")
 	constexpr int32 frequency = 240;
 	P2World world{ { .gravity = { 0, 0 }, .frequency = frequency, .subSteps = 1 } };
 	const auto support = world.createBody({ .type = P2Static });
-	const auto box = world.createDynamic(RectF{ -50, -50, 100, 100 });
+	const auto box = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 	auto pivot = world.createPivotJoint(support, box, { 0, 0 });
 	pivot.setSpring(3, 0.7);
 	for (const double target : { 0.5, -0.5 })
@@ -121,8 +121,8 @@ TEST_CASE("Physics2DAxisJoint.pivot_spring_reaction_torque")
 TEST_CASE("Physics2DAxisJoint.pendulum")
 {
 	P2World world;
-	const auto base = world.createStatic(Circle{ 0, 0, 10 });
-	const auto bob = world.createDynamic(Circle{ 100, 0, 10 });
+	const auto base = world.createStaticCircle(Circle{ 0, 0, 10 });
+	const auto bob = world.createDynamicCircle(Circle{ 100, 0, 10 });
 	const auto pivot = world.createPivotJoint(base, bob, { 0, 0 });
 	Advance(world, 20);
 	CHECK(bob.getPos().y > 30);
@@ -196,8 +196,8 @@ TEST_CASE("Physics2DAxisJoint.wheel_speed_in_rotating_frame")
 TEST_CASE("Physics2DAxisJoint.zero_does_not_reapply_cached_impulses")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .enableSleep = false } };
-	const auto base = world.createStatic(Circle{ 0, 0, 10 });
-	auto body = world.createDynamic(RectF{ -50, -50, 100, 100 });
+	const auto base = world.createStaticCircle(Circle{ 0, 0, 10 });
+	auto body = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 	SECTION("Pivot")
 	{
 		auto pivot = world.createPivotJoint(base, body, {});
@@ -233,8 +233,8 @@ TEST_CASE("Physics2DAxisJoint.zero_does_not_reapply_cached_impulses")
 TEST_CASE("Physics2DAxisJoint.invalid_settings_preserve_state")
 {
 	P2World world;
-	const auto a = world.createStatic(Circle{ 0, 0, 10 });
-	const auto b = world.createDynamic(Circle{ 100, 0, 10 });
+	const auto a = world.createStaticCircle(Circle{ 0, 0, 10 });
+	const auto b = world.createDynamicCircle(Circle{ 100, 0, 10 });
 	CHECK_THROWS_AS((void)world.createSliderJoint(a, b, {}, {}), Error);
 	CHECK_THROWS_AS((void)world.createWheelJoint(a, b, {}, {}), Error);
 	CHECK(world.numJoints() == 0);

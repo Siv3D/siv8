@@ -98,9 +98,9 @@ TEST_CASE("Physics2DParts.surface_and_contact_subset")
 	P2World world;
 	auto floor = world.createBody({}, Platforms(), { .events = P2Event::Contact });
 	const auto center = floor.addShape(RectF{ -50, 0, 100, 100 });
-	const auto left = world.createDynamic(RectF{ -225, -50, 50, 50 });
-	const auto right = world.createDynamic(RectF{ 175, -50, 50, 50 });
-	const auto middle = world.createDynamic(RectF{ -25, -50, 50, 50 });
+	const auto left = world.createDynamicRect(RectF{ -225, -50, 50, 50 });
+	const auto right = world.createDynamicRect(RectF{ 175, -50, 50, 50 });
+	const auto middle = world.createDynamicRect(RectF{ -25, -50, 50, 50 });
 	REQUIRE(world.step().contactBegins().size() == 2);
 	for (int32 i = 0; i < 120; ++i)
 	{
@@ -147,7 +147,7 @@ TEST_CASE("Physics2DParts.sensor_transitions_across_internal_edges_and_hole")
 		P2World world{ { .gravity = { 0, 0 } } };
 		auto carrier = world.createBody({}, Circle{ 0, -200, 10 });
 		const auto sensor = carrier.addSensor(*frame);
-		auto ball = world.createDynamic(Circle{ -100, y, 4 });
+		auto ball = world.createDynamicCircle(Circle{ -100, y, 4 });
 		ball.setVelocity({ 100, 0 });
 		int32 active = 0;
 		int32 entries = 0;
@@ -181,9 +181,9 @@ TEST_CASE("Physics2DParts.sensor_transitions_across_internal_edges_and_hole")
 TEST_CASE("Physics2DParts.filter_by_child")
 {
 	P2World world;
-	const auto terrain = world.createStatic(Platforms(), { .events = P2Event::Contact, .enableCustomFiltering = true });
-	const auto left = world.createDynamic(Circle{ -200, -50, 50 });
-	const auto right = world.createDynamic(Circle{ 200, -50, 50 });
+	const auto terrain = world.createStaticMultiPolygon(Platforms(), { .events = P2Event::Contact, .enableCustomFiltering = true });
+	const auto left = world.createDynamicCircle(Circle{ -200, -50, 50 });
+	const auto right = world.createDynamicCircle(Circle{ 200, -50, 50 });
 	world.setCustomFilter([part = terrain.shape().id()](const P2FilterContext& c) noexcept
 	{
 		const auto& info = ((c.a.shape == part) ? c.a : c.b);
@@ -198,7 +198,7 @@ TEST_CASE("Physics2DParts.filter_by_child")
 TEST_CASE("Physics2DParts.sensor_mass_and_zero_density")
 {
 	P2World world;
-	auto body = world.createDynamic(Circle{ 100, 200, 25 });
+	auto body = world.createDynamicCircle(Circle{ 100, 200, 25 });
 	const double mass = body.getMass();
 	auto part = body.shape(body.addSensor(Platforms()));
 	CHECK(part.numChildren() == 2);
@@ -225,9 +225,9 @@ TEST_CASE("Physics2DParts.collinear_floor")
 	}
 	points.emplace_back(1200, 100);
 	points.emplace_back(0, 100);
-	const auto floor = world.createStatic(Polygon{ points }, { .surface = { .friction = 0 } });
+	const auto floor = world.createStaticPolygon(Polygon{ points }, { .surface = { .friction = 0 } });
 	REQUIRE(floor.shape().numChildren() == 1);
-	auto box = world.createDynamic(RectF{ 75, -50, 50, 50 });
+	auto box = world.createDynamicRect(RectF{ 75, -50, 50, 50 });
 	box.setVelocity({ 400, 0 });
 	for (int32 i = 0; i < 120; ++i)
 	{

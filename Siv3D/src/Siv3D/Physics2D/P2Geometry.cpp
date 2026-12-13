@@ -315,84 +315,29 @@ namespace s3d
 		}
 	}
 
-	P2Body P2World::createStatic(const P2Capsule& capsule, const P2ShapeDef& def)
+	P2Body P2World::createCapsule(const P2BodyType type, const P2Capsule& capsule, const P2ShapeDef& def)
 	{
-		return AtCenter(*this, P2Static, capsule, def);
+		return AtCenter(*this, type, capsule, def);
 	}
 
-	P2Body P2World::createStatic(const RoundRect& rect, const P2ShapeDef& def)
+	P2Body P2World::createRoundRect(const P2BodyType type, const RoundRect& rect, const P2ShapeDef& def)
 	{
-		return AtCenter(*this, P2Static, rect, def);
+		return AtCenter(*this, type, rect, def);
 	}
 
-	P2Body P2World::createStatic(const Triangle& triangle, const P2ShapeDef& def)
+	P2Body P2World::createTriangle(const P2BodyType type, const Triangle& triangle, const P2ShapeDef& def)
 	{
-		return AtCenter(*this, P2Static, triangle, def);
+		return AtCenter(*this, type, triangle, def);
 	}
 
-	P2Body P2World::createStatic(const Quad& quad, const P2ShapeDef& def)
+	P2Body P2World::createQuad(const P2BodyType type, const Quad& quad, const P2ShapeDef& def)
 	{
-		return AtCenter(*this, P2Static, quad, def);
+		return AtCenter(*this, type, quad, def);
 	}
 
-	P2Body P2World::createStatic(const Line& line, const P2ShapeDef& def)
+	P2Body P2World::createLine(const P2BodyType type, const Line& line, const P2ShapeDef& def)
 	{
-		return AtCenter(*this, P2Static, line, def);
-	}
-
-	P2Body P2World::createStatic(const P2Chain& chain, const P2ShapeDef& def)
-	{
-		return createBody({ .type = P2Static }, chain, def);
-	}
-
-	P2Body P2World::createKinematic(const P2Capsule& capsule, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Kinematic, capsule, def);
-	}
-
-	P2Body P2World::createKinematic(const RoundRect& rect, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Kinematic, rect, def);
-	}
-
-	P2Body P2World::createKinematic(const Triangle& triangle, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Kinematic, triangle, def);
-	}
-
-	P2Body P2World::createKinematic(const Quad& quad, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Kinematic, quad, def);
-	}
-
-	P2Body P2World::createKinematic(const Line& line, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Kinematic, line, def);
-	}
-
-	P2Body P2World::createKinematic(const P2Chain& chain, const P2ShapeDef& def)
-	{
-		return createBody({ .type = P2Kinematic }, chain, def);
-	}
-
-	P2Body P2World::createDynamic(const P2Capsule& capsule, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Dynamic, capsule, def);
-	}
-
-	P2Body P2World::createDynamic(const RoundRect& rect, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Dynamic, rect, def);
-	}
-
-	P2Body P2World::createDynamic(const Triangle& triangle, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Dynamic, triangle, def);
-	}
-
-	P2Body P2World::createDynamic(const Quad& quad, const P2ShapeDef& def)
-	{
-		return AtCenter(*this, P2Dynamic, quad, def);
+		return AtCenter(*this, type, line, def);
 	}
 
 	P2Body P2World::createBody(const P2BodyDef& body, const P2Capsule& capsule, const P2ShapeDef& shape)

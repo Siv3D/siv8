@@ -14,9 +14,9 @@
 TEST_CASE("Physics2DCast.point_selection_and_aabb_candidates")
 {
 	P2World world;
-	const auto disk = world.createStatic(Circle{ 400, 300, 100 }, { .tag = 42 });
-	const auto zone = world.createKinematic(RectF{ 300, 200, 200, 200 }, { .isSensor = true });
-	const auto edge = world.createStatic(Line{ 300, 300, 500, 300 });
+	const auto disk = world.createStaticCircle(Circle{ 400, 300, 100 }, { .tag = 42 });
+	const auto zone = world.createKinematicRect(RectF{ 300, 200, 200, 200 }, { .isSensor = true });
+	const auto edge = world.createStaticLine(Line{ 300, 300, 500, 300 });
 	const RectF corner{ 480, 380, 10, 10 };
 	const P2QueryFilter solids{ .target = P2QueryTarget::Solids };
 	CHECK(world.overlapShape(corner, solids).isEmpty());
@@ -43,10 +43,10 @@ TEST_CASE("Physics2DCast.ray_distance_and_accepted_hits")
 	constexpr uint64 category = (uint64{ 1 } << 62);
 	constexpr uint64 mask = (uint64{ 1 } << 59);
 	P2World world;
-	const auto self = world.createStatic(Circle{ 200, 300, 50 });
-	const auto zone = world.createStatic(Circle{ 300, 300, 25 }, { .isSensor = true });
-	const auto wall = world.createKinematic(RectF{ 500, 200, 100, 200 }, { .filter = { category, mask }, .tag = 23 });
-	const auto far = world.createDynamic(Circle{ 900, 300, 50 });
+	const auto self = world.createStaticCircle(Circle{ 200, 300, 50 });
+	const auto zone = world.createStaticCircle(Circle{ 300, 300, 25 }, { .isSensor = true });
+	const auto wall = world.createKinematicRect(RectF{ 500, 200, 100, 200 }, { .filter = { category, mask }, .tag = 23 });
+	const auto far = world.createDynamicCircle(Circle{ 900, 300, 50 });
 	const Ray2D ray{ { 200, 300 }, { 4, 0 } };
 	const auto first = world.raycast(ray, 1000);
 	REQUIRE(first);
@@ -97,9 +97,9 @@ TEST_CASE("Physics2DCast.ray_initial_overlap_is_per_child")
 TEST_CASE("Physics2DCast.visitors_across_body_types")
 {
 	P2World world;
-	const auto a = world.createStatic(Circle{ 200, 0, 25 });
-	const auto b = world.createKinematic(Circle{ 400, 0, 25 });
-	auto c = world.createDynamic(Circle{ 600, 0, 25 });
+	const auto a = world.createStaticCircle(Circle{ 200, 0, 25 });
+	const auto b = world.createKinematicCircle(Circle{ 400, 0, 25 });
+	auto c = world.createDynamicCircle(Circle{ 600, 0, 25 });
 	const Ray2D ray{ { 0, 0 }, { 1, 0 } };
 	for (const auto action : { P2CastAction::Continue, P2CastAction::Stop, P2CastAction::Clip })
 	{
@@ -136,9 +136,9 @@ TEST_CASE("Physics2DCast.visitors_across_body_types")
 TEST_CASE("Physics2DCast.continue_preserves_an_earlier_clip")
 {
 	P2World world;
-	const auto wall = world.createStatic(RectF{ 400, -100, 100, 200 });
-	const auto nearBody = world.createKinematic(Circle{ 200, 0, 25 });
-	const auto farBody = world.createDynamic(Circle{ 600, 0, 25 });
+	const auto wall = world.createStaticRect(RectF{ 400, -100, 100, 200 });
+	const auto nearBody = world.createKinematicCircle(Circle{ 200, 0, 25 });
+	const auto farBody = world.createDynamicCircle(Circle{ 600, 0, 25 });
 	int32 count = 0;
 	const auto visit = [&](const P2ShapeInfo& info)
 	{
@@ -156,8 +156,8 @@ TEST_CASE("Physics2DCast.continue_preserves_an_earlier_clip")
 TEST_CASE("Physics2DCast.convex_overlaps_and_sweeps")
 {
 	P2World world;
-	const auto zone = world.createStatic(RectF{ 75, -25, 50, 50 }, { .isSensor = true });
-	const auto wall = world.createStatic(RectF{ 500, -100, 100, 200 });
+	const auto zone = world.createStaticRect(RectF{ 75, -25, 50, 50 }, { .isSensor = true });
+	const auto wall = world.createStaticRect(RectF{ 500, -100, 100, 200 });
 	const P2QueryFilter solids{ .target = P2QueryTarget::Solids };
 	const Vec2 translation{ 1000, 0 };
 	const P2QueryShape shapes[]{

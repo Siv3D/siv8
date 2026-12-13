@@ -18,6 +18,7 @@
 # include "P2Joint.hpp"
 # include "P2Query.hpp"
 # include "P2StepClock.hpp"
+# include <concepts>
 # include <functional>
 # include <initializer_list>
 # include <span>
@@ -28,6 +29,10 @@ namespace s3d
 {
 	namespace detail
 	{
+		// Keep { x, y }, { w, h } unambiguous with both world and local rectangles.
+		template <class Type>
+		concept P2Rectangle = (std::same_as<Type, Rect> || std::same_as<Type, RectF>);
+
 		template <class F, class Context>
 		concept P2Callback = (std::is_copy_constructible_v<std::decay_t<F>>
 			&& std::is_nothrow_invocable_r_v<bool, const std::decay_t<F>&, const Context&>);
@@ -47,8 +52,15 @@ namespace s3d
 	/// コールバックが例外を送出した場合は検索を終了し、例外を呼び出し元に伝えます。
 	///
 	/// @par 物体の作成
-	/// `createStatic()`、`createKinematic()`、`createDynamic()` には世界座標、`createBody()` には物体の原点を基準とする局所座標で形状を渡します。
+	/// `createDynamicCircle({ 400, 100 }, 20)` のように種類と形状を指定します。種類を変数で渡すときは `createCircle(type, { 400, 100 }, 20)` と書けます。
+	/// 図形だけを渡すと世界座標で配置します。原点と図形を渡す場合、図形はその原点を基準とする局所座標で指定します。
+	/// 例えば `createDynamicRect(pos, { 80, 20 })` は中央、`createDynamicRect(pos, RectF{ 0, -10, 80, 20 })` は左辺の中央が回転の基準です。
+	/// 初期姿勢や複数の部品をまとめて指定するには createBody() に局所座標の図形を渡します。形状ごとの条件は createBody() と共通です。
 	/// 形状や設定が不正な場合、または動的物体の総質量が正でない場合は Error を送出します。同じ多角形を繰り返し配置するときは P2PreparedShape を共有できます。
+	///
+	/// @par センサーの作成
+	/// 名前の末尾に `Sensor` が付く関数は、設定の `isSensor` にかかわらずセンサーを作成します。既定の密度は 0 です。
+	/// 重なりの通知には両方の部品で `enableSensorEvents` を有効にします。センサーだけで動的物体を作る場合は正の密度を指定してください。
 	///
 	/// @par ジョイントの作成
 	/// 2 物体を接続する場合は、このワールドの異なる物体を指定し、少なくとも一方を動的物体にします。条件を満たさない場合は Error を送出します。
@@ -433,273 +445,1261 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	createStatic
+		//	create… (種別を指定して作成)
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 円から物体を作成します。
+		/// @param type 物体の種類
+		/// @param center 中心の世界座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCircle(P2BodyType type, Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円から物体を作成します。
+		/// @param type 物体の種類
+		/// @param circle 世界座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return 円の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCircle(P2BodyType type, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円から物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCircle(P2BodyType type, Vec2 origin, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param center 中心の世界座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCircleSensor(P2BodyType type, Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param circle 世界座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 円の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCircleSensor(P2BodyType type, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCircleSensor(P2BodyType type, Vec2 origin, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 正方形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param center 中心の世界座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRect(P2BodyType type, Vec2 center, double side, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param center 中心の世界座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRect(P2BodyType type, Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param rect 世界座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRect(P2BodyType type, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRect(P2BodyType type, Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 正方形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param center 中心の世界座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRectSensor(P2BodyType type, Vec2 center, double side, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param center 中心の世界座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRectSensor(P2BodyType type, Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param rect 世界座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRectSensor(P2BodyType type, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRectSensor(P2BodyType type, Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief カプセルから物体を作成します。
+		/// @param type 物体の種類
+		/// @param capsule 世界座標のカプセル
+		/// @param def 部品の設定
+		/// @return 中心線の中点を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCapsule(P2BodyType type, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルから物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param capsule 局所座標のカプセル
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCapsule(P2BodyType type, Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルをセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param capsule 世界座標のカプセル
+		/// @param def センサーの設定
+		/// @return 中心線の中点を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCapsuleSensor(P2BodyType type, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルをセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param capsule 局所座標のカプセル
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createCapsuleSensor(P2BodyType type, Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param rect 世界座標の角丸長方形
+		/// @param def 部品の設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRoundRect(P2BodyType type, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の角丸長方形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRoundRect(P2BodyType type, Vec2 origin, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param rect 世界座標の角丸長方形
+		/// @param def センサーの設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRoundRectSensor(P2BodyType type, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の角丸長方形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createRoundRectSensor(P2BodyType type, Vec2 origin, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 三角形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param triangle 世界座標の三角形
+		/// @param def 部品の設定
+		/// @return 三角形の重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createTriangle(P2BodyType type, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param triangle 局所座標の三角形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createTriangle(P2BodyType type, Vec2 origin, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param triangle 世界座標の三角形
+		/// @param def センサーの設定
+		/// @return 三角形の重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createTriangleSensor(P2BodyType type, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param triangle 局所座標の三角形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createTriangleSensor(P2BodyType type, Vec2 origin, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 四角形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param quad 世界座標の四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return 面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createQuad(P2BodyType type, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param quad 局所座標の四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createQuad(P2BodyType type, Vec2 origin, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param quad 世界座標の四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return 面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createQuadSensor(P2BodyType type, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param quad 局所座標の四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createQuadSensor(P2BodyType type, Vec2 origin, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分から物体を作成します。
+		/// @param type 物体の種類（`P2Static` または `P2Kinematic`）
+		/// @param line 世界座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 線分の中点を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createLine(P2BodyType type, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分から物体を作成します。
+		/// @param type 物体の種類（`P2Static` または `P2Kinematic`）
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param line 局所座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createLine(P2BodyType type, Vec2 origin, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分をセンサーとする物体を作成します。
+		/// @param type 物体の種類（`P2Static` または `P2Kinematic`）
+		/// @param line 世界座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 線分の中点を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createLineSensor(P2BodyType type, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分をセンサーとする物体を作成します。
+		/// @param type 物体の種類（`P2Static` または `P2Kinematic`）
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param line 局所座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createLineSensor(P2BodyType type, Vec2 origin, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線から物体を作成します。
+		/// @param type 物体の種類（`P2Static` または `P2Kinematic`）
+		/// @param chain 世界座標の折れ線。片面の折れ線は静的物体だけに使えます。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 世界座標の (0, 0)を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createChain(P2BodyType type, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線から物体を作成します。
+		/// @param type 物体の種類（`P2Static` または `P2Kinematic`）
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param chain 局所座標の折れ線。片面の折れ線は静的物体だけに使えます。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createChain(P2BodyType type, Vec2 origin, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線をセンサーとする物体を作成します。
+		/// @param type 物体の種類（`P2Static` または `P2Kinematic`）
+		/// @param chain 世界座標の折れ線。両面の折れ線を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 世界座標の (0, 0)を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createChainSensor(P2BodyType type, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線をセンサーとする物体を作成します。
+		/// @param type 物体の種類（`P2Static` または `P2Kinematic`）
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param chain 局所座標の折れ線。両面の折れ線を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createChainSensor(P2BodyType type, Vec2 origin, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 多角形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param polygon 世界座標の多角形
+		/// @param def 部品の設定
+		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createPolygon(P2BodyType type, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygon 局所座標の多角形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createPolygon(P2BodyType type, Vec2 origin, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param polygon 世界座標の多角形
+		/// @param def センサーの設定
+		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createPolygonSensor(P2BodyType type, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygon 局所座標の多角形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createPolygonSensor(P2BodyType type, Vec2 origin, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param polygons 世界座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def 部品の設定
+		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createMultiPolygon(P2BodyType type, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形から物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygons 局所座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createMultiPolygon(P2BodyType type, Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param polygons 世界座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def センサーの設定
+		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createMultiPolygonSensor(P2BodyType type, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形をセンサーとする物体を作成します。
+		/// @param type 物体の種類
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygons 局所座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createMultiPolygonSensor(P2BodyType type, Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	createStatic… (静的物体)
 		//
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円から静的物体を作成します。
-		/// @param circle 世界座標の円（cm）
+		/// @param center 中心の世界座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticCircle(Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円から静的物体を作成します。
+		/// @param circle 世界座標の円。半径は正の値を指定します。
 		/// @param def 部品の設定
 		/// @return 円の中心を原点とする物体の所有ハンドル
-		/// @throws Error 半径が正でない場合
-		/// @see createBody(const P2BodyDef&, const Circle&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createStatic(const Circle& circle, const P2ShapeDef& def = {});
+		P2Body createStaticCircle(const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticCircle(Vec2 origin, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする静的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticCircleSensor(Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする静的物体を作成します。
+		/// @param circle 世界座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 円の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticCircleSensor(const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticCircleSensor(Vec2 origin, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 正方形から静的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRect(Vec2 center, double side, const P2ShapeDef& def = {});
 
 		/// @brief 長方形から静的物体を作成します。
-		/// @param rect 世界座標の長方形（cm）
+		/// @param center 中心の世界座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRect(Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から静的物体を作成します。
+		/// @param rect 世界座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
 		/// @param def 部品の設定
 		/// @return 長方形の中心を原点とする物体の所有ハンドル
-		/// @throws Error 幅または高さが正でない場合
-		/// @see createBody(const P2BodyDef&, const RectF&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createStatic(const RectF& rect, const P2ShapeDef& def = {});
+		P2Body createStaticRect(const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRect(Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 正方形をセンサーとする静的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRectSensor(Vec2 center, double side, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする静的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRectSensor(Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする静的物体を作成します。
+		/// @param rect 世界座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRectSensor(const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRectSensor(Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
 
 		/// @brief カプセルから静的物体を作成します。
-		/// @param capsule 世界座標のカプセル（cm）
+		/// @param capsule 世界座標のカプセル
 		/// @param def 部品の設定
 		/// @return 中心線の中点を原点とする物体の所有ハンドル
-		/// @throws Error 半径や中心線の長さが不正な場合
-		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createStatic(const P2Capsule& capsule, const P2ShapeDef& def = {});
+		P2Body createStaticCapsule(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルから静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param capsule 局所座標のカプセル
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticCapsule(Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルをセンサーとする静的物体を作成します。
+		/// @param capsule 世界座標のカプセル
+		/// @param def センサーの設定
+		/// @return 中心線の中点を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticCapsuleSensor(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルをセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param capsule 局所座標のカプセル
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticCapsuleSensor(Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def = {});
 
 		/// @brief 角丸長方形から静的物体を作成します。
-		/// @param rect 世界座標の角丸長方形（cm）
+		/// @param rect 世界座標の角丸長方形
 		/// @param def 部品の設定
 		/// @return 長方形の中心を原点とする物体の所有ハンドル
-		/// @throws Error 寸法が不正な場合
-		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createStatic(const RoundRect& rect, const P2ShapeDef& def = {});
+		P2Body createStaticRoundRect(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の角丸長方形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRoundRect(Vec2 origin, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形をセンサーとする静的物体を作成します。
+		/// @param rect 世界座標の角丸長方形
+		/// @param def センサーの設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRoundRectSensor(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の角丸長方形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticRoundRectSensor(Vec2 origin, const RoundRect& rect, const P2ShapeDef& def = {});
 
 		/// @brief 三角形から静的物体を作成します。
-		/// @param triangle 世界座標の三角形（cm）
+		/// @param triangle 世界座標の三角形
 		/// @param def 部品の設定
-		/// @return 三角形の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 三角形が退化しているか、薄すぎる場合
-		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
+		/// @return 三角形の重心を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createStatic(const Triangle& triangle, const P2ShapeDef& def = {});
+		P2Body createStaticTriangle(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param triangle 局所座標の三角形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticTriangle(Vec2 origin, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形をセンサーとする静的物体を作成します。
+		/// @param triangle 世界座標の三角形
+		/// @param def センサーの設定
+		/// @return 三角形の重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticTriangleSensor(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param triangle 局所座標の三角形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticTriangleSensor(Vec2 origin, const Triangle& triangle, const P2ShapeDef& def = {});
 
 		/// @brief 四角形から静的物体を作成します。
-		/// @param quad 世界座標の四角形（cm）
+		/// @param quad 世界座標の四角形。凹四角形も使えます。
 		/// @param def 部品の設定
-		/// @return 四角形の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 四角形が不正な場合
-		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
+		/// @return 面積重心を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createStatic(const Quad& quad, const P2ShapeDef& def = {});
+		P2Body createStaticQuad(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param quad 局所座標の四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticQuad(Vec2 origin, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形をセンサーとする静的物体を作成します。
+		/// @param quad 世界座標の四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return 面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticQuadSensor(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param quad 局所座標の四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticQuadSensor(Vec2 origin, const Quad& quad, const P2ShapeDef& def = {});
 
 		/// @brief 両面の線分から静的物体を作成します。
-		/// @param line 世界座標の両面の線分（cm）
+		/// @param line 世界座標の両面の線分。長さは 0.5 cm を超える値を指定します。
 		/// @param def 部品の設定。密度は省略するか 0 を指定します。
 		/// @return 線分の中点を原点とする物体の所有ハンドル
-		/// @throws Error 長さが 0.5 cm 以下の場合
-		/// @see createBody(const P2BodyDef&, const Line&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createStatic(const Line& line, const P2ShapeDef& def = {});
+		P2Body createStaticLine(const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param line 局所座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticLine(Vec2 origin, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分をセンサーとする静的物体を作成します。
+		/// @param line 世界座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 線分の中点を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticLineSensor(const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param line 局所座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticLineSensor(Vec2 origin, const Line& line, const P2ShapeDef& def = {});
 
 		/// @brief 折れ線から静的物体を作成します。
-		/// @param chain 世界座標の折れ線（cm）
+		/// @param chain 世界座標の折れ線
 		/// @param def 部品の設定。密度は省略するか 0 を指定します。
-		/// @return 世界座標の (0, 0) を原点とする物体の所有ハンドル
-		/// @throws Error 片面の折れ線をセンサーに指定した場合
-		/// @see createBody(const P2BodyDef&, const P2Chain&, const P2ShapeDef&)
+		/// @return 世界座標の (0, 0)を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createStatic(const P2Chain& chain, const P2ShapeDef& def = {});
+		P2Body createStaticChain(const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param chain 局所座標の折れ線
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticChain(Vec2 origin, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線をセンサーとする静的物体を作成します。
+		/// @param chain 世界座標の折れ線。両面の折れ線を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 世界座標の (0, 0)を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticChainSensor(const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param chain 局所座標の折れ線。両面の折れ線を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticChainSensor(Vec2 origin, const P2Chain& chain, const P2ShapeDef& def = {});
 
 		/// @brief 多角形から静的物体を作成します。
-		/// @param polygon 世界座標の多角形（cm）
+		/// @param polygon 世界座標の多角形
 		/// @param def 部品の設定
 		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 多角形を準備できない場合
-		/// @see createBody(const P2BodyDef&, const Polygon&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createStatic(const Polygon& polygon, const P2ShapeDef& def = {});
+		P2Body createStaticPolygon(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygon 局所座標の多角形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticPolygon(Vec2 origin, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形をセンサーとする静的物体を作成します。
+		/// @param polygon 世界座標の多角形
+		/// @param def センサーの設定
+		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticPolygonSensor(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygon 局所座標の多角形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticPolygonSensor(Vec2 origin, const Polygon& polygon, const P2ShapeDef& def = {});
 
 		/// @brief 複数の多角形から静的物体を作成します。
-		/// @param polygons 世界座標の複数の多角形（cm）
+		/// @param polygons 世界座標の複数の多角形。まとめて 1 つの部品として扱います。
 		/// @param def 部品の設定
 		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 多角形を準備できない場合
-		/// @see createBody(const P2BodyDef&, const MultiPolygon&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createStatic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+		P2Body createStaticMultiPolygon(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形から静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygons 局所座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticMultiPolygon(Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形をセンサーとする静的物体を作成します。
+		/// @param polygons 世界座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def センサーの設定
+		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticMultiPolygonSensor(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形をセンサーとする静的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygons 局所座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createStaticMultiPolygonSensor(Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def = {});
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	createKinematic
+		//	createKinematic… (運動学的物体)
 		//
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円から運動学的物体を作成します。
-		/// @param circle 世界座標の円（cm）
+		/// @param center 中心の世界座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicCircle(Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円から運動学的物体を作成します。
+		/// @param circle 世界座標の円。半径は正の値を指定します。
 		/// @param def 部品の設定
 		/// @return 円の中心を原点とする物体の所有ハンドル
-		/// @throws Error 半径が正でない場合
-		/// @see createBody(const P2BodyDef&, const Circle&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createKinematic(const Circle& circle, const P2ShapeDef& def = {});
+		P2Body createKinematicCircle(const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicCircle(Vec2 origin, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする運動学的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicCircleSensor(Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする運動学的物体を作成します。
+		/// @param circle 世界座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 円の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicCircleSensor(const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicCircleSensor(Vec2 origin, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 正方形から運動学的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRect(Vec2 center, double side, const P2ShapeDef& def = {});
 
 		/// @brief 長方形から運動学的物体を作成します。
-		/// @param rect 世界座標の長方形（cm）
+		/// @param center 中心の世界座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRect(Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から運動学的物体を作成します。
+		/// @param rect 世界座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
 		/// @param def 部品の設定
 		/// @return 長方形の中心を原点とする物体の所有ハンドル
-		/// @throws Error 幅または高さが正でない場合
-		/// @see createBody(const P2BodyDef&, const RectF&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createKinematic(const RectF& rect, const P2ShapeDef& def = {});
+		P2Body createKinematicRect(const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRect(Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 正方形をセンサーとする運動学的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRectSensor(Vec2 center, double side, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする運動学的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def センサーの設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRectSensor(Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする運動学的物体を作成します。
+		/// @param rect 世界座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRectSensor(const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRectSensor(Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
 
 		/// @brief カプセルから運動学的物体を作成します。
-		/// @param capsule 世界座標のカプセル（cm）
+		/// @param capsule 世界座標のカプセル
 		/// @param def 部品の設定
 		/// @return 中心線の中点を原点とする物体の所有ハンドル
-		/// @throws Error 半径や中心線の長さが不正な場合
-		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createKinematic(const P2Capsule& capsule, const P2ShapeDef& def = {});
+		P2Body createKinematicCapsule(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルから運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param capsule 局所座標のカプセル
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicCapsule(Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルをセンサーとする運動学的物体を作成します。
+		/// @param capsule 世界座標のカプセル
+		/// @param def センサーの設定
+		/// @return 中心線の中点を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicCapsuleSensor(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルをセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param capsule 局所座標のカプセル
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicCapsuleSensor(Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def = {});
 
 		/// @brief 角丸長方形から運動学的物体を作成します。
-		/// @param rect 世界座標の角丸長方形（cm）
+		/// @param rect 世界座標の角丸長方形
 		/// @param def 部品の設定
 		/// @return 長方形の中心を原点とする物体の所有ハンドル
-		/// @throws Error 寸法が不正な場合
-		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createKinematic(const RoundRect& rect, const P2ShapeDef& def = {});
+		P2Body createKinematicRoundRect(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の角丸長方形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRoundRect(Vec2 origin, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形をセンサーとする運動学的物体を作成します。
+		/// @param rect 世界座標の角丸長方形
+		/// @param def センサーの設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRoundRectSensor(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の角丸長方形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicRoundRectSensor(Vec2 origin, const RoundRect& rect, const P2ShapeDef& def = {});
 
 		/// @brief 三角形から運動学的物体を作成します。
-		/// @param triangle 世界座標の三角形（cm）
+		/// @param triangle 世界座標の三角形
 		/// @param def 部品の設定
-		/// @return 三角形の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 三角形が退化しているか、薄すぎる場合
-		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
+		/// @return 三角形の重心を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createKinematic(const Triangle& triangle, const P2ShapeDef& def = {});
+		P2Body createKinematicTriangle(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param triangle 局所座標の三角形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicTriangle(Vec2 origin, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形をセンサーとする運動学的物体を作成します。
+		/// @param triangle 世界座標の三角形
+		/// @param def センサーの設定
+		/// @return 三角形の重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicTriangleSensor(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param triangle 局所座標の三角形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicTriangleSensor(Vec2 origin, const Triangle& triangle, const P2ShapeDef& def = {});
 
 		/// @brief 四角形から運動学的物体を作成します。
-		/// @param quad 世界座標の四角形（cm）
+		/// @param quad 世界座標の四角形。凹四角形も使えます。
 		/// @param def 部品の設定
-		/// @return 四角形の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 四角形が不正な場合
-		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
+		/// @return 面積重心を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createKinematic(const Quad& quad, const P2ShapeDef& def = {});
+		P2Body createKinematicQuad(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param quad 局所座標の四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicQuad(Vec2 origin, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形をセンサーとする運動学的物体を作成します。
+		/// @param quad 世界座標の四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return 面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicQuadSensor(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param quad 局所座標の四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicQuadSensor(Vec2 origin, const Quad& quad, const P2ShapeDef& def = {});
 
 		/// @brief 両面の線分から運動学的物体を作成します。
-		/// @param line 世界座標の両面の線分（cm）
+		/// @param line 世界座標の両面の線分。長さは 0.5 cm を超える値を指定します。
 		/// @param def 部品の設定。密度は省略するか 0 を指定します。
 		/// @return 線分の中点を原点とする物体の所有ハンドル
-		/// @throws Error 長さが 0.5 cm 以下の場合
-		/// @see createBody(const P2BodyDef&, const Line&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createKinematic(const Line& line, const P2ShapeDef& def = {});
+		P2Body createKinematicLine(const Line& line, const P2ShapeDef& def = {});
 
-		/// @brief 両面の折れ線から運動学的物体を作成します。
-		/// @param chain 世界座標の両面の折れ線（cm）
+		/// @brief 両面の線分から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param line 局所座標の両面の線分。長さは 0.5 cm を超える値を指定します。
 		/// @param def 部品の設定。密度は省略するか 0 を指定します。
-		/// @return 世界座標の (0, 0) を原点とする物体の所有ハンドル
-		/// @throws Error 片面の折れ線を指定した場合
-		/// @see createBody(const P2BodyDef&, const P2Chain&, const P2ShapeDef&)
+		/// @return `origin` を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createKinematic(const P2Chain& chain, const P2ShapeDef& def = {});
+		P2Body createKinematicLine(Vec2 origin, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分をセンサーとする運動学的物体を作成します。
+		/// @param line 世界座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 線分の中点を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicLineSensor(const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param line 局所座標の両面の線分。長さは 0.5 cm を超える値を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicLineSensor(Vec2 origin, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線から運動学的物体を作成します。
+		/// @param chain 世界座標の折れ線。両面の折れ線を指定します。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 世界座標の (0, 0)を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicChain(const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param chain 局所座標の折れ線。両面の折れ線を指定します。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicChain(Vec2 origin, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線をセンサーとする運動学的物体を作成します。
+		/// @param chain 世界座標の折れ線。両面の折れ線を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 世界座標の (0, 0)を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicChainSensor(const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param chain 局所座標の折れ線。両面の折れ線を指定します。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicChainSensor(Vec2 origin, const P2Chain& chain, const P2ShapeDef& def = {});
 
 		/// @brief 多角形から運動学的物体を作成します。
-		/// @param polygon 世界座標の多角形（cm）
+		/// @param polygon 世界座標の多角形
 		/// @param def 部品の設定
 		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 多角形を準備できない場合
-		/// @see createBody(const P2BodyDef&, const Polygon&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createKinematic(const Polygon& polygon, const P2ShapeDef& def = {});
+		P2Body createKinematicPolygon(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygon 局所座標の多角形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicPolygon(Vec2 origin, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形をセンサーとする運動学的物体を作成します。
+		/// @param polygon 世界座標の多角形
+		/// @param def センサーの設定
+		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicPolygonSensor(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygon 局所座標の多角形
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicPolygonSensor(Vec2 origin, const Polygon& polygon, const P2ShapeDef& def = {});
 
 		/// @brief 複数の多角形から運動学的物体を作成します。
-		/// @param polygons 世界座標の複数の多角形（cm）
+		/// @param polygons 世界座標の複数の多角形。まとめて 1 つの部品として扱います。
 		/// @param def 部品の設定
 		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 多角形を準備できない場合
-		/// @see createBody(const P2BodyDef&, const MultiPolygon&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createKinematic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+		P2Body createKinematicMultiPolygon(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形から運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygons 局所座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicMultiPolygon(Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形をセンサーとする運動学的物体を作成します。
+		/// @param polygons 世界座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def センサーの設定
+		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicMultiPolygonSensor(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形をセンサーとする運動学的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygons 局所座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def センサーの設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createKinematicMultiPolygonSensor(Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def = {});
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	createDynamic
+		//	createDynamic… (動的物体)
 		//
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円から動的物体を作成します。
-		/// @param circle 世界座標の円（cm）
-		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
-		/// @return 円の中心を原点とする物体の所有ハンドル
-		/// @throws Error 半径が正でない場合
-		/// @see createBody(const P2BodyDef&, const Circle&, const P2ShapeDef&)
+		/// @param center 中心の世界座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createDynamic(const Circle& circle, const P2ShapeDef& def = {});
+		P2Body createDynamicCircle(Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円から動的物体を作成します。
+		/// @param circle 世界座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return 円の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicCircle(const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円から動的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicCircle(Vec2 origin, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 正方形から動的物体を作成します。
+		/// @param center 中心の世界座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicRect(Vec2 center, double side, const P2ShapeDef& def = {});
 
 		/// @brief 長方形から動的物体を作成します。
-		/// @param rect 世界座標の長方形（cm）
-		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
-		/// @return 長方形の中心を原点とする物体の所有ハンドル
-		/// @throws Error 幅または高さが正でない場合
-		/// @see createBody(const P2BodyDef&, const RectF&, const P2ShapeDef&)
+		/// @param center 中心の世界座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def 部品の設定
+		/// @return `center` を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createDynamic(const RectF& rect, const P2ShapeDef& def = {});
+		P2Body createDynamicRect(Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から動的物体を作成します。
+		/// @param rect 世界座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return 長方形の中心を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicRect(const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形から動的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicRect(Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
 
 		/// @brief カプセルから動的物体を作成します。
-		/// @param capsule 世界座標のカプセル（cm）
-		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @param capsule 世界座標のカプセル
+		/// @param def 部品の設定
 		/// @return 中心線の中点を原点とする物体の所有ハンドル
-		/// @throws Error 半径や中心線の長さが不正な場合
-		/// @see createBody(const P2BodyDef&, const P2Capsule&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createDynamic(const P2Capsule& capsule, const P2ShapeDef& def = {});
+		P2Body createDynamicCapsule(const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルから動的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param capsule 局所座標のカプセル
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicCapsule(Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def = {});
 
 		/// @brief 角丸長方形から動的物体を作成します。
-		/// @param rect 世界座標の角丸長方形（cm）
-		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @param rect 世界座標の角丸長方形
+		/// @param def 部品の設定
 		/// @return 長方形の中心を原点とする物体の所有ハンドル
-		/// @throws Error 寸法が不正な場合
-		/// @see createBody(const P2BodyDef&, const RoundRect&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createDynamic(const RoundRect& rect, const P2ShapeDef& def = {});
+		P2Body createDynamicRoundRect(const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形から動的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param rect 局所座標の角丸長方形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicRoundRect(Vec2 origin, const RoundRect& rect, const P2ShapeDef& def = {});
 
 		/// @brief 三角形から動的物体を作成します。
-		/// @param triangle 世界座標の三角形（cm）
-		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
-		/// @return 三角形の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 三角形が退化しているか、薄すぎる場合
-		/// @see createBody(const P2BodyDef&, const Triangle&, const P2ShapeDef&)
+		/// @param triangle 世界座標の三角形
+		/// @param def 部品の設定
+		/// @return 三角形の重心を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createDynamic(const Triangle& triangle, const P2ShapeDef& def = {});
+		P2Body createDynamicTriangle(const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形から動的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param triangle 局所座標の三角形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicTriangle(Vec2 origin, const Triangle& triangle, const P2ShapeDef& def = {});
 
 		/// @brief 四角形から動的物体を作成します。
-		/// @param quad 世界座標の四角形（cm）
-		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
-		/// @return 四角形の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 四角形が不正な場合
-		/// @see createBody(const P2BodyDef&, const Quad&, const P2ShapeDef&)
+		/// @param quad 世界座標の四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return 面積重心を原点とする物体の所有ハンドル
 		[[nodiscard]]
-		P2Body createDynamic(const Quad& quad, const P2ShapeDef& def = {});
+		P2Body createDynamicQuad(const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形から動的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param quad 局所座標の四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicQuad(Vec2 origin, const Quad& quad, const P2ShapeDef& def = {});
 
 		/// @brief 多角形から動的物体を作成します。
-		/// @param polygon 世界座標の多角形（cm）
-		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @param polygon 世界座標の多角形
+		/// @param def 部品の設定
 		/// @return 穴を除いた面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 多角形を準備できない場合
-		/// @see createBody(const P2BodyDef&, const Polygon&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createDynamic(const Polygon& polygon, const P2ShapeDef& def = {});
+		P2Body createDynamicPolygon(const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形から動的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygon 局所座標の多角形
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicPolygon(Vec2 origin, const Polygon& polygon, const P2ShapeDef& def = {});
 
 		/// @brief 複数の多角形から動的物体を作成します。
-		/// @param polygons 世界座標の複数の多角形（cm）
-		/// @param def 部品の設定。センサーにする場合は正の密度を指定します。
+		/// @param polygons 世界座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def 部品の設定
 		/// @return 穴を除いた全体の面積重心を原点とする物体の所有ハンドル
-		/// @throws Error 多角形を準備できない場合
-		/// @see createBody(const P2BodyDef&, const MultiPolygon&, const P2ShapeDef&)
 		[[nodiscard]]
-		P2Body createDynamic(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+		P2Body createDynamicMultiPolygon(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形から動的物体を作成します。
+		/// @param origin 物体の原点の世界座標（cm）
+		/// @param polygons 局所座標の複数の多角形。まとめて 1 つの部品として扱います。
+		/// @param def 部品の設定
+		/// @return `origin` を原点とする物体の所有ハンドル
+		[[nodiscard]]
+		P2Body createDynamicMultiPolygon(Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def = {});
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -945,3 +1945,4 @@ namespace s3d
 }
 
 # include "detail/P2World.ipp"
+# include "detail/P2WorldCreate.ipp"

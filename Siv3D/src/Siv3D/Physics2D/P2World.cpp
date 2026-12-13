@@ -646,34 +646,14 @@ namespace s3d
 		w.customFilter = std::move(filter);
 	}
 
-	P2Body P2World::createStatic(const Circle& circle, const P2ShapeDef& def)
+	P2Body P2World::createCircle(const P2BodyType type, const Vec2 center, const double r, const P2ShapeDef& def)
 	{
-		return createBody({ .type = P2Static, .pos = circle.center }, Circle{ 0, 0, circle.r }, def);
+		return createBody({ .type = type, .pos = center }, Circle{ 0, 0, r }, def);
 	}
 
-	P2Body P2World::createStatic(const RectF& rect, const P2ShapeDef& def)
+	P2Body P2World::createRect(const P2BodyType type, const Vec2 center, const SizeF size, const P2ShapeDef& def)
 	{
-		return createBody({ .type = P2Static, .pos = rect.center() }, RectF{ (-rect.w * 0.5), (-rect.h * 0.5), rect.w, rect.h }, def);
-	}
-
-	P2Body P2World::createKinematic(const Circle& circle, const P2ShapeDef& def)
-	{
-		return createBody({ .type = P2Kinematic, .pos = circle.center }, Circle{ 0, 0, circle.r }, def);
-	}
-
-	P2Body P2World::createKinematic(const RectF& rect, const P2ShapeDef& def)
-	{
-		return createBody({ .type = P2Kinematic, .pos = rect.center() }, RectF{ (-rect.w * 0.5), (-rect.h * 0.5), rect.w, rect.h }, def);
-	}
-
-	P2Body P2World::createDynamic(const Circle& circle, const P2ShapeDef& def)
-	{
-		return createBody({ .type = P2Dynamic, .pos = circle.center }, Circle{ 0, 0, circle.r }, def);
-	}
-
-	P2Body P2World::createDynamic(const RectF& rect, const P2ShapeDef& def)
-	{
-		return createBody({ .type = P2Dynamic, .pos = rect.center() }, RectF{ (-rect.w * 0.5), (-rect.h * 0.5), rect.w, rect.h }, def);
+		return createBody({ .type = type, .pos = center }, RectF{ (-size * 0.5), size }, def);
 	}
 
 	P2Body P2World::createBody(const P2BodyDef& body)

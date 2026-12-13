@@ -3523,6 +3523,7 @@
 		3131CB22F47F3EE94A3E4B79 /* P2Body.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 2F5C680E1E2CAF7DC26A2CAB /* P2Body.ipp */; };
 		9F3071202E8DD6F0F44F70EB /* P2BodyRef.ipp in Headers */ = {isa = PBXBuildFile; fileRef = E2E2499D0C0EB6674DCAA428 /* P2BodyRef.ipp */; };
 		CCA43DDA12106FA0476185F9 /* P2World.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 384F403812C292A8EAA7059E /* P2World.ipp */; };
+		48B6526BF004205C78999917 /* P2WorldCreate.ipp in Headers */ = {isa = PBXBuildFile; fileRef = FB44D995E86CDE2310C1FB74 /* P2WorldCreate.ipp */; };
 		3E263D2E0EBAF679917CF42E /* P2Wake.h in Headers */ = {isa = PBXBuildFile; fileRef = FEFBE448ACF93EDF6A8D2D11 /* P2Wake.h */; };
 		AE1B21FA0EF49D886E40E126 /* P2WorldDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */; };
 		905054BFD72DF05043A42E44 /* P2ChainData.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A0820B547E3BBAD67BA845E7 /* P2ChainData.hpp */; };
@@ -3548,6 +3549,7 @@
 		B21F4B0809D2F745E0F9B6ED /* P2StepClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */; };
 		2DB7D1C9B70A017B9836D326 /* Test_Physics2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 78EE226693E83643F392D16C /* Test_Physics2D.cpp */; };
 		538EE339DAE1DC6574A7DB75 /* Test_Physics2DClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */; };
+		97B833F2CFFD786FDEFBF528 /* Test_Physics2DCreation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */; };
 		11C1A6709B65A7FBD5AEC7FC /* Test_Physics2DEvents.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9EE9E2C33811E82C2B797EBE /* Test_Physics2DEvents.cpp */; };
 		813581DE40070DBB75B6AA43 /* Test_Physics2DMotion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AFA66879A99E827933FB0DFB /* Test_Physics2DMotion.cpp */; };
 		303661CC13E0C12E02171351 /* Test_Physics2DQuery.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B77803090011DB2968F89E7C /* Test_Physics2DQuery.cpp */; };
@@ -7328,6 +7330,7 @@
 		2F5C680E1E2CAF7DC26A2CAB /* P2Body.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Body.ipp; sourceTree = "<group>"; };
 		E2E2499D0C0EB6674DCAA428 /* P2BodyRef.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2BodyRef.ipp; sourceTree = "<group>"; };
 		384F403812C292A8EAA7059E /* P2World.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2World.ipp; sourceTree = "<group>"; };
+		FB44D995E86CDE2310C1FB74 /* P2WorldCreate.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2WorldCreate.ipp; sourceTree = "<group>"; };
 		FEFBE448ACF93EDF6A8D2D11 /* P2Wake.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = P2Wake.h; sourceTree = "<group>"; };
 		3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2WorldDetail.hpp; sourceTree = "<group>"; };
 		A0820B547E3BBAD67BA845E7 /* P2ChainData.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2ChainData.hpp; sourceTree = "<group>"; };
@@ -7353,6 +7356,7 @@
 		E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2StepClock.cpp; sourceTree = "<group>"; };
 		78EE226693E83643F392D16C /* Test_Physics2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2D.cpp; sourceTree = "<group>"; };
 		8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DClock.cpp; sourceTree = "<group>"; };
+		42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DCreation.cpp; sourceTree = "<group>"; };
 		9EE9E2C33811E82C2B797EBE /* Test_Physics2DEvents.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DEvents.cpp; sourceTree = "<group>"; };
 		AFA66879A99E827933FB0DFB /* Test_Physics2DMotion.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DMotion.cpp; sourceTree = "<group>"; };
 		B77803090011DB2968F89E7C /* Test_Physics2DQuery.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DQuery.cpp; sourceTree = "<group>"; };
@@ -7864,6 +7868,7 @@
 				D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */,
 				78EE226693E83643F392D16C /* Test_Physics2D.cpp */,
 				8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */,
+				42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */,
 				9EE9E2C33811E82C2B797EBE /* Test_Physics2DEvents.cpp */,
 				AFA66879A99E827933FB0DFB /* Test_Physics2DMotion.cpp */,
 				B77803090011DB2968F89E7C /* Test_Physics2DQuery.cpp */,
@@ -15492,6 +15497,7 @@
 				2F5C680E1E2CAF7DC26A2CAB /* P2Body.ipp */,
 				E2E2499D0C0EB6674DCAA428 /* P2BodyRef.ipp */,
 				384F403812C292A8EAA7059E /* P2World.ipp */,
+				FB44D995E86CDE2310C1FB74 /* P2WorldCreate.ipp */,
 			);
 			path = detail;
 			sourceTree = "<group>";
@@ -17256,6 +17262,7 @@
 				3131CB22F47F3EE94A3E4B79 /* P2Body.ipp in Headers */,
 				9F3071202E8DD6F0F44F70EB /* P2BodyRef.ipp in Headers */,
 				CCA43DDA12106FA0476185F9 /* P2World.ipp in Headers */,
+				48B6526BF004205C78999917 /* P2WorldCreate.ipp in Headers */,
 				3E263D2E0EBAF679917CF42E /* P2Wake.h in Headers */,
 				AE1B21FA0EF49D886E40E126 /* P2WorldDetail.hpp in Headers */,
 				905054BFD72DF05043A42E44 /* P2ChainData.hpp in Headers */,
@@ -17985,6 +17992,7 @@
 				63D0EF0156114F15BD644040 /* Test_Graphics2DScaling.cpp in Sources */,
 				2DB7D1C9B70A017B9836D326 /* Test_Physics2D.cpp in Sources */,
 				538EE339DAE1DC6574A7DB75 /* Test_Physics2DClock.cpp in Sources */,
+				97B833F2CFFD786FDEFBF528 /* Test_Physics2DCreation.cpp in Sources */,
 				11C1A6709B65A7FBD5AEC7FC /* Test_Physics2DEvents.cpp in Sources */,
 				813581DE40070DBB75B6AA43 /* Test_Physics2DMotion.cpp in Sources */,
 				303661CC13E0C12E02171351 /* Test_Physics2DQuery.cpp in Sources */,

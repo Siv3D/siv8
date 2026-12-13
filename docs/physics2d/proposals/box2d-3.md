@@ -11,7 +11,7 @@
 | 項目 | v0.8 | 旧コードを移すときの変更 |
 |---|---|---|
 | 所有権 | `P2Body` は移動専用。配列から消すと物体も消える | 共有コピーは廃止。参照を保持する用途は `P2BodyID`、所有の移動は `std::move` |
-| 生成 | 現行は `createStatic / createKinematic / createDynamic` に Siv3D の図形を渡す | 材質とセンサーを `P2ShapeDef` で指定。[形状別の命名案](shape-creation.md)は検討中 |
+| 生成 | `createDynamicCircle` などの形状別の関数に寸法や図形を渡す | [図形の座標と原点](#形状と材質)を選べる。材質や通知は `P2ShapeDef` で指定 |
 | 多角形 | 外周と穴から凸片を準備し、同じ物体に取り付ける | 描画用三角形と物理形状の 1 対 1 の対応を廃止 |
 | 単位 | cm・kg・s・rad。等倍で 1 cm = 1 シーンピクセル | 座標とサイズをそのまま使える。+Y 下、正角は時計回り |
 | 時間 | `step()` は固定時間の 1 回。描画との同期は任意の時計で行う | `update()` の暗黙の経過時間、旧反復数指定を廃止 |
@@ -25,7 +25,7 @@
 ```cpp
 P2World world;
 Array<P2Body> balls;
-balls << world.createDynamic(Circle{ 400, 100, 20 }).setVelocity({ 300, -300 });
+balls << world.createDynamicCircle({ 400, 100 }, 20).setVelocity({ 300, -300 });
 const auto selected = balls.front().id();
 
 // 固定更新の後
@@ -69,8 +69,8 @@ siv8 の [Array::erase_all_if](../../../Siv3D/include/Siv3D/detail/Array.ipp) �
 
 ```cpp
 P2World world;
-const auto ground = world.createStatic(RectF{ 80, 485, 640, 30 });
-auto ball = world.createDynamic(Circle{ 400, 100, 20 },
+const auto ground = world.createStaticRect({ 400, 500 }, { 640, 30 });
+auto ball = world.createDynamicCircle({ 400, 100 }, 20,
     { .surface = { .restitution = 0.8 } });
 
 auto clock = world.makeClock();
@@ -127,8 +127,8 @@ while (System::Update())
 ```cpp
 bool dropping = false;
 P2World world;
-const auto upper = world.createStatic(RectF{ 250, 390, 300, 20 });
-const auto lower = world.createStatic(RectF{ 250, 590, 300, 20 });
+const auto upper = world.createStaticRect(RectF{ 250, 390, 300, 20 });
+const auto lower = world.createStaticRect(RectF{ 250, 590, 300, 20 });
 auto player = world.createBody(
     { .type = P2Dynamic, .pos = { 400, 200 }, .useContactRule = true },
     Circle{ 0, 0, 18 }, { .events = P2Event::Hit });
@@ -277,8 +277,8 @@ Box2D との境界で kg/cm² に換算する。100 cm 四方、密度 1 の箱�
 
 ```cpp
 P2World world;
-const auto floor = world.createStatic(RectF{ 0, 500, 800, 20 });
-const auto ball = world.createDynamic(Circle{ 400, 100, 20 },
+const auto floor = world.createStaticRect({ 400, 510 }, { 800, 20 });
+const auto ball = world.createDynamicCircle({ 400, 100 }, 20,
     { .surface = { .restitution = 0.8 }, .events = P2Event::Contact });
 int32 score = 0;
 for (int32 i = 0; i < 120; ++i)
@@ -326,6 +326,24 @@ for (int32 i = 0; i < 120; ++i)
 
 ### 形状と材質
 
+| 用途 | 呼び出し例 | 物体の原点 |
+|---|---|---|
+| 種類を変数で指定 | `world.createCircle(type, pos, 20)` | `pos` が円の中心 |
+| 中心と寸法で配置 | `world.createDynamicRect(pos, { 80, 20 })` | `pos` が長方形の中心 |
+| 世界座標の図形を配置 | `world.createKinematicRect(Rect{ 0, 0, 81, 21 })` | 中心の (40.5, 10.5) |
+| 局所図形を支点に配置 | `world.createDynamicRect(pos, RectF{ 0, -10, 80, 20 })` | `pos` が左辺中央 |
+| 固定の検出領域 | `world.createStaticRectSensor(rect, { .tag = 1 })` | 長方形の中心 |
+| 初期姿勢や複数部品を指定 | `world.createBody(def, parts)` | `def.pos` |
+
+- 世界座標の図形だけを渡すと、面は穴を除く面積重心、線分は中点、折れ線は世界座標の (0, 0) が物体原点になる。
+  `(origin, localGeometry)` では指定した世界座標に原点を置く。物体に部品を追加したり密度を変えたりしても原点は変わらない。
+- `createStaticRect({ 400, 560 }, { 800, 40 })` は左上からの長方形と設定の組にも、原点と局所長方形の組にも解釈できる。
+  [長方形を受け取る引数](../../../Siv3D/include/Siv3D/Physics2D/P2World.hpp)は世界・局所ともに `Rect` / `RectF` から型推論し、型名を省いた波括弧は中心と寸法に使えるようにした。
+  局所図形には `createStaticTriangle({ 10, 20 }, Triangle{ 0, 0, 100 })` のように型名を添える。三角形で両方の型名を省くと、世界座標の図形と設定の組にも一致する。
+- 種別指定と物体設定を同名にすると `createCircle({}, circle)` で意図が曖昧になるため、物体設定は `createBody` に集約する。
+- `Sensor` を末尾に付けると、設定の `isSensor` だけを有効にした部品を作る。既定密度 0 では動的物体を単独で作れないため、`createDynamic…Sensor` は設けない。
+  質量が必要なら `world.createCircleSensor(P2Dynamic, pos, 20, { .density = 1 })` のように指定する。
+
 ```cpp
 auto actor = world.createBody(
     { .type = P2Dynamic, .pos = { 400, 200 } },
@@ -336,10 +354,7 @@ auto actor = world.createBody(
 const P2ShapeID feet = actor.shape(1).id();
 ```
 
-- 簡易生成では面を持つ図形の面積重心（穴を除く）、線分の中点を物体原点にする。折れ線は世界原点を使う。
-  一般形は `createBody(P2BodyDef, localGeometry, P2ShapeDef)`、追加は `addShape / addSensor`。
-  種別は `P2Static / P2Kinematic / P2Dynamic`。部品の操作には `actor.shape(feet)` を使う。
-  `RectF` の位置は左上。部品の追加・密度変更で重心が移っても物体原点は変わらない。
+- `addShape / addSensor` は追加した部品の ID を返す。部品の操作には `actor.shape(feet)` を使う。
 - `world.createBody(def)` で形状のない静的・運動学的物体、`world.createBody(def, parts)` で複数部品を持つ物体を作れる。
   `parts` は局所形状と部品設定の列。繰り返し配置する場合は `Array<P2BodyPart>` を共有できる。
   先に全体を検証し、[多角形と同じ一括計算](#多角形の準備)で質量を確定した後に初速度を与える。
@@ -368,7 +383,7 @@ v3.2.0 の `b2CreateChain` は部品ごとの Contact、Hit、独自フィルタ
 
 ### 多角形の準備
 
-世界座標で 1 個置く場合は `world.createDynamic(polygon)`。局所座標のまま配置する場合は `world.createBody(def, polygon, shapeDef)`。
+世界座標で 1 個置く場合は `world.createDynamicPolygon(polygon)`。局所座標のまま配置する場合は `world.createDynamicPolygon(origin, polygon)`。
 繰り返し配置する場合は [P2PreparedShape](../../../Siv3D/include/Siv3D/Physics2D/P2PreparedShape.hpp) を使う。
 描画用の輪郭と検証済みの凸片をワールドから独立した不変データとして共有し、配置ごとに姿勢・材質・タグを変えられる。
 円や箱を直接渡す経路には汎用ビルダーや部品ごとの仮想クラスを使わない。

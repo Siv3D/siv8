@@ -109,9 +109,9 @@ TEST_CASE("Physics2DPolygon.world_coordinates_rotate_about_area_centroid")
 	};
 	const Vec2 center{ (20 * 250.0 - 4 * 300.0) / 16, 200 };
 	P2World world;
-	CHECK(world.createStatic(frame).getPos() == center);
-	CHECK(world.createKinematic(frame).getPos() == center);
-	auto body = world.createDynamic(frame);
+	CHECK(world.createStaticPolygon(frame).getPos() == center);
+	CHECK(world.createKinematicPolygon(frame).getPos() == center);
+	auto body = world.createDynamicPolygon(frame);
 	CHECK(body.getPos() == center);
 	CHECK(body.getLocalCenter().length() < 1e-4);
 	CHECK(body.getMass() == Test::Approx(16));
@@ -131,9 +131,9 @@ TEST_CASE("Physics2DPolygon.world_coordinates_weight_islands_before_rounding")
 	};
 	const Vec2 center = (offset + Vec2{ -100, 0 });
 	P2World world;
-	CHECK(world.createStatic(islands).getPos() == center);
-	CHECK(world.createKinematic(islands).getPos() == center);
-	const auto body = world.createDynamic(islands, { .density = 2 });
+	CHECK(world.createStaticMultiPolygon(islands).getPos() == center);
+	CHECK(world.createKinematicMultiPolygon(islands).getPos() == center);
+	const auto body = world.createDynamicMultiPolygon(islands, { .density = 2 });
 	CHECK(body.getPos() == center);
 	CHECK(body.getLocalCenter().length() < 1e-4);
 	CHECK(body.getMass() == Test::Approx(6.63));
@@ -269,8 +269,8 @@ TEST_CASE("Physics2DPolygon.clean_contours_and_reject_invalid_rings")
 	const Polygon emptyHole{ MakeFrame().outer(), Array<Array<Vec2>>{ {} },
 		{}, {}, RectF{ -50, -50, 100, 100 }, SkipValidation::Yes };
 	P2World world;
-	CHECK_THROWS_AS((void)world.createDynamic(emptyHole), Error);
-	CHECK_THROWS_AS((void)world.createStatic(MultiPolygon{ emptyHole }), Error);
+	CHECK_THROWS_AS((void)world.createDynamicPolygon(emptyHole), Error);
+	CHECK_THROWS_AS((void)world.createStaticMultiPolygon(MultiPolygon{ emptyHole }), Error);
 	CHECK(world.numBodies() == 0);
 }
 
@@ -290,10 +290,10 @@ TEST_CASE("Physics2DPolygon.failed_island_keeps_world_and_body_unchanged")
 	CHECK_FALSE(failed.error().message().isEmpty());
 
 	P2World world;
-	auto body = world.createDynamic(RectF{ -50, -50, 100, 100 });
+	auto body = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 	const auto original = body.shape();
-	CHECK_THROWS_AS((void)world.createStatic(Polygon{}), Error);
-	CHECK_THROWS_AS((void)world.createDynamic(invalid), Error);
+	CHECK_THROWS_AS((void)world.createStaticPolygon(Polygon{}), Error);
+	CHECK_THROWS_AS((void)world.createDynamicMultiPolygon(invalid), Error);
 	CHECK_THROWS_AS((void)world.createBody({ .type = P2Dynamic }, invalid), Error);
 	CHECK_THROWS_AS(body.addShape(invalid), Error);
 	CHECK(world.numBodies() == 1);

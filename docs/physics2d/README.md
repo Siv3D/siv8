@@ -9,7 +9,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 ジョイントは支点・距離（ロープを含む）・スライダー・車輪・ドラッグ・モーター・溶接の 7 種類。
 
 **等倍表示で 1 cm はシーン上の 1 ピクセル。** 既定重力は下向きに 980 cm/s²。
-`world.createDynamic(Circle{ 400, 100, 20 })` で中心 (400, 100)、半径 20 の円を作り、カメラなしで描画できる。
+`world.createDynamicCircle({ 400, 100 }, 20)` で中心 (400, 100)、半径 20 の円を作り、カメラなしで描画できる。
 密度は kg/m² のまま。長さの設定は[同梱版の初期値](../development/third-party.md#box2d)に反映している。
 
 ## 公開ヘッダ
@@ -27,7 +27,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 ## 設計とテスト
 
 - [v0.6 公式サンプルの使い勝手と移植上の注意](proposals/v06-samples.md)
-- [形状別の物体生成と部品追加の提案](proposals/shape-creation.md)（物体の設定チェーンは実装済み）
+- [形状別の物体生成と原点の指定](proposals/box2d-3.md#形状と材質) / [生成とセンサーのテスト](../../Test/Test_Physics2DCreation.cpp) / [部品追加とジョイントの設定チェーンの提案](proposals/shape-creation.md)
 - [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
 - [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)
@@ -283,7 +283,7 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、単精度。�
 半径 0.1 m の円と一辺 0.2 m の正方形を交互に 8 列、中心間隔 0.3 m で並べる。動的物体 512 個を 64 列、間隔 4 m で生成。
 ワールド作成、部品の準備、所有配列の予約は計測外。再生成では更新を挟まず所有配列を空にしてから計時する。
 各条件で質量・重心・慣性が一致した。部品が少ないと一括計算の差は小さく、部品が増えるほど再走査を省く効果が大きい。
-同じ配置で単一形状を直接 `createDynamic` する費用も一括生成の導入前後で比較した。
+同じ配置で単一形状の動的物体を直接生成する費用も一括生成の導入前後で比較した。
 2,048 体の初回生成は半径 0.5 m の円が 0.825 → 0.837 ms、一辺 1 m の箱が 0.931 → 0.931 ms だった。
 
 ### モーター付きの支点

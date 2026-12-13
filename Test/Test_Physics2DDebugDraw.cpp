@@ -34,7 +34,7 @@ namespace
 TEST_CASE("Physics2DDebugDraw.visible_bounds_and_screen_width")
 {
 	P2World world;
-	const auto box = world.createStatic(RectF{ 800, -100, 100, 200 });
+	const auto box = world.createStaticRect(RectF{ 800, -100, 100, 200 });
 	for (const double scale : { 0.16, 0.32 })
 	{
 		CAPTURE(scale);
@@ -59,7 +59,7 @@ TEST_CASE("Physics2DDebugDraw.polygon_child_edges")
 		{ { -100, -100 }, { 100, -100 }, { 100, 100 }, { -100, 100 } },
 		Array<Array<Vec2>>{ { { -50, -50 }, { -50, 50 }, { 50, 50 }, { 50, -50 } } }
 	};
-	const auto body = world.createStatic(frame);
+	const auto body = world.createStaticPolygon(frame);
 	const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, 0.32 }, { .lineWidth = 4 });
 	CHECK(image[64][64] == Palette::Black);
 	CHECK(image[32][64] != Palette::Black);
@@ -72,7 +72,7 @@ TEST_CASE("Physics2DDebugDraw.slider_length_with_contact_normals")
 {
 	P2World world;
 	const auto anchor = world.createBody({});
-	auto box = world.createDynamic(RectF{ -175, -25, 50, 50 });
+	auto box = world.createDynamicRect(RectF{ -175, -25, 50, 50 });
 	const auto slider = world.createSliderJoint(anchor, box, box.getPos(), { 1, 0 });
 	box.setPos({ 150, 0 });
 	const BasicCamera2D camera{ { 0, 0 }, 0.32 };
@@ -89,8 +89,8 @@ TEST_CASE("Physics2DDebugDraw.slider_length_with_contact_normals")
 TEST_CASE("Physics2DDebugDraw.rounded_boundaries")
 {
 	P2World world;
-	const auto capsule = world.createStatic(P2Capsule{ Line{ -75, -75, 75, -75 }, 25 });
-	const auto rect = world.createStatic(RoundRect{ -100, 50, 200, 75, 25 });
+	const auto capsule = world.createStaticCapsule(P2Capsule{ Line{ -75, -75, 75, -75 }, 25 });
+	const auto rect = world.createStaticRoundRect(RoundRect{ -100, 50, 200, 75, 25 });
 	const auto image = RenderDebug(world, BasicCamera2D{ { 0, 0 }, 0.32 }, { .lineWidth = 3 });
 	CHECK(image[32][64] != Palette::Black);
 	CHECK(image[40][32] != Palette::Black);
@@ -103,8 +103,8 @@ TEST_CASE("Physics2DDebugDraw.rounded_boundaries")
 TEST_CASE("Physics2DDebugDraw.contact_points_and_normals_without_events")
 {
 	P2World world;
-	const auto floor = world.createStatic(RectF{ -200, 0, 400, 50 });
-	const auto ball = world.createDynamic(Circle{ 0, -50, 50 });
+	const auto floor = world.createStaticRect(RectF{ -200, 0, 400, 50 });
+	const auto ball = world.createDynamicCircle(Circle{ 0, -50, 50 });
 	world.step();
 	world.step();
 	for (const double scale : { 0.16, 0.64 })

@@ -188,6 +188,7 @@
     <ClCompile Include="..\Test\Test_Graphics2DScaling.cpp" />
     <ClCompile Include="..\Test\Test_Physics2D.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DClock.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DCreation.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DEvents.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DMotion.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DQuery.cpp" />

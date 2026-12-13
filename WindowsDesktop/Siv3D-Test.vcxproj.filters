@@ -289,6 +289,9 @@
     <ClCompile Include="..\Test\Test_Physics2DClock.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Physics2DCreation.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Physics2DEvents.cpp">
       <Filter>Test</Filter>
     </ClCompile>

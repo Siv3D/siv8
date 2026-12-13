@@ -23,7 +23,7 @@ TEST_CASE("Physics2DChain.front_face_and_open_endpoints")
 	CHECK_FALSE(both.isOneSided());
 
 	P2World world;
-	const auto ground = world.createStatic(chain, { .tag = 8 });
+	const auto ground = world.createStaticChain(chain, { .tag = 8 });
 	CHECK(ground.getPos() == Vec2::Zero());
 	CHECK(ground.shape().numChildren() == 2);
 	const auto hit = world.raycast(Ray2D{ { 100, -100 }, { 0, 1 } }, 200);
@@ -53,7 +53,7 @@ TEST_CASE("Physics2DChain.closure_preserves_winding")
 	CHECK(chain.isClosed());
 	CHECK(chain.numChildren() == 4);
 	P2World world;
-	const auto body = world.createStatic(chain);
+	const auto body = world.createStaticChain(chain);
 	CHECK(world.overlapShape(Circle{ 0, 0, 10 }).isEmpty());
 	const auto outside = world.raycast(Ray2D{ { -200, 0 }, { 1, 0 } }, 200);
 	REQUIRE(outside);
@@ -78,11 +78,11 @@ TEST_CASE("Physics2DChain.slides_across_segment_and_chain_joints")
 	}
 
 	P2World world;
-	const auto first = world.createStatic(P2Chain::OneSided(std::move(left), { -100, 0 }, { 700, 0 }));
-	const auto second = world.createStatic(P2Chain::OneSided(std::move(right), { 500, 0 }, { 1300, 0 }));
+	const auto first = world.createStaticChain(P2Chain::OneSided(std::move(left), { -100, 0 }, { 700, 0 }));
+	const auto second = world.createStaticChain(P2Chain::OneSided(std::move(right), { 500, 0 }, { 1300, 0 }));
 	CHECK(first.shape().numChildren() == 6);
 	CHECK(second.shape().numChildren() == 6);
-	auto box = world.createDynamic(RectF{ 75, -50, 50, 50 }, { .surface = { .friction = 0 } });
+	auto box = world.createDynamicRect(RectF{ 75, -50, 50, 50 }, { .surface = { .friction = 0 } });
 	box.setVelocity({ 400, 0 });
 	for (int i = 0; i < 120; ++i)
 	{
@@ -101,12 +101,12 @@ TEST_CASE("Physics2DChain.filter_contact_and_retired_child")
 		return (ground.child == 1);
 	});
 
-	auto ground = world.createStatic(P2Chain::OneSided({ { -200, 0 }, { 0, 0 }, { 200, 0 } }),
+	auto ground = world.createStaticChain(P2Chain::OneSided({ { -200, 0 }, { 0, 0 }, { 200, 0 } }),
 		{ .events = P2Event::Contact, .tag = 42, .enableCustomFiltering = true });
 	const auto id = ground.shape().id();
-	const auto rejected = world.createDynamic(Circle{ -100, -25, 25 });
-	const auto accepted = world.createDynamic(Circle{ 100, -25, 25 });
-	const auto behind = world.createDynamic(Circle{ 160, 25, 25 });
+	const auto rejected = world.createDynamicCircle(Circle{ -100, -25, 25 });
+	const auto accepted = world.createDynamicCircle(Circle{ 100, -25, 25 });
+	const auto behind = world.createDynamicCircle(Circle{ 160, 25, 25 });
 	const auto begins = world.step().contactBegins();
 	REQUIRE(begins.size() == 1);
 	CHECK(begins.front().isPair(ground.id(), accepted.id()));
@@ -126,10 +126,10 @@ TEST_CASE("Physics2DChain.sensor_and_visitor")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
 	const LineString points{ { -200, 0 }, { 0, 0 }, { 200, 0 } };
-	auto ground = world.createStatic(P2Chain::OneSided(points));
+	auto ground = world.createStaticChain(P2Chain::OneSided(points));
 	ground.addShape(P2Chain::OneSided(points), { .enableSensorEvents = false });
 	const auto trigger = ground.addSensor(P2Chain::TwoSided(points.movedBy(0, -200)));
-	auto ball = world.createDynamic(Circle{ 100, -200, 20 });
+	auto ball = world.createDynamicCircle(Circle{ 100, -200, 20 });
 	const auto detector = ball.addSensor(Circle{ 0, 200, 20 });
 	const auto events = world.step();
 	REQUIRE(events.sensorBegins().size() == 2);
@@ -149,19 +149,19 @@ TEST_CASE("Physics2DChain.body_type_and_mass_requirements")
 	const auto one = P2Chain::OneSided(points);
 	const auto both = P2Chain::TwoSided(points, CloseRing::Yes);
 	P2World world;
-	CHECK_THROWS_AS((void)world.createStatic(one, { .isSensor = true }), Error);
-	CHECK_THROWS_AS((void)world.createStatic(both, { .density = 1 }), Error);
-	CHECK_THROWS_AS((void)world.createKinematic(one), Error);
+	CHECK_THROWS_AS((void)world.createStaticChain(one, { .isSensor = true }), Error);
+	CHECK_THROWS_AS((void)world.createStaticChain(both, { .density = 1 }), Error);
+	CHECK_THROWS_AS((void)world.createKinematicChain(one), Error);
 	CHECK_THROWS_AS((void)world.createBody({ .type = P2Dynamic }, both), Error);
 	CHECK(world.numBodies() == 0);
 
-	auto mover = world.createKinematic(both);
+	auto mover = world.createKinematicChain(both);
 	mover.setVelocity({ 100, 0 });
 	world.step();
 	CHECK(mover.getPos().x > 0);
 	CHECK(mover.shape().numChildren() == 3);
 
-	auto body = world.createDynamic(RectF{ 0, 0, 100, 100 });
+	auto body = world.createDynamicRect(RectF{ 0, 0, 100, 100 });
 	CHECK_THROWS_AS(body.addShape(one), Error);
 	CHECK_THROWS_AS(body.addSensor(one), Error);
 	const auto id = body.addShape(both);

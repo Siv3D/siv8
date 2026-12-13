@@ -73,8 +73,8 @@ void Main()
     constexpr int32 frequency = 60;
     P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1 } };
     auto clock = world.makeClock();
-    auto upper = world.createKinematic(RectF{ 250, 390, 300, 20 });
-    auto lower = world.createStatic(RoundRect{ 100, 550, 600, 20, 6 });
+    auto upper = world.createKinematicRect(RectF{ 250, 390, 300, 20 });
+    auto lower = world.createStaticRoundRect(RoundRect{ 100, 550, 600, 20, 6 });
     lower.addShape(P2Chain::OneSided({ { -390, -90 }, { -345, -42 }, { -290, -10 } }));
     bool moving = false;
     bool conveyor = false;
@@ -156,7 +156,7 @@ void Main()
             else
             {
                 const Vec2 pin = lower.getPos() + Vec2{ -260, -340 };
-                objects << world.createDynamic(Circle{ pin + Vec2{ 90, 0 }, 18 }, solid);
+                objects << world.createDynamicCircle(pin + Vec2{ 90, 0 }, 18, solid);
                 pivot = world.createPivotJoint(lower, objects.back(), pin);
                 selected = objects.back().id();
             }
@@ -189,7 +189,7 @@ void Main()
         }
         else if (MouseL.down())
         {
-            objects << world.createDynamic(probe,
+            objects << world.createDynamicCircle(probe,
                 { .surface = { .restitution = 0.55 },
                   .filter = { .category = 4, .mask = (1 | 4) },
                   .events = P2Event::Hit });

@@ -15,7 +15,7 @@ TEST_CASE("Physics2DSurface.round_trip_and_validation")
 {
 	P2World world;
 	const Circle circle{ 0, 0, 50 };
-	auto body = world.createDynamic(circle, { .surface = { .friction = 0.25 } });
+	auto body = world.createDynamicCircle(circle, { .surface = { .friction = 0.25 } });
 	auto shape = body.shape();
 	CHECK(shape.getSurface().friction == 0.25);
 	constexpr uint64 id = (uint64{ 1 } << 55) + 9;
@@ -30,7 +30,7 @@ TEST_CASE("Physics2DSurface.round_trip_and_validation")
 	for (const auto invalid : { P2Surface{ .friction = -1 }, P2Surface{ .restitution = -1 }, P2Surface{ .rollingResistance = -1 } })
 	{
 		CHECK_THROWS_AS(shape.setSurface(invalid), Error);
-		CHECK_THROWS_AS((void)world.createStatic(circle, { .surface = invalid }), Error);
+		CHECK_THROWS_AS((void)world.createStaticCircle(circle, { .surface = invalid }), Error);
 	}
 	CHECK(world.numBodies() == 1);
 	CHECK(shape.getSurface().materialID == id);
@@ -42,9 +42,9 @@ TEST_CASE("Physics2DSurface.round_trip_and_validation")
 TEST_CASE("Physics2DSurface.conveyor_preserves_contact")
 {
 	P2World world;
-	const auto floor = world.createStatic(RectF{ -1000, 0, 2000, 100 });
+	const auto floor = world.createStaticRect(RectF{ -1000, 0, 2000, 100 });
 	auto belt = floor.shape();
-	const auto box = world.createDynamic(RectF{ -50, -100, 100, 100 }, { .events = P2Event::Contact });
+	const auto box = world.createDynamicRect(RectF{ -50, -100, 100, 100 }, { .events = P2Event::Contact });
 	const auto begins = world.step().contactBegins();
 	REQUIRE(begins.size() == 1);
 	const auto contact = begins.front().contactID;
@@ -80,12 +80,12 @@ TEST_CASE("Physics2DSurface.conveyor_preserves_contact")
 TEST_CASE("Physics2DSurface.compound_terrain_wakes_only_edited_part")
 {
 	P2World world;
-	auto terrain = world.createStatic(RectF{ -1000, 0, 800, 100 });
+	auto terrain = world.createStaticRect(RectF{ -1000, 0, 800, 100 });
 	const auto right = terrain.addShape(RectF{ 800, -50, 800, 100 });
 	const auto sensor = terrain.addSensor(Circle{ 0, -100, 10 });
-	const auto leftBox = world.createDynamic(RectF{ -650, -100, 100, 100 });
-	const auto rightBox = world.createDynamic(RectF{ 550, -100, 100, 100 });
-	const auto farBox = world.createDynamic(RectF{ 800, -100, 100, 100 });
+	const auto leftBox = world.createDynamicRect(RectF{ -650, -100, 100, 100 });
+	const auto rightBox = world.createDynamicRect(RectF{ 550, -100, 100, 100 });
+	const auto farBox = world.createDynamicRect(RectF{ 800, -100, 100, 100 });
 	for (int32 i = 0; i < 120; ++i)
 	{
 		world.step();
@@ -119,8 +119,8 @@ TEST_CASE("Physics2DSurface.material_id_change_remixes_existing_contact")
 		{
 			return ((a == grip) || (b == grip)) ? 1.0f : 0.0f;
 		} } };
-	const auto floor = world.createStatic(RectF{ -1000, 0, 2000, 100 }, { .surface = { .tangentSpeed = -100 } });
-	const auto box = world.createDynamic(RectF{ -50, -100, 100, 100 });
+	const auto floor = world.createStaticRect(RectF{ -1000, 0, 2000, 100 }, { .surface = { .tangentSpeed = -100 } });
+	const auto box = world.createDynamicRect(RectF{ -50, -100, 100, 100 });
 	for (int32 i = 0; i < 120; ++i)
 	{
 		world.step();
