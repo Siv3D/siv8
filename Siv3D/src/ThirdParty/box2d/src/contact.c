@@ -603,6 +603,16 @@ bool b2UpdateContact( b2World* world, b2ContactSim* contactSim, b2Shape* shapeA,
 
 	contactSim->tangentSpeed = shapeA->material.tangentSpeed + shapeB->material.tangentSpeed;
 
+	// Siv3D: keep the common case free of shape lookups during solver preparation.
+	if ( shapeA->restitutionThreshold >= 0.0f || shapeB->restitutionThreshold >= 0.0f )
+	{
+		contactSim->simFlags |= b2_simCustomRestitutionThreshold;
+	}
+	else
+	{
+		contactSim->simFlags &= ~b2_simCustomRestitutionThreshold;
+	}
+
 	int pointCount = contactSim->manifold.pointCount;
 	bool touching = pointCount > 0;
 

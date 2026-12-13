@@ -9,7 +9,6 @@
 
 ## Physics2D
 
-- [v0.6 のピンボール例](docs/physics2d/proposals/v06-samples.md#実装判断に必要な差)を基に、部品別の反発閾値を検討する。
 - [操作例](Test/Manual/Physics2D.md)で移動床、接触中の表面変更、通過床、複合物体、片面の坂、振り子、ドラッグとデバッグ表示の操作感を確認する。
 - [内部辺と通知](docs/physics2d/proposals/box2d-3.md#内部辺と通知)を踏まえ、子形状の乗り換えをまとめるセンサー照会の要否を検討する。
 - [支点・車輪の両端の回転を固定したとき](docs/physics2d/box2d-behavior.md#反力と破断判定)に固定前のトルクが残る問題を Box2D 更新時に再検証する。

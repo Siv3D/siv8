@@ -30,6 +30,10 @@ typedef struct
 	bool (*samePart)(b2ShapeId child, uint32_t index, const void* world);
 } s3d_P2PartFilter;
 
+// Negative means unspecified. After editing all children, refresh the part's contacts once.
+float s3d_P2GetRestitutionThreshold(b2ShapeId id);
+void s3d_P2SetRestitutionThreshold(b2ShapeId id, float threshold);
+
 void s3d_P2RefreshSurfaceContacts(const s3d_P2PartFilter* part);
 
 // A null part includes the whole body. A null other ID matches any partner.

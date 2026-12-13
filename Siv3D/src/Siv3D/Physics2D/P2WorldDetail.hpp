@@ -156,12 +156,16 @@ namespace s3d::detail
 		P2Geometry geometry;
 		b2ShapeDef def;
 		uint64 tag;
+		float restitutionThreshold;
 
 		P2PartPlan(P2Geometry&& geometry, const P2ShapeDef& shape, bool useContactRule, bool isStatic);
 	};
 
 	[[nodiscard]]
 	b2SurfaceMaterial P2MakeSurface(const P2Surface& surface);
+
+	[[nodiscard]]
+	float P2RestitutionThreshold(const P2Surface& surface);
 
 	// Public densities are kg/m². Box2D computes areas in cm².
 	inline constexpr double P2SquareCentimetersPerSquareMeter = 10'000.0;

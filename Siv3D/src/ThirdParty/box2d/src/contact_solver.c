@@ -81,6 +81,7 @@ void b2PrepareContacts_Overflow( b2StepContext* context )
 		bool haveRestitution = contactSim->restitution > 0.0f;
 		bool hitEvents = ( contactSim->simFlags & b2_simEnableHitEvent ) != 0;
 		bool sampleVelocity = haveRestitution || hitEvents;
+		float threshold = haveRestitution ? b2GetContactRestitutionThreshold( world, contactSim ) : 0.0f;
 		anyRestitution = anyRestitution || haveRestitution;
 
 		b2Vec2 vA = b2Vec2_zero;
@@ -165,7 +166,8 @@ void b2PrepareContacts_Overflow( b2StepContext* context )
 				b2Vec2 vrB = b2Add( vB, b2CrossSV( wB, rB ) );
 				float vn = b2Dot( normal, b2Sub( vrB, vrA ) );
 
-				cp->relativeVelocity = vn;
+				// Siv3D: test each point once and keep the unfiltered speed for hit events.
+				cp->relativeVelocity = vn < -threshold ? vn : 0.0f;
 				mp->normalVelocity = vn;
 			}
 			else
@@ -580,7 +582,6 @@ void b2ApplyRestitution_Overflow( b2StepContext* context )
 	b2SolverSet* awakeSet = b2Array_Get( world->solverSets, b2_awakeSet );
 	b2BodyState* states = awakeSet->bodyStates.data;
 
-	float threshold = world->restitutionThreshold;
 	float inv_h = context->inv_h;
 	bool propagate = world->enableRestitutionPropagation;
 
@@ -627,7 +628,7 @@ void b2ApplyRestitution_Overflow( b2StepContext* context )
 
 			// The total normal impulse is 0 for speculative points.
 			float compressionImpulse = cp->totalNormalImpulse - cp->restitutionImpulse;
-			bool armed = restitution > 0.0f && cp->relativeVelocity < -threshold && compressionImpulse > 0.0f;
+			bool armed = restitution > 0.0f && cp->relativeVelocity < 0.0f && compressionImpulse > 0.0f;
 
 			float velocityBias;
 			if ( armed )

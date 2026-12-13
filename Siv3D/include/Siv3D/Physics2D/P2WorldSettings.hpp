@@ -71,7 +71,7 @@ namespace s3d
 		/// @brief 呼び出し元を含めた計算スレッド数（1 ～ 32）
 		int32 workerCount = 1;
 
-		/// @brief 反発を適用する接近速度の閾値（cm/s、0 以上）
+		/// @brief 両側の部品で `P2Surface::restitutionThreshold` を省略したときの反発の閾値（cm/s、0 以上）
 		double restitutionThreshold = 100.0;
 
 		/// @brief 衝撃を通知する接近速度の閾値（cm/s、0 以上）

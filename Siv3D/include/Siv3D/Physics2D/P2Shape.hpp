@@ -160,13 +160,14 @@ namespace s3d
 		void setDensity(double density);
 
 		/// @brief 現在の摩擦係数、反発係数、接線速度などを返します。
+		/// @remark 部品で反発の閾値を指定していない場合、`restitutionThreshold` は `none` です。
 		[[nodiscard]]
 		P2Surface getSurface() const;
 
 		/// @brief 部品の表面の性質を設定します。値が変わると接触している物体を起こします。
 		/// @param surface 新しい表面の性質
 		/// @remark 既存の接触にも次の物理更新で反映されます。変更自体による接触終了や開始の通知はありません。
-		/// @throws Error 摩擦係数、反発係数、転がり抵抗のいずれかが負の場合
+		/// @throws Error 摩擦係数、反発係数、転がり抵抗、反発の閾値のいずれかが負の場合
 		void setSurface(const P2Surface& surface);
 
 		/// @brief 衝突する組み合わせの設定を返します。

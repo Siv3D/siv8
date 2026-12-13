@@ -30,10 +30,26 @@ namespace s3d
 		return material;
 	}
 
+	float detail::P2RestitutionThreshold(const P2Surface& surface)
+	{
+		if (not surface.restitutionThreshold)
+		{
+			return -1.0f;
+		}
+		if (*surface.restitutionThreshold < 0)
+		{
+			throw Error{ "Physics2D: restitutionThreshold must be non-negative." };
+		}
+		return static_cast<float>(*surface.restitutionThreshold);
+	}
+
 	P2Surface P2Shape::getSurface() const
 	{
-		const auto material = b2Shape_GetSurfaceMaterial(world().part(m_id).handle);
-		return{ material.friction, material.restitution, material.rollingResistance, material.tangentSpeed, material.userMaterialId };
+		const auto handle = world().part(m_id).handle;
+		const auto material = b2Shape_GetSurfaceMaterial(handle);
+		const float threshold = s3d_P2GetRestitutionThreshold(handle);
+		return{ material.friction, material.restitution, material.rollingResistance, material.tangentSpeed,
+			material.userMaterialId, ((threshold < 0) ? none : Optional<double>{ threshold }) };
 	}
 
 	void P2Shape::setSurface(const P2Surface& surface)
@@ -41,10 +57,12 @@ namespace s3d
 		auto& w = world();
 		const auto& slot = w.editablePart(m_id);
 		const auto material = detail::P2MakeSurface(surface);
+		const float threshold = detail::P2RestitutionThreshold(surface);
 		const auto current = b2Shape_GetSurfaceMaterial(slot.handle);
 		if ((current.friction == material.friction) && (current.restitution == material.restitution)
 			&& (current.rollingResistance == material.rollingResistance) && (current.tangentSpeed == material.tangentSpeed)
-			&& (current.userMaterialId == material.userMaterialId))
+			&& (current.userMaterialId == material.userMaterialId)
+			&& (s3d_P2GetRestitutionThreshold(slot.handle) == threshold))
 		{
 			return;
 		}
@@ -53,6 +71,7 @@ namespace s3d
 		for (const auto child : children)
 		{
 			b2Shape_SetSurfaceMaterial(child, &material);
+			s3d_P2SetRestitutionThreshold(child, threshold);
 		}
 
 		// Walk the body's contacts once, even on terrain with many children.

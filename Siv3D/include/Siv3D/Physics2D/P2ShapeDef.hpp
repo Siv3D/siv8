@@ -71,6 +71,13 @@ namespace s3d
 
 		/// @brief 摩擦・反発の合成関数に渡す材質 ID
 		uint64 materialID = 0;
+
+		/// @brief 反発を適用する法線方向の接近速度の閾値（cm/s、0 以上）
+		/// @remark 接近速度が閾値を超えた接触点にだけ反発係数を適用します。衝撃の通知閾値には影響しません。
+		/// 片側だけが指定した場合はその値、両側が指定した場合は小さい方を使います。
+		/// 両側とも `none` の場合は `P2WorldSettings::restitutionThreshold` を使います。
+		/// @remark 例えば `{ .restitution = 1.0, .restitutionThreshold = 10 }` で低速でも跳ね返すバンパーを作れます。
+		Optional<double> restitutionThreshold;
 	};
 
 	/// @brief 部品の生成設定

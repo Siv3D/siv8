@@ -52,6 +52,8 @@ static uint32_t b2ComputeLayoutHash( void )
 	MIX( sizeof( b2BodySim ) )
 	MIX( sizeof( b2BodyState ) )
 	MIX( sizeof( b2Shape ) )
+	// Siv3D uses former padding for a surface threshold. Reject images without that field.
+	MIX( offsetof( b2Shape, restitutionThreshold ) )
 	MIX( sizeof( b2ChainShape ) )
 	MIX( sizeof( b2Contact ) )
 	MIX( sizeof( b2ContactSim ) )

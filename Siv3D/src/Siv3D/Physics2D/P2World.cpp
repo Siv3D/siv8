@@ -134,6 +134,7 @@ namespace s3d
 			: geometry{ std::move(source) }
 			, def{ MakeShapeDef(shape, useContactRule) }
 			, tag{ shape.tag }
+			, restitutionThreshold{ P2RestitutionThreshold(shape.surface) }
 		{
 			if (geometry.isLine())
 			{
@@ -393,6 +394,10 @@ namespace s3d
 						b2DestroyShape(pending, def.updateBodyMass);
 					}
 
+					if (0.0f <= part.restitutionThreshold)
+					{
+						s3d_P2SetRestitutionThreshold(pending, part.restitutionThreshold);
+					}
 					if (child == 0)
 					{
 						slot.handle = pending;

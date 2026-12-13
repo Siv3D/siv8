@@ -25,6 +25,9 @@ typedef struct b2Shape
 	b2Vec2 localCentroid;
 	int proxyKey;
 
+	// Siv3D: optional surface threshold. A negative value leaves it unspecified.
+	float restitutionThreshold;
+
 	b2Filter filter;
 	void* userData;
 

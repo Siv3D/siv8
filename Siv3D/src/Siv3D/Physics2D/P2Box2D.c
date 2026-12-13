@@ -241,15 +241,31 @@ int s3d_P2GetContactBodyPairs(b2WorldId worldId, b2BodyId* dst, size_t capacity,
 	return count;
 }
 
+static b2Shape* GetShape(b2World* world, b2ShapeId id)
+{
+	const int index = (id.index1 - 1);
+	b2Shape* shape = b2Array_Get(world->shapes, index);
+	B2_ASSERT(shape->id == index && shape->generation == id.generation);
+	return shape;
+}
+
+float s3d_P2GetRestitutionThreshold(b2ShapeId id)
+{
+	return GetShape(b2GetWorld(id.world0), id)->restitutionThreshold;
+}
+
+void s3d_P2SetRestitutionThreshold(b2ShapeId id, float threshold)
+{
+	GetShape(b2GetWorld(id.world0), id)->restitutionThreshold = threshold;
+}
+
 // Box2D 3.2 skips material mixing when reusing a contact manifold. Invalidate
 // just the edited shape's cached poses, preserving its contacts and event IDs.
 void s3d_P2RefreshSurfaceContacts(const s3d_P2PartFilter* part)
 {
 	const b2ShapeId shapeId = part->first;
 	b2World* world = b2GetWorld(shapeId.world0);
-	const int index = (shapeId.index1 - 1);
-	const b2Shape* shape = b2Array_Get(world->shapes, index);
-	B2_ASSERT(shape->id == index && shape->generation == shapeId.generation);
+	const b2Shape* shape = GetShape(world, shapeId);
 	if (shape->sensorIndex != B2_NULL_INDEX)
 	{
 		return;

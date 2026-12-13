@@ -222,6 +222,23 @@ typedef struct b2World
 	bool inUse;
 } b2World;
 
+// Siv3D: the default path also covers empty lanes in a partially filled SIMD group.
+static inline float b2GetContactRestitutionThreshold( const b2World* world, const b2ContactSim* contact )
+{
+	if ( ( contact->simFlags & b2_simCustomRestitutionThreshold ) == 0 )
+	{
+		return world->restitutionThreshold;
+	}
+
+	float a = world->shapes.data[contact->shapeIdA].restitutionThreshold;
+	float b = world->shapes.data[contact->shapeIdB].restitutionThreshold;
+	if ( a < 0.0f )
+	{
+		return b;
+	}
+	return b < 0.0f ? a : b2MinFloat( a, b );
+}
+
 b2World* b2GetWorldFromId( b2WorldId id );
 b2World* b2GetWorld( int index );
 b2World* b2GetWorldLocked( int index );

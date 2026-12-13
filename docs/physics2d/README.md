@@ -1,7 +1,7 @@
 # Physics2D
 
 Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
-[ジョイントと休眠処理の修正](../development/third-party.md#box2d)を取り込んで使用する。
+[ジョイントと休眠処理の修正、部品別の反発閾値などの変更](../development/third-party.md#box2d)を加えて使用する。
 [P2World](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp) と
 [移動床・通過床・穴あきの枠・振り子とドラッグの操作例](../../Test/Manual/Physics2D.md) を参照。
 円・箱・カプセル・角丸長方形・多角形・線分・折れ線を組み合わせた物体を作成し、描画できる。
@@ -56,7 +56,7 @@ for (const auto& [a, b] : world.getContactBodyPairs())
 
 ## 設計とテスト
 
-- [v0.6 公式サンプルの使い勝手と移植上の注意](proposals/v06-samples.md)
+- [v0.6 公式サンプルの使い勝手と移植上の注意](v06-samples.md)
 - [形状別の物体生成と原点の指定](proposals/box2d-3.md#形状と材質)・[部品の追加](proposals/box2d-3.md#形状別の部品追加) / [生成とセンサーのテスト](../../Test/Test_Physics2DCreation.cpp)・[部品のテスト](../../Test/Test_Physics2DParts.cpp)
 - [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)・[ID のテスト](../../Test/Test_Physics2DID.cpp)
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
@@ -289,12 +289,36 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、単精度、1 
   1 組あたり直接 391 µs、Siv3D 455 µs。間に更新を 1 回入れると 451 / 515 µs。
   後者では予熱後も両方で Box2D が 1 組に 1,000 回確保し、Siv3D 側の追加確保は 0 回だった。
 
+### 部品ごとの反発閾値
+
+[バンパー](v06-samples.md#移植時の注意点)に低い閾値を設定しても、ほかの部品同士の反発は変わらない。
+片側だけが指定すればその値、両側が指定すれば小さい方を採用し、両側が省略するとワールドの値を使う。
+回転中の箱が面で着地すると両端で接近速度が異なる。反発係数の合成関数には速度が渡らず、
+接触全体で係数を切り替えると片方の端だけが閾値を超えた場合を扱えない。
+そこで[同梱版のソルバー](../development/third-party.md#box2d)で接触点ごとに判定し、Hit 用の速度はそのまま残す。
+
+macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、NEON、1 worker、60 Hz、4 サブステップ、休眠無効。
+静的な線分の上に 1 辺 100 cm、質量 1 kg の箱を 10 段に積んだ山を 1,200 cm 間隔で 100 組置いた。
+重力 980 cm/s²、箱 5,500 個、接触 14,500 件。ワールドの閾値は 100 cm/s、部品指定は 10 cm/s。
+120 更新後、変更前後を交互に実行し、12 更新を 1 バッチとして 2 バッチ予熱後の 15 バッチの中央値を 5 試行で比較した。
+表は `b2World_Step` 1 回の中央値（µs）。各行で最終位置、回転、速度、角速度のハッシュが一致した。
+
+| 箱の反発係数 | 変更後に閾値を指定した部品 | 変更前 | 変更後 |
+|---:|---|---:|---:|
+| 0 | なし | 1,226.4 | 1,226.5 |
+| 0.5 | なし | 1,463.7 | 1,462.4 |
+| 0.5 | 床だけ | 1,469.1 | 1,471.9 |
+| 0.5 | すべての箱 | 1,456.8 | 1,479.9 |
+
+`P2Surface` は 40 → 56 B。生成後は形状の空き領域を利用し、`b2Shape` は 280 B、
+`b2ContactSim` は 200 B、幅 4 の接触制約は 592 B のまま。
+
 ### 衝撃通知の力積
 
 [Hit](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp) は通知された接触だけを Box2D の公開 API で照会し、
 `totalNormalImpulse` を渡す。無重力で 1 kg の箱を回転固定し、静的な床に 400 cm/s で反発なしに衝突させたところ、
 1 / 4 / 8 サブステップで 2 点の `normalImpulse` の和は 400 / 0 / 0、総法線力積はすべて 400 kg·cm/s だった。
-全接触の毎回の照会では[休眠前の値が残る](proposals/v06-samples.md#実装判断に必要な差)。
+全接触の毎回の照会では[休眠前の値が残る](v06-samples.md#移植時の注意点)。
 
 macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、60 Hz、4 サブステップ、休眠無効。
 上と同じ箱 1,024 個を 150 cm 間隔で置き、床だけで Hit を有効にした。各更新の直前に指定数の箱に下向き 400 cm/s を設定し、設定は計時外とした。

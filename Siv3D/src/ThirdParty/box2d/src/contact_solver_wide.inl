@@ -1264,7 +1264,7 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 			int localWideIndex = wideIndex - colorWideStart;
 
 			b2ContactSim* contactLanes[B2_SIMD_WIDTH];
-			uint32_t hitEvents = 0;
+			uint32_t simFlags = 0;
 
 			for ( int laneIndex = 0; laneIndex < B2_SIMD_WIDTH; ++laneIndex )
 			{
@@ -1277,7 +1277,7 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 					// index base-1
 					cw->indexA[laneIndex] = b2DecodeAwakeIndex( c->encodedBodySimA ) + 1;
 					cw->indexB[laneIndex] = b2DecodeAwakeIndex( c->encodedBodySimB ) + 1;
-					hitEvents |= ( c->simFlags & b2_simEnableHitEvent );
+					simFlags |= c->simFlags;
 
 #if B2_ENABLE_VALIDATION
 					b2Body* bodyA = bodies + c->bodyIdA;
@@ -1522,8 +1522,21 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 			bool haveRestitution = b2AnyTrueW( restitutionMask );
 			anyRestitution = anyRestitution || haveRestitution;
 
-			if ( ( hitEvents & b2_simEnableHitEvent ) || haveRestitution )
+			if ( ( simFlags & b2_simEnableHitEvent ) || haveRestitution )
 			{
+				// Siv3D: only gather shape thresholds for groups that use them. Filter the solver's
+				// velocities here, leaving the manifold velocities for hit events unchanged.
+				b2FloatW negThreshold = b2SplatW( -world->restitutionThreshold );
+				if ( haveRestitution && ( simFlags & b2_simCustomRestitutionThreshold ) )
+				{
+					float thresholds[B2_SIMD_WIDTH];
+					for ( int lane = 0; lane < B2_SIMD_WIDTH; ++lane )
+					{
+						thresholds[lane] = -b2GetContactRestitutionThreshold( world, contactLanes[lane] );
+					}
+					memcpy( &negThreshold, thresholds, sizeof( negThreshold ) );
+				}
+
 				b2BodyStateW bA = b2GatherBodies( states, cw->indexA );
 				b2BodyStateW bB = b2GatherBodies( states, cw->indexB );
 
@@ -1535,7 +1548,7 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 					b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
 					b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
 					b2FloatW vn = b2AddW( b2MulW( dvx, cw->normal.X ), b2MulW( dvy, cw->normal.Y ) );
-					cw->relativeVelocity1 = vn;
+					cw->relativeVelocity1 = b2BlendW( zeroW, vn, b2LessThanW( vn, negThreshold ) );
 
 					_Alignas( 32 ) float normalVelocities[B2_SIMD_WIDTH];
 					b2StoreW( normalVelocities, vn );
@@ -1558,7 +1571,7 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 					b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
 					b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
 					b2FloatW vn = b2AddW( b2MulW( dvx, cw->normal.X ), b2MulW( dvy, cw->normal.Y ) );
-					cw->relativeVelocity2 = vn;
+					cw->relativeVelocity2 = b2BlendW( zeroW, vn, b2LessThanW( vn, negThreshold ) );
 
 					_Alignas( 32 ) float normalVelocities[B2_SIMD_WIDTH];
 					b2StoreW( normalVelocities, vn );
@@ -1939,7 +1952,6 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 	b2GraphColor* color = context->graph->colors + block.colorIndex;
 	b2ContactConstraintWide* constraints = color->wideConstraints;
 	b2FloatW inv_h = b2SplatW( context->inv_h );
-	b2FloatW negRestitutionThreshold = b2SplatW( -context->world->restitutionThreshold );
 	b2FloatW zeroW = b2ZeroW();
 	bool propagate = context->world->enableRestitutionPropagation;
 
@@ -1964,7 +1976,7 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2Vec2W rB = c->anchorB1;
 
 			b2FloatW compressionImpulse = b2SubW( c->totalNormalImpulse1, c->restitutionImpulse1 );
-			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( c->relativeVelocity1, negRestitutionThreshold ) ),
+			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( c->relativeVelocity1, zeroW ) ),
 									 b2GreaterThanW( compressionImpulse, zeroW ) );
 
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, rA );
@@ -2011,7 +2023,7 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2Vec2W rB = c->anchorB2;
 
 			b2FloatW compressionImpulse = b2SubW( c->totalNormalImpulse2, c->restitutionImpulse2 );
-			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( c->relativeVelocity2, negRestitutionThreshold ) ),
+			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( c->relativeVelocity2, zeroW ) ),
 									 b2GreaterThanW( compressionImpulse, zeroW ) );
 
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, rA );

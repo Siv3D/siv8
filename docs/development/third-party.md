@@ -55,6 +55,16 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   first world is created would leave those shapes with different tolerances.
   Leave the setting alone at runtime. The [public units](../physics2d/proposals/box2d-3.md#v06x-からの単位の移行)
   use centimeters, with density in kg/m² converted at the shape boundary.
+- Preserve the local [per-surface restitution threshold](../physics2d/README.md#部品ごとの反発閾値)
+  when updating Box2D. The material callback lacks the contact point velocities.
+  Keep the public Box2D material and its 64-bit ID intact. Initialize the private
+  shape field on every allocation, including reuse, and account for the field in
+  the snapshot layout hash even when it fits in padding. Refresh the contact flag
+  with the material after edits. Both wide and overflow solvers must test each
+  point independently and preserve the raw approach speed for Hit events.
+  Snapshots retain the field, but Box2D's API recording cannot replay writes
+  made through the private Siv3D setter. Account for this before exposing replay.
+  Check [surface tests](../../Test/Test_Physics2DSurface.cpp) with each solver.
 - In [timer.c](../../Siv3D/src/ThirdParty/box2d/src/timer.c), the Windows
   worker resolves `SetThreadDescription` once at startup. This local patch
   removes the unsynchronized shared lookup cache in 3.2.0. Also initialize
