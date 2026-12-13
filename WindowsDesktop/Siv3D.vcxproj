@@ -300,6 +300,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2WorldSettings.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Body.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyRef.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2SensorTracker.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Shape.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2World.hpp" />
@@ -325,6 +326,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2StepClock.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Body.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SensorTracker.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Shape.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeDef.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ID.ipp" />
@@ -2111,6 +2113,10 @@
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;..\Siv3D\src\ThirdParty\box2d\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2SensorTracker.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2StepClock.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2ID.cpp" />

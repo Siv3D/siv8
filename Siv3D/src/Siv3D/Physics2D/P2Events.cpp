@@ -285,32 +285,6 @@ namespace s3d
 		GetContacts(w, part.handle, b2Shape_GetContactCapacity(part.handle), b2Shape_GetContactData, dst);
 	}
 
-	void P2Shape::getOverlaps(Array<P2ShapeInfo>& dst) const
-	{
-		auto& w = world();
-		const auto children = w.children(w.part(m_id));
-		dst.clear();
-		auto& buffer = w.overlapScratch;
-		for (const auto child : children)
-		{
-			const int32 capacity = b2Shape_GetSensorCapacity(child);
-			if (capacity == 0)
-			{
-				continue;
-			}
-			if (buffer.size() < static_cast<size_t>(capacity))
-			{
-				buffer.resize(static_cast<size_t>(capacity));
-			}
-
-			const int32 count = b2Shape_GetSensorData(child, buffer.data(), capacity);
-			for (int32 i = 0; i < count; ++i)
-			{
-				dst.push_back(w.info(buffer[i]));
-			}
-		}
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	P2BodyIDPair, P2FilterContext, P2ContactPair, P2ContactContext

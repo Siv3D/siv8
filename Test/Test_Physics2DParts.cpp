@@ -270,16 +270,21 @@ TEST_CASE("Physics2DParts.sensor_transitions_across_internal_edges_and_hole")
 		P2World world{ { .gravity = { 0, 0 } } };
 		auto carrier = world.createBody({}, Circle{ 0, -200, 10 });
 		const auto sensor = carrier.addSensor(*frame);
+		const auto zone = carrier.shape(sensor);
+		P2SensorTracker visits{ zone };
 		auto ball = world.createDynamicCircle(Circle{ -100, y, 4 });
 		ball.setVelocity({ 100, 0 });
 		int32 active = 0;
 		int32 entries = 0;
+		int32 exits = 0;
 		int32 childEntries = 0;
 		Array<P2ShapeInfo> overlaps;
 		for (int32 i = 0; i < 120; ++i)
 		{
 			const auto events = world.step();
-			const int32 previous = active;
+			visits.update();
+			entries += static_cast<int32>(visits.entered().size());
+			exits += static_cast<int32>(visits.exited().size());
 			for (const auto& e : events.sensorBegins())
 			{
 				CHECK(e.sensor.shape == sensor);
@@ -288,12 +293,13 @@ TEST_CASE("Physics2DParts.sensor_transitions_across_internal_edges_and_hole")
 				++active;
 			}
 			active -= static_cast<int32>(events.sensorEnds().size());
-			entries += ((previous == 0) && (0 < active));
-			carrier.shape(sensor).getOverlaps(overlaps);
+			zone.getOverlaps(overlaps);
 			REQUIRE(active == static_cast<int32>(overlaps.size()));
+			CHECK(visits.current().size() == (overlaps.isEmpty() ? 0u : 1u));
 		}
 		CHECK(active == 0);
 		CHECK(entries == ((y == 0) ? 2 : 1));
+		CHECK(exits == entries);
 		if (y != 0)
 		{
 			CHECK(childEntries > entries);

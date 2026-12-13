@@ -5,7 +5,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 [P2World](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp) と
 [移動床・通過床・穴あきの枠・振り子とドラッグの操作例](../../Test/Manual/Physics2D.md) を参照。
 円・箱・カプセル・角丸長方形・多角形・線分・折れ線を組み合わせた物体を作成し、描画できる。
-力と力積、固定更新、衝突前の判定、更新後の通知、接触対の列挙、接触とセンサーの局所照会、点・AABB・凸形状の検索とレイに対応する。
+力と力積、固定更新、衝突前の判定、更新後の通知、接触対の列挙、センサーへの出入りの追跡、点・AABB・凸形状の検索とレイに対応する。
 ジョイントは支点・距離（ロープを含む）・スライダー・車輪・ドラッグ・モーター・溶接の 7 種類。
 
 **等倍表示で 1 cm はシーン上の 1 ピクセル。** 既定重力は下向きに 980 cm/s²。
@@ -52,6 +52,7 @@ for (const auto& [a, b] : world.getContactBodyPairs())
 | 初期設定 | [ワールド](../../Siv3D/include/Siv3D/Physics2D/P2WorldSettings.hpp)・[物体](../../Siv3D/include/Siv3D/Physics2D/P2BodyDef.hpp)・[部品と材質](../../Siv3D/include/Siv3D/Physics2D/P2ShapeDef.hpp) |
 | 物体と部品 | [所有と破棄](../../Siv3D/include/Siv3D/Physics2D/P2Body.hpp)・[物体の操作](../../Siv3D/include/Siv3D/Physics2D/P2BodyRef.hpp)・[部品の操作](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[ID](../../Siv3D/include/Siv3D/Physics2D/P2ID.hpp) |
 | 衝突と検索 | [判定関数の引数](../../Siv3D/include/Siv3D/Physics2D/P2ContactContext.hpp)・[更新後の通知](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp)・[接触点と力積](../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)・[検索条件と結果](../../Siv3D/include/Siv3D/Physics2D/P2Query.hpp) |
+| センサー | [検出結果の照会](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[物体ごとの進入と退出](../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) |
 | ジョイント | [共通操作](../../Siv3D/include/Siv3D/Physics2D/P2JointBase.hpp)・[種類別のヘッダ](../../Siv3D/include/Siv3D/Physics2D/P2Joint.hpp) |
 
 ## 設計とテスト
@@ -62,6 +63,7 @@ for (const auto& [a, b] : world.getContactBodyPairs())
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
 - [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)
 - [接触・センサー・検索の選び分け](proposals/box2d-3.md#接触センサー検索の選び分け) / [接触相手](../../Test/Test_Physics2DContact.cpp)・[ワールド全体の接触対](../../Test/Test_Physics2DContactPairs.cpp)のテスト
+- [センサーの照会と追跡](#センサーの照会と追跡) / [物体ごとの検出](../../Test/Test_Physics2DSensor.cpp)・[継ぎ目と穴](../../Test/Test_Physics2DParts.cpp)のテスト
 - [移動と休眠](proposals/box2d-3.md#瞬間移動と目標追従) / [目標追従](../../Test/Test_Physics2DMotion.cpp)・[瞬間移動](../../Test/Test_Physics2DTeleport.cpp)・[材質変更](../../Test/Test_Physics2DSurface.cpp)のテスト
 - [空間検索](../../Test/Test_Physics2DQuery.cpp)・[点選択とキャスト](../../Test/Test_Physics2DCast.cpp)のテスト
 - [形状と材質](proposals/box2d-3.md#形状と材質) / [複合物体](../../Test/Test_Physics2DGeometry.cpp)・[折れ線](../../Test/Test_Physics2DChain.cpp)のテスト
@@ -349,6 +351,33 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、休
 特定の相手との判定は 1 バッチ 32,768 回、列挙は 192 回。逆向きの `floor.isTouching(player)` も 7.1 ns。
 1 / 4 / 64 / 256 体で円 1 / 2 個の各条件を測ると、新しい 2 経路では予熱後 100 回の反復中に
 `operator new` の呼び出しはなかった。単一接触の列挙では値を返す版が 36 ns、配列再利用版が 12 ns だった。
+
+### センサーの照会と追跡
+
+[分割した形状](#分割がゲームの挙動に現れる例)では、子ごとの通知を受け取った順に処理すると一時的に検出数が 0 になり得る。
+`P2SensorTracker` は指定したセンサーの直前の検出結果を初期状態にし、物体 ID の集合で比較する。
+全ワールドの継続的な集計は不要で、途中参加や更新を読み飛ばした後も観測時点の検出結果を取得できる。
+観測の間に完結した出入りや [Box2D が検出しなかった通過](box2d-behavior.md#高速センサー)は復元できない。
+相手の破棄直後も直前の結果には元の ID が必要なため、再利用された物体の管理枠から ID を作り直さない。
+
+macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、無重力、休眠無効。
+静的な矩形センサーに、半径 10 cm の円 2 個を中心間隔 30 cm で付けた物体を 80 cm 間隔で配置。
+10 回更新後の同じ結果を照会した。手動版は `getOverlaps(dst)` 後に空判定、指定 ID の線形探索、
+または ID 抽出・生成順のソート・重複除去を行う。配列を再利用し、4 体で 4,096 回、256 体で 192 回、
+`isOverlapping()` は両条件で 32,768 回を 1 バッチとした。実行順を循環させて 2 バッチ予熱後、
+13 バッチの中央値を 7 試行した中央値。単位は 1 回あたり ns。
+
+| 操作 | 4 体・手動 | 4 体・専用 API | 256 体・手動 | 256 体・専用 API |
+|---|---:|---:|---:|---:|
+| `isOverlapping()` | 43.2 | 4.7 | 2,073 | 4.7 |
+| `isOverlapping(id)` で中央の物体を検索 | 44.5 | 8.7 | 2,154 | 15.0 |
+| `getOverlapBodyIDs(dst)` | 60.1 | 38.5 | 3,132 | 1,952 |
+
+追跡は 4 体ずつ 128 センサー、256 体ずつ 16 センサーで 8 更新を 1 バッチとし、物理更新と照合は計時外。
+毎回各センサーの末尾の 1 体を圏外の 1 体と入れ替えると、手動版で集合の差まで求めて 75 / 4,202 ns、
+`update()` は 55 / 2,828 ns。別のセンサーだけに 1 件の出入りがあるときは 5.4 / 7.5 ns。
+通知が少数のときだけ対象センサーの有無を確認すると、多数の追跡器が全通知を繰り返し走査する費用を抑えられる。
+上記の照会と追跡はいずれも予熱後の計測中に `operator new` を呼ばなかった。
 
 ### ワールド全体の接触対
 

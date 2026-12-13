@@ -36,6 +36,9 @@ void s3d_P2SetRestitutionThreshold(b2ShapeId id, float threshold);
 
 void s3d_P2RefreshSurfaceContacts(const s3d_P2PartFilter* part);
 
+// Every child must be a sensor. The visitor must still be alive in this world.
+bool s3d_P2SensorOverlapsBody(const b2ShapeId* sensors, size_t count, b2BodyId other);
+
 // A null part includes the whole body. A null other ID matches any partner.
 // With no output buffer, return 1 at the first match. Otherwise write one ID per touching contact.
 int s3d_P2GetContactBodies(b2BodyId body, const s3d_P2PartFilter* part, b2BodyId other, b2BodyId* dst, int capacity);

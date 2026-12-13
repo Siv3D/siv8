@@ -17,6 +17,7 @@
 # include "P2Events.hpp"
 # include "P2Joint.hpp"
 # include "P2Query.hpp"
+# include "P2SensorTracker.hpp"
 # include "P2StepClock.hpp"
 # include "../Concepts.hpp"
 # include <concepts>

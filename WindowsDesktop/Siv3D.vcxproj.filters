@@ -6375,6 +6375,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyRef.hpp">
       <Filter>include\Siv3D\Physics2D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2SensorTracker.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Shape.hpp">
       <Filter>include\Siv3D\Physics2D</Filter>
     </ClInclude>
@@ -6448,6 +6451,9 @@
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SensorTracker.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Shape.ipp">
@@ -9993,6 +9999,9 @@
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.c">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2SensorTracker.cpp">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2StepClock.cpp">

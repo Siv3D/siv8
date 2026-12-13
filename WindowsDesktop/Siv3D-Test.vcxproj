@@ -206,6 +206,7 @@
     <ClCompile Include="..\Test\Test_Physics2DContactPairs.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DShape.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DPolygon.cpp" />
+    <ClCompile Include="..\Test\Test_Physics2DSensor.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DParts.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DSurface.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DTeleport.cpp" />

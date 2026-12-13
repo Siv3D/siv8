@@ -57,7 +57,7 @@
   [旧版の合成](https://github.com/erincatto/box2d/blob/v2.4.1/include/box2d/b2_contact.h#L48-L52)は両側の値の小さい方を使う。siv8 は片側だけに指定すると、その値がワールドの既定値を上回っても有効になる。
 - **継続接触**　地面の上に乗り続けていても開始通知は 1 回。物理更新がない描画フレームにも最後の更新結果を使う。
   ワールド全体の固体の接触対は `world.getContactBodyPairs(dst)`、物体・部品ごとの相手は `getContactBodyIDs(dst)` で得られる。
-  センサーの検出結果は `getOverlaps(dst)` で別に取得する。
+  センサーの検出結果は物体ごとに `getOverlapBodyIDs(dst)`、子形状ごとに `getOverlaps(dst)` で取得する。
   [正の隙間が残る接触](box2d-behavior.md#接触と空間検索)もある。足元の支持判定では `getContacts(dst)` の
   `contact.normalFrom(player.id())` で下向きの法線を選び、接触点の分離距離や相対速度も確認する。
 - **衝撃**　[旧リスナー](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)は物体対の接触点ごとに力積を累積した。

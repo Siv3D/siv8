@@ -184,6 +184,36 @@ namespace s3d
 		/// @remark 子形状の組ごとに出力するため、同じ相手が複数回現れることがあります。センサー以外では空になります。
 		void getOverlaps(Array<P2ShapeInfo>& dst) const;
 
+		/// @brief センサーが直前の物理更新で何かを検出したかを調べます。
+		/// @return 検出した相手がいれば true。センサー以外では常に false
+		/// @remark 高速で通過した相手や更新後に破棄された相手も含みます。現在の位置での重なりは P2World::overlapShape() で調べられます。
+		[[nodiscard]]
+		bool isOverlapping() const;
+
+		/// @brief センサーが直前の物理更新で指定した物体を検出したかを調べます。
+		/// @param other 相手の物体 ID
+		/// @return 検出していれば true。別のワールドの ID や空の ID では false
+		/// @see isOverlapping()
+		[[nodiscard]]
+		bool isOverlapping(P2BodyID other) const;
+
+		/// @brief `sensor.isOverlapping(player)` のようにセンサーが物体を検出したかを調べます。
+		/// @param other 相手の物体
+		/// @return `isOverlapping(other.id())` と同じ結果
+		[[nodiscard]]
+		bool isOverlapping(const P2BodyRef& other) const;
+
+		/// @brief センサーが直前の物理更新で検出した物体の ID を取得します。
+		/// @return 物体の生成順に並んだ重複のない ID の配列。センサー以外では空になります。
+		/// @remark 複数の部品や子形状を検出しても 1 物体につき 1 件です。物体ごとの進入・退出は P2SensorTracker で追跡できます。
+		/// @see isOverlapping()
+		[[nodiscard]]
+		Array<P2BodyID> getOverlapBodyIDs() const;
+
+		/// @brief センサーが直前の物理更新で検出した物体の ID を出力します。
+		/// @param dst getOverlapBodyIDs() と同じ結果で上書きする配列
+		void getOverlapBodyIDs(Array<P2BodyID>& dst) const;
+
 		/// @brief この部品がほかの物体と接触しているかを調べます。
 		/// @return この部品での固体同士の接触が 1 つ以上あれば true。センサーでは常に false
 		/// @remark 接触の扱いは P2BodyRef::isTouching() と共通です。センサーの検出結果には getOverlaps() を使います。
@@ -277,6 +307,7 @@ namespace s3d
 	private:
 
 		friend class P2BodyRef;
+		friend class P2SensorTracker;
 		friend class P2World;
 
 		P2Shape(const std::shared_ptr<detail::P2WorldState>& state, P2ShapeID id) noexcept;

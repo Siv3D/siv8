@@ -17,6 +17,7 @@
 # include "body.h"
 # include "contact.h"
 # include "island.h"
+# include "sensor.h"
 
 typedef struct
 {
@@ -247,6 +248,59 @@ static b2Shape* GetShape(b2World* world, b2ShapeId id)
 	b2Shape* shape = b2Array_Get(world->shapes, index);
 	B2_ASSERT(shape->id == index && shape->generation == id.generation);
 	return shape;
+}
+
+bool s3d_P2SensorOverlapsBody(const b2ShapeId* sensors, size_t count, b2BodyId other)
+{
+	b2World* world = b2GetWorld(other.world0);
+	const b2Body* body = b2GetBodyFullId(world, other);
+	for (size_t i = 0; i < count; ++i)
+	{
+		const b2Shape* shape = GetShape(world, sensors[i]);
+		const b2Sensor* sensor = b2Array_Get(world->sensors, shape->sensorIndex);
+		const b2Visitor* visitors = sensor->overlaps2.data;
+		const int n = sensor->overlaps2.count;
+
+		// For short lists or a body with many children, scan visitors instead of walking the body.
+		if ((n / 8) < body->shapeCount)
+		{
+			for (int j = 0; j < n; ++j)
+			{
+				const b2Visitor ref = visitors[j];
+				const b2Shape* candidate = b2Array_Get(world->shapes, ref.shapeId);
+				if ((candidate->bodyId == body->id) && (candidate->generation == ref.generation) && (candidate->id == ref.shapeId))
+				{
+					return true;
+				}
+			}
+			continue;
+		}
+
+		// Box2D sorts and deduplicates the latest sensor snapshot by shape index.
+		for (int index = body->headShapeId; index != B2_NULL_INDEX;)
+		{
+			const b2Shape* candidate = b2Array_Get(world->shapes, index);
+			int lo = 0, hi = n;
+			while (lo < hi)
+			{
+				const int mid = (lo + (hi - lo) / 2);
+				if (visitors[mid].shapeId < index)
+				{
+					lo = mid + 1;
+				}
+				else
+				{
+					hi = mid;
+				}
+			}
+			if ((lo < n) && (visitors[lo].shapeId == index) && (visitors[lo].generation == candidate->generation))
+			{
+				return true;
+			}
+			index = candidate->nextShapeId;
+		}
+	}
+	return false;
 }
 
 float s3d_P2GetRestitutionThreshold(b2ShapeId id)

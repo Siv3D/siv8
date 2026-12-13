@@ -88,7 +88,10 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   and shape A/B still agree with `b2Body_GetContactData`. For world queries,
   verify that each touching contact has one island link with both body IDs
   and that the awake and disabled contact simulation arrays together hold
-  exactly the non-touching contacts outside a step. Run
+  exactly the non-touching contacts outside a step. For [sensor queries](../../Test/Test_Physics2DSensor.cpp),
+  verify that `overlaps2` still holds the latest visitors, sorted and deduplicated
+  by shape index. Check generation as well as index for visitors destroyed or
+  replaced between steps. Rerun the sensor tests along with
   [teleport](../../Test/Test_Physics2DTeleport.cpp) and
   [surface](../../Test/Test_Physics2DSurface.cpp) tests as well as
   [contact queries](../../Test/Test_Physics2DContact.cpp) and

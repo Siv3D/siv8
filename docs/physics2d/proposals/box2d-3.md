@@ -241,7 +241,8 @@ while (System::Update())
 | ある物体や部品に接触中の相手 | `ground.getContactBodyIDs(dst)`、`belt.getContactBodyIDs()` | 複数の子形状が接触しても同じ物体は 1 件。通知の設定は不要 |
 | ワールド全体で接触中の物体対 | `world.getContactBodyPairs(dst)`、`world.getContactBodyPairs()` | 固体の物体対ごとに 1 件。生成番号の小さい側が `a`。通知の設定は不要 |
 | 前回の更新で足元を支えたか | `body.getContacts(dst)`、部品単位の同名操作 | 法線の向き・分離距離・相対速度を確認。再利用や休眠で接触が残る。編集直後の再判定は行わない |
-| 直前にセンサーが何を検出したか | `sensor.getOverlaps(dst)` | [検出結果](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/box2d.h#L892-L900)には高速通過済み・破棄済みの相手も含まれ得る |
+| 直前にセンサーが何を検出したか | `sensor.isOverlapping(player)`、`sensor.getOverlapBodyIDs(dst)`、子形状ごとの `sensor.getOverlaps(dst)` | [検出結果](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/box2d.h#L892-L900)には高速通過済み・破棄済みの相手も含まれ得る |
+| 領域に出入りした物体 | [P2SensorTracker](../../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) の `entered()` と `exited()` | 必要なセンサーにだけ用意し、物理更新ごとに `update()` を呼ぶ |
 | 今の位置で何に重なるか | `world.overlapShape(...)` | 現在の空間索引と形状を使う。最後の更新後に編集した状態も照会できる |
 | 静止したチェックポイントをいくつ横切るか | `world.shapeCastAll(...)` | 既知の直線経路を全件検索し、開始時の内外と論理部品ごとの重複を考慮。同じ通過をセンサー通知でも加算しない |
 
@@ -470,9 +471,9 @@ for (int32 i = 0; i < 10; ++i)
 - [滑走とセンサーの試験](../README.md#分割がゲームの挙動に現れる例) を回帰条件にする。片を減らしても内部辺が残ることがある。
   滑走する静的地形には輪郭ごとの片面 Chain を使い、穴の向きは外周と逆にする。Chain は面内の検出や質量を持たない。
   静的物体でも面のセンサーや内部の点選択には凸片を用いる。動的な凹形状の継ぎ目を一律に PreSolve で無効化しない。
-- 物理形状ごとの接触点・法線と生の通知は保持する。領域への進入を 1 回だけ数えたい場合は、
-  対象の論理センサー ID と訪問物体 ID の組ごとに、同じ更新の全子の増減を反映した後で 0 ↔ 正を判定する。
-  この集約は必要なセンサーだけを対象にし、途中参加時は直前の重なりで初期化する。穴への退出と子の乗り換えを区別する。
+- 物理形状ごとの接触点・法線と生の通知は保持する。センサーの進入・退出は
+  [物体 ID の集合の差](../README.md#センサーの照会と追跡)で求める。連続する検出で子が交代しても重複せず、
+  穴を通って検出が途切れれば退出と再進入になる。離れた島でも 1 部品なら同じ領域として扱う。
 
 ### 描画と空間検索
 
