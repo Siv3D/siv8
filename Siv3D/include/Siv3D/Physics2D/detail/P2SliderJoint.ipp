@@ -29,12 +29,6 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	inline P2SliderJoint P2SliderJoint::disableMotor() &&
-	{
-		disableMotor();
-		return std::move(*this);
-	}
-
 	inline P2SliderJoint P2SliderJoint::setLimits(const double lower, const double upper) &&
 	{
 		setLimits(lower, upper);

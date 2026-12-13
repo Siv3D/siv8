@@ -160,7 +160,7 @@ TEST_CASE("Physics2DDistanceJoint.unchanged_settings_allow_sleep")
 	CHECK_FALSE(b.isAwake());
 	joint.setMotorSpeed(100);
 	CHECK(b.isAwake());
-	joint.disableMotor();
+	joint.setMotorEnabled(false);
 	joint.setMotor(100, 110.1);
 	CHECK(joint.isMotorEnabled());
 	joint.setFixedLength(100);
@@ -243,7 +243,7 @@ TEST_CASE("Physics2DDistanceJoint.motor_wakes_and_releases")
 	joint.setLimits(0, 200);
 	joint.setSpring(3);
 	joint.setMotor(0, 600);
-	joint.disableMotor();
+	joint.setMotorEnabled(false);
 	joint.setMotorSpeed(-100);
 	CHECK_FALSE(joint.isMotorEnabled());
 	joint.setMotorEnabled(true);

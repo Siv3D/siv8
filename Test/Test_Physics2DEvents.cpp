@@ -85,17 +85,21 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 
 	const auto contact = world.getContact(begin.contactID);
 	REQUIRE(contact);
-	REQUIRE(contact->pointCount == 1);
-	REQUIRE(contact->getPoints().size() == 1);
-	CHECK(contact->getPoints().data() == contact->points.data());
-	CHECK(contact->points[0].point.x == Test::Approx(950.0));
-	CHECK(contact->points[0].totalNormalImpulse == Test::Approx(ball.getMass() * (400 - ball.getVelocity().x)));
+	const auto points = contact->getPoints();
+	REQUIRE(points.size() == 1);
+	CHECK(points.front().point.x == Test::Approx(950.0));
+	CHECK(points.front().totalNormalImpulse == Test::Approx(ball.getMass() * (400 - ball.getVelocity().x)));
 
 	Array<P2Contact> contacts;
 	const auto bodyContacts = ball.getContacts(contacts);
 	REQUIRE(bodyContacts.size() == 1);
 	CHECK(bodyContacts.data() == contacts.data());
 	CHECK(bodyContacts.front().contactID == begin.contactID);
+	const auto bodyPoints = bodyContacts.front().getPoints();
+	REQUIRE(bodyPoints.size() == 1);
+	CHECK(bodyPoints.data() != points.data());
+	CHECK(bodyPoints.front().point == points.front().point);
+	CHECK(bodyPoints.front().totalNormalImpulse == points.front().totalNormalImpulse);
 	const size_t capacity = contacts.capacity();
 	for (const auto& c : obstacle.shape().getContacts(contacts))
 	{
@@ -111,7 +115,7 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 	{
 		ball.reset();
 		CHECK_FALSE(world.getContact(hit.contactID));
-		CHECK(hit.totalNormalImpulse == contact->points[0].totalNormalImpulse);
+		CHECK(hit.totalNormalImpulse == points.front().totalNormalImpulse);
 	});
 	CHECK(Format(begin.contactID) == label);
 	CHECK(obstacle.getContacts(contacts).empty());
@@ -133,9 +137,10 @@ TEST_CASE("Physics2DEvents.hit_sums_both_points_across_substeps_and_restitution"
 		REQUIRE(hit.isPair(box.id(), floor.id()));
 		const auto contact = world.getContact(hit.contactID);
 		REQUIRE(contact);
-		REQUIRE(contact->pointCount == 2);
-		REQUIRE(contact->getPoints().size() == 2);
-		const auto& [a, b] = contact->points;
+		const auto points = contact->getPoints();
+		REQUIRE(points.size() == 2);
+		const auto& a = points[0];
+		const auto& b = points[1];
 		REQUIRE(a.totalNormalImpulse > 0);
 		REQUIRE(b.totalNormalImpulse > 0);
 		CHECK(hit.totalNormalImpulse == Test::Approx(a.totalNormalImpulse + b.totalNormalImpulse));

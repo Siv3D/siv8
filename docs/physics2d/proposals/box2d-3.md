@@ -550,7 +550,7 @@ for (int32 i = 0; i < 10; ++i)
 共通操作の `setCollideConnected` を挟んでも派生型を保つ。[物体](#物体の寿命と配列)と同様に、一時オブジェクトの所有権は結果に移し、既存の変数からは参照を返す。
 
 支点・スライダー・車輪・距離のモーターは `setMotor(speed, limit)` で初期設定する。
-[振り子の操作例](../../../Test/Manual/Physics2D.md)のように `disableMotor()` で一時停止し、`setMotorSpeed(speed)` で目標速度だけを変更して `setMotorEnabled(true)` で再開できる。
+[振り子の操作例](../../../Test/Manual/Physics2D.md)のように `setMotorEnabled(false)` で駆動を止め、`setMotorSpeed(speed)` で目標速度だけを変更して `setMotorEnabled(true)` で再開できる。
 `setMotor(speed, 0)` は上限も 0 にする。上限が 0 のまま有効にしようとすると `Error` を送出し、距離ジョイントの固定長も保つ。
 目標速度 0 は上限の範囲で制動する。距離ジョイントでモーターを無効にしても固定長には戻らないため、その位置で固定するには `joint.setFixedLength(joint.getLength())` を使う。
 

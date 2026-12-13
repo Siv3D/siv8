@@ -211,7 +211,7 @@ void Main()
                 const Vec2 pin = lower.getPos() + Vec2{ -260, -340 };
                 objects << world.createDynamicCircle(pin + Vec2{ 90, 0 }, 18, solid);
                 pivot = world.createPivotJoint(lower, objects.back(), pin)
-                    .setMotor(3.0, 40'000).disableMotor();
+                    .setMotor(3.0, 40'000).setMotorEnabled(false);
                 selected = objects.back().shape().id();
             }
         }

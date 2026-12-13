@@ -173,7 +173,7 @@ Pivot / Slider / Wheel は引き続き `EnableSpring(false)` が必要。
   箱の回転を固定して更新し、さらに目標を −10 rad/s、上限を 10 に変更して更新しても、[Pivot](../../Siv3D/src/ThirdParty/box2d/src/revolute_joint.c) と
   [Wheel](../../Siv3D/src/ThirdParty/box2d/src/wheel_joint.c) のモータートルクと反トルクは 3,000 のままだった。
   両端とも回転できない間はモーターの計算が省かれ、前回の力積が残る。回転の固定を解除すると次の更新でトルクは −10、角速度は −0.0001 rad/s となった。
-  固定中にモーターを使わない場合は `disableMotor()` でその力積を消せる。
+  固定中にモーターを使わない場合は `setMotorEnabled(false)` でその力積を消せる。
   上流の `1b7aa84` では [Pivot](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/revolute_joint.c#L319-L334) の力積を新しい上限で制限するが、
   [Wheel](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/wheel_joint.c#L277-L288) には同じ処理がない。どちらも回転固定を理由に力積を消す処理はない。
 - 3 Hz、減衰比 0.7 のばねで Pivot の目標を +0.5 rad、Slider を +0.5 m にした。

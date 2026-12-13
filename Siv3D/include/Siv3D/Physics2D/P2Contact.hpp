@@ -48,23 +48,25 @@ namespace s3d
 		/// @brief 接触の ID
 		P2ContactID contactID;
 
-		/// @brief 接触点。先頭の `pointCount` 個が有効
-		std::array<P2ContactPoint, 2> points{};
-
-		/// @brief 有効な接触点の数（0 ～ 2）。接触終了後も ID が有効で点数が 0 の場合があります。
-		int32 pointCount = 0;
-
 		/// @brief 転がり抵抗による角力積（kg·cm²/s）
 		double rollingImpulse = 0.0;
 
-		/// @brief 有効な接触点だけを取得します。
-		/// @return `points` の先頭 `pointCount` 個を参照する範囲。この接触情報の変更・破棄まで有効です。
+		/// @brief 有効な接触点を取得します。
+		/// @return この接触情報の変更・破棄まで有効な 0 ～ 2 個の接触点の範囲。接触終了後は ID が有効でも空の場合があります。
 		/// @remark `for (const auto& p : contact.getPoints())` で有効な接触点を 1 つずつ調べられます。
 		[[nodiscard]]
 		constexpr std::span<const P2ContactPoint> getPoints() const& noexcept SIV3D_LIFETIMEBOUND;
 
 		/// @brief 一時オブジェクトからの借用を禁止します。
 		std::span<const P2ContactPoint> getPoints() const&& = delete;
+
+	private:
+
+		friend struct detail::P2EventCodec;
+
+		std::array<P2ContactPoint, 2> m_points{};
+
+		int32 m_pointCount = 0;
 	};
 }
 

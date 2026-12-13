@@ -270,11 +270,6 @@ namespace s3d
 		return *this;
 	}
 
-	P2PivotJoint& P2PivotJoint::disableMotor() &
-	{
-		return setMotorEnabled(false);
-	}
-
 	bool P2PivotJoint::isMotorEnabled() const
 	{
 		return PivotMotor.enabled.get(world().native(m_id));
@@ -408,11 +403,6 @@ namespace s3d
 	{
 		SetMotorEnabled<SliderMotor>(world().editable(m_id), enabled);
 		return *this;
-	}
-
-	P2SliderJoint& P2SliderJoint::disableMotor() &
-	{
-		return setMotorEnabled(false);
 	}
 
 	bool P2SliderJoint::isMotorEnabled() const
@@ -557,11 +547,6 @@ namespace s3d
 	{
 		SetMotorEnabled<WheelMotor>(world().editable(m_id), enabled);
 		return *this;
-	}
-
-	P2WheelJoint& P2WheelJoint::disableMotor() &
-	{
-		return setMotorEnabled(false);
 	}
 
 	bool P2WheelJoint::isMotorEnabled() const

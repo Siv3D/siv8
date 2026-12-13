@@ -78,14 +78,6 @@ namespace s3d
 		/// @return 設定後のジョイント
 		P2SliderJoint setMotorEnabled(bool enabled) &&;
 
-		/// @brief 設定値を保持してモーターを無効にします。
-		/// @return `*this`
-		P2SliderJoint& disableMotor() & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 設定値を保持してモーターを無効にします。
-		/// @return 設定後のジョイント
-		P2SliderJoint disableMotor() &&;
-
 		/// @brief モーターが有効かを返します。
 		[[nodiscard]]
 		bool isMotorEnabled() const;

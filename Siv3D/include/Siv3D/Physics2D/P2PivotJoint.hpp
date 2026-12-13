@@ -75,14 +75,6 @@ namespace s3d
 		/// @return 設定後のジョイント
 		P2PivotJoint setMotorEnabled(bool enabled) &&;
 
-		/// @brief 設定値を保持してモーターを無効にします。
-		/// @return `*this`
-		P2PivotJoint& disableMotor() & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 設定値を保持してモーターを無効にします。
-		/// @return 設定後のジョイント
-		P2PivotJoint disableMotor() &&;
-
 		/// @brief モーターが有効かを返します。
 		[[nodiscard]]
 		bool isMotorEnabled() const;

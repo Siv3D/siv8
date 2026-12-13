@@ -86,7 +86,7 @@ TEST_CASE("Physics2DAxisJoint.pivot_reference_limits_and_sleep")
 	CHECK_FALSE(pivot.hasLimits());
 	Advance(world, 5);
 	CHECK(pivot.getAngularVelocity() == Test::Approx(2));
-	pivot.disableMotor();
+	pivot.setMotorEnabled(false);
 	CHECK_FALSE(pivot.isMotorEnabled());
 	pivot.setTargetAngle(Math::TwoPi + 0.1);
 	CHECK(pivot.getTargetAngle() == Test::Approx(0.1));
@@ -145,7 +145,7 @@ TEST_CASE("Physics2DAxisJoint.slider_on_rotated_base")
 	CHECK(Abs(block.getPos().x - 200) < 0.1);
 	CHECK(Abs(block.getAngle() + 0.4) < 0.001);
 	slider.disableLimits();
-	slider.disableMotor();
+	slider.setMotorEnabled(false);
 	slider.setTargetTranslation(-25);
 	slider.setSpring(3, 0.8);
 	Advance(world, 90);
@@ -242,7 +242,7 @@ TEST_CASE("Physics2DAxisJoint.motor_speed_and_enabled_are_independent")
 		CHECK_FALSE(joint.isMotorEnabled());
 		CHECK_FALSE(body.isAwake());
 
-		joint.setMotor(3, 60'000).disableMotor().setMotorSpeed(-2.1);
+		joint.setMotor(3, 60'000).setMotorEnabled(false).setMotorSpeed(-2.1);
 		CHECK_FALSE(joint.isMotorEnabled());
 		CHECK(joint.getMotorSpeed() == Test::Approx(-2.1));
 

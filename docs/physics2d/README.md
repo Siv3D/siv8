@@ -109,6 +109,8 @@ world.step();
 | レイの全ヒットを毎回同じ配列に書く | `world.raycastAll(ray, distance, hits)` | レイが当たった子形状。順不同 |
 
 `body.shapes()` は部品の配列を作らず、取得時の部品数までをたどる。途中で物体を破棄すると列挙を終える。
+`contact.getPoints()` はその接触情報にある有効な 0～2 点だけを参照する。接触 ID が有効でも、接触終了後は空の場合がある。
+ID から調べる場合は `if (const auto contact = world.getContact(id))` の中で `contact->getPoints()` を使い、点を読む間は取得結果を保持する。
 
 常設のセンサーでは前回の検出結果を使える。`Array<P2BodyID> ids;` をループ外に置き、更新後に破棄された相手を `findBody()` で除く。
 同じ書き方で `belt.getContactBodyIDs(ids)` や `tracker.entered()` の相手にも操作できる。
@@ -127,6 +129,11 @@ for (const auto id : sensor.getOverlapBodyIDs(ids))
 
 [Physics2D.hpp](../../Siv3D/include/Siv3D/Physics2D.hpp) から全体を参照できる。
 物体の操作は、所有する `P2Body` と所有しない `P2BodyRef` で共通のため、`P2BodyRef` にまとめている。
+
+公開 API を見直すときは、呼び出し側が覚える名前と、同じ名前のオーバーロードを分けて扱う。
+例えば `setMotorEnabled(false)` は、入力に応じて `setMotorEnabled(pressed)` とも書けるため、停止専用の別名は設けない。
+一方、[連結できる操作](proposals/box2d-3.md#物体の寿命と配列)の左辺値版は元の変数への参照を返し、右辺値版は所有権を結果へ移す。
+これらを整理するときは、[波括弧での呼び出し](../../Test/Test_Physics2DParts.cpp)と一時オブジェクトの寿命を両方確認する。
 
 | 用途 | 主な宣言先 |
 |---|---|

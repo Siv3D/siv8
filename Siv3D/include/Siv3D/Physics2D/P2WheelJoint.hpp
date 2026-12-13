@@ -35,7 +35,8 @@ namespace s3d
 		[[nodiscard]]
 		double getTranslation() const;
 
-		/// @brief 軸の回転を考慮した変位の変化率（cm/s）を返します。
+		/// @brief サスペンションの軸に沿った変位の変化率（cm/s）を返します。軸の回転も考慮します。
+		/// @see getAngularVelocity()
 		[[nodiscard]]
 		double getSpeed() const;
 
@@ -45,6 +46,7 @@ namespace s3d
 		double getAngle() const;
 
 		/// @brief A に対する B の角速度（rad/s）を返します。
+		/// @see getMotorSpeed()
 		[[nodiscard]]
 		double getAngularVelocity() const;
 
@@ -88,19 +90,12 @@ namespace s3d
 		/// @return 設定後のジョイント
 		P2WheelJoint setMotorEnabled(bool enabled) &&;
 
-		/// @brief 設定値を保持してモーターを無効にします。
-		/// @return `*this`
-		P2WheelJoint& disableMotor() & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 設定値を保持してモーターを無効にします。
-		/// @return 設定後のジョイント
-		P2WheelJoint disableMotor() &&;
-
 		/// @brief モーターが有効かを返します。
 		[[nodiscard]]
 		bool isMotorEnabled() const;
 
 		/// @brief モーターの目標角速度（rad/s）を返します。
+		/// @see getAngularVelocity()
 		[[nodiscard]]
 		double getMotorSpeed() const;
 

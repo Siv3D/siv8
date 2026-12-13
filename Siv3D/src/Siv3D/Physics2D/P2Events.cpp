@@ -12,6 +12,7 @@
 # include "P2WorldDetail.hpp"
 # include <Siv3D/ScopeExit.hpp>
 # include <cmath>
+# include <type_traits>
 
 namespace s3d
 {
@@ -32,6 +33,33 @@ namespace s3d
 			static b2ContactId Load(const uint32 epoch, P2ContactID id) noexcept
 			{
 				return (id.m_world == epoch) ? b2LoadContactId(id.m_values) : b2_nullContactId;
+			}
+
+			static void ReadContact(P2Contact& contact, const P2WorldDetail& world, const b2ContactData& data, const P2FilterContext& pair) noexcept
+			{
+				const b2Manifold& m = data.manifold;
+				static_assert(std::extent_v<decltype(m.points)> == std::tuple_size_v<decltype(contact.m_points)>);
+
+				contact.a = pair.a;
+				contact.b = pair.b;
+				contact.normal = { m.normal.x, m.normal.y };
+				contact.contactID = Store(world.epoch, data.contactId);
+				contact.m_pointCount = m.pointCount;
+				contact.rollingImpulse = m.rollingImpulse;
+
+				// Post-step anchors are relative to the center of mass, in world axes.
+				// Match the hit-event convention by preferring a stationary reference.
+				const b2BodyId bodyB = b2Shape_GetBody(data.shapeIdB);
+				const bool useB = (b2Body_GetType(bodyB) == b2_staticBody);
+				const b2Pos center = b2Body_GetWorldCenter(useB ? bodyB : b2Shape_GetBody(data.shapeIdA));
+
+				for (int32 i = 0; i < m.pointCount; ++i)
+				{
+					const b2ManifoldPoint& p = m.points[i];
+					const b2Vec2 anchor = (useB ? p.anchorB : p.anchorA);
+					const Vec2 point = (Vec2{ center.x, center.y } + Vec2{ anchor.x, anchor.y });
+					contact.m_points[i] = { point, p.separation, p.normalImpulse, p.tangentImpulse, p.totalNormalImpulse, p.id, p.persisted };
+				}
 			}
 		};
 	}
@@ -103,35 +131,6 @@ namespace s3d
 			return total;
 		}
 
-		[[nodiscard]]
-		P2Contact MakeContact(const P2WorldDetail& world, const b2ContactData& data, const P2FilterContext& pair)
-		{
-			const b2Manifold& m = data.manifold;
-			P2Contact contact;
-			contact.a = pair.a;
-			contact.b = pair.b;
-			contact.normal = { m.normal.x, m.normal.y };
-			contact.contactID = P2EventCodec::Store(world.epoch, data.contactId);
-			contact.pointCount = m.pointCount;
-			contact.rollingImpulse = m.rollingImpulse;
-
-			// Post-step anchors are relative to the center of mass, in world axes.
-			// Match the hit-event convention by preferring a stationary reference.
-			const b2BodyId bodyB = b2Shape_GetBody(data.shapeIdB);
-			const bool useB = (b2Body_GetType(bodyB) == b2_staticBody);
-			const b2Pos center = b2Body_GetWorldCenter(useB ? bodyB : b2Shape_GetBody(data.shapeIdA));
-
-			for (int32 i = 0; i < m.pointCount; ++i)
-			{
-				const b2ManifoldPoint& p = m.points[i];
-				const b2Vec2 anchor = (useB ? p.anchorB : p.anchorA);
-				const Vec2 point = (Vec2{ center.x, center.y } + Vec2{ anchor.x, anchor.y });
-				contact.points[i] = { point, p.separation, p.normalImpulse, p.tangentImpulse, p.totalNormalImpulse, p.id, p.persisted };
-			}
-
-			return contact;
-		}
-
 		template <class Id, class GetData>
 		void GetContacts(P2WorldDetail& world, const Id id, const int32 capacity, const GetData getData,
 			Array<P2Contact>& dst, const P2ShapeID* const part = nullptr)
@@ -160,7 +159,7 @@ namespace s3d
 				const auto pair = MakePair(world, data.shapeIdA, data.shapeIdB);
 				if (!part || (pair.a.shape == *part) || (pair.b.shape == *part))
 				{
-					dst.push_back(MakeContact(world, data, pair));
+					P2EventCodec::ReadContact(dst.emplace_back(), world, data, pair);
 				}
 			}
 		}
@@ -260,7 +259,9 @@ namespace s3d
 		}
 
 		const auto data = b2Contact_GetData(nativeID);
-		return MakeContact(*this, data, MakePair(*this, data.shapeIdA, data.shapeIdB));
+		Optional<P2Contact> contact{ std::in_place };
+		P2EventCodec::ReadContact(*contact, *this, data, MakePair(*this, data.shapeIdA, data.shapeIdB));
+		return contact;
 	}
 
 	Array<P2Contact> P2BodyRef::getContacts() const

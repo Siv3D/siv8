@@ -345,9 +345,4 @@ namespace s3d
 		b2Joint_WakeBodies(id);
 		return *this;
 	}
-
-	P2DistanceJoint& P2DistanceJoint::disableMotor() &
-	{
-		return setMotorEnabled(false);
-	}
 }

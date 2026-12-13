@@ -77,12 +77,6 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	inline P2DistanceJoint P2DistanceJoint::disableMotor() &&
-	{
-		disableMotor();
-		return std::move(*this);
-	}
-
 	inline const P2DistanceJoint& P2DistanceJoint::drawSpring(const double thickness, const ColorF& color, const JoinStyle joinStyle) const&
 	{
 		return drawSpring(SpringStyle{}, thickness, color, joinStyle);

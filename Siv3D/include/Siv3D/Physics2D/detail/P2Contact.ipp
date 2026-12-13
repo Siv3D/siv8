@@ -13,6 +13,6 @@ namespace s3d
 {
 	constexpr std::span<const P2ContactPoint> P2Contact::getPoints() const& noexcept
 	{
-		return{ points.data(), static_cast<size_t>(pointCount) };
+		return{ m_points.data(), static_cast<size_t>(m_pointCount) };
 	}
 }

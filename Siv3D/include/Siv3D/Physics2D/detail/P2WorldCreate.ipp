@@ -237,17 +237,17 @@ namespace s3d
 
 	inline P2Body P2World::createStaticCircleSensor(const Vec2 center, const double r, const P2ShapeDef& def)
 	{
-		return createCircle(P2Static, center, r, detail::AsP2Sensor(def));
+		return createCircleSensor(P2Static, center, r, def);
 	}
 
 	inline P2Body P2World::createStaticCircleSensor(const Circle& circle, const P2ShapeDef& def)
 	{
-		return createCircle(P2Static, circle, detail::AsP2Sensor(def));
+		return createCircleSensor(P2Static, circle, def);
 	}
 
 	inline P2Body P2World::createStaticCircleSensor(const Vec2 origin, const Circle& circle, const P2ShapeDef& def)
 	{
-		return createCircle(P2Static, origin, circle, detail::AsP2Sensor(def));
+		return createCircleSensor(P2Static, origin, circle, def);
 	}
 
 	inline P2Body P2World::createStaticRect(const Vec2 center, const double side, const P2ShapeDef& def)
@@ -272,22 +272,22 @@ namespace s3d
 
 	inline P2Body P2World::createStaticRectSensor(const Vec2 center, const double side, const P2ShapeDef& def)
 	{
-		return createRect(P2Static, center, side, detail::AsP2Sensor(def));
+		return createRectSensor(P2Static, center, side, def);
 	}
 
 	inline P2Body P2World::createStaticRectSensor(const Vec2 center, const SizeF size, const P2ShapeDef& def)
 	{
-		return createRect(P2Static, center, size, detail::AsP2Sensor(def));
+		return createRectSensor(P2Static, center, size, def);
 	}
 
 	inline P2Body P2World::createStaticRectSensor(const detail::P2Rectangle auto& rect, const P2ShapeDef& def)
 	{
-		return createRect(P2Static, rect, detail::AsP2Sensor(def));
+		return createRectSensor(P2Static, rect, def);
 	}
 
 	inline P2Body P2World::createStaticRectSensor(const Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def)
 	{
-		return createRect(P2Static, origin, rect, detail::AsP2Sensor(def));
+		return createRectSensor(P2Static, origin, rect, def);
 	}
 
 	inline P2Body P2World::createStaticCapsule(const P2Capsule& capsule, const P2ShapeDef& def)
@@ -302,12 +302,12 @@ namespace s3d
 
 	inline P2Body P2World::createStaticCapsuleSensor(const P2Capsule& capsule, const P2ShapeDef& def)
 	{
-		return createCapsule(P2Static, capsule, detail::AsP2Sensor(def));
+		return createCapsuleSensor(P2Static, capsule, def);
 	}
 
 	inline P2Body P2World::createStaticCapsuleSensor(const Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def)
 	{
-		return createCapsule(P2Static, origin, capsule, detail::AsP2Sensor(def));
+		return createCapsuleSensor(P2Static, origin, capsule, def);
 	}
 
 	inline P2Body P2World::createStaticRoundRect(const RoundRect& rect, const P2ShapeDef& def)
@@ -322,12 +322,12 @@ namespace s3d
 
 	inline P2Body P2World::createStaticRoundRectSensor(const RoundRect& rect, const P2ShapeDef& def)
 	{
-		return createRoundRect(P2Static, rect, detail::AsP2Sensor(def));
+		return createRoundRectSensor(P2Static, rect, def);
 	}
 
 	inline P2Body P2World::createStaticRoundRectSensor(const Vec2 origin, const RoundRect& rect, const P2ShapeDef& def)
 	{
-		return createRoundRect(P2Static, origin, rect, detail::AsP2Sensor(def));
+		return createRoundRectSensor(P2Static, origin, rect, def);
 	}
 
 	inline P2Body P2World::createStaticTriangle(const Triangle& triangle, const P2ShapeDef& def)
@@ -342,12 +342,12 @@ namespace s3d
 
 	inline P2Body P2World::createStaticTriangleSensor(const Triangle& triangle, const P2ShapeDef& def)
 	{
-		return createTriangle(P2Static, triangle, detail::AsP2Sensor(def));
+		return createTriangleSensor(P2Static, triangle, def);
 	}
 
 	inline P2Body P2World::createStaticTriangleSensor(const Vec2 origin, const Triangle& triangle, const P2ShapeDef& def)
 	{
-		return createTriangle(P2Static, origin, triangle, detail::AsP2Sensor(def));
+		return createTriangleSensor(P2Static, origin, triangle, def);
 	}
 
 	inline P2Body P2World::createStaticQuad(const Quad& quad, const P2ShapeDef& def)
@@ -362,12 +362,12 @@ namespace s3d
 
 	inline P2Body P2World::createStaticQuadSensor(const Quad& quad, const P2ShapeDef& def)
 	{
-		return createQuad(P2Static, quad, detail::AsP2Sensor(def));
+		return createQuadSensor(P2Static, quad, def);
 	}
 
 	inline P2Body P2World::createStaticQuadSensor(const Vec2 origin, const Quad& quad, const P2ShapeDef& def)
 	{
-		return createQuad(P2Static, origin, quad, detail::AsP2Sensor(def));
+		return createQuadSensor(P2Static, origin, quad, def);
 	}
 
 	inline P2Body P2World::createStaticLine(const Line& line, const P2ShapeDef& def)
@@ -382,12 +382,12 @@ namespace s3d
 
 	inline P2Body P2World::createStaticLineSensor(const Line& line, const P2ShapeDef& def)
 	{
-		return createLine(P2Static, line, detail::AsP2Sensor(def));
+		return createLineSensor(P2Static, line, def);
 	}
 
 	inline P2Body P2World::createStaticLineSensor(const Vec2 origin, const Line& line, const P2ShapeDef& def)
 	{
-		return createLine(P2Static, origin, line, detail::AsP2Sensor(def));
+		return createLineSensor(P2Static, origin, line, def);
 	}
 
 	inline P2Body P2World::createStaticChain(const P2Chain& chain, const P2ShapeDef& def)
@@ -402,12 +402,12 @@ namespace s3d
 
 	inline P2Body P2World::createStaticChainSensor(const P2Chain& chain, const P2ShapeDef& def)
 	{
-		return createChain(P2Static, chain, detail::AsP2Sensor(def));
+		return createChainSensor(P2Static, chain, def);
 	}
 
 	inline P2Body P2World::createStaticChainSensor(const Vec2 origin, const P2Chain& chain, const P2ShapeDef& def)
 	{
-		return createChain(P2Static, origin, chain, detail::AsP2Sensor(def));
+		return createChainSensor(P2Static, origin, chain, def);
 	}
 
 	inline P2Body P2World::createStaticPolygon(const Polygon& polygon, const P2ShapeDef& def)
@@ -422,12 +422,12 @@ namespace s3d
 
 	inline P2Body P2World::createStaticPolygonSensor(const Polygon& polygon, const P2ShapeDef& def)
 	{
-		return createPolygon(P2Static, polygon, detail::AsP2Sensor(def));
+		return createPolygonSensor(P2Static, polygon, def);
 	}
 
 	inline P2Body P2World::createStaticPolygonSensor(const Vec2 origin, const Polygon& polygon, const P2ShapeDef& def)
 	{
-		return createPolygon(P2Static, origin, polygon, detail::AsP2Sensor(def));
+		return createPolygonSensor(P2Static, origin, polygon, def);
 	}
 
 	inline P2Body P2World::createStaticMultiPolygon(const MultiPolygon& polygons, const P2ShapeDef& def)
@@ -442,12 +442,12 @@ namespace s3d
 
 	inline P2Body P2World::createStaticMultiPolygonSensor(const MultiPolygon& polygons, const P2ShapeDef& def)
 	{
-		return createMultiPolygon(P2Static, polygons, detail::AsP2Sensor(def));
+		return createMultiPolygonSensor(P2Static, polygons, def);
 	}
 
 	inline P2Body P2World::createStaticMultiPolygonSensor(const Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def)
 	{
-		return createMultiPolygon(P2Static, origin, polygons, detail::AsP2Sensor(def));
+		return createMultiPolygonSensor(P2Static, origin, polygons, def);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -473,17 +473,17 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicCircleSensor(const Vec2 center, const double r, const P2ShapeDef& def)
 	{
-		return createCircle(P2Kinematic, center, r, detail::AsP2Sensor(def));
+		return createCircleSensor(P2Kinematic, center, r, def);
 	}
 
 	inline P2Body P2World::createKinematicCircleSensor(const Circle& circle, const P2ShapeDef& def)
 	{
-		return createCircle(P2Kinematic, circle, detail::AsP2Sensor(def));
+		return createCircleSensor(P2Kinematic, circle, def);
 	}
 
 	inline P2Body P2World::createKinematicCircleSensor(const Vec2 origin, const Circle& circle, const P2ShapeDef& def)
 	{
-		return createCircle(P2Kinematic, origin, circle, detail::AsP2Sensor(def));
+		return createCircleSensor(P2Kinematic, origin, circle, def);
 	}
 
 	inline P2Body P2World::createKinematicRect(const Vec2 center, const double side, const P2ShapeDef& def)
@@ -508,22 +508,22 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicRectSensor(const Vec2 center, const double side, const P2ShapeDef& def)
 	{
-		return createRect(P2Kinematic, center, side, detail::AsP2Sensor(def));
+		return createRectSensor(P2Kinematic, center, side, def);
 	}
 
 	inline P2Body P2World::createKinematicRectSensor(const Vec2 center, const SizeF size, const P2ShapeDef& def)
 	{
-		return createRect(P2Kinematic, center, size, detail::AsP2Sensor(def));
+		return createRectSensor(P2Kinematic, center, size, def);
 	}
 
 	inline P2Body P2World::createKinematicRectSensor(const detail::P2Rectangle auto& rect, const P2ShapeDef& def)
 	{
-		return createRect(P2Kinematic, rect, detail::AsP2Sensor(def));
+		return createRectSensor(P2Kinematic, rect, def);
 	}
 
 	inline P2Body P2World::createKinematicRectSensor(const Vec2 origin, const detail::P2Rectangle auto& rect, const P2ShapeDef& def)
 	{
-		return createRect(P2Kinematic, origin, rect, detail::AsP2Sensor(def));
+		return createRectSensor(P2Kinematic, origin, rect, def);
 	}
 
 	inline P2Body P2World::createKinematicCapsule(const P2Capsule& capsule, const P2ShapeDef& def)
@@ -538,12 +538,12 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicCapsuleSensor(const P2Capsule& capsule, const P2ShapeDef& def)
 	{
-		return createCapsule(P2Kinematic, capsule, detail::AsP2Sensor(def));
+		return createCapsuleSensor(P2Kinematic, capsule, def);
 	}
 
 	inline P2Body P2World::createKinematicCapsuleSensor(const Vec2 origin, const P2Capsule& capsule, const P2ShapeDef& def)
 	{
-		return createCapsule(P2Kinematic, origin, capsule, detail::AsP2Sensor(def));
+		return createCapsuleSensor(P2Kinematic, origin, capsule, def);
 	}
 
 	inline P2Body P2World::createKinematicRoundRect(const RoundRect& rect, const P2ShapeDef& def)
@@ -558,12 +558,12 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicRoundRectSensor(const RoundRect& rect, const P2ShapeDef& def)
 	{
-		return createRoundRect(P2Kinematic, rect, detail::AsP2Sensor(def));
+		return createRoundRectSensor(P2Kinematic, rect, def);
 	}
 
 	inline P2Body P2World::createKinematicRoundRectSensor(const Vec2 origin, const RoundRect& rect, const P2ShapeDef& def)
 	{
-		return createRoundRect(P2Kinematic, origin, rect, detail::AsP2Sensor(def));
+		return createRoundRectSensor(P2Kinematic, origin, rect, def);
 	}
 
 	inline P2Body P2World::createKinematicTriangle(const Triangle& triangle, const P2ShapeDef& def)
@@ -578,12 +578,12 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicTriangleSensor(const Triangle& triangle, const P2ShapeDef& def)
 	{
-		return createTriangle(P2Kinematic, triangle, detail::AsP2Sensor(def));
+		return createTriangleSensor(P2Kinematic, triangle, def);
 	}
 
 	inline P2Body P2World::createKinematicTriangleSensor(const Vec2 origin, const Triangle& triangle, const P2ShapeDef& def)
 	{
-		return createTriangle(P2Kinematic, origin, triangle, detail::AsP2Sensor(def));
+		return createTriangleSensor(P2Kinematic, origin, triangle, def);
 	}
 
 	inline P2Body P2World::createKinematicQuad(const Quad& quad, const P2ShapeDef& def)
@@ -598,12 +598,12 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicQuadSensor(const Quad& quad, const P2ShapeDef& def)
 	{
-		return createQuad(P2Kinematic, quad, detail::AsP2Sensor(def));
+		return createQuadSensor(P2Kinematic, quad, def);
 	}
 
 	inline P2Body P2World::createKinematicQuadSensor(const Vec2 origin, const Quad& quad, const P2ShapeDef& def)
 	{
-		return createQuad(P2Kinematic, origin, quad, detail::AsP2Sensor(def));
+		return createQuadSensor(P2Kinematic, origin, quad, def);
 	}
 
 	inline P2Body P2World::createKinematicLine(const Line& line, const P2ShapeDef& def)
@@ -618,12 +618,12 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicLineSensor(const Line& line, const P2ShapeDef& def)
 	{
-		return createLine(P2Kinematic, line, detail::AsP2Sensor(def));
+		return createLineSensor(P2Kinematic, line, def);
 	}
 
 	inline P2Body P2World::createKinematicLineSensor(const Vec2 origin, const Line& line, const P2ShapeDef& def)
 	{
-		return createLine(P2Kinematic, origin, line, detail::AsP2Sensor(def));
+		return createLineSensor(P2Kinematic, origin, line, def);
 	}
 
 	inline P2Body P2World::createKinematicChain(const P2Chain& chain, const P2ShapeDef& def)
@@ -638,12 +638,12 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicChainSensor(const P2Chain& chain, const P2ShapeDef& def)
 	{
-		return createChain(P2Kinematic, chain, detail::AsP2Sensor(def));
+		return createChainSensor(P2Kinematic, chain, def);
 	}
 
 	inline P2Body P2World::createKinematicChainSensor(const Vec2 origin, const P2Chain& chain, const P2ShapeDef& def)
 	{
-		return createChain(P2Kinematic, origin, chain, detail::AsP2Sensor(def));
+		return createChainSensor(P2Kinematic, origin, chain, def);
 	}
 
 	inline P2Body P2World::createKinematicPolygon(const Polygon& polygon, const P2ShapeDef& def)
@@ -658,12 +658,12 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicPolygonSensor(const Polygon& polygon, const P2ShapeDef& def)
 	{
-		return createPolygon(P2Kinematic, polygon, detail::AsP2Sensor(def));
+		return createPolygonSensor(P2Kinematic, polygon, def);
 	}
 
 	inline P2Body P2World::createKinematicPolygonSensor(const Vec2 origin, const Polygon& polygon, const P2ShapeDef& def)
 	{
-		return createPolygon(P2Kinematic, origin, polygon, detail::AsP2Sensor(def));
+		return createPolygonSensor(P2Kinematic, origin, polygon, def);
 	}
 
 	inline P2Body P2World::createKinematicMultiPolygon(const MultiPolygon& polygons, const P2ShapeDef& def)
@@ -678,12 +678,12 @@ namespace s3d
 
 	inline P2Body P2World::createKinematicMultiPolygonSensor(const MultiPolygon& polygons, const P2ShapeDef& def)
 	{
-		return createMultiPolygon(P2Kinematic, polygons, detail::AsP2Sensor(def));
+		return createMultiPolygonSensor(P2Kinematic, polygons, def);
 	}
 
 	inline P2Body P2World::createKinematicMultiPolygonSensor(const Vec2 origin, const MultiPolygon& polygons, const P2ShapeDef& def)
 	{
-		return createMultiPolygon(P2Kinematic, origin, polygons, detail::AsP2Sensor(def));
+		return createMultiPolygonSensor(P2Kinematic, origin, polygons, def);
 	}
 
 	////////////////////////////////////////////////////////////////

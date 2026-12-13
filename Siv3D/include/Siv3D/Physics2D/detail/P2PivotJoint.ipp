@@ -29,12 +29,6 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	inline P2PivotJoint P2PivotJoint::disableMotor() &&
-	{
-		disableMotor();
-		return std::move(*this);
-	}
-
 	inline P2PivotJoint P2PivotJoint::setLimits(const double lower, const double upper) &&
 	{
 		setLimits(lower, upper);

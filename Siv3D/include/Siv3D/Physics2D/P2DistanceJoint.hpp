@@ -222,7 +222,7 @@ namespace s3d
 
 		/// @brief 目標速度と力の上限を保ってモーターの有効状態を切り替えます。
 		/// @param enabled 有効にする場合は true
-		/// @remark 有効にすると固定長を解除します。無効にしても固定長には戻りません。
+		/// @remark 有効にすると固定長を解除します。無効にしても距離制限やばねの設定を保ち、固定長には戻りません。
 		/// @remark 初回は `setMotor()` で正の上限を指定してください。
 		/// @throws Error 力の上限が 0 のまま有効にしようとした場合
 		/// @return `*this`
@@ -230,19 +230,11 @@ namespace s3d
 
 		/// @brief 目標速度と力の上限を保ってモーターの有効状態を切り替えます。
 		/// @param enabled 有効にする場合は true
-		/// @remark 有効にすると固定長を解除します。無効にしても固定長には戻りません。
+		/// @remark 有効にすると固定長を解除します。無効にしても距離制限やばねの設定を保ち、固定長には戻りません。
 		/// @remark 初回は `setMotor()` で正の上限を指定してください。
 		/// @throws Error 力の上限が 0 のまま有効にしようとした場合
 		/// @return 設定後のジョイント
 		P2DistanceJoint setMotorEnabled(bool enabled) &&;
-
-		/// @brief モーターを無効にします。距離制限やばねの設定は保たれます。
-		/// @return `*this`
-		P2DistanceJoint& disableMotor() & SIV3D_LIFETIMEBOUND;
-
-		/// @brief モーターを無効にします。距離制限やばねの設定は保たれます。
-		/// @return 設定後のジョイント
-		P2DistanceJoint disableMotor() &&;
 
 		////////////////////////////////////////////////////////////////
 		//
