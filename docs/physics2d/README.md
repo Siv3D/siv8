@@ -5,7 +5,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 [P2World](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp) と
 [移動床・通過床・穴あきの枠・振り子とドラッグの操作例](../../Test/Manual/Physics2D.md) を参照。
 円・箱・カプセル・角丸長方形・多角形・線分・折れ線を組み合わせた物体を作成し、描画できる。
-力と力積、固定更新、衝突前の判定、更新後の通知、接触対の列挙、センサーへの出入りの追跡、点・AABB・凸形状の検索とレイに対応する。
+力と力積、固定更新、衝突前の判定、更新後の通知、接地判定、接触対の列挙、センサーへの出入りの追跡、点・AABB・凸形状の検索とレイに対応する。
 ジョイントは支点・距離（ロープを含む）・スライダー・車輪・ドラッグ・モーター・溶接の 7 種類。
 
 **等倍表示で 1 cm はシーン上の 1 ピクセル。** 既定重力は下向きに 980 cm/s²。
@@ -44,12 +44,31 @@ for (const auto& [a, b] : world.getContactBodyPairs())
 [今回の更新で接触を開始したか](proposals/box2d-3.md#物理解決の後)は、片側で `P2Event::Contact` を有効にして
 `if (events.contactBegins(player, ground))` で判定する。
 
+## 接地と移動床
+
+`player.isGrounded()` でジャンプできるかを判定する。足元に固体の部品を付けた場合は `feet.isGrounded()` に絞れる。
+[条件](../../Siv3D/include/Siv3D/Physics2D/P2GroundContact.hpp)の既定値は傾き 45° 以内、隙間 0.5 cm 以内、
+面から離れる速さ 1 cm/s 以下。上方向は画面の上で、重力の向きが変わる場面では `{ .up = -gravity }` のように指定する。
+
+足場を特定したいときや、回転する床の端から跳ぶときは `getGroundContact()` だけを呼ぶ。
+[操作例](../../Test/Manual/Physics2D.md)ではジャンプ入力を次の物理更新まで保持し、更新前に一度だけ次の処理を行う。
+
+```cpp
+if (const auto ground = player.getGroundContact())
+{
+	player.setVelocityY(ground->velocity.y - 420);
+}
+```
+
+横速度を維持したまま、接地点での床の上下速度を引き継げる。`velocity` は足場の剛体運動による速度で、コンベアの表面速度は含まない。
+ジャンプ直後は `isTouching()` が真の間でも離れる速さで接地を除外する。新しい床に瞬間移動したら、次の物理更新を待つ。
+
 ## 検索結果をそのまま使う
 
 配置できる空きがあるかは `!world.hasOverlap(area)`、カーソル下の 1 件は `world.pick(Cursor::PosF())` で調べられる。
 候補が複数あるときにどれが選ばれるかは未指定。描画順で選びたいときは `overlapPoint()` で全件を取得する。
 
-[上昇気流の例](../../Test/Manual/Physics2D.md)では、物理更新ごとに範囲内の物体に力を加える。
+[上昇気流の例](../../Test/Manual/Physics2D.md)では、物理更新ごとに範囲内の動的物体に同じ加速度を与える。
 `overlapBodies()` は、ハンマーの頭と柄が両方とも範囲内にあっても同じ物体を 1 回だけ返す。
 検索はループ開始前に完了しているので、この中で力を加えたり位置を変えたりできる。
 
@@ -60,10 +79,15 @@ const Circle area{ 400, 350, 100 };
 
 for (auto& body : world.overlapBodies(area))
 {
-	body.applyForce({ 0, -2'000 * body.getMass() });
+	body.applyAcceleration({ 0, -2'000 });
 }
 world.step();
 ```
+
+中心へ引き寄せるには `body.applyAcceleration((area.center - body.getWorldCenter()).withLength(2'000))` を使う。
+外向きに一度だけ吹き飛ばす場合は `body.applyVelocityChange((body.getWorldCenter() - area.center).withLength(450))` を使う。
+後者は押した瞬間に 1 回だけ適用する。どちらも中心と重心が一致すれば変化はない。
+検索はセンサーも含むので、固体だけで判定する場合は `{ .target = P2QueryTarget::Solids }` を渡す。
 
 `P2BodyRef` は物体を所有しない。`ball` を破棄すると、配列に残っている参照も無効になる。
 毎回配列を再利用するなら、ループの外で `Array<P2BodyRef> buffer;` を用意して `world.overlapBodies(area, buffer)` と書く。
@@ -72,7 +96,7 @@ world.step();
 | 用途 | 範囲 for に渡す式 | 1 件の単位 |
 |---|---|---|
 | 複合物体の部品に個別の色を付ける | `body.shapes()` | 追加順の部品。センサーを含み、多角形の分割片はまとめる |
-| 足元の接触点を調べる | `player.getContacts()`、続いて `contact.getPoints()` | 子形状の対、その対で有効な点 |
+| 壁や天井も含む全接触点を調べる | `player.getContacts()`、続いて `contact.getPoints()` | 子形状の対、その対で有効な点 |
 | センサーに入った相手を調べる | `sensor.getOverlapBodyIDs()` または `sensor.getOverlaps()` | 前者は物体、後者は子形状。直前の更新での検出結果 |
 | レイの全ヒットを毎回同じ配列に書く | `world.raycastAll(ray, distance, hits)` | レイが当たった子形状。順不同 |
 
@@ -88,6 +112,7 @@ world.step();
 | 初期設定 | [ワールド](../../Siv3D/include/Siv3D/Physics2D/P2WorldSettings.hpp)・[物体](../../Siv3D/include/Siv3D/Physics2D/P2BodyDef.hpp)・[部品と材質](../../Siv3D/include/Siv3D/Physics2D/P2ShapeDef.hpp) |
 | 物体と部品 | [所有と破棄](../../Siv3D/include/Siv3D/Physics2D/P2Body.hpp)・[物体の操作](../../Siv3D/include/Siv3D/Physics2D/P2BodyRef.hpp)・[部品の列挙](../../Siv3D/include/Siv3D/Physics2D/P2ShapeRange.hpp)・[部品の操作](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[ID](../../Siv3D/include/Siv3D/Physics2D/P2ID.hpp) |
 | 衝突と検索 | [判定関数の引数](../../Siv3D/include/Siv3D/Physics2D/P2ContactContext.hpp)・[更新後の通知](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp)・[接触点と力積](../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)・[検索条件と結果](../../Siv3D/include/Siv3D/Physics2D/P2Query.hpp) |
+| 接地 | [足場の条件と接地情報](../../Siv3D/include/Siv3D/Physics2D/P2GroundContact.hpp) |
 | センサー | [検出結果の照会](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[物体ごとの進入と退出](../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) |
 | ジョイント | [共通操作](../../Siv3D/include/Siv3D/Physics2D/P2JointBase.hpp)・[種類別のヘッダ](../../Siv3D/include/Siv3D/Physics2D/P2Joint.hpp) |
 
@@ -410,6 +435,23 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、休
 特定の相手との判定は 1 バッチ 32,768 回、列挙は 192 回。逆向きの `floor.isTouching(player)` も 7.1 ns。
 1 / 4 / 64 / 256 体で円 1 / 2 個の各条件を測ると、新しい 2 経路では予熱後 100 回の反復中に
 `operator new` の呼び出しはなかった。単一接触の列挙では値を返す版が 36 ns、配列再利用版が 12 ns だった。
+
+### 接地判定の費用
+
+同じコンパイル条件と集計方法で、半径 20 cm の円を 1 体に 50 cm 間隔で取り付け、静的な矩形床の上で 120 回更新した。
+接触なしは床を遠ざけた状態。1 バッチあたり 0・1 接触は 16,384 回、16・64 接触は 1,024 回の照会を行い、スレッド CPU 時間を測定した。
+比較側は `getContacts(dst)` の配列を再利用し、法線・隙間と `findBody()`、両物体の `getVelocityAt()` から判定した。
+保存された接触点を使うため、[現在の姿勢から接地点を求める場合](proposals/box2d-3.md#接触センサー検索の選び分け)と移動時の結果は異なる。
+
+| 水平床の接触数 | 一覧から判定 | `isGrounded()` | 一覧から足場を取得 | `getGroundContact()` |
+|---:|---:|---:|---:|---:|
+| 0 | 6.6 ns | 13.2 ns | 7.9 ns | 13.5 ns |
+| 1 | 43.2 ns | 25.9 ns | 46.9 ns | 35.0 ns |
+| 16 | 386 ns | 26.0 ns | 383 ns | 33.9 ns |
+| 64 | 1,454 ns | 25.8 ns | 1,443 ns | 34.2 ns |
+
+予熱後の反復中は C++ と Box2D の追加確保がともに 0 回。水平床は最初の有効な点で両方の照会を終えられる。
+斜面で最も上向きの面を選ぶ場合は接触数に比例するため、真偽だけが必要なときは `isGrounded()` を使う。
 
 ### センサーの照会と追跡
 

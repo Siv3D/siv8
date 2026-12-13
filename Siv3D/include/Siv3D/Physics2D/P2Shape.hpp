@@ -12,6 +12,7 @@
 # pragma once
 # include "P2ShapeDef.hpp"
 # include "P2Contact.hpp"
+# include "P2GroundContact.hpp"
 # include "P2Geometry.hpp"
 # include "../Array.hpp"
 # include "../ColorHSV.hpp"
@@ -240,6 +241,20 @@ namespace s3d
 		/// @return `isTouching(other.id())` と同じ結果
 		[[nodiscard]]
 		bool isTouching(const P2BodyRef& other) const;
+
+		/// @brief この部品で接地しているかを調べます。
+		/// @param filter 足場とみなす接触の条件
+		/// @return 条件に合う接触が 1 つでもあれば true。センサーでは常に false
+		/// @remark `feet.isGrounded()` で足元の固体部品に限定できます。条件と例外は P2BodyRef::isGrounded() と共通です。
+		[[nodiscard]]
+		bool isGrounded(const P2GroundFilter& filter = {}) const;
+
+		/// @brief この部品を支えている足場との接触を取得します。
+		/// @param filter 足場とみなす接触の条件
+		/// @return 足場側の接触情報。該当する接触がない場合やセンサーの場合は `none`
+		/// @see P2BodyRef::getGroundContact()
+		[[nodiscard]]
+		Optional<P2GroundContact> getGroundContact(const P2GroundFilter& filter = {}) const;
 
 		/// @brief この部品に接触している相手の物体 ID を取得します。
 		/// @return 重複のない物体 ID の配列。順序は未規定です。センサーでは空になります。

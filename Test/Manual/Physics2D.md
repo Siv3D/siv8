@@ -11,8 +11,9 @@ shapes and drawing coordinates share the same scale without a camera transform.
 ## Run
 
 1. Use the program below as `Main.cpp` in a separate Siv3D application.
-2. Wait for the player to settle on the upper platform. Watch its outline and
-   both counters as you press **Down** and let it land on the lower platform.
+2. Wait for the player to settle on the upper platform. Press **Up** to jump,
+   then press it again in midair. After landing, watch both counters as you
+   press **Down** and let the player land on the lower platform.
    Press **R** to reset the player. Try dropping again while still in the air.
 3. Left-click above a platform and then near the left or right edge of the window.
    Press **P** above the lower platform to drop a hollow frame. When it settles,
@@ -21,6 +22,8 @@ shapes and drawing coordinates share the same scale without a camera transform.
    clear all three kinds of objects and left-click to drop a new ball.
    Compare the rings from a ball and a hammer dropped from the same height.
 4. Toggle upper platform motion with **M**. Clear the objects and press **R**.
+   With **D** enabled, watch the player's contact point as the platform moves.
+   Jump while the platform rises, then while it descends.
    Press **T** to raise the empty lower platform. Drop a ball near its right
    end. After it settles, press **T** again to lower the platform. Wait for
    the ball to land again, then toggle the conveyor with **C**.
@@ -32,7 +35,8 @@ shapes and drawing coordinates share the same scale without a camera transform.
 7. Hold **Shift** and drag a spawned object with the left mouse button. Grab
    the head of a hammer, then its handle. Right-click while still holding it.
 8. Drop a hammer and a ball. Hold **W** near them to lift them in a circular
-   updraft. Move the cursor away or release **W** to let them fall.
+   updraft. Move the cursor away or release **W** to let them fall. Hold
+   **A** to attract objects and tap **E** between two objects to push them apart.
 9. Repeat with `frequency = 120` and `.workerCount = 4` in the world settings.
 
 ## Expected results
@@ -42,6 +46,10 @@ shapes and drawing coordinates share the same scale without a camera transform.
   and restores the gold outline. Impacts above 200 cm/s briefly draw a ring.
   A larger normal impulse produces a wider ring, up to a fixed maximum.
   Resting objects produce no further rings.
+- **Up** only launches the player from a supporting surface. The jump adds
+  420 cm/s of upward speed relative to the platform. In debug mode a lime
+  dot marks the support point. Its line shows the platform's velocity at that
+  point, scaled to a quarter second. Both disappear during the jump.
 - The belt count rises from zero to one when the player lands below. Each body
   touching the belt counts once, even if several parts touch it. A ball touching
   only the ramp leaves the count unchanged.
@@ -83,9 +91,11 @@ shapes and drawing coordinates share the same scale without a camera transform.
 - A gold link connects the grabbed point to the cursor. The hammer can rotate
   around its handle. Dragging adds one joint and leaves the body count unchanged.
   Clearing the objects releases all joints.
-- The teal circle shows the updraft. A free hammer receives the same upward
-  acceleration whether one or both parts overlap the circle. The updraft
-  ignores the player and the platforms.
+- The teal circle shows the updraft and the violet circle shows the pull.
+  **E** adds 450 cm/s away from the cursor once per press. A free hammer
+  responds once even if both parts overlap the circle. These controls ignore
+  the player and the platforms. An object centered on the cursor has no
+  radial direction and gets no push or pull.
 
 ```cpp
 # include <Siv3D.hpp>
@@ -98,7 +108,7 @@ void Main()
 
     bool dropping = false;
     bool requestDrop = false;
-    constexpr double clearY = (410 + 18 + 2); // Platform bottom, radius and speculative contact margin (cm)
+    bool requestJump = false;
     int32 landings = 0;
     constexpr int32 frequency = 60;
     P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1, .hitEventThreshold = 200 } };
@@ -141,7 +151,7 @@ void Main()
     P2DragJoint drag;
     constexpr P2QueryFilter preview{ .category = 4, .mask = (1 | 4), .target = P2QueryTarget::Solids };
     constexpr P2QueryFilter spawned{ .category = 4, .mask = 4 };
-    Array<P2BodyRef> lifted;
+    Array<P2BodyRef> affected;
     Array<P2BodyID> beltContacts;
     struct Impact
     {
@@ -158,6 +168,7 @@ void Main()
         impacts.erase_all_if([](const Impact& hit) { return (hit.age >= 0.25); });
 
         requestDrop |= KeyDown.down();
+        requestJump |= KeyUp.down();
         if (KeyD.down()) { debug = !debug; }
         if (KeyM.down())
         {
@@ -171,12 +182,14 @@ void Main()
         }
         if (KeyT.down())
         {
+            requestJump = false;
             raised = !raised;
             lower.setPos({ 400, raised ? 510.0 : 560.0 });
         }
         if (KeyR.down())
         {
             requestDrop = false;
+            requestJump = false;
             dropping = false;
             player.setPos(400, 150).setVelocity({ 0, 0 }).setAngularVelocity(0);
         }
@@ -231,29 +244,48 @@ void Main()
         if (!MouseL.pressed()) { drag.reset(); }
         else if (drag) { drag.setTarget(probe.center); }
 
-        const Circle updraft{ probe.center, 100 };
+        const Circle area{ probe.center, 100 };
         const bool blowing = KeyW.pressed();
+        const bool pulling = KeyA.pressed();
+        if (KeyE.down())
+        {
+            for (auto& body : world.overlapBodies(area, affected, spawned))
+            {
+                body.applyVelocityChange((body.getWorldCenter() - area.center).withLength(450));
+            }
+        }
+
         const auto frame = clock.advance(dt);
         for (int32 i = 0; i < frame.count; ++i)
         {
             if (moving)
             {
                 phase += (1.5 / frequency);
-                upper.setTargetTransform({ 400 + 65 * Math::Sin(phase), 400 }, 0);
+                const double offset = Math::Sin(phase);
+                upper.setTargetTransform({ 400 + 65 * offset, 400 + 24 * offset }, 0);
             }
             const double y = player.getPos().y;
+            const double clearY = (upper.getPos().y + 10 + 18 + 2); // Half-height, radius, speculative margin
             if (std::exchange(requestDrop, false) && (y <= clearY))
             {
                 dropping = true;
                 player.setAwake(true);
             }
             if (y > clearY) { dropping = false; }
-
-            if (blowing)
+            if (std::exchange(requestJump, false) && !dropping)
             {
-                for (auto& body : world.overlapBodies(updraft, lifted, spawned))
+                if (const auto ground = player.getGroundContact())
                 {
-                    body.applyForce({ 0, -2'000 * body.getMass() });
+                    player.setVelocityY(ground->velocity.y - 420);
+                }
+            }
+
+            if (blowing || pulling)
+            {
+                for (auto& body : world.overlapBodies(area, affected, spawned))
+                {
+                    if (blowing) { body.applyAcceleration({ 0, -2'000 }); }
+                    if (pulling) { body.applyAcceleration((area.center - body.getWorldCenter()).withLength(2'000)); }
                 }
             }
             const auto events = world.step();
@@ -265,9 +297,10 @@ void Main()
             objects.erase_all_if([](const P2Body& body) { return (body.getPos().y > 690); });
         }
 
-        if (blowing)
+        if (blowing || pulling)
         {
-            updraft.draw(ColorF{ 0.2, 0.9, 0.8, 0.12 }).drawFrame(1.5, Palette::Aquamarine);
+            const ColorF color = pulling ? ColorF{ 0.8, 0.5, 1.0 } : ColorF{ 0.2, 0.9, 0.8 };
+            area.draw(ColorF{ color, 0.12 }).drawFrame(1.5, color);
         }
         upper.draw(ColorF{ 0.34, 0.79, 0.65, dropping ? 0.3 : 1.0 });
         belt.draw(conveyor ? ColorF{ 0.94, 0.72, 0.31 } : ColorF{ 0.55, 0.61, 0.72 });
@@ -293,6 +326,11 @@ void Main()
         if (debug)
         {
             world.drawDebug({ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true, .drawCenters = true });
+            if (const auto ground = player.getGroundContact())
+            {
+                Line{ ground->point, ground->point + ground->velocity * 0.25 }.draw(2, Palette::Lime);
+                Circle{ ground->point, 4 }.draw(Palette::Lime);
+            }
             if (const auto hit = world.raycast(Ray2D{ probe.center, { 0, 1 } }, 600, preview))
             {
                 Circle{ hit->point, 4 }.draw(Palette::Yellow);
@@ -318,13 +356,13 @@ void Main()
             }
         }
 
-        font(U"Down to drop    R to reset    Left click for ball    P for frame    K for hammer").draw(20, 15);
+        font(U"Up jump    Down drop    R reset    Left click ball    P frame    K hammer").draw(20, 15);
         font(U"M to move    C for conveyor    T to teleport    D for debug    Right click to clear").draw(20, 42);
         font(U"J pendulum    Space motor    V reverse    Shift+drag    Bodies  ", world.numBodies(),
              U"    Joints  ", world.numJoints()).draw(20, 69);
-        font(U"W updraft").draw(20, 96);
-        if (part) { font(U"Selected part  ", selected).draw(155, 96); }
-        font(U"On belt  ", belt.getContactBodyIDs(beltContacts).size(), U"    Landings  ", landings).draw(420, 96);
+        font(U"W updraft    A pull    E push").draw(20, 96);
+        if (part) { font(U"Part  ", selected).draw(315, 96); }
+        font(U"On belt  ", belt.getContactBodyIDs(beltContacts).size(), U"    Landings  ", landings).draw(500, 96);
     }
 }
 ```

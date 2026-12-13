@@ -11,6 +11,7 @@
 
 # pragma once
 # include <box2d/id.h>
+# include <box2d/math_types.h>
 # include <stdbool.h>
 # include <stddef.h>
 
@@ -42,6 +43,27 @@ bool s3d_P2SensorOverlapsBody(const b2ShapeId* sensors, size_t count, b2BodyId o
 // A null part includes the whole body. A null other ID matches any partner.
 // With no output buffer, return 1 at the first match. Otherwise write one ID per touching contact.
 int s3d_P2GetContactBodies(b2BodyId body, const s3d_P2PartFilter* part, b2BodyId other, b2BodyId* dst, int capacity);
+
+typedef struct
+{
+	b2Vec2 up;
+	float maxSlopeTangent;
+	float maxSeparation;
+	float maxSeparatingSpeed;
+} s3d_P2GroundFilter;
+
+typedef struct
+{
+	b2ShapeId shape;
+	b2Pos point;
+	b2Vec2 normal;
+	b2Vec2 velocity;
+	b2Vec2 relativeVelocity;
+	float separation;
+} s3d_P2GroundContact;
+
+// A null result stops at the first qualifying point.
+bool s3d_P2GetGroundContact(b2BodyId body, const s3d_P2PartFilter* part, const s3d_P2GroundFilter* filter, s3d_P2GroundContact* result);
 
 // Returns the number of touching shape pairs. If capacity (in pairs) is sufficient,
 // write two IDs per pair and set uniqueCount to the length of the duplicate-free prefix.

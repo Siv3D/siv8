@@ -334,6 +334,9 @@
     <ClCompile Include="..\Test\Test_Physics2DContact.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Physics2DGround.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Physics2DContactPairs.cpp">
       <Filter>Test</Filter>
     </ClCompile>

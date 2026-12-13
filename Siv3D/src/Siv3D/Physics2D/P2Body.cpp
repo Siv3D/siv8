@@ -114,6 +114,24 @@ namespace s3d
 		b2Body_SetLinearVelocity(world().takeControl(m_id), detail::P2Vector(velocity));
 	}
 
+	void P2BodyRef::setVelocityXImpl(const double x)
+	{
+		auto& w = world();
+		const auto body = w.editable(m_id);
+		const float y = b2Body_GetLinearVelocity(body).y;
+		w.cancelTargetIfPresent(m_id);
+		b2Body_SetLinearVelocity(body, { static_cast<float>(x), y });
+	}
+
+	void P2BodyRef::setVelocityYImpl(const double y)
+	{
+		auto& w = world();
+		const auto body = w.editable(m_id);
+		const float x = b2Body_GetLinearVelocity(body).x;
+		w.cancelTargetIfPresent(m_id);
+		b2Body_SetLinearVelocity(body, { x, static_cast<float>(y) });
+	}
+
 	Vec2 P2BodyRef::getVelocityAt(const Vec2 worldPoint) const
 	{
 		return ToVec2(b2Body_GetWorldPointVelocity(world().native(m_id), detail::P2Vector(worldPoint)));
@@ -194,6 +212,15 @@ namespace s3d
 		b2Body_ApplyForceToCenter(world().editable(m_id), detail::P2Vector(force), true);
 	}
 
+	void P2BodyRef::applyAccelerationImpl(const Vec2 acceleration)
+	{
+		const auto body = world().editable(m_id);
+		if (not acceleration.isZero())
+		{
+			b2Body_ApplyForceToCenter(body, detail::P2Vector(acceleration * b2Body_GetMass(body)), true);
+		}
+	}
+
 	void P2BodyRef::applyForceAtImpl(const Vec2 force, const Vec2 point)
 	{
 		b2Body_ApplyForce(world().editable(m_id), detail::P2Vector(force), detail::P2Vector(point), true);
@@ -207,6 +234,15 @@ namespace s3d
 	void P2BodyRef::applyLinearImpulseImpl(const Vec2 impulse)
 	{
 		b2Body_ApplyLinearImpulseToCenter(world().editable(m_id), detail::P2Vector(impulse), true);
+	}
+
+	void P2BodyRef::applyVelocityChangeImpl(const Vec2 deltaVelocity)
+	{
+		const auto body = world().editable(m_id);
+		if (not deltaVelocity.isZero())
+		{
+			b2Body_ApplyLinearImpulseToCenter(body, detail::P2Vector(deltaVelocity * b2Body_GetMass(body)), true);
+		}
 	}
 
 	void P2BodyRef::applyLinearImpulseAtImpl(const Vec2 impulse, const Vec2 point)

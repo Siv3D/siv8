@@ -18,9 +18,9 @@
 | [69.9 図形取得](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/tutorial4/physics2d.md#L487-L664) | `world.findShape(hit.shape)` で選んだ部品だけを `drawFrame` で囲める。長方形は回転を保つ `getQuad()`、穴や島を含む多角形は `getMultiPolygon()` で取得する。 |
 | 69.10 材質 | [操作例](../../Test/Manual/Physics2D.md)では衝突層と通知を共通にして `solid.withDensity(3)` や `solid.withSurface({ .restitution = 0.55 })` を渡す。旧材質と `P2Surface` は摩擦と反発の並びが逆なので、名前を指定する。 |
 | [69.11 初期状態](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/tutorial4/physics2d.md#L815-L844)・69.14 休眠 | `setAngle`、`setVelocity`、`setAngularVelocity`、`setAwake` を生成に続けて書き、配列へ直接追加できる。 |
-| 69.12–13 力・力積 | 重心への適用は同じ。押し続ける力は物理更新ごとに与え、単発の力積を描画フレーム内の更新回数だけ繰り返さない。 |
+| 69.12–13 力・力積 | 押し続ける力は物理更新ごとに与え、単発の力積は 1 回だけ適用する。質量によらず動かすなら `applyAcceleration` と `applyVelocityChange` を使う。 |
 | 69.15 重力 | `setGravity` は休眠中の物体を自動で起こさない。旧例のように必要な物体を `setAwake(true)` で起こせる。 |
-| 69.16 接地 | `ground.getContactBodyIDs()` で相手を 1 体ずつ取得する。特定の物体との接触なら `player.isTouching(ground)` で調べられる。 |
+| 69.16 接地 | 足場の有無は `player.isGrounded()`、特定の床との接触は `player.isTouching(ground)`、床に触れている物体の一覧は `ground.getContactBodyIDs()` で調べる。 |
 | 69.17–18 支点・距離 | `createDynamicRect(pivot, rect).setAngularDamping(1)` で支点と減衰を指定できる。ジョイント作成に `.setLimits(lower, upper)` を続けて上下限を有効にできる。 |
 | 69.19–20 スライダー・車輪 | `setMotorSpeed` で上限と有効状態を保って速度だけ変えられる。`wheel.drawWireframe(2)` で回転も見える。 |
 | 69.21 掴んで動かす | 動的物体の層を `if (const auto hit = world.pick(point, filter))` で選び、`world.createDragJoint(hit->body, point)` で掴む。`setTarget` で動かし、`reset` で離す。 |
@@ -44,7 +44,7 @@
 | [9 衝撃の検出](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/physics2d.md#L921-L948) | 対象部品で `P2Event::Hit` を有効にし、`world.step().hits()` で `hit.totalNormalImpulse` をダメージに、`hit.point` を表示位置に使う。速度閾値と換算係数は調整する。 |
 | [10 見下ろし型シューティング](https://github.com/Siv3D/Siv3D-Samples/blob/main/Samples/TopDownShooterP2/Main.cpp#L112-L118) | 初速を設定して配列へ直接追加し、`back().id()` を登録する。ムーブ元の ID は空になる。敵の位置変更には `setPos(x, y)` が使える。 |
 | [11 破壊ゲーム](https://github.com/Reputeless/games/blob/main/games/005/B.md#L119-L157) | 初速を設定して配列に追加し、`body.draw().drawFrame(2, color)` で描画できる。床の現在の図形は `floor.shape().getQuad()` で取得する。 |
-| 12 プラットフォーマー | 床の線分は `floor.shape().getLine()` で取り出せる。通過床の応答判定には `setContactRule`、接地判定には `getContacts` を使える。 |
+| 12 プラットフォーマー | 床の線分は `floor.shape().getLine()` で取り出せる。通過床には `setContactRule`、[移動床からのジャンプ](README.md#接地と移動床)には `getGroundContact()` と `setVelocityY()` を使う。 |
 | [ゲーム 6 絵文字タワー](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/games.md#L696-L815) | `createDynamicMultiPolygon(pos, islands)` で複数の島を画像中心に合わせて置ける。繰り返し置く場合は `P2PreparedShape` を共有して分割を一度で済ませる。 |
 | [ゲーム 8 ピンボール](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/games.md#L1103-L1290) | 回転板は `createDynamicRect(...).addRect(...)` で `const` 初期化できる。昇降機は `setMotorEnabled(true)` で再開し、ジョイントを個別に着色できる。バンパーの生成時に `{ .surface = { .restitution = 1.0, .restitutionThreshold = 10 } }` を渡す。 |
 
@@ -58,8 +58,8 @@
 - **継続接触**　地面の上に乗り続けていても開始通知は 1 回。物理更新がない描画フレームにも最後の更新結果を使う。
   ワールド全体の固体の接触対は `world.getContactBodyPairs(dst)`、物体・部品ごとの相手は `getContactBodyIDs(dst)` で得られる。
   センサーの検出結果は物体ごとに `getOverlapBodyIDs(dst)`、子形状ごとに `getOverlaps(dst)` で取得する。
-  [正の隙間が残る接触](box2d-behavior.md#接触と空間検索)もある。足元の支持判定では `for (const auto& contact : player.getContacts(dst))` から
-  `contact.normalFrom(player.id())` で下向きの法線を選び、`contact.getPoints()` の各点の分離距離や相対速度も確認する。
+  [正の隙間が残る接触](box2d-behavior.md#接触と空間検索)もある。`isGrounded()` は隙間と離れる速さも調べる。
+  `getGroundContact()` の法線は足場からプレイヤー向きで、`contact.normalFrom(player.id())` とは逆向きになる。
 - **衝撃**　[旧リスナー](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)は物体対の接触点ごとに力積を累積した。
   [Hit](proposals/box2d-3.md#接触センサー検索の選び分け) は速度閾値を超えた子形状対ごとに全接触点の総法線力積を記録する。旧例の除数 4 をそのまま移植しない。
   特定の物体に絞る場合は `events.hits(player)` で列挙する。多数の物体対を処理する場合は `events.hits()` を一巡し、

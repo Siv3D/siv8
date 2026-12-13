@@ -248,7 +248,7 @@ while (System::Update())
 | 固体同士が接触中か | `player.isTouching(ground)`、`feet.isTouching()` | センサーや衝突応答を拒否した対は含まない。予測接触や休眠中の接触は含む |
 | ある物体や部品に接触中の相手 | `ground.getContactBodyIDs(dst)`、`belt.getContactBodyIDs()` | 複数の子形状が接触しても同じ物体は 1 件。通知の設定は不要 |
 | ワールド全体で接触中の物体対 | `world.getContactBodyPairs(dst)`、`world.getContactBodyPairs()` | 固体の物体対ごとに 1 件。生成番号の小さい側が `a`。通知の設定は不要 |
-| 前回の更新で足元を支えたか | `body.getContacts()`、`contact.getPoints()` | 法線の向き・分離距離・相対速度を確認。再利用や休眠で接触が残る。編集直後の再判定は行わない |
+| 足元を支えているか | `body.isGrounded()`、`feet.getGroundContact()` | 前回の接触対に現在の姿勢・速度を適用。[移動床の速度](../README.md#接地と移動床)を含む |
 | 直前にセンサーが何を検出したか | `sensor.isOverlapping(player)`、`sensor.getOverlapBodyIDs(dst)`、子形状ごとの `sensor.getOverlaps(dst)` | [検出結果](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/box2d.h#L892-L900)には高速通過済み・破棄済みの相手も含まれ得る |
 | 領域に出入りした物体 | [P2SensorTracker](../../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) の `entered()` と `exited()` | 必要なセンサーにだけ用意し、物理更新ごとに `update()` を呼ぶ |
 | カーソル下の部品を 1 つ選ぶ | `world.pick(point)` | 候補間の優先順位は未指定。線分と折れ線は対象外 |
@@ -269,6 +269,11 @@ End 後にも有効な接触や[正の隙間を持つ接触点](../box2d-behavio
 更新後の点は重心とアンカーから復元し、基準の異なる PreSolve の生アンカーは公開しない。
 `normalImpulse` とウォームスタート・サブステップ・反発込みの `totalNormalImpulse` を区別する。
 休眠中の保持値を新たな衝撃として数えず、Hit 無効時の `normalVelocity` に依存しない。
+
+接地判定では、前回の物理更新で応答を許可した固体の対に限り、現在の姿勢で接触面を求め直す。
+車輪とともに古い接触点を回転させると、転がるだけで足場から離れたように見える。
+両側の速度を足場表面の同じ点で評価すれば、円の自転は法線方向の離脱速度に影響しない。
+衝突判定関数を再実行せず、接地を照会しない物体の更新費用も増やさない。[照会の費用](../README.md#接地判定の費用)を参照。
 
 相手だけの[照会](../../../Siv3D/src/Siv3D/Physics2D/P2Contact.cpp)では、接触面のコピーと座標変換を避けるため、
 既に表面の更新で使う [Box2D の接触リスト](../../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c)を読む。
@@ -325,6 +330,10 @@ for (int32 i = 0; i < 120; ++i)
 
 - `getPos()` は物体原点。`getVelocity()` と初速度は重心基準で揃える。原点や足元の速度は点を指定して取得できるようにする。
   力と力積も、重心への `applyForce(f)` と世界座標での `applyForceAt(f, point)` のように区別する。
+  `setVelocityX()` と `setVelocityY()` は追従を解除する直前の他方の成分を保つ。
+- [同梱版の `b2World_Explode`](../../../Siv3D/src/ThirdParty/box2d/src/physics_world.c#L3117-L3228) はセンサーを含む子形状ごとに投影幅に応じた力積を加える。
+  部品の数や多角形の分割によらず同じ速度変化を与えるには、`overlapBodies()` で物体を一度ずつ選び、重心に `applyVelocityChange()` を適用する。
+  継続的な引き寄せは `applyAcceleration()` で更新ごとに与える。いずれも呼び出し時の質量で換算する。
 - [偏心した物体の初速度](../box2d-behavior.md#速度の基準点)を保つため、最終姿勢・速度ゼロで作成し、
   形状と質量が確定した後に初速度と角速度を設定する。休眠・無効・静的な物体の非ゼロ初速度や、ロック方向の初速度は生成時に診断する。
   既存物体の形状追加や密度変更では原点の瞬間速度を保つため、回転中に重心速度は変わり得る。

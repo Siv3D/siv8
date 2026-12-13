@@ -11,6 +11,7 @@
 
 # include "P2WorldDetail.hpp"
 # include <algorithm>
+# include <cmath>
 
 namespace s3d
 {
@@ -62,6 +63,55 @@ namespace s3d
 			const s3d_P2PartFilter* filter() const noexcept
 			{
 				return (B2_IS_NULL(part.first) ? nullptr : &part);
+			}
+
+			[[nodiscard]]
+			bool findGround(const P2GroundFilter& settings, s3d_P2GroundContact* const result = nullptr) const
+			{
+				const double length = settings.up.length();
+				if (length == 0)
+				{
+					throw Error{ "Physics2D: ground up direction must be non-zero." };
+				}
+				if ((settings.maxSlope < 0) || (Math::HalfPi <= settings.maxSlope))
+				{
+					throw Error{ "Physics2D: maxSlope must be in [0, pi/2)." };
+				}
+				if ((settings.maxSeparation < 0) || (settings.maxSeparatingSpeed < 0))
+				{
+					throw Error{ "Physics2D: maxSeparation and maxSeparatingSpeed must be non-negative." };
+				}
+				if (B2_IS_NULL(body))
+				{
+					return false;
+				}
+				// Allow for float rounding of contact normals at the slope limit.
+				constexpr double AngleTolerance = (Math::Pi / 180'000); // 0.001°
+				const s3d_P2GroundFilter ground{
+					detail::P2Vector(settings.up / length),
+					static_cast<float>(std::tan(std::min((settings.maxSlope + AngleTolerance), Math::HalfPi))),
+					static_cast<float>(settings.maxSeparation),
+					static_cast<float>(settings.maxSeparatingSpeed)
+				};
+				return s3d_P2GetGroundContact(body, filter(), &ground, result);
+			}
+
+			[[nodiscard]]
+			Optional<P2GroundContact> getGroundContact(const P2GroundFilter& settings) const
+			{
+				s3d_P2GroundContact ground;
+				if (not findGround(settings, &ground))
+				{
+					return none;
+				}
+				return P2GroundContact{
+					world.info(ground.shape),
+					{ ground.point.x, ground.point.y },
+					{ ground.normal.x, ground.normal.y },
+					{ ground.velocity.x, ground.velocity.y },
+					{ ground.relativeVelocity.x, ground.relativeVelocity.y },
+					ground.separation
+				};
 			}
 
 			[[nodiscard]]
@@ -189,6 +239,16 @@ namespace s3d
 		return isTouching(other.m_id);
 	}
 
+	bool P2BodyRef::isGrounded(const P2GroundFilter& filter) const
+	{
+		return ContactQuery{ world(), m_id }.findGround(filter);
+	}
+
+	Optional<P2GroundContact> P2BodyRef::getGroundContact(const P2GroundFilter& filter) const
+	{
+		return ContactQuery{ world(), m_id }.getGroundContact(filter);
+	}
+
 	Array<P2BodyID> P2BodyRef::getContactBodyIDs() const
 	{
 		Array<P2BodyID> result;
@@ -215,6 +275,16 @@ namespace s3d
 	bool P2Shape::isTouching(const P2BodyRef& other) const
 	{
 		return isTouching(other.id());
+	}
+
+	bool P2Shape::isGrounded(const P2GroundFilter& filter) const
+	{
+		return ContactQuery{ world(), m_id }.findGround(filter);
+	}
+
+	Optional<P2GroundContact> P2Shape::getGroundContact(const P2GroundFilter& filter) const
+	{
+		return ContactQuery{ world(), m_id }.getGroundContact(filter);
 	}
 
 	Array<P2BodyID> P2Shape::getContactBodyIDs() const

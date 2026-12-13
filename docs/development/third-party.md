@@ -85,7 +85,9 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   for positive groups with zero masks and review contact transfer on waking
   and the `b2_simRelativeTransformValid` cache flag. For contact partner queries,
   check that the touching flag and the correspondence between contact edges
-  and shape A/B still agree with `b2Body_GetContactData`. For world queries,
+  and shape A/B still agree with `b2Body_GetContactData`. For [ground queries](../../Test/Test_Physics2DGround.cpp),
+  check the primary shape order in [`b2_contactRegistry`](../../Siv3D/src/ThirdParty/box2d/src/contact.c)
+  and confirm that the local manifold still uses frame A and surface midpoints. For world queries,
   verify that each touching contact has one island link with both body IDs
   and that the awake and disabled contact simulation arrays together hold
   exactly the non-touching contacts outside a step. For [sensor queries](../../Test/Test_Physics2DSensor.cpp),

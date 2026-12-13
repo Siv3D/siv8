@@ -137,6 +137,34 @@ namespace s3d
 	}
 
 	template <detail::P2MutableBody Self>
+	inline Self& P2BodyRef::setVelocityX(this Self& self, const double x)
+	{
+		self.setVelocityXImpl(x);
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::setVelocityX(this Self&& self, const double x)
+	{
+		self.setVelocityX(x);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self& P2BodyRef::setVelocityY(this Self& self, const double y)
+	{
+		self.setVelocityYImpl(y);
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::setVelocityY(this Self&& self, const double y)
+	{
+		self.setVelocityY(y);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
 	inline Self& P2BodyRef::setAngularVelocity(this Self& self, const double angularVelocity)
 	{
 		self.setAngularVelocityImpl(angularVelocity);
@@ -207,6 +235,20 @@ namespace s3d
 	}
 
 	template <detail::P2MutableBody Self>
+	inline Self& P2BodyRef::applyAcceleration(this Self& self, const Vec2 acceleration)
+	{
+		self.applyAccelerationImpl(acceleration);
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::applyAcceleration(this Self&& self, const Vec2 acceleration)
+	{
+		self.applyAcceleration(acceleration);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
 	inline Self& P2BodyRef::applyForceAt(this Self& self, const Vec2 force, const Vec2 point)
 	{
 		self.applyForceAtImpl(force, point);
@@ -245,6 +287,20 @@ namespace s3d
 	inline Self P2BodyRef::applyLinearImpulse(this Self&& self, const Vec2 impulse)
 	{
 		self.applyLinearImpulse(impulse);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self& P2BodyRef::applyVelocityChange(this Self& self, const Vec2 deltaVelocity)
+	{
+		self.applyVelocityChangeImpl(deltaVelocity);
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::applyVelocityChange(this Self&& self, const Vec2 deltaVelocity)
+	{
+		self.applyVelocityChange(deltaVelocity);
 		return std::move(self);
 	}
 

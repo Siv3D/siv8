@@ -311,14 +311,20 @@ namespace s3d::detail
 			}
 		}
 
-		[[nodiscard]]
-		b2BodyId takeControl(const P2BodyID id)
+		// The caller has validated the body with editable(). Cancelling clears both velocities.
+		void cancelTargetIfPresent(const P2BodyID id) noexcept
 		{
-			const auto handleID = editable(id);
 			if (auto& slot = bodies.data[P2IDAccess::Index(id)]; slot.targetIndex != P2End)
 			{
 				removeTarget(slot);
 			}
+		}
+
+		[[nodiscard]]
+		b2BodyId takeControl(const P2BodyID id)
+		{
+			const auto handleID = editable(id);
+			cancelTargetIfPresent(id);
 			return handleID;
 		}
 

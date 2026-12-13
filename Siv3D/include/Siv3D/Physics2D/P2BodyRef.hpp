@@ -258,6 +258,36 @@ namespace s3d
 		template <detail::P2MutableBody Self>
 		Self setVelocity(this Self&& self, Vec2 velocity);
 
+		/// @brief 重心の速度の Y 成分を保って X 成分を設定します。
+		/// @param x 世界座標での X 方向の速度（cm/s）
+		/// @return `*this`
+		/// @remark `setVelocity({ x, getVelocity().y })` と同じです。目標追従中は追従を解除して角速度を 0 にします。
+		/// @see setVelocity()
+		template <detail::P2MutableBody Self>
+		Self& setVelocityX(this Self& self SIV3D_LIFETIMEBOUND, double x);
+
+		/// @brief 重心の速度の Y 成分を保って X 成分を設定します。
+		/// @param x 世界座標での X 方向の速度（cm/s）
+		/// @return 操作後の物体または非所有参照
+		/// @see setVelocity()
+		template <detail::P2MutableBody Self>
+		Self setVelocityX(this Self&& self, double x);
+
+		/// @brief 重心の速度の X 成分を保って Y 成分を設定します。
+		/// @param y 世界座標での Y 方向の速度（cm/s）
+		/// @return `*this`
+		/// @remark `player.setVelocityY(-500)` で横移動を保ってジャンプできます。目標追従中は追従を解除して角速度を 0 にします。
+		/// @see setVelocity()
+		template <detail::P2MutableBody Self>
+		Self& setVelocityY(this Self& self SIV3D_LIFETIMEBOUND, double y);
+
+		/// @brief 重心の速度の X 成分を保って Y 成分を設定します。
+		/// @param y 世界座標での Y 方向の速度（cm/s）
+		/// @return 操作後の物体または非所有参照
+		/// @see setVelocity()
+		template <detail::P2MutableBody Self>
+		Self setVelocityY(this Self&& self, double y);
+
 		/// @brief 物体とともに移動・回転する点の速度を返します。
 		/// @param worldPoint 速度を調べる点の世界座標（cm）
 		/// @return 重心の移動と回転を合わせた速度（cm/s）
@@ -363,6 +393,22 @@ namespace s3d
 		template <detail::P2MutableBody Self>
 		Self applyForce(this Self&& self, Vec2 force);
 
+		/// @brief 次の物理更新の間だけ、動的物体の重心に加速度を加えます。
+		/// @param acceleration 世界座標での加速度（cm/s²）
+		/// @return `*this`
+		/// @remark 呼び出し時の質量を掛けた力を加えます。ゼロベクトルを指定した場合は休眠を保ちます。
+		/// `body.applyAcceleration((target - body.getWorldCenter()).withLength(980))` で目標に引き寄せられます。
+		/// @see applyForce(), applyVelocityChange()
+		template <detail::P2MutableBody Self>
+		Self& applyAcceleration(this Self& self SIV3D_LIFETIMEBOUND, Vec2 acceleration);
+
+		/// @brief 次の物理更新の間だけ、動的物体の重心に加速度を加えます。
+		/// @param acceleration 世界座標での加速度（cm/s²）
+		/// @return 操作後の物体または非所有参照
+		/// @see applyAcceleration()
+		template <detail::P2MutableBody Self>
+		Self applyAcceleration(this Self&& self, Vec2 acceleration);
+
 		/// @brief 次の物理更新の間だけ指定した点に力を加えます。
 		/// @param force 世界座標での力（kg·cm/s²）
 		/// @param point 作用点の世界座標（cm）
@@ -403,6 +449,22 @@ namespace s3d
 		/// @return 操作後の物体または非所有参照
 		template <detail::P2MutableBody Self>
 		Self applyLinearImpulse(this Self&& self, Vec2 impulse);
+
+		/// @brief 動的物体の重心の速度に指定した変化量を直ちに加えます。
+		/// @param deltaVelocity 世界座標での速度の変化量（cm/s）
+		/// @return `*this`
+		/// @remark 質量を掛けた力積を重心に加えます。速度には上限があります。ゼロベクトルを指定した場合は休眠を保ちます。
+		/// `body.applyVelocityChange((body.getWorldCenter() - center).withLength(500))` で中心から外へ吹き飛ばせます。
+		/// @see applyLinearImpulse(), applyAcceleration()
+		template <detail::P2MutableBody Self>
+		Self& applyVelocityChange(this Self& self SIV3D_LIFETIMEBOUND, Vec2 deltaVelocity);
+
+		/// @brief 動的物体の重心の速度に指定した変化量を直ちに加えます。
+		/// @param deltaVelocity 世界座標での速度の変化量（cm/s）
+		/// @return 操作後の物体または非所有参照
+		/// @see applyVelocityChange()
+		template <detail::P2MutableBody Self>
+		Self applyVelocityChange(this Self&& self, Vec2 deltaVelocity);
 
 		/// @brief 指定した点に力積を加えます。作用点によっては角速度も変わります。
 		/// @param impulse 世界座標での力積（kg·cm/s）
@@ -1212,7 +1274,7 @@ namespace s3d
 		/// @return 固体同士の接触が 1 つ以上あれば true
 		/// @remark 接触の照会には通知の設定は不要です。休眠中の接触や、わずかな隙間のある予測接触も含みます。
 		/// 瞬間移動直後は次の物理更新まで以前の接触が残ることがあります。センサーの検出結果は P2Shape::getOverlaps() で取得します。
-		/// @remark 足元を支えているかを詳しく調べるには getContacts() で法線の向きや接触点の分離距離を確認します。
+		/// @remark 壁や天井を除いて接地を判定するには isGrounded() を使います。
 		[[nodiscard]]
 		bool isTouching() const;
 
@@ -1228,6 +1290,24 @@ namespace s3d
 		/// @return `isTouching(other.id())` と同じ結果
 		[[nodiscard]]
 		bool isTouching(const P2BodyRef& other) const;
+
+		/// @brief 接地しているかを調べます。
+		/// @param filter 足場とみなす接触の条件
+		/// @return 条件に合う接触が 1 つでもあれば true
+		/// @remark 既定では水平面から 45° までの斜面も足場とみなします。休眠中も判定できます。
+		/// 直前の物理更新で得た接触と現在の姿勢・速度を使います。瞬間移動や部品の変更後は次の物理更新を待ってください。
+		/// @throws Error 上方向がゼロ、傾きの上限が範囲外、または間隔や速さの上限が負の場合
+		/// @see P2GroundFilter, getGroundContact()
+		[[nodiscard]]
+		bool isGrounded(const P2GroundFilter& filter = {}) const;
+
+		/// @brief 物体を支えている足場との接触を取得します。
+		/// @param filter 足場とみなす接触の条件
+		/// @return 条件に合う接触のうち最も上向きの面の 1 点。該当する接触がなければ `none`
+		/// @remark `if (const auto floor = player.getGroundContact()) { player.setVelocityY(floor->velocity.y - 500); }`
+		/// のように、移動する足場の速度を引き継いでジャンプできます。判定条件と例外は isGrounded() と共通です。
+		[[nodiscard]]
+		Optional<P2GroundContact> getGroundContact(const P2GroundFilter& filter = {}) const;
 
 		/// @brief 接触している相手の物体 ID を取得します。
 		/// @return 重複のない物体 ID の配列。順序は未規定です。
@@ -1335,14 +1415,18 @@ namespace s3d
 		void setTargetTransformImpl(Vec2 pos, double angle);
 		void stopTargetImpl();
 		void setVelocityImpl(Vec2 velocity);
+		void setVelocityXImpl(double x);
+		void setVelocityYImpl(double y);
 		void setAngularVelocityImpl(double angularVelocity);
 		void setLinearDampingImpl(double damping);
 		void setAngularDampingImpl(double damping);
 		void setFixedRotationImpl(bool fixed);
 		void applyForceImpl(Vec2 force);
+		void applyAccelerationImpl(Vec2 acceleration);
 		void applyForceAtImpl(Vec2 force, Vec2 point);
 		void applyTorqueImpl(double torque);
 		void applyLinearImpulseImpl(Vec2 impulse);
+		void applyVelocityChangeImpl(Vec2 deltaVelocity);
 		void applyLinearImpulseAtImpl(Vec2 impulse, Vec2 point);
 		void applyAngularImpulseImpl(double impulse);
 		void setAwakeImpl(bool awake);

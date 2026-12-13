@@ -167,6 +167,154 @@ int s3d_P2GetContactBodies(b2BodyId bodyId, const s3d_P2PartFilter* part, b2Body
 	return count;
 }
 
+static b2Vec2 PointVelocity(const b2BodyState* state, b2Vec2 offset)
+{
+	return state ? b2Add(state->linearVelocity, b2CrossSV(state->angularVelocity, offset)) : b2Vec2_zero;
+}
+
+// Only existing, solver-approved contacts reach here, in Box2D's primary A/B order.
+// Re-evaluate geometry at the current poses. Rotating the old anchors would make
+// a rolling wheel appear to lift off. Do not modify the solver or re-run callbacks.
+static b2LocalManifold CurrentManifold(const b2Shape* a, const b2Shape* b, b2Transform xf)
+{
+	switch (a->type)
+	{
+	case b2_circleShape:
+		return b2CollideCircles(&a->circle, &b->circle, xf);
+	case b2_capsuleShape:
+		if (b->type == b2_circleShape)
+		{
+			return b2CollideCapsuleAndCircle(&a->capsule, &b->circle, xf);
+		}
+		return b2CollideCapsules(&a->capsule, &b->capsule, xf);
+	case b2_polygonShape:
+		if (b->type == b2_circleShape)
+		{
+			return b2CollidePolygonAndCircle(&a->polygon, &b->circle, xf);
+		}
+		if (b->type == b2_capsuleShape)
+		{
+			return b2CollidePolygonAndCapsule(&a->polygon, &b->capsule, xf);
+		}
+		return b2CollidePolygons(&a->polygon, &b->polygon, xf);
+	case b2_segmentShape:
+		if (b->type == b2_circleShape)
+		{
+			return b2CollideSegmentAndCircle(&a->segment, &b->circle, xf);
+		}
+		if (b->type == b2_capsuleShape)
+		{
+			return b2CollideSegmentAndCapsule(&a->segment, &b->capsule, xf);
+		}
+		return b2CollideSegmentAndPolygon(&a->segment, &b->polygon, xf);
+	case b2_chainSegmentShape:
+	{
+		if (b->type == b2_circleShape)
+		{
+			return b2CollideChainSegmentAndCircle(&a->chainSegment, &b->circle, xf);
+		}
+		b2SimplexCache cache = { 0 };
+		if (b->type == b2_capsuleShape)
+		{
+			return b2CollideChainSegmentAndCapsule(&a->chainSegment, &b->capsule, xf, &cache);
+		}
+		return b2CollideChainSegmentAndPolygon(&a->chainSegment, &b->polygon, xf, &cache);
+	}
+	default:
+		return (b2LocalManifold){ 0 };
+	}
+}
+
+bool s3d_P2GetGroundContact(b2BodyId bodyId, const s3d_P2PartFilter* part, const s3d_P2GroundFilter* filter, s3d_P2GroundContact* result)
+{
+	b2World* world = b2GetWorldLocked(bodyId.world0);
+	if (world == NULL)
+	{
+		return false;
+	}
+
+	b2Body* body = b2GetBodyFullId(world, bodyId);
+	float bestAlignment = 0.0f;
+	int bestShape = B2_NULL_INDEX;
+	int key = body->headContactKey;
+	while (key != B2_NULL_INDEX)
+	{
+		b2Contact* contact = b2Array_Get(world->contacts, key >> 1);
+		const int edge = (key & 1);
+		key = contact->edges[edge].nextKey;
+		if ((contact->flags & b2_contactTouchingFlag) == 0 || (part && !MatchesPart(world, part, contact, edge)))
+		{
+			continue;
+		}
+
+		b2Body* ground = b2Array_Get(world->bodies, contact->edges[edge ^ 1].bodyId);
+		const b2BodySim* selfSim = b2GetBodySim(world, body);
+		const b2BodySim* groundSim = b2GetBodySim(world, ground);
+		const b2WorldTransform xfA = edge == 0 ? selfSim->transform : groundSim->transform;
+		const b2WorldTransform xfB = edge == 0 ? groundSim->transform : selfSim->transform;
+		const b2LocalManifold manifold = CurrentManifold(b2Array_Get(world->shapes, contact->shapeIdA),
+			b2Array_Get(world->shapes, contact->shapeIdB), b2InvMulWorldTransforms(xfA, xfB));
+		if (manifold.pointCount == 0)
+		{
+			continue;
+		}
+		const b2Vec2 normal = b2RotateVector(xfA.q, edge == 0 ? b2Neg(manifold.normal) : manifold.normal);
+		const float alignment = b2Dot(normal, filter->up);
+		// Unlike a cosine threshold, this resolves small slopes even when the
+		// dot product of two nearly parallel float vectors rounds to 1.
+		if (alignment <= bestAlignment || b2AbsFloat(b2Cross(normal, filter->up)) > filter->maxSlopeTangent * alignment)
+		{
+			continue;
+		}
+
+		for (int i = 0; i < manifold.pointCount; ++i)
+		{
+			const b2LocalManifoldPoint* mp = manifold.points + i;
+			if (mp->separation > filter->maxSeparation)
+			{
+				continue;
+			}
+
+			// Move the contact midpoint onto the ground surface, in frame A.
+			const b2Vec2 offset = b2MulAdd(b2RotateVector(xfA.q, mp->point), -0.5f * mp->separation, normal);
+			const b2Vec2 groundAnchor = b2Add(b2SubPos(xfA.p, groundSim->center), offset);
+			const b2Vec2 selfAnchor = b2Add(b2SubPos(xfA.p, selfSim->center), offset);
+			const b2Vec2 velocity = PointVelocity(b2GetBodyState(world, ground), groundAnchor);
+			const b2Vec2 selfVelocity = PointVelocity(b2GetBodyState(world, body), selfAnchor);
+			const b2Vec2 relative = b2Sub(selfVelocity, velocity);
+			if (b2Dot(relative, normal) > filter->maxSeparatingSpeed)
+			{
+				continue;
+			}
+			if (result == NULL)
+			{
+				return true;
+			}
+
+			bestShape = edge == 0 ? contact->shapeIdB : contact->shapeIdA;
+			bestAlignment = alignment;
+			result->point = b2OffsetPos(xfA.p, offset);
+			result->normal = normal;
+			result->velocity = velocity;
+			result->relativeVelocity = relative;
+			result->separation = mp->separation;
+			if (alignment >= 1.0f)
+			{
+				key = B2_NULL_INDEX;
+			}
+			break;
+		}
+	}
+
+	if (bestShape == B2_NULL_INDEX)
+	{
+		return false;
+	}
+	const b2Shape* shape = b2Array_Get(world->shapes, bestShape);
+	result->shape = (b2ShapeId){ bestShape + 1, bodyId.world0, shape->generation };
+	return true;
+}
+
 typedef struct
 {
 	b2BodyId* dst;

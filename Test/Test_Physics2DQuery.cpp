@@ -73,10 +73,10 @@ TEST_CASE("Physics2DQuery.overlap_bodies_once_per_matching_body")
 	const Circle area{ 0, 0, 80 };
 	for (auto& body : world.overlapBodies(area))
 	{
-		body.applyLinearImpulse({ 0, (-100 * body.getMass()) });
+		body.applyVelocityChange((body.getWorldCenter() - area.center).withLength(100));
 	}
-	CHECK(cart.getVelocity().y == Test::Approx(-100));
-	CHECK(ball.getVelocity().y == Test::Approx(-100));
+	CHECK(cart.getVelocity().x == Test::Approx(100));
+	CHECK(ball.getVelocity().x == Test::Approx(-100));
 	CHECK(outside.getVelocity().isZero());
 
 	Array<P2BodyRef> dst;

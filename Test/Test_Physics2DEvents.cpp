@@ -430,9 +430,12 @@ TEST_CASE("Physics2DEvents.drop_through_sleeping_contact")
 
 		drop = true;
 		player.setAwake(true);
+		// Queries still see the accepted contact until the rule runs in step().
+		CHECK(player.isGrounded());
 		const auto ends = world.step().contactEnds();
 		REQUIRE(ends.size() == 1);
 		CHECK(ends.front().isPair(upper.id(), player.id()));
+		CHECK_FALSE(player.isGrounded());
 
 		// Keep the rule until the circle also clears Box2D's 2 cm speculative contact margin.
 		constexpr double clearY = (410 + 18 + 2);
@@ -449,6 +452,9 @@ TEST_CASE("Physics2DEvents.drop_through_sleeping_contact")
 		CHECK(landings == 1);
 		CHECK(player.getPos().y > 568);
 		CHECK(player.getPos().y < 576);
+		const auto ground = player.getGroundContact();
+		REQUIRE(ground);
+		CHECK(ground->body == lower.id());
 	}
 }
 

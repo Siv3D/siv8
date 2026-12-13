@@ -308,6 +308,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Events.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ContactContext.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Contact.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2GroundContact.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Query.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Joint.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2JointBase.hpp" />
