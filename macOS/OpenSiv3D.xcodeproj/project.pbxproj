@@ -3536,6 +3536,7 @@
 		303661CC13E0C12E02171351 /* Test_Physics2DQuery.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B77803090011DB2968F89E7C /* Test_Physics2DQuery.cpp */; };
 		ACA6018E9FA41A633773F501 /* Test_Physics2DJoint.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 60D26BF89D6B3632705A2690 /* Test_Physics2DJoint.cpp */; };
 		07742C25185E296C19EDFDA5 /* Test_Physics2DAxisJoint.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA3287713D3A4A72D2278E89 /* Test_Physics2DAxisJoint.cpp */; };
+		F2DBF1CFC42584C1F771FD03 /* Test_Physics2DIntegration.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB05DE2D414F3CE6B5F00393 /* Test_Physics2DIntegration.cpp */; };
 		BA64B164C9AE86424C584B57 /* Test_Physics2DDistanceJoint.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2D4AB1761012F3D9713224C2 /* Test_Physics2DDistanceJoint.cpp */; };
 		7F3A0EDD5C608378394DCF82 /* Test_Physics2DMotorJoint.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C64C19791845379D2D2C86AD /* Test_Physics2DMotorJoint.cpp */; };
 		E38F027AE20D5F343F5E6534 /* Test_Physics2DCast.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 97A772B584B76E4E405F22F3 /* Test_Physics2DCast.cpp */; };
@@ -7323,6 +7324,7 @@
 		B77803090011DB2968F89E7C /* Test_Physics2DQuery.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DQuery.cpp; sourceTree = "<group>"; };
 		60D26BF89D6B3632705A2690 /* Test_Physics2DJoint.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DJoint.cpp; sourceTree = "<group>"; };
 		FA3287713D3A4A72D2278E89 /* Test_Physics2DAxisJoint.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DAxisJoint.cpp; sourceTree = "<group>"; };
+		CB05DE2D414F3CE6B5F00393 /* Test_Physics2DIntegration.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DIntegration.cpp; sourceTree = "<group>"; };
 		2D4AB1761012F3D9713224C2 /* Test_Physics2DDistanceJoint.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DDistanceJoint.cpp; sourceTree = "<group>"; };
 		C64C19791845379D2D2C86AD /* Test_Physics2DMotorJoint.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DMotorJoint.cpp; sourceTree = "<group>"; };
 		97A772B584B76E4E405F22F3 /* Test_Physics2DCast.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DCast.cpp; sourceTree = "<group>"; };
@@ -7833,6 +7835,7 @@
 				B77803090011DB2968F89E7C /* Test_Physics2DQuery.cpp */,
 				60D26BF89D6B3632705A2690 /* Test_Physics2DJoint.cpp */,
 				FA3287713D3A4A72D2278E89 /* Test_Physics2DAxisJoint.cpp */,
+				CB05DE2D414F3CE6B5F00393 /* Test_Physics2DIntegration.cpp */,
 				2D4AB1761012F3D9713224C2 /* Test_Physics2DDistanceJoint.cpp */,
 				C64C19791845379D2D2C86AD /* Test_Physics2DMotorJoint.cpp */,
 				97A772B584B76E4E405F22F3 /* Test_Physics2DCast.cpp */,
@@ -17919,6 +17922,7 @@
 				303661CC13E0C12E02171351 /* Test_Physics2DQuery.cpp in Sources */,
 				ACA6018E9FA41A633773F501 /* Test_Physics2DJoint.cpp in Sources */,
 				07742C25185E296C19EDFDA5 /* Test_Physics2DAxisJoint.cpp in Sources */,
+				F2DBF1CFC42584C1F771FD03 /* Test_Physics2DIntegration.cpp in Sources */,
 				BA64B164C9AE86424C584B57 /* Test_Physics2DDistanceJoint.cpp in Sources */,
 				7F3A0EDD5C608378394DCF82 /* Test_Physics2DMotorJoint.cpp in Sources */,
 				E38F027AE20D5F343F5E6534 /* Test_Physics2DCast.cpp in Sources */,

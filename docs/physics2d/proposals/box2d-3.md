@@ -1,14 +1,14 @@
 # Physics2D の設計と実装計画
 
-**Siv3D v0.8 向け。ジョイントを扱う段階 4 まで実装済み。段階 5 の統合評価と追加機能は計画段階。**
+**Siv3D v0.8 向け。段階 5 の事前確保を実装し、macOS で統合評価。Windows x64 の配布検証と追加機能の採否は未確定。**
 [導入範囲と計測](../README.md)、[設定変更や境界条件の検証](../box2d-behavior.md)、
 [実装と検証の順序](#実装の順序と完了条件)を参照。
 目標は、図形を置いて動かす数行のコードから、複合地形、接触制御、大量の物体の差分同期まで同じ API で扱えること。
 通過床、移動床、コンベア、複合物体、片面の坂、キャスト、振り子、ドラッグとデバッグ描画を [操作用プログラム](../../../Test/Manual/Physics2D.md) で試せる。
 
-## 採用を提案する判断
+## v0.8 での変更点
 
-| 項目 | v0.8 の案 | 旧コードを移すときの変更 |
+| 項目 | v0.8 | 旧コードを移すときの変更 |
 |---|---|---|
 | 所有権 | `P2Body` は移動専用。配列から消すと物体も消える | 共有コピーは廃止。参照を保持する用途は `P2BodyID`、所有の移動は `std::move` |
 | 生成 | `createStatic / createKinematic / createDynamic` に Siv3D の図形を渡す | 形状ごとの生成関数、位置引数の材質、Sensor 接尾辞を廃止 |
@@ -19,7 +19,7 @@
 | 費用 | Contact・Hit・応答フックは対象を指定。移動通知の変換は要求時のみ | 通常の形状はセンサーに検知される。検知用センサーの既定密度は 0 |
 
 旧 API と同じ形でコンパイルできると旧単位が混入する。`P2World{ 980 }` や `P2Material{ 1, 0.8, 0.2 }` を
-新しい物理量として受け取る互換層は作らない。最初の実装では円と箱で配列操作、落下、通過床を動かし、使い勝手とコストを確認してから形状を増やす。
+新しい物理量として受け取る互換層は作らない。
 
 ## 物体の寿命と配列
 
@@ -264,6 +264,27 @@ End 後にも有効な接触や[正の隙間を持つ接触点](../box2d-behavio
 | 質量・密度・時間・角度・角速度・周波数・減衰比 | 1 | 密度 1 kg/m² の 1 m 四方は 1 kg。角度は rad |
 | 反発の速度閾値 | 1 | 旧版も m/s。部品別からワールド共通へ。反発と Hit の閾値は独立、既定は各 1 m/s |
 
+例えば、重力 980、中心 (400, 100)、半径 20 のボールが Y = 500 の床に当たるたびに得点する処理を移す。
+重力は既定値を使い、[固定更新](#固定更新と描画)の各回で接触開始を読む。接触中の全フレームでの加算を防げる。
+
+```cpp
+P2World world;
+const auto floor = world.createStatic(RectF{ 0, 5, 8, 0.2 });
+const auto ball = world.createDynamic(Circle{ 4, 1, 0.2 },
+    { .surface = { .restitution = 0.8 }, .events = P2Event::Contact });
+int32 score = 0;
+for (int32 i = 0; i < 120; ++i)
+{
+    for (const auto& event : world.step().contactBegins())
+    {
+        if (event.isPair(ball.id(), floor.id())) { ++score; }
+    }
+}
+```
+
+この例では円と箱に各 1 個の子形状しかない。複数の凸片を持つ場合は
+[内部辺と通知](#内部辺と通知)に従い、ゲーム上の 1 回を何で判定するか決める。
+
 ### 基準点と速度
 
 - `getPos()` は物体原点。`getVelocity()` と初速度は重心基準で揃える。原点や足元の速度は点を指定して取得できるようにする。
@@ -477,19 +498,17 @@ for (int32 i = 0; i < 10; ++i)
   `b2MakeRotFromUnitVector` を使うと `b2InternalAssert` がリンクできなかった。
   [Xcode の Release 設定](../../../macOS/OpenSiv3D.xcodeproj/project.pbxproj)では Box2D の C ファイルと
   [C++ 側の include 部分](../../../Siv3D/src/Siv3D/Physics2D/P2WorldDetail.hpp) に `NDEBUG` の指定を限定する。
-- まず単精度を基準にする。[世界位置倍精度](https://github.com/erincatto/box2d/blob/v3.2.0/docs/large_worlds.md)
+- [精度と並列数の比較](../README.md#精度と並列数)から、C と C++ の双方で単精度に統一する。
+  [世界位置倍精度](https://github.com/erincatto/box2d/blob/v3.2.0/docs/large_worlds.md)
   は `b2Pos` と世界変換の位置を拡張し、局所演算と AABB は float のまま。
-  配布構成は 1 つ。[遠方での低速移動と 1 万体の計測](../box2d-behavior.md#位置と回転の精度)を踏まえ、
-  常用範囲での画面上の変位誤差・更新時間・移動通知の容量を比較して決める。C と C++ 境界で同じ ABI を使う。
-  どちらでも世界位置は `Vec2` で受け、検索の原点を対象近くに置いてから局所量を float にする。
+  将来採用する場合は世界位置と局所ベクトルの変換を分け、検索の原点を対象近くに置いてから局所量を float にする。
 - [内蔵スケジューラ](https://github.com/erincatto/box2d/blob/v3.2.0/docs/foundation.md) を使用。
   既定 1 worker、重い世界は生成時に `P2WorldSettings{ .workerCount = 4 }` などで指定する（呼び出し元込み、上限 32）。
   個々のタスクに `AsyncTask` を生成しない。世界の生成・破棄だけは共通の排他制御を行い、独立した世界の計算を直列化しない。
   同一世界の更新・編集・所有者の破棄は利用側で直列化し、Step 中に外部から照会しない。
   更新外の読み取り専用の並列キャストには照会ごとに独立した出力領域を渡し、ワールド共通の一時バッファを使わない。
-- `b2World_GetMaxCapacity` の値を次の生成時の事前確保に使えるようにする。
-  静的地形の一括ロードでは `invokeContactCreation` の省略と `b2World_RebuildStaticTree` を比較する。
-  既存物体との接触作成が必要な途中追加には省略を適用しない。
+- [事前確保](../README.md#ワールドの事前確保)は `P2World::getCapacityHint()` と `P2WorldSettings::capacity` で指定する。
+  静的地形の追加でも接触作成を有効にし、ツリーの再構築を強制しない。
 
 ### x64 の配布条件
 
@@ -504,6 +523,12 @@ for (int32 i = 0; i < 10; ++i)
 3. AVX2 対応機では通常実行と `b2World_EnableSSE2Fallback(world, true)` を比較する。
    [上流の試験](https://github.com/erincatto/box2d/blob/v3.2.0/test/test_determinism.c#L235-L265) と同じく各回の状態ハッシュを照合し、
    通知列も確認する。強制切り替えだけでは起動時や共通処理への AVX2 命令混入を検出できない。
+
+[SIMD 比較](../../../Test/Test_Physics2DIntegration.cpp)と[ワーカー数の比較](../../../Test/Test_Physics2DEvents.cpp)は通常のテストに含める。
+[更新・描画の計測](../../../Test/Test_Physics2DIntegration.cpp)も含めるときは Release で
+`./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=Physics2D*'`、
+macOS では `CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=Physics2D*'` を使う。
+AVX2 非対応環境では同じ実行ファイルに `--test-only --test-case=Physics2D*` を渡し、CPU 機能と結果を記録する。
 
 ## 実装の順序と完了条件
 

@@ -13,6 +13,7 @@
 # include "P2ChainData.hpp"
 # include <boost/container/small_vector.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <algorithm>
 # include <mutex>
 
 namespace s3d
@@ -151,7 +152,31 @@ namespace s3d
 		P2WorldDetail::P2WorldDetail(const P2WorldSettings& config, P2WorldDetail* const replacing)
 			: settings{ config }
 		{
-			const auto def = MakeWorldDef(settings);
+			auto def = MakeWorldDef(settings);
+			const auto& hint = settings.capacity;
+			def.capacity = {
+				.staticShapeCount = hint.m_staticShapes,
+				.dynamicShapeCount = hint.m_dynamicShapes,
+				.staticBodyCount = hint.m_staticBodies,
+				.dynamicBodyCount = hint.m_dynamicBodies,
+				.contactCount = hint.m_contacts,
+				.arenaByteCount = hint.m_arenaBytes,
+			};
+
+			// Finish potentially throwing reservations before acquiring or replacing a native world.
+			bodies.data.reserve(hint.m_bodies);
+			bodyIndices.reserve(hint.m_bodies);
+			shapes.data.reserve(hint.m_parts);
+			shapeIndices.reserve(hint.m_children);
+			composites.reserve(hint.m_composites);
+			joints.data.reserve(hint.m_joints);
+			targets.reserve(hint.m_targets);
+			contactBegins.reserve(hint.m_contactBegins);
+			contactEnds.reserve(hint.m_contactEnds);
+			sensorBegins.reserve(hint.m_sensorBegins);
+			sensorEnds.reserve(hint.m_sensorEnds);
+			hits.reserve(hint.m_hits);
+
 			const std::lock_guard lock{ WorldMutex() };
 			static uint64 nextEpoch = 1;
 			// Initialize Box2D's shared timer scale before any worker can read it.
@@ -518,6 +543,37 @@ namespace s3d
 		fresh->contactRule = std::move(current.contactRule);
 		fresh->customFilter = std::move(current.customFilter);
 		m_detail = std::move(fresh);
+	}
+
+	P2WorldCapacity P2World::getCapacityHint() const
+	{
+		const auto& w = world();
+		const auto peak = b2World_GetMaxCapacity(w.handle);
+		// Box2D samples before finding new pairs. Include contacts from the latest step.
+		const auto current = b2World_GetCounters(w.handle);
+		P2WorldCapacity hint;
+		hint.m_staticShapes = peak.staticShapeCount;
+		hint.m_dynamicShapes = peak.dynamicShapeCount;
+		hint.m_staticBodies = peak.staticBodyCount;
+		hint.m_dynamicBodies = peak.dynamicBodyCount;
+		hint.m_contacts = std::max(peak.contactCount, current.contactCount);
+		hint.m_arenaBytes = peak.arenaByteCount;
+
+		// The slot pools retain their high-water marks. A part may have several children,
+		// including kinematic shapes not counted in Box2D's dynamic tree.
+		hint.m_bodies = w.bodies.data.size();
+		hint.m_parts = w.shapes.data.size();
+		hint.m_children = std::max({ hint.m_parts, w.shapeIndices.size(),
+			(static_cast<size_t>(peak.staticShapeCount) + peak.dynamicShapeCount) });
+		hint.m_composites = w.composites.size();
+		hint.m_joints = w.joints.data.size();
+		hint.m_targets = w.targets.capacity();
+		hint.m_contactBegins = w.contactBegins.capacity();
+		hint.m_contactEnds = w.contactEnds.capacity();
+		hint.m_sensorBegins = w.sensorBegins.capacity();
+		hint.m_sensorEnds = w.sensorEnds.capacity();
+		hint.m_hits = w.hits.capacity();
+		return hint;
 	}
 
 	size_t P2World::numBodies() const

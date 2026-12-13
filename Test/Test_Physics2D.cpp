@@ -154,6 +154,40 @@ TEST_CASE("Physics2D.offset_geometry_and_rotation")
 	CHECK(local.y == Test::Approx(2));
 }
 
+TEST_CASE("Physics2D.capacity_hint_survives_source_and_allows_growth")
+{
+	P2WorldCapacity hint;
+	P2BodyID old;
+	{
+		P2World source;
+		CHECK(source.getCapacityHint() == hint);
+		const auto floor = source.createStatic(RectF{ -1, 1, 2, 1 });
+		const auto box = source.createDynamic(RectF{ -0.5, 0, 1, 1 }, { .events = P2Event::Contact });
+		old = box.id();
+		REQUIRE(source.step().contactBegins().size() == 1);
+		hint = source.getCapacityHint();
+		CHECK_FALSE(hint == P2WorldCapacity{});
+	}
+
+	P2World world{ { .gravity = { 0, 0 }, .capacity = hint } };
+	CHECK(world.numBodies() == 0);
+	CHECK_FALSE(world.findBody(old));
+	for (int32 round = 0; round < 2; ++round)
+	{
+		const auto floor = world.createStatic(RectF{ -1, 1, 66, 1 });
+		Array<P2Body> boxes;
+		for (int32 i = 0; i < 32; ++i)
+		{
+			boxes << world.createDynamic(RectF{ (2.0 * i), 0, 1, 1 }, { .events = P2Event::Contact });
+		}
+		CHECK(world.step().contactBegins().size() == boxes.size());
+		CHECK_FALSE(world.getCapacityHint() == hint);
+		world.clear();
+		CHECK_FALSE(floor.isValid());
+		CHECK(world.getGravity().isZero());
+	}
+}
+
 TEST_CASE("Physics2D.gravity_and_camera")
 {
 	P2World world;

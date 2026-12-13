@@ -17,6 +17,11 @@
 
 namespace s3d
 {
+	namespace detail
+	{
+		struct P2WorldDetail;
+	}
+
 	/// @brief 物体を所有せずに識別します。既定値は無効です。
 	struct P2BodyID
 	{
@@ -166,6 +171,38 @@ namespace s3d
 	/// @brief 両側の係数と材質 ID から非負の係数を返す関数。並列に呼ばれることがあります。
 	using P2MixingFunction = float (*)(float, uint64, float, uint64) noexcept;
 
+	/// @brief 同じ規模のワールドを再び作るときのメモリ予約の目安
+	/// @remark 既定値は予約なしです。取得元の物体やワールドを保持せず、破棄後も使用できます。
+	/// @see P2World::getCapacityHint()
+	struct P2WorldCapacity
+	{
+		friend bool operator ==(const P2WorldCapacity&, const P2WorldCapacity&) = default;
+
+	private:
+
+		friend class P2World;
+		friend struct detail::P2WorldDetail;
+
+		int32 m_staticShapes = 0;
+		int32 m_dynamicShapes = 0;
+		int32 m_staticBodies = 0;
+		int32 m_dynamicBodies = 0;
+		int32 m_contacts = 0;
+		int32 m_arenaBytes = 0;
+
+		size_t m_bodies = 0;
+		size_t m_parts = 0;
+		size_t m_children = 0;
+		size_t m_composites = 0;
+		size_t m_joints = 0;
+		size_t m_targets = 0;
+		size_t m_contactBegins = 0;
+		size_t m_contactEnds = 0;
+		size_t m_sensorBegins = 0;
+		size_t m_sensorEnds = 0;
+		size_t m_hits = 0;
+	};
+
 	/// @brief 物理ワールドの生成設定
 	struct P2WorldSettings
 	{
@@ -195,6 +232,9 @@ namespace s3d
 
 		/// @brief 省略時は両側の反発係数の大きいほうを使います。
 		P2MixingFunction mixRestitution = nullptr;
+
+		/// @brief ワールド作成時に物体や接触、通知などの領域を予約します。必要に応じて自動で拡張されます。
+		P2WorldCapacity capacity{};
 	};
 }
 

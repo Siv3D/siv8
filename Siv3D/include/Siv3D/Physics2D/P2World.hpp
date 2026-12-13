@@ -59,6 +59,12 @@ namespace s3d
 		/// @brief 全物体、ジョイントと通知を破棄します。重力などの設定と登録した判定関数を維持します。
 		void clear();
 
+		/// @brief これまでの使用状況から次のワールドの予約量を見積もります。
+		/// @remark 代表的な場面を数回更新してから取得し、次のワールドの `P2WorldSettings::capacity` に渡します。
+		/// @remark 物体の状態や設定は含みません。更新や追加に伴うすべてのメモリ確保を防ぐものではありません。
+		[[nodiscard]]
+		P2WorldCapacity getCapacityHint() const;
+
 		/// @brief ワールド内の物体数を返します。ドラッグ用の内部の支点は含みません。
 		[[nodiscard]]
 		size_t numBodies() const;

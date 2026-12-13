@@ -343,85 +343,107 @@ TEST_CASE("Physics2DEvents.sleep_immediately_after_reenable")
 
 TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 {
-	// Each ball passes through a sensor, bounces and settles on the same floor.
-	// Compare by shape tag and body creation index because IDs are world-specific.
-	constexpr uint32 ballCount = 128;
+	// Motor brakes slow counter-rotating pairs before they reach the sensors and floor.
+	constexpr uint32 ballCount = 256;
+	using BodyKey = std::array<uint32, 2>;
+	using ShapeKey = std::array<uint64, 6>;
 	struct Trace
 	{
-		using Pair = std::tuple<int32, uint64, uint64>;
+		using Pair = std::tuple<int32, ShapeKey, ShapeKey>;
 		Array<Pair> contactBegins, contactEnds, sensorBegins, sensorEnds;
-		Array<std::tuple<int32, uint64, uint64, Vec2, Vec2, double>> hits;
-		Array<std::tuple<int32, uint32, Vec2, double>> moves;
-		Array<std::pair<int32, uint32>> sleeps;
-		Array<std::tuple<Vec2, Vec2, double, double, bool>> finalStates;
+		Array<std::tuple<int32, ShapeKey, ShapeKey, Vec2, Vec2, double>> hits;
+		Array<std::tuple<int32, BodyKey, Vec2, double>> moves;
+		Array<std::pair<int32, BodyKey>> sleeps;
+		Array<uint64> stateHashes;
+		P2WorldCapacity capacity;
 	};
 
-	const auto simulate = [](const int32 workers)
+	const auto simulate = [](const int32 workers, const P2WorldCapacity& hint)
 	{
-		P2World world{ P2WorldSettings{ .workerCount = workers } };
+		P2World world{ P2WorldSettings{ .workerCount = workers, .capacity = hint } };
 		const auto ground = world.createStatic(RectF{ -1, 4, ballCount + 1, 1 });
 		Array<P2Body> sensors, balls;
+		Array<P2MotorJoint> brakes;
 		for (uint32 i = 0; i < ballCount; ++i)
 		{
 			const double x = i;
 			sensors << world.createStatic(RectF{ x - 0.25, 2, 0.5, 0.1 }, { .tag = ballCount + i + 1, .isSensor = true });
-			balls << world.createBody({ .type = P2Dynamic, .pos = { x, (i % 4) * 0.25 }, .useContactRule = true },
+			balls << world.createBody({ .type = P2Dynamic, .pos = { x, (i % 4) * 0.25 },
+				.angularVelocity = ((i % 2) ? 0.5 : -0.5), .useContactRule = true },
 				Circle{ 0, 0, 0.25 }, { .surface = { .restitution = 0.25 }, .events = P2Event::Contact | P2Event::Hit, .tag = i + 1 });
+			if (i % 2)
+			{
+				brakes << world.createMotorJoint(balls[i - 1], balls[i], { x, 0 }, { .maxVelocityTorque = 0.01 });
+			}
 		}
 		world.setContactRule([](const P2ContactContext& c) noexcept { return (c.a.tag != c.b.tag); });
 
+		// Keep the event order and slot generations, excluding world-specific IDs.
+		const auto key = [](const P2ShapeInfo& s)
+		{
+			return ShapeKey{ s.body.index, s.body.generation, s.shape.index, s.shape.generation, s.child, s.tag };
+		};
 		Trace trace;
 		Array<P2MoveEvent> moves;
-		for (int32 step = 0; step < 180; ++step)
+		// After the bounce Box2D can split only one island per step before putting it to sleep.
+		for (int32 step = 0; step < 240; ++step)
 		{
 			const auto events = world.step(moves);
 			for (const auto& e : events.contactBegins())
 			{
-				trace.contactBegins.emplace_back(step, e.a.tag, e.b.tag);
+				trace.contactBegins.emplace_back(step, key(e.a), key(e.b));
 			}
 			for (const auto& e : events.contactEnds())
 			{
-				trace.contactEnds.emplace_back(step, e.a.tag, e.b.tag);
+				trace.contactEnds.emplace_back(step, key(e.a), key(e.b));
 			}
 			for (const auto& e : events.sensorBegins())
 			{
-				trace.sensorBegins.emplace_back(step, e.sensor.tag, e.visitor.tag);
+				trace.sensorBegins.emplace_back(step, key(e.sensor), key(e.visitor));
 			}
 			for (const auto& e : events.sensorEnds())
 			{
-				trace.sensorEnds.emplace_back(step, e.sensor.tag, e.visitor.tag);
+				trace.sensorEnds.emplace_back(step, key(e.sensor), key(e.visitor));
 			}
 			for (const auto& e : events.hits())
 			{
-				trace.hits.emplace_back(step, e.a.tag, e.b.tag, e.point, e.normal, e.approachSpeed);
+				trace.hits.emplace_back(step, key(e.a), key(e.b), e.point, e.normal, e.approachSpeed);
 			}
 			for (const auto& move : moves)
 			{
-				trace.moves.emplace_back(step, move.body.index, move.pos, move.angle);
+				const BodyKey id{ move.body.index, move.body.generation };
+				trace.moves.emplace_back(step, id, move.pos, move.angle);
 				if (move.fellAsleep)
 				{
-					trace.sleeps.emplace_back(step, move.body.index);
+					trace.sleeps.emplace_back(step, id);
 				}
 			}
+
+			uint64 hash = 0;
+			for (const auto& ball : balls)
+			{
+				const Vec2 p = ball.getPos();
+				const Vec2 v = ball.getVelocity();
+				const double state[]{ p.x, p.y, v.x, v.y, ball.getAngle(), ball.getAngularVelocity(), (ball.isAwake() ? 1.0 : 0.0) };
+				hash = xxHash3::BitwiseHash(state, sizeof(state), hash);
+			}
+			trace.stateHashes << hash;
 		}
-		for (const auto& ball : balls)
-		{
-			trace.finalStates.emplace_back(ball.getPos(), ball.getVelocity(), ball.getAngle(), ball.getAngularVelocity(), ball.isAwake());
-		}
+		trace.capacity = world.getCapacityHint();
 		return trace;
 	};
 
-	const auto reference = simulate(1);
+	const auto reference = simulate(1, {});
 	REQUIRE(reference.contactBegins.size() >= ballCount);
 	REQUIRE_FALSE(reference.contactEnds.isEmpty());
 	REQUIRE(reference.hits.size() >= ballCount);
 	REQUIRE(reference.sensorBegins.size() == ballCount);
 	REQUIRE(reference.sensorEnds.size() == ballCount);
 	REQUIRE(reference.sleeps.size() == ballCount);
-	for (const int32 workers : { 2, 4 })
+	for (const int32 workers : { 1, 2, 4 })
 	{
 		CAPTURE(workers);
-		const auto actual = simulate(workers);
+		const auto actual = simulate(workers, reference.capacity);
 		CHECK(actual.contactBegins == reference.contactBegins);
 		CHECK(actual.contactEnds == reference.contactEnds);
 		CHECK(actual.sensorBegins == reference.sensorBegins);
@@ -429,6 +451,6 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 		CHECK(actual.hits == reference.hits);
 		CHECK(actual.moves == reference.moves);
 		CHECK(actual.sleeps == reference.sleeps);
-		CHECK(actual.finalStates == reference.finalStates);
+		CHECK(actual.stateHashes == reference.stateHashes);
 	}
 }
