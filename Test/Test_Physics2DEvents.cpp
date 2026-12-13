@@ -122,6 +122,28 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 	CHECK(contacts.isEmpty());
 }
 
+TEST_CASE("Physics2DEvents.filtered_hit_keeps_shape_tags")
+{
+	P2World world{ 0 };
+	constexpr P2ShapeDef bumper{ .surface = { .friction = 0 } };
+	constexpr P2ShapeDef steel{ .events = P2Event::Hit };
+	const auto target = world.createStaticCircle({ 100, 0 }, 50, bumper.withFilter({ .category = 2 }).withTag(11));
+	const auto ignored = world.createStaticCircle({ 0, 100 }, 50, bumper.withTag(12));
+	const auto ball = world.createDynamicCircle({ 0, 0 }, 50, steel.withTag(22).withFilter({ .mask = 2 }))
+		.setVelocity({ 400, 400 });
+
+	const auto events = world.step();
+	REQUIRE(events.hits().size() == 1);
+	CHECK(events.hits(ball, ignored).empty());
+	const auto& hit = events.hits().front();
+	CHECK(hit.isTagPair(11, 22));
+	const auto other = hit.other(ball);
+	REQUIRE(other);
+	CHECK(other->body == target.id());
+	CHECK(other->tag == 11);
+	CHECK(ball.getVelocity().y == Test::Approx(400.0));
+}
+
 TEST_CASE("Physics2DEvents.hit_sums_both_points_across_substeps_and_restitution")
 {
 	for (const int32 subSteps : { 1, 2, 4, 8 })

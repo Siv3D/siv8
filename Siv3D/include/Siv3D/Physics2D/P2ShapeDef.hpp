@@ -124,6 +124,19 @@ namespace s3d
 		/// @return 密度や衝突条件などを引き継いだ設定
 		[[nodiscard]]
 		constexpr P2ShapeDef withSurface(const P2Surface& newSurface) const noexcept;
+
+		/// @brief 衝突フィルターだけを差し替えた生成設定を返します。
+		/// @param newFilter 新しい衝突フィルター。省略した項目には P2Filter の既定値を使います。
+		/// @return 密度や表面の性質、タグなどを引き継いだ設定
+		[[nodiscard]]
+		constexpr P2ShapeDef withFilter(const P2Filter& newFilter) const noexcept;
+
+		/// @brief タグだけを変更した生成設定を返します。
+		/// @param newTag イベントや判定関数で参照する値。0 でタグを既定値に戻します。
+		/// @return 密度や表面の性質、衝突条件などを引き継いだ設定
+		/// @remark 例えば `base.addCircle(pos, 56, solid.withTag(i + 1))` で、同じ材質の部品をタグで区別できます。
+		[[nodiscard]]
+		constexpr P2ShapeDef withTag(uint64 newTag) const noexcept;
 	};
 }
 

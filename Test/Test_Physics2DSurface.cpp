@@ -22,6 +22,19 @@ TEST_CASE("Physics2DSurface.reusable_shape_settings")
 	static_assert(ball.surface.friction == P2Surface{}.friction && ball.tag == solid.tag);
 	static_assert(not heavy.withDensity(none).density);
 
+	constexpr P2ShapeDef sensor{ .filter = { .category = 4, .mask = 2, .group = -1 }, .tag = 7,
+		.isSensor = true, .enableSensorEvents = false, .enableCustomFiltering = true };
+	constexpr auto filtered = sensor.withFilter({ .category = 8 });
+	static_assert(sensor.filter.category == 4 && sensor.filter.mask == 2 && sensor.filter.group == -1);
+	static_assert(filtered.filter.category == 8 && filtered.filter.mask == P2Filter{}.mask && filtered.filter.group == 0);
+	static_assert(filtered.tag == 7 && filtered.isSensor && not filtered.enableSensorEvents && filtered.enableCustomFiltering);
+
+	constexpr auto tagged = ball.withFilter(filtered.filter).withTag(~uint64{ 0 });
+	static_assert(ball.filter.category == 4 && ball.tag == 17);
+	static_assert(tagged.filter.category == 8 && tagged.tag == ~uint64{ 0 });
+	static_assert(tagged.density == 2 && tagged.surface.materialID == rubber.materialID && tagged.events == P2Event::Hit);
+	static_assert(tagged.withTag(0).tag == 0);
+
 	P2World world;
 	const auto box = world.createDynamicRect({ 0, 0 }, 100, heavy);
 	auto circle = world.createDynamicCircle({ 200, 0 }, 20, ball);

@@ -24,4 +24,18 @@ namespace s3d
 		result.surface = newSurface;
 		return result;
 	}
+
+	constexpr P2ShapeDef P2ShapeDef::withFilter(const P2Filter& newFilter) const noexcept
+	{
+		P2ShapeDef result = *this;
+		result.filter = newFilter;
+		return result;
+	}
+
+	constexpr P2ShapeDef P2ShapeDef::withTag(const uint64 newTag) const noexcept
+	{
+		P2ShapeDef result = *this;
+		result.tag = newTag;
+		return result;
+	}
 }
