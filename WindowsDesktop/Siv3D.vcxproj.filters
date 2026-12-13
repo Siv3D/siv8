@@ -6465,6 +6465,15 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Contact.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ContactContext.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Events.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2EventIterator.hpp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeDef.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>

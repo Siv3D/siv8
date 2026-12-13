@@ -127,6 +127,7 @@ while (System::Update())
 
 ```cpp
 bool dropping = false;
+constexpr double clearY = (410 + 18 + 2);
 P2World world;
 const auto upper = world.createStaticRect(RectF{ 250, 390, 300, 20 });
 const auto lower = world.createStaticRect(RectF{ 250, 590, 300, 20 });
@@ -152,12 +153,12 @@ while (System::Update())
     for (int32 i = 0; i < frame.count; ++i)
     {
         const auto y = player.getPos().y;
-        if (std::exchange(requestDrop, false) && (y <= 428))
+        if (std::exchange(requestDrop, false) && (y <= clearY))
         {
             dropping = true;
             player.setAwake(true);
         }
-        if (y > 428) { dropping = false; }
+        if (y > clearY) { dropping = false; }
 
         const auto events = world.step();
         events.forEachHit([&](const P2HitEvent& hit)
@@ -174,7 +175,9 @@ while (System::Update())
 }
 ```
 
-この例は空中からも降下を予約できる。円の上端が床の下面 410 cm を過ぎるまで拒否を続ける。
+この例は空中からも降下を予約できる。床の下面 410 cm に円の半径 18 cm と
+[予測接触の距離](../../../Siv3D/src/ThirdParty/box2d/include/box2d/constants.h) 2 cm を足し、中心がそれを過ぎるまで拒否を続ける。
+円が床を抜けた瞬間に解除すると、120 Hz で通過直後に床の下面との開始通知が再び届く場合がある。
 下から跳び抜ける床では、更新前の足元の位置、床との相対速度、床側からの法線で判定する。
 上昇中に法線が反転しても捕まらないよう、抜け切るまで状態を維持する。固定の片面地形には Chain も使える。
 [上流の動く床](https://github.com/erincatto/box2d/blob/v3.2.0/samples/sample_character.cpp#L599-L660) も参照。
@@ -213,6 +216,10 @@ while (System::Update())
   Contact の Begin / End、Sensor の Begin / End、Hit に同じ形式を用意する。
   コールバックはその場だけ借り、保持しない。種類間は利用側が呼んだ順、種類内は[上流の配列順](https://box2d.org/documentation/group__events.html)。
   全種類をまたぐ発生時刻順は復元できない。複数回走査でき、消費済みにはしない。
+- 対象を指定した範囲は元の通知を参照し、順序と A/B の向きを保つ。接触・衝撃はどちら側でも対象にし、
+  センサーは検出側、訪問側の順で指定する。センサー同士の逆向き通知を混ぜないため。
+  一時的な絞り込み範囲や列挙中に消える物体への依存を避け、イテレータは比較に使う ID を保持する。
+  `events.hits(player)` を多数の物体について繰り返すと走査が重複する。全体の処理には `events.hits()` を一巡する。
 - ID と必要な値をワールドの再利用バッファに確定し、次の `step()`、`clear()`、ワールドの移動・破棄まで読み取り専用とする。
   得点加算、物体の追加・破棄、力積の適用は可能。後続の記録は変更しない。処理中に先に消えた物体は `findBody` で判別する。
   `forEach` 中の再帰更新と `clear()` は拒否する。例外が起きてもガードを戻し、完了済みの計算と記録を保つ。
@@ -236,6 +243,7 @@ while (System::Update())
 | 知りたいこと | 経路 | 注意点 |
 |---|---|---|
 | 今回何が変わったか | `step()` のイベント | Begin に接触面は含まれない。End は物体破棄やフィルター変更でも発生 |
+| 指定した組に開始通知が 1 件でもあるか | `if (events.contactBegins(player, belt))`、`if (events.sensorBegins(goal, player))` | 子形状ごとの通知を 1 更新中にまとめて判定。別の更新で継ぎ目を通ると再び成立し得る |
 | 今回の衝撃の強さ | `step().hits()` の `approachSpeed` と `totalNormalImpulse` | [接近速度で通知を選別](../README.md#衝撃通知の力積)。低速の押し合いや静止中の荷重の測定には使えない |
 | 固体同士が接触中か | `player.isTouching(ground)`、`feet.isTouching()` | センサーや衝突応答を拒否した対は含まない。予測接触や休眠中の接触は含む |
 | ある物体や部品に接触中の相手 | `ground.getContactBodyIDs(dst)`、`belt.getContactBodyIDs()` | 複数の子形状が接触しても同じ物体は 1 件。通知の設定は不要 |
@@ -306,10 +314,7 @@ const auto ball = world.createDynamicCircle({ 400, 100 }, 20,
 int32 score = 0;
 for (int32 i = 0; i < 120; ++i)
 {
-    for (const auto& event : world.step().contactBegins())
-    {
-        if (event.isPair(ball.id(), floor.id())) { ++score; }
-    }
+    if (world.step().contactBegins(ball, floor)) { ++score; }
 }
 ```
 

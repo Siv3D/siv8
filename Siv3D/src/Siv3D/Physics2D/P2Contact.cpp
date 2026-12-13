@@ -169,13 +169,7 @@ namespace s3d
 				}
 			}
 
-			auto a = w.bodyID(pair[0]);
-			auto b = w.bodyID(pair[1]);
-			if (b.localID() < a.localID())
-			{
-				std::swap(a, b);
-			}
-			dst.push_back({ a, b });
+			dst.push_back(P2BodyIDPair::Ordered(w.bodyID(pair[0]), w.bodyID(pair[1])));
 		}
 		return dst;
 	}

@@ -12,7 +12,7 @@ shapes and drawing coordinates share the same scale without a camera transform.
 
 1. Use the program below as `Main.cpp` in a separate Siv3D application.
 2. Wait for the player to settle on the upper platform. Watch its outline and
-   the belt count as you press **Down** and let it land on the lower platform.
+   both counters as you press **Down** and let it land on the lower platform.
    Press **R** to reset the player. Try dropping again while still in the air.
 3. Left-click above a platform and then near the left or right edge of the window.
    Press **P** above the lower platform to drop a hollow frame. When it settles,
@@ -45,6 +45,9 @@ shapes and drawing coordinates share the same scale without a camera transform.
 - The belt count rises from zero to one when the player lands below. Each body
   touching the belt counts once, even if several parts touch it. A ball touching
   only the ramp leaves the count unchanged.
+- The landings counter increases by one each time the player lands on the
+  belt. It stays unchanged while the player rests, when **R** resets the
+  player and when other objects hit the belt.
 - A ball appears under the cursor. Its hue comes from `body.localID()` and stays
   the same as the array grows or shrinks. A white outline marks the first part
   of the newest object. A dark blue radius shows the selected ball rolling.
@@ -95,6 +98,8 @@ void Main()
 
     bool dropping = false;
     bool requestDrop = false;
+    constexpr double clearY = (410 + 18 + 2); // Platform bottom, radius and speculative contact margin (cm)
+    int32 landings = 0;
     constexpr int32 frequency = 60;
     P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1, .hitEventThreshold = 200 } };
     auto clock = world.makeClock();
@@ -111,7 +116,7 @@ void Main()
     auto player = world.createBody(
         { .type = P2Dynamic, .pos = { 400, 150 }, .useContactRule = true },
         Circle{ 0, 0, 18 },
-        { .filter = { .category = 2, .mask = 1 }, .events = P2Event::Hit });
+        { .filter = { .category = 2, .mask = 1 }, .events = P2Event::Contact | P2Event::Hit });
 
     world.setContactRule([&dropping, floorID = upper.id(), playerID = player.id()]
         (const P2ContactContext& c) noexcept
@@ -237,13 +242,12 @@ void Main()
                 upper.setTargetTransform({ 400 + 65 * Math::Sin(phase), 400 }, 0);
             }
             const double y = player.getPos().y;
-            if (std::exchange(requestDrop, false) && (y <= 428))
+            if (std::exchange(requestDrop, false) && (y <= clearY))
             {
                 dropping = true;
                 player.setAwake(true);
             }
-            // Clear the rule once the entire circle is below the platform.
-            if (y > 428) { dropping = false; }
+            if (y > clearY) { dropping = false; }
 
             if (blowing)
             {
@@ -252,7 +256,9 @@ void Main()
                     body.applyForce({ 0, -2'000 * body.getMass() });
                 }
             }
-            for (const auto& hit : world.step().hits())
+            const auto events = world.step();
+            if (events.contactBegins(player, belt)) { ++landings; }
+            for (const auto& hit : events.hits())
             {
                 impacts << Impact{ hit.point, Math::Saturate(hit.totalNormalImpulse / 200.0) };
             }
@@ -318,7 +324,7 @@ void Main()
              U"    Joints  ", world.numJoints()).draw(20, 69);
         font(U"W updraft").draw(20, 96);
         if (part) { font(U"Selected part  ", selected).draw(155, 96); }
-        font(U"Bodies touching belt  ", belt.getContactBodyIDs(beltContacts).size()).draw(420, 96);
+        font(U"On belt  ", belt.getContactBodyIDs(beltContacts).size(), U"    Landings  ", landings).draw(420, 96);
     }
 }
 ```

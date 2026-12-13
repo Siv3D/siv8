@@ -30,11 +30,6 @@ namespace s3d
 		return *m_state->world;
 	}
 
-	P2ShapeID P2Shape::id() const noexcept
-	{
-		return m_id;
-	}
-
 	bool P2Shape::isValid() const noexcept
 	{
 		return (m_state && m_state->world && m_state->world->valid(m_id));

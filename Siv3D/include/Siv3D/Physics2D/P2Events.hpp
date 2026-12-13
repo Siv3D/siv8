@@ -82,9 +82,19 @@ namespace s3d
 	};
 
 	/// @brief 1 回の物理更新で発生した通知の読み取り専用ビュー
+	/// @remark 接触・衝撃の通知は、いずれかの部品の `P2ShapeDef::events` に `P2Event::Contact`、`P2Event::Hit` を指定して有効にします。
+	/// センサーの通知には、両側の `P2ShapeDef::enableSensorEvents` を有効にします（既定で有効）。
 	/// @remark ビューと取得した範囲は、次の `step()`、`clear()`、ワールドの移動・破棄まで有効です。
 	/// @remark `forEach` の関数はその場で呼ばれます。物体を追加・破棄しても記録は変わりません。列挙中の再更新と `clear()` はできません。
 	/// @remark `forEach` の途中でワールドを破棄した場合、進行中の列挙が終わるまで解放を延期します。
+	///
+	/// @par 通知の絞り込み
+	/// P2Body、P2BodyRef、P2Shape またはその ID を渡すと、条件に合う通知を元の順で列挙できます。
+	/// 接触・衝撃は A と B の順序を問いません。センサーは検出する側を先に指定します。
+	/// ID は範囲を取得するときに記録します。破棄した物体の終了通知には、破棄前に保存した ID を使えます。
+	/// @remark `if (events.contactBegins(ball, floor))` は該当する通知が 1 件でもあれば成立します。
+	/// `for (const auto& hit : events.hits(ball))` は子形状ごとの衝撃をすべて列挙します。
+	/// 絞り込みは配列を作らず、一致する通知まで順に探します。多数の物体を処理するときは全件を一度に列挙できます。
 	class P2StepEvents
 	{
 	public:
@@ -94,10 +104,40 @@ namespace s3d
 		[[nodiscard]]
 		std::span<const P2ContactEvent> contactBegins() const noexcept;
 
+		/// @brief 指定した対象が関わる接触開始通知を返します。
+		/// @param target 物体、部品またはその ID
+		/// @return どちらかの側が一致する通知の範囲
+		template <detail::P2EventTarget Target>
+		[[nodiscard]]
+		auto contactBegins(const Target& target) const noexcept;
+
+		/// @brief 指定した組の接触開始通知を返します。
+		/// @param first 物体、部品またはその ID
+		/// @param second もう一方の物体、部品またはその ID
+		/// @return 両側が順不同で一致する通知の範囲
+		template <detail::P2EventTarget First, detail::P2EventTarget Second>
+		[[nodiscard]]
+		auto contactBegins(const First& first, const Second& second) const noexcept;
+
 		/// @brief 接触の終了通知を返します。
 		/// @return 離れた場合や、破棄・フィルター変更などで接触が消えた場合の形状の対
 		[[nodiscard]]
 		std::span<const P2ContactEvent> contactEnds() const noexcept;
+
+		/// @brief 指定した対象が関わる接触終了通知を返します。
+		/// @param target 物体、部品またはその ID
+		/// @return どちらかの側が一致する通知の範囲
+		template <detail::P2EventTarget Target>
+		[[nodiscard]]
+		auto contactEnds(const Target& target) const noexcept;
+
+		/// @brief 指定した組の接触終了通知を返します。
+		/// @param first 物体、部品またはその ID
+		/// @param second もう一方の物体、部品またはその ID
+		/// @return 両側が順不同で一致する通知の範囲
+		template <detail::P2EventTarget First, detail::P2EventTarget Second>
+		[[nodiscard]]
+		auto contactEnds(const First& first, const Second& second) const noexcept;
 
 		/// @brief 衝撃の通知を返します。
 		/// @return 接近速度が閾値を超え、法線方向に力積が発生した衝撃
@@ -105,15 +145,60 @@ namespace s3d
 		[[nodiscard]]
 		std::span<const P2HitEvent> hits() const noexcept;
 
+		/// @brief 指定した対象が関わる衝撃通知を返します。
+		/// @param target 物体、部品またはその ID
+		/// @return どちらかの側が一致する通知の範囲
+		template <detail::P2EventTarget Target>
+		[[nodiscard]]
+		auto hits(const Target& target) const noexcept;
+
+		/// @brief 指定した組の衝撃通知を返します。
+		/// @param first 物体、部品またはその ID
+		/// @param second もう一方の物体、部品またはその ID
+		/// @return 両側が順不同で一致する通知の範囲
+		template <detail::P2EventTarget First, detail::P2EventTarget Second>
+		[[nodiscard]]
+		auto hits(const First& first, const Second& second) const noexcept;
+
 		/// @brief センサーの検出開始通知を返します。
 		/// @return 検出を開始したセンサーと相手の対
 		[[nodiscard]]
 		std::span<const P2SensorEvent> sensorBegins() const noexcept;
 
+		/// @brief 指定したセンサーの検出開始通知を返します。
+		/// @param sensor センサーを持つ物体、センサー部品またはその ID
+		/// @return センサー側が一致する通知の範囲
+		template <detail::P2EventTarget Target>
+		[[nodiscard]]
+		auto sensorBegins(const Target& sensor) const noexcept;
+
+		/// @brief 指定したセンサーと相手の検出開始通知を返します。
+		/// @param sensor センサーを持つ物体、センサー部品またはその ID
+		/// @param visitor 検出される物体、部品またはその ID
+		/// @return 検出の向きも含めて一致する通知の範囲
+		template <detail::P2EventTarget First, detail::P2EventTarget Second>
+		[[nodiscard]]
+		auto sensorBegins(const First& sensor, const Second& visitor) const noexcept;
+
 		/// @brief センサーの検出終了通知を返します。
 		/// @return 検出を終了したセンサーと相手の対
 		[[nodiscard]]
 		std::span<const P2SensorEvent> sensorEnds() const noexcept;
+
+		/// @brief 指定したセンサーの検出終了通知を返します。
+		/// @param sensor センサーを持つ物体、センサー部品またはその ID
+		/// @return センサー側が一致する通知の範囲
+		template <detail::P2EventTarget Target>
+		[[nodiscard]]
+		auto sensorEnds(const Target& sensor) const noexcept;
+
+		/// @brief 指定したセンサーと相手の検出終了通知を返します。
+		/// @param sensor センサーを持つ物体、センサー部品またはその ID
+		/// @param visitor 検出される物体、部品またはその ID
+		/// @return 検出の向きも含めて一致する通知の範囲
+		template <detail::P2EventTarget First, detail::P2EventTarget Second>
+		[[nodiscard]]
+		auto sensorEnds(const First& sensor, const Second& visitor) const noexcept;
 
 		/// @brief 接触の開始通知を列挙します。
 		/// @param f 各通知を受け取る関数
@@ -145,3 +230,5 @@ namespace s3d
 		detail::P2WorldDetail* m_world;
 	};
 }
+
+# include "detail/P2Events.ipp"

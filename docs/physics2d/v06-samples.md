@@ -62,7 +62,10 @@
   `contact.normalFrom(player.id())` で下向きの法線を選び、`contact.getPoints()` の各点の分離距離や相対速度も確認する。
 - **衝撃**　[旧リスナー](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)は物体対の接触点ごとに力積を累積した。
   [Hit](proposals/box2d-3.md#接触センサー検索の選び分け) は速度閾値を超えた子形状対ごとに全接触点の総法線力積を記録する。旧例の除数 4 をそのまま移植しない。
-  物体対ごとに 1 回だけ処理したい場合は、その更新の通知を物体 ID の順序を揃えてまとめる。音量には最大接近速度、ダメージには力積の和などを使える。
+  特定の物体に絞る場合は `events.hits(player)` で列挙する。多数の物体対を処理する場合は `events.hits()` を一巡し、
+  `hit.bodyPair()` をキーにして、例えば音量用の最大接近速度やダメージ用の力積の和を求める。
+  キーは `getContactBodyPairs()` と同じ生成番号順になる。`hit.normal` は元の A → B の向きなので、
+  集計した組の `a` からの法線が必要なら `hit.normalFrom(pair.a)` を使う。
   [接触点の力積](../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)には前の更新の結果が残ることもある。
   同梱版の既定設定（60 Hz、4 サブステップ）で静的な床の上に一辺 100 cm、質量 1 kg の箱を置くと、
   30 回目の更新で `fellAsleep` が届いた。接触点の `totalNormalImpulse` の和はその回も続く 2 回も 16.33 kg·cm/s だった。

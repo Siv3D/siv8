@@ -303,7 +303,7 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	P2BodyIDPair, P2FilterContext, P2ContactPair, P2ContactContext
+	//	P2BodyIDPair, P2ContactContext
 	//
 	////////////////////////////////////////////////////////////////
 
@@ -321,26 +321,6 @@ namespace s3d
 		}
 
 		return (b == body) ? a : P2BodyID{};
-	}
-
-	bool P2FilterContext::isPair(const P2BodyID first, const P2BodyID second) const noexcept
-	{
-		return P2BodyIDPair{ a.body, b.body }.isPair(first, second);
-	}
-
-	P2BodyID P2FilterContext::otherBody(const P2BodyID body) const noexcept
-	{
-		return P2BodyIDPair{ a.body, b.body }.otherBody(body);
-	}
-
-	Vec2 P2ContactPair::normalFrom(const P2BodyID body) const noexcept
-	{
-		if (a.body == body)
-		{
-			return normal;
-		}
-
-		return (b.body == body) ? -normal : Vec2{ 0, 0 };
 	}
 
 	bool P2ContactContext::isContinuous() const noexcept

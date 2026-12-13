@@ -3530,6 +3530,9 @@
 		03849634EDE73A0DAE1C5A8F /* P2SensorTracker.ipp in Headers */ = {isa = PBXBuildFile; fileRef = BEEACB4C67D92469A5426F9F /* P2SensorTracker.ipp */; };
 		9F10D34430B8CE03CA7EA9CD /* P2Shape.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 68E0AF55BFB6D644660F075C /* P2Shape.ipp */; };
 		1EC9875B416D8DF2E338CA6B /* P2Contact.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 4A250C92B7F0DB8F1EDC2650 /* P2Contact.ipp */; };
+		8F3834C4C7799F34305E555F /* P2ContactContext.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 23967286F17FFA204A6B1254 /* P2ContactContext.ipp */; };
+		DC2D0058F8B1CE5B3FACDF9F /* P2Events.ipp in Headers */ = {isa = PBXBuildFile; fileRef = DB29842D1D7DBAD968F389D6 /* P2Events.ipp */; };
+		054A51F27B0C116B04B4C760 /* P2EventIterator.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C0B1313AC465A734C459355E /* P2EventIterator.hpp */; };
 		AE32AEF2AF969938C6FF7AC4 /* P2ShapeDef.ipp in Headers */ = {isa = PBXBuildFile; fileRef = BFFE42EACCFBF927869599D0 /* P2ShapeDef.ipp */; };
 		D1BA0CB01CBD37185CB59CB5 /* P2ID.ipp in Headers */ = {isa = PBXBuildFile; fileRef = B093B38F2188F8A325AB9512 /* P2ID.ipp */; };
 		7194A66CA6D375D2ED41175E /* P2BodyRefAdd.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 85DDEF6318C60E4FC284AB92 /* P2BodyRefAdd.ipp */; };
@@ -7366,6 +7369,9 @@
 		BEEACB4C67D92469A5426F9F /* P2SensorTracker.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2SensorTracker.ipp; sourceTree = "<group>"; };
 		68E0AF55BFB6D644660F075C /* P2Shape.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Shape.ipp; sourceTree = "<group>"; };
 		4A250C92B7F0DB8F1EDC2650 /* P2Contact.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Contact.ipp; sourceTree = "<group>"; };
+		23967286F17FFA204A6B1254 /* P2ContactContext.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2ContactContext.ipp; sourceTree = "<group>"; };
+		DB29842D1D7DBAD968F389D6 /* P2Events.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Events.ipp; sourceTree = "<group>"; };
+		C0B1313AC465A734C459355E /* P2EventIterator.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2EventIterator.hpp; sourceTree = "<group>"; };
 		BFFE42EACCFBF927869599D0 /* P2ShapeDef.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2ShapeDef.ipp; sourceTree = "<group>"; };
 		B093B38F2188F8A325AB9512 /* P2ID.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2ID.ipp; sourceTree = "<group>"; };
 		85DDEF6318C60E4FC284AB92 /* P2BodyRefAdd.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2BodyRefAdd.ipp; sourceTree = "<group>"; };
@@ -15567,6 +15573,9 @@
 				BEEACB4C67D92469A5426F9F /* P2SensorTracker.ipp */,
 				68E0AF55BFB6D644660F075C /* P2Shape.ipp */,
 				4A250C92B7F0DB8F1EDC2650 /* P2Contact.ipp */,
+				23967286F17FFA204A6B1254 /* P2ContactContext.ipp */,
+				DB29842D1D7DBAD968F389D6 /* P2Events.ipp */,
+				C0B1313AC465A734C459355E /* P2EventIterator.hpp */,
 				BFFE42EACCFBF927869599D0 /* P2ShapeDef.ipp */,
 				B093B38F2188F8A325AB9512 /* P2ID.ipp */,
 				85DDEF6318C60E4FC284AB92 /* P2BodyRefAdd.ipp */,
@@ -17354,6 +17363,9 @@
 				03849634EDE73A0DAE1C5A8F /* P2SensorTracker.ipp in Headers */,
 				9F10D34430B8CE03CA7EA9CD /* P2Shape.ipp in Headers */,
 				1EC9875B416D8DF2E338CA6B /* P2Contact.ipp in Headers */,
+				8F3834C4C7799F34305E555F /* P2ContactContext.ipp in Headers */,
+				DC2D0058F8B1CE5B3FACDF9F /* P2Events.ipp in Headers */,
+				054A51F27B0C116B04B4C760 /* P2EventIterator.hpp in Headers */,
 				AE32AEF2AF969938C6FF7AC4 /* P2ShapeDef.ipp in Headers */,
 				D1BA0CB01CBD37185CB59CB5 /* P2ID.ipp in Headers */,
 				7194A66CA6D375D2ED41175E /* P2BodyRefAdd.ipp in Headers */,

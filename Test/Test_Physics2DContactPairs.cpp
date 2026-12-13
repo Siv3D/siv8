@@ -11,6 +11,25 @@
 
 # include "Siv3DTest.hpp"
 
+TEST_CASE("Physics2DContactPairs.tags_in_either_order")
+{
+	constexpr uint64 tag = (uint64{ 1 } << 63);
+	constexpr P2FilterContext mixed{ { .tag = tag }, { .tag = 0 } };
+	static_assert(mixed.hasTag(tag) && mixed.hasTag(0) && !mixed.hasTag(1));
+	static_assert(mixed.isTagPair(tag, 0) && mixed.isTagPair(0, tag));
+	static_assert(!mixed.isTagPair(tag, tag) && !mixed.isTagPair(0, 0));
+	static_assert(P2FilterContext{}.isTagPair(0, 0));
+	static_assert(P2FilterContext{ mixed.a, mixed.a }.isTagPair(tag, tag));
+
+	P2World world{ 0 };
+	const auto floor = world.createStaticCircle({ 0, 0 }, 50, { .tag = tag });
+	const auto ball = world.createDynamicCircle({ 100, 0 }, 50, { .events = P2Event::Contact });
+	const auto begins = world.step().contactBegins();
+	REQUIRE(begins.size() == 1);
+	CHECK(begins.front().isTagPair(0, tag));
+	CHECK(begins.front().hasTag(tag));
+}
+
 TEST_CASE("Physics2DContactPairs.sleep_and_speculative_contacts_without_notifications")
 {
 	P2World world{ 0 };
@@ -106,6 +125,13 @@ TEST_CASE("Physics2DContactPairs.compound_contacts_in_both_shape_orders")
 	Array<P2Contact> contacts;
 	cart.getContacts(contacts);
 	REQUIRE(contacts.size() == 32);
+	HashMap<P2BodyIDPair, size_t> counts;
+	for (const auto& contact : contacts)
+	{
+		++counts[contact.bodyPair()];
+	}
+	REQUIRE(counts.size() == 1);
+	CHECK(counts.at(P2BodyIDPair::Ordered(cart.id(), floor.id())) == contacts.size());
 	CHECK(world.getContactBodyPairs() == Array<P2BodyIDPair>{ { floor.id(), cart.id() } });
 }
 
@@ -173,8 +199,12 @@ TEST_CASE("Physics2DContactPairs.snapshot_during_dispatch_and_reused_body_slot")
 		CHECK(world.getContactBodyPairs().isEmpty());
 	});
 
-	world.step();
+	const auto next = world.step();
 	REQUIRE(obstacle.localID() > ball.localID());
+	REQUIRE(next.contactEnds().size() == 1);
+	REQUIRE(next.contactBegins().size() == 1);
+	CHECK(next.contactEnds().front().bodyPair() == snapshot.front());
+	CHECK(next.contactBegins().front().bodyPair() == P2BodyIDPair{ ball.id(), obstacle.id() });
 	P2World moved = std::move(world);
 	CHECK_THROWS_AS((void)world.getContactBodyPairs(), Error);
 	CHECK(moved.getContactBodyPairs() == Array<P2BodyIDPair>{ { ball.id(), obstacle.id() } });

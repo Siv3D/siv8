@@ -11,6 +11,11 @@
 
 namespace s3d
 {
+	inline P2BodyID P2BodyRef::id() const noexcept
+	{
+		return m_id;
+	}
+
 	inline uint64 P2BodyRef::localID() const noexcept
 	{
 		return m_id.localID();

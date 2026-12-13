@@ -41,6 +41,8 @@ for (const auto& [a, b] : world.getContactBodyPairs())
 `a.localID()` は常に `b.localID()` より小さい。休眠中の接触と予測接触も含む。
 毎回の列挙で配列を再利用する場合は `Array<P2BodyIDPair> pairs;` をループの外に用意し、`world.getContactBodyPairs(pairs)` を呼ぶ。
 特定の 2 物体だけを調べる場合は `player.isTouching(ground)` を使う。
+[今回の更新で接触を開始したか](proposals/box2d-3.md#物理解決の後)は、片側で `P2Event::Contact` を有効にして
+`if (events.contactBegins(player, ground))` で判定する。
 
 ## 検索結果をそのまま使う
 
@@ -369,6 +371,29 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、60 
 
 通知は 136 → 144 B。1,024 件すべてで衝撃が発生する条件で `step()` 全体は 128.66 → 132.89 µs。
 0 件と 16 件では試行のばらつきの範囲だった。
+
+### 通知の絞り込み
+
+`events.hits(player)` のような[絞り込み](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp)は、
+通知の回収時に全物体用の索引を作らず、指定した種類の通知を一致するところまで順に調べる。
+`const auto hits = events.hits(player);` で保持した結果を再度走査でき、一時的な範囲から取り出したイテレータも
+元の通知が有効な間は使える。C++23 の `std::views::filter` では const の範囲や一時ビューに依存しない列挙が難しい。
+
+macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker。
+静止した床に 80 cm 間隔で 128 体を置き、各物体の半径 10 cm の円 2 個を同時に当てた。更新後の 256 件を対象に、
+2 バッチ予熱後に順序を入れ替えた 13 バッチのスレッド CPU 時間の中央値を 7 プロセスで測定。表はその中央値（ns/回）。
+先頭一致は 16,384 回、他は 512 回を 1 バッチとした。計時中の C++ と Box2D の確保は 0 回。
+
+| 処理 | 全件版を直接走査 | 絞り込み版 |
+|---|---:|---:|
+| 1 物体に対する衝撃 2 件の力積を加算 | 239 | `hits(player)` 239 |
+| 1 組に対する衝撃 2 件の力積を加算 | `hit.isPair(player, floor)` 212 | `hits(player, floor)` 354 |
+| 1 組の接触開始の有無、先頭が一致 | 2.0 | `contactBegins(player, floor)` 1.8 |
+| 同じ判定、該当なし | 339 | 354 |
+
+`id()` の定義を呼び出し側から見えるようにすると、上表の `isPair(player, floor)` は
+ID をループ外で取得した場合と同程度になった。該当する組が多い場合は繰り返し先頭から検索せず、
+`hit.bodyPair()` をキーに全件を一巡して集計する。
 
 ### 接触相手の照会
 

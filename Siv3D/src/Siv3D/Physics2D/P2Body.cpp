@@ -35,11 +35,6 @@ namespace s3d
 		return *m_state->world;
 	}
 
-	P2BodyID P2BodyRef::id() const noexcept
-	{
-		return m_id;
-	}
-
 	bool P2BodyRef::isValid() const noexcept
 	{
 		return (m_state && m_state->world && m_state->world->valid(m_id));

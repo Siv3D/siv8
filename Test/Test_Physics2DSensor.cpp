@@ -82,7 +82,17 @@ TEST_CASE("Physics2DSensor.independent_sensors_and_late_tracking")
 	const auto gates = world.createStaticCircleSensor({ -100, 0 }, 40).addCircleSensor({ 200, 0 }, 40);
 	auto a = world.createDynamicCircle({ -100, 0 }, 10).addCircleSensor(15);
 	auto b = world.createDynamicCircle({ 100, 0 }, 10);
-	world.step();
+	const auto events = world.step();
+	// The two sensors report each other in opposite directions.
+	CHECK(std::ranges::distance(events.sensorBegins(gates)) == 3);
+	CHECK(std::ranges::distance(events.sensorBegins(gates.shape(0), a)) == 2);
+	CHECK(std::ranges::distance(events.sensorBegins(a, gates.shape(0))) == 1);
+	CHECK(events.sensorBegins(gates.shape(0), b).empty());
+	CHECK(events.sensorBegins(a.shape(0)).empty());
+	const auto reverse = events.sensorBegins(a.shape(1));
+	REQUIRE_FALSE(reverse.empty());
+	CHECK(reverse.front().sensor.shape == a.shape(1).id());
+	CHECK(reverse.front().visitor.shape == gates.shape(0).id());
 	P2SensorTracker left{ gates.shape(0) };
 	P2SensorTracker right{ gates.shape(1) };
 	CHECK(left.entered().empty());
@@ -106,6 +116,29 @@ TEST_CASE("Physics2DSensor.independent_sensors_and_late_tracking")
 	CHECK(left.entered().empty());
 	CHECK(left.exited().empty());
 	CHECK(std::ranges::equal(left.current(), std::array{ b.id() }));
+}
+
+TEST_CASE("Physics2DSensor.collect_once_and_release_during_iteration")
+{
+	P2World world{ 0 };
+	const auto player = world.createDynamicCircle({ 0, 0 }, 10).addCircle({ 30, 0 }, 10);
+	HashMap<P2BodyID, P2Body> coins;
+	auto coin = world.createStaticCircleSensor({ 15, 0 }, 40);
+	const auto coinID = coin.id();
+	coins.emplace(coinID, std::move(coin));
+	const auto events = world.step();
+	const auto collected = events.sensorBegins(coins.at(coinID), player);
+	size_t score = 0;
+	int32 count = 0;
+	for (const auto& e : collected)
+	{
+		score += coins.erase(e.sensor.body);
+		++count;
+	}
+	CHECK(count == 2);
+	CHECK(score == 1);
+	CHECK_FALSE(world.findBody(coinID));
+	CHECK(std::ranges::distance(world.step().sensorEnds(coinID, player)) == 2);
 }
 
 TEST_CASE("Physics2DSensor.both_children_change_in_one_step")
