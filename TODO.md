@@ -12,6 +12,11 @@
 - [操作例](Test/Manual/Physics2D.md)を実際のマウスとキーボードで試し、加減速と移動床でのジャンプのタイミング、振り子の切り替え、部品をつかめる距離、上昇気流・引き寄せ・吹き飛ばしの操作感を確認する。
 - Windows で [x64 の配布条件](docs/physics2d/performance.md#x64-の配布条件)を検証する。同一バイナリを AVX2 対応・非対応環境で実行し、Release の更新・描画費用と [macOS での推奨設定](docs/physics2d/performance.md#精度と並列数)を照合する。
 
+## `Siv3D/include/Siv3D/Trail.hpp`
+
+- 多層描画の負荷が問題になったら、[帯の構築と転送の費用](docs/geometry2d/trail.md#帯の接合と描画費用)を分けて測る。構築が支配的な場合、幅で変わる接合やユーザー関数の評価回数を保ちながら、層間で共有できる計算を検討する。
+- 転送が支配的な場合、Renderer2D の[書き込み専用バッファ](docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)へ直接生成する効果を検証する。可変の出力数とバッチ境界を扱う複雑さに見合うかで採否を決める。
+
 ## `Siv3D/include/Siv3D/LineString.hpp`
 
 ### 可変幅・先細りの GPU 描画

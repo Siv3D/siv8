@@ -168,40 +168,72 @@ namespace s3d
 			Float4 right;
 		};
 
+		template <class Type>
+		void EnsureSize(Array<Type>& buffer, const size_t count)
+		{
+			if (buffer.size() < count)
+			{
+				buffer.resize(count);
+			}
+		}
+
 		class Ribbon
 		{
 		public:
 
-			Ribbon(Mesh2D& mesh, FunctionRef<void(const Mesh2D&)> submit)
+			Ribbon(Mesh2D& mesh, FunctionRef<void(const Mesh2D&)> submit, const size_t pointCount)
 				: m_mesh{ mesh }
-				, m_submit{ submit } {}
+				, m_submit{ submit }
+			{
+				// Reuse live elements. A continuous strip normally needs one pair per point.
+				const size_t count = (2 * std::min(pointCount, (Mesh2D::MaxVertexCount / 2)));
+				EnsureSize(mesh.vertices, count);
+				EnsureSize(mesh.indices, (count - 2));
+			}
+
+			void flush()
+			{
+				m_mesh.vertices.resize(m_vertexCount);
+				m_mesh.indices.resize(m_triangleCount);
+				if (m_triangleCount)
+				{
+					m_submit(m_mesh);
+				}
+				m_vertexCount = 0;
+				m_triangleCount = 0;
+			}
 
 			void append(const Vec2 left, const Vec2 right, const Section& section, const bool connect = true, const float inset = 0.0f)
 			{
 				auto& vertices = m_mesh.vertices;
 				auto& indices = m_mesh.indices;
-				if (Mesh2D::MaxVertexCount < (vertices.size() + 2))
+				if (Mesh2D::MaxVertexCount < (m_vertexCount + 2))
 				{
-					m_submit(m_mesh);
+					flush();
 
 					// Carry the previous cross-section across a batch boundary, including its UVs.
 					if (connect)
 					{
 						vertices[0] = vertices[vertices.size() - 2];
 						vertices[1] = vertices.back();
+						m_vertexCount = 2;
 					}
-					vertices.resize(connect ? 2 : 0);
-					indices.clear();
 				}
 
-				const size_t i = vertices.size();
-				vertices.push_back(Vertex2D{ left, { section.u, inset }, section.left });
-				vertices.push_back(Vertex2D{ right, { section.u, (1.0f - inset) }, section.right });
+				const size_t i = m_vertexCount;
+				m_vertexCount += 2;
+				EnsureSize(vertices, m_vertexCount);
+				auto* const v = vertices.data();
+				v[i] = Vertex2D{ left, { section.u, inset }, section.left };
+				v[i + 1] = Vertex2D{ right, { section.u, (1.0f - inset) }, section.right };
 				if (not connect)
 				{
 					return;
 				}
 
+				EnsureSize(indices, (m_triangleCount + 2));
+				auto* const pair = (indices.data() + m_triangleCount);
+				m_triangleCount += 2;
 				const auto a = static_cast<uint16>(i - 2);
 				const auto b = static_cast<uint16>(i - 1);
 				const auto c = static_cast<uint16>(i);
@@ -209,18 +241,18 @@ namespace s3d
 
 				// A fast width change at a bend can make the quad concave.
 				// Choose the interior diagonal to avoid blending a triangle twice.
-				const Float2 ac = (vertices[c].pos - vertices[a].pos);
-				const Float2 bd = (vertices[d].pos - vertices[b].pos);
-				const Float2 bc = (vertices[c].pos - vertices[b].pos);
+				const Float2 ac = (v[c].pos - v[a].pos);
+				const Float2 bd = (v[d].pos - v[b].pos);
+				const Float2 bc = (v[c].pos - v[b].pos);
 				if ((bc.cross(ac) < 0) || (bc.cross(bd) < 0))
 				{
-					indices.push_back(TriangleIndex{ a, c, d });
-					indices.push_back(TriangleIndex{ a, d, b });
+					pair[0] = TriangleIndex{ a, c, d };
+					pair[1] = TriangleIndex{ a, d, b };
 				}
 				else
 				{
-					indices.push_back(TriangleIndex{ a, c, b });
-					indices.push_back(TriangleIndex{ b, c, d });
+					pair[0] = TriangleIndex{ a, c, b };
+					pair[1] = TriangleIndex{ b, c, d };
 				}
 			}
 
@@ -317,26 +349,21 @@ namespace s3d
 
 			Mesh2D& m_mesh;
 			FunctionRef<void(const Mesh2D&)> m_submit;
+			size_t m_vertexCount = 0;
+			size_t m_triangleCount = 0;
 		};
 	}
 
 	void detail::TrailMeshBuilder::Build(const Trail& trail, const double width, const ColorF& color, const TrailStyle& style,
 		const bool textured, Mesh2D& mesh, FunctionRef<void(const Mesh2D&)> submit, const float rasterScale)
 	{
-		mesh.vertices.clear();
-		mesh.indices.clear();
 		const size_t extra = (trail.m_tailTime ? 1 : 0);
 		const size_t pointCount = (trail.size() + extra);
 		if ((pointCount < 2) || (width <= 0.0))
 		{
+			mesh.vertices.clear();
+			mesh.indices.clear();
 			return;
-		}
-
-		if (mesh.vertices.capacity() == 0)
-		{
-			const size_t count = std::min((pointCount * 2), Mesh2D::MaxVertexCount);
-			mesh.vertices.reserve(count);
-			mesh.indices.reserve(count);
 		}
 
 		// Only the oldest visible segment can straddle the lifetime boundary.
@@ -358,7 +385,7 @@ namespace s3d
 			return ((i < extra) ? *tail : trail.m_buffer[trail.slot(i - extra)]);
 		};
 
-		Ribbon ribbon{ mesh, submit };
+		Ribbon ribbon{ mesh, submit, pointCount };
 		const double invLife = (1.0 / trail.m_lifeTime);
 		const bool tiled = (textured && (0.0 < style.tileLength));
 		const double invTile = (tiled ? (1.0 / style.tileLength) : 0.0);
@@ -416,10 +443,7 @@ namespace s3d
 			begin = end;
 		}
 
-		if (not mesh.indices.empty())
-		{
-			submit(mesh);
-		}
+		ribbon.flush();
 	}
 
 	namespace

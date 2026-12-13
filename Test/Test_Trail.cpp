@@ -364,6 +364,47 @@ TEST_CASE("Trail.LargeBatchesShareOneCrossSection")
 	CHECK(triangles == (2 * (count - 2) + last.indices.size()));
 }
 
+TEST_CASE("Trail.ReusedMeshDoesNotCarryDisconnectedSections")
+{
+	Trail trail;
+	Mesh2D mesh;
+	struct Batch { size_t vertices, triangles; float firstX; };
+	const auto check = [&](std::initializer_list<Batch> expected)
+	{
+		auto next = expected.begin();
+		s3d::detail::TrailMeshBuilder::Build(trail, 2, Palette::White, {}, false, mesh, [&](const Mesh2D& batch)
+		{
+			REQUIRE(next != expected.end());
+			REQUIRE(batch.validate());
+			REQUIRE(batch.vertices.size() == next->vertices);
+			CHECK(batch.indices.size() == next->triangles);
+			CHECK(batch.vertices.front().pos.x == next->firstX);
+			++next;
+		});
+		CHECK(next == expected.end());
+	};
+
+	// Fill a batch exactly. The next stroke must start with its own first pair.
+	constexpr size_t count = (Mesh2D::MaxVertexCount / 2);
+	trail.reserve(count + 2);
+	for (size_t i = 0; i < count; ++i)
+	{
+		trail.add({ i, 0 });
+	}
+	trail.startNewSegment().add({ -20, 0 }).add({ -10, 0 });
+	check({ { 2 * count, 2 * (count - 1), 0 }, { 4, 2, -20 } });
+
+	// Same vertex count, different triangle counts in the reused arrays.
+	trail.clear().add({ 1, 0 }).add({ 2, 0 }).startNewSegment().add({ 3, 0 }).add({ 4, 0 });
+	check({ { 8, 4, 1 } });
+	trail.clear().add({ 5, 0 }).add({ 6, 0 }).add({ 7, 0 }).add({ 8, 0 });
+	check({ { 8, 6, 5 } });
+	trail.clear().add({ 9, 0 });
+	check({});
+	CHECK(mesh.vertices.empty());
+	CHECK(mesh.indices.empty());
+}
+
 TEST_CASE("Trail.TranslucentCapsMeetBodyWithoutOverdraw")
 {
 	const RenderTexture output{ Size{ 32, 16 }, Palette::Black };
