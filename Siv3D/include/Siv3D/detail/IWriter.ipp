@@ -30,8 +30,19 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool IWriter::write(const Concept::BinaryIOValue auto& src)
+	bool IWriter::write(const detail::BinaryWriteSource auto& src)
 	{
 		return (write(std::addressof(src), sizeof(src)) == sizeof(src));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	writeBytes
+	//
+	////////////////////////////////////////////////////////////////
+
+	inline int64 IWriter::writeBytes(const std::span<const Byte> src)
+	{
+		return write(src.data(), static_cast<int64>(src.size_bytes()));
 	}
 }

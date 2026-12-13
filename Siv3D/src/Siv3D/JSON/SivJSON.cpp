@@ -40,25 +40,21 @@ namespace s3d
 				return JSONErrorResult(allowExceptions, "JSON::Load(): reader is not open");
 			}
 
-			const int64 size = (reader.size() - reader.getPos());
-			if (size < 0)
+			const int64 size = reader.size();
+			const int64 pos = reader.getPos();
+			if ((pos < 0) || (size < pos))
 			{
 				return JSONErrorResult(allowExceptions, "JSON::Load(): invalid reader position");
 			}
 
-			const auto buffer = std::make_unique_for_overwrite<char[]>(static_cast<size_t>(size));
-			const std::string_view bytes{ buffer.get(), static_cast<size_t>(size) };
-			int64 offset = 0;
-			while (offset < size)
+			const int64 remaining = (size - pos);
+			const auto buffer = std::make_unique_for_overwrite<char[]>(static_cast<size_t>(remaining));
+			if (not reader.readFully(buffer.get(), remaining))
 			{
-				const int64 count = reader.read((buffer.get() + offset), (size - offset));
-				if ((count <= 0) || ((size - offset) < count))
-				{
-					return JSONErrorResult(allowExceptions, "JSON::Load(): incomplete read");
-				}
-				offset += count;
+				return JSONErrorResult(allowExceptions, "JSON::Load(): incomplete read");
 			}
 
+			const std::string_view bytes{ buffer.get(), static_cast<size_t>(remaining) };
 			// Preserve CR and NUL: text-reader normalization can change JSON tokens.
 			const bool littleEndian = bytes.starts_with("\xFF\xFE");
 			if (littleEndian || bytes.starts_with("\xFE\xFF"))
@@ -77,6 +73,21 @@ namespace s3d
 				return JSON::Parse(Unicode::UTF16ToUTF8(utf16), allowExceptions);
 			}
 			return JSON::Parse(bytes, allowExceptions);
+		}
+
+		static bool LoadInto(JSON& dst, auto&& source, const AllowExceptions allowExceptions)
+		{
+			try
+			{
+				dst = JSON::Load(std::forward<decltype(source)>(source), allowExceptions);
+			}
+			catch (const Error&)
+			{
+				dst = JSON::Invalid();
+				throw;
+			}
+
+			return (not dst.isInvalid());
 		}
 
 		[[nodiscard]]
@@ -178,32 +189,17 @@ namespace s3d
 
 	bool JSON::load(const FilePathView path, const AllowExceptions allowExceptions)
 	{
-		try
-		{
-			*this = Load(path, allowExceptions);
-		}
-		catch (const Error&)
-		{
-			*this = Invalid();
-			throw;
-		}
+		return LoadInto(*this, path, allowExceptions);
+	}
 
-		return (not isInvalid());
+	bool JSON::load(IReader& reader, const AllowExceptions allowExceptions)
+	{
+		return LoadInto(*this, reader, allowExceptions);
 	}
 
 	bool JSON::load(std::unique_ptr<IReader> reader, const AllowExceptions allowExceptions)
 	{
-		try
-		{
-			*this = Load(std::move(reader), allowExceptions);
-		}
-		catch (const Error&)
-		{
-			*this = Invalid();
-			throw;
-		}
-
-		return (not isInvalid());
+		return LoadInto(*this, std::move(reader), allowExceptions);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -938,6 +934,11 @@ namespace s3d
 	JSON JSON::Load(const FilePathView path, const AllowExceptions allowExceptions)
 	{
 		BinaryFileReader reader{ path };
+		return ReadJSON(reader, allowExceptions);
+	}
+
+	JSON JSON::Load(IReader& reader, const AllowExceptions allowExceptions)
+	{
 		return ReadJSON(reader, allowExceptions);
 	}
 

@@ -62,6 +62,11 @@ namespace s3d
 
 	bool JPEGEncoder::save(const Image& image, const FilePathView path) const
 	{
+		return save(image, path, DefaultQuality);
+	}
+
+	bool JPEGEncoder::save(const Image& image, const FilePathView path, const int32 quality) const
+	{
 		if (not image)
 		{
 			LOG_FAIL("❌ JPEGEncoder::save(): image is empty");
@@ -75,19 +80,9 @@ namespace s3d
 			return false;
 		}
 
-		return encode(image, writer, DefaultQuality);
-	}
-
-	bool JPEGEncoder::save(const Image& image, const FilePathView path, const int32 quality) const
-	{
-		BinaryFileWriter writer{ path };
-
-		if (not writer)
-		{
-			return false;
-		}
-
-		return encode(image, writer, quality);
+		const bool encoded = encode(image, writer, quality);
+		const bool closed = writer.close();
+		return (encoded && closed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -101,44 +96,16 @@ namespace s3d
 		return encode(image, writer, DefaultQuality);
 	}
 
-	bool JPEGEncoder::encode(const Image& image, IWriter& writer, int32 quality) const
+	bool JPEGEncoder::encode(const Image& image, IWriter& writer, const int32 quality) const
 	{
 		if (not writer.isOpen())
 		{
 			return false;
 		}
 
-		quality = Clamp(quality, 0, 100);
+		const Blob blob = encode(image, quality);
 
-		const int32 width = image.width();
-		const int32 height = image.height();
-
-		const size_t size = ::tjBufSize(width, height, TJSAMP::TJSAMP_420);
-		Blob blob{ size };
-
-		unsigned long retJPEGSize = 0;
-
-		tjhandle tj = ::tjInitCompress();
-
-		::tjCompress(
-			tj,
-			const_cast<uint8*>(image.dataAsUint8()),
-			width,
-			width * 4,
-			height,
-			4,
-			(unsigned char*)blob.data(),
-			&retJPEGSize,
-			TJ_420,
-			quality,
-			0
-		);
-
-		::tjDestroy(tj);
-
-		const bool result = static_cast<int64>(retJPEGSize) == writer.write(blob.data(), retJPEGSize);
-
-		return result;
+		return (blob && (writer.write(blob.data(), blob.ssize()) == blob.ssize()));
 	}
 
 	Blob JPEGEncoder::encode(const Image& image) const
@@ -148,7 +115,12 @@ namespace s3d
 
 	Blob JPEGEncoder::encode(const Image& image, int32 quality) const
 	{
-		quality = Clamp(quality, 0, 100);
+		if (not image)
+		{
+			return{};
+		}
+
+		quality = Clamp(quality, 1, 100);
 
 		const int32 width = image.width();
 		const int32 height = image.height();
@@ -160,7 +132,12 @@ namespace s3d
 
 		tjhandle tj = ::tjInitCompress();
 
-		::tjCompress(
+		if (not tj)
+		{
+			return{};
+		}
+
+		const int result = ::tjCompress(
 			tj,
 			const_cast<uint8*>(image.dataAsUint8()),
 			width,
@@ -175,6 +152,11 @@ namespace s3d
 		);
 
 		::tjDestroy(tj);
+
+		if (result != 0)
+		{
+			return{};
+		}
 
 		blob.resize(retJPEGSize);
 

@@ -10,6 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
+# include <cstring>
+# include <functional>
+# include <utility>
 # include "Common.hpp"
 # include "IWriter.hpp"
 # include "Blob.hpp"
@@ -38,6 +41,24 @@ namespace s3d
 
 		[[nodiscard]]
 		explicit constexpr MemoryWriter(Arg::reserve_<size_t> reserveSizeBytes);
+
+		[[nodiscard]]
+		MemoryWriter(const MemoryWriter&) = default;
+
+		/// @brief 内容と位置を移動し、移動元を空にして位置を 0 に戻します。
+		[[nodiscard]]
+		constexpr MemoryWriter(MemoryWriter&& other) noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	operator =
+		//
+		////////////////////////////////////////////////////////////////
+
+		MemoryWriter& operator =(const MemoryWriter&) = default;
+
+		/// @brief 内容と位置を移動し、移動元を空にして位置を 0 に戻します。自己代入では何もしません。
+		constexpr MemoryWriter& operator =(MemoryWriter&& other) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -90,7 +111,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 書き込み位置を変更します。
-		/// @param pos 新しい書き込み位置
+		/// @param pos 0 以上の新しい書き込み位置。末尾より先を指定した場合は、次の書き込み時に隙間を 0 で埋めます。
 		/// @return 書き込み位置の変更に成功した場合 true, それ以外の場合は false
 		constexpr bool setPos(int64 pos) override;
 
@@ -111,16 +132,19 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief データを書き込みます。
-		/// @param src 書き込むデータの先頭ポインタ
+		/// @param src 書き込むデータの先頭ポインタ。自身の Blob 内の範囲も指定できます。
 		/// @param sizeBytes 書き込むデータのサイズ（バイト）
-		/// @return 書き込んだデータのサイズ（バイト）
+		/// @return 書き込んだバイト数。sizeBytes が 0 以下なら何もせず 0
+		/// @pre sizeBytes が正の場合は src からそのバイト数を読み取れること。
+		[[nodiscard]]
 		int64 write(const void* src, int64 sizeBytes) override;
 
 		/// @brief データを書き込みます。
 		/// @param src 書き込むデータ
 		/// @return 書き込みに成功した場合 true, それ以外の場合は false
 		/// @see @ref binary_write_values "書き込める値の型"
-		bool write(const Concept::BinaryIOValue auto& src);
+		[[nodiscard]]
+		bool write(const detail::BinaryWriteSource auto& src);
 
 		////////////////////////////////////////////////////////////////
 		//

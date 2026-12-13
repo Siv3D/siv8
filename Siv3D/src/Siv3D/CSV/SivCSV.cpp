@@ -575,7 +575,7 @@ namespace s3d
 			const int64 size = reader.size();
 			const int64 pos = reader.getPos();
 
-			if ((size < 0) || (pos < 0) || (size < pos))
+			if ((pos < 0) || (size < pos))
 			{
 				return Result<std::string, Array<CSVParseErrorReason>>{ unexpect, MakeInvalidReaderError(pathHint) };
 			}
@@ -584,14 +584,7 @@ namespace s3d
 			std::string content;
 			content.resize(static_cast<size_t>(remaining));
 
-			if (remaining == 0)
-			{
-				return content;
-			}
-
-			const int64 readSize = reader.read(content.data(), remaining);
-
-			if (readSize != remaining)
+			if (not reader.readFully(content.data(), remaining))
 			{
 				return Result<std::string, Array<CSVParseErrorReason>>{ unexpect, MakeInvalidReaderError(pathHint) };
 			}
@@ -949,14 +942,19 @@ namespace s3d
 		return Invalid();
 	}
 
-	CSV CSV::Load(std::unique_ptr<IReader> reader, const CSVReadOptions& options)
+	CSV CSV::Load(IReader& reader, const CSVReadOptions& options)
 	{
-		if (auto result = LoadResult(std::move(reader), options))
+		if (auto result = LoadResult(reader, options))
 		{
 			return std::move(result.value());
 		}
 
 		return Invalid();
+	}
+
+	CSV CSV::Load(std::unique_ptr<IReader> reader, const CSVReadOptions& options)
+	{
+		return (reader ? Load(*reader, options) : Invalid());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -979,14 +977,9 @@ namespace s3d
 		}
 	}
 
-	Result<CSV, Array<CSVParseErrorReason>> CSV::LoadResult(std::unique_ptr<IReader> reader, const CSVReadOptions& options)
+	Result<CSV, Array<CSVParseErrorReason>> CSV::LoadResult(IReader& reader, const CSVReadOptions& options)
 	{
-		if (not reader)
-		{
-			return Result<CSV, Array<CSVParseErrorReason>>{ unexpect, MakeInvalidReaderError(U"") };
-		}
-
-		if (auto content = ReadAll(*reader, U""))
+		if (auto content = ReadAll(reader, U""))
 		{
 			return ParseResult(std::move(content.value()), options, U"");
 		}
@@ -994,6 +987,16 @@ namespace s3d
 		{
 			return Result<CSV, Array<CSVParseErrorReason>>{ unexpect, std::move(content.error()) };
 		}
+	}
+
+	Result<CSV, Array<CSVParseErrorReason>> CSV::LoadResult(std::unique_ptr<IReader> reader, const CSVReadOptions& options)
+	{
+		if (not reader)
+		{
+			return Result<CSV, Array<CSVParseErrorReason>>{ unexpect, MakeInvalidReaderError(U"") };
+		}
+
+		return LoadResult(*reader, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1004,26 +1007,20 @@ namespace s3d
 
 	bool CSV::load(const FilePathView path, const CSVReadOptions& options)
 	{
-		if (auto result = LoadResult(path, options))
-		{
-			*this = std::move(result.value());
-			return true;
-		}
+		*this = Load(path, options);
+		return isValid();
+	}
 
-		*this = Invalid();
-		return false;
+	bool CSV::load(IReader& reader, const CSVReadOptions& options)
+	{
+		*this = Load(reader, options);
+		return isValid();
 	}
 
 	bool CSV::load(std::unique_ptr<IReader> reader, const CSVReadOptions& options)
 	{
-		if (auto result = LoadResult(std::move(reader), options))
-		{
-			*this = std::move(result.value());
-			return true;
-		}
-
-		*this = Invalid();
-		return false;
+		*this = Load(std::move(reader), options);
+		return isValid();
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -204,6 +204,7 @@ namespace s3d
 		/// @remark writeSize が 0 以下なら 0 を返します。正のサイズで src が nullptr の場合は Error を投げます。
 		/// @remark 既存のデータを上書きし、終端を超えた分だけファイルが拡張されます。
 		/// @remark バッファへの受け入れ後に失敗する場合もあるため、保存結果は明示的な close() で確認してください。エラー後の書き込みは次の open() が成功するまで停止します。
+		[[nodiscard]]
 		int64 write(const void* src, int64 writeSize) override;
 
 		/// @brief 現在の書き込み位置に値を書き込みます。
@@ -212,7 +213,8 @@ namespace s3d
 		/// @remark 書き込み位置がファイルの終端の場合、書き込んだ分だけファイルのサイズが拡張されます。
 		/// @remark バッファへの受け入れ後に失敗する場合もあるため、保存結果は明示的な close() で確認してください。
 		/// @see @ref binary_write_values "書き込める値の型"
-		bool write(const Concept::BinaryIOValue auto& src);
+		[[nodiscard]]
+		bool write(const detail::BinaryWriteSource auto& src);
 
 		////////////////////////////////////////////////////////////////
 		//

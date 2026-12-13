@@ -7,39 +7,13 @@
 //
 //-----------------------------------------------
 
-# include "Siv3DTest.hpp"
+# include "CodecIOTest.hpp"
 # include <limits>
 # include <numeric>
 
 namespace
 {
 	constexpr size_t DDSHeaderBytes = (4 + 124);
-
-	// Expose the original file size even if reads stop early.
-	class ChunkReader final : public MemoryViewReader
-	{
-	public:
-
-		ChunkReader(const Blob& dds, const size_t readableBytes)
-			: MemoryViewReader{ dds.data(), readableBytes }
-			, m_size{ static_cast<int64>(dds.size()) } {}
-
-		int64 size() const override { return m_size; }
-
-		int64 read(void* dst, const int64 bytes) override
-		{
-			return MemoryViewReader::read(dst, Min<int64>(bytes, 7));
-		}
-
-		int64 read(void* dst, const int64 pos, const int64 bytes) override
-		{
-			return MemoryViewReader::read(dst, pos, Min<int64>(bytes, 7));
-		}
-
-	private:
-
-		int64 m_size;
-	};
 
 	void SetMipCount(Blob& dds, const uint32 count)
 	{
@@ -59,6 +33,21 @@ namespace
 	{
 		return BCnDecoder{}.decodeNative(std::make_unique<MemoryViewReader>(dds.data(), dds.size()), sRGB);
 	}
+}
+
+TEST_CASE("BCnDecoder.embedded")
+{
+	const Image image{ 8, 4, Palette::White };
+	const Blob dds = BCnEncoder{}.encodeBC1(image, GenerateMipmaps::No);
+	Blob pack{ "PACK", 4 };
+	pack.append(dds);
+	auto reader = std::make_unique<Test::ChunkedReader>(pack, pack.ssize());
+	REQUIRE(reader->setPos(4) == 4);
+	const auto info = BCnDecoder{}.getImageInfo(*reader);
+	REQUIRE(info);
+	CHECK(info->size == image.size());
+	CHECK(reader->getPos() == 4);
+	CHECK(BCnDecoder{}.decodeNative(std::move(reader), false).size == image.size());
 }
 
 TEST_CASE("BCnDecoder.complete_base_required")
@@ -167,10 +156,10 @@ TEST_CASE("BCnDecoder.declared_mip_chain")
 		for (const size_t end : { baseEnd - 1, dds.size() - 1, dds.size() })
 		{
 			CAPTURE(end);
-			const Image decoded = decoder.decode(std::make_unique<ChunkReader>(dds, end), {}, PremultiplyAlpha::No);
+			const Image decoded = decoder.decode(std::make_unique<Test::ChunkedReader>(dds, static_cast<int64>(end)), {}, PremultiplyAlpha::No);
 			if (end < baseEnd) { CHECK_FALSE(decoded); }
 			else { CHECK(decoded == base); }
-			const BCnData native = decoder.decodeNative(std::make_unique<ChunkReader>(dds, end), false);
+			const BCnData native = decoder.decodeNative(std::make_unique<Test::ChunkedReader>(dds, static_cast<int64>(end)), false);
 			if (end < dds.size()) { CHECK_FALSE(native); }
 			else { CHECK(native.textures == complete.textures); }
 		}

@@ -95,6 +95,15 @@ TEST_CASE("TextFileReader.path.sourcesAndReopen")
 		CHECK(reader.path() == binary.path());
 		CHECK(reader.readAllUTF8() == expected);
 	}
+	REQUIRE(reader.open(reader.path()));
+	TextFileReader moved{ std::move(reader) };
+	CHECK_FALSE(reader.isOpen());
+	CHECK(reader.path().isEmpty());
+	CHECK_FALSE(reader.readChar());
+	reader.close();
+	CHECK(moved.readAllUTF8() == "path\n日本語");
+	REQUIRE(reader.open(path));
+	CHECK(reader.readAllUTF8() == "path\n日本語");
 	CHECK_FALSE(reader.open(Test::OutputPath(U"text-reader/path/absent.txt")));
 	CHECK_FALSE(reader.isOpen());
 	CHECK(reader.path().isEmpty());
@@ -976,6 +985,15 @@ namespace
 	};
 }
 
+
+TEST_CASE("TextFileReader.UTF16.splitCodeUnits")
+{
+	constexpr std::string_view text{ "\xFF\xFE" "A\0" "B\0", 6 };
+	TextFileReader reader{ LimitedTextReader{ text, 1 } };
+	CHECK(reader.encoding() == TextEncoding::UTF16LE);
+	CHECK(reader.readChar() == U'A');
+	CHECK(reader.readAll() == U"B");
+}
 
 TEST_CASE("TextFileReader.UTF8.emptyAndMixedLines")
 {

@@ -7,7 +7,7 @@
 //
 //-----------------------------------------------
 
-# include "Siv3DTest.hpp"
+# include "CodecIOTest.hpp"
 # include <algorithm>
 # include <array>
 # include <chrono>
@@ -36,29 +36,6 @@ namespace
 		{ TextureFormat::BC5_RG_Unorm, DDSHeaderBytes, 16, &BCnEncoder::encodeBC5, &BCnEncoder::encodeBC5 },
 		{ TextureFormat::BC7_RGBA_Unorm, (DDSHeaderBytes + DX10HeaderBytes), 16, &BCnEncoder::encodeBC7, &BCnEncoder::encodeBC7 },
 	};
-
-	class BoundedWriter final : public MemoryWriter
-	{
-	public:
-
-		explicit BoundedWriter(const int64 capacity) : m_capacity{ capacity } {}
-
-		int64 write(const void* src, const int64 bytes) override
-		{
-			const int64 accepted = Min(bytes, (m_capacity - getPos()));
-			if (accepted < bytes)
-			{
-				++shortWrites;
-			}
-			return MemoryWriter::write(src, accepted);
-		}
-
-		int32 shortWrites = 0;
-
-	private:
-
-		int64 m_capacity;
-	};
 }
 
 TEST_CASE("BCnEncoder.empty_image")
@@ -71,7 +48,7 @@ TEST_CASE("BCnEncoder.empty_image")
 		for (const GenerateMipmaps mipmaps : { GenerateMipmaps::No, GenerateMipmaps::Yes })
 		{
 			CAPTURE(mipmaps.getBool());
-			BoundedWriter writer{ 0 };
+			Test::LimitedWriter writer{ 0 };
 			CHECK_FALSE((encoder.*bc.write)(empty, writer, mipmaps));
 			CHECK(writer.shortWrites == 0);
 			CHECK_FALSE((encoder.*bc.encode)(empty, mipmaps));
@@ -96,7 +73,7 @@ TEST_CASE("BCnEncoder.short_write")
 			const int64 blocks = (mipmaps ? 7 : 4);
 			const Blob dds = (encoder.*bc.encode)(source, mipmaps);
 			REQUIRE(dds.ssize() == (bc.headerBytes + blocks * bc.blockBytes));
-			BoundedWriter complete{ dds.ssize() };
+			Test::LimitedWriter complete{ dds.ssize() };
 			CHECK((encoder.*bc.write)(source, complete, mipmaps));
 			CHECK(complete.getBlob() == dds);
 			CHECK(complete.shortWrites == 0);
@@ -109,7 +86,7 @@ TEST_CASE("BCnEncoder.short_write")
 			const auto checkShortWrite = [&](const int64 capacity)
 			{
 				CAPTURE(capacity);
-				BoundedWriter writer{ capacity };
+				Test::LimitedWriter writer{ capacity };
 				CHECK_FALSE((encoder.*bc.write)(source, writer, mipmaps));
 				CHECK(writer.shortWrites == 1);
 				CHECK(writer.getBlob() == dds.slice(0, static_cast<size_t>(capacity)));
@@ -127,6 +104,23 @@ TEST_CASE("BCnEncoder.short_write")
 				checkShortWrite(bc.headerBytes + block * bc.blockBytes - 1);
 			}
 		}
+	}
+}
+
+TEST_CASE("BCnEncoder.buffer_boundary")
+{
+	// A complete 4 KiB batch followed by a partial batch.
+	const Image image{ 132, 64, Palette::White };
+	const BCnEncoder encoder;
+	const Blob expected = encoder.encodeBC4(image, GenerateMipmaps::No);
+	REQUIRE(expected.ssize() == (DDSHeaderBytes + 33 * 16 * 8));
+
+	for (const int64 limit : { DDSHeaderBytes + 4095, DDSHeaderBytes + 4096, DDSHeaderBytes + 4097 })
+	{
+		Test::LimitedWriter writer{ limit };
+		CHECK_FALSE(encoder.encodeBC4(image, writer, GenerateMipmaps::No));
+		CHECK(writer.shortWrites == 1);
+		CHECK(writer.getBlob() == expected.slice(0, static_cast<size_t>(limit)));
 	}
 }
 
@@ -210,12 +204,12 @@ TEST_CASE("BCnEncoder.bc7_preset_write_failures")
 	for (const auto preset : { BC7Preset::PreferSpeed, BC7Preset::PreferQuality })
 	{
 		CAPTURE(FromEnum(preset));
-		BoundedWriter rejected{ 0 };
+		Test::LimitedWriter rejected{ 0 };
 		CHECK_FALSE(encoder.encodeBC7(misaligned, rejected, preset));
 		CHECK(rejected.shortWrites == 0);
 		CHECK_FALSE(encoder.encodeBC7(misaligned, preset));
 
-		BoundedWriter partialBlock{ DDSHeaderBytes + DX10HeaderBytes + 15 };
+		Test::LimitedWriter partialBlock{ DDSHeaderBytes + DX10HeaderBytes + 15 };
 		CHECK_FALSE(encoder.encodeBC7(valid, partialBlock, preset, GenerateMipmaps::No));
 		CHECK(partialBlock.shortWrites == 1);
 	}

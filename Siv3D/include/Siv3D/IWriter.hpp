@@ -11,6 +11,8 @@
 
 # pragma once
 # include <memory>
+# include <span>
+# include "Byte.hpp"
 # include "Common.hpp"
 # include "BinaryIOValue.hpp"
 
@@ -22,7 +24,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief Writer インタフェース | Writer interface
+	/// @brief Writer インタフェース
 	class IWriter
 	{
 	public:
@@ -33,7 +35,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief デストラクタ | Destructor
+		/// @brief デストラクタ
 		virtual ~IWriter() = default;
 
 		////////////////////////////////////////////////////////////////
@@ -65,8 +67,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 書き込まれているデータのサイズを返します。 | Returns the size of the data written.
-		/// @return データのサイズ（バイト） | The size of the data (bytes)
+		/// @brief 書き込まれているデータのサイズを返します。
+		/// @return データのサイズ（バイト）
 		[[nodiscard]]
 		virtual int64 size() const = 0;
 
@@ -76,8 +78,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在の書き込み位置を返します。 | Returns the current write position.
-		/// @return 現在の書き込み位置（バイト） | The current write position (bytes)
+		/// @brief 現在の書き込み位置を返します。
+		/// @return 現在の書き込み位置（バイト）
 		[[nodiscard]]
 		virtual int64 getPos() const = 0;
 
@@ -87,9 +89,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 書き込み位置を変更します。 | Changes the write position.
-		/// @param pos 新しい書き込み位置（バイト） | The new write position (bytes)
-		/// @return 書き込み位置の変更に成功した場合 true, それ以外の場合は false | Returns true if the write position was changed, otherwise false
+		/// @brief 書き込み位置を変更します。
+		/// @param pos 新しい書き込み位置（バイト）
+		/// @return 書き込み位置の変更に成功した場合 true, それ以外の場合は false
 		virtual bool setPos(int64 pos) = 0;
 
 		////////////////////////////////////////////////////////////////
@@ -101,16 +103,30 @@ namespace s3d
 		/// @brief 現在の書き込み位置へデータを書き込みます。
 		/// @param src 書き込むデータ
 		/// @param sizeBytes 書き込むサイズ（バイト）
-		/// @return Writer が受け入れたバイト数
+		/// @return Writer が受け入れたバイト数。要求より少ない場合があります。
+		/// @remark 全量を渡せたかは戻り値と sizeBytes を比較し、保存の成否は出力先の終了処理も確認します。
+		[[nodiscard]]
 		virtual int64 write(const void* src, int64 sizeBytes) = 0;
 
 		/// @anchor binary_write_values
 		/// @brief 現在の書き込み位置に値を書き込みます。
 		/// @param src 書き込む値
 		/// @return sizeof(src) バイトをすべて受け入れた場合 true, それ以外の場合は false
-		/// @remark 値の型は Concept::BinaryIOValue を満たす必要があります。
+		/// @remark volatile でない Concept::BinaryIOValue を指定します。false でも一部が書き込まれている場合があります。
 		/// @remark std::span の参照先を書き込むには `write(buffer.data(), buffer.size_bytes())` と指定します。
-		bool write(const Concept::BinaryIOValue auto& src);
+		[[nodiscard]]
+		bool write(const detail::BinaryWriteSource auto& src);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	writeBytes
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief バッファの内容を現在位置に 1 回書き込みます。
+		/// @return Writer が受け入れたバイト数
+		[[nodiscard]]
+		int64 writeBytes(std::span<const Byte> src);
 	};
 }
 

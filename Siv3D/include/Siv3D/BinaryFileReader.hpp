@@ -214,6 +214,7 @@ namespace s3d
 		/// @remark size が 0 より大きく、dst が nullptr の場合は Error を投げます。
 		/// @remark 実際に読み込んだサイズは、ファイル終端や読み込みエラーにより size より小さくなる場合があります。
 		/// @remark 読み込み位置は実際に読み込んだサイズ分だけ進みます。
+		[[nodiscard]]
 		int64 read(void* dst, int64 size) override;
 
 		/// @brief ファイルの指定した位置から、指定したサイズまでのデータを読み込みます。
@@ -226,27 +227,10 @@ namespace s3d
 		/// @remark size が 0 より大きく、pos が 0 以上ファイルサイズ以下の範囲にない場合は Error を投げます。
 		/// @remark 実際に読み込んだサイズは、ファイル終端や読み込みエラーにより size より小さくなる場合があります。
 		/// @remark 読み込み位置は pos + 実際に読み込んだサイズに移動します。pos への移動に失敗した場合は元の位置に留まります。
+		[[nodiscard]]
 		int64 read(void* dst, int64 pos, int64 size) override;
 
-		/// @brief ファイルから値を読み込みます。
-		/// @param dst 読み込み先の値
-		/// @return sizeof(dst) バイトをすべて読み込めた場合 true, それ以外の場合は false
-		/// @remark 読み込みに成功すると、読み込み位置は sizeof(dst) バイト進みます。
-		/// @remark 読み込みに失敗した場合でも、部分的に読み込まれたバイト数だけ読み込み位置が進むことがあります。
-		/// @remark 読み込みに失敗した場合、dst の内容は未規定です。
-		/// @see @ref binary_read_values "読み込める値の型"
-		[[nodiscard]]
-		bool read(Concept::BinaryIOValue auto& dst);
-
-		/// @brief ファイルから値を読み込みます。
-		/// @tparam Type 読み込む値の型
-		/// @return sizeof(Type) バイトをすべて読み込めた場合は読み込んだ値。それ以外の場合は none
-		/// @remark 読み込みに成功すると、読み込み位置は sizeof(Type) バイト進みます。
-		/// @remark 読み込みに失敗した場合でも、部分的に読み込まれたバイト数だけ読み込み位置が進むことがあります。
-		/// @see @ref binary_read_values "読み込める値の型"
-		template <Concept::BinaryIOValue Type>
-		[[nodiscard]]
-		Optional<Type> read();
+		using IReader::read;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -285,7 +269,7 @@ namespace s3d
 		/// @remark 読み込みに失敗した場合、dst の内容は未規定です。
 		/// @see @ref binary_read_values "読み込める値の型"
 		[[nodiscard]]
-		bool readExact(Concept::BinaryIOValue auto& dst);
+		bool readExact(detail::BinaryReadDestination auto& dst);
 
 		/// @brief ファイルから値を読み込みます。
 		/// @tparam Type 読み込む値の型
@@ -293,7 +277,7 @@ namespace s3d
 		/// @remark 読み込みに成功すると、読み込み位置は sizeof(Type) バイト進みます。
 		/// @remark 読み込みに失敗した場合、読み込み位置は変更されません。
 		/// @see @ref binary_read_values "読み込める値の型"
-		template <Concept::BinaryIOValue Type>
+		template <detail::BinaryReadValue Type>
 		[[nodiscard]]
 		Optional<Type> readExact();
 
@@ -313,6 +297,8 @@ namespace s3d
 		//	readBytes
 		//
 		////////////////////////////////////////////////////////////////
+
+		using IReader::readBytes;
 
 		/// @brief 現在の読み込み位置から指定したサイズのデータを読み込み、Blob として返します。
 		/// @param size 読み込むサイズ（バイト）
@@ -342,6 +328,7 @@ namespace s3d
 		/// @param dst 読み込み先
 		/// @param size 読み込むサイズ（バイト）
 		/// @return 実際に読み込んだサイズ（バイト）
+		[[nodiscard]]
 		int64 lookahead(void* dst, int64 size) const override;
 
 		/// @brief ファイルの指定した位置から指定したサイズのデータを読み込みます。読み込み位置は変更されません。
@@ -349,22 +336,10 @@ namespace s3d
 		/// @param pos 先頭から数えた読み込み開始位置（バイト）
 		/// @param size 読み込むサイズ（バイト）
 		/// @return 実際に読み込んだサイズ（バイト）
+		[[nodiscard]]
 		int64 lookahead(void* dst, int64 pos, int64 size) const override;
 
-		/// @brief ファイルからデータを読み込みます。読み込み位置は変更されません。
-		/// @param dst 読み込み先
-		/// @return 読み込みに成功したら true, それ以外の場合は false
-		/// @see @ref binary_read_values "読み込める値の型"
-		[[nodiscard]]
-		bool lookahead(Concept::BinaryIOValue auto& dst) const;
-
-		/// @brief ファイルからデータを読み込みます。読み込み位置は変更されません。
-		/// @tparam Type 読み込む値の型
-		/// @return 読み込みに成功した場合は読み込んだ値。それ以外の場合は none
-		/// @see @ref binary_read_values "読み込める値の型"
-		template <Concept::BinaryIOValue Type>
-		[[nodiscard]]
-		Optional<Type> lookahead() const;
+		using IReader::lookahead;
 
 		////////////////////////////////////////////////////////////////
 		//

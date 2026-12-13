@@ -53,13 +53,18 @@ namespace s3d
 				return TextEncoding::UTF8_NO_BOM;
 			}
 
-			if (reader.size() == 0)
+			const int64 remaining = (reader.size() - reader.getPos());
+
+			if (remaining < 2)
 			{
 				return TextEncoding::UTF8_NO_BOM;
 			}
 
 			uint8 bom[3]{};
-			reader.lookahead(bom);
+			if (not reader.lookaheadFully(bom, (remaining < 3) ? 2 : 3))
+			{
+				return TextEncoding::UTF8_NO_BOM;
+			}
 
 			if ((bom[0] == 0xEF) && (bom[1] == 0xBB) && (bom[2] == 0xBF))
 			{

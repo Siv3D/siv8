@@ -43,7 +43,8 @@ namespace s3d
 	template <ReaderObject Reader>
 	bool JSON::load(Reader&& reader, const AllowExceptions allowExceptions)
 	{
-		return load(std::make_unique<Reader>(std::move(reader)), allowExceptions);
+		Reader owned(std::move(reader));
+		return load(owned, allowExceptions);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -115,7 +116,8 @@ namespace s3d
 	template <ReaderObject Reader>
 	JSON JSON::Load(Reader&& reader, const AllowExceptions allowExceptions)
 	{
-		return Load(std::make_unique<Reader>(std::move(reader)), allowExceptions);
+		Reader owned(std::move(reader));
+		return Load(owned, allowExceptions);
 	}
 
 	////////////////////////////////////////////////////////////////

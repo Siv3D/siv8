@@ -1,20 +1,29 @@
 # Blob とバイナリファイル入出力
 
-公開契約は [Blob.hpp](../../Siv3D/include/Siv3D/Blob.hpp)、
+公開契約は [IReader.hpp](../../Siv3D/include/Siv3D/IReader.hpp)、
+[IWriter.hpp](../../Siv3D/include/Siv3D/IWriter.hpp)、[Blob.hpp](../../Siv3D/include/Siv3D/Blob.hpp)、
 [BinaryFileReader.hpp](../../Siv3D/include/Siv3D/BinaryFileReader.hpp)、
 [BinaryFileWriter.hpp](../../Siv3D/include/Siv3D/BinaryFileWriter.hpp) を参照する。
 
 ## バイナリ入出力を使う側の注意点
 
 - 型付きの読み書きには [`s3d::Concept::BinaryIOValue`](../../Siv3D/include/Siv3D/BinaryIOValue.hpp)
-  を満たす型を使う。ポインタや `std::span` が指すバッファを扱うときは、先頭ポインタと
-  バイト数を指定する。構造体のメンバや配列の要素は個別に検査されないため、
+  を満たす型を使う。バッファの内容は `readBytes` / `writeBytes` にバイト列の span を渡すか、
+  先頭ポインタとバイト数を指定する。構造体のメンバや配列の要素は個別に検査されないため、
   アドレスを含む構造体や配列をそのまま保存しない。
+- 分割して返す Reader もある。形式のヘッダなど必要量が決まった入力は
+  `readFully()`、位置を保った情報取得には `lookaheadFully()` を使う。
+  `readFully()` は失敗時にも読み込めた分だけ進むため、失敗後に同じ位置から
+  別の形式を試す処理では先読みか明示的な位置の復元が必要になる。
+- `IReader&` を受け取るローダーは呼び出し時の位置を入力の起点とする。
+  埋め込みデータ内のオフセットはファイル先頭からの絶対位置に変換して使う。
+  読み込み範囲の末尾も制限したいときは該当部分だけを `MemoryViewReader` で渡す。
 - `BinaryFileReader` の短い読み込みには I/O エラーも含まれる。チャンクを
   最後まで処理する場合、短い読み込みの後に `isEOF()` が false なら失敗とする。
   必要量が決まっている場合は `readExact()` で位置の巻き戻しを省ける。
 - ファイルを所有する保存関数では、書き込みの受理量と明示的な `close()` の
   両方を確認する。空ファイルでも終了処理は失敗し得る。
+  借用した `IWriter&` には後続の出力があり得るため、閉じる責任は所有者に残す。
   [Blob::save()](../../Siv3D/src/Siv3D/Blob/SivBlob.cpp) を参照。
 
 ## 読み込み先の再利用

@@ -61,11 +61,21 @@ namespace s3d
 
 	bool TextFileReader::open(const FilePathView path, const Optional<TextEncoding>& encoding)
 	{
+		if (not pImpl)
+		{
+			pImpl = std::make_unique<TextFileReaderDetail>();
+		}
+
 		return pImpl->open(path, encoding);
 	}
 
 	bool TextFileReader::open(std::unique_ptr<IReader> reader, const Optional<TextEncoding>& encoding)
 	{
+		if (not pImpl)
+		{
+			pImpl = std::make_unique<TextFileReaderDetail>();
+		}
+
 		return pImpl->open(std::move(reader), encoding);
 	}
 
@@ -77,7 +87,10 @@ namespace s3d
 
 	void TextFileReader::close()
 	{
-		pImpl->close();
+		if (pImpl)
+		{
+			pImpl->close();
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -88,7 +101,7 @@ namespace s3d
 
 	bool TextFileReader::isOpen() const noexcept
 	{
-		return pImpl->isOpen();
+		return (pImpl && pImpl->isOpen());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -99,7 +112,7 @@ namespace s3d
 
 	TextFileReader::operator bool() const noexcept
 	{
-		return pImpl->isOpen();
+		return isOpen();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -112,7 +125,7 @@ namespace s3d
 	{
 		char32 ch;
 
-		if (pImpl->readChar(ch))
+		if (readChar(ch))
 		{
 			return ch;
 		}
@@ -132,7 +145,7 @@ namespace s3d
 	{
 		String line;
 
-		if (pImpl->readLine(line))
+		if (readLine(line))
 		{
 			return line;
 		}
@@ -152,7 +165,7 @@ namespace s3d
 	{
 		Array<String> lines;
 
-		pImpl->readLines(lines);
+		readLines(lines);
 
 		return lines;
 	}
@@ -167,7 +180,7 @@ namespace s3d
 	{
 		String s;
 		
-		pImpl->readAll(s);
+		readAll(s);
 		
 		return s;
 	}
@@ -182,7 +195,7 @@ namespace s3d
 	{
 		std::string s;
 
-		pImpl->readAll(s);
+		readAll(s);
 
 		return s;
 	}
@@ -195,6 +208,12 @@ namespace s3d
 
 	bool TextFileReader::readChar(char32& ch)
 	{
+		if (not pImpl)
+		{
+			ch = U'\0';
+			return false;
+		}
+
 		return pImpl->readChar(ch);
 	}
 
@@ -206,11 +225,23 @@ namespace s3d
 
 	bool TextFileReader::readLine(std::string& line)
 	{
+		if (not pImpl)
+		{
+			line.clear();
+			return false;
+		}
+
 		return pImpl->readLine(line);
 	}
 
 	bool TextFileReader::readLine(String& line)
 	{
+		if (not pImpl)
+		{
+			line.clear();
+			return false;
+		}
+
 		return pImpl->readLine(line);
 	}
 
@@ -222,11 +253,23 @@ namespace s3d
 
 	bool TextFileReader::readLines(Array<std::string>& lines)
 	{
+		if (not pImpl)
+		{
+			lines.clear();
+			return false;
+		}
+
 		return pImpl->readLines(lines);
 	}
 
 	bool TextFileReader::readLines(Array<String>& lines)
 	{
+		if (not pImpl)
+		{
+			lines.clear();
+			return false;
+		}
+
 		return pImpl->readLines(lines);
 	}
 
@@ -238,11 +281,23 @@ namespace s3d
 
 	bool TextFileReader::readAll(std::string& s)
 	{
+		if (not pImpl)
+		{
+			s.clear();
+			return false;
+		}
+
 		return pImpl->readAll(s);
 	}
 
 	bool TextFileReader::readAll(String& s)
 	{
+		if (not pImpl)
+		{
+			s.clear();
+			return false;
+		}
+
 		return pImpl->readAll(s);
 	}
 
@@ -254,7 +309,7 @@ namespace s3d
 
 	TextEncoding TextFileReader::encoding() const noexcept
 	{
-		return pImpl->encoding();
+		return (pImpl ? pImpl->encoding() : TextEncoding::Default);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -265,6 +320,7 @@ namespace s3d
 
 	const FilePath& TextFileReader::path() const noexcept
 	{
-		return pImpl->path();
+		static const FilePath Empty;
+		return (pImpl ? pImpl->path() : Empty);
 	}
 }

@@ -53,23 +53,26 @@ namespace s3d
 
 		std::string source(static_cast<size_t>(binaryReader.size()), '\0');
 
-		binaryReader.read(source.data(), source.size());
-
-		return parse(source);
+		return (binaryReader.readFully(source.data(), source.size()) && parse(source));
 	}
 
 	bool SVG::load(std::unique_ptr<IReader> reader)
 	{
-		if (not reader)
+		if ((not reader) || (not reader->isOpen()))
 		{
 			return false;
 		}
 
-		std::string source(static_cast<size_t>(reader->size()), '\0');
+		const int64 remaining = (reader->size() - reader->getPos());
 
-		reader->read(source.data(), source.size());
+		if (remaining <= 0)
+		{
+			return false;
+		}
 
-		return parse(source);
+		std::string source(static_cast<size_t>(remaining), '\0');
+
+		return (reader->readFully(source.data(), remaining) && parse(source));
 	}
 
 	////////////////////////////////////////////////////////////////

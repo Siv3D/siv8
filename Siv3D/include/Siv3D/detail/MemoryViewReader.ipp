@@ -100,26 +100,4 @@ namespace s3d
 	{
 		return (m_pos += Clamp<int64>(offset, -m_pos, (m_size - m_pos)));
 	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	read
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool MemoryViewReader::read(Concept::BinaryIOValue auto& dst)
-	{
-		return (read(std::addressof(dst), sizeof(dst)) == sizeof(dst));
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	lookahead
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool MemoryViewReader::lookahead(Concept::BinaryIOValue auto& dst) const
-	{
-		return (lookahead(std::addressof(dst), sizeof(dst)) == sizeof(dst));
-	}
 }

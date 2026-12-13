@@ -19,7 +19,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BinaryFileWriter::write(const Concept::BinaryIOValue auto& src)
+	bool BinaryFileWriter::write(const detail::BinaryWriteSource auto& src)
 	{
 		return (write(std::addressof(src), sizeof(src)) == sizeof(src));
 	}

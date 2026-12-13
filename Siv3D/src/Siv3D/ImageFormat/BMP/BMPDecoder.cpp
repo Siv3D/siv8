@@ -81,10 +81,9 @@ namespace s3d
 	{
 		BMPHeader header;
 
-		if (const size_t offset = offsetof(BMPHeader, biPlanes);
-			offset != reader.lookahead(&header, offset))
+		if (not reader.lookaheadFully(&header, offsetof(BMPHeader, biCompression)))
 		{
-			LOG_FAIL("❌ BMPDecoder::getImageInfo(): Offset is invalid");
+			LOG_FAIL("❌ BMPDecoder::getImageInfo(): Failed to read header");
 			return{};
 		}
 
@@ -122,7 +121,7 @@ namespace s3d
 
 		BMPHeader header;
 
-		if (not reader->read(header))
+		if (not reader->readFully(&header, sizeof(header)))
 		{
 			LOG_FAIL("❌ BMPDecoder::decode(): Failed to read header");
 			return{};
@@ -212,14 +211,9 @@ namespace s3d
 		Array<uint8> paletteOwner(paletteBytes);
 		const uint8* const palette = paletteOwner.data();
 
-		const auto readExact = [&](void* dst, const size_t size) -> bool
-		{
-			return (reader->read(dst, size) == static_cast<int64>(size));
-		};
-
 		if (paletteBytes)
 		{
-			if (not readExact(paletteOwner.data(), paletteBytes))
+			if (not reader->readFully(paletteOwner.data(), paletteBytes))
 			{
 				LOG_FAIL("❌ BMPDecoder::decode(): Failed to read palette");
 				return{};
@@ -228,7 +222,10 @@ namespace s3d
 
 		if (header.bfOffBits != minimumPixelOffset)
 		{
-			if (not reader->setPos(header.bfOffBits))
+			const int64 gap = (header.bfOffBits - minimumPixelOffset);
+			const int64 pos = reader->getPos();
+
+			if ((reader->skip(gap) - pos) != gap)
 			{
 				LOG_FAIL("❌ BMPDecoder::decode(): Failed to seek to pixel data");
 				return{};
@@ -257,22 +254,20 @@ namespace s3d
 		case 1:
 			{
 				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
-				const int32 lineStep = reverse ? -width : width;
-				Color* pDstLine = image[reverse ? height - 1 : 0];
 
 				Array<uint8> bufferOwner(rowSize);
 				uint8* const buffer = bufferOwner.data();
 
 				for (int32 y = 0; y < height; ++y)
 				{
-					if (not readExact(buffer, rowSize))
+					if (not reader->readFully(buffer, rowSize))
 					{
 						LOG_FAIL("❌ BMPDecoder::decode(): Failed to read pixel data");
 						return{};
 					}
 
 					const uint8* tmp = buffer;
-					Color* pDst = pDstLine;
+					Color* pDst = image[reverse ? (height - 1 - y) : y];
 
 					for (int32 x = 0; x < width; x += 8)
 					{
@@ -292,8 +287,6 @@ namespace s3d
 
 						++tmp;
 					}
-
-					pDstLine += lineStep;
 				}
 
 				break;
@@ -301,22 +294,20 @@ namespace s3d
 		case 4:
 			{
 				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
-				const int32 lineStep = reverse ? -width : width;
-				Color* pDstLine = image[reverse ? height - 1 : 0];
 
 				Array<uint8> bufferOwner(rowSize);
 				uint8* const buffer = bufferOwner.data();
 
 				for (int32 y = 0; y < height; ++y)
 				{
-					if (not readExact(buffer, rowSize))
+					if (not reader->readFully(buffer, rowSize))
 					{
 						LOG_FAIL("❌ BMPDecoder::decode(): Failed to read pixel data");
 						return{};
 					}
 
 					const uint8* tmp = buffer;
-					Color* pDst = pDstLine;
+					Color* pDst = image[reverse ? (height - 1 - y) : y];
 					const int32 w = (width - 1);
 
 					for (int32 x = 0; x < w; x += 2)
@@ -351,8 +342,6 @@ namespace s3d
 
 						++pDst;
 					}
-
-					pDstLine += lineStep;
 				}
 
 				break;
@@ -360,21 +349,20 @@ namespace s3d
 		case 8:
 			{
 				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
-				const int32 lineStep = reverse ? -width : width;
-				Color* pDstLine = image[reverse ? height - 1 : 0];
 
 				Array<uint8> bufferOwner(rowSize);
 				uint8* const buffer = bufferOwner.data();
 
 				for (int32 y = 0; y < height; ++y)
 				{
-					if (not readExact(buffer, rowSize))
+					if (not reader->readFully(buffer, rowSize))
 					{
 						LOG_FAIL("❌ BMPDecoder::decode(): Failed to read pixel data");
 						return{};
 					}
 
 					const uint8* tmp = buffer;
+					Color* const pDstLine = image[reverse ? (height - 1 - y) : y];
 					const Color* const pDstEnd = (pDstLine + width);
 
 					for (Color* pDst = pDstLine; pDst != pDstEnd; ++pDst)
@@ -386,8 +374,6 @@ namespace s3d
 							return{};
 						}
 					}
-
-					pDstLine += lineStep;
 				}
 
 				break;
@@ -395,21 +381,20 @@ namespace s3d
 		case 16:
 			{
 				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
-				const int32 lineStep = reverse ? -width : width;
-				Color* pDstLine = image[reverse ? height - 1 : 0];
 
 				Array<uint8> bufferOwner(rowSize);
 				uint8* const buffer = bufferOwner.data();
 
 				for (int32 y = 0; y < height; ++y)
 				{
-					if (not readExact(buffer, rowSize))
+					if (not reader->readFully(buffer, rowSize))
 					{
 						LOG_FAIL("❌ BMPDecoder::decode(): Failed to read pixel data");
 						return{};
 					}
 
 					const uint8* pSrc = buffer;
+					Color* const pDstLine = image[reverse ? (height - 1 - y) : y];
 					const Color* const pDstEnd = (pDstLine + width);
 
 					for (Color* pDst = pDstLine; pDst != pDstEnd; ++pDst)
@@ -424,8 +409,6 @@ namespace s3d
 
 						pSrc += 2;
 					}
-
-					pDstLine += lineStep;
 				}
 
 				break;
@@ -435,21 +418,20 @@ namespace s3d
 			{
 				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
 				const size_t depthBytes = (depth / 8);
-				const int32 lineStep = reverse ? -width : width;
-				Color* pDstLine = image[reverse ? height - 1 : 0];
 
 				Array<uint8> bufferOwner(rowSize);
 				uint8* const buffer = bufferOwner.data();
 
 				for (int32 y = 0; y < height; ++y)
 				{
-					if (not readExact(buffer, rowSize))
+					if (not reader->readFully(buffer, rowSize))
 					{
 						LOG_FAIL("❌ BMPDecoder::decode(): Failed to read pixel data");
 						return{};
 					}
 
 					const uint8* pSrc = buffer;
+					Color* const pDstLine = image[reverse ? (height - 1 - y) : y];
 					const Color* const pDstEnd = (pDstLine + width);
 
 					for (Color* pDst = pDstLine; pDst != pDstEnd; ++pDst)
@@ -458,8 +440,6 @@ namespace s3d
 
 						pSrc += depthBytes;
 					}
-
-					pDstLine += lineStep;
 				}
 
 				break;

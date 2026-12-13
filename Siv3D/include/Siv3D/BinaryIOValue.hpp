@@ -35,4 +35,18 @@ namespace s3d
 			&& (not std::is_null_pointer_v<Type>)
 			&& (not std::ranges::view<std::remove_cv_t<Type>>);
 	}
+
+	namespace detail
+	{
+		template <class Type>
+		concept BinaryWriteSource = Concept::BinaryIOValue<Type> && (not std::is_volatile_v<Type>);
+
+		template <class Type>
+		concept BinaryReadDestination = Concept::BinaryIOValue<Type>
+			&& (not std::is_const_v<Type>) && (not std::is_volatile_v<Type>);
+
+		template <class Type>
+		concept BinaryReadValue = BinaryReadDestination<Type>
+			&& std::default_initializable<Type> && std::move_constructible<Type>;
+	}
 }

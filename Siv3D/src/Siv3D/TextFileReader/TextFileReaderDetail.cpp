@@ -11,7 +11,6 @@
 
 # include "TextFileReaderDetail.hpp"
 # include <Siv3D/BinaryFileReader.hpp>
-# include <Siv3D/FileSystem.hpp>
 # include <Siv3D/Endian.hpp>
 # include <Siv3D/UnicodeConverter.hpp>
 # include <cstring>
@@ -118,26 +117,23 @@ namespace s3d
 
 	bool TextFileReader::TextFileReaderDetail::open(const FilePathView path, const Optional<TextEncoding>& encoding)
 	{
-		if (m_info.isOpen)
-		{
-			close();
-		}
-
-		std::unique_ptr<IReader> tmpReader = std::make_unique<BinaryFileReader>(path);
+		// path may refer to our previous fullPath.
+		auto tmpReader = std::make_unique<BinaryFileReader>(path);
+		close();
 
 		if (not tmpReader->isOpen())
 		{
 			return false;
 		}
 
-		m_reader = std::move(tmpReader);
-
 		m_info =
 		{
-			.fullPath = FileSystem::FullPath(path),
-			.encoding = (encoding ? *encoding : Unicode::GetTextEncoding(*m_reader)),
+			.fullPath = tmpReader->path(),
+			.encoding = (encoding ? *encoding : Unicode::GetTextEncoding(*tmpReader)),
 			.isOpen = true
 		};
+
+		m_reader = std::move(tmpReader);
 
 		if (const int32 bomSize = Unicode::GetBOMSize(m_info.encoding))
 		{
@@ -662,7 +658,7 @@ namespace s3d
 
 	bool TextFileReader::TextFileReaderDetail::readTwoBytes(uint16& c)
 	{
-		return m_reader->read(c);
+		return m_reader->readFully(&c, sizeof(c));
 	}
 
 	bool TextFileReader::TextFileReaderDetail::readLineUTF8(std::string& line)

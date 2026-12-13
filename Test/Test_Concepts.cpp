@@ -38,6 +38,32 @@ namespace
 		|| AcceptsBinaryWrite<MemoryWriter, Type>
 		|| AcceptsBinaryWrite<BinaryFileWriter, Type>;
 
+	template <class Type>
+	concept AcceptsReadValue = requires(IReader& reader) { reader.read<Type>(); }
+		|| requires(const IReader& reader) { reader.lookahead<Type>(); }
+		|| requires(BinaryFileReader& reader) { reader.readExact<Type>(); };
+
+	struct NoDefault
+	{
+		NoDefault() = delete;
+		uint32 x;
+	};
+
+	static_assert(not AcceptsBinaryRead<IReader, const uint32>);
+	static_assert(not AcceptsBinaryRead<MemoryReader, volatile uint32>);
+	static_assert(not AcceptsBinaryRead<MemoryViewReader, const uint8[4]>);
+	static_assert(not AcceptsBinaryRead<BinaryFileReader, const uint32>);
+	static_assert(AcceptsBinaryWrite<IWriter, const uint32>);
+	static_assert(not AcceptsBinaryWrite<IWriter, volatile uint32>);
+	static_assert(not AcceptsBinaryWrite<MemoryWriter, volatile uint32>);
+	static_assert(not AcceptsBinaryWrite<BinaryFileWriter, volatile uint32>);
+	static_assert(AcceptsBinaryRead<IReader, NoDefault>);
+	static_assert(not AcceptsReadValue<NoDefault>);
+	static_assert(not AcceptsReadValue<const uint32>);
+	static_assert(not AcceptsReadValue<volatile uint32>);
+	static_assert(not AcceptsReadValue<uint8[4]>);
+	static_assert(AcceptsReadValue<uint32>);
+
 	static_assert(s3d::Concept::BinaryIOValue<uint32>);
 	static_assert(Concept::BinaryIOValue<StructT>);
 	static_assert(Concept::BinaryIOValue<Byte[4]>);

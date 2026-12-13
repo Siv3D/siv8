@@ -116,6 +116,13 @@ namespace s3d
 		/// @throw Error allowExceptions が Yes で入力を読み込めない、またはパースできない場合
 		bool load(FilePathView path, AllowExceptions allowExceptions = AllowExceptions::No);
 
+		/// @brief 読み込み位置から末尾までの JSON データで現在の値を置き換えます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param allowExceptions 失敗時に例外を投げるか
+		/// @return 成功した場合 true、失敗した場合は値を無効にして false
+		/// @throw Error allowExceptions が Yes で読み込みまたはパースに失敗した場合
+		bool load(IReader& reader, AllowExceptions allowExceptions = AllowExceptions::No);
+
 		/// @brief JSON ファイルを読み込みます。
 		/// @param reader Reader オブジェクト
 		/// @param allowExceptions ロードに失敗した場合に例外を発生させるか
@@ -801,6 +808,14 @@ namespace s3d
 		/// @throw Error allowExceptions が Yes で入力を読み込めない、またはパースできない場合
 		[[nodiscard]]
 		static JSON Load(FilePathView path, AllowExceptions allowExceptions = AllowExceptions::No);
+
+		/// @brief 読み込み位置から末尾までを JSON として読み込みます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param allowExceptions 失敗時に例外を投げるか
+		/// @return 読み込んだ値。失敗した場合は無効な JSON 値
+		/// @throw Error allowExceptions が Yes で読み込みまたはパースに失敗した場合
+		[[nodiscard]]
+		static JSON Load(IReader& reader, AllowExceptions allowExceptions = AllowExceptions::No);
 
 		/// @brief JSON ファイルをロードして JSON オブジェクトを返します。
 		/// @param reader Reader オブジェクト

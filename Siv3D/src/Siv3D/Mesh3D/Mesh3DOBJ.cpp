@@ -698,7 +698,7 @@ namespace s3d
 			return GenerationFailed<bool>("Mesh3D::saveOBJ(): Failed to encode or write the OBJ data");
 		}
 
-		return true;
+		return writer.close();
 	}
 
 	bool Mesh3D::saveOBJ(const FilePathView path, const Material& material) const
@@ -756,7 +756,9 @@ namespace s3d
 			return GenerationFailed<bool>("Mesh3D::saveOBJ(): Failed to encode or write the OBJ data");
 		}
 
-		return true;
+		const bool objClosed = objWriter.close();
+		const bool mtlClosed = mtlWriter.close();
+		return (objClosed && mtlClosed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -846,7 +848,9 @@ namespace s3d
 			{
 				return GenerationFailed<bool>("Mesh3DAssembly::saveOBJ(): Failed to open or write OBJ / MTL files");
 			}
-			return true;
+			const bool objClosed = objWriter.close();
+			const bool mtlClosed = mtlWriter.close();
+			return (objClosed && mtlClosed);
 		}
 		catch (const std::bad_alloc&)
 		{

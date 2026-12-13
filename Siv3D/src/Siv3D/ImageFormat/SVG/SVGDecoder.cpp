@@ -81,10 +81,14 @@ namespace s3d
 
 	Optional<ImageInfo> SVGDecoder::getImageInfo(const IReader& reader, const FilePathView) const
 	{
-		std::string source(reader.size(), '\0');
+		const int64 remaining = (reader.size() - reader.getPos());
+		if (remaining <= 0)
+		{
+			return none;
+		}
 
-		if (reader.lookahead(source.data(), source.size())
-			!= static_cast<int64>(source.size()))
+		std::string source(static_cast<size_t>(remaining), '\0');
+		if (not reader.lookaheadFully(source.data(), remaining))
 		{
 			LOG_FAIL("❌ SVGDecoder::getImageInfo(): Failed to read the source");
 			return none;
@@ -119,22 +123,8 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("SVGDecoder::decode()");
 
-		if (not reader)
-		{
-			return{};
-		}
+		const SVG svg{ std::move(reader) };
 
-		std::string source(reader->size(), '\0');
-
-		if (reader->read(source.data(), source.size())
-			!= static_cast<int64>(source.size()))
-		{
-			LOG_FAIL("❌ SVGDecoder::decode(): Failed to read the source");
-			return{};
-		}
-
-		const SVG svg = SVG::Parse(source);
-		
 		if (not svg)
 		{
 			LOG_FAIL("❌ SVGDecoder::decode(): Failed to parse the SVG document");

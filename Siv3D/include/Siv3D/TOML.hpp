@@ -475,6 +475,12 @@ namespace s3d
 		[[nodiscard]]
 		static TOML Load(const FilePathView path);
 
+		/// @brief 読み込み位置から末尾までを UTF-8 の TOML として読み込みます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @return 読み込んだ値。失敗した場合は無効な TOML 値
+		[[nodiscard]]
+		static TOML Load(IReader& reader);
+
 		/// @brief Reader から UTF-8 の TOML をロードします。
 		/// @param reader Reader
 		/// @return ロードとパースに成功した場合は TOML, それ以外の場合は無効な TOML 値
@@ -500,6 +506,12 @@ namespace s3d
 		/// @return ロードとパースに成功した場合は TOML, それ以外の場合はエラー理由の配列
 		[[nodiscard]]
 		static Result<TOML, Array<TOMLParseErrorReason>> LoadResult(const FilePathView path);
+
+		/// @brief 読み込み位置から末尾までを UTF-8 の TOML として読み込みます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @return 成功した場合は TOML データ、失敗した場合はエラー情報の配列
+		[[nodiscard]]
+		static Result<TOML, Array<TOMLParseErrorReason>> LoadResult(IReader& reader);
 
 		/// @brief Reader から UTF-8 の TOML をロードし、結果またはエラー理由を返します。
 		/// @param reader Reader

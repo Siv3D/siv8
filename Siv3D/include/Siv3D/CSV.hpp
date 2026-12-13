@@ -391,6 +391,13 @@ namespace s3d
 		[[nodiscard]]
 		static CSV Load(FilePathView path, const CSVReadOptions& options = {});
 
+		/// @brief 読み込み位置から末尾までを CSV として読み込みます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param options 読み込みオプション
+		/// @return 読み込んだ値。失敗した場合は無効な CSV 値
+		[[nodiscard]]
+		static CSV Load(IReader& reader, const CSVReadOptions& options = {});
+
 		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
 		/// @param reader Reader
 		/// @param options 読み込みオプション | Read options
@@ -419,6 +426,13 @@ namespace s3d
 		[[nodiscard]]
 		static Result<CSV, Array<CSVParseErrorReason>> LoadResult(FilePathView path, const CSVReadOptions& options = {});
 
+		/// @brief 読み込み位置から末尾までを CSV として読み込みます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param options 読み込みオプション
+		/// @return 成功した場合は CSV データ、失敗した場合はエラー情報の配列
+		[[nodiscard]]
+		static Result<CSV, Array<CSVParseErrorReason>> LoadResult(IReader& reader, const CSVReadOptions& options = {});
+
 		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
 		/// @param reader Reader
 		/// @param options 読み込みオプション | Read options
@@ -445,6 +459,12 @@ namespace s3d
 		/// @param options 読み込みオプション | Read options
 		/// @return 読み込みに成功した場合 true, それ以外の場合は false | True if loading succeeded, otherwise false
 		bool load(FilePathView path, const CSVReadOptions& options = {});
+
+		/// @brief 読み込み位置から末尾までの CSV データで現在の値を置き換えます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param options 読み込みオプション
+		/// @return 成功した場合 true、失敗した場合は値を無効にして false
+		bool load(IReader& reader, const CSVReadOptions& options = {});
 
 		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
 		/// @param reader Reader

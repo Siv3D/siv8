@@ -536,6 +536,13 @@ namespace s3d
 		[[nodiscard]]
 		static INI Load(FilePathView path, const INIReadOptions& options = {});
 
+		/// @brief 読み込み位置から末尾までを INI として読み込みます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param options 読み込みオプション
+		/// @return 読み込んだ値。失敗した場合は無効な INI 値
+		[[nodiscard]]
+		static INI Load(IReader& reader, const INIReadOptions& options = {});
+
 		/// @brief INI 形式のデータを Reader からロードします。 | Loads INI data from a reader.
 		/// @param reader Reader
 		/// @param options 読み込みオプション | Read options
@@ -567,6 +574,13 @@ namespace s3d
 		[[nodiscard]]
 		static Result<INI, Array<INIParseErrorReason>> LoadResult(FilePathView path, const INIReadOptions& options = {});
 
+		/// @brief 読み込み位置から末尾までを INI として読み込みます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param options 読み込みオプション
+		/// @return 成功した場合は INI データ、失敗した場合はエラー情報の配列
+		[[nodiscard]]
+		static Result<INI, Array<INIParseErrorReason>> LoadResult(IReader& reader, const INIReadOptions& options = {});
+
 		/// @brief INI 形式のデータを Reader からロードし、結果またはエラー情報を返します。 | Loads INI data from a reader and returns either the result or error information.
 		/// @param reader Reader
 		/// @param options 読み込みオプション | Read options
@@ -595,6 +609,12 @@ namespace s3d
 		/// @return ロードに成功した場合 true, それ以外の場合は false | True if loading succeeded, otherwise false
 		/// @remark 失敗した場合、現在のデータは消去され、無効な INI データになります。 | On failure, the current data is cleared and becomes invalid INI data.
 		bool load(FilePathView path, const INIReadOptions& options = {});
+
+		/// @brief 読み込み位置から末尾までの INI データで現在の値を置き換えます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param options 読み込みオプション
+		/// @return 成功した場合 true、失敗した場合は値を無効にして false
+		bool load(IReader& reader, const INIReadOptions& options = {});
 
 		/// @brief INI 形式のデータを Reader からロードし、現在のデータを置き換えます。 | Loads INI data from a reader and replaces the current data.
 		/// @param reader Reader

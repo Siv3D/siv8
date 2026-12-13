@@ -65,7 +65,7 @@ namespace s3d
 		TextFileReader(const TextFileReader& other) = delete;
 
 		/// @brief ムーブコンストラクタ
-		/// @param other ムーブする TextFileReader
+		/// @param other ムーブする TextFileReader。移動後は閉じた状態になり、再び open() できます。
 		TextFileReader(TextFileReader&& other) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -86,7 +86,7 @@ namespace s3d
 		TextFileReader& operator =(const TextFileReader& other) = delete;
 
 		/// @brief ムーブ代入演算子
-		/// @param other ムーブする TextFileReader
+		/// @param other ムーブする TextFileReader。移動後は閉じた状態になり、再び open() できます。
 		/// @return *this
 		TextFileReader& operator =(TextFileReader&& other) noexcept;
 

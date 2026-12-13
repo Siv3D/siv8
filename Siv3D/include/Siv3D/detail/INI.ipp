@@ -160,13 +160,15 @@ namespace s3d
 	template <ReaderObject Reader>
 	INI INI::Load(Reader&& reader, const INIReadOptions& options)
 	{
-		return Load(std::make_unique<Reader>(std::move(reader)), options);
+		Reader owned(std::move(reader));
+		return Load(owned, options);
 	}
 
 	template <ReaderObject Reader>
 	Result<INI, Array<INIParseErrorReason>> INI::LoadResult(Reader&& reader, const INIReadOptions& options)
 	{
-		return LoadResult(std::make_unique<Reader>(std::move(reader)), options);
+		Reader owned(std::move(reader));
+		return LoadResult(owned, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -178,6 +180,7 @@ namespace s3d
 	template <ReaderObject Reader>
 	bool INI::load(Reader&& reader, const INIReadOptions& options)
 	{
-		return load(std::make_unique<Reader>(std::move(reader)), options);
+		Reader owned(std::move(reader));
+		return load(owned, options);
 	}
 }

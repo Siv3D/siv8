@@ -132,6 +132,27 @@ TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 	fault.arm(utf8Path.c_str(), 4);
 	CHECK_FALSE(Compression::CompressToFile(Blob{}, path));
 	CHECK(fault.hits() == 1);
+
+	const Image image{ 4, 4, Palette::White };
+	const auto checkImage = [&](const IImageEncoder& encoder)
+	{
+		CAPTURE(encoder.name());
+		REQUIRE(encoder.save(image, path));
+		fault.arm(utf8Path.c_str(), 4);
+		CHECK_FALSE(encoder.save(image, path));
+		CHECK(fault.hits() == 1);
+	};
+	checkImage(BMPEncoder{});
+	checkImage(TGAEncoder{});
+	checkImage(PNGEncoder{});
+	checkImage(JPEGEncoder{});
+	checkImage(BCnEncoder{});
+
+	const Wave wave{ 4, Arg::sampleRate = 44100 };
+	REQUIRE(WAVEncoder{}.save(wave, path));
+	fault.arm(utf8Path.c_str(), 4);
+	CHECK_FALSE(WAVEncoder{}.save(wave, path));
+	CHECK(fault.hits() == 1);
 }
 
 # endif

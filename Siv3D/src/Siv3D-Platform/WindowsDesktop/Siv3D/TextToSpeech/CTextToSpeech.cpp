@@ -10,12 +10,11 @@
 //-----------------------------------------------
 
 # include "CTextToSpeech.hpp"
-# include <Siv3D/FormatLiteral.hpp>
+# include <Siv3D/AudioFormat/WAVDecoder.hpp>
+# include <Siv3D/MemoryViewReader.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/Wave.hpp>
 # include <Siv3D/EngineLog.hpp>
-
-#include <Siv3D/BinaryFileWriter.hpp>
 
 namespace s3d
 {
@@ -155,17 +154,16 @@ namespace s3d
 			DataReader reader{ input };
 
 			const uint32 size = static_cast<uint32>(size64);
-			reader.LoadAsync(size).get();
+			if (reader.LoadAsync(size).get() != size)
+			{
+				LOG_FAIL("Incomplete speech stream.");
+				return false;
+			}
 
-			Array<uint8> bytes(size);
-			reader.ReadBytes(winrt::array_view<uint8>(bytes.data(), static_cast<uint32>(bytes.size())));
-
-			BinaryFileWriter writer{ U"test.wav" };
-			writer.write(bytes.data(), bytes.size());
-
-			LOG_DEBUG(fmt::format("Read {} bytes from speech stream.", bytes.size()));
-
-			return(false);// decodeWavBytesToWave(bytes, wave);
+			auto bytes = std::make_unique_for_overwrite<uint8[]>(size);
+			reader.ReadBytes(winrt::array_view<uint8>(bytes.get(), size));
+			wave = WAVDecoder{}.decode(std::make_unique<MemoryViewReader>(bytes.get(), size));
+			return static_cast<bool>(wave);
 		}
 		catch (const winrt::hresult_error& e)
 		{

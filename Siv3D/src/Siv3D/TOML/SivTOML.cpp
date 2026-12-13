@@ -13,7 +13,6 @@
 # include <Siv3D/Demangle.hpp>
 # include <Siv3D/Error.hpp>
 # include <Siv3D/FormatLiteral.hpp>
-# include <Siv3D/TextEncoding.hpp>
 # include <Siv3D/BinaryFileReader.hpp>
 
 namespace s3d
@@ -90,39 +89,27 @@ namespace s3d
 		[[nodiscard]]
 		static bool ReadTextFile(IReader& reader, std::string& content)
 		{
-			content.clear();
-
 			if (not reader.isOpen())
 			{
 				return false;
 			}
 
-			const TextEncoding encoding = Unicode::GetTextEncoding(reader);
-			if ((encoding != TextEncoding::UTF8_NO_BOM) && (encoding != TextEncoding::UTF8_WITH_BOM))
+			const int64 size = reader.size();
+			const int64 pos = reader.getPos();
+			if ((pos < 0) || (size < pos))
 			{
 				return false;
 			}
 
-			const int64 start = Unicode::GetBOMSize(encoding);
-			const int64 size = (reader.size() - start);
-			if (size < 0)
+			const int64 remaining = (size - pos);
+			content.resize(static_cast<size_t>(remaining));
+			if (not reader.readFully(content.data(), remaining))
 			{
 				return false;
 			}
 
-			content.resize(static_cast<size_t>(size));
-			if (size == 0)
-			{
-				return true;
-			}
-
-			if (size != reader.read(content.data(), start, size))
-			{
-				content.clear();
-				return false;
-			}
-
-			return true;
+			// toml11 consumes an optional UTF-8 BOM at the start of the supplied text.
+			return (not content.starts_with("\xFF\xFE") && not content.starts_with("\xFE\xFF"));
 		}
 
 		[[noreturn]]
@@ -569,6 +556,17 @@ namespace s3d
 		return Parse(std::move(content), path);
 	}
 
+	TOML TOML::Load(IReader& reader)
+	{
+		std::string content;
+		if (not ReadTextFile(reader, content))
+		{
+			return{};
+		}
+
+		return Parse(std::move(content));
+	}
+
 	TOML TOML::Load(std::unique_ptr<IReader> reader)
 	{
 		if (not reader)
@@ -602,6 +600,17 @@ namespace s3d
 		}
 		
 		return ParseResult(std::move(content), path);
+	}
+
+	Result<TOML, Array<TOMLParseErrorReason>> TOML::LoadResult(IReader& reader)
+	{
+		std::string content;
+		if (not ReadTextFile(reader, content))
+		{
+			return Err{ Array<TOMLParseErrorReason>{ TOMLParseErrorReason{ U"Failed to read the file.", {}, U"Check if the file is a valid UTF-8 text file." } } };
+		}
+
+		return ParseResult(std::move(content));
 	}
 
 	Result<TOML, Array<TOMLParseErrorReason>> TOML::LoadResult(std::unique_ptr<IReader> reader)

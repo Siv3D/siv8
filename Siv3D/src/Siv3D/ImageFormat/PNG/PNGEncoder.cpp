@@ -169,7 +169,9 @@ namespace s3d
 			return false;
 		}
 
-		return encode(image, writer, filter);
+		const bool encoded = encode(image, writer, filter);
+		const bool closed = writer.close();
+		return (encoded && closed);
 	}
 
 	bool PNGEncoder::save(const Grid<uint16>& image, const FilePathView path, const PNGFilter filter) const
@@ -187,7 +189,9 @@ namespace s3d
 			return false;
 		}
 
-		return encode(image, writer, filter);
+		const bool encoded = encode(image, writer, filter);
+		const bool closed = writer.close();
+		return (encoded && closed);
 	}
 
 	////////////////////////////////////////////////////////////////

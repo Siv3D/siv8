@@ -112,10 +112,10 @@ TEST_CASE("MemoryMappedFile")
 		BinaryFileReader reader{ Test::OutputPath(U"mmf/text.txt") };
 		std::string buffer(100, '\0');
 		
-		reader.read(buffer.data(), 100);
+		REQUIRE(reader.read(buffer.data(), 100) == 100);
 		CHECK(buffer == testData.substr(0, 100));
 		
-		reader.read(buffer.data(), 100);
+		REQUIRE(reader.read(buffer.data(), 100) == 100);
 		CHECK(buffer == std::string(100, '-'));
 	}
 

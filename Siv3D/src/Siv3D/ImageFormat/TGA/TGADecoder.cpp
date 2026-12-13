@@ -77,7 +77,7 @@ namespace s3d
 	{
 		TGAHeader header;
 
-		if (not reader.lookahead(header))
+		if (not reader.lookaheadFully(&header, sizeof(header)))
 		{
 			LOG_FAIL("❌ TGADecoder::getImageInfo(): Failed to load the header");
 			return{};
@@ -124,39 +124,50 @@ namespace s3d
 
 		TGAHeader header;
 			
-		if (not reader->read(header))
+		if (not reader->readFully(&header, sizeof(header)))
 		{
 			return{};
 		}
 
-		if ((header.bpp != 24)
-			&& (header.bpp != 32))
+		if ((header.imageType != 2) || header.cmapType
+			|| ((header.bpp != 24) && (header.bpp != 32))
+			|| not InRange<int32>(header.width, 1, Image::MaxWidth)
+			|| not InRange<int32>(header.height, 1, Image::MaxHeight))
 		{
 			return{};
 		}
 
 		if (header.descLen)
 		{
-			reader->setPos(reader->getPos() + header.descLen);
+			const int64 pos = reader->getPos();
+
+			if ((reader->skip(header.descLen) - pos) != header.descLen)
+			{
+				return{};
+			}
 		}
 
 		const int32 width		= header.width;
 		const int32 height		= header.height;
 		const int32 pixelSize	= (header.bpp / 8);
-		const int32 data_bytes	= width * height * pixelSize;
+		const int64 dataBytes	= (static_cast<int64>(width) * height * pixelSize);
 		const bool reversed		= !(header.attrib & 0x20);
 
 		std::unique_ptr<uint8[]> readPixels;
 		try
 		{
-			readPixels = std::make_unique<uint8[]>(data_bytes);
+			readPixels = std::make_unique_for_overwrite<uint8[]>(dataBytes);
 		}
 		catch (const std::bad_alloc&)
 		{
 			return{};
 		}
 
-		reader->read(readPixels.get(), data_bytes);
+		if (not reader->readFully(readPixels.get(), dataBytes))
+		{
+			LOG_FAIL("TGADecoder::decode(): Failed to read pixel data");
+			return{};
+		}
 
 		Image image{ Size{ width, height }, Color{ 255 } };
 
@@ -164,13 +175,11 @@ namespace s3d
 		{
 		case 24:
 			{
-				Color* pLine = image[reversed ? height - 1 : 0];
 				const uint8* pSrc = &readPixels[0];
-				int32 step = reversed ? -width : width;
 
 				for (int32 y = 0; y < height; ++y)
 				{
-					Color* pDst = pLine;
+					Color* pDst = image[reversed ? (height - 1 - y) : y];
 
 					for (int32 x = 0; x < width; ++x)
 					{
@@ -178,21 +187,17 @@ namespace s3d
 						pSrc += 3;
 						++pDst;
 					}
-
-					pLine += step;
 				}
 
 				break;
 			}
 		case 32:
 			{
-				Color* pLine = image[reversed ? height - 1 : 0];
 				const uint8* pSrc = &readPixels[0];
-				int32 step = reversed ? -width : width;
 
 				for (int32 y = 0; y < height; ++y)
 				{
-					Color* pDst = pLine;
+					Color* pDst = image[reversed ? (height - 1 - y) : y];
 
 					for (int32 x = 0; x < width; ++x)
 					{
@@ -200,8 +205,6 @@ namespace s3d
 						pSrc += 4;
 						++pDst;
 					}
-
-					pLine += step;
 				}
 
 				break;

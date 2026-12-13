@@ -60,7 +60,7 @@ TEST_CASE("BinaryFileReader")
 
 			for (uint32 i = 0; i < (FileSize / sizeof(uint32)); ++i)
 			{
-				writer.write(i);
+				REQUIRE(writer.write(i));
 			}
 		}
 	}

@@ -171,6 +171,7 @@ namespace s3d
 		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。 | The byte count; if nonpositive, does nothing without checking the other arguments.
 		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。 | The actual byte count; 0 if size is nonpositive or the start position is at or beyond the end.
 		/// @throws Error size が正で dst が nullptr の場合。読み込み位置は変わりません。 | If size is positive and dst is nullptr; the read position is unchanged.
+		[[nodiscard]]
 		int64 read(void* dst, int64 size) override;
 
 		/// @brief データを読み込み、その分読み込み位置を前進させます。 | Reads the data and advances the read position.
@@ -180,14 +181,10 @@ namespace s3d
 		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。 | The actual byte count; 0 if size is nonpositive or the start position is at or beyond the end.
 		/// @remark 1 バイト以上読み込んだ場合、読み込み位置を pos + 読み込んだサイズに変更します。それ以外は変更しません。 | If any bytes are read, sets the read position to pos plus the bytes read; otherwise leaves it unchanged.
 		/// @throws Error size が正で、dst が nullptr または pos が負の場合。読み込み位置は変わりません。 | If size is positive and either dst is nullptr or pos is negative; the read position is unchanged.
+		[[nodiscard]]
 		int64 read(void* dst, int64 pos, int64 size) override;
 
-		/// @brief データを読み込み、その分読み込み位置を前進させます。
-		/// @param dst 読み込んだデータの格納先
-		/// @return sizeof(dst) バイト読み込んだ場合 true, それ以外の場合は false
-		/// @remark データが不足する場合も、読み込めたバイト数だけ dst の先頭を更新し、読み込み位置を進めます。
-		/// @see @ref binary_read_values "読み込める値の型"
-		bool read(Concept::BinaryIOValue auto& dst);
+		using IReader::read;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -200,6 +197,7 @@ namespace s3d
 		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。 | The byte count; if nonpositive, does nothing without checking the other arguments.
 		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。 | The actual byte count; 0 if size is nonpositive or the start position is at or beyond the end.
 		/// @throws Error size が正で dst が nullptr の場合 | If size is positive and dst is nullptr
+		[[nodiscard]]
 		int64 lookahead(void* dst, int64 size) const override;
 
 		/// @brief 現在の読み込み位置は変更せずに、データを読み込みます。 | Reads the data without changing the current read position.
@@ -208,14 +206,10 @@ namespace s3d
 		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。 | The byte count; if nonpositive, does nothing without checking the other arguments.
 		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。 | The actual byte count; 0 if size is nonpositive or the start position is at or beyond the end.
 		/// @throws Error size が正で、dst が nullptr または pos が負の場合 | If size is positive and either dst is nullptr or pos is negative
+		[[nodiscard]]
 		int64 lookahead(void* dst, int64 pos, int64 size) const override;
 
-		/// @brief 現在の読み込み位置から、読み込み位置を前進させずにデータを読み込みます。
-		/// @param dst 読み込んだデータの格納先
-		/// @return sizeof(dst) バイト読み込んだ場合 true, それ以外の場合は false
-		/// @remark データが不足する場合も、読み込めたバイト数だけ dst の先頭を更新します。
-		/// @see @ref binary_read_values "読み込める値の型"
-		bool lookahead(Concept::BinaryIOValue auto& dst) const;
+		using IReader::lookahead;
 
 	private:
 

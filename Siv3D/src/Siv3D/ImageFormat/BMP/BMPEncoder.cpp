@@ -11,6 +11,7 @@
 
 # include <Siv3D/ImageFormat/BMPEncoder.hpp>
 # include <Siv3D/BinaryFileWriter.hpp>
+# include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include "BMPHeader.hpp"
 
@@ -71,7 +72,9 @@ namespace s3d
 			return false;
 		}
 
-		return encode(image, writer);
+		const bool encoded = encode(image, writer);
+		const bool closed = writer.close();
+		return (encoded && closed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -82,7 +85,7 @@ namespace s3d
 
 	bool BMPEncoder::encode(const Image& image, IWriter& writer) const
 	{
-		if (not writer.isOpen())
+		if ((not image) || (not writer.isOpen()))
 		{
 			return false;
 		}
@@ -103,14 +106,15 @@ namespace s3d
 			return false;
 		}
 
-		writer.write(header);
-
-		const Color* pSrcLine = image[height - 1];
+		if (not writer.write(header))
+		{
+			return false;
+		}
 
 		for (int32 y = 0; y < height; ++y)
 		{
 			uint8* pDst = line.get();
-			const Color* pSrc = pSrcLine;
+			const Color* pSrc = image[height - 1 - y];
 
 			for (int32 x = 0; x < width; ++x)
 			{
@@ -120,8 +124,10 @@ namespace s3d
 				++pSrc;
 			}
 
-			writer.write(line.get(), stride_bytes);
-			pSrcLine -= width;
+			if (writer.write(line.get(), stride_bytes) != static_cast<int64>(stride_bytes))
+			{
+				return false;
+			}
 		}
 
 		return true;
@@ -129,47 +135,14 @@ namespace s3d
 
 	Blob BMPEncoder::encode(const Image& image) const
 	{
-		const int32 width			= image.width();
-		const int32 height			= image.height();
-		const uint32 stride_bytes	= (width * 3) + (width % 4);
-		const uint32 size_bytes		= (stride_bytes * height);
-		const BMPHeader header		= BMPHeader::Make(width, height, size_bytes);
-	
-		std::unique_ptr<uint8[]> line;
-		try
-		{
-			line = std::make_unique<uint8[]>(stride_bytes);
-		}
-		catch (const std::bad_alloc&)
+		const size_t rowBytes = ((image.width() * 3) + (image.width() % 4));
+		MemoryWriter writer{ Arg::reserve = (sizeof(BMPHeader) + rowBytes * image.height()) };
+
+		if (not encode(image, writer))
 		{
 			return{};
 		}
 
-		Blob blob{ static_cast<uint32>(sizeof(BMPHeader) + size_bytes) };
-
-		std::memcpy(blob.data(), &header, sizeof(header));
-
-		const Color* pSrcLine = image[height - 1];
-		Byte* pDstLine = (blob.data() + sizeof(header));
-
-		for (int32 y = 0; y < height; ++y)
-		{
-			uint8* pDst = line.get();
-			const Color* pSrc = pSrcLine;
-
-			for (int32 x = 0; x < width; ++x)
-			{
-				*pDst++ = pSrc->b;
-				*pDst++ = pSrc->g;
-				*pDst++ = pSrc->r;
-				++pSrc;
-			}
-
-			std::memcpy(pDstLine, line.get(), stride_bytes);
-			pDstLine += stride_bytes;
-			pSrcLine -= width;
-		}
-
-		return blob;
+		return writer.extractBlob();
 	}
 }

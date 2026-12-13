@@ -11,12 +11,24 @@
 
 # include "TextFileWriterDetail.hpp"
 # include <Siv3D/Endian.hpp>
+# include <Siv3D/EngineLog.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/UnicodeConverter.hpp>
 
 namespace s3d
 {
+	namespace
+	{
+		static void WriteText(BinaryFileWriter& writer, const void* data, const int64 size)
+		{
+			if (writer.write(data, size) != size)
+			{
+				LOG_FAIL("TextFileWriter: Incomplete write");
+			}
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	(destructor)
@@ -57,28 +69,35 @@ namespace s3d
 			return true;
 		}
 
+		bool written = true;
+
 		switch (m_encoding)
 		{
 		case TextEncoding::UTF8_WITH_BOM:
 			{
-				m_binaryWriter.write(BOM_UTF8);
+				written = m_binaryWriter.write(BOM_UTF8);
 				break;
 			}
 		case TextEncoding::UTF16LE:
 			{
-				m_binaryWriter.write(BOM_UTF16LE);
+				written = m_binaryWriter.write(BOM_UTF16LE);
 				break;
 			}
 		case TextEncoding::UTF16BE:
 			{
-				m_binaryWriter.write(BOM_UTF16BE);
+				written = m_binaryWriter.write(BOM_UTF16BE);
 				break;
 			}
 		default:
 			break;
 		}
 
-		return true;
+		if (not written)
+		{
+			close();
+		}
+
+		return written;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -174,7 +193,7 @@ namespace s3d
 					}
 				}
 
-				m_binaryWriter.write(buffer.data(), buffer.size_bytes());
+				WriteText(m_binaryWriter, buffer.data(), buffer.size_bytes());
 
 				break;
 			}
@@ -209,7 +228,7 @@ namespace s3d
 					}
 				}
 
-				m_binaryWriter.write(buffer.data(), buffer.size_bytes());
+				WriteText(m_binaryWriter, buffer.data(), buffer.size_bytes());
 
 				break;
 			}
@@ -228,18 +247,18 @@ namespace s3d
 		{
 		case TextEncoding::UTF16LE:
 			{
-				m_binaryWriter.write(u"\r\n", 4);
+				WriteText(m_binaryWriter, u"\r\n", 4);
 				break;
 			}
 		case TextEncoding::UTF16BE:
 			{
 				const uint8 newLine[] = { 0x00, 0x0D, 0x00, 0x0A };
-				m_binaryWriter.write(newLine);
+				WriteText(m_binaryWriter, newLine, sizeof(newLine));
 				break;
 			}
 		default:
 			{
-				m_binaryWriter.write("\r\n", 2);
+				WriteText(m_binaryWriter, "\r\n", 2);
 				break;
 			}
 		}
@@ -287,7 +306,7 @@ namespace s3d
 					}
 				}
 
-				m_binaryWriter.write(buffer.data(), buffer.size_bytes());
+				WriteText(m_binaryWriter, buffer.data(), buffer.size_bytes());
 
 				break;
 			}
@@ -312,7 +331,7 @@ namespace s3d
 					buffer.push_back(ch);
 				}
 
-				m_binaryWriter.write(buffer.data(), buffer.size_bytes());
+				WriteText(m_binaryWriter, buffer.data(), buffer.size_bytes());
 
 				break;
 			}
