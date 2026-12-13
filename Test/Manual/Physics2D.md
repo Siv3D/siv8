@@ -25,7 +25,7 @@ shapes and drawing coordinates share the same scale without a camera transform.
 6. Press **J** to add a pendulum. Press **Space** to start the motor and again
    to let the pendulum coast. Press **V** to reverse the target speed, then
    **Space** to restart the motor. Press **J** again to release the ball.
-7. Hold **Shift** and drag a blue object with the left mouse button. Grab
+7. Hold **Shift** and drag a spawned object with the left mouse button. Grab
    the head of a hammer, then its handle. Right-click while still holding it.
 8. Repeat with `frequency = 120` and `.workerCount = 4` in the world settings.
 
@@ -33,19 +33,20 @@ shapes and drawing coordinates share the same scale without a camera transform.
 
 - The player falls through only the upper platform and lands on the lower one,
   even after going to sleep. Strong impacts briefly draw an expanding ring.
-- A blue ball appears under the cursor. A white outline marks the first part
+- A ball appears under the cursor. Its color follows its body ID as the array
+  grows or shrinks. A white outline marks the first part
   of the newest object. A dark blue radius shows the selected ball rolling.
   Balls, frames and hammers collide with one another and both platforms. They pass through the player.
-- The hammer's rounded head and capsule handle rotate together. Selecting
-  the handle moves the outline off the head and highlights the handle's
-  center line. One hammer adds one body to the count.
+- The hammer's rounded head and capsule handle share a color and rotate together.
+  Selecting the handle changes the displayed part ID, moves the outline off the
+  head and highlights the handle's center line. One hammer adds one body to the count.
 - A rotating frame has a transparent hole with a continuous outline around it.
   There are no diagonal lines across the corners. A ball placed in the hole
   rests on its lower inside edge.
 - When an object falls off the screen, the body count decreases. Its outline disappears
   even though the program keeps the selected ID. Right-click returns the count to
   three. Changing the update rate keeps the fall duration approximately the same.
-- The cursor previews a straight downward sweep of a blue ball through the
+- The cursor previews a straight downward sweep of a ball through the
   current scene. It turns red when already overlapping a solid. The outline
   marks the ball center at the first hit, ignoring the orange player.
 - The moving platform stops when **M** is toggled off. The lower conveyor
@@ -103,11 +104,10 @@ void Main()
         Array<Array<Vec2>>{ { { -40, -40 }, { -40, 40 }, { 40, 40 }, { 40, -40 } } }
     });
     if (!hollow) { throw Error{ hollow.error().message() }; }
-    const P2ShapeDef solid{ .filter = { .category = 4, .mask = (1 | 4) }, .events = P2Event::Hit };
-    auto head = solid;
-    head.density = 3.0;
+    constexpr P2ShapeDef solid{ .filter = { .category = 4, .mask = (1 | 4) }, .events = P2Event::Hit };
+    constexpr auto ball = solid.withSurface({ .restitution = 0.55 });
     const Array<P2BodyPart> hammer{
-        { RoundRect{ -50, -60, 100, 32, 6 }, head },
+        { RoundRect{ -50, -60, 100, 32, 6 }, solid.withDensity(3) },
         { P2Capsule{ Line{ 0, -20, 0, 45 }, 8 }, solid }
     };
     Array<P2Body> objects;
@@ -199,10 +199,7 @@ void Main()
         }
         else if (MouseL.down())
         {
-            objects << world.createDynamicCircle(probe,
-                { .surface = { .restitution = 0.55 },
-                  .filter = { .category = 4, .mask = (1 | 4) },
-                  .events = P2Event::Hit });
+            objects << world.createDynamicCircle(probe, ball);
             selected = objects.back().shape().id();
         }
         if (MouseR.down()) { objects.clear(); }
@@ -242,8 +239,9 @@ void Main()
             Line{ pivot.getAnchorA(), bob->getPos() }.draw(3.5, Palette::Skyblue);
             pivot.draw(3.25, pivot.isMotorEnabled() ? Palette::Gold : Palette::White);
         }
-        for (const auto& body : objects) { body.draw(Palette::Skyblue); }
-        if (const auto part = world.findShape(selected))
+        for (const auto& body : objects) { body.draw(HSV{ Hash(body.id()) % 360, 0.5, 1.0 }); }
+        const auto part = world.findShape(selected);
+        if (part)
         {
             part->drawWireframe(2.5, Palette::White, Palette::Navy);
             if (part->getType() == P2ShapeType::Capsule)
@@ -283,6 +281,7 @@ void Main()
         font(U"M to move    C for conveyor    T to teleport    D for debug    Right click to clear").draw(20, 42);
         font(U"J pendulum    Space motor    V reverse    Shift+drag    Bodies  ", world.numBodies(),
              U"    Joints  ", world.numJoints()).draw(20, 69);
+        if (part) { font(U"Selected part  ", selected).draw(20, 96); }
     }
 }
 ```

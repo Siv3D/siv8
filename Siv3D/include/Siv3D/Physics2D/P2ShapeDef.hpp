@@ -53,6 +53,8 @@ namespace s3d
 	};
 
 	/// @brief 部品の表面の性質
+	/// @remark 例として `constexpr P2Surface rubber{ .friction = 0.8, .restitution = 0.6 };` を作ると、
+	/// 作成時の `{ .surface = rubber }` と作成後の `shape.setSurface(rubber)` の両方に使えます。
 	struct P2Surface
 	{
 		/// @brief 摩擦係数（0 以上）
@@ -72,6 +74,9 @@ namespace s3d
 	};
 
 	/// @brief 部品の生成設定
+	/// @remark 同じ設定を複数の物体の作成や部品の追加に使えます。
+	/// 例えば `constexpr P2ShapeDef solid{ .density = 2, .surface = { .friction = 0.8 } };` を用意し、
+	/// `world.createDynamicCircle({ 400, 100 }, 20, solid)` のように渡します。
 	struct P2ShapeDef
 	{
 		/// @brief 密度（kg/m²、0 以上）。省略時は固体で 1、センサー・線分・折れ線で 0 です。
@@ -100,5 +105,19 @@ namespace s3d
 
 		/// @brief 衝突候補の絞り込みに `P2World::setCustomFilter()` で登録した関数を使います。
 		bool enableCustomFiltering = false;
+
+		/// @brief 密度だけを変更した生成設定を返します。
+		/// @param newDensity 密度（kg/m²、0 以上）。`none` で部品の種類に応じた既定値に戻します。
+		/// @return 表面の性質や衝突条件などを引き継いだ設定
+		[[nodiscard]]
+		constexpr P2ShapeDef withDensity(Optional<double> newDensity) const noexcept;
+
+		/// @brief 表面の性質だけを差し替えた生成設定を返します。
+		/// @param newSurface 新しい表面の性質。省略した項目には P2Surface の既定値を使います。
+		/// @return 密度や衝突条件などを引き継いだ設定
+		[[nodiscard]]
+		constexpr P2ShapeDef withSurface(const P2Surface& newSurface) const noexcept;
 	};
 }
+
+# include "detail/P2ShapeDef.ipp"

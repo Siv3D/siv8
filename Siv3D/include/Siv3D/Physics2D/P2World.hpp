@@ -18,6 +18,8 @@
 # include "P2Joint.hpp"
 # include "P2Query.hpp"
 # include "P2StepClock.hpp"
+# include "../Concepts.hpp"
+# include <concepts>
 # include <functional>
 # include <initializer_list>
 # include <span>
@@ -75,6 +77,21 @@ namespace s3d
 		/// @throws Error 設定が範囲外、またはワールドを作成できない場合
 		[[nodiscard]]
 		explicit P2World(const P2WorldSettings& settings = {});
+
+		/// @brief 重力加速度を指定して物理ワールドを作成します。
+		/// @param gravity 重力加速度（cm/s²）。例えば `{ 200, 0 }` は右向きです。
+		/// @remark ほかの設定には P2WorldSettings の既定値を使います。
+		/// @throws Error ワールドを作成できない場合
+		template <std::same_as<Vec2> Gravity = Vec2>
+		[[nodiscard]]
+		explicit P2World(Gravity gravity);
+
+		/// @brief 鉛直方向の重力を指定して物理ワールドを作成します。
+		/// @param gravityY 重力加速度の Y 成分（cm/s²）。正で下向き、負で上向き、0 で無重力です。
+		/// @remark X 成分は 0 です。ほかの設定には P2WorldSettings の既定値を使います。
+		/// @throws Error ワールドを作成できない場合
+		[[nodiscard]]
+		explicit P2World(Concept::Arithmetic auto gravityY);
 
 		/// @brief ワールドはコピーできません。
 		P2World(const P2World&) = delete;
@@ -152,6 +169,10 @@ namespace s3d
 		/// @brief 重力加速度を設定します。休眠中の物体は起こしません。
 		/// @param gravity 新しい重力加速度（cm/s²）。例えば `{ 0, 980 }` は下向きです。
 		void setGravity(Vec2 gravity);
+
+		/// @brief 重力加速度を `{ 0, gravityY }` に設定します。休眠中の物体は起こしません。
+		/// @param gravityY 重力加速度の Y 成分（cm/s²）。正で下向き、負で上向き、0 で無重力です。
+		void setGravity(Concept::Arithmetic auto gravityY);
 
 		/// @brief ワールドと同じ更新周波数の時計を作成します。
 		/// @param maxSteps 描画 1 フレームあたりの物理更新回数の上限

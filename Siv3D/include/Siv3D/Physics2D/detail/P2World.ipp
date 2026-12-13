@@ -31,6 +31,19 @@ namespace s3d
 		}
 	}
 
+	// Defaulting Gravity accepts { x, y } while P2World{ {} } prefers the non-template settings constructor.
+	template <std::same_as<Vec2> Gravity>
+	inline P2World::P2World(const Gravity gravity)
+		: P2World{ P2WorldSettings{ .gravity = gravity } } {}
+
+	inline P2World::P2World(const Concept::Arithmetic auto gravityY)
+		: P2World{ Vec2{ 0, gravityY } } {}
+
+	inline void P2World::setGravity(const Concept::Arithmetic auto gravityY)
+	{
+		setGravity({ 0, gravityY });
+	}
+
 	template <class F> requires detail::P2Callback<F, P2ContactContext>
 	inline void P2World::setContactRule(F&& rule)
 	{

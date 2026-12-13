@@ -15,12 +15,16 @@
 
 namespace s3d
 {
+	struct FormatData;
+
 	namespace detail
 	{
 		struct P2EventCodec;
 	}
 
 	/// @brief 物体を所有せずに識別する ID。既定値は無効です。
+	/// @remark `Format(id)` は `B1:2:3` のようにワールド、インデックス、世代番号を表示します。
+	/// `body.draw(HSV{ Hash(body.id()) % 360 })` で物体を色分けできます。色は重なることがあるため、物体の比較には ID を使います。
 	/// @see P2World::findBody()
 	struct P2BodyID
 	{
@@ -36,6 +40,11 @@ namespace s3d
 		/// @brief ワールド、インデックス、世代番号がすべて等しいかを調べます。
 		friend bool operator ==(const P2BodyID&, const P2BodyID&) = default;
 	};
+
+	/// @brief 物体 ID を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param id 物体 ID
+	void Formatter(FormatData& formatData, const P2BodyID& id);
 
 	/// @brief 部品を所有せずに識別する ID。既定値は無効です。
 	/// @see P2BodyRef::shape()
@@ -55,6 +64,11 @@ namespace s3d
 		friend bool operator ==(const P2ShapeID&, const P2ShapeID&) = default;
 	};
 
+	/// @brief 部品 ID を `S1:2:3` のようにワールド、インデックス、世代番号の順で文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param id 部品 ID
+	void Formatter(FormatData& formatData, const P2ShapeID& id);
+
 	/// @brief ジョイントを所有せずに識別する ID。既定値は無効です。
 	/// @see P2World::findJoint()
 	struct P2JointID
@@ -72,12 +86,22 @@ namespace s3d
 		friend bool operator ==(const P2JointID&, const P2JointID&) = default;
 	};
 
+	/// @brief ジョイント ID を `J1:2:3` のようにワールド、インデックス、世代番号の順で文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param id ジョイント ID
+	void Formatter(FormatData& formatData, const P2JointID& id);
+
 	/// @brief 接触を識別する非所有 ID
 	/// @remark 同じ形状の対でも、接触が作り直されると ID は変わります。詳細の取得には `P2World::getContact()` を使います。
 	struct P2ContactID
 	{
 		/// @brief ワールドと接触の識別情報が等しいかを調べます。
 		friend bool operator ==(const P2ContactID&, const P2ContactID&) noexcept = default;
+
+		/// @brief 接触 ID を `C` で始まる表示用の文字列に変換します。
+		/// @param formatData 文字列バッファ
+		/// @param id 接触 ID
+		friend void Formatter(FormatData& formatData, const P2ContactID& id);
 
 	private:
 

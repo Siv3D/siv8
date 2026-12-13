@@ -17,7 +17,9 @@ static_assert(not std::is_copy_assignable_v<P2Body>);
 static_assert(std::is_nothrow_move_constructible_v<P2Body>);
 static_assert(std::is_nothrow_move_assignable_v<P2Body>);
 static_assert(std::is_copy_constructible_v<P2BodyRef>);
-static_assert(not std::is_constructible_v<P2World, double>);
+static_assert(std::is_constructible_v<P2World, double>);
+static_assert(not std::is_convertible_v<double, P2World>);
+static_assert(not std::is_convertible_v<Vec2, P2World>);
 static_assert(not std::is_convertible_v<P2Body, bool>);
 static_assert(not std::is_convertible_v<P2BodyRef, bool>);
 
@@ -178,6 +180,24 @@ TEST_CASE("Physics2D.array_owns_bodies")
 	CHECK(world.numBodies() == 0);
 }
 
+TEST_CASE("Physics2D.id_formatting")
+{
+	constexpr P2BodyID body{ 1, 2, 3 };
+	constexpr P2ShapeID shape{ 1, 2, 3 };
+	constexpr P2JointID joint{ 1, 2, 3 };
+	CHECK(Format(body, U" ", shape, U" ", joint) == U"B1:2:3 S1:2:3 J1:2:3");
+	CHECK(U"{}"_fmt(P2BodyID{ 18'446'744'073'709'551'615ULL, 0, 4'294'967'295U }) == U"B18446744073709551615:0:4294967295");
+
+	P2World world;
+	auto ball = world.createDynamicCircle({ 400, 100 }, 20);
+	const auto id = ball.id();
+	const String label = Format(id);
+	ball.reset();
+	ball = world.createDynamicCircle({ 400, 100 }, 20);
+	CHECK(Format(id) == label);
+	CHECK(Format(ball.id()) != label);
+}
+
 TEST_CASE("Physics2D.world_move_clear_and_early_destruction")
 {
 	P2Body retained;
@@ -320,6 +340,35 @@ TEST_CASE("Physics2D.centimeters_and_surface_density")
 	CHECK(box.getMass() == Test::Approx(4));
 	world.step();
 	CHECK(box.getVelocity().y == Test::Approx(980.0 / 60));
+}
+
+TEST_CASE("Physics2D.gravity_overloads")
+{
+	constexpr Vec2 gravity{ 120, -60 };
+	CHECK(P2World{ {} }.getGravity() == Vec2(0, 980));
+	CHECK(P2World{ { .gravity = gravity } }.getGravity() == gravity);
+	CHECK(P2World{ gravity }.getGravity() == gravity);
+	CHECK(P2World{ { 120, -60 } }.getGravity() == gravity);
+	CHECK(P2World{ 0 }.getGravity().isZero());
+
+	P2World world{ 600.0 };
+	auto ball = world.createDynamicCircle({ 0, 0 }, 10);
+	world.step();
+	CHECK(ball.getVelocity().y == Test::Approx(10));
+
+	world.setGravity({ 120, 0 });
+	ball.setAwake(false);
+	world.setGravity(-300);
+	CHECK(world.getGravity() == Vec2(0, -300));
+	world.step();
+	CHECK_FALSE(ball.isAwake());
+	ball.setAwake(true);
+	world.step();
+	CHECK(ball.getVelocity().x == 0);
+	CHECK(ball.getVelocity().y == Test::Approx(-5));
+
+	world.setGravity({});
+	CHECK(world.getGravity().isZero());
 }
 
 TEST_CASE("Physics2D.gravity_and_camera")

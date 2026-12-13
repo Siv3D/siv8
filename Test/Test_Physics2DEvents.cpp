@@ -42,6 +42,9 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 	CHECK(obstacles.contains(shapes.at(obstacle.id())));
 	HashSet<P2ContactID> touching{ begin.contactID };
 	CHECK(touching.contains(events.hits().front().contactID));
+	const String label = Format(begin.contactID);
+	CHECK(label.starts_with(U'C'));
+	CHECK(label != Format(P2ContactID{}));
 	CHECK(begin.isPair(obstacle.id(), ball.id()));
 	CHECK(begin.isPair(ball.id(), obstacle.id()));
 	CHECK_FALSE(begin.isPair(ball.id(), ball.id()));
@@ -79,6 +82,7 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 	CHECK_FALSE(world.getContact({}));
 	ball.reset();
 	CHECK_FALSE(world.getContact(begin.contactID));
+	CHECK(Format(begin.contactID) == label);
 	obstacle.getContacts(contacts);
 	CHECK(contacts.isEmpty());
 }

@@ -11,6 +11,30 @@
 
 # include "Siv3DTest.hpp"
 
+TEST_CASE("Physics2DSurface.reusable_shape_settings")
+{
+	constexpr P2ShapeDef solid{ .density = 2, .surface = { .friction = 0.25 }, .filter = { .category = 4 },
+		.events = P2Event::Hit, .tag = 17 };
+	constexpr P2Surface rubber{ .restitution = 0.75, .materialID = 5 };
+	constexpr auto heavy = solid.withDensity(3);
+	constexpr auto ball = solid.withSurface(rubber);
+	static_assert(heavy.surface.friction == solid.surface.friction && heavy.events == solid.events);
+	static_assert(ball.surface.friction == P2Surface{}.friction && ball.tag == solid.tag);
+	static_assert(not heavy.withDensity(none).density);
+
+	P2World world;
+	const auto box = world.createDynamicRect({ 0, 0 }, 100, heavy);
+	auto circle = world.createDynamicCircle({ 200, 0 }, 20, ball);
+	CHECK(box.getMass() == Test::Approx(3));
+	CHECK(circle.shape().getDensity() == Test::Approx(2));
+	CHECK(circle.shape().getSurface().restitution == 0.75);
+	CHECK(circle.shape().getFilter().category == 4);
+	circle.addCircleSensor(25, ball.withDensity(none));
+	CHECK(circle.shape(1).getDensity() == 0);
+	CHECK(circle.shape(1).getSurface().materialID == rubber.materialID);
+	CHECK_THROWS_AS((void)world.createDynamicCircle({ 0, 0 }, 20, solid.withDensity(-1)), Error);
+}
+
 TEST_CASE("Physics2DSurface.round_trip_and_validation")
 {
 	P2World world;
