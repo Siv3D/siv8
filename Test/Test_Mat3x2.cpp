@@ -12,6 +12,15 @@
 # include "Siv3DTest.hpp"
 # include <cmath>
 
+namespace
+{
+	template <class Width, class Height>
+	concept CanMakeScreen = requires(Width w, Height h) { Mat3x2::Screen(w, h); };
+
+	static_assert(not CanMakeScreen<bool, int> && not CanMakeScreen<int, bool>);
+	static_assert(Mat3x2::Screen(800, 600.0) == Mat3x2::Screen(Float2{ 800, 600 }));
+}
+
 TEST_CASE("Mat3x2::rmsScaling")
 {
 	static_assert(noexcept(Mat3x2::Identity().rmsScaling()));

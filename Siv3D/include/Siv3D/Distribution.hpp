@@ -24,7 +24,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief 両端を含む整数の一様分布です。
+	/// @tparam IntType 生成する整数の型（`bool` を除く）
 	template <Concept::Integral IntType = int32>
+		requires Concept::Number<IntType>
 	using UniformIntDistribution = absl::uniform_int_distribution<IntType>;
 
 	////////////////////////////////////////////////////////////////
@@ -86,6 +89,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <Concept::Arithmetic Arithmetic>
-	using UniformDistribution = typename detail::UniformDistributionHelper<Arithmetic>::DistributionType;
+	/// @brief 整数型では UniformIntDistribution、浮動小数点数型では UniformRealDistribution を使う一様分布です。
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
+	/// @see BernoulliDistribution
+	template <Concept::Number Number>
+	using UniformDistribution = typename detail::UniformDistributionHelper<Number>::DistributionType;
 }

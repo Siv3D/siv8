@@ -345,7 +345,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr Mat3x2 Mat3x2::Screen(const Concept::Arithmetic auto width, const Concept::Arithmetic auto height) noexcept
+	constexpr Mat3x2 Mat3x2::Screen(const Concept::Number auto width, const Concept::Number auto height) noexcept
 	{
 		return{ (2.0f / static_cast<value_type>(width)), 0.0f,
 				0.0f, (-2.0f / static_cast<value_type>(height)),

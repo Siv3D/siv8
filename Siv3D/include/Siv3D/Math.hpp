@@ -12,6 +12,7 @@
 # pragma once
 # include <cmath>
 # include <numeric>
+# include <utility>
 # include "Common.hpp"
 # include "BigInt.hpp"
 # include "BigFloat.hpp"
@@ -146,6 +147,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 差の絶対値を返します。
+		/// @remark 整数同士では文字型を含む数値を比較できます。符号の異なる整数を渡す場合は、差が戻り値の型に収まる必要があります。
 		inline constexpr auto AbsDiff = detail::AbsDiff_impl{};
 
 		////////////////////////////////////////////////////////////////
@@ -398,7 +400,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 角度を指定範囲にクランプします。
+		/// @brief 角度と同じ周回にある指定範囲にクランプします。角度と範囲の単位はラジアンです。
+		/// @remark 例えば `ClampAngle(TwoPi + 1.5, 0, 1)` は `TwoPi + 1` を返します。
 		inline constexpr auto ClampAngle = detail::ClampAngle_impl{};
 
 		////////////////////////////////////////////////////////////////

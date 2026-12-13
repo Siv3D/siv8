@@ -43,6 +43,7 @@
 		5D3C73CCA8DC9C9997D36362 /* SivScopedQuadWarp2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C224C34DFA94D88428B6C2F2 /* SivScopedQuadWarp2D.cpp */; };
 		5E416ED3BF56463B99B4622C /* Test_LineStringIndexCount.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AFF94ACA4F194DF6A0EF1CA6 /* Test_LineStringIndexCount.cpp */; };
 		16F42E209D5EAFD8DFD1961E /* Test_Spring.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 37C19A70767AF8C9E35CDF51 /* Test_Spring.cpp */; };
+		97A2B2A25208490F9A1DC0F0 /* Test_Math.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 066B5E9EC8BC456E8B326E7B /* Test_Math.cpp */; };
 		5F6B30571A8B487F8EDD0E68 /* Test_Mat3x2.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EC317F48291429EB673AEA0 /* Test_Mat3x2.cpp */; };
 		63D0EF0156114F15BD644040 /* Test_Graphics2DScaling.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */; };
 		9DD55322D39B4792A03CC4B8 /* Test_SceneTime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */; };
@@ -73,6 +74,7 @@
 		A5CA1E9EBCFD4A949D025DA1 /* Test_MappedMemory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 927C51C0C4914367BB10A3E9 /* Test_MappedMemory.cpp */; };
 		A5D4F40030A5000000000001 /* Test_SimdFloat4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F40030A5000000000002 /* Test_SimdFloat4.cpp */; };
 		A5D4F41030A5000000000001 /* Test_Quaternion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F41030A5000000000002 /* Test_Quaternion.cpp */; };
+		84550EB9AD974BCD8B0F801A /* Test_Random.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */; };
 		D8F8E9C715334147BBBDCD2B /* Test_RandomVec3.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */; };
 		A5D4F42030A5000000000001 /* Test_Mat4x4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F42030A5000000000002 /* Test_Mat4x4.cpp */; };
 		A5D4F43030A5000000000001 /* Test_Mesh3DBoxShell.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F43030A5000000000002 /* Test_Mesh3DBoxShell.cpp */; };
@@ -192,6 +194,7 @@
 		D4DCCC1E4A1C46DAA201A96A /* Test_RoundRectBalloon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8BE50450B29441AD8541278D /* Test_RoundRectBalloon.cpp */; };
 		EC170320833E474F89914FC1 /* SimdFloat4.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B5EACFA140224D61B0CA57D3 /* SimdFloat4.hpp */; };
 		ECD0800FE220446B9A1EC6B4 /* Test_ScreenCapture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F921CAFEFD7C465788673A1F /* Test_ScreenCapture.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
+		D14D5FF240E74566BF300138 /* Test_SimpleProgressBar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D9F895A6262A424EA4AA857C /* Test_SimpleProgressBar.cpp */; };
 		A8E1FCC3BB284F4A9E7822D0 /* Test_ShaderGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 99580978B650427DAAC71E10 /* Test_ShaderGroup.cpp */; };
 		F601676853D745D7A2B3AE3D /* SivQuaternion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3F16F8203ECC4E2F856C7F44 /* SivQuaternion.cpp */; };
 		F63F4855B2874BA3A8931F94 /* Test_MetalRenderPipelineState.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D4A591EB09E6471B9968BA32 /* Test_MetalRenderPipelineState.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
@@ -3762,6 +3765,7 @@
 		49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_FontGlyph.cpp; sourceTree = "<group>"; };
 		4D604008E420486985B6EF7F /* Test_GLFW.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_GLFW.cpp; sourceTree = "<group>"; };
 		58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_ScreenCoordinates.cpp; sourceTree = "<group>"; };
+		066B5E9EC8BC456E8B326E7B /* Test_Math.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Math.cpp; sourceTree = "<group>"; };
 		4EC317F48291429EB673AEA0 /* Test_Mat3x2.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mat3x2.cpp; sourceTree = "<group>"; };
 		52C1E04CCB2651870953FC0F /* LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
 		6360779D59BA45A4BFE36368 /* TriangleFan.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TriangleFan.hpp; sourceTree = "<group>"; };
@@ -3791,6 +3795,7 @@
 		19CC450F8971456BA993BEF9 /* Test_MRT.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.cpp; fileEncoding = 4; path = Test_MRT.cpp; sourceTree = "<group>"; };
 		A5D4F40030A5000000000002 /* Test_SimdFloat4.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SimdFloat4.cpp; sourceTree = "<group>"; };
 		A5D4F41030A5000000000002 /* Test_Quaternion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Quaternion.cpp; sourceTree = "<group>"; };
+		4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Random.cpp; sourceTree = "<group>"; };
 		B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RandomVec3.cpp; sourceTree = "<group>"; };
 		A5D4F42030A5000000000002 /* Test_Mat4x4.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mat4x4.cpp; sourceTree = "<group>"; };
 		A5D4F43030A5000000000002 /* Test_Mesh3DBoxShell.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mesh3DBoxShell.cpp; sourceTree = "<group>"; };
@@ -4533,6 +4538,7 @@
 		F91D41602F5E999A00E7FEEF /* CNotifications.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = CNotifications.mm; sourceTree = "<group>"; };
 		F91D41642F5E9BCD00E7FEEF /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
 		F921CAFEFD7C465788673A1F /* Test_ScreenCapture.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScreenCapture.cpp; sourceTree = "<group>"; };
+		D9F895A6262A424EA4AA857C /* Test_SimpleProgressBar.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SimpleProgressBar.cpp; sourceTree = "<group>"; };
 		99580978B650427DAAC71E10 /* Test_ShaderGroup.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ShaderGroup.cpp; sourceTree = "<group>"; };
 		F933ACF52E54A2A2005624D7 /* MSDFGlyphRenderer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MSDFGlyphRenderer.hpp; sourceTree = "<group>"; };
 		F933ACF62E54A2A2005624D7 /* MSDFGlyphRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MSDFGlyphRenderer.cpp; sourceTree = "<group>"; };
@@ -7831,6 +7837,7 @@
 				F9A3D21A30A1000000C0DE01 /* Test_EnumFormatter.cpp */,
 				F90702BC2B9DAEB900383E4D /* Test_FileSystem.cpp */,
 				F921CAFEFD7C465788673A1F /* Test_ScreenCapture.cpp */,
+				D9F895A6262A424EA4AA857C /* Test_SimpleProgressBar.cpp */,
 				99580978B650427DAAC71E10 /* Test_ShaderGroup.cpp */,
 				F90702BD2B9DAEB900383E4D /* Test_FmtExtension.cpp */,
 				F93BD7E93016825E00B3542E /* Test_Format_2DShapes.cpp */,
@@ -7940,9 +7947,11 @@
 				F9528B812BBC164800222F45 /* Test_ScopeExit.cpp */,
 				F9A000042FC0000000000001 /* Test_Smooth.cpp */,
 				A5D4F41030A5000000000002 /* Test_Quaternion.cpp */,
+				4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */,
 				B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */,
 				A5D4F4A030A5000000000002 /* Test_Cylindrical.cpp */,
 				A5D4F4B030A5000000000002 /* Test_Spherical.cpp */,
+				066B5E9EC8BC456E8B326E7B /* Test_Math.cpp */,
 				4EC317F48291429EB673AEA0 /* Test_Mat3x2.cpp */,
 				2398C4F19741DF4FC7A7B014 /* Test_QuadWarp.cpp */,
 				E3A364612F9B437396E7387A /* Test_ScopedColor2D.cpp */,
@@ -18132,9 +18141,11 @@
 				F9A000012FC0000000000001 /* Test_HSV.cpp in Sources */,
 				F9A000032FC0000000000001 /* Test_Smooth.cpp in Sources */,
 				A5D4F41030A5000000000001 /* Test_Quaternion.cpp in Sources */,
+				84550EB9AD974BCD8B0F801A /* Test_Random.cpp in Sources */,
 				D8F8E9C715334147BBBDCD2B /* Test_RandomVec3.cpp in Sources */,
 				A5D4F4A030A5000000000001 /* Test_Cylindrical.cpp in Sources */,
 				A5D4F4B030A5000000000001 /* Test_Spherical.cpp in Sources */,
+				97A2B2A25208490F9A1DC0F0 /* Test_Math.cpp in Sources */,
 				5F6B30571A8B487F8EDD0E68 /* Test_Mat3x2.cpp in Sources */,
 				8BE058AFFF786F7654F81743 /* Test_QuadWarp.cpp in Sources */,
 				01A4C683BE414672B1289B7A /* Test_ScopedColor2D.cpp in Sources */,
@@ -18306,6 +18317,7 @@
 				F9528B822BBC164800222F45 /* Test_ScopeExit.cpp in Sources */,
 				F90702FC2B9DAEB900383E4D /* Test_FileSystem.cpp in Sources */,
 				ECD0800FE220446B9A1EC6B4 /* Test_ScreenCapture.cpp in Sources */,
+				D14D5FF240E74566BF300138 /* Test_SimpleProgressBar.cpp in Sources */,
 				A8E1FCC3BB284F4A9E7822D0 /* Test_ShaderGroup.cpp in Sources */,
 				F93BD7EA3016825E00B3542E /* Test_Format_2DShapes.cpp in Sources */,
 				F90703092B9DAEB900383E4D /* Test_TupleFormatter.cpp in Sources */,

@@ -124,6 +124,9 @@
     <ClCompile Include="..\Test\Test_ScreenCapture.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_SimpleProgressBar.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_ShaderGroup.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -259,6 +262,9 @@
     <ClCompile Include="..\Test\Test_Quaternion.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Random.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_RandomVec3.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -266,6 +272,9 @@
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_Spherical.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Math.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_Mat3x2.cpp">

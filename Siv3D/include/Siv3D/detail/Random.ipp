@@ -43,10 +43,10 @@ namespace s3d
 		}
 	}
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic Random(const Arithmetic min, const Arithmetic max)
+	template <Concept::Number Number>
+	Number Random(const Number min, const Number max)
 	{
-		if constexpr (std::is_integral_v<Arithmetic>)
+		if constexpr (std::is_integral_v<Number>)
 		{
 			return absl::Uniform(absl::IntervalClosed, GetDefaultRNG(), min, max);
 		}
@@ -56,10 +56,10 @@ namespace s3d
 		}
 	}
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic Random(const Arithmetic min, const Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg)
+	template <Concept::Number Number>
+	Number Random(const Number min, const Number max, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
-		if constexpr (std::is_integral_v<Arithmetic>)
+		if constexpr (std::is_integral_v<Number>)
 		{
 			return absl::Uniform(absl::IntervalClosed, urbg, min, max);
 		}
@@ -69,16 +69,16 @@ namespace s3d
 		}
 	}
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic Random(const Arithmetic max)
+	template <Concept::Number Number>
+	Number Random(const Number max)
 	{
 		return Random(max, GetDefaultRNG());
 	}
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic Random(const Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg)
+	template <Concept::Number Number>
+	Number Random(const Number max, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
-		return Random<Arithmetic>(0, max, urbg);
+		return Random<Number>(0, max, urbg);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -87,14 +87,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomOpen(const Arithmetic min, const Arithmetic max)
+	template <Concept::Number Number>
+	Number RandomOpen(const Number min, const Number max)
 	{
 		return absl::Uniform(absl::IntervalOpen, GetDefaultRNG(), min, max);
 	}
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomOpen(const Arithmetic min, const Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg)
+	template <Concept::Number Number>
+	Number RandomOpen(const Number min, const Number max, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
 		return absl::Uniform(absl::IntervalOpen, urbg, min, max);
 	}
@@ -105,14 +105,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomClosed(const Arithmetic min, const Arithmetic max)
+	template <Concept::Number Number>
+	Number RandomClosed(const Number min, const Number max)
 	{
 		return absl::Uniform(absl::IntervalClosed, GetDefaultRNG(), min, max);
 	}
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomClosed(const Arithmetic min, const Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg)
+	template <Concept::Number Number>
+	Number RandomClosed(const Number min, const Number max, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
 		return absl::Uniform(absl::IntervalClosed, urbg, min, max);
 	}
@@ -123,14 +123,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomOpenClosed(const Arithmetic min, const Arithmetic max)
+	template <Concept::Number Number>
+	Number RandomOpenClosed(const Number min, const Number max)
 	{
 		return absl::Uniform(absl::IntervalOpenClosed, GetDefaultRNG(), min, max);
 	}
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomOpenClosed(const Arithmetic min, const Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg)
+	template <Concept::Number Number>
+	Number RandomOpenClosed(const Number min, const Number max, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
 		return absl::Uniform(absl::IntervalOpenClosed, urbg, min, max);
 	}
@@ -141,14 +141,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomClosedOpen(const Arithmetic min, const Arithmetic max)
+	template <Concept::Number Number>
+	Number RandomClosedOpen(const Number min, const Number max)
 	{
 		return absl::Uniform(absl::IntervalClosedOpen, GetDefaultRNG(), min, max);
 	}
 
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomClosedOpen(const Arithmetic min, const Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg)
+	template <Concept::Number Number>
+	Number RandomClosedOpen(const Number min, const Number max, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
 		return absl::Uniform(absl::IntervalClosedOpen, urbg, min, max);
 	}

@@ -252,9 +252,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 画面の左上を (-1, 1)、右下を (1, -1) に変換する行列を返します。
+		/// @param width 画面の幅（正の数値）
+		/// @param height 画面の高さ（正の数値）
 		[[nodiscard]]
-		static constexpr Mat3x2 Screen(Concept::Arithmetic auto width, Concept::Arithmetic auto height) noexcept;
+		static constexpr Mat3x2 Screen(Concept::Number auto width, Concept::Number auto height) noexcept;
 
+		/// @brief 画面の左上を (-1, 1)、右下を (1, -1) に変換する行列を返します。
+		/// @param size 画面のサイズ（幅と高さは正の値）
 		[[nodiscard]]
 		static constexpr Mat3x2 Screen(Float2 size) noexcept;
 

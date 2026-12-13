@@ -40,6 +40,7 @@ namespace s3d
 	///
 	/// @par 部品の追加
 	/// `body.addCircle(20).addRectSensor({ 0, 20 }, { 24, 4 })` のように、物体の原点を基準とする局所座標で部品を追加します。
+	/// 原点を中心とする `addRect(w, h)` や `addRectSensor(side)` の寸法には、`bool` を除く数値を指定します。
 	/// 末尾に `Sensor` が付く関数は設定の `isSensor` にかかわらずセンサーを追加します。既定の密度は 0 です。
 	/// 形状の条件は P2World::createBody() と共通です。不正な形状や設定を渡すと、その部品を追加せずに Error を送出します。
 	/// 質量のある部品の追加で重心が移っても物体の原点は変わりません。最初から部品が揃っているときは P2World::createBody() で一括作成できます。
@@ -733,14 +734,14 @@ namespace s3d
 		/// @param def 部品の設定
 		/// @return `*this`
 		template <detail::P2MutableBody Self>
-		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, Concept::Arithmetic auto side, const P2ShapeDef& def = {});
+		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, Concept::Number auto side, const P2ShapeDef& def = {});
 
 		/// @brief 物体の原点を中心とする正方形を部品として追加します。
 		/// @param side 一辺の長さ（cm、正の値）
 		/// @param def 部品の設定
 		/// @return 追加後の物体または非所有参照
 		template <detail::P2MutableBody Self>
-		Self addRect(this Self&& self, Concept::Arithmetic auto side, const P2ShapeDef& def = {});
+		Self addRect(this Self&& self, Concept::Number auto side, const P2ShapeDef& def = {});
 
 		/// @brief 物体の原点を中心とする長方形を部品として追加します。
 		/// @param w 幅（cm、正の値）
@@ -748,7 +749,7 @@ namespace s3d
 		/// @param def 部品の設定
 		/// @return `*this`
 		template <detail::P2MutableBody Self>
-		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, Concept::Arithmetic auto w, Concept::Arithmetic auto h, const P2ShapeDef& def = {});
+		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, Concept::Number auto w, Concept::Number auto h, const P2ShapeDef& def = {});
 
 		/// @brief 物体の原点を中心とする長方形を部品として追加します。
 		/// @param w 幅（cm、正の値）
@@ -756,7 +757,7 @@ namespace s3d
 		/// @param def 部品の設定
 		/// @return 追加後の物体または非所有参照
 		template <detail::P2MutableBody Self>
-		Self addRect(this Self&& self, Concept::Arithmetic auto w, Concept::Arithmetic auto h, const P2ShapeDef& def = {});
+		Self addRect(this Self&& self, Concept::Number auto w, Concept::Number auto h, const P2ShapeDef& def = {});
 
 		/// @brief 正方形を部品として追加します。
 		/// @param center 中心の局所座標（cm）
@@ -809,14 +810,14 @@ namespace s3d
 		/// @param def センサーの設定
 		/// @return `*this`
 		template <detail::P2MutableBody Self>
-		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, Concept::Arithmetic auto side, const P2ShapeDef& def = {});
+		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, Concept::Number auto side, const P2ShapeDef& def = {});
 
 		/// @brief 物体の原点を中心とする正方形をセンサーとして追加します。
 		/// @param side 一辺の長さ（cm、正の値）
 		/// @param def センサーの設定
 		/// @return 追加後の物体または非所有参照
 		template <detail::P2MutableBody Self>
-		Self addRectSensor(this Self&& self, Concept::Arithmetic auto side, const P2ShapeDef& def = {});
+		Self addRectSensor(this Self&& self, Concept::Number auto side, const P2ShapeDef& def = {});
 
 		/// @brief 物体の原点を中心とする長方形をセンサーとして追加します。
 		/// @param w 幅（cm、正の値）
@@ -824,7 +825,7 @@ namespace s3d
 		/// @param def センサーの設定
 		/// @return `*this`
 		template <detail::P2MutableBody Self>
-		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, Concept::Arithmetic auto w, Concept::Arithmetic auto h, const P2ShapeDef& def = {});
+		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, Concept::Number auto w, Concept::Number auto h, const P2ShapeDef& def = {});
 
 		/// @brief 物体の原点を中心とする長方形をセンサーとして追加します。
 		/// @param w 幅（cm、正の値）
@@ -832,7 +833,7 @@ namespace s3d
 		/// @param def センサーの設定
 		/// @return 追加後の物体または非所有参照
 		template <detail::P2MutableBody Self>
-		Self addRectSensor(this Self&& self, Concept::Arithmetic auto w, Concept::Arithmetic auto h, const P2ShapeDef& def = {});
+		Self addRectSensor(this Self&& self, Concept::Number auto w, Concept::Number auto h, const P2ShapeDef& def = {});
 
 		/// @brief 正方形をセンサーとして追加します。
 		/// @param center 中心の局所座標（cm）

@@ -18,6 +18,7 @@ static_assert(std::is_nothrow_move_constructible_v<P2Body>);
 static_assert(std::is_nothrow_move_assignable_v<P2Body>);
 static_assert(std::is_copy_constructible_v<P2BodyRef>);
 static_assert(std::is_constructible_v<P2World, double>);
+static_assert(not std::is_constructible_v<P2World, bool>);
 static_assert(not std::is_convertible_v<double, P2World>);
 static_assert(not std::is_convertible_v<Vec2, P2World>);
 static_assert(not std::is_convertible_v<P2Body, bool>);
@@ -25,6 +26,11 @@ static_assert(not std::is_convertible_v<P2BodyRef, bool>);
 
 namespace
 {
+	template <class T>
+	concept CanSetGravity = requires(P2World& world, T gravity) { world.setGravity(gravity); };
+
+	static_assert(CanSetGravity<int32> && CanSetGravity<Vec2> && not CanSetGravity<bool>);
+
 	template <class T>
 	concept BodyChain = requires(T&& body, Vec2 v)
 	{

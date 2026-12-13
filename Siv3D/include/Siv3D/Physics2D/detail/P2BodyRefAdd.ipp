@@ -104,26 +104,26 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <detail::P2MutableBody Self>
-	inline Self& P2BodyRef::addRect(this Self& self, const Concept::Arithmetic auto side, const P2ShapeDef& def)
+	inline Self& P2BodyRef::addRect(this Self& self, const Concept::Number auto side, const P2ShapeDef& def)
 	{
 		return self.addRect(Vec2::Zero(), static_cast<double>(side), def);
 	}
 
 	template <detail::P2MutableBody Self>
-	inline Self P2BodyRef::addRect(this Self&& self, const Concept::Arithmetic auto side, const P2ShapeDef& def)
+	inline Self P2BodyRef::addRect(this Self&& self, const Concept::Number auto side, const P2ShapeDef& def)
 	{
 		self.addRect(side, def);
 		return std::move(self);
 	}
 
 	template <detail::P2MutableBody Self>
-	inline Self& P2BodyRef::addRect(this Self& self, const Concept::Arithmetic auto w, const Concept::Arithmetic auto h, const P2ShapeDef& def)
+	inline Self& P2BodyRef::addRect(this Self& self, const Concept::Number auto w, const Concept::Number auto h, const P2ShapeDef& def)
 	{
 		return self.addRect(Vec2::Zero(), SizeF{ w, h }, def);
 	}
 
 	template <detail::P2MutableBody Self>
-	inline Self P2BodyRef::addRect(this Self&& self, const Concept::Arithmetic auto w, const Concept::Arithmetic auto h, const P2ShapeDef& def)
+	inline Self P2BodyRef::addRect(this Self&& self, const Concept::Number auto w, const Concept::Number auto h, const P2ShapeDef& def)
 	{
 		self.addRect(w, h, def);
 		return std::move(self);
@@ -170,26 +170,26 @@ namespace s3d
 	}
 
 	template <detail::P2MutableBody Self>
-	inline Self& P2BodyRef::addRectSensor(this Self& self, const Concept::Arithmetic auto side, const P2ShapeDef& def)
+	inline Self& P2BodyRef::addRectSensor(this Self& self, const Concept::Number auto side, const P2ShapeDef& def)
 	{
 		return self.addRectSensor(Vec2::Zero(), static_cast<double>(side), def);
 	}
 
 	template <detail::P2MutableBody Self>
-	inline Self P2BodyRef::addRectSensor(this Self&& self, const Concept::Arithmetic auto side, const P2ShapeDef& def)
+	inline Self P2BodyRef::addRectSensor(this Self&& self, const Concept::Number auto side, const P2ShapeDef& def)
 	{
 		self.addRectSensor(side, def);
 		return std::move(self);
 	}
 
 	template <detail::P2MutableBody Self>
-	inline Self& P2BodyRef::addRectSensor(this Self& self, const Concept::Arithmetic auto w, const Concept::Arithmetic auto h, const P2ShapeDef& def)
+	inline Self& P2BodyRef::addRectSensor(this Self& self, const Concept::Number auto w, const Concept::Number auto h, const P2ShapeDef& def)
 	{
 		return self.addRectSensor(Vec2::Zero(), SizeF{ w, h }, def);
 	}
 
 	template <detail::P2MutableBody Self>
-	inline Self P2BodyRef::addRectSensor(this Self&& self, const Concept::Arithmetic auto w, const Concept::Arithmetic auto h, const P2ShapeDef& def)
+	inline Self P2BodyRef::addRectSensor(this Self&& self, const Concept::Number auto w, const Concept::Number auto h, const P2ShapeDef& def)
 	{
 		self.addRectSensor(w, h, def);
 		return std::move(self);

@@ -39,10 +39,10 @@ namespace s3d
 	inline P2World::P2World(const Gravity gravity)
 		: P2World{ P2WorldSettings{ .gravity = gravity } } {}
 
-	inline P2World::P2World(const Concept::Arithmetic auto gravityY)
+	inline P2World::P2World(const Concept::Number auto gravityY)
 		: P2World{ Vec2{ 0, gravityY } } {}
 
-	inline void P2World::setGravity(const Concept::Arithmetic auto gravityY)
+	inline void P2World::setGravity(const Concept::Number auto gravityY)
 	{
 		setGravity({ 0, gravityY });
 	}
