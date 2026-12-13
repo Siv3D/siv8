@@ -1,8 +1,9 @@
 # Trail と TrailMotion
 
 公開契約は [Trail.hpp](../../Siv3D/include/Siv3D/Trail.hpp) と
-[TrailMotion.hpp](../../Siv3D/include/Siv3D/TrailMotion.hpp)、
-描画例は [Infinity Rally](../../Test/Manual/Trail.md) を参照。
+[TrailMotion.hpp](../../Siv3D/include/Siv3D/TrailMotion.hpp) を参照。
+[エフェクトギャラリー](../../Test/Manual/TrailEffects.md)では点ごとの色と幅、枝分かれ、同じ軌跡の回転複製を、
+[Infinity Rally](../../Test/Manual/Trail.md) では手描きの区切り、テクスチャの固定、低頻度の入力を確認できる。
 
 ## 生成時刻、残り寿命、道のり
 
