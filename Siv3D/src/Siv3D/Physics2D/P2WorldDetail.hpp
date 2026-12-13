@@ -198,6 +198,7 @@ namespace s3d::detail
 
 		std::shared_ptr<P2WorldState> state = std::make_shared<P2WorldState>();
 		P2WorldSettings settings;
+		const float timeStep;
 		uint32 epoch = 0;
 		uint64 updates = 0;
 		b2WorldId handle{};
@@ -328,7 +329,7 @@ namespace s3d::detail
 			return handleID;
 		}
 
-		void prepareTargets(float timeStep) noexcept;
+		void prepareTargets() noexcept;
 		void removeTarget(P2BodySlot& body) noexcept;
 		void teleport(b2BodyId body, b2Vec2 pos, b2Rot rotation);
 		void endQuery() noexcept;

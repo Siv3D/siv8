@@ -13,7 +13,7 @@
 
 namespace s3d
 {
-	void detail::P2WorldDetail::prepareTargets(const float timeStep) noexcept
+	void detail::P2WorldDetail::prepareTargets() noexcept
 	{
 		// Box2D sets a velocity for one step. Recompute it even after arrival to stop the body.
 		for (const auto& target : targets)

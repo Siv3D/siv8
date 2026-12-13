@@ -129,18 +129,18 @@ namespace s3d
 		double getUpperLimit() const;
 
 		/// @brief 回転ばねを設定します。
-		/// @param hertz 固有振動数（Hz）。0 でばねを無効にします。
+		/// @param frequency 固有振動数（Hz）。`0_Hz` でばねを無効にします。
 		/// @param dampingRatio 減衰比。1 で臨界減衰です。
 		/// @throws Error 固有振動数または減衰比が負の場合
 		/// @return `*this`
-		P2PivotJoint& setSpring(double hertz, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
+		P2PivotJoint& setSpring(Hertz frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 回転ばねを設定します。
-		/// @param hertz 固有振動数（Hz）。0 でばねを無効にします。
+		/// @param frequency 固有振動数（Hz）。`0_Hz` でばねを無効にします。
 		/// @param dampingRatio 減衰比。1 で臨界減衰です。
 		/// @throws Error 固有振動数または減衰比が負の場合
 		/// @return 設定後のジョイント
-		P2PivotJoint setSpring(double hertz, double dampingRatio = 1.0) &&;
+		P2PivotJoint setSpring(Hertz frequency, double dampingRatio = 1.0) &&;
 
 		/// @brief 設定値を保持してばねを無効にします。
 		/// @return `*this`
@@ -156,7 +156,7 @@ namespace s3d
 
 		/// @brief ばねの固有振動数（Hz）を返します。
 		[[nodiscard]]
-		double getSpringFrequency() const;
+		Hertz getSpringFrequency() const;
 
 		/// @brief ばねの減衰比を返します。
 		[[nodiscard]]

@@ -23,13 +23,13 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	inline P2MotorJoint P2MotorJoint::setLinearSpring(const double frequency, const double dampingRatio, const double maxForce) &&
+	inline P2MotorJoint P2MotorJoint::setLinearSpring(const Hertz frequency, const double dampingRatio, const double maxForce) &&
 	{
 		setLinearSpring(frequency, dampingRatio, maxForce);
 		return std::move(*this);
 	}
 
-	inline P2MotorJoint P2MotorJoint::setAngularSpring(const double frequency, const double dampingRatio, const double maxTorque) &&
+	inline P2MotorJoint P2MotorJoint::setAngularSpring(const Hertz frequency, const double dampingRatio, const double maxTorque) &&
 	{
 		setAngularSpring(frequency, dampingRatio, maxTorque);
 		return std::move(*this);

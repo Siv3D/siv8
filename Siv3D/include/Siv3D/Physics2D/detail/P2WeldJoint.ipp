@@ -11,13 +11,13 @@
 
 namespace s3d
 {
-	inline P2WeldJoint P2WeldJoint::setLinearSpring(const double frequency, const double dampingRatio) &&
+	inline P2WeldJoint P2WeldJoint::setLinearSpring(const Hertz frequency, const double dampingRatio) &&
 	{
 		setLinearSpring(frequency, dampingRatio);
 		return std::move(*this);
 	}
 
-	inline P2WeldJoint P2WeldJoint::setAngularSpring(const double frequency, const double dampingRatio) &&
+	inline P2WeldJoint P2WeldJoint::setAngularSpring(const Hertz frequency, const double dampingRatio) &&
 	{
 		setAngularSpring(frequency, dampingRatio);
 		return std::move(*this);

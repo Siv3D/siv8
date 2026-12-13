@@ -21,7 +21,7 @@ namespace s3d
 	/// @remark `createDistanceJoint()` は作成時の距離で固定します。`createRopeJoint()` は指定した長さを上限とする距離制限を有効にします。
 	/// @remark 固定長の状態で距離制限、ばね、モーターのいずれかを有効にすると、固定が解除されます。
 	/// @remark これらは併用できます。すべてを無効にすると距離は自由になります。再び固定するには `setFixedLength()` を使います。
-	/// @remark `auto spring = world.createDistanceJoint(a, b, p, q).setSpring(4, 0.7);` で作成時の距離を自然長とするばねを作れます。
+	/// @remark `auto spring = world.createDistanceJoint(a, b, p, q).setSpring(4_Hz, 0.7);` で作成時の距離を自然長とするばねを作れます。
 	/// `spring.drawSpring(2, Palette::Skyblue)` で巻き数を保ち、伸縮に応じて巻きの間隔が変わるばねを描けます。
 	/// @see P2World::createDistanceJoint(), P2World::createRopeJoint()
 	class [[nodiscard]]
@@ -115,7 +115,7 @@ namespace s3d
 
 		/// @brief ばねの周波数（Hz）を返します。無効な場合は 0 です。
 		[[nodiscard]]
-		double getSpringFrequency() const;
+		Hertz getSpringFrequency() const;
 
 		/// @brief ばねの減衰比の設定値を返します。
 		[[nodiscard]]
@@ -128,18 +128,18 @@ namespace s3d
 		double getSpringForce() const;
 
 		/// @brief 接続点間にばねを設定します。
-		/// @param hertz 周波数（Hz）。0 でばねを無効にします。
+		/// @param frequency 周波数（Hz）。`0_Hz` でばねを無効にします。
 		/// @param dampingRatio 減衰比。1 で臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
 		/// @return `*this`
-		P2DistanceJoint& setSpring(double hertz, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
+		P2DistanceJoint& setSpring(Hertz frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 接続点間にばねを設定します。
-		/// @param hertz 周波数（Hz）。0 でばねを無効にします。
+		/// @param frequency 周波数（Hz）。`0_Hz` でばねを無効にします。
 		/// @param dampingRatio 減衰比。1 で臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
 		/// @return 設定後のジョイント
-		P2DistanceJoint setSpring(double hertz, double dampingRatio = 1.0) &&;
+		P2DistanceJoint setSpring(Hertz frequency, double dampingRatio = 1.0) &&;
 
 		/// @brief ばね力の範囲（kg·cm/s²）を設定します。固定長・距離制限・モーターの力には影響しません。
 		/// @param lower 下限。負の値で引き寄せる力を許可します。

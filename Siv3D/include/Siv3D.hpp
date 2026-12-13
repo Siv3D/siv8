@@ -364,6 +364,9 @@
 // 時間の表現 | Duration
 # include <Siv3D/Duration.hpp>
 
+// 周波数 | Frequency
+# include <Siv3D/Hertz.hpp>
+
 // 曜日 | Day of week
 # include <Siv3D/DayOfWeek.hpp>
 

@@ -41,7 +41,7 @@ namespace s3d
 			}
 			EditVelocity(world, id, [&](Vec2& velocity)
 			{
-				approach(velocity, (maxAcceleration / world.settings.frequency));
+				approach(velocity, (maxAcceleration / world.settings.frequency.count()));
 			});
 		}
 	}

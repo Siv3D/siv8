@@ -1887,6 +1887,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Duration.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Hertz.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Hertz.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Time.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -6526,6 +6532,9 @@
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Slots.hpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2StepFrequency.hpp">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2ChainData.hpp">

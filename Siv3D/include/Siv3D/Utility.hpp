@@ -234,14 +234,13 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 2 つの数値の差の絶対値を返します。
-	/// @tparam Arithmetic 数値の型（`bool` を除く）
+	/// @tparam Number 数値の型（`bool` を除く）
 	/// @param a 1 つ目の値
 	/// @param b 2 つ目の値
 	/// @return 2 つの値の差の絶対値。整数型の場合は対応する符号なし整数型で返ります。
-	template <Concept::Arithmetic Arithmetic>
-		requires (not Concept::ExactlyBool<Arithmetic>)
+	template <Concept::Number Number>
 	[[nodiscard]]
-	inline constexpr auto AbsDiff(Arithmetic a, Arithmetic b) noexcept;
+	inline constexpr auto AbsDiff(Number a, Number b) noexcept;
 
 	////////////////////////////////////////////////////////////////
 	//

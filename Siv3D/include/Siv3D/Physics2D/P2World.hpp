@@ -93,6 +93,14 @@ namespace s3d
 		[[nodiscard]]
 		explicit P2World(const P2WorldSettings& settings = {});
 
+		/// @brief 固定更新の周波数を指定して物理ワールドを作成します。
+		/// @param frequency 物理更新の周波数（1 ～ 1,000,000,000 Hz の整数）
+		/// @remark `P2World{ 90_Hz }` で周波数を、`P2World{ 90 }` で鉛直方向の重力を指定します。
+		/// ほかの設定には P2WorldSettings の既定値を使います。
+		/// @throws Error 周波数が整数でない場合、範囲外の場合、またはワールドを作成できない場合
+		[[nodiscard]]
+		explicit P2World(std::same_as<Hertz> auto frequency);
+
 		/// @brief 重力加速度を指定して物理ワールドを作成します。
 		/// @param gravity 重力加速度（cm/s²）。例えば `{ 200, 0 }` は右向きです。
 		/// @remark ほかの設定には P2WorldSettings の既定値を使います。

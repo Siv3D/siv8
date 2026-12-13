@@ -95,14 +95,14 @@ namespace s3d
 		};
 
 		template <const Spring& control>
-		void SetSpring(const b2JointId id, const double hertz, const double ratio)
+		void SetSpring(const b2JointId id, const Hertz frequency, const double ratio)
 		{
-			if ((hertz < 0) || (ratio < 0))
+			if ((frequency < 0_Hz) || (ratio < 0))
 			{
 				throw Error{ "Physics2D: spring frequency and damping ratio cannot be negative." };
 			}
 
-			const float hz = static_cast<float>(hertz);
+			const float hz = static_cast<float>(frequency.count());
 			const bool frequencyChanged = control.frequency.change(id, hz);
 			const bool ratioChanged = control.dampingRatio.change(id, static_cast<float>(ratio));
 			// Setting hertz alone leaves the previous impulse in the warm start.
@@ -322,9 +322,9 @@ namespace s3d
 		return PivotLimits.upper(world().native(m_id));
 	}
 
-	P2PivotJoint& P2PivotJoint::setSpring(const double hertz, const double dampingRatio) &
+	P2PivotJoint& P2PivotJoint::setSpring(const Hertz frequency, const double dampingRatio) &
 	{
-		SetSpring<PivotSpring>(world().editable(m_id), hertz, dampingRatio);
+		SetSpring<PivotSpring>(world().editable(m_id), frequency, dampingRatio);
 		return *this;
 	}
 
@@ -339,7 +339,7 @@ namespace s3d
 		return PivotSpring.enabled.get(world().native(m_id));
 	}
 
-	double P2PivotJoint::getSpringFrequency() const
+	Hertz P2PivotJoint::getSpringFrequency() const
 	{
 		return PivotSpring.frequency.get(world().native(m_id));
 	}
@@ -452,9 +452,9 @@ namespace s3d
 		return SliderLimits.upper(world().native(m_id));
 	}
 
-	P2SliderJoint& P2SliderJoint::setSpring(const double hertz, const double dampingRatio) &
+	P2SliderJoint& P2SliderJoint::setSpring(const Hertz frequency, const double dampingRatio) &
 	{
-		SetSpring<SliderSpring>(world().editable(m_id), hertz, dampingRatio);
+		SetSpring<SliderSpring>(world().editable(m_id), frequency, dampingRatio);
 		return *this;
 	}
 
@@ -469,7 +469,7 @@ namespace s3d
 		return SliderSpring.enabled.get(world().native(m_id));
 	}
 
-	double P2SliderJoint::getSpringFrequency() const
+	Hertz P2SliderJoint::getSpringFrequency() const
 	{
 		return SliderSpring.frequency.get(world().native(m_id));
 	}
@@ -596,9 +596,9 @@ namespace s3d
 		return WheelLimits.upper(world().native(m_id));
 	}
 
-	P2WheelJoint& P2WheelJoint::setSpring(const double hertz, const double dampingRatio) &
+	P2WheelJoint& P2WheelJoint::setSpring(const Hertz frequency, const double dampingRatio) &
 	{
-		SetSpring<WheelSpring>(world().editable(m_id), hertz, dampingRatio);
+		SetSpring<WheelSpring>(world().editable(m_id), frequency, dampingRatio);
 		return *this;
 	}
 
@@ -613,7 +613,7 @@ namespace s3d
 		return WheelSpring.enabled.get(world().native(m_id));
 	}
 
-	double P2WheelJoint::getSpringFrequency() const
+	Hertz P2WheelJoint::getSpringFrequency() const
 	{
 		return WheelSpring.frequency.get(world().native(m_id));
 	}

@@ -17,6 +17,8 @@ static_assert(std::is_nothrow_move_assignable_v<P2DistanceJoint>);
 
 namespace
 {
+	constexpr int32 DefaultStepsPerSecond = static_cast<int32>(P2WorldSettings{}.frequency.count());
+
 	void Step(P2World& world, const int32 count)
 	{
 		for (int32 i = 0; i < count; ++i)
@@ -118,14 +120,14 @@ TEST_CASE("Physics2DDistanceJoint.release_loaded_rope")
 	CHECK(rope.getLowerLimit() == Test::Approx(0.5));
 	CHECK(rope.getUpperLimit() == 100);
 	world.step();
-	CHECK(b.getVelocity().y == Test::Approx(1000.0 / P2WorldSettings{}.frequency));
+	CHECK(b.getVelocity().y == Test::Approx(1000.0 / DefaultStepsPerSecond));
 	Step(world, 120);
 	CHECK(Abs(rope.getLength() - 100) < 0.5);
 	CHECK(rope.getReactionForce().y == Test::Approx(-1000).epsilon(1e-3));
 	rope.disableLimits();
 	CHECK_FALSE(rope.hasLimits());
 	CHECK(b.isAwake());
-	Step(world, P2WorldSettings{}.frequency);
+	Step(world, DefaultStepsPerSecond);
 	CHECK(rope.getReactionForce().length() < 0.001);
 	CHECK(b.getVelocity().y == Test::Approx(1000));
 	rope.setFixedLength(rope.getLength());
@@ -151,7 +153,8 @@ TEST_CASE("Physics2DDistanceJoint.unchanged_settings_allow_sleep")
 	CHECK_FALSE(b.isAwake());
 
 	joint.setLimits(0, 210.1);
-	joint.setSpring(3.1, 0.7);
+	joint.setSpring(3.1_Hz, 0.7);
+	CHECK(joint.getSpringFrequency().count() == static_cast<double>(3.1f));
 	joint.setMotor(0, 110.1);
 	Step(world, 120);
 	REQUIRE_FALSE(b.isAwake());
@@ -190,7 +193,7 @@ TEST_CASE("Physics2DDistanceJoint.stopped_spring_leaves_no_force")
 		CHECK(joint.getReactionForce().x == Test::Approx(joint.getSpringForce()));
 		if (zeroFrequency)
 		{
-			joint.setSpring(0);
+			joint.setSpring(0_Hz);
 		}
 		else
 		{
@@ -215,7 +218,7 @@ TEST_CASE("Physics2DDistanceJoint.motor_without_force_keeps_suspended_body_fixed
 	CHECK(joint.isFixedLength());
 	CHECK_FALSE(joint.isMotorEnabled());
 	CHECK(joint.getMotorSpeed() == 75);
-	Step(world, P2WorldSettings{}.frequency);
+	Step(world, DefaultStepsPerSecond);
 	CHECK(Abs(joint.getLength() - 100) < 0.1);
 }
 
@@ -228,7 +231,7 @@ TEST_CASE("Physics2DDistanceJoint.motor_wakes_and_releases")
 	Step(world, 120);
 	REQUIRE_FALSE(b.isAwake());
 	// Give the 1 kg box 10 cm/s in one step, above the sleep threshold.
-	constexpr double MaxForce = (10.0 * P2WorldSettings{}.frequency);
+	constexpr double MaxForce = (10.0 * DefaultStepsPerSecond);
 	joint.setMotor(10'000, MaxForce);
 	CHECK(b.isAwake());
 	CHECK_FALSE(joint.isFixedLength());
@@ -246,7 +249,7 @@ TEST_CASE("Physics2DDistanceJoint.motor_wakes_and_releases")
 	CHECK(joint.getMaxMotorForce() == 0);
 	CHECK(joint.getMotorSpeed() == 10'000);
 	CHECK(joint.getMotorForce() == 0);
-	Step(world, P2WorldSettings{}.frequency);
+	Step(world, DefaultStepsPerSecond);
 	CHECK(b.getVelocity().x == Test::Approx(10));
 	CHECK(joint.getMotorForce() == 0);
 	joint.setLimits(0, 200);
@@ -278,7 +281,7 @@ TEST_CASE("Physics2DDistanceJoint.tension_only_spring")
 	b.setPos({ 200, 0 });
 	world.step();
 	CHECK(joint.getSpringForce() == Test::Approx(-600));
-	CHECK(b.getVelocity().x == Test::Approx(-600.0 / P2WorldSettings{}.frequency));
+	CHECK(b.getVelocity().x == Test::Approx(-600.0 / DefaultStepsPerSecond));
 	b.setPos({ 50, 0 });
 	b.setVelocity({ 0, 0 });
 	world.step();

@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/Physics2D/P2StepClock.hpp>
+# include "P2StepFrequency.hpp"
 # include <Siv3D/Error.hpp>
 # include <algorithm>
 # include <cmath>
@@ -18,18 +19,13 @@ namespace s3d
 {
 	namespace
 	{
-		constexpr int64 NanosecondsPerSecond = 1'000'000'000;
+		constexpr int64 NanosecondsPerSecond = detail::P2NanosecondsPerSecond;
 	}
 
-	P2StepClock::P2StepClock(const int32 frequency, const int32 maxSteps)
-		: m_frequency{ frequency }
+	P2StepClock::P2StepClock(const Hertz frequency, const int32 maxSteps)
+		: m_frequency{ detail::CheckedP2StepFrequency(frequency) }
 		, m_maxSteps{ maxSteps }
 	{
-		if ((frequency < 1) || (NanosecondsPerSecond < frequency))
-		{
-			throw Error{ "P2StepClock frequency must be between 1 and 1000000000 Hz." };
-		}
-
 		if (maxSteps < 1)
 		{
 			throw Error{ "P2StepClock maxSteps must be positive." };

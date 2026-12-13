@@ -181,13 +181,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <Concept::Arithmetic Arithmetic>
-		requires (not Concept::ExactlyBool<Arithmetic>)
-	constexpr auto AbsDiff(const Arithmetic a, const Arithmetic b) noexcept
+	template <Concept::Number Number>
+	constexpr auto AbsDiff(const Number a, const Number b) noexcept
 	{
-		if constexpr (std::is_integral_v<Arithmetic>)
+		if constexpr (std::is_integral_v<Number>)
 		{
-			using U = std::make_unsigned_t<std::remove_cv_t<Arithmetic>>;
+			using U = std::make_unsigned_t<std::remove_cv_t<Number>>;
 			return static_cast<U>((a > b) ? (static_cast<U>(a) - static_cast<U>(b))
 				: (static_cast<U>(b) - static_cast<U>(a)));
 		}

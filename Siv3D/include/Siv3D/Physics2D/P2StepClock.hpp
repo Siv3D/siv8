@@ -48,11 +48,11 @@ namespace s3d
 	public:
 
 		/// @brief 固定更新の周波数と 1 フレームの更新回数の上限を設定して時計を作成します。
-		/// @param frequency 物理更新の周波数（Hz）。1 以上 1,000,000,000 以下。既定は 120 Hz
+		/// @param frequency 物理更新の周波数（1 ～ 1,000,000,000 Hz の整数。既定は 120 Hz）
 		/// @param maxSteps 1 回の `advance()` で返す更新回数の上限。1 以上。既定は 8 回
-		/// @throws Error 引数が範囲外の場合
+		/// @throws Error 周波数が整数でない場合、または引数が範囲外の場合
 		[[nodiscard]]
-		explicit P2StepClock(int32 frequency = detail::P2DefaultFrequency, int32 maxSteps = detail::P2DefaultMaxSteps);
+		explicit P2StepClock(Hertz frequency = detail::P2DefaultFrequency, int32 maxSteps = detail::P2DefaultMaxSteps);
 
 		/// @brief 時計を進め、1 回の更新に満たない端数を次回に持ち越します。
 		/// @param elapsed 前回からの経過時間（秒）。0 以上の有限値。省略時は Scene::DeltaTime() を使います。

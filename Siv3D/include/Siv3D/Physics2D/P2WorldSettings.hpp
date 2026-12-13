@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "../Hertz.hpp"
 # include "../PointVector.hpp"
 
 namespace s3d
@@ -18,7 +19,7 @@ namespace s3d
 	{
 		struct P2WorldDetail;
 
-		inline constexpr int32 P2DefaultFrequency = 120;
+		inline constexpr Hertz P2DefaultFrequency = 120_Hz;
 		inline constexpr int32 P2DefaultMaxSteps = 8;
 	}
 
@@ -61,7 +62,7 @@ namespace s3d
 
 	/// @brief 物理ワールドの生成設定
 	/// @remark 既定では 1 回の P2World::step() で 1/120 秒進め、その間を 2 分割します。
-	/// 例えば `P2World world{ { .frequency = 60, .subSteps = 4 } };` で 1/60 秒ずつ進め、その間を 4 分割できます。
+	/// 例えば `P2World world{ { .frequency = 60_Hz, .subSteps = 4 } };` で 1/60 秒ずつ進め、その間を 4 分割できます。
 	/// `subSteps` を増やすと 1 回の更新内で拘束をより細かく解きます。入力を反映したり通知を受け取ったりする回数は変わりません。
 	/// @see P2World::makeClock(), P2World::step()
 	struct P2WorldSettings
@@ -69,8 +70,9 @@ namespace s3d
 		/// @brief 重力加速度（cm/s²）
 		Vec2 gravity{ 0, 980 };
 
-		/// @brief 1 秒あたりの物理更新回数（1 ～ 1,000,000,000）
-		int32 frequency = detail::P2DefaultFrequency;
+		/// @brief 物理更新の周波数（1 ～ 1,000,000,000 Hz の整数。既定は 120 Hz）
+		/// @remark 小数部分のある値を指定するとワールド生成時に Error を送出します。
+		Hertz frequency = detail::P2DefaultFrequency;
 
 		/// @brief 1 回の物理更新を分割する回数（1 以上）
 		int32 subSteps = 2;

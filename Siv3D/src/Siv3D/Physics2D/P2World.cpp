@@ -11,6 +11,7 @@
 
 # include "P2PreparedData.hpp"
 # include "P2ChainData.hpp"
+# include "P2StepFrequency.hpp"
 # include <boost/container/small_vector.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <algorithm>
@@ -29,10 +30,9 @@ namespace s3d
 
 		b2WorldDef MakeWorldDef(const P2WorldSettings& settings)
 		{
-			if ((settings.frequency < 1) || (1'000'000'000 < settings.frequency) || (settings.subSteps < 1)
-				|| (settings.workerCount < 1) || (B2_MAX_WORKERS < settings.workerCount))
+			if ((settings.subSteps < 1) || (settings.workerCount < 1) || (B2_MAX_WORKERS < settings.workerCount))
 			{
-				throw Error{ "P2World: invalid frequency, subSteps or workerCount." };
+				throw Error{ "P2World: invalid subSteps or workerCount." };
 			}
 
 			auto def = b2DefaultWorldDef();
@@ -153,6 +153,7 @@ namespace s3d
 
 		P2WorldDetail::P2WorldDetail(const P2WorldSettings& config, P2WorldDetail* const replacing)
 			: settings{ config }
+			, timeStep{ 1.0f / CheckedP2StepFrequency(config.frequency) }
 		{
 			auto def = MakeWorldDef(settings);
 			const auto& hint = settings.capacity;
@@ -519,10 +520,9 @@ namespace s3d
 			{
 				installCallbacks();
 			}
-			const float timeStep = (1.0f / settings.frequency);
 			if (not targets.isEmpty())
 			{
-				prepareTargets(timeStep);
+				prepareTargets();
 			}
 			b2World_Step(handle, timeStep, settings.subSteps);
 			++updates;

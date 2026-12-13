@@ -19,7 +19,7 @@ namespace s3d
 	struct P2DragJointSettings
 	{
 		/// @brief 正のばね周波数（Hz）
-		double frequency = 7.5;
+		Hertz frequency = 7.5_Hz;
 
 		/// @brief 減衰比。0 以上で、1 が臨界減衰です。
 		double dampingRatio = 1.0;

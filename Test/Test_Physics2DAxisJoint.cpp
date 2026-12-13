@@ -13,6 +13,8 @@
 
 namespace
 {
+	constexpr int32 DefaultStepsPerSecond = static_cast<int32>(P2WorldSettings{}.frequency.count());
+
 	void Advance(P2World& world, const int32 count)
 	{
 		for (int32 i = 0; i < count; ++i)
@@ -24,7 +26,7 @@ namespace
 	template <class Joint, class Speed>
 	void CheckDriveStop(P2World& world, Joint& joint, Speed speed)
 	{
-		joint.setSpring(3, 0.7);
+		joint.setSpring(3_Hz, 0.7);
 		CHECK(joint.isSpringEnabled());
 		CHECK(joint.getSpringFrequency() == 3);
 		CHECK(joint.getSpringDampingRatio() == Test::Approx(0.7));
@@ -32,7 +34,7 @@ namespace
 		const double afterSpring = speed();
 		constexpr bool Slider = std::is_same_v<Joint, P2SliderJoint>;
 		REQUIRE(Abs(afterSpring) > (Slider ? 1.0 : 0.01));
-		joint.setSpring(0);
+		joint.setSpring(0_Hz);
 		CHECK_FALSE(joint.isSpringEnabled());
 		Advance(world, 60);
 		CHECK(speed() == Test::Approx(afterSpring));
@@ -151,7 +153,7 @@ TEST_CASE("Physics2DAxisJoint.pendulum")
 	const auto base = world.createStaticCircle(Circle{ 0, 0, 10 });
 	const auto bob = world.createDynamicCircle(Circle{ 100, 0, 10 });
 	const auto pivot = world.createPivotJoint(base, bob, { 0, 0 });
-	Advance(world, (P2WorldSettings{}.frequency / 3));
+	Advance(world, (DefaultStepsPerSecond / 3));
 	CHECK(bob.getPos().y > 30);
 	CHECK(pivot.getAngularVelocity() > 0);
 	CHECK(pivot.getAnchorA().distanceFrom(pivot.getAnchorB()) < 1);
@@ -167,7 +169,7 @@ TEST_CASE("Physics2DAxisJoint.slider_on_rotated_base")
 	CHECK(slider.getTranslation() == Test::Approx(0));
 	slider.setLimits(-50, 50);
 	slider.setMotor(100, 1000);
-	Advance(world, P2WorldSettings{}.frequency);
+	Advance(world, DefaultStepsPerSecond);
 	CHECK(Abs(slider.getTranslation() - 50) < 1);
 	CHECK(Abs(block.getPos().x - 200) < 0.1);
 	CHECK(Abs(block.getAngle() + 0.4) < 0.001);
@@ -191,7 +193,7 @@ TEST_CASE("Physics2DAxisJoint.wheel_vertical_suspension")
 	CHECK(wheel.getSpringDampingRatio() == Test::Approx(0.7));
 	CHECK(wheel.getAngle() == Test::Approx(0));
 	CHECK(wheel.getAxis().distanceFrom(Vec2{ 0, 1 }) < 1e-5);
-	wheel.setSpring(2, 0.8);
+	wheel.setSpring(2_Hz, 0.8);
 	wheel.setLimits(-10, 20);
 	wheel.setMotor(3, 100'000);
 	Advance(world, 120);

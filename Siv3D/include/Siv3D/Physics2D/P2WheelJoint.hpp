@@ -17,7 +17,7 @@ namespace s3d
 	/// @brief 軸に沿うサスペンションと車輪の回転を組み合わせたジョイント
 	/// @remark 作成時の位置を基準に、物体 A に固定した軸の向きを正とします。
 	/// @remark ばねは作成時の位置に戻す方向に働きます。初期設定は 1 Hz、減衰比 0.7 です。
-	/// @remark `auto axle = world.createWheelJoint(chassis, wheel, center, { 0, 1 }).setSpring(4, 0.7).setLimits(-5, 5);` で車軸を上下に 5 cm ずつ動かせます。
+	/// @remark `auto axle = world.createWheelJoint(chassis, wheel, center, { 0, 1 }).setSpring(4_Hz, 0.7).setLimits(-5, 5);` で車軸を上下に 5 cm ずつ動かせます。
 	/// `axle.setMotor(8, 10000)` で車輪を時計回りに駆動し、`axle.draw(2)` で可動範囲と車軸の位置を描けます。
 	/// @see P2World::createWheelJoint()
 	class [[nodiscard]]
@@ -145,18 +145,18 @@ namespace s3d
 		double getUpperLimit() const;
 
 		/// @brief 軸方向のばねを設定します。
-		/// @param hertz 固有振動数（Hz）。0 でばねを無効にします。
+		/// @param frequency 固有振動数（Hz）。`0_Hz` でばねを無効にします。
 		/// @param dampingRatio 減衰比。1 で臨界減衰です。
 		/// @throws Error 固有振動数または減衰比が負の場合
 		/// @return `*this`
-		P2WheelJoint& setSpring(double hertz, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
+		P2WheelJoint& setSpring(Hertz frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 軸方向のばねを設定します。
-		/// @param hertz 固有振動数（Hz）。0 でばねを無効にします。
+		/// @param frequency 固有振動数（Hz）。`0_Hz` でばねを無効にします。
 		/// @param dampingRatio 減衰比。1 で臨界減衰です。
 		/// @throws Error 固有振動数または減衰比が負の場合
 		/// @return 設定後のジョイント
-		P2WheelJoint setSpring(double hertz, double dampingRatio = 1.0) &&;
+		P2WheelJoint setSpring(Hertz frequency, double dampingRatio = 1.0) &&;
 
 		/// @brief 設定値を保持してばねを無効にします。
 		/// @return `*this`
@@ -172,7 +172,7 @@ namespace s3d
 
 		/// @brief ばねの固有振動数（Hz）を返します。
 		[[nodiscard]]
-		double getSpringFrequency() const;
+		Hertz getSpringFrequency() const;
 
 		/// @brief ばねの減衰比を返します。
 		[[nodiscard]]

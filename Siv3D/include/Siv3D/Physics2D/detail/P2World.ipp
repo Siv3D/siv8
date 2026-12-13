@@ -31,6 +31,9 @@ namespace s3d
 		}
 	}
 
+	inline P2World::P2World(const std::same_as<Hertz> auto frequency)
+		: P2World{ P2WorldSettings{ .frequency = frequency } } {}
+
 	// Defaulting Gravity accepts { x, y } while P2World{ {} } prefers the non-template settings constructor.
 	template <std::same_as<Vec2> Gravity>
 	inline P2World::P2World(const Gravity gravity)

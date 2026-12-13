@@ -170,7 +170,7 @@ TEST_CASE("Physics2DSensor.fast_pass_and_skipped_updates")
 	const auto sensor = gate.shape();
 	P2SensorTracker everyStep{ sensor };
 	P2SensorTracker skipped{ sensor };
-	const auto ball = world.createDynamicCircle({ -100, 0 }, 25).setVelocity({ (200.0 * P2WorldSettings{}.frequency), 0 });
+	const auto ball = world.createDynamicCircle({ -100, 0 }, 25).setVelocity({ (200.0 * P2WorldSettings{}.frequency.count()), 0 });
 	world.step();
 	REQUIRE(ball.getPos().x > 50);
 	CHECK(sensor.isOverlapping(ball.id()));

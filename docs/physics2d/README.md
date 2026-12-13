@@ -41,7 +41,8 @@ Siv3D の 2D 物理演算には `# include <Siv3D.hpp>` から使える [P2World
 3. **`const auto events = world.step();` の直後**に通知を使い切り、追跡中のセンサーを更新する。同じフレームの次の `step()` でも前のビューは失効する。移動や入眠を外部データに反映する場合だけ `step(moves)` を使う。
 4. **全更新の後**に描画する。補間するなら直近 2 回の姿勢を保存し、`frame.alpha` を描画にだけ使う。生成・瞬間移動時は両方を同じ姿勢に揃える。
 
-更新頻度を変えるには、例えば `P2World world{ { .frequency = 90, .subSteps = 3 } };` とする。
+更新頻度だけを変えるなら `P2World world{ 90_Hz };`。`P2World world{ 90 };` は鉛直方向の重力を指定する。
+分割数も変えるなら `P2World world{ { .frequency = 90_Hz, .subSteps = 3 } };`。[固定更新の周波数](../time/README.md#物理演算での制約)は整数 Hz で指定する。
 `auto clock = world.makeClock(6);` なら 90 Hz で最大 6 回、既定の 120 Hz で 8 回と同じ約 66.7 ms 分まで追い付ける。
 上限を超えて捨てた秒数は `frame.droppedTime` で確認できる。1 回に満たない端数は次のフレームへ持ち越す。
 
@@ -78,7 +79,7 @@ const auto floor = world.createStaticRect(RectF{ 0, 300, 800, 20 });
 const auto cart = world.createDynamicCircle({ 350, 100 }, 20, { .events = P2Event::Hit })
     .addCircle({ 100, 0 }, 20, { .events = P2Event::Hit });
 HashTable<P2BodyIDPair, double> speeds;
-for (int32 i = 0; i < settings.frequency; ++i) // 1 秒間
+for (int32 i = 0; i < settings.frequency.count(); ++i) // 1 秒間
 {
     speeds.clear();
     const auto events = world.step();
@@ -111,6 +112,6 @@ for (int32 i = 0; i < settings.frequency; ++i) // 1 秒間
 [車輪とサスペンション](../../Siv3D/include/Siv3D/Physics2D/P2WheelJoint.hpp)は `createWheelJoint`。`setMotor(speed, limit)` の速度 0 は制動、`setMotorEnabled(false)` は駆動の解除。
 姿勢や速度に追従させるなら `createMotorJoint`、相対姿勢を固定するなら `createWeldJoint`。
 
-- [距離ジョイント](../../Siv3D/include/Siv3D/Physics2D/P2DistanceJoint.hpp)は固定長から開始し、`setSpring(4, 0.7)` でばねにできる。最大長だけ制限するなら `createRopeJoint`。`drawSpring()` は巻き数を保って伸縮し、折れ目は既定の `JoinStyle::Bevel` と丸い `JoinStyle::Round` を選べる。
+- [距離ジョイント](../../Siv3D/include/Siv3D/Physics2D/P2DistanceJoint.hpp)は固定長から開始し、`setSpring(4_Hz, 0.7)` でばねにできる。最大長だけ制限するなら `createRopeJoint`。`drawSpring()` は巻き数を保って伸縮し、折れ目は既定の `JoinStyle::Bevel` と丸い `JoinStyle::Round` を選べる。
 - `body.draw()` はセンサーを除く。`drawFrame()` は輪郭、`drawWireframe()` は円の半径線も描く。部品ごとの色やセンサーの表示には `body.shapes()` を列挙して [P2Shape](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp) を描く。
 - `world.drawDebug()` は子形状ごとの輪郭を描く。[描画設定](../../Siv3D/include/Siv3D/Physics2D/P2DebugDraw.hpp)に `{ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true }` を渡せば、可動範囲や法線も確認できる。

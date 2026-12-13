@@ -19,6 +19,17 @@ namespace s3d
 	{
 		////////////////////////////////////////////////////////////////
 		//
+		//	ExactlyBool
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 参照と cv 修飾を取り除いた型が `bool` であることを表すコンセプト
+		/// @tparam Type 判定する型
+		template <class Type>
+		concept ExactlyBool = std::same_as<std::remove_cvref_t<Type>, bool>;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	Integral
 		//
 		////////////////////////////////////////////////////////////////
@@ -78,10 +89,22 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 数値型のコンセプト | Numeric type concept
-		/// @tparam Type 型 | Type
+		/// @brief 整数型（`bool` を含む）または浮動小数点数型を表すコンセプト
+		/// @tparam Type 判定する型
 		template <class Type>
 		concept Arithmetic = (Integral<Type> || FloatingPoint<Type>);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	Number
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief `bool` を除く整数型または浮動小数点数型を表すコンセプト
+		/// @tparam Type 判定する型
+		/// @remark Arithmetic と同様に、文字型や cv 修飾された数値型を含み、参照型は含みません。
+		template <class Type>
+		concept Number = (Arithmetic<Type> && (not ExactlyBool<Type>));
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -268,16 +291,6 @@ namespace s3d
 		{
 			{ a += b } -> std::convertible_to<Type>;
 		};
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	ExactlyBool
-		//
-		////////////////////////////////////////////////////////////////
-
-		/// @brief bool 型と同一である型のコンセプト | Exactly bool type concept
-		template <class T>
-		concept ExactlyBool = std::same_as<std::remove_cvref_t<T>, bool>;
 	}
 
 	namespace detail

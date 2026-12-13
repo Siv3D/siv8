@@ -32,7 +32,7 @@
 24 fps でも保つ場合は `world.makeClock(9)` などで上限を引き上げる。
 
 ```cpp
-P2World world{ { .frequency = 200 } };
+P2World world{ 200_Hz };
 auto clock = world.makeClock();
 Array<P2Body> balls;
 

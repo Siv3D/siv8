@@ -565,7 +565,7 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 		Trace trace;
 		Array<P2MoveEvent> moves;
 		// After the bounce Box2D can split only one island per step before putting it to sleep.
-		for (int32 step = 0; step < (4 * settings.frequency); ++step)
+		for (int32 step = 0; step < (4 * settings.frequency.count()); ++step)
 		{
 			const auto events = world.step(moves);
 			for (const auto& e : events.contactBegins())

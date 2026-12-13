@@ -97,6 +97,15 @@ TEST_CASE("Concepts")
 	static_assert(Concept::Arithmetic<ScopedEnumT> == false);
 	static_assert(Concept::Arithmetic<StructT> == false);
 
+	static_assert(Concept::Number<bool> == false);
+	static_assert(Concept::Number<const volatile bool> == false);
+	static_assert(Concept::Number<uint8> == true);
+	static_assert(Concept::Number<const int32> == true);
+	static_assert(Concept::Number<char32> == true);
+	static_assert(Concept::Number<double> == true);
+	static_assert(Concept::Number<int32&> == false);
+	static_assert(Concept::Number<EnumT> == false);
+
 	static_assert(Concept::Scalar<bool> == true);
 	static_assert(Concept::Scalar<uint8> == true);
 	static_assert(Concept::Scalar<int32> == true);

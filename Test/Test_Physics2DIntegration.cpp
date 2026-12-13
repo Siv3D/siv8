@@ -111,7 +111,7 @@ TEST_CASE("Physics2DSIMD.automatic_and_forced_fallback_preserve_state_and_events
 namespace
 {
 	// Keep the native and wrapped measurements comparable with the published baseline.
-	constexpr P2WorldSettings BenchmarkSettings{ .frequency = 60, .subSteps = 4, .enableSleep = false };
+	constexpr P2WorldSettings BenchmarkSettings{ .frequency = 60_Hz, .subSteps = 4, .enableSleep = false };
 	constexpr int32 Warmup = 120;
 	constexpr int32 Samples = 240;
 	constexpr int32 Height = 16;
@@ -179,7 +179,7 @@ namespace
 
 		Measure("Box2D", count, workers, [&]
 		{
-			b2World_Step(world, (1.0f / BenchmarkSettings.frequency), BenchmarkSettings.subSteps);
+			b2World_Step(world, (1.0f / static_cast<float>(BenchmarkSettings.frequency.count())), BenchmarkSettings.subSteps);
 		}, [] {});
 		const auto counters = b2World_GetCounters(world);
 		const auto profile = b2World_GetProfile(world);

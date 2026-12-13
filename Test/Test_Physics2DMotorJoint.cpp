@@ -71,6 +71,7 @@ TEST_CASE("Physics2DMotorJoint.stop_one_drive_and_restart")
 
 TEST_CASE("Physics2DMotorJoint.stop_springs_by_frequency_or_limit")
 {
+	constexpr int32 stepsPerSecond = static_cast<int32>(P2WorldSettings{}.frequency.count());
 	for (const bool byFrequency : { true, false })
 	{
 		CAPTURE(byFrequency);
@@ -78,7 +79,7 @@ TEST_CASE("Physics2DMotorJoint.stop_springs_by_frequency_or_limit")
 		const auto base = world.createBody({ .type = P2Static, .angle = 30_deg });
 		auto box = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 		auto motor = world.createMotorJoint(base, box, { 0, 0 }, {
-			.linearSpringFrequency = 3, .maxSpringForce = 600,
+			.linearSpringFrequency = 3_Hz, .maxSpringForce = 600,
 			.angularSpringFrequency = 3, .maxSpringTorque = 10'000,
 		});
 
@@ -89,19 +90,21 @@ TEST_CASE("Physics2DMotorJoint.stop_springs_by_frequency_or_limit")
 		REQUIRE(vx < -1);
 		REQUIRE(omega < -0.01);
 
-		motor.setLinearSpring((byFrequency ? 0 : 3), 0.5, (byFrequency ? 600 : 0));
+		const Hertz frequency = (byFrequency ? 0_Hz : 3_Hz);
+		motor.setLinearSpring(frequency, 0.5, (byFrequency ? 600 : 0));
 		CHECK(motor.getAnchorA().length() < 0.001);
 		CHECK(motor.getAnchorB().distanceFrom(box.getPos()) < 0.001);
 		world.step();
 		CHECK(box.getAngularVelocity() < omega);
 		const auto settings = motor.getSettings();
+		CHECK(settings.linearSpringFrequency == frequency);
 		CHECK(settings.linearSpringDampingRatio == 0.5);
-		CHECK(settings.angularSpringFrequency == 3);
+		CHECK(settings.angularSpringFrequency == 3_Hz);
 		CHECK(settings.maxSpringTorque == 10'000);
 
-		motor.setAngularSpring((byFrequency ? 0 : 3), 0.5, (byFrequency ? 10'000 : 0));
+		motor.setAngularSpring(frequency, 0.5, (byFrequency ? 10'000 : 0));
 		const double stopped = box.getAngularVelocity();
-		for (int32 i = 0; i < P2WorldSettings{}.frequency; ++i)
+		for (int32 i = 0; i < stepsPerSecond; ++i)
 		{
 			world.step();
 		}
@@ -110,9 +113,9 @@ TEST_CASE("Physics2DMotorJoint.stop_springs_by_frequency_or_limit")
 		CHECK(motor.getReactionForce().isZero());
 		CHECK(motor.getReactionTorque() == 0);
 
-		motor.setLinearSpring(3, 1, 10'000);
-		motor.setAngularSpring(3, 1, 1'000'000);
-		for (int32 i = 0; i < P2WorldSettings{}.frequency; ++i)
+		motor.setLinearSpring(3_Hz, 1, 10'000);
+		motor.setAngularSpring(settings.angularSpringFrequency, 1, 1'000'000);
+		for (int32 i = 0; i < stepsPerSecond; ++i)
 		{
 			world.step();
 		}
@@ -206,19 +209,19 @@ TEST_CASE("Physics2DMotorJoint.weld_rotated_frames_and_softness")
 	weld.setLinearSpring(0, 0);
 	weld.setAngularSpring(0, 0);
 	CHECK_FALSE(box.isAwake());
-	weld.setLinearSpring(2, 0.5);
+	weld.setLinearSpring(2_Hz, 0.5);
 	CHECK(box.isAwake());
 	weld.setAngularSpring(3);
-	CHECK(weld.getLinearSpringFrequency() == 2);
+	CHECK(weld.getLinearSpringFrequency() == 2_Hz);
 	CHECK(weld.getLinearSpringDampingRatio() == 0.5);
-	CHECK(weld.getAngularSpringFrequency() == 3);
+	CHECK(weld.getAngularSpringFrequency() == 3_Hz);
 	CHECK(weld.getAngularSpringDampingRatio() == 1);
 	box.setTransform({ 210, 100 }, -20_deg);
 	world.step();
 	CHECK(weld.getAnchorA().distanceFrom(weld.getAnchorB()) > 1);
 
-	weld.setLinearSpring(0);
-	weld.setAngularSpring(0);
+	weld.setLinearSpring(0_Hz);
+	weld.setAngularSpring(0_Hz);
 	for (int32 i = 0; i < 60; ++i)
 	{
 		world.step();

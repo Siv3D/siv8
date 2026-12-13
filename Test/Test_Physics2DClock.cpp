@@ -11,16 +11,34 @@
 
 TEST_CASE("Physics2DClock.default_and_custom_world_rates")
 {
-	static_assert(P2WorldSettings{}.frequency == 120);
+	static_assert(P2WorldSettings{}.frequency == 120_Hz);
 	static_assert(P2WorldSettings{}.subSteps == 2);
+	static_assert(not std::is_invocable_v<decltype(&P2World::makeClock), P2World&, Hertz>);
+	static_assert(not std::is_constructible_v<P2StepClock, Hertz, Hertz>);
 	P2World world;
 	CHECK(world.makeClock().advance(1.0 / 24).count == 5);
 	CHECK(world.makeClock().advance(0.1).count == 8);
 	CHECK(world.makeClock(1).advance(1.0 / 60).count == 1);
 	CHECK_THROWS_AS((void)world.makeClock(0), Error);
 
-	P2World custom{ { .frequency = 60, .subSteps = 4 } };
+	P2World custom{ { .frequency = 60_Hz, .subSteps = 4 } };
 	CHECK(custom.makeClock().advance(1.0 / 60).count == 1);
+}
+
+TEST_CASE("Physics2DClock.frequency_and_gravity_constructors")
+{
+	P2World world{ 90_Hz };
+	CHECK(world.getGravity() == Vec2(0, 980));
+	CHECK(world.makeClock().advance(1.0 / 30).count == 3);
+	auto ball = world.createDynamicCircle({ 0, 0 }, 10);
+	world.step();
+	CHECK(ball.getVelocity().y == Test::Approx(980.0 / 90));
+	world.clear();
+	CHECK(world.makeClock().advance(1.0 / 30).count == 3);
+
+	P2World gravity{ 90 };
+	CHECK(gravity.getGravity() == Vec2(0, 90));
+	CHECK(gravity.makeClock().advance(1.0 / 30).count == 4);
 }
 
 TEST_CASE("Physics2DClock.iterates_only_scheduled_steps")
@@ -86,7 +104,7 @@ TEST_CASE("Physics2DClock.caps_steps_and_keeps_fraction")
 
 TEST_CASE("Physics2DClock.carries_subnanosecond_rounding_until_reset")
 {
-	P2StepClock clock{ 1'000'000'000 };
+	P2StepClock clock{ 1'000'000'000_Hz };
 	CHECK(clock.advance(0.4e-9).count == 0);
 	CHECK(clock.advance(0.4e-9).count == 1);
 	clock.reset();
@@ -134,8 +152,13 @@ TEST_CASE("Physics2DClock.matches_each_frame_at_common_rates")
 
 TEST_CASE("Physics2DClock.rejects_invalid_input_without_advancing")
 {
-	CHECK_THROWS_AS((void)P2StepClock{ 0 }, Error);
-	CHECK_THROWS_AS((void)P2StepClock{ 1'000'000'001 }, Error);
+	for (const Hertz rate : { 0_Hz, 59.94_Hz, 1'000'000'001_Hz, Hertz{ -1 }, Hertz{ 1e50 } })
+	{
+		CAPTURE(rate.count());
+		CHECK_THROWS_AS((void)P2World{ rate }, Error);
+		CHECK_THROWS_AS((void)P2StepClock{ rate }, Error);
+	}
+	CHECK_THROWS_AS((void)P2World{ { .frequency = 59.94 } }, Error);
 	CHECK_THROWS_AS((void)(P2StepClock{ 60, 0 }), Error);
 
 	P2StepClock clock{ 4 };

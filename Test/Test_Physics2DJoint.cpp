@@ -35,6 +35,17 @@ namespace
 	static_assert(PreservesJointType<P2MotorJoint> && PreservesJointType<P2WeldJoint>);
 	static_assert(PreservesJointType<P2DragJoint> && PreservesJointType<P2JointRef>);
 
+	template <class T>
+	concept HasSpringFrequency = requires(T& joint, const T& view)
+	{
+		{ view.getSpringFrequency() } -> std::same_as<Hertz>;
+		{ joint.setSpring(3.5_Hz, 0.7) } -> std::same_as<T&>;
+		{ std::move(joint).setSpring(3.5_Hz) } -> std::same_as<T>;
+	} && (not requires(T& joint) { joint.setSpring(0.7, 3.5_Hz); });
+
+	static_assert(HasSpringFrequency<P2PivotJoint> && HasSpringFrequency<P2DistanceJoint>);
+	static_assert(HasSpringFrequency<P2SliderJoint> && HasSpringFrequency<P2WheelJoint>);
+
 	static_assert(std::same_as<decltype(std::declval<const P2PivotJoint&>().draw().draw(2)), const P2JointRef&>);
 	static_assert(std::same_as<decltype(std::declval<P2PivotJoint>().draw()), void>);
 	static_assert(std::same_as<decltype(std::declval<P2JointRef>().draw(2)), void>);
@@ -52,11 +63,12 @@ TEST_CASE("Physics2DJoint.chained_owners_and_references")
 	CHECK(world.numJoints() == 0);
 
 	joints << world.createPivotJoint(ground, body, {})
-		.setCollideConnected(true).setSpring(4, 0.7).setLimits(-30_deg, 30_deg);
+		.setCollideConnected(true).setSpring(3.5_Hz, 0.7).setLimits(-30_deg, 30_deg);
 	auto& pivot = joints.front();
 	REQUIRE(pivot);
 	CHECK(pivot.getCollideConnected());
 	CHECK(pivot.isSpringEnabled());
+	CHECK(pivot.getSpringFrequency() == 3.5_Hz);
 	CHECK(pivot.hasLimits());
 
 	auto view = P2JointRef{ pivot }.setCollideConnected(false);
@@ -90,7 +102,7 @@ TEST_CASE("Physics2DJoint.chained_temporary_lifetime")
 	const auto ground = world.createBody({});
 	const auto body = world.createDynamicCircle({ 100, 0 }, 20);
 	auto&& distance = world.createDistanceJoint(ground, body, {}, body.getPos())
-		.setSpring(4).setSpringForceRange(-100, 0).resetSpringForceRange();
+		.setSpring(4_Hz).setSpringForceRange(-100, 0).resetSpringForceRange();
 	REQUIRE(distance);
 	CHECK(distance.isSpringEnabled());
 	CHECK(distance.getSpringForceRange().second > 0);
@@ -288,13 +300,13 @@ TEST_CASE("Physics2DJoint.drag_local_grip_and_cleanup")
 	P2World other;
 	const auto foreign = other.createDynamicCircle({ 0, 0 }, 20);
 	CHECK_THROWS_AS((void)world.createDragJoint(foreign.id(), {}), Error);
-	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .frequency = 0 }), Error);
+	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .frequency = 0_Hz }), Error);
 	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .maxForce = 0.0 }), Error);
 	CHECK(world.numBodies() == 2);
 	CHECK(world.numJoints() == 0);
 
 	box.setTransform({ 200, 100 }, 90_deg);
-	auto drag = world.createDragJoint(box, { 200, 150 }, { .maxForce = 600.0 });
+	auto drag = world.createDragJoint(box, { 200, 150 }, { .frequency = 7.5_Hz, .maxForce = 600.0 });
 	auto mover = world.createBody({ .type = P2Kinematic });
 	mover.setTargetTransform({ 50, 0 }, 0);
 	box.setTransform({ 200, 100 }, 0);

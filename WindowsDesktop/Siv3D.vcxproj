@@ -351,6 +351,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.h" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Slots.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2StepFrequency.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2ChainData.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2PreparedData.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3DAssembly.hpp" />
@@ -451,6 +452,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\GridRect.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HalfFloat.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HardwareRNG.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Hertz.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HSV.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Image.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageView.ipp" />
@@ -588,6 +590,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\HardwareRNG.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\HashSet.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\HashMap.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Hertz.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\HeterogeneousLookupHelper.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\HLSL.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\HSV.hpp" />

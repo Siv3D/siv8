@@ -27,36 +27,36 @@ namespace s3d
 		P2WeldJoint() noexcept = default;
 
 		/// @brief 接続点のずれに対するばねを設定します。
-		/// @param frequency 周波数（Hz）。0 で固定に戻します。
+		/// @param frequency 周波数（Hz）。`0_Hz` で固定に戻します。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
 		/// @return `*this`
-		P2WeldJoint& setLinearSpring(double frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
+		P2WeldJoint& setLinearSpring(Hertz frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 接続点のずれに対するばねを設定します。
-		/// @param frequency 周波数（Hz）。0 で固定に戻します。
+		/// @param frequency 周波数（Hz）。`0_Hz` で固定に戻します。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
 		/// @return 設定後のジョイント
-		P2WeldJoint setLinearSpring(double frequency, double dampingRatio = 1.0) &&;
+		P2WeldJoint setLinearSpring(Hertz frequency, double dampingRatio = 1.0) &&;
 
 		/// @brief 相対角のずれに対するばねを設定します。
-		/// @param frequency 周波数（Hz）。0 で固定に戻します。
+		/// @param frequency 周波数（Hz）。`0_Hz` で固定に戻します。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
 		/// @return `*this`
-		P2WeldJoint& setAngularSpring(double frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
+		P2WeldJoint& setAngularSpring(Hertz frequency, double dampingRatio = 1.0) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 相対角のずれに対するばねを設定します。
-		/// @param frequency 周波数（Hz）。0 で固定に戻します。
+		/// @param frequency 周波数（Hz）。`0_Hz` で固定に戻します。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @throws Error 周波数または減衰比が負の場合
 		/// @return 設定後のジョイント
-		P2WeldJoint setAngularSpring(double frequency, double dampingRatio = 1.0) &&;
+		P2WeldJoint setAngularSpring(Hertz frequency, double dampingRatio = 1.0) &&;
 
 		/// @brief 並進ばねの周波数（Hz）を返します。固定時は 0 です。
 		[[nodiscard]]
-		double getLinearSpringFrequency() const;
+		Hertz getLinearSpringFrequency() const;
 
 		/// @brief 並進ばねの減衰比を返します。
 		[[nodiscard]]
@@ -64,7 +64,7 @@ namespace s3d
 
 		/// @brief 回転ばねの周波数（Hz）を返します。固定時は 0 です。
 		[[nodiscard]]
-		double getAngularSpringFrequency() const;
+		Hertz getAngularSpringFrequency() const;
 
 		/// @brief 回転ばねの減衰比を返します。
 		[[nodiscard]]

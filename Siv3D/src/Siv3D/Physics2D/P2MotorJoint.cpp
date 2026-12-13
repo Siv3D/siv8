@@ -16,9 +16,9 @@ namespace s3d
 {
 	namespace
 	{
-		void CheckSpring(const double frequency, const double dampingRatio)
+		void CheckSpring(const Hertz frequency, const double dampingRatio)
 		{
-			if ((frequency < 0) || (dampingRatio < 0))
+			if ((frequency < 0_Hz) || (dampingRatio < 0))
 			{
 				throw Error{ "Physics2D: spring frequency and damping ratio must be non-negative." };
 			}
@@ -46,10 +46,10 @@ namespace s3d
 			def.maxVelocityForce = MotorLimit(settings.maxVelocityForce);
 			def.angularVelocity = static_cast<float>(settings.angularVelocity);
 			def.maxVelocityTorque = MotorLimit(settings.maxVelocityTorque);
-			def.linearHertz = static_cast<float>(settings.linearSpringFrequency);
+			def.linearHertz = static_cast<float>(settings.linearSpringFrequency.count());
 			def.linearDampingRatio = static_cast<float>(settings.linearSpringDampingRatio);
 			def.maxSpringForce = MotorLimit(settings.maxSpringForce);
-			def.angularHertz = static_cast<float>(settings.angularSpringFrequency);
+			def.angularHertz = static_cast<float>(settings.angularSpringFrequency.count());
 			def.angularDampingRatio = static_cast<float>(settings.angularSpringDampingRatio);
 			def.maxSpringTorque = MotorLimit(settings.maxSpringTorque);
 			return def;
@@ -135,11 +135,11 @@ namespace s3d
 		return *this;
 	}
 
-	P2MotorJoint& P2MotorJoint::setLinearSpring(const double frequency, const double dampingRatio, const double maxForce) &
+	P2MotorJoint& P2MotorJoint::setLinearSpring(const Hertz frequency, const double dampingRatio, const double maxForce) &
 	{
 		const auto joint = world().editable(m_id);
 		CheckSpring(frequency, dampingRatio);
-		const float hertz = static_cast<float>(frequency);
+		const float hertz = static_cast<float>(frequency.count());
 		const float ratio = static_cast<float>(dampingRatio);
 		const float limit = MotorLimit(maxForce);
 		const float oldHertz = b2MotorJoint_GetLinearHertz(joint);
@@ -156,11 +156,11 @@ namespace s3d
 		return *this;
 	}
 
-	P2MotorJoint& P2MotorJoint::setAngularSpring(const double frequency, const double dampingRatio, const double maxTorque) &
+	P2MotorJoint& P2MotorJoint::setAngularSpring(const Hertz frequency, const double dampingRatio, const double maxTorque) &
 	{
 		const auto joint = world().editable(m_id);
 		CheckSpring(frequency, dampingRatio);
-		const float hertz = static_cast<float>(frequency);
+		const float hertz = static_cast<float>(frequency.count());
 		const float ratio = static_cast<float>(dampingRatio);
 		const float limit = MotorLimit(maxTorque);
 		const float oldHertz = b2MotorJoint_GetAngularHertz(joint);
@@ -177,11 +177,11 @@ namespace s3d
 		return *this;
 	}
 
-	P2WeldJoint& P2WeldJoint::setLinearSpring(const double frequency, const double dampingRatio) &
+	P2WeldJoint& P2WeldJoint::setLinearSpring(const Hertz frequency, const double dampingRatio) &
 	{
 		const auto joint = world().editable(m_id);
 		CheckSpring(frequency, dampingRatio);
-		const float hertz = static_cast<float>(frequency);
+		const float hertz = static_cast<float>(frequency.count());
 		const float ratio = static_cast<float>(dampingRatio);
 		if ((hertz == b2WeldJoint_GetLinearHertz(joint)) && (ratio == b2WeldJoint_GetLinearDampingRatio(joint)))
 		{
@@ -194,11 +194,11 @@ namespace s3d
 		return *this;
 	}
 
-	P2WeldJoint& P2WeldJoint::setAngularSpring(const double frequency, const double dampingRatio) &
+	P2WeldJoint& P2WeldJoint::setAngularSpring(const Hertz frequency, const double dampingRatio) &
 	{
 		const auto joint = world().editable(m_id);
 		CheckSpring(frequency, dampingRatio);
-		const float hertz = static_cast<float>(frequency);
+		const float hertz = static_cast<float>(frequency.count());
 		const float ratio = static_cast<float>(dampingRatio);
 		if ((hertz == b2WeldJoint_GetAngularHertz(joint)) && (ratio == b2WeldJoint_GetAngularDampingRatio(joint)))
 		{
@@ -211,7 +211,7 @@ namespace s3d
 		return *this;
 	}
 
-	double P2WeldJoint::getLinearSpringFrequency() const
+	Hertz P2WeldJoint::getLinearSpringFrequency() const
 	{
 		return b2WeldJoint_GetLinearHertz(world().native(m_id));
 	}
@@ -221,7 +221,7 @@ namespace s3d
 		return b2WeldJoint_GetLinearDampingRatio(world().native(m_id));
 	}
 
-	double P2WeldJoint::getAngularSpringFrequency() const
+	Hertz P2WeldJoint::getAngularSpringFrequency() const
 	{
 		return b2WeldJoint_GetAngularHertz(world().native(m_id));
 	}

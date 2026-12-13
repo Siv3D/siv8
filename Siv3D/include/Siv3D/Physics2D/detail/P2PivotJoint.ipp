@@ -41,9 +41,9 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	inline P2PivotJoint P2PivotJoint::setSpring(const double hertz, const double dampingRatio) &&
+	inline P2PivotJoint P2PivotJoint::setSpring(const Hertz frequency, const double dampingRatio) &&
 	{
-		setSpring(hertz, dampingRatio);
+		setSpring(frequency, dampingRatio);
 		return std::move(*this);
 	}
 

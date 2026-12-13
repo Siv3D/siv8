@@ -127,7 +127,7 @@ TEST_CASE("Physics2DMotion.wakes_when_the_target_or_rotation_lock_changes")
 	auto floor = world.createBody({ .type = P2Kinematic, .lockRotation = true, .isAwake = false }, Circle{ 0, 0, 100 });
 	REQUIRE_FALSE(floor.isAwake());
 	// Request 3 cm/s, below Box2D's default sleep threshold.
-	constexpr double offset = (3.0 / P2WorldSettings{}.frequency);
+	constexpr double offset = (3.0 / P2WorldSettings{}.frequency.count());
 	floor.setTargetTransform({ offset, 0 }, 0);
 	CHECK(floor.isAwake());
 	world.step();

@@ -354,7 +354,7 @@ TEST_CASE("Physics2DQuery.fast_sensor_crossings")
 			const auto hits = world.shapeCastAll(start, { dx, 0 }, filter);
 			REQUIRE(hits.size() == 1);
 			CHECK(hits.front().body == zones.front().id());
-			ball.setVelocity({ dx * settings.frequency, 0 });
+			ball.setVelocity({ dx * settings.frequency.count(), 0 });
 			world.step();
 			CHECK(ball.getPos().x == Test::Approx(start.center.x + dx));
 			CHECK(world.overlapShape(Circle{ ball.getPos(), 10 }, filter).isEmpty());

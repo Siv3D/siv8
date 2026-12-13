@@ -379,7 +379,7 @@ namespace s3d
 		}
 
 		auto def = b2DefaultMotorJointDef();
-		def.linearHertz = static_cast<float>(settings.frequency);
+		def.linearHertz = static_cast<float>(settings.frequency.count());
 		def.linearDampingRatio = static_cast<float>(settings.dampingRatio);
 		def.maxSpringForce = static_cast<float>(settings.maxForce.value_or(b2Body_GetMass(target) * 12'000.0));
 		if ((def.linearHertz <= 0) || (def.linearDampingRatio < 0) || (def.maxSpringForce <= 0))

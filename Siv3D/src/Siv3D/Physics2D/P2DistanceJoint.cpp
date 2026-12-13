@@ -178,10 +178,10 @@ namespace s3d
 
 	bool P2DistanceJoint::isSpringEnabled() const
 	{
-		return (0 < getSpringFrequency());
+		return (0_Hz < getSpringFrequency());
 	}
 
-	double P2DistanceJoint::getSpringFrequency() const
+	Hertz P2DistanceJoint::getSpringFrequency() const
 	{
 		return b2DistanceJoint_GetSpringHertz(world().native(m_id));
 	}
@@ -197,27 +197,27 @@ namespace s3d
 		return (0 < b2DistanceJoint_GetSpringHertz(id)) ? b2DistanceJoint_GetSpringForce(id) : 0.0;
 	}
 
-	P2DistanceJoint& P2DistanceJoint::setSpring(const double hertz, const double dampingRatio) &
+	P2DistanceJoint& P2DistanceJoint::setSpring(const Hertz frequency, const double dampingRatio) &
 	{
-		if ((hertz < 0) || (dampingRatio < 0))
+		if ((frequency < 0_Hz) || (dampingRatio < 0))
 		{
 			throw Error{ "P2DistanceJoint::setSpring(): frequency and damping ratio must be non-negative." };
 		}
 		const auto id = world().editable(m_id);
-		const float frequency = static_cast<float>(hertz);
+		const float hz = static_cast<float>(frequency.count());
 		const float ratio = static_cast<float>(dampingRatio);
 		const float previous = b2DistanceJoint_GetSpringHertz(id);
-		if ((frequency == previous) && (ratio == b2DistanceJoint_GetSpringDampingRatio(id)))
+		if ((hz == previous) && (ratio == b2DistanceJoint_GetSpringDampingRatio(id)))
 		{
 			return *this;
 		}
-		if (frequency != previous)
+		if (hz != previous)
 		{
 			if (previous == 0)
 			{
 				ReleaseFixedLength(id);
 			}
-			b2DistanceJoint_SetSpringHertz(id, frequency);
+			b2DistanceJoint_SetSpringHertz(id, hz);
 		}
 		b2DistanceJoint_SetSpringDampingRatio(id, ratio);
 		b2Joint_WakeBodies(id);

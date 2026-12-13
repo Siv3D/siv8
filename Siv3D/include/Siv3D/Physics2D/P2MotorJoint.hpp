@@ -37,7 +37,7 @@ namespace s3d
 		double maxVelocityTorque = 0.0;
 
 		/// @brief 両接続点を引き合わせるばねの周波数（Hz）
-		double linearSpringFrequency = 0.0;
+		Hertz linearSpringFrequency = 0_Hz;
 
 		/// @brief 並進ばねの減衰比
 		double linearSpringDampingRatio = 1.0;
@@ -46,7 +46,7 @@ namespace s3d
 		double maxSpringForce = 0.0;
 
 		/// @brief 作成時の相対角に戻すばねの周波数（Hz）
-		double angularSpringFrequency = 0.0;
+		Hertz angularSpringFrequency = 0_Hz;
 
 		/// @brief 回転ばねの減衰比
 		double angularSpringDampingRatio = 1.0;
@@ -106,36 +106,36 @@ namespace s3d
 		P2MotorJoint setAngularVelocity(double velocity, double maxTorque) &&;
 
 		/// @brief 両接続点を引き合わせるばねを設定します。
-		/// @param frequency 周波数（Hz）。0 で無効にします。
+		/// @param frequency 周波数（Hz）。`0_Hz` で無効にします。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @param maxForce 力の上限（kg·cm/s²）。0 で無効にします。
 		/// @throws Error いずれかの引数が負の場合
 		/// @return `*this`
-		P2MotorJoint& setLinearSpring(double frequency, double dampingRatio, double maxForce) & SIV3D_LIFETIMEBOUND;
+		P2MotorJoint& setLinearSpring(Hertz frequency, double dampingRatio, double maxForce) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 両接続点を引き合わせるばねを設定します。
-		/// @param frequency 周波数（Hz）。0 で無効にします。
+		/// @param frequency 周波数（Hz）。`0_Hz` で無効にします。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @param maxForce 力の上限（kg·cm/s²）。0 で無効にします。
 		/// @throws Error いずれかの引数が負の場合
 		/// @return 設定後のジョイント
-		P2MotorJoint setLinearSpring(double frequency, double dampingRatio, double maxForce) &&;
+		P2MotorJoint setLinearSpring(Hertz frequency, double dampingRatio, double maxForce) &&;
 
 		/// @brief 作成時の相対角に戻すばねを設定します。
-		/// @param frequency 周波数（Hz）。0 で無効にします。
+		/// @param frequency 周波数（Hz）。`0_Hz` で無効にします。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 で無効にします。
 		/// @throws Error いずれかの引数が負の場合
 		/// @return `*this`
-		P2MotorJoint& setAngularSpring(double frequency, double dampingRatio, double maxTorque) & SIV3D_LIFETIMEBOUND;
+		P2MotorJoint& setAngularSpring(Hertz frequency, double dampingRatio, double maxTorque) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 作成時の相対角に戻すばねを設定します。
-		/// @param frequency 周波数（Hz）。0 で無効にします。
+		/// @param frequency 周波数（Hz）。`0_Hz` で無効にします。
 		/// @param dampingRatio 減衰比。1 が臨界減衰です。
 		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 で無効にします。
 		/// @throws Error いずれかの引数が負の場合
 		/// @return 設定後のジョイント
-		P2MotorJoint setAngularSpring(double frequency, double dampingRatio, double maxTorque) &&;
+		P2MotorJoint setAngularSpring(Hertz frequency, double dampingRatio, double maxTorque) &&;
 
 	private:
 
