@@ -10,7 +10,7 @@
 ## Physics2D
 
 - [操作例](Test/Manual/Physics2D.md)を実際のマウスとキーボードで試し、加減速と移動床でのジャンプのタイミング、振り子の切り替え、部品をつかめる距離、上昇気流・引き寄せ・吹き飛ばしの操作感を確認する。
-- Windows で [x64 の配布条件](docs/physics2d/proposals/box2d-3.md#x64-の配布条件)を検証する。同一バイナリを AVX2 対応・非対応環境で実行し、Release の更新・描画費用と [macOS での推奨設定](docs/physics2d/README.md#精度と並列数)を照合する。
+- Windows で [x64 の配布条件](docs/physics2d/performance.md#x64-の配布条件)を検証する。同一バイナリを AVX2 対応・非対応環境で実行し、Release の更新・描画費用と [macOS での推奨設定](docs/physics2d/performance.md#精度と並列数)を照合する。
 
 ## `Siv3D/include/Siv3D/LineString.hpp`
 

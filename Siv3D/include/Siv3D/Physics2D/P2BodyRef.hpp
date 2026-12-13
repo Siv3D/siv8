@@ -46,8 +46,13 @@ namespace s3d
 	/// 部品の ID が必要な場合は `const auto id = body.addSensor(Circle{ 20 });` のように addShape() や addSensor() を使います。
 	/// 所有者が失われるのを防ぐため、`P2Body` の右辺値からは ID を返す追加関数を呼べません。
 	///
+	/// @par 動かし方
+	/// 横移動には `player.approachVelocityX(240, 1'500)`、上昇気流には `body.applyAcceleration({ 0, -2'000 })` を物理更新ごとに使えます。
+	/// 一度だけ速度を加えるには applyVelocityChange()、質量に応じて速度の変化を小さくするには applyLinearImpulse() を使います。
+	/// 動く床には運動学的物体と setTargetTransform()、瞬間移動には setTransform() を使います。
+	///
 	/// @par 設定のチェーン
-	/// 形状名付きの部品追加、`set` で始まる関数、stopTarget()、力・力積の操作は、左辺値には同じオブジェクトへの参照を、右辺値には同じ型の値を返します。
+	/// 形状名付きの部品追加、`set` や `approachVelocity` で始まる関数、stopTarget()、力・力積の操作は、左辺値には同じオブジェクトへの参照を、右辺値には同じ型の値を返します。
 	/// `P2Body` の右辺値は所有権を結果に移します。`P2BodyRef` からは常に非所有の参照を得ます。
 	/// 操作は記述順に実行されます。途中で例外が発生しても、それまでの変更は取り消されません。
 	class P2BodyRef

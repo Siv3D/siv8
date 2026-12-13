@@ -21,6 +21,8 @@ namespace s3d
 	/// @remark `createDistanceJoint()` は作成時の距離で固定します。`createRopeJoint()` は指定した長さを上限とする距離制限を有効にします。
 	/// @remark 固定長の状態で距離制限、ばね、モーターのいずれかを有効にすると、固定が解除されます。
 	/// @remark これらは併用できます。すべてを無効にすると距離は自由になります。再び固定するには `setFixedLength()` を使います。
+	/// @remark `auto spring = world.createDistanceJoint(a, b, p, q).setSpring(4, 0.7);` で作成時の距離を自然長とするばねを作れます。
+	/// `spring.drawSpring(2, Palette::Skyblue)` で巻き数を保ち、伸縮に応じて巻きの間隔が変わるばねを描けます。
 	/// @see P2World::createDistanceJoint(), P2World::createRopeJoint()
 	class [[nodiscard]]
 	P2DistanceJoint final : public P2Joint
@@ -262,6 +264,7 @@ namespace s3d
 		/// @param color ばねとピンの色
 		/// @param joinStyle 折れ目の結合方法
 		/// @remark ばねの有効状態にかかわらず描画できます。物理演算の設定は変わりません。
+		/// `spring.drawSpring({ .turns = 8, .width = 24 }, 2, Palette::Skyblue, JoinStyle::Round)` は幅 24 cm、8 巻きで折れ目を丸く描きます。
 		/// @remark 両端の直線はピンの中心から測り、ピンの外に線幅の半分以上を確保します。ピンの半径は線幅の 2 倍で、隙間がないときはピンだけを描きます。
 		/// @return `*this`
 		/// @throws Error 描画時にジョイントが無効な場合

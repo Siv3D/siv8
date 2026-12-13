@@ -57,6 +57,9 @@ namespace s3d
 	};
 
 	/// @brief 物理ワールドの生成設定
+	/// @remark 例えば `P2World world{ P2WorldSettings{ .frequency = 120 } };` で 1 回の step() が 1/120 秒になります。
+	/// `subSteps` を増やすと 1 回の更新内で拘束をより細かく解きます。入力を反映したり通知を受け取ったりする回数は変わりません。
+	/// @see P2World::makeClock(), P2World::step()
 	struct P2WorldSettings
 	{
 		/// @brief 重力加速度（cm/s²）

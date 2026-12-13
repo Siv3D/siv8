@@ -50,7 +50,8 @@ Check `Siv3D/include/Siv3D.hpp` for exact active vs commented-out headers and `T
 | **Input** | `Cursor`, `Keyboard`, `Mouse`, `Pentablet`, `Input`/`InputGroup` | `Gamepad`, `XInput`, `JoyCon`, `ProController`, `DeadZone`, `Leap`; macOS JIS/US symbol key refinement (`TODO.md`) |
 | **Audio & Media** | `Wave`, `WaveSample`, `AudioDecoder/Encoder` (WAV, MP3, AAC encode), `MicrophoneInfo`, `TextToSpeech` (minimal) | **`Audio` playback engine** (`CAudio` is currently a stub), AAC decode, OggVorbis/Opus/FLAC/MIDI, `Say`/`KlattTTS`, `VideoReader/Writer`, `Webcam`, `QR` |
 | **Network** | `URL`, `IPv4Address/Endpoint`, `Network::HasInternetConnectivity`, `OSC`, `Serial`, `Twitter` | `SimpleHTTP` / `AsyncHTTPTask`, `TCPServer` / `TCPClient` |
-| **3D & App** | CPU-side `Mesh3D`, `Mesh3DBuilder`, `Mesh3DAssembly`, `Material`, `Box`, `Sphere`, `Vertex3D` (procedural modeling + OBJ/MTL export) | **Entire 3D rendering pipeline** (`Graphics3D`, `Camera3D`, GPU `Mesh`, `Model`, `Mesh3D::draw()`, OBJ import), 3D collision primitives, `Asset` high-level managers, `SceneManager`, `Physics2D` (Box2D), `Script` (AngelScript), `NavMesh` |
+| **Physics2D** | Box2D 3.2 in cm. `P2World`, owning `P2Body`, collision rules, step events, sensors, queries, joints and drawing. See [API choices](../../../docs/physics2d/README.md) and the [playable example](../../../Test/Manual/Physics2D.md). | Automatic joint break notifications |
+| **3D & App** | CPU-side `Mesh3D`, `Mesh3DBuilder`, `Mesh3DAssembly`, `Material`, `Box`, `Sphere`, `Vertex3D` (procedural modeling + OBJ/MTL export) | **Entire 3D rendering pipeline** (`Graphics3D`, `Camera3D`, GPU `Mesh`, `Model`, `Mesh3D::draw()`, OBJ import), 3D collision primitives, `Asset` high-level managers, `SceneManager`, `Script` (AngelScript), `NavMesh` |
 
 ## 4. Codebase Idioms & Engineering Patterns
 

@@ -40,6 +40,11 @@ namespace s3d
 	/// @remark 等倍描画では 1 cm がシーン上の 1 ピクセルに対応します。右向きが +X、下向きが +Y で、角度は時計回りが正です。
 	/// @remark 同じワールドの更新、照会、物体やジョイントの操作と破棄は直列に行ってください。
 	///
+	/// @par 物理更新と衝突
+	/// 描画ループの外で `auto clock = world.makeClock();` を作り、各フレームで `clock.advance(Scene::DeltaTime()).count` 回だけ step() を呼びます。
+	/// 衝突する組を絞るには P2Filter、入力などで変わる条件に応じて通過を許可するには setContactRule() を使います。
+	/// 衝突後の処理には step() が返す P2StepEvents、接地の確認には P2BodyRef::isGrounded() を使います。
+	///
 	/// @par 物体とジョイントの寿命
 	/// 作成時に返される P2Body やジョイントのハンドルを保持してください。ハンドルを破棄すると、対応する物体やジョイントが消えます。
 	/// 物体を破棄すると、接続していたジョイントも消えます。ワールドの破棄や `clear()` で、すべての物体とジョイントが無効になります。
@@ -51,7 +56,8 @@ namespace s3d
 	/// ID の上限を超える作成は Error を送出します。
 	///
 	/// @par 空間検索
-	/// 形状の検索結果は子形状ごとに得られます。物体ごとに処理する場合は overlapBodies() を使えます。
+	/// 点を含む形状を選ぶには pick()、線や細い部品を少し離れた位置からもつかむには findNearest() を使います。
+	/// overlapShape() は子形状ごと、overlapBodies() は物体ごとに結果を返します。重なりの有無だけなら hasOverlap() を使えます。
 	/// 検索のコールバックに渡される参照は、その呼び出し中だけ有効です。
 	/// 検索中に同じワールドを再検索できます。編集や更新を試みると Error を送出します。物体・ジョイント・ワールドの破棄は最も外側の検索が終わるまで延期します。
 	/// コールバックが例外を送出した場合は検索を終了し、例外を呼び出し元に伝えます。
@@ -64,7 +70,8 @@ namespace s3d
 	/// 形状や設定が不正な場合、または動的物体の総質量が正でない場合は Error を送出します。同じ多角形を繰り返し配置するときは P2PreparedShape を共有できます。
 	///
 	/// @par センサーの作成
-	/// 名前の末尾に `Sensor` が付く関数は、設定の `isSensor` にかかわらずセンサーを作成します。既定の密度は 0 です。
+	/// `world.createStaticCircleSensor({ 400, 300 }, 80)` のように名前の末尾に `Sensor` が付く関数は、設定の `isSensor` にかかわらずセンサーを作成します。
+	/// 物体ごとの進入と退出は P2SensorTracker で追跡できます。センサーの既定の密度は 0 です。
 	/// 重なりの通知には両方の部品で `enableSensorEvents` を有効にします。センサーだけで動的物体を作る場合は正の密度を指定してください。
 	///
 	/// @par ジョイントの作成
@@ -192,7 +199,9 @@ namespace s3d
 
 		/// @brief 物理演算を固定時間（既定で 1/60 秒）だけ進めます。
 		/// @return 今回の通知のビュー。次の `step()`、`clear()`、ワールドの移動・破棄まで有効です。
+		/// @remark 通知は各回の直後に処理してください。接触・衝撃の通知は部品を作るときに P2ShapeDef::events で有効にします。
 		/// @throws Error 通知または空間検索のコールバック中に呼び出した場合
+		/// @see makeClock(), P2StepEvents
 		P2StepEvents step();
 
 		/// @brief 物理演算を固定時間だけ進め、物体の移動と入眠も記録します。
@@ -572,7 +581,20 @@ namespace s3d
 		/// @remark 休眠中の物体で判定の結果を変えたい場合は、先に物体を起こしてください。
 		/// @remark 関数はワールドが保持し、並列に実行することがあります。物理 API の呼び出しや外部状態の変更はできません。
 		/// @remark 参照で取り込む変数の寿命が判定中に切れないようにしてください。判定に渡される引数の参照は呼び出し中だけ有効です。
+		/// @remark 例えば、降下中だけプレイヤーと床の接触を無効にするには、両者の ID を登録時に保存します。
+		/// @code
+		/// bool dropping = false;
+		/// P2World world;
+		/// const auto floor = world.createStaticRect(RectF{ 100, 300, 600, 20 });
+		/// auto player = world.createBody({ .type = P2Dynamic, .pos = { 400, 100 }, .useContactRule = true }, Circle{ 20 });
+		/// world.setContactRule([&dropping, a = player.id(), b = floor.id()](const P2ContactContext& c) noexcept
+		/// {
+		///     return !(dropping && c.isPair(a, b));
+		/// });
+		/// @endcode
+		/// `step()` の前に `dropping = true; player.setAwake(true);` を実行し、物体が床を抜けたら `dropping` を false に戻します。
 		/// @throws Error ヌル関数ポインタを渡した場合、または最初の更新後に登録した場合
+		/// @see setCustomFilter(), P2BodyDef::useContactRule
 		template <class F> requires detail::P2Callback<F, P2ContactContext>
 		void setContactRule(F&& rule);
 

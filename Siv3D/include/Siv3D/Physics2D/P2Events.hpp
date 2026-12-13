@@ -95,6 +95,22 @@ namespace s3d
 	/// @remark `if (events.contactBegins(ball, floor))` は該当する通知が 1 件でもあれば成立します。
 	/// `for (const auto& hit : events.hits(ball))` は子形状ごとの衝撃をすべて列挙します。
 	/// 絞り込みは配列を作らず、一致する通知まで順に探します。多数の物体を処理するときは全件を一度に列挙できます。
+	///
+	/// @par ボールが受けた衝撃を調べる
+	/// @code
+	/// P2World world;
+	/// const auto floor = world.createStaticRect(RectF{ 0, 300, 800, 20 });
+	/// const auto ball = world.createDynamicCircle({ 400, 100 }, 20, { .events = P2Event::Hit });
+	/// for (int32 i = 0; i < 60; ++i)
+	/// {
+	///     const auto events = world.step();
+	///     for (const auto& hit : events.hits(ball))
+	///     {
+	///         Print << hit.otherBody(ball) << U"  " << hit.approachSpeed << U" cm/s  " << hit.totalNormalImpulse << U" kg·cm/s";
+	///     }
+	/// }
+	/// @endcode
+	/// @see P2HitEvent, P2WorldSettings::hitEventThreshold
 	class P2StepEvents
 	{
 	public:

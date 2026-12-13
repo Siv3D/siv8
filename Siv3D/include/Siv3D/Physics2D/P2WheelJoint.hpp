@@ -17,6 +17,8 @@ namespace s3d
 	/// @brief 軸に沿うサスペンションと車輪の回転を組み合わせたジョイント
 	/// @remark 作成時の位置を基準に、物体 A に固定した軸の向きを正とします。
 	/// @remark ばねは作成時の位置に戻す方向に働きます。初期設定は 1 Hz、減衰比 0.7 です。
+	/// @remark `auto axle = world.createWheelJoint(chassis, wheel, center, { 0, 1 }).setSpring(4, 0.7).setLimits(-5, 5);` で車軸を上下に 5 cm ずつ動かせます。
+	/// `axle.setMotor(8, 10000)` で車輪を時計回りに駆動し、`axle.draw(2)` で可動範囲と車軸の位置を描けます。
 	/// @see P2World::createWheelJoint()
 	class [[nodiscard]]
 	P2WheelJoint final : public P2Joint

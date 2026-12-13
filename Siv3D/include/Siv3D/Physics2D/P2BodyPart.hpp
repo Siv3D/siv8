@@ -19,6 +19,17 @@ namespace s3d
 {
 	/// @brief 一括生成する物体の 1 つの部品
 	/// @remark 多角形には P2PreparedShape を使用します。重なった部品の質量はそれぞれ加算されます。
+	/// @remark 例えば本体と足元のセンサーをまとめて作ると、`player.shape(1)` でセンサーを参照できます。
+	/// @code
+	/// P2World world;
+	/// auto player = world.createBody({ .type = P2Dynamic, .pos = { 400, 100 }, .lockRotation = true },
+	/// {
+	///     { RectF{ -16, -24, 32, 48 } },
+	///     { RectF{ -12, 22, 24, 6 }, { .isSensor = true } },
+	/// });
+	/// P2SensorTracker feet{ player.shape(1) };
+	/// @endcode
+	/// @see P2World::createBody(), P2BodyRef::isGrounded()
 	struct P2BodyPart
 	{
 		/// @brief 物体の原点を基準にした局所座標の形状（cm）

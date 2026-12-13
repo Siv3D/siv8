@@ -1,755 +1,108 @@
 # Physics2D
 
-Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
-[ジョイントと休眠処理の修正、部品別の反発閾値などの変更](../development/third-party.md#box2d)を加えて使用する。
-[P2World](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp) と
-[移動床・通過床・穴あきの枠・振り子とドラッグの操作例](../../Test/Manual/Physics2D.md) を参照。
-円・箱・カプセル・角丸長方形・多角形・線分・折れ線を組み合わせた物体を作成し、描画できる。
-力と力積、固定更新、衝突前の判定、更新後の通知、接地判定、接触対の列挙、センサーへの出入りの追跡、点・AABB・凸形状の検索とレイに対応する。
-ジョイントは支点・距離（ロープを含む）・スライダー・車輪・ドラッグ・モーター・溶接の 7 種類。
+Siv3D の 2D 物理演算には `# include <Siv3D.hpp>` から使える [P2World](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp) を使う。
+**等倍で 1 cm がシーン上の 1 ピクセル**。+Y は下、角度は時計回りが正の rad、既定重力は下向きに 980 cm/s²。密度は kg/m²。
+横から見た場面は `P2World world;`、見下ろし型や無重力の場面は `P2World world{ 0 };` で始められる。
 
-**等倍表示で 1 cm はシーン上の 1 ピクセル。** 既定重力は下向きに 980 cm/s²。
-`world.createDynamicCircle({ 400, 100 }, 20)` で中心 (400, 100)、半径 20 の円を作り、カメラなしで描画できる。
-密度は kg/m² のまま。長さの設定は[同梱版の初期値](../development/third-party.md#box2d)に反映している。
+- **新しく書く**　[床とボールだけの Main](../../Siv3D/include/Siv3D/Physics2D.hpp) から始める。入力・衝突・描画を組み合わせるなら[移動床、すり抜け、振り子、ドラッグの操作例](../../Test/Manual/Physics2D.md)。
+- **v0.6 のコードを移す**　[単位と換算、更新ループ、材質、getCollisions() の置き換え](v06-samples.md)。旧版のサンプルと Box2D の C API では、単位や引数の並びが異なる。
+- **エンジンを変更する**　[設計と関連テスト](design.md)、[性能と配布検証](performance.md)、[Box2D 更新時の再検証](box2d-behavior.md)、[同梱版の変更点](../development/third-party.md#box2d)。
 
-## ID の表示と検索
+## 物体を作って保持する
 
-`body.localID()` はそのワールドで物体を作った順に増える番号。部品とジョイントはそれぞれ別に数える。
-最初のワールドで物体を 3 個作り、2 個目を削除してもう 1 個作ると、残る物体の番号は 1、3、4。
-`body.id()` を表示すると `B1:1`、`B1:3`、`B1:4` になる。部品は `S`、ジョイントは `J` で始まる。
-`world.clear()` でワールド番号が変わり、生成番号は 1 から始まる。
+`auto ball = world.createDynamicCircle({ 400, 100 }, 20).setVelocity({ 120, 0 });` のように、作成結果を必ず保持する。
+[所有する P2Body](../../Siv3D/include/Siv3D/Physics2D/P2Body.hpp) とジョイントはムーブ専用。
+`Array<P2Body>` から物体を消すと接続されたジョイントも消える。物体の操作は[非所有の P2BodyRef との共通宣言](../../Siv3D/include/Siv3D/Physics2D/P2BodyRef.hpp)にある。
 
-比較や検索にはワールドを含む型付き ID を使う。例えば衝突通知の `event.a.body` から
-`event.a.body.localID()` で生成番号を表示し、`world.findBody(event.a.body)` で物体を取得できる。
-物体が消えた後も通知には元の番号が残り、検索は `none` を返す。
+| 目的 | 選ぶ API と判断の目安 |
+|---|---|
+| 床・移動床・落下物 | `createStaticRect`、`createKinematicRect`、`createDynamicRect`。種類を変数で渡すなら `createRect(type, …)` |
+| 位置と回転の基準を決める | 図形だけなら世界座標。`createDynamicPolygon(polygon)` は穴を除いた面積重心を原点にする。原点と図形の組や `createBody(def, shape)` では図形は局所座標 |
+| 初期姿勢・速度・回転固定をまとめる | [P2BodyDef](../../Siv3D/include/Siv3D/Physics2D/P2BodyDef.hpp) で `.type = P2Dynamic` などを指定。省略時は静的物体 |
+| 複合物体 | 初めから揃う部品は [P2BodyPart の一括作成例](../../Siv3D/include/Siv3D/Physics2D/P2BodyPart.hpp)。後から付けるなら `body.addCircle(20).addRectSensor({ 0, 20 }, { 24, 4 })`。ID が欲しいなら `addShape`、`addSensor` |
+| 凹形・穴・複数の島 | 同じ輪郭を何度も使うなら [P2PreparedShape::Prepare](../../Siv3D/include/Siv3D/Physics2D/P2PreparedShape.hpp) の成功結果を共有。`MultiPolygon` は全島で 1 部品 |
+| 滑らかな斜面・壁 | [P2Chain::OneSided](../../Siv3D/include/Siv3D/Physics2D/P2Chain.hpp) で静的な地形を作る。左から右へ進む辺は上側が表。両面の線分列や線のセンサーには `TwoSided` |
+| 跳ねる床・コンベア | [P2ShapeDef](../../Siv3D/include/Siv3D/Physics2D/P2ShapeDef.hpp) の `surface`。ゲーム中は `shape.setSurface(surface)`。反発の閾値と衝撃通知の閾値は独立 |
 
-現在接触中の物体を [v0.6 の衝突検出例](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/physics2d.md#L798-L806)と同じように番号で表示する。
-台車に付けた 2 個の円が同じ床に触れていても `1 vs 2` が 1 行だけ表示される。
+**照合には `id()`、表示には `localID()`。** 最初のワールドの 2 番目の物体なら `B1:2` と `2`。
+物体・部品・ジョイントは別々に採番し、削除した番号は再利用しない。`world.clear()` でワールド番号が変わる。
+[型付き ID](../../Siv3D/include/Siv3D/Physics2D/P2ID.hpp) を保存して `if (auto body = world.findBody(id))` で取得すれば、破棄済みの相手を除ける。
+
+## 入力と固定更新を合わせる
+
+[ワールド設定](../../Siv3D/include/Siv3D/Physics2D/P2WorldSettings.hpp)は既定で 60 Hz、1 更新を 4 分割。
+`auto clock = world.makeClock();` は描画ループの外に置く。[時計](../../Siv3D/include/Siv3D/Physics2D/P2StepClock.hpp)が決める更新回数と、ソルバーの分割数は別。
+
+1. **描画フレームの先頭**で入力を読み、`clock.advance(Scene::DeltaTime())` を 1 回呼ぶ。`count` が 0 なら単発入力を次へ持ち越す。
+2. **各更新の前**に力や目標速度を与える。動く床の目標は物理更新ごとの時刻から求める。ジャンプや力積は入力 1 回につき一度だけ反映する。
+3. **`const auto events = world.step();` の直後**に通知を使い切り、追跡中のセンサーを更新する。同じフレームの次の `step()` でも前のビューは失効する。移動や入眠を外部データに反映する場合だけ `step(moves)` を使う。
+4. **全更新の後**に描画する。補間するなら直近 2 回の姿勢を呼び出し側で保存し、`alpha` を描画にだけ使う。生成・瞬間移動時は両方を同じ姿勢に揃える。
+
+| 操作 | 使い分け |
+|---|---|
+| 左右に加速する | `player.approachVelocityX(240, 1'500)` は Y 速度を保つ。見下ろし型で斜めも同じ加速にするなら `approachVelocity(target, acceleration)` |
+| 移動床に乗る | 運動学的物体の `setTargetTransform(pos, angle)` は到着後も目標を保つ。停止は `stopTarget()`。プレイヤーの横速度を毎回 0 に近づけると床に運ばれる分も打ち消す |
+| ジャンプする | `player.isGrounded()`。移動床なら `if (const auto g = player.getGroundContact()) { player.setVelocityY(g->velocity.y - 420); }` で接地点の上下速度を引き継ぐ。[傾斜や上方向の指定](../../Siv3D/include/Siv3D/Physics2D/P2GroundContact.hpp) |
+| 押す・弾く | 継続なら `applyForce`、一度なら `applyLinearImpulse`。質量によらず同じ効果なら `applyAcceleration`、`applyVelocityChange`。回転も与える `applyForceAt` などの作用点は世界座標 |
+
+## 衝突を制御するか、結果を使うか
+
+**衝突の判定関数は最初の `step()` より前に登録し、効果音・得点・破棄は各更新後に実行する。** 判定関数は並列に呼ばれ得る。
+`noexcept` で読み取りだけを行い、物理 API を呼ばない。A/B の順序に依存せず、[判定引数](../../Siv3D/include/Siv3D/Physics2D/P2ContactContext.hpp)の `isPair()` で組を判別する。`setContactRule()` では `normalFrom(playerID)` で法線の向きも揃えられる。
+
+| 知りたいこと・したいこと | 選ぶ API と結果の単位 |
+|---|---|
+| どの組を衝突候補にするか | 通常は `P2Filter` の `category` と `mask`。タグなども必要なら `enableCustomFiltering` と `setCustomFilter()`。既存の接触を入力で切り替える用途には向かない |
+| キーで床をすり抜ける | 動的物体の `useContactRule` を有効にして [setContactRule() の例](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp)に従う。休眠中なら起こす。床を抜けるまで拒否を維持 |
+| 今回、新しく触れた子形状の対があるか | 片側で `P2Event::Contact` を指定し `if (events.contactBegins(player, floor))`。別の部品が接触中でも成立する。終了時の相手には保存した ID を使う |
+| 衝撃音やダメージ | 片側で `P2Event::Hit` を指定し [events.hits(ball)](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp) を列挙。音量には `approachSpeed`、質量や反発も反映するなら `totalNormalImpulse`。ヒット位置は `point` |
+| いま接触中か | `player.isTouching(wall)`、相手の一覧は `player.getContactBodyIDs()`。休眠・予測接触を含む。接地や描画時点の重なりには専用の判定を使う |
+| 接触点ごとに調べる | `player.getContacts()` の各要素から [getPoints()](../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)。点を読む間は元の接触情報を保持する |
+| 接触中の全ペアを一度ずつ処理する | `for (const auto& [a, b] : world.getContactBodyPairs())`。物体 ID の組ごとに 1 件。通知の有効化は不要。前回の集合との差から物体単位の開始・終了も判定できる |
+
+**衝撃は子形状の対ごと**。複合物体や多角形の衝突では、同じ 2 物体の間に複数届く。
+次の例では台車の左右の円が同時に床に当たっても、1 更新につき物体対ごとに 1 行だけ音量の目安を出力する。
+`events.hits()` を一巡して最大接近速度を集める。単に通知を 1 件ずつ関数に渡すなら `events.forEachHit(f)` も使える。
 
 ```cpp
 P2World world;
 const auto floor = world.createStaticRect(RectF{ 0, 300, 800, 20 });
-const auto cart = world.createDynamicCircle({ 350, 280 }, 20).addCircle({ 100, 0 }, 20);
-world.step();
-
-for (const auto& [a, b] : world.getContactBodyPairs())
+const auto cart = world.createDynamicCircle({ 350, 100 }, 20, { .events = P2Event::Hit })
+    .addCircle({ 100, 0 }, 20, { .events = P2Event::Hit });
+HashTable<P2BodyIDPair, double> speeds;
+for (int32 i = 0; i < 60; ++i)
 {
-	Print << a.localID() << U" vs " << b.localID();
+    speeds.clear();
+    const auto events = world.step();
+    for (const auto& hit : events.hits())
+    {
+        auto& speed = speeds[hit.bodyPair()];
+        speed = Max(speed, hit.approachSpeed);
+    }
+    for (const auto& [pair, speed] : speeds)
+    {
+        Print << pair.a << U" vs " << pair.b << U"  " << Math::Saturate(speed / 800.0);
+    }
 }
 ```
 
-`a.localID()` は常に `b.localID()` より小さい。休眠中の接触と予測接触も含む。
-毎回の列挙で配列を再利用する場合は `Array<P2BodyIDPair> pairs;` をループの外に用意し、`world.getContactBodyPairs(pairs)` を呼ぶ。
-特定の 2 物体だけを調べる場合は `player.isTouching(ground)` を使う。
-[今回の更新で接触を開始したか](proposals/box2d-3.md#物理解決の後)は、片側で `P2Event::Contact` を有効にして
-`if (events.contactBegins(player, ground))` で判定する。
+## センサーと空間検索を選ぶ
 
-## 接地と移動床
+- **ゴールや継続効果**　`auto zone = world.createStaticCircleSensor(pos, r);` と [P2SensorTracker](../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) を保持する。各更新後に `update()` し、`entered()`、`current()`、`exited()` で物体ごとに扱う。継ぎ目で得点が重複しない。直前の検出一覧だけなら `zone.shape().getOverlapBodyIDs()`。両側で `enableSensorEvents` が必要。
+- **現在位置での範囲効果**　空き判定は `hasOverlap`、子形状単位は `overlapShape`、物体単位は `overlapBodies`。`overlapAABB` は余白を含む候補。検索にはセンサーも含む。[自分を除く吹き飛ばしと配列の再利用](../../Siv3D/include/Siv3D/Physics2D/P2Query.hpp)。
+- **マウスで掴む**　点を含む任意の 1 件は `pick`、描画順で決めるなら `overlapPoint` の全件から選ぶ。掴める動的物体の部品だけに `.filter = { .category = 4 }` を割り当て、`world.findNearest(cursor, 12, { .mask = 4 })` で探す。細い物体の近くを押しても [hit->point を支点にできる](../../Siv3D/include/Siv3D/Physics2D/P2DragJoint.hpp)。
+- **経路上の障害物**　線は `raycast`、幅がある場合は `shapeCast`。開始位置の重なりも必要なら別に調べる。[高速センサー](box2d-behavior.md#高速センサー)は通過も検出し得るが、通過回数や更新末の在室状態を保証しない。
 
-一定の加速度で走り始める場合は、物理更新の前に `player.approachVelocityX(240, 1'500)` と書く。
-60 Hz なら 1 回あたり最大 25 cm/s、120 Hz なら 12.5 cm/s ずつ速度が変わる。Y 速度は保たれる。
-停止入力で `approachVelocityX(0, brake)` を呼ぶと、移動床に運ばれている速度まで打ち消す。
-[操作例](../../Test/Manual/Physics2D.md)では左右の入力があるときだけ制御し、離したら床の摩擦に任せる。
-見下ろし型の移動では `approachVelocity(target, acceleration)` を使うと、斜めの加速も同じ大きさに制限できる。
+全件が必要なら `raycastAll` や `shapeCastAll`。距離順は保証されない。`forEachRaycastHit` などで候補を選別する場合は、不採用なら `P2CastAction::Continue`、採用した位置より手前を探すなら `Clip`、探索を終えるなら `Stop` を返す。
+検索コールバック中に同じワールドは変更できない。`for (auto& body : world.overlapBodies(area))` の本体は検索が終わっているので力を加えられる。
+出力配列を使い回す場合も `world.overlapBodies(area, buffer, filter)` から返る範囲をそのまま使い、配列の変更前に読み終える。
 
-`player.isGrounded()` でジャンプできるかを判定する。足元に固体の部品を付けた場合は `feet.isGrounded()` に絞れる。
-[条件](../../Siv3D/include/Siv3D/Physics2D/P2GroundContact.hpp)の既定値は傾き 45° 以内、隙間 0.5 cm 以内、
-面から離れる速さ 1 cm/s 以下。上方向は画面の上で、重力の向きが変わる場面では `{ .up = -gravity }` のように指定する。
+## ジョイントと描画
 
-足場を特定したいときや、回転する床の端から跳ぶときは `getGroundContact()` だけを呼ぶ。
-[操作例](../../Test/Manual/Physics2D.md)ではジャンプ入力を次の物理更新まで保持し、更新前に一度だけ次の処理を行う。
+[ジョイント](../../Siv3D/include/Siv3D/Physics2D/P2Joint.hpp)は接続点や軸を世界座標で渡す。振り子は `createPivotJoint`、リフトは `createSliderJoint`、
+[車輪とサスペンション](../../Siv3D/include/Siv3D/Physics2D/P2WheelJoint.hpp)は `createWheelJoint`。`setMotor(speed, limit)` の速度 0 は制動、`setMotorEnabled(false)` は駆動の解除。
+姿勢や速度に追従させるなら `createMotorJoint`、相対姿勢を固定するなら `createWeldJoint`。
 
-```cpp
-if (const auto ground = player.getGroundContact())
-{
-	player.setVelocityY(ground->velocity.y - 420);
-}
-```
-
-横速度を維持したまま、接地点での床の上下速度を引き継げる。`velocity` は足場の剛体運動による速度で、コンベアの表面速度は含まない。
-ジャンプ直後は `isTouching()` が真の間でも離れる速さで接地を除外する。新しい床に瞬間移動したら、次の物理更新を待つ。
-
-## 検索結果をそのまま使う
-
-配置できる空きがあるかは `!world.hasOverlap(area)`、カーソル下の 1 件は `world.pick(Cursor::PosF())` で調べられる。
-候補が複数あるときにどれが選ばれるかは未指定。描画順で選びたいときは `overlapPoint()` で全件を取得する。
-細い線や小さい物体にも反応させるなら `world.findNearest(cursor, 12, filter)` で形状までの距離を調べる。
-穴の中からなら内壁が候補になる。ドラッグの支点には `hit->point` を使えば、形状の外をクリックしても端を掴める。
-
-[上昇気流の例](../../Test/Manual/Physics2D.md)では、物理更新ごとに範囲内の動的物体に同じ加速度を与える。
-`overlapBodies()` は、ハンマーの頭と柄が両方とも範囲内にあっても同じ物体を 1 回だけ返す。
-検索はループ開始前に完了しているので、この中で力を加えたり位置を変えたりできる。
-
-```cpp
-P2World world;
-auto ball = world.createDynamicCircle({ 400, 300 }, 14);
-const Circle area{ 400, 350, 100 };
-
-for (auto& body : world.overlapBodies(area))
-{
-	body.applyAcceleration({ 0, -2'000 });
-}
-world.step();
-```
-
-中心へ引き寄せるには `body.applyAcceleration((area.center - body.getWorldCenter()).withLength(2'000))` を使う。
-外向きに一度だけ吹き飛ばす場合は `body.applyVelocityChange((body.getWorldCenter() - area.center).withLength(450))` を使う。
-後者は押した瞬間に 1 回だけ適用する。どちらも中心と重心が一致すれば変化はない。
-検索はセンサーも含むので、固体だけで判定する場合は `{ .target = P2QueryTarget::Solids }` を渡す。
-
-`P2BodyRef` は物体を所有しない。`ball` を破棄すると、配列に残っている参照も無効になる。
-毎回配列を再利用するなら、ループの外で `Array<P2BodyRef> buffer;` を用意して `world.overlapBodies(area, buffer)` と書く。
-接触・センサー・空間検索の配列出力版は、書き込んだ範囲を `std::span` で返す。配列の変更・破棄前に使い切る。
-
-| 用途 | 範囲 for に渡す式 | 1 件の単位 |
-|---|---|---|
-| 複合物体の部品に個別の色を付ける | `body.shapes()` | 追加順の部品。センサーを含み、多角形の分割片はまとめる |
-| 壁や天井も含む全接触点を調べる | `player.getContacts()`、続いて `contact.getPoints()` | 子形状の対、その対で有効な点 |
-| センサーに入った相手を調べる | `sensor.getOverlapBodyIDs()` または `sensor.getOverlaps()` | 前者は物体、後者は子形状。直前の更新での検出結果 |
-| レイの全ヒットを毎回同じ配列に書く | `world.raycastAll(ray, distance, hits)` | レイが当たった子形状。順不同 |
-
-`body.shapes()` は部品の配列を作らず、取得時の部品数までをたどる。途中で物体を破棄すると列挙を終える。
-`contact.getPoints()` はその接触情報にある有効な 0～2 点だけを参照する。接触 ID が有効でも、接触終了後は空の場合がある。
-ID から調べる場合は `if (const auto contact = world.getContact(id))` の中で `contact->getPoints()` を使い、点を読む間は取得結果を保持する。
-
-常設のセンサーでは前回の検出結果を使える。`Array<P2BodyID> ids;` をループ外に置き、更新後に破棄された相手を `findBody()` で除く。
-同じ書き方で `belt.getContactBodyIDs(ids)` や `tracker.entered()` の相手にも操作できる。
-
-```cpp
-for (const auto id : sensor.getOverlapBodyIDs(ids))
-{
-	if (auto body = world.findBody(id))
-	{
-		body->applyAcceleration({ 0, -2'000 });
-	}
-}
-```
-
-## 公開ヘッダ
-
-[Physics2D.hpp](../../Siv3D/include/Siv3D/Physics2D.hpp) から全体を参照できる。
-物体の操作は、所有する `P2Body` と所有しない `P2BodyRef` で共通のため、`P2BodyRef` にまとめている。
-
-公開 API を見直すときは、呼び出し側が覚える名前と、同じ名前のオーバーロードを分けて扱う。
-例えば `setMotorEnabled(false)` は、入力に応じて `setMotorEnabled(pressed)` とも書けるため、停止専用の別名は設けない。
-一方、[連結できる操作](proposals/box2d-3.md#物体の寿命と配列)の左辺値版は元の変数への参照を返し、右辺値版は所有権を結果へ移す。
-これらを整理するときは、[波括弧での呼び出し](../../Test/Test_Physics2DParts.cpp)と一時オブジェクトの寿命を両方確認する。
-
-| 用途 | 主な宣言先 |
-|---|---|
-| 初期設定 | [ワールド](../../Siv3D/include/Siv3D/Physics2D/P2WorldSettings.hpp)・[物体](../../Siv3D/include/Siv3D/Physics2D/P2BodyDef.hpp)・[部品と材質](../../Siv3D/include/Siv3D/Physics2D/P2ShapeDef.hpp) |
-| 物体と部品 | [所有と破棄](../../Siv3D/include/Siv3D/Physics2D/P2Body.hpp)・[物体の操作](../../Siv3D/include/Siv3D/Physics2D/P2BodyRef.hpp)・[部品の列挙](../../Siv3D/include/Siv3D/Physics2D/P2ShapeRange.hpp)・[部品の操作](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[ID](../../Siv3D/include/Siv3D/Physics2D/P2ID.hpp) |
-| 衝突と検索 | [判定関数の引数](../../Siv3D/include/Siv3D/Physics2D/P2ContactContext.hpp)・[更新後の通知](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp)・[接触点と力積](../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)・[検索条件と結果](../../Siv3D/include/Siv3D/Physics2D/P2Query.hpp) |
-| 接地 | [足場の条件と接地情報](../../Siv3D/include/Siv3D/Physics2D/P2GroundContact.hpp) |
-| センサー | [検出結果の照会](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[物体ごとの進入と退出](../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) |
-| ジョイント | [共通操作](../../Siv3D/include/Siv3D/Physics2D/P2JointBase.hpp)・[種類別のヘッダ](../../Siv3D/include/Siv3D/Physics2D/P2Joint.hpp) |
-
-## 設計とテスト
-
-- [v0.6 公式サンプルの使い勝手と移植上の注意](v06-samples.md)
-- [形状別の物体生成と原点の指定](proposals/box2d-3.md#形状と材質)・[部品の追加](proposals/box2d-3.md#形状別の部品追加) / [生成とセンサーのテスト](../../Test/Test_Physics2DCreation.cpp)・[部品のテスト](../../Test/Test_Physics2DParts.cpp)
-- [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)・[ID のテスト](../../Test/Test_Physics2DID.cpp)
-- [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
-- [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)
-- [接触・センサー・検索の選び分け](proposals/box2d-3.md#接触センサー検索の選び分け) / [接触相手](../../Test/Test_Physics2DContact.cpp)・[ワールド全体の接触対](../../Test/Test_Physics2DContactPairs.cpp)のテスト
-- [センサーの照会と追跡](#センサーの照会と追跡) / [物体ごとの検出](../../Test/Test_Physics2DSensor.cpp)・[継ぎ目と穴](../../Test/Test_Physics2DParts.cpp)のテスト
-- [移動と休眠](proposals/box2d-3.md#瞬間移動と目標追従) / [目標追従](../../Test/Test_Physics2DMotion.cpp)・[瞬間移動](../../Test/Test_Physics2DTeleport.cpp)・[材質変更](../../Test/Test_Physics2DSurface.cpp)のテスト
-- [空間検索](../../Test/Test_Physics2DQuery.cpp)・[点選択とキャスト](../../Test/Test_Physics2DCast.cpp)のテスト
-- [形状と材質](proposals/box2d-3.md#形状と材質) / [複合物体](../../Test/Test_Physics2DGeometry.cpp)・[折れ線](../../Test/Test_Physics2DChain.cpp)のテスト
-- [描画と図形の取得](proposals/box2d-3.md#描画と空間検索) / [世界座標の図形](../../Test/Test_Physics2DShape.cpp)・[個別描画とデバッグ描画](../../Test/Test_Physics2DDebugDraw.cpp)・[ばねの描画](../../Test/Test_Spring.cpp)のテスト
-- [多角形の準備](../../Siv3D/include/Siv3D/Physics2D/P2PreparedShape.hpp) / [分割と描画](../../Test/Test_Physics2DPolygon.cpp)・[子形状と部品の操作](../../Test/Test_Physics2DParts.cpp)のテスト
-- [ジョイントの設計](proposals/box2d-3.md#ジョイント) / [寿命とドラッグ](../../Test/Test_Physics2DJoint.cpp)・[支点と軸](../../Test/Test_Physics2DAxisJoint.cpp)・[距離](../../Test/Test_Physics2DDistanceJoint.cpp)・[モーターと溶接](../../Test/Test_Physics2DMotorJoint.cpp)のテスト
-- [v0.6.x からの移行](proposals/box2d-3.md#v06x-からの単位の移行) / [精度と並列数](#精度と並列数) / [ワールドの事前確保](#ワールドの事前確保)
-- [依存の更新とローカル変更](../development/third-party.md#box2d) / [配布時の検証](proposals/box2d-3.md#x64-の配布条件)
-
-Box2D 単体の追加の検証条件は
-[生成と編集](box2d-behavior.md#物体の生成と編集)、[接触と通知](box2d-behavior.md#接触と通知)、
-[ジョイント](box2d-behavior.md#ジョイント)、[固定更新](box2d-behavior.md#固定更新の回数) にまとめた。
-
-## 比較の基準
-
-以下の m・N 表記の比較は Box2D を 1 単位/m としたときの測定値。
-公開 API には [cm 基準の値](proposals/box2d-3.md#v06x-からの単位の移行)を渡す。
-
-- [Siv3D v0.6.16 の公開 API](https://github.com/Siv3D/OpenSiv3D/tree/v0.6.16/Siv3D/include/Siv3D/Physics2D) と
-  [実装](https://github.com/Siv3D/OpenSiv3D/tree/v0.6.16/Siv3D/src/Siv3D/Physics2D)。
-  [同梱の Box2D 2.4 系](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/ThirdParty/box2d/common/b2_settings.cpp#L28) は
-  C++ の物体・fixture のポインタと接触リスナーを使用。3 系は形状が fixture の役割も担い、操作対象を ID で渡す。
-  [チュートリアル](https://siv3d.github.io/ja-jp/tutorial4/physics2d/) と
-  [着地・通過床などのサンプル](https://siv3d.github.io/ja-jp/samples/physics2d/) が移行の基準になる。
-- [Box2D v3.2.0](https://github.com/erincatto/box2d/releases/tag/v3.2.0)。
-  [2.4 から 3.0 への移行ガイド](https://box2d.org/documentation/md_migration.html) は
-  C API、ID、データの連続配置、サブステップ、イベント配列への移行を把握するのに役立つ。
-  フックの型やジョイントはその後も変わったため、[3.2 の変更点](https://box2d.org/documentation/md_release__notes__v320.html)
-  とタグの [types.h](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/types.h)、
-  [box2d.h](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/box2d.h) を優先する。
-
-## 衝突フックを左右する挙動
-
-1/60 秒、4 サブステップ、スリープ無効で、円側の接触・Hit・PreSolve 通知を作成時から有効にした（後付け試験を除く）。
-依存を更新するときも同じ場面で比較する。
-
-| 場面 | v3.2.0 での観測 | 設計上の意味 |
-|---|---|---|
-| 静的な床に半径 0.5 m の動的円を載せ、120 回更新 | 接触再利用が既定の設定では PreSolve が 1 回、再利用が 119 回。円の生成時から再利用を切ると PreSolve が 120 回 | 静止中の入力で床を降りたい場合は、対象を生成するときに設定する |
-| 60 回後に同じ接触の設定を変更 | 再利用を切っても既存接触の PreSolve は増えない。再利用なしで後から PreSolve を有効化しても既存接触は 0 回 | 通知先の登録と、接触を作る際の形状・物体設定を分ける |
-| 厚さ 0.25 m の静的な板から中心まで 2 m の円を、重力なしで板へ 240 m/s で移動 | 1 回目は PreContinuous のみ、2 回目に Begin と Hit。PreContinuous で拒否すると通過 | 両方の判定経路が必要。衝突予定時刻の候補を着地通知に使わない |
-| 同じ板をセンサーに変更 | 両形状で通知を有効にすると 1 回目に進入、2 回目に退出。円側の通知を切ると両方 0 回 | ステップ末に重なっていない通過も報告される |
-| 接触中の物体を破棄して次の更新を実行 | End が届いたときに破棄した形状と接触の ID は無効 | 破棄前の ID 対応を保持する |
-| 中心を物体原点から右へ 2 m ずらした円を別の円に鉛直に接触させる | [アンカーの X 成分](https://github.com/erincatto/box2d/blob/v3.2.0/src/contact.c#L550-L651) は PreSolve で 2 m、更新後の GetData で 0 m | 前者は物体原点、後者は重心からの世界軸での相対量 |
-
-再利用の判定は [接触作成](https://github.com/erincatto/box2d/blob/v3.2.0/src/contact.c#L286-L385) と
-[接触更新](https://github.com/erincatto/box2d/blob/v3.2.0/src/physics_world.c#L528-L591) の両方にある。
-既定距離は 5 cm。相対移動、回転、物体の大きさに依存し、材質の再合成も省略される。
-
-[通過床の設計例](proposals/box2d-3.md#衝突をカスタマイズする) に相当する 2 段の床でも確認した。
-この試験ではスリープを有効にし、重力 9.8 m/s²、半径 0.18 m の円、厚さ 0.2 m の床を中心 Y = 4 m と 6 m に置く。
-円だけ接触再利用を切り、180 回更新して上段で眠った円を起こして上段との接触を拒否すると、直後の更新で End が届いた。
-中心が Y = 4.28 m を越えてから拒否を解除し、下段に着地した。単精度・世界位置倍精度の各構成内で
-1 / 2 / 4 workers の最終状態ハッシュが一致した。
-
-[連続衝突](https://github.com/erincatto/box2d/blob/v3.2.0/src/solver.c#L138-L451) では高速な通常形状が静的センサーを、
-bullet は他の非 bullet センサーも掃引する。移動するセンサー自身には掃引がなく、連続判定のセンサー候補は高速物体あたり最大 8 件。
-高速に 12 枚を横断する実験では 8 件だった。さらに[横切る対象が 1 個でも検出を逃した例](box2d-behavior.md#高速センサー)がある。
-静的な検知領域の通過を数える場合は、既知の直線経路を明示して形状キャストを行い、開始時の重なりは別に判定する。
-
-## x64 の SIMD 選択
-
-[v3.2 の変更点](https://box2d.org/documentation/md_release__notes__v320.html) でビルド時の `BOX2D_AVX2` 指定が廃止された。
-[simd.c](https://github.com/erincatto/box2d/blob/v3.2.0/src/simd.c#L50-L96) は CPUID で AVX と OSXSAVE、
-XGETBV で XMM / YMM 状態の OS サポート、CPUID で AVX2 を確認する。
-結果はキャッシュされ、[ワールド作成時](https://github.com/erincatto/box2d/blob/v3.2.0/src/physics_world.c#L281) に幅が決まる。
-[接触ソルバー](https://github.com/erincatto/box2d/blob/v3.2.0/src/contact_solver.c#L745-L833) は
-対応時に幅 8 の AVX2、それ以外の x64 では幅 4 の SSE2 を呼ぶ。Siv3D 側での再判定は不要。
-
-macOS で下記の Release 単精度ビルドに `-DCMAKE_OSX_ARCHITECTURES=x86_64` を加え、
-`nm bin/test` で W4 / W8 の両ソルバー、`otool -tvV` で W8 の YMM 命令を確認した。
-`arch -x86_64 bin/test` を Rosetta で実行すると、この環境では自動で幅 4 が選ばれ、実行されたテストはすべて成功した。
-`SIMDWidthTest` と `RecordingSIMDWidthTest` は比較対象の幅 8 が使えずスキップされた。
-
-同梱の C ソースでも `-arch x86_64 -O3 -DNDEBUG -ffp-contract=off` で衝突を検証した。
-Rosetta で `b2IsAVX2Available()` が偽のとき、1 / 2 / 4 workers で自動選択と幅 4 固定を比較。
-動的な箱 65,536 個を 32,768 組に分けて同時に衝突させ、各組から Begin、Hit、End が 1 件ずつ届き、
-24 回すべての更新で位置・速度・回転・起床状態と通知列のハッシュが一致した。幅 8 の明示指定時も幅 4 を使用した。
-共通部と W4 のオブジェクトに AVX 命令はなく、リンク後も AVX 命令は W8 の関数内に限られた。
-[Windows x64 の配布条件](proposals/box2d-3.md#x64-の配布条件) は MSVC の実際のビルドで確認する。
-
-## 精度と並列数
-
-**単精度、既定 1 worker、接触再利用あり**を維持する。小さなゲームでの並列化の費用を避け、
-重い場面は `P2WorldSettings::workerCount` で 2、4 を試す。1 つの世界を複数のスレッドから操作する設定ではない。
-
-macOS arm64、同梱の C ソース、`-O3 -DNDEBUG -ffp-contract=off`、NEON。
-動的物体の半数は 1 m 四方の箱を 4 段積み、1/4 は支点で回す長さ 1 m の棒（3 rad/s、最大 25 N·m）、
-残りは重力を受けず 0.1 m/s で進む半径 0.5 m の円。重力 +9.8 m/s²、60 Hz、4 サブステップ、休眠無効。
-120 回予熱後に 240 回、条件の実行順をずらした 6 試行を合わせた中央値（p95）。単位は µs/step。
-各精度の中では 360 回とも `b2World_GetStateHash` が並列数によらず一致した。
-
-| 動的物体 | 世界位置 | 1 worker | 2 workers | 4 workers |
-|---:|---|---:|---:|---:|
-| 64 | float | 7.4 (7.9) | 9.8 (10.6) | 27.8 (40.5) |
-| 64 | double | 8.7 (9.6) | 11.2 (12.6) | 34.3 (50.8) |
-| 512 | float | 53.5 (61.4) | 44.8 (51.6) | 83.9 (100.3) |
-| 512 | double | 60.6 (65.9) | 47.8 (53.0) | 87.6 (105.4) |
-| 4,096 | float | 402 (452) | 230 (253) | 146 (168) |
-| 4,096 | double | 458 (511) | 254 (279) | 158 (183) |
-
-4,096 体では最終回に 2,048 接触を全件再利用。単精度・1 worker で再利用を切ると中央値は 531 µs、
-`b2Profile::collide` の平均は 19 → 150 µs。毎回の衝突判定が必要な物体にだけ `useContactRule` を付ける。
-世界位置の倍精度化では 1 worker で `transforms` の平均が 58 → 103 µs、移動通知は 40 → 48 B/件になった。
-倍精度は Box2D 単体での比較。現行の Siv3D との境界は単精度を前提にしている。
-
-**低速の演出は物理原点の近くで行う。** [遠方の精度](box2d-behavior.md#位置と回転の精度)を
-同梱版の 100 単位/m でも比較した。等倍、無重力、休眠無効、+X に 10 cm/s で 1 秒間進めたときの
-画面上の変位と期待値 10 px との差を示す。
-
-| 開始 X (cm) | 800 | 12,800 | 51,200 | 102,400 | 204,800 | 409,600 |
-|---|---:|---:|---:|---:|---:|---:|
-| 単精度 60 Hz (px) | +0.001 | +0.020 | +0.078 | −0.156 | +0.313 | −0.625 |
-| 単精度 120 Hz (px) | −0.002 | −0.039 | −0.156 | +0.313 | −0.625 | +1.250 |
-
-1 cm/s では 60 Hz で X = 819,200 cm、120 Hz で X = 409,600 cm から動かない例がある。
-更新頻度を上げると 1 回の変位が小さくなる。描画のカメラを移動しても物理座標の丸めは変わらない。
-世界位置倍精度では同じ 1 秒の試験で X = 3,276,800 cm まで誤差は 0.000001 px 未満だった。
-
-## ワールドの事前確保
-
-同じステージを作り直すときは、接触やセンサーの通知が出揃った場面で次回分の容量を取得できる。
-`clear()` は作成時に指定した予約量を維持する。後から得た値を使うときは新しいワールドを作る。
-
-```cpp
-const auto hint = world.getCapacityHint();
-P2World next{ { .capacity = hint } };
-```
-
-Box2D の `b2World_GetMaxCapacity` は新しい接触を探す前に物体数と接触数を記録し、
-形状数は静的・動的ツリーの最大値を返す。初回更新で生じた接触には現在数も使う。
-運動学的物体や多角形の凸片も登録する Siv3D 側の逆引き表には、実際に登録された子形状数を考慮する。
-数を直接指定する方式では論理部品と子形状を混同しやすく、外部から過大な値を受けると Box2D 内の確保サイズ計算があふれ得る。
-予約量は取得元に依存しない値として渡し、上限には使わない。`step(moves)` の出力配列は呼び出し側で再利用する。
-
-macOS arm64、C と C++ とも `-O3 -DNDEBUG -ffp-contract=off`、単精度、1 worker、60 Hz、4 サブステップ、休眠無効。
-静的な床に 1 m 四方の箱を 16 段 × 256 列、列間隔 2 m で積み、4,096 件の接触開始を受け取る。
-物体を保持する配列を先に確保し、ワールド作成から初回更新終了までを計測。2 回更新した同じ場面から得た予約量を使った。
-順序を交互に変え、2 回予熱後に各 30 回。別計測で `operator new` と `b2SetAllocator` の呼び出しを数えた。
-
-| 初期設定 | 中央値 (p95) | C++ 確保回数 | Box2D 確保回数 | 両者の累積要求量 |
-|---|---:|---:|---:|---:|
-| 既定 | 3.22 (3.36) ms | 57 | 5,175 | 19.43 MB |
-| 事前確保 | 3.01 (3.22) ms | 7 | 5,014 | 9.65 MB |
-
-累積要求量には成長時に解放する領域も含む。どちらも 120 回更新した後の 120 回は追加確保 0 回。
-静的地形のロードで接触作成の省略やツリー再構築を自動適用する効果は小さい。
-Box2D 単体で 1 物体に 8,192 枚の静的な正方形と別の動的円 32 体を置き、予約ありで初回更新終了までの中央値は
-既定 3.145 ms、`invokeContactCreation = false` で 3.122 ms、さらに `b2World_RebuildStaticTree` を加えると 3.585 ms。
-更新済みの静止した円に別の静的な円を重ねて追加する場合、接触作成を省くと 120 回後も Begin が来ず、再構築でも補えなかった。
-
-## 統合テストと計測
-
-[統合テスト](../../Test/Test_Physics2DIntegration.cpp)の `Physics2DBenchmark.*` を
-[両環境の手順](proposals/box2d-3.md#x64-の配布条件)で実行する。次は macOS arm64、Xcode Release、単精度、100 単位/m。
-100 cm 四方の箱 4,096 体を 16 段に積み、重力 +980 cm/s²、60 Hz、4 サブステップ、休眠無効。
-120 回予熱後に 240 回測定した中央値（p95）。単位は µs/step。
-移動通知の変換先は再利用する。直接呼び出しと両 API で最終位置を照合する。
-
-| workers | Box2D 直接 | `step()` | `step(moves)` |
-|---:|---:|---:|---:|
-| 1 | 433 (476) | 434 (475) | 473 (512) |
-| 2 | 237 (267) | 238 (260) | 278 (301) |
-| 4 | 147 (177) | 147 (166) | 191 (203) |
-
-初回ロードは予約なしで 3.40 (3.57) ms、事前確保で 3.16 (3.33) ms。
-カメラ変換と全 4,096 体の `draw()` の CPU 投入は 566 (793) µs/frame。GPU 完了や画面更新の時間は含まない。
-`Graphics2D::Flush()` だけではフレーム内の頂点・インデックスの書き込み位置が戻らない。
-反復計測では各回の外で `System::Update()` を呼び、描画を取りこぼしていないか三角形数も確認する。
-
-### ID からの検索
-
-`Physics2DBenchmark.findBody` は 4,096 / 65,536 物体の ID を固定シードで並べ替え、
-全件有効な場合と、8 個ごとに物体を作り直して旧 ID が失効した場合を測る。
-表示値は 1 周の µs。1,000 倍して物体数で割ると 1 件あたりの ns になる。
-ID の配列の読み出し、`findBody()`、結果の有無の判定と参照の解放を含む。
-物体や配列の準備とヒット数の検証は計時しない。
-
-検索では添字と生成番号を 1 レジスタに渡せるよう、型付き ID の先頭にまとめる。
-`P2BodyRef` と `P2JointRef` は所有ハンドルの基底でもある。基底だけをムーブして所有者の状態を奪えないよう、
-コピーだけを許可している。`Optional` に一時参照をコピーすると共有ポインタの参照カウントが余分に増減するため、
-`transform` で結果の中に直接構築する。
-
-## Siv3D 経由の費用
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、単精度、1 worker、60 Hz、4 サブステップ。
-同じ順序で生成し、直接呼び出しと Siv3D 経由の実行順を交互に入れ替えた。
-以下は 120 回予熱後に 180 回計測した平均の 9 試行中央値、括弧内は全計測の p95。単位は µs/step。
-描画とスリープを無効にし、最終位置の単精度ビット列のハッシュで両経路を照合した。
-
-| 場面 | Box2D 直接 | Siv3D |
-|---|---:|---:|
-| 非接触 10,000 体 | 325.5 (439) | 324.8 (441) |
-| 同じ場面で移動通知 10,000 件を取得 | 326.1 (437) | 392.3 (514) |
-| 10 段 × 100 列の箱 | 104.2 (114) | 104.0 (116) |
-| 同じ積み上げの 1 列だけに応答判定 | 105.7 (118) | 104.5 (115) |
-| 全列に応答判定 | 173.3 (190) | 176.1 (192) |
-
-一辺 1 m の箱を水平間隔 2 m で置く。非接触は無重力、100 × 100 個に X 方向 0.1 m/s の初速度を指定する。
-移動通知の直接取得は配列の参照まで、`step(moves)` は用意した配列への ID・位置・角度・入眠の変換を含む。
-積み上げは静的な床 1 枚と重力 +9.8 m/s²。応答判定は両経路とも対象の接触再利用を切り、常に許可する。
-数 µs の差よりも、判定の対象を限定できるかの影響が大きい。別途 `operator new` と `b2SetAllocator` で数えた
-定常更新中の確保は表の全条件で 0 回だった。
-
-### 通知と照会の切り分け
-
-- **高速移動とセンサー**。静的センサー（0.25 × 1 m）と半径 0.25 m の円を 1,024 組、間隔 8 × 4 m で配置。
-  無重力で +X に 240 m/s、停止、−X に 240 m/s、停止を 1 更新ずつ繰り返し、中心から左右 2 m の間を往復させた。
-  速度指定を除き、120 回予熱後の 240 回を 6 試行、実行順を交替。1 回の通過ごとに 1,024 件の Begin、次の停止で同数の End。
-  更新時間の中央値（p95）は直接 428 (613) µs、Siv3D 449 (623) µs、両者とも追加確保 0 回。
-  停止を挟まない場合は[検出が連続する](box2d-behavior.md#高速センサー)ため、通過ごとの通知を測る条件には使えない。
-- **一定の通知数**。無重力で 16 個の箱の底を床から 0 m と 0.08 m の間で毎回移し、
-  Begin と End を交互に 16 件ずつ発生させた。位置変更を除き、各試行 2,000 回測定。
-  別の床に接触したまま眠る箱を 0 / 1,000 / 10,000 個追加すると、直接は 2.58 / 2.61 / 2.71 µs、
-  Siv3D は 2.75 / 2.83 / 2.90 µs。移動量を 1.5 m に広げると Box2D の候補対の更新自体が重くなる。
-  通知回収の費用を比べる際は広域判定のツリー更新を分ける。
-- **接触詳細**。上表の 100 列で `getContacts(dst)` の配列を再利用した。最上段 100 体だけの 100 件と、
-  全 1,000 体で両側から数えた 1,900 件を比較。照会だけで直接 1.54 / 14.31 µs、
-  Siv3D 6.40 / 61.82 µs。`P2Contact` は ID、タグ、世界座標での点と力積などを含み、
-  計測時は 264 B。12 B の型付き ID に移行後は 240 B（`b2ContactData` は 132 B）。詳細は必要な物体や接触に限って読む。
-- **一斉に出入りする場合**。静的な床と箱 1,000 個の最初の接触と全破棄直後の更新だけを計時。
-  16 回予熱、各試行 60 回。全件購読時は直接 259.6 / 0.14 µs、Siv3D 271.1 / 16.9 µs。
-  購読なしでも破棄後の更新は Siv3D で 8.3 µs。破棄済み ID の対応は End を変換した後に解放する。
-- **生成と破棄**。非接触の箱 1,000 個を同じ世界で繰り返し生成・破棄。16 回予熱、各試行 80 回。
-  1 組あたり直接 391 µs、Siv3D 455 µs。間に更新を 1 回入れると 451 / 515 µs。
-  後者では予熱後も両方で Box2D が 1 組に 1,000 回確保し、Siv3D 側の追加確保は 0 回だった。
-
-### 部品ごとの反発閾値
-
-[バンパー](v06-samples.md#移植時の注意点)に低い閾値を設定しても、ほかの部品同士の反発は変わらない。
-片側だけが指定すればその値、両側が指定すれば小さい方を採用し、両側が省略するとワールドの値を使う。
-回転中の箱が面で着地すると両端で接近速度が異なる。反発係数の合成関数には速度が渡らず、
-接触全体で係数を切り替えると片方の端だけが閾値を超えた場合を扱えない。
-そこで[同梱版のソルバー](../development/third-party.md#box2d)で接触点ごとに判定し、Hit 用の速度はそのまま残す。
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、NEON、1 worker、60 Hz、4 サブステップ、休眠無効。
-静的な線分の上に 1 辺 100 cm、質量 1 kg の箱を 10 段に積んだ山を 1,200 cm 間隔で 100 組置いた。
-重力 980 cm/s²、箱 5,500 個、接触 14,500 件。ワールドの閾値は 100 cm/s、部品指定は 10 cm/s。
-120 更新後、変更前後を交互に実行し、12 更新を 1 バッチとして 2 バッチ予熱後の 15 バッチの中央値を 5 試行で比較した。
-表は `b2World_Step` 1 回の中央値（µs）。各行で最終位置、回転、速度、角速度のハッシュが一致した。
-
-| 箱の反発係数 | 変更後に閾値を指定した部品 | 変更前 | 変更後 |
-|---:|---|---:|---:|
-| 0 | なし | 1,226.4 | 1,226.5 |
-| 0.5 | なし | 1,463.7 | 1,462.4 |
-| 0.5 | 床だけ | 1,469.1 | 1,471.9 |
-| 0.5 | すべての箱 | 1,456.8 | 1,479.9 |
-
-`P2Surface` は 40 → 56 B。生成後は形状の空き領域を利用し、`b2Shape` は 280 B、
-`b2ContactSim` は 200 B、幅 4 の接触制約は 592 B のまま。
-
-### 衝撃通知の力積
-
-[Hit](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp) は通知された接触だけを Box2D の公開 API で照会し、
-`totalNormalImpulse` を渡す。無重力で 1 kg の箱を回転固定し、静的な床に 400 cm/s で反発なしに衝突させたところ、
-1 / 4 / 8 サブステップで 2 点の `normalImpulse` の和は 400 / 0 / 0、総法線力積はすべて 400 kg·cm/s だった。
-全接触の毎回の照会では[休眠前の値が残る](v06-samples.md#移植時の注意点)。
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、60 Hz、4 サブステップ、休眠無効。
-上と同じ箱 1,024 個を 150 cm 間隔で置き、床だけで Hit を有効にした。各更新の直前に指定数の箱に下向き 400 cm/s を設定し、設定は計時外とした。
-通知回収は同じ結果を配列再利用で反復。0 / 16 / 1,024 件で 1 バッチ 16,384 / 1,024 / 16 回、更新全体は 12 回。
-2 バッチ予熱後の 11 バッチの中央値を、実行順を入れ替えて 11 試行し、中央値を示す。単位は µs。
-
-| Hit 件数 | 速度・位置などの回収 | 左記に加えて利用側で `getContact()` から合算 | 力積込みの通知回収 |
-|---:|---:|---:|---:|
-| 0 | 0.010 | 0.010 | 0.011 |
-| 16 | 0.177 | 0.577 | 0.260 |
-| 1,024 | 11.82 | 41.46 | 17.28 |
-
-通知は 136 → 144 B。1,024 件すべてで衝撃が発生する条件で `step()` 全体は 128.66 → 132.89 µs。
-0 件と 16 件では試行のばらつきの範囲だった。
-
-### 通知の絞り込み
-
-`events.hits(player)` のような[絞り込み](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp)は、
-通知の回収時に全物体用の索引を作らず、指定した種類の通知を一致するところまで順に調べる。
-`const auto hits = events.hits(player);` で保持した結果を再度走査でき、一時的な範囲から取り出したイテレータも
-元の通知が有効な間は使える。C++23 の `std::views::filter` では const の範囲や一時ビューに依存しない列挙が難しい。
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker。
-静止した床に 80 cm 間隔で 128 体を置き、各物体の半径 10 cm の円 2 個を同時に当てた。更新後の 256 件を対象に、
-2 バッチ予熱後に順序を入れ替えた 13 バッチのスレッド CPU 時間の中央値を 7 プロセスで測定。表はその中央値（ns/回）。
-先頭一致は 16,384 回、他は 512 回を 1 バッチとした。計時中の C++ と Box2D の確保は 0 回。
-
-| 処理 | 全件版を直接走査 | 絞り込み版 |
-|---|---:|---:|
-| 1 物体に対する衝撃 2 件の力積を加算 | 239 | `hits(player)` 239 |
-| 1 組に対する衝撃 2 件の力積を加算 | `hit.isPair(player, floor)` 212 | `hits(player, floor)` 354 |
-| 1 組の接触開始の有無、先頭が一致 | 2.0 | `contactBegins(player, floor)` 1.8 |
-| 同じ判定、該当なし | 339 | 354 |
-
-`id()` の定義を呼び出し側から見えるようにすると、上表の `isPair(player, floor)` は
-ID をループ外で取得した場合と同程度になった。該当する組が多い場合は繰り返し先頭から検索せず、
-`hit.bodyPair()` をキーに全件を一巡して集計する。
-
-### 接触相手の照会
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、休眠無効。
-静的な床の上に 80 cm 間隔で 256 体を置く。各物体には半径 10 cm の円を 1 個または中心間隔 30 cm で 2 個付ける。
-10 回更新した後に同じ状態を照会し、物理更新の時間は含めない。実行順を入れ替えながら 2 回予熱し、
-13 バッチの中央値を 7 試行で比較した。配列は再利用し、相手の ID の集合が一致することを確認した。
-
-| 操作 | `getContacts(dst)` から相手を抽出 | 相手だけを照会 |
-|---|---:|---:|
-| 円 1 個の物体が床に接触中か | 28.9 ns | `isTouching(floor)` で 7.1 ns |
-| 床から 512 接触の相手を重複なく列挙 | ソートで 16.5 µs、ハッシュ集合で 15.7 µs | `getContactBodyIDs(dst)` で 2.1 µs |
-
-特定の相手との判定は 1 バッチ 32,768 回、列挙は 192 回。逆向きの `floor.isTouching(player)` も 7.1 ns。
-1 / 4 / 64 / 256 体で円 1 / 2 個の各条件を測ると、新しい 2 経路では予熱後 100 回の反復中に
-`operator new` の呼び出しはなかった。単一接触の列挙では値を返す版が 36 ns、配列再利用版が 12 ns だった。
-
-### 接地判定の費用
-
-同じコンパイル条件と集計方法で、半径 20 cm の円を 1 体に 50 cm 間隔で取り付け、静的な矩形床の上で 120 回更新した。
-接触なしは床を遠ざけた状態。1 バッチあたり 0・1 接触は 16,384 回、16・64 接触は 1,024 回の照会を行い、スレッド CPU 時間を測定した。
-比較側は `getContacts(dst)` の配列を再利用し、法線・隙間と `findBody()`、両物体の `getVelocityAt()` から判定した。
-保存された接触点を使うため、[現在の姿勢から接地点を求める場合](proposals/box2d-3.md#接触センサー検索の選び分け)と移動時の結果は異なる。
-
-| 水平床の接触数 | 一覧から判定 | `isGrounded()` | 一覧から足場を取得 | `getGroundContact()` |
-|---:|---:|---:|---:|---:|
-| 0 | 6.6 ns | 13.2 ns | 7.9 ns | 13.5 ns |
-| 1 | 43.2 ns | 25.9 ns | 46.9 ns | 35.0 ns |
-| 16 | 386 ns | 26.0 ns | 383 ns | 33.9 ns |
-| 64 | 1,454 ns | 25.8 ns | 1,443 ns | 34.2 ns |
-
-予熱後の反復中は C++ と Box2D の追加確保がともに 0 回。水平床は最初の有効な点で両方の照会を終えられる。
-斜面で最も上向きの面を選ぶ場合は接触数に比例するため、真偽だけが必要なときは `isGrounded()` を使う。
-
-### センサーの照会と追跡
-
-[分割した形状](#分割がゲームの挙動に現れる例)では、子ごとの通知を受け取った順に処理すると一時的に検出数が 0 になり得る。
-`P2SensorTracker` は指定したセンサーの直前の検出結果を初期状態にし、物体 ID の集合で比較する。
-全ワールドの継続的な集計は不要で、途中参加や更新を読み飛ばした後も観測時点の検出結果を取得できる。
-観測の間に完結した出入りや [Box2D が検出しなかった通過](box2d-behavior.md#高速センサー)は復元できない。
-相手の破棄直後も直前の結果には元の ID が必要なため、再利用された物体の管理枠から ID を作り直さない。
-
-物体参照を配列に集める専用 API は見送った。静的な矩形センサー内の 512 体に `applyAcceleration()` を適用するまでを、
-下記と同じコンパイル条件で 1 バッチ 64 回、2 バッチ予熱後に順序を交互にした 13 バッチの中央値を 7 試行で比較した。
-半径 10 cm の円を 100 cm 間隔に置き、出力配列を再利用すると、ID 列挙と `findBody()` で 7.88 µs、参照配列で 10.35 µs。
-全物体の作成後に 2 個目の円を追加すると ID の整列が必要になり 19.08 µs と 12.75 µs に逆転する。
-通常の生成順では参照の一括保持に利点がなく、ID 列挙なら過去の検出と現在の生存を区別できる。
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、無重力、休眠無効。
-静的な矩形センサーに、半径 10 cm の円 2 個を中心間隔 30 cm で付けた物体を 80 cm 間隔で配置。
-10 回更新後の同じ結果を照会した。手動版は `getOverlaps(dst)` 後に空判定、指定 ID の線形探索、
-または ID 抽出・生成順のソート・重複除去を行う。配列を再利用し、4 体で 4,096 回、256 体で 192 回、
-`isOverlapping()` は両条件で 32,768 回を 1 バッチとした。実行順を循環させて 2 バッチ予熱後、
-13 バッチの中央値を 7 試行した中央値。単位は 1 回あたり ns。
-
-| 操作 | 4 体・手動 | 4 体・専用 API | 256 体・手動 | 256 体・専用 API |
-|---|---:|---:|---:|---:|
-| `isOverlapping()` | 43.2 | 4.7 | 2,073 | 4.7 |
-| `isOverlapping(id)` で中央の物体を検索 | 44.5 | 8.7 | 2,154 | 15.0 |
-| `getOverlapBodyIDs(dst)` | 60.1 | 38.5 | 3,132 | 1,952 |
-
-追跡は 4 体ずつ 128 センサー、256 体ずつ 16 センサーで 8 更新を 1 バッチとし、物理更新と照合は計時外。
-毎回各センサーの末尾の 1 体を圏外の 1 体と入れ替えると、手動版で集合の差まで求めて 75 / 4,202 ns、
-`update()` は 55 / 2,828 ns。別のセンサーだけに 1 件の出入りがあるときは 5.4 / 7.5 ns。
-通知が少数のときだけ対象センサーの有無を確認すると、多数の追跡器が全通知を繰り返し走査する費用を抑えられる。
-上記の照会と追跡はいずれも予熱後の計測中に `operator new` を呼ばなかった。
-
-### ワールド全体の接触対
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、60 Hz、4 サブステップ。
-静的な床の上に一辺 100 cm の箱を 16 段ずつ、列の間隔を 200 cm として 4,096 個積み、2 回更新した。
-休眠時は各列の底の箱を眠らせてもう 1 回更新。2 部品の箱は幅 42 cm の長方形を間隔 16 cm で並べた。
-比較対象は全物体で `getContactBodyIDs(tmp)` を呼び、相手より生成番号が小さい場合だけ組を出力する処理。
-配列を再利用し、更新と照合を除いた全件取得の時間を測った。順序を循環しながら 12 回ずつ 2 バッチ予熱後、
-13 バッチの中央値を 7 回求め、その中央値を示す。
-
-| 配置 | 形状対 → 物体対 | 物体ごとに照会 | `world.getContactBodyPairs(dst)` |
-|---|---:|---:|---:|
-| 全起床 | 4,096 → 4,096 | 94.0 µs | 34.7 µs |
-| 全休眠 | 4,096 → 4,096 | 93.2 µs | 33.7 µs |
-| 各箱 2 部品、全起床 | 8,192 → 4,096 | 129.9 µs | 64.9 µs |
-| 箱 32 個と離れた円 4,064 個 | 32 → 32 | 21.1 µs | 0.24 µs |
-
-いずれも物体対の集合が一致し、配列を再利用した版では予熱後 64 回の照会で `operator new` の呼び出しはなかった。
-出力には 1 組 24 B の ID を使い、形状対の件数分を予約する。ワールドは照会用の作業配列と重複除去用の集合を再利用する。
-
-### 目標速度への加減速
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`。60 / 120 Hz のワールドで、
-動的物体の目標速度を +240 と −240 cm/s に交互に設定した。加速度上限は 1,500 cm/s²。物理更新は計時外。
-比較側は `getVelocity()` と `Math::MoveTowards()` を組み合わせ、X 成分だけなら `setVelocityX()` で書き戻す。
-2 バッチ予熱後、順序を交互にした 13 バッチ（各 32,768 往復）のスレッド CPU 時間の中央値を 5 試行で比較した。
-1 回あたり X 成分の手動調整は 10.0 / 10.2 ns、`approachVelocityX()` は 9.1 / 9.2 ns。
-両成分を同時に調整する場合は手動と `approachVelocity()` のどちらも約 23 ns だった。
-
-### 目標追従と空間検索
-
-macOS arm64、Apple Clang 21、単精度、`-ffp-contract=off`。一辺 1 m の箱 100 × 100 個を中心間隔 2 m で並べた。
-
-- **目標追従**。運動学的物体、1 worker、60 Hz、4 サブステップ、C は `-O3`、C++ は `-O2`。
-  X の移動量 0 と +0.03125 m を交互に指定し、目標指定と更新を合わせて 120 回予熱後に 200 回平均の 7 試行中央値を測った。
-  移動対象 1 / 100 / 10,000 体で直接 0.68 / 4.83 / 451 µs、Siv3D 0.69 / 5.39 / 519 µs。
-  全体が休眠しても、目標を 10,000 体で保持すると再指定に約 46 µs かかる。到着後に追従が不要なら `stopTarget()` で外せる。
-- **円の検索**。静的物体、C・C++ とも `-O3 -DNDEBUG`。静的ツリーを 1 回更新し、両経路で出力配列を再利用した。
-  64 回ごとに経路を入れ替えてスレッド CPU 時間を測定。1,280 回予熱後、12,800 回平均の 9 試行中央値を 3 組取り、
-  その中央値を示す。各条件 100,000 回の別計測で、予熱後の C++ と Box2D の確保は 0 回だった。
-
-| 検索条件 | Box2D 直接 µs/回 | Siv3D µs/回 |
-|---|---:|---:|
-| 半径 2.2 m、重なり 9 件 | 1.160 | 1.253 |
-| 半径 0.2 m、箱の間から右へ 32 m、最短 1 件 | 0.627 | 0.650 |
-| 同じ経路で全 16 件 | 3.314 | 3.495 |
-| 同じ長さで衝突なし | 0.754 | 0.766 |
-
-直接取得は形状 ID、キャスト時は点・法線・移動割合を含む。Siv3D では物体・部品 ID とタグなどを復元し、
-キャスト時には距離も返す。点や法線を利用しない件数確認でも、検索コールバックの途中終了で変換量を抑えられる。
-
-### 1 件だけの検索と物体・部品の列挙
-
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker。2 バッチ予熱し、
-実行順を入れ替えた 13 バッチのスレッド CPU 時間の中央値を 7 プロセスで測った。表はその中央値（ns/回）。
-両経路とも出力配列は再利用し、計時中の C++ と Box2D の確保は 0 回。
-
-| 処理 | 全件取得後に処理、または添字走査 | 専用 API |
-|---|---:|---:|
-| 点に重なる 1 件から選択 | 103 | `pick` 107 |
-| 点に重なる 16 件から選択 | 832 | `pick` 113 |
-| 円の重なりの有無、9 件 | 707 | `hasOverlap` 116 |
-| 円の重なりの有無、0 件 | 60 | `hasOverlap` 74 |
-| 2 部品ずつの 4 体の位置を取得 | 451 | `overlapBodies` 360 |
-| 2 部品ずつの 256 体の位置を取得 | 30,604 | `overlapBodies` 26,493 |
-| 4 部品の ID を集計 | 24 | `shapes` 36 |
-| 64 部品の ID を集計 | 2,960 | `shapes` 395 |
-| 256 部品の ID を集計 | 61,115 | `shapes` 1,583 |
-
-点と円は前節の静的な箱で測定し、16 件の選択時だけ 15 個を重ねて追加した。空振りや候補が少数の場合には全件取得が速い場合もある。
-物体の列挙では半径 10 cm の円 2 個を付けた物体を 80 cm 間隔で配置し、全体を覆う円で検索した。
-比較対象は `overlapShape` の物体 ID を整列、重複除去して `findBody` で引く処理。
-部品の列挙は円の部品数を一度取得して `shape(i)` を繰り返す処理と比べた。`shapes()` は先頭からのたどり直しがない。
-
-### 複合物体の一括生成
-
-同じ物体を `createBody` で最初の円から作って残りを `addShape` する場合と、あらかじめ用意した
-[P2BodyPart](../../Siv3D/include/Siv3D/Physics2D/P2BodyPart.hpp) の配列を渡す場合を比べた。
-macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、単精度。順序を入れ替えた 19 試行の中央値。単位は ms。
-
-| 部品数 / 物体 | 逐次追加 | 一括生成 | 同じ世界で再生成（逐次 → 一括） |
-|---:|---:|---:|---:|
-| 2 | 0.402 | 0.406 | 0.359 → 0.355 |
-| 4 | 0.790 | 0.726 | 0.728 → 0.670 |
-| 8 | 1.746 | 1.494 | 1.637 → 1.385 |
-| 16 | 4.067 | 3.168 | 3.778 → 2.848 |
-| 32 | 10.573 | 6.798 | 9.855 → 6.089 |
-
-半径 0.1 m の円と一辺 0.2 m の正方形を交互に 8 列、中心間隔 0.3 m で並べる。動的物体 512 個を 64 列、間隔 4 m で生成。
-ワールド作成、部品の準備、所有配列の予約は計測外。再生成では更新を挟まず所有配列を空にしてから計時する。
-各条件で質量・重心・慣性が一致した。部品が少ないと一括計算の差は小さく、部品が増えるほど再走査を省く効果が大きい。
-同じ配置で単一形状の動的物体を直接生成する費用も一括生成の導入前後で比較した。
-2,048 体の初回生成は半径 0.5 m の円が 0.825 → 0.837 ms、一辺 1 m の箱が 0.931 → 0.931 ms だった。
-
-### モーター付きの支点
-
-形状のない静的物体 1 個に、幅 1 m、高さ 0.25 m の動的な箱を 2,048 個接続した。
-箱を 64 列、間隔 3 m に並べ、各中心の左 0.375 m を支点に 3 rad/s、上限 25 N·m で回す。箱同士は接触しない。
-macOS arm64、`-O3 -DNDEBUG -ffp-contract=off`、単精度、1 worker、60 Hz、4 サブステップ、重力 +9.8 m/s²、休眠無効。
-各経路で 120 回予熱し 240 回の平均を測定、実行順を循環した 9 試行の中央値を取った。
-
-Box2D 直接で 349.1 µs/step、`step()` で 349.3 µs/step、出力配列を再利用した `step(moves)` で 364.5 µs/step。
-全試行で最終位置・角度・角速度のビット列のハッシュが一致した。接続の管理は生成・破棄時に行う。
-通常の更新でラッパーが全ジョイントを走査すると、休眠中もその費用がかかるため避ける。
-
-### モーターの一部だけを停止する費用
-
-同じビルド設定、無重力で半径 0.4 m の円を 32 × 32 個、間隔 3 m に並べ、各中心を静的物体に Motor で接続した。
-角速度 1 rad/s、上限 1 N·m を保ち、並進の目標 1 m/s に対する上限を 0 N と 6 N で毎回切り替えた。
-20 回予熱後、停止側 60 回の平均を取り、実行順を交替した 9 試行の中央値を比較した。
-1,024 本の停止処理はジョイントの再生成で 93.5 µs、[力積の修正](box2d-behavior.md#設定を変えた後の力)を取り込んだ版で 18.5 µs。
-直後の物理更新はそれぞれ 112.9 µs、113.5 µs。短縮は設定変更時に現れる。
-
-## 単体での性能比較
-
-[公式ベンチマーク](https://github.com/erincatto/box2d/blob/v3.2.0/benchmark/main.c#L359-L435) と
-[場面定義](https://github.com/erincatto/box2d/blob/v3.2.0/shared/benchmarks.c) を使用。
-macOS arm64、Apple Clang 21、Release、NEON、1/60 秒、4 サブステップ。
-単位は ms/step。生成と最初の更新を除いた各実行の平均を求め、条件ごとに 3 実行の中央値を示す。
-描画、Siv3D への変換、ユーザー処理は含まない。
-
-| 場面 | 単精度 1 worker | 単精度 4 workers | 世界位置倍精度 1 worker | 世界位置倍精度 4 workers |
-|---|---:|---:|---:|---:|
-| `many_pyramids`（22,001 物体） | 5.314 | 2.210 | 5.702 | 2.271 |
-| `joint_grid`（19,800 ジョイント） | 3.366 | 1.080 | 3.885 | 1.198 |
-| `queries`（直列の空間検索を含む） | 6.420 | 6.058 | 6.517 | 6.073 |
-
-精度を変えると軌道や接触数も変わる。特に `queries` では最終接触数が異なり、数値型だけの費用差には分解できない。
-並列化は接触・ジョイントの解決に効いた。直列の検索が支配的な場合の改善は小さい。
-
-別途、静的な線上に一辺 1 m の正方形を 10 段に積み、スリープ無効、単精度、120 回の予熱後に計測した。
-1 山（床込み 56 物体、2,000 回平均の 5 試行中央値）は 1 → 4 workers で 13.44 → 22.56 µs/step。
-100 山（5,501 物体、300 回平均の 5 試行中央値）は 1.236 → 0.405 ms/step。
-後者を 1 worker で、空の PreSolve と対象物体の再利用無効化を組み合わせて比較すると、
-底の 1 物体だけ指定した場合は 1.247 ms、全動的物体に指定すると 2.258 ms だった。
-この差には接触の再計算も含まれる。対象を限定できることが重要になる。
-
-同じ 100 山の静止接触で、Begin から得た 14,500 個の ID をすべて `b2Contact_IsValid` で確認し、
-`b2Contact_GetData` で法線力積の合計を取るだけでも更新後に約 0.10〜0.11 ms を要した
-（1 / 4 workers、240 回平均の 5 試行中央値を 2 組）。新規通知がない場合も発生する直列処理なので、
-全接触の詳細を読む経路とイベントだけを読む経路の差を測る。
-
-### 通知対象を絞る効果
-
-同じ単精度・1 worker・スリープ無効で、通知の設定だけを変更した。静止時は上記の 100 山を 120 回予熱し、
-200 回平均の 7 試行中央値。衝突時は 1 枚の水平な線に半径 0.05 m の円を 0.2 m 間隔で 5,500 個並べ、
-接した位置から床へ 3 m/s で動かす最初の 1 回の 30 試行中央値。条件の実行順を循環させ、各条件の最初の試行を除いた。
-どちらも `b2World_Step` のみを計時。センサーへの参加は `enableSensorEvents` で、場面にセンサー自体は置いていない。
-
-| 形状の設定 | 静止時 ms | 衝突時 ms | 衝突時の Begin / Hit 件数 |
-|---|---:|---:|---:|
-| すべて無効 | 1.239 | 1.392 | 0 / 0 |
-| センサーへの参加のみ | 1.231 | 1.382 | 0 / 0 |
-| 参加 ＋ 全動的物体に Contact | 1.224 | 1.415 | 5,500 / 0 |
-| 参加 ＋ 全動的物体に Contact と Hit | 1.261 | 1.442 | 5,500 / 5,500 |
-| 参加 ＋ 100 個に 1 個だけ Contact と Hit | 1.226 | 1.386 | 55 / 55 |
-
-各場面内で最終状態ハッシュは全条件で一致した。時間差の小さい項目は試行のばらつきに重なる。
-対象の限定で確実に変わるのは後段で変換・配信する件数。センサーを実際に配置した費用と Siv3D の配信費用は別に測る。
-
-### 公式ベンチマークの再測定
-
-再測定は v3.2.0 の展開先で CMake の `Release`、`BOX2D_SAMPLES=OFF`、`BOX2D_UNIT_TESTS=ON`、
-`BOX2D_BENCHMARKS=ON` を指定し、`BOX2D_DOUBLE_PRECISION=OFF` と `ON` を別々にビルドする。
-macOS の Unix Makefiles ではビルド先の `bin/test`、`bin/benchmark -b=many_pyramids -t=4 -w=1 -r=1`
-を使用し、`-b` と `-w` を表に合わせて替える。CSV は実行ディレクトリに出るので一時領域で実行する。
-最小値採用の影響を避け、1 回ずつ交互に実行して標準出力の合計時間を「steps − 1」で割る。
-
-## 多角形の分割方法による違い
-
-[v0.6.16 の P2Polygon](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2Polygon.cpp#L18-L46) は
-元の Polygon を描画し、三角形ごとに同じ物体へ fixture を追加した。重複・欠落のない分割なら凹部、穴、質量分布を表せる。
-一方、正密度の動的物体では[追加のたび](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/ThirdParty/box2d/dynamics/b2_body.cpp#L185-L199)に
-[全 fixture の質量を再計算](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/ThirdParty/box2d/dynamics/b2_body.cpp#L285-L349)した。
-空の物体に n 枚追加すると累計 n(n+1)/2 枚を走査する。
-
-### 凸片数と接触
-
-同じ `P2World` で、[Earcut](../../Siv3D/src/ThirdParty/Earcut/earcut.hpp) の各三角形を別の島にした `MultiPolygon` と、
-元の `Polygon` を [自動分割](../../Siv3D/src/Siv3D/Physics2D/P2Partition.cpp) した場合を比較した。どちらも 1 部品で質量更新は 1 回。
-macOS arm64、Clang `-O3 -DNDEBUG -ffp-contract=off`、Box2D v3.2.0 単精度、1 worker、スリープ無効、重力 +Y に 9.8 m/s²、60 Hz、4 サブステップ。
-静的な `RectF{ -3, 0, 771, 1 }` の上辺に動的物体 512 個を 1.5 m 間隔で載せ、密度 1、Contact 有効とした。
-
-| 形状（三角形 → 自動分割） | 自動分割の準備 µs/個 | 片数 / 物体 | 接触数 | 512 個の生成 ms | 更新 ms/step |
-|---|---:|---:|---:|---:|---:|
-| 正八角形、外接半径 0.5 m、底辺が水平 | 0.92 | 6 → 1 | 2,048 → 512 | 1.087 → 0.242 | 0.167 → 0.053 |
-| 1 m 四方の右上 1/4 を除いた L 字 | 9.49 | 4 → 2 | 2,048 → 1,024 | 0.750 → 0.437 | 0.164 → 0.090 |
-| 1 m 四方に同心の 0.5 m 四方の穴 | 14.21 | 8 → 4 | 2,048 → 1,536 | 1.495 → 0.736 | 0.173 → 0.131 |
-
-`Prepare` は同じ多角形から 1,024 回生成・破棄した平均。ワールド・床の生成と配列の予約を済ませ、
-準備済みの形状を共有した `createBody` と、120 回予熱後の 240 回平均の `step` を分けて測り、順番を循環させた 9 試行の中央値を取った。
-最終回の `getContacts` を動的物体側で合計した。接触数には底辺に触れる片の数も影響する。
-各行で質量、局所重心の各成分、重心回りの慣性の差はそれぞれ SI 単位で 10⁻⁶ 未満。
-同じ床・同じ凸片で Box2D の C API を直接呼んだ更新時間は順に 0.053、0.090、0.131 ms/step。
-
-### 分割がゲームの挙動に現れる例
-
-- **継ぎ目**。幅 12 m、高さ 1 m の床の上辺に 1 m 間隔の頂点を置き、両端の下に 2 頂点を加えて Earcut で分割。
-  一辺 0.5 m、回転自由の箱を (1, −0.25) m から右へ 4 m/s、摩擦 0 で 120 回動かすと、途中で回転し移動量は 1.97 m。
-  床を 1 枚の箱、または同じ上辺の片面 Chain にすると、いずれも 8.00 m。初期 X を 1.1 m に変えると三角形でもほぼ 8 m 進んだ。
-  [公式 FAQ](https://github.com/erincatto/box2d/blob/v3.2.0/docs/questions.md#L145-L151) と同様に、引っかかりは初期条件にも依存する。
-- **センサー**。上表の枠を原点中心の静的センサーにし、半径 0.04 m の円を重力なしで左から右へ 1 m/s で通す。
-  Y = 0.375 m では途切れずに枠を通るが、進入は三角形で 4 件、台形でも 3 件。Y = 0 では穴を挟み実際の進入は 2 回。
-  各更新で子の増減をまとめ、重なり数の 0 → 正を数えるといずれの分割でもそれぞれ 1 回、2 回になった。
-- **レイ**。原点中心の正八角形の内部 (−0.3, 0.02) m から右へ 1.3 m の最短レイを飛ばすと、
-  1 片ではヒットなし、三角形では X ≈ −0.0083 m の内部辺にヒットした。始点を含む子以外も同じ部品を構成しているため。
-
-### 小さい形状と細い三角形
-
-[凸包計算](https://github.com/erincatto/box2d/blob/v3.2.0/src/hull.c#L78-L270) は近接点やほぼ共線の頂点を落とす。
-底辺 1 m の二等辺三角形では高さ 10 mm で空、11 mm で 3 頂点。1 m 四方の一辺の中央を外へ 9 mm 出した五角形は 4 頂点になった。
-空の凸包を [b2MakePolygon](https://github.com/erincatto/box2d/blob/v3.2.0/src/geometry.c#L57-L65) に渡すと、
-assert 無効時には一辺 1 m の正方形になり得る。[旧 Set](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/ThirdParty/box2d/collision/b2_polygon_shape.cpp#L151-L159) にも退化時の箱への置換がある。
-
-外接半径 0.5 m の正 64 角形（最初の頂点の偏角 π/64）では Earcut の 62 枚中 48 枚が
-`b2ComputeHull` と `b2ValidateHull` の検査を通らなかった。中心からの扇状分割では全 64 枚が通り、
-密度 1 で質量 0.78413755 kg（理論値約 0.78413712 kg）。円でよい場合は円形状が 1 個で済む。
-
-[準備処理](proposals/box2d-3.md#多角形の準備)では単精度の局所輪郭を基準に分割後の面積を検査する。
-頂点が潰れなくても原点から遠い細部の寸法には丸め誤差が生じる。世界座標からは輪郭に近い原点を引いてから単精度化する。
-また、外周に頂点で接する穴や細長い櫛状の輪郭など、`Polygon` として有効でも境界を保った凸分割ができず失敗する場合がある。
-
-## 次の安定版で再確認する項目
-
-- 開発版では [PreSolve 対象の再利用抑止](https://github.com/erincatto/box2d/pull/1129)、
-  [アンカーの基準点修正](https://github.com/erincatto/box2d/issues/1132) が入った。
-  休眠を切った円で既定の再利用設定でも 120 回の更新すべてで PreSolve が呼ばれ、偏心円のアンカーも重心基準になった。
-  現在のフックは法線のみを使う。更新後の接触点に使う重心基準の変換と混同しない。
-- [材質変更時の接触再計算](https://github.com/erincatto/box2d/pull/1137)は子形状ごとに物体の全接触を走査する。
-  静的物体 1 個に円を 1,024 個付け、それぞれ別の動的円と接触させた。全形状の `tangentSpeed` を 0 と 1.25 の間で切り替える
-  `b2Shape_SetSurfaceMaterial` の費用は v3.2.0 の約 5 µs から開発版で約 3 ms に増えた
-  （macOS arm64、Release、16 回の一括変更の平均、5 試行の中央値）。
-  更新時は[部品単位の一括処理](../../Siv3D/src/Siv3D/Physics2D/P2Surface.cpp)と休眠解除の両方を確認する。
-- [タスク API](https://github.com/erincatto/box2d/pull/1133) と
-  [移動・回転ロック](https://github.com/erincatto/box2d/pull/1138) も変更されている。
-  タグ更新時は [差分](https://github.com/erincatto/box2d/compare/v3.2.0...main) から対象を絞り、採用タグで確かめる。
-- [休眠物体への風の適用](https://github.com/erincatto/box2d/issues/1131) の修正状況を確認する。
-- [反力と破断判定の比較プログラム](box2d-behavior.md#反力と破断判定)で、支点・車輪の回転固定時のトルクと、
-  ばね、集中接続、短いピークの閾値通知を再検証する。上流の挙動が変わった場合は
-  [反力の説明](../../Siv3D/include/Siv3D/Physics2D/P2JointBase.hpp)と各モーターの説明も見直す。
+- [距離ジョイント](../../Siv3D/include/Siv3D/Physics2D/P2DistanceJoint.hpp)は固定長から開始し、`setSpring(4, 0.7)` でばねにできる。最大長だけ制限するなら `createRopeJoint`。`drawSpring()` は巻き数を保って伸縮し、折れ目は既定の `JoinStyle::Bevel` と丸い `JoinStyle::Round` を選べる。
+- `body.draw()` はセンサーを除く。`drawFrame()` は輪郭、`drawWireframe()` は円の半径線も描く。部品ごとの色やセンサーの表示には `body.shapes()` を列挙して [P2Shape](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp) を描く。
+- `world.drawDebug()` は子形状ごとの輪郭を描く。[描画設定](../../Siv3D/include/Siv3D/Physics2D/P2DebugDraw.hpp)に `{ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true }` を渡せば、可動範囲や法線も確認できる。

@@ -16,7 +16,9 @@
 namespace s3d
 {
 	/// @brief 2D 物理演算のデバッグ描画設定
+	/// @remark `world.drawDebug({ .drawJoints = true, .drawContactNormals = true })` で、子形状の輪郭にジョイントと接触法線を重ねて確認できます。
 	/// @remark 線幅と点の直径、接触法線の長さは画面上の描画単位です。非一様な拡大縮小やせん断では近似になります。
+	/// @see P2World::drawDebug()
 	struct P2DebugDrawOptions
 	{
 		/// @brief 描画候補を絞り込む世界座標の範囲（cm）。省略すると現在の可視範囲を使用し、幅または高さが 0 以下なら描画しません。

@@ -29,6 +29,8 @@ namespace s3d
 
 	/// @brief 経過時間から固定刻みの物理更新の回数を求める時計
 	/// @remark 物理ワールドから独立しており、時計を進めても物理演算は行われません。
+	/// @remark `auto clock = world.makeClock();` で作成し、描画フレームごとに 1 回だけ `clock.advance(Scene::DeltaTime())` を呼びます。
+	/// `count` が 0 ならキーの押下などの単発入力を持ち越し、1 以上なら最初の更新で一度だけ使います。押し続けている間の力は毎回加えます。
 	class P2StepClock
 	{
 	public:

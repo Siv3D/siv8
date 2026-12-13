@@ -48,6 +48,7 @@ namespace s3d
 	///
 	/// @par 支点・スライダー・車輪・距離ジョイントのモーター
 	/// `setMotor(speed, limit)` で正の上限を指定すると駆動を開始します。目標速度 0 は上限の範囲で制動します。
+	/// `setMotorSpeed(speed)` は上限と有効状態を保って目標速度を変えます。支点と車輪では角速度（rad/s）、スライダーと距離では速度（cm/s）を指定します。
 	/// 設定を保って駆動を止めるには `setMotorEnabled(false)`、再開には `setMotorEnabled(true)` を使います。
 	/// 作成直後や `setMotor(speed, 0)` の後は上限が 0 です。この状態で有効化すると、設定や休眠状態を変えずに Error を送出します。
 	///
@@ -147,6 +148,7 @@ namespace s3d
 		/// @remark 可動範囲を設定したスライダーと車輪は範囲を線で、B 側の接続点を円で示します。ドラッグでは掴んだ点と現在の目標位置を結びます。
 		/// @return `*this`
 		/// @throws Error 描画時にジョイントが無効な場合
+		/// @see P2DistanceJoint::drawSpring()
 		const P2JointRef& draw(double thickness, const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
 
 		/// @brief 一時オブジェクトのジョイントを太さ 1 cm で描画します。

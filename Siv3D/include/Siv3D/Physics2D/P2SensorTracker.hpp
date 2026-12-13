@@ -19,8 +19,13 @@ namespace s3d
 	/// @remark 同じ物体の別の部品や多角形の隣の分割片に検出が移っても、退出や再進入にはなりません。
 	/// センサーや物体を所有しません。検出の扱いは P2Shape::getOverlapBodyIDs() と同じです。
 	/// @remark 各結果は物体の生成順です。取得した範囲は次の update()、追跡器の移動・代入・破棄まで有効です。
+	/// @remark 物理更新を複数回行うフレームでも、各回の直後に update() すると途中の進入・退出も追跡できます。
 	/// @code
+	/// P2World world;
+	/// const auto zone = world.createStaticCircleSensor({ 400, 300 }, 80);
+	/// const auto ball = world.createDynamicCircle({ 400, 250 }, 20);
 	/// P2SensorTracker goal{ zone.shape() };
+	///
 	/// // 物理更新ごとに実行
 	/// world.step();
 	/// goal.update();

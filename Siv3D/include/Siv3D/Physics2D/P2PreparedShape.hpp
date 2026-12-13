@@ -82,6 +82,20 @@ namespace s3d
 	/// @remark コピーしても準備済みのデータは共有されます。元の多角形の変更は反映されません。
 	/// @remark 局所座標は単精度で物理演算に使われます。寸法や質量の丸め誤差を小さくするには、輪郭の近くに原点を置いてください。
 	/// @remark 1 つの島の頂点数は、外周と穴の合計で整理後 65,536 個までです。細い突起などは分割できない場合があります。
+	/// @remark 世界座標の多角形を一度だけ配置する `world.createDynamicPolygon(polygon)` は穴を除いた面積重心を原点にします。
+	/// 繰り返し配置する場合は、例えば次のように原点を指定して一度だけ準備し、その原点の配置先を `pos` に渡します。
+	/// @code
+	/// const Polygon block{ { 0, 0 }, { 100, 0 }, { 100, 50 }, { 50, 50 }, { 50, 100 }, { 0, 100 } };
+	/// const auto piece = P2PreparedShape::Prepare(block, { 50, 50 });
+	/// if (!piece) { throw Error{ piece.error().message() }; }
+	///
+	/// P2World world;
+	/// Array<P2Body> blocks;
+	/// for (int32 i = 0; i < 5; ++i)
+	/// {
+	///     blocks << world.createBody({ .type = P2Dynamic, .pos = { 100.0 + 120 * i, 100 } }, *piece);
+	/// }
+	/// @endcode
 	/// @see P2World::createBody(), P2BodyRef::addShape(), P2BodyRef::addSensor()
 	class P2PreparedShape
 	{

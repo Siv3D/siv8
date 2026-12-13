@@ -19,7 +19,9 @@ namespace s3d
 	/// @remark 並進と回転のそれぞれで速度制御とばねを併用できます。作成時には少なくとも 1 つを有効にしてください。
 	/// @remark 速度制御は力やトルクの上限が正のとき、ばねは周波数と上限がともに正のときに働きます。
 	/// @remark 周波数、減衰比、上限は 0 以上で指定します。減衰比 1 が臨界減衰です。
-	/// @see P2World::createMotorJoint()
+	/// @remark 例えば `{ .linearVelocity = { 100, 0 }, .maxVelocityForce = 600 }` は右向きに 100 cm/s の相対速度を目指します。
+	/// 車輪の回転だけを駆動する場合は車輪ジョイントの `setMotor()` を使えます。
+	/// @see P2World::createMotorJoint(), P2WheelJoint::setMotor()
 	struct P2MotorJointSettings
 	{
 		/// @brief A の接続点に対する B の接続点の目標速度（世界座標、cm/s）

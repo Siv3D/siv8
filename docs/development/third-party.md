@@ -53,9 +53,9 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   is process-wide. Hull and chain preparation can read it before any world or
   engine exists, including during static initialization. Setting it when the
   first world is created would leave those shapes with different tolerances.
-  Leave the setting alone at runtime. The [public units](../physics2d/proposals/box2d-3.md#v06x-からの単位の移行)
+  Leave the setting alone at runtime. The [public units](../physics2d/v06-samples.md#単位と換算)
   use centimeters, with density in kg/m² converted at the shape boundary.
-- Preserve the local [per-surface restitution threshold](../physics2d/README.md#部品ごとの反発閾値)
+- Preserve the local [per-surface restitution threshold](../physics2d/performance.md#部品ごとの反発閾値)
   when updating Box2D. The material callback lacks the contact point velocities.
   Keep the public Box2D material and its 64-bit ID intact. Initialize the private
   shape field on every allocation, including reuse, and account for the field in
@@ -113,7 +113,7 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
 - Keep `-ffp-contract=off` for Clang and `/fp:precise` for MSVC. On MSVC x64,
   compile only `contact_solver_w8.c` with `/arch:AVX2`. The same binary must run
   on SSE2-only x64. Xcode excludes this empty translation unit on arm64 only.
-  Preserve the [dispatch checks](../physics2d/README.md#x64-の-simd-選択)
+  Preserve the [dispatch checks](../physics2d/performance.md#x64-の配布条件)
   when upgrading and validate on a host without AVX2.
 
 ## fast_float

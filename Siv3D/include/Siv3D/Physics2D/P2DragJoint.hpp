@@ -30,7 +30,10 @@ namespace s3d
 
 	/// @brief 動的物体の掴んだ点を目標に追従させるジョイント
 	/// @remark 目標は変更するまで維持します。`reset()` や物体の破棄により支点も消えます。
-	/// @see P2World::createDragJoint()
+	/// @remark 例えば掴める動的物体の部品だけに `.filter = { .category = 4 }` を指定します。
+	/// `if (const auto hit = world.findNearest(cursor, 12, { .mask = 4 }))` で見つかったら、
+	/// `drag = world.createDragJoint(hit->body, hit->point);` で最寄りの点を掴み、`drag.setTarget(cursor)` でカーソルに追従させます。
+	/// @see P2World::createDragJoint(), P2World::findNearest()
 	class [[nodiscard]]
 	P2DragJoint final : public P2Joint
 	{

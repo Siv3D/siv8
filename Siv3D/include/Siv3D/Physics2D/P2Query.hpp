@@ -32,6 +32,20 @@ namespace s3d
 	/// @brief 空間検索とキャストで使用する検索条件
 	/// @remark 互いの category と相手の mask に共通のビットがある形状を対象にします。衝突グループや衝突判定関数は適用しません。
 	/// @remark `excludeShape` は部品のすべての子形状を除外します。`overlapBodies()` は条件に合う子形状を持つ物体を 1 回ずつ返します。
+	/// @par 自分以外の固体を吹き飛ばす
+	/// @code
+	/// P2World world;
+	/// const auto player = world.createDynamicCircle({ 400, 300 }, 20);
+	/// const auto box = world.createDynamicRect({ 450, 300 }, 30);
+	/// const Circle area{ player.getPos(), 120 };
+	/// const P2QueryFilter filter{ .target = P2QueryTarget::Solids, .excludeBody = player.id() };
+	/// for (auto& body : world.overlapBodies(area, filter))
+	/// {
+	///     body.applyVelocityChange((body.getWorldCenter() - area.center).withLength(450));
+	/// }
+	/// @endcode
+	/// @remark 検索を繰り返すときは `Array<P2BodyRef> buffer;` を用意し、`world.overlapBodies(area, buffer, filter)` で配列を再利用できます。
+	/// @see P2World::overlapBodies(), P2World::findNearest(), P2World::shapeCast()
 	struct P2QueryFilter
 	{
 		/// @brief 検索側のカテゴリ

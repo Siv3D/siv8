@@ -19,6 +19,16 @@ namespace s3d
 	/// @remark 例えば `Array<P2Body>` から要素を削除すると、その物体も消えます。物体を所有せずに参照するには ID や P2BodyRef を使います。
 	/// @remark 空間検索のコールバック中は、物体の破棄を列挙の終了まで延期します。
 	/// @remark 生成後に `.setAngle(30_deg).setVelocity({ 100, 0 })` のように設定を続けられます。結果の物体を変数や配列に保持してください。
+	/// @code
+	/// P2World world;
+	/// Array<P2Body> balls;
+	/// balls << world.createDynamicCircle({ 400, 100 }, 20).setVelocity({ 100, 0 });
+	/// const auto id = balls.back().id();
+	/// Print << balls.back().localID(); // 1
+	/// balls.clear();
+	/// Print << world.findBody(id).has_value(); // false
+	/// @endcode
+	/// @see P2BodyRef, P2World::findBody()
 	class [[nodiscard]]
 	P2Body final : public P2BodyRef
 	{
