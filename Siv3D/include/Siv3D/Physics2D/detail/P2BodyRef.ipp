@@ -165,6 +165,48 @@ namespace s3d
 	}
 
 	template <detail::P2MutableBody Self>
+	inline Self& P2BodyRef::approachVelocity(this Self& self, const Vec2 target, const double maxAcceleration)
+	{
+		self.approachVelocityImpl(target, maxAcceleration);
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::approachVelocity(this Self&& self, const Vec2 target, const double maxAcceleration)
+	{
+		self.approachVelocity(target, maxAcceleration);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self& P2BodyRef::approachVelocityX(this Self& self, const double target, const double maxAcceleration)
+	{
+		self.approachVelocityXImpl(target, maxAcceleration);
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::approachVelocityX(this Self&& self, const double target, const double maxAcceleration)
+	{
+		self.approachVelocityX(target, maxAcceleration);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self& P2BodyRef::approachVelocityY(this Self& self, const double target, const double maxAcceleration)
+	{
+		self.approachVelocityYImpl(target, maxAcceleration);
+		return self;
+	}
+
+	template <detail::P2MutableBody Self>
+	inline Self P2BodyRef::approachVelocityY(this Self&& self, const double target, const double maxAcceleration)
+	{
+		self.approachVelocityY(target, maxAcceleration);
+		return std::move(self);
+	}
+
+	template <detail::P2MutableBody Self>
 	inline Self& P2BodyRef::setAngularVelocity(this Self& self, const double angularVelocity)
 	{
 		self.setAngularVelocityImpl(angularVelocity);

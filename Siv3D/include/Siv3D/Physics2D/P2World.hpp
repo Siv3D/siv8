@@ -235,7 +235,7 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	pick / overlapPoint / overlapAABB / hasOverlap / overlapShape
+		//	pick / findNearest / overlapPoint / overlapAABB / hasOverlap / overlapShape
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -247,6 +247,18 @@ namespace s3d
 		/// 描画順などで選びたい場合は `overlapPoint()` で候補を取得してください。
 		[[nodiscard]]
 		Optional<P2ShapeInfo> pick(Vec2 point, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 指定した点から最も近い形状を 1 つ探します。
+		/// @param point 世界座標の点（cm）
+		/// @param maxDistance 検索距離の上限（cm、0 以上）
+		/// @param filter 検索条件
+		/// @return 上限以内で最も近い子形状の情報、最近点、距離。見つからない場合は `none`
+		/// @remark 形状の内部では距離は 0 です。線分や片面の折れ線も両側から検索できます。等距離の場合の選択順は未指定です。
+		/// `world.findNearest(cursor, 12)` でカーソルから 12 cm 以内の細い線や小さな物体も選べます。
+		/// @throws Error maxDistance が負の場合
+		/// @see pick()
+		[[nodiscard]]
+		Optional<P2NearestHit> findNearest(Vec2 point, double maxDistance, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 指定した点を含む形状を検索します。
 		/// @param point 世界座標の点（cm）

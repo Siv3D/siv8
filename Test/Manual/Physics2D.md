@@ -11,7 +11,9 @@ shapes and drawing coordinates share the same scale without a camera transform.
 ## Run
 
 1. Use the program below as `Main.cpp` in a separate Siv3D application.
-2. Wait for the player to settle on the upper platform. Press **Up** to jump,
+2. Wait for the player to settle on the upper platform. Use **Left** and
+   **Right** to move a short distance and release to coast to a stop.
+   Press **R** to reset, wait for landing and press **Up** to jump,
    then press it again in midair. After landing, watch both counters as you
    press **Down** and let the player land on the lower platform.
    Press **R** to reset the player. Try dropping again while still in the air.
@@ -33,7 +35,8 @@ shapes and drawing coordinates share the same scale without a camera transform.
    to let the pendulum coast. Press **V** to reverse the target speed, then
    **Space** to restart the motor. Press **J** again to release the ball.
 7. Hold **Shift** and drag a spawned object with the left mouse button. Grab
-   the head of a hammer, then its handle. Right-click while still holding it.
+   the head of a hammer, then click just outside its handle. Try dragging
+   from the center of a frame's hole. Right-click while holding an object.
 8. Drop a hammer and a ball. Hold **W** near them to lift them in a circular
    updraft. Move the cursor away or release **W** to let them fall. Hold
    **A** to attract objects and tap **E** between two objects to push them apart.
@@ -50,6 +53,8 @@ shapes and drawing coordinates share the same scale without a camera transform.
   420 cm/s of upward speed relative to the platform. In debug mode a lime
   dot marks the support point. Its line shows the platform's velocity at that
   point, scaled to a quarter second. Both disappear during the jump.
+- Horizontal input accelerates the player in either direction without
+  canceling a jump. On release, friction slows the player on the platform.
 - The belt count rises from zero to one when the player lands below. Each body
   touching the belt counts once, even if several parts touch it. A ball touching
   only the ramp leaves the count unchanged.
@@ -88,7 +93,9 @@ shapes and drawing coordinates share the same scale without a camera transform.
   power. Reversing the target while coasting leaves the pivot white. Restarting
   the motor turns the pivot gold and drives the pendulum counterclockwise.
   Releasing the ball removes the pivot and leaves the ball moving freely.
-- A gold link connects the grabbed point to the cursor. The hammer can rotate
+- A click within 12 cm of an object grabs its nearest point. A click in
+  the middle of an empty frame misses. A gold link connects the grabbed
+  point to the cursor. The hammer can rotate
   around its handle. Dragging adds one joint and leaves the body count unchanged.
   Clearing the objects releases all joints.
 - The teal circle shows the updraft and the violet circle shows the pull.
@@ -124,7 +131,7 @@ void Main()
     bool debug = false;
     double phase = 0;
     auto player = world.createBody(
-        { .type = P2Dynamic, .pos = { 400, 150 }, .useContactRule = true },
+        { .type = P2Dynamic, .pos = { 400, 150 }, .lockRotation = true, .useContactRule = true },
         Circle{ 0, 0, 18 },
         { .filter = { .category = 2, .mask = 1 }, .events = P2Event::Contact | P2Event::Hit });
 
@@ -169,6 +176,7 @@ void Main()
 
         requestDrop |= KeyDown.down();
         requestJump |= KeyUp.down();
+        const int32 direction = (int32{ KeyRight.pressed() } - int32{ KeyLeft.pressed() });
         if (KeyD.down()) { debug = !debug; }
         if (KeyM.down())
         {
@@ -229,10 +237,10 @@ void Main()
         }
         else if (MouseL.down() && KeyShift.pressed())
         {
-            if (const auto hit = world.pick(probe.center, spawned))
+            if (const auto hit = world.findNearest(probe.center, 12, spawned))
             {
                 selected = hit->shape;
-                drag = world.createDragJoint(hit->body, probe.center);
+                drag = world.createDragJoint(hit->body, hit->point);
             }
         }
         else if (MouseL.down())
@@ -272,6 +280,10 @@ void Main()
                 player.setAwake(true);
             }
             if (y > clearY) { dropping = false; }
+            if (direction)
+            {
+                player.approachVelocityX(direction * 240.0, 1'500);
+            }
             if (std::exchange(requestJump, false) && !dropping)
             {
                 if (const auto ground = player.getGroundContact())
@@ -356,7 +368,7 @@ void Main()
             }
         }
 
-        font(U"Up jump    Down drop    R reset    Left click ball    P frame    K hammer").draw(20, 15);
+        font(U"Left/Right move   Up jump   Down drop   R reset   Click ball   P frame   K hammer").draw(20, 15);
         font(U"M to move    C for conveyor    T to teleport    D for debug    Right click to clear").draw(20, 42);
         font(U"J pendulum    Space motor    V reverse    Shift+drag    Bodies  ", world.numBodies(),
              U"    Joints  ", world.numJoints()).draw(20, 69);

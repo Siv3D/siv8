@@ -11,6 +11,7 @@
 
 # include "P2WorldDetail.hpp"
 # include <Siv3D/ScopeExit.hpp>
+# include <cmath>
 # include <exception>
 # include <type_traits>
 
@@ -147,6 +148,43 @@ namespace s3d
 				}
 			}
 		};
+
+		[[nodiscard]]
+		Vec2 ClosestPoint(const b2ShapeId id, const Vec2 point, const bool insideBounds) noexcept
+		{
+			const auto type = b2Shape_GetType(id);
+			if ((type == b2_segmentShape) || (type == b2_chainSegmentShape))
+			{
+				// Project from the query point in double. Interpolating float endpoints
+				// can give a non-zero distance even for a point on a horizontal line.
+				const auto edge = (type == b2_segmentShape) ? b2Shape_GetSegment(id) : b2Shape_GetChainSegment(id).segment;
+				const auto transform = b2Body_GetTransform(b2Shape_GetBody(id));
+				const auto a = b2TransformWorldPoint(transform, edge.point1);
+				const auto b = b2TransformWorldPoint(transform, edge.point2);
+				const Vec2 start{ a.x, a.y }, end{ b.x, b.y };
+				const Vec2 axis = (end - start);
+				if ((point - start).dot(axis) <= 0)
+				{
+					return start;
+				}
+				if (0 <= (point - end).dot(axis))
+				{
+					return end;
+				}
+				const Vec2 normal = axis.rotated90();
+				return (point - normal * ((point - start).dot(normal) / axis.lengthSq()));
+			}
+
+			// Box2D keeps witness points on the perimeter of rounded shapes even
+			// during overlap. A point inside the filled shape has distance zero.
+			const auto origin = detail::P2Vector(point);
+			if (insideBounds && b2Shape_TestPoint(id, origin))
+			{
+				return point;
+			}
+			const auto closest = b2Shape_GetClosestPoint(id, origin);
+			return{ closest.x, closest.y };
+		}
 
 		struct ShapeProxy
 		{
@@ -293,6 +331,50 @@ namespace s3d
 			result = info;
 			return false;
 		});
+		return result;
+	}
+
+	Optional<P2NearestHit> P2World::findNearest(const Vec2 point, const double maxDistance, const P2QueryFilter& filter) const
+	{
+		if (maxDistance < 0)
+		{
+			throw Error{ "P2World::findNearest(): maximum distance must be non-negative." };
+		}
+
+		const auto origin = detail::P2Vector(point);
+		const float radius = static_cast<float>(maxDistance);
+		const b2AABB bounds{ { -radius, -radius }, { radius, radius } };
+		Optional<P2NearestHit> result;
+		double bestSq = (maxDistance * maxDistance);
+		const auto visit = [&](const b2ShapeId id, const P2ShapeInfo& info) noexcept
+		{
+			// The tree's query box is fixed. Prune against the shrinking search radius
+			// before asking Box2D for the closest point on the actual geometry.
+			const b2AABB box = b2Shape_GetBounds(id);
+			const auto clamped = b2Clamp(origin, box.lowerBound, box.upperBound);
+			const float lowerSq = b2DistanceSquared(origin, clamped);
+			if (bestSq < lowerSq)
+			{
+				return true;
+			}
+
+			const Vec2 position = ClosestPoint(id, point, (lowerSq == 0));
+			const double distanceSq = position.distanceFromSq(point);
+			if (bestSq < distanceSq)
+			{
+				return true;
+			}
+			bestSq = distanceSq;
+			result = P2NearestHit{ info, position, 0.0 };
+			return (bestSq != 0);
+		};
+
+		Query<decltype(visit)> query{ world(), filter, visit };
+		b2World_OverlapAABB(query.world.handle, origin, bounds, { filter.category, filter.mask }, decltype(query)::Overlap, &query);
+		if (result)
+		{
+			result->distance = std::sqrt(bestSq);
+		}
 		return result;
 	}
 

@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "P2WorldDetail.hpp"
+# include <Siv3D/Interpolation.hpp>
 
 namespace s3d
 {
@@ -19,6 +20,29 @@ namespace s3d
 		Vec2 ToVec2(const b2Vec2 v) noexcept
 		{
 			return{ v.x, v.y };
+		}
+
+		void EditVelocity(detail::P2WorldDetail& world, const P2BodyID id, auto edit)
+		{
+			const auto body = world.editable(id);
+			// Cancelling a kinematic target clears both components, so read them first.
+			Vec2 velocity = ToVec2(b2Body_GetLinearVelocity(body));
+			edit(velocity);
+			world.cancelTargetIfPresent(id);
+			b2Body_SetLinearVelocity(body, detail::P2Vector(velocity));
+		}
+
+		void ApproachVelocity(detail::P2WorldDetail& world, const P2BodyID id, const double maxAcceleration, auto approach)
+		{
+			if (maxAcceleration <= 0)
+			{
+				(void)world.editable(id);
+				return;
+			}
+			EditVelocity(world, id, [&](Vec2& velocity)
+			{
+				approach(velocity, (maxAcceleration / world.settings.frequency));
+			});
 		}
 	}
 
@@ -116,20 +140,36 @@ namespace s3d
 
 	void P2BodyRef::setVelocityXImpl(const double x)
 	{
-		auto& w = world();
-		const auto body = w.editable(m_id);
-		const float y = b2Body_GetLinearVelocity(body).y;
-		w.cancelTargetIfPresent(m_id);
-		b2Body_SetLinearVelocity(body, { static_cast<float>(x), y });
+		EditVelocity(world(), m_id, [x](Vec2& v) { v.x = x; });
 	}
 
 	void P2BodyRef::setVelocityYImpl(const double y)
 	{
-		auto& w = world();
-		const auto body = w.editable(m_id);
-		const float x = b2Body_GetLinearVelocity(body).x;
-		w.cancelTargetIfPresent(m_id);
-		b2Body_SetLinearVelocity(body, { x, static_cast<float>(y) });
+		EditVelocity(world(), m_id, [y](Vec2& v) { v.y = y; });
+	}
+
+	void P2BodyRef::approachVelocityImpl(const Vec2 target, const double maxAcceleration)
+	{
+		ApproachVelocity(world(), m_id, maxAcceleration, [target](Vec2& v, const double delta)
+		{
+			v = Math::MoveTowards(v, target, delta);
+		});
+	}
+
+	void P2BodyRef::approachVelocityXImpl(const double target, const double maxAcceleration)
+	{
+		ApproachVelocity(world(), m_id, maxAcceleration, [target](Vec2& v, const double delta)
+		{
+			v.x = Math::MoveTowards(v.x, target, delta);
+		});
+	}
+
+	void P2BodyRef::approachVelocityYImpl(const double target, const double maxAcceleration)
+	{
+		ApproachVelocity(world(), m_id, maxAcceleration, [target](Vec2& v, const double delta)
+		{
+			v.y = Math::MoveTowards(v.y, target, delta);
+		});
 	}
 
 	Vec2 P2BodyRef::getVelocityAt(const Vec2 worldPoint) const

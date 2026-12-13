@@ -46,6 +46,12 @@ for (const auto& [a, b] : world.getContactBodyPairs())
 
 ## 接地と移動床
 
+一定の加速度で走り始める場合は、物理更新の前に `player.approachVelocityX(240, 1'500)` と書く。
+60 Hz なら 1 回あたり最大 25 cm/s、120 Hz なら 12.5 cm/s ずつ速度が変わる。Y 速度は保たれる。
+停止入力で `approachVelocityX(0, brake)` を呼ぶと、移動床に運ばれている速度まで打ち消す。
+[操作例](../../Test/Manual/Physics2D.md)では左右の入力があるときだけ制御し、離したら床の摩擦に任せる。
+見下ろし型の移動では `approachVelocity(target, acceleration)` を使うと、斜めの加速も同じ大きさに制限できる。
+
 `player.isGrounded()` でジャンプできるかを判定する。足元に固体の部品を付けた場合は `feet.isGrounded()` に絞れる。
 [条件](../../Siv3D/include/Siv3D/Physics2D/P2GroundContact.hpp)の既定値は傾き 45° 以内、隙間 0.5 cm 以内、
 面から離れる速さ 1 cm/s 以下。上方向は画面の上で、重力の向きが変わる場面では `{ .up = -gravity }` のように指定する。
@@ -67,6 +73,8 @@ if (const auto ground = player.getGroundContact())
 
 配置できる空きがあるかは `!world.hasOverlap(area)`、カーソル下の 1 件は `world.pick(Cursor::PosF())` で調べられる。
 候補が複数あるときにどれが選ばれるかは未指定。描画順で選びたいときは `overlapPoint()` で全件を取得する。
+細い線や小さい物体にも反応させるなら `world.findNearest(cursor, 12, filter)` で形状までの距離を調べる。
+穴の中からなら内壁が候補になる。ドラッグの支点には `hit->point` を使えば、形状の外をクリックしても端を掴める。
 
 [上昇気流の例](../../Test/Manual/Physics2D.md)では、物理更新ごとに範囲内の動的物体に同じ加速度を与える。
 `overlapBodies()` は、ハンマーの頭と柄が両方とも範囲内にあっても同じ物体を 1 回だけ返す。
@@ -101,6 +109,19 @@ world.step();
 | レイの全ヒットを毎回同じ配列に書く | `world.raycastAll(ray, distance, hits)` | レイが当たった子形状。順不同 |
 
 `body.shapes()` は部品の配列を作らず、取得時の部品数までをたどる。途中で物体を破棄すると列挙を終える。
+
+常設のセンサーでは前回の検出結果を使える。`Array<P2BodyID> ids;` をループ外に置き、更新後に破棄された相手を `findBody()` で除く。
+同じ書き方で `belt.getContactBodyIDs(ids)` や `tracker.entered()` の相手にも操作できる。
+
+```cpp
+for (const auto id : sensor.getOverlapBodyIDs(ids))
+{
+	if (auto body = world.findBody(id))
+	{
+		body->applyAcceleration({ 0, -2'000 });
+	}
+}
+```
 
 ## 公開ヘッダ
 
@@ -461,6 +482,12 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、休
 観測の間に完結した出入りや [Box2D が検出しなかった通過](box2d-behavior.md#高速センサー)は復元できない。
 相手の破棄直後も直前の結果には元の ID が必要なため、再利用された物体の管理枠から ID を作り直さない。
 
+物体参照を配列に集める専用 API は見送った。静的な矩形センサー内の 512 体に `applyAcceleration()` を適用するまでを、
+下記と同じコンパイル条件で 1 バッチ 64 回、2 バッチ予熱後に順序を交互にした 13 バッチの中央値を 7 試行で比較した。
+半径 10 cm の円を 100 cm 間隔に置き、出力配列を再利用すると、ID 列挙と `findBody()` で 7.88 µs、参照配列で 10.35 µs。
+全物体の作成後に 2 個目の円を追加すると ID の整列が必要になり 19.08 µs と 12.75 µs に逆転する。
+通常の生成順では参照の一括保持に利点がなく、ID 列挙なら過去の検出と現在の生存を区別できる。
+
 macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、無重力、休眠無効。
 静的な矩形センサーに、半径 10 cm の円 2 個を中心間隔 30 cm で付けた物体を 80 cm 間隔で配置。
 10 回更新後の同じ結果を照会した。手動版は `getOverlaps(dst)` 後に空判定、指定 ID の線形探索、
@@ -498,6 +525,15 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、60 
 
 いずれも物体対の集合が一致し、配列を再利用した版では予熱後 64 回の照会で `operator new` の呼び出しはなかった。
 出力には 1 組 24 B の ID を使い、形状対の件数分を予約する。ワールドは照会用の作業配列と重複除去用の集合を再利用する。
+
+### 目標速度への加減速
+
+macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`。60 / 120 Hz のワールドで、
+動的物体の目標速度を +240 と −240 cm/s に交互に設定した。加速度上限は 1,500 cm/s²。物理更新は計時外。
+比較側は `getVelocity()` と `Math::MoveTowards()` を組み合わせ、X 成分だけなら `setVelocityX()` で書き戻す。
+2 バッチ予熱後、順序を交互にした 13 バッチ（各 32,768 往復）のスレッド CPU 時間の中央値を 5 試行で比較した。
+1 回あたり X 成分の手動調整は 10.0 / 10.2 ns、`approachVelocityX()` は 9.1 / 9.2 ns。
+両成分を同時に調整する場合は手動と `approachVelocity()` のどちらも約 23 ns だった。
 
 ### 目標追従と空間検索
 

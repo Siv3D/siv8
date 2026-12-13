@@ -38,6 +38,9 @@ namespace
 		{ std::forward<T>(body).setVelocity(v) } -> std::same_as<T>;
 		{ std::forward<T>(body).setVelocityX(1) } -> std::same_as<T>;
 		{ std::forward<T>(body).setVelocityY(2) } -> std::same_as<T>;
+		{ std::forward<T>(body).approachVelocity(v, 300) } -> std::same_as<T>;
+		{ std::forward<T>(body).approachVelocityX(1, 300) } -> std::same_as<T>;
+		{ std::forward<T>(body).approachVelocityY(2, 300) } -> std::same_as<T>;
 		{ std::forward<T>(body).setAngularVelocity(0) } -> std::same_as<T>;
 		{ std::forward<T>(body).setLinearDamping(1) } -> std::same_as<T>;
 		{ std::forward<T>(body).setAngularDamping(1) } -> std::same_as<T>;
@@ -291,6 +294,52 @@ TEST_CASE("Physics2D.velocity_components_and_kinematic_target")
 	}
 }
 
+TEST_CASE("Physics2D.approach_velocity_per_step")
+{
+	for (const int32 frequency : { 60, 120 })
+	{
+		CAPTURE(frequency);
+		P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .frequency = frequency } };
+		auto player = world.createDynamicCircle({ 0, 0 }, 10).setVelocityY(-400);
+		auto ref = P2BodyRef{ player }.approachVelocityX(200, 600);
+		const double delta = (600.0 / frequency);
+		CHECK(player.getVelocity() == Vec2(delta, -400));
+		world.step();
+		CHECK(&ref.approachVelocityX(200, 600) == &ref);
+		CHECK(player.getVelocity() == Vec2(2 * delta, -400));
+		ref.approachVelocityX(0, 600).approachVelocityY(-399, 600);
+		CHECK(player.getVelocity() == Vec2(delta, -399));
+		player.approachVelocityX(-1, 1200);
+		CHECK(player.getVelocity() == Vec2(-1, -399));
+
+		player.setVelocity({ 0, 0 });
+		for (int32 i = 0; i < (frequency / 2); ++i)
+		{
+			player.approachVelocity({ 300, 400 }, 600);
+			world.step();
+		}
+		CHECK(player.getVelocity().distanceFrom(Vec2{ 180, 240 }) < 0.001);
+		player.approachVelocity({ 181, 242 }, 600);
+		CHECK(player.getVelocity() == Vec2(181, 242));
+	}
+}
+
+TEST_CASE("Physics2D.approach_velocity_while_following")
+{
+	P2World world{ 0 };
+	auto mover = world.createKinematicCircle({ 0, 0 }, 10).setTargetTransform({ 10, 20 }, 10_deg);
+	world.step();
+	const Vec2 before = mover.getVelocity();
+	REQUIRE(before.y > 10);
+	mover.approachVelocity({}, 0).approachVelocityX(0, -10);
+	CHECK(mover.hasTarget());
+	CHECK(mover.getVelocity() == before);
+	mover.approachVelocityY(0, 600);
+	CHECK_FALSE(mover.hasTarget());
+	CHECK(mover.getVelocity() == Vec2(before.x, (before.y - 10)));
+	CHECK(mover.getAngularVelocity() == 0);
+}
+
 TEST_CASE("Physics2D.mass_independent_center_acceleration_and_velocity_change")
 {
 	for (const int32 frequency : { 60, 120 })
@@ -341,6 +390,8 @@ TEST_CASE("Physics2D.motion_edit_guards_and_sleep")
 		CHECK_THROWS_AS(ball.applyVelocityChange({}), Error);
 		CHECK_THROWS_AS(ball.setVelocityX(10), Error);
 		CHECK_THROWS_AS(ball.setVelocityY(20), Error);
+		CHECK_THROWS_AS(ball.approachVelocityX(10, 0), Error);
+		CHECK_THROWS_AS(ball.approachVelocity({ 10, 0 }, 600), Error);
 		return true;
 	});
 	auto wall = world.createStaticCircle({ 300, 0 }, 10);
@@ -348,6 +399,7 @@ TEST_CASE("Physics2D.motion_edit_guards_and_sleep")
 	for (auto* body : { &wall, &ball })
 	{
 		body->setVelocityX(10).setVelocityY(20).applyAcceleration({ 100, 0 }).applyVelocityChange({ 0, 200 });
+		body->approachVelocity({ 10, 20 }, 600);
 		CHECK(body->getVelocity().isZero());
 	}
 	ball.setEnabled(true);
@@ -356,6 +408,7 @@ TEST_CASE("Physics2D.motion_edit_guards_and_sleep")
 	ball.reset();
 	CHECK_THROWS_AS(ball.applyAcceleration({}), Error);
 	CHECK_THROWS_AS(ball.applyVelocityChange({}), Error);
+	CHECK_THROWS_AS(ball.approachVelocityY(0, 0), Error);
 }
 
 TEST_CASE("Physics2D.offset_geometry_and_rotation")

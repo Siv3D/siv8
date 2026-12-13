@@ -39,7 +39,7 @@
 | 4 台車 | 車輪ジョイント作成に `.setSpring(4, 0.7).setLimits(-5, 5)` を続けられる。`joint.draw(2, color)` で可動範囲と現在位置を表示できる。 |
 | 5 滑車の付いたかご | `setFixedRotation(true)` でかごの回転を固定できる。接続時の距離と異なる長さは `setFixedLength(400)` で指定する。 |
 | 6 Text to P2Body | 片面の単一線分は `P2Chain::OneSided` に頂点 2 個を渡す。`createDynamicMultiPolygon(pos, glyph)` で文字の原点を保てる。 |
-| 7 力による物体の移動 | `setFixedRotation` は既存の X・Y ロックを保つ。生成時は `P2BodyDef::lockRotation` も使える。 |
+| 7 力による物体の移動 | `setFixedRotation` は既存の X・Y ロックを保つ。生成時は `P2BodyDef::lockRotation` も使える。目標速度に向かって加減速させる場合は `approachVelocity` を使う。 |
 | 8 衝突の検出 | `for (const auto& [a, b] : world.getContactBodyPairs())` で、接触中の 2 物体の ID を 1 組ずつ取得できる。 |
 | [9 衝撃の検出](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/physics2d.md#L921-L948) | 対象部品で `P2Event::Hit` を有効にし、`world.step().hits()` で `hit.totalNormalImpulse` をダメージに、`hit.point` を表示位置に使う。速度閾値と換算係数は調整する。 |
 | [10 見下ろし型シューティング](https://github.com/Siv3D/Siv3D-Samples/blob/main/Samples/TopDownShooterP2/Main.cpp#L112-L118) | 初速を設定して配列へ直接追加し、`back().id()` を登録する。ムーブ元の ID は空になる。敵の位置変更には `setPos(x, y)` が使える。 |

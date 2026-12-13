@@ -288,6 +288,58 @@ namespace s3d
 		template <detail::P2MutableBody Self>
 		Self setVelocityY(this Self&& self, double y);
 
+		/// @brief 重心の速度を目標速度に近づけます。
+		/// @param target 世界座標での目標速度（cm/s）
+		/// @param maxAcceleration 加速度の上限（cm/s²）
+		/// @return `*this`
+		/// @remark `world.step()` の前に毎回呼びます。1 回で変更する速度ベクトルの差の長さは `maxAcceleration / 更新周波数` 以下です。
+		/// 目標を通り過ぎないように直ちに速度を設定します。重力や衝突による速度変化は別に加わります。
+		/// 上限が 0 以下なら何もしません。正の場合、目標追従の解除や休眠中の扱いは setVelocity() と同じです。
+		/// @see approachVelocityX(), approachVelocityY(), Math::MoveTowards()
+		template <detail::P2MutableBody Self>
+		Self& approachVelocity(this Self& self SIV3D_LIFETIMEBOUND, Vec2 target, double maxAcceleration);
+
+		/// @brief 重心の速度を目標速度に近づけます。
+		/// @param target 世界座標での目標速度（cm/s）
+		/// @param maxAcceleration 加速度の上限（cm/s²）
+		/// @return 操作後の物体または非所有参照
+		/// @see approachVelocity()
+		template <detail::P2MutableBody Self>
+		Self approachVelocity(this Self&& self, Vec2 target, double maxAcceleration);
+
+		/// @brief 重心の速度の Y 成分を保ち、X 成分を目標速度に近づけます。
+		/// @param target X 方向の目標速度（cm/s）
+		/// @param maxAcceleration 加速度の上限（cm/s²）
+		/// @return `*this`
+		/// @remark 物理更新ごとに `player.approachVelocityX(240, 1'200)` で右へ加速し、`player.approachVelocityX(0, 1'200)` で減速できます。
+		/// @see approachVelocity()
+		template <detail::P2MutableBody Self>
+		Self& approachVelocityX(this Self& self SIV3D_LIFETIMEBOUND, double target, double maxAcceleration);
+
+		/// @brief 重心の速度の Y 成分を保ち、X 成分を目標速度に近づけます。
+		/// @param target X 方向の目標速度（cm/s）
+		/// @param maxAcceleration 加速度の上限（cm/s²）
+		/// @return 操作後の物体または非所有参照
+		/// @see approachVelocity()
+		template <detail::P2MutableBody Self>
+		Self approachVelocityX(this Self&& self, double target, double maxAcceleration);
+
+		/// @brief 重心の速度の X 成分を保ち、Y 成分を目標速度に近づけます。
+		/// @param target Y 方向の目標速度（cm/s）
+		/// @param maxAcceleration 加速度の上限（cm/s²）
+		/// @return `*this`
+		/// @see approachVelocity()
+		template <detail::P2MutableBody Self>
+		Self& approachVelocityY(this Self& self SIV3D_LIFETIMEBOUND, double target, double maxAcceleration);
+
+		/// @brief 重心の速度の X 成分を保ち、Y 成分を目標速度に近づけます。
+		/// @param target Y 方向の目標速度（cm/s）
+		/// @param maxAcceleration 加速度の上限（cm/s²）
+		/// @return 操作後の物体または非所有参照
+		/// @see approachVelocity()
+		template <detail::P2MutableBody Self>
+		Self approachVelocityY(this Self&& self, double target, double maxAcceleration);
+
 		/// @brief 物体とともに移動・回転する点の速度を返します。
 		/// @param worldPoint 速度を調べる点の世界座標（cm）
 		/// @return 重心の移動と回転を合わせた速度（cm/s）
@@ -1417,6 +1469,9 @@ namespace s3d
 		void setVelocityImpl(Vec2 velocity);
 		void setVelocityXImpl(double x);
 		void setVelocityYImpl(double y);
+		void approachVelocityImpl(Vec2 target, double maxAcceleration);
+		void approachVelocityXImpl(double target, double maxAcceleration);
+		void approachVelocityYImpl(double target, double maxAcceleration);
 		void setAngularVelocityImpl(double angularVelocity);
 		void setLinearDampingImpl(double damping);
 		void setAngularDampingImpl(double damping);

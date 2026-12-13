@@ -11,6 +11,72 @@
 
 # include "Siv3DTest.hpp"
 
+TEST_CASE("Physics2DQuery.nearest_uses_shape_distance_and_current_pose")
+{
+	P2World world;
+	CHECK_FALSE(world.findNearest({ 0, 0 }, 100));
+	CHECK_THROWS_AS((void)world.findNearest({ 0, 0 }, -1), Error);
+
+	const auto ball = world.createStaticCircle({ -30, 0 }, 10).addCircleSensor({ 34, 0 }, 10);
+	const auto sensor = ball.shape(1);
+	auto wall = world.createKinematicRect(RectF{ 10, -20, 300, 40 }, { .filter = { .category = 2, .mask = 4 }, .tag = 42 });
+	const Vec2 inside{ 0.1, 1.2 };
+	const auto hit = world.findNearest(inside, 0);
+	REQUIRE(hit);
+	CHECK(hit->shape == sensor.id());
+	CHECK(hit->point == inside);
+	CHECK(hit->distance == 0);
+
+	// The wall has a more distant center than the ball, but a closer edge.
+	constexpr P2QueryFilter solids{ .target = P2QueryTarget::Solids };
+	const auto edge = world.findNearest({ 0, 0 }, 200, solids);
+	REQUIRE(edge);
+	CHECK(edge->body == wall.id());
+	CHECK(edge->tag == 42);
+	CHECK(edge->distance == Test::Approx(10));
+	CHECK(edge->point.distanceFrom(Vec2{ 10, 0 }) < 1e-4);
+	CHECK_FALSE(world.findNearest({ 0, 0 }, 9.99, solids));
+	CHECK_FALSE(world.findNearest({ -22, 8 }, 1, solids)); // Inside the circle's AABB, outside the disk.
+	CHECK(world.findNearest({ 0, 0 }, 10, { .excludeBody = ball.id() }));
+	CHECK_FALSE(world.findNearest({ 0, 0 }, 10, { .category = 1, .mask = 2 }));
+	CHECK(world.findNearest({ 0, 0 }, 10, { .category = 4, .mask = 2 }));
+	CHECK_FALSE(world.findNearest({ 0, 0 }, 200, { .target = P2QueryTarget::Sensors, .excludeShape = sensor.id() }));
+
+	wall.setAngle(90_deg);
+	const auto next = world.findNearest({ 0, 0 }, 20, { .excludeShape = sensor.id() });
+	REQUIRE(next);
+	CHECK(next->shape == ball.shape().id());
+	CHECK(next->point.distanceFrom(Vec2{ -20, 0 }) < 1e-4);
+}
+
+TEST_CASE("Physics2DQuery.nearest_in_a_hole_and_on_both_sides_of_a_chain")
+{
+	P2World world;
+	const auto frame = world.createStaticPolygon(Polygon{
+		{ { -64, -64 }, { 64, -64 }, { 64, 64 }, { -64, 64 } },
+		Array<Array<Vec2>>{ { { -32, -32 }, { -32, 32 }, { 32, 32 }, { 32, -32 } } }
+	});
+	CHECK_FALSE(world.findNearest({ 12, 0 }, 19));
+	const auto inner = world.findNearest({ 12, 0 }, 21);
+	REQUIRE(inner);
+	CHECK(inner->body == frame.id());
+	CHECK(inner->point.distanceFrom(Vec2{ 32, 0 }) < 1e-4);
+	CHECK(inner->distance == Test::Approx(20));
+	CHECK_FALSE(world.findNearest({ 12, 0 }, 200, { .excludeShape = frame.shape().id() }));
+
+	const auto chain = world.createStaticChain(P2Chain::OneSided({ { -64, 200 }, { 0, 200 }, { 64, 200 } }));
+	for (const double dy : { -10.0, 0.0, 10.0 })
+	{
+		// The adjacent segment's expanded bounds also contain this point.
+		const auto hit = world.findNearest({ 1.1, (200 + dy) }, Abs(dy));
+		REQUIRE(hit);
+		CHECK(hit->shape == chain.shape().id());
+		CHECK(hit->child == 1);
+		CHECK(hit->point == Vec2(1.1, 200));
+		CHECK(hit->distance == Abs(dy));
+	}
+}
+
 TEST_CASE("Physics2DQuery.overlap_uses_current_geometry_and_both_masks")
 {
 	P2World world;

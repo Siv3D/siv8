@@ -29,7 +29,7 @@ namespace s3d
 		Sensors,
 	};
 
-	/// @brief 形状の重なり判定とキャストで使用する検索条件
+	/// @brief 空間検索とキャストで使用する検索条件
 	/// @remark 互いの category と相手の mask に共通のビットがある形状を対象にします。衝突グループや衝突判定関数は適用しません。
 	/// @remark `excludeShape` は部品のすべての子形状を除外します。`overlapBodies()` は条件に合う子形状を持つ物体を 1 回ずつ返します。
 	struct P2QueryFilter
@@ -48,6 +48,17 @@ namespace s3d
 
 		/// @brief 検索から除く部品の ID。既定では除外しません。
 		P2ShapeID excludeShape{};
+	};
+
+	/// @brief 最も近い形状の検索結果。物体・部品の ID、子形状の番号とタグを含みます。
+	/// @see P2World::findNearest()
+	struct P2NearestHit : P2ShapeInfo
+	{
+		/// @brief 検索位置に最も近い形状上の点（世界座標、cm）。形状の内部から検索した場合は検索位置そのもの
+		Vec2 point{ 0, 0 };
+
+		/// @brief 検索位置から `point` までの距離（cm）
+		double distance = 0;
 	};
 
 	/// @brief レイの衝突結果。物体・部品の ID、子形状の番号とタグを含みます。

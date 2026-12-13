@@ -252,6 +252,7 @@ while (System::Update())
 | 直前にセンサーが何を検出したか | `sensor.isOverlapping(player)`、`sensor.getOverlapBodyIDs(dst)`、子形状ごとの `sensor.getOverlaps(dst)` | [検出結果](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/box2d.h#L892-L900)には高速通過済み・破棄済みの相手も含まれ得る |
 | 領域に出入りした物体 | [P2SensorTracker](../../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) の `entered()` と `exited()` | 必要なセンサーにだけ用意し、物理更新ごとに `update()` を呼ぶ |
 | カーソル下の部品を 1 つ選ぶ | `world.pick(point)` | 候補間の優先順位は未指定。線分と折れ線は対象外 |
+| 一定距離以内で最も近い形状を選ぶ | `world.findNearest(point, maxDistance)` | 線分や穴の内壁を含む。[形状上の最近点](../README.md#検索結果をそのまま使う)と距離を取得 |
 | 今の位置に置くと何かに重なるか | `world.hasOverlap(area)` | 条件を満たす 1 件で判定。編集直後の状態も照会できる |
 | 範囲内の全物体に力を加える | `world.overlapBodies(area)` | 物体ごとに 1 件。子形状やタグも必要なら `world.overlapShape(area)` |
 | 静止したチェックポイントをいくつ横切るか | `world.shapeCastAll(...)` | 既知の直線経路を全件検索し、開始時の内外と論理部品ごとの重複を考慮。同じ通過をセンサー通知でも加算しない |
@@ -331,6 +332,8 @@ for (int32 i = 0; i < 120; ++i)
 - `getPos()` は物体原点。`getVelocity()` と初速度は重心基準で揃える。原点や足元の速度は点を指定して取得できるようにする。
   力と力積も、重心への `applyForce(f)` と世界座標での `applyForceAt(f, point)` のように区別する。
   `setVelocityX()` と `setVelocityY()` は追従を解除する直前の他方の成分を保つ。
+  `approachVelocity()` と各軸版は、物理更新 1 回分の速度変化を上限に `Math::MoveTowards()` を適用する。
+  呼び出すたびに速度が変わる。描画フレーム単位やサブステップ単位での適用を避ける。
 - [同梱版の `b2World_Explode`](../../../Siv3D/src/ThirdParty/box2d/src/physics_world.c#L3117-L3228) はセンサーを含む子形状ごとに投影幅に応じた力積を加える。
   部品の数や多角形の分割によらず同じ速度変化を与えるには、`overlapBodies()` で物体を一度ずつ選び、重心に `applyVelocityChange()` を適用する。
   継続的な引き寄せは `applyAcceleration()` で更新ごとに与える。いずれも呼び出し時の質量で換算する。
@@ -516,6 +519,9 @@ for (int32 i = 0; i < 10; ++i)
   全件の取得は[出力配列を再利用](../README.md#検索結果をそのまま使う)して書き込んだ範囲を返し、値返し版からも同じ処理を呼ぶ。
   `P2QueryFilter` の category と mask は既定で両方とも全 64 bit。双方向で照合するため、mask が 0 の形状は対象外。
   全件は順不同。必要時のみ距離と ID で整列する。AABB は候補、形状の重なりにも上流の許容誤差がある。
+- 最近点は [Box2D の半径補正](../../../Siv3D/src/ThirdParty/box2d/src/distance.c#L599-L608)で形状の内側でも表面に出るため、
+  内部は点の包含判定で区別する。線分は単精度の端点補間で線上の点にも隙間が生じるため、検索位置から倍精度で射影する。
+  上限 0 の場合も、実際に距離 0 の形状を検出するまで候補の探索を続ける。
 - `overlapBodies` は子形状の絞り込み後に物体ごとにまとめる。接触相手の列挙と同じ物体スロットの印を使い、
   物体 ID の整列と再検索を省く。印を付けている間は利用者関数を呼ばず、例外時も出力済みの物体の印を戻す。
   返す `P2BodyRef` は物体を所有しない。範囲 for の途中で他の対象を破棄した場合は、次の参照の有効性を確認する。
