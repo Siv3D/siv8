@@ -20,6 +20,6 @@ namespace s3d::detail
 	{
 		// Each batch is valid only for the duration of submit().
 		static void Build(const Trail& trail, double width, const ColorF& color, const TrailStyle& style,
-			bool textured, Mesh2D& mesh, FunctionRef<void(const Mesh2D&)> submit);
+			bool textured, Mesh2D& mesh, FunctionRef<void(const Mesh2D&)> submit, float rasterScale = 1.0f);
 	};
 }

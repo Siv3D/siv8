@@ -10,7 +10,11 @@
 //-----------------------------------------------
 
 # include "TrailMeshBuilder.hpp"
+# include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Graphics2D.hpp>
+# include <Siv3D/QuarterArcTable.hpp>
+# include <Siv3D/Renderer2D/IRenderer2D.hpp>
+# include <Siv3D/Renderer2D/Vertex2DBuilder.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <algorithm>
 # include <cmath>
@@ -33,6 +37,7 @@ namespace s3d
 			m_time = other.m_time;
 			m_rounding = other.m_rounding;
 			m_lifeTime = other.m_lifeTime;
+			m_tailTime = other.m_tailTime;
 			m_newSegment = other.m_newSegment;
 			other.clear();
 		}
@@ -48,17 +53,23 @@ namespace s3d
 
 	Trail& Trail::reserve(const size_t count)
 	{
-		if (count <= m_buffer.size())
+		if ((count == 0) || (count < m_buffer.size()))
 		{
 			return *this;
 		}
 
-		Array<Entry> buffer(Arg::reserve = count);
+		// Keep one spare slot before the first live point for the clipped tail.
+		Array<Entry> buffer(Arg::reserve = (count + 1));
 		for (size_t i = 0; i < m_size; ++i)
 		{
 			buffer.push_back(m_buffer[slot(i)]);
 		}
 		buffer.resize(count);
+		buffer.emplace_back();
+		if (m_tailTime)
+		{
+			buffer.back() = m_buffer[slot(m_buffer.size() - 1)];
+		}
 		m_buffer.swap(buffer);
 		m_first = 0;
 		return *this;
@@ -71,7 +82,7 @@ namespace s3d
 			return *this;
 		}
 
-		Entry entry{ { pos, color, width }, m_time, 0.0, { 0, 0 } };
+		Entry entry{ { pos, color, width }, m_time, m_time, 0.0, { 0, 0 } };
 
 		if (not m_newSegment)
 		{
@@ -89,7 +100,7 @@ namespace s3d
 			entry.distance = (last.distance + length);
 		}
 
-		if (m_size == m_buffer.size())
+		if (m_buffer.size() <= (m_size + 1))
 		{
 			reserve(m_size ? (m_size * 2) : 16);
 		}
@@ -120,7 +131,23 @@ namespace s3d
 				return clear();
 			}
 
+			m_tailTime = m_buffer[m_first].time;
 			m_first = slot(1);
+		}
+
+		if (m_tailTime)
+		{
+			// A pause at a point refreshes its expiry, not the incoming movement.
+			const Entry& first = m_buffer[m_first];
+			if ((first.distance == 0.0) || (first.arrival <= cutoff))
+			{
+				m_tailTime.reset();
+			}
+			else
+			{
+				// Extending the lifetime must not rewind an already clipped edge.
+				*m_tailTime = std::max(*m_tailTime, (m_time - m_lifeTime));
+			}
 		}
 
 		return *this;
@@ -149,7 +176,7 @@ namespace s3d
 				: m_mesh{ mesh }
 				, m_submit{ submit } {}
 
-			void append(const Vec2 left, const Vec2 right, const Section& section, const bool connect = true)
+			void append(const Vec2 left, const Vec2 right, const Section& section, const bool connect = true, const float inset = 0.0f)
 			{
 				auto& vertices = m_mesh.vertices;
 				auto& indices = m_mesh.indices;
@@ -168,8 +195,8 @@ namespace s3d
 				}
 
 				const size_t i = vertices.size();
-				vertices.push_back(Vertex2D{ left, { section.u, 0 }, section.left });
-				vertices.push_back(Vertex2D{ right, { section.u, 1 }, section.right });
+				vertices.push_back(Vertex2D{ left, { section.u, inset }, section.left });
+				vertices.push_back(Vertex2D{ right, { section.u, (1.0f - inset) }, section.right });
 				if (not connect)
 				{
 					return;
@@ -197,6 +224,53 @@ namespace s3d
 				}
 			}
 
+			void endpoint(const Vec2 p, const Vec2 dir, const double radius, const Section& section,
+				const bool start, const LineCap cap, const float rasterScale, const double invTile)
+			{
+				const Vec2 offset = (Vec2{ dir.y, -dir.x } * radius);
+				if ((cap == LineCap::Flat) || (radius == 0.0))
+				{
+					append((p + offset), (p - offset), section, (not start));
+					return;
+				}
+
+				if (not start)
+				{
+					append((p + offset), (p - offset), section);
+				}
+
+				const double extension = (start ? -radius : radius);
+				if (cap == LineCap::Square)
+				{
+					const Vec2 center = (p + dir * extension);
+					const float u = static_cast<float>(section.u + extension * invTile);
+					append((center + offset), (center - offset), { u, section.left, section.right }, (not start));
+				}
+				else
+				{
+					// Sweep the semicircle with transverse chords. Preserve the original
+					// V and opacity across the width instead of pinching them at the tip.
+					const auto count = Vertex2DBuilder::CalculateCircleArcQuality(static_cast<float>(radius) * rasterScale, Math::HalfPiF);
+					const auto arc = QuarterArcTable::GetUnitVectors(count - 1);
+					for (size_t i = 0; i < arc.size(); ++i)
+					{
+						const auto v = arc[start ? i : (arc.size() - 1 - i)];
+						const double distance = (-v.y * extension);
+						const Vec2 center = (p + dir * distance);
+						const Vec2 half = (offset * v.x);
+						const float u = static_cast<float>(section.u + distance * invTile);
+						const float inset = ((1.0f - v.x) * 0.5f);
+						const Section chord{ u, section.left.lerp(section.right, inset), section.right.lerp(section.left, inset) };
+						append((center + half), (center - half), chord, ((not start) || (i != 0)), inset);
+					}
+				}
+
+				if (start)
+				{
+					append((p + offset), (p - offset), section);
+				}
+			}
+
 			void join(const Vec2 p, const Vec2 in, const Vec2 out, const double shorter, const double radius, const Section& section)
 			{
 				const Vec2 a{ in.y, -in.x };
@@ -221,18 +295,21 @@ namespace s3d
 					return;
 				}
 
-				// Bevel the outside. Limit the inside to half of either incident
-				// edge so two adjacent joins cannot fold over one another.
-				const Vec2 inner = ((a + b) * std::min(radius / std::sqrt(2.0 * (1.0 + dot)), limit / std::abs(turn)));
+				// As the tail approaches a bend, trim the miter continuously along
+				// both incident edges. Keep a full bevel on very sharp turns.
+				const bool sharp = (dot < -0.5);
+				const double extension = (sharp ? 0.0 : limit);
+				const double inside = (limit / std::abs(turn));
+				const Vec2 inner = ((a + b) * (sharp ? std::min(radius / std::sqrt(2.0 * (1.0 + dot)), inside) : inside));
 				if (0.0 < turn)
 				{
-					append((p + a * radius), (p - inner), section);
-					append((p + b * radius), (p - inner), section);
+					append((p + a * radius + in * extension), (p - inner), section);
+					append((p + b * radius - out * extension), (p - inner), section);
 				}
 				else
 				{
-					append((p + inner), (p - a * radius), section);
-					append((p + inner), (p - b * radius), section);
+					append((p + inner), (p - a * radius + in * extension), section);
+					append((p + inner), (p - b * radius - out * extension), section);
 				}
 			}
 
@@ -244,25 +321,41 @@ namespace s3d
 	}
 
 	void detail::TrailMeshBuilder::Build(const Trail& trail, const double width, const ColorF& color, const TrailStyle& style,
-		const bool textured, Mesh2D& mesh, FunctionRef<void(const Mesh2D&)> submit)
+		const bool textured, Mesh2D& mesh, FunctionRef<void(const Mesh2D&)> submit, const float rasterScale)
 	{
 		mesh.vertices.clear();
 		mesh.indices.clear();
-		if ((trail.size() < 2) || (width <= 0.0))
+		const size_t extra = (trail.m_tailTime ? 1 : 0);
+		const size_t pointCount = (trail.size() + extra);
+		if ((pointCount < 2) || (width <= 0.0))
 		{
 			return;
 		}
 
 		if (mesh.vertices.capacity() == 0)
 		{
-			const size_t count = std::min((trail.size() * 2), Mesh2D::MaxVertexCount);
+			const size_t count = std::min((pointCount * 2), Mesh2D::MaxVertexCount);
 			mesh.vertices.reserve(count);
 			mesh.indices.reserve(count);
 		}
 
-		const auto entry = [&trail](const size_t i) -> const Trail::Entry&
+		// Only the oldest visible segment can straddle the lifetime boundary.
+		// Always interpolate from the recorded samples, never from a previous frame.
+		Optional<Trail::Entry> tail;
+		if (trail.m_tailTime)
 		{
-			return trail.m_buffer[trail.slot(i)];
+			const auto& a = trail.m_buffer[trail.slot(trail.m_buffer.size() - 1)];
+			const auto& b = trail.m_buffer[trail.m_first];
+			const double time = *trail.m_tailTime;
+			const double f = ((time - a.time) / (b.arrival - a.time));
+			const Trail::Point point{ a.point.pos.lerp(b.point.pos, f), a.point.color.lerp(b.point.color, f),
+				std::lerp(a.point.width, b.point.width, f) };
+			tail = Trail::Entry{ point, time, time, std::lerp(a.distance, b.distance, f), b.direction };
+		}
+
+		const auto entry = [&](const size_t i) -> const Trail::Entry&
+		{
+			return ((i < extra) ? *tail : trail.m_buffer[trail.slot(i - extra)]);
 		};
 
 		Ribbon ribbon{ mesh, submit };
@@ -271,10 +364,10 @@ namespace s3d
 		const double invTile = (tiled ? (1.0 / style.tileLength) : 0.0);
 		const bool normalized = (style.endColor || (textured && (not tiled)));
 
-		for (size_t begin = 0; begin < trail.size();)
+		for (size_t begin = 0; begin < pointCount;)
 		{
 			size_t end = (begin + 1);
-			while ((end < trail.size()) && (entry(end).distance != 0.0))
+			while ((end < pointCount) && (entry(end).distance != 0.0))
 			{
 				++end;
 			}
@@ -295,7 +388,8 @@ namespace s3d
 			{
 				const auto& sample = entry(i);
 				const auto& point = sample.point;
-				const double t = (1.0 - (trail.m_time - sample.time) * invLife);
+				const double t = (i < extra) ? std::max(0.0, (sample.time - (trail.m_time - trail.m_lifeTime)) * invLife)
+					: (1.0 - (trail.m_time - sample.time) * invLife);
 				const double radius = (0.5 * width * point.width * std::max(0.0, Curve(style.scale, t)));
 				const double fraction = (normalized ? ((sample.distance - start) * invLength) : 0.0);
 				const ColorF tint = (style.endColor ? color.lerp(*style.endColor, fraction) : color);
@@ -307,9 +401,10 @@ namespace s3d
 
 				if ((i == begin) || (i == (end - 1)))
 				{
-					const Vec2 dir = ((i == begin) ? entry(i + 1).direction : sample.direction);
-					const Vec2 offset = (Vec2{ dir.y, -dir.x } * radius);
-					ribbon.append((point.pos + offset), (point.pos - offset), section, (i != begin));
+					const bool first = (i == begin);
+					const Vec2 dir = (first ? entry(i + 1).direction : sample.direction);
+					ribbon.endpoint(point.pos, dir, radius, section, first,
+						(first ? style.startCap : style.endCap), rasterScale, invTile);
 				}
 				else
 				{
@@ -331,10 +426,13 @@ namespace s3d
 	{
 		void DrawTrail(const Trail& trail, const double width, const ColorF& color, const TrailStyle& style, const Texture* texture)
 		{
-			if ((trail.size() < 2) || (width <= 0.0))
+			if (trail.isEmpty() || (width <= 0.0))
 			{
 				return;
 			}
+
+			const float scale = (((style.startCap == LineCap::Round) || (style.endCap == LineCap::Round))
+				? SIV3D_ENGINE(Renderer2D)->getRasterScaling() : 1.0f);
 
 			// Share CPU storage across trails, leaving it available for nested draw calls.
 			thread_local Mesh2D scratch;
@@ -359,7 +457,7 @@ namespace s3d
 				{
 					batch.draw(*texture);
 				}
-			});
+			}, scale);
 			scratch = std::move(mesh);
 		}
 	}

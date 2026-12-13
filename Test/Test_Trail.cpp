@@ -78,7 +78,8 @@ TEST_CASE("Trail.ReuseWrappedStorageAndGrow")
 
 namespace
 {
-	Mesh2D MakeRibbon(const Trail& trail, const double width, const TrailStyle& style = {}, const ColorF& color = Palette::White)
+	Mesh2D MakeRibbon(const Trail& trail, const double width, const TrailStyle& style = {},
+		const ColorF& color = Palette::White, const float rasterScale = 1.0f)
 	{
 		Mesh2D mesh;
 		int batches = 0;
@@ -86,9 +87,16 @@ namespace
 		{
 			++batches;
 			REQUIRE(batch.validate());
-		});
+		}, rasterScale);
 		REQUIRE(batches == (mesh.indices.empty() ? 0 : 1));
 		return mesh;
+	}
+
+	float TailX(const Trail& trail)
+	{
+		const auto mesh = MakeRibbon(trail, 2, { .scale = nullptr, .alpha = nullptr });
+		REQUIRE_FALSE(mesh.isEmpty());
+		return mesh.vertices.front().pos.x;
 	}
 
 	void CheckWinding(const Mesh2D& mesh)
@@ -151,13 +159,71 @@ TEST_CASE("Trail.TiledUVsKeepTheirPhaseWhenTheTailExpires")
 	Trail trail{ 1s };
 	trail.add({ 0, 0 }).update(500ms).add({ 13, 0 }).add({ 38, 0 });
 	const auto before = MakeRibbon(trail, 4, style);
-	trail.update(500ms);
+	trail.update(990ms);
 	const auto after = MakeRibbon(trail, 4, style);
 	REQUIRE(before.vertices.size() == 6);
-	REQUIRE(after.vertices.size() == 4);
-	CHECK(after.vertices[0].tex.x == Test::Approx(0.05));
-	CHECK(after.vertices[2].tex.x == Test::Approx(2.55));
-	CHECK((before.vertices[2].tex.x - after.vertices[0].tex.x) == Test::Approx(2.0));
+	REQUIRE(trail.size() == 2);
+	REQUIRE(after.vertices.size() == 6);
+	CHECK(after.vertices[0].tex.x == Test::Approx(0.024));
+	CHECK(after.vertices[2].tex.x == Test::Approx(0.05));
+	CHECK(after.vertices[4].tex.x == Test::Approx(2.55));
+	CHECK((before.vertices[2].tex.x - after.vertices[2].tex.x) == Test::Approx(2.0));
+}
+
+TEST_CASE("Trail.SparseTailFollowsTimeBetweenRecordedPoints")
+{
+	Trail trail{ 1s };
+	trail.add({ 0, 0 }, ColorF{ 1, 0, 0 }, 2).update(500ms).add({ 40, 0 }, ColorF{ 0, 0, 1 }, 6);
+	const TrailStyle uniform{ .scale = nullptr, .alpha = nullptr };
+	Trail split = trail;
+	trail.update(750ms);
+	REQUIRE(trail.size() == 1);
+	CHECK(trail.front().pos == Vec2(40, 0));
+	CHECK(trail.remainingLife(0) == 0.25);
+	const auto mesh = MakeRibbon(trail, 1, uniform);
+	REQUIRE(mesh.vertices.size() == 4);
+	CHECK(mesh.vertices[0].pos == Float2(20, -2));
+	CHECK(mesh.vertices[0].color == Float4(0.5f, 0, 0.5f, 1));
+	CHECK(mesh.vertices[2].pos == Float2(40, -3));
+	const auto fading = MakeRibbon(trail, 1);
+	REQUIRE(fading.vertices.size() == 4);
+	CHECK(fading.vertices[0].pos == Float2(20, 0));
+	CHECK(fading.vertices[0].color.w == 0);
+
+	for (int frame = 0; frame < 45; ++frame)
+	{
+		split.update(1.0 / 60);
+	}
+	const auto splitMesh = MakeRibbon(split, 1, uniform);
+	REQUIRE_FALSE(splitMesh.isEmpty());
+	CHECK(splitMesh.vertices.front().pos == mesh.vertices.front().pos);
+	trail.update(125ms);
+	CHECK(TailX(trail) == 30);
+	trail.update(125ms);
+	CHECK(MakeRibbon(trail, 1, uniform).isEmpty());
+}
+
+TEST_CASE("Trail.ClippedTailRespectsStopsBreaksAndLifetimeChanges")
+{
+	const TrailStyle uniform{ .scale = nullptr, .alpha = nullptr };
+	Trail trail{ 1s };
+	trail.reserve(2).add({ 0, 0 }).update({ 100, 0 }, 500ms);
+	trail.update({ 100, 0 }, 750ms);
+	CHECK(TailX(trail) == 50);
+	trail.update({ 100, 0 }, 250ms);
+	REQUIRE(trail.size() == 1);
+	CHECK(MakeRibbon(trail, 2, uniform).isEmpty());
+
+	trail.startNewSegment().update({ 0, 0 }, 500ms).update(625ms);
+	CHECK(MakeRibbon(trail, 2, uniform).isEmpty());
+	trail.clear().add({ 0, 0 }).update({ 100, 0 }, 500ms).update(250ms);
+	trail.setLifeTime(500ms).setLifeTime(2s);
+	CHECK(TailX(trail) == 50);
+	trail.add({ 120, 0 }).add({ 130, 0 }); // Grow with a clipped tail.
+	Trail moved = std::move(trail);
+	CHECK(TailX(moved) == 50);
+	CHECK(MakeRibbon(trail.add({ 0, 0 }), 2, uniform).isEmpty());
+	CHECK(MakeRibbon(moved.clear().add({ 0, 0 }), 2, uniform).isEmpty());
 }
 
 TEST_CASE("Trail.CornersAndReversals")
@@ -194,12 +260,83 @@ TEST_CASE("Trail.CornersAndReversals")
 	}
 }
 
+TEST_CASE("Trail.ShorteningTailTrimsTheCornerContinuously")
+{
+	Trail trail{ 1s };
+	trail.add({ 0, 0 }).update({ 100, 0 }, 500ms).update({ 100, 100 }, 250ms);
+	const TrailStyle solid{ .scale = nullptr, .alpha = nullptr };
+	// Cross the miter limit at a remaining edge length of 20.
+	trail.update(650ms);
+	const auto before = MakeRibbon(trail, 20, solid);
+	trail.update(0.001);
+	const auto after = MakeRibbon(trail, 20, solid);
+	REQUIRE(before.vertices.size() >= 4);
+	REQUIRE(after.vertices.size() == 8);
+	for (const size_t i : { 2, 3, 4, 5 })
+	{
+		CHECK(after.vertices[i].pos.distanceFrom(before.vertices[2 + (i % 2)].pos) < 0.2f);
+	}
+	CheckWinding(after);
+}
+
+TEST_CASE("Trail.CapsFollowEndpointWidthAndTextureMapping")
+{
+	Trail trail;
+	trail.add({ 0, 0 }).add({ 16, 0 }, ColorF{ 0, 0, 1, 0.5 }, 2);
+	TrailStyle style{ .edgeAlpha = { 1, 0 } };
+	style.startCap = LineCap::Square;
+	style.endCap = LineCap::Round;
+	const auto stretched = MakeRibbon(trail, 4, style);
+	CheckWinding(stretched);
+	const auto& v = stretched.vertices;
+	CHECK(v[0].pos == Float2(-2, -2));
+	CHECK(v[1].pos == Float2(-2, 2));
+	CHECK(v[0].tex == Float2(0, 0));
+	CHECK(v[1].tex == Float2(0, 1));
+	CHECK(v.back().pos == Float2(20, 0));
+	CHECK(v.back().tex == Float2(1, 0.5f));
+	CHECK(v.back().color == Float4(0, 0, 1, 0.25f));
+	CHECK(MakeRibbon(trail, 4, style, Palette::White, 8.0f).vertices.size() > v.size());
+
+	style.tileLength = 8;
+	style.uOffset = 0.5;
+	const auto tiled = MakeRibbon(trail, 4, style);
+	REQUIRE(tiled.vertices.size() == v.size());
+	for (const auto& vertex : tiled.vertices)
+	{
+		CHECK(vertex.tex.x == Test::Approx(style.uOffset + vertex.pos.x / style.tileLength));
+		if (16 < vertex.pos.x)
+		{
+			CHECK(vertex.pos.distanceFromSq(16, 0) == Test::Approx(16));
+			CHECK(vertex.tex.y == Test::Approx(0.5 + vertex.pos.y / 8.0));
+			CHECK(vertex.color.w == Test::Approx(0.5 * (1.0 - vertex.tex.y)));
+		}
+	}
+
+	trail.clear().add({ 0, 0 }, Palette::White, 0).add({ 3, 4 });
+	const auto diagonal = MakeRibbon(trail, 10, style);
+	style.startCap = LineCap::Flat;
+	REQUIRE(diagonal.vertices.size() == MakeRibbon(trail, 10, style).vertices.size());
+	CheckWinding(diagonal);
+	CHECK(diagonal.vertices.back().pos == Float2(6, 8));
+}
+
 TEST_CASE("Trail.LargeBatchesShareOneCrossSection")
 {
-	constexpr size_t Count = ((Mesh2D::MaxVertexCount / 2) + 8);
+	TrailStyle style{ .endColor = Palette::Blue, .tileLength = 15 };
+	size_t count = (Mesh2D::MaxVertexCount / 2);
+	SECTION("Split the body")
+	{
+		count += 8;
+	}
+	SECTION("Split the round end cap")
+	{
+		--count; // Leave space for one additional cross-section.
+		style.endCap = LineCap::Round;
+	}
 	Trail trail;
-	trail.reserve(Count);
-	for (size_t i = 0; i < Count; ++i)
+	trail.reserve(count);
+	for (size_t i = 0; i < count; ++i)
 	{
 		trail.add({ i, 0 });
 	}
@@ -207,7 +344,7 @@ TEST_CASE("Trail.LargeBatchesShareOneCrossSection")
 	int batches = 0;
 	Vertex2D previous{};
 	Mesh2D mesh;
-	s3d::detail::TrailMeshBuilder::Build(trail, 1, Palette::Red, { .endColor = Palette::Blue, .tileLength = 15 }, true, mesh,
+	s3d::detail::TrailMeshBuilder::Build(trail, 8, Palette::Red, style, true, mesh,
 		[&](const Mesh2D& batch)
 		{
 			REQUIRE(batch.validate());
@@ -223,7 +360,28 @@ TEST_CASE("Trail.LargeBatchesShareOneCrossSection")
 			triangles += batch.indices.size();
 		});
 	CHECK(batches == 2);
-	CHECK(triangles == (2 * (Count - 1)));
+	const auto last = MakeRibbon(Trail{}.add({ 0, 0 }).add({ 1, 0 }), 8, style);
+	CHECK(triangles == (2 * (count - 2) + last.indices.size()));
+}
+
+TEST_CASE("Trail.TranslucentCapsMeetBodyWithoutOverdraw")
+{
+	const RenderTexture output{ Size{ 32, 16 }, Palette::Black };
+	Trail trail;
+	trail.add({ 8.5, 8.5 }).add({ 24.5, 8.5 });
+	{
+		const ScopedRenderTarget2D target{ output };
+		const ScopedRenderStates2D states{ BlendState::Default2D };
+		trail.draw(12, ColorF{ 1.0, 0.5 }, { .startCap = LineCap::Round, .endCap = LineCap::Square });
+	}
+	Image pixels;
+	REQUIRE(output.readAsImage(pixels));
+	CHECK(pixels[3][3].r == 0);
+	CHECK(pixels[3][29].r == Catch::Approx(128).margin(1));
+	for (int32 x = 3; x <= 29; ++x)
+	{
+		CHECK(pixels[8][x].r == Catch::Approx(128).margin(1));
+	}
 }
 
 TEST_CASE("Trail.RenderTextureTilingAndSamplerRestoration")

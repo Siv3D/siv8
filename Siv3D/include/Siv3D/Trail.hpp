@@ -13,6 +13,7 @@
 # include "Array.hpp"
 # include "Duration.hpp"
 # include "Easing.hpp"
+# include "LineCap.hpp"
 # include "Optional.hpp"
 # include "Scene.hpp"
 
@@ -53,6 +54,12 @@ namespace s3d
 
 		/// @brief 繰り返し時に U 座標に加える値。1 で 1 周です。
 		double uOffset = 0.0;
+
+		/// @brief 各区間の尾の形状。Square と Round はその位置の半幅だけ外側まで描きます。
+		LineCap startCap = LineCap::Flat;
+
+		/// @brief 各区間の先端の形状。例えば `{ .endCap = LineCap::Round }` で先端だけを丸くできます。
+		LineCap endCap = LineCap::Flat;
 	};
 
 	////////////////////////////////////////////////////////////////
@@ -63,6 +70,8 @@ namespace s3d
 
 	/// @brief 時間とともに消える 2D の軌跡
 	/// @remark 更新と描画は独立しています。同じ履歴を異なる幅や色で重ね描きできます。
+	/// @remark 寿命の境界が移動中の 2 点の間にある場合、尾の位置・色・幅を時刻で補間します。
+	/// 補間した端は有効な点に数えません。最後の 1 点だけが残った場合も、そこに至る線は徐々に短くなります。
 	/// @remark `Trail trail{ 150ms };` を用意し、毎フレーム `trail.update(Cursor::PosF()).draw(16, Palette::Cyan).draw(2);` でカーソルに残光を付けられます。
 	/// @remark 反射や自己交差で帯が重なる部分では、半透明の色が重ねて描かれます。
 	class Trail
@@ -185,7 +194,7 @@ namespace s3d
 		/// @return `*this`
 		Trail& update(Vec2 pos, const Duration& deltaTime);
 
-		/// @brief 軌跡を帯として描きます。各区間には 2 点以上が必要です。
+		/// @brief 軌跡を帯として描きます。移動していない点だけの区間は描きません。
 		/// @param width 各点の全幅に掛ける倍率
 		/// @param color 各点の色に掛ける色
 		/// @param style 描画設定
@@ -199,6 +208,7 @@ namespace s3d
 		const Trail& draw(const Texture& texture, const TrailStyle& style = {}) const;
 
 		/// @brief テクスチャ付きの帯を描きます。U は尾から先端、V は幅方向に対応します。
+		/// @remark 線端の張り出しには、繰り返し時は模様の続きを、それ以外は画像の端の色を使います。
 		/// @param width 各点の全幅に掛ける倍率
 		/// @param texture 使用するテクスチャ
 		/// @param color 各点の色に掛ける色
@@ -213,6 +223,7 @@ namespace s3d
 		struct Entry
 		{
 			Point point;
+			double arrival;
 			double time;
 			double distance;
 			Vec2 direction;
@@ -224,6 +235,7 @@ namespace s3d
 		double m_time = 0.0;
 		double m_rounding = 0.0;
 		double m_lifeTime;
+		Optional<double> m_tailTime;
 		bool m_newSegment = true;
 
 		[[nodiscard]]

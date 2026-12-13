@@ -13,6 +13,8 @@ ricochets between the paddles. Draw a third trail with the mouse.
    for a moment, release it, then press **R** again.
 4. Left-drag a loop, reverse direction sharply and release. Quickly start a
    new stroke elsewhere. Try this with the stars frozen and again in motion.
+5. Release **Space** and hold **S** for a few seconds. Watch the two ends
+   of the gold trail between successive moves of the star.
 
 ## Expected results
 
@@ -24,9 +26,11 @@ ricochets between the paddles. Draw a third trail with the mouse.
   a frozen path. **R** restores their phase and the same two prefilled paths.
 - The gold trail makes a tight turn without a long spike extending beyond
   the paddle. Self-crossings can be brighter than the surrounding ribbon.
-- The green stroke follows the cursor independently of **Space**. Each
+- The green stroke has a round tip and follows the cursor independently of **Space**. Each
   stroke fades within half a second of release. There is no line connecting
   consecutive strokes.
+- With **S** held, the gold star advances six times per second. The square
+  front follows those steps while the round tail recedes continuously.
 
 ## Complete Main.cpp
 
@@ -62,7 +66,7 @@ void Main()
 	const auto reset = [&]
 	{
 		orbit.restart().update(3.25);
-		rally.restart().update(0.75);
+		rally.setFrequency(120_Hz).restart().update(0.75);
 		phase = 0;
 	};
 	reset();
@@ -72,7 +76,7 @@ void Main()
 		if (not KeySpace.pressed())
 		{
 			orbit.update();
-			rally.update();
+			rally.setFrequency(KeyS.pressed() ? 6_Hz : 120_Hz).update();
 		}
 		if (MouseR.pressed()) { phase -= (1.5 * Scene::DeltaTime()); }
 		if (KeyR.down()) { reset(); }
@@ -81,7 +85,7 @@ void Main()
 		else { brush.update(); }
 
 		title(U"INFINITY  RALLY").drawAt(512, 33);
-		hint(U"Left drag    Draw         Hold Space    Freeze         Hold RMB    Flow         R    Reset").drawAt(512, 567, cyan);
+		hint(U"Left drag   Draw       Space   Freeze       RMB   Flow       S   6 Hz       R   Reset").drawAt(512, 567, cyan);
 		RoundRect{ 24, 66, 976, 468, 26 }
 			.draw(Arg::top = ColorF{ U"#101B3D" }, Arg::bottom = ColorF{ U"#251443" })
 			.draw(Pattern::HexGrid{ ColorF{ 0.5, 0.6, 1, 0.10 }, ColorF{ 0, 0 }, 32, 0.07 })
@@ -99,13 +103,20 @@ void Main()
 			{ .scale = EaseOutExpo, .alpha = EaseOutCubic, .endColor = cyan, .edgeAlpha = { 1, 0.04 } });
 		orbit.draw(24, arrow, Palette::White,
 			{ .scale = EaseOutExpo, .alpha = EaseOutCubic, .tileLength = 48, .uOffset = phase });
-		rally.draw(42, gold.withAlpha(0.25)).draw(15, gold).draw(4);
+		if (KeyS.pressed())
+		{
+			rally.draw(21, gold, { .scale = nullptr, .alpha = nullptr, .startCap = LineCap::Round, .endCap = LineCap::Square });
+		}
+		else
+		{
+			rally.draw(42, gold.withAlpha(0.25)).draw(15, gold).draw(4);
+		}
 		for (const Vec2 p : { orbit.getTrail().back().pos, rally.getTrail().back().pos })
 		{
 			Circle{ p, 52 }.draw(ColorF{ 1, 0.75 }, ColorF{ 1, 0 });
 			star.draw(p);
 		}
-		brush.draw(32, ColorF{ U"#7AFF8D" }, { .edgeAlpha = { 0, 1 } }).draw(3);
+		brush.draw(32, ColorF{ U"#7AFF8D" }, { .edgeAlpha = { 0, 1 }, .endCap = LineCap::Round }).draw(3);
 	}
 }
 ```

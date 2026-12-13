@@ -33,6 +33,7 @@ namespace s3d
 	{
 		m_first = m_size = 0;
 		m_time = m_rounding = 0.0;
+		m_tailTime.reset();
 		m_newSegment = true;
 		return *this;
 	}
