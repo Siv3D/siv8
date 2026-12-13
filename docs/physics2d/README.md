@@ -26,6 +26,8 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 
 ## 設計とテスト
 
+- [v0.6 公式サンプルの使い勝手と移植上の注意](proposals/v06-samples.md)
+- [形状別の物体生成と部品追加の提案](proposals/shape-creation.md)（物体の設定チェーンは実装済み）
 - [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
 - [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)

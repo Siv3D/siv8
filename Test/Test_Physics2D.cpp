@@ -18,6 +18,118 @@ static_assert(std::is_nothrow_move_constructible_v<P2Body>);
 static_assert(std::is_nothrow_move_assignable_v<P2Body>);
 static_assert(std::is_copy_constructible_v<P2BodyRef>);
 static_assert(not std::is_constructible_v<P2World, double>);
+static_assert(not std::is_convertible_v<P2Body, bool>);
+static_assert(not std::is_convertible_v<P2BodyRef, bool>);
+
+namespace
+{
+	template <class T>
+	concept BodyChain = requires(T&& body, Vec2 v)
+	{
+		{ std::forward<T>(body).setPos(v) } -> std::same_as<T>;
+		{ std::forward<T>(body).setPos(1, 2) } -> std::same_as<T>;
+		{ std::forward<T>(body).setAngle(0) } -> std::same_as<T>;
+		{ std::forward<T>(body).setTransform(v, 0) } -> std::same_as<T>;
+		{ std::forward<T>(body).setTransform(1, 2, 0) } -> std::same_as<T>;
+		{ std::forward<T>(body).setTargetTransform(v, 0) } -> std::same_as<T>;
+		{ std::forward<T>(body).stopTarget() } -> std::same_as<T>;
+		{ std::forward<T>(body).setVelocity(v) } -> std::same_as<T>;
+		{ std::forward<T>(body).setAngularVelocity(0) } -> std::same_as<T>;
+		{ std::forward<T>(body).setLinearDamping(1) } -> std::same_as<T>;
+		{ std::forward<T>(body).setAngularDamping(1) } -> std::same_as<T>;
+		{ std::forward<T>(body).setFixedRotation(true) } -> std::same_as<T>;
+		{ std::forward<T>(body).applyForce(v) } -> std::same_as<T>;
+		{ std::forward<T>(body).applyForceAt(v, v) } -> std::same_as<T>;
+		{ std::forward<T>(body).applyTorque(1) } -> std::same_as<T>;
+		{ std::forward<T>(body).applyLinearImpulse(v) } -> std::same_as<T>;
+		{ std::forward<T>(body).applyLinearImpulseAt(v, v) } -> std::same_as<T>;
+		{ std::forward<T>(body).applyAngularImpulse(1) } -> std::same_as<T>;
+		{ std::forward<T>(body).setAwake(true) } -> std::same_as<T>;
+		{ std::forward<T>(body).setEnabled(true) } -> std::same_as<T>;
+	};
+
+	template <class T>
+	concept CanSetAngle = requires(T&& body) { std::forward<T>(body).setAngle(0); };
+
+	static_assert(BodyChain<P2Body&> && BodyChain<P2Body>);
+	static_assert(BodyChain<P2BodyRef&> && BodyChain<P2BodyRef>);
+	static_assert(not CanSetAngle<const P2Body&> && not CanSetAngle<const P2Body>);
+	static_assert(not CanSetAngle<const P2BodyRef&> && not CanSetAngle<const P2BodyRef>);
+}
+
+TEST_CASE("Physics2D.chained_owners_and_references")
+{
+	P2World world;
+	Array<P2Body> boxes;
+	boxes << world.createDynamic(RectF{ 0, 0, 100, 100 }).setAngle(30_deg).setVelocity({ 200, -100 });
+	auto& box = boxes.front();
+	REQUIRE(box);
+	CHECK(box.getAngle() == Test::Approx(30_deg));
+	CHECK(box.getVelocity() == Vec2(200, -100));
+
+	auto view = P2BodyRef{ box }.setTransform(100, 200, 45_deg);
+	REQUIRE(view);
+	auto& same = view.setPos(300, 400).setAngularVelocity(2);
+	CHECK(&same == &view);
+	CHECK(box.getPos() == Vec2(300, 400));
+	CHECK(box.getAngle() == Test::Approx(45_deg));
+	CHECK(box.getAngularVelocity() == 2);
+	CHECK_THROWS_AS(box.setPos(500, 600).setTargetTransform({ 0, 0 }, 0), Error);
+	CHECK(view.getPos() == Vec2(500, 600));
+	boxes.clear();
+	CHECK_FALSE(view);
+	CHECK_THROWS_AS(view.setAngle(0), Error);
+	CHECK(world.numBodies() == 0);
+
+	CHECK_THROWS_AS(boxes << world.createDynamic(Circle{ 0, 0, 50 })
+		.setAngle(30_deg).setTargetTransform({ 100, 0 }, 0), Error);
+	CHECK(boxes.empty());
+	CHECK(world.numBodies() == 0);
+
+	const auto ball = world.createDynamic(Circle{ 0, 0, 50 })
+		.setPos(100, 200).setLinearDamping(1).setAngularDamping(2).setFixedRotation(true);
+	CHECK(ball.getPos() == Vec2(100, 200));
+	CHECK(ball.getLinearDamping() == 1);
+	CHECK(ball.getAngularDamping() == 2);
+	CHECK(ball.isFixedRotation());
+	CHECK(world.numBodies() == 1);
+}
+
+TEST_CASE("Physics2D.moving_a_chained_owner_preserves_existing_references")
+{
+	P2World world;
+	auto source = world.createDynamic(Circle{ 0, 0, 50 });
+	const P2BodyRef view{ source };
+	const auto id = source.id();
+	const auto destination = std::move(source).setAngle(30_deg).setAwake(false);
+
+	CHECK_FALSE(source);
+	CHECK(source.id() == P2BodyID{});
+	CHECK(destination.id() == id);
+	REQUIRE(view);
+	CHECK(view.id() == id);
+	CHECK(view.getAngle() == Test::Approx(30_deg));
+	CHECK_FALSE(view.isAwake());
+	CHECK(world.numBodies() == 1);
+}
+
+TEST_CASE("Physics2D.chained_target_and_manual_rotation")
+{
+	P2World world;
+	auto&& mover = world.createKinematic(Circle{ 0, 0, 50 }).setTargetTransform({ 1200, 0 }, 90_deg);
+	REQUIRE(mover.hasTarget());
+	world.step();
+	REQUIRE(mover.getVelocity().x > 0);
+	REQUIRE(mover.getAngularVelocity() > 0);
+	const Vec2 pos = mover.getPos();
+	auto& same = mover.setAngle(30_deg);
+	CHECK(&same == &mover);
+	CHECK(mover.getPos() == pos);
+	CHECK(mover.getAngle() == Test::Approx(30_deg));
+	CHECK_FALSE(mover.hasTarget());
+	CHECK(mover.getVelocity().isZero());
+	CHECK(mover.getAngularVelocity() == 0);
+}
 
 TEST_CASE("Physics2D.array_owns_bodies")
 {
@@ -50,6 +162,7 @@ TEST_CASE("Physics2D.array_owns_bodies")
 	CHECK(world.numBodies() == 127);
 	CHECK(balls.front().id() == survivor);
 	CHECK_FALSE(balls.back().isValid());
+	CHECK_FALSE(balls.back());
 	auto& same = balls.front();
 	balls.front() = std::move(same);
 	CHECK(world.findBody(survivor));
@@ -141,6 +254,13 @@ TEST_CASE("Physics2D.offset_geometry_and_rotation")
 	body.addShape(RectF{ -50, -50, 100, 100 });
 	CHECK(body.getMass() == 2.0);
 	CHECK(body.getVelocity() == Vec2(300, 300));
+
+	body.setAngle(90_deg);
+	CHECK(body.getPos() == Vec2(200, 300));
+	CHECK(body.getWorldCenter().x == Test::Approx(200));
+	CHECK(body.getWorldCenter().y == Test::Approx(350));
+	CHECK(body.getVelocity() == Vec2(300, 300));
+	CHECK(body.getAngularVelocity() == 2);
 
 	body.setTransform({ 100, 0 }, 10_deg);
 	const double initial = body.getAngle();

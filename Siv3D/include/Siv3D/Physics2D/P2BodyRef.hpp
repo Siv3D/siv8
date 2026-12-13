@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <concepts>
+# include <utility>
 # include "P2BodyDef.hpp"
 # include "P2Shape.hpp"
 # include "P2PreparedShape.hpp"
@@ -20,15 +22,27 @@
 namespace s3d
 {
 	class P2World;
+	class P2Body;
+	class P2BodyRef;
+
+	namespace detail
+	{
+		template <class Type>
+		concept P2MutableBody = (std::same_as<Type, P2Body> || std::same_as<Type, P2BodyRef>);
+	}
 
 	/// @brief 物体の寿命を延ばさずに操作できる参照
 	/// @remark 所有者の P2Body が物体を破棄したときや、ワールドを全消去または破棄したときに無効になります。
-	/// @remark 無効な参照からの状態取得（`id()`、`isValid()` を除く）や設定変更は Error を送出します。
+	/// @remark 無効な参照からの状態取得（`id()`、`isValid()`、`bool` への変換を除く）や設定変更は Error を送出します。
 	/// @remark 空間検索のコールバック中に同じワールドの状態を変更しようとすると Error を送出します。
 	/// @remark 部品の追加には P2World::createBody() と同じ形状の条件が適用されます。
 	/// @throws Error addShape() や addSensor() に不正な形状や設定を渡した場合。物体の構成は変わりません。
 	/// @remark addSensor() では P2ShapeDef::isSensor の指定にかかわらずセンサーを追加します。既定の密度は 0 です。
 	/// @remark 位置は cm、速度は cm/s、角度は rad、角速度は rad/s です。入力は有限で物理演算の範囲内とします。
+	/// @par 設定のチェーン
+	/// `set` で始まる関数、stopTarget() と力・力積の操作は、左辺値には同じオブジェクトへの参照を、右辺値には同じ型の値を返します。
+	/// `P2Body` の右辺値は所有権を結果に移します。`P2BodyRef` からは常に非所有の参照を得ます。
+	/// 操作は記述順に実行されます。途中で例外が発生しても、それまでの変更は取り消されません。
 	class P2BodyRef
 	{
 	public:
@@ -52,6 +66,11 @@ namespace s3d
 		[[nodiscard]]
 		bool isValid() const noexcept;
 
+		/// @brief 参照が有効かを調べます。
+		/// @return isValid() と同じ結果
+		[[nodiscard]]
+		explicit operator bool() const noexcept;
+
 		/// @brief 物体の種類を返します。
 		[[nodiscard]]
 		P2BodyType getType() const;
@@ -70,18 +89,80 @@ namespace s3d
 		/// @brief 回転を保って物体の原点を指定した位置へ瞬間移動します。
 		/// @param pos 移動先の世界座標（cm）
 		/// @see setTransform()
-		void setPos(Vec2 pos);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setPos(this Self& self SIV3D_LIFETIMEBOUND, Vec2 pos);
+
+		/// @brief 回転を保って物体の原点を指定した位置へ瞬間移動します。
+		/// @param pos 移動先の世界座標（cm）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setPos(this Self&& self, Vec2 pos);
+
+		/// @brief 回転を保って物体の原点を指定した位置へ瞬間移動します。
+		/// @param x 移動先の X 座標（cm）
+		/// @param y 移動先の Y 座標（cm）
+		/// @see setTransform()
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setPos(this Self& self SIV3D_LIFETIMEBOUND, double x, double y);
+
+		/// @brief 回転を保って物体の原点を指定した位置へ瞬間移動します。
+		/// @param x 移動先の X 座標（cm）
+		/// @param y 移動先の Y 座標（cm）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setPos(this Self&& self, double x, double y);
 
 		/// @brief 時計回りを正とする回転角（rad）を [−π, π] の範囲で返します。
 		[[nodiscard]]
 		double getAngle() const;
+
+		/// @brief 物体の原点を動かさずに回転角を変更します。
+		/// @param angle 時計回りを正とする回転角（rad）
+		/// @see setTransform()
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setAngle(this Self& self SIV3D_LIFETIMEBOUND, double angle);
+
+		/// @brief 物体の原点を動かさずに回転角を変更します。
+		/// @param angle 時計回りを正とする回転角（rad）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setAngle(this Self&& self, double angle);
 
 		/// @brief 物体の原点と回転角を変更します。移動経路上の衝突は判定しません。
 		/// @param pos 物体の原点の世界座標（cm）
 		/// @param angle 時計回りを正とする回転角（rad）
 		/// @remark 目標追従中は追従を解除して速度と角速度を 0 にします。それ以外では両方を保ちます。
 		/// @remark 移動前の接触相手を起こします。静的物体の移動時は移動先で接触する可能性のある動的物体も起こします。
-		void setTransform(Vec2 pos, double angle);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setTransform(this Self& self SIV3D_LIFETIMEBOUND, Vec2 pos, double angle);
+
+		/// @brief 物体の原点と回転角を変更します。
+		/// @param pos 物体の原点の世界座標（cm）
+		/// @param angle 時計回りを正とする回転角（rad）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setTransform(this Self&& self, Vec2 pos, double angle);
+
+		/// @brief 物体の原点と回転角を変更します。
+		/// @param x 物体の原点の X 座標（cm）
+		/// @param y 物体の原点の Y 座標（cm）
+		/// @param angle 時計回りを正とする回転角（rad）
+		/// @see setTransform(Vec2, double)
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setTransform(this Self& self SIV3D_LIFETIMEBOUND, double x, double y, double angle);
+
+		/// @brief 物体の原点と回転角を変更します。
+		/// @param x 物体の原点の X 座標（cm）
+		/// @param y 物体の原点の Y 座標（cm）
+		/// @param angle 時計回りを正とする回転角（rad）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setTransform(this Self&& self, double x, double y, double angle);
 
 		/// @brief 運動学的物体が物理更新ごとに追従する目標を設定します。
 		/// @param pos 物体原点の目標位置（世界座標、cm）
@@ -89,10 +170,27 @@ namespace s3d
 		/// @remark 目標の変更時に物体を起こします。速度制限や移動のロックなどで、1 回の更新では到達しないことがあります。
 		/// @remark 目標は到着後も保持します。停止、瞬間移動、無効化、速度や角速度の設定で追従を解除します。
 		/// @throws Error 有効な運動学的物体でない場合
-		void setTargetTransform(Vec2 pos, double angle);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setTargetTransform(this Self& self SIV3D_LIFETIMEBOUND, Vec2 pos, double angle);
+
+		/// @brief 運動学的物体が物理更新ごとに追従する目標を設定します。
+		/// @param pos 物体原点の目標位置（世界座標、cm）
+		/// @param angle 目標の回転角（rad）
+		/// @throws Error 有効な運動学的物体でない場合
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setTargetTransform(this Self&& self, Vec2 pos, double angle);
 
 		/// @brief 目標追従を解除し、速度と角速度を 0 にします。追従中でなければ何もしません。
-		void stopTarget();
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& stopTarget(this Self& self SIV3D_LIFETIMEBOUND);
+
+		/// @brief 目標追従を解除し、速度と角速度を 0 にします。追従中でなければ何もしません。
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self stopTarget(this Self&& self);
 
 		/// @brief 追従する目標が設定されているかを返します。
 		[[nodiscard]]
@@ -137,7 +235,15 @@ namespace s3d
 		/// @brief 重心の速度を設定します。目標追従中は追従を解除して角速度も 0 にします。
 		/// @param velocity 世界座標での速度（cm/s）
 		/// @remark 静的物体と無効化中の物体では指定値を無視します。0 でない速度を指定すると物体を起こします。
-		void setVelocity(Vec2 velocity);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setVelocity(this Self& self SIV3D_LIFETIMEBOUND, Vec2 velocity);
+
+		/// @brief 重心の速度を設定します。
+		/// @param velocity 世界座標での速度（cm/s）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setVelocity(this Self&& self, Vec2 velocity);
 
 		/// @brief 物体とともに移動・回転する点の速度を返します。
 		/// @param worldPoint 速度を調べる点の世界座標（cm）
@@ -152,7 +258,68 @@ namespace s3d
 		/// @brief 角速度を設定します。目標追従中は追従を解除して重心の速度も 0 にします。
 		/// @param angularVelocity 時計回りを正とする角速度（rad/s）
 		/// @remark 静的物体、無効化中の物体、回転をロックした物体では指定値を無視します。0 でない角速度を設定すると物体を起こします。
-		void setAngularVelocity(double angularVelocity);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setAngularVelocity(this Self& self SIV3D_LIFETIMEBOUND, double angularVelocity);
+
+		/// @brief 角速度を設定します。
+		/// @param angularVelocity 時計回りを正とする角速度（rad/s）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setAngularVelocity(this Self&& self, double angularVelocity);
+
+		/// @brief 並進速度の減衰係数を返します。
+		[[nodiscard]]
+		double getLinearDamping() const;
+
+		/// @brief 並進速度の減衰係数を設定します。休眠中の物体は起こしません。
+		/// @param damping 0 以上の係数。0 で減衰しません。
+		/// @throws Error 係数が負の場合
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setLinearDamping(this Self& self SIV3D_LIFETIMEBOUND, double damping);
+
+		/// @brief 並進速度の減衰係数を設定します。
+		/// @param damping 0 以上の係数。0 で減衰しません。
+		/// @throws Error 係数が負の場合
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setLinearDamping(this Self&& self, double damping);
+
+		/// @brief 角速度の減衰係数を返します。
+		[[nodiscard]]
+		double getAngularDamping() const;
+
+		/// @brief 角速度の減衰係数を設定します。休眠中の物体は起こしません。
+		/// @param damping 0 以上の係数。0 で減衰しません。
+		/// @throws Error 係数が負の場合
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setAngularDamping(this Self& self SIV3D_LIFETIMEBOUND, double damping);
+
+		/// @brief 角速度の減衰係数を設定します。
+		/// @param damping 0 以上の係数。0 で減衰しません。
+		/// @throws Error 係数が負の場合
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setAngularDamping(this Self&& self, double damping);
+
+		/// @brief 回転が固定されているかを返します。
+		[[nodiscard]]
+		bool isFixedRotation() const;
+
+		/// @brief X・Y 方向の移動制限を保ったまま回転の固定を切り替えます。
+		/// @param fixed 回転を固定する場合は true
+		/// @remark 固定すると角速度は 0 になります。切り替え時に物体を起こし、設定済みの追従目標は保持します。
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setFixedRotation(this Self& self SIV3D_LIFETIMEBOUND, bool fixed);
+
+		/// @brief X・Y 方向の移動制限を保ったまま回転の固定を切り替えます。
+		/// @param fixed 回転を固定する場合は true
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setFixedRotation(this Self&& self, bool fixed);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -173,34 +340,84 @@ namespace s3d
 		/// @brief 次の物理更新の間だけ物体の重心に力を加えます。
 		/// @param force 世界座標での力（kg·cm/s²）
 		/// @remark 力、トルク、力積、角力積は物理演算に参加している動的物体にだけ作用し、休眠中なら起こします。
-		void applyForce(Vec2 force);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& applyForce(this Self& self SIV3D_LIFETIMEBOUND, Vec2 force);
+
+		/// @brief 次の物理更新の間だけ物体の重心に力を加えます。
+		/// @param force 世界座標での力（kg·cm/s²）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self applyForce(this Self&& self, Vec2 force);
 
 		/// @brief 次の物理更新の間だけ指定した点に力を加えます。
 		/// @param force 世界座標での力（kg·cm/s²）
 		/// @param point 作用点の世界座標（cm）
 		/// @see applyForce()
-		void applyForceAt(Vec2 force, Vec2 point);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& applyForceAt(this Self& self SIV3D_LIFETIMEBOUND, Vec2 force, Vec2 point);
+
+		/// @brief 次の物理更新の間だけ指定した点に力を加えます。
+		/// @param force 世界座標での力（kg·cm/s²）
+		/// @param point 作用点の世界座標（cm）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self applyForceAt(this Self&& self, Vec2 force, Vec2 point);
 
 		/// @brief 次の物理更新の間だけトルクを加えます。
 		/// @param torque 時計回りを正とするトルク（kg·cm²/s²）
 		/// @see applyForce()
-		void applyTorque(double torque);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& applyTorque(this Self& self SIV3D_LIFETIMEBOUND, double torque);
+
+		/// @brief 次の物理更新の間だけトルクを加えます。
+		/// @param torque 時計回りを正とするトルク（kg·cm²/s²）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self applyTorque(this Self&& self, double torque);
 
 		/// @brief 物体の重心に力積を加え、速度を直ちに変化させます。
 		/// @param impulse 世界座標での力積（kg·cm/s）
 		/// @see applyForce()
-		void applyLinearImpulse(Vec2 impulse);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& applyLinearImpulse(this Self& self SIV3D_LIFETIMEBOUND, Vec2 impulse);
+
+		/// @brief 物体の重心に力積を加え、速度を直ちに変化させます。
+		/// @param impulse 世界座標での力積（kg·cm/s）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self applyLinearImpulse(this Self&& self, Vec2 impulse);
 
 		/// @brief 指定した点に力積を加えます。作用点によっては角速度も変わります。
 		/// @param impulse 世界座標での力積（kg·cm/s）
 		/// @param point 作用点の世界座標（cm）
 		/// @see applyForce()
-		void applyLinearImpulseAt(Vec2 impulse, Vec2 point);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& applyLinearImpulseAt(this Self& self SIV3D_LIFETIMEBOUND, Vec2 impulse, Vec2 point);
+
+		/// @brief 指定した点に力積を加えます。
+		/// @param impulse 世界座標での力積（kg·cm/s）
+		/// @param point 作用点の世界座標（cm）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self applyLinearImpulseAt(this Self&& self, Vec2 impulse, Vec2 point);
 
 		/// @brief 物体に角力積を加えます。
 		/// @param impulse 時計回りを正とする角力積（kg·cm²/s）
 		/// @see applyForce()
-		void applyAngularImpulse(double impulse);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& applyAngularImpulse(this Self& self SIV3D_LIFETIMEBOUND, double impulse);
+
+		/// @brief 物体に角力積を加えます。
+		/// @param impulse 時計回りを正とする角力積（kg·cm²/s）
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self applyAngularImpulse(this Self&& self, double impulse);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -214,7 +431,15 @@ namespace s3d
 
 		/// @brief 物体を起こすか、休眠させます。接触やジョイントでつながった物体にも影響します。
 		/// @param awake 起こす場合は true、休眠させる場合は false
-		void setAwake(bool awake);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setAwake(this Self& self SIV3D_LIFETIMEBOUND, bool awake);
+
+		/// @brief 物体を起こすか、休眠させます。
+		/// @param awake 起こす場合は true、休眠させる場合は false
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setAwake(this Self&& self, bool awake);
 
 		/// @brief 物理演算に参加しているかを返します。
 		[[nodiscard]]
@@ -223,7 +448,15 @@ namespace s3d
 		/// @brief 物理演算への参加を切り替えます。
 		/// @param enabled 参加させる場合は true
 		/// @remark false にすると目標追従を解除し、衝突判定と空間検索の対象から外します。物体や部品の ID は変わりません。
-		void setEnabled(bool enabled);
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& setEnabled(this Self& self SIV3D_LIFETIMEBOUND, bool enabled);
+
+		/// @brief 物理演算への参加を切り替えます。
+		/// @param enabled 参加させる場合は true
+		/// @return 操作後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self setEnabled(this Self&& self, bool enabled);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -434,9 +667,31 @@ namespace s3d
 		P2BodyRef& operator =(const P2BodyRef&) = delete;
 		[[nodiscard]]
 		detail::P2WorldDetail& world() const;
+
+		void setPosImpl(Vec2 pos);
+		void setAngleImpl(double angle);
+		void setTransformImpl(Vec2 pos, double angle);
+		void setTargetTransformImpl(Vec2 pos, double angle);
+		void stopTargetImpl();
+		void setVelocityImpl(Vec2 velocity);
+		void setAngularVelocityImpl(double angularVelocity);
+		void setLinearDampingImpl(double damping);
+		void setAngularDampingImpl(double damping);
+		void setFixedRotationImpl(bool fixed);
+		void applyForceImpl(Vec2 force);
+		void applyForceAtImpl(Vec2 force, Vec2 point);
+		void applyTorqueImpl(double torque);
+		void applyLinearImpulseImpl(Vec2 impulse);
+		void applyLinearImpulseAtImpl(Vec2 impulse, Vec2 point);
+		void applyAngularImpulseImpl(double impulse);
+		void setAwakeImpl(bool awake);
+		void setEnabledImpl(bool enabled);
+
 		void drawShapes(double thickness, const ColorF& color) const;
 
 		std::shared_ptr<detail::P2WorldState> m_state;
 		P2BodyID m_id;
 	};
 }
+
+# include "detail/P2BodyRef.ipp"

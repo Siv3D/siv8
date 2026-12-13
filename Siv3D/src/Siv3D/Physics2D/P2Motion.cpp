@@ -38,7 +38,7 @@ namespace s3d
 		b2Body_SetAngularVelocity(body.handle, 0.0f);
 	}
 
-	void P2BodyRef::setTargetTransform(const Vec2 pos, const double angle)
+	void P2BodyRef::setTargetTransformImpl(const Vec2 pos, const double angle)
 	{
 		auto& w = world();
 		const auto body = w.editable(m_id);
@@ -68,7 +68,7 @@ namespace s3d
 		b2Body_SetAwake(body, true);
 	}
 
-	void P2BodyRef::stopTarget()
+	void P2BodyRef::stopTargetImpl()
 	{
 		(void)world().takeControl(m_id);
 	}

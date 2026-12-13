@@ -3520,6 +3520,8 @@
 		31545A5FCC2A55D0D2FE9E21 /* P2Geometry.hpp in Headers */ = {isa = PBXBuildFile; fileRef = ADABC07945B97240351EEAB5 /* P2Geometry.hpp */; };
 		C64D061EE31BCF0BA5116B52 /* P2PreparedShape.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 718B23B24EA0730895E31830 /* P2PreparedShape.hpp */; };
 		0B5BE29D6DE75A6407EC3765 /* P2StepClock.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4207F6E4E2217CC06EDFF071 /* P2StepClock.hpp */; };
+		3131CB22F47F3EE94A3E4B79 /* P2Body.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 2F5C680E1E2CAF7DC26A2CAB /* P2Body.ipp */; };
+		9F3071202E8DD6F0F44F70EB /* P2BodyRef.ipp in Headers */ = {isa = PBXBuildFile; fileRef = E2E2499D0C0EB6674DCAA428 /* P2BodyRef.ipp */; };
 		CCA43DDA12106FA0476185F9 /* P2World.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 384F403812C292A8EAA7059E /* P2World.ipp */; };
 		3E263D2E0EBAF679917CF42E /* P2Wake.h in Headers */ = {isa = PBXBuildFile; fileRef = FEFBE448ACF93EDF6A8D2D11 /* P2Wake.h */; };
 		AE1B21FA0EF49D886E40E126 /* P2WorldDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */; };
@@ -7323,6 +7325,8 @@
 		ADABC07945B97240351EEAB5 /* P2Geometry.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Geometry.hpp; sourceTree = "<group>"; };
 		718B23B24EA0730895E31830 /* P2PreparedShape.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2PreparedShape.hpp; sourceTree = "<group>"; };
 		4207F6E4E2217CC06EDFF071 /* P2StepClock.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2StepClock.hpp; sourceTree = "<group>"; };
+		2F5C680E1E2CAF7DC26A2CAB /* P2Body.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Body.ipp; sourceTree = "<group>"; };
+		E2E2499D0C0EB6674DCAA428 /* P2BodyRef.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2BodyRef.ipp; sourceTree = "<group>"; };
 		384F403812C292A8EAA7059E /* P2World.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2World.ipp; sourceTree = "<group>"; };
 		FEFBE448ACF93EDF6A8D2D11 /* P2Wake.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = P2Wake.h; sourceTree = "<group>"; };
 		3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2WorldDetail.hpp; sourceTree = "<group>"; };
@@ -15485,6 +15489,8 @@
 		8973DFCDB4B85005FB187E66 /* detail */ = {
 			isa = PBXGroup;
 			children = (
+				2F5C680E1E2CAF7DC26A2CAB /* P2Body.ipp */,
+				E2E2499D0C0EB6674DCAA428 /* P2BodyRef.ipp */,
 				384F403812C292A8EAA7059E /* P2World.ipp */,
 			);
 			path = detail;
@@ -17247,6 +17253,8 @@
 				31545A5FCC2A55D0D2FE9E21 /* P2Geometry.hpp in Headers */,
 				C64D061EE31BCF0BA5116B52 /* P2PreparedShape.hpp in Headers */,
 				0B5BE29D6DE75A6407EC3765 /* P2StepClock.hpp in Headers */,
+				3131CB22F47F3EE94A3E4B79 /* P2Body.ipp in Headers */,
+				9F3071202E8DD6F0F44F70EB /* P2BodyRef.ipp in Headers */,
 				CCA43DDA12106FA0476185F9 /* P2World.ipp in Headers */,
 				3E263D2E0EBAF679917CF42E /* P2Wake.h in Headers */,
 				AE1B21FA0EF49D886E40E126 /* P2WorldDetail.hpp in Headers */,

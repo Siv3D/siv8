@@ -169,11 +169,11 @@ namespace s3d
 		return ToVec2(b2Body_GetPosition(world().native(m_id)));
 	}
 
-	void P2BodyRef::setPos(const Vec2 pos)
+	void P2BodyRef::setPosImpl(const Vec2 pos)
 	{
 		auto& w = world();
 		const auto body = w.takeControl(m_id);
-		w.teleport(body, pos, b2Body_GetRotation(body));
+		w.teleport(body, detail::P2Vector(pos), b2Body_GetRotation(body));
 	}
 
 	double P2BodyRef::getAngle() const
@@ -182,10 +182,17 @@ namespace s3d
 		return std::atan2(static_cast<double>(rotation.s), static_cast<double>(rotation.c));
 	}
 
-	void P2BodyRef::setTransform(const Vec2 pos, const double angle)
+	void P2BodyRef::setAngleImpl(const double angle)
 	{
 		auto& w = world();
-		w.teleport(w.takeControl(m_id), pos, detail::P2Rotation(angle));
+		const auto body = w.takeControl(m_id);
+		w.teleport(body, b2Body_GetPosition(body), detail::P2Rotation(angle));
+	}
+
+	void P2BodyRef::setTransformImpl(const Vec2 pos, const double angle)
+	{
+		auto& w = world();
+		w.teleport(w.takeControl(m_id), detail::P2Vector(pos), detail::P2Rotation(angle));
 	}
 
 	Vec2 P2BodyRef::getWorldCenter() const
@@ -213,7 +220,7 @@ namespace s3d
 		return ToVec2(b2Body_GetLinearVelocity(world().native(m_id)));
 	}
 
-	void P2BodyRef::setVelocity(const Vec2 velocity)
+	void P2BodyRef::setVelocityImpl(const Vec2 velocity)
 	{
 		b2Body_SetLinearVelocity(world().takeControl(m_id), detail::P2Vector(velocity));
 	}
@@ -228,9 +235,59 @@ namespace s3d
 		return b2Body_GetAngularVelocity(world().native(m_id));
 	}
 
-	void P2BodyRef::setAngularVelocity(const double angularVelocity)
+	void P2BodyRef::setAngularVelocityImpl(const double angularVelocity)
 	{
 		b2Body_SetAngularVelocity(world().takeControl(m_id), static_cast<float>(angularVelocity));
+	}
+
+	double P2BodyRef::getLinearDamping() const
+	{
+		return b2Body_GetLinearDamping(world().native(m_id));
+	}
+
+	void P2BodyRef::setLinearDampingImpl(const double damping)
+	{
+		const auto body = world().editable(m_id);
+		if (damping < 0)
+		{
+			throw Error{ "P2Body::setLinearDamping(): damping must be non-negative." };
+		}
+		b2Body_SetLinearDamping(body, static_cast<float>(damping));
+	}
+
+	double P2BodyRef::getAngularDamping() const
+	{
+		return b2Body_GetAngularDamping(world().native(m_id));
+	}
+
+	void P2BodyRef::setAngularDampingImpl(const double damping)
+	{
+		const auto body = world().editable(m_id);
+		if (damping < 0)
+		{
+			throw Error{ "P2Body::setAngularDamping(): damping must be non-negative." };
+		}
+		b2Body_SetAngularDamping(body, static_cast<float>(damping));
+	}
+
+	bool P2BodyRef::isFixedRotation() const
+	{
+		return b2Body_GetMotionLocks(world().native(m_id)).angularZ;
+	}
+
+	void P2BodyRef::setFixedRotationImpl(const bool fixed)
+	{
+		const auto body = world().editable(m_id);
+		auto locks = b2Body_GetMotionLocks(body);
+		if (locks.angularZ == fixed)
+		{
+			return;
+		}
+
+		locks.angularZ = fixed;
+		b2Body_SetMotionLocks(body, locks);
+		// A sleeping kinematic body may now be able to reach its existing target.
+		b2Body_SetAwake(body, true);
 	}
 
 	double P2BodyRef::getMass() const
@@ -243,32 +300,32 @@ namespace s3d
 		return b2Body_GetRotationalInertia(world().native(m_id));
 	}
 
-	void P2BodyRef::applyForce(const Vec2 force)
+	void P2BodyRef::applyForceImpl(const Vec2 force)
 	{
 		b2Body_ApplyForceToCenter(world().editable(m_id), detail::P2Vector(force), true);
 	}
 
-	void P2BodyRef::applyForceAt(const Vec2 force, const Vec2 point)
+	void P2BodyRef::applyForceAtImpl(const Vec2 force, const Vec2 point)
 	{
 		b2Body_ApplyForce(world().editable(m_id), detail::P2Vector(force), detail::P2Vector(point), true);
 	}
 
-	void P2BodyRef::applyTorque(const double torque)
+	void P2BodyRef::applyTorqueImpl(const double torque)
 	{
 		b2Body_ApplyTorque(world().editable(m_id), static_cast<float>(torque), true);
 	}
 
-	void P2BodyRef::applyLinearImpulse(const Vec2 impulse)
+	void P2BodyRef::applyLinearImpulseImpl(const Vec2 impulse)
 	{
 		b2Body_ApplyLinearImpulseToCenter(world().editable(m_id), detail::P2Vector(impulse), true);
 	}
 
-	void P2BodyRef::applyLinearImpulseAt(const Vec2 impulse, const Vec2 point)
+	void P2BodyRef::applyLinearImpulseAtImpl(const Vec2 impulse, const Vec2 point)
 	{
 		b2Body_ApplyLinearImpulse(world().editable(m_id), detail::P2Vector(impulse), detail::P2Vector(point), true);
 	}
 
-	void P2BodyRef::applyAngularImpulse(const double impulse)
+	void P2BodyRef::applyAngularImpulseImpl(const double impulse)
 	{
 		b2Body_ApplyAngularImpulse(world().editable(m_id), static_cast<float>(impulse), true);
 	}
@@ -278,7 +335,7 @@ namespace s3d
 		return b2Body_IsAwake(world().native(m_id));
 	}
 
-	void P2BodyRef::setAwake(const bool awake)
+	void P2BodyRef::setAwakeImpl(const bool awake)
 	{
 		b2Body_SetAwake(world().editable(m_id), awake);
 	}
@@ -288,7 +345,7 @@ namespace s3d
 		return b2Body_IsEnabled(world().native(m_id));
 	}
 
-	void P2BodyRef::setEnabled(const bool enabled)
+	void P2BodyRef::setEnabledImpl(const bool enabled)
 	{
 		auto& w = world();
 		if (enabled)
@@ -513,12 +570,6 @@ namespace s3d
 	P2Body::P2Body(const std::shared_ptr<detail::P2WorldState>& state, const P2BodyID id) noexcept
 		: P2BodyRef{ state, id } {}
 
-	P2Body::P2Body(P2Body&& other) noexcept
-	{
-		m_state = std::move(other.m_state);
-		m_id = std::exchange(other.m_id, {});
-	}
-
 	P2Body& P2Body::operator =(P2Body&& other) noexcept
 	{
 		if (this != &other)
@@ -528,11 +579,6 @@ namespace s3d
 			m_id = std::exchange(other.m_id, {});
 		}
 		return *this;
-	}
-
-	P2Body::~P2Body()
-	{
-		reset();
 	}
 
 	void P2Body::reset() noexcept

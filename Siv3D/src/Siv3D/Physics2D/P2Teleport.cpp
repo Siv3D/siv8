@@ -14,11 +14,11 @@
 
 namespace s3d::detail
 {
-	void P2WorldDetail::teleport(const b2BodyId body, const Vec2 pos, const b2Rot rotation)
+	void P2WorldDetail::teleport(const b2BodyId body, const b2Vec2 pos, const b2Rot rotation)
 	{
 		b2Body_WakeTouching(body);
 		b2Body_SetAwake(body, true);
-		b2Body_SetTransform(body, P2Vector(pos), rotation);
+		b2Body_SetTransform(body, pos, rotation);
 
 		// Never wake bodies or allocate from the tree callback. Repeat only
 		// when the destination has more sleeping neighbours than seen so far.

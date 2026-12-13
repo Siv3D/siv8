@@ -11,6 +11,82 @@
 
 # include "Siv3DTest.hpp"
 
+TEST_CASE("Physics2DMotion.damping")
+{
+	P2World world;
+	auto body = world.createBody({ .type = P2Dynamic, .velocity = { 100, 0 }, .angularVelocity = 4,
+		.linearDamping = 0.25, .angularDamping = 0.5 }, Circle{ 0, 0, 50 });
+	CHECK(body.getLinearDamping() == 0.25);
+	CHECK(body.getAngularDamping() == 0.5);
+	body.setLinearDamping(0).setAngularDamping(0);
+	world.step();
+	CHECK(body.getVelocity().x == 100);
+	CHECK(body.getAngularVelocity() == 4);
+
+	body.setLinearDamping(1).setAngularDamping(2);
+	CHECK_THROWS_AS(body.setLinearDamping(-1), Error);
+	CHECK_THROWS_AS(body.setAngularDamping(-1), Error);
+	CHECK(body.getLinearDamping() == 1);
+	CHECK(body.getAngularDamping() == 2);
+	world.step();
+	CHECK(body.getVelocity().x > 0);
+	CHECK(body.getVelocity().x < 100);
+	CHECK(body.getAngularVelocity() > 0);
+	CHECK(body.getAngularVelocity() < 4);
+
+	body.setAwake(false).setLinearDamping(0).setAngularDamping(0);
+	CHECK_FALSE(body.isAwake());
+}
+
+TEST_CASE("Physics2DMotion.fixed_rotation_preserves_translation_locks")
+{
+	P2World world;
+	for (const bool lockX : { false, true })
+	{
+		auto body = world.createBody({ .type = P2Dynamic, .angularVelocity = 4, .lockX = lockX, .lockY = !lockX },
+			Circle{ 0, 0, 50 });
+		const double inertia = body.getInertia();
+		REQUIRE(inertia > 0);
+		CHECK_FALSE(body.isFixedRotation());
+		body.setFixedRotation(true);
+		CHECK(body.isFixedRotation());
+		CHECK(body.getAngularVelocity() == 0);
+		CHECK(body.getInertia() == 0);
+		body.setAngularVelocity(4);
+		world.step();
+		CHECK(body.getAngle() == 0);
+
+		body.setFixedRotation(false).setAngularVelocity(4).setVelocity({ 100, 100 });
+		CHECK_FALSE(body.isFixedRotation());
+		CHECK(body.getInertia() == Test::Approx(inertia));
+		world.step();
+		CHECK(body.getAngle() > 0);
+		const Vec2 pos = body.getPos();
+		CHECK((lockX ? pos.x : pos.y) == 0);
+		CHECK((lockX ? pos.y : pos.x) > 0);
+	}
+}
+
+TEST_CASE("Physics2DMotion.motion_settings_during_a_query")
+{
+	P2World world;
+	const Circle area{ 0, 0, 50 };
+	auto body = world.createDynamic(area);
+	bool visited = false;
+	world.forEachOverlap(area, [&](const P2ShapeInfo&)
+	{
+		visited = true;
+		CHECK_THROWS_AS(body.setLinearDamping(1), Error);
+		CHECK_THROWS_AS(body.setAngularDamping(2), Error);
+		CHECK_THROWS_AS(body.setFixedRotation(true), Error);
+		return false;
+	});
+	CHECK(visited);
+	CHECK(body.getLinearDamping() == 0);
+	CHECK(body.getAngularDamping() == 0);
+	CHECK_FALSE(body.isFixedRotation());
+}
+
 TEST_CASE("Physics2DMotion.follows_the_origin_at_the_world_frequency")
 {
 	P2World world{ P2WorldSettings{ .frequency = 120 } };
@@ -44,7 +120,7 @@ TEST_CASE("Physics2DMotion.follows_the_origin_at_the_world_frequency")
 	CHECK(floor.getVelocity().isZero());
 }
 
-TEST_CASE("Physics2DMotion.wakes_only_when_the_target_changes")
+TEST_CASE("Physics2DMotion.wakes_when_the_target_or_rotation_lock_changes")
 {
 	P2World world;
 	auto floor = world.createBody({ .type = P2Kinematic, .lockRotation = true, .isAwake = false }, Circle{ 0, 0, 100 });
@@ -64,10 +140,24 @@ TEST_CASE("Physics2DMotion.wakes_only_when_the_target_changes")
 	CHECK_FALSE(floor.isAwake());
 	CHECK(floor.getAngle() == 0);
 	CHECK(floor.getPos().x == Test::Approx(100));
-	floor.setTargetTransform({ 100.05, 0 }, 90_deg);
-	CHECK(floor.isAwake());
-	world.step();
-	CHECK(floor.getPos().x == Test::Approx(100.05));
+
+	SECTION("new position")
+	{
+		floor.setTargetTransform({ 100.05, 0 }, 90_deg);
+		CHECK(floor.isAwake());
+		world.step();
+		CHECK(floor.getPos().x == Test::Approx(100.05));
+	}
+	SECTION("release rotation lock")
+	{
+		floor.setAngularDamping(2).setFixedRotation(true);
+		CHECK_FALSE(floor.isAwake());
+		floor.setFixedRotation(false);
+		CHECK(floor.hasTarget());
+		CHECK(floor.isAwake());
+		world.step();
+		CHECK(floor.getAngle() > 0);
+	}
 }
 
 TEST_CASE("Physics2DMotion.cancelling_clears_both_target_velocities")

@@ -18,7 +18,9 @@ namespace s3d
 	/// @remark ハンドルを破棄すると、物体とその部品、接続していたジョイントがワールドから消えます。
 	/// @remark 例えば `Array<P2Body>` から要素を削除すると、その物体も消えます。物体を所有せずに参照するには ID や P2BodyRef を使います。
 	/// @remark 空間検索のコールバック中は、物体の破棄を列挙の終了まで延期します。
-	class P2Body final : public P2BodyRef
+	/// @remark 生成後に `.setAngle(30_deg).setVelocity({ 100, 0 })` のように設定を続けられます。結果の物体を変数や配列に保持してください。
+	class [[nodiscard]]
+	P2Body final : public P2BodyRef
 	{
 	public:
 
@@ -54,3 +56,5 @@ namespace s3d
 		P2Body(const std::shared_ptr<detail::P2WorldState>& state, P2BodyID id) noexcept;
 	};
 }
+
+# include "detail/P2Body.ipp"

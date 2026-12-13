@@ -323,6 +323,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Geometry.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2PreparedShape.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2StepClock.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Body.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2World.ipp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Wake.h" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp" />

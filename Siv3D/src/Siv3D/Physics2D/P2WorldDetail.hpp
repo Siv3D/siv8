@@ -350,7 +350,7 @@ namespace s3d::detail
 
 		void prepareTargets(float timeStep) noexcept;
 		void removeTarget(P2BodySlot& body) noexcept;
-		void teleport(b2BodyId body, Vec2 pos, b2Rot rotation);
+		void teleport(b2BodyId body, b2Vec2 pos, b2Rot rotation);
 		void endQuery() noexcept;
 
 		void initJoint(b2JointDef& def, P2BodyID a, P2BodyID b, Vec2 anchorA, Vec2 anchorB, bool collideConnected,
