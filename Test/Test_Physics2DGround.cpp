@@ -53,7 +53,7 @@ TEST_CASE("Physics2DGround.separation_at_the_end_of_the_step")
 	CHECK(player.isGrounded({ .maxSeparation = 1 }));
 
 	// The speculative contact starts 1 cm above the floor and moves 0.75 cm.
-	player.setVelocity({ 0, 45 });
+	player.setVelocity({ 0, (0.75 * P2WorldSettings{}.frequency) });
 	world.step();
 	const auto ground = player.getGroundContact();
 	REQUIRE(ground);

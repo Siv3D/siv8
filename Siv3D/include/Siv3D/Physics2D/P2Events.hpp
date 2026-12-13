@@ -101,7 +101,7 @@ namespace s3d
 	/// P2World world;
 	/// const auto floor = world.createStaticRect(RectF{ 0, 300, 800, 20 });
 	/// const auto ball = world.createDynamicCircle({ 400, 100 }, 20, { .events = P2Event::Hit });
-	/// for (int32 i = 0; i < 60; ++i)
+	/// for (int32 i = 0; i < 120; ++i)
 	/// {
 	///     const auto events = world.step();
 	///     for (const auto& hit : events.hits(ball))

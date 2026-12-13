@@ -216,13 +216,13 @@ TEST_CASE("Physics2DSurface.conveyor_preserves_contact")
 	CHECK(world.getContact(contact));
 	CHECK(box.getVelocity().x < 0);
 
-	for (int32 i = 0; i < 60; ++i)
+	for (int32 i = 0; i < P2WorldSettings{}.frequency; ++i)
 	{
 		world.step();
 	}
 	CHECK(box.getVelocity().x == Test::Approx(-125));
 	belt.setSurface({ .tangentSpeed = -125 });
-	for (int32 i = 0; i < 60; ++i)
+	for (int32 i = 0; i < P2WorldSettings{}.frequency; ++i)
 	{
 		world.step();
 	}
@@ -281,5 +281,6 @@ TEST_CASE("Physics2DSurface.material_id_change_remixes_existing_contact")
 	box.shape().setSurface({ .materialID = grip });
 	CHECK(box.isAwake());
 	world.step();
-	CHECK(box.getVelocity().x > 10);
+	// Friction must accelerate the box on the first step after the material change.
+	CHECK(box.getVelocity().x > (600.0 / P2WorldSettings{}.frequency));
 }

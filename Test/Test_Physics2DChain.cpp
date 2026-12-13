@@ -84,7 +84,7 @@ TEST_CASE("Physics2DChain.slides_across_segment_and_chain_joints")
 	CHECK(second.shape().numChildren() == 6);
 	auto box = world.createDynamicRect(RectF{ 75, -50, 50, 50 }, { .surface = { .friction = 0 } });
 	box.setVelocity({ 400, 0 });
-	for (int i = 0; i < 120; ++i)
+	for (int32 i = 0; i < (2 * P2WorldSettings{}.frequency); ++i)
 	{
 		world.step();
 	}

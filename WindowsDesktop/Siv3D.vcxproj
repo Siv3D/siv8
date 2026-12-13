@@ -340,6 +340,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2JointBase.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2PivotJoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SliderJoint.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2StepClock.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WheelJoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2DistanceJoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2DragJoint.ipp" />

@@ -27,8 +27,7 @@
 ///     while (System::Update())
 ///     {
 ///         jump |= KeySpace.down();
-///         const auto frame = clock.advance(Scene::DeltaTime());
-///         for (int32 i = 0; i < frame.count; ++i)
+///         for (auto _ : clock.advance())
 ///         {
 ///             if (jump && ball.isGrounded())
 ///             {

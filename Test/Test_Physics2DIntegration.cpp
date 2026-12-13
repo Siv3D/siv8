@@ -110,6 +110,8 @@ TEST_CASE("Physics2DSIMD.automatic_and_forced_fallback_preserve_state_and_events
 
 namespace
 {
+	// Keep the native and wrapped measurements comparable with the published baseline.
+	constexpr P2WorldSettings BenchmarkSettings{ .frequency = 60, .subSteps = 4, .enableSleep = false };
 	constexpr int32 Warmup = 120;
 	constexpr int32 Samples = 240;
 	constexpr int32 Height = 16;
@@ -175,7 +177,10 @@ namespace
 			b2CreatePolygonShape(bodies.back(), &shape, &box);
 		});
 
-		Measure("Box2D", count, workers, [&] { b2World_Step(world, (1.0f / 60), 4); }, [] {});
+		Measure("Box2D", count, workers, [&]
+		{
+			b2World_Step(world, (1.0f / BenchmarkSettings.frequency), BenchmarkSettings.subSteps);
+		}, [] {});
 		const auto counters = b2World_GetCounters(world);
 		const auto profile = b2World_GetProfile(world);
 		std::cout << "  last step contacts=" << counters.contactCount << " recycled=" << counters.recycledContactCount
@@ -206,7 +211,7 @@ TEST_CASE("Physics2DBenchmark.capacity", "[.benchmark]")
 	Array<P2Body> bodies;
 	P2WorldCapacity hint;
 	{
-		P2World world{ { .enableSleep = false } };
+		P2World world{ BenchmarkSettings };
 		CreateStack(world, Count, bodies);
 		world.step();
 		world.step();
@@ -219,7 +224,8 @@ TEST_CASE("Physics2DBenchmark.capacity", "[.benchmark]")
 		{
 			const int32 reserve = ((i + 2 + j) % 2);
 			bodies.clear();
-			const P2WorldSettings settings{ .enableSleep = false, .capacity = (reserve ? hint : P2WorldCapacity{}) };
+			auto settings = BenchmarkSettings;
+			settings.capacity = (reserve ? hint : P2WorldCapacity{});
 			const auto start = Clock::now();
 			P2World world{ settings };
 			CreateStack(world, Count, bodies);
@@ -284,7 +290,9 @@ TEST_CASE("Physics2DBenchmark.step", "[.benchmark]")
 			for (const bool collect : { false, true })
 			{
 				CAPTURE(collect);
-				P2World world{ { .workerCount = workers, .enableSleep = false } };
+				auto settings = BenchmarkSettings;
+				settings.workerCount = workers;
+				P2World world{ settings };
 				Array<P2Body> bodies;
 				CreateStack(world, count, bodies);
 				Array<P2MoveEvent> moves;

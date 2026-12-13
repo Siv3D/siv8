@@ -325,7 +325,7 @@ TEST_CASE("Physics2DParts.sensor_transitions_across_internal_edges_and_hole")
 		int32 exits = 0;
 		int32 childEntries = 0;
 		Array<P2ShapeInfo> overlaps;
-		for (int32 i = 0; i < 120; ++i)
+		for (int32 i = 0; i < (2 * P2WorldSettings{}.frequency); ++i)
 		{
 			const auto events = world.step();
 			visits.update();
@@ -404,7 +404,7 @@ TEST_CASE("Physics2DParts.collinear_floor")
 	REQUIRE(floor.shape().numChildren() == 1);
 	auto box = world.createDynamicRect(RectF{ 75, -50, 50, 50 });
 	box.setVelocity({ 400, 0 });
-	for (int32 i = 0; i < 120; ++i)
+	for (int32 i = 0; i < (2 * P2WorldSettings{}.frequency); ++i)
 	{
 		world.step();
 	}

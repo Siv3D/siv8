@@ -89,7 +89,8 @@ TEST_CASE("Physics2DMotion.motion_settings_during_a_query")
 
 TEST_CASE("Physics2DMotion.follows_the_origin_at_the_world_frequency")
 {
-	P2World world{ P2WorldSettings{ .frequency = 120 } };
+	constexpr int32 frequency = 90;
+	P2World world{ P2WorldSettings{ .frequency = frequency, .subSteps = 3 } };
 	auto floor = world.createBody({ .type = P2Kinematic, .angle = 10_deg }, RectF{ 50, -50, 100, 100 });
 	CHECK_FALSE(floor.hasTarget());
 	floor.setTargetTransform({ 1000, 0 }, 100_deg);
@@ -100,7 +101,7 @@ TEST_CASE("Physics2DMotion.follows_the_origin_at_the_world_frequency")
 	CHECK(floor.getAngle() > 10_deg);
 	CHECK(floor.getAngle() < 100_deg);
 
-	for (int32 i = 0; i < 120; ++i)
+	for (int32 i = 0; i < frequency; ++i)
 	{
 		world.step();
 	}
@@ -125,11 +126,12 @@ TEST_CASE("Physics2DMotion.wakes_when_the_target_or_rotation_lock_changes")
 	P2World world;
 	auto floor = world.createBody({ .type = P2Kinematic, .lockRotation = true, .isAwake = false }, Circle{ 0, 0, 100 });
 	REQUIRE_FALSE(floor.isAwake());
-	// The requested speed is below Box2D's default sleep threshold.
-	floor.setTargetTransform({ 0.05, 0 }, 0);
+	// Request 3 cm/s, below Box2D's default sleep threshold.
+	constexpr double offset = (3.0 / P2WorldSettings{}.frequency);
+	floor.setTargetTransform({ offset, 0 }, 0);
 	CHECK(floor.isAwake());
 	world.step();
-	CHECK(floor.getPos().x == Test::Approx(0.05));
+	CHECK(floor.getPos().x == Test::Approx(offset));
 
 	// The rotation lock prevents reaching this target. Repeated requests should still allow sleep.
 	for (int32 i = 0; i < 120; ++i)
@@ -143,10 +145,10 @@ TEST_CASE("Physics2DMotion.wakes_when_the_target_or_rotation_lock_changes")
 
 	SECTION("new position")
 	{
-		floor.setTargetTransform({ 100.05, 0 }, 90_deg);
+		floor.setTargetTransform({ (100 + offset), 0 }, 90_deg);
 		CHECK(floor.isAwake());
 		world.step();
-		CHECK(floor.getPos().x == Test::Approx(100.05));
+		CHECK(floor.getPos().x == Test::Approx(100 + offset));
 	}
 	SECTION("release rotation lock")
 	{

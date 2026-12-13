@@ -41,7 +41,7 @@ namespace s3d
 	/// @remark 同じワールドの更新、照会、物体やジョイントの操作と破棄は直列に行ってください。
 	///
 	/// @par 物理更新と衝突
-	/// 描画ループの外で `auto clock = world.makeClock();` を作り、各フレームで `clock.advance(Scene::DeltaTime()).count` 回だけ step() を呼びます。
+	/// 描画ループの外で `auto clock = world.makeClock();` を作り、各フレームで `for (auto _ : clock.advance()) { world.step(); }` と書けます。
 	/// 衝突する組を絞るには P2Filter、入力などで変わる条件に応じて通過を許可するには setContactRule() を使います。
 	/// 衝突後の処理には step() が返す P2StepEvents、接地の確認には P2BodyRef::isGrounded() を使います。
 	///
@@ -191,13 +191,13 @@ namespace s3d
 		void setGravity(Concept::Arithmetic auto gravityY);
 
 		/// @brief ワールドと同じ更新周波数の時計を作成します。
-		/// @param maxSteps 描画 1 フレームあたりの物理更新回数の上限
+		/// @param maxSteps 描画 1 フレームあたりの物理更新回数の上限（既定は 8 回）
 		/// @return 経過時間から `step()` の呼び出し回数を求める、ワールドから独立した時計
 		/// @throws Error maxSteps が 1 未満の場合
 		[[nodiscard]]
-		P2StepClock makeClock(int32 maxSteps = 4) const;
+		P2StepClock makeClock(int32 maxSteps = detail::P2DefaultMaxSteps) const;
 
-		/// @brief 物理演算を固定時間（既定で 1/60 秒）だけ進めます。
+		/// @brief 物理演算を固定時間（既定で 1/120 秒）だけ進めます。
 		/// @return 今回の通知のビュー。次の `step()`、`clear()`、ワールドの移動・破棄まで有効です。
 		/// @remark 通知は各回の直後に処理してください。接触・衝撃の通知は部品を作るときに P2ShapeDef::events で有効にします。
 		/// @throws Error 通知または空間検索のコールバック中に呼び出した場合

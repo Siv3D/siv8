@@ -124,7 +124,7 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 
 TEST_CASE("Physics2DEvents.hit_sums_both_points_across_substeps_and_restitution")
 {
-	for (const int32 subSteps : { 1, 4, 8 })
+	for (const int32 subSteps : { 1, 2, 4, 8 })
 	{
 		CAPTURE(subSteps);
 		P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .subSteps = subSteps } };
@@ -468,7 +468,8 @@ TEST_CASE("Physics2DEvents.continuous_contact_rule_and_move_output")
 	for (const bool allow : { false, true })
 	{
 		CAPTURE(allow);
-		P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
+		// At 60 Hz the unobstructed sweep goes from -200 to +200 cm in one step.
+		P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .frequency = 60, .subSteps = 4 } };
 		const auto obstacle = world.createStaticRect(RectF{ -12.5, -100, 25, 200 });
 		const auto ball = world.createBody({ .type = P2Dynamic, .pos = { -200, 0 }, .velocity = { 24'000, 0 }, .useContactRule = true },
 			Circle{ 0, 0, 50 }, { .events = P2Event::Contact | P2Event::Hit });
@@ -537,7 +538,8 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 
 	const auto simulate = [](const int32 workers, const P2WorldCapacity& hint)
 	{
-		P2World world{ P2WorldSettings{ .workerCount = workers, .capacity = hint } };
+		const P2WorldSettings settings{ .workerCount = workers, .capacity = hint };
+		P2World world{ settings };
 		const auto ground = world.createStaticRect(RectF{ -100, 400, (ballCount + 1) * 100, 100 });
 		Array<P2Body> sensors, balls;
 		Array<P2MotorJoint> brakes;
@@ -563,7 +565,7 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 		Trace trace;
 		Array<P2MoveEvent> moves;
 		// After the bounce Box2D can split only one island per step before putting it to sleep.
-		for (int32 step = 0; step < 240; ++step)
+		for (int32 step = 0; step < (4 * settings.frequency); ++step)
 		{
 			const auto events = world.step(moves);
 			for (const auto& e : events.contactBegins())

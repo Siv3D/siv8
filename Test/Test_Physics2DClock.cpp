@@ -9,17 +9,60 @@
 
 # include "Siv3DTest.hpp"
 
+TEST_CASE("Physics2DClock.default_and_custom_world_rates")
+{
+	static_assert(P2WorldSettings{}.frequency == 120);
+	static_assert(P2WorldSettings{}.subSteps == 2);
+	P2World world;
+	CHECK(world.makeClock().advance(1.0 / 24).count == 5);
+	CHECK(world.makeClock().advance(0.1).count == 8);
+	CHECK(world.makeClock(1).advance(1.0 / 60).count == 1);
+	CHECK_THROWS_AS((void)world.makeClock(0), Error);
+
+	P2World custom{ { .frequency = 60, .subSteps = 4 } };
+	CHECK(custom.makeClock().advance(1.0 / 60).count == 1);
+}
+
+TEST_CASE("Physics2DClock.iterates_only_scheduled_steps")
+{
+	static_assert(std::same_as<std::ranges::range_value_t<const P2StepFrame>, int32>);
+	static_assert(std::ranges::empty(P2StepFrame{}));
+	P2StepClock clock;
+	CHECK(std::ranges::empty(clock.advance(1.0 / 240)));
+	CHECK(std::ranges::equal(clock.advance(1.0 / 240), std::array{ 0 }));
+
+	int32 steps = 0;
+	for (const auto i : clock.advance(1.0 / 60))
+	{
+		CHECK(i == steps);
+		++steps;
+	}
+	CHECK(steps == 2);
+}
+
+TEST_CASE("Physics2DClock.uses_scene_delta_time_when_omitted")
+{
+	P2StepClock clock, explicitClock;
+	const auto expected = explicitClock.advance(Scene::DeltaTime());
+	const auto frame = clock.advance();
+	CHECK(frame.count == expected.count);
+	CHECK(frame.alpha == expected.alpha);
+	CHECK(frame.droppedTime == expected.droppedTime);
+}
+
 TEST_CASE("Physics2DClock.caps_steps_and_keeps_fraction")
 {
 	P2StepClock clock;
 	const auto frame = clock.advance(0.1);
-	CHECK(frame.count == 4);
+	CHECK(std::ranges::equal(frame, std::array{ 0, 1, 2, 3, 4, 5, 6, 7 }));
+	CHECK(frame.count == 8);
 	CHECK(frame.alpha == 0.0);
-	CHECK(frame.droppedTime == (2.0 / 60));
+	CHECK(frame.droppedTime == (4.0 / 120));
 	CHECK(clock.advance(0.0).count == 0);
 
 	P2StepClock slow{ 4, 2 };
 	const auto capped = slow.advance(0.875);
+	CHECK(std::ranges::equal(capped, std::array{ 0, 1 }));
 	CHECK(capped.count == 2);
 	CHECK(capped.alpha == 0.5);
 	CHECK(capped.droppedTime == 0.25);

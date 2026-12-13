@@ -26,14 +26,14 @@
 
 ## 更新と所有権
 
-旧 `world.update(dt, ...)` の刻みは `P2WorldSettings::frequency` で指定する。既定は 60 Hz。
-1 回の `step()` を分割する `subSteps`（既定 4）に旧版の速度・位置の反復回数を引き継ぐ必要はない。
-旧例の 200 Hz を 30 fps で保つには 1 フレームに 6～7 回の更新が必要。
-[時計](../../Siv3D/include/Siv3D/Physics2D/P2StepClock.hpp)の既定上限 4 では時間を捨てるため、ここでは 8 にする。
+旧 `world.update(dt, ...)` の刻みは `P2WorldSettings::frequency` で指定する。既定は 120 Hz。
+1 回の `step()` を分割する `subSteps`（既定 2）に旧版の速度・位置の反復回数を引き継ぐ必要はない。
+旧例の 200 Hz を 30 fps で保つには 1 フレームに 6～7 回の更新が必要で、[時計](../../Siv3D/include/Siv3D/Physics2D/P2StepClock.hpp)の既定上限 8 に収まる。
+24 fps でも保つ場合は `world.makeClock(9)` などで上限を引き上げる。
 
 ```cpp
 P2World world{ { .frequency = 200 } };
-auto clock = world.makeClock(8);
+auto clock = world.makeClock();
 Array<P2Body> balls;
 
 while (System::Update())
@@ -43,8 +43,7 @@ while (System::Update())
 		balls << world.createDynamicCircle(Cursor::PosF(), 20).setVelocity({ 140, -300 });
 	}
 
-	const auto frame = clock.advance(Scene::DeltaTime());
-	for (int32 i = 0; i < frame.count; ++i)
+	for (auto _ : clock.advance())
 	{
 		world.step();
 	}

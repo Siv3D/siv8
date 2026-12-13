@@ -151,7 +151,7 @@ TEST_CASE("Physics2DAxisJoint.pendulum")
 	const auto base = world.createStaticCircle(Circle{ 0, 0, 10 });
 	const auto bob = world.createDynamicCircle(Circle{ 100, 0, 10 });
 	const auto pivot = world.createPivotJoint(base, bob, { 0, 0 });
-	Advance(world, 20);
+	Advance(world, (P2WorldSettings{}.frequency / 3));
 	CHECK(bob.getPos().y > 30);
 	CHECK(pivot.getAngularVelocity() > 0);
 	CHECK(pivot.getAnchorA().distanceFrom(pivot.getAnchorB()) < 1);
@@ -167,7 +167,7 @@ TEST_CASE("Physics2DAxisJoint.slider_on_rotated_base")
 	CHECK(slider.getTranslation() == Test::Approx(0));
 	slider.setLimits(-50, 50);
 	slider.setMotor(100, 1000);
-	Advance(world, 60);
+	Advance(world, P2WorldSettings{}.frequency);
 	CHECK(Abs(slider.getTranslation() - 50) < 1);
 	CHECK(Abs(block.getPos().x - 200) < 0.1);
 	CHECK(Abs(block.getAngle() + 0.4) < 0.001);

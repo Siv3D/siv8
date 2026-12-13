@@ -234,7 +234,7 @@ TEST_CASE("Physics2D.world_move_clear_and_early_destruction")
 
 TEST_CASE("Physics2D.mass_impulses_and_fixed_step")
 {
-	P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .frequency = 120 } };
+	P2World world{ 0 };
 	auto box = world.createDynamicRect(RectF{ 0, 0, 100, 100 });
 	CHECK(box.getType() == P2Dynamic);
 	CHECK(box.shape().getDensity() == Test::Approx(1.0));
@@ -248,7 +248,7 @@ TEST_CASE("Physics2D.mass_impulses_and_fixed_step")
 	box.applyForce({ 12'000, 0 });
 	const auto frame = world.makeClock().advance(1.0 / 60);
 	REQUIRE(frame.count == 2);
-	for (int32 i = 0; i < frame.count; ++i)
+	for (auto _ : frame)
 	{
 		world.step();
 	}
@@ -336,7 +336,7 @@ TEST_CASE("Physics2D.approach_velocity_while_following")
 	CHECK(mover.getVelocity() == before);
 	mover.approachVelocityY(0, 600);
 	CHECK_FALSE(mover.hasTarget());
-	CHECK(mover.getVelocity() == Vec2(before.x, (before.y - 10)));
+	CHECK(mover.getVelocity() == Vec2(before.x, (before.y - 5)));
 	CHECK(mover.getAngularVelocity() == 0);
 }
 
@@ -382,7 +382,7 @@ TEST_CASE("Physics2D.motion_edit_guards_and_sleep")
 	ball.setAwake(false).applyAcceleration({ 0, -600 });
 	CHECK(ball.isAwake());
 	world.step();
-	CHECK(ball.getVelocity().y == Test::Approx(-10));
+	CHECK(ball.getVelocity().y == Test::Approx(-5));
 
 	world.forEachOverlap(Circle{ center, 30 }, [&](const P2ShapeInfo&)
 	{
@@ -494,7 +494,7 @@ TEST_CASE("Physics2D.centimeters_and_surface_density")
 	CHECK(box.shape().getDensity() == Test::Approx(4));
 	CHECK(box.getMass() == Test::Approx(4));
 	world.step();
-	CHECK(box.getVelocity().y == Test::Approx(980.0 / 60));
+	CHECK(box.getVelocity().y == Test::Approx(980.0 / 120));
 }
 
 TEST_CASE("Physics2D.gravity_overloads")
@@ -509,7 +509,7 @@ TEST_CASE("Physics2D.gravity_overloads")
 	P2World world{ 600.0 };
 	auto ball = world.createDynamicCircle({ 0, 0 }, 10);
 	world.step();
-	CHECK(ball.getVelocity().y == Test::Approx(10));
+	CHECK(ball.getVelocity().y == Test::Approx(5));
 
 	world.setGravity({ 120, 0 });
 	ball.setAwake(false);
@@ -520,7 +520,7 @@ TEST_CASE("Physics2D.gravity_overloads")
 	ball.setAwake(true);
 	world.step();
 	CHECK(ball.getVelocity().x == 0);
-	CHECK(ball.getVelocity().y == Test::Approx(-5));
+	CHECK(ball.getVelocity().y == Test::Approx(-2.5));
 
 	world.setGravity({});
 	CHECK(world.getGravity().isZero());
@@ -579,7 +579,7 @@ TEST_CASE("Physics2D.kinematic_motion_and_materials")
 	mover.setVelocity({ 300, 0 });
 	auto ball = world.createDynamicCircle(Circle{ 150, 50, 50 }, { .surface = { .materialID = soft } });
 	world.step();
-	CHECK(mover.getPos().x == Test::Approx(55));
+	CHECK(mover.getPos().x == Test::Approx(52.5));
 	CHECK(ball.getVelocity().x == Test::Approx(600));
 	mover.setEnabled(false);
 	CHECK_FALSE(mover.isEnabled());

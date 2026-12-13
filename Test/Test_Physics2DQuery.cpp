@@ -336,7 +336,9 @@ TEST_CASE("Physics2DQuery.fast_sensor_crossings")
 {
 	for (const int32 workers : { 1, 4 })
 	{
-		P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .workerCount = workers } };
+		// Match the 4 m sweep in the Box2D sensor candidate limit reproduction.
+		const P2WorldSettings settings{ .gravity = { 0, 0 }, .frequency = 60, .subSteps = 4, .workerCount = workers };
+		P2World world{ settings };
 		Array<P2Body> zones;
 		const P2ShapeDef sensor{ .filter = { .category = 1, .mask = 2 }, .isSensor = true };
 		zones << world.createStaticCircle(Circle{ 0, 0, 10 }, sensor);
@@ -352,8 +354,9 @@ TEST_CASE("Physics2DQuery.fast_sensor_crossings")
 			const auto hits = world.shapeCastAll(start, { dx, 0 }, filter);
 			REQUIRE(hits.size() == 1);
 			CHECK(hits.front().body == zones.front().id());
-			ball.setVelocity({ dx * 60, 0 });
+			ball.setVelocity({ dx * settings.frequency, 0 });
 			world.step();
+			CHECK(ball.getPos().x == Test::Approx(start.center.x + dx));
 			CHECK(world.overlapShape(Circle{ ball.getPos(), 10 }, filter).isEmpty());
 		}
 	}

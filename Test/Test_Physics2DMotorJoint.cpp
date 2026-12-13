@@ -13,7 +13,8 @@
 
 TEST_CASE("Physics2DMotorJoint.stop_one_drive_and_restart")
 {
-	P2World world{ { .gravity = { 0, 0 }, .enableSleep = false } };
+	// Reproduce the upstream warm-start case with a 6 N drive at 60 Hz.
+	P2World world{ { .gravity = { 0, 0 }, .frequency = 60, .subSteps = 4, .enableSleep = false } };
 	const auto base = world.createBody({ .type = P2Static, .pos = { 100, 0 }, .angle = 90_deg });
 	const auto box = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 	auto motor = world.createMotorJoint(base, box, { 0, 0 }, {
@@ -100,7 +101,7 @@ TEST_CASE("Physics2DMotorJoint.stop_springs_by_frequency_or_limit")
 
 		motor.setAngularSpring((byFrequency ? 0 : 3), 0.5, (byFrequency ? 10'000 : 0));
 		const double stopped = box.getAngularVelocity();
-		for (int32 i = 0; i < 60; ++i)
+		for (int32 i = 0; i < P2WorldSettings{}.frequency; ++i)
 		{
 			world.step();
 		}
@@ -111,7 +112,7 @@ TEST_CASE("Physics2DMotorJoint.stop_springs_by_frequency_or_limit")
 
 		motor.setLinearSpring(3, 1, 10'000);
 		motor.setAngularSpring(3, 1, 1'000'000);
-		for (int32 i = 0; i < 60; ++i)
+		for (int32 i = 0; i < P2WorldSettings{}.frequency; ++i)
 		{
 			world.step();
 		}
@@ -147,7 +148,7 @@ TEST_CASE("Physics2DMotorJoint.validation_and_wake")
 	CHECK(motor.getSettings().linearVelocity.isZero());
 	CHECK(motor.getSettings().maxVelocityForce == 100);
 
-	motor.setLinearVelocity({ -100, 0 }, 10'000);
+	motor.setLinearVelocity({ -100, 0 }, 20'000);
 	CHECK(box.isAwake());
 	world.step();
 	CHECK(box.getVelocity().x == Test::Approx(-100));

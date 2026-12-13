@@ -3540,6 +3540,7 @@
 		35B4914710652D2B4ED543BD /* P2JointBase.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 8C9EAF6D3DC3D78345A31EE2 /* P2JointBase.ipp */; };
 		823C88FA1EDC5F5ADB6614DB /* P2PivotJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 6531178E31A3214C4AACF461 /* P2PivotJoint.ipp */; };
 		5505A8E38035B1D371075259 /* P2SliderJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = D90B99DDDBD6DABA2510AD59 /* P2SliderJoint.ipp */; };
+		89BA34F37752477088F48709 /* P2StepClock.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 80C4EC38C44A46E3A303D6DB /* P2StepClock.ipp */; };
 		F6068873FE524FD1E7806E22 /* P2WheelJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = EB8C91664874BCFF44CFA1AD /* P2WheelJoint.ipp */; };
 		4A4EA271F2258D9259685F77 /* P2DistanceJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 8956CA7884C46EC115256096 /* P2DistanceJoint.ipp */; };
 		35EC843EE0EEF60EAE2A1258 /* P2DragJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = CB312057DC209E9635EAB4EB /* P2DragJoint.ipp */; };
@@ -7381,6 +7382,7 @@
 		8C9EAF6D3DC3D78345A31EE2 /* P2JointBase.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2JointBase.ipp; sourceTree = "<group>"; };
 		6531178E31A3214C4AACF461 /* P2PivotJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2PivotJoint.ipp; sourceTree = "<group>"; };
 		D90B99DDDBD6DABA2510AD59 /* P2SliderJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2SliderJoint.ipp; sourceTree = "<group>"; };
+		80C4EC38C44A46E3A303D6DB /* P2StepClock.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2StepClock.ipp; sourceTree = "<group>"; };
 		EB8C91664874BCFF44CFA1AD /* P2WheelJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2WheelJoint.ipp; sourceTree = "<group>"; };
 		8956CA7884C46EC115256096 /* P2DistanceJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2DistanceJoint.ipp; sourceTree = "<group>"; };
 		CB312057DC209E9635EAB4EB /* P2DragJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2DragJoint.ipp; sourceTree = "<group>"; };
@@ -15588,6 +15590,7 @@
 				8C9EAF6D3DC3D78345A31EE2 /* P2JointBase.ipp */,
 				6531178E31A3214C4AACF461 /* P2PivotJoint.ipp */,
 				D90B99DDDBD6DABA2510AD59 /* P2SliderJoint.ipp */,
+				80C4EC38C44A46E3A303D6DB /* P2StepClock.ipp */,
 				EB8C91664874BCFF44CFA1AD /* P2WheelJoint.ipp */,
 				8956CA7884C46EC115256096 /* P2DistanceJoint.ipp */,
 				CB312057DC209E9635EAB4EB /* P2DragJoint.ipp */,
@@ -17379,6 +17382,7 @@
 				35B4914710652D2B4ED543BD /* P2JointBase.ipp in Headers */,
 				823C88FA1EDC5F5ADB6614DB /* P2PivotJoint.ipp in Headers */,
 				5505A8E38035B1D371075259 /* P2SliderJoint.ipp in Headers */,
+				89BA34F37752477088F48709 /* P2StepClock.ipp in Headers */,
 				F6068873FE524FD1E7806E22 /* P2WheelJoint.ipp in Headers */,
 				4A4EA271F2258D9259685F77 /* P2DistanceJoint.ipp in Headers */,
 				35EC843EE0EEF60EAE2A1258 /* P2DragJoint.ipp in Headers */,

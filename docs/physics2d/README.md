@@ -30,13 +30,20 @@ Siv3D の 2D 物理演算には `# include <Siv3D.hpp>` から使える [P2World
 
 ## 入力と固定更新を合わせる
 
-[ワールド設定](../../Siv3D/include/Siv3D/Physics2D/P2WorldSettings.hpp)は既定で 60 Hz、1 更新を 4 分割。
-`auto clock = world.makeClock();` は描画ループの外に置く。[時計](../../Siv3D/include/Siv3D/Physics2D/P2StepClock.hpp)が決める更新回数と、ソルバーの分割数は別。
+[ワールド設定](../../Siv3D/include/Siv3D/Physics2D/P2WorldSettings.hpp)は既定で [120 Hz、1 更新を 2 分割](performance.md#更新頻度とサブステップ数)。
+描画ループの外で `auto clock = world.makeClock();` を作り、各フレームで `for (auto _ : clock.advance()) { world.step(); }` と書ける。
+[時計](../../Siv3D/include/Siv3D/Physics2D/P2StepClock.hpp)はワールドの更新頻度を引き継ぎ、1 フレームの更新回数を既定で 8 回までに制限する。
+一定の 60 fps なら毎フレーム 2 回、120 fps なら 1 回。これより速い場合や描画間隔が揺れる場合には 0 回のフレームもある。
 
-1. **描画フレームの先頭**で入力を読み、`clock.advance(Scene::DeltaTime())` を 1 回呼ぶ。`count` が 0 なら単発入力を次へ持ち越す。
-2. **各更新の前**に力や目標速度を与える。動く床の目標は物理更新ごとの時刻から求める。ジャンプや力積は入力 1 回につき一度だけ反映する。
+1. **描画フレームの先頭**で入力を読む。`clock.advance()` は `Scene::DeltaTime()` を使う。半速なら `clock.advance(Scene::DeltaTime() * 0.5)`。どちらも 1 フレームにつき 1 回だけ呼ぶ。
+   補間する場合は `const auto frame = clock.advance();` として `for (auto i : frame)` で更新する。`i` は 0 から `frame.count - 1` までの `int32`。
+2. **各更新の前**に力や目標速度を与える。動く床の目標は物理更新ごとの時刻から求める。ジャンプや力積は[次の更新まで入力を保持](../../Siv3D/include/Siv3D/Physics2D.hpp)して最初の 1 回だけ反映する。
 3. **`const auto events = world.step();` の直後**に通知を使い切り、追跡中のセンサーを更新する。同じフレームの次の `step()` でも前のビューは失効する。移動や入眠を外部データに反映する場合だけ `step(moves)` を使う。
-4. **全更新の後**に描画する。補間するなら直近 2 回の姿勢を呼び出し側で保存し、`alpha` を描画にだけ使う。生成・瞬間移動時は両方を同じ姿勢に揃える。
+4. **全更新の後**に描画する。補間するなら直近 2 回の姿勢を保存し、`frame.alpha` を描画にだけ使う。生成・瞬間移動時は両方を同じ姿勢に揃える。
+
+更新頻度を変えるには、例えば `P2World world{ { .frequency = 90, .subSteps = 3 } };` とする。
+`auto clock = world.makeClock(6);` なら 90 Hz で最大 6 回、既定の 120 Hz で 8 回と同じ約 66.7 ms 分まで追い付ける。
+上限を超えて捨てた秒数は `frame.droppedTime` で確認できる。1 回に満たない端数は次のフレームへ持ち越す。
 
 | 操作 | 使い分け |
 |---|---|
@@ -65,12 +72,13 @@ Siv3D の 2D 物理演算には `# include <Siv3D.hpp>` から使える [P2World
 `events.hits()` を一巡して最大接近速度を集める。単に通知を 1 件ずつ関数に渡すなら `events.forEachHit(f)` も使える。
 
 ```cpp
-P2World world;
+const P2WorldSettings settings{};
+P2World world{ settings };
 const auto floor = world.createStaticRect(RectF{ 0, 300, 800, 20 });
 const auto cart = world.createDynamicCircle({ 350, 100 }, 20, { .events = P2Event::Hit })
     .addCircle({ 100, 0 }, 20, { .events = P2Event::Hit });
 HashTable<P2BodyIDPair, double> speeds;
-for (int32 i = 0; i < 60; ++i)
+for (int32 i = 0; i < settings.frequency; ++i) // 1 秒間
 {
     speeds.clear();
     const auto events = world.step();

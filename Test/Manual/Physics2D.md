@@ -45,7 +45,8 @@ shapes and drawing coordinates share the same scale without a camera transform.
 8. Drop a hammer and a ball. Hold **W** near them to lift them in a circular
    updraft. Move the cursor away or release **W** to let them fall. Hold
    **A** to attract objects and tap **E** between two objects to push them apart.
-9. Repeat with `frequency = 120` and `.workerCount = 4` in the world settings.
+9. Repeat with `.frequency = 60, .subSteps = 4, .workerCount = 4` before
+   `.hitEventThreshold` in the world settings.
 
 ## Expected results
 
@@ -122,8 +123,8 @@ void Main()
     bool requestDrop = false;
     bool requestJump = false;
     int32 landings = 0;
-    constexpr int32 frequency = 60;
-    P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1, .hitEventThreshold = 200 } };
+    constexpr P2WorldSettings settings{ .hitEventThreshold = 200 };
+    P2World world{ settings };
     auto clock = world.makeClock();
     auto upper = world.createKinematicRect(RectF{ 250, 390, 300, 20 });
     auto lower = world.createStaticRoundRect(RoundRect{ 100, 550, 600, 20, 6 })
@@ -268,12 +269,11 @@ void Main()
             }
         }
 
-        const auto frame = clock.advance(dt);
-        for (int32 i = 0; i < frame.count; ++i)
+        for (auto _ : clock.advance(dt))
         {
             if (moving)
             {
-                phase += (1.5 / frequency);
+                phase += (1.5 / settings.frequency);
                 const double offset = Math::Sin(phase);
                 upper.setTargetTransform({ 400 + 65 * offset, 400 + 24 * offset }, 0);
             }
