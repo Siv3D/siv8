@@ -85,6 +85,25 @@ namespace s3d
 		}
 
 		[[nodiscard]]
+		double HitNormalImpulse(const b2ContactId id) noexcept
+		{
+			// Box2D permits an expired contact ID even in a hit event. Keep the speed and position.
+			if (not b2Contact_IsValid(id))
+			{
+				return 0.0;
+			}
+
+			// The hit position represents the fastest point. The impulse covers the whole manifold.
+			const auto data = b2Contact_GetData(id);
+			double total = 0.0;
+			for (int32 i = 0; i < data.manifold.pointCount; ++i)
+			{
+				total += data.manifold.points[i].totalNormalImpulse;
+			}
+			return total;
+		}
+
+		[[nodiscard]]
 		P2Contact MakeContact(const P2WorldDetail& world, const b2ContactData& data, const P2FilterContext& pair)
 		{
 			const b2Manifold& m = data.manifold;
@@ -203,7 +222,7 @@ namespace s3d
 			return P2HitEvent{
 				{ MakePair(*this, event.shapeIdA, event.shapeIdB), { event.normal.x, event.normal.y } },
 				P2EventCodec::Store(epoch, event.contactId),
-				{ event.point.x, event.point.y }, event.approachSpeed };
+				{ event.point.x, event.point.y }, event.approachSpeed, HitNormalImpulse(event.contactId) };
 		});
 
 		if (moves)

@@ -1,20 +1,15 @@
 # v0.6 公式サンプルから見た Physics2D の使い勝手
 
-**siv8 向けの設計レビュー。「要補完」「不足」の改善案は未採用。**
+**siv8 向けの設計レビュー。「不足」の改善案は未採用。**
 [チュートリアル第 69 章](https://siv3d.github.io/ja-jp/tutorial4/physics2d/)、
 [物理演算サンプル集](https://siv3d.github.io/ja-jp/samples/physics2d/)のリンク先を含む全項目と、
 [ゲーム集](https://siv3d.github.io/ja-jp/samples/games/)の物理演算使用例を、[現在の公開ヘッダ](../README.md#公開ヘッダ)と照合した。
 対象は物理演算を使う部分。周辺の描画・入力・アセット API を含むプログラム全体の移植は別途必要になる。
 
-## 優先順位
-
-1. **更新ごとに加わった力積を調べる。** 休眠中に保持された力積を繰り返し数えず、入眠した更新の力積を取りこぼさない取得方法と費用を検討する。
-2. **部品ごとの反発閾値を検討する。** ピンボールのバンパーだけに効かせたい設定を、ワールド全体に広げずに実現できるかを調べる。
-
 ## チュートリアル
 
 番号は[第 69 章のソース](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/tutorial4/physics2d.md)に対応する。
-「維持」は呼び出し名が変わっても同じ操作を簡潔に書けるもの、「要補完」は手順が増えるもの、「不足」は直接対応する操作がないもの。
+「維持」は同じ用途の処理を簡潔に書けるもの、「不足」は直接対応する操作がないもの。
 
 | 節 | 判定 | 呼び出し側での差と対処 |
 |---|---|---|
@@ -48,7 +43,7 @@
 | 6 Text to P2Body | 維持 | 片面の単一線分は `P2Chain::OneSided` に頂点 2 個を渡す。`createDynamicMultiPolygon(pos, glyph)` で文字の原点を保てる。 |
 | 7 力による物体の移動 | 維持 | `setFixedRotation` は既存の X・Y ロックを保つ。生成時は `P2BodyDef::lockRotation` も使える。 |
 | 8 衝突の検出 | 維持 | `for (const auto& [a, b] : world.getContactBodyPairs())` で、接触中の 2 物体の ID を 1 組ずつ取得できる。 |
-| 9 衝撃の検出 | 要補完 | 特定の物体の接触点に限定して力積を取得できる。休眠中に残った値を毎回加算しない仕組みが必要。 |
+| [9 衝撃の検出](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/physics2d.md#L921-L948) | 維持 | 対象部品で `P2Event::Hit` を有効にし、`world.step().hits()` で `hit.totalNormalImpulse` をダメージに、`hit.point` を表示位置に使う。速度閾値と換算係数は調整する。 |
 | [10 見下ろし型シューティング](https://github.com/Siv3D/Siv3D-Samples/blob/main/Samples/TopDownShooterP2/Main.cpp#L112-L118) | 維持 | 初速を設定して配列へ直接追加し、`back().id()` を登録する。ムーブ元の ID は空になる。敵の位置変更には `setPos(x, y)` が使える。 |
 | [11 破壊ゲーム](https://github.com/Reputeless/games/blob/main/games/005/B.md#L119-L157) | 維持 | 初速を設定して配列に追加し、`body.draw().drawFrame(2, color)` で描画できる。床の現在の図形は `floor.shape().getQuad()` で取得する。 |
 | 12 プラットフォーマー | 維持 | 床の線分は `floor.shape().getLine()` で取り出せる。通過床の応答判定には `setContactRule`、接地判定には `getContacts` を使える。 |
@@ -66,7 +61,9 @@
   センサーの検出結果は `getOverlaps(dst)` で別に取得する。
   [正の隙間が残る接触](../box2d-behavior.md#接触と空間検索)もある。足元の支持判定では `getContacts(dst)` の
   `contact.normalFrom(player.id())` で下向きの法線を選び、接触点の分離距離や相対速度も確認する。
-- **衝撃**　[旧リスナーの力積](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)と `hits()` の接近速度は次元が違う。
+- **衝撃**　[旧リスナー](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)は物体対の接触点ごとに力積を累積した。
+  [Hit](box2d-3.md#接触センサー検索の選び分け) は速度閾値を超えた子形状対ごとに全接触点の総法線力積を記録する。旧例の除数 4 をそのまま移植しない。
+  物体対ごとに 1 回だけ処理したい場合は、その更新の通知を物体 ID の順序を揃えてまとめる。音量には最大接近速度、ダメージには力積の和などを使える。
   [接触点の力積](../../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)には前の更新の結果が残ることもある。
   同梱版の既定設定（60 Hz、4 サブステップ）で静的な床の上に一辺 100 cm、質量 1 kg の箱を置くと、
   30 回目の更新で `fellAsleep` が届いた。接触点の `totalNormalImpulse` の和はその回も続く 2 回も 16.33 kg·cm/s だった。

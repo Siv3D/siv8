@@ -218,13 +218,15 @@ while (System::Update())
   シーンの切り替えで世界ごと破棄された場合に備え、`forEach` の呼び出し単位で実体を保持する。
   `span` やイベントごとには所有権を持たせないため、範囲 for では利用側で世界の寿命を保つ。
 - Contact と Hit は既定で無効。`P2Event::Contact | P2Event::Hit` で併用できる。
-  動的・運動学的物体側で有効にする。片側の有効化で成立するため、自分が無効でも相手側の指定で届く。
+  静的な床を含めて片側の部品で有効にすれば届く。通知が必要な衝突を絞り込める側で有効にする。
   センサーと訪問者は両方の `enableSensorEvents` が必要。通常部品は既定で参加し、装飾物などは対象外にできる。
   通知の参加設定は形状生成時に決め、購読の開始・終了は確定済みのイベントを読む側で選ぶ。
   センサー同士は方向別の 2 件。センサーは双方向の category / mask を設定し、正の group による強制許可や
   ジョイントによる除外に頼らない。[通常と連続で判定が異なる](../box2d-behavior.md#編集と破棄の順序)ため、共通の除外条件には両経路で働くフィルターを使う。
 - [Hit](https://github.com/erincatto/box2d/blob/v3.2.0/src/solver.c#L1758-L1829) は閾値を超える接近速度と正の総法線力積を満たす最速の点を、接触ごとに最大 1 件報告する。
   予測接触で分離距離が正の場合があり、点は更新後の推定位置。固体の連続衝突の通知は次の更新に遅れ得る。
+  [通知回収](../../../Siv3D/src/Siv3D/Physics2D/P2Events.cpp)では該当する形状対の全接触点の `totalNormalImpulse` を合計する。箱の面が床に当たると 2 点に力積が分散するため。
+  物体の破棄が可能な通知処理より先に値を確定する。Box2D が[接触 ID の失効を許容](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/types.h#L1138-L1164)するため、失効時も速度と位置を残す。
 - 移動と入眠は件数が多い。`world.step(moves)` で呼び出し側の配列を指定したときだけ `b2World_GetBodyEvents` から変換する。
   変更のあった物体だけを外部の姿勢表に反映し、直接の姿勢変更は別途同期する。描画だけのアプリに全件コピーを課さない。
 
@@ -233,6 +235,7 @@ while (System::Update())
 | 知りたいこと | 経路 | 注意点 |
 |---|---|---|
 | 今回何が変わったか | `step()` のイベント | Begin に接触面は含まれない。End は物体破棄やフィルター変更でも発生 |
+| 今回の衝撃の強さ | `step().hits()` の `approachSpeed` と `totalNormalImpulse` | [接近速度で通知を選別](../README.md#衝撃通知の力積)。低速の押し合いや静止中の荷重の測定には使えない |
 | 固体同士が接触中か | `player.isTouching(ground)`、`feet.isTouching()` | センサーや衝突応答を拒否した対は含まない。予測接触や休眠中の接触は含む |
 | ある物体や部品に接触中の相手 | `ground.getContactBodyIDs(dst)`、`belt.getContactBodyIDs()` | 複数の子形状が接触しても同じ物体は 1 件。通知の設定は不要 |
 | ワールド全体で接触中の物体対 | `world.getContactBodyPairs(dst)`、`world.getContactBodyPairs()` | 固体の物体対ごとに 1 件。生成番号の小さい側が `a`。通知の設定は不要 |

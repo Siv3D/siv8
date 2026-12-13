@@ -29,17 +29,26 @@ namespace s3d
 		P2ContactID contactID;
 	};
 
-	/// @brief 衝撃の通知。1 回の物理更新で接触ごとに最大 1 件
+	/// @brief 衝撃の通知。1 回の物理更新で子形状の対ごとに最大 1 件
+	/// @remark 複数の部品や分割された形状が同時に衝突すると、同じ物体対でも複数の通知が届くことがあります。
+	/// @see P2Event::Hit, P2WorldSettings::hitEventThreshold
 	struct P2HitEvent : P2ContactPair
 	{
 		/// @brief 接触の ID
 		P2ContactID contactID;
 
-		/// @brief 衝撃位置の推定値（世界座標、cm）
+		/// @brief 法線方向に力積が発生した接触点のうち、接近速度が最大の点の推定位置（世界座標、cm）
 		Vec2 point{ 0, 0 };
 
-		/// @brief 衝突前の接近速度（cm/s）
+		/// @brief `point` での衝突前の法線方向の接近速度（cm/s）
+		/// @remark 例えば `Math::Saturate(hit.approachSpeed / 800.0)` を衝突音の音量に使えます。
 		double approachSpeed = 0.0;
+
+		/// @brief 今回の物理更新でこの形状対の全接触点に加わった法線方向の総力積（kg·cm/s）
+		/// @remark 全サブステップと反発を含みます。質量や跳ね返りを考慮したダメージ計算に使えます。
+		/// 通知の記録時に接触がすでに失効していた場合は 0 です。
+		/// @see P2ContactPoint::totalNormalImpulse
+		double totalNormalImpulse = 0.0;
 	};
 
 	/// @brief センサーが形状の検出を開始または終了したことを示す通知
@@ -91,6 +100,7 @@ namespace s3d
 
 		/// @brief 衝撃の通知を返します。
 		/// @return 接近速度が閾値を超え、法線方向に力積が発生した衝撃
+		/// @remark 少なくとも片側の部品に `{ .events = P2Event::Hit }` を指定します。力積の大きさにかかわらず、接近速度が閾値以下の接触は含みません。
 		[[nodiscard]]
 		std::span<const P2HitEvent> hits() const noexcept;
 

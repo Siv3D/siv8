@@ -19,6 +19,7 @@ shapes and drawing coordinates share the same scale without a camera transform.
    left-click inside the hole. Press **K** above the right end of the lower
    platform to drop a hammer. Note the selected part ID, then right-click to
    clear all three kinds of objects and left-click to drop a new ball.
+   Compare the rings from a ball and a hammer dropped from the same height.
 4. Toggle upper platform motion with **M**. Let a ball settle on the lower
    platform, then toggle its conveyor with **C**. **T** moves the lower
    platform instantly between two heights.
@@ -35,7 +36,9 @@ shapes and drawing coordinates share the same scale without a camera transform.
 
 - The player's outline turns aquamarine on contact with the upper platform and
   stays that color during sleep. **Down** lets it fall through that platform
-  and restores the gold outline. Strong impacts briefly draw an expanding ring.
+  and restores the gold outline. Impacts above 200 cm/s briefly draw a ring.
+  A larger normal impulse produces a wider ring, up to a fixed maximum.
+  Resting objects produce no further rings.
 - The belt count rises from zero to one when the player lands below. Each body
   touching the belt counts once, even if several parts touch it. A ball touching
   only the ramp leaves the count unchanged.
@@ -85,7 +88,7 @@ void Main()
     bool dropping = false;
     bool requestDrop = false;
     constexpr int32 frequency = 60;
-    P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1 } };
+    P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1, .hitEventThreshold = 200 } };
     auto clock = world.makeClock();
     auto upper = world.createKinematicRect(RectF{ 250, 390, 300, 20 });
     auto lower = world.createStaticRoundRect(RoundRect{ 100, 550, 600, 20, 6 })
@@ -129,6 +132,7 @@ void Main()
     struct Impact
     {
         Vec2 point;
+        double strength;
         double age = 0;
     };
     Array<Impact> impacts;
@@ -235,7 +239,7 @@ void Main()
 
             world.step().forEachHit([&](const P2HitEvent& hit)
             {
-                if (hit.approachSpeed > 200) { impacts << Impact{ hit.point }; }
+                impacts << Impact{ hit.point, Math::Saturate(hit.totalNormalImpulse / 200.0) };
             });
             objects.erase_all_if([](const P2Body& body) { return (body.getPos().y > 690); });
         }
@@ -271,7 +275,9 @@ void Main()
         }
         for (const auto& hit : impacts)
         {
-            Circle{ hit.point, (6 + 100 * hit.age) }.drawFrame(2, ColorF{ 1.0, 1.0 - hit.age * 4 });
+            const double t = (hit.age / 0.25);
+            const double radius = (6 + (12 + 40 * hit.strength) * t);
+            Circle{ hit.point, radius }.drawFrame(2, ColorF{ 1.0, 1.0 - t });
         }
 
         world.overlapShape(probe, overlaps, preview);

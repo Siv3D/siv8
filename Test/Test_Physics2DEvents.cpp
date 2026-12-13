@@ -80,11 +80,60 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 	P2World other;
 	CHECK_FALSE(other.getContact(begin.contactID));
 	CHECK_FALSE(world.getContact({}));
-	ball.reset();
-	CHECK_FALSE(world.getContact(begin.contactID));
+	events.forEachHit([&](const P2HitEvent& hit)
+	{
+		ball.reset();
+		CHECK_FALSE(world.getContact(hit.contactID));
+		CHECK(hit.totalNormalImpulse == contact->points[0].totalNormalImpulse);
+	});
 	CHECK(Format(begin.contactID) == label);
 	obstacle.getContacts(contacts);
 	CHECK(contacts.isEmpty());
+}
+
+TEST_CASE("Physics2DEvents.hit_sums_both_points_across_substeps_and_restitution")
+{
+	for (const int32 subSteps : { 1, 4, 8 })
+	{
+		CAPTURE(subSteps);
+		P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .subSteps = subSteps } };
+		const auto floor = world.createStaticRect(RectF{ -300, 0, 600, 20 }, { .events = P2Event::Hit });
+		const auto box = world.createDynamicRect({ 0, -50 }, 100,
+			{ .density = 4, .surface = { .friction = 0, .restitution = 0.5 } }).setVelocity({ 0, 400 });
+		const auto hits = world.step().hits();
+		REQUIRE(hits.size() == 1);
+		const auto& hit = hits.front();
+		REQUIRE(hit.isPair(box.id(), floor.id()));
+		const auto contact = world.getContact(hit.contactID);
+		REQUIRE(contact);
+		REQUIRE(contact->pointCount == 2);
+		const auto& [a, b] = contact->points;
+		REQUIRE(a.totalNormalImpulse > 0);
+		REQUIRE(b.totalNormalImpulse > 0);
+		CHECK(hit.totalNormalImpulse == Test::Approx(a.totalNormalImpulse + b.totalNormalImpulse));
+		CHECK(box.getVelocity().y < 0);
+		CHECK(hit.totalNormalImpulse == Test::Approx(box.getMass() * (400 - box.getVelocity().y)));
+	}
+}
+
+TEST_CASE("Physics2DEvents.compound_hits_keep_separate_impulses")
+{
+	P2World world{ P2WorldSettings{ .gravity = { 0, 0 }, .hitEventThreshold = 50 } };
+	const auto floor = world.createStaticRect(RectF{ -300, 0, 600, 20 }, { .events = P2Event::Hit });
+	const auto cart = world.createDynamicCircle({ -100, -50 }, 50, { .density = 4 })
+		.addCircle({ 200, 0 }, 50, { .density = 4 }).setVelocity({ 0, 80 });
+	const auto hits = world.step().hits();
+	REQUIRE(hits.size() == 2);
+	CHECK(hits[0].contactID != hits[1].contactID);
+	double total = 0.0;
+	for (const auto& hit : hits)
+	{
+		CHECK(hit.isPair(cart.id(), floor.id()));
+		CHECK(hit.approachSpeed == Test::Approx(80.0));
+		CHECK(hit.totalNormalImpulse > 0);
+		total += hit.totalNormalImpulse;
+	}
+	CHECK(total == Test::Approx(cart.getMass() * (80 - cart.getVelocity().y)));
 }
 
 TEST_CASE("Physics2DEvents.default_hit_and_restitution_thresholds_in_cm_per_second")
@@ -280,18 +329,20 @@ TEST_CASE("Physics2DEvents.drop_through_sleeping_contact")
 		const auto upper = world.createStaticRect(RectF{ 250, 390, 300, 20 });
 		const auto lower = world.createStaticRect(RectF{ 250, 590, 300, 20 });
 		auto player = world.createBody({ .type = P2Dynamic, .pos = { 400, 200 }, .useContactRule = true },
-			Circle{ 0, 0, 18 }, { .events = P2Event::Contact });
+			Circle{ 0, 0, 18 }, { .events = P2Event::Contact | P2Event::Hit });
 		bool drop = false;
 		world.setContactRule([&drop, floor = upper.id(), actor = player.id()](const P2ContactContext& c) noexcept
 		{
 			return !(drop && c.isPair(floor, actor));
 		});
 
+		size_t hitCount = 0;
 		for (int32 i = 0; i < 180; ++i)
 		{
-			world.step();
+			hitCount += world.step().hits().size();
 		}
 		REQUIRE_FALSE(player.isAwake());
+		CHECK(hitCount == 1);
 		REQUIRE(player.getPos().y < 400);
 
 		drop = true;
@@ -380,7 +431,7 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 	{
 		using Pair = std::tuple<int32, ShapeKey, ShapeKey>;
 		Array<Pair> contactBegins, contactEnds, sensorBegins, sensorEnds;
-		Array<std::tuple<int32, ShapeKey, ShapeKey, Vec2, Vec2, double>> hits;
+		Array<std::tuple<int32, ShapeKey, ShapeKey, Vec2, Vec2, double, double>> hits;
 		Array<std::tuple<int32, uint64, Vec2, double>> moves;
 		Array<std::pair<int32, uint64>> sleeps;
 		Array<uint64> stateHashes;
@@ -436,7 +487,7 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 			}
 			for (const auto& e : events.hits())
 			{
-				trace.hits.emplace_back(step, key(e.a), key(e.b), e.point, e.normal, e.approachSpeed);
+				trace.hits.emplace_back(step, key(e.a), key(e.b), e.point, e.normal, e.approachSpeed, e.totalNormalImpulse);
 			}
 			for (const auto& move : moves)
 			{
