@@ -109,6 +109,7 @@
 		940898F6F8B041319D4E83B1 /* Test_TextureMipmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9AA22171C46646819724F84E /* Test_TextureMipmap.cpp */; };
 		F797200852004707ABAC76F9 /* Test_TextureFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */; };
 		9866E15B8ACCAAB46715EE65 /* Test_RenderTextureOps.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */; };
+		8762279CB5EB4836AD53DB00 /* Test_GlowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */; };
 		4CC7DDCAC64C4DA08CCD53D0 /* Test_ScopedRenderTarget2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */; };
 		A8E49238CD5345518467DED4 /* Test_MetalResourceLifetime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F86493DA86254E76B0674624 /* Test_MetalResourceLifetime.cpp */; };
 		AC39F10246D748B290BDF001 /* Weave.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AC39F10246D748B290BDF002 /* Weave.hpp */; };
@@ -3159,6 +3160,7 @@
 		F9B7D9EC2D8C71ED002ABACE /* DynamicTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */; };
 		62CDD03D73C8430B93C25E1C /* RenderTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6BF181CCAB1545EE86787899 /* RenderTexture.hpp */; };
 		FFAC07C6388D56696B688F1D /* RenderTextureOps.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */; };
+		33762A60D33A40EB83DE2376 /* GlowLayer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */; };
 		36498A5009C44998B6B0BE12 /* MSRenderTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = EB8A45C297F149A093771D4E /* MSRenderTexture.hpp */; };
 		5C8B96A3927241F588D8E19E /* ColorRenderTarget.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E2D3C348EEB24D6CB8468CE2 /* ColorRenderTarget.hpp */; };
 		135E8897E5F7441D819D2797 /* TextureClipping.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6187551EFA664002A66C4C48 /* TextureClipping.hpp */; };
@@ -3169,6 +3171,7 @@
 		F9B7D9F32D8C722A002ABACE /* SivDynamicTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9B7D9F12D8C722A002ABACE /* SivDynamicTexture.cpp */; };
 		73AC8946A3FD4939B964ADD8 /* SivRenderTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3FAC2151B3184E1889C6968A /* SivRenderTexture.cpp */; };
 		62080568B63567A772068E29 /* SivRenderTextureOps.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E174AA1F2717B79785B281E /* SivRenderTextureOps.cpp */; };
+		DDC2E8314F504D65BBAC3FE4 /* SivGlowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BAD0C9A558774B36B74201D1 /* SivGlowLayer2D.cpp */; };
 		827745B4FE97506EEFD6F7DD /* TextureProcessing.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FC917DDDE827453A3426D1DE /* TextureProcessing.hpp */; };
 		6506891B26B14C69BD2AE04B /* SivMSRenderTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5DD2240FEB104F928E86AEF1 /* SivMSRenderTexture.cpp */; };
 		70078D1BBC5B461490B71E40 /* SivColorRenderTarget.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4DADF17DE005425AABD13457 /* SivColorRenderTarget.cpp */; };
@@ -3845,6 +3848,7 @@
 		9AA22171C46646819724F84E /* Test_TextureMipmap.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureMipmap.cpp; sourceTree = "<group>"; };
 		08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureFormat.cpp; sourceTree = "<group>"; };
 		36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RenderTextureOps.cpp; sourceTree = "<group>"; };
+		751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_GlowLayer2D.cpp; sourceTree = "<group>"; };
 		7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedRenderTarget2D.cpp; sourceTree = "<group>"; };
 		AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MetalShader.cpp; sourceTree = "<group>"; };
 		AC39F10246D748B290BDF002 /* Weave.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Weave.hpp; sourceTree = "<group>"; };
@@ -7009,6 +7013,7 @@
 		F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DynamicTexture.hpp; sourceTree = "<group>"; };
 		6BF181CCAB1545EE86787899 /* RenderTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderTexture.hpp; sourceTree = "<group>"; };
 		7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderTextureOps.hpp; sourceTree = "<group>"; };
+		CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlowLayer2D.hpp; sourceTree = "<group>"; };
 		EB8A45C297F149A093771D4E /* MSRenderTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MSRenderTexture.hpp; sourceTree = "<group>"; };
 		E2D3C348EEB24D6CB8468CE2 /* ColorRenderTarget.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ColorRenderTarget.hpp; sourceTree = "<group>"; };
 		6187551EFA664002A66C4C48 /* TextureClipping.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextureClipping.hpp; sourceTree = "<group>"; };
@@ -7019,6 +7024,7 @@
 		F9B7D9F12D8C722A002ABACE /* SivDynamicTexture.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivDynamicTexture.cpp; sourceTree = "<group>"; };
 		3FAC2151B3184E1889C6968A /* SivRenderTexture.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivRenderTexture.cpp; sourceTree = "<group>"; };
 		8E174AA1F2717B79785B281E /* SivRenderTextureOps.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivRenderTextureOps.cpp; sourceTree = "<group>"; };
+		BAD0C9A558774B36B74201D1 /* SivGlowLayer2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGlowLayer2D.cpp; sourceTree = "<group>"; };
 		FC917DDDE827453A3426D1DE /* TextureProcessing.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextureProcessing.hpp; sourceTree = "<group>"; };
 		5DD2240FEB104F928E86AEF1 /* SivMSRenderTexture.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivMSRenderTexture.cpp; sourceTree = "<group>"; };
 		4DADF17DE005425AABD13457 /* SivColorRenderTarget.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivColorRenderTarget.cpp; sourceTree = "<group>"; };
@@ -7905,6 +7911,7 @@
 				9AA22171C46646819724F84E /* Test_TextureMipmap.cpp */,
 				08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */,
 				36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */,
+				751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */,
 				7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */,
 				F86493DA86254E76B0674624 /* Test_MetalResourceLifetime.cpp */,
 				AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */,
@@ -8818,6 +8825,7 @@
 				F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */,
 				6BF181CCAB1545EE86787899 /* RenderTexture.hpp */,
 				7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */,
+				CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */,
 				EB8A45C297F149A093771D4E /* MSRenderTexture.hpp */,
 				E2D3C348EEB24D6CB8468CE2 /* ColorRenderTarget.hpp */,
 				F9E794282C12B861002615BA /* Easing.hpp */,
@@ -9773,6 +9781,7 @@
 				F9B7D9F22D8C722A002ABACE /* DynamicTexture */,
 				3F4FF86610F34B3BBB6AD875 /* RenderTexture */,
 				F31BD438F3EC186A56A27518 /* RenderTextureOps */,
+				04DA554014B54813BA760E83 /* GlowLayer2D */,
 				28946E57451644B69B157F38 /* MSRenderTexture */,
 				2C933A33D656499290BFC265 /* ColorRenderTarget */,
 				F9DD963F2F0965C60026DFA5 /* Effect */,
@@ -14936,6 +14945,14 @@
 			path = RenderTextureOps;
 			sourceTree = "<group>";
 		};
+		04DA554014B54813BA760E83 /* GlowLayer2D */ = {
+			isa = PBXGroup;
+			children = (
+				BAD0C9A558774B36B74201D1 /* SivGlowLayer2D.cpp */,
+			);
+			path = GlowLayer2D;
+			sourceTree = "<group>";
+		};
 		28946E57451644B69B157F38 /* MSRenderTexture */ = {
 			isa = PBXGroup;
 			children = (
@@ -18009,6 +18026,7 @@
 				62CDD03D73C8430B93C25E1C /* RenderTexture.hpp in Headers */,
 				827745B4FE97506EEFD6F7DD /* TextureProcessing.hpp in Headers */,
 				FFAC07C6388D56696B688F1D /* RenderTextureOps.hpp in Headers */,
+				33762A60D33A40EB83DE2376 /* GlowLayer2D.hpp in Headers */,
 				36498A5009C44998B6B0BE12 /* MSRenderTexture.hpp in Headers */,
 				5C8B96A3927241F588D8E19E /* ColorRenderTarget.hpp in Headers */,
 				F9E794542C197418002615BA /* ArrayRandom.ipp in Headers */,
@@ -18455,6 +18473,7 @@
 				940898F6F8B041319D4E83B1 /* Test_TextureMipmap.cpp in Sources */,
 				F797200852004707ABAC76F9 /* Test_TextureFormat.cpp in Sources */,
 				9866E15B8ACCAAB46715EE65 /* Test_RenderTextureOps.cpp in Sources */,
+				8762279CB5EB4836AD53DB00 /* Test_GlowLayer2D.cpp in Sources */,
 				4CC7DDCAC64C4DA08CCD53D0 /* Test_ScopedRenderTarget2D.cpp in Sources */,
 				A8E49238CD5345518467DED4 /* Test_MetalResourceLifetime.cpp in Sources */,
 				422B87D666EA4B6F831E31FF /* Test_MetalShader.cpp in Sources */,
@@ -18718,6 +18737,7 @@
 				F9B7D9F32D8C722A002ABACE /* SivDynamicTexture.cpp in Sources */,
 				73AC8946A3FD4939B964ADD8 /* SivRenderTexture.cpp in Sources */,
 				62080568B63567A772068E29 /* SivRenderTextureOps.cpp in Sources */,
+				DDC2E8314F504D65BBAC3FE4 /* SivGlowLayer2D.cpp in Sources */,
 				6506891B26B14C69BD2AE04B /* SivMSRenderTexture.cpp in Sources */,
 				70078D1BBC5B461490B71E40 /* SivColorRenderTarget.cpp in Sources */,
 				F9797F492FA73DB200518D26 /* svgtextelement.cpp in Sources */,

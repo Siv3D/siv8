@@ -8,6 +8,7 @@ at compile time.
 - **Resources & targets**: [DynamicTexture](dynamic-texture.md) |
   [RenderTexture, MSRenderTexture & MRT](render-texture.md) |
   [RenderTextureOps](render-texture-ops.md) |
+  [GlowLayer2D](render-texture-ops.md#glowlayer2d) |
   [Texture processing proposals](proposals/texture-processing.md) |
   [Scene config & render resolution](scene-high-resolution.md)
 - **Geometry & scopes**: [NinePatch](nine-patch.md) |

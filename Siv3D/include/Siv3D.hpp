@@ -1560,6 +1560,7 @@
 
 // 色描画先の共有ハンドル | Shared color render target
 # include <Siv3D/ColorRenderTarget.hpp>
+# include <Siv3D/GlowLayer2D.hpp>
 
 
 

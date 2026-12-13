@@ -1,6 +1,6 @@
 # Trail effect gallery
 
-Four animated effects share one glow pass. Flame and Lightning use explicit
+Four animated effects share one `GlowLayer2D`. Flame and Lightning use explicit
 points in a `Trail`. Magic Circle and Loading each rotate a single
 `TrailMotion` path into several copies. For interactive strokes, texture
 alignment and low sampling rates, use [Infinity Rally](Trail.md).
@@ -12,7 +12,7 @@ alignment and low sampling rates, use [Infinity Rally](Trail.md).
 2. Watch one five-second loading cycle. Hold **Shift** for one-fifth speed
    and follow a lightning fork from its origin to its tip.
 3. Press **Space** to pause. Toggle **G** twice to compare the same frame
-   with and without bloom. Press **Space** again to resume.
+   with and without glow. Press **Space** again to resume.
 
 ## Expected results
 
@@ -27,7 +27,7 @@ alignment and low sampling rates, use [Infinity Rally](Trail.md).
   speed, color and thickness. The outer arc reaches a full circle before
   the percentage resets.
 - Pausing freezes all four panels, including the fading bolts and progress
-  counter. Toggling bloom changes the halo while the paths stay in place.
+  counter. Toggling glow changes the halo while the paths stay in place.
 
 ## Complete Main.cpp
 
@@ -43,9 +43,7 @@ void Main()
 	const Font label{ 23, Typeface::Heavy }, number{ 18, Typeface::Medium }, percent{ 45, Typeface::Bold };
 	const ColorF orange{ U"#FF7544" }, blue{ U"#328CFF" }, violet{ U"#BF64FF" }, mint{ U"#38FFCB" };
 	const ColorF colors[]{ orange, blue, violet, mint };
-	const MSRenderTexture light{ Scene::Size() };
-	const RenderTexture glow{ Scene::Size() };
-	RenderTextureOps::Workspace work;
+	GlowLayer2D glow{ Scene::Size(), 1.0, MSAASampleCount::X4MSAA };
 
 	Trail flame;
 	Trail bolt{ 240ms };
@@ -76,21 +74,20 @@ void Main()
 	};
 
 	double t = 0;
-	bool paused = false, bloom = true;
+	bool paused = false, glowEnabled = true;
 	while (System::Update())
 	{
 		if (KeySpace.down()) { paused = !paused; }
-		if (KeyG.down()) { bloom = !bloom; }
+		if (KeyG.down()) { glowEnabled = !glowEnabled; }
 		const double dt = paused ? 0.0 : Scene::DeltaTime() * (KeyShift.pressed() ? 0.2 : 1.0);
 		t += dt;
 		const double progress = Min(Periodic::Sawtooth0_1(5, t) / 0.94, 1.0);
 
 		Scene::Rect().draw(Pattern::PolkaDot{ ColorF{ 0.5, 0.67, 1, 0.15 }, ColorF{ 0, 0 }, 32, 0.045 });
 
+		glow.render([&]
 		{
-			const ScopedRenderTarget2D target{ light };
 			const ScopedRenderStates2D add{ BlendState::Additive };
-			light.clear(ColorF{ 0, 0 });
 
 			// 01  Flame
 			Ellipse{ 400, 362, 200, 26 }.draw(orange, ColorF{ 0, 0 });
@@ -184,11 +181,8 @@ void Main()
 				}
 				Circle{ 0, 0, 142 }.drawFrame(2, mint.withAlpha(0.12)).drawArc(0, progress * Math::TwoPi, 2, 1, mint);
 			}
-		}
+		});
 
-		// Resolve once and share the blur across all four panels.
-		Graphics2D::Flush();
-		light.resolve();
 		{
 			const ScopedRenderStates2D add{ BlendState::Additive };
 			for (int i : step(4))
@@ -196,13 +190,8 @@ void Main()
 				Ellipse{ 400 + (i % 2) * 800, 225 + (i / 2) * 450, 395, 225 }
 					.draw(colors[i].withAlpha(0.16), ColorF{ 0, 0 });
 			}
-			light.draw();
-			if (bloom)
-			{
-				RenderTextureOps::DualKawaseBlur(light, glow, 11, work);
-				glow.draw(ColorF{ 1, 0.87 });
-			}
 		}
+		glow.draw(11, glowEnabled ? 0.87 : 0.0);
 
 		const ColorF grid{ U"#25314A" };
 		Line{ 800, 26, 800, 874 }.draw(1, grid);

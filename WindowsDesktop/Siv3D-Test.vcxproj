@@ -86,6 +86,7 @@
     <ClCompile Include="..\Test\Test_TextureMipmap.cpp" />
     <ClCompile Include="..\Test\Test_TextureFormat.cpp" />
     <ClCompile Include="..\Test\Test_RenderTextureOps.cpp" />
+    <ClCompile Include="..\Test\Test_GlowLayer2D.cpp" />
     <ClCompile Include="..\Test\Test_ScopedRenderTarget2D.cpp" />
     <ClCompile Include="..\Test\Test_MetalResourceLifetime.cpp" />
     <ClCompile Include="..\Test\Test_MetalShader.cpp" />

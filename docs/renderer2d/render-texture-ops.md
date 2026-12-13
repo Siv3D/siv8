@@ -42,6 +42,29 @@ their last resolved image; gallery:
   `D3D11_FORMAT_SUPPORT_SHADER_SAMPLE` on D3D11), throwing `Error` before
   writing if unsupported.
 
+## GlowLayer2D
+
+[GlowLayer2D](../../Siv3D/include/Siv3D/GlowLayer2D.hpp) captures selected
+draws into a private light image. Keeping it separate from the blur output
+allows a single callback to draw both the sharp trails and their halos in the
+[Trail gallery](../../Test/Manual/TrailEffects.md). The last blur can be reused
+across placements and intensities until the next capture or size change.
+
+- **Light accumulation.** A transparent black target can contain nonzero RGB
+  with zero alpha because the standard 2D blend preserves destination alpha.
+  Both the filter and the final additive draw use the stored RGB directly.
+  Reapplying texture alpha would erase the light. RGBA16F at both ends retains
+  additive peaks above 1 and dim halo gradients before composition.
+- **Coordinate spaces.** Round up the internal dimensions independently and
+  scale capture by the resulting per-axis ratios. Scale the nominal Kawase
+  radius by the requested resolution factor. Apply the caller's transforms
+  and clipping once at composition. The private [target scope](render-texture.md)
+  switches back to a different target, submitting queued draws before resolve.
+- **Performance checks.** Compare warmed Release frames against the equivalent
+  manual capture, blur, and additive draws with matching formats, MSAA and
+  resolution. Time cached composition separately. Compare GPU timestamps and
+  CPU submission without including readback or GPU waits in CPU timing.
+
 ## Backend execution and benchmarks
 
 - Flushes preceding 2D draws without modifying logical `Renderer2D` state or
