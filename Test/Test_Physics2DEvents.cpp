@@ -130,6 +130,7 @@ TEST_CASE("Physics2DEvents.snapshot_survives_edits_and_exceptions")
 	const auto obstacle = world.createStaticCircle(Circle{ 0, 0, 50 });
 	auto ball = world.createDynamicCircle(Circle{ 99, 0, 50 }, { .events = P2Event::Contact });
 	const auto oldID = ball.id();
+	const auto oldShape = ball.shape().id();
 	const auto events = world.step();
 	REQUIRE(events.contactBegins().size() == 1);
 	const auto oldContact = events.contactBegins().front().contactID;
@@ -143,6 +144,9 @@ TEST_CASE("Physics2DEvents.snapshot_survives_edits_and_exceptions")
 		ball = world.createDynamicCircle(Circle{ 99, 0, 50 }, { .events = P2Event::Contact });
 		CHECK(event.isPair(obstacle.id(), oldID));
 		CHECK_FALSE(world.findBody(oldID));
+		CHECK_FALSE(world.findShape(oldShape));
+		CHECK(ball.localID() > oldID.localID());
+		CHECK(ball.shape().localID() > oldShape.localID());
 	});
 	CHECK(events.contactBegins().front().contactID == oldContact);
 	CHECK(events.contactEnds().empty());
@@ -154,6 +158,7 @@ TEST_CASE("Physics2DEvents.snapshot_survives_edits_and_exceptions")
 	next.forEachContactEnd([&](const P2ContactEvent& end)
 	{
 		CHECK(end.isPair(obstacle.id(), oldID));
+		CHECK(((end.a.body == oldID) ? end.a.shape : end.b.shape) == oldShape);
 		CHECK(end.contactID == oldContact);
 	});
 	CHECK(world.step().contactEnds().empty());
@@ -197,6 +202,10 @@ TEST_CASE("Physics2DEvents.sensor_visitor_id_wrap_and_deferred_end")
 		ball.reset();
 		ball = world.createDynamicCircle(circle);
 	}
+	CHECK(ball.localID() == (original.localID() + 65'536));
+	CHECK(ball.shape().localID() == (originalShape.localID() + 65'536));
+	CHECK_FALSE(world.findBody(original));
+	CHECK_FALSE(world.findShape(originalShape));
 	Array<P2ShapeInfo> overlaps;
 	zone.shape().getOverlaps(overlaps);
 	REQUIRE(overlaps.size() == 1);
@@ -211,9 +220,11 @@ TEST_CASE("Physics2DEvents.sensor_visitor_id_wrap_and_deferred_end")
 		CHECK(begin.sensor.body == zoneID);
 		CHECK(begin.sensor.tag == 71);
 		CHECK(begin.visitor.body == ball.id());
+		CHECK(begin.visitor.shape == ball.shape().id());
 	});
 	events.forEachSensorEnd([&](const P2SensorEvent& end)
 	{
+		CHECK(end.visitor.body == original);
 		CHECK(end.visitor.shape == originalShape);
 		CHECK(end.visitor.tag == 9);
 	});
@@ -364,15 +375,14 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 {
 	// Motor brakes slow counter-rotating pairs before they reach the sensors and floor.
 	constexpr uint32 ballCount = 256;
-	using BodyKey = std::array<uint32, 2>;
-	using ShapeKey = std::array<uint64, 6>;
+	using ShapeKey = std::array<uint64, 4>;
 	struct Trace
 	{
 		using Pair = std::tuple<int32, ShapeKey, ShapeKey>;
 		Array<Pair> contactBegins, contactEnds, sensorBegins, sensorEnds;
 		Array<std::tuple<int32, ShapeKey, ShapeKey, Vec2, Vec2, double>> hits;
-		Array<std::tuple<int32, BodyKey, Vec2, double>> moves;
-		Array<std::pair<int32, BodyKey>> sleeps;
+		Array<std::tuple<int32, uint64, Vec2, double>> moves;
+		Array<std::pair<int32, uint64>> sleeps;
 		Array<uint64> stateHashes;
 		P2WorldCapacity capacity;
 	};
@@ -397,10 +407,10 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 		}
 		world.setContactRule([](const P2ContactContext& c) noexcept { return (c.a.tag != c.b.tag); });
 
-		// Keep the event order and slot generations, excluding world-specific IDs.
+		// Compare creation numbers in event order across independent worlds.
 		const auto key = [](const P2ShapeInfo& s)
 		{
-			return ShapeKey{ s.body.index, s.body.generation, s.shape.index, s.shape.generation, s.child, s.tag };
+			return ShapeKey{ s.body.localID(), s.shape.localID(), s.child, s.tag };
 		};
 		Trace trace;
 		Array<P2MoveEvent> moves;
@@ -430,7 +440,7 @@ TEST_CASE("Physics2DEvents.worker_count_preserves_events_and_sleep")
 			}
 			for (const auto& move : moves)
 			{
-				const BodyKey id{ move.body.index, move.body.generation };
+				const uint64 id = move.body.localID();
 				trace.moves.emplace_back(step, id, move.pos, move.angle);
 				if (move.fellAsleep)
 				{

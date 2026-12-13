@@ -65,6 +65,7 @@ namespace s3d
 			const Vec2 anchorA, const Vec2 anchorB, const bool collideConnected, const Vec2 axis) const
 		{
 			ensureEditable();
+			joints.checkCapacity();
 			def.bodyIdA = native(a);
 			def.bodyIdB = native(b);
 			if ((a == b) || ((b2Body_GetType(def.bodyIdA) != b2_dynamicBody)
@@ -93,7 +94,7 @@ namespace s3d
 			uint32 index;
 			try
 			{
-				index = joints.acquire();
+				index = joints.acquireUnchecked();
 			}
 			catch (...)
 			{
@@ -115,11 +116,10 @@ namespace s3d
 				}
 				first = index;
 			};
-			attachLink(slot.a, a.index);
-			attachLink(slot.b, b.index);
-			++jointCount;
+			attachLink(slot.a, P2IDAccess::Index(a));
+			attachLink(slot.b, P2IDAccess::Index(b));
 			b2Joint_WakeBodies(handleID);
-			return{ epoch, index, slot.generation };
+			return joints.id(epoch, index);
 		}
 
 		void P2WorldDetail::destroyJoint(const uint32 index, const bool removingBody) noexcept
@@ -127,7 +127,7 @@ namespace s3d
 			auto& slot = joints.data[index];
 			if (queryDepth)
 			{
-				slot.nextFree = pendingJoint;
+				slot.setNextFree(pendingJoint);
 				pendingJoint = index;
 				return;
 			}
@@ -158,24 +158,27 @@ namespace s3d
 			}
 			b2DestroyJoint(slot.handle);
 			joints.release(index);
-			--jointCount;
 			if (bodyA.dragAnchor)
 			{
-				destroy({ epoch, a, bodyA.generation });
+				destroyBody(a);
 			}
 		}
 	}
 
 	size_t P2World::numJoints() const
 	{
-		return world().jointCount;
+		return world().joints.count;
 	}
 
 	Optional<P2JointRef> P2World::findJoint(const P2JointID id) const
 	{
 		if (m_detail && m_detail->valid(id))
 		{
-			return P2JointRef{ m_detail->state, id };
+			// Construct the copy-only view directly in the result, avoiding a second shared_ptr retain/release.
+			return Optional<P2JointID>{ id }.transform([this](const P2JointID jointID)
+			{
+				return P2JointRef{ m_detail->state, jointID };
+			});
 		}
 		return none;
 	}
@@ -208,14 +211,14 @@ namespace s3d
 		const auto& w = world();
 		const auto index = w.joint(m_id).a.body;
 		const auto& body = w.bodies.data[index];
-		return (body.dragAnchor ? P2BodyID{} : P2BodyID{ w.epoch, index, body.generation });
+		return (body.dragAnchor ? P2BodyID{} : w.bodies.id(w.epoch, index));
 	}
 
 	P2BodyID P2JointRef::getBodyB() const
 	{
 		const auto& w = world();
 		const auto index = w.joint(m_id).b.body;
-		return{ w.epoch, index, w.bodies.data[index].generation };
+		return w.bodies.id(w.epoch, index);
 	}
 
 	Vec2 P2JointRef::getAnchorA() const
@@ -355,7 +358,7 @@ namespace s3d
 	{
 		if (isValid())
 		{
-			m_state->world->destroyJoint(m_id.index);
+			m_state->world->destroyJoint(detail::P2IDAccess::Index(m_id));
 		}
 		m_state.reset();
 		m_id = {};
@@ -379,15 +382,14 @@ namespace s3d
 			throw Error{ "P2World::createDragJoint(): expected positive frequency and force, and non-negative damping." };
 		}
 
-		auto support = createBody({ .type = P2Kinematic, .pos = anchor });
+		// A private anchor participates in targets but has no public number, move events or body count.
+		w.joints.checkCapacity();
+		P2Body support{ w.state, w.create({ .type = P2Kinematic, .pos = anchor }, {}, true) };
 		support.setTargetTransform(anchor, 0);
 		w.initJoint(def.base, support.id(), body.id(), anchor, anchor, false);
 		const auto id = w.addJoint(support.id(), body.id(), b2CreateMotorJoint(w.handle, &def));
 
-		// Transfer the anchor to the joint. Keep it in the target list but out of body counts and moves.
-		auto& slot = w.bodies.data[support.id().index];
-		slot.dragAnchor = true;
-		w.bodyIndices.erase(b2StoreBodyId(slot.handle));
+		// The joint now owns its anchor.
 		support.m_state.reset();
 		return P2DragJoint{ w.state, id };
 	}

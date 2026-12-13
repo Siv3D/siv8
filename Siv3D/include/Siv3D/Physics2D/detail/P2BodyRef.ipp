@@ -11,6 +11,11 @@
 
 namespace s3d
 {
+	inline uint64 P2BodyRef::localID() const noexcept
+	{
+		return m_id.localID();
+	}
+
 	inline P2BodyRef::operator bool() const noexcept
 	{
 		return isValid();

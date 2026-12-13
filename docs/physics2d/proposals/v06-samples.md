@@ -20,7 +20,7 @@
 |---|---|---|
 | 69.1–3 クラス・更新・生成 | 維持 | `makeClock()` と `step()` で端数の管理が簡潔になる。旧作の更新周波数と時間の破棄条件は明示する。 |
 | 69.4–5 削除 | 維持 | `release()` は `reset()`、配列の削除は `erase_all_if`。`if (body)` と `isValid()` は同じ判定。 |
-| 69.6–7 表示・着色・地面 | 維持 | `font(body.id())` で世代付きの [ID](../../../Siv3D/include/Siv3D/Physics2D/P2ID.hpp) を表示できる。`HSV{ Hash(body.id()) % 360 }` で色分けし、比較には ID 自体を使う。 |
+| 69.6–7 表示・着色・地面 | 維持 | `font(body.localID())` で生成番号を、`font(body.id())` でワールドを含む [ID](../../../Siv3D/include/Siv3D/Physics2D/P2ID.hpp) を表示できる。色分けには `HSV{ body.localID() * 137.5 }` を使える。 |
 | 69.8 多様な形状 | 維持 | `createDynamicTriangle(pos, triangle)` などで局所図形を位置だけ変えて使える。折れ線は `P2Chain` で片面・両面を明示する。 |
 | [69.9 図形取得](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/tutorial4/physics2d.md#L487-L664) | 維持 | `world.findShape(hit.shape)` で選んだ部品だけを `drawFrame` で囲める。長方形は回転を保つ `getQuad()`、穴や島を含む多角形は `getMultiPolygon()` で取得する。 |
 | 69.10 材質 | 維持 | [操作例](../../../Test/Manual/Physics2D.md)では衝突層と通知を共通にして `solid.withDensity(3)` や `solid.withSurface({ .restitution = 0.55 })` を渡す。旧材質と `P2Surface` は摩擦と反発の並びが逆なので、名前を指定する。 |

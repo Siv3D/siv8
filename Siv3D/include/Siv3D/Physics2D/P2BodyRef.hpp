@@ -34,7 +34,7 @@ namespace s3d
 
 	/// @brief 物体の寿命を延ばさずに操作できる参照
 	/// @remark 所有者の P2Body が物体を破棄したときや、ワールドを全消去または破棄したときに無効になります。
-	/// @remark 無効な参照からの状態取得（`id()`、`isValid()`、`bool` への変換を除く）や設定変更は Error を送出します。
+	/// @remark 無効な参照からの状態取得（`id()`、`localID()`、`isValid()`、`bool` への変換を除く）や設定変更は Error を送出します。
 	/// @remark 空間検索のコールバック中に同じワールドの状態を変更しようとすると Error を送出します。
 	/// @remark 位置は cm、速度は cm/s、角度は rad、角速度は rad/s です。入力は有限で物理演算の範囲内とします。
 	///
@@ -67,6 +67,12 @@ namespace s3d
 		/// @return 失効後も元の ID を返します。空のハンドルでは `P2BodyID{}` です。
 		[[nodiscard]]
 		P2BodyID id() const noexcept;
+
+		/// @brief ワールド内での物体の生成番号を返します。
+		/// @return `id().localID()` と同じ値。失効後も元の番号を返します。空のハンドルでは 0 です。
+		/// @remark 物体の比較や検索には `id()` を使います。
+		[[nodiscard]]
+		uint64 localID() const noexcept;
 
 		/// @brief 参照が有効かを調べます。
 		/// @return 参照先の物体がワールドに存在する場合は true

@@ -6456,6 +6456,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeDef.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ID.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRefAdd.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
@@ -6493,6 +6496,9 @@
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Slots.hpp">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2ChainData.hpp">

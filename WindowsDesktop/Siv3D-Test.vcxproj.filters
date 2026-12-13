@@ -328,6 +328,9 @@
     <ClCompile Include="..\Test\Test_Physics2DGeometry.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Physics2DID.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Physics2DShape.cpp">
       <Filter>Test</Filter>
     </ClCompile>

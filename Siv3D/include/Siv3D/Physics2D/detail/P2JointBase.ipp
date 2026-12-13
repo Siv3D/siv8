@@ -11,6 +11,11 @@
 
 namespace s3d
 {
+	inline uint64 P2JointRef::localID() const noexcept
+	{
+		return m_id.localID();
+	}
+
 	inline P2JointRef::operator bool() const noexcept
 	{
 		return isValid();

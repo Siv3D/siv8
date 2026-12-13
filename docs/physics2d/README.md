@@ -12,6 +12,17 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 `world.createDynamicCircle({ 400, 100 }, 20)` で中心 (400, 100)、半径 20 の円を作り、カメラなしで描画できる。
 密度は kg/m² のまま。長さの設定は[同梱版の初期値](../development/third-party.md#box2d)に反映している。
 
+## ID の表示と検索
+
+`body.localID()` はそのワールドで物体を作った順に増える番号。部品とジョイントはそれぞれ別に数える。
+最初のワールドで物体を 3 個作り、2 個目を削除してもう 1 個作ると、残る物体の番号は 1、3、4。
+`body.id()` を表示すると `B1:1`、`B1:3`、`B1:4` になる。部品は `S`、ジョイントは `J` で始まる。
+`world.clear()` でワールド番号が変わり、生成番号は 1 から始まる。
+
+比較や検索にはワールドを含む型付き ID を使う。例えば衝突通知の `event.a.body` から
+`event.a.body.localID()` で生成番号を表示し、`world.findBody(event.a.body)` で物体を取得できる。
+物体が消えた後も通知には元の番号が残り、検索は `none` を返す。
+
 ## 公開ヘッダ
 
 [Physics2D.hpp](../../Siv3D/include/Siv3D/Physics2D.hpp) から全体を参照できる。
@@ -28,7 +39,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 
 - [v0.6 公式サンプルの使い勝手と移植上の注意](proposals/v06-samples.md)
 - [形状別の物体生成と原点の指定](proposals/box2d-3.md#形状と材質)・[部品の追加](proposals/box2d-3.md#形状別の部品追加) / [生成とセンサーのテスト](../../Test/Test_Physics2DCreation.cpp)・[部品のテスト](../../Test/Test_Physics2DParts.cpp)
-- [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)
+- [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)・[ID のテスト](../../Test/Test_Physics2DID.cpp)
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
 - [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)
 - [移動と休眠](proposals/box2d-3.md#瞬間移動と目標追従) / [目標追従](../../Test/Test_Physics2DMotion.cpp)・[瞬間移動](../../Test/Test_Physics2DTeleport.cpp)・[材質変更](../../Test/Test_Physics2DSurface.cpp)のテスト
@@ -200,6 +211,19 @@ Box2D 単体で 1 物体に 8,192 枚の静的な正方形と別の動的円 32 
 カメラ変換と全 4,096 体の `draw()` の CPU 投入は 566 (793) µs/frame。GPU 完了や画面更新の時間は含まない。
 `Graphics2D::Flush()` だけではフレーム内の頂点・インデックスの書き込み位置が戻らない。
 反復計測では各回の外で `System::Update()` を呼び、描画を取りこぼしていないか三角形数も確認する。
+
+### ID からの検索
+
+`Physics2DBenchmark.findBody` は 4,096 / 65,536 物体の ID を固定シードで並べ替え、
+全件有効な場合と、8 個ごとに物体を作り直して旧 ID が失効した場合を測る。
+表示値は 1 周の µs。1,000 倍して物体数で割ると 1 件あたりの ns になる。
+ID の配列の読み出し、`findBody()`、結果の有無の判定と参照の解放を含む。
+物体や配列の準備とヒット数の検証は計時しない。
+
+検索では添字と生成番号を 1 レジスタに渡せるよう、型付き ID の先頭にまとめる。
+`P2BodyRef` と `P2JointRef` は所有ハンドルの基底でもある。基底だけをムーブして所有者の状態を奪えないよう、
+コピーだけを許可している。`Optional` に一時参照をコピーすると共有ポインタの参照カウントが余分に増減するため、
+`transform` で結果の中に直接構築する。
 
 ## Siv3D 経由の費用
 

@@ -41,7 +41,7 @@ namespace s3d
 
 	/// @brief ジョイントの寿命を延ばさずに接続先や反力を調べる参照
 	/// @remark ジョイント、接続先のいずれか、またはワールドを破棄すると失効します。
-	/// @remark 派生クラスを含め、無効な参照からの状態取得（`id()`、`isValid()`、`bool` への変換を除く）や設定変更は Error を送出します。
+	/// @remark 派生クラスを含め、無効な参照からの状態取得（`id()`、`localID()`、`isValid()`、`bool` への変換を除く）や設定変更は Error を送出します。
 	/// @remark 同じワールドの空間検索中に設定を変更しようとすると Error を送出します。
 	/// @remark モーター、ばね、制限の設定が変わると両端の物体を起こします。同じ設定を繰り返しても休眠を維持します。
 	/// @remark 長さは cm、角度は時計回りを正とする rad、力は kg·cm/s²、トルクは kg·cm²/s² です。入力は物理演算の範囲内の有限値とします。
@@ -62,6 +62,12 @@ namespace s3d
 		/// @return 失効後も元の ID を返します。空のハンドルでは `P2JointID{}` です。
 		[[nodiscard]]
 		P2JointID id() const noexcept;
+
+		/// @brief ワールド内でのジョイントの生成番号を返します。
+		/// @return `id().localID()` と同じ値。失効後も元の番号を返します。空のハンドルでは 0 です。
+		/// @remark ジョイントの比較や検索には `id()` を使います。
+		[[nodiscard]]
+		uint64 localID() const noexcept;
 
 		/// @brief 参照が有効かを調べます。
 		/// @return 参照先のジョイントがワールドに存在する場合は true

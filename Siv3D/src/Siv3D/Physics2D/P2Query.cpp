@@ -26,15 +26,14 @@ namespace s3d
 		while (pendingJoint != P2End)
 		{
 			const uint32 index = pendingJoint;
-			pendingJoint = joints.data[index].nextFree;
+			pendingJoint = joints.data[index].nextFree();
 			destroyJoint(index);
 		}
 		while (pendingDestroy != P2End)
 		{
 			const uint32 index = pendingDestroy;
-			const auto& slot = bodies.data[index];
-			pendingDestroy = slot.nextFree;
-			destroy({ epoch, index, slot.generation });
+			pendingDestroy = bodies.data[index].nextFree();
+			destroyBody(index);
 		}
 	}
 

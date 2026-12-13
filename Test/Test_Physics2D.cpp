@@ -107,9 +107,11 @@ TEST_CASE("Physics2D.moving_a_chained_owner_preserves_existing_references")
 
 	CHECK_FALSE(source);
 	CHECK(source.id() == P2BodyID{});
+	CHECK(source.localID() == 0);
 	CHECK(destination.id() == id);
 	REQUIRE(view);
 	CHECK(view.id() == id);
+	CHECK(view.localID() == destination.localID());
 	CHECK(view.getAngle() == Test::Approx(30_deg));
 	CHECK_FALSE(view.isAwake());
 	CHECK(world.numBodies() == 1);
@@ -180,24 +182,6 @@ TEST_CASE("Physics2D.array_owns_bodies")
 	CHECK(world.numBodies() == 0);
 }
 
-TEST_CASE("Physics2D.id_formatting")
-{
-	constexpr P2BodyID body{ 1, 2, 3 };
-	constexpr P2ShapeID shape{ 1, 2, 3 };
-	constexpr P2JointID joint{ 1, 2, 3 };
-	CHECK(Format(body, U" ", shape, U" ", joint) == U"B1:2:3 S1:2:3 J1:2:3");
-	CHECK(U"{}"_fmt(P2BodyID{ 18'446'744'073'709'551'615ULL, 0, 4'294'967'295U }) == U"B18446744073709551615:0:4294967295");
-
-	P2World world;
-	auto ball = world.createDynamicCircle({ 400, 100 }, 20);
-	const auto id = ball.id();
-	const String label = Format(id);
-	ball.reset();
-	ball = world.createDynamicCircle({ 400, 100 }, 20);
-	CHECK(Format(id) == label);
-	CHECK(Format(ball.id()) != label);
-}
-
 TEST_CASE("Physics2D.world_move_clear_and_early_destruction")
 {
 	P2Body retained;
@@ -207,12 +191,17 @@ TEST_CASE("Physics2D.world_move_clear_and_early_destruction")
 		auto old = second.createDynamicRect(RectF{ 0, 0, 100, 100 });
 		auto body = first.createStaticRect(RectF{ 100, 200, 400, 600 });
 		const auto id = body.id();
+		const auto shapeID = body.shape().id();
+		CHECK(old.localID() == id.localID());
+		CHECK(old.id().worldID() != id.worldID());
 		CHECK_FALSE(second.findBody(id));
+		CHECK_FALSE(second.findShape(shapeID));
 		CHECK_THROWS_AS((void)body.shape(old.shape().id()), Error);
 		second = std::move(first);
 		CHECK_FALSE(old.isValid());
 		CHECK_FALSE(first.findBody(id));
 		CHECK(second.findBody(id));
+		CHECK(second.createBody({}).localID() == 2);
 		CHECK(body.getPos() == Vec2(300, 500));
 		second.setGravity({ 0, -500 });
 		second.clear();
@@ -224,6 +213,11 @@ TEST_CASE("Physics2D.world_move_clear_and_early_destruction")
 		retained = second.createDynamicCircle(Circle{ 0, 0, 50 });
 		CHECK(retained.isValid());
 		CHECK(retained.id() != id);
+		CHECK(retained.id().worldID() != id.worldID());
+		CHECK(retained.localID() == 1);
+		CHECK(retained.shape().localID() == 1);
+		CHECK_FALSE(second.findBody(id));
+		CHECK_FALSE(second.findShape(shapeID));
 	}
 	CHECK_FALSE(retained.isValid());
 	CHECK_THROWS_AS(retained.setVelocity({ 100, 0 }), Error);

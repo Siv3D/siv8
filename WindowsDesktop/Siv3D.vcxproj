@@ -327,6 +327,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Shape.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeDef.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ID.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRefAdd.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2JointBase.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2PivotJoint.ipp" />
@@ -340,6 +341,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WorldCreate.ipp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Wake.h" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Slots.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2ChainData.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2PreparedData.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3DAssembly.hpp" />

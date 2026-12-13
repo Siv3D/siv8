@@ -166,7 +166,7 @@ namespace s3d
 
 			// Finish potentially throwing reservations before acquiring or replacing a native world.
 			bodies.data.reserve(hint.m_bodies);
-			bodyIndices.reserve(hint.m_bodies);
+			bodyKeys.reserve(hint.m_bodies);
 			shapes.data.reserve(hint.m_parts);
 			shapeIndices.reserve(hint.m_children);
 			composites.reserve(hint.m_composites);
@@ -180,6 +180,10 @@ namespace s3d
 
 			const std::lock_guard lock{ WorldMutex() };
 			static uint64 nextEpoch = 1;
+			if (UINT32_MAX < nextEpoch)
+			{
+				throw Error{ "P2World: no more world IDs available." };
+			}
 			// Initialize Box2D's shared timer scale before any worker can read it.
 			(void)b2GetMilliseconds(b2GetTicks());
 			if (replacing)
@@ -194,7 +198,7 @@ namespace s3d
 			{
 				throw Error{ "P2World: could not create a Box2D world." };
 			}
-			epoch = nextEpoch++;
+			epoch = static_cast<uint32>(nextEpoch++);
 			state->world = this;
 		}
 
@@ -210,13 +214,12 @@ namespace s3d
 
 		P2BodyID P2WorldDetail::bodyID(const b2BodyId id) const noexcept
 		{
-			const auto it = bodyIndices.find(b2StoreBodyId(id));
-			if (it == bodyIndices.end())
+			const auto it = bodyKeys.find(b2StoreBodyId(id));
+			if (it == bodyKeys.end())
 			{
 				return{};
 			}
-			const uint32 index = it->second;
-			return{ epoch, index, bodies.data[index].generation };
+			return P2IDAccess::Make<P2BodyID>(epoch, it->second);
 		}
 
 		P2ShapeInfo P2WorldDetail::info(const b2ShapeId id) const noexcept
@@ -228,7 +231,7 @@ namespace s3d
 			}
 			const auto [index, child] = it->second;
 			const auto& slot = shapes.data[index];
-			return{ slot.owner, { epoch, index, slot.generation }, child, slot.tag };
+			return{ P2IDAccess::Make<P2BodyID>(epoch, slot.ownerKey), shapes.id(epoch, index), child, slot.tag };
 		}
 
 		P2BodyID P2WorldDetail::create(const P2BodyDef& body, P2Geometry&& geometry, const P2ShapeDef& shape)
@@ -237,11 +240,13 @@ namespace s3d
 			return create(body, { &part, 1 });
 		}
 
-		P2BodyID P2WorldDetail::create(const P2BodyDef& body, const std::span<const P2PartPlan> parts)
+		P2BodyID P2WorldDetail::create(const P2BodyDef& body, const std::span<const P2PartPlan> parts, const bool dragAnchor)
 		{
 			ensureEditable();
 			const auto def = MakeBodyDef(body);
-			const uint32 index = bodies.acquire();
+			bodies.checkCapacity(1, dragAnchor);
+			shapes.checkCapacity(parts.size());
+			const uint32 index = bodies.acquireUnchecked(dragAnchor);
 			auto& slot = bodies.data[index];
 			slot.handle = b2CreateBody(handle, &def);
 			if (B2_IS_NULL(slot.handle))
@@ -250,10 +255,14 @@ namespace s3d
 				throw Error{ "P2World: could not create a body." };
 			}
 
-			const P2BodyID id{ epoch, index, slot.generation };
+			const P2BodyID id = bodies.id(epoch, index);
 			try
 			{
-				bodyIndices.emplace(b2StoreBodyId(slot.handle), index);
+				slot.dragAnchor = dragAnchor;
+				if (not dragAnchor)
+				{
+					bodyKeys.emplace(b2StoreBodyId(slot.handle), P2IDAccess::Key(id));
+				}
 				slot.useContactRule = body.useContactRule;
 				for (const auto& part : parts)
 				{
@@ -270,7 +279,7 @@ namespace s3d
 			}
 			catch (...)
 			{
-				destroy(id);
+				destroyBody(index);
 				throw;
 			}
 
@@ -337,21 +346,22 @@ namespace s3d
 		P2ShapeID P2WorldDetail::addShape(const P2BodyID body, P2Geometry&& geometry, const P2ShapeDef& shape)
 		{
 			const auto bodyHandle = editable(body);
-			const auto& parent = bodies.data[body.index];
+			shapes.checkCapacity();
+			const auto& parent = bodies.data[P2IDAccess::Index(body)];
 			const bool isStatic = (b2Body_GetType(bodyHandle) == b2_staticBody);
 			return attach(body, P2PartPlan{ std::move(geometry), shape, parent.useContactRule, isStatic }, true);
 		}
 
 		P2ShapeID P2WorldDetail::attach(const P2BodyID body, const P2PartPlan& part, const bool updateMass)
 		{
-			auto& parent = bodies.data[body.index];
+			auto& parent = bodies.data[P2IDAccess::Index(body)];
 			const auto bodyHandle = parent.handle;
 			const auto& geometry = part.geometry;
 			const size_t count = geometry.numChildren();
 			auto def = part.def;
 			def.updateBodyMass = (updateMass && (count == 1));
 
-			const uint32 index = shapes.acquire();
+			const uint32 index = shapes.acquireUnchecked();
 			auto& slot = shapes.data[index];
 			b2ShapeId pending{};
 			try
@@ -420,7 +430,7 @@ namespace s3d
 			{
 				b2Body_UpdateMassFromShapes(bodyHandle);
 			}
-			slot.owner = body;
+			slot.ownerKey = P2IDAccess::Key(body);
 			slot.tag = part.tag;
 			slot.type = geometry.type();
 			slot.isSensor = def.isSensor;
@@ -435,17 +445,17 @@ namespace s3d
 			}
 			parent.last = index;
 			++parent.shapeCount;
-			return{ epoch, index, slot.generation };
+			return shapes.id(epoch, index);
 		}
 
-		void P2WorldDetail::destroy(const P2BodyID id) noexcept
+		void P2WorldDetail::destroyBody(const uint32 bodyIndex) noexcept
 		{
-			auto& slot = bodies.data[id.index];
+			auto& slot = bodies.data[bodyIndex];
 			if (queryDepth)
 			{
 				// A destructor cannot throw or mutate the tree being traversed.
-				slot.nextFree = pendingDestroy;
-				pendingDestroy = id.index;
+				slot.setNextFree(pendingDestroy);
+				pendingDestroy = bodyIndex;
 				return;
 			}
 			while (slot.firstJoint != P2End)
@@ -457,7 +467,10 @@ namespace s3d
 				removeTarget(slot);
 			}
 			b2DestroyBody(slot.handle);
-			bodyIndices.erase(b2StoreBodyId(slot.handle));
+			if (not slot.dragAnchor)
+			{
+				bodyKeys.erase(b2StoreBodyId(slot.handle));
+			}
 
 			for (uint32 index = slot.first; index != P2End;)
 			{
@@ -475,7 +488,7 @@ namespace s3d
 				}
 				index = next;
 			}
-			bodies.release(id.index);
+			bodies.release(bodyIndex);
 		}
 
 		void P2WorldDetail::releaseRetired() noexcept
@@ -580,14 +593,18 @@ namespace s3d
 
 	size_t P2World::numBodies() const
 	{
-		return world().bodyIndices.size();
+		return world().bodyKeys.size();
 	}
 
 	Optional<P2BodyRef> P2World::findBody(const P2BodyID id) const
 	{
-		if (m_detail && m_detail->valid(id) && !m_detail->bodies.data[id.index].dragAnchor)
+		if (m_detail && m_detail->valid(id) && !m_detail->bodies.data[detail::P2IDAccess::Index(id)].dragAnchor)
 		{
-			return P2BodyRef{ m_detail->state, id };
+			// Construct the copy-only view directly in the result, avoiding a second shared_ptr retain/release.
+			return Optional<P2BodyID>{ id }.transform([this](const P2BodyID bodyID)
+			{
+				return P2BodyRef{ m_detail->state, bodyID };
+			});
 		}
 		return none;
 	}

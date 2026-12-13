@@ -242,7 +242,7 @@ namespace s3d
 			draw.DrawPointFcn = DrawPoint;
 		}
 
-		if (lines && options.drawJoints && w.jointCount)
+		if (lines && options.drawJoints && w.joints.count)
 		{
 			// Box2D 3.2 uses DimGray for both slider links and contact normals. Only
 			// separate the two passes when normals need screen-space scaling.

@@ -56,7 +56,7 @@ namespace s3d
 	};
 
 	/// @brief 物体が所有する部品への参照。物体が消えると無効になります。
-	/// @remark 無効な参照からの状態取得（`id()`、`isValid()` を除く）や設定変更は Error を送出します。
+	/// @remark 無効な参照からの状態取得（`id()`、`localID()`、`isValid()` を除く）や設定変更は Error を送出します。
 	/// @remark 空間検索のコールバック中に同じワールドの状態を変更しようとすると Error を送出します。
 	///
 	/// @par 図形の取得
@@ -72,6 +72,12 @@ namespace s3d
 		/// @return 部品が失効した後も元の ID を返します。
 		[[nodiscard]]
 		P2ShapeID id() const noexcept;
+
+		/// @brief ワールド内での部品の生成番号を返します。
+		/// @return `id().localID()` と同じ値。失効後も元の番号を返します。
+		/// @remark 部品の比較や検索には `id()` を使います。
+		[[nodiscard]]
+		uint64 localID() const noexcept;
 
 		/// @brief 参照が有効かを調べます。
 		/// @return 参照先の部品がワールドに存在する場合は true

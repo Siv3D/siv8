@@ -20,7 +20,7 @@ namespace s3d
 		struct P2EventCodec
 		{
 			[[nodiscard]]
-			static P2ContactID Store(const uint64 epoch, const b2ContactId native) noexcept
+			static P2ContactID Store(const uint32 epoch, const b2ContactId native) noexcept
 			{
 				P2ContactID result;
 				result.m_world = epoch;
@@ -29,7 +29,7 @@ namespace s3d
 			}
 
 			[[nodiscard]]
-			static b2ContactId Load(const uint64 epoch, P2ContactID id) noexcept
+			static b2ContactId Load(const uint32 epoch, P2ContactID id) noexcept
 			{
 				return (id.m_world == epoch) ? b2LoadContactId(id.m_values) : b2_nullContactId;
 			}
@@ -215,7 +215,7 @@ namespace s3d
 			{
 				const auto& event = bodyEvents.moveEvents[i];
 				const auto id = bodyID(event.bodyId);
-				if (id.world == 0) // Internal drag anchor
+				if (id.worldID() == 0) // Internal drag anchor
 				{
 					continue;
 				}
@@ -258,7 +258,7 @@ namespace s3d
 		if (1 < w.children(part).size())
 		{
 			// Box2D walks the body's contact list for each shape query. Visit it just once.
-			const auto& body = w.bodies.data[part.owner.index];
+			const auto& body = w.bodies.data[detail::P2IDAccess::Index(part.ownerKey)];
 			GetContacts(w, body.handle, b2Body_GetContactCapacity(body.handle), b2Body_GetContactData, dst,
 				((body.first == body.last) ? nullptr : &m_id));
 			return;

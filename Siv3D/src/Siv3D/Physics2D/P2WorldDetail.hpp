@@ -14,6 +14,7 @@
 # include <Siv3D/HashMap.hpp>
 # include <Siv3D/Error.hpp>
 # include <cmath>
+# include "P2Slots.hpp"
 
 // Match the C library's assert configuration without changing Siv3D's inline definitions.
 # if SIV3D_BUILD(RELEASE) && !defined(NDEBUG)
@@ -32,10 +33,10 @@ namespace s3d::detail
 		P2WorldDetail* world = nullptr;
 	};
 
-	static constexpr uint32 P2End = UINT32_MAX;
-
 	struct P2BodySlot
 	{
+		using ID = P2BodyID;
+
 		b2BodyId handle{};
 		uint32 first = P2End;
 		uint32 last = P2End;
@@ -56,6 +57,8 @@ namespace s3d::detail
 
 	struct P2JointSlot
 	{
+		using ID = P2JointID;
+
 		b2JointId handle{};
 		P2JointLink a{}, b{};
 
@@ -74,8 +77,11 @@ namespace s3d::detail
 
 	struct P2ShapeSlot
 	{
+		using ID = P2ShapeID;
+
 		b2ShapeId handle{};
-		P2BodyID owner;
+		// Retain the original key for End events even after the body slot is reused.
+		uint64 ownerKey = 0;
 		uint64 tag = 0;
 		uint64 createdAt = 0;
 
@@ -100,51 +106,6 @@ namespace s3d::detail
 		std::shared_ptr<const P2ChainData> chain;
 		Array<b2ShapeId> children;
 		uint32 nextFree = P2End;
-	};
-
-	// Intrusive free list. Releasing a handle never grows a container.
-	template <class T>
-	struct P2Slots
-	{
-		struct Slot : T
-		{
-			uint32 generation = 1;
-			uint32 nextFree = P2End;
-		};
-
-		Array<Slot> data;
-		uint32 freeHead = P2End;
-
-		uint32 acquire()
-		{
-			if (freeHead == P2End)
-			{
-				data.emplace_back();
-				return static_cast<uint32>(data.size() - 1);
-			}
-
-			const uint32 index = freeHead;
-			auto& slot = data[index];
-			freeHead = slot.nextFree;
-			static_cast<T&>(slot) = T{};
-			return index;
-		}
-
-		void release(const uint32 index) noexcept
-		{
-			auto& slot = data[index];
-			slot.handle = {};
-			if (++slot.generation != 0)
-			{
-				slot.nextFree = freeHead;
-				freeHead = index;
-			}
-		}
-
-		bool contains(const uint32 index, const uint32 generation) const noexcept
-		{
-			return (index < data.size()) && (generation == data[index].generation) && B2_IS_NON_NULL(data[index].handle);
-		}
 	};
 
 	[[nodiscard]]
@@ -229,7 +190,7 @@ namespace s3d::detail
 
 		std::shared_ptr<P2WorldState> state = std::make_shared<P2WorldState>();
 		P2WorldSettings settings;
-		uint64 epoch = 0;
+		uint32 epoch = 0;
 		uint64 updates = 0;
 		b2WorldId handle{};
 		uint32 dispatchDepth = 0;
@@ -239,10 +200,10 @@ namespace s3d::detail
 
 		P2Slots<P2BodySlot> bodies;
 		P2Slots<P2JointSlot> joints;
-		size_t jointCount = 0;
 		P2Slots<P2ShapeSlot> shapes;
 		Array<P2Target> targets;
-		HashMap<uint64, uint32> bodyIndices;
+		// The full local key fits in the same map entry as an index and saves a slot read per move.
+		HashMap<uint64, uint64> bodyKeys;
 		HashMap<uint64, P2Child> shapeIndices;
 		Array<P2Composite> composites;
 		uint32 freeComposite = P2End;
@@ -261,13 +222,13 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool valid(const P2BodyID id) const noexcept
 		{
-			return ((id.world == epoch) && bodies.contains(id.index, id.generation));
+			return ((id.worldID() == epoch) && bodies.contains(id));
 		}
 
 		[[nodiscard]]
 		bool valid(const P2JointID id) const noexcept
 		{
-			return ((id.world == epoch) && joints.contains(id.index, id.generation));
+			return ((id.worldID() == epoch) && joints.contains(id));
 		}
 
 		[[nodiscard]]
@@ -277,7 +238,7 @@ namespace s3d::detail
 			{
 				throw Error{ "Physics2D: invalid joint." };
 			}
-			return joints.data[id.index];
+			return joints.data[P2IDAccess::Index(id)];
 		}
 
 		[[nodiscard]]
@@ -296,7 +257,7 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool valid(const P2ShapeID id) const noexcept
 		{
-			return ((id.world == epoch) && shapes.contains(id.index, id.generation) && !shapes.data[id.index].retired);
+			return ((id.worldID() == epoch) && shapes.contains(id) && !shapes.data[P2IDAccess::Index(id)].retired);
 		}
 
 		[[nodiscard]]
@@ -306,7 +267,7 @@ namespace s3d::detail
 			{
 				throw Error{ "Physics2D: invalid body." };
 			}
-			return bodies.data[id.index].handle;
+			return bodies.data[P2IDAccess::Index(id)].handle;
 		}
 
 		[[nodiscard]]
@@ -316,7 +277,7 @@ namespace s3d::detail
 			{
 				throw Error{ "Physics2D: invalid shape." };
 			}
-			return shapes.data[id.index];
+			return shapes.data[P2IDAccess::Index(id)];
 		}
 
 		[[nodiscard]]
@@ -345,7 +306,7 @@ namespace s3d::detail
 		b2BodyId takeControl(const P2BodyID id)
 		{
 			const auto handleID = editable(id);
-			if (auto& slot = bodies.data[id.index]; slot.targetIndex != P2End)
+			if (auto& slot = bodies.data[P2IDAccess::Index(id)]; slot.targetIndex != P2End)
 			{
 				removeTarget(slot);
 			}
@@ -368,7 +329,7 @@ namespace s3d::detail
 		P2ShapeInfo info(b2ShapeId id) const noexcept;
 
 		P2BodyID create(const P2BodyDef& body, P2Geometry&& geometry, const P2ShapeDef& shape);
-		P2BodyID create(const P2BodyDef& body, std::span<const P2PartPlan> parts);
+		P2BodyID create(const P2BodyDef& body, std::span<const P2PartPlan> parts, bool dragAnchor = false);
 		P2ShapeID addShape(P2BodyID body, P2Geometry&& geometry, const P2ShapeDef& shape);
 		P2ShapeID attach(P2BodyID body, const P2PartPlan& part, bool updateMass);
 
@@ -384,7 +345,7 @@ namespace s3d::detail
 
 		uint32 acquireComposite(const P2Geometry& geometry, size_t count);
 		void releaseShape(uint32 index) noexcept;
-		void destroy(P2BodyID id) noexcept;
+		void destroyBody(uint32 bodyIndex) noexcept;
 		void releaseRetired() noexcept;
 
 		P2StepEvents step(Array<P2MoveEvent>* moves);

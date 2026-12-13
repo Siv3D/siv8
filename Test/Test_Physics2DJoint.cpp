@@ -70,9 +70,11 @@ TEST_CASE("Physics2DJoint.chained_owners_and_references")
 		const auto moved = std::move(pivot).setCollideConnected(false).disableSpring();
 		CHECK_FALSE(pivot);
 		CHECK(pivot.id() == P2JointID{});
+		CHECK(pivot.localID() == 0);
 		joints.clear();
 		REQUIRE(view);
 		CHECK(view.id() == moved.id());
+		CHECK(view.localID() == moved.localID());
 		CHECK_FALSE(moved.isSpringEnabled());
 		CHECK_FALSE(view.getCollideConnected());
 	}
@@ -168,6 +170,9 @@ TEST_CASE("Physics2DJoint.world_lifetime_and_invalid_pairs")
 		anchor = other.createBody({});
 		retained = other.createWeldJoint(anchor, survivor, {});
 		CHECK(retained.id() != id);
+		CHECK(retained.localID() == 1);
+		CHECK(retained.id().worldID() != id.worldID());
+		CHECK_FALSE(other.findJoint(id));
 		// Both owners must outlive the world to exercise its early destruction.
 		P2World moved = std::move(other);
 	}
@@ -263,6 +268,8 @@ TEST_CASE("Physics2DJoint.drag_in_zero_gravity")
 		world.step();
 	}
 	CHECK(body.getPos().distanceFrom({ 50, 100 }) < 0.1);
+	// The hidden anchor of a drag joint does not consume a public body number.
+	CHECK(world.createBody({}).localID() == (body.localID() + 1));
 	drag.reset();
 	CHECK(world.numJoints() == 0);
 	CHECK(world.numBodies() == 1);

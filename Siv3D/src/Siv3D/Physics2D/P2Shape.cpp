@@ -74,13 +74,13 @@ namespace s3d
 			return;
 		}
 
-		const auto& body = w.bodies.data[part.owner.index];
+		const auto& body = w.bodies.data[detail::P2IDAccess::Index(part.ownerKey)];
 		if ((value == 0) && (b2Body_GetType(body.handle) == b2_dynamicBody))
 		{
 			bool hasMass = false;
 			for (uint32 i = body.first; i != detail::P2End; i = w.shapes.data[i].next)
 			{
-				if ((i != m_id.index) && (0 < b2Shape_GetDensity(w.shapes.data[i].handle)))
+				if ((i != detail::P2IDAccess::Index(m_id)) && (0 < b2Shape_GetDensity(w.shapes.data[i].handle)))
 				{
 					hasMass = true;
 					break;
@@ -145,7 +145,7 @@ namespace s3d
 				: transform{ b2Body_GetTransform(body) } {}
 
 			Pose(const P2WorldDetail& world, const P2ShapeSlot& part) noexcept
-				: Pose{ world.bodies.data[part.owner.index].handle } {}
+				: Pose{ world.bodies.data[detail::P2IDAccess::Index(part.ownerKey)].handle } {}
 
 			[[nodiscard]]
 			Vec2 position() const noexcept
@@ -461,7 +461,7 @@ namespace s3d
 		const auto& w = world();
 		const Pose pose{ w.native(m_id) };
 		const Paint paint{ thickness, color, radiusColor };
-		for (uint32 i = w.bodies.data[m_id.index].first; i != detail::P2End; i = w.shapes.data[i].next)
+		for (uint32 i = w.bodies.data[detail::P2IDAccess::Index(m_id)].first; i != detail::P2End; i = w.shapes.data[i].next)
 		{
 			const auto& part = w.shapes.data[i];
 			if (not part.isSensor)

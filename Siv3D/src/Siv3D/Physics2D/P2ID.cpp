@@ -17,11 +17,11 @@ namespace s3d
 {
 	namespace
 	{
-		void AppendID(FormatData& formatData, const char32 kind, const uint64 world, const std::initializer_list<uint32> fields)
+		void AppendID(FormatData& formatData, const char32 kind, const uint32 world, const std::initializer_list<uint64> fields)
 		{
 			formatData.string.push_back(kind);
 			Formatter(formatData, world);
-			for (const uint32 field : fields)
+			for (const uint64 field : fields)
 			{
 				formatData.string.push_back(U':');
 				Formatter(formatData, field);
@@ -31,17 +31,17 @@ namespace s3d
 
 	void Formatter(FormatData& formatData, const P2BodyID& id)
 	{
-		AppendID(formatData, U'B', id.world, { id.index, id.generation });
+		AppendID(formatData, U'B', id.worldID(), { id.localID() });
 	}
 
 	void Formatter(FormatData& formatData, const P2ShapeID& id)
 	{
-		AppendID(formatData, U'S', id.world, { id.index, id.generation });
+		AppendID(formatData, U'S', id.worldID(), { id.localID() });
 	}
 
 	void Formatter(FormatData& formatData, const P2JointID& id)
 	{
-		AppendID(formatData, U'J', id.world, { id.index, id.generation });
+		AppendID(formatData, U'J', id.worldID(), { id.localID() });
 	}
 
 	void Formatter(FormatData& formatData, const P2ContactID& id)

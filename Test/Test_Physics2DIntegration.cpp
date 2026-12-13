@@ -12,6 +12,7 @@
 # include "Siv3DTest.hpp"
 # include <chrono>
 # include <iostream>
+# include <random>
 
 // Keep the C header's inline assertions consistent with the Box2D library.
 # if SIV3D_BUILD(RELEASE) && !defined(NDEBUG)
@@ -233,6 +234,42 @@ TEST_CASE("Physics2DBenchmark.capacity", "[.benchmark]")
 	}
 	Report("load", Count, 1, times[0]);
 	Report("load(reserved)", Count, 1, times[1]);
+}
+
+TEST_CASE("Physics2DBenchmark.findBody", "[.benchmark]")
+{
+	for (const int32 count : { 4'096, 65'536 })
+	{
+		P2World world;
+		Array<P2Body> bodies;
+		bodies.reserve(count);
+		for (int32 i = 0; i < count; ++i)
+		{
+			bodies << world.createBody({});
+		}
+		auto ids = bodies.map([](const P2Body& body) { return body.id(); });
+		ids.shuffle(std::mt19937{ 12345 });
+
+		const auto lookup = [&](const char* name, const int32 expected)
+		{
+			int32 found = 0;
+			Measure(name, count, 1, [&]
+			{
+				found = 0;
+				for (const auto id : ids)
+				{
+					found += world.findBody(id).has_value();
+				}
+			}, [&] { REQUIRE(found == expected); });
+		};
+		lookup("findBody", count);
+		for (int32 i = 0; i < count; i += 8)
+		{
+			bodies[i].reset();
+			bodies[i] = world.createBody({});
+		}
+		lookup("findBody(1/8 stale)", (count - count / 8));
+	}
 }
 
 TEST_CASE("Physics2DBenchmark.step", "[.benchmark]")

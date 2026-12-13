@@ -16,7 +16,8 @@ shapes and drawing coordinates share the same scale without a camera transform.
 3. Left-click above a platform and then near the left or right edge of the window.
    Press **P** above the lower platform to drop a hollow frame. When it settles,
    left-click inside the hole. Press **K** above the right end of the lower
-   platform to drop a hammer. Right-click to clear all three kinds of objects.
+   platform to drop a hammer. Note the selected part ID, then right-click to
+   clear all three kinds of objects and left-click to drop a new ball.
 4. Toggle upper platform motion with **M**. Let a ball settle on the lower
    platform, then toggle its conveyor with **C**. **T** moves the lower
    platform instantly between two heights.
@@ -33,10 +34,13 @@ shapes and drawing coordinates share the same scale without a camera transform.
 
 - The player falls through only the upper platform and lands on the lower one,
   even after going to sleep. Strong impacts briefly draw an expanding ring.
-- A ball appears under the cursor. Its color follows its body ID as the array
-  grows or shrinks. A white outline marks the first part
+- A ball appears under the cursor. Its hue comes from `body.localID()` and stays
+  the same as the array grows or shrinks. A white outline marks the first part
   of the newest object. A dark blue radius shows the selected ball rolling.
   Balls, frames and hammers collide with one another and both platforms. They pass through the player.
+- The selected part label shows the world and the part's local number. For
+  example, `S1:7` identifies part 7 in world 1. After clearing the objects,
+  the new ball's part has a higher number in the same world.
 - The hammer's rounded head and capsule handle share a color and rotate together.
   Selecting the handle changes the displayed part ID, moves the outline off the
   head and highlights the handle's center line. One hammer adds one body to the count.
@@ -239,7 +243,7 @@ void Main()
             Line{ pivot.getAnchorA(), bob->getPos() }.draw(3.5, Palette::Skyblue);
             pivot.draw(3.25, pivot.isMotorEnabled() ? Palette::Gold : Palette::White);
         }
-        for (const auto& body : objects) { body.draw(HSV{ Hash(body.id()) % 360, 0.5, 1.0 }); }
+        for (const auto& body : objects) { body.draw(HSV{ (body.localID() * 137.5), 0.5, 1.0 }); }
         const auto part = world.findShape(selected);
         if (part)
         {

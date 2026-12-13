@@ -42,7 +42,7 @@ namespace s3d
 	{
 		auto& w = world();
 		const auto body = w.editable(m_id);
-		auto& slot = w.bodies.data[m_id.index];
+		auto& slot = w.bodies.data[detail::P2IDAccess::Index(m_id)];
 		const b2WorldTransform target{ detail::P2Vector(pos), detail::P2Rotation(angle) };
 		if (slot.targetIndex == detail::P2End)
 		{
@@ -50,7 +50,7 @@ namespace s3d
 			{
 				throw Error{ "P2Body::setTargetTransform(): expected an enabled kinematic body." };
 			}
-			w.targets.push_back({ m_id.index, target });
+			w.targets.push_back({ detail::P2IDAccess::Index(m_id), target });
 			slot.targetIndex = static_cast<uint32>(w.targets.size() - 1);
 		}
 		else
@@ -77,6 +77,6 @@ namespace s3d
 	{
 		const auto& w = world();
 		(void)w.native(m_id);
-		return (w.bodies.data[m_id.index].targetIndex != detail::P2End);
+		return (w.bodies.data[detail::P2IDAccess::Index(m_id)].targetIndex != detail::P2End);
 	}
 }

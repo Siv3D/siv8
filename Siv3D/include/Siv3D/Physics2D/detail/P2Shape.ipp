@@ -11,6 +11,11 @@
 
 namespace s3d
 {
+	inline uint64 P2Shape::localID() const noexcept
+	{
+		return m_id.localID();
+	}
+
 	inline const P2Shape& P2Shape::draw(const ColorF& color) const&
 	{
 		drawShape(0.0, color, nullptr);

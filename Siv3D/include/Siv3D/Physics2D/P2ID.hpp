@@ -20,25 +20,36 @@ namespace s3d
 	namespace detail
 	{
 		struct P2EventCodec;
+		struct P2IDAccess;
 	}
 
 	/// @brief 物体を所有せずに識別する ID。既定値は無効です。
-	/// @remark `Format(id)` は `B1:2:3` のようにワールド、インデックス、世代番号を表示します。
-	/// `body.draw(HSV{ Hash(body.id()) % 360 })` で物体を色分けできます。色は重なることがあるため、物体の比較には ID を使います。
+	/// @remark `Format(id)` は `B1:2` のようにワールド識別子と物体の生成番号を表示します。
+	/// @remark `body.draw(HSV{ body.localID() * 137.5 })` で物体を色分けできます。
 	/// @see P2World::findBody()
 	struct P2BodyID
 	{
-		/// @brief 物体を作成したワールドの識別子。`P2World::clear()` の前後で異なります。
-		uint64 world = 0;
+		/// @brief 物体を作成したワールドの識別子を返します。
+		/// @return `P2World::clear()` の前後で異なる識別子。既定値では 0 です。
+		[[nodiscard]]
+		constexpr uint32 worldID() const noexcept;
 
-		/// @brief ワールド内の物体のインデックス
-		uint32 index = 0;
+		/// @brief ワールド内での物体の生成番号を返します。
+		/// @return 物体ごとに 1 から単調増加する番号。既定値では 0 です。
+		/// @remark 番号には欠番があり得ます。`P2World::clear()` で 1 から振り直します。
+		[[nodiscard]]
+		constexpr uint64 localID() const noexcept;
 
-		/// @brief 同じインデックスを再利用した物体を区別する世代番号
-		uint32 generation = 0;
+		/// @brief 同じワールドの同じ物体を識別する ID かを調べます。
+		friend bool operator ==(const P2BodyID&, const P2BodyID&) noexcept = default;
 
-		/// @brief ワールド、インデックス、世代番号がすべて等しいかを調べます。
-		friend bool operator ==(const P2BodyID&, const P2BodyID&) = default;
+	private:
+
+		friend struct detail::P2IDAccess;
+
+		uint32 m_low = 0;
+		uint32 m_high = 0;
+		uint32 m_world = 0;
 	};
 
 	/// @brief 物体 ID を文字列に変換します。
@@ -47,46 +58,67 @@ namespace s3d
 	void Formatter(FormatData& formatData, const P2BodyID& id);
 
 	/// @brief 部品を所有せずに識別する ID。既定値は無効です。
-	/// @see P2BodyRef::shape()
+	/// @remark `Format(id)` は `S1:2` のようにワールド識別子と部品の生成番号を表示します。
+	/// @see P2World::findShape()
 	struct P2ShapeID
 	{
-		/// @brief 部品を作成したワールドの識別子。`P2World::clear()` の前後で異なります。
-		uint64 world = 0;
+		/// @brief 部品を作成したワールドの識別子を返します。
+		/// @return `P2World::clear()` の前後で異なる識別子。既定値では 0 です。
+		[[nodiscard]]
+		constexpr uint32 worldID() const noexcept;
 
-		/// @brief ワールド内の部品のインデックス
-		/// @remark 部品を取得するには `body.shape(id)` を使います。`body.shape(id.index)` は物体内の番号として扱われます。
-		uint32 index = 0;
+		/// @brief ワールド内での部品の生成番号を返します。
+		/// @return 部品ごとに 1 から単調増加する番号。既定値では 0 です。
+		/// @remark 番号には欠番があり得ます。`P2World::clear()` で 1 から振り直します。
+		[[nodiscard]]
+		constexpr uint64 localID() const noexcept;
 
-		/// @brief 同じインデックスを再利用した部品を区別する世代番号
-		uint32 generation = 0;
+		/// @brief 同じワールドの同じ部品を識別する ID かを調べます。
+		friend bool operator ==(const P2ShapeID&, const P2ShapeID&) noexcept = default;
 
-		/// @brief ワールド、インデックス、世代番号がすべて等しいかを調べます。
-		friend bool operator ==(const P2ShapeID&, const P2ShapeID&) = default;
+	private:
+
+		friend struct detail::P2IDAccess;
+
+		uint32 m_low = 0;
+		uint32 m_high = 0;
+		uint32 m_world = 0;
 	};
 
-	/// @brief 部品 ID を `S1:2:3` のようにワールド、インデックス、世代番号の順で文字列に変換します。
+	/// @brief 部品 ID を文字列に変換します。
 	/// @param formatData 文字列バッファ
 	/// @param id 部品 ID
 	void Formatter(FormatData& formatData, const P2ShapeID& id);
 
 	/// @brief ジョイントを所有せずに識別する ID。既定値は無効です。
+	/// @remark `Format(id)` は `J1:2` のようにワールド識別子とジョイントの生成番号を表示します。
 	/// @see P2World::findJoint()
 	struct P2JointID
 	{
-		/// @brief ジョイントを作成したワールドの識別子。`P2World::clear()` の前後で異なります。
-		uint64 world = 0;
+		/// @brief ジョイントを作成したワールドの識別子を返します。
+		/// @return `P2World::clear()` の前後で異なる識別子。既定値では 0 です。
+		[[nodiscard]]
+		constexpr uint32 worldID() const noexcept;
 
-		/// @brief ワールド内のジョイントのインデックス
-		uint32 index = 0;
+		/// @brief ワールド内でのジョイントの生成番号を返します。
+		/// @return ジョイントごとに 1 から単調増加する番号。既定値では 0 です。
+		/// @remark 番号には欠番があり得ます。`P2World::clear()` で 1 から振り直します。
+		[[nodiscard]]
+		constexpr uint64 localID() const noexcept;
 
-		/// @brief 同じインデックスを再利用したジョイントを区別する世代番号
-		uint32 generation = 0;
+		/// @brief 同じワールドの同じジョイントを識別する ID かを調べます。
+		friend bool operator ==(const P2JointID&, const P2JointID&) noexcept = default;
 
-		/// @brief ワールド、インデックス、世代番号がすべて等しいかを調べます。
-		friend bool operator ==(const P2JointID&, const P2JointID&) = default;
+	private:
+
+		friend struct detail::P2IDAccess;
+
+		uint32 m_low = 0;
+		uint32 m_high = 0;
+		uint32 m_world = 0;
 	};
 
-	/// @brief ジョイント ID を `J1:2:3` のようにワールド、インデックス、世代番号の順で文字列に変換します。
+	/// @brief ジョイント ID を文字列に変換します。
 	/// @param formatData 文字列バッファ
 	/// @param id ジョイント ID
 	void Formatter(FormatData& formatData, const P2JointID& id);
@@ -108,7 +140,7 @@ namespace s3d
 		friend struct detail::P2EventCodec;
 		friend struct std::hash<P2ContactID>;
 
-		uint64 m_world = 0;
+		uint32 m_world = 0;
 
 		uint32 m_values[3]{};
 	};
@@ -169,3 +201,5 @@ struct std::hash<s3d::P2ContactID>
 		return s3d::MixHash(id.m_world, s3d::Hash(id.m_values));
 	}
 };
+
+# include "detail/P2ID.ipp"

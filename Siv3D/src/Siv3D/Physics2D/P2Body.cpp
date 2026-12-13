@@ -256,14 +256,14 @@ namespace s3d
 	{
 		const auto& w = world();
 		(void)w.native(m_id);
-		return w.bodies.data[m_id.index].shapeCount;
+		return w.bodies.data[detail::P2IDAccess::Index(m_id)].shapeCount;
 	}
 
 	P2Shape P2BodyRef::shape(const size_t index) const
 	{
 		const auto& w = world();
 		(void)w.native(m_id);
-		const auto& body = w.bodies.data[m_id.index];
+		const auto& body = w.bodies.data[detail::P2IDAccess::Index(m_id)];
 		if (body.shapeCount <= index)
 		{
 			throw Error{ "P2Body::shape(): shape index out of range." };
@@ -273,7 +273,7 @@ namespace s3d
 		{
 			part = w.shapes.data[part].next;
 		}
-		return P2Shape{ m_state, { w.epoch, part, w.shapes.data[part].generation } };
+		return P2Shape{ m_state, w.shapes.id(w.epoch, part) };
 	}
 
 	P2Shape P2BodyRef::shape() const
@@ -284,7 +284,7 @@ namespace s3d
 	P2Shape P2BodyRef::shape(const P2ShapeID id) const
 	{
 		const auto& w = world();
-		if (!w.valid(id) || (w.shapes.data[id.index].owner != m_id))
+		if (!w.valid(id) || (w.shapes.data[detail::P2IDAccess::Index(id)].ownerKey != detail::P2IDAccess::Key(m_id)))
 		{
 			throw Error{ "P2Body::shape(): the shape does not belong to this body." };
 		}
@@ -331,7 +331,7 @@ namespace s3d
 	{
 		if (isValid())
 		{
-			m_state->world->destroy(m_id);
+			m_state->world->destroyBody(detail::P2IDAccess::Index(m_id));
 		}
 		m_state.reset();
 		m_id = {};
