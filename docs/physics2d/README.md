@@ -5,7 +5,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 [P2World](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp) と
 [移動床・通過床・穴あきの枠・振り子とドラッグの操作例](../../Test/Manual/Physics2D.md) を参照。
 円・箱・カプセル・角丸長方形・多角形・線分・折れ線を組み合わせた物体を作成し、描画できる。
-力と力積、固定更新、衝突前の判定、更新後の通知、接触とセンサーの局所照会、点・AABB・凸形状の検索とレイに対応する。
+力と力積、固定更新、衝突前の判定、更新後の通知、接触対の列挙、接触とセンサーの局所照会、点・AABB・凸形状の検索とレイに対応する。
 ジョイントは支点・距離（ロープを含む）・スライダー・車輪・ドラッグ・モーター・溶接の 7 種類。
 
 **等倍表示で 1 cm はシーン上の 1 ピクセル。** 既定重力は下向きに 980 cm/s²。
@@ -22,6 +22,25 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 比較や検索にはワールドを含む型付き ID を使う。例えば衝突通知の `event.a.body` から
 `event.a.body.localID()` で生成番号を表示し、`world.findBody(event.a.body)` で物体を取得できる。
 物体が消えた後も通知には元の番号が残り、検索は `none` を返す。
+
+現在接触中の物体を [v0.6 の衝突検出例](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/physics2d.md#L798-L806)と同じように番号で表示する。
+台車に付けた 2 個の円が同じ床に触れていても `1 vs 2` が 1 行だけ表示される。
+
+```cpp
+P2World world;
+const auto floor = world.createStaticRect(RectF{ 0, 300, 800, 20 });
+const auto cart = world.createDynamicCircle({ 350, 280 }, 20).addCircle({ 100, 0 }, 20);
+world.step();
+
+for (const auto& [a, b] : world.getContactBodyPairs())
+{
+	Print << a.localID() << U" vs " << b.localID();
+}
+```
+
+`a.localID()` は常に `b.localID()` より小さい。休眠中の接触と予測接触も含む。
+毎回の列挙で配列を再利用する場合は `Array<P2BodyIDPair> pairs;` をループの外に用意し、`world.getContactBodyPairs(pairs)` を呼ぶ。
+特定の 2 物体だけを調べる場合は `player.isTouching(ground)` を使う。
 
 ## 公開ヘッダ
 
@@ -42,7 +61,7 @@ Siv3D v0.8 では [Box2D v3.2.0](../../Siv3D/src/ThirdParty/box2d) に
 - [寿命と配列](proposals/box2d-3.md#物体の寿命と配列) / [所有権と物体のテスト](../../Test/Test_Physics2D.cpp)・[ID のテスト](../../Test/Test_Physics2DID.cpp)
 - [更新と描画](proposals/box2d-3.md#固定更新と描画) / [固定更新のテスト](../../Test/Test_Physics2DClock.cpp)
 - [判定と通知](proposals/box2d-3.md#衝突をカスタマイズする) / [イベントのテスト](../../Test/Test_Physics2DEvents.cpp)
-- [接触・センサー・検索の選び分け](proposals/box2d-3.md#接触センサー検索の選び分け) / [接触相手のテスト](../../Test/Test_Physics2DContact.cpp)
+- [接触・センサー・検索の選び分け](proposals/box2d-3.md#接触センサー検索の選び分け) / [接触相手](../../Test/Test_Physics2DContact.cpp)・[ワールド全体の接触対](../../Test/Test_Physics2DContactPairs.cpp)のテスト
 - [移動と休眠](proposals/box2d-3.md#瞬間移動と目標追従) / [目標追従](../../Test/Test_Physics2DMotion.cpp)・[瞬間移動](../../Test/Test_Physics2DTeleport.cpp)・[材質変更](../../Test/Test_Physics2DSurface.cpp)のテスト
 - [空間検索](../../Test/Test_Physics2DQuery.cpp)・[点選択とキャスト](../../Test/Test_Physics2DCast.cpp)のテスト
 - [形状と材質](proposals/box2d-3.md#形状と材質) / [複合物体](../../Test/Test_Physics2DGeometry.cpp)・[折れ線](../../Test/Test_Physics2DChain.cpp)のテスト
@@ -285,6 +304,25 @@ macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、休
 特定の相手との判定は 1 バッチ 32,768 回、列挙は 192 回。逆向きの `floor.isTouching(player)` も 7.1 ns。
 1 / 4 / 64 / 256 体で円 1 / 2 個の各条件を測ると、新しい 2 経路では予熱後 100 回の反復中に
 `operator new` の呼び出しはなかった。単一接触の列挙では値を返す版が 36 ns、配列再利用版が 12 ns だった。
+
+### ワールド全体の接触対
+
+macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker、60 Hz、4 サブステップ。
+静的な床の上に一辺 100 cm の箱を 16 段ずつ、列の間隔を 200 cm として 4,096 個積み、2 回更新した。
+休眠時は各列の底の箱を眠らせてもう 1 回更新。2 部品の箱は幅 42 cm の長方形を間隔 16 cm で並べた。
+比較対象は全物体で `getContactBodyIDs(tmp)` を呼び、相手より生成番号が小さい場合だけ組を出力する処理。
+配列を再利用し、更新と照合を除いた全件取得の時間を測った。順序を循環しながら 12 回ずつ 2 バッチ予熱後、
+13 バッチの中央値を 7 回求め、その中央値を示す。
+
+| 配置 | 形状対 → 物体対 | 物体ごとに照会 | `world.getContactBodyPairs(dst)` |
+|---|---:|---:|---:|
+| 全起床 | 4,096 → 4,096 | 94.0 µs | 34.7 µs |
+| 全休眠 | 4,096 → 4,096 | 93.2 µs | 33.7 µs |
+| 各箱 2 部品、全起床 | 8,192 → 4,096 | 129.9 µs | 64.9 µs |
+| 箱 32 個と離れた円 4,064 個 | 32 → 32 | 21.1 µs | 0.24 µs |
+
+いずれも物体対の集合が一致し、配列を再利用した版では予熱後 64 回の照会で `operator new` の呼び出しはなかった。
+出力には 1 組 24 B の ID を使い、形状対の件数分を予約する。ワールドは照会用の作業配列と重複除去用の集合を再利用する。
 
 ### 目標追従と空間検索
 

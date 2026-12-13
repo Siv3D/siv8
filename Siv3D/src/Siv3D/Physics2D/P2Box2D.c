@@ -16,6 +16,7 @@
 // access here and apply the same pair filters as the solid broad phase.
 # include "body.h"
 # include "contact.h"
+# include "island.h"
 
 typedef struct
 {
@@ -162,6 +163,81 @@ int s3d_P2GetContactBodies(b2BodyId bodyId, const s3d_P2PartFilter* part, b2Body
 
 		dst[count++] = b2MakeBodyId(world, partner);
 	}
+	return count;
+}
+
+typedef struct
+{
+	b2BodyId* dst;
+	int front;
+	int back;
+} ContactPairs;
+
+static void AppendContactPair(b2World* world, ContactPairs* pairs, int a, int b)
+{
+	const b2Body* bodyA = b2Array_Get(world->bodies, a);
+	const b2Body* bodyB = b2Array_Get(world->bodies, b);
+	// There is at most one contact per pair of native shapes. All occurrences
+	// of a body pair take the same path, even if their shape order differs.
+	const bool mayRepeat = (bodyA->shapeCount > 1 || bodyB->shapeCount > 1)
+		&& bodyA->contactCount > 1 && bodyB->contactCount > 1;
+	B2_ASSERT(pairs->front < pairs->back);
+	const int index = mayRepeat ? --pairs->back : pairs->front++;
+	b2BodyId* pair = pairs->dst + 2 * (size_t)index;
+	pair[0] = (b2BodyId){ a + 1, world->worldId, bodyA->generation };
+	pair[1] = (b2BodyId){ b + 1, world->worldId, bodyB->generation };
+}
+
+int s3d_P2GetContactBodyPairs(b2WorldId worldId, b2BodyId* dst, size_t capacity, int* uniqueCount)
+{
+	b2World* world = b2GetWorldLocked(worldId.index1 - 1);
+	if (world == NULL)
+	{
+		return 0;
+	}
+
+	// Outside a step, all non-touching contacts live in these two arrays.
+	// Touching contacts are in the constraint graph or in sleeping sets.
+	const int count = b2GetIdCount(&world->contactIdPool)
+		- world->solverSets.data[b2_awakeSet].contactSims.count
+		- world->solverSets.data[b2_disabledSet].contactSims.count;
+	if (count == 0 || capacity < (size_t)count)
+	{
+		return count;
+	}
+
+	ContactPairs pairs = { dst, 0, count };
+	if (world->contacts.count <= b2GetIdCount(&world->islandIdPool))
+	{
+		// Avoid visiting many isolated bodies for a handful of contacts.
+		for (int i = 0; i < world->contacts.count && pairs.front < pairs.back; ++i)
+		{
+			const b2Contact* contact = world->contacts.data + i;
+			if (contact->contactId != B2_NULL_INDEX && (contact->flags & b2_contactTouchingFlag) != 0)
+			{
+				AppendContactPair(world, &pairs, contact->edges[0].bodyId, contact->edges[1].bodyId);
+			}
+		}
+	}
+	else
+	{
+		// Island links contain both endpoints of each touching contact, including sleepers.
+		for (int i = b2_awakeSet; i < world->solverSets.count && pairs.front < pairs.back; ++i)
+		{
+			const b2SolverSet* set = world->solverSets.data + i;
+			for (int j = 0; j < set->islandSims.count && pairs.front < pairs.back; ++j)
+			{
+				const b2Island* island = b2Array_Get(world->islands, set->islandSims.data[j].islandId);
+				for (int k = 0; k < island->contacts.count; ++k)
+				{
+					const b2ContactLink* link = island->contacts.data + k;
+					AppendContactPair(world, &pairs, link->bodyIdA, link->bodyIdB);
+				}
+			}
+		}
+	}
+	B2_ASSERT(pairs.front == pairs.back);
+	*uniqueCount = pairs.front;
 	return count;
 }
 

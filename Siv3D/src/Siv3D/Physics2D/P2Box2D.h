@@ -36,6 +36,10 @@ void s3d_P2RefreshSurfaceContacts(const s3d_P2PartFilter* part);
 // With no output buffer, return 1 at the first match. Otherwise write one ID per touching contact.
 int s3d_P2GetContactBodies(b2BodyId body, const s3d_P2PartFilter* part, b2BodyId other, b2BodyId* dst, int capacity);
 
+// Returns the number of touching shape pairs. If capacity (in pairs) is sufficient,
+// write two IDs per pair and set uniqueCount to the length of the duplicate-free prefix.
+int s3d_P2GetContactBodyPairs(b2WorldId worldId, b2BodyId* dst, size_t capacity, int* uniqueCount);
+
 # ifdef __cplusplus
 }
 # endif

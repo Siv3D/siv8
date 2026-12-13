@@ -12,6 +12,7 @@
 # pragma once
 # include <Siv3D/Physics2D.hpp>
 # include <Siv3D/HashMap.hpp>
+# include <Siv3D/HashSet.hpp>
 # include <Siv3D/Error.hpp>
 # include <cmath>
 # include "P2Slots.hpp"
@@ -220,6 +221,7 @@ namespace s3d::detail
 		Array<b2ContactData> contactScratch;
 		Array<b2ShapeId> overlapScratch;
 		Array<b2BodyId> bodyScratch;
+		HashSet<uint64> contactPairScratch;
 
 		[[nodiscard]]
 		bool valid(const P2BodyID id) const noexcept

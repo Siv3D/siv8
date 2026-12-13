@@ -8,7 +8,7 @@
 
 ## 優先順位
 
-1. **ワールド全体の接触対と力積を調べる。** 個別の物体からの照会に加え、全体列挙での重複・休眠時の意味と取得コストを検討する。
+1. **更新ごとに加わった力積を調べる。** 休眠中に保持された力積を繰り返し数えず、入眠した更新の力積を取りこぼさない取得方法と費用を検討する。
 2. **部品ごとの反発閾値を検討する。** ピンボールのバンパーだけに効かせたい設定を、ワールド全体に広げずに実現できるかを調べる。
 
 ## チュートリアル
@@ -47,7 +47,7 @@
 | 5 滑車の付いたかご | 維持 | `setFixedRotation(true)` でかごの回転を固定できる。接続時の距離と異なる長さは `setFixedLength(400)` で指定する。 |
 | 6 Text to P2Body | 維持 | 片面の単一線分は `P2Chain::OneSided` に頂点 2 個を渡す。`createDynamicMultiPolygon(pos, glyph)` で文字の原点を保てる。 |
 | 7 力による物体の移動 | 維持 | `setFixedRotation` は既存の X・Y ロックを保つ。生成時は `P2BodyDef::lockRotation` も使える。 |
-| 8 衝突の検出 | 不足 | 全物体の継続中の接触対を直接列挙できない。物体ごとの照会では同じ対を 2 回拾う。 |
+| 8 衝突の検出 | 維持 | `for (const auto& [a, b] : world.getContactBodyPairs())` で、接触中の 2 物体の ID を 1 組ずつ取得できる。 |
 | 9 衝撃の検出 | 要補完 | 特定の物体の接触点に限定して力積を取得できる。休眠中に残った値を毎回加算しない仕組みが必要。 |
 | [10 見下ろし型シューティング](https://github.com/Siv3D/Siv3D-Samples/blob/main/Samples/TopDownShooterP2/Main.cpp#L112-L118) | 維持 | 初速を設定して配列へ直接追加し、`back().id()` を登録する。ムーブ元の ID は空になる。敵の位置変更には `setPos(x, y)` が使える。 |
 | [11 破壊ゲーム](https://github.com/Reputeless/games/blob/main/games/005/B.md#L119-L157) | 維持 | 初速を設定して配列に追加し、`body.draw().drawFrame(2, color)` で描画できる。床の現在の図形は `floor.shape().getQuad()` で取得する。 |
@@ -62,10 +62,14 @@
 - **原点と材質**　[旧ピンボールの支点とバンパー](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/games.md#L1126-L1158)ではフリッパーの端を原点にし、特定の部品の反発閾値を 0.1 m/s にしている。
   世界座標の箱だけを渡すと原点は中央になる。閾値の換算値は 10 cm/s だが、ワールドに設定すると他の衝突にも効く。[単位の移行](box2d-3.md#v06x-からの単位の移行)も参照。
 - **継続接触**　地面の上に乗り続けていても開始通知は 1 回。物理更新がない描画フレームにも最後の更新結果を使う。
-  固体の接触相手は物体・部品の `getContactBodyIDs(dst)` で得られる。センサーの検出結果は `getOverlaps(dst)` で別に取得する。
+  ワールド全体の固体の接触対は `world.getContactBodyPairs(dst)`、物体・部品ごとの相手は `getContactBodyIDs(dst)` で得られる。
+  センサーの検出結果は `getOverlaps(dst)` で別に取得する。
   [正の隙間が残る接触](../box2d-behavior.md#接触と空間検索)もある。足元の支持判定では `getContacts(dst)` の
   `contact.normalFrom(player.id())` で下向きの法線を選び、接触点の分離距離や相対速度も確認する。
 - **衝撃**　[旧リスナーの力積](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)と `hits()` の接近速度は次元が違う。
-  [接触点の力積](../../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)には前の更新の結果が残ることもある。今の更新で解いた力積が必要な場合は、捕捉漏れ・重複・追加負荷を測ってから取得方法を決める。
+  [接触点の力積](../../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)には前の更新の結果が残ることもある。
+  同梱版の既定設定（60 Hz、4 サブステップ）で静的な床の上に一辺 100 cm、質量 1 kg の箱を置くと、
+  30 回目の更新で `fellAsleep` が届いた。接触点の `totalNormalImpulse` の和はその回も続く 2 回も 16.33 kg·cm/s だった。
+  更新後の `isAwake()` だけで選ぶと入眠した回を取りこぼす。毎回の接触対から加算すると休眠中も同じ値を数える。
 - **描画**　旧[円のワイヤーフレーム](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2Circle.cpp#L50-L56)と同様に `drawWireframe` は半径線を含む。`drawFrame` は外周だけを描く。
   [部品単位の描画](box2d-3.md#描画と空間検索)では、穴のある多角形も元の輪郭を直接使える。

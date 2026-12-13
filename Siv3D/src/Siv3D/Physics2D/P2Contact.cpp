@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "P2WorldDetail.hpp"
+# include <algorithm>
 
 namespace s3d
 {
@@ -122,6 +123,60 @@ namespace s3d
 				}
 			}
 		};
+	}
+
+	Array<P2BodyIDPair> P2World::getContactBodyPairs() const
+	{
+		Array<P2BodyIDPair> result;
+		getContactBodyPairs(result);
+		return result;
+	}
+
+	void P2World::getContactBodyPairs(Array<P2BodyIDPair>& dst) const
+	{
+		auto& w = world();
+		dst.clear();
+		auto& buffer = w.bodyScratch;
+		int uniqueCount = 0;
+		const int count = s3d_P2GetContactBodyPairs(w.handle, buffer.data(), (buffer.size() / 2), &uniqueCount);
+		if (count == 0)
+		{
+			return;
+		}
+		if ((buffer.size() / 2) < static_cast<size_t>(count))
+		{
+			buffer.resize(2 * static_cast<size_t>(count));
+			s3d_P2GetContactBodyPairs(w.handle, buffer.data(), (buffer.size() / 2), &uniqueCount);
+		}
+
+		auto& seen = w.contactPairScratch;
+		if (uniqueCount < count)
+		{
+			seen.clear();
+		}
+		dst.reserve(static_cast<size_t>(count));
+		for (int i = 0; i < count; ++i)
+		{
+			const auto* pair = (buffer.data() + 2 * static_cast<size_t>(i));
+			if (uniqueCount <= i)
+			{
+				// Both IDs are live in this world. Collapse repeated contacts before the ID lookups.
+				const auto [lo, hi] = std::minmax(pair[0].index1, pair[1].index1);
+				const uint64 key = ((static_cast<uint64>(lo) << 32) | static_cast<uint32>(hi));
+				if (not seen.insert(key).second)
+				{
+					continue;
+				}
+			}
+
+			auto a = w.bodyID(pair[0]);
+			auto b = w.bodyID(pair[1]);
+			if (b.localID() < a.localID())
+			{
+				std::swap(a, b);
+			}
+			dst.push_back({ a, b });
+		}
 	}
 
 	bool P2BodyRef::isTouching() const

@@ -75,11 +75,15 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   for positive groups with zero masks and review contact transfer on waking
   and the `b2_simRelativeTransformValid` cache flag. For contact partner queries,
   check that the touching flag and the correspondence between contact edges
-  and shape A/B still agree with `b2Body_GetContactData`. Run
+  and shape A/B still agree with `b2Body_GetContactData`. For world queries,
+  verify that each touching contact has one island link with both body IDs
+  and that the awake and disabled contact simulation arrays together hold
+  exactly the non-touching contacts outside a step. Run
   [teleport](../../Test/Test_Physics2DTeleport.cpp) and
   [surface](../../Test/Test_Physics2DSurface.cpp) tests as well as
-  [contact queries](../../Test/Test_Physics2DContact.cpp) before relying on
-  those internals. Prefer public operations when equivalent ones become available.
+  [contact queries](../../Test/Test_Physics2DContact.cpp) and
+  [world contact pairs](../../Test/Test_Physics2DContactPairs.cpp) before relying
+  on those internals. Prefer public operations when equivalent ones become available.
 - Keep `-ffp-contract=off` for Clang and `/fp:precise` for MSVC. On MSVC x64,
   compile only `contact_solver_w8.c` with `/arch:AVX2`. The same binary must run
   on SSE2-only x64. Xcode excludes this empty translation unit on arm64 only.

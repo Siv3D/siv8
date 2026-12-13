@@ -15,6 +15,33 @@
 
 namespace s3d
 {
+	/// @brief 接触している 2 物体の ID
+	/// @remark `P2World::getContactBodyPairs()` の結果では、生成番号が小さい方が `a` です。
+	struct P2BodyIDPair
+	{
+		/// @brief 物体 A の ID
+		P2BodyID a;
+
+		/// @brief 物体 B の ID
+		P2BodyID b;
+
+		/// @brief 指定した 2 物体の組かを順不同で調べます。
+		/// @param first 物体の ID
+		/// @param second もう一方の物体の ID
+		/// @return 指定した組なら true
+		[[nodiscard]]
+		bool isPair(P2BodyID first, P2BodyID second) const noexcept;
+
+		/// @brief 指定した物体から見た相手の物体 ID を返します。
+		/// @param body A または B の物体 ID
+		/// @return もう一方の物体 ID。どちらの物体でもない場合は `P2BodyID{}`
+		[[nodiscard]]
+		P2BodyID otherBody(P2BodyID body) const noexcept;
+
+		/// @brief 物体の ID が順序も含めて等しいかを調べます。
+		friend bool operator ==(const P2BodyIDPair&, const P2BodyIDPair&) noexcept = default;
+	};
+
 	/// @brief 固体同士の接触点
 	struct P2ContactPoint
 	{
@@ -57,3 +84,17 @@ namespace s3d
 		double rollingImpulse = 0.0;
 	};
 }
+
+/// @brief 物体 ID の組のハッシュ関数
+template <>
+struct std::hash<s3d::P2BodyIDPair>
+{
+	/// @brief 物体 ID の組からハッシュ値を計算します。
+	/// @param pair 物体 ID の組
+	/// @return ハッシュ値
+	[[nodiscard]]
+	size_t operator ()(const s3d::P2BodyIDPair& pair) const noexcept
+	{
+		return s3d::Hash(pair);
+	}
+};

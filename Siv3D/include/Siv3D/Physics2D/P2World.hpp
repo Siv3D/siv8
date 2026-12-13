@@ -201,7 +201,7 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	drawDebug / getContact
+		//	drawDebug / getContact / getContactBodyPairs
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -216,6 +216,19 @@ namespace s3d
 		/// @return 現在の接触情報。失効した ID や別のワールドの ID の場合は `none`
 		[[nodiscard]]
 		Optional<P2Contact> getContact(P2ContactID id) const;
+
+		/// @brief ワールド全体で現在接触している固体の物体対を取得します。
+		/// @return 生成番号の小さい物体を `a` とした ID の組。複数の部品や接触点があっても各組は 1 回だけ現れ、配列内の順序は未指定です。
+		/// @remark 通知の設定にかかわらず、休眠中の接触や予測接触を含みます。センサーの重なりは含みません。
+		/// @remark 位置や角度を変更した直後は、次の `step()` まで変更前の接触が残ることがあります。
+		/// @remark `for (const auto& [a, b] : world.getContactBodyPairs())` で各組の物体 ID を取り出せます。
+		/// @see P2BodyRef::isTouching(), P2BodyRef::getContactBodyIDs()
+		[[nodiscard]]
+		Array<P2BodyIDPair> getContactBodyPairs() const;
+
+		/// @brief `getContactBodyPairs()` の結果を既存の配列に格納します。
+		/// @param dst 接触している物体 ID の組で上書きする配列
+		void getContactBodyPairs(Array<P2BodyIDPair>& dst) const;
 
 		////////////////////////////////////////////////////////////////
 		//
