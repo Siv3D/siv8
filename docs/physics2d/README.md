@@ -42,6 +42,40 @@ for (const auto& [a, b] : world.getContactBodyPairs())
 毎回の列挙で配列を再利用する場合は `Array<P2BodyIDPair> pairs;` をループの外に用意し、`world.getContactBodyPairs(pairs)` を呼ぶ。
 特定の 2 物体だけを調べる場合は `player.isTouching(ground)` を使う。
 
+## 検索結果をそのまま使う
+
+配置できる空きがあるかは `!world.hasOverlap(area)`、カーソル下の 1 件は `world.pick(Cursor::PosF())` で調べられる。
+候補が複数あるときにどれが選ばれるかは未指定。描画順で選びたいときは `overlapPoint()` で全件を取得する。
+
+[上昇気流の例](../../Test/Manual/Physics2D.md)では、物理更新ごとに範囲内の物体に力を加える。
+`overlapBodies()` は、ハンマーの頭と柄が両方とも範囲内にあっても同じ物体を 1 回だけ返す。
+検索はループ開始前に完了しているので、この中で力を加えたり位置を変えたりできる。
+
+```cpp
+P2World world;
+auto ball = world.createDynamicCircle({ 400, 300 }, 14);
+const Circle area{ 400, 350, 100 };
+
+for (auto& body : world.overlapBodies(area))
+{
+	body.applyForce({ 0, -2'000 * body.getMass() });
+}
+world.step();
+```
+
+`P2BodyRef` は物体を所有しない。`ball` を破棄すると、配列に残っている参照も無効になる。
+毎回配列を再利用するなら、ループの外で `Array<P2BodyRef> buffer;` を用意して `world.overlapBodies(area, buffer)` と書く。
+接触・センサー・空間検索の配列出力版は、書き込んだ範囲を `std::span` で返す。配列の変更・破棄前に使い切る。
+
+| 用途 | 範囲 for に渡す式 | 1 件の単位 |
+|---|---|---|
+| 複合物体の部品に個別の色を付ける | `body.shapes()` | 追加順の部品。センサーを含み、多角形の分割片はまとめる |
+| 足元の接触点を調べる | `player.getContacts()`、続いて `contact.getPoints()` | 子形状の対、その対で有効な点 |
+| センサーに入った相手を調べる | `sensor.getOverlapBodyIDs()` または `sensor.getOverlaps()` | 前者は物体、後者は子形状。直前の更新での検出結果 |
+| レイの全ヒットを毎回同じ配列に書く | `world.raycastAll(ray, distance, hits)` | レイが当たった子形状。順不同 |
+
+`body.shapes()` は部品の配列を作らず、取得時の部品数までをたどる。途中で物体を破棄すると列挙を終える。
+
 ## 公開ヘッダ
 
 [Physics2D.hpp](../../Siv3D/include/Siv3D/Physics2D.hpp) から全体を参照できる。
@@ -50,7 +84,7 @@ for (const auto& [a, b] : world.getContactBodyPairs())
 | 用途 | 主な宣言先 |
 |---|---|
 | 初期設定 | [ワールド](../../Siv3D/include/Siv3D/Physics2D/P2WorldSettings.hpp)・[物体](../../Siv3D/include/Siv3D/Physics2D/P2BodyDef.hpp)・[部品と材質](../../Siv3D/include/Siv3D/Physics2D/P2ShapeDef.hpp) |
-| 物体と部品 | [所有と破棄](../../Siv3D/include/Siv3D/Physics2D/P2Body.hpp)・[物体の操作](../../Siv3D/include/Siv3D/Physics2D/P2BodyRef.hpp)・[部品の操作](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[ID](../../Siv3D/include/Siv3D/Physics2D/P2ID.hpp) |
+| 物体と部品 | [所有と破棄](../../Siv3D/include/Siv3D/Physics2D/P2Body.hpp)・[物体の操作](../../Siv3D/include/Siv3D/Physics2D/P2BodyRef.hpp)・[部品の列挙](../../Siv3D/include/Siv3D/Physics2D/P2ShapeRange.hpp)・[部品の操作](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[ID](../../Siv3D/include/Siv3D/Physics2D/P2ID.hpp) |
 | 衝突と検索 | [判定関数の引数](../../Siv3D/include/Siv3D/Physics2D/P2ContactContext.hpp)・[更新後の通知](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp)・[接触点と力積](../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)・[検索条件と結果](../../Siv3D/include/Siv3D/Physics2D/P2Query.hpp) |
 | センサー | [検出結果の照会](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp)・[物体ごとの進入と退出](../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) |
 | ジョイント | [共通操作](../../Siv3D/include/Siv3D/Physics2D/P2JointBase.hpp)・[種類別のヘッダ](../../Siv3D/include/Siv3D/Physics2D/P2Joint.hpp) |
@@ -419,6 +453,29 @@ macOS arm64、Apple Clang 21、単精度、`-ffp-contract=off`。一辺 1 m の�
 
 直接取得は形状 ID、キャスト時は点・法線・移動割合を含む。Siv3D では物体・部品 ID とタグなどを復元し、
 キャスト時には距離も返す。点や法線を利用しない件数確認でも、検索コールバックの途中終了で変換量を抑えられる。
+
+### 1 件だけの検索と物体・部品の列挙
+
+macOS arm64、Apple Clang 21、`-O3 -DNDEBUG -ffp-contract=off`、1 worker。2 バッチ予熱し、
+実行順を入れ替えた 13 バッチのスレッド CPU 時間の中央値を 7 プロセスで測った。表はその中央値（ns/回）。
+両経路とも出力配列は再利用し、計時中の C++ と Box2D の確保は 0 回。
+
+| 処理 | 全件取得後に処理、または添字走査 | 専用 API |
+|---|---:|---:|
+| 点に重なる 1 件から選択 | 103 | `pick` 107 |
+| 点に重なる 16 件から選択 | 832 | `pick` 113 |
+| 円の重なりの有無、9 件 | 707 | `hasOverlap` 116 |
+| 円の重なりの有無、0 件 | 60 | `hasOverlap` 74 |
+| 2 部品ずつの 4 体の位置を取得 | 451 | `overlapBodies` 360 |
+| 2 部品ずつの 256 体の位置を取得 | 30,604 | `overlapBodies` 26,493 |
+| 4 部品の ID を集計 | 24 | `shapes` 36 |
+| 64 部品の ID を集計 | 2,960 | `shapes` 395 |
+| 256 部品の ID を集計 | 61,115 | `shapes` 1,583 |
+
+点と円は前節の静的な箱で測定し、16 件の選択時だけ 15 個を重ねて追加した。空振りや候補が少数の場合には全件取得が速い場合もある。
+物体の列挙では半径 10 cm の円 2 個を付けた物体を 80 cm 間隔で配置し、全体を覆う円で検索した。
+比較対象は `overlapShape` の物体 ID を整列、重複除去して `findBody` で引く処理。
+部品の列挙は円の部品数を一度取得して `shape(i)` を繰り返す処理と比べた。`shapes()` は先頭からのたどり直しがない。
 
 ### 複合物体の一括生成
 

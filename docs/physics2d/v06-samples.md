@@ -23,7 +23,7 @@
 | 69.16 接地 | `ground.getContactBodyIDs()` で相手を 1 体ずつ取得する。特定の物体との接触なら `player.isTouching(ground)` で調べられる。 |
 | 69.17–18 支点・距離 | `createDynamicRect(pivot, rect).setAngularDamping(1)` で支点と減衰を指定できる。ジョイント作成に `.setLimits(lower, upper)` を続けて上下限を有効にできる。 |
 | 69.19–20 スライダー・車輪 | `setMotorSpeed` で上限と有効状態を保って速度だけ変えられる。`wheel.drawWireframe(2)` で回転も見える。 |
-| 69.21 掴んで動かす | `createDragJoint` に周波数・減衰比・力の上限をまとめられる。`setTarget`、`getAnchorB`、`getTarget`、`reset` で操作可能。 |
+| 69.21 掴んで動かす | 動的物体の層を `if (const auto hit = world.pick(point, filter))` で選び、`world.createDragJoint(hit->body, point)` で掴む。`setTarget` で動かし、`reset` で離す。 |
 | 69.22 テクスチャ | `createDynamicPolygon(pos, polygon)` で画像中心を原点にした局所形状を使える。世界座標版で面積重心に置き直すと絵がずれる。 |
 | 69.23 干渉フィルター | `{ .filter = team }` で材質の空引数が要らなくなる。読み出しは `shape().getFilter().category`。 |
 
@@ -58,8 +58,8 @@
 - **継続接触**　地面の上に乗り続けていても開始通知は 1 回。物理更新がない描画フレームにも最後の更新結果を使う。
   ワールド全体の固体の接触対は `world.getContactBodyPairs(dst)`、物体・部品ごとの相手は `getContactBodyIDs(dst)` で得られる。
   センサーの検出結果は物体ごとに `getOverlapBodyIDs(dst)`、子形状ごとに `getOverlaps(dst)` で取得する。
-  [正の隙間が残る接触](box2d-behavior.md#接触と空間検索)もある。足元の支持判定では `getContacts(dst)` の
-  `contact.normalFrom(player.id())` で下向きの法線を選び、接触点の分離距離や相対速度も確認する。
+  [正の隙間が残る接触](box2d-behavior.md#接触と空間検索)もある。足元の支持判定では `for (const auto& contact : player.getContacts(dst))` から
+  `contact.normalFrom(player.id())` で下向きの法線を選び、`contact.getPoints()` の各点の分離距離や相対速度も確認する。
 - **衝撃**　[旧リスナー](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)は物体対の接触点ごとに力積を累積した。
   [Hit](proposals/box2d-3.md#接触センサー検索の選び分け) は速度閾値を超えた子形状対ごとに全接触点の総法線力積を記録する。旧例の除数 4 をそのまま移植しない。
   物体対ごとに 1 回だけ処理したい場合は、その更新の通知を物体 ID の順序を揃えてまとめる。音量には最大接近速度、ダメージには力積の和などを使える。

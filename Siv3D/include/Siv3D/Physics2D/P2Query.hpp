@@ -31,7 +31,7 @@ namespace s3d
 
 	/// @brief 形状の重なり判定とキャストで使用する検索条件
 	/// @remark 互いの category と相手の mask に共通のビットがある形状を対象にします。衝突グループや衝突判定関数は適用しません。
-	/// @remark 検索結果は子形状ごとに得られます。`excludeShape` は部品のすべての子形状を除外します。
+	/// @remark `excludeShape` は部品のすべての子形状を除外します。`overlapBodies()` は条件に合う子形状を持つ物体を 1 回ずつ返します。
 	struct P2QueryFilter
 	{
 		/// @brief 検索側のカテゴリ

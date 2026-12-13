@@ -263,14 +263,29 @@ namespace s3d
 		return MakeContact(*this, data, MakePair(*this, data.shapeIdA, data.shapeIdB));
 	}
 
-	void P2BodyRef::getContacts(Array<P2Contact>& dst) const
+	Array<P2Contact> P2BodyRef::getContacts() const
+	{
+		Array<P2Contact> result;
+		getContacts(result);
+		return result;
+	}
+
+	std::span<const P2Contact> P2BodyRef::getContacts(Array<P2Contact>& dst) const
 	{
 		auto& w = world();
 		const auto body = w.native(m_id);
 		GetContacts(w, body, b2Body_GetContactCapacity(body), b2Body_GetContactData, dst);
+		return dst;
 	}
 
-	void P2Shape::getContacts(Array<P2Contact>& dst) const
+	Array<P2Contact> P2Shape::getContacts() const
+	{
+		Array<P2Contact> result;
+		getContacts(result);
+		return result;
+	}
+
+	std::span<const P2Contact> P2Shape::getContacts(Array<P2Contact>& dst) const
 	{
 		auto& w = world();
 		const auto& part = w.part(m_id);
@@ -280,9 +295,10 @@ namespace s3d
 			const auto& body = w.bodies.data[detail::P2IDAccess::Index(part.ownerKey)];
 			GetContacts(w, body.handle, b2Body_GetContactCapacity(body.handle), b2Body_GetContactData, dst,
 				((body.first == body.last) ? nullptr : &m_id));
-			return;
+			return dst;
 		}
 		GetContacts(w, part.handle, b2Shape_GetContactCapacity(part.handle), b2Shape_GetContactData, dst);
+		return dst;
 	}
 
 	////////////////////////////////////////////////////////////////

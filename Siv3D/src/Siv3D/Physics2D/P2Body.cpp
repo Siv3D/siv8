@@ -259,6 +259,27 @@ namespace s3d
 		return w.bodies.data[detail::P2IDAccess::Index(m_id)].shapeCount;
 	}
 
+	P2ShapeRange P2BodyRef::shapes() const
+	{
+		const auto& w = world();
+		(void)w.native(m_id);
+		const auto& body = w.bodies.data[detail::P2IDAccess::Index(m_id)];
+		const auto first = (body.shapeCount ? w.shapes.id(w.epoch, body.first) : P2ShapeID{});
+		return{ detail::P2ShapeIterator{ P2Shape{ m_state, first }, body.shapeCount }, std::default_sentinel };
+	}
+
+	detail::P2ShapeIterator& detail::P2ShapeIterator::operator ++() noexcept
+	{
+		// The body can disappear or acquire more parts during iteration. Never retain slot addresses.
+		if (--m_remaining && m_shape.isValid())
+		{
+			const auto& w = *m_shape.m_state->world;
+			const auto next = w.shapes.data[P2IDAccess::Index(m_shape.m_id)].next;
+			m_shape.m_id = w.shapes.id(w.epoch, next);
+		}
+		return *this;
+	}
+
 	P2Shape P2BodyRef::shape(const size_t index) const
 	{
 		const auto& w = world();

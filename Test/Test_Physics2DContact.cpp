@@ -11,6 +11,19 @@
 
 # include "Siv3DTest.hpp"
 
+namespace
+{
+	template <class T>
+	concept CanBorrowPoints = requires(T&& contact)
+	{
+		{ std::forward<T>(contact).getPoints() } noexcept -> std::same_as<std::span<const P2ContactPoint>>;
+	};
+
+	static_assert(CanBorrowPoints<P2Contact&> && CanBorrowPoints<const P2Contact&>);
+	static_assert(not CanBorrowPoints<P2Contact> && not CanBorrowPoints<const P2Contact>);
+	static_assert([] { constexpr P2Contact empty{}; return empty.getPoints().empty(); }());
+}
+
 TEST_CASE("Physics2DContact.sleep_and_disable_without_notifications")
 {
 	P2World world;
@@ -49,10 +62,16 @@ TEST_CASE("Physics2DContact.speculative_contacts_and_teleport")
 	const auto obstacle = world.createStaticCircle({ 0, 0 }, 50);
 	auto ball = world.createDynamicCircle({ 101, 0 }, 50);
 	world.step();
-	Array<P2Contact> contacts;
-	ball.getContacts(contacts);
-	REQUIRE(contacts.size() == 1);
-	REQUIRE(contacts.front().points[0].separation > 0);
+	size_t points = 0;
+	for (const auto& contact : ball.getContacts())
+	{
+		for (const auto& point : contact.getPoints())
+		{
+			CHECK(point.separation > 0);
+			++points;
+		}
+	}
+	REQUIRE(points == 1);
 	CHECK(ball.isTouching(obstacle));
 	CHECK(obstacle.shape().isTouching(ball));
 	CHECK(ball.getContactBodyIDs() == Array<P2BodyID>{ obstacle.id() });
@@ -78,8 +97,10 @@ TEST_CASE("Physics2DContact.compound_part_filters_both_sides")
 	const auto pair = terrain.shape(0);
 	const auto center = terrain.shape(1);
 	Array<P2Contact> contacts;
-	pair.getContacts(contacts);
-	REQUIRE(contacts.size() == 3);
+	const auto view = pair.getContacts(contacts);
+	REQUIRE(view.size() == 3);
+	CHECK(view.data() == contacts.data());
+	CHECK(pair.getContacts().size() == view.size());
 	CHECK(terrain.getContactBodyIDs().size() == 3);
 	const auto ids = pair.getContactBodyIDs();
 	REQUIRE(ids.size() == 2);
@@ -112,7 +133,8 @@ TEST_CASE("Physics2DContact.distinct_bodies_and_reusable_output")
 	}
 	world.step();
 	Array<P2BodyID> ids{ floor.id() };
-	floor.getContactBodyIDs(ids);
+	const auto contacts = floor.getContactBodyIDs(ids);
+	CHECK(contacts.data() == ids.data());
 	REQUIRE(ids.size() == carts.size());
 	const size_t capacity = ids.capacity();
 	for (const auto& cart : carts)
@@ -120,11 +142,12 @@ TEST_CASE("Physics2DContact.distinct_bodies_and_reusable_output")
 		CHECK(ids.contains(cart.id()));
 	}
 	carts.pop_back();
-	floor.shape().getContactBodyIDs(ids);
-	REQUIRE(ids.size() == carts.size());
+	const auto remaining = floor.shape().getContactBodyIDs(ids);
+	REQUIRE(remaining.size() == carts.size());
+	CHECK(remaining.data() == ids.data());
 	CHECK(ids.capacity() == capacity);
 	carts.clear();
-	floor.getContactBodyIDs(ids);
+	CHECK(floor.getContactBodyIDs(ids).empty());
 	CHECK(ids.isEmpty());
 	CHECK(ids.capacity() == capacity);
 }

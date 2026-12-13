@@ -23,6 +23,12 @@ TEST_CASE("Physics2DQuery.overlap_uses_current_geometry_and_both_masks")
 	CHECK(world.overlapShape(area).size() == 2);
 	CHECK(world.overlapShape(area, { .excludeBody = body.id() }).isEmpty());
 	CHECK(world.overlapShape(area, { .category = 1, .mask = layer }).isEmpty());
+	CHECK_FALSE(world.hasOverlap(area, { .category = 1, .mask = layer }));
+	CHECK_FALSE(world.hasOverlap(area, { .excludeBody = body.id() }));
+	CHECK(world.hasOverlap(area, { .category = visitor, .mask = layer }));
+	const auto picked = world.pick(area.center, { .category = visitor, .mask = layer });
+	REQUIRE(picked);
+	CHECK(picked->shape == body.shape().id());
 	const auto lowLayer = world.overlapShape(area, { .category = visitor, .mask = 1 });
 	REQUIRE(lowLayer.size() == 1);
 	CHECK(lowLayer.front().shape == sensor);
@@ -37,18 +43,64 @@ TEST_CASE("Physics2DQuery.overlap_uses_current_geometry_and_both_masks")
 	Array<P2ShapeInfo> dst;
 	dst.reserve(4);
 	const auto capacity = dst.capacity();
-	world.overlapShape(Circle{ 100.04, 0, 50 }, dst);
+	const auto overlaps = world.overlapShape(Circle{ 100.04, 0, 50 }, dst);
+	CHECK(overlaps.data() == dst.data());
+	CHECK(overlaps.size() == 1);
 	REQUIRE(dst.size() == 1);
 	CHECK(dst.front().body == body.id());
 	world.overlapShape(Circle{ 100.06, 0, 50 }, dst);
 	CHECK(dst.isEmpty());
+	CHECK(world.hasOverlap(Circle{ 100.04, 0, 50 }));
+	CHECK_FALSE(world.hasOverlap(Circle{ 100.06, 0, 50 }));
 	body.setPos({ 300, 0 });
 	CHECK(world.overlapShape(area).isEmpty());
+	CHECK_FALSE(world.hasOverlap(area));
+	CHECK_FALSE(world.pick(area.center));
 	world.overlapShape(Circle{ 300, 0, 10 }, dst, { .target = P2QueryTarget::Sensors });
 	REQUIRE(dst.size() == 1);
 	CHECK(dst.front().shape == sensor);
 	CHECK(dst.capacity() == capacity);
 	CHECK_THROWS_AS((void)world.overlapShape(Circle{ 0, 0, 0 }), Error);
+	CHECK_THROWS_AS((void)world.hasOverlap(Circle{ 0, 0, 0 }), Error);
+}
+
+TEST_CASE("Physics2DQuery.overlap_bodies_once_per_matching_body")
+{
+	P2World world;
+	auto cart = world.createDynamicCircle({ 0, 0 }, 10).addCircle({ 30, 0 }, 10).addCircleSensor(40);
+	const auto ball = world.createDynamicCircle({ -50, 0 }, 10);
+	const auto outside = world.createDynamicCircle({ 200, 0 }, 10);
+	const Circle area{ 0, 0, 80 };
+	for (auto& body : world.overlapBodies(area))
+	{
+		body.applyLinearImpulse({ 0, (-100 * body.getMass()) });
+	}
+	CHECK(cart.getVelocity().y == Test::Approx(-100));
+	CHECK(ball.getVelocity().y == Test::Approx(-100));
+	CHECK(outside.getVelocity().isZero());
+
+	Array<P2BodyRef> dst;
+	dst.reserve(4);
+	const auto capacity = dst.capacity();
+	const auto solids = world.overlapBodies(area, dst, { .target = P2QueryTarget::Solids });
+	REQUIRE(solids.size() == 2);
+	CHECK(solids.data() == dst.data());
+	const RectF bounds{ -80, -80, 160, 160 };
+	const auto filtered = world.overlapBodies(bounds, { .target = P2QueryTarget::Solids,
+		.excludeBody = ball.id(), .excludeShape = cart.shape().id() });
+	REQUIRE(filtered.size() == 1);
+	CHECK(filtered.front().id() == cart.id());
+
+	const auto sensors = world.overlapBodies(bounds, dst, { .target = P2QueryTarget::Sensors });
+	REQUIRE(sensors.size() == 1);
+	CHECK(sensors.front().id() == cart.id());
+	cart.reset();
+	const auto other = world.createDynamicCircle({ 0, 0 }, 10);
+	CHECK_FALSE(sensors.front());
+	CHECK(world.overlapBodies(area, dst, { .target = P2QueryTarget::Sensors }).empty());
+	CHECK(dst.isEmpty());
+	CHECK(dst.capacity() == capacity);
+	CHECK_THROWS_AS((void)world.overlapBodies(Circle{ 0, 0, 0 }), Error);
 }
 
 TEST_CASE("Physics2DQuery.closest_accepted_hit_and_initial_overlap")
@@ -89,7 +141,9 @@ TEST_CASE("Physics2DQuery.closest_accepted_hit_and_initial_overlap")
 	Array<P2ShapeCastHit> dst;
 	dst.reserve(8);
 	const auto capacity = dst.capacity();
-	world.shapeCastAll(start, delta, dst, filter);
+	const auto hits = world.shapeCastAll(start, delta, dst, filter);
+	CHECK(hits.data() == dst.data());
+	CHECK(hits.size() == 2);
 	REQUIRE(dst.size() == 2);
 	CHECK(dst[0].body != dst[1].body);
 	CHECK((dst[0].body == far.id() || dst[1].body == far.id()));

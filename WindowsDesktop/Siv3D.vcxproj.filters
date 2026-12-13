@@ -6381,6 +6381,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Shape.hpp">
       <Filter>include\Siv3D\Physics2D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeRange.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeInfo.hpp">
       <Filter>include\Siv3D\Physics2D</Filter>
     </ClInclude>
@@ -6457,6 +6460,9 @@
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Shape.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Contact.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeDef.ipp">

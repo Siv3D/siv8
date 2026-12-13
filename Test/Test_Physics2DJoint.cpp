@@ -239,7 +239,10 @@ TEST_CASE("Physics2DJoint.drag_in_zero_gravity")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
 	auto body = world.createDynamicRect(RectF{ -50, -50, 100, 100 }, { .density = 2 });
-	auto drag = world.createDragJoint(body, {});
+	const Vec2 point{ 0, 0 };
+	const auto hit = world.pick(point);
+	REQUIRE(hit);
+	auto drag = world.createDragJoint(hit->body, point);
 	CHECK(drag.getBodyA() == P2BodyID{});
 	CHECK(drag.getBodyB() == body.id());
 	CHECK(drag.getTarget() == Vec2::Zero());
@@ -281,6 +284,10 @@ TEST_CASE("Physics2DJoint.drag_local_grip_and_cleanup")
 	auto floor = world.createBody({});
 	auto box = world.createDynamicRect(RectF{ -50, -50, 100, 100 });
 	CHECK_THROWS_AS((void)world.createDragJoint(floor, {}), Error);
+	CHECK_THROWS_AS((void)world.createDragJoint(floor.id(), {}), Error);
+	P2World other;
+	const auto foreign = other.createDynamicCircle({ 0, 0 }, 20);
+	CHECK_THROWS_AS((void)world.createDragJoint(foreign.id(), {}), Error);
 	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .frequency = 0 }), Error);
 	CHECK_THROWS_AS((void)world.createDragJoint(box, {}, { .maxForce = 0.0 }), Error);
 	CHECK(world.numBodies() == 2);
@@ -297,7 +304,9 @@ TEST_CASE("Physics2DJoint.drag_local_grip_and_cleanup")
 	CHECK(Abs(box.getAngularVelocity()) > 0.01);
 	CHECK(drag.getReactionForce().length() <= 600.1);
 	const auto id = drag.id();
+	const auto oldBody = box.id();
 	box.reset();
+	CHECK_THROWS_AS((void)world.createDragJoint(oldBody, {}), Error);
 	CHECK_FALSE(world.findJoint(id));
 	CHECK_FALSE(drag.isValid());
 	CHECK_THROWS_AS((void)drag.getTarget(), Error);

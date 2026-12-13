@@ -66,16 +66,23 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 	const auto contact = world.getContact(begin.contactID);
 	REQUIRE(contact);
 	REQUIRE(contact->pointCount == 1);
+	REQUIRE(contact->getPoints().size() == 1);
+	CHECK(contact->getPoints().data() == contact->points.data());
 	CHECK(contact->points[0].point.x == Test::Approx(950.0));
 	CHECK(contact->points[0].totalNormalImpulse == Test::Approx(ball.getMass() * (400 - ball.getVelocity().x)));
 
 	Array<P2Contact> contacts;
-	ball.getContacts(contacts);
-	REQUIRE(contacts.size() == 1);
-	CHECK(contacts.front().contactID == begin.contactID);
-	obstacle.shape().getContacts(contacts);
-	REQUIRE(contacts.size() == 1);
-	CHECK(contacts.front().contactID == begin.contactID);
+	const auto bodyContacts = ball.getContacts(contacts);
+	REQUIRE(bodyContacts.size() == 1);
+	CHECK(bodyContacts.data() == contacts.data());
+	CHECK(bodyContacts.front().contactID == begin.contactID);
+	const size_t capacity = contacts.capacity();
+	for (const auto& c : obstacle.shape().getContacts(contacts))
+	{
+		CHECK(c.contactID == begin.contactID);
+	}
+	CHECK(contacts.size() == 1);
+	CHECK(contacts.capacity() == capacity);
 
 	P2World other;
 	CHECK_FALSE(other.getContact(begin.contactID));
@@ -87,7 +94,7 @@ TEST_CASE("Physics2DEvents.contact_hit_and_local_queries")
 		CHECK(hit.totalNormalImpulse == contact->points[0].totalNormalImpulse);
 	});
 	CHECK(Format(begin.contactID) == label);
-	obstacle.getContacts(contacts);
+	CHECK(obstacle.getContacts(contacts).empty());
 	CHECK(contacts.isEmpty());
 }
 
@@ -107,6 +114,7 @@ TEST_CASE("Physics2DEvents.hit_sums_both_points_across_substeps_and_restitution"
 		const auto contact = world.getContact(hit.contactID);
 		REQUIRE(contact);
 		REQUIRE(contact->pointCount == 2);
+		REQUIRE(contact->getPoints().size() == 2);
 		const auto& [a, b] = contact->points;
 		REQUIRE(a.totalNormalImpulse > 0);
 		REQUIRE(b.totalNormalImpulse > 0);

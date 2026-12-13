@@ -121,7 +121,9 @@ TEST_CASE("Physics2DContactPairs.reusable_output_matches_body_queries_after_remo
 	}
 	world.step();
 	Array<P2BodyIDPair> pairs;
-	world.getContactBodyPairs(pairs);
+	const auto view = world.getContactBodyPairs(pairs);
+	CHECK(view.data() == pairs.data());
+	CHECK(view.size() == 255);
 	REQUIRE(pairs.size() == 255);
 	const size_t capacity = pairs.capacity();
 	HashSet<P2BodyIDPair> expected;
@@ -146,7 +148,7 @@ TEST_CASE("Physics2DContactPairs.reusable_output_matches_body_queries_after_remo
 	CHECK(pairs == Array<P2BodyIDPair>{ { bodies.front().id(), bodies.back().id() } });
 	CHECK(pairs.capacity() == capacity);
 	bodies.clear();
-	world.getContactBodyPairs(pairs);
+	CHECK(world.getContactBodyPairs(pairs).empty());
 	CHECK(pairs.isEmpty());
 	CHECK(pairs.capacity() == capacity);
 }

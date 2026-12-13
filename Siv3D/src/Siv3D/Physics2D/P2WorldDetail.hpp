@@ -47,7 +47,8 @@ namespace s3d::detail
 		uint32 firstJoint = P2End;
 		bool useContactRule = false;
 		bool dragAnchor = false;
-		bool contactListed = false;
+		// Temporary mark for deduplicating bodies during a query without user callbacks.
+		bool listed = false;
 	};
 
 	// Index links stay valid when arrays grow. Removing either body only visits its own joints.

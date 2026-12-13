@@ -302,6 +302,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyRef.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2SensorTracker.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Shape.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeRange.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2World.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Events.hpp" />
@@ -328,6 +329,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SensorTracker.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Shape.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Contact.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeDef.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ID.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRefAdd.ipp" />

@@ -12,6 +12,7 @@
 # pragma once
 # include "P2ContactContext.hpp"
 # include <array>
+# include <span>
 
 namespace s3d
 {
@@ -82,6 +83,15 @@ namespace s3d
 
 		/// @brief 転がり抵抗による角力積（kg·cm²/s）
 		double rollingImpulse = 0.0;
+
+		/// @brief 有効な接触点だけを取得します。
+		/// @return `points` の先頭 `pointCount` 個を参照する範囲。この接触情報の変更・破棄まで有効です。
+		/// @remark `for (const auto& p : contact.getPoints())` で有効な接触点を 1 つずつ調べられます。
+		[[nodiscard]]
+		constexpr std::span<const P2ContactPoint> getPoints() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 一時オブジェクトからの借用を禁止します。
+		std::span<const P2ContactPoint> getPoints() const&& = delete;
 	};
 }
 
@@ -98,3 +108,5 @@ struct std::hash<s3d::P2BodyIDPair>
 		return s3d::Hash(pair);
 	}
 };
+
+# include "detail/P2Contact.ipp"

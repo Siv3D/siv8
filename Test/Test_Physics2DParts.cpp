@@ -35,6 +35,7 @@ namespace
 	static_assert(CanGetAddedShapeID<P2BodyRef&> && CanGetAddedSensorID<P2BodyRef&>);
 	static_assert(CanGetAddedShapeID<P2BodyRef> && CanGetAddedSensorID<P2BodyRef>);
 	static_assert(not CanGetAddedShapeID<P2Body> && not CanGetAddedSensorID<P2Body>);
+	static_assert(std::ranges::input_range<P2ShapeRange>);
 
 	[[nodiscard]]
 	MultiPolygon Platforms()
@@ -103,6 +104,7 @@ TEST_CASE("Physics2DParts.chained_ownership_and_failure")
 	bodies.clear();
 	CHECK_FALSE(view);
 	CHECK_THROWS_AS(view.addCircle(10), Error);
+	CHECK_THROWS_AS((void)view.shapes(), Error);
 }
 
 TEST_CASE("Physics2DParts.named_solids_and_sensors")
@@ -119,6 +121,7 @@ TEST_CASE("Physics2DParts.named_solids_and_sensors")
 	REQUIRE(prepared);
 
 	auto body = world.createBody({});
+	CHECK(body.shapes().empty());
 	auto& same = body.addCircle(Circle{ 10 }).addCircleSensor(Circle{ 10 })
 		.addRect(Rect{ 20, 10 }).addRectSensor(rect)
 		.addCapsule(capsule).addCapsuleSensor(capsule)
@@ -132,15 +135,54 @@ TEST_CASE("Physics2DParts.named_solids_and_sensors")
 		.addPreparedShape(*prepared).addPreparedShapeSensor(*prepared);
 	CHECK(&same == &body);
 	REQUIRE(body.numShapes() == 22);
-	for (size_t i = 0; i < body.numShapes(); ++i)
+	size_t i = 0;
+	for (const auto& part : body.shapes())
 	{
 		CAPTURE(i);
-		CHECK(body.shape(i).isSensor() == (i % 2 == 1));
+		CHECK(part.isSensor() == (i % 2 == 1));
+		CHECK(part.id() == body.shape(i).id());
+		++i;
 	}
+	CHECK(i == body.numShapes());
 	const auto hits = world.overlapPoint({ -200, 350 }, { .target = P2QueryTarget::Sensors });
 	REQUIRE(hits.size() == 1);
 	CHECK(hits.front().shape == body.shape(21).id());
 	CHECK(body.shape(21).numChildren() == 2);
+}
+
+TEST_CASE("Physics2DParts.range_survives_growth_and_stops_on_destruction")
+{
+	P2World world;
+	auto body = world.createStaticMultiPolygon(Platforms()).addCircleSensor(15).addCircle(10);
+	const auto parts = body.shapes();
+	const Array<P2ShapeID> expected{ body.shape(0).id(), body.shape(1).id(), body.shape(2).id() };
+	Array<P2ShapeID> visited;
+	for (auto part : parts)
+	{
+		if (visited.isEmpty())
+		{
+			for (int32 i = 0; i < 64; ++i)
+			{
+				body.addCircle(20);
+			}
+		}
+		part.setSurface({ .friction = 0.25 });
+		visited << part.id();
+	}
+	CHECK(visited == expected);
+	CHECK(body.shape(2).getSurface().friction == 0.25);
+	CHECK(std::ranges::distance(body.shapes()) == 67);
+
+	size_t count = 0;
+	for (const auto& part : body.shapes())
+	{
+		++count;
+		body.reset();
+		body = world.createStaticCircle({ 0, 0 }, 20);
+		CHECK_FALSE(part.isValid());
+	}
+	CHECK(count == 1);
+	CHECK(parts.empty());
 }
 
 TEST_CASE("Physics2DParts.query_and_exclusion")
@@ -164,9 +206,13 @@ TEST_CASE("Physics2DParts.query_and_exclusion")
 		CHECK(hits[0].shape == id);
 		CHECK(hits[1].shape == id);
 		CHECK(hits[0].child != hits[1].child);
+		const auto bodies = world.overlapBodies(Circle{ 0, 0, 400 });
+		REQUIRE(bodies.size() == 1);
+		CHECK(bodies.front().id() == body.id());
 		CHECK_FALSE(world.shapeCast(start, delta, { .excludeShape = id }));
 		body.shape().setFilter({ .mask = 0 });
 		CHECK(world.overlapShape(Circle{ 0, 0, 400 }).isEmpty());
+		CHECK(world.overlapBodies(Circle{ 0, 0, 400 }).isEmpty());
 	}
 }
 

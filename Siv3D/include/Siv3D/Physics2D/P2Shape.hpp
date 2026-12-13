@@ -25,6 +25,7 @@ namespace s3d
 
 	namespace detail
 	{
+		class P2ShapeIterator;
 		struct P2WorldState;
 		struct P2WorldDetail;
 	}
@@ -179,10 +180,16 @@ namespace s3d
 		/// @remark 接触中の相手との End と Begin が次の更新で同時に届くことがあります。
 		void setFilter(P2Filter filter);
 
-		/// @brief センサーが直前の物理更新で検出した相手を出力します。高速で通過した相手や既に破棄された相手も含みます。
-		/// @param dst 検出した相手の情報で上書きする配列
-		/// @remark 子形状の組ごとに出力するため、同じ相手が複数回現れることがあります。センサー以外では空になります。
-		void getOverlaps(Array<P2ShapeInfo>& dst) const;
+		/// @brief センサーが直前の物理更新で検出した相手を取得します。
+		/// @return 子形状の組ごとの相手の情報。センサー以外では空になります。
+		/// @remark 高速で通過した相手や既に破棄された相手も含みます。同じ物体を 1 回だけ数えるには getOverlapBodyIDs() を使います。
+		[[nodiscard]]
+		Array<P2ShapeInfo> getOverlaps() const;
+
+		/// @brief センサーが直前の物理更新で検出した相手を出力します。
+		/// @param dst getOverlaps() と同じ結果で上書きする配列
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		std::span<const P2ShapeInfo> getOverlaps(Array<P2ShapeInfo>& dst SIV3D_LIFETIMEBOUND) const;
 
 		/// @brief センサーが直前の物理更新で何かを検出したかを調べます。
 		/// @return 検出した相手がいれば true。センサー以外では常に false
@@ -212,7 +219,8 @@ namespace s3d
 
 		/// @brief センサーが直前の物理更新で検出した物体の ID を出力します。
 		/// @param dst getOverlapBodyIDs() と同じ結果で上書きする配列
-		void getOverlapBodyIDs(Array<P2BodyID>& dst) const;
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		std::span<const P2BodyID> getOverlapBodyIDs(Array<P2BodyID>& dst SIV3D_LIFETIMEBOUND) const;
 
 		/// @brief この部品がほかの物体と接触しているかを調べます。
 		/// @return この部品での固体同士の接触が 1 つ以上あれば true。センサーでは常に false
@@ -241,12 +249,20 @@ namespace s3d
 
 		/// @brief この部品に接触している相手の物体 ID を出力します。
 		/// @param dst getContactBodyIDs() と同じ結果で上書きする配列
-		void getContactBodyIDs(Array<P2BodyID>& dst) const;
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		std::span<const P2BodyID> getContactBodyIDs(Array<P2BodyID>& dst SIV3D_LIFETIMEBOUND) const;
+
+		/// @brief 部品の接触を取得します。
+		/// @return 子形状の組ごとの接触情報。センサーでは空になります。
+		/// @remark 接触通知の設定にかかわらず取得できます。センサーの検出結果には getOverlaps() を使います。
+		/// @see isTouching(), P2Contact::getPoints()
+		[[nodiscard]]
+		Array<P2Contact> getContacts() const;
 
 		/// @brief 部品の接触を出力します。
-		/// @param dst 子形状ごとの接触情報で上書きする配列
-		/// @remark 接触通知の設定にかかわらず取得できます。センサーの検出結果には getOverlaps() を使います。
-		void getContacts(Array<P2Contact>& dst) const;
+		/// @param dst getContacts() と同じ結果で上書きする配列
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		std::span<const P2Contact> getContacts(Array<P2Contact>& dst SIV3D_LIFETIMEBOUND) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -307,6 +323,7 @@ namespace s3d
 	private:
 
 		friend class P2BodyRef;
+		friend class detail::P2ShapeIterator;
 		friend class P2SensorTracker;
 		friend class P2World;
 

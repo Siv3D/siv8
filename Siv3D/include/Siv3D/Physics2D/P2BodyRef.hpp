@@ -13,7 +13,7 @@
 # include <concepts>
 # include <utility>
 # include "P2BodyDef.hpp"
-# include "P2Shape.hpp"
+# include "P2ShapeRange.hpp"
 # include "P2PreparedShape.hpp"
 # include "P2Geometry.hpp"
 # include "P2Chain.hpp"
@@ -481,11 +481,18 @@ namespace s3d
 		[[nodiscard]]
 		size_t numShapes() const;
 
+		/// @brief 物体に取り付けた部品を追加順に列挙します。
+		/// @return センサーを含む部品の範囲。1 つの部品を構成する子形状はまとめて扱います。
+		/// @remark `for (auto part : body.shapes()) { part.setSurface(rubber); }` のように使えます。
+		/// 範囲を取得した後に追加した部品は含まれません。物体が破棄されると列挙は終了します。
+		[[nodiscard]]
+		P2ShapeRange shapes() const;
+
 		/// @brief 追加順の番号で部品を取得します。
 		/// @param index 部品の番号（0 から）
 		/// @return 指定した部品への参照
 		/// @throws Error 部品の番号が範囲外の場合
-		/// @remark 先頭から順にたどります。繰り返し操作するときは返された P2Shape または ID を保持できます。
+		/// @remark 先頭から順にたどります。全件の列挙には shapes() を、同じ部品の繰り返し操作には返された P2Shape または ID を使えます。
 		[[nodiscard]]
 		P2Shape shape(size_t index) const;
 
@@ -1231,11 +1238,21 @@ namespace s3d
 
 		/// @brief 接触している相手の物体 ID を出力します。
 		/// @param dst getContactBodyIDs() と同じ結果で上書きする配列
-		void getContactBodyIDs(Array<P2BodyID>& dst) const;
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		std::span<const P2BodyID> getContactBodyIDs(Array<P2BodyID>& dst SIV3D_LIFETIMEBOUND) const;
 
-		/// @brief 物体の接触を出力します。通知を有効にしていない部品も含みます。
-		/// @param dst 子形状ごとの接触情報で上書きする配列
-		void getContacts(Array<P2Contact>& dst) const;
+		/// @brief 物体の接触を取得します。
+		/// @return 子形状の組ごとの接触情報。通知を有効にしていない部品も含みます。
+		/// @remark `for (const auto& contact : player.getContacts())` で接触を 1 件ずつ調べられます。
+		/// @see isTouching(), P2Contact::getPoints()
+		[[nodiscard]]
+		Array<P2Contact> getContacts() const;
+
+		/// @brief 物体の接触を出力します。
+		/// @param dst getContacts() と同じ結果で上書きする配列
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		/// @remark `for (const auto& contact : player.getContacts(buffer))` で配列を再利用できます。
+		std::span<const P2Contact> getContacts(Array<P2Contact>& dst SIV3D_LIFETIMEBOUND) const;
 
 		////////////////////////////////////////////////////////////////
 		//

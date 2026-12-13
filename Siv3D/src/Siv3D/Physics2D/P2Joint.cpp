@@ -366,8 +366,13 @@ namespace s3d
 
 	P2DragJoint P2World::createDragJoint(const P2BodyRef& body, const Vec2 anchor, const P2DragJointSettings& settings)
 	{
+		return createDragJoint(body.id(), anchor, settings);
+	}
+
+	P2DragJoint P2World::createDragJoint(const P2BodyID body, const Vec2 anchor, const P2DragJointSettings& settings)
+	{
 		auto& w = world();
-		const auto target = w.editable(body.id());
+		const auto target = w.editable(body);
 		if (b2Body_GetType(target) != b2_dynamicBody)
 		{
 			throw Error{ "P2World::createDragJoint(): expected a dynamic body." };
@@ -386,8 +391,8 @@ namespace s3d
 		w.joints.checkCapacity();
 		P2Body support{ w.state, w.create({ .type = P2Kinematic, .pos = anchor }, {}, true) };
 		support.setTargetTransform(anchor, 0);
-		w.initJoint(def.base, support.id(), body.id(), anchor, anchor, false);
-		const auto id = w.addJoint(support.id(), body.id(), b2CreateMotorJoint(w.handle, &def));
+		w.initJoint(def.base, support.id(), body, anchor, anchor, false);
+		const auto id = w.addJoint(support.id(), body, b2CreateMotorJoint(w.handle, &def));
 
 		// The joint now owns its anchor.
 		support.m_state.reset();

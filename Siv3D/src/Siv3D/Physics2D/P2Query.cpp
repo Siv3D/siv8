@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "P2WorldDetail.hpp"
+# include <Siv3D/ScopeExit.hpp>
 # include <exception>
 # include <type_traits>
 
@@ -163,8 +164,9 @@ namespace s3d
 				: proxy{ detail::P2MakeQueryProxy(shape, origin) } {}
 		};
 
+		// Returns true if the visitor requested an early stop.
 		template <class Region, class Visitor>
-		void Overlap(const detail::P2WorldDetail& w, const Region& region, const P2QueryFilter& filter, const Visitor& visit)
+		bool Overlap(const detail::P2WorldDetail& w, const Region& region, const P2QueryFilter& filter, const Visitor& visit)
 		{
 			const auto found = [&](const b2ShapeId id, const P2ShapeInfo& info)
 			{
@@ -202,6 +204,13 @@ namespace s3d
 			{
 				std::rethrow_exception(query.error);
 			}
+			return query.stopped;
+		}
+
+		[[nodiscard]]
+		bool HasOverlap(const detail::P2WorldDetail& w, const ShapeProxy& shape, const P2QueryFilter& filter)
+		{
+			return Overlap(w, shape, filter, [](const P2ShapeInfo&) noexcept { return false; });
 		}
 
 		template <class Region>
@@ -276,6 +285,17 @@ namespace s3d
 		}
 	}
 
+	Optional<P2ShapeInfo> P2World::pick(const Vec2 point, const P2QueryFilter& filter) const
+	{
+		Optional<P2ShapeInfo> result;
+		Overlap(world(), detail::P2Vector(point), filter, [&](const P2ShapeInfo& info) noexcept
+		{
+			result = info;
+			return false;
+		});
+		return result;
+	}
+
 	Array<P2ShapeInfo> P2World::overlapPoint(const Vec2 point, const P2QueryFilter& filter) const
 	{
 		Array<P2ShapeInfo> result;
@@ -283,9 +303,10 @@ namespace s3d
 		return result;
 	}
 
-	void P2World::overlapPoint(const Vec2 point, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
+	std::span<const P2ShapeInfo> P2World::overlapPoint(const Vec2 point, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
 	{
 		OverlapAll(world(), detail::P2Vector(point), dst, filter);
+		return dst;
 	}
 
 	void P2World::forEachPointOverlap(const Vec2 point, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter) const
@@ -301,15 +322,26 @@ namespace s3d
 		return result;
 	}
 
-	void P2World::overlapAABB(const RectF& bounds, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
+	std::span<const P2ShapeInfo> P2World::overlapAABB(const RectF& bounds, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
 	{
 		OverlapAll(world(), bounds, dst, filter);
+		return dst;
 	}
 
 	void P2World::forEachAABBOverlap(const RectF& bounds, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter) const
 	{
 		const QueryGuard guard{ world() };
 		Overlap(*guard.world, bounds, filter, f);
+	}
+
+	bool P2World::hasOverlap(const Circle& circle, const P2QueryFilter& filter) const
+	{
+		return HasOverlap(world(), ShapeProxy{ circle }, filter);
+	}
+
+	bool P2World::hasOverlap(const P2QueryShape& shape, const P2QueryFilter& filter) const
+	{
+		return HasOverlap(world(), ShapeProxy{ shape }, filter);
 	}
 
 	Array<P2ShapeInfo> P2World::overlapShape(const Circle& circle, const P2QueryFilter& filter) const
@@ -319,9 +351,10 @@ namespace s3d
 		return result;
 	}
 
-	void P2World::overlapShape(const Circle& circle, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
+	std::span<const P2ShapeInfo> P2World::overlapShape(const Circle& circle, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
 	{
 		OverlapAll(world(), ShapeProxy{ circle }, dst, filter);
+		return dst;
 	}
 
 	void P2World::forEachOverlap(const Circle& circle, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter) const
@@ -337,15 +370,69 @@ namespace s3d
 		return result;
 	}
 
-	void P2World::overlapShape(const P2QueryShape& shape, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
+	std::span<const P2ShapeInfo> P2World::overlapShape(const P2QueryShape& shape, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter) const
 	{
 		OverlapAll(world(), ShapeProxy{ shape }, dst, filter);
+		return dst;
 	}
 
 	void P2World::forEachOverlap(const P2QueryShape& shape, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter) const
 	{
 		const QueryGuard guard{ world() };
 		Overlap(*guard.world, ShapeProxy{ shape }, filter, f);
+	}
+
+	template <class Shape>
+	std::span<P2BodyRef> P2World::overlapBodiesImpl(const Shape& shape, Array<P2BodyRef>& dst, const P2QueryFilter& filter) const
+	{
+		auto& w = world();
+		const ShapeProxy region{ shape };
+		dst.clear();
+
+		// No user callbacks run during this query. Mark only successfully appended bodies
+		// so a failed allocation cannot suppress them in a later contact or overlap query.
+		const ScopeExit clearMarks{ [&]() noexcept
+		{
+			for (const auto& body : dst)
+			{
+				w.bodies.data[detail::P2IDAccess::Index(body.id())].listed = false;
+			}
+		} };
+		Overlap(w, region, filter, [&](const P2ShapeInfo& info)
+		{
+			auto& slot = w.bodies.data[detail::P2IDAccess::Index(info.body)];
+			if (not slot.listed)
+			{
+				dst.push_back(P2BodyRef{ w.state, info.body });
+				slot.listed = true;
+			}
+			return true;
+		});
+		return dst;
+	}
+
+	Array<P2BodyRef> P2World::overlapBodies(const Circle& circle, const P2QueryFilter& filter) const
+	{
+		Array<P2BodyRef> result;
+		overlapBodies(circle, result, filter);
+		return result;
+	}
+
+	std::span<P2BodyRef> P2World::overlapBodies(const Circle& circle, Array<P2BodyRef>& dst, const P2QueryFilter& filter) const
+	{
+		return overlapBodiesImpl(circle, dst, filter);
+	}
+
+	Array<P2BodyRef> P2World::overlapBodies(const P2QueryShape& shape, const P2QueryFilter& filter) const
+	{
+		Array<P2BodyRef> result;
+		overlapBodies(shape, result, filter);
+		return result;
+	}
+
+	std::span<P2BodyRef> P2World::overlapBodies(const P2QueryShape& shape, Array<P2BodyRef>& dst, const P2QueryFilter& filter) const
+	{
+		return overlapBodiesImpl(shape, dst, filter);
 	}
 
 	Optional<P2RaycastHit> P2World::raycast(const Ray2D& ray, const double maxDistance, const P2QueryFilter& filter) const
@@ -360,9 +447,10 @@ namespace s3d
 		return result;
 	}
 
-	void P2World::raycastAll(const Ray2D& ray, const double maxDistance, Array<P2RaycastHit>& dst, const P2QueryFilter& filter) const
+	std::span<const P2RaycastHit> P2World::raycastAll(const Ray2D& ray, const double maxDistance, Array<P2RaycastHit>& dst, const P2QueryFilter& filter) const
 	{
 		CastAll(world(), ray, maxDistance, dst, filter);
+		return dst;
 	}
 
 	void P2World::forEachRaycastHit(const Ray2D& ray, const double maxDistance,
@@ -384,9 +472,10 @@ namespace s3d
 		return result;
 	}
 
-	void P2World::shapeCastAll(const Circle& circle, const Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter) const
+	std::span<const P2ShapeCastHit> P2World::shapeCastAll(const Circle& circle, const Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter) const
 	{
 		CastAll(world(), ShapeProxy{ circle }, translation, dst, filter);
+		return dst;
 	}
 
 	void P2World::forEachShapeCastHit(const Circle& circle, const Vec2 translation,
@@ -408,9 +497,10 @@ namespace s3d
 		return result;
 	}
 
-	void P2World::shapeCastAll(const P2QueryShape& shape, const Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter) const
+	std::span<const P2ShapeCastHit> P2World::shapeCastAll(const P2QueryShape& shape, const Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter) const
 	{
 		CastAll(world(), ShapeProxy{ shape }, translation, dst, filter);
+		return dst;
 	}
 
 	void P2World::forEachShapeCastHit(const P2QueryShape& shape, const Vec2 translation,

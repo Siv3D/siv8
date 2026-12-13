@@ -20,9 +20,10 @@ shapes and drawing coordinates share the same scale without a camera transform.
    platform to drop a hammer. Note the selected part ID, then right-click to
    clear all three kinds of objects and left-click to drop a new ball.
    Compare the rings from a ball and a hammer dropped from the same height.
-4. Toggle upper platform motion with **M**. Let a ball settle on the lower
-   platform, then toggle its conveyor with **C**. **T** moves the lower
-   platform instantly between two heights.
+4. Toggle upper platform motion with **M**. Clear the objects and press **R**.
+   Press **T** to raise the empty lower platform. Drop a ball near its right
+   end. After it settles, press **T** again to lower the platform. Wait for
+   the ball to land again, then toggle the conveyor with **C**.
 5. Press **D** to toggle the physics overlay. Drop a ball above the ramp on the
    left. Move the cursor above a resting frame and across the edge of its hole.
 6. Press **J** to add a pendulum. Press **Space** to start the motor and again
@@ -30,7 +31,9 @@ shapes and drawing coordinates share the same scale without a camera transform.
    **Space** to restart the motor. Press **J** again to release the ball.
 7. Hold **Shift** and drag a spawned object with the left mouse button. Grab
    the head of a hammer, then its handle. Right-click while still holding it.
-8. Repeat with `frequency = 120` and `.workerCount = 4` in the world settings.
+8. Drop a hammer and a ball. Hold **W** near them to lift them in a circular
+   updraft. Move the cursor away or release **W** to let them fall.
+9. Repeat with `frequency = 120` and `.workerCount = 4` in the world settings.
 
 ## Expected results
 
@@ -63,7 +66,9 @@ shapes and drawing coordinates share the same scale without a camera transform.
   marks the ball center at the first hit, ignoring the orange player.
 - The moving platform stops when **M** is toggled off. The lower conveyor
   carries balls to the right, including ones that were asleep. Moving the
-  lower platform down releases any resting balls.
+  lower platform down releases any resting balls. Raising it teleports it
+  through resting objects, which can then fall off the screen. Use **R** to
+  recover the player.
 - The overlay reveals the frame's convex pieces and contact normals. The ramp
   normals point up and to the right. A yellow dot marks where a thin downward
   ray hits the surface. Near an edge the ball preview can hit an obstacle
@@ -75,6 +80,9 @@ shapes and drawing coordinates share the same scale without a camera transform.
 - A gold link connects the grabbed point to the cursor. The hammer can rotate
   around its handle. Dragging adds one joint and leaves the body count unchanged.
   Clearing the objects releases all joints.
+- The teal circle shows the updraft. A free hammer receives the same upward
+  acceleration whether one or both parts overlap the circle. The updraft
+  ignores the player and the platforms.
 
 ```cpp
 # include <Siv3D.hpp>
@@ -127,7 +135,8 @@ void Main()
     P2PivotJoint pivot;
     P2DragJoint drag;
     constexpr P2QueryFilter preview{ .category = 4, .mask = (1 | 4), .target = P2QueryTarget::Solids };
-    Array<P2ShapeInfo> overlaps;
+    constexpr P2QueryFilter spawned{ .category = 4, .mask = 4 };
+    Array<P2BodyRef> lifted;
     Array<P2BodyID> beltContacts;
     struct Impact
     {
@@ -164,9 +173,7 @@ void Main()
         {
             requestDrop = false;
             dropping = false;
-            player.setPos({ 400, 150 });
-            player.setVelocity({ 0, 0 });
-            player.setAngularVelocity(0);
+            player.setPos(400, 150).setVelocity({ 0, 0 }).setAngularVelocity(0);
         }
 
         const Circle probe{ Cursor::PosF(), 14 };
@@ -204,11 +211,10 @@ void Main()
         }
         else if (MouseL.down() && KeyShift.pressed())
         {
-            world.overlapPoint(probe.center, overlaps, { .category = 4, .mask = 4 });
-            if (!overlaps.isEmpty())
+            if (const auto hit = world.pick(probe.center, spawned))
             {
-                selected = overlaps.front().shape;
-                drag = world.createDragJoint(*world.findBody(overlaps.front().body), probe.center);
+                selected = hit->shape;
+                drag = world.createDragJoint(hit->body, probe.center);
             }
         }
         else if (MouseL.down())
@@ -220,6 +226,8 @@ void Main()
         if (!MouseL.pressed()) { drag.reset(); }
         else if (drag) { drag.setTarget(probe.center); }
 
+        const Circle updraft{ probe.center, 100 };
+        const bool blowing = KeyW.pressed();
         const auto frame = clock.advance(dt);
         for (int32 i = 0; i < frame.count; ++i)
         {
@@ -237,13 +245,24 @@ void Main()
             // Clear the rule once the entire circle is below the platform.
             if (y > 428) { dropping = false; }
 
-            world.step().forEachHit([&](const P2HitEvent& hit)
+            if (blowing)
+            {
+                for (auto& body : world.overlapBodies(updraft, lifted, spawned))
+                {
+                    body.applyForce({ 0, -2'000 * body.getMass() });
+                }
+            }
+            for (const auto& hit : world.step().hits())
             {
                 impacts << Impact{ hit.point, Math::Saturate(hit.totalNormalImpulse / 200.0) };
-            });
+            }
             objects.erase_all_if([](const P2Body& body) { return (body.getPos().y > 690); });
         }
 
+        if (blowing)
+        {
+            updraft.draw(ColorF{ 0.2, 0.9, 0.8, 0.12 }).drawFrame(1.5, Palette::Aquamarine);
+        }
         upper.draw(ColorF{ 0.34, 0.79, 0.65, dropping ? 0.3 : 1.0 });
         belt.draw(conveyor ? ColorF{ 0.94, 0.72, 0.31 } : ColorF{ 0.55, 0.61, 0.72 });
         ramp.drawFrame(3, Palette::Aquamarine);
@@ -280,9 +299,9 @@ void Main()
             Circle{ hit.point, radius }.drawFrame(2, ColorF{ 1.0, 1.0 - t });
         }
 
-        world.overlapShape(probe, overlaps, preview);
-        probe.drawFrame(1.5, overlaps.isEmpty() ? Palette::Skyblue : Palette::Red);
-        if (overlaps.isEmpty())
+        const bool blocked = world.hasOverlap(probe, preview);
+        probe.drawFrame(1.5, blocked ? Palette::Red : Palette::Skyblue);
+        if (!blocked)
         {
             const Vec2 delta{ 0, 600 };
             if (const auto hit = world.shapeCast(probe, delta, preview))
@@ -297,9 +316,9 @@ void Main()
         font(U"M to move    C for conveyor    T to teleport    D for debug    Right click to clear").draw(20, 42);
         font(U"J pendulum    Space motor    V reverse    Shift+drag    Bodies  ", world.numBodies(),
              U"    Joints  ", world.numJoints()).draw(20, 69);
-        if (part) { font(U"Selected part  ", selected).draw(20, 96); }
-        belt.getContactBodyIDs(beltContacts);
-        font(U"Bodies touching belt  ", beltContacts.size()).draw(420, 96);
+        font(U"W updraft").draw(20, 96);
+        if (part) { font(U"Selected part  ", selected).draw(155, 96); }
+        font(U"Bodies touching belt  ", belt.getContactBodyIDs(beltContacts).size()).draw(420, 96);
     }
 }
 ```

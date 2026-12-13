@@ -51,7 +51,8 @@ namespace s3d
 	/// ID の上限を超える作成は Error を送出します。
 	///
 	/// @par 空間検索
-	/// 通知と検索結果は子形状ごとに得られます。検索のコールバックに渡される参照は、その呼び出し中だけ有効です。
+	/// 形状の検索結果は子形状ごとに得られます。物体ごとに処理する場合は overlapBodies() を使えます。
+	/// 検索のコールバックに渡される参照は、その呼び出し中だけ有効です。
 	/// 検索中に同じワールドを再検索できます。編集や更新を試みると Error を送出します。物体・ジョイント・ワールドの破棄は最も外側の検索が終わるまで延期します。
 	/// コールバックが例外を送出した場合は検索を終了し、例外を呼び出し元に伝えます。
 	///
@@ -229,13 +230,23 @@ namespace s3d
 
 		/// @brief `getContactBodyPairs()` の結果を既存の配列に格納します。
 		/// @param dst 接触している物体 ID の組で上書きする配列
-		void getContactBodyPairs(Array<P2BodyIDPair>& dst) const;
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		std::span<const P2BodyIDPair> getContactBodyPairs(Array<P2BodyIDPair>& dst SIV3D_LIFETIMEBOUND) const;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	overlapPoint / overlapAABB / overlapShape
+		//	pick / overlapPoint / overlapAABB / hasOverlap / overlapShape
 		//
 		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定した点を含む形状を 1 つ選びます。
+		/// @param point 世界座標の点（cm）
+		/// @param filter 検索条件
+		/// @return 条件に合う子形状の情報。見つからない場合は `none`
+		/// @remark 線分と折れ線は対象外です。複数の候補がある場合の選択順は未指定です。
+		/// 描画順などで選びたい場合は `overlapPoint()` で候補を取得してください。
+		[[nodiscard]]
+		Optional<P2ShapeInfo> pick(Vec2 point, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 指定した点を含む形状を検索します。
 		/// @param point 世界座標の点（cm）
@@ -248,8 +259,10 @@ namespace s3d
 		/// @param point 世界座標の点（cm）
 		/// @param dst 検索結果で上書きする配列
 		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
 		/// @see overlapPoint(Vec2, const P2QueryFilter&)
-		void overlapPoint(Vec2 point, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
+		std::span<const P2ShapeInfo> overlapPoint(Vec2 point, Array<P2ShapeInfo>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 指定した点を含む形状を順不同で列挙します。
 		/// @param point 世界座標の点（cm）
@@ -271,9 +284,11 @@ namespace s3d
 		/// @param bounds 世界座標の長方形（cm）。幅や高さが 0 でも検索できます。
 		/// @param dst 検索結果で上書きする配列
 		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
 		/// @throws Error 幅または高さが負の場合。この場合、dst は空になります。
 		/// @see overlapAABB(const RectF&, const P2QueryFilter&)
-		void overlapAABB(const RectF& bounds, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
+		std::span<const P2ShapeInfo> overlapAABB(const RectF& bounds, Array<P2ShapeInfo>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 長方形と重なる可能性がある形状を順不同で列挙します。
 		/// @param bounds 世界座標の長方形（cm）。幅や高さが 0 でも検索できます。
@@ -282,6 +297,22 @@ namespace s3d
 		/// @throws Error 幅または高さが負の場合
 		/// @see overlapAABB(const RectF&, const P2QueryFilter&)
 		void forEachAABBOverlap(const RectF& bounds, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 現在の位置で円と重なる形状があるかを調べます。
+		/// @param circle 世界座標の円（cm）
+		/// @param filter 検索条件
+		/// @return 条件に合う形状が 1 つでもあれば true。`overlapShape()` と同じく、わずかな隙間がある場合も含みます。
+		/// @throws Error 半径が正でない場合
+		[[nodiscard]]
+		bool hasOverlap(const Circle& circle, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 現在の位置で凸形状と重なる形状があるかを調べます。
+		/// @param shape 世界座標の凸形状（cm）
+		/// @param filter 検索条件
+		/// @return `overlapShape(shape, filter)` の結果が空でなければ true
+		/// @throws Error 検索形状が不正な場合
+		[[nodiscard]]
+		bool hasOverlap(const P2QueryShape& shape, const P2QueryFilter& filter = {}) const;
 
 		/// @brief 現在の位置で円と重なる形状を検索します。
 		/// @param circle 世界座標の円（cm）
@@ -303,17 +334,21 @@ namespace s3d
 		/// @param circle 世界座標の円（cm）
 		/// @param dst 検索結果で上書きする配列
 		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
 		/// @throws Error 半径が正でない場合
 		/// @see overlapShape(const Circle&, const P2QueryFilter&)
-		void overlapShape(const Circle& circle, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
+		std::span<const P2ShapeInfo> overlapShape(const Circle& circle, Array<P2ShapeInfo>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 凸形状と重なる形状を順不同で配列に出力します。
 		/// @param shape 世界座標の凸形状（cm）
 		/// @param dst 検索結果で上書きする配列
 		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
 		/// @throws Error 検索形状が不正な場合
 		/// @see overlapShape(const P2QueryShape&, const P2QueryFilter&)
-		void overlapShape(const P2QueryShape& shape, Array<P2ShapeInfo>& dst, const P2QueryFilter& filter = {}) const;
+		std::span<const P2ShapeInfo> overlapShape(const P2QueryShape& shape, Array<P2ShapeInfo>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 円と重なる形状を順不同で列挙します。
 		/// @param circle 世界座標の円（cm）
@@ -330,6 +365,52 @@ namespace s3d
 		/// @throws Error 検索形状が不正な場合
 		/// @see overlapShape(const P2QueryShape&, const P2QueryFilter&)
 		void forEachOverlap(const P2QueryShape& shape, FunctionRef<bool(const P2ShapeInfo&)> f, const P2QueryFilter& filter = {}) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	overlapBodies
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 円と重なる物体を検索します。
+		/// @param circle 世界座標の円（cm）
+		/// @param filter 検索条件
+		/// @return 重なる物体への非所有参照の配列（順不同）。複数の部品が重なっても各物体は 1 回だけ現れます。
+		/// @remark `for (auto& body : world.overlapBodies(area)) { body.applyForce({ 0, -500 }); }` のように検索後に物体を操作できます。
+		/// 結果を保持している間に物体が破棄されると、その参照は無効になります。
+		/// @throws Error 半径が正でない場合
+		/// @see overlapShape()
+		[[nodiscard]]
+		Array<P2BodyRef> overlapBodies(const Circle& circle, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 凸形状と重なる物体を検索します。
+		/// @param shape 世界座標の凸形状（cm）
+		/// @param filter 検索条件
+		/// @return 重複のない物体への非所有参照の配列（順不同）
+		/// @throws Error 検索形状が不正な場合
+		/// @see overlapBodies(const Circle&, const P2QueryFilter&)
+		[[nodiscard]]
+		Array<P2BodyRef> overlapBodies(const P2QueryShape& shape, const P2QueryFilter& filter = {}) const;
+
+		/// @brief 円と重なる物体を 1 体ずつ配列に出力します。
+		/// @param circle 世界座標の円（cm）
+		/// @param dst 検索結果で上書きする配列
+		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		/// @throws Error 半径が正でない場合
+		/// @see overlapBodies(const Circle&, const P2QueryFilter&)
+		std::span<P2BodyRef> overlapBodies(const Circle& circle, Array<P2BodyRef>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
+
+		/// @brief 凸形状と重なる物体を 1 体ずつ配列に出力します。
+		/// @param shape 世界座標の凸形状（cm）
+		/// @param dst 検索結果で上書きする配列
+		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
+		/// @throws Error 検索形状が不正な場合
+		/// @see overlapBodies(const P2QueryShape&, const P2QueryFilter&)
+		std::span<P2BodyRef> overlapBodies(const P2QueryShape& shape, Array<P2BodyRef>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -362,9 +443,11 @@ namespace s3d
 		/// @param maxDistance 始点から調べる有限の最大距離（cm）
 		/// @param dst 衝突結果で上書きする配列
 		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
 		/// @throws Error maxDistance が負の場合。この場合、dst は空になります。
 		/// @see raycast()
-		void raycastAll(const Ray2D& ray, double maxDistance, Array<P2RaycastHit>& dst, const P2QueryFilter& filter = {}) const;
+		std::span<const P2RaycastHit> raycastAll(const Ray2D& ray, double maxDistance, Array<P2RaycastHit>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief レイが衝突する形状を順不同で列挙します。
 		/// @param ray 世界座標のレイ（始点の単位は cm）
@@ -427,18 +510,22 @@ namespace s3d
 		/// @param translation 終点までの移動ベクトル（cm）
 		/// @param dst 衝突結果で上書きする配列
 		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
 		/// @throws Error 半径が正でない場合
 		/// @see shapeCast(const Circle&, Vec2, const P2QueryFilter&)
-		void shapeCastAll(const Circle& circle, Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter = {}) const;
+		std::span<const P2ShapeCastHit> shapeCastAll(const Circle& circle, Vec2 translation, Array<P2ShapeCastHit>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 凸形状の直線移動によるすべての衝突結果を順不同で配列に出力します。
 		/// @param shape 開始位置の凸形状（世界座標、cm）
 		/// @param translation 終点までの移動ベクトル（cm）
 		/// @param dst 衝突結果で上書きする配列
 		/// @param filter 検索条件
+		/// @return 書き込み後の `dst` を参照する範囲。`dst` の変更・破棄まで有効です。
 		/// @throws Error 検索形状が不正な場合
 		/// @see shapeCast(const P2QueryShape&, Vec2, const P2QueryFilter&)
-		void shapeCastAll(const P2QueryShape& shape, Vec2 translation, Array<P2ShapeCastHit>& dst, const P2QueryFilter& filter = {}) const;
+		std::span<const P2ShapeCastHit> shapeCastAll(const P2QueryShape& shape, Vec2 translation, Array<P2ShapeCastHit>& dst SIV3D_LIFETIMEBOUND,
+			const P2QueryFilter& filter = {}) const;
 
 		/// @brief 円の直線移動で衝突する形状を順不同で列挙します。
 		/// @param circle 開始位置の円（世界座標、cm）
@@ -1976,12 +2063,26 @@ namespace s3d
 		[[nodiscard]]
 		P2DragJoint createDragJoint(const P2BodyRef& body, Vec2 anchor, const P2DragJointSettings& settings = {});
 
+		/// @brief ID で指定した動的物体を掴みます。
+		/// @param body 掴む物体の ID
+		/// @param anchor 掴む点（世界座標、cm）
+		/// @param settings 追従に使うばねや力の上限の設定
+		/// @return ドラッグジョイントの所有ハンドル
+		/// @remark `pick()` で動的物体を選んだ場合は `world.createDragJoint(hit->body, point)` で掴めます。
+		/// @throws Error このワールドの動的物体を指す ID でない場合、または設定が不正な場合
+		[[nodiscard]]
+		P2DragJoint createDragJoint(P2BodyID body, Vec2 anchor, const P2DragJointSettings& settings = {});
+
 	private:
 
 		std::shared_ptr<detail::P2WorldDetail> m_detail;
 
 		[[nodiscard]]
 		detail::P2WorldDetail& world() const;
+
+		template <class Shape>
+		std::span<P2BodyRef> overlapBodiesImpl(const Shape& shape, Array<P2BodyRef>& dst, const P2QueryFilter& filter) const;
+
 		void registerContactRule(std::function<bool(const P2ContactContext&)> rule);
 		void registerCustomFilter(std::function<bool(const P2FilterContext&)> filter);
 	};

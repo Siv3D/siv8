@@ -111,15 +111,15 @@ namespace s3d
 				{
 					const auto id = world.bodyID(buffer[i]);
 					auto& slot = world.bodies.data[detail::P2IDAccess::Index(id)];
-					if (not slot.contactListed)
+					if (not slot.listed)
 					{
-						slot.contactListed = true;
+						slot.listed = true;
 						dst.push_back(id);
 					}
 				}
 				for (const auto id : dst)
 				{
-					world.bodies.data[detail::P2IDAccess::Index(id)].contactListed = false;
+					world.bodies.data[detail::P2IDAccess::Index(id)].listed = false;
 				}
 			}
 		};
@@ -132,7 +132,7 @@ namespace s3d
 		return result;
 	}
 
-	void P2World::getContactBodyPairs(Array<P2BodyIDPair>& dst) const
+	std::span<const P2BodyIDPair> P2World::getContactBodyPairs(Array<P2BodyIDPair>& dst) const
 	{
 		auto& w = world();
 		dst.clear();
@@ -141,7 +141,7 @@ namespace s3d
 		const int count = s3d_P2GetContactBodyPairs(w.handle, buffer.data(), (buffer.size() / 2), &uniqueCount);
 		if (count == 0)
 		{
-			return;
+			return dst;
 		}
 		if ((buffer.size() / 2) < static_cast<size_t>(count))
 		{
@@ -177,6 +177,7 @@ namespace s3d
 			}
 			dst.push_back({ a, b });
 		}
+		return dst;
 	}
 
 	bool P2BodyRef::isTouching() const
@@ -201,9 +202,10 @@ namespace s3d
 		return result;
 	}
 
-	void P2BodyRef::getContactBodyIDs(Array<P2BodyID>& dst) const
+	std::span<const P2BodyID> P2BodyRef::getContactBodyIDs(Array<P2BodyID>& dst) const
 	{
 		ContactQuery{ world(), m_id }.getContactBodyIDs(dst);
+		return dst;
 	}
 
 	bool P2Shape::isTouching() const
@@ -228,8 +230,9 @@ namespace s3d
 		return result;
 	}
 
-	void P2Shape::getContactBodyIDs(Array<P2BodyID>& dst) const
+	std::span<const P2BodyID> P2Shape::getContactBodyIDs(Array<P2BodyID>& dst) const
 	{
 		ContactQuery{ world(), m_id }.getContactBodyIDs(dst);
+		return dst;
 	}
 }

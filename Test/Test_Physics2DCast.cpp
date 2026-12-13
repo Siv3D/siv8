@@ -21,18 +21,35 @@ TEST_CASE("Physics2DCast.point_selection_and_aabb_candidates")
 	const P2QueryFilter solids{ .target = P2QueryTarget::Solids };
 	CHECK(world.overlapShape(corner, solids).isEmpty());
 	CHECK(world.overlapPoint(corner.center(), solids).isEmpty());
+	CHECK_FALSE(world.hasOverlap(corner, solids));
+	CHECK_FALSE(world.pick(corner.center(), solids));
 	const auto candidates = world.overlapAABB(corner, solids);
 	REQUIRE(candidates.size() == 1);
 	CHECK(candidates.front().body == disk.id());
 	CHECK(candidates.front().tag == 42);
-	CHECK(world.overlapPoint({ 400, 300 }).size() == 2);
+	const Vec2 center{ 400, 300 };
+	const auto choices = world.overlapPoint(center);
+	REQUIRE(choices.size() == 2);
+	const auto picked = world.pick(center);
+	REQUIRE(picked);
+	CHECK(choices.any([&](const P2ShapeInfo& choice) { return (choice.shape == picked->shape); }));
+	const auto hit = world.pick(center, solids);
+	REQUIRE(hit);
+	CHECK(hit->body == disk.id());
+	CHECK(hit->tag == 42);
+	CHECK_FALSE(world.pick(center, { .target = P2QueryTarget::Solids, .excludeBody = disk.id() }));
+	const auto other = world.pick(center, { .excludeShape = disk.shape().id() });
+	REQUIRE(other);
+	CHECK(other->body == zone.id());
 	CHECK(world.overlapAABB(RectF{ 400, 300, 0, 0 }).size() == 3);
 	CHECK(world.overlapPoint({ 400, 300 }, { .excludeBody = zone.id() }).size() == 1);
 
 	Array<P2ShapeInfo> dst;
-	world.overlapAABB(RectF{ 300, 200, 200, 200 }, dst, { .excludeShape = edge.shape().id() });
+	const auto boxHits = world.overlapAABB(RectF{ 300, 200, 200, 200 }, dst, { .excludeShape = edge.shape().id() });
+	CHECK(boxHits.data() == dst.data());
 	REQUIRE(dst.size() == 2);
-	world.overlapPoint({ 400, 300 }, dst, { .target = P2QueryTarget::Sensors });
+	const auto points = world.overlapPoint({ 400, 300 }, dst, { .target = P2QueryTarget::Sensors });
+	CHECK(points.data() == dst.data());
 	REQUIRE(dst.size() == 1);
 	CHECK(dst.front().body == zone.id());
 	CHECK_THROWS_AS((void)world.overlapAABB(RectF{ 0, 0, -100, 100 }), Error);
@@ -71,7 +88,9 @@ TEST_CASE("Physics2DCast.ray_distance_and_accepted_hits")
 	Array<P2RaycastHit> dst;
 	dst.reserve(4);
 	const auto capacity = dst.capacity();
-	world.raycastAll(ray, 1000, dst, { .target = P2QueryTarget::Solids, .excludeBody = wall.id() });
+	const auto hits = world.raycastAll(ray, 1000, dst, { .target = P2QueryTarget::Solids, .excludeBody = wall.id() });
+	CHECK(hits.data() == dst.data());
+	CHECK(hits.size() == 1);
 	REQUIRE(dst.size() == 1);
 	CHECK(dst.front().body == far.id());
 	world.raycastAll(ray, 0, dst);
@@ -177,6 +196,8 @@ TEST_CASE("Physics2DCast.convex_overlaps_and_sweeps")
 		world.overlapShape(shape, overlaps);
 		REQUIRE(overlaps.size() == 1);
 		CHECK(overlaps.front().body == zone.id());
+		CHECK(world.hasOverlap(shape));
+		CHECK_FALSE(world.hasOverlap(shape, solids));
 		const auto hit = world.shapeCast(shape, translation, solids);
 		REQUIRE(hit);
 		CHECK(hit->body == wall.id());
@@ -202,4 +223,5 @@ TEST_CASE("Physics2DCast.convex_overlaps_and_sweeps")
 	CHECK_THROWS_AS((void)world.shapeCast(RectF{ 100, 0, 0, 100 }, translation), Error);
 	const Quad concave{ { 0, 0 }, { 100, 0 }, { 25, 25 }, { 0, 100 } };
 	CHECK_THROWS_AS((void)world.overlapShape(concave), Error);
+	CHECK_THROWS_AS((void)world.hasOverlap(concave), Error);
 }

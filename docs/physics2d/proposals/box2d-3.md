@@ -240,10 +240,12 @@ while (System::Update())
 | 固体同士が接触中か | `player.isTouching(ground)`、`feet.isTouching()` | センサーや衝突応答を拒否した対は含まない。予測接触や休眠中の接触は含む |
 | ある物体や部品に接触中の相手 | `ground.getContactBodyIDs(dst)`、`belt.getContactBodyIDs()` | 複数の子形状が接触しても同じ物体は 1 件。通知の設定は不要 |
 | ワールド全体で接触中の物体対 | `world.getContactBodyPairs(dst)`、`world.getContactBodyPairs()` | 固体の物体対ごとに 1 件。生成番号の小さい側が `a`。通知の設定は不要 |
-| 前回の更新で足元を支えたか | `body.getContacts(dst)`、部品単位の同名操作 | 法線の向き・分離距離・相対速度を確認。再利用や休眠で接触が残る。編集直後の再判定は行わない |
+| 前回の更新で足元を支えたか | `body.getContacts()`、`contact.getPoints()` | 法線の向き・分離距離・相対速度を確認。再利用や休眠で接触が残る。編集直後の再判定は行わない |
 | 直前にセンサーが何を検出したか | `sensor.isOverlapping(player)`、`sensor.getOverlapBodyIDs(dst)`、子形状ごとの `sensor.getOverlaps(dst)` | [検出結果](https://github.com/erincatto/box2d/blob/v3.2.0/include/box2d/box2d.h#L892-L900)には高速通過済み・破棄済みの相手も含まれ得る |
 | 領域に出入りした物体 | [P2SensorTracker](../../../Siv3D/include/Siv3D/Physics2D/P2SensorTracker.hpp) の `entered()` と `exited()` | 必要なセンサーにだけ用意し、物理更新ごとに `update()` を呼ぶ |
-| 今の位置で何に重なるか | `world.overlapShape(...)` | 現在の空間索引と形状を使う。最後の更新後に編集した状態も照会できる |
+| カーソル下の部品を 1 つ選ぶ | `world.pick(point)` | 候補間の優先順位は未指定。線分と折れ線は対象外 |
+| 今の位置に置くと何かに重なるか | `world.hasOverlap(area)` | 条件を満たす 1 件で判定。編集直後の状態も照会できる |
+| 範囲内の全物体に力を加える | `world.overlapBodies(area)` | 物体ごとに 1 件。子形状やタグも必要なら `world.overlapShape(area)` |
 | 静止したチェックポイントをいくつ横切るか | `world.shapeCastAll(...)` | 既知の直線経路を全件検索し、開始時の内外と論理部品ごとの重複を考慮。同じ通過をセンサー通知でも加算しない |
 
 [旧リスナー](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp) は物体対で最大 2 点を共有し、
@@ -495,11 +497,14 @@ for (int32 i = 0; i < 10; ++i)
   分割線の幅、点の直径、接触法線の長さは画面単位。片面の折れ線の法線は Box2D の 20 cm を保つ。
   v3.2.0 は接触法線とスライダーの接続線の両方を `b2_colorDimGray` で渡す。法線の画面長補正を接続線に適用しないよう、
   ジョイントと接触法線を同時に表示する場合だけ走査を分ける。依存の更新時は[描画テスト](../../../Test/Test_Physics2DDebugDraw.cpp)で再確認する。
-- 点選択には `overlapPoint`、候補の列挙には `overlapAABB` を使う。凸形状の重なりは `overlapShape`、
+- 点を含む全件には `overlapPoint`、候補の列挙には `overlapAABB` を使う。凸形状の重なりは `overlapShape`、
   移動ベクトルを使う最短の掃引は `shapeCast`、全件の掃引は `shapeCastAll`。四角形の検索には凸のものを渡す。
-  全件は出力配列を再利用し、値返し版からも同じ処理を呼ぶ。
+  全件の取得は[出力配列を再利用](../README.md#検索結果をそのまま使う)して書き込んだ範囲を返し、値返し版からも同じ処理を呼ぶ。
   `P2QueryFilter` の category と mask は既定で両方とも全 64 bit。双方向で照合するため、mask が 0 の形状は対象外。
   全件は順不同。必要時のみ距離と ID で整列する。AABB は候補、形状の重なりにも上流の許容誤差がある。
+- `overlapBodies` は子形状の絞り込み後に物体ごとにまとめる。接触相手の列挙と同じ物体スロットの印を使い、
+  物体 ID の整列と再検索を省く。印を付けている間は利用者関数を呼ばず、例外時も出力済みの物体の印を戻す。
+  返す `P2BodyRef` は物体を所有しない。範囲 for の途中で他の対象を破棄した場合は、次の参照の有効性を確認する。
 - [木をまたぐ途中終了](../box2d-behavior.md#接触と空間検索)を保証するため、照会ごとに停止状態を保持し、終了後の利用者関数の再呼び出しを防ぐ。
   `forEachOverlap` は false、`forEachShapeCastHit` は `P2CastAction::Stop` で終了し、後者は `Clip` で距離も短縮できる。
   利用者関数からの同一世界への編集と更新は拒否する。デストラクタからの破棄は最も外側の列挙終了まで延期し、

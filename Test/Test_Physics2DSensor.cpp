@@ -45,9 +45,15 @@ TEST_CASE("Physics2DSensor.distinct_visitors_in_creation_order")
 	CHECK(std::ranges::equal(visits.current(), expected));
 	CHECK(visits.exited().empty());
 
+	Array<P2ShapeInfo> overlaps;
+	const auto raw = sensor.getOverlaps(overlaps);
+	REQUIRE(raw.size() == (2 * carts.size() + 1));
+	CHECK(raw.data() == overlaps.data());
+	const size_t overlapCapacity = overlaps.capacity();
 	Array<P2BodyID> ids{ zone.id() };
-	sensor.getOverlapBodyIDs(ids);
-	CHECK(ids == expected);
+	const auto visitors = sensor.getOverlapBodyIDs(ids);
+	CHECK(visitors.data() == ids.data());
+	CHECK(std::ranges::equal(visitors, expected));
 	const size_t capacity = ids.capacity();
 	const auto removed = carts.back().id();
 	carts.clear();
@@ -59,6 +65,12 @@ TEST_CASE("Physics2DSensor.distinct_visitors_in_creation_order")
 	expected.pop_back();
 	CHECK(std::ranges::equal(visits.exited(), expected));
 	CHECK(visits.entered().empty());
+	for (const auto& visitor : sensor.getOverlaps())
+	{
+		CHECK(visitor.body == last.id());
+	}
+	CHECK(sensor.getOverlaps(overlaps).size() == 1);
+	CHECK(overlaps.capacity() == overlapCapacity);
 	sensor.getOverlapBodyIDs(ids);
 	CHECK(ids == Array<P2BodyID>{ last.id() });
 	CHECK(ids.capacity() == capacity);
@@ -191,6 +203,7 @@ TEST_CASE("Physics2DSensor.expired_sensor_and_non_sensor")
 		world.step();
 		const auto solid = ball.shape();
 		Array<P2BodyID> ids{ zone.id() };
+		CHECK(solid.getOverlaps().isEmpty());
 		solid.getOverlapBodyIDs(ids);
 		CHECK(ids.isEmpty());
 		CHECK_FALSE(solid.isOverlapping());
