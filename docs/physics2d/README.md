@@ -750,4 +750,6 @@ assert 無効時には一辺 1 m の正方形になり得る。[旧 Set](https:/
   [移動・回転ロック](https://github.com/erincatto/box2d/pull/1138) も変更されている。
   タグ更新時は [差分](https://github.com/erincatto/box2d/compare/v3.2.0...main) から対象を絞り、採用タグで確かめる。
 - [休眠物体への風の適用](https://github.com/erincatto/box2d/issues/1131) の修正状況を確認する。
-  [ジョイントの設定変更・反力と閾値](box2d-behavior.md#ジョイント) はばね、制約の集中、短いピークを分けて再検証する。
+- [反力と破断判定の比較プログラム](box2d-behavior.md#反力と破断判定)で、支点・車輪の回転固定時のトルクと、
+  ばね、集中接続、短いピークの閾値通知を再検証する。上流の挙動が変わった場合は
+  [反力の説明](../../Siv3D/include/Siv3D/Physics2D/P2JointBase.hpp)と各モーターの説明も見直す。

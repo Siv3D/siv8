@@ -17,6 +17,7 @@
 # include "body.h"
 # include "contact.h"
 # include "island.h"
+# include "joint.h"
 # include "sensor.h"
 
 typedef struct
@@ -101,6 +102,62 @@ size_t s3d_P2CollectWakeTargets(b2WorldId worldId, b2BodyId bodyId, b2BodyId* ta
 	}
 
 	return query.count;
+}
+
+void s3d_P2ClearFixedJointTorques(b2BodyId bodyId)
+{
+	b2World* world = b2GetWorldLocked(bodyId.world0);
+	if (world == NULL)
+	{
+		return;
+	}
+
+	const b2Body* body = b2GetBodyFullId(world, bodyId);
+	if (body->type != b2_dynamicBody)
+	{
+		return;
+	}
+
+	// Box2D can retain angular impulses when neither end has inverse inertia.
+	// Read the current mass properties, not the previous step's joint data.
+	int key = body->headJointKey;
+	while (key != B2_NULL_INDEX)
+	{
+		b2Joint* joint = b2Array_Get(world->joints, key >> 1);
+		const int edge = (key & 1);
+		key = joint->edges[edge].nextKey;
+		const b2Body* other = b2Array_Get(world->bodies, joint->edges[edge ^ 1].bodyId);
+		if (other->inertia != 0.0f)
+		{
+			continue;
+		}
+
+		b2JointSim* sim = b2GetJointSim(world, joint);
+		switch (joint->type)
+		{
+		case b2_revoluteJoint:
+			sim->revoluteJoint.motorImpulse = 0.0f;
+			sim->revoluteJoint.springImpulse = 0.0f;
+			sim->revoluteJoint.lowerImpulse = 0.0f;
+			sim->revoluteJoint.upperImpulse = 0.0f;
+			break;
+		case b2_wheelJoint:
+			sim->wheelJoint.motorImpulse = 0.0f;
+			break;
+		case b2_motorJoint:
+			sim->motorJoint.angularVelocityImpulse = 0.0f;
+			sim->motorJoint.angularSpringImpulse = 0.0f;
+			break;
+		case b2_prismaticJoint:
+			sim->prismaticJoint.impulse.y = 0.0f;
+			break;
+		case b2_weldJoint:
+			sim->weldJoint.angularImpulse = 0.0f;
+			break;
+		default:
+			break;
+		}
+	}
 }
 
 static bool MatchesPart(b2World* world, const s3d_P2PartFilter* part, const b2Contact* contact, int edge)

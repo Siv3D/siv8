@@ -17,26 +17,31 @@ shapes and drawing coordinates share the same scale without a camera transform.
    then press it again in midair. After landing, watch both counters as you
    press **Down** and let the player land on the lower platform.
    Press **R** to reset the player. Try dropping again while still in the air.
-3. Left-click above a platform and then near the left or right edge of the window.
-   Press **P** above the lower platform to drop a hollow frame. When it settles,
-   left-click inside the hole. Press **K** above the right end of the lower
-   platform to drop a hammer. Note the selected part ID, then right-click to
-   clear all three kinds of objects and left-click to drop a new ball.
-   Compare the rings from a ball and a hammer dropped from the same height.
+3. Left-click above a platform and then near the right edge of the window.
+   Watch the second ball fall out of view. Right-click to clear the first.
+   Press **P** near (640, 430), just above the right end of the lower platform,
+   to drop a hollow frame. When it settles, left-click inside the hole.
+   Press **K** above the upper platform to drop a hammer. Note the selected
+   part ID, then right-click to clear the objects. Drop a ball from the same
+   spot as the hammer and compare the rings and part IDs.
 4. Toggle upper platform motion with **M**. Clear the objects and press **R**.
    With **D** enabled, watch the player's contact point as the platform moves.
    Jump while the platform rises, then while it descends.
-   Press **T** to raise the empty lower platform. Drop a ball near its right
-   end. After it settles, press **T** again to lower the platform. Wait for
-   the ball to land again, then toggle the conveyor with **C**.
-5. Press **D** to toggle the physics overlay. Drop a ball above the ramp on the
-   left. Move the cursor above a resting frame and across the edge of its hole.
+   Stop the upper platform with **M**. Press **T** to raise the empty lower
+   platform. Drop a ball near (645, 330) so it clears the upper platform
+   even at its rightmost position. After it settles, press **T** again to
+   lower the platform. Wait for the ball to land again, then start and stop
+   the conveyor with **C**.
+5. With the **D** overlay visible, drop a ball above the ramp on the left.
+   Drop a frame above the upper platform. Move the cursor above the resting
+   frame and across the edge of its hole.
 6. Press **J** to add a pendulum. Press **Space** to start the motor and again
    to let the pendulum coast. Press **V** to reverse the target speed, then
    **Space** to restart the motor. Press **J** again to release the ball.
-7. Hold **Shift** and drag a spawned object with the left mouse button. Grab
-   the head of a hammer, then click just outside its handle. Try dragging
-   from the center of a frame's hole. Right-click while holding an object.
+7. Hold **Shift** and drag a spawned object with the left mouse button.
+   Try dragging from the center of the empty frame's hole. Drop a hammer
+   with **K**, grab its head, then click just outside its handle.
+   Right-click while holding an object.
 8. Drop a hammer and a ball. Hold **W** near them to lift them in a circular
    updraft. Move the cursor away or release **W** to let them fall. Hold
    **A** to attract objects and tap **E** between two objects to push them apart.

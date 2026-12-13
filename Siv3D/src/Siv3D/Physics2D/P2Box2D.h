@@ -22,6 +22,9 @@ extern "C" {
 // Writes up to capacity entries and returns the required count.
 size_t s3d_P2CollectWakeTargets(b2WorldId worldId, b2BodyId bodyId, b2BodyId* targets, size_t capacity);
 
+// Called only when the body's rotation becomes fixed. Keep all linear impulses.
+void s3d_P2ClearFixedJointTorques(b2BodyId body);
+
 // Match the first child directly. Only multi-child parts need a lookup for other children.
 typedef struct
 {

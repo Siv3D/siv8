@@ -233,6 +233,11 @@ namespace s3d
 
 		locks.angularZ = fixed;
 		b2Body_SetMotionLocks(body, locks);
+		if (fixed)
+		{
+			s3d_P2ClearFixedJointTorques(body);
+		}
+
 		// A sleeping kinematic body may now be able to reach its existing target.
 		b2Body_SetAwake(body, true);
 	}

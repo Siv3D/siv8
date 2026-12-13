@@ -37,14 +37,14 @@ namespace s3d
 
 		/// @brief モーターの目標角速度とトルクの上限を設定します。
 		/// @param speed A に対する B の目標角速度（rad/s）。時計回りが正です。
-		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 でモーターを無効にします。
+		/// @param maxTorque トルクの上限（kg·cm²/s²）。正の値で駆動を開始し、0 で無効にします。
 		/// @throws Error 上限が負の場合
 		/// @return `*this`
 		P2PivotJoint& setMotor(double speed, double maxTorque) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief モーターの目標角速度とトルクの上限を設定します。
 		/// @param speed A に対する B の目標角速度（rad/s）。時計回りが正です。
-		/// @param maxTorque トルクの上限（kg·cm²/s²）。0 でモーターを無効にします。
+		/// @param maxTorque トルクの上限（kg·cm²/s²）。正の値で駆動を開始し、0 で無効にします。
 		/// @throws Error 上限が負の場合
 		/// @return 設定後のジョイント
 		P2PivotJoint setMotor(double speed, double maxTorque) &&;
@@ -63,15 +63,13 @@ namespace s3d
 
 		/// @brief 目標角速度とトルクの上限を保ってモーターの有効状態を切り替えます。
 		/// @param enabled 有効にする場合は true
-		/// @remark 初回は `setMotor()` で正の上限を指定してください。
-		/// @throws Error トルクの上限が 0 のまま有効にしようとした場合
+		/// @throws Error トルクの上限が 0 のまま有効にしようとした場合。先に `setMotor()` で正の上限を指定してください。
 		/// @return `*this`
 		P2PivotJoint& setMotorEnabled(bool enabled) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 目標角速度とトルクの上限を保ってモーターの有効状態を切り替えます。
 		/// @param enabled 有効にする場合は true
-		/// @remark 初回は `setMotor()` で正の上限を指定してください。
-		/// @throws Error トルクの上限が 0 のまま有効にしようとした場合
+		/// @throws Error トルクの上限が 0 のまま有効にしようとした場合。先に `setMotor()` で正の上限を指定してください。
 		/// @return 設定後のジョイント
 		P2PivotJoint setMotorEnabled(bool enabled) &&;
 
@@ -87,8 +85,10 @@ namespace s3d
 		[[nodiscard]]
 		double getMaxMotorTorque() const;
 
-		/// @brief モーターが現在発生しているトルク（kg·cm²/s²）を返します。
-		/// @remark 直近の計算値です。目標角速度を変えただけでは更新されず、有効状態を切り替えると 0 に戻ります。
+		/// @brief モーターの直近のトルク（kg·cm²/s²）を返します。
+		/// @remark 目標角速度を変えただけでは更新されず、有効状態を切り替えると 0 に戻ります。
+		/// @remark 回転を固定して両端ともトルクで回転できなくなると、モーターの設定を保ったまま 0 に戻ります。
+		/// @see P2JointRef::getReactionTorque()
 		[[nodiscard]]
 		double getMotorTorque() const;
 

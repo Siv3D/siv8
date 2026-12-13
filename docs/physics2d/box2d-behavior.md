@@ -169,26 +169,42 @@ Pivot / Slider / Wheel は引き続き `EnableSpring(false)` が必要。
 
 ### 反力と破断判定
 
-- 同梱版で静的支点と 1 kg の箱の中心をつなぎ、無重力、60 Hz、4 分割で目標 10 rad/s、上限 3,000 kg·cm²/s² のモーターを 1 回更新した。
-  箱の回転を固定して更新し、さらに目標を −10 rad/s、上限を 10 に変更して更新しても、[Pivot](../../Siv3D/src/ThirdParty/box2d/src/revolute_joint.c) と
-  [Wheel](../../Siv3D/src/ThirdParty/box2d/src/wheel_joint.c) のモータートルクと反トルクは 3,000 のままだった。
-  両端とも回転できない間はモーターの計算が省かれ、前回の力積が残る。回転の固定を解除すると次の更新でトルクは −10、角速度は −0.0001 rad/s となった。
-  固定中にモーターを使わない場合は `setMotorEnabled(false)` でその力積を消せる。
-  上流の `1b7aa84` では [Pivot](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/revolute_joint.c#L319-L334) の力積を新しい上限で制限するが、
-  [Wheel](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/wheel_joint.c#L277-L288) には同じ処理がない。どちらも回転固定を理由に力積を消す処理はない。
-- 3 Hz、減衰比 0.7 のばねで Pivot の目標を +0.5 rad、Slider を +0.5 m にした。
-  最初の更新の速度変化から求めた平均は 22.05 N·m と 132.29 N。報告値は各 0、閾値 0.01 の通知も 0 件。
-  [Pivot](https://github.com/erincatto/box2d/blob/v3.2.0/src/revolute_joint.c#L239-L243) と
-  [Slider](https://github.com/erincatto/box2d/blob/v3.2.0/src/prismatic_joint.c#L238-L253) のばね成分については
-  [上流の報告](https://github.com/erincatto/box2d/issues/1142) も参照。
-  [同梱版の Pivot](../../Siv3D/src/ThirdParty/box2d/src/revolute_joint.c) は最終サブステップの 17.91 N·m を返す。
-  1/240 秒ずつ 4 回に分けると、各回で慣性 × 角速度変化 / 経過時間と一致した。閾値通知には別の計算が使われ、両方とも 0 件のまま。
-- 動的な中心物体と別々の動的な相手を Motor でつないだ。目標 100 m/s、上限 6 N、閾値 5 N で最初の更新を比較。
-  8 本なら 8 件。40 本では全て閾値以上だったが、通知 20 件、制約グラフの overflow が 20 本。
-  [通常の処理](https://github.com/erincatto/box2d/blob/v3.2.0/src/joint.c#L1735-L1757) にある閾値判定が
-  [overflow 側](https://github.com/erincatto/box2d/blob/v3.2.0/src/joint.c#L1656-L1670) にない。
-- 逆に静的支点に対して Motor の目標 0.02 m/s、上限 100 N、閾値 4 N では最初の更新で通知 1 件、更新後の反力 0。
-  サブステップ中だけの超過を更新後の全件照会で補うことはできない。
+[比較プログラム](../../tools/box2d-joint-checks.c)は Box2D のみをリンクして実測値を標準出力に出す。
+既知の問題が直ったときに検出できるよう、同梱版と更新候補の両方で実行する。macOS arm64 ではリポジトリ直下から次のように実行できる。
+`box2d` を候補のソースルートに替えれば、同じ設定で比較できる。実行ファイルは一時ディレクトリに置く。
+
+```sh
+box2d=Siv3D/src/ThirdParty/box2d
+out=$(mktemp -d)
+xcrun clang -std=c17 -O2 -ffp-contract=off -DNDEBUG -I "$box2d/include" \
+    tools/box2d-joint-checks.c "$box2d"/src/*.c -o "$out/joints" && "$out/joints"
+```
+
+無重力、100 単位/m、1 kg の正方形、60 Hz、4 分割。[上流の開発版](https://github.com/erincatto/box2d/tree/1b7aa84014e40caeb90cd80523d08f1473a2ebbc)
+と同梱版で以下を確認した。どちらも Box2D 単体の結果で、Siv3D の `setFixedRotation()` による処理は含まない。
+
+| 条件 | 同梱版 | 上流の開発版 |
+|---|---|---|
+| 静的支点と箱の中心を結び、目標 10 rad/s、上限 3,000 kg·cm²/s² で 1 回更新。箱の回転を固定して更新 | 支点・車輪とも角速度 0、モータートルクと反トルクは 3,000 | 同左 |
+| 固定したまま目標を −10 rad/s、上限を 10 にして更新 | 支点・車輪とも 3,000 | 支点 10、車輪 3,000 |
+| 固定解除後の最初の更新 | 両方とも −10、角速度 −0.0001 rad/s | 同左 |
+| ばね 3 Hz、減衰比 0.7、支点の目標 +0.5 rad、スライダーの目標 +0.5 m。閾値 0.01 N·m / 0.01 N | 報告値 17.91 N·m / 107.47 N、通知は両方 0 件 | 17.91 N·m / 0 N、通知は両方 0 件 |
+| 動的物体 1 個から別々の動的物体へ Motor を接続。目標 100 m/s、上限 6 N、閾値 5 N | 8 本なら通知 8 件。40 本では全て閾値以上だが通知は 20 件、制約グラフの overflow が 20 本 | 同左 |
+| 静的支点に対する Motor の目標 0.02 m/s、上限 100 N、閾値 4 N | 通知 1 件、更新後は閾値未満 | 同左 |
+
+- **回転固定**　両端が回転できない間はモーターの計算が省かれ、以前の力積が残る。
+  開発版の [Pivot](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/revolute_joint.c#L319-L334) は新しい上限で制限するが、
+  [Wheel](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/wheel_joint.c#L277-L288) には同じ処理がない。
+  Siv3D では動的物体の回転を固定するときに限り、[接続中のジョイント](../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c)を調べる。
+  両端の回転慣性が 0 になったら以前の角力積だけを消す。並進の力積とモーターの設定は維持する。
+  スライダーは固定中も相対角のずれに応じて新たにトルクを計算するので、固定中の照会結果を一律に 0 にはしない。
+- **ばね**　[上流タグの支点とスライダー](https://github.com/erincatto/box2d/issues/1142)は報告値が両方 0。
+  [同梱版の支点](../../Siv3D/src/ThirdParty/box2d/src/revolute_joint.c)と[スライダー](../../Siv3D/src/ThirdParty/box2d/src/prismatic_joint.c)は
+  最終サブステップの反トルクと反力を返す。更新全体の速度変化から求めた平均は 22.05 N·m / 132.29 N で、比較には
+  [1 サブステップの設定](../../Test/Test_Physics2DAxisJoint.cpp)を使う。閾値通知は別の計算を使う。
+- **集中接続と瞬間的な超過**　[通常の処理](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/joint.c#L1802-L1835)にある閾値判定が
+  [overflow 側](https://github.com/erincatto/box2d/blob/1b7aa84014e40caeb90cd80523d08f1473a2ebbc/src/joint.c#L1731-L1745)にない。
+  更新後の全件照会で補うと、サブステップ中だけの超過を見逃す。どちらも破断の確実な判定には使えない。
 - [汎用のずれ量](https://github.com/erincatto/box2d/blob/v3.2.0/src/joint.c#L1290-L1399) も要注意。
   鉛直軸に沿って 1 m 自由に動ける Slider がずれ 1 m、B を +90°、局所枠を −90° に合わせた
   制限 ±0.1 rad の Pivot がずれ 1.4708 rad と報告した。型別の現在変位は 1 m、現在角は 0 rad、反力・トルクは 0。

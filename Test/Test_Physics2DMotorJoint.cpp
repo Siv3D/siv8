@@ -156,6 +156,38 @@ TEST_CASE("Physics2DMotorJoint.validation_and_wake")
 	CHECK_THROWS_AS(motor.setLinearVelocity({ 0, 0 }, 0), Error);
 }
 
+TEST_CASE("Physics2DMotorJoint.fixed_rotation_preserves_linear_reaction")
+{
+	P2World world{ { .gravity = { 0, 0 } } };
+	const auto base = world.createBody({});
+	auto box = world.createDynamicRect({ 0, 0 }, 100);
+	const auto check = [&](const P2JointRef& joint)
+	{
+		box.applyTorque(3'000).applyForce({ 0, 600 });
+		world.step();
+		box.setAwake(false);
+		const auto force = joint.getReactionForce();
+		REQUIRE(not force.isZero());
+		REQUIRE(joint.getReactionTorque() != 0);
+
+		box.setFixedRotation(true);
+		CHECK(joint.getReactionTorque() == 0);
+		CHECK(joint.getReactionForce() == force);
+	};
+	SECTION("Motor")
+	{
+		check(world.createMotorJoint(base, box, {}, { .maxVelocityForce = 600, .angularVelocity = 10, .maxVelocityTorque = 3'000 }));
+	}
+	SECTION("Slider")
+	{
+		check(world.createSliderJoint(base, box, {}, { 1, 0 }));
+	}
+	SECTION("Weld")
+	{
+		check(world.createWeldJoint(base, box, {}));
+	}
+}
+
 TEST_CASE("Physics2DMotorJoint.weld_rotated_frames_and_softness")
 {
 	P2World world{ { .gravity = { 0, 0 } } };

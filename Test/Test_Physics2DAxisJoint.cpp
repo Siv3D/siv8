@@ -118,6 +118,33 @@ TEST_CASE("Physics2DAxisJoint.pivot_spring_reaction_torque")
 	CHECK(pivot.getReactionTorque() == 0);
 }
 
+TEST_CASE("Physics2DAxisJoint.slider_spring_reaction_force")
+{
+	// One substep, no external forces. The reaction includes both axial and transverse impulses.
+	constexpr int32 frequency = 240;
+	P2World world{ { .gravity = { 0, 0 }, .frequency = frequency, .subSteps = 1 } };
+	const auto base = world.createBody({ .angle = 30_deg });
+	auto box = world.createDynamicRect({ 0, 0 }, 100);
+	auto slider = world.createSliderJoint(base, box, {}, { 3, 4 });
+	slider.setSpring(3, 0.7);
+	for (const double target : { 50.0, -50.0 })
+	{
+		slider.setTargetTranslation(target);
+		if (target < 0)
+		{
+			slider.setMotor(100, 600);
+			box.setVelocity({ 4, -3 });
+		}
+		const Vec2 before = box.getVelocity();
+		world.step();
+		const Vec2 expected = ((box.getVelocity() - before) * (box.getMass() * frequency));
+		REQUIRE((expected.dot(slider.getAxis()) * target) > 0);
+		const Vec2 force = slider.getReactionForce();
+		CHECK(force.x == Test::Approx(expected.x));
+		CHECK(force.y == Test::Approx(expected.y));
+	}
+}
+
 TEST_CASE("Physics2DAxisJoint.pendulum")
 {
 	P2World world;
@@ -268,9 +295,12 @@ TEST_CASE("Physics2DAxisJoint.motor_speed_and_enabled_are_independent")
 		joint.setMotorEnabled(false);
 		CHECK_FALSE(joint.isMotorEnabled());
 		CHECK(joint.getMotorSpeed() == 1);
-		joint.setMotor(1, 0);
+		joint.setMotor(-3, 0);
+		body.setAwake(false);
 		CHECK_THROWS_AS(joint.setMotorEnabled(true), Error);
 		CHECK_FALSE(joint.isMotorEnabled());
+		CHECK(joint.getMotorSpeed() == -3);
+		CHECK_FALSE(body.isAwake());
 	};
 	SECTION("Pivot")
 	{
@@ -284,6 +314,67 @@ TEST_CASE("Physics2DAxisJoint.motor_speed_and_enabled_are_independent")
 	{
 		check(world.createWheelJoint(base, body, {}, { 0, 1 }));
 	}
+}
+
+TEST_CASE("Physics2DAxisJoint.fixed_rotation_clears_motor_torque_without_stopping_drive")
+{
+	P2World world{ { .gravity = { 0, 0 } } };
+	const auto base = world.createBody({});
+	auto body = world.createDynamicRect({ 0, 0 }, 100);
+	const auto check = [&](auto joint)
+	{
+		joint.setMotor(10, 3'000);
+		world.step();
+		REQUIRE(joint.getMotorTorque() > 0);
+
+		body.setFixedRotation(true);
+		CHECK(joint.getMotorTorque() == 0);
+		CHECK(joint.getReactionTorque() == 0);
+		joint.setMotor(-10, 10);
+		world.step();
+		CHECK(joint.isMotorEnabled());
+		CHECK(joint.getMotorTorque() == 0);
+		CHECK(joint.getReactionTorque() == 0);
+
+		body.setFixedRotation(false);
+		world.step();
+		CHECK(joint.getMotorTorque() == Test::Approx(-10));
+		CHECK(joint.getReactionTorque() == Test::Approx(-10));
+		CHECK(joint.getAngularVelocity() < 0);
+	};
+	SECTION("Pivot")
+	{
+		check(world.createPivotJoint(base, body, {}));
+	}
+	SECTION("Wheel")
+	{
+		check(world.createWheelJoint(base, body, {}, { 0, 1 }));
+	}
+}
+
+TEST_CASE("Physics2DAxisJoint.fixed_rotation_only_clears_fully_constrained_angular_impulses")
+{
+	P2World world{ { .gravity = { 0, 0 } } };
+	const auto base = world.createBody({});
+	auto a = world.createDynamicRect({ 0, 0 }, 100);
+	auto b = world.createDynamicRect({ 0, 0 }, 100);
+	const auto pivot = world.createPivotJoint(a, b, {}).setSpring(3, 0.7).setTargetAngle(0.5);
+	const auto wheel = world.createWheelJoint(base, a, {}, { 0, 1 }).setMotor(10, 3'000);
+	a.setPos({ 0, 10 });
+	world.step();
+	const auto force = wheel.getReactionForce();
+	const double torque = pivot.getReactionTorque();
+	REQUIRE(not force.isZero());
+	REQUIRE(torque != 0);
+	REQUIRE(wheel.getMotorTorque() != 0);
+
+	a.setFixedRotation(true);
+	CHECK(wheel.getReactionForce() == force);
+	CHECK(wheel.getMotorTorque() == 0);
+	CHECK(pivot.getReactionTorque() == torque);
+	b.setFixedRotation(true);
+	CHECK(pivot.getReactionTorque() == 0);
+	CHECK(pivot.isSpringEnabled());
 }
 
 TEST_CASE("Physics2DAxisJoint.invalid_settings_preserve_state")

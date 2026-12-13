@@ -79,6 +79,17 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
     only the `b2GetRevoluteJointTorque` calculation. Include the spring impulse
     without changing the joint definition or solver. This does not fix
     [threshold events](../physics2d/box2d-behavior.md#反力と破断判定).
+- The [prismatic reaction force](../../Siv3D/src/ThirdParty/box2d/src/prismatic_joint.c)
+  has a local one-line fix. Include `springImpulse` in the axial sum, matching
+  the joint's warm start. Drop the patch once the upstream getter does so.
+  The threshold calculation is independent of this getter.
+- When a dynamic body locks the last free rotation of a joint, the Siv3D
+  [bridge](../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c) clears cached angular
+  impulses. On upgrades, check the joint edge encoding, zero inertia for fixed
+  bodies and the angular fields, especially `prismaticJoint.impulse.y`.
+  Compare [Box2D alone](../physics2d/box2d-behavior.md#反力と破断判定)
+  with the [axis](../../Test/Test_Physics2DAxisJoint.cpp) and
+  [motor](../../Test/Test_Physics2DMotorJoint.cpp) tests.
 - [P2Box2D.c](../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c) is the only engine
   translation unit that includes private Box2D headers. Match its C flags to
   the vendored sources. On upgrades, verify unfiltered dynamic tree traversal

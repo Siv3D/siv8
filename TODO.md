@@ -9,9 +9,7 @@
 
 ## Physics2D
 
-- [操作例](Test/Manual/Physics2D.md)を実際のマウスとキーボードで試し、左右の加速と制動、通過床と移動床でのジャンプ入力、振り子、部品の選択とドラッグの許容距離、上昇気流・引き寄せ・吹き飛ばしの操作感と接地点の表示を確認する。
-- [支点・車輪の両端の回転を固定したとき](docs/physics2d/box2d-behavior.md#反力と破断判定)に固定前のトルクが残る問題を Box2D 更新時に再検証する。
-- [反力と破断判定](docs/physics2d/box2d-behavior.md#反力と破断判定)のばね・集中接続・瞬間的な超過の全てを検出できるまで破断用の閾値通知は保留する。
+- [操作例](Test/Manual/Physics2D.md)を実際のマウスとキーボードで試し、加減速と移動床でのジャンプのタイミング、振り子の切り替え、部品をつかめる距離、上昇気流・引き寄せ・吹き飛ばしの操作感を確認する。
 - Windows で [x64 の配布条件](docs/physics2d/proposals/box2d-3.md#x64-の配布条件)を検証する。同一バイナリを AVX2 対応・非対応環境で実行し、Release の更新・描画費用と [macOS での推奨設定](docs/physics2d/README.md#精度と並列数)を照合する。
 
 ## `Siv3D/include/Siv3D/LineString.hpp`

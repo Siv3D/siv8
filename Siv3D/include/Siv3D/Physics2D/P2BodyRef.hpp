@@ -406,6 +406,7 @@ namespace s3d
 		/// @brief X・Y 方向の移動制限を保ったまま回転の固定を切り替えます。
 		/// @param fixed 回転を固定する場合は true
 		/// @remark 固定すると角速度は 0 になります。切り替え時に物体を起こし、設定済みの追従目標は保持します。
+		/// @remark 動的物体の回転を固定し、ジョイントの両端がともにトルクで回転できなくなると、直前の反トルクを 0 に戻します。モーターの設定は保持します。
 		/// @return `*this`
 		template <detail::P2MutableBody Self>
 		Self& setFixedRotation(this Self& self SIV3D_LIFETIMEBOUND, bool fixed);

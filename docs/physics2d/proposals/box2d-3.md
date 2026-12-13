@@ -551,7 +551,8 @@ for (int32 i = 0; i < 10; ++i)
 
 支点・スライダー・車輪・距離のモーターは `setMotor(speed, limit)` で初期設定する。
 [振り子の操作例](../../../Test/Manual/Physics2D.md)のように `setMotorEnabled(false)` で駆動を止め、`setMotorSpeed(speed)` で目標速度だけを変更して `setMotorEnabled(true)` で再開できる。
-`setMotor(speed, 0)` は上限も 0 にする。上限が 0 のまま有効にしようとすると `Error` を送出し、距離ジョイントの固定長も保つ。
+`setMotor(speed, 0)` は目標速度を設定し、上限を 0 にして駆動を止める。上限 0 での有効化は `Error` を送出し、設定や物体の休眠状態を変えない。
+駆動できないのに[距離ジョイントの固定長だけが外れる](../box2d-behavior.md#ジョイント)のを避け、他の 3 種も同じ条件に揃える。
 目標速度 0 は上限の範囲で制動する。距離ジョイントでモーターを無効にしても固定長には戻らないため、その位置で固定するには `joint.setFixedLength(joint.getLength())` を使う。
 
 | クラス | 対応と移行上の注意 |
@@ -574,7 +575,7 @@ for (int32 i = 0; i < 10; ++i)
   Distance の有効な制限範囲を変更するときと固定長からの切り替え時には、旧制約の力積を自然長の再設定で消す。
 - **力・トルクの閾値通知と自動破断は初期範囲から外す。** [ばね成分、集中接続、瞬間的な超過](../box2d-behavior.md#反力と破断判定)
   をいずれも検出できるまで保留する。更新後の全ジョイント走査では短いピークが消える。
-  反力は `dt` 引数なしで更新後に取得できる。Pivot のばねトルクは取得可能。Slider の軸方向のばね力は報告値に含まれない。
+  更新後の反力は `dt` 引数なしで取得できる。支点のばねトルクとスライダーの軸方向のばね力も含む。
 
 ## 組み込みと性能
 
@@ -647,10 +648,17 @@ for (int32 i = 0; i < 10; ++i)
    通知列も確認する。強制切り替えだけでは起動時や共通処理への AVX2 命令混入を検出できない。
 
 [SIMD 比較](../../../Test/Test_Physics2DIntegration.cpp)と[ワーカー数の比較](../../../Test/Test_Physics2DEvents.cpp)は通常のテストに含める。
-[更新・描画の計測](../../../Test/Test_Physics2DIntegration.cpp)も含めるときは Release で
-`./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=Physics2D*'`、
+Windows では対応機で次を実行し、非対応機には同じリビジョンとビルド済みの `WindowsDesktop/App` を用意する。
+非対応機では先に SHA-256 の一致を確認し、同じテストコマンドに `-SkipBuild` を付けて実行する。
+
+```powershell
+./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=Physics2DSIMD.*,Physics2DBenchmark.step'
+Get-FileHash ./WindowsDesktop/App/Siv3D-Test.exe -Algorithm SHA256
+```
+
+[テストレポート](../../development/README.md#windows)で `Box2D AVX2 available=` の値と結果を照合する。
+描画を含む一括計測はフィルターを `'--test-case=Physics2D*'` に広げる。
 macOS では `CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=Physics2D*'` を使う。
-AVX2 非対応環境では同じ実行ファイルに `--test-only --test-case=Physics2D*` を渡し、CPU 機能と結果を記録する。
 
 ## 実装の順序と完了条件
 

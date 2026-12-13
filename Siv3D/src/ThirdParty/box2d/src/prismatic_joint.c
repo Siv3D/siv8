@@ -247,7 +247,7 @@ b2Vec2 b2GetPrismaticJointForce( b2World* world, b2JointSim* base )
 
 	float inv_h = world->inv_h;
 	float perpForce = inv_h * joint->impulse.x;
-	float axialForce = inv_h * ( joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse );
+	float axialForce = inv_h * ( joint->springImpulse + joint->motorImpulse + joint->lowerImpulse - joint->upperImpulse );
 
 	b2Vec2 force = b2Add( b2MulSV( perpForce, perpA ), b2MulSV( axialForce, axisA ) );
 	return force;

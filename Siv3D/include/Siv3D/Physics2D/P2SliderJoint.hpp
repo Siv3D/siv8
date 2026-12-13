@@ -40,14 +40,14 @@ namespace s3d
 
 		/// @brief モーターの目標速度と力の上限を設定します。
 		/// @param speed 軸方向の目標速度（cm/s）。軸の向きが正です。
-		/// @param maxForce 力の上限（kg·cm/s²）。0 でモーターを無効にします。
+		/// @param maxForce 力の上限（kg·cm/s²）。正の値で駆動を開始し、0 で無効にします。
 		/// @throws Error 上限が負の場合
 		/// @return `*this`
 		P2SliderJoint& setMotor(double speed, double maxForce) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief モーターの目標速度と力の上限を設定します。
 		/// @param speed 軸方向の目標速度（cm/s）。軸の向きが正です。
-		/// @param maxForce 力の上限（kg·cm/s²）。0 でモーターを無効にします。
+		/// @param maxForce 力の上限（kg·cm/s²）。正の値で駆動を開始し、0 で無効にします。
 		/// @throws Error 上限が負の場合
 		/// @return 設定後のジョイント
 		P2SliderJoint setMotor(double speed, double maxForce) &&;
@@ -66,15 +66,13 @@ namespace s3d
 
 		/// @brief 目標速度と力の上限を保ってモーターの有効状態を切り替えます。
 		/// @param enabled 有効にする場合は true
-		/// @remark 初回は `setMotor()` で正の上限を指定してください。
-		/// @throws Error 力の上限が 0 のまま有効にしようとした場合
+		/// @throws Error 力の上限が 0 のまま有効にしようとした場合。先に `setMotor()` で正の上限を指定してください。
 		/// @return `*this`
 		P2SliderJoint& setMotorEnabled(bool enabled) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 目標速度と力の上限を保ってモーターの有効状態を切り替えます。
 		/// @param enabled 有効にする場合は true
-		/// @remark 初回は `setMotor()` で正の上限を指定してください。
-		/// @throws Error 力の上限が 0 のまま有効にしようとした場合
+		/// @throws Error 力の上限が 0 のまま有効にしようとした場合。先に `setMotor()` で正の上限を指定してください。
 		/// @return 設定後のジョイント
 		P2SliderJoint setMotorEnabled(bool enabled) &&;
 
