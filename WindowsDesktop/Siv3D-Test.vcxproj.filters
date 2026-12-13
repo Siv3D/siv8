@@ -430,6 +430,12 @@
     <ClCompile Include="..\Test\Test_CursorTransform.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Trail.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_TrailMotion.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Transformer2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>

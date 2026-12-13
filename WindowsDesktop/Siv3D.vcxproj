@@ -542,6 +542,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextFileWriter.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ThousandSeparate.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Timer.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Trail.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\TrailMotion.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Triangle.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TupleFormatter.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Unicode.ipp" />
@@ -879,6 +881,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TOML.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TOMLParseErrorReason.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TOMLValueType.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Trail.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\TrailMotion.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Transformer2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Transition.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Triangle.hpp" />
@@ -1239,6 +1243,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\NinePatch\NinePatchGeometry.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Texture\TextureUtility.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\RenderTextureOps\TextureProcessing.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Trail\TrailMeshBuilder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Troubleshooting\Troubleshooting.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\IUserAction.hpp" />
@@ -2297,6 +2302,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\TOMLParseErrorReason\SivTOMLParseErrorReason.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TOMLValueType\SivTOMLValueType.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TOML\SivTOML.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Trail\SivTrail.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\TrailMotion\SivTrailMotion.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TriangleFillMode\SivTriangleFillMode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TriangleIndex32\SivTriangleIndex32.cpp" />

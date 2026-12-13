@@ -1,0 +1,111 @@
+# Trail and TrailMotion — Infinity Rally
+
+Two stars share an arcade court. One traces a figure eight, the other
+ricochets between the paddles. Draw a third trail with the mouse.
+
+## Run
+
+1. Use the complete program below as `Main.cpp` in a separate Siv3D application.
+2. Watch a few laps. Follow a white arrow past the hexagons as the tail
+   recedes, then watch the gold star turn at a paddle.
+3. Hold **Space** to freeze both stars. Press **R** to recall the opening
+   positions. While still holding **Space**, hold the right mouse button
+   for a moment, release it, then press **R** again.
+4. Left-drag a loop, reverse direction sharply and release. Quickly start a
+   new stroke elsewhere. Try this with the stars frozen and again in motion.
+
+## Expected results
+
+- Both stars start with visible tails. The wide glow, colored ribbon and
+  arrows follow the same path. The ribbon grades from pink to cyan along
+  its length and fades across its width toward one edge.
+- The arrows keep their spacing and stay over the same hexagons as old
+  points expire. Holding the right button moves just the arrows, even on
+  a frozen path. **R** restores their phase and the same two prefilled paths.
+- The gold trail makes a tight turn without a long spike extending beyond
+  the paddle. Self-crossings can be brighter than the surrounding ribbon.
+- The green stroke follows the cursor independently of **Space**. Each
+  stroke fades within half a second of release. There is no line connecting
+  consecutive strokes.
+
+## Complete Main.cpp
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	Window::Resize(1024, 600);
+	Scene::Configure(SceneConfig::Fixed({ 1024, 600 }));
+	Scene::SetBackground(ColorF{ U"#080C20" });
+	const Font title{ 27, Typeface::Heavy }, hint{ 16, Typeface::Medium };
+	const ColorF pink{ U"#FF439B" }, cyan{ U"#1BE9FF" }, gold{ U"#FFB835" };
+	const auto star = Shape2D::NStar(4, 21, 5);
+
+	Image tile{ 48, 24, Color{ 0, 0 } };
+	LineString{ { 17, 4 }, { 27, 12 }, { 17, 20 } }.paint(tile, 5, Palette::White);
+	tile.premultiplyAlpha();
+	const Texture arrow{ tile };
+
+	Trail brush{ 500ms };
+	TrailMotion orbit{ 3.1, 120_Hz }, rally{ 0.55, 120_Hz };
+	orbit.setCenter({ 512, 300 }).setPositionFunction([](double t)
+	{
+		return Vec2{ 412 * Math::Cos(2 * t), 170 * Math::Sin(4 * t) };
+	});
+	rally.setCenter({ 512, 300 }).setPositionFunction([](double t)
+	{
+		return Vec2{ 266 * Periodic::Triangle1_1(1.2, t), 76 * Periodic::Triangle1_1(2.4, t + 0.15) };
+	});
+
+	double phase = 0;
+	const auto reset = [&]
+	{
+		orbit.restart().update(3.25);
+		rally.restart().update(0.75);
+		phase = 0;
+	};
+	reset();
+
+	while (System::Update())
+	{
+		if (not KeySpace.pressed())
+		{
+			orbit.update();
+			rally.update();
+		}
+		if (MouseR.pressed()) { phase -= (1.5 * Scene::DeltaTime()); }
+		if (KeyR.down()) { reset(); }
+		if (MouseL.down()) { brush.startNewSegment(); }
+		if (MouseL.pressed()) { brush.update(Cursor::PosF()); }
+		else { brush.update(); }
+
+		title(U"INFINITY  RALLY").drawAt(512, 33);
+		hint(U"Left drag    Draw         Hold Space    Freeze         Hold RMB    Flow         R    Reset").drawAt(512, 567, cyan);
+		RoundRect{ 24, 66, 976, 468, 26 }
+			.draw(Arg::top = ColorF{ U"#101B3D" }, Arg::bottom = ColorF{ U"#251443" })
+			.draw(Pattern::HexGrid{ ColorF{ 0.5, 0.6, 1, 0.10 }, ColorF{ 0, 0 }, 32, 0.07 })
+			.drawFrame(2, ColorF{ U"#394A84" });
+		for (const double x : { 226.0, 798.0 })
+		{
+			const Vec2 p{ x, 300 };
+			Circle{ p, 116 }.draw(Pattern::Ripple{ gold.withAlpha(0.16), ColorF{ 0, 0 }, 37, 1.5, p });
+			Line{ x, 218, x, 382 }.draw(LineStyle::Round, 30, gold.withAlpha(0.20))
+				.draw(LineStyle::Round, 14, gold).draw(LineStyle::Round, 4, Palette::White);
+		}
+
+		orbit.draw(58, ColorF{ 0.45, 0.35, 1, 0.23 }, { .scale = EaseOutExpo, .alpha = EaseOutCubic });
+		orbit.draw(36, pink,
+			{ .scale = EaseOutExpo, .alpha = EaseOutCubic, .endColor = cyan, .edgeAlpha = { 1, 0.04 } });
+		orbit.draw(24, arrow, Palette::White,
+			{ .scale = EaseOutExpo, .alpha = EaseOutCubic, .tileLength = 48, .uOffset = phase });
+		rally.draw(42, gold.withAlpha(0.25)).draw(15, gold).draw(4);
+		for (const Vec2 p : { orbit.getTrail().back().pos, rally.getTrail().back().pos })
+		{
+			Circle{ p, 52 }.draw(ColorF{ 1, 0.75 }, ColorF{ 1, 0 });
+			star.draw(p);
+		}
+		brush.draw(32, ColorF{ U"#7AFF8D" }, { .edgeAlpha = { 0, 1 } }).draw(3);
+	}
+}
+```

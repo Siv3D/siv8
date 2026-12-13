@@ -19,8 +19,10 @@ Public contracts live in the headers, including
   dash length caches, and `SuperEllipse` octant subdivision.
 - [Crescents, lenses, and teardrops](circular-shapes.md): direct `Circle` fills,
   `Shape2D` builders, and cancellation-free boundary construction.
-- [Drawing extension proposals](proposals/drawing-extensions.md): unadopted
-  style, arrow, shape-generation, variable-width trail, and compound-path designs.
+- [Trail and TrailMotion](trail.md) covers time-based samples, variable-width
+  joins, and texture coordinates along a moving path. See [Infinity Rally](../../Test/Manual/Trail.md).
+- [Drawing extension proposals](proposals/drawing-extensions.md) covers unadopted
+  style, arrow, shape-generation, variable-width stroke, and compound-path designs.
 
 ## Continuing a ray after contact
 

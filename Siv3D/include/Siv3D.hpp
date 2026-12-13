@@ -1822,6 +1822,10 @@
 // エフェクト | Effect
 # include <Siv3D/Effect.hpp>
 
+// 軌跡 | Trails
+# include <Siv3D/Trail.hpp>
+# include <Siv3D/TrailMotion.hpp>
+
 
 ////////////////////////////////////////////////////////////////
 //

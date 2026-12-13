@@ -1275,6 +1275,15 @@
 		F9712A402C2572DF0049CC26 /* SivScopedColorMul2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9712A3D2C2572DF0049CC26 /* SivScopedColorMul2D.cpp */; };
 		F9712A422C2599090049CC26 /* ScopedRenderStates2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9712A412C2599090049CC26 /* ScopedRenderStates2D.hpp */; };
 		F9712A452C25991C0049CC26 /* SivScopedRenderStates2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9712A432C25991C0049CC26 /* SivScopedRenderStates2D.cpp */; };
+		24020971618E441DBE2496D4 /* Trail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7CA9870E72904883B7CFD559 /* Trail.hpp */; };
+		B411B18BEB9A42138A391220 /* Trail.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 56BD7C5D53724DD1B6FCD75B /* Trail.ipp */; };
+		5C2A5CE24CF34BAEBFC0F707 /* SivTrail.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0D4011E94E94A46AD5936AA /* SivTrail.cpp */; };
+		09D23AB3578D45AFBC0DA174 /* TrailMeshBuilder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C5358CFCB8A64332A9454082 /* TrailMeshBuilder.hpp */; };
+		7F86B99885AD4A979AA727BB /* Test_Trail.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CDC63B0C93B3443B8EAE67FC /* Test_Trail.cpp */; };
+		A2EAF2C69E0E4D3BB5624DD2 /* TrailMotion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0E8C1E6FE6034AB4BD0FE0E4 /* TrailMotion.hpp */; };
+		EABE16ACA32C4A8DB943F8DF /* TrailMotion.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 88F601F76F8242D6B052A179 /* TrailMotion.ipp */; };
+		28B03B6A5F4C4859865E6257 /* SivTrailMotion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA7014557F244536B6BFE139 /* SivTrailMotion.cpp */; };
+		328CE5975CE84B1CB0806944 /* Test_TrailMotion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */; };
 		F9712A472C25B8360049CC26 /* Transformer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9712A462C25B8360049CC26 /* Transformer2D.hpp */; };
 		F9712A4A2C25B8500049CC26 /* SivTransformer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9712A482C25B8500049CC26 /* SivTransformer2D.cpp */; };
 		F9712A4D2C269B850049CC26 /* ColorWriteMask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9712A4B2C269B850049CC26 /* ColorWriteMask.hpp */; };
@@ -5063,6 +5072,15 @@
 		F9712A3D2C2572DF0049CC26 /* SivScopedColorMul2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivScopedColorMul2D.cpp; sourceTree = "<group>"; };
 		F9712A412C2599090049CC26 /* ScopedRenderStates2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ScopedRenderStates2D.hpp; sourceTree = "<group>"; };
 		F9712A432C25991C0049CC26 /* SivScopedRenderStates2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivScopedRenderStates2D.cpp; sourceTree = "<group>"; };
+		7CA9870E72904883B7CFD559 /* Trail.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Trail.hpp; sourceTree = "<group>"; };
+		56BD7C5D53724DD1B6FCD75B /* Trail.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Trail.ipp; sourceTree = "<group>"; };
+		F0D4011E94E94A46AD5936AA /* SivTrail.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTrail.cpp; sourceTree = "<group>"; };
+		C5358CFCB8A64332A9454082 /* TrailMeshBuilder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TrailMeshBuilder.hpp; sourceTree = "<group>"; };
+		CDC63B0C93B3443B8EAE67FC /* Test_Trail.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Trail.cpp; sourceTree = "<group>"; };
+		0E8C1E6FE6034AB4BD0FE0E4 /* TrailMotion.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TrailMotion.hpp; sourceTree = "<group>"; };
+		88F601F76F8242D6B052A179 /* TrailMotion.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TrailMotion.ipp; sourceTree = "<group>"; };
+		FA7014557F244536B6BFE139 /* SivTrailMotion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTrailMotion.cpp; sourceTree = "<group>"; };
+		32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TrailMotion.cpp; sourceTree = "<group>"; };
 		F9712A462C25B8360049CC26 /* Transformer2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Transformer2D.hpp; sourceTree = "<group>"; };
 		F9712A482C25B8500049CC26 /* SivTransformer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTransformer2D.cpp; sourceTree = "<group>"; };
 		F9712A4B2C269B850049CC26 /* ColorWriteMask.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ColorWriteMask.hpp; sourceTree = "<group>"; };
@@ -7992,6 +8010,8 @@
 				5367824C80784359BE8A50C4 /* Test_WindowMacOS.cpp */,
 				E450BA1048C14C68926AE6A2 /* Test_WindowSceneSync.cpp */,
 				ADB35F6511EE4BCCAA931322 /* Test_WindowStateSync.cpp */,
+				CDC63B0C93B3443B8EAE67FC /* Test_Trail.cpp */,
+				32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */,
 				BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */,
 				AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */,
 				1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */,
@@ -8631,6 +8651,8 @@
 				F9070BA62B9F175000383E4D /* ThousandSeparate.ipp */,
 				F9528BA02BBD6F8800222F45 /* Timer.ipp */,
 				F90F79F02FA904650077F398 /* TOML.ipp */,
+				56BD7C5D53724DD1B6FCD75B /* Trail.ipp */,
+				88F601F76F8242D6B052A179 /* TrailMotion.ipp */,
 				F99881632F40B62400C8991D /* Transition.ipp */,
 				F98605F72BE61586006A4C0F /* Triangle.ipp */,
 				F95122232CB8229300151291 /* TriangleIndex.ipp */,
@@ -9124,6 +9146,8 @@
 				F90F79EA2FA9044D0077F398 /* TOML.hpp */,
 				F90F79EB2FA9044D0077F398 /* TOMLParseErrorReason.hpp */,
 				F90F79EC2FA9044D0077F398 /* TOMLValueType.hpp */,
+				7CA9870E72904883B7CFD559 /* Trail.hpp */,
+				0E8C1E6FE6034AB4BD0FE0E4 /* TrailMotion.hpp */,
 				F9712A462C25B8360049CC26 /* Transformer2D.hpp */,
 				F99881612F40B61700C8991D /* Transition.hpp */,
 				F98605252BD10459006A4C0F /* Triangle.hpp */,
@@ -9943,6 +9967,8 @@
 				F90F79F62FA904CD0077F398 /* TOML */,
 				F90F79F82FA904CD0077F398 /* TOMLParseErrorReason */,
 				F90F79FA2FA904CD0077F398 /* TOMLValueType */,
+				9A7D7D2BE0ED413FA5AFCF17 /* Trail */,
+				138DE9E8375A46E99295BB84 /* TrailMotion */,
 				F9712A492C25B8500049CC26 /* Transformer2D */,
 				F980C4812C04B3EB00A86B68 /* Triangle */,
 				F980C4392C00D31000A86B68 /* TriangleFillMode */,
@@ -11581,6 +11607,23 @@
 				F9712A432C25991C0049CC26 /* SivScopedRenderStates2D.cpp */,
 			);
 			path = ScopedRenderStates2D;
+			sourceTree = "<group>";
+		};
+		9A7D7D2BE0ED413FA5AFCF17 /* Trail */ = {
+			isa = PBXGroup;
+			children = (
+				F0D4011E94E94A46AD5936AA /* SivTrail.cpp */,
+				C5358CFCB8A64332A9454082 /* TrailMeshBuilder.hpp */,
+			);
+			path = Trail;
+			sourceTree = "<group>";
+		};
+		138DE9E8375A46E99295BB84 /* TrailMotion */ = {
+			isa = PBXGroup;
+			children = (
+				FA7014557F244536B6BFE139 /* SivTrailMotion.cpp */,
+			);
+			path = TrailMotion;
 			sourceTree = "<group>";
 		};
 		F9712A492C25B8500049CC26 /* Transformer2D */ = {
@@ -17354,7 +17397,12 @@
 				F98600A72BCFBB53006A4C0F /* SkCanvasStateUtils.h in Headers */,
 				F98606142BEB760D006A4C0F /* RoundRect.ipp in Headers */,
 				F98603232BCFBB54006A4C0F /* SkPathOpsDebug.h in Headers */,
+				24020971618E441DBE2496D4 /* Trail.hpp in Headers */,
+				09D23AB3578D45AFBC0DA174 /* TrailMeshBuilder.hpp in Headers */,
+				A2EAF2C69E0E4D3BB5624DD2 /* TrailMotion.hpp in Headers */,
 				F9712A472C25B8360049CC26 /* Transformer2D.hpp in Headers */,
+				B411B18BEB9A42138A391220 /* Trail.ipp in Headers */,
+				EABE16ACA32C4A8DB943F8DF /* TrailMotion.ipp in Headers */,
 				F99881642F40B62400C8991D /* Transition.ipp in Headers */,
 				F9712A502C269B9E0049CC26 /* Zip.ipp in Headers */,
 				F98603C92BCFBB54006A4C0F /* SkSLNoOpErrorReporter.h in Headers */,
@@ -18196,6 +18244,8 @@
 				01770B7B97EA447C8EEA368C /* Test_MetalDynamicTexture.cpp in Sources */,
 				F76BF4AF717F449B8711A756 /* Test_MetalScopedRenderTarget2D.cpp in Sources */,
 				ADB35F6511EE4BCCAA931321 /* Test_WindowStateSync.cpp in Sources */,
+				7F86B99885AD4A979AA727BB /* Test_Trail.cpp in Sources */,
+				328CE5975CE84B1CB0806944 /* Test_TrailMotion.cpp in Sources */,
 				BF0DBDAAA07441748AE5EEE2 /* Test_Transformer2D.cpp in Sources */,
 				B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */,
 				7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */,
@@ -18851,6 +18901,8 @@
 				F90F79FB2FA904CD0077F398 /* SivTOMLValueType.cpp in Sources */,
 				F90F79FC2FA904CD0077F398 /* SivTOMLParseErrorReason.cpp in Sources */,
 				F90F79FD2FA904CD0077F398 /* SivTOML.cpp in Sources */,
+				5C2A5CE24CF34BAEBFC0F707 /* SivTrail.cpp in Sources */,
+				28B03B6A5F4C4859865E6257 /* SivTrailMotion.cpp in Sources */,
 				F9712A4A2C25B8500049CC26 /* SivTransformer2D.cpp in Sources */,
 				F933ADBC2E54A3F0005624D7 /* SivScopedCustomShader2D.cpp in Sources */,
 				CB2DC0DE0000000000000004 /* SivScopedConstantBuffer2D.cpp in Sources */,
