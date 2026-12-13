@@ -129,34 +129,34 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, detail::P2Geometry{ prepared }, shape) };
 	}
 
-	P2ShapeID P2BodyRef::addShape(const Polygon& polygon, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const Polygon& polygon, const P2ShapeDef& def) &
 	{
 		return addShape(PrepareOrThrow(polygon), def);
 	}
 
-	P2ShapeID P2BodyRef::addShape(const MultiPolygon& polygons, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const MultiPolygon& polygons, const P2ShapeDef& def) &
 	{
 		return addShape(PrepareOrThrow(polygons), def);
 	}
 
-	P2ShapeID P2BodyRef::addShape(const P2PreparedShape& prepared, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const P2PreparedShape& prepared, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ prepared }, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const Polygon& polygon, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const Polygon& polygon, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(polygon, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const MultiPolygon& polygons, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const MultiPolygon& polygons, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(polygons, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const P2PreparedShape& prepared, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const P2PreparedShape& prepared, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(prepared, def);

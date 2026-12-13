@@ -13,11 +13,134 @@
 
 namespace
 {
+	template <class T>
+	concept PartChain = requires(T&& body, const P2PreparedShape& prepared)
+	{
+		{ std::forward<T>(body).addCircle(20) } -> std::same_as<T>;
+		{ std::forward<T>(body).addRect(20, 40) } -> std::same_as<T>;
+		{ std::forward<T>(body).addRectSensor({ 0, 20 }, { 24, 4 }) } -> std::same_as<T>;
+		{ std::forward<T>(body).addPreparedShape(prepared) } -> std::same_as<T>;
+	};
+
+	template <class T>
+	concept CanGetAddedShapeID = requires(T&& body) { std::forward<T>(body).addShape(Circle{ 10 }); };
+
+	template <class T>
+	concept CanGetAddedSensorID = requires(T&& body) { std::forward<T>(body).addSensor(Rect{ 20, 10 }, {}); };
+
+	static_assert(PartChain<P2Body&> && PartChain<P2Body>);
+	static_assert(PartChain<P2BodyRef&> && PartChain<P2BodyRef>);
+	static_assert(not PartChain<const P2Body&> && not PartChain<const P2BodyRef&>);
+	static_assert(CanGetAddedShapeID<P2Body&> && CanGetAddedSensorID<P2Body&>);
+	static_assert(CanGetAddedShapeID<P2BodyRef&> && CanGetAddedSensorID<P2BodyRef&>);
+	static_assert(CanGetAddedShapeID<P2BodyRef> && CanGetAddedSensorID<P2BodyRef>);
+	static_assert(not CanGetAddedShapeID<P2Body> && not CanGetAddedSensorID<P2Body>);
+
 	[[nodiscard]]
 	MultiPolygon Platforms()
 	{
 		return{ RectF{ -300, 0, 200, 100 }.asPolygon(), RectF{ 100, 0, 200, 100 }.asPolygon() };
 	}
+}
+
+TEST_CASE("Physics2DParts.chained_local_offsets_and_settings")
+{
+	P2World world;
+	const P2ShapeDef sensor{ .density = 4, .filter = { .category = 8 }, .tag = 42 };
+	const auto body = world.createDynamicRect({ 300, 200 }, 100).setAngle(90_deg)
+		.addRect({ 100, 0 }, { 100, 50 }, { .density = 2 })
+		.addCircleSensor(20)
+		.addRectSensor({ 200, 0 }, 50, sensor);
+	REQUIRE(body.numShapes() == 4);
+	CHECK(body.getPos() == Vec2(300, 200));
+	CHECK(body.getMass() == Test::Approx(3.0));
+	CHECK(body.getLocalCenter().distanceFrom(Vec2{ 100, 0 }) < 1e-4);
+	CHECK(body.getWorldCenter().distanceFrom(Vec2{ 300, 300 }) < 1e-4);
+	CHECK(body.shape(2).getDensity() == 0);
+	CHECK_FALSE(sensor.isSensor);
+	CHECK(body.shape(3).isSensor());
+	CHECK(body.shape(3).getFilter().category == 8);
+	const auto hits = world.overlapPoint({ 300, 400 });
+	REQUIRE(hits.size() == 1);
+	CHECK(hits.front().shape == body.shape(3).id());
+	CHECK(hits.front().tag == 42);
+}
+
+TEST_CASE("Physics2DParts.default_center_and_settings")
+{
+	P2World world;
+	auto body = world.createDynamicRect({ 100, 200 }, 100)
+		.addRect(50, {}).addRect(100, 50)
+		.addRect({}, 20).addRect({}, { 20, 30 });
+	CHECK(body.getMass() == Test::Approx(1.85));
+	body.addCircle(20, {}).addCircle({}, 20);
+	CHECK(body.getMass() == Test::Approx(1.85 + Math::Pi * 0.08));
+	CHECK(body.getLocalCenter().length() < 1e-4);
+}
+
+TEST_CASE("Physics2DParts.chained_ownership_and_failure")
+{
+	P2World world;
+	Array<P2Body> bodies;
+	CHECK_THROWS_AS(bodies << world.createDynamicCircle({ 0, 0 }, 20).addRect(40, 0), Error);
+	CHECK(bodies.isEmpty());
+	CHECK(world.numBodies() == 0);
+
+	bodies << world.createDynamicRect({ 0, 0 }, 100).addRectSensor(50, {});
+	auto& body = bodies.front();
+	auto view = P2BodyRef{ body }.addRectSensor({}, { 20, 30 });
+	auto& same = view.addCircleSensor({ 0, 100 }, 10);
+	CHECK(&same == &view);
+	CHECK_THROWS_AS(body.addCircle(10).addRectSensor(10, -1), Error);
+	REQUIRE(view.numShapes() == 5);
+	CHECK(view.shape(1).isSensor());
+	CHECK_FALSE(view.shape(4).isSensor());
+	CHECK(body.getMass() == Test::Approx(1.0 + Math::Pi * 0.01));
+
+	const auto id = world.findBody(body.id()).value().addSensor(Rect{ 12, 6 }, { .density = 0 });
+	CHECK(body.shape(id).isSensor());
+	CHECK(body.shape(5).id() == id);
+	bodies.clear();
+	CHECK_FALSE(view);
+	CHECK_THROWS_AS(view.addCircle(10), Error);
+}
+
+TEST_CASE("Physics2DParts.named_solids_and_sensors")
+{
+	P2World world;
+	const Line line{ 0, 0, 100, 0 };
+	const P2Capsule capsule{ line, 10 };
+	const RoundRect rounded{ 0, 0, 100, 20, 4 };
+	const Triangle triangle{ { 0, 0 }, { 100, 0 }, { 0, 100 } };
+	const RectF rect{ 0, 0, 100, 100 };
+	const auto chain = P2Chain::TwoSided({ { 0, 0 }, { 100, 0 }, { 100, 100 } });
+	const auto islands = Platforms();
+	const auto prepared = P2PreparedShape::Prepare(islands, { 0, -300 });
+	REQUIRE(prepared);
+
+	auto body = world.createBody({});
+	auto& same = body.addCircle(Circle{ 10 }).addCircleSensor(Circle{ 10 })
+		.addRect(Rect{ 20, 10 }).addRectSensor(rect)
+		.addCapsule(capsule).addCapsuleSensor(capsule)
+		.addRoundRect(rounded).addRoundRectSensor(rounded)
+		.addTriangle(triangle).addTriangleSensor(triangle)
+		.addQuad(rect.asQuad()).addQuadSensor(rect.asQuad())
+		.addLine(line).addLineSensor(line)
+		.addChain(chain).addChainSensor(chain)
+		.addPolygon(rect.asPolygon()).addPolygonSensor(rect.asPolygon())
+		.addMultiPolygon(islands).addMultiPolygonSensor(islands)
+		.addPreparedShape(*prepared).addPreparedShapeSensor(*prepared);
+	CHECK(&same == &body);
+	REQUIRE(body.numShapes() == 22);
+	for (size_t i = 0; i < body.numShapes(); ++i)
+	{
+		CAPTURE(i);
+		CHECK(body.shape(i).isSensor() == (i % 2 == 1));
+	}
+	const auto hits = world.overlapPoint({ -200, 350 }, { .target = P2QueryTarget::Sensors });
+	REQUIRE(hits.size() == 1);
+	CHECK(hits.front().shape == body.shape(21).id());
+	CHECK(body.shape(21).numChildren() == 2);
 }
 
 TEST_CASE("Physics2DParts.query_and_exclusion")

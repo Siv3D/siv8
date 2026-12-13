@@ -18,7 +18,6 @@
 # include "P2Joint.hpp"
 # include "P2Query.hpp"
 # include "P2StepClock.hpp"
-# include <concepts>
 # include <functional>
 # include <initializer_list>
 # include <span>
@@ -29,10 +28,6 @@ namespace s3d
 {
 	namespace detail
 	{
-		// Keep { x, y }, { w, h } unambiguous with both world and local rectangles.
-		template <class Type>
-		concept P2Rectangle = (std::same_as<Type, Rect> || std::same_as<Type, RectF>);
-
 		template <class F, class Context>
 		concept P2Callback = (std::is_copy_constructible_v<std::decay_t<F>>
 			&& std::is_nothrow_invocable_r_v<bool, const std::decay_t<F>&, const Context&>);

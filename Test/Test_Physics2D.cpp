@@ -389,9 +389,9 @@ TEST_CASE("Physics2D.kinematic_motion_and_materials")
 TEST_CASE("Physics2D.draw_solid_shapes_at_scene_coordinates")
 {
 	P2World world;
-	auto body = world.createBody({ .pos = { 48, 48 }, .angle = 90_deg }, RectF{ -24, -8, 48, 16 });
-	body.addShape(Circle{ 0, 32, 8 });
-	body.addSensor(Circle{ 0, -32, 8 });
+	const auto body = world.createBody({ .pos = { 48, 48 }, .angle = 90_deg }, RectF{ -24, -8, 48, 16 })
+		.addCircle({ 0, 32 }, 8)
+		.addCircleSensor({ 0, -32 }, 8);
 	const RenderTexture texture{ Size{ 96, 96 }, Palette::Black };
 	{
 		const ScopedRenderTarget2D target{ texture };

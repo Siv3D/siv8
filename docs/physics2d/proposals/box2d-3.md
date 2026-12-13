@@ -48,7 +48,7 @@ siv8 の [Array::erase_all_if](../../../Siv3D/include/Siv3D/detail/Array.ipp) �
   操作は `body.draw()` や `body.applyForce(f)` と直接書ける。関数には参照で渡し、抽出リストや衝突イベントには ID を使う。
   `Array<P2Body>` へは要素のコピーが必要な初期化リストを避け、生成結果を `<<` で追加する。
   `if (body)` は `body.isValid()` と同じ判定になる。
-- [物体の設定と力の適用](../../../Siv3D/include/Siv3D/Physics2D/P2BodyRef.hpp)は左辺値なら同じ型の参照、右辺値なら同じ型の値を返す。
+- [物体の設定・形状名付きの部品追加・力の適用](../../../Siv3D/include/Siv3D/Physics2D/P2BodyRef.hpp)は左辺値なら同じ型の参照、右辺値なら同じ型の値を返す。
   作成直後に `P2Body&` を返すと配列への追加にコピーが必要になり、`P2Body&&` では `auto&&` で受けた参照が文末で失効する。
   左辺値と右辺値のオーバーロードを分け、明示的オブジェクト引数で `P2Body` と `P2BodyRef` の区別を保つ。
   非所有の参照を一時的に使うときの誤警告を避けるため、戻り値の破棄に対する `[[nodiscard]]` は所有型に付ける。
@@ -354,11 +354,10 @@ auto actor = world.createBody(
 const P2ShapeID feet = actor.shape(1).id();
 ```
 
-- `addShape / addSensor` は追加した部品の ID を返す。部品の操作には `actor.shape(feet)` を使う。
 - `world.createBody(def)` で形状のない静的・運動学的物体、`world.createBody(def, parts)` で複数部品を持つ物体を作れる。
   `parts` は局所形状と部品設定の列。繰り返し配置する場合は `Array<P2BodyPart>` を共有できる。
   先に全体を検証し、[多角形と同じ一括計算](#多角形の準備)で質量を確定した後に初速度を与える。
-  後から `addShape` を繰り返すと[毎回の質量計算](../README.md#複合物体の一括生成)が必要になり、回転中は初速度の基準点にも影響する。
+  後から部品を追加する場合は[追加ごとの質量計算](../README.md#複合物体の一括生成)が必要になり、回転中は初速度の基準点にも影響する。
 - `P2ShapeDef` は密度、表面、衝突層、通知、タグを名前で指定する。
   [上流の既定値](https://github.com/erincatto/box2d/blob/v3.2.0/src/types.c#L61-L87) に合わせ固体の密度 1、摩擦 0.6、反発 0。
   旧来の摩擦 0.2、反発 0.1 が必要なら明示する。転がり抵抗、接線速度、材質 ID は表面に置く。
@@ -380,6 +379,28 @@ const P2ShapeID feet = actor.shape(1).id();
 v3.2.0 の `b2CreateChain` は部品ごとの Contact、Hit、独自フィルターの設定を受け取れない。
 [単独の ChainSegment](../../../Siv3D/src/ThirdParty/box2d/src/b2_shape.c#L360-L381) で同じ隣接情報を渡すと、各辺に設定を適用でき、
 生成に失敗したときも辺ごとに取り消せる。片面はセンサーの検知対象にできる。
+
+### 形状別の部品追加
+
+```cpp
+P2World world;
+const auto spinner = world.createDynamicRect({ 300, 200 }, { 60, 6 })
+    .addRect(6, 60)
+    .setAngularVelocity(2);
+
+auto box = world.createDynamicRect({ 200, 100 }, 40);
+box.addCircleSensor(80).addRectSensor({ 0, 20 }, { 24, 4 }, { .tag = 2 });
+const auto tip = box.addShape(Circle{ 0, -24, 4 });
+box.shape(tip).setDensity(2);
+```
+
+- `addCircle` や `addRectSensor` などは[物体を返す](#物体の寿命と配列)。位置は局所座標で、省略すると物体原点に中心を置く。
+  `addPreparedShape` と `addPreparedShapeSensor` は準備時の原点を保つ。島を複数含む `MultiPolygon` も 1 部品として扱う。
+- `addShape / addSensor` は追加した部品の ID を返す。一時的な `P2Body` を通すと式の終わりで ID が失効するため、所有者には左辺値を要求する。
+  `world.findBody(id).value()` などの一時的な `P2BodyRef` は元の所有者が残るため、図形の型を明示して ID を取得できる。
+- `SizeF` は `Vec2` の別名で、`addRect(size, def)` は `addRect(center, size)` と競合する。原点を中心とする長方形には `addRect(w, h)` を使う。
+  原点を省いた形式の一辺・幅・高さをすべて算術型から推論すると、空の波括弧が数値 0 に変換されない。
+  `addRect(20, {})` は一辺 20 と既定設定、`addRect({}, 20)` と `addRect({}, { 20, 30 })` では先頭が局所原点になる。
 
 ### 多角形の準備
 

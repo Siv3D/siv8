@@ -11,10 +11,18 @@
 
 # pragma once
 # include "../2DShapes.hpp"
+# include <concepts>
 # include <variant>
 
 namespace s3d
 {
+	namespace detail
+	{
+		// Keep { x, y }, { w, h } unambiguous with both world and local rectangles.
+		template <class Type>
+		concept P2Rectangle = (std::same_as<Type, Rect> || std::same_as<Type, RectF>);
+	}
+
 	/// @brief 線分を中心線とするカプセル
 	/// @remark 両端の半円の中心を線分の端点に置きます。中心線は長さ 0 なら円になり、それ以外では 0.5 cm を超える長さが必要です。
 	struct P2Capsule

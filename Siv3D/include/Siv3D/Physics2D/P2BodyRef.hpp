@@ -18,6 +18,7 @@
 # include "P2Geometry.hpp"
 # include "P2Chain.hpp"
 # include "../ColorHSV.hpp"
+# include "../Concepts.hpp"
 
 namespace s3d
 {
@@ -35,12 +36,18 @@ namespace s3d
 	/// @remark 所有者の P2Body が物体を破棄したときや、ワールドを全消去または破棄したときに無効になります。
 	/// @remark 無効な参照からの状態取得（`id()`、`isValid()`、`bool` への変換を除く）や設定変更は Error を送出します。
 	/// @remark 空間検索のコールバック中に同じワールドの状態を変更しようとすると Error を送出します。
-	/// @remark 部品の追加には P2World::createBody() と同じ形状の条件が適用されます。
-	/// @throws Error addShape() や addSensor() に不正な形状や設定を渡した場合。物体の構成は変わりません。
-	/// @remark addSensor() では P2ShapeDef::isSensor の指定にかかわらずセンサーを追加します。既定の密度は 0 です。
 	/// @remark 位置は cm、速度は cm/s、角度は rad、角速度は rad/s です。入力は有限で物理演算の範囲内とします。
+	///
+	/// @par 部品の追加
+	/// `body.addCircle(20).addRectSensor({ 0, 20 }, { 24, 4 })` のように、物体の原点を基準とする局所座標で部品を追加します。
+	/// 末尾に `Sensor` が付く関数は設定の `isSensor` にかかわらずセンサーを追加します。既定の密度は 0 です。
+	/// 形状の条件は P2World::createBody() と共通です。不正な形状や設定を渡すと、その部品を追加せずに Error を送出します。
+	/// 質量のある部品の追加で重心が移っても物体の原点は変わりません。最初から部品が揃っているときは P2World::createBody() で一括作成できます。
+	/// 部品の ID が必要な場合は `const auto id = body.addSensor(Circle{ 20 });` のように addShape() や addSensor() を使います。
+	/// 所有者が失われるのを防ぐため、`P2Body` の右辺値からは ID を返す追加関数を呼べません。
+	///
 	/// @par 設定のチェーン
-	/// `set` で始まる関数、stopTarget() と力・力積の操作は、左辺値には同じオブジェクトへの参照を、右辺値には同じ型の値を返します。
+	/// 形状名付きの部品追加、`set` で始まる関数、stopTarget()、力・力積の操作は、左辺値には同じオブジェクトへの参照を、右辺値には同じ型の値を返します。
 	/// `P2Body` の右辺値は所有権を結果に移します。`P2BodyRef` からは常に非所有の参照を得ます。
 	/// 操作は記述順に実行されます。途中で例外が発生しても、それまでの変更は取り消されません。
 	class P2BodyRef
@@ -490,7 +497,535 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	部品の追加
+		//	円の追加
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 物体の原点を中心とする円を部品として追加します。
+		/// @param r 半径（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addCircle(this Self& self SIV3D_LIFETIMEBOUND, double r, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする円を部品として追加します。
+		/// @param r 半径（cm、正の値）
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addCircle(this Self&& self, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円を部品として追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addCircle(this Self& self SIV3D_LIFETIMEBOUND, Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円を部品として追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addCircle(this Self&& self, Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円を部品として追加します。
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addCircle(this Self& self SIV3D_LIFETIMEBOUND, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円を部品として追加します。
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addCircle(this Self&& self, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする円をセンサーとして追加します。
+		/// @param r 半径（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addCircleSensor(this Self& self SIV3D_LIFETIMEBOUND, double r, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする円をセンサーとして追加します。
+		/// @param r 半径（cm、正の値）
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addCircleSensor(this Self&& self, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとして追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addCircleSensor(this Self& self SIV3D_LIFETIMEBOUND, Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとして追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param r 半径（cm、正の値）
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addCircleSensor(this Self&& self, Vec2 center, double r, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとして追加します。
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addCircleSensor(this Self& self SIV3D_LIFETIMEBOUND, const Circle& circle, const P2ShapeDef& def = {});
+
+		/// @brief 円をセンサーとして追加します。
+		/// @param circle 局所座標の円。半径は正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addCircleSensor(this Self&& self, const Circle& circle, const P2ShapeDef& def = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	正方形・長方形の追加
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 物体の原点を中心とする正方形を部品として追加します。
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, Concept::Arithmetic auto side, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする正方形を部品として追加します。
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRect(this Self&& self, Concept::Arithmetic auto side, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする長方形を部品として追加します。
+		/// @param w 幅（cm、正の値）
+		/// @param h 高さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, Concept::Arithmetic auto w, Concept::Arithmetic auto h, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする長方形を部品として追加します。
+		/// @param w 幅（cm、正の値）
+		/// @param h 高さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRect(this Self&& self, Concept::Arithmetic auto w, Concept::Arithmetic auto h, const P2ShapeDef& def = {});
+
+		/// @brief 正方形を部品として追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, Vec2 center, double side, const P2ShapeDef& def = {});
+
+		/// @brief 正方形を部品として追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRect(this Self&& self, Vec2 center, double side, const P2ShapeDef& def = {});
+
+		/// @brief 長方形を部品として追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形を部品として追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRect(this Self&& self, Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形を部品として追加します。
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRect(this Self& self SIV3D_LIFETIMEBOUND, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形を部品として追加します。
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRect(this Self&& self, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする正方形をセンサーとして追加します。
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, Concept::Arithmetic auto side, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする正方形をセンサーとして追加します。
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRectSensor(this Self&& self, Concept::Arithmetic auto side, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする長方形をセンサーとして追加します。
+		/// @param w 幅（cm、正の値）
+		/// @param h 高さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, Concept::Arithmetic auto w, Concept::Arithmetic auto h, const P2ShapeDef& def = {});
+
+		/// @brief 物体の原点を中心とする長方形をセンサーとして追加します。
+		/// @param w 幅（cm、正の値）
+		/// @param h 高さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRectSensor(this Self&& self, Concept::Arithmetic auto w, Concept::Arithmetic auto h, const P2ShapeDef& def = {});
+
+		/// @brief 正方形をセンサーとして追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, Vec2 center, double side, const P2ShapeDef& def = {});
+
+		/// @brief 正方形をセンサーとして追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param side 一辺の長さ（cm、正の値）
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRectSensor(this Self&& self, Vec2 center, double side, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとして追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとして追加します。
+		/// @param center 中心の局所座標（cm）
+		/// @param size 幅と高さ（cm、どちらも正の値）
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRectSensor(this Self&& self, Vec2 center, SizeF size, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとして追加します。
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRectSensor(this Self& self SIV3D_LIFETIMEBOUND, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		/// @brief 長方形をセンサーとして追加します。
+		/// @param rect 局所座標の長方形（`Rect` または `RectF`）。幅と高さは正の値を指定します。
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRectSensor(this Self&& self, const detail::P2Rectangle auto& rect, const P2ShapeDef& def = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	カプセル・角丸長方形・三角形・四角形・線の追加
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief カプセルを部品として追加します。
+		/// @param capsule 局所座標のカプセル。中心線の長さが 0 の場合は円になります。
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addCapsule(this Self& self SIV3D_LIFETIMEBOUND, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルを部品として追加します。
+		/// @param capsule 局所座標のカプセル。中心線の長さが 0 の場合は円になります。
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addCapsule(this Self&& self, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルをセンサーとして追加します。
+		/// @param capsule 局所座標のカプセル。中心線の長さが 0 の場合は円になります。
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addCapsuleSensor(this Self& self SIV3D_LIFETIMEBOUND, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief カプセルをセンサーとして追加します。
+		/// @param capsule 局所座標のカプセル。中心線の長さが 0 の場合は円になります。
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addCapsuleSensor(this Self&& self, const P2Capsule& capsule, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形を部品として追加します。
+		/// @param rect 局所座標の角丸長方形。角の半径が短辺の半分を超える場合はその値に切り詰めます。
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRoundRect(this Self& self SIV3D_LIFETIMEBOUND, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形を部品として追加します。
+		/// @param rect 局所座標の角丸長方形。角の半径が短辺の半分を超える場合はその値に切り詰めます。
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRoundRect(this Self&& self, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形をセンサーとして追加します。
+		/// @param rect 局所座標の角丸長方形。角の半径が短辺の半分を超える場合はその値に切り詰めます。
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addRoundRectSensor(this Self& self SIV3D_LIFETIMEBOUND, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 角丸長方形をセンサーとして追加します。
+		/// @param rect 局所座標の角丸長方形。角の半径が短辺の半分を超える場合はその値に切り詰めます。
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addRoundRectSensor(this Self&& self, const RoundRect& rect, const P2ShapeDef& def = {});
+
+		/// @brief 三角形を部品として追加します。
+		/// @param triangle 局所座標で指定した三角形の 3 頂点
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addTriangle(this Self& self SIV3D_LIFETIMEBOUND, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形を部品として追加します。
+		/// @param triangle 局所座標で指定した三角形の 3 頂点
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addTriangle(this Self&& self, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形をセンサーとして追加します。
+		/// @param triangle 局所座標で指定した三角形の 3 頂点
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addTriangleSensor(this Self& self SIV3D_LIFETIMEBOUND, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 三角形をセンサーとして追加します。
+		/// @param triangle 局所座標で指定した三角形の 3 頂点
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addTriangleSensor(this Self&& self, const Triangle& triangle, const P2ShapeDef& def = {});
+
+		/// @brief 四角形を部品として追加します。
+		/// @param quad 局所座標で輪郭順に指定した四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addQuad(this Self& self SIV3D_LIFETIMEBOUND, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形を部品として追加します。
+		/// @param quad 局所座標で輪郭順に指定した四角形。凹四角形も使えます。
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addQuad(this Self&& self, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形をセンサーとして追加します。
+		/// @param quad 局所座標で輪郭順に指定した四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addQuadSensor(this Self& self SIV3D_LIFETIMEBOUND, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 四角形をセンサーとして追加します。
+		/// @param quad 局所座標で輪郭順に指定した四角形。凹四角形も使えます。
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addQuadSensor(this Self&& self, const Quad& quad, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分を部品として追加します。
+		/// @param line 局所座標の線分。長さは 0.5 cm を超える必要があります。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addLine(this Self& self SIV3D_LIFETIMEBOUND, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分を部品として追加します。
+		/// @param line 局所座標の線分。長さは 0.5 cm を超える必要があります。
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addLine(this Self&& self, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分をセンサーとして追加します。
+		/// @param line 局所座標の線分。長さは 0.5 cm を超える必要があります。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addLineSensor(this Self& self SIV3D_LIFETIMEBOUND, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 両面の線分をセンサーとして追加します。
+		/// @param line 局所座標の線分。長さは 0.5 cm を超える必要があります。
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addLineSensor(this Self&& self, const Line& line, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線を 1 つの部品として追加します。
+		/// @param chain 局所座標で指定した折れ線
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @throws Error 片面の折れ線を静的物体以外に追加する場合、またはセンサーにする場合
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addChain(this Self& self SIV3D_LIFETIMEBOUND, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 折れ線を 1 つの部品として追加します。
+		/// @param chain 局所座標で指定した折れ線
+		/// @param def 部品の設定。密度は省略するか 0 を指定します。
+		/// @throws Error 片面の折れ線を静的物体以外に追加する場合、またはセンサーにする場合
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addChain(this Self&& self, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 両面の折れ線を 1 つのセンサーとして追加します。
+		/// @param chain 局所座標で指定した折れ線
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @throws Error 片面の折れ線を指定した場合
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addChainSensor(this Self& self SIV3D_LIFETIMEBOUND, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		/// @brief 両面の折れ線を 1 つのセンサーとして追加します。
+		/// @param chain 局所座標で指定した折れ線
+		/// @param def センサーの設定。密度は省略するか 0 を指定します。
+		/// @throws Error 片面の折れ線を指定した場合
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addChainSensor(this Self&& self, const P2Chain& chain, const P2ShapeDef& def = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	多角形と準備済み形状の追加
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 多角形を 1 つの部品として追加します。
+		/// @param polygon 局所座標の多角形。穴のある形状も使えます。
+		/// @param def 部品の設定
+		/// @see P2PreparedShape::Prepare()
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addPolygon(this Self& self SIV3D_LIFETIMEBOUND, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形を 1 つの部品として追加します。
+		/// @param polygon 局所座標の多角形。穴のある形状も使えます。
+		/// @param def 部品の設定
+		/// @see P2PreparedShape::Prepare()
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addPolygon(this Self&& self, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形を 1 つのセンサーとして追加します。
+		/// @param polygon 局所座標の多角形。穴のある形状も使えます。
+		/// @param def センサーの設定
+		/// @see P2PreparedShape::Prepare()
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addPolygonSensor(this Self& self SIV3D_LIFETIMEBOUND, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 多角形を 1 つのセンサーとして追加します。
+		/// @param polygon 局所座標の多角形。穴のある形状も使えます。
+		/// @param def センサーの設定
+		/// @see P2PreparedShape::Prepare()
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addPolygonSensor(this Self&& self, const Polygon& polygon, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形を 1 つの部品として追加します。
+		/// @param polygons 局所座標で指定した多角形の集合。各多角形の面積が重ならないようにします。
+		/// @param def 部品の設定
+		/// @see P2PreparedShape::Prepare()
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addMultiPolygon(this Self& self SIV3D_LIFETIMEBOUND, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形を 1 つの部品として追加します。
+		/// @param polygons 局所座標で指定した多角形の集合。各多角形の面積が重ならないようにします。
+		/// @param def 部品の設定
+		/// @see P2PreparedShape::Prepare()
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addMultiPolygon(this Self&& self, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形を 1 つのセンサーとして追加します。
+		/// @param polygons 局所座標で指定した多角形の集合。各多角形の面積が重ならないようにします。
+		/// @param def センサーの設定
+		/// @see P2PreparedShape::Prepare()
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addMultiPolygonSensor(this Self& self SIV3D_LIFETIMEBOUND, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 複数の多角形を 1 つのセンサーとして追加します。
+		/// @param polygons 局所座標で指定した多角形の集合。各多角形の面積が重ならないようにします。
+		/// @param def センサーの設定
+		/// @see P2PreparedShape::Prepare()
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addMultiPolygonSensor(this Self&& self, const MultiPolygon& polygons, const P2ShapeDef& def = {});
+
+		/// @brief 準備済みの形状を 1 つの部品として追加します。
+		/// @param prepared 準備時の原点を物体の原点に合わせて配置する形状
+		/// @param def 部品の設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addPreparedShape(this Self& self SIV3D_LIFETIMEBOUND, const P2PreparedShape& prepared, const P2ShapeDef& def = {});
+
+		/// @brief 準備済みの形状を 1 つの部品として追加します。
+		/// @param prepared 準備時の原点を物体の原点に合わせて配置する形状
+		/// @param def 部品の設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addPreparedShape(this Self&& self, const P2PreparedShape& prepared, const P2ShapeDef& def = {});
+
+		/// @brief 準備済みの形状を 1 つのセンサーとして追加します。
+		/// @param prepared 準備時の原点を物体の原点に合わせて配置する形状
+		/// @param def センサーの設定
+		/// @return `*this`
+		template <detail::P2MutableBody Self>
+		Self& addPreparedShapeSensor(this Self& self SIV3D_LIFETIMEBOUND, const P2PreparedShape& prepared, const P2ShapeDef& def = {});
+
+		/// @brief 準備済みの形状を 1 つのセンサーとして追加します。
+		/// @param prepared 準備時の原点を物体の原点に合わせて配置する形状
+		/// @param def センサーの設定
+		/// @return 追加後の物体または非所有参照
+		template <detail::P2MutableBody Self>
+		Self addPreparedShapeSensor(this Self&& self, const P2PreparedShape& prepared, const P2ShapeDef& def = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	部品の追加（ID を取得）
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -498,74 +1033,82 @@ namespace s3d
 		/// @param circle 局所座標の円。半径は正の値を指定します。
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
-		P2ShapeID addShape(const Circle& circle, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const Circle& circle, const P2ShapeDef& def = {}) &;
 
 		/// @brief 長方形を部品として追加します。
 		/// @param rect 局所座標の長方形。幅と高さは正の値を指定します。
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
-		P2ShapeID addShape(const RectF& rect, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const RectF& rect, const P2ShapeDef& def = {}) &;
 
 		/// @brief カプセルを部品として追加します。
 		/// @param capsule 局所座標のカプセル。中心線の長さが 0 の場合は円になります。
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
-		P2ShapeID addShape(const P2Capsule& capsule, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const P2Capsule& capsule, const P2ShapeDef& def = {}) &;
 
 		/// @brief 角丸長方形を部品として追加します。
 		/// @param rect 局所座標の角丸長方形。角の半径が短辺の半分を超える場合はその値に切り詰めます。
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
-		P2ShapeID addShape(const RoundRect& rect, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const RoundRect& rect, const P2ShapeDef& def = {}) &;
 
 		/// @brief 三角形を部品として追加します。
 		/// @param triangle 局所座標で指定した三角形の 3 頂点
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
-		P2ShapeID addShape(const Triangle& triangle, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const Triangle& triangle, const P2ShapeDef& def = {}) &;
 
 		/// @brief 四角形を部品として追加します。
 		/// @param quad 局所座標で輪郭順に指定した四角形。凹四角形も使えます。
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
-		P2ShapeID addShape(const Quad& quad, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const Quad& quad, const P2ShapeDef& def = {}) &;
 
 		/// @brief 両面の線分を部品として追加します。
 		/// @param line 局所座標の線分。長さは 0.5 cm を超える必要があります。
 		/// @param def 部品の設定。密度は省略するか 0 を指定します。
 		/// @return 追加した部品の ID
-		P2ShapeID addShape(const Line& line, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const Line& line, const P2ShapeDef& def = {}) &;
 
 		/// @brief 折れ線を 1 つの部品として追加します。
 		/// @param chain 局所座標で指定した折れ線
 		/// @param def 部品の設定。密度は省略するか 0 を指定します。
 		/// @return 追加した部品の ID
 		/// @throws Error 片面の折れ線を静的物体以外に追加する場合、またはセンサーにする場合
-		P2ShapeID addShape(const P2Chain& chain, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const P2Chain& chain, const P2ShapeDef& def = {}) &;
 
 		/// @brief 多角形を 1 つの部品として追加します。
 		/// @param polygon 局所座標の多角形。穴のある形状も使えます。
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
 		/// @see P2PreparedShape::Prepare()
-		P2ShapeID addShape(const Polygon& polygon, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const Polygon& polygon, const P2ShapeDef& def = {}) &;
 
 		/// @brief 複数の多角形を 1 つの部品として追加します。
 		/// @param polygons 局所座標で指定した多角形の集合。各多角形の面積が重ならないようにします。
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
 		/// @see P2PreparedShape::Prepare()
-		P2ShapeID addShape(const MultiPolygon& polygons, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const MultiPolygon& polygons, const P2ShapeDef& def = {}) &;
 
 		/// @brief 準備済みの形状を 1 つの部品として追加します。
 		/// @param prepared 準備時の原点を物体の原点に合わせて配置する形状
 		/// @param def 部品の設定
 		/// @return 追加した部品の ID
-		P2ShapeID addShape(const P2PreparedShape& prepared, const P2ShapeDef& def = {});
+		P2ShapeID addShape(const P2PreparedShape& prepared, const P2ShapeDef& def = {}) &;
+
+		/// @brief 一時的な非所有参照から部品を追加します。
+		/// @param shape 局所座標の図形または準備済みの形状
+		/// @param def 部品の設定
+		/// @return 追加した部品の ID
+		template <std::same_as<P2BodyRef> Self, class Shape>
+		P2ShapeID addShape(this Self&& self, const Shape& shape, const P2ShapeDef& def = {})
+			requires requires { self.addShape(shape, def); };
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	センサーの追加
+		//	センサーの追加（ID を取得）
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -573,70 +1116,78 @@ namespace s3d
 		/// @param circle 局所座標の円。半径は正の値を指定します。
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
-		P2ShapeID addSensor(const Circle& circle, P2ShapeDef def = {});
+		P2ShapeID addSensor(const Circle& circle, P2ShapeDef def = {}) &;
 
 		/// @brief 長方形をセンサーとして追加します。
 		/// @param rect 局所座標の長方形。幅と高さは正の値を指定します。
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
-		P2ShapeID addSensor(const RectF& rect, P2ShapeDef def = {});
+		P2ShapeID addSensor(const RectF& rect, P2ShapeDef def = {}) &;
 
 		/// @brief カプセルをセンサーとして追加します。
 		/// @param capsule 局所座標のカプセル。中心線の長さが 0 の場合は円になります。
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
-		P2ShapeID addSensor(const P2Capsule& capsule, P2ShapeDef def = {});
+		P2ShapeID addSensor(const P2Capsule& capsule, P2ShapeDef def = {}) &;
 
 		/// @brief 角丸長方形をセンサーとして追加します。
 		/// @param rect 局所座標の角丸長方形。角の半径が短辺の半分を超える場合はその値に切り詰めます。
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
-		P2ShapeID addSensor(const RoundRect& rect, P2ShapeDef def = {});
+		P2ShapeID addSensor(const RoundRect& rect, P2ShapeDef def = {}) &;
 
 		/// @brief 三角形をセンサーとして追加します。
 		/// @param triangle 局所座標で指定した三角形の 3 頂点
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
-		P2ShapeID addSensor(const Triangle& triangle, P2ShapeDef def = {});
+		P2ShapeID addSensor(const Triangle& triangle, P2ShapeDef def = {}) &;
 
 		/// @brief 四角形をセンサーとして追加します。
 		/// @param quad 局所座標で輪郭順に指定した四角形。凹四角形も使えます。
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
-		P2ShapeID addSensor(const Quad& quad, P2ShapeDef def = {});
+		P2ShapeID addSensor(const Quad& quad, P2ShapeDef def = {}) &;
 
 		/// @brief 両面の線分をセンサーとして追加します。
 		/// @param line 局所座標の線分。長さは 0.5 cm を超える必要があります。
 		/// @param def センサーの設定。密度は省略するか 0 を指定します。
 		/// @return 追加したセンサーの ID
-		P2ShapeID addSensor(const Line& line, P2ShapeDef def = {});
+		P2ShapeID addSensor(const Line& line, P2ShapeDef def = {}) &;
 
 		/// @brief 両面の折れ線を 1 つのセンサーとして追加します。
 		/// @param chain 局所座標で指定した折れ線
 		/// @param def センサーの設定。密度は省略するか 0 を指定します。
 		/// @return 追加したセンサーの ID
 		/// @throws Error 片面の折れ線を指定した場合
-		P2ShapeID addSensor(const P2Chain& chain, P2ShapeDef def = {});
+		P2ShapeID addSensor(const P2Chain& chain, P2ShapeDef def = {}) &;
 
 		/// @brief 多角形を 1 つのセンサーとして追加します。
 		/// @param polygon 局所座標の多角形。穴のある形状も使えます。
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
 		/// @see P2PreparedShape::Prepare()
-		P2ShapeID addSensor(const Polygon& polygon, P2ShapeDef def = {});
+		P2ShapeID addSensor(const Polygon& polygon, P2ShapeDef def = {}) &;
 
 		/// @brief 複数の多角形を 1 つのセンサーとして追加します。
 		/// @param polygons 局所座標で指定した多角形の集合。各多角形の面積が重ならないようにします。
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
 		/// @see P2PreparedShape::Prepare()
-		P2ShapeID addSensor(const MultiPolygon& polygons, P2ShapeDef def = {});
+		P2ShapeID addSensor(const MultiPolygon& polygons, P2ShapeDef def = {}) &;
 
 		/// @brief 準備済みの形状を 1 つのセンサーとして追加します。
 		/// @param prepared 準備時の原点を物体の原点に合わせて配置する形状
 		/// @param def センサーの設定
 		/// @return 追加したセンサーの ID
-		P2ShapeID addSensor(const P2PreparedShape& prepared, P2ShapeDef def = {});
+		P2ShapeID addSensor(const P2PreparedShape& prepared, P2ShapeDef def = {}) &;
+
+		/// @brief 一時的な非所有参照からセンサーを追加します。
+		/// @param shape 局所座標の図形または準備済みの形状
+		/// @param def センサーの設定
+		/// @return 追加したセンサーの ID
+		template <std::same_as<P2BodyRef> Self, class Shape>
+		P2ShapeID addSensor(this Self&& self, const Shape& shape, const P2ShapeDef& def = {})
+			requires requires { self.addSensor(shape, def); };
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -695,3 +1246,4 @@ namespace s3d
 }
 
 # include "detail/P2BodyRef.ipp"
+# include "detail/P2BodyRefAdd.ipp"

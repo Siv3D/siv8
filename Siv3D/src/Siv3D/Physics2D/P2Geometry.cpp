@@ -346,12 +346,12 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, detail::P2Geometry{ capsule }, shape) };
 	}
 
-	P2ShapeID P2BodyRef::addShape(const P2Capsule& capsule, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const P2Capsule& capsule, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ capsule }, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const P2Capsule& capsule, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const P2Capsule& capsule, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(capsule, def);
@@ -363,12 +363,12 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, detail::P2Geometry{ rect }, shape) };
 	}
 
-	P2ShapeID P2BodyRef::addShape(const RoundRect& rect, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const RoundRect& rect, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ rect }, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const RoundRect& rect, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const RoundRect& rect, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(rect, def);
@@ -380,12 +380,12 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, detail::P2Geometry{ triangle }, shape) };
 	}
 
-	P2ShapeID P2BodyRef::addShape(const Triangle& triangle, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const Triangle& triangle, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ triangle }, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const Triangle& triangle, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const Triangle& triangle, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(triangle, def);
@@ -397,12 +397,12 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, detail::P2Geometry{ quad }, shape) };
 	}
 
-	P2ShapeID P2BodyRef::addShape(const Quad& quad, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const Quad& quad, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ quad }, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const Quad& quad, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const Quad& quad, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(quad, def);
@@ -414,12 +414,12 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, detail::P2Geometry{ line }, shape) };
 	}
 
-	P2ShapeID P2BodyRef::addShape(const Line& line, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const Line& line, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ line }, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const Line& line, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const Line& line, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(line, def);
@@ -431,12 +431,12 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, detail::P2Geometry{ chain }, shape) };
 	}
 
-	P2ShapeID P2BodyRef::addShape(const P2Chain& chain, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const P2Chain& chain, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ chain }, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const P2Chain& chain, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const P2Chain& chain, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(chain, def);

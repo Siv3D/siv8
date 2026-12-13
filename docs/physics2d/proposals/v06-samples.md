@@ -1,6 +1,6 @@
 # v0.6 公式サンプルから見た Physics2D の使い勝手
 
-**siv8 向けの設計レビュー。[形状別の生成](box2d-3.md#形状と材質)と物体の設定チェーンは実装済み。「要補完」「不足」の改善案は未採用。**
+**siv8 向けの設計レビュー。[形状別の生成](box2d-3.md#形状と材質)・[部品の追加](box2d-3.md#形状別の部品追加)と物体の設定チェーンは実装済み。「要補完」「不足」の改善案は未採用。**
 [チュートリアル第 69 章](https://siv3d.github.io/ja-jp/tutorial4/physics2d/)、
 [物理演算サンプル集](https://siv3d.github.io/ja-jp/samples/physics2d/)のリンク先を含む全項目と、
 [ゲーム集](https://siv3d.github.io/ja-jp/samples/games/)の物理演算使用例を、[現在の公開ヘッダ](../README.md#公開ヘッダ)と照合した。
@@ -8,8 +8,9 @@
 
 ## 優先順位
 
-1. **作ってすぐ使う。** [物体の設定チェーン](box2d-3.md#物体の寿命と配列)を[部品の追加とジョイントの設定](shape-creation.md)に広げる。
-   `const` 変数の初期化や配列への直接追加でも、所有権とジョイントの型を保持する。
+1. **作ってすぐ使う。** [物体の設定チェーン](box2d-3.md#物体の寿命と配列)をジョイントに広げる。
+   `setSpring(4, 0.7).setLimits(-5, 5)` のように連ねても、所有権と派生型の固有操作を保つ。
+   一括設定の `setMotor` に加え、`setMotorSpeed` と `setMotorEnabled` で速度と有効状態を個別に変えられるようにする。
 2. **物体を見て操作する。** 部品を個別に描画し、ワールド座標の図形を取り出せるようにする。ジョイント単体と回転の分かる円の描画も対象。
 3. **今の接触相手を調べる。** 接地、衝撃の演出、力積によるダメージを別々に扱う。取得コストと重複・休眠時の意味を決めてから全体列挙を加える。
 
@@ -55,7 +56,7 @@
 | [11 破壊ゲーム](https://github.com/Reputeless/games/blob/main/games/005/B.md#L119-L157) | 不足 | 発射速度は連鎖可能。塗りと枠線の連続描画、床の現在の `Quad` 取得が必要。 |
 | 12 プラットフォーマー | 不足 | `setFilter` と `getContacts` で通過・着地判定は可能。床の線分を取得して独自描画する経路がない。通過床の応答判定には `setContactRule` も使える。 |
 | [ゲーム 6 絵文字タワー](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/games.md#L696-L815) | 維持 | `createDynamicMultiPolygon(pos, islands)` で複数の島を画像中心に合わせて置ける。繰り返し置く場合は `P2PreparedShape` を共有して分割を一度で済ませる。 |
-| [ゲーム 8 ピンボール](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/games.md#L1103-L1290) | 不足 | 回転板は部品追加後に `const` 初期化。昇降機は速度・上限を失わずモーターを再開。ジョイントを個別に着色する。反発閾値の部品別指定には別途検討が必要。 |
+| [ゲーム 8 ピンボール](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/games.md#L1103-L1290) | 不足 | 回転板は `createDynamicRect(...).addRect(...)` で `const` 初期化できる。昇降機の速度・上限を保ったモーターの再開とジョイントの個別着色が必要。反発閾値の部品別指定は別途検討する。 |
 
 ## 実装判断に必要な差
 

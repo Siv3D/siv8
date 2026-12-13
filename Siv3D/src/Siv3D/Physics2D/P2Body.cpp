@@ -397,23 +397,23 @@ namespace s3d
 		return P2Shape{ m_state, id };
 	}
 
-	P2ShapeID P2BodyRef::addShape(const Circle& circle, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const Circle& circle, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ circle }, def);
 	}
 
-	P2ShapeID P2BodyRef::addShape(const RectF& rect, const P2ShapeDef& def)
+	P2ShapeID P2BodyRef::addShape(const RectF& rect, const P2ShapeDef& def) &
 	{
 		return world().addShape(m_id, detail::P2Geometry{ rect }, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const Circle& circle, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const Circle& circle, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(circle, def);
 	}
 
-	P2ShapeID P2BodyRef::addSensor(const RectF& rect, P2ShapeDef def)
+	P2ShapeID P2BodyRef::addSensor(const RectF& rect, P2ShapeDef def) &
 	{
 		def.isSensor = true;
 		return addShape(rect, def);

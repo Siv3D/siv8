@@ -74,8 +74,8 @@ void Main()
     P2World world{ P2WorldSettings{ .frequency = frequency, .workerCount = 1 } };
     auto clock = world.makeClock();
     auto upper = world.createKinematicRect(RectF{ 250, 390, 300, 20 });
-    auto lower = world.createStaticRoundRect(RoundRect{ 100, 550, 600, 20, 6 });
-    lower.addShape(P2Chain::OneSided({ { -390, -90 }, { -345, -42 }, { -290, -10 } }));
+    auto lower = world.createStaticRoundRect(RoundRect{ 100, 550, 600, 20, 6 })
+        .addChain(P2Chain::OneSided({ { -390, -90 }, { -345, -42 }, { -290, -10 } }));
     bool moving = false;
     bool conveyor = false;
     bool raised = false;
