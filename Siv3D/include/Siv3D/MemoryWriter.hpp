@@ -119,7 +119,8 @@ namespace s3d
 		/// @brief データを書き込みます。
 		/// @param src 書き込むデータ
 		/// @return 書き込みに成功した場合 true, それ以外の場合は false
-		bool write(const Concept::TriviallyCopyable auto& src);
+		/// @see @ref binary_write_values "書き込める値の型"
+		bool write(const Concept::BinaryIOValue auto& src);
 
 		////////////////////////////////////////////////////////////////
 		//

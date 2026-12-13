@@ -133,7 +133,7 @@ namespace s3d
 		return sizeBytes;
 	}
 
-	bool MemoryWriter::write(const Concept::TriviallyCopyable auto& src)
+	bool MemoryWriter::write(const Concept::BinaryIOValue auto& src)
 	{
 		return (write(std::addressof(src), sizeof(src)) == sizeof(src));
 	}

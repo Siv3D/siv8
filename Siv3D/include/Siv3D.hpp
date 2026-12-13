@@ -423,6 +423,9 @@
 //
 ////////////////////////////////////////////////////////////////
 
+// バイナリ入出力の値型
+# include <Siv3D/BinaryIOValue.hpp>
+
 // IReader インタフェース | IReader interface
 # include <Siv3D/IReader.hpp>
 

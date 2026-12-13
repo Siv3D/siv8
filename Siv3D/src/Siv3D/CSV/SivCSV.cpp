@@ -870,13 +870,10 @@ namespace s3d
 		}
 
 		const std::string content = formatUTF8(options);
-
-		if (content.empty())
-		{
-			return true;
-		}
-
-		return (writer.write(content.data(), static_cast<int64>(content.size())) == static_cast<int64>(content.size()));
+		const int64 size = static_cast<int64>(content.size());
+		const bool written = (writer.write(content.data(), size) == size);
+		const bool closed = writer.close();
+		return (written && closed);
 	}
 
 	////////////////////////////////////////////////////////////////

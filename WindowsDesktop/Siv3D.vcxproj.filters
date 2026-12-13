@@ -2124,6 +2124,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\BinaryFileWriter.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\BinaryIOValue.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\FileChangeAction.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -5208,8 +5211,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\JSONSerialization.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileWriter\BinaryFileWriterDetail.hpp">
-      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileWriter</Filter>
+    <ClInclude Include="..\Siv3D\src\Siv3D\BinaryFileWriter\BinaryFileWriterDetail.hpp">
+      <Filter>src\Siv3D\BinaryFileWriter</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileReader\BinaryFileReaderDetail.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileReader</Filter>

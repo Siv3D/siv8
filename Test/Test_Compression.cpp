@@ -11,6 +11,10 @@
 
 # include "Siv3DTest.hpp"
 
+# if SIV3D_PLATFORM(WINDOWS)
+# include <Siv3D/Windows/Windows.hpp>
+# endif
+
 TEST_CASE("Compression.ZstdFrame")
 {
 	// Zstandard 1.5.7, level 11, content checksum enabled.
@@ -66,6 +70,50 @@ TEST_CASE("Compression.MultithreadedFile")
 	REQUIRE(Compression::CompressToFile(input, path, Compression::MinLevel, 2));
 	CHECK(Compression::DecompressFile(path) == input);
 }
+
+# if SIV3D_PLATFORM(WINDOWS)
+
+TEST_CASE("Compression.LockedInput")
+{
+	const ScopedLogSilencer silence;
+	const auto source = Test::OutputPath(U"compression/locked.zstd");
+	const auto output = Test::OutputPath(U"compression/result.bin");
+
+	// Keep the last byte in a later input chunk for both compression and decompression.
+	Blob data(192 * 1024);
+	DefaultRNG rng{ uint64{ 12345 } };
+	for (auto& byte : data)
+	{
+		byte = static_cast<Byte>(rng() & 0xFF);
+	}
+	const Blob frame = Compression::Compress(data, Compression::MinLevel);
+	REQUIRE(frame.size() > 128u * 1024);
+	REQUIRE(frame.save(source));
+
+	const HANDLE handle = ::CreateFileW(source.toWstr().c_str(), (GENERIC_READ | GENERIC_WRITE),
+		(FILE_SHARE_READ | FILE_SHARE_WRITE), nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+	REQUIRE(handle != INVALID_HANDLE_VALUE);
+	const ScopeExit close{ [handle] { ::CloseHandle(handle); } };
+	OVERLAPPED lock{};
+	lock.Offset = static_cast<DWORD>(frame.size() - 1);
+	REQUIRE(::LockFileEx(handle, (LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY), 0, 1, 0, &lock));
+
+	Blob result;
+	CHECK_FALSE(Compression::CompressFile(source, result, Compression::MinLevel));
+	CHECK(result.isEmpty());
+	CHECK_FALSE(Compression::DecompressFile(source, result));
+	CHECK(result.isEmpty());
+	CHECK_FALSE(Compression::CompressFileToFile(source, output, Compression::MinLevel));
+	CHECK_FALSE(Compression::DecompressFileToFile(source, output));
+
+	REQUIRE(::UnlockFileEx(handle, 0, 1, 0, &lock));
+	REQUIRE(Compression::CompressFileToFile(source, output, Compression::MinLevel));
+	CHECK(Compression::DecompressFile(output) == frame);
+	REQUIRE(Compression::DecompressFileToFile(source, output));
+	CHECK(Blob{ output } == data);
+}
+
+# endif
 
 # if SIV3D_RUN_HEAVY_TEST
 

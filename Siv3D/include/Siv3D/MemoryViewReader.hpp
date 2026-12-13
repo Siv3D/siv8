@@ -145,11 +145,12 @@ namespace s3d
 		/// @throws Error size が正で、dst が nullptr または pos が負の場合。読み込み位置は変わりません。 | If size is positive and either dst is nullptr or pos is negative; the read position is unchanged.
 		int64 read(void* dst, int64 pos, int64 size) override;
 
-		/// @brief データを読み込み、その分読み込み位置を前進させます。 | Reads the data and advances the read position.
-		/// @param dst 読み込んだデータの格納先 | The destination to store the read data
-		/// @return sizeof(dst) バイト読み込んだ場合 true, それ以外の場合は false | true if sizeof(dst) bytes were read, otherwise false
-		/// @remark データが不足する場合も、読み込めたバイト数だけ dst の先頭を更新し、読み込み位置を進めます。 | A short read still updates the prefix of dst and advances the read position by the bytes read.
-		bool read(Concept::TriviallyCopyable auto& dst);
+		/// @brief データを読み込み、その分読み込み位置を前進させます。
+		/// @param dst 読み込んだデータの格納先
+		/// @return sizeof(dst) バイト読み込んだ場合 true, それ以外の場合は false
+		/// @remark データが不足する場合も、読み込めたバイト数だけ dst の先頭を更新し、読み込み位置を進めます。
+		/// @see @ref binary_read_values "読み込める値の型"
+		bool read(Concept::BinaryIOValue auto& dst);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -172,11 +173,12 @@ namespace s3d
 		/// @throws Error size が正で、dst が nullptr または pos が負の場合 | If size is positive and either dst is nullptr or pos is negative
 		int64 lookahead(void* dst, int64 pos, int64 size) const override;
 
-		/// @brief 現在の読み込み位置から、読み込み位置を前進させずにデータを読み込みます。 | Reads the data from the current read position without advancing the read position.
-		/// @param dst 読み込んだデータの格納先 | The destination to store the read data
-		/// @return sizeof(dst) バイト読み込んだ場合 true, それ以外の場合は false | true if sizeof(dst) bytes were read, otherwise false
-		/// @remark データが不足する場合も、読み込めたバイト数だけ dst の先頭を更新します。 | A short read still updates the prefix of dst with the bytes read.
-		bool lookahead(Concept::TriviallyCopyable auto& dst) const;
+		/// @brief 現在の読み込み位置から、読み込み位置を前進させずにデータを読み込みます。
+		/// @param dst 読み込んだデータの格納先
+		/// @return sizeof(dst) バイト読み込んだ場合 true, それ以外の場合は false
+		/// @remark データが不足する場合も、読み込めたバイト数だけ dst の先頭を更新します。
+		/// @see @ref binary_read_values "読み込める値の型"
+		bool lookahead(Concept::BinaryIOValue auto& dst) const;
 
 	private:
 

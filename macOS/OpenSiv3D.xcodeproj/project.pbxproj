@@ -204,6 +204,7 @@
 		F902E0DA2E9E5EDE002C6B92 /* JSONSerialization.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0D92E9E5EDE002C6B92 /* JSONSerialization.hpp */; };
 		F902E0DF2E9E707F002C6B92 /* TextFileReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0DD2E9E707F002C6B92 /* TextFileReader.hpp */; };
 		F902E0E02E9E707F002C6B92 /* BinaryFileWriter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0DC2E9E707F002C6B92 /* BinaryFileWriter.hpp */; };
+		781BE441D7C4493181F66062 /* BinaryIOValue.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2F874644163A4764B971E698 /* BinaryIOValue.hpp */; };
 		F902E0E12E9E707F002C6B92 /* BinaryFileReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0DB2E9E707F002C6B92 /* BinaryFileReader.hpp */; };
 		F902E0E22E9E707F002C6B92 /* TextFileWriter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0DE2E9E707F002C6B92 /* TextFileWriter.hpp */; };
 		F902E0E72E9E70B3002C6B92 /* TextFileWriter.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0E62E9E70B3002C6B92 /* TextFileWriter.ipp */; };
@@ -3917,6 +3918,7 @@
 		F902E0D92E9E5EDE002C6B92 /* JSONSerialization.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = JSONSerialization.hpp; sourceTree = "<group>"; };
 		F902E0DB2E9E707F002C6B92 /* BinaryFileReader.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BinaryFileReader.hpp; sourceTree = "<group>"; };
 		F902E0DC2E9E707F002C6B92 /* BinaryFileWriter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BinaryFileWriter.hpp; sourceTree = "<group>"; };
+		2F874644163A4764B971E698 /* BinaryIOValue.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BinaryIOValue.hpp; sourceTree = "<group>"; };
 		F902E0DD2E9E707F002C6B92 /* TextFileReader.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextFileReader.hpp; sourceTree = "<group>"; };
 		F902E0DE2E9E707F002C6B92 /* TextFileWriter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextFileWriter.hpp; sourceTree = "<group>"; };
 		F902E0E32E9E70B3002C6B92 /* BinaryFileReader.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BinaryFileReader.ipp; sourceTree = "<group>"; };
@@ -7733,6 +7735,7 @@
 			isa = PBXGroup;
 			children = (
 				F902E0ED2E9E715C002C6B92 /* SivBinaryFileWriter.cpp */,
+				F902E1022E9E71B7002C6B92 /* BinaryFileWriterDetail.hpp */,
 			);
 			path = BinaryFileWriter;
 			sourceTree = "<group>";
@@ -7769,7 +7772,6 @@
 		F902E1042E9E71B7002C6B92 /* BinaryFileWriter */ = {
 			isa = PBXGroup;
 			children = (
-				F902E1022E9E71B7002C6B92 /* BinaryFileWriterDetail.hpp */,
 				F902E1032E9E71B7002C6B92 /* BinaryFileWriterDetail.cpp */,
 			);
 			path = BinaryFileWriter;
@@ -8698,6 +8700,7 @@
 				F9070BC02B9F175000383E4D /* BigInt.hpp */,
 				F902E0DB2E9E707F002C6B92 /* BinaryFileReader.hpp */,
 				F902E0DC2E9E707F002C6B92 /* BinaryFileWriter.hpp */,
+				2F874644163A4764B971E698 /* BinaryIOValue.hpp */,
 				F9CD6A172DE2274400EFA782 /* BitmapGlyph.hpp */,
 				F980C4272C00D2B500A86B68 /* BlendFactor.hpp */,
 				F980C4242C00D2B500A86B68 /* BlendOperation.hpp */,
@@ -16251,6 +16254,7 @@
 				F9797E222F631E4800518D26 /* HTTPStatusCode.hpp in Headers */,
 				F902E0DF2E9E707F002C6B92 /* TextFileReader.hpp in Headers */,
 				F902E0E02E9E707F002C6B92 /* BinaryFileWriter.hpp in Headers */,
+				781BE441D7C4493181F66062 /* BinaryIOValue.hpp in Headers */,
 				F902E0E12E9E707F002C6B92 /* BinaryFileReader.hpp in Headers */,
 				F902E0E22E9E707F002C6B92 /* TextFileWriter.hpp in Headers */,
 				F98601672BCFBB53006A4C0F /* SkBlitMask.h in Headers */,

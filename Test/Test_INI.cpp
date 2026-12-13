@@ -581,6 +581,17 @@ TEST_CASE("INI.format")
 	}
 }
 
+TEST_CASE("INI.save")
+{
+	const auto path = Test::OutputPath(U"ini/saved.ini");
+	INI ini;
+	ini.addGlobalProperty(U"title", U"テスト");
+	REQUIRE(ini.save(path));
+	CHECK(INI::Load(path).format() == ini.format());
+	REQUIRE(INI{}.save(path));
+	CHECK(FileSystem::FileSize(path) == 0u);
+}
+
 // 代表的な構文エラーが対応する INIParseErrorCode を返すことを確認する。
 TEST_CASE("INI.error_codes")
 {

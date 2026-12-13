@@ -1,7 +1,21 @@
 # Blob とバイナリファイル入出力
 
-公開契約は [Blob.hpp](../../Siv3D/include/Siv3D/Blob.hpp) と
+公開契約は [Blob.hpp](../../Siv3D/include/Siv3D/Blob.hpp)、
+[BinaryFileReader.hpp](../../Siv3D/include/Siv3D/BinaryFileReader.hpp)、
 [BinaryFileWriter.hpp](../../Siv3D/include/Siv3D/BinaryFileWriter.hpp) を参照する。
+
+## バイナリ入出力を使う側の注意点
+
+- 型付きの読み書きには [`s3d::Concept::BinaryIOValue`](../../Siv3D/include/Siv3D/BinaryIOValue.hpp)
+  を満たす型を使う。ポインタや `std::span` が指すバッファを扱うときは、先頭ポインタと
+  バイト数を指定する。構造体のメンバや配列の要素は個別に検査されないため、
+  アドレスを含む構造体や配列をそのまま保存しない。
+- `BinaryFileReader` の短い読み込みには I/O エラーも含まれる。チャンクを
+  最後まで処理する場合、短い読み込みの後に `isEOF()` が false なら失敗とする。
+  必要量が決まっている場合は `readExact()` で位置の巻き戻しを省ける。
+- ファイルを所有する保存関数では、書き込みの受理量と明示的な `close()` の
+  両方を確認する。空ファイルでも終了処理は失敗し得る。
+  [Blob::save()](../../Siv3D/src/Siv3D/Blob/SivBlob.cpp) を参照。
 
 ## 読み込み先の再利用
 
@@ -35,18 +49,20 @@ if (pending.createFromFile(U"input.bin"))
 }
 ```
 
-## 保存結果の確認
+## 書き込み位置とファイル長
 
-`BinaryFileWriter::write()` が全バイトを受け入れても、そのデータがまだ
-バッファ内にあることがある。結果を使う処理ではデストラクタに任せず、
-`close()` の結果を確認する。`Blob::save()` はこの確認まで行う。
+ヘッダを書き戻してから追記する場合、未出力のデータは既存領域と重なる。
+論理長は、出力済みの長さとバッファ末尾の位置の大きい方になる。
+レコードごとの位置照会で OS 呼び出しや強制 flush が発生しないようにする。
+Append は開いた直後の位置を指定する。以降の `setPos()` を尊重するため、
+POSIX の `O_APPEND` は使わない。
 
 ## 検証
 
-通常の回帰テストは [Test_Blob.cpp](../../Test/Test_Blob.cpp) と
-[Test_BinaryFileWriter.cpp](../../Test/Test_BinaryFileWriter.cpp) にある。
-Reader の分割読み込み・途中位置・途中終了・例外、ファイルの往復、バッファの
-出力と再オープンを検査する。
+通常の回帰テストは [Blob](../../Test/Test_Blob.cpp)、
+[Reader](../../Test/Test_BinaryFileReader.cpp)、
+[Writer](../../Test/Test_BinaryFileWriter.cpp)、
+[Compression](../../Test/Test_Compression.cpp) を参照。
 
 macOS の故障注入は、現在のテストアプリをビルドしてから実行する。
 
@@ -62,9 +78,8 @@ macOS の故障注入は、現在のテストアプリをビルドしてから�
 失敗または短い書き込みを一度だけ返す。close の注入時も実際のファイルは閉じる。
 通常のエンジンには注入コードを組み込まない。
 
-`[.writer-errors]` の非表示ケースが、明示的・自動的な flush、直接書き込み、
-クローズの失敗、エラーの保持、再オープンによる復帰、`Blob::save()` の結果を検査する。
-Windows / Linux のネイティブ障害注入はこのスクリプトの対象外。
+対象は `[.writer-errors]` の非表示ケース。Windows / Linux のネイティブ障害注入は
+このスクリプトの対象外。
 
 入力ファイルはテストランナーの `Test/output/` に置かれ、ランナーが後始末する。
 dylib と `results.txt` は表示された一時ディレクトリに保持する。

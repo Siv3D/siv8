@@ -45,6 +45,7 @@ namespace s3d
 
 		/// @brief ファイルを開きます。
 		/// @param path ファイルパス
+		/// @see open()
 		[[nodiscard]]
 		explicit BinaryFileReader(FilePathView path);
 
@@ -94,8 +95,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ファイルを開きます。
-		/// @param path ファイルパス
+		/// @param path 通常ファイルまたは Resource() のパス。NUL を含むパスは受け付けません。
 		/// @return ファイルのオープンに成功した場合 true, それ以外の場合は false
+		/// @remark path() やその一部を指定できます。オープンの成否にかかわらず、以前のファイルは閉じられます。
 		bool open(FilePathView path);
 
 		////////////////////////////////////////////////////////////////
@@ -183,8 +185,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 読み込み位置を変更します。
-		/// @param pos 新しい読み込み位置（バイト）
-		/// @return 新しい読み込み位置
+		/// @param pos 新しい読み込み位置（バイト）。0 から size() の範囲に収められます。
+		/// @return 移動後の読み込み位置。移動に失敗した場合は元の位置、ファイルを開いていない場合は 0
 		int64 setPos(int64 pos) override;
 
 		////////////////////////////////////////////////////////////////
@@ -194,8 +196,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ファイルを読み飛ばし、読み込み位置を変更します。
-		/// @param offset 読み飛ばすサイズ（バイト）
-		/// @return 新しい読み込み位置
+		/// @param offset 移動量（バイト）。負の値で前に戻ります。
+		/// @return setPos() と同様に、0 から size() の範囲に収めた移動後の読み込み位置
 		int64 skip(int64 offset) override;
 
 		////////////////////////////////////////////////////////////////
@@ -223,7 +225,7 @@ namespace s3d
 		/// @remark size が 0 より大きく、dst が nullptr の場合は Error を投げます。
 		/// @remark size が 0 より大きく、pos が 0 以上ファイルサイズ以下の範囲にない場合は Error を投げます。
 		/// @remark 実際に読み込んだサイズは、ファイル終端や読み込みエラーにより size より小さくなる場合があります。
-		/// @remark 読み込み位置は pos + 実際に読み込んだサイズに移動します。
+		/// @remark 読み込み位置は pos + 実際に読み込んだサイズに移動します。pos への移動に失敗した場合は元の位置に留まります。
 		int64 read(void* dst, int64 pos, int64 size) override;
 
 		/// @brief ファイルから値を読み込みます。
@@ -232,15 +234,17 @@ namespace s3d
 		/// @remark 読み込みに成功すると、読み込み位置は sizeof(dst) バイト進みます。
 		/// @remark 読み込みに失敗した場合でも、部分的に読み込まれたバイト数だけ読み込み位置が進むことがあります。
 		/// @remark 読み込みに失敗した場合、dst の内容は未規定です。
+		/// @see @ref binary_read_values "読み込める値の型"
 		[[nodiscard]]
-		bool read(Concept::TriviallyCopyable auto& dst);
+		bool read(Concept::BinaryIOValue auto& dst);
 
 		/// @brief ファイルから値を読み込みます。
 		/// @tparam Type 読み込む値の型
 		/// @return sizeof(Type) バイトをすべて読み込めた場合は読み込んだ値。それ以外の場合は none
 		/// @remark 読み込みに成功すると、読み込み位置は sizeof(Type) バイト進みます。
 		/// @remark 読み込みに失敗した場合でも、部分的に読み込まれたバイト数だけ読み込み位置が進むことがあります。
-		template <Concept::TriviallyCopyable Type>
+		/// @see @ref binary_read_values "読み込める値の型"
+		template <Concept::BinaryIOValue Type>
 		[[nodiscard]]
 		Optional<Type> read();
 
@@ -279,15 +283,17 @@ namespace s3d
 		/// @remark 読み込みに成功すると、読み込み位置は sizeof(dst) バイト進みます。
 		/// @remark 読み込みに失敗した場合、読み込み位置は変更されません。
 		/// @remark 読み込みに失敗した場合、dst の内容は未規定です。
+		/// @see @ref binary_read_values "読み込める値の型"
 		[[nodiscard]]
-		bool readExact(Concept::TriviallyCopyable auto& dst);
+		bool readExact(Concept::BinaryIOValue auto& dst);
 
 		/// @brief ファイルから値を読み込みます。
 		/// @tparam Type 読み込む値の型
 		/// @return sizeof(Type) バイトをすべて読み込めた場合は読み込んだ値。それ以外の場合は none
 		/// @remark 読み込みに成功すると、読み込み位置は sizeof(Type) バイト進みます。
 		/// @remark 読み込みに失敗した場合、読み込み位置は変更されません。
-		template <Concept::TriviallyCopyable Type>
+		/// @see @ref binary_read_values "読み込める値の型"
+		template <Concept::BinaryIOValue Type>
 		[[nodiscard]]
 		Optional<Type> readExact();
 
@@ -319,7 +325,7 @@ namespace s3d
 		/// @param pos 先頭から数えた読み込み開始位置（バイト）
 		/// @param size 読み込むサイズ（バイト）
 		/// @return 読み込んだデータ
-		/// @remark 読み込み位置は pos + 戻り値の Blob のサイズに移動します。
+		/// @remark 読み込み位置は pos + 戻り値の Blob のサイズに移動します。pos への移動に失敗した場合は元の位置に留まります。
 		/// @remark 読み込み位置を変更せずに読み込むには lookaheadBytes(pos, size) を使用してください。
 		/// @remark size が 0 以下の場合は空の Blob を返し、読み込み位置は変更されません。この場合、pos は検証されません。
 		/// @remark size が 0 より大きく、pos が 0 以上ファイルサイズ以下の範囲にない場合は Error を投げます。
@@ -346,16 +352,17 @@ namespace s3d
 		int64 lookahead(void* dst, int64 pos, int64 size) const override;
 
 		/// @brief ファイルからデータを読み込みます。読み込み位置は変更されません。
-		/// @tparam TriviallyCopyable 読み込む値の型
 		/// @param dst 読み込み先
 		/// @return 読み込みに成功したら true, それ以外の場合は false
+		/// @see @ref binary_read_values "読み込める値の型"
 		[[nodiscard]]
-		bool lookahead(Concept::TriviallyCopyable auto& dst) const;
+		bool lookahead(Concept::BinaryIOValue auto& dst) const;
 
 		/// @brief ファイルからデータを読み込みます。読み込み位置は変更されません。
 		/// @tparam Type 読み込む値の型
 		/// @return 読み込みに成功した場合は読み込んだ値。それ以外の場合は none
-		template <Concept::TriviallyCopyable Type>
+		/// @see @ref binary_read_values "読み込める値の型"
+		template <Concept::BinaryIOValue Type>
 		[[nodiscard]]
 		Optional<Type> lookahead() const;
 

@@ -12,7 +12,7 @@
 # pragma once
 # include <memory>
 # include "Common.hpp"
-# include "Concepts.hpp"
+# include "BinaryIOValue.hpp"
 
 namespace s3d
 {
@@ -132,10 +132,13 @@ namespace s3d
 		/// @return 実際に読み込んだサイズ（バイト） | The actual size read (bytes)
 		virtual int64 read(void* dst, int64 pos, int64 size) = 0;
 
-		/// @brief データを読み込み、その分読み込み位置を前進させます。 | Reads the data and advances the read position.
-		/// @param dst 読み込んだデータの格納先 | The destination to store the read data
-		/// @return 読み込みに成功した場合 true, それ以外の場合は false | Returns true if the read was successful, otherwise false
-		bool read(Concept::TriviallyCopyable auto& dst);
+		/// @anchor binary_read_values
+		/// @brief 値を読み込み、読み込んだバイト数だけ読み込み位置を進めます。
+		/// @param dst 読み込み先の値
+		/// @return sizeof(dst) バイトをすべて読み込めた場合 true, それ以外の場合は false
+		/// @remark 値の型は Concept::BinaryIOValue を満たす必要があります。
+		/// @remark std::span の参照先に読み込むには `read(buffer.data(), buffer.size_bytes())` と指定します。
+		bool read(Concept::BinaryIOValue auto& dst);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -156,10 +159,11 @@ namespace s3d
 		/// @return 実際に読み込んだサイズ（バイト） | The actual size read (bytes)
 		virtual int64 lookahead(void* dst, int64 pos, int64 size) const = 0;
 
-		/// @brief 現在の読み込み位置から、読み込み位置を前進させずにデータを読み込みます。 | Reads the data from the current read position without advancing the read position.
-		/// @param dst 読み込んだデータの格納先 | The destination to store the read data
-		/// @return 読み込みに成功したら true, それ以外の場合は false | Returns true if the read was successful, otherwise false
-		bool lookahead(Concept::TriviallyCopyable auto& dst) const;
+		/// @brief 読み込み位置を変更せずに値を読み込みます。
+		/// @param dst 読み込み先の値
+		/// @return sizeof(dst) バイトをすべて読み込めた場合 true, それ以外の場合は false
+		/// @see @ref binary_read_values "読み込める値の型"
+		bool lookahead(Concept::BinaryIOValue auto& dst) const;
 	};
 
 	////////////////////////////////////////////////////////////////

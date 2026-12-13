@@ -49,6 +49,13 @@ namespace s3d
 
 			return context;
 		}
+
+		[[nodiscard]]
+		static bool WriteChunk(BinaryFileWriter& writer, const ZSTD_outBuffer& output)
+		{
+			const int64 size = static_cast<int64>(output.pos);
+			return (writer.write(output.dst, size) == size);
+		}
 	}
 
 	namespace Compression
@@ -156,6 +163,13 @@ namespace s3d
 				const size_t toRead = InputBufferSize;
 				const size_t read = static_cast<size_t>(reader.read(inputBuffer.get(), toRead));
 				const bool lastChunk = (read < toRead);
+				if (lastChunk && (not reader.isEOF()))
+				{
+					ZSTD_freeCCtx(context);
+					dst.clear();
+					return false;
+				}
+
 				const ZSTD_EndDirective mode = (lastChunk ? ZSTD_e_end : ZSTD_e_continue);
 				
 				ZSTD_inBuffer input = { inputBuffer.get(), read, 0 };
@@ -243,14 +257,12 @@ namespace s3d
 
 					const size_t remaining = ZSTD_compressStream2(context, &output, &input, mode);
 
-					if (ZSTD_isError(remaining))
+					if (ZSTD_isError(remaining) || (not WriteChunk(writer, output)))
 					{
 						ZSTD_freeCCtx(context);
 						writer.clear();
 						return false;
 					}
-
-					writer.write(outputBuffer.get(), output.pos);
 
 					finished = (lastChunk ? (remaining == 0) : (input.pos == input.size));
 
@@ -264,7 +276,7 @@ namespace s3d
 
 			ZSTD_freeCCtx(context);
 
-			return true;
+			return writer.close();
 		}
 
 		bool CompressToFile(const Blob& blob, const FilePathView outputPath, const int32 compressionLevel, const int32 nThreads)
@@ -318,6 +330,13 @@ namespace s3d
 				const size_t toRead = InputBufferSize;
 				const size_t read = static_cast<size_t>(reader.read(inputBuffer.get(), toRead));
 				const bool lastChunk = (read < toRead);
+				if (lastChunk && (not reader.isEOF()))
+				{
+					ZSTD_freeCCtx(context);
+					writer.clear();
+					return false;
+				}
+
 				const ZSTD_EndDirective mode = (lastChunk ? ZSTD_e_end : ZSTD_e_continue);
 
 				ZSTD_inBuffer input = { inputBuffer.get(), read, 0 };
@@ -329,14 +348,12 @@ namespace s3d
 
 					const size_t remaining = ZSTD_compressStream2(context, &output, &input, mode);
 
-					if (ZSTD_isError(remaining))
+					if (ZSTD_isError(remaining) || (not WriteChunk(writer, output)))
 					{
 						ZSTD_freeCCtx(context);
 						writer.clear();
 						return false;
 					}
-
-					writer.write(outputBuffer.get(), output.pos);
 
 					finished = (lastChunk ? (remaining == 0) : (input.pos == input.size));
 
@@ -350,7 +367,7 @@ namespace s3d
 
 			ZSTD_freeCCtx(context);
 
-			return true;
+			return writer.close();
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -492,6 +509,12 @@ namespace s3d
 
 			ZSTD_freeDCtx(context);
 
+			if (not reader.isEOF())
+			{
+				dst.clear();
+				return false;
+			}
+
 			return true;
 		}
 
@@ -539,20 +562,18 @@ namespace s3d
 					ZSTD_outBuffer output = { outputBuffer.get(), OutputBufferSize, 0 };
 					size_t const result = ZSTD_decompressStream(context, &output, &input);
 
-					if (ZSTD_isError(result))
+					if (ZSTD_isError(result) || (not WriteChunk(writer, output)))
 					{
 						ZSTD_freeDCtx(context);
 						writer.clear();
 						return false;
 					}
-
-					writer.write(outputBuffer.get(), output.pos);
 				}
 			}
 
 			ZSTD_freeDCtx(context);
 
-			return true;
+			return writer.close();
 		}
 
 		bool DecompressToFile(const Blob& blob, const FilePathView outputPath)
@@ -610,20 +631,24 @@ namespace s3d
 					ZSTD_outBuffer output = { outputBuffer.get(), OutputBufferSize, 0 };
 					size_t const result = ZSTD_decompressStream(context, &output, &input);
 
-					if (ZSTD_isError(result))
+					if (ZSTD_isError(result) || (not WriteChunk(writer, output)))
 					{
 						ZSTD_freeDCtx(context);
 						writer.clear();
 						return false;
 					}
-
-					writer.write(outputBuffer.get(), output.pos);
 				}
 			}
 
 			ZSTD_freeDCtx(context);
 
-			return true;
+			if (not reader.isEOF())
+			{
+				writer.clear();
+				return false;
+			}
+
+			return writer.close();
 		}
 	}
 }

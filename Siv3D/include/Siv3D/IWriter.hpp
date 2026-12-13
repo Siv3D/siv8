@@ -12,7 +12,7 @@
 # pragma once
 # include <memory>
 # include "Common.hpp"
-# include "Concepts.hpp"
+# include "BinaryIOValue.hpp"
 
 namespace s3d
 {
@@ -42,8 +42,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Writer にデータを書き込み可能であるかを返します。 | Returns whether the Writer is open.
-		/// @return 書き込み可能である場合 true, それ以外の場合は false | Returns true if the Writer is open, otherwise false
+		/// @brief Writer が開いているかを返します。
+		/// @return 開いている場合 true, それ以外の場合は false
+		/// @remark 書き込みの成否は write() の戻り値や、出力先の終了処理の結果で確認してください。
 		[[nodiscard]]
 		virtual bool isOpen() const noexcept = 0;
 
@@ -53,8 +54,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Writer にデータを書き込み可能であるかを返します。 | Returns whether the Writer is open.
-		/// @return 書き込み可能である場合 true, それ以外の場合は false | Returns true if the Writer is open, otherwise false
+		/// @brief Writer が開いているかを返します。
+		/// @return isOpen() と同じ値
 		[[nodiscard]]
 		virtual explicit operator bool() const noexcept;
 
@@ -97,16 +98,19 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在の書き込み位置へデータを書き込みます。 | Writes data to the current write position.
-		/// @param src 書き込むデータ | Data to write
-		/// @param sizeBytes 書き込むサイズ（バイト） | The size to write (bytes)
-		/// @return 実際に書き込んだサイズ（バイト） | The actual size written (bytes)
+		/// @brief 現在の書き込み位置へデータを書き込みます。
+		/// @param src 書き込むデータ
+		/// @param sizeBytes 書き込むサイズ（バイト）
+		/// @return Writer が受け入れたバイト数
 		virtual int64 write(const void* src, int64 sizeBytes) = 0;
 
-		/// @brief 現在の書き込み位置へデータを書き込みます。 | Writes data to the current write position.
-		/// @param src 書き込むデータ | Data to write
-		/// @return 書き込みに成功した場合 true, それ以外の場合は false | Returns true if the write succeeded, otherwise false
-		bool write(const Concept::TriviallyCopyable auto& src);
+		/// @anchor binary_write_values
+		/// @brief 現在の書き込み位置に値を書き込みます。
+		/// @param src 書き込む値
+		/// @return sizeof(src) バイトをすべて受け入れた場合 true, それ以外の場合は false
+		/// @remark 値の型は Concept::BinaryIOValue を満たす必要があります。
+		/// @remark std::span の参照先を書き込むには `write(buffer.data(), buffer.size_bytes())` と指定します。
+		bool write(const Concept::BinaryIOValue auto& src);
 	};
 }
 

@@ -28,6 +28,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 書き込み用バイナリファイル
+	/// @remark ムーブ元は未オープンの状態になり、再び open() できます。
 	class BinaryFileWriter : public IWriter
 	{
 	public:
@@ -45,6 +46,7 @@ namespace s3d
 		/// @brief ファイルを開きます。
 		/// @param path ファイルパス
 		/// @param writeMode 書き込みモード
+		/// @see open()
 		[[nodiscard]]
 		explicit BinaryFileWriter(FilePathView path, FileWriteMode writeMode = FileWriteMode::Trunc);
 
@@ -83,10 +85,10 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ファイルを開きます。
-		/// @param path ファイルパス
-		/// @param writeMode 書き込みモード
+		/// @param path ファイルパス。NUL を含むパスやリソースパスは受け付けません。
+		/// @param writeMode Trunc は既存の内容を消去し、Append は書き込み位置をファイルの終端に設定します。
 		/// @return ファイルのオープンに成功した場合 true, それ以外の場合は false
-		/// @remark 開いているファイルは閉じられます。前のファイルの終了結果が必要な場合は、先に close() の結果を確認してください。
+		/// @remark path() やその一部を指定できます。以前のファイルは閉じられるため、終了結果が必要な場合は先に close() の結果を確認してください。
 		/// @remark 成功すると、以前の書き込みエラーを解除します。
 		bool open(FilePathView path, FileWriteMode writeMode = FileWriteMode::Trunc);
 
@@ -151,8 +153,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 開いているファイルの現在のサイズ（バイト）を返します。
-		/// @return 開いているファイルの現在のサイズ（バイト）
+		/// @brief バッファ内の書き込みを含むファイルサイズを返します。
+		/// @return ファイルサイズ（バイト）。未オープンの場合は 0
+		/// @remark 開いたあとに外部から加えられた変更は反映されません。
 		[[nodiscard]]
 		int64 size() const override;
 
@@ -163,7 +166,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 現在の書き込み位置を返します。
-		/// @return 現在の書き込み位置
+		/// @return バッファ内の書き込みを含む位置（バイト）。未オープンの場合は 0
 		[[nodiscard]]
 		int64 getPos() const override;
 
@@ -174,8 +177,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 書き込み位置を変更します。
-		/// @param pos 新しい書き込み位置（バイト）
-		/// @return 書き込み位置の変更に成功した場合 true, それ以外の場合は false
+		/// @param pos 0 以上 size() 以下の新しい書き込み位置（バイト）
+		/// @return 成功した場合 true。未オープン、範囲外、出力エラーの場合は false
 		bool setPos(int64 pos) override;
 
 		////////////////////////////////////////////////////////////////
@@ -185,7 +188,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 書き込み位置をファイルの終端に移動させます。
-		/// @return 新しい書き込み位置（バイト）
+		/// @return 移動後の位置（バイト）。未オープンの場合は 0、出力エラーの場合は -1
 		int64 seekToEnd();
 
 		////////////////////////////////////////////////////////////////
@@ -197,16 +200,19 @@ namespace s3d
 		/// @brief 現在の書き込み位置にデータを書き込みます。
 		/// @param src 書き込むデータ
 		/// @param writeSize 書き込むサイズ（バイト）
-		/// @remark 書き込み位置がファイルの終端の場合、書き込んだ分だけファイルのサイズが拡張されます。
 		/// @return バッファに受け入れた、または OS に渡したバイト数。閉じている場合や以前の書き込みエラーがある場合は 0。
+		/// @remark writeSize が 0 以下なら 0 を返します。正のサイズで src が nullptr の場合は Error を投げます。
+		/// @remark 既存のデータを上書きし、終端を超えた分だけファイルが拡張されます。
 		/// @remark バッファへの受け入れ後に失敗する場合もあるため、保存結果は明示的な close() で確認してください。エラー後の書き込みは次の open() が成功するまで停止します。
 		int64 write(const void* src, int64 writeSize) override;
 
-		/// @brief 現在の書き込み位置にデータを書き込みます。
-		/// @param src 書き込むデータ
+		/// @brief 現在の書き込み位置に値を書き込みます。
+		/// @param src 書き込む値
+		/// @return sizeof(src) バイトをすべてバッファに受け入れたか、OS に渡した場合 true, それ以外の場合は false
 		/// @remark 書き込み位置がファイルの終端の場合、書き込んだ分だけファイルのサイズが拡張されます。
-		/// @return 書き込みに成功した場合 true, それ以外の場合は false
-		bool write(const Concept::TriviallyCopyable auto& src);
+		/// @remark バッファへの受け入れ後に失敗する場合もあるため、保存結果は明示的な close() で確認してください。
+		/// @see @ref binary_write_values "書き込める値の型"
+		bool write(const Concept::BinaryIOValue auto& src);
 
 		////////////////////////////////////////////////////////////////
 		//

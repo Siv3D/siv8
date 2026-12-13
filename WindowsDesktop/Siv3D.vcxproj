@@ -59,6 +59,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\BigInt.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BinaryFileReader.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BinaryFileWriter.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\BinaryIOValue.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BitmapGlyph.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BlendFactor.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BlendOperation.hpp" />
@@ -1018,7 +1019,7 @@
     <ClInclude Include="..\Siv3D\include\ThirdParty\toml11\toml_fwd.hpp" />
     <ClInclude Include="..\Siv3D\include\ThirdParty\Xoshiro-cpp\XoshiroCpp.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileReader\BinaryFileReaderDetail.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileWriter\BinaryFileWriterDetail.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\BinaryFileWriter\BinaryFileWriterDetail.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\ChildProcess\ChildProcessDetail.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Clipboard\CClipboard.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Console\CConsole.hpp" />

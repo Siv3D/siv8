@@ -107,7 +107,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryViewReader::read(Concept::TriviallyCopyable auto& dst)
+	bool MemoryViewReader::read(Concept::BinaryIOValue auto& dst)
 	{
 		return (read(std::addressof(dst), sizeof(dst)) == sizeof(dst));
 	}
@@ -118,7 +118,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryViewReader::lookahead(Concept::TriviallyCopyable auto& dst) const
+	bool MemoryViewReader::lookahead(Concept::BinaryIOValue auto& dst) const
 	{
 		return (lookahead(std::addressof(dst), sizeof(dst)) == sizeof(dst));
 	}

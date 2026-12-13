@@ -16,6 +16,57 @@ enum EnumT {};
 enum class ScopedEnumT {};
 struct StructT {};
 
+namespace
+{
+	template <class Reader, class Type>
+	concept AcceptsBinaryRead = requires(Reader& reader, Type& dst) { reader.read(dst); }
+		|| requires(const Reader& reader, Type& dst) { reader.lookahead(dst); };
+
+	template <class Writer, class Type>
+	concept AcceptsBinaryWrite = requires(Writer& writer, const Type& src) { writer.write(src); };
+
+	template <class Type>
+	concept AcceptsAnyBinaryValueOperation = AcceptsBinaryRead<IReader, Type>
+		|| AcceptsBinaryRead<MemoryReader, Type>
+		|| AcceptsBinaryRead<MemoryViewReader, Type>
+		|| AcceptsBinaryRead<BinaryFileReader, Type>
+		|| requires(BinaryFileReader& reader, Type& dst) { reader.readExact(dst); }
+		|| requires(BinaryFileReader& reader) { reader.read<Type>(); }
+		|| requires(BinaryFileReader& reader) { reader.readExact<Type>(); }
+		|| requires(const BinaryFileReader& reader) { reader.lookahead<Type>(); }
+		|| AcceptsBinaryWrite<IWriter, Type>
+		|| AcceptsBinaryWrite<MemoryWriter, Type>
+		|| AcceptsBinaryWrite<BinaryFileWriter, Type>;
+
+	static_assert(s3d::Concept::BinaryIOValue<uint32>);
+	static_assert(Concept::BinaryIOValue<StructT>);
+	static_assert(Concept::BinaryIOValue<Byte[4]>);
+	static_assert(Concept::BinaryIOValue<std::array<Byte, 4>>);
+	static_assert(not Concept::BinaryIOValue<std::string>);
+	static_assert(not Concept::BinaryIOValue<Byte*>);
+	static_assert(not Concept::BinaryIOValue<const std::span<Byte>>);
+
+	static_assert(not AcceptsAnyBinaryValueOperation<Byte*>);
+	static_assert(not AcceptsAnyBinaryValueOperation<const Byte*>);
+	static_assert(not AcceptsAnyBinaryValueOperation<int StructT::*>);
+	static_assert(not AcceptsAnyBinaryValueOperation<std::nullptr_t>);
+	static_assert(not AcceptsAnyBinaryValueOperation<std::span<Byte>>);
+	static_assert(not AcceptsAnyBinaryValueOperation<std::string_view>);
+	static_assert(not AcceptsAnyBinaryValueOperation<StringView>);
+
+	static_assert(requires(BinaryFileReader& reader, BinaryFileWriter& writer, Byte (&bytes)[4], std::array<Byte, 4>& block)
+	{
+		reader.read<uint32>();
+		reader.readExact<StructT>();
+		reader.lookahead(block);
+		reader.read(bytes);
+		writer.write(block);
+		writer.write(bytes);
+		reader.read(bytes + 1, 3);
+		writer.write(bytes + 1, 3);
+	});
+}
+
 static constexpr int32 F1(Concept::Integral auto) { return 0; }
 static constexpr int32 F1(Concept::SignedIntegral auto) { return 1; }
 static constexpr int32 F1(Concept::UnsignedIntegral auto) { return 2; }
