@@ -16,7 +16,7 @@ if (-not (Test-Path -LiteralPath $library)) { throw 'Build the current Windows R
 $native = Join-Path $repo 'Siv3D/src/Siv3D-Platform/WindowsDesktop'
 $common = @('/nologo', '/std:c++latest', '/permissive-', '/O2', '/EHsc', '/utf-8', '/Zc:__cplusplus', '/W4', '/MT', '/DNDEBUG',
     '/D_ENABLE_EXTENDED_ALIGNED_STORAGE', '/D_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING',
-    '/D_SILENCE_CXX23_DENORM_DEPRECATION_WARNING', "/I$repo/Siv3D/include", "/I$repo/Siv3D/include/ThirdParty", "/I$native")
+    '/D_SILENCE_CXX23_DENORM_DEPRECATION_WARNING', "/I$repo/Siv3D/include", "/I$repo/Siv3D/include/ThirdParty", "/I$repo/Siv3D/src", "/I$native")
 $objects = @()
 foreach ($type in @('MemoryMappedFile', 'MemoryMappedFileView')) {
     $publicObject = Join-Path $out "$type-public.obj"

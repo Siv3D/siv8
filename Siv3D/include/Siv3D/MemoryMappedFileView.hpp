@@ -39,10 +39,11 @@ namespace s3d
 
 		/// @brief デフォルトコンストラクタ
 		[[nodiscard]]
-		MemoryMappedFileView();
+		MemoryMappedFileView() noexcept;
 
 		/// @brief メモリマップトファイルをオープンします。
 		/// @param path ファイルパス
+		/// @see open()
 		[[nodiscard]]
 		explicit MemoryMappedFileView(FilePathView path);
 
@@ -122,6 +123,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	isMapped
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 現在マップしている範囲があるかを返します。
+		/// @return マップ中の場合 true, それ以外の場合は false
+		/// @remark 以前に取得した個々の範囲の有効性は判定できません。
+		[[nodiscard]]
+		bool isMapped() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	map
 		//
 		////////////////////////////////////////////////////////////////
@@ -130,9 +143,11 @@ namespace s3d
 		/// @param offset マップする範囲の先頭位置（バイト）。size() 未満である必要があります。
 		/// @param requestSize マップするバイト数。ファイルの終端までの残りバイト数に制限されます。
 		/// @return マップされた範囲。未オープン、マップ済み、requestSize が 0、offset >= size()、または OS の処理が失敗した場合は { nullptr, 0 }。
-		/// @remark 失敗した再マップは既存のマップを保持します。
+		/// @remark 必要なバイト数が決まっているときは、戻り値の size を確認してください。失敗した再マップは既存のマップを保持します。
 		[[nodiscard]]
-		MappedMemoryView map(size_t offset, size_t requestSize);
+		MappedMemoryView map(size_t offset, size_t requestSize) &;
+
+		MappedMemoryView map(size_t offset, size_t requestSize) && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -143,7 +158,9 @@ namespace s3d
 		/// @brief メモリマップトファイル全体をマップします。
 		/// @return map(0, size()) の結果。空のファイルは { nullptr, 0 }。
 		[[nodiscard]]
-		MappedMemoryView mapAll();
+		MappedMemoryView mapAll() &;
+
+		MappedMemoryView mapAll() && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -152,7 +169,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 現在の範囲をアンマップします。ファイルは開いたままで、再びマップできます。
-		/// @remark マップしていない場合は何もしません。
+		/// @remark マップしていない場合は何もしません。解除に失敗した場合は isMapped() が true のままになり、再試行できます。
 		void unmap();
 
 		////////////////////////////////////////////////////////////////
@@ -175,7 +192,9 @@ namespace s3d
 		/// @brief メモリマップトファイルのパスを返します。
 		/// @return 開いているファイルのフルパス。閉じた状態では空の文字列への参照。
 		[[nodiscard]]
-		const FilePath& path() const;
+		const FilePath& path() const&;
+
+		const FilePath& path() const&& = delete;
 
 	private:
 

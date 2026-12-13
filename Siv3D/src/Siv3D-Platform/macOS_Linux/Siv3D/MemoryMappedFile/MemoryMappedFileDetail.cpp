@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <cerrno>
 # include <unistd.h>
 # include <fcntl.h>
 # include <sys/stat.h>
@@ -17,15 +18,14 @@
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/FormatUtility.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/MemoryMappedFile/MemoryMapping.hpp>
 # include "MemoryMappedFileDetail.hpp"
+# if SIV3D_PLATFORM(MACOS)
+#	include <Siv3D/FileSystem/macOSFileSystem.hpp>
+# endif
 
 namespace s3d
 {
-	namespace detail
-	{
-		static const size_t g_granularity = ::sysconf(_SC_PAGE_SIZE);
-	}
-
 	MemoryMappedFile::MemoryMappedFileDetail::~MemoryMappedFileDetail()
 	{
 		close();
@@ -33,7 +33,7 @@ namespace s3d
 
 	bool MemoryMappedFile::MemoryMappedFileDetail::open(FilePath path, const ExistingFilePolicy ifExists, const MissingFilePolicy ifNotFound)
 	{
-		LOG_DEBUG(fmt::format("MemoryMappedFile::MemoryMappedFileDetail::open(\"{0}\")", path.toUTF8()));
+		LOG_DEBUG(fmt::format("MemoryMappedFile::MemoryMappedFileDetail::open(\"{}\")", path));
 
 		close();
 
@@ -42,14 +42,20 @@ namespace s3d
 			return false;
 		}
 
-		if (FileSystem::IsResourcePath(path))
+		# if SIV3D_PLATFORM(MACOS)
+			const bool isResource = detail::IsResourceFullPath(path);
+		# else
+			const bool isResource = FileSystem::IsResourcePath(path);
+		# endif
+
+		if (isResource)
 		{
 			LOG_FAIL(fmt::format("❌ MemoryMappedFile: Resource `{0}` cannot be opened as writable", path.toUTF8()));
 			return false;
 		}
 
 		{
-			int openMode = (O_RDWR | O_NONBLOCK);
+			int openMode = (O_RDWR | O_NONBLOCK | O_CLOEXEC);
 
 			switch (ifExists)
 			{
@@ -76,21 +82,31 @@ namespace s3d
 				}
 			}
 
-			const int32 fileHandle = ::open(Unicode::ToUTF8(path).c_str(), openMode, (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH));
+			const auto nativePath = path.toUTF8();
+			const int fileHandle = ::open(nativePath.c_str(), openMode, (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH));
 
 			if (fileHandle == -1)
 			{
-				LOG_FAIL(fmt::format("❌ MemoryMappedFile: Failed to open file `{0}`", path.toUTF8()));
+				const int error = errno;
+				LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": open failed (errno {})", path, error));
 				return false;
 			}
 
 			struct stat s{};
-			if ((::fstat(fileHandle, &s) != 0) || (not S_ISREG(s.st_mode)))
+			if (::fstat(fileHandle, &s) != 0)
 			{
+				const int error = errno;
 				::close(fileHandle);
+				LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": fstat failed (errno {})", path, error));
 				return false;
 			}
-			const int64 fileSize = s.st_size;
+
+			if (not S_ISREG(s.st_mode))
+			{
+				::close(fileHandle);
+				LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": Not a regular file", path));
+				return false;
+			}
 
 			m_file =
 			{
@@ -102,11 +118,11 @@ namespace s3d
 			m_info =
 			{
 				.fullPath = std::move(path),
-				.fileSize = fileSize,
+				.fileSize = s.st_size,
 				.isOpen = true,
 			};
 
-			LOG_INFO(fmt::format("📤 MemoryMappedFile: Opened file `{0}` size: {1}", m_info.fullPath.toUTF8(), FormatDataSize(m_info.fileSize).toUTF8()));
+			LOG_INFO(fmt::format("📤 MemoryMappedFile: Opened file `{0}` size: {1}", nativePath, FormatDataSize(m_info.fileSize)));
 		}
 
 		return true;
@@ -120,14 +136,23 @@ namespace s3d
 		}
 
 		unmap();
-
+		if (isMapped())
 		{
-			::close(m_file.fileHandle);
-			m_file = {};
-
-			LOG_INFO(fmt::format("📥 MemoryMappedFile: File `{0}` closed", m_info.fullPath.toUTF8()));
+			// ファイルを閉じてもマップは解除されないため、状態を破棄する前に一度だけ再試行する。
+			unmap();
 		}
 
+		if (::close(m_file.fileHandle) != 0)
+		{
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": close failed (errno {})", m_info.fullPath, error));
+		}
+		else
+		{
+			LOG_INFO(fmt::format("📥 MemoryMappedFile: File `{0}` closed", m_info.fullPath));
+		}
+
+		m_file = {};
 		m_info = {};
 	}
 
@@ -136,15 +161,14 @@ namespace s3d
 		return m_info.isOpen;
 	}
 
+	bool MemoryMappedFile::MemoryMappedFileDetail::isMapped() const noexcept
+	{
+		return (m_file.baseAddress != nullptr);
+	}
+
 	MappedMemory MemoryMappedFile::MemoryMappedFileDetail::map(const size_t offset, const size_t requestSize)
 	{
-		if (not m_info.isOpen)
-		{
-			return{};
-		}
-
-		// すでにファイルがマップされている場合は何もしない
-		if (m_file.baseAddress)
+		if ((not isOpen()) || isMapped())
 		{
 			return{};
 		}
@@ -155,53 +179,60 @@ namespace s3d
 			return{};
 		}
 
-		const size_t mapSize = requestSize;
-
-		if ((mapSize == 0)
-			|| (mapSize > (static_cast<uint64>(std::numeric_limits<int64>::max()) - offset)))
+		if ((requestSize == 0)
+			|| (requestSize > (static_cast<uint64>(std::numeric_limits<int64>::max()) - offset)))
 		{
 			return{};
 		}
 
-		if (static_cast<size_t>(m_info.fileSize) < (offset + mapSize))
+		const int64 end = static_cast<int64>(offset + requestSize);
+		if (m_info.fileSize < end)
 		{
-			if (-1 == ::ftruncate(m_file.fileHandle, static_cast<off_t>(offset + mapSize)))
+			if (::ftruncate(m_file.fileHandle, end) != 0)
 			{
-				LOG_FAIL(fmt::format("❌ MemoryMappedFile: ftruncate() failed. offset: {0}, size: {1}", offset, mapSize));
+				const int error = errno;
+				LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": ftruncate failed (size {} to {}, errno {})",
+					m_info.fullPath, m_info.fileSize, end, error));
 				return{};
 			}
 
-			m_info.fileSize = static_cast<int64>(offset + mapSize);
+			m_info.fileSize = end;
 		}
 
-		const size_t internalOffset = (offset / detail::g_granularity * detail::g_granularity);
-
-		void* baseAddress = ::mmap(0, (offset - internalOffset + mapSize), (PROT_READ | PROT_WRITE), MAP_SHARED, m_file.fileHandle, internalOffset);
+		const size_t prefix = (offset % detail::GetMappingGranularity());
+		const size_t mapLength = (prefix + requestSize);
+		void* const baseAddress = ::mmap(nullptr, mapLength, (PROT_READ | PROT_WRITE), MAP_SHARED,
+			m_file.fileHandle, static_cast<off_t>(offset - prefix));
 
 		if (baseAddress == MAP_FAILED)
 		{
-			LOG_FAIL(fmt::format("❌ MemoryMappedFile: mmap() failed. offset: {0}, size: {1}", offset, mapSize));
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": mmap failed (offset {}, size {}, file size {}, errno {})",
+				m_info.fullPath, offset, requestSize, m_info.fileSize, error));
 			return{};
 		}
 
 		m_file.baseAddress = static_cast<Byte*>(baseAddress);
-		m_file.mapLength = (offset - internalOffset + mapSize);
+		m_file.mapLength = mapLength;
 
-		return{ .data = (m_file.baseAddress + (offset - internalOffset)), .size = mapSize };
+		return{ .data = (m_file.baseAddress + prefix), .size = requestSize };
 	}
 
 	void MemoryMappedFile::MemoryMappedFileDetail::unmap()
 	{
-		// ファイルがマップされていなければ何もしない
-		if (m_file.baseAddress == nullptr)
+		if (not isMapped())
 		{
 			return;
 		}
 
-		if (::munmap(static_cast<void*>(m_file.baseAddress), m_file.mapLength) == -1)
+		if (::munmap(m_file.baseAddress, m_file.mapLength) != 0)
 		{
-			LOG_FAIL("❌ MemoryMappedFile: munmap() failed.");
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": munmap failed (length {}, errno {})",
+				m_info.fullPath, m_file.mapLength, error));
+			return;
 		}
+
 		m_file.baseAddress = nullptr;
 		m_file.mapLength = 0;
 	}
@@ -213,12 +244,22 @@ namespace s3d
 			return false;
 		}
 
-		if (m_file.baseAddress && (::msync(m_file.baseAddress, m_file.mapLength, MS_SYNC) != 0))
+		if (isMapped() && (::msync(m_file.baseAddress, m_file.mapLength, MS_SYNC) != 0))
 		{
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": msync failed (length {}, errno {})",
+				m_info.fullPath, m_file.mapLength, error));
 			return false;
 		}
 
-		return (::fsync(m_file.fileHandle) == 0);
+		if (::fsync(m_file.fileHandle) != 0)
+		{
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ MemoryMappedFile \"{}\": fsync failed (errno {})", m_info.fullPath, error));
+			return false;
+		}
+
+		return true;
 	}
 
 	int64 MemoryMappedFile::MemoryMappedFileDetail::size() const

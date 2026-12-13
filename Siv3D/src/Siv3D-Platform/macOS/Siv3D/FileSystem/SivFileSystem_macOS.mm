@@ -27,6 +27,12 @@ namespace s3d
 {
 	namespace detail
 	{
+		bool IsResourceFullPath(const FilePathView fullPath) noexcept
+		{
+			const auto& app = FileSystem::GetExecutablePath();
+			return (fullPath.starts_with(app) && fullPath.substr(app.size()).starts_with(U"/Contents/Resources/"));
+		}
+
 		namespace init
 		{
 			const static FilePathCache g_filePathCache{};
@@ -288,8 +294,7 @@ namespace s3d
 		{
 			try
 			{
-				const FilePath resourceDirectory = (FileSystem::GetExecutablePath() + U"/Contents/Resources/");
-				return FullPath(path).starts_with(resourceDirectory);
+				return detail::IsResourceFullPath(FullPath(path));
 			}
 			catch (const std::filesystem::filesystem_error&)
 			{

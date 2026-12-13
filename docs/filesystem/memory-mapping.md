@@ -9,31 +9,30 @@
 | [MemoryMappedFileView](../../Siv3D/include/Siv3D/MemoryMappedFileView.hpp) | 読み取り専用ファイルとマップの寿命を管理する所有者 |
 | [MemoryMappedFile](../../Siv3D/include/Siv3D/MemoryMappedFile.hpp) | ファイルの作成・拡張・書き込み・同期を管理する所有者 |
 
-この役割分担と既存の公開メソッドを維持する。範囲のコピーに参照カウントや
-動的確保を加えず、所有者はコピー禁止・ムーブ可能とする。ムーブは既存のマップを
-移すため、取得済みのアドレスを変更しない。ムーブ元の再オープン時にだけ、
-内部状態を必要に応じて確保し直す。
+所有者はコピー禁止・ムーブ可能とする。ムーブ時にマップのアドレスは変わらない。
+所有者の内部状態は最初のオープン時に確保し、範囲のコピーには参照カウントや動的確保を加えない。
+一時オブジェクトからの `map()`・`mapAll()`・`path()` は、式の終了時に参照先を失うので禁止する。
 
-既存のフォント・Exif・Base64 の呼び出しは、所有者が生存している間に取得した
-範囲を使う構成で足りている。範囲自身に `close()` / `flush()` を持たせたり、
-`MemoryMappedFileView` に読み込み位置を持たせたりする必要はない。
-複数の範囲を独立して所有する API は、現在の単一マップの所有関係とは別の設計になる。
+## バイト列と Reader の寿命
 
-`isMapped()`、`asSpan()`、型付きアクセス、独立した `resize()` は今回追加しない。
-現状の呼び出しでは、マップ結果の保持、`data` / `size` の組み合わせ、
-書き込み範囲による拡張で必要な操作を表現できる。型付きアクセスには、さらに
-アラインメント・オブジェクト寿命・ファイル形式のエンディアンの契約が必要になる。
+同じファイルの小さなレコードを繰り返し参照するときは、まとまった範囲をマップして使い回す。
+特に Windows の通常ファイルでは小さな範囲でもマップごとにマッピングオブジェクトとビューを作成する。
+`unmap()` で両方を解放するので、ファイルを開いたままでもマッピング用のハンドルは残らない。
 
-## Reader と組み合わせる
+`asSpan()` はアドレスと長さをまとめて渡すための非所有のバイト列を返す。
+`MappedMemory` と `MappedMemoryView` 自体を型付き入出力に渡すとアドレスが転送されるため、
+[`Concept::BinaryIOValue`](../../Siv3D/include/Siv3D/BinaryIOValue.hpp) の対象から外す。
+転送時は [`readBytes()` / `writeBytes()`](binary-file-io.md) の戻り値でバイト数を確認する。
+アラインメント・オブジェクト寿命・エンディアンを暗黙に仮定する型付きマップは提供しない。
 
-読み込み位置が必要なら、取得した範囲を `MemoryViewReader` に渡せる。
-この Reader もメモリを所有しないため、使用中はファイルの所有者を保持する。
+読み込み位置が必要なら、同じ範囲に [MemoryViewReader](../../Siv3D/include/Siv3D/MemoryViewReader.hpp)
+を作る。Reader は参照先を所有しないため、使用中はマップを保持する。
 
 ```cpp
 MemoryMappedFileView file{ U"data.bin" };
 if (const auto mapped = file.mapAll())
 {
-    MemoryViewReader reader{ mapped.data, mapped.size };
+    MemoryViewReader reader{ mapped.asSpan() };
     std::array<uint8, 4> prefix{};
     if (reader.read(prefix))
     {
@@ -44,20 +43,28 @@ if (const auto mapped = file.mapAll())
 
 範囲や Reader をこの所有者より長く保持する場合は、所有者を一緒に移すか、
 `Blob` / `MemoryReader` へデータをコピーする。
-結果の `bool` はアドレスの有無を表すだけで、所有者の寿命を追跡しない。
-境界条件、再マップ、失敗時の副作用の正確な契約は公開ヘッダを参照する。
+範囲の `bool` はアドレスの有無、所有者の `isMapped()` は現在のマップの有無を表す。
+どちらも再マップ前に取得した範囲の有効性を判定する用途には使えない。
+
+[FontData](../../Siv3D/src/Siv3D/Font/FontData.hpp) は FreeType と Skia がフォントを後から
+参照するため、パスから作る場合はマップの所有者、Reader から作る場合は読み込んだ `Blob` を保持する。
+メンバは `FontFace` の破棄後までデータが生存する順に宣言する。
 
 ## 実装と検証の境界
 
 パスは共通層で所有するフルパスにしてからバックエンドへ渡す。
 これにより `open(file.path())` でも、旧ファイルを閉じた際に入力が失われない。
 パスの所有権はそのまま内部状態へ移し、同じパスを再度コピーしない。
-ファイル種別・サイズの取得とページ境界への調整は OS 層の責務とする。
+macOS では解決済みのパスに対してリソース判定を行い、再度の正規化を避ける。
+[境界調整に使う粒度](../../Siv3D/src/Siv3D/MemoryMappedFile/MemoryMapping.hpp) は
+翻訳単位間の初期化順に依存しないよう初回利用時に取得する。
 
 書き込み可能なマップは、範囲の加算前にファイルサイズで表現可能かを検査する。
 読み取り専用マップはファイルの残りサイズを上限とする。
 Windows では、マップ用ハンドルの作成とアドレスへのマップは別々に失敗し得る。
 途中で取得したハンドルは失敗時に解放し、成功してから現在のマップとして保持する。
+明示的な解除に失敗した場合は、同じ範囲を再度解除できるよう状態を残す。
+OS のエラー番号は、後始末やログ用の文字列変換より先に保存する。
 
 拡張とマップの作成はトランザクションではない。Windows の
 [CreateFileMappingW](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-createfilemappingw)
@@ -81,29 +88,19 @@ OS の I/O 障害や電源断時の永続性は、通常の書き込み・再読
 [開発ガイド](../development/README.md#build-and-test) を参照する。
 
 ```powershell
-./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=*MappedMemory*,*MemoryMappedFile*'
+./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=*MappedMemory*,*MemoryMappedFile*,MemoryViewReader.byte_span,Font.glyph_after_reader_source_closed'
 ./WindowsDesktop/run-tests.ps1 -SkipBuild
 pwsh -NoProfile -File tools/memory-mapping-checks/run.ps1
 ```
 
-最初のコマンドで現在のソースを Release ビルドする。続く全テストの `-SkipBuild` は、
-ビルド後にソースや設定を変更していない場合にだけ使う。通常テストでは、リソースと
-通常ファイルの切り替え、単一マップ制約、ムーブ後の再利用を確認する。
+最初のコマンドで Release をビルドする。ビルド後にソースや設定を変更した場合は再ビルドする。
 
-[故障注入チェック](../../tools/memory-mapping-checks/run.ps1) は、現在の公開 API と
-Windows バックエンドを独立した実行ファイルへコンパイルする。
-[注入ヘッダ](../../tools/memory-mapping-checks/Inject.hpp) をバックエンドの翻訳単位だけに
-強制インクルードし、`MapViewOfFile()` と `CloseHandle()` の呼び出し先を検証用に置き換える。
-通常のエンジンやテストアプリには注入処理を組み込まない。リンクマップでも、検証対象の
-`map()` がこのコンパイルで生成されたオブジェクトを使用していることを確認する。
-
-[チェック本体](../../tools/memory-mapping-checks/check.cpp) は、実際の `CreateFileMappingW()`
-で取得した有効なハンドルを受け取ってから、ビューの作成を `ERROR_NOT_ENOUGH_MEMORY` と
-空のアドレスで失敗させる。読み取り専用、書き込み可能、ファイル拡張を伴う書き込みの
-各ケースで連続して失敗させ、直後の実際のハンドル解放、ファイルの開いた状態、
-キャッシュと OS のファイルサイズを検査する。`unmap()` や再オープンを挟まずに実際の
-`MapViewOfFile()` で再試行し、単一マップ制約、再マップ、書き込んだ内容の再読込も確認する。
-これは失敗後の回復処理の検証であり、OS のメモリ不足やストレージ障害自体を発生させるものではない。
+[故障注入チェック](../../tools/memory-mapping-checks/run.ps1) は公開 API と Windows バックエンドを
+独立した実行ファイルへコンパイルする。[注入ヘッダ](../../tools/memory-mapping-checks/Inject.hpp)
+はバックエンドの翻訳単位にだけ適用し、リンクマップで検証用オブジェクトの採用を確認する。
+[チェック本体](../../tools/memory-mapping-checks/check.cpp) はファイルとマッピングオブジェクトに
+実際のハンドルを使い、ビューの作成・解除と同期の各段階を個別に失敗させて回復処理を検証する。
+OS のメモリ不足やストレージ障害そのものは発生させない。
 
 出力先は `WindowsDesktop/Intermediate/MemoryMappingChecks/`。
 実行ファイル、オブジェクト、リンクマップ、`results.txt` を保持し、`fixtures/` の入力ファイルは

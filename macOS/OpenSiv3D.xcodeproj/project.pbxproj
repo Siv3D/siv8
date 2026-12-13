@@ -1210,6 +1210,7 @@
 		F9528C522BC029E800222F45 /* Test_MemoryMappedFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528C512BC029E800222F45 /* Test_MemoryMappedFile.cpp */; };
 		F9528C562BC02A3100222F45 /* MemoryMappedFileDetail.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528C532BC02A3100222F45 /* MemoryMappedFileDetail.cpp */; };
 		F9528C572BC02A3100222F45 /* MemoryMappedFileDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528C542BC02A3100222F45 /* MemoryMappedFileDetail.hpp */; };
+		4F610573D97347E892C340AC /* MemoryMapping.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2EAD31C54BBB43419799C231 /* MemoryMapping.hpp */; };
 		F9528C622BC05B0200222F45 /* ImageInfo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528C582BC05B0200222F45 /* ImageInfo.hpp */; };
 		F9528C632BC05B0200222F45 /* ImagePixelFormat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528C592BC05B0200222F45 /* ImagePixelFormat.hpp */; };
 		F9528C642BC05B0200222F45 /* ImageEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528C5A2BC05B0200222F45 /* ImageEncoder.hpp */; };
@@ -5015,6 +5016,7 @@
 		F9528C512BC029E800222F45 /* Test_MemoryMappedFile.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MemoryMappedFile.cpp; sourceTree = "<group>"; };
 		F9528C532BC02A3100222F45 /* MemoryMappedFileDetail.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = MemoryMappedFileDetail.cpp; sourceTree = "<group>"; };
 		F9528C542BC02A3100222F45 /* MemoryMappedFileDetail.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MemoryMappedFileDetail.hpp; sourceTree = "<group>"; };
+		2EAD31C54BBB43419799C231 /* MemoryMapping.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MemoryMapping.hpp; sourceTree = "<group>"; };
 		F9528C582BC05B0200222F45 /* ImageInfo.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ImageInfo.hpp; sourceTree = "<group>"; };
 		F9528C592BC05B0200222F45 /* ImagePixelFormat.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ImagePixelFormat.hpp; sourceTree = "<group>"; };
 		F9528C5A2BC05B0200222F45 /* ImageEncoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ImageEncoder.hpp; sourceTree = "<group>"; };
@@ -11420,6 +11422,7 @@
 		F9528C4B2BBFEC2400222F45 /* MemoryMappedFile */ = {
 			isa = PBXGroup;
 			children = (
+				2EAD31C54BBB43419799C231 /* MemoryMapping.hpp */,
 				F9528C4A2BBFEC2400222F45 /* SivMemoryMappedFile.cpp */,
 			);
 			path = MemoryMappedFile;
@@ -17733,6 +17736,7 @@
 				F9070C522B9F175000383E4D /* Duration.ipp in Headers */,
 				F98602902BCFBB54006A4C0F /* SkTypeface_remote.h in Headers */,
 				F9528C572BC02A3100222F45 /* MemoryMappedFileDetail.hpp in Headers */,
+				4F610573D97347E892C340AC /* MemoryMapping.hpp in Headers */,
 				F9070C602B9F175000383E4D /* Int128.ipp in Headers */,
 				F9E786DA2EF1270100855B2F /* YAxisOrientation.h in Headers */,
 				F9528B792BB708A700222F45 /* ILicenseManager.hpp in Headers */,

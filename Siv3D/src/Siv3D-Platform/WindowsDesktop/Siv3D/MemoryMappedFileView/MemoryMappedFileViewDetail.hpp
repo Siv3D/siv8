@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# pragma once
 # include <Siv3D/MemoryMappedFileView.hpp>
 # include <Siv3D/Windows/Windows.hpp>
 
@@ -29,6 +30,9 @@ namespace s3d
 
 		[[nodiscard]]
 		bool isOpen() const;
+
+		[[nodiscard]]
+		bool isMapped() const noexcept;
 
 		[[nodiscard]]
 		MappedMemoryView map(size_t offset, size_t requestSize);

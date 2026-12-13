@@ -13,20 +13,12 @@
 # include <Siv3D/FormatUtility.hpp>
 # include <Siv3D/Resource.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/MemoryMappedFile/MemoryMapping.hpp>
+# include <Siv3D/MemoryMappedFile/MemoryMappedFileDetail.hpp>
 # include "MemoryMappedFileViewDetail.hpp"
 
 namespace s3d
 {
-	namespace
-	{
-		static const size_t g_granularity = []()
-			{
-				SYSTEM_INFO systemInfo{};
-				::GetSystemInfo(&systemInfo);
-				return systemInfo.dwAllocationGranularity;
-			}();
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	(destructor)
@@ -57,34 +49,51 @@ namespace s3d
 
 		if (FileSystem::IsResourcePath(path))
 		{
-			HMODULE hModule = ::GetModuleHandleW(nullptr);
+			const HMODULE hModule = ::GetModuleHandleW(nullptr);
 
 			if (not hModule)
 			{
-				LOG_FAIL("GetModuleHandleW() failed.");
+				const DWORD error = ::GetLastError();
+				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": GetModuleHandleW failed (Win32 error {})", path, error));
 				return false;
 			}
 
-			HRSRC hrs = ::FindResourceW(hModule, Platform::Windows::ToResourceName(path).c_str(), L"FILE");
+			const std::wstring name = Platform::Windows::ToResourceName(path);
+			const HRSRC hrs = ::FindResourceW(hModule, name.c_str(), L"FILE");
 
 			if (not hrs)
 			{
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView: Failed to open resource \"{0}\"", path.toUTF8()));
+				const DWORD error = ::GetLastError();
+				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": FindResourceW failed (Win32 error {})", path, error));
 				return false;
 			}
 
-			HGLOBAL pResource = ::LoadResource(hModule, hrs);
+			const HGLOBAL pResource = ::LoadResource(hModule, hrs);
 
 			if (not pResource)
 			{
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView: Failed to load resource \"{0}\"", path.toUTF8()));
+				const DWORD error = ::GetLastError();
+				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": LoadResource failed (Win32 error {})", path, error));
 				return false;
 			}
 
 			const auto pointer = static_cast<const Byte*>(::LockResource(pResource));
 			if (pointer == nullptr)
 			{
+				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": LockResource returned null", path));
 				return false;
+			}
+
+			// サイズが 0 のリソースと API の失敗を区別する
+			::SetLastError(ERROR_SUCCESS);
+			const DWORD size = ::SizeofResource(hModule, hrs);
+			if (size == 0)
+			{
+				if (const DWORD error = ::GetLastError(); error != ERROR_SUCCESS)
+				{
+					LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": SizeofResource failed (Win32 error {})", path, error));
+					return false;
+				}
 			}
 
 			m_resource =
@@ -95,7 +104,7 @@ namespace s3d
 			m_info =
 			{
 				.fullPath	= std::move(path),
-				.fileSize	= ::SizeofResource(hModule, hrs),
+				.fileSize	= size,
 				.isOpen		= true,
 			};
 
@@ -103,24 +112,12 @@ namespace s3d
 		}
 		else
 		{
-			const HANDLE fileHandle = ::CreateFileW(
-				Unicode::ToWstring(path).c_str(), GENERIC_READ, (FILE_SHARE_READ | FILE_SHARE_WRITE),
-				nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-
+			int64 fileSize;
+			const HANDLE fileHandle = detail::OpenFileForMapping(path, GENERIC_READ, OPEN_EXISTING, fileSize);
 			if (fileHandle == INVALID_HANDLE_VALUE)
 			{
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView: Failed to open file `{0}`", path.toUTF8()));
 				return false;
 			}
-
-			LARGE_INTEGER size{};
-			if ((::GetFileType(fileHandle) != FILE_TYPE_DISK)
-				|| (not ::GetFileSizeEx(fileHandle, &size)) || (size.QuadPart < 0))
-			{
-				::CloseHandle(fileHandle);
-				return false;
-			}
-			const int64 fileSize = size.QuadPart;
 
 			m_file =
 			{
@@ -165,7 +162,7 @@ namespace s3d
 		}
 		else
 		{
-			::CloseHandle(m_file.fileHandle);
+			detail::CloseMappedFile(m_file.fileHandle, m_file.baseAddress, m_file.fileMapping, m_info.fullPath);
 			m_file = {};
 
 			LOG_INFO(fmt::format("📥 MemoryMappedFileView: File `{0}` closed", m_info.fullPath));
@@ -187,19 +184,24 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	isMapped
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool MemoryMappedFileView::MemoryMappedFileViewDetail::isMapped() const noexcept
+	{
+		return (m_file.fileMapping || m_resource.isMapped);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	map
 	//
 	////////////////////////////////////////////////////////////////
 
 	MappedMemoryView MemoryMappedFileView::MemoryMappedFileViewDetail::map(const size_t offset, const size_t requestSize)
 	{
-		if (not m_info.isOpen)
-		{
-			return{};
-		}
-
-		// すでにファイルがマップされている場合は何もしない
-		if (m_file.fileMapping || m_resource.isMapped)
+		if ((not m_info.isOpen) || isMapped())
 		{
 			return{};
 		}
@@ -224,7 +226,8 @@ namespace s3d
 		}
 		else
 		{
-			const size_t internalOffset = (offset / g_granularity * g_granularity);
+			const size_t granularity = detail::GetMappingGranularity();
+			const size_t internalOffset = (offset / granularity * granularity);
 
 			const HANDLE fileMapping = ::CreateFileMappingW(
 				m_file.fileHandle, 0, PAGE_READONLY,
@@ -232,7 +235,9 @@ namespace s3d
 
 			if (fileMapping == nullptr)
 			{
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView: CreateFileMappingW() failed. offset: {0}, size: {1}", offset, mapSize));
+				const DWORD error = ::GetLastError();
+				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": CreateFileMappingW failed (offset {}, request {}, size {}, file size {}, Win32 error {})",
+					m_info.fullPath, offset, requestSize, mapSize, m_info.fileSize, error));
 				return{};
 			}
 
@@ -242,8 +247,10 @@ namespace s3d
 
 			if (m_file.baseAddress == nullptr)
 			{
-				::CloseHandle(fileMapping);
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView: MapViewOfFile() failed. offset: {0}, size: {1}", offset, mapSize));
+				const DWORD error = ::GetLastError();
+				detail::CloseMappedHandle(fileMapping, m_info.fullPath, "mapping");
+				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": MapViewOfFile failed (offset {}, request {}, size {}, file size {}, Win32 error {})",
+					m_info.fullPath, offset, requestSize, mapSize, m_info.fileSize, error));
 				return{};
 			}
 
@@ -269,16 +276,12 @@ namespace s3d
 			return;
 		}
 
-		if (not ::UnmapViewOfFile(m_file.baseAddress))
+		if (not detail::UnmapFileView(m_file.baseAddress, m_file.fileMapping, m_info.fullPath))
 		{
-			LOG_FAIL("❌ MemoryMappedFileView: UnmapViewOfFile() failed.");
+			return;
 		}
-		m_file.baseAddress = nullptr;
 
-		if (not ::CloseHandle(m_file.fileMapping))
-		{
-			LOG_FAIL("❌ MemoryMappedFileView: CloseHandle() failed.");
-		}
+		m_file.baseAddress = nullptr;
 		m_file.fileMapping = nullptr;
 	}
 

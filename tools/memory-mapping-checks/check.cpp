@@ -16,9 +16,14 @@ void Main() {} // Link the engine library without starting the engine.
 
 namespace
 {
+	enum class Fault { None, Map, Unmap, FlushView, FlushFile };
+
 	struct Probe
 	{
-		bool failNext = false;
+		Fault failNext = Fault::None;
+		size_t unmapCalls = 0;
+		size_t flushViewCalls = 0;
+		size_t flushFileCalls = 0;
 		bool handlesValid = true;
 		bool closesSucceeded = true;
 		size_t mapCalls = 0;
@@ -27,6 +32,18 @@ namespace
 	};
 
 	Probe probe;
+
+	bool Inject(const Fault operation)
+	{
+		if (probe.failNext != operation)
+		{
+			return false;
+		}
+
+		probe.failNext = Fault::None;
+		::SetLastError((operation == Fault::Map) ? ERROR_NOT_ENOUGH_MEMORY : ERROR_GEN_FAILURE);
+		return true;
+	}
 
 	void Require(const bool condition, const char* message)
 	{
@@ -76,13 +93,13 @@ namespace
 			{
 				expectedSize = (offset + count);
 			}
-			probe = { .failNext = true };
+			probe = { .failNext = Fault::Map };
 			const auto failed = file.map(offset, count);
 			Require((not failed) && (failed.data == nullptr) && (failed.size == 0), "Failure must return an empty range");
-			Require((probe.mapCalls == 1) && (not probe.failNext) && probe.handlesValid,
+			Require((probe.mapCalls == 1) && (probe.failNext == Fault::None) && probe.handlesValid,
 				"Injection must receive a valid CreateFileMappingW handle");
 			Require((probe.mappingCloses == 1) && probe.closesSucceeded, "Failed view leaked its mapping handle");
-			Require(file.isOpen() && (file.path() == openedPath), "Failure changed the open file");
+			Require(file.isOpen() && (not file.isMapped()) && (file.path() == openedPath), "Failure changed the open file");
 			Require(file.size() == static_cast<s3d::int64>(expectedSize), "Cached file size did not reflect extension");
 			Require(std::filesystem::file_size(nativePath) == expectedSize, "OS file size did not reflect extension");
 			if constexpr (writable)
@@ -102,22 +119,42 @@ namespace
 		if constexpr (writable)
 		{
 			std::memset(mapped.data, 0x5A, mapped.size);
+			probe.failNext = Fault::FlushView;
+			Require((not file.flush()) && file.isMapped(), "View flush failure lost the mapping");
+			Require((probe.flushViewCalls == 1) && (probe.flushFileCalls == 0), "Expected only a view flush");
+			probe.failNext = Fault::FlushFile;
+			Require((not file.flush()) && file.isMapped(), "File flush failure lost the mapping");
+			Require((probe.flushViewCalls == 2) && (probe.flushFileCalls == 1), "Expected both flush stages");
 			Require(file.flush(), "Flush after retry failed");
+			Require((probe.flushViewCalls == 3) && (probe.flushFileCalls == 2), "Flush retry missed a stage");
 		}
 		else
 		{
 			Require(std::memcmp(mapped.data, original.data() + offset, count) == 0, "Retry returned wrong bytes");
 		}
+		probe.failNext = Fault::Unmap;
 		file.unmap();
+		Require(file.isMapped() && (probe.mappingCloses == 0), "Failed unmap released the mapping");
+		Require((not file.mapAll()) && (probe.mapCalls == 1), "Failed unmap allowed a second view");
+		file.unmap();
+		Require((not file.isMapped()) && (probe.unmapCalls == 2), "Unmap retry failed");
 		Require((probe.mappingCloses == 1) && probe.closesSucceeded, "Unmap did not release the retry handle");
 		file.unmap();
 		Require(probe.mappingCloses == 1, "Repeated unmap closed the handle twice");
+		if constexpr (writable)
+		{
+			probe.failNext = Fault::FlushFile;
+			Require((not file.flush()) && file.flush(), "Unmapped file flush retry failed");
+			Require((probe.flushViewCalls == 3) && (probe.flushFileCalls == 4), "Unexpected flush after unmap");
+		}
 
 		probe = {};
 		const auto all = file.mapAll();
 		Require(all && (all.size == expectedSize), "Remap after unmap failed");
 		Require(std::memcmp(all.data, original.data(), offset) == 0, "Failure changed the original prefix");
+		probe.failNext = Fault::Unmap;
 		file.close();
+		Require((not file.isOpen()) && (not file.isMapped()) && (probe.unmapCalls == 2), "Close did not retry unmap");
 		Require((probe.mappingCloses == 1) && probe.closesSucceeded, "Close did not release the active mapping");
 
 		// Check persisted bytes independently of the mapping API.
@@ -130,7 +167,8 @@ namespace
 		Require(stream.get() == std::char_traits<char>::eof(), "Unexpected trailing bytes");
 		stream.close();
 		Require(std::filesystem::remove(nativePath), "Could not remove closed fixture");
-		std::cout << "PASS " << name << ": 3 injected failures, immediate handle release, retry and round trip\n";
+		std::cout << "PASS " << name << ": map/unmap retry, handle cleanup"
+			<< (writable ? ", flush retries" : "") << ", round trip\n";
 	}
 }
 
@@ -141,13 +179,29 @@ LPVOID WINAPI MappingCheckMapViewOfFile(HANDLE mapping, DWORD access,
 	probe.lastMapping = mapping;
 	DWORD flags = 0;
 	probe.handlesValid &= (::GetHandleInformation(mapping, &flags) != 0);
-	if (probe.failNext)
+	if (Inject(Fault::Map))
 	{
-		probe.failNext = false;
-		::SetLastError(ERROR_NOT_ENOUGH_MEMORY);
 		return nullptr;
 	}
 	return ::MapViewOfFile(mapping, access, offsetHigh, offsetLow, bytes);
+}
+
+BOOL WINAPI MappingCheckUnmapViewOfFile(LPCVOID base)
+{
+	++probe.unmapCalls;
+	return (Inject(Fault::Unmap) ? FALSE : ::UnmapViewOfFile(base));
+}
+
+BOOL WINAPI MappingCheckFlushViewOfFile(LPCVOID base, SIZE_T bytes)
+{
+	++probe.flushViewCalls;
+	return (Inject(Fault::FlushView) ? FALSE : ::FlushViewOfFile(base, bytes));
+}
+
+BOOL WINAPI MappingCheckFlushFileBuffers(HANDLE file)
+{
+	++probe.flushFileCalls;
+	return (Inject(Fault::FlushFile) ? FALSE : ::FlushFileBuffers(file));
 }
 
 BOOL WINAPI MappingCheckCloseHandle(HANDLE handle)

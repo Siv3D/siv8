@@ -24,6 +24,12 @@ namespace s3d
 		, m_size{ static_cast<int64>(size_bytes) }
 		, m_pos{ 0 } {}
 
+	template <class Element, size_t Extent>
+	requires std::same_as<std::remove_const_t<Element>, Byte>
+	constexpr MemoryViewReader::MemoryViewReader(const std::span<Element, Extent> bytes) noexcept
+		: m_base{ bytes.data() }
+		, m_size{ static_cast<int64>(bytes.size()) } {}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	supportsLookahead

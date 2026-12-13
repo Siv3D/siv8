@@ -16,6 +16,9 @@
 
 namespace s3d
 {
+	struct MappedMemory;
+	struct MappedMemoryView;
+
 	namespace Concept
 	{
 		////////////////////////////////////////////////////////////////
@@ -26,14 +29,16 @@ namespace s3d
 
 		/// @brief バイナリ入出力で値として読み書きする型のコンセプト
 		/// @tparam Type 判定する型
-		/// @remark トリビアルコピー可能な型から、ポインタ、メンバポインタ、std::nullptr_t、std::ranges::view に該当する型を除きます。
+		/// @remark トリビアルコピー可能な型から、ポインタ、メンバポインタ、std::nullptr_t、std::ranges::view、MappedMemory、MappedMemoryView を除きます。
 		/// @remark 構造体のメンバや配列の要素の型は個別に検査しません。
 		template <class Type>
 		concept BinaryIOValue = TriviallyCopyable<Type>
 			&& (not Pointer<Type>)
 			&& (not std::is_member_pointer_v<Type>)
 			&& (not std::is_null_pointer_v<Type>)
-			&& (not std::ranges::view<std::remove_cv_t<Type>>);
+			&& (not std::ranges::view<std::remove_cv_t<Type>>)
+			&& (not std::same_as<std::remove_cv_t<Type>, MappedMemory>)
+			&& (not std::same_as<std::remove_cv_t<Type>, MappedMemoryView>);
 	}
 
 	namespace detail

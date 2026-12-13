@@ -14,11 +14,16 @@ TEMPLATE_TEST_CASE("MappedMemory.non_owning_range", "", MappedMemory, MappedMemo
 	STATIC_REQUIRE(std::is_trivially_destructible_v<TestType>);
 	STATIC_REQUIRE(std::same_as<decltype(MappedMemory{}.data), void*>);
 	STATIC_REQUIRE(std::same_as<decltype(MappedMemoryView{}.data), const void*>);
+	using Element = std::conditional_t<std::same_as<TestType, MappedMemory>, Byte, const Byte>;
+	STATIC_REQUIRE(std::same_as<decltype(std::declval<const TestType&>().asSpan()), std::span<Element>>);
 	constexpr TestType empty;
 	STATIC_REQUIRE(empty.data == nullptr);
 	STATIC_REQUIRE(empty.size == 0);
 	STATIC_REQUIRE(not static_cast<bool>(empty));
 	STATIC_REQUIRE(noexcept(static_cast<bool>(empty)));
+	STATIC_REQUIRE(noexcept(empty.asSpan()));
+	CHECK(empty.asSpan().empty());
+	CHECK(empty.asSpan().data() == nullptr);
 	uint8 bytes[]{ 1, 2, 3 };
 	const TestType mapped{ .data = bytes, .size = sizeof(bytes) };
 	CHECK(static_cast<bool>(mapped));
@@ -27,14 +32,32 @@ TEMPLATE_TEST_CASE("MappedMemory.non_owning_range", "", MappedMemory, MappedMemo
 	const TestType copy = mapped;
 	CHECK(copy.data == mapped.data);
 	CHECK(copy.size == mapped.size);
+	const auto span = copy.asSpan();
+	REQUIRE(span.data() == copy.data);
+	REQUIRE(span.size() == copy.size);
 	bytes[1] = 42;
-	CHECK(static_cast<const uint8*>(copy.data)[1] == 42);
+	CHECK(span[1] == Byte{ 42 });
 	if constexpr (std::same_as<TestType, MappedMemory>)
 	{
-		static_cast<uint8*>(copy.data)[2] = 99;
+		span[2] = Byte{ 99 };
 		CHECK(bytes[2] == 99);
 	}
 	// The predicate only checks the pointer, not size or the owner's lifetime.
 	CHECK(static_cast<bool>(TestType{ .data = bytes, .size = 0 }));
 	CHECK_FALSE(static_cast<bool>(TestType{ .data = nullptr, .size = 1 }));
+}
+
+TEST_CASE("MappedMemory.byte_transfers")
+{
+	std::array<Byte, 4> bytes{ Byte{ 3 }, Byte{ 10 }, Byte{ 16 }, Byte{ 99 } };
+	const MappedMemoryView src{ bytes.data(), bytes.size() };
+	MemoryWriter writer;
+	REQUIRE(writer.writeBytes(src.asSpan()) == 4);
+	REQUIRE(writer.size() == 4);
+
+	std::array<Byte, 4> output{};
+	const MappedMemory dst{ output.data(), output.size() };
+	MemoryViewReader reader{ writer.getBlob().subspan(0) };
+	REQUIRE(reader.readBytes(dst.asSpan()) == 4);
+	CHECK(output == bytes);
 }

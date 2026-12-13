@@ -10,7 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cstddef>
+# include <span>
+# include "Byte.hpp"
 
 namespace s3d
 {
@@ -20,14 +21,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief マップされた読み込み専用メモリの情報 | Information of the mapped memory
+	/// @brief マップされた読み込み専用メモリの情報
 	/// @remark 所有権を持たない範囲です。コピーしてもマップの寿命は延びず、所有元のアンマップ・クローズ・破棄後は使用できません。
 	struct MappedMemoryView
 	{
-		/// @brief メモリの先頭アドレス | The pointer to the memory
+		/// @brief メモリの先頭アドレス
 		const void* data = nullptr;
 
-		/// @brief メモリのサイズ（バイト） | The size of the memory in bytes
+		/// @brief メモリのサイズ（バイト）
 		size_t size = 0;
 
 		////////////////////////////////////////////////////////////////
@@ -41,6 +42,18 @@ namespace s3d
 		/// @remark 所有元のマップが存続しているかは検査しません。
 		[[nodiscard]]
 		constexpr explicit operator bool() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	asSpan
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief マップした範囲をコピーせずに読み取り専用のバイト列として参照します。
+		/// @return data を先頭とする size バイトの範囲。マップが解除されると無効になります。
+		/// @pre size が正の場合、data は size バイトの有効な領域を指す必要があります。
+		[[nodiscard]]
+		std::span<const Byte> asSpan() const noexcept;
 	};
 }
 

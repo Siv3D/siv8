@@ -21,8 +21,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MemoryMappedFileView::MemoryMappedFileView()
-		: pImpl{ std::make_unique<MemoryMappedFileViewDetail>() } {}
+	MemoryMappedFileView::MemoryMappedFileView() noexcept = default;
 
 	MemoryMappedFileView::MemoryMappedFileView(const FilePathView path)
 		: MemoryMappedFileView{}
@@ -56,7 +55,7 @@ namespace s3d
 
 	bool MemoryMappedFileView::open(const FilePathView path)
 	{
-		if (path.contains(U'\0'))
+		if (path.isEmpty() || path.contains(U'\0'))
 		{
 			close();
 			return false;
@@ -109,11 +108,22 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	isMapped
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool MemoryMappedFileView::isMapped() const noexcept
+	{
+		return (pImpl && pImpl->isMapped());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	map
 	//
 	////////////////////////////////////////////////////////////////
 
-	MappedMemoryView MemoryMappedFileView::map(const size_t offset, const size_t requestSize)
+	MappedMemoryView MemoryMappedFileView::map(const size_t offset, const size_t requestSize) &
 	{
 		return (pImpl ? pImpl->map(offset, requestSize) : MappedMemoryView{});
 	}
@@ -124,7 +134,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MappedMemoryView MemoryMappedFileView::mapAll()
+	MappedMemoryView MemoryMappedFileView::mapAll() &
 	{
 		return map(0, static_cast<size_t>(size()));
 	}
@@ -160,7 +170,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const FilePath& MemoryMappedFileView::path() const
+	const FilePath& MemoryMappedFileView::path() const&
 	{
 		if (pImpl)
 		{

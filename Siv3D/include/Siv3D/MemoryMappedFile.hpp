@@ -74,12 +74,13 @@ namespace s3d
 
 		/// @brief デフォルトコンストラクタ
 		[[nodiscard]]
-		MemoryMappedFile();
+		MemoryMappedFile() noexcept;
 
 		/// @brief メモリマップトファイルをオープンします。
 		/// @param path ファイルパス
 		/// @param ifExists ファイルが存在する場合の方針
-		/// @param ifNotFound ファイルが存在しない場合の方針
+		/// @param ifNotFound ファイルが存在しない場合の方針。既定ではファイルを新規作成します。
+		/// @see open()
 		[[nodiscard]]
 		MemoryMappedFile(FilePathView path, ExistingFilePolicy ifExists, MissingFilePolicy ifNotFound = MissingFilePolicy::Create);
 
@@ -121,10 +122,11 @@ namespace s3d
 		/// @brief メモリマップトファイルをオープンします。
 		/// @param path 通常ファイルのパス。空のパスや NUL を含むパスは受け付けません。
 		/// @param ifExists ファイルが存在する場合の方針
-		/// @param ifNotFound ファイルが存在しない場合の方針
+		/// @param ifNotFound ファイルが存在しない場合の方針。既定ではファイルを新規作成します。
 		/// @return メモリマップトファイルがオープンに成功した場合 true, それ以外の場合は false
 		/// @remark 現在のファイルとマップを置き換えます。false を返した場合は閉じた状態になります。
 		/// @remark 作成・切り詰め済みのファイルは、後続処理が失敗しても元に戻しません。Resource() のパスには書き込めません。
+		/// @remark 既存ファイルだけを開く場合は `ExistingFilePolicy::JustOpen` と `MissingFilePolicy::Fail` を指定します。
 		bool open(FilePathView path, ExistingFilePolicy ifExists, MissingFilePolicy ifNotFound = MissingFilePolicy::Create);
 
 		////////////////////////////////////////////////////////////////
@@ -162,6 +164,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	isMapped
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 現在マップしている範囲があるかを返します。
+		/// @return マップ中の場合 true, それ以外の場合は false
+		/// @remark 以前に取得した個々の範囲の有効性は判定できません。
+		[[nodiscard]]
+		bool isMapped() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	map
 		//
 		////////////////////////////////////////////////////////////////
@@ -173,7 +187,9 @@ namespace s3d
 		/// @remark 失敗した再マップは既存のマップを保持します。拡張後にマップが失敗した場合も、ファイルの拡張は取り消しません。
 		/// @remark 拡張部分の初期値は保証しません。必要な内容を書き込んでから読み出してください。
 		[[nodiscard]]
-		MappedMemory map(size_t offset, size_t requestSize);
+		MappedMemory map(size_t offset, size_t requestSize) &;
+
+		MappedMemory map(size_t offset, size_t requestSize) && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -184,7 +200,9 @@ namespace s3d
 		/// @brief メモリマップトファイル全体をマップします。
 		/// @return map(0, size()) の結果。空のファイルは { nullptr, 0 }。
 		[[nodiscard]]
-		MappedMemory mapAll();
+		MappedMemory mapAll() &;
+
+		MappedMemory mapAll() && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -193,7 +211,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 現在の範囲をアンマップします。ファイルは開いたままで、再びマップできます。
-		/// @remark マップしていない場合は何もしません。
+		/// @remark マップしていない場合は何もしません。解除に失敗した場合は isMapped() が true のままになり、再試行できます。
 		void unmap();
 
 		////////////////////////////////////////////////////////////////
@@ -205,6 +223,7 @@ namespace s3d
 		/// @brief マップへの書き込みとファイルのバッファを同期的にフラッシュします。
 		/// @return 同期処理に成功した場合 true, ファイルが閉じているか同期処理が失敗した場合は false
 		/// @remark アンマップ後も、ファイルを閉じるまでは同期できます。
+		[[nodiscard]]
 		bool flush();
 
 		////////////////////////////////////////////////////////////////
@@ -227,7 +246,9 @@ namespace s3d
 		/// @brief メモリマップトファイルのパスを返します。
 		/// @return 開いているファイルのフルパス。閉じた状態では空の文字列への参照。
 		[[nodiscard]]
-		const FilePath& path() const;
+		const FilePath& path() const&;
+
+		const FilePath& path() const&& = delete;
 
 	private:
 

@@ -23,4 +23,15 @@ namespace s3d
 	{
 		return (data != nullptr);
 	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	asSpan
+	//
+	////////////////////////////////////////////////////////////////
+
+	inline std::span<const Byte> MappedMemoryView::asSpan() const noexcept
+	{
+		return{ static_cast<const Byte*>(data), size };
+	}
 }

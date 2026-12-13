@@ -66,7 +66,7 @@ TEST_CASE("MemoryMappedFileView.TextFileTest")
 
 		{
 			const auto mapped = file.mapAll();
-			CHECK(mapped.data != nullptr);
+			REQUIRE(mapped);
 			CHECK((mapped.size) == (6200u));
 
 			std::string s(static_cast<const char*>(mapped.data), mapped.size);
@@ -91,7 +91,7 @@ TEST_CASE("MemoryMappedFileView.TextFileTest")
 
 		{
 			const auto mapped = file.map(0, 200);
-			CHECK(mapped.data != nullptr);
+			REQUIRE(mapped);
 			CHECK((mapped.size) == (200u));
 
 			std::string s(static_cast<const char*>(mapped.data), mapped.size);
@@ -105,7 +105,7 @@ TEST_CASE("MemoryMappedFileView.TextFileTest")
 
 		{
 			const auto mapped = file.map(100, 200);
-			CHECK(mapped.data != nullptr);
+			REQUIRE(mapped);
 			CHECK((mapped.size) == (200u));
 
 			std::string s(static_cast<const char*>(mapped.data), mapped.size);
@@ -132,7 +132,7 @@ TEST_CASE("MemoryMappedFileView.ImageFileTest")
 
 		{
 			const auto mapped = file.mapAll();
-			CHECK(mapped.data != nullptr);
+			REQUIRE(mapped);
 			
 			Blob blob{ mapped.data, mapped.size };
 			CHECK((blob) == (testData));
@@ -152,7 +152,7 @@ TEST_CASE("MemoryMappedFileView.ImageFileTest")
 
 		{
 			const auto mapped = file.map(100'000, 100'000);
-			CHECK(mapped.data != nullptr);
+			REQUIRE(mapped);
 
 			Blob blob{ mapped.data, mapped.size };
 			CHECK((blob) == (Blob{ (testData.data() + 100'000), 100'000 }));
@@ -205,14 +205,17 @@ TEST_CASE("MemoryMappedFileView.resource_and_file_transitions")
 		CHECK(file.path() == FileSystem::FullPath(source));
 		CHECK(file.size() == static_cast<int64>(expected.size()));
 		CHECK_FALSE(file.map(1, 0));
+		CHECK_FALSE(file.isMapped());
 		const auto mapped = file.map(1, 31);
 		REQUIRE(mapped);
+		CHECK(file.isMapped());
 		CHECK(mapped.size == 31);
 		CHECK(std::memcmp(mapped.data, expected.data() + 1, 31) == 0);
 		CHECK_FALSE(file.mapAll());
 		CHECK_FALSE(file.map(2, 1));
 		CHECK(std::memcmp(mapped.data, expected.data() + 1, 31) == 0);
 		file.unmap();
+		CHECK_FALSE(file.isMapped());
 		file.unmap();
 		REQUIRE(file.mapAll());
 		REQUIRE(file.open(file.path()));

@@ -71,6 +71,8 @@ namespace
 	static_assert(not Concept::BinaryIOValue<std::string>);
 	static_assert(not Concept::BinaryIOValue<Byte*>);
 	static_assert(not Concept::BinaryIOValue<const std::span<Byte>>);
+	static_assert(not Concept::BinaryIOValue<MappedMemory>);
+	static_assert(not Concept::BinaryIOValue<const MappedMemoryView>);
 
 	static_assert(not AcceptsAnyBinaryValueOperation<Byte*>);
 	static_assert(not AcceptsAnyBinaryValueOperation<const Byte*>);
@@ -79,6 +81,8 @@ namespace
 	static_assert(not AcceptsAnyBinaryValueOperation<std::span<Byte>>);
 	static_assert(not AcceptsAnyBinaryValueOperation<std::string_view>);
 	static_assert(not AcceptsAnyBinaryValueOperation<StringView>);
+	static_assert(not AcceptsAnyBinaryValueOperation<MappedMemory>);
+	static_assert(not AcceptsAnyBinaryValueOperation<MappedMemoryView>);
 
 	static_assert(requires(BinaryFileReader& reader, BinaryFileWriter& writer, Byte (&bytes)[4], std::array<Byte, 4>& block)
 	{

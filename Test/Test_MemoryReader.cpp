@@ -17,6 +17,29 @@ namespace
 	constexpr int64 MaxPosition = std::numeric_limits<int64>::max();
 }
 
+TEST_CASE("MemoryViewReader.byte_span")
+{
+	static_assert(not std::is_constructible_v<MemoryViewReader, Blob&&>);
+	static_assert(not std::is_constructible_v<MemoryViewReader, std::array<Byte, 4>&&>);
+	static_assert(std::is_nothrow_constructible_v<MemoryViewReader, std::span<const Byte>>);
+
+	std::array<Byte, 3> bytes{ Byte{ 1 }, Byte{ 2 }, Byte{ 3 } };
+	MemoryViewReader reader{ std::span{ bytes }.subspan<1>() };
+	CHECK(reader.getPos() == 0);
+	CHECK(reader.size() == 2);
+	bytes[1] = Byte{ 42 };
+	CHECK(reader.read<Byte>() == Byte{ 42 });
+	MemoryViewReader tail{ std::span<const Byte>{ bytes }.last(1) };
+	CHECK(tail.read<Byte>() == Byte{ 3 });
+
+	const MemoryViewReader empty{ std::span<const Byte>{} };
+	CHECK_FALSE(empty.isOpen());
+	CHECK(empty.size() == 0);
+	const MemoryViewReader atEnd{ std::span{ bytes }.last(0) };
+	CHECK(atEnd.isOpen());
+	CHECK(atEnd.size() == 0);
+}
+
 TEMPLATE_TEST_CASE("MemoryReader.empty", "", MemoryReader, MemoryViewReader)
 {
 	TestType reader;
