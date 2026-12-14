@@ -30,35 +30,42 @@ namespace s3d
 
 		PixelShader msdfGlow;
 
+		PixelShader msdfRoundOutline;
+
+		PixelShader msdfRoundOutlineShadow;
+
+		PixelShader msdfSoftShadow;
+
+		PixelShader msdfOuterGlow;
+
 		[[nodiscard]]
-		const PixelShader& getFontShader(const FontMethod method, const TextStyle::Type type) noexcept
+		const PixelShader& getFontShader(const FontMethod method, const TextStyle::Type type) const noexcept
 		{
 			if (method == FontMethod::Bitmap)
 			{
 				return bitmapFont;
 			}
-			else
+
+			switch (type)
 			{
-				if (type == TextStyle::Type::Outline)
-				{
-					return msdfFontOutline;
-				}
-				else if (type == TextStyle::Type::Shadow)
-				{
-					return msdfFontShadow;
-				}
-				else if (type == TextStyle::Type::OutlineShadow)
-				{
-					return msdfFontOutlineShadow;
-				}
-				else if (type == TextStyle::Type::Glow)
-				{
-					return msdfGlow;
-				}
-				else
-				{
-					return msdfFont;
-				}
+			case TextStyle::Type::Outline:
+				return msdfFontOutline;
+			case TextStyle::Type::Shadow:
+				return msdfFontShadow;
+			case TextStyle::Type::OutlineShadow:
+				return msdfFontOutlineShadow;
+			case TextStyle::Type::Glow:
+				return msdfGlow;
+			case TextStyle::Type::RoundOutline:
+				return msdfRoundOutline;
+			case TextStyle::Type::RoundOutlineShadow:
+				return msdfRoundOutlineShadow;
+			case TextStyle::Type::SoftShadow:
+				return msdfSoftShadow;
+			case TextStyle::Type::OuterGlow:
+				return msdfOuterGlow;
+			default:
+				return msdfFont;
 			}
 		}
 	};

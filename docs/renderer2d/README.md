@@ -18,10 +18,13 @@ at compile time.
   [Triangle/Quad GPU joins](gpu-joins.md)
 - **Shaders & patterns**: [Shader optimization plan](proposals/shader-optimization-plan.md) |
   [MSDF font rendering](msdf-font.md) |
+  [TextStyle units and migration](msdf-font.md#textstyle-units-and-migration) |
+  [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
   [Procedural patterns](patterns.md)
 - **Particle effects**: [ParticleSystem2D](particle-system-2d.md) |
   [Six particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md)
 - **Manual galleries**: [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
+  [TextStyle](../../Test/Manual/TextStyle.md) |
   [PatternCollection](../../Test/Manual/PatternCollection.md) |
   [Halftone](../../Test/Manual/Halftone.md) |
   [PatternTransforms](../../Test/Manual/PatternTransforms.md) |

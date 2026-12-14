@@ -124,13 +124,18 @@ namespace s3d
 
 		// フォント用シェーダ
 		{
+			const auto* shaders = SIV3D_ENGINE(EngineShader);
 			m_shader = std::make_unique<FontShader>();
-			m_shader->bitmapFont			= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Texture2D);
-			m_shader->msdfFont				= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF);
-			m_shader->msdfFontOutline		= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_Outline);
-			m_shader->msdfFontShadow		= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_Shadow);
-			m_shader->msdfFontOutlineShadow	= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_OutlineShadow);
-			m_shader->msdfGlow				= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_Glow);
+			m_shader->bitmapFont				= shaders->getPS(EnginePS::Texture2D);
+			m_shader->msdfFont					= shaders->getPS(EnginePS::FontMSDF);
+			m_shader->msdfFontOutline			= shaders->getPS(EnginePS::FontMSDF_Outline);
+			m_shader->msdfFontShadow			= shaders->getPS(EnginePS::FontMSDF_Shadow);
+			m_shader->msdfFontOutlineShadow		= shaders->getPS(EnginePS::FontMSDF_OutlineShadow);
+			m_shader->msdfGlow					= shaders->getPS(EnginePS::FontMSDF_Glow);
+			m_shader->msdfRoundOutline			= shaders->getPS(EnginePS::FontMSDF_RoundOutline);
+			m_shader->msdfRoundOutlineShadow	= shaders->getPS(EnginePS::FontMSDF_RoundOutlineShadow);
+			m_shader->msdfSoftShadow			= shaders->getPS(EnginePS::FontMSDF_SoftShadow);
+			m_shader->msdfOuterGlow				= shaders->getPS(EnginePS::FontMSDF_OuterGlow);
 		}
 	}
 

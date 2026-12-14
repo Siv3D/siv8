@@ -451,7 +451,7 @@ TEST_CASE("SceneHighResolution.standard_drawing_matches_explicit_scale")
 		Circle{ 50, 50, 35 }.draw(ColorF{ 1, 0.3, 0.1, 0.7 });
 		RoundRect{ 110, 20, 100, 60, 12 }.draw(Pattern::Checker{});
 		Bezier3{ Vec2{ 20, 110 }, Vec2{ 120, 70 }, Vec2{ 180, 150 }, Vec2{ 220, 110 } }.draw(3, Palette::White);
-		msdf(U"MSDF").draw(TextStyle::OutlineShadow(0.15, Palette::Green, Vec2{ 2, 3 }, Palette::Black), 20, 160);
+		msdf(U"MSDF").draw(TextStyle::OutlineShadow(3.75, Palette::Green, Vec2{ 3.125, 4.6875 }, Palette::Black), 20, 160);
 		bitmap(U"Bitmap").draw(20, 220);
 		const ScopedCustomShader2D shader{ vs };
 		Rect{ 250, 30, 100, 100 }.draw(Palette::Orange);

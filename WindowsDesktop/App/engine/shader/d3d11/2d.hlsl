@@ -577,6 +577,7 @@ struct MSDFState
 {
 	float2 invTextureSize;
 	float coverageScale;
+	float texelScale;
 };
 
 inline MSDFState MSDF_Init(const float2 uv)
@@ -589,7 +590,9 @@ inline MSDFState MSDF_Init(const float2 uv)
 
 	// Combine atlas dimensions and UV derivatives before taking the reciprocal.
 	const float2 screenPixelRange = ((0.5f * MSDF_PixelRange) / (textureSize * fwidth(uv)));
-	state.coverageScale = max(1.0f, (screenPixelRange.x + screenPixelRange.y));
+	const float range = (screenPixelRange.x + screenPixelRange.y);
+	state.coverageScale = max(1.0f, range);
+	state.texelScale = (range / MSDF_PixelRange);
 
 	return state;
 }
@@ -711,11 +714,82 @@ float4 PS_MSDFFont_OutlineShadow(PSInput input) : SV_TARGET
 	return s3d_applyColorAdd(finalPMA, g_colorAdd);
 }
 
+// MTSDF alpha stores true distance in [-16, +8] texels. RGB preserves the sharp fill.
+inline float MSDF_RoundCoverage(const float4 sampleValue, const float width, const MSDFState state)
+{
+	const float sharp = MSDF_Coverage(MSDF_Median(sampleValue.rgb), MSDF_TextThreshold, state.coverageScale);
+	const float scale = max(1.0f, (24.0f * state.texelScale));
+	const float rounded = MSDF_OutlineCoverage(sampleValue.a, ((16.0f - width) / 24.0f), scale);
+
+	// The two contours may disagree at corners. Approach the sharp contour continuously at zero width.
+	return clamp(rounded, sharp, (sharp + width * state.texelScale));
+}
+
+inline float4 MSDF_RoundColor(PSInput input, const bool withShadow)
+{
+	const MSDFState state = MSDF_Init(input.uv);
+	const float4 colorMulPMA = s3d_premultiplyAlpha(g_patternBackgroundColorMul);
+	const float4 glyph = g_texture0.Sample(g_sampler0, input.uv);
+	const float textAlpha = MSDF_Coverage(MSDF_Median(glyph.rgb), g_sdfParam.x, state.coverageScale);
+	const float outlineAlpha = MSDF_RoundCoverage(glyph, g_sdfParam.y, state);
+	float4 colorPMA = MSDF_OutlinedColor(input.colorPMA, (g_sdfOutlineColorPMA * colorMulPMA), textAlpha, outlineAlpha);
+
+	if (withShadow)
+	{
+		const float2 shadowUV = (input.uv - g_sdfParam.zw * state.invTextureSize);
+		const float shadowAlpha = MSDF_RoundCoverage(g_texture0.Sample(g_sampler0, shadowUV), g_sdfParam.y, state);
+		colorPMA += (g_sdfShadowColorPMA * colorMulPMA * (shadowAlpha * (1.0f - outlineAlpha)));
+	}
+
+	return s3d_applyColorAdd(colorPMA, g_colorAdd);
+}
+
+float4 PS_MSDFFont_RoundOutline(PSInput input) : SV_TARGET
+{
+	return MSDF_RoundColor(input, false);
+}
+
+float4 PS_MSDFFont_RoundOutlineShadow(PSInput input) : SV_TARGET
+{
+	return MSDF_RoundColor(input, true);
+}
+
+float4 PS_MSDFFont_SoftShadow(PSInput input) : SV_TARGET
+{
+	const MSDFState state = MSDF_Init(input.uv);
+	const float textAlpha = MSDF_AlphaAt(input.uv, MSDF_TextThreshold, state);
+	const float2 shadowUV = (input.uv - g_sdfParam.zw * state.invTextureSize);
+	const float4 shadow = g_texture0.Sample(g_sampler0, shadowUV);
+	const float sharp = MSDF_Coverage(MSDF_Median(shadow.rgb), MSDF_TextThreshold, state.coverageScale);
+	const float signedDistance = (24.0f * shadow.a - 16.0f);
+	const float soft = smoothstep(-1.0f, 1.0f, (signedDistance * g_sdfParam.y));
+	const float shadowAlpha = lerp(sharp, soft, saturate(g_sdfParam.x * state.texelScale));
+
+	const float4 shadowColorPMA = (g_sdfShadowColorPMA * s3d_premultiplyAlpha(g_patternBackgroundColorMul));
+	const float4 colorPMA = ((input.colorPMA * textAlpha) + (shadowColorPMA * (shadowAlpha * (1.0f - textAlpha))));
+	return s3d_applyColorAdd(colorPMA, g_colorAdd);
+}
+
+float4 PS_MSDFFont_OuterGlow(PSInput input) : SV_TARGET
+{
+	const MSDFState state = MSDF_Init(input.uv);
+	const float4 glyph = g_texture0.Sample(g_sampler0, input.uv);
+	const float textAlpha = MSDF_Coverage(MSDF_Median(glyph.rgb), MSDF_TextThreshold, state.coverageScale);
+	const float signedDistance = (24.0f * glyph.a - 16.0f);
+	const float falloff = saturate(1.0f + signedDistance * g_sdfParam.y);
+	const float glowAlpha = (falloff * falloff * saturate(g_sdfParam.x * state.texelScale) * (1.0f - textAlpha));
+
+	const float4 glowColorPMA = (g_sdfOutlineColorPMA * s3d_premultiplyAlpha(g_patternBackgroundColorMul));
+	const float4 colorPMA = ((input.colorPMA * textAlpha) + (glowColorPMA * glowAlpha));
+	return s3d_applyColorAdd(colorPMA, g_colorAdd);
+}
+
 float4 PS_MSDFFont_Glow(PSInput input) : SV_TARGET
 {
 	const float glowExponent = g_sdfParam.x;
 
-	const float glowBase = saturate(g_texture0.Sample(g_sampler0, input.uv).a * 2.0);
+	// Keep the original falloff over the outer 8 texels.
+	const float glowBase = saturate(g_texture0.Sample(g_sampler0, input.uv).a * 3.0f - 1.0f);
 	const float glowFactor = pow(abs(glowBase), glowExponent);
 
 	const float4 finalPMA = float4((input.colorPMA.rgb * glowFactor), (input.colorPMA.a * glowFactor));

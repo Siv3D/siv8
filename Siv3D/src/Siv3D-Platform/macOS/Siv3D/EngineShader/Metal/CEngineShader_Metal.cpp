@@ -70,6 +70,10 @@ namespace s3d
 			m_pixelShaders << MSL{ U"PS_MSDFFont_Shadow" };
 			m_pixelShaders << MSL{ U"PS_MSDFFont_OutlineShadow" };
 			m_pixelShaders << MSL{ U"PS_MSDFFont_Glow" };
+			m_pixelShaders << MSL{ U"PS_MSDFFont_RoundOutline" };
+			m_pixelShaders << MSL{ U"PS_MSDFFont_RoundOutlineShadow" };
+			m_pixelShaders << MSL{ U"PS_MSDFFont_SoftShadow" };
+			m_pixelShaders << MSL{ U"PS_MSDFFont_OuterGlow" };
 			m_pixelShaders << MSL{ U"PS_MSDFFont_Print" };
 			m_pixelShaders << MSL{ U"PS_PatternHalftone" };
 			m_pixelShaders << MSL{ U"PS_PatternWave" };

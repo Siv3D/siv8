@@ -41,6 +41,9 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief フォント
+	/// @remark MSDF フォントの `bufferThickness` は、基本サイズで各グリフの周囲に確保する余白です（既定は各辺 2 ピクセル）。
+	/// 太い輪郭や影、外光を描く場合は、外側の輪郭、影の移動量、ぼかしや外光の半径が収まる余白を作成時に指定します。
+	/// 例えば基本サイズ 60、外側の輪郭 4%、下向きの影 5% なら、`Font{ FontMethod::MSDF, 60, 8 }` が目安です。
 	class Font : public AssetHandle<Font>
 	{
 	public:
@@ -73,7 +76,7 @@ namespace s3d
 		/// @brief フォントを作成します。
 		/// @param fontMethod フォントのレンダリング方式
 		/// @param baseSize 基本サイズ
-		/// @param bufferThickness MSDF バッファの大きさ（ピクセル）。オフセットの大きいシャドウや広い輪郭が必要な場合は大きくする
+		/// @param bufferThickness 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		/// @param typeface 標準同梱フォントの種類
 		/// @param options フォントのオプション
 		[[nodiscard]]
@@ -97,7 +100,7 @@ namespace s3d
 		/// @brief フォントを作成します。
 		/// @param fontMethod フォントのレンダリング方式
 		/// @param baseSize 基本サイズ
-		/// @param bufferThickness SDF バッファの大きさ（ピクセル）。オフセットの大きいシャドウや広い輪郭が必要な場合は大きくする
+		/// @param bufferThickness 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		/// @param path フォントファイルのパス
 		/// @param options フォントのオプション
 		[[nodiscard]]
@@ -121,7 +124,7 @@ namespace s3d
 		/// @brief フォントを作成します。
 		/// @param fontMethod フォントのレンダリング方式
 		/// @param baseSize 基本サイズ
-		/// @param bufferThickness SDF バッファの大きさ（ピクセル）。オフセットの大きいシャドウや広い輪郭が必要な場合は大きくする
+		/// @param bufferThickness 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		/// @param reader Reader オブジェクト
 		/// @param options フォントのオプション
 		[[nodiscard]]
@@ -150,7 +153,7 @@ namespace s3d
 		/// @tparam Reader Reader オブジェクトの型
 		/// @param fontMethod フォントのレンダリング方式
 		/// @param baseSize 基本サイズ
-		/// @param bufferThickness SDF バッファの大きさ（ピクセル）。オフセットの大きいシャドウや広い輪郭が必要な場合は大きくする
+		/// @param bufferThickness 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		/// @param reader Reader オブジェクト
 		/// @param options フォントのオプション
 		template <ReaderObject Reader>
@@ -377,8 +380,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief SDF バッファの大きさ（ピクセル）を返します。
-		/// @return SDF バッファの大きさ（ピクセル）
+		/// @brief グリフの余白の設定を返します。
+		/// @return 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		[[nodiscard]]
 		int32 getBufferThickness() const;
 
@@ -388,9 +391,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief SDF バッファの大きさ（ピクセル）を設定します。
-		/// @param thickness SDF バッファの大きさ（ピクセル）
+		/// @brief グリフの余白を設定します。
+		/// @param thickness 基本サイズでグリフの各辺に確保する余白（ピクセル）。負の値は 0 として扱います。
 		/// @return *this
+		/// @remark すでにキャッシュされたグリフの余白は変わりません。
 		const Font& setBufferThickness(int32 thickness) const;
 
 		////////////////////////////////////////////////////////////////
@@ -770,6 +774,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief フォントの内部でキャッシュされているテクスチャを返します。
+		/// @remark MSDF フォントの距離の読み方は `MSDFGlyph` を参照してください。
 		/// @return フォントの内部でキャッシュされているテクスチャ
 		[[nodiscard]]
 		const Texture& getTexture() const;

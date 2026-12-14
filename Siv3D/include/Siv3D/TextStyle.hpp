@@ -14,26 +14,38 @@
 # include "PointVector.hpp"
 # include "ColorHSV.hpp"
 # include "ReadingDirection.hpp"
+# include "Utility.hpp"
 
 namespace s3d
 {
 	/// @brief テキストのスタイル
-	/// @remark MSDF の `Outline` と `OutlineShadow` は、太さ 0 で輪郭が消えます。
-	/// @remark 外側の輪郭の太さには上限があります。基本サイズで等倍描画する場合は最大約 7.5 ピクセルで、縮小すると上限も小さくなります。
-	/// @remark 輪郭や影が切れる場合は、フォント作成時に `bufferThickness` で十分な余白を確保してください。
+	/// @remark MSDF フォントの輪郭の太さ、影の移動量、ぼかしと外光の半径は、描画するフォントサイズに対する百分率 (%) で指定します。
+	/// 例えば `TextStyle::Outline(0, 4)` の外幅は、サイズ 50 で 2、サイズ 100 で 4 になります。太さ 0 で輪郭が消えます。
+	/// @remark 太い輪郭や影、外光には、フォント作成時に `bufferThickness` で余白を確保してください。
+	/// 基本サイズで等倍描画するときの外幅の目安は、通常の輪郭で最大約 7.5 ピクセル、丸い輪郭で最大約 15.5 ピクセルです。
+	/// 丸い輪郭では字形の塗りと内縁を保ち、外縁の角を丸くします。
 	struct TextStyle
 	{
+		/// @brief 字形の内側に描く輪郭の太さ (%)
 		float innerThickness = 0.0f;
 
+		/// @brief 字形の外側に描く輪郭の太さ (%)
 		float outerThickness = 0.0f;
 
+		/// @brief 影の移動量 (%)。右と下が正の方向です。
 		Float2 shadowOffset{ 0.0f, 0.0f };
 
+		/// @brief 輪郭または外光の色（乗算済みアルファ）
 		Float4 outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
 
+		/// @brief 影の色（乗算済みアルファ）
 		Float4 shadowColor{ 0.0f, 0.0f, 0.0f, 0.5f };
 
+		/// @brief グローの強さ
 		float glow = 0.0f;
+
+		/// @brief SoftShadow のぼかし半径または OuterGlow の外光の半径 (%)
+		float radius = 0.0f;
 
 		enum class Type : uint8
 		{
@@ -44,6 +56,10 @@ namespace s3d
 			Glow,
 			CustomTextFontShader,
 			CustomColorFontShader,
+			RoundOutline,
+			RoundOutlineShadow,
+			SoftShadow,
+			OuterGlow,
 		} type = Type::Default;
 
 		double lineSpacing = 1.0;
@@ -68,71 +84,139 @@ namespace s3d
 		[[nodiscard]]
 		static constexpr TextStyle CustomColorFontShader() noexcept;
 
-		/// @brief 輪郭付きのスタイルを返します。
-		/// @param p 輪郭の太さを示すパラメータ
+		/// @brief 輪郭の太さを字形の内外に等分します。
+		/// @param thickness 輪郭の合計の太さ (%)。例えば 4 なら内側と外側に 2% ずつ描きます。
 		/// @param color 輪郭の色
 		/// @return 輪郭付きのスタイル
 		[[nodiscard]]
-		static constexpr TextStyle Outline(double p, const ColorF& color = Palette::Black) noexcept;
+		static constexpr TextStyle Outline(double thickness, const ColorF& color = Palette::Black) noexcept;
 
-		/// @brief 輪郭付きのスタイルを返します。
-		/// @param inner 内側の輪郭の太さを示すパラメータ
-		/// @param outer 外側の輪郭の太さを示すパラメータ
+		/// @brief 輪郭の太さを字形の内外に分けて指定します。
+		/// @param inner 内側の太さ (%)。0 で文字の塗りを保ちます。
+		/// @param outer 外側の太さ (%)
 		/// @param color 輪郭の色
 		/// @return 輪郭付きのスタイル
 		[[nodiscard]]
 		static constexpr TextStyle Outline(double inner, double outer, const ColorF& color = Palette::Black) noexcept;
 
-		/// @brief シャドウ付きのスタイルを返します。
-		/// @param offset シャドウのオフセットを示すパラメータ
-		/// @param color シャドウの色
-		/// @return シャドウ付きのスタイル
+		/// @brief 外縁の角を丸くし、輪郭の太さを字形の内外に等分します。
+		/// @param thickness 輪郭の合計の太さ (%)
+		/// @param color 輪郭の色
+		/// @return 丸い輪郭付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle RoundOutline(double thickness, const ColorF& color = Palette::Black) noexcept;
+
+		/// @brief 外縁の角を丸くし、輪郭の太さを内外に分けて指定します。
+		/// @param inner 内側の太さ (%)。0 で文字の塗りを保ちます。
+		/// @param outer 外側の太さ (%)
+		/// @param color 輪郭の色
+		/// @return 丸い輪郭付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle RoundOutline(double inner, double outer, const ColorF& color = Palette::Black) noexcept;
+
+		/// @brief 文字に影を付けます。
+		/// @param offset 影の移動量 (%)。例えば `{ 0, 5 }` なら文字サイズの 5% だけ下にずらします。
+		/// @param color 影の色
+		/// @return 影付きのスタイル
 		[[nodiscard]]
 		static constexpr TextStyle Shadow(const Vec2& offset, const ColorF& color = Palette::Black) noexcept;
 
-		/// @brief 輪郭とシャドウ付きのスタイルを返します。
-		/// @param p 輪郭の太さを示すパラメータ
-		/// @param outlineColor 輪郭の色
-		/// @param offset シャドウのオフセットを示すパラメータ
-		/// @param shadowColor シャドウの色
-		/// @return 輪郭とシャドウ付きのスタイル
+		/// @brief 字形の境界からの距離に応じて濃さが変わる柔らかい影を付けます。
+		/// @param offset 影の移動量 (%)
+		/// @param radius ぼかし半径 (%)。0 で Shadow と同じ影になります。基本サイズで最大 8 ピクセルです。
+		/// @param color 影の色
+		/// @return 柔らかい影付きのスタイル
 		[[nodiscard]]
-		static constexpr TextStyle OutlineShadow(double p, const ColorF& outlineColor, const Vec2& offset, const ColorF& shadowColor) noexcept;
+		static constexpr TextStyle SoftShadow(const Vec2& offset, double radius, const ColorF& color = Palette::Black) noexcept;
 
-		/// @brief 輪郭とシャドウ付きのスタイルを返します。
-		/// @param inner 内側の輪郭の太さを示すパラメータ
-		/// @param outer 外側の輪郭の太さを示すパラメータ
+		/// @brief 輪郭の太さを内外に等分し、輪郭を含む文字に影を付けます。
+		/// @param thickness 輪郭の合計の太さ (%)
 		/// @param outlineColor 輪郭の色
-		/// @param offset シャドウのオフセットを示すパラメータ
-		/// @param shadowColor シャドウの色
-		/// @return 輪郭とシャドウ付きのスタイル
+		/// @param offset 影の移動量 (%)
+		/// @param shadowColor 影の色
+		/// @return 輪郭と影付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle OutlineShadow(double thickness, const ColorF& outlineColor, const Vec2& offset, const ColorF& shadowColor) noexcept;
+
+		/// @brief 輪郭の太さを内外に分けて指定し、輪郭を含む文字に影を付けます。
+		/// @param inner 内側の太さ (%)
+		/// @param outer 外側の太さ (%)
+		/// @param outlineColor 輪郭の色
+		/// @param offset 影の移動量 (%)
+		/// @param shadowColor 影の色
+		/// @return 輪郭と影付きのスタイル
 		[[nodiscard]]
 		static constexpr TextStyle OutlineShadow(double inner, double outer, const ColorF& outlineColor, const Vec2& offset, const ColorF& shadowColor) noexcept;
-		
-		/// @brief 輪郭とシャドウ付きのスタイルを返します。
-		/// @param p 輪郭の太さを示すパラメータ
-		/// @param offset シャドウのオフセットを示すパラメータ
-		/// @param outlineColor 輪郭の色
-		/// @param shadowColor シャドウの色
-		/// @return 輪郭とシャドウ付きのスタイル
-		[[nodiscard]]
-		static constexpr TextStyle OutlineShadow(double p, const Vec2& offset, const ColorF& outlineColor = Palette::Black, const ColorF& shadowColor = Palette::Black) noexcept;
 
-		/// @brief 輪郭とシャドウ付きのスタイルを返します。
-		/// @param inner 内側の輪郭の太さを示すパラメータ
-		///	@param outer 外側の輪郭の太さを示すパラメータ
-		/// @param offset シャドウのオフセットを示すパラメータ
+		/// @brief 輪郭の太さを内外に等分し、輪郭を含む文字に影を付けます。
+		/// @param thickness 輪郭の合計の太さ (%)
+		/// @param offset 影の移動量 (%)
 		/// @param outlineColor 輪郭の色
-		/// @param shadowColor シャドウの色
-		/// @return 輪郭とシャドウ付きのスタイル
+		/// @param shadowColor 影の色
+		/// @return 輪郭と影付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle OutlineShadow(double thickness, const Vec2& offset, const ColorF& outlineColor = Palette::Black, const ColorF& shadowColor = Palette::Black) noexcept;
+
+		/// @brief 輪郭の太さを内外に分けて指定し、輪郭を含む文字に影を付けます。
+		/// @param inner 内側の太さ (%)
+		/// @param outer 外側の太さ (%)
+		/// @param offset 影の移動量 (%)
+		/// @param outlineColor 輪郭の色
+		/// @param shadowColor 影の色
+		/// @return 輪郭と影付きのスタイル
 		[[nodiscard]]
 		static constexpr TextStyle OutlineShadow(double inner, double outer, const Vec2& offset, const ColorF& outlineColor = Palette::Black, const ColorF& shadowColor = Palette::Black) noexcept;
 
-		/// @brief グロー付きのスタイルを返します。
-		/// @param p グローの大きさを示すパラメータ
+		/// @brief 輪郭の太さを内外に等分し、丸い輪郭を含む文字に影を付けます。
+		/// @param thickness 輪郭の合計の太さ (%)
+		/// @param outlineColor 輪郭の色
+		/// @param offset 影の移動量 (%)
+		/// @param shadowColor 影の色
+		/// @return 丸い輪郭と影付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle RoundOutlineShadow(double thickness, const ColorF& outlineColor, const Vec2& offset, const ColorF& shadowColor) noexcept;
+
+		/// @brief 輪郭の太さを内外に分けて指定し、丸い輪郭を含む文字に影を付けます。
+		/// @param inner 内側の太さ (%)
+		/// @param outer 外側の太さ (%)
+		/// @param outlineColor 輪郭の色
+		/// @param offset 影の移動量 (%)
+		/// @param shadowColor 影の色
+		/// @return 丸い輪郭と影付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle RoundOutlineShadow(double inner, double outer, const ColorF& outlineColor, const Vec2& offset, const ColorF& shadowColor) noexcept;
+
+		/// @brief 輪郭の太さを内外に等分し、丸い輪郭を含む文字に影を付けます。
+		/// @param thickness 輪郭の合計の太さ (%)
+		/// @param offset 影の移動量 (%)
+		/// @param outlineColor 輪郭の色
+		/// @param shadowColor 影の色
+		/// @return 丸い輪郭と影付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle RoundOutlineShadow(double thickness, const Vec2& offset, const ColorF& outlineColor = Palette::Black, const ColorF& shadowColor = Palette::Black) noexcept;
+
+		/// @brief 輪郭の太さを内外に分けて指定し、丸い輪郭を含む文字に影を付けます。
+		/// @param inner 内側の太さ (%)
+		/// @param outer 外側の太さ (%)
+		/// @param offset 影の移動量 (%)
+		/// @param outlineColor 輪郭の色
+		/// @param shadowColor 影の色
+		/// @return 丸い輪郭と影付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle RoundOutlineShadow(double inner, double outer, const Vec2& offset, const ColorF& outlineColor = Palette::Black, const ColorF& shadowColor = Palette::Black) noexcept;
+
+		/// @brief 文字全体を描画色で発光させます。
+		/// @param p グローの強さ。0 でデフォルトのスタイルになります。
 		/// @return グロー付きのスタイル
 		[[nodiscard]]
 		static constexpr TextStyle Glow(double p) noexcept;
+
+		/// @brief 文字の塗りを保ち、字形の外側を指定色で発光させます。
+		/// @param radius 外光の半径 (%)。0 で外光が消えます。基本サイズで最大 16 ピクセルです。
+		/// @param color 外光の色
+		/// @return 外光付きのスタイル
+		[[nodiscard]]
+		static constexpr TextStyle OuterGlow(double radius, const ColorF& color = Palette::White) noexcept;
 	};
 }
 

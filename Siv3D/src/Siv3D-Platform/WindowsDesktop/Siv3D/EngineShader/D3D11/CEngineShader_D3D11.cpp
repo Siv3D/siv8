@@ -160,6 +160,26 @@ namespace s3d
 			throw InternalEngineError{ "Failed to compile a engine shader" };
 		}
 
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_round_outline.ps", ShaderStage::Pixel, U"PS_MSDFFont_RoundOutline"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_MSDFFont_RoundOutline" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_round_outline_shadow.ps", ShaderStage::Pixel, U"PS_MSDFFont_RoundOutlineShadow"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_MSDFFont_RoundOutlineShadow" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_soft_shadow.ps", ShaderStage::Pixel, U"PS_MSDFFont_SoftShadow"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_MSDFFont_SoftShadow" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_outer_glow.ps", ShaderStage::Pixel, U"PS_MSDFFont_OuterGlow"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_MSDFFont_OuterGlow" };
+		}
+
 		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_print.ps", ShaderStage::Pixel, U"PS_MSDFFont_Print"))
 		{
 			throw InternalEngineError{ "Failed to compile a engine shader" };
@@ -290,6 +310,10 @@ namespace s3d
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_shadow.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_outline_shadow.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_glow.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_round_outline.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_round_outline_shadow.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_soft_shadow.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_outer_glow.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_print.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_halftone.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_wave.ps" };
