@@ -234,6 +234,27 @@ TEST_CASE("Pattern.dashed_grid_packing")
 	}
 }
 
+TEST_CASE("Pattern.burst_packing")
+{
+	const Pattern::Burst p{
+		.primary = ColorF{ 0.2, 0.4, 0.6, 0.8 }, .background = ColorF{ 0.9, 0.7, 0.5, 0.3 },
+		.rayCount = 7, .rayRatio = 0.375, .center = { -37, 23 }, .angle = -31_deg };
+	static_assert(noexcept(static_cast<PatternParameters>(p)));
+	const PatternParameters packed = p;
+	CHECK(packed.type == PatternType::Burst);
+	CHECK(packed.primaryColor == p.primary.toFloat4());
+	CHECK(packed.backgroundColor == p.background.toFloat4());
+	CHECK(packed.param0 == Catch::Approx(p.rayCount / Math::TwoPi));
+	CHECK(packed.param1 == 0.375f);
+	CHECK(packed.extraParams == Float4{ 0, 0, 0, 0 });
+	for (const Vec2 v : { Vec2{ 0, 0 }, Vec2{ 0, -24 }, Vec2{ 19, 8 } })
+	{
+		const Float2 uv = packed.uvTransform.transformPoint(p.center + v.rotated(p.angle));
+		CHECK(uv.x == Catch::Approx(v.x).margin(0.00001));
+		CHECK(uv.y == Catch::Approx(v.y).margin(0.00001));
+	}
+}
+
 TEST_CASE("Pattern.weave_packing")
 {
 	const Pattern::Weave defaults;
@@ -387,6 +408,9 @@ namespace
 		case PatternType::Ripple:
 			return Pattern::Ripple{ .primary = primary, .background = background,
 				.pitch = 24, .thickness = 8, .center = { 36, 32 }, .radiusOffset = 3 };
+		case PatternType::Burst:
+			return Pattern::Burst{ .primary = primary, .background = background,
+				.rayCount = 7, .rayRatio = 0.4, .center = { 36, 32 }, .angle = 17_deg };
 		case PatternType::Weave:
 			return Pattern::Weave{ .primary = primary, .background = background,
 				.pitch = 24, .thickness = 10, .gap = 3, .angle = 17_deg, .origin = offset };
@@ -663,6 +687,49 @@ TEST_CASE("Pattern.dashed_grid_rendering")
 	}
 	// Changing only the dash count must split the batch and restore the old count.
 	CheckBandState(grids[0], grids[1]);
+}
+
+TEST_CASE("Pattern.burst_rendering")
+{
+	const auto frame = CapturePatternDraw([&]
+	{
+		const Pattern::Burst cross{ .rayCount = 4, .rayRatio = 0.25, .center = { 81, 80 } };
+		RectF{ 16, 16, 64, 128 }.draw(cross);
+		RectF{ 80, 16, 64, 128 }.draw(cross);
+		RectF{ 160, 16, 128, 128 }.draw(Pattern::Burst{
+			.rayCount = 3, .rayRatio = 0.25, .center = { 224.5, 80.5 } });
+		RectF{ 304, 16, 128, 128 }.draw(Pattern::Burst{
+			.rayCount = 1, .rayRatio = 0.25, .center = { 288.5, 80.5 }, .angle = 90_deg });
+		RectF{ 16, 160, 128, 128 }.draw(Pattern::Burst{
+			.rayCount = 64, .rayRatio = 0.375, .center = { 80.5, 224.5 } });
+		RectF{ 160, 160, 128, 128 }.draw(Pattern::Burst{
+			.background = Palette::Red, .rayRatio = 0, .center = { 224.5, 224.5 } });
+		RectF{ 304, 160, 128, 128 }.draw(Pattern::Burst{
+			.background = Palette::Red, .rayRatio = 1, .center = { 368.5, 224.5 } });
+	});
+	CHECK(frame.metrics.drawCalls == 6);
+	const Image& image = frame.image;
+	// Adjacent fragments straddle the atan2 seam inside the downward ray.
+	CHECK(image[128][80] == Palette::White);
+	CHECK(image[128][81] == Palette::White);
+	// Three rays point up, lower right and lower left. The exact center uses the mean.
+	CHECK(image[24][224] == Palette::White);
+	CHECK(image[108][272] == Palette::White);
+	CHECK(image[108][176] == Palette::White);
+	CHECK(image[128][224] == Palette::Black);
+	CHECK(Abs(int32(image[80][224].r) - 64) <= 1);
+	// A clockwise quarter turn aims the single ray right from outside the rectangle.
+	CHECK(image[80][320] == Palette::White);
+	CHECK(image[40][320] == Palette::Black);
+	CHECK(Abs(int32(image[128][336].r) - 128) <= 1); // On the 45-degree edge.
+	// At radius 4 a pixel spans several periods. At radius 48 the ray is resolved.
+	CHECK(Abs(int32(image[224][84].r) - 96) <= 1);
+	CHECK(image[224][128] == Palette::White);
+	for (const Point offset : { Point{ 0, 0 }, Point{ 0, -48 }, Point{ 10, -48 } })
+	{
+		CHECK(image[Point{ 224, 224 } + offset] == Palette::Red);
+		CHECK(image[Point{ 368, 224 } + offset] == Palette::White);
+	}
 }
 
 TEST_CASE("Pattern.checker_and_polka_dot_filtering")
@@ -1495,7 +1562,8 @@ TEST_CASE("Pattern.drawing_coordinates")
 		Mat3x2::Rotate(31_deg).scaled(2).translated(240, 110),
 	};
 	for (const PatternType type : { PatternType::PolkaDot, PatternType::Stripe,
-		PatternType::Grid, PatternType::Checker, PatternType::Triangle, PatternType::HexGrid, PatternType::DashedGrid })
+		PatternType::Grid, PatternType::Checker, PatternType::Triangle, PatternType::HexGrid,
+		PatternType::DashedGrid, PatternType::Burst })
 	{
 		INFO(static_cast<int32>(type));
 		const auto pattern = MakeTestPattern(type);
@@ -1614,7 +1682,12 @@ TEST_CASE("Pattern.color_composition")
 	constexpr std::array types{
 		PatternType::PolkaDot, PatternType::Stripe, PatternType::Grid, PatternType::Checker,
 		PatternType::Triangle, PatternType::HexGrid, PatternType::Halftone, PatternType::Wave,
-		PatternType::Ripple, PatternType::Weave, PatternType::Truchet, PatternType::DashedGrid };
+		PatternType::Ripple, PatternType::Weave, PatternType::Truchet, PatternType::DashedGrid, PatternType::Burst };
+	static_assert(types.size() <= 16);
+	const auto origin = [](const size_t i)
+	{
+		return Point{ 30 + 120 * static_cast<int32>(i % 4), 32 + 80 * static_cast<int32>(i / 4) };
+	};
 	struct ColorCase
 	{
 		Float4 mul;
@@ -1646,7 +1719,7 @@ TEST_CASE("Pattern.color_composition")
 			Rect{ 20, 30, 480, 320 }.draw(canvas);
 			for (size_t i = 0; i < types.size(); ++i)
 			{
-				const Transformer2D transform{ Mat3x2::Translate(30 + (i % 4) * 120, 40 + (i / 4) * 112) };
+				const Transformer2D transform{ Mat3x2::Translate(origin(i)) };
 				auto pattern = MakeTestPattern(types[i]);
 				pattern.primaryColor = { 0.75f, 0.25f, 0.5f, colors.primaryAlpha };
 				pattern.backgroundColor = { 0.125f, 0.625f, 0.875f, colors.backgroundAlpha };
@@ -1666,14 +1739,14 @@ TEST_CASE("Pattern.color_composition")
 		for (size_t i = 0; i < types.size(); ++i)
 		{
 			INFO("pattern = " << static_cast<int32>(types[i]));
+			const Point topLeft = origin(i);
 			int32 differences = 0;
 			int32 transparentDifferences = 0;
 			for (int32 y = 0; y < 76; ++y)
 			{
 				for (int32 x = 0; x < 88; ++x)
 				{
-					const Point p{ static_cast<int32>(30 + (i % 4) * 120) + x,
-						static_cast<int32>(40 + (i / 4) * 112) + y };
+					const Point p = (topLeft + Point{ x, y });
 					const Color a = actual.image[p], b = reference.image[p];
 					// Equivalent CPU/GPU arithmetic may differ by one RGBA8 unit.
 					differences += (Abs(int32(a.r) - int32(b.r)) > 1

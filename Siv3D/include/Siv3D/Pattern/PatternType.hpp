@@ -39,5 +39,7 @@ namespace s3d
 		Truchet,
 
 		DashedGrid,
+
+		Burst,
 	};
 }

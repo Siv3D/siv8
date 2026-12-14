@@ -55,6 +55,7 @@ default to `0`, and command managers compare/restore all four `Float4`s.
 | `Halftone` | `param0,1 = 2 * {min,max}Radius / P`; `extra.xyz = (gx, gy, bias)` | Linear radius field in lattice space (`extra.w = 0`) |
 | `Wave` | `param0 = thickness / P`; `param1 = amp / P`; `extra.x = 2*pi*amp / wavelength` | Sine wave + slope-width factor (`extra.yzw = 0`) |
 | `Ripple` | `param0 = thickness / P`; `param1 = radiusOffset / P` | Concentric bands (`extra = 0`) |
+| `Burst` | `param0 = rayCount / (2*pi)`, `param1 = rayRatio` | Equal angular periods around `center` |
 | `Weave` | `param0 = thickness / P`; `param1 = (thickness + 2*gap) / P` | Band width & gap clearance (`extra = 0`) |
 | `Truchet` | `param0 = thickness / P`; `extra.xy = {lo16, hi16}(seed)`; `extra.z = layout` | Connected quarter-arcs (`Random=0, Uniform=1, Alternating=2`) |
 
@@ -69,7 +70,7 @@ so `mix(A(P), A(B), t) == A(mix(P, B, t))`).
 
 ## Coverage and filtering
 
-`Stripe`, `Grid`, `DashedGrid`, `Wave`, `Weave`, `Ripple`, and `Truchet` share a one-dimensional
+`Stripe`, `Grid`, `DashedGrid`, `Wave`, `Weave`, `Ripple`, `Burst`, and `Truchet` share a one-dimensional
 box filter for periodic bands. In units of one period, let `w` be the band width,
 `d` twice the distance to the nearest centerline, and `f` the pixel footprint.
 For `0 < f <= 1` the overlap fraction is a linear ramp centered at `d = w`.
@@ -124,6 +125,20 @@ Concentric bands around `center` (`uv = (pos - center) / pitch`). Phase is
 filled disk at `r = 0`. Differentiating `length(uv)` at the origin can produce
 `0` across a symmetric `2x2` pixel quad, so edge filtering uses continuous
 `length(fwidth(uv))` instead.
+
+### Burst
+
+With `q = Rotate(-angle) * (pos - center)`, the ray phase is
+`atan2(q.x, -q.y) * rayCount / (2*pi)`. The first ray points up at zero angle
+and rotates clockwise. An integer ray count keeps the phase periodic across
+the angle wrap, even when the center lies outside the shape.
+
+Differentiating the wrapped angle would blur a seam. Take the screen
+derivatives of continuous `q` before branching and project them onto
+`t = (-q.y, q.x)`. The first-order footprint in periods is
+`span / dot(q, q)`, where `span = param0 * (abs(dot(t, ddx(q))) + abs(dot(t, ddy(q))))`.
+Use the mean `rayRatio` when `span >= dot(q, q)`. This also handles the exact
+center without dividing by zero or evaluating `atan2(0, 0)`.
 
 ### DashedGrid
 

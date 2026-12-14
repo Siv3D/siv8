@@ -356,6 +356,27 @@ float4 PS_PatternRipple(PSInput input) : SV_TARGET
 	return s3d_applyColorAdd(lerp(background, primary, coverage), g_colorAdd);
 }
 
+float4 PS_PatternBurst(PSInput input) : SV_TARGET
+{
+	const float cycles = g_patternUVTransform[1].z; // rayCount / (2 * pi)
+	const float ratio = g_patternUVTransform[1].w;
+	const float2 q = Pattern_UVTransform(input.uv);
+	// Differentiate the direction analytically, across the atan2 seam as well.
+	const float2 tangent = float2(-q.y, q.x);
+	const float span = cycles * (abs(dot(tangent, ddx(q))) + abs(dot(tangent, ddy(q))));
+	const float radiusSq = dot(q, q);
+	// Use the mean at the center and where the footprint spans a full period.
+	float coverage = ratio;
+	if (span < radiusSq)
+	{
+		const float phase = atan2(q.x, -q.y) * cycles;
+		const float value = abs(2.0f * frac(phase + 0.5f) - 1.0f);
+		coverage = Pattern_BandCoverage(ratio, value, span / radiusSq);
+	}
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
 float4 PS_PatternWeave(PSInput input) : SV_TARGET
 {
 	const float normalizedBandWidth = g_patternUVTransform[1].z; // thickness / pitch

@@ -4266,6 +4266,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\DashedGrid.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Burst.hpp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\PatternType.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
@@ -4282,6 +4285,9 @@
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\DashedGrid.ipp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Burst.ipp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Ripple.ipp">

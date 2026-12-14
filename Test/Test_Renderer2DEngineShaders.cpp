@@ -52,6 +52,7 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::psPatternWeave, EnginePS::PatternWeave },
 		{ &Renderer2DEngineShaders::psPatternTruchet, EnginePS::PatternTruchet },
 		{ &Renderer2DEngineShaders::psPatternDashedGrid, EnginePS::PatternDashedGrid },
+		{ &Renderer2DEngineShaders::psPatternBurst, EnginePS::PatternBurst },
 	};
 	for (const auto& [member, type] : pixelShaders)
 	{
@@ -80,6 +81,7 @@ TEST_CASE("Renderer2D.pattern_shader_selection")
 		{ PatternType::Weave, &Renderer2DEngineShaders::psPatternWeave },
 		{ PatternType::Truchet, &Renderer2DEngineShaders::psPatternTruchet },
 		{ PatternType::DashedGrid, &Renderer2DEngineShaders::psPatternDashedGrid },
+		{ PatternType::Burst, &Renderer2DEngineShaders::psPatternBurst },
 	};
 	uint32 id = 1;
 	for (const auto& [pattern, member] : patterns)

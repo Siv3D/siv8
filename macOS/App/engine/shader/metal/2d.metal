@@ -388,6 +388,30 @@ float4 PS_PatternRipple(PSInput input [[stage_in]],
 }
 
 fragment
+float4 PS_PatternBurst(PSInput input [[stage_in]],
+						constant PSConstants2D* c0 [[buffer(0)]],
+						constant PSEffectConstants2D* c1 [[buffer(1)]])
+{
+	const float cycles = c1->g_patternUVTransform[1].z; // rayCount / (2 * pi)
+	const float ratio = c1->g_patternUVTransform[1].w;
+	const float2 q = Pattern_UVTransform(input.uv, c1->g_patternUVTransform);
+	// Differentiate the direction analytically, across the atan2 seam as well.
+	const float2 tangent = float2(-q.y, q.x);
+	const float span = cycles * (abs(dot(tangent, dfdx(q))) + abs(dot(tangent, dfdy(q))));
+	const float radiusSq = dot(q, q);
+	// Use the mean at the center and where the footprint spans a full period.
+	float coverage = ratio;
+	if (span < radiusSq)
+	{
+		const float phase = atan2(q.x, -q.y) * cycles;
+		const float value = abs(2.0f * fract(phase + 0.5f) - 1.0f);
+		coverage = Pattern_BandCoverage(ratio, value, span / radiusSq);
+	}
+	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
+	return s3d_applyColorAdd(mix(background, input.colorPMA, coverage), c0->g_colorAdd);
+}
+
+fragment
 float4 PS_PatternWeave(PSInput input [[stage_in]],
 						constant PSConstants2D* c0 [[buffer(0)]],
 						constant PSEffectConstants2D* c1 [[buffer(1)]])

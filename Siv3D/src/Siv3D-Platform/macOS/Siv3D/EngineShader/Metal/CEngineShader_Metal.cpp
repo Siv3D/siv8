@@ -77,6 +77,7 @@ namespace s3d
 			m_pixelShaders << MSL{ U"PS_PatternWeave" };
 			m_pixelShaders << MSL{ U"PS_PatternTruchet" };
 			m_pixelShaders << MSL{ U"PS_PatternDashedGrid" };
+			m_pixelShaders << MSL{ U"PS_PatternBurst" };
 			m_pixelShaders << MSL{ U"PS_FittedRoundDot" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResample" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResampleRegion" };
