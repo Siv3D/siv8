@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import os
@@ -83,7 +84,7 @@ def compiler_command(host):
         compiler = shutil.which("cl.exe")
         if not compiler or os.environ.get("VSCMD_ARG_TGT_ARCH", "").lower() != "x64":
             raise ValueError("Run in the VS 2026 x64 Native Tools Command Prompt or x64 Developer PowerShell.")
-        return [compiler, "/nologo", "/Zs", "/TP", "/std:c++latest", "/permissive-",
+        return [compiler, "/nologo", "/TP", "/std:c++latest", "/permissive-",
                 "/EHsc", "/utf-8", "/Zc:__cplusplus", "/MT", "/DNDEBUG", "/D_WINDOWS",
                 "/DUNICODE", "/D_UNICODE", "/D_ENABLE_EXTENDED_ALIGNED_STORAGE",
                 "/D_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING",
@@ -98,11 +99,46 @@ def compiler_command(host):
             "-I", str(INCLUDE), "-I", str(INCLUDE / "ThirdParty")]
 
 
+def msvc_environment():
+    # Implicit /FI, /P, etc. would affect both PCH creation and syntax checks.
+    return {k: v for k, v in os.environ.items() if k.upper() not in ("CL", "_CL_")}
+
+
+def msvc_include_dirs():
+    return [Path(p.strip('"')).absolute() for p in os.environ.get("INCLUDE", "").split(";") if p]
+
+
+def shadowing_directories(programs):
+    # Markdown's extra /I precedes INCLUDE. A local "vector" or "sys" could
+    # change what Siv3D.hpp itself sees. Keep those programs on the plain path.
+    parents = {p.path.parent for p in programs if p.line and PREFIX.match(p.source)}
+    if not parents:
+        return set()
+    try:
+        system = {name.casefold() for path in msvc_include_dirs() if path.is_dir()
+                  for name in os.listdir(path)}
+        return {p for p in parents if any(name.casefold() in system for name in os.listdir(p))}
+    except OSError:
+        # Reading a source file need not grant permission to list its directory.
+        return parents
+
+
 def cache_key(command, include):
-    # Clang's ordinary timestamp checks can miss same-size edits in the same second.
-    compiler = Path(command[0]).stat()
-    identity = (command, platform.machine(), compiler.st_mtime_ns, compiler.st_size,
-                os.environ.get("CPATH"), os.environ.get("CPLUS_INCLUDE_PATH"))
+    def stamp(path):
+        info = path.stat()
+        return info.st_mtime_ns, info.st_size
+
+    compiler = Path(command[0])
+    identity = (command, platform.machine(), *stamp(compiler))
+    if sys.platform == "win32":
+        frontend = compiler.with_name("c1xx.dll")
+        tools = ("VCToolsInstallDir", "VCToolsVersion", "WindowsSdkDir", "WindowsSDKVersion",
+                 "UniversalCRTSdkDir", "UCRTVersion", "VSCMD_ARG_HOST_ARCH", "VSCMD_ARG_TGT_ARCH")
+        identity += (stamp(frontend) if frontend.exists() else None, msvc_include_dirs(),
+                     tuple(os.environ.get(k) for k in tools))
+    else:
+        identity += (os.environ.get("CPATH"), os.environ.get("CPLUS_INCLUDE_PATH"))
+    # Timestamp checks can miss same-size edits in the same second.
     digest = hashlib.sha256(repr(identity).encode())
     for path in sorted(include.rglob("*")):
         if path.is_file():
@@ -118,67 +154,130 @@ def discard_cache(path):
         print(f"Could not discard cached PCH: {error}", file=sys.stderr)
 
 
+def write_diagnostics(data):
+    try:
+        diagnostics = data.decode("utf-8")
+    except UnicodeDecodeError:
+        diagnostics = data.decode("mbcs" if sys.platform == "win32" else "utf-8", "replace")
+    sys.stderr.write(diagnostics)
+    sys.stderr.flush()
+
+
+def build_msvc_pch(command, output):
+    source = output.with_suffix(".cpp")
+    source.write_bytes(b"#include <Siv3D.hpp>\n")
+    return subprocess.run(
+        [*command, "/c", "/YcSiv3D.hpp", f"/Fp{output}", f"/Fo{output.with_suffix('.obj')}", source],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=msvc_environment())
+
+
+def build_clang_pch(command, output):
+    # Avoid a dependency on a wrapper header. pcg_extras.hpp uses a timestamp.
+    return subprocess.run(
+        [*command, "-Wno-pch-date-time", "-x", "c++-header", "-", "-o", output],
+        input=b"#include <Siv3D.hpp>\n", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+@contextmanager
+def pch_build_lock(directory):
+    if sys.platform != "win32":
+        yield
+        return
+    import msvcrt
+    # Closing the file releases the byte-range lock, even if the process exits.
+    with (directory / "build.lock").open("a+b") as lock:
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        yield
+
+
 def prepare_pch(command, cache_root):
     checkout = hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:16]
     directory = cache_root / f"siv8-check-{checkout}"
+    windows = sys.platform == "win32"
+    build = build_msvc_pch if windows else build_clang_pch
+    result = None
     try:
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         path = directory / f"siv3d-{cache_key(command, INCLUDE)}.pch"
         if path.is_file():
             return path, "reused"
-        # Use stdin so the PCH has no dependency on a temporary wrapper header.
-        # pcg_extras.hpp uses a compile-time timestamp for its default seed.
-        with tempfile.TemporaryDirectory(dir=directory) as temp:
-            output = Path(temp) / "Siv3D.pch"
-            result = subprocess.run(
-                [*command, "-Wno-pch-date-time", "-x", "c++-header", "-", "-o", output],
-                input=b"#include <Siv3D.hpp>\n", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            if result.returncode:
-                sys.stderr.buffer.write(result.stdout)
-                print("PCH creation failed, checking without it.", file=sys.stderr)
-                return None, "unavailable"
-            output.replace(path)
-        for old in directory.glob("siv3d-*.pch"):
-            if old != path and re.fullmatch(r"siv3d-[0-9a-f]{64}\.pch", old.name):
-                discard_cache(old)
+        with pch_build_lock(directory):
+            if path.is_file():
+                return path, "reused"
+            with tempfile.TemporaryDirectory(dir=directory) as temp:
+                output = Path(temp) / "Siv3D.pch"
+                result = build(command, output)
+                if result.returncode:
+                    write_diagnostics(result.stdout)
+                    if windows:
+                        return None, "failed"
+                    print("PCH creation failed, checking without it.", file=sys.stderr)
+                    return None, "unavailable"
+                output.replace(path)
+            for old in directory.glob("siv3d-*.pch"):
+                if old != path and re.fullmatch(r"siv3d-[0-9a-f]{64}\.pch", old.name):
+                    discard_cache(old)
         return path, "built"
     except OSError as error:
+        # A cleanup error must not turn a compiler failure into a retry.
+        if windows and result and result.returncode:
+            print(error, file=sys.stderr)
+            return None, "failed"
         print(f"PCH unavailable ({error}), checking without it.", file=sys.stderr)
         return None, "unavailable"
+
+
+def rejected_pch(host, pch, diagnostics):
+    if host == "windows":
+        # Match the compiler's code, not e.g. the text of a user's #error.
+        errors = re.findall(rb"(?:^|: )(?:fatal )?error (C\d+):([^\r\n]*)", diagnostics, re.MULTILINE)
+        if len(errors) != 1:
+            return False
+        code, detail = errors[0]
+        # Never retry C1001 or a missing source include (also C1083).
+        return (code in (b"C1852", b"C1853", b"C2855")
+                or (code == b"C1083" and pch.name.encode() in detail and not pch.exists()))
+    return (os.fsencode(pch) in diagnostics
+            or re.search(rb"^fatal error: .*?(PCH|precompiled header|AST file)",
+                         diagnostics, re.MULTILINE))
 
 
 def check_one(program, command, host, pch, temp):
     started = perf_counter()
     path = program.path.absolute()
-    flags = list(command)
+    windows = host == "windows"
+    flags = [*command, "/Zs" if windows else "-fsyntax-only"]
+    match = PREFIX.match(program.source)
+    if not match:
+        pch = None
     if program.line:
         # Keep both the original location in diagnostics and local quoted includes.
         name = path.as_posix().replace("\\", "\\\\").replace('"', '\\"')
-        flags += [f"/I{path.parent}"] if host == "windows" else ["-iquote", str(path.parent)]
+        flags += [f"/I{path.parent}"] if windows else ["-iquote", str(path.parent)]
         path = temp / "Main.cpp"
-        path.write_bytes(f'#line {program.line} "{name}"\n{program.source}'.encode())
-    if host == "macos":
-        flags.append("-fsyntax-only")
-    if not PREFIX.match(program.source):
-        pch = None
+        source = program.source
+        if windows and pch:
+            # /Yu skips the initial #line. Count leading blank lines as well.
+            prefix = match.group()
+            next_line = program.line + prefix.count("\n")
+            source = prefix + f'#line {next_line} "{name}"\n' + source[match.end():]
+        path.write_bytes(f'#line {program.line} "{name}"\n{source}'.encode())
 
-    # Keep the SDK and standard library from the developer shell, but ignore
-    # implicit cl.exe options such as /FI and /P that could change this check.
-    env = None
-    if host == "windows":
-        env = {k: v for k, v in os.environ.items() if k.upper() not in ("CL", "_CL_")}
+    env = msvc_environment() if windows else None
 
-    def compile_source(prefix):
-        return subprocess.run([*flags, *prefix, path], stdout=subprocess.PIPE,
+    def compile_source(cache):
+        options = []
+        if cache:
+            options = ["/YuSiv3D.hpp", f"/Fp{cache}"] if windows else ["-include-pch", cache]
+        return subprocess.run([*flags, *options, path], stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, env=env)
 
-    result = compile_source(["-include-pch", pch] if pch else [])
+    result = compile_source(pch)
     mode = "PCH" if pch else "plain"
-    if pch and result.returncode and (os.fsencode(pch) in result.stdout
-                                     or re.search(rb"^fatal error: .*?(PCH|precompiled header|AST file)",
-                                                  result.stdout, re.MULTILINE)):
+    if pch and result.returncode and rejected_pch(host, pch, result.stdout):
         # A damaged cache or a changed SDK must not make a valid program fail.
-        result = compile_source([])
+        result = compile_source(None)
         mode = "fallback"
     return result, mode, perf_counter() - started
 
@@ -204,16 +303,25 @@ def run(args):
     command = compiler_command(host)
     pch = None
     state = "off"
-    if host == "macos" and not args.no_pch and any(PREFIX.match(p.source) for p in programs):
-        pch, state = prepare_pch(command, args.cache_dir)
+    shadowed = set()
+    if not args.no_pch:
+        if host == "windows":
+            shadowed = shadowing_directories(programs)
+        if any(PREFIX.match(p.source) and not (p.line and p.path.parent in shadowed)
+               for p in programs):
+            pch, state = prepare_pch(command, args.cache_dir)
     if args.verbose:
         print(f"Compiler: {command[0]}\nPCH: {state} {pch or ''}", flush=True)
+    if state == "failed":
+        print("PCH creation failed.", file=sys.stderr)
+        return 1
 
     def check(item):
         index, program = item
         folder = Path(workspace) / str(index)
         folder.mkdir()
-        return check_one(program, command, host, pch, folder)
+        cache = None if program.line and program.path.parent in shadowed else pch
+        return check_one(program, command, host, cache, folder)
 
     failed = 0
     with tempfile.TemporaryDirectory() as workspace, ThreadPoolExecutor(args.jobs) as pool:
@@ -227,12 +335,7 @@ def run(args):
                 status = "FAIL" if result.returncode else "OK"
                 print(f"{status} {program.label} ({mode}, {elapsed:.2f}s)", flush=True)
             if result.stdout:
-                try:
-                    diagnostics = result.stdout.decode("utf-8")
-                except UnicodeDecodeError:
-                    diagnostics = result.stdout.decode("mbcs" if host == "windows" else "utf-8", "replace")
-                sys.stderr.write(diagnostics)
-                sys.stderr.flush()
+                write_diagnostics(result.stdout)
     if state == "rejected":
         discard_cache(pch)
     print(f"{len(programs)} checked, {failed} failed, {skipped} skipped "
@@ -244,9 +347,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="*", type=Path, help="C++ sources or Markdown files")
     parser.add_argument("--all-manual", action="store_true", help="check all Test/Manual programs")
-    parser.add_argument("--no-pch", action="store_true", help="disable the macOS precompiled header")
+    parser.add_argument("--no-pch", action="store_true", help="disable the precompiled header")
     parser.add_argument("--cache-dir", type=Path, default=Path(tempfile.gettempdir()),
-                        help="parent of the per-checkout macOS PCH cache (default: system temp)")
+                        help="parent of the per-checkout PCH cache (default: system temp)")
     parser.add_argument("-j", "--jobs", type=int, default=min(4, os.cpu_count() or 1),
                         help="maximum concurrent compiler processes (default: up to 4)")
     parser.add_argument("-v", "--verbose", action="store_true", help="show per-program times and paths")

@@ -300,21 +300,34 @@ link the engine, or cover the [host tests](#build-and-test).
   [the Trash check](../../Test/Manual/FileSystemRemoveContentsTrash.md).
   The other host reports the skipped program. Quoted includes can refer to
   files next to the Markdown source.
-- On macOS the checker builds a PCH from the umbrella header alone. It keys
-  reuse on the checkout, header contents, compiler, SDK path, architecture
-  and flags. Clang also checks its inputs. An unavailable or rejected PCH
-  falls back to a plain check. Use `--no-pch` to reproduce a diagnostic
-  independently. The test target's prefix header includes Catch2.
+- Both hosts build a PCH from `Siv3D.hpp` alone. The test target's prefix
+  header includes Catch2. Reuse depends on the checkout, public header
+  contents, toolchain, SDK, architecture, compiler flags and include search
+  order. Clang also checks its inputs. Checking header contents takes time
+  even on a cache hit, so pass several files together to share that work.
+- On Windows, MSVC creates the PCH with `/c /YcSiv3D.hpp` and a temporary
+  object file. Checks use `/Zs` with `/YuSiv3D.hpp` and `/Fp` for reuse.
+  MSVC skips directives before the precompiled include. For Markdown,
+  restore the original file and line with `#line` immediately after that
+  include, counting any leading blank lines. The Markdown directory is
+  searched before `INCLUDE`. If a local name could hide a system header,
+  the checker uses the plain path for that directory.
+- If the cache is unavailable or the compiler rejects the PCH, the checker
+  falls back to a plain check. MSVC source errors and `C1001` during PCH
+  creation or use are failures and do not trigger a retry. Use `--no-pch`
+  to reproduce a diagnostic independently.
 - The default parallelism is capped at four. The checker removes extracted
-  programs when it exits. It keeps the macOS PCH in a checkout-specific
+  programs when it exits. It keeps the PCH in a checkout-specific
   `siv8-check-*` directory under the system temporary directory or
   `--cache-dir PATH`. Use `-v` to locate the cache. It can be removed
-  between runs. Windows uses the x64 MSVC developer environment without a PCH.
+  between runs. On Windows the checker locks generation, publishes only
+  completed files and removes obsolete entries after a successful build.
 - After changing [check.py](../../app-dev/check.py), run
   [the regression checks](../../app-dev/test_check.py) with
   `python3 app-dev/test_check.py`, then `python3 app-dev/check.py --all-manual`.
-  Use `python` on Windows. On macOS, compare the same batch with `--no-pch`
-  after changing PCH handling. Use the same job count for timings.
+  Use `python` on Windows. After changing PCH handling, compare the same
+  batch with `--no-pch`. For timings, keep `-j` fixed and measure the first
+  invocation with an empty cache separately from reuse.
 
 ### Running application samples on macOS
 
