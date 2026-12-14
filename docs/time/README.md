@@ -1,5 +1,7 @@
 # 時間・周期・周波数
 
+[アニメーション記述支援の提案](proposals/animation.md)に、任意時刻での値の取得、既存 API との分担、採否を判断する作例をまとめる。
+
 ## 単位を保つ
 
 [Hertz](../../Siv3D/include/Siv3D/Hertz.hpp) は 1 秒あたりの回数を表す。
