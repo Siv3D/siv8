@@ -12,6 +12,7 @@
 # include <Siv3D/Texture.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/ImageProcessing.hpp>
+# include <Siv3D/Shape2D.hpp>
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/TexturedQuad.hpp>
 # include <Siv3D/TexturedRoundRect.hpp>
@@ -42,6 +43,36 @@ namespace s3d
 				Troubleshooting::Show(Troubleshooting::Error::AssetInitializationBeforeEngineStartup, type);
 				std::exit(EXIT_FAILURE);
 			}
+		}
+
+		static Image MakeShapeImage(const Shape2D& shape, const Size size, const Optional<double> thickness, const bool sRGB)
+		{
+			CheckEngine();
+			Image image{ size, Color{ 0, 0 } };
+			const Vec2 origin = (size * 0.5);
+
+			// 透明黒に白を上書きすると、縁の被覆率が RGBA のすべてに入り、乗算済みの白になる。
+			if (thickness)
+			{
+				shape.overwriteFrame(image, origin, *thickness, Palette::White);
+			}
+			else
+			{
+				shape.overwrite(image, origin, Palette::White);
+			}
+
+			if (sRGB)
+			{
+				// サンプリング時の sRGB デコード後に RGB が被覆率に戻るようにする。
+				for (auto& pixel : image)
+				{
+					if ((0 < pixel.a) && (pixel.a < 255))
+					{
+						pixel = pixel.linearToSRGB().toColor();
+					}
+				}
+			}
+			return image;
 		}
 
 		static std::span<const Image> GetValidMipmaps(const Image& image, const std::span<const Image> mipmaps, const TextureDesc desc)
@@ -136,6 +167,18 @@ namespace s3d
 
 	Texture::Texture(const Icon& icon, const int32 size, const TextureDesc desc)
 		: Texture{ (CheckEngine(), Image{ icon, size }), desc } {}
+
+	Texture::Texture(const Shape2D& shape, const int32 size, const TextureDesc desc)
+		: Texture{ shape, Size{ size, size }, desc } {}
+
+	Texture::Texture(const Shape2D& shape, const Size& size, const TextureDesc desc)
+		: Texture{ MakeShapeImage(shape, size, none, desc.sRGB), desc } {}
+
+	Texture::Texture(const Shape2D& shape, const int32 size, const Arg::thickness_<double> thickness, const TextureDesc desc)
+		: Texture{ shape, Size{ size, size }, thickness, desc } {}
+
+	Texture::Texture(const Shape2D& shape, const Size& size, const Arg::thickness_<double> thickness, const TextureDesc desc)
+		: Texture{ MakeShapeImage(shape, size, *thickness, desc.sRGB), desc } {}
 
 	Texture::Texture(const Grid<uint8>& image, const TextureDesc desc)
 		: Texture{ CreateR8_Unorm(image, desc) } {}

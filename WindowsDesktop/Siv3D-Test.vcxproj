@@ -84,6 +84,7 @@
     <ClCompile Include="..\Test\Test_RenderTexture.cpp" />
     <ClCompile Include="..\Test\Test_BCnDecoder.cpp" />
     <ClCompile Include="..\Test\Test_BCnEncoder.cpp" />
+    <ClCompile Include="..\Test\Test_TextureShape2D.cpp" />
     <ClCompile Include="..\Test\Test_TextureMipmap.cpp" />
     <ClCompile Include="..\Test\Test_TextureFormat.cpp" />
     <ClCompile Include="..\Test\Test_RenderTextureOps.cpp" />

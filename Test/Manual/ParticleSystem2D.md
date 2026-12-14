@@ -595,17 +595,18 @@ void Main()
 ## Twin Pulsars
 
 One ball shuttles between two bumpers. Each impact combines a burst of sparks
-with a ring of hand-placed stars. A continuous emitter scatters little textured
+with two rings of hand-placed stars. A continuous emitter scatters little
 diamonds along the ball's path. The three layers share a single glow pass.
 
 ### Run
 
 1. Use the complete program below as `Main.cpp` in a separate Siv3D application.
-   The diamond texture is generated in memory.
+   The program creates the diamond and both star textures from `Shape2D` at startup.
 2. Watch both impacts. Press **Space** to pause, then **R** to replay from
    the left bumper. Tap **Right** to advance one tick at a time.
-3. At tick 12, hold **Shift**, toggle **G**, and try **1**, **2** and **3**
-   independently. Toggle the layers back on.
+3. At tick 12, hold **Shift** to stretch the sparks. Turn off the glow (**G**),
+   sparks (**1**) and wake (**3**). Step to tick 36 and toggle the stars (**2**)
+   to inspect the filled and outlined textures. Turn all layers and glow back on.
 4. Repeat **R** and advance to the same tick. Then try **N** for a new seed.
    Press **Space** to resume.
 
@@ -615,8 +616,10 @@ diamonds along the ball's path. The three layers share a single glow pass.
   tick adds four diamonds until old ones start expiring. The wake follows
   both arcs, leaving older diamonds behind when the ball reverses direction.
 - Sparks turn from white to amber or pink, shorten and fall. **Shift** changes
-  their length while preserving width and placement. The stars spin in
-  opposite directions on alternating spokes and slow down as they spread.
+  their length while preserving width and placement.
+- Solid amber or pink stars alternate with cyan outlines on longer spokes.
+  The centers of the outlines stay transparent. The two sets of stars spin
+  in opposite directions and slow their outward motion as they spread.
 - Glow and layer switches work while paused. Hidden particles keep aging
   when running. All counters track live particles regardless of visibility.
 - Replaying with the same seed reproduces the same layout at the same tick.
@@ -637,11 +640,9 @@ void Main()
 	const ColorF lamps[]{ amber, pink };
 	GlowLayer2D glow{ Scene::Size(), 1.0, MSAASampleCount::X4MSAA };
 
-	Image tile{ 24, 40, Color{ 0, 0 } };
-	Quad{ 12, 1, 23, 20, 12, 39, 1, 20 }.paint(tile, Palette::White);
-	tile.premultiplyAlpha();
-	const Texture diamond{ tile };
-	const auto star = Shape2D::NStar(4, 1, 0.28);
+	const Texture diamond{ Shape2D::Rhombus(22, 38), Size{ 24, 40 } };
+	const auto star = Shape2D::NStar(4, 27, 9);
+	const Texture solid{ star, 64 }, outline{ star, 64, Arg::thickness = 4.5 };
 	ParticleSystem2D sparks{ 96 }, stars{ 16 }, wake{ 384 };
 	wake.setEmitter(480_Hz, { .speed = { 15, 90 }, .lifeTime = 730ms, .size = { 3, 9 },
 		.rotation = { 0_deg, 180_deg }, .angularVelocity = { -6, 6 }, .source = Circle{ 7 } });
@@ -661,11 +662,15 @@ void Main()
 		sparks.restart(seed + tick / 120).emit(96, pos, {
 			.speed = { 250, 850 }, .lifeTime = { 320ms, 620ms }, .acceleration = { 0, 360 }, .size = { 2, 5 } });
 		stars.clear();
-		for (uint32 j = 0; j < 16; ++j)
+		// Add one ring at a time to keep the stars grouped by texture.
+		for (uint32 ring = 0; ring < 2; ++ring)
 		{
-			const Vec2 v = Vec2{ 0, (j % 2) ? -380 : -520 }.rotated(j * 22.5_deg);
-			stars.add({ .pos = pos, .velocity = v, .acceleration = -v / 0.9, .lifeTime = 900ms,
-				.size = (j % 2) ? 9.0 : 15.0, .angularVelocity = (j % 2) ? 5.0 : -5.0, .tag = j });
+			for (uint32 j = ring; j < 16; j += 2)
+			{
+				const Vec2 v = Vec2{ 0, ring ? -380 : -520 }.rotated(j * 22.5_deg);
+				stars.add({ .pos = pos, .velocity = v, .acceleration = -v / 0.9, .lifeTime = 900ms,
+					.size = ring ? 21.0 : 36.0, .angularVelocity = ring ? 5.0 : -5.0, .tag = ring });
+			}
 		}
 	};
 	bool paused = false, halo = true, burst = true, spokes = true, tail = true;
@@ -736,8 +741,8 @@ void Main()
 				for (const auto& p : stars.particles())
 				{
 					const double fade = 1 - p.progress();
-					const Transformer2D tr{ Mat3x2::Scale(p.size * fade).rotated(p.rotation).translated(p.pos) };
-					star.draw((p.tag % 2 ? light : ice).withAlpha(fade));
+					const Texture& texture = p.tag ? solid : outline;
+					texture.resized(p.size * fade).rotated(p.rotation).drawAt(p.pos, (p.tag ? light : ice).withAlpha(fade));
 				}
 			}
 			Circle{ ball(tick), 16 }.draw(Palette::White, ice).drawFrame(2);

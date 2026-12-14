@@ -33,6 +33,14 @@ at compile time.
 
 ## Direct textured and curved drawing helpers
 
+- **[Shape2D masks](../../Siv3D/src/Siv3D/Texture/SivTexture.cpp)**:
+  Center the local origin, not the bounding box. Re-centering a five-point
+  star by its bounds moves its pivot when a particle rotates. Overwriting
+  transparent black with white interpolates all four channels by coverage,
+  so the edge already contains premultiplied white. A second alpha multiply
+  darkens it. For an sRGB texture, encode the covered RGB values before
+  upload so sampling decodes them back to linear coverage. This shortcut
+  depends on the two colors and `Overwrite` blending.
 - **`Texture` / `TextureRegion::drawCover()` & `drawClipped()` / `drawAtClipped()`**:
   Computed in CPU helpers by cropping UVs and emitting one ordinary textured
   quad (no intermediate `TextureRegion`, scissor, viewport, or sampler changes).

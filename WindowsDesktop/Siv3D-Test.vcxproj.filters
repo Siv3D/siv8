@@ -196,6 +196,9 @@
     <ClCompile Include="..\Test\Test_BCnEncoder.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_TextureShape2D.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_TextureMipmap.cpp">
       <Filter>Test</Filter>
     </ClCompile>

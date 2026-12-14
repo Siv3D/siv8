@@ -12,6 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "Anchor.hpp"
+# include "PredefinedNamedParameter.hpp"
 # include "Image.hpp"
 # include "Grid.hpp"
 # include "HalfFloat.hpp"
@@ -123,6 +124,51 @@ namespace s3d
 		[[nodiscard]]
 		explicit Texture(const Icon& icon, int32 size, TextureDesc desc = TextureDesc::Default2D);
 		
+		/// @brief 図形を白で塗りつぶした正方形のテクスチャを作成します。
+		/// @param shape 図形
+		/// @param size 一辺の長さ（ピクセル）
+		/// @param desc テクスチャの設定
+		/// @remark 例えば `const Texture star{ Shape2D::Star(30), 64 };` を一度作成しておくと、描画時に色を変えて再利用できます。
+		/// @see @ref texture_shape2d "図形の配置と描画"
+		[[nodiscard]]
+		explicit Texture(const Shape2D& shape, int32 size, TextureDesc desc = TextureDesc::Default2D);
+
+		/// @brief 図形を白で塗りつぶしたテクスチャを作成します。
+		/// @anchor texture_shape2d
+		/// @param shape 図形。頂点を順に結んだ輪郭を使います。
+		/// @param size 幅と高さ（ピクセル）。各辺が 1～16384 の範囲外の場合は空のテクスチャになります。
+		/// @param desc テクスチャの設定。距離場の生成は行いません。
+		/// @remark 図形の原点を画像の中心に置き、1 単位を 1 ピクセルとして描きます。画像の外側は切り取られます。
+		/// 背景は透明で、縁にはアンチエイリアスがかかります。頂点が 3 個未満のときは画像全体が透明になります。
+		/// @see Shape2D::overwrite()
+		[[nodiscard]]
+		explicit Texture(const Shape2D& shape, const Size& size, TextureDesc desc = TextureDesc::Default2D);
+
+		/// @brief 図形の枠だけを白で描いた正方形のテクスチャを作成します。
+		/// @param shape 図形
+		/// @param size 一辺の長さ（ピクセル）
+		/// @param thickness 枠の太さ（ピクセル）。`Arg::thickness = 4` のように指定します。
+		/// @param desc テクスチャの設定
+		/// @see @ref texture_shape2d_frame "図形の枠の描画"
+		[[nodiscard]]
+		explicit Texture(const Shape2D& shape, int32 size, Arg::thickness_<double> thickness, TextureDesc desc = TextureDesc::Default2D);
+
+		/// @brief 図形の枠だけを白で描いたテクスチャを作成します。
+		/// @anchor texture_shape2d_frame
+		/// @param shape 図形
+		/// @param size 幅と高さ（ピクセル）
+		/// @param thickness 輪郭を中心とした枠の太さ（ピクセル）。0 以下の場合は画像全体が透明になります。
+		/// @param desc テクスチャの設定
+		/// @remark 枠の角は丸くなります。枠の外側も収めるには、太さの半分以上の余白を確保してください。
+		/// @see @ref texture_shape2d "図形の配置と描画"
+		/// @see Shape2D::overwriteFrame()
+		[[nodiscard]]
+		explicit Texture(const Shape2D& shape, const Size& size, Arg::thickness_<double> thickness, TextureDesc desc = TextureDesc::Default2D);
+
+		// 幅と高さを並べた指定が、正方形の一辺と枠の太さとして解釈されるのを防ぐ
+		Texture(const Shape2D&, int32, double, TextureDesc = TextureDesc::Default2D) = delete;
+		Texture(const Shape2D&, const Size&, double, TextureDesc = TextureDesc::Default2D) = delete;
+
 		[[nodiscard]]
 		explicit Texture(const Grid<uint8>& image, TextureDesc desc = TextureDesc::Default2D);
 
