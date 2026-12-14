@@ -13,7 +13,7 @@ with runtime performance suitable for repeated use in a real-time frame loop.
 
 ## Choose the task
 
-- For a game, demo, or application, use the [app guide](app-dev/README.md) and the relevant public header. The [siv8-app skill](.agents/skills/siv8-app/SKILL.md) covers writing caller code. For a [syntax check](app-dev/README.md#maincpp-の構文検査), run `python3 app-dev/check.py <Main.cpp-or-manual.md>` (`python` on Windows).
+- For a game, demo, or application, use the [app guide](app-dev/README.md) and the relevant public header. The [siv8-app skill](.agents/skills/siv8-app/SKILL.md) covers writing caller code. For a [syntax check](app-dev/README.md#maincpp-の構文検査), run `python3 app-dev/check.py <Main.cpp-or-manual.md>` (`python` on Windows). On Apple Silicon, [build and run a standalone sample](app-dev/README.md#macos-でビルドして実行) with `python3 app-dev/run.py` outside the sandbox.
 - For engine work, use the [engineering index](docs/README.md) and the task-specific rules below. The [siv8-context skill](.agents/skills/siv8-context/SKILL.md) covers architecture and implementation idioms. When a demo reveals a gap, distinguish the working caller code from any proposed engine change.
 
 ## Repository layout
@@ -28,7 +28,7 @@ Use this map to locate existing work and choose where new files belong.
 | `macOS/`, `WindowsDesktop/` | Platform projects, build/test runners, application entry points, and app resources. |
 | `Test/` | Automated tests and shared test support. `Test/data/` holds read-only fixtures; the runner manages `Test/output/`. |
 | `Test/Manual/` | Self-contained Markdown programs for visual or interactive checks, with an English description, execution steps, expected results, and complete sample code. |
-| [app-dev/](app-dev/README.md) | Task-oriented guides for choosing and combining public APIs in applications. |
+| [app-dev/](app-dev/README.md) | Application guides and tools for checking and running standalone samples. |
 | [docs/](docs/README.md) | Engine design, implementation, and validation by subject. Unadopted designs belong in the subject's `proposals/`. |
 | [tools/](tools/README.md) | Routine repository validators at the top level, specialized utilities in `testing/`, `benchmarks/`, or `preview/`. |
 | `Siv3D/include/ThirdParty/`, `Siv3D/src/ThirdParty*/`, `Test/ThirdParty/`, `Dependencies/` | Bundled external headers, sources, and dependency packages. |

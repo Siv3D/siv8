@@ -24,8 +24,11 @@ description: >-
 4. For standalone sources and [manual checks](../../../Test/Manual/), use
    [check.py](../../../app-dev/README.md#maincpp-の構文検査) with the source or
    Markdown path. It checks each program separately and reports original lines.
-   Use the application's own target for linking and execution. Keep platform
-   test entry points intact. Check assets, controls, and output paths before running.
+   Use the app's own target when available. For a standalone sample on Apple
+   Silicon, use the [macOS runner](../../../app-dev/README.md#macos-でビルドして実行).
+   Check assets, controls, and output paths before launching trusted code.
+   Use `--build-only` for link checks or `--timeout` to bound unattended runs.
+   Keep platform test entry points intact.
 5. Report what was compiled, run, and seen. For interactive work check at least
    the requested action and its visible outcome when execution is available.
    Flag missing capabilities and describe any adaptations. If the task includes

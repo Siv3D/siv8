@@ -24,6 +24,28 @@ python3 app-dev/check.py --all-manual
 リンク・起動は行いません。素材の読み込み、操作や描画結果はアプリで確認します。
 キャッシュの扱いと作例の記法は[開発ガイド](../docs/development/README.md#checking-application-samples)にあります。
 
+## macOS でビルドして実行
+
+[run.py](run.py) は単独の C++ ファイルか、Markdown の作例を 1 本選び、標準素材付きで起動します。
+Apple Silicon、Xcode と Metal Toolchain、Python 3.9 以降が必要です。
+プラットフォームの `Main.cpp` は変更しません。通常のアプリとして動くので、信頼できるコードだけを実行してください。
+
+```sh
+python3 app-dev/run.py path/to/Main.cpp
+python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --build-only
+python3 app-dev/run.py path/to/Main.cpp --reuse-engine --timeout 15 -- "青い 星"
+```
+
+- 作例が複数あるときは掲載順に `--program 1`、`--program 2` で選びます。省略すると候補と開始行を表示して終了します。`--build-only` ならリンクまで確認でき、起動しません。
+- 初回はエンジンをビルドし、以後は差分を確認します。アプリだけを修正している間は `--reuse-engine` でこの確認を省けます。エンジン本体や公開ヘッダ、開発環境を変更したら一度このオプションを外してください。
+- 既定ではアプリが終了するまで待ちます。`--timeout 15` を付けると、起動から 15 秒経っても動作中のアプリを終了し、終了コード `124` を返します。`--` 以降はアプリへの引数です。
+- `Output` に表示されるフォルダに `Siv3D-Sample.app`、`example/`、`build.log`、起動時の `run.log` が残ります。既定では毎回新しい一時フォルダを使います。`--output PATH` で新規または空のフォルダを指定できます。
+
+アプリの作業ディレクトリもこの出力先です。画像をここに残すには
+`ScreenCapture::SaveCurrentFrameTo(U"frame.png")` を呼び、次の `System::Update()` まで進めます。
+独自素材は自動でコピーされません。必要なら絶対パスで指定します。
+キャッシュの場所と検証方法は[開発ガイド](../docs/development/README.md#running-application-samples-on-macos)にあります。
+
 ## 目的から選ぶ
 
 | やりたいこと | 最初に見るところ | 動かして確かめる |

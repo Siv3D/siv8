@@ -316,6 +316,32 @@ link the engine, or cover the [host tests](#build-and-test).
   Use `python` on Windows. On macOS, compare the same batch with `--no-pch`
   after changing PCH handling. Use the same job count for timings.
 
+### Running application samples on macOS
+
+Follow the [app runner examples](../../app-dev/README.md#macos-でビルドして実行)
+outside the sandbox. The [runner](../../app-dev/run.py) shares the checker's
+source selection rules and Clang PCH. Use `--no-pch` to compile the sample
+independently. It compiles the caller without optimization and links the
+Release engine for quick local iteration. Use a dedicated Release target
+for performance measurements.
+
+- Xcode builds the `Siv3D` scheme into a checkout-specific `siv8-run-*`
+  directory under the system temporary directory. The `Engine` line identifies
+  this cache. It holds DerivedData and the static libraries separately from
+  test builds. Remove it between runs to force a clean engine build.
+  `--reuse-engine` requires a successful build and skips Xcode's freshness check.
+- The sample uses the `Siv3D-Test` target's link order and Metal source list.
+  The runner rebuilds the shader library and copies the standard assets for
+  each app. Keep `example/` beside the app when moving it. Delete the output
+  directory once the app, logs and any generated files are no longer needed.
+- Compilation and link failures return `1` with a summary and a path to the
+  full build log. Invalid arguments return `2`. A launched app passes through
+  its exit status, including `System::Exit(code)`. A timeout stops the app's
+  process group and returns `124`. A keyboard interrupt during launch returns `130`.
+- After runner changes, run [the integration checks](../../app-dev/test_run.py)
+  with `python3 app-dev/test_run.py -v` from the repository root. Use a graphical
+  session. The checks briefly open windows and clean up their output directories.
+
 ## Test authoring
 
 Keep tests focused on their feature; add a dedicated `Test/Test_<Feature>.cpp`
