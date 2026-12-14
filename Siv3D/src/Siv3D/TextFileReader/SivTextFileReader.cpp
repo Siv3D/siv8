@@ -20,8 +20,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	TextFileReader::TextFileReader()
-		: pImpl{ std::make_unique<TextFileReaderDetail>() } {}
+	TextFileReader::TextFileReader() = default;
 
 	TextFileReader::TextFileReader(const FilePathView path, const Optional<TextEncoding>& encoding)
 		: TextFileReader{}
@@ -113,6 +112,28 @@ namespace s3d
 	TextFileReader::operator bool() const noexcept
 	{
 		return isOpen();
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	isEOF
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool TextFileReader::isEOF() const noexcept
+	{
+		return (pImpl && pImpl->isEOF());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	hasError
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool TextFileReader::hasError() const noexcept
+	{
+		return (pImpl && pImpl->hasError());
 	}
 
 	////////////////////////////////////////////////////////////////

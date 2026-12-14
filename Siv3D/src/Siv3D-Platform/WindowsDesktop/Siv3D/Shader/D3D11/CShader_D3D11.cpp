@@ -69,13 +69,13 @@ namespace s3d
 			}
 			
 			TextFileReader textReader{ std::move(reader) };
+			std::string source;
 
-			if (not textReader)
+			if (not textReader.readAll(source))
 			{
 				if (pathHint)
 				{
 					LOG_FAIL(fmt::format("CompileHLSLFromReader(): failed to read `{}`", pathHint.toUTF8()));
-
 				}
 				else
 				{
@@ -85,7 +85,6 @@ namespace s3d
 				return{};
 			}
 
-			const std::string source = textReader.readAllUTF8();
 			const std::string sourceName = (pathHint ? Unicode::ToUTF8(pathHint) : "shader");
 			std::string message;
 			return shaderCompiler.compile(source, sourceName, Unicode::ToUTF8(entryPoint), ToTargetName(stage), flags, message);

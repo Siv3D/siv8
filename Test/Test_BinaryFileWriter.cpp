@@ -54,6 +54,7 @@ TEST_CASE("BinaryFileWriter.injected_write_and_flush_errors", "[.writer-errors]"
 			}
 			CHECK_FALSE(writer.flush());
 			CHECK(fault.hits() == 1);
+			CHECK(writer.hasError());
 			CHECK(writer.write("ignored", 7) == 0);
 			CHECK_FALSE(writer.setPos(0));
 			CHECK(writer.seekToEnd() == -1);
@@ -63,8 +64,10 @@ TEST_CASE("BinaryFileWriter.injected_write_and_flush_errors", "[.writer-errors]"
 			CHECK_FALSE(writer.flush());
 			CHECK_FALSE(writer.close());
 			CHECK_FALSE(writer.open(U""));
+			CHECK(writer.hasError());
 			CHECK_FALSE(writer.close());
 			REQUIRE(writer.open(path));
+			CHECK_FALSE(writer.hasError());
 			REQUIRE(writer.write("ok", 2) == 2);
 			CHECK(writer.close());
 			CHECK((Blob{ path } == Blob{ "ok", 2 }));
@@ -102,6 +105,7 @@ TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 	fault.arm(utf8Path.c_str(), 4);
 	CHECK_FALSE(writer.close());
 	CHECK(fault.hits() == 1);
+	CHECK(writer.hasError());
 	CHECK_FALSE(writer.isOpen());
 	CHECK_FALSE(writer.close());
 	CHECK_FALSE(writer.flush());
@@ -155,11 +159,63 @@ TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 	CHECK(fault.hits() == 1);
 }
 
+TEST_CASE("BinaryFileWriter.injected_text_and_json_errors", "[.writer-errors]")
+{
+	WriterFaultInjection fault;
+	REQUIRE(fault.arm);
+	REQUIRE(fault.hits);
+	const auto path = Test::OutputPath(U"binarywriter/injected-text.json");
+	const auto utf8Path = path.toUTF8();
+	const JSON json = JSON::Parse(U"{\"value\":123}");
+	REQUIRE(json.isObject());
+	for (const int kind : { 1, 2, 3, 4 }) // failed write, short write, flush, close
+	{
+		CAPTURE(kind);
+		TextFileWriter writer{ path, TextEncoding::UTF8_NO_BOM };
+		REQUIRE(writer.writeUTF8("abcdef"));
+		fault.arm(utf8Path.c_str(), kind);
+		if (kind != 4)
+		{
+			CHECK_FALSE(writer.flush());
+			CHECK(writer.hasError());
+			CHECK_FALSE(writer.writeln(U"ignored"));
+			CHECK_FALSE(writer.clear());
+		}
+		CHECK_FALSE(writer.close());
+		CHECK(fault.hits() == 1);
+		CHECK(writer.hasError());
+		CHECK_FALSE(writer.close());
+		CHECK_FALSE(writer.open(U""));
+		CHECK(writer.hasError());
+		REQUIRE(writer.open(path));
+		CHECK_FALSE(writer.hasError());
+		REQUIRE(writer.close());
+
+		if (kind <= 2)
+		{
+			REQUIRE(writer.open(path, TextEncoding::UTF8_NO_BOM));
+			fault.arm(utf8Path.c_str(), kind);
+			CHECK_FALSE(writer.writeUTF8(std::string(16384, 'x')));
+			CHECK(fault.hits() == 1);
+			CHECK(writer.hasError());
+			CHECK_FALSE(writer.close());
+		}
+
+		fault.arm(utf8Path.c_str(), kind);
+		CHECK_FALSE(json.save(path));
+		CHECK(fault.hits() == 1);
+		fault.arm(utf8Path.c_str(), kind);
+		CHECK_FALSE(json.saveMinified(path));
+		CHECK(fault.hits() == 1);
+	}
+}
+
 # endif
 
 TEST_CASE("BinaryFileWriter.flush_and_close_results")
 {
 	BinaryFileWriter writer;
+	CHECK_FALSE(writer.hasError());
 	CHECK(writer.flush());
 	CHECK(writer.close());
 	const auto path = Test::OutputPath(U"binarywriter/flush-close.bin");
@@ -173,6 +229,7 @@ TEST_CASE("BinaryFileWriter.flush_and_close_results")
 		CHECK(writer.flush());
 		CHECK(writer.flush());
 		CHECK(writer.close());
+		CHECK_FALSE(writer.hasError());
 		CHECK_FALSE(writer.isOpen());
 		CHECK(writer.path().isEmpty());
 		CHECK(writer.close());

@@ -1,4 +1,4 @@
-﻿//-----------------------------------------------
+//-----------------------------------------------
 //
 //	This file is part of the Siv3D Engine.
 //
@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <utility>
 # include <Siv3D/TextFileWriter.hpp>
 # include "TextFileWriterDetail.hpp"
 
@@ -16,26 +17,25 @@ namespace s3d
 {
 	namespace detail
 	{
-		TextFileWriterBuffer::TextFileWriterBuffer(TextFileWriter& writer)
-			: formatData{ std::make_unique<FormatData>() }
-			, m_writer{ writer }
-			, m_isLast{ true } {}
+		TextFileWriterBuffer::TextFileWriterBuffer(TextFileWriter& writer) noexcept
+			: m_writer{ &writer } {}
 
 		TextFileWriterBuffer::TextFileWriterBuffer(TextFileWriterBuffer&& other) noexcept
-			: formatData{ std::move(other.formatData) }
-			, m_writer{ other.m_writer }
-			, m_isLast{ true }
-		{
-			other.m_isLast = false;
-		}
+			: m_formatData{ std::move(other.m_formatData) }
+			, m_writer{ std::exchange(other.m_writer, nullptr) } {}
 
 		TextFileWriterBuffer::~TextFileWriterBuffer()
 		{
-			if (m_isLast)
+			if (m_writer)
 			{
-				m_writer.writeln(formatData->string);
+				m_writer->writeln(m_formatData.string);
 			}
 		}
+	}
+
+	namespace
+	{
+		static const FilePath EmptyFilePath;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -44,8 +44,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	TextFileWriter::TextFileWriter()
-		: pImpl{ std::make_unique<TextFileWriterDetail>() } {}
+	TextFileWriter::TextFileWriter() = default;
 
 	TextFileWriter::TextFileWriter(const FilePathView path, const TextEncoding encoding)
 		: TextFileWriter{}
@@ -90,6 +89,16 @@ namespace s3d
 
 	bool TextFileWriter::open(const FilePathView path, const FileWriteMode writeMode, const TextEncoding encoding)
 	{
+		if (not pImpl)
+		{
+			pImpl = std::make_unique<TextFileWriterDetail>();
+		}
+		else if (pImpl->isOpen())
+		{
+			// path may refer to the previous file's full path.
+			return pImpl->open(path.toString(), writeMode, encoding);
+		}
+
 		return pImpl->open(path, writeMode, encoding);
 	}
 
@@ -99,9 +108,31 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void TextFileWriter::close()
+	bool TextFileWriter::close()
 	{
-		pImpl->close();
+		return ((not pImpl) || pImpl->close());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	flush
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool TextFileWriter::flush()
+	{
+		return ((not pImpl) || pImpl->flush());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	hasError
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool TextFileWriter::hasError() const noexcept
+	{
+		return (pImpl && pImpl->hasError());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -112,7 +143,7 @@ namespace s3d
 
 	bool TextFileWriter::isOpen() const noexcept
 	{
-		return pImpl->isOpen();
+		return (pImpl && pImpl->isOpen());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -123,7 +154,7 @@ namespace s3d
 
 	TextFileWriter::operator bool() const noexcept
 	{
-		return pImpl->isOpen();
+		return isOpen();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -132,9 +163,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void TextFileWriter::clear()
+	bool TextFileWriter::clear()
 	{
-		pImpl->clear();
+		return (pImpl && pImpl->clear());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -143,24 +174,24 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void TextFileWriter::write(const char32 ch)
+	bool TextFileWriter::write(const char32 ch)
 	{
-		pImpl->write(StringView(&ch, 1));
+		return write(StringView(&ch, 1));
 	}
 
-	void TextFileWriter::write(const char32* s)
+	bool TextFileWriter::write(const char32* s)
 	{
-		pImpl->write(StringView(s));
+		return write(StringView(s));
 	}
 
-	void TextFileWriter::write(const String& s)
+	bool TextFileWriter::write(const String& s)
 	{
-		pImpl->write(StringView(s));
+		return write(StringView(s));
 	}
 
-	void TextFileWriter::write(const StringView s)
+	bool TextFileWriter::write(const StringView s)
 	{
-		pImpl->write(s);
+		return (pImpl && pImpl->write(s));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -169,26 +200,24 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void TextFileWriter::writeln(const char32 ch)
+	bool TextFileWriter::writeln(const char32 ch)
 	{
-		writeln(StringView(&ch, 1));
+		return writeln(StringView(&ch, 1));
 	}
 
-	void TextFileWriter::writeln(const char32* s)
+	bool TextFileWriter::writeln(const char32* s)
 	{
-		writeln(StringView(s));
+		return writeln(StringView(s));
 	}
 
-	void TextFileWriter::writeln(const String& s)
+	bool TextFileWriter::writeln(const String& s)
 	{
-		writeln(StringView(s));
+		return writeln(StringView(s));
 	}
 
-	void TextFileWriter::writeln(const StringView s)
+	bool TextFileWriter::writeln(const StringView s)
 	{
-		pImpl->write(s);
-
-		pImpl->writeNewLine();
+		return (write(s) && pImpl->writeNewLine());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -197,9 +226,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void TextFileWriter::writeUTF8(const std::string_view s)
+	bool TextFileWriter::writeUTF8(const std::string_view s)
 	{
-		pImpl->writeUTF8(s);
+		return (pImpl && pImpl->writeUTF8(s));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -208,11 +237,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void TextFileWriter::writelnUTF8(const std::string_view s)
+	bool TextFileWriter::writelnUTF8(const std::string_view s)
 	{
-		pImpl->writeUTF8(s);
-
-		pImpl->writeNewLine();
+		return (writeUTF8(s) && pImpl->writeNewLine());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -223,7 +250,7 @@ namespace s3d
 
 	TextEncoding TextFileWriter::encoding() const noexcept
 	{
-		return pImpl->encoding();
+		return (pImpl ? pImpl->encoding() : TextEncoding::Default);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -234,6 +261,6 @@ namespace s3d
 
 	const FilePath& TextFileWriter::path() const noexcept
 	{
-		return pImpl->path();
+		return (pImpl ? pImpl->path() : EmptyFilePath);
 	}
 }

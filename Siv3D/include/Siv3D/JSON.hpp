@@ -703,11 +703,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief JSON データをファイルに保存します。
+		/// @param path 保存するファイルのパス
 		/// @param indent インデントの文字（空白またはタブ）
 		/// @param spaceCount インデントの文字数（INT_MAX 以下）
 		/// @param ensureAscii ASCII 文字のみにエンコードするか
-		/// @param path 保存するファイルのパス
-		/// @return 保存に成功した場合 true, それ以外の場合は false
+		/// @return ファイルを開き、書き込みとクローズに成功した場合は true、それ以外の場合は false
+		/// @remark 書式化で例外が発生した場合は、ファイルを開かずに例外を送出します。書き込み開始後に失敗した場合、元の内容は復元されません。
 		bool save(FilePathView path, char32 indent = U' ', size_t spaceCount = 2, EnsureAscii ensureAscii = EnsureAscii::No) const;
 
 		////////////////////////////////////////////////////////////////
@@ -719,7 +720,8 @@ namespace s3d
 		/// @brief JSON データを最小限の形式でファイルに保存します。
 		/// @param path 保存するファイルのパス
 		/// @param ensureAscii ASCII 文字のみにエンコードするか
-		/// @return 保存に成功した場合 true, それ以外の場合は false
+		/// @return ファイルを開き、書き込みとクローズに成功した場合は true、それ以外の場合は false
+		/// @see 例外と保存失敗時のファイルの扱いは `save()` と同じです。
 		bool saveMinified(FilePathView path, EnsureAscii ensureAscii = EnsureAscii::No) const;
 
 		////////////////////////////////////////////////////////////////

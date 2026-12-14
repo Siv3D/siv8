@@ -43,6 +43,12 @@ namespace s3d
 		# endif
 		}
 
+		[[nodiscard]]
+		bool hasError() const noexcept
+		{
+			return m_hasError;
+		}
+
 		bool flush();
 
 		void clear();

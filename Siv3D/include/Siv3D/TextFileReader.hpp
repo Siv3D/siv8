@@ -27,7 +27,21 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 読み込み用テキストファイル
-	/// @remark UTF-8 の読み込みでは先読みを行うため、渡した IReader の読み込み位置は返されたテキストより先に進むことがあります。
+	/// @remark エンコーディングを省略すると BOM から判定し、BOM がなければ UTF-8 として読み込みます。
+	/// UTF8_NO_BOM を指定すると BOM も本文として扱います。それ以外を指定すると一致する BOM が必要です。
+	/// @remark オープン時の IReader の現在位置から、その時点のサイズまで読み込みます。
+	/// 先読みで位置が進むため、読み込み中は外部から操作しないでください。
+	/// @remark CR は取り除き、NUL は文字として保持します。デコード時に不正な文字列は U+FFFD に置換します。
+	/// UTF-8 入力を std::string に読み込む場合は不正なバイトもそのまま保持します。
+	/// @remark 未読のデータがない場合や読み込みが false を返す場合、文字列や配列の出力先は空になります。
+	/// IReader が送出した例外は呼び出し元に伝播し、出力先に読みかけの内容が残ることがあります。
+	/// @code
+	/// TextFileReader reader{ path };
+	/// if (not reader) { return false; }
+	/// String line;
+	/// while (reader.readLine(line)) { Print << line; }
+	/// return (not reader.hasError());
+	/// @endcode
 	class TextFileReader
 	{
 	public:
@@ -49,14 +63,14 @@ namespace s3d
 		explicit TextFileReader(FilePathView path, const Optional<TextEncoding>& encoding = unspecified);
 
 		/// @brief テキストファイルを Reader オブジェクト経由でオープンします。
-		/// @param reader Reader オブジェクト
+		/// @param reader 読み込みに使用する Reader オブジェクト
 		/// @param encoding テキストのエンコーディング形式
 		[[nodiscard]]
 		explicit TextFileReader(std::unique_ptr<IReader> reader, const Optional<TextEncoding>& encoding = unspecified);
 
 		/// @brief テキストファイルを Reader オブジェクト経由でオープンします。
 		/// @tparam Reader Reader オブジェクトの型
-		/// @param reader Reader オブジェクト
+		/// @param reader 読み込みに使用する Reader オブジェクト
 		/// @param encoding テキストのエンコーディング形式
 		template <ReaderObject Reader>
 		[[nodiscard]]
@@ -99,20 +113,20 @@ namespace s3d
 		/// @brief テキストファイルをオープンします。
 		/// @param path ファイルパス
 		/// @param encoding テキストのエンコーディング形式
-		/// @return ファイルのオープンに成功した場合 true, それ以外の場合は false
+		/// @return オープンに成功した場合 true。BOM の判定失敗や不一致を含む失敗時は閉じた状態になり false
 		bool open(FilePathView path, const Optional<TextEncoding>& encoding = unspecified);
 
 		/// @brief テキストファイルを Reader オブジェクト経由でオープンします。
-		/// @param reader Reader オブジェクト
+		/// @param reader 読み込みに使用する Reader オブジェクト
 		/// @param encoding テキストのエンコーディング形式
-		/// @return ファイルのオープンに成功した場合 true, それ以外の場合は false
+		/// @return オープンに成功した場合 true。BOM の判定失敗や不一致を含む失敗時は閉じた状態になり false
 		bool open(std::unique_ptr<IReader> reader, const Optional<TextEncoding>& encoding = unspecified);
 
 		/// @brief テキストファイルを Reader オブジェクト経由でオープンします。
 		/// @tparam Reader Reader オブジェクトの型
-		/// @param reader Reader オブジェクト
+		/// @param reader 読み込みに使用する Reader オブジェクト
 		/// @param encoding テキストのエンコーディング形式
-		/// @return ファイルのオープンに成功した場合 true, それ以外の場合は false
+		/// @return オープンに成功した場合 true。BOM の判定失敗や不一致を含む失敗時は閉じた状態になり false
 		template <ReaderObject Reader>
 		bool open(Reader&& reader, const Optional<TextEncoding>& encoding = unspecified);
 
@@ -151,6 +165,30 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	isEOF
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 入力の終端に達したかを返します。
+		/// @return オープンしていて、先読みした分も含めて未読のデータがなく、読み込みエラーがない場合 true
+		[[nodiscard]]
+		bool isEOF() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	hasError
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief オープン後の読み込みでエラーが発生したかを返します。
+		/// @remark 入力の終端より手前で読み込みが止まると、以降は open() し直すまで読み込めません。
+		/// 終端への到達や不正な文字の置換はエラーに含みません。close() または open() で状態をリセットします。
+		/// @return 読み込みエラーが発生した場合 true
+		[[nodiscard]]
+		bool hasError() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	readChar
 		//
 		////////////////////////////////////////////////////////////////
@@ -167,6 +205,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief テキストファイルから 1 行読み込みます。
+		/// @remark 区切りの LF は含みません。末尾の LF の後に空行は返しません。
 		/// @return 読み込みに成功した場合はその文字列の Optional, ファイルの終端や失敗の場合は none
 		[[nodiscard]]
 		Optional<String> readLine();
@@ -177,8 +216,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief テキストファイルのすべての行を読み込みます。
-		/// @return 読み込んだすべての行
+		/// @brief 現在位置から終端まですべての行を読み込みます。
+		/// @return LF で分割した行の配列。末尾の LF に続く空行も含めます。CR の除去後に空の場合や失敗時は空の配列を返します。
 		[[nodiscard]]
 		Array<String> readLines();
 
@@ -188,8 +227,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief テキストファイルの内容をすべて読み込みます。
-		/// @return 読み込んだ文字列
+		/// @brief 現在位置から終端まで読み込みます。
+		/// @return 読み込んだ文字列。終端や失敗の場合は空の文字列
 		[[nodiscard]]
 		String readAll();
 
@@ -199,8 +238,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief テキストファイルの内容をすべて読み込みます。
-		/// @return 読み込んだ文字列
+		/// @brief 現在位置から終端まで読み込みます。
+		/// @return 読み込んだ文字列。終端や失敗の場合は空の文字列
 		[[nodiscard]]
 		std::string readAllUTF8();
 
@@ -211,7 +250,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief テキストファイルから 1 文字読み込みます。
-		/// @param ch 読み込んだ文字の格納先
+		/// @param ch 読み込んだ文字の格納先。読み込めなかった場合は `U'\0'`
 		/// @return 読み込みに成功した場合 true, ファイルの終端や失敗の場合は false
 		bool readChar(char32& ch);
 
@@ -222,14 +261,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief テキストファイルから 1 行読み込みます。
-		/// @param line 読み込んだ文字列の格納先
-		/// @remark line が十分なキャパシティを持っている場合、メモリの再確保が発生しないため、引数の無い `readLine()` より効率的です。
+		/// @param line 区切りの LF を含まない文字列の格納先
+		/// @remark 同じ line を繰り返し渡すと、文字列の領域を再利用できます。
 		/// @return 読み込みに成功した場合 true, ファイルの終端や失敗の場合は false
 		bool readLine(std::string& line);
 
 		/// @brief テキストファイルから 1 行読み込みます。
-		/// @param line 読み込んだ文字列の格納先
-		/// @remark line が十分なキャパシティを持っている場合、メモリの再確保が発生しないため、引数の無い `readLine()` より効率的です。
+		/// @param line 区切りの LF を含まない文字列の格納先
+		/// @remark 同じ line を繰り返し渡すと、文字列の領域を再利用できます。
 		/// @return 読み込みに成功した場合 true, ファイルの終端や失敗の場合は false
 		bool readLine(String& line);
 
@@ -239,14 +278,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief テキストファイルのすべての行を読み込みます。
-		/// @param lines 読み込んだ文字列の格納先
-		/// @return 読み込みに成功した場合 true, ファイルの終端や失敗の場合は false
+		/// @brief 現在位置から終端まですべての行を読み込みます。
+		/// @param lines LF で分割した行の格納先。末尾の LF に続く空行も含めます。
+		/// @return 未読のデータを最後まで読み込んだ場合 true。読み込み前にすでに終端だった場合や失敗時は false
 		bool readLines(Array<std::string>& lines);
 
-		/// @brief テキストファイルのすべての行を読み込みます。
-		/// @param lines 読み込んだ文字列の格納先
-		/// @return 読み込みに成功した場合 true, ファイルの終端や失敗の場合は false
+		/// @brief 現在位置から終端まですべての行を読み込みます。
+		/// @param lines LF で分割した行の格納先。末尾の LF に続く空行も含めます。
+		/// @return 未読のデータを最後まで読み込んだ場合 true。読み込み前にすでに終端だった場合や失敗時は false
 		bool readLines(Array<String>& lines);
 
 		////////////////////////////////////////////////////////////////
@@ -255,14 +294,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief テキストファイルの内容をすべて読み込みます。
+		/// @brief 現在位置から終端まで読み込みます。
 		/// @param s 読み込んだ文字列の格納先
-		/// @return 読み込みに成功した場合 true, ファイルの終端や失敗の場合は false
+		/// @return 未読のデータを最後まで読み込んだ場合 true。読み込み前にすでに終端だった場合や失敗時は false
 		bool readAll(std::string& s);
 
-		/// @brief テキストファイルの内容をすべて読み込みます。
+		/// @brief 現在位置から終端まで読み込みます。
 		/// @param s 読み込んだ文字列の格納先
-		/// @return 読み込みに成功した場合 true, ファイルの終端や失敗の場合は false
+		/// @return 未読のデータを最後まで読み込んだ場合 true。読み込み前にすでに終端だった場合や失敗時は false
 		bool readAll(String& s);
 
 		////////////////////////////////////////////////////////////////
@@ -283,7 +322,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief オープンしているファイルのフルパスを返します。
-		/// @return ファイルがオープンしている場合、ファイルのフルパス。それ以外の場合は空の文字列。
+		/// @return パスを指定してオープンした場合はファイルのフルパス。それ以外の場合は空の文字列。
 		[[nodiscard]]
 		const FilePath& path() const noexcept;
 

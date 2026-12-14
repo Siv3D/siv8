@@ -48,7 +48,9 @@ TEST_CASE("MemoryMappedFile")
 	
 	{
 		TextFileWriter writer{ Test::OutputPath(U"mmf/text.txt"), TextEncoding::UTF8_NO_BOM };
-		writer.writeUTF8(testData);
+		REQUIRE(writer.isOpen());
+		CHECK(writer.writeUTF8(testData));
+		REQUIRE(writer.close());
 	}
 
 	{

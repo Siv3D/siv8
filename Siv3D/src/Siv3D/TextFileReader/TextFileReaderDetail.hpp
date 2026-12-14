@@ -18,10 +18,6 @@ namespace s3d
 	{
 	public:
 
-		TextFileReaderDetail() = default;
-
-		~TextFileReaderDetail();
-
 		[[nodiscard]]
 		bool open(FilePathView path, const Optional<TextEncoding>& encoding);
 
@@ -32,6 +28,12 @@ namespace s3d
 
 		[[nodiscard]]
 		bool isOpen() const noexcept;
+
+		[[nodiscard]]
+		bool isEOF() const noexcept;
+
+		[[nodiscard]]
+		bool hasError() const noexcept;
 
 		[[nodiscard]]
 		bool readChar(char32& ch);
@@ -60,58 +62,60 @@ namespace s3d
 
 		std::unique_ptr<IReader> m_reader;
 
-		static constexpr size_t UTF8BufferSize = (4 * 1024);
+		FilePath m_fullPath;
 
-		std::unique_ptr<uint8[]> m_utf8Buffer;
+		TextEncoding m_encoding = TextEncoding::Default;
 
-		size_t m_utf8BufferCapacity = 0;
+		bool m_hasError = false;
 
-		size_t m_utf8BufferPos = 0;
+		// Unread bytes in the source, excluding buffered bytes.
+		int64 m_remaining = 0;
 
-		size_t m_utf8BufferLength = 0;
+		static constexpr size_t BufferSize = (4 * 1024);
 
-		struct Info
-		{
-			FilePath fullPath;
-			TextEncoding encoding = TextEncoding::Default;
-			bool isOpen = false;
-		} m_info;
+		std::unique_ptr<uint8[]> m_buffer;
+
+		size_t m_bufferCapacity = 0;
+
+		size_t m_bufferPos = 0;
+
+		size_t m_bufferLength = 0;
+
+		Optional<char16> m_pendingUTF16;
 
 		[[nodiscard]]
-		bool readCodePoint(char32& codePoint);
+		bool isUTF16() const noexcept;
 
 		[[nodiscard]]
 		bool readCodePointUTF8(char32& codePoint);
 
 		[[nodiscard]]
-		bool readCodePointUTF16LE(char32& codePoint);
+		bool readCodePointUTF16(char32& codePoint);
 
 		[[nodiscard]]
-		bool readCodePointUTF16BE(char32& codePoint);
+		bool readUnitUTF16(char16& unit);
 
 		[[nodiscard]]
 		bool readByte(uint8& c);
 
-		[[nodiscard]]
-		bool refillUTF8Buffer();
+		void ensureBuffer();
 
 		[[nodiscard]]
-		bool readTwoBytes(uint16& c);
+		bool refillBuffer();
+
+		[[nodiscard]]
+		size_t readFromSource(void* dst, int64 size);
+
+		template <class Output, class Read>
+		[[nodiscard]]
+		bool readDecoded(Output& output, Read readCodePoint, bool singleLine);
+
+		template <class Text>
+		[[nodiscard]]
+		bool readLinesImpl(Array<Text>& lines);
 
 		[[nodiscard]]
 		bool readLineUTF8(std::string& line);
-
-		[[nodiscard]]
-		bool readLineUTF16LE(std::string& line);
-
-		[[nodiscard]]
-		bool readLineUTF16BE(std::string& line);
-
-		[[nodiscard]]
-		bool readLinesUTF16LE(Array<std::string>& lines);
-
-		[[nodiscard]]
-		bool readLinesUTF16BE(Array<std::string>& lines);
 
 		[[nodiscard]]
 		bool readAllUTF8(std::string& s);
@@ -121,12 +125,6 @@ namespace s3d
 		bool readAllUTF8(std::string_view& s);
 
 		[[nodiscard]]
-		size_t readRemainingUTF8(char* dst, int64 readSize);
-
-		[[nodiscard]]
-		bool readAllUTF16LE(std::string& s);
-
-		[[nodiscard]]
-		bool readAllUTF16BE(std::string& s);
+		size_t readRemainingUTF8(char* dst);
 	};
 }

@@ -75,6 +75,21 @@ namespace s3d
 			return JSON::Parse(bytes, allowExceptions);
 		}
 
+		[[nodiscard]]
+		static bool SaveJSON(const FilePathView path, const std::string_view text)
+		{
+			TextFileWriter writer{ path };
+
+			if (not writer)
+			{
+				return false;
+			}
+
+			const bool written = writer.writeUTF8(text);
+			const bool closed = writer.close();
+			return (written && closed);
+		}
+
 		static bool LoadInto(JSON& dst, auto&& source, const AllowExceptions allowExceptions)
 		{
 			try
@@ -818,17 +833,7 @@ namespace s3d
 
 	bool JSON::save(const FilePathView path, const char32 indent, const size_t spaceCount, const EnsureAscii ensureAscii) const
 	{
-		const std::string text = formatUTF8(indent, spaceCount, ensureAscii);
-		TextFileWriter writer{ path };
-
-		if (not writer)
-		{
-			return false;
-		}
-
-		writer.writeUTF8(text);
-
-		return true;
+		return SaveJSON(path, formatUTF8(indent, spaceCount, ensureAscii));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -839,17 +844,7 @@ namespace s3d
 
 	bool JSON::saveMinified(const FilePathView path, const EnsureAscii ensureAscii) const
 	{
-		const std::string text = formatUTF8Minified(ensureAscii);
-		TextFileWriter writer{ path };
-
-		if (not writer)
-		{
-			return false;
-		}
-
-		writer.writeUTF8(text);
-
-		return true;
+		return SaveJSON(path, formatUTF8Minified(ensureAscii));
 	}
 
 	////////////////////////////////////////////////////////////////

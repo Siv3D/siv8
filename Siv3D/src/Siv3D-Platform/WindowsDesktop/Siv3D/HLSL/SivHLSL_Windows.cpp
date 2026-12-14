@@ -92,7 +92,16 @@ namespace s3d
 					return Err{ U"Failed to open file `{}`"_fmt(hlslFilePath) };
 				}
 
-				const std::string source = reader.readAllUTF8();
+				std::string source;
+				if (not reader.readAll(source))
+				{
+					if (reader.hasError())
+					{
+						return Err{ U"Failed to read file `{}`"_fmt(hlslFilePath) };
+					}
+
+					return Err{ U"Shader source file `{}` is empty"_fmt(hlslFilePath) };
+				}
 
 				std::string message;
 

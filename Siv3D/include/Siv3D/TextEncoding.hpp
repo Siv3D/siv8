@@ -24,22 +24,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief テキストファイルのエンコーディング形式 | Text file encoding
+	/// @brief テキストファイルのエンコーディング形式
 	enum class TextEncoding : uint8
 	{
-		/// @brief UTF-8
+		/// @brief BOM なしの UTF-8
 		UTF8_NO_BOM,
 
-		/// @brief UTF-8 with BOM
+		/// @brief BOM 付きの UTF-8
 		UTF8_WITH_BOM,
 
-		/// @brief UTF-16(LE) with BOM
+		/// @brief BOM 付きの UTF-16LE
 		UTF16LE,
 
-		/// @brief UTF-16(BE) with BOM
+		/// @brief BOM 付きの UTF-16BE
 		UTF16BE,
 
-		/// @brief デフォルト [UTF-8] | Default [UTF-8]
+		/// @brief BOM なしの UTF-8。TextFileWriter の引数の既定値は UTF8_WITH_BOM です。
 		Default = UTF8_NO_BOM,
 	};
 
@@ -78,15 +78,22 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ファイルがテキストファイルである場合、そのエンコーディング形式を返します。
-		/// @param reader IReader
-		/// @return テキストファイルのエンコーディング形式	
+		/// @brief 現在の読み込み位置から BOM を判定します。読み込み位置は変わりません。
+		/// @param reader 読み込み元
+		/// @param encoding 判定結果の格納先。BOM がない場合は UTF8_NO_BOM。失敗時は変更しません。
+		/// @return 判定できた場合 true, 未オープンまたは先読み失敗などの場合は false
+		[[nodiscard]]
+		bool GetTextEncoding(const IReader& reader, TextEncoding& encoding);
+
+		/// @brief 現在の読み込み位置から BOM を判定します。読み込み位置は変わりません。
+		/// @param reader 読み込み元
+		/// @return 判定した形式。BOM がない場合や判定失敗時は UTF8_NO_BOM
 		[[nodiscard]]
 		TextEncoding GetTextEncoding(const IReader& reader);
 
-		/// @brief ファイルがテキストファイルである場合、そのエンコーディング形式を返します。
+		/// @brief ファイルの先頭の BOM を判定します。
 		/// @param path ファイルパス
-		/// @return テキストファイルのエンコーディング形式
+		/// @return 判定した形式。BOM がない場合や判定失敗時は UTF8_NO_BOM
 		[[nodiscard]]
 		TextEncoding GetTextEncoding(FilePathView path);
 
