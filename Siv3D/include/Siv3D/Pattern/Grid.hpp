@@ -18,6 +18,8 @@ namespace s3d
 	namespace Pattern
 	{
 		/// @brief 格子の模様を指定します。
+		/// @remark 背景が透明で格子の間隔が広い場合は、縦横の線を `Line::draw()` で個別に描くと、
+		/// 隙間の描画を省けます。半透明の線で交点の重ね塗りを避けたい場合は `Grid` が適しています。
 		/// @see PatternParameters 模様の基準座標と描画変換の扱い
 		struct Grid
 		{

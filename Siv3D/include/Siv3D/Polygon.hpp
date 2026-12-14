@@ -1151,6 +1151,8 @@ namespace s3d
 		/// @brief 多角形を描画します。
 		/// @param color 色
 		/// @return *this
+		/// @remark 移動には `draw(offset, color)`、回転と移動には `drawTransformed(angle, pos, color)` を使うと、
+		/// 描画のたびに変換後の Polygon を作らずに済みます。
 		const Polygon& draw(const ColorF& color = Palette::White) const;
 
 		/// @brief 移動させた位置に多角形を描画します。

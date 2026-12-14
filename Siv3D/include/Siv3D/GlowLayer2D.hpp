@@ -21,6 +21,8 @@ namespace s3d
 	/// @remark ループの外で `GlowLayer2D glow{ Scene::Size() };` を用意し、毎フレーム
 	/// `glow.render([&]{ Circle{ Cursor::Pos(), 12 }.draw(Palette::Cyan); }).draw();` で光る円を描けます。
 	/// @remark 光源を別に描く場合は drawGlow() で光だけを重ねます。どちらも描画先のアルファを保ちます。
+	/// @remark 画面の一部だけを光らせるときは、光の広がりまで収まる小さなレイヤーを使うと、ぼかす面積を減らせます。
+	/// 合成位置は draw() や drawGlow() を呼ぶときに Transformer2D で調整できます。
 	class GlowLayer2D
 	{
 	public:
@@ -62,6 +64,7 @@ namespace s3d
 		/// @brief 以前の光源を消去して描き直します。
 		/// @param paint レイヤーの論理座標で光源を描く関数。その場で 1 回呼び、保存しません。
 		/// @return *this
+		/// @remark 光源が変わらない間は render() を省けます。そのまま同じ半径で光の強度だけを変えると、ぼかした画像も再利用されます。
 		/// @remark 外側の座標変換、色、クリッピング、カスタムシェーダを一時解除して標準の描画状態から始めます。
 		/// 光源を加算して重ねるには関数内で `ScopedRenderStates2D add{ BlendState::Additive };` を使います。
 		/// @remark 関数内の `Graphics2D::GetDrawingSize()` は内部画像のサイズです。レイヤーの移動や破棄は関数の外で行ってください。

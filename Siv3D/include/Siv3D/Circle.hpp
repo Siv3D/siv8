@@ -1308,6 +1308,7 @@ namespace s3d
 		/// @param innerColor 円の内側の色
 		/// @param outerColor 円の外側の色
 		/// @return *this
+		/// @remark 中心から縁に向かって薄れる光は、外側の色を透明にすると、半径の異なる円を何枚も重ねずに描けます。
 		const Circle& draw(const ColorF& innerColor, const ColorF& outerColor) const;
 
 		/// @brief 円を描きます。
@@ -1752,7 +1753,7 @@ namespace s3d
 		/// @param blur ぼかしの大きさ（ピクセル）
 		/// @param spread 影の膨張（ピクセル）
 		/// @param color 影の色
-		/// @param fill 内側の塗りつぶしの有無
+		/// @param fill 影の内部を塗りつぶすか。ぼかしの内側が不透明な円で隠れる場合は false でその部分の描画を省けます。
 		/// @return *this
 		const Circle& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
 

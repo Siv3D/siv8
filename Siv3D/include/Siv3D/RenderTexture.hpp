@@ -16,6 +16,7 @@
 namespace s3d
 {
 	/// @brief 深度を持たない、単一サンプルのレンダーテクスチャ
+	/// @remark 同じサイズ・形式の描画先を毎フレーム使う場合は、ループの外で作成し、必要に応じて clear() して再利用します。
 	/// @remark コピーは同じテクスチャを共有します。clear() は共有するすべてのハンドルに反映されます。
 	/// @remark 非圧縮の色フォーマット、各辺 1～16384 ピクセルに対応します。不正なサイズ・フォーマット、非対応の設定、GPU テクスチャ・転送領域の確保失敗では空になります。
 	/// @remark GPU コマンドの記録を開始できない場合は InternalEngineError を送出します。
@@ -140,6 +141,7 @@ namespace s3d
 		/// @param mipLevel ミップレベル
 		/// @return 成功なら true。空、型・レベルの不一致、GPU 転送失敗では出力を空にして false
 		/// @remark read(std::span<Byte>, uint32) と同じ同期と色空間の規則を使います。出力は対象レベルのサイズに変更します。
+		/// @remark 描画結果を別の描画先に表示するだけなら、このテクスチャを直接 draw() すると CPU への読み戻しを省けます。
 		bool readAsImage(Image& image, uint32 mipLevel = 0) const;
 
 		/// @brief `R8_Unorm` を読み戻します。

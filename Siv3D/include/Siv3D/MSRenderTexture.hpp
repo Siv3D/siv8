@@ -17,6 +17,7 @@
 namespace s3d
 {
 	/// @brief 深度を持たない、MSAA 用と resolve 後の色テクスチャを内包するレンダーテクスチャ
+	/// @remark MSAA が不要な描画先には RenderTexture を使うと、MSAA 用のメモリと resolve 処理を省けます。
 	/// @remark Texture としての描画・参照は最後の resolve 結果を使います。コピーは 2 枚をまとめて共有します。
 	/// @remark 生成時は両側とミップを初期色で初期化します。clear() は MSAA 側だけを更新します。
 	/// @remark ScopedRenderTarget2D に指定すると MSAA 側へ描画します。描画先の切り替えやスコープ終了では自動 resolve しません。
@@ -77,6 +78,7 @@ namespace s3d
 		const MSRenderTexture& clear(const ColorF& color) const;
 
 		/// @brief MSAA 側から単一サンプル側のミップレベル 0 を更新します。
+		/// @remark 同じ描画結果を複数箇所に表示する場合も、resolve() は 1 回で十分です。
 		/// @remark 空なら何もしません。MSAA 側の内容を保持します。ミップ生成と GPU 完了待ちは行いません。
 		/// @remark 保留描画を自動 Flush しません。このテクスチャへの描画や、以前の resolve 結果を使う描画を先に実行したい場合は、必要なレンダラーを呼び出し側で Flush してください。
 		void resolve() const;

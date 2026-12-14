@@ -26,6 +26,8 @@ namespace s3d
 	}
 
 	/// @brief テクスチャの内容を処理し、指定した RenderTexture へ書き込みます。
+	/// @remark 画像の一部だけをぼかす場合は、入出力の矩形を指定すると処理する画素数を減らせます。
+	/// 周辺の色もぼかしに含めるには、入出力の矩形に余白を加え、出力の必要な部分だけを使います。
 	/// @anchor render_texture_ops_contract
 	/// @par 入出力
 	/// 入出力は mip 0 を使います。矩形の単位はそれぞれの画像の実ピクセルです。
@@ -162,6 +164,7 @@ namespace s3d
 		/// @param source 入力画像全体
 		/// @param destination 書き込み先。画像全体を上書きします。
 		/// @param filter 補間方式。Nearest または Linear。
+		/// @remark 表示サイズだけを変える場合は、Texture::resized() を使うと出力用のテクスチャを用意せずに済みます。
 		/// @see @ref render_texture_ops_resample
 		void Resample(const Texture& source, const RenderTexture& destination,
 					  TextureFilter filter = TextureFilter::Linear);
@@ -240,6 +243,8 @@ namespace s3d
 		/// @param destination 書き込み先。画像全体を上書きします。
 		/// @param sigma 標準偏差（入力の texel 単位）
 		/// @param work 再利用する作業領域
+		/// @remark sigma が大きいほど、画素ごとの計算量が増えます。光を広くにじませる場合などは、
+		/// DualKawaseBlur() を使うと GPU 負荷を抑えられることがあります。ぼけ方はガウスぼかしと異なります。
 		/// @see @ref render_texture_ops_gaussian
 		void GaussianBlur(const Texture& source, const RenderTexture& destination,
 						  double sigma, Workspace& work);

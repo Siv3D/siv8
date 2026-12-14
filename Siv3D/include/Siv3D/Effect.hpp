@@ -29,6 +29,7 @@ namespace s3d
 	/// @brief 経過時間に応じて描画するエフェクトのグループ
 	/// @remark 毎フレーム `effect.update();` で時間を進め、エフェクトを実行します。
 	/// 時間が進むのは update() または advance() を呼んだときだけです。コピーしたハンドルは同じグループを共有します。
+	/// @remark IEffect::getOrder() による順序指定が不要なら、`Effect effect{ SortingEnabled::No };` で追加後の並べ替えを省けます。
 	/// @par 固定刻みでの更新
 	/// 物理更新ごとに `effect.advance(dt);` を呼び、そのステップで発生したエフェクトを追加します。
 	/// 描画時に `effect.update(0s);` を 1 回呼ぶと、各エフェクトに追加後の経過時間が渡されます。

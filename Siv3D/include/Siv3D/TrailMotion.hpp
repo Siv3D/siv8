@@ -82,6 +82,8 @@ namespace s3d
 
 		/// @brief 生成周波数を設定します。周波数が変わると現在の時刻から新しい周期を数えます。
 		/// @param frequency 生成周波数（1 ～ 512 Hz に制限）
+		/// @remark 動き続ける軌跡の点数の目安は、周波数（Hz）× 寿命（秒）です。
+		/// 多数の軌跡を描くときは、曲線が滑らかに見える範囲で周波数を下げると、点の生成と描画の負荷を抑えられます。
 		/// @return `*this`
 		TrailMotion& setFrequency(Hertz frequency) noexcept;
 

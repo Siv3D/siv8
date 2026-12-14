@@ -220,6 +220,8 @@ namespace s3d
 		/// @param emitter 今後の発生に使う条件。コピーして保持します。
 		/// @return `*this`
 		/// @remark 放出中の変更では 1 周期のうち既に進んだ割合を保ちます。
+		/// @remark 一定の放出を続けたときの平均生存数の目安は、毎秒の放出数 × 平均寿命（秒）です。
+		/// 例えば毎秒 200 個、寿命 0.5 秒なら約 100 個です。上限を決めるときは、単発の emit() で同時に増える分も考慮します。
 		/// @throws Error rate が負、または発生条件が emit() の要件を満たさない場合
 		ParticleSystem2D& setEmitter(Hertz rate, const ParticleEmitter2D& emitter = {}) SIV3D_LIFETIMEBOUND;
 
@@ -283,6 +285,8 @@ namespace s3d
 		/// @brief 各粒子の幅を size とし、元の縦横比を保った画像にスタイルを適用して描きます。
 		/// @param texture テクスチャ
 		/// @param style 描画設定
+		/// @remark 透明な余白も描画面積に含まれます。例えば左右の余白を除いて幅が半分の TextureRegion を使う場合、
+		/// 粒子の size も半分にすると、絵の大きさを保ったまま描画面積を減らせます。
 		/// @return `*this`
 		const ParticleSystem2D& draw(const Texture& texture, const ParticleStyle2D& style = {}) const SIV3D_LIFETIMEBOUND;
 

@@ -18,6 +18,8 @@ namespace s3d
 	namespace Pattern
 	{
 		/// @brief 縞の模様を指定します。
+		/// @remark 広い範囲に細い縦縞や横縞を数本だけ描く場合は、帯ごとに `RectF::draw()` を使うと、
+		/// 透明な隙間の描画を省けます。
 		/// @see PatternParameters 模様の基準座標と描画変換の扱い
 		struct Stripe
 		{

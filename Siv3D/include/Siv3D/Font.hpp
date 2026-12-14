@@ -44,6 +44,8 @@ namespace s3d
 	/// @remark MSDF フォントの `bufferThickness` は、基本サイズで各グリフの周囲に確保する余白です（既定は各辺 2 ピクセル）。
 	/// 太い輪郭や影、外光を描く場合は、外側の輪郭、影の移動量、ぼかしや外光の半径が収まる余白を作成時に指定します。
 	/// 例えば基本サイズ 60、外側の輪郭 4%、下向きの影 5% なら、`Font{ FontMethod::MSDF, 60, 8 }` が目安です。
+	/// @remark 余白を広げるとグリフの生成時間、キャッシュの使用量、文字ごとの描画面積が増えます。
+	/// 見出し用と本文用のフォントを使い分ける場合は、太い輪郭を描く見出し用だけ余白を広げます。
 	class Font : public AssetHandle<Font>
 	{
 	public:
@@ -765,6 +767,8 @@ namespace s3d
 		/// @param readingDirection テキストの方向
 		/// @return キャッシュに成功した場合 true, それ以外の場合は false
 		/// @remark 重複は自動的に除外されます。
+		/// @remark 例えばゲーム開始前に `font.preload(U"0123456789,")` を呼ぶと、
+		/// スコア表示に使う数字とカンマのグリフをあらかじめ生成できます。
 		bool preload(StringView chars, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
 		////////////////////////////////////////////////////////////////

@@ -21,6 +21,10 @@ namespace s3d
 		/// @brief 中心から等角度で広がる放射状の縞模様を指定します。
 		/// @remark 例えば Pattern::Burst{ .center = rect.center(), .angle = Scene::Time() * 10_deg } で
 		/// 長方形の中心を軸に回転する模様を描けます。
+		/// @remark `rayRatio` を小さくしても、模様を計算する範囲は変わりません。
+		/// 画面全体に細い帯を描き、帯の間を透明にする場合は、`Circle::drawPie()` で帯だけを描くと
+		/// GPU 負荷を抑えられることがあります。扇形の数に応じて CPU の処理は増えます。
+		/// 中心付近で帯が密集する部分を滑らかに描くには `Burst` が適しています。
 		/// @see PatternParameters 模様の基準座標と描画変換の扱い
 		struct Burst
 		{

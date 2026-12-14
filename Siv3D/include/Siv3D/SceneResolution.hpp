@@ -29,6 +29,8 @@ namespace s3d
 		SceneSize,
 
 		/// @brief シーンの表示領域に合わせて描画解像度を増やす。シーンサイズ未満には下げない
+		/// @remark 描画解像度が縦横とも 2 倍になると、全画面の描画対象は 4 倍の画素数になります。
+		/// 表示領域を拡大しても描画の画素数を固定するには、SceneConfig::Fixed() で SceneSize を指定します。
 		Display,
 	};
 

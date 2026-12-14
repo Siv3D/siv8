@@ -40,6 +40,10 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief テクスチャ
+	/// @remark 同じ画像を繰り返し描く場合は、テクスチャを再利用すると、毎回の画像の読み込みや GPU への転送を省けます。
+	/// 同じサイズ・形式の画像で頻繁に内容を更新する場合は DynamicTexture が適しています。
+	/// @remark 同じ画像を隙間なく敷き詰める場合は、ScopedRenderStates2D で SamplerState::RepeatLinear などを設定し、
+	/// repeated() で繰り返し回数、または mapped() で描画サイズを指定すると、1 つの長方形として描けます。
 	class Texture : public AssetHandle<Texture>
 	{
 	public:

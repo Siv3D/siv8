@@ -27,6 +27,8 @@ namespace s3d
 		int64 frameIndex = 0;
 
 		/// @brief Draw call の回数
+		/// @remark 同じ描画設定の図形は、複数の draw() が 1 回にまとまることがあります。
+		/// GPU 負荷を比較するときは、描画面積や重ね描き、使うシェーダの違いも考慮します。
 		int64 drawCalls = 0;
 
 		/// @brief 描画した三角形の総数

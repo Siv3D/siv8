@@ -108,6 +108,8 @@ namespace s3d
 		ParticleCurve<double> scaleY = 1.0;
 
 		/// @brief 不透明度の倍率。既定では寿命に向かって線形に消えます。最終的な不透明度は 0～1 に制限します。
+		/// @remark 不透明度を下げても描画面積は変わりません。大きな火花が重なる場合は、
+		/// `.scale = { 1, 0 }` も指定すると、消え際に粒子が縮んで描画面積を減らせます。
 		ParticleCurve<double> alpha = { 1.0, 0.0 };
 
 		/// @brief 粒子の色に掛ける RGBA の倍率。例えば `{ { 0, Palette::White }, { 0.1, Palette::Orange } }` で寿命の最初の 10% だけ色が変化します。
