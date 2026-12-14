@@ -1,40 +1,243 @@
-# ParticleSystem2D の設計と評価案
+# ParticleSystem2D の API 設計案
 
-**未採用。対象リリース未定。** 最初に、ピンボールの衝突を同じ条件で繰り返し、散り方・形・色・余韻を別々に直せるかを試す。以下は公開資料と作例から導いた仮説で、制作者による使い勝手の評価はまだ行っていない。
+**未採用・対象リリース未定。** 以下は実装前の C++ 呼び出し案と宣言の抜粋。制作者による操作性の評価はまだ行っていない。
 
-## まず試す書き方
+発生時に決める値は `ParticleEmitter2D`、寿命に沿った変化は `ParticleStyle2D` にまとめる。`ParticleSystem2D` は粒子をまとめて動かし、描画ごとにスタイルを受け取る。帯は [Trail](../../../Siv3D/include/Siv3D/Trail.hpp)、発光は GlowLayer2D と組み合わせる。
 
-以下は未実装の呼び出し案。既定では自動放出せず、点から全方向に飛ぶ。単発だけなら発生器の準備は要らない。
+## 最初に試す 3 つの表現
+
+### 衝突で飛び散る火花
+
+単発は `sparks.emit(24, pos)` で放射状に 24 個出す。発生条件と描画設定は別々に保存できる。
+以下は衝撃通知を有効にしたワールドとその時計、発光用の [GlowLayer2D](../render-texture-ops.md#glowlayer2d) を使う例。
 
 ```cpp
 ParticleSystem2D sparks;
+const ParticleEmitter2D hitSpark{
+    .speed = { 120, 480 }, .lifeTime = { 150ms, 360ms },
+    .acceleration = { 0, 470 }, .size = { 2, 4 } };
+const ParticleStyle2D neon{
+    .scaleY = { 6, 1 }, .alpha = { 1, 0, EaseOutQuad },
+    .tint = { { 0, Palette::White }, { 0.1, Palette::Orange } },
+    .alignToVelocity = true };
 
-// 物理更新ごと。衝突したステップの終了時に発生
+// フレームごと。物理は 120 Hz
 for (auto _ : clock.advance())
 {
     sparks.update((120_Hz).period());
     for (const auto& hit : world.step().hits())
     {
-        sparks.emit(24, hit.point, {
-            .speed = { 120, 480 }, .lifeTime = { 150ms, 360ms },
-            .acceleration = { 0, 470 }, .color = Palette::Orange });
+        sparks.emit(24, hit.point, hitSpark);
     }
 }
-
-// 描画フレームごと
-glow.render([&] { sparks.draw({ .alpha = EaseInQuad }); }).draw();
+glow.render([&] { sparks.draw(neon); }).draw();
 ```
+
+速度と寿命は 1 粒ごとに抽選する。粒子は既定の白で発生し、最初の 10% で白から橙へ変わる。
+幅を保ったまま長さを 6 倍から等倍へ縮める。停止中も別の `tint` や `scaleX` を指定して同じ位置に描ける。
+同じグループで衝突ごとに色を変えたい場合は発生時に色を付け、描画時の色倍率は白にする。色曲線や画像も衝突ごとに変える場合はスタイルごとにグループを分ける。
+
+### 移動するボールからの連続放出
 
 ```cpp
 ParticleSystem2D dust;
-dust.setEmitter(120, { .speed = { 5, 30 }, .lifeTime = 400ms });
+dust.setEmitter(120_Hz, { .speed = { 5, 30 }, .lifeTime = 400ms,
+                          .source = Circle{ 6 } });
 
-// 毎フレーム。前回の位置と今回の位置の間で毎秒 120 個を放出
+// 毎フレーム。移動区間を補間して発生
 dust.update(ball.getPos(), dt).draw(texture);
 ```
 
-- グループ内で単発と連続を混ぜられる。初速・寿命・初期色などの発生条件はコピーでき、発生時に各粒子の値を確定する。色変化・倍率・テクスチャは 1 回の描画で共有し、既存の粒子にも効く。設定一式や関数を粒子ごとに複製しない。
-- [Effect](../../time/README.md#effect-の時間と描画) は衝撃波などの一回性の演出、[Trail](../../../Siv3D/include/Siv3D/Trail.hpp) は連続する帯、粒子は独立して動く多数の点・線・画像を担当する。発光は [GlowLayer2D](../render-texture-ops.md#glowlayer2d) に任せる。点数表示や画面揺れにも使う衝突記録は残せる。
+ワープ時は `dust.setEmitterPos(destination)` で移動の起点を置き直す。
+`dust.stopEmission()` 後も `dust.update(dt)` で残りの粒子は動く。全体を停止するには更新を休む。
+
+### 回転する星の独自描画
+
+ジャックポットの星は最初から全て中央にあり、11 群が 19 ms 間隔で**動き始める**。
+移動を終えた星は終点に残り、全体が 1.3 秒で消える。発生自体を遅らせると、冒頭の星の重なりが変わる。
+以下は中心 `center`、白色 `White`、3 色の `lamps` を使う。
+
+```cpp
+ParticleSystem2D stars;
+const Shape2D star = Shape2D::Star(1);
+
+// ジャックポット発生時に 1 回
+for (uint32 j = 0; j < 174; ++j)
+{
+    stars.add({ .pos = center, .lifeTime = 1300ms, .size = 4.0 + (j % 10),
+                .color = (j % 4 == 3) ? White : lamps[j % 3], .tag = j });
+}
+
+// 毎フレーム。発生した瞬間の描画では dt を 0 にする
+for (const auto& p : stars.update(dt).particles())
+{
+    const auto j = p.tag;
+    const double u = Math::Saturate((p.age.count() - (j % 11) * 0.019) * 1.13);
+    const double r = EaseOutQuad(u) * (185 + 29 * (j % 21));
+    const Vec2 pos = p.pos + Vec2{ r, 0 }.rotated(j * 2.39996) + Vec2{ 0, 265 * u * u };
+    const Transformer2D tr{ Mat3x2::Scale(p.size).rotated(u * 7 + j).translated(pos) };
+    star.draw(p.color);
+}
+```
+
+`tag` は他の粒子が消えても変わらない。特殊な分布や連動する属性はこのように C++ で指定する。
+全ての星が同時に生まれて消えるこの例だけなら、[Effect](../../time/README.md#effect-の時間と描画) 1 件と既存の描画ループのほうが短い。
+粒子 API には遅延用タイムラインや星専用の描画型を増やさない。
+衝撃波、点数表示、画面揺れが共有する衝突記録も残せる。
+
+## 発生時に決める値
+
+```cpp
+// 公開する型と操作の抜粋。内部フィールド、実装、属性は省略
+template <class T>
+struct ParticleRange
+{
+    T min, max;
+    ParticleRange(T value);
+    ParticleRange(T min, T max);
+
+    // 400ms から直接構築するため、寿命用に限り chrono 型を直接受ける
+    template <class Rep, class Period>
+    ParticleRange(std::chrono::duration<Rep, Period>) requires std::same_as<T, Duration>;
+    ParticleRange(double seconds) requires std::same_as<T, Duration>;
+    ParticleRange(double minSec, double maxSec) requires std::same_as<T, Duration>;
+};
+
+struct ParticleEmitter2D
+{
+    ParticleRange<double> speed = 100.0;
+    ParticleRange<double> direction = { 0_deg, 360_deg };
+    ParticleRange<Duration> lifeTime = 1s;
+    Vec2 acceleration{ 0, 0 };
+    ParticleRange<double> size = 8.0;
+    ColorF color = Palette::White;
+    ParticleRange<double> rotation = 0.0;
+    ParticleRange<double> angularVelocity = 0.0;
+    std::variant<Vec2, Line, Circle, RectF> source = Vec2{ 0, 0 };
+};
+
+struct Particle2D
+{
+    Vec2 pos{ 0, 0 }, velocity{ 0, 0 }, acceleration{ 0, 0 };
+    Duration lifeTime{ 1s };
+    double size = 8.0;
+    ColorF color = Palette::White;
+    double rotation = 0.0, angularVelocity = 0.0;
+    uint32 tag = 0;
+    Duration age{ 0s };
+    double progress() const noexcept;
+};
+```
+
+- `ParticleRange` は数値と寿命用。単値はそのまま、2 値は下限から上限まで一様に抽選する。順序は `min <= max`。同値は抽選しない。寿命は秒同士または時間型同士で指定できる。単値の `400ms` は `Duration` 経由でユーザー定義変換が 2 回必要になるため、時間型を直接受け付ける。
+- 位置は描画座標、時間は秒、速度は px/s、加速度は px/s²、角速度は rad/s。角度はラジアンで真上を 0 として時計回り。上向きの扇は `direction = { -30_deg, 30_deg }`。0 をまたぐ範囲もこの順でそのまま抽選する。
+- `source` は基準点からの相対位置。点は固定、線分は長さ、円内・矩形内は面積に対して一様とする。[RandomVec2](../../../Siv3D/include/Siv3D/RandomVec2.hpp) を利用する。方向は位置から独立。円周から外向き、等分配置、黄金角のように位置と速度に関係がある場合は `add()` で指定する。
+- `Particle2D` は単粒子の入力と観察に共用する。`pos`、`velocity`、`rotation` は現在値で、`size` と `color` は描画倍率を掛ける前の値。`age` 指定時は既にその時刻の状態を渡す。この型の `age` と `lifeTime` は `Duration` で指定する。`tag` は利用者が決める番号で、自動放出と `emit()` は 0 を付ける。
+- 運動は等加速度で `Δp = v·dt + a·dt²/2`、速度は `v + a·dt`、回転角は `rotation + angularVelocity * dt`。例えば寿命 T 秒で方向 d に距離 R だけ減速して飛ぶ火花は、初速 `v = d * (2 * R / T)`、加速度 `Vec2{ 0, 470 } - v / T` で元のピンボールの軌道を表せる。冒頭のランダム放出は簡易版。元の線の両端の色や一部の先端だけの光まで揃える場合は `particles()` を使う。
+
+## 寿命に沿って変える値
+
+```cpp
+template <class T>
+class ParticleCurve
+{
+public:
+    struct Key { double time; T value; };
+    using EasingFunction = double (*)(double);
+
+    ParticleCurve(T value);
+    ParticleCurve(Color value) requires std::same_as<T, ColorF>;
+    ParticleCurve(T from, T to, EasingFunction easing = EaseInLinear);
+    ParticleCurve(std::initializer_list<Key> keys);
+    T operator ()(double progress) const;
+};
+
+struct ParticleStyle2D
+{
+    ParticleCurve<double> scale = 1.0;
+    ParticleCurve<double> scaleX = 1.0;
+    ParticleCurve<double> scaleY = 1.0;
+    ParticleCurve<double> alpha = { 1.0, 0.0 };
+    ParticleCurve<ColorF> tint = Palette::White;
+    bool alignToVelocity = false;
+};
+```
+
+- `ParticleCurve` は初版では `double` と `ColorF` のみ。`p.progress()` と曲線の時刻はともに誕生 0 → 寿命 1 の向き。`progress()` は `age / lifeTime` を 0～1 に制限する。曲線は `neon.alpha(p.progress())` のように独自描画でも使える。
+- 単値は一定、2 値は始点と終点。入力時刻を 0～1 に制限し、既定では線形に補間する。第 3 引数の関数で補間率を変える。`alpha = { 1, 0, EaseOutQuad }` は `(1-u)²` になり、[TrailStyle](../../../Siv3D/include/Siv3D/Trail.hpp) で残り時間に `EaseInQuad` を掛ける場合と一致する。時間の向きが曖昧な `alpha = EaseInQuad` は受けない。
+- キー列は例えば `alpha = { { 0, 0 }, { 0.08, 1 }, { 0.6, 0.7 }, { 1, 0 } }`。時刻は 0～1 の昇順で重複不可。キー間は線形補間、両端の外は端の値を保持する。色は `ColorF::lerp`。初版は 1～4 個のキーを設定内に所有し、リストや関数参照を借用しない。空の列、上限超過、時刻違反、ヌルの補間関数は構築時に `Error`。
+- 無地は一辺 `size` の正方形。画像は幅を `size` として元の縦横比を保つ。中心は `pos`。全体に `scale`、横と縦にそれぞれ `scaleX`、`scaleY` を掛ける。負の倍率は個別に 0 に制限し、どちらかが 0 なら描画を省く。速度追従時は上辺側を進行方向として `rotation` を加算する。速度 0 では `rotation` のみ。
+- 色は `p.color * tint(u)` の RGBA に、さらにアルファだけ `alpha(u)` を掛ける。最終アルファは 0～1、RGB は発光用に 1 超も許す。橙に白を乗算しても白にはならない。色を演出全体で差し替える例では初期色を白にする。合成は呼び出し側の描画状態に従う。
+
+## 粒子群の操作
+
+```cpp
+class ParticleSystem2D
+{
+public:
+    explicit ParticleSystem2D(size_t maxParticles = 4096);
+    ParticleSystem2D(const ParticleSystem2D&) = delete;
+    ParticleSystem2D& operator =(const ParticleSystem2D&) = delete;
+    ParticleSystem2D(ParticleSystem2D&&) noexcept;
+    ParticleSystem2D& operator =(ParticleSystem2D&&) noexcept;
+
+    size_t emit(size_t count, Vec2 pos, const ParticleEmitter2D& emitter = {});
+    bool add(const Particle2D& particle);
+
+    ParticleSystem2D& setEmitter(Hertz rate, const ParticleEmitter2D& emitter = {});
+    ParticleSystem2D& setEmitterPos(Vec2 pos);
+    ParticleSystem2D& stopEmission();
+
+    ParticleSystem2D& update(double deltaSec = Scene::DeltaTime());
+    ParticleSystem2D& update(const Duration& deltaTime);
+    ParticleSystem2D& update(Vec2 pos, double deltaSec = Scene::DeltaTime());
+    ParticleSystem2D& update(Vec2 pos, const Duration& deltaTime);
+
+    const ParticleSystem2D& draw(const ParticleStyle2D& style = {}) const;
+    const ParticleSystem2D& draw(const Texture& texture, const ParticleStyle2D& style = {}) const;
+    const ParticleSystem2D& draw(const TextureRegion& region, const ParticleStyle2D& style = {}) const;
+
+    std::span<const Particle2D> particles() const& noexcept;
+    std::span<const Particle2D> particles() const&& = delete;
+    size_t size() const noexcept;
+    bool isEmpty() const noexcept;
+    size_t maxParticles() const noexcept;
+    ParticleSystem2D& reserve(size_t count);
+    ParticleSystem2D& clear() noexcept;
+    ParticleSystem2D& restart();
+    ParticleSystem2D& restart(uint64 seed);
+};
+```
+
+発生条件と描画設定はコピーできる値型にする。実行中のグループは粒子列と乱数の状態を所有し、意図しない共有や全粒子の複製を避けるためムーブだけを許す。
+構築直後は空で、連続放出は停止している。
+
+| 操作 | 提案する挙動 |
+|---|---|
+| `emit(n, pos, emitter)` | その場で年齢 0 の粒子を追加し、実際の追加数を返す。連続放出の設定・位置・周期は変えない。第 3 引数の省略時は常に既定の発生条件を使う |
+| `add(p)` | 指定した現在値をそのままコピーする。抽選なし。上限到達時や寿命が尽きている場合は追加せず `false` |
+| `setEmitter(rate, emitter)` | 連続放出用に設定を 1 組コピーする。設定変更は以後の発生に効く。放出中の変更では 1 周期のうち進んだ割合を保つ。毎フレーム強度を変えても放出が途切れない |
+| `stopEmission()` または `setEmitter(0_Hz)` | 連続放出を止めて周期の端数を捨てる。粒子と発生位置は保つ。再開時は改めて 1 周期後から放出する |
+| `update(dt)` | 前回の発生位置に留まって時間を進める。位置が未設定なら原点。省略時は [Scene::DeltaTime()](../../../Siv3D/include/Siv3D/Scene.hpp) を使う |
+| `update(pos, dt)` | 前回の位置から今回の位置まで直線移動しながら時間を進める。起点が未設定なら両端を `pos` とする。発生済みの粒子は発生源に追従しない |
+| `setEmitterPos(pos)` または `update(pos, 0s)` | 時間や周期を進めず、次の移動の起点を設定する。停止中にも使える |
+| `draw(...)` | 生存粒子を追加順に描く。時間・個数・乱数を変えない。テクスチャやスタイルを替えて芯と光を重ねられる |
+| `particles()` | 追加順の読み取り専用ビュー。グループの次の変更・移動・破棄まで有効。反復中に追加しない。一時オブジェクトから借りない |
+| `clear()` | 生存粒子だけを消す。放出設定・周期の端数・位置・乱数・確保領域は保持する |
+| `restart()` | 粒子を消し、周期の端数と位置履歴をリセットし、乱数を初期シードに戻す。放出設定と停止状態、確保領域は保持する。`restart(seed)` は初期シードを指定し直して同じ操作を行う |
+
+### 時間と再演
+
+- 時間を進める操作は `update` に集約する。既存粒子を更新し、`age >= lifeTime` で取り除く。連続放出は [TrailMotion](../../../Siv3D/include/Siv3D/TrailMotion.hpp) と同じく開始から 1 周期後が最初。区間の終端ちょうどを含め、次の区間で二重に放出しない。発生位置を補間し、誕生から区間の終端までの時間だけ各粒子を進める。
+- 例えば `100_Hz` で x が 0 から 35 へ 35 ms で動けば、誕生時の x は 10・20・30、更新後の年齢は 25・15・5 ms。続く 5 ms で x が 40 になれば年齢 0 の 1 個が x = 40 で生まれる。`update(0s)` では増減なし。
+- グループごとに初期シードを保存し、専用の [DefaultRNG](../../../Siv3D/include/Siv3D/Random.hpp) を図形の抽選にも渡す。同じビルド・初期シード・設定・操作列で再現する。描画回数や色曲線を変えても配置は同じ。発生側の抽選項目や時間の刻みを変えた場合の一致は保証しない。予熱や巻き戻しは固定刻みで必要な時点まで更新する。
+- 範囲の逆転、負の時間・放出率・速さ・サイズ、発生条件の寿命が 0 以下の場合は `Error`。直接追加する粒子の寿命 0 は期限切れとして扱い、`progress()` は 1。数値は有限で演算可能な範囲を前提とする。
+
+### 上限と処理量
+
+- `maxParticles` は生存数の上限。0 も許す。`reserve(n)` は上限までの事前確保で、上限の変更や縮小はしない。既存粒子の寿命と半透明の重なり順を優先し、満杯なら新規分を捨てる。新しい衝突が見えなくなるのを避けたい場合は、常時出る煙と衝突の火花を別のグループにする。
+- `emit` の抽選は空き数まで。連続放出では更新終了時に生き残る既存粒子を優先する。区間内の発生予定が `maxParticles` 回を超えた場合は直近の `maxParticles` 回に絞り、その中で古い順に試す。更新終了時までに寿命を迎えた候補は残さない。空きがなくなれば打ち切る。長い停止後も発生予定数に比例したループを避ける。
+- 試した候補は寿命切れでも乱数を消費する。試さなかった分は抽選せず、次回に繰り越さない。周期の端数と発生位置は区間全体を反映する。上限制御は更新単位なので、長い 1 回の更新と複数回の短い更新で結果が異なり得る。
 
 ## v0.6.16 でできたことと見直す点
 
@@ -48,7 +251,7 @@ dust.update(ball.getPos(), dt).draw(texture);
 | 見た目 | 残り寿命を使うサイズ・色関数、既定は線形縮小・色一定。回転正方形と共通テクスチャの一括描画、既定は加算合成 | 短い指定で色・不透明度・縦横比を独立調整。星や独自の光線には粒子の読み取り手段を用意。合成は通常の描画スコープに合わせる案を比較 |
 | 再演・上限 | 公開 API に個別シードや再開操作がない。全発生後に上限超過分を古い順に消す | 同じ入力を繰り返せる再生操作。生存数と 1 回の生成作業を別々に制限する |
 
-旧版の設定をそのまま移す場合、角度の度数指定、暗黙の加算合成、コピーで内部状態を共有する点に注意する。新案では角度はラジアンと `_deg`、設定は値型を推す。実行中のグループのコピー可否は、意図しない共有と大量コピーの両方を考慮して決める。
+旧版の設定をそのまま移す場合、角度の度数指定、暗黙の加算合成、コピーで内部状態を共有する点に注意する。新案では角度はラジアンと `_deg` を使う。旧版の既定の縮小には `.scale = { 1, 0 }, .alpha = 1` と加算の描画スコープを組み合わせる。グループを共有する箇所では明示的に参照を渡す。
 
 ## 他の制作環境から何を取り入れるか
 
@@ -61,41 +264,29 @@ dust.update(ball.getPos(), dt).draw(texture);
 | LÖVE [emit](https://www.love2d.org/wiki/ParticleSystem%3Aemit)・[moveTo](https://love2d.org/wiki/ParticleSystem%3AmoveTo) | 指定数の即時放出と、移動中の滑らかな放出を短い操作で扱う。連続移動と位置の再設定を区別する |
 | libGDX [2D Particle Editor](https://libgdx.com/wiki/tools/2d-particle-editor) | 放出期間と粒子寿命、色と透明度を別々に編集できる。試作画面には現在・最大粒子数も表示し、見た目と負荷を一緒に調整する |
 
-## 初版の判断点
-
-### 制作者が触る範囲
+## 制作者が触る範囲
 
 最初の試作では、同じ 0.5 秒の演出について次の操作を評価する。専用ツールを前提にせず、サンプル上の操作と C++ の設定値が対応するようにする。
 
 | 修正依頼 | 変更する値 | 比較中に固定するもの |
 |---|---|---|
-| 火花の最初の一瞬だけ白くしたい | 色のキーを発生時と寿命の 10% に置く | 放出数、方向、速度、透明度 |
-| 細く長く飛ばし、あとから短くしたい | 速度方向の長さと横幅の倍率 | 軌道、寿命、色 |
+| 火花の最初の一瞬だけ白くしたい | `tint` のキーを進捗 0 と 0.1 に置く | 放出数、方向、速度、透明度 |
+| 細く長く飛ばし、あとから短くしたい | `alignToVelocity` と `scaleY`、`scaleX` | 軌道、寿命、色 |
 | 光を弱めても当たりは強く感じさせたい | 発光だけを弱めて芯と波紋を個別に確認 | 衝突時刻、カメラ、粒子の配置 |
-| 調整した配色を別のバンパーにも使いたい | 見た目の設定を複製して差し替える | 各バンパーの発生条件 |
+| 調整した配色を別のバンパーにも使いたい | `ParticleStyle2D` を再利用する | 各バンパーの発生条件 |
 
 定数・範囲・色キー・補間方法は値として扱い、試作では調整結果を `Main.cpp` に戻せるかも確認する。黄金角配置や任意の図形描画は C++ 側に残す。制作者が単独で再編集する必要があれば、値の部分だけを保存・読込する案と、C++ の初期化コードを書き出す案を比較する。任意の関数の直列化は対象外。
 
-### 見た目を作る
-
-- **短い指定と細かな調整。** 試作では色・不透明度・サイズを独立させる。[TrailStyle](../../../Siv3D/include/Siv3D/Trail.hpp) と揃え、減衰関数には残り寿命の割合（1 → 0）を渡す。たとえば `EaseInQuad` は初めに明るく急速に消える。多段の色や明滅には、発生からの進捗（0 → 1）で時刻を指定する少数キーの線形補間と、既存のイージングや関数だけを使う案を比較する。二つの時間の向きが扱いづらければ公開前に統一する。
-- **高速な標準描画と自由な描画。** まず図形とテクスチャ、次に速度方向に伸びる線を試す。長さ・幅・角度・速度ゼロの姿勢を決める。独自描画には読み取り専用の粒子列を第一候補とする。位置・速度・回転・年齢・寿命・初期値・発生時の番号を参照でき、更新や追加で無効になる。生存配列の位置を識別子にすると、他の粒子が消えたときに装飾が移ってしまう。
-- **発生形状と運動。** 点・円周・円内・矩形と、全方向・指定方向と開き角・外向きを試す。均等分割とランダムを比較する。特殊な分布は番号と乱数源を受け取る初期化関数、または初期値を直接渡す単粒子の追加で表せるか検証する。ポリゴンは面積比の前計算を再利用できる段階で扱う。基本運動は初速度、定加速度、角速度から始め、減速と落下を独立に表す方法を火花で評価する。
-
-### 時間・再現性・負荷
-
-- `update()` は [Scene](../../../Siv3D/include/Siv3D/Scene.hpp) の経過時間が既定。秒と `Duration` を受け、`draw()` は時間・個数・乱数を変えない。単発はその場で年齢 0。連続は [TrailMotion](../../../Siv3D/include/Siv3D/TrailMotion.hpp) に合わせて最初の 1 周期後から放出する。毎秒 100 個で 35 ms の間に x が 0 から 35 に動けば、発生点は 10・20・30、年齢は 25・15・5 ms。最初の位置は明示するか初回値にそろえる。瞬間移動には履歴をつながない操作を用意する。
-- 初版はワールド座標で試す。発生後も親と一緒に動く表現は、ローカル座標で更新し描画時に `Transformer2D` を掛ける方法で十分か確認する。発生源の速度を粒子に一度だけ引き継ぐ操作とは区別する。
-- 放出を止めても既存粒子は動く。再開時は停止中の個数を持ち越さない。`clear()` は粒子を消し、`restart()` は放出位相・移動履歴・乱数も初期状態へ戻す案。予熱は固定刻みでの事前更新と照合する。巻き戻しはまず同じ入力の再演で試す。
-- グループ固有の [乱数エンジン](../../../Siv3D/include/Siv3D/Random.hpp) を [図形サンプリング](../../../Siv3D/include/Siv3D/RandomVec2.hpp) に渡す。再現条件は同じビルド・シード・更新列・発生条件。描画回数やスタイル変更が配置に影響しないことを検証する。発生色の乱数設定まで変更した場合の独立性は別途比較する。
-- 生存数上限と `reserve` を分ける。上限到達時は古い粒子を優先的に外す案と、新規を捨てる案を比較する。大きな時間差で上限を超える発生を全件生成せず、次回に繰り越さない。省略時の乱数消費と順序を明記する。
-- CPU 更新と既存の描画経路から測る。毎粒子のヒープ確保を避け、半透明の描画順を保つ。標準の画像描画が重ければ [Mesh2D](../../../Siv3D/include/Siv3D/Mesh2D.hpp) の再利用を比較し、四角形 16,383 / 16,384 枚の分割境界も検証する。専用シェーダや低レイヤーの変更は計測後に判断する。
-
 ## 試作と採否の順序
 
-1. **制作手順の比較。** 現行の手書きと候補 API を並べる小さな作例に、固定シード、反復再生、停止・コマ送り、層の表示切替、粒子数表示を用意する。最初に制作者に上の修正を試してもらい、調整箇所数、再ビルドの要否、粒子ごとの処理を書き直した箇所を記録する。
-2. **単発の最小実装。** 衝突時の放射と、ジャックポットの 174 個の回転星を比較する。後者は 11 群を 19 ms 間隔でずらす。粒子側の遅延指定か、呼び出し側の時刻指定で十分かを判断する。衝撃波や 64 本の光線まで移植する前提は置かない。
-3. **連続放出と互換性。** 旧作例のボール追従、煙、急停止・ワープを検証する。低い描画頻度でも同じ固定更新列で密度が変わらないか、0 秒更新、寿命到達、放出停止、上限到達を確認する。旧版で作れた表現のうち未対応のものを明記する。
-4. **実画面と負荷の評価。** [視認性と演出の優先順位](https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/)も評価し、多球時にボールと得点を見失わないかを見る。Release で 1,000・10,000 粒子を目安に更新、描画準備、GPU 時間、定常時の確保を分けて測る。
+1. **単発と独自配置。** `emit`、`add`、`update`、`particles`、再演を先に試す。ピンボールの火花の軌道と回転星の動き出しを手書き版と照合する。寿命到達、0 個、上限到達、同じシードでの再演を確認する。
+2. **描画と調整。** 無地・画像・画像領域を同じ倍率と色で描く。既存の描画経路に合わせてアルファの乗算が重複しないこと、半透明の順序、縦長の画像、速度 0、キーの境界を確認する。作例に反復再生、停止・コマ送り、層ごとの表示切替、粒子数表示を用意し、上の修正に必要な編集箇所、再ビルド、粒子ループの書き換えを記録する。
+3. **連続放出。** 旧作例のボール追従、煙、急停止とワープを試す。一定の更新列で描画頻度を下げたときの密度、周期の終端、放出率の変更、長時間経過時の処理量を確認する。
+4. **実画面と負荷。** [視認性と演出の優先順位](https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/)も評価し、多球時にボールと得点を見失わないかを見る。Release で 1,000・10,000 粒子の CPU 更新、描画準備、GPU 時間、定常時の確保を分けて測る。粒子ごとのヒープ確保や関数の保持を避ける。画像描画が重ければ [Mesh2D](../../../Siv3D/include/Siv3D/Mesh2D.hpp) の再利用と比較し、四角形 16,383 / 16,384 枚の分割境界も確認する。専用シェーダや描画基盤の変更は計測後に判断する。
 
-専用エディタ、ノードグラフ、物理衝突、子粒子の連鎖、GPU シミュレーションは初版の前提にしない。短いコードで十分に作れる演出は手書きのままでよい。調整が楽になり、異なる演出にも再利用できた操作を公開 API に残す。
+### 試作で判断が変わり得る点
+
+- **入力の短さ。** `ParticleRange` と `ParticleCurve` は同じ 2 値でも抽選と時間変化で意味が異なる。調整時に取り違える場合は範囲を明示する書き方を比較する。4 キーの上限、既定の 4,096 個、新規分を捨てる方針も作例で検証する。
+- **旧版の発生器。** 円周や外向き、均等配置はまず `add` を使い、作例をまたいで繰り返す処理を確認する。ポリゴンは面積比の前計算を再利用できる段階で検討する。独自発生器の継承、デバッグ描画、専用の予熱操作は初版に含めない。
+- **追従の種類。** 親と一緒に動き続ける場合はローカル座標と `Transformer2D` を試す。発生源の速度を一度だけ継承する操作、移動距離に基づく放出は別々に必要性を判断する。
+- **拡張の範囲。** 専用エディタ、ノードグラフ、物理衝突、子粒子の連鎖、GPU シミュレーションは初版の対象外。短い手書きで済む演出も比較対象に残す。
