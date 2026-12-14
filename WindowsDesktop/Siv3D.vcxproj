@@ -141,6 +141,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IPv4Address.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IPv4Endpoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\KDTree.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\KeyframeTrack.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\LineString.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\LineStyle.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ListUtility.ipp" />
@@ -641,6 +642,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\JSONValueType.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\KDTree.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Keyboard.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\KeyframeTrack.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\LicenseInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\LicenseManager.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Line.hpp" />

@@ -3339,10 +3339,12 @@
 		F9E7944A2C1973FD002615BA /* ArrayParallel.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794462C1973FC002615BA /* ArrayParallel.hpp */; };
 		F9E7944B2C1973FD002615BA /* Periodic.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794472C1973FC002615BA /* Periodic.hpp */; };
 		000ECB1D368C4B32876532CD /* Timing.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 031F60717275422EA2DF3E49 /* Timing.hpp */; };
+		33105F5E92EA4C00A15EA692 /* KeyframeTrack.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0400514DD25F4BE0A2BB8098 /* KeyframeTrack.hpp */; };
 		F9E7944C2C1973FD002615BA /* StringRandom.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794482C1973FC002615BA /* StringRandom.hpp */; };
 		F9E794512C197418002615BA /* ArrayParallel.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9E7944D2C197417002615BA /* ArrayParallel.ipp */; };
 		F9E794522C197418002615BA /* Periodic.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9E7944E2C197417002615BA /* Periodic.ipp */; };
 		34CBD13F82284EF78B905D80 /* Timing.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 687B21FDCE4F4DFDBBEB1B08 /* Timing.ipp */; };
+		26667932892D4E16878F43E6 /* KeyframeTrack.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 9D43F9C6BC1544BEB3CB2212 /* KeyframeTrack.ipp */; };
 		F9E794532C197418002615BA /* StringRandom.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9E7944F2C197417002615BA /* StringRandom.ipp */; };
 		F9E794542C197418002615BA /* ArrayRandom.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794502C197417002615BA /* ArrayRandom.ipp */; };
 		F9E7945B2C19743A002615BA /* SivTimer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9E794552C19743A002615BA /* SivTimer.cpp */; };
@@ -3617,6 +3619,7 @@
 		123BB096D9A04AC786E07FB4 /* Test_Hertz.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B178F007E80A479AAB4F008A /* Test_Hertz.cpp */; };
 		0367E4A9C8FA45E6889EDDBA /* Test_Periodic.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6FA66DAB891E43569166D35C /* Test_Periodic.cpp */; };
 		EA1262DCDE604F90BF4E68BF /* Test_Timing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DC341FD8498048659B3AC7FF /* Test_Timing.cpp */; };
+		02516825B9F84C019D403C0A /* Test_KeyframeTrack.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6234FEB9408149A881CCDE5C /* Test_KeyframeTrack.cpp */; };
 		2DB7D1C9B70A017B9836D326 /* Test_Physics2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 78EE226693E83643F392D16C /* Test_Physics2D.cpp */; };
 		538EE339DAE1DC6574A7DB75 /* Test_Physics2DClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */; };
 		97B833F2CFFD786FDEFBF528 /* Test_Physics2DCreation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */; };
@@ -7216,10 +7219,12 @@
 		F9E794462C1973FC002615BA /* ArrayParallel.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ArrayParallel.hpp; sourceTree = "<group>"; };
 		F9E794472C1973FC002615BA /* Periodic.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Periodic.hpp; sourceTree = "<group>"; };
 		031F60717275422EA2DF3E49 /* Timing.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Timing.hpp; sourceTree = "<group>"; };
+		0400514DD25F4BE0A2BB8098 /* KeyframeTrack.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = KeyframeTrack.hpp; sourceTree = "<group>"; };
 		F9E794482C1973FC002615BA /* StringRandom.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = StringRandom.hpp; sourceTree = "<group>"; };
 		F9E7944D2C197417002615BA /* ArrayParallel.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ArrayParallel.ipp; sourceTree = "<group>"; };
 		F9E7944E2C197417002615BA /* Periodic.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Periodic.ipp; sourceTree = "<group>"; };
 		687B21FDCE4F4DFDBBEB1B08 /* Timing.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Timing.ipp; sourceTree = "<group>"; };
+		9D43F9C6BC1544BEB3CB2212 /* KeyframeTrack.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = KeyframeTrack.ipp; sourceTree = "<group>"; };
 		F9E7944F2C197417002615BA /* StringRandom.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = StringRandom.ipp; sourceTree = "<group>"; };
 		F9E794502C197417002615BA /* ArrayRandom.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ArrayRandom.ipp; sourceTree = "<group>"; };
 		F9E794552C19743A002615BA /* SivTimer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTimer.cpp; sourceTree = "<group>"; };
@@ -7501,6 +7506,7 @@
 		B178F007E80A479AAB4F008A /* Test_Hertz.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Hertz.cpp; sourceTree = "<group>"; };
 		6FA66DAB891E43569166D35C /* Test_Periodic.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Periodic.cpp; sourceTree = "<group>"; };
 		DC341FD8498048659B3AC7FF /* Test_Timing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Timing.cpp; sourceTree = "<group>"; };
+		6234FEB9408149A881CCDE5C /* Test_KeyframeTrack.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_KeyframeTrack.cpp; sourceTree = "<group>"; };
 		78EE226693E83643F392D16C /* Test_Physics2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2D.cpp; sourceTree = "<group>"; };
 		8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DClock.cpp; sourceTree = "<group>"; };
 		42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DCreation.cpp; sourceTree = "<group>"; };
@@ -8032,6 +8038,7 @@
 				B178F007E80A479AAB4F008A /* Test_Hertz.cpp */,
 				6FA66DAB891E43569166D35C /* Test_Periodic.cpp */,
 				DC341FD8498048659B3AC7FF /* Test_Timing.cpp */,
+				6234FEB9408149A881CCDE5C /* Test_KeyframeTrack.cpp */,
 				78EE226693E83643F392D16C /* Test_Physics2D.cpp */,
 				8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */,
 				42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */,
@@ -8592,6 +8599,7 @@
 				F9E5FCD42BC3AD580081A4F7 /* JSON.ipp */,
 				F9070B8A2B9F175000383E4D /* KahanSummation.ipp */,
 				F96F95ED2C359E4F0033353E /* KDTree.ipp */,
+				9D43F9C6BC1544BEB3CB2212 /* KeyframeTrack.ipp */,
 				F98605F42BE61586006A4C0F /* Line.ipp */,
 				F95122182CB62E8300151291 /* LineString.ipp */,
 				F9E7943C2C12F35F002615BA /* LineStyle.ipp */,
@@ -8979,6 +8987,7 @@
 				F9070BFA2B9F175000383E4D /* KahanSummation.hpp */,
 				F96F95E92C359E390033353E /* KDTree.hpp */,
 				F98605BB2BE4B65B006A4C0F /* Keyboard.hpp */,
+				0400514DD25F4BE0A2BB8098 /* KeyframeTrack.hpp */,
 				F9070BFB2B9F175000383E4D /* LetterCase.hpp */,
 				F9528B502BB6DC2C00222F45 /* LicenseInfo.hpp */,
 				F9528B692BB7087700222F45 /* LicenseManager.hpp */,
@@ -16706,6 +16715,7 @@
 				F9AEA5122E6B3E92003734E7 /* ShaderGroup.hpp in Headers */,
 				F9E7944B2C1973FD002615BA /* Periodic.hpp in Headers */,
 				000ECB1D368C4B32876532CD /* Timing.hpp in Headers */,
+				33105F5E92EA4C00A15EA692 /* KeyframeTrack.hpp in Headers */,
 				F9F00A842CE06CD50097C165 /* BrowserApp.hpp in Headers */,
 				F98605C72BE4B680006A4C0F /* Input.ipp in Headers */,
 				F9070AFF2B9DEB5900383E4D /* utils.h in Headers */,
@@ -18033,6 +18043,7 @@
 				F986001D2BCFBB53006A4C0F /* SkImage.h in Headers */,
 				F9E794522C197418002615BA /* Periodic.ipp in Headers */,
 				34CBD13F82284EF78B905D80 /* Timing.ipp in Headers */,
+				26667932892D4E16878F43E6 /* KeyframeTrack.ipp in Headers */,
 				F9ECFB573021C41B00D3EB2F /* mikktspace.h in Headers */,
 				F9070C862B9F175000383E4D /* UniqueResource.ipp in Headers */,
 				F9070CB82B9F175000383E4D /* EscapedFormatter.hpp in Headers */,
@@ -18301,6 +18312,7 @@
 				123BB096D9A04AC786E07FB4 /* Test_Hertz.cpp in Sources */,
 				0367E4A9C8FA45E6889EDDBA /* Test_Periodic.cpp in Sources */,
 				EA1262DCDE604F90BF4E68BF /* Test_Timing.cpp in Sources */,
+				02516825B9F84C019D403C0A /* Test_KeyframeTrack.cpp in Sources */,
 				2DB7D1C9B70A017B9836D326 /* Test_Physics2D.cpp in Sources */,
 				538EE339DAE1DC6574A7DB75 /* Test_Physics2DClock.cpp in Sources */,
 				97B833F2CFFD786FDEFBF528 /* Test_Physics2DCreation.cpp in Sources */,

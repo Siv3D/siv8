@@ -677,15 +677,15 @@
 
 //// イージングによる往復 | Bidirectional easing
 //# include <Siv3D/EasingAB.hpp>
-//
-//// キーフレームによるアニメーション | Keyframe animation
-//# include <Siv3D/SimpleAnimation.hpp>
-//
+
 // トランジション | Transition
 # include <Siv3D/Transition.hpp>
 
 // 進捗とフェード | Timing
 # include <Siv3D/Timing.hpp>
+
+// キーフレームによる補間 | Keyframe track
+# include <Siv3D/KeyframeTrack.hpp>
 
 // 周期関数 | Periodic functions
 # include <Siv3D/Periodic.hpp>

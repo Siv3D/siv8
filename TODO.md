@@ -32,7 +32,7 @@
 
 ## アニメーションの記述支援
 
-- [利用シナリオと設計候補](docs/time/proposals/animation.md)を基に、ロゴやカメラの多段の変化を `Timing` と型付きキーフレームで比較する。操作で目標が変わる場合に既存の `Transition` や `Smooth` で足りるかは個別に評価する。
+- [途中反転と目標変更の検討](docs/time/proposals/animation.md)に沿って、ドアの開閉やカーソルの追従で既存の `Transition` や `Smooth` が十分かを評価する。
 
 ## 2D 描画の拡張検討
 
