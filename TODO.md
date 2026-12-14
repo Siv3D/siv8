@@ -152,7 +152,6 @@
 
 ## Renderer2D / 組み込みシェーダ最適化
 
-- Windows で [HLSL の再生成手順](docs/renderer2d/patterns.md#backend-shader-maintenance)に従い、MTSDF 用の `msdffont_glow.ps` を更新し、`msdffont_round_outline.ps`、`msdffont_round_outline_shadow.ps`、`msdffont_soft_shadow.ps`、`msdffont_outer_glow.ps` を追加する。D3D11 で [TextStyle ギャラリー](Test/Manual/TextStyle.md)と MSDFFont テストを確認する。
 - WARP の `Pattern.wave_rendering` / `Pattern.ripple_rendering` で、半透明の幅 0 の背景色と単色描画の比較に赤成分 1/255 の差が出る。端点色の補間・PMA・UNORM 変換の丸めを切り分け、必要な描画契約と画像比較の許容差を決める。画像全体の比較を一律に緩めない。
 - WARP の `MSDFFont.atlas_dimensions` で、同じグリフを幅 768 のアトラスに移すと輪郭描画は最大 2/255、Print 用シェーダは最大 11/255 の差が出る。幅 128 / 512 と比較し、非 2 冪アトラスの UV・フィルタリング・微分・coverage 計算を切り分ける。既存の 1 階調許容を根拠なく拡大しない。
 - [D3D11 / Metal 統合計画](docs/renderer2d/proposals/shader-optimization-plan.md)の初期 3 段階（A2 Truchet、A1 Pattern 色加算、A4 MSDF 除算）は、D3D11 の変更前後の描画 A/B、両バックエンドの GPU 時間評価を残している。中間命令の削減を実行時間の改善率とみなさず、描画比較と安定した反復計測を踏まえて最終判断する。新たな最適化の着手前には方針・変更箇所・期待結果を説明して承認を得る。
