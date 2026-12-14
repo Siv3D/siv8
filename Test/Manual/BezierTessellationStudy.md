@@ -25,7 +25,7 @@ below belongs to the report tool, not the test runner.
 
 ```sh
 CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=BezierTessellation.*' > /tmp/siv8-bezier-study.log 2>&1
-python3 tools/bezier_tessellation_report.py /tmp/siv8-bezier-study.log --output /tmp/siv8-bezier-report
+python3 tools/benchmarks/bezier_tessellation_report.py /tmp/siv8-bezier-study.log --output /tmp/siv8-bezier-report
 open /tmp/siv8-bezier-report/index.html
 ```
 
@@ -33,7 +33,7 @@ If matplotlib's default configuration directory is not writable, scope its
 cache location to the report command:
 
 ```sh
-MPLCONFIGDIR=/tmp/siv8-matplotlib python3 tools/bezier_tessellation_report.py /tmp/siv8-bezier-study.log --output /tmp/siv8-bezier-report
+MPLCONFIGDIR=/tmp/siv8-matplotlib python3 tools/benchmarks/bezier_tessellation_report.py /tmp/siv8-bezier-study.log --output /tmp/siv8-bezier-report
 ```
 
 For a separate timing run after the build, keep the app working directory:

@@ -5,7 +5,7 @@ if [[ "$(uname -s)" != Darwin ]]; then
 	echo "This workflow requires macOS." >&2
 	exit 1
 fi
-readonly repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly executable="${repo_dir}/macOS/App/Siv3D-Test.app/Contents/MacOS/Siv3D-Test"
 if [[ ! -x "${executable}" ]]; then
 	echo "Build the current test app with ./macOS/run-tests.sh first." >&2
@@ -20,7 +20,7 @@ fi
 readonly output_dir
 printf 'Artifacts: %s\n' "${output_dir}"
 xcrun clang++ -std=c++23 -Wall -Wextra -Werror -dynamiclib \
-	"${repo_dir}/tools/binary-writer-checks/Interpose.cpp" \
+	"${repo_dir}/tools/testing/binary-writer-checks/Interpose.cpp" \
 	-o "${output_dir}/writer-faults.dylib"
 cd "${repo_dir}/macOS/App"
 DYLD_INSERT_LIBRARIES="${output_dir}/writer-faults.dylib" \

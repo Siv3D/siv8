@@ -89,7 +89,7 @@ not part of this overload.)
   lives in [DashedPathDrawing.md](../../Test/Manual/DashedPathDrawing.md). Run
   opt-in CPU submission benchmarks in Release (and isolated RAM vs. Metal
   write-combined checks in
-  [renderer2d-index-upload.mm](../../tools/renderer2d-index-upload.mm) per
+  [renderer2d-index-upload.mm](../../tools/benchmarks/renderer2d-index-upload.mm) per
   [upload rules](../renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)):
   ```sh
   CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=DashedPath.submission_benchmark'

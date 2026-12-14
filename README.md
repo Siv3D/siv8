@@ -9,6 +9,8 @@ Siv3D v0.8 の開発リポジトリ | Development repository for Siv3D v0.8
 
 ## Documentation
 
-- [Guides and development notes](docs/README.md)
+- [アプリ・ゲームを作る | Build an app or game](app-dev/README.md)
+- [エンジンを開発する | Develop the engine](docs/README.md)
+- [検査・計測・プレビュー | Development tools](tools/README.md)
 - [Mesh3D](docs/mesh3d/README.md)
 - [Unfinished work](TODO.md)

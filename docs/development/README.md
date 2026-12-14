@@ -5,6 +5,8 @@
 [API documentation](api-documentation.md) defines public-header Doxygen rules.
 For bundled library patches and update rules, see [GLFW maintenance](glfw.md)
 and [vendored third-party maintenance](third-party.md).
+For isolated checks and performance experiments, use the
+[development tool index](../../tools/README.md).
 
 ## Build and test
 
@@ -36,7 +38,7 @@ at least one executed non-skipped test.
   concurrent runner invocations in the same checkout. Console (`.txt`, including
   appended `TestCase/OverallResult` stdout/stderr) and XML reports are written
   to `WindowsDesktop/Intermediate/TestReports/`.
-- After editing `run-tests.ps1`, run `python tools/test_windows_runner.py`
+- After editing `run-tests.ps1`, run `python tools/testing/test_windows_runner.py`
   (requires .NET Framework C# compiler and PowerShell 7) in addition to the real
   suite.
 
@@ -191,10 +193,10 @@ full suite.
 
 ### Isolated Image checks on macOS
 
-Run [run-image-checks.sh](../../tools/run-image-checks.sh) outside the sandbox:
+Run [run-image-checks.sh](../../tools/testing/run-image-checks.sh) outside the sandbox:
 
 ```sh
-./tools/run-image-checks.sh [/tmp/out_dir] [arm64|x86_64]
+./tools/testing/run-image-checks.sh [/tmp/out_dir] [arm64|x86_64]
 ```
 
 Compiles `Image` sources, [Test_Image.cpp](../../Test/Test_Image.cpp),
@@ -317,6 +319,8 @@ python3 tools/check_docs.py --self-test  # When changing the checker
 git diff --check
 ```
 
-[check_docs.py](../../tools/check_docs.py) verifies local Markdown file links
-across root `*.md`, `docs/`, and `Test/Manual/`, plus reachability of every
-`docs/` file from `docs/README.md`.
+[check_docs.py](../../tools/check_docs.py) checks local file links in root
+Markdown files, `app-dev/`, `docs/`, `tools/`, `Test/Manual/`, and `.agents/skills/`.
+Every Markdown file in `app-dev/`, `docs/`, and `tools/` must be reachable from
+that area's own `README.md` without leaving the area. Check heading fragments,
+paths in command examples, and executable permissions separately after moves.

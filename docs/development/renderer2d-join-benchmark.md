@@ -1,17 +1,21 @@
 # Renderer2D JoinStyle CPU benchmark
 
-[profile.cpp](../../tools/renderer2d-join-profile/profile.cpp) and
-[run.sh](../../tools/renderer2d-join-profile/run.sh) isolate CPU preparation for
+[profile.cpp](../../tools/benchmarks/renderer2d-join-profile/profile.cpp) and
+[run.sh](../../tools/benchmarks/renderer2d-join-profile/run.sh) isolate CPU preparation for
 `Triangle` and `Quad` joined frames ([design guide](../renderer2d/gpu-joins.md))
 from command recording and GPU execution.
 
 ## Reproduction (macOS)
 
 ```sh
-./tools/renderer2d-join-profile/run.sh {timing|allocations|debug|frames-timing|frames-allocations|frames-debug} /tmp/siv8-join-out
+./tools/benchmarks/renderer2d-join-profile/run.sh {timing|allocations|debug|frames-timing|frames-allocations|frames-debug} /tmp/siv8-join-out
 /tmp/siv8-join-out/join-profile inspect
 /tmp/siv8-join-out/join-profile scan 500
 ```
+
+The runner writes `<mode>.csv` and `<mode>-counts.csv` beside the executable
+in the requested directory. If omitted, it creates a temporary directory and
+prints its path. Remove that directory when the comparison is complete.
 
 - Compiles production buffer, Earcut, and `Vertex2DBuilder` sources directly
   with `clang++ -std=c++23 -O3 -DNDEBUG` (**without** linking `Siv3D.a`,

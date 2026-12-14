@@ -76,7 +76,7 @@ no cap argument
   draws with `Flat` ends.
 
 Opt-in CPU submission benchmarks (Release, outside sandbox; upload checks in
-[renderer2d-index-upload.mm](../../tools/renderer2d-index-upload.mm) per
+[renderer2d-index-upload.mm](../../tools/benchmarks/renderer2d-index-upload.mm) per
 [upload rules](../renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)):
 
 ```sh

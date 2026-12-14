@@ -6,8 +6,8 @@ with `obtainMesh()`; it transfers storage and leaves an empty reusable Builder.
 `getMesh()` borrows the current mesh, while `clear()` discards content and keeps
 capacity. API contracts live in the [public headers](../../Siv3D/include/Siv3D/Mesh3D.hpp).
 
-Assembly and OBJ usage is described in [assembly and export](assembly.md).
-Changing sections is described in [Loft](loft.md). Use the [preview tool](preview.md)
+Assembly and OBJ usage is described in [assembly and export](mesh3d-assembly.md).
+Changing sections is described in [Loft](mesh3d-loft.md). Use the [preview tool](../../docs/mesh3d/preview.md)
 for geometric inspection; it is not a final renderer.
 
 ## Transform argument types
@@ -68,4 +68,4 @@ recipe's constant +Z axis to them.
 
 For complete executable recipes and their expected results, see the
 [attachment and surface manual test](../../Test/Manual/Mesh3DModelingStudies.md).
-The open-grid prototype's design status is recorded [separately](proposals/open-grid-surface.md).
+The open-grid prototype's design status is recorded [separately](../../docs/mesh3d/proposals/open-grid-surface.md).

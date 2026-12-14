@@ -29,24 +29,5 @@ triangles but does not detect every contour or surface self-intersection. Reques
 caps are triangulated in 2D; cap-free generation avoids that work. See the public
 Doxygen for exact normal, tangent, UV and failure contracts.
 
-## Historical generation-cost comparison
-
-These are development measurements for the migration, not a current performance baseline.
-
-A local macOS arm64 Release comparison used height-only circular contours, both
-caps, smoothingAngle = 0, and reusable destination vertex/index capacity. Each
-result is the median of five trials of 100 generations, alternating old/new order.
-The old generator was compiled alongside the new one for this development check;
-that temporary comparison code is not part of the library or automated suite.
-
-| Sections × contour vertices | Previous generator | Frame-based generator |
-| --- | ---: | ---: |
-| 8 × 16 | 11.3 µs | 13.6 µs |
-| 32 × 32 | 47.5 µs | 64.7 µs |
-| 64 × 64 | 119.7 µs | 185.1 µs |
-
-The new generator includes section placement and local triangle checks. It avoids
-extra tangent normalization for hard contours and skips cap triangulation when
-caps are disabled. These local measurements describe this workload; they do not
-predict every model's cost. Generate static models once and reuse their MeshIDs.
-
+Generate static models once and reuse their mesh IDs in the
+[assembly](mesh3d-assembly.md).

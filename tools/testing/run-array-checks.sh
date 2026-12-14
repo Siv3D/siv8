@@ -11,7 +11,7 @@ case "${mode}" in
 	asan|coverage) ;;
 	*) echo "Usage: $0 [asan|coverage] [output-directory]" >&2; exit 2 ;;
 esac
-readonly repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 if [[ $# -ge 2 ]]; then
 	mkdir -p -- "$2"
 	output_dir="$(cd -- "$2" && pwd)"

@@ -1,8 +1,8 @@
 # Windows BinaryFileReader benchmark
 
-[benchmark.cpp](../../tools/binary-file-reader-benchmark/benchmark.cpp),
-[build.ps1](../../tools/binary-file-reader-benchmark/build.ps1), and
-[run.py](../../tools/binary-file-reader-benchmark/run.py) compare the Win32
+[benchmark.cpp](../../tools/benchmarks/binary-file-reader-benchmark/benchmark.cpp),
+[build.ps1](../../tools/benchmarks/binary-file-reader-benchmark/build.ps1), and
+[run.py](../../tools/benchmarks/binary-file-reader-benchmark/run.py) compare the Win32
 `BinaryFileReader` (`16` KiB lazy user buffer) against the historical
 `std::ifstream` reader (exported from local Git history via `-BaselineRef`) and
 experimental Win32 buffer sizes (`win32-raw`, `4k`, `16k`, `64k`,
@@ -13,15 +13,15 @@ experimental Win32 buffer sizes (`win32-raw`, `4k`, `16k`, `64k`,
 Requires a matching **Release x64** `Siv3D.lib` (`WindowsDesktop/Siv3D.vcxproj`):
 
 ```powershell
-./tools/binary-file-reader-benchmark/build.ps1
-python tools/binary-file-reader-benchmark/run.py
-python tools/binary-file-reader-benchmark/run.py --verify-only
-python tools/binary-file-reader-benchmark/run.py --rounds 9 --seed 42 --variants ifstream production win32-16k
+./tools/benchmarks/binary-file-reader-benchmark/build.ps1
+python tools/benchmarks/binary-file-reader-benchmark/run.py
+python tools/benchmarks/binary-file-reader-benchmark/run.py --verify-only
+python tools/benchmarks/binary-file-reader-benchmark/run.py --rounds 9 --seed 42 --variants ifstream production win32-16k
 ```
 
 Each reader variant compiles fresh objects (verified via linker maps and
 `out/build.json` hashes) without starting the graphics engine; outputs stay
-under `tools/binary-file-reader-benchmark/out/` (remove manually when done; do
+under `tools/benchmarks/binary-file-reader-benchmark/out/` (remove manually when done; do
 not run concurrent sessions).
 
 ## Production reader design invariants

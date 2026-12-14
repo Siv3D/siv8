@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (-not $IsWindows) { throw 'This check requires Windows and MSVC x64 tools.' }
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $out = Join-Path $repo 'WindowsDesktop/Intermediate/MemoryMappingChecks'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"

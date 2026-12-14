@@ -220,10 +220,10 @@ else
   ```sh
   ./macOS/run-tests.sh '--test-case=~[benchmark]ImageDraw.*,~[benchmark]ImageShapeExtensions.*,~[benchmark]ImagePolygonFrame.*,~[benchmark]ImageJoinStyle.*,~[benchmark]Spline2DImage.*'
   CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageDraw.benchmark*'
-  ./tools/image-stroke-profile/run.sh {timing|allocations|frames-timing|frames-allocations} /tmp/siv8-stroke-out
+  ./tools/benchmarks/image-stroke-profile/run.sh {timing|allocations|frames-timing|frames-allocations} /tmp/siv8-stroke-out
   ```
 - **Design conclusions from profiling**
-  ([profile.cpp](../../tools/image-stroke-profile/profile.cpp) and opt-in
+  ([profile.cpp](../../tools/benchmarks/image-stroke-profile/profile.cpp) and opt-in
   `[.benchmark]` suites):
   1. **No public rasterizer context yet**: Point normalization and fresh scratch
      setup are much cheaper than rasterization on long paths; reusing a sampled

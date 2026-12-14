@@ -30,9 +30,9 @@ void* operator new[](size_t n) { return ::operator new(n); }
 void operator delete[](void* p) noexcept { ::operator delete(p); }
 # endif
 
-# include "../../Siv3D/src/Siv3D/Polygon/ClosedLineString.cpp"
-# include "../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp"
-# include "../../Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder.hpp"
+# include "Siv3D/Polygon/ClosedLineString.cpp"
+# include "Siv3D/Polygon/Triangulate.cpp"
+# include "Siv3D/Renderer2D/Vertex2DBuilder.hpp"
 
 namespace
 {

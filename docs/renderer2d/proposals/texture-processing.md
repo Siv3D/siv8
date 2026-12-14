@@ -15,13 +15,13 @@
 
 ## Compute 経路を初期実装から外した根拠（Metal 予備計測）
 
-単独診断ツール [texture-processing-metal-bench.mm](../../../tools/texture-processing-metal-bench.mm)
+単独診断ツール [texture-processing-metal-bench.mm](../../../tools/benchmarks/texture-processing-metal-bench.mm)
 で、1920x1080 `RGBA16Float` 上の native copy / 2-pass raster bilinear Gaussian / 2-pass Compute / shared-memory 融合 Compute (`8x8`, `8x32`) / MPS を比較した結果から得た判断:
 
 ```sh
 xcrun clang++ -std=c++20 -O3 -DNDEBUG -fobjc-arc -Wall -Wextra -Werror \
   -framework Foundation -framework Metal -framework MetalPerformanceShaders \
-  tools/texture-processing-metal-bench.mm -o /tmp/siv8-tp-bench
+  tools/benchmarks/texture-processing-metal-bench.mm -o /tmp/siv8-tp-bench
 /tmp/siv8-tp-bench 1920 1080 4 1.6 8 13   # width height radius sigma iterations samples
 /tmp/siv8-tp-bench 1920 1080 12 4 8 13
 MTL_DEBUG_LAYER=1 /tmp/siv8-tp-bench 64 48 4 1.6 1 3

@@ -77,7 +77,7 @@ class RunnerTests(unittest.TestCase):
         (cls.root / "tools").mkdir()
         (cls.root / "Test").mkdir()
         (cls.root / "Test/Test_Fixture.cpp").touch()
-        repo = Path(__file__).resolve().parents[1]
+        repo = Path(__file__).resolve().parents[2]
         cls.runner = platform / "run-tests.ps1"
         shutil.copyfile(repo / "WindowsDesktop/run-tests.ps1", cls.runner)
         shutil.copyfile(repo / "tools/check_test_projects.py", cls.root / "tools/check_test_projects.py")

@@ -11,6 +11,11 @@ with runtime performance suitable for repeated use in a real-time frame loop.
 - Judge drawing APIs by their visible results as well as their contracts and measured cost. Handle boundaries reached naturally during animation, such as zero size or short paths. Balance visual quality and bounded work; describe practical limits instead of promising expensive perfection for every geometry.
 - Keep API documentation useful for creating things: clear conditions and outcomes, concise explanations, and concrete examples. Let implementation and verification details live in development guides.
 
+## Choose the task
+
+- For a game, demo, or application, use the [app guide](app-dev/README.md) and the relevant public header. The [siv8-app skill](.agents/skills/siv8-app/SKILL.md) covers writing and checking caller code.
+- For engine work, use the [engineering index](docs/README.md) and the task-specific rules below. The [siv8-context skill](.agents/skills/siv8-context/SKILL.md) covers architecture and implementation idioms. When a demo reveals a gap, distinguish the working caller code from any proposed engine change.
+
 ## Repository layout
 
 Use this map to locate existing work and choose where new files belong.
@@ -23,8 +28,9 @@ Use this map to locate existing work and choose where new files belong.
 | `macOS/`, `WindowsDesktop/` | Platform projects, build/test runners, application entry points, and app resources. |
 | `Test/` | Automated tests and shared test support. `Test/data/` holds read-only fixtures; the runner manages `Test/output/`. |
 | `Test/Manual/` | Self-contained Markdown programs for visual or interactive checks, with an English description, execution steps, expected results, and complete sample code. |
-| `tools/` | Reusable development utilities: validators, diagnostics, benchmarks, and previews. Document usage and output locations in the relevant subject guide. |
-| `docs/` | Durable usage, design, and development guides, organized by subject and indexed in [docs/README.md](docs/README.md). Unadopted designs belong in the subject's `proposals/`. |
+| [app-dev/](app-dev/README.md) | Task-oriented guides for choosing and combining public APIs in applications. |
+| [docs/](docs/README.md) | Engine design, implementation, and validation by subject. Unadopted designs belong in the subject's `proposals/`. |
+| [tools/](tools/README.md) | Routine repository validators at the top level, specialized utilities in `testing/`, `benchmarks/`, or `preview/`. |
 | `Siv3D/include/ThirdParty/`, `Siv3D/src/ThirdParty*/`, `Test/ThirdParty/`, `Dependencies/` | Bundled external headers, sources, and dependency packages. |
 | Root `README.md`, `AGENTS.md`, `TODO.md` | Project introduction, contributor instructions, and unfinished work respectively. |
 
@@ -74,6 +80,6 @@ Read and follow the applicable sections before the listed work; unrelated sectio
 | Building or running tests | [Build and test](docs/development/README.md#build-and-test), using the host's section |
 | Windows Release benchmarks or MSVC toolset updates | Keep `Siv3D-Test` at `/O2` with LTCG off for routine development. Follow [Windows Release test optimization](docs/development/README.md#windows-release-test-optimization) for benchmark comparisons and reassessment. |
 | GPU upload paths in shared code or platform backends | [Upload rules and validation](docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers) |
-| Documentation changes or feature completion | [Documentation ownership and cleanup](docs/AGENTS.md) |
+| Documentation, tool, or skill changes and feature completion | [Documentation ownership and cleanup](docs/AGENTS.md) |
 
 Optimize this file for reliable work and low lookup cost, not minimum length. Keep frequent decisions, approval conditions, key paths, and routine commands here. Detailed guidance may move to subject guides with direct task-specific links; preserve the underlying knowledge and verify that it remains discoverable. Consolidate repetition without removing useful context or adding unnecessary navigation.

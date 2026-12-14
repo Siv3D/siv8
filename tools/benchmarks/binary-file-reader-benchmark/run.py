@@ -54,7 +54,7 @@ def main() -> None:
     stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     results = out / f'results-{stamp}'
     results.mkdir(parents=True)
-    run([binaries['ifstream'], '--prepare', out, ROOT.parent.parent])
+    run([binaries['ifstream'], '--prepare', out, ROOT.parents[2]])
     (results / 'fixtures-manifest.txt').write_bytes((out / 'fixtures/manifest.txt').read_bytes())
     for name, binary in binaries.items():
         print(f'Verify {name}', flush=True)

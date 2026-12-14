@@ -5,7 +5,7 @@ from a rounded rectangle to a circle. Each section also changes its orientation.
 The assembly adds a base, outlet ring and shared fasteners, then creates a mirrored
 linked copy. All colors come from materials; there are no textures.
 
-For contour/frame usage and migration notes, see the [Loft guide](../../docs/mesh3d/loft.md).
+For contour/frame usage and migration notes, see the [Loft guide](../../app-dev/guides/mesh3d-loft.md).
 
 ## Execution
 

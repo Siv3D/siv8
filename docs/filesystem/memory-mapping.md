@@ -90,15 +90,15 @@ OS の I/O 障害や電源断時の永続性は、通常の書き込み・再読
 ```powershell
 ./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=*MappedMemory*,*MemoryMappedFile*,MemoryViewReader.byte_span,Font.glyph_after_reader_source_closed'
 ./WindowsDesktop/run-tests.ps1 -SkipBuild
-pwsh -NoProfile -File tools/memory-mapping-checks/run.ps1
+pwsh -NoProfile -File tools/testing/memory-mapping-checks/run.ps1
 ```
 
 最初のコマンドで Release をビルドする。ビルド後にソースや設定を変更した場合は再ビルドする。
 
-[故障注入チェック](../../tools/memory-mapping-checks/run.ps1) は公開 API と Windows バックエンドを
-独立した実行ファイルへコンパイルする。[注入ヘッダ](../../tools/memory-mapping-checks/Inject.hpp)
+[故障注入チェック](../../tools/testing/memory-mapping-checks/run.ps1) は公開 API と Windows バックエンドを
+独立した実行ファイルへコンパイルする。[注入ヘッダ](../../tools/testing/memory-mapping-checks/Inject.hpp)
 はバックエンドの翻訳単位にだけ適用し、リンクマップで検証用オブジェクトの採用を確認する。
-[チェック本体](../../tools/memory-mapping-checks/check.cpp) はファイルとマッピングオブジェクトに
+[チェック本体](../../tools/testing/memory-mapping-checks/check.cpp) はファイルとマッピングオブジェクトに
 実際のハンドルを使い、ビューの作成・解除と同期の各段階を個別に失敗させて回復処理を検証する。
 OS のメモリ不足やストレージ障害そのものは発生させない。
 

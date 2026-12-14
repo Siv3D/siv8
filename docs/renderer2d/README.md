@@ -5,31 +5,37 @@ The 2D renderer backend is fixed per platform: Direct3D 11 on Windows
 [ShaderGroup.hpp](../../Siv3D/include/Siv3D/ShaderGroup.hpp) selects HLSL or MSL
 at compile time.
 
-- **Resources & targets**: [DynamicTexture](dynamic-texture.md) |
+## Implementation guides
+
+- **Resources & targets** [DynamicTexture](dynamic-texture.md) |
   [RenderTexture, MSRenderTexture & MRT](render-texture.md) |
   [RenderTextureOps](render-texture-ops.md) |
   [GlowLayer2D](render-texture-ops.md#glowlayer2d) |
-  [Texture processing proposals](proposals/texture-processing.md) |
   [Scene config & render resolution](scene-high-resolution.md)
-- **Geometry & scopes**: [NinePatch](nine-patch.md) |
+- **Geometry & scopes** [NinePatch](nine-patch.md) |
   [Vertex-ID triangles](draw-triangles.md) |
   [ScopedQuadWarp2D](quad-warp.md) |
   [Color scopes](color-scopes.md) |
   [Triangle/Quad GPU joins](gpu-joins.md)
-- **Shaders & patterns**: [Shader optimization plan](proposals/shader-optimization-plan.md) |
-  [MSDF font rendering](msdf-font.md) |
+- **Shaders & patterns** [MSDF font rendering](msdf-font.md) |
   [TextStyle units and migration](msdf-font.md#textstyle-units-and-migration) |
   [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
   [Procedural patterns](patterns.md)
-- **Particle effects**: [ParticleSystem2D](particle-system-2d.md) |
-  [Six particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md)
-- **Manual galleries**: [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
+- **Particle effects** [ParticleSystem2D](particle-system-2d.md)
+
+## Validation and proposals
+
+- **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers)
+- **Manual galleries** [Six particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
+  [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
   [TextStyle](../../Test/Manual/TextStyle.md) |
   [PatternCollection](../../Test/Manual/PatternCollection.md) |
   [Halftone](../../Test/Manual/Halftone.md) |
   [PatternTransforms](../../Test/Manual/PatternTransforms.md) |
   [Renderer2DRMSScaling](../../Test/Manual/Renderer2DRMSScaling.md) |
   [Renderer2DGeometryExtensions](../../Test/Manual/Renderer2DGeometryExtensions.md)
+- **Proposals and measurements** [Texture processing](proposals/texture-processing.md) |
+  [Shader optimization](proposals/shader-optimization-plan.md)
 
 ## Direct textured and curved drawing helpers
 
@@ -141,13 +147,13 @@ copies into `D3D11_MAP_WRITE_*` buffers at submission.
   [D3D11 disassembly](../development/README.md#inspecting-d3d11-upload-code-generation),
   run `Renderer2D.arc_caps_upload_benchmark` (`Test_Renderer2DCircleArc.cpp`),
   and compare RAM vs. Metal default/write-combined cache modes with
-  [renderer2d-index-upload.mm](../../tools/renderer2d-index-upload.mm) (test both
+  [renderer2d-index-upload.mm](../../tools/benchmarks/renderer2d-index-upload.mm) (test both
   `-Os` and `-O3` outside the sandbox):
   ```sh
   xcrun clang++ -std=c++23 -Os -DNDEBUG \
       -I Siv3D/include -I Siv3D/include/ThirdParty -I Siv3D/src \
       -framework Foundation -framework Metal -Wl,-dead_strip \
-      tools/renderer2d-index-upload.mm \
+      tools/benchmarks/renderer2d-index-upload.mm \
       Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder_StraightEdged.cpp \
       Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder_Rounded.cpp \
       Siv3D/src/Siv3D/QuarterArcTable/SivQuarterArcTable.cpp \

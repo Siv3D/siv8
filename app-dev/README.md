@@ -1,0 +1,37 @@
+# siv8 でアプリを作る
+
+この開発版でゲームやツールを書くときの入口です。使う型が決まっていれば
+[Siv3D.hpp](../Siv3D/include/Siv3D.hpp) の有効な `# include` から
+[公開ヘッダ](../Siv3D/include/Siv3D/) の宣言と使用例へ進みます。
+v0.6 のコードを移すときは、型の有無に加えて単位、引数の順序、戻り値も確認します。
+
+## 目的から選ぶ
+
+| やりたいこと | 最初に見るところ | 動かして確かめる |
+|---|---|---|
+| ボールを弾く、接触に反応する | [Physics2D の物体・衝突・検索](guides/physics2d.md) | [移動床と振り子](../Test/Manual/Physics2D.md) |
+| 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
+| 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
+| 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
+| 星形の粒子を飛ばす | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#six-particle-studies) | [塗りと輪郭のテクスチャを使い分ける](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |
+| 文字に輪郭や発光を付ける | [TextStyle](../Siv3D/include/Siv3D/TextStyle.hpp) | [フォントの基本サイズと描画サイズを変えて比較](../Test/Manual/TextStyle.md) |
+| 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |
+| 立体を組み立てて OBJ を出力する | [Mesh3D のモデリング](guides/mesh3d.md)・[組み立てと出力](guides/mesh3d-assembly.md) | [組み立て例](../Test/Manual/Mesh3DAssemblyExamples.md)・[出力した OBJ の確認](../docs/mesh3d/preview.md) |
+
+ファイルを扱うツールなら、行ごとの処理は [TextFileReader::readLines()](../Siv3D/include/Siv3D/TextFileReader.hpp)、
+設定の読み込みは [JSON::Load()](../Siv3D/include/Siv3D/JSON.hpp) と [読み込み失敗時の扱い](../docs/json/README.md#reading-application-data) から確認できます。
+
+## 作例を試す
+
+[手動テスト](../Test/Manual/)では、実行手順と期待する結果を先に確認します。
+各プログラムは別々のアプリの `Main.cpp` として扱います。複数のプログラムがある場合は
+目的の一つを選び、必要な素材や保存先も確認してください。
+このリポジトリのプラットフォーム別 `Main.cpp` はエンジンのテストにも使います。
+
+## 開発版で迷いやすい点
+
+- [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) の取得要求は次の `System::Update()` で結果を受け取ります。最終コマを回収してから終了します。
+- `Audio` による再生と `VideoWriter` は未実装です。音付きの動画にする場合は、連番画像と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
+- [Mesh3D](../Siv3D/include/Siv3D/Mesh3D.hpp) の用途は CPU 上での形状生成・編集・出力です。画面への 3D 描画は未実装です。
+
+エンジン自体の変更は[開発資料](../docs/README.md)から始めます。

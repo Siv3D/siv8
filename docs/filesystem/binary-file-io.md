@@ -97,10 +97,10 @@ POSIX の `O_APPEND` は使わない。
 
 ```powershell
 ./WindowsDesktop/run-tests.ps1 -Configuration Release
-./tools/binary-writer-checks/run.ps1
+./tools/testing/binary-writer-checks/run.ps1
 ```
 
-[検証スクリプト](../../tools/binary-writer-checks/run.ps1) は Windows 版の
+[検証スクリプト](../../tools/testing/binary-writer-checks/run.ps1) は Windows 版の
 BinaryFileWriter バックエンドだけを検証用に再コンパイルし、Release ライブラリとリンクする。
 単独の検証プロセス内で `WriteFile` の失敗・短い書き込みと `CloseHandle` の失敗を再現し、
 TextFileWriter と JSON 保存まで結果が届くことを確認する。
@@ -112,11 +112,11 @@ macOS の故障注入は、現在のテストアプリをビルドしてから�
 
 ```sh
 ./macOS/run-tests.sh
-./tools/run-binary-writer-checks.sh
+./tools/testing/run-binary-writer-checks.sh
 ```
 
-[実行スクリプト](../../tools/run-binary-writer-checks.sh) は
-[テスト専用 dylib](../../tools/binary-writer-checks/Interpose.cpp) を生成し、
+[実行スクリプト](../../tools/testing/run-binary-writer-checks.sh) は
+[テスト専用 dylib](../../tools/testing/binary-writer-checks/Interpose.cpp) を生成し、
 `DYLD_INSERT_LIBRARIES` をテストプロセスだけに指定する。
 テストスレッドが指定したファイルの `fwrite()`、`fflush()`、`fclose()` に対して、
 失敗または短い書き込みを一度だけ返す。close の注入時も実際のファイルは閉じる。

@@ -4,7 +4,7 @@
 [上流 v3.2.0](https://github.com/erincatto/box2d/releases/tag/v3.2.0) 単体、[修正を含む同梱版](../development/third-party.md#box2d)単体、Siv3D 経由の結果を区別する。
 
 - 特記のない再現例は上流タグ、macOS arm64、Release 単精度、1 worker、60 Hz、4 サブステップ。C API は `b2Default*Def()` から設定する。
-- 上流の例は 1 単位/m。同梱版は 100 単位/m なので、Siv3D で再現するときは[長さ・速度・密度などの単位](v06-samples.md#単位と換算)に注意する。
+- 上流の例は 1 単位/m。同梱版は 100 単位/m なので、Siv3D で再現するときは[長さ・速度・密度などの単位](../../app-dev/guides/physics2d-v06.md#単位と換算)に注意する。
 - 通知やフックに関わる変更では、同じ入力を 1 / 4 workers で比較する。費用の測り方は[性能と精度](performance.md)を参照。
 
 ## 物体の生成と編集
@@ -129,14 +129,14 @@
 
 ### 反力と破断判定
 
-[比較プログラム](../../tools/box2d-joint-checks.c)は Box2D のみをリンクし、無重力、100 単位/m、1 kg の正方形、60 Hz、4 サブステップの結果を標準出力へ出す。
+[比較プログラム](../../tools/testing/box2d-joint-checks.c)は Box2D のみをリンクし、無重力、100 単位/m、1 kg の正方形、60 Hz、4 サブステップの結果を標準出力へ出す。
 macOS arm64 ではリポジトリ直下から実行する。実行ファイルは一時ディレクトリに置き、`box2d` を更新候補のソースルートに替えて同じ条件で比較する。
 
 ```sh
 box2d=Siv3D/src/ThirdParty/box2d
 out=$(mktemp -d)
 xcrun clang -std=c17 -O2 -ffp-contract=off -DNDEBUG -I "$box2d/include" \
-    tools/box2d-joint-checks.c "$box2d"/src/*.c -o "$out/joints" && "$out/joints"
+    tools/testing/box2d-joint-checks.c "$box2d"/src/*.c -o "$out/joints" && "$out/joints"
 ```
 
 | 条件 | 同梱版の C API で確認する点 |

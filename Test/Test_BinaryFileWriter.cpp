@@ -30,7 +30,7 @@ namespace
 	};
 }
 
-// Explicitly run with tools/run-binary-writer-checks.sh, not the normal suite.
+// Run explicitly with tools/testing/run-binary-writer-checks.sh.
 TEST_CASE("BinaryFileWriter.injected_write_and_flush_errors", "[.writer-errors]")
 {
 	WriterFaultInjection fault;

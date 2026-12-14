@@ -6,7 +6,7 @@ if [[ "$(uname -s)" != Darwin ]]; then
 	echo "This workflow requires macOS and the Xcode command-line tools." >&2
 	exit 1
 fi
-readonly repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly architecture="${2:-$(uname -m)}"
 case "${architecture}" in
 	arm64|x86_64) ;;

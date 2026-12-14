@@ -3,7 +3,7 @@
 [チュートリアル第 69 章](https://siv3d.github.io/ja-jp/tutorial4/physics2d/)、
 [物理演算サンプル集](https://siv3d.github.io/ja-jp/samples/physics2d/)、
 [ゲーム集](https://siv3d.github.io/ja-jp/samples/games/)を移植するときは、まず単位、更新頻度、物体の原点を合わせる。
-新規に書く場合は [Physics2D ガイド](README.md)と[実行できる操作例](../../Test/Manual/Physics2D.md)を参照する。
+新規に書く場合は [Physics2D ガイド](physics2d.md)と[実行できる操作例](../../Test/Manual/Physics2D.md)を参照する。
 
 ## 単位と換算
 
@@ -22,7 +22,7 @@
 
 - `getPos()` は物体原点、`getVelocity()` は重心の速度。旧 `applyForce(f, offset)` は `body.applyForceAt(f, body.getWorldCenter() + offset)` に移す。`applyLinearImpulseAt` の作用点も世界座標。
 - `getInertia()` は重心回り。自由に回転できる物体で旧版の原点回りの値が必要なら `body.getMass() * body.getLocalCenter().lengthSq()` を加える。
-- Box2D 内部の長さ設定は [16 単位/m](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/ThirdParty/box2d/b2_user_settings.h)から [100 単位/m](../development/third-party.md#box2d) に変わった。接触の許容差やソルバーも異なるため、同じ入力でも軌道は変わり得る。
+- Box2D 内部の長さ設定は [16 単位/m](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/ThirdParty/box2d/b2_user_settings.h)から [100 単位/m](../../docs/development/third-party.md#box2d) に変わった。接触の許容差やソルバーも異なるため、同じ入力でも軌道は変わり得る。
 
 ## 更新と所有権
 

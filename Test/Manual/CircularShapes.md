@@ -189,7 +189,7 @@ is also reported. VSync and thread QoS are restored afterward.
 Cached changing sequences exclude preparation and represent a reuse lower bound,
 not the cost of constructing arbitrary animated geometry. The direct path avoids
 owned intermediate arrays but still evaluates geometry each call. Use the
-[upload diagnostic](../../tools/renderer2d-index-upload.mm), following the
+[upload diagnostic](../../tools/benchmarks/renderer2d-index-upload.mm), following the
 [upload guide](../../docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers),
 to compare RAM, Metal default-cache and write-combined memory at `-Os` and `-O3`.
 
@@ -199,6 +199,6 @@ Shape2D / Polygon fills, and their cached frames. It uses half-length/half-width
 128 calls. Before each timed batch it warms the CPU for 5 ms. The reported wall
 medians and p10/p90 exclude scene updates and GPU execution. Construction includes
 two owned arrays and their destruction; cached draws reuse both arrays. The
-[upload diagnostic](../../tools/renderer2d-index-upload.mm) uses the same contours
+[upload diagnostic](../../tools/benchmarks/renderer2d-index-upload.mm) uses the same contours
 with existing Polygon fill and Shape2D frame builders in RAM and both Metal
 cache modes.

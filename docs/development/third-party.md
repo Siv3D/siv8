@@ -53,7 +53,7 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   is process-wide. Hull and chain preparation can read it before any world or
   engine exists, including during static initialization. Setting it when the
   first world is created would leave those shapes with different tolerances.
-  Leave the setting alone at runtime. The [public units](../physics2d/v06-samples.md#単位と換算)
+  Leave the setting alone at runtime. The [public units](../../app-dev/guides/physics2d-v06.md#単位と換算)
   use centimeters, with density in kg/m² converted at the shape boundary.
 - Preserve the local [per-surface restitution threshold](../physics2d/performance.md#部品ごとの反発閾値)
   when updating Box2D. The material callback lacks the contact point velocities.

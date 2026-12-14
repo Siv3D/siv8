@@ -54,5 +54,5 @@ Automated geometry/render checks and opt-in submission benchmarks live in
 [Test_CircularShapes.cpp](../../Test/Test_CircularShapes.cpp) (and the lens
 benchmark in [CircularShapes.md](../../Test/Manual/CircularShapes.md)); isolated
 RAM vs. Metal write-combined builder verification lives in
-[renderer2d-index-upload.mm](../../tools/renderer2d-index-upload.mm) (follow
+[renderer2d-index-upload.mm](../../tools/benchmarks/renderer2d-index-upload.mm) (follow
 [upload measurement rules](../renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)).

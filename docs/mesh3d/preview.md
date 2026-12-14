@@ -8,12 +8,12 @@ models in a renderer.
 ## Execution
 
 Requirements: Python 3, NumPy, and Pillow. Run from the repository root.
-The executable source is [tools/mesh3d_preview.py](../../tools/mesh3d_preview.py).
+The executable source is [tools/preview/mesh3d_preview.py](../../tools/preview/mesh3d_preview.py).
 
 ```sh
-python3 tools/mesh3d_preview.py --self-test
-python3 tools/mesh3d_preview.py path/to/model.obj --output /tmp/model-preview
-python3 tools/mesh3d_preview.py path/to/model.obj --output /tmp/model-colors --unlit
+python3 tools/preview/mesh3d_preview.py --self-test
+python3 tools/preview/mesh3d_preview.py path/to/model.obj --output /tmp/model-preview
+python3 tools/preview/mesh3d_preview.py path/to/model.obj --output /tmp/model-colors --unlit
 ```
 
 The tool writes front, back, left, right, top, and isometric PNGs. All views use
@@ -27,11 +27,11 @@ Assembly group IDs are preserved even when different parts have identical names.
 List IDs, decoded names, bounds, counts, and colors before selecting parts:
 
 ```sh
-python3 tools/mesh3d_preview.py path/to/model.obj --list-parts
-python3 tools/mesh3d_preview.py path/to/model.obj --part 12 --part 18 --focus --highlight --zoom 0.7 --view iso --output /tmp/part-context
-python3 tools/mesh3d_preview.py path/to/model.obj --part 12 --isolate --view iso --output /tmp/part-alone
-python3 tools/mesh3d_preview.py path/to/model.obj --focus-box -2 0 -3 2 4 3 --view front --output /tmp/region-context
-python3 tools/mesh3d_preview.py path/to/model.obj --part-colors --output /tmp/part-colors
+python3 tools/preview/mesh3d_preview.py path/to/model.obj --list-parts
+python3 tools/preview/mesh3d_preview.py path/to/model.obj --part 12 --part 18 --focus --highlight --zoom 0.7 --view iso --output /tmp/part-context
+python3 tools/preview/mesh3d_preview.py path/to/model.obj --part 12 --isolate --view iso --output /tmp/part-alone
+python3 tools/preview/mesh3d_preview.py path/to/model.obj --focus-box -2 0 -3 2 4 3 --view front --output /tmp/region-context
+python3 tools/preview/mesh3d_preview.py path/to/model.obj --part-colors --output /tmp/part-colors
 ```
 
 - `--part ID` selects a part; repeat it to select several. A missing ID is an

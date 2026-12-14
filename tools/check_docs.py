@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check local Markdown file links and reachability from docs/README.md.
+"""Check local Markdown links and each guide area's own index.
 
 Intentionally small: no network requests, heading-fragment validation, or
 third-party dependencies. Check repository-owned prose, not fenced examples.
@@ -12,6 +12,7 @@ import tempfile
 from urllib.parse import unquote, urlsplit
 
 
+INDEXED_AREAS = ("app-dev", "docs", "tools")
 INLINE_LINK = re.compile(
     r"!?\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))"
     r"(?:\s+[\"'][^\"']*[\"'])?\s*\)"
@@ -42,11 +43,27 @@ def destinations(text):
             yield number, match[1] or match[2]
 
 
+def check_index(root, area, graph):
+    """A link from another area cannot substitute for a local route."""
+    start = area / "README.md"
+    index = start.relative_to(root)
+    if start not in graph:
+        return [f"{index}: missing documentation entry point"]
+    unseen = {path for path in graph if path.is_relative_to(area)}
+    pending = [start]
+    while pending:
+        source = pending.pop()
+        if source in unseen:
+            unseen.remove(source)
+            pending.extend(graph[source] & unseen)
+    return [f"{path.relative_to(root)}: not reachable from {index}" for path in sorted(unseen)]
+
+
 def check(root):
     root = root.resolve()
-    docs = root / "docs"
-    documents = set(root.glob("*.md")) | set(docs.rglob("*.md"))
-    documents |= set((root / "Test" / "Manual").rglob("*.md"))
+    documents = set(root.glob("*.md"))
+    for directory in (*INDEXED_AREAS, "Test/Manual", ".agents/skills"):
+        documents.update((root / directory).rglob("*.md"))
     documents = {path.resolve() for path in documents}
     errors = []
     graph = {path: set() for path in documents}
@@ -62,27 +79,18 @@ def check(root):
                 errors.append(f"{source.relative_to(root)}:{number}: missing local destination: {href}")
             elif target in graph:
                 graph[source].add(target)
-    start = docs / "README.md"
-    if start not in graph:
-        errors.append("docs/README.md: missing documentation entry point")
-        return errors
-    reachable = set()
-    pending = [start]
-    while pending:
-        source = pending.pop()
-        if source not in reachable:
-            reachable.add(source)
-            pending.extend(graph[source] - reachable)
-    for path in sorted(documents):
-        if path.is_relative_to(docs) and path not in reachable:
-            errors.append(f"{path.relative_to(root)}: not reachable from docs/README.md")
+    for name in INDEXED_AREAS:
+        errors.extend(check_index(root, root / name, graph))
     return errors
 
 
 def self_test():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        (root / "docs" / "topic").mkdir(parents=True)
+        for name in INDEXED_AREAS:
+            (root / name).mkdir()
+            (root / name / "README.md").write_text(f"# {name}\n")
+        (root / "docs" / "topic").mkdir()
         (root / "Test" / "Manual").mkdir(parents=True)
         index = root / "docs" / "README.md"
         index.write_text('[Topic](topic/README.md)\n[Rules](AGENTS.md)\n')
@@ -96,12 +104,27 @@ def self_test():
             "[ref]: ../README.md\n"
         )
         assert check(root) == [], check(root)
+        app = root / "app-dev" / "README.md"
+        app.write_text("[Tools](../tools/README.md)\n")
+        (root / "tools" / "README.md").write_text("[Example](../app-dev/example.md)\n")
+        (root / "app-dev" / "example.md").write_text("[Back](README.md)\n")
+        assert check(root) == [
+            f"{Path('app-dev/example.md')}: not reachable from {Path('app-dev/README.md')}"
+        ]
+        app.write_text("[Example](example.md)\n")
+        assert check(root) == [], check(root)
+        skill = root / ".agents" / "skills" / "sample" / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("[Guide](../../../app-dev/absent.md)\n")
+        assert any("SKILL.md:1" in error for error in check(root))
+        skill.write_text("[Guide](../../../app-dev/README.md)\n")
+        assert check(root) == [], check(root)
         topic.write_text(topic.read_text() + "[missing](absent.md)\n")
         assert any("missing local destination" in error for error in check(root))
         topic.write_text("# Topic\n")
         assert any("a note.md: not reachable" in error for error in check(root))
         (root / "Test" / "Manual" / "Check.md").write_text("[bad](missing.md)\n")
-        assert any("Test/Manual/Check.md:1" in error for error in check(root))
+        assert any(f"{Path('Test/Manual/Check.md')}:1" in error for error in check(root))
         topic.write_text("[escape](../../../outside.md)\n")
         assert any("outside.md" in error for error in check(root))
         index.unlink()

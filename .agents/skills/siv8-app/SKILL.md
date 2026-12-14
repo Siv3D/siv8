@@ -1,0 +1,31 @@
+---
+name: siv8-app
+description: >-
+  Write, port, debug, or review C++ games, interactive demos, visual effects,
+  and utilities using the public APIs in this Siv3D v0.8 (siv8) checkout.
+  Use for Main.cpp samples and v0.6 migrations. Use siv8-context for changes
+  to the engine, its public contracts, or its test infrastructure.
+---
+
+# Building an app with siv8
+
+1. Identify the requested interaction, visual result, or file output. Start with
+   the relevant row in the [app guide](../../../app-dev/README.md). If the type
+   is known, go straight to its [public header](../../../Siv3D/include/Siv3D/).
+2. Check the active includes in [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp),
+   the exact overloads, units, lifetimes, and a current usage example.
+   Check the app guide's development caveats before relying on media support.
+   When porting from v0.6, verify the behavior even if the old name still compiles.
+3. For a short sample, prefer one self-contained `Main.cpp` with `# include <Siv3D.hpp>`
+   and `void Main()`. Prepare resources once. Update state once per simulation
+   step and reuse the result across drawing passes. Check the
+   [time guide](../../../app-dev/guides/time.md) for animation and the
+   [physics guide](../../../app-dev/guides/physics2d.md) for fixed steps and contacts.
+4. Use the application's own build target when available. Keep platform test
+   entry points intact. A [manual check](../../../Test/Manual/) may contain
+   multiple independent programs. Select one and check its assets, controls,
+   expected output, and file destinations before running it.
+5. Report what was compiled, run, and seen. For interactive work check at least
+   the requested action and its visible outcome when execution is available.
+   Flag missing capabilities and describe any adaptations. If the task includes
+   engine changes, switch to the [engine workflow](../siv8-context/SKILL.md) for that part.

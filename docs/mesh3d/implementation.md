@@ -66,7 +66,7 @@ CPU 側の形状生成・組み立て・出力を開発するときの設計方�
 
 - `HeightField()` の `Image` 固有 overload は入力変換の契約が固まるまで保留する。次の生成候補は [TODO.md](../../TODO.md) の残件から、既存 generator で代替できない具体的用途を基準に選ぶ。
 - レンダリング統合時に、`Vertex3D` の GPU レイアウト、頂点カラー、index 上限、CPU / GPU リソースの責務を決める。
-- 利用方法は [Loft ガイド](loft.md)、検証の期待結果は manual test を参照する。曲面主体の検証例は [Test/Manual/Mesh3DLoftExamples.md](../../Test/Manual/Mesh3DLoftExamples.md)。断面形状と向きが変わるダクト、平滑化、共有形状の分割品質変更、Align と鏡映複製を含む。
+- 利用方法は [Loft ガイド](../../app-dev/guides/mesh3d-loft.md)、検証の期待結果は manual test を参照する。曲面主体の検証例は [Test/Manual/Mesh3DLoftExamples.md](../../Test/Manual/Mesh3DLoftExamples.md)。断面形状と向きが変わるダクト、平滑化、共有形状の分割品質変更、Align と鏡映複製を含む。
 - OBJ / MTL の形状・配置・base color の確認には [プレビューの使い方](preview.md) の汎用プレビューを使える。PartID または領域での接写は周囲の遮蔽を保持し、単独表示・強調表示・部品色表示は独立に指定する。ID と名前・範囲・色の対応は JSON に出力する。実行手順、独立検証、描画上の制限は同文書を参照する。
 
 ## 実装時の共通条件
@@ -105,9 +105,23 @@ git diff --check
 
 shared code を変更した場合は focused test だけで終えず、ホスト向けの full suite を実行する。
 
+### Loft の生成コストの比較（移行時の測定）
+
+高さだけで断面を配置する旧 API からフレーム指定に移行したとき、macOS arm64 の Release ビルドで新旧の生成処理を同じ実行ファイルに組み込んで比較した。比較用コードは開発時の一時的なもので、ライブラリと自動テストには含めていない。
+
+円形の輪郭を高さ方向に並べ、両端に蓋を付け、`smoothingAngle = 0` とし、出力先の頂点・インデックス配列の容量を再利用した。各試行で 100 回生成し、新旧の実行順を交互に変えた 5 試行の中央値を示す。
+
+| 断面数 × 輪郭の頂点数 | 旧方式 | フレーム指定 |
+| --- | ---: | ---: |
+| 8 × 16 | 11.3 µs | 13.6 µs |
+| 32 × 32 | 47.5 µs | 64.7 µs |
+| 64 × 64 | 119.7 µs | 185.1 µs |
+
+フレーム指定では断面の配置と三角形の局所的な検査が加わる。輪郭を平滑化しない場合は余分な接線の正規化を省き、蓋を付けない場合は蓋の三角形分割を省く。測定値は移行時の上記条件に限り、現在の性能基準や他のモデルの見積もりには使わない。
+
 ## モデリング支援の試作
 
-- [モデリングガイド](modeling.md) に既存 API と取り付け座標系の知見、[格子曲面の試作案](proposals/open-grid-surface.md) に設計上の保留事項を置く。実行コードと検査は [manual test](../../Test/Manual/Mesh3DModelingStudies.md) に置く。新たな Anchor / Surface 公開 API は追加していない。
+- [モデリングガイド](../../app-dev/guides/mesh3d.md) に既存 API と取り付け座標系の知見、[格子曲面の試作案](proposals/open-grid-surface.md) に設計上の保留事項を置く。実行コードと検査は [manual test](../../Test/Manual/Mesh3DModelingStudies.md) に置く。新たな Anchor / Surface 公開 API は追加していない。
 - 柱と梁は寸法変更後の座標系一致、平面経路の管は SweepOptions::initialXAxis と FromUnitVectorPairs による端面多角形の一致を検査する。空間曲線への一般化は未検証。
 - 面ごとの材質は [面ごとの材質設計案](proposals/face-materials.md) に内部表現・差し替え・bake / OBJ の比較案を記録する。実装済みの API 契約ではない。
 

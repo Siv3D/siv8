@@ -4,22 +4,22 @@ v0.8 is stabilizing the CPU modeling APIs: shape generation, editing, assembly,
 and OBJ/MTL output. Drawing is outside this scope. Current models use multiple
 parts with one material per part; new face-material APIs are deferred.
 
-## Using the APIs
+## Developing the implementation
 
-- [Modeling](modeling.md): choosing existing APIs, preparing contours, and returning attachment frames.
-- [Assembly and export](assembly.md): shared shapes, materials, hierarchy, frame alignment, and OBJ.
-- [Loft](loft.md): contour correspondence, section frames, and migration notes.
-- [Preview](preview.md): orthographic inspection, part selection, and tool limitations.
+- [Implementation guidance](implementation.md) covers architecture, conventions, and the v0.8 scope.
+- [Preview](preview.md) covers orthographic inspection, part selection, and tool limitations.
+- [Common workflow](../development/README.md) and [unfinished work](../../TODO.md).
 
 Exact contracts live in the [Mesh3D](../../Siv3D/include/Siv3D/Mesh3D.hpp),
 [Mesh3DBuilder](../../Siv3D/include/Siv3D/Mesh3DBuilder.hpp),
 [Mesh3DPlacement](../../Siv3D/include/Siv3D/Mesh3DPlacement.hpp), and
 [Mesh3DAssembly](../../Siv3D/include/Siv3D/Mesh3DAssembly.hpp) public headers.
 
-## Developing the implementation
+## Using the APIs
 
-- [Implementation guidance](implementation.md): architecture, conventions, and the v0.8 scope.
-- [Common workflow](../development/README.md) and [unfinished work](../../TODO.md).
+The [modeling guide](../../app-dev/guides/mesh3d.md) covers contour preparation and attachment frames.
+See [assembly and export](../../app-dev/guides/mesh3d-assembly.md) for shared shapes and OBJ,
+and [Loft](../../app-dev/guides/mesh3d-loft.md) for section frames and migration.
 
 ## Executable manual tests
 

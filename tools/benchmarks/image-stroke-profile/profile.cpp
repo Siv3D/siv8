@@ -28,7 +28,7 @@ void operator delete[](void* p) noexcept { ::operator delete(p); }
 # endif
 
 // Including the implementation exposes anonymous helpers only to this isolated tool.
-# include "../../Siv3D/src/Siv3D/ImageDraw/SivImageDraw.cpp"
+# include "Siv3D/ImageDraw/SivImageDraw.cpp"
 
 namespace
 {

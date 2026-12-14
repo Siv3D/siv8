@@ -5,7 +5,7 @@ This is a design record, not an adopted API contract or a committed release feat
 
 The complete prototype, fixtures, checks, and execution steps remain in the
 [manual test](../../../Test/Manual/Mesh3DModelingStudies.md). Ordinary attachment
-recipes are documented in the [modeling guide](../modeling.md).
+recipes are documented in the [modeling guide](../../../app-dev/guides/mesh3d.md).
 
 ## What the Surface prototype establishes
 

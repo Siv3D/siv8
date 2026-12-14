@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a local report from BezierTessellation study stdout (no engine execution).
 
-Usage: python3 tools/bezier_tessellation_report.py LOG [LOG ...] --output DIRECTORY
+Usage: python3 tools/benchmarks/bezier_tessellation_report.py LOG [LOG ...] --output DIRECTORY
 Requires matplotlib for scientific plots. Images are native engine PNG captures
 encoded in the log; this tool decodes them without modifying their pixels.
 """
