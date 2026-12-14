@@ -241,7 +241,7 @@ namespace s3d
 
 	inline uint64 Mat3x2::hash() const noexcept
 	{
-		return BitwiseHash(*this);
+		return HashFloats(_11, _12, _21, _22, _31, _32);
 	}
 
 	////////////////////////////////////////////////////////////////

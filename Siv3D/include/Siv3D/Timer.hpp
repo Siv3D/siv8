@@ -40,7 +40,7 @@ namespace s3d
 		/// @brief タイマーを作成します。
 		/// @param duration カウントダウン時間
 		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 基準時刻取得用のカスタム関数。nullptr の場合は `Time::GetMicrosec()` が使われます。
+		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetMicrosec()` を使います。
 		[[nodiscard]]
 		explicit Timer(const Duration& duration = SecondsF{ 0 }, StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
 
@@ -73,7 +73,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief タイマーが時間を計測中であるかを示します。
-		/// @return タイマーが開始されていて、なおかつ一時停止中でない場合 true, それ以外の場合は false
+		/// @return 開始後、一時停止中でなく、残り時間がある場合は true、それ以外の場合は false
 		[[nodiscard]]
 		bool isRunning() const noexcept;
 
@@ -134,7 +134,7 @@ namespace s3d
 		void restart() noexcept;
 
 		/// @brief カウントダウン時間を変更して、タイマーを再び最初から開始します。
-		/// @param duration 
+		/// @param duration 新しいカウントダウン時間
 		void restart(const Duration& duration) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -153,8 +153,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief タイマーの残り時間を変更します。
+		/// @brief 開始・一時停止の状態やカウントダウン時間を保ったまま、残り時間を変更します。
 		/// @param remaining タイマーの新しい残り時間
+		/// @remark 開始前でも変更はすぐに反映されます。残り時間が正のカウントダウン時間を超えている間、進み具合は開始時の値です。
 		void setRemaining(const Duration& remaining) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -425,7 +426,7 @@ namespace s3d
 
 		/// @brief 残り時間を文字列に変換します。
 		/// @param formatData 文字列バッファ
-		/// @param value ストップウォッチ
+		/// @param value タイマー
 		/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 		friend void Formatter(FormatData& formatData, const Timer& value);
 

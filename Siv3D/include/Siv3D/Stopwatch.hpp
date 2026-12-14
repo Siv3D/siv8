@@ -39,14 +39,14 @@ namespace s3d
 
 		/// @brief ストップウォッチを作成します。
 		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 基準時刻取得用のカスタム関数。nullptr の場合は `Time::GetMicrosec()` が使われます。
+		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetMicrosec()` を使います。
 		[[nodiscard]]
 		explicit Stopwatch(StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
 
-		/// @brief 指定した時間だけ経過し一時停止している状態のストップウォッチを作成します。
+		/// @brief 指定した経過時間から始まるストップウォッチを作成します。
 		/// @param startTime 経過時間
-		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 基準時刻取得用のカスタム関数。nullptr の場合は `Time::GetMicrosec()` が使われます。
+		/// @param startImmediately `StartImmediately::Yes` で計測を開始し、`StartImmediately::No` で一時停止状態にします。
+		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetMicrosec()` を使います。
 		[[nodiscard]]
 		explicit Stopwatch(const Duration& startTime, StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
 

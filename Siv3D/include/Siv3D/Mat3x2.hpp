@@ -290,17 +290,10 @@ namespace s3d
 			CharType unused;
 			Float2 r1, r2, r3;
 
-			input >> unused
-				>> r1 >> unused
-				>> r2 >> unused
-				>> r3 >> unused;
-
-			value._11 = r1.x;
-			value._12 = r1.y;
-			value._21 = r2.x;
-			value._22 = r2.y;
-			value._31 = r3.x;
-			value._32 = r3.y;
+			if (input >> unused >> r1 >> unused >> r2 >> unused >> r3 >> unused)
+			{
+				value = { r1.x, r1.y, r2.x, r2.y, r3.x, r3.y };
+			}
 
 			return input;
 		}

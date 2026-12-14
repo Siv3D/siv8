@@ -14,6 +14,9 @@
 # include <Siv3D/FormatLiteral.hpp>
 # include <Siv3D/Error/ParseError.hpp>
 # include <Siv3D/Char.hpp>
+# include <array>
+# include <limits>
+# include <type_traits>
 
 namespace s3d
 {
@@ -66,68 +69,7 @@ namespace s3d
 
 	namespace
 	{
-		[[nodiscard]]
-		static constexpr bool IsValidRadix(const int32 radix) noexcept
-		{
-			return (radix == 0) || ((2 <= radix) && (radix <= 36));
-		}
-
-		template <class SV>
-		[[nodiscard]]
-		ParseErrorReason CheckParseInt(const SV sv) noexcept
-		{
-			auto* start = sv.data();
-			auto* end = (start + sv.size());
-
-			while ((start < end) && IsSpace(start[0]))
-			{
-				++start;
-			}
-
-			while ((start < end) && IsSpace(end[-1]))
-			{
-				--end;
-			}
-
-			if (end <= start)
-			{
-				return ParseErrorReason::EmptyInput;
-			}
-
-			return ParseErrorReason::InvalidFormat;
-		}
-
-		template <class SV>
-		[[nodiscard]]
-		ParseErrorReason CheckParseUint(SV sv) noexcept
-		{
-			auto* start = sv.data();
-			auto* end = (start + sv.size());
-
-			while ((start < end) && IsSpace(start[0]))
-			{
-				++start;
-			}
-
-			while ((start < end) && IsSpace(end[-1]))
-			{
-				--end;
-			}
-
-			if (end <= start)
-			{
-				return ParseErrorReason::EmptyInput;
-			}
-
-			if (*start == '-')
-			{
-				return ParseErrorReason::InvalidValueForType;
-			}
-
-			return ParseErrorReason::InvalidFormat;
-		}
-
-
+		// Adapted from Abseil's integer parser for Siv3D's input types and error reporting.
 		// Copyright 2017 The Abseil Authors.
 		//
 		// Licensed under the Apache License, Version 2.0 (the "License");
@@ -142,447 +84,152 @@ namespace s3d
 		// See the License for the specific language governing permissions and
 		// limitations under the License.
 
-		// Lookup tables per IntType:
-		// vmax/base and vmin/base are precomputed because division costs at least 8ns.
-		// TODO(junyer): Doing this per base instead (i.e. an array of structs, not a
-		// struct of arrays) would probably be better in terms of d-cache for the most
-		// commonly used bases.
-		template <typename IntType>
-		struct LookupTables {
-			static const IntType kVmaxOverBase[];
-			static const IntType kVminOverBase[];
+		// どの基数でも無効な桁には 36 を割り当てる。
+		constexpr auto DigitValues = []()
+		{
+			std::array<uint8, 256> values;
+			values.fill(36);
+
+			for (uint8 i = 0; i < 10; ++i)
+			{
+				values['0' + i] = i;
+			}
+
+			for (uint8 i = 0; i < 26; ++i)
+			{
+				values['A' + i] = values['a' + i] = static_cast<uint8>(10 + i);
+			}
+
+			return values;
+		}();
+
+		// 絶対値の上限を基数で割った商と余り。最後の桁を加える前に判定する。
+		template <class UInt>
+		struct DigitLimit
+		{
+			UInt prefix;
+			uint32 last;
 		};
 
-		// An array initializer macro for X/base where base in [0, 36].
-		// However, note that lookups for base in [0, 1] should never happen because
-		// base has been validated to be in [2, 36] by safe_parse_sign_and_base().
-#define X_OVER_BASE_INITIALIZER(X)                                        \
-		  {                                                                       \
-			0, 0, X / 2, X / 3, X / 4, X / 5, X / 6, X / 7, X / 8, X / 9, X / 10, \
-				X / 11, X / 12, X / 13, X / 14, X / 15, X / 16, X / 17, X / 18,   \
-				X / 19, X / 20, X / 21, X / 22, X / 23, X / 24, X / 25, X / 26,   \
-				X / 27, X / 28, X / 29, X / 30, X / 31, X / 32, X / 33, X / 34,   \
-				X / 35, X / 36,                                                   \
-		  }
-
-		template <typename IntType>
-		const IntType LookupTables<IntType>::kVmaxOverBase[] =
-			X_OVER_BASE_INITIALIZER(std::numeric_limits<IntType>::max());
-
-		template <typename IntType>
-		const IntType LookupTables<IntType>::kVminOverBase[] =
-			X_OVER_BASE_INITIALIZER(std::numeric_limits<IntType>::min());
-
-#undef X_OVER_BASE_INITIALIZER
-
-		// Represents integer values of digits.
-		// Uses 36 to indicate an invalid character since we support
-		// bases up to 36.
-		constexpr int8_t kAsciiToInt[256] = {
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,  // 16 36s.
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 0,  1,  2,  3,  4,  5,
-			6,  7,  8,  9,  36, 36, 36, 36, 36, 36, 36, 10, 11, 12, 13, 14, 15, 16, 17,
-			18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
-			36, 36, 36, 36, 36, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-			24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 36, 36, 36, 36, 36, 36,
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
-			36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36 };
-
-		// Parse the sign and optional hex or oct prefix in text.
-		template <class SV>
-		inline bool safe_parse_sign_and_base(SV* text /*inout*/, int* base_ptr /*inout*/, bool* negative_ptr /*output*/)
+		template <auto Limit>
+		constexpr auto DigitLimits = []()
 		{
-			if (text->data() == nullptr) {
-				return false;
+			std::array<DigitLimit<decltype(Limit)>, 37> table{};
+
+			for (uint32 base = 2; base <= 36; ++base)
+			{
+				table[base] = { (Limit / base), static_cast<uint32>(Limit % base) };
 			}
 
-			const auto* start = text->data();
-			const auto* end = start + text->size();
-			int base = *base_ptr;
+			return table;
+		}();
 
-			// Consume whitespace.
-			while (start < end && IsSpace(start[0])) {
-				++start;
-			}
-			while (start < end && IsSpace(end[-1])) {
-				--end;
-			}
-			if (start >= end) {
-				return false;
+		template <class Int, class SV>
+		[[nodiscard]]
+		Result<Int, ParseErrorReason> ParseIntResult_impl(const SV s, int32 radix) noexcept
+		{
+			if ((radix != 0) && ((radix < 2) || (36 < radix)))
+			{
+				return Err{ ParseErrorReason::InvalidRadix };
 			}
 
-			// Consume sign.
-			*negative_ptr = (start[0] == '-');
-			if (*negative_ptr || start[0] == '+') {
-				++start;
-				if (start >= end) {
-					return false;
+			const auto* first = s.data();
+			const auto* last = (first + s.size());
+
+			while ((first != last) && IsSpace(*first))
+			{
+				++first;
+			}
+
+			while ((first != last) && IsSpace(last[-1]))
+			{
+				--last;
+			}
+
+			if (first == last)
+			{
+				return Err{ ParseErrorReason::EmptyInput };
+			}
+
+			const bool negative = (*first == '-');
+
+			if constexpr (std::is_unsigned_v<Int>)
+			{
+				if (negative)
+				{
+					return Err{ ParseErrorReason::InvalidValueForType };
 				}
 			}
 
-			// Consume base-dependent prefix.
-			//  base 0: "0x" -> base 16, "0" -> base 8, default -> base 10
-			//  base 16: "0x" -> base 16
-			// Also validate the base.
-			if (base == 0) {
-				if (end - start >= 2 && start[0] == '0' &&
-					(start[1] == 'x' || start[1] == 'X')) {
-					base = 16;
-					start += 2;
-					if (start >= end) {
-						// "0x" with no digits after is invalid.
-						return false;
+			if (negative || (*first == '+'))
+			{
+				if (++first == last)
+				{
+					return Err{ ParseErrorReason::InvalidFormat };
+				}
+			}
+
+			if ((radix == 0) || (radix == 16))
+			{
+				if (((last - first) >= 2) && (first[0] == '0') && ((first[1] == 'x') || (first[1] == 'X')))
+				{
+					first += 2;
+
+					if (first == last)
+					{
+						return Err{ ParseErrorReason::InvalidFormat };
+					}
+
+					radix = 16;
+				}
+				else if (radix == 0)
+				{
+					radix = ((*first == '0') ? 8 : 10);
+				}
+			}
+
+			// 符号付き最小値の絶対値も表せるよう、符号なしで蓄積する。
+			using UInt = std::conditional_t<(sizeof(Int) <= 4), uint32, uint64>;
+			constexpr UInt MaxValue = std::numeric_limits<Int>::max();
+			const uint32 base = static_cast<uint32>(radix);
+			auto limit = DigitLimits<MaxValue>[base];
+
+			if constexpr (std::is_signed_v<Int>)
+			{
+				if (negative)
+				{
+					limit = DigitLimits<(MaxValue + 1)>[base];
+				}
+			}
+
+			UInt value = 0;
+
+			for (; first != last; ++first)
+			{
+				if constexpr (std::is_same_v<SV, StringView>)
+				{
+					if (U'\x7F' < *first)
+					{
+						return Err{ ParseErrorReason::InvalidFormat };
 					}
 				}
-				else if (end - start >= 1 && start[0] == '0') {
-					base = 8;
-					start += 1;
-				}
-				else {
-					base = 10;
-				}
-			}
-			else if (base == 16) {
-				if (end - start >= 2 && start[0] == '0' &&
-					(start[1] == 'x' || start[1] == 'X')) {
-					start += 2;
-					if (start >= end) {
-						// "0x" with no digits after is invalid.
-						return false;
-					}
-				}
-			}
-			else if (base >= 2 && base <= 36) {
-				// okay
-			}
-			else {
-				return false;
-			}
-			*text = SV(start, end - start);
-			*base_ptr = base;
-			return true;
-		}
 
-		template <class SV, typename IntType>
-		inline bool safe_parse_positive_int(SV text, int base, IntType* value_p)
-		{
-			IntType value = 0;
-			const IntType vmax = std::numeric_limits<IntType>::max();
-			assert(vmax > 0);
-			assert(base >= 0);
-			assert(vmax >= static_cast<IntType>(base));
-			const IntType vmax_over_base = LookupTables<IntType>::kVmaxOverBase[base];
-			assert(base < 2 ||
-				std::numeric_limits<IntType>::max() / base == vmax_over_base);
-			const auto* start = text.data();
-			const auto* end = start + text.size();
-			// loop over digits
-			for (; start < end; ++start) {
-				unsigned char c = static_cast<unsigned char>(start[0]);
-				int digit = kAsciiToInt[c];
-				if (digit >= base) {
-					*value_p = value;
-					return false;
-				}
-				if (value > vmax_over_base) {
-					*value_p = vmax;
-					return false;
-				}
-				value *= base;
-				if (value > vmax - digit) {
-					*value_p = vmax;
-					return false;
-				}
-				value += digit;
-			}
-			*value_p = value;
-			return true;
-		}
+				const uint32 digit = DigitValues[static_cast<uint8>(*first)];
 
-		template <class SV, typename IntType>
-		inline bool safe_parse_negative_int(SV text, int base, IntType* value_p)
-		{
-			IntType value = 0;
-			const IntType vmin = std::numeric_limits<IntType>::min();
-			assert(vmin < 0);
-			assert(vmin <= 0 - base);
-			IntType vmin_over_base = LookupTables<IntType>::kVminOverBase[base];
-			assert(base < 2 ||
-				std::numeric_limits<IntType>::min() / base == vmin_over_base);
-			// 2003 c++ standard [expr.mul]
-			// "... the sign of the remainder is implementation-defined."
-			// Although (vmin/base)*base + vmin%base is always vmin.
-			// 2011 c++ standard tightens the spec but we cannot rely on it.
-			// TODO(junyer): Handle this in the lookup table generation.
-			if (vmin % base > 0) {
-				vmin_over_base += 1;
-			}
-			const auto* start = text.data();
-			const auto* end = start + text.size();
-			// loop over digits
-			for (; start < end; ++start) {
-				unsigned char c = static_cast<unsigned char>(start[0]);
-				int digit = kAsciiToInt[c];
-				if (digit >= base) {
-					*value_p = value;
-					return false;
+				if (base <= digit)
+				{
+					return Err{ ParseErrorReason::InvalidFormat };
 				}
-				if (value < vmin_over_base) {
-					*value_p = vmin;
-					return false;
-				}
-				value *= base;
-				if (value < vmin + digit) {
-					*value_p = vmin;
-					return false;
-				}
-				value -= digit;
-			}
-			*value_p = value;
-			return true;
-		}
 
-		// Input format based on POSIX.1-2008 strtol
-		// http://pubs.opengroup.org/onlinepubs/9699919799/functions/strtol.html
-		template <class SV, typename IntType>
-		inline bool safe_int_internal(SV text, IntType* value_p, int base)
-		{
-			*value_p = 0;
-			bool negative;
-			if (!safe_parse_sign_and_base(&text, &base, &negative)) {
-				return false;
-			}
-			if (!negative) {
-				return safe_parse_positive_int(text, base, value_p);
-			}
-			else {
-				return safe_parse_negative_int(text, base, value_p);
-			}
-		}
-
-		template <class SV, typename IntType>
-		inline bool safe_uint_internal(SV text, IntType* value_p, int base)
-		{
-			*value_p = 0;
-			bool negative;
-			if (!safe_parse_sign_and_base(&text, &base, &negative) || negative) {
-				return false;
-			}
-			return safe_parse_positive_int(text, base, value_p);
-		}
-
-		template <class SV>
-		Result<int8, ParseErrorReason> ParseInt8Result_impl(const SV s, const int32 radix) noexcept
-		{
-			if (not IsValidRadix(radix)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::InvalidRadix };
-			}
-
-			int32 result = 0;
-
-			if (not safe_int_internal(s, &result, radix)) [[unlikely]]
-			{
-				if ((result == std::numeric_limits<int32>::min())
-					|| (result == std::numeric_limits<int32>::max()))
+				if ((limit.prefix <= value) && ((limit.prefix < value) || (limit.last < digit)))
 				{
 					return Err{ ParseErrorReason::NumericOverflow };
 				}
 
-				return Err{ CheckParseInt(s) };
+				value = (value * base + digit);
 			}
 
-			if (not InRange<int32>(result, INT8_MIN, INT8_MAX)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::NumericOverflow };
-			}
-
-			return static_cast<int8>(result);
-		}
-
-		template <class SV>
-		Result<uint8, ParseErrorReason> ParseUint8Result_impl(const SV s, const int32 radix) noexcept
-		{
-			if (not IsValidRadix(radix)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::InvalidRadix };
-			}
-
-			uint32 result = 0;
-
-			if (not safe_uint_internal(s, &result, radix)) [[unlikely]]
-			{
-				if (result == std::numeric_limits<uint32>::max())
-				{
-					return Err{ ParseErrorReason::NumericOverflow };
-				}
-
-				return Err{ CheckParseUint(s) };
-			}
-		
-			if (UINT8_MAX < result) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::NumericOverflow };
-			}
-
-			return static_cast<uint8>(result);
-		}
-
-		template <class SV>
-		Result<int16, ParseErrorReason> ParseInt16Result_impl(const SV s, const int32 radix) noexcept
-		{
-			if (not IsValidRadix(radix)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::InvalidRadix };
-			}
-
-			int32 result = 0;
-
-			if (not safe_int_internal(s, &result, radix)) [[unlikely]]
-			{
-				if ((result == std::numeric_limits<int32>::min())
-					|| (result == std::numeric_limits<int32>::max()))
-				{
-					return Err{ ParseErrorReason::NumericOverflow };
-				}
-
-				return Err{ CheckParseInt(s) };
-			}
-		
-			if (not InRange<int32>(result, INT16_MIN, INT16_MAX)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::NumericOverflow };
-			}
-
-			return static_cast<int16>(result);
-		}
-
-		template <class SV>
-		Result<uint16, ParseErrorReason> ParseUint16Result_impl(const SV s, const int32 radix) noexcept
-		{
-			if (not IsValidRadix(radix)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::InvalidRadix };
-			}
-
-			uint32 result = 0;
-
-			if (not safe_uint_internal(s, &result, radix)) [[unlikely]]
-			{
-				if (result == std::numeric_limits<uint32>::max())
-				{
-					return Err{ ParseErrorReason::NumericOverflow };
-				}
-
-				return Err{ CheckParseUint(s) };
-			}
-		
-			if (UINT16_MAX < result) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::NumericOverflow };
-			}
-
-			return static_cast<uint16>(result);
-		}
-
-		template <class SV>
-		Result<int32, ParseErrorReason> ParseInt32Result_impl(const SV s, const int32 radix) noexcept
-		{
-			if (not IsValidRadix(radix)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::InvalidRadix };
-			}
-
-			int32 result = 0;
-
-			if (not safe_int_internal(s, &result, radix)) [[unlikely]]
-			{
-				if ((result == std::numeric_limits<int32>::min())
-					|| (result == std::numeric_limits<int32>::max()))
-				{
-					return Err{ ParseErrorReason::NumericOverflow };
-				}
-
-				return Err{ CheckParseInt(s) };
-			}
-
-			return result;
-		}
-
-		template <class SV>
-		Result<uint32, ParseErrorReason> ParseUint32Result_impl(const SV s, const int32 radix) noexcept
-		{
-			if (not IsValidRadix(radix)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::InvalidRadix };
-			}
-
-			uint32 result = 0;
-
-			if (not safe_uint_internal(s, &result, radix)) [[unlikely]]
-			{
-				if (result == std::numeric_limits<uint32>::max())
-				{
-					return Err{ ParseErrorReason::NumericOverflow };
-				}
-
-				return Err{ CheckParseUint(s) };
-			}
-
-			return result;
-		}
-
-		template <class SV>
-		Result<int64, ParseErrorReason> ParseInt64Result_impl(const SV s, const int32 radix) noexcept
-		{
-			if (not IsValidRadix(radix)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::InvalidRadix };
-			}
-
-			int64 result = 0;
-
-			if (not safe_int_internal(s, &result, radix)) [[unlikely]]
-			{
-				if ((result == std::numeric_limits<int64>::min())
-					|| (result == std::numeric_limits<int64>::max()))
-				{
-					return Err{ ParseErrorReason::NumericOverflow };
-				}
-
-				return Err{ CheckParseInt(s) };
-			}
-
-			return result;
-		}
-
-		template <class SV>
-		Result<uint64, ParseErrorReason> ParseUint64Result_impl(const SV s, const int32 radix) noexcept
-		{
-			if (not IsValidRadix(radix)) [[unlikely]]
-			{
-				return Err{ ParseErrorReason::InvalidRadix };
-			}
-
-			uint64 result = 0;
-
-			if (not safe_uint_internal(s, &result, radix)) [[unlikely]]
-			{
-				if (result == std::numeric_limits<uint64>::max())
-				{
-					return Err{ ParseErrorReason::NumericOverflow };
-				}
-
-				return Err{ CheckParseUint(s) };
-			}
-
-			return result;
+			return static_cast<Int>(negative ? (UInt{ 0 } - value) : value);
 		}
 	}
 
@@ -595,96 +242,96 @@ namespace s3d
 	template <>
 	Result<int8, ParseErrorReason> ParseIntResult<int8>(const std::string_view s, const int32 radix) noexcept
 	{
-		return ParseInt8Result_impl(s, radix);
+		return ParseIntResult_impl<int8>(s, radix);
 	}
 
 	template <>
 	Result<int8, ParseErrorReason> ParseIntResult<int8>(const StringView s, const int32 radix) noexcept
 	{
-		return ParseInt8Result_impl(s, radix);
+		return ParseIntResult_impl<int8>(s, radix);
 	}
 
 	template <>
 	Result<uint8, ParseErrorReason> ParseIntResult<uint8>(const std::string_view s, const int32 radix) noexcept
 	{
-		return ParseUint8Result_impl(s, radix);
+		return ParseIntResult_impl<uint8>(s, radix);
 	}
 
 	template <>
 	Result<uint8, ParseErrorReason> ParseIntResult<uint8>(const StringView s, const int32 radix) noexcept
 	{
-		return ParseUint8Result_impl(s, radix);
+		return ParseIntResult_impl<uint8>(s, radix);
 	}
 
 	template <>
 	Result<int16, ParseErrorReason> ParseIntResult<int16>(const std::string_view s, const int32 radix) noexcept
 	{
-		return ParseInt16Result_impl(s, radix);
+		return ParseIntResult_impl<int16>(s, radix);
 	}
 
 	template <>
 	Result<int16, ParseErrorReason> ParseIntResult<int16>(const StringView s, const int32 radix) noexcept
 	{
-		return ParseInt16Result_impl(s, radix);
+		return ParseIntResult_impl<int16>(s, radix);
 	}
 
 	template <>
 	Result<uint16, ParseErrorReason> ParseIntResult<uint16>(const std::string_view s, const int32 radix) noexcept
 	{
-		return ParseUint16Result_impl(s, radix);
+		return ParseIntResult_impl<uint16>(s, radix);
 	}
 
 	template <>
 	Result<uint16, ParseErrorReason> ParseIntResult<uint16>(const StringView s, const int32 radix) noexcept
 	{
-		return ParseUint16Result_impl(s, radix);
+		return ParseIntResult_impl<uint16>(s, radix);
 	}
 
 	template <>
 	Result<int32, ParseErrorReason> ParseIntResult<int32>(const std::string_view s, const int32 radix) noexcept
 	{
-		return ParseInt32Result_impl(s, radix);
+		return ParseIntResult_impl<int32>(s, radix);
 	}
 
 	template <>
 	Result<int32, ParseErrorReason> ParseIntResult<int32>(const StringView s, const int32 radix) noexcept
 	{
-		return ParseInt32Result_impl(s, radix);
+		return ParseIntResult_impl<int32>(s, radix);
 	}
 
 	template <>
 	Result<uint32, ParseErrorReason> ParseIntResult<uint32>(const std::string_view s, const int32 radix) noexcept
 	{
-		return ParseUint32Result_impl(s, radix);
+		return ParseIntResult_impl<uint32>(s, radix);
 	}
 
 	template <>
 	Result<uint32, ParseErrorReason> ParseIntResult<uint32>(const StringView s, const int32 radix) noexcept
 	{
-		return ParseUint32Result_impl(s, radix);
+		return ParseIntResult_impl<uint32>(s, radix);
 	}
 
 	template <>
 	Result<int64, ParseErrorReason> ParseIntResult<int64>(const std::string_view s, const int32 radix) noexcept
 	{
-		return ParseInt64Result_impl(s, radix);
+		return ParseIntResult_impl<int64>(s, radix);
 	}
 
 	template <>
 	Result<int64, ParseErrorReason> ParseIntResult<int64>(const StringView s, const int32 radix) noexcept
 	{
-		return ParseInt64Result_impl(s, radix);
+		return ParseIntResult_impl<int64>(s, radix);
 	}
 
 	template <>
 	Result<uint64, ParseErrorReason> ParseIntResult<uint64>(const std::string_view s, const int32 radix) noexcept
 	{
-		return ParseUint64Result_impl(s, radix);
+		return ParseIntResult_impl<uint64>(s, radix);
 	}
 
 	template <>
 	Result<uint64, ParseErrorReason> ParseIntResult<uint64>(const StringView s, const int32 radix) noexcept
 	{
-		return ParseUint64Result_impl(s, radix);
+		return ParseIntResult_impl<uint64>(s, radix);
 	}
 }

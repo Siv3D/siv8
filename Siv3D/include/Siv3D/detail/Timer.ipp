@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "../MinMax.hpp"
 
 namespace s3d
 {
@@ -82,7 +83,7 @@ namespace s3d
 
 	inline void Timer::start() noexcept
 	{
-		if (m_isStarted && (not m_pausing))
+		if (not m_pausing)
 		{
 			return;
 		}
@@ -135,7 +136,7 @@ namespace s3d
 
 		m_isStarted = false;
 
-		m_pausing = false;
+		m_pausing = true;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -146,7 +147,7 @@ namespace s3d
 
 	inline void Timer::restart() noexcept
 	{
-		setRemaining(MicrosecondsF(m_durationMicrosec));
+		reset();
 
 		start();
 	}
@@ -168,11 +169,9 @@ namespace s3d
 
 	inline void Timer::set(const Duration& duration) noexcept
 	{
-		m_durationMicrosec = static_cast<int64>(duration.count() * 1'000'000);
+		setRemaining(duration);
 
-		m_remainingMicrosec = m_durationMicrosec;
-
-		m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+		m_durationMicrosec = m_remainingMicrosec;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -183,9 +182,12 @@ namespace s3d
 
 	inline void Timer::setRemaining(const Duration& remaining) noexcept
 	{
-		m_remainingMicrosec = static_cast<int64>(remaining.count() * (1000LL * 1000LL));
+		m_remainingMicrosec = static_cast<int64>(remaining.count() * 1'000'000);
 
-		m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+		if (not m_pausing)
+		{
+			m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -317,11 +319,6 @@ namespace s3d
 
 	inline int64 Timer::us() const noexcept
 	{
-		if (not m_isStarted)
-		{
-			return m_durationMicrosec;
-		}
-
 		if (m_pausing)
 		{
 			return Max<int64>(m_remainingMicrosec, 0);
@@ -372,13 +369,13 @@ namespace s3d
 
 	inline double Timer::progress1_0() const noexcept
 	{
-		if (m_durationMicrosec == 0)
+		if (m_durationMicrosec <= 0)
 		{
 			return 0.0;
 		}
 		else
 		{
-			return (static_cast<double>(us()) / m_durationMicrosec);
+			return (static_cast<double>(Min(us(), m_durationMicrosec)) / m_durationMicrosec);
 		}
 	}
 

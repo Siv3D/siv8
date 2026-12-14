@@ -200,8 +200,14 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   `dist < worstDist()` before calling `addPoint()`. Keep squared-distance
   outputs and the explicit tree argument to `freeIndex()` / `usedMemory()`
   (`usedMemory()` need not report zero after releasing nodes).
+- **When updating**: Verify that the default index constructor still builds
+  the tree and that sorted radius searches call the result adapter's `sort()`.
+  Siv3D relies on both operations happening exactly once inside nanoflann.
 - **Focused tests**: `--test-case=KDTree.*`
-  ([Test_KDTree.cpp](../../Test/Test_KDTree.cpp)).
+  ([Test_KDTree.cpp](../../Test/Test_KDTree.cpp)). Use
+  `--test-case=KDTree.float3_benchmark` in Release for median build and radius
+  search timings on a 32³ grid with 32-bit indices. The benchmark reuses
+  destination arrays after warm-up and prints to the test report.
 
 ## Parallel Hashmap
 

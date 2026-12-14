@@ -175,7 +175,7 @@ namespace s3d
 
 	inline uint64 HalfFloat::hash() const noexcept
 	{
-		return Hash(m_bits);
+		return Hash(isZero() ? uint16{ 0 } : m_bits);
 	}
 
 	////////////////////////////////////////////////////////////////

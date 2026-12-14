@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <cassert>
 
 namespace s3d
 {
@@ -26,6 +27,8 @@ namespace s3d
 		: m_speed{ speed }
 		, m_pSteadyClock{ pSteadyClock }
 	{
+		assert(0.0 <= speed);
+
 		if (startImmediately)
 		{
 			start();
@@ -36,6 +39,8 @@ namespace s3d
 		: m_speed{ speed }
 		, m_pSteadyClock{ pSteadyClock }
 	{
+		assert(0.0 <= speed);
+
 		set(startTime);
 
 		if (startImmediately)
@@ -94,7 +99,7 @@ namespace s3d
 
 		m_pausing = false;
 
-		m_lastTimeNanosec = ISteadyClock::GetNanosec(m_pSteadyClock);
+		m_startTimeNanosec = ISteadyClock::GetNanosec(m_pSteadyClock);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -166,7 +171,10 @@ namespace s3d
 
 		m_accumulatedNanosec = static_cast<int64>(time.count() * (1000LL * 1000LL * 1000LL));
 
-		m_lastTimeNanosec = ISteadyClock::GetNanosec(m_pSteadyClock);
+		if (not m_pausing)
+		{
+			m_startTimeNanosec = ISteadyClock::GetNanosec(m_pSteadyClock);
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -184,7 +192,12 @@ namespace s3d
 			return;
 		}
 
-		m_accumulatedNanosec = ns();
+		if (not m_pausing)
+		{
+			const int64 now = ISteadyClock::GetNanosec(m_pSteadyClock);
+			m_accumulatedNanosec = runningNanosec(now);
+			m_startTimeNanosec = now;
+		}
 
 		m_speed = speed;
 	}
@@ -345,24 +358,16 @@ namespace s3d
 
 	inline int64 VariableSpeedStopwatch::ns() const noexcept
 	{
-		if (not m_isStarted)
-		{
-			return 0;
-		}
-
 		if (m_pausing)
 		{
 			return m_accumulatedNanosec;
 		}
 
-		const int64 t = ISteadyClock::GetNanosec(m_pSteadyClock);
+		return runningNanosec(ISteadyClock::GetNanosec(m_pSteadyClock));
+	}
 
-		const int64 delta = static_cast<int64>((t - m_lastTimeNanosec) * m_speed);
-
-		m_accumulatedNanosec += delta;
-
-		m_lastTimeNanosec = t;
-
-		return m_accumulatedNanosec;
+	inline int64 VariableSpeedStopwatch::runningNanosec(const int64 now) const noexcept
+	{
+		return (m_accumulatedNanosec + static_cast<int64>((now - m_startTimeNanosec) * m_speed));
 	}
 }

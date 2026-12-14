@@ -21,15 +21,24 @@ namespace s3d
 
 	template <class Resource, class Deleter>
 	template <class R, class D>
-	inline UniqueResource<Resource, Deleter>::UniqueResource(R&& resource, D&& deleter) noexcept
-		: m_resource{ std::forward<R>(resource) }
-		, m_deleter{ std::forward<D>(deleter) } {}
+	inline UniqueResource<Resource, Deleter>::UniqueResource(R&& resource, D&& deleter)
+		noexcept(std::is_nothrow_constructible_v<Resource, R> && std::is_nothrow_constructible_v<Deleter, D>)
+		: m_deleter(std::forward<D>(deleter))
+		, m_resource(std::forward<R>(resource))
+		, m_active{ true } {}
 
 	template <class Resource, class Deleter>
 	inline UniqueResource<Resource, Deleter>::UniqueResource(UniqueResource&& other) noexcept
-		: m_resource{ std::exchange(other.m_resource, {}) }
-		, m_deleter{ std::move(other.m_deleter) }
-		, m_active{ std::exchange(other.m_active, false) } {}
+		requires (std::is_nothrow_move_constructible_v<Resource> && std::is_nothrow_move_constructible_v<Deleter>)
+		: m_deleter(std::move(other.m_deleter))
+		, m_resource(std::move(other.m_resource))
+		, m_active{ std::exchange(other.m_active, false) }
+	{
+		if constexpr (std::is_scalar_v<Resource>)
+		{
+			other.m_resource = {};
+		}
+	}
 		
 	////////////////////////////////////////////////////////////////
 	//
@@ -50,12 +59,22 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Resource, class Deleter>
-	inline UniqueResource<Resource, Deleter>& UniqueResource<Resource, Deleter>::operator =(UniqueResource&& other)
+	inline UniqueResource<Resource, Deleter>& UniqueResource<Resource, Deleter>::operator =(UniqueResource&& other) noexcept
+		requires (std::is_nothrow_move_assignable_v<Resource> && std::is_nothrow_move_assignable_v<Deleter>)
 	{
-		reset();
-		m_resource = std::exchange(other.m_resource, {});
-		m_deleter = std::move(other.m_deleter);
-		m_active = std::exchange(other.m_active, false);
+		if (this != &other)
+		{
+			reset();
+			m_resource = std::move(other.m_resource);
+			m_deleter = std::move(other.m_deleter);
+			m_active = std::exchange(other.m_active, false);
+
+			if constexpr (std::is_scalar_v<Resource>)
+			{
+				other.m_resource = {};
+			}
+		}
+
 		return *this;
 	}
 		
@@ -66,17 +85,17 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Resource, class Deleter>
-	inline void UniqueResource<Resource, Deleter>::reset()
+	inline void UniqueResource<Resource, Deleter>::reset() noexcept
 	{
-		if (m_active)
+		if (std::exchange(m_active, false))
 		{
-			std::invoke(get_deleter(), get());
-			m_active = false;
+			std::invoke(m_deleter, get());
 		}
 	}
 
 	template <class Resource, class Deleter>
-	inline void UniqueResource<Resource, Deleter>::reset(Resource&& other)
+	inline void UniqueResource<Resource, Deleter>::reset(Resource&& other) noexcept
+		requires (std::is_nothrow_move_assignable_v<Resource>)
 	{
 		reset();
 		m_resource = std::move(other);
@@ -127,6 +146,7 @@ namespace s3d
 
 	template <class Resource, class Deleter>
 	inline std::add_lvalue_reference_t<std::remove_pointer_t<Resource>> UniqueResource<Resource, Deleter>::operator *() const noexcept
+		requires (std::is_pointer_v<Resource> && (not std::is_void_v<std::remove_pointer_t<Resource>>))
 	{
 		return *m_resource;
 	}
@@ -138,7 +158,8 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Resource, class Deleter>
-	inline Resource UniqueResource<Resource, Deleter>::operator ->() const noexcept
+	inline Resource UniqueResource<Resource, Deleter>::operator ->() const noexcept(std::is_nothrow_copy_constructible_v<Resource>)
+		requires (std::is_pointer_v<Resource> || (std::is_copy_constructible_v<Resource> && requires(const Resource& r) { r.operator ->(); }))
 	{
 		return m_resource;
 	}
@@ -150,9 +171,10 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Resource, class Deleter>
-	inline UniqueResource<std::decay_t<Resource>, std::decay_t<Deleter>> MakeUniqueResource(Resource&& r, Deleter&& d) noexcept
+	inline UniqueResource<std::decay_t<Resource>, std::decay_t<Deleter>> MakeUniqueResource(Resource&& r, Deleter&& d)
+		noexcept(std::is_nothrow_constructible_v<std::decay_t<Resource>, Resource> && std::is_nothrow_constructible_v<std::decay_t<Deleter>, Deleter>)
 	{
-		return{ std::forward<Resource>(r), std::forward<Deleter>(d) };
+		return UniqueResource<std::decay_t<Resource>, std::decay_t<Deleter>>{ std::forward<Resource>(r), std::forward<Deleter>(d) };
 	}
 		
 	////////////////////////////////////////////////////////////////
@@ -162,11 +184,13 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Resource, class Deleter, class Invalid>
-	inline UniqueResource<std::decay_t<Resource>, std::decay_t<Deleter>> MakeUniqueResourceChecked(Resource&& r, const Invalid& invalid, Deleter&& d) noexcept
+	inline UniqueResource<std::decay_t<Resource>, std::decay_t<Deleter>> MakeUniqueResourceChecked(Resource&& r, const Invalid& invalid, Deleter&& d)
+		noexcept(noexcept(MakeUniqueResource(std::forward<Resource>(r), std::forward<Deleter>(d))) && noexcept(static_cast<bool>(std::as_const(r) == invalid)))
 	{
-		UniqueResource<std::decay_t<Resource>, std::decay_t<Deleter>> ur{ std::forward<Resource>(r), std::forward<Deleter>(d) };
+		const bool isInvalid = static_cast<bool>(std::as_const(r) == invalid);
+		auto ur = MakeUniqueResource(std::forward<Resource>(r), std::forward<Deleter>(d));
 
-		if (static_cast<bool>(ur.get() == invalid))
+		if (isInvalid)
 		{
 			ur.release();
 		}

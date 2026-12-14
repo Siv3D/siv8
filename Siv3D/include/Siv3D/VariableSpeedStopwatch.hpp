@@ -37,22 +37,22 @@ namespace s3d
 
 		/// @brief 変速ストップウォッチを作成します。
 		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 基準時刻取得用のカスタム関数。nullptr の場合は `Time::GetMicrosec()` が使われます。
+		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetNanosec()` を使います。
 		[[nodiscard]]
 		explicit VariableSpeedStopwatch(StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
 
 		/// @brief 変速ストップウォッチを作成します。
-		/// @param speed 速度（1.0 で Stopwatch と同じ速度）
+		/// @param speed 0 以上の速度（1.0 で等速）
 		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 基準時刻取得用のカスタム関数。nullptr の場合は `Time::GetMicrosec()` が使われます。
+		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetNanosec()` を使います。
 		[[nodiscard]]
 		explicit VariableSpeedStopwatch(double speed, StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
 
-		/// @brief 指定した時間だけ経過し一時停止している状態の変速ストップウォッチを作成します。
+		/// @brief 指定した経過時間から始まる変速ストップウォッチを作成します。
 		/// @param startTime 経過時間
-		/// @param speed 速度（1.0 で Stopwatch と同じ速度）
-		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 基準時刻取得用のカスタム関数。nullptr の場合は `Time::GetMicrosec()` が使われます。
+		/// @param speed 0 以上の速度（1.0 で等速）
+		/// @param startImmediately `StartImmediately::Yes` で計測を開始し、`StartImmediately::No` で一時停止状態にします。
+		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetNanosec()` を使います。
 		[[nodiscard]]
 		VariableSpeedStopwatch(const Duration& startTime, double speed, StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
 
@@ -151,6 +151,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief これまでの経過時間を保ったまま計測速度を変更します。
+		/// @param speed 0 以上の速度。0 では一時停止状態にせずに時間の進行を止めます。
 		void setSpeed(double speed) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -159,6 +161,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 計測速度を返します。
 		[[nodiscard]]
 		double getSpeed() const noexcept;
 
@@ -389,9 +392,9 @@ namespace s3d
 
 		double m_speed = DefaultSpeed;
 
-		mutable int64 m_lastTimeNanosec = 0;
+		int64 m_startTimeNanosec = 0;
 
-		mutable int64 m_accumulatedNanosec = 0;
+		int64 m_accumulatedNanosec = 0;
 
 		ISteadyClock* m_pSteadyClock = nullptr;
 
@@ -401,6 +404,9 @@ namespace s3d
 
 		[[nodiscard]]
 		int64 ns() const noexcept;
+
+		[[nodiscard]]
+		int64 runningNanosec(int64 now) const noexcept;
 	};
 }
 

@@ -161,7 +161,10 @@ namespace s3d
 
 		m_accumulatedTimeMicrosec = static_cast<int64>(time.count() * (1000LL * 1000LL));
 
-		m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+		if (not m_pausing)
+		{
+			m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+		}
 	}
 		
 	////////////////////////////////////////////////////////////////
@@ -277,11 +280,6 @@ namespace s3d
 
 	inline int64 Stopwatch::us() const noexcept
 	{
-		if (not m_isStarted)
-		{
-			return 0;
-		}
-
 		if (m_pausing)
 		{
 			return m_accumulatedTimeMicrosec;
