@@ -307,6 +307,9 @@
     <ClCompile Include="..\Test\Test_Periodic.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Timing.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Physics2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>

@@ -198,6 +198,7 @@
     <ClCompile Include="..\Test\Test_Graphics2DScaling.cpp" />
     <ClCompile Include="..\Test\Test_Hertz.cpp" />
     <ClCompile Include="..\Test\Test_Periodic.cpp" />
+    <ClCompile Include="..\Test\Test_Timing.cpp" />
     <ClCompile Include="..\Test\Test_Physics2D.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DClock.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DCreation.cpp" />

@@ -684,6 +684,9 @@
 // トランジション | Transition
 # include <Siv3D/Transition.hpp>
 
+// 進捗とフェード | Timing
+# include <Siv3D/Timing.hpp>
+
 // 周期関数 | Periodic functions
 # include <Siv3D/Periodic.hpp>
 
