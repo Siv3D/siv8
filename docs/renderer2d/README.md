@@ -19,7 +19,8 @@ at compile time.
 - **Shaders & patterns**: [Shader optimization plan](proposals/shader-optimization-plan.md) |
   [MSDF font rendering](msdf-font.md) |
   [Procedural patterns](patterns.md)
-- **Particle effects**: [ParticleSystem2D design proposal](proposals/particle-system-2d.md)
+- **Particle effects**: [ParticleSystem2D](particle-system-2d.md) |
+  [Six particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md)
 - **Manual galleries**: [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
   [PatternCollection](../../Test/Manual/PatternCollection.md) |
   [Halftone](../../Test/Manual/Halftone.md) |

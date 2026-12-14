@@ -1,0 +1,359 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include <span>
+# include <variant>
+# include "2DShapes.hpp"
+# include "Hertz.hpp"
+# include "ParticleStyle2D.hpp"
+# include "Random.hpp"
+# include "Scene.hpp"
+
+namespace s3d
+{
+	class Texture;
+	struct TextureRegion;
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	ParticleRange
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 粒子の発生時に決まる固定値または一様乱数の範囲
+	/// @tparam T double、Duration、または uint32
+	/// @remark 例えば `.speed = 300` は固定、`.speed = { 120, 480 }` は粒子ごとに抽選します。上下限が同じなら抽選しません。
+	template <class T>
+	struct ParticleRange
+	{
+		static_assert(std::same_as<T, double> || std::same_as<T, Duration> || std::same_as<T, uint32>);
+
+		/// @brief 下限
+		T min;
+
+		/// @brief 上限（下限以上）
+		T max;
+
+		/// @brief 固定値を指定します。
+		[[nodiscard]]
+		constexpr ParticleRange(T value) noexcept;
+
+		/// @brief 下限と上限を指定します。
+		[[nodiscard]]
+		constexpr ParticleRange(T min, T max) noexcept;
+
+		/// @brief `400ms` などの時間を固定値にします。
+		template <class Rep, class Period>
+		[[nodiscard]]
+		constexpr ParticleRange(std::chrono::duration<Rep, Period> value) noexcept requires std::same_as<T, Duration>;
+
+		/// @brief 固定の時間を秒で指定します。
+		[[nodiscard]]
+		constexpr ParticleRange(double seconds) noexcept requires std::same_as<T, Duration>;
+
+		/// @brief 時間の範囲を秒で指定します。
+		[[nodiscard]]
+		constexpr ParticleRange(double minSec, double maxSec) noexcept requires std::same_as<T, Duration>;
+	};
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	ParticleEmitter2D
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 単発と連続の両方に使える粒子の発生条件
+	/// @remark 各範囲と発生位置は独立に抽選します。値を連動させる場合は ParticleSystem2D::add() を使います。
+	/// 同じ乱数列を使うため、固定値を範囲指定に変えると、同じシードでも後続の抽選結果が変わります。
+	struct ParticleEmitter2D
+	{
+		/// @brief 初速（px/s、0 以上）
+		ParticleRange<double> speed = 100.0;
+
+		/// @brief 飛ぶ方向（ラジアン、真上が 0、時計回りが正）。例 `{ -30_deg, 30_deg }` は上向きの扇形です。
+		ParticleRange<double> direction = { 0_deg, 360_deg };
+
+		/// @brief 寿命（正の時間）。例 `{ 150ms, 360ms }`
+		ParticleRange<Duration> lifeTime = 1.0;
+
+		/// @brief 発生後の一定の加速度（px/s²）
+		Vec2 acceleration{ 0, 0 };
+
+		/// @brief 基準の幅（px、0 以上）
+		ParticleRange<double> size = 8.0;
+
+		/// @brief 基準色
+		ColorF color = Palette::White;
+
+		/// @brief 初期の回転角（ラジアン、時計回りが正）
+		ParticleRange<double> rotation = 0.0;
+
+		/// @brief 角速度（rad/s）
+		ParticleRange<double> angularVelocity = 0.0;
+
+		/// @brief 発生位置からの相対座標。点、線分上、円内、長方形内のいずれかを指定します。
+		/// @remark 図形の半径、幅、高さは 0 以上で指定します。
+		std::variant<Vec2, Line, Circle, RectF> source = Vec2{ 0, 0 };
+
+		/// @brief 画像の選択や揺れの位相などに使える任意の番号
+		/// @remark `.tag = 2` は固定、`.tag = { 0, 3 }` は粒子ごとに 0～3 のいずれかを抽選します（両端を含み、重複可）。
+		ParticleRange<uint32> tag = 0;
+	};
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Particle2D
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 1 個の粒子の現在の状態
+	struct Particle2D
+	{
+		/// @brief 中心座標
+		Vec2 pos{ 0, 0 };
+
+		/// @brief 速度（px/s）
+		Vec2 velocity{ 0, 0 };
+
+		/// @brief 加速度（px/s²）
+		Vec2 acceleration{ 0, 0 };
+
+		/// @brief 寿命
+		Duration lifeTime{ 1.0 };
+
+		/// @brief 基準の幅（px）
+		double size = 8.0;
+
+		/// @brief 基準色
+		ColorF color = Palette::White;
+
+		/// @brief 回転角（ラジアン、時計回りが正）
+		double rotation = 0.0;
+
+		/// @brief 角速度（rad/s）
+		double angularVelocity = 0.0;
+
+		/// @brief 発生時に決まり、粒子が消えるまで変わらない任意の番号。標準の描画には影響しません。
+		/// @see ParticleEmitter2D::tag
+		uint32 tag = 0;
+
+		/// @brief 発生からの経過時間
+		Duration age{ 0.0 };
+
+		/// @brief 寿命に対する経過時間の割合を返します。
+		/// @return 発生時は 0、寿命に達すると 1。寿命が 0 の場合は 1
+		[[nodiscard]]
+		constexpr double progress() const noexcept;
+	};
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	ParticleSystem2D
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 等加速度で動く 2D 粒子のグループ
+	/// @remark 発生済みの粒子は発生位置を動かしても追従しません。更新を休むと停止し、描画を繰り返しても時間や乱数は進みません。
+	/// 数値は有限で、演算結果が表現可能な範囲で指定してください。
+	/// @code
+	/// ParticleSystem2D sparks;
+	///
+	/// // 毎フレーム
+	/// sparks.update();
+	/// if (MouseL.down())
+	/// {
+	///     sparks.emit(24, Cursor::PosF(), { .speed = { 120, 480 }, .lifeTime = { 150ms, 360ms } });
+	/// }
+	/// sparks.draw({ .scaleY = { 6, 1 }, .tint = Palette::Orange, .alignToVelocity = true });
+	/// @endcode
+	class ParticleSystem2D
+	{
+	public:
+
+		/// @brief 連続放出が停止した空のグループを作成します。
+		/// @param maxParticles 生存数の上限。0 なら追加しません。満杯のときは新しい粒子を捨てます。
+		[[nodiscard]]
+		explicit ParticleSystem2D(size_t maxParticles = 4096);
+
+		ParticleSystem2D(const ParticleSystem2D&) = delete;
+		ParticleSystem2D& operator =(const ParticleSystem2D&) = delete;
+		ParticleSystem2D(ParticleSystem2D&&) noexcept = default;
+		ParticleSystem2D& operator =(ParticleSystem2D&&) noexcept = default;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	emit / add
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 粒子を経過時間 0 で直ちに追加します。連続放出の設定や起点は変えません。
+		/// @param count 追加したい個数
+		/// @param pos 発生位置
+		/// @param emitter 発生条件。省略すると点から全方向に放出します。
+		/// @return 上限までに追加できた個数
+		/// @throws Error 範囲の上下限が逆、速さや幅が負、または寿命が 0 以下の場合
+		size_t emit(size_t count, Vec2 pos, const ParticleEmitter2D& emitter = {});
+
+		/// @brief 粒子を 1 個追加します。age を指定する場合はその時点の位置や速度を渡します。
+		/// @param particle 追加する粒子
+		/// @return 追加した場合は true、上限に達しているか寿命が尽きている場合は false
+		/// @throws Error 幅、寿命、経過時間のいずれかが負の場合
+		bool add(const Particle2D& particle);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	setEmitter / setEmitterPos / stopEmission
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 連続放出を設定します。最初の 1 個は 1 周期後に発生します。
+		/// @param rate 1 秒あたりの個数。0 は stopEmission() と同じです。
+		/// @param emitter 今後の発生に使う条件。コピーして保持します。
+		/// @return `*this`
+		/// @remark 放出中の変更では 1 周期のうち既に進んだ割合を保ちます。
+		/// @throws Error rate が負、または発生条件が emit() の要件を満たさない場合
+		ParticleSystem2D& setEmitter(Hertz rate, const ParticleEmitter2D& emitter = {}) SIV3D_LIFETIMEBOUND;
+
+		/// @brief 時間を進めずに次の移動の起点を置き直します。瞬間移動のときに使えます。
+		/// @param pos 新しい発生位置
+		/// @return `*this`
+		ParticleSystem2D& setEmitterPos(Vec2 pos) noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 連続放出を停止し、周期の端数を捨てます。既存の粒子と発生位置は保ちます。
+		/// @return `*this`
+		ParticleSystem2D& stopEmission() noexcept SIV3D_LIFETIMEBOUND;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	update
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 現在の発生位置（未設定なら原点）で時間を進め、寿命に達した粒子を除きます。
+		/// @param deltaSec 経過時間（秒、0 以上）
+		/// @return `*this`
+		/// @remark 寿命までの残りが 0.5 ナノ秒と寿命の 100 万分の 1 の両方を下回る場合も寿命に達したとみなします。
+		/// 連続放出は区間の終端を含め、発生時刻からの時間だけ粒子を進めます。
+		/// 1 回の更新で直近の maxParticles() 個までを古い順に試し、空きがなくなると打ち切ります。
+		/// 省略分は抽選せず、次回に繰り越しません。
+		/// @throws Error 経過時間が負の場合
+		ParticleSystem2D& update(double deltaSec = Scene::DeltaTime()) SIV3D_LIFETIMEBOUND;
+
+		/// @brief 現在の発生位置で時間を進めます。
+		/// @param deltaTime 経過時間（0 以上）
+		/// @return `*this`
+		/// @see update(double)
+		ParticleSystem2D& update(const Duration& deltaTime) SIV3D_LIFETIMEBOUND;
+
+		/// @brief 前回の位置から pos へ直線移動し、各発生時刻の位置から放出します。
+		/// @param pos 今回の発生位置。起点が未設定の場合はこの位置から開始します。
+		/// @param deltaSec 経過時間（秒、0 以上）。0 なら起点だけを置き直します。
+		/// @return `*this`
+		/// @see update(double)
+		ParticleSystem2D& update(Vec2 pos, double deltaSec = Scene::DeltaTime()) SIV3D_LIFETIMEBOUND;
+
+		/// @brief 発生位置を移動しながら時間を進めます。
+		/// @param pos 今回の発生位置
+		/// @param deltaTime 経過時間（0 以上）
+		/// @return `*this`
+		/// @see update(Vec2, double)
+		ParticleSystem2D& update(Vec2 pos, const Duration& deltaTime) SIV3D_LIFETIMEBOUND;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	draw
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 各粒子を一辺 size の正方形として、スタイルを適用して追加順に描きます。
+		/// @param style 生存中の全粒子に適用する描画設定
+		/// @return `*this`
+		/// @remark 現在のブレンド設定を使います。独自の補間関数の中で描画中のグループを変更しないでください。
+		const ParticleSystem2D& draw(const ParticleStyle2D& style = {}) const SIV3D_LIFETIMEBOUND;
+
+		/// @brief 各粒子の幅を size とし、元の縦横比を保った画像にスタイルを適用して描きます。
+		/// @param texture テクスチャ
+		/// @param style 描画設定
+		/// @return `*this`
+		const ParticleSystem2D& draw(const Texture& texture, const ParticleStyle2D& style = {}) const SIV3D_LIFETIMEBOUND;
+
+		/// @brief 部分テクスチャの描画サイズの縦横比で描きます。
+		/// @param region 部分テクスチャ。描画サイズが負の軸は反転し、幅か高さが 0 なら描画しません。
+		/// @param style 描画設定
+		/// @return `*this`
+		const ParticleSystem2D& draw(const TextureRegion& region, const ParticleStyle2D& style = {}) const SIV3D_LIFETIMEBOUND;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	particles / size / isEmpty / maxParticles
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 生存中の粒子を追加順に参照します。
+		/// @return 次の変更、移動、破棄まで有効な読み取り専用ビュー
+		/// @remark 一時オブジェクトへの連鎖呼び出しで取得したビューは保存しないでください。
+		[[nodiscard]]
+		std::span<const Particle2D> particles() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		std::span<const Particle2D> particles() const&& = delete;
+
+		/// @brief 生存中の粒子数を返します。
+		[[nodiscard]]
+		size_t size() const noexcept;
+
+		/// @brief 生存中の粒子がないかを返します。
+		[[nodiscard]]
+		bool isEmpty() const noexcept;
+
+		/// @brief 生存数の上限を返します。
+		[[nodiscard]]
+		size_t maxParticles() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	reserve / clear / restart
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 上限の範囲内で粒子の格納領域を事前に確保します。
+		/// @param count 確保したい個数
+		/// @return `*this`
+		ParticleSystem2D& reserve(size_t count) SIV3D_LIFETIMEBOUND;
+
+		/// @brief 粒子だけを消去します。連続放出、乱数、確保領域はそのままです。
+		/// @return `*this`
+		ParticleSystem2D& clear() noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 粒子を消去し、周期の端数、位置履歴、乱数を初期状態に戻します。
+		/// @return `*this`
+		/// @remark 連続放出の設定と停止状態は保ちます。同じビルド、シード、設定、操作列で放出を再現できます。
+		ParticleSystem2D& restart() noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 初期シードを変更して再スタートします。
+		/// @param seed 新しい初期シード
+		/// @return `*this`
+		ParticleSystem2D& restart(uint64 seed) noexcept SIV3D_LIFETIMEBOUND;
+
+	private:
+
+		Array<Particle2D> m_particles;
+		size_t m_maxParticles;
+		uint64 m_seed;
+		DefaultRNG m_rng;
+		ParticleEmitter2D m_emitter;
+		Optional<Vec2> m_emitterPos;
+		double m_rate = 0.0;
+		double m_phase = 0.0;
+	};
+}
+
+# include "detail/ParticleSystem2D.ipp"

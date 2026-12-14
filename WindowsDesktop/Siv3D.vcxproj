@@ -545,6 +545,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Timer.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Trail.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TrailMotion.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ParticleSystem2D.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ParticleStyle2D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Triangle.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TupleFormatter.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Unicode.ipp" />
@@ -888,6 +890,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TOMLValueType.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Trail.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TrailMotion.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleSystem2D.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleStyle2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Transformer2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Transition.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Triangle.hpp" />
@@ -2311,6 +2315,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\TOML\SivTOML.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Trail\SivTrail.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TrailMotion\SivTrailMotion.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleSystem2D\SivParticleSystem2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TriangleFillMode\SivTriangleFillMode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TriangleIndex32\SivTriangleIndex32.cpp" />

@@ -1290,9 +1290,15 @@
 		09D23AB3578D45AFBC0DA174 /* TrailMeshBuilder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C5358CFCB8A64332A9454082 /* TrailMeshBuilder.hpp */; };
 		7F86B99885AD4A979AA727BB /* Test_Trail.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CDC63B0C93B3443B8EAE67FC /* Test_Trail.cpp */; };
 		A2EAF2C69E0E4D3BB5624DD2 /* TrailMotion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0E8C1E6FE6034AB4BD0FE0E4 /* TrailMotion.hpp */; };
+		DD69C1F9A8D4448480EB1524 /* ParticleSystem2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CF356993AB824DD381049EB2 /* ParticleSystem2D.hpp */; };
+		67E7531162DD4145B6881E11 /* ParticleStyle2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CE81D5DE3ED140E8ADF5CA19 /* ParticleStyle2D.hpp */; };
 		EABE16ACA32C4A8DB943F8DF /* TrailMotion.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 88F601F76F8242D6B052A179 /* TrailMotion.ipp */; };
+		F885D2F6EC5C41849440646B /* ParticleSystem2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = CFA9F2524B304279B0C00B21 /* ParticleSystem2D.ipp */; };
+		755C315B8B80483F9E31CF2F /* ParticleStyle2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 409BB6981D5B4300BA5C0341 /* ParticleStyle2D.ipp */; };
 		28B03B6A5F4C4859865E6257 /* SivTrailMotion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA7014557F244536B6BFE139 /* SivTrailMotion.cpp */; };
+		D012E3EE83CB4E858A151A92 /* SivParticleSystem2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ED138E58DA74407EB3FC83C8 /* SivParticleSystem2D.cpp */; };
 		328CE5975CE84B1CB0806944 /* Test_TrailMotion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */; };
+		490778424CF14322B2537A3E /* Test_ParticleSystem2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E351CC8C230A4F2DB4BFA548 /* Test_ParticleSystem2D.cpp */; };
 		F9712A472C25B8360049CC26 /* Transformer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9712A462C25B8360049CC26 /* Transformer2D.hpp */; };
 		F9712A4A2C25B8500049CC26 /* SivTransformer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9712A482C25B8500049CC26 /* SivTransformer2D.cpp */; };
 		F9712A4D2C269B850049CC26 /* ColorWriteMask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9712A4B2C269B850049CC26 /* ColorWriteMask.hpp */; };
@@ -5101,9 +5107,15 @@
 		C5358CFCB8A64332A9454082 /* TrailMeshBuilder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TrailMeshBuilder.hpp; sourceTree = "<group>"; };
 		CDC63B0C93B3443B8EAE67FC /* Test_Trail.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Trail.cpp; sourceTree = "<group>"; };
 		0E8C1E6FE6034AB4BD0FE0E4 /* TrailMotion.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TrailMotion.hpp; sourceTree = "<group>"; };
+		CF356993AB824DD381049EB2 /* ParticleSystem2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ParticleSystem2D.hpp; sourceTree = "<group>"; };
+		CE81D5DE3ED140E8ADF5CA19 /* ParticleStyle2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ParticleStyle2D.hpp; sourceTree = "<group>"; };
 		88F601F76F8242D6B052A179 /* TrailMotion.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TrailMotion.ipp; sourceTree = "<group>"; };
+		CFA9F2524B304279B0C00B21 /* ParticleSystem2D.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ParticleSystem2D.ipp; sourceTree = "<group>"; };
+		409BB6981D5B4300BA5C0341 /* ParticleStyle2D.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ParticleStyle2D.ipp; sourceTree = "<group>"; };
 		FA7014557F244536B6BFE139 /* SivTrailMotion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTrailMotion.cpp; sourceTree = "<group>"; };
+		ED138E58DA74407EB3FC83C8 /* SivParticleSystem2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleSystem2D.cpp; sourceTree = "<group>"; };
 		32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TrailMotion.cpp; sourceTree = "<group>"; };
+		E351CC8C230A4F2DB4BFA548 /* Test_ParticleSystem2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ParticleSystem2D.cpp; sourceTree = "<group>"; };
 		F9712A462C25B8360049CC26 /* Transformer2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Transformer2D.hpp; sourceTree = "<group>"; };
 		F9712A482C25B8500049CC26 /* SivTransformer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTransformer2D.cpp; sourceTree = "<group>"; };
 		F9712A4B2C269B850049CC26 /* ColorWriteMask.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ColorWriteMask.hpp; sourceTree = "<group>"; };
@@ -8045,6 +8057,7 @@
 				ADB35F6511EE4BCCAA931322 /* Test_WindowStateSync.cpp */,
 				CDC63B0C93B3443B8EAE67FC /* Test_Trail.cpp */,
 				32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */,
+				E351CC8C230A4F2DB4BFA548 /* Test_ParticleSystem2D.cpp */,
 				BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */,
 				AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */,
 				1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */,
@@ -8687,6 +8700,8 @@
 				F90F79F02FA904650077F398 /* TOML.ipp */,
 				56BD7C5D53724DD1B6FCD75B /* Trail.ipp */,
 				88F601F76F8242D6B052A179 /* TrailMotion.ipp */,
+				CFA9F2524B304279B0C00B21 /* ParticleSystem2D.ipp */,
+				409BB6981D5B4300BA5C0341 /* ParticleStyle2D.ipp */,
 				F99881632F40B62400C8991D /* Transition.ipp */,
 				F98605F72BE61586006A4C0F /* Triangle.ipp */,
 				F95122232CB8229300151291 /* TriangleIndex.ipp */,
@@ -9183,6 +9198,8 @@
 				F90F79EC2FA9044D0077F398 /* TOMLValueType.hpp */,
 				7CA9870E72904883B7CFD559 /* Trail.hpp */,
 				0E8C1E6FE6034AB4BD0FE0E4 /* TrailMotion.hpp */,
+				CF356993AB824DD381049EB2 /* ParticleSystem2D.hpp */,
+				CE81D5DE3ED140E8ADF5CA19 /* ParticleStyle2D.hpp */,
 				F9712A462C25B8360049CC26 /* Transformer2D.hpp */,
 				F99881612F40B61700C8991D /* Transition.hpp */,
 				F98605252BD10459006A4C0F /* Triangle.hpp */,
@@ -10005,6 +10022,7 @@
 				F90F79FA2FA904CD0077F398 /* TOMLValueType */,
 				9A7D7D2BE0ED413FA5AFCF17 /* Trail */,
 				138DE9E8375A46E99295BB84 /* TrailMotion */,
+				93A1E02E42CF401694203166 /* ParticleSystem2D */,
 				F9712A492C25B8500049CC26 /* Transformer2D */,
 				F980C4812C04B3EB00A86B68 /* Triangle */,
 				F980C4392C00D31000A86B68 /* TriangleFillMode */,
@@ -11661,6 +11679,14 @@
 				FA7014557F244536B6BFE139 /* SivTrailMotion.cpp */,
 			);
 			path = TrailMotion;
+			sourceTree = "<group>";
+		};
+		93A1E02E42CF401694203166 /* ParticleSystem2D */ = {
+			isa = PBXGroup;
+			children = (
+				ED138E58DA74407EB3FC83C8 /* SivParticleSystem2D.cpp */,
+			);
+			path = ParticleSystem2D;
 			sourceTree = "<group>";
 		};
 		F9712A492C25B8500049CC26 /* Transformer2D */ = {
@@ -17453,9 +17479,13 @@
 				24020971618E441DBE2496D4 /* Trail.hpp in Headers */,
 				09D23AB3578D45AFBC0DA174 /* TrailMeshBuilder.hpp in Headers */,
 				A2EAF2C69E0E4D3BB5624DD2 /* TrailMotion.hpp in Headers */,
+				DD69C1F9A8D4448480EB1524 /* ParticleSystem2D.hpp in Headers */,
+				67E7531162DD4145B6881E11 /* ParticleStyle2D.hpp in Headers */,
 				F9712A472C25B8360049CC26 /* Transformer2D.hpp in Headers */,
 				B411B18BEB9A42138A391220 /* Trail.ipp in Headers */,
 				EABE16ACA32C4A8DB943F8DF /* TrailMotion.ipp in Headers */,
+				F885D2F6EC5C41849440646B /* ParticleSystem2D.ipp in Headers */,
+				755C315B8B80483F9E31CF2F /* ParticleStyle2D.ipp in Headers */,
 				F99881642F40B62400C8991D /* Transition.ipp in Headers */,
 				F9712A502C269B9E0049CC26 /* Zip.ipp in Headers */,
 				F98603C92BCFBB54006A4C0F /* SkSLNoOpErrorReporter.h in Headers */,
@@ -18301,6 +18331,7 @@
 				ADB35F6511EE4BCCAA931321 /* Test_WindowStateSync.cpp in Sources */,
 				7F86B99885AD4A979AA727BB /* Test_Trail.cpp in Sources */,
 				328CE5975CE84B1CB0806944 /* Test_TrailMotion.cpp in Sources */,
+				490778424CF14322B2537A3E /* Test_ParticleSystem2D.cpp in Sources */,
 				BF0DBDAAA07441748AE5EEE2 /* Test_Transformer2D.cpp in Sources */,
 				B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */,
 				7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */,
@@ -18965,6 +18996,7 @@
 				F90F79FD2FA904CD0077F398 /* SivTOML.cpp in Sources */,
 				5C2A5CE24CF34BAEBFC0F707 /* SivTrail.cpp in Sources */,
 				28B03B6A5F4C4859865E6257 /* SivTrailMotion.cpp in Sources */,
+				D012E3EE83CB4E858A151A92 /* SivParticleSystem2D.cpp in Sources */,
 				F9712A4A2C25B8500049CC26 /* SivTransformer2D.cpp in Sources */,
 				F933ADBC2E54A3F0005624D7 /* SivScopedCustomShader2D.cpp in Sources */,
 				CB2DC0DE0000000000000004 /* SivScopedConstantBuffer2D.cpp in Sources */,

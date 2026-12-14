@@ -1831,6 +1831,10 @@
 # include <Siv3D/Trail.hpp>
 # include <Siv3D/TrailMotion.hpp>
 
+// 2D パーティクル | 2D particles
+# include <Siv3D/ParticleStyle2D.hpp>
+# include <Siv3D/ParticleSystem2D.hpp>
+
 
 ////////////////////////////////////////////////////////////////
 //

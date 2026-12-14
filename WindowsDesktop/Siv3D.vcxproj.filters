@@ -880,6 +880,9 @@
     <Filter Include="src\Siv3D\TrailMotion">
       <UniqueIdentifier>{3d8e9522-3b9a-44e0-b657-5c412450e9a2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\ParticleSystem2D">
+      <UniqueIdentifier>{4eb7df13-65d3-4746-aa69-bfbabeb76d6d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\Transformer2D">
       <UniqueIdentifier>{a9dd66ad-2c2a-49b7-9cd1-810b7fb363c2}</UniqueIdentifier>
     </Filter>
@@ -4140,7 +4143,19 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TrailMotion.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleSystem2D.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleStyle2D.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TrailMotion.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ParticleSystem2D.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ParticleStyle2D.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Trail\TrailMeshBuilder.hpp">
@@ -9016,6 +9031,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\TrailMotion\SivTrailMotion.cpp">
       <Filter>src\Siv3D\TrailMotion</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleSystem2D\SivParticleSystem2D.cpp">
+      <Filter>src\Siv3D\ParticleSystem2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp">
       <Filter>src\Siv3D\Transformer2D</Filter>
