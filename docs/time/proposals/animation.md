@@ -1,11 +1,34 @@
 # アニメーションの記述支援
 
-siv8 向けの途中反転・目標変更に関する未採用案。公開 API・収録リリースとも未定。
-[Timing と KeyframeTrack](../README.md) で時刻から値が決まる場面と、入力や前のフレームの速度に依存する場面を分ける。
+siv8 向けの `Tween<T>` は保留中。公開 API・収録リリースとも未定。
+[途中反転や追従](../README.md#途中反転と目標変更)に加え、目標の変更から毎回指定時間で完了する操作が必要かを検討する。
+
+## 指定時間で到着する補間
+
+現在の `KeyframeTrack` でも入力イベントがまばらなら短く書ける。フレーム内で同じ `Duration now` を使う。
+
+```cpp
+KeyframeTrack<double> hpDisplay{ { 0s, 100.0 } }; // ループの外
+
+// ループ内。変更した瞬間の表示値を先に読む
+if (changed)
+{
+    hpDisplay = { { now, hpDisplay(now) }, { now + 200ms, next, EaseOutQuad } };
+}
+const double shown = hpDisplay(now);
+```
+
+この方法は変更ごとに配列を作り、過去のキーを置き換える。所要時間 0 は同時刻のキーになるため 1 キーに切り替える。
+固定長の 1 区間で足りるなら `from` と `to`、開始時刻と `Timing::Progress` の組み合わせでも確保を避けられる。
+
+HP と選択枠のような複数用途で、再指定、即時反映、終了判定を繰り返し書く場合に次の案を検討する。
+`Tween<double> hp{ 100.0 };` を作り、入力イベントで `hp.animateTo(next, 200ms, EaseOutQuad);`、更新で `hp.update(dt);`、描画で `hp.value()` を使う。`isMoving()` は区間の進行中だけ真とする。
+命令ごとに表示値から再出発し、速度は引き継がない。同じ目標でも再始動するため毎フレーム指示しない。省略時は線形、0 秒は即時、終了時は目標値を直接返す。
+入力時点までの時間は再指定前に進め、新しい区間に同じ時間を二重に加えない。シーク履歴、対象の所有、自動再生やイベント配送は含めない。
 
 ## 比較に使う場面
 
-[Timing](../../../Test/Manual/Timing.md) と [KeyframeTrack](../../../Test/Manual/KeyframeTrack.md) の作例を出発点に、次の場面で追加機能が役立つかを比べる。ピンボールは最後に別の作例として当てはめる。
+[Timing](../../../Test/Manual/Timing.md)、[KeyframeTrack](../../../Test/Manual/KeyframeTrack.md)、[Transition と Smooth](../../../Test/Manual/TransitionAndSmooth.md) の作例を出発点に、次の場面で追加機能が役立つかを比べる。ピンボールは最後に別の作例として当てはめる。
 
 | 場面 | 具体的な操作・期待する結果 | 最初に試す書き方 |
 |---|---|---|
@@ -29,12 +52,15 @@ siv8 向けの途中反転・目標変更に関する未採用案。公開 API�
 ## v0.6 からの移行と途中反転
 
 - [SimpleAnimation の実装](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/SimpleAnimation/SivSimpleAnimation.cpp)は名前で `double` の区間列を引き、内部時計から値を求める。区間前後の端値、隙間の直前値、途中からのループが有用。存在しない名前の 0、重なる区間の選択順、最初のループ終端だけ終端値になる挙動は移行時に注意する。
-- [EasingAB の実装](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/detail/EasingAB.ipp)は完了後の `start()` で端点を交換する。途中反転とは異なり、帰りも同じ緩急で進める。例えば帰路の 25% で `1 - EaseOutQuad(0.25)` は 0.5625、進捗を逆に読む `EaseOutQuad(0.75)` は 0.9375。`Transition` で置き換えられる範囲を見極め、完了後のトグルと移動中の目標変更を別々に試す。
+- [EasingAB の実装](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/detail/EasingAB.ipp)は完了後の `start()` で端点を交換する。途中反転とは異なり、帰りも同じ緩急で進める。例えば帰路の 25% で `1 - EaseOutQuad(0.25)` は 0.5625、進捗を逆に読む `EaseOutQuad(0.75)` は 0.9375。`Transition` は同じ曲線を逆に読む。往復とも減速させたい場合は、表示値から目的地への区間を作り直す。
 
 ## 他エンジン・ライブラリからの判断材料
 
 | 参照先 | 試す点・保留する点 |
 |---|---|
+| [Jetpack Compose の spring と tween](https://developer.android.com/develop/ui/compose/animation/customize) | 入力で割り込むときの速度の連続性と、指定時間で到着する補間を使い分ける |
+| [Flutter の暗黙アニメーション](https://api.flutter.dev/flutter/widgets/ImplicitlyAnimatedWidgetState/didUpdateWidget.html) | 変更時点で評価した値を次の始点にする。複数の値や時計の自動管理は持ち込まない |
+| [Unity の SmoothDamp](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Mathf.SmoothDamp.html) | 平滑化時間と更新刻みを分け、速度を保持する。siv8 で刻み 0 のとき速度を保つ契約は維持する |
 | [Unity の AnimationCurve](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AnimationCurve.Evaluate.html) と [Bevy の Curve](https://docs.rs/bevy/latest/bevy/math/curve/trait.Curve.html) | 任意の位置から値を得る。入力範囲外の扱いを明示し、複雑な曲線合成は必要性が出てから検討 |
 | [Godot の Tween](https://docs.godotengine.org/en/stable/classes/class_tween.html) と [DOTween](https://dotween.demigiant.com/documentation.php) | 手動補間、直列、並列、指定位置への挿入。まず局所時刻の共有とずらしで同じ演出を記述し、対象の寿命や競合を管理する仕組みの必要性を判定 |
 | [Unreal Engine の Timelines](https://dev.epicgames.com/documentation/en-us/unreal-engine/timelines-in-unreal-engine) | 数値・ベクトル・色の同期とイベントを比較。シーク時の再発火やスキップの方針を値の取得に持ち込まない |
@@ -43,6 +69,6 @@ siv8 向けの途中反転・目標変更に関する未採用案。公開 API�
 
 ## 採否の決め方
 
-1. ドアの開閉やホバーでは往路と復路の途中で入力を何度も反転し、現在の値や速度がどう引き継がれるかを比べる。追従するカーソルや HP バーでは移動中に目標を変え、指定時間で終わることと滑らかさの優先順位を決める。
-2. [Transition](../../../Siv3D/include/Siv3D/Transition.hpp) や [Smooth](../../../Siv3D/include/Siv3D/Smooth.hpp) を使う場合と比べ、保持する状態、停止と再開、異なる更新頻度での挙動を確認する。
-3. 独立した複数の用途で改善がある機能だけを公開候補に絞る。最後にピンボールと未使用の作例で再検証する。公開時には[作業項目](../../../TODO.md)とこの提案を整理する。
+1. HP 回復や選択枠の移動で目標を何度も変え、指定した時間での到着と速度を引き継ぐ追従を使い分ける。
+2. `KeyframeTrack` の作り直し、`Timing::Progress` と開始値・開始時刻を使う場合と比較し、状態の数、再指定時の確保、停止と再開、所要時間 0 の扱いを確認する。
+3. 独立した複数の用途で改善がある機能だけを公開候補に絞る。ピンボールの加点と判定には確定した値と tick を使い、追従させるのは表示値に限る。公開時には[作業項目](../../../TODO.md)とこの提案を整理する。

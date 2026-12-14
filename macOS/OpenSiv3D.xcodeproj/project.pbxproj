@@ -3620,6 +3620,7 @@
 		0367E4A9C8FA45E6889EDDBA /* Test_Periodic.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6FA66DAB891E43569166D35C /* Test_Periodic.cpp */; };
 		EA1262DCDE604F90BF4E68BF /* Test_Timing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DC341FD8498048659B3AC7FF /* Test_Timing.cpp */; };
 		02516825B9F84C019D403C0A /* Test_KeyframeTrack.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6234FEB9408149A881CCDE5C /* Test_KeyframeTrack.cpp */; };
+		440D2B77470441E0876A5D34 /* Test_Transition.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 18AAC29A48B34137AFDA446A /* Test_Transition.cpp */; };
 		2DB7D1C9B70A017B9836D326 /* Test_Physics2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 78EE226693E83643F392D16C /* Test_Physics2D.cpp */; };
 		538EE339DAE1DC6574A7DB75 /* Test_Physics2DClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */; };
 		97B833F2CFFD786FDEFBF528 /* Test_Physics2DCreation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */; };
@@ -7507,6 +7508,7 @@
 		6FA66DAB891E43569166D35C /* Test_Periodic.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Periodic.cpp; sourceTree = "<group>"; };
 		DC341FD8498048659B3AC7FF /* Test_Timing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Timing.cpp; sourceTree = "<group>"; };
 		6234FEB9408149A881CCDE5C /* Test_KeyframeTrack.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_KeyframeTrack.cpp; sourceTree = "<group>"; };
+		18AAC29A48B34137AFDA446A /* Test_Transition.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Transition.cpp; sourceTree = "<group>"; };
 		78EE226693E83643F392D16C /* Test_Physics2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2D.cpp; sourceTree = "<group>"; };
 		8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DClock.cpp; sourceTree = "<group>"; };
 		42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Physics2DCreation.cpp; sourceTree = "<group>"; };
@@ -8039,6 +8041,7 @@
 				6FA66DAB891E43569166D35C /* Test_Periodic.cpp */,
 				DC341FD8498048659B3AC7FF /* Test_Timing.cpp */,
 				6234FEB9408149A881CCDE5C /* Test_KeyframeTrack.cpp */,
+				18AAC29A48B34137AFDA446A /* Test_Transition.cpp */,
 				78EE226693E83643F392D16C /* Test_Physics2D.cpp */,
 				8AE32E94B0A39AFC67A2900E /* Test_Physics2DClock.cpp */,
 				42550844FA4E8160FB8B69DE /* Test_Physics2DCreation.cpp */,
@@ -18313,6 +18316,7 @@
 				0367E4A9C8FA45E6889EDDBA /* Test_Periodic.cpp in Sources */,
 				EA1262DCDE604F90BF4E68BF /* Test_Timing.cpp in Sources */,
 				02516825B9F84C019D403C0A /* Test_KeyframeTrack.cpp in Sources */,
+				440D2B77470441E0876A5D34 /* Test_Transition.cpp in Sources */,
 				2DB7D1C9B70A017B9836D326 /* Test_Physics2D.cpp in Sources */,
 				538EE339DAE1DC6574A7DB75 /* Test_Physics2DClock.cpp in Sources */,
 				97B833F2CFFD786FDEFBF528 /* Test_Physics2DCreation.cpp in Sources */,

@@ -82,6 +82,53 @@ TEST_CASE("SmoothHSV.zero velocity")
 	CHECK(smooth.velocity() == HSV::Zero());
 }
 
+TEST_CASE("Smooth.update.duration steps")
+{
+	static_assert(requires (SmoothDouble s)
+	{
+		s.update(200ms, {});
+		s.update(200ms, {}, {});
+		s.update(0.2, 100.0);
+		{ s.update(200ms, 16ms) } -> std::same_as<const double&>;
+	});
+
+	SmoothVec2 cursor{ 0, 0 };
+	cursor.setTarget({ 600, 800 });
+	SmoothVec2 seconds = cursor;
+	const Duration stepTime = (120_Hz).period();
+	CHECK(cursor.update(200ms, stepTime) == seconds.update(0.2, unspecified, stepTime.count()));
+	CHECK(cursor.velocity() == seconds.velocity());
+	CHECK(cursor.update(200ms, 50.0, 16ms) == seconds.update(0.2, 50.0, 0.016));
+	CHECK(cursor.velocity() == seconds.velocity());
+
+	// A numeric second argument remains a speed limit.
+	SmoothDouble limited{ 0.0 };
+	limited.setTarget(100.0);
+	SmoothDouble explicitStep = limited;
+	CHECK(limited.update(200ms, 1.0) == explicitStep.update(0.2, 1.0, Scene::DeltaTime()));
+}
+
+TEST_CASE("Smooth.update.retargeting")
+{
+	SmoothDouble moving{ 0.0 };
+	const double before = moving.setTarget(100.0).update(200ms, 100ms);
+	const double speed = moving.velocity();
+	REQUIRE(speed > 0.0);
+
+	SmoothDouble stopped = moving;
+	moving.setTarget(0.0);
+	CHECK(moving.value() == before);
+	CHECK(moving.velocity() == speed);
+	CHECK(moving.update(200ms, 0ms) == before);
+	CHECK(moving.velocity() == speed);
+	CHECK(moving.update(200ms, 16ms) > before);
+
+	stopped.clearTarget().setTarget(0.0);
+	CHECK(stopped.value() == before);
+	CHECK(stopped.velocity() == 0.0);
+	CHECK(stopped.update(200ms, 16ms) < before);
+}
+
 TEST_CASE("Smooth.update.non-positive deltaTime")
 {
 	{
@@ -93,6 +140,7 @@ TEST_CASE("Smooth.update.non-positive deltaTime")
 
 		smooth.setTarget(2.0);
 		CHECK(smooth.update(0.2, unspecified, -0.1) == 1.0);
+		CHECK(smooth.update(200ms, unspecified, -100ms) == 1.0);
 		CHECK(smooth.velocity() == 3.0);
 	}
 

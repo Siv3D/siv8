@@ -131,13 +131,27 @@ namespace s3d
 	template <class Type>
 	const Smooth<Type>::value_type& Smooth<Type>::update(const Duration& smoothTime, const Optional<double>& maxSpeed, const double deltaTime) noexcept
 	{
-		return (m_value = Math::SmoothDamp(m_value, m_target, m_velocity, smoothTime.count(), maxSpeed, deltaTime));
+		return update(smoothTime.count(), maxSpeed, deltaTime);
 	}
 
 	template <class Type>
 	const Smooth<Type>::value_type& Smooth<Type>::update(const double smoothTime, const Optional<double>& maxSpeed, const double deltaTime) noexcept
 	{
 		return (m_value = Math::SmoothDamp(m_value, m_target, m_velocity, smoothTime, maxSpeed, deltaTime));
+	}
+
+	template <class Type>
+	template <class Rep, class Period>
+	const Smooth<Type>::value_type& Smooth<Type>::update(const Duration& smoothTime, const std::chrono::duration<Rep, Period> deltaTime) noexcept
+	{
+		return update(smoothTime.count(), unspecified, Duration{ deltaTime }.count());
+	}
+
+	template <class Type>
+	template <class Rep, class Period>
+	const Smooth<Type>::value_type& Smooth<Type>::update(const Duration& smoothTime, const Optional<double>& maxSpeed, const std::chrono::duration<Rep, Period> deltaTime) noexcept
+	{
+		return update(smoothTime.count(), maxSpeed, Duration{ deltaTime }.count());
 	}
 
 	////////////////////////////////////////////////////////////////

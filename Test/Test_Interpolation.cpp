@@ -245,6 +245,25 @@ TEST_CASE("Math::SmoothDamp")
 	}
 }
 
+TEMPLATE_TEST_CASE("Math::SmoothDamp.exact arrival", "", float, double)
+{
+	using Float = TestType;
+	for (const Float target : { Float{ 1 }, Float{ -1 } })
+	{
+		CAPTURE(target);
+		Float velocity = (4 * target);
+		CHECK(Math::SmoothDamp(Float{ 0 }, target, velocity, Float{ 1 }, unspecified, Float{ 0.5 }) == target);
+		CHECK(velocity == 0);
+	}
+
+	// Reaching the target's x coordinate alone must not snap y to the target.
+	using Vector = Vector2D<Float>;
+	Vector velocity{ 4, 2 };
+	const Vector result = Math::SmoothDamp(Vector{ 0, 0 }, Vector{ 1, 0 }, velocity, Float{ 1 }, unspecified, Float{ 0.5 });
+	CHECK(result.x == 1);
+	CHECK(result.y > 0);
+}
+
 TEMPLATE_TEST_CASE("Math::SmoothDamp.maxSpeed does not clamp existing velocity", "", float, double)
 {
 	using Float = TestType;

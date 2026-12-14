@@ -272,6 +272,7 @@ namespace s3d
 		/// @param deltaTime 前回からの経過時間（秒）。0 以下の場合は current を返し、velocity を変更しません
 		/// @remark 保持中の速度によって maxSpeed を一時的に超える場合があり、0 を指定しても即時停止は保証しません。
 		/// @remark deltaTime が正で current と target が等しい場合、velocity を 0 にして target を返します。
+		/// @remark スカラー版では、正の経過時間で目標値に到達したときにも速度を 0 にします。
 		/// @return 更新後の値
 		[[nodiscard]]
 		float SmoothDamp(float current, float target, float& velocity, float smoothTime, const Optional<float>& maxSpeed = unspecified, float deltaTime = static_cast<float>(Scene::DeltaTime()));

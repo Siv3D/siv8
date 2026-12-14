@@ -32,7 +32,7 @@
 
 ## アニメーションの記述支援
 
-- [途中反転と目標変更の検討](docs/time/proposals/animation.md)に沿って、ドアの開閉やカーソルの追従で既存の `Transition` や `Smooth` が十分かを評価する。
+- [指定時間で到着する補間](docs/time/proposals/animation.md#指定時間で到着する補間)の専用型 `Tween<T>` は保留。`KeyframeTrack` や `Timing` で再指定・即時反映・終了判定が複数の用途で重複する場合に再検討する。
 
 ## 2D 描画の拡張検討
 
