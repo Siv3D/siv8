@@ -21,16 +21,11 @@ premultiplied alpha, so texture data containing alpha is premultiplied before
 upload. For the sRGB texture, the color is premultiplied in linear space and
 then encoded with the sRGB curve.
 
-To run this test, temporarily use the following code as the platform test
-application's `Main.cpp`, build it, and launch the application without
-`--test-only`. Do not commit the temporary `Main.cpp` replacement.
-
-Future tests that require visual inspection or human input should be added as
-separate Markdown files in this directory.
+Use the complete program below as `Main.cpp` in a separate Siv3D application.
+Compare the three panels in every row, including the translucent quadrant.
 
 ```cpp
-# include <Siv3D.hpp> // Siv3D v0.8.0
-# include "../Test/Siv3DTest.hpp"
+# include <Siv3D.hpp>
 
 namespace
 {
@@ -405,14 +400,6 @@ namespace
 
 void Main()
 {
-	const int32 exitCode = RunTest();
-
-	if (System::GetCommandLineArgs().contains(U"--test-only"))
-	{
-		System::Exit(exitCode);
-		return;
-	}
-
 	Window::Resize(1680, 1050);
 	Window::SetTitle(U"Texture / DynamicTexture Visual Test");
 	Scene::SetBackground(ColorF{ 0.07 });

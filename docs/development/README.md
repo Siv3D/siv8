@@ -287,6 +287,35 @@ rebuild only the test application by replacing the `OpenSiv3D.slnx` call with:
 - [TextFileReader benchmark](text-file-reader-benchmark.md): opt-in UTF-8
   whole-file, line, and JSON reading workloads.
 
+## Checking application samples
+
+Use the [app checker](../../app-dev/README.md#maincpp-の構文検査) for a standalone
+source file or a manual program. A syntax check does not launch the program,
+link the engine, or cover the [host tests](#build-and-test).
+
+- In `Test/Manual/`, put each complete program in its own `cpp` or `c++`
+  fence with a top-level `void Main()`. The batch check requires a program in
+  each document and catches a missing entry point even in a second fence.
+  For a platform dependency, add `macos` or `windows` after the language as in
+  [the Trash check](../../Test/Manual/FileSystemRemoveContentsTrash.md).
+  The other host reports the skipped program. Quoted includes can refer to
+  files next to the Markdown source.
+- On macOS the checker builds a PCH from the umbrella header alone. It keys
+  reuse on the checkout, header contents, compiler, SDK path, architecture
+  and flags. Clang also checks its inputs. An unavailable or rejected PCH
+  falls back to a plain check. Use `--no-pch` to reproduce a diagnostic
+  independently. The test target's prefix header includes Catch2.
+- The default parallelism is capped at four. The checker removes extracted
+  programs when it exits. It keeps the macOS PCH in a checkout-specific
+  `siv8-check-*` directory under the system temporary directory or
+  `--cache-dir PATH`. Use `-v` to locate the cache. It can be removed
+  between runs. Windows uses the x64 MSVC developer environment without a PCH.
+- After changing [check.py](../../app-dev/check.py), run
+  [the regression checks](../../app-dev/test_check.py) with
+  `python3 app-dev/test_check.py`, then `python3 app-dev/check.py --all-manual`.
+  Use `python` on Windows. On macOS, compare the same batch with `--no-pch`
+  after changing PCH handling. Use the same job count for timings.
+
 ## Test authoring
 
 Keep tests focused on their feature; add a dedicated `Test/Test_<Feature>.cpp`

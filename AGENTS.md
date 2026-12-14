@@ -13,7 +13,7 @@ with runtime performance suitable for repeated use in a real-time frame loop.
 
 ## Choose the task
 
-- For a game, demo, or application, use the [app guide](app-dev/README.md) and the relevant public header. The [siv8-app skill](.agents/skills/siv8-app/SKILL.md) covers writing and checking caller code.
+- For a game, demo, or application, use the [app guide](app-dev/README.md) and the relevant public header. The [siv8-app skill](.agents/skills/siv8-app/SKILL.md) covers writing caller code. For a [syntax check](app-dev/README.md#maincpp-の構文検査), run `python3 app-dev/check.py <Main.cpp-or-manual.md>` (`python` on Windows).
 - For engine work, use the [engineering index](docs/README.md) and the task-specific rules below. The [siv8-context skill](.agents/skills/siv8-context/SKILL.md) covers architecture and implementation idioms. When a demo reveals a gap, distinguish the working caller code from any proposed engine change.
 
 ## Repository layout

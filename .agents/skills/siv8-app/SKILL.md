@@ -21,10 +21,11 @@ description: >-
    step and reuse the result across drawing passes. Check the
    [time guide](../../../app-dev/guides/time.md) for animation and the
    [physics guide](../../../app-dev/guides/physics2d.md) for fixed steps and contacts.
-4. Use the application's own build target when available. Keep platform test
-   entry points intact. A [manual check](../../../Test/Manual/) may contain
-   multiple independent programs. Select one and check its assets, controls,
-   expected output, and file destinations before running it.
+4. For standalone sources and [manual checks](../../../Test/Manual/), use
+   [check.py](../../../app-dev/README.md#maincpp-の構文検査) with the source or
+   Markdown path. It checks each program separately and reports original lines.
+   Use the application's own target for linking and execution. Keep platform
+   test entry points intact. Check assets, controls, and output paths before running.
 5. Report what was compiled, run, and seen. For interactive work check at least
    the requested action and its visible outcome when execution is available.
    Flag missing capabilities and describe any adaptations. If the task includes

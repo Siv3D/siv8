@@ -5,6 +5,25 @@
 [公開ヘッダ](../Siv3D/include/Siv3D/) の宣言と使用例へ進みます。
 v0.6 のコードを移すときは、型の有無に加えて単位、引数の順序、戻り値も確認します。
 
+## Main.cpp の構文検査
+
+[check.py](check.py) はこのチェックアウトの公開ヘッダで C++ の構文・型・オーバーロードを確認します。
+Python 3.9 以降とホストの C++ 開発環境を使います。リポジトリのルートからの実行例です。
+
+```sh
+python3 app-dev/check.py path/to/Main.cpp
+python3 app-dev/check.py Test/Manual/ParticleSystem2D.md
+python3 app-dev/check.py --all-manual
+```
+
+- **macOS** では Xcode の Apple Clang を使います。`-v` で各プログラムの時間とプリコンパイル済みヘッダ（PCH）の保存先を表示します。先頭が `# include <Siv3D.hpp>` の作例は初回に PCH を生成し、次回から再利用します。先行するマクロ定義や別のヘッダがある場合、または `--no-pch` を付けた場合は通常の構文検査になります。
+- **Windows** では Visual Studio 2026 の x64 Native Tools Command Prompt または x64 Developer PowerShell から `python app-dev/check.py ...` を使います。MSVC の `/Zs` で検査します。
+- **複数の作例** はファイル名を並べて指定できます。Markdown の `cpp` / `c++` コードブロックのうち `void Main()` を持つものを個別に検査し、エラーは元のファイルの行番号で報告します。並列数の上限は `-j 2` などで指定できます。
+
+終了コードは成功が `0`、コンパイラによる検査失敗が `1`、入力や環境の不備が `2` です。
+リンク・起動は行いません。素材の読み込み、操作や描画結果はアプリで確認します。
+キャッシュの扱いと作例の記法は[開発ガイド](../docs/development/README.md#checking-application-samples)にあります。
+
 ## 目的から選ぶ
 
 | やりたいこと | 最初に見るところ | 動かして確かめる |
