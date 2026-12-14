@@ -265,5 +265,6 @@ if __name__ == "__main__":
     if sys.platform == "win32":
         # Keep non-ASCII filenames intact when output is piped to another tool.
         sys.stdout.reconfigure(encoding="utf-8")
-        sys.stderr.reconfigure(encoding="utf-8")
+        # cl.exe already emits CRLF. Avoid adding a second carriage return.
+        sys.stderr.reconfigure(encoding="utf-8", newline="\n")
     sys.exit(main())

@@ -3,6 +3,7 @@
 
 import codecs
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -53,9 +54,11 @@ class CompilerTests(unittest.TestCase):
     def invoke(self, *args, expected=0):
         result = subprocess.run([sys.executable, check.__file__, "--cache-dir", self.root,
                                  "-v", *args], cwd=self.root, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
-        self.assertEqual(result.returncode, expected, result.stdout)
-        return result.stdout
+                                stderr=subprocess.STDOUT)
+        output = result.stdout.decode("utf-8")
+        self.assertEqual(result.returncode, expected, output)
+        self.assertNotIn("\r\r\n", output)
+        return output
 
     def test_original_lines_and_local_includes(self):
         (self.root / "local.hpp").write_bytes(b"constexpr int n = 42;\n")
@@ -65,8 +68,9 @@ class CompilerTests(unittest.TestCase):
             "```cpp\r\nvoid Main()\r\n{\r\n    missing_name();\r\n}\r\n```\r\n").encode())
         output = self.invoke(source, expected=1)
         self.assertIn("2 checked, 1 failed", output)
-        self.assertRegex(output, r"two examples\.md(?:\:8:|\(8[,)]).*missing_name")
+        self.assertRegex(output, rf"{re.escape(source.as_posix())}(?::8:|\(8[,)]).*missing_name")
         self.assertFalse(list(self.root.glob("*.obj")))
+        self.assertFalse(list(self.root.glob("*.exe")))
         self.assertFalse((self.root / "Main.cpp").exists())
 
     def test_invalid_input(self):
@@ -104,4 +108,7 @@ class CompilerTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        # Preserve the checker's UTF-8 diagnostics in piped failure reports.
+        sys.stderr.reconfigure(encoding="utf-8", newline="\n")
     unittest.main()
