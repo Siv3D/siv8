@@ -212,6 +212,28 @@ TEST_CASE("Pattern.truchet_packing")
 	CHECK(TruchetReferenceHash(3, 7, 0xFFFFFFFFu) == 0x2263AF31u);
 }
 
+TEST_CASE("Pattern.dashed_grid_packing")
+{
+	const Pattern::DashedGrid p{
+		.primary = ColorF{ 0.2, 0.4, 0.6, 0.8 }, .background = ColorF{ 0.9, 0.7, 0.5, 0.3 },
+		.pitch = 32, .thickness = 3, .dashesPerCell = 5, .dashRatio = 0.375,
+		.angle = -31_deg, .origin = { -37, 23 } };
+	static_assert(noexcept(static_cast<PatternParameters>(p)));
+	const PatternParameters packed = p;
+	CHECK(packed.type == PatternType::DashedGrid);
+	CHECK(packed.primaryColor == p.primary.toFloat4());
+	CHECK(packed.backgroundColor == p.background.toFloat4());
+	CHECK(packed.param0 == 3.0f / 32);
+	CHECK(packed.param1 == 0.375f);
+	CHECK(packed.extraParams == Float4{ 5, 0, 0, 0 });
+	for (const Vec2 cell : { Vec2{ 0, 0 }, Vec2{ -3, 2 }, Vec2{ 1, -4 } })
+	{
+		const Float2 uv = packed.uvTransform.transformPoint(p.origin + (cell * p.pitch).rotated(p.angle));
+		CHECK(uv.x == Catch::Approx(cell.x).margin(0.00001));
+		CHECK(uv.y == Catch::Approx(cell.y).margin(0.00001));
+	}
+}
+
 TEST_CASE("Pattern.weave_packing")
 {
 	const Pattern::Weave defaults;
@@ -347,6 +369,9 @@ namespace
 			return Pattern::Stripe{ primary, background, 24, 0.5, 17_deg, offset };
 		case PatternType::Grid:
 			return Pattern::Grid{ primary, background, 24, 0.4, 17_deg, offset };
+		case PatternType::DashedGrid:
+			return Pattern::DashedGrid{ .primary = primary, .background = background,
+				.pitch = 32, .thickness = 6, .dashesPerCell = 2, .dashRatio = 0.625, .angle = 17_deg, .origin = offset };
 		case PatternType::Checker:
 			return Pattern::Checker{ primary, background, 24, 1, 1, 17_deg, offset };
 		case PatternType::Triangle:
@@ -592,6 +617,52 @@ TEST_CASE("Pattern.band_coverage")
 	{
 		CHECK(Abs(int32(frame.image[132][x].r) - 64) <= 1);
 	}
+}
+
+TEST_CASE("Pattern.dashed_grid_rendering")
+{
+	const std::array<Pattern::DashedGrid, 7> grids{{
+		{ .pitch = 32, .thickness = 3, .dashesPerCell = 4, .dashRatio = 0.625, .origin = { 32.25, 32.75 } },
+		// One dash per cell leaves isolated crosses.
+		{ .pitch = 32, .thickness = 3, .dashesPerCell = 1, .dashRatio = 0.625, .origin = { 32.25, 32.75 } },
+		{ .pitch = 32, .thickness = 0 },
+		{ .pitch = 32, .dashRatio = 0 },
+		{ .pitch = 32, .dashRatio = 1 },
+		{ .pitch = 32, .thickness = 32, .dashRatio = 1 },
+		{ .pitch = 32, .dashesPerCell = 48, .dashRatio = 0.25 }, // Only the dashes are subpixel.
+	}};
+	const auto frame = CapturePatternDraw([&]
+	{
+		for (size_t i = 0; i < grids.size(); ++i)
+		{
+			RectF{ 16.0 + 64 * i, 16, 64, 64 }.draw(grids[i]);
+		}
+	});
+	for (size_t i = 0; i < grids.size(); ++i)
+	{
+		CAPTURE(i);
+		const auto& p = grids[i];
+		const double period = (p.pitch / p.dashesPerCell);
+		const auto band = [&](const double d) { return BandCoverage(d, p.pitch, p.thickness, 1); };
+		const auto dash = [&](const double d)
+		{
+			return ((period < 1) ? p.dashRatio : BandCoverage(d, period, p.dashRatio * period, 1));
+		};
+		const int32 left = (16 + 64 * static_cast<int32>(i));
+		int32 maxError = 0;
+		for (int32 y = 16; y < 80; ++y)
+		{
+			for (int32 x = left; x < left + 64; ++x)
+			{
+				const double dx = (x + 0.5 - p.origin.x), dy = (y + 0.5 - p.origin.y);
+				const double coverage = Max(band(dx) * dash(dy), band(dy) * dash(dx));
+				maxError = Max(maxError, Abs(int32(frame.image[y][x].r) - static_cast<int32>(std::lround(255 * coverage))));
+			}
+		}
+		CHECK(maxError <= 1);
+	}
+	// Changing only the dash count must split the batch and restore the old count.
+	CheckBandState(grids[0], grids[1]);
 }
 
 TEST_CASE("Pattern.checker_and_polka_dot_filtering")
@@ -1424,7 +1495,7 @@ TEST_CASE("Pattern.drawing_coordinates")
 		Mat3x2::Rotate(31_deg).scaled(2).translated(240, 110),
 	};
 	for (const PatternType type : { PatternType::PolkaDot, PatternType::Stripe,
-		PatternType::Grid, PatternType::Checker, PatternType::Triangle, PatternType::HexGrid })
+		PatternType::Grid, PatternType::Checker, PatternType::Triangle, PatternType::HexGrid, PatternType::DashedGrid })
 	{
 		INFO(static_cast<int32>(type));
 		const auto pattern = MakeTestPattern(type);
@@ -1543,7 +1614,7 @@ TEST_CASE("Pattern.color_composition")
 	constexpr std::array types{
 		PatternType::PolkaDot, PatternType::Stripe, PatternType::Grid, PatternType::Checker,
 		PatternType::Triangle, PatternType::HexGrid, PatternType::Halftone, PatternType::Wave,
-		PatternType::Ripple, PatternType::Weave, PatternType::Truchet };
+		PatternType::Ripple, PatternType::Weave, PatternType::Truchet, PatternType::DashedGrid };
 	struct ColorCase
 	{
 		Float4 mul;

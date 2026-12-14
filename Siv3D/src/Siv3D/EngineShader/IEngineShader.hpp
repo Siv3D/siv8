@@ -52,6 +52,7 @@ namespace s3d
 		PatternRipple,
 		PatternWeave,
 		PatternTruchet,
+		PatternDashedGrid,
 		FittedRoundDot,
 		ProcessingResample,
 		ProcessingResampleRegion,

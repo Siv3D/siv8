@@ -190,6 +190,11 @@ namespace s3d
 			throw InternalEngineError{ "Failed to compile a engine shader" };
 		}
 
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_pattern_dashed_grid.ps", ShaderStage::Pixel, U"PS_PatternDashedGrid"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_PatternDashedGrid" };
+		}
+
 		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/texture_processing.hlsl", U"engine/shader/d3d11/texture_processing.vs", ShaderStage::Vertex, U"VS_TextureProcessing"))
 		{
 			throw InternalEngineError{ "Failed to compile a engine shader" };
@@ -286,6 +291,7 @@ namespace s3d
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_ripple.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_weave.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_truchet.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_dashed_grid.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_fitted_round_dot.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/texture_processing_resample.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/texture_processing_resample_region.ps" };

@@ -3,7 +3,7 @@
 An interactive check of pattern attachment, continuity across primitives, and the
 difference between moving geometry and moving its coordinate system. No external
 assets or output files are required. The [Pattern collection](PatternCollection.md)
-provides appearance recipes for all eleven types.
+provides appearance recipes for all pattern types.
 
 ## Execution
 

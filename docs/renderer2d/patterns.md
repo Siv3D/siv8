@@ -1,8 +1,7 @@
 # Procedural 2D patterns
 
-All eleven `Pattern::*` types (`PolkaDot`, `Halftone`, `Stripe`, `Wave`,
-`Ripple`, `Weave`, `Truchet`, `Grid`, `Checker`, `Triangle`, `HexGrid`) share one
-coordinate space, vertex path, and 64-byte effect-buffer payload across D3D11
+All `Pattern::*` types share one coordinate space, vertex path, and 64-byte
+effect-buffer payload across D3D11
 ([2d.hlsl](../../WindowsDesktop/App/engine/shader/d3d11/2d.hlsl)) and Metal
 ([2d.metal](../../macOS/App/engine/shader/metal/2d.metal)). Interactive
 galleries live in [PatternCollection.md](../../Test/Manual/PatternCollection.md),
@@ -41,7 +40,7 @@ default to `0`, and command managers compare/restore all four `Float4`s.
 | `0` | `[0]` | `patternUVTransform` (`0..31`) | `(m11, m12, m31, m32)` (`basisX`, `translation`) |
 | `16` | `[1]` | `patternUVTransform` | `(m21, m22, param0, param1)` (`basisY`, primary params) |
 | `32` | `[2]` | `patternBackgroundColor` | Straight RGBA background color |
-| `48` | `[3]` | `patternExtraParams` | Motif-specific extras (`Halftone`, `Wave`, `Truchet`; `0` otherwise) |
+| `48` | `[3]` | `patternExtraParams` | Motif-specific extras listed below, otherwise zero |
 
 `Pattern_UVTransform` evaluates `translation + pos.x * basisX + pos.y * basisY`
 (`Stripe` consumes `.x` only). Normalized parameter encodings:
@@ -50,6 +49,7 @@ default to `0`, and command managers compare/restore all four `Float4`s.
 | --- | --- | --- |
 | `PolkaDot` | `param0 = normalizedRadius` | Radius in `[-1, 1]` centered cell coordinates |
 | `Stripe` / `Grid` | `param0 = thicknessScale / 2` | `Grid` applies symmetrically to X and Y |
+| `DashedGrid` | `param0 = thickness / P`, `param1 = dashRatio`, `extra.x = dashesPerCell` | Flat-ended dashes centered on crossings |
 | `Checker` | `param0, param1 = axisIntensity` | `x` = vertical intensity, `y` = horizontal intensity |
 | `HexGrid` | `param0 = 0.5 - thicknessScale * 0.25` | Threshold on hex-cell metric |
 | `Halftone` | `param0,1 = 2 * {min,max}Radius / P`; `extra.xyz = (gx, gy, bias)` | Linear radius field in lattice space (`extra.w = 0`) |
@@ -69,7 +69,7 @@ so `mix(A(P), A(B), t) == A(mix(P, B, t))`).
 
 ## Coverage and filtering
 
-`Stripe`, `Grid`, `Wave`, `Weave`, `Ripple`, and `Truchet` share a one-dimensional
+`Stripe`, `Grid`, `DashedGrid`, `Wave`, `Weave`, `Ripple`, and `Truchet` share a one-dimensional
 box filter for periodic bands. In units of one period, let `w` be the band width,
 `d` twice the distance to the nearest centerline, and `f` the pixel footprint.
 For `0 < f <= 1` the overlap fraction is a linear ramp centered at `d = w`.
@@ -79,7 +79,7 @@ more than its own width. Moving the threshold inward for antialiasing made
 one-pixel lines nearly disappear when centered on pixel boundaries.
 
 Footprints above one period use the mean band fraction. Curvature, shear,
-overlapping arcs and crossings are approximate. `Grid` and `Weave` retain the
+overlapping arcs and crossings are approximate. `Grid`, `DashedGrid` and `Weave` retain the
 maximum of the two band coverages at crossings. For `Checker` and the
 crossing parity in `Weave`, integrate each axis over its own footprint. Using
 the larger footprint for both can erase vertical stripes on a Y-only reduction.
@@ -124,6 +124,15 @@ Concentric bands around `center` (`uv = (pos - center) / pitch`). Phase is
 filled disk at `r = 0`. Differentiating `length(uv)` at the origin can produce
 `0` across a symmetric `2x2` pixel quad, so edge filtering uses continuous
 `length(fwidth(uv))` instead.
+
+### DashedGrid
+
+Crossings are at integer lattice coordinates like `Weave`. An integer number
+of dash periods per cell keeps both directions centered on every crossing
+even when the pitch changes. Filter the width across a line in cell units
+and the dashes along it in dash periods. This lets fine dashes fade to their
+mean while the grid lines remain distinct. The solid limit matches `Grid`
+after accounting for its half-cell phase and relative width.
 
 ### Weave
 
@@ -174,11 +183,10 @@ render-state equality checks.
 
 ## Backend shader maintenance
 
-`2d.metal` and `2d.hlsl` must stay synchronized with `PSEffectConstants2D` and
-the loader order in
-[IEngineShader.hpp](../../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp)
-(`Halftone` follows `FontPrint`, then `Wave`, `Ripple`, `Weave`, `Truchet`,
-and `FittedRoundDot` before texture processing).
+Keep the effect layouts in `2d.metal` and `2d.hlsl` synchronized with
+`PSEffectConstants2D`. Both backend loaders must register their shaders in
+the exact enum order in
+[IEngineShader.hpp](../../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp).
 After HLSL edits, regenerate tracked `.vs`/`.ps` bytecode assets on Windows via
 the startup compilation block in
 [CEngineShader_D3D11.cpp](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/EngineShader/D3D11/CEngineShader_D3D11.cpp)

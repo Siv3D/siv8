@@ -1,9 +1,8 @@
 # Pattern collection
 
-A 960 x 700 gallery with tabs for all eleven Pattern types and a Layers tab.
-It contains 84 recipes, including fine and bold variations in light and dark
-palettes. Pattern cards retain only their frame and name;
-compact navigation and animation controls sit outside them.
+A 960 x 700 gallery with a tab for each Pattern type and a Layers tab.
+It shows fine and bold motifs in light and dark palettes. Navigation and
+animation controls sit outside the cards so each motif stays visible.
 
 ## Execution
 
@@ -15,11 +14,11 @@ compact navigation and animation controls sit outside them.
 4. Play/Pause or Space controls animation. Pausing holds the phase and changing
    tabs preserves it. Reset or R pauses and restores the initial pattern positions.
 5. Optional command-line arguments:
-   - `--collection=Truchet` opens the named tab (case-sensitive).
+   - `--collection=DashedGrid` opens the named tab (case-sensitive).
    - `--page=2` selects a one-based page, clamped to the selected collection.
    - `--animate` starts animation immediately.
    - `--capture` saves the selected page after three frames (90 when animating).
-   - `--capture-all` captures all 13 pages, beginning with Halftone, and exits.
+   - `--capture-all` captures all pages, beginning with Halftone, and exits.
      Animation time resets between automatic captures to give each page an equal
      run-up. This option starts at the first collection regardless of selection.
    Captures are `pattern-collection-<collection>-<page>.png` in the application's
@@ -33,6 +32,9 @@ compact navigation and animation controls sit outside them.
   420 x 104 coordinates at 1:1 scale.
 - PolkaDot, Stripe, Grid, Checker, Triangle, and HexGrid each have six recipes,
   contrasting fine and large motifs, light and dark palettes, and angles.
+- DashedGrid centers a dash at each crossing. Snap Points leaves only plus signs,
+  Cross Stitch rotates them into X marks, and Dot Matrix uses square dots along
+  the lines. In Waypoints, the brighter crosses stay aligned as the grid moves.
 - Truchet includes Orbit, a teal ring lattice using one Alternating pattern.
 - Layers combines Woven Light (Weave + Halftone), Pearl Circuit, Tartan,
   Interference, Ember Mesh, Kaleidoscope, Solar Static, and Petal Cut. Aligned
@@ -150,6 +152,35 @@ namespace
 			Pattern::Grid{ ColorF{ 0.84, 0.62, 0.51 }, ColorF{ 0.99, 0.92, 0.83 }, 56, 0.28, 0_deg } },
 		{ U"Ice Lattice", ColorF{ 0.14, 0.28, 0.43 },
 			Pattern::Grid{ ColorF{ 0.66, 0.81, 0.94 }, ColorF{ 0.94, 0.98, 1.0 }, 38, 0.10, 30_deg } },
+	}};
+
+	const std::array<Preset, 8> DashedGridPresets{{
+		{ U"Draft Paper", ColorF{ 0.10, 0.22, 0.42 },
+			Pattern::DashedGrid{ ColorF{ 0.54, 0.73, 0.94 }, ColorF{ 0.93, 0.97, 1 },
+				48, 2, 4, 0.5, 0_deg, { 18, 28 } } },
+		{ U"Snap Points", ColorF{ 0.88, 1, 0.96 },
+			Pattern::DashedGrid{ ColorF{ 0.15, 0.59, 0.50 }, ColorF{ 0.035, 0.14, 0.17 },
+				32, 2, 1, 0.375, 0_deg, { 18, 4 } } },
+		{ U"Dot Matrix", ColorF{ 1, 0.94, 0.76 },
+			Pattern::DashedGrid{ ColorF{ 0.86, 0.53, 0.17 }, ColorF{ 0.16, 0.10, 0.14 },
+				40, 2, 5, 0.25, 0_deg, { 10, 32 } } },
+		{ U"Cross Stitch", ColorF{ 0.38, 0.07, 0.18 },
+			Pattern::DashedGrid{ ColorF{ 0.93, 0.53, 0.64 }, ColorF{ 1, 0.91, 0.90 },
+				24, 3, 1, 0.5, 45_deg, { 210, 52 } } },
+		{ U"Quilt", ColorF{ 0.08, 0.28, 0.28 },
+			Pattern::DashedGrid{ ColorF{ 0.43, 0.78, 0.72 }, ColorF{ 0.88, 0.98, 0.92 },
+				36, 2.5, 3, 0.67, 45_deg, { 210, 52 } } },
+		{ U"Switchyard", ColorF{ 0.98, 0.94, 1 },
+			Pattern::DashedGrid{ ColorF{ 0.39, 0.30, 0.62 }, ColorF{ 0.12, 0.095, 0.22 },
+				50, 8, 2, 0.72, -15_deg } },
+		{ U"Pixel Tiles", ColorF{ 0.37, 0.17, 0.04 },
+			Pattern::DashedGrid{ ColorF{ 1, 0.75, 0.38 }, ColorF{ 1, 0.93, 0.78 },
+				24, 12, 1, 0.5, 0_deg, { 6, 4 } } },
+		{ U"Waypoints", ColorF{ 0.92, 0.97, 1 },
+			Pattern::DashedGrid{ ColorF{ 0.24, 0.43, 0.65 }, ColorF{ 0.055, 0.11, 0.22 },
+				48, 1, 6, 0.5, 0_deg, { 18, 28 } },
+			Pattern::DashedGrid{ ColorF{ 0.31, 0.87, 0.93 }, ColorF{ 0, 0 },
+				48, 2, 1, 0.25, 0_deg, { 18, 28 } } },
 	}};
 
 	const std::array<Preset, 6> CheckerPresets{{
@@ -330,11 +361,12 @@ namespace
 		std::span<const Preset> presets;
 	};
 
-	const std::array<Collection, 12> Collections{{
+	const std::array<Collection, 13> Collections{{
 		{ U"Halftone", HalftonePresets },
 		{ U"PolkaDot", PolkaDotPresets },
 		{ U"Stripe", StripePresets },
 		{ U"Grid", GridPresets },
+		{ U"DashedGrid", DashedGridPresets },
 		{ U"Checker", CheckerPresets },
 		{ U"Triangle", TrianglePresets },
 		{ U"HexGrid", HexGridPresets },
@@ -420,7 +452,8 @@ void Main()
 		if (KeyRight.down()) { collectionIndex = (collectionIndex + 1) % Collections.size(); page = 0; }
 		for (size_t i = 0; i < Collections.size(); ++i)
 		{
-			if (Button(ui, Collections[i].name, RectF{ 36 + (i % 6) * 150, 20 + (i / 6) * 40, 138, 32 }, collectionIndex == i))
+			const RectF tab{ (i < 7 ? 36 : 100) + (i % 7) * 128, 20 + (i / 7) * 40, 120, 32 };
+			if (Button(ui, Collections[i].name, tab, collectionIndex == i))
 			{
 				collectionIndex = i;
 				page = 0;

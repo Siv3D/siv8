@@ -468,6 +468,26 @@ float4 PS_PatternGrid(PSInput input) : SV_TARGET
 	return s3d_applyColorAdd(lerp(background, primary, coverage), g_colorAdd);
 }
 
+float4 PS_PatternDashedGrid(PSInput input) : SV_TARGET
+{
+	const float width = g_patternUVTransform[1].z; // thickness / pitch
+	const float dashRatio = g_patternUVTransform[1].w;
+	const float dashesPerCell = g_patternExtraParams.x;
+	const float2 uv = Pattern_UVTransform(input.uv);
+	const float2 fw = fwidth(uv);
+	const float2 lineDistance = abs(2.0f * frac(uv + 0.5f) - 1.0f);
+	const float2 band = float2(Pattern_BandCoverage(width, lineDistance.x, fw.x),
+		Pattern_BandCoverage(width, lineDistance.y, fw.y));
+
+	// Each crossing is a dash center. Filter along the line in dash periods.
+	const float2 dashDistance = abs(2.0f * frac(uv * dashesPerCell + 0.5f) - 1.0f);
+	const float2 dash = float2(Pattern_BandCoverage(dashRatio, dashDistance.x, fw.x * dashesPerCell),
+		Pattern_BandCoverage(dashRatio, dashDistance.y, fw.y * dashesPerCell));
+	const float coverage = max(band.x * dash.y, band.y * dash.x);
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
 float4 PS_PatternChecker(PSInput input) : SV_TARGET
 {
 	const float2 axisIntensity = g_patternUVTransform[1].zw; // (verticalIntensity, horizontalIntensity)

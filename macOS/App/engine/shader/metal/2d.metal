@@ -512,6 +512,29 @@ float4 PS_PatternGrid(	PSInput input [[stage_in]],
 }
 
 fragment
+float4 PS_PatternDashedGrid(PSInput input [[stage_in]],
+							constant PSConstants2D* c0 [[buffer(0)]],
+							constant PSEffectConstants2D* c1 [[buffer(1)]])
+{
+	const float width = c1->g_patternUVTransform[1].z; // thickness / pitch
+	const float dashRatio = c1->g_patternUVTransform[1].w;
+	const float dashesPerCell = c1->g_patternExtraParams.x;
+	const float2 uv = Pattern_UVTransform(input.uv, c1->g_patternUVTransform);
+	const float2 fw = fwidth(uv);
+	const float2 lineDistance = abs(2.0f * fract(uv + 0.5f) - 1.0f);
+	const float2 band = float2(Pattern_BandCoverage(width, lineDistance.x, fw.x),
+		Pattern_BandCoverage(width, lineDistance.y, fw.y));
+
+	// Each crossing is a dash center. Filter along the line in dash periods.
+	const float2 dashDistance = abs(2.0f * fract(uv * dashesPerCell + 0.5f) - 1.0f);
+	const float2 dash = float2(Pattern_BandCoverage(dashRatio, dashDistance.x, fw.x * dashesPerCell),
+		Pattern_BandCoverage(dashRatio, dashDistance.y, fw.y * dashesPerCell));
+	const float coverage = max(band.x * dash.y, band.y * dash.x);
+	const float4 background = Pattern_BackgroundColorPMA(c1->g_patternBackgroundColor, c0);
+	return s3d_applyColorAdd(mix(background, input.colorPMA, coverage), c0->g_colorAdd);
+}
+
+fragment
 float4 PS_PatternChecker(	PSInput input [[stage_in]],
 							constant PSConstants2D* c0 [[buffer(0)]],
 							constant PSEffectConstants2D* c1 [[buffer(1)]])

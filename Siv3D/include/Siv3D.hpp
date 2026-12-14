@@ -761,6 +761,8 @@
 
 # include <Siv3D/Pattern/Grid.hpp>
 
+# include <Siv3D/Pattern/DashedGrid.hpp>
+
 # include <Siv3D/Pattern/Checker.hpp>
 
 # include <Siv3D/Pattern/Triangle.hpp>

@@ -8,6 +8,7 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Renderer2DEngineShaders.hpp"
+# include <iterator>
 # include <utility>
 
 TEST_CASE("Renderer2D.engine_shader_initialization")
@@ -50,6 +51,7 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::psPatternRipple, EnginePS::PatternRipple },
 		{ &Renderer2DEngineShaders::psPatternWeave, EnginePS::PatternWeave },
 		{ &Renderer2DEngineShaders::psPatternTruchet, EnginePS::PatternTruchet },
+		{ &Renderer2DEngineShaders::psPatternDashedGrid, EnginePS::PatternDashedGrid },
 	};
 	for (const auto& [member, type] : pixelShaders)
 	{
@@ -77,6 +79,7 @@ TEST_CASE("Renderer2D.pattern_shader_selection")
 		{ PatternType::Ripple, &Renderer2DEngineShaders::psPatternRipple },
 		{ PatternType::Weave, &Renderer2DEngineShaders::psPatternWeave },
 		{ PatternType::Truchet, &Renderer2DEngineShaders::psPatternTruchet },
+		{ PatternType::DashedGrid, &Renderer2DEngineShaders::psPatternDashedGrid },
 	};
 	uint32 id = 1;
 	for (const auto& [pattern, member] : patterns)
@@ -88,6 +91,6 @@ TEST_CASE("Renderer2D.pattern_shader_selection")
 		CAPTURE(static_cast<int32>(pattern));
 		CHECK(shaders.getPatternShader(pattern) == (shaders.*member));
 	}
-	CHECK(shaders.getPatternShader(static_cast<PatternType>(11)) == shaders.psShape);
+	CHECK(shaders.getPatternShader(static_cast<PatternType>(std::size(patterns))) == shaders.psShape);
 	CHECK(shaders.getPatternShader(static_cast<PatternType>(255)) == shaders.psShape);
 }

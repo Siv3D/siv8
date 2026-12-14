@@ -120,6 +120,7 @@
 		B9E12327D2D6400894431833 /* SivSimdFloat4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E1920A054F3542BCA1B99FC2 /* SivSimdFloat4.cpp */; };
 		BDED970258CDCB36956064F8 /* Test_FontGlyph.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */; };
 		BE294983A7514B508DCCB001 /* Truchet.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BE294983A7514B508DCCB002 /* Truchet.hpp */; };
+		5F45F449939C4DA0AEF8A7B3 /* DashedGrid.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */; };
 		BF0DBDAAA07441748AE5EEE2 /* Test_Transformer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */; };
 		BF49DC084D6747928DDBC731 /* Test_GLFW.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4D604008E420486985B6EF7F /* Test_GLFW.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		D4604704A5ED4A0483159C45 /* Test_ScreenCoordinates.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
@@ -3229,6 +3230,7 @@
 		7CBB67B7DDE64F26D9F44875 /* Weave.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 1E8E54E0B60876A02BBAF9E1 /* Weave.ipp */; };
 		42C1DED441EAE4A59D13D561 /* Wave.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 13F152AE642ACC8845195C36 /* Wave.ipp */; };
 		5D559BD54F20F3B2A38ADF38 /* Truchet.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 6EE95F9CEE2E99C8C5070B0C /* Truchet.ipp */; };
+		457691DE95CC406BBDDDEFB7 /* DashedGrid.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 6CDA8AF69ED64C768C730101 /* DashedGrid.ipp */; };
 		77758E4DC44622392F139D87 /* Ripple.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 46A87A0CC6DE97928624F57E /* Ripple.ipp */; };
 		ACE8B9A060E0D410644D780D /* Halftone.ipp in Headers */ = {isa = PBXBuildFile; fileRef = EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */; };
 		F9D41B872C56057700290998 /* PatternType.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7D2C56057700290998 /* PatternType.hpp */; };
@@ -3864,6 +3866,7 @@
 		B75E5C435CF097C983467FC2 /* Test_MultiPolygon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MultiPolygon.cpp; sourceTree = "<group>"; };
 		BABDF702AED04FE58DFEA5F0 /* Geometry2DConcepts.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Geometry2DConcepts.hpp; sourceTree = "<group>"; };
 		BE294983A7514B508DCCB002 /* Truchet.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Truchet.hpp; sourceTree = "<group>"; };
+		72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = DashedGrid.hpp; sourceTree = "<group>"; };
 		BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Transformer2D.cpp; sourceTree = "<group>"; };
 		C224C34DFA94D88428B6C2F2 /* SivScopedQuadWarp2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivScopedQuadWarp2D.cpp; sourceTree = "<group>"; };
 		C6D12DA5498B4E59A4A5C202 /* Test_Renderer2DCircleDashedFrame.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DCircleDashedFrame.cpp; sourceTree = "<group>"; };
@@ -7085,6 +7088,7 @@
 		1E8E54E0B60876A02BBAF9E1 /* Weave.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Weave.ipp; sourceTree = "<group>"; };
 		13F152AE642ACC8845195C36 /* Wave.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Wave.ipp; sourceTree = "<group>"; };
 		6EE95F9CEE2E99C8C5070B0C /* Truchet.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Truchet.ipp; sourceTree = "<group>"; };
+		6CDA8AF69ED64C768C730101 /* DashedGrid.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = DashedGrid.ipp; sourceTree = "<group>"; };
 		46A87A0CC6DE97928624F57E /* Ripple.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Ripple.ipp; sourceTree = "<group>"; };
 		EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Halftone.ipp; sourceTree = "<group>"; };
 		F9D41B7D2C56057700290998 /* PatternType.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PatternType.hpp; sourceTree = "<group>"; };
@@ -15071,6 +15075,7 @@
 				1E8E54E0B60876A02BBAF9E1 /* Weave.ipp */,
 				13F152AE642ACC8845195C36 /* Wave.ipp */,
 				6EE95F9CEE2E99C8C5070B0C /* Truchet.ipp */,
+				6CDA8AF69ED64C768C730101 /* DashedGrid.ipp */,
 				46A87A0CC6DE97928624F57E /* Ripple.ipp */,
 				EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */,
 				F9D41B7D2C56057700290998 /* PatternType.hpp */,
@@ -15080,6 +15085,7 @@
 				E928752BE27A427C911BFA02 /* Ripple.hpp */,
 				AC39F10246D748B290BDF002 /* Weave.hpp */,
 				BE294983A7514B508DCCB002 /* Truchet.hpp */,
+				72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */,
 				F9D41B7F2C56057700290998 /* Stripe.hpp */,
 				F9D41B802C56057700290998 /* Triangle.hpp */,
 			);
@@ -16108,6 +16114,7 @@
 				7CBB67B7DDE64F26D9F44875 /* Weave.ipp in Headers */,
 				42C1DED441EAE4A59D13D561 /* Wave.ipp in Headers */,
 				5D559BD54F20F3B2A38ADF38 /* Truchet.ipp in Headers */,
+				457691DE95CC406BBDDDEFB7 /* DashedGrid.ipp in Headers */,
 				77758E4DC44622392F139D87 /* Ripple.ipp in Headers */,
 				ACE8B9A060E0D410644D780D /* Halftone.ipp in Headers */,
 				F9FD0BB02D1DA6B900A584CE /* Mat3x3.hpp in Headers */,
@@ -16942,6 +16949,7 @@
 				E928752BE27A427C911BFA01 /* Ripple.hpp in Headers */,
 				AC39F10246D748B290BDF001 /* Weave.hpp in Headers */,
 				BE294983A7514B508DCCB001 /* Truchet.hpp in Headers */,
+				5F45F449939C4DA0AEF8A7B3 /* DashedGrid.hpp in Headers */,
 				F99881792F45A22000C8991D /* IClipboard.hpp in Headers */,
 				F98603F52BCFBB54006A4C0F /* SkSLConstructorDiagonalMatrix.h in Headers */,
 				F986003E2BCFBB53006A4C0F /* SkSerialProcs.h in Headers */,

@@ -37,5 +37,7 @@ namespace s3d
 		Weave,
 
 		Truchet,
+
+		DashedGrid,
 	};
 }

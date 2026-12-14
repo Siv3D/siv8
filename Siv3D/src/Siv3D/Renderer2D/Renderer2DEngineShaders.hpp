@@ -63,6 +63,8 @@ namespace s3d
 
 		PixelShader::IDType psPatternTruchet;
 
+		PixelShader::IDType psPatternDashedGrid;
+
 		void init(const ISiv3DEngineShader& engineShader)
 		{
 			for (size_t i = 0; i < standardPS.size(); ++i)
@@ -91,6 +93,7 @@ namespace s3d
 			psPatternRipple = engineShader.getPS(EnginePS::PatternRipple).id();
 			psPatternWeave = engineShader.getPS(EnginePS::PatternWeave).id();
 			psPatternTruchet = engineShader.getPS(EnginePS::PatternTruchet).id();
+			psPatternDashedGrid = engineShader.getPS(EnginePS::PatternDashedGrid).id();
 		}
 
 		// Includes font shaders, which are submitted through custom-shader scopes.
@@ -129,6 +132,8 @@ namespace s3d
 				return psPatternWeave;
 			case PatternType::Truchet:
 				return psPatternTruchet;
+			case PatternType::DashedGrid:
+				return psPatternDashedGrid;
 			default:
 				return psShape;
 			}

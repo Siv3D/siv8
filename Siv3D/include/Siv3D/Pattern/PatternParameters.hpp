@@ -11,6 +11,7 @@
 
 # pragma once
 # include <array>
+# include <cmath>
 # include "../Common.hpp"
 # include "../PointVector.hpp"
 # include "../ColorHSV.hpp"
@@ -19,6 +20,22 @@
 
 namespace s3d
 {
+	namespace detail
+	{
+		// Rotate and scale about a drawing-space origin, rounding only the final coefficients.
+		[[nodiscard]]
+		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invPitch) noexcept
+		{
+			const double c = std::cos(angle);
+			const double s = std::sin(angle);
+			return{
+				static_cast<float>(c * invPitch), static_cast<float>(-s * invPitch),
+				static_cast<float>(s * invPitch), static_cast<float>(c * invPitch),
+				static_cast<float>(-(origin.x * c + origin.y * s) * invPitch),
+				static_cast<float>(-(-origin.x * s + origin.y * c) * invPitch) };
+		}
+	}
+
 	/// @brief 図形の塗りつぶしや枠に使用する模様の描画パラメータです。
 	/// @remark ローカル・カメラ変換前の共通の描画座標を基準とし、模様も図形と同じ変換を受けます。
 	/// 図形ごとの原点は設定されません。図形の座標自体を変更する操作は、模様の原点を移動しません。
