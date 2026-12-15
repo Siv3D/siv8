@@ -160,7 +160,6 @@ namespace
 			}
 			else
 			{
-				points << points[0] << points[1];
 				if (mode == 2) DrawClosedLineStringFallback(points, JoinStyle::Round, 4 * scale, pattern);
 				else DrawClosedLineStringFallback(points, JoinStyle::Round, 4 * scale, red);
 			}
@@ -261,7 +260,7 @@ TEST_CASE("Renderer2D.arc_tessellation_small_join")
 		const auto points = (reverse ? JoinPoints.reversed() : JoinPoints);
 		const auto mesh = BuildMesh([&](const BufferCreatorFunc& allocate)
 		{
-			const auto count = Vertex2DBuilder::TryBuildSmallConvexFrame(allocate, points, JoinStyle::Round,
+			const auto count = Vertex2DBuilder::TryBuildSmallPolygonFrame(allocate, points, JoinStyle::Round,
 				2, 8, Float4{ 1, 1, 1, 0.5f }, 1);
 			REQUIRE(count.has_value());
 			return *count;

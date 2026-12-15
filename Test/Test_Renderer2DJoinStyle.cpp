@@ -40,13 +40,6 @@ namespace
 		else Quad{ points[0], points[1], points[2], points[3] }.drawFrame(width, fill, style);
 	}
 
-	Array<Vec2> Closed(const Array<Vec2>& points)
-	{
-		auto result = points;
-		result << points[0] << points[1];
-		return result;
-	}
-
 	void CheckBoundaryPixels(const Image& actual, const Image& expected)
 	{
 		// Different triangulations can round an edge across an MSAA sample.
@@ -89,7 +82,7 @@ TEST_CASE("Renderer2D.join_style_reference_pixels")
 			for (const double width : { 12.0, 160.0 })
 			{
 				CAPTURE(shape.size(), static_cast<int>(style), width);
-				const auto expected = CaptureJoin([&] { DrawClosedLineStringFallback(Closed(shape), style, width, ColorF{1, 0.5}); });
+				const auto expected = CaptureJoin([&] { DrawClosedLineStringFallback(shape, style, width, ColorF{1, 0.5}); });
 				const auto actual = CaptureJoin([&] { DrawFrame(shape, width, ColorF{1, 0.5}, style); });
 				CheckBoundaryPixels(actual, expected);
 			}
@@ -142,7 +135,7 @@ namespace
 			result.indices.resize(indices);
 			return Vertex2DBufferPointer{ result.vertices.data(), result.indices.data(), 37 };
 		};
-		result.count = Vertex2DBuilder::TryBuildSmallConvexFrame(allocate, points, style, widths.x, widths.y, Float4{1, 0.25f, 0.5f, 0.5f}, scale);
+		result.count = Vertex2DBuilder::TryBuildSmallPolygonFrame(allocate, points, style, widths.x, widths.y, Float4{1, 0.25f, 0.5f, 0.5f}, scale);
 		return result;
 	}
 
@@ -201,6 +194,8 @@ namespace
 		}
 		return area;
 	}
+
+	constexpr Quad ConcaveGalleryQuad{{-70,-45}, {70,-30}, {0,0}, {-60,45}};
 }
 
 TEST_CASE("Renderer2D.join_style_mesh_topology")
@@ -225,13 +220,66 @@ TEST_CASE("Renderer2D.join_style_mesh_topology")
 				}
 }
 
+TEST_CASE("Renderer2D.join_style_concave_quad_mesh")
+{
+	const Array<Vec2> concave{{0,0}, {100,0}, {50,20}, {0,100}};
+	for (const auto style : {JoinStyle::Miter, JoinStyle::Bevel, JoinStyle::Round})
+	{
+		CAPTURE(style);
+		CheckMesh(BuildJoin(concave, 10, style));
+	}
+
+	// For the gallery quad, intersecting adjacent parallel offset lines
+	// and applying the shoelace formula gives the following outer and
+	// inner areas. Allow for Float2 storage in the resulting triangles.
+	const auto shape = ConcaveGalleryQuad.vertices();
+	for (size_t start = 0; start < 4; ++start)
+		for (const bool reverse : {false, true})
+		{
+			CAPTURE(start, reverse);
+			Array<Vec2> points;
+			for (size_t i = 0; i < 4; ++i) points << shape[(start + (reverse ? 4 - i : i)) % 4];
+			const double centered = CheckMesh(BuildJoin(points, Vec2{0.5, 0.5}, JoinStyle::Miter));
+			const double asymmetric = CheckMesh(BuildJoin(points, Vec2{3, 9}, JoinStyle::Miter));
+			CHECK(Abs(centered - (5742.93124 - 5360.41838)) < 0.002);
+			CHECK(Abs(asymmetric - (9535.25524 - 4462.75469)) < 0.002);
+		}
+
+	// The notch at the origin opens to the right. Its inner join faces
+	// left, with a radius of 3. The two 5:12:13 offset lines intersect
+	// the bevel's x = -3 clipping line at y = +/-2.
+	const Array<Vec2> notch{{-120,0}, {120,-50}, {0,0}, {120,50}};
+	for (const bool reverse : {false, true})
+		for (const auto style : {JoinStyle::Bevel, JoinStyle::Round})
+		{
+			CAPTURE(reverse, style);
+			const auto mesh = BuildJoin(reverse ? notch.reversed() : notch, Vec2{3, 1}, style);
+			CheckMesh(mesh);
+			size_t count = 0;
+			for (const auto& vertex : mesh.vertices)
+			{
+				const Vec2 p = vertex.pos;
+				if (p.x >= 0 || p.lengthSq() > 100) continue;
+				++count;
+				if (style == JoinStyle::Bevel)
+				{
+					CHECK(p.x == Catch::Approx(-3));
+					CHECK(Abs(p.y) == Catch::Approx(2));
+				}
+				else CHECK(p.length() == Catch::Approx(3).margin(0.00001));
+			}
+			if (style == JoinStyle::Bevel) CHECK(count == 2);
+			else CHECK(count >= 3);
+		}
+}
+
 TEST_CASE("Renderer2D.join_style_mesh_rejection_and_failure")
 {
 	const Array<Array<Vec2>> rejected{
 		{}, {{0,0}, {1,1}},
 		{{0,0}, {100,0}, {100,0}},
 		{{0,0}, {100,0}, {200,0}},
-		{{0,0}, {100,0}, {50,20}, {0,100}},
+		{{0,0}, {100,0}, {50,2}, {0,100}}, // reflex corner too close to the opposite edge
 		{{0,0}, {100,100}, {0,100}, {100,0}},
 		{{0,0}, {100,0}, {50,1e-10}},
 		{{0,0}, {100,0}, {100,1}, {0,100}}, // short inset edge collapses first
@@ -314,7 +362,7 @@ TEST_CASE("Renderer2D.join_style_pattern_batch")
 		CHECK(normal == batch);
 		if (style == JoinStyle::Miter || style == JoinStyle::Bevel)
 		{
-			const auto old = CaptureJoin([&] { DrawClosedLineStringFallback(Closed(square), style, 20, pattern); });
+			const auto old = CaptureJoin([&] { DrawClosedLineStringFallback(square, style, 20, pattern); });
 			CHECK(normal == old);
 		}
 	}
@@ -421,7 +469,7 @@ TEST_CASE("Renderer2D.join_style_equilateral_threshold")
 			CAPTURE(degrees, width);
 			const auto expected = CaptureJoin([&] { DrawFrame(points, width, ColorF{1,0.5}, JoinStyle::Miter); });
 			const auto actual = CaptureJoin([&] { DrawFrame(points, width, ColorF{1,0.5}, JoinStyle::Bevel); });
-			const auto fallback = CaptureJoin([&] { DrawClosedLineStringFallback(Closed(points), JoinStyle::Bevel, width, ColorF{1,0.5}); });
+			const auto fallback = CaptureJoin([&] { DrawClosedLineStringFallback(points, JoinStyle::Bevel, width, ColorF{1,0.5}); });
 			CheckBoundaryPixels(actual, expected);
 			CheckBoundaryPixels(fallback, expected);
 		}
@@ -478,7 +526,7 @@ TEST_CASE("Renderer2D.join_style_fallback_matches_reference")
 			for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
 			{
 				REQUIRE_FALSE(BuildJoin(shape, width, style).count.has_value());
-				const auto expected = CaptureJoin([&] { DrawClosedLineStringFallback(Closed(shape), style, width, ColorF{1,0.5}); });
+				const auto expected = CaptureJoin([&] { DrawClosedLineStringFallback(shape, style, width, ColorF{1,0.5}); });
 				const auto actual = CaptureJoin([&] { DrawFrame(shape, width, ColorF{1,0.5}, style); });
 				CHECK(actual == expected);
 			}
@@ -617,6 +665,138 @@ TEST_CASE("Renderer2D.join_style_round_fallback_scaling")
 		}
 }
 
+namespace
+{
+	// CPU distance AA and GPU chord/MSAA coverage differ at corners. Compare
+	// uniform full/empty regions away from the AA boundary, and check that even
+	// boundary pixels never exceed one application of the translucent color.
+	void CheckFrameRegions(const Image& actual, const Image& expected, const uint32 single, const Point origin = {0, 0})
+	{
+		size_t interiorErrors = 0;
+		uint32 maximum = 0;
+		for (int y = 0; y < expected.height(); ++y)
+			for (int x = 0; x < expected.width(); ++x)
+			{
+				const uint32 red = actual[origin.y + y][origin.x + x].r;
+				maximum = Max(maximum, red);
+				if (!x || !y || x + 1 == expected.width() || y + 1 == expected.height()) continue;
+				const int value = expected[y][x].r;
+				if (Abs(int(red) - value) <= 1 || (value != 0 && value != int(single))) continue;
+				bool uniform = true;
+				for (int dy = -1; dy <= 1; ++dy)
+					for (int dx = -1; dx <= 1; ++dx) uniform &= (expected[y + dy][x + dx].r == value);
+				interiorErrors += uniform;
+			}
+		CHECK(interiorErrors == 0);
+		CHECK(maximum <= single + 1);
+	}
+}
+
+TEST_CASE("Renderer2D.join_style_concave_quad_hole")
+{
+	// Keep the gallery's local coordinates. Adding the screen translation to
+	// the vertices used to hide a filled hole for orders CDAB and DCBA.
+	constexpr Quad shape = ConcaveGalleryQuad;
+	constexpr Size tile{200, 140}; // Includes the full 10-pixel outward miter.
+	constexpr Point center{88, 66};
+	const auto origin = [&](int cell) { return Point{(cell % 4) * tile.x, (cell / 4) * tile.y}; };
+	const ColorF ink{1, 0.5};
+	// Both pattern colors have identical red coverage even where the dots blend.
+	const PatternParameters dots = Pattern::PolkaDot{.primary = ink, .background = ColorF{1, 0, 0, 0.5}};
+	const auto reference = CaptureJoin([&] { Rect{0, 0, 32, 32}.draw(ink); });
+	REQUIRE(reference.width() >= 4 * tile.x);
+	REQUIRE(reference.height() >= 4 * tile.y);
+	const uint32 single = reference[16][16].r;
+	REQUIRE(single > 0);
+
+	struct Frame { double inner, outer; bool centered = false; };
+	enum class DrawMode { Solid, Dots, Fallback };
+	// At outer width 10 the acute corner no longer clears the opposite edge.
+	constexpr Frame frames[] = {{0.5, 0.5, true}, {0.5, 0.5}, {3, 9}, {3, 10}, {3, 0}, {0, 9}};
+	for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
+		for (const auto frame : frames)
+		{
+			CAPTURE(style, frame.inner, frame.outer, frame.centered);
+			Image expected{tile, Palette::Black};
+			shape.movedBy(center).overwriteFrame(expected, style, frame.inner, frame.outer, Color{single});
+			for (const auto mode : {DrawMode::Solid, DrawMode::Dots, DrawMode::Fallback})
+			{
+				CAPTURE(mode);
+				const auto actual = CaptureJoin([&]
+				{
+					// Columns vary the starting corner. Rows cover both windings
+					// with and without a compensated input translation.
+					for (int cell = 0; cell < 16; ++cell)
+					{
+						const Point shift = (cell < 8 ? Point{0, 0} : Point{100, 100});
+						const int step = ((cell / 4) % 2 == 0 ? 1 : -1);
+						const auto p = [&](int i) { return shape.vertexAtIndex((cell + i * step) % 4) + shift; };
+						const Quad q{p(0), p(1), p(2), p(3)};
+						const Transformer2D transform{Mat3x2::Translate(origin(cell) + center - shift)};
+						const auto draw = [&](const auto& fill)
+						{
+							if (frame.centered) q.drawFrame(1, fill, style);
+							else q.drawFrame(frame.inner, frame.outer, fill, style);
+						};
+						if (mode == DrawMode::Fallback)
+						{
+							if (frame.centered) DrawClosedLineStringFallback(q.vertices(), style, 1, ink);
+							else DrawSmallPolygonFrameFallback(q.vertices(), style, frame.inner, frame.outer, ink);
+						}
+						else if (mode == DrawMode::Dots) draw(dots);
+						else draw(ink);
+					}
+				});
+				for (int cell = 0; cell < 16; ++cell)
+				{
+					CAPTURE(cell);
+					const Point at = origin(cell) + center;
+					CHECK(actual[at.movedBy(-35, -10)] == Palette::Black);
+					// A one-pixel stroke has no uniform 3x3 filled neighborhood.
+					// Require coverage near every edge midpoint independently.
+					for (size_t edge = 0; edge < 4; ++edge)
+					{
+						CAPTURE(edge);
+						const Point mid = (at + shape.sideAtIndex(edge).center()).asPoint();
+						bool covered = false;
+						for (int y = mid.y - 1; y <= mid.y + 1; ++y)
+							for (int x = mid.x - 1; x <= mid.x + 1; ++x) covered |= (actual[y][x].r != 0);
+						CHECK(covered);
+					}
+					CheckFrameRegions(actual, expected, single, origin(cell));
+				}
+			}
+		}
+}
+
+TEST_CASE("Renderer2D.join_style_thin_concave_quad")
+{
+	// Simplifying a closed ring relative to its buffer radius can leave a
+	// single point. The hole is gone here, but the long strip must remain.
+	constexpr Vec2 points[]{{-100,0}, {100,-0.001}, {0,0}, {100,0.001}};
+	for (const auto style : {JoinStyle::Round, JoinStyle::Bevel})
+	{
+		CAPTURE(style);
+		const auto image = CaptureJoin([&]
+		{
+			for (int i = 0; i < 8; ++i)
+			{
+				const Transformer2D transform{Mat3x2::Translate(140, 20 + 20 * i)};
+				const auto p = [&](int k) { return points[(i + ((i < 4) ? k : -k)) % 4]; };
+				Quad{p(0), p(1), p(2), p(3)}.drawFrame(8, ColorF{1, 0.5}, style);
+			}
+		});
+		for (int i = 0; i < 8; ++i)
+		{
+			CAPTURE(i);
+			const int y = 20 + 20 * i;
+			CHECK(image[y][60].r == Catch::Approx(128).margin(1));
+			CHECK(image[y][220].r == Catch::Approx(128).margin(1));
+			CHECK(image[y + 6][140] == Palette::Black);
+		}
+	}
+}
+
 TEST_CASE("Renderer2D.join_style_inner_outer_regions")
 {
 	const Array<Array<Vec2>> shapes{
@@ -644,22 +824,7 @@ TEST_CASE("Renderer2D.join_style_inner_outer_regions")
 					CheckBoundaryPixels(actual, fallback);
 					Image expected{actual.size(), Palette::Black};
 					shape.overwriteFrame(expected, style, widths.x, widths.y, Color{single});
-					// CPU distance AA and GPU chord/MSAA coverage differ at corners.
-					// Compare uniform full/empty regions away from the AA boundary.
-					// Pixel-center masks miss subpixel wedges at acute tips and holes.
-					size_t interiorErrors = 0;
-					for (int y = 1; y + 1 < expected.height(); ++y)
-						for (int x = 1; x + 1 < expected.width(); ++x)
-						{
-							bool uniform = (expected[y][x].r == 0 || expected[y][x].r == single);
-							for (int dy = -1; dy <= 1; ++dy)
-								for (int dx = -1; dx <= 1; ++dx) uniform &= (expected[y + dy][x + dx].r == expected[y][x].r);
-							interiorErrors += uniform && (Abs(int(actual[y][x].r) - expected[y][x].r) > 1);
-						}
-					CHECK(interiorErrors == 0);
-					uint32 maximum = 0;
-					for (const Color pixel : actual) maximum = Max(maximum, uint32(pixel.r));
-					CHECK(maximum <= single + 1);
+					CheckFrameRegions(actual, expected, single);
 				};
 				if (p.size() == 3) check(Triangle{p[0], p[1], p[2]}, Triangle{p[2], p[1], p[0]});
 				else check(Quad{p[0], p[1], p[2], p[3]}, Quad{p[3], p[2], p[1], p[0]});

@@ -390,17 +390,17 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	TryBuildSmallConvexFrame
+		//	TryBuildSmallPolygonFrame
 		//
 		////////////////////////////////////////////////////////////////
 
 		// none: unsupported topology, no allocation; 0: handled but allocation failed.
 		// points is an open ring with 3 or 4 vertices (no repeated closure points).
 		[[nodiscard]]
-		Optional<uint32> TryBuildSmallConvexFrame(const BufferCreatorFunc& bufferCreator, std::span<const Vec2> points, JoinStyle joinStyle, double thickness, const Float4& color, float scale);
+		Optional<uint32> TryBuildSmallPolygonFrame(const BufferCreatorFunc& bufferCreator, std::span<const Vec2> points, JoinStyle joinStyle, double thickness, const Float4& color, float scale);
 
 		[[nodiscard]]
-		Optional<uint32> TryBuildSmallConvexFrame(const BufferCreatorFunc& bufferCreator, std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color, float scale);
+		Optional<uint32> TryBuildSmallPolygonFrame(const BufferCreatorFunc& bufferCreator, std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color, float scale);
 
 		////////////////////////////////////////////////////////////////
 		//

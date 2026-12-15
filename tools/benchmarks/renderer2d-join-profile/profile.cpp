@@ -90,7 +90,6 @@ int main(int argc, char** argv)
 			for (size_t k = 0; k < 3 + (i % 2); ++k)
 				points << Vec2{static_cast<double>(rng() % 241), static_cast<double>(rng() % 241)};
 			if (i % 10 == 0) points[1] = points[0];
-			points << points[0] << points[1];
 			for (const double width : {0.0, 0.25, 12.0, 160.0})
 				for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
 				{
@@ -154,6 +153,34 @@ int main(int argc, char** argv)
 			return Vertex2DBufferPointer{vertices.data(), indices.data(), 0};
 		};
 		const Float4 color{1, 0.5f, 0, 0.5f};
+		const auto compare = [&](const std::string& id, const std::span<const Vec2> input, const Vec2 widths,
+			const bool centered = false)
+		{
+			for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
+			{
+				const std::string label = id + (style == JoinStyle::Bevel ? "/Bevel" : style == JoinStyle::Round ? "/Round" : "/Miter");
+				Measure(label + "/direct", [&]
+				{
+					const auto count = Vertex2DBuilder::TryBuildSmallPolygonFrame(allocate, input, style, widths.x, widths.y, color, 1);
+					if (!count || !*count) std::abort();
+					Escape(count); Escape(vertices); Escape(indices);
+				});
+				Measure(label + "/fallback", [&]
+				{
+					const auto polygons = centered
+						? MakeBuffer(input, style, widths.x + widths.y)
+						: MakePolygonFrame(input, style, widths.x, widths.y);
+					if (polygons.empty()) std::abort();
+					for (const auto& polygon : polygons)
+					{
+						const auto triangles = MakeTriangleIndices(std::span<const Vec2>{polygon.outer()}, polygon.inners());
+						const auto positions = MakeVertices(polygon.outer(), polygon.inners());
+						const auto count = Vertex2DBuilder::BuildPolygon(allocate, positions, triangles, color);
+						Escape(count); Escape(vertices); Escape(indices);
+					}
+				});
+			}
+		};
 		for (const int n : {3, 4})
 			for (const Vec2 widths : {Vec2{0, 20}, Vec2{20, 0}, Vec2{4, 16}, Vec2{16, 4}})
 			{
@@ -178,28 +205,13 @@ int main(int argc, char** argv)
 						{shifted, size_t(n)}, none, float(widths.x + widths.y), widths.y == 0, CloseRing::Yes, color, 1);
 					Escape(count); Escape(vertices); Escape(indices);
 				});
-				for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
-				{
-					const std::string label = id + (style == JoinStyle::Bevel ? "/Bevel" : style == JoinStyle::Round ? "/Round" : "/Miter");
-					Measure(label + "/direct", [&]
-					{
-						const auto count = Vertex2DBuilder::TryBuildSmallConvexFrame(allocate, input, style, widths.x, widths.y, color, 1);
-						if (!count) std::abort();
-						Escape(count); Escape(vertices); Escape(indices);
-					});
-					Measure(label + "/fallback", [&]
-					{
-						const auto polygons = MakePolygonFrame(input, style, widths.x, widths.y);
-						for (const auto& polygon : polygons)
-						{
-							const auto triangles = MakeTriangleIndices(std::span<const Vec2>{polygon.outer()}, polygon.inners());
-							const auto positions = MakeVertices(polygon.outer(), polygon.inners());
-							const auto count = Vertex2DBuilder::BuildPolygon(allocate, positions, triangles, color);
-							Escape(count); Escape(vertices); Escape(indices);
-						}
-					});
-				}
+				compare(id, input, widths);
 			}
+
+		// Use the gallery's ABCD order so the old fallback also draws a frame.
+		const Vec2 quad[]{{-70, -45}, {70, -30}, {0, 0}, {-60, 45}};
+		compare("concave/centered/1", quad, {0.5, 0.5}, true);
+		compare("concave/3/9", quad, {3, 9});
 		return 0;
 	}
 	if (argc > 1)
@@ -213,7 +225,6 @@ int main(int argc, char** argv)
 				{
 					auto points = shape;
 					if (reverse) points.reverse();
-					points << points[0] << points[1];
 					const auto out = MakeBuffer(points, style, 12);
 					std::cout << "shape " << shape.size() << " reverse " << reverse << " style " << static_cast<int>(style) << " polygons " << out.size() << '\n';
 					for (const auto& p : out)
@@ -241,8 +252,8 @@ int main(int argc, char** argv)
 		for (const double thickness : { 2.0, 20.0, 80.0 })
 		{
 			const Array<Vec2> points = (n == 3)
-				? Array<Vec2>{ { 40, 30 }, { 280, 50 }, { 120, 240 }, { 40, 30 }, { 280, 50 } }
-				: Array<Vec2>{ { 40, 30 }, { 280, 50 }, { 260, 240 }, { 60, 220 }, { 40, 30 }, { 280, 50 } };
+				? Array<Vec2>{ { 40, 30 }, { 280, 50 }, { 120, 240 } }
+				: Array<Vec2>{ { 40, 30 }, { 280, 50 }, { 260, 240 }, { 60, 220 } };
 			const std::string id = std::to_string(n) + "/" + std::to_string(static_cast<int>(thickness));
 			Measure(id + "/legacy-strip-array", [&]
 			{
@@ -253,7 +264,7 @@ int main(int argc, char** argv)
 			});
 			Measure(id + "/legacy-strip-stack", [&]
 			{
-				std::array<Vec2, 6> input;
+				std::array<Vec2, 4> input;
 				std::copy(points.begin(), points.end(), input.begin());
 				const auto count = Vertex2DBuilder::BuildLineString(allocate, LineCap::Square, LineCap::Square,
 					std::span<const Vec2>{ input.data(), points.size() }, none, static_cast<float>(thickness), false, CloseRing::Yes, color, 1);
@@ -275,23 +286,23 @@ int main(int argc, char** argv)
 				Measure(label + "/write", [&] { const auto count = Vertex2DBuilder::BuildPolygon(allocate, positions, triangles, color); Escape(count); Escape(vertices); Escape(indices); });
 				Measure(label + "/mesh", [&]
 				{
-					const auto count = Vertex2DBuilder::TryBuildSmallConvexFrame(allocate, std::span<const Vec2>{ points.data(), static_cast<size_t>(n) }, style, thickness, color, 1);
+					const auto count = Vertex2DBuilder::TryBuildSmallPolygonFrame(allocate, points, style, thickness, color, 1);
 					if (not count) std::abort();
 					Escape(count); Escape(vertices); Escape(indices);
 				});
 				Measure(label + "/new-total", [&]
 				{
-					std::array<Vec2, 6> input;
+					std::array<Vec2, 4> input;
 					std::copy(points.begin(), points.end(), input.begin());
-					const auto count = Vertex2DBuilder::TryBuildSmallConvexFrame(allocate,
-						std::span<const Vec2>{ input.data(), static_cast<size_t>(n) }, style, thickness, color, 1);
+					const auto count = Vertex2DBuilder::TryBuildSmallPolygonFrame(allocate,
+						std::span<const Vec2>{ input.data(), points.size() }, style, thickness, color, 1);
 					if (not count) std::abort();
 					Escape(count); Escape(vertices); Escape(indices);
 				});
 				std::cerr << label << "/mesh,vertices=" << vertexCount << ",indices=" << indexCount << '\n';
 				Measure(label + "/fallback-total", [&]
 				{
-					std::array<Vec2, 6> input;
+					std::array<Vec2, 4> input;
 					std::copy(points.begin(), points.end(), input.begin());
 					const auto out = MakeBuffer(std::span<const Vec2>{ input.data(), points.size() }, style, thickness);
 					const auto tris = MakeTriangleIndices(std::span<const Vec2>{ out[0].outer() }, out[0].inners());

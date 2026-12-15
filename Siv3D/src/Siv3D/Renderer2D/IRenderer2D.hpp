@@ -451,14 +451,14 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	tryAddSmallConvexFrame
+		//	tryAddSmallPolygonFrame
 		//
 		////////////////////////////////////////////////////////////////
 
 		// Returns false only for unsupported topology, before reserving a buffer.
-		virtual bool tryAddSmallConvexFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color) = 0;
+		virtual bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color) = 0;
 
-		virtual bool tryAddSmallConvexFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern) = 0;
+		virtual bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

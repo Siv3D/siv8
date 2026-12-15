@@ -158,8 +158,7 @@
 
 ## Renderer2D / Triangle・Quad の JoinStyle
 
-- [手動ギャラリー](Test/Manual/Renderer2DJoinStyle.md) 3 行目の凹 Quad で、先頭辺が `(0, 0)–(-60, 45)` のときに両方向とも枠の穴が塗られる問題を修正する。中央幅 1 は Metal・D3D11、内側 3 / 外側 9 は D3D11 で再現。先頭頂点と向きの全 8 通り、入力座標の平行移動を回帰テストに含め、両環境で 3 種の JoinStyle の半透明・パターン・拡大表示を再確認する。
-- 凹形状・自己交差・内側輪郭の消失は Boost の topology 処理に残す。内外幅指定では領域の intersection / difference / union も含む。拡張する場合は非重複な領域分割と使用頻度を先に評価する。
+- **Windows / D3D11 の再検証（A2）**。Release x64 で `Renderer2D.join_style*` を実行し、[手動ギャラリー](Test/Manual/Renderer2DJoinStyle.md) 3 行目の凹 Quad を中央幅 1 と内側 3 / 外側 9 で確認する。全 3 種の JoinStyle、半透明の単色と水玉、1 倍と 4 倍で、頂点順を反転しても穴が残り、枠の欠落や重ね塗りがないことを確認する。
 - 実アプリの描画負荷で CPU コマンド投入と GPU 実行を個別に計測する。形状生成のマイクロベンチマーク倍率を FPS や GPU の速度向上率として扱わない。
 
 ## Renderer2D / 組み込みシェーダ最適化

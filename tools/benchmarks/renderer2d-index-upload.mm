@@ -16,6 +16,7 @@
 # include <Siv3D/Geometry2D/CircularShapes.hpp>
 # include <Siv3D/LineCap.hpp>
 # include <Siv3D/LineStyle.hpp>
+# include <Siv3D/JoinStyle.hpp>
 # include <algorithm>
 # include <chrono>
 # include <cmath>
@@ -225,6 +226,19 @@ int main()
 			}
 			[ib release];
 			[vb release];
+		}
+		for (const auto style : { JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter })
+		{
+			const Vec2 quad[]{{0, 0}, {-60, 45}, {-70, -45}, {70, -30}};
+			const std::string name = (std::string{"ConcaveFrame_"} +
+				(style == JoinStyle::Bevel ? "Bevel" : style == JoinStyle::Round ? "Round" : "Miter"));
+			MeasureBuilder(device, name.c_str(), [&](const BufferCreatorFunc& allocate)
+			{
+				const auto count = Vertex2DBuilder::TryBuildSmallPolygonFrame(allocate, quad, style, 3, 9,
+					Float4{ 0.2f, 0.4f, 0.6f, 0.5f }, 1);
+				if (!count || !*count) std::abort();
+				return *count;
+			});
 		}
 		for (const auto axes : { Float2{ 120, 120 }, Float2{ 120, 60 }, Float2{ 120, 12 } })
 		for (const auto preset : { LineStyle::DashedFlat, LineStyle::RoundDot })

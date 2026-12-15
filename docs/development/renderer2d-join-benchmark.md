@@ -40,7 +40,14 @@ prints its path. Remove that directory when the comparison is complete.
   `194–499` temporary allocations (`58–142` KiB) in the forced Boost
   buffer + clipping + Earcut fallback (~`80–460x` CPU preparation difference,
   dominated by Boost buffering).
-- **Boundary rule**: Keep the direct path restricted to strictly convex 3/4-vertex
-  rings with forward-facing insets; concave/crossing rings and collapsed holes
-  genuinely require topology resolution, and extending direct emission further
-  requires real application frequency evidence rather than forced-fallback ratios.
+- The `frames-timing` and `frames-allocations` modes also compare the
+  [gallery](../../Test/Manual/Renderer2DJoinStyle.md) concave quad with its
+  forced ring fallback. On Apple M2, for centered width 1 and inner 3 /
+  outer 9, direct preparation took about `0.06–0.07` µs for Bevel/Miter
+  and `0.25–0.32` µs for Round, with zero allocations. The ring fallback
+  took `9–12` µs and 156–162 allocations. Use the
+  [Metal upload benchmark](../renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)
+  to check actual buffer writes.
+- **Boundary rule**: Only expand direct coverage when the geometry can be
+  partitioned without overlap. Measure how often real callers reach the
+  fallback before adding complexity for pinches, crossings or collapsed holes.
