@@ -25,6 +25,7 @@ at compile time.
 
 ## Validation and proposals
 
+- **Text layout** [Anchors, wrapping and glyph geometry](text-layout.md)
 - **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers)
 - **Manual galleries** [Six particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
   [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
