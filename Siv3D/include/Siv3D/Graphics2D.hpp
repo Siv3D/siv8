@@ -106,8 +106,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 頂点シェーダに現在適用されているサンプラーステートを返します。
-		/// @param slot テクスチャスロット
+		/// @param slot サンプラーのスロット番号（0～7）
 		/// @return 頂点シェーダに現在適用されているサンプラーステート
+		/// @throws Error スロット番号が範囲外の場合
 		[[nodiscard]]
 		SamplerState GetVSSamplerState(uint32 slot = 0);
 
@@ -118,8 +119,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ピクセルシェーダに現在適用されているサンプラーステートを返します。
-		/// @param slot テクスチャスロット
+		/// @param slot サンプラーのスロット番号（0～7）
 		/// @return ピクセルシェーダに現在適用されているサンプラーステート
+		/// @throws Error スロット番号が範囲外の場合
 		[[nodiscard]]
 		SamplerState GetPSSamplerState(uint32 slot = 0);
 
@@ -131,8 +133,9 @@ namespace s3d
 
 		/// @brief 現在適用されているサンプラーステートを返します。
 		/// @param shaderStage シェーダステージ
-		/// @param slot テクスチャスロット
+		/// @param slot サンプラーのスロット番号（0～7）
 		/// @return 現在適用されているサンプラーステート
+		/// @throws Error スロット番号が範囲外の場合
 		[[nodiscard]]
 		SamplerState GetSamplerState(ShaderStage shaderStage = ShaderStage::Pixel, uint32 slot = 0);
 
@@ -143,7 +146,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 現在設定されているシザー矩形を返します。
-		/// @return 現在設定されているシザー矩形
+		/// @return 描画先のピクセル座標でのシザー矩形。シザーが無効の場合は `none`
+		/// @see ScopedScissorRect2D
 		[[nodiscard]]
 		Optional<Rect> GetScissorRect();
 
@@ -153,8 +157,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在適用されているビューポートを返します。
-		/// @return 現在適用されているビューポート。シーンと一致する場合は none
+		/// @brief 現在のビューポートの設定を返します。
+		/// @return 明示的に設定した矩形。描画先全体を自動で使う場合は `none`
+		/// @remark 描画先全体と同じ矩形を明示的に設定した場合も、その矩形を返します。
+		/// @see ScopedViewport2D
 		[[nodiscard]]
 		Optional<Rect> GetViewport();
 

@@ -184,6 +184,13 @@
 | macOS / Metal | 異種 DPI 移動、最大化・最小化復元、全画面。実キーの Control+Command+F、メニューと緑ボタンの実クリック（緑ボタンは最大化） |
 | 両方 | OS 倍率変更、横長・縦長・シーンより小さいウィンドウへの連続リサイズ、右ドラッグ中の解像度方針切り替え |
 
+## Renderer2D / レンダーステート
+
+- [ScopedRenderStates2D](Siv3D/src/Siv3D/ScopedRenderStates2D/SivScopedRenderStates2D.cpp) に同じステージ・スロットを 2 回指定すると、破棄後に 1 回目の設定が残る。重複を許すかを決め、元の状態への復元と入れ子を検証する。
+- 同クラスで範囲外のスロットを指定すると、`Error` の送出前に適用したブレンドや配列の先行要素が残る。構築に失敗しても変更前の状態を保てるようにし、単独指定と組み合わせ指定で確認する。
+- Apple Clang ではビットフィールドを含む `std::bit_cast` を定数評価できず、`SamplerState`・`BlendState`・`DepthStencilState` の `operator ==` を `static_assert` で使えない。実行時のビット比較を保ったまま定数評価に対応する必要があるか検討する。
+- [D3D11 のサンプラー](Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/SamplerState/D3D11SamplerState.cpp)は `ComparisonFunc` を設定するが、比較用フィルタを選択していない。`SamplerState::compareFunction` を使う比較サンプリングが意図どおり動くか実機で確認する。
+
 ## Renderer2D / Triangle・Quad の JoinStyle
 
 - 実アプリの描画負荷で CPU コマンド投入と GPU 実行を個別に計測する。形状生成のマイクロベンチマーク倍率を FPS や GPU の速度向上率として扱わない。
