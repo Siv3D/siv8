@@ -10,8 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
-# include "../DrawableText.hpp"
-# include "../Polygon.hpp"
+# include "../Array.hpp"
+# include "../TriangleIndex.hpp"
 # include "ISimpleGUIElement.hpp"
 
 namespace s3d
@@ -177,7 +177,10 @@ namespace s3d
 
 		mutable struct Cache
 		{
-			Polygon bar;
+			RoundRect track{};
+			Array<Vec2> outline;
+			Array<Float2> vertices;
+			Array<TriangleIndex> indices;
 		} m_cache;
 	};
 }

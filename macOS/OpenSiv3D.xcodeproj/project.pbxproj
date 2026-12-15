@@ -131,6 +131,7 @@
 		D4604704A5ED4A0483159C45 /* Test_ScreenCoordinates.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		BFBDC05B28387ABE5F218BFF /* Test_Wave.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F317E375B37CAD38878B805B /* Test_Wave.cpp */; };
 		C562574CE0654E65806F83B9 /* TriangleFan.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6360779D59BA45A4BFE36368 /* TriangleFan.hpp */; };
+		B8B76C6166CE42CA857E876A /* ProgressBarFill.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6C2C07B7C3B64E66A7FA2FF1 /* ProgressBarFill.hpp */; };
 		C6D12DA5498B4E59A4A5C201 /* Test_Renderer2DCircleDashedFrame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C6D12DA5498B4E59A4A5C202 /* Test_Renderer2DCircleDashedFrame.cpp */; };
 		AB612F20C13844B4B712E001 /* Test_Renderer2DEllipseDashedFrame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AB612F20C13844B4B712E002 /* Test_Renderer2DEllipseDashedFrame.cpp */; };
 		D380314780764251BAE96001 /* Test_Renderer2DEllipsePie.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D380314780764251BAE96002 /* Test_Renderer2DEllipsePie.cpp */; };
@@ -5531,6 +5532,7 @@
 		F98111BC2EC8C75300C50DD1 /* SivTheme.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTheme.cpp; sourceTree = "<group>"; };
 		F98111BF2EC8C77100C50DD1 /* SimpleHueSlider.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SimpleHueSlider.cpp; sourceTree = "<group>"; };
 		F98111C02EC8C77100C50DD1 /* SimpleProgressBar.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SimpleProgressBar.cpp; sourceTree = "<group>"; };
+		6C2C07B7C3B64E66A7FA2FF1 /* ProgressBarFill.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ProgressBarFill.hpp; sourceTree = "<group>"; };
 		F98111C12EC8C77100C50DD1 /* SivSimpleButton.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSimpleButton.cpp; sourceTree = "<group>"; };
 		F98111C22EC8C77100C50DD1 /* SivSimpleCheckBox.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSimpleCheckBox.cpp; sourceTree = "<group>"; };
 		F98111C32EC8C77100C50DD1 /* SivSimpleDismissibleTooltip.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSimpleDismissibleTooltip.cpp; sourceTree = "<group>"; };
@@ -7895,6 +7897,7 @@
 			isa = PBXGroup;
 			children = (
 				F98111BF2EC8C77100C50DD1 /* SimpleHueSlider.cpp */,
+				6C2C07B7C3B64E66A7FA2FF1 /* ProgressBarFill.hpp */,
 				F98111C02EC8C77100C50DD1 /* SimpleProgressBar.cpp */,
 				F98111C12EC8C77100C50DD1 /* SivSimpleButton.cpp */,
 				F98111C22EC8C77100C50DD1 /* SivSimpleCheckBox.cpp */,
@@ -17675,6 +17678,7 @@
 				F9D41B892C56057700290998 /* Stripe.hpp in Headers */,
 				F951225A2CB8239800151291 /* Triangulate.hpp in Headers */,
 				C562574CE0654E65806F83B9 /* TriangleFan.hpp in Headers */,
+				B8B76C6166CE42CA857E876A /* ProgressBarFill.hpp in Headers */,
 				5935A2DC86CB4A5290598C0E /* EllipseGeometry.hpp in Headers */,
 				FF9D952A0A9F43E5A7FC3A9A /* CircleArcArrowGeometry.hpp in Headers */,
 				AC40C2B6EE034338AC7BB9B4 /* ShapeExtensions.hpp in Headers */,

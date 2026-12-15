@@ -63,6 +63,25 @@ radii (centered or `inner, outer` widths; gallery:
   place rather than running a compaction pass). Equal radii delegate to
   `RoundRect`; all-zero fill delegates to `Rect`.
 
+## Progress bar fills
+
+The [progress bar](../../Siv3D/src/Siv3D/SimpleGUI/SimpleProgressBar.cpp)
+fills the part of a rounded track to the left of a vertical cut. Shortening
+the rounded rectangle itself would round the moving end and change the fixed
+end at small values. Keep the track's local outline across progress changes.
+The draw offset handles position and anchor changes independently.
+
+Clipping a convex outline adds at most one vertex overall. A single triangle
+fan sized for that maximum covers every progress value using a prefix of its
+indices. The [clipper](../../Siv3D/src/Siv3D/SimpleGUI/ProgressBarFill.hpp)
+checks turns after conversion to `Float2`. A cut next to a rounded corner can
+otherwise reverse a tiny triangle and blend a translucent fill twice.
+
+When profiling, separate the [immediate call](../../Siv3D/src/Siv3D/SimpleGUI/SivSimpleGUI.cpp)
+from a retained bar whose progress changes and a retained bar with a clean
+cache. Retained bars keep the array capacity even at zero progress. See the
+[geometry and image tests](../../Test/Test_SimpleProgressBar.cpp).
+
 ## Rounded speech balloons
 
 `RoundRect::drawBalloon` and `drawBalloonFrame`

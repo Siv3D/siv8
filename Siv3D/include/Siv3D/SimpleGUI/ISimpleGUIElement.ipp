@@ -115,7 +115,7 @@ namespace s3d
 	constexpr Self& ISimpleGUIElement::setTheme(this Self& self, const Theme theme) noexcept
 	{
 		if (const auto oldTheme = std::exchange(self.m_theme, theme);
-			oldTheme != theme)
+			(oldTheme.getColorID() != theme.getColorID()) || (oldTheme.getShapeID() != theme.getShapeID()))
 		{
 			self.m_isDirty = true;
 		}

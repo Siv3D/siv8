@@ -6,16 +6,17 @@
 ## 変更の順序
 
 [閉じた折れ線の処理](../README.md#closed-linestring-buffers)、[離散 Fréchet 距離](../README.md#discrete-fréchet-distance)、
-[離散 Hausdorff 距離](../README.md#discrete-hausdorff-distance)に続き、進捗バーと三角形分割は独立して採否を決める。
+[離散 Hausdorff 距離](../README.md#discrete-hausdorff-distance)、
+[進捗バー](../rounded-drawing.md#progress-bar-fills)に続き、三角形分割の型を分離する。
 一般の多角形演算を置き換える前に、これらの変更だけで得られる性能と保守性を評価する。
 変換を減らす効果は、入出力のコピー、計算中の作業領域、返却する図形の構築に分けて測る。
 
-## 独立して置き換えられる処理
+## 三角形分割の型分離
 
-| 変更単位 | 実装方針 | 採用の判断材料 |
-| --- | --- | --- |
-| [進捗バー](../../../Siv3D/src/Siv3D/SimpleGUI/SimpleProgressBar.cpp) | 既存の角丸矩形の輪郭を進捗位置の垂直線で切り、凸の結果を扇状に分割する。全幅では切断を省く | [SimpleProgressBar のテスト](../../../Test/Test_SimpleProgressBar.cpp) に加え、0、微小正、角の境目、全幅、細幅で形状と表示を確認する。即時型の毎回生成と保持型の変更時・キャッシュ利用時を分けて測る |
-| [三角形分割の型分離](../../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp) | Boost の穴配列を受ける境界を [ClosedLineString.cpp](../../../Siv3D/src/Siv3D/Polygon/ClosedLineString.cpp) 側に寄せる。Earcut は外周と穴の頂点を参照したまま使う | この翻訳単位の依存ヘッダから Boost.Geometry が消え、頂点の複製や確保が増えない。穴あり・なしと半透明の枠で被覆を比較する |
+[Triangulate.cpp](../../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp) が Boost の穴配列を受ける境界を
+[ClosedLineString.cpp](../../../Siv3D/src/Siv3D/Polygon/ClosedLineString.cpp) 側に寄せる。
+Earcut は外周と穴の頂点を参照したまま使う。三角形分割の翻訳単位の依存ヘッダから Boost.Geometry が消え、
+頂点の複製や確保が増えないことを確認する。穴あり・なしと半透明の枠で被覆を比較する。
 
 ## 輪郭のコピーと小図形の汎用処理を減らす
 

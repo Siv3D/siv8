@@ -4440,6 +4440,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\Triangulate.hpp">
       <Filter>src\Siv3D\Polygon</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\SimpleGUI\ProgressBarFill.hpp">
+      <Filter>src\Siv3D\SimpleGUI</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\TriangleFan.hpp">
       <Filter>src\Siv3D\Polygon</Filter>
     </ClInclude>

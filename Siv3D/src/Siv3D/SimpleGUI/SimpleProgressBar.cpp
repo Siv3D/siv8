@@ -11,8 +11,11 @@
 
 # include <Siv3D/GUIColorStyle.hpp>
 # include <Siv3D/GUIShapeStyle.hpp>
-# include <Siv3D/Geometry2D/Misc.hpp>
 # include <Siv3D/SimpleGUI/SimpleProgressBar.hpp>
+# include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/Renderer2D/IRenderer2D.hpp>
+# include <Siv3D/Polygon/TriangleFan.hpp>
+# include "ProgressBarFill.hpp"
 
 namespace s3d
 {
@@ -95,37 +98,44 @@ namespace s3d
 	RectF SimpleProgressBar::region() const
 	{
 		const GUIShapeStyle& shapeStyle = getTheme().getShapeStyle();
-		const double height = (shapeStyle[Theme::Constant::ProgressBarHeight] + shapeStyle[Theme::Constant::ProgressBarVerticalPadding] * 2.0);
-		const RectF backgroundRect{ getAnchor(), getPos(), m_width, height };
+		const double barHeight = shapeStyle[Theme::Constant::ProgressBarHeight];
+		const double height = (barHeight + shapeStyle[Theme::Constant::ProgressBarVerticalPadding] * 2.0);
 
 		if (isDirty())
 		{
+			const double barWidth = Max(1.0, (m_width - shapeStyle[Theme::Constant::ProgressBarPaddingLeft] - shapeStyle[Theme::Constant::ProgressBarPaddingRight]));
+			const double cornerRadius = Min(shapeStyle[Theme::Constant::ProgressBarCornerRadius], (barHeight / 2.0));
+			const RoundRect track{ 0, 0, barWidth, barHeight, cornerRadius };
+			if (m_cache.track != track)
+			{
+				m_cache.track = track;
+				m_cache.outline.clear();
+			}
+
 			if ((m_state.progress <= 0.0) || (not IsFinite(m_state.progress)))
 			{
-				m_cache.bar.clear();
+				m_cache.vertices.clear();
 			}
 			else
 			{
-				const double barWidth = Max(1.0, (m_width - shapeStyle[Theme::Constant::ProgressBarPaddingLeft] - shapeStyle[Theme::Constant::ProgressBarPaddingRight]));
-				const RectF barRect{ 0, 0, barWidth, shapeStyle[Theme::Constant::ProgressBarHeight] };
-				const double cornerRadius = Min(shapeStyle[Theme::Constant::ProgressBarCornerRadius], (barRect.h / 2.0));
-				const RoundRect roundRect{ barRect, cornerRadius };
-				const RectF progressRect = barRect.withW(barRect.w * m_state.progress);
+				if (m_cache.outline.isEmpty())
+				{
+					auto outline = track.outer(QualityFactor{ 1.0 });
+					// A cut removes at least one vertex and adds at most two.
+					if (3 <= outline.size())
+					{
+						m_cache.indices = detail::MakeTriangleFan(outline.size() + 1);
+					}
+					m_cache.outline = std::move(outline);
+				}
 
-				if (auto polygons = Geometry2D::And(roundRect.asPolygon(QualityFactor{ 1.0 }), progressRect))
-				{
-					m_cache.bar = std::move(polygons.front());
-				}
-				else
-				{
-					m_cache.bar.clear();
-				}
+				detail::BuildProgressBarFill(m_cache.vertices, m_cache.outline, barWidth, m_state.progress);
 			}
 
 			clearDirty();
 		}
 
-		return{ getAnchor(), getPos(), backgroundRect.size };
+		return{ getAnchor(), getPos(), m_width, height };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -165,15 +175,11 @@ namespace s3d
 
 		// プログレスバー描画
 		{
-			const double barWidth = Max(1.0, (m_width - shapeStyle[Theme::Constant::ProgressBarPaddingLeft] - shapeStyle[Theme::Constant::ProgressBarPaddingRight]));
-			const RectF barRect{
-					(backgroundRect.x + shapeStyle[Theme::Constant::ProgressBarPaddingLeft]),
-					backgroundRect.y + shapeStyle[Theme::Constant::ProgressBarVerticalPadding],
-					barWidth,
-					shapeStyle[Theme::Constant::ProgressBarHeight]
+			const Vec2 offset{
+				(backgroundRect.x + shapeStyle[Theme::Constant::ProgressBarPaddingLeft]),
+				(backgroundRect.y + shapeStyle[Theme::Constant::ProgressBarVerticalPadding])
 			};
-			const double cornerRadius = Min(shapeStyle[Theme::Constant::ProgressBarCornerRadius], (barRect.h / 2.0));
-			const RoundRect box{ barRect, cornerRadius };
+			const RoundRect box = m_cache.track.movedBy(offset);
 
 			const ColorF innerShadowColor = colorStyle.getInnerShadowColor(isEnabled(), m_mouseState.hovered, m_mouseState.pressed);
 			box.draw(innerShadowColor);
@@ -184,8 +190,12 @@ namespace s3d
 			const ColorF containerColor = colorStyle.getContainerColor(isEnabled(), m_mouseState.hovered, m_mouseState.pressed);
 			innerRect.draw(containerColor);
 
-			const ColorF fillColor = colorStyle.getFillColor(isEnabled(), m_mouseState.hovered, m_mouseState.pressed);
-			m_cache.bar.draw(barRect.pos, fillColor);
+			if (3 <= m_cache.vertices.size())
+			{
+				const ColorF fillColor = colorStyle.getFillColor(isEnabled(), m_mouseState.hovered, m_mouseState.pressed);
+				const auto indices = std::span{ m_cache.indices }.first(m_cache.vertices.size() - 2);
+				SIV3D_ENGINE(Renderer2D)->addPolygon(m_cache.vertices, indices, Float2{ offset }, fillColor.toFloat4());
+			}
 		}
 	}
 }
