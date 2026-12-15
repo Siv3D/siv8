@@ -7,16 +7,9 @@
 
 [閉じた折れ線の処理](../README.md#closed-linestring-buffers)、[離散 Fréchet 距離](../README.md#discrete-fréchet-distance)、
 [離散 Hausdorff 距離](../README.md#discrete-hausdorff-distance)、
-[進捗バー](../rounded-drawing.md#progress-bar-fills)に続き、三角形分割の型を分離する。
-一般の多角形演算を置き換える前に、これらの変更だけで得られる性能と保守性を評価する。
+[進捗バー](../rounded-drawing.md#progress-bar-fills)、[三角形分割の型分離](../README.md#polygon-triangulation)
+に続き、一般の多角形演算を置き換える前に輪郭のコピーと小図形の処理を見直す。
 変換を減らす効果は、入出力のコピー、計算中の作業領域、返却する図形の構築に分けて測る。
-
-## 三角形分割の型分離
-
-[Triangulate.cpp](../../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp) が Boost の穴配列を受ける境界を
-[ClosedLineString.cpp](../../../Siv3D/src/Siv3D/Polygon/ClosedLineString.cpp) 側に寄せる。
-Earcut は外周と穴の頂点を参照したまま使う。三角形分割の翻訳単位の依存ヘッダから Boost.Geometry が消え、
-頂点の複製や確保が増えないことを確認する。穴あり・なしと半透明の枠で被覆を比較する。
 
 ## 輪郭のコピーと小図形の汎用処理を減らす
 

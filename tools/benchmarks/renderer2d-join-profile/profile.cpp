@@ -31,7 +31,6 @@ void operator delete[](void* p) noexcept { ::operator delete(p); }
 # endif
 
 # include "Siv3D/Polygon/ClosedLineString.cpp"
-# include "Siv3D/Polygon/Triangulate.cpp"
 # include "Siv3D/Renderer2D/Vertex2DBuilder.hpp"
 
 namespace
@@ -173,8 +172,8 @@ int main(int argc, char** argv)
 					if (polygons.empty()) std::abort();
 					for (const auto& polygon : polygons)
 					{
-						const auto triangles = MakeTriangleIndices(std::span<const Vec2>{polygon.outer()}, polygon.inners());
-						const auto positions = MakeVertices(polygon.outer(), polygon.inners());
+						const auto triangles = s3d::detail::MakeTriangleIndices(polygon.outer(), polygon.inners());
+						const auto positions = MakeVertices(polygon);
 						const auto count = Vertex2DBuilder::BuildPolygon(allocate, positions, triangles, color);
 						Escape(count); Escape(vertices); Escape(indices);
 					}
@@ -277,12 +276,12 @@ int main(int argc, char** argv)
 				const auto polygon = MakeBuffer(points, style, thickness);
 				if (polygon.empty()) std::abort();
 				const auto& p = polygon[0];
-				const auto triangles = MakeTriangleIndices(std::span<const Vec2>{ p.outer() }, p.inners());
-				const auto positions = MakeVertices(p.outer(), p.inners());
+				const auto triangles = s3d::detail::MakeTriangleIndices(p.outer(), p.inners());
+				const auto positions = MakeVertices(p);
 				std::cerr << label << ",polygons=" << polygon.size() << ",vertices=" << positions.size() << ",indices=" << triangles.size() << '\n';
 				Measure(label + "/buffer", [&] { const auto out = MakeBuffer(points, style, thickness); Escape(out); });
-				Measure(label + "/earcut", [&] { const auto out = MakeTriangleIndices(std::span<const Vec2>{ p.outer() }, p.inners()); Escape(out); });
-				Measure(label + "/float2", [&] { const auto out = MakeVertices(p.outer(), p.inners()); Escape(out); });
+				Measure(label + "/earcut", [&] { const auto out = s3d::detail::MakeTriangleIndices(p.outer(), p.inners()); Escape(out); });
+				Measure(label + "/float2", [&] { const auto out = MakeVertices(p); Escape(out); });
 				Measure(label + "/write", [&] { const auto count = Vertex2DBuilder::BuildPolygon(allocate, positions, triangles, color); Escape(count); Escape(vertices); Escape(indices); });
 				Measure(label + "/mesh", [&]
 				{
@@ -305,8 +304,8 @@ int main(int argc, char** argv)
 					std::array<Vec2, 4> input;
 					std::copy(points.begin(), points.end(), input.begin());
 					const auto out = MakeBuffer(std::span<const Vec2>{ input.data(), points.size() }, style, thickness);
-					const auto tris = MakeTriangleIndices(std::span<const Vec2>{ out[0].outer() }, out[0].inners());
-					const auto verts = MakeVertices(out[0].outer(), out[0].inners());
+					const auto tris = s3d::detail::MakeTriangleIndices(out[0].outer(), out[0].inners());
+					const auto verts = MakeVertices(out[0]);
 					const auto count = Vertex2DBuilder::BuildPolygon(allocate, verts, tris, color);
 					Escape(count); Escape(vertices); Escape(indices);
 				});

@@ -54,6 +54,19 @@ Benchmark both directions of traversal on a path moving away from the target.
 Successive new maxima require full searches, while the reverse traversal
 can stop early. Check both against the [exhaustive reference](../../Test/Test_Geometry2D_DiscreteDistance.cpp).
 
+## Polygon triangulation
+
+[`Triangulate`](../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp) accepts native
+rings for [Polygon](../../Siv3D/src/Siv3D/Polygon/PolygonDetail.cpp) and
+[Physics2D](../../Siv3D/src/Siv3D/Physics2D/P2Partition.cpp).
+The [frame fallback](../../Siv3D/src/Siv3D/Polygon/ClosedLineString.cpp)
+already owns Boost.Geometry rings. Both callers lend their existing storage
+to [Earcut](../../Siv3D/src/Siv3D/Polygon/EarcutIndices.hpp) for the duration
+of the call. Keep the ring type local to each caller to avoid converting
+hole arrays or including Boost.Geometry in the native triangulation unit.
+Earcut indices address the outer boundary followed by the holes in input
+order. Flattening vertices for rendering must preserve that order.
+
 ## Closed LineString buffers
 
 For [LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp),

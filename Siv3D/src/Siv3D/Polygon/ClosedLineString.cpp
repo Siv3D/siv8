@@ -14,6 +14,7 @@
 # include <Siv3D/Number.hpp>
 # include <Siv3D/LineCap.hpp>
 # include "ClosedLineString.hpp"
+# include "EarcutIndices.hpp"
 # include "GeometryCommon.hpp"
 # include <boost/geometry/geometries/register/ring.hpp>
 # include "../Geometry2D/PolygonGeometry.hpp"
@@ -338,6 +339,40 @@ namespace s3d
 			return result;
 		}
 
+		[[nodiscard]]
+		Array<Float2> MakeVertices(const CwOpenPolygon& polygon)
+		{
+			size_t count = polygon.outer().size();
+
+			for (const auto& hole : polygon.inners())
+			{
+				count += hole.size();
+			}
+
+			Array<Float2> vertices{ Arg::reserve = count };
+			vertices.append_range(polygon.outer());
+
+			for (const auto& hole : polygon.inners())
+			{
+				vertices.append_range(hole);
+			}
+
+			return vertices;
+		}
+
+		template <class Fill>
+		void DrawTriangles(const CwOpenPolygon& polygon, const Fill& fill)
+		{
+			const auto indices = detail::MakeTriangleIndices(polygon.outer(), polygon.inners());
+
+			if (indices.empty())
+			{
+				return;
+			}
+
+			SIV3D_ENGINE(Renderer2D)->addPolygon(MakeVertices(polygon), indices, fill);
+		}
+
 		template <class Fill>
 		void DrawPolygonFallback(const std::span<const Vec2> points, const JoinStyle joinStyle,
 			const double innerThickness, const double outerThickness, const Fill& fill)
@@ -345,15 +380,15 @@ namespace s3d
 			const float scale = ((joinStyle == JoinStyle::Round) ? SIV3D_ENGINE(Renderer2D)->getRasterScaling() : 1.0f);
 			for (const auto& part : MakePolygonFrame(points, joinStyle, innerThickness, outerThickness, scale))
 			{
-				DrawTriangles(part.outer(), part.inners(), fill);
+				DrawTriangles(part, fill);
 			}
 		}
 
-		template <class Fill, class RendererFill>
+		template <class Fill>
 		void DrawPolygon(const std::span<const Vec2> points, const JoinStyle joinStyle,
-			const double innerThickness, const double outerThickness, const Fill& fill, const RendererFill& rendererFill)
+			const double innerThickness, const double outerThickness, const Fill& fill)
 		{
-			if (SIV3D_ENGINE(Renderer2D)->tryAddSmallPolygonFrame(points, joinStyle, innerThickness, outerThickness, rendererFill)) return;
+			if (SIV3D_ENGINE(Renderer2D)->tryAddSmallPolygonFrame(points, joinStyle, innerThickness, outerThickness, fill)) return;
 			DrawPolygonFallback(points, joinStyle, innerThickness, outerThickness, fill);
 		}
 	}
@@ -361,7 +396,7 @@ namespace s3d
 	void DrawSmallPolygonFrameFallback(const std::span<const Vec2> points, const JoinStyle joinStyle,
 		const double innerThickness, const double outerThickness, const ColorF& color)
 	{
-		DrawPolygonFallback(points, joinStyle, innerThickness, outerThickness, color);
+		DrawPolygonFallback(points, joinStyle, innerThickness, outerThickness, color.toFloat4());
 	}
 
 	void DrawSmallPolygonFrameFallback(const std::span<const Vec2> points, const JoinStyle joinStyle,
@@ -373,13 +408,13 @@ namespace s3d
 	void DrawSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
 		const double innerThickness, const double outerThickness, const ColorF& color)
 	{
-		DrawPolygon(points, joinStyle, innerThickness, outerThickness, color, color.toFloat4());
+		DrawPolygon(points, joinStyle, innerThickness, outerThickness, color.toFloat4());
 	}
 
 	void DrawSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
 		const double innerThickness, const double outerThickness, const PatternParameters& pattern)
 	{
-		DrawPolygon(points, joinStyle, innerThickness, outerThickness, pattern, pattern);
+		DrawPolygon(points, joinStyle, innerThickness, outerThickness, pattern);
 	}
 
 	namespace
@@ -390,21 +425,21 @@ namespace s3d
 			const float scale = ((joinStyle == JoinStyle::Round) ? SIV3D_ENGINE(Renderer2D)->getRasterScaling() : 1.0f);
 			for (const auto& part : MakeBuffer(points, joinStyle, thickness, scale))
 			{
-				DrawTriangles(part.outer(), part.inners(), fill);
+				DrawTriangles(part, fill);
 			}
 		}
 
-		template <class Fill, class RendererFill>
-		void DrawClosed(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const Fill& fill, const RendererFill& rendererFill)
+		template <class Fill>
+		void DrawClosed(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const Fill& fill)
 		{
-			if (SIV3D_ENGINE(Renderer2D)->tryAddSmallPolygonFrame(points, joinStyle, thickness * 0.5, thickness * 0.5, rendererFill)) return;
+			if (SIV3D_ENGINE(Renderer2D)->tryAddSmallPolygonFrame(points, joinStyle, thickness * 0.5, thickness * 0.5, fill)) return;
 			DrawFallback(points, joinStyle, thickness, fill);
 		}
 	}
 
 	void DrawClosedLineStringFallback(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const ColorF& color)
 	{
-		DrawFallback(points, joinStyle, thickness, color);
+		DrawFallback(points, joinStyle, thickness, color.toFloat4());
 	}
 
 	void DrawClosedLineStringFallback(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const PatternParameters& pattern)
@@ -414,11 +449,11 @@ namespace s3d
 
 	void DrawClosedLineString(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const ColorF& color)
 	{
-		DrawClosed(points, joinStyle, thickness, color, color.toFloat4());
+		DrawClosed(points, joinStyle, thickness, color.toFloat4());
 	}
 
 	void DrawClosedLineString(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const PatternParameters& pattern)
 	{
-		DrawClosed(points, joinStyle, thickness, pattern, pattern);
+		DrawClosed(points, joinStyle, thickness, pattern);
 	}
 }

@@ -532,6 +532,35 @@ TEST_CASE("Renderer2D.join_style_fallback_matches_reference")
 			}
 }
 
+TEST_CASE("Renderer2D.join_style_crossed_quad_two_holes")
+{
+	// The buffered stroke has two holes. Its crossing must be covered only once.
+	constexpr Quad crossed{ {80,60}, {240,220}, {80,220}, {240,60} };
+	const ColorF ink{1, 0.5};
+	const PatternParameters dots = Pattern::PolkaDot{.primary = ink, .background = ColorF{1, 0, 0, 0.5}};
+	const auto image = CaptureJoin([&]
+	{
+		Rect{0, 0, 32, 32}.draw(ink);
+		crossed.drawFrame(16, ink, JoinStyle::Miter);
+		crossed.movedBy(280, 0).drawFrame(16, dots, JoinStyle::Miter);
+	});
+	REQUIRE(image.width() >= 540);
+	REQUIRE(image.height() >= 240);
+	const int single = image[16][16].r;
+	REQUIRE(single > 0);
+	for (const int x : {160, 440})
+	{
+		CAPTURE(x);
+		CHECK(image[90][x] == Palette::Black);
+		CHECK(image[190][x] == Palette::Black);
+		for (const int y : {60, 140, 220})
+		{
+			CAPTURE(y);
+			CHECK(Abs(image[y][x].r - single) <= 1);
+		}
+	}
+}
+
 TEST_CASE("Renderer2D.join_style_round_transition")
 {
 	// Both the whole inset and a single short inset edge can terminate the mesh path.

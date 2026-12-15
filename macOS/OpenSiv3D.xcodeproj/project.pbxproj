@@ -1077,6 +1077,7 @@
 		F95122572CB8239800151291 /* PolygonDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F951224E2CB8239800151291 /* PolygonDetail.hpp */; };
 		F95122582CB8239800151291 /* SivPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F951224F2CB8239800151291 /* SivPolygon.cpp */; };
 		F95122592CB8239800151291 /* Triangulate.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F95122502CB8239800151291 /* Triangulate.cpp */; };
+		4DD1F39BDF124D218F676F22 /* EarcutIndices.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7C428B0915A847E790AA5D4F /* EarcutIndices.hpp */; };
 		F951225A2CB8239800151291 /* Triangulate.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F95122512CB8239800151291 /* Triangulate.hpp */; };
 		F95289C72B9FEA0D00222F45 /* GLFW.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F95289C42B9FEA0D00222F45 /* GLFW.hpp */; };
 		F9528A872BA018CF00222F45 /* WindowTitle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528A852BA018CE00222F45 /* WindowTitle.hpp */; };
@@ -4912,6 +4913,7 @@
 		F951224E2CB8239800151291 /* PolygonDetail.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolygonDetail.hpp; sourceTree = "<group>"; };
 		F951224F2CB8239800151291 /* SivPolygon.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivPolygon.cpp; sourceTree = "<group>"; };
 		F95122502CB8239800151291 /* Triangulate.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Triangulate.cpp; sourceTree = "<group>"; };
+		7C428B0915A847E790AA5D4F /* EarcutIndices.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = EarcutIndices.hpp; sourceTree = "<group>"; };
 		F95122512CB8239800151291 /* Triangulate.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Triangulate.hpp; sourceTree = "<group>"; };
 		F95289C42B9FEA0D00222F45 /* GLFW.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GLFW.hpp; sourceTree = "<group>"; };
 		F9528A852BA018CE00222F45 /* WindowTitle.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = WindowTitle.hpp; sourceTree = "<group>"; };
@@ -11266,6 +11268,7 @@
 				F951224C2CB8239800151291 /* GeometryCommon.hpp */,
 				F9F00A3D2CC7F5FB0097C165 /* PolygonBuffer.hpp */,
 				F951224E2CB8239800151291 /* PolygonDetail.hpp */,
+				7C428B0915A847E790AA5D4F /* EarcutIndices.hpp */,
 				F95122512CB8239800151291 /* Triangulate.hpp */,
 				6360779D59BA45A4BFE36368 /* TriangleFan.hpp */,
 			);
@@ -17676,6 +17679,7 @@
 				F98600792BCFBB53006A4C0F /* SkLoadUserConfig.h in Headers */,
 				F986FA482BCFB53B006A4C0F /* svfntfmt.h in Headers */,
 				F9D41B892C56057700290998 /* Stripe.hpp in Headers */,
+				4DD1F39BDF124D218F676F22 /* EarcutIndices.hpp in Headers */,
 				F951225A2CB8239800151291 /* Triangulate.hpp in Headers */,
 				C562574CE0654E65806F83B9 /* TriangleFan.hpp in Headers */,
 				B8B76C6166CE42CA857E876A /* ProgressBarFill.hpp in Headers */,

@@ -38,6 +38,7 @@ xcrun clang++ -std=c++23 "${flags[@]}" \
   "${repo_dir}/Siv3D/src/Siv3D/PolynomialSolver/SivPolynomialSolver.cpp" \
   "${repo_dir}/Siv3D/src/Siv3D/Polygon/SivPolygon.cpp" \
   "${repo_dir}/Siv3D/src/Siv3D/Polygon/PolygonDetail.cpp" \
+  "${repo_dir}/Siv3D/src/Siv3D/Polygon/Triangulate.cpp" \
   -Wl,-dead_strip -o "${output_dir}/join-profile"
 # Include the executable so the array is never empty under macOS Bash 3.2 with nounset.
 profile=("${output_dir}/join-profile")
