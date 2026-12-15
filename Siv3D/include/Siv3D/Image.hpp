@@ -51,12 +51,18 @@ namespace s3d
 		/// @remark メモリはこの値の倍数で確保されます。
 		static constexpr int32 DataAlignment	= 32;
 
+		/// @brief 画素データ先頭のアライメントを画素数で表した値
 		static constexpr int32 PixelAlignment	= (DataAlignment / sizeof(Color));
 
+		/// @brief 画素を格納する配列の型
 		using base_type					= Array<Color, AlignedAllocator<Color, DataAlignment>>;
+		/// @brief 画素のイテレータ
 		using iterator					= base_type::iterator;
+		/// @brief 画素の読み取り専用イテレータ
 		using const_iterator			= base_type::const_iterator;
+		/// @brief 画素の逆イテレータ
 		using reverse_iterator			= base_type::reverse_iterator;
+		/// @brief 画素の読み取り専用逆イテレータ
 		using const_reverse_iterator	= base_type::const_reverse_iterator;
 
 		////////////////////////////////////////////////////////////////
@@ -113,48 +119,120 @@ namespace s3d
 		[[nodiscard]]
 		Image(Size size, Color color);
 
+		/// @brief 各画素を生成する関数から正方形の画像を作成します。
+		/// @anchor image_generator
+		/// @param size 一辺の長さ（ピクセル）
+		/// @param generator 引数を取らずに色を返す関数
+		/// @remark `Arg::generator` と `Arg::generator0_1` では、上の行から順に各行の左から右へ、画素ごとに 1 回ずつ関数を呼びます。
+		/// 返された色はアルファ乗算せずに格納します。
+		/// @remark `Arg::generator` の画素座標は左上が (0, 0) です。`Arg::generator0_1` では画素 (x, y) の中心を
+		/// `((x + 0.5) / 幅, (y + 0.5) / 高さ)` に正規化します。例えば幅 2 の画像の U 座標は 0.25 と 0.75 です。
+		/// @remark 幅と高さは `int32` で表せる値を指定してください。幅が 1～`MaxWidth`、高さが 1～`MaxHeight` のいずれかの範囲を外れると、空の画像になり関数は呼ばれません。
+		/// @throws std::bad_alloc 画素のメモリ確保に失敗した場合
+		/// @exception ... 生成関数が送出した例外を伝播します。
 		[[nodiscard]]
 		Image(Concept::Integral auto size, Arg::generator_<FunctionRef<Color()>> generator);
 
+		/// @brief 各画素を生成する関数から正方形の画像を作成します。
+		/// @param size 一辺の長さ（ピクセル）
+		/// @param generator 画素の X, Y 座標を `int32` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"
 		[[nodiscard]]
 		Image(Concept::Integral auto size, Arg::generator_<FunctionRef<Color(int32, int32)>> generator);
 
+		/// @brief 各画素を生成する関数から正方形の画像を作成します。
+		/// @param size 一辺の長さ（ピクセル）
+		/// @param generator 画素の座標を `Point` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"
 		[[nodiscard]]
 		Image(Concept::Integral auto size, Arg::generator_<FunctionRef<Color(Point)>> generator);
 
+		/// @brief 正規化した画素中心の座標から正方形の画像を作成します。
+		/// @param size 一辺の長さ（ピクセル）
+		/// @param generator 画素中心の U, V 座標を `double` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"、premultiplyAlpha() の作例
 		[[nodiscard]]
 		Image(Concept::Integral auto size, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator);
 
+		/// @brief 正規化した画素中心の座標から正方形の画像を作成します。
+		/// @param size 一辺の長さ（ピクセル）
+		/// @param generator 画素中心の UV 座標を `Vec2` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"、premultiplyAlpha() の作例
 		[[nodiscard]]
 		Image(Concept::Integral auto size, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator);
 
+		/// @brief 各画素を生成する関数から画像を作成します。
+		/// @param width 幅（ピクセル）
+		/// @param height 高さ（ピクセル）
+		/// @param generator 引数を取らずに色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"
 		[[nodiscard]]
 		Image(Concept::Integral auto width, Concept::Integral auto height, Arg::generator_<FunctionRef<Color()>> generator);
 
+		/// @brief 各画素を生成する関数から画像を作成します。
+		/// @param width 幅（ピクセル）
+		/// @param height 高さ（ピクセル）
+		/// @param generator 画素の X, Y 座標を `int32` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"
 		[[nodiscard]]
 		Image(Concept::Integral auto width, Concept::Integral auto height, Arg::generator_<FunctionRef<Color(int32, int32)>> generator);
 
+		/// @brief 各画素を生成する関数から画像を作成します。
+		/// @param width 幅（ピクセル）
+		/// @param height 高さ（ピクセル）
+		/// @param generator 画素の座標を `Point` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"
 		[[nodiscard]]
 		Image(Concept::Integral auto width, Concept::Integral auto height, Arg::generator_<FunctionRef<Color(Point)>> generator);
 
+		/// @brief 正規化した画素中心の座標から画像を作成します。
+		/// @param width 幅（ピクセル）
+		/// @param height 高さ（ピクセル）
+		/// @param generator 画素中心の U, V 座標を `double` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"、premultiplyAlpha() の作例
 		[[nodiscard]]
 		Image(Concept::Integral auto width, Concept::Integral auto height, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator);
 
+		/// @brief 正規化した画素中心の座標から画像を作成します。
+		/// @param width 幅（ピクセル）
+		/// @param height 高さ（ピクセル）
+		/// @param generator 画素中心の UV 座標を `Vec2` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"、premultiplyAlpha() の作例
 		[[nodiscard]]
 		Image(Concept::Integral auto width, Concept::Integral auto height, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator);
 
+		/// @brief 各画素を生成する関数から画像を作成します。
+		/// @param size 幅と高さ（ピクセル）
+		/// @param generator 引数を取らずに色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"
 		[[nodiscard]]
 		Image(Size size, Arg::generator_<FunctionRef<Color()>> generator);
 
+		/// @brief 各画素を生成する関数から画像を作成します。
+		/// @param size 幅と高さ（ピクセル）
+		/// @param generator 画素の X, Y 座標を `int32` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"
 		[[nodiscard]]
 		Image(Size size, Arg::generator_<FunctionRef<Color(int32, int32)>> generator);
 
+		/// @brief 各画素を生成する関数から画像を作成します。
+		/// @param size 幅と高さ（ピクセル）
+		/// @param generator 画素の座標を `Point` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"
 		[[nodiscard]]
 		Image(Size size, Arg::generator_<FunctionRef<Color(Point)>> generator);
 
+		/// @brief 正規化した画素中心の座標から画像を作成します。
+		/// @param size 幅と高さ（ピクセル）
+		/// @param generator 画素中心の U, V 座標を `double` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"、premultiplyAlpha() の作例
 		[[nodiscard]]
 		Image(Size size, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator);
 
+		/// @brief 正規化した画素中心の座標から画像を作成します。
+		/// @param size 幅と高さ（ピクセル）
+		/// @param generator 画素中心の UV 座標を `Vec2` で受け取り、色を返す関数
+		/// @see @ref image_generator "画素の生成順序と座標"、premultiplyAlpha() の作例
 		[[nodiscard]]
 		Image(Size size, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator);
 
@@ -172,6 +250,11 @@ namespace s3d
 		[[nodiscard]]
 		explicit Image(std::unique_ptr<IReader> reader, PremultiplyAlpha premultiplyAlpha = PremultiplyAlpha::Yes, ImageFormat format = ImageFormat::Unspecified);
 
+		/// @brief リーダーから画像を読み込みます。デコードに失敗した場合は空の画像になります。
+		/// @tparam Reader `IReader` を継承したリーダーの型
+		/// @param reader ムーブして使用するリーダー
+		/// @param premultiplyAlpha 読み込んだ画素にアルファ乗算を適用するか
+		/// @param format 画像のフォーマット。`ImageFormat::Unspecified` で自動判別
 		template <ReaderObject Reader>
 		[[nodiscard]]
 		explicit Image(Reader&& reader, PremultiplyAlpha premultiplyAlpha = PremultiplyAlpha::Yes, ImageFormat format = ImageFormat::Unspecified);
@@ -190,9 +273,17 @@ namespace s3d
 		[[nodiscard]]
 		Image(Color rgb, FilePathView alpha, PremultiplyAlpha premultiplyAlpha = PremultiplyAlpha::Yes);
 
+		/// @brief 絵文字から正方形の画像を作成します。生成に失敗した場合は空の画像になります。
+		/// @param emoji 絵文字
+		/// @param size 一辺の長さ（1～16384 ピクセル）
+		/// @see Emoji::CreateImage()
 		[[nodiscard]]
 		explicit Image(const Emoji& emoji, int32 size = Emoji::DefaultSize);
 
+		/// @brief アイコンから画像を作成します。生成に失敗した場合は空の画像になります。
+		/// @param icon アイコン
+		/// @param size 描画に使うフォントサイズ。画像の幅と高さは字形によって決まります。
+		/// @see Icon::CreateImage()
 		[[nodiscard]]
 		Image(const Icon& icon, int32 size);
 
@@ -232,6 +323,9 @@ namespace s3d
 		/// @throws std::bad_alloc メモリ確保に失敗した場合。代入先の画像は変更されません。
 		Image& operator =(const Image& other);
 
+		/// @brief 画像をムーブ代入します。
+		/// @param other ムーブ元の画像。自分自身への代入を除き、代入後は空になります。
+		/// @return *this
 		Image& operator =(Image&& other) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -325,6 +419,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 画像の幅を高さで割った値を返します。
+		/// @tparam Float 戻り値の浮動小数点型
+		/// @return 幅と高さの比。空の画像の場合は 0
 		template <Concept::FloatingPoint Float = double>
 		[[nodiscard]]
 		Float horizontalAspectRatio() const noexcept;
@@ -562,9 +659,16 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief `image[y][x]` の添字が画像の範囲内かを調べます。
+		/// @param y 行のインデックス
+		/// @param x 列のインデックス
+		/// @return `y` が [0, height())、`x` が [0, width()) の範囲にある場合は `true`
 		[[nodiscard]]
 		bool indexInBounds(int64 y, int64 x) const noexcept;
 
+		/// @brief 指定した画素が画像の範囲内かを調べます。
+		/// @param pos 左上を (0, 0) とする画素の座標
+		/// @return `indexInBounds(pos.y, pos.x)` と同じ結果
 		[[nodiscard]]
 		bool indexInBounds(Point pos) const noexcept;
 
@@ -877,6 +981,34 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 全画素の RGB にアルファ値を乗算します。アルファ値は変更しません。
+		/// @param useSIMD 利用可能な場合に SIMD による高速化を許可するか
+		/// @remark RGB の各成分に `A / 255.0` を掛けて最も近い整数に丸めます。例えば (255, 128, 0, 128) は (128, 64, 0, 128) になります。
+		/// @remark `Texture{ image }` は画素をそのまま使います。半透明の色をアルファ未乗算で作成した場合は、標準の 2D 描画用にテクスチャを作る前に 1 回だけ呼びます。
+		/// 画像ファイルから既定の設定で読み込んだ画像は乗算済みです。
+		/// @remark 画素の生成時に Color::premultiplied() の戻り値を格納すれば、後から画像全体を走査する処理を省けます。
+		/// @par 画素の中心座標から、縁に向かって透明になる光を作る例
+		/// @code
+		/// # include <Siv3D.hpp>
+		///
+		/// void Main()
+		/// {
+		/// 	Image image{ 256, Arg::generator0_1 = [](Vec2 uv)
+		/// 	{
+		/// 		const double a = Max(0.0, 1.0 - 4.0 * (uv - Vec2{ 0.5, 0.5 }).lengthSq());
+		/// 		return ColorF{ 1.0, a * a }.toColor();
+		/// 	} };
+		/// 	image.premultiplyAlpha();
+		/// 	const Texture light{ image };
+		///
+		/// 	while (System::Update())
+		/// 	{
+		/// 		light.drawAt(340, 300, Palette::Skyblue);
+		/// 		light.drawAt(460, 300, Palette::Orange);
+		/// 	}
+		/// }
+		/// @endcode
+		/// @see unpremultiplyAlpha()
 		void premultiplyAlpha(bool useSIMD = true);
 
 		////////////////////////////////////////////////////////////////
@@ -885,6 +1017,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 全画素のアルファ乗算を解除します。アルファ値は変更しません。
+		/// @param useSIMD 利用可能な場合に SIMD による高速化を許可するか
+		/// @remark `A > 0` では RGB の各成分を約 `255.0 / A` 倍し、上限を 255 とします。`A == 0` では RGB をすべて 0 にします。
+		/// 乗算時に丸めや完全な透明化で失われた色は復元できません。
+		/// @see premultiplyAlpha()
 		void unpremultiplyAlpha(bool useSIMD = true);
 
 		////////////////////////////////////////////////////////////////
@@ -893,6 +1030,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 全画素の R と B を入れ替え、BGRA 順に格納されたデータを RGBA 順に変換します。
+		/// @param useSIMD 利用可能な場合に SIMD による高速化を許可するか
 		void bgraToRGBA(bool useSIMD = true);
 
 		////////////////////////////////////////////////////////////////
@@ -950,6 +1089,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 2 つの画像の画素データとサイズを交換します。
+		/// @param lhs 交換する画像
+		/// @param rhs 交換するもう一方の画像
 		friend void swap(Image& lhs, Image& rhs) noexcept
 		{
 			lhs.swap(rhs);

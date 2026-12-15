@@ -25,13 +25,32 @@ namespace s3d
 
 	/// @brief 現在値と速度を保持しながら、変化する目標に追従します。
 	/// @tparam Type `Math::SmoothDamp` で補間する型
-	/// @remark 例えば `SmoothVec2 cursor{ 400, 300 };` を作り、毎フレーム
-	/// `cursor.setTarget(Cursor::PosF()).update(200ms);` でカーソルを追いかけます。
+	/// @remark `setTarget()` で目標を変更し、`update()` を呼ぶたびに現在値と速度が更新されます。
+	/// 現在値や目標値の参照だけでは追従は進みません。
+	/// @par カーソルを追う円と目標位置を描く例
+	/// @code
+	/// # include <Siv3D.hpp>
+	///
+	/// void Main()
+	/// {
+	/// 	SmoothVec2 cursor{ 400, 300 };
+	///
+	/// 	while (System::Update())
+	/// 	{
+	/// 		const Vec2 goal = Cursor::PosF().clamped(Scene::Rect().stretched(-40));
+	/// 		cursor.setTarget(goal).update(200ms);
+	/// 		Line{ *cursor, cursor.target() }.draw(2, ColorF{ 0.5 });
+	/// 		Circle{ cursor.target(), 28 }.drawFrame(2);
+	/// 		Circle{ *cursor, 20 }.draw(Palette::Skyblue);
+	/// 	}
+	/// }
+	/// @endcode
 	template <class Type>
 	struct Smooth
 	{
 	public:
 
+		/// @brief 現在値、目標値、速度の型
 		using value_type = Type;
 
 		////////////////////////////////////////////////////////////////
@@ -40,12 +59,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 現在値と目標値を `Type{}` で初期化し、速度を 0 にします。
 		[[nodiscard]]
 		Smooth() = default;
 
+		/// @brief 指定した値から静止した状態で始めます。
+		/// @param value 現在値と目標値の初期値
 		[[nodiscard]]
 		constexpr Smooth(const value_type& value) noexcept;
 
+		/// @brief 引数から現在値を作り、目標値を同じ値、速度を 0 にします。
+		/// @param args `Type` のコンストラクタに渡す引数。例えば `SmoothVec2{ 400, 300 }` の初期位置は (400, 300) です。
 		template <class... Args>
 			requires std::is_constructible_v<Type, Args...>
 		[[nodiscard]]
@@ -153,6 +177,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 現在値を参照します。`value()` と同じです。
+		/// @return 現在値への読み取り専用の参照
 		[[nodiscard]]
 		constexpr const value_type& operator *() const noexcept;
 
@@ -162,6 +188,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 現在値を返します。
+		/// @return 現在値への読み取り専用の参照
+		/// @remark 更新前の値を残すには `const auto before = smooth.value();` のようにコピーします。
 		[[nodiscard]]
 		constexpr const value_type& value() const noexcept;
 
@@ -171,6 +200,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 追従先の値を返します。
+		/// @return 目標値への読み取り専用の参照
 		[[nodiscard]]
 		constexpr const value_type& target() const noexcept;
 
@@ -180,6 +211,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 現在の速度を返します。
+		/// @return 速度への読み取り専用の参照
 		[[nodiscard]]
 		constexpr const value_type& velocity() const noexcept;
 
@@ -189,6 +222,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief `cursor->x` のように現在値のメンバにアクセスします。
+		/// @return 現在値への読み取り専用のポインタ
 		[[nodiscard]]
 		constexpr const value_type* operator ->() const noexcept;
 
@@ -204,15 +239,25 @@ namespace s3d
 		value_type m_velocity = MakeZeroVelocity();
 	};
 
+	/// @brief `float` の値を目標に追従させる `Smooth`
 	using SmoothFloat	= Smooth<float>;
+	/// @brief `double` の値を目標に追従させる `Smooth`
 	using SmoothDouble	= Smooth<double>;
+	/// @brief `Float2` の値を目標に追従させる `Smooth`
 	using SmoothFloat2	= Smooth<Float2>;
+	/// @brief `Float3` の値を目標に追従させる `Smooth`
 	using SmoothFloat3	= Smooth<Float3>;
+	/// @brief `Float4` の値を目標に追従させる `Smooth`
 	using SmoothFloat4	= Smooth<Float4>;
+	/// @brief `Vec2` の値を目標に追従させる `Smooth`
 	using SmoothVec2	= Smooth<Vec2>;
+	/// @brief `Vec3` の値を目標に追従させる `Smooth`
 	using SmoothVec3	= Smooth<Vec3>;
+	/// @brief `Vec4` の値を目標に追従させる `Smooth`
 	using SmoothVec4	= Smooth<Vec4>;
+	/// @brief `ColorF` の値を目標に追従させる `Smooth`
 	using SmoothColorF	= Smooth<ColorF>;
+	/// @brief `HSV` の値を目標に追従させる `Smooth`
 	using SmoothHSV		= Smooth<HSV>;
 }
 

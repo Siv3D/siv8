@@ -76,6 +76,10 @@
 - **設定と実際の画素形式**。`CreateR8G8B8A8_Unorm_SRGB()` の既定設定や `Grid<Color>` に `TextureDesc::MipmapSRGB` を指定した場合に `isSRGB()` と `format().isSRGB()` が食い違う。BCn を含めて `getDesc()` が返す設定と実際の形式の関係を整理し、Metal と D3D11 で検証する。
 - **空のテクスチャ**。`mipSize(0)` は `{ 0, 0 }` を返す一方、`size()` や `mipLevels()` は代替画像の情報を返す。読み込み失敗時の描画とサイズ照会でどこまで代替画像を使うか決める。
 
+## `Siv3D/include/Siv3D/Theme.hpp` / SimpleGUI
+
+- [既定テーマ](Siv3D/src/Siv3D/GUI/CGUI.cpp)の `Warm`・`Ocean`・`Forest`・`Sunset`・`Lavender` は `Light` と同じ配色で、`Compact`・`Large` も標準と同じ寸法になっている。プリセットの提供範囲を決め、ボタン、チェックボックス、プログレスバーの表示と判定領域を確認する。
+
 ## `Siv3D/include/Siv3D/Emoji.hpp`
 
 - [絵文字の描画](Siv3D/src/Siv3D/Emoji/CEmoji.cpp)で、範囲外のサイズにより画像が空になった場合や `SkCanvas::MakeRasterDirectN32()` が失敗した場合に、無効なキャンバスを参照する可能性がある。`Emoji::CreateImage()`、シルエット、`Texture{ emoji, size }` での失敗時の扱いを決め、サイズの境界を検証する。
@@ -101,6 +105,8 @@
 
 ## `Siv3D/include/Siv3D/Image.hpp`
 
+- [Image のアルファ乗算解除](Siv3D/src/Siv3D/Image/SivImage_SIMD.cpp)と [Color::unpremultiplied()](Siv3D/include/Siv3D/detail/Color.ipp) で丸め結果が異なる。例として R=7、A=14 のとき前者は 127、後者は 128 になる。全成分値とアルファ値の組で一致させるか、SIMD を含む処理費用も考慮して決める。
+- [整数の寸法を受け取るコンストラクタ](Siv3D/include/Siv3D/detail/Image.ipp)で `Size` への変換が範囲検査に先行し、`(uint64{ 1 } << 32) + 1` を一辺に渡すと 1×1 の画像になる。変換前に範囲外の寸法を除外するか検討し、生成関数の呼び出し有無も確認する。
 - [メンバ関数の拡張案](docs/image/proposals/member-functions-and-views.md)を基に、v0.6 の復元と v0.8 の追加を段階的に進める。初期候補は grayscale → mosaic → Gaussian。[view と矩形 copy / fill の共通基盤](docs/image/README.md)へ接続し、各機能で全体画像・ROI・結果画像版を揃える。
 - 複数画素を混ぜる処理と非線形の色調補正の追加前に、既存の `IsAlphaPremultiplied` を用いた straight / premultiplied alpha の指定と既定値を決める。近傍 filter では ROI の外側を読む範囲、border、出力の重複、作業領域の再利用を決める。旧 paint / stamp の合成規則は ImagePixel の Source Over と区別して採否を判断する。
 - 既存の SIMD 処理の aligned 前提を ROI に持ち込まず、scalar / SSE / AVX2 / NEON と自動 vectorize を比較する。拡縮は既存の stb_image_resize2 経路を優先して評価する。
