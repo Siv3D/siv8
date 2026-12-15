@@ -24,7 +24,7 @@
 
 ## `Siv3D/include/Siv3D/DrawableText.hpp`
 
-- [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、縦書きのアンカー指定による計測と描画のずれ、末尾空行の高さが Bitmap と MSDF で異なる問題、省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
+- [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、末尾空行の高さが Bitmap と MSDF で異なる問題と省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
 
 ## `Siv3D/include/Siv3D/Anchor.hpp`
 
@@ -73,8 +73,7 @@
 
 ## `Siv3D/include/Siv3D/TextureFormat.hpp`
 
-- [画素形式の対応表](Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)で BC1・BC3・BC7 の sRGB 形式でも `isSRGB()` が `false` になる。通常形式と sRGB 形式の各組で判定を検証する。`Texture::getDesc()` との整合性とは別に、`TextureFormat` 単体で再現する。
-- 同じ表で `R8G8_Unorm` の名前が `RG8_Unorm` になっている。`R16_Float` の OpenGL 形式と `R16G16_Unorm` の OpenGL・WebGPU 形式も、チャンネル数と正規化の有無が一致するか確認する。
+- [画素形式の対応表](Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)で `R8G8_Unorm` の名前が `RG8_Unorm` になっている。`R16_Float` の OpenGL 形式と `R16G16_Unorm` の OpenGL・WebGPU 形式も、チャンネル数と正規化の有無が一致するか確認する。
 
 ## `Siv3D/include/Siv3D/Theme.hpp` / SimpleGUI
 
@@ -188,8 +187,6 @@
 
 ## Renderer2D / レンダーステート
 
-- [ScopedRenderStates2D](Siv3D/src/Siv3D/ScopedRenderStates2D/SivScopedRenderStates2D.cpp) に同じステージ・スロットを 2 回指定すると、破棄後に 1 回目の設定が残る。重複を許すかを決め、元の状態への復元と入れ子を検証する。
-- 同クラスで範囲外のスロットを指定すると、`Error` の送出前に適用したブレンドや配列の先行要素が残る。構築に失敗しても変更前の状態を保てるようにし、単独指定と組み合わせ指定で確認する。
 - Apple Clang ではビットフィールドを含む `std::bit_cast` を定数評価できず、`SamplerState`・`BlendState`・`DepthStencilState` の `operator ==` を `static_assert` で使えない。実行時のビット比較を保ったまま定数評価に対応する必要があるか検討する。
 - [D3D11 のサンプラー](Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/SamplerState/D3D11SamplerState.cpp)は `ComparisonFunc` を設定するが、比較用フィルタを選択していない。`SamplerState::compareFunction` を使う比較サンプリングが意図どおり動くか実機で確認する。
 

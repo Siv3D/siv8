@@ -95,6 +95,7 @@
     <ClCompile Include="..\Test\Test_TextureFormat.cpp" />
     <ClCompile Include="..\Test\Test_RenderTextureOps.cpp" />
     <ClCompile Include="..\Test\Test_GlowLayer2D.cpp" />
+    <ClCompile Include="..\Test\Test_ScopedRenderStates2D.cpp" />
     <ClCompile Include="..\Test\Test_ScopedRenderTarget2D.cpp" />
     <ClCompile Include="..\Test\Test_MetalResourceLifetime.cpp" />
     <ClCompile Include="..\Test\Test_MetalShader.cpp" />
@@ -183,6 +184,7 @@
     <ClCompile Include="..\Test\Test_CircleTrimmedArc.cpp" />
     <ClCompile Include="..\Test\Test_PathArrow.cpp" />
     <ClCompile Include="..\Test\Test_DoubleHeadedArrow.cpp" />
+    <ClCompile Include="..\Test\Test_Shape2D.cpp" />
     <ClCompile Include="..\Test\Test_CircularShapes.cpp" />
     <ClCompile Include="..\Test\Test_DashedPath.cpp" />
     <ClCompile Include="..\Test\Test_StyledArc.cpp" />
@@ -289,6 +291,7 @@
     <ClCompile Include="..\Test\Test_Transformer2D.cpp" />
     <ClCompile Include="..\Test\Test_Pattern.cpp" />
     <ClCompile Include="..\Test\Test_MSDFFont.cpp" />
+    <ClCompile Include="..\Test\Test_DrawableText.cpp" />
     <ClCompile Include="..\Test\Test_FontGlyph.cpp" />
     <ClCompile Include="..\Test\Test_D3D11Device.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>

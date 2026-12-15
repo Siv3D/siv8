@@ -18,6 +18,7 @@
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/Geometry2D/BoundingRect.hpp>
 # include <Siv3D/Polygon/PolygonBuffer.hpp>
+# include <Siv3D/Polygon/TriangleFan.hpp>
 # include <Siv3D/Mesh2D.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -674,14 +675,14 @@ namespace s3d
 		//	- Ryoga.exe
 		//-----------------------------------------------
 
-		if (r <= 0.0)
+		// 8 方向の対称性を使うため、頂点数を 8 の倍数に切り上げる。
+		const uint64 vertexCount = ((uint64{ quality } + 7) / 8 * 8);
+		if ((r <= 0.0) || (vertexCount == 0) || (detail::MaxPolygonVertexCount < vertexCount))
 		{
 			return{};
 		}
 
-		// 8 の倍数
-		const uint32 n = (quality + 7) / 8 * 8;
-
+		const uint32 n = static_cast<uint32>(vertexCount);
 		Array<Float2> vertices(n);
 		Float2* pPos = vertices.data();
 
@@ -729,18 +730,7 @@ namespace s3d
 			point.moveBy(centerF);
 		}
 
-		Array<TriangleIndex> indices(n - 2);
-		TriangleIndex* pIndex = indices.data();
-
-		for (Vertex2D::IndexType i = 0; i < n - 2; ++i)
-		{
-			pIndex->i0 = 0;
-			pIndex->i1 = (i + 1);
-			pIndex->i2 = (i + 2);
-			++pIndex;
-		}
-
-		return{ std::move(vertices), std::move(indices), boundingRect };
+		return{ std::move(vertices), detail::MakeTriangleFan(n), boundingRect };
 	}
 
 	////////////////////////////////////////////////////////////////

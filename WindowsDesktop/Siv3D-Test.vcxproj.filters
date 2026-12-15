@@ -220,6 +220,9 @@
     <ClCompile Include="..\Test\Test_GlowLayer2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_ScopedRenderStates2D.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_ScopedRenderTarget2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -487,6 +490,9 @@
     <ClCompile Include="..\Test\Test_MSDFFont.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_DrawableText.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_FontGlyph.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -731,6 +737,9 @@
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_DoubleHeadedArrow.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Shape2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_CircularShapes.cpp">

@@ -325,8 +325,8 @@ namespace s3d
 		/// @brief 正方形と円の中間の形状 (Squircle) を作成します。
 		/// @param r 円の半径
 		/// @param center 中心座標
-		/// @param quality 品質
-		/// @return 作成した形状
+		/// @param quality 輪郭の頂点数。8 の倍数に切り上げます。
+		/// @return 作成した形状。`r` が 0 以下、または `quality` が 1～65,528 の範囲外の場合は空の形状
 		[[nodiscard]]
 		static Shape2D Squircle(double r, const Vec2& center, uint32 quality);
 

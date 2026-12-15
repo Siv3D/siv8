@@ -2,14 +2,14 @@
 
 [DrawableText](../../Siv3D/include/Siv3D/DrawableText.hpp) の検証では、指定した基準点、返ってきた配置領域、実際に色が付いたピクセルを分けて調べる。輪郭や影、グリフごとの変形で、描画が配置領域の外に出ることがある。
 
+縦書きでは、先頭列の上端と全列の配置領域の左上が異なる。[アンカー指定の処理](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)では、原点で計測した配置領域の左上を使って描画起点を求める。これにより、列数や行間によって変わる先頭列の位置を反映できる。[配置と描画の回帰テスト](../../Test/Test_DrawableText.cpp)を参照。
+
 ## 再現した配置の差
 
 描画ループ内で次の入力を使い、`method` を `FontMethod::Bitmap` と `FontMethod::MSDF` に切り替える。サイズとスタイルは省略する。
 
 ```cpp
 const Font font{ method, 40, Typeface::Regular };
-const Vec2 p{ 400, 300 };
-const auto v = font(ReadingDirection::TopToBottom, U"文字");
 const RectF box{ 10, 10, 550, 360 }, narrow{ 40, 40, 125, 60 }, low{ 10, 10, 450, 1 };
 const auto lf = font(U"Ag\n");
 const auto text = font(U"Too long to fit");
@@ -19,13 +19,10 @@ const auto text = font(U"Too long to fit");
 
 | 比較する値 | Bitmap | MSDF |
 |---|---|---|
-| 縦書きの `v.region(Anchor::Center, p).x` と `v.draw(Anchor::Center, p).x` | 372 と 344 | 372 と 344 |
-| 対照となる `v.regionAt(p).x` と `v.drawAt(p).x` | いずれも 372 | いずれも 372 |
 | 末尾改行を含む `lf.region().h`、`lf.fits(box).region.h`、`lf.draw(box).region.h` | 112、112、112 | 112、56、56 |
 | 幅 125 の `text.fits(narrow).region.w` と `text.draw(narrow).region.w` | いずれも 126.22 | いずれも 128.22 |
 | 省略記号だけの幅 `font(U"...").region().w` | 30.62 | 32.62 |
 
-- **縦書き**では [アンカー指定の処理](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で、列の原点と配置領域の左上を区別する。単列と複数列で行間を変え、左上・中央・右下を比較する。
 - **末尾改行**の例はどちらも `fits == true`。空文字列、改行のみ、複数の末尾改行も調べる。折り返しを生じない十分大きな領域と、ちょうど最後の空行だけが入らない高さで比較する。
 - **省略**の例はどちらも `fits == false`。幅の判定に使った位置と、実際に最初のピリオドを描いた位置を照合する。省略記号だけでも収まらない幅は別に扱う。
 

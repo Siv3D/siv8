@@ -115,6 +115,7 @@
 		F797200852004707ABAC76F9 /* Test_TextureFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */; };
 		9866E15B8ACCAAB46715EE65 /* Test_RenderTextureOps.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */; };
 		8762279CB5EB4836AD53DB00 /* Test_GlowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */; };
+		232047603BF909E869474375 /* Test_ScopedRenderStates2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */; };
 		4CC7DDCAC64C4DA08CCD53D0 /* Test_ScopedRenderTarget2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */; };
 		A8E49238CD5345518467DED4 /* Test_MetalResourceLifetime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F86493DA86254E76B0674624 /* Test_MetalResourceLifetime.cpp */; };
 		AC39F10246D748B290BDF001 /* Weave.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AC39F10246D748B290BDF002 /* Weave.hpp */; };
@@ -122,6 +123,7 @@
 		B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */; };
 		B4A8FD182A415BDCA508BBDA /* Test_Mesh3DUV.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D5B0EAB9AC15900C4E381717 /* Test_Mesh3DUV.cpp */; };
 		B9E12327D2D6400894431833 /* SivSimdFloat4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E1920A054F3542BCA1B99FC2 /* SivSimdFloat4.cpp */; };
+		75ABFFAA8FF72060F953EEFF /* Test_DrawableText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */; };
 		BDED970258CDCB36956064F8 /* Test_FontGlyph.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */; };
 		BE294983A7514B508DCCB001 /* Truchet.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BE294983A7514B508DCCB002 /* Truchet.hpp */; };
 		5F45F449939C4DA0AEF8A7B3 /* DashedGrid.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */; };
@@ -185,6 +187,7 @@
 		FCF9FE3F49B04A15A346A5A5 /* Test_CircleTrimmedArc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B7EB632CA302408885D1EC66 /* Test_CircleTrimmedArc.cpp */; };
 		0B4FAB28DF5B421EBCCEA926 /* Test_PathArrow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2D8627FCD89F433EBB900EEE /* Test_PathArrow.cpp */; };
 		9D6B29FD8EC740BAA28DDC39 /* Test_DoubleHeadedArrow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D55EE7AE635D44E3932DAD81 /* Test_DoubleHeadedArrow.cpp */; };
+		4DBA459E11A7B7C97458EE27 /* Test_Shape2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3ABE0C5D7B9B3DBA53151B92 /* Test_Shape2D.cpp */; };
 		A165C3DCB3254566B0D028A1 /* Test_CircularShapes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B59B15BF1394B3292756AFE /* Test_CircularShapes.cpp */; };
 		7A6D94865623402291D9E55C /* Test_DashedPath.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A17F8B12C9FA4203ABBDB0CC /* Test_DashedPath.cpp */; };
 		FCA34CDA67434D258DFA2A19 /* Test_StyledArc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4321FE790107439BA1403845 /* Test_StyledArc.cpp */; };
@@ -3815,6 +3818,7 @@
 		95413AA563CD4FBF8C9BC466 /* Test_Vertex2DBuilderRoundRect.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Vertex2DBuilderRoundRect.cpp; sourceTree = "<group>"; };
 		3C4288704F68406EAED3ADB5 /* Test_RectRoundedDrawing.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RectRoundedDrawing.cpp; sourceTree = "<group>"; };
 		8BE50450B29441AD8541278D /* Test_RoundRectBalloon.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RoundRectBalloon.cpp; sourceTree = "<group>"; };
+		B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_DrawableText.cpp; sourceTree = "<group>"; };
 		49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_FontGlyph.cpp; sourceTree = "<group>"; };
 		4D604008E420486985B6EF7F /* Test_GLFW.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_GLFW.cpp; sourceTree = "<group>"; };
 		58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_ScreenCoordinates.cpp; sourceTree = "<group>"; };
@@ -3889,6 +3893,7 @@
 		08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureFormat.cpp; sourceTree = "<group>"; };
 		36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RenderTextureOps.cpp; sourceTree = "<group>"; };
 		751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_GlowLayer2D.cpp; sourceTree = "<group>"; };
+		B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedRenderStates2D.cpp; sourceTree = "<group>"; };
 		7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedRenderTarget2D.cpp; sourceTree = "<group>"; };
 		AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MetalShader.cpp; sourceTree = "<group>"; };
 		AC39F10246D748B290BDF002 /* Weave.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Weave.hpp; sourceTree = "<group>"; };
@@ -3955,6 +3960,7 @@
 		B7EB632CA302408885D1EC66 /* Test_CircleTrimmedArc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_CircleTrimmedArc.cpp; sourceTree = "<group>"; };
 		2D8627FCD89F433EBB900EEE /* Test_PathArrow.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_PathArrow.cpp; sourceTree = "<group>"; };
 		D55EE7AE635D44E3932DAD81 /* Test_DoubleHeadedArrow.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_DoubleHeadedArrow.cpp; sourceTree = "<group>"; };
+		3ABE0C5D7B9B3DBA53151B92 /* Test_Shape2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Shape2D.cpp; sourceTree = "<group>"; };
 		3B59B15BF1394B3292756AFE /* Test_CircularShapes.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_CircularShapes.cpp; sourceTree = "<group>"; };
 		A17F8B12C9FA4203ABBDB0CC /* Test_DashedPath.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_DashedPath.cpp; sourceTree = "<group>"; };
 		4321FE790107439BA1403845 /* Test_StyledArc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_StyledArc.cpp; sourceTree = "<group>"; };
@@ -7991,6 +7997,7 @@
 				08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */,
 				36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */,
 				751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */,
+				B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */,
 				7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */,
 				F86493DA86254E76B0674624 /* Test_MetalResourceLifetime.cpp */,
 				AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */,
@@ -8046,6 +8053,7 @@
 				B7EB632CA302408885D1EC66 /* Test_CircleTrimmedArc.cpp */,
 				2D8627FCD89F433EBB900EEE /* Test_PathArrow.cpp */,
 				D55EE7AE635D44E3932DAD81 /* Test_DoubleHeadedArrow.cpp */,
+				3ABE0C5D7B9B3DBA53151B92 /* Test_Shape2D.cpp */,
 				3B59B15BF1394B3292756AFE /* Test_CircularShapes.cpp */,
 				A17F8B12C9FA4203ABBDB0CC /* Test_DashedPath.cpp */,
 				4321FE790107439BA1403845 /* Test_StyledArc.cpp */,
@@ -8125,6 +8133,7 @@
 				AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */,
 				1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */,
 				70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */,
+				B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */,
 				49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */,
 				D311D311D311D31100000002 /* Test_D3D11Device.cpp */,
 				D311D311D311D31100000004 /* Test_D3D11SwapChain.cpp */,
@@ -18408,6 +18417,7 @@
 				B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */,
 				7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */,
 				274DAAE4D4F84549B306E8E5 /* Test_MSDFFont.cpp in Sources */,
+				75ABFFAA8FF72060F953EEFF /* Test_DrawableText.cpp in Sources */,
 				BDED970258CDCB36956064F8 /* Test_FontGlyph.cpp in Sources */,
 				D311D311D311D31100000001 /* Test_D3D11Device.cpp in Sources */,
 				D311D311D311D31100000003 /* Test_D3D11SwapChain.cpp in Sources */,
@@ -18568,6 +18578,7 @@
 				FCF9FE3F49B04A15A346A5A5 /* Test_CircleTrimmedArc.cpp in Sources */,
 				0B4FAB28DF5B421EBCCEA926 /* Test_PathArrow.cpp in Sources */,
 				9D6B29FD8EC740BAA28DDC39 /* Test_DoubleHeadedArrow.cpp in Sources */,
+				4DBA459E11A7B7C97458EE27 /* Test_Shape2D.cpp in Sources */,
 				A165C3DCB3254566B0D028A1 /* Test_CircularShapes.cpp in Sources */,
 				7A6D94865623402291D9E55C /* Test_DashedPath.cpp in Sources */,
 				FCA34CDA67434D258DFA2A19 /* Test_StyledArc.cpp in Sources */,
@@ -18610,6 +18621,7 @@
 				F797200852004707ABAC76F9 /* Test_TextureFormat.cpp in Sources */,
 				9866E15B8ACCAAB46715EE65 /* Test_RenderTextureOps.cpp in Sources */,
 				8762279CB5EB4836AD53DB00 /* Test_GlowLayer2D.cpp in Sources */,
+				232047603BF909E869474375 /* Test_ScopedRenderStates2D.cpp in Sources */,
 				4CC7DDCAC64C4DA08CCD53D0 /* Test_ScopedRenderTarget2D.cpp in Sources */,
 				A8E49238CD5345518467DED4 /* Test_MetalResourceLifetime.cpp in Sources */,
 				422B87D666EA4B6F831E31FF /* Test_MetalShader.cpp in Sources */,

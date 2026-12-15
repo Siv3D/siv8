@@ -14,6 +14,31 @@
 
 namespace s3d
 {
+	namespace
+	{
+		using SamplerStateInfo = ScopedRenderStates2D::SamplerStateInfo;
+
+		// どのステートも変更する前に、元の設定を取得しながら全スロットを検証する。
+		[[nodiscard]]
+		static SamplerStateInfo GetCurrentSamplerState(const SamplerStateInfo& info)
+		{
+			return{ info.shaderStage, info.slot, Graphics2D::GetSamplerState(info.shaderStage, info.slot) };
+		}
+
+		static void ApplySamplerState(const SamplerStateInfo& info)
+		{
+			Graphics2D::Internal::SetSamplerState(info.shaderStage, info.slot, info.state);
+		}
+
+		static void ApplySamplerStates(const Array<SamplerStateInfo>& infos)
+		{
+			for (const auto& info : infos)
+			{
+				ApplySamplerState(info);
+			}
+		}
+	}
+
 	ScopedRenderStates2D::ScopedRenderStates2D(const BlendState& blendState)
 		: m_oldBlendState{ Graphics2D::GetBlendState() }
 	{
@@ -33,20 +58,15 @@ namespace s3d
 	}
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const SamplerStateInfo& samplerStateInfo)
+		: m_oldSamplerStateInfos{ GetCurrentSamplerState(samplerStateInfo) }
 	{
-		const SamplerStateInfo old{ samplerStateInfo.shaderStage, samplerStateInfo.slot, Graphics2D::GetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot) };
-		m_oldSamplerStateInfos.push_back(old);
-		Graphics2D::Internal::SetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot, samplerStateInfo.state);
+		ApplySamplerState(samplerStateInfo);
 	}
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const Array<SamplerStateInfo>& samplerStateInfos)
+		: m_oldSamplerStateInfos{ samplerStateInfos.map(GetCurrentSamplerState) }
 	{
-		for (const auto& samplerStateInfo : samplerStateInfos)
-		{
-			const SamplerStateInfo old{ samplerStateInfo.shaderStage, samplerStateInfo.slot, Graphics2D::GetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot) };
-			m_oldSamplerStateInfos.push_back(old);
-			Graphics2D::Internal::SetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot, samplerStateInfo.state);
-		}
+		ApplySamplerStates(samplerStateInfos);
 	}
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const BlendState& blendState, const RasterizerState& rasterizerState)
@@ -67,25 +87,18 @@ namespace s3d
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const BlendState& blendState, const SamplerStateInfo& samplerStateInfo)
 		: m_oldBlendState{ Graphics2D::GetBlendState() }
+		, m_oldSamplerStateInfos{ GetCurrentSamplerState(samplerStateInfo) }
 	{
 		Graphics2D::Internal::SetBlendState(blendState);
-
-		const SamplerStateInfo old{ samplerStateInfo.shaderStage, samplerStateInfo.slot, Graphics2D::GetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot) };
-		m_oldSamplerStateInfos.push_back(old);
-		Graphics2D::Internal::SetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot, samplerStateInfo.state);
+		ApplySamplerState(samplerStateInfo);
 	}
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const BlendState& blendState, const Array<SamplerStateInfo>& samplerStateInfos)
 		: m_oldBlendState{ Graphics2D::GetBlendState() }
+		, m_oldSamplerStateInfos{ samplerStateInfos.map(GetCurrentSamplerState) }
 	{
 		Graphics2D::Internal::SetBlendState(blendState);
-
-		for (const auto& samplerStateInfo : samplerStateInfos)
-		{
-			const SamplerStateInfo old{ samplerStateInfo.shaderStage, samplerStateInfo.slot, Graphics2D::GetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot) };
-			m_oldSamplerStateInfos.push_back(old);
-			Graphics2D::Internal::SetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot, samplerStateInfo.state);
-		}
+		ApplySamplerStates(samplerStateInfos);
 	}
 
 
@@ -102,25 +115,18 @@ namespace s3d
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const RasterizerState& rasterizerState, const SamplerStateInfo& samplerStateInfo)
 		: m_oldRasterizerState{ Graphics2D::GetRasterizerState() }
+		, m_oldSamplerStateInfos{ GetCurrentSamplerState(samplerStateInfo) }
 	{
 		Graphics2D::Internal::SetRasterizerState(rasterizerState);
-
-		const SamplerStateInfo old{ samplerStateInfo.shaderStage, samplerStateInfo.slot, Graphics2D::GetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot) };
-		m_oldSamplerStateInfos.push_back(old);
-		Graphics2D::Internal::SetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot, samplerStateInfo.state);
+		ApplySamplerState(samplerStateInfo);
 	}
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const RasterizerState& rasterizerState, const Array<SamplerStateInfo>& samplerStateInfos)
 		: m_oldRasterizerState{ Graphics2D::GetRasterizerState() }
+		, m_oldSamplerStateInfos{ samplerStateInfos.map(GetCurrentSamplerState) }
 	{
 		Graphics2D::Internal::SetRasterizerState(rasterizerState);
-
-		for (const auto& samplerStateInfo : samplerStateInfos)
-		{
-			const SamplerStateInfo old{ samplerStateInfo.shaderStage, samplerStateInfo.slot, Graphics2D::GetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot) };
-			m_oldSamplerStateInfos.push_back(old);
-			Graphics2D::Internal::SetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot, samplerStateInfo.state);
-		}
+		ApplySamplerStates(samplerStateInfos);
 	}
 
 
@@ -158,28 +164,21 @@ namespace s3d
 	ScopedRenderStates2D::ScopedRenderStates2D(const BlendState& blendState, const RasterizerState& rasterizerState, const SamplerStateInfo& samplerStateInfo)
 		: m_oldBlendState{ Graphics2D::GetBlendState() }
 		, m_oldRasterizerState{ Graphics2D::GetRasterizerState() }
+		, m_oldSamplerStateInfos{ GetCurrentSamplerState(samplerStateInfo) }
 	{
 		Graphics2D::Internal::SetBlendState(blendState);
 		Graphics2D::Internal::SetRasterizerState(rasterizerState);
-
-		const SamplerStateInfo old{ samplerStateInfo.shaderStage, samplerStateInfo.slot, Graphics2D::GetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot) };
-		m_oldSamplerStateInfos.push_back(old);
-		Graphics2D::Internal::SetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot, samplerStateInfo.state);
+		ApplySamplerState(samplerStateInfo);
 	}
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const BlendState& blendState, const RasterizerState& rasterizerState, const Array<SamplerStateInfo>& samplerStateInfos)
 		: m_oldBlendState{ Graphics2D::GetBlendState() }
 		, m_oldRasterizerState{ Graphics2D::GetRasterizerState() }
+		, m_oldSamplerStateInfos{ samplerStateInfos.map(GetCurrentSamplerState) }
 	{
 		Graphics2D::Internal::SetBlendState(blendState);
 		Graphics2D::Internal::SetRasterizerState(rasterizerState);
-
-		for (const auto& samplerStateInfo : samplerStateInfos)
-		{
-			const SamplerStateInfo old{ samplerStateInfo.shaderStage, samplerStateInfo.slot, Graphics2D::GetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot) };
-			m_oldSamplerStateInfos.push_back(old);
-			Graphics2D::Internal::SetSamplerState(samplerStateInfo.shaderStage, samplerStateInfo.slot, samplerStateInfo.state);
-		}
+		ApplySamplerStates(samplerStateInfos);
 	}
 
 	ScopedRenderStates2D::ScopedRenderStates2D(const BlendState& blendState, const SamplerState& samplerState, const RasterizerState& rasterizerState)
@@ -250,10 +249,7 @@ namespace s3d
 			Graphics2D::Internal::SetRasterizerState(*m_oldRasterizerState);
 		}
 
-		for (const auto& oldSamplerStateInfo : m_oldSamplerStateInfos)
-		{
-			Graphics2D::Internal::SetSamplerState(oldSamplerStateInfo.shaderStage, oldSamplerStateInfo.slot, oldSamplerStateInfo.state);;
-		}
+		ApplySamplerStates(m_oldSamplerStateInfos);
 	}
 
 	void ScopedRenderStates2D::clear() noexcept

@@ -34,6 +34,11 @@ TEST_CASE("TextureFormat.properties_and_packed_layout")
 	{
 		const TextureFormat format{ static_cast<TexturePixelFormat>(i) };
 		CAPTURE(i);
+		const bool expectedSRGB = ((format.value() == TextureFormat::R8G8B8A8_Unorm_SRGB)
+			|| (format.value() == TextureFormat::BC1_RGBA_Unorm_SRGB)
+			|| (format.value() == TextureFormat::BC3_RGBA_Unorm_SRGB)
+			|| (format.value() == TextureFormat::BC7_RGBA_Unorm_SRGB));
+		CHECK(format.isSRGB() == expectedSRGB);
 		CHECK(format.isFloat32() == ((i == 8) || (i == 12) || (i == 13)));
 		for (const uint32 width : { 0u, 1u, 3u, 4u, 5u, 7u, 16u, 16384u })
 		{

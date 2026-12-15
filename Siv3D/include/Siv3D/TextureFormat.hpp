@@ -157,7 +157,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief sRGB 形式かを調べます。
-		/// @return `R8G8B8A8_Unorm_SRGB` だけで `true`。BCn の sRGB 形式では `false` を返すため、判別には列挙値を比較してください。
+		/// @return `R8G8B8A8_Unorm_SRGB` または BC1、BC3、BC7 の sRGB 形式の場合は `true`、それ以外の場合は `false`
 		[[nodiscard]]
 		bool isSRGB() const noexcept;
 

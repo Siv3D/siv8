@@ -53,7 +53,8 @@ namespace s3d
 	/// @remark `color` は文字色です。カラーグリフにはアルファ値だけを適用します。
 	/// `color` の代わりに `ITextEffect` を渡すと、グリフごとに描画を制御できます。
 	/// @remark 縦書きでは先頭列の上端から下に進み、改行すると左の列に移ります。
-	/// 先頭列の上端を指定するにはアンカーを省略し、全体を中央に配置するには `regionAt()` / `drawAt()` を使ってください。
+	/// `region()` / `draw()` では、アンカーを省略すると先頭列の上端を、指定すると全列を含む配置領域のアンカーを指定座標に合わせます。
+	/// `Anchor::Center` を指定すると `regionAt()` / `drawAt()` と同じく全体を中央に配置できます。
 	///
 	/// @par 同じ文字列で基準点を比較する
 	/// オレンジの点が指定座標、水色の枠が戻り値の `RectF` です。
@@ -405,7 +406,7 @@ namespace s3d
 		RectF draw(Anchor anchor, double x, double y, const ColorF& color = Palette::White) const;
 
 		/// @brief `anchor` の位置を `pos` に合わせて描画します。
-		/// @param anchor 横書きの配置領域で基準にする点
+		/// @param anchor 配置領域で基準にする点
 		/// @param pos 基準点を合わせる座標
 		/// @param color 文字色
 		/// @return @ref drawable_text_layout "テキストの配置領域"
