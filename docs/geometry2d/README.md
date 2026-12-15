@@ -25,8 +25,8 @@ Public contracts live in the headers, including
   [Infinity Rally](../../Test/Manual/Trail.md) for interactive checks.
 - [Drawing extension proposals](proposals/drawing-extensions.md) covers unadopted
   style, arrow, shape-generation, variable-width stroke, and compound-path designs.
-- [Reducing Boost.Geometry dependencies](proposals/boost-geometry.md) proposes
-  independent optimizations and criteria for replacing general polygon operations.
+- [Boost.Geometry dependencies](proposals/boost-geometry.md) identifies the
+  remaining uses and when to revisit the long-term alternatives.
 
 ## Discrete Fréchet distance
 

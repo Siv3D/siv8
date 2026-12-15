@@ -1,15 +1,24 @@
-# Boost.Geometry への依存を減らす実装計画
+# Boost.Geometry への依存と削減の長期検討案
 
 未採用の長期案。v0.8 系での全面撤去は目標にせず、実際の用途で負荷や保守コストが問題になった場合に再検討する。
 公開 API のシグネチャは維持する。対象は Boost.Geometry に限り、他の Boost モジュールは残す。
 
-## 現在の実装と評価方針
+## 依存が残る処理と再検討の判断材料
 
-[閉じた折れ線の処理](../README.md#closed-linestring-buffers)、[離散 Fréchet 距離](../README.md#discrete-fréchet-distance)、
-[離散 Hausdorff 距離](../README.md#discrete-hausdorff-distance)、
-[進捗バー](../rounded-drawing.md#progress-bar-fills)、[三角形分割の型分離](../README.md#polygon-triangulation)、
-[出力輪郭の直接検証](../README.md#validation-of-generated-polygons)は各ガイドを参照。
-変換を減らす効果は、入出力のコピー、計算中の作業領域、返却する図形の構築に分けて測る。
+- [多角形の検証・修復](../../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)と
+  [集合演算](../../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_Misc.cpp)では、入出力のコピー、演算中の作業領域、
+  [Polygon の構築](../../../Siv3D/src/Siv3D/Polygon/PolygonDetail.cpp)を分けて測る。
+  [出力輪郭の直接検証](../README.md#validation-of-generated-polygons)のように、確保が減っても処理時間の差が小さい場合がある。
+- [折れ線](../README.md#closed-linestring-buffers)と[多角形](../../../Siv3D/src/Siv3D/Polygon/PolygonBuffer.cpp)の
+  バッファ生成では、直接処理できる形状が実際の呼び出しに占める割合を確認する。
+  [Triangle・Quad の枠描画](../../renderer2d/gpu-joins.md#direct-meshes)には既に直接生成する経路がある。
+  [専用ベンチ](../../development/renderer2d-join-benchmark.md)で測った経路間の時間差は、
+  現在も汎用処理に入る呼び出しに限って見積もりに使う。
+
+実行時とビルド時の依存は分けて確認する。[進捗バー](../rounded-drawing.md#progress-bar-fills)や
+[離散 Fréchet 距離](../README.md#discrete-fréchet-distance)・[離散 Hausdorff 距離](../README.md#discrete-hausdorff-distance)
+の計算は Boost.Geometry を呼ばないが、離散距離と同じ翻訳単位の集合演算は引き続き依存する。
+[三角形分割](../README.md#polygon-triangulation)のように処理を移す場合は、移動先を含めてコンパイル時間を比較する。
 
 ## 再検討する候補
 
@@ -32,7 +41,7 @@
 
 一般化する場合は、交点と辺の分割、境界の再接続と穴の帰属、集合演算、修復と汎用バッファの順に検証する。
 検証の失敗理由、同面積の場合の `CorrectOne`、`append` 失敗時の状態、字形の穴、JSON 復元、Loft、物理形状にも回帰試験を広げる。
-最後にエンジン、[専用ベンチ](../../../tools/benchmarks/renderer2d-join-profile/profile.cpp)、両 OS のプロジェクト、
+全面撤去する場合はエンジン、[専用ベンチ](../../../tools/benchmarks/renderer2d-join-profile/profile.cpp)、両 OS のプロジェクト、
 実ビルドの依存記録から Boost.Geometry と拡張への参照が消えたことを確認する。
 
 ## 各変更の検証
