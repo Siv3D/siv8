@@ -158,7 +158,6 @@
 
 ## Renderer2D / Triangle・Quad の JoinStyle
 
-- **Windows / D3D11 の再検証（A2）**。Release x64 で `Renderer2D.join_style*` を実行し、[手動ギャラリー](Test/Manual/Renderer2DJoinStyle.md) 3 行目の凹 Quad を中央幅 1 と内側 3 / 外側 9 で確認する。全 3 種の JoinStyle、半透明の単色と水玉、1 倍と 4 倍で、頂点順を反転しても穴が残り、枠の欠落や重ね塗りがないことを確認する。
 - 実アプリの描画負荷で CPU コマンド投入と GPU 実行を個別に計測する。形状生成のマイクロベンチマーク倍率を FPS や GPU の速度向上率として扱わない。
 
 ## Renderer2D / 組み込みシェーダ最適化
