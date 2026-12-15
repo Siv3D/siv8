@@ -48,8 +48,10 @@ namespace s3d
 
 		PrintBuffer::~PrintBuffer()
 		{
-			// デストラクタで Print に書き出す
-			Print.writeln(formatData->string);
+			if (formatData)
+			{
+				Print.writeln(formatData->string);
+			}
 		}
 
 		////////////////////////////////////////////////////////////////

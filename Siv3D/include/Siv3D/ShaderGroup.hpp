@@ -55,7 +55,6 @@ namespace s3d
 
 		/// @brief 対象プラットフォームの設定から頂点シェーダを作成します。
 		/// @pre 対象プラットフォームの設定があること
-		/// @remark MSL::FromSource() には頂点シェーダのエントリーポイントを明示してください。
 		/// @return 作成した頂点シェーダ。作成に失敗した場合は空の VertexShader
 		[[nodiscard]]
 		operator VertexShader() const;

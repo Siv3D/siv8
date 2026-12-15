@@ -28,7 +28,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief MSL (Metal Shading Language) ファイル
+	/// @brief MSL (Metal Shading Language) シェーダの作成情報
+	/// @remark `FromSource()` でエントリーポイントを省略するか空文字列を指定すると、頂点シェーダには `VS`、ピクセルシェーダには `PS` を使います。
 	class MSL
 	{
 	public:

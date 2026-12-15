@@ -22,10 +22,6 @@
 
 - [フレーム計測](Siv3D/src/Siv3D/Profiler/CProfiler.cpp)で最初の `userUpdateTimeUs` は開始時刻が未記録のため、ループ開始前の処理時間を含む。自動集計では `frameIndex == 0` を除外し、初回の計測値の扱いを決める。
 
-## `Siv3D/include/Siv3D/PCG64.hpp`
-
-- [シード列用コンストラクタ](Siv3D/include/Siv3D/detail/PCG64.ipp)が `DefaultRNG{ 12345 }` と、非 `const` の `DefaultRNG rng` からの `DefaultRNG copy{ rng };` でも選ばれる。Apple Clang では前者は縮小変換、後者は `generate` がないためコンパイルに失敗する。整数シード・コピーとシード列を区別する制約を検討し、整数リテラルと `uint64` の乱数列、コピー元の状態維持、シード列と保存状態からの構築を確認する。
-
 ## `Siv3D/include/Siv3D/DrawableText.hpp`
 
 - [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、縦書きのアンカー指定による計測と描画のずれ、末尾空行の高さが Bitmap と MSDF で異なる問題、省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
@@ -33,10 +29,6 @@
 ## `Siv3D/include/Siv3D/Anchor.hpp`
 
 - `Anchor::Name` を 9 個の定数以外の値で構築すると、[文字列化](Siv3D/src/Siv3D/Anchor/SivAnchor.cpp)で名前の配列を範囲外参照する場合がある。定数の使い勝手を保ったまま不正な値の構築を防げるか検討し、9 通りの名前と位置の往復を検証する。
-
-## `Siv3D/include/Siv3D/PrintBuffer.hpp`
-
-- [ムーブ元の破棄](Siv3D/src/Siv3D/PrintBuffer/SivPrintBuffer.cpp)で空の `formatData` を逆参照し得る。明示的なムーブと [`Print << value`](Siv3D/include/Siv3D/detail/Print.ipp) の戻り値のコピー省略が行われない場合に、ムーブ先だけが 1 回出力することを確認する。
 
 ## Physics2D
 
@@ -91,10 +83,6 @@
 ## `Siv3D/include/Siv3D/Theme.hpp` / SimpleGUI
 
 - [既定テーマ](Siv3D/src/Siv3D/GUI/CGUI.cpp)の `Warm`・`Ocean`・`Forest`・`Sunset`・`Lavender` は `Light` と同じ配色で、`Compact`・`Large` も標準と同じ寸法になっている。プリセットの提供範囲を決め、ボタン、チェックボックス、プログレスバーの表示と判定領域を確認する。
-
-## `Siv3D/include/Siv3D/Emoji.hpp`
-
-- [絵文字の描画](Siv3D/src/Siv3D/Emoji/CEmoji.cpp)で、範囲外のサイズにより画像が空になった場合や `SkCanvas::MakeRasterDirectN32()` が失敗した場合に、無効なキャンバスを参照する可能性がある。`Emoji::CreateImage()`、シルエット、`Texture{ emoji, size }` での失敗時の扱いを決め、サイズの境界を検証する。
 
 ## RenderTexture / DepthTexture
 
@@ -201,10 +189,6 @@
 | Windows / D3D11 | 全 6 設定 × API / Alt+Enter 往復・混在の目視網羅。特に Fixed / SceneSize と PixelArt の異種 DPI 移動、最大化・最小化復元。真上・真下の独立配置、全画面中の複数回モニター移動後の復帰 |
 | macOS / Metal | 異種 DPI 移動、最大化・最小化復元、全画面。実キーの Control+Command+F、メニューと緑ボタンの実クリック（緑ボタンは最大化） |
 | 両方 | OS 倍率変更、横長・縦長・シーンより小さいウィンドウへの連続リサイズ、右ドラッグ中の解像度方針切り替え |
-
-## `Siv3D/include/Siv3D/MSL.hpp` / ShaderGroup
-
-- [MSL::FromSource() からの頂点シェーダ作成](Siv3D/src/Siv3D/MSL/SivMSL.cpp)で、エントリーポイントを省略すると `PS` を選ぶ。`VS` のみ定義したソースでは作成に失敗する。HLSL と既定名を揃え、[ShaderGroup のテスト](Test/Test_ShaderGroup.cpp)で頂点・ピクセルそれぞれの明示指定と省略を確認する。
 
 ## Renderer2D / レンダーステート
 

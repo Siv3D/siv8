@@ -46,6 +46,7 @@
     <ClCompile Include="..\Test\Test_Compression.cpp" />
     <ClCompile Include="..\Test\Test_Concepts.cpp" />
     <ClCompile Include="..\Test\Test_CSV.cpp" />
+    <ClCompile Include="..\Test\Test_Emoji.cpp" />
     <ClCompile Include="..\Test\Test_EnumFormatter.cpp" />
     <ClCompile Include="..\Test\Test_FileSystem.cpp" />
     <ClCompile Include="..\Test\Test_SimpleProgressBar.cpp" />
@@ -190,6 +191,7 @@
     <ClInclude Include="..\Test\BezierTessellationStudy.hpp" />
     <ClInclude Include="..\Test\BezierTessellationLegacy.hpp" />
     <ClCompile Include="..\Test\Test_PolynomialSolver.cpp" />
+    <ClCompile Include="..\Test\Test_PrintBuffer.cpp" />
     <ClCompile Include="..\Test\Test_PRNG.cpp" />
     <ClCompile Include="..\Test\Test_ScopeExit.cpp" />
     <ClCompile Include="..\Test\Test_UniqueResource.cpp" />

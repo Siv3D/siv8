@@ -58,11 +58,20 @@ namespace s3d
 			const SkGlyphID glyphID = static_cast<SkGlyphID>(glyphIndex);
 
 			Image image{ size, Color{ 0, 0, 0, 0 } };
+			if (not image)
 			{
+				return{};
+			}
+
+			{
+				auto canvas = SkCanvas::MakeRasterDirectN32(size, size, (uint32*)image.data(), static_cast<int32>(image.bytesPerRow()));
+				if (not canvas)
+				{
+					return{};
+				}
+
 				constexpr float ScalingFactor = (436.90667f / 512);
 				font.setSize(ScalingFactor * size);
-
-				auto canvas = SkCanvas::MakeRasterDirectN32(size, size, (uint32*)image.data(), static_cast<int32>(image.bytesPerRow()));
 
 				SkFontMetrics metrics;
 				font.getMetrics(&metrics);

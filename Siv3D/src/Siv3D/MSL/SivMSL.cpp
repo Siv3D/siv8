@@ -50,7 +50,7 @@ namespace s3d
 	{
 		if (not m_source.empty())
 		{
-			return VertexShader::MSL(m_source, (m_entryPoint ? m_entryPoint : U"PS"));
+			return VertexShader::MSL(m_source, (m_entryPoint ? m_entryPoint : U"VS"));
 		}
 
 		if (m_path)

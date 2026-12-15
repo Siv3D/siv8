@@ -148,6 +148,9 @@
     <ClCompile Include="..\Test\Test_Platform.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_PrintBuffer.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_PRNG.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -692,6 +695,9 @@
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_CSV.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Emoji.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_EnumFormatter.cpp">

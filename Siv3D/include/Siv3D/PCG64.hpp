@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <concepts>
+# include <type_traits>
 # include "HardwareRNG.hpp"
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4244)
 # include <ThirdParty/pcg/pcg_random.hpp>
@@ -27,7 +29,7 @@ namespace s3d
 
 		/// @brief 64 ビットの符号なし整数を生成する疑似乱数エンジンです。
 		/// @remark 同じシードで初期化し、同じ順序で乱数を生成すると、同じ乱数列が得られます。
-		/// 例えば `DefaultRNG rng{ uint64{ 12345 } };` をループの前に作り、`Random(1, 6, rng)` のように繰り返し使います。
+		/// 例えば `DefaultRNG rng{ 12345 };` をループの前に作り、`Random(1, 6, rng)` のように繰り返し使います。
 		class PCG64
 		{
 		public:
@@ -49,13 +51,15 @@ namespace s3d
 			PCG64() noexcept;
 
 			/// @brief 整数のシード値で初期化します。
-			/// @param seed シード値。整数リテラルは `uint64{ 12345 }` のように型を明示します。
+			/// @param seed シード値
 			[[nodiscard]]
 			explicit PCG64(uint64 seed) noexcept;
 
 			/// @brief シード列が生成する値で初期化します。
 			/// @param seedSequence `std::seed_seq` など、`generate()` で初期化用の値を生成できるシード列
 			template <class SeedSequence>
+				requires (not std::same_as<std::remove_cvref_t<SeedSequence>, PCG64>
+					&& not (std::integral<std::remove_cvref_t<SeedSequence>> && (sizeof(SeedSequence) <= sizeof(uint64))))
 			[[nodiscard]]
 			explicit PCG64(SeedSequence&& seedSequence) noexcept;
 
