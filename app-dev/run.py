@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from fractions import Fraction
 import hashlib
 import json
 import math
@@ -28,8 +29,8 @@ MAC = check.ROOT / "macOS"
 PROJECT = MAC / "OpenSiv3D.xcodeproj"
 APP_NAME = "Siv3D-Sample"
 MIN_OS = "14.6"
-# Older runners left engine.ready empty and their archives lack the registration hook.
-ENGINE_CACHE_VERSION = b"1\n"
+# Version 2 adds recording plans and the video writer registration hook.
+ENGINE_CACHE_VERSION = b"2\n"
 MAX_FRAMES = 2**31 - 1
 
 
@@ -39,7 +40,20 @@ class BuildError(Exception):
         self.diagnostics = diagnostics
 
 
-def frame_plan(frames, fixed_fps, capture):
+def recording_frames(duration, fps):
+    if re.fullmatch("[0-9]+f", duration):
+        count = int(duration[:-1])
+    elif re.fullmatch(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)s", duration):
+        # Round the exact decimal up once. A float can turn 0.55 * 100 into 55.00000000000001.
+        count = math.ceil(Fraction(duration[:-1]) * fps)
+    else:
+        raise ValueError("--record expects seconds or whole frames, e.g. 1.5s or 90f")
+    if not 1 <= count <= MAX_FRAMES:
+        raise ValueError(f"--record must span between 1 and {MAX_FRAMES} frames")
+    return count
+
+
+def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, start_frame=None):
     """Normalize the runner's finite execution options before building anything."""
     def integer(option, text, minimum=1, maximum=MAX_FRAMES):
         if re.fullmatch("[0-9]+", text):
@@ -48,20 +62,31 @@ def frame_plan(frames, fixed_fps, capture):
                 return value
         raise ValueError(f"{option} expects integers from {minimum} to {maximum}")
 
-    if frames is None and capture is None:
+    if record is None and (record_format is not None or start_frame is not None):
+        raise ValueError("--format and --start-frame require --record")
+    if frames is None and capture is None and record is None:
         if fixed_fps is not None:
-            raise ValueError("--fixed-fps requires --frames or --capture")
+            raise ValueError("--fixed-fps requires --frames, --capture or --record")
         return None
     indices = []
     if capture is not None:
         indices = sorted({integer("--capture", item.strip(), 0, MAX_FRAMES - 1)
                           for item in capture.split(",")})
-    count = integer("--frames", frames) if frames is not None else indices[-1] + 1
-    if indices and indices[-1] >= count:
-        raise ValueError("Each --capture index must be less than --frames")
-    plan = {"version": 1, "frames": count, "capture": indices}
+    required = indices[-1] + 1 if indices else 0
+    plan = {"version": 1, "capture": indices}
     if fixed_fps is not None:
         plan["fixedFPS"] = integer("--fixed-fps", fixed_fps)
+    if record is not None:
+        start = integer("--start-frame", start_frame, 0, MAX_FRAMES - 1) if start_frame is not None else 0
+        count = recording_frames(record, plan.setdefault("fixedFPS", 60))
+        if start + count > MAX_FRAMES:
+            raise ValueError(f"--start-frame plus --record exceeds {MAX_FRAMES} frames")
+        plan["version"] = 2
+        plan["record"] = {"format": record_format or "mp4", "start": start, "count": count}
+        required = max(required, start + count)
+    plan["frames"] = integer("--frames", frames) if frames is not None else required
+    if plan["frames"] < required:
+        raise ValueError(f"--frames must be at least {required} to cover all requested frames")
     return plan
 
 
@@ -193,6 +218,16 @@ namespace { const bool enabled = (s3d::Internal::EnableAppAutomation(), true); }
     return obj
 
 
+def compile_video_writer(work, log):
+    source = Path(__file__).resolve().with_name("record_macos.mm")
+    obj = work / "record_macos.o"
+    build_step(log, "MP4 writer", [
+        "xcrun", "--sdk", "macosx", "clang++", "-std=c++2b", "-fobjc-arc", "-O2",
+        f"-mmacosx-version-min={MIN_OS}", "-I", check.ROOT / "Siv3D/src",
+        "-I", check.INCLUDE, "-I", check.INCLUDE / "ThirdParty", "-c", source, "-o", obj])
+    return obj
+
+
 def prepare_bundle(output, log):
     contents = output / f"{APP_NAME}.app" / "Contents"
     resources = contents / "Resources"
@@ -221,7 +256,7 @@ def check_engine_cache(ready, products, libraries):
         raise BuildError("No compatible engine build. Run once without --reuse-engine.")
 
 
-def build(program, output, use_pch, reuse_engine, automation):
+def build(program, output, use_pch, reuse_engine, plan):
     import fcntl
 
     checkout = hashlib.sha256(os.fsencode(check.ROOT)).hexdigest()[:16]
@@ -236,12 +271,17 @@ def build(program, output, use_pch, reuse_engine, automation):
         work = Path(scratch)
         # Reject invalid caller code before starting a potentially cold engine build.
         objects = [compile_program(program, work, log, use_pch)]
-        if automation:
+        if plan is not None:
             objects.append(compile_automation(work, log))
         try:
             libraries, shaders = project_inputs(products)
         except (StopIteration, KeyError) as error:
             raise BuildError(f"Cannot read the Siv3D-Test link and Metal inputs from {PROJECT}") from error
+        if plan and plan.get("record", {}).get("format") == "mp4":
+            objects.append(compile_video_writer(work, log))
+            for framework in ("AVFoundation", "CoreMedia", "CoreVideo", "Foundation"):
+                if framework not in libraries:
+                    libraries.extend(["-framework", framework])
         binary, resources = prepare_bundle(work, log)
         build_step(log, "Metal", ["xcrun", "--sdk", "macosx", "metal",
                                   f"-mmacosx-version-min={MIN_OS}", *shaders,
@@ -308,6 +348,47 @@ def launch(binary, output, arguments, timeout):
     return status if status >= 0 else 128 - status
 
 
+def image_size(metadata, label):
+    size = (metadata.get("width"), metadata.get("height"))
+    if any(type(n) is not int or n <= 0 for n in size):
+        raise ValueError(f"Invalid dimensions for {label}")
+    return size
+
+
+def verify_png(path, size):
+    # Check the signature, IHDR dimensions and end marker without decoding every image.
+    with path.open("rb") as stream:
+        header = stream.read(24)
+        if (len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"
+                or struct.unpack(">II", header[16:]) != size):
+            raise ValueError(f"Invalid PNG or unexpected dimensions for {path.name}")
+        stream.seek(-12, os.SEEK_END)
+        if stream.read(12) != b"\0\0\0\0IEND\xaeB\x60\x82":
+            raise ValueError(f"Incomplete PNG for {path.name}")
+
+
+def verify_recording(directory, plan, recording):
+    if not isinstance(recording, dict):
+        raise ValueError("Missing recording in result.json")
+    for key, value in (plan["record"] | {"fps": plan["fixedFPS"]}).items():
+        if type(recording.get(key)) is not type(value) or recording[key] != value:
+            raise ValueError(f"Recording {key} does not match the plan")
+    size = image_size(recording, "recording")
+    start = recording["start"]
+    indices = range(start, start + recording["count"])
+    if recording["format"] == "mp4":
+        if recording.get("file") != "recording.mp4":
+            raise ValueError("Expected recording.mp4 in result.json")
+        with (directory / "recording.mp4").open("rb") as stream:
+            header = stream.read(12)
+            if len(header) != 12 or header[4:8] != b"ftyp":
+                raise ValueError("Invalid MP4 header in recording.mp4")
+    else:
+        for index in indices:
+            verify_png(directory / f"frame-{index:06d}.png", size)
+    return indices, size
+
+
 def verify_result(directory, plan):
     record = directory / "result.json"
     if not record.is_file():
@@ -322,6 +403,8 @@ def verify_result(directory, plan):
     captures = result.get("captures")
     if not isinstance(captures, list) or len(captures) != len(plan["capture"]):
         raise ValueError("Capture list in result.json does not match the plan")
+    if "record" in plan:
+        recorded, recording_size = verify_recording(directory, plan, result.get("record"))
     for index, capture in zip(plan["capture"], captures):
         name = f"frame-{index:06d}.png"
         if (not isinstance(capture, dict) or type(capture.get("frame")) is not int
@@ -331,18 +414,13 @@ def verify_result(directory, plan):
             value = capture.get(key)
             if type(value) not in (int, float) or not 0 <= value <= sys.float_info.max:
                 raise ValueError(f"Invalid {key} for frame {index}")
-        size = (capture.get("width"), capture.get("height"))
-        if any(type(n) is not int or n <= 0 for n in size):
-            raise ValueError(f"Invalid dimensions for frame {index}")
-        # Check the PNG signature, IHDR dimensions and end marker without decoding every image.
-        with (directory / name).open("rb") as stream:
-            header = stream.read(24)
-            if (len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"
-                    or struct.unpack(">II", header[16:]) != size):
-                raise ValueError(f"Invalid PNG or unexpected dimensions for {name}")
-            stream.seek(-12, os.SEEK_END)
-            if stream.read(12) != b"\0\0\0\0IEND\xaeB\x60\x82":
-                raise ValueError(f"Incomplete PNG for {name}")
+        size = image_size(capture, name)
+        if "record" in plan and index in recorded:
+            if size != recording_size:
+                raise ValueError(f"Dimensions for {name} differ from the recording")
+            if plan["record"]["format"] == "png":
+                continue  # Already checked as part of the sequence.
+        verify_png(directory / name, size)
 
 
 def launch_with_plan(binary, output, arguments, timeout, plan):
@@ -357,6 +435,8 @@ def launch_with_plan(binary, output, arguments, timeout, plan):
         finally:
             # Normally consumed before Main(). Also clean up after a failed or interrupted launch.
             config.unlink(missing_ok=True)
+            if status in (124, 130) and plan.get("record", {}).get("format") == "mp4":
+                (directory / "recording.tmp.mp4").unlink(missing_ok=True)
         if status:
             return status
         verify_result(directory, plan)
@@ -364,6 +444,10 @@ def launch_with_plan(binary, output, arguments, timeout, plan):
         print(f"Frame run failed: {error}. See {output / 'run.log'}", file=sys.stderr)
         return status or 1
     print(f"Completed {plan['frames']} frames. Result: {directory / 'result.json'}")
+    if "record" in plan:
+        recording = plan["record"]
+        path = directory / "recording.mp4" if recording["format"] == "mp4" else directory
+        print(f"Recorded {recording['count']} frames at {plan['fixedFPS']} fps: {path}")
     return 0
 
 
@@ -375,13 +459,19 @@ def main():
     parser.add_argument("--output", type=Path, help="new or empty output directory (default: unique temp)")
     parser.add_argument("--build-only", action="store_true", help="create the app without launching")
     parser.add_argument("--timeout", type=float, help="runtime limit in seconds, excluding the build")
-    parser.add_argument("--frames", metavar="N", help="exit after N completed frames (N >= 1)")
+    parser.add_argument("--frames", metavar="N", help="exit after N total completed frames (N >= 1)")
     parser.add_argument("--capture", metavar="I,J,...",
                         help="save zero-based frames as PNGs in siv8-capture/. "
-                             "Without --frames, exit after the last requested frame")
+                             "Without --frames, exit after the last capture or recorded frame")
+    parser.add_argument("--record", metavar="DURATION",
+                        help="record seconds (e.g. 1.5s, rounded up to whole frames) or frames (e.g. 90f)")
+    parser.add_argument("--format", choices=("mp4", "png"), dest="record_format",
+                        help="save --record as recording.mp4 (default) or a sequence of PNGs")
+    parser.add_argument("--start-frame", metavar="S",
+                        help="start --record at zero-based frame S, running all preceding frames (default: 0)")
     parser.add_argument("--fixed-fps", metavar="F",
                         help="advance app time by 1/F seconds per frame after frame 0 "
-                             "(positive integer, requires --frames or --capture)")
+                             "(positive integer, default 60 for --record)")
     parser.add_argument("--no-pch", action="store_true", help="compile without a precompiled header")
     parser.add_argument("--reuse-engine", action="store_true",
                         help="reuse a previous engine build without checking for engine changes")
@@ -394,13 +484,14 @@ def main():
     if args.timeout is not None and not (math.isfinite(args.timeout) and args.timeout > 0):
         parser.error("--timeout must be a positive, finite number")
     try:
-        plan = frame_plan(args.frames, args.fixed_fps, args.capture)
+        plan = frame_plan(args.frames, args.fixed_fps, args.capture, record=args.record,
+                          record_format=args.record_format, start_frame=args.start_frame)
         if args.build_only and (args.timeout is not None or forwarded or plan is not None):
-            parser.error("App arguments, --timeout, --frames, --capture and --fixed-fps require a launch.")
+            parser.error("App arguments, --timeout and frame options require a launch.")
         program = select_program(args.source, args.program)
         output = output_directory(args.output)
         print(f"Source: {program.label}\nOutput: {output}", flush=True)
-        binary = build(program, output, not args.no_pch, args.reuse_engine, automation=plan is not None)
+        binary = build(program, output, not args.no_pch, args.reuse_engine, plan)
         if args.build_only:
             return 0
         if plan is not None:

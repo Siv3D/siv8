@@ -901,7 +901,19 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 画像を既定の圧縮レベルで PNG 形式にエンコードします。
+		/// @param filter フィルタの候補
+		/// @return PNG データ。失敗した場合は空の Blob
+		[[nodiscard]]
 		Blob encodePNG(PNGFilter filter = PNGFilter::Default) const;
+
+		/// @brief 画像を PNG 形式にエンコードします。
+		/// @param filter フィルタの候補
+		/// @param compressionLevel 圧縮レベル（0 ～ 9）
+		/// @return PNG データ。圧縮レベルが範囲外の場合やエンコードに失敗した場合は空の Blob
+		/// @see PNGEncoder
+		[[nodiscard]]
+		Blob encodePNG(PNGFilter filter, int32 compressionLevel) const;
 
 		////////////////////////////////////////////////////////////////
 		//

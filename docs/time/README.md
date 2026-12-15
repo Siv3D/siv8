@@ -16,7 +16,7 @@
 
 - [SceneTime の検証](../../Test/Test_SceneTime.cpp)と[初回の描画](../../Test/Test_SceneBackground.cpp)は、シーン更新と描画確定の境界を扱う。
 - [Stopwatch と Timer の時間源と移行](clocks.md)に、フレーム内での時刻の扱いと丸めの境界をまとめた。
-- [外部からの撮影と自動終了](frame-capture.md)では、アプリとツールが同じコマを取得するときの描画確定と終了の順序を扱う。
+- [外部からの撮影と自動終了](frame-capture.md)では、アプリとツールが同じコマを取得するときの描画確定と終了の順序、[連続収録](frame-capture.md#連続収録)の時刻と計測値を扱う。
 
 ## 経過時間から進捗とフェードを求める
 

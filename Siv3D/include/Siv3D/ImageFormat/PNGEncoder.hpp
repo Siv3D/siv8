@@ -23,9 +23,19 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief PNG 形式画像のエンコーダ
+	/// @remark 圧縮レベルは 0（無圧縮）から 9（圧縮率優先）までです。どの設定でも画素値は変わりません。
+	/// レベルが範囲外の場合は書き込みを行わずに失敗します。
+	/// @remark 連番画像の保存では `save(image, path, PNGFilter::None_, 1)` で処理時間を短縮できる場合があります。
+	/// グラデーションや繰り返し模様ではファイルが大きくなることがあります。
 	class PNGEncoder : public IImageEncoder
 	{
 	public:
+
+		/// @brief Image の既定の圧縮レベル
+		static constexpr int32 DefaultCompressionLevel = 2;
+
+		/// @brief 16 ビットグレースケール画像の既定の圧縮レベル
+		static constexpr int32 DefaultGray16CompressionLevel = 6;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -75,16 +85,18 @@ namespace s3d
 		/// @brief Image を PNG 形式でエンコードしてファイルに保存します。
 		/// @param image エンコードする Image
 		/// @param path 保存するファイルのパス
-		/// @param filter 使用するフィルタ
+		/// @param filter フィルタの候補
+		/// @param compressionLevel 圧縮レベル（0 ～ 9）
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path, PNGFilter filter) const;
+		bool save(const Image& image, FilePathView path, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel) const;
 
 		/// @brief 16-bit グレースケールデータ (Grid) を PNG 形式でエンコードしてファイルに保存します。
 		/// @param image エンコードする Grid
 		/// @param path 保存するファイルのパス
-		/// @param filter 使用するフィルタ
+		/// @param filter フィルタの候補
+		/// @param compressionLevel 圧縮レベル（0 ～ 9）
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Grid<uint16>& image, FilePathView path, PNGFilter filter = PNGFilter::Default) const;
+		bool save(const Grid<uint16>& image, FilePathView path, PNGFilter filter = PNGFilter::All, int32 compressionLevel = DefaultGray16CompressionLevel) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -101,35 +113,39 @@ namespace s3d
 		/// @brief Image を PNG 形式でエンコードして書き出します。
 		/// @param image エンコードする Image
 		/// @param writer 書き出し先の IWriter インタフェース
-		/// @param filter 使用するフィルタ
+		/// @param filter フィルタの候補
+		/// @param compressionLevel 圧縮レベル（0 ～ 9）
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer, PNGFilter filter) const;
+		bool encode(const Image& image, IWriter& writer, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel) const;
 
 		/// @brief 16-bit グレースケールデータ (Grid) を PNG 形式でエンコードして書き出します。
 		/// @param image エンコードする Grid
 		/// @param writer 書き出し先の IWriter インタフェース
-		/// @param filter 使用するフィルタ
+		/// @param filter フィルタの候補
+		/// @param compressionLevel 圧縮レベル（0 ～ 9）
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Grid<uint16>& image, IWriter& writer, PNGFilter filter = PNGFilter::Default) const;
+		bool encode(const Grid<uint16>& image, IWriter& writer, PNGFilter filter = PNGFilter::All, int32 compressionLevel = DefaultGray16CompressionLevel) const;
 
 		/// @brief Image を PNG 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Image
-		/// @return エンコード結果
+		/// @return PNG データ。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encode(const Image& image) const override;
 
 		/// @brief Image を PNG 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Image
-		/// @param filter 使用するフィルタ
-		/// @return エンコード結果
+		/// @param filter フィルタの候補
+		/// @param compressionLevel 圧縮レベル（0 ～ 9）
+		/// @return PNG データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image, PNGFilter filter) const;
+		Blob encode(const Image& image, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel) const;
 
 		/// @brief 16-bit グレースケールデータ (Grid) を PNG 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Grid
-		/// @param filter 使用するフィルタ
-		/// @return エンコード結果
+		/// @param filter フィルタの候補
+		/// @param compressionLevel 圧縮レベル（0 ～ 9）
+		/// @return PNG データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Grid<uint16>& image, PNGFilter filter = PNGFilter::Default) const;
+		Blob encode(const Grid<uint16>& image, PNGFilter filter = PNGFilter::All, int32 compressionLevel = DefaultGray16CompressionLevel) const;
 	};
 }

@@ -63,16 +63,37 @@ python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 6
 
 | 指定 | 動作 |
 |---|---|
-| `--capture 0,60,76` | 最初の描画が 0 番です。重複を除いて昇順で撮影し、既定では最後の指定コマで終了します。 |
+| `--capture 0,60,76` | 最初の描画が 0 番です。重複を除いて昇順で撮影し、既定では撮影・録画の両方が終わったところで終了します。 |
 | `--frames 120` | 撮影の有無を問わず 120 コマで終了します。この場合、指定できる撮影番号は 0〜119 です。 |
 | `--fixed-fps 60` | 最初は 0 秒、以後はアプリの時刻を 1/60 秒ずつ進めます。ポーズやスローはシーンの時刻に効きます。実際の描画速度や VSync は変えません。 |
 
-- コマ数と Hz は正の整数です。`--fixed-fps` は `--frames` または `--capture` と併用します。省略時はアプリの時間設定に従います。実時間での制限には `--timeout` を併用できます。
+- コマ数と Hz は正の整数です。`--fixed-fps` は `--frames`、`--capture`、`--record` のいずれかと併用します。省略時は録画なら 60 Hz、それ以外はアプリの時間設定に従います。実時間での制限には `--timeout` を併用できます。
 - `--` 以降の `--capture` などはアプリ自身の引数です。実行ツールへの撮影指定は `--` より前に置きます。
 - 指定の刻みをアプリが解除・変更した場合や `Scene::GetMaxDeltaTime()` の上限に収まらない場合は、そのコマを始める前に停止します。同じ周期の再指定は可能です。
 - 早期終了や保存失敗で結果が揃わなければ、ツールは終了コード `1` を返します。`run.log` と保存済みの画像を確認してください。アプリの非ゼロ終了コード、タイムアウト、中断は優先されます。
 
 ゲーム中のイベントを条件に撮影する場合は、[アプリから画面取得と終了を予約する方法](guides/time.md#描画速度に左右されずに収録する)を使います。
+
+### 動画または連番 PNG を収録する
+
+デモを 15 秒間、60 fps で収録するには `--record 15s` を指定します。
+アプリのソースには収録処理を書かず、通常どおり `while (System::Update())` で描画します。
+
+```sh
+python3 app-dev/run.py path/to/Main.cpp --record 15s
+python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --record 1.5s --start-frame 60 --capture 60,76
+python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --record 17f --start-frame 60 --format png
+```
+
+- 既定の出力は `siv8-capture/recording.mp4`（H.264、無音）です。2 番目の例は 0〜59 番を実行した後、60〜149 番の 90 コマを収録します。動画の先頭は再生時刻 0 秒です。60・76 番の PNG も保存します。
+- `--format png` では指定区間の全コマをアプリ側の番号で保存します。3 番目の例は `frame-000060.png` から `frame-000076.png` までです。`--capture` と重複する画像は 1 回だけ保存します。
+- 秒数は小数も指定でき、端数は 1 コマ単位で切り上げます。正確なコマ数には `900f` のように整数と `f` を使います。`--frames` を併用する場合は、準備と撮影・録画の全区間を含む総コマ数を指定します。
+- 録画には収録開始時の [Scene::RenderResolution()](../Siv3D/include/Siv3D/Scene.hpp) を使います。区間内で解像度を変えると停止します。MP4 では幅と高さを偶数にしてください。アルファを残すには PNG を使います。
+- 収録が実時間より遅くても、各コマを順番に書き出します。ポーズ中も動画の時刻は進みます。入力や乱数は固定されません。
+  `--timeout` は書き出しと検証を含む実時間に対する制限です。動画の長さより十分に長く設定してください。
+
+完了後は `siv8-capture/result.json` の `record` で開始番号・コマ数・fps・解像度を確認できます。
+[処理時間と失敗時の扱い](../docs/time/frame-capture.md#連続収録)も参照してください。
 
 ## 目的から選ぶ
 
@@ -85,7 +106,7 @@ python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 6
 | 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
 | 星形の粒子を飛ばす | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#six-particle-studies) | [塗りと輪郭のテクスチャを使い分ける](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |
 | 文字に輪郭や発光を付ける | [TextStyle](../Siv3D/include/Siv3D/TextStyle.hpp) | [フォントの基本サイズと描画サイズを変えて比較](../Test/Manual/TextStyle.md) |
-| 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |
+| 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp)・[PNG の圧縮設定](../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |
 | 立体を組み立てて OBJ を出力する | [Mesh3D のモデリング](guides/mesh3d.md)・[組み立てと出力](guides/mesh3d-assembly.md) | [組み立て例](../Test/Manual/Mesh3DAssemblyExamples.md)・[出力した OBJ の確認](../docs/mesh3d/preview.md) |
 
 ファイルを扱うツールなら、行ごとの処理は [TextFileReader::readLines()](../Siv3D/include/Siv3D/TextFileReader.hpp)、
@@ -102,7 +123,7 @@ python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 6
 
 - v0.6 の `Stopwatch` と `Timer` を使ったコードは、そのままコンパイルできても siv8 ではシーン時間で動きます。同一フレーム内の計測には `RealtimeStopwatch` を使います。[時計の移行時の注意](../docs/time/clocks.md#移行時の注意)も確認してください。
 - [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) の取得要求は次の `System::Update()` で結果を受け取ります。最終コマを回収してから終了します。
-- `Audio` による再生と `VideoWriter` は未実装です。音付きの動画にする場合は、連番画像と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
+- `Audio` による再生と公開の `VideoWriter` は未実装です。音付きの動画にする場合は、[実行ツールで収録した動画](#動画または連番-png-を収録する)と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
 - [Mesh3D](../Siv3D/include/Siv3D/Mesh3D.hpp) の用途は CPU 上での形状生成・編集・出力です。画面への 3D 描画は未実装です。
 
 エンジン自体の変更は[開発資料](../docs/README.md)から始めます。

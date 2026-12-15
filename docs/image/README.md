@@ -88,6 +88,26 @@ opt-in benchmark は以前の全体 fill / 行コピーを比較用に残し、�
 ハードウェア依存の時間を correctness の合否条件にしない。
 Windows の実行・最適化設定は [開発ガイド](../development/README.md#build-and-test) に従う。
 
+## PNG の圧縮設定
+
+[PNGEncoder](../../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) の RGBA8 の既定値は、
+描画中の同期保存にかかる時間と出力容量の両方を考慮している。
+`ScreenCapture` とショートカットは `Image::save()` と同じ登録済みエンコーダを使う。
+拡張子だけを見て標準エンコーダを直接呼ぶと、アプリが差し替えたエンコーダを迂回してしまう。
+[実行ツールの連番 PNG](../time/frame-capture.md#連続収録) は全コマの圧縮時間が効くため、
+`PNGFilter::None_` とレベル 1 を明示する。
+
+- `PNGFilter::Default` の候補は `Fast` に変わった。従来の RGBA8 の圧縮設定を指定するには
+  `PNGFilter::All` とレベル 6 を使う。圧縮設定でバイト列が変わるため、画素の照合には
+  `PremultiplyAlpha::No` で読み戻した画像を使う。
+- 16 ビットグレースケールは `All` とレベル 6 を維持する。libpng の書き込み時のバイト順変換は
+  `png_write_info()` で深度が確定した後に指定する。以前の出力で上下バイトが入れ替わっている場合は、
+  元の数値から再生成する。正しい PNG と識別できないため、読み込み側では補正しない。
+
+設定を再評価するときは [PNGEncoder の往復テスト](../../Test/Test_PNGEncoder.cpp) に加え、
+画面、写真、透過画像、規則的な模様で、同じ元画像から保存した時間とバイト数を比較する。
+GPU からの取得と復号を計測から外し、合計に加えて画像ごとの容量増加も確認する。
+
 ## BC7 圧縮
 
 `encodeBC7()` の既定は `BC7Preset::PreferSpeed`。採用時の Apple M2 Release 計測では、8 素材の DDS 出力が

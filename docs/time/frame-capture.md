@@ -5,7 +5,7 @@
 
 ## 起動指定の受け渡し
 
-[run.py](../../app-dev/run.py) はコマ数か撮影番号の指定があるときだけ、起動前に
+[run.py](../../app-dev/run.py) はコマ数、撮影番号、収録区間のいずれかを指定したときだけ、起動前に
 [EnableAppAutomation()](../../Siv3D/src/Siv3D/AppAutomation/IAppAutomation.hpp) を呼ぶオブジェクトをリンクする。
 通常のアプリは設定ファイルを探索しない。アプリの引数や環境変数には撮影設定を混ぜない。
 既存のエンジンキャッシュに必要なシンボルがない場合に備え、起動側とエンジンの接続を変えたら `engine.ready` の版を更新する。
@@ -59,11 +59,31 @@
 [D3D11](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/ScreenCapture/D3D11ScreenCapture.cpp) は転送用テクスチャのサイズを読み出し先と独立に管理する。
 画像の切り替え時には、転送用テクスチャだけが異なるサイズになっている場合がある。
 
+## 連続収録
+
+[動画または連番 PNG を収録する](../../app-dev/README.md#動画または連番-png-を収録する)場合は、版 2 の計画で固定刻みと収録区間を指定する。
+区間を `capture` に展開せず、実行計画と結果の大きさが収録時間に比例しないようにする。
+
+```json
+{ "version": 2, "frames": 150, "fixedFPS": 60, "capture": [60, 76],
+  "record": { "format": "mp4", "start": 60, "count": 90 } }
+```
+
+- `start` は最初に収録するアプリ側の番号。準備区間も実行する。動画のコマ `j` はアプリの `start + j` 番に対応し、表示時刻は `j / fixedFPS` 秒、長さは各 1 刻み。シーンのポーズ・倍率や収録の実時間に依存しない。
+- 区間内は最初の画像の寸法を保つ。単発の撮影と収録が重なるときは同じ読み出し結果を使う。`png` の連番は単発と同じ絶対番号で保存し、重複する PNG も連番の設定で 1 回だけ書く。MP4 と同時に撮影した静止画には、単発撮影と同じ [PNG の圧縮設定](../image/README.md#png-の圧縮設定)を使う。
+- `mp4` の指定時だけ [macOS の動画出力](../../app-dev/record_macos.mm)をリンクする。エンコーダの空きを待ち、コマを飛ばさない。小さい動画でも色変換が変わらないよう、sRGB の伝達特性と BT.709 の原色・変換行列を伝える。
+  一時ファイルを閉じてから H.264 の各圧縮サンプルの寸法、時刻、長さと総数を照合する。収録区間の後にも撮影があれば、その完了まで最終名への変更を待つ。
+
+`result.json` の `record` には指定区間、形式、fps、寸法と、収録区間の実測値 `timing` を記録する。
+`elapsedSeconds` は収録開始直前の境界から最終コマの出力・検証までで、描画やフレーム待ちを含む。
+`readbackSeconds` はツール側の読み出しと描画完了待ちの合計で、GPU 単体の実行時間は分離できない。
+アプリ側の取得を共有したコマは `sharedFrames` に数える。`pngSeconds` は区間中の PNG 保存、`videoSeconds` は動画出力の準備・待機・転送、`finalizeSeconds` は動画の確定と照合に要した時間。エンコードは並行して進むため、各値から純粋な圧縮時間は求められない。
+
 ## 失敗時の扱いと検証
 
 [PNGEncoder](../../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) と [JSON](../../Siv3D/include/Siv3D/JSON.hpp) で一時ファイルを書き、クローズに成功したら最終名に変更する。
-`result.json` の確定を完了の目印にする。途中までの PNG やアプリの終了コード 0 だけでは成功と判断できない。
-起動側は版、完了数、撮影一覧、時刻、画像の名前と寸法、PNG の先頭と終端を照合する。画素の検証には画像をデコードするテストを使う。
+`result.json` の確定を完了の目印にする。途中終了時は保存済みの PNG が残る場合がある。出力ファイルの存在やアプリの終了コード 0 だけでは成功と判断できない。
+起動側は版、完了数、撮影一覧、時刻、収録区間、出力の名前と寸法、PNG の先頭と終端、MP4 の先頭を照合する。画素の検証にはデコードを伴うテストを使う。
 
 エンジン側は [AppAutomation](../../Test/Test_AppAutomation.cpp)、[ScreenCapture](../../Test/Test_ScreenCapture.cpp)、[MetalScreenCapture](../../Test/Test_MetalScreenCapture.cpp) を参照。
 [終了を伴うテスト](../development/README.md#test-authoring)は個別のプロセスで実行する。

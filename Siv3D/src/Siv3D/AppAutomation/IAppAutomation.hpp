@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <memory>
+# include <string>
 # include <Siv3D/Common.hpp>
 
 namespace s3d
@@ -38,9 +40,26 @@ namespace s3d
 		virtual AutomationAction onFrameBoundary(ScreenCaptureResult appCapture, bool exitAfterFrame) = 0;
 	};
 
+	// 動画を指定した実行ツールだけが、プラットフォーム別の実装をリンクする。
+	class IAutomationVideoWriter
+	{
+	public:
+
+		virtual ~IAutomationVideoWriter() = default;
+
+		// RGBA の連続した画素。index は収録開始を 0 とする。
+		virtual void write(const void* rgba, int32 index) = 0;
+
+		virtual void finish() = 0;
+	};
+
 	namespace Internal
 	{
 		// 実行ツールが追加リンクする起動設定からのみ呼ぶ。
 		void EnableAppAutomation() noexcept;
+
+		using AutomationVideoWriterFactory = std::unique_ptr<IAutomationVideoWriter>(*)(const std::string& path, int32 width, int32 height, int32 fps);
+
+		void RegisterAutomationVideoWriter(AutomationVideoWriterFactory factory) noexcept;
 	}
 }

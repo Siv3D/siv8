@@ -61,6 +61,7 @@
 		60D385EA96CD44DAA995E661 /* Test_MemoryWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 115D567387754927B5605CDA /* Test_MemoryWriter.cpp */; };
 		69FDB39386D048DDB82BA935 /* Test_ReaderLoad.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1D944C1CB1214AE4858985C0 /* Test_ReaderLoad.cpp */; };
 		942ECBA7B7F14D5887734CB6 /* Test_ImageCodecIO.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 670E11C039A14F5B9A4E1152 /* Test_ImageCodecIO.cpp */; };
+		D54349F420414C198F9478A1 /* Test_PNGEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 56757DCCF69C4082B149181E /* Test_PNGEncoder.cpp */; };
 		AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */; };
 		6AD339A110194FC098CE3360 /* Test_MetalInternalTexture2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1D304A71C72D4F6B85DBAEF6 /* Test_MetalInternalTexture2D.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		6B33913B595F8CB0EDBA09B1 /* Test_BigInt.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B369622B957860456E509653 /* Test_BigInt.cpp */; };
@@ -3837,6 +3838,7 @@
 		115D567387754927B5605CDA /* Test_MemoryWriter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MemoryWriter.cpp; sourceTree = "<group>"; };
 		1D944C1CB1214AE4858985C0 /* Test_ReaderLoad.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ReaderLoad.cpp; sourceTree = "<group>"; };
 		670E11C039A14F5B9A4E1152 /* Test_ImageCodecIO.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImageCodecIO.cpp; sourceTree = "<group>"; };
+		56757DCCF69C4082B149181E /* Test_PNGEncoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_PNGEncoder.cpp; sourceTree = "<group>"; };
 		5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AudioCodecIO.cpp; sourceTree = "<group>"; };
 		A403899099D54D8E9C9D0A6C /* Test_MetalFrameErrors.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalFrameErrors.cpp; sourceTree = "<group>"; };
 		790149570411458B9653FABF /* Test_ScenePresentation.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_ScenePresentation.cpp; sourceTree = "<group>"; };
@@ -8014,6 +8016,7 @@
 				115D567387754927B5605CDA /* Test_MemoryWriter.cpp */,
 				1D944C1CB1214AE4858985C0 /* Test_ReaderLoad.cpp */,
 				670E11C039A14F5B9A4E1152 /* Test_ImageCodecIO.cpp */,
+				56757DCCF69C4082B149181E /* Test_PNGEncoder.cpp */,
 				5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */,
 				F317E375B37CAD38878B805B /* Test_Wave.cpp */,
 				F90F79E42FA7C2F10077F398 /* Test_LineString.cpp */,
@@ -18492,6 +18495,7 @@
 				60D385EA96CD44DAA995E661 /* Test_MemoryWriter.cpp in Sources */,
 				69FDB39386D048DDB82BA935 /* Test_ReaderLoad.cpp in Sources */,
 				942ECBA7B7F14D5887734CB6 /* Test_ImageCodecIO.cpp in Sources */,
+				D54349F420414C198F9478A1 /* Test_PNGEncoder.cpp in Sources */,
 				AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */,
 				BFBDC05B28387ABE5F218BFF /* Test_Wave.cpp in Sources */,
 				F90F79E52FA7C2F10077F398 /* Test_LineString.cpp in Sources */,

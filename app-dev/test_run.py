@@ -29,26 +29,101 @@ class FramePlanTests(unittest.TestCase):
         self.assertEqual(run.frame_plan("8", None, "0,1")["frames"], 8)
         self.assertEqual(run.frame_plan(None, "2147483647", "2147483646")["frames"], 2147483647)
 
+    def test_recording_duration_and_range(self):
+        for duration in ("15s", "900f"):
+            self.assertEqual(run.frame_plan(None, None, None, record=duration),
+                             {"version": 2, "frames": 900, "capture": [], "fixedFPS": 60,
+                              "record": {"format": "mp4", "start": 0, "count": 900}})
+        plan = run.frame_plan(None, "100", "77,7,7", record="0.55s", record_format="png", start_frame="5")
+        self.assertEqual(plan, {"version": 2, "frames": 78, "capture": [7, 77], "fixedFPS": 100,
+                                "record": {"format": "png", "start": 5, "count": 55}})
+        self.assertEqual(run.recording_frames("0.10000000000000000000000000001s", 10), 2)
+        self.assertEqual(run.recording_frames("0.00001s", 60), 1)
+        plan = run.frame_plan(None, None, "0", record="2147483646f", start_frame="1")
+        self.assertEqual(plan["frames"], 2147483647)
+        self.assertEqual(plan["capture"], [0])
+        for duration in ("", "5", "-1s", "0s", "0f", "0.0s", "1e2s", "1.5f", "2147483648f",
+                         "35791394.12s", "inf", "nan"):
+            with self.subTest(duration=duration), self.assertRaises(ValueError):
+                run.recording_frames(duration, 60)
+
     def test_old_engine_cache(self):
         with tempfile.TemporaryDirectory() as folder:
             products = Path(folder)
             ready = products / "engine.ready"
-            ready.touch()  # Pre-automation runner marker
             library = products / "libSiv3D.a"
             library.touch()
-            with self.assertRaisesRegex(run.BuildError, "without --reuse-engine"):
-                run.check_engine_cache(ready, products, [library])
+            for old in (b"", b"1\n"):
+                ready.write_bytes(old)
+                with self.assertRaisesRegex(run.BuildError, "without --reuse-engine"):
+                    run.check_engine_cache(ready, products, [library])
             ready.write_bytes(run.ENGINE_CACHE_VERSION)
             run.check_engine_cache(ready, products, [library])
 
     def test_cleanup_and_exit_priority_without_result(self):
-        plan = run.frame_plan(None, None, "0")
+        plan = run.frame_plan(None, None, "0", record="1f")
         for status in (0, 23, 124, 130):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as folder:
                 output = Path(folder)
-                with mock.patch.object(run, "launch", return_value=status), mock.patch("sys.stderr"):
+                directory = output / "siv8-capture"
+                partial = directory / "recording.tmp.mp4"
+
+                def launch(*args):
+                    self.assertEqual(json.loads((directory / "plan.json").read_bytes()), plan)
+                    partial.touch()
+                    (directory / "recording.mp4").touch()
+                    return status
+
+                with mock.patch.object(run, "launch", launch), mock.patch("sys.stderr"):
                     self.assertEqual(run.launch_with_plan(None, output, [], None, plan), status or 1)
-                self.assertFalse((output / "siv8-capture/plan.json").exists())
+                self.assertFalse((directory / "plan.json").exists())
+                self.assertEqual(partial.exists(), status not in (124, 130))
+                self.assertTrue((directory / "recording.mp4").exists())
+
+    def test_verify_png_sequence_and_overlap(self):
+        plan = run.frame_plan(None, None, "2", record="3f", start_frame="1", record_format="png")
+        entry = {"frame": 2, "appTime": 2 / 60, "sceneTime": 0, "width": 480, "height": 320,
+                 "file": "frame-000002.png"}
+        result = {"version": 2, "completedFrames": 4, "captures": [entry],
+                  "record": dict(plan["record"], fps=60, width=480, height=320)}
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            record = directory / "result.json"
+            record.write_text(json.dumps(result), encoding="utf-8-sig")
+            image = (ASSETS / "example/windmill.png").read_bytes()
+            for index in (1, 2):
+                (directory / f"frame-{index:06d}.png").write_bytes(image)
+            with self.assertRaisesRegex(FileNotFoundError, "frame-000003.png"):
+                run.verify_result(directory, plan)
+            (directory / "frame-000003.png").write_bytes(image)
+            with mock.patch.object(run, "verify_png", wraps=run.verify_png) as verify:
+                run.verify_result(directory, plan)
+                self.assertEqual(verify.call_count, 3)
+            entry["width"] = 1
+            record.write_text(json.dumps(result))
+            with self.assertRaisesRegex(ValueError, "differ from the recording"):
+                run.verify_result(directory, plan)
+
+    def test_verify_mp4_and_record_metadata(self):
+        plan = run.frame_plan(None, None, None, record="1f")
+        recording = dict(plan["record"], fps=60, width=320, height=240, file="recording.mp4", timing={})
+        result = {"version": 2, "completedFrames": 1, "captures": [], "record": recording}
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            record = directory / "result.json"
+            record.write_text(json.dumps(result))
+            movie = directory / "recording.mp4"
+            for invalid in (b"", b"bad header for MP4"):
+                movie.write_bytes(invalid)
+                with self.assertRaisesRegex(ValueError, "MP4 header"):
+                    run.verify_result(directory, plan)
+            movie.write_bytes(b"\0\0\0\x14ftypisom\0\0\0\0isom")
+            run.verify_result(directory, plan)
+            for change in ({"count": True}, {"start": 1}, {"fps": 30}, {"format": "png"},
+                           {"file": "elsewhere.mp4"}, {"height": 0}):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    record.write_text(json.dumps(dict(result, record=recording | change)))
+                    run.verify_result(directory, plan)
 
     def test_verify_requires_matching_result_and_png(self):
         plan = run.frame_plan(None, None, "1000000")
@@ -119,7 +194,13 @@ class RunnerTests(unittest.TestCase):
                      ("--frames", "1", "--fixed-fps", "2147483648"), ("--capture", ""),
                      ("--capture", "0,,2"), ("--capture", "-1"), ("--capture", "2147483647"),
                      ("--frames", "2", "--capture", "2"), ("--build-only", "--capture", "0"),
-                     ("--build-only", "--frames", "1")):
+                     ("--build-only", "--frames", "1"), ("--build-only", "--record", "1f"),
+                     ("--format", "mp4"), ("--frames", "1", "--start-frame", "0"),
+                     ("--record", "1s", "--format", "gif"), ("--record", "1.5f"),
+                     ("--record", "2f", "--start-frame", "-1"),
+                     ("--record", "2f", "--start-frame", "2147483646"),
+                     ("--record", "2f", "--start-frame", "1", "--frames", "2"),
+                     ("--record", "2f", "--capture", "2", "--frames", "2")):
             with self.subTest(args=args):
                 self.invoke("Main.cpp", *args, expected=2)
                 self.assertFalse(self.output.exists())
@@ -192,25 +273,125 @@ void Main()
 
 void Main()
 {
-    const bool conflict = System::GetCommandLineArgs().contains(U"conflict");
-    if (not conflict) { FileSystem::CreateDirectories(U"siv8-capture/frame-000001.png/"); }
+    const auto& args = System::GetCommandLineArgs();
+    if (args.contains(U"save")) { FileSystem::CreateDirectories(U"siv8-capture/frame-000001.png/"); }
     while (System::Update())
     {
+        if (args.contains(U"resize") && (Scene::FrameCount() == 2))
+        {
+            Scene::Configure(SceneConfig::Fixed({ 128, 72 }));
+        }
         Scene::Rect().draw(Palette::Green);
-        if (conflict) { Scene::SetFixedDeltaTime(30_Hz); }
+        if (args.contains(U"conflict")) { Scene::SetFixedDeltaTime(30_Hz); }
     }
 }
 """)
-        for case, reason in [("conflict", "60 Hz"), ("save", "frame-000001.png")]:
+        capture = ["--fixed-fps", "60", "--capture", "0,1"]
+        sequence = ["--record", "2f", "--format", "png"]
+        for case, reason, options in [("conflict", "60 Hz", capture), ("save", "frame-000001.png", capture),
+                                      ("limit", "MaxDeltaTime", [*sequence, "--fixed-fps", "5"]),
+                                      ("resize", "Resolution", sequence)]:
             with self.subTest(case=case):
                 self.output = self.root / case
-                self.invoke("Main.cpp", "--fixed-fps", "60", "--capture", "0,1", "--timeout", "15",
-                            "--", case, expected=1)
+                self.invoke("Main.cpp", *options, "--timeout", "15", "--", case, expected=1)
                 directory = self.output / "siv8-capture"
                 self.assertTrue((directory / "frame-000000.png").is_file())
                 self.assertFalse((directory / "frame-000001.png").is_file())
                 self.assertFalse((directory / "result.json").exists())
                 self.assertIn(reason, (self.output / "run.log").read_text())
+
+    def test_png_recording_and_sparse_captures(self):
+        (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
+# undef NDEBUG
+# include <cassert>
+
+void Main()
+{
+    assert(Scene::GetFixedDeltaTime() == (60_Hz).period());
+    while (System::Update())
+    {
+        const int i = (Scene::FrameCount() - 1);
+        if (i == 2) { Scene::Configure(SceneConfig::Fixed({ 128, 72 })); }
+        if (i == 3) { ScreenCapture::RequestCurrentFrame(); }
+        if (i == 5) { Scene::Configure(SceneConfig::Fixed({ 80, 60 })); }
+        assert(ScreenCapture::HasNewFrame() == (i == 4));
+        Scene::Rect().draw((i == 2) ? Palette::Red : Palette::Blue);
+    }
+    assert(Scene::FrameCount() == 8);
+    assert((Image{ U"siv8-capture/frame-000002.png" } == Image{ Size{ 128, 72 }, Palette::Red }));
+}
+""")
+        self.invoke("Main.cpp", "--record", "0.05s", "--format", "png", "--start-frame", "2",
+                    "--capture", "0,3,6,3", "--frames", "8", "--timeout", "15")
+        self.assertNotIn("record_macos.mm", (self.output / "build.log").read_text())
+        directory = self.output / "siv8-capture"
+        self.assertEqual({p.name for p in directory.iterdir()},
+                         {"result.json", *(f"frame-{i:06d}.png" for i in (0, 2, 3, 4, 6))})
+        result = json.loads((directory / "result.json").read_bytes())
+        self.assertEqual([c["frame"] for c in result["captures"]], [0, 3, 6])
+        self.assertEqual(result["record"]["timing"]["sharedFrames"], 1)
+
+    def test_mp4_one_frame_and_interrupted_recording(self):
+        (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
+
+void Main()
+{
+    Scene::Configure(SceneConfig::Fixed({ 322, 182 }));
+    while (System::Update())
+    {
+        if (Scene::FrameCount() == 2)
+        {
+            if (System::GetCommandLineArgs().contains(U"early")) { return; }
+            Scene::Configure(SceneConfig::Fixed({ 640, 360 }));
+        }
+        Scene::Rect().draw(Palette::Red);
+    }
+}
+""")
+        # One sample needs its own duration. The pixel buffer's row stride can exceed 322 * 4.
+        self.invoke("Main.cpp", "--record", "1f", "--fixed-fps", "29", "--timeout", "30")
+        directory = self.output / "siv8-capture"
+        movie = (directory / "recording.mp4").read_bytes()
+        # Explicit primaries, transfer, and matrix prevent SD and HD decoders interpreting RGB differently.
+        self.assertRegex(movie, b"colrncl[xc]" + struct.pack(">HHH", 1, 13, 1))
+        for case in ("resize", "early"):
+            with self.subTest(case=case):
+                self.output = self.root / case
+                self.invoke("Main.cpp", "--reuse-engine", "--record", "2f", "--capture", "0",
+                            "--timeout", "30", "--", case, expected=1)
+                directory = self.output / "siv8-capture"
+                self.assertEqual({p.name for p in directory.iterdir()}, {"frame-000000.png"})
+
+    def test_mp4_final_exit_and_timeout(self):
+        (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
+
+void Main()
+{
+    Scene::Configure(SceneConfig::Fixed({ 320, 240 }));
+    while (System::Update())
+    {
+        const int i = (Scene::FrameCount() - 1);
+        Scene::Rect().draw((i % 2) ? Palette::Red : Palette::Blue);
+        if ((i == 3) && System::GetCommandLineArgs().contains(U"delay")) { System::Sleep(5000); }
+        if (i == 4) { System::Exit(23); }
+    }
+}
+""")
+        options = ["--record", "4f", "--start-frame", "1", "--fixed-fps", "30", "--capture", "2"]
+        self.invoke("Main.cpp", *options, "--timeout", "30", expected=23)
+        directory = self.output / "siv8-capture"
+        run.verify_result(directory, run.frame_plan(None, "30", "2", record="4f", start_frame="1"))
+        self.assertEqual({p.name for p in directory.iterdir()},
+                         {"result.json", "recording.mp4", "frame-000002.png"})
+        movie = (directory / "recording.mp4").read_bytes()
+        self.assertIn(b"moov", movie)
+        self.assertIn(b"mdat", movie)
+
+        self.output = self.root / "timeout"
+        self.invoke("Main.cpp", *options, "--reuse-engine", "--timeout", "2", "--", "delay", expected=124)
+        directory = self.output / "siv8-capture"
+        for name in ("result.json", "plan.json", "recording.mp4", "recording.tmp.mp4"):
+            self.assertFalse((directory / name).exists())
 
     def test_capture_colors_clocks_and_relaunch(self):
         source = """# include <Siv3D.hpp>

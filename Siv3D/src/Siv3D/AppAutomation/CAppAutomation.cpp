@@ -16,6 +16,8 @@
 # include <Siv3D/Image.hpp>
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
 # include <Siv3D/JSON.hpp>
+# include <Siv3D/Time.hpp>
+# include <Siv3D/Unicode.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Scene/IScene.hpp>
@@ -27,12 +29,27 @@ namespace s3d
 	namespace
 	{
 		constinit bool g_automationEnabled = false;
+		constinit Internal::AutomationVideoWriterFactory g_createVideoWriter = nullptr;
+
+		struct RecordingRange
+		{
+			int32 start = 0;
+			int32 count = 0;
+			bool video = false;
+
+			[[nodiscard]]
+			bool contains(const int32 frame) const noexcept
+			{
+				return ((start <= frame) && (frame < (start + count)));
+			}
+		};
 
 		struct Plan
 		{
 			int32 frames = 0;
 			int32 fixedFPS = 0;
 			Array<int32> capture;
+			RecordingRange record;
 		};
 
 		[[nodiscard]]
@@ -59,7 +76,8 @@ namespace s3d
 				throw Error{ "Failed to consume plan.json" };
 			}
 
-			if ((not json.isObject()) || (not json.contains("version")) || (ReadInteger(json["version"]) != 1)
+			const bool recording = json.contains("record");
+			if ((not json.isObject()) || (not json.contains("version")) || (ReadInteger(json["version"]) != (recording ? 2 : 1))
 				|| (not json.contains("frames")) || (not json.contains("capture")) || (not json["capture"].isArray()))
 			{
 				throw Error{ "Invalid or unsupported plan.json" };
@@ -81,6 +99,34 @@ namespace s3d
 				}
 			}
 
+			if (recording)
+			{
+				const JSON record = json["record"];
+				if ((not plan.fixedFPS) || (not record.isObject()) || (not record.contains("start"))
+					|| (not record.contains("count")) || (not record.contains("format")))
+				{
+					throw Error{ "Recording requires fixedFPS, start, count and format" };
+				}
+
+				auto& range = plan.record;
+				range.start = ReadInteger(record["start"]);
+				range.count = ReadInteger(record["count"]);
+				if ((range.count == 0) || ((plan.frames - range.start) < range.count))
+				{
+					throw Error{ "Recording range must fit in the completed frames" };
+				}
+
+				range.video = (record["format"] == "mp4");
+				if ((not range.video) && (record["format"] != "png"))
+				{
+					throw Error{ "Unknown recording format" };
+				}
+				if (range.video && (not g_createVideoWriter))
+				{
+					throw Error{ "No MP4 writer linked for this run" };
+				}
+			}
+
 			const JSON capture = json["capture"];
 			for (size_t i = 0; i < capture.size(); ++i)
 			{
@@ -93,6 +139,119 @@ namespace s3d
 			}
 			return plan;
 		}
+
+		// 収録中の画像をため込まず、最初の 1 枚で画面サイズを確定する。
+		struct Recording
+		{
+			Size size{ 0, 0 };
+			int32 written = 0;
+			FilePath temp;
+			std::unique_ptr<IAutomationVideoWriter> writer;
+
+			int64 begin = 0, elapsed = 0;
+			int64 readback = 0, png = 0, video = 0, finalize = 0;
+			int32 shared = 0;
+
+			~Recording()
+			{
+				writer.reset();
+				if (temp && FileSystem::IsFile(temp))
+				{
+					FileSystem::Remove(temp);
+				}
+			}
+
+			void checkFrame(const RecordingRange& range, const int32 frame, const Image& image)
+			{
+				if (frame != (range.start + written))
+				{
+					throw Error{ "Non-contiguous recording" };
+				}
+				if (not written)
+				{
+					size = image.size();
+				}
+				else if (size != image.size())
+				{
+					throw Error{ fmt::format("Resolution changed from {}x{} to {}x{} during recording",
+						size.x, size.y, image.width(), image.height()) };
+				}
+			}
+
+			void append(const Plan& plan, const FilePath& directory, const Image& image)
+			{
+				if (plan.record.video)
+				{
+					const int64 start = Time::GetNanosec();
+					if (not writer)
+					{
+						const FilePath path = FileSystem::PathAppend(directory, U"recording.tmp.mp4");
+						if (FileSystem::Exists(path) || FileSystem::Exists(FileSystem::PathAppend(directory, U"recording.mp4")))
+						{
+							throw Error{ "Recording output already exists" };
+						}
+						temp = path;
+						writer = g_createVideoWriter(Unicode::ToUTF8(temp), size.x, size.y, plan.fixedFPS);
+						if (not writer)
+						{
+							throw Error{ "Failed to create MP4 writer" };
+						}
+					}
+
+					writer->write(image.data(), written);
+					video += (Time::GetNanosec() - start);
+				}
+
+				if (++written == plan.record.count)
+				{
+					const int64 start = Time::GetNanosec();
+					if (writer)
+					{
+						writer->finish();
+						writer.reset();
+						finalize = (Time::GetNanosec() - start);
+					}
+					elapsed = (Time::GetNanosec() - begin);
+				}
+			}
+
+			[[nodiscard]]
+			JSON publish(const Plan& plan, const FilePath& directory)
+			{
+				if (written != plan.record.count)
+				{
+					throw Error{ "Incomplete recording" };
+				}
+				JSON result;
+				result["format"] = (plan.record.video ? "mp4" : "png");
+				result["start"] = plan.record.start;
+				result["count"] = written;
+				result["fps"] = plan.fixedFPS;
+				result["width"] = size.x;
+				result["height"] = size.y;
+				if (plan.record.video)
+				{
+					const FilePath path = FileSystem::PathAppend(directory, U"recording.mp4");
+					if (FileSystem::Exists(path) || (not FileSystem::Rename(temp, path)))
+					{
+						throw Error{ "Failed to publish recording.mp4" };
+					}
+					temp.clear();
+					result["file"] = "recording.mp4";
+				}
+
+				// 指定区間にかかった実時間。GPU の単独実行時間とは異なる。
+				JSON timing;
+				timing["elapsedSeconds"] = (elapsed / 1e9);
+				timing["readbackSeconds"] = (readback / 1e9);
+				timing["sharedFrames"] = shared;
+				timing["pngSeconds"] = (png / 1e9);
+				timing["videoSeconds"] = (video / 1e9);
+				timing["finalizeSeconds"] = (finalize / 1e9);
+				result["timing"] = std::move(timing);
+				return result;
+			}
+		};
 
 		void SaveFile(const FilePath& path, const auto& write)
 		{
@@ -109,6 +268,11 @@ namespace s3d
 		g_automationEnabled = true;
 	}
 
+	void Internal::RegisterAutomationVideoWriter(const AutomationVideoWriterFactory factory) noexcept
+	{
+		g_createVideoWriter = factory;
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	Session
@@ -123,6 +287,7 @@ namespace s3d
 		Plan plan;
 		Image scratch;
 		JSON captures = JSON::EmptyArray();
+		Recording recording;
 
 		void checkStep(const int32 nextFrame) const
 		{
@@ -153,43 +318,90 @@ namespace s3d
 			}
 		}
 
-		void saveFrame(const int32 frame, const ScreenCaptureResult appCapture)
+		void saveFrame(const int32 frame, const ScreenCaptureResult appCapture, const bool snapshot, const bool record)
 		{
+			const int64 start = (record ? Time::GetNanosec() : 0);
 			if ((appCapture == ScreenCaptureResult::Failed)
 				|| ((appCapture == ScreenCaptureResult::NotRequested) && (not renderer.captureScreenshot(scratch))))
 			{
 				throw Error{ fmt::format("Failed to read frame {}", frame) };
 			}
 
-			const Image& image = ((appCapture == ScreenCaptureResult::Captured) ? renderer.getScreenCapture() : scratch);
-			const FilePath name = U"frame-{:06}.png"_fmt(frame);
-			SaveFile(FileSystem::PathAppend(directory, name), [&](FilePathView path) { return PNGEncoder{}.save(image, path); });
+			const bool shared = (appCapture == ScreenCaptureResult::Captured);
+			const Image& image = (shared ? renderer.getScreenCapture() : scratch);
+			if (record)
+			{
+				if (shared)
+				{
+					++recording.shared;
+				}
+				else
+				{
+					recording.readback += (Time::GetNanosec() - start);
+				}
+				recording.checkFrame(plan.record, frame, image);
+			}
 
-			JSON item;
-			item["frame"] = frame;
-			item["appTime"] = scene.getAppTimeSec();
-			item["sceneTime"] = scene.getTimeSec();
-			item["width"] = image.width();
-			item["height"] = image.height();
-			item["file"] = name;
-			captures.push_back(item);
+			// 連番と単独の PNG は同じアプリ側の番号を使い、重複して保存しない。
+			if (snapshot || (not plan.record.video))
+			{
+				const int64 pngStart = (record ? Time::GetNanosec() : 0);
+				const FilePath name = U"frame-{:06}.png"_fmt(frame);
+				SaveFile(FileSystem::PathAppend(directory, name), [&](const FilePathView path)
+				{
+					// 連番は圧縮率より速度を優先する。単発の撮影には標準設定を使う。
+					if (record && (not plan.record.video))
+					{
+						return PNGEncoder{}.save(image, path, PNGFilter::None_, 1);
+					}
+					return PNGEncoder{}.save(image, path);
+				});
+				if (record)
+				{
+					recording.png += (Time::GetNanosec() - pngStart);
+				}
+
+				if (snapshot)
+				{
+					JSON item;
+					item["frame"] = frame;
+					item["appTime"] = scene.getAppTimeSec();
+					item["sceneTime"] = scene.getTimeSec();
+					item["width"] = image.width();
+					item["height"] = image.height();
+					item["file"] = name;
+					captures.push_back(item);
+				}
+			}
+
+			if (record)
+			{
+				recording.append(plan, directory, image);
+			}
 		}
 
 		AutomationAction advance(const ScreenCaptureResult appCapture, const bool exitAfterFrame)
 		{
 			const int32 completed = scene.getFrameCount();
 			// 初回の present は Main のループに入る前の準備描画。
-			if (completed && (captures.size() < plan.capture.size()) && (plan.capture[captures.size()] == (completed - 1)))
+			const int32 frame = (completed - 1);
+			const bool snapshot = ((captures.size() < plan.capture.size()) && (plan.capture[captures.size()] == frame));
+			const bool record = plan.record.contains(frame);
+			if (snapshot || record)
 			{
-				saveFrame((completed - 1), appCapture);
+				saveFrame(frame, appCapture, snapshot, record);
 			}
 
 			if (completed == plan.frames)
 			{
 				JSON result;
-				result["version"] = 1;
+				result["version"] = (plan.record.count ? 2 : 1);
 				result["completedFrames"] = completed;
 				result["captures"] = std::move(captures);
+				if (plan.record.count)
+				{
+					result["record"] = recording.publish(plan, directory);
+				}
 				SaveFile(FileSystem::PathAppend(directory, U"result.json"), [&](FilePathView path) { return result.save(path); });
 				return AutomationAction::Stop;
 			}
@@ -200,6 +412,10 @@ namespace s3d
 			}
 
 			checkStep(completed);
+			if (plan.record.count && (completed == plan.record.start))
+			{
+				recording.begin = Time::GetNanosec();
+			}
 			return AutomationAction::Continue;
 		}
 	};
@@ -273,7 +489,7 @@ namespace s3d
 			}
 			catch (const std::exception& e)
 			{
-				LOG_FAIL(fmt::format("AppAutomation: {}", e.what()));
+				LOG_FAIL(fmt::format("AppAutomation after {} frames: {}", m_session->scene.getFrameCount(), e.what()));
 			}
 		}
 		return AutomationAction::Stop;

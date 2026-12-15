@@ -100,6 +100,16 @@ namespace
 		REQUIRE(saved);
 		CHECK(saved == ScreenCapture::GetFrame());
 	}
+
+	void CheckPNGEncoding(const FilePathView path, const Image& image, const bool sequence = false)
+	{
+		INFO(Unicode::ToUTF8(path));
+		const Blob expected = (sequence
+			? PNGEncoder{}.encode(image, PNGFilter::None_, 1)
+			: PNGEncoder{}.encode(image, PNGFilter::Fast, 2));
+		REQUIRE(expected);
+		CHECK(Blob{ path } == expected);
+	}
 }
 
 TEST_CASE("ScreenCapture.default_directory")
@@ -186,6 +196,7 @@ TEST_CASE("ScreenCapture.automation_shares_app_readback_without_retry")
 		if (success)
 		{
 			CHECK(Image{ frame } == renderer.image);
+			CheckPNGEncoding(frame, renderer.image);
 		}
 		else
 		{
@@ -197,6 +208,47 @@ TEST_CASE("ScreenCapture.automation_shares_app_readback_without_retry")
 		CHECK_FALSE(capture.hasNewFrame());
 		CHECK(renderer.captureCalls == 1);
 	}
+}
+
+TEST_CASE("ScreenCapture.recording_and_snapshot_share_one_image")
+{
+	const FilePath directory = Test::OutputPath(U"screen-capture/sequence/");
+	REQUIRE(FileSystem::CreateDirectories(directory));
+	const JSON plan = JSON::Parse(R"({"version":2,"frames":5,"fixedFPS":60,"capture":[2,4],
+		"record":{"start":1,"count":2,"format":"png"}})");
+	REQUIRE(plan.save(directory + U"plan.json"));
+
+	CaptureRenderer renderer;
+	SceneTime scene;
+	CAppAutomation automation;
+	automation.init(directory, scene, renderer);
+	REQUIRE(automation.onFrameBoundary(ScreenCaptureResult::NotRequested, false) == AutomationAction::Continue);
+	for (int32 i = 0; i < 5; ++i)
+	{
+		scene.update(i);
+		renderer.image[0][0] = Color{ 7, 53, 129, (i * 30) };
+		const bool sequence = ((i == 1) || (i == 2));
+		const bool requested = (sequence || (i == 4));
+		const auto status = (requested ? ScreenCaptureResult::Captured : ScreenCaptureResult::NotRequested);
+		const auto action = automation.onFrameBoundary(status, false);
+		REQUIRE(action == ((i == 4) ? AutomationAction::Stop : AutomationAction::Continue));
+		const FilePath path = directory + U"frame-{:06}.png"_fmt(i);
+		CHECK(FileSystem::IsFile(path) == requested);
+		if (requested)
+		{
+			CHECK(Image{ path, PremultiplyAlpha::No } == renderer.image);
+			CheckPNGEncoding(path, renderer.image, sequence);
+		}
+	}
+	CHECK(renderer.imageReads == 3);
+	CHECK(renderer.captureCalls == 0);
+	const JSON result = JSON::Load(directory + U"result.json");
+	REQUIRE(result.isObject());
+	CHECK(result["completedFrames"].get<int32>() == 5);
+	CHECK(result["captures"].size() == 2);
+	CHECK(result["record"]["start"].get<int32>() == 1);
+	CHECK(result["record"]["count"].get<int32>() == 2);
+	CHECK(result["record"]["timing"]["sharedFrames"].get<int32>() == 2);
 }
 
 TEST_CASE("ScreenCapture.shortcut_only_applies_without_an_app_request")
@@ -223,6 +275,7 @@ TEST_CASE("ScreenCapture.shortcut_only_applies_without_an_app_request")
 	const auto files = FileSystem::DirectoryContents(directory, Recursive::No);
 	REQUIRE(files.size() == 1);
 	CheckSavedFrame(files.front());
+	CheckPNGEncoding(files.front(), ScreenCapture::GetFrame());
 }
 
 TEST_CASE("ScreenCapture.named_and_automatic_save")
@@ -244,7 +297,7 @@ TEST_CASE("ScreenCapture.named_and_automatic_save")
 
 	const auto files = FileSystem::DirectoryContents(directory, Recursive::No);
 	REQUIRE(files.size() == 2);
-	CheckSavedFrame(directory + U"boss-clear-勝利-😀.png");
+	CheckPNGEncoding(directory + U"boss-clear-勝利-😀.png", ScreenCapture::GetFrame());
 	for (const auto& file : files)
 	{
 		CheckSavedFrame(file);

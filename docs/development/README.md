@@ -352,7 +352,9 @@ for performance measurements.
   its exit status, including `System::Exit(code)`. A timeout stops the app's
   process group and returns `124`. A keyboard interrupt during launch returns `130`.
   For [frame capture](../time/frame-capture.md), a zero exit also requires the
-  expected completion record and PNGs. Missing or inconsistent output returns `1`.
+  expected completion record and requested PNGs or MP4. Missing or inconsistent
+  output returns `1`. Only [MP4 recording](../time/frame-capture.md#連続収録)
+  links the runner's AVFoundation writer.
 - After runner changes, run [the integration checks](../../app-dev/test_run.py)
   with `python3 app-dev/test_run.py -v` from the repository root. Use a graphical
   session. The checks briefly open windows and clean up their output directories.

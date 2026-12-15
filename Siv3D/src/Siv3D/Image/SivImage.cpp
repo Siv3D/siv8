@@ -297,6 +297,11 @@ namespace s3d
 		return PNGEncoder{}.encode(*this, filter);
 	}
 
+	Blob Image::encodePNG(const PNGFilter filter, const int32 compressionLevel) const
+	{
+		return PNGEncoder{}.encode(*this, filter, compressionLevel);
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	save

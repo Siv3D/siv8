@@ -49,7 +49,15 @@ TEST_CASE("AppAutomation.invalid_plan_stops_before_the_first_frame")
 		R"({"version":1,"frames":1,"capture":[-1]})",
 		R"({"version":1,"frames":1,"capture":[1]})",
 		R"({"version":1,"frames":2,"capture":[1,0]})",
-		R"({"version":1,"frames":2,"fixedFPS":30,"capture":[0,0]})" })
+		R"({"version":1,"frames":2,"fixedFPS":30,"capture":[0,0]})",
+		R"({"version":1,"frames":1,"fixedFPS":60,"capture":[],"record":{"start":0,"count":1,"format":"png"}})",
+		R"({"version":2,"frames":1,"capture":[],"record":{"start":0,"count":1,"format":"png"}})",
+		R"({"version":2,"frames":1,"fixedFPS":60,"capture":[],"record":{"start":0,"count":0,"format":"png"}})",
+		R"({"version":2,"frames":2,"fixedFPS":60,"capture":[],"record":{"start":1,"count":2,"format":"png"}})",
+		R"({"version":2,"frames":2,"fixedFPS":60,"capture":[],"record":{"start":0,"count":1,"format":"gif"}})",
+		R"({"version":2,"frames":2147483647,"fixedFPS":60,"capture":[],"record":{"start":2147483646,"count":2,"format":"png"}})",
+		// The engine test binary has no video backend linked.
+		R"({"version":2,"frames":1,"fixedFPS":60,"capture":[],"record":{"start":0,"count":1,"format":"mp4"}})" })
 	{
 		CAPTURE(text);
 		REQUIRE((Blob{ text.data(), text.size() }.save(path)));
