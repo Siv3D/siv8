@@ -5,6 +5,7 @@
 // Licensed under the MIT License.
 //-----------------------------------------------
 # include "Siv3DTest.hpp"
+# include <algorithm>
 # include <random>
 
 namespace
@@ -39,6 +40,25 @@ namespace
 		REQUIRE(parsed);
 		CHECK(parsed->outer() == polygon.outer());
 		CHECK(parsed->inners() == polygon.inners());
+	}
+
+	Array<Vec2> MakeDumbbellOuter()
+	{
+		// Two 20 x 20 regions connected by a strip of width 2.
+		return {
+			{ 0, 0 }, { 20, 0 }, { 20, 9 }, { 30, 9 }, { 30, 0 }, { 50, 0 },
+			{ 50, 20 }, { 30, 20 }, { 30, 11 }, { 20, 11 }, { 20, 20 }, { 0, 20 }
+		};
+	}
+
+	void CheckTriangleArea(const Polygon& polygon)
+	{
+		double area = 0.0;
+		for (size_t i = 0; i < polygon.triangleCount(); ++i)
+		{
+			area += polygon.triangleAtIndex(i).area();
+		}
+		CHECK(area == Test::Approx(polygon.area()).epsilon(1e-5));
 	}
 
 	void CheckTriangleIndices(const Polygon& polygon, const Polygon& reference)
@@ -296,11 +316,7 @@ TEST_CASE("Polygon.buffer.single_component")
 
 TEST_CASE("Polygon.buffer.split_components")
 {
-	// Two 20 x 20 regions connected by a strip of width 2.
-	const Array<Vec2> outer{
-		{ 0, 0 }, { 20, 0 }, { 20, 9 }, { 30, 9 }, { 30, 0 }, { 50, 0 },
-		{ 50, 20 }, { 30, 20 }, { 30, 11 }, { 20, 11 }, { 20, 20 }, { 0, 20 }
-	};
+	const auto outer = MakeDumbbellOuter();
 	const Array<Array<Vec2>> holes{
 		{ { 6, 6 }, { 6, 8 }, { 8, 8 }, { 8, 6 } },
 		{ { 42, 6 }, { 42, 8 }, { 44, 8 }, { 44, 6 } }
@@ -338,12 +354,7 @@ TEST_CASE("Polygon.buffer.split_components")
 						CHECK_FALSE(component.contains(Vec2{ 7, 7 }));
 						CHECK_FALSE(component.contains(Vec2{ 43, 7 }));
 					}
-					double triangleArea = 0.0;
-					for (size_t i = 0; i < component.triangleCount(); ++i)
-					{
-						triangleArea += component.triangleAtIndex(i).area();
-					}
-					CHECK(triangleArea == Test::Approx(component.area()).epsilon(1e-5));
+				CheckTriangleArea(component);
 				}
 				CHECK(leftCount == 1);
 				CHECK(rightCount == 1);
@@ -648,6 +659,164 @@ TEST_CASE("Polygon.generated_rings.closed_line_string_duplicates")
 	CHECK(miter.area() == Test::Approx(320.0));
 	CheckPolygonRings(ring.computeRoundBufferPolygon(2.0, CloseRing::Yes), 1);
 	CHECK(ring == original);
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_order")
+{
+	const Vec2 points[] = { { -70, -45 }, { 70, -30 }, { 0, 0 }, { -60, 45 } };
+	for (const bool round : { false, true })
+	for (const double distance : { 0.5, 3.0, 6.0 })
+	{
+		double referenceArea = 0.0;
+		for (const double shift : { 0.0, 100.0 })
+		for (const int step : { 1, -1 })
+		for (int start = 0; start < 4; ++start)
+		{
+			CAPTURE(round, distance, shift, step, start);
+			const Vec2 offset{ shift, shift };
+			LineString ring;
+			for (int i = 0; i < 4; ++i)
+			{
+				ring.push_back(points[(start + step * i + 4) % 4] + offset);
+			}
+			const LineString original = ring;
+			const Polygon frame = round
+				? ring.computeRoundBufferPolygon(distance, CloseRing::Yes)
+				: ring.computeMiterBufferPolygon(distance, CloseRing::Yes);
+			CHECK(ring == original);
+			CHECK_FALSE(frame.isEmpty());
+			if (frame.isEmpty())
+			{
+				continue;
+			}
+
+			CHECK(frame.holeCount() == 1);
+			CHECK(Polygon::Validate(frame.outer(), frame.inners()) == PolygonFailureType::Ok);
+			CHECK_FALSE(frame.contains(Vec2{ -30, -10 } + offset));
+			CHECK_FALSE(frame.contains(Vec2{ 60, 40 } + offset));
+			for (int i = 0; i < 4; ++i)
+			{
+				CHECK(frame.contains((points[i] + points[(i + 1) % 4]) * 0.5 + offset));
+			}
+			CheckTriangleArea(frame);
+			if (referenceArea == 0.0)
+			{
+				referenceArea = frame.area();
+			}
+			CHECK(frame.area() == Test::Approx(referenceArea).epsilon(1e-9));
+		}
+	}
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_split_and_collapse")
+{
+	const LineString ring{ MakeDumbbellOuter() };
+	for (const bool round : { false, true })
+	for (const double distance : { 0.5, 1.0, 1.5, 12.0 })
+	{
+		CAPTURE(round, distance);
+		const Polygon frame = round
+			? ring.computeRoundBufferPolygon(distance, CloseRing::Yes)
+			: ring.computeMiterBufferPolygon(distance, CloseRing::Yes);
+		CheckPolygonRings(frame, (distance < 1.0) ? 1 : (distance < 10.0) ? 2 : 0);
+		CHECK(frame.contains(Vec2{ 25, 10 }) == (distance >= 1.0));
+		CHECK(frame.contains(Vec2{ 10, 10 }) == (distance >= 10.0));
+		CHECK(frame.contains(Vec2{ 40, 10 }) == (distance >= 10.0));
+		CheckTriangleArea(frame);
+	}
+
+	// Closing a narrow entrance creates an extra hole in the expanded region.
+	const LineString notch{
+		{ 0, 0 }, { 40, 0 }, { 40, 19 }, { 32, 19 }, { 32, 8 }, { 8, 8 },
+		{ 8, 32 }, { 32, 32 }, { 32, 21 }, { 40, 21 }, { 40, 40 }, { 0, 40 }
+	};
+	for (const auto& frame : { notch.computeMiterBufferPolygon(1.5, CloseRing::Yes),
+		notch.computeRoundBufferPolygon(1.5, CloseRing::Yes) })
+	{
+		CheckPolygonRings(frame, 2);
+		CHECK_FALSE(frame.contains(Vec2{ 20, 20 }));
+		CHECK(frame.contains(Vec2{ 36, 20 }));
+		CheckTriangleArea(frame);
+	}
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_thin_and_dense")
+{
+	// Both rings are narrower than the usual simplification tolerance.
+	for (LineString ring : { LineString{ { -100, 0 }, { 100, -0.001 }, { 0, 0 }, { 100, 0.001 } },
+		LineString{ { -100, 0 }, { 0, -0.001 }, { 100, -0.001 }, { 100, 0.001 }, { 0, 0.001 } } })
+	{
+		for (int direction = 0; direction < 2; ++direction)
+		{
+			ring.reverse();
+			for (size_t i = 0; i < ring.size(); ++i)
+			{
+				CAPTURE(direction, i);
+				for (const auto& frame : { ring.computeMiterBufferPolygon(4, CloseRing::Yes),
+					ring.computeRoundBufferPolygon(4, CloseRing::Yes) })
+				{
+					CHECK(frame.holeCount() == 0);
+					CHECK(frame.contains(Vec2{ -80, 0 }));
+					CHECK(frame.contains(Vec2{ 80, 0 }));
+					CHECK_FALSE(frame.contains(Vec2{ 0, 6 }));
+					CheckTriangleArea(frame);
+				}
+				std::rotate(ring.begin(), ring.begin() + 1, ring.end());
+			}
+		}
+	}
+
+	const LineString square{ { 0, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 } };
+	const auto dense = square.densified(0.25, CloseRing::Yes);
+	const auto miter = dense.computeMiterBufferPolygon(2, CloseRing::Yes);
+	CheckPolygonRings(miter, 1);
+	CHECK(miter.area() == Test::Approx(320.0));
+	const auto low = dense.computeRoundBufferPolygon(2, CloseRing::Yes, QualityFactor{ 1.0 });
+	const auto high = dense.computeRoundBufferPolygon(2, CloseRing::Yes, QualityFactor{ 8.0 });
+	CHECK(high.outer().size() > low.outer().size());
+	CHECK(high.area() > low.area());
+	CHECK(high.area() < miter.area());
+
+	const LineString acute{ { 0, 0 }, { 80, 0 }, { 0, 1 } };
+	const auto limited = acute.computeMiterBufferPolygon(2, CloseRing::Yes);
+	CHECK(limited.contains(Vec2{ 85, 0 }));
+	CHECK(limited.boundingRect().rightX() <= 90.0);
+
+	// A straight subdivision at the seam must not change a short, flat end into a sharp tip.
+	LineString flat{ { 0, 0 }, { 100, -5 }, { 100, 0 }, { 100, 5 }, { 0, 0.0005 } };
+	for (size_t i = 0; i < flat.size(); ++i)
+	{
+		CAPTURE(i);
+		const auto frame = flat.computeMiterBufferPolygon(1, CloseRing::Yes);
+		CHECK(frame.boundingRect().x == Test::Approx(-1.0));
+		std::rotate(flat.begin(), flat.begin() + 1, flat.end());
+	}
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_linear_paths")
+{
+	const LineString crossed{ { 0, 0 }, { 20, 20 }, { 0, 20 }, { 20, 0 } };
+	const LineString spike{ { 0, 0 }, { 20, 0 }, { 30, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 } };
+	const LineString repeatedEnd{ { 0, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 }, { 0, 0 } };
+	for (const bool round : { false, true })
+	{
+		CAPTURE(round);
+		const auto buffer = [round](const LineString& line, const CloseRing closeRing)
+		{
+			return round ? line.computeRoundBufferPolygon(2, closeRing) : line.computeMiterBufferPolygon(2, closeRing);
+		};
+		const auto bow = buffer(crossed, CloseRing::Yes);
+		CheckPolygonRings(bow, 2);
+		CHECK(bow.contains(Vec2{ 10, 10 }));
+		CHECK(buffer(spike, CloseRing::Yes).contains(Vec2{ 25, 0 }));
+		CHECK_FALSE(buffer(repeatedEnd, CloseRing::No).contains(Vec2{ -1, -1 }));
+		CHECK(buffer(repeatedEnd, CloseRing::Yes).contains(Vec2{ -1, -1 }));
+		for (const auto& line : { LineString{}, LineString{ { 0, 0 } }, LineString{ { 0, 0 }, { 20, 0 } },
+			LineString{ { 0, 0 }, { 20, 0 }, { 0, 0 } } })
+		{
+			CHECK(buffer(line, CloseRing::Yes).outer() == buffer(line, CloseRing::No).outer());
+		}
+	}
 }
 
 TEST_CASE("Geometry2D.ComposePolygons.empty_and_short_rings")

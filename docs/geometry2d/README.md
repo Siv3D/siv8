@@ -25,6 +25,27 @@ Public contracts live in the headers, including
   [Infinity Rally](../../Test/Manual/Trail.md) for interactive checks.
 - [Drawing extension proposals](proposals/drawing-extensions.md) covers unadopted
   style, arrow, shape-generation, variable-width stroke, and compound-path designs.
+- [Reducing Boost.Geometry dependencies](proposals/boost-geometry.md) proposes
+  independent optimizations and criteria for replacing general polygon operations.
+
+## Closed LineString buffers
+
+For [LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp),
+the distance is the radius on each side of the path. Repeating the first edge
+to force a join at the seam can make a linear buffer select the hole as the
+exterior or produce a self-intersection. With `CloseRing::Yes`, a simple ring
+defines a region. Its stroke is the expanded region minus the inset. Since
+the inset is contained in the expansion, its components can become holes
+directly, preserving any holes the expansion created by closing narrow gaps.
+Keep all inset components until this step. A single-polygon buffer cannot
+distinguish an inset that splits from one that disappears.
+
+Use the same simplified contour for both offsets. Simplifying each offset
+independently can collapse a thin ring to a point. Preserve reversals when
+removing straight subdivisions, and keep self-crossing or retraced paths as
+lines so that repairing an area cannot erase part of the stroke. The public
+Miter limit and Round quality differ from [GPU frame joins](../renderer2d/gpu-joins.md).
+See [polygon tests](../../Test/Test_Polygon.cpp) for the boundary cases.
 
 ## Continuing a ray after contact
 
