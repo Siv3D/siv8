@@ -19,9 +19,13 @@
 - **入力と再現性**。入力の変化、乱数シード、物理ステップと描画フレームの対応を記録する。長押しなど実時計を使う入力の扱いを決める。[物理ワールドの復元](docs/physics2d/design.md#更新とコールバック)に依存せず、同じ条件での再生時に得点・イベント・座標が最初にずれた箇所を特定する。
 - **比較と性能計測**。同一コマの画像差分、動画の同期再生・コマ送り、イベントへの移動を共通化する。性能は収録と別に測り、[FrameMetrics](Siv3D/include/Siv3D/FrameMetrics.hpp) の描画回数・三角形数・CPU 時間を集計する。GPU 実行時間は CPU 側の待ち時間と区別して取得方法を検討する。
 
+## `Siv3D/include/Siv3D/Profiler.hpp`
+
+- [フレーム計測](Siv3D/src/Siv3D/Profiler/CProfiler.cpp)で最初の `userUpdateTimeUs` は開始時刻が未記録のため、ループ開始前の処理時間を含む。自動集計では `frameIndex == 0` を除外し、初回の計測値の扱いを決める。
+
 ## `Siv3D/include/Siv3D/PCG64.hpp`
 
-- `DefaultRNG{ 12345 }` がシード列用コンストラクタを選び、Apple Clang で縮小変換エラーになる。整数シードとシード列を区別する制約を検討し、整数リテラルと `uint64` で同じ乱数列が得られ、シード列や保存状態からも構築できることを確認する。
+- [シード列用コンストラクタ](Siv3D/include/Siv3D/detail/PCG64.ipp)が `DefaultRNG{ 12345 }` と、非 `const` の `DefaultRNG rng` からの `DefaultRNG copy{ rng };` でも選ばれる。Apple Clang では前者は縮小変換、後者は `generate` がないためコンパイルに失敗する。整数シード・コピーとシード列を区別する制約を検討し、整数リテラルと `uint64` の乱数列、コピー元の状態維持、シード列と保存状態からの構築を確認する。
 
 ## `Siv3D/include/Siv3D/DrawableText.hpp`
 
@@ -62,6 +66,10 @@
 
 - [指定時間で到着する補間](docs/time/proposals/animation.md#指定時間で到着する補間)の専用型 `Tween<T>` は保留。`KeyframeTrack` や `Timing` で再指定・即時反映・終了判定が複数の用途で重複する場合に再検討する。
 
+## `Siv3D/include/Siv3D/PointsPerCircle.hpp`
+
+- **優先して確認**。大きな分割数を指定したとき、[Circle::asPolygon()](Siv3D/src/Siv3D/Circle/SivCircle.cpp) と [Ellipse::asPolygon()](Siv3D/src/Siv3D/Ellipse/SivEllipse.cpp) で 16 ビットの添字が周回し、範囲外に書き込むおそれがある。生成する頂点数の上限と超過時の扱いを決め、円弧、扇形、角丸矩形でも同じ問題がないか確認する。
+
 ## 2D 描画の拡張検討
 
 - [拡張提案](docs/geometry2d/proposals/drawing-extensions.md)の用途・設計条件を基に採否を判断する。対象リリースと実装時期は未定。
@@ -75,6 +83,11 @@
 - **部分テクスチャの変形順序と境界**。`stretched()` は反転後に正の値を渡すと参照範囲が縮み、拡縮後も元画像の画素単位で UV が動く。どの座標系で各辺を動かすか、幅・高さが 0 または負のときの `fitted()` と再切り出しの扱いも含めて決める。
 - **設定と実際の画素形式**。`CreateR8G8B8A8_Unorm_SRGB()` の既定設定や `Grid<Color>` に `TextureDesc::MipmapSRGB` を指定した場合に `isSRGB()` と `format().isSRGB()` が食い違う。BCn を含めて `getDesc()` が返す設定と実際の形式の関係を整理し、Metal と D3D11 で検証する。
 - **空のテクスチャ**。`mipSize(0)` は `{ 0, 0 }` を返す一方、`size()` や `mipLevels()` は代替画像の情報を返す。読み込み失敗時の描画とサイズ照会でどこまで代替画像を使うか決める。
+
+## `Siv3D/include/Siv3D/TextureFormat.hpp`
+
+- [画素形式の対応表](Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)で BC1・BC3・BC7 の sRGB 形式でも `isSRGB()` が `false` になる。通常形式と sRGB 形式の各組で判定を検証する。`Texture::getDesc()` との整合性とは別に、`TextureFormat` 単体で再現する。
+- 同じ表で `R8G8_Unorm` の名前が `RG8_Unorm` になっている。`R16_Float` の OpenGL 形式と `R16G16_Unorm` の OpenGL・WebGPU 形式も、チャンネル数と正規化の有無が一致するか確認する。
 
 ## `Siv3D/include/Siv3D/Theme.hpp` / SimpleGUI
 
@@ -189,6 +202,10 @@
 | Windows / D3D11 | 全 6 設定 × API / Alt+Enter 往復・混在の目視網羅。特に Fixed / SceneSize と PixelArt の異種 DPI 移動、最大化・最小化復元。真上・真下の独立配置、全画面中の複数回モニター移動後の復帰 |
 | macOS / Metal | 異種 DPI 移動、最大化・最小化復元、全画面。実キーの Control+Command+F、メニューと緑ボタンの実クリック（緑ボタンは最大化） |
 | 両方 | OS 倍率変更、横長・縦長・シーンより小さいウィンドウへの連続リサイズ、右ドラッグ中の解像度方針切り替え |
+
+## `Siv3D/include/Siv3D/MSL.hpp` / ShaderGroup
+
+- [MSL::FromSource() からの頂点シェーダ作成](Siv3D/src/Siv3D/MSL/SivMSL.cpp)で、エントリーポイントを省略すると `PS` を選ぶ。`VS` のみ定義したソースでは作成に失敗する。HLSL と既定名を揃え、[ShaderGroup のテスト](Test/Test_ShaderGroup.cpp)で頂点・ピクセルそれぞれの明示指定と省略を確認する。
 
 ## Renderer2D / レンダーステート
 

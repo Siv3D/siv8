@@ -49,10 +49,13 @@ namespace s3d
 	{
 	public:
 
+		/// @brief 挿入順を保持する、JSON 値の格納に使う型
 		using json_base			= nlohmann::ordered_json;
 
+		/// @brief 子要素を走査するイテレータ型
 		using iterator			= JSONIterator;
 
+		/// @brief 子要素を読み取り専用で走査するイテレータ型
 		using const_iterator	= JSONConstIterator;
 
 		////////////////////////////////////////////////////////////////
@@ -61,9 +64,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief JSON の `null` を作成します。
+		/// @remark `JSON data;` と `JSON(nullptr)` は `null` です。初期化子リストの `JSON{ nullptr }` は配列 `[null]` になります。
+		/// @remark `null` も `Invalid` も `bool` に変換すると `false` です。パースに失敗したかは `isInvalid()` で判定します。
 		[[nodiscard]]
 		JSON(std::nullptr_t = nullptr);
 
+		/// @brief 指定した種類の JSON 値を作成します。
+		/// @param valueType 値の種類。例えば `JSONValueType::Object` で空のオブジェクト、`JSONValueType::Array` で空の配列になります。
 		[[nodiscard]]
 		explicit JSON(JSONValueType valueType);
 
@@ -90,15 +98,24 @@ namespace s3d
 		[[nodiscard]]
 		JSON(Iterator first, Iterator last);
 
+		/// @brief 既存の JSON 値を参照します。この参照への代入は参照先に反映されます。
+		/// @param json 参照する値。使用中は参照先を有効に保ってください。
 		[[nodiscard]]
 		explicit JSON(std::reference_wrapper<json_base> json);
 
+		/// @brief 既存の JSON 値を読み取り専用で参照します。変更時には独立した値になります。
+		/// @param json 参照する値。使用中は参照先を有効に保ってください。
 		[[nodiscard]]
 		explicit JSON(std::reference_wrapper<const json_base> json);
 		
+		/// @brief 所有する値は複製し、子要素などの参照は同じ参照先を引き継ぎます。
+		/// @param other コピー元
+		/// @see clone()
 		[[nodiscard]]
 		JSON(const JSON& other) = default;
 
+		/// @brief 所有する値をムーブします。参照の場合はその参照を引き継ぎます。
+		/// @param other ムーブ元
 		[[nodiscard]]
 		JSON(JSON&& other) = default;
 
@@ -169,18 +186,63 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief UTF-32 文字列を JSON 文字列として代入します。
+		/// @param value ヌル終端された有効な UTF-32 文字列
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(const char32* value);
 
+		/// @brief ビューの範囲を JSON 文字列として代入します。
+		/// @param value 有効な UTF-32 文字列
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(std::u32string_view value);
 
+		/// @brief ビューの範囲を JSON 文字列として代入します。
+		/// @param value 有効な UTF-32 文字列
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(StringView value);
 
+		/// @brief JSON 値をコピー代入します。代入元が参照の場合は参照先の値をコピーします。
+		/// @param value 代入する JSON 値
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(const JSON& value);
 
+		/// @brief 両方が値を所有していればムーブし、どちらかが参照の場合は値をコピーします。
+		/// @param value 代入する JSON 値
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(JSON&& value);
 
+		/// @brief JSON 値をコピー代入します。代入元が参照の場合は参照先の値をコピーします。
+		/// @param value 代入する JSON 値
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(JSON& value);
 
+		/// @brief 値を JSON に変換して代入します。
+		/// @anchor json_assign_value
+		/// @param value 数値、文字列、`bool`、`nullptr` など JSON に変換できる値
+		/// @return *this
+		/// @remark 変更可能な子要素への代入は親に反映されます。`const` の親から取得した子要素を変数にコピーして代入した場合、親は変わりません。
+		/// @remark 同じオブジェクトにキーを追加すると、既存の要素への参照が無効になることがあります。別のキーに値をコピーするときは、代入の右辺で `clone()` を使います。
+		/// @par 得点を記録してから現在の得点をリセットする例
+		/// @code
+		/// # include <Siv3D.hpp>
+		///
+		/// void Main()
+		/// {
+		/// 	JSON data;
+		/// 	data[U"score"] = 50000;
+		/// 	data[U"record"] = data[U"score"].clone();
+		/// 	data[U"score"] = 0;
+		///
+		/// 	Print << data.format();
+		/// 	while (System::Update()) {}
+		/// }
+		/// @endcode
 		JSON& operator =(auto&& value);
 
 		////////////////////////////////////////////////////////////////
@@ -730,6 +792,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 格納している JSON 値または参照先を複製せずに取得します。
+		/// @return 元の値への読み取り専用の参照。元の値が有効な間だけ使用できます。
 		[[nodiscard]]
 		const json_base& base() const;
 
@@ -980,6 +1044,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief 値を JSON に変換します。
+	/// @tparam Type 変換元の型
+	/// @param value JSON に変換できる値
+	/// @return 変換した JSON 値。例えば `ToJSON(42)` は数値の `42` です。
 	template <class Type>
 		requires std::constructible_from<JSON::json_base, Type>
 	[[nodiscard]]
@@ -991,6 +1059,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief JSON 値を指定した型に変換します。
+	/// @tparam Type 変換先の型
+	/// @param json 変換する JSON 値
+	/// @return 変換した値
+	/// @throws Error JSON 値を指定した型に変換できない場合
+	/// @see JSON::get() 数値変換の規則と事前条件
 	template <class Type>
 	[[nodiscard]]
 	Type FromJSON(const JSON& json);
@@ -1028,6 +1102,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief JSON 値を指定した型に変換し、成否を Optional で返します。
+	/// @tparam Type 変換先の型
+	/// @param json 変換する JSON 値
+	/// @return 変換した値。変換できない場合は `none`
+	/// @see JSON::get() 数値変換の規則と事前条件
 	template <class Type>
 	[[nodiscard]]
 	Optional<Type> FromJSONOpt(const JSON& json);

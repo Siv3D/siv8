@@ -31,10 +31,10 @@ namespace s3d
 	/// @brief タグで用途を区別する名前付き引数
 	/// @tparam Tag 引数名を識別するタグ
 	/// @tparam Type 保持する値の型
-	/// @remark 同じタグの引数から値を変換できます。例えば `Arg::center(10, 20)` は
-	/// `Arg::center_<Vec2>` に渡すときに 2 つの座標から Vec2 を構築します。
-	/// @remark FunctionRef などの参照先の寿命は延長されません。ジェネレータを保存する場合は
-	/// `auto gen = (Arg::generator = [n = 42] { return n; });` のように関数オブジェクトを保持してください。
+	/// @remark `Arg::center = pos` は値を渡し、`Arg::center(10, 20)` は受け取り側の型を構築する引数を渡します。
+	/// 例えば `Arg::center_<Vec2>` で後者を受け取ると、2 つの座標から `Vec2` を構築します。
+	/// @remark `FunctionRef` などの参照先の寿命は延長されません。ジェネレータを繰り返し使う場合は
+	/// `auto gen = (Arg::generator = [n = 42] { return n; });` のように関数オブジェクトを保持し、呼び出しごとに `gen` を渡してください。
 	template <class Tag, class Type>
 	class NamedParameter
 	{
@@ -62,35 +62,43 @@ namespace s3d
 		constexpr NamedParameter(Type&& value) noexcept(std::is_nothrow_move_constructible_v<Type>)
 			requires std::is_move_constructible_v<Type>;
 
-		/// @brief 同じタグの引数から暗黙に変換できる値を受け取ります。
+		/// @brief 同じタグの引数が保持する値を `const U&` から `Type` に変換します。
 		/// @param other 変換元の名前付き引数
 		template <class U>
 			requires (not std::same_as<Type, U> && std::convertible_to<const U&, Type>)
 		[[nodiscard]]
 		constexpr NamedParameter(const NamedParameter<Tag, U>& other);
 
+		/// @brief 同じタグの引数が保持する値を `U&` から `Type` に変換します。
+		/// @param other 変換元の名前付き引数。例えば状態を更新するラムダを `FunctionRef` として渡せます。
 		template <class U>
 			requires (not std::same_as<Type, U> && std::convertible_to<U&, Type>)
 		[[nodiscard]]
 		constexpr NamedParameter(NamedParameter<Tag, U>& other);
 
+		/// @brief 同じタグの引数が保持する値を右辺値として `Type` に変換します。
+		/// @param other 変換元の名前付き引数。保持する値はムーブされることがあります。
 		template <class U>
 			requires (not std::same_as<Type, U> && std::convertible_to<U&&, Type>)
 		[[nodiscard]]
 		constexpr NamedParameter(NamedParameter<Tag, U>&& other);
 
-		/// @brief 同じタグの引数に保存された引数列から値を直接構築します。
+		/// @brief 同じタグの引数に保存された各要素を `const` 参照で渡して `Type` を直接構築します。
 		/// @param other 構築に使う引数列を保持した名前付き引数
 		template <class... Args>
 			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, const Args&...>)
 		[[nodiscard]]
 		constexpr NamedParameter(const NamedParameter<Tag, std::tuple<Args...>>& other);
 
+		/// @brief 同じタグの引数に保存された各要素を左辺値として渡して `Type` を直接構築します。
+		/// @param other 構築に使う引数列を保持した名前付き引数
 		template <class... Args>
 			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, Args&...>)
 		[[nodiscard]]
 		constexpr NamedParameter(NamedParameter<Tag, std::tuple<Args...>>& other);
 
+		/// @brief 同じタグの引数に保存された各要素を右辺値として渡して `Type` を直接構築します。
+		/// @param other 構築に使う引数列を保持した名前付き引数。各要素はムーブされることがあります。
 		template <class... Args>
 			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, Args&&...>)
 		[[nodiscard]]
@@ -159,12 +167,14 @@ namespace s3d
 	template <class Tag>
 	struct NamedParameterHelper
 	{
+		/// @brief このタグで `Type` の値を保持する名前付き引数の型
 		template <class Type>
 		using named_argument_type = NamedParameter<Tag, Type>;
 
 		/// @brief `Arg::center = pos` のように指定した値を保持します。
 		/// @param value 保存する値
 		/// @return 値をコピーまたはムーブした名前付き引数
+		/// @remark 受け取り側の型が異なる場合は、その型へ暗黙に変換できる値を渡します。
 		template <class Type>
 			requires std::constructible_from<std::decay_t<Type>, Type>
 		[[nodiscard]]
@@ -172,7 +182,8 @@ namespace s3d
 
 		/// @brief `Arg::center(x, y)` のように渡した引数を保存し、受け取り側で値を直接構築できるようにします。
 		/// @param args 値の構築に使う引数
-		/// @return 引数を 1 つの場合もタプルで保持する名前付き引数
+		/// @return 引数が 1 つの場合もタプルで保持する名前付き引数
+		/// @remark `explicit` コンストラクタも使えます。例えば `Arg::top(0.5)` を `Arg::top_<ColorF>` で受け取ると、明るさ 0.5 のグレーになります。
 		template <class... Args>
 			requires (std::constructible_from<std::decay_t<Args>, Args> && ...)
 		[[nodiscard]]
@@ -182,6 +193,8 @@ namespace s3d
 
 # include "detail/NamedParameter.ipp"
 
+/// @brief 名前付き引数を作るオブジェクトと、受け取る側で使う型の別名を定義します。
+/// @param name 引数名。例えば名前空間内で `SIV3D_NAMED_PARAMETER(month);` と書くと、`month = 3` と `month_<int32>` が使えます。
 # define SIV3D_NAMED_PARAMETER(name) \
 inline constexpr auto name = s3d::NamedParameterHelper<struct name##_tag>{};\
 template <class Type> using name##_ = s3d::NamedParameter<struct name##_tag, Type>

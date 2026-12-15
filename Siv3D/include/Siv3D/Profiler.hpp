@@ -46,6 +46,39 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 直前のフレームの 2D 描画回数、三角形数、処理時間などを取得します。
+		/// @return エンジンが保持する最新の計測結果への参照
+		/// @remark `while (System::Update())` の中で、前回のループ内の描画を確認できます。
+		/// 最初のループ（`frameIndex == 0`）の計測にはループ開始前の処理が含まれるので、フレーム間の比較には 2 回目以降の値を使います。
+		/// @remark 次のフレームでも値を残すには `const auto metrics = Profiler::GetFrameMetrics();` のようにコピーします。
+		/// @remark 時間はマイクロ秒単位です。`gpuWaitTimeUs` は CPU が次のフレームの開始を待った時間で、GPU の描画時間とは異なります。
+		/// @par 同じ配置で描いた 200 個の円の描画回数を一度だけ表示する例
+		/// @code
+		/// # include <Siv3D.hpp>
+		///
+		/// void Main()
+		/// {
+		/// 	DefaultRNG rng{ uint64{ 12345 } };
+		/// 	Array<Circle> stars;
+		/// 	for (int32 i = 0; i < 200; ++i)
+		/// 	{
+		/// 		stars << Circle{ Random(0, 799, rng), Random(0, 599, rng), Random(0.5, 2.5, rng) };
+		/// 	}
+		///
+		/// 	while (System::Update())
+		/// 	{
+		/// 		const auto& metrics = Profiler::GetFrameMetrics();
+		/// 		if (metrics.frameIndex == 1)
+		/// 		{
+		/// 			Print << U"Draw calls = " << metrics.drawCalls;
+		/// 		}
+		/// 		for (const auto& star : stars)
+		/// 		{
+		/// 			star.draw(Palette::Skyblue);
+		/// 		}
+		/// 	}
+		/// }
+		/// @endcode
 		[[nodiscard]]
 		const FrameMetrics& GetFrameMetrics();
 	}

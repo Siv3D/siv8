@@ -23,9 +23,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief プラットフォームごとのシェーダをまとめます。
-	/// @remark Windows では HLSL、macOS では MSL を使用します。
-	/// @remark VertexShader または PixelShader への変換には、対象プラットフォーム用のシェーダが設定されている必要があります。作成に失敗した場合は空のシェーダを返します。
+	/// @brief プラットフォームごとのシェーダの作成情報をまとめます。
+	/// @remark `hlsl | msl` と `msl | hlsl` のどちらの順でも指定できます。
+	/// Windows では HLSL、macOS では MSL のみを使用します。
+	/// @remark 変換するたびにシェーダを作成します。毎フレーム使う場合は、描画ループの前に VertexShader または PixelShader に変換し、結果を再利用します。
 	class ShaderGroup
 	{
 	public:
@@ -36,9 +37,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief どちらのシェーダも未設定のグループを作成します。
 		[[nodiscard]]
 		ShaderGroup() = default;
 
+		/// @brief プラットフォームごとの設定を保持します。
+		/// @param hlsl Windows 用の設定。Windows で変換しない場合は `none` を指定できます。
+		/// @param msl macOS 用の設定。macOS で変換しない場合は `none` を指定できます。
 		[[nodiscard]]
 		ShaderGroup(const Optional<HLSL>& hlsl, const Optional<MSL>& msl);
 
@@ -48,6 +53,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 対象プラットフォームの設定から頂点シェーダを作成します。
+		/// @pre 対象プラットフォームの設定があること
+		/// @remark MSL::FromSource() には頂点シェーダのエントリーポイントを明示してください。
+		/// @return 作成した頂点シェーダ。作成に失敗した場合は空の VertexShader
 		[[nodiscard]]
 		operator VertexShader() const;
 
@@ -57,6 +66,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 対象プラットフォームの設定からピクセルシェーダを作成します。
+		/// @pre 対象プラットフォームの設定があること
+		/// @return 作成したピクセルシェーダ。作成に失敗した場合は空の PixelShader
 		[[nodiscard]]
 		operator PixelShader() const;
 

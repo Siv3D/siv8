@@ -96,6 +96,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief シーンの表示設定をすべてのメンバで比較します。
+		/// @return 各メンバが一致する場合は `true`
+		/// @remark `sizeMode` が `Fixed` 以外でも `fixedSceneSize` を比較します。現在の表示サイズが同じでも、設定が異なれば `false` になります。
 		friend bool operator ==(const SceneConfig&, const SceneConfig&) = default;
 	};
 }

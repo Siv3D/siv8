@@ -56,18 +56,31 @@ namespace s3d
 	{
 	public:
 
+		/// @brief 参照先を表す標準ライブラリの UTF-32 文字列ビュー型
 		using string_view_type			= std::u32string_view;
+		/// @brief 文字列の比較などに使う文字特性型
 		using traits_type				= typename string_view_type::traits_type;
+		/// @brief 文字の型（`char32`）
 		using value_type				= typename string_view_type::value_type;
+		/// @brief 文字へのポインタ型
 		using pointer					= typename string_view_type::pointer;
+		/// @brief 読み取り専用の文字へのポインタ型
 		using const_pointer				= typename string_view_type::const_pointer;
+		/// @brief 文字への参照型
 		using reference					= typename string_view_type::reference;
+		/// @brief 読み取り専用の文字への参照型
 		using const_reference			= typename string_view_type::const_reference;
+		/// @brief 読み取り専用のイテレータ型
 		using const_iterator			= typename string_view_type::const_iterator;
+		/// @brief `const_iterator` と同じ読み取り専用のイテレータ型
 		using iterator					= typename string_view_type::iterator;
+		/// @brief 読み取り専用の逆イテレータ型
 		using const_reverse_iterator	= typename string_view_type::const_reverse_iterator;
+		/// @brief `const_reverse_iterator` と同じ読み取り専用の逆イテレータ型
 		using reverse_iterator			= typename string_view_type::reverse_iterator;
+		/// @brief 文字数や位置を表す符号なし整数型
 		using size_type					= typename string_view_type::size_type;
+		/// @brief イテレータ間の距離を表す符号付き整数型
 		using difference_type			= typename string_view_type::difference_type;
 
 		////////////////////////////////////////////////////////////////
@@ -76,6 +89,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 検索で該当する位置がないことを表す値。`substr()` の文字数に指定すると末尾までを表します。
 		static constexpr size_type npos{ static_cast<size_type>(-1) };
 
 		////////////////////////////////////////////////////////////////
@@ -88,8 +102,7 @@ namespace s3d
 		[[nodiscard]]
 		constexpr StringView() = default;
 
-		/// @brief コピーコンストラクタ
-		/// @param other コピー元の StringView
+		/// @brief 同じ文字列の範囲を参照するビューを作成します。
 		[[nodiscard]] 
 		constexpr StringView(const StringView&) = default;
 
@@ -139,6 +152,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 参照先と長さをコピーします。文字列の内容はコピーしません。
+		/// @return *this
 		constexpr StringView& operator =(const StringView&) = default;
 
 		////////////////////////////////////////////////////////////////
@@ -1742,6 +1757,12 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 2 つのビューが表す文字列を、大文字と小文字を区別して比較します。
+		/// @param lhs 比較する文字列ビュー
+		/// @param rhs 比較するもう一方の文字列ビュー
+		/// @return 長さと各位置の文字がすべて一致する場合は `true`
+		/// @remark ビューの範囲に含まれるヌル文字も比較します。
+		/// @see case_insensitive_equals()
 		[[nodiscard]]
 		friend constexpr bool operator ==(StringView lhs, StringView rhs) noexcept
 		{
@@ -1774,6 +1795,8 @@ namespace s3d
 			}
 		}
 
+		/// @brief 2 つのビューが表す文字列を UTF-32 のコード単位の辞書順で比較します。
+		/// @return 左辺が先なら `less`、等しければ `equal`、後なら `greater`
 		[[nodiscard]]
 		friend constexpr auto operator <=>(StringView, StringView) noexcept = default;
 
@@ -1783,6 +1806,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 参照先と長さを交換します。元の文字列は変更しません。
+		/// @param lhs 交換する文字列ビュー
+		/// @param rhs 交換するもう一方の文字列ビュー
 		friend constexpr void swap(StringView& lhs, StringView& rhs) noexcept
 		{
 			lhs.swap(rhs);
@@ -1915,6 +1941,7 @@ namespace s3d
 		}
 	}
 
+	/// @brief ファイルパスを参照する `StringView` の別名
 	using FilePathView = StringView;
 }
 
