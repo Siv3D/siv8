@@ -19,10 +19,6 @@
 - **入力と再現性**。入力の変化、乱数シード、物理ステップと描画フレームの対応を記録する。長押しなど実時計を使う入力の扱いを決める。[物理ワールドの復元](docs/physics2d/design.md#更新とコールバック)に依存せず、同じ条件での再生時に得点・イベント・座標が最初にずれた箇所を特定する。
 - **比較と性能計測**。同一コマの画像差分、動画の同期再生・コマ送り、イベントへの移動を共通化する。性能は収録と別に測り、[FrameMetrics](Siv3D/include/Siv3D/FrameMetrics.hpp) の描画回数・三角形数・CPU 時間を集計する。GPU 実行時間は CPU 側の待ち時間と区別して取得方法を検討する。
 
-## `Siv3D/include/Siv3D/ScreenCapture.hpp` / D3D11
-
-- [D3D11 の画面取得](Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/ScreenCapture/D3D11ScreenCapture.cpp)で、初回や解像度変更時に読み出し先をリサイズした後、`Map()` が失敗すると未取得の画像が残り得る。同じ解像度での連続取得にコピーを増やさず、成功時だけ新しい画像を公開する。Windows で初回失敗時は空、再取得失敗時は前回の画像を保持し、いずれも `HasNewFrame()` が false になることを確認する。
-
 ## `Siv3D/include/Siv3D/PCG64.hpp`
 
 - `DefaultRNG{ 12345 }` がシード列用コンストラクタを選び、Apple Clang で縮小変換エラーになる。整数シードとシード列を区別する制約を検討し、整数リテラルと `uint64` で同じ乱数列が得られ、シード列や保存状態からも構築できることを確認する。

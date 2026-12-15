@@ -447,6 +447,88 @@ TEST_CASE("ScreenCapture.D3D11.alternating_destinations_share_staging_texture")
 	CHECK(destination == capture.getImage());
 }
 
+TEST_CASE("ScreenCapture.D3D11.failed_map_preserves_readback")
+{
+	// Exercise the same staging read as the immediate context without inducing device loss.
+	struct Context
+	{
+		HRESULT result = E_FAIL;
+		D3D11_MAPPED_SUBRESOURCE mapped{};
+		int maps = 0;
+		int unmaps = 0;
+
+		HRESULT Map(ID3D11Resource*, UINT, D3D11_MAP, UINT, D3D11_MAPPED_SUBRESOURCE* out)
+		{
+			++maps;
+			*out = mapped;
+			return result;
+		}
+
+		void Unmap(ID3D11Resource*, UINT) noexcept
+		{
+			++unmaps;
+		}
+	} context;
+
+	const Size size{ 2, 2 };
+	const Size larger{ 7, 3 };
+	Image image;
+	const auto read = [&](const Size target, Image& destination)
+	{
+		return D3D11ScreenCapture::ReadStagingTexture(&context, nullptr, target, destination);
+	};
+
+	CHECK_FALSE(read(size, image));
+	CHECK(image.isEmpty());
+	CHECK(context.maps == 1);
+	CHECK(context.unmaps == 0);
+
+	// The last pixel in each row is padding. Source alpha must not be published.
+	Color rows[2][3] = {
+		{ Color{ 1, 2, 3, 4 }, Palette::Red, Palette::Black },
+		{ Palette::Green, Palette::Blue, Palette::Black }
+	};
+	context.result = S_OK;
+	context.mapped = { rows[0], sizeof(rows[0]), sizeof(rows) };
+	REQUIRE(read(size, image));
+	Image expected{ size };
+	expected[0][0] = Color{ 1, 2, 3 };
+	expected[0][1] = Palette::Red;
+	expected[1][0] = Palette::Green;
+	expected[1][1] = Palette::Blue;
+	REQUIRE(image == expected);
+	const Color* const pixels = image.data();
+
+	context.result = E_FAIL;
+	context.mapped = {};
+	for (const Size target : { size, larger })
+	{
+		CAPTURE(target);
+		CHECK_FALSE(read(target, image));
+		CHECK(image.data() == pixels);
+		CHECK(image == expected);
+	}
+
+	Image external{ 3, 1, Color{ 7, 5, 3, 1 } };
+	const Image original = external;
+	CHECK_FALSE(read(larger, external));
+	CHECK(external == original);
+	CHECK(context.maps == 5);
+	CHECK(context.unmaps == 1);
+
+	// A successful Map with no data still requires exactly one Unmap.
+	context.result = S_OK;
+	CHECK_FALSE(read(larger, image));
+	CHECK(image == expected);
+	CHECK(context.unmaps == 2);
+
+	context.mapped = { expected.data(), static_cast<UINT>(expected.bytesPerRow()), 0 };
+	REQUIRE(read(size, external));
+	CHECK(external == expected);
+	CHECK(context.maps == 7);
+	CHECK(context.unmaps == 3);
+}
+
 TEST_CASE("ScreenCapture.D3D11.failed_staging_resize_preserves_readback")
 {
 	auto* renderer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));

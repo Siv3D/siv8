@@ -56,8 +56,8 @@
 
 撮影対象外のコマでツールによる読み出しは発生しない。
 [Metal](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/Renderer/Metal/CRenderer_Metal.mm) は提出済みの描画の完了を待ち、MSAA 解決後のシーンを読む。
-[D3D11](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/ScreenCapture/D3D11ScreenCapture.cpp) は転送用テクスチャのサイズを読み出し先と独立に管理する。
-画像の切り替え時には、転送用テクスチャだけが異なるサイズになっている場合がある。
+[D3D11](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/ScreenCapture/D3D11ScreenCapture.cpp) はアプリと収録の取得先を切り替えるため、転送用テクスチャのサイズを各画像と独立に管理する。
+[読み出し](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/ScreenCapture/D3D11ScreenCapture.hpp)に失敗した場合は、解像度変更後でも取得先の寸法と画素を保つ。アプリの初回取得が失敗した場合は空のままになる。
 
 ## 連続収録
 
