@@ -153,6 +153,7 @@ namespace s3d
 		/// @param w 幅
 		/// @param h 高さ
 		/// @param generator ジェネレータ関数
+		/// @remark `Grid(3, 2, Arg::generator = f)` と `Grid(3, 2, Arg::generator(f))` は、どちらも関数の戻り値から要素型を推論します。
 		[[nodiscard]]
 		constexpr Grid(size_type w, size_type h, Arg::generator_<FunctionRef<value_type()>> generator);
 
@@ -2415,11 +2416,23 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <class Type>
-	Grid(size_t, size_t, Type) -> Grid<Type>;
+	namespace detail
+	{
+		template <class F>
+		using GridGeneratorResult = std::conditional_t<std::invocable<F&>, std::invoke_result<F&>,
+			std::conditional_t<std::invocable<F&, int32, int32>, std::invoke_result<F&, int32, int32>, std::invoke_result<F&, Point>>>;
 
-	template <class Type>
-	Grid(Size, Type) -> Grid<Type>;
+		template <class T>
+		using GridElement = std::decay_t<typename FillOrGenerate<T, GridGeneratorResult>::type>;
+	}
+
+	template <class T, class Type = detail::GridElement<T>>
+		requires std::is_object_v<Type>
+	Grid(size_t, size_t, T) -> Grid<Type>;
+
+	template <class T, class Type = detail::GridElement<T>>
+		requires std::is_object_v<Type>
+	Grid(Size, T) -> Grid<Type>;
 
 	template <class Type>
 	Grid(std::initializer_list<std::initializer_list<Type>>) -> Grid<Type>;
@@ -2429,42 +2442,6 @@ namespace s3d
 
 	template <class Type, class Allocator>
 	Grid(Size, Array<Type, Allocator>) -> Grid<Type, Allocator>;
-
-	template <class Generator>
-		requires std::invocable<const Generator&>
-	Grid(size_t, size_t, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&>>>;
-
-	template <class Generator>
-		requires (not std::invocable<const Generator&>
-			&& std::invocable<const Generator&, int32, int32>)
-	Grid(size_t, size_t, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&, int32, int32>>>;
-
-	template <class Generator>
-		requires (not std::invocable<const Generator&>
-			&& not std::invocable<const Generator&, int32, int32>
-			&& std::invocable<const Generator&, Point>)
-	Grid(size_t, size_t, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&, Point>>>;
-
-	template <class Generator>
-		requires std::invocable<const Generator&>
-	Grid(Size, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&>>>;
-
-	template <class Generator>
-		requires (not std::invocable<const Generator&>
-			&& std::invocable<const Generator&, int32, int32>)
-	Grid(Size, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&, int32, int32>>>;
-
-	template <class Generator>
-		requires (not std::invocable<const Generator&>
-			&& not std::invocable<const Generator&, int32, int32>
-			&& std::invocable<const Generator&, Point>)
-	Grid(Size, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&, Point>>>;
 }
 
 # include "detail/Grid.ipp"

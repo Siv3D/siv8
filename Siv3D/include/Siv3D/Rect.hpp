@@ -887,6 +887,15 @@ namespace s3d
 		[[nodiscard]]
 		constexpr RectF stretched(Arg::left_<FloatingPoint> left) const noexcept;
 
+		/// @brief `Arg::top(10)` のように指定した方向に拡大縮小した長方形を返します。
+		/// @param side 上下左右いずれかの方向と拡大縮小量
+		/// @return 拡大縮小量が整数の場合は Rect、浮動小数点数の場合は RectF
+		template <class Tag, Concept::Arithmetic T>
+			requires (std::same_as<Tag, Arg::top_tag> || std::same_as<Tag, Arg::right_tag>
+				|| std::same_as<Tag, Arg::bottom_tag> || std::same_as<Tag, Arg::left_tag>)
+		[[nodiscard]]
+		constexpr auto stretched(NamedParameter<Tag, std::tuple<T>> side) const noexcept;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	scaledFromCenter

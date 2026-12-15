@@ -14,6 +14,7 @@
 # include <cstring>
 # include <functional>
 # include <ranges>
+# include <tuple>
 # include <vector>
 # include "String.hpp"
 # include "Optional.hpp"
@@ -230,6 +231,7 @@ namespace s3d
 		/// @param size 作成する配列の要素数
 		/// @param generator ジェネレータ関数
 		/// @param alloc アロケータ
+		/// @remark `Array(5, Arg::generator = f)` と `Array(5, Arg::generator(f))` は、どちらも関数の戻り値から要素型を推論します。
 		[[nodiscard]]
 		constexpr Array(size_type size, Arg::generator_<FunctionRef<value_type()>> generator, const Allocator& alloc = Allocator{});
 
@@ -2769,8 +2771,29 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <class Type, class Allocator = std::allocator<Type>>
-	Array(size_t count, Type value, Allocator alloc = Allocator{})
+	namespace detail
+	{
+		// Arg::generator は呼び出せない場合も、埋める値として推論しない。
+		template <class T, template <class> class Result>
+		struct FillOrGenerate : std::type_identity<T> {};
+
+		template <class F, template <class> class Result>
+		struct FillOrGenerate<Arg::generator_<F>, Result> : Result<F> {};
+
+		template <class F, template <class> class Result>
+		struct FillOrGenerate<Arg::generator_<std::tuple<F>>, Result> : Result<F> {};
+
+		template <class F>
+		using ArrayGeneratorResult = std::conditional_t<std::invocable<F&>,
+			std::invoke_result<F&>, std::invoke_result<F&, size_t>>;
+
+		template <class T>
+		using ArrayElement = std::decay_t<typename FillOrGenerate<T, ArrayGeneratorResult>::type>;
+	}
+
+	template <class T, class Type = detail::ArrayElement<T>, class Allocator = std::allocator<Type>>
+		requires std::is_object_v<Type>
+	Array(size_t count, T value, Allocator alloc = Allocator{})
 		-> Array<Type, Allocator>;
 
 	template <class Type, class Allocator = std::allocator<Type>>

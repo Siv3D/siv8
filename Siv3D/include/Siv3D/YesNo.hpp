@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "Concepts.hpp"
 
 namespace s3d
 {
@@ -19,8 +20,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief Yes/No パラメータのためのユーティリティクラス | Utility class for Yes/No parameters
-	/// @tparam Tag タグ名 | Tag name
+	/// @brief 用途ごとに型を区別する Yes/No パラメータ
+	/// @tparam Tag 用途を表すタグ
+	/// @remark `CloseRing::Yes` や `CloseRing::No` を引数に指定します。実行時の `bool` 値からは `CloseRing{ closed }` のように明示的に作成します。
 	template <class Tag>
 	struct YesNo
 	{
@@ -28,35 +30,30 @@ namespace s3d
 
 		bool m_yesNo;
 
-		struct Helper
+		class Helper
 		{
-			bool yesNo;
+		public:
 
-			////////////////////////////////////////////////////////////////
-			//
-			//	operator ==
-			//
-			////////////////////////////////////////////////////////////////
-
-			/// @brief 2 つの YesNo 値が等しいかを返します。
-			/// @param lhs 一方の YesNo 値
-			/// @param rhs もう一方の YesNo 値
-			/// @return 2 つの YesNo 値が等しい場合 true, それ以外の場合は false
 			[[nodiscard]]
-			friend constexpr bool operator ==(const Helper lhs, const Helper rhs) noexcept
+			constexpr explicit operator bool() const noexcept
 			{
-				return (lhs.yesNo == rhs.yesNo);
+				return m_yesNo;
 			}
 
-			/// @brief 2 つの YesNo 値が等しいかを返します。
-			/// @param lhs 一方の YesNo 値
-			/// @param rhs もう一方の YesNo 値
-			/// @return 2 つの YesNo 値が等しい場合 true, それ以外の場合は false
 			[[nodiscard]]
-			friend constexpr bool operator ==(const YesNo lhs, const Helper rhs) noexcept
+			constexpr bool getBool() const noexcept
 			{
-				return (lhs.getBool() == rhs.yesNo);
+				return m_yesNo;
 			}
+
+		private:
+
+			friend struct YesNo;
+
+			bool m_yesNo;
+
+			explicit constexpr Helper(const bool yesNo) noexcept
+				: m_yesNo{ yesNo } {}
 		};
 
 	public:
@@ -68,12 +65,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief YesNo 値を作成します。
-		/// @param yesNo YesNo 値
+		/// @param yesNo Yes の場合は true、No の場合は false
 		[[nodiscard]]
-		explicit constexpr YesNo(bool yesNo) noexcept;
+		explicit constexpr YesNo(Concept::ExactlyBool auto yesNo) noexcept;
 
 		/// @brief YesNo 値を作成します。
-		/// @param helper YesNo 値
+		/// @param helper 同じタグの `Yes` または `No`
 		[[nodiscard]]
 		constexpr YesNo(Helper helper) noexcept;
 
@@ -101,14 +98,27 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	operator ==
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 同じタグの YesNo 値が等しいかを返します。
+		/// @param lhs 一方の YesNo 値
+		/// @param rhs もう一方の YesNo 値
+		/// @return 等しい場合は true、それ以外の場合は false
+		[[nodiscard]]
+		friend constexpr bool operator ==(YesNo lhs, YesNo rhs) noexcept = default;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	Yes, No
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Yes を示す定数 | Constant that indicates Yes
+		/// @brief Yes を示す定数
 		static constexpr Helper Yes{ true };
 
-		/// @brief No を示す定数 | Constant that indicates No
+		/// @brief No を示す定数
 		static constexpr Helper No{ false };
 	};
 }

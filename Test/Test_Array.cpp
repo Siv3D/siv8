@@ -250,6 +250,9 @@ namespace
 		}
 	};
 
+	template <class T>
+	concept CanDeduceArray = requires(T arg) { Array(3, arg); };
+
 	template <class A>
 	concept ArrayCanBorrow = requires(A&& a)
 	{
@@ -1009,6 +1012,35 @@ TEST_CASE("Array.ConstructAssignAndFactory")
 	owned = std::move(movable);
 	REQUIRE((owned.size()) == (size_t{ 1 }));
 	CHECK((*owned[0]) == (42));
+}
+
+TEST_CASE("Array.generator CTAD")
+{
+	static_assert(not CanDeduceArray<decltype(Arg::generator = 42)>);
+	static_assert(not CanDeduceArray<decltype(Arg::generator([] {}))>);
+	static_assert(not CanDeduceArray<decltype(Arg::generator([](int32, int32) { return 1; }))>);
+
+	int32 calls = 0;
+	const auto generated = Array(3, Arg::generator = [&calls] { return ++calls; });
+	static_assert(std::same_as<decltype(generated), const Array<int32>>);
+	CHECK(calls == 3);
+	CHECK(generated == Array<int32>{ 1, 2, 3 });
+
+	const auto sequence = Array(3, Arg::generator([n = 3]() mutable { return n--; }));
+	static_assert(std::same_as<decltype(sequence), const Array<int32>>);
+	CHECK(sequence == Array<int32>{ 3, 2, 1 });
+
+	const auto flags = Array(3, Arg::generator = [](size_t i) { return (i == 1); });
+	static_assert(std::same_as<decltype(flags), const Array<bool>>);
+	CHECK(flags == Array<bool>{ false, true, false });
+
+	ArrayAllocationState state;
+	const ArrayTestAllocator<int32> alloc{ &state };
+	const std::array<int32, 3> values{ 7, 8, 9 };
+	const auto indexed = Array(3, Arg::generator([&values](size_t i) -> const int32& { return values[i]; }), alloc);
+	static_assert(std::same_as<decltype(indexed), const Array<int32, ArrayTestAllocator<int32>>>);
+	CHECK(indexed.get_allocator().state == &state);
+	CHECK(std::ranges::equal(indexed, values));
 }
 
 TEST_CASE("Array.AccessIteratorsAndCapacity")

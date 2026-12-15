@@ -297,6 +297,9 @@ namespace
 		}
 	};
 
+	template <class... Args>
+	concept CanDeduceGrid = requires(Args... args) { Grid(args...); };
+
 	template <class GridType>
 	concept HasRow = requires(GridType&& grid)
 	{
@@ -468,6 +471,27 @@ TEST_CASE("Grid.Generate")
 
 TEST_CASE("Grid.generator CTAD")
 {
+	static_assert(not CanDeduceGrid<int32, int32, decltype(Arg::generator = 42)>);
+	static_assert(not CanDeduceGrid<Size, decltype(Arg::generator([] {}))>);
+	static_assert(not CanDeduceGrid<Size, decltype(Arg::generator([](int32, int32, int32) { return 1; }))>);
+
+	int32 calls = 0;
+	const auto counted = Grid(2, 2, Arg::generator([&calls] { return ++calls; }));
+	static_assert(std::same_as<decltype(counted), const Grid<int32>>);
+	CHECK(calls == 4);
+	CHECK(counted == Grid<int32>{ { 1, 2 }, { 3, 4 } });
+
+	const auto sequence = Grid(Size{ 2, 1 }, Arg::generator = [n = 3]() mutable { return n--; });
+	static_assert(std::same_as<decltype(sequence), const Grid<int32>>);
+	CHECK(sequence == Grid<int32>{ { 3, 2 } });
+
+	const auto fromXY = Grid(Size{ 2, 2 }, Arg::generator([](int32 x, int32 y) { return (x + 10 * y); }));
+	const auto fromPoint = Grid(2, 2, Arg::generator([](Point p) { return (p.x + 10 * p.y); }));
+	static_assert(std::same_as<decltype(fromXY), const Grid<int32>>);
+	static_assert(std::same_as<decltype(fromPoint), const Grid<int32>>);
+	CHECK(fromXY == Grid<int32>{ { 0, 1 }, { 10, 11 } });
+	CHECK(fromPoint == fromXY);
+
 	const auto generated = Grid(2, 2, Arg::generator = []() -> int16 { return 7; });
 	static_assert(std::same_as<std::remove_cvref_t<decltype(generated)>, Grid<int16>>);
 	CHECK(generated == Grid<int16>(2, 2, 7));

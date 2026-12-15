@@ -14,8 +14,10 @@
 
 namespace s3d::Arg
 {
-	SIV3D_NAMED_PARAMETER(generator);	
+	SIV3D_NAMED_PARAMETER(generator);
 	SIV3D_NAMED_PARAMETER(generator0_1);
+
+	/// @brief 予約する容量。size_t で表せる非負の整数を指定します。
 	SIV3D_NAMED_PARAMETER(reserve);
 
 	SIV3D_NAMED_PARAMETER(center);
@@ -39,5 +41,6 @@ namespace s3d::Arg
 	SIV3D_NAMED_PARAMETER(thickness);
 	SIV3D_NAMED_PARAMETER(initialXAxis);
 
+	/// @brief サンプリングレート（Hz）。uint32 で表せる非負の整数を指定します。
 	SIV3D_NAMED_PARAMETER(sampleRate);
 }

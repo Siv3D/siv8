@@ -389,6 +389,7 @@
 		F9070C892B9F175000383E4D /* UUIDValue.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BAD2B9F175000383E4D /* UUIDValue.ipp */; };
 		F9070C8A2B9F175000383E4D /* Vector2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BAE2B9F175000383E4D /* Vector2D.ipp */; };
 		F9070C8B2B9F175000383E4D /* YesNo.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BAF2B9F175000383E4D /* YesNo.ipp */; };
+		38F18BB19B574EFBA22736F8 /* NamedParameter.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 9BA8FD204970493E9DBA270B /* NamedParameter.ipp */; };
 		F9070C8C2B9F175000383E4D /* InternalEngineError.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BB12B9F175000383E4D /* InternalEngineError.hpp */; };
 		F9070C8D2B9F175000383E4D /* ParseError.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BB22B9F175000383E4D /* ParseError.hpp */; };
 		F9070C942B9F175000383E4D /* 2DShapes.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BBB2B9F175000383E4D /* 2DShapes.hpp */; };
@@ -4148,6 +4149,7 @@
 		F9070BAD2B9F175000383E4D /* UUIDValue.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = UUIDValue.ipp; sourceTree = "<group>"; };
 		F9070BAE2B9F175000383E4D /* Vector2D.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Vector2D.ipp; sourceTree = "<group>"; };
 		F9070BAF2B9F175000383E4D /* YesNo.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = YesNo.ipp; sourceTree = "<group>"; };
+		9BA8FD204970493E9DBA270B /* NamedParameter.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = NamedParameter.ipp; sourceTree = "<group>"; };
 		F9070BB12B9F175000383E4D /* InternalEngineError.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = InternalEngineError.hpp; sourceTree = "<group>"; };
 		F9070BB22B9F175000383E4D /* ParseError.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ParseError.hpp; sourceTree = "<group>"; };
 		F9070BBB2B9F175000383E4D /* 2DShapes.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = 2DShapes.hpp; sourceTree = "<group>"; };
@@ -8759,6 +8761,7 @@
 				F9797E1D2F631E2300518D26 /* Wave.ipp */,
 				F9528A892BA0251E00222F45 /* Window.ipp */,
 				F9070BAF2B9F175000383E4D /* YesNo.ipp */,
+				9BA8FD204970493E9DBA270B /* NamedParameter.ipp */,
 				F9712A4F2C269B9E0049CC26 /* Zip.ipp */,
 			);
 			path = detail;
@@ -16568,6 +16571,7 @@
 				F98601B22BCFBB53006A4C0F /* SkEffectPriv.h in Headers */,
 				F99882492F587C8000C8991D /* IPentablet.hpp in Headers */,
 				F9070C8B2B9F175000383E4D /* YesNo.ipp in Headers */,
+				38F18BB19B574EFBA22736F8 /* NamedParameter.ipp in Headers */,
 				F986FFFE2BCFBB53006A4C0F /* SkBitmap.h in Headers */,
 				F98605442BD203BC006A4C0F /* MathParserDetail.hpp in Headers */,
 				F98601C32BCFBB53006A4C0F /* SkGaussFilter.h in Headers */,
