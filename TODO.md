@@ -206,6 +206,11 @@
 - 単位クォータニオンの事前条件、符号の選択、補間係数をクランプするかを明文化する。
 - 出力参照形式にするか、制御点を保持する専用型を導入するかを決める。
 
+## `Siv3D/include/Siv3D/Mat3x2.hpp` / `Transformer2D`
+
+- **カーソル補正と逆変換**。`Transformer2D{ Mat3x2::Scale(0), TransformCursor::Yes }` のように合成行列が非可逆になると、[カーソルの逆行列計算](Siv3D/src/Siv3D/Cursor/CursorTransform.cpp)で `inverse()` の前提条件を満たせない。アサート無効時には [座標の更新](Siv3D/src/Siv3D/Cursor/CursorState.hpp)で NaN を整数に変換する未定義動作を確認した。倍率が 0 になるフレームでの入力の扱いと、復帰時の座標・移動量を決め、描画だけの変換と区別して検証する。
+- **中心指定の拡大縮小**。[`Scale(Float2, center)`](Siv3D/include/Siv3D/detail/Mat3x2.ipp) と他の `Scale()`・`scaled()` で平行移動項の丸めが異なる。倍率 `0.4f`、中心 `{ 400, 300 }` などで厳密比較に差が出るため、計算式の統一と回帰テストを検討する。
+
 ## `Siv3D/include/Siv3D/Mat3x3.hpp`
 
 ### 3D 回転した平面の射影行列生成
