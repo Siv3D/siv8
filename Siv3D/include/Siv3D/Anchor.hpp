@@ -22,7 +22,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アンカーの基準位置
+	/// @brief 上・中央・下と左・中央・右を組み合わせた 9 通りの基準位置です。
+	/// @remark 例えば `RectF{ Anchor::TopRight, 300, 40, 80, 20 }` は右上を (300, 40) に合わせるので、左上は (220, 40) になります。
 	class Anchor
 	{
 	private:
@@ -36,6 +37,8 @@ namespace s3d
 
 	public:
 
+		/// @brief `Anchor::TopLeft` など、9 個のアンカー定数の型です。
+		/// @remark 位置を判定するには `constexpr Anchor a = Anchor::TopRight;` のように `Anchor` 型で受け取ります。
 		struct Name
 		{
 			uint8 value;
@@ -47,12 +50,18 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 中央（`Anchor::Center`）を基準位置にします。
 		[[nodiscard]]
 		Anchor() = default;
 
+		/// @brief アンカー定数から基準位置を設定します。
+		/// @param name `Anchor::TopLeft` などの 9 個の定数のいずれか
 		[[nodiscard]]
 		constexpr Anchor(Name name) noexcept;
 
+		/// @brief アンカー定数の名前から基準位置を設定します。
+		/// @param name `U"TopRight"` などの定数名。大文字と小文字を区別します。
+		/// @remark 一致する名前がない場合は `Anchor::Center` になります。
 		[[nodiscard]]
 		constexpr Anchor(StringView name) noexcept;
 
@@ -62,12 +71,15 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 基準位置が上端にあるかを返します。
 		[[nodiscard]]
 		constexpr bool isTop() const noexcept;
 
+		/// @brief 基準位置が縦方向の中央にあるかを返します。
 		[[nodiscard]]
 		constexpr bool isVMiddle() const noexcept;
 
+		/// @brief 基準位置が下端にあるかを返します。
 		[[nodiscard]]
 		constexpr bool isBottom() const noexcept;
 	
@@ -77,12 +89,15 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 基準位置が左端にあるかを返します。
 		[[nodiscard]]
 		constexpr bool isLeft() const noexcept;
 
+		/// @brief 基準位置が横方向の中央にあるかを返します。
 		[[nodiscard]]
 		constexpr bool isHCenter() const noexcept;
 
+		/// @brief 基準位置が右端にあるかを返します。
 		[[nodiscard]]
 		constexpr bool isRight() const noexcept;
 
@@ -137,6 +152,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 2 つの基準位置が等しいかを返します。
 		friend constexpr bool operator ==(const Anchor&, const Anchor&) = default;
 	
 		////////////////////////////////////////////////////////////////
@@ -145,6 +161,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 基準位置に対応する定数名を追加します。
+		/// @param formatData 追加先
+		/// @param value 文字列に変換する基準位置
 		friend void Formatter(FormatData& formatData, Anchor value);
 
 	private:

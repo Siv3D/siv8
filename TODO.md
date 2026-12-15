@@ -27,6 +27,14 @@
 
 - [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、縦書きのアンカー指定による計測と描画のずれ、末尾空行の高さが Bitmap と MSDF で異なる問題、省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
 
+## `Siv3D/include/Siv3D/Anchor.hpp`
+
+- `Anchor::Name` を 9 個の定数以外の値で構築すると、[文字列化](Siv3D/src/Siv3D/Anchor/SivAnchor.cpp)で名前の配列を範囲外参照する場合がある。定数の使い勝手を保ったまま不正な値の構築を防げるか検討し、9 通りの名前と位置の往復を検証する。
+
+## `Siv3D/include/Siv3D/PrintBuffer.hpp`
+
+- [ムーブ元の破棄](Siv3D/src/Siv3D/PrintBuffer/SivPrintBuffer.cpp)で空の `formatData` を逆参照し得る。明示的なムーブと [`Print << value`](Siv3D/include/Siv3D/detail/Print.ipp) の戻り値のコピー省略が行われない場合に、ムーブ先だけが 1 回出力することを確認する。
+
 ## Physics2D
 
 - [操作例](Test/Manual/Physics2D.md)を実際のマウスとキーボードで試し、加減速と移動床でのジャンプのタイミング、振り子の切り替え、部品をつかめる距離、上昇気流・引き寄せ・吹き飛ばしの操作感を確認する。
