@@ -22,7 +22,7 @@
 ## Physics2D
 
 - [操作例](Test/Manual/Physics2D.md)を実際のマウスとキーボードで試し、加減速と移動床でのジャンプのタイミング、振り子の切り替え、部品をつかめる距離、上昇気流・引き寄せ・吹き飛ばしの操作感を確認する。
-- Windows で [x64 の配布条件](docs/physics2d/performance.md#x64-の配布条件)を検証する。同一バイナリを AVX2 対応・非対応環境で実行し、Release の更新・描画費用と [macOS での推奨設定](docs/physics2d/performance.md#精度と並列数)を照合する。
+- [Windows x64 の配布条件](docs/physics2d/performance.md#x64-の配布条件)を AVX2 非対応実機か CPU 機能を制限した VM で検証する。対応機で検証した Release 版と実行ファイルの SHA-256 が一致することを確かめ、起動、`Box2D AVX2 available=0`、大量接触時の継続動作を確認する。
 
 ## `Siv3D/include/Siv3D/Trail.hpp`
 
@@ -158,7 +158,7 @@
 
 ## Renderer2D / Triangle・Quad の JoinStyle
 
-- Windows / D3D11 で [手動ギャラリー](Test/Manual/Renderer2DJoinStyle.md) の半透明・パターン・拡大表示を確認する。
+- [手動ギャラリー](Test/Manual/Renderer2DJoinStyle.md) 3 行目の凹 Quad で、先頭辺が `(0, 0)–(-60, 45)` のときに両方向とも枠の穴が塗られる問題を修正する。中央幅 1 は Metal・D3D11、内側 3 / 外側 9 は D3D11 で再現。先頭頂点と向きの全 8 通り、入力座標の平行移動を回帰テストに含め、両環境で 3 種の JoinStyle の半透明・パターン・拡大表示を再確認する。
 - 凹形状・自己交差・内側輪郭の消失は Boost の topology 処理に残す。内外幅指定では領域の intersection / difference / union も含む。拡張する場合は非重複な領域分割と使用頻度を先に評価する。
 - 実アプリの描画負荷で CPU コマンド投入と GPU 実行を個別に計測する。形状生成のマイクロベンチマーク倍率を FPS や GPU の速度向上率として扱わない。
 
@@ -167,7 +167,6 @@
 - WARP の `Pattern.wave_rendering` / `Pattern.ripple_rendering` で、半透明の幅 0 の背景色と単色描画の比較に赤成分 1/255 の差が出る。端点色の補間・PMA・UNORM 変換の丸めを切り分け、必要な描画契約と画像比較の許容差を決める。画像全体の比較を一律に緩めない。
 - WARP の `MSDFFont.atlas_dimensions` で、同じグリフを幅 768 のアトラスに移すと輪郭描画は最大 2/255、Print 用シェーダは最大 11/255 の差が出る。幅 128 / 512 と比較し、非 2 冪アトラスの UV・フィルタリング・微分・coverage 計算を切り分ける。既存の 1 階調許容を根拠なく拡大しない。
 - [D3D11 / Metal 統合計画](docs/renderer2d/proposals/shader-optimization-plan.md)の初期 3 段階（A2 Truchet、A1 Pattern 色加算、A4 MSDF 除算）は、D3D11 の変更前後の描画 A/B、両バックエンドの GPU 時間評価を残している。中間命令の削減を実行時間の改善率とみなさず、描画比較と安定した反復計測を踏まえて最終判断する。新たな最適化の着手前には方針・変更箇所・期待結果を説明して承認を得る。
-- ScopedQuadWarp2D: Windows で [ポストカードの手動テスト](Test/Manual/ScopedQuadWarp2D.md) の固定姿勢・Space 比較を目視確認する。自動テストの画像比較と区別する。
 - Truchet の配置分岐は D3D11 の `[branch]` を先に測り、Metal に同じ変更が必要とは仮定しない。
 - Triangle の skew 共通化と Weave の微分共有は画質差を評価してから判断する。Pattern UV の VS 移動、背景色・MSDF 寸法の CPU 前計算、Metal の half / アドレス空間変更は、残る負荷と互換性・状態管理の費用を根拠に再評価する。
 - Windows の起動時の全シェーダ再コンパイルと保存は開発中は維持する。安定後にコンパイル済みシェーダへ移行する際、配布バイナリの生成・更新漏れを防ぐ手順を同時に整える。Metal の初回 PSO 費用は別途計測し、頻出組み合わせの事前生成、必要なら Binary Archive を検討する。
