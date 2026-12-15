@@ -22,8 +22,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ポインタが nullptr でないことを示すラッパークラス | Wrapper class that indicates that the pointer is not nullptr
-	/// @tparam Pointer ポインタ型 | Pointer type
+	/// @brief ポインタが nullptr でないことを示すラッパークラス
+	/// @tparam Pointer ポインタ型
 	template <Concept::Pointer Pointer>
 	class NonNull
 	{
@@ -45,8 +45,8 @@ namespace s3d
 		
 		constexpr operator Pointer() const noexcept;
 		
-		/// @brief ポインタを取得します。 | Gets the pointer.
-		/// @return ポインタ | Pointer
+		/// @brief ポインタを取得します。
+		/// @return ポインタ
 		constexpr decltype(auto) operator ->() const noexcept { return get(); }
 
 		constexpr decltype(auto) operator *() const noexcept { return *get(); }

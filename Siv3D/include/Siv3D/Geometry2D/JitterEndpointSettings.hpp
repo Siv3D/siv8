@@ -21,14 +21,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 端点の揺れ制御設定 | Jitter endpoint settings
+	/// @brief 端点の揺れ制御設定
 	struct JitterEndpointSettings
 	{
-		/// @brief 端点の揺れ制御モード | Endpoint behavior mode
+		/// @brief 端点の揺れ制御モード
 		JitterEndpointMode mode = JitterEndpointMode::Free;
 
-		/// @brief 減衰の範囲（0.0〜0.5） | Taper length ratio (0.0 to 0.5)
-		/// @remark mode == JitterEndpointMode::Tapered の場合にのみ参照されます。 | Used only when mode == JitterEndpointMode::Tapered.
+		/// @brief 減衰の範囲（0.0〜0.5）
+		/// @remark mode == JitterEndpointMode::Tapered の場合にのみ参照されます。
 		double taperRatio = 0.0;
 
 		[[nodiscard]]

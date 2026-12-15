@@ -24,7 +24,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 1 バイトのデータ | 1 byte data
+	/// @brief 1 バイトのデータ
 	using Byte = std::byte;
 
 	////////////////////////////////////////////////////////////////
@@ -33,9 +33,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief Byte 型の値を uint8 に変換します。 | Converts Byte value to uint8.
-	/// @param value 変換する値 | Value to convert
-	/// @return 変換した値 | Converted value
+	/// @brief Byte 型の値を uint8 に変換します。
+	/// @param value 変換する値
+	/// @return 変換した値
 	[[nodiscard]]
 	SIV3D_MSVC_INTRINSIC
 	constexpr uint8 AsUint8(Byte value) noexcept;
@@ -46,9 +46,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 16 進数 00 - FF に変換します。 | Converts to 00 - FF.
-	/// @param value 変換する値 | Value to convert
-	/// @return 変換した値 | Converted value
+	/// @brief 16 進数 00 - FF に変換します。
+	/// @param value 変換する値
+	/// @return 変換した値
 	[[nodiscard]]
 	std::array<char8, 2> ToHex(Byte value) noexcept;
 
@@ -58,9 +58,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 	
-	/// @brief 16 進数 00 - ff に変換します。 | Converts to 00 - ff.
-	/// @param value 変換する値 | Value to convert
-	/// @return 変換した値 | Converted value
+	/// @brief 16 進数 00 - ff に変換します。
+	/// @param value 変換する値
+	/// @return 変換した値
 	[[nodiscard]]
 	std::array<char8, 2> ToHexLowerCase(Byte value) noexcept;
 
@@ -70,9 +70,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 16 進数 00 - FF に変換します。 | Converts to 00 - FF.
-	/// @param value 変換する値 | Value to convert
-	/// @return 変換した値 | Converted value
+	/// @brief 16 進数 00 - FF に変換します。
+	/// @param value 変換する値
+	/// @return 変換した値
 	[[nodiscard]]
 	std::array<char8, 2> ToHexUpperCase(Byte value) noexcept;
 }

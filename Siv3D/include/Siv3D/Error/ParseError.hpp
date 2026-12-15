@@ -20,7 +20,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief パースエラー | Parse error
+	/// @brief パースエラー
 	class ParseError final : public Error
 	{
 	public:
@@ -33,7 +33,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーの種類を返します。 | Returns the type of the error.
+		/// @brief エラーの種類を返します。
 		/// @return U"ParseError"
 		[[nodiscard]]
 		constexpr String type() const override

@@ -65,8 +65,8 @@ namespace s3d
 			void write(const String& s) const;
 
 			/// @brief 値をコンソールに出力します。
-			/// @tparam ...Args 値の型
-			/// @param ...args 出力する値
+			/// @tparam Args 値の型
+			/// @param args 出力する値
 			template <Concept::Formattable... Args>
 			void write(const Args&... args) const;
 
@@ -202,7 +202,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief コンソール入出力 | Console I/O
+		/// @brief コンソール入出力
 		inline constexpr detail::Console_impl Console;
 	}
 }

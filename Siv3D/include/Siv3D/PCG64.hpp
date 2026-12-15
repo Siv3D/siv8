@@ -69,8 +69,8 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
-			/// @brief 乱数を生成します。 | Generates a pseudo-random value.
-			/// @return 生成された乱数 | A generated pseudo-random value
+			/// @brief 乱数を生成します。
+			/// @return 生成された乱数
 			result_type operator ()() noexcept;
 
 			////////////////////////////////////////////////////////////////
@@ -79,8 +79,8 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
-			/// @brief [0, 1) の範囲の乱数を生成します。 | Generates a pseudo-random value in [0, 1)
-			/// @return 生成された乱数 | A generated pseudo-random value
+			/// @brief [0, 1) の範囲の乱数を生成します。
+			/// @return 生成された乱数
 			[[nodiscard]]
 			double generateReal() noexcept;
 
@@ -90,13 +90,13 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
-			/// @brief 生成する乱数の最小値を返します。 | Returns the minimum value of generated random numbers.
-			/// @return 生成する乱数の最小値 | The minimum value of generated random numbers
+			/// @brief 生成する乱数の最小値を返します。
+			/// @return 生成する乱数の最小値
 			[[nodiscard]]
 			static constexpr result_type min() noexcept;
 
-			/// @brief 生成する乱数の最大値を返します。 | Returns the maximum value of generated random numbers.
-			/// @return 生成する乱数の最大値 | The maximum value of generated random numbers
+			/// @brief 生成する乱数の最大値を返します。
+			/// @return 生成する乱数の最大値
 			[[nodiscard]]
 			static constexpr result_type max() noexcept;
 

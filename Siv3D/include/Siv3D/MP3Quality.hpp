@@ -22,16 +22,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief MP3 エンコードの品質 | MP3 encoding quality
+	/// @brief MP3 エンコードの品質
 	enum class MP3Quality : uint8
 	{
-		/// @brief 低品質 | Low quality
+		/// @brief 低品質
 		Low,
 
-		/// @brief 中品質 | Medium quality
+		/// @brief 中品質
 		Medium,
 
-		/// @brief 高品質 | High quality
+		/// @brief 高品質
 		High,
 	};
 

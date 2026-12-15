@@ -22,37 +22,37 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief INI のパースエラーの種類 | INI parse error code
+	/// @brief INI のパースエラーの種類
 	enum class INIParseErrorCode : uint8
 	{
-		/// @brief Reader が無効です。 | The reader is invalid.
+		/// @brief Reader が無効です。
 		InvalidReader,
 
-		/// @brief 入力の文字エンコーディングが不正です。 | The input text encoding is invalid.
+		/// @brief 入力の文字エンコーディングが不正です。
 		InvalidEncoding,
 
-		/// @brief CR 単独の改行が出現しました。 | A bare CR appeared.
+		/// @brief CR 単独の改行が出現しました。
 		BareCR,
 
-		/// @brief セクションの閉じ `]` がありません。 | The closing `]` of a section is missing.
+		/// @brief セクションの閉じ `]` がありません。
 		MissingClosingBracket,
 
-		/// @brief セクション名が空です。 | The section name is empty.
+		/// @brief セクション名が空です。
 		EmptySectionName,
 
-		/// @brief セクション宣言の後に予期しない文字があります。 | Unexpected characters appeared after a section declaration.
+		/// @brief セクション宣言の後に予期しない文字があります。
 		UnexpectedCharacterAfterSection,
 
-		/// @brief キーと値を区切る `=` がありません。 | The assignment character `=` is missing.
+		/// @brief キーと値を区切る `=` がありません。
 		MissingAssignment,
 
-		/// @brief キーが空です。 | The key is empty.
+		/// @brief キーが空です。
 		EmptyKey,
 
-		/// @brief セクションが重複しています。 | The section is duplicated.
+		/// @brief セクションが重複しています。
 		DuplicateSection,
 
-		/// @brief キーが重複しています。 | The key is duplicated.
+		/// @brief キーが重複しています。
 		DuplicateKey,
 	};
 

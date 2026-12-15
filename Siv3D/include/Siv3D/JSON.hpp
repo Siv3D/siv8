@@ -1001,17 +1001,23 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief JSON から値を取得します。変換できない場合は defaultValue を返します。
+	/// @brief JSON 値を指定した型に変換します。
+	/// @tparam Type 変換先の型
 	/// @param json JSON 値
-	/// @param defaultValue 変換できない場合の既定値
-	/// @return 取得した値または既定値
-	/// @remark 数値変換の規則と事前条件は JSON::get() と同じです。
+	/// @param defaultValue 既定値（右辺値）。変換に失敗したときだけムーブされることがあります。
+	/// @return 変換した値。変換できない場合は `defaultValue`
+	/// @see JSON::get() 数値変換の規則と事前条件
 	template <class Type>
 		requires (not std::is_reference_v<Type>)
 	[[nodiscard]]
 	Type FromJSONOr(const JSON& json, Type&& defaultValue);
 
-	/// @copydoc FromJSONOr(const JSON&, Type&&)
+	/// @brief JSON 値を指定した型に変換します。
+	/// @tparam Type 変換先の型
+	/// @param json JSON 値
+	/// @param defaultValue 既定値
+	/// @return 変換した値。変換できない場合は `defaultValue` のコピー
+	/// @see JSON::get() 数値変換の規則と事前条件
 	template <class Type>
 	[[nodiscard]]
 	Type FromJSONOr(const JSON& json, const Type& defaultValue);

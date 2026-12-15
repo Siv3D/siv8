@@ -32,131 +32,131 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	ユーティリティ | Utilities
+//	ユーティリティ
 //
 ////////////////////////////////////////////////////////////////
 
-// ライブラリのバージョン | Library version
+// ライブラリのバージョン
 # include <Siv3D/Version.hpp>
 
-// プラットフォーム | Platform
+// プラットフォーム
 # include <Siv3D/Platform.hpp>
 
-// コンパイラのバージョン | Compiler version
+// コンパイラのバージョン
 # include <Siv3D/CompilerVersion.hpp>
 
-// 基本型のエイリアス | Type aliases
+// 基本型のエイリアス
 # include <Siv3D/Types.hpp>
 
-// コンセプト | Concepts
+// コンセプト
 # include <Siv3D/Concepts.hpp>
 
-// レンジコンセプト | Range concepts
+// レンジコンセプト
 # include <Siv3D/RangeConcepts.hpp>
 
-// Yes/No タグ | Yes/No tag
+// Yes/No タグ
 # include <Siv3D/YesNo.hpp>
 
-// 定義済み Yes/No タグ | Predefined Yes/No tag
+// 定義済み Yes/No タグ
 # include <Siv3D/PredefinedYesNo.hpp>
 
-// 名前付き引数 | Named parameter
+// 名前付き引数
 # include <Siv3D/NamedParameter.hpp>
 
-// 定義済み名前付き引数 | Predefined named parameter
+// 定義済み名前付き引数
 # include <Siv3D/PredefinedNamedParameter.hpp>
 
-// ユーティリティー | Utilities
+// ユーティリティー
 # include <Siv3D/Utility.hpp>
 
-// 初期化リストのユーティリティ | Initializer list utility
+// 初期化リストのユーティリティ
 # include <Siv3D/ListUtility.hpp>
 
-// 最小値と最大値の取得 | Min and max
+// 最小値と最大値の取得
 # include <Siv3D/MinMax.hpp>
 
-// 1 バイトのデータを表現する型 | Type representing 1-byte data
+// 1 バイトのデータを表現する型
 # include <Siv3D/Byte.hpp>
 
-// エンディアン変換 | Endian conversion
+// エンディアン変換
 # include <Siv3D/Endian.hpp>
 
-// ハッシュ関数 | Hash function
+// ハッシュ関数
 # include <Siv3D/Hash.hpp>
 
-// スコープガード | Scope guard
+// スコープガード
 # include <Siv3D/ScopeExit.hpp>
 
-// リソースハンドルの RAII ラッパー | RAII wrapper for resource handle
+// リソースハンドルの RAII ラッパー
 # include <Siv3D/UniqueResource.hpp>
 
-// Null にならないことを表すポインタ型ラッパー | Non-null pointer wrapper
+// Null にならないことを表すポインタ型ラッパー
 # include <Siv3D/NonNull.hpp>
 
-// メモリ | Memory
+// メモリ
 # include <Siv3D/Memory.hpp>
 
-// アライメント指定付きのメモリアロケータ | Aligned allocator
+// アライメント指定付きのメモリアロケータ
 # include <Siv3D/AlignedAllocator.hpp>
 
-// デマングル | Demangle
+// デマングル
 # include <Siv3D/Demangle.hpp>
 
-// SIMD | SIMD
+// SIMD
 # include <Siv3D/SIMD.hpp>
 
-// 所有権を持たない関数ラッパー | Non-owning function wrapper
+// 所有権を持たない関数ラッパー
 # include <Siv3D/FunctionRef.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	エラー | Error
+//	エラー
 //
 ////////////////////////////////////////////////////////////////
 
-// エラー型 | Error type
+// エラー型
 # include <Siv3D/Error.hpp>
 
-// パースエラー | Parse error
+// パースエラー
 # include <Siv3D/Error/ParseError.hpp>
 
-// エンジン内部エラー | Internal engine error
+// エンジン内部エラー
 # include <Siv3D/Error/InternalEngineError.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	レンジとビュー | Range and View
+//	レンジとビュー
 //
 ////////////////////////////////////////////////////////////////
 
-// インデックスと要素をペアにしたビュー | Indexed view
+// インデックスと要素をペアにしたビュー
 # include <Siv3D/Indexed.hpp>
 
-// ループの補助 | Loop helper
+// ループの補助
 # include <Siv3D/Step.hpp>
 
-// ループの補助 | Loop helper
+// ループの補助
 # include <Siv3D/Step2D.hpp>
 
-// ループの補助 | Loop helper
+// ループの補助
 # include <Siv3D/Step3D.hpp>
 
-// ループの補助 | Loop helper
+// ループの補助
 # include <Siv3D/Zip.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	文字と文字列 | Characters and String
+//	文字と文字列
 //
 ////////////////////////////////////////////////////////////////
 
-// 文字 | Character
+// 文字
 # include <Siv3D/Char.hpp>
 
-// 文字列ビュー | String view
+// 文字列ビュー
 # include <Siv3D/StringView.hpp>
 
-// 文字列 | String
+// 文字列
 # include <Siv3D/String.hpp>
 
 # include <Siv3D/StringViewRandom.hpp>
@@ -166,400 +166,400 @@
 
 # include <Siv3D/NaturalSort.hpp>
 
-// Unicode | Unicode
+// Unicode
 # include <Siv3D/Unicode.hpp>
 
-// Unicode の逐次変換 | Unicode converter
+// Unicode の逐次変換
 # include <Siv3D/UnicodeDecodeStatus.hpp>
 # include <Siv3D/UnicodeConverter.hpp>
 
-// アルファベットの大文字・小文字 | Letter case
+// アルファベットの大文字・小文字
 # include <Siv3D/LetterCase.hpp>
 
-// 正規表現のマッチ結果 | Regular expression matching
+// 正規表現のマッチ結果
 # include <Siv3D/MatchResults.hpp>
 
-// 正規表現 | Regular expression
+// 正規表現
 # include <Siv3D/RegExp.hpp>
 
-// 実行ファイルに格納される文字列の難読化 | String obfuscation
+// 実行ファイルに格納される文字列の難読化
 # include <Siv3D/Obfuscation.hpp>
 
-// Base64 | Base64
+// Base64
 # include <Siv3D/Base64Value.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	データ構造 | Data Structures
+//	データ構造
 //
 ////////////////////////////////////////////////////////////////
 
-// オプショナル型 | Optional
-// 値とその有無を表します。 | Represents a value and its presence.
+// オプショナル型
+// 値とその有無を表します。
 # include <Siv3D/Optional.hpp>
 
-// 成功/失敗の結果型 | Expected
-// 成功時は値を、失敗時はエラーを保持します。 | Holds a value in case of success, or an error in case of failure.
+// 成功/失敗の結果型
+// 成功時は値を、失敗時はエラーを保持します。
 # include <Siv3D/Result.hpp>
 
-// 動的配列（一次元）| Array
+// 動的配列（一次元）
 # include <Siv3D/Array.hpp>
 # include <Siv3D/ArrayRandom.hpp>
 # include <Siv3D/ArrayAlgorithm.hpp>
 # include <Siv3D/ArrayParallel.hpp>
 
-// 動的配列（二次元）| 2D array
+// 動的配列（二次元）
 # include <Siv3D/GridConnectivity.hpp>
 # include <Siv3D/Grid.hpp>
 # include <Siv3D/GridRect.hpp>
 
-// 文字列ルックアップヘルパー | Heterogeneous lookup helper
+// 文字列ルックアップヘルパー
 # include <Siv3D/HeterogeneousLookupHelper.hpp>
 
-// B-tree セット | B-tree set
+// B-tree セット
 # include <Siv3D/BTreeSet.hpp>
 
-// B-tree マップ | B-tree map
+// B-tree マップ
 # include <Siv3D/BTreeMap.hpp>
 
-// ハッシュセット | Hash set
+// ハッシュセット
 # include <Siv3D/HashSet.hpp>
 
-// ハッシュマップ | Hash map
+// ハッシュマップ
 # include <Siv3D/HashMap.hpp>
 
-// kd 木 | kd-tree
+// kd 木
 # include <Siv3D/KDTree.hpp>
 
-// Disjoint-set (Union-find) | Disjoint-set (Union–find)
+// Disjoint-set (Union-find)
 # include <Siv3D/DisjointSet.hpp>
 
-// モートン順序 | Morton order
+// モートン順序
 # include <Siv3D/Morton.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	並列・並行処理 | Parallel and Concurrent
+//	並列・並行処理
 //
 ////////////////////////////////////////////////////////////////
 
-// スレッド | Thread
+// スレッド
 # include <Siv3D/Threading.hpp>
 
-// 非同期タスクの状態 | Asynchronous task status
+// 非同期タスクの状態
 # include <Siv3D/AsyncTaskStatus.hpp>
 
-// 非同期タスク | Asynchronous task
+// 非同期タスク
 # include <Siv3D/AsyncTask.hpp>
 
-// 子プロセス | Child process
+// 子プロセス
 # include <Siv3D/ChildProcess.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	文字列フォーマット | Formatting
+//	文字列フォーマット
 //
 ////////////////////////////////////////////////////////////////
 
-// bool 型から文字列への変換 | Converting bool to string
+// bool 型から文字列への変換
 # include <Siv3D/BoolToString.hpp>
 
-// 整数型から文字列への変換 | Converting integer to string
+// 整数型から文字列への変換
 # include <Siv3D/IntToString.hpp>
 # include <Siv3D/IntFormatter.hpp>
 
-// 浮動小数点数型から文字列への変換 | Converting floating point number to string
+// 浮動小数点数型から文字列への変換
 # include <Siv3D/FloatToString.hpp>
 # include <Siv3D/FloatFormatter.hpp>
 
-// Format 用のデータ | Data for Format
+// Format 用のデータ
 # include <Siv3D/FormatData.hpp>
 
-// 基本的なフォーマッタ | Basic formatters
+// 基本的なフォーマッタ
 # include <Siv3D/Formatter.hpp>
 
-// エスケープフォーマッタ | Escaped formatter
+// エスケープフォーマッタ
 # include <Siv3D/EscapedFormatter.hpp>
 
-// 配列のフォーマッタ | Array formatter
+// 配列のフォーマッタ
 # include <Siv3D/RangeFormatter.hpp>
 
-// タプルのフォーマッタ | Tuple formatter
+// タプルのフォーマッタ
 # include <Siv3D/TupleFormatter.hpp>
 
-// マップのフォーマッタ | Map formatter
+// マップのフォーマッタ
 # include <Siv3D/MapFormatter.hpp>
 
-// フォーマット | Format
+// フォーマット
 # include <Siv3D/Format.hpp>
 
-// フォーマットリテラル | Format literal
+// フォーマットリテラル
 # include <Siv3D/FormatLiteral.hpp>
 # include <Siv3D/FormatLiteralObject.hpp>
 # include <Siv3D/FmtHelper.hpp>
 # include <Siv3D/FmtExtension.hpp>
 # include <Siv3D/FmtOptional.hpp>
 
-// フォーマットユーティリティ | Format utility
+// フォーマットユーティリティ
 # include <Siv3D/FormatUtility.hpp>
 
-// 桁区切り | Digit separator
+// 桁区切り
 # include <Siv3D/ThousandSeparate.hpp>
 
-// パーセントエンコーディング | Percent encoding
+// パーセントエンコーディング
 # include <Siv3D/PercentEncode.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	文字列パーサ | Parser
+//	文字列パーサ
 //
 ////////////////////////////////////////////////////////////////
 
-// パースエラーの原因 | Parse error reason
+// パースエラーの原因
 # include <Siv3D/ParseErrorReason.hpp>
 
-// 文字列 → bool 変換 | Text-to-bool conversion
+// 文字列 → bool 変換
 # include <Siv3D/ParseBool.hpp>
 # include <Siv3D/ParseBoolExtended.hpp>
 
-// 文字列 → 整数 変換 | Text-to-integer conversion
+// 文字列 → 整数 変換
 # include <Siv3D/ParseInt.hpp>
 
-// 文字列 → 浮動小数点数 変換 | Text-to-float conversion
+// 文字列 → 浮動小数点数 変換
 # include <Siv3D/ParseFloat.hpp>
 
-// 文字列 → 値 変換 | Text-to-value conversion
+// 文字列 → 値 変換
 # include <Siv3D/Parse.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	数値 | Number
+//	数値
 //
 ////////////////////////////////////////////////////////////////
 
-// 数値のプロパティ | Properties of numbers
+// 数値のプロパティ
 # include <Siv3D/Number.hpp>
 
-// 128-bit 整数 | 128-bit integer
+// 128-bit 整数
 # include <Siv3D/Int128.hpp>
 
-// 多倍長整数 | Arbitrary precision integer type
+// 多倍長整数
 # include <Siv3D/BigInt.hpp>
 
-// 多倍長浮動小数点数 | 100 decimal digits precision floating point type
+// 多倍長浮動小数点数（10 進 100 桁の精度）
 # include <Siv3D/BigFloat.hpp>
 
-// 半精度浮動小数点数 | Half-precision floating-point
+// 半精度浮動小数点数
 # include <Siv3D/HalfFloat.hpp>
 
-// 浮動小数点数型の共通型 | Common Float
+// 浮動小数点数型の共通型
 # include <Siv3D/CommonFloat.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	時刻と時間 | Time and Duration
+//	時刻と時間
 //
 ////////////////////////////////////////////////////////////////
 
-// 時間の表現 | Duration
+// 時間の表現
 # include <Siv3D/Duration.hpp>
 
-// 周波数 | Frequency
+// 周波数
 # include <Siv3D/Hertz.hpp>
 
-// 曜日 | Day of week
+// 曜日
 # include <Siv3D/DayOfWeek.hpp>
 
-// 日付 | Date
+// 日付
 # include <Siv3D/Date.hpp>
 
-// 日付と時刻 | Date and time
+// 日付と時刻
 # include <Siv3D/DateTime.hpp>
 
-// 時間 | Time
+// 時間
 # include <Siv3D/Time.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	タイマー | Timer
+//	タイマー
 //
 ////////////////////////////////////////////////////////////////
 
-// タイムポイント提供インタフェース | Time point provider interface
+// タイムポイント提供インタフェース
 # include <Siv3D/ISteadyClock.hpp>
 
-// 経過時間の計測 | Stopwatch
+// 経過時間の計測
 # include <Siv3D/Stopwatch.hpp>
 
-// カウントダウンタイマー | Countdown timer
+// カウントダウンタイマー
 # include <Siv3D/Timer.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	プロファイラー | Profiler
+//	プロファイラー
 //
 ////////////////////////////////////////////////////////////////
 
 # include <Siv3D/FrameMetrics.hpp>
 
-// プロファイラー | Profiler
+// プロファイラー
 # include <Siv3D/Profiler.hpp>
 
-// 処理にかかった時間の測定 | Clock counter in milliseconds
+// 処理にかかった時間の測定
 # include <Siv3D/MillisecClock.hpp>
 
-// 処理にかかった時間の測定 | Clock counter in microseconds
+// 処理にかかった時間の測定
 # include <Siv3D/MicrosecClock.hpp>
 
-// 処理にかかった CPU サイクル数の測定 | Clock counter in CPU cycles
+// 処理にかかった CPU サイクル数の測定
 # include <Siv3D/CycleClock.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	ファイル I/O | File I/O
+//	ファイル I/O
 //
 ////////////////////////////////////////////////////////////////
 
 // バイナリ入出力の値型
 # include <Siv3D/BinaryIOValue.hpp>
 
-// IReader インタフェース | IReader interface
+// IReader インタフェース
 # include <Siv3D/IReader.hpp>
 
-// IWriter インタフェース | IWriter interface
+// IWriter インタフェース
 # include <Siv3D/IWriter.hpp>
 
-// 特殊フォルダ | Special folders
+// 特殊フォルダ
 # include <Siv3D/SpecialFolder.hpp>
 
-// ファイルコピーオプション | File copy option
+// ファイルコピーオプション
 # include <Siv3D/FileCopyOption.hpp>
 
-// ファイルとディレクトリ | Files and directories
+// ファイルとディレクトリ
 # include <Siv3D/FileSystem.hpp>
 
-// リソースファイルの管理 | Resource files
+// リソースファイルの管理
 # include <Siv3D/Resource.hpp>
 
-// ファイル操作のイベント | File action
+// ファイル操作のイベント
 # include <Siv3D/FileChangeAction.hpp>
 
-// 変更されたファイルの情報 | Information about changed files
+// 変更されたファイルの情報
 # include <Siv3D/FileChange.hpp>
 
-// ファイルとディレクトリの変更の監視 | Directory watcher
+// ファイルとディレクトリの変更の監視
 # include <Siv3D/DirectoryWatcher.hpp>
 
-// 所有権を持たない、メモリ範囲への IReader インタフェース | IReader Wrapper for Non-Owning Memory Range 
+// 所有権を持たない、メモリ範囲への IReader インタフェース
 # include <Siv3D/MemoryViewReader.hpp>
 
-// メモリ範囲への IReader インタフェース | IReader Wrapper for Memory Range 
+// メモリ範囲への IReader インタフェース
 # include <Siv3D/MemoryReader.hpp>
 
-// マップされた読み込み専用メモリ | Mapped memory
+// マップされた読み込み専用メモリ
 # include <Siv3D/MappedMemoryView.hpp>
 
-// 読み込み専用メモリマップトファイル | Read-only memory mapped file
+// 読み込み専用メモリマップトファイル
 # include <Siv3D/MemoryMappedFileView.hpp>
 
-// マップされた書き込み可能なメモリ | Mapped memory
+// マップされた書き込み可能なメモリ
 # include <Siv3D/MappedMemory.hpp>
 
-// 書き込み可能なメモリマップトファイル | Writable memory mapped file
+// 書き込み可能なメモリマップトファイル
 # include <Siv3D/MemoryMappedFile.hpp>
 
-// メモリ上のバッファ | Binary Large Object
+// メモリ上のバッファ
 # include <Siv3D/Blob.hpp>
 
-// 書き込み用バッファ | Memory writer
+// 書き込み用バッファ
 # include <Siv3D/MemoryWriter.hpp>
 
 // ファイルオープンモード / File open mode
 # include <Siv3D/FileWriteMode.hpp>
 
-// 読み込み専用バイナリファイル | Binary file reader
+// 読み込み専用バイナリファイル
 # include <Siv3D/BinaryFileReader.hpp>
 
-// 書き込み専用バイナリファイル | Binary file writer
+// 書き込み専用バイナリファイル
 # include <Siv3D/BinaryFileWriter.hpp>
 
-// アーカイブファイルからの読み込み | Archived file reader
+// アーカイブファイルからの読み込み
 //# include <Siv3D/ArchivedFileReader.hpp>
 
-// アーカイブファイル | File archive
+// アーカイブファイル
 //# include <Siv3D/FileArchive.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	暗号法 | Cryptography
+//	暗号法
 //
 ////////////////////////////////////////////////////////////////
 
-// MD5 ハッシュ | MD5 hash
+// MD5 ハッシュ
 # include <Siv3D/MD5Value.hpp>
 
-// 暗号化 | Cryptography
+// 暗号化
 //# include <Siv3D/Crypto.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	データ圧縮 | Data Compression
+//	データ圧縮
 //
 ////////////////////////////////////////////////////////////////
 
-//// zlib 方式による可逆圧縮 | Lossless compression with zlib format
+//// zlib 方式による可逆圧縮
 //# include <Siv3D/Zlib.hpp>
 
-// Zstandard 方式による可逆圧縮 | Lossless compression with Zstandard algorithm
+// Zstandard 方式による可逆圧縮
 # include <Siv3D/Compression.hpp>
 
-//// ZIP 圧縮ファイルの読み込み | ZIP reader
+//// ZIP 圧縮ファイルの読み込み
 //# include <Siv3D/ZIPReader.hpp>
 //
-//// ZIP 圧縮ファイルの書き出し | ZIP writer
+//// ZIP 圧縮ファイルの書き出し
 ////# include <Siv3D/ZIPWriter.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	テキストファイル | Text File
+//	テキストファイル
 //
 ////////////////////////////////////////////////////////////////
 
-// 文字列エンコード | Text encoding
+// 文字列エンコード
 # include <Siv3D/TextEncoding.hpp>
 
-// 読み込み専用テキストファイル | Text file reader
+// 読み込み専用テキストファイル
 # include <Siv3D/TextFileReader.hpp>
 
-// 書き込み専用テキストファイル | Text file writer
+// 書き込み専用テキストファイル
 # include <Siv3D/TextFileWriter.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	JSON ファイル | JSON File
+//	JSON ファイル
 //
 ////////////////////////////////////////////////////////////////
 
-// JSON の値の種類 | JSON value type
+// JSON の値の種類
 # include <Siv3D/JSONValueType.hpp>
 
-// JSON データの読み書き | JSON reader/writer
+// JSON データの読み書き
 # include <Siv3D/JSON.hpp>
 # include <Siv3D/JSONIterator.hpp>
 # include <Siv3D/JSONPointer.hpp> // ToDo
 
-//// JSON データの検証 | JSON validation
+//// JSON データの検証
 //# include <Siv3D/JSONValidator.hpp>
 
 # include <Siv3D/JSONSerialization.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	INI ファイル | INI File
+//	INI ファイル
 //
 ////////////////////////////////////////////////////////////////
 
-// INI データの読み書き | INI reader/writer
+// INI データの読み書き
 # include <Siv3D/INIReadOptions.hpp>
 # include <Siv3D/INIWriteOptions.hpp>
 # include <Siv3D/INIParseErrorCode.hpp>
@@ -571,11 +571,11 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	CSV ファイル | CSV File
+//	CSV ファイル
 //
 ////////////////////////////////////////////////////////////////
 
-// CSV データの読み書き | CSV reader/writer
+// CSV データの読み書き
 
 # include <Siv3D/CSVReadOptions.hpp>
 # include <Siv3D/CSVWriteOptions.hpp>
@@ -585,7 +585,7 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	TOML ファイル | TOML File
+//	TOML ファイル
 //
 ////////////////////////////////////////////////////////////////
 
@@ -593,116 +593,116 @@
 
 # include <Siv3D/TOMLParseErrorReason.hpp>
 
-// TOML ファイルの読み込み | TOML reader
+// TOML ファイルの読み込み
 # include <Siv3D/TOML.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	XML ファイル | XML File
+//	XML ファイル
 //
 ////////////////////////////////////////////////////////////////
 
-//// XML ファイルの読み込み | XML parser
+//// XML ファイルの読み込み
 //# include <Siv3D/XMLReader.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	HTML ファイル | HTML File
+//	HTML ファイル
 //
 ////////////////////////////////////////////////////////////////
 
-//// HTML ファイルの書き出し | HTML document writer
+//// HTML ファイルの書き出し
 //# include <Siv3D/HTMLWriter.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	GeoJSON ファイル | GeoJSON File
+//	GeoJSON ファイル
 //
 ////////////////////////////////////////////////////////////////
 
-//// GeoJSON ファイルの読み込み | GeoJSON parser
+//// GeoJSON ファイルの読み込み
 //# include <Siv3D/GeoJSON.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	ログ出力 | Logging
+//	ログ出力
 //
 ////////////////////////////////////////////////////////////////
 
-// ログの種類 | The type of the log message
+// ログの種類
 # include <Siv3D/LogLevel.hpp>
 
-// ロガー | Logger
+// ロガー
 # include <Siv3D/Logger.hpp>
 # include <Siv3D/LoggerBuffer.hpp>
 
-// ライセンス情報 | License information
+// ライセンス情報
 # include <Siv3D/LicenseInfo.hpp>
 
-// ライセンス出力の管理 | License management
+// ライセンス出力の管理
 # include <Siv3D/LicenseManager.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	数学 | Math
+//	数学
 //
 ////////////////////////////////////////////////////////////////
 
-// 数学定数 | Math constants
+// 数学定数
 # include <Siv3D/MathConstants.hpp>
 
-// カハンの加算アルゴリズム | Kahan summation algorithm
+// カハンの加算アルゴリズム
 # include <Siv3D/KahanSummation.hpp>
 
-// 数学関数 | Math functions
+// 数学関数
 # include <Siv3D/Math.hpp>
 
-// 精度を落とした高速な数学関数 | Fast math functions
+// 精度を落とした高速な数学関数
 # include <Siv3D/FastMath.hpp>
 
-// 四分円の単位ベクトルテーブル | Quarter arc unit vector table
+// 四分円の単位ベクトルテーブル
 # include <Siv3D/QuarterArcTable.hpp>
 
-// 補間 | Interpolation
+// 補間
 # include <Siv3D/Interpolation.hpp>
 
-// 補間の補助 | Interpolation helper
+// 補間の補助
 # include <Siv3D/Smooth.hpp>
 
-// イージング関数 | Easing
+// イージング関数
 # include <Siv3D/Easing.hpp>
 
-//// イージングによる往復 | Bidirectional easing
+//// イージングによる往復
 //# include <Siv3D/EasingAB.hpp>
 
-// トランジション | Transition
+// トランジション
 # include <Siv3D/Transition.hpp>
 
-// 進捗とフェード | Timing
+// 進捗とフェード
 # include <Siv3D/Timing.hpp>
 
-// キーフレームによる補間 | Keyframe track
+// キーフレームによる補間
 # include <Siv3D/KeyframeTrack.hpp>
 
-// 周期関数 | Periodic functions
+// 周期関数
 # include <Siv3D/Periodic.hpp>
 
-// Poisson Disk 2D | Poisson disk 2D
+// Poisson Disk 2D
 # include <Siv3D/PoissonDiskSampler2D.hpp>
 
-// SIMD 演算 | SIMD
+// SIMD 演算
 # include <Siv3D/SIMDMath.hpp>
 
-// SIMD 対応 Float4 | SIMD Float4
+// SIMD 対応 Float4
 # include <Siv3D/SimdFloat4.hpp>
 
-// 数式パーサ | Math parser
+// 数式パーサ
 # include <Siv3D/MathParser.hpp>
 
-//// 統計 | Statistics
+//// 統計
 //# include <Siv3D/Statistics.hpp>
 //
-// 素数判定 | Primality test
+// 素数判定
 # include <Siv3D/IsPrime.hpp>
 
 # include <Siv3D/PolynomialRoots.hpp>
@@ -710,34 +710,34 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	色 | Color
+//	色
 //
 ////////////////////////////////////////////////////////////////
 
-// 色 | Colors
+// 色
 # include <Siv3D/ColorHSV.hpp>
 
-// 色 (uint8 x 4) | Color (uint8 * 4)
+// 色 (uint8 x 4)
 # include <Siv3D/Color.hpp>
 
-// 色 (double * 4) | Color (double * 4)
+// 色 (double * 4)
 # include <Siv3D/ColorF.hpp>
 
-// HSV カラー | HSV color
+// HSV カラー
 # include <Siv3D/HSV.hpp>
 
-// 色定数 | Color constants
+// 色定数
 # include <Siv3D/Palette.hpp>
 
-// カラーマップ用のカラースケール | Color scale for colormap
+// カラーマップ用のカラースケール
 # include <Siv3D/ColormapType.hpp>
 
-// カラーマップ | Colormap
+// カラーマップ
 # include <Siv3D/Colormap.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	模様 | Pattern
+//	模様
 //
 ////////////////////////////////////////////////////////////////
 
@@ -773,188 +773,188 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	乱数と分布 | Random and Distribution
+//	乱数と分布
 //
 ////////////////////////////////////////////////////////////////
 
-// 非決定的乱数生成器 | Non-deterministic random number generator
+// 非決定的乱数生成器
 # include <Siv3D/HardwareRNG.hpp>
 
-// 擬似乱数発生器 | Pseudorandom number generator
+// 擬似乱数発生器
 # include <Siv3D/PRNG.hpp>
 
-// 乱数の分布 | Random number distribution
+// 乱数の分布
 # include <Siv3D/Distribution.hpp>
 
-// 離散確率分布 | Discrete probability distribution
+// 離散確率分布
 # include <Siv3D/DiscreteDistribution.hpp>
 
-// 乱数 | Random number
+// 乱数
 # include <Siv3D/Random.hpp>
 
-// シャッフル | Random shuffle
+// シャッフル
 # include <Siv3D/Shuffle.hpp>
 
-// ランダムな選択 | Random choice
+// ランダムな選択
 # include <Siv3D/Choice.hpp>
 
-// ランダムな時間 | Random duration
+// ランダムな時間
 # include <Siv3D/RandomDuration.hpp>
 
-// ランダムな角度の作成 | Random Angle generation
+// ランダムな角度の作成
 # include <Siv3D/RandomAngle.hpp>
 
-// ランダムな Point の作成 | Random Point generation
+// ランダムな Point の作成
 # include <Siv3D/RandomPoint.hpp>
 
-// ランダムな Vec2 の作成 | Random Vec2 generation
+// ランダムな Vec2 の作成
 # include <Siv3D/RandomVec2.hpp>
 
-// ランダムな Vec3 の作成 | Random Vec3 generation
+// ランダムな Vec3 の作成
 # include <Siv3D/RandomVec3.hpp>
 
-// ランダムな Vec4 の作成 | Random Vec4 generation
+// ランダムな Vec4 の作成
 # include <Siv3D/RandomVec4.hpp>
 
-// ランダムな色の作成 | Random Color generation
+// ランダムな色の作成
 # include <Siv3D/RandomColor.hpp>
 
-//// ランダムなサンプリング | Random sampling
+//// ランダムなサンプリング
 # include <Siv3D/Sample.hpp>
 
-// Improved Perlin ノイズ | Improved Perlin noise
+// Improved Perlin ノイズ
 # include <Siv3D/PerlinNoise.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	2D 図形 | 2D Geometry
+//	2D 図形
 //
 ////////////////////////////////////////////////////////////////
 
 # include <Siv3D/Anchor.hpp>
 
-// ベクトル | Vectors
+// ベクトル
 # include <Siv3D/PointVector.hpp>
 
-// 整数の 2 次元ベクトル | 2D vector (integer)
+// 整数の 2 次元ベクトル
 # include <Siv3D/Point.hpp>
 
-// 整数の 3 次元ベクトル | 3D vector (integer)
+// 整数の 3 次元ベクトル
 # include <Siv3D/Point3D.hpp> // ToDo
 
-// 2 次元ベクトル | 2D vector
+// 2 次元ベクトル
 # include <Siv3D/Vector2D.hpp>
 
-// 3 次元ベクトル | 3D vector
+// 3 次元ベクトル
 # include <Siv3D/Vector3D.hpp> // ToDo
 
-// 4 次元ベクトル | 4D vector
+// 4 次元ベクトル
 # include <Siv3D/Vector4D.hpp> // ToDo
 
-// 2D 描画の頂点 | Vertex elements for 2D rendering
+// 2D 描画の頂点
 # include <Siv3D/Vertex2D.hpp>
 
-// 円座標 | Polar coordinates system (2D)
+// 円座標
 # include <Siv3D/Circular.hpp>
 
-// オフセット付き円座標 | Polar coordinates system with offset (2D)
+// オフセット付き円座標
 # include <Siv3D/OffsetCircular.hpp>
 
-// 円柱座標 | Cylindrical coordinate system
+// 円柱座標
 # include <Siv3D/Cylindrical.hpp>
 
-// 球面座標 | Spherical coordinate system
+// 球面座標
 # include <Siv3D/Spherical.hpp>
 
-// 3x2 行列 | 3x2 matrix
+// 3x2 行列
 # include <Siv3D/Mat3x2.hpp>
 
-// 3x3 行列 | 3x3 matrix
+// 3x3 行列
 # include <Siv3D/Mat3x3.hpp>
 
-// クォータニオン | Quaternion
+// クォータニオン
 # include <Siv3D/Quaternion.hpp>
 
-// 4x4 行列 | 4x4 matrix
+// 4x4 行列
 # include <Siv3D/Mat4x4.hpp>
 
 # include <Siv3D/PointsPerCircle.hpp>
 
 # include <Siv3D/QualityFactor.hpp>
 
-// 2D 図形コレクション | 2D shape collection
+// 2D 図形コレクション
 # include <Siv3D/2DShapes.hpp> // ToDo
 
-// 線端のスタイル | Line cap
+// 線端のスタイル
 # include <Siv3D/LineCap.hpp>
 
 # include <Siv3D/LinePattern.hpp>
 
-// 線のスタイル | Line style
+// 線のスタイル
 # include <Siv3D/LineStyle.hpp>
 
 // ばねの形状
 # include <Siv3D/SpringStyle.hpp>
 
-// 円形の破線のスタイル | Circular dashed line style
+// 円形の破線のスタイル
 # include <Siv3D/CircularDashStyle.hpp>
 
-// 長方形の破線のスタイル | Rectangular dashed line style
+// 長方形の破線のスタイル
 # include <Siv3D/RectangularDashStyle.hpp>
 
-// 線分 | Line segment
+// 線分
 # include <Siv3D/Line.hpp>
 
-// 長方形 (int32) | Rectangle (int32)
+// 長方形 (int32)
 # include <Siv3D/Rect.hpp> 
 
-// 長方形 (double) | Rectangle (double)
+// 長方形 (double)
 # include <Siv3D/RectF.hpp>
 
-// 円 | Circle
+// 円
 # include <Siv3D/Circle.hpp>
 
-// 楕円 | Ellipse
+// 楕円
 # include <Siv3D/Ellipse.hpp>
 
 # include <Siv3D/SuperEllipse.hpp>
 
-// 三角形 | Triangle
+// 三角形
 # include <Siv3D/Triangle.hpp>
 
-// 凸四角形 | Convex quadrilateral
+// 凸四角形
 # include <Siv3D/Quad.hpp>
 
-// 角丸長方形 | Rounded rectangle
+// 角丸長方形
 # include <Siv3D/RoundRect.hpp>
 
-// 多角形の検証結果 | Polygon validation result
+// 多角形の検証結果
 # include <Siv3D/PolygonFailureType.hpp>
 
-// 多角形 | Polygon
+// 多角形
 # include <Siv3D/Polygon.hpp>
 
-// 複数の多角形 | Multi-polygon
+// 複数の多角形
 # include <Siv3D/MultiPolygon.hpp>
 
-// 点の集合（とそれをつないで表現される線分） | A sequence of points (and the line segments connecting them)
+// 点の集合（とそれをつないで表現される線分）
 # include <Siv3D/LineString.hpp> // ToDo
 
 # include <Siv3D/Bezier.hpp>
 
-// 2 次ベジェ曲線 | Quadratic Bézier curve
+// 2 次ベジェ曲線
 # include <Siv3D/Bezier2.hpp>
 
 # include <Siv3D/Bezier2Walker.hpp>
 
-// 3 次ベジェ曲線 | Cubic Bézier curve
+// 3 次ベジェ曲線
 # include <Siv3D/Bezier3.hpp>
 
 # include <Siv3D/Bezier3Walker.hpp>
 
 # include <Siv3D/Spline.hpp>
 
-// 複数区間の曲線と距離による検索 | Spline paths and distance queries
+// 複数区間の曲線と距離による検索
 # include <Siv3D/CatmullRomParameterization.hpp>
 # include <Siv3D/DistanceMode.hpp>
 # include <Siv3D/SplineLocation.hpp>
@@ -962,10 +962,10 @@
 # include <Siv3D/Spline2D.hpp>
 # include <Siv3D/Spline2DMeasure.hpp>
 
-// float 型の長方形 | Rectangle (float)
+// float 型の長方形
 # include <Siv3D/FloatRect.hpp>
 
-// float 型の四角形 | Quad (float)
+// float 型の四角形
 # include <Siv3D/FloatQuad.hpp>
 
 # include <Siv3D/JoinStyle.hpp>
@@ -974,7 +974,7 @@
 
 # include <Siv3D/TriangleIndex32.hpp>
 
-// 2D 形状コレクション | 2D shapes collection
+// 2D 形状コレクション
 # include <Siv3D/Shape2D.hpp>
 
 # include <Siv3D/Mesh2D.hpp>
@@ -983,7 +983,7 @@
 
 # include <Siv3D/RaycastHit2D.hpp>
 
-// 2D 幾何 | 2D geometry processing
+// 2D 幾何
 # include <Siv3D/Geometry2D/BoundingRect.hpp>
 # include <Siv3D/Geometry2D/ClosestPoints2D.hpp>
 # include <Siv3D/Geometry2D/Contains.hpp>
@@ -1004,107 +1004,107 @@
 # include <Siv3D/Geometry2D/Overlaps.hpp>
 # include <Siv3D/Geometry2D/SmallestEnclosingCircle.hpp>
 
-// 長方形詰込み | Rectangle packing
+// 長方形詰込み
 # include <Siv3D/RectanglePack.hpp>
 
 
 
-// 平面分割 | Planar subdivisions
+// 平面分割
 
 # include <Siv3D/VoronoiCell.hpp>
 # include <Siv3D/Subdivision2D.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	システム | System
+//	システム
 //
 ////////////////////////////////////////////////////////////////
 
-// ユーザー情報 | User information
+// ユーザー情報
 # include <Siv3D/UserInfo.hpp>
 
-// 環境変数 | Environment variable
+// 環境変数
 # include <Siv3D/EnvironmentVariable.hpp>
 
-// コマンドライン引数 | Command-line arguments
+// コマンドライン引数
 # include <Siv3D/CommandLine.hpp>
 
-// CPU 情報 | CPU information
+// CPU 情報
 # include <Siv3D/CPUInfo.hpp>
 
-// 画面解像度の定数 | Display resolution constants
+// 画面解像度の定数
 # include <Siv3D/DisplayResolution.hpp>
 
-// モニターの情報 | Monitor information
+// モニターの情報
 # include <Siv3D/MonitorInfo.hpp>
 
-// ユーザアクション | User action
+// ユーザアクション
 # include <Siv3D/UserAction.hpp>
 
-// システム | System
+// システム
 # include <Siv3D/System.hpp> // ToDo
 
-// クリップボード | Clipboard
+// クリップボード
 # include <Siv3D/Clipboard.hpp>
 
-// ドライブの種類 | Drive type
+// ドライブの種類
 # include <Siv3D/DriveType.hpp>
 
-// ドライブの情報 | Drive information
+// ドライブの情報
 # include <Siv3D/DriveInfo.hpp>
 
-// UUID | UUID
+// UUID
 # include <Siv3D/UUIDValue.hpp>
 
-// Web ブラウザアプリ | Web browser application
+// Web ブラウザアプリ
 # include <Siv3D/BrowserApp.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	コンソール入出力 | Console input/output
+//	コンソール入出力
 //
 ////////////////////////////////////////////////////////////////
 
-// コンソール入出力 | Console input/output
+// コンソール入出力
 # include <Siv3D/Console.hpp>
 # include <Siv3D/ConsoleBuffer.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	ネットワーク | Network
+//	ネットワーク
 //
 ////////////////////////////////////////////////////////////////
 
-// Twitter | Twitter
+// Twitter
 # include <Siv3D/Twitter.hpp>
 
-// IPv4 アドレス | IPv4 address
+// IPv4 アドレス
 # include <Siv3D/IPv4Address.hpp>
 
-// IPv4 エンドポイント | IPv4 endpoint
+// IPv4 エンドポイント
 # include <Siv3D/IPv4Endpoint.hpp>
 
-// ネットワーク | Networking
+// ネットワーク
 # include <Siv3D/Network.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	TCP 通信 | TCP Communication
+//	TCP 通信
 //
 ////////////////////////////////////////////////////////////////
 
-//// TCP 通信のエラー | TCP connection errors
+//// TCP 通信のエラー
 //# include <Siv3D/TCPError.hpp>
 //
-//// TCP サーバ | TCP server
+//// TCP サーバ
 //# include <Siv3D/TCPServer.hpp>
 //
-//// TCP クライアント | TCP client
+//// TCP クライアント
 //# include <Siv3D/TCPClient.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	OSC 通信 | OSC Communication
+//	OSC 通信
 //
 ////////////////////////////////////////////////////////////////
 
@@ -1128,11 +1128,11 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	HTTP 通信 | HTTP Communication
+//	HTTP 通信
 //
 ////////////////////////////////////////////////////////////////
 
-// URL | URL
+// URL
 # include <Siv3D/URL.hpp>
 
 # include <Siv3D/HTTPStatusCode.hpp>
@@ -1145,52 +1145,52 @@
 //
 //# include <Siv3D/AsyncHTTPTask.hpp>
 //
-//// シンプルな HTTP 通信ライブラリ | Simple HTTP library
+//// シンプルな HTTP 通信ライブラリ
 //# include <Siv3D/SimpleHTTP.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	シリアル通信 | Serial Communication
+//	シリアル通信
 //
 ////////////////////////////////////////////////////////////////
 
-// シリアルポートの情報 | Serial port information
+// シリアルポートの情報
 # include <Siv3D/SerialPortInfo.hpp>
 
-// シリアル通信 | Serial communication
+// シリアル通信
 # include <Siv3D/Serial.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	パイプ | ChildProcessPipe
+//	パイプ
 //
 ////////////////////////////////////////////////////////////////
 
-// パイプ通信 | Interprocess communication (ChildProcessPipe)
+// パイプ通信
 # include <Siv3D/ChildProcessPipe.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	ウィンドウ | Window
+//	ウィンドウ
 //
 ////////////////////////////////////////////////////////////////
 
-// ウィンドウスタイル | Window Style
+// ウィンドウスタイル
 # include <Siv3D/WindowStyle.hpp>
 
-// ウィンドウステート | Window State
+// ウィンドウステート
 # include <Siv3D/WindowState.hpp>
 
-// ウィンドウ | Window
+// ウィンドウ
 # include <Siv3D/Window.hpp> // ToDo
 
 ////////////////////////////////////////////////////////////////
 //
-//	ダイアログ | Dialog
+//	ダイアログ
 //
 ////////////////////////////////////////////////////////////////
 
-// ファイルダイアログのフィルタ | File dialog filter
+// ファイルダイアログのフィルタ
 # include <Siv3D/FileDialogFilter.hpp>
 
 # include <Siv3D/OpenFileDialogOptions.hpp>
@@ -1199,12 +1199,12 @@
 
 # include <Siv3D/SelectFolderDialogOptions.hpp>
 
-// ファイルダイアログ | File dialog
+// ファイルダイアログ
 # include <Siv3D/Dialog.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	電源の状態 | Power Status
+//	電源の状態
 //
 ////////////////////////////////////////////////////////////////
 
@@ -1216,64 +1216,64 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	文章読み上げ | Text to Speech
+//	文章読み上げ
 //
 ////////////////////////////////////////////////////////////////
 
-//// 言語コード | Language code
+//// 言語コード
 //# include <Siv3D/LanguageCode.hpp>
 
-// 文章読み上げ | Text-to-speech
+// 文章読み上げ
 # include <Siv3D/TextToSpeech.hpp>
 
-//// 文章読み上げオブジェクト | Text to speech object
+//// 文章読み上げオブジェクト
 //# include <Siv3D/Say.hpp>
 //
-//// KlattTTS のパラメータ | Parameters for KlattTTS
+//// KlattTTS のパラメータ
 //# include <Siv3D/KlattTTSParameters.hpp>
 //
-//// Klatt 方式による音声読み上げ | Text-to-speech using Klatt's method
+//// Klatt 方式による音声読み上げ
 //# include <Siv3D/KlattTTS.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	ドラッグ & ドロップ | Drag & Drop
+//	ドラッグ & ドロップ
 //
 ////////////////////////////////////////////////////////////////
 
-// ドラッグするアイテムの種類 | Dragged item type
+// ドラッグするアイテムの種類
 # include <Siv3D/DragDropItemType.hpp>
 
-// ドラッグの状態 | Dragging status
+// ドラッグの状態
 # include <Siv3D/DragStatus.hpp>
 
-// ドロップされたファイルパスの情報 | Dropped file path
+// ドロップされたファイルパスの情報
 # include <Siv3D/DroppedFilePath.hpp>
 
-// ドロップされたテキストの情報 | Dropped text
+// ドロップされたテキストの情報
 # include <Siv3D/DroppedText.hpp>
 
-// ドラッグ＆ドロップ | Drag & drop
+// ドラッグ＆ドロップ
 # include <Siv3D/DragDrop.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	メッセージボックス | Message Box
+//	メッセージボックス
 //
 ////////////////////////////////////////////////////////////////
 
-// メッセージボックスの結果 | Result from message box
+// メッセージボックスの結果
 # include <Siv3D/MessageBoxResult.hpp>
 
-// メッセージボックスのスタイル | Message box style
+// メッセージボックスのスタイル
 # include <Siv3D/MessageBoxStyle.hpp>
 
-// メッセージボックス | Message box
+// メッセージボックス
 # include <Siv3D/MessageBox.hpp> // ToDo
 
 ////////////////////////////////////////////////////////////////
 //
-//	通知 | Notifications
+//	通知
 //
 ////////////////////////////////////////////////////////////////
 
@@ -1286,126 +1286,126 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	画像処理 | Image Processing
+//	画像処理
 //
 ////////////////////////////////////////////////////////////////
 
-// 画像のフォーマット | Image format
+// 画像のフォーマット
 # include <Siv3D/ImageFormat.hpp>
 
-// ピクセルフォーマット | Pixel format
+// ピクセルフォーマット
 # include <Siv3D/ImagePixelFormat.hpp>
 
-// 画像の情報 | Image information
+// 画像の情報
 # include <Siv3D/ImageInfo.hpp>
 
-//// ピクセルアドレスモード | Image address mode
+//// ピクセルアドレスモード
 //# include <Siv3D/ImageAddressMode.hpp>
 //
-//// 境界線の種類 | Border type
+//// 境界線の種類
 //# include <Siv3D/BorderType.hpp>
 //
-//// 適応的閾値処理の手法 | Adaptive thresholding method
+//// 適応的閾値処理の手法
 //# include <Siv3D/AdaptiveThresholdMethod.hpp>
 //
-//// 塗りつぶし処理の境界処理手法 | Flood fill method
+//// 塗りつぶし処理の境界処理手法
 //# include <Siv3D/FloodFillConnectivity.hpp>
 //
-//// 拡大縮小時の補間アルゴリズム | Interpolation algorithms for image scaling
+//// 拡大縮小時の補間アルゴリズム
 //# include <Siv3D/InterpolationAlgorithm.hpp>
 //
-//// エッジ保持フィルタ | Edge preserving filter
+//// エッジ保持フィルタ
 //# include <Siv3D/EdgePreservingFilterType.hpp>
 //
-//// ボックスフィルタ | Box filter
+//// ボックスフィルタ
 //# include <Siv3D/BoxFilterSize.hpp>
 
-// 画像 | Image
+// 画像
 # include <Siv3D/Image.hpp> // ToDo
 # include <Siv3D/ImageView.hpp>
 # include <Siv3D/MutableImageView.hpp>
 
-// 追加の画像処理 | Extra image processing
+// 追加の画像処理
 # include <Siv3D/ImageProcessing.hpp>
 
 # include <Siv3D/ImagePixel.hpp>
 # include <Siv3D/ImageDraw.hpp>
 
-//// カスケード分類器 | Cascade classifier
+//// カスケード分類器
 //# include <Siv3D/CascadeClassifier.hpp>
 //
-//// 画像の関心領域 | Image region of interest
+//// 画像の関心領域
 //# include <Siv3D/ImageROI.hpp>
 //
-//// 背景抽出のフラグ | Grab cut flag
+//// 背景抽出のフラグ
 //# include <Siv3D/GrabCutClass.hpp>
 //
-//// 背景抽出 | Grab cut
+//// 背景抽出
 //# include <Siv3D/GrabCut.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	画像形式 | Image Encoding
+//	画像形式
 //
 ////////////////////////////////////////////////////////////////
 
-// 画像デコーダのインタフェース | Image decoder interface
+// 画像デコーダのインタフェース
 # include <Siv3D/IImageDecoder.hpp>
 
-// 画像エンコーダのインタフェース | Image encoder interface
+// 画像エンコーダのインタフェース
 # include <Siv3D/IImageEncoder.hpp>
 
-// 画像デコーダ | Image decoder
+// 画像デコーダ
 # include <Siv3D/ImageDecoder.hpp>
 
-// 画像エンコーダ | Image encoder
+// 画像エンコーダ
 # include <Siv3D/ImageEncoder.hpp>
 
-// PNG 画像フィルタ | PNG image filter
+// PNG 画像フィルタ
 # include <Siv3D/PNGFilter.hpp>
 
-// アニメーション画像フレーム | Animated image frame
+// アニメーション画像フレーム
 # include <Siv3D/AnimatedImageFrame.hpp>
 
-// アニメーション画像情報 | Animated image info
+// アニメーション画像情報
 # include <Siv3D/AnimatedImageInfo.hpp>
 
-// アニメーション画像 | Animated image
+// アニメーション画像
 # include <Siv3D/AnimatedImage.hpp>
 
-// アニメーション画像のデコード設定 | Animated image decode options
+// アニメーション画像のデコード設定
 # include <Siv3D/AnimatedImageDecodeOptions.hpp>
 
-// アニメーション画像のデコードエラー | Animated image decode error
+// アニメーション画像のデコードエラー
 # include <Siv3D/AnimatedImageDecodeError.hpp>
 
-// アニメーション画像のストリーム読み込み状態 | Animated image stream read status
+// アニメーション画像のストリーム読み込み状態
 # include <Siv3D/AnimatedImageReadStatus.hpp>
 
-// アニメーション画像のデコード結果 | Animated image decode result
+// アニメーション画像のデコード結果
 # include <Siv3D/AnimatedImageDecodeResult.hpp>
 
-// アニメーション画像のストリーム読み込み結果 | Animated image stream read result
+// アニメーション画像のストリーム読み込み結果
 # include <Siv3D/AnimatedImageReadResult.hpp>
 
-// アニメーション画像デコーダ | Animated image decoder
+// アニメーション画像デコーダ
 # include <Siv3D/AnimatedImageDecoder.hpp>
 
-// アニメーション画像ストリームリーダー | Animated image stream reader
+// アニメーション画像ストリームリーダー
 # include <Siv3D/AnimatedImageReader.hpp>
 
-// PNG 画像 | PNG image
+// PNG 画像
 # include <Siv3D/ImageFormat/PNGDecoder.hpp>
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
 
-// JPEG 画像 | JPEG image
+// JPEG 画像
 # include <Siv3D/ImageFormat/JPEGDecoder.hpp>
 # include <Siv3D/ImageFormat/JPEGEncoder.hpp>
 
-// EXIF | EXIF
+// EXIF
 # include <Siv3D/Exif.hpp>
 
-// BMP 画像 | BMP image
+// BMP 画像
 # include <Siv3D/ImageFormat/BMPDecoder.hpp>
 # include <Siv3D/ImageFormat/BMPEncoder.hpp>
 
@@ -1419,13 +1419,13 @@
 //# include <Siv3D/ImageFormat/TIFFDecoder.hpp>
 ////# include <Siv3D/ImageFormat/TIFFEncoder.hpp>
 
-// BCn 画像 | BCn image
+// BCn 画像
 # include <Siv3D/BC7Preset.hpp>
 # include <Siv3D/BCnData.hpp>
 # include <Siv3D/ImageFormat/BCnDecoder.hpp>
 # include <Siv3D/ImageFormat/BCnEncoder.hpp>
 
-// SVG 画像 | SVG image
+// SVG 画像
 # include <Siv3D/SVG.hpp>
 # include <Siv3D/ImageFormat/SVGDecoder.hpp>
 
@@ -1433,11 +1433,11 @@
 //# include <Siv3D/ImageFormat/PPMDecoder.hpp>
 //# include <Siv3D/ImageFormat/PPMEncoder.hpp>
 
-// TGA 画像 | TGA image
+// TGA 画像
 # include <Siv3D/ImageFormat/TGADecoder.hpp>
 # include <Siv3D/ImageFormat/TGAEncoder.hpp>
 
-//// アニメーション GIF の書き出し | Animated GIF writer
+//// アニメーション GIF の書き出し
 //# include <Siv3D/AnimatedGIFWriter.hpp>
 //
 ////# include <Siv3D/ImageFormat/JPEG2000Decoder.hpp>
@@ -1451,7 +1451,7 @@
 
 ///////////////////////////////////////////////////////////////
 //
-//	PDF | PDF
+//	PDF
 //
 ////////////////////////////////////////////////////////////////
 
@@ -1471,61 +1471,61 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	入力デバイス | Input Device
+//	入力デバイス
 //
 ////////////////////////////////////////////////////////////////
 
-// マウスカーソルのスタイル | Mouse cursor style
+// マウスカーソルのスタイル
 # include <Siv3D/CursorStyle.hpp>
 
-// マウスカーソル | Mouse cursor
+// マウスカーソル
 # include <Siv3D/Cursor.hpp>
 
-// ボタンの押下状態 | Button state
+// ボタンの押下状態
 # include <Siv3D/InputState.hpp>
 
-// 入力デバイスの種類 | Input device type
+// 入力デバイスの種類
 # include <Siv3D/InputDeviceType.hpp>
 
-// 入力ボタンの表現 | Input button representation
+// 入力ボタンの表現
 # include <Siv3D/InputGroups.hpp>
 # include <Siv3D/Input.hpp>
 # include <Siv3D/InputCombination.hpp>
 # include <Siv3D/InputGroup.hpp>
 
-// キーボード | Keyboard
+// キーボード
 # include <Siv3D/Keyboard.hpp>
 
-// マウス | Mouse
+// マウス
 # include <Siv3D/Mouse.hpp>
 
-//// ゲームパッドの情報 | Gamepad information
+//// ゲームパッドの情報
 //# include <Siv3D/GamepadInfo.hpp>
 //
-//// ゲームパッド | Gamepad
+//// ゲームパッド
 //# include <Siv3D/Gamepad.hpp>
 //
-//// Joy-Con | Joy-Con
+//// Joy-Con
 //# include <Siv3D/JoyCon.hpp>
 //
-//// Pro コントローラー | Pro-Controller
+//// Pro コントローラー
 //# include <Siv3D/ProController.hpp>
 //
-//// デッドゾーン | Deadzone
+//// デッドゾーン
 //# include <Siv3D/DeadZone.hpp>
 //
-//// XInput コントローラの振動 | XInput controller vibration 
+//// XInput コントローラの振動
 //# include <Siv3D/XInputVibration.hpp>
 //
-//// XInput コントローラ | XInput controller
+//// XInput コントローラ
 //# include <Siv3D/XInput.hpp>
 
-// ペンタブレット | Digitizer
+// ペンタブレット
 # include <Siv3D/PenCaps.hpp>
 # include <Siv3D/PenState.hpp>
 # include <Siv3D/Pentablet.hpp>
 
-//// Leap デバイス | Leap Device
+//// Leap デバイス
 //# include <Siv3D/Leap.hpp>
 
 
@@ -1537,7 +1537,7 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	テクスチャ | Texture
+//	テクスチャ
 //
 ////////////////////////////////////////////////////////////////
 
@@ -1556,13 +1556,13 @@
 # include <Siv3D/TexturedRoundRect.hpp>
 # include <Siv3D/NinePatch.hpp>
 
-// 動的テクスチャ | Dynamic texture
+// 動的テクスチャ
 # include <Siv3D/DynamicTexture.hpp>
 # include <Siv3D/RenderTexture.hpp>
 # include <Siv3D/RenderTextureOps.hpp>
 # include <Siv3D/MSRenderTexture.hpp>
 
-// 色描画先の共有ハンドル | Shared color render target
+// 色描画先の共有ハンドル
 # include <Siv3D/ColorRenderTarget.hpp>
 # include <Siv3D/GlowLayer2D.hpp>
 
@@ -1570,44 +1570,44 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	シェーダー | Shader
+//	シェーダー
 //
 ////////////////////////////////////////////////////////////////
 
-//// シェーダ | Shader
+//// シェーダ
 //# include <Siv3D/Shader.hpp>
 
-// HLSL | HLSL
+// HLSL
 # include <Siv3D/HLSL.hpp>
 
-// MSL (Metal Shading Language) | MSL (Metal Shading Language)
+// MSL (Metal Shading Language)
 # include <Siv3D/MSL.hpp> // ToDo
 
 # include <Siv3D/ShaderGroup.hpp>
 
-// シェーダステージ | Shader stage
+// シェーダステージ
 # include <Siv3D/ShaderStage.hpp>
 
-//// 定数バッファバインディング | Constant buffer binding
+//// 定数バッファバインディング
 //# include <Siv3D/ConstantBufferBinding.hpp>
 
-// 頂点シェーダ | Vertex shader
+// 頂点シェーダ
 # include <Siv3D/VertexShader.hpp>
 
-// ピクセルシェーダ | Pixel/Fragment shader
+// ピクセルシェーダ
 # include <Siv3D/PixelShader.hpp>
 
-// 定数バッファインタフェース | Constant buffer interface
+// 定数バッファインタフェース
 # include <Siv3D/IConstantBuffer.hpp>
 
-// 定数バッファ | Constant buffer
+// 定数バッファ
 # include <Siv3D/ConstantBuffer.hpp>
 
-// 2D シェーダスコープ | 2D shader scope
+// 2D シェーダスコープ
 # include <Siv3D/ScopedCustomShader2D.hpp>
 # include <Siv3D/ScopedConstantBuffer2D.hpp>
 
-//// 3D シェーダスコープ | 3D shader scope
+//// 3D シェーダスコープ
 //# include <Siv3D/ScopedCustomShader3D.hpp>
 
 
@@ -1615,128 +1615,128 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	シーン | Scene
+//	シーン
 //
 ////////////////////////////////////////////////////////////////
 
-// シーンサイズの決め方 | Scene size mode
+// シーンサイズの決め方
 # include <Siv3D/SceneSizeMode.hpp>
 
-// 描画解像度の決め方 | Scene resolution
+// 描画解像度の決め方
 # include <Siv3D/SceneResolution.hpp>
 
-// 全画面中のシーンサイズの扱い | Fullscreen scene mode
+// 全画面中のシーンサイズの扱い
 # include <Siv3D/FullscreenSceneMode.hpp>
 
-// シーンの表示設定 | Scene configuration
+// シーンの表示設定
 # include <Siv3D/SceneConfig.hpp>
 
-// MSAA サンプル数 | MSAA sample count
+// MSAA サンプル数
 # include <Siv3D/MSAASampleCount.hpp>
 
-// シーン | Scene
+// シーン
 # include <Siv3D/Scene.hpp>
 
 
 ////////////////////////////////////////////////////////////////
 //
-//	レンダーステート | Render States
+//	レンダーステート
 //
 ////////////////////////////////////////////////////////////////
 
-// グラフィックス全般設定 | Graphics settings
+// グラフィックス全般設定
 # include <Siv3D/Graphics.hpp>
 
-// 2D グラフィックス設定 | 2D Graphics settings
+// 2D グラフィックス設定
 # include <Siv3D/Graphics2D.hpp>
 
-// ブレンド係数 | Blend factor
+// ブレンド係数
 # include <Siv3D/BlendFactor.hpp>
 
-// ブレンド操作 | Blend operation
+// ブレンド操作
 # include <Siv3D/BlendOperation.hpp>
 
-// 色書き込みマスク | Color write mask
+// 色書き込みマスク
 # include <Siv3D/ColorWriteMask.hpp>
 
-// ブレンドステートの構築 | Builder for blend state
+// ブレンドステートの構築
 # include <Siv3D/BlendStateBuilder.hpp>
 
-// ブレンドステート | Blend state
+// ブレンドステート
 # include <Siv3D/BlendState.hpp>
 
-// 三角形の塗りつぶしモード | Triangle fill mode
+// 三角形の塗りつぶしモード
 # include <Siv3D/TriangleFillMode.hpp>
 
-// カリングモード | Cull mode
+// カリングモード
 # include <Siv3D/CullMode.hpp>
 
-// ラスタライザーステートの構築 | Builder for rasterizer state
+// ラスタライザーステートの構築
 # include <Siv3D/RasterizerStateBuilder.hpp>
 
-// ラスタライザーステート | Rasterizer state
+// ラスタライザーステート
 # include <Siv3D/RasterizerState.hpp>
 
-// テクスチャアドレスモード | Texture address mode
+// テクスチャアドレスモード
 # include <Siv3D/TextureAddressMode.hpp>
 
-// テクスチャフィルタの手法 | Texture filter method
+// テクスチャフィルタの手法
 # include <Siv3D/TextureFilter.hpp>
 
-// 比較関数 | Compare function
+// 比較関数
 # include <Siv3D/CompareFunction.hpp>
 
-// サンプリング時の境界色 | Border color for sampling
+// サンプリング時の境界色
 # include <Siv3D/SamplerBorderColor.hpp>
 
-// サンプラーステートの構築 | Builder for sampler state
+// サンプラーステートの構築
 # include <Siv3D/SamplerStateBuilder.hpp>
 
-// サンプラーステート | Sampler state
+// サンプラーステート
 # include <Siv3D/SamplerState.hpp>
 
-// 深度ステンシルステートの構築 | Builder for depth stencil state
+// 深度ステンシルステートの構築
 # include <Siv3D/DepthStencilStateBuilder.hpp>
 
-// 深度ステンシルステート | Depth stencil state
+// 深度ステンシルステート
 # include <Siv3D/DepthStencilState.hpp>
 
-// 2D 描画の色乗算スコープ | Color multiplication scope for 2D rendering
+// 2D 描画の色乗算スコープ
 # include <Siv3D/ScopedColorMul2D.hpp>
 
-// 2D 描画の色加算スコープ | Color addition scope for 2D rendering
+// 2D 描画の色加算スコープ
 # include <Siv3D/ScopedColorAdd2D.hpp>
 
-// 2D 描画のレンダーステートスコープ | Render state scope for 2D rendering
+// 2D 描画のレンダーステートスコープ
 # include <Siv3D/ScopedRenderStates2D.hpp>
 
-// 2D 描画のシザー矩形スコープ | Scissor rectangle scope for 2D rendering
+// 2D 描画のシザー矩形スコープ
 # include <Siv3D/ScopedScissorRect2D.hpp>
 
-// 2D 描画のビューポートスコープ | Viewport scope for 2D rendering
+// 2D 描画のビューポートスコープ
 # include <Siv3D/ScopedViewport2D.hpp>
 # include <Siv3D/ScopedRenderTarget2D.hpp>
 # include <Siv3D/ScopedQuadWarp2D.hpp>
 
-// 2D 描画の座標変換スコープ | Coordinate transformation scope for 2D rendering
+// 2D 描画の座標変換スコープ
 # include <Siv3D/Transformer2D.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
-//	2D カメラコントロール | 2D Camera
+//	2D カメラコントロール
 //
 ////////////////////////////////////////////////////////////////
 
-// 2D カメラの基本クラス | Basic 2D camera
+// 2D カメラの基本クラス
 # include <Siv3D/BasicCamera2D.hpp>
 
-// 2D カメラのコントロールの構築 | Builder for 2D camera control
+// 2D カメラのコントロールの構築
 # include <Siv3D/Camera2DControlBuilder.hpp>
 
-// 2D カメラのコントロール | 2D camera control
+// 2D カメラのコントロール
 # include <Siv3D/Camera2DControl.hpp>
 
-// 2D カメラ | 2D camera
+// 2D カメラ
 # include <Siv3D/Camera2D.hpp>
 
 
@@ -1746,11 +1746,11 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	スクリーンキャプチャ | Screen Capture
+//	スクリーンキャプチャ
 //
 ////////////////////////////////////////////////////////////////
 
-// スクリーンキャプチャ | Screen capture
+// スクリーンキャプチャ
 # include <Siv3D/ScreenCapture.hpp>
 
 
@@ -1758,14 +1758,14 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	フォント | Font
+//	フォント
 //
 ////////////////////////////////////////////////////////////////
 
-// グリフインデックス | Glyph index
+// グリフインデックス
 # include <Siv3D/GlyphIndex.hpp>
 
-// 絵文字 | Emoji
+// 絵文字
 # include <Siv3D/Emoji.hpp>
 # include <Siv3D/Icon.hpp>
 
@@ -1817,28 +1817,28 @@
 
 ////////////////////////////////////////////////////////////////
 //
-//	エフェクト | Effect
+//	エフェクト
 //
 ////////////////////////////////////////////////////////////////
 
-// エフェクト基本クラス | Effect base class
+// エフェクト基本クラス
 # include <Siv3D/IEffect.hpp>
 
-// エフェクト | Effect
+// エフェクト
 # include <Siv3D/Effect.hpp>
 
-// 軌跡 | Trails
+// 軌跡
 # include <Siv3D/Trail.hpp>
 # include <Siv3D/TrailMotion.hpp>
 
-// 2D パーティクル | 2D particles
+// 2D パーティクル
 # include <Siv3D/ParticleStyle2D.hpp>
 # include <Siv3D/ParticleSystem2D.hpp>
 
 
 ////////////////////////////////////////////////////////////////
 //
-//	2D 物理演算 | 2D physics
+//	2D 物理演算
 //
 ////////////////////////////////////////////////////////////////
 
@@ -1911,7 +1911,7 @@
 
 # if SIV3D_PLATFORM(WINDOWS)
 
-	// Windows 用の静的リンクライブラリ | Static link libraries for Windows
+	// Windows 用の静的リンクライブラリ
 	# include <Siv3D/Windows/Libraries.hpp>
 
 # endif

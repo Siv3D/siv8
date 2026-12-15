@@ -29,16 +29,16 @@ namespace s3d
 	/// @remark 各成分は通常 0.0 以上 1.0 以下の値を持ちますが、範囲外の値も保持できます。
 	struct ColorF
 	{
-		/// @brief 赤 | Red
+		/// @brief 赤
 		double r;
 
-		/// @brief 緑 | Green
+		/// @brief 緑
 		double g;
 
-		/// @brief 青 | Blue
+		/// @brief 青
 		double b;
 
-		/// @brief アルファ | Alpha
+		/// @brief アルファ
 		double a;
 
 		////////////////////////////////////////////////////////////////

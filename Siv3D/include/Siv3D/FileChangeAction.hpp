@@ -22,19 +22,19 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ファイルの変更内容 | File change action
+	/// @brief ファイルの変更内容
 	enum class FileChangeAction : uint8
 	{
-		/// @brief 不明な操作 | Unknown operation
+		/// @brief 不明な操作
 		Unknown,
 
-		/// @brief ファイルが新規追加された | A file was added
+		/// @brief ファイルが新規追加された
 		Added,
 
-		/// @brief ファイルが削除された | A file was removed
+		/// @brief ファイルが削除された
 		Removed,
 
-		/// @brief ファイルの内容が更新された | A file was modified
+		/// @brief ファイルの内容が更新された
 		Modified,
 	};
 

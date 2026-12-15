@@ -22,15 +22,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ファイルパスとファイルの変更内容 | File path and file change action
+	/// @brief ファイルパスとファイルの変更内容
 	struct FileChange
 	{
-		/// @brief ファイルパス | File path
+		/// @brief ファイルパス
 		/// @remark Windows 10 1703 およびそれ以前のバージョンでは、`FileChangeAction::Removed` の際、ディレクトリ名の末尾に '/' が付加されません。
-		/// @remark On Windows 10 1703 and earlier, '/' is not appended to the end of the directory name when `FileChangeAction::Removed`.
 		FilePath path;
 
-		/// @brief ファイルの変更内容 | File change action
+		/// @brief ファイルの変更内容
 		FileChangeAction action;
 	};
 }

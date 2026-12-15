@@ -20,16 +20,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief CSV 書き出し時のオプション | CSV write options
+	/// @brief CSV 書き出し時のオプション
 	struct CSVWriteOptions
 	{
-		/// @brief すべてのフィールドを quote します。 | Quotes all fields.
+		/// @brief すべてのフィールドを quote します。
 		bool alwaysQuote = false;
 
-		/// @brief UTF-8 BOM を書き込みます。 | Writes a UTF-8 BOM.
+		/// @brief UTF-8 BOM を書き込みます。
 		bool writeUTF8BOM = false;
 
-		/// @brief 最終レコードの末尾にも CRLF を書き込みます。 | Writes CRLF after the last record.
+		/// @brief 最終レコードの末尾にも CRLF を書き込みます。
 		bool trailingNewline = true;
 	};
 }

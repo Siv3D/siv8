@@ -26,7 +26,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief クォータニオン | Quaternion
+	/// @brief クォータニオン
 	struct alignas(16) Quaternion
 	{
 		/// @brief 要素の型

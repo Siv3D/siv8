@@ -22,10 +22,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 値を文字列に変換し、指定した文字数に満たない場合は値の左を埋め文字で埋めます。 | Converts a value to a string, and if the string is shorter than the specified length, the left of the string is filled with the padding character.
-	/// @param value 変換する値 | Value
-	/// @param padding 文字数と埋め文字のペア | Number of characters and padding character
-	/// @return パディングされた文字列 | Padded string
+	/// @brief 値を文字列に変換し、指定した文字数に満たない場合は値の左を埋め文字で埋めます。
+	/// @param value 変換する値
+	/// @param padding 文字数と埋め文字のペア
+	/// @return パディングされた文字列
 	[[nodiscard]]
 	String Pad(const auto& value, const std::pair<int32, char32>& padding);
 
@@ -35,9 +35,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief データサイズを文字列に変換します。 | Converts the data size to a string.
-	/// @param bytes データサイズ | Data size
-	/// @return 変換した結果 | Conversion result
+	/// @brief データサイズを文字列に変換します。
+	/// @param bytes データサイズ
+	/// @return 変換した結果
 	[[nodiscard]]
 	String FormatDataSize(int64 bytes);
 }

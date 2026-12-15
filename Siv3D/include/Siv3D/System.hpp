@@ -114,9 +114,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定したファイルをデフォルトのアプリケーションで開きます。 | Opens the specified file with the default application.
-		/// @param fileName ファイル名 | File name
-		/// @return アプリケーションの起動に成功した場合 true, それ以外の場合は false | Returns true if the application was launched successfully, otherwise false.
+		/// @brief 指定したファイルをデフォルトのアプリケーションで開きます。
+		/// @param fileName ファイル名
+		/// @return アプリケーションの起動に成功した場合 true, それ以外の場合は false
 		bool LaunchFile(FilePathView fileName);
 
 		////////////////////////////////////////////////////////////////
@@ -125,9 +125,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定したファイルをテキストエディタで開きます。 | Opens the specified file with the default text editor.
-		/// @param fileName ファイル名 | File name
-		/// @return テキストエディタの起動に成功した場合 true, それ以外の場合は false | Returns true if the text editor was launched successfully, otherwise false.
+		/// @brief 指定したファイルをテキストエディタで開きます。
+		/// @param fileName ファイル名
+		/// @return テキストエディタの起動に成功した場合 true, それ以外の場合は false
 		bool LaunchFileWithTextEditor(FilePathView fileName);
 	}
 }

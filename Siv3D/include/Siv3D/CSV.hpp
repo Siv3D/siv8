@@ -29,7 +29,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief RFC 4180 CSV 形式のデータの読み書き | Reading and writing RFC 4180 CSV data
+	/// @brief RFC 4180 CSV 形式のデータの読み書き
 	class CSV
 	{
 	public:
@@ -44,26 +44,26 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 空の CSV データを作成します。 | Creates an empty CSV data.
+		/// @brief 空の CSV データを作成します。
 		[[nodiscard]]
 		CSV() = default;
 
-		/// @brief CSV ファイルからデータを読み込みます。 | Loads CSV data from a file.
-		/// @param path ファイルパス | File path
-		/// @param options 読み込みオプション | Read options
+		/// @brief CSV ファイルからデータを読み込みます。
+		/// @param path ファイルパス
+		/// @param options 読み込みオプション
 		[[nodiscard]]
 		explicit CSV(FilePathView path, const CSVReadOptions& options = {});
 
-		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
+		/// @brief Reader から CSV データを読み込みます。
 		/// @param reader Reader
-		/// @param options 読み込みオプション | Read options
+		/// @param options 読み込みオプション
 		template <ReaderObject Reader>
 		[[nodiscard]]
 		explicit CSV(Reader&& reader, const CSVReadOptions& options = {});
 
-		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
+		/// @brief Reader から CSV データを読み込みます。
 		/// @param reader Reader
-		/// @param options 読み込みオプション | Read options
+		/// @param options 読み込みオプション
 		[[nodiscard]]
 		explicit CSV(std::unique_ptr<IReader> reader, const CSVReadOptions& options = {});
 
@@ -73,13 +73,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV データが有効であるかを返します。 | Returns whether the CSV data is valid.
-		/// @return CSV データが有効である場合 true, それ以外の場合は false | True if the CSV data is valid, otherwise false
+		/// @brief CSV データが有効であるかを返します。
+		/// @return CSV データが有効である場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool isValid() const noexcept;
 
-		/// @brief CSV データが無効であるかを返します。 | Returns whether the CSV data is invalid.
-		/// @return CSV データが無効である場合 true, それ以外の場合は false | True if the CSV data is invalid, otherwise false
+		/// @brief CSV データが無効であるかを返します。
+		/// @return CSV データが無効である場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool isInvalid() const noexcept;
 
@@ -89,8 +89,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV データが有効であるかを返します。 | Returns whether the CSV data is valid.
-		/// @return CSV データが有効である場合 true, それ以外の場合は false | True if the CSV data is valid, otherwise false
+		/// @brief CSV データが有効であるかを返します。
+		/// @return CSV データが有効である場合 true, それ以外の場合は false
 		[[nodiscard]]
 		explicit operator bool() const noexcept;
 
@@ -100,8 +100,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV データが空であるかを返します。 | Returns whether the CSV data is empty.
-		/// @return CSV データが空である場合 true, それ以外の場合は false | True if the CSV data is empty, otherwise false
+		/// @brief CSV データが空であるかを返します。
+		/// @return CSV データが空である場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool isEmpty() const noexcept;
 
@@ -111,8 +111,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief レコード数を返します。 | Returns the number of records.
-		/// @return レコード数 | Number of records
+		/// @brief レコード数を返します。
+		/// @return レコード数
 		[[nodiscard]]
 		size_t rows() const noexcept;
 
@@ -122,9 +122,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定したレコードのフィールド数を返します。 | Returns the number of fields in the specified record.
-		/// @param row レコードのインデックス | Record index
-		/// @return 指定したレコードのフィールド数 | Number of fields in the specified record
+		/// @brief 指定したレコードのフィールド数を返します。
+		/// @param row レコードのインデックス
+		/// @return 指定したレコードのフィールド数。`row` が範囲外の場合は 0
 		[[nodiscard]]
 		size_t columns(size_t row) const noexcept;
 
@@ -134,10 +134,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置が範囲内であるかを返します。 | Returns whether the specified position is in bounds.
-		/// @param row レコードのインデックス | Record index
-		/// @param column フィールドのインデックス | Field index
-		/// @return 範囲内の場合 true, それ以外の場合は false | True if the specified position is in bounds, otherwise false
+		/// @brief 指定した位置が範囲内であるかを返します。
+		/// @param row レコードのインデックス
+		/// @param column フィールドのインデックス
+		/// @return 範囲内の場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool inBounds(size_t row, size_t column) const noexcept;
 
@@ -147,11 +147,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置の値を読み取ります。 | Reads a value at the specified position.
-		/// @tparam Type 読み取る値の型 | Type of value to read
-		/// @param row レコードのインデックス | Record index
-		/// @param column フィールドのインデックス | Field index
-		/// @return 読み取った値。失敗した場合はデフォルト値 | The read value, or the default value on failure
+		/// @brief 指定した位置の値を読み取ります。
+		/// @tparam Type 読み取る値の型
+		/// @param row レコードのインデックス
+		/// @param column フィールドのインデックス
+		/// @return 読み取った値。範囲外の場合や変換に失敗した場合は `Type{}`
 		template <class Type = String>
 		[[nodiscard]]
 		Type get(size_t row, size_t column) const;
@@ -162,13 +162,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置の値を読み取ります。失敗した場合は defaultValue を返します。 | Reads a value at the specified position, or returns defaultValue on failure.
-		/// @tparam Type 読み取る値の型 | Type of value to read
-		/// @tparam U デフォルトの値の型 | Type of the default value
-		/// @param row レコードのインデックス | Record index
-		/// @param column フィールドのインデックス | Field index
-		/// @param defaultValue デフォルトの値 | Default value
-		/// @return 読み取った値。失敗した場合はデフォルトの値 | The read value, or the default value on failure
+		/// @brief 指定した位置の値を読み取ります。失敗した場合は defaultValue を返します。
+		/// @tparam Type 読み取る値の型
+		/// @tparam U デフォルトの値の型
+		/// @param row レコードのインデックス
+		/// @param column フィールドのインデックス
+		/// @param defaultValue デフォルトの値
+		/// @return 読み取った値。失敗した場合はデフォルトの値
 		template <class Type, class U>
 		[[nodiscard]]
 		Type getOr(size_t row, size_t column, U&& defaultValue) const;
@@ -179,11 +179,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置の値を読み取ります。失敗した場合は none を返します。 | Reads a value at the specified position, or returns none on failure.
-		/// @tparam Type 読み取る値の型 | Type of value to read
-		/// @param row レコードのインデックス | Record index
-		/// @param column フィールドのインデックス | Field index
-		/// @return 読み取った値。失敗した場合は none | The read value, or none on failure
+		/// @brief 指定した位置の値を読み取ります。失敗した場合は none を返します。
+		/// @tparam Type 読み取る値の型
+		/// @param row レコードのインデックス
+		/// @param column フィールドのインデックス
+		/// @return 読み取った値。失敗した場合は none
 		template <class Type>
 		[[nodiscard]]
 		Optional<Type> getOpt(size_t row, size_t column) const;
@@ -194,13 +194,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV データを返します。 | Returns the CSV table.
-		/// @return CSV データ | CSV table
+		/// @brief CSV データを返します。
+		/// @return CSV データ
 		[[nodiscard]]
 		const Table& data() const noexcept;
 
-		/// @brief CSV データを返します。 | Returns the CSV table.
-		/// @return CSV データ | CSV table
+		/// @brief CSV データを返します。
+		/// @return CSV データ
 		[[nodiscard]]
 		Table& data() noexcept;
 
@@ -210,27 +210,27 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定したレコードを返します。 | Returns the specified record.
-		/// @param row レコードのインデックス | Record index
-		/// @return 指定したレコード | The specified record
+		/// @brief 指定したレコードを返します。
+		/// @param row レコードのインデックス
+		/// @return 指定したレコード
 		[[nodiscard]]
 		const Row& row(size_t row) const;
 
-		/// @brief 指定したレコードを返します。 | Returns the specified record.
-		/// @param row レコードのインデックス | Record index
-		/// @return 指定したレコード | The specified record
+		/// @brief 指定したレコードを返します。
+		/// @param row レコードのインデックス
+		/// @return 指定したレコード
 		[[nodiscard]]
 		Row& row(size_t row);
 
-		/// @brief 指定したレコードを返します。 | Returns the specified record.
-		/// @param row レコードのインデックス | Record index
-		/// @return 指定したレコード | The specified record
+		/// @brief 指定したレコードを返します。
+		/// @param row レコードのインデックス
+		/// @return 指定したレコード
 		[[nodiscard]]
 		const Row& operator [](size_t row) const;
 
-		/// @brief 指定したレコードを返します。 | Returns the specified record.
-		/// @param row レコードのインデックス | Record index
-		/// @return 指定したレコード | The specified record
+		/// @brief 指定したレコードを返します。
+		/// @param row レコードのインデックス
+		/// @return 指定したレコード
 		[[nodiscard]]
 		Row& operator [](size_t row);
 
@@ -240,7 +240,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV データを消去し、有効な空 CSV にします。 | Clears the CSV data and makes it a valid empty CSV.
+		/// @brief CSV データを消去し、有効な空 CSV にします。
 		void clear() noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -249,15 +249,15 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 完成済みのレコードを CSV データの末尾に追加します。 | Appends a completed record to the CSV data.
-		/// @param row 追加するレコード | Record to append
-		/// @remark write() / newLine() による現在の書き込み位置には依存しません。 | This does not depend on the current write position used by write() / newLine().
+		/// @brief 完成済みのレコードを CSV データの末尾に追加します。
+		/// @param row 追加するレコード
+		/// @remark write() / newLine() による現在の書き込み位置には依存しません。
 		void addRow(Row row);
 
-		/// @brief 複数の値からレコードを作成し、CSV データの末尾に追加します。 | Creates a record from values and appends it to the CSV data.
-		/// @param records 追加するレコードの各フィールド値 | Field values of the record to append
-		/// @remark 各値は Format() により文字列化されます。 | Each value is converted to a string by Format().
-		/// @remark write() / newLine() による現在の書き込み位置には依存しません。 | This does not depend on the current write position used by write() / newLine().
+		/// @brief 複数の値からレコードを作成し、CSV データの末尾に追加します。
+		/// @param records 追加するレコードの各フィールド値
+		/// @remark 各値は Format() により文字列化されます。
+		/// @remark write() / newLine() による現在の書き込み位置には依存しません。
 		template <class ... Args>
 		void addRow(const Args& ... records);
 
@@ -267,25 +267,25 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在のレコードにフィールドを 1 つ追加します。 | Adds one field to the current record.
-		/// @param field 追加するフィールド | Field to add
-		/// @remark 現在のレコードが存在しない場合は、新しいレコードを開始します。 | If there is no current record, a new record is started.
-		/// @remark レコードを終了するには newLine() を呼びます。 | Call newLine() to end the record.
+		/// @brief 現在のレコードにフィールドを 1 つ追加します。
+		/// @param field 追加するフィールド
+		/// @remark 現在のレコードが存在しない場合は、新しいレコードを開始します。
+		/// @remark レコードを終了するには newLine() を呼びます。
 		void write(const String& field);
 
-		/// @brief 現在のレコードに値を 1 つ追加します。 | Adds one value to the current record.
-		/// @param value 追加する値 | Value to add
-		/// @remark value は Format() により文字列化されます。 | value is converted to a string by Format().
-		/// @remark 現在のレコードが存在しない場合は、新しいレコードを開始します。 | If there is no current record, a new record is started.
-		/// @remark レコードを終了するには newLine() を呼びます。 | Call newLine() to end the record.
+		/// @brief 現在のレコードに値を 1 つ追加します。
+		/// @param value 追加する値
+		/// @remark value は Format() により文字列化されます。
+		/// @remark 現在のレコードが存在しない場合は、新しいレコードを開始します。
+		/// @remark レコードを終了するには newLine() を呼びます。
 		template <class Type>
 		void write(const Type& value);
 
-		/// @brief 現在のレコードに複数の値を追加します。 | Adds values to the current record.
-		/// @param records 追加する値 | Values to add
-		/// @remark 各値は Format() により文字列化されます。 | Each value is converted to a string by Format().
-		/// @remark 現在のレコードが存在しない場合は、新しいレコードを開始します。 | If there is no current record, a new record is started.
-		/// @remark レコードを終了するには newLine() を呼びます。 | Call newLine() to end the record.
+		/// @brief 現在のレコードに複数の値を追加します。
+		/// @param records 追加する値
+		/// @remark 各値は Format() により文字列化されます。
+		/// @remark 現在のレコードが存在しない場合は、新しいレコードを開始します。
+		/// @remark レコードを終了するには newLine() を呼びます。
 		template <class ... Args>
 		void write(const Args& ... records);
 
@@ -295,7 +295,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在のレコードを終了します。 | Ends the current record.
+		/// @brief 現在のレコードを終了します。
 		void newLine();
 
 		////////////////////////////////////////////////////////////////
@@ -304,9 +304,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV データを文字列に変換します。 | Formats the CSV data as a string.
-		/// @param options 書き込みオプション | Write options
-		/// @return 変換された文字列 | Formatted string
+		/// @brief CSV データを文字列に変換します。
+		/// @param options 書き込みオプション
+		/// @return 変換された文字列
 		[[nodiscard]]
 		String format(const CSVWriteOptions& options = {}) const;
 
@@ -316,9 +316,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV データを UTF-8 文字列に変換します。 | Formats the CSV data as a UTF-8 string.
-		/// @param options 書き込みオプション | Write options
-		/// @return 変換された UTF-8 文字列 | Formatted UTF-8 string
+		/// @brief CSV データを UTF-8 文字列に変換します。
+		/// @param options 書き込みオプション
+		/// @return 変換された UTF-8 文字列
 		[[nodiscard]]
 		std::string formatUTF8(const CSVWriteOptions& options = {}) const;
 
@@ -328,10 +328,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV データをファイルに保存します。 | Saves the CSV data to a file.
-		/// @param path ファイルパス | File path
-		/// @param options 書き込みオプション | Write options
-		/// @return 保存に成功した場合 true, それ以外の場合は false | True if saving succeeded, otherwise false
+		/// @brief CSV データをファイルに保存します。
+		/// @param path ファイルパス
+		/// @param options 書き込みオプション
+		/// @return 保存に成功した場合 true, それ以外の場合は false
 		bool save(FilePathView path, const CSVWriteOptions& options = {}) const;
 
 		////////////////////////////////////////////////////////////////
@@ -340,19 +340,19 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV テキストをパースします。 | Parses CSV text.
-		/// @param content CSV テキスト | CSV text
-		/// @param options 読み込みオプション | Read options
-		/// @param pathHint エラー表示用のパス | Path hint for error messages
-		/// @return パースされた CSV。失敗時は無効な CSV | Parsed CSV, or an invalid CSV on failure
+		/// @brief CSV テキストをパースします。
+		/// @param content CSV テキスト
+		/// @param options 読み込みオプション
+		/// @param pathHint エラー表示用のパス
+		/// @return パースされた CSV。失敗時は無効な CSV
 		[[nodiscard]]
 		static CSV Parse(std::string content, const CSVReadOptions& options = {}, FilePathView pathHint = U"");
 
-		/// @brief CSV テキストをパースします。 | Parses CSV text.
-		/// @param content CSV テキスト | CSV text
-		/// @param options 読み込みオプション | Read options
-		/// @param pathHint エラー表示用のパス | Path hint for error messages
-		/// @return パースされた CSV。失敗時は無効な CSV | Parsed CSV, or an invalid CSV on failure
+		/// @brief CSV テキストをパースします。
+		/// @param content CSV テキスト
+		/// @param options 読み込みオプション
+		/// @param pathHint エラー表示用のパス
+		/// @return パースされた CSV。失敗時は無効な CSV
 		[[nodiscard]]
 		static CSV Parse(StringView content, const CSVReadOptions& options = {}, FilePathView pathHint = U"");
 
@@ -362,19 +362,19 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV テキストをパースします。 | Parses CSV text.
-		/// @param content CSV テキスト | CSV text
-		/// @param options 読み込みオプション | Read options
-		/// @param pathHint エラー表示用のパス | Path hint for error messages
-		/// @return パース結果 | Parse result
+		/// @brief CSV テキストをパースします。
+		/// @param content CSV テキスト
+		/// @param options 読み込みオプション
+		/// @param pathHint エラー表示用のパス
+		/// @return パース結果
 		[[nodiscard]]
 		static Result<CSV, Array<CSVParseErrorReason>> ParseResult(std::string content, const CSVReadOptions& options = {}, FilePathView pathHint = U"");
 
-		/// @brief CSV テキストをパースします。 | Parses CSV text.
-		/// @param content CSV テキスト | CSV text
-		/// @param options 読み込みオプション | Read options
-		/// @param pathHint エラー表示用のパス | Path hint for error messages
-		/// @return パース結果 | Parse result
+		/// @brief CSV テキストをパースします。
+		/// @param content CSV テキスト
+		/// @param options 読み込みオプション
+		/// @param pathHint エラー表示用のパス
+		/// @return パース結果
 		[[nodiscard]]
 		static Result<CSV, Array<CSVParseErrorReason>> ParseResult(StringView content, const CSVReadOptions& options = {}, FilePathView pathHint = U"");
 
@@ -384,10 +384,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV ファイルからデータを読み込みます。 | Loads CSV data from a file.
-		/// @param path ファイルパス | File path
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込んだ CSV。失敗時は無効な CSV | Loaded CSV, or an invalid CSV on failure
+		/// @brief CSV ファイルからデータを読み込みます。
+		/// @param path ファイルパス
+		/// @param options 読み込みオプション
+		/// @return 読み込んだ CSV。失敗時は無効な CSV
 		[[nodiscard]]
 		static CSV Load(FilePathView path, const CSVReadOptions& options = {});
 
@@ -398,17 +398,17 @@ namespace s3d
 		[[nodiscard]]
 		static CSV Load(IReader& reader, const CSVReadOptions& options = {});
 
-		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
+		/// @brief Reader から CSV データを読み込みます。
 		/// @param reader Reader
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込んだ CSV。失敗時は無効な CSV | Loaded CSV, or an invalid CSV on failure
+		/// @param options 読み込みオプション
+		/// @return 読み込んだ CSV。失敗時は無効な CSV
 		[[nodiscard]]
 		static CSV Load(std::unique_ptr<IReader> reader, const CSVReadOptions& options = {});
 
-		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
+		/// @brief Reader から CSV データを読み込みます。
 		/// @param reader Reader
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込んだ CSV。失敗時は無効な CSV | Loaded CSV, or an invalid CSV on failure
+		/// @param options 読み込みオプション
+		/// @return 読み込んだ CSV。失敗時は無効な CSV
 		template <ReaderObject Reader>
 		[[nodiscard]]
 		static CSV Load(Reader&& reader, const CSVReadOptions& options = {});
@@ -419,10 +419,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV ファイルからデータを読み込みます。 | Loads CSV data from a file.
-		/// @param path ファイルパス | File path
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込み結果 | Load result
+		/// @brief CSV ファイルからデータを読み込みます。
+		/// @param path ファイルパス
+		/// @param options 読み込みオプション
+		/// @return 読み込み結果
 		[[nodiscard]]
 		static Result<CSV, Array<CSVParseErrorReason>> LoadResult(FilePathView path, const CSVReadOptions& options = {});
 
@@ -433,17 +433,17 @@ namespace s3d
 		[[nodiscard]]
 		static Result<CSV, Array<CSVParseErrorReason>> LoadResult(IReader& reader, const CSVReadOptions& options = {});
 
-		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
+		/// @brief Reader から CSV データを読み込みます。
 		/// @param reader Reader
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込み結果 | Load result
+		/// @param options 読み込みオプション
+		/// @return 読み込み結果
 		[[nodiscard]]
 		static Result<CSV, Array<CSVParseErrorReason>> LoadResult(std::unique_ptr<IReader> reader, const CSVReadOptions& options = {});
 
-		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
+		/// @brief Reader から CSV データを読み込みます。
 		/// @param reader Reader
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込み結果 | Load result
+		/// @param options 読み込みオプション
+		/// @return 読み込み結果
 		template <ReaderObject Reader>
 		[[nodiscard]]
 		static Result<CSV, Array<CSVParseErrorReason>> LoadResult(Reader&& reader, const CSVReadOptions& options = {});
@@ -454,10 +454,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CSV ファイルからデータを読み込みます。 | Loads CSV data from a file.
-		/// @param path ファイルパス | File path
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込みに成功した場合 true, それ以外の場合は false | True if loading succeeded, otherwise false
+		/// @brief CSV ファイルからデータを読み込みます。
+		/// @param path ファイルパス
+		/// @param options 読み込みオプション
+		/// @return 読み込みに成功した場合 true, それ以外の場合は false
 		bool load(FilePathView path, const CSVReadOptions& options = {});
 
 		/// @brief 読み込み位置から末尾までの CSV データで現在の値を置き換えます。
@@ -466,17 +466,17 @@ namespace s3d
 		/// @return 成功した場合 true、失敗した場合は値を無効にして false
 		bool load(IReader& reader, const CSVReadOptions& options = {});
 
-		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
+		/// @brief Reader から CSV データを読み込みます。
 		/// @param reader Reader
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込みに成功した場合 true, それ以外の場合は false | True if loading succeeded, otherwise false
+		/// @param options 読み込みオプション
+		/// @return 読み込みに成功した場合 true, それ以外の場合は false
 		template <ReaderObject Reader>
 		bool load(Reader&& reader, const CSVReadOptions& options = {});
 
-		/// @brief Reader から CSV データを読み込みます。 | Loads CSV data from a reader.
+		/// @brief Reader から CSV データを読み込みます。
 		/// @param reader Reader
-		/// @param options 読み込みオプション | Read options
-		/// @return 読み込みに成功した場合 true, それ以外の場合は false | True if loading succeeded, otherwise false
+		/// @param options 読み込みオプション
+		/// @return 読み込みに成功した場合 true, それ以外の場合は false
 		bool load(std::unique_ptr<IReader> reader, const CSVReadOptions& options = {});
 
 		////////////////////////////////////////////////////////////////
@@ -485,8 +485,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 無効な CSV データを作成します。 | Creates invalid CSV data.
-		/// @return 無効な CSV データ | Invalid CSV data
+		/// @brief 無効な CSV データを作成します。
+		/// @return 無効な CSV データ
 		[[nodiscard]]
 		static CSV Invalid();
 

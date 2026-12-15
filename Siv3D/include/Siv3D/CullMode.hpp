@@ -22,16 +22,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief カリングモード | Cull mode
+	/// @brief カリングモード
 	enum class CullMode : uint8
 	{
-		/// @brief カリングを無効にする | Disable culling
+		/// @brief カリングを無効にする
 		None	= 1,
 
-		/// @brief 前面をカリングする | Cull front faces
+		/// @brief 前面をカリングする
 		Front	= 2,
 
-		/// @brief 裏面をカリングする | Cull back faces
+		/// @brief 裏面をカリングする
 		Back	= 3,
 	};
 

@@ -21,7 +21,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief エンジン内部エラー | Internal engine error
+	/// @brief エンジン内部エラー
 	class InternalEngineError final : public Error
 	{
 	public:
@@ -34,7 +34,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーの種類を返します。 | Returns the type of the error.
+		/// @brief エラーの種類を返します。
 		/// @return U"InternalEngineError"
 		[[nodiscard]]
 		constexpr String type() const override

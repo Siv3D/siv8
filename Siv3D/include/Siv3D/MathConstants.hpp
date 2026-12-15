@@ -125,7 +125,7 @@ namespace s3d
 			inline constexpr float InfF			= Inf_v<float>;
 
 
-			/// @brief 自然対数の底 | Euler's number
+			/// @brief 自然対数の底
 			inline constexpr double E			= E_v<double>;
 
 			/// @brief 2 を底とする e の対数
@@ -182,7 +182,7 @@ namespace s3d
 			/// @brief オイラーの定数
 			inline constexpr double EGamma		= EGamma_v<double>;
 
-			/// @brief 黄金数 (φ) | Golden ratio
+			/// @brief 黄金数 (φ)
 			inline constexpr double Phi			= Phi_v<double>;
 
 			/// @brief Quiet NaN

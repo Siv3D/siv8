@@ -21,28 +21,28 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 日付と時刻 | Date and time
+	/// @brief 日付と時刻
 	struct DateTime
 	{
-		/// @brief 西暦 | Year
+		/// @brief 西暦
 		int32 year;
 
-		/// @brief 月 [1-12] | Month [1-12]
+		/// @brief 月 [1-12]
 		int32 month;
 
-		/// @brief 日 [1-31] | Day [1-31]
+		/// @brief 日 [1-31]
 		int32 day;
 
-		/// @brief 時 [0-23] | Hour [0-23]
+		/// @brief 時 [0-23]
 		int32 hour;
 
-		/// @brief 分 [0-59] | Minute [0-59]
+		/// @brief 分 [0-59]
 		int32 minute;
 
-		/// @brief 秒 [0-59] | Second [0-59]
+		/// @brief 秒 [0-59]
 		int32 second;
 
-		/// @brief ミリ秒 [0-999] | Millisecond [0-999]
+		/// @brief ミリ秒 [0-999]
 		int32 millisecond;
 
 		////////////////////////////////////////////////////////////////
@@ -51,7 +51,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief デフォルトコンストラクタ | Default constructor
+		/// @brief デフォルトコンストラクタ
 		[[nodiscard]]
 		DateTime() noexcept = default;
 
@@ -292,10 +292,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 
-		/// @param a 
-		/// @param b 
-		/// @return 
+		/// @brief 2 つの日時の差を計算します。
+		/// @param a 終了日時
+		/// @param b 開始日時
+		/// @return `a - b` に相当する時間。終了日時が開始日時より前なら負の値になります。
 		[[nodiscard]]
 		static constexpr Duration Subtract(const DateTime& a, const DateTime& b) noexcept;
 

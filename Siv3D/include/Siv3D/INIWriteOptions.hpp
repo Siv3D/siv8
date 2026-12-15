@@ -21,19 +21,19 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief INI 書き出し時のオプション | INI write options
+	/// @brief INI 書き出し時のオプション
 	struct INIWriteOptions
 	{
-		/// @brief キーと値の間の `=` の前後に空白を入れます。 | Adds spaces around `=` between keys and values.
+		/// @brief キーと値の間の `=` の前後に空白を入れます。
 		bool spaceAroundEquals = true;
 
-		/// @brief 最終行の末尾にも改行を書き込みます。 | Writes a newline after the last line.
+		/// @brief 最終行の末尾にも改行を書き込みます。
 		bool trailingNewline = true;
 
-		/// @brief UTF-8 BOM を書き込みます。 | Writes a UTF-8 BOM.
+		/// @brief UTF-8 BOM を書き込みます。
 		bool writeUTF8BOM = false;
 
-		/// @brief 書き出しに使う改行文字列 | Newline sequence used for writing
+		/// @brief 書き出しに使う改行文字列
 		String newline = U"\n";
 	};
 }

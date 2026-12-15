@@ -26,16 +26,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 日付 | Date
+	/// @brief 日付
 	struct Date
 	{
-		/// @brief 西暦 | Year
+		/// @brief 西暦
 		int32 year;
 
-		/// @brief 月 [1-12] | Month [1-12]
+		/// @brief 月 [1-12]
 		int32 month;
 
-		/// @brief 日 [1-31] | Day [1-31]
+		/// @brief 日 [1-31]
 		int32 day;
 
 		////////////////////////////////////////////////////////////////
@@ -44,15 +44,15 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief デフォルトコンストラクタ | Default constructor
+		/// @brief デフォルトコンストラクタ
 		[[nodiscard]]
 		Date() noexcept = default;
 
-		/// @brief 日付を作成します。 | Creates a date.
-		/// @param _year 西暦 | Year
-		/// @param _month 月 [1-12] | Month [1-12]
-		/// @param _day 日 [1-31] | Day [1-31]
-		/// @remark 日付の妥当性検証は行われません。 | No validation is performed.
+		/// @brief 日付を作成します。
+		/// @param _year 西暦
+		/// @param _month 月 [1-12]
+		/// @param _day 日 [1-31]
+		/// @remark 日付の妥当性検証は行われません。
 		[[nodiscard]] 
 		constexpr Date(int32 _year, int32 _month, int32 _day) noexcept;
 
@@ -62,8 +62,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 曜日を返します。 | Returns the day of the week.
-		/// @return 曜日 | Day of the week
+		/// @brief 曜日を返します。
+		/// @return 曜日
 		[[nodiscard]]
 		constexpr DayOfWeek dayOfWeek() const noexcept;
 
@@ -73,8 +73,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在のローカルの年月日と一致するかを返します。 | Returns true if the date matches the current local date.
-		/// @return 現在のローカルの年月日と一致する場合 true, それ以外の場合は false | Returns true if the date matches the current local date.
+		/// @brief 現在のローカルの年月日と一致するかを返します。
+		/// @return 現在のローカルの年月日と一致する場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool isToday() const noexcept;
 
@@ -84,8 +84,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief うるう年であるかを返します。 | Returns true if the year is a leap year.
-		/// @return うるう年である場合 true, それ以外の場合は false | Returns true if the year is a leap year.
+		/// @brief うるう年であるかを返します。
+		/// @return うるう年である場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool isLeapYear() const noexcept;
 
@@ -95,8 +95,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 1 年の日数を返します。 | Returns the number of days in a year.
-		/// @return 1 年の日数 | The number of days in a year.
+		/// @brief 1 年の日数を返します。
+		/// @return 1 年の日数
 		[[nodiscard]]
 		constexpr int32 daysInYear() const noexcept;
 
@@ -106,8 +106,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 月の日数を返します。 | Returns the number of days in a month.
-		/// @return 月の日数 | The number of days in a month.
+		/// @brief 月の日数を返します。
+		/// @return 月の日数
 		[[nodiscard]]
 		constexpr int32 daysInMonth() const noexcept;
 
@@ -117,8 +117,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 日付の妥当性を返します。 | Returns the validity of the date.
-		/// @return 日付が正しい範囲の値であれば true, それ以外の場合は false | Returns true if the date is valid.
+		/// @brief 日付の妥当性を返します。
+		/// @return 日付が正しい範囲の値であれば true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool isValid() const noexcept;
 
@@ -128,20 +128,20 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 日付を指定したフォーマットの文字列で返します。 | Returns the date as a string in the specified format.
-		/// yyyy	4 桁の年 (0001-) | 4-digit year (0001-)
-		/// yy		2 桁の年 (00-99) | 2-digit year (00-99)
-		/// y		年 (1-) | Year (1-)
-		/// MMMM	英語の月 (January-December) | English month (January-December)
-		/// MMM		英語の月の略称 (Jan-Dec) | English month abbreviation (Jan-Dec)
-		/// MM		2 桁の月 (01-12) | 2-digit month (01-12)
-		/// M		1-2 桁の月 (1-12) | 1-2 digit month (1-12)
-		/// dd		2 桁の日 (01-31) | 2-digit day (01-31)
-		/// d		1-2 桁の日 (1-31) | 1-2 digit day (1-31)
-		/// EEEE	英語の曜日 (Sunday-Saturday) | English day of the week (Sunday-Saturday)
-		/// EEE		英語の曜日の略称 (Sun-Sat) | English day of the week abbreviation (Sun-Sat)
-		/// @param format フォーマット指定 | Format
-		/// @return フォーマットされた日付 | Formatted date
+		/// @brief 日付を指定したフォーマットの文字列で返します。
+		/// yyyy	4 桁の年 (0001-)
+		/// yy		2 桁の年 (00-99)
+		/// y		年 (1-)
+		/// MMMM	英語の月 (January-December)
+		/// MMM		英語の月の略称 (Jan-Dec)
+		/// MM		2 桁の月 (01-12)
+		/// M		1-2 桁の月 (1-12)
+		/// dd		2 桁の日 (01-31)
+		/// d		1-2 桁の日 (1-31)
+		/// EEEE	英語の曜日 (Sunday-Saturday)
+		/// EEE		英語の曜日の略称 (Sun-Sat)
+		/// @param format フォーマット指定
+		/// @return フォーマットされた日付
 		[[nodiscard]]
 		String format(StringView format = U"yyyy-MM-dd"_sv) const;
 
@@ -151,9 +151,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した日数だけ進めた日付を返します。 | Returns the date advanced by the specified number of days.
-		/// @param days 日数 | Days
-		/// @return 指定した日数だけ進めた日付 | Date advanced by the specified number of days
+		/// @brief 指定した日数だけ進めた日付を返します。
+		/// @param days 日数
+		/// @return 指定した日数だけ進めた日付
 		Date operator +(const Days& days) const noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -162,9 +162,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した日数だけ戻した日付を返します。 | Returns the date moved back by the specified number of days.
-		/// @param days 日数 | Days
-		/// @return 指定した日数だけ戻した日付 | Date moved back by the specified number of days
+		/// @brief 指定した日数だけ戻した日付を返します。
+		/// @param days 日数
+		/// @return 指定した日数だけ戻した日付
 		Date operator -(const Days& days) const noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -173,12 +173,12 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 日付を進めます。 | Advances the date.
+		/// @brief 日付を進めます。
 		/// @return *this
 		Date& operator ++() noexcept;
 
-		/// @brief 日付を進めます。 | Advances the date.
-		/// @return 進めた日付 | Advanced date
+		/// @brief 日付を進めます。
+		/// @return 進める前の日付
 		Date operator ++(int) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -187,12 +187,12 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 日付を戻します。 | Moves the date back.
+		/// @brief 日付を戻します。
 		/// @return *this
 		Date& operator --() noexcept;
 
-		/// @brief 日付を戻します。 | Moves the date back.
-		/// @return 戻した日付 | Moved-back date
+		/// @brief 日付を戻します。
+		/// @return 戻す前の日付
 		Date operator --(int) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -201,10 +201,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 2 つの日付の差を計算します。 | Calculates the difference between two dates.
-		/// @param to 開始日 | Start date
-		/// @param from 終了日 | End date
-		/// @return `from` から `to` までの日数 | The number of days from `from` to `to`
+		/// @brief 2 つの日付の差を計算します。
+		/// @param to 終了日
+		/// @param from 開始日
+		/// @return `from` から `to` までの日数
 		[[nodiscard]]
 		friend constexpr Days operator -(const Date& to, const Date& from) noexcept
 		{
@@ -217,13 +217,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 日付を進めます | Advances the date
-		/// @param days 進める日数 | Days to advance
+		/// @brief 日付を進めます
+		/// @param days 進める日数
 		/// @return *this
 		Date& operator +=(const Days& days) & noexcept;
 
-		/// @brief 日付を戻します | Moves the date back
-		/// @param days 戻す日数 | Days to move back
+		/// @brief 日付を戻します
+		/// @param days 戻す日数
 		/// @return *this
 		Date& operator -=(const Days& days) & noexcept;
 
@@ -235,10 +235,10 @@ namespace s3d
 
 		friend constexpr bool operator ==(const Date&, const Date&) = default;
 
-		/// @brief 二つの Date オブジェクトを比較して順序を判断します。 | Compares two Date objects for ordering and equality.
-		/// @param lhs 比較する最初の Date オブジェクト | First Date object to compare
-		/// @param rhs 比較する二番目の Date オブジェクト | Second Date object to compare
-		/// @return 三方向比較結果 (std::strong_ordering) | A three-way comparison result (std::strong_ordering)
+		/// @brief 二つの Date オブジェクトを比較して順序を判断します。
+		/// @param lhs 比較する最初の Date オブジェクト
+		/// @param rhs 比較する二番目の Date オブジェクト
+		/// @return 三方向比較結果 (std::strong_ordering)
 		friend constexpr auto operator <=>(const Date&, const Date&) = default;
 
 		////////////////////////////////////////////////////////////////
@@ -247,8 +247,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 日付のハッシュ値を返します | Returns the hash value of the date
-		/// @return 日付のハッシュ値 | Hash value of the date
+		/// @brief 日付のハッシュ値を返します
+		/// @return 日付のハッシュ値
 		[[nodiscard]]
 		uint64 hash() const noexcept;
 
@@ -258,8 +258,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 昨日の日付（ローカルタイム）を返します。 | Returns yesterday's date (local time).
-		/// @return 昨日の日付（ローカルタイム） | Yesterday's date (local time)
+		/// @brief 昨日の日付（ローカルタイム）を返します。
+		/// @return 昨日の日付（ローカルタイム）
 		[[nodiscard]]
 		static Date Yesterday() noexcept;
 
@@ -269,8 +269,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在の日付（ローカルタイム）を返します。 | Returns the current date (local time).
-		/// @return 現在の日付（ローカルタイム） | Current date (local time)
+		/// @brief 現在の日付（ローカルタイム）を返します。
+		/// @return 現在の日付（ローカルタイム）
 		[[nodiscard]]
 		static Date Today() noexcept;
 
@@ -280,8 +280,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 明日の日付（ローカルタイム）を返します。 | Returns tomorrow's date (local time).
-		/// @return 明日の日付（ローカルタイム） | Tomorrow's date (local time)
+		/// @brief 明日の日付（ローカルタイム）を返します。
+		/// @return 明日の日付（ローカルタイム）
 		[[nodiscard]]
 		static Date Tomorrow() noexcept;
 
@@ -291,9 +291,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief うるう年であるかを返します。 | Returns whether it is a leap year.
-		/// @param year 年 | Year
-		/// @return うるう年の場合 true, それ以外の場合は false | Returns true if it is a leap year, false otherwise
+		/// @brief うるう年であるかを返します。
+		/// @param year 年
+		/// @return うるう年の場合 true, それ以外の場合は false
 		[[nodiscard]]
 		static constexpr bool IsLeapYear(int32 year) noexcept;
 
@@ -303,9 +303,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 1 年の日数を返します。 | Returns the number of days in a year.
-		/// @param year 年 | Year
-		/// @return 1 年の日数 | Number of days in a year
+		/// @brief 1 年の日数を返します。
+		/// @param year 年
+		/// @return 1 年の日数
 		[[nodiscard]]
 		static constexpr int32 DaysInYear(int32 year) noexcept;
 
@@ -315,10 +315,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 1 か月の日数を返します。 | Returns the number of days in a month.
-		/// @param year 年 | Year
-		/// @param month 月 | Month
-		/// @return 1 か月の日数 | Number of days in a month
+		/// @brief 1 か月の日数を返します。
+		/// @param year 年
+		/// @param month 月
+		/// @return 1 か月の日数
 		[[nodiscard]]
 		static constexpr int32 DaysInMonth(int32 year, int32 month) noexcept;
 
@@ -328,10 +328,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 2 つの日付の差を計算します。 | Calculates the difference between two dates.
-		/// @param to 開始日 | Start date
-		/// @param from 終了日 | End date
-		/// @return `from` から `to` までの日数 | The number of days from `from` to `to`
+		/// @brief 2 つの日付の差を計算します。
+		/// @param to 終了日
+		/// @param from 開始日
+		/// @return `from` から `to` までの日数
 		[[nodiscard]]
 		static constexpr Days Subtract(const Date& to, const Date& from) noexcept;
 
@@ -341,11 +341,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 日付をストリームに出力します。 | Outputs the date to a stream.
-		/// @tparam CharType 文字型 | Character type
-		/// @param output 出力先のストリーム | Output stream
-		/// @param value 日付 | Date
-		/// @return 出力ストリーム | Output stream
+		/// @brief 日付をストリームに出力します。
+		/// @tparam CharType 文字型
+		/// @param output 出力先のストリーム
+		/// @param value 日付
+		/// @return 出力ストリーム
 		template <class CharType>
 		friend std::basic_ostream<CharType>& operator <<(std::basic_ostream<CharType>& output, const Date& value)
 		{
@@ -371,21 +371,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 日付を文字列に変換します。 | Converts the date to a string.
-	/// yyyy	4 桁の年 (0001-) | 4-digit year (0001-)
-	/// yy		2 桁の年 (00-99) | 2-digit year (00-99)
-	/// y		年 (1-) | Year (1-)
-	/// MMMM	英語の月 (January-December) | English month (January-December)
-	/// MMM		英語の月の略称 (Jan-Dec) | English month abbreviation (Jan-Dec)
-	/// MM		2 桁の月 (01-12) | 2-digit month (01-12)
-	/// M		1-2 桁の月 (1-12) | 1-2 digit month (1-12)
-	/// dd		2 桁の日 (01-31) | 2-digit day (01-31)
-	/// d		1-2 桁の日 (1-31) | 1-2 digit day (1-31)
-	/// EEEE	英語の曜日 (Sunday-Saturday) | English day of the week (Sunday-Saturday)
-	/// EEE		英語の曜日の略称 (Sun-Sat) | English day of the week abbreviation (Sun-Sat)
-	/// @param date 日付 | Date
-	/// @param format フォーマット指定 | Format specifier
-	/// @return フォーマットされた日付 | Formatted date
+	/// @brief 日付を文字列に変換します。
+	/// yyyy	4 桁の年 (0001-)
+	/// yy		2 桁の年 (00-99)
+	/// y		年 (1-)
+	/// MMMM	英語の月 (January-December)
+	/// MMM		英語の月の略称 (Jan-Dec)
+	/// MM		2 桁の月 (01-12)
+	/// M		1-2 桁の月 (1-12)
+	/// dd		2 桁の日 (01-31)
+	/// d		1-2 桁の日 (1-31)
+	/// EEEE	英語の曜日 (Sunday-Saturday)
+	/// EEE		英語の曜日の略称 (Sun-Sat)
+	/// @param date 日付
+	/// @param format フォーマット指定
+	/// @return フォーマットされた日付
 	[[nodiscard]]
 	String FormatDate(const Date& date, StringView format = U"yyyy-MM-dd"_sv);
 }

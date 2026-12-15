@@ -22,16 +22,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief AAC エンコードの品質 | AAC encoding quality
+	/// @brief AAC エンコードの品質
 	enum class AACQuality : uint8
 	{
-		/// @brief 低品質 | Low quality
+		/// @brief 低品質
 		Low,
 
-		/// @brief 中品質 | Medium quality
+		/// @brief 中品質
 		Medium,
 
-		/// @brief 高品質 | High quality
+		/// @brief 高品質
 		High,
 	};
 

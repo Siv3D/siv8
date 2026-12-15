@@ -24,13 +24,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief INI のプロパティの値 | INI property value
+	/// @brief INI のプロパティの値
 	struct INIItem
 	{
-		/// @brief プロパティの値 | Property value
+		/// @brief プロパティの値
 		String value;
 
-		/// @brief セクション内でのインデックス（小さいほど上位） | Index in the section. Smaller values appear earlier.
+		/// @brief セクション内でのインデックス（小さいほど上位）
 		int32 index = 0;
 
 		////////////////////////////////////////////////////////////////
@@ -39,8 +39,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を文字列として取得します。 | Returns the value as a string.
-		/// @return 値 | Value
+		/// @brief 値を文字列として取得します。
+		/// @return 値
 		[[nodiscard]]
 		const String& getString() const noexcept;
 
@@ -50,8 +50,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を UTF-8 文字列として取得します。 | Returns the value as a UTF-8 string.
-		/// @return UTF-8 文字列 | UTF-8 string
+		/// @brief 値を UTF-8 文字列として取得します。
+		/// @return UTF-8 文字列
 		[[nodiscard]]
 		std::string getUTF8() const;
 
@@ -61,10 +61,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を Type 型として取得します。 | Returns the value as Type.
-		/// @tparam Type 値の型 | Value type
-		/// @return 値 | Value
-		/// @throw Error 値を Type 型に変換できない場合 | Throws Error if the value cannot be converted to Type.
+		/// @brief 値を Type 型として取得します。
+		/// @tparam Type 値の型
+		/// @return 値
+		/// @throw Error 値を Type 型に変換できない場合
 		template <class Type>
 		[[nodiscard]]
 		Type get() const;
@@ -75,11 +75,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を Type 型として取得します。取得できなかった場合は defaultValue を返します。 | Returns the value as Type, or defaultValue if conversion fails.
-		/// @tparam Type 値の型 | Value type
-		/// @tparam U 取得できなかった場合に返す値の型 | Default value type
-		/// @param defaultValue 取得できなかった場合に返す値 | Default value
-		/// @return 値 | Value
+		/// @brief 値を Type 型として取得します。取得できなかった場合は defaultValue を返します。
+		/// @tparam Type 値の型
+		/// @tparam U 取得できなかった場合に返す値の型
+		/// @param defaultValue 取得できなかった場合に返す値
+		/// @return 値
 		template <class Type, class U>
 		[[nodiscard]]
 		Type getOr(U&& defaultValue) const;
@@ -90,9 +90,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を Type 型として取得します。 | Returns the value as Type.
-		/// @tparam Type 値の型 | Value type
-		/// @return 値。取得できなかった場合は none | Value, or none if conversion fails
+		/// @brief 値を Type 型として取得します。
+		/// @tparam Type 値の型
+		/// @return 値。取得できなかった場合は none
 		template <class Type>
 		[[nodiscard]]
 		Optional<Type> getOpt() const;

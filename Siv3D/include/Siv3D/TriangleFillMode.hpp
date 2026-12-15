@@ -22,13 +22,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 三角形の塗りつぶしモード | Triangle fill mode
+	/// @brief 三角形の塗りつぶしモード
 	enum class TriangleFillMode : uint8
 	{
-		/// @brief ワイヤーフレーム | Wireframe
+		/// @brief ワイヤーフレーム
 		Wireframe	= 0,
 
-		/// @brief ソリッド | Solid
+		/// @brief ソリッド
 		Solid		= 1,
 	};
 

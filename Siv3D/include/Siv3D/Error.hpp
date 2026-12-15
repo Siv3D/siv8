@@ -24,7 +24,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief エラー | Error
+	/// @brief エラー
 	class Error : public std::runtime_error
 	{
 	public:
@@ -35,27 +35,27 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief メッセージ付きのエラーを作成します。 | Creates an error with a message.
-		/// @param message エラーメッセージ | Error message
-		/// @param location エラーの発生箇所 | Error location
+		/// @brief メッセージ付きのエラーを作成します。
+		/// @param message エラーメッセージ
+		/// @param location エラーの発生箇所
 		[[nodiscard]]
 		explicit Error(const char* message, const std::source_location& location = std::source_location::current());
 
-		/// @brief メッセージ付きのエラーを作成します。 | Creates an error with a message.
-		/// @param message エラーメッセージ | Error message
-		/// @param location エラーの発生箇所 | Error location
+		/// @brief メッセージ付きのエラーを作成します。
+		/// @param message エラーメッセージ
+		/// @param location エラーの発生箇所
 		[[nodiscard]]
 		explicit Error(std::string_view message, const std::source_location& location = std::source_location::current());
 
-		/// @brief メッセージ付きのエラーを作成します。 | Creates an error with a message.
-		/// @param message エラーメッセージ | Error message
-		/// @param location エラーの発生箇所 | Error location
+		/// @brief メッセージ付きのエラーを作成します。
+		/// @param message エラーメッセージ
+		/// @param location エラーの発生箇所
 		[[nodiscard]]
 		explicit Error(const std::string& message, const std::source_location& location = std::source_location::current());
 
-		/// @brief メッセージ付きのエラーを作成します。 | Creates an error with a message.
-		/// @param message エラーメッセージ | Error message
-		/// @param location エラーの発生箇所 | Error location
+		/// @brief メッセージ付きのエラーを作成します。
+		/// @param message エラーメッセージ
+		/// @param location エラーの発生箇所
 		[[nodiscard]]
 		explicit Error(StringView message, const std::source_location& location = std::source_location::current());
 
@@ -75,8 +75,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーの種類を返します。 | Returns the type of the error.
-		/// @return エラーの種類 | The type of the error
+		/// @brief エラーの種類を返します。
+		/// @return エラーの種類
 		[[nodiscard]]
 		virtual String type() const;
 
@@ -86,8 +86,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーメッセージを返します。 | Returns the error message.
-		/// @return エラーメッセージ | The error message
+		/// @brief エラーメッセージを返します。
+		/// @return エラーメッセージ
 		[[nodiscard]]
 		virtual String message() const;
 
@@ -97,8 +97,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーメッセージを UTF-8 文字列で返します。 | Returns the error message as a UTF-8 string.
-		/// @return エラーメッセージ | The error message
+		/// @brief エラーメッセージを UTF-8 文字列で返します。
+		/// @return エラーメッセージ
 		[[nodiscard]]
 		virtual std::string messageUTF8() const;
 
@@ -108,8 +108,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーの発生位置情報を返します。 | Returns the source location where the error occurred.
-		/// @return エラーの発生位置情報 | Source location information
+		/// @brief エラーの発生位置情報を返します。
+		/// @return エラーの発生位置情報
 		[[nodiscard]]
 		const std::source_location& location() const noexcept;
 
@@ -119,8 +119,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーの発生位置情報を文字列で返します。 | Returns the source location where the error occurred as a string.
-		/// @return エラーの発生位置情報 | Source location information
+		/// @brief エラーの発生位置情報を文字列で返します。
+		/// @return エラーの発生位置情報
 		[[nodiscard]]
 		virtual String locationString() const noexcept;
 
@@ -130,8 +130,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーの発生位置情報を UTF-8 文字列で返します。 | Returns the source location where the error occurred as a UTF-8 string.
-		/// @return エラーの発生位置情報 | Source location information
+		/// @brief エラーの発生位置情報を UTF-8 文字列で返します。
+		/// @return エラーの発生位置情報
 		[[nodiscard]]
 		virtual std::string locationStringUTF8() const noexcept;
 
@@ -141,22 +141,22 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーを出力します。 | Outputs the error.
-		/// @param output 出力先 | Output destination
-		/// @param value エラー | Error
-		/// @return 出力先 | Output destination
+		/// @brief エラーを出力します。
+		/// @param output 出力先
+		/// @param value エラー
+		/// @return 出力先
 		friend std::ostream& operator <<(std::ostream& output, const Error& value);
 
-		/// @brief エラーを出力します。 | Outputs the error.
-		/// @param output 出力先 | Output destination
-		/// @param value エラー | Error
-		/// @return 出力先 | Output destination
+		/// @brief エラーを出力します。
+		/// @param output 出力先
+		/// @param value エラー
+		/// @return 出力先
 		friend std::wostream& operator <<(std::wostream& output, const Error& value);
 
-		/// @brief エラーを出力します。 | Outputs the error.
-		/// @param output 出力先 | Output destination
-		/// @param value エラー | Error
-		/// @return 出力先 | Output destination
+		/// @brief エラーを出力します。
+		/// @param output 出力先
+		/// @param value エラー
+		/// @return 出力先
 		friend std::basic_ostream<char32>& operator <<(std::basic_ostream<char32>& output, const Error& value);
 
 		////////////////////////////////////////////////////////////////
@@ -179,8 +179,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief エラーメッセージを返します。 | Returns the error message.
-		/// @return エラーメッセージ | The error message
+		/// @brief エラーメッセージを返します。
+		/// @return エラーメッセージ
 		[[nodiscard]]
 		const char* what() const noexcept override;
 

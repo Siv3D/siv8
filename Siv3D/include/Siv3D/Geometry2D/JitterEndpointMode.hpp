@@ -20,16 +20,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 端点の揺れ制御モード | Jitter endpoint behavior
+	/// @brief 端点の揺れ制御モード
 	enum class JitterEndpointMode : uint8
 	{
-		/// @brief 制御なし（通常どおり揺らす） | No endpoint constraint; jitter is fully applied
+		/// @brief 制御なし（通常どおり揺らす）
 		Free,
 
-		/// @brief 端点に向かって揺れを徐々に減衰させる | Gradually attenuate jitter toward the endpoint
+		/// @brief 端点に向かって揺れを徐々に減衰させる
 		Tapered,
 
-		/// @brief 端点を元の位置に固定する | Lock the endpoint to its original position
+		/// @brief 端点を元の位置に固定する
 		Locked
 	};
 }

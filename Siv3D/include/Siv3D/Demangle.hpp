@@ -20,9 +20,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief C++ のシンボル名をデマングルします。 | Demangle a C++ symbol name
-	/// @param name デマングルするシンボル名 | The symbol name to demangle
-	/// @return デマングルされた文字列 | The demangled string
+	/// @brief C++ のシンボル名をデマングルします。
+	/// @param name デマングルするシンボル名
+	/// @return デマングルされた文字列
 	[[nodiscard]]
 	String Demangle(const char* name);
 
@@ -32,9 +32,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief C++ のシンボル名をデマングルします。 | Demangle a C++ symbol name
-	/// @param name デマングルするシンボル名 | The symbol name to demangle
-	/// @return デマングルされた文字列 | The demangled string
+	/// @brief C++ のシンボル名をデマングルします。
+	/// @param name デマングルするシンボル名
+	/// @return デマングルされた文字列
 	[[nodiscard]]
 	std::string DemangleUTF8(const char* name);
 }

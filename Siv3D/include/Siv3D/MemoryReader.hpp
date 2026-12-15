@@ -23,7 +23,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief メモリ上のバイナリデータを読み込む Reader クラス | Reader class to read binary data in memory
+	/// @brief メモリ上のバイナリデータを読み込む Reader クラス
 	class MemoryReader : public IReader
 	{
 	public:
@@ -34,35 +34,35 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 空の Reader を作成します。 | Creates an empty reader.
+		/// @brief 空の Reader を作成します。
 		[[nodiscard]]
 		MemoryReader() = default;
 
-		/// @brief データと読み込み位置をコピーします。 | Copies the data and read position.
-		/// @param other コピー元 | The reader to copy
+		/// @brief データと読み込み位置をコピーします。
+		/// @param other コピー元
 		[[nodiscard]]
 		MemoryReader(const MemoryReader& other) = default;
 
-		/// @brief データと読み込み位置をムーブします。 | Moves the data and read position.
-		/// @param other ムーブ元。ムーブ後は空になり、読み込み位置は 0 になります。 | The source, which becomes empty with read position 0.
+		/// @brief データと読み込み位置をムーブします。
+		/// @param other ムーブ元。ムーブ後は空になり、読み込み位置は 0 になります。
 		[[nodiscard]]
 		constexpr MemoryReader(MemoryReader&& other) noexcept;
 
-		/// @brief メモリ上のデータをコピーして所有します。 | Copies and owns the data in memory.
-		/// @param data コピー元。size_bytes が 0 の場合は nullptr を指定できます。 | The source; may be nullptr when size_bytes is 0.
-		/// @param size_bytes コピーするバイト数。INT64_MAX 以下である必要があります。 | The byte count to copy; must not exceed INT64_MAX.
-		/// @pre size_bytes が正の場合、data はそのバイト数の読み取り可能な領域を指す必要があります。 | When size_bytes is positive, data must point to that many readable bytes.
+		/// @brief メモリ上のデータをコピーして所有します。
+		/// @param data コピー元。size_bytes が 0 の場合は nullptr を指定できます。
+		/// @param size_bytes コピーするバイト数。INT64_MAX 以下である必要があります。
+		/// @pre size_bytes が正の場合、data はそのバイト数の読み取り可能な領域を指す必要があります。
 		[[nodiscard]]
 		MemoryReader(const void* data, size_t size_bytes);
 
-		/// @brief Blob のデータをコピーして所有します。 | Copies and owns the Blob's data.
-		/// @param blob コピー元 | The Blob to copy
-		/// @throws std::bad_alloc データ用のメモリを確保できない場合 | If memory allocation for the data fails
+		/// @brief Blob のデータをコピーして所有します。
+		/// @param blob コピー元
+		/// @throws std::bad_alloc データ用のメモリを確保できない場合
 		[[nodiscard]]
 		explicit constexpr MemoryReader(const Blob& blob);
 
-		/// @brief Blob のデータの所有権を受け取ります。 | Takes ownership of the Blob's data.
-		/// @param blob ムーブ元 | The Blob to move
+		/// @brief Blob のデータの所有権を受け取ります。
+		/// @param blob ムーブ元
 		[[nodiscard]]
 		explicit constexpr MemoryReader(Blob&& blob) noexcept;
 
@@ -72,14 +72,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief データと読み込み位置をコピーします。 | Copies the data and read position.
-		/// @param other コピー元 | The reader to copy
+		/// @brief データと読み込み位置をコピーします。
+		/// @param other コピー元
 		/// @return *this
 		MemoryReader& operator =(const MemoryReader& other) = default;
 
-		/// @brief データと読み込み位置をムーブします。 | Moves the data and read position.
-		/// @param other ムーブ元。自己代入以外では、ムーブ後は空になり、読み込み位置は 0 になります。 | The source, which becomes empty with read position 0 unless assigning to itself.
-		/// @remark 自己ムーブ代入では状態を変更しません。 | Self move assignment leaves the state unchanged.
+		/// @brief データと読み込み位置をムーブします。
+		/// @param other ムーブ元。自己代入以外では、ムーブ後は空になり、読み込み位置は 0 になります。
+		/// @remark 自己ムーブ代入では状態を変更しません。
 		/// @return *this
 		constexpr MemoryReader& operator =(MemoryReader&& other) noexcept;
 
@@ -89,7 +89,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Reader が読み込み位置を前進させないデータ読み込みをサポートしているかを返します。 | Returns whether the Reader supports data reading without advancing the read position.
+		/// @brief Reader が読み込み位置を前進させないデータ読み込みをサポートしているかを返します。
 		/// @return true
 		[[nodiscard]]
 		constexpr bool supportsLookahead() const noexcept override;
@@ -100,8 +100,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Reader のデータにアクセス可能かを返します。 | Returns whether the Reader can access the data.
-		/// @return 所有するデータが空でない場合 true, それ以外の場合は false | true if the owned data is nonempty, otherwise false
+		/// @brief Reader のデータにアクセス可能かを返します。
+		/// @return 所有するデータが空でない場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr bool isOpen() const noexcept override;
 
@@ -111,8 +111,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Reader のデータにアクセス可能かを返します。 | Returns whether the Reader can access the data.
-		/// @return 所有するデータが空でない場合 true, それ以外の場合は false | true if the owned data is nonempty, otherwise false
+		/// @brief Reader のデータにアクセス可能かを返します。
+		/// @return 所有するデータが空でない場合 true, それ以外の場合は false
 		[[nodiscard]]
 		constexpr explicit operator bool() const noexcept override;
 
@@ -122,8 +122,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief データのサイズを返します。 | Returns the size of the data.
-		/// @return データのサイズ（バイト） | The size of the data (bytes)
+		/// @brief データのサイズを返します。
+		/// @return データのサイズ（バイト）
 		[[nodiscard]]
 		constexpr int64 size() const override;
 
@@ -133,8 +133,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief データの現在の読み込み位置を返します。 | Returns the current read position of the data.
-		/// @return 現在の読み込み位置（バイト） | The current read position (bytes)
+		/// @brief データの現在の読み込み位置を返します。
+		/// @return 現在の読み込み位置（バイト）
 		[[nodiscard]]
 		constexpr int64 getPos() const override;
 
@@ -144,9 +144,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief データの読み込み位置を変更します。 | Changes the read position of the data.
-		/// @param pos 新しい読み込み位置（バイト）。[0, size()] の範囲にクランプされます。 | The new read position in bytes, clamped to [0, size()].
-		/// @return 新しい読み込み位置（バイト） | The new read position (bytes)
+		/// @brief データの読み込み位置を変更します。
+		/// @param pos 新しい読み込み位置（バイト）。[0, size()] の範囲にクランプされます。
+		/// @return 新しい読み込み位置（バイト）
 		constexpr int64 setPos(int64 pos) override;
 
 		////////////////////////////////////////////////////////////////
@@ -155,9 +155,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 読み込み位置を相対的に移動します。 | Moves the read position by a relative offset.
-		/// @param offset 移動量（バイト）。負の場合は後退します。 | The offset in bytes; negative values move backward.
-		/// @return [0, size()] の範囲にクランプされた新しい読み込み位置（バイト） | The new read position in bytes, clamped to [0, size()].
+		/// @brief 読み込み位置を相対的に移動します。
+		/// @param offset 移動量（バイト）。負の場合は後退します。
+		/// @return [0, size()] の範囲にクランプされた新しい読み込み位置（バイト）
 		constexpr int64 skip(int64 offset) override;
 
 		////////////////////////////////////////////////////////////////
@@ -166,21 +166,21 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief データを読み込み、その分読み込み位置を前進させます。 | Reads the data and advances the read position.
-		/// @param dst 読み込んだデータの格納先。コピー元の領域と重ならない、読み込みバイト数分の書き込み可能領域が必要です。 | Writable storage for the bytes read, which must not overlap the source range.
-		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。 | The byte count; if nonpositive, does nothing without checking the other arguments.
-		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。 | The actual byte count; 0 if size is nonpositive or the start position is at or beyond the end.
-		/// @throws Error size が正で dst が nullptr の場合。読み込み位置は変わりません。 | If size is positive and dst is nullptr; the read position is unchanged.
+		/// @brief データを読み込み、その分読み込み位置を前進させます。
+		/// @param dst 読み込んだデータの格納先。コピー元の領域と重ならない、読み込みバイト数分の書き込み可能領域が必要です。
+		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。
+		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。
+		/// @throws Error size が正で dst が nullptr の場合。読み込み位置は変わりません。
 		[[nodiscard]]
 		int64 read(void* dst, int64 size) override;
 
-		/// @brief データを読み込み、その分読み込み位置を前進させます。 | Reads the data and advances the read position.
-		/// @param dst 読み込んだデータの格納先。コピー元の領域と重ならない、読み込みバイト数分の書き込み可能領域が必要です。 | Writable storage for the bytes read, which must not overlap the source range.
-		/// @param pos 先頭から数えた読み込み開始位置（バイト） | The read start position from the beginning (bytes)
-		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。 | The byte count; if nonpositive, does nothing without checking the other arguments.
-		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。 | The actual byte count; 0 if size is nonpositive or the start position is at or beyond the end.
-		/// @remark 1 バイト以上読み込んだ場合、読み込み位置を pos + 読み込んだサイズに変更します。それ以外は変更しません。 | If any bytes are read, sets the read position to pos plus the bytes read; otherwise leaves it unchanged.
-		/// @throws Error size が正で、dst が nullptr または pos が負の場合。読み込み位置は変わりません。 | If size is positive and either dst is nullptr or pos is negative; the read position is unchanged.
+		/// @brief データを読み込み、その分読み込み位置を前進させます。
+		/// @param dst 読み込んだデータの格納先。コピー元の領域と重ならない、読み込みバイト数分の書き込み可能領域が必要です。
+		/// @param pos 先頭から数えた読み込み開始位置（バイト）
+		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。
+		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。
+		/// @remark 1 バイト以上読み込んだ場合、読み込み位置を pos + 読み込んだサイズに変更します。それ以外は変更しません。
+		/// @throws Error size が正で、dst が nullptr または pos が負の場合。読み込み位置は変わりません。
 		[[nodiscard]]
 		int64 read(void* dst, int64 pos, int64 size) override;
 
@@ -192,20 +192,20 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在の読み込み位置から、読み込み位置を前進させずにデータを読み込みます。 | Reads the data from the current read position without advancing the read position.
-		/// @param dst 読み込んだデータの格納先。コピー元の領域と重ならない、読み込みバイト数分の書き込み可能領域が必要です。 | Writable storage for the bytes read, which must not overlap the source range.
-		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。 | The byte count; if nonpositive, does nothing without checking the other arguments.
-		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。 | The actual byte count; 0 if size is nonpositive or the start position is at or beyond the end.
-		/// @throws Error size が正で dst が nullptr の場合 | If size is positive and dst is nullptr
+		/// @brief 現在の読み込み位置から、読み込み位置を前進させずにデータを読み込みます。
+		/// @param dst 読み込んだデータの格納先。コピー元の領域と重ならない、読み込みバイト数分の書き込み可能領域が必要です。
+		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。
+		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。
+		/// @throws Error size が正で dst が nullptr の場合
 		[[nodiscard]]
 		int64 lookahead(void* dst, int64 size) const override;
 
-		/// @brief 現在の読み込み位置は変更せずに、データを読み込みます。 | Reads the data without changing the current read position.
-		/// @param dst 読み込んだデータの格納先。コピー元の領域と重ならない、読み込みバイト数分の書き込み可能領域が必要です。 | Writable storage for the bytes read, which must not overlap the source range.
-		/// @param pos 先頭から数えた読み込み開始位置（バイト） | The read start position from the beginning (bytes)
-		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。 | The byte count; if nonpositive, does nothing without checking the other arguments.
-		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。 | The actual byte count; 0 if size is nonpositive or the start position is at or beyond the end.
-		/// @throws Error size が正で、dst が nullptr または pos が負の場合 | If size is positive and either dst is nullptr or pos is negative
+		/// @brief 現在の読み込み位置は変更せずに、データを読み込みます。
+		/// @param dst 読み込んだデータの格納先。コピー元の領域と重ならない、読み込みバイト数分の書き込み可能領域が必要です。
+		/// @param pos 先頭から数えた読み込み開始位置（バイト）
+		/// @param size 読み込むサイズ（バイト）。0 以下の場合は他の引数を検査せず、何もしません。
+		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下、または読み込み開始位置が終端以降の場合は 0。
+		/// @throws Error size が正で、dst が nullptr または pos が負の場合
 		[[nodiscard]]
 		int64 lookahead(void* dst, int64 pos, int64 size) const override;
 

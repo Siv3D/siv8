@@ -22,31 +22,31 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief CSV のパースエラーの種類 | CSV parse error code
+	/// @brief CSV のパースエラーの種類
 	enum class CSVParseErrorCode : uint8
 	{
-		/// @brief Reader が無効です。 | The reader is invalid.
+		/// @brief Reader が無効です。
 		InvalidReader,
 
-		/// @brief 入力の文字エンコーディングが不正です。 | The input text encoding is invalid.
+		/// @brief 入力の文字エンコーディングが不正です。
 		InvalidEncoding,
 
-		/// @brief quote されていないフィールド内に `"` が出現しました。 | A double quote appeared in an unquoted field.
+		/// @brief quote されていないフィールド内に `"` が出現しました。
 		UnexpectedQuoteInUnquotedField,
 
-		/// @brief 閉じ quote の後に、comma または改行以外の文字が出現しました。 | An unexpected character appeared after a closing quote.
+		/// @brief 閉じ quote の後に、comma または改行以外の文字が出現しました。
 		UnexpectedCharacterAfterClosingQuote,
 
-		/// @brief quote されたフィールドが閉じられていません。 | A quoted field is not closed.
+		/// @brief quote されたフィールドが閉じられていません。
 		UnterminatedQuotedField,
 
-		/// @brief CR 単独の改行が出現しました。 | A bare CR appeared.
+		/// @brief CR 単独の改行が出現しました。
 		BareCR,
 
-		/// @brief LF 単独の改行が出現しました。 | A bare LF appeared.
+		/// @brief LF 単独の改行が出現しました。
 		BareLF,
 
-		/// @brief 行ごとの列数が一致しません。 | The number of columns is inconsistent.
+		/// @brief 行ごとの列数が一致しません。
 		InconsistentColumns,
 	};
 

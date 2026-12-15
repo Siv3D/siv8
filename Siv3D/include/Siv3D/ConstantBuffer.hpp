@@ -24,8 +24,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 定数バッファ | Constant buffer
-	/// @tparam Type データの型 | Data type
+	/// @brief 定数バッファ
+	/// @tparam Type データの型
 	/// @remark Type は trivially copyable で、サイズは 64 KiB 以下である必要があります。
 	/// @remark メンバの配置はシェーダの宣言に合わせてください。サイズの 16 バイト単位への切り上げは、メンバ間や配列要素間のパディングを調整しません。
 	template <class Type>
@@ -48,13 +48,13 @@ namespace s3d
 
 	SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
-		/// @brief 定数バッファのサイズ（バイト） | Size of the constant buffer in bytes
+		/// @brief 定数バッファのサイズ（バイト）
 		static constexpr size_t Size		= sizeof(WrapperType);
 
-		/// @brief 定数バッファのベクトル数 | Number of vectors in the constant buffer
+		/// @brief 定数バッファのベクトル数
 		static constexpr size_t NumVectors	= (Size / 16);
 
-		/// @brief 定数バッファのアライメント | Alignment of the constant buffer
+		/// @brief 定数バッファのアライメント
 		static constexpr size_t Alignment	= alignof(WrapperType);
 
 		////////////////////////////////////////////////////////////////
@@ -63,18 +63,18 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief デフォルトコンストラクタ | Default constructor
+		/// @brief デフォルトコンストラクタ
 		[[nodiscard]]
 		ConstantBuffer();
 
-		/// @brief データを指定して定数バッファを作成します。 | Creates a constant buffer with the specified data.
-		/// @param data データ | Data
+		/// @brief データを指定して定数バッファを作成します。
+		/// @param data データ
 		[[nodiscard]]
 		ConstantBuffer(const Type& data);
 
-		/// @brief データを指定して定数バッファを作成します。 | Creates a constant buffer with the specified data.
-		/// @tparam ...Args データのコンストラクタ引数の型 | Types of the constructor arguments of the data
-		/// @param ...args データのコンストラクタ引数 | Constructor arguments of the data
+		/// @brief データを指定して定数バッファを作成します。
+		/// @tparam Args データのコンストラクタ引数の型
+		/// @param args データのコンストラクタ引数
 		template <class... Args>
 			requires std::is_constructible_v<Type, Args...>
 		[[nodiscard]]
@@ -194,8 +194,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 内部用 | For internal use
-		/// @return 内部用の情報 | Internal information
+		/// @brief 内部用
+		/// @return 内部用の情報
 		[[nodiscard]]
 		IConstantBuffer* _base() const noexcept;
 
@@ -205,8 +205,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 内部用 | For internal use
-		/// @return 内部用の情報 | Internal information
+		/// @brief 内部用
+		/// @return 内部用の情報
 		bool _update_if_dirty();
 
 	private:

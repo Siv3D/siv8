@@ -61,9 +61,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ASCII 文字であるかを返します。 | Returns whether the character is an ASCII character.
-	/// @param ch 文字 | Character
-	/// @return ASCII 文字である場合 true, それ以外の場合は false | If the character is an ASCII character, true, otherwise false
+	/// @brief ASCII 文字であるかを返します。
+	/// @param ch 文字
+	/// @return ASCII 文字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsAscii(char32 ch) noexcept;
 
@@ -73,9 +73,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 10 進数の数字であるかを返します。 | Returns whether the character is a decimal digit.
-	/// @param ch 文字 | Character
-	/// @return 10 進数の数字である場合 true, それ以外の場合は false | If the character is a decimal digit, true, otherwise false
+	/// @brief 10 進数の数字であるかを返します。
+	/// @param ch 文字
+	/// @return 10 進数の数字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsDigit(char32 ch) noexcept;
 
@@ -85,9 +85,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アルファベットの小文字であるかを返します。 | Returns whether the character is an alphabet lowercase.
-	/// @param ch 文字 | Character
-	/// @return アルファベットの小文字である場合 true, それ以外の場合は false | If the character is an alphabet lowercase, true, otherwise false
+	/// @brief アルファベットの小文字であるかを返します。
+	/// @param ch 文字
+	/// @return アルファベットの小文字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsLower(char32 ch) noexcept;
 
@@ -97,9 +97,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アルファベットの大文字であるかを返します。 | Returns whether the character is an alphabet uppercase.
-	/// @param ch 文字 | Character
-	/// @return アルファベットの大文字である場合 true, それ以外の場合は false | If the character is an alphabet uppercase, true, otherwise false
+	/// @brief アルファベットの大文字であるかを返します。
+	/// @param ch 文字
+	/// @return アルファベットの大文字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsUpper(char32 ch) noexcept;
 
@@ -109,9 +109,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アルファベットの大文字を小文字にします。 | Converts an alphabet uppercase to lowercase.
-	/// @param ch 文字 | Character
-	/// @return アルファベットの大文字である場合はそれを小文字にした文字、それ以外の場合は同じ文字 | If the character is an alphabet uppercase, the lowercase character, otherwise the same character
+	/// @brief アルファベットの大文字を小文字にします。
+	/// @param ch 文字
+	/// @return アルファベットの大文字である場合はそれを小文字にした文字、それ以外の場合は同じ文字
 	[[nodiscard]]
 	constexpr char32 ToLower(char32 ch) noexcept;
 
@@ -121,9 +121,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アルファベットの小文字を大文字にします。 | Converts an alphabet lowercase to uppercase.
-	/// @param ch 文字 | Character
-	/// @return アルファベットの小文字である場合はそれを大文字にした文字、それ以外の場合は同じ文字 | If the character is an alphabet lowercase, the uppercase character, otherwise the same character
+	/// @brief アルファベットの小文字を大文字にします。
+	/// @param ch 文字
+	/// @return アルファベットの小文字である場合はそれを大文字にした文字、それ以外の場合は同じ文字
 	[[nodiscard]]
 	constexpr char32 ToUpper(char32 ch) noexcept;
 
@@ -133,9 +133,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字がアルファベットであるかを返します。 | Returns whether the character is an alphabet.
-	/// @param ch 文字 | Character
-	/// @return アルファベットである場合 true, それ以外の場合は false | If the character is an alphabet, true, otherwise false
+	/// @brief 文字がアルファベットであるかを返します。
+	/// @param ch 文字
+	/// @return アルファベットである場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsAlpha(char32 ch) noexcept;
 
@@ -145,9 +145,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字がアルファベットもしくは数字であるかを返します。 | Returns whether the character is an alphabet or a decimal digit.
-	/// @param ch 文字 | Character
-	/// @return アルファベットもしくは数字である場合 true, それ以外の場合は false |	If the character is an alphabet or a decimal digit, true, otherwise false
+	/// @brief 文字がアルファベットもしくは数字であるかを返します。
+	/// @param ch 文字
+	/// @return アルファベットもしくは数字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsAlnum(char32 ch) noexcept;
 
@@ -157,9 +157,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字が 16 進数の数字であるかを返します。 | Returns whether the character is a hexadecimal digit.
-	/// @param ch 文字 | Character
-	/// @return 16 進数の数字である場合 true, それ以外の場合は false | If the character is a hexadecimal digit, true, otherwise false
+	/// @brief 文字が 16 進数の数字であるかを返します。
+	/// @param ch 文字
+	/// @return 16 進数の数字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsXdigit(char32 ch) noexcept;
 
@@ -169,9 +169,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字が制御文字であるかを返します。 | Returns whether the character is a control character.
-	/// @param ch 文字 | Character
-	/// @return 制御文字である場合 true, それ以外の場合は false | If the character is a control character, true, otherwise false
+	/// @brief 文字が制御文字であるかを返します。
+	/// @param ch 文字
+	/// @return 制御文字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsControl(char32 ch) noexcept;
 
@@ -181,10 +181,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字が空白文字であるかを返します。 | Returns whether the character is a blank character.
-	/// @param ch 文字 | Character
-	/// @remark ' ', '\t', '　' が該当します。 | ' ', '\t', '　' are included.
-	/// @return 空白文字である場合 true, それ以外の場合は false | If the character is a blank character, true, otherwise false
+	/// @brief 文字が空白文字であるかを返します。
+	/// @param ch 文字
+	/// @remark ' ', '\t', '　' が該当します。
+	/// @return 空白文字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsBlank(char32 ch) noexcept;
 
@@ -194,10 +194,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字が空白類文字であるかを返します。 | Returns whether the character is a whitespace character.
-	/// @param ch 文字 | Character
-	/// @remark ' ', '\t', '\n', '\v', '\f', '\r', '　' が該当します。 | ' ', '\t', '\n', '\v', '\f', '\r', '　' are included.
-	/// @return 空白類文字である場合 true, それ以外の場合は false | If the character is a whitespace character, true, otherwise false
+	/// @brief 文字が空白類文字であるかを返します。
+	/// @param ch 文字
+	/// @remark ' ', '\t', '\n', '\v', '\f', '\r', '　' が該当します。
+	/// @return 空白類文字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsSpace(char32 ch) noexcept;
 
@@ -207,9 +207,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字が印字可能文字であるかを返します。 | Returns whether the character is a printable character.
-	/// @param ch 文字 | Character
-	/// @return 印字可能文字である場合 true, それ以外の場合は false | If the character is a printable character, true, otherwise false
+	/// @brief 文字が印字可能文字であるかを返します。
+	/// @param ch 文字
+	/// @return 印字可能文字である場合 true, それ以外の場合は false
 	[[nodiscard]]
 	bool IsPrint(char32 ch) noexcept;
 
@@ -219,9 +219,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ひらがなであるかを返します。 | Returns whether the character is a hiragana character.
-	/// @param ch 文字 | Character
-	/// @return ひらがなである場合 true, それ以外の場合は false | If the character is a hiragana character, true, otherwise false
+	/// @brief ひらがなであるかを返します。
+	/// @param ch 文字
+	/// @return ひらがなである場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsHiragana(char32 ch) noexcept;
 
@@ -231,9 +231,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief カタカナであるかを返します。 | Returns whether the character is a katakana character.
-	/// @param ch 文字 | Character
-	/// @return カタカナである場合 true, それ以外の場合は false | If the character is a katakana character, true, otherwise false
+	/// @brief カタカナであるかを返します。
+	/// @param ch 文字
+	/// @return カタカナである場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool IsKatakana(char32 ch) noexcept;
 
@@ -243,10 +243,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief CJK 統合漢字であるかを返します。 | Returns whether the character is a CJK Unified Ideograph.
-	/// @param ch 文字 | Character
-	/// @return CJK 統合漢字である場合 true, それ以外の場合は false | If the character is a CJK Unified Ideograph, true, otherwise false
-	/// @remark CJK 統合漢字および CJK 統合漢字拡張 A～E を含みます。 | Includes CJK Unified Ideographs and CJK Unified Ideographs Extension A to E.
+	/// @brief CJK 統合漢字であるかを返します。
+	/// @param ch 文字
+	/// @return CJK 統合漢字である場合 true, それ以外の場合は false
+	/// @remark CJK 統合漢字および CJK 統合漢字拡張 A～E を含みます。
 	[[nodiscard]]
 	constexpr bool IsCJKUnifiedIdeograph(char32 ch) noexcept;
 
@@ -256,10 +256,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 大文字小文字を区別しない文字の大小比較の結果を返します。 | Returns the result of a case-insensitive character comparison.
-	/// @param a 比較する文字 | Character to compare
-	/// @param b 比較する文字 | Character to compare
-	/// @return 文字の大小比較の結果 | The result of a character comparison
+	/// @brief 大文字小文字を区別しない文字の大小比較の結果を返します。
+	/// @param a 比較する文字
+	/// @param b 比較する文字
+	/// @return 文字の大小比較の結果
 	[[nodiscard]]
 	constexpr int32 CaseInsensitiveCompare(char32 a, char32 b) noexcept;
 
@@ -269,10 +269,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 大文字小文字を区別せず、文字が同じであるかを返します。 | Returns whether the characters are the same without case sensitivity.
-	/// @param a 比較する文字 | Character to compare
-	/// @param b 比較する文字 | Character to compare
-	/// @return 文字が同じである場合 true, それ以外の場合は false | If the characters are the same, true, otherwise false
+	/// @brief 大文字小文字を区別せず、文字が同じであるかを返します。
+	/// @param a 比較する文字
+	/// @param b 比較する文字
+	/// @return 文字が同じである場合 true, それ以外の場合は false
 	[[nodiscard]]
 	constexpr bool CaseInsensitiveEquals(char32 a, char32 b) noexcept;
 }

@@ -18,7 +18,7 @@ namespace s3d
 {
 	namespace Window
 	{
-		/// @brief デフォルトのクライアントサイズ | Default client size
+		/// @brief デフォルトのクライアントサイズ
 		inline constexpr Size DefaultClientSize{ 800, 600 };
 	}
 
@@ -28,7 +28,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ウィンドウの状態 | Window state
+	/// @brief ウィンドウの状態
 	struct WindowState
 	{
 		/// @brief スクリーン座標におけるウィンドウ外枠の長方形

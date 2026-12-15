@@ -23,35 +23,35 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief INI のパースエラーの詳細 | Details of an INI parse error
+	/// @brief INI のパースエラーの詳細
 	struct INIParseErrorReason
 	{
-		/// @brief エラーの種類 | Error code
+		/// @brief エラーの種類
 		INIParseErrorCode code = INIParseErrorCode::InvalidReader;
 
-		/// @brief エラーの概要 | Error title
+		/// @brief エラーの概要
 		String title;
 
-		/// @brief エラーの位置 | Error locations
+		/// @brief エラーの位置
 		Array<String> locations;
 
-		/// @brief エラー解決のヒント | Hint for resolving the error
+		/// @brief エラー解決のヒント
 		String hint;
 
-		/// @brief 行番号（1 始まり） | Line number, starting at 1
+		/// @brief 行番号（1 始まり）
 		size_t line = 1;
 
-		/// @brief 行内の文字位置（1 始まり） | Character position in the line, starting at 1
+		/// @brief 行内の文字位置（1 始まり）
 		size_t character = 1;
 
-		/// @brief セクション名 | Section name
+		/// @brief セクション名
 		String section;
 
-		/// @brief キー | Key
+		/// @brief キー
 		String key;
 
-		/// @brief エラー情報を文字列に整形します。 | Formats the error details as a string.
-		/// @return 整形された文字列 | Formatted string
+		/// @brief エラー情報を文字列に整形します。
+		/// @return 整形された文字列
 		[[nodiscard]]
 		String format() const
 		{

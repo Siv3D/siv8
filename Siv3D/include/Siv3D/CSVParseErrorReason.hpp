@@ -23,35 +23,35 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief CSV のパースエラーの詳細 | Details of a CSV parse error
+	/// @brief CSV のパースエラーの詳細
 	struct CSVParseErrorReason
 	{
-		/// @brief エラーの種類 | Error code
+		/// @brief エラーの種類
 		CSVParseErrorCode code = CSVParseErrorCode::InvalidReader;
 
-		/// @brief エラーの概要 | Error title
+		/// @brief エラーの概要
 		String title;
 
-		/// @brief エラーの位置 | Error locations
+		/// @brief エラーの位置
 		Array<String> locations;
 
-		/// @brief エラー解決のヒント | Hint for resolving the error
+		/// @brief エラー解決のヒント
 		String hint;
 
-		/// @brief 行番号（1 始まり） | Line number, starting at 1
+		/// @brief 行番号（1 始まり）
 		size_t line = 1;
 
-		/// @brief 行内の文字位置（1 始まり） | Character position in the line, starting at 1
+		/// @brief 行内の文字位置（1 始まり）
 		size_t character = 1;
 
-		/// @brief レコード番号（0 始まり） | Record index, starting at 0
+		/// @brief レコード番号（0 始まり）
 		size_t row = 0;
 
-		/// @brief カラム番号（0 始まり） | Column index, starting at 0
+		/// @brief カラム番号（0 始まり）
 		size_t column = 0;
 
-		/// @brief エラー情報を文字列に整形します。 | Formats the error details as a string.
-		/// @return 整形された文字列 | Formatted string
+		/// @brief エラー情報を文字列に整形します。
+		/// @return 整形された文字列
 		[[nodiscard]]
 		String format() const
 		{

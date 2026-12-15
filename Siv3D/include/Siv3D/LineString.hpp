@@ -630,7 +630,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 配列の要素数を符号付き整数型で返します。 | Return the number of elements in the array as a signed integer type.
+		/// @brief 配列の要素数を符号付き整数型で返します。
 		/// @return 配列の要素数
 		[[nodiscard]]
 		constexpr isize ssize() const noexcept;

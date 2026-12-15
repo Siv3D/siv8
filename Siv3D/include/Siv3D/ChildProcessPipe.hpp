@@ -22,19 +22,19 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 子プロセスと接続する標準入出力 | Standard streams connected to a child process
+	/// @brief 子プロセスと接続する標準入出力
 	enum class ChildProcessPipe : uint8
 	{
-		/// @brief 標準入出力を接続しない | Do not connect standard streams
+		/// @brief 標準入出力を接続しない
 		None,
 
-		/// @brief `ChildProcess::istream()` で子プロセスの標準出力を読み取る | Read child process standard output through `ChildProcess::istream()`
+		/// @brief `ChildProcess::istream()` で子プロセスの標準出力を読み取る
 		StdIn,
 
-		/// @brief `ChildProcess::ostream()` で子プロセスの標準入力へ書き込む | Write to child process standard input through `ChildProcess::ostream()`
+		/// @brief `ChildProcess::ostream()` で子プロセスの標準入力へ書き込む
 		StdOut,
 
-		/// @brief 子プロセスの標準入力へ書き込み、標準出力を読み取る | Write to standard input and read from standard output
+		/// @brief 子プロセスの標準入力へ書き込み、標準出力を読み取る
 		StdInOut,
 	};
 

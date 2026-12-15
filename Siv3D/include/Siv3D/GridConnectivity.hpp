@@ -20,7 +20,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief グリッド上のセルの連結方法 | Cell connectivity on a grid
+	/// @brief グリッド上のセルの連結方法
 	enum class GridConnectivity : uint8
 	{
 		/// @brief 上下左右の 4 方向で連結します。
