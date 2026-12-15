@@ -225,7 +225,29 @@ namespace s3d
 				return Math::Inf;
 			}
 
-			return boost::geometry::discrete_hausdorff_distance(a, b);
+			// Start with 1 to 4 vertices so the rest form complete groups of four.
+			const size_t prefixSize = (1 + ((b.size() - 1) % 4));
+			double maxSq = 0.0;
+			for (const Vec2 p : a)
+			{
+				double minSq = p.distanceFromSq(b.front());
+				for (size_t j = 1; j < prefixSize; ++j)
+				{
+					minSq = Min(minSq, p.distanceFromSq(b[j]));
+				}
+
+				// Once a match is within maxSq, this vertex cannot increase the result.
+				for (size_t j = prefixSize; (j < b.size()) && (maxSq < minSq); j += 4)
+				{
+					const double d01 = Min(p.distanceFromSq(b[j]), p.distanceFromSq(b[j + 1]));
+					const double d23 = Min(p.distanceFromSq(b[j + 2]), p.distanceFromSq(b[j + 3]));
+					minSq = Min(minSq, Min(d01, d23));
+				}
+
+				maxSq = Max(maxSq, minSq);
+			}
+
+			return std::sqrt(maxSq);
 		}
 
 		//////////////////////////////////////////////////

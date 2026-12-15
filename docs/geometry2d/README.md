@@ -40,6 +40,20 @@ When tuning the inner loop, compare smooth paths with irregular paths.
 Branch prediction can make a change that helps one workload slower on the
 other. Check accuracy against the [full-table reference](../../Test/Test_Geometry2D_DiscreteDistance.cpp).
 
+## Discrete Hausdorff distance
+
+[`DiscreteHausdorffDistance(a, b)`](../../Siv3D/include/Siv3D/Geometry2D/Misc.hpp)
+is directed. Exchanging the paths can change the answer. For finite coordinates,
+reordering vertices within a path can change the search cost while preserving
+the answer. Once a candidate in `b` is no farther from the current vertex in
+`a` than the running maximum, that search cannot increase the maximum.
+The [implementation](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_Misc.cpp)
+compares squared distances in groups of four to limit the cost of checking
+for an early exit. It uses O(1) extra space and O(nm) time in the worst case.
+Benchmark both directions of traversal on a path moving away from the target.
+Successive new maxima require full searches, while the reverse traversal
+can stop early. Check both against the [exhaustive reference](../../Test/Test_Geometry2D_DiscreteDistance.cpp).
+
 ## Closed LineString buffers
 
 For [LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp),

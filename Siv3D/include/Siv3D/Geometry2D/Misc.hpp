@@ -157,11 +157,11 @@ namespace s3d
 		//
 		//////////////////////////////////////////////////
 
-		/// @brief 2 つの折れ線間の離散 Hausdorff 距離を計算します。
-		/// @param a 折れ線
-		/// @param b もう一方の折れ線
-		/// @return `a` と `b` の離散 Hausdorff 距離。どちらか一方が空の場合は正の無限大
-		/// @remark 各折れ線の頂点集合を比較します。線分内部の点および頂点の通過順序は評価対象に含まれません。
+		/// @brief 折れ線 `a` から折れ線 `b` への片方向の離散 Hausdorff 距離を計算します。
+		/// @param a 比較元の折れ線
+		/// @param b 比較先の折れ線
+		/// @return `a` の各頂点から `b` の最も近い頂点までの距離の最大値。どちらか一方が空の場合は正の無限大
+		/// @remark 引数を入れ替えると結果が変わる場合があります。線分内部の点と頂点の通過順序は評価対象に含まれません。
 		[[nodiscard]]
 		double DiscreteHausdorffDistance(const LineString& a, const LineString& b);
 
