@@ -871,10 +871,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief BSON 形式のデータから JSON オブジェクトをデシリアライズします。
+		/// @brief BSON 形式のデータを JSON オブジェクトとして読み込みます。
 		/// @param bson BSON データ
-		/// @param allowExceptions 例外を発生させるか
-		/// @return JSON オブジェクト
+		/// @param allowExceptions パースに失敗した場合に例外を投げるか
+		/// @return 読み込んだ JSON オブジェクト。パース失敗時は既定で Invalid（`isInvalid()` が true）
+		/// @throw Error `AllowExceptions::Yes` を指定してパースに失敗した場合
 		[[nodiscard]]
 		static JSON FromBSON(const Blob& bson, AllowExceptions allowExceptions = AllowExceptions::No);
 
@@ -884,10 +885,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CBOR 形式のデータから JSON オブジェクトをデシリアライズします。
+		/// @brief CBOR 形式のデータを JSON 値として読み込みます。
 		/// @param cbor CBOR データ
-		/// @param allowExceptions 例外を発生させるか
-		/// @return JSON オブジェクト
+		/// @param allowExceptions パースに失敗した場合に例外を投げるか
+		/// @return 読み込んだ JSON 値。パース失敗時は既定で Invalid（`isInvalid()` で `null` と区別可能）
+		/// @throw Error `AllowExceptions::Yes` を指定してパースに失敗した場合
 		[[nodiscard]]
 		static JSON FromCBOR(const Blob& cbor, AllowExceptions allowExceptions = AllowExceptions::No);
 
@@ -897,10 +899,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief MessagePack 形式のデータから JSON オブジェクトをデシリアライズします。
+		/// @brief MessagePack 形式のデータを JSON 値として読み込みます。
 		/// @param msgpack MessagePack データ
-		/// @param allowExceptions 例外を発生させるか
-		/// @return JSON オブジェクト
+		/// @param allowExceptions パースに失敗した場合に例外を投げるか
+		/// @return 読み込んだ JSON 値。パース失敗時は既定で Invalid（`isInvalid()` で `null` と区別可能）
+		/// @throw Error `AllowExceptions::Yes` を指定してパースに失敗した場合
 		[[nodiscard]]
 		static JSON FromMessagePack(const Blob& msgpack, AllowExceptions allowExceptions = AllowExceptions::No);
 

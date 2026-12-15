@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <cmath>
+# include <random>
 
 namespace
 {
@@ -59,4 +61,43 @@ TEST_CASE("Random.numeric bounds")
 	CHECK(value < 1.0);
 	CHECK_FALSE(RandomBool(0.0, rng));
 	CHECK(RandomBool(1.0, rng));
+}
+
+TEST_CASE("RandomVec2.component_ranges")
+{
+	std::mt19937_64 rng{ 12345 };
+	const std::pair narrow{ 1.0, std::nextafter(1.0, 2.0) };
+	CHECK(RandomVec2(narrow, narrow, rng) == Vec2::One());
+	CHECK(RandomVec2({ -2.0, -2.0 }, { 5.0, 5.0 }, rng) == Vec2{ -2.0, 5.0 });
+	CHECK(RandomVec2(0.0, 0.0, rng) == Vec2::Zero());
+}
+
+TEST_CASE("RandomVec4.component_ranges")
+{
+	std::mt19937_64 rng{ 12345 };
+	// Only the lower endpoint is representable in this half-open interval.
+	const std::pair narrow{ 1.0, std::nextafter(1.0, 2.0) };
+	for (int32 i = 0; i < 16; ++i)
+	{
+		REQUIRE(RandomVec4(narrow, narrow, narrow, narrow, rng) == Vec4::One());
+		const Vec4 v = RandomVec4({ -3.0, -2.0 }, { 5.0, 5.0 }, { 1.0, 3.0 }, { 6.0, 8.0 }, rng);
+		CHECK((-3.0 <= v.x && v.x < -2.0));
+		CHECK(v.y == 5.0);
+		CHECK((1.0 <= v.z && v.z < 3.0));
+		CHECK((6.0 <= v.w && v.w < 8.0));
+	}
+	CHECK(RandomVec4(0.0, 0.0, 0.0, 0.0, rng) == Vec4::Zero());
+}
+
+TEST_CASE("RandomVec4.default_engine")
+{
+	const DefaultRNG savedDefault = GetDefaultRNG();
+	const ScopeExit restore = [&]() { GetDefaultRNG() = savedDefault; };
+	Reseed(uint64{ 89012 });
+	DefaultRNG rng{ uint64{ 89012 } };
+
+	// Upper bounds alone must sample the same ranges starting at zero.
+	CHECK(RandomVec4(2.0, 0.0, 4.0, 8.0) == RandomVec4({ 0.0, 2.0 }, { 0.0, 0.0 }, { 0.0, 4.0 }, { 0.0, 8.0 }, rng));
+	CHECK(RandomVec4({ 0.0, 1.0 }, { 0.0, 3.0 }, { 0.0, 5.0 }, { 0.0, 7.0 }) == RandomVec4(1.0, 3.0, 5.0, 7.0, rng));
+	CHECK(GetDefaultRNG() == rng);
 }

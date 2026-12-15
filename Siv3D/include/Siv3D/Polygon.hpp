@@ -84,7 +84,6 @@ namespace s3d
 
 		/// @brief 多角形を作成します。
 		/// @param outer 外周の頂点配列（時計回り）
-		/// @param holes 穴を構成する頂点配列（反時計回り）の配列
 		/// @param skipValidation 頂点の位置の妥当性を検証しない場合は `SkipValidation::Yes`
 		[[nodiscard]]
 		explicit Polygon(std::span<const Vec2> outer, SkipValidation skipValidation = SkipValidation::No);

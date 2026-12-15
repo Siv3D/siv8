@@ -10,8 +10,10 @@
 //-----------------------------------------------
 
 # pragma once
+# include <utility>
 # include "Common.hpp"
 # include "PointVector.hpp"
+# include "Random.hpp"
 # include "2DShapes.hpp"
 # include "DiscreteDistribution.hpp"
 
@@ -25,14 +27,14 @@ namespace s3d
 
 	/// @brief 現在のスレッドの乱数エンジンを用いて、長さが 1 のランダムな 2 次元ベクトルを返します。
 	/// @return 長さが 1 のランダムな 2 次元ベクトル
-	/// @remark `RandomVec2()` と同じです。
+	/// @remark `RandomVec2(1.0)` と同じです。
 	[[nodiscard]]
 	Vec2 RandomUnitVec2();
 
 	/// @brief 長さが 1 のランダムな 2 次元ベクトルを返します。
 	/// @param urbg 乱数エンジン
 	/// @return 長さが 1 のランダムな 2 次元ベクトル
-	/// @remark `RandomVec2(urbg)` と同じです。
+	/// @remark `RandomVec2(1.0, urbg)` と同じです。
 	[[nodiscard]]
 	Vec2 RandomUnitVec2(Concept::UniformRandomBitGenerator auto&& urbg);
 
@@ -55,33 +57,37 @@ namespace s3d
 	[[nodiscard]]
 	Vec2 RandomVec2(double length, Concept::UniformRandomBitGenerator auto&& urbg);
 
-	/// @brief 現在のスレッドの乱数エンジンを用いて、ランダムな X 成分、Y 成分を持つ 2 次元ベクトルを返します。
-	/// @param xMinMax X 成分の最小値と最大値
-	/// @param yMinMax Y 成分の最小値と最大値
-	/// @return ランダムな X 成分、Y 成分を持つ 2 次元ベクトル
+	/// @brief 現在のスレッドの乱数エンジンを用いて、各成分が指定した範囲にあるランダムなベクトルを返します。
+	/// @param xMinMax X 成分の { 最小値, 上限値 }
+	/// @param yMinMax Y 成分の { 最小値, 上限値 }
+	/// @pre 各範囲は最小値 <= 上限値とし、その差が double の有限値に収まるように指定してください。
+	/// @return 各成分をそれぞれの範囲から独立に、一様に選んだベクトル。
+	/// 最小値を含み、上限値は含みません。両者が等しい成分は、その値に固定されます。
 	[[nodiscard]]
 	Vec2 RandomVec2(const std::pair<double, double>& xMinMax, const std::pair<double, double>& yMinMax);
 
-	/// @brief ランダムな X 成分、Y 成分を持つ 2 次元ベクトルを返します。
-	/// @param xMinMax X 成分の最小値と最大値
-	/// @param yMinMax Y 成分の最小値と最大値
-	/// @param urbg 乱数エンジン
-	/// @return ランダムな X 成分、Y 成分を持つ 2 次元ベクトル
+	/// @brief 各成分の範囲を指定して、ランダムなベクトルを返します。
+	/// @param xMinMax X 成分の { 最小値, 上限値 }
+	/// @param yMinMax Y 成分の { 最小値, 上限値 }
+	/// @param urbg 使用する乱数エンジン
+	/// @pre 各範囲は最小値 <= 上限値とし、その差が double の有限値に収まるように指定してください。
+	/// @return 各成分をそれぞれの範囲から独立に、一様に選んだベクトル。
+	/// 最小値を含み、上限値は含みません。両者が等しい成分は、その値に固定されます。
 	[[nodiscard]]
 	Vec2 RandomVec2(const std::pair<double, double>& xMinMax, const std::pair<double, double>& yMinMax, Concept::UniformRandomBitGenerator auto&& urbg);
 
-	/// @brief 現在のスレッドの乱数エンジンを用いて、0 以上、指定した最大値以下のランダムな X 成分、Y 成分を持つ 2 次元ベクトルを返します。
-	/// @param xMax X 成分の最大値
-	/// @param yMax Y 成分の最大値
-	/// @return 0 以上、指定した最大値以下のランダムな X 成分、Y 成分を持つ 2 次元ベクトル
+	/// @brief 各成分の上限を指定して、現在のスレッドの乱数エンジンでランダムなベクトルを生成します。
+	/// @param xMax X 成分の上限値（0 以上の有限値）
+	/// @param yMax Y 成分の上限値（0 以上の有限値）
+	/// @return 各成分を 0 以上、指定した上限未満から独立に、一様に選んだベクトル。上限が 0 の成分は 0
 	[[nodiscard]]
 	Vec2 RandomVec2(double xMax, double yMax);
 
-	/// @brief 0 以上、指定した最大値以下のランダムな X 成分、Y 成分を持つ 2 次元ベクトルを返します。
-	/// @param xMax X 成分の最大値
-	/// @param yMax Y 成分の最大値
-	/// @param urbg 乱数エンジン
-	/// @return 0 以上、指定した最大値以下のランダムな X 成分、Y 成分を持つ 2 次元ベクトル
+	/// @brief 各成分の上限を指定して、ランダムなベクトルを返します。
+	/// @param xMax X 成分の上限値（0 以上の有限値）
+	/// @param yMax Y 成分の上限値（0 以上の有限値）
+	/// @param urbg 使用する乱数エンジン
+	/// @return 各成分を 0 以上、指定した上限未満から独立に、一様に選んだベクトル。上限が 0 の成分は 0
 	[[nodiscard]]
 	Vec2 RandomVec2(double xMax, double yMax, Concept::UniformRandomBitGenerator auto&& urbg);
 
@@ -175,18 +181,18 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 現在のスレッドの乱数エンジンを用いて、指定した内径と外径を持つ環状領域の内部のランダムな位置ベクトルを返します。
-	/// @param innerRadius 内径
-	/// @param outerRadius 外径
-	/// @return 指定した内径と外径を持つ環状領域の内部のランダムな位置ベクトル
+	/// @brief 現在のスレッドの乱数エンジンを用いて、指定した内半径と外半径を持つ環状領域の内部のランダムな位置ベクトルを返します。
+	/// @param innerRadius 内半径
+	/// @param outerRadius 外半径
+	/// @return 指定した内半径と外半径を持つ環状領域の内部のランダムな位置ベクトル
 	[[nodiscard]]
 	Vec2 RandomVec2InsideAnnulus(double innerRadius, double outerRadius);
 
-	/// @brief 指定した内径と外径を持つ環状領域の内部のランダムな位置ベクトルを返します。
-	/// @param innerRadius 内径
-	///	@param outerRadius 外径
+	/// @brief 指定した内半径と外半径を持つ環状領域の内部のランダムな位置ベクトルを返します。
+	/// @param innerRadius 内半径
+	/// @param outerRadius 外半径
 	/// @param urbg 乱数エンジン
-	/// @return 指定した内径と外径を持つ環状領域の内部のランダムな位置ベクトル
+	/// @return 指定した内半径と外半径を持つ環状領域の内部のランダムな位置ベクトル
 	[[nodiscard]]
 	Vec2 RandomVec2InsideAnnulus(double innerRadius, double outerRadius, Concept::UniformRandomBitGenerator auto&& urbg);
 }

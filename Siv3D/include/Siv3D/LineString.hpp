@@ -150,7 +150,6 @@ namespace s3d
 
 		/// @brief 初期化リストから頂点の配列を作成します。
 		/// @param list 初期化リスト
-		/// @param alloc アロケータ
 		[[nodiscard]]
 		constexpr LineString(std::initializer_list<value_type> list);
 

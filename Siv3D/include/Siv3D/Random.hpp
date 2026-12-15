@@ -43,7 +43,7 @@ namespace s3d
 	void Reseed(uint64 seed) noexcept;
 
 	/// @brief 現在のスレッドのグローバル乱数エンジンのシード値を、シード列から生成して設定します。 
-	/// @param seeds シード列
+	/// @param seedSequence シード列
 	template <class SeedSequence>
 	void Reseed(SeedSequence&& seedSequence) noexcept;
 

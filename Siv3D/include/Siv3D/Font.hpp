@@ -836,7 +836,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 別の Font と内容を交換します。
-		/// @param Font 別の Font
+		/// @param other 別の Font
 		void swap(Font& other) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -858,16 +858,16 @@ namespace s3d
 		DrawableText operator ()(String&& text) const;
 
 		/// @brief DrawableText を一連の値から構築します。
-		/// @tparam ...Args 一連の値の型
-		/// @param ...args 文字列に変換する値
+		/// @tparam Args 一連の値の型
+		/// @param args 文字列に変換する値
 		/// @return DrawableText
 		template <Concept::Formattable... Args>
 		[[nodiscard]]
 		DrawableText operator ()(const Args&... args) const;
 
 		/// @brief Format できない値を渡した際にエラーになります。
-		/// @tparam ...Args 一連の値の型
-		/// @param ...args 文字列に変換する値
+		/// @tparam Args 一連の値の型
+		/// @param args 文字列に変換する値
 		/// @return DrawableText
 		template <class... Args>
 		DrawableText operator ()(const Args&... args) const = delete;
@@ -887,18 +887,18 @@ namespace s3d
 		DrawableText operator ()(ReadingDirection readingDirection, String&& text) const;
 
 		/// @brief DrawableText を一連の値から構築します。
-		/// @tparam ...Args 一連の値の型
+		/// @tparam Args 一連の値の型
 		/// @param readingDirection テキストの方向
-		/// @param ...args 文字列に変換する値
+		/// @param args 文字列に変換する値
 		/// @return DrawableText
 		template <Concept::Formattable... Args>
 		[[nodiscard]]
 		DrawableText operator ()(ReadingDirection readingDirection, const Args&... args) const;
 
 		/// @brief Format できない値を渡した際にエラーになります。
-		/// @tparam ...Args 一連の値の型
+		/// @tparam Args 一連の値の型
 		/// @param readingDirection テキストの方向
-		/// @param ...args 文字列に変換する値
+		/// @param args 文字列に変換する値
 		/// @return DrawableText
 		template <class... Args>
 		DrawableText operator ()(ReadingDirection readingDirection, const Args&... args) const = delete;
@@ -949,8 +949,7 @@ namespace s3d
 
 		/// @brief テキスト描画用の標準ピクセルシェーダを返します。
 		/// @param method フォントのレンダリング方式
-		/// @param type テキストのスタイル
-		/// @param hasColor カラー情報をもつフォントか
+		/// @param type テキストのスタイル。`FontMethod::Bitmap` では無視されます。
 		/// @return 指定した設定でのテキスト描画用の標準ピクセルシェーダ
 		[[nodiscard]]
 		static const PixelShader& GetPixelShader(FontMethod method, TextStyle::Type type = TextStyle::Type::Default);

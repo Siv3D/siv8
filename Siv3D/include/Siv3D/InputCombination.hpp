@@ -23,6 +23,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief 2 つの入力を指定順または同時に押す組み合わせです。
+	/// @remark `KeyShift + KeyA` では、Shift を押したまま A を押すと `down()`、
+	/// そのまま A を離すと `up()` が true になります。A を先に押した場合は成立しません。
 	class InputCombination
 	{
 	public:
@@ -54,6 +57,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 組み合わせが押された瞬間かを返します。
+		/// @return 1 番目の入力が押されていて、2 番目の入力がこのフレームで押された場合は true、それ以外は false
 		[[nodiscard]]
 		bool down() const;
 
@@ -62,6 +67,9 @@ namespace s3d
 		[[nodiscard]]
 		bool pressed() const;
 
+		/// @brief 組み合わせの 2 番目の入力を離した瞬間かを返します。
+		/// @return 1 番目を押したまま 2 番目を離し、1 番目の押下時間が 2 番目以上の場合は true、それ以外は false
+		/// @remark 1 番目を先に離した場合や、両方を同じフレームで離した場合は false です。
 		[[nodiscard]]
 		bool up() const;
 

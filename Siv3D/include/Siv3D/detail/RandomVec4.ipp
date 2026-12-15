@@ -35,10 +35,10 @@ namespace s3d
 		const std::pair<double, double>& wMinMax, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
 		return{
-			RandomClosed(xMinMax.first, xMinMax.second, urbg),
-			RandomClosed(yMinMax.first, yMinMax.second, urbg),
-			RandomClosed(zMinMax.first, zMinMax.second, urbg),
-			RandomClosed(wMinMax.first, wMinMax.second, urbg),
+			RandomClosedOpen(xMinMax.first, xMinMax.second, urbg),
+			RandomClosedOpen(yMinMax.first, yMinMax.second, urbg),
+			RandomClosedOpen(zMinMax.first, zMinMax.second, urbg),
+			RandomClosedOpen(wMinMax.first, wMinMax.second, urbg)
 		};
 	}
 
@@ -49,11 +49,6 @@ namespace s3d
 
 	Vec4 RandomVec4(const double xMax, const double yMax, const double zMax, const double wMax, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
-		return{
-			RandomClosed(0.0, xMax, urbg),
-			RandomClosed(0.0, yMax, urbg),
-			RandomClosed(0.0, zMax, urbg),
-			RandomClosed(0.0, wMax, urbg),
-		};
+		return RandomVec4({ 0.0, xMax }, { 0.0, yMax }, { 0.0, zMax }, { 0.0, wMax }, urbg);
 	}
 }
