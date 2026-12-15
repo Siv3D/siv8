@@ -57,10 +57,6 @@
 
 - [指定時間で到着する補間](docs/time/proposals/animation.md#指定時間で到着する補間)の専用型 `Tween<T>` は保留。`KeyframeTrack` や `Timing` で再指定・即時反映・終了判定が複数の用途で重複する場合に再検討する。
 
-## `Siv3D/include/Siv3D/Polygon.hpp`
-
-- **穴の追加時の頂点数**。[Polygon::addHole()](Siv3D/src/Siv3D/Polygon/SivPolygon.cpp) は円・楕円・角丸長方形の `outer()` を使って穴を追加する。既存の外周と穴を含む合計が 65,535 頂点を超える場合に、元の多角形を保持して `false` を返すか、配列指定や `addHoles()` と合わせて決める。
-
 ## 2D 描画の拡張検討
 
 - [拡張提案](docs/geometry2d/proposals/drawing-extensions.md)の用途・設計条件を基に採否を判断する。対象リリースと実装時期は未定。

@@ -351,7 +351,9 @@ namespace s3d
 
 		/// @brief 多角形に穴を追加します。
 		/// @param rect 穴の形状
-		/// @return 穴の追加に成功したら true, それ以外の場合は false
+		/// @return 穴の追加に成功した場合は `true`、失敗した場合は `false`
+		/// @anchor polygon_add_hole_limit
+		/// @remark すべての addHole() と addHoles() は、外周と追加後のすべての穴の合計頂点数が 65,535 を超える場合、元の多角形を変更せずに `false` を返します。
 		bool addHole(const RectF& rect);
 
 		/// @brief 多角形に穴を追加します。
@@ -411,9 +413,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 多角形に穴を追加します。
-		/// @param holes 穴を構成する頂点配列の配列（複数の穴）
-		/// @return 穴の追加に成功したら true, それ以外の場合は false
+		/// @brief 多角形に複数の穴をまとめて追加します。
+		/// @param holes 穴を構成する頂点配列の配列。頂点数が 3 未満の配列は無視されます。
+		/// @return 穴を追加できた場合は `true`、追加対象がない場合や追加に失敗した場合は `false`
+		/// @remark @ref polygon_add_hole_limit "頂点数の上限" を超えるなどして追加に失敗した場合、どの穴も追加されません。
 		bool addHoles(Array<Array<Vec2>> holes);
 
 		////////////////////////////////////////////////////////////////

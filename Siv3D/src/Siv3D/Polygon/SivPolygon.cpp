@@ -20,9 +20,26 @@
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/Mesh2D.hpp>
 # include "PolygonDetail.hpp"
+# include "TriangleFan.hpp"
 
 namespace s3d
 {
+	namespace
+	{
+		[[nodiscard]]
+		static size_t RemainingHoleVertices(const Polygon& polygon) noexcept
+		{
+			// 穴の追加では描画用の頂点配列を再構築するため、元の輪郭から数える。
+			size_t count = polygon.outer().size();
+			for (const auto& hole : polygon.inners())
+			{
+				count += hole.size();
+			}
+
+			return ((count < detail::MaxPolygonVertexCount) ? (detail::MaxPolygonVertexCount - count) : 0);
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
@@ -276,6 +293,11 @@ namespace s3d
 
 	bool Polygon::addHole(const Circle& circle, const PointsPerCircle& pointsPerCircle)
 	{
+		if (detail::MaxPolygonVertexCount < pointsPerCircle.value())
+		{
+			return false;
+		}
+
 		return addHoleCCW(circle.outer(pointsPerCircle).reversed());
 	}
 
@@ -286,6 +308,11 @@ namespace s3d
 
 	bool Polygon::addHole(const Ellipse& ellipse, const PointsPerCircle& pointsPerCircle)
 	{
+		if (detail::MaxPolygonVertexCount < pointsPerCircle.value())
+		{
+			return false;
+		}
+
 		return addHoleCCW(ellipse.outer(pointsPerCircle).reversed());
 	}
 
@@ -296,6 +323,12 @@ namespace s3d
 
 	bool Polygon::addHole(const RoundRect& roundRect, const PointsPerCircle& pointsPerCircle)
 	{
+		// 角丸半径が 0 の場合は分割数にかかわらず 4 頂点になる。
+		if ((roundRect.r != 0.0) && (detail::MaxPolygonVertexCount < pointsPerCircle.value()))
+		{
+			return false;
+		}
+
 		return addHoleCCW(roundRect.outer(pointsPerCircle).reversed());
 	}
 
@@ -334,6 +367,17 @@ namespace s3d
 			return false;
 		}
 
+		size_t remaining = RemainingHoleVertices(*this);
+		for (const auto& hole : holes)
+		{
+			if (remaining < hole.size())
+			{
+				return false;
+			}
+
+			remaining -= hole.size();
+		}
+
 		for (auto& hole : holes)
 		{
 			if (Geometry2D::IsClockwise(hole))
@@ -346,7 +390,7 @@ namespace s3d
 		Array<Array<Vec2>> inners(Arg::reserve = (currentInners.size() + holes.size()));
 		{
 			inners.append(currentInners);
-			inners.append(holes);
+			inners.append(std::move(holes));
 		}
 
 		if (Polygon result{ pImpl->outer(), std::move(inners), SkipValidation::No })
@@ -1275,7 +1319,7 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	addHoleCW
+	//	addHoleCCW
 	//
 	////////////////////////////////////////////////////////////////
 
@@ -1286,7 +1330,7 @@ namespace s3d
 			return false;
 		}
 
-		if (hole.size() < 3)
+		if ((hole.size() < 3) || (RemainingHoleVertices(*this) < hole.size()))
 		{
 			return false;
 		}
@@ -1298,7 +1342,7 @@ namespace s3d
 			inners.push_back(std::move(hole));
 		}
 
-		if (Polygon result{pImpl->outer(), std::move(inners), SkipValidation::No })
+		if (Polygon result{ pImpl->outer(), std::move(inners), SkipValidation::No })
 		{
 			*this = std::move(result);
 			return true;

@@ -716,6 +716,60 @@ TEST_CASE("Polygon.construction.validation_failure")
 	}
 }
 
+TEST_CASE("Polygon.addHole.vertex_limit")
+{
+	Polygon polygon = MakePolygonWithHole();
+	const Polygon original = polygon;
+	const Circle circle{ 3, 3, 2 };
+
+	// The outer ring and existing hole each use four vertices, leaving 65527.
+	CHECK_FALSE(polygon.addHole(circle.outer(PointsPerCircle{ 65528 })));
+	CHECK_FALSE(polygon.addHole(circle, PointsPerCircle{ 65528 }));
+	CHECK_FALSE(polygon.addHole(RoundRect{ 1, 1, 4, 4, 1 }, PointsPerCircle{ 65524 }));
+	CHECK(polygon.outer() == original.outer());
+	CHECK(polygon.inners() == original.inners());
+	CHECK(polygon.vertices() == original.vertices());
+	CheckTriangleIndices(polygon, original);
+
+	Polygon large = Circle{ 100 }.asPolygon(PointsPerCircle{ 65528 });
+	REQUIRE(large.addHole(circle, PointsPerCircle{ 7 }));
+	CHECK(large.vertices().size() == 65535);
+	CHECK(large.holeCount() == 1);
+}
+
+TEST_CASE("Polygon.addHole.extreme_subdivision")
+{
+	Polygon polygon = MakePolygonWithHole();
+	constexpr PointsPerCircle maximum{ 0xFFFFFFFFu };
+	CHECK_FALSE(polygon.addHole(Circle{ 3, 3, 2 }, maximum));
+	CHECK_FALSE(polygon.addHole(Ellipse{ 3, 3, 2, 1 }, maximum));
+	CHECK_FALSE(polygon.addHole(RoundRect{ 1, 1, 4, 4, 1 }, maximum));
+	// With no rounded corners the ring still has only four vertices.
+	REQUIRE(polygon.addHole(RoundRect{ 1, 1, 4, 4, 0 }, maximum));
+	CHECK(polygon.vertices().size() == 12);
+}
+
+TEST_CASE("Polygon.addHoles.vertex_limit")
+{
+	Polygon polygon = MakePolygonWithHole();
+	const Polygon original = polygon;
+	const Array<Vec2> square{ { 15, 15 }, { 19, 15 }, { 19, 19 }, { 15, 19 } };
+
+	// Each new hole fits alone, but together they bring the total to 65536.
+	CHECK_FALSE(polygon.addHoles({ square, Circle{ 3, 3, 2 }.outer(PointsPerCircle{ 65524 }) }));
+	CHECK(polygon.outer() == original.outer());
+	CHECK(polygon.inners() == original.inners());
+	CHECK(polygon.vertices() == original.vertices());
+	CheckTriangleIndices(polygon, original);
+
+	Polygon large = Circle{ 100 }.asPolygon(PointsPerCircle{ 65528 });
+	const Array<Vec2> triangle{ { 1, 1 }, { 1, 5 }, { 5, 1 } };
+	// Rings with fewer than three vertices are discarded before counting.
+	REQUIRE(large.addHoles({ square, { { 0, 0 }, { 1, 0 } }, triangle }));
+	CHECK(large.vertices().size() == 65535);
+	CHECK(large.inners() == Array<Array<Vec2>>{ square.reversed(), triangle });
+}
+
 TEST_CASE("Polygon.append.disconnected_preserves_original")
 {
 	Polygon polygon = MakePolygonWithHole();
