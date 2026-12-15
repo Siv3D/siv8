@@ -231,6 +231,7 @@
     <ClCompile Include="..\Test\Test_Physics2DSurface.cpp" />
     <ClCompile Include="..\Test\Test_Physics2DTeleport.cpp" />
     <ClCompile Include="..\Test\Test_SceneTime.cpp" />
+    <ClCompile Include="..\Test\Test_SystemExit.cpp" />
     <ClCompile Include="..\Test\Test_SceneHighResolution.cpp" />
     <ClCompile Include="..\Test\Test_SceneConfig.cpp" />
     <ClCompile Include="..\Test\Test_SceneBackground.cpp" />

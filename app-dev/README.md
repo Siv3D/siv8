@@ -48,6 +48,8 @@ python3 app-dev/run.py path/to/Main.cpp --reuse-engine --timeout 15 -- "青い �
 
 アプリの作業ディレクトリもこの出力先です。画像をここに残すには
 `ScreenCapture::SaveCurrentFrameTo(U"frame.png")` を呼び、次の `System::Update()` まで進めます。
+最後の画像を保存して終了するには、保存要求の直後に [System::Exit()](../Siv3D/include/Siv3D/System.hpp) を呼びます。
+`break` や `return` で次の更新を省くと、保存要求が処理されません。
 独自素材は自動でコピーされません。必要なら絶対パスで指定します。
 キャッシュの場所と検証方法は[開発ガイド](../docs/development/README.md#running-application-samples-on-macos)にあります。
 

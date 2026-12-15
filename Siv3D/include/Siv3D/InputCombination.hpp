@@ -57,6 +57,8 @@ namespace s3d
 		[[nodiscard]]
 		bool down() const;
 
+		/// @brief 2 つの入力が指定順または同時に押され続けているかを返します。
+		/// @return 両方が押されていて、1 番目の入力の押下時間が 2 番目以上の場合は true、それ以外の場合は false
 		[[nodiscard]]
 		bool pressed() const;
 
@@ -69,6 +71,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 組み合わせが成立している時間を実時間で返します。
+		/// @return `pressed()` が true の場合は 2 番目の入力の押下時間、それ以外の場合は 0 秒
+		/// @see Input::pressedDuration()
 		[[nodiscard]]
 		Duration pressedDuration() const;
 

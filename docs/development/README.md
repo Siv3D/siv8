@@ -363,6 +363,16 @@ programs under `Test/Manual/` as self-contained Markdown (description, steps,
 expected results, complete sample code) rather than leaving temporary code in
 `Main.cpp`.
 
+Run [`Clocks.frame_time`](../../Test/Test_Stopwatch.cpp) alone with
+`--test-case=Clocks.frame_time`. It starts clocks before the first frame and
+advances the engine through several fixed frame rates.
+
+Run the hidden [System exit tests](../../Test/Test_SystemExit.cpp) one at a
+time in fresh processes. Each stops the engine permanently. Use the host's
+focused runner with the exact test name, for example
+`--test-case=Shutdown.explicit_exit_captures_final_frame`. The ordinary
+suite exercises termination trigger selection without stopping the engine.
+
 ## Test output and configuration
 
 Prefer in-memory checks unless testing file I/O; restore any modified process

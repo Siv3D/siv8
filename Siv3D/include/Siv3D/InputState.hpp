@@ -25,7 +25,7 @@ namespace s3d
 	{
 		Duration pressedDuration{ 0 };
 
-		Stopwatch stopwatch;
+		RealtimeStopwatch stopwatch;
 
 		////////////////////////////////////////////////////////////////
 		//

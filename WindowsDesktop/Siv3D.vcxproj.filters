@@ -838,15 +838,6 @@
     <Filter Include="src\Siv3D\Line">
       <UniqueIdentifier>{86210010-ee18-42dd-ad0f-bf80a3fde6d3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\Stopwatch">
-      <UniqueIdentifier>{0b72420f-1a93-46e9-85fc-9ac0d3efee08}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\Siv3D\Timer">
-      <UniqueIdentifier>{7143b26f-7730-4314-a643-43d291548bcc}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\Siv3D\VariableSpeedStopwatch">
-      <UniqueIdentifier>{457aaba1-f612-45da-881b-eeaff1ae8523}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\Siv3D\Array">
       <UniqueIdentifier>{658e3e2d-656f-4e21-bd1b-57b11a704e98}</UniqueIdentifier>
     </Filter>
@@ -1962,6 +1953,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Stopwatch.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ClockSource.hpp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Stopwatch.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
@@ -2523,9 +2517,6 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Step3D.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\VariableSpeedStopwatch.hpp">
-      <Filter>include\Siv3D</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Timer.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -2534,9 +2525,6 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\KeyframeTrack.hpp">
       <Filter>include\Siv3D</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\VariableSpeedStopwatch.ipp">
-      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Timer.ipp">
       <Filter>include\Siv3D\detail</Filter>
@@ -9001,15 +8989,6 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Line\SivLineSpring.cpp">
       <Filter>src\Siv3D\Line</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Stopwatch\SivStopwatch.cpp">
-      <Filter>src\Siv3D\Stopwatch</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Timer\SivTimer.cpp">
-      <Filter>src\Siv3D\Timer</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\VariableSpeedStopwatch\SivVariableSpeedStopwatch.cpp">
-      <Filter>src\Siv3D\VariableSpeedStopwatch</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Array\SivArray.cpp">
       <Filter>src\Siv3D\Array</Filter>

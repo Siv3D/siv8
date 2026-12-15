@@ -97,17 +97,14 @@ void Main()
     const Font font{ 20, Typeface::Heavy };
     if ((not picture) || (not font)) { return; }
     Scene::Configure(SceneConfig::Fixed({ Width, 240 }));
-    if (System::Update())
+    while (System::Update())
     {
         picture.resized(Width, 240).draw();
         font(U"風車").draw(10, 10);
         ScreenCapture::SaveCurrentFrameTo(U"frame.png");
-        if (System::Update())
-        {
-            std::puts("frame received");
-            System::Exit(23);
-        }
+        System::Exit(23);
     }
+    if (ScreenCapture::HasNewFrame()) { std::puts("frame received"); }
 }
 ```
 """)

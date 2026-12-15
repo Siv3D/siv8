@@ -151,7 +151,10 @@ namespace s3d
 				m_setupProgress = SetupProgress::WindowDisplayed;
 			}
 
-			if (SIV3D_ENGINE(UserAction)->shouldTerminate())
+			const TerminationAction termination = SIV3D_ENGINE(UserAction)->pollTermination();
+
+			if ((termination == TerminationAction::Immediate)
+				|| ((termination == TerminationAction::AfterFrame) && (Scene::FrameCount() == 0)))
 			{
 				m_shouldTerminate = true;
 				return false;
@@ -170,6 +173,12 @@ namespace s3d
 			SIV3D_ENGINE(ScreenCapture)->update();
 
 			SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::EngineEnd_End);
+
+			if (termination == TerminationAction::AfterFrame)
+			{
+				m_shouldTerminate = true;
+				return false;
+			}
 		}
 
 		//

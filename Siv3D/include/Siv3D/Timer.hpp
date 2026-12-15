@@ -12,22 +12,25 @@
 # pragma once
 # include <compare>
 # include "Common.hpp"
-# include "ISteadyClock.hpp"
+# include "detail/ClockSource.hpp"
+# include "FormatData.hpp"
 # include "Duration.hpp"
 # include "PredefinedYesNo.hpp"
 
 namespace s3d
 {
-	struct FormatData;
-
 	////////////////////////////////////////////////////////////////
 	//
-	//	Timer
+	//	BasicTimer
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief タイマー
-	class Timer
+	/// @brief 時間源を型で指定するタイマー
+	/// @tparam Source 組み込みの時間源、または自作時計を使う場合は `ISteadyClock`
+	/// @remark 通常は `Timer`、`AppTimer`、`RealtimeTimer` のいずれかを使います。
+	/// 時間は符号付き 64 ビットのナノ秒で表せる範囲とし、設定時にナノ秒単位に丸めます。
+	template <detail::ClockSource Source>
+	class BasicTimer
 	{
 	public:
 
@@ -39,10 +42,18 @@ namespace s3d
 
 		/// @brief タイマーを作成します。
 		/// @param duration カウントダウン時間
-		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetMicrosec()` を使います。
+		/// @param startImmediately `StartImmediately::Yes` で計測を開始します。省略時は未開始です。
 		[[nodiscard]]
-		explicit Timer(const Duration& duration = SecondsF{ 0 }, StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
+		explicit BasicTimer(const Duration& duration = SecondsF{ 0 }, StartImmediately startImmediately = StartImmediately::No) noexcept
+			requires detail::BuiltinClockSource<Source>;
+
+		/// @brief 自作時計を使い、タイマーを作成します。
+		/// @param clock コピー先を含む利用期間中に有効な自作時計。所有権は移りません。
+		/// @param duration カウントダウン時間
+		/// @param startImmediately `StartImmediately::Yes` で計測を開始します。省略時は未開始です。
+		[[nodiscard]]
+		explicit BasicTimer(ISteadyClock& clock, const Duration& duration = SecondsF{ 0 }, StartImmediately startImmediately = StartImmediately::No) noexcept
+			requires std::same_as<Source, ISteadyClock>;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -73,7 +84,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief タイマーが時間を計測中であるかを示します。
-		/// @return 開始後、一時停止中でなく、残り時間がある場合は true、それ以外の場合は false
+		/// @return 開始後、タイマー自身が一時停止中でなく、残り時間がある場合は true、それ以外の場合は false
+		/// @remark シーンを一時停止してもタイマー自身の状態は変化しません。
 		[[nodiscard]]
 		bool isRunning() const noexcept;
 
@@ -84,6 +96,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief タイマーの残り時間が 0 に達しているかを返します。
+		/// @remark 残り時間が 1 マイクロ秒未満のとき、`us()` が 0 でも満了していないことがあります。
 		/// @return タイマーの残り時間が 0 に達している場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool reachedZero() const noexcept;
@@ -386,12 +399,12 @@ namespace s3d
 
 		/// @brief 残り時間を比較します。
 		/// @param t タイマー
-		/// @param timeUs 比較する時間
+		/// @param time 比較する時間
 		/// @return 比較の結果
 		[[nodiscard]]
-		friend auto operator <=>(const Timer& t, const MicrosecondsF& timeUs) noexcept
+		friend auto operator <=>(const BasicTimer& t, const Duration& time) noexcept
 		{
-			return (t.usF() <=> timeUs.count());
+			return (t.sF() <=> time.count());
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -404,19 +417,28 @@ namespace s3d
 		/// @param output 出力ストリーム
 		/// @param value タイマー
 		/// @return 出力ストリーム
-		friend std::ostream& operator <<(std::ostream& output, const Timer& value);
+		friend std::ostream& operator <<(std::ostream& output, const BasicTimer& value)
+		{
+			return (output << value.format());
+		}
 
 		/// @brief 残り時間を出力します。
 		/// @param output 出力ストリーム
 		/// @param value タイマー
 		/// @return 出力ストリーム
-		friend std::wostream& operator <<(std::wostream& output, const Timer& value);
+		friend std::wostream& operator <<(std::wostream& output, const BasicTimer& value)
+		{
+			return (output << value.format());
+		}
 
 		/// @brief 残り時間を出力します。
 		/// @param output 出力ストリーム
 		/// @param value タイマー
 		/// @return 出力ストリーム
-		friend std::basic_ostream<char32>& operator <<(std::basic_ostream<char32>& output, const Timer& value);
+		friend std::basic_ostream<char32>& operator <<(std::basic_ostream<char32>& output, const BasicTimer& value)
+		{
+			return (output << value.format());
+		}
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -428,22 +450,37 @@ namespace s3d
 		/// @param formatData 文字列バッファ
 		/// @param value タイマー
 		/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
-		friend void Formatter(FormatData& formatData, const Timer& value);
+		friend void Formatter(FormatData& formatData, const BasicTimer& value)
+		{
+			formatData.string.append(value.format());
+		}
 
 	private:
 
-		int64 m_durationMicrosec = 0;
+		int64 m_durationNanosec = 0;
 
-		int64 m_startTimeMicrosec = 0;
+		detail::ClockTimePoint<Source> m_startTime = 0;
 
-		int64 m_remainingMicrosec = 0;
+		int64 m_remainingNanosec = 0;
 
-		ISteadyClock* m_pSteadyClock = nullptr;
+		[[no_unique_address]] detail::ClockStorage<Source> m_clock;
 
 		bool m_isStarted = false;
 
 		bool m_pausing = true;
+
+		[[nodiscard]]
+		int64 remainingNanosec() const noexcept;
 	};
+
+	/// @brief シーン時間で進むタイマー。シーンのポーズ・時間倍率・固定刻みに従い、同一フレーム内では時間が進みません。
+	using Timer = BasicTimer<detail::SceneClock>;
+
+	/// @brief アプリ時間で進むタイマー。固定刻みに従い、シーンのポーズ中も時間倍率の影響を受けずに進みます。
+	using AppTimer = BasicTimer<detail::AppClock>;
+
+	/// @brief 実時間で進むタイマー。フレーム更新に依存せず、同一フレーム内でも時間が進みます。
+	using RealtimeTimer = BasicTimer<detail::RealtimeClock>;
 }
 
 # include "detail/Timer.ipp"

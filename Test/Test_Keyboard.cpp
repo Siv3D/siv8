@@ -11,11 +11,61 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
+# include "../Siv3D/src/Siv3D/Keyboard/IKeyboard.hpp"
+# include "../Siv3D/src/Siv3D/Scene/IScene.hpp"
+# include "../Siv3D/src/Siv3D/Scene/SceneTime.hpp"
+
+namespace s3d
+{
+	TEST_CASE("Keyboard.PressedDurationWhileScenePaused")
+	{
+		static_assert(std::same_as<decltype(InputState::stopwatch), RealtimeStopwatch>);
+
+		auto& scene = SIV3D_ENGINE(Scene)->getSceneTime();
+		auto& shift = SIV3D_ENGINE(Keyboard)->getInputState(KeyShift.code());
+		auto& a = SIV3D_ENGINE(Keyboard)->getInputState(KeyA.code());
+		const ScopeExit restore{ [&, savedScene = scene, savedShift = shift, savedA = a]
+		{
+			scene = savedScene;
+			shift = savedShift;
+			a = savedA;
+		} };
+
+		// Apply the pause without polling the OS. Keep both frame clocks fixed
+		// while simulating two successive key presses.
+		Scene::SetPaused(true);
+		scene.update(Time::GetNanosec());
+		REQUIRE(Scene::IsPaused());
+		shift.reset();
+		a.reset();
+		shift.update(true);
+		System::Sleep(1);
+		a.update(true);
+		System::Sleep(1);
+		a.update(true);
+		shift.update(true);
+
+		const Duration held = KeyShift.pressedDuration();
+		CHECK(KeyA.pressedDuration() > Duration{ 0 });
+		CHECK(held > KeyA.pressedDuration());
+		CHECK((KeyShift + KeyA).pressed());
+		CHECK_FALSE((KeyA + KeyShift).pressed());
+		CHECK((KeyShift + KeyA).pressedDuration() == KeyA.pressedDuration());
+		CHECK((KeyA + KeyShift).pressedDuration() == Duration{ 0 });
+		CHECK((KeyShift | KeyA).pressedDuration() == held);
+
+		shift.update(false);
+		CHECK(KeyShift.up());
+		CHECK(KeyShift.pressedDuration() >= held);
+		CHECK((KeyShift + KeyA).pressedDuration() == Duration{ 0 });
+		shift.update(false);
+		CHECK(KeyShift.pressedDuration() == Duration{ 0 });
+	}
+}
 
 # if SIV3D_PLATFORM(MACOS)
 
-# include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/Keyboard/IKeyboard.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 

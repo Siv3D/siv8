@@ -14,9 +14,37 @@
 
 namespace
 {
+	using ManualStopwatch = BasicStopwatch<ISteadyClock>;
+	using ManualTimer = BasicTimer<ISteadyClock>;
+
+	template <class T>
+	concept BuiltInClock = std::copyable<T> && std::default_initializable<T>
+		&& std::constructible_from<T, Duration, StartImmediately>
+		&& (not std::constructible_from<T, double>)
+		&& (not std::constructible_from<T, ISteadyClock&, StartImmediately>)
+		&& (not std::constructible_from<T, StartImmediately, ISteadyClock*>)
+		&& (not std::constructible_from<T, ISteadyClock&, Duration, StartImmediately>)
+		&& (not std::constructible_from<T, Duration, StartImmediately, ISteadyClock*>);
+
+	template <class A, class B>
+	concept SeparateClocks = (not std::convertible_to<A, B>) && (not std::convertible_to<B, A>)
+		&& (not std::is_assignable_v<A&, B>) && (not std::is_assignable_v<B&, A>);
+
+	static_assert(BuiltInClock<Stopwatch> && BuiltInClock<AppStopwatch> && BuiltInClock<RealtimeStopwatch>);
+	static_assert(BuiltInClock<Timer> && BuiltInClock<AppTimer> && BuiltInClock<RealtimeTimer>);
+	static_assert(SeparateClocks<Stopwatch, AppStopwatch> && SeparateClocks<Stopwatch, RealtimeStopwatch>);
+	static_assert(SeparateClocks<AppStopwatch, RealtimeStopwatch>);
+	static_assert(SeparateClocks<Timer, AppTimer> && SeparateClocks<Timer, RealtimeTimer>);
+	static_assert(SeparateClocks<AppTimer, RealtimeTimer>);
+	static_assert(not std::constructible_from<ManualStopwatch, StartImmediately>);
+	static_assert(not std::constructible_from<ManualTimer, Duration>);
+	static_assert(not std::default_initializable<ManualStopwatch>);
+	static_assert(not std::default_initializable<ManualTimer>);
+
 	struct ManualClock final : ISteadyClock
 	{
 		Nanoseconds now = 7s;
+		int32 reads = 0;
 
 		uint64 getMicrosec() noexcept override
 		{
@@ -25,15 +53,15 @@ namespace
 
 		uint64 getNanosec() noexcept override
 		{
+			++reads;
 			return static_cast<uint64>(now.count());
 		}
 	};
 
-	template <class Watch>
 	void CheckStopwatch()
 	{
 		ManualClock clock;
-		Watch watch{ StartImmediately::No, &clock };
+		ManualStopwatch watch{ clock };
 		watch.pause();
 		watch.resume();
 		CHECK_FALSE(watch.isStarted());
@@ -127,12 +155,19 @@ TEST_CASE("ISteadyClock.time_sources")
 {
 	struct MicroClock final : ISteadyClock
 	{
-		uint64 getMicrosec() noexcept override { return 123; }
+		uint64 now = 123;
+		uint64 getMicrosec() noexcept override { return now; }
 	};
 
 	MicroClock coarse;
 	CHECK(ISteadyClock::GetMicrosec(&coarse) == 123);
 	CHECK(ISteadyClock::GetNanosec(&coarse) == 123'000);
+	const ManualStopwatch watch{ coarse, StartImmediately::Yes };
+	const ManualTimer timer{ coarse, 3us, StartImmediately::Yes };
+	coarse.now += 2;
+	CHECK(watch.us() == 2);
+	CHECK(timer.us() == 1);
+
 	ManualClock clock;
 	clock.now += 1'234ns;
 	CHECK(ISteadyClock::GetMicrosec(&clock) == 7'000'001);
@@ -146,12 +181,12 @@ TEST_CASE("ISteadyClock.time_sources")
 
 TEST_CASE("Stopwatch.state_transitions")
 {
-	CheckStopwatch<Stopwatch>();
-	CheckStopwatch<VariableSpeedStopwatch>();
+	CheckStopwatch();
 
 	ManualClock clock;
-	Stopwatch watch{ 2s, StartImmediately::Yes, &clock };
-	VariableSpeedStopwatch variable{ 2s, 0.5, StartImmediately::Yes, &clock };
+	const ManualStopwatch watch{ clock, 2s, StartImmediately::Yes };
+	auto variable = watch;
+	variable.setSpeed(0.5);
 	clock.now += 1s;
 	CHECK(watch.elapsed() == 3s);
 	CHECK(variable.elapsed() == 2500ms);
@@ -161,19 +196,28 @@ TEST_CASE("Stopwatch.units_comparison_and_formatting")
 {
 	constexpr Duration time = 90'123'125ms;
 	const Stopwatch watch{ time };
-	const VariableSpeedStopwatch variable{ time, 0.5 };
+	RealtimeStopwatch variable{ time };
+	variable.setSpeed(0.5);
 	CHECK(watch.isPaused());
 	CHECK(variable.isPaused());
 	CheckUnitsAndFormatting(watch);
+	CheckUnitsAndFormatting(AppStopwatch{ time });
 	CheckUnitsAndFormatting(variable);
 	CheckUnitsAndFormatting(Timer{ time });
+	CheckUnitsAndFormatting(AppTimer{ time });
+	CheckUnitsAndFormatting(RealtimeTimer{ time });
+
+	ManualClock clock;
+	CheckUnitsAndFormatting(ManualStopwatch{ clock, time });
+	CheckUnitsAndFormatting(ManualTimer{ clock, time });
 }
 
-TEST_CASE("VariableSpeedStopwatch.read_frequency")
+TEST_CASE("Stopwatch.read_frequency")
 {
 	ManualClock clock;
-	VariableSpeedStopwatch frequent{ 0.5, StartImmediately::Yes, &clock };
-	const VariableSpeedStopwatch once{ 0.5, StartImmediately::Yes, &clock };
+	ManualStopwatch frequent{ clock, StartImmediately::Yes };
+	frequent.setSpeed(0.5);
+	const auto once = frequent;
 	for (int32 i = 0; i < 1'000; ++i)
 	{
 		clock.now += 16'666'667ns;
@@ -184,19 +228,45 @@ TEST_CASE("VariableSpeedStopwatch.read_frequency")
 	CHECK(frequent.us() == 8'333'333);
 }
 
-TEST_CASE("VariableSpeedStopwatch.speed_changes")
+TEST_CASE("Stopwatch.nanosecond_precision")
 {
 	ManualClock clock;
-	VariableSpeedStopwatch watch{ StartImmediately::No, &clock };
+	ManualStopwatch watch{ clock, -1'999ns, StartImmediately::Yes };
+	CHECK(watch.us() == -1);
+	CHECK(watch.usF() == -1.999);
+	CHECK(std::is_eq(watch <=> -1'999ns));
+	clock.now += 2'000ns;
+	CHECK(watch.us() == 0);
+	CHECK(watch.usF() == 0.001);
+	CHECK((watch > 0s));
+
+	// A conversion to double before scaling by 1 would round up to the next microsecond.
+	watch.restart();
+	clock.now += 9'007'199'254'740'999ns;
+	CHECK(watch.us() == 9'007'199'254'740LL);
+	watch.pause();
+	watch.resume();
+	clock.now += 1ns;
+	CHECK(watch.us() == 9'007'199'254'741LL);
+}
+
+TEST_CASE("Stopwatch.speed_changes")
+{
+	ManualClock clock;
+	ManualStopwatch watch{ clock, StartImmediately::No };
 	CHECK(watch.getSpeed() == 1.0);
 	watch.setSpeed(0.5);
+	CHECK(clock.reads == 0);
 	CHECK_FALSE(watch.isStarted());
 	watch.start();
 	clock.now += 1ns;
 	watch.setSpeed(0.5);
+	CHECK(clock.reads == 1);
 	clock.now += 1ns;
 	CHECK(watch.usF() == 0.001);
+	const auto reads = clock.reads;
 	watch.setSpeed(2.0);
+	CHECK(clock.reads == (reads + 1));
 	clock.now += 1'000ns;
 	CHECK(watch.usF() == 2.001);
 	watch.setSpeed(0.0);
@@ -215,12 +285,15 @@ TEST_CASE("VariableSpeedStopwatch.speed_changes")
 	watch.restart();
 	CHECK(watch.getSpeed() == 1.5);
 	CHECK(watch.elapsed() == 0s);
+	watch.reset();
+	CHECK(watch.getSpeed() == 1.5);
+	CHECK_FALSE(watch.isStarted());
 }
 
 TEST_CASE("Timer.remaining_and_restarts")
 {
 	ManualClock clock;
-	Timer timer{ 10s, StartImmediately::No, &clock };
+	ManualTimer timer{ clock, 10s, StartImmediately::No };
 	timer.setRemaining(3s);
 	timer.pause();
 	timer.resume();
@@ -278,7 +351,7 @@ TEST_CASE("Timer.countdown_boundaries")
 	CHECK(empty.progress0_1() == 1.0);
 
 	ManualClock clock;
-	Timer timer{ 2s, StartImmediately::Yes, &clock };
+	ManualTimer timer{ clock, 2s, StartImmediately::Yes };
 	clock.now += 999'999us;
 	CHECK(timer.s() == 1);
 	CHECK(timer.s_ceil() == 2);
@@ -301,4 +374,187 @@ TEST_CASE("Timer.countdown_boundaries")
 	timer.setRemaining(1s);
 	CHECK(timer.isRunning());
 	CHECK(timer.remaining() == 1s);
+}
+
+TEST_CASE("Timer.sub_microsecond_countdown")
+{
+	ManualClock clock;
+	ManualTimer timer{ clock, 16'667us, StartImmediately::Yes };
+	clock.now += 16'666'667ns;
+	CHECK(timer.us() == 0);
+	CHECK(timer.usF() == 0.333);
+	CHECK(std::is_eq(timer <=> 333ns));
+	CHECK((timer > 0s));
+	CHECK(timer.s_ceil() == 1);
+	CHECK(timer.isRunning());
+	CHECK_FALSE(timer.reachedZero());
+	CHECK(timer.progress1_0() == (333.0 / 16'667'000));
+	CHECK(timer.progress0_1() < 1.0);
+
+	auto copy = timer;
+	timer.pause();
+	clock.now += 333ns;
+	CHECK(copy.reachedZero());
+	CHECK(timer.usF() == 0.333);
+	timer.resume();
+	clock.now += 332ns;
+	CHECK(timer.remaining() == 1ns);
+	CHECK(timer.s64_ceil() == 1);
+	CHECK_FALSE(timer.reachedZero());
+	clock.now += 1ns;
+	CHECK(timer.reachedZero());
+	CHECK_FALSE(timer.isRunning());
+	CHECK(timer.progress1_0() == 0.0);
+	CHECK(timer.progress0_1() == 1.0);
+	CHECK(timer.s64_ceil() == 0);
+	CHECK(std::is_eq(timer <=> 0s));
+
+	timer.restart(2ns);
+	clock.now += 1ns;
+	CHECK(timer.progress0_1() == 0.5);
+	timer.setRemaining(-1ns);
+	CHECK(timer.reachedZero());
+	CHECK(timer.remaining() == 0s);
+}
+
+TEST_CASE("Clocks.within_frame")
+{
+	const Stopwatch scene{ StartImmediately::Yes };
+	const AppStopwatch app{ StartImmediately::Yes };
+	const RealtimeStopwatch real{ StartImmediately::Yes };
+	const Timer sceneTimer{ 1ns, StartImmediately::Yes };
+	const AppTimer appTimer{ 1ns, StartImmediately::Yes };
+	const RealtimeTimer realTimer{ 1ns, StartImmediately::Yes };
+	System::Sleep(2ms);
+	CHECK(scene.elapsed() == 0s);
+	CHECK(app.elapsed() == 0s);
+	CHECK((real > 0s));
+	CHECK_FALSE(sceneTimer.reachedZero());
+	CHECK_FALSE(appTimer.reachedZero());
+	CHECK(realTimer.reachedZero());
+}
+
+TEST_CASE("Clocks.duration_comparisons")
+{
+	// A round trip through floating-point microseconds changes both of these values.
+	for (const Duration time : { Duration{ 1001ms }, Duration{ 333ns } })
+	{
+		CAPTURE(time);
+		const Stopwatch watch{ time };
+		const Timer timer{ time };
+		CHECK(std::is_eq(watch <=> watch.elapsed()));
+		CHECK(std::is_eq(timer <=> timer.remaining()));
+		CHECK(std::is_eq(timer <=> timer.duration()));
+	}
+}
+
+// Run alone in a fresh process to include objects started before the first update.
+TEST_CASE("Clocks.frame_time", "[.startup]")
+{
+	REQUIRE(Scene::FrameCount() == 0);
+	const auto step = Scene::GetFixedDeltaTime();
+	const double scale = Scene::GetTimeScale();
+	const bool paused = Scene::IsPaused();
+	const bool vsync = Graphics::IsVSyncEnabled();
+	const ScopeExit restore{ [=]
+	{
+		Scene::SetFixedDeltaTime(step);
+		Scene::SetTimeScale(scale);
+		Scene::SetPaused(paused);
+		Graphics::SetVSyncEnabled(vsync);
+	} };
+	Graphics::SetVSyncEnabled(false);
+	Scene::SetFixedDeltaTime(60_Hz);
+	Scene::SetTimeScale(0.5);
+
+	const Stopwatch scene{ StartImmediately::Yes };
+	const AppStopwatch app{ StartImmediately::Yes };
+	Stopwatch animation{ StartImmediately::Yes };
+	animation.setSpeed(2.0);
+	const Timer cooldown{ 1s, StartImmediately::Yes };
+	P2StepClock physics;
+	int32 ticks = 0;
+	REQUIRE(System::Update());
+	CHECK(scene.elapsed() == 0s);
+	CHECK(app.elapsed() == 0s);
+	CHECK(cooldown.remaining() == 1s);
+
+	auto advance = [&](const int32 intervals)
+	{
+		for (int32 i = 0; i < intervals; ++i)
+		{
+			REQUIRE(System::Update());
+			ticks += physics.advance().count;
+		}
+	};
+	advance(60);
+	CHECK(scene.elapsed() == 500ms);
+	CHECK(app.elapsed() == 1s);
+	CHECK(animation.elapsed() == 1s);
+	CHECK(cooldown.remaining() == 500ms);
+	CHECK(ticks == 60);
+
+	Scene::SetPaused(true);
+	const AppTimer hitStop{ 1s, StartImmediately::Yes };
+	advance(59);
+	CHECK_FALSE(hitStop.reachedZero());
+	advance(1);
+	CHECK(hitStop.reachedZero());
+	CHECK(scene.isRunning());
+	CHECK(scene.elapsed() == 500ms);
+	CHECK(app.elapsed() == 2s);
+	CHECK(animation.elapsed() == 1s);
+	CHECK(cooldown.isRunning());
+	CHECK(cooldown.remaining() == 500ms);
+	CHECK(ticks == 60);
+
+	Scene::SetPaused(false);
+	advance(59);
+	CHECK_FALSE(cooldown.reachedZero());
+	advance(1);
+	CHECK(cooldown.reachedZero());
+	CHECK(scene.elapsed() == 1s);
+	CHECK(app.elapsed() == 3s);
+	CHECK(animation.elapsed() == 2s);
+	CHECK(ticks == 120);
+
+	// Start between whole seconds. Rounding each interval independently would drift.
+	Scene::SetTimeScale(1.0);
+	for (const int32 hz : { 30, 60, 120 })
+	{
+		CAPTURE(hz);
+		Scene::SetFixedDeltaTime(Hertz{ hz });
+		advance(1);
+		const Stopwatch watch{ StartImmediately::Yes };
+		const AppStopwatch menu{ StartImmediately::Yes };
+		const Timer timer{ 100ms, StartImmediately::Yes };
+		const AppTimer timeout{ 100ms, StartImmediately::Yes };
+		advance((hz / 10) - 1);
+		CHECK_FALSE(timer.reachedZero());
+		CHECK_FALSE(timeout.reachedZero());
+		advance(1);
+		CHECK(timer.reachedZero());
+		CHECK(timeout.reachedZero());
+		CHECK(watch.elapsed() == 100ms);
+		CHECK(menu.elapsed() == 100ms);
+
+		// One period has a fractional nanosecond. Cover all three possible start phases.
+		const Duration period = Hertz{ hz }.period();
+		const Duration rounded = std::chrono::round<Nanoseconds>(period);
+		for (int32 phase = 0; phase < 3; ++phase)
+		{
+			CAPTURE(phase);
+			const Stopwatch frame{ StartImmediately::Yes };
+			const AppStopwatch appFrame{ StartImmediately::Yes };
+			const Timer wait{ period, StartImmediately::Yes };
+			const AppTimer appWait{ period, StartImmediately::Yes };
+			CHECK_FALSE(wait.reachedZero());
+			CHECK_FALSE(appWait.reachedZero());
+			advance(1);
+			CHECK(wait.reachedZero());
+			CHECK(appWait.reachedZero());
+			CHECK(frame.elapsed() == rounded);
+			CHECK(appFrame.elapsed() == rounded);
+		}
+	}
 }

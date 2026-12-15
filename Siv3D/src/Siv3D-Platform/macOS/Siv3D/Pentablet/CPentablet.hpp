@@ -53,7 +53,7 @@ namespace s3d
 		
 		bool m_connected = false;
 		
-		Stopwatch m_proximityStopwatch;
+		RealtimeStopwatch m_proximityStopwatch;
 
 		struct DeviceInfo
 		{

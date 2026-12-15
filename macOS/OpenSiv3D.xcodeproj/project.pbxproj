@@ -48,6 +48,7 @@
 		5F6B30571A8B487F8EDD0E68 /* Test_Mat3x2.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EC317F48291429EB673AEA0 /* Test_Mat3x2.cpp */; };
 		63D0EF0156114F15BD644040 /* Test_Graphics2DScaling.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */; };
 		9DD55322D39B4792A03CC4B8 /* Test_SceneTime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */; };
+		88B67635BBCA4AA1A3BA194B /* Test_SystemExit.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C94B903E3C654C1E8E5B89CC /* Test_SystemExit.cpp */; };
 		45A76FD970C64B5B9ABB3F78 /* Test_SceneHighResolution.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9858F990C7FF495F9A06AED9 /* Test_SceneHighResolution.cpp */; };
 		D6AFD069CC0B4508BAB1F21E /* Test_SceneConfig.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 49643C3C2FE04377A86D483C /* Test_SceneConfig.cpp */; };
 		E0B3D84E7D1A4E7EA24A99E8 /* Test_SceneBackground.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8F4ABAF46BD545F9B7B85634 /* Test_SceneBackground.cpp */; };
@@ -373,6 +374,7 @@
 		F9070C782B9F175000383E4D /* ScopeExit.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B9C2B9F175000383E4D /* ScopeExit.ipp */; };
 		F9070C7A2B9F175000383E4D /* Shuffle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B9E2B9F175000383E4D /* Shuffle.ipp */; };
 		F9070C7B2B9F175000383E4D /* Step.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B9F2B9F175000383E4D /* Step.ipp */; };
+		14596A2E03124D9FB007E8DE /* ClockSource.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 74D13BC5AE0B41EF9CF979A2 /* ClockSource.hpp */; };
 		F9070C7C2B9F175000383E4D /* Stopwatch.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BA02B9F175000383E4D /* Stopwatch.ipp */; };
 		F9070C7D2B9F175000383E4D /* String.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BA12B9F175000383E4D /* String.ipp */; };
 		F9070C7E2B9F175000383E4D /* StringView.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BA22B9F175000383E4D /* StringView.ipp */; };
@@ -1138,7 +1140,6 @@
 		F9528B992BBC76EA00222F45 /* Step3D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9528B972BBC76EA00222F45 /* Step3D.ipp */; };
 		F9528B9A2BBC76EA00222F45 /* Point3D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9528B982BBC76EA00222F45 /* Point3D.ipp */; };
 		F9528B9D2BBC771000222F45 /* SivPoint3D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528B9B2BBC771000222F45 /* SivPoint3D.cpp */; };
-		F9528B9F2BBD6F6500222F45 /* VariableSpeedStopwatch.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528B9E2BBD6F6500222F45 /* VariableSpeedStopwatch.hpp */; };
 		F9528BA12BBD6F8800222F45 /* Timer.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9528BA02BBD6F8800222F45 /* Timer.ipp */; };
 		F9528BA32BBD706000222F45 /* MemoryViewReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528BA22BBD706000222F45 /* MemoryViewReader.hpp */; };
 		F9528BA52BBD707100222F45 /* MemoryViewReader.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9528BA42BBD707100222F45 /* MemoryViewReader.ipp */; };
@@ -3341,6 +3342,7 @@
 		F9E794492C1973FD002615BA /* ArrayRandom.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794452C1973FC002615BA /* ArrayRandom.hpp */; };
 		F9E7944A2C1973FD002615BA /* ArrayParallel.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794462C1973FC002615BA /* ArrayParallel.hpp */; };
 		F9E7944B2C1973FD002615BA /* Periodic.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794472C1973FC002615BA /* Periodic.hpp */; };
+		74ADF466098A48C7A369372C /* Timer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 083665FCF6B2475088C34AAF /* Timer.hpp */; };
 		000ECB1D368C4B32876532CD /* Timing.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 031F60717275422EA2DF3E49 /* Timing.hpp */; };
 		33105F5E92EA4C00A15EA692 /* KeyframeTrack.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0400514DD25F4BE0A2BB8098 /* KeyframeTrack.hpp */; };
 		F9E7944C2C1973FD002615BA /* StringRandom.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794482C1973FC002615BA /* StringRandom.hpp */; };
@@ -3350,9 +3352,6 @@
 		26667932892D4E16878F43E6 /* KeyframeTrack.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 9D43F9C6BC1544BEB3CB2212 /* KeyframeTrack.ipp */; };
 		F9E794532C197418002615BA /* StringRandom.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9E7944F2C197417002615BA /* StringRandom.ipp */; };
 		F9E794542C197418002615BA /* ArrayRandom.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794502C197417002615BA /* ArrayRandom.ipp */; };
-		F9E7945B2C19743A002615BA /* SivTimer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9E794552C19743A002615BA /* SivTimer.cpp */; };
-		F9E7945C2C19743A002615BA /* SivVariableSpeedStopwatch.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9E794572C19743A002615BA /* SivVariableSpeedStopwatch.cpp */; };
-		F9E7945D2C19743A002615BA /* SivStopwatch.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9E794592C19743A002615BA /* SivStopwatch.cpp */; };
 		F9E794602C198133002615BA /* RangeConcepts.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E7945E2C198133002615BA /* RangeConcepts.hpp */; };
 		F9E794612C198133002615BA /* ListUtility.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E7945F2C198133002615BA /* ListUtility.hpp */; };
 		F9E794632C198147002615BA /* ListUtility.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794622C198147002615BA /* ListUtility.ipp */; };
@@ -3952,6 +3951,7 @@
 		B837C20DEFFA41D0A76A1EF6 /* BezierTessellationLegacy.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BezierTessellationLegacy.hpp; sourceTree = "<group>"; };
 		D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Graphics2DScaling.cpp; sourceTree = "<group>"; };
 		B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SceneTime.cpp; sourceTree = "<group>"; };
+		C94B903E3C654C1E8E5B89CC /* Test_SystemExit.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SystemExit.cpp; sourceTree = "<group>"; };
 		9858F990C7FF495F9A06AED9 /* Test_SceneHighResolution.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SceneHighResolution.cpp; sourceTree = "<group>"; };
 		49643C3C2FE04377A86D483C /* Test_SceneConfig.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SceneConfig.cpp; sourceTree = "<group>"; };
 		8F4ABAF46BD545F9B7B85634 /* Test_SceneBackground.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SceneBackground.cpp; sourceTree = "<group>"; };
@@ -4133,6 +4133,7 @@
 		F9070B9C2B9F175000383E4D /* ScopeExit.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ScopeExit.ipp; sourceTree = "<group>"; };
 		F9070B9E2B9F175000383E4D /* Shuffle.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Shuffle.ipp; sourceTree = "<group>"; };
 		F9070B9F2B9F175000383E4D /* Step.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Step.ipp; sourceTree = "<group>"; };
+		74D13BC5AE0B41EF9CF979A2 /* ClockSource.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ClockSource.hpp; sourceTree = "<group>"; };
 		F9070BA02B9F175000383E4D /* Stopwatch.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Stopwatch.ipp; sourceTree = "<group>"; };
 		F9070BA12B9F175000383E4D /* String.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = String.ipp; sourceTree = "<group>"; };
 		F9070BA22B9F175000383E4D /* StringView.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = StringView.ipp; sourceTree = "<group>"; };
@@ -4966,7 +4967,6 @@
 		F9528B972BBC76EA00222F45 /* Step3D.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Step3D.ipp; sourceTree = "<group>"; };
 		F9528B982BBC76EA00222F45 /* Point3D.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Point3D.ipp; sourceTree = "<group>"; };
 		F9528B9B2BBC771000222F45 /* SivPoint3D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivPoint3D.cpp; sourceTree = "<group>"; };
-		F9528B9E2BBD6F6500222F45 /* VariableSpeedStopwatch.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = VariableSpeedStopwatch.hpp; sourceTree = "<group>"; };
 		F9528BA02BBD6F8800222F45 /* Timer.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Timer.ipp; sourceTree = "<group>"; };
 		F9528BA22BBD706000222F45 /* MemoryViewReader.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MemoryViewReader.hpp; sourceTree = "<group>"; };
 		F9528BA42BBD707100222F45 /* MemoryViewReader.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MemoryViewReader.ipp; sourceTree = "<group>"; };
@@ -7227,6 +7227,7 @@
 		F9E794452C1973FC002615BA /* ArrayRandom.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ArrayRandom.hpp; sourceTree = "<group>"; };
 		F9E794462C1973FC002615BA /* ArrayParallel.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ArrayParallel.hpp; sourceTree = "<group>"; };
 		F9E794472C1973FC002615BA /* Periodic.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Periodic.hpp; sourceTree = "<group>"; };
+		083665FCF6B2475088C34AAF /* Timer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Timer.hpp; sourceTree = "<group>"; };
 		031F60717275422EA2DF3E49 /* Timing.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Timing.hpp; sourceTree = "<group>"; };
 		0400514DD25F4BE0A2BB8098 /* KeyframeTrack.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = KeyframeTrack.hpp; sourceTree = "<group>"; };
 		F9E794482C1973FC002615BA /* StringRandom.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = StringRandom.hpp; sourceTree = "<group>"; };
@@ -7236,9 +7237,6 @@
 		9D43F9C6BC1544BEB3CB2212 /* KeyframeTrack.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = KeyframeTrack.ipp; sourceTree = "<group>"; };
 		F9E7944F2C197417002615BA /* StringRandom.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = StringRandom.ipp; sourceTree = "<group>"; };
 		F9E794502C197417002615BA /* ArrayRandom.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ArrayRandom.ipp; sourceTree = "<group>"; };
-		F9E794552C19743A002615BA /* SivTimer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTimer.cpp; sourceTree = "<group>"; };
-		F9E794572C19743A002615BA /* SivVariableSpeedStopwatch.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivVariableSpeedStopwatch.cpp; sourceTree = "<group>"; };
-		F9E794592C19743A002615BA /* SivStopwatch.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivStopwatch.cpp; sourceTree = "<group>"; };
 		F9E7945E2C198133002615BA /* RangeConcepts.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = RangeConcepts.hpp; sourceTree = "<group>"; };
 		F9E7945F2C198133002615BA /* ListUtility.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ListUtility.hpp; sourceTree = "<group>"; };
 		F9E794622C198147002615BA /* ListUtility.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ListUtility.ipp; sourceTree = "<group>"; };
@@ -8082,6 +8080,7 @@
 				12A5CA2EB729DA8082A813D3 /* Test_Physics2DSurface.cpp */,
 				B4D3783D7CB523C5E499274C /* Test_Physics2DTeleport.cpp */,
 				B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */,
+				C94B903E3C654C1E8E5B89CC /* Test_SystemExit.cpp */,
 				9858F990C7FF495F9A06AED9 /* Test_SceneHighResolution.cpp */,
 				49643C3C2FE04377A86D483C /* Test_SceneConfig.cpp */,
 				8F4ABAF46BD545F9B7B85634 /* Test_SceneBackground.cpp */,
@@ -8706,6 +8705,7 @@
 				F9528B972BBC76EA00222F45 /* Step3D.ipp */,
 				F9797DC82F60275800518D26 /* StereoSampleFloat32.ipp */,
 				F9797DC92F60275800518D26 /* StereoSampleInt16.ipp */,
+				74D13BC5AE0B41EF9CF979A2 /* ClockSource.hpp */,
 				F9070BA02B9F175000383E4D /* Stopwatch.ipp */,
 				F9070BA12B9F175000383E4D /* String.ipp */,
 				F9E7946C2C19B6F2002615BA /* StringAlgorithm.ipp */,
@@ -9231,6 +9231,7 @@
 				F9070C2B2B9F175000383E4D /* ThousandSeparate.hpp */,
 				F9070C2C2B9F175000383E4D /* Threading.hpp */,
 				F9070C2D2B9F175000383E4D /* Time.hpp */,
+				083665FCF6B2475088C34AAF /* Timer.hpp */,
 				031F60717275422EA2DF3E49 /* Timing.hpp */,
 				F90F79EA2FA9044D0077F398 /* TOML.hpp */,
 				F90F79EB2FA9044D0077F398 /* TOMLParseErrorReason.hpp */,
@@ -9258,7 +9259,6 @@
 				F98606032BE7173F006A4C0F /* UserInfo.hpp */,
 				F9070C342B9F175000383E4D /* Utility.hpp */,
 				F9070C352B9F175000383E4D /* UUIDValue.hpp */,
-				F9528B9E2BBD6F6500222F45 /* VariableSpeedStopwatch.hpp */,
 				F9070C362B9F175000383E4D /* Vector2D.hpp */,
 				F9070C372B9F175000383E4D /* Vector3D.hpp */,
 				F9070C382B9F175000383E4D /* Vector4D.hpp */,
@@ -10031,7 +10031,6 @@
 				F902E1152EA8B39D002C6B92 /* SimpleGUI */,
 				F9797DD92F6027C600518D26 /* StereoSampleFloat32 */,
 				F9797DDB2F6027C600518D26 /* StereoSampleInt16 */,
-				F9E7945A2C19743A002615BA /* Stopwatch */,
 				F9070D812B9F175E00383E4D /* String */,
 				F9070D832B9F175E00383E4D /* StringView */,
 				F9DD966D2F13F0000026DFA5 /* Subdivision2D */,
@@ -10055,7 +10054,6 @@
 				F98111BD2EC8C75300C50DD1 /* Theme */,
 				F9070D932B9F175E00383E4D /* ThousandSeparate */,
 				F9070D952B9F175E00383E4D /* Threading */,
-				F9E794562C19743A002615BA /* Timer */,
 				F90F79F62FA904CD0077F398 /* TOML */,
 				F90F79F82FA904CD0077F398 /* TOMLParseErrorReason */,
 				F90F79FA2FA904CD0077F398 /* TOMLValueType */,
@@ -10072,7 +10070,6 @@
 				F9070DA02B9F175E00383E4D /* UserAction */,
 				F98606062BE71763006A4C0F /* UserInfo */,
 				F9070DA22B9F175E00383E4D /* UUIDValue */,
-				F9E794582C19743A002615BA /* VariableSpeedStopwatch */,
 				F9070DA42B9F175E00383E4D /* Vector2D */,
 				F9070DA62B9F175E00383E4D /* Vector3D */,
 				F9070DA82B9F175E00383E4D /* Vector4D */,
@@ -15383,30 +15380,6 @@
 			path = Line;
 			sourceTree = "<group>";
 		};
-		F9E794562C19743A002615BA /* Timer */ = {
-			isa = PBXGroup;
-			children = (
-				F9E794552C19743A002615BA /* SivTimer.cpp */,
-			);
-			path = Timer;
-			sourceTree = "<group>";
-		};
-		F9E794582C19743A002615BA /* VariableSpeedStopwatch */ = {
-			isa = PBXGroup;
-			children = (
-				F9E794572C19743A002615BA /* SivVariableSpeedStopwatch.cpp */,
-			);
-			path = VariableSpeedStopwatch;
-			sourceTree = "<group>";
-		};
-		F9E7945A2C19743A002615BA /* Stopwatch */ = {
-			isa = PBXGroup;
-			children = (
-				F9E794592C19743A002615BA /* SivStopwatch.cpp */,
-			);
-			path = Stopwatch;
-			sourceTree = "<group>";
-		};
 		F9E794712C19B720002615BA /* Array */ = {
 			isa = PBXGroup;
 			children = (
@@ -16732,6 +16705,7 @@
 				F980C45C2C01B20F00A86B68 /* RasterizerStateBuilder.hpp in Headers */,
 				F9AEA5122E6B3E92003734E7 /* ShaderGroup.hpp in Headers */,
 				F9E7944B2C1973FD002615BA /* Periodic.hpp in Headers */,
+				74ADF466098A48C7A369372C /* Timer.hpp in Headers */,
 				000ECB1D368C4B32876532CD /* Timing.hpp in Headers */,
 				33105F5E92EA4C00A15EA692 /* KeyframeTrack.hpp in Headers */,
 				F9F00A842CE06CD50097C165 /* BrowserApp.hpp in Headers */,
@@ -16793,6 +16767,7 @@
 				F98600332BCFBB53006A4C0F /* SkPixmap.h in Headers */,
 				F9070CFF2B9F175100383E4D /* StringView.hpp in Headers */,
 				F98603EF2BCFBB54006A4C0F /* SkSLConstructorArrayCast.h in Headers */,
+				14596A2E03124D9FB007E8DE /* ClockSource.hpp in Headers */,
 				F9070C7C2B9F175000383E4D /* Stopwatch.ipp in Headers */,
 				F98603D02BCFBB54006A4C0F /* SkSLCodeGenerator.h in Headers */,
 				F95122092CB62E4300151291 /* empty_space_allocators.h in Headers */,
@@ -17780,7 +17755,6 @@
 				F902E1062E9E71B7002C6B92 /* BinaryFileWriterDetail.hpp in Headers */,
 				F9E7946E2C19B6F2002615BA /* ArrayAlgorithm.ipp in Headers */,
 				F986040C2BCFBB54006A4C0F /* SkSLFieldSymbol.h in Headers */,
-				F9528B9F2BBD6F6500222F45 /* VariableSpeedStopwatch.hpp in Headers */,
 				F986002F2BCFBB53006A4C0F /* SkPathUtils.h in Headers */,
 				F95122552CB8239800151291 /* GeometryCommon.hpp in Headers */,
 				F986F9C82BCA9D3E006A4C0F /* SVG.ipp in Headers */,
@@ -18360,6 +18334,7 @@
 				527B900B00CF99E1A52DBCD8 /* Test_Physics2DSurface.cpp in Sources */,
 				353C717BE77CB9CFC300B932 /* Test_Physics2DTeleport.cpp in Sources */,
 				9DD55322D39B4792A03CC4B8 /* Test_SceneTime.cpp in Sources */,
+				88B67635BBCA4AA1A3BA194B /* Test_SystemExit.cpp in Sources */,
 				45A76FD970C64B5B9ABB3F78 /* Test_SceneHighResolution.cpp in Sources */,
 				D6AFD069CC0B4508BAB1F21E /* Test_SceneConfig.cpp in Sources */,
 				E0B3D84E7D1A4E7EA24A99E8 /* Test_SceneBackground.cpp in Sources */,
@@ -18720,7 +18695,6 @@
 				F9797E5A2F667DEF00518D26 /* WAVDecoder.cpp in Sources */,
 				F9797E5B2F667DEF00518D26 /* WAVEncoder.cpp in Sources */,
 				F9807DA02BF6690B00D9B590 /* SivMessageBox_macOS.mm in Sources */,
-				F9E7945B2C19743A002615BA /* SivTimer.cpp in Sources */,
 				F90DA05C2D1A91D90003E1E8 /* SivTexture.cpp in Sources */,
 				F90DA05D2D1A91D90003E1E8 /* SivTextureFormat.cpp in Sources */,
 				F9070DD62B9F175E00383E4D /* SivIntToString.cpp in Sources */,
@@ -19068,7 +19042,6 @@
 				F980C4542C00E2AE00A86B68 /* SivCompareFunction.cpp in Sources */,
 				F9DD965D2F1238D70026DFA5 /* SivFrameMetrics.cpp in Sources */,
 				F9E5FC242BC13CD00081A4F7 /* JPEGEncoder.cpp in Sources */,
-				F9E7945C2C19743A002615BA /* SivVariableSpeedStopwatch.cpp in Sources */,
 				F934BD9D2BFA59000003EAD5 /* SivHLSL.cpp in Sources */,
 				F986F83A2BC7B043006A4C0F /* SivINIItem.cpp in Sources */,
 				F9070DDD2B9F175E00383E4D /* SivOptional.cpp in Sources */,
@@ -19279,7 +19252,6 @@
 				F986F9472BCA79DC006A4C0F /* SivRectF.cpp in Sources */,
 				F99881822F45AA3200C8991D /* ExitCode.cpp in Sources */,
 				F9F00A472CD298E60097C165 /* Shape2D.cpp in Sources */,
-				F9E7945D2C19743A002615BA /* SivStopwatch.cpp in Sources */,
 				F986060D2BE71918006A4C0F /* SivUserInfo_macOS.mm in Sources */,
 				F980C4742C01B4B600A86B68 /* SivBlendStateBuilder.cpp in Sources */,
 				F9070DCD2B9F175E00383E4D /* SivFloatFormatter.cpp in Sources */,

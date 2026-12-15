@@ -91,22 +91,24 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	shouldTerminate
+	//	pollTermination
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool CUserAction::shouldTerminate() noexcept
+	TerminationAction CUserAction::pollTermination() noexcept
 	{
 		m_previousUserActions = m_currentUserActions.exchange(UserAction::NoAction);
 
-		if (const uint32 triggeredActions = (m_previousUserActions & (UserAction::SystemExitCalled | m_terminationTriggers)))
+		const uint32 triggeredActions = (m_previousUserActions & (UserAction::SystemExitCalled | m_terminationTriggers));
+
+		if (not triggeredActions)
 		{
-			LogTermination(triggeredActions);
-			return true;
+			return TerminationAction::None;
 		}
-		else
-		{
-			return false;
-		}
+
+		LogTermination(triggeredActions);
+
+		// 明示的な終了と同時にウィンドウを閉じた場合などは、従来どおり直ちに終了する。
+		return ((triggeredActions == UserAction::SystemExitCalled) ? TerminationAction::AfterFrame : TerminationAction::Immediate);
 	}
 }

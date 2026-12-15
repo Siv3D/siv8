@@ -20,10 +20,24 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline Timer::Timer(const Duration& duration, const StartImmediately startImmediately, ISteadyClock* pSteadyClock) noexcept
-		: m_durationMicrosec{ static_cast<int64>(duration.count() * 1'000'000) }
-		, m_remainingMicrosec{ m_durationMicrosec }
-		, m_pSteadyClock{ pSteadyClock }
+	template <detail::ClockSource Source>
+	inline BasicTimer<Source>::BasicTimer(const Duration& duration, const StartImmediately startImmediately) noexcept
+		requires detail::BuiltinClockSource<Source>
+		: m_durationNanosec{ detail::ToClockNanosec(duration.count()) }
+		, m_remainingNanosec{ m_durationNanosec }
+	{
+		if (startImmediately)
+		{
+			start();
+		}
+	}
+
+	template <detail::ClockSource Source>
+	inline BasicTimer<Source>::BasicTimer(ISteadyClock& clock, const Duration& duration, const StartImmediately startImmediately) noexcept
+		requires std::same_as<Source, ISteadyClock>
+		: m_durationNanosec{ detail::ToClockNanosec(duration.count()) }
+		, m_remainingNanosec{ m_durationNanosec }
+		, m_clock{ &clock }
 	{
 		if (startImmediately)
 		{
@@ -37,7 +51,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline bool Timer::isStarted() const noexcept
+	template <detail::ClockSource Source>
+	inline bool BasicTimer<Source>::isStarted() const noexcept
 	{
 		return m_isStarted;
 	}
@@ -48,7 +63,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline bool Timer::isPaused() const noexcept
+	template <detail::ClockSource Source>
+	inline bool BasicTimer<Source>::isPaused() const noexcept
 	{
 		return (m_isStarted && m_pausing);
 	}
@@ -59,7 +75,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline bool Timer::isRunning() const noexcept
+	template <detail::ClockSource Source>
+	inline bool BasicTimer<Source>::isRunning() const noexcept
 	{
 		return (m_isStarted && (not m_pausing) && (not reachedZero()));
 	}
@@ -70,9 +87,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline bool Timer::reachedZero() const noexcept
+	template <detail::ClockSource Source>
+	inline bool BasicTimer<Source>::reachedZero() const noexcept
 	{
-		return (us() == 0);
+		return (remainingNanosec() == 0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -81,7 +99,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Timer::start() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicTimer<Source>::start() noexcept
 	{
 		if (not m_pausing)
 		{
@@ -92,7 +111,7 @@ namespace s3d
 
 		m_pausing = false;
 
-		m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+		m_startTime = m_clock.now();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -101,9 +120,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Timer::pause() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicTimer<Source>::pause() noexcept
 	{
-		m_remainingMicrosec = us();
+		m_remainingNanosec = remainingNanosec();
 
 		m_pausing = true;
 	}
@@ -114,7 +134,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Timer::resume() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicTimer<Source>::resume() noexcept
 	{
 		if (not isPaused())
 		{
@@ -130,9 +151,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Timer::reset() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicTimer<Source>::reset() noexcept
 	{
-		m_remainingMicrosec = m_durationMicrosec;
+		m_remainingNanosec = m_durationNanosec;
 
 		m_isStarted = false;
 
@@ -145,14 +167,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Timer::restart() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicTimer<Source>::restart() noexcept
 	{
 		reset();
 
 		start();
 	}
 
-	inline void Timer::restart(const Duration& duration) noexcept
+	template <detail::ClockSource Source>
+	inline void BasicTimer<Source>::restart(const Duration& duration) noexcept
 	{
 		reset();
 
@@ -167,11 +191,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Timer::set(const Duration& duration) noexcept
+	template <detail::ClockSource Source>
+	inline void BasicTimer<Source>::set(const Duration& duration) noexcept
 	{
 		setRemaining(duration);
 
-		m_durationMicrosec = m_remainingMicrosec;
+		m_durationNanosec = m_remainingNanosec;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -180,13 +205,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Timer::setRemaining(const Duration& remaining) noexcept
+	template <detail::ClockSource Source>
+	inline void BasicTimer<Source>::setRemaining(const Duration& remaining) noexcept
 	{
-		m_remainingMicrosec = static_cast<int64>(remaining.count() * 1'000'000);
+		m_remainingNanosec = detail::ToClockNanosec(remaining.count());
 
 		if (not m_pausing)
 		{
-			m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+			m_startTime = m_clock.now();
 		}
 	}
 
@@ -196,19 +222,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Timer::d() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicTimer<Source>::d() const noexcept
 	{
 		return static_cast<int32>(d64());
 	}
 
-	inline int64 Timer::d64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::d64() const noexcept
 	{
-		return (us() / (1000LL * 1000LL * 60LL * 60LL * 24LL));
+		return (remainingNanosec() / 86'400'000'000'000LL);
 	}
 
-	inline double Timer::dF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicTimer<Source>::dF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL * 1000LL * 60LL * 60LL * 24LL));
+		return (remainingNanosec() / 86'400'000'000'000.0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -217,19 +246,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Timer::h() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicTimer<Source>::h() const noexcept
 	{
 		return static_cast<int32>(h64());
 	}
 
-	inline int64 Timer::h64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::h64() const noexcept
 	{
-		return (us() / (1000LL * 1000LL * 60LL * 60LL));
+		return (remainingNanosec() / 3'600'000'000'000LL);
 	}
 
-	inline double Timer::hF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicTimer<Source>::hF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL * 1000LL * 60LL * 60LL));
+		return (remainingNanosec() / 3'600'000'000'000.0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -238,19 +270,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Timer::min() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicTimer<Source>::min() const noexcept
 	{
 		return static_cast<int32>(min64());
 	}
 
-	inline int64 Timer::min64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::min64() const noexcept
 	{
-		return (us() / (1000LL * 1000LL * 60LL));
+		return (remainingNanosec() / 60'000'000'000LL);
 	}
 
-	inline double Timer::minF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicTimer<Source>::minF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL * 1000LL * 60LL));
+		return (remainingNanosec() / 60'000'000'000.0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -259,19 +294,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Timer::s() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicTimer<Source>::s() const noexcept
 	{
 		return static_cast<int32>(s64());
 	}
 
-	inline int64 Timer::s64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::s64() const noexcept
 	{
-		return (us() / (1000LL * 1000LL));
+		return (remainingNanosec() / 1'000'000'000LL);
 	}
 
-	inline double Timer::sF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicTimer<Source>::sF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL * 1000LL));
+		return (remainingNanosec() / 1'000'000'000.0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -280,14 +318,17 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Timer::s_ceil() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicTimer<Source>::s_ceil() const noexcept
 	{
 		return static_cast<int32>(s64_ceil());
 	}
 
-	inline int64 Timer::s64_ceil() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::s64_ceil() const noexcept
 	{
-		return ((us() + 999'999LL) / (1000LL * 1000LL));
+		const int64 ns = remainingNanosec();
+		return ((ns / 1'000'000'000) + ((ns % 1'000'000'000) != 0));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -296,19 +337,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Timer::ms() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicTimer<Source>::ms() const noexcept
 	{
 		return static_cast<int32>(ms64());
 	}
 
-	inline int64 Timer::ms64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::ms64() const noexcept
 	{
-		return (us() / (1000LL));
+		return (remainingNanosec() / 1'000'000LL);
 	}
 
-	inline double Timer::msF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicTimer<Source>::msF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL));
+		return (remainingNanosec() / 1'000'000.0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -317,26 +361,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int64 Timer::us() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::us() const noexcept
 	{
-		if (m_pausing)
-		{
-			return Max<int64>(m_remainingMicrosec, 0);
-		}
-
-		const int64 t = ISteadyClock::GetMicrosec(m_pSteadyClock);
-
-		return Max<int64>(m_remainingMicrosec - (t - m_startTimeMicrosec), 0);
+		return (remainingNanosec() / 1'000LL);
 	}
 
-	inline int64 Timer::us64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::us64() const noexcept
 	{
 		return us();
 	}
 
-	inline double Timer::usF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicTimer<Source>::usF() const noexcept
 	{
-		return static_cast<double>(us());
+		return (remainingNanosec() / 1'000.0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -345,9 +385,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline Duration Timer::duration() const noexcept
+	template <detail::ClockSource Source>
+	inline Duration BasicTimer<Source>::duration() const noexcept
 	{
-		return SecondsF{ m_durationMicrosec / static_cast<double>(1000LL * 1000LL) };
+		return SecondsF{ m_durationNanosec / 1'000'000'000.0 };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -356,7 +397,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline Duration Timer::remaining() const noexcept
+	template <detail::ClockSource Source>
+	inline Duration BasicTimer<Source>::remaining() const noexcept
 	{
 		return SecondsF{ sF() };
 	}
@@ -367,15 +409,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline double Timer::progress1_0() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicTimer<Source>::progress1_0() const noexcept
 	{
-		if (m_durationMicrosec <= 0)
+		if (m_durationNanosec <= 0)
 		{
 			return 0.0;
 		}
 		else
 		{
-			return (static_cast<double>(Min(us(), m_durationMicrosec)) / m_durationMicrosec);
+			return (static_cast<double>(Min(remainingNanosec(), m_durationNanosec)) / m_durationNanosec);
 		}
 	}
 
@@ -385,8 +428,34 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline double Timer::progress0_1() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicTimer<Source>::progress0_1() const noexcept
 	{
 		return (1.0 - progress1_0());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	format
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <detail::ClockSource Source>
+	inline String BasicTimer<Source>::format(const StringView format) const
+	{
+		return FormatTime(remaining(), format);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	private
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <detail::ClockSource Source>
+	inline int64 BasicTimer<Source>::remainingNanosec() const noexcept
+	{
+		const int64 elapsed = (m_pausing ? 0 : detail::ClockElapsedNanosec(m_clock.now(), m_startTime));
+		return (Max(m_remainingNanosec, elapsed) - elapsed);
 	}
 }

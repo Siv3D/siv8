@@ -2,10 +2,114 @@
 
 | 作りたい動き | 使う API | 動かせる作例 |
 |---|---|---|
+| ゲームを止めてメニューだけ動かす | [Scene](../../Siv3D/include/Siv3D/Scene.hpp) | [ポーズとスロー](#ポーズとスロー) |
+| 衝突時にゲームを一瞬止める | [Stopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp) と [AppTimer](../../Siv3D/include/Siv3D/Timer.hpp) | [時計の選び方](#時計の選び方) |
 | 一度だけ広がる波紋、長さが変わる字幕 | [Timing](../../Siv3D/include/Siv3D/Timing.hpp) で進捗やフェードを求める | [波紋・字幕](../../Test/Manual/Timing.md) |
 | 途中で止まる太陽と変わり続ける空 | [KeyframeTrack](../../Siv3D/include/Siv3D/KeyframeTrack.hpp) で位置や色の変化を時刻ごとに指定する | [昼夜](../../Test/Manual/KeyframeTrack.md) |
 | ホバーやドアの途中反転 | [Transition](../../Siv3D/include/Siv3D/Transition.hpp) で今の進捗から引き返す | [ドア・ホバー](../../Test/Manual/TransitionAndSmooth.md) |
 | カーソルや HP の追従 | [Smooth](../../Siv3D/include/Siv3D/Smooth.hpp) で速度を引き継いで目標に近づく | [カーソル・HP](../../Test/Manual/TransitionAndSmooth.md) |
+
+## ポーズとスロー
+
+P キーでゲームを一時停止し、スペースキーを押している間は半速にする。
+ボールはシーンの時間、暗転はシーンの停止や倍率の影響を受けないアプリの時間で動かす。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	Transition shade{ 200ms, 150ms };
+
+	while (System::Update())
+	{
+		if (KeyP.down()) { Scene::SetPaused(not Scene::IsPaused()); }
+		Scene::SetTimeScale(KeySpace.pressed() ? 0.5 : 1.0);
+
+		const double x = (Scene::CenterF().x + 200 * Periodic::Sine1_1(4s));
+		Circle{ x, Scene::CenterF().y, 40 }.draw();
+
+		shade.update(Scene::IsPaused(), Scene::AppDeltaTime());
+		Scene::Rect().draw(ColorF{ 0.0, 0.5 * shade.value() });
+	}
+}
+```
+
+停止と倍率は次のフレームから変わる。`Scene::IsPaused()` と `Scene::GetTimeScale()` は現在のフレームの値を返す。
+ポーズ中もループと入力は続くので、操作や加点を止めるには `if (not Scene::IsPaused())` でゲームの更新を囲む。
+[物理時計](physics2d.md#入力と固定更新を合わせる)の `advance()` はシーンの差分に従う。手動で呼ぶ `world.step()` は停止中も進む。
+
+## 時計の選び方
+
+ゲーム内の演出には `Stopwatch`、制限時間には `Timer` を使う。どちらもシーンのポーズと時間倍率に従う。毎フレームの更新処理は不要。
+
+| 用途 | 経過時間 | 残り時間 | 時間の進み方 |
+|---|---|---|---|
+| 移動、演出、クールダウン | `Stopwatch` | `Timer` | シーンと一緒に進む |
+| ポーズ中のメニュー、ヒットストップの解除 | `AppStopwatch` | `AppTimer` | シーンのポーズ中も等速で進む |
+| 処理時間の計測、通信の期限 | `RealtimeStopwatch` | `RealtimeTimer` | フレームの途中でも実時間で進む |
+
+スペースキーでボールの動きを 200 ms 止める。解除を待つ時計に `Timer` を使うと、その時計も止まってしまう。
+ここでは `AppTimer` で停止時間を測り、止まっている間に白い円を広げる。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	Stopwatch motion{ StartImmediately::Yes };
+	AppTimer hitStop{ 200ms };
+
+	while (System::Update())
+	{
+		const Vec2 pos = Scene::CenterF().movedBy(200 * Periodic::Sine1_1(3s, motion.sF()), 0);
+		Circle{ pos, 32 }.draw(Palette::Orange);
+
+		if (KeySpace.down())
+		{
+			hitStop.restart();
+			Scene::SetPaused(true);
+		}
+
+		if (hitStop.isStarted())
+		{
+			const double t = hitStop.progress0_1();
+			Circle{ pos, 32 + 60 * t }.drawFrame(4, ColorF{ 1.0, 1.0 - t });
+			if (hitStop.reachedZero())
+			{
+				hitStop.reset();
+				Scene::SetPaused(false);
+			}
+		}
+	}
+}
+```
+
+ボールだけを半速にするには `motion.setSpeed(0.5);` を使う。シーンも半速なら合わせて 0.25 倍になる。
+速度を変えても経過時間は飛ばず、`restart()` 後も指定した速度が続く。
+
+`StartImmediately::Yes` を省くと未開始になる。経過時間を指定した `Stopwatch{ 1s }` は 1 秒で一時停止した状態から始まる。
+シーンとアプリの時計は同じフレーム内では進まない。処理の前後で所要時間を測るには `RealtimeStopwatch sw{ StartImmediately::Yes };` を使う。
+
+## 描画速度に左右されずに収録する
+
+最初の `System::Update()` の前に `Scene::SetFixedDeltaTime(60_Hz);` を加えると、最初の絵は 0 秒、
+以後は描画や画像の保存にかかる時間に関係なくアプリの時間が 1/60 秒ずつ進む。
+ゲームを半速にしてもメニューは等速で進む。解除には `Scene::SetFixedDeltaTime(none);` を使う。
+刻み幅は `Scene::GetMaxDeltaTime()` が上限。5 Hz で 0.2 秒ずつ進めたい場合は `Scene::SetMaxDeltaTime(0.2);` も指定する。
+
+撮影番号は `Scene::FrameCount() - 1`。60 Hz で 1 秒後の絵だけを残すには、描画後に次の処理を加える。
+
+```cpp
+if ((Scene::FrameCount() - 1) == 60)
+{
+	ScreenCapture::SaveCurrentFrameTo(U"one-second.png");
+	System::Exit();
+}
+```
+
+次の `System::Update()` が描画と画像取得を済ませて false を返すまで、`break` や `return` を使わない。
+固定刻みはシーンとアプリの時計の両方に効く。キーの押下時間、乱数、`RealtimeStopwatch` や `RealtimeTimer` の実時間は固定しない。
 
 ## 同じ時刻で複数の動きを合わせる
 

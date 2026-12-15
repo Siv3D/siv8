@@ -22,7 +22,8 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief タイムポイント提供インタフェース
-	/// @remark Stopwatch、VariableSpeedStopwatch、Timer に渡す時計は、時刻が逆戻りせず、使用中は有効である必要があります。
+	/// @remark `BasicStopwatch<ISteadyClock>` と `BasicTimer<ISteadyClock>` は先頭引数に渡した時計の `getNanosec()` を使います。
+	/// 時計は時刻が逆戻りせず、コピー先を含むすべての利用期間中に有効である必要があります。
 	class ISteadyClock
 	{
 	public:

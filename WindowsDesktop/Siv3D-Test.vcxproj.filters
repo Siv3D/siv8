@@ -406,6 +406,9 @@
     <ClCompile Include="..\Test\Test_SceneTime.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_SystemExit.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_SceneHighResolution.cpp">
       <Filter>Test</Filter>
     </ClCompile>

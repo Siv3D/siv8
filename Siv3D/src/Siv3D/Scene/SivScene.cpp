@@ -196,6 +196,80 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	SetFixedDeltaTime, GetFixedDeltaTime
+		//
+		////////////////////////////////////////////////////////////////
+
+		void SetFixedDeltaTime(const Optional<Duration> step)
+		{
+			SIV3D_ENGINE(Scene)->getSceneTime().setFixedDeltaTime(step);
+		}
+
+		void SetFixedDeltaTime(const Hertz frequency)
+		{
+			SIV3D_ENGINE(Scene)->getSceneTime().setFixedDeltaTime(frequency);
+		}
+
+		void SetFixedDeltaTime(const double seconds)
+		{
+			SetFixedDeltaTime(Duration{ seconds });
+		}
+
+		Optional<Duration> GetFixedDeltaTime() noexcept
+		{
+			return SIV3D_ENGINE(Scene)->getSceneTime().getFixedDeltaTime();
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	SetPaused, IsPaused
+		//
+		////////////////////////////////////////////////////////////////
+
+		void SetPaused(const bool paused) noexcept
+		{
+			SIV3D_ENGINE(Scene)->getSceneTime().setPaused(paused);
+		}
+
+		bool IsPaused() noexcept
+		{
+			return SIV3D_ENGINE(Scene)->getSceneTime().isPaused();
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	SetTimeScale, GetTimeScale
+		//
+		////////////////////////////////////////////////////////////////
+
+		void SetTimeScale(const double scale)
+		{
+			SIV3D_ENGINE(Scene)->getSceneTime().setTimeScale(scale);
+		}
+
+		double GetTimeScale() noexcept
+		{
+			return SIV3D_ENGINE(Scene)->getSceneTime().getTimeScale();
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	AppDeltaTime, AppTime
+		//
+		////////////////////////////////////////////////////////////////
+
+		double AppDeltaTime() noexcept
+		{
+			return SIV3D_ENGINE(Scene)->getSceneTime().getAppDeltaTimeSec();
+		}
+
+		double AppTime() noexcept
+		{
+			return SIV3D_ENGINE(Scene)->getSceneTime().getAppTimeSec();
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	DeltaTime
 		//
 		////////////////////////////////////////////////////////////////
