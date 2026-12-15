@@ -1099,6 +1099,8 @@
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\WindowStateSync.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\WindowProc.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\WindowTitle.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\AppAutomation\CAppAutomation.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\AppAutomation\IAppAutomation.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AssetHandleManager\AssetHandleManager.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AssetHandleManager\AssetHandleManager.ipp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AssetMonitor\CAssetMonitor.hpp" />
@@ -1817,6 +1819,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Anchor\SivAnchor.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AnimatedImageDecodeError\SivAnimatedImageDecodeError.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AnimatedImageReadStatus\SivAnimatedImageReadStatus.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\AppAutomation\AppAutomationFactory.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\AppAutomation\CAppAutomation.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Array\SivArray.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AsyncTaskStatus\SivAsyncTaskStatus.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AssetMonitor\AssetMonitorFactory.cpp" />

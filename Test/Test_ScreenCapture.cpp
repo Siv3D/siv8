@@ -10,12 +10,16 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <Siv3D/AppAutomation/CAppAutomation.hpp>
+# include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/InputState.hpp>
+# include <Siv3D/Keyboard/IKeyboard.hpp>
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Scene/SceneStyle.hpp>
+# include <Siv3D/Scene/SceneTime.hpp>
 # include <Siv3D/ScreenCapture/CScreenCapture.hpp>
 
 # if SIV3D_PLATFORM(WINDOWS)
-# include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
 # endif
 
@@ -33,6 +37,11 @@ namespace
 		{
 			++captureCalls;
 			return captureResult;
+		}
+
+		bool captureScreenshot(Image&) override
+		{
+			FAIL("An application request must not trigger a separate readback");
 		}
 
 		const Image& getScreenCapture() const override
@@ -110,7 +119,7 @@ TEST_CASE("ScreenCapture.capture_failure_does_not_publish_or_save_stale_image")
 	// Multiple requests share one readback, including memory-only requests.
 	capture.requestScreenCapture();
 	capture.requestScreenCapture(saved);
-	capture.update(renderer);
+	CHECK(capture.update(renderer) == ScreenCaptureResult::Captured);
 	REQUIRE(capture.hasNewFrame());
 	CHECK(renderer.captureCalls == 1);
 	CHECK(Image{ saved } == renderer.image);
@@ -122,7 +131,7 @@ TEST_CASE("ScreenCapture.capture_failure_does_not_publish_or_save_stale_image")
 	capture.requestScreenCapture(saved);
 	capture.requestScreenCapture(failed);
 	capture.requestScreenCapture();
-	capture.update(renderer);
+	CHECK(capture.update(renderer) == ScreenCaptureResult::Failed);
 	CHECK_FALSE(capture.hasNewFrame());
 	CHECK(renderer.captureCalls == 2);
 	CHECK(renderer.imageReads == previousReads);
@@ -131,15 +140,89 @@ TEST_CASE("ScreenCapture.capture_failure_does_not_publish_or_save_stale_image")
 
 	// Failed requests are consumed, and a later request can succeed.
 	renderer.captureResult = true;
-	capture.update(renderer);
+	CHECK(capture.update(renderer) == ScreenCaptureResult::NotRequested);
 	CHECK_FALSE(capture.hasNewFrame());
 	CHECK(renderer.captureCalls == 2);
 	CHECK_FALSE(FileSystem::Exists(failed));
 	capture.requestScreenCapture(saved);
-	capture.update(renderer);
+	CHECK(capture.update(renderer) == ScreenCaptureResult::Captured);
 	CHECK(capture.hasNewFrame());
 	CHECK(renderer.captureCalls == 3);
 	CHECK(Image{ saved } == renderer.image);
+}
+
+TEST_CASE("ScreenCapture.automation_shares_app_readback_without_retry")
+{
+	for (const bool success : { true, false })
+	{
+		CAPTURE(success);
+		const FilePath directory = Test::OutputPath(success ? U"screen-capture/shared/" : U"screen-capture/failed/");
+		REQUIRE(FileSystem::CreateDirectories(directory));
+		const JSON plan = JSON::Parse(R"({"version":1,"frames":1,"capture":[0]})");
+		REQUIRE(plan.saveMinified(directory + U"plan.json"));
+
+		CaptureRenderer renderer;
+		CScreenCapture capture;
+		capture.setScreenshotShortcutKeys({});
+		SceneTime scene;
+		CAppAutomation automation;
+		automation.init(directory, scene, renderer);
+		REQUIRE(automation.onFrameBoundary(ScreenCaptureResult::NotRequested, false) == AutomationAction::Continue);
+		scene.update(0);
+
+		// A failed app save must still allow automation to use a successful readback.
+		const FilePath appPath = (directory + U"app.unsupported-image-extension");
+		renderer.captureResult = success;
+		capture.requestScreenCapture(appPath);
+		const auto result = capture.update(renderer);
+		CHECK(result == (success ? ScreenCaptureResult::Captured : ScreenCaptureResult::Failed));
+		CHECK(automation.onFrameBoundary(result, false) == AutomationAction::Stop);
+		CHECK(renderer.captureCalls == 1);
+		CHECK(capture.hasNewFrame() == success);
+		CHECK_FALSE(FileSystem::Exists(appPath));
+		CHECK(FileSystem::IsFile(directory + U"result.json") == success);
+
+		const FilePath frame = (directory + U"frame-000000.png");
+		if (success)
+		{
+			CHECK(Image{ frame } == renderer.image);
+		}
+		else
+		{
+			// The renderer still holds a previous image. It must never be read.
+			CHECK(renderer.imageReads == 0);
+			CHECK_FALSE(FileSystem::Exists(frame));
+		}
+		CHECK(capture.update(renderer) == ScreenCaptureResult::NotRequested);
+		CHECK_FALSE(capture.hasNewFrame());
+		CHECK(renderer.captureCalls == 1);
+	}
+}
+
+TEST_CASE("ScreenCapture.shortcut_only_applies_without_an_app_request")
+{
+	const ScopedCaptureSettings settings;
+	const FilePath directory = Test::OutputPath(U"screen-capture/shortcut/");
+	ScreenCapture::SetScreenshotDirectory(directory);
+	REQUIRE(System::Update());
+	ScreenCapture::SetShortcutKeys({ KeyF12 });
+	auto& key = SIV3D_ENGINE(Keyboard)->getInputState(KeyF12.code());
+	const ScopeExit restore{ [&, saved = key] { key = saved; } };
+
+	key.reset();
+	key.update(true);
+	ScreenCapture::RequestCurrentFrame();
+	REQUIRE(System::Update());
+	REQUIRE(ScreenCapture::HasNewFrame());
+	CHECK_FALSE(FileSystem::Exists(directory));
+
+	key.reset();
+	key.update(true);
+	REQUIRE(System::Update());
+	REQUIRE(ScreenCapture::HasNewFrame());
+	const auto files = FileSystem::DirectoryContents(directory, Recursive::No);
+	REQUIRE(files.size() == 1);
+	CheckSavedFrame(files.front());
 }
 
 TEST_CASE("ScreenCapture.named_and_automatic_save")
@@ -277,6 +360,39 @@ TEST_CASE("ScreenCapture.failed_save_does_not_redirect_or_block_other_requests")
 }
 
 # if SIV3D_PLATFORM(WINDOWS)
+
+TEST_CASE("ScreenCapture.D3D11.alternating_destinations_share_staging_texture")
+{
+	const auto& device = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice();
+	const Size appSize{ 7, 3 };
+	const Size otherSize{ 13, 5 };
+	auto app = D3D11InternalTexture2D::CreateRenderTexture(device.getDevice(), appSize);
+	auto other = D3D11InternalTexture2D::CreateRenderTexture(device.getDevice(), otherSize);
+	app.clear(device.getContext(), Palette::Red);
+	other.clear(device.getContext(), Palette::Green);
+	D3D11ScreenCapture capture;
+	capture.init(device);
+	REQUIRE(capture.capture(app.getTexture(), appSize));
+	const Color* const appPixels = capture.getImage().data();
+
+	// Both destinations already have the right size. Only the staging size changes.
+	Image destination{ otherSize, Palette::Black };
+	const Color* const otherPixels = destination.data();
+	REQUIRE(capture.capture(other.getTexture(), otherSize, destination));
+	CHECK(destination.data() == otherPixels);
+	CHECK((destination == Image{ otherSize, Palette::Green }));
+	CHECK((capture.getImage() == Image{ appSize, Palette::Red }));
+
+	app.clear(device.getContext(), Palette::Blue);
+	REQUIRE(capture.capture(app.getTexture(), appSize));
+	CHECK(capture.getImage().data() == appPixels);
+	CHECK((capture.getImage() == Image{ appSize, Palette::Blue }));
+	CHECK((destination == Image{ otherSize, Palette::Green }));
+
+	// A different destination may also need resizing with the same staging texture.
+	REQUIRE(capture.capture(app.getTexture(), appSize, destination));
+	CHECK(destination == capture.getImage());
+}
 
 TEST_CASE("ScreenCapture.D3D11.failed_staging_resize_preserves_readback")
 {

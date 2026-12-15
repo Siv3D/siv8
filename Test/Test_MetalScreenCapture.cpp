@@ -238,6 +238,39 @@ namespace s3d
 		}
 	}
 
+	TEST_CASE("MetalScreenCapture.independent_destination_reads_resolved_scene")
+	{
+		const auto pool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
+		const SceneScope scene;
+		auto& renderer = *static_cast<CRenderer_Metal*>(SIV3D_ENGINE(Renderer));
+		Scene::Rect().draw(Palette::Red);
+		Capture();
+		const Image previous = ScreenCapture::GetFrame();
+		REQUIRE((previous == Image{ Size{ 17, 13 }, Palette::Red }));
+		const Color* const pixels = ScreenCapture::GetFrame().data();
+
+		Image destination;
+		Scene::Configure(SceneConfig::Fixed({ 19, 15 }));
+		for (const auto samples : { MSAASampleCount::NoMSAA, MSAASampleCount::X2MSAA, MSAASampleCount::X4MSAA })
+		{
+			if (not renderer.getDevice()->supportsTextureSampleCount(FromEnum(samples))) { continue; }
+			CAPTURE(samples);
+			Scene::SetMSAASampleCount(samples);
+			for (const auto color : { Palette::Blue, Palette::Green })
+			{
+				const Color* const before = destination.data();
+				Scene::Rect().draw(color);
+				REQUIRE(System::Update());
+				REQUIRE(renderer.captureScreenshot(destination));
+				CHECK((destination == Image{ Scene::RenderResolution(), color }));
+				if (before) { CHECK(destination.data() == before); }
+				CHECK_FALSE(ScreenCapture::HasNewFrame());
+				CHECK(ScreenCapture::GetFrame().data() == pixels);
+				CHECK(ScreenCapture::GetFrame() == previous);
+			}
+		}
+	}
+
 	TEST_CASE("MetalScreenCapture.failed_frame_preserves_image_and_consumes_requests")
 	{
 		const auto pool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
@@ -267,6 +300,9 @@ namespace s3d
 				REQUIRE(System::Update());
 				CHECK_FALSE(ScreenCapture::HasNewFrame());
 				CHECK_FALSE(renderer.captureScreenshot());
+				Image destination{ 2, 1, Palette::Green };
+				CHECK_FALSE(renderer.captureScreenshot(destination));
+				CHECK((destination == Image{ 2, 1, Palette::Green }));
 				CHECK(renderer.getScreenCapture().data() == pixels);
 				CHECK(renderer.getScreenCapture() == previous);
 				CHECK(Image{ saved } == previous);

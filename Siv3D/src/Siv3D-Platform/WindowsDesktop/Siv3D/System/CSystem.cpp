@@ -37,6 +37,7 @@
 # include <Siv3D/EngineShader/IEngineShader.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/ScreenCapture/IScreenCapture.hpp>
+# include <Siv3D/AppAutomation/IAppAutomation.hpp>
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Emoji/IEmoji.hpp>
 # include <Siv3D/Icon/IIcon.hpp>
@@ -120,6 +121,8 @@ namespace s3d
 		SIV3D_ENGINE(NativeShare)->init();
 		SIV3D_ENGINE(Notifications)->init();
 
+		SIV3D_ENGINE(AppAutomation)->init();
+
 		LOG_INFO("✅ Siv3D engine has initialized");
 	}
 
@@ -170,11 +173,13 @@ namespace s3d
 				return false;
 			}
 
-			SIV3D_ENGINE(ScreenCapture)->update();
+			const auto appCapture = SIV3D_ENGINE(ScreenCapture)->update();
 
 			SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::EngineEnd_End);
 
-			if (termination == TerminationAction::AfterFrame)
+			const bool exitAfterFrame = (termination == TerminationAction::AfterFrame);
+			const auto action = SIV3D_ENGINE(AppAutomation)->onFrameBoundary(appCapture, exitAfterFrame);
+			if (exitAfterFrame || (action == AutomationAction::Stop))
 			{
 				m_shouldTerminate = true;
 				return false;

@@ -104,34 +104,33 @@ namespace s3d
 
 	bool D3D11ScreenCapture::capture(ID3D11Texture2D* texture, const Size& size)
 	{
+		return capture(texture, size, m_image);
+	}
+
+	bool D3D11ScreenCapture::capture(ID3D11Texture2D* texture, const Size& size, Image& destination)
+	{
 		LOG_TRACE("D3D11ScreenCapture::capture()");
 
-		// [ステージング・テクスチャ] が未作成か異なるサイズの場合、再作成
-		if (size != m_image.size())
+		// 読み出し先が切り替わるため、転送用テクスチャのサイズは画像と独立に管理する。
+		if (size != m_stagingSize)
 		{
 			ComPtr<ID3D11Texture2D> stagingTexture;
 			if (not CreateStagingTexture(m_device, stagingTexture, size))
 			{
 				return false;
 			}
-			
-			// Image をテクスチャのサイズにリサイズ
-			m_image.resize(size);
+
 			m_stagingTexture = std::move(stagingTexture);
+			m_stagingSize = size;
 		}
 
-		// [ステージング・テクスチャ] へコピー
+		if (size != destination.size())
 		{
-			m_context->CopyResource(m_stagingTexture.Get(), texture);
+			destination.resize(size);
 		}
 
-		// Image へコピー
-		if (not CopyToImage(m_context, m_stagingTexture, m_image))
-		{
-			return false;
-		}
-
-		return true;
+		m_context->CopyResource(m_stagingTexture.Get(), texture);
+		return CopyToImage(m_context, m_stagingTexture, destination);
 	}
 
 	////////////////////////////////////////////////////////////////

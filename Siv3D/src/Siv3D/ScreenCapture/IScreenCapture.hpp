@@ -18,6 +18,14 @@ namespace s3d
 {
 	class Image;
 
+	// メモリへの取得結果。ファイル保存の成否は含まない。
+	enum class ScreenCaptureResult : uint8
+	{
+		NotRequested,
+		Captured,
+		Failed,
+	};
+
 	class SIV3D_NOVTABLE ISiv3DScreenCapture
 	{
 	public:
@@ -29,7 +37,7 @@ namespace s3d
 
 		virtual void init() = 0;
 
-		virtual void update() = 0;
+		virtual ScreenCaptureResult update() = 0;
 
 		virtual const FilePath& getScreenshotSaveDirectory() const noexcept = 0;
 

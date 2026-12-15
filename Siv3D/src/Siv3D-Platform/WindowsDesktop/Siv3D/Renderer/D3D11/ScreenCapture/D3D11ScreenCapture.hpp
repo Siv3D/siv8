@@ -36,6 +36,8 @@ namespace s3d
 
 		bool capture(ID3D11Texture2D* texture, const Size& size);
 
+		bool capture(ID3D11Texture2D* texture, const Size& size, Image& destination);
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	getImage
@@ -52,7 +54,9 @@ namespace s3d
 		ID3D11DeviceContext* m_context = nullptr;
 
 		ComPtr<ID3D11Texture2D> m_stagingTexture;
-	
+
+		Size m_stagingSize{ 0, 0 };
+
 		Image m_image;
 	};
 }

@@ -32,6 +32,9 @@ description: >-
    Silicon, use the [macOS runner](../../../app-dev/README.md#macos-でビルドして実行).
    Check assets, controls, and output paths before launching trusted code.
    Use `--build-only` for link checks or `--timeout` to bound unattended runs.
+   For visual checks, [capture selected frames](../../../app-dev/README.md#指定したコマを撮影して終了する)
+   with `--fixed-fps 60 --capture 0,60` or use `--frames N` to stop after N frames.
+   Inspect the requested PNGs and `siv8-capture/result.json` before reporting success.
    Keep platform test entry points intact.
 5. Report what was compiled, run, and seen. For interactive work check at least
    the requested action and its visible outcome when execution is available.

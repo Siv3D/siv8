@@ -342,7 +342,7 @@ for performance measurements.
   directory under the system temporary directory. The `Engine` line identifies
   this cache. It holds DerivedData and the static libraries separately from
   test builds. Remove it between runs to force a clean engine build.
-  `--reuse-engine` requires a successful build and skips Xcode's freshness check.
+  `--reuse-engine` requires a successful build with a compatible cache marker and skips Xcode's freshness check.
 - The sample uses the `Siv3D-Test` target's link order and Metal source list.
   The runner rebuilds the shader library and copies the standard assets for
   each app. Keep `example/` beside the app when moving it. Delete the output
@@ -351,6 +351,8 @@ for performance measurements.
   full build log. Invalid arguments return `2`. A launched app passes through
   its exit status, including `System::Exit(code)`. A timeout stops the app's
   process group and returns `124`. A keyboard interrupt during launch returns `130`.
+  For [frame capture](../time/frame-capture.md), a zero exit also requires the
+  expected completion record and PNGs. Missing or inconsistent output returns `1`.
 - After runner changes, run [the integration checks](../../app-dev/test_run.py)
   with `python3 app-dev/test_run.py -v` from the repository root. Use a graphical
   session. The checks briefly open windows and clean up their output directories.
@@ -370,7 +372,9 @@ advances the engine through several fixed frame rates.
 Run the hidden [System exit tests](../../Test/Test_SystemExit.cpp) one at a
 time in fresh processes. Each stops the engine permanently. Use the host's
 focused runner with the exact test name, for example
-`--test-case=Shutdown.explicit_exit_captures_final_frame`. The ordinary
+`--test-case=Shutdown.explicit_exit_captures_final_frame`. Run the
+[automation shutdown case](../../Test/Test_AppAutomation.cpp) separately with
+`--test-case=Shutdown.automation_captures_final_frame` on each renderer. The ordinary
 suite exercises termination trigger selection without stopping the engine.
 
 ## Test output and configuration

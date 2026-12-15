@@ -15,6 +15,7 @@ import re
 import shlex
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
@@ -27,12 +28,41 @@ MAC = check.ROOT / "macOS"
 PROJECT = MAC / "OpenSiv3D.xcodeproj"
 APP_NAME = "Siv3D-Sample"
 MIN_OS = "14.6"
+# Older runners left engine.ready empty and their archives lack the registration hook.
+ENGINE_CACHE_VERSION = b"1\n"
+MAX_FRAMES = 2**31 - 1
 
 
 class BuildError(Exception):
     def __init__(self, message, diagnostics=""):
         super().__init__(message)
         self.diagnostics = diagnostics
+
+
+def frame_plan(frames, fixed_fps, capture):
+    """Normalize the runner's finite execution options before building anything."""
+    def integer(option, text, minimum=1, maximum=MAX_FRAMES):
+        if re.fullmatch("[0-9]+", text):
+            value = int(text)
+            if minimum <= value <= maximum:
+                return value
+        raise ValueError(f"{option} expects integers from {minimum} to {maximum}")
+
+    if frames is None and capture is None:
+        if fixed_fps is not None:
+            raise ValueError("--fixed-fps requires --frames or --capture")
+        return None
+    indices = []
+    if capture is not None:
+        indices = sorted({integer("--capture", item.strip(), 0, MAX_FRAMES - 1)
+                          for item in capture.split(",")})
+    count = integer("--frames", frames) if frames is not None else indices[-1] + 1
+    if indices and indices[-1] >= count:
+        raise ValueError("Each --capture index must be less than --frames")
+    plan = {"version": 1, "frames": count, "capture": indices}
+    if fixed_fps is not None:
+        plan["fixedFPS"] = integer("--fixed-fps", fixed_fps)
+    return plan
 
 
 def select_program(path, number):
@@ -152,6 +182,17 @@ def compile_program(program, work, log, use_pch):
     return obj
 
 
+def compile_automation(work, log):
+    # Opt in before the engine starts, without changing Main.cpp or the app's arguments.
+    source = work / "AppAutomation.cpp"
+    source.write_text("""namespace s3d::Internal { void EnableAppAutomation() noexcept; }
+namespace { const bool enabled = (s3d::Internal::EnableAppAutomation(), true); }
+""")
+    obj = work / "AppAutomation.o"
+    build_step(log, "App automation", [*check.compiler_command("macos"), "-c", source, "-o", obj])
+    return obj
+
+
 def prepare_bundle(output, log):
     contents = output / f"{APP_NAME}.app" / "Contents"
     resources = contents / "Resources"
@@ -173,7 +214,14 @@ def prepare_bundle(output, log):
     return binary, resources
 
 
-def build(program, output, use_pch, reuse_engine):
+def check_engine_cache(ready, products, libraries):
+    if (not ready.is_file() or ready.read_bytes() != ENGINE_CACHE_VERSION
+            or any(not lib.is_file() for lib in libraries
+                   if isinstance(lib, Path) and lib.parent == products)):
+        raise BuildError("No compatible engine build. Run once without --reuse-engine.")
+
+
+def build(program, output, use_pch, reuse_engine, automation):
     import fcntl
 
     checkout = hashlib.sha256(os.fsencode(check.ROOT)).hexdigest()[:16]
@@ -187,7 +235,9 @@ def build(program, output, use_pch, reuse_engine):
     with tempfile.TemporaryDirectory(dir=output) as scratch:
         work = Path(scratch)
         # Reject invalid caller code before starting a potentially cold engine build.
-        obj = compile_program(program, work, log, use_pch)
+        objects = [compile_program(program, work, log, use_pch)]
+        if automation:
+            objects.append(compile_automation(work, log))
         try:
             libraries, shaders = project_inputs(products)
         except (StopIteration, KeyError) as error:
@@ -202,9 +252,7 @@ def build(program, output, use_pch, reuse_engine):
             fcntl.flock(lock, fcntl.LOCK_EX)
             ready = cache / "engine.ready"
             if reuse_engine:
-                if not ready.is_file() or any(not lib.is_file() for lib in libraries
-                                              if isinstance(lib, Path) and lib.parent == products):
-                    raise BuildError("No complete engine build. Run once without --reuse-engine.")
+                check_engine_cache(ready, products, libraries)
             else:
                 ready.unlink(missing_ok=True)
                 build_step(log, "Engine", [
@@ -212,10 +260,10 @@ def build(program, output, use_pch, reuse_engine):
                     "-configuration", "Release", "-destination", "platform=macOS,arch=arm64",
                     "-derivedDataPath", cache / "DerivedData", f"CONFIGURATION_BUILD_DIR={products}",
                     "CODE_SIGNING_ALLOWED=NO", "build"])
-                ready.touch()
+                ready.write_bytes(ENGINE_CACHE_VERSION)
             build_step(log, "Link", [
                 "xcrun", "--sdk", "macosx", "clang++", f"-mmacosx-version-min={MIN_OS}",
-                obj, *libraries, "-lobjc", "-Wl,-dead_strip",
+                *objects, *libraries, "-lobjc", "-Wl,-dead_strip",
                 "-Wl,-rpath,@executable_path/../Frameworks", "-o", binary])
         (work / "example").rename(output / "example")
         app = binary.parents[2]
@@ -260,13 +308,80 @@ def launch(binary, output, arguments, timeout):
     return status if status >= 0 else 128 - status
 
 
+def verify_result(directory, plan):
+    record = directory / "result.json"
+    if not record.is_file():
+        raise ValueError(f"No result.json confirming {plan['frames']} completed frames")
+    result = json.loads(record.read_bytes())
+    if (not isinstance(result, dict) or type(result.get("version")) is not int
+            or result["version"] != plan["version"]):
+        raise ValueError("Invalid result.json version")
+    if (type(result.get("completedFrames")) is not int
+            or result["completedFrames"] != plan["frames"]):
+        raise ValueError(f"Expected {plan['frames']} completed frames in result.json")
+    captures = result.get("captures")
+    if not isinstance(captures, list) or len(captures) != len(plan["capture"]):
+        raise ValueError("Capture list in result.json does not match the plan")
+    for index, capture in zip(plan["capture"], captures):
+        name = f"frame-{index:06d}.png"
+        if (not isinstance(capture, dict) or type(capture.get("frame")) is not int
+                or capture["frame"] != index or capture.get("file") != name):
+            raise ValueError(f"Expected {name} for frame {index} in result.json")
+        for key in ("appTime", "sceneTime"):
+            value = capture.get(key)
+            if type(value) not in (int, float) or not 0 <= value <= sys.float_info.max:
+                raise ValueError(f"Invalid {key} for frame {index}")
+        size = (capture.get("width"), capture.get("height"))
+        if any(type(n) is not int or n <= 0 for n in size):
+            raise ValueError(f"Invalid dimensions for frame {index}")
+        # Check the PNG signature, IHDR dimensions and end marker without decoding every image.
+        with (directory / name).open("rb") as stream:
+            header = stream.read(24)
+            if (len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"
+                    or struct.unpack(">II", header[16:]) != size):
+                raise ValueError(f"Invalid PNG or unexpected dimensions for {name}")
+            stream.seek(-12, os.SEEK_END)
+            if stream.read(12) != b"\0\0\0\0IEND\xaeB\x60\x82":
+                raise ValueError(f"Incomplete PNG for {name}")
+
+
+def launch_with_plan(binary, output, arguments, timeout, plan):
+    directory = output / "siv8-capture"
+    config = directory / "plan.json"
+    status = 0
+    try:
+        directory.mkdir()
+        try:
+            config.write_text(json.dumps(plan), encoding="utf-8")
+            status = launch(binary, output, arguments, timeout)
+        finally:
+            # Normally consumed before Main(). Also clean up after a failed or interrupted launch.
+            config.unlink(missing_ok=True)
+        if status:
+            return status
+        verify_result(directory, plan)
+    except (OSError, ValueError) as error:
+        print(f"Frame run failed: {error}. See {output / 'run.log'}", file=sys.stderr)
+        return status or 1
+    print(f"Completed {plan['frames']} frames. Result: {directory / 'result.json'}")
+    return 0
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     epilog="Pass arguments to the app after --.")
     parser.add_argument("source", type=Path, help="C++ source or Markdown file")
     parser.add_argument("--program", type=int, help="1-based index in a multi-program document")
     parser.add_argument("--output", type=Path, help="new or empty output directory (default: unique temp)")
     parser.add_argument("--build-only", action="store_true", help="create the app without launching")
     parser.add_argument("--timeout", type=float, help="runtime limit in seconds, excluding the build")
+    parser.add_argument("--frames", metavar="N", help="exit after N completed frames (N >= 1)")
+    parser.add_argument("--capture", metavar="I,J,...",
+                        help="save zero-based frames as PNGs in siv8-capture/. "
+                             "Without --frames, exit after the last requested frame")
+    parser.add_argument("--fixed-fps", metavar="F",
+                        help="advance app time by 1/F seconds per frame after frame 0 "
+                             "(positive integer, requires --frames or --capture)")
     parser.add_argument("--no-pch", action="store_true", help="compile without a precompiled header")
     parser.add_argument("--reuse-engine", action="store_true",
                         help="reuse a previous engine build without checking for engine changes")
@@ -278,16 +393,21 @@ def main():
         parser.error("This runner currently requires macOS on Apple Silicon.")
     if args.timeout is not None and not (math.isfinite(args.timeout) and args.timeout > 0):
         parser.error("--timeout must be a positive, finite number")
-    if args.build_only and (args.timeout is not None or forwarded):
-        parser.error("App arguments and --timeout require a launch.")
     try:
+        plan = frame_plan(args.frames, args.fixed_fps, args.capture)
+        if args.build_only and (args.timeout is not None or forwarded or plan is not None):
+            parser.error("App arguments, --timeout, --frames, --capture and --fixed-fps require a launch.")
         program = select_program(args.source, args.program)
         output = output_directory(args.output)
         print(f"Source: {program.label}\nOutput: {output}", flush=True)
-        binary = build(program, output, not args.no_pch, args.reuse_engine)
+        binary = build(program, output, not args.no_pch, args.reuse_engine, automation=plan is not None)
         if args.build_only:
             return 0
+        if plan is not None:
+            return launch_with_plan(binary, output, forwarded, args.timeout, plan)
         return launch(binary, output, forwarded, args.timeout)
+    except KeyboardInterrupt:
+        return 130
     except BuildError as error:
         print(error, file=sys.stderr)
         return 1

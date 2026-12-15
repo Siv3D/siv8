@@ -41,6 +41,7 @@
 # include <Siv3D/EngineShader/IEngineShader.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/ScreenCapture/IScreenCapture.hpp>
+# include <Siv3D/AppAutomation/IAppAutomation.hpp>
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Emoji/IEmoji.hpp>
 # include <Siv3D/Icon/IIcon.hpp>

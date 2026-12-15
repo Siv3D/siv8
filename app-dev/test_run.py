@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Integration checks for run.py. Requires a macOS desktop and the Metal toolchain."""
+"""Regression checks for run.py. Integration cases need a macOS desktop and the Metal toolchain."""
 
+import json
 from pathlib import Path
 import platform
 import struct
@@ -8,12 +9,71 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+
+import run
 
 
 RUNNER = Path(__file__).resolve().with_name("run.py")
 ASSETS = RUNNER.parents[1] / "macOS" / "App"
 APP = "Siv3D-Sample.app"
 FIRST = "```cpp\n#include <Siv3D.hpp>\nvoid Main() { missing_symbol(); }\n```\n"
+
+
+class FramePlanTests(unittest.TestCase):
+    def test_normalization_and_limits(self):
+        self.assertIsNone(run.frame_plan(None, None, None))
+        self.assertEqual(run.frame_plan("1", None, None), {"version": 1, "frames": 1, "capture": []})
+        self.assertEqual(run.frame_plan(None, "60", "76,60,0,60"),
+                         {"version": 1, "frames": 77, "fixedFPS": 60, "capture": [0, 60, 76]})
+        self.assertEqual(run.frame_plan("8", None, "0,1")["frames"], 8)
+        self.assertEqual(run.frame_plan(None, "2147483647", "2147483646")["frames"], 2147483647)
+
+    def test_old_engine_cache(self):
+        with tempfile.TemporaryDirectory() as folder:
+            products = Path(folder)
+            ready = products / "engine.ready"
+            ready.touch()  # Pre-automation runner marker
+            library = products / "libSiv3D.a"
+            library.touch()
+            with self.assertRaisesRegex(run.BuildError, "without --reuse-engine"):
+                run.check_engine_cache(ready, products, [library])
+            ready.write_bytes(run.ENGINE_CACHE_VERSION)
+            run.check_engine_cache(ready, products, [library])
+
+    def test_cleanup_and_exit_priority_without_result(self):
+        plan = run.frame_plan(None, None, "0")
+        for status in (0, 23, 124, 130):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as folder:
+                output = Path(folder)
+                with mock.patch.object(run, "launch", return_value=status), mock.patch("sys.stderr"):
+                    self.assertEqual(run.launch_with_plan(None, output, [], None, plan), status or 1)
+                self.assertFalse((output / "siv8-capture/plan.json").exists())
+
+    def test_verify_requires_matching_result_and_png(self):
+        plan = run.frame_plan(None, None, "1000000")
+        entry = {"frame": 1000000, "appTime": 1.0, "sceneTime": 0, "width": 480, "height": 320,
+                 "file": "frame-1000000.png"}
+        result = {"version": 1, "completedFrames": 1000001, "captures": [entry]}
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            record = directory / "result.json"
+            record.write_text(json.dumps(result))
+            with self.assertRaises(FileNotFoundError):
+                run.verify_result(directory, plan)
+            png = directory / entry["file"]
+            image = (ASSETS / "example/windmill.png").read_bytes()
+            png.write_bytes(image[:-12])
+            with self.assertRaisesRegex(ValueError, "Incomplete PNG"):
+                run.verify_result(directory, plan)
+            png.write_bytes(image)
+            run.verify_result(directory, plan)
+            for change in ({"version": True}, {"completedFrames": 1}, {"captures": []},
+                           {"captures": [dict(entry, frame=0)]}, {"captures": [dict(entry, width=1)]},
+                           {"captures": [dict(entry, appTime=None)]}):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    record.write_text(json.dumps(result | change))
+                    run.verify_result(directory, plan)
 
 
 @unittest.skipUnless(sys.platform == "darwin" and platform.machine() == "arm64", "Apple Silicon")
@@ -52,6 +112,18 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("not empty", self.invoke(doc, "--program", "1", expected=2))
         self.assertEqual(log.read_bytes(), b"keep")
 
+    def test_invalid_frame_options_before_build(self):
+        (self.root / "Main.cpp").write_text("void Main() {}")
+        for args in (("--frames", "0"), ("--frames", "2147483648"), ("--fixed-fps", "60"),
+                     ("--frames", "1", "--fixed-fps", "0"), ("--frames", "1", "--fixed-fps", "1.5"),
+                     ("--frames", "1", "--fixed-fps", "2147483648"), ("--capture", ""),
+                     ("--capture", "0,,2"), ("--capture", "-1"), ("--capture", "2147483647"),
+                     ("--frames", "2", "--capture", "2"), ("--build-only", "--capture", "0"),
+                     ("--build-only", "--frames", "1")):
+            with self.subTest(args=args):
+                self.invoke("Main.cpp", *args, expected=2)
+                self.assertFalse(self.output.exists())
+
     def test_original_diagnostics_before_engine_build(self):
         (self.root / "作例.md").write_text(FIRST)
         summary = self.invoke("作例.md", "--build-only", expected=1)
@@ -77,10 +149,145 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue((self.output / APP / "Contents/MacOS/Siv3D-Sample").is_file())
         self.assertFalse((self.output / "run.log").exists())
         self.output = self.root / "repeat"
-        summary = self.invoke("Main.cpp", "--reuse-engine", "--timeout", "1", expected=124)
+        summary = self.invoke("Main.cpp", "--reuse-engine", "--frames", "2147483647",
+                              "--timeout", "1", expected=124)
         self.assertIn("Timed out", summary)
         self.assertTrue((self.output / "run.log").is_file())
+        self.assertFalse((self.output / "siv8-capture/plan.json").exists())
         self.assertNotIn("xcodebuild", (self.output / "build.log").read_text())
+
+    def test_frame_limit_and_early_return(self):
+        (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
+# undef NDEBUG
+# include <cassert>
+
+void Main()
+{
+    assert(not Scene::GetFixedDeltaTime());
+    int count = 0;
+    while (System::Update())
+    {
+        if (System::GetCommandLineArgs().contains(U"early")) { return; }
+        ++count;
+    }
+    assert(count == 1);
+    assert(not System::Update());
+    assert(Scene::FrameCount() == 1);
+}
+""")
+        self.invoke("Main.cpp", "--frames", "1", "--timeout", "15")
+        directory = self.output / "siv8-capture"
+        self.assertEqual(list(directory.iterdir()), [directory / "result.json"])
+        self.assertEqual(json.loads((directory / "result.json").read_bytes()),
+                         {"version": 1, "completedFrames": 1, "captures": []})
+
+        self.output = self.root / "early"
+        summary = self.invoke("Main.cpp", "--reuse-engine", "--capture", "0", "--timeout", "15",
+                              "--", "early", expected=1)
+        self.assertIn("result.json", summary)
+        self.assertEqual(list((self.output / "siv8-capture").iterdir()), [])
+
+    def test_conflict_and_save_failure_preserve_completed_images(self):
+        (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
+
+void Main()
+{
+    const bool conflict = System::GetCommandLineArgs().contains(U"conflict");
+    if (not conflict) { FileSystem::CreateDirectories(U"siv8-capture/frame-000001.png/"); }
+    while (System::Update())
+    {
+        Scene::Rect().draw(Palette::Green);
+        if (conflict) { Scene::SetFixedDeltaTime(30_Hz); }
+    }
+}
+""")
+        for case, reason in [("conflict", "60 Hz"), ("save", "frame-000001.png")]:
+            with self.subTest(case=case):
+                self.output = self.root / case
+                self.invoke("Main.cpp", "--fixed-fps", "60", "--capture", "0,1", "--timeout", "15",
+                            "--", case, expected=1)
+                directory = self.output / "siv8-capture"
+                self.assertTrue((directory / "frame-000000.png").is_file())
+                self.assertFalse((directory / "frame-000001.png").is_file())
+                self.assertFalse((directory / "result.json").exists())
+                self.assertIn(reason, (self.output / "run.log").read_text())
+
+    def test_capture_colors_clocks_and_relaunch(self):
+        source = """# include <Siv3D.hpp>
+# undef NDEBUG
+# include <cassert>
+
+void Main()
+{
+    const auto& args = System::GetCommandLineArgs();
+    if (args.contains(U"relaunch"))
+    {
+        assert(not Scene::GetFixedDeltaTime());
+        for (int i = 0; i < 5; ++i) { assert(System::Update()); }
+        return;
+    }
+    assert(args.size() == 5);
+    assert((args[1] == U"--capture") && (args[2] == U"app") && (args[3] == U"--frames") && (args[4] == U"9"));
+    assert(Scene::FrameCount() == 0);
+    assert(Scene::GetFixedDeltaTime() == Duration{ 1.0 / 60 });
+    Scene::SetFixedDeltaTime(1.0 / 60);
+    Scene::SetTimeScale(0.5);
+    const auto output = FileSystem::CurrentDirectory();
+    const auto directory = output + U"siv8-capture/";
+    assert(not FileSystem::Exists(directory + U"plan.json"));
+    assert(FileSystem::ChangeCurrentDirectory(U"example/"));
+
+    constexpr Size small{ 80, 60 }, large{ 128, 72 };
+    constexpr Color colors[]{ Palette::Red, Palette::Lime, Palette::Blue, Palette::Magenta };
+    Scene::Configure(SceneConfig::Fixed(small));
+    Scene::Rect().draw(Palette::Black); // Preparation, outside frame 0
+    int i = 0;
+    while (System::Update())
+    {
+        assert((i < 4) && (Scene::FrameCount() == (i + 1)));
+        assert(Scene::AppTime() == (i / 60.0));
+        assert(ScreenCapture::HasNewFrame() == (i == 2));
+        if (i == 1)
+        {
+            assert(not ScreenCapture::GetFrame());
+            ScreenCapture::RequestCurrentFrame();
+            Scene::SetPaused(true);
+        }
+        if (i == 2)
+        {
+            assert((ScreenCapture::GetFrame() == Image{ small, colors[1] }));
+            Scene::Configure(SceneConfig::Fixed(large));
+            Scene::SetMSAASampleCount(MSAASampleCount::NoMSAA);
+        }
+        Scene::Rect().draw(colors[i]);
+        ++i;
+    }
+    assert((i == 4) && (Scene::FrameCount() == 4));
+    assert(FileSystem::ChangeCurrentDirectory(output));
+    assert(not ScreenCapture::HasNewFrame());
+    assert((ScreenCapture::GetFrame() == Image{ small, colors[1] }));
+    assert((Image{ directory + U"frame-000000.png" } == Image{ small, colors[0] }));
+    assert((Image{ directory + U"frame-000001.png" } == Image{ small, colors[1] }));
+    assert((Image{ directory + U"frame-000003.png" } == Image{ large, colors[3] }));
+}
+"""
+        (self.root / "Main.cpp").write_text(source)
+        self.invoke("Main.cpp", "--fixed-fps", "60", "--capture", "3,1,0,1", "--timeout", "15",
+                    "--", "--capture", "app", "--frames", "9")
+        self.assertEqual((self.root / "Main.cpp").read_text(), source)
+        directory = self.output / "siv8-capture"
+        self.assertEqual({p.name for p in directory.iterdir()},
+                         {"result.json", "frame-000000.png", "frame-000001.png", "frame-000003.png"})
+        result = json.loads((directory / "result.json").read_bytes())
+        self.assertEqual(result["completedFrames"], 4)
+        self.assertEqual([c["frame"] for c in result["captures"]], [0, 1, 3])
+        for capture in result["captures"]:
+            self.assertAlmostEqual(capture["appTime"], capture["frame"] / 60)
+            self.assertAlmostEqual(capture["sceneTime"], 1 / 120 if capture["frame"] else 0)
+
+        binary = self.output / APP / "Contents/MacOS/Siv3D-Sample"
+        again = subprocess.run([binary, "relaunch"], cwd=self.output, capture_output=True, timeout=15)
+        self.assertEqual(again.returncode, 0, again.stderr.decode("utf-8", "replace"))
 
     def test_run_selected_markdown_program(self):
         (self.root / "local.hpp").write_text("constexpr int Width = 320;\n")
@@ -121,6 +328,14 @@ void Main()
         contents = self.output / APP / "Contents"
         self.assertTrue((contents / "Resources/default.metallib").is_file())
         self.assertTrue((contents / "Frameworks/dll/libpdfium.dylib").is_file())
+        self.assertFalse((self.output / "siv8-capture").exists())
+        self.assertNotIn("AppAutomation.o", (self.output / "build.log").read_text())
+
+        self.output = self.root / "explicit exit"
+        self.invoke(source.name, "--program", "2", "--reuse-engine", "--capture", "0",
+                    "--timeout", "15", "--", "青い 星", expected=23)
+        run.verify_result(self.output / "siv8-capture", run.frame_plan(None, None, "0"))
+        self.assertIn("frame received", (self.output / "run.log").read_text())
 
 
 if __name__ == "__main__":

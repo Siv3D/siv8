@@ -244,6 +244,7 @@
 		F902E1132EA8B391002C6B92 /* CGUI.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E10C2EA8B391002C6B92 /* CGUI.cpp */; };
 		F902E1162EA8B39D002C6B92 /* SivSimpleGUI.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E1142EA8B39D002C6B92 /* SivSimpleGUI.cpp */; };
 		F90702F52B9DAEB900383E4D /* Siv3DTest.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B42B9DAEB900383E4D /* Siv3DTest.cpp */; };
+		82C01CE0A8F141D3A80924F5 /* Test_AppAutomation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		F90702F62B9DAEB900383E4D /* Test_Array.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B62B9DAEB900383E4D /* Test_Array.cpp */; };
 		F90702F72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp */; };
 		F90702F82B9DAEB900383E4D /* Test_Byte.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B82B9DAEB900383E4D /* Test_Byte.cpp */; };
@@ -3496,6 +3497,10 @@
 		F9FD0D212D215DE000A584CE /* SivTexturedRoundRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9FD0D1F2D215DE000A584CE /* SivTexturedRoundRect.cpp */; };
 		F9FD0D222D215DE000A584CE /* SivTexturedCircle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9FD0D1B2D215DE000A584CE /* SivTexturedCircle.cpp */; };
 		F9FD0D232D215DE000A584CE /* SivTexturedQuad.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9FD0D1D2D215DE000A584CE /* SivTexturedQuad.cpp */; };
+		9A203F7CC9CE4292904555FB /* IAppAutomation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C609351486C44974959F465C /* IAppAutomation.hpp */; };
+		7ADCD31D1CB94FD4B6D7A103 /* CAppAutomation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 30D8FD5801524F6391213538 /* CAppAutomation.hpp */; };
+		1B015F31B2E04F418EB779C3 /* CAppAutomation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2C6CB7AF2C7F4E23AD99C6C6 /* CAppAutomation.cpp */; };
+		614345FAC4114BFCA5677EA7 /* AppAutomationFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E928D7AE911447FA90D6C222 /* AppAutomationFactory.cpp */; };
 		F9FD0D292D21693100A584CE /* IAssetMonitor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9FD0D272D21693100A584CE /* IAssetMonitor.hpp */; };
 		F9FD0D2A2D21693100A584CE /* CAssetMonitor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9FD0D252D21693100A584CE /* CAssetMonitor.hpp */; };
 		F9FD0D2B2D21693100A584CE /* CAssetMonitor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9FD0D262D21693100A584CE /* CAssetMonitor.cpp */; };
@@ -4003,6 +4008,7 @@
 		F90702B42B9DAEB900383E4D /* Siv3DTest.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Siv3DTest.cpp; sourceTree = "<group>"; };
 		F90702B52B9DAEB900383E4D /* Siv3DTest.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Siv3DTest.hpp; sourceTree = "<group>"; };
 		99C2D7D3E47B462F830B2EC7 /* CodecIOTest.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = CodecIOTest.hpp; sourceTree = "<group>"; };
+		522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AppAutomation.cpp; sourceTree = "<group>"; };
 		F90702B62B9DAEB900383E4D /* Test_Array.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Array.cpp; sourceTree = "<group>"; };
 		F90702B72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BinaryFileWriter.cpp; sourceTree = "<group>"; };
 		F90702B82B9DAEB900383E4D /* Test_Byte.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Byte.cpp; sourceTree = "<group>"; };
@@ -7383,6 +7389,10 @@
 		F9FD0D1B2D215DE000A584CE /* SivTexturedCircle.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTexturedCircle.cpp; sourceTree = "<group>"; };
 		F9FD0D1D2D215DE000A584CE /* SivTexturedQuad.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTexturedQuad.cpp; sourceTree = "<group>"; };
 		F9FD0D1F2D215DE000A584CE /* SivTexturedRoundRect.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTexturedRoundRect.cpp; sourceTree = "<group>"; };
+		E928D7AE911447FA90D6C222 /* AppAutomationFactory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = AppAutomationFactory.cpp; sourceTree = "<group>"; };
+		30D8FD5801524F6391213538 /* CAppAutomation.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CAppAutomation.hpp; sourceTree = "<group>"; };
+		2C6CB7AF2C7F4E23AD99C6C6 /* CAppAutomation.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CAppAutomation.cpp; sourceTree = "<group>"; };
+		C609351486C44974959F465C /* IAppAutomation.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IAppAutomation.hpp; sourceTree = "<group>"; };
 		F9FD0D242D21693100A584CE /* AssetMonitorFactory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = AssetMonitorFactory.cpp; sourceTree = "<group>"; };
 		F9FD0D252D21693100A584CE /* CAssetMonitor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CAssetMonitor.hpp; sourceTree = "<group>"; };
 		F9FD0D262D21693100A584CE /* CAssetMonitor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CAssetMonitor.cpp; sourceTree = "<group>"; };
@@ -7897,6 +7907,7 @@
 				F90702B42B9DAEB900383E4D /* Siv3DTest.cpp */,
 				CB18F53A72B24D0B9103E401 /* Test_TestEnvironment.cpp */,
 				F9AB0001302000000000000B /* Test_AnimatedImage.cpp */,
+				522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */,
 				F90702B62B9DAEB900383E4D /* Test_Array.cpp */,
 				9D3A7DCD1591C2DF005A6D60 /* Test_ArrayModel.cpp */,
 				67F13F5FC510165774CCFD0F /* Test_ArrayException.cpp */,
@@ -9787,6 +9798,7 @@
 				F98111932EC8C60200C50DD1 /* Anchor */,
 				F9A3D22130A1000000C0DE01 /* AnimatedImageDecodeError */,
 				F9A3D22230A1000000C0DE01 /* AnimatedImageReadStatus */,
+				2080357F42C841E19EB8A4BA /* AppAutomation */,
 				F9E794712C19B720002615BA /* Array */,
 				F934BD7C2BF880860003EAD5 /* AssetHandleManager */,
 				F9FD0D282D21693100A584CE /* AssetMonitor */,
@@ -15664,6 +15676,17 @@
 			path = TexturedRoundRect;
 			sourceTree = "<group>";
 		};
+		2080357F42C841E19EB8A4BA /* AppAutomation */ = {
+			isa = PBXGroup;
+			children = (
+				E928D7AE911447FA90D6C222 /* AppAutomationFactory.cpp */,
+				30D8FD5801524F6391213538 /* CAppAutomation.hpp */,
+				2C6CB7AF2C7F4E23AD99C6C6 /* CAppAutomation.cpp */,
+				C609351486C44974959F465C /* IAppAutomation.hpp */,
+			);
+			path = AppAutomation;
+			sourceTree = "<group>";
+		};
 		F9FD0D282D21693100A584CE /* AssetMonitor */ = {
 			isa = PBXGroup;
 			children = (
@@ -17009,6 +17032,8 @@
 				F986003E2BCFBB53006A4C0F /* SkSerialProcs.h in Headers */,
 				F9070EEF2B9F1C8900383E4D /* platform.h in Headers */,
 				F98602F52BCFBB54006A4C0F /* SkBitmapProcState_opts.h in Headers */,
+				9A203F7CC9CE4292904555FB /* IAppAutomation.hpp in Headers */,
+				7ADCD31D1CB94FD4B6D7A103 /* CAppAutomation.hpp in Headers */,
 				F9FD0D292D21693100A584CE /* IAssetMonitor.hpp in Headers */,
 				F9FD0D2A2D21693100A584CE /* CAssetMonitor.hpp in Headers */,
 				F98603DE2BCFBB54006A4C0F /* SkSLSPIRVCodeGenerator.h in Headers */,
@@ -18424,6 +18449,7 @@
 				F907030D2B9DAEB900383E4D /* Test_Version.cpp in Sources */,
 				F9E5FCE12BC59E610081A4F7 /* Test_JSON.cpp in Sources */,
 				F9AB0001302000000000000A /* Test_AnimatedImage.cpp in Sources */,
+				82C01CE0A8F141D3A80924F5 /* Test_AppAutomation.cpp in Sources */,
 				F90702F62B9DAEB900383E4D /* Test_Array.cpp in Sources */,
 				480232B9203337518A6AEE90 /* Test_ArrayModel.cpp in Sources */,
 				E083A35B037003603D798AF8 /* Test_ArrayException.cpp in Sources */,
@@ -19110,6 +19136,8 @@
 				F99882062F58091000C8991D /* OSCPacketListener.cpp in Sources */,
 				F99882072F58091000C8991D /* SivOSCReceiver.cpp in Sources */,
 				F99882082F58091000C8991D /* SivOSCSender.cpp in Sources */,
+				1B015F31B2E04F418EB779C3 /* CAppAutomation.cpp in Sources */,
+				614345FAC4114BFCA5677EA7 /* AppAutomationFactory.cpp in Sources */,
 				F9FD0D2B2D21693100A584CE /* CAssetMonitor.cpp in Sources */,
 				F9FD0D2C2D21693100A584CE /* AssetMonitorFactory.cpp in Sources */,
 				F9797F012F6EB70D00518D26 /* CIcon.cpp in Sources */,

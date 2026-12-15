@@ -43,9 +43,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void update() override;
+		ScreenCaptureResult update() override;
 
-		void update(ISiv3DRenderer& renderer);
+		ScreenCaptureResult update(ISiv3DRenderer& renderer);
 
 		////////////////////////////////////////////////////////////////
 		//

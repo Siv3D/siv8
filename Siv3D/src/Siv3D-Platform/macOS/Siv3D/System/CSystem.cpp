@@ -35,6 +35,7 @@
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/ScreenCapture/IScreenCapture.hpp>
+# include <Siv3D/AppAutomation/IAppAutomation.hpp>
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Emoji/IEmoji.hpp>
 # include <Siv3D/Icon/IIcon.hpp>
@@ -95,6 +96,8 @@ namespace s3d
 		SIV3D_ENGINE(Renderer)->waitForFrame();
 		SIV3D_ENGINE(Renderer)->beginFrame();
 
+		SIV3D_ENGINE(AppAutomation)->init();
+
 		LOG_INFO("✅ Siv3D engine has initialized");
 	}
 	
@@ -123,11 +126,13 @@ namespace s3d
 			SIV3D_ENGINE(Renderer)->flush();
 			SIV3D_ENGINE(Profiler)->endFrame();
 			SIV3D_ENGINE(Renderer)->present();
-			SIV3D_ENGINE(ScreenCapture)->update();
+			const auto appCapture = SIV3D_ENGINE(ScreenCapture)->update();
 
 			SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::EngineEnd_End);
 
-			if (termination == TerminationAction::AfterFrame)
+			const bool exitAfterFrame = (termination == TerminationAction::AfterFrame);
+			const auto action = SIV3D_ENGINE(AppAutomation)->onFrameBoundary(appCapture, exitAfterFrame);
+			if (exitAfterFrame || (action == AutomationAction::Stop))
 			{
 				m_shouldTerminate = true;
 				return false;
