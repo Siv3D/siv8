@@ -9,12 +9,18 @@ description: >-
 
 # Building an app with siv8
 
-1. Identify the requested interaction, visual result, or file output. Start with
-   the relevant row in the [app guide](../../../app-dev/README.md). If the type
-   is known, go straight to its [public header](../../../Siv3D/include/Siv3D/).
-2. Check the active includes in [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp),
-   the exact overloads, units, lifetimes, and a current usage example.
-   Check the app guide's development caveats before relying on media support.
+1. Open the relevant [public header](../../../Siv3D/include/Siv3D/) directly
+   if its path is known. Otherwise locate the declaration before opening a file.
+   For example, from the repository root, search for a type or alias with
+   `rg -n -g '*.hpp' '^\s*(class|struct|using) DefaultRNG\b' Siv3D/include/Siv3D`.
+   Follow aliases to their definitions. If the name is uncertain, search for
+   a distinctive member or [start from the task](../../../app-dev/README.md#目的から選ぶ).
+2. Follow active includes from [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp).
+   Read the matching overload and nearby Doxygen for units, lifetimes and
+   failure behavior. Check a current example in the header or [manual programs](../../../Test/Manual/).
+   For construction, find the full type definition. For availability, check
+   platform guards and [development caveats](../../../app-dev/README.md#開発版で迷いやすい点).
+   Distinguish a missing search result from a documented limitation.
    When porting from v0.6, verify the behavior even if the old name still compiles.
    For benchmarks, timeouts, pause handling, or ports of `Stopwatch` and `Timer`,
    [choose the clock](../../../app-dev/guides/time.md#時計の選び方) first.

@@ -10,9 +10,12 @@ description: >-
 
 ## Find the relevant layer
 
-1. Start with a realistic caller and the active includes in [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp).
-   Read the type's public contract and nearby callers. Confirm the implementation and tests
-   before promising a feature. A declaration or a v0.6 example alone can be misleading.
+1. Start with a realistic caller. If the path is uncertain, search the
+   [public headers](../../../Siv3D/include/Siv3D/) recursively for the declaration,
+   alias or a distinctive member before opening a file. Follow aliases and active
+   includes from [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp) to the definition.
+   Check the relevant overload and its contract against callers, implementation
+   and tests on the target platform. Flag discrepancies before changing behavior.
 2. Follow the [repository rules](../../../AGENTS.md) and open only the relevant
    [subject guide](../../../docs/README.md). Check [unfinished work](../../../TODO.md)
    for pending decisions when planning. A proposal describes a possible design.

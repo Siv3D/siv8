@@ -114,7 +114,8 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp)・[PNG の圧縮設定](../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |
 | 立体を組み立てて OBJ を出力する | [Mesh3D のモデリング](guides/mesh3d.md)・[組み立てと出力](guides/mesh3d-assembly.md) | [組み立て例](../Test/Manual/Mesh3DAssemblyExamples.md)・[出力した OBJ の確認](../docs/mesh3d/preview.md) |
 
-ファイルを扱うツールなら、行ごとの処理は [TextFileReader::readLines()](../Siv3D/include/Siv3D/TextFileReader.hpp)、
+テキストを 1 行ずつ処理するには [TextFileReader::readLine(line)](../Siv3D/include/Siv3D/TextFileReader.hpp) に同じ `String` を繰り返し渡します。
+残りの全行を配列で取得するには `readLines()` を使います。
 設定の読み込みは [JSON::Load()](../Siv3D/include/Siv3D/JSON.hpp) と [読み込み失敗時の扱い](../docs/json/README.md#reading-application-data) から確認できます。
 
 ## 作例を試す
