@@ -1,7 +1,7 @@
 # 外部からの撮影と自動終了
 
 [実行ツールの使い方](../../app-dev/README.md#指定したコマを撮影して終了する)と、[アプリ内で条件を判定する撮影](../../app-dev/guides/time.md#描画速度に左右されずに収録する)は同じフレーム境界を使う。
-実行ツールは macOS（Apple Silicon、Metal）と Windows x64（D3D11）で固定刻み、自動終了、単発・連番 PNG に対応する。MP4 の出力は macOS に限る。
+実行ツールは macOS（Apple Silicon、Metal）と Windows x64（D3D11）で固定刻み、自動終了、単発・連番 PNG、無音の H.264 MP4 に対応する。
 
 ## 起動指定の受け渡し
 
@@ -71,18 +71,29 @@
 
 - `start` は最初に収録するアプリ側の番号。準備区間も実行する。動画のコマ `j` はアプリの `start + j` 番に対応し、表示時刻は `j / fixedFPS` 秒、長さは各 1 刻み。シーンのポーズ・倍率や収録の実時間に依存しない。
 - 区間内は最初の画像の寸法を保つ。単発の撮影と収録が重なるときは同じ読み出し結果を使う。`png` の連番は単発と同じ絶対番号で保存し、重複する PNG も連番の設定で 1 回だけ書く。MP4 と同時に撮影した静止画には、単発撮影と同じ [PNG の圧縮設定](../image/README.md#png-の圧縮設定)を使う。
-- `mp4` の指定時だけ [macOS の動画出力](../../app-dev/record_macos.mm)をリンクする。エンコーダの空きを待ち、コマを飛ばさない。小さい動画でも色変換が変わらないよう、sRGB の伝達特性と BT.709 の原色・変換行列を伝える。
-  一時ファイルを閉じてから H.264 の各圧縮サンプルの寸法、時刻、長さと総数を照合する。収録区間の後にも撮影があれば、その完了まで最終名への変更を待つ。
 
 `result.json` の `record` には指定区間、形式、fps、寸法と、収録区間の実測値 `timing` を記録する。
 `elapsedSeconds` は収録開始直前の境界から最終コマの出力・検証までで、描画やフレーム待ちを含む。
 `readbackSeconds` はツール側の読み出しと描画完了待ちの合計で、GPU 単体の実行時間は分離できない。
 アプリ側の取得を共有したコマは `sharedFrames` に数える。`pngSeconds` は区間中の PNG 保存、`videoSeconds` は動画出力の準備・待機・転送、`finalizeSeconds` は動画の確定と照合に要した時間。エンコードは並行して進むため、各値から純粋な圧縮時間は求められない。
 
+### MP4 の出力と照合
+
+`mp4` の指定時だけ [macOS の AVFoundation](../../app-dev/record_macos.mm) または [Windows の Media Foundation](../../app-dev/record_windows.cpp) を使うライターをリンクする。
+入力画像は次のコマで再利用するため、ライターは RGBA のポインタを保持せず、別のバッファに変換結果を書き込む。エンコーダーが追いつかないときは空きを待ち、コマを飛ばさない。
+収録区間の終端で一時ファイルを閉じ、H.264 の圧縮サンプルの寸法、表示時刻、長さと総数を照合する。
+
+- 小さい動画でも色変換が変わらないよう、BT.709 の原色・行列と sRGB の伝達特性を指定する。Windows では限定レンジの NV12 をソフトウェアで圧縮する。H.264 の SPS に色指定がない場合もあるため、MP4 の `nclx`（1/13/1、`full_range=0`）と復号した画素で色を確認する。
+- Windows では [アプリの COM MTA](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Siv3DMain.cpp) を使い、[CMediaTranscoder](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/MediaTranscoder/CMediaTranscoder.cpp) とは独立にライターの `MFStartup` と `MFShutdown` を対応させる。
+- Media Foundation に渡す各境界 `j / fps` 秒を 100 ns 単位で切り上げ、隣り合う境界の差をコマの長さとする。四捨五入では 60 fps・17 コマでサンプル長の和が 17,000/60,000 秒でも、MP4 ヘッダの総尺が 16,999/60,000 秒になり得る。
+  読み戻し時は 100 ns 単位の丸めを許容するため、[回帰テスト](../../app-dev/test_run.py)ではサンプル長の和とヘッダの総尺をファイル内の時間単位で検査する。
+
 ## 失敗時の扱いと検証
 
 [PNGEncoder](../../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) と [JSON](../../Siv3D/include/Siv3D/JSON.hpp) で一時ファイルを書き、クローズに成功したら最終名に変更する。
-`result.json` の確定を完了の目印にする。途中終了時は保存済みの PNG が残る場合がある。出力ファイルの存在やアプリの終了コード 0 だけでは成功と判断できない。
+収録区間の後に指定された静止画も含め、全撮影が成功してから `recording.tmp.mp4` を `recording.mp4` に変更する。既存ファイルは上書きしない。
+途中終了時は保存済みの PNG が残る場合がある。最後の `result.json` 保存だけが失敗した場合は確定済みの MP4 も残る。
+完了の目印は `result.json` の確定。出力ファイルの存在やアプリの終了コード 0 だけでは成功と判断できない。
 起動側は版、完了数、撮影一覧、時刻、収録区間、出力の名前と寸法、PNG の先頭と終端、MP4 の先頭を照合する。画素の検証にはデコードを伴うテストを使う。
 
 エンジン側は [AppAutomation](../../Test/Test_AppAutomation.cpp)、[ScreenCapture](../../Test/Test_ScreenCapture.cpp)、[MetalScreenCapture](../../Test/Test_MetalScreenCapture.cpp) を参照。

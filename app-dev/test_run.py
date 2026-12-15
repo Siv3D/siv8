@@ -21,6 +21,7 @@ WINDOWS = sys.platform == "win32"
 ASSETS = RUNNER.parents[1] / ("WindowsDesktop" if WINDOWS else "macOS") / "App"
 APP = Path("Siv3D-Sample.exe" if WINDOWS else "Siv3D-Sample.app")
 BINARY = APP if WINDOWS else APP / "Contents/MacOS/Siv3D-Sample"
+VIDEO_WRITER = "record_windows.cpp" if WINDOWS else "record_macos.mm"
 FIRST = "```cpp\n#include <Siv3D.hpp>\nvoid Main() { missing_symbol(); }\n```\n"
 ASSERTIONS = """# include <Siv3D.hpp>
 # undef NDEBUG
@@ -311,6 +312,7 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue((self.output / BINARY).is_file())
         first = (self.output / "build.log").read_text(encoding="utf-8")
         self.assertIn("[Engine]", first)
+        self.assertNotIn(VIDEO_WRITER, first)
         self.assertNotIn("/YuSiv3D.hpp", first)
         self.assertFalse((self.output / "run.log").exists())
         self.output = self.root / "repeat"
@@ -409,7 +411,7 @@ void Main()
 """)
         self.invoke("Main.cpp", "--record", "0.05s", "--format", "png", "--start-frame", "2",
                     "--capture", "0,3,6,3", "--frames", "8", "--timeout", "15")
-        self.assertNotIn("record_macos.mm", (self.output / "build.log").read_text(encoding="utf-8"))
+        self.assertNotIn(VIDEO_WRITER, (self.output / "build.log").read_text(encoding="utf-8"))
         directory = self.output / "siv8-capture"
         self.assertEqual({p.name for p in directory.iterdir()},
                          {"result.json", *(f"frame-{i:06d}.png" for i in (0, 2, 3, 4, 6))})
@@ -417,17 +419,69 @@ void Main()
         self.assertEqual([c["frame"] for c in result["captures"]], [0, 3, 6])
         self.assertEqual(result["record"]["timing"]["sharedFrames"], 1)
 
-    @unittest.skipUnless(WINDOWS, "Windows recording formats")
-    def test_unsupported_mp4_before_build(self):
-        (self.root / "Main.cpp").write_text("void Main() {}")
-        for options in ((), ("--format", "mp4")):
-            with self.subTest(options=options):
-                summary = self.invoke("Main.cpp", "--record", "1f", *options, expected=2)
-                self.assertIn("mp4", summary.lower())
-                self.assertIn("--format png", summary)
-                self.assertFalse(self.output.exists())
+    def assert_mp4(self, directory, count, fps):
+        # Inspect the short, single-track files produced here. AVFoundation uses a 64-bit mdat size.
+        def boxes(data):
+            result = {}
+            while data:
+                size, name = struct.unpack_from(">I4s", data)
+                header = 8
+                if size == 1:
+                    size, = struct.unpack_from(">Q", data, 8)
+                    header = 16
+                self.assertTrue(header <= size <= len(data), name)
+                if name == b"trak":
+                    self.assertNotIn(name, result)
+                result[name] = data[header:size]
+                data = data[size:]
+            return result
 
-    @unittest.skipIf(WINDOWS, "AVFoundation")
+        def timescale_and_duration(header):
+            return struct.unpack_from(">IQ", header, 20) if header[0] else struct.unpack_from(">II", header, 12)
+
+        file = boxes((directory / "recording.mp4").read_bytes())
+        self.assertIn(b"mdat", file)
+        movie = boxes(file[b"moov"])
+        track = boxes(movie[b"trak"])
+        media = boxes(track[b"mdia"])
+        self.assertEqual(media[b"hdlr"][8:12], b"vide")
+        samples = boxes(boxes(media[b"minf"])[b"stbl"])
+        description = samples[b"stsd"]
+        self.assertEqual(description[12:16], b"avc1")
+        # Explicit primaries, transfer, and matrix prevent SD and HD decoders interpreting RGB differently.
+        color = struct.pack(">HHH", 1, 13, 1)
+        if WINDOWS or b"colrnclx" in description:
+            self.assertIn(b"colrnclx" + color + b"\0", description)
+        else:
+            self.assertIn(b"colrnclc" + color, description)
+
+        # At 60 fps, 17 correct sample durations can still yield a movie header one tick too short.
+        movie_scale, movie_ticks = timescale_and_duration(movie[b"mvhd"])
+        media_scale, media_ticks = timescale_and_duration(media[b"mdhd"])
+        tkhd = track[b"tkhd"]
+        track_ticks, = struct.unpack_from(">Q", tkhd, 28) if tkhd[0] else struct.unpack_from(">I", tkhd, 20)
+        self.assertGreater(movie_scale, 0)
+        self.assertGreater(media_scale, 0)
+        self.assertEqual(movie_ticks * fps, count * movie_scale)
+        self.assertEqual(track_ticks, movie_ticks)
+        self.assertEqual(media_ticks * fps, count * media_scale)
+        self.assertEqual(struct.unpack_from(">I", samples[b"stsz"], 8)[0], count)
+
+        # No reordering or delayed start. Every sample j must start at j / fps.
+        if b"edts" in track:
+            edits = boxes(track[b"edts"])[b"elst"]
+            self.assertEqual(struct.unpack_from(">IQqi" if edits[0] else ">IIii", edits, 4),
+                             (1, movie_ticks, 0, 1 << 16))
+        for _, offset in struct.iter_unpack(">II", samples.get(b"ctts", b"")[8:]):
+            self.assertEqual(offset, 0)
+        stts = samples[b"stts"]
+        runs = list(struct.iter_unpack(">II", stts[8:]))
+        self.assertEqual(len(runs), struct.unpack_from(">I", stts, 4)[0])
+        self.assertEqual(sum(n for n, _ in runs), count)
+        self.assertEqual(sum(n * delta for n, delta in runs), media_ticks)
+        for _, delta in runs:
+            self.assertEqual(delta * fps, media_scale)
+
     def test_mp4_one_frame_and_interrupted_recording(self):
         (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
 
@@ -447,10 +501,7 @@ void Main()
 """)
         # One sample needs its own duration. The pixel buffer's row stride can exceed 322 * 4.
         self.invoke("Main.cpp", "--record", "1f", "--fixed-fps", "29", "--timeout", "30")
-        directory = self.output / "siv8-capture"
-        movie = (directory / "recording.mp4").read_bytes()
-        # Explicit primaries, transfer, and matrix prevent SD and HD decoders interpreting RGB differently.
-        self.assertRegex(movie, b"colrncl[xc]" + struct.pack(">HHH", 1, 13, 1))
+        self.assert_mp4(self.output / "siv8-capture", 1, 29)
         for case in ("resize", "early"):
             with self.subTest(case=case):
                 self.output = self.root / case
@@ -459,7 +510,6 @@ void Main()
                 directory = self.output / "siv8-capture"
                 self.assertEqual({p.name for p in directory.iterdir()}, {"frame-000000.png"})
 
-    @unittest.skipIf(WINDOWS, "AVFoundation")
     def test_mp4_final_exit_and_timeout(self):
         (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
 
@@ -481,15 +531,61 @@ void Main()
         run.verify_result(directory, run.frame_plan(None, "30", "2", record="4f", start_frame="1"))
         self.assertEqual({p.name for p in directory.iterdir()},
                          {"result.json", "recording.mp4", "frame-000002.png"})
-        movie = (directory / "recording.mp4").read_bytes()
-        self.assertIn(b"moov", movie)
-        self.assertIn(b"mdat", movie)
+        self.assert_mp4(directory, 4, 30)
 
         self.output = self.root / "timeout"
         self.invoke("Main.cpp", *options, "--reuse-engine", "--timeout", "2", "--", "delay", expected=124)
         directory = self.output / "siv8-capture"
         for name in ("result.json", "plan.json", "recording.mp4", "recording.tmp.mp4"):
             self.assertFalse((directory / name).exists())
+
+    def test_mp4_timing_and_publication(self):
+        (self.root / "Main.cpp").write_text(ASSERTIONS + """
+void Main()
+{
+    Scene::Configure(SceneConfig::Fixed({ 320, 240 }));
+    while (System::Update())
+    {
+        const int i = (Scene::FrameCount() - 1);
+        if (i == 77)
+        {
+            assert(FileSystem::IsFile(U"siv8-capture/recording.tmp.mp4"));
+            assert(not FileSystem::Exists(U"siv8-capture/recording.mp4"));
+        }
+        Scene::Rect().draw((i % 2) ? Palette::Red : Palette::Blue);
+    }
+}
+""")
+        self.invoke("Main.cpp", "--record", "17f", "--format", "mp4", "--fixed-fps", "60",
+                    "--start-frame", "60", "--capture", "60,76", "--timeout", "30")
+        self.assertIn(VIDEO_WRITER, (self.output / "build.log").read_text(encoding="utf-8"))
+        directory = self.output / "siv8-capture"
+        self.assert_mp4(directory, 17, 60)
+        result = json.loads((directory / "result.json").read_bytes())
+        self.assertEqual(result["completedFrames"], 77)
+        self.assertEqual(result["record"]["timing"]["sharedFrames"], 0)
+
+        # Relaunch the same binary with one destination occupied before the app starts.
+        plan = run.frame_plan(None, "60", "60,76,77", record="17f", start_frame="60")
+        launch = run.launch
+        first, last, later = ("frame-000060.png", "frame-000076.png", "frame-000077.png")
+        for name, saved in [(later, {first, last}), ("result.json.tmp", {first, last, later, "recording.mp4"}),
+                            ("recording.mp4", {first}), ("recording.tmp.mp4", {first})]:
+            with self.subTest(existing=name):
+                directory.rename(self.root / ("before-" + name))
+
+                def launch_with_existing(*args):
+                    (directory / name).write_bytes(b"keep")
+                    status = launch(*args)
+                    self.assertEqual(status, 0)
+                    return status
+
+                with mock.patch.object(run, "launch", launch_with_existing), mock.patch("sys.stderr"), mock.patch("sys.stdout"):
+                    self.assertEqual(run.launch_with_plan(self.output / BINARY, self.output, [], 30, plan), 1)
+                self.assertEqual((directory / name).read_bytes(), b"keep")
+                self.assertEqual({p.name for p in directory.iterdir()}, saved | {name})
+                if "recording.mp4" in saved:
+                    self.assert_mp4(directory, 17, 60)
 
     def test_capture_colors_clocks_and_relaunch(self):
         source = ASSERTIONS + """

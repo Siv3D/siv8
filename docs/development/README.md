@@ -354,6 +354,8 @@ after engine, dependency or toolchain changes.
   or private headers. The runner retains the matching `/Yc` object with its own
   MSVC PCH for linking. It compiles [Resource.rc](../../WindowsDesktop/App/Resource.rc)
   for each app and embeds the [UTF-8 manifest](../../WindowsDesktop/codepage.manifest).
+  The runner compiles and links the [Media Foundation writer](../../app-dev/record_windows.cpp)
+  only for MP4 recording. The Windows SDK libraries come from `Libraries.hpp`.
   Keep both `engine/` (including D3D11 shaders) and `example/` beside the executable.
 - **Apple Silicon** uses Xcode and Metal outside the sandbox. The runner shares
   the checker's Clang PCH. Xcode builds the `Siv3D` scheme into the cache.

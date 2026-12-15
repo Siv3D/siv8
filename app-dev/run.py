@@ -340,6 +340,12 @@ def build_windows(program, work, log, cache, use_pch, reuse_engine, plan):
         objects = compile_windows(program, work, log, cache, flags, key, use_pch)
         if plan is not None:
             objects.append(compile_automation(work, log, flags))
+        if plan and plan.get("record", {}).get("format") == "mp4":
+            source = Path(__file__).resolve().with_name("record_windows.cpp")
+            obj = work / "record_windows.obj"
+            build_step(log, "MP4 writer", [
+                *flags, "/O2", f"/I{check.ROOT / 'Siv3D/src'}", "/c", source, f"/Fo{obj}"])
+            objects.append(obj)
         build_step(log, "Resources", ["rc.exe", "/nologo", "/d", "UNICODE", "/d", "_UNICODE",
                                       "/i", check.INCLUDE, "/fo", resources, "Resource.rc"], cwd=app)
         print(f"Engine: {cache} ({'reuse' if reuse_engine else 'incremental build'})", flush=True)
@@ -616,7 +622,7 @@ def main():
     parser.add_argument("--record", metavar="DURATION",
                         help="record seconds (e.g. 1.5s, rounded up to whole frames) or frames (e.g. 90f)")
     parser.add_argument("--format", choices=("mp4", "png"), dest="record_format",
-                        help="save --record as recording.mp4 (default, macOS only) or a sequence of PNGs")
+                        help="save --record as recording.mp4 (default) or a sequence of PNGs")
     parser.add_argument("--start-frame", metavar="S",
                         help="start --record at zero-based frame S, running all preceding frames (default: 0)")
     parser.add_argument("--fixed-fps", metavar="F",
@@ -639,8 +645,6 @@ def main():
                           record_format=args.record_format, start_frame=args.start_frame)
         if args.build_only and (args.timeout is not None or forwarded or plan is not None):
             parser.error("App arguments, --timeout and frame options require a launch.")
-        if HOST == "windows" and plan and plan.get("record", {}).get("format") == "mp4":
-            parser.error("MP4 recording is unavailable on Windows. Use --record with --format png.")
         program = select_program(args.source, args.program)
         output = output_directory(args.output)
         print(f"Source: {program.label}\nOutput: {output}", flush=True)

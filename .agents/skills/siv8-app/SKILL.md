@@ -36,7 +36,7 @@ description: >-
    For visual checks, [capture selected frames](../../../app-dev/README.md#指定したコマを撮影して終了する)
    with `--fixed-fps 60 --capture 0,60` or use `--frames N` to stop after N frames.
    For [offline recording](../../../app-dev/README.md#動画または連番-png-を収録する), use
-   `--record 15s --format png` for a sequence or `--record 15s` for silent MP4 on macOS.
+   `--record 15s` for silent MP4 or `--record 15s --format png` for a PNG sequence.
    Inspect the requested media and `siv8-capture/result.json` before reporting success.
    Keep platform test entry points intact.
 5. Report what was compiled, run, and seen. For interactive work check at least

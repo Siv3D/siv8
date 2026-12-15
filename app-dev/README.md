@@ -79,20 +79,21 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 ### 動画または連番 PNG を収録する
 
-デモを 15 秒間、60 fps で連番 PNG に収録するには `--record 15s --format png` を指定します。
-MP4 は macOS のみ対応します。Windows で形式を省略した場合も MP4 の指定になるため、ビルド前にエラーになります。
+`--record 15s` で 15 秒分のデモを 60 fps の無音 MP4（H.264）に収録できます。
+Windows x64、macOS ともに既定は `--format mp4` で、出力先は `siv8-capture/recording.mp4` です。
 アプリのソースには収録処理を書かず、通常どおり `while (System::Update())` で描画します。
 
 ```sh
-python3 app-dev/run.py path/to/Main.cpp --record 15s
-python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --record 1.5s --start-frame 60 --capture 60,76
-python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --record 17f --start-frame 60 --format png --capture 60,76
+python app-dev/run.py path/to/Main.cpp --record 15s
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60 --record 17f --start-frame 60 --capture 60,76
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60 --record 17f --start-frame 60 --capture 60,76 --format png
 ```
 
-- 最初の 2 例は macOS 用で、既定の出力は `siv8-capture/recording.mp4`（H.264、無音）です。2 番目の例は 0〜59 番を実行した後、60〜149 番の 90 コマを収録します。動画の先頭は再生時刻 0 秒です。60・76 番の PNG も保存します。
+- 2 番目の例は 0〜59 番を実行した後、60〜76 番の 17 コマを収録します。動画の先頭は再生時刻 0 秒です。60・76 番の PNG も保存します。
 - `--format png` では指定区間の全コマをアプリ側の番号で保存します。3 番目の例は `frame-000060.png` から `frame-000076.png` までです。`--capture` と重複する画像は 1 回だけ保存します。
-- 秒数は小数も指定でき、端数は 1 コマ単位で切り上げます。正確なコマ数には `900f` のように整数と `f` を使います。`--frames` を併用する場合は、準備と撮影・録画の全区間を含む総コマ数を指定します。
+- 秒数は `1.5s` のように小数も指定でき、端数は 1 コマ単位で切り上げます。正確なコマ数には `900f` のように整数と `f` を使います。`--frames` を併用する場合は、準備と撮影・録画の全区間を含む総コマ数を指定します。
 - 録画には収録開始時の [Scene::RenderResolution()](../Siv3D/include/Siv3D/Scene.hpp) を使います。区間内で解像度を変えると停止します。MP4 では幅と高さを偶数にしてください。アルファを残すには PNG を使います。
+- Windows の MP4 出力には Media Foundation の H.264 エンコーダーが必要です。利用できない場合は `run.log` に診断を残して失敗します。連番 PNG に切り替えるには `--format png` を指定します。
 - 収録が実時間より遅くても、各コマを順番に書き出します。ポーズ中も動画の時刻は進みます。入力や乱数は固定されません。
   `--timeout` は書き出しと検証を含む実時間に対する制限です。動画の長さより十分に長く設定してください。
 
