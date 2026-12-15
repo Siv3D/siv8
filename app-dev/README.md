@@ -58,6 +58,7 @@ python3 app-dev/run.py path/to/Main.cpp --reuse-engine --timeout 15 -- "青い �
 | やりたいこと | 最初に見るところ | 動かして確かめる |
 |---|---|---|
 | ボールを弾く、接触に反応する | [Physics2D の物体・衝突・検索](guides/physics2d.md) | [移動床と振り子](../Test/Manual/Physics2D.md) |
+| 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
 | 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
 | 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
@@ -78,6 +79,7 @@ python3 app-dev/run.py path/to/Main.cpp --reuse-engine --timeout 15 -- "青い �
 
 ## 開発版で迷いやすい点
 
+- v0.6 の `Stopwatch` と `Timer` を使ったコードは、そのままコンパイルできても siv8 ではシーン時間で動きます。同一フレーム内の計測には `RealtimeStopwatch` を使います。[時計の移行時の注意](../docs/time/clocks.md#移行時の注意)も確認してください。
 - [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) の取得要求は次の `System::Update()` で結果を受け取ります。最終コマを回収してから終了します。
 - `Audio` による再生と `VideoWriter` は未実装です。音付きの動画にする場合は、連番画像と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
 - [Mesh3D](../Siv3D/include/Siv3D/Mesh3D.hpp) の用途は CPU 上での形状生成・編集・出力です。画面への 3D 描画は未実装です。

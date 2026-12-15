@@ -16,6 +16,10 @@ description: >-
    the exact overloads, units, lifetimes, and a current usage example.
    Check the app guide's development caveats before relying on media support.
    When porting from v0.6, verify the behavior even if the old name still compiles.
+   For benchmarks, timeouts, pause handling, or ports of `Stopwatch` and `Timer`,
+   [choose the clock](../../../app-dev/guides/time.md#時計の選び方) first.
+   Use `RealtimeStopwatch` to time work within one frame. Using `Stopwatch`
+   here still compiles, but elapsed time stays at zero until the scene advances.
 3. For a short sample, prefer one self-contained `Main.cpp` with `# include <Siv3D.hpp>`
    and `void Main()`. Prepare resources once. Update state once per simulation
    step and reuse the result across drawing passes. Check the

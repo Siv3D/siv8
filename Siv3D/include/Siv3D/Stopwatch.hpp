@@ -433,13 +433,16 @@ namespace s3d
 		int64 elapsedNanosec() const noexcept;
 	};
 
-	/// @brief シーン時間で進むストップウォッチ。シーンのポーズ・時間倍率・固定刻みに従い、同一フレーム内では時間が進みません。
+	/// @brief シーン時間で進むストップウォッチ。シーンのポーズ・時間倍率・固定刻みに従います。
+	/// @remark 同一フレーム内では時間が進みません。処理時間の計測には `RealtimeStopwatch` を使います。
 	using Stopwatch = BasicStopwatch<detail::SceneClock>;
 
-	/// @brief アプリ時間で進むストップウォッチ。固定刻みに従い、シーンのポーズ中も時間倍率の影響を受けずに進みます。
+	/// @brief アプリ時間で進むストップウォッチ。シーンのポーズや時間倍率の影響を受けません。
+	/// @remark ポーズ中のメニュー演出に使えます。固定刻みとフレーム間隔の上限に従い、同一フレーム内では進みません。
 	using AppStopwatch = BasicStopwatch<detail::AppClock>;
 
 	/// @brief 実時間で進むストップウォッチ。フレーム更新に依存せず、同一フレーム内でも時間が進みます。
+	/// @remark 処理の直前に `RealtimeStopwatch sw{ StartImmediately::Yes };` で計測を開始し、直後に `sw.usF()` で経過時間をマイクロ秒単位で取得できます。
 	using RealtimeStopwatch = BasicStopwatch<detail::RealtimeClock>;
 }
 

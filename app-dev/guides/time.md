@@ -1,9 +1,10 @@
 # 時間とアニメーション
 
-| 作りたい動き | 使う API | 動かせる作例 |
+| やりたいこと | 使う API | 動かせる作例 |
 |---|---|---|
 | ゲームを止めてメニューだけ動かす | [Scene](../../Siv3D/include/Siv3D/Scene.hpp) | [ポーズとスロー](#ポーズとスロー) |
-| 衝突時にゲームを一瞬止める | [Stopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp) と [AppTimer](../../Siv3D/include/Siv3D/Timer.hpp) | [時計の選び方](#時計の選び方) |
+| ゲームを一瞬止めて自動で再開する | [時計の選び方](#時計の選び方) | [ヒットストップ](#ヒットストップを自動で解除する) |
+| 同じフレーム内で処理時間を測る | [RealtimeStopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp) | [ソートの所要時間](#処理時間を測る) |
 | 一度だけ広がる波紋、長さが変わる字幕 | [Timing](../../Siv3D/include/Siv3D/Timing.hpp) で進捗やフェードを求める | [波紋・字幕](../../Test/Manual/Timing.md) |
 | 途中で止まる太陽と変わり続ける空 | [KeyframeTrack](../../Siv3D/include/Siv3D/KeyframeTrack.hpp) で位置や色の変化を時刻ごとに指定する | [昼夜](../../Test/Manual/KeyframeTrack.md) |
 | ホバーやドアの途中反転 | [Transition](../../Siv3D/include/Siv3D/Transition.hpp) で今の進捗から引き返す | [ドア・ホバー](../../Test/Manual/TransitionAndSmooth.md) |
@@ -41,13 +42,27 @@ void Main()
 
 ## 時計の選び方
 
-ゲーム内の演出には `Stopwatch`、制限時間には `Timer` を使う。どちらもシーンのポーズと時間倍率に従う。毎フレームの更新処理は不要。
+ゲーム内の演出には [Stopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp)、制限時間には [Timer](../../Siv3D/include/Siv3D/Timer.hpp) を使う。
+ポーズ中も動かす演出には `App` で始まる型、処理の所要時間や通信の期限には `Realtime` で始まる型を選ぶ。
+どの型も個別の更新処理は不要。表は計測中で、時計自身の速度が等倍の場合を示す。
 
-| 用途 | 経過時間 | 残り時間 | 時間の進み方 |
+| 選ぶ基準 | シーン時間 | アプリ時間 | 実時間 |
 |---|---|---|---|
-| 移動、演出、クールダウン | `Stopwatch` | `Timer` | シーンと一緒に進む |
-| ポーズ中のメニュー、ヒットストップの解除 | `AppStopwatch` | `AppTimer` | シーンのポーズ中も等速で進む |
-| 処理時間の計測、通信の期限 | `RealtimeStopwatch` | `RealtimeTimer` | フレームの途中でも実時間で進む |
+| 経過時間を測る | `Stopwatch` | `AppStopwatch` | `RealtimeStopwatch` |
+| 残り時間を測る | `Timer` | `AppTimer` | `RealtimeTimer` |
+| 主な用途 | 移動、クールダウン | メニュー、ヒットストップの解除 | 処理時間の計測、タイムアウト |
+| シーンのポーズ中 | 止まる | 進む | 進む |
+| シーンの時間倍率 | 従う | 影響なし | 影響なし |
+| 固定刻み・フレーム間隔の上限 | 従う | 従う | 影響なし |
+| 同一フレーム内 | 進まない | 進まない | 進む |
+
+例えば `Scene::SetFixedDeltaTime(60_Hz)` を指定すると、1 フレームの描画に 100 ms かかっても、次のフレームで `AppStopwatch` は 1/60 秒だけ進む。
+シーンを半速にしていれば `Stopwatch` は 1/120 秒進み、`RealtimeStopwatch` は実際にかかった時間を示す。
+
+すぐに計測を始めるには `StartImmediately::Yes` を指定する。`Stopwatch{}` と `Timer{ 1s }` は未開始、`Stopwatch{ 1s }` は 1 秒で一時停止した状態になる。
+3 種類のストップウォッチには個別に `setSpeed()` を使える。タイマーの満了は `reachedZero()` で判定する。
+
+### ヒットストップを自動で解除する
 
 スペースキーでボールの動きを 200 ms 止める。解除を待つ時計に `Timer` を使うと、その時計も止まってしまう。
 ここでは `AppTimer` で停止時間を測り、止まっている間に白い円を広げる。
@@ -88,8 +103,29 @@ void Main()
 ボールだけを半速にするには `motion.setSpeed(0.5);` を使う。シーンも半速なら合わせて 0.25 倍になる。
 速度を変えても経過時間は飛ばず、`restart()` 後も指定した速度が続く。
 
-`StartImmediately::Yes` を省くと未開始になる。経過時間を指定した `Stopwatch{ 1s }` は 1 秒で一時停止した状態から始まる。
-シーンとアプリの時計は同じフレーム内では進まない。処理の前後で所要時間を測るには `RealtimeStopwatch sw{ StartImmediately::Yes };` を使う。
+### 処理時間を測る
+
+10 万個の数値を並べ替える時間をマイクロ秒で測る。配列の生成後に計測を開始し、ログ出力の前に値を読み取る。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	auto values = Array<double>::Generate(100'000, [] { return Random(); });
+
+	const RealtimeStopwatch sw{ StartImmediately::Yes };
+	values.sort();
+	const double elapsedUs = sw.usF();
+
+	Logger << U"Sort " << elapsedUs << U" µs, min " << values.front();
+}
+```
+
+ここで `Stopwatch` や `AppStopwatch` を使うと、処理に何秒かかっても計測結果は 0 になる。
+同様に、`System::Update()` を呼ばずに `Timer` や `AppTimer` の満了を待つループは終了しない。
+ゲームでは毎フレーム満了を確認する。通信などで実時間の期限を設ける場合は `RealtimeTimer` を使う。
+v0.6 の計測コードを移すときは[時計の移行時の注意](../../docs/time/clocks.md#移行時の注意)を参照。
 
 ## 描画速度に左右されずに収録する
 
