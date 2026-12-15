@@ -39,7 +39,11 @@ namespace s3d
 		Array<Array<Vec2>> CopyPolygonHoles(const CwOpenPolygon& polygon);
 
 		[[nodiscard]]
-		Polygon ToPolygon(const CwOpenPolygon& polygon, SkipValidation skipValidation = SkipValidation::Yes);
+		Polygon ToPolygon(const CwOpenPolygon& polygon);
+
+		// 演算結果の閉点を取り除き、検証に成功した場合だけ Polygon に変換する。
+		[[nodiscard]]
+		Polygon ValidateAndConvertPolygon(CwOpenPolygon& polygon);
 
 		[[nodiscard]]
 		CwOpenPolygon ToCwOpenPolygon(std::span<const Vec2> outer, const Array<Array<Vec2>>& holes);

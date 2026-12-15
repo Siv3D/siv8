@@ -126,9 +126,26 @@ namespace s3d
 			return holes;
 		}
 
-		Polygon ToPolygon(const CwOpenPolygon& polygon, const SkipValidation skipValidation)
+		Polygon ToPolygon(const CwOpenPolygon& polygon)
 		{
-			return Polygon{ OpenRingView(polygon.outer()), CopyPolygonHoles(polygon), skipValidation };
+			return Polygon{ OpenRingView(polygon.outer()), CopyPolygonHoles(polygon), SkipValidation::Yes };
+		}
+
+		Polygon ValidateAndConvertPolygon(CwOpenPolygon& polygon)
+		{
+			// ToPolygon と同じ開いた輪郭を直接検証し、検証用の再コピーを避ける。
+			polygon.outer().resize(OpenRingView(polygon.outer()).size());
+			for (auto& hole : polygon.inners())
+			{
+				hole.resize(OpenRingView(hole).size());
+			}
+
+			if (ValidatePolygon(polygon) != PolygonFailureType::Ok)
+			{
+				return{};
+			}
+
+			return ToPolygon(polygon);
 		}
 
 		CwOpenPolygon ToCwOpenPolygon(const std::span<const Vec2> outer, const Array<Array<Vec2>>& holes)

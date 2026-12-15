@@ -158,7 +158,7 @@ namespace s3d
 			}
 
 			polygon.inners().erase_all_if([](const auto& hole) { return (hole.size() < 3); });
-			return detail::ToPolygon(polygon, SkipValidation::No);
+			return detail::ValidateAndConvertPolygon(polygon);
 		}
 
 		template <class Join, class End, class PointStrategy>

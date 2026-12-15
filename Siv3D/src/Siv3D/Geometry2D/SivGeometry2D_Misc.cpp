@@ -100,9 +100,9 @@ namespace s3d
 
 			MultiPolygon results;
 			{
-				for (const auto& polygon : unions)
+				for (auto& polygon : unions)
 				{
-					if (Polygon newPolygon = detail::ToPolygon(polygon, SkipValidation::No))
+					if (Polygon newPolygon = detail::ValidateAndConvertPolygon(polygon))
 					{
 						results.push_back(std::move(newPolygon));
 					}

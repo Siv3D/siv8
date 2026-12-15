@@ -650,6 +650,22 @@ TEST_CASE("Polygon.generated_rings.disconnected_union")
 	}
 }
 
+TEST_CASE("Polygon.generated_rings.union_splits_hole")
+{
+	const MultiPolygon source{ MakePolygonWithHole() };
+	const Polygon bridge = RectF{ 9, 4, 2, 12 }.asPolygon();
+	const MultiPolygon result = Geometry2D::Or(source, bridge);
+	REQUIRE(result.size() == 1);
+	const auto& polygon = result[0];
+	CheckPolygonRings(polygon, 2);
+	CheckTriangleArea(polygon);
+	CHECK(polygon.area() == Test::Approx(352.0));
+	CHECK_FALSE(polygon.contains(Vec2{ 7, 10 }));
+	CHECK(polygon.contains(Vec2{ 10, 10 }));
+	CHECK_FALSE(polygon.contains(Vec2{ 13, 10 }));
+	CHECK_FALSE(source[0].contains(Vec2{ 10, 10 }));
+}
+
 TEST_CASE("Polygon.generated_rings.closed_line_string_duplicates")
 {
 	const LineString ring{ { 0, 0 }, { 20, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 }, { 0, 0 } };

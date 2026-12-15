@@ -1,27 +1,25 @@
 # Boost.Geometry への依存を減らす実装計画
 
-未採用の提案。v0.8 系の内部改善を候補とし、各変更の採用時期と全面撤去の時期は未定。
+未採用の長期案。v0.8 系での全面撤去は目標にせず、実際の用途で負荷や保守コストが問題になった場合に再検討する。
 公開 API のシグネチャは維持する。対象は Boost.Geometry に限り、他の Boost モジュールは残す。
 
-## 変更の順序
+## 現在の実装と評価方針
 
 [閉じた折れ線の処理](../README.md#closed-linestring-buffers)、[離散 Fréchet 距離](../README.md#discrete-fréchet-distance)、
 [離散 Hausdorff 距離](../README.md#discrete-hausdorff-distance)、
-[進捗バー](../rounded-drawing.md#progress-bar-fills)、[三角形分割の型分離](../README.md#polygon-triangulation)
-に続き、一般の多角形演算を置き換える前に輪郭のコピーと小図形の処理を見直す。
+[進捗バー](../rounded-drawing.md#progress-bar-fills)、[三角形分割の型分離](../README.md#polygon-triangulation)、
+[出力輪郭の直接検証](../README.md#validation-of-generated-polygons)は各ガイドを参照。
 変換を減らす効果は、入出力のコピー、計算中の作業領域、返却する図形の構築に分けて測る。
 
-## 輪郭のコピーと小図形の汎用処理を減らす
+## 再検討する候補
 
-- **出力の再検証**　[折れ線のバッファ出力](../../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp)と `Or(MultiPolygon, Polygon)` を調べる。
-  末尾と重複点の扱いをそろえた上で、[GeometryCommon.cpp](../../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)
-  の既存の輪郭用検証を直接呼び、成功時だけ再検証なしで所有型へ移す。検証失敗時の戻り値と成分の選別を保つ。
 - **入力の借用**　[PolygonRingsView](../../../Siv3D/src/Siv3D/Geometry2D/PolygonGeometry.hpp) を参考に、
   読み取りだけの処理で外周・穴を借用する。書き換える修復処理には所有領域を用意する。
   穴の個数と総頂点数を独立に変えて調べ、削減できる確保と追加の型変換コードを比較する。
-- **小図形**　異なる 2 点の折れ線から始め、三角形、凸四角形の順に対象を広げる。
-  [Line](../../../Siv3D/src/Siv3D/Line/SivLine.cpp) と折れ線では先頭頂点と丸い線端の分割数が異なる。
-  頂点列を読む利用者への影響を評価し、縮小で四角形が三角形になる境界を含める。
+- **2 点の折れ線**　[Line](../../../Siv3D/src/Siv3D/Line/SivLine.cpp) と折れ線では先頭頂点と丸い線端の分割数が異なる。
+  異なる 2 点でも極短の線では Miter の形状が変わる。例えば `(0, 0)` から `(1e-17, 0)`、距離 1 では
+  折れ線が正方形、Line が細い長方形を返す。専用処理を検討する際は重複点、端点順、閉じ方と退化時の扱いも比較する。
+- **三角形と凸四角形**　頂点列を読む利用者への影響を評価し、縮小で四角形が三角形になる境界を含める。
   [Quad](../../../Siv3D/include/Siv3D/Quad.hpp) の丸いバッファは距離 0 以下で文書と実際の結果に差があるため、
   共有ヘルパーを使う Triangle と Shape2D も調べ、挙動を決めてから置き換える。
 

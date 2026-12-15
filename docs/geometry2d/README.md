@@ -54,6 +54,18 @@ Benchmark both directions of traversal on a path moving away from the target.
 Successive new maxima require full searches, while the reverse traversal
 can stop early. Check both against the [exhaustive reference](../../Test/Test_Geometry2D_DiscreteDistance.cpp).
 
+## Validation of generated polygons
+
+[LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp)
+and [`Or(MultiPolygon, Polygon)`](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_Misc.cpp)
+validate the [temporary output rings](../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)
+before building a `Polygon`. This avoids copying the vertices back into a
+second Boost.Geometry polygon for validation. Remove one repeated closing
+point before checking each ring, so validation sees exactly the vertices
+that will be triangulated. Only the line buffer also removes consecutive
+duplicates and discards holes with fewer than three vertices. Applying that
+cleanup to union results could turn a rejected component into an accepted one.
+
 ## Polygon triangulation
 
 [`Triangulate`](../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp) accepts native
