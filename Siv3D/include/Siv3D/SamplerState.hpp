@@ -228,6 +228,20 @@ namespace s3d
 		[[nodiscard]]
 		friend constexpr bool operator ==(const SamplerState& lhs, const SamplerState& rhs) noexcept
 		{
+			if consteval
+			{
+				return ((lhs.uAddressMode == rhs.uAddressMode)
+					&& (lhs.vAddressMode == rhs.vAddressMode)
+					&& (lhs.wAddressMode == rhs.wAddressMode)
+					&& (lhs.minFilter == rhs.minFilter)
+					&& (lhs.magFilter == rhs.magFilter)
+					&& (lhs.mipFilter == rhs.mipFilter)
+					&& (lhs.maxAnisotropy == rhs.maxAnisotropy)
+					&& (lhs.compareFunction == rhs.compareFunction)
+					&& (lhs.borderColor == rhs.borderColor)
+					&& (std::bit_cast<uint32>(lhs.minLOD) == std::bit_cast<uint32>(rhs.minLOD)));
+			}
+
 			return (lhs.asValue() == rhs.asValue());
 		}
 

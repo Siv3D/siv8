@@ -21,6 +21,13 @@
 [ImageProcessing のテスト](../../Test/Test_ImageProcessing.cpp)。
 未完了の実装・設計判断は [TODO](../../TODO.md) で管理する。
 
+## 画素の確保とアライメント
+
+[AlignedAllocator](../../Siv3D/include/Siv3D/AlignedAllocator.hpp) は先頭アドレスを揃える。
+確保するバイト数を `DataAlignment` の倍数にする責務は `Image` にある。
+配列のコピーや容量の縮小では元の余剰容量が引き継がれるとは限らないため、再確保する経路ごとに確認する。
+余白は画像全体の末尾にあり、行の間隔やイテレータの範囲に含めない。SIMD 処理も実際の画素数で区切る。
+
 ## 矩形領域の参照とコピー
 
 `image(rect)` は画像内との交差を参照する。画素を複製せず、局所座標で操作できる。

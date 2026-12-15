@@ -11,6 +11,7 @@
 
 # pragma once
 # include <limits>
+# include "../ScopeExit.hpp"
 
 namespace s3d
 {
@@ -19,6 +20,13 @@ namespace s3d
 	//	(constructor)
 	//
 	////////////////////////////////////////////////////////////////
+
+	inline Image::Image(const Image& image)
+		: m_size{ image.m_size }
+		, m_pixels(Arg::reserve = PaddedCapacity(image.m_pixels.size()))
+	{
+		m_pixels.assign(image.m_pixels.begin(), image.m_pixels.end());
+	}
 
 	inline Image::Image(Image&& image) noexcept
 		: m_size{ image.m_size }
@@ -35,11 +43,17 @@ namespace s3d
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height)
 		: m_size{ ValidImageSizeOrEmpty(width, height) }
-		, m_pixels(m_size.area()) {}
+		, m_pixels(Arg::reserve = PaddedCapacity(m_size.area()))
+	{
+		m_pixels.resize(m_size.area());
+	}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, const Color color)
 		: m_size{ ValidImageSizeOrEmpty(width, height) }
-		, m_pixels(m_size.area(), color) {}
+		, m_pixels(Arg::reserve = PaddedCapacity(m_size.area()))
+	{
+		m_pixels.assign(m_size.area(), color);
+	}
 
 	inline Image::Image(const Size size)
 		: Image{ size.x, size.y } {}
@@ -107,12 +121,10 @@ namespace s3d
 			{
 				// Allocate before releasing the old image, without copying pixels
 				// that are about to be overwritten.
-				m_pixels = base_type(other.m_pixels);
+				return (*this = Image{ other });
 			}
-			else
-			{
-				m_pixels = other.m_pixels;
-			}
+
+			m_pixels = other.m_pixels;
 			m_size = other.m_size;
 		}
 
@@ -233,7 +245,15 @@ namespace s3d
 
 	inline void Image::shrink_to_fit()
 	{
-		m_pixels.shrink_to_fit();
+		const size_t count = m_pixels.size();
+		const size_t padded = PaddedCapacity(count);
+		if (padded < m_pixels.capacity())
+		{
+			// 再確保の間だけ末尾のパディングを要素に含め、成否にかかわらず画素数を戻す。
+			m_pixels.resize(padded);
+			const ScopeExit restore{ [this, count]() noexcept { m_pixels.resize(count); } };
+			m_pixels.shrink_to_fit();
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -514,6 +534,11 @@ namespace s3d
 	//	(private function)
 	//
 	////////////////////////////////////////////////////////////////
+
+	constexpr size_t Image::PaddedCapacity(const size_t count) noexcept
+	{
+		return (((count + (PixelAlignment - 1)) / PixelAlignment) * PixelAlignment);
+	}
 
 	constexpr Size Image::ValidImageSizeOrEmpty(const Concept::Integral auto width, const Concept::Integral auto height) noexcept
 	{

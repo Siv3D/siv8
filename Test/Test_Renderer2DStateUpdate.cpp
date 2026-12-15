@@ -7,6 +7,7 @@
 
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateUpdate.hpp"
+# include <bit>
 # include <functional>
 
 # if SIV3D_PLATFORM(WINDOWS)
@@ -34,6 +35,53 @@ namespace
 			return value;
 		}
 	};
+}
+
+TEST_CASE("Renderer2D.state_update_equality")
+{
+	// Change one setting at a time so a missing field in the constexpr comparison is visible.
+	constexpr auto blend = BlendState::Default2D;
+	static_assert(BlendState{} == blend);
+	static_assert(BlendState{} != blend.enabled(false));
+	static_assert(BlendState{} != blend.writeR(false));
+	static_assert(BlendState{} != blend.writeG(false));
+	static_assert(BlendState{} != blend.writeB(false));
+	static_assert(BlendState{} != blend.writeA(false));
+	static_assert(BlendState{} != blend.sourceRGB(BlendFactor::Zero));
+	static_assert(BlendState{} != blend.destinationRGB(BlendFactor::One));
+	static_assert(BlendState{} != blend.rgbOperation(BlendOperation::Subtract));
+	static_assert(BlendState{} != blend.sourceAlpha(BlendFactor::One));
+	static_assert(BlendState{} != blend.destinationAlpha(BlendFactor::Zero));
+	static_assert(BlendState{} != blend.alphaOperation(BlendOperation::Subtract));
+	static_assert(BlendState{} != blend.alphaToCoverageEnabled(true));
+
+	static_assert(DepthStencilState{} == DepthStencilState::Disabled);
+	static_assert(DepthStencilState{} != DepthStencilState::DepthTestOnly);
+	static_assert(DepthStencilState{} != DepthStencilState::DepthWriteOnly);
+	static_assert(DepthStencilState{} != DepthStencilState::Disabled.depthCompareFunction(CompareFunction::Less));
+
+	constexpr auto sampler = SamplerState::Default2D;
+	static_assert(SamplerState{} == sampler);
+	static_assert(SamplerState{} != sampler.uAddressMode(TextureAddressMode::Repeat));
+	static_assert(SamplerState{} != sampler.vAddressMode(TextureAddressMode::Repeat));
+	static_assert(SamplerState{} != sampler.wAddressMode(TextureAddressMode::Repeat));
+	static_assert(SamplerState{} != sampler.minFilter(TextureFilter::Nearest));
+	static_assert(SamplerState{} != sampler.magFilter(TextureFilter::Nearest));
+	static_assert(SamplerState{} != sampler.mipFilter(TextureFilter::Nearest));
+	static_assert(SamplerState{} != sampler.maxAnisotropy(4));
+	static_assert(SamplerState{} != sampler.compareFunction(CompareFunction::Less));
+	static_assert(SamplerState{} != sampler.borderColor(SamplerBorderColor::OpaqueBlack));
+
+	// minLOD retains the same bitwise equality in both evaluation modes.
+	constexpr SamplerState negativeZero = sampler.minLOD(-0.0f);
+	constexpr SamplerState nanA = sampler.minLOD(std::bit_cast<float>(0x7FC00001u));
+	constexpr SamplerState nanB = sampler.minLOD(std::bit_cast<float>(0x7FC00002u));
+	static_assert(SamplerState{} != negativeZero);
+	static_assert(nanA == nanA);
+	static_assert(nanA != nanB);
+	CHECK(SamplerState{} != negativeZero);
+	CHECK(nanA == nanA);
+	CHECK(nanA != nanB);
 }
 
 TEST_CASE("Renderer2D.state_update_lazy_recorded_value")

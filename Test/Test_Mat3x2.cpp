@@ -88,6 +88,18 @@ TEST_CASE("Mat3x2.affine_transformations")
 	static_assert(move.scaled(2, center) == move * Mat3x2::Scale(2, center));
 	static_assert(move.scaled(2, -3, center) == move * Mat3x2::Scale(Float2{ 2, -3 }, center));
 	static_assert(move.scaled(Float2{ 2, -3 }, center) == move * Mat3x2::Scale(2, -3, center));
+
+	// Fractional scales expose differences in rounding the translation terms.
+	constexpr Float2 pivot{ 400, 300 };
+	constexpr auto uniform = Mat3x2::Scale(Float2{ 0.4f, 0.4f }, pivot);
+	static_assert(uniform == Mat3x2::Scale(0.4f, pivot));
+	static_assert(uniform == identity.scaled(0.4f, pivot));
+	constexpr Float2 scale{ 0.4f, 0.9f };
+	constexpr auto nonUniform = Mat3x2::Scale(scale, pivot);
+	static_assert(nonUniform == Mat3x2::Scale(scale.x, scale.y, pivot));
+	static_assert(nonUniform == identity.scaled(scale, pivot));
+	static_assert(nonUniform == identity.scaled(scale.x, scale.y, pivot));
+
 	static_assert(move.shearedX(2) == move * Mat3x2::ShearX(2));
 	static_assert(move.shearedY(-3) == move * Mat3x2::ShearY(-3));
 	static_assert(Mat3x2::ShearX(2).transformPoint(center) == Float2{ -3, 2 });

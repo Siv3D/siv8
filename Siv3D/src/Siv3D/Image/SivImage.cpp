@@ -15,6 +15,7 @@
 # include <Siv3D/ImageDecoder.hpp>
 # include <Siv3D/ImageEncoder.hpp>
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
+# include <algorithm>
 # include "ImageRegion.hpp"
 
 namespace s3d
@@ -236,6 +237,7 @@ namespace s3d
 	void Image::resize(const size_t width, const size_t height)
 	{
 		const Size newSize = ValidImageSizeOrEmpty(width, height);
+		reserveForResize(newSize.area());
 		m_pixels.resize(newSize.area());
 		m_size = newSize;
 	}
@@ -253,12 +255,11 @@ namespace s3d
 		{
 			// Construct the replacement before releasing the old image. Reserving
 			// first would copy old pixels that are immediately overwritten.
-			m_pixels = base_type(count, fillColor);
+			*this = Image{ newSize, fillColor };
+			return;
 		}
-		else
-		{
-			m_pixels.assign(count, fillColor);
-		}
+
+		m_pixels.assign(count, fillColor);
 		m_size = newSize;
 	}
 
@@ -287,12 +288,28 @@ namespace s3d
 		}
 
 		const Size newSize = ValidImageSizeOrEmpty(m_size.x, height);
+		reserveForResize(newSize.area());
 		m_pixels.resize(newSize.area(), fillColor);
 		m_size = newSize;
 	}
 
+	////////////////////////////////////////////////////////////////
+	//
+	//	reserveForResize
+	//
+	////////////////////////////////////////////////////////////////
 
-
+	void Image::reserveForResize(const size_t count)
+	{
+		const size_t capacity = m_pixels.capacity();
+		if (capacity < count)
+		{
+			// 高さを少しずつ増やす場合も、毎回の再確保と全画素のコピーを避ける。
+			constexpr size_t MaxPixels = (static_cast<size_t>(MaxWidth) * MaxHeight);
+			const size_t grown = std::min((capacity + (capacity / 2)), MaxPixels);
+			m_pixels.reserve(PaddedCapacity(std::max(count, grown)));
+		}
+	}
 
 	////////////////////////////////////////////////////////////////
 	//

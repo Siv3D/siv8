@@ -115,6 +115,14 @@ namespace s3d
 		[[nodiscard]]
 		friend constexpr bool operator ==(const DepthStencilState& lhs, const DepthStencilState& rhs) noexcept
 		{
+			if consteval
+			{
+				return ((lhs.depthTestEnabled == rhs.depthTestEnabled)
+					&& (lhs.depthWriteEnabled == rhs.depthWriteEnabled)
+					&& (lhs.depthCompareFunction == rhs.depthCompareFunction)
+					&& (lhs._unused == rhs._unused));
+			}
+
 			return (lhs.asValue() == rhs.asValue());
 		}
 

@@ -64,7 +64,8 @@
 
 ## `Siv3D/include/Siv3D/TextureFormat.hpp`
 
-- [画素形式の対応表](Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)で `R8G8_Unorm` の名前が `RG8_Unorm` になっている。`R16_Float` の OpenGL 形式と `R16G16_Unorm` の OpenGL・WebGPU 形式も、チャンネル数と正規化の有無が一致するか確認する。
+- [画素形式の対応表](Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)で `R8G8_Unorm` の名前が `RG8_Unorm` になっている。`name()` と文字列化の出力を列挙名に揃えるか決める。
+- `R16G16_Unorm` の WebGPU 形式が `RG16Uint` になっている。対象の WebGPU ヘッダで正規化形式の対応を確認し、未対応の場合の扱いを決める。
 
 ## `Siv3D/include/Siv3D/Theme.hpp` / SimpleGUI
 
@@ -91,7 +92,6 @@
 
 ## `Siv3D/include/Siv3D/Image.hpp`
 
-- **画像末尾のパディング**。[data() / dataAsUint8()](Siv3D/include/Siv3D/Image.hpp) は確保サイズが `DataAlignment` の倍数になることを保証しているが、[AlignedAllocator](Siv3D/include/Siv3D/detail/AlignedAllocator.ipp) は画素数分のバイト数をそのまま要求する。先頭アドレスのアラインメントとは別に、`Image` でこの保証を満たす方法を検討し、[単独検査](docs/development/README.md#isolated-image-checks-on-macos)の `Image.allocation.padding` で確認する。
 - [Image のアルファ乗算解除](Siv3D/src/Siv3D/Image/SivImage_SIMD.cpp)と [Color::unpremultiplied()](Siv3D/include/Siv3D/detail/Color.ipp) で丸め結果が異なる。例として R=7、A=14 のとき前者は 127、後者は 128 になる。全成分値とアルファ値の組で一致させるか、SIMD を含む処理費用も考慮して決める。
 - [メンバ関数の拡張案](docs/image/proposals/member-functions-and-views.md)を基に、v0.6 の復元と v0.8 の追加を段階的に進める。初期候補は grayscale → mosaic → Gaussian。[view と矩形 copy / fill の共通基盤](docs/image/README.md)へ接続し、各機能で全体画像・ROI・結果画像版を揃える。
 - 複数画素を混ぜる処理と非線形の色調補正の追加前に、既存の `IsAlphaPremultiplied` を用いた straight / premultiplied alpha の指定と既定値を決める。近傍 filter では ROI の外側を読む範囲、border、出力の重複、作業領域の再利用を決める。旧 paint / stamp の合成規則は ImagePixel の Source Over と区別して採否を判断する。
@@ -178,7 +178,6 @@
 
 ## Renderer2D / レンダーステート
 
-- Apple Clang ではビットフィールドを含む `std::bit_cast` を定数評価できず、`SamplerState`・`BlendState`・`DepthStencilState` の `operator ==` を `static_assert` で使えない。実行時のビット比較を保ったまま定数評価に対応する必要があるか検討する。
 - [D3D11 のサンプラー](Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/SamplerState/D3D11SamplerState.cpp)は `ComparisonFunc` を設定するが、比較用フィルタを選択していない。`SamplerState::compareFunction` を使う比較サンプリングが意図どおり動くか実機で確認する。
 
 ## Renderer2D / Triangle・Quad の JoinStyle
@@ -218,10 +217,6 @@
 - DirectXMath の `XMQuaternionSquad()` と `XMQuaternionSquadSetup()` の利用を前提にする。
 - 単位クォータニオンの事前条件、符号の選択、補間係数をクランプするかを明文化する。
 - 出力参照形式にするか、制御点を保持する専用型を導入するかを決める。
-
-## `Siv3D/include/Siv3D/Mat3x2.hpp` / `Transformer2D`
-
-- **中心指定の拡大縮小**。[`Scale(Float2, center)`](Siv3D/include/Siv3D/detail/Mat3x2.ipp) と他の `Scale()`・`scaled()` で平行移動項の丸めが異なる。倍率 `0.4f`、中心 `{ 400, 300 }` などで厳密比較に差が出るため、計算式の統一と回帰テストを検討する。
 
 ## `Siv3D/include/Siv3D/Mat3x3.hpp`
 

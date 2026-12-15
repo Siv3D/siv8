@@ -171,6 +171,11 @@ copies into `D3D11_MAP_WRITE_*` buffers at submission.
   unchanged IDs before retention lookup, whereas custom-shader updates retain
   the shader whenever a change is already pending. Command-manager `flush()`
   keeps retained resource maps; `reset()` clears them.
+- **State equality** must agree at compile time and runtime, including the
+  sign of zero in `minLOD`. Apple Clang cannot evaluate `std::bit_cast` on
+  these bit-fields in a constant expression. When adding a blend, sampler or
+  depth setting, update the compile-time comparison and the
+  [state tests](../../Test/Test_Renderer2DStateUpdate.cpp).
 - **Transform state**
   ([Renderer2DTransformState.hpp](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DTransformState.hpp)):
   `affine = Local * Camera`; `combined = affine * QuadWarp`. RMS scaling uses

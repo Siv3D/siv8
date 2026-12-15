@@ -77,8 +77,9 @@ namespace s3d
 		Image() = default;
 
 		/// @brief コピーコンストラクタ
+		/// @param image コピー元の画像
 		[[nodiscard]]
-		Image(const Image&) = default;
+		Image(const Image& image);
 
 		/// @brief ムーブコンストラクタ
 		/// @param image ムーブする画像データ
@@ -1145,6 +1146,11 @@ namespace s3d
 		Size m_size{ 0, 0 };
 
 		base_type m_pixels;
+
+		[[nodiscard]]
+		static constexpr size_t PaddedCapacity(size_t count) noexcept;
+
+		void reserveForResize(size_t count);
 
 		[[nodiscard]]
 		static constexpr Size ValidImageSizeOrEmpty(Concept::Integral auto width, Concept::Integral auto height) noexcept;

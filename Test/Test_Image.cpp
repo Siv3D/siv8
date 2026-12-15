@@ -453,21 +453,59 @@ TEST_CASE("Image.resize.boundaries")
 
 TEST_CASE("Image.allocation.padding")
 {
-	for (int32 count = 1; count <= 65; ++count)
+	Image image;
+	const auto checkAllocation = [&](const auto& operation)
 	{
-		CAPTURE(count);
-		Image image;
 		ImageAllocationProbe probe;
 		{
 			const ScopedImageAllocationProbe scope{ probe };
-			image = Image{ count, 1, Color::Zero() };
+			operation();
 		}
 		REQUIRE(probe.calls == 1);
-		CHECK(probe.alignment == 32);
-		CHECK(probe.bytes % 32 == 0);
+		CHECK(probe.alignment == Image::DataAlignment);
+		CHECK(probe.bytes % Image::DataAlignment == 0);
 		CHECK(probe.bytes >= image.size_bytes());
 		CheckImageStorage(image);
+	};
+
+	for (int32 count = 1; count <= 65; ++count)
+	{
+		CAPTURE(count);
+		checkAllocation([&] { image = Image{ count, 1, Color::Zero() }; });
+		CHECK(image.pixelCount() == static_cast<size_t>(count));
 	}
+
+	const Image source{ 3, 7, Palette::Blue };
+	checkAllocation([&] { image = Image{ source }; });
+	CHECK(image == source);
+	checkAllocation([&] { image = Image{ 1, 1 }; });
+	checkAllocation([&] { image = source; });
+	CHECK(image == source);
+	checkAllocation([&] { image.resizeHeight(9, Palette::Red); });
+	CHECK(image[6][2] == Palette::Blue);
+	CHECK(image[8][2] == Palette::Red);
+	checkAllocation([&] { image.resize(5, 11); });
+	checkAllocation([&] { image.resize(9, 13, Palette::Blue); });
+	CHECK(image == Image{ 9, 13, Palette::Blue });
+
+	image.resize(3, 7, Palette::Blue);
+	const Color* const allocation = image.data();
+	ImageAllocationProbe failure{ .fail = true };
+	{
+		const ScopedImageAllocationProbe scope{ failure };
+		image.shrink_to_fit();
+	}
+	REQUIRE(failure.calls == 1);
+	CHECK(image.data() == allocation);
+	CHECK(image == source);
+	CheckImageStorage(image);
+
+	checkAllocation([&] { image.shrink_to_fit(); });
+	CHECK(image == source);
+	image.clear();
+	image.shrink_to_fit();
+	CHECK(image.isEmpty());
+	CheckImageStorage(image);
 }
 
 TEST_CASE("Image.allocation.failure_preserves_image")
