@@ -13,6 +13,7 @@
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/Utility.hpp>
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Polygon/TriangleFan.hpp>
 # include <Siv3D/FormatData.hpp>
 # include <Siv3D/FloatFormatter.hpp>
 # include <Siv3D/Cursor.hpp>
@@ -125,29 +126,14 @@ namespace s3d
 
 	Polygon Ellipse::asPolygon(const PointsPerCircle& pointsPerCircle) const
 	{
-		if ((axes.x == 0.0) || (axes.y == 0.0))
+		if ((axes.x == 0.0) || (axes.y == 0.0) || (detail::MaxPolygonVertexCount < pointsPerCircle.value()))
 		{
 			return{};
 		}
 
 		const Array<Vec2> vertices = outer(pointsPerCircle);
 
-		const uint32 n = pointsPerCircle.value();
-
-		Array<TriangleIndex> indices(n - 2);
-		{
-			TriangleIndex* pIndex = indices.data();
-
-			for (Vertex2D::IndexType i = 0; i < (n - 2); ++i)
-			{
-				pIndex->i0 = 0;
-				pIndex->i1 = (i + 1);
-				pIndex->i2 = (i + 2);
-				++pIndex;
-			}
-		}
-
-		return Polygon{ vertices, std::move(indices), boundingRect(), SkipValidation::Yes };
+		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), boundingRect(), SkipValidation::Yes };
 	}
 
 	Polygon Ellipse::asPolygon(const QualityFactor& qualityFactor) const

@@ -48,8 +48,10 @@ namespace s3d
 
 		ConsoleBuffer::~ConsoleBuffer()
 		{
-			// デストラクタで Console に書き出す
-			Console.writeln(formatData->string);
+			if (formatData)
+			{
+				Console.writeln(formatData->string);
+			}
 		}
 			
 		////////////////////////////////////////////////////////////////

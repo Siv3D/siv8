@@ -619,8 +619,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief スーパー楕円から Polygon を作成します。
-		/// @param pointsPerCircle 頂点数
-		/// @return Polygon
+		/// @param pointsPerCircle 円周の分割数。指数が 0 より大きく 1 未満ではその 2 倍、1 では分割数によらず 4 頂点になります。
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 

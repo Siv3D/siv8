@@ -662,7 +662,7 @@ namespace s3d
 
 		/// @brief 楕円から Polygon を作成します。
 		/// @param pointsPerCircle 頂点数
-		/// @return Polygon
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 

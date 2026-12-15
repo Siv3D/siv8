@@ -5,12 +5,16 @@
 // Licensed under the MIT License.
 //-----------------------------------------------
 # pragma once
+# include <limits>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/TriangleIndex.hpp>
 
 namespace s3d::detail
 {
-	// 頂点 0 を共有する、時計回りの凸多角形の三角形分割。vertexCount は 3 以上。
+	// BuildPolygon() は頂点数自体を IndexType で受け取れる範囲に制限する。
+	inline constexpr size_t MaxPolygonVertexCount = std::numeric_limits<Vertex2D::IndexType>::max();
+
+	// 頂点 0 を共有する三角形ファン。頂点数は 3 以上で、各添字が IndexType に収まること。
 	[[nodiscard]]
 	inline Array<TriangleIndex> MakeTriangleFan(const size_t vertexCount)
 	{

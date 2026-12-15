@@ -73,6 +73,27 @@ namespace
 		}
 	}
 
+	void CheckSubdividedPolygon(const Polygon& polygon, const size_t vertexCount, const size_t holeCount = 0)
+	{
+		REQUIRE(polygon.vertices().size() == vertexCount);
+		CHECK(polygon.holeCount() == holeCount);
+		CHECK(polygon.triangleCount() == (vertexCount + 2 * holeCount - 2));
+
+		Array<bool> referenced(vertexCount, false);
+		for (const auto& t : polygon.indices())
+		{
+			if ((vertexCount <= Max(t.i0, t.i1, t.i2)) || (t.i0 == t.i1) || (t.i1 == t.i2) || (t.i2 == t.i0))
+			{
+				CAPTURE(t.i0, t.i1, t.i2);
+				FAIL("Invalid triangle indices");
+			}
+			referenced[t.i0] = true;
+			referenced[t.i1] = true;
+			referenced[t.i2] = true;
+		}
+		CHECK(referenced.all());
+	}
+
 	template <class PointType>
 	void CheckConvexHullCases()
 	{
@@ -109,6 +130,87 @@ namespace
 			CHECK(Geometry2D::Contains(hull, Vec2{ point }));
 		}
 	}
+}
+
+TEST_CASE("Polygon.points_per_circle.circle_and_ellipse")
+{
+	const Circle circle{ 100 };
+	const Ellipse ellipse{ 100, 60 };
+	constexpr PointsPerCircle limit{ 65535 };
+	CheckSubdividedPolygon(circle.asPolygon(limit), 65535);
+	CheckSubdividedPolygon(ellipse.asPolygon(limit), 65535);
+	for (const uint32 count : { 65536u, 65537u, 65538u, 0xFFFFFFFFu })
+	{
+		CAPTURE(count);
+		CHECK(circle.asPolygon(PointsPerCircle{ count }).isEmpty());
+		CHECK(ellipse.asPolygon(PointsPerCircle{ count }).isEmpty());
+	}
+	CHECK(circle.outer(PointsPerCircle{ 65536 }).size() == 65536);
+	CHECK(ellipse.outer(PointsPerCircle{ 65536 }).size() == 65536);
+}
+
+TEST_CASE("Polygon.points_per_circle.pie")
+{
+	const Circle circle{ 100 };
+	// A half turn uses ceil(points / 2) segments, both endpoints and the center.
+	CheckSubdividedPolygon(circle.pieAsPolygon(0, Math::Pi, PointsPerCircle{ 131066 }), 65535);
+	CHECK(circle.pieAsPolygon(0, -Math::Pi, PointsPerCircle{ 131067 }).isEmpty());
+	CheckSubdividedPolygon(circle.pieAsPolygon(0, Math::TwoPi, PointsPerCircle{ 65535 }), 65535);
+	CHECK(circle.pieAsPolygon(0, Math::TwoPi, PointsPerCircle{ 65536 }).isEmpty());
+}
+
+TEST_CASE("Polygon.points_per_circle.arc")
+{
+	const Circle circle{ 100 };
+	// Only a partial turn includes both endpoints on each ring.
+	CheckSubdividedPolygon(circle.arcAsPolygon(0, -Math::Pi, 5, 5, PointsPerCircle{ 65532 }), 65534);
+	CHECK(circle.arcAsPolygon(0, Math::Pi, 5, 5, PointsPerCircle{ 65533 }).isEmpty());
+	CHECK(circle.arcAsPolygon(0, Math::Pi, 5, 5, PointsPerCircle{ 0xFFFFFFFFu }).isEmpty());
+	CheckSubdividedPolygon(circle.arcAsPolygon(0, Math::TwoPi, 5, 5, PointsPerCircle{ 32 }), 64, 1);
+	CheckSubdividedPolygon(circle.arcAsPolygon(0, Math::TwoPi, 5, 5, PointsPerCircle{ 32767 }), 65534, 1);
+	CHECK(circle.arcAsPolygon(0, Math::TwoPi, 5, 5, PointsPerCircle{ 32768 }).isEmpty());
+
+	// An inner radius of zero produces a pie, with only one center vertex.
+	CheckSubdividedPolygon(circle.arcAsPolygon(0, Math::Pi, 100, 0, PointsPerCircle{ 131066 }), 65535);
+	CHECK(circle.arcAsPolygon(0, Math::Pi, 100, 0, PointsPerCircle{ 131067 }).isEmpty());
+}
+
+TEST_CASE("Polygon.points_per_circle.round_rect")
+{
+	const RoundRect rounded{ 0, 0, 100, 60, 10 };
+	const RoundRect capsule{ 0, 0, 100, 60, 30 };
+	const RoundRect disk{ 0, 0, 60, 60, 30 };
+
+	// At 65529 divisions the four corners need 65536 vertices before merging endpoints.
+	CheckSubdividedPolygon(rounded.asPolygon(PointsPerCircle{ 65528 }), 65532);
+	CHECK(rounded.asPolygon(PointsPerCircle{ 65529 }).isEmpty());
+	CHECK(rounded.outer(PointsPerCircle{ 65529 }).size() == 65536);
+	CheckSubdividedPolygon(capsule.asPolygon(PointsPerCircle{ 65529 }), 65534);
+	CheckSubdividedPolygon(disk.asPolygon(PointsPerCircle{ 65529 }), 65532);
+	CHECK(capsule.asPolygon(PointsPerCircle{ 65533 }).isEmpty());
+	CHECK(disk.asPolygon(PointsPerCircle{ 65533 }).isEmpty());
+
+	constexpr PointsPerCircle maximum{ 0xFFFFFFFFu };
+	CHECK(rounded.asPolygon(maximum).isEmpty());
+	CheckSubdividedPolygon(RoundRect{ 0, 0, 100, 60, 0 }.asPolygon(maximum), 4);
+	CHECK(RoundRect{ 0, 0, 0, 60, 10 }.asPolygon().isEmpty());
+	CHECK(RoundRect{ 0, 0, 100, 0, 10 }.asPolygon().isEmpty());
+}
+
+TEST_CASE("Polygon.points_per_circle.superellipse")
+{
+	const Ellipse ellipse{ 100, 60 };
+	const SuperEllipse concave{ ellipse, 0.875 };
+	const SuperEllipse diamond{ ellipse, 1.0 };
+	const SuperEllipse convex{ ellipse, 4.0 };
+
+	CheckSubdividedPolygon(concave.asPolygon(PointsPerCircle{ 32 }), 64);
+	CheckSubdividedPolygon(concave.asPolygon(PointsPerCircle{ 32767 }), 65534);
+	CHECK(concave.asPolygon(PointsPerCircle{ 32768 }).isEmpty());
+	CHECK(concave.asPolygon(PointsPerCircle{ 0x80000020u }).isEmpty()); // Doubling in uint32 would yield 64.
+	CheckSubdividedPolygon(diamond.asPolygon(PointsPerCircle{ 0xFFFFFFFFu }), 4);
+	CheckSubdividedPolygon(convex.asPolygon(PointsPerCircle{ 65535 }), 65535);
+	CHECK(convex.asPolygon(PointsPerCircle{ 65536 }).isEmpty());
 }
 
 TEST_CASE("Polygon.generated_rings.boolean_operations")

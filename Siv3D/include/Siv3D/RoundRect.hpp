@@ -965,13 +965,13 @@ namespace s3d
 	
 		/// @brief 角丸長方形を Polygon として返します。
 		/// @param pointsPerCircle 円周の分割数
-		/// @return 角丸長方形の Polygon
+		/// @return 角丸長方形の Polygon。幅か高さが 0 の場合、または @ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 
 		/// @brief 角丸長方形を Polygon として返します。
 		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
-		/// @return 角丸長方形の Polygon
+		/// @return 角丸長方形の Polygon。幅か高さが 0 の場合は空の Polygon
 		[[nodiscard]]
 		Polygon asPolygon(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
 

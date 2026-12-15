@@ -148,7 +148,7 @@
     <ClCompile Include="..\Test\Test_Platform.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_PrintBuffer.cpp">
+    <ClCompile Include="..\Test\Test_OutputBuffers.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_PRNG.cpp">

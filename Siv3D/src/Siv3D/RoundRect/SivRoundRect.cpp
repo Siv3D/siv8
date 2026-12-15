@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <array>
+# include <limits>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/Utility.hpp>
 # include <Siv3D/FormatData.hpp>
@@ -20,6 +21,7 @@
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Polygon/TriangleFan.hpp>
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/TexturedRoundRect.hpp>
 # include <Siv3D/ImageDraw.hpp>
@@ -62,7 +64,8 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static Array<Vec2> GetOuterVertices(const RoundRect& rect, const double offset, const PointsPerCircle& pointsPerCircle)
+		static Array<Vec2> GetOuterVertices(const RoundRect& rect, const double offset, const PointsPerCircle& pointsPerCircle,
+			const size_t maxVertices = std::numeric_limits<size_t>::max())
 		{
 			if ((rect.w == 0.0) || (rect.h == 0.0))
 			{
@@ -75,9 +78,16 @@ namespace s3d
 			}
 
 			const double rr = (GetRadius(rect.w, rect.h, rect.r) + offset);
-			const uint32 quality = ((pointsPerCircle.value() + 3) / 4 + 1);
-			const double radDelta = (Math::HalfPi / (quality - 1));
+			const uint32 quality = static_cast<uint32>((uint64{ pointsPerCircle.value() } + 3) / 4 + 1);
+			const bool uniteV = (rect.h * 0.5 == rr);
+			const bool uniteH = (rect.w * 0.5 == rr);
+			const uint64 vertexSize = ((uint64{ quality } - uniteV + quality - uniteH) * 2);
+			if (maxVertices < vertexSize)
+			{
+				return{};
+			}
 
+			const double radDelta = (Math::HalfPi / (quality - 1));
 			Array<Vec2> fanPositions(quality);
 
 			for (uint32 i = 0; i < quality; ++i)
@@ -85,8 +95,6 @@ namespace s3d
 				fanPositions[i] = Circular{ rr, (radDelta * i) }.fastToVec2();
 			}
 
-			const bool uniteV = (rect.h * 0.5 == rr);
-			const bool uniteH = (rect.w * 0.5 == rr);
 			const std::array<Vec2, 4> centers =
 			{ {
 				{ (rect.x + rect.w - rr + offset), (rect.y + rr - offset) },
@@ -95,9 +103,7 @@ namespace s3d
 				{ (rect.x + rr - offset), (rect.y + rr - offset) },
 			} };
 
-			const uint32 vertexSize = ((quality - uniteV + quality - uniteH) * 2);
-
-			Array<Vec2> vertices(vertexSize);
+			Array<Vec2> vertices(static_cast<size_t>(vertexSize));
 			{
 				Vec2* pVertex = vertices.data();
 
@@ -385,22 +391,13 @@ namespace s3d
 
 	Polygon RoundRect::asPolygon(const PointsPerCircle& pointsPerCircle) const
 	{
-		const Array<Vec2> vertices = outer(pointsPerCircle);
-
-		Array<TriangleIndex> indices(vertices.size() - 2);
+		const Array<Vec2> vertices = GetOuterVertices(*this, 0.0, pointsPerCircle, detail::MaxPolygonVertexCount);
+		if (vertices.isEmpty())
 		{
-			TriangleIndex* pDst = indices.data();
-
-			for (Vertex2D::IndexType i = 0; i < indices.size(); ++i)
-			{
-				pDst->i0 = 0;
-				pDst->i1 = (i + 1);
-				pDst->i2 = (i + 2);
-				++pDst;
-			}
+			return{};
 		}
 
-		return Polygon{ vertices, indices, rect, SkipValidation::Yes };
+		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), rect, SkipValidation::Yes };
 	}
 
 	Polygon RoundRect::asPolygon(const QualityFactor& qualityFactor) const

@@ -10,6 +10,8 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/Print/IPrint.hpp"
+# include <iostream>
+# include <sstream>
 
 namespace
 {
@@ -21,6 +23,20 @@ namespace
 		Image image;
 		REQUIRE(canvas.readAsImage(image));
 		return image;
+	}
+
+	std::string CaptureMovedOutput(std::ostream& stream, const auto& output)
+	{
+		std::ostringstream capture;
+		auto* previous = stream.rdbuf(capture.rdbuf());
+		const ScopeExit restore{ [&] { stream.rdbuf(previous); } };
+		{
+			auto source = (output << 42);
+			auto owner = std::move(source);
+			owner << U" + " << 1;
+		}
+		output << U"";
+		return capture.str();
 	}
 }
 
@@ -49,4 +65,31 @@ TEST_CASE("PrintBuffer.empty_string")
 	CHECK_FALSE(source.formatData);
 	REQUIRE(owner.formatData);
 	CHECK(owner.formatData->string.isEmpty());
+}
+
+TEST_CASE("ConsoleBuffer.move_and_chain")
+{
+	Console.open();
+	CHECK(CaptureMovedOutput(std::cout, Console) == "42 + 1\n\n");
+}
+
+TEST_CASE("LoggerBuffer.move_and_chain")
+{
+# if SIV3D_PLATFORM(MACOS) || SIV3D_PLATFORM(LINUX)
+	const auto level = Logger.getOutputLevel();
+	const ScopeExit restore{ [level] { Logger.setOutputLevel(level); } };
+	Logger.setOutputLevel(LogLevel::App);
+	const auto output = CaptureMovedOutput(std::clog, Logger);
+	CHECK(std::ranges::count(output, '\n') == 2);
+	CHECK(output.contains("[log] 42 + 1\n"));
+	CHECK(output.ends_with("[log] \n"));
+# else
+	// Windows sends logs directly to the debugger.
+	auto source = (Logger << 42);
+	auto owner = std::move(source);
+	owner << U" + " << 1;
+	CHECK_FALSE(source.formatData);
+	REQUIRE(owner.formatData);
+	CHECK(owner.formatData->string == U"42 + 1");
+# endif
 }

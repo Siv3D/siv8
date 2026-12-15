@@ -630,7 +630,7 @@ namespace s3d
 
 		/// @brief 円から Polygon を作成します。
 		/// @param pointsPerCircle 頂点数
-		/// @return Polygon
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 
@@ -651,7 +651,7 @@ namespace s3d
 		/// @param startAngle 開始角度（ラジアン）
 		/// @param angle 角度（ラジアン）
 		/// @param pointsPerCircle 完全な円の分割数。指定した円弧そのものの分割数ではありません。
-		/// @return Polygon
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon pieAsPolygon(double startAngle, double angle, const PointsPerCircle& pointsPerCircle) const;
 
@@ -677,7 +677,7 @@ namespace s3d
 		/// @param innerThickness 内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 外側方向への枠の太さ（ピクセル）
 		/// @param pointsPerCircle 完全な円の分割数。指定した円弧そのものの分割数ではありません。
-		/// @return Polygon
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon arcAsPolygon(double startAngle, double angle, double innerThickness, double outerThickness, const PointsPerCircle& pointsPerCircle) const;
 
