@@ -796,6 +796,9 @@
     <ClCompile Include="..\Test\Test_Geometry2D_IntersectsAt.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Geometry2D_DiscreteDistance.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Geometry2D_Distance.cpp">
       <Filter>Test</Filter>
     </ClCompile>

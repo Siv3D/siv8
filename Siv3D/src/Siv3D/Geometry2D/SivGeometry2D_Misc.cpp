@@ -9,6 +9,11 @@
 //
 //-----------------------------------------------
 
+# include <array>
+# include <cmath>
+# include <memory>
+# include <span>
+# include <utility>
 # include <Siv3D/Geometry2D/Misc.hpp>
 # include <Siv3D/Geometry2D/IsClockwise.hpp>
 # include <Siv3D/Geometry2D/Contains.hpp>
@@ -17,6 +22,7 @@
 # include <Siv3D/Geometry2D/PointContainment.hpp>
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/Number.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Polygon/GeometryCommon.hpp>
 
 namespace s3d
@@ -171,7 +177,39 @@ namespace s3d
 				return Math::Inf;
 			}
 
-			return boost::geometry::discrete_frechet_distance(a, b);
+			// Keep one row along the shorter path. Neither path changes direction.
+			std::span<const Vec2> rows{ a };
+			std::span<const Vec2> columns{ b };
+			if (rows.size() < columns.size())
+			{
+				std::swap(rows, columns);
+			}
+
+			std::array<double, 32> local;
+			const auto storage = ((local.size() < columns.size()) ? std::make_unique_for_overwrite<double[]>(columns.size()) : nullptr);
+			const std::span<double> row{ (storage ? storage.get() : local.data()), columns.size() };
+
+			row[0] = rows.front().distanceFromSq(columns.front());
+			for (size_t j = 1; j < columns.size(); ++j)
+			{
+				row[j] = Max(row[j - 1], rows.front().distanceFromSq(columns[j]));
+			}
+
+			for (const Vec2 p : rows.subspan(1))
+			{
+				double diagonal = row[0];
+				row[0] = Max(diagonal, p.distanceFromSq(columns.front()));
+
+				for (size_t j = 1; j < columns.size(); ++j)
+				{
+					// Save the previous row's value before overwriting it.
+					const double above = row[j];
+					row[j] = Max(Min(above, diagonal, row[j - 1]), p.distanceFromSq(columns[j]));
+					diagonal = above;
+				}
+			}
+
+			return std::sqrt(row.back());
 		}
 
 		//////////////////////////////////////////////////

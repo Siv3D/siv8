@@ -28,6 +28,18 @@ Public contracts live in the headers, including
 - [Reducing Boost.Geometry dependencies](proposals/boost-geometry.md) proposes
   independent optimizations and criteria for replacing general polygon operations.
 
+## Discrete Fréchet distance
+
+Exchanging the paths in [`DiscreteFrechetDistance`](../../Siv3D/include/Siv3D/Geometry2D/Misc.hpp)
+transposes the dynamic programming table. Reversing a path can change the
+answer. The [implementation](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_Misc.cpp)
+therefore keeps one row along the shorter path, taking O(nm) time and
+O(min(n, m)) space. The recurrence uses only minima and maxima, so applying
+the square root once at the end preserves the ordering of distances.
+When tuning the inner loop, compare smooth paths with irregular paths.
+Branch prediction can make a change that helps one workload slower on the
+other. Check accuracy against the [full-table reference](../../Test/Test_Geometry2D_DiscreteDistance.cpp).
+
 ## Closed LineString buffers
 
 For [LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp),
