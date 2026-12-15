@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and launch a standalone siv8 C++ source or a manual program on macOS."""
+"""Build and launch a standalone siv8 C++ source or a manual program on macOS or Windows."""
 
 from __future__ import annotations
 
@@ -26,6 +26,8 @@ import check
 
 
 MAC = check.ROOT / "macOS"
+WINDOWS = check.ROOT / "WindowsDesktop"
+HOST = {"darwin": "macos", "win32": "windows"}.get(sys.platform)
 PROJECT = MAC / "OpenSiv3D.xcodeproj"
 APP_NAME = "Siv3D-Sample"
 MIN_OS = "14.6"
@@ -98,7 +100,7 @@ def select_program(path, number):
         options = "\n".join(f"  --program {i}  {p.label}" for i, p in enumerate(programs, 1))
         raise ValueError(f"Choose one program:\n{options}")
     program = programs[number - 1]
-    if program.target and program.target != "macos":
+    if program.target and program.target != HOST:
         raise ValueError(f"{program.label} is for {program.target} only")
     return program
 
@@ -107,9 +109,8 @@ def output_directory(path):
     if path is None:
         return Path(tempfile.mkdtemp(prefix="siv8-app-")).resolve()
     path = path.resolve()
-    for asset in ("engine", "dll/dll", "example"):
-        if path.is_relative_to(MAC / "App" / asset):
-            raise ValueError(f"Output cannot be inside the source assets: {path}")
+    if any(path.is_relative_to(root / "App") for root in (MAC, WINDOWS)):
+        raise ValueError(f"Output cannot be inside a platform App directory: {path}")
     path.mkdir(parents=True, exist_ok=True)
     if any(path.iterdir()):
         raise ValueError(f"Output directory is not empty: {path}")
@@ -157,42 +158,47 @@ def project_inputs(products):
     return libraries, metal
 
 
-def build_step(log, label, command):
+def build_step(log, label, command, *, cwd=check.ROOT):
     """Keep the command and full diagnostics, with short actionable console output."""
-    with log.open("ab") as stream:
-        stream.write(f"\n[{label}] {shlex.join(list(map(str, command)))}\n".encode())
-        stream.flush()
+    windows = HOST == "windows"
+    line = subprocess.list2cmdline(command) if windows else shlex.join(list(map(str, command)))
+    with log.open("ab", buffering=0) as stream:
+        stream.write(f"\n[{label}] {line}\n".encode())
         offset = stream.tell()
-        result = subprocess.run(command, cwd=check.ROOT, stdout=stream, stderr=subprocess.STDOUT)
-    if result.returncode:
+        if windows:
+            env = check.msvc_environment()
+            for name in ("LINK", "_LINK_"):
+                env.pop(name, None)
+            with subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT) as process:
+                for data in process.stdout:
+                    stream.write(check.decode_diagnostics(data).encode())
+                status = process.wait()
+        else:
+            status = subprocess.run(command, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT).returncode
+    if status:
         with log.open("rb") as stream:
             stream.seek(offset)
             diagnostics = stream.read().decode("utf-8", "replace")
         lines = diagnostics.splitlines()
         first = next((i for i, line in enumerate(lines)
-                      if "error:" in line or line.startswith("Undefined symbols")
+                      if "error:" in line or re.search(r"\berror (?:[A-Z]+\d+):", line)
+                      or line.startswith("Undefined symbols")
                       or (line.startswith("ld: ") and not line.startswith("ld: warning:"))),
                      max(0, len(lines) - 12))
         summary = "\n".join(lines[first:first + 12])
-        raise BuildError(f"{label} failed ({result.returncode})\n{summary}\nFull log: {log}", diagnostics)
+        raise BuildError(f"{label} failed ({status})\n{summary}\nFull log: {log}", diagnostics)
 
 
-def compile_program(program, work, log, use_pch):
-    flags = check.compiler_command("macos")
+def compile_macos(program, work, log, flags, use_pch):
     pch = None
     if use_pch and check.PREFIX.match(program.source):
         pch, state = check.prepare_pch(flags, Path(tempfile.gettempdir()))
         print(f"PCH: {state}", flush=True)
 
-    source = program.path.absolute()
-    if program.line:
-        name = str(source).replace("\\", "\\\\").replace('"', '\\"')
-        flags += ["-iquote", source.parent]
-        source = work / "Main.cpp"
-        source.write_bytes(f'#line {program.line} "{name}"\n{program.source}'.encode())
-
+    includes, source = check.program_inputs(program, "macos", pch, work)
     obj = work / "Main.o"
-    inputs = ["-c", source, "-o", obj]
+    inputs = [*includes, "-c", source, "-o", obj]
     if pch:
         try:
             build_step(log, "C++", [*flags, "-include-pch", pch, *inputs])
@@ -207,14 +213,18 @@ def compile_program(program, work, log, use_pch):
     return obj
 
 
-def compile_automation(work, log):
+def compile_automation(work, log, flags):
     # Opt in before the engine starts, without changing Main.cpp or the app's arguments.
     source = work / "AppAutomation.cpp"
-    source.write_text("""namespace s3d::Internal { void EnableAppAutomation() noexcept; }
+    source.write_bytes(b"""namespace s3d::Internal { void EnableAppAutomation() noexcept; }
 namespace { const bool enabled = (s3d::Internal::EnableAppAutomation(), true); }
 """)
-    obj = work / "AppAutomation.o"
-    build_step(log, "App automation", [*check.compiler_command("macos"), "-c", source, "-o", obj])
+    if HOST == "windows":
+        obj = work / "AppAutomation.obj"
+        build_step(log, "App automation", [*flags, "/c", source, f"/Fo{obj}"])
+    else:
+        obj = work / "AppAutomation.o"
+        build_step(log, "App automation", [*flags, "-c", source, "-o", obj])
     return obj
 
 
@@ -256,96 +266,236 @@ def check_engine_cache(ready, products, libraries):
         raise BuildError("No compatible engine build. Run once without --reuse-engine.")
 
 
-def build(program, output, use_pch, reuse_engine, plan):
+def windows_engine(log, cache, key, reuse_engine):
+    # Libraries.hpp requests siv3d/Siv3D.lib. Keep that layout ahead of the
+    # checkout's third-party library directory so the test build stays separate.
+    project = WINDOWS / "Siv3D.vcxproj"
+    products = cache / "lib"
+    library = products / "siv3d/Siv3D.lib"
+    ready = cache / "engine.ready"
+    if not reuse_engine:
+        ready.unlink(missing_ok=True)
+        build_step(log, "Engine", [
+            "MSBuild.exe", project, "/nologo", "/v:minimal", "/nr:false", "/m:4",
+            "/p:CL_MPCount=4", "/p:Configuration=Release", "/p:Platform=x64",
+            "/p:PreferredToolArchitecture=x64", f"/p:SolutionDir={WINDOWS}\\",
+            f"/p:OutDir={library.parent}\\", f"/p:IntDir={cache / 'obj'}\\"])
+    if not library.is_file():
+        raise BuildError(f"Missing {library}. Run without --reuse-engine. See {log}")
+    info = library.stat()
+    stamp = ENGINE_CACHE_VERSION + f"{key} {info.st_size} {info.st_mtime_ns}".encode()
+    stamp += hashlib.sha256(project.read_bytes()).digest()
+    if reuse_engine:
+        if not ready.is_file() or ready.read_bytes() != stamp:
+            raise BuildError("No compatible engine build. Run once without --reuse-engine.")
+    else:
+        ready.write_bytes(stamp)
+    return products
+
+
+def compile_windows(program, work, log, cache, flags, key, use_pch):
+    objects = [work / "Main.obj"]
+    pch = None
+    if (use_pch and check.PREFIX.match(program.source)
+            and program.path.parent not in check.shadowing_directories([program])):
+        # /Yu requires the object from the same /Yc invocation at link time.
+        # The syntax checker's cache intentionally discards this object.
+        pch = cache / "Siv3D.pch"
+        obj = pch.with_suffix(".obj")
+        ready = cache / "pch.ready"
+        if (pch.is_file() and obj.is_file() and ready.is_file()
+                and ready.read_bytes() == key.encode()):
+            print("PCH: reused", flush=True)
+        else:
+            ready.unlink(missing_ok=True)
+            build_step(log, "PCH", check.msvc_pch_command(flags, pch))
+            ready.write_bytes(key.encode())
+            print("PCH: built", flush=True)
+        objects.append(obj)
+    includes, source = check.program_inputs(program, "windows", pch, work)
+    options = ["/YuSiv3D.hpp", f"/Fp{pch}"] if pch else []
+    try:
+        build_step(log, "C++", [*flags, *includes, *options, "/c", source, f"/Fo{objects[0]}"])
+    except BuildError as error:
+        if pch and check.rejected_pch("windows", pch, error.diagnostics.encode()):
+            ready.unlink(missing_ok=True)
+        raise
+    if not check.PREFIX.match(program.source):
+        # A minimal Main or a caller using individual headers still needs the
+        # WinMain library directives. Keep them out of the caller's include order.
+        libraries = work / "Libraries.obj"
+        build_step(log, "Libraries", [*flags, "/c", check.INCLUDE / "Siv3D/Windows/Libraries.hpp",
+                                      f"/Fo{libraries}"])
+        objects.append(libraries)
+    return objects
+
+
+def build_windows(program, work, log, cache, use_pch, reuse_engine, plan):
+    flags = check.compiler_command("windows")
+    app = WINDOWS / "App"
+    binary = work / f"{APP_NAME}.exe"
+    resources = work / "Resource.res"
+    with check.build_lock(cache):
+        key = check.cache_key(flags, check.INCLUDE)
+        objects = compile_windows(program, work, log, cache, flags, key, use_pch)
+        if plan is not None:
+            objects.append(compile_automation(work, log, flags))
+        build_step(log, "Resources", ["rc.exe", "/nologo", "/d", "UNICODE", "/d", "_UNICODE",
+                                      "/i", check.INCLUDE, "/fo", resources, "Resource.rc"], cwd=app)
+        print(f"Engine: {cache} ({'reuse' if reuse_engine else 'incremental build'})", flush=True)
+        products = windows_engine(log, cache, key, reuse_engine)
+        build_step(log, "Link", [
+            "link.exe", "/nologo", "/subsystem:windows", "/machine:x64", "/opt:ref", "/opt:icf",
+            "/manifest:embed", f"/manifestinput:{WINDOWS / 'codepage.manifest'}",
+            "/delayload:winmm.dll", "delayimp.lib", f"/libpath:{products}",
+            f"/libpath:{check.ROOT / 'Siv3D/lib/Windows'}", f"/out:{binary}", *objects, resources,
+            "kernel32.lib", "user32.lib", "gdi32.lib", "winspool.lib", "comdlg32.lib",
+            "advapi32.lib", "shell32.lib", "ole32.lib", "oleaut32.lib", "uuid.lib",
+            "odbc32.lib", "odbccp32.lib"])
+    shutil.copytree(app / "engine", work / "engine")
+    shutil.copytree(app / "example", work / "example")
+    return binary
+
+
+def build_macos(program, work, log, cache, use_pch, reuse_engine, plan):
     import fcntl
 
-    checkout = hashlib.sha256(os.fsencode(check.ROOT)).hexdigest()[:16]
-    cache = Path(tempfile.gettempdir()).resolve() / f"siv8-run-{checkout}"
-    cache.mkdir(mode=0o700, exist_ok=True)
     products = cache / "lib"
+    # Reject invalid caller code before starting a potentially cold engine build.
+    flags = check.compiler_command("macos")
+    objects = [compile_macos(program, work, log, flags, use_pch)]
+    if plan is not None:
+        objects.append(compile_automation(work, log, flags))
+    try:
+        libraries, shaders = project_inputs(products)
+    except (StopIteration, KeyError) as error:
+        raise BuildError(f"Cannot read the Siv3D-Test link and Metal inputs from {PROJECT}") from error
+    if plan and plan.get("record", {}).get("format") == "mp4":
+        objects.append(compile_video_writer(work, log))
+        for framework in ("AVFoundation", "CoreMedia", "CoreVideo", "Foundation"):
+            if framework not in libraries:
+                libraries.extend(["-framework", framework])
+    binary, resources = prepare_bundle(work, log)
+    build_step(log, "Metal", ["xcrun", "--sdk", "macosx", "metal",
+                              f"-mmacosx-version-min={MIN_OS}", *shaders,
+                              "-o", resources / "default.metallib"])
+    print(f"Engine: {cache} ({'reuse' if reuse_engine else 'incremental build'})", flush=True)
+    # Serialize access to the shared Xcode build database and both archives.
+    with (cache / "build.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        ready = cache / "engine.ready"
+        if reuse_engine:
+            check_engine_cache(ready, products, libraries)
+        else:
+            ready.unlink(missing_ok=True)
+            build_step(log, "Engine", [
+                "xcodebuild", "-quiet", "-project", PROJECT, "-scheme", "Siv3D",
+                "-configuration", "Release", "-destination", "platform=macOS,arch=arm64",
+                "-derivedDataPath", cache / "DerivedData", f"CONFIGURATION_BUILD_DIR={products}",
+                "CODE_SIGNING_ALLOWED=NO", "build"])
+            ready.write_bytes(ENGINE_CACHE_VERSION)
+        build_step(log, "Link", [
+            "xcrun", "--sdk", "macosx", "clang++", f"-mmacosx-version-min={MIN_OS}",
+            *objects, *libraries, "-lobjc", "-Wl,-dead_strip",
+            "-Wl,-rpath,@executable_path/../Frameworks", "-o", binary])
+    return binary
+
+
+def build(program, output, use_pch, reuse_engine, plan):
+    checkout = hashlib.sha256(os.fsencode(check.ROOT)).hexdigest()[:16]
+    # MSBuild's file tracker excludes temporary files (MSB8029).
+    parent = Path(os.environ["LOCALAPPDATA"]) if HOST == "windows" else Path(tempfile.gettempdir())
+    cache = parent.resolve() / f"siv8-run-{checkout}"
+    cache.mkdir(mode=0o700, exist_ok=True)
     log = output / "build.log"
     # Claim an explicitly shared output directory before two callers can write to it.
     log.touch(exist_ok=False)
     started = perf_counter()
     with tempfile.TemporaryDirectory(dir=output) as scratch:
         work = Path(scratch)
-        # Reject invalid caller code before starting a potentially cold engine build.
-        objects = [compile_program(program, work, log, use_pch)]
-        if plan is not None:
-            objects.append(compile_automation(work, log))
-        try:
-            libraries, shaders = project_inputs(products)
-        except (StopIteration, KeyError) as error:
-            raise BuildError(f"Cannot read the Siv3D-Test link and Metal inputs from {PROJECT}") from error
-        if plan and plan.get("record", {}).get("format") == "mp4":
-            objects.append(compile_video_writer(work, log))
-            for framework in ("AVFoundation", "CoreMedia", "CoreVideo", "Foundation"):
-                if framework not in libraries:
-                    libraries.extend(["-framework", framework])
-        binary, resources = prepare_bundle(work, log)
-        build_step(log, "Metal", ["xcrun", "--sdk", "macosx", "metal",
-                                  f"-mmacosx-version-min={MIN_OS}", *shaders,
-                                  "-o", resources / "default.metallib"])
-        print(f"Engine: {cache} ({'reuse' if reuse_engine else 'incremental build'})", flush=True)
-        # Serialize access to the shared Xcode build database and both archives.
-        with (cache / "build.lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            ready = cache / "engine.ready"
-            if reuse_engine:
-                check_engine_cache(ready, products, libraries)
-            else:
-                ready.unlink(missing_ok=True)
-                build_step(log, "Engine", [
-                    "xcodebuild", "-quiet", "-project", PROJECT, "-scheme", "Siv3D",
-                    "-configuration", "Release", "-destination", "platform=macOS,arch=arm64",
-                    "-derivedDataPath", cache / "DerivedData", f"CONFIGURATION_BUILD_DIR={products}",
-                    "CODE_SIGNING_ALLOWED=NO", "build"])
-                ready.write_bytes(ENGINE_CACHE_VERSION)
-            build_step(log, "Link", [
-                "xcrun", "--sdk", "macosx", "clang++", f"-mmacosx-version-min={MIN_OS}",
-                *objects, *libraries, "-lobjc", "-Wl,-dead_strip",
-                "-Wl,-rpath,@executable_path/../Frameworks", "-o", binary])
+        build_app = build_windows if HOST == "windows" else build_macos
+        binary = build_app(program, work, log, cache, use_pch, reuse_engine, plan)
+        relative = binary.relative_to(work)
+        app = relative.parts[0]
         (work / "example").rename(output / "example")
-        app = binary.parents[2]
-        app.rename(output / app.name)
-    print(f"Built: {output / app.name} ({perf_counter() - started:.2f}s)", flush=True)
-    return output / binary.relative_to(work)
+        if HOST == "windows":
+            (work / "engine").rename(output / "engine")
+        (work / app).rename(output / app)
+    print(f"Built: {output / app} ({perf_counter() - started:.2f}s)", flush=True)
+    return output / relative
+
+
+def wait_app(process, timeout):
+    if HOST != "windows":
+        return process.wait(timeout)
+    # A single infinite Win32 wait can defer Python's Ctrl+C handler until
+    # after the GUI application has closed.
+    deadline = perf_counter() + timeout if timeout is not None else None
+    while True:
+        remaining = deadline - perf_counter() if deadline is not None else 0.2
+        try:
+            return process.wait(max(0, min(0.2, remaining)))
+        except subprocess.TimeoutExpired:
+            if deadline is not None and perf_counter() >= deadline:
+                raise
+
+
+def stop_app(process):
+    if process.poll() is not None:
+        return
+    if HOST == "windows":
+        # Target only the launched PID and its descendants, even when several
+        # samples with the same executable name are running.
+        taskkill = Path(os.environ["SystemRoot"]) / "System32/taskkill.exe"
+        try:
+            subprocess.run([taskkill, "/pid", str(process.pid), "/t", "/f"], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"Could not confirm process tree termination: {error}", file=sys.stderr)
+        if process.poll() is None:
+            process.kill()
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+            sleep(0.25)
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            # macOS returns EPERM when only an unreaped child remains in the group.
+            if process.poll() is None:
+                raise
+    process.wait()
 
 
 def launch(binary, output, arguments, timeout):
     log = output / "run.log"
     print(f"Running: {log}", flush=True)
+    group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if HOST == "windows"
+             else {"start_new_session": True})
     with log.open("wb") as stream, subprocess.Popen(
             [binary, *arguments], cwd=output, stdout=stream, stderr=subprocess.STDOUT,
-            start_new_session=True) as process:
+            **group) as process:
         try:
-            status = process.wait(timeout)
+            status = wait_app(process, timeout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
-            # Only signal the process group created for this launch.
-            if process.returncode is None:
-                try:
-                    os.killpg(process.pid, signal.SIGTERM)
-                    sleep(0.25)
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                except PermissionError:
-                    # macOS returns EPERM when only an unreaped child remains in the group.
-                    if process.poll() is None:
-                        raise
-            process.wait()
+            stop_app(process)
             if isinstance(error, KeyboardInterrupt):
                 print("Interrupted.", file=sys.stderr)
                 return 130
             print(f"Timed out after {timeout:g}s. See {log}", file=sys.stderr)
             return 124
+    # Popen reports a DWORD on Windows. sys.exit and System::Exit use signed
+    # 32-bit values, including for negative application exit codes.
+    if HOST == "windows" and status >= 2**31:
+        status -= 2**32
     if status:
         with log.open("rb") as stream:
             stream.seek(max(0, log.stat().st_size - 4096))
             tail = stream.read().decode("utf-8", "replace").splitlines()[-10:]
         print("\n".join(tail), file=sys.stderr)
         print(f"App exited with status {status}. See {log}", file=sys.stderr)
-    return status if status >= 0 else 128 - status
+    return status if HOST == "windows" or status >= 0 else 128 - status
 
 
 def image_size(metadata, label):
@@ -466,7 +616,7 @@ def main():
     parser.add_argument("--record", metavar="DURATION",
                         help="record seconds (e.g. 1.5s, rounded up to whole frames) or frames (e.g. 90f)")
     parser.add_argument("--format", choices=("mp4", "png"), dest="record_format",
-                        help="save --record as recording.mp4 (default) or a sequence of PNGs")
+                        help="save --record as recording.mp4 (default, macOS only) or a sequence of PNGs")
     parser.add_argument("--start-frame", metavar="S",
                         help="start --record at zero-based frame S, running all preceding frames (default: 0)")
     parser.add_argument("--fixed-fps", metavar="F",
@@ -479,8 +629,9 @@ def main():
     split = argv.index("--") if "--" in argv else len(argv)
     args = parser.parse_args(argv[:split])
     forwarded = argv[split + 1:]
-    if sys.platform != "darwin" or platform.machine() != "arm64":
-        parser.error("This runner currently requires macOS on Apple Silicon.")
+    if not ((HOST == "macos" and platform.machine() == "arm64")
+            or (HOST == "windows" and platform.machine().lower() in ("amd64", "x86_64"))):
+        parser.error("This runner requires macOS on Apple Silicon or Windows x64.")
     if args.timeout is not None and not (math.isfinite(args.timeout) and args.timeout > 0):
         parser.error("--timeout must be a positive, finite number")
     try:
@@ -488,6 +639,8 @@ def main():
                           record_format=args.record_format, start_frame=args.start_frame)
         if args.build_only and (args.timeout is not None or forwarded or plan is not None):
             parser.error("App arguments, --timeout and frame options require a launch.")
+        if HOST == "windows" and plan and plan.get("record", {}).get("format") == "mp4":
+            parser.error("MP4 recording is unavailable on Windows. Use --record with --format png.")
         program = select_program(args.source, args.program)
         output = output_directory(args.output)
         print(f"Source: {program.label}\nOutput: {output}", flush=True)
@@ -507,4 +660,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8", newline="\n")
     sys.exit(main())

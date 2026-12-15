@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Regression checks for run.py. Integration cases need a macOS desktop and the Metal toolchain."""
+"""Regression checks for run.py. Integration cases need a desktop and the host C++ toolchain."""
 
 import json
 from pathlib import Path
 import platform
+import shutil
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -15,9 +17,24 @@ import run
 
 
 RUNNER = Path(__file__).resolve().with_name("run.py")
-ASSETS = RUNNER.parents[1] / "macOS" / "App"
-APP = "Siv3D-Sample.app"
+WINDOWS = sys.platform == "win32"
+ASSETS = RUNNER.parents[1] / ("WindowsDesktop" if WINDOWS else "macOS") / "App"
+APP = Path("Siv3D-Sample.exe" if WINDOWS else "Siv3D-Sample.app")
+BINARY = APP if WINDOWS else APP / "Contents/MacOS/Siv3D-Sample"
 FIRST = "```cpp\n#include <Siv3D.hpp>\nvoid Main() { missing_symbol(); }\n```\n"
+ASSERTIONS = """# include <Siv3D.hpp>
+# undef NDEBUG
+# include <cassert>
+# ifdef _WIN32
+# include <cstdlib>
+// Report failed assertions in run.log without waiting for a dialog.
+namespace
+{
+    const int errorMode = _set_error_mode(_OUT_TO_STDERR);
+    const auto abortBehavior = _set_abort_behavior(0, _CALL_REPORTFAULT);
+}
+# endif
+"""
 
 
 class FramePlanTests(unittest.TestCase):
@@ -59,6 +76,37 @@ class FramePlanTests(unittest.TestCase):
                     run.check_engine_cache(ready, products, [library])
             ready.write_bytes(run.ENGINE_CACHE_VERSION)
             run.check_engine_cache(ready, products, [library])
+
+    def test_windows_engine_cache(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(run, "build_step") as build:
+            cache = Path(folder)
+            log = cache / "build.log"
+            library = cache / "lib/siv3d/Siv3D.lib"
+            library.parent.mkdir(parents=True)
+            library.write_bytes(b"lib")
+            with self.assertRaisesRegex(run.BuildError, "without --reuse-engine"):
+                run.windows_engine(log, cache, "key", True)
+            run.windows_engine(log, cache, "key", False)
+            self.assertEqual(run.windows_engine(log, cache, "key", True), cache / "lib")
+            with self.assertRaisesRegex(run.BuildError, "without --reuse-engine"):
+                run.windows_engine(log, cache, "changed", True)
+            library.write_bytes(b"replaced")
+            with self.assertRaisesRegex(run.BuildError, "without --reuse-engine"):
+                run.windows_engine(log, cache, "key", True)
+            build.assert_called_once()
+            build.side_effect = run.BuildError("C1001")
+            with self.assertRaisesRegex(run.BuildError, "C1001"):
+                run.windows_engine(log, cache, "key", False)
+            self.assertFalse((cache / "engine.ready").exists())
+            self.assertEqual(build.call_count, 2)
+            library.unlink()
+            with self.assertRaisesRegex(run.BuildError, "Missing"):
+                run.windows_engine(log, cache, "key", True)
+
+    def test_output_outside_platform_apps(self):
+        for root in (run.MAC, run.WINDOWS):
+            with self.assertRaisesRegex(ValueError, "platform App"):
+                run.output_directory(root / "App/engine/run-output")
 
     def test_cleanup_and_exit_priority_without_result(self):
         plan = run.frame_plan(None, None, "0", record="1f")
@@ -151,29 +199,54 @@ class FramePlanTests(unittest.TestCase):
                     run.verify_result(directory, plan)
 
 
-@unittest.skipUnless(sys.platform == "darwin" and platform.machine() == "arm64", "Apple Silicon")
+@unittest.skipUnless((WINDOWS and platform.machine().lower() in ("amd64", "x86_64"))
+                     or (sys.platform == "darwin" and platform.machine() == "arm64"),
+                     "Windows x64 or macOS on Apple Silicon")
 class RunnerTests(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name).resolve() / "作例 テスト"
+        folder = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(self.remove_output, folder)
+        self.root = folder / "作例 テスト"
         self.root.mkdir()
         self.output = self.root / "実行 結果"
+
+    @staticmethod
+    def remove_output(folder):
+        # After a forced exit Windows can briefly retain a handle to run.log.
+        # Only wait on a sharing violation during cleanup.
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                shutil.rmtree(folder)
+                return
+            except PermissionError as error:
+                if not WINDOWS or error.winerror != 32 or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.1)
 
     def invoke(self, source, *args, expected=0):
         result = subprocess.run([sys.executable, RUNNER, source, "--output", self.output, *args],
                                 cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         output = result.stdout.decode("utf-8")
+        if WINDOWS and (result.returncode != expected or "C1001" in output):
+            # Preserve diagnostics before automatic cleanup of the sample and assets.
+            logs = Path(tempfile.mkdtemp(prefix="siv8-run-failure-"))
+            for name in ("build.log", "run.log"):
+                if (self.output / name).is_file():
+                    shutil.copyfile(self.output / name, logs / name)
+            (logs / "runner.txt").write_bytes(result.stdout)
+            self.fail(f"Expected {expected}, got {result.returncode}. Logs: {logs}\n{output}")
         self.assertEqual(result.returncode, expected, output)
         return output
 
     def test_inputs_and_existing_output(self):
         doc = "作例.md"
-        (self.root / doc).write_text(FIRST + "```cpp windows\nvoid Main() {}\n```\n")
+        other = "macos" if WINDOWS else "windows"
+        (self.root / doc).write_text(FIRST + f"```cpp {other}\nvoid Main() {{}}\n```\n", encoding="utf-8")
         choices = self.invoke(doc, expected=2)
         self.assertIn("--program 1  作例.md:2", choices)
         self.assertIn("--program 2  作例.md:6", choices)
-        self.assertIn("windows only", self.invoke(doc, "--program", "2", expected=2))
+        self.assertIn(f"{other} only", self.invoke(doc, "--program", "2", expected=2))
         self.assertIn("Choose one program", self.invoke(doc, "--program", "0", expected=2))
         for timeout in ["0", "nan"]:
             summary = self.invoke(doc, "--program", "1", "--timeout", timeout, expected=2)
@@ -206,13 +279,13 @@ class RunnerTests(unittest.TestCase):
                 self.assertFalse(self.output.exists())
 
     def test_original_diagnostics_before_engine_build(self):
-        (self.root / "作例.md").write_text(FIRST)
+        (self.root / "作例.md").write_text(FIRST, encoding="utf-8")
         summary = self.invoke("作例.md", "--build-only", expected=1)
-        self.assertIn("作例.md:3:", summary)
+        self.assertRegex(summary, r"作例\.md(?::3:|\(3[,)])")
         self.assertIn("missing_symbol", summary)
-        log = (self.output / "build.log").read_text()
+        log = (self.output / "build.log").read_text(encoding="utf-8")
         self.assertIn("missing_symbol", log)
-        self.assertNotIn("xcodebuild", log)
+        self.assertNotIn("[Engine]", log)
         self.assertEqual(list(self.output.iterdir()), [self.output / "build.log"])
 
     def test_link_error(self):
@@ -222,12 +295,23 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("MissingRoutine", summary)
         self.assertFalse((self.output / APP).exists())
 
+    @unittest.skipUnless(WINDOWS, "WinMain and signed Windows exit status")
+    def test_signed_exit_without_umbrella_header(self):
+        (self.root / "Main.cpp").write_text(
+            "#include <Siv3D/System.hpp>\nvoid Main() { s3d::System::Exit(-23); }\n")
+        summary = self.invoke("Main.cpp", "--timeout", "15", expected=2**32 - 23)
+        self.assertIn("status -23", summary)
+        self.assertFalse((self.output / "siv8-capture").exists())
+
     def test_build_only_then_timeout_with_reused_engine(self):
         (self.root / "Main.cpp").write_text(
             "#include <Siv3D.hpp>\nvoid Main() { while (System::Update()) {} }\n")
         self.output.mkdir()
         self.invoke("Main.cpp", "--build-only", "--no-pch")
-        self.assertTrue((self.output / APP / "Contents/MacOS/Siv3D-Sample").is_file())
+        self.assertTrue((self.output / BINARY).is_file())
+        first = (self.output / "build.log").read_text(encoding="utf-8")
+        self.assertIn("[Engine]", first)
+        self.assertNotIn("/YuSiv3D.hpp", first)
         self.assertFalse((self.output / "run.log").exists())
         self.output = self.root / "repeat"
         summary = self.invoke("Main.cpp", "--reuse-engine", "--frames", "2147483647",
@@ -235,13 +319,14 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("Timed out", summary)
         self.assertTrue((self.output / "run.log").is_file())
         self.assertFalse((self.output / "siv8-capture/plan.json").exists())
-        self.assertNotIn("xcodebuild", (self.output / "build.log").read_text())
+        second = (self.output / "build.log").read_text(encoding="utf-8")
+        self.assertNotIn("[Engine]", second)
+        if WINDOWS:
+            self.assertIn("/YuSiv3D.hpp", second)
+            self.assertNotIn("/Zs", second)
 
     def test_frame_limit_and_early_return(self):
-        (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
-# undef NDEBUG
-# include <cassert>
-
+        (self.root / "Main.cpp").write_text(ASSERTIONS + """
 void Main()
 {
     assert(not Scene::GetFixedDeltaTime());
@@ -293,18 +378,17 @@ void Main()
                                       ("resize", "Resolution", sequence)]:
             with self.subTest(case=case):
                 self.output = self.root / case
-                self.invoke("Main.cpp", *options, "--timeout", "15", "--", case, expected=1)
+                summary = self.invoke("Main.cpp", *options, "--timeout", "15", "--", case, expected=1)
                 directory = self.output / "siv8-capture"
                 self.assertTrue((directory / "frame-000000.png").is_file())
                 self.assertFalse((directory / "frame-000001.png").is_file())
                 self.assertFalse((directory / "result.json").exists())
-                self.assertIn(reason, (self.output / "run.log").read_text())
+                self.assertIn("result.json", summary)
+                if not WINDOWS:  # The Windows logger writes to OutputDebugStringW.
+                    self.assertIn(reason, (self.output / "run.log").read_text(encoding="utf-8"))
 
     def test_png_recording_and_sparse_captures(self):
-        (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
-# undef NDEBUG
-# include <cassert>
-
+        (self.root / "Main.cpp").write_text(ASSERTIONS + """
 void Main()
 {
     assert(Scene::GetFixedDeltaTime() == (60_Hz).period());
@@ -315,15 +399,17 @@ void Main()
         if (i == 3) { ScreenCapture::RequestCurrentFrame(); }
         if (i == 5) { Scene::Configure(SceneConfig::Fixed({ 80, 60 })); }
         assert(ScreenCapture::HasNewFrame() == (i == 4));
-        Scene::Rect().draw((i == 2) ? Palette::Red : Palette::Blue);
+        Scene::Rect().draw((i == 2) ? Palette::Red : (i == 3) ? Palette::Lime : Palette::Blue);
     }
     assert(Scene::FrameCount() == 8);
     assert((Image{ U"siv8-capture/frame-000002.png" } == Image{ Size{ 128, 72 }, Palette::Red }));
+    assert((Image{ U"siv8-capture/frame-000003.png" } == Image{ Size{ 128, 72 }, Palette::Lime }));
+    assert((Image{ U"siv8-capture/frame-000004.png" } == Image{ Size{ 128, 72 }, Palette::Blue }));
 }
 """)
         self.invoke("Main.cpp", "--record", "0.05s", "--format", "png", "--start-frame", "2",
                     "--capture", "0,3,6,3", "--frames", "8", "--timeout", "15")
-        self.assertNotIn("record_macos.mm", (self.output / "build.log").read_text())
+        self.assertNotIn("record_macos.mm", (self.output / "build.log").read_text(encoding="utf-8"))
         directory = self.output / "siv8-capture"
         self.assertEqual({p.name for p in directory.iterdir()},
                          {"result.json", *(f"frame-{i:06d}.png" for i in (0, 2, 3, 4, 6))})
@@ -331,6 +417,17 @@ void Main()
         self.assertEqual([c["frame"] for c in result["captures"]], [0, 3, 6])
         self.assertEqual(result["record"]["timing"]["sharedFrames"], 1)
 
+    @unittest.skipUnless(WINDOWS, "Windows recording formats")
+    def test_unsupported_mp4_before_build(self):
+        (self.root / "Main.cpp").write_text("void Main() {}")
+        for options in ((), ("--format", "mp4")):
+            with self.subTest(options=options):
+                summary = self.invoke("Main.cpp", "--record", "1f", *options, expected=2)
+                self.assertIn("mp4", summary.lower())
+                self.assertIn("--format png", summary)
+                self.assertFalse(self.output.exists())
+
+    @unittest.skipIf(WINDOWS, "AVFoundation")
     def test_mp4_one_frame_and_interrupted_recording(self):
         (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
 
@@ -362,6 +459,7 @@ void Main()
                 directory = self.output / "siv8-capture"
                 self.assertEqual({p.name for p in directory.iterdir()}, {"frame-000000.png"})
 
+    @unittest.skipIf(WINDOWS, "AVFoundation")
     def test_mp4_final_exit_and_timeout(self):
         (self.root / "Main.cpp").write_text("""# include <Siv3D.hpp>
 
@@ -394,10 +492,7 @@ void Main()
             self.assertFalse((directory / name).exists())
 
     def test_capture_colors_clocks_and_relaunch(self):
-        source = """# include <Siv3D.hpp>
-# undef NDEBUG
-# include <cassert>
-
+        source = ASSERTIONS + """
 void Main()
 {
     const auto& args = System::GetCommandLineArgs();
@@ -466,14 +561,15 @@ void Main()
             self.assertAlmostEqual(capture["appTime"], capture["frame"] / 60)
             self.assertAlmostEqual(capture["sceneTime"], 1 / 120 if capture["frame"] else 0)
 
-        binary = self.output / APP / "Contents/MacOS/Siv3D-Sample"
+        binary = self.output / BINARY
         again = subprocess.run([binary, "relaunch"], cwd=self.output, capture_output=True, timeout=15)
         self.assertEqual(again.returncode, 0, again.stderr.decode("utf-8", "replace"))
 
     def test_run_selected_markdown_program(self):
         (self.root / "local.hpp").write_text("constexpr int Width = 320;\n")
         source = self.root / "複数 作例.md"
-        source.write_text(FIRST + """```c++ macos
+        target = "windows" if WINDOWS else "macos"
+        source.write_text(FIRST + f"```c++ {target}" + """
 # include <Siv3D.hpp>
 # include "local.hpp"
 # include <cstdio>
@@ -495,29 +591,36 @@ void Main()
     if (ScreenCapture::HasNewFrame()) { std::puts("frame received"); }
 }
 ```
-""")
+""", encoding="utf-8")
         original = source.read_bytes()
         self.invoke(source.name, "--program", "2", "--timeout", "15", "--", "青い 星", expected=23)
         self.assertEqual(source.read_bytes(), original)
         self.assertFalse((self.root / "Main.cpp").exists())
-        self.assertIn("frame received", (self.output / "run.log").read_text())
+        self.assertIn("frame received", (self.output / "run.log").read_text(encoding="utf-8"))
         frame = (self.output / "frame.png").read_bytes()
         self.assertEqual(frame[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(struct.unpack(">II", frame[16:24]), (320, 240))
         example = self.output / "example/windmill.png"
         self.assertFalse(example.samefile(ASSETS / "example/windmill.png"))
-        contents = self.output / APP / "Contents"
-        self.assertTrue((contents / "Resources/default.metallib").is_file())
-        self.assertTrue((contents / "Frameworks/dll/libpdfium.dylib").is_file())
+        if WINDOWS:
+            for path in ("engine/dll/pdfium.dll", "engine/shader/d3d11/2d.vs"):
+                self.assertTrue((self.output / path).is_file())
+                self.assertFalse((self.output / path).samefile(ASSETS / path))
+        else:
+            contents = self.output / APP / "Contents"
+            self.assertTrue((contents / "Resources/default.metallib").is_file())
+            self.assertTrue((contents / "Frameworks/dll/libpdfium.dylib").is_file())
         self.assertFalse((self.output / "siv8-capture").exists())
-        self.assertNotIn("AppAutomation.o", (self.output / "build.log").read_text())
+        self.assertNotIn("[App automation]", (self.output / "build.log").read_text(encoding="utf-8"))
 
         self.output = self.root / "explicit exit"
         self.invoke(source.name, "--program", "2", "--reuse-engine", "--capture", "0",
                     "--timeout", "15", "--", "青い 星", expected=23)
         run.verify_result(self.output / "siv8-capture", run.frame_plan(None, None, "0"))
-        self.assertIn("frame received", (self.output / "run.log").read_text())
+        self.assertIn("frame received", (self.output / "run.log").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
+    if WINDOWS:
+        sys.stderr.reconfigure(encoding="utf-8", newline="\n")
     unittest.main()

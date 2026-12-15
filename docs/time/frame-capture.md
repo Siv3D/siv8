@@ -1,7 +1,7 @@
 # 外部からの撮影と自動終了
 
 [実行ツールの使い方](../../app-dev/README.md#指定したコマを撮影して終了する)と、[アプリ内で条件を判定する撮影](../../app-dev/guides/time.md#描画速度に左右されずに収録する)は同じフレーム境界を使う。
-実行ツールは Apple Silicon の macOS に対応する。エンジンの実行制御は Metal と D3D11 で共有する。
+実行ツールは macOS（Apple Silicon、Metal）と Windows x64（D3D11）で固定刻み、自動終了、単発・連番 PNG に対応する。MP4 の出力は macOS に限る。
 
 ## 起動指定の受け渡し
 
@@ -87,4 +87,4 @@
 
 エンジン側は [AppAutomation](../../Test/Test_AppAutomation.cpp)、[ScreenCapture](../../Test/Test_ScreenCapture.cpp)、[MetalScreenCapture](../../Test/Test_MetalScreenCapture.cpp) を参照。
 [終了を伴うテスト](../development/README.md#test-authoring)は個別のプロセスで実行する。
-起動から出力の照合までは[実行ツールの統合テスト](../development/README.md#running-application-samples-on-macos)を使う。
+起動から出力の照合までは[実行ツールの統合テスト](../development/README.md#running-application-samples)を使う。

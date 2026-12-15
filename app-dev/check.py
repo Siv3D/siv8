@@ -16,7 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from time import perf_counter
+from time import perf_counter, sleep
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,21 +154,27 @@ def discard_cache(path):
         print(f"Could not discard cached PCH: {error}", file=sys.stderr)
 
 
-def write_diagnostics(data):
+def decode_diagnostics(data):
     try:
-        diagnostics = data.decode("utf-8")
+        return data.decode("utf-8")
     except UnicodeDecodeError:
-        diagnostics = data.decode("mbcs" if sys.platform == "win32" else "utf-8", "replace")
-    sys.stderr.write(diagnostics)
+        return data.decode("mbcs" if sys.platform == "win32" else "utf-8", "replace")
+
+
+def write_diagnostics(data):
+    sys.stderr.write(decode_diagnostics(data))
     sys.stderr.flush()
 
 
-def build_msvc_pch(command, output):
+def msvc_pch_command(command, output):
     source = output.with_suffix(".cpp")
     source.write_bytes(b"#include <Siv3D.hpp>\n")
-    return subprocess.run(
-        [*command, "/c", "/YcSiv3D.hpp", f"/Fp{output}", f"/Fo{output.with_suffix('.obj')}", source],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=msvc_environment())
+    return [*command, "/c", "/YcSiv3D.hpp", f"/Fp{output}", f"/Fo{output.with_suffix('.obj')}", source]
+
+
+def build_msvc_pch(command, output):
+    return subprocess.run(msvc_pch_command(command, output), stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, env=msvc_environment())
 
 
 def build_clang_pch(command, output):
@@ -179,7 +185,7 @@ def build_clang_pch(command, output):
 
 
 @contextmanager
-def pch_build_lock(directory):
+def build_lock(directory):
     if sys.platform != "win32":
         yield
         return
@@ -187,7 +193,14 @@ def pch_build_lock(directory):
     # Closing the file releases the byte-range lock, even if the process exits.
     with (directory / "build.lock").open("a+b") as lock:
         lock.seek(0)
-        msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        # LK_LOCK gives up after ten attempts. A cold PCH or engine build
+        # can take longer. Wait only for contention, keeping Ctrl+C responsive.
+        while True:
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except PermissionError:
+                sleep(0.1)
         yield
 
 
@@ -202,7 +215,7 @@ def prepare_pch(command, cache_root):
         path = directory / f"siv3d-{cache_key(command, INCLUDE)}.pch"
         if path.is_file():
             return path, "reused"
-        with pch_build_lock(directory):
+        with build_lock(directory):
             if path.is_file():
                 return path, "reused"
             with tempfile.TemporaryDirectory(dir=directory) as temp:
@@ -243,14 +256,10 @@ def rejected_pch(host, pch, diagnostics):
                          diagnostics, re.MULTILINE))
 
 
-def check_one(program, command, host, pch, temp):
-    started = perf_counter()
+def program_inputs(program, host, pch, temp):
     path = program.path.absolute()
     windows = host == "windows"
-    flags = [*command, "/Zs" if windows else "-fsyntax-only"]
-    match = PREFIX.match(program.source)
-    if not match:
-        pch = None
+    flags = []
     if program.line:
         # Keep both the original location in diagnostics and local quoted includes.
         name = path.as_posix().replace("\\", "\\\\").replace('"', '\\"')
@@ -259,11 +268,21 @@ def check_one(program, command, host, pch, temp):
         source = program.source
         if windows and pch:
             # /Yu skips the initial #line. Count leading blank lines as well.
+            match = PREFIX.match(program.source)
             prefix = match.group()
             next_line = program.line + prefix.count("\n")
             source = prefix + f'#line {next_line} "{name}"\n' + source[match.end():]
         path.write_bytes(f'#line {program.line} "{name}"\n{source}'.encode())
+    return flags, path
 
+
+def check_one(program, command, host, pch, temp):
+    started = perf_counter()
+    windows = host == "windows"
+    if not PREFIX.match(program.source):
+        pch = None
+    includes, path = program_inputs(program, host, pch, temp)
+    flags = [*command, "/Zs" if windows else "-fsyntax-only", *includes]
     env = msvc_environment() if windows else None
 
     def compile_source(cache):

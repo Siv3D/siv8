@@ -329,35 +329,52 @@ link the engine, or cover the [host tests](#build-and-test).
   batch with `--no-pch`. For timings, keep `-j` fixed and measure the first
   invocation with an empty cache separately from reuse.
 
-### Running application samples on macOS
+### Running application samples
 
-Follow the [app runner examples](../../app-dev/README.md#macos-でビルドして実行)
-outside the sandbox. The [runner](../../app-dev/run.py) shares the checker's
-source selection rules and Clang PCH. Use `--no-pch` to compile the sample
-independently. It compiles the caller without optimization and links the
-Release engine for quick local iteration. Use a dedicated Release target
+Follow the [app runner examples](../../app-dev/README.md#単独作例をビルドして実行)
+in a graphical session. The [runner](../../app-dev/run.py) shares the checker's
+compiler settings and Markdown handling. It compiles the caller without optimization
+and links the Release engine for quick iteration. Use a dedicated Release target
 for performance measurements.
 
-- Xcode builds the `Siv3D` scheme into a checkout-specific `siv8-run-*`
-  directory under the system temporary directory. The `Engine` line identifies
-  this cache. It holds DerivedData and the static libraries separately from
-  test builds. Remove it between runs to force a clean engine build.
-  `--reuse-engine` requires a successful build with a compatible cache marker and skips Xcode's freshness check.
-- The sample uses the `Siv3D-Test` target's link order and Metal source list.
-  The runner rebuilds the shader library and copies the standard assets for
-  each app. Keep `example/` beside the app when moving it. Delete the output
-  directory once the app, logs and any generated files are no longer needed.
-- Compilation and link failures return `1` with a summary and a path to the
-  full build log. Invalid arguments return `2`. A launched app passes through
-  its exit status, including `System::Exit(code)`. A timeout stops the app's
-  process group and returns `124`. A keyboard interrupt during launch returns `130`.
-  For [frame capture](../time/frame-capture.md), a zero exit also requires the
-  expected completion record and requested PNGs or MP4. Missing or inconsistent
-  output returns `1`. Only [MP4 recording](../time/frame-capture.md#連続収録)
-  links the runner's AVFoundation writer.
-- After runner changes, run [the integration checks](../../app-dev/test_run.py)
-  with `python3 app-dev/test_run.py -v` from the repository root. Use a graphical
-  session. The checks briefly open windows and clean up their output directories.
+The `Engine` line identifies a checkout-specific `siv8-run-*` cache separate
+from test builds. It lives under `%LOCALAPPDATA%` on Windows (MSBuild can
+miss dependencies in temporary directories) and in the system temporary
+directory on macOS. Remove it between runs
+to force a clean engine build. `--reuse-engine` requires a successful build with
+a compatible marker and skips the build system's dependency checks. Omit it
+after engine, dependency or toolchain changes.
+
+- **Windows x64** uses the VS 2026 x64 developer environment. MSBuild targets
+  only [Siv3D.vcxproj](../../WindowsDesktop/Siv3D.vcxproj). Keep the cached
+  `siv3d/Siv3D.lib` first in the search path for
+  [Libraries.hpp](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
+  Reuse checks the compiler and public-header key, project contents, and
+  library size and modification time. It cannot detect edits to engine sources
+  or private headers. The runner retains the matching `/Yc` object with its own
+  MSVC PCH for linking. It compiles [Resource.rc](../../WindowsDesktop/App/Resource.rc)
+  for each app and embeds the [UTF-8 manifest](../../WindowsDesktop/codepage.manifest).
+  Keep both `engine/` (including D3D11 shaders) and `example/` beside the executable.
+- **Apple Silicon** uses Xcode and Metal outside the sandbox. The runner shares
+  the checker's Clang PCH. Xcode builds the `Siv3D` scheme into the cache.
+  The runner uses the `Siv3D-Test` target's link order and Metal sources, rebuilds
+  the shader library and links the AVFoundation writer only for MP4 recording.
+  Keep `example/` beside the app bundle.
+
+Use `--no-pch` to compile the sample independently. Compilation and link failures
+return `1` with a summary and the build log path. Invalid arguments return `2`.
+The runner passes through the app's exit status, including `System::Exit(code)`.
+A timeout stops the launched process tree on Windows or process group on macOS
+and returns `124`. A keyboard interrupt during launch returns `130`.
+For [frame capture](../time/frame-capture.md), a zero exit also requires a matching
+completion record and the requested media. Missing or inconsistent output returns `1`.
+Delete the output directory once the app, logs and generated files are no longer needed.
+
+After runner changes, run [the integration checks](../../app-dev/test_run.py)
+from the repository root with `python app-dev/test_run.py -v` on Windows or
+`python3 app-dev/test_run.py -v` on macOS. They briefly open windows and clean
+up their output directories. Unexpected Windows exit statuses preserve logs
+in the reported `siv8-run-failure-*` temporary directory.
 
 ## Test authoring
 

@@ -29,32 +29,35 @@ python3 app-dev/check.py --all-manual
 リンク・起動は行いません。素材の読み込み、操作や描画結果はアプリで確認します。
 キャッシュの扱いと作例の記法は[開発ガイド](../docs/development/README.md#checking-application-samples)にあります。
 
-## macOS でビルドして実行
+## 単独作例をビルドして実行
 
 [run.py](run.py) は単独の C++ ファイルか、Markdown の作例を 1 本選び、標準素材付きで起動します。
-Apple Silicon、Xcode と Metal Toolchain、Python 3.9 以降が必要です。
+Python 3.9 以降と、アプリのウィンドウを開ける環境を使います。
 プラットフォームの `Main.cpp` は変更しません。通常のアプリとして動くので、信頼できるコードだけを実行してください。
 
+- **Windows x64** では Visual Studio 2026 の x64 Native Tools Command Prompt または x64 Developer PowerShell で `python` を使います。C++ ビルドツールと Windows SDK が必要です。
+- **macOS（Apple Silicon）** では Xcode と Metal Toolchain が必要です。以下の `python` を `python3` に読み替えてください。
+
 ```sh
-python3 app-dev/run.py path/to/Main.cpp
-python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --build-only
-python3 app-dev/run.py path/to/Main.cpp --reuse-engine --timeout 15 -- "青い 星"
+python app-dev/run.py path/to/Main.cpp
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --build-only
+python app-dev/run.py path/to/Main.cpp --reuse-engine --timeout 15 -- "青い 星"
 ```
 
 - 作例が複数あるときは掲載順に `--program 1`、`--program 2` で選びます。省略すると候補と開始行を表示して終了します。`--build-only` ならリンクまで確認でき、起動しません。
 - 初回はエンジンをビルドし、以後は差分を確認します。アプリだけを修正している間は `--reuse-engine` でこの確認を省けます。エンジン本体や公開ヘッダ、開発環境を変更したら一度このオプションを外してください。
 - 既定ではアプリが終了するまで待ちます。`--timeout 15` を付けると、起動から 15 秒経っても動作中のアプリを終了し、終了コード `124` を返します。`--` 以降はアプリへの引数です。
-- `Output` に表示されるフォルダに `Siv3D-Sample.app`、`example/`、`build.log`、起動時の `run.log` が残ります。既定では毎回新しい一時フォルダを使います。`--output PATH` で新規または空のフォルダを指定できます。
+- `Output` に表示されるフォルダに Windows では `Siv3D-Sample.exe` と `engine/`、macOS では `Siv3D-Sample.app` が残ります。両方に `example/`、`build.log`、起動時の `run.log` があります。既定では毎回新しい一時フォルダを使います。`--output PATH` でプラットフォームの `App/` 外に新規または空のフォルダを指定できます。
 
 アプリの作業ディレクトリもこの出力先です。独自素材は自動でコピーされません。必要なら絶対パスで指定します。
-キャッシュの場所と検証方法は[開発ガイド](../docs/development/README.md#running-application-samples-on-macos)にあります。
+キャッシュの場所と検証方法は[開発ガイド](../docs/development/README.md#running-application-samples)にあります。
 
 ### 指定したコマを撮影して終了する
 
 作例のソースを変えずに、[Twin Pulsars](../Test/Manual/ParticleSystem2D.md#twin-pulsars) の開始時、1 秒後の衝突、その直後を PNG で確認できます。
 
 ```sh
-python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60 --capture 0,60,76
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60 --capture 0,60,76
 ```
 
 この例では 77 コマを順に実行し、3 枚だけ保存して終了します。`Output` の下の `siv8-capture/` に
@@ -70,22 +73,23 @@ python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 6
 - コマ数と Hz は正の整数です。`--fixed-fps` は `--frames`、`--capture`、`--record` のいずれかと併用します。省略時は録画なら 60 Hz、それ以外はアプリの時間設定に従います。実時間での制限には `--timeout` を併用できます。
 - `--` 以降の `--capture` などはアプリ自身の引数です。実行ツールへの撮影指定は `--` より前に置きます。
 - 指定の刻みをアプリが解除・変更した場合や `Scene::GetMaxDeltaTime()` の上限に収まらない場合は、そのコマを始める前に停止します。同じ周期の再指定は可能です。
-- 早期終了や保存失敗で結果が揃わなければ、ツールは終了コード `1` を返します。`run.log` と保存済みの画像を確認してください。アプリの非ゼロ終了コード、タイムアウト、中断は優先されます。
+- 早期終了や保存失敗で結果が揃わなければ、ツールは終了コード `1` を返します。保存済みの画像と標準出力・標準エラーの `run.log` を確認してください。Windows のエンジンログはデバッガの出力に送られます。アプリの非ゼロ終了コード、タイムアウト、中断は優先されます。
 
 ゲーム中のイベントを条件に撮影する場合は、[アプリから画面取得と終了を予約する方法](guides/time.md#描画速度に左右されずに収録する)を使います。
 
 ### 動画または連番 PNG を収録する
 
-デモを 15 秒間、60 fps で収録するには `--record 15s` を指定します。
+デモを 15 秒間、60 fps で連番 PNG に収録するには `--record 15s --format png` を指定します。
+MP4 は macOS のみ対応します。Windows で形式を省略した場合も MP4 の指定になるため、ビルド前にエラーになります。
 アプリのソースには収録処理を書かず、通常どおり `while (System::Update())` で描画します。
 
 ```sh
 python3 app-dev/run.py path/to/Main.cpp --record 15s
 python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --record 1.5s --start-frame 60 --capture 60,76
-python3 app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --record 17f --start-frame 60 --format png
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --record 17f --start-frame 60 --format png --capture 60,76
 ```
 
-- 既定の出力は `siv8-capture/recording.mp4`（H.264、無音）です。2 番目の例は 0〜59 番を実行した後、60〜149 番の 90 コマを収録します。動画の先頭は再生時刻 0 秒です。60・76 番の PNG も保存します。
+- 最初の 2 例は macOS 用で、既定の出力は `siv8-capture/recording.mp4`（H.264、無音）です。2 番目の例は 0〜59 番を実行した後、60〜149 番の 90 コマを収録します。動画の先頭は再生時刻 0 秒です。60・76 番の PNG も保存します。
 - `--format png` では指定区間の全コマをアプリ側の番号で保存します。3 番目の例は `frame-000060.png` から `frame-000076.png` までです。`--capture` と重複する画像は 1 回だけ保存します。
 - 秒数は小数も指定でき、端数は 1 コマ単位で切り上げます。正確なコマ数には `900f` のように整数と `f` を使います。`--frames` を併用する場合は、準備と撮影・録画の全区間を含む総コマ数を指定します。
 - 録画には収録開始時の [Scene::RenderResolution()](../Siv3D/include/Siv3D/Scene.hpp) を使います。区間内で解像度を変えると停止します。MP4 では幅と高さを偶数にしてください。アルファを残すには PNG を使います。

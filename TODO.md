@@ -10,7 +10,7 @@
 ## AI エージェントによるアプリ開発支援
 
 - **開発効率の評価**。短い作例、入力を伴うゲーム、ファイル処理で、初回成功率、API 調査量、修正回数、検証の待ち時間を測る。
-- **Windows のビルドと実行**。[単独作例の実行ツール](app-dev/README.md#macos-でビルドして実行)を Windows x64 に対応させる。[既存のテスト実行](docs/development/README.md#build-and-test)と両立し、標準素材の読み込み、[固定刻み・指定コマの取得と自動終了](docs/time/frame-capture.md)、診断と出力先を検証する。[連続収録](docs/time/frame-capture.md#連続収録)はまず D3D11 で連番 PNG を確認し、MP4 出力には Media Foundation を検討する。
+- **Windows の MP4 出力**。[単独作例の連続収録](docs/time/frame-capture.md#連続収録)に Media Foundation の利用を検討する。
 - **API の発見と誤用防止**。[公開ヘッダ](Siv3D/include/Siv3D.hpp)の宣言・Doxygen と作例を、用途や型名から少量ずつ引けるようにする。宣言だけでは分からない対応状況、v0.6 との差、コンパイルを通る誤用の案内をアプリ制作用のエージェントスキルでどう補うか検討する。
 
 ### デモ収録・リプレイ・比較

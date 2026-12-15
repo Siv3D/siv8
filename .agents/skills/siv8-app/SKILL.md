@@ -28,14 +28,15 @@ description: >-
 4. For standalone sources and [manual checks](../../../Test/Manual/), use
    [check.py](../../../app-dev/README.md#maincpp-の構文検査) with the source or
    Markdown path. It checks each program separately and reports original lines.
-   Use the app's own target when available. For a standalone sample on Apple
-   Silicon, use the [macOS runner](../../../app-dev/README.md#macos-でビルドして実行).
+   Use the app's own target when available. For a standalone sample use
+   [run.py](../../../app-dev/README.md#単独作例をビルドして実行) in a VS x64 developer
+   shell on Windows or outside the sandbox on Apple Silicon.
    Check assets, controls, and output paths before launching trusted code.
    Use `--build-only` for link checks or `--timeout` to bound unattended runs.
    For visual checks, [capture selected frames](../../../app-dev/README.md#指定したコマを撮影して終了する)
    with `--fixed-fps 60 --capture 0,60` or use `--frames N` to stop after N frames.
    For [offline recording](../../../app-dev/README.md#動画または連番-png-を収録する), use
-   `--record 15s` for silent MP4 or add `--format png` for a sequence.
+   `--record 15s --format png` for a sequence or `--record 15s` for silent MP4 on macOS.
    Inspect the requested media and `siv8-capture/result.json` before reporting success.
    Keep platform test entry points intact.
 5. Report what was compiled, run, and seen. For interactive work check at least
