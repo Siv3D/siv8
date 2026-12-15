@@ -64,6 +64,18 @@
 - 四隅別角丸枠や Shape2D / Polygon 枠の LineStyle、楕円弧の矢印、LineString / 図形枠の JoinStyle は、自然な退化境界と半透明の見た目、描画の準備費用を比較する。
 - 形状生成や複合パスは、保存形状と既存の変換・点列生成で不足する具体的な用途を確認してから設計する。
 
+## `Siv3D/include/Siv3D/Texture.hpp` / `TextureRegion.hpp`
+
+- **角丸の半径**。200×100 の `Texture` を `TextureRegion{ texture }.rounded(80)` で描くと輪郭が崩れる。[テクスチャ全体](Siv3D/src/Siv3D/Texture/SivTexture.cpp)と[部分テクスチャ](Siv3D/src/Siv3D/TextureRegion/SivTextureRegion.cpp)の半径の扱いを揃え、短辺の半分を超える場合と負の値で、戻り値と描画結果を検証する。
+- **1 引数の `resized()`**。200×100 の `texture.resized(80)` は 80×40、`TextureRegion{ texture }.resized(80)` は 80×80 になる。長辺指定と正方形指定のどちらに揃えるか、既存の呼び出しと `fitted()` の用途を確認して決める。
+- **部分テクスチャの変形順序と境界**。`stretched()` は反転後に正の値を渡すと参照範囲が縮み、拡縮後も元画像の画素単位で UV が動く。どの座標系で各辺を動かすか、幅・高さが 0 または負のときの `fitted()` と再切り出しの扱いも含めて決める。
+- **設定と実際の画素形式**。`CreateR8G8B8A8_Unorm_SRGB()` の既定設定や `Grid<Color>` に `TextureDesc::MipmapSRGB` を指定した場合に `isSRGB()` と `format().isSRGB()` が食い違う。BCn を含めて `getDesc()` が返す設定と実際の形式の関係を整理し、Metal と D3D11 で検証する。
+- **空のテクスチャ**。`mipSize(0)` は `{ 0, 0 }` を返す一方、`size()` や `mipLevels()` は代替画像の情報を返す。読み込み失敗時の描画とサイズ照会でどこまで代替画像を使うか決める。
+
+## `Siv3D/include/Siv3D/Emoji.hpp`
+
+- [絵文字の描画](Siv3D/src/Siv3D/Emoji/CEmoji.cpp)で、範囲外のサイズにより画像が空になった場合や `SkCanvas::MakeRasterDirectN32()` が失敗した場合に、無効なキャンバスを参照する可能性がある。`Emoji::CreateImage()`、シルエット、`Texture{ emoji, size }` での失敗時の扱いを決め、サイズの境界を検証する。
+
 ## RenderTexture / DepthTexture
 
 ### RT 画像処理の追加候補
