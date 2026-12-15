@@ -52,7 +52,13 @@ namespace s3d
 
 	void CursorTransform::updateAll() noexcept
 	{
-		all		= (local * camera * baseWindow);
-		allInv	= all.inverse();
+		all = (local * camera * baseWindow);
+		if (all.determinant() == 0.0f)
+		{
+			allInv.reset();
+			return;
+		}
+
+		allInv = all.inverse();
 	}
 }

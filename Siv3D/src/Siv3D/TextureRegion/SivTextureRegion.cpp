@@ -636,10 +636,13 @@ namespace s3d
 
 	TexturedRoundRect TextureRegion::rounded(const double r) const
 	{
+		const double maxRadius = (Min(size.x, size.y) * 0.5);
+		const double round = ((maxRadius < 0.0) ? r : Min(Abs(r), maxRadius));
+
 		return{
 			texture,
 			uvRect,
-			RoundRect{ 0, 0, size, r }
+			RoundRect{ 0, 0, size, round }
 		};
 	}
 }

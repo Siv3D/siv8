@@ -59,8 +59,17 @@ namespace s3d
 
 		constexpr void refreshTransformed(const CursorTransform& transform) noexcept
 		{
-			vec2.previous = transform.allInv.transformPoint(Vec2{ raw.previous });
-			vec2.current = transform.allInv.transformPoint(Vec2{ raw.current });
+			if (not transform.allInv)
+			{
+				vec2.previous = vec2.current;
+				vec2.delta = Vec2::Zero();
+				point.previous = point.current;
+				point.delta = Point::Zero();
+				return;
+			}
+
+			vec2.previous = transform.allInv->transformPoint(Vec2{ raw.previous });
+			vec2.current = transform.allInv->transformPoint(Vec2{ raw.current });
 			vec2.delta = (vec2.current - vec2.previous);
 
 			point.previous = vec2.previous.asPoint();

@@ -24,6 +24,13 @@ Never compute client pixels via `Cursor::ScreenPos() - Window::GetPos()`; use
 See [scene configuration](../renderer2d/scene-high-resolution.md#six-common-uses)
 for `SceneSizeMode` behavior across displays.
 
+To keep a change of coordinate system from looking like pointer movement,
+[cursor state](../../Siv3D/src/Siv3D/Cursor/CursorState.hpp) projects both raw
+samples through the same current inverse. Keep sampling even at zero scale.
+Once the transform is invertible, this gives the latest frame's motion without
+accumulating movement over the collapsed frames. See the
+[cursor transform tests](../../Test/Test_CursorTransform.cpp).
+
 ## Applying window changes to Scene
 
 The shared [SivWindow.cpp](../../Siv3D/src/Siv3D/Window/SivWindow.cpp) facade

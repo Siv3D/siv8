@@ -141,6 +141,7 @@
 		AD63742CA134471B986CCA01 /* Test_Renderer2DSuperEllipse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AD63742CA134471B986CCA02 /* Test_Renderer2DSuperEllipse.cpp */; };
 		CFA453912AD544FABE14E001 /* Test_Renderer2DArcTessellation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CFA453912AD544FABE14E002 /* Test_Renderer2DArcTessellation.cpp */; };
 		81D90EE60697402B9622ED46 /* Test_TextureClipping.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CFDEAA1102094027955FB445 /* Test_TextureClipping.cpp */; };
+		0D455678BCD2E874B297311B /* Test_TextureRegion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D2F96CAC9E9736C5EEAA14F5 /* Test_TextureRegion.cpp */; };
 		3121ACF1D8934017B88C4F43 /* Test_TextureCover.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E56C598830384BC7A3AD202E /* Test_TextureCover.cpp */; };
 		45889BCAEEE3400C82F740C3 /* Test_NinePatch.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8B1FEC5CC58745B3841E4C82 /* Test_NinePatch.cpp */; };
 		F24B2635F319499CA2D1A001 /* Test_Renderer2DTexturedCircle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F24B2635F319499CA2D1A002 /* Test_Renderer2DTexturedCircle.cpp */; };
@@ -250,6 +251,7 @@
 		F902E1162EA8B39D002C6B92 /* SivSimpleGUI.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E1142EA8B39D002C6B92 /* SivSimpleGUI.cpp */; };
 		F90702F52B9DAEB900383E4D /* Siv3DTest.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B42B9DAEB900383E4D /* Siv3DTest.cpp */; };
 		82C01CE0A8F141D3A80924F5 /* Test_AppAutomation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
+		9C52C3FFAE301514F5DDD89C /* Test_Anchor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */; };
 		F90702F62B9DAEB900383E4D /* Test_Array.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B62B9DAEB900383E4D /* Test_Array.cpp */; };
 		F90702F72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp */; };
 		F90702F82B9DAEB900383E4D /* Test_Byte.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B82B9DAEB900383E4D /* Test_Byte.cpp */; };
@@ -3634,6 +3636,7 @@
 		B21F4B0809D2F745E0F9B6ED /* P2StepClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */; };
 		945DB66C6A8C1E7C0F378D18 /* P2ID.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4FBA50FE1B1D2E83D2DCD371 /* P2ID.cpp */; };
 		123BB096D9A04AC786E07FB4 /* Test_Hertz.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B178F007E80A479AAB4F008A /* Test_Hertz.cpp */; };
+		7B0694BDDFAE11ED04C2E6FA /* Test_Profiler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4E631A5B7D33BEAEF09E6939 /* Test_Profiler.cpp */; };
 		193DD16A348D446A95D4983E /* Test_Stopwatch.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C48D97CD03544B9D856E4FC7 /* Test_Stopwatch.cpp */; };
 		241E9EBF794D49369A69A3E9 /* Test_HalfFloat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6875C08871044523ACA70BD6 /* Test_HalfFloat.cpp */; };
 		0367E4A9C8FA45E6889EDDBA /* Test_Periodic.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6FA66DAB891E43569166D35C /* Test_Periodic.cpp */; };
@@ -3917,6 +3920,7 @@
 		AD63742CA134471B986CCA02 /* Test_Renderer2DSuperEllipse.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DSuperEllipse.cpp; sourceTree = "<group>"; };
 		CFA453912AD544FABE14E002 /* Test_Renderer2DArcTessellation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DArcTessellation.cpp; sourceTree = "<group>"; };
 		CFDEAA1102094027955FB445 /* Test_TextureClipping.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureClipping.cpp; sourceTree = "<group>"; };
+		D2F96CAC9E9736C5EEAA14F5 /* Test_TextureRegion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureRegion.cpp; sourceTree = "<group>"; };
 		E56C598830384BC7A3AD202E /* Test_TextureCover.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureCover.cpp; sourceTree = "<group>"; };
 		8B1FEC5CC58745B3841E4C82 /* Test_NinePatch.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_NinePatch.cpp; sourceTree = "<group>"; };
 		F24B2635F319499CA2D1A002 /* Test_Renderer2DTexturedCircle.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DTexturedCircle.cpp; sourceTree = "<group>"; };
@@ -4022,6 +4026,7 @@
 		F90702B52B9DAEB900383E4D /* Siv3DTest.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Siv3DTest.hpp; sourceTree = "<group>"; };
 		99C2D7D3E47B462F830B2EC7 /* CodecIOTest.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = CodecIOTest.hpp; sourceTree = "<group>"; };
 		522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AppAutomation.cpp; sourceTree = "<group>"; };
+		2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Anchor.cpp; sourceTree = "<group>"; };
 		F90702B62B9DAEB900383E4D /* Test_Array.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Array.cpp; sourceTree = "<group>"; };
 		F90702B72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BinaryFileWriter.cpp; sourceTree = "<group>"; };
 		F90702B82B9DAEB900383E4D /* Test_Byte.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Byte.cpp; sourceTree = "<group>"; };
@@ -7541,6 +7546,7 @@
 		E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2StepClock.cpp; sourceTree = "<group>"; };
 		4FBA50FE1B1D2E83D2DCD371 /* P2ID.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2ID.cpp; sourceTree = "<group>"; };
 		B178F007E80A479AAB4F008A /* Test_Hertz.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Hertz.cpp; sourceTree = "<group>"; };
+		4E631A5B7D33BEAEF09E6939 /* Test_Profiler.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Profiler.cpp; sourceTree = "<group>"; };
 		C48D97CD03544B9D856E4FC7 /* Test_Stopwatch.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Stopwatch.cpp; sourceTree = "<group>"; };
 		6875C08871044523ACA70BD6 /* Test_HalfFloat.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_HalfFloat.cpp; sourceTree = "<group>"; };
 		6FA66DAB891E43569166D35C /* Test_Periodic.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Periodic.cpp; sourceTree = "<group>"; };
@@ -7927,6 +7933,7 @@
 				CB18F53A72B24D0B9103E401 /* Test_TestEnvironment.cpp */,
 				F9AB0001302000000000000B /* Test_AnimatedImage.cpp */,
 				522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */,
+				2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */,
 				F90702B62B9DAEB900383E4D /* Test_Array.cpp */,
 				9D3A7DCD1591C2DF005A6D60 /* Test_ArrayModel.cpp */,
 				67F13F5FC510165774CCFD0F /* Test_ArrayException.cpp */,
@@ -8086,6 +8093,7 @@
 				1F7EDA0CBBD6FD59A5CAC880 /* Test_Mat3x3.cpp */,
 				D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */,
 				B178F007E80A479AAB4F008A /* Test_Hertz.cpp */,
+				4E631A5B7D33BEAEF09E6939 /* Test_Profiler.cpp */,
 				C48D97CD03544B9D856E4FC7 /* Test_Stopwatch.cpp */,
 				6875C08871044523ACA70BD6 /* Test_HalfFloat.cpp */,
 				6FA66DAB891E43569166D35C /* Test_Periodic.cpp */,
@@ -8158,6 +8166,7 @@
 				AD63742CA134471B986CCA02 /* Test_Renderer2DSuperEllipse.cpp */,
 				CFA453912AD544FABE14E002 /* Test_Renderer2DArcTessellation.cpp */,
 				CFDEAA1102094027955FB445 /* Test_TextureClipping.cpp */,
+				D2F96CAC9E9736C5EEAA14F5 /* Test_TextureRegion.cpp */,
 				E56C598830384BC7A3AD202E /* Test_TextureCover.cpp */,
 				8B1FEC5CC58745B3841E4C82 /* Test_NinePatch.cpp */,
 				F24B2635F319499CA2D1A002 /* Test_Renderer2DTexturedCircle.cpp */,
@@ -18360,6 +18369,7 @@
 				088E1A2CAC7A8EAF8546CE9D /* Test_Mat3x3.cpp in Sources */,
 				63D0EF0156114F15BD644040 /* Test_Graphics2DScaling.cpp in Sources */,
 				123BB096D9A04AC786E07FB4 /* Test_Hertz.cpp in Sources */,
+				7B0694BDDFAE11ED04C2E6FA /* Test_Profiler.cpp in Sources */,
 				193DD16A348D446A95D4983E /* Test_Stopwatch.cpp in Sources */,
 				241E9EBF794D49369A69A3E9 /* Test_HalfFloat.cpp in Sources */,
 				0367E4A9C8FA45E6889EDDBA /* Test_Periodic.cpp in Sources */,
@@ -18442,6 +18452,7 @@
 				AD63742CA134471B986CCA01 /* Test_Renderer2DSuperEllipse.cpp in Sources */,
 				CFA453912AD544FABE14E001 /* Test_Renderer2DArcTessellation.cpp in Sources */,
 				81D90EE60697402B9622ED46 /* Test_TextureClipping.cpp in Sources */,
+				0D455678BCD2E874B297311B /* Test_TextureRegion.cpp in Sources */,
 				3121ACF1D8934017B88C4F43 /* Test_TextureCover.cpp in Sources */,
 				45889BCAEEE3400C82F740C3 /* Test_NinePatch.cpp in Sources */,
 				F24B2635F319499CA2D1A001 /* Test_Renderer2DTexturedCircle.cpp in Sources */,
@@ -18480,6 +18491,7 @@
 				F9E5FCE12BC59E610081A4F7 /* Test_JSON.cpp in Sources */,
 				F9AB0001302000000000000A /* Test_AnimatedImage.cpp in Sources */,
 				82C01CE0A8F141D3A80924F5 /* Test_AppAutomation.cpp in Sources */,
+				9C52C3FFAE301514F5DDD89C /* Test_Anchor.cpp in Sources */,
 				F90702F62B9DAEB900383E4D /* Test_Array.cpp in Sources */,
 				480232B9203337518A6AEE90 /* Test_ArrayModel.cpp in Sources */,
 				E083A35B037003603D798AF8 /* Test_ArrayException.cpp in Sources */,

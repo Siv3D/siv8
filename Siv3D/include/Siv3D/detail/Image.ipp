@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <limits>
 
 namespace s3d
 {
@@ -33,48 +34,48 @@ namespace s3d
 		: Image{ size, size, color } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height)
-		: Image{ Size{ width, height } } {}
-
-	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, const Color color)
-		: Image{ Size{ width, height }, color } {}
-
-	inline Image::Image(const Size size)
-		: m_size{ ValidImageSizeOrEmpty(size) }
+		: m_size{ ValidImageSizeOrEmpty(width, height) }
 		, m_pixels(m_size.area()) {}
 
-	inline Image::Image(const Size size, const Color color)
-		: m_size{ ValidImageSizeOrEmpty(size) }
+	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, const Color color)
+		: m_size{ ValidImageSizeOrEmpty(width, height) }
 		, m_pixels(m_size.area(), color) {}
 
+	inline Image::Image(const Size size)
+		: Image{ size.x, size.y } {}
+
+	inline Image::Image(const Size size, const Color color)
+		: Image{ size.x, size.y, color } {}
+
 	inline Image::Image(const Concept::Integral auto size, Arg::generator_<FunctionRef<Color()>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator_<FunctionRef<Color(int32, int32)>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator_<FunctionRef<Color(Point)>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator_<FunctionRef<Color()>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator_<FunctionRef<Color(int32, int32)>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator_<FunctionRef<Color(Point)>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	template <ReaderObject Reader>
 	Image::Image(Reader&& reader, const PremultiplyAlpha premultiplyAlpha, const ImageFormat format)
@@ -514,18 +515,31 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr Size Image::ValidImageSizeOrEmpty(const Size size) noexcept
+	constexpr Size Image::ValidImageSizeOrEmpty(const Concept::Integral auto width, const Concept::Integral auto height) noexcept
 	{
-		if (InRange(size.x, 1, Image::MaxWidth)
-			&& InRange(size.y, 1, Image::MaxHeight))
+		if ((1 <= width) && (width <= MaxWidth) && (1 <= height) && (height <= MaxHeight))
 		{
-			return size;
+			return{ width, height };
+		}
+
+		return{ 0, 0 };
+	}
+
+	constexpr Size Image::ToImageSize(const Concept::Integral auto width, const Concept::Integral auto height) noexcept
+	{
+		// Size 版でも検査するので、int32 に収まらない型だけ変換前に検査する。
+		if constexpr ((std::numeric_limits<decltype(width)>::digits > std::numeric_limits<int32>::digits)
+			|| (std::numeric_limits<decltype(height)>::digits > std::numeric_limits<int32>::digits))
+		{
+			return ValidImageSizeOrEmpty(width, height);
 		}
 		else
 		{
-			return{ 0, 0 };
+			return{ width, height };
 		}
-	}	////////////////////////////////////////////////////////////////
+	}
+
+	////////////////////////////////////////////////////////////////
 	//
 	//	get_if
 	//

@@ -37,7 +37,9 @@ namespace s3d
 		/// @brief メインループ開始処理（エンジンコード）の CPU 時間（マイクロ秒）
 		int64 engineBeginTimeUs = 0;
 
-		/// @brief メインループ（ユーザーコード）の CPU 時間（マイクロ秒）
+		/// @brief ユーザーコードの経過時間（マイクロ秒）
+		/// @remark 最初のフレーム（`frameIndex == 0`）では `Main()` の開始から最初の `System::Update()` の呼び出しまでを計測します。
+		/// 以降は前回の `System::Update()` が戻ってから次の呼び出しまでを計測します。
 		int64 userUpdateTimeUs = 0;
 
 		/// @brief メインループ終了処理（エンジンコード）の CPU 時間（マイクロ秒）

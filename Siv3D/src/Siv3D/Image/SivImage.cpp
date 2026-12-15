@@ -74,6 +74,11 @@ namespace s3d
 	Image::Image(const Size size, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator)
 		: Image{ size }
 	{
+		if (isEmpty())
+		{
+			return;
+		}
+
 		const auto& f = *generator;
 
 		Color* pDst = m_pixels.data();
@@ -95,6 +100,11 @@ namespace s3d
 	Image::Image(const Size size, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator)
 		: Image{ size }
 	{
+		if (isEmpty())
+		{
+			return;
+		}
+
 		const auto& f = *generator;
 
 		Color* pDst = m_pixels.data();
@@ -225,24 +235,19 @@ namespace s3d
 
 	void Image::resize(const size_t width, const size_t height)
 	{
-		resize(Size{ width, height });
-	}
-
-	void Image::resize(const Size size)
-	{
-		const Size newSize = ValidImageSizeOrEmpty(size);
+		const Size newSize = ValidImageSizeOrEmpty(width, height);
 		m_pixels.resize(newSize.area());
 		m_size = newSize;
 	}
 
-	void Image::resize(const size_t width, const size_t height, const Color fillColor)
+	void Image::resize(const Size size)
 	{
-		resize(Size{ width, height }, fillColor);
+		resize(static_cast<size_t>(size.x), static_cast<size_t>(size.y));
 	}
 
-	void Image::resize(const Size size, const Color fillColor)
+	void Image::resize(const size_t width, const size_t height, const Color fillColor)
 	{
-		const Size newSize = ValidImageSizeOrEmpty(size);
+		const Size newSize = ValidImageSizeOrEmpty(width, height);
 		const size_t count = newSize.area();
 		if (m_pixels.capacity() < count)
 		{
@@ -255,6 +260,11 @@ namespace s3d
 			m_pixels.assign(count, fillColor);
 		}
 		m_size = newSize;
+	}
+
+	void Image::resize(const Size size, const Color fillColor)
+	{
+		resize(static_cast<size_t>(size.x), static_cast<size_t>(size.y), fillColor);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -270,15 +280,13 @@ namespace s3d
 
 	void Image::resizeHeight(const size_t height, const Color fillColor)
 	{
-		const int32 oldHeight = m_size.y;
-
 		// 高さが変更されない場合は何もしない
-		if (oldHeight == static_cast<int32>(height))
+		if (static_cast<size_t>(m_size.y) == height)
 		{
 			return;
 		}
 
-		const Size newSize = ValidImageSizeOrEmpty({ m_size.x, height });
+		const Size newSize = ValidImageSizeOrEmpty(m_size.x, height);
 		m_pixels.resize(newSize.area(), fillColor);
 		m_size = newSize;
 	}

@@ -37,11 +37,15 @@ namespace s3d
 
 	public:
 
-		/// @brief `Anchor::TopLeft` など、9 個のアンカー定数の型です。
+		/// @brief `Anchor::TopLeft` など、9 個のアンカー定数の型です。定数をコピーして使えます。
 		/// @remark 位置を判定するには `constexpr Anchor a = Anchor::TopRight;` のように `Anchor` 型で受け取ります。
-		struct Name
+		class Name
 		{
-			uint8 value;
+			friend class Anchor;
+
+			uint8 m_value;
+
+			explicit constexpr Name(uint8 value) noexcept;
 		};
 
 		////////////////////////////////////////////////////////////////
@@ -108,13 +112,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 左上
-		static constexpr Name TopLeft{ VTop | HLeft };
+		static const Name TopLeft;
 
 		/// @brief 上中央
-		static constexpr Name TopCenter{ VTop | HCenter };
+		static const Name TopCenter;
 
 		/// @brief 右上
-		static constexpr Name TopRight{ VTop | HRight };
+		static const Name TopRight;
 	
 		////////////////////////////////////////////////////////////////
 		//
@@ -123,13 +127,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 左中央
-		static constexpr Name MiddleLeft{ VMiddle | HLeft };
+		static const Name MiddleLeft;
 
 		/// @brief 中央
-		static constexpr Name Center{ VMiddle | HCenter };
+		static const Name Center;
 
 		/// @brief 右中央
-		static constexpr Name MiddleRight{ VMiddle | HRight };
+		static const Name MiddleRight;
 	
 		////////////////////////////////////////////////////////////////
 		//
@@ -138,13 +142,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 左下
-		static constexpr Name BottomLeft{ VBottom | HLeft };
+		static const Name BottomLeft;
 
 		/// @brief 下中央
-		static constexpr Name BottomCenter{ VBottom | HCenter };
+		static const Name BottomCenter;
 
 		/// @brief 右下
-		static constexpr Name BottomRight{ VBottom | HRight };
+		static const Name BottomRight;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -168,7 +172,7 @@ namespace s3d
 
 	private:
 
-		uint8 m_value = Center.value;
+		uint8 m_value = Center.m_value;
 	};
 }
 

@@ -390,6 +390,10 @@ Run [`Clocks.frame_time`](../../Test/Test_Stopwatch.cpp) alone with
 `--test-case=Clocks.frame_time`. It starts clocks before the first frame and
 advances the engine through several fixed frame rates.
 
+Run [`Profiler.main_to_first_update`](../../Test/Test_Profiler.cpp) alone with
+`--test-case=Profiler.main_to_first_update`. It needs the first `System::Update()`
+in a fresh process to verify the timing interval that starts at `Main()`.
+
 Run the hidden [System exit tests](../../Test/Test_SystemExit.cpp) one at a
 time in fresh processes. Each stops the engine permanently. Use the host's
 focused runner with the exact test name, for example

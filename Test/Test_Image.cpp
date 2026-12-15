@@ -98,6 +98,20 @@ static Image MakeTestImage(const int32 size)
 	return image;
 }
 
+TEST_CASE("Image.constructor.integral_dimensions")
+{
+	constexpr uint64 wide = ((uint64{ 1 } << 32) + 1);
+	constexpr int64 negative = (1 - (int64{ 1 } << 32));
+	CHECK(Image{ wide }.isEmpty());
+	CHECK(Image{ negative, Palette::Blue }.isEmpty());
+	CHECK(Image{ wide, 2 }.isEmpty());
+	CHECK(Image{ 2u, negative, Palette::Blue }.isEmpty());
+	CHECK(Image{ uint64{ Image::MaxWidth } + 1, 1 }.isEmpty());
+	CHECK(Image{ 1, int64{ Image::MaxHeight } + 1 }.isEmpty());
+	CHECK(Image{ uint64{ Image::MaxWidth }, 1 }.size() == Size{ Image::MaxWidth, 1 });
+	CHECK(Image{ 1, int64{ Image::MaxHeight }, Palette::Blue }.size() == Size{ 1, Image::MaxHeight });
+}
+
 TEST_CASE("Image.generator.integral_dimensions")
 {
 	const auto check = [](const char* signature, const auto& generator)
@@ -127,6 +141,28 @@ TEST_CASE("Image.generator.boundaries")
 	const Image single{ 1, Arg::generator0_1 = [&center](Vec2 uv) { center = uv; return Palette::Red; } };
 	CHECK(single.size() == Size{ 1, 1 });
 	CHECK(center == Vec2{ 0.5, 0.5 });
+}
+
+TEST_CASE("Image.generator.out_of_range_dimensions")
+{
+	int32 calls = 0;
+	const auto next = [&calls] { ++calls; return Palette::Red; };
+	const auto check = [&](const char* signature, const auto& generator)
+	{
+		CAPTURE(signature);
+		constexpr uint64 wide = ((uint64{ 1 } << 32) + 1);
+		constexpr int64 negative = (1 - (int64{ 1 } << 32));
+		CHECK(Image{ wide, generator }.isEmpty());
+		CHECK(Image{ negative, 1u, generator }.isEmpty());
+		CHECK(Image{ 1, wide, generator }.isEmpty());
+		CHECK(calls == 0);
+	};
+
+	check("()", Arg::generator = next);
+	check("(x, y)", Arg::generator = [&](int32, int32) { return next(); });
+	check("(Point)", Arg::generator = [&](Point) { return next(); });
+	check("(u, v)", Arg::generator0_1 = [&](double, double) { return next(); });
+	check("(Vec2)", Arg::generator0_1 = [&](Vec2) { return next(); });
 }
 
 TEST_CASE("Image.premultiplyAlpha")
@@ -399,6 +435,18 @@ TEST_CASE("Image.resize.boundaries")
 	image.resize(3, 2);
 	image.resizeHeight(Image::MaxHeight + 1);
 	CHECK(image.isEmpty());
+
+	if constexpr (sizeof(size_t) > sizeof(uint32))
+	{
+		constexpr size_t wide = static_cast<size_t>((uint64{ 1 } << 32) + 1);
+		image.resize(wide, 1);
+		CHECK(image.isEmpty());
+		image.resize(1, wide, Palette::Red);
+		CHECK(image.isEmpty());
+		image.resize(3, 1);
+		image.resizeHeight(wide);
+		CHECK(image.isEmpty());
+	}
 }
 
 # if defined(SIV3D_IMAGE_ALLOCATION_TEST)

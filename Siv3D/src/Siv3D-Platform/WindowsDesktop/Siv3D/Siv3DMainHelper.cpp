@@ -14,6 +14,7 @@
 # include <Siv3D/UserInfo.hpp>
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/Window/IWindow.hpp>
+# include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/Windows/Windows.hpp>
@@ -142,6 +143,7 @@ namespace s3d
 			try
 			{
 				LOG_SCOPED_DEBUG("Main()");
+				SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::UserUpdate_Start);
 				Main();
 			}
 			catch (const Error& error)

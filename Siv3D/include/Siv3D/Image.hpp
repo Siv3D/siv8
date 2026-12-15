@@ -35,6 +35,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 画像データ
+	/// @remark 寸法を指定するコンストラクタ、resize()、resizeHeight() では、幅が 1～`MaxWidth`、高さが 1～`MaxHeight` のいずれかの範囲を外れると空の画像になります。
 	/// @remark 要素を所有します。ポインタ・イテレータ・span の取得は左辺値に限定され、元の要素の寿命と無効化規則に従います。
 	/// @remark 右辺値の要素アクセスは値を返し、const 右辺値からの借用はできません。
 	class Image
@@ -127,7 +128,7 @@ namespace s3d
 		/// 返された色はアルファ乗算せずに格納します。
 		/// @remark `Arg::generator` の画素座標は左上が (0, 0) です。`Arg::generator0_1` では画素 (x, y) の中心を
 		/// `((x + 0.5) / 幅, (y + 0.5) / 高さ)` に正規化します。例えば幅 2 の画像の U 座標は 0.25 と 0.75 です。
-		/// @remark 幅と高さは `int32` で表せる値を指定してください。幅が 1～`MaxWidth`、高さが 1～`MaxHeight` のいずれかの範囲を外れると、空の画像になり関数は呼ばれません。
+		/// @remark 寸法が範囲外の場合は生成関数を呼びません。
 		/// @throws std::bad_alloc 画素のメモリ確保に失敗した場合
 		/// @exception ... 生成関数が送出した例外を伝播します。
 		[[nodiscard]]
@@ -1146,7 +1147,10 @@ namespace s3d
 		base_type m_pixels;
 
 		[[nodiscard]]
-		static constexpr Size ValidImageSizeOrEmpty(Size size) noexcept;
+		static constexpr Size ValidImageSizeOrEmpty(Concept::Integral auto width, Concept::Integral auto height) noexcept;
+
+		[[nodiscard]]
+		static constexpr Size ToImageSize(Concept::Integral auto width, Concept::Integral auto height) noexcept;
 	};
 }
 

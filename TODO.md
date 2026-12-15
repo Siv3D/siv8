@@ -18,17 +18,9 @@
 - **入力と再現性**。入力の変化、乱数シード、物理ステップと描画フレームの対応を記録する。長押しなど実時計を使う入力の扱いを決める。[物理ワールドの復元](docs/physics2d/design.md#更新とコールバック)に依存せず、同じ条件での再生時に得点・イベント・座標が最初にずれた箇所を特定する。
 - **比較と性能計測**。同一コマの画像差分、動画の同期再生・コマ送り、イベントへの移動を共通化する。性能は収録と別に測り、[FrameMetrics](Siv3D/include/Siv3D/FrameMetrics.hpp) の描画回数・三角形数・CPU 時間を集計する。GPU 実行時間は CPU 側の待ち時間と区別して取得方法を検討する。
 
-## `Siv3D/include/Siv3D/Profiler.hpp`
-
-- [フレーム計測](Siv3D/src/Siv3D/Profiler/CProfiler.cpp)で最初の `userUpdateTimeUs` は開始時刻が未記録のため、ループ開始前の処理時間を含む。自動集計では `frameIndex == 0` を除外し、初回の計測値の扱いを決める。
-
 ## `Siv3D/include/Siv3D/DrawableText.hpp`
 
 - [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、末尾空行の高さが Bitmap と MSDF で異なる問題と省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
-
-## `Siv3D/include/Siv3D/Anchor.hpp`
-
-- `Anchor::Name` を 9 個の定数以外の値で構築すると、[文字列化](Siv3D/src/Siv3D/Anchor/SivAnchor.cpp)で名前の配列を範囲外参照する場合がある。定数の使い勝手を保ったまま不正な値の構築を防げるか検討し、9 通りの名前と位置の往復を検証する。
 
 ## Physics2D
 
@@ -65,7 +57,6 @@
 
 ## `Siv3D/include/Siv3D/Texture.hpp` / `TextureRegion.hpp`
 
-- **角丸の半径**。200×100 の `Texture` を `TextureRegion{ texture }.rounded(80)` で描くと輪郭が崩れる。[テクスチャ全体](Siv3D/src/Siv3D/Texture/SivTexture.cpp)と[部分テクスチャ](Siv3D/src/Siv3D/TextureRegion/SivTextureRegion.cpp)の半径の扱いを揃え、短辺の半分を超える場合と負の値で、戻り値と描画結果を検証する。
 - **1 引数の `resized()`**。200×100 の `texture.resized(80)` は 80×40、`TextureRegion{ texture }.resized(80)` は 80×80 になる。長辺指定と正方形指定のどちらに揃えるか、既存の呼び出しと `fitted()` の用途を確認して決める。
 - **部分テクスチャの変形順序と境界**。`stretched()` は反転後に正の値を渡すと参照範囲が縮み、拡縮後も元画像の画素単位で UV が動く。どの座標系で各辺を動かすか、幅・高さが 0 または負のときの `fitted()` と再切り出しの扱いも含めて決める。
 - **設定と実際の画素形式**。`CreateR8G8B8A8_Unorm_SRGB()` の既定設定や `Grid<Color>` に `TextureDesc::MipmapSRGB` を指定した場合に `isSRGB()` と `format().isSRGB()` が食い違う。BCn を含めて `getDesc()` が返す設定と実際の形式の関係を整理し、Metal と D3D11 で検証する。
@@ -100,8 +91,8 @@
 
 ## `Siv3D/include/Siv3D/Image.hpp`
 
+- **画像末尾のパディング**。[data() / dataAsUint8()](Siv3D/include/Siv3D/Image.hpp) は確保サイズが `DataAlignment` の倍数になることを保証しているが、[AlignedAllocator](Siv3D/include/Siv3D/detail/AlignedAllocator.ipp) は画素数分のバイト数をそのまま要求する。先頭アドレスのアラインメントとは別に、`Image` でこの保証を満たす方法を検討し、[単独検査](docs/development/README.md#isolated-image-checks-on-macos)の `Image.allocation.padding` で確認する。
 - [Image のアルファ乗算解除](Siv3D/src/Siv3D/Image/SivImage_SIMD.cpp)と [Color::unpremultiplied()](Siv3D/include/Siv3D/detail/Color.ipp) で丸め結果が異なる。例として R=7、A=14 のとき前者は 127、後者は 128 になる。全成分値とアルファ値の組で一致させるか、SIMD を含む処理費用も考慮して決める。
-- [整数の寸法を受け取るコンストラクタ](Siv3D/include/Siv3D/detail/Image.ipp)で `Size` への変換が範囲検査に先行し、`(uint64{ 1 } << 32) + 1` を一辺に渡すと 1×1 の画像になる。変換前に範囲外の寸法を除外するか検討し、生成関数の呼び出し有無も確認する。
 - [メンバ関数の拡張案](docs/image/proposals/member-functions-and-views.md)を基に、v0.6 の復元と v0.8 の追加を段階的に進める。初期候補は grayscale → mosaic → Gaussian。[view と矩形 copy / fill の共通基盤](docs/image/README.md)へ接続し、各機能で全体画像・ROI・結果画像版を揃える。
 - 複数画素を混ぜる処理と非線形の色調補正の追加前に、既存の `IsAlphaPremultiplied` を用いた straight / premultiplied alpha の指定と既定値を決める。近傍 filter では ROI の外側を読む範囲、border、出力の重複、作業領域の再利用を決める。旧 paint / stamp の合成規則は ImagePixel の Source Over と区別して採否を判断する。
 - 既存の SIMD 処理の aligned 前提を ROI に持ち込まず、scalar / SSE / AVX2 / NEON と自動 vectorize を比較する。拡縮は既存の stb_image_resize2 経路を優先して評価する。
@@ -230,7 +221,6 @@
 
 ## `Siv3D/include/Siv3D/Mat3x2.hpp` / `Transformer2D`
 
-- **カーソル補正と逆変換**。`Transformer2D{ Mat3x2::Scale(0), TransformCursor::Yes }` のように合成行列が非可逆になると、[カーソルの逆行列計算](Siv3D/src/Siv3D/Cursor/CursorTransform.cpp)で `inverse()` の前提条件を満たせない。アサート無効時には [座標の更新](Siv3D/src/Siv3D/Cursor/CursorState.hpp)で NaN を整数に変換する未定義動作を確認した。倍率が 0 になるフレームでの入力の扱いと、復帰時の座標・移動量を決め、描画だけの変換と区別して検証する。
 - **中心指定の拡大縮小**。[`Scale(Float2, center)`](Siv3D/include/Siv3D/detail/Mat3x2.ipp) と他の `Scale()`・`scaled()` で平行移動項の丸めが異なる。倍率 `0.4f`、中心 `{ 400, 300 }` などで厳密比較に差が出るため、計算式の統一と回帰テストを検討する。
 
 ## `Siv3D/include/Siv3D/Mat3x3.hpp`
