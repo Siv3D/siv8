@@ -15,4 +15,4 @@
 # include "PredefinedYesNo.hpp"
 # include "Rect.hpp"
 
-# include "detail/GridRect.ipp"
+# include "detail/GridRectOps.ipp"

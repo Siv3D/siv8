@@ -211,10 +211,10 @@
 // 動的配列（二次元）
 # include <Siv3D/GridConnectivity.hpp>
 # include <Siv3D/Grid.hpp>
-# include <Siv3D/GridRect.hpp>
+# include <Siv3D/GridRectOps.hpp>
 
-// 文字列ルックアップヘルパー
-# include <Siv3D/HeterogeneousLookupHelper.hpp>
+// 文字列のハッシュと等価比較
+# include <Siv3D/StringHashAndEqual.hpp>
 
 // B-tree セット
 # include <Siv3D/BTreeSet.hpp>

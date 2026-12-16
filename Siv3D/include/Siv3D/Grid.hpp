@@ -717,7 +717,7 @@ namespace s3d
 
 		/// @brief この二次元配列の範囲を表す長方形を返します。
 		/// @return `(0, 0)` を左上とし、配列の幅と高さを持つ長方形
-		/// @remark この関数を使用するには `<Siv3D/GridRect.hpp>` をインクルードしてください。
+		/// @remark この関数を使用するには `<Siv3D/GridRectOps.hpp>` をインクルードしてください。
 		[[nodiscard]]
 		constexpr Rect bounds() const noexcept;
 
@@ -1555,7 +1555,7 @@ namespace s3d
 		/// @return *this
 		/// @throw std::invalid_argument 長方形の幅または高さが負の場合
 		/// @remark 長方形はこの二次元配列の範囲にクリップされます。重なる領域が無い場合は何もしません。
-		/// @remark この関数を使用するには `<Siv3D/GridRect.hpp>` をインクルードしてください。
+		/// @remark この関数を使用するには `<Siv3D/GridRectOps.hpp>` をインクルードしてください。
 		constexpr Grid& fill(Rect rect, const value_type& value) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
@@ -2160,7 +2160,7 @@ namespace s3d
 		/// @return 指定した長方形の要素からなる新しい二次元配列
 		/// @throw std::invalid_argument 長方形の幅または高さが負の場合
 		/// @throw std::out_of_range 指定した長方形全体がこの二次元配列に収まらない場合
-		/// @remark この関数を使用するには `<Siv3D/GridRect.hpp>` をインクルードしてください。
+		/// @remark この関数を使用するには `<Siv3D/GridRectOps.hpp>` をインクルードしてください。
 		[[nodiscard]]
 		constexpr Grid subgrid(Rect rect) const;
 

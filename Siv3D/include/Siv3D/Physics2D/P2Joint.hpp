@@ -14,7 +14,7 @@
 
 # pragma once
 # include "P2JointBase.hpp"
-# include "P2AxisJoint.hpp"
+# include "P2AxisJoints.hpp"
 # include "P2DistanceJoint.hpp"
 # include "P2DragJoint.hpp"
 # include "P2MotorJoint.hpp"

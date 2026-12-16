@@ -16,7 +16,7 @@
 #	define PHMAP_HAVE_SSSE3 1
 # endif
 # include <ThirdParty/parallel_hashmap/phmap.h>
-# include "HeterogeneousLookupHelper.hpp"
+# include "StringHashAndEqual.hpp"
 
 namespace s3d
 {

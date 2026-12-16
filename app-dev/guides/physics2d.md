@@ -113,4 +113,4 @@ for (int32 i = 0; i < settings.frequency.count(); ++i) // 1 秒間
 
 - [距離ジョイント](../../Siv3D/include/Siv3D/Physics2D/P2DistanceJoint.hpp)は固定長から開始し、`setSpring(4_Hz, 0.7)` でばねにできる。最大長だけ制限するなら `createRopeJoint`。`drawSpring()` は巻き数を保って伸縮し、折れ目は既定の `JoinStyle::Bevel` と丸い `JoinStyle::Round` を選べる。
 - `body.draw()` はセンサーを除く。`drawFrame()` は輪郭、`drawWireframe()` は円の半径線も描く。部品ごとの色やセンサーの表示には `body.shapes()` を列挙して [P2ShapeRef](../../Siv3D/include/Siv3D/Physics2D/P2ShapeRef.hpp) から部品を描く。参照を保存しても物体の寿命は延びない。
-- `world.drawDebug()` は子形状ごとの輪郭を描く。[描画設定](../../Siv3D/include/Siv3D/Physics2D/P2DebugDraw.hpp)に `{ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true }` を渡せば、可動範囲や法線も確認できる。
+- `world.drawDebug()` は子形状ごとの輪郭を描く。[描画設定](../../Siv3D/include/Siv3D/Physics2D/P2DebugDrawOptions.hpp)に `{ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true }` を渡せば、可動範囲や法線も確認できる。

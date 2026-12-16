@@ -13,7 +13,7 @@
 # include "P2Types.hpp"
 # include "P2Body.hpp"
 # include "P2BodyPartDef.hpp"
-# include "P2DebugDraw.hpp"
+# include "P2DebugDrawOptions.hpp"
 # include "P2Events.hpp"
 # include "P2Joint.hpp"
 # include "P2Query.hpp"
