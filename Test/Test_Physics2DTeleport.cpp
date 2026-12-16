@@ -15,7 +15,7 @@ TEST_CASE("Physics2DTeleport.removing_support_wakes_sleeping_contacts")
 {
 	P2World world;
 	auto floor = world.createStaticRect(RectF{ -200, 100, 400, 100 });
-	const auto box = world.createDynamicRect(RectF{ -50, 0, 100, 100 }, { .events = P2Event::Contact });
+	const auto box = world.createDynamicRect(RectF{ -50, 0, 100, 100 }, { .events = P2EventMask::Contact });
 	for (int32 i = 0; i < 120; ++i)
 	{
 		world.step();
@@ -42,7 +42,7 @@ TEST_CASE("Physics2DTeleport.new_contacts_obey_solid_groups")
 		const Circle circle{ 0, 0, 50 };
 		auto moving = world.createBody({ .type = type, .pos = { -500, 0 } }, circle, { .filter = group });
 		const auto sleeping = world.createBody({ .type = P2Dynamic, .isAwake = false }, circle,
-			{ .filter = group, .events = P2Event::Contact });
+			{ .filter = group, .events = P2EventMask::Contact });
 		world.step();
 		REQUIRE_FALSE(sleeping.isAwake());
 

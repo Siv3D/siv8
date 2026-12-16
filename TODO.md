@@ -270,7 +270,7 @@
 ### 入力形式と追加候補
 
 - `Image` overload を追加する場合は、チャネルまたは輝度変換、正規化範囲、Y scale / offset、行方向、HDR 入力の範囲を決める。
-- 扇形・扇形環は既存の `Circle::pieAsPolygon()` / `arcAsPolygon()` を優先する。未三角形化の円弧点列が必要な用途だけを、`outer()`、`PointsPerCircle`、`QualityFactor` と比較して評価する。円弧単体の分割数指定、角度の基準、全周と開弧の端点規約の不足が実証されるまで新 API は追加しない。
+- 扇形・扇形環は既存の `Circle::pieAsPolygon()` / `arcAsPolygon()` を優先する。未三角形化の円弧点列が必要な用途だけを、`outer()`、`PointsPerCircle`、`CurveQuality` と比較して評価する。円弧単体の分割数指定、角度の基準、全周と開弧の端点規約の不足が実証されるまで新 API は追加しない。
 - double-sided plane、torus arc、torus knot、superellipsoid は利用例が明確になった時点で評価する。
 - `RegularPrism` は `Extrude()`、rounded cylinder は `Revolve()` での代替を優先する。
 

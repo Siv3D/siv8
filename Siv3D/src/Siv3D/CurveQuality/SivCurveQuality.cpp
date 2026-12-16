@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/QualityFactor.hpp>
+# include <Siv3D/CurveQuality.hpp>
 # include <Siv3D/Graphics2D.hpp>
 
 namespace s3d
@@ -20,8 +20,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	QualityFactor QualityFactor::FromSceneScaling(const double s) noexcept
+	CurveQuality CurveQuality::FromSceneScaling(const double s) noexcept
 	{
-		return QualityFactor{ Graphics2D::GetRMSScaling() * s };
+		return CurveQuality{ Graphics2D::GetRMSScaling() * s };
 	}
 }

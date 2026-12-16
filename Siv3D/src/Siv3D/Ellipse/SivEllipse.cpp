@@ -98,11 +98,11 @@ namespace s3d
 		return vertices;
 	}
 
-	Array<Vec2> Ellipse::outer(const QualityFactor& qualityFactor) const
+	Array<Vec2> Ellipse::outer(const CurveQuality& curveQuality) const
 	{
 		const double r = Max(Abs(axes.x), Abs(axes.y));
 
-		return outer(qualityFactor.toPointsPerCircle(r));
+		return outer(curveQuality.toPointsPerCircle(r));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -123,11 +123,11 @@ namespace s3d
 		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), boundingRect(), SkipValidation::Yes };
 	}
 
-	Polygon Ellipse::asPolygon(const QualityFactor& qualityFactor) const
+	Polygon Ellipse::asPolygon(const CurveQuality& curveQuality) const
 	{
 		const double r = Max(Abs(axes.x), Abs(axes.y));
 
-		return asPolygon(qualityFactor.toPointsPerCircle(r));
+		return asPolygon(curveQuality.toPointsPerCircle(r));
 	}
 
 	////////////////////////////////////////////////////////////////

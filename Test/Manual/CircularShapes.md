@@ -98,7 +98,7 @@ void Main()
                 const Vec2 axis{ Math::Cos(angle), Math::Sin(angle) }, center{ 220, 110 };
                 const Vec2 from = center - axis * 80, to = center + axis * 80;
                 const double h = Min(halfWidths[row], from.distanceFrom(to) * 0.5);
-                const auto lens = Shape2D::Lens(from, to, h, QualityFactor::FromSceneScaling());
+                const auto lens = Shape2D::Lens(from, to, h, CurveQuality::FromSceneScaling());
                 const double thickness = (thick ? 12 : 3);
                 if (column == 0)
                 {
@@ -135,7 +135,7 @@ void Main()
             const Vec2 tip = circle.center + direction * (circle.r * distances[row] * factor);
             const auto makeShape = [&]
             {
-                const auto quality = QualityFactor::FromSceneScaling();
+                const auto quality = CurveQuality::FromSceneScaling();
                 return crescent ? Shape2D::Crescent(circle, angle, width, quality)
                                 : Shape2D::Teardrop(circle, tip, quality);
             };

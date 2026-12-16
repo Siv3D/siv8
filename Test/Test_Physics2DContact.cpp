@@ -159,7 +159,7 @@ TEST_CASE("Physics2DContact.rules_sensors_and_event_dispatch")
 	const auto right = world.createStaticCircle({ 99, 0 }, 50);
 	const auto zone = world.createStaticCircleSensor({ 0, 0 }, 80);
 	auto actor = world.createBody({ .type = P2Dynamic, .useContactRule = true },
-		Circle{ 50 }, { .events = P2Event::Contact }).addCircleSensor(80);
+		Circle{ 50 }, { .events = P2EventMask::Contact }).addCircleSensor(80);
 	world.setContactRule([player = actor.id(), ignore = left.id()](const P2ContactContext& c) noexcept
 	{
 		return (c.otherBody(player) != ignore);

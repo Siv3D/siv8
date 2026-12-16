@@ -464,7 +464,7 @@ TEST_CASE("Physics2D.capacity_hint_survives_source_and_allows_growth")
 		P2World source;
 		CHECK(source.getCapacityHint() == hint);
 		const auto floor = source.createStaticRect(RectF{ -100, 100, 200, 100 });
-		const auto box = source.createDynamicRect(RectF{ -50, 0, 100, 100 }, { .events = P2Event::Contact });
+		const auto box = source.createDynamicRect(RectF{ -50, 0, 100, 100 }, { .events = P2EventMask::Contact });
 		old = box.id();
 		REQUIRE(source.step().contactBegins().size() == 1);
 		hint = source.getCapacityHint();
@@ -480,7 +480,7 @@ TEST_CASE("Physics2D.capacity_hint_survives_source_and_allows_growth")
 		Array<P2Body> boxes;
 		for (int32 i = 0; i < 32; ++i)
 		{
-			boxes << world.createDynamicRect(RectF{ (200.0 * i), 0, 100, 100 }, { .events = P2Event::Contact });
+			boxes << world.createDynamicRect(RectF{ (200.0 * i), 0, 100, 100 }, { .events = P2EventMask::Contact });
 		}
 		CHECK(world.step().contactBegins().size() == boxes.size());
 		CHECK_FALSE(world.getCapacityHint() == hint);

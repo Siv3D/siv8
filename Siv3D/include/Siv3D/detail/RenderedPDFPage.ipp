@@ -19,7 +19,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline PDFPage::operator bool() const noexcept
+	inline RenderedPDFPage::operator bool() const noexcept
 	{
 		return static_cast<bool>(image);
 	}
@@ -30,7 +30,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline bool PDFPage::isEmpty() const noexcept
+	inline bool RenderedPDFPage::isEmpty() const noexcept
 	{
 		return image.isEmpty();
 	}
@@ -41,7 +41,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline Size PDFPage::size() const noexcept
+	inline Size RenderedPDFPage::size() const noexcept
 	{
 		return image.size();
 	}
@@ -52,7 +52,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void PDFPage::clear() noexcept
+	inline void RenderedPDFPage::clear() noexcept
 	{
 		image.clear();
 		scale = 1.0;

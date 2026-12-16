@@ -158,7 +158,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\OSCArgument.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\PDFDocument.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\PDFLinkInfo.ipp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\PDFPage.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\RenderedPDFPage.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Periodic.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\PerlinNoise.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\PixelShader.ipp" />
@@ -168,7 +168,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IsPrime_impl.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Print.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\PrintBuffer.ipp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\QualityFactor.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\CurveQuality.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Quaternion.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\RandomAngle.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Ray2D.ipp" />
@@ -287,7 +287,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ITextEffect.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\JSONSerialization.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\MaterialAlphaMode.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\MaterialTexture.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\MaterialTextureSource.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Material.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\NinePatch.hpp" />
@@ -383,7 +383,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\OutlineGlyph.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PDFDocument.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PDFLinkInfo.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\PDFPage.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\RenderedPDFPage.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PDFRenderOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PenCapabilities.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PenState.hpp" />
@@ -731,7 +731,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Profiler.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FrameMetrics.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Quad.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\QualityFactor.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\CurveQuality.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Random.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\RandomAngle.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\RandomColor.hpp" />
@@ -2227,7 +2227,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Profiler\ProfilerFactory.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Profiler\SivProfiler.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Quad\SivQuad.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\QualityFactor\SivQualityFactor.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\CurveQuality\SivCurveQuality.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\QuarterArcTable\SivQuarterArcTable.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Quaternion\SivQuaternion.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Random\SivRandom.cpp" />

@@ -102,7 +102,7 @@ TEST_CASE("Physics2DChain.filter_contact_and_retired_child")
 	});
 
 	auto ground = world.createStaticChain(P2Chain::OneSided({ { -200, 0 }, { 0, 0 }, { 200, 0 } }),
-		{ .events = P2Event::Contact, .tag = 42, .enableCustomFiltering = true });
+		{ .events = P2EventMask::Contact, .tag = 42, .enableCustomFiltering = true });
 	const auto id = ground.shape().id();
 	const auto rejected = world.createDynamicCircle(Circle{ -100, -25, 25 });
 	const auto accepted = world.createDynamicCircle(Circle{ 100, -25, 25 });

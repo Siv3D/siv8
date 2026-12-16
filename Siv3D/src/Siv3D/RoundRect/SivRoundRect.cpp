@@ -214,10 +214,10 @@ namespace s3d
 
 	///// @brief 角丸長方形の輪郭を LineString として返します。
 	///// @param closeRing 頂点配列の終点を始点と重ねるか
-	///// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+	///// @param curveQuality 品質係数。大きいほど分割数が増えます。
 	///// @return 角丸長方形の輪郭の LineString
 	//[[nodiscard]]
-	//LineString outline(CloseRing closeRing = CloseRing::No, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+	//LineString outline(CloseRing closeRing = CloseRing::No, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 	///// @brief 角丸長方形の輪郭の一部を LineString として返します。
 	///// @param distanceFromOrigin 開始地点の距離（左上の角丸の終わりから時計回りでの距離）
@@ -230,10 +230,10 @@ namespace s3d
 	///// @brief 角丸長方形の輪郭の一部を LineString として返します。
 	///// @param distanceFromOrigin 開始地点の距離（左上の角丸の終わりから時計回りでの距離）
 	///// @param length 長さ
-	///// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+	///// @param curveQuality 品質係数。大きいほど分割数が増えます。
 	///// @return 角丸長方形の輪郭の一部の LineString
 	//[[nodiscard]]
-	//LineString outline(double distanceFromOrigin, double length, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+	//LineString outline(double distanceFromOrigin, double length, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 	LineString RoundRect::outline(const CloseRing closeRing, const PointsPerCircle& pointsPerCircle) const
 	{
@@ -247,9 +247,9 @@ namespace s3d
 		return vertices;
 	}
 
-	LineString RoundRect::outline(const CloseRing closeRing, const QualityFactor& qualityFactor) const
+	LineString RoundRect::outline(const CloseRing closeRing, const CurveQuality& curveQuality) const
 	{
-		return outline(closeRing, qualityFactor.toPointsPerCircle(GetRadius(w, h, r)));
+		return outline(closeRing, curveQuality.toPointsPerCircle(GetRadius(w, h, r)));
 	}
 
 	LineString RoundRect::outline(double distanceFromOrigin, double length, const PointsPerCircle& pointsPerCircle) const
@@ -362,9 +362,9 @@ namespace s3d
 		return points;
 	}
 
-	LineString RoundRect::outline(double distanceFromOrigin, double length, const QualityFactor& qualityFactor) const
+	LineString RoundRect::outline(double distanceFromOrigin, double length, const CurveQuality& curveQuality) const
 	{
-		return outline(distanceFromOrigin, length, qualityFactor.toPointsPerCircle(GetRadius(w, h, r)));
+		return outline(distanceFromOrigin, length, curveQuality.toPointsPerCircle(GetRadius(w, h, r)));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -378,9 +378,9 @@ namespace s3d
 		return GetOuterVertices(*this, 0.0, pointsPerCircle);
 	}
 
-	Array<Vec2> RoundRect::outer(const QualityFactor& qualityFactor) const
+	Array<Vec2> RoundRect::outer(const CurveQuality& curveQuality) const
 	{
-		return outer(qualityFactor.toPointsPerCircle(GetRadius(w, h, r)));
+		return outer(curveQuality.toPointsPerCircle(GetRadius(w, h, r)));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -400,9 +400,9 @@ namespace s3d
 		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), rect, SkipValidation::Yes };
 	}
 
-	Polygon RoundRect::asPolygon(const QualityFactor& qualityFactor) const
+	Polygon RoundRect::asPolygon(const CurveQuality& curveQuality) const
 	{
-		return asPolygon(qualityFactor.toPointsPerCircle(GetRadius(w, h, r)));
+		return asPolygon(curveQuality.toPointsPerCircle(GetRadius(w, h, r)));
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -14,7 +14,7 @@
 TEST_CASE("Physics2DSurface.reusable_shape_settings")
 {
 	constexpr P2ShapeDef solid{ .density = 2, .surface = { .friction = 0.25 }, .filter = { .category = 4 },
-		.events = P2Event::Hit, .tag = 17 };
+		.events = P2EventMask::Hit, .tag = 17 };
 	constexpr P2Surface rubber{ .restitution = 0.75, .materialID = 5, .restitutionThreshold = 10 };
 	constexpr auto heavy = solid.withDensity(3);
 	constexpr auto ball = solid.withSurface(rubber);
@@ -32,7 +32,7 @@ TEST_CASE("Physics2DSurface.reusable_shape_settings")
 	constexpr auto tagged = ball.withFilter(filtered.filter).withTag(~uint64{ 0 });
 	static_assert(ball.filter.category == 4 && ball.tag == 17);
 	static_assert(tagged.filter.category == 8 && tagged.tag == ~uint64{ 0 });
-	static_assert(tagged.density == 2 && tagged.surface.materialID == rubber.materialID && tagged.events == P2Event::Hit);
+	static_assert(tagged.density == 2 && tagged.surface.materialID == rubber.materialID && tagged.events == P2EventMask::Hit);
 	static_assert(tagged.withTag(0).tag == 0);
 
 	P2World world;
@@ -128,7 +128,7 @@ TEST_CASE("Physics2DSurface.threshold_edits_refresh_all_chain_children")
 {
 	P2World world{ 0 };
 	const auto floor = world.createStaticChain(P2Chain::OneSided({ { -200, 0 }, { 0, 0 }, { 200, 0 } }),
-		{ .surface = { .restitution = 1, .restitutionThreshold = 10 }, .events = P2Event::Contact });
+		{ .surface = { .restitution = 1, .restitutionThreshold = 10 }, .events = P2EventMask::Contact });
 	auto left = world.createDynamicCircle({ -100, -20 }, 20);
 	auto right = world.createDynamicCircle({ 100, -20 }, 20);
 	REQUIRE(world.step().contactBegins().size() == 2);
@@ -169,7 +169,7 @@ TEST_CASE("Physics2DSurface.restitution_thresholds_share_a_simd_batch_without_fi
 		const auto limit = limits[i % 4];
 		floors << world.createStaticRect({ x, 20 }, 40, { .surface = { .restitutionThreshold = limit } });
 		balls << world.createDynamicCircle({ x, -20 }, 20,
-			{ .surface = { .restitutionThreshold = limit }, .events = P2Event::Hit })
+			{ .surface = { .restitutionThreshold = limit }, .events = P2EventMask::Hit })
 			.setVelocity({ 0, 50 });
 	}
 
@@ -209,7 +209,7 @@ TEST_CASE("Physics2DSurface.conveyor_preserves_contact")
 	P2World world;
 	const auto floor = world.createStaticRect(RectF{ -1000, 0, 2000, 100 });
 	auto belt = floor.shape();
-	const auto box = world.createDynamicRect(RectF{ -50, -100, 100, 100 }, { .events = P2Event::Contact });
+	const auto box = world.createDynamicRect(RectF{ -50, -100, 100, 100 }, { .events = P2EventMask::Contact });
 	const auto begins = world.step().contactBegins();
 	REQUIRE(begins.size() == 1);
 	const auto contact = begins.front().contactID;

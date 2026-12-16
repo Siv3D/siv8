@@ -533,11 +533,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Shape2D Shape2D::Crescent(const Circle& circle, const double openingAngle, const double width, const QualityFactor& qualityFactor)
+	Shape2D Shape2D::Crescent(const Circle& circle, const double openingAngle, const double width, const CurveQuality& curveQuality)
 	{
 		const auto placement = detail::CircularShapes::PlaceCrescent(circle, openingAngle, width);
 		if (not placement) return {};
-		return MakeCircularShape(*placement, static_cast<uint16>(qualityFactor.toPointsPerCircle(placement->circle.r).value()));
+		return MakeCircularShape(*placement, static_cast<uint16>(curveQuality.toPointsPerCircle(placement->circle.r).value()));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -546,11 +546,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Shape2D Shape2D::Lens(const Vec2& from, const Vec2& to, const double halfWidth, const QualityFactor& qualityFactor)
+	Shape2D Shape2D::Lens(const Vec2& from, const Vec2& to, const double halfWidth, const CurveQuality& curveQuality)
 	{
 		const auto placement = detail::CircularShapes::PlaceLens(from, to, halfWidth);
 		if (not placement) return {};
-		return MakeCircularShape(*placement, static_cast<uint16>(qualityFactor.toPointsPerCircle(placement->halfLength).value()));
+		return MakeCircularShape(*placement, static_cast<uint16>(curveQuality.toPointsPerCircle(placement->halfLength).value()));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -559,11 +559,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Shape2D Shape2D::Teardrop(const Circle& circle, const Vec2& tip, const QualityFactor& qualityFactor)
+	Shape2D Shape2D::Teardrop(const Circle& circle, const Vec2& tip, const CurveQuality& curveQuality)
 	{
 		const auto placement = detail::CircularShapes::PlaceTeardrop(circle, tip);
 		if (not placement) return {};
-		return MakeCircularShape(*placement, static_cast<uint16>(qualityFactor.toPointsPerCircle(placement->circle.r).value()));
+		return MakeCircularShape(*placement, static_cast<uint16>(curveQuality.toPointsPerCircle(placement->circle.r).value()));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -572,7 +572,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Shape2D Shape2D::Heart(const double r, const Vec2& center, const double angle, const QualityFactor& qualityFactor)
+	Shape2D Shape2D::Heart(const double r, const Vec2& center, const double angle, const CurveQuality& curveQuality)
 	{
 		//-----------------------------------------------
 		//	Authors (OpenSiv3D challenge #03 participants)
@@ -588,7 +588,7 @@ namespace s3d
 		const float rf = static_cast<float>(r);
 		const float innerR = (1.121320307254791259765625f * rf);
 
-		const int32 quality = (8 + Min(static_cast<int32>(r * qualityFactor.value() / 14) * 2, 100));
+		const int32 quality = (8 + Min(static_cast<int32>(r * curveQuality.value() / 14) * 2, 100));
 		const size_t vsize = (12 + quality);
 
 		Array<Float2> vertices(vsize);
@@ -739,10 +739,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Shape2D Shape2D::Astroid(const Vec2& center, const double a, const double b, const double angle, const QualityFactor& qualityFactor)
+	Shape2D Shape2D::Astroid(const Vec2& center, const double a, const double b, const double angle, const CurveQuality& curveQuality)
 	{
 		const double majorAxis = Max(Abs(a), Abs(b));
-		const Vertex2D::IndexType quality = (static_cast<Vertex2D::IndexType>(Clamp((majorAxis * qualityFactor.value() * 0.044 + 2.5), 2.0, 127.0)) * 2);
+		const Vertex2D::IndexType quality = (static_cast<Vertex2D::IndexType>(Clamp((majorAxis * curveQuality.value() * 0.044 + 2.5), 2.0, 127.0)) * 2);
 		assert(IsEven(quality));
 
 		Array<Float2> vertices(quality * 4);
@@ -893,9 +893,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Shape2D::rounded(const double round, const QualityFactor& qualityFactor) const
+	Polygon Shape2D::rounded(const double round, const CurveQuality& curveQuality) const
 	{
-		return ComputeRoundPolygon(m_vertices.asArray<Vec2>(), round, qualityFactor);
+		return ComputeRoundPolygon(m_vertices.asArray<Vec2>(), round, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -915,9 +915,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Shape2D::computeRoundBufferPolygon(const double distance, const QualityFactor& qualityFactor) const
+	Polygon Shape2D::computeRoundBufferPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
-		return ComputeRoundBufferPolygon(m_vertices.asArray<Vec2>(), distance, qualityFactor);
+		return ComputeRoundBufferPolygon(m_vertices.asArray<Vec2>(), distance, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////

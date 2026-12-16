@@ -24,8 +24,8 @@ TEST_CASE("Graphics2D::GetRMSScaling")
 		{
 			const Transformer2D anisotropic{ Mat3x2::Scale(4.0f, 1.0f), Transformer2D::Target::SetLocal };
 			CHECK(std::abs(Graphics2D::GetRMSScaling() - std::sqrt(8.5f)) < 1e-5f);
-			CHECK(std::abs(QualityFactor::FromSceneScaling(2.0).value() - 2.0 * std::sqrt(8.5)) < 1e-5);
-			CHECK(QualityFactor::FromSceneScaling(-1.0).value() == 0.0);
+			CHECK(std::abs(CurveQuality::FromSceneScaling(2.0).value() - 2.0 * std::sqrt(8.5)) < 1e-5);
+			CHECK(CurveQuality::FromSceneScaling(-1.0).value() == 0.0);
 			{
 				// Compose matrices before measuring: these anisotropic scales cancel.
 				const Transformer2D inverseCamera{ Mat3x2::Scale(0.25f, 1.0f), Transformer2D::Target::SetCamera };
@@ -41,7 +41,7 @@ TEST_CASE("Graphics2D::GetRMSScaling")
 		{
 			const Transformer2D zero{ Mat3x2::Scale(0.0f), Transformer2D::Target::SetLocal };
 			CHECK(Graphics2D::GetRMSScaling() == 0.0f);
-			CHECK(QualityFactor::FromSceneScaling().value() == 0.0);
+			CHECK(CurveQuality::FromSceneScaling().value() == 0.0);
 		}
 		CHECK(Graphics2D::GetRMSScaling() == 1.0f);
 	}

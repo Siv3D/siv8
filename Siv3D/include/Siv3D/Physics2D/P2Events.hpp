@@ -31,7 +31,7 @@ namespace s3d
 
 	/// @brief 衝撃の通知。1 回の物理更新で子形状の対ごとに最大 1 件
 	/// @remark 複数の部品や分割された形状が同時に衝突すると、同じ物体対でも複数の通知が届くことがあります。
-	/// @see P2Event::Hit, P2WorldSettings::hitEventThreshold
+	/// @see P2EventMask::Hit, P2WorldSettings::hitEventThreshold
 	struct P2HitEvent : P2ContactPair
 	{
 		/// @brief 接触の ID
@@ -82,7 +82,7 @@ namespace s3d
 	};
 
 	/// @brief 1 回の物理更新で発生した通知の読み取り専用ビュー
-	/// @remark 接触・衝撃の通知は、いずれかの部品の `P2ShapeDef::events` に `P2Event::Contact`、`P2Event::Hit` を指定して有効にします。
+	/// @remark 接触・衝撃の通知は、いずれかの部品の `P2ShapeDef::events` に `P2EventMask::Contact`、`P2EventMask::Hit` を指定して有効にします。
 	/// センサーの通知には、両側の `P2ShapeDef::enableSensorEvents` を有効にします（既定で有効）。
 	/// @remark ビューと取得した範囲は、次の `step()`、`clear()`、ワールドの移動・破棄まで有効です。
 	/// @remark `forEach` の関数はその場で呼ばれます。物体を追加・破棄しても記録は変わりません。列挙中の再更新と `clear()` はできません。
@@ -100,7 +100,7 @@ namespace s3d
 	/// @code
 	/// P2World world;
 	/// const auto floor = world.createStaticRect(RectF{ 0, 300, 800, 20 });
-	/// const auto ball = world.createDynamicCircle({ 400, 100 }, 20, { .events = P2Event::Hit });
+	/// const auto ball = world.createDynamicCircle({ 400, 100 }, 20, { .events = P2EventMask::Hit });
 	/// for (int32 i = 0; i < 120; ++i)
 	/// {
 	///     const auto events = world.step();
@@ -157,7 +157,7 @@ namespace s3d
 
 		/// @brief 衝撃の通知を返します。
 		/// @return 接近速度が閾値を超え、法線方向に力積が発生した衝撃
-		/// @remark 少なくとも片側の部品に `{ .events = P2Event::Hit }` を指定します。力積の大きさにかかわらず、接近速度が閾値以下の接触は含みません。
+		/// @remark 少なくとも片側の部品に `{ .events = P2EventMask::Hit }` を指定します。力積の大きさにかかわらず、接近速度が閾値以下の接触は含みません。
 		[[nodiscard]]
 		std::span<const P2HitEvent> hits() const noexcept;
 

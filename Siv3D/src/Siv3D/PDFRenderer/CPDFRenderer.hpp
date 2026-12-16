@@ -38,7 +38,7 @@ namespace s3d
 
 		Size getPageSize(PDFDocument::IDType handleID, int32 pageIndex, double scale) override;
 
-		bool renderPage(PDFDocument::IDType handleID, int32 pageIndex, PDFPage& result, const PDFRenderOptions& options) override;
+		bool renderPage(PDFDocument::IDType handleID, int32 pageIndex, RenderedPDFPage& result, const PDFRenderOptions& options) override;
 
 	private:
 

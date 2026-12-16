@@ -12,7 +12,7 @@
 # pragma once
 # include "ColorF.hpp"
 # include "MaterialAlphaMode.hpp"
-# include "MaterialTexture.hpp"
+# include "MaterialTextureSource.hpp"
 # include "Optional.hpp"
 # include "String.hpp"
 
@@ -52,26 +52,26 @@ namespace s3d
 		bool doubleSided = false;
 
 		/// @brief ベースカラーテクスチャ
-		Optional<MaterialTexture> baseColorTexture;
+		Optional<MaterialTextureSource> baseColorTexture;
 
 		/// @brief metallic-roughness テクスチャ
 		/// @remark G チャンネルに roughness、B チャンネルに metallic を格納します。
-		Optional<MaterialTexture> metallicRoughnessTexture;
+		Optional<MaterialTextureSource> metallicRoughnessTexture;
 
 		/// @brief 法線テクスチャ
-		Optional<MaterialTexture> normalTexture;
+		Optional<MaterialTextureSource> normalTexture;
 
 		/// @brief 法線テクスチャの X, Y 成分に適用するスケール
 		double normalScale = 1.0;
 
 		/// @brief アンビエントオクルージョンテクスチャ
 		/// @remark R チャンネルを使用します。
-		Optional<MaterialTexture> occlusionTexture;
+		Optional<MaterialTextureSource> occlusionTexture;
 
 		/// @brief アンビエントオクルージョンの強さ。通常は 0.0 以上 1.0 以下
 		double occlusionStrength = 1.0;
 
 		/// @brief エミッシブテクスチャ
-		Optional<MaterialTexture> emissiveTexture;
+		Optional<MaterialTextureSource> emissiveTexture;
 	};
 }

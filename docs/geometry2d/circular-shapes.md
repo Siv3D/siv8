@@ -16,7 +16,7 @@ and `Shape2D` provides stored meshes (`Shape2D::Crescent`, `Shape2D::Teardrop`,
     endpoints return an empty `Shape2D`).
 - **Direct vs. stored usage**: Direct `Circle` fills adapt detail to the
   renderer's raster RMS scale each draw; `Shape2D` factories default to
-  `QualityFactor{ 1.0 }` (`QualityFactor::FromSceneScaling()` opts into current
+  `CurveQuality{ 1.0 }` (`CurveQuality::FromSceneScaling()` opts into current
   display scale) and avoid per-frame trig when cached. There are no direct
   crescent/teardrop frame methods or direct `Lens` fill (`Shape2D` owns
   frame/pattern/Image/`Mesh2D` operations, and `Polygon{ shape }` copies its

@@ -93,9 +93,9 @@ const auto post = table.createStaticCircle({ 400, 320 }, 30, bumper);
 | 目的 | siv8 の選択肢 |
 |---|---|
 | 接触中の物体対を処理する | `for (const auto& [a, b] : world.getContactBodyPairs())` で各組の ID を 1 度ずつ取得する。特定の床に絞るなら `floor.getContactBodyIDs(dst)` |
-| 接触した瞬間だけ反応する | 片側以上に `.events = P2Event::Contact` を指定し、各 `step()` の戻り値で `if (events.contactBegins(a, b))` を調べる。物理更新がないフレームに前回の通知を再処理しない |
+| 接触した瞬間だけ反応する | 片側以上に `.events = P2EventMask::Contact` を指定し、各 `step()` の戻り値で `if (events.contactBegins(a, b))` を調べる。物理更新がないフレームに前回の通知を再処理しない |
 | 足場からジャンプする | 接触には隙間のある組も含む。接地は `player.isGrounded()`、移動床の速度を引き継ぐなら `if (const auto floor = player.getGroundContact()) { player.setVelocityY(floor->velocity.y - 500); }`。法線は足場からプレイヤー向き |
-| [衝撃をダメージや音に使う](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/physics2d.md#L921-L948) | 片側以上に `.events = P2Event::Hit` を指定し、`events.hits(player)` または `events.hits()` を列挙する。`hit.point` を演出位置に使える |
+| [衝撃をダメージや音に使う](https://github.com/Siv3D/siv3d.docs/blob/main/ja-jp/docs/samples/physics2d.md#L921-L948) | 片側以上に `.events = P2EventMask::Hit` を指定し、`events.hits(player)` または `events.hits()` を列挙する。`hit.point` を演出位置に使える |
 
 [旧リスナー](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/Physics2D/P2ContactListener.cpp#L33-L60)は物体対の接触点ごとに力積を累積した。
 [Hit](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp) は接近速度の閾値を超えた子形状対ごとの通知で、`totalNormalImpulse` はその対の全接触点の合計。

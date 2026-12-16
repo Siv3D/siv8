@@ -199,7 +199,7 @@ TEST_CASE("Physics2DJoint.collision_after_disconnect")
 {
 	P2World world{ P2WorldSettings{ .gravity = { 0, 0 } } };
 	const auto a = world.createStaticCircle(Circle{ 0, 0, 100 });
-	const auto b = world.createDynamicCircle(Circle{ 199, 0, 100 }, { .events = P2Event::Contact });
+	const auto b = world.createDynamicCircle(Circle{ 199, 0, 100 }, { .events = P2EventMask::Contact });
 	auto first = world.createPivotJoint(a, b, { 100, 0 });
 	auto second = world.createWeldJoint(a, b, { 100, 0 });
 	CHECK_FALSE(first.getCollideConnected());

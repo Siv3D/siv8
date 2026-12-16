@@ -19,7 +19,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr QualityFactor::QualityFactor(const double value) noexcept
+	constexpr CurveQuality::CurveQuality(const double value) noexcept
 		: m_value{ Max(value, 0.0) } {}
 
 	////////////////////////////////////////////////////////////////
@@ -28,9 +28,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr QualityFactor QualityFactor::operator *(const double s) const noexcept
+	constexpr CurveQuality CurveQuality::operator *(const double s) const noexcept
 	{
-		return QualityFactor{ m_value * s };
+		return CurveQuality{ m_value * s };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -39,7 +39,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr double QualityFactor::value() const noexcept
+	constexpr double CurveQuality::value() const noexcept
 	{
 		return m_value;
 	}
@@ -50,7 +50,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr PointsPerCircle QualityFactor::toPointsPerCircle(const double r) const noexcept
+	constexpr PointsPerCircle CurveQuality::toPointsPerCircle(const double r) const noexcept
 	{
 		const double t = (m_value * Abs(r));
 
@@ -79,8 +79,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr QualityFactor QualityFactor::Default() noexcept
+	constexpr CurveQuality CurveQuality::Default() noexcept
 	{
-		return QualityFactor{ DefaultQuality };
+		return CurveQuality{ DefaultQuality };
 	}
 }

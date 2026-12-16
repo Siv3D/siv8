@@ -23,7 +23,7 @@ TEST_CASE("Physics2DContactPairs.tags_in_either_order")
 
 	P2World world{ 0 };
 	const auto floor = world.createStaticCircle({ 0, 0 }, 50, { .tag = tag });
-	const auto ball = world.createDynamicCircle({ 100, 0 }, 50, { .events = P2Event::Contact });
+	const auto ball = world.createDynamicCircle({ 100, 0 }, 50, { .events = P2EventMask::Contact });
 	const auto begins = world.step().contactBegins();
 	REQUIRE(begins.size() == 1);
 	CHECK(begins.front().isTagPair(0, tag));
@@ -183,7 +183,7 @@ TEST_CASE("Physics2DContactPairs.snapshot_during_dispatch_and_reused_body_slot")
 {
 	P2World world{ 0 };
 	auto obstacle = world.createStaticCircle({ 0, 0 }, 50);
-	const auto ball = world.createDynamicCircle({ 100, 0 }, 50, { .events = P2Event::Contact });
+	const auto ball = world.createDynamicCircle({ 100, 0 }, 50, { .events = P2EventMask::Contact });
 	const auto oldID = obstacle.id();
 	const auto events = world.step();
 	REQUIRE(events.contactBegins().size() == 1);

@@ -12,7 +12,7 @@
 # include "CPDFRenderer.hpp"
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/Resource.hpp>
-# include <Siv3D/PDFPage.hpp>
+# include <Siv3D/RenderedPDFPage.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 
 namespace s3d
@@ -171,7 +171,7 @@ namespace s3d
 		return m_documents[handleID]->getPageSize(pageIndex, scale);
 	}
 
-	bool CPDFRenderer::renderPage(const PDFDocument::IDType handleID, const int32 pageIndex, PDFPage& result, const PDFRenderOptions& options)
+	bool CPDFRenderer::renderPage(const PDFDocument::IDType handleID, const int32 pageIndex, RenderedPDFPage& result, const PDFRenderOptions& options)
 	{
 		if (m_state == State::Uninitialized)
 		{

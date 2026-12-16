@@ -15,7 +15,7 @@
 # include "PointVector.hpp"
 # include "TriangleIndex.hpp"
 # include "2DShapes.hpp"
-# include "QualityFactor.hpp"
+# include "CurveQuality.hpp"
 
 namespace s3d
 {
@@ -263,11 +263,11 @@ namespace s3d
 		/// @param circle 元の円
 		/// @param openingAngle 開く方向（ラジアン）。12 時方向が 0、時計回りが正です。
 		/// @param width 円中心を通る開口方向の線で測った厚み
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 作成した形状。半径が 0、または width が 0 以下なら空の形状
 		/// @see @ref circle_crescent "三日月の定義と入力条件"
 		[[nodiscard]]
-		static Shape2D Crescent(const Circle& circle, double openingAngle, double width, const QualityFactor& qualityFactor = QualityFactor{ 1.0 });
+		static Shape2D Crescent(const Circle& circle, double openingAngle, double width, const CurveQuality& curveQuality = CurveQuality{ 1.0 });
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -279,12 +279,12 @@ namespace s3d
 		/// @param from 一方の端点
 		/// @param to もう一方の端点
 		/// @param halfWidth 端点を結ぶ軸から輪郭までの中央の距離
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @pre 入力と計算結果が有限で、double と保存用 float で表現できること。
 		/// @remark halfWidth が端点間距離の半分なら円になります。品質係数の既定値は描画状態に依存しません。
 		/// @return 作成した形状。同一点、halfWidth が 0 以下、または端点間距離の半分を超える場合は空の形状
 		[[nodiscard]]
-		static Shape2D Lens(const Vec2& from, const Vec2& to, double halfWidth, const QualityFactor& qualityFactor = QualityFactor{ 1.0 });
+		static Shape2D Lens(const Vec2& from, const Vec2& to, double halfWidth, const CurveQuality& curveQuality = CurveQuality{ 1.0 });
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -295,11 +295,11 @@ namespace s3d
 		/// @brief 円と先端の凸包である、しずくの形状を作成します。
 		/// @param circle 丸い膨らみの円
 		/// @param tip 先端の座標
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 作成した形状。半径が 0 なら空の形状
 		/// @see @ref circle_teardrop "しずくの定義と入力条件"
 		[[nodiscard]]
-		static Shape2D Teardrop(const Circle& circle, const Vec2& tip, const QualityFactor& qualityFactor = QualityFactor{ 1.0 });
+		static Shape2D Teardrop(const Circle& circle, const Vec2& tip, const CurveQuality& curveQuality = CurveQuality{ 1.0 });
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -311,10 +311,10 @@ namespace s3d
 		/// @param r 外接する円の半径（ピクセル）
 		/// @param center 中心座標
 		/// @param angle 時計回りの回転角度
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 作成した形状
 		[[nodiscard]]
-		static Shape2D Heart(double r, const Vec2& center = Vec2{ 0, 0 }, double angle = 0.0, const QualityFactor& qualityFactor = QualityFactor::FromSceneScaling());
+		static Shape2D Heart(double r, const Vec2& center = Vec2{ 0, 0 }, double angle = 0.0, const CurveQuality& curveQuality = CurveQuality::FromSceneScaling());
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -341,10 +341,10 @@ namespace s3d
 		/// @param a 外接する楕円の X 軸半径
 		/// @param b 外接する楕円の Y 軸半径
 		/// @param angle 時計回りの回転角度
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 作成した形状
 		[[nodiscard]]
-		static Shape2D Astroid(const Vec2& center, double a, double b, double angle = 0.0, const QualityFactor& qualityFactor = QualityFactor::FromSceneScaling());
+		static Shape2D Astroid(const Vec2& center, double a, double b, double angle = 0.0, const CurveQuality& curveQuality = CurveQuality::FromSceneScaling());
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -398,10 +398,10 @@ namespace s3d
 
 		/// @brief 角を丸めて作成した、新しい多角形を返します。分割数は半径に応じて自動的に決定されます。
 		/// @param round 角の半径
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 新しい多角形
 		[[nodiscard]]
-		Polygon rounded(double round, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon rounded(double round, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -424,10 +424,10 @@ namespace s3d
 
 		/// @brief 多角形を丸く太らせて作成した、新しい多角形を返します。分割数は半径に応じて自動的に決定されます。
 		/// @param distance 太らせる距離
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 新しい多角形。distance が 0 以下の場合は空の多角形
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -13,7 +13,7 @@
 # include "Common.hpp"
 # include "PointVector.hpp"
 # include "ColorHSV.hpp"
-# include "QualityFactor.hpp"
+# include "CurveQuality.hpp"
 # include "Array.hpp"
 # include "Optional.hpp"
 # include "PredefinedNamedParameter.hpp"
@@ -814,11 +814,11 @@ namespace s3d
 
 		/// @brief 線分の両端を半円で丸く太らせた、カプセル形状の Polygon を返します。
 		/// @param distance 太らせる距離
-		/// @param qualityFactor 半円の分割品質。同じ半径の Circle::asPolygon() と同じ品質指定です。
+		/// @param curveQuality 半円の分割品質。同じ半径の Circle::asPolygon() と同じ品質指定です。
 		/// @return カプセル形状の Polygon。distance が 0 以下の場合は空の Polygon
-		/// @remark 線分の長さが 0 の場合は、始点を中心、distance を半径とする Circle::asPolygon(qualityFactor) と同じ多角形を返します。
+		/// @remark 線分の長さが 0 の場合は、始点を中心、distance を半径とする Circle::asPolygon(curveQuality) と同じ多角形を返します。
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

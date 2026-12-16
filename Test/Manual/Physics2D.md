@@ -139,7 +139,7 @@ void Main()
     auto player = world.createBody(
         { .type = P2Dynamic, .pos = { 400, 150 }, .lockRotation = true, .useContactRule = true },
         Circle{ 0, 0, 18 },
-        { .filter = { .category = 2, .mask = 1 }, .events = P2Event::Contact | P2Event::Hit });
+        { .filter = { .category = 2, .mask = 1 }, .events = P2EventMask::Contact | P2EventMask::Hit });
 
     world.setContactRule([&dropping, floorID = upper.id(), playerID = player.id()]
         (const P2ContactContext& c) noexcept
@@ -152,7 +152,7 @@ void Main()
         Array<Array<Vec2>>{ { { -40, -40 }, { -40, 40 }, { 40, 40 }, { 40, -40 } } }
     });
     if (!hollow) { throw Error{ hollow.error().message() }; }
-    constexpr P2ShapeDef solid{ .filter = { .category = 4, .mask = (1 | 4) }, .events = P2Event::Hit };
+    constexpr P2ShapeDef solid{ .filter = { .category = 4, .mask = (1 | 4) }, .events = P2EventMask::Hit };
     constexpr auto ball = solid.withSurface({ .restitution = 0.55 });
     const Array<P2BodyPartDef> hammer{
         { RoundRect{ -50, -60, 100, 32, 6 }, solid.withDensity(3) },

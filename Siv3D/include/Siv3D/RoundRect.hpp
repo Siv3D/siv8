@@ -14,7 +14,7 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "PointVector.hpp"
 # include "ColorHSV.hpp"
-# include "QualityFactor.hpp"
+# include "CurveQuality.hpp"
 # include "NamedParameter.hpp"
 # include "PredefinedNamedParameter.hpp"
 
@@ -918,10 +918,10 @@ namespace s3d
 
 		/// @brief 角丸長方形の輪郭を LineString として返します。
 		/// @param closeRing 頂点配列の終点を始点と重ねるか
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 角丸長方形の輪郭の LineString
 		[[nodiscard]]
-		LineString outline(CloseRing closeRing = CloseRing::No, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		LineString outline(CloseRing closeRing = CloseRing::No, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		/// @brief 角丸長方形の輪郭の一部を LineString として返します。
 		/// @param distanceFromOrigin 開始地点の距離（左上の角丸の終わりから時計回りでの距離）
@@ -934,10 +934,10 @@ namespace s3d
 		/// @brief 角丸長方形の輪郭の一部を LineString として返します。
 		/// @param distanceFromOrigin 開始地点の距離（左上の角丸の終わりから時計回りでの距離）
 		/// @param length 長さ
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 角丸長方形の輪郭の一部の LineString
 		[[nodiscard]]
-		LineString outline(double distanceFromOrigin, double length, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		LineString outline(double distanceFromOrigin, double length, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -952,10 +952,10 @@ namespace s3d
 		Array<Vec2> outer(const PointsPerCircle& pointsPerCircle) const;
 
 		/// @brief 角丸長方形の外周を表現する頂点配列を返します。分割数は半径に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 角丸長方形の外周を表現する頂点配列
 		[[nodiscard]]
-		Array<Vec2> outer(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Array<Vec2> outer(const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -970,10 +970,10 @@ namespace s3d
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 
 		/// @brief 角丸長方形を Polygon として返します。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 角丸長方形の Polygon。幅か高さが 0 の場合は空の Polygon
 		[[nodiscard]]
-		Polygon asPolygon(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon asPolygon(const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

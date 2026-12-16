@@ -533,8 +533,8 @@ TEST_CASE("Polygon.buffer.disappearing_hole")
 TEST_CASE("Polygon.buffer.round_quality")
 {
 	const Polygon source = RectF{ 0, 0, 20, 20 }.asPolygon();
-	const MultiPolygon low = source.computeRoundBufferMultiPolygon(8.0, QualityFactor{ 1.0 });
-	const MultiPolygon high = source.computeRoundBufferMultiPolygon(8.0, QualityFactor{ 4.0 });
+	const MultiPolygon low = source.computeRoundBufferMultiPolygon(8.0, CurveQuality{ 1.0 });
+	const MultiPolygon high = source.computeRoundBufferMultiPolygon(8.0, CurveQuality{ 4.0 });
 	REQUIRE(low.size() == 1);
 	REQUIRE(high.size() == 1);
 	CheckPolygonRings(low[0], 0);
@@ -542,7 +542,7 @@ TEST_CASE("Polygon.buffer.round_quality")
 	CHECK(high[0].outer().size() > low[0].outer().size());
 	const double exactArea = (400.0 + 80.0 * 8.0 + Math::Pi * 8.0 * 8.0);
 	CHECK(Abs(high[0].area() - exactArea) < Abs(low[0].area() - exactArea));
-	const Polygon single = source.computeRoundBufferPolygon(8.0, QualityFactor{ 4.0 });
+	const Polygon single = source.computeRoundBufferPolygon(8.0, CurveQuality{ 4.0 });
 	CHECK(high[0].outer() == single.outer());
 }
 
@@ -943,8 +943,8 @@ TEST_CASE("Polygon.buffer.closed_line_string_thin_and_dense")
 	const auto miter = dense.computeMiterBufferPolygon(2, CloseRing::Yes);
 	CheckPolygonRings(miter, 1);
 	CHECK(miter.area() == Test::Approx(320.0));
-	const auto low = dense.computeRoundBufferPolygon(2, CloseRing::Yes, QualityFactor{ 1.0 });
-	const auto high = dense.computeRoundBufferPolygon(2, CloseRing::Yes, QualityFactor{ 8.0 });
+	const auto low = dense.computeRoundBufferPolygon(2, CloseRing::Yes, CurveQuality{ 1.0 });
+	const auto high = dense.computeRoundBufferPolygon(2, CloseRing::Yes, CurveQuality{ 8.0 });
 	CHECK(high.outer().size() > low.outer().size());
 	CHECK(high.area() > low.area());
 	CHECK(high.area() < miter.area());

@@ -2614,18 +2614,18 @@ namespace s3d
 
 		/// @brief LineString を指定した距離だけ丸く太らせた Polygon を返します。
 		/// @param distance 太らせる距離（ピクセル）
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return LineString を指定した距離だけ丸く太らせた Polygon
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 		
 		/// @brief LineString を指定した距離だけ丸く太らせた Polygon を返します。
 		/// @param distance 太らせる距離（ピクセル）
 		/// @param closeRing 終点と始点を結ぶか
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return LineString を指定した距離だけ丸く太らせた Polygon
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, CloseRing closeRing, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, CloseRing closeRing, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

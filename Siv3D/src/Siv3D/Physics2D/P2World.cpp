@@ -122,8 +122,8 @@ namespace s3d
 			def.enableSensorEvents = shape.enableSensorEvents;
 			def.enableCustomFiltering = shape.enableCustomFiltering;
 			def.enablePreSolveEvents = (useContactRule && !shape.isSensor);
-			def.enableContactEvents = ((static_cast<uint8>(shape.events) & static_cast<uint8>(P2Event::Contact)) != 0);
-			def.enableHitEvents = ((static_cast<uint8>(shape.events) & static_cast<uint8>(P2Event::Hit)) != 0);
+			def.enableContactEvents = ((static_cast<uint8>(shape.events) & static_cast<uint8>(P2EventMask::Contact)) != 0);
+			def.enableHitEvents = ((static_cast<uint8>(shape.events) & static_cast<uint8>(P2EventMask::Hit)) != 0);
 			return def;
 		}
 	}

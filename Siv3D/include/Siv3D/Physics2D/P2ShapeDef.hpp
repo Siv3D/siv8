@@ -15,8 +15,8 @@
 
 namespace s3d
 {
-	/// @brief 固体の接触時に受け取る通知。`|` で併用できます。
-	enum class P2Event : uint8
+	/// @brief 固体同士の接触時に受け取る通知を選ぶビットマスク。`|` で併用できます。
+	enum class P2EventMask : uint8
 	{
 		/// @brief 固体の接触と衝撃の通知を要求しません。
 		None = 0,
@@ -33,9 +33,9 @@ namespace s3d
 	/// @param b 追加する通知の種類
 	/// @return 両方の種類を含む設定
 	[[nodiscard]]
-	constexpr P2Event operator |(const P2Event a, const P2Event b) noexcept
+	constexpr P2EventMask operator |(const P2EventMask a, const P2EventMask b) noexcept
 	{
-		return static_cast<P2Event>(static_cast<uint8>(a) | static_cast<uint8>(b));
+		return static_cast<P2EventMask>(static_cast<uint8>(a) | static_cast<uint8>(b));
 	}
 
 	/// @brief 衝突を許可するカテゴリとグループ
@@ -98,8 +98,8 @@ namespace s3d
 		P2Filter filter;
 
 		/// @brief 受け取る通知の種類。固体の少なくとも片側で指定した種類が通知されます。
-		/// @remark 接触と衝撃を両方受け取るには `P2Event::Contact | P2Event::Hit` を指定します。
-		P2Event events = P2Event::None;
+		/// @remark 接触と衝撃を両方受け取るには `P2EventMask::Contact | P2EventMask::Hit` を指定します。
+		P2EventMask events = P2EventMask::None;
 
 		/// @brief イベントや判定関数で参照できる任意の値
 		uint64 tag = 0;

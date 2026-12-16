@@ -541,7 +541,7 @@ int main()
 		for (const auto size : { Vec2{ 80, 24 }, Vec2{ 80, 0.1 }, Vec2{ 80, 79.999 }, Vec2{ 500, 500 } })
 		{
 			const auto lens = detail::CircularShapes::PlaceLens({ -size.x, 0 }, { size.x, 0 }, size.y);
-			const auto quality = static_cast<uint16>(QualityFactor{}.toPointsPerCircle(size.x).value());
+			const auto quality = static_cast<uint16>(CurveQuality{}.toPointsPerCircle(size.x).value());
 			const uint16 count = detail::CircularShapes::VertexCount(*lens, quality);
 			std::vector<Float2> vertices(count);
 			std::vector<TriangleIndex> triangles(count - 2);

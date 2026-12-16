@@ -880,7 +880,7 @@
 
 # include <Siv3D/PointsPerCircle.hpp>
 
-# include <Siv3D/QualityFactor.hpp>
+# include <Siv3D/CurveQuality.hpp>
 
 // 2D 図形コレクション
 # include <Siv3D/2DShapes.hpp> // ToDo
@@ -1459,7 +1459,7 @@
 
 # include <Siv3D/PDFRenderOptions.hpp>
 # include <Siv3D/PDFLinkInfo.hpp>
-# include <Siv3D/PDFPage.hpp>
+# include <Siv3D/RenderedPDFPage.hpp>
 # include <Siv3D/PDFDocument.hpp>
 
 
@@ -1894,7 +1894,7 @@
 
 
 # include <Siv3D/MaterialAlphaMode.hpp>
-# include <Siv3D/MaterialTexture.hpp>
+# include <Siv3D/MaterialTextureSource.hpp>
 # include <Siv3D/Material.hpp>
 # include <Siv3D/VertexNormalWeighting.hpp>
 # include <Siv3D/Vertex3D.hpp>

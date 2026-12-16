@@ -141,9 +141,9 @@ TEST_CASE("Mesh3D::saveOBJ with Material")
 		.roughness = 0.5,
 		.emissive = ColorF{ 0.1, 0.2, 0.3 },
 		.alphaMode = MaterialAlphaMode::Blend,
-		.baseColorTexture = MaterialTexture{ U"example.jpg" },
-		.normalTexture = MaterialTexture{ U"normal.png" },
-		.emissiveTexture = MaterialTexture{ U"emissive.png" },
+		.baseColorTexture = MaterialTextureSource{ U"example.jpg" },
+		.normalTexture = MaterialTextureSource{ U"normal.png" },
+		.emissiveTexture = MaterialTextureSource{ U"emissive.png" },
 	};
 
 	FileSystem::Remove(objPath);
@@ -244,7 +244,7 @@ TEST_CASE("Mesh3D::saveOBJ with Material rejects invalid input")
 	SECTION("unsupported UV set")
 	{
 		Material material;
-		material.baseColorTexture = MaterialTexture{ U"example.jpg", 1 };
+		material.baseColorTexture = MaterialTextureSource{ U"example.jpg", 1 };
 		CHECK_FALSE(mesh.saveOBJ(objPath, material));
 	}
 

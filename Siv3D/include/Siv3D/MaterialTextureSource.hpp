@@ -17,12 +17,13 @@ namespace s3d
 {
 	////////////////////////////////////////////////////////////////
 	//
-	//	MaterialTexture
+	//	MaterialTextureSource
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief マテリアルが参照するテクスチャ
-	struct MaterialTexture
+	/// @brief マテリアルが参照するテクスチャファイルのパスと UV セットの指定
+	/// @remark 例えば `material.baseColorTexture = MaterialTextureSource{ U"albedo.png" };` は UV セット 0 を使います。
+	struct MaterialTextureSource
 	{
 		/// @brief テクスチャファイルのパス
 		FilePath path;

@@ -40,7 +40,7 @@ namespace s3d
 	/// @param vertices 対象の折れ線
 	/// @param distance 折れ線からのバッファ距離。太さの半径に相当します。
 	/// @param closeRing 折れ線を閉じた輪郭として扱う場合は `CloseRing::Yes`
-	/// @param qualityFactor 角および端点の丸め部分の分割品質
+	/// @param curveQuality 角および端点の丸め部分の分割品質
 	/// @return 作成された Polygon. 作成に失敗した場合は空の Polygon
-	Polygon ComputeRoundBufferPolygon(const LineString& vertices, const double distance, const CloseRing closeRing, const QualityFactor& qualityFactor);
+	Polygon ComputeRoundBufferPolygon(const LineString& vertices, const double distance, const CloseRing closeRing, const CurveQuality& curveQuality);
 }

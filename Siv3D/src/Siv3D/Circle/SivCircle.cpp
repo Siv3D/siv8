@@ -172,9 +172,9 @@ namespace s3d
 		return vertices;
 	}
 
-	Array<Vec2> Circle::outer(const QualityFactor& qualityFactor) const
+	Array<Vec2> Circle::outer(const CurveQuality& curveQuality) const
 	{
-		return outer(qualityFactor.toPointsPerCircle(r));
+		return outer(curveQuality.toPointsPerCircle(r));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -198,9 +198,9 @@ namespace s3d
 		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), baseCircle.boundingRect(), SkipValidation::Yes };
 	}
 
-	Polygon Circle::asPolygon(const QualityFactor& qualityFactor) const
+	Polygon Circle::asPolygon(const CurveQuality& curveQuality) const
 	{
-		return asPolygon(qualityFactor.toPointsPerCircle(Abs(r)));
+		return asPolygon(curveQuality.toPointsPerCircle(Abs(r)));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -248,9 +248,9 @@ namespace s3d
 		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), Geometry2D::BoundingRect(vertices), SkipValidation::Yes };
 	}
 
-	Polygon Circle::pieAsPolygon(const double startAngle, const double angle, const QualityFactor& qualityFactor) const
+	Polygon Circle::pieAsPolygon(const double startAngle, const double angle, const CurveQuality& curveQuality) const
 	{
-		return pieAsPolygon(startAngle, angle, qualityFactor.toPointsPerCircle(Abs(r)));
+		return pieAsPolygon(startAngle, angle, curveQuality.toPointsPerCircle(Abs(r)));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -349,10 +349,10 @@ namespace s3d
 		return Polygon{ vertices, std::move(indices), Geometry2D::BoundingRect(vertices), SkipValidation::Yes };
 	}
 
-	Polygon Circle::arcAsPolygon(const double startAngle, const double angle, const double innerThickness, const double outerThickness, const QualityFactor& qualityFactor) const
+	Polygon Circle::arcAsPolygon(const double startAngle, const double angle, const double innerThickness, const double outerThickness, const CurveQuality& curveQuality) const
 	{
 		return arcAsPolygon(startAngle, angle, innerThickness, outerThickness,
-			qualityFactor.toPointsPerCircle(Abs(r) + outerThickness));
+			curveQuality.toPointsPerCircle(Abs(r) + outerThickness));
 	}
 
 	////////////////////////////////////////////////////////////////

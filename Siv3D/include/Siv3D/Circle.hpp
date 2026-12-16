@@ -16,7 +16,7 @@
 # include "PointVector.hpp"
 # include "ColorHSV.hpp"
 # include "PointsPerCircle.hpp"
-# include "QualityFactor.hpp"
+# include "CurveQuality.hpp"
 # include "CircularDashStyle.hpp"
 # include "PredefinedNamedParameter.hpp"
 
@@ -616,11 +616,11 @@ namespace s3d
 		[[nodiscard]]
 		Array<Vec2> outer(const PointsPerCircle& pointsPerCircle) const;
 
-		/// @brief 円の外周を表現する頂点配列を返します。分割数は半径と qualityFactor に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @brief 円の外周を表現する頂点配列を返します。分割数は半径と curveQuality に応じて自動的に決定されます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 円の外周を表現する頂点配列
 		[[nodiscard]]
-		Array<Vec2> outer(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Array<Vec2> outer(const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -635,10 +635,10 @@ namespace s3d
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 
 		/// @brief 円から Polygon を作成します。分割数は半径に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return Polygon
 		[[nodiscard]]
-		Polygon asPolygon(const QualityFactor& qualityFactor = QualityFactor{}) const;
+		Polygon asPolygon(const CurveQuality& curveQuality = CurveQuality{}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -659,10 +659,10 @@ namespace s3d
 		/// @remark 開始角度 0 は円の上端で、正角は画面上の時計回りです。負の angle は逆方向の領域を指定しますが、戻り値の外周は時計回りです。
 		/// @param startAngle 開始角度（ラジアン）
 		/// @param angle 角度（ラジアン）
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return Polygon
 		[[nodiscard]]
-		Polygon pieAsPolygon(double startAngle, double angle, const QualityFactor& qualityFactor = QualityFactor{}) const;
+		Polygon pieAsPolygon(double startAngle, double angle, const CurveQuality& curveQuality = CurveQuality{}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -687,10 +687,10 @@ namespace s3d
 		/// @param angle 角度（ラジアン）
 		/// @param innerThickness 内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 外側方向への枠の太さ（ピクセル）
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return Polygon
 		[[nodiscard]]
-		Polygon arcAsPolygon(double startAngle, double angle, double innerThickness, double outerThickness, const QualityFactor& qualityFactor = QualityFactor{}) const;
+		Polygon arcAsPolygon(double startAngle, double angle, double innerThickness, double outerThickness, const CurveQuality& curveQuality = CurveQuality{}) const;
 
 		////////////////////////////////////////////////////////////////
 		//

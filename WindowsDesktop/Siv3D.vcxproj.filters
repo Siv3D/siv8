@@ -970,7 +970,7 @@
     <Filter Include="src\Siv3D\Shape2D">
       <UniqueIdentifier>{e8318064-78ee-44bf-bfa9-c9effe9bafd0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\QualityFactor">
+    <Filter Include="src\Siv3D\CurveQuality">
       <UniqueIdentifier>{bd355785-ce40-41e2-9027-2e28a6a54f15}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\ThirdParty\mapbox">
@@ -4512,10 +4512,10 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\PolygonBuffer.hpp">
       <Filter>src\Siv3D\Polygon</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\QualityFactor.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\CurveQuality.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\QualityFactor.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\CurveQuality.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\PointsPerCircle.hpp">
@@ -5772,10 +5772,10 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\PDFRenderOptions.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\PDFPage.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\RenderedPDFPage.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\PDFPage.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\RenderedPDFPage.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\PDFLinkInfo.hpp">
@@ -6414,7 +6414,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\MaterialAlphaMode.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\MaterialTexture.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\MaterialTextureSource.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Material.hpp">
@@ -9146,8 +9146,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Shape2D\Shape2D.cpp">
       <Filter>src\Siv3D\Shape2D</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\QualityFactor\SivQualityFactor.cpp">
-      <Filter>src\Siv3D\QualityFactor</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\CurveQuality\SivCurveQuality.cpp">
+      <Filter>src\Siv3D\CurveQuality</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_PoleOfInaccessibility.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>

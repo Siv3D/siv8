@@ -810,11 +810,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Polygon::PolygonDetail::computeRoundBufferPolygon(const double distance, const QualityFactor& qualityFactor) const
+	Polygon Polygon::PolygonDetail::computeRoundBufferPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
 		CwOpenMultiPolygon multiPolygon;
 		BufferPolygon(m_polygon, multiPolygon, distance,
-			boost::geometry::strategy::buffer::join_round{ detail::CalculateCircleQuality(Abs(distance) * qualityFactor.value()) },
+			boost::geometry::strategy::buffer::join_round{ detail::CalculateCircleQuality(Abs(distance) * curveQuality.value()) },
 			boost::geometry::strategy::buffer::end_round{});
 
 		if (multiPolygon.size() != 1)
@@ -846,11 +846,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MultiPolygon Polygon::PolygonDetail::computeRoundBufferMultiPolygon(const double distance, const QualityFactor& qualityFactor) const
+	MultiPolygon Polygon::PolygonDetail::computeRoundBufferMultiPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
 		CwOpenMultiPolygon multiPolygon;
 		BufferPolygon(m_polygon, multiPolygon, distance,
-			boost::geometry::strategy::buffer::join_round{ detail::CalculateCircleQuality(Abs(distance) * qualityFactor.value()) },
+			boost::geometry::strategy::buffer::join_round{ detail::CalculateCircleQuality(Abs(distance) * curveQuality.value()) },
 			boost::geometry::strategy::buffer::end_round{});
 		return ToBufferMultiPolygon(multiPolygon);
 	}

@@ -53,8 +53,8 @@ TEST_CASE("Line.buffer.zero_length")
 		for (const double quality : { 0.0, 0.25, 1.0, 3.0 })
 		{
 			CAPTURE(radius, quality);
-			const Polygon result = line.computeRoundBufferPolygon(radius, QualityFactor{ quality });
-			const Polygon circle = Circle{ line.start, radius }.asPolygon(QualityFactor{ quality });
+			const Polygon result = line.computeRoundBufferPolygon(radius, CurveQuality{ quality });
+			const Polygon circle = Circle{ line.start, radius }.asPolygon(CurveQuality{ quality });
 			CheckBuffer(result);
 			CHECK(result.outer() == circle.outer());
 			CHECK(result.area() == circle.area());
@@ -97,8 +97,8 @@ TEST_CASE("Line.buffer.round_geometry_and_quality")
 			for (const double quality : { 0.0, 0.5, 1.0, 2.0 })
 			{
 				CAPTURE(line, radius, quality);
-				const uint32 n = QualityFactor{ quality }.toPointsPerCircle(radius).value();
-				const Polygon result = line.computeRoundBufferPolygon(radius, QualityFactor{ quality });
+				const uint32 n = CurveQuality{ quality }.toPointsPerCircle(radius).value();
+				const Polygon result = line.computeRoundBufferPolygon(radius, CurveQuality{ quality });
 				CheckBuffer(result);
 				CHECK(result.outer().size() == (n + 2));
 				const double expectedArea = ((2 * radius * line.length()) + (n * radius * radius * std::sin(Math::TwoPi / n) * 0.5));
@@ -129,7 +129,7 @@ TEST_CASE("Line.buffer.round_reversed")
 TEST_CASE("Line.buffer.round_quality_limit")
 {
 	const Line line{ 0, 0, 10, 0 };
-	const Polygon result = line.computeRoundBufferPolygon(16.0, QualityFactor{ 1000.0 });
+	const Polygon result = line.computeRoundBufferPolygon(16.0, CurveQuality{ 1000.0 });
 	CheckBuffer(result);
 	CHECK(result.outer().size() == 254);
 }

@@ -61,8 +61,8 @@ Siv3D の 2D 物理演算には `# include <Siv3D.hpp>` から使える [P2World
 |---|---|
 | どの組を衝突候補にするか | 通常は `P2Filter` の `category` と `mask`。タグなども必要なら `enableCustomFiltering` と `setCustomFilter()`。既存の接触を入力で切り替える用途には向かない |
 | キーで床をすり抜ける | 動的物体の `useContactRule` を有効にして [setContactRule() の例](../../Siv3D/include/Siv3D/Physics2D/P2World.hpp)に従う。休眠中なら起こす。床を抜けるまで拒否を維持 |
-| 今回、新しく触れた子形状の対があるか | 片側で `P2Event::Contact` を指定し `if (events.contactBegins(player, floor))`。別の部品が接触中でも成立する。終了時の相手には保存した ID を使う |
-| 衝撃音やダメージ | 片側で `P2Event::Hit` を指定し [events.hits(ball)](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp) を列挙。音量には `approachSpeed`、質量や反発も反映するなら `totalNormalImpulse`。ヒット位置は `point` |
+| 今回、新しく触れた子形状の対があるか | 片側で `P2EventMask::Contact` を指定し `if (events.contactBegins(player, floor))`。別の部品が接触中でも成立する。終了時の相手には保存した ID を使う |
+| 衝撃音やダメージ | 片側で `P2EventMask::Hit` を指定し [events.hits(ball)](../../Siv3D/include/Siv3D/Physics2D/P2Events.hpp) を列挙。音量には `approachSpeed`、質量や反発も反映するなら `totalNormalImpulse`。ヒット位置は `point` |
 | いま接触中か | `player.isTouching(wall)`、相手の一覧は `player.getContactBodyIDs()`。休眠・予測接触を含む。接地や描画時点の重なりには専用の判定を使う |
 | 接触点ごとに調べる | `player.getContacts()` の各要素から [getPoints()](../../Siv3D/include/Siv3D/Physics2D/P2Contact.hpp)。点を読む間は元の接触情報を保持する |
 | 接触中の全ペアを一度ずつ処理する | `for (const auto& [a, b] : world.getContactBodyPairs())`。物体 ID の組ごとに 1 件。通知の有効化は不要。前回の集合との差から物体単位の開始・終了も判定できる |
@@ -75,8 +75,8 @@ Siv3D の 2D 物理演算には `# include <Siv3D.hpp>` から使える [P2World
 const P2WorldSettings settings{};
 P2World world{ settings };
 const auto floor = world.createStaticRect(RectF{ 0, 300, 800, 20 });
-const auto cart = world.createDynamicCircle({ 350, 100 }, 20, { .events = P2Event::Hit })
-    .addCircle({ 100, 0 }, 20, { .events = P2Event::Hit });
+const auto cart = world.createDynamicCircle({ 350, 100 }, 20, { .events = P2EventMask::Hit })
+    .addCircle({ 100, 0 }, 20, { .events = P2EventMask::Hit });
 HashTable<P2BodyIDPair, double> speeds;
 for (int32 i = 0; i < settings.frequency.count(); ++i) // 1 秒間
 {

@@ -46,7 +46,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		bool ValidateMaterialTexture(const Optional<MaterialTexture>& texture) noexcept
+		bool ValidateMaterialTextureSource(const Optional<MaterialTextureSource>& texture) noexcept
 		{
 			return (not texture)
 				|| ((texture->uvIndex == 0)
@@ -79,11 +79,11 @@ namespace s3d
 				return false;
 			}
 
-			return (ValidateMaterialTexture(material.baseColorTexture)
-				&& ValidateMaterialTexture(material.metallicRoughnessTexture)
-				&& ValidateMaterialTexture(material.normalTexture)
-				&& ValidateMaterialTexture(material.occlusionTexture)
-				&& ValidateMaterialTexture(material.emissiveTexture));
+			return (ValidateMaterialTextureSource(material.baseColorTexture)
+				&& ValidateMaterialTextureSource(material.metallicRoughnessTexture)
+				&& ValidateMaterialTextureSource(material.normalTexture)
+				&& ValidateMaterialTextureSource(material.occlusionTexture)
+				&& ValidateMaterialTextureSource(material.emissiveTexture));
 		}
 
 		[[nodiscard]]
@@ -434,7 +434,7 @@ namespace s3d
 		void AppendTextureLine(
 			std::string& output,
 			const std::string_view key,
-			const Optional<MaterialTexture>& texture)
+			const Optional<MaterialTextureSource>& texture)
 		{
 			if (not texture)
 			{

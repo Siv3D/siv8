@@ -109,6 +109,7 @@
 		53CA4BEA66414F379D4B709C /* Test_EffectGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 934BE97E71274949BA788C01 /* Test_EffectGroup.cpp */; };
 		C42F86E30DFF4B6E9FDB9F5C /* Test_AssetHandleManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ED25BB02B76949B392990153 /* Test_AssetHandleManager.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		C82134CE245247A787CFFDFD /* Test_RenderTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2F1330AE782F49CE9CAB7B66 /* Test_RenderTexture.cpp */; };
+		573736C6BDC040AB99228169 /* Test_RenderedPDFPage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FCD6BC8ADA114F518810E46F /* Test_RenderedPDFPage.cpp */; };
 		9B164252ED6648008B88F527 /* Test_BCnDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B4C46894CA6944E9843A4A86 /* Test_BCnDecoder.cpp */; };
 		F9C9E40DEFC64CBEA65FDCAE /* Test_BCnEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 399AF1BBDEAD48CBB29C9852 /* Test_BCnEncoder.cpp */; };
 		62BDF801480C45CFB8481B55 /* Test_TextureShape2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 417C4D267B434FFB8B2F7339 /* Test_TextureShape2D.cpp */; };
@@ -1385,9 +1386,9 @@
 		F9797DDD2F6027C600518D26 /* SivStereoSampleFloat32.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797DD82F6027C600518D26 /* SivStereoSampleFloat32.cpp */; };
 		F9797DE22F6275F900518D26 /* PDFDocument.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DDE2F6275F900518D26 /* PDFDocument.hpp */; };
 		F9797DE32F6275F900518D26 /* PDFLinkInfo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DDF2F6275F900518D26 /* PDFLinkInfo.hpp */; };
-		F9797DE42F6275F900518D26 /* PDFPage.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DE02F6275F900518D26 /* PDFPage.hpp */; };
+		F9797DE42F6275F900518D26 /* RenderedPDFPage.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DE02F6275F900518D26 /* RenderedPDFPage.hpp */; };
 		F9797DE52F6275F900518D26 /* PDFRenderOptions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DE12F6275F900518D26 /* PDFRenderOptions.hpp */; };
-		F9797DE82F62761400518D26 /* PDFPage.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DE72F62761400518D26 /* PDFPage.ipp */; };
+		F9797DE82F62761400518D26 /* RenderedPDFPage.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DE72F62761400518D26 /* RenderedPDFPage.ipp */; };
 		F9797DE92F62761400518D26 /* PDFLinkInfo.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DE62F62761400518D26 /* PDFLinkInfo.ipp */; };
 		F9797DEC2F62764400518D26 /* SivPDFDocument.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797DEA2F62764400518D26 /* SivPDFDocument.cpp */; };
 		F9797DF62F62764B00518D26 /* IPDFRenderer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DEF2F62764B00518D26 /* IPDFRenderer.hpp */; };
@@ -3114,7 +3115,7 @@
 		F9A3D00830A1000000C0DE01 /* BoxUVMapping.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A3D01930A1000000C0DE01 /* BoxUVMapping.hpp */; };
 		F9A3D00930A1000000C0DE01 /* Mesh3DExtrude.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9A3D01A30A1000000C0DE01 /* Mesh3DExtrude.cpp */; };
 		F9A3D00A30A1000000C0DE01 /* MaterialAlphaMode.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A3D01B30A1000000C0DE01 /* MaterialAlphaMode.hpp */; };
-		F9A3D00B30A1000000C0DE01 /* MaterialTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A3D01C30A1000000C0DE01 /* MaterialTexture.hpp */; };
+		F9A3D00B30A1000000C0DE01 /* MaterialTextureSource.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A3D01C30A1000000C0DE01 /* MaterialTextureSource.hpp */; };
 		F9A3D00C30A1000000C0DE01 /* Material.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A3D01D30A1000000C0DE01 /* Material.hpp */; };
 		F9A3D10130A1000000C0DE01 /* VertexNormalWeighting.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A3D11130A1000000C0DE01 /* VertexNormalWeighting.hpp */; };
 		F9A3D10230A1000000C0DE01 /* SivVertexNormalWeighting.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9A3D11230A1000000C0DE01 /* SivVertexNormalWeighting.cpp */; };
@@ -3408,10 +3409,10 @@
 		F9F00A402CC7F5FB0097C165 /* PolygonBuffer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A3D2CC7F5FB0097C165 /* PolygonBuffer.hpp */; };
 		F9F00A472CD298E60097C165 /* Shape2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9F00A452CD298E60097C165 /* Shape2D.cpp */; };
 		F9F00A4A2CD299120097C165 /* PointsPerCircle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A482CD299120097C165 /* PointsPerCircle.hpp */; };
-		F9F00A4B2CD299120097C165 /* QualityFactor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A492CD299120097C165 /* QualityFactor.hpp */; };
+		F9F00A4B2CD299120097C165 /* CurveQuality.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A492CD299120097C165 /* CurveQuality.hpp */; };
 		F9F00A4E2CD2993F0097C165 /* PointsPerCircle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A4C2CD2993F0097C165 /* PointsPerCircle.ipp */; };
-		F9F00A4F2CD2993F0097C165 /* QualityFactor.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A4D2CD2993F0097C165 /* QualityFactor.ipp */; };
-		F9F00A522CD2995D0097C165 /* SivQualityFactor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9F00A502CD2995D0097C165 /* SivQualityFactor.cpp */; };
+		F9F00A4F2CD2993F0097C165 /* CurveQuality.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A4D2CD2993F0097C165 /* CurveQuality.ipp */; };
+		F9F00A522CD2995D0097C165 /* SivCurveQuality.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9F00A502CD2995D0097C165 /* SivCurveQuality.cpp */; };
 		F9F00A6A2CD299C10097C165 /* polygon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A602CD299C10097C165 /* polygon.hpp */; };
 		F9F00A6B2CD299C10097C165 /* polylabel.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A652CD299C10097C165 /* polylabel.hpp */; };
 		F9F00A6C2CD299C10097C165 /* variant_visitor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A682CD299C10097C165 /* variant_visitor.hpp */; };
@@ -3896,6 +3897,7 @@
 		934BE97E71274949BA788C01 /* Test_EffectGroup.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_EffectGroup.cpp; sourceTree = "<group>"; };
 		ED25BB02B76949B392990153 /* Test_AssetHandleManager.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AssetHandleManager.cpp; sourceTree = "<group>"; };
 		2F1330AE782F49CE9CAB7B66 /* Test_RenderTexture.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RenderTexture.cpp; sourceTree = "<group>"; };
+		FCD6BC8ADA114F518810E46F /* Test_RenderedPDFPage.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RenderedPDFPage.cpp; sourceTree = "<group>"; };
 		B4C46894CA6944E9843A4A86 /* Test_BCnDecoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BCnDecoder.cpp; sourceTree = "<group>"; };
 		399AF1BBDEAD48CBB29C9852 /* Test_BCnEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BCnEncoder.cpp; sourceTree = "<group>"; };
 		417C4D267B434FFB8B2F7339 /* Test_TextureShape2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureShape2D.cpp; sourceTree = "<group>"; };
@@ -5265,10 +5267,10 @@
 		F9797DDA2F6027C600518D26 /* SivStereoSampleInt16.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivStereoSampleInt16.cpp; sourceTree = "<group>"; };
 		F9797DDE2F6275F900518D26 /* PDFDocument.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PDFDocument.hpp; sourceTree = "<group>"; };
 		F9797DDF2F6275F900518D26 /* PDFLinkInfo.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PDFLinkInfo.hpp; sourceTree = "<group>"; };
-		F9797DE02F6275F900518D26 /* PDFPage.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PDFPage.hpp; sourceTree = "<group>"; };
+		F9797DE02F6275F900518D26 /* RenderedPDFPage.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderedPDFPage.hpp; sourceTree = "<group>"; };
 		F9797DE12F6275F900518D26 /* PDFRenderOptions.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PDFRenderOptions.hpp; sourceTree = "<group>"; };
 		F9797DE62F62761400518D26 /* PDFLinkInfo.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PDFLinkInfo.ipp; sourceTree = "<group>"; };
-		F9797DE72F62761400518D26 /* PDFPage.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PDFPage.ipp; sourceTree = "<group>"; };
+		F9797DE72F62761400518D26 /* RenderedPDFPage.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderedPDFPage.ipp; sourceTree = "<group>"; };
 		F9797DEA2F62764400518D26 /* SivPDFDocument.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivPDFDocument.cpp; sourceTree = "<group>"; };
 		F9797DED2F62764B00518D26 /* CPDFRenderer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CPDFRenderer.hpp; sourceTree = "<group>"; };
 		F9797DEE2F62764B00518D26 /* CPDFRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CPDFRenderer.cpp; sourceTree = "<group>"; };
@@ -7012,7 +7014,7 @@
 		F9A3D01930A1000000C0DE01 /* BoxUVMapping.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BoxUVMapping.hpp; sourceTree = "<group>"; };
 		F9A3D01A30A1000000C0DE01 /* Mesh3DExtrude.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Mesh3DExtrude.cpp; sourceTree = "<group>"; };
 		F9A3D01B30A1000000C0DE01 /* MaterialAlphaMode.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MaterialAlphaMode.hpp; sourceTree = "<group>"; };
-		F9A3D01C30A1000000C0DE01 /* MaterialTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MaterialTexture.hpp; sourceTree = "<group>"; };
+		F9A3D01C30A1000000C0DE01 /* MaterialTextureSource.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MaterialTextureSource.hpp; sourceTree = "<group>"; };
 		F9A3D01D30A1000000C0DE01 /* Material.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Material.hpp; sourceTree = "<group>"; };
 		F9A3D11130A1000000C0DE01 /* VertexNormalWeighting.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = VertexNormalWeighting.hpp; sourceTree = "<group>"; };
 		F9A3D11230A1000000C0DE01 /* SivVertexNormalWeighting.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivVertexNormalWeighting.cpp; sourceTree = "<group>"; };
@@ -7318,10 +7320,10 @@
 		F9F00A3E2CC7F5FB0097C165 /* PolygonBuffer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PolygonBuffer.cpp; sourceTree = "<group>"; };
 		F9F00A452CD298E60097C165 /* Shape2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Shape2D.cpp; sourceTree = "<group>"; };
 		F9F00A482CD299120097C165 /* PointsPerCircle.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PointsPerCircle.hpp; sourceTree = "<group>"; };
-		F9F00A492CD299120097C165 /* QualityFactor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = QualityFactor.hpp; sourceTree = "<group>"; };
+		F9F00A492CD299120097C165 /* CurveQuality.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CurveQuality.hpp; sourceTree = "<group>"; };
 		F9F00A4C2CD2993F0097C165 /* PointsPerCircle.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PointsPerCircle.ipp; sourceTree = "<group>"; };
-		F9F00A4D2CD2993F0097C165 /* QualityFactor.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = QualityFactor.ipp; sourceTree = "<group>"; };
-		F9F00A502CD2995D0097C165 /* SivQualityFactor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivQualityFactor.cpp; sourceTree = "<group>"; };
+		F9F00A4D2CD2993F0097C165 /* CurveQuality.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CurveQuality.ipp; sourceTree = "<group>"; };
+		F9F00A502CD2995D0097C165 /* SivCurveQuality.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivCurveQuality.cpp; sourceTree = "<group>"; };
 		F9F00A552CD299C10097C165 /* box.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = box.hpp; sourceTree = "<group>"; };
 		F9F00A562CD299C10097C165 /* empty.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = empty.hpp; sourceTree = "<group>"; };
 		F9F00A572CD299C10097C165 /* envelope.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = envelope.hpp; sourceTree = "<group>"; };
@@ -8010,6 +8012,7 @@
 				934BE97E71274949BA788C01 /* Test_EffectGroup.cpp */,
 				ED25BB02B76949B392990153 /* Test_AssetHandleManager.cpp */,
 				2F1330AE782F49CE9CAB7B66 /* Test_RenderTexture.cpp */,
+				FCD6BC8ADA114F518810E46F /* Test_RenderedPDFPage.cpp */,
 				B4C46894CA6944E9843A4A86 /* Test_BCnDecoder.cpp */,
 				399AF1BBDEAD48CBB29C9852 /* Test_BCnEncoder.cpp */,
 				417C4D267B434FFB8B2F7339 /* Test_TextureShape2D.cpp */,
@@ -8718,7 +8721,7 @@
 				F9070B962B9F175000383E4D /* PCG64.ipp */,
 				F9797E1B2F62C1B200518D26 /* PDFDocument.ipp */,
 				F9797DE62F62761400518D26 /* PDFLinkInfo.ipp */,
-				F9797DE72F62761400518D26 /* PDFPage.ipp */,
+				F9797DE72F62761400518D26 /* RenderedPDFPage.ipp */,
 				F9E7944E2C197417002615BA /* Periodic.ipp */,
 				F9AAE2CB2EF0749B00DE1655 /* PerlinNoise.ipp */,
 				F9797E132F629BD400518D26 /* PixelShader.ipp */,
@@ -8730,7 +8733,7 @@
 				F9AEA4FA2E6B3E48003734E7 /* Print.ipp */,
 				F9AEA4FB2E6B3E48003734E7 /* PrintBuffer.ipp */,
 				F98605F62BE61586006A4C0F /* Quad.ipp */,
-				F9F00A4D2CD2993F0097C165 /* QualityFactor.ipp */,
+				F9F00A4D2CD2993F0097C165 /* CurveQuality.ipp */,
 				7D2189FE0435464583450CED /* Quaternion.ipp */,
 				F9070B982B9F175000383E4D /* Random.ipp */,
 				F9FD0D0E2D20436000A584CE /* RandomAngle.ipp */,
@@ -9100,7 +9103,7 @@
 				F9528BA22BBD706000222F45 /* MemoryViewReader.hpp */,
 				F9528BAA2BBE7CF300222F45 /* MemoryWriter.hpp */,
 				F9A3D01B30A1000000C0DE01 /* MaterialAlphaMode.hpp */,
-				F9A3D01C30A1000000C0DE01 /* MaterialTexture.hpp */,
+				F9A3D01C30A1000000C0DE01 /* MaterialTextureSource.hpp */,
 				F9A3D01D30A1000000C0DE01 /* Material.hpp */,
 				F93BD7EB3016828C00B3542E /* Mesh2D.hpp */,
 				151C9CF78E1F474B8819C1E4 /* NinePatch.hpp */,
@@ -9161,7 +9164,7 @@
 				F9070C132B9F175000383E4D /* PCG64.hpp */,
 				F9797DDE2F6275F900518D26 /* PDFDocument.hpp */,
 				F9797DDF2F6275F900518D26 /* PDFLinkInfo.hpp */,
-				F9797DE02F6275F900518D26 /* PDFPage.hpp */,
+				F9797DE02F6275F900518D26 /* RenderedPDFPage.hpp */,
 				F9797DE12F6275F900518D26 /* PDFRenderOptions.hpp */,
 				F998823F2F587C6800C8991D /* PenCapabilities.hpp */,
 				F99882402F587C6800C8991D /* PenState.hpp */,
@@ -9190,7 +9193,7 @@
 				F9070C192B9F175000383E4D /* PRNG.hpp */,
 				F9528B7E2BB71F9900222F45 /* Profiler.hpp */,
 				F98605262BD10459006A4C0F /* Quad.hpp */,
-				F9F00A492CD299120097C165 /* QualityFactor.hpp */,
+				F9F00A492CD299120097C165 /* CurveQuality.hpp */,
 				F9ADA8742FE314CE003EB3FA /* QuarterArcTable.hpp */,
 				0D15A455331848599026324A /* Quaternion.hpp */,
 				F9070C1A2B9F175000383E4D /* Random.hpp */,
@@ -10056,7 +10059,7 @@
 				F9AEA5062E6B3E71003734E7 /* PrintBuffer */,
 				F986062E2BEBBBC7006A4C0F /* Profiler */,
 				F96F95E52C2B0F640033353E /* Quad */,
-				F9F00A512CD2995D0097C165 /* QualityFactor */,
+				F9F00A512CD2995D0097C165 /* CurveQuality */,
 				F9ADA8722FE314BA003EB3FA /* QuarterArcTable */,
 				F9070D7C2B9F175E00383E4D /* Random */,
 				F980C43D2C00D31000A86B68 /* RasterizerState */,
@@ -15544,12 +15547,12 @@
 			path = Shape2D;
 			sourceTree = "<group>";
 		};
-		F9F00A512CD2995D0097C165 /* QualityFactor */ = {
+		F9F00A512CD2995D0097C165 /* CurveQuality */ = {
 			isa = PBXGroup;
 			children = (
-				F9F00A502CD2995D0097C165 /* SivQualityFactor.cpp */,
+				F9F00A502CD2995D0097C165 /* SivCurveQuality.cpp */,
 			);
-			path = QualityFactor;
+			path = CurveQuality;
 			sourceTree = "<group>";
 		};
 		F9F00A612CD299C10097C165 /* geometry */ = {
@@ -16208,7 +16211,7 @@
 				F986F82D2BC7B00A006A4C0F /* INIItem.hpp in Headers */,
 				F9070CD62B9F175100383E4D /* LoggerBuffer.hpp in Headers */,
 				F9F00A4A2CD299120097C165 /* PointsPerCircle.hpp in Headers */,
-				F9F00A4B2CD299120097C165 /* QualityFactor.hpp in Headers */,
+				F9F00A4B2CD299120097C165 /* CurveQuality.hpp in Headers */,
 				F986001B2BCFBB53006A4C0F /* SkFontTypes.h in Headers */,
 				F986046C2BCFBB54006A4C0F /* SkSLConstantFolder.h in Headers */,
 				F9528C682BC05B0200222F45 /* IImageDecoder.hpp in Headers */,
@@ -16263,7 +16266,7 @@
 				F9528A872BA018CF00222F45 /* WindowTitle.hpp in Headers */,
 				F9528CA62BC1209900222F45 /* zlib.h in Headers */,
 				F9F00A4E2CD2993F0097C165 /* PointsPerCircle.ipp in Headers */,
-				F9F00A4F2CD2993F0097C165 /* QualityFactor.ipp in Headers */,
+				F9F00A4F2CD2993F0097C165 /* CurveQuality.ipp in Headers */,
 				F98605AE2BE49BE0006A4C0F /* IMouse.hpp in Headers */,
 				F9070E5D2B9F176B00383E4D /* CConsole.hpp in Headers */,
 				F98600292BCFBB53006A4C0F /* SkPaint.h in Headers */,
@@ -16718,7 +16721,7 @@
 				F986023F2BCFBB54006A4C0F /* SkRecord.h in Headers */,
 				F99881462F40B53300C8991D /* Bezier.hpp in Headers */,
 				F9712A422C2599090049CC26 /* ScopedRenderStates2D.hpp in Headers */,
-				F9797DE82F62761400518D26 /* PDFPage.ipp in Headers */,
+				F9797DE82F62761400518D26 /* RenderedPDFPage.ipp in Headers */,
 				F9797DE92F62761400518D26 /* PDFLinkInfo.ipp in Headers */,
 				F9FD0B312D1D315D00A584CE /* TextureRegion.hpp in Headers */,
 				F98600A42BCFBB53006A4C0F /* SkSLVersion.h in Headers */,
@@ -17071,7 +17074,7 @@
 				F9B800013034000000000006 /* ImageRegion.hpp in Headers */,
 				F9797DE22F6275F900518D26 /* PDFDocument.hpp in Headers */,
 				F9797DE32F6275F900518D26 /* PDFLinkInfo.hpp in Headers */,
-				F9797DE42F6275F900518D26 /* PDFPage.hpp in Headers */,
+				F9797DE42F6275F900518D26 /* RenderedPDFPage.hpp in Headers */,
 				F9797DE52F6275F900518D26 /* PDFRenderOptions.hpp in Headers */,
 				F986F89E2BC7FB74006A4C0F /* tinycolormap.hpp in Headers */,
 				F986FA942BCFB53B006A4C0F /* ftsnames.h in Headers */,
@@ -18054,7 +18057,7 @@
 				F9A3D60030A4000000C0DE01 /* BoxFace.hpp in Headers */,
 				F9A3D00830A1000000C0DE01 /* BoxUVMapping.hpp in Headers */,
 				F9A3D00A30A1000000C0DE01 /* MaterialAlphaMode.hpp in Headers */,
-				F9A3D00B30A1000000C0DE01 /* MaterialTexture.hpp in Headers */,
+				F9A3D00B30A1000000C0DE01 /* MaterialTextureSource.hpp in Headers */,
 				F9A3D00C30A1000000C0DE01 /* Material.hpp in Headers */,
 				F9A3D00330A1000000C0DE01 /* Mesh3D.hpp in Headers */,
 				F9A3D50130A3000000C0DE01 /* Mesh3DBuilder.hpp in Headers */,
@@ -18648,6 +18651,7 @@
 				53CA4BEA66414F379D4B709C /* Test_EffectGroup.cpp in Sources */,
 				C42F86E30DFF4B6E9FDB9F5C /* Test_AssetHandleManager.cpp in Sources */,
 				C82134CE245247A787CFFDFD /* Test_RenderTexture.cpp in Sources */,
+				573736C6BDC040AB99228169 /* Test_RenderedPDFPage.cpp in Sources */,
 				9B164252ED6648008B88F527 /* Test_BCnDecoder.cpp in Sources */,
 				F9C9E40DEFC64CBEA65FDCAE /* Test_BCnEncoder.cpp in Sources */,
 				62BDF801480C45CFB8481B55 /* Test_TextureShape2D.cpp in Sources */,
@@ -19085,7 +19089,7 @@
 				F9797E9A2F667E9900518D26 /* pffft_double.c in Sources */,
 				F9797E9B2F667E9900518D26 /* CDSPHBUpsampler.inc in Sources */,
 				F9070E562B9F176B00383E4D /* SivTime.cpp in Sources */,
-				F9F00A522CD2995D0097C165 /* SivQualityFactor.cpp in Sources */,
+				F9F00A522CD2995D0097C165 /* SivCurveQuality.cpp in Sources */,
 				F9070DCB2B9F175E00383E4D /* SivFileChangeAction.cpp in Sources */,
 				F9A8A5E12FC0000000000001 /* SivAsyncTaskStatus.cpp in Sources */,
 				F986F92E2BC8441F006A4C0F /* unicode_fold2_key.c in Sources */,

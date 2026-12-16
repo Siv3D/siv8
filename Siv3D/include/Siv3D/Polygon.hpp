@@ -20,7 +20,7 @@
 # include "StringView.hpp"
 # include "TriangleIndex.hpp"
 # include "PolygonFailureType.hpp"
-# include "QualityFactor.hpp"
+# include "CurveQuality.hpp"
 # include "PredefinedYesNo.hpp"
 
 namespace s3d
@@ -374,9 +374,9 @@ namespace s3d
 
 		/// @brief 多角形に円形の穴を追加します。
 		/// @param circle 穴の形状
-		/// @param qualityFactor 円を近似する品質係数
+		/// @param curveQuality 円を近似する品質係数
 		/// @return 穴の追加に成功したら true, それ以外の場合は false
-		bool addHole(const Circle& circle, const QualityFactor& qualityFactor = QualityFactor{ 1.0 });
+		bool addHole(const Circle& circle, const CurveQuality& curveQuality = CurveQuality{ 1.0 });
 
 		/// @brief 多角形に楕円形の穴を追加します。
 		/// @param ellipse 穴の形状
@@ -386,9 +386,9 @@ namespace s3d
 
 		/// @brief 多角形に楕円形の穴を追加します。
 		/// @param ellipse 穴の形状
-		/// @param qualityFactor 楕円を近似する品質係数
+		/// @param curveQuality 楕円を近似する品質係数
 		/// @return 穴の追加に成功したら true, それ以外の場合は false
-		bool addHole(const Ellipse& ellipse, const QualityFactor& qualityFactor = QualityFactor{ 1.0 });
+		bool addHole(const Ellipse& ellipse, const CurveQuality& curveQuality = CurveQuality{ 1.0 });
 
 		/// @brief 多角形に角丸長方形の穴を追加します。
 		/// @param roundRect 穴の形状
@@ -398,9 +398,9 @@ namespace s3d
 
 		/// @brief 多角形に角丸長方形の穴を追加します。
 		/// @param roundRect 穴の形状
-		/// @param qualityFactor 角の円弧を近似する品質係数
+		/// @param curveQuality 角の円弧を近似する品質係数
 		/// @return 穴の追加に成功したら true, それ以外の場合は false
-		bool addHole(const RoundRect& roundRect, const QualityFactor& qualityFactor = QualityFactor{ 1.0 });
+		bool addHole(const RoundRect& roundRect, const CurveQuality& curveQuality = CurveQuality{ 1.0 });
 
 		/// @brief 多角形に穴を追加します。
 		/// @param hole 穴を構成する頂点配列
@@ -828,12 +828,12 @@ namespace s3d
 
 		/// @brief 多角形を丸く太らせた、新しい多角形を返します。分割数は半径に応じて自動的に決定されます。
 		/// @param distance 太らせる距離。有限の値。負の場合は細らせます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 新しい多角形。入力が空、領域が消滅、複数の成分に分離、または結果を構築できない場合は空の Polygon。距離が 0 の場合は元の多角形。
 		/// @pre 空でない場合は、有効な多角形であること。
 		/// @see computeRoundBufferMultiPolygon()
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -858,13 +858,13 @@ namespace s3d
 
 		/// @brief 多角形を丸く太らせ、分離した成分も含むすべての多角形を返します。
 		/// @param distance 太らせる距離。有限の値。負の場合は細らせます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return バッファの全成分。入力が空、領域が消滅、またはいずれかの成分を構築できない場合は空の MultiPolygon。空でない入力で距離が 0 の場合は元の多角形を 1 個含む MultiPolygon。
 		/// @pre 空でない場合は、有効な多角形であること。
 		/// @remark 成分の順序は保証しません。拡大・縮小によって穴が消滅する場合があります。
 		/// @see computeRoundBufferPolygon()
 		[[nodiscard]]
-		MultiPolygon computeRoundBufferMultiPolygon(double distance, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		MultiPolygon computeRoundBufferMultiPolygon(double distance, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

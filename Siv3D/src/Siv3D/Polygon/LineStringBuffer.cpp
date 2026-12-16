@@ -209,7 +209,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon ComputeRoundBufferPolygon(const LineString& vertices, const double distance, const CloseRing closeRing, const QualityFactor& qualityFactor)
+	Polygon ComputeRoundBufferPolygon(const LineString& vertices, const double distance, const CloseRing closeRing, const CurveQuality& curveQuality)
 	{
 		if (vertices.isEmpty() || (distance <= 0.0))
 		{
@@ -217,7 +217,7 @@ namespace s3d
 		}
 
 		using namespace boost::geometry::strategy::buffer;
-		const size_t quality = detail::CalculateCircleQuality(Abs(distance) * qualityFactor.value());
+		const size_t quality = detail::CalculateCircleQuality(Abs(distance) * curveQuality.value());
 		if (IsClosedLineString(vertices))
 		{
 			return BufferLineString(vertices, distance, closeRing, join_round{ quality }, end_flat{}, point_circle{ quality });

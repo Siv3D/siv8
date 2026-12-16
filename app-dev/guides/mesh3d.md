@@ -35,7 +35,7 @@ mesh.scale(Vec3{ 2.0, 1.0, 0.5 }).translate(Vec3{ 0.0, 0.1, 0.0 });
   contour written as `(r*cos(t), r*sin(t))`, the corresponding Circle start
   angle is `t + Pi/2`. Extrude/Loft then map `(x,y)` to local `(x,0,-y)`.
 - `PointsPerCircle` describes the full circle, not the number of segments in a
-  partial arc. `QualityFactor::toPointsPerCircle(radius)` is a radius-based
+  partial arc. `CurveQuality::toPointsPerCircle(radius)` is a radius-based
   quality heuristic, not a maximum geometric-error guarantee.
 - The current Circle generators use FastMath::SinCos. Replacing a recipe's
   std::sin/std::cos sampling may change point positions, ordering, or count.

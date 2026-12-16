@@ -18,12 +18,13 @@ namespace s3d
 {
 	////////////////////////////////////////////////////////////////
 	//
-	//	PDFPage
+	//	RenderedPDFPage
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief PDF のページのレンダリング結果
-	struct PDFPage
+	/// @brief PDF の 1 ページをレンダリングした画像と、拡大率、回転、リンク注釈の情報
+	/// @see PDFDocument::renderPage()
+	struct RenderedPDFPage
 	{
 		/// @brief レンダリングされたページの画像データ
 		Image image;
@@ -44,6 +45,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief ページの画像が空でなければ true を返します。
 		[[nodiscard]]
 		explicit operator bool() const noexcept;
 
@@ -53,6 +55,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief ページの画像が空かどうかを返します。
 		[[nodiscard]]
 		bool isEmpty() const noexcept;
 
@@ -62,6 +65,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief ページの画像のサイズをピクセル単位で返します。
 		[[nodiscard]]
 		Size size() const noexcept;
 
@@ -71,8 +75,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 画像とリンク注釈を消去し、拡大率と回転を初期値に戻します。
 		void clear() noexcept;
 	};
 }
 
-# include "detail/PDFPage.ipp"
+# include "detail/RenderedPDFPage.ipp"

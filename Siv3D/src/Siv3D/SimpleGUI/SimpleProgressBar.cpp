@@ -120,7 +120,7 @@ namespace s3d
 			{
 				if (m_cache.outline.isEmpty())
 				{
-					auto outline = track.outer(QualityFactor{ 1.0 });
+					auto outline = track.outer(CurveQuality{ 1.0 });
 					// A cut removes at least one vertex and adds at most two.
 					if (3 <= outline.size())
 					{

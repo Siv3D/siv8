@@ -66,7 +66,7 @@ TEST_CASE("SimpleProgressBar.fill_geometry")
 	for (const double width : { 1.0, 1.02, 4.0, 8.0, 9.9999999999, 10.0, 10.000000001, 100.0, 100.25 })
 	{
 		CAPTURE(width);
-		const auto outline = RoundRect{ 0, 0, width, 10, 5 }.outer(QualityFactor{ 1.0 });
+		const auto outline = RoundRect{ 0, 0, width, 10, 5 }.outer(CurveQuality{ 1.0 });
 		const auto fill = [&](const double progress)
 		{
 			CAPTURE(progress);
@@ -98,7 +98,7 @@ TEST_CASE("SimpleProgressBar.fill_geometry")
 		}
 	}
 
-	const auto rectangle = RoundRect{ 0, 0, 100, 10, 0 }.outer(QualityFactor{ 1.0 });
+	const auto rectangle = RoundRect{ 0, 0, 100, 10, 0 }.outer(CurveQuality{ 1.0 });
 	s3d::detail::BuildProgressBarFill(vertices, rectangle, 100.0, 0.25);
 	CHECK(CheckFill(vertices, rectangle.size(), 25.0) == 250.0);
 	s3d::detail::BuildProgressBarFill(vertices, {}, 100.0, 1.0);

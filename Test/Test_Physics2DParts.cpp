@@ -277,7 +277,7 @@ TEST_CASE("Physics2DParts.sensor_events_survive_replacement")
 TEST_CASE("Physics2DParts.surface_and_contact_subset")
 {
 	P2World world;
-	auto floor = world.createBody({}, Platforms(), { .events = P2Event::Contact });
+	auto floor = world.createBody({}, Platforms(), { .events = P2EventMask::Contact });
 	const auto center = floor.addShape(RectF{ -50, 0, 100, 100 });
 	const auto left = world.createDynamicRect(RectF{ -225, -50, 50, 50 });
 	const auto right = world.createDynamicRect(RectF{ 175, -50, 50, 50 });
@@ -368,7 +368,7 @@ TEST_CASE("Physics2DParts.sensor_transitions_across_internal_edges_and_hole")
 TEST_CASE("Physics2DParts.filter_by_child")
 {
 	P2World world;
-	const auto terrain = world.createStaticMultiPolygon(Platforms(), { .events = P2Event::Contact, .enableCustomFiltering = true });
+	const auto terrain = world.createStaticMultiPolygon(Platforms(), { .events = P2EventMask::Contact, .enableCustomFiltering = true });
 	const auto left = world.createDynamicCircle(Circle{ -200, -50, 50 });
 	const auto right = world.createDynamicCircle(Circle{ 200, -50, 50 });
 	world.setCustomFilter([part = terrain.shape().id()](const P2FilterContext& c) noexcept

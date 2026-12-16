@@ -301,9 +301,9 @@ namespace s3d
 		return addHoleCCW(circle.outer(pointsPerCircle).reversed());
 	}
 
-	bool Polygon::addHole(const Circle& circle, const QualityFactor& qualityFactor)
+	bool Polygon::addHole(const Circle& circle, const CurveQuality& curveQuality)
 	{
-		return addHoleCCW(circle.outer(qualityFactor).reversed());
+		return addHoleCCW(circle.outer(curveQuality).reversed());
 	}
 
 	bool Polygon::addHole(const Ellipse& ellipse, const PointsPerCircle& pointsPerCircle)
@@ -316,9 +316,9 @@ namespace s3d
 		return addHoleCCW(ellipse.outer(pointsPerCircle).reversed());
 	}
 
-	bool Polygon::addHole(const Ellipse& ellipse, const QualityFactor& qualityFactor)
+	bool Polygon::addHole(const Ellipse& ellipse, const CurveQuality& curveQuality)
 	{
-		return addHoleCCW(ellipse.outer(qualityFactor).reversed());
+		return addHoleCCW(ellipse.outer(curveQuality).reversed());
 	}
 
 	bool Polygon::addHole(const RoundRect& roundRect, const PointsPerCircle& pointsPerCircle)
@@ -332,9 +332,9 @@ namespace s3d
 		return addHoleCCW(roundRect.outer(pointsPerCircle).reversed());
 	}
 
-	bool Polygon::addHole(const RoundRect& roundRect, const QualityFactor& qualityFactor)
+	bool Polygon::addHole(const RoundRect& roundRect, const CurveQuality& curveQuality)
 	{
-		return addHoleCCW(roundRect.outer(qualityFactor).reversed());
+		return addHoleCCW(roundRect.outer(curveQuality).reversed());
 	}
 
 	bool Polygon::addHole(Array<Vec2> hole)
@@ -811,14 +811,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Polygon::computeRoundBufferPolygon(const double distance, const QualityFactor& qualityFactor) const
+	Polygon Polygon::computeRoundBufferPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
 		if (isEmpty() || (distance == 0.0))
 		{
 			return *this;
 		}
 
-		return pImpl->computeRoundBufferPolygon(distance, qualityFactor);
+		return pImpl->computeRoundBufferPolygon(distance, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -849,7 +849,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MultiPolygon Polygon::computeRoundBufferMultiPolygon(const double distance, const QualityFactor& qualityFactor) const
+	MultiPolygon Polygon::computeRoundBufferMultiPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
 		if (isEmpty())
 		{
@@ -862,7 +862,7 @@ namespace s3d
 			return result;
 		}
 
-		return pImpl->computeRoundBufferMultiPolygon(distance, qualityFactor);
+		return pImpl->computeRoundBufferMultiPolygon(distance, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////

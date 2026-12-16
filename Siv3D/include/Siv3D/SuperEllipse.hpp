@@ -606,11 +606,11 @@ namespace s3d
 		[[nodiscard]]
 		Array<Vec2> outer(const PointsPerCircle& pointsPerCircle) const;
 
-		/// @brief スーパー楕円の外周を表現する頂点配列を返します。分割数は半径と qualityFactor に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @brief スーパー楕円の外周を表現する頂点配列を返します。分割数は半径と curveQuality に応じて自動的に決定されます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return スーパー楕円の外周を表現する頂点配列
 		[[nodiscard]]
-		Array<Vec2> outer(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Array<Vec2> outer(const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -625,10 +625,10 @@ namespace s3d
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 
 		/// @brief スーパー楕円から Polygon を作成します。分割数は半径に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return Polygon
 		[[nodiscard]]
-		Polygon asPolygon(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon asPolygon(const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

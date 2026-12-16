@@ -167,14 +167,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Line::computeRoundBufferPolygon(const double distance, const QualityFactor& qualityFactor) const
+	Polygon Line::computeRoundBufferPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
 		if (distance <= 0.0)
 		{
 			return{};
 		}
 
-		const PointsPerCircle pointsPerCircle = qualityFactor.toPointsPerCircle(distance);
+		const PointsPerCircle pointsPerCircle = curveQuality.toPointsPerCircle(distance);
 
 		if (start == end)
 		{
