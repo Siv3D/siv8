@@ -71,7 +71,7 @@ Name | Version
 [wyhash](https://github.com/wangyi-fudan/wyhash) | 
 [Xoshiro-cpp](https://github.com/Reputeless/Xoshiro-cpp) | v1.1
 [xxHash](https://github.com/Cyan4973/xxHash) | v0.8.2
-[zlib](https://www.zlib.net/) | 1.3.2
+[zlib](https://zlib.net/) | [1.4](docs/development/third-party.md#zlib) (macOS and shared headers), 1.3.2 (Windows binaries pending update)
 [Zstandard](https://github.com/meta/zstd) | v1.6.0
 
 ## Test dependencies

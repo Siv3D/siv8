@@ -20,9 +20,9 @@ siv8 の Windows x64 で、以下の実装をビルド・実行して検証し�
   **minizip-ng 4.2.2** は [同梱 C ソース](../../Siv3D/src/ThirdParty/minizip-ng/)を直接コンパイルします。
   `MZ_ZLIB`（通常の zlib）、`MZ_PKCRYPT`、`MZ_WZAES` 相当のみ有効です。自動取得、互換 API、
   他のコーデック、OpenSSL、libcompression は使いません。追加の ZIP ライブラリは不要です。
-- [zlib 1.4](https://zlib.net/) は別作業です。macOS では一時ビルドで PNG と圧縮を確認しました。
-  MSVC の既定静的ライブラリ名が `libzs.lib`／`libzsd.lib` に変わり、既定の `z_off_t` が
-  `long` に戻るため、今回は差し替えず、移行に必要な設定・再ビルド対象を報告してください。
+- この検証はヘッダとライブラリがともに 1.3.2 の作業ツリーで行います。
+  [zlib 1.4 への移行](../development/third-party.md#zlib)は別作業です。
+  移行用の共通ヘッダと旧 Windows バイナリを組み合わせないでください。
 
 ## Windows 固有の確認
 

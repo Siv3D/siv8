@@ -345,6 +345,57 @@ and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updat
   `--test-case=GIFDecoder,PNGDecoder animated image info,*AnimatedImage*`
   ([Test_AnimatedImage.cpp](../../Test/Test_AnimatedImage.cpp)).
 
+## zlib
+
+Build the [official 1.4 tarball](https://zlib.net/fossils/zlib-1.4.tar.gz)
+in a fresh temporary directory. Check the [published SHA-256](https://zlib.net/)
+before extracting. The macOS build uses Apple Clang 21, the macOS 27.0 SDK
+and CMake 4.2.1 on Apple Silicon. `ZERO_AR_DATE` keeps timestamps and local
+owner IDs out of the archive so repeated builds can be compared byte for byte.
+
+```sh
+set -e
+echo '02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584  zlib-1.4.tar.gz' | shasum -a 256 -c -
+tar -xzf zlib-1.4.tar.gz
+cmake -S zlib-1.4 -B build -G "Unix Makefiles" \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=14.6 -DZLIB_BUILD_STATIC=ON \
+  -DZLIB_BUILD_SHARED=OFF -DZLIB_BUILD_TESTING=ON -DZLIB_BUILD_MINIZIP=OFF
+ZERO_AR_DATE=1 cmake --build build --parallel 4
+ctest --test-dir build --output-on-failure
+xcrun otool -hv build/libz.a
+xcrun otool -l build/libz.a | grep -E '(^build/|platform |minos )'
+```
+
+The bundled archive has SHA-256
+`cf7e29ff2a95e10130649cfdb6032388e7060b5526131a78c8f1efdf2172defd`.
+A different toolchain can produce different bytes.
+
+- Require `ARM64`, macOS and `minos 14.6` on every member. Keep all contrib
+  options off (the defaults) and preserve [minizip-ng](#minizip-ng) and its patches.
+  Copy `build/libz.a` and the upstream `LICENSE` to [macOS](../../Siv3D/lib/macOS/zlib/).
+- Copy `zlib.h` and `zconf.h` from the **source root** into the
+  [shared headers](../../Siv3D/src/ThirdParty-prebuilt/zlib/). CMake's installed
+  `zconf.h` carries host probes such as `HAVE_UNISTD_H` on macOS.
+- Finish the [Windows ZIP checks](../filesystem/zip-windows.md) on matching
+  1.3.2 headers and libraries before combining the two 1.4 packages.
+  MSVC static builds produce `libzs.lib` (Release, use `/MT`) and `libzsd.lib`
+  (Debug, use `/MTd`). Package these as `zlib.lib` and `zlibd.lib` for the
+  [current link directives](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
+  The default `z_off_t` changes from `long long` to `long` (32 bits on MSVC x64,
+  64 on macOS arm64). Review any seek, tell, offset and checksum-combine users.
+  On MSVC, `_FILE_OFFSET_BITS=64` redirects offset calls to the 64-bit APIs.
+- Cleanly rebuild Siv3D (including `SivZlib.cpp`, `mz_crypt.c` and
+  `mz_strm_zlib.c`), tests and applications with matching headers and binaries.
+  Verify `zlibVersion()` against `ZLIB_VERSION` and check the final link map
+  for a single bundled provider of `deflate`, `inflate` and `crc32` shared
+  with libpng. Run the [focused and interoperability checks](../filesystem/README.md#zlib-と-zip)
+  and [full suite](README.md#build-and-test) on each host.
+- When raw Deflate fills the last output byte, 1.4 can return `Z_STREAM_END`
+  immediately. On macOS, 1.3.2 needed a further call that produced no bytes
+  for the same [boundary input](../../Test/Test_ZIPWriter.cpp). The compressed
+  bytes matched. Keep the final buffer flush and short-write check in both cases.
+
 ## Zstandard
 
 - Import `lib/zstd.h`, `lib/zstd_errors.h`, and the C sources and headers in
