@@ -22,7 +22,7 @@ Use this map to locate existing work and choose where new files belong.
 
 | Location | Role |
 |---|---|
-| `Siv3D/include/Siv3D/` | Public headers and Doxygen; inline definitions in `detail/*.ipp`. `Siv3D/include/Siv3D.hpp` is the umbrella header. |
+| `Siv3D/include/Siv3D/` | Public headers and Doxygen, with inline definitions in `detail/*.ipp`. Search for a symbol here or [look up a feature](app-dev/README.md#api-の探し方) using the Japanese descriptions in [Siv3D.hpp](Siv3D/include/Siv3D.hpp). |
 | `Siv3D/src/Siv3D/` | Shared engine implementations and internal helpers, organized by subsystem. |
 | `Siv3D/src/Siv3D-Platform/` | Platform-specific implementations and backend integrations. |
 | `macOS/`, `WindowsDesktop/` | Platform projects, build/test runners, application entry points, and app resources. |

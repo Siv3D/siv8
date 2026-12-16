@@ -28,3 +28,6 @@ ownership and organization follow [docs/AGENTS.md](../AGENTS.md).
 - When simplifying documentation, check the implementation and tests so
   guarantees, meaningful preconditions, and actual platform differences are
   never silently altered.
+- When adding or reorganizing includes in [Siv3D.hpp](../../Siv3D/include/Siv3D.hpp),
+  use short Japanese descriptions that people can find without knowing the API
+  name. Keep signatures and examples with the declarations.

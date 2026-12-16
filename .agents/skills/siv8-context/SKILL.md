@@ -10,12 +10,14 @@ description: >-
 
 ## Find the relevant layer
 
-1. Start with a realistic caller. If the path is uncertain, search the
-   [public headers](../../../Siv3D/include/Siv3D/) recursively for the declaration,
-   alias or a distinctive member before opening a file. Follow aliases and active
-   includes from [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp) to the definition.
-   Check the relevant overload and its contract against callers, implementation
-   and tests on the target platform. Flag discrepancies before changing behavior.
+1. Start with a realistic caller. Go straight to the relevant [public header](../../../Siv3D/include/Siv3D/)
+   or search that tree for a declaration, alias or distinctive member.
+   For an unfamiliar feature, [look up its purpose](../../../app-dev/README.md#api-の探し方)
+   or consult the subject guide. Follow aliases to the definition.
+   When checking exposure through [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp),
+   account for nested includes and platform guards. Check the relevant overload
+   and its contract against callers, implementation and tests on the target
+   platform. Flag discrepancies before changing behavior.
 2. Follow the [repository rules](../../../AGENTS.md) and open only the relevant
    [subject guide](../../../docs/README.md). Check [unfinished work](../../../TODO.md)
    for pending decisions when planning. A proposal describes a possible design.

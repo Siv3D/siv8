@@ -9,6 +9,13 @@ Siv3D v0.8 の開発リポジトリ | Development repository for Siv3D v0.8
 | macOS (Apple silicon) | macOS 26.6+ | Xcode 27.0+ with Metal Toolchain | macOS 14.6+ |
 | Linux | TBA | TBA | TBA |
 
+## Set up Boost
+
+The Windows and macOS builds require the [Boost 1.88.0](https://www.boost.org/releases/1.88.0/) headers.
+Download and extract the source archive, then copy its `boost/` directory into
+`Dependencies/boost_1_88_0/` at the repository root. Verify that
+`Dependencies/boost_1_88_0/boost/version.hpp` exists. You do not need to build Boost.
+
 ## Documentation
 
 - [アプリ・ゲームを作る | Build an app or game](app-dev/README.md)

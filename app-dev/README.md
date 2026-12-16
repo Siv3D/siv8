@@ -1,9 +1,17 @@
 # siv8 でアプリを作る
 
-この開発版でゲームやツールを書くときの入口です。使う型が決まっていれば
-[Siv3D.hpp](../Siv3D/include/Siv3D.hpp) の有効な `# include` から
-[公開ヘッダ](../Siv3D/include/Siv3D/) の宣言と使用例へ進みます。
-v0.6 のコードを移すときは、型の有無に加えて単位、引数の順序、戻り値も確認します。
+## API の探し方
+
+- **型名や関数名が分かるとき**は、該当する[公開ヘッダ](../Siv3D/include/Siv3D/)を直接開くか、宣言を検索します。
+  例えば [DefaultRNG](../Siv3D/include/Siv3D/Random.hpp) は `PRNG::PCG64` の別名です。コンストラクタは [PCG64.hpp](../Siv3D/include/Siv3D/PCG64.hpp) で確認します。
+- **用途から探すとき**は、[目的別の作例](#目的から選ぶ)や [Siv3D.hpp](../Siv3D/include/Siv3D.hpp) の日本語の説明が手がかりになります。
+  例えば `rg -n '発光' Siv3D/include/Siv3D.hpp` で、図形をまとめて光らせる `GlowLayer2D` と文字を光らせる `TextStyle` が見つかります。
+- **名前がうろ覚えのときや改名されたとき**は、名前の一部や特徴的なメンバ名で公開ヘッダを検索します。
+  例えば `rg -n -g '*.hpp' 'enum class P2Event' Siv3D/include/Siv3D` で、[P2ShapeDef.hpp](../Siv3D/include/Siv3D/Physics2D/P2ShapeDef.hpp) の `P2EventMask` が見つかります。
+
+`P2EventMask` のように別のヘッダを経由して使える型は、`Siv3D.hpp` に名前が出てこないことがあります。コメントアウトされた `# include` は将来の候補です。
+利用可否が不明なときは、対象 OS の条件と宣言を確認し、小さな作例で[構文検査](#maincpp-の構文検査)を試します。
+v0.6 からの移植時は、同名の API でも単位、引数の順序、戻り値を確認します。
 
 ## Main.cpp の構文検査
 
