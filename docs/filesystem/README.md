@@ -7,7 +7,7 @@
 - [基盤見直し案](proposals/foundation-review.md): 通常のファイル操作に影響する課題と対応順。
 - [メモリマップトファイル](memory-mapping.md): API の役割、所有関係、実装と検証の境界。
 - [Blob とバイナリファイル入出力](binary-file-io.md): 容量の再利用、読み込み結果の置換、保存エラーの検証。
-- [Zlib と ZIP の実装・検証](#zlib-と-zip) と [Windows 版 zlib 1.4 の統合依頼](zlib-windows.md)。
+- [Zlib と ZIP の実装・検証](#zlib-と-zip) と [同梱 zlib の更新手順](../development/third-party.md#zlib)。
 - [挙動・タイミング確認プログラム](../../Test/Manual/FileSystemReview.md):
   OS 間の挙動比較と性能調査に使う診断。
 - [macOS の Trash 確認](../../Test/Manual/FileSystemRemoveContentsTrash.md)。

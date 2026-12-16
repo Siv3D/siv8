@@ -383,14 +383,21 @@ A different toolchain can produce different bytes.
   [shared headers](../../Siv3D/src/ThirdParty-prebuilt/zlib/). CMake's installed
   `zconf.h` carries host probes such as `HAVE_UNISTD_H` on macOS.
 - Keep the headers and both platforms' libraries on the same release.
-  MSVC static builds produce `libzs.lib` (Release, use `/MT`) and `libzsd.lib`
-  (Debug, use `/MTd`). Package these as `zlib.lib` and `zlibd.lib` for the
+  The [Windows x64 package](../../Siv3D/lib/Windows/zlib/) uses `libzs.lib`
+  (Release, `/MT /O2 /Ob2 /DNDEBUG`) and `libzsd.lib` (Debug, `/MTd /O2 /Ob0`).
+  Check every member's machine and CRT with `dumpbin /headers` and
+  `dumpbin /directives`. Package these as `zlib.lib` and `zlibd.lib` for the
   [current link directives](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
-  The default `z_off_t` changes from `long long` to `long` (32 bits on MSVC x64,
+- From 1.3.2 to 1.4 the default `z_off_t` changes from `long long` to `long` (32 bits on MSVC x64,
   64 on macOS arm64). Review any seek, tell, offset and checksum-combine users,
   including prebuilt dependencies. On Windows, libpng uses deflate/inflate
   and OpenCV core uses gzip I/O. Check the actual imports in both configurations.
-  On MSVC, `_FILE_OFFSET_BITS=64` redirects offset calls to the 64-bit APIs.
+  Compare the caller's `sizeof(z_off_t)` with the library's
+  [`zlibCompileFlags()`](../../Siv3D/src/ThirdParty-prebuilt/zlib/zlib.h)
+  bits 6–7 (1 for 32 bits, 2 for 64). On MSVC a caller built with
+  `_FILE_OFFSET_BITS=64` uses `gzseek64` and `gztell64` even when the library
+  reports a 32-bit default. Check those symbols in the map and exercise
+  gzip seeking, libpng RGBA round trips and OpenCV compressed YAML I/O.
 - Cleanly rebuild Siv3D (including `SivZlib.cpp`, `mz_crypt.c` and
   `mz_strm_zlib.c`), tests and applications with matching headers and binaries.
   Verify `zlibVersion()` against `ZLIB_VERSION` and check the final link map

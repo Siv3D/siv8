@@ -118,10 +118,6 @@
 
 - **部分円弧の線端重複**。[共通ギャラリー](Test/Manual/ImageWriting.md)の短い弧や全周直前の弧で、GPU 描画時の線端と本体の重なりを検証する。Image の一度だけの合成を参考に、線端形状とグラデーションを保つための処理費用を見積もる。
 
-## zlib 1.4
-
-- [Windows 版の統合と回帰試験](docs/filesystem/zlib-windows.md)を完了する。ビルド済みの x64 静的ライブラリを共通ヘッダと揃え、両構成のリンクと ZIP・PNG の互換性を確認する。
-
 ## `Siv3D/include/Siv3D/JSON.hpp`
 
 ### 入力検証
