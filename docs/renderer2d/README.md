@@ -72,7 +72,10 @@ at compile time.
   that stay attached to start/end even on negative sweeps. Zero total width
   emits no geometry. At positive width a zero sweep draws only the caps, and
   a full sweep omits both caps. The along-arc gradient spans the entire turn,
-  so different endpoint colors meet at the start angle.
+  so different endpoint colors meet at the start angle. On partial circle arcs
+  a wide inward stroke can put the centerline past the center. Keep the signed
+  radius for placement and use the distance along that centerline for color
+  interpolation, including the lengths of the two caps.
 
 ## Trimmed circle arcs
 

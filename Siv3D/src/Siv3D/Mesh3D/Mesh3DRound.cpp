@@ -397,8 +397,12 @@ namespace s3d::Mesh3DDetail
 
 		const Array<RoundCircleSample> circle = Mesh3DDetail::MakeCircleSamples<float>(segments);
 		const float halfHeight = (height * 0.5f);
-		const float radiusDelta = (bottomRadius - topRadius);
-		const float inverseSideLength = (1.0f / std::sqrt((height * height) + (radiusDelta * radiusDelta)));
+		// Normalize in double so squaring the float dimensions cannot overflow or underflow.
+		const Float2 profileNormal = Vec2{ height, (static_cast<double>(bottomRadius) - topRadius) }.normalized();
+		const auto makeSideNormal = [profileNormal](const RoundCircleSample sample) noexcept
+		{
+			return Float3{ (profileNormal.x * sample.cos), profileNormal.y, (profileNormal.x * sample.sin) };
+		};
 		const float angleStep = (Math::TwoPiF / static_cast<float>(segments));
 		TriangleIndex32* pTriangle = (mesh.indices.data() + triangleOffset);
 
@@ -412,34 +416,23 @@ namespace s3d::Mesh3DDetail
 			for (uint32 i = 0; i < segments; ++i)
 			{
 				const float middleAngle = ((i + 0.5f) * angleStep);
-				const float middleSin = std::sin(middleAngle);
-				const float middleCos = std::cos(middleAngle);
-				const Float3 sideNormal = Float3{
-					(height * middleCos),
-					radiusDelta,
-					(height * middleSin)
-				} * inverseSideLength;
+				const RoundCircleSample middle{ std::sin(middleAngle), std::cos(middleAngle) };
 
 				mesh.vertices[apexBase + i] = Vertex3D{
 					.pos = Float3{ 0.0f, halfHeight, 0.0f },
-					.normal = sideNormal,
+					.normal = makeSideNormal(middle),
 					.tex = Float2{ ((i + 0.5f) / static_cast<float>(segments)), 0.0f },
-					.tangent = Float4{ -middleSin, 0.0f, middleCos, 1.0f }
+					.tangent = Float4{ -middle.sin, 0.0f, middle.cos, 1.0f }
 				};
 			}
 
 			for (uint32 i = 0; i <= segments; ++i)
 			{
 				const RoundCircleSample sample = circle[i];
-				const Float3 sideNormal = Float3{
-					(height * sample.cos),
-					radiusDelta,
-					(height * sample.sin)
-				} * inverseSideLength;
 
 				mesh.vertices[bottomSideBase + i] = Vertex3D{
 					.pos = Float3{ (bottomRadius * sample.cos), -halfHeight, (bottomRadius * sample.sin) },
-					.normal = sideNormal,
+					.normal = makeSideNormal(sample),
 					.tex = Float2{ (static_cast<float>(i) / static_cast<float>(segments)), 1.0f },
 					.tangent = Float4{ -sample.sin, 0.0f, sample.cos, 1.0f }
 				};
@@ -491,11 +484,7 @@ namespace s3d::Mesh3DDetail
 			for (uint32 i = 0; i <= segments; ++i)
 			{
 				const RoundCircleSample sample = circle[i];
-				const Float3 sideNormal = Float3{
-					(height * sample.cos),
-					radiusDelta,
-					(height * sample.sin)
-				} * inverseSideLength;
+				const Float3 sideNormal = makeSideNormal(sample);
 				const Float4 sideTangent{ -sample.sin, 0.0f, sample.cos, 1.0f };
 				const float u = (static_cast<float>(i) / static_cast<float>(segments));
 

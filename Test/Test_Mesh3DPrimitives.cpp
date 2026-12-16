@@ -1570,3 +1570,25 @@ TEST_CASE("Mesh3D::Cone")
 	CHECK(Mesh3D::Cone(0.0, 1.0, Segments).isEmpty());
 	CHECK(Mesh3D::Cone(1.0, 0.0, Segments).isEmpty());
 }
+
+TEST_CASE("Mesh3D::ConicalFrustum normals are independent of uniform scale")
+{
+	const auto checkNormals = [](const Mesh3D& mesh, const Mesh3D& reference)
+	{
+		REQUIRE_FALSE(mesh.isEmpty());
+		REQUIRE(mesh.vertexCount() == reference.vertexCount());
+		for (size_t i = 0; i < mesh.vertexCount(); ++i)
+		{
+			CheckVertexFrame(mesh.vertices[i]);
+			CHECK(mesh.vertices[i].normal.epsilonEquals(reference.vertices[i].normal, FrameEpsilon));
+		}
+	};
+
+	for (const double scale : { 1e-25, 1e20 })
+	{
+		CAPTURE(scale);
+		checkNormals(Mesh3D::Cylinder(scale, scale, 8), Mesh3D::Cylinder(1, 1, 8));
+		checkNormals(Mesh3D::Cone(scale, scale, 8), Mesh3D::Cone(1, 1, 8));
+		checkNormals(Mesh3D::ConicalFrustum(scale, (2 * scale), scale, 8), Mesh3D::ConicalFrustum(1, 2, 1, 8));
+	}
+}

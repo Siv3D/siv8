@@ -179,6 +179,37 @@ TEST_CASE("Vertex2DBuilder.arc_vertices_gradient_caps")
 	}
 }
 
+TEST_CASE("Vertex2DBuilder.arc_vertices_wide_inward_gradient")
+{
+	// An inward width of 40 on a circle of radius 10 puts the centerline at -10. Choose the sweep
+	// so the body and the cap extensions each occupy half of the gradient.
+	for (const auto start : { LineCap::Round, LineCap::Square })
+	for (const auto end : { start, LineCap::Flat })
+	for (const float direction : { -1.0f, 1.0f })
+	{
+		const bool twoCaps = (start == end);
+		const float sweep = (direction * (twoCaps ? 4.0f : 2.0f));
+		CAPTURE(static_cast<int32>(start), static_cast<int32>(end), sweep);
+		const auto mesh = Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return Vertex2DBuilder::BuildCircleArc(allocate, start, end, Center, -30, 0, sweep, 40,
+				ColorFillDirection::LeftRight, Color0, Color1, 1);
+		});
+		for (const auto& vertex : mesh.vertices) CHECK(vertex.color.isFinite());
+		const size_t bodyVertices = (2 * Vertex2DBuilder::CalculateCircleArcQuality(10, std::abs(sweep)));
+		REQUIRE(mesh.vertices.size() > bodyVertices);
+		const size_t capVertices = (mesh.vertices.size() - bodyVertices);
+		const size_t first = (twoCaps ? (capVertices / 2) : ((sweep < 0) ? 0 : capVertices));
+		const size_t last = (first + bodyVertices - 2);
+		const size_t bodyStart = ((sweep < 0) ? last : first);
+		const size_t bodyEnd = ((sweep < 0) ? first : last);
+		CheckPosition(mesh.vertices[bodyStart].pos, Vec2{ Center } - Unit(0) * 30);
+		CheckPosition(mesh.vertices[bodyEnd].pos, Vec2{ Center } - Unit(sweep) * 30);
+		CheckColor(mesh.vertices[bodyStart].color, Color0.lerp(Color1, (twoCaps ? 0.25f : 0.5f)));
+		CheckColor(mesh.vertices[bodyEnd].color, Color0.lerp(Color1, (twoCaps ? 0.75f : 1.0f)));
+	}
+}
+
 TEST_CASE("Vertex2DBuilder.arc_vertices_strip")
 {
 	constexpr float Thickness = 8.0f;

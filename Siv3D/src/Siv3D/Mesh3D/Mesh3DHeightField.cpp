@@ -55,10 +55,7 @@ namespace s3d
 			}
 
 			if ((not IsFloatRepresentable(sizeXZ))
-				|| (not IsFloatRepresentable(options.uvScale))
-				|| (not IsFloatRepresentable(options.uvOffset))
-				|| (not IsFloatRepresentable(options.uvOffset.x + options.uvScale.x))
-				|| (not IsFloatRepresentable(options.uvOffset.y + options.uvScale.y)))
+				|| (not Mesh3DDetail::IsUnitUVTransformRepresentable(options.uvScale, options.uvOffset)))
 			{
 				return Mesh3DError{
 					Mesh3DErrorCode::NumericRange,
@@ -315,8 +312,7 @@ namespace s3d
 		const Vec2 _uvOffset)
 	{
 		if ((not IsFloatRepresentable(_sizeXZ))
-			|| (not IsFloatRepresentable(_uvScale))
-			|| (not IsFloatRepresentable(_uvOffset)))
+			|| (not IsUnitUVTransformRepresentable(_uvScale, _uvOffset)))
 		{
 			return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3D::Grid()/Plane(): sizeXZ and the UV transform must be finite and float-representable");
 		}

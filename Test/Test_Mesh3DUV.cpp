@@ -122,6 +122,37 @@ TEST_CASE("Mesh3D generators preserve tangent space under UV reflection and coll
 	}
 }
 
+TEST_CASE("Mesh3D Plane and Grid check both UV endpoints before appending")
+{
+	constexpr double MaxFloat = std::numeric_limits<float>::max();
+	constexpr SizeF sizeXZ{ 2, 3 };
+	Mesh3DBuilder builder;
+	REQUIRE(builder.addBox());
+	const Mesh3D original = builder.getMesh();
+
+	for (const Vec2 scale : { Vec2{ MaxFloat, 0 }, Vec2{ 0, -MaxFloat } })
+	{
+		CAPTURE(scale.x, scale.y);
+		CHECK(Mesh3D::Plane(sizeXZ, scale, scale).isEmpty());
+		CHECK(Mesh3D::Grid(sizeXZ, 2, 3, scale, scale).isEmpty());
+
+		const auto plane = builder.addPlane(sizeXZ, scale, scale);
+		REQUIRE_FALSE(plane);
+		CHECK(plane.error().code == Mesh3DErrorCode::NumericRange);
+		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), original);
+
+		const auto grid = builder.addGrid(sizeXZ, 2, 3, scale, scale);
+		REQUIRE_FALSE(grid);
+		CHECK(grid.error().code == Mesh3DErrorCode::NumericRange);
+		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), original);
+	}
+
+	const Vec2 half{ MaxFloat * 0.5, -MaxFloat * 0.5 };
+	const Mesh3D boundary = Mesh3D::Grid(sizeXZ, 2, 3, half, half);
+	REQUIRE_FALSE(boundary.isEmpty());
+	CHECK(boundary.vertices.back().tex == Float2{ MaxFloat, -MaxFloat });
+}
+
 TEST_CASE("Mesh3D UV edits explicitly rebuild tangents")
 {
 	Mesh3D mesh = Mesh3D::Plane();

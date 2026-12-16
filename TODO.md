@@ -237,6 +237,12 @@
 
 ## `Siv3D/include/Siv3D/Mesh3D.hpp`
 
+### Mesh3D 系の重点点検
+
+- [モデリングの作例](docs/mesh3d/README.md#executable-manual-tests)から、単体生成、Builder での連続追加、Assembly の配置・焼き込み、OBJ 出力までを通して点検する。呼び出し方や失敗時の扱いを簡潔にできる場合は、互換性を破る変更も候補とする。
+- 形状ごとに、寸法や分割数の境界での面の向き、縮退、法線・接線、UV の連続性を確認する。配置や合成後の数値範囲と失敗時の既存データの扱いも比較し、共通化の効果と生成コストを評価する。
+- 分割終端の丸めを見直す。`Grid`、`Revolve`、`HollowCylinder`、`Torus` は 41 分割で終端の正規化 UV が 1 に届かず、`Grid` では端の頂点位置もずれる。隣接する面の接続と UV 変換前の終端を確認する。
+
 ### API 表面の整理
 
 - `Plane` / `Grid` の UV、Box 系の scalar / vector と UV mapping の組み合わせを options へ集約するか、実利用コードと宣言数を比較して決める。単に型数を増やすだけの options 化は行わない。

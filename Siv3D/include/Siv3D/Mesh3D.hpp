@@ -192,7 +192,8 @@ namespace s3d
 		/// @brief Y 軸周りの正の回転方向（`+X` から `-Z`）へ進む角度（ラジアン）。0 より大きく 2π 以下である必要があります。
 		double sweepAngle = Math::TwoPi;
 
-		/// @brief 回転方向の分割数。部分回転では 1 以上、完全な一周では 3 以上である必要があります。
+		/// @brief 回転方向の分割数。1 区間の角度が 180° 未満になるように指定します。
+		/// @remark 最小分割数は回転角が 180° 未満なら 1、180° 以上 360° 未満なら 2、全周なら 3 です。
 		uint32 segments = 32;
 
 		/// @brief プロファイル方向の法線を補間する隣接面間の最大角度（ラジアン）。0 以上 π 以下
@@ -970,11 +971,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @anchor mesh3d_plane_uv
 		/// @brief XZ 平面上に、法線が Y 軸の正方向を向く長方形の 3D メッシュを作成します。
 		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
 		/// @param uvScale UV 座標の拡大率
 		/// @param uvOffset UV 座標のオフセット
 		/// @return 長方形の 3D メッシュ。大きさまたは UV パラメータが不正な場合は空の 3D メッシュ
+		/// @remark `uvScale`、`uvOffset` とその和の各成分は、有限で `float` の範囲内である必要があります。
 		/// @remark UV 座標の V 成分は Z 軸の正方向から負方向へ向かって増加します。
 		/// @remark uvScale の符号に合わせて接線の方向と handedness を調整します。0 の成分は正方向として扱います。
 		[[nodiscard]]
@@ -996,8 +999,7 @@ namespace s3d
 		/// @param uvScale UV 座標の拡大率
 		/// @param uvOffset UV 座標のオフセット
 		/// @return 格子状の 3D メッシュ。大きさ、分割数、UV パラメータが不正な場合、または頂点数が上限を超える場合は空の 3D メッシュ
-		/// @remark UV 座標の V 成分は Z 軸の正方向から負方向へ向かって増加します。
-		/// @remark uvScale の符号に合わせて接線の方向と handedness を調整します。0 の成分は正方向として扱います。
+		/// @see @ref mesh3d_plane_uv "Plane() と共通の UV パラメータの範囲、向き、接線の扱い"
 		[[nodiscard]]
 		static Mesh3D Grid(
 			SizeF sizeXZ,

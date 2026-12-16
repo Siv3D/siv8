@@ -155,6 +155,15 @@ namespace s3d::Mesh3DDetail
 			&& IsFloatRepresentable(value.z));
 	}
 
+	// A scale and offset on [0, 1] reach their extrema at the two endpoints of each axis.
+	[[nodiscard]]
+	inline bool IsUnitUVTransformRepresentable(const Vec2 scale, const Vec2 offset) noexcept
+	{
+		return (IsFloatRepresentable(scale)
+			&& IsFloatRepresentable(offset)
+			&& IsFloatRepresentable(offset + scale));
+	}
+
 	[[nodiscard]]
 	inline bool CheckedAdd(const size_t a, const size_t b, size_t& result) noexcept
 	{

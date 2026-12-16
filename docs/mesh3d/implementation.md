@@ -40,6 +40,7 @@ CPU 側の形状生成・組み立て・出力を開発するときの設計方�
 - `Tube` / `Sweep` の生成設定は `TubeOptions` / `SweepOptions` に集約する。factory は `std::span` / initializer-list と一定値 / 経路点別値の組み合わせだけを overload とし、builder の配置 overload では options を末尾に置く。
 - `Extrude` の側面の平滑化は `ExtrudeOptions::smoothingAngle` で指定する。factory は `Extrude(polygon, height, options)`、Builder は `addExtrude(polygon, height, options)` と `addExtrude(polygon, height, placement, options)`。旧 scalar smoothingAngle overload は廃止した。既定のハードエッジ・端面・UV は維持する。
 - `Revolve` の回転範囲、分割数、法線補間、UV 変換、回転方向の端面設定は `RevolveOptions` に集約する。factory は `std::span` / initializer-list の 2 overload、builder は initializer-list、配置なし、`Mesh3DPlacement` 付きの 3 overload とする。
+- 円柱の側面では、1 区間が半周になると面法線と頂点法線が直交し、半周を超えると両者の内積が負になる。`Revolve` は指定された分割数から頂点数や接続を予測できるよう、分割数が不足する場合は生成前に拒否する。
 - builder のすべての配置 overload は `Mesh3DPlacement` に集約する。配置なしを独立させ、配置ありの offset、offset + rotation、`Mat4x4` を 1 overload にした。`Vec3` と `Mat4x4` は従来と同じ記述、回転と平行移動は `{ offset, rotation }` で指定できるため、API 宣言数を減らしても利用コードを肥大化させない。
 - `HeightField` の UV 設定は `HeightFieldOptions` に集約する。高さの入力は `Grid<float>`、または頂点数と格子点 `Point` から高さを返す callable の 2 系統とし、callable は行優先で評価する。
 - `LoftSection` は借用輪郭と既存の Mesh3DPlacement を組み合わせる。旧 sections / heights 入力は廃止し、factory は span / initializer-list、builder は配置なし span / initializer-list と配置あり span の計 5 overload にする。Mesh3DPlacement は独立ヘッダにある。

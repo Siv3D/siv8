@@ -1005,7 +1005,8 @@ namespace s3d
 		{
 			const float halfThickness = (thickness * 0.5f);
 			const float r = (rInner + halfThickness);
-			const float length = (r * Abs(angle) + halfThickness * 2);
+			// A wide inward stroke can put the centerline on the opposite side of the origin.
+			const float length = (Abs(r * angle) + thickness);
 			const float fOffset = (halfThickness / length);
 			const Float4 c0 = color0.lerp(color1, fOffset);
 			const Float4 c1 = color0.lerp(color1, (1.0f - fOffset));
@@ -1170,7 +1171,7 @@ namespace s3d
 					pVertex[VertexCount - 2].setColor(endColor);
 					pVertex[VertexCount - 1].setColor(endColor);
 					const float halfThickness = (thickness * 0.5f);
-					const float length = ((rInner + halfThickness) * Abs(angle) + thickness);
+					const float length = (Abs((rInner + halfThickness) * angle) + thickness);
 					const float offset = ((Quality == 1) ? 0.5f : (halfThickness / length));
 					const Float4 arcStart = startColor.lerp(endColor, offset);
 					endColor = startColor.lerp(endColor, (1.0f - offset));
@@ -2720,9 +2721,10 @@ namespace s3d
 			if (along)
 			{
 				const float firstLength = ((firstCap != LineCap::Flat) ? halfWidth : 0.0f);
-				const float length = (radius * Abs(angle) + firstLength + ((lastCap != LineCap::Flat) ? halfWidth : 0.0f));
+				const float bodyLength = Abs(radius * angle);
+				const float length = (firstLength + bodyLength + ((lastCap != LineCap::Flat) ? halfWidth : 0.0f));
 				bodyFirst = firstColor.lerp(lastColor, firstLength / length);
-				bodyLast = firstColor.lerp(lastColor, (firstLength + radius * Abs(angle)) / length);
+				bodyLast = firstColor.lerp(lastColor, (firstLength + bodyLength) / length);
 			}
 			const float start = (startAngle + (reverse ? angle : 0.0f));
 			const auto [s0, c0] = FastMath::SinCos(start);
