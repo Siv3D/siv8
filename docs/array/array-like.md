@@ -39,7 +39,7 @@ to a variable before borrowing from it.
 
 | Class | Sequence operations and units |
 | --- | --- |
-| `LineString` | `get_if`, `find_if`, `indexOf_if`, `take`, `drop`, `drop_while`, `slice`, and `filter` operate on vertices in order. |
+| `LineString` | `get_if`, `find_if`, `indexOf_if`, `take`, `drop`, `drop_while`, `slice`, and `filter` operate on vertices in order. Use `containsVertex(p)` (equivalent to `contains(p)`) to find a stored vertex and `intersects(p)` to include points along segments. |
 | `MultiPolygon` | The same operations work on whole polygons; consuming operations move polygons and preserve their internal storage. |
 | `String` | Searches, `take`, `drop`, `drop_while`, and `filter` operate on UTF-32 code units. Use `substr` for intervals. These operations do not count grapheme clusters. |
 | `Blob` | `get_if`, `take`, `drop`, and `slice` use byte positions and counts. |

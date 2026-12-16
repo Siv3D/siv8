@@ -402,6 +402,22 @@ TEST_CASE("LineString.contains")
 	CHECK_FALSE(LineString{}.contains(Vec2{ 0, 0 }));
 }
 
+TEST_CASE("LineString.containsVertex")
+{
+	const Vec2 midpoint{ 1, 0 };
+	const LineString line{ Vec2{ 0, 0 }, Vec2{ 2, 0 } };
+	CHECK(line.containsVertex({ 0, 0 }));
+	CHECK(line.containsVertex({ 2, 0 }));
+	CHECK_FALSE(line.containsVertex(midpoint));
+	CHECK(line.intersects(midpoint));
+
+	const LineString subdivided{ Vec2{ 0, 0 }, midpoint, midpoint, Vec2{ 2, 0 } };
+	CHECK(subdivided.containsVertex(midpoint));
+	CHECK_FALSE(subdivided.containsVertex({ 1, 1e-12 }));
+	CHECK(LineString{ midpoint }.containsVertex(midpoint));
+	CHECK_FALSE(LineString{}.containsVertex(midpoint));
+}
+
 TEST_CASE("LineString.contains_if")
 {
 	const LineString line{ Vec2{ 0, 0 }, Vec2{ 1, 1 }, Vec2{ 0, 0 }, Vec2{ 2, 0 } };

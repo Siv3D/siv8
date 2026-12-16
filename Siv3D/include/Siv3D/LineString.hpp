@@ -1207,9 +1207,23 @@ namespace s3d
 		/// @brief 格納された頂点に指定した座標と等しいものがあるかを返します。
 		/// @param value 検索する座標
 		/// @return value と等しい頂点がある場合 true, それ以外の場合は false
-		/// @remark 線分上にある点も含めて判定するには intersects(value) を使います。
+		/// @remark `containsVertex(value)` と同じです。線分上の点も含めて判定するには `intersects(value)` を使います。
 		[[nodiscard]]
 		constexpr bool contains(const value_type& value) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	containsVertex
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定した座標が折れ線の頂点として格納されているかを返します。
+		/// @param vertex 検索する座標
+		/// @return x と y がともに一致する頂点があれば true、それ以外の場合は false
+		/// @remark `contains(vertex)` と同じです。線分の途中にある点は、頂点としても格納されている場合に限り true になります。
+		/// @see intersects()
+		[[nodiscard]]
+		constexpr bool containsVertex(const value_type& vertex) const;
 
 		////////////////////////////////////////////////////////////////
 		//
