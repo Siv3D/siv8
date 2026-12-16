@@ -16,8 +16,10 @@ perform that conversion.
 
 ## Shader files
 
-Each shader is self-contained. Load the HLSL or MSL file at runtime using
-`HLSL{ path, entryPoint } | MSL{ path, entryPoint }`.
+Each shader is self-contained. The expression
+`HLSL{ path, entryPoint } | MSL{ path, entryPoint }` builds a
+[`PlatformShaderDesc`](../../Siv3D/include/Siv3D/PlatformShaderDesc.hpp).
+Assigning it to a `VertexShader` or `PixelShader` loads the file for the current platform.
 
 | Example | HLSL | MSL | Entry points |
 | --- | --- | --- | --- |

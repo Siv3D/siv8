@@ -810,7 +810,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\SelectFolderDialogOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Serial.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SerialPortInfo.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\ShaderGroup.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\PlatformShaderDesc.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ShaderStage.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Shape2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Shuffle.hpp" />
@@ -2269,7 +2269,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ScreenCapture\SivScreenCapture.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Serial\SerialDetail.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Serial\SivSerial.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\ShaderGroup\SivShaderGroup.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\PlatformShaderDesc\SivPlatformShaderDesc.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ShaderStage\SivShaderStage.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Shape2D\Shape2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\SimdFloat4\SivSimdFloat4.cpp" />

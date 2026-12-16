@@ -1132,7 +1132,7 @@
     <Filter Include="src\Siv3D\PrintBuffer">
       <UniqueIdentifier>{d63775f2-a20a-4dc0-b067-fbb429e2f4da}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\ShaderGroup">
+    <Filter Include="src\Siv3D\PlatformShaderDesc">
       <UniqueIdentifier>{b1538f8d-823b-4738-a742-0ca44c975072}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\SuperEllipse">
@@ -5277,7 +5277,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Print\PrintFont.hpp">
       <Filter>src\Siv3D\Print</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\ShaderGroup.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\PlatformShaderDesc.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\SuperEllipse.hpp">
@@ -9452,8 +9452,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\PrintBuffer\SivPrintBuffer.cpp">
       <Filter>src\Siv3D\PrintBuffer</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\ShaderGroup\SivShaderGroup.cpp">
-      <Filter>src\Siv3D\ShaderGroup</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\PlatformShaderDesc\SivPlatformShaderDesc.cpp">
+      <Filter>src\Siv3D\PlatformShaderDesc</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\SuperEllipse\SivSuperEllipse.cpp">
       <Filter>src\Siv3D\SuperEllipse</Filter>

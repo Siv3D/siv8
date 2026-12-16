@@ -2,8 +2,9 @@
 
 The 2D renderer backend is fixed per platform: Direct3D 11 on Windows
 (`SIV3D_SET(EngineOption::D3D11Driver::...)`) and Metal on macOS.
-[ShaderGroup.hpp](../../Siv3D/include/Siv3D/ShaderGroup.hpp) selects HLSL or MSL
-at compile time.
+[`PlatformShaderDesc`](../../Siv3D/include/Siv3D/PlatformShaderDesc.hpp) holds the
+HLSL and MSL settings. The build target determines which settings are used
+when converting the descriptor to a `VertexShader` or `PixelShader`.
 
 ## Implementation guides
 

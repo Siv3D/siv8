@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/ShaderGroup.hpp>
+# include <Siv3D/PlatformShaderDesc.hpp>
 # include <Siv3D/VertexShader.hpp>
 # include <Siv3D/PixelShader.hpp>
 
@@ -21,7 +21,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	ShaderGroup::ShaderGroup(const Optional<HLSL>& hlsl, const Optional<MSL>& msl)
+	PlatformShaderDesc::PlatformShaderDesc(const Optional<HLSL>& hlsl, const Optional<MSL>& msl)
 		: m_hlsl{ hlsl }
 		, m_msl{ msl } {}
 
@@ -31,7 +31,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	ShaderGroup::operator VertexShader() const
+	PlatformShaderDesc::operator VertexShader() const
 	{
 	# if SIV3D_PLATFORM(WINDOWS)
 		assert(m_hlsl);
@@ -50,7 +50,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	ShaderGroup::operator PixelShader() const
+	PlatformShaderDesc::operator PixelShader() const
 	{
 	# if SIV3D_PLATFORM(WINDOWS)
 		assert(m_hlsl);

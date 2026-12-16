@@ -213,7 +213,7 @@
 		EC170320833E474F89914FC1 /* SimdFloat4.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B5EACFA140224D61B0CA57D3 /* SimdFloat4.hpp */; };
 		ECD0800FE220446B9A1EC6B4 /* Test_ScreenCapture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F921CAFEFD7C465788673A1F /* Test_ScreenCapture.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		D14D5FF240E74566BF300138 /* Test_SimpleProgressBar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D9F895A6262A424EA4AA857C /* Test_SimpleProgressBar.cpp */; };
-		A8E1FCC3BB284F4A9E7822D0 /* Test_ShaderGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 99580978B650427DAAC71E10 /* Test_ShaderGroup.cpp */; };
+		A8E1FCC3BB284F4A9E7822D0 /* Test_PlatformShaderDesc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 99580978B650427DAAC71E10 /* Test_PlatformShaderDesc.cpp */; };
 		F601676853D745D7A2B3AE3D /* SivQuaternion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3F16F8203ECC4E2F856C7F44 /* SivQuaternion.cpp */; };
 		F63F4855B2874BA3A8931F94 /* Test_MetalRenderPipelineState.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D4A591EB09E6471B9968BA32 /* Test_MetalRenderPipelineState.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		F733206E367442F2A524CA1D /* SuperEllipseGeometry.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F97CCFC8827646F1B9607E65 /* SuperEllipseGeometry.hpp */; };
@@ -3187,10 +3187,10 @@
 		F9AEA50B2E6B3E72003734E7 /* PrintFont.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AEA5022E6B3E71003734E7 /* PrintFont.hpp */; };
 		F9AEA50C2E6B3E72003734E7 /* SivPrintBuffer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AEA5052E6B3E71003734E7 /* SivPrintBuffer.cpp */; };
 		F9AEA50D2E6B3E72003734E7 /* CPrint.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AEA4FF2E6B3E71003734E7 /* CPrint.cpp */; };
-		F9AEA50E2E6B3E72003734E7 /* SivShaderGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AEA5072E6B3E71003734E7 /* SivShaderGroup.cpp */; };
+		F9AEA50E2E6B3E72003734E7 /* SivPlatformShaderDesc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AEA5072E6B3E71003734E7 /* SivPlatformShaderDesc.cpp */; };
 		F9AEA50F2E6B3E72003734E7 /* SivPrint.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AEA5032E6B3E71003734E7 /* SivPrint.cpp */; };
 		F9AEA5102E6B3E72003734E7 /* PrintFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AEA5012E6B3E71003734E7 /* PrintFactory.cpp */; };
-		F9AEA5122E6B3E92003734E7 /* ShaderGroup.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AEA5112E6B3E92003734E7 /* ShaderGroup.hpp */; };
+		F9AEA5122E6B3E92003734E7 /* PlatformShaderDesc.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AEA5112E6B3E92003734E7 /* PlatformShaderDesc.hpp */; };
 		F9B7D9EC2D8C71ED002ABACE /* DynamicTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */; };
 		62CDD03D73C8430B93C25E1C /* RenderTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6BF181CCAB1545EE86787899 /* RenderTexture.hpp */; };
 		FFAC07C6388D56696B688F1D /* RenderTextureOps.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */; };
@@ -4628,7 +4628,7 @@
 		F91D41642F5E9BCD00E7FEEF /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
 		F921CAFEFD7C465788673A1F /* Test_ScreenCapture.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScreenCapture.cpp; sourceTree = "<group>"; };
 		D9F895A6262A424EA4AA857C /* Test_SimpleProgressBar.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SimpleProgressBar.cpp; sourceTree = "<group>"; };
-		99580978B650427DAAC71E10 /* Test_ShaderGroup.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ShaderGroup.cpp; sourceTree = "<group>"; };
+		99580978B650427DAAC71E10 /* Test_PlatformShaderDesc.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_PlatformShaderDesc.cpp; sourceTree = "<group>"; };
 		F933ACF52E54A2A2005624D7 /* MSDFGlyphRenderer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MSDFGlyphRenderer.hpp; sourceTree = "<group>"; };
 		F933ACF62E54A2A2005624D7 /* MSDFGlyphRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MSDFGlyphRenderer.cpp; sourceTree = "<group>"; };
 		F933ACF92E54A2BA005624D7 /* MSDFGlyph.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MSDFGlyph.hpp; sourceTree = "<group>"; };
@@ -7090,8 +7090,8 @@
 		F9AEA5022E6B3E71003734E7 /* PrintFont.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PrintFont.hpp; sourceTree = "<group>"; };
 		F9AEA5032E6B3E71003734E7 /* SivPrint.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivPrint.cpp; sourceTree = "<group>"; };
 		F9AEA5052E6B3E71003734E7 /* SivPrintBuffer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivPrintBuffer.cpp; sourceTree = "<group>"; };
-		F9AEA5072E6B3E71003734E7 /* SivShaderGroup.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivShaderGroup.cpp; sourceTree = "<group>"; };
-		F9AEA5112E6B3E92003734E7 /* ShaderGroup.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ShaderGroup.hpp; sourceTree = "<group>"; };
+		F9AEA5072E6B3E71003734E7 /* SivPlatformShaderDesc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivPlatformShaderDesc.cpp; sourceTree = "<group>"; };
+		F9AEA5112E6B3E92003734E7 /* PlatformShaderDesc.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PlatformShaderDesc.hpp; sourceTree = "<group>"; };
 		F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DynamicTexture.hpp; sourceTree = "<group>"; };
 		6BF181CCAB1545EE86787899 /* RenderTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderTexture.hpp; sourceTree = "<group>"; };
 		7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderTextureOps.hpp; sourceTree = "<group>"; };
@@ -7972,7 +7972,7 @@
 				F90702BC2B9DAEB900383E4D /* Test_FileSystem.cpp */,
 				F921CAFEFD7C465788673A1F /* Test_ScreenCapture.cpp */,
 				D9F895A6262A424EA4AA857C /* Test_SimpleProgressBar.cpp */,
-				99580978B650427DAAC71E10 /* Test_ShaderGroup.cpp */,
+				99580978B650427DAAC71E10 /* Test_PlatformShaderDesc.cpp */,
 				F90702BD2B9DAEB900383E4D /* Test_FmtExtension.cpp */,
 				F93BD7E93016825E00B3542E /* Test_Format_2DShapes.cpp */,
 				F90702BE2B9DAEB900383E4D /* Test_FunctionRef.cpp */,
@@ -9240,7 +9240,7 @@
 				F91D413B2F5DA80500E7FEEF /* SelectFolderDialogOptions.hpp */,
 				F998819B2F48996200C8991D /* Serial.hpp */,
 				F998819C2F48996200C8991D /* SerialPortInfo.hpp */,
-				F9AEA5112E6B3E92003734E7 /* ShaderGroup.hpp */,
+				F9AEA5112E6B3E92003734E7 /* PlatformShaderDesc.hpp */,
 				F934BD702BF880330003EAD5 /* ShaderStage.hpp */,
 				F951221B2CB8227E00151291 /* Shape2D.hpp */,
 				F9070C202B9F175000383E4D /* Shuffle.hpp */,
@@ -10088,7 +10088,7 @@
 				F9ED45C32CC2B06D006BA10F /* ScreenCapture */,
 				F99881A92F5587F800C8991D /* Serial */,
 				F934BD802BF880A10003EAD5 /* Shader */,
-				F9AEA5082E6B3E71003734E7 /* ShaderGroup */,
+				F9AEA5082E6B3E71003734E7 /* PlatformShaderDesc */,
 				F9A3D22830A1000000C0DE01 /* ShaderStage */,
 				F9F00A462CD298E60097C165 /* Shape2D */,
 				F9E5FC452BC1AA820081A4F7 /* SIMDMath */,
@@ -15057,12 +15057,12 @@
 			path = PrintBuffer;
 			sourceTree = "<group>";
 		};
-		F9AEA5082E6B3E71003734E7 /* ShaderGroup */ = {
+		F9AEA5082E6B3E71003734E7 /* PlatformShaderDesc */ = {
 			isa = PBXGroup;
 			children = (
-				F9AEA5072E6B3E71003734E7 /* SivShaderGroup.cpp */,
+				F9AEA5072E6B3E71003734E7 /* SivPlatformShaderDesc.cpp */,
 			);
-			path = ShaderGroup;
+			path = PlatformShaderDesc;
 			sourceTree = "<group>";
 		};
 		F9B7D9F22D8C722A002ABACE /* DynamicTexture */ = {
@@ -16786,7 +16786,7 @@
 				F98601DF2BCFBB53006A4C0F /* SkLocalMatrixImageFilter.h in Headers */,
 				F980C4772C01BA5600A86B68 /* DepthStencilState.ipp in Headers */,
 				F980C45C2C01B20F00A86B68 /* RasterizerStateBuilder.hpp in Headers */,
-				F9AEA5122E6B3E92003734E7 /* ShaderGroup.hpp in Headers */,
+				F9AEA5122E6B3E92003734E7 /* PlatformShaderDesc.hpp in Headers */,
 				F9E7944B2C1973FD002615BA /* Periodic.hpp in Headers */,
 				74ADF466098A48C7A369372C /* Timer.hpp in Headers */,
 				000ECB1D368C4B32876532CD /* Timing.hpp in Headers */,
@@ -18580,7 +18580,7 @@
 				F90702FC2B9DAEB900383E4D /* Test_FileSystem.cpp in Sources */,
 				ECD0800FE220446B9A1EC6B4 /* Test_ScreenCapture.cpp in Sources */,
 				D14D5FF240E74566BF300138 /* Test_SimpleProgressBar.cpp in Sources */,
-				A8E1FCC3BB284F4A9E7822D0 /* Test_ShaderGroup.cpp in Sources */,
+				A8E1FCC3BB284F4A9E7822D0 /* Test_PlatformShaderDesc.cpp in Sources */,
 				F93BD7EA3016825E00B3542E /* Test_Format_2DShapes.cpp in Sources */,
 				F90703092B9DAEB900383E4D /* Test_TupleFormatter.cpp in Sources */,
 				F93BD7F330168A0200B3542E /* Test_JSONSerialization.cpp in Sources */,
@@ -18899,7 +18899,7 @@
 				F9528C832BC05B5B00222F45 /* BMPDecoder.cpp in Sources */,
 				F9AEA50C2E6B3E72003734E7 /* SivPrintBuffer.cpp in Sources */,
 				F9AEA50D2E6B3E72003734E7 /* CPrint.cpp in Sources */,
-				F9AEA50E2E6B3E72003734E7 /* SivShaderGroup.cpp in Sources */,
+				F9AEA50E2E6B3E72003734E7 /* SivPlatformShaderDesc.cpp in Sources */,
 				F9AEA50F2E6B3E72003734E7 /* SivPrint.cpp in Sources */,
 				F9AEA5102E6B3E72003734E7 /* PrintFactory.cpp in Sources */,
 				F9070DD12B9F175E00383E4D /* SivFormatUtility.cpp in Sources */,

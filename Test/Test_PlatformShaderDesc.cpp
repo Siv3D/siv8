@@ -46,7 +46,7 @@ namespace
 	)";
 }
 
-TEMPLATE_TEST_CASE("ShaderGroup.platform_selection", "", VertexShader, PixelShader)
+TEMPLATE_TEST_CASE("PlatformShaderDesc.platform_selection", "", VertexShader, PixelShader)
 {
 	constexpr bool isVertex = std::is_same_v<TestType, VertexShader>;
 	constexpr StringView entryPoint = (isVertex ? U"VS" : U"PS");
@@ -54,6 +54,8 @@ TEMPLATE_TEST_CASE("ShaderGroup.platform_selection", "", VertexShader, PixelShad
 	constexpr StringView mslSource = (isVertex ? MSLVertexSource : MSLPixelSource);
 	const HLSL hlsl = HLSL::FromSource(hlslSource, entryPoint);
 	const MSL msl = MSL::FromSource(mslSource, entryPoint);
+	static_assert(std::same_as<decltype(hlsl | msl), PlatformShaderDesc>);
+	static_assert(std::same_as<decltype(msl | hlsl), PlatformShaderDesc>);
 
 	SECTION("Default entry point")
 	{
@@ -70,41 +72,43 @@ TEMPLATE_TEST_CASE("ShaderGroup.platform_selection", "", VertexShader, PixelShad
 
 	SECTION("HLSL first")
 	{
-		CHECK(TestType{ hlsl | msl });
+		const TestType shader = hlsl | msl;
+		CHECK(shader);
 	}
 
 	SECTION("MSL first")
 	{
-		CHECK(TestType{ msl | hlsl });
+		const TestType shader = msl | hlsl;
+		CHECK(shader);
 	}
 
 	SECTION("Unused platform shader can be absent")
 	{
 	# if SIV3D_PLATFORM(WINDOWS)
-		const ShaderGroup group{ hlsl, none };
+		const PlatformShaderDesc desc{ hlsl, none };
 	# elif SIV3D_PLATFORM(MACOS)
-		const ShaderGroup group{ none, msl };
+		const PlatformShaderDesc desc{ none, msl };
 	# endif
-		CHECK(TestType{ group });
+		CHECK(TestType{ desc });
 	}
 
 	SECTION("Unused platform shader is not compiled")
 	{
 	# if SIV3D_PLATFORM(WINDOWS)
-		const ShaderGroup group{ hlsl, MSL::FromSource(U"invalid shader", entryPoint) };
+		const PlatformShaderDesc desc{ hlsl, MSL::FromSource(U"invalid shader", entryPoint) };
 	# elif SIV3D_PLATFORM(MACOS)
-		const ShaderGroup group{ HLSL::FromSource(U"invalid shader", entryPoint), msl };
+		const PlatformShaderDesc desc{ HLSL::FromSource(U"invalid shader", entryPoint), msl };
 	# endif
-		CHECK(TestType{ group });
+		CHECK(TestType{ desc });
 	}
 
 	SECTION("Selected shader creation failure returns an empty shader")
 	{
 	# if SIV3D_PLATFORM(WINDOWS)
-		const ShaderGroup group{ HLSL::FromSource(hlslSource, U"MissingEntryPoint"), msl };
+		const PlatformShaderDesc desc{ HLSL::FromSource(hlslSource, U"MissingEntryPoint"), msl };
 	# elif SIV3D_PLATFORM(MACOS)
-		const ShaderGroup group{ hlsl, MSL::FromSource(mslSource, U"MissingEntryPoint") };
+		const PlatformShaderDesc desc{ hlsl, MSL::FromSource(mslSource, U"MissingEntryPoint") };
 	# endif
-		CHECK_FALSE(TestType{ group });
+		CHECK_FALSE(TestType{ desc });
 	}
 }

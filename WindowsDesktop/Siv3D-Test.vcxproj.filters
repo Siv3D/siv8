@@ -139,7 +139,7 @@
     <ClCompile Include="..\Test\Test_SimpleProgressBar.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_ShaderGroup.cpp">
+    <ClCompile Include="..\Test\Test_PlatformShaderDesc.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_Unicode.cpp">
