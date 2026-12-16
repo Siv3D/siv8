@@ -48,6 +48,14 @@ at compile time.
   darkens it. For an sRGB texture, encode the covered RGB values before
   upload so sampling decodes them back to linear coverage. This shortcut
   depends on the two colors and `Overwrite` blending.
+- **[TextureRegion](../../Siv3D/include/Siv3D/TextureRegion.hpp) transforms**:
+  Both `Texture` and `TextureRegion` use the long side for `resized(s)`.
+  Use `resized(s, s)` for a square. Cropping uses signed coordinates from
+  the drawing origin. Keep UV interpolation in double precision and preserve
+  the stored endpoints when cropping a full axis. Like [NinePatch](nine-patch.md),
+  `stretched()` measures visible edges in current drawing units. To add margins
+  in source pixels, stretch at native size before scaling.
+  [RenderTextureOps](render-texture-ops.md) addresses physical pixels separately.
 - **`Texture` / `TextureRegion::drawCover()` & `drawClipped()` / `drawAtClipped()`**:
   Computed in CPU helpers by cropping UVs and emitting one ordinary textured
   quad (no intermediate `TextureRegion`, scissor, viewport, or sampler changes).
@@ -59,7 +67,10 @@ at compile time.
 - **`TexturedCircle` & `TexturedRoundRect` gradients**: Interpolate tint colors
   along the shape's local axes independently of UV cropping/flipping, sharing
   tessellation and the standard texture shader (compile-time specialization
-  omits gradient math from single-color paths). `TexturedCircle::drawPie()`
+  omits gradient math from single-color paths). A negative drawing dimension
+  reflects both the texture and the gradient. Keep the corner fans of
+  `TexturedRoundRect` wound consistently by swapping the corresponding UV and
+  color endpoints when normalizing the geometry. `TexturedCircle::drawPie()`
   keeps texture UV placement fixed to the full circle while sharing arc samples
   and fan emission with `Circle::drawPie()`.
 - **Rotated `Ellipse` & independent arc caps**: `Ellipse::drawRotated()` /

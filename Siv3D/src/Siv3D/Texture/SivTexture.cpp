@@ -834,8 +834,8 @@ namespace s3d
 	TextureRegion Texture::resized(const double size) const
 	{
 		const Size baseSize = SIV3D_ENGINE(Texture)->getSize(m_handle->id());
-
-		return scaled(static_cast<double>(size) / Max(baseSize.x, baseSize.y));
+		const double scale = (size / Max(baseSize.x, baseSize.y));
+		return{ *this, (baseSize.x * scale), (baseSize.y * scale) };
 	}
 
 	TextureRegion Texture::resized(const double width, const double height) const
@@ -1017,7 +1017,7 @@ namespace s3d
 	TexturedRoundRect Texture::rounded(const double x, const double y, const double w, const double h, const double r) const
 	{
 		const Size baseSize = SIV3D_ENGINE(Texture)->getSize(m_handle->id());
-		const double round = Min(Abs(r), (Min(w, h) * 0.5));
+		const double round = Min(Abs(r), (Min(Abs(w), Abs(h)) * 0.5));
 
 		return{
 			*this,

@@ -4952,8 +4952,16 @@ namespace s3d
 
 		template <bool Gradient>
 		SIV3D_ALWAYS_INLINE
-		static inline Vertex2D::IndexType BuildTexturedRoundRect(const BufferCreatorFunc& bufferCreator, const FloatRect& rect, const float w, const float h, const float r, const FloatRect& uvRect, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const float scale)
+		static inline Vertex2D::IndexType BuildTexturedRoundRect(const BufferCreatorFunc& bufferCreator, FloatRect rect, const float w, const float h, const float radius, FloatRect uvRect, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const float scale)
 		{
+			// UVs use the requested dimensions, gradients use the rounded vertex positions.
+			if ((w == 0.0f) || (h == 0.0f) || (rect.left == rect.right) || (rect.top == rect.bottom))
+			{
+				return 0;
+			}
+
+			const float width = Abs(w), height = Abs(h);
+			const float r = Min(Abs(radius), (Min(width, height) * 0.5f));
 			const Vertex2D::IndexType Quality				= CalculateCircleQuality(r * scale); // 円周の 1/4 に相当する品質
 			const Vertex2D::IndexType FanOuterVertexCount	= (Quality + 1); // 1 つの扇型の曲線部分の頂点数
 			const Vertex2D::IndexType FanVertexCount		= (FanOuterVertexCount + 1); // 1 つの扇型の頂点数
@@ -4966,9 +4974,24 @@ namespace s3d
 				return 0;
 			}
 
-			const float ws = ((uvRect.right - uvRect.left) / w);
-			const float hs = ((uvRect.bottom - uvRect.top) / h);
-			WriteRoundRectVertices<Gradient>(pVertex, rect, r, Quality, colorType, color0, color1,
+			// Keep the corner fans clockwise and reflect the texture and local gradient with the axes.
+			const bool flipX = (w < 0.0f), flipY = (h < 0.0f);
+			if (flipX)
+			{
+				std::swap(rect.left, rect.right);
+				std::swap(uvRect.left, uvRect.right);
+			}
+			if (flipY)
+			{
+				std::swap(rect.top, rect.bottom);
+				std::swap(uvRect.top, uvRect.bottom);
+			}
+
+			const bool reverse = (Gradient && ((colorType == ColorFillDirection::TopBottom) ? flipY : flipX));
+			const float ws = ((uvRect.right - uvRect.left) / width);
+			const float hs = ((uvRect.bottom - uvRect.top) / height);
+			WriteRoundRectVertices<Gradient>(pVertex, rect, r, Quality, colorType,
+				(reverse ? color1 : color0), (reverse ? color0 : color1),
 				[&](Vertex2DWriteReference vertex, const float x, const float y, const Float4& color)
 				{
 					const float u = (uvRect.left + (x - rect.left) * ws);

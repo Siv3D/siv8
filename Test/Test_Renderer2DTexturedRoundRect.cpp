@@ -6,6 +6,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "../Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder.hpp"
 
 namespace
 {
@@ -75,6 +76,100 @@ namespace
 		case 3: return textured.drawAt(240, 140, first, second);
 		default: return textured.drawAt(Vec2{ 240, 140 }, first, second);
 		}
+	}
+}
+
+TEST_CASE("Renderer2D.textured_round_rect_zero_size")
+{
+	const FloatRect uv{ 0, 0, 1, 1 };
+	for (const Float2 size : { Float2{ 0, 20 }, Float2{ 20, 0 }, Float2{ 0, 0 } })
+	{
+		CAPTURE(size);
+		const FloatRect rect{ 0, 0, size.x, size.y };
+		uint32 allocations = 0;
+		const auto allocate = [&](uint16, uint32)
+		{
+			++allocations;
+			return Vertex2DBufferPointer{};
+		};
+		CHECK(Vertex2DBuilder::BuildTexturedRoundRect(allocate, rect, size.x, size.y, 0, uv, Tint0.toFloat4(), 1) == 0);
+		for (const auto direction : { ColorFillDirection::TopBottom, ColorFillDirection::LeftRight })
+		{
+			CHECK(Vertex2DBuilder::BuildTexturedRoundRect(allocate, rect, size.x, size.y, 5, uv,
+				direction, Tint0.toFloat4(), Tint1.toFloat4(), 1) == 0);
+		}
+		CHECK(allocations == 0);
+	}
+}
+
+TEST_CASE("Renderer2D.textured_round_rect_radius_limit")
+{
+	const SceneScope scene;
+	const Texture white{ Image{ 2, 2, Palette::White } };
+	REQUIRE(white);
+	const auto region = white.resized(80, 40);
+	const auto draw = [&](const double radius)
+	{
+		const RoundRect rect{ 60, 100, 80, 40, radius };
+		const auto textured = rect(region);
+		CHECK(textured.draw() == rect);
+		CHECK(textured.draw(160, 0, Arg::top = Tint0, Arg::bottom = Tint1) == rect.movedBy(160, 0));
+		CHECK(textured.rect == rect);
+	};
+	const auto expected = Capture([&] { draw(20); });
+	CHECK(expected.image[120][100] == Palette::White);
+	CHECK(expected.image[100][60] == Palette::Black);
+	for (const double radius : { 60.0, -60.0 })
+	{
+		CAPTURE(radius);
+		const auto actual = Capture([&] { draw(radius); });
+		CHECK(actual.triangles == expected.triangles);
+		CHECK(actual.image == expected.image);
+	}
+}
+
+TEST_CASE("Renderer2D.textured_round_rect_signed_sizes")
+{
+	const SceneScope scene;
+	Image pixels{ 2, 2, Palette::White };
+	pixels[0][1] = Palette::Red;
+	pixels[1][0] = Palette::Green;
+	pixels[1][1] = Palette::Blue;
+	const Texture texture{ pixels };
+	REQUIRE(texture);
+	const auto source = texture.mirrored().flipped().resized(96, 64);
+	for (const SizeF sign : { SizeF{ -1, 1 }, SizeF{ 1, -1 }, SizeF{ -1, -1 } })
+	{
+		CAPTURE(sign);
+		const bool flipX = (sign.x < 0), flipY = (sign.y < 0);
+		const RectF crop{ (flipX ? 2 : 0), (flipY ? 2 : 0), sign * 2 };
+		for (const double r : { -0.5, 3.0 })
+		{
+			const RoundRect expected{ 0, 0, crop.size, Min(Abs(r), 1.0) };
+			CHECK(texture.rounded(crop.x, crop.y, crop.w, crop.h, r).rect == expected);
+			CHECK(texture(crop).rounded(r).rect == expected);
+		}
+
+		const auto rounded = source.scaled(sign).rounded(16);
+		const auto actual = Capture([&]
+		{
+			const RoundRect rect{ 0, 0, (96 * sign.x), (64 * sign.y), 16 };
+			CHECK(rounded.rect == rect);
+			CHECK(rounded.drawAt(80, 140) == rect.movedBy(80 - rect.w * 0.5, 140 - rect.h * 0.5));
+			rounded.drawAt(240, 140, Arg::left = Tint0, Arg::right = Tint1);
+			rounded.drawAt(400, 140, Arg::top = Tint0, Arg::bottom = Tint1);
+		});
+		const auto expected = Capture([&]
+		{
+			// Reversing a drawing axis exchanges both its UV endpoints and its gradient colors.
+			const auto positive = source.mirrored(flipX).flipped(flipY).rounded(16);
+			positive.drawAt(80, 140);
+			positive.drawAt(240, 140, Arg::left = (flipX ? Tint1 : Tint0), Arg::right = (flipX ? Tint0 : Tint1));
+			positive.drawAt(400, 140, Arg::top = (flipY ? Tint1 : Tint0), Arg::bottom = (flipY ? Tint0 : Tint1));
+		});
+		CHECK(actual.triangles == expected.triangles);
+		CHECK(actual.image[140][80] != Palette::Black);
+		CheckNear(actual.image, expected.image);
 	}
 }
 

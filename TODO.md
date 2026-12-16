@@ -55,10 +55,8 @@
 - 四隅別角丸枠や Shape2D / Polygon 枠の LineStyle、楕円弧の矢印、LineString / 図形枠の JoinStyle は、自然な退化境界と半透明の見た目、描画の準備費用を比較する。
 - 形状生成や複合パスは、保存形状と既存の変換・点列生成で不足する具体的な用途を確認してから設計する。
 
-## `Siv3D/include/Siv3D/Texture.hpp` / `TextureRegion.hpp`
+## `Siv3D/include/Siv3D/Texture.hpp`
 
-- **1 引数の `resized()`**。200×100 の `texture.resized(80)` は 80×40、`TextureRegion{ texture }.resized(80)` は 80×80 になる。長辺指定と正方形指定のどちらに揃えるか、既存の呼び出しと `fitted()` の用途を確認して決める。
-- **部分テクスチャの変形順序と境界**。`stretched()` は反転後に正の値を渡すと参照範囲が縮み、拡縮後も元画像の画素単位で UV が動く。どの座標系で各辺を動かすか、描画サイズが負のときの再切り出しの扱いも含めて決める。
 - **D3D11 での sRGB 設定の確認**。[`Texture.srgb_factory_descriptors`](Test/Test_TextureMipmap.cpp) を D3D11 で実行し、固定の画素形式と異なる sRGB 設定を明示した場合の `Texture` と `DynamicTexture` の挙動を確認する。
 - **空のテクスチャ**。`mipSize(0)` は `{ 0, 0 }` を返す一方、`size()` や `mipLevels()` は代替画像の情報を返す。読み込み失敗時の描画とサイズ照会でどこまで代替画像を使うか決める。
 

@@ -934,9 +934,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 縦横比を保ち、長辺が指定した長さになるように拡縮します。
-		/// @param size 長辺の長さ（ピクセル）
+		/// @param size 長辺の長さ（ピクセル）。負の値を指定すると両軸を反転します。
 		/// @return 拡縮後の部分テクスチャ。例えば元画像が 200×100 なら `resized(80)` で 80×40 になります。
-		/// @see @ref texture_region_resized_square "部分テクスチャに対する 1 引数の resized()"
+		/// @remark 正方形にするには `resized(80, 80)` を使います。
 		[[nodiscard]]
 		TextureRegion resized(double size) const;
 
@@ -1099,6 +1099,7 @@ namespace s3d
 		/// @param h 切り出す高さ（ピクセル）
 		/// @param r 角の半径（ピクセル）。絶対値を使い、短辺の半分を上限とします。
 		/// @return 切り出したサイズのテクスチャ付き角丸長方形。描画起点は `(0, 0)`
+		/// @remark 幅と高さの符号を保ち、半径の上限はそれぞれの絶対値から求めます。
 		[[nodiscard]]
 		TexturedRoundRect rounded(double x, double y, double w, double h, double r) const;
 

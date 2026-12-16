@@ -34,12 +34,13 @@ namespace s3d
 		/// @brief 参照するテクスチャ
 		Texture texture;
 
-		/// @brief 描画する長方形の左・上・右・下の辺に対応する UV 座標（端点）
+		/// @brief 描画起点と、そこから幅・高さだけ進んだ点に対応する UV 座標（端点）
 		/// @remark 画像全体は `{ 0, 0, 1, 1 }` です。左右の値を入れ替えると左右反転、上下の値を入れ替えると上下反転します。
 		FloatRect uvRect{ 0.0f, 0.0f, 0.0f, 0.0f };
 
 		/// @brief 描画時の幅と高さ（ピクセル）
 		/// @remark 通常、`draw()` の描画起点は左上です。幅が負なら起点から左に、高さが負なら上に広がります。
+		/// 負の軸では画像と頂点色の並びがともに反転します。`mirrored()` と `flipped()` は画像だけを反転します。
 		/// `region()`、`regionAt()`、`draw()`、`drawAt()` の戻り値も幅と高さの符号を保ちます。
 		Float2 size{ 0.0f, 0.0f };
 
@@ -159,16 +160,18 @@ namespace s3d
 		/// @anchor texture_region_stretch
 		/// @param x 左右それぞれの追加幅（ピクセル）
 		/// @param y 上下それぞれの追加高さ（ピクセル）
-		/// @return 描画サイズに `(2 * x, 2 * y)` を加え、参照範囲も変えた部分テクスチャ
-		/// @remark 左端の U 座標から `x / texture.width()` を引き、右端に同じ量を足します。上下の V 座標も `y / texture.height()` で同様に動きます。
-		/// 現在の拡大率や反転を考慮しないため、元画像で余白を足す場合は拡縮や反転の前に使います。
+		/// @return 拡大率と向きを保ち、参照範囲と描画サイズを変えた部分テクスチャ
+		/// @remark 現在の描画座標で、正の値は外側へ、負の値は内側へ各辺を動かします。
+		/// 例えば 2 倍に拡大した後の `stretched(10, 0)` は、元画像で左右 5 ピクセルずつ参照範囲を広げます。
+		/// 元の UV 範囲を越えても切り詰めません。元の幅か高さが 0、または縮めて一辺の長さが 0 以下になる場合は、
+		/// テクスチャと UV 座標を保ち、描画サイズを `{ 0, 0 }` にします。
 		[[nodiscard]]
 		TextureRegion stretched(double x, double y) const;
 
 		/// @brief 左右と上下の各辺を指定量だけ動かした部分テクスチャを返します。
 		/// @param _size 左右それぞれの追加幅と上下それぞれの追加高さ（ピクセル）
 		/// @return 参照範囲と描画サイズを変えた部分テクスチャ
-		/// @see @ref texture_region_stretch "各辺の移動と拡縮・反転の順序"
+		/// @see @ref texture_region_stretch "各辺の移動量と描画サイズの条件"
 		[[nodiscard]]
 		TextureRegion stretched(Vec2 _size) const;
 
@@ -178,7 +181,8 @@ namespace s3d
 		/// @param bottom 下側の追加高さ（ピクセル）
 		/// @param left 左側の追加幅（ピクセル）
 		/// @return 参照範囲と描画サイズを変えた部分テクスチャ
-		/// @see @ref texture_region_stretch "各辺の移動と拡縮・反転の順序"
+		/// @remark 反転後に見える各辺を基準にします。幅が負の場合、`left` は描画起点から幅だけ進んだ側に適用されます。
+		/// @see @ref texture_region_stretch "各辺の移動量と描画サイズの条件"
 		[[nodiscard]]
 		TextureRegion stretched(double top, double right, double bottom, double left) const;
 
@@ -548,11 +552,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 描画サイズを正方形に変更します。
-		/// @anchor texture_region_resized_square
-		/// @param _size 正方形の一辺の長さ（ピクセル）
-		/// @return 正方形の部分テクスチャ。例えば現在の描画サイズが 200×100 なら `resized(80)` で 80×80 になります。
-		/// @remark 縦横比を保ちたい場合は `fitted(80)` を使うと、この例では 80×40 になります。
+		/// @brief 現在の描画サイズの縦横比を保ち、長辺を指定して拡縮します。
+		/// @param _size 長辺の長さ（ピクセル）。負の値を指定すると両軸を反転します。
+		/// @return UV 座標を保った部分テクスチャ。現在の描画サイズが 200×100 なら `resized(80)` で 80×40 になります。
+		/// @remark 正の値では幅と高さの符号を保ちます。元の幅か高さが 0 の場合は描画サイズを `{ 0, 0 }` にします。
+		/// 正方形にするには `resized(80, 80)`、拡大を避けるには `fitted(80, AllowUpscaling::No)` を使います。
 		[[nodiscard]]
 		TextureRegion resized(double _size) const;
 
@@ -611,8 +615,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 現在の描画サイズを基準に正方形を切り出します。
-		/// @param x 範囲の左上の X 座標
-		/// @param y 範囲の左上の Y 座標
+		/// @param x 範囲の始点の X 座標
+		/// @param y 範囲の始点の Y 座標
 		/// @param _size 正方形の一辺の長さ（ピクセル）
 		/// @return 指定した幅と高さを描画サイズとする部分テクスチャ
 		/// @see @ref texture_region_crop "切り出しの座標系と範囲"
@@ -621,19 +625,21 @@ namespace s3d
 
 		/// @brief 現在の描画サイズを基準に矩形を切り出します。
 		/// @anchor texture_region_crop
-		/// @param x 範囲の左上の X 座標
-		/// @param y 範囲の左上の Y 座標
+		/// @param x 範囲の始点の X 座標
+		/// @param y 範囲の始点の Y 座標
 		/// @param w 範囲の幅（ピクセル）
 		/// @param h 範囲の高さ（ピクセル）
 		/// @return 指定した幅と高さを描画サイズとする部分テクスチャ
 		/// @remark 描画起点を原点とし、拡縮や反転を反映した UV 座標を求めます。
+		/// 幅が負の場合は原点から左へ、高さが負の場合は上へ切り出せます。
+		/// 例えば描画サイズが `{ -80, 40 }` なら `region(0, 0, -80, 40)` で同じ UV 座標の全域を得ます。
 		/// 指定範囲が部分テクスチャをはみ出すと、元の UV 範囲の外まで参照します。
 		/// 現在の描画サイズの幅または高さが 0 の場合は、テクスチャと UV 座標を保ち、描画サイズを `{ 0, 0 }` にします。
 		[[nodiscard]]
 		TextureRegion operator ()(double x, double y, double w, double h) const;
 
 		/// @brief 現在の描画サイズを基準に矩形を切り出します。
-		/// @param xy 範囲の左上の座標
+		/// @param xy 範囲の始点の座標
 		/// @param w 範囲の幅（ピクセル）
 		/// @param h 範囲の高さ（ピクセル）
 		/// @return 指定した幅と高さを描画サイズとする部分テクスチャ
@@ -642,8 +648,8 @@ namespace s3d
 		TextureRegion operator ()(const Vec2& xy, double w, double h) const;
 
 		/// @brief 現在の描画サイズを基準に矩形を切り出します。
-		/// @param x 範囲の左上の X 座標
-		/// @param y 範囲の左上の Y 座標
+		/// @param x 範囲の始点の X 座標
+		/// @param y 範囲の始点の Y 座標
 		/// @param _size 範囲の幅と高さ（ピクセル）
 		/// @return 指定した幅と高さを描画サイズとする部分テクスチャ
 		/// @see @ref texture_region_crop "切り出しの座標系と範囲"
@@ -651,7 +657,7 @@ namespace s3d
 		TextureRegion operator ()(double x, double y, const SizeF& _size) const;
 
 		/// @brief 現在の描画サイズを基準に正方形を切り出します。
-		/// @param xy 範囲の左上の座標
+		/// @param xy 範囲の始点の座標
 		/// @param _size 正方形の一辺の長さ（ピクセル）
 		/// @return 指定した幅と高さを描画サイズとする部分テクスチャ
 		/// @see @ref texture_region_crop "切り出しの座標系と範囲"
@@ -659,7 +665,7 @@ namespace s3d
 		TextureRegion operator ()(const Vec2& xy, double _size) const;
 
 		/// @brief 現在の描画サイズを基準に矩形を切り出します。
-		/// @param xy 範囲の左上の座標
+		/// @param xy 範囲の始点の座標
 		/// @param _size 範囲の幅と高さ（ピクセル）
 		/// @return 指定した幅と高さを描画サイズとする部分テクスチャ
 		/// @see @ref texture_region_crop "切り出しの座標系と範囲"
@@ -715,7 +721,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 部分テクスチャの角を丸めます。
-		/// @param r 角の半径（ピクセル）。描画時の幅と高さがともに 0 以上の場合、絶対値を使い、現在の描画サイズの短辺の半分を上限とします。
+		/// @param r 角の半径（ピクセル）。絶対値を使い、描画サイズの短辺の長さの半分を上限とします。
 		/// @return 参照範囲と描画サイズを保ったテクスチャ付き角丸長方形
 		[[nodiscard]]
 		TexturedRoundRect rounded(double r) const;
