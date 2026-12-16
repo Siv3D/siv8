@@ -218,9 +218,9 @@ TEST_CASE("BezierDraw.public_transform_resolution_and_defaults")
 	const Bezier2 q{ { 5, 5 }, { 30, 50 }, { 60, 10 } };
 	const Bezier3 c{ { 5, 25 }, { 0, 60 }, { 55, -5 }, { 60, 40 } };
 	const std::array<BezierStudy::Curve, 2> curves{ q, c };
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolutionMode));
 		const Transformer2D local{ Mat3x2{ 2, 0.2f, 0.3f, 1, 20, 25 }, Transformer2D::Target::SetLocal };
 		const Transformer2D camera{ Mat3x2::Scale(1.2f, 2.0f), Transformer2D::Target::SetCamera };
 		const auto matrix = Graphics2D::GetLocalTransform() * Graphics2D::GetCameraTransform();
@@ -293,9 +293,9 @@ TEST_CASE("BezierDraw.gradient_transform_resolution")
 {
 	const DrawSceneScope scene;
 	const ColorF first{ 0.9, 0.3, 0.1, 0.4 }, last{ 0.1, 0.4, 0.9, 0.8 };
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolutionMode));
 		const Transformer2D local{ Mat3x2{ 2, 0.2f, 0.3f, 1, 20, 25 }, Transformer2D::Target::SetLocal };
 		const Transformer2D camera{ Mat3x2::Scale(1.2f, 2.0f), Transformer2D::Target::SetCamera };
 		const auto check = [&](const auto& curve)

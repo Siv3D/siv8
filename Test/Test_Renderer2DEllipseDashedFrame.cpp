@@ -164,7 +164,7 @@ namespace
 
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 
@@ -364,14 +364,14 @@ TEST_CASE("Renderer2D.ellipse_dashed_frame_scene_resolution")
 			const Transformer2D local{ Mat3x2::Scale(1.5f).translated(240, 140), Transformer2D::Target::SetLocal };
 			DrawFrame(Ellipse{ Vec2{ 0, 0 }, axes }, 3, { .dashCount = 32, .offset = -1.5 }, mode);
 		};
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::SceneSize));
 		const auto base = Capture(draw);
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::Display));
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto highResolution = Capture(draw);
 		CHECK(highResolution.triangles > base.triangles);
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D camera{ Mat3x2::Scale(Float2{ float(pixels.x) / logical.x, float(pixels.y) / logical.y }),

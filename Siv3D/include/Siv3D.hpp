@@ -1623,7 +1623,7 @@
 # include <Siv3D/SceneSizeMode.hpp>
 
 // 描画解像度の決め方
-# include <Siv3D/SceneResolution.hpp>
+# include <Siv3D/SceneResolutionMode.hpp>
 
 // 全画面中のシーンサイズの扱い
 # include <Siv3D/FullscreenSceneMode.hpp>

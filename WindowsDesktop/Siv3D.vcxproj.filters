@@ -673,7 +673,7 @@
     <Filter Include="src\Siv3D\SceneSizeMode">
       <UniqueIdentifier>{0610d680-908c-4524-8ac1-6ee5a2d82a22}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\SceneResolution">
+    <Filter Include="src\Siv3D\SceneResolutionMode">
       <UniqueIdentifier>{7c8796a1-d64c-4f8f-886c-4fa74a39ffb1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\FullscreenSceneMode">
@@ -3708,7 +3708,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\SceneSizeMode.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\SceneResolution.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\SceneResolutionMode.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\FullscreenSceneMode.hpp">
@@ -8783,8 +8783,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\SceneSizeMode\SivSceneSizeMode.cpp">
       <Filter>src\Siv3D\SceneSizeMode</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\SceneResolution\SivSceneResolution.cpp">
-      <Filter>src\Siv3D\SceneResolution</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\SceneResolutionMode\SivSceneResolutionMode.cpp">
+      <Filter>src\Siv3D\SceneResolutionMode</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\FullscreenSceneMode\SivFullscreenSceneMode.cpp">
       <Filter>src\Siv3D\FullscreenSceneMode</Filter>

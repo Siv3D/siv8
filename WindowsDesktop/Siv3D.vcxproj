@@ -747,7 +747,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\RegExp.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SceneConfig.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SceneSizeMode.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\SceneResolution.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\SceneResolutionMode.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FullscreenSceneMode.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Resource.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Result.hpp" />
@@ -2240,7 +2240,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Renderer2D\Vertex2DBuilder_StraightEdged.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Renderer2D\Vertex2DBuilder_Rounded.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\SceneSizeMode\SivSceneSizeMode.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\SceneResolution\SivSceneResolution.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\SceneResolutionMode\SivSceneResolutionMode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FullscreenSceneMode\SivFullscreenSceneMode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\RoundRect\SivRoundRect.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\SamplerBorderColor\SivSamplerBorderColor.cpp" />

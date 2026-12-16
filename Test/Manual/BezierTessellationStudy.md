@@ -104,7 +104,7 @@ some configurations; use a high-DPI display to inspect that difference.
 void Main()
 {
 	Window::Resize(1000, 700);
-	Scene::Configure(SceneConfig::Fixed({ 1000, 700 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 1000, 700 }, SceneResolutionMode::SceneSize));
 	Scene::SetBackground(ColorF{ 0.08 });
 	Scene::SetMSAASampleCount(MSAASampleCount::X4MSAA);
 	const Font font{ 18 };
@@ -126,7 +126,7 @@ void Main()
 		{
 			display = !display;
 			Scene::Configure(SceneConfig::Fixed({ 1000, 700 },
-				display ? SceneResolution::Display : SceneResolution::SceneSize));
+				display ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
 		}
 		const double delta = Scene::DeltaTime();
 		if (!paused) time += delta;

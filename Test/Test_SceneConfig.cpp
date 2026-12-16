@@ -39,6 +39,8 @@ namespace
 TEST_CASE("SceneConfig.factories_and_six_uses")
 {
 	static_assert(SceneConfig{} == SceneConfig::Window());
+	static_assert(SceneConfig{}.resolutionMode == SceneResolutionMode::SceneSize);
+	static_assert(SceneConfig::Window(SceneResolutionMode::Display).resolutionMode == SceneResolutionMode::Display);
 	static_assert(SceneConfig::Fixed({ 800, 600 }).sizeMode == SceneSizeMode::Fixed);
 	static_assert(SceneConfig::PixelArt({ 200, 150 }).scalingFilter == TextureFilter::Nearest);
 	static_assert(SceneConfig::WindowPixels().fullscreen == FullscreenSceneMode::FollowWindow);
@@ -46,13 +48,13 @@ TEST_CASE("SceneConfig.factories_and_six_uses")
 	struct Case { SceneConfig config; Size scene; Size render; Size fullscreenScene; Size fullscreenRender; };
 	for (const auto& c : {
 		Case{ SceneConfig::Fixed({ 800, 600 }), { 800, 600 }, { 800, 600 }, { 800, 600 }, { 800, 600 } },
-		Case{ SceneConfig::Fixed({ 800, 600 }, SceneResolution::Display), { 800, 600 }, { 1600, 1200 }, { 800, 600 }, { 1440, 1080 } },
+		Case{ SceneConfig::Fixed({ 800, 600 }, SceneResolutionMode::Display), { 800, 600 }, { 1600, 1200 }, { 800, 600 }, { 1440, 1080 } },
 		Case{ SceneConfig::Window(), { 800, 600 }, { 800, 600 }, { 800, 600 }, { 800, 600 } },
-		Case{ SceneConfig::Window(SceneResolution::Display), { 800, 600 }, { 1600, 1200 }, { 800, 600 }, { 1440, 1080 } },
+		Case{ SceneConfig::Window(SceneResolutionMode::Display), { 800, 600 }, { 1600, 1200 }, { 800, 600 }, { 1440, 1080 } },
 		Case{ SceneConfig::PixelArt({ 200, 150 }), { 200, 150 }, { 200, 150 }, { 200, 150 }, { 200, 150 } },
 		Case{ SceneConfig::WindowPixels(), { 1600, 1200 }, { 1600, 1200 }, { 1920, 1080 }, { 1920, 1080 } } })
 	{
-		CAPTURE(c.config.sizeMode, c.config.resolution, c.config.scalingFilter);
+		CAPTURE(c.config.sizeMode, c.config.resolutionMode, c.config.scalingFilter);
 		WindowState window;
 		window.virtualSize = { 800, 600 };
 		window.frameBufferSize = { 1600, 1200 };
@@ -75,7 +77,8 @@ TEST_CASE("SceneConfig.factories_and_six_uses")
 		CHECK(state.config == c.config);
 	}
 	CHECK(Format(SceneSizeMode::WindowPixels) == U"WindowPixels");
-	CHECK(Format(SceneResolution::Display) == U"Display");
+	CHECK(Format(SceneResolutionMode::SceneSize) == U"SceneSize");
+	CHECK(Format(SceneResolutionMode::Display) == U"Display");
 	CHECK(Format(FullscreenSceneMode::KeepSize) == U"KeepSize");
 }
 
@@ -85,7 +88,7 @@ TEST_CASE("SceneConfig.fullscreen_policy_changes_and_same_geometry_exit")
 	window.virtualSize = { 800, 600 };
 	window.frameBufferSize = { 1600, 1200 };
 	SceneMisc::RenderState state;
-	state.configure(SceneConfig::Window(SceneResolution::Display), window);
+	state.configure(SceneConfig::Window(SceneResolutionMode::Display), window);
 	window.fullscreen = true;
 	window.virtualSize = window.frameBufferSize = { 1920, 1080 };
 	state.updateWindow(window);
@@ -96,7 +99,7 @@ TEST_CASE("SceneConfig.fullscreen_policy_changes_and_same_geometry_exit")
 
 	// Reconfiguration must use the preserved size, not the fullscreen geometry.
 	auto config = state.config;
-	config.resolution = SceneResolution::SceneSize;
+	config.resolutionMode = SceneResolutionMode::SceneSize;
 	state.configure(config, window);
 	CHECK(state.sceneSize == Size{ 800, 600 });
 	CHECK(state.renderResolution() == state.sceneSize);
@@ -132,7 +135,7 @@ TEST_CASE("SceneConfig.dpi_minimized_and_configuration_values")
 	window.virtualSize = { 800, 600 };
 	window.frameBufferSize = { 1600, 1200 };
 	SceneMisc::RenderState state;
-	auto config = SceneConfig::Window(SceneResolution::Display);
+	auto config = SceneConfig::Window(SceneResolutionMode::Display);
 	config.fixedSceneSize = { 0, -1 }; // Unused values remain part of the configuration.
 	state.configure(config, window);
 	CHECK(state.config == config);
@@ -150,7 +153,7 @@ TEST_CASE("SceneConfig.dpi_minimized_and_configuration_values")
 	window.virtualSize = window.frameBufferSize = { 0, 0 };
 	state.updateWindow(window);
 	CHECK(state == beforeMinimize);
-	state.configure(SceneConfig::Fixed({ 640, 480 }, SceneResolution::Display), window);
+	state.configure(SceneConfig::Fixed({ 640, 480 }, SceneResolutionMode::Display), window);
 	CHECK(state.sceneSize == Size{ 640, 480 });
 	CHECK(state.renderResolution() == Size{ 640, 480 });
 	window.minimized = false;
@@ -187,7 +190,7 @@ TEST_CASE("SceneConfig.validation_boundaries")
 		CHECK(state == before);
 	}
 	window.virtualSize = window.frameBufferSize = { 32768, 24576 };
-	state.configure(SceneConfig::Fixed({ 800, 600 }, SceneResolution::Display), window);
+	state.configure(SceneConfig::Fixed({ 800, 600 }, SceneResolutionMode::Display), window);
 	CHECK(state.renderResolution() == Size{ 32768, 24576 });
 	CHECK_THROWS_AS(SceneMisc::ValidateSceneSize(state.renderResolution()), Error);
 }
@@ -203,7 +206,7 @@ TEST_CASE("SceneConfig.api_atomic_configuration_and_failure")
 	CHECK(Scene::GetConfig() == SceneConfig::PixelArt({ 320, 240 }));
 	CHECK(Scene::RenderResolution() == Size{ 320, 240 });
 
-	const auto fixed = SceneConfig::Fixed({ 640, 480 }, SceneResolution::Display);
+	const auto fixed = SceneConfig::Fixed({ 640, 480 }, SceneResolutionMode::Display);
 	Scene::Configure(fixed);
 	CHECK(Scene::GetConfig() == fixed);
 	CHECK(Scene::Size() == Size{ 640, 480 });
@@ -222,7 +225,7 @@ TEST_CASE("SceneConfig.api_atomic_configuration_and_failure")
 		auto invalid = SceneConfig::PixelArt({ 320, 240 });
 		if (i == 0) { invalid.fixedSceneSize.x = 0; }
 		if (i == 1) { invalid.sizeMode = static_cast<SceneSizeMode>(255); }
-		if (i == 2) { invalid.resolution = static_cast<SceneResolution>(255); }
+		if (i == 2) { invalid.resolutionMode = static_cast<SceneResolutionMode>(255); }
 		if (i == 3) { invalid.fullscreen = static_cast<FullscreenSceneMode>(255); }
 		if (i == 4) { invalid.scalingFilter = static_cast<TextureFilter>(255); }
 		CHECK_THROWS_AS(Scene::Configure(invalid), Error);
@@ -234,7 +237,7 @@ TEST_CASE("SceneConfig.api_atomic_configuration_and_failure")
 
 	// Editing a returned copy cannot mutate the selected policy.
 	auto changed = Scene::GetConfig();
-	changed.resolution = SceneResolution::SceneSize;
+	changed.resolutionMode = SceneResolutionMode::SceneSize;
 	CHECK(Scene::GetConfig() == fixed);
 	Scene::Configure(changed);
 	CHECK(Scene::RenderResolution() == Size{ 640, 480 });
@@ -289,10 +292,10 @@ TEST_CASE("SceneConfig.Windows.maximize_minimize_restore", "[.window-ui]")
 	Window::SetStyle(WindowStyle::Sizable);
 	REQUIRE(Window::Resize(600, 400, CenterWindow::No));
 	REQUIRE(System::Update());
-	for (const auto& config : { SceneConfig::Fixed({ 320, 240 }, SceneResolution::Display),
-		SceneConfig::Window(), SceneConfig::Window(SceneResolution::Display), SceneConfig::WindowPixels() })
+	for (const auto& config : { SceneConfig::Fixed({ 320, 240 }, SceneResolutionMode::Display),
+		SceneConfig::Window(), SceneConfig::Window(SceneResolutionMode::Display), SceneConfig::WindowPixels() })
 	{
-		CAPTURE(config.sizeMode, config.resolution);
+		CAPTURE(config.sizeMode, config.resolutionMode);
 		Scene::Configure(config);
 		const auto windowed = Window::GetState();
 		const Size initialRender = Scene::RenderResolution();
@@ -314,7 +317,7 @@ TEST_CASE("SceneConfig.Windows.maximize_minimize_restore", "[.window-ui]")
 			const auto all = (Cursor::GetLocalTransform() * Cursor::GetCameraTransform() * Cursor::GetBaseWindowTransform());
 			CHECK(Cursor::PosF().epsilonEquals(all.inverse().transformPoint(Cursor::PosRaw()), 1e-3));
 			Catch::cout() << phase << " mode=" << Format(config.sizeMode).toUTF8()
-				<< " resolution=" << Format(config.resolution).toUTF8()
+				<< " resolutionMode=" << Format(config.resolutionMode).toUTF8()
 				<< " virtual=" << window.virtualSize << " framebuffer=" << window.frameBufferSize
 				<< " scene=" << Scene::Size() << " render=" << Scene::RenderResolution() << '\n';
 		};

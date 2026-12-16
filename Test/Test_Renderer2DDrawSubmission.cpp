@@ -122,7 +122,7 @@ TEST_CASE("Renderer2D.draw_submission_cpu_benchmark", "[.benchmark]")
 	const ScopedRenderStates2D blend{ BlendState::Default2D };
 	const SceneConfig config = Scene::GetConfig();
 	const ScopeExit restoreScene{ [&] { Scene::Configure(config); } };
-	Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 	const Texture texture{ Image{ 2, 2, Palette::White } };
 	REQUIRE(texture);
 	const RectF rect{ -8, -8, 2, 2 };

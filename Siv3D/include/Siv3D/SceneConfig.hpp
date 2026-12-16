@@ -12,7 +12,7 @@
 # pragma once
 # include "PointVector.hpp"
 # include "SceneSizeMode.hpp"
-# include "SceneResolution.hpp"
+# include "SceneResolutionMode.hpp"
 # include "FullscreenSceneMode.hpp"
 # include "TextureFilter.hpp"
 
@@ -34,7 +34,7 @@ namespace s3d
 		SceneSizeMode sizeMode = SceneSizeMode::Window;
 
 		/// @brief 描画解像度の決め方
-		SceneResolution resolution = SceneResolution::SceneSize;
+		SceneResolutionMode resolutionMode = SceneResolutionMode::SceneSize;
 
 		/// @brief 自動追従する設定での全画面中のシーンサイズの扱い
 		FullscreenSceneMode fullscreen = FullscreenSceneMode::KeepSize;
@@ -50,10 +50,10 @@ namespace s3d
 
 		/// @brief シーンサイズを固定する設定を作ります。
 		/// @param size シーンサイズ
-		/// @param resolution 描画解像度の決め方
+		/// @param resolutionMode 描画解像度の決め方
 		/// @return 指定サイズに固定し、Linear で表示する設定
 		[[nodiscard]]
-		static constexpr SceneConfig Fixed(Size size, SceneResolution resolution = SceneResolution::SceneSize) noexcept;
+		static constexpr SceneConfig Fixed(Size size, SceneResolutionMode resolutionMode = SceneResolutionMode::SceneSize) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -62,10 +62,10 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ウィンドウサイズに追従する設定を作ります。
-		/// @param resolution 描画解像度の決め方
+		/// @param resolutionMode 描画解像度の決め方
 		/// @return DPI 倍率を除いたウィンドウサイズに追従し、Linear で表示する設定。全画面中はシーンサイズを維持する
 		[[nodiscard]]
-		static constexpr SceneConfig Window(SceneResolution resolution = SceneResolution::SceneSize) noexcept;
+		static constexpr SceneConfig Window(SceneResolutionMode resolutionMode = SceneResolutionMode::SceneSize) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//

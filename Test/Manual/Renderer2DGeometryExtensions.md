@@ -36,7 +36,7 @@ It writes no files and does not replace the repository test application's Main.
 void Main()
 {
     Window::Resize(960, 640);
-    Scene::Configure(SceneConfig::Fixed({ 960, 640 }, SceneResolution::SceneSize));
+    Scene::Configure(SceneConfig::Fixed({ 960, 640 }, SceneResolutionMode::SceneSize));
     Scene::SetBackground(ColorF{ 0.08, 0.10, 0.14 });
     const Font font{ 18 };
     const ColorF blue{ 0.15, 0.65, 1.0 };
@@ -52,7 +52,7 @@ void Main()
         {
             highResolution = !highResolution;
             Scene::Configure(SceneConfig::Fixed({ 960, 640 },
-                highResolution ? SceneResolution::Display : SceneResolution::SceneSize));
+                highResolution ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
         }
         if (animate) rotation += Scene::DeltaTime() * 0.4;
         const double sweep = (reverse ? -240_deg : 240_deg);

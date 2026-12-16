@@ -24,7 +24,7 @@ namespace
 
 		EllipsePieSceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 		}
 
 		~EllipsePieSceneScope()
@@ -202,17 +202,17 @@ TEST_CASE("Renderer2D.ellipse_pie_scene_resolution")
 			const Transformer2D transform{ placement };
 			DrawHalfEllipse(sweep, coloring);
 		};
-		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 		CheckHalfEllipseSamples(CaptureEllipsePie(draw), placement, sweep);
 		const auto baseTriangles = Profiler::GetFrameMetrics().triangleCount;
-		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::Display));
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > 480);
 		const Image highResolution = CaptureEllipsePie(draw);
 		const auto highTriangles = Profiler::GetFrameMetrics().triangleCount;
 		CheckHalfEllipseSamples(highResolution, placement, sweep);
 		CHECK(highTriangles > baseTriangles);
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const Image reference = CaptureEllipsePie([&]
 		{
 			const Transformer2D transform{ placement * Mat3x2::Scale(Float2{ float(pixels.x) / 480, float(pixels.y) / 280 }) };

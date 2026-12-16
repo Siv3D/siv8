@@ -80,11 +80,11 @@ namespace s3d
 			desktop.check();
 # endif
 		};
-		auto following = SceneConfig::Window(SceneResolution::Display);
+		auto following = SceneConfig::Window(SceneResolutionMode::Display);
 		following.fullscreen = FullscreenSceneMode::FollowWindow;
 		size_t step = 0;
-		for (auto config : { SceneConfig::Fixed({ 320, 240 }), SceneConfig::Fixed({ 320, 240 }, SceneResolution::Display),
-			SceneConfig::PixelArt({ 200, 150 }), SceneConfig::Window(), SceneConfig::Window(SceneResolution::Display),
+		for (auto config : { SceneConfig::Fixed({ 320, 240 }), SceneConfig::Fixed({ 320, 240 }, SceneResolutionMode::Display),
+			SceneConfig::PixelArt({ 200, 150 }), SceneConfig::Window(), SceneConfig::Window(SceneResolutionMode::Display),
 			SceneConfig::WindowPixels(), following })
 		{
 			const size_t source = ((step % 2) ? second : first), target = ((step % 2) ? first : second);
@@ -97,7 +97,7 @@ namespace s3d
 					if ((i != source) && (i != target)) { entry = i; break; }
 				}
 			}
-			CAPTURE(step, source, target, config.sizeMode, config.resolution, config.fullscreen);
+			CAPTURE(step, source, target, config.sizeMode, config.resolutionMode, config.fullscreen);
 			Catch::cout() << "transfer step=" << step << " window=" << source
 				<< " fullscreen=" << entry << " -> " << target << '\n';
 			REQUIRE(Window::CenterToScreen(source));
@@ -285,7 +285,7 @@ namespace s3d
 			check(SceneConfig{}, windowScene);
 			Test::UpdateWithPause();
 			check(SceneConfig{}, windowScene);
-			auto config = SceneConfig::Window(SceneResolution::Display);
+			auto config = SceneConfig::Window(SceneResolutionMode::Display);
 			config.scalingFilter = TextureFilter::Nearest;
 			Scene::Configure(config);
 			check(config, windowScene);

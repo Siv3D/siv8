@@ -418,7 +418,7 @@ TEST_CASE("MSDFFont.scoped_color_mul_styles")
 	REQUIRE(font);
 	const SceneConfig oldConfig = Scene::GetConfig();
 	const ScopeExit restoreScene{ [&] { Scene::Configure(oldConfig); } };
-	Scene::Configure(SceneConfig::Fixed({ 720, 440 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 720, 440 }, SceneResolutionMode::SceneSize));
 	const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
 	const ColorF textColor{ 0.75, 0.5, 0.25, 0.625 };
 	const ColorF outerColor{ 0.75, 0.5, 1.0, 0.5 };

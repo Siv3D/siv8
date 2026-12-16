@@ -19,12 +19,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr SceneConfig SceneConfig::Fixed(const Size size, const SceneResolution resolution) noexcept
+	constexpr SceneConfig SceneConfig::Fixed(const Size size, const SceneResolutionMode resolutionMode) noexcept
 	{
 		SceneConfig config;
 		config.fixedSceneSize = size;
 		config.sizeMode = SceneSizeMode::Fixed;
-		config.resolution = resolution;
+		config.resolutionMode = resolutionMode;
 		return config;
 	}
 
@@ -34,10 +34,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr SceneConfig SceneConfig::Window(const SceneResolution resolution) noexcept
+	constexpr SceneConfig SceneConfig::Window(const SceneResolutionMode resolutionMode) noexcept
 	{
 		SceneConfig config;
-		config.resolution = resolution;
+		config.resolutionMode = resolutionMode;
 		return config;
 	}
 

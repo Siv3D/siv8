@@ -82,7 +82,7 @@ namespace
 		ScopedScissorRect2D scissor{ none };
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 360, 280 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 360, 280 }, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 		~SceneScope()
@@ -322,9 +322,9 @@ TEST_CASE("CircleTrimmedArc.public_fallbacks_and_normalization")
 TEST_CASE("CircleTrimmedArc.transforms_and_render_resolution")
 {
 	const SceneScope scene;
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 360, 280 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 360, 280 }, resolutionMode));
 		const Image transformed = Capture([&]
 		{
 			const Transformer2D transform{ Mat3x2::Scale(1.5).rotated(0.4).translated(Center) };

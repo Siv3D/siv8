@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include <array>
-# include <Siv3D/SceneResolution.hpp>
+# include <Siv3D/SceneResolutionMode.hpp>
 # include <Siv3D/StringView.hpp>
 # include <Siv3D/FormatData.hpp>
 
@@ -22,7 +22,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void Formatter(FormatData& formatData, const SceneResolution value)
+	void Formatter(FormatData& formatData, const SceneResolutionMode value)
 	{
 		static constexpr std::array names{ U"SceneSize"_sv, U"Display"_sv };
 		formatData.string.append(names[FromEnum(value)]);

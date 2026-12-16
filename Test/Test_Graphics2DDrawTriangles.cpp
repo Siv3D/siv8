@@ -63,7 +63,7 @@ namespace
 		SceneScope()
 		{
 			REQUIRE(System::Update());
-			Scene::Configure(SceneConfig::Fixed({ 320, 240 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 320, 240 }, SceneResolutionMode::SceneSize));
 			Scene::SetMSAASampleCount(MSAASampleCount::NoMSAA);
 			Scene::SetBackground(Palette::Black);
 			// D3D11 clears at frame start; apply the new background before capturing.
@@ -405,9 +405,9 @@ TEST_CASE("Graphics2DDrawTriangles.msaa_and_resolution")
 	for (const auto samples : { MSAASampleCount::NoMSAA, MSAASampleCount::X4MSAA })
 	{
 		Scene::SetMSAASampleCount(samples);
-		for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+		for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 		{
-			Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolution));
+			Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolutionMode));
 			const auto reference = CaptureDraw([&] { DrawReference(p, 2); DrawReference(p, 2); });
 			for (int32 frame = 0; frame < 4; ++frame)
 			{

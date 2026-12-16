@@ -220,7 +220,7 @@ TEST_CASE("CurveAdaptive.RendererStateDoesNotAffectGeometryOrImage")
 	path.overwrite(before, 1, Color{ 50, 100, 200, 127 });
 	{
 		const SceneScope scene;
-		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, SceneResolutionMode::Display));
 		const Transformer2D local{ Mat3x2::Scale(10.0f, 0.1f) };
 		const Transformer2D camera{ Mat3x2::Rotate(0.7f), Transformer2D::Target::SetCamera };
 		const ScopedQuadWarp2D warp{ Mat3x3{ 1, 0, 0.001f, 0, 1, 0.002f, 0, 0, 1 } };
@@ -239,10 +239,10 @@ TEST_CASE("CurveAdaptive.SplineDraw.TransformsAndJoins")
 	const SceneScope scene;
 	const Array<Vec2> knots{ { 10, 30 }, { 25, 5 }, { 60, 20 }, { 45, 55 } };
 	for (const CloseRing closed : { CloseRing::No, CloseRing::Yes })
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	for (const int32 budget : { 1, 256 })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolutionMode));
 		const auto path = Spline2D::FromCatmullRom(knots, closed);
 		const Transformer2D local{ Mat3x2{ 2.0f, 0.2f, 0.3f, 1.0f, 10.0f, 20.0f }, Transformer2D::Target::SetLocal };
 		const Transformer2D camera{ Mat3x2::Scale(1.3f, 2.0f), Transformer2D::Target::SetCamera };
@@ -368,7 +368,7 @@ TEST_CASE("CurveAdaptive.Benchmark", "[.benchmark]")
 TEST_CASE("CurveAdaptive.Gallery", "[.bezier-study]")
 {
 	const SceneScope scene;
-	Scene::Configure(SceneConfig::Fixed({ 1000, 700 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 1000, 700 }, SceneResolutionMode::SceneSize));
 	const Font font{ 16 };
 	const Bezier2 quadratic{ { 10, 125 }, { 60, -40 }, { 150, 115 } };
 	const Bezier3 cubic{ { 10, 125 }, { 160, -50 }, { -30, 0 }, { 150, 130 } };

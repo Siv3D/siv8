@@ -66,7 +66,7 @@ void Main()
 			if (KeyR.down()) { large = not large; }
 			if (KeyH.down()) { display = not display; }
 			Scene::Configure(SceneConfig::Fixed(large ? Size{ 800, 600 } : Size{ 640, 480 },
-				display ? SceneResolution::Display : SceneResolution::SceneSize));
+				display ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
 		}
 		if (KeyM.down())
 		{

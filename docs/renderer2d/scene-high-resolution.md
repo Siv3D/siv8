@@ -9,14 +9,15 @@ scene coordinates from render-target resolution and window size.
 | Use | Configuration | Scene size `L` | Render resolution `R` |
 | --- | --- | --- | --- |
 | Fixed scene | `SceneConfig::Fixed({800, 600})` | `800 x 600` | `800 x 600` |
-| Fixed at display resolution | `SceneConfig::Fixed({800, 600}, SceneResolution::Display)` | `800 x 600` | Fitted display area (`>= L`) |
+| Fixed at display resolution | `SceneConfig::Fixed({800, 600}, SceneResolutionMode::Display)` | `800 x 600` | Fitted display area (`>= L`) |
 | Follow window (default) | `SceneConfig::Window()` | Window virtual size (excl. DPI) | `L` |
-| Follow window at display resolution | `SceneConfig::Window(SceneResolution::Display)` | Window virtual size (excl. DPI) | Fitted display area (`>= L`) |
+| Follow window at display resolution | `SceneConfig::Window(SceneResolutionMode::Display)` | Window virtual size (excl. DPI) | Fitted display area (`>= L`) |
 | Pixel art | `SceneConfig::PixelArt({200, 150})` | `200 x 150` | `200 x 150` (`Nearest`, non-integer scale allowed) |
 | Window pixels | `SceneConfig::WindowPixels()` | Client framebuffer pixels | `L` (follows fullscreen framebuffer too) |
 
-- `Scene::GetConfig()` returns policy (not live dimensions). Applying a factory
-  replaces all presentation fields (including `scalingFilter`).
+- `Scene::GetConfig().resolutionMode` returns the selected [resolution mode](../../Siv3D/include/Siv3D/SceneResolutionMode.hpp).
+  `Scene::RenderResolution()` returns the current render size in pixels.
+  Applying a factory replaces all presentation fields (including `scalingFilter`).
 - In fullscreen, `FullscreenSceneMode::KeepSize` (default for `Window()`)
   freezes `L` at transition time, whereas `FollowWindow` tracks fullscreen
   geometry immediately.
@@ -50,7 +51,7 @@ that changes on the **same** frame as foreground draws, draw an opaque
 
 - **Scaling & rounding**: For framebuffer `F` and scene `L`, presentation scale
   is `s = min(F.x / L.x, F.y / L.y)` (minimized/zero windows retain last usable
-  geometry). `SceneResolution::Display` rounds `R` to `L * max(1, s)` (never
+  geometry). `SceneResolutionMode::Display` rounds `R` to `L * max(1, s)` (never
   `< L`). Presentation letterboxing and cursor mapping use exact `L` and `F`
   while rendering scales by `R / L`, preventing rounding drift.
 - **Transform chain**:

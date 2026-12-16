@@ -289,10 +289,10 @@ TEST_CASE("RectRoundedDrawing.public_rect_transform_and_transparency")
 	const Rect rect{ 15, 20, 100, 80 };
 	const RectF rectF{ rect };
 	const ColorF color{ 1, 1, 1, 0.5 };
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	for (const Mat3x2 matrix : { Mat3x2::Translate(60, 50), Mat3x2{ 1.6f, 0.1f, 0.25f, 1.2f, 15, 20 } })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolutionMode));
 		const Transformer2D local{ matrix, Transformer2D::Target::SetLocal };
 		const Transformer2D camera{ Mat3x2::Scale(1.1f, 0.9f), Transformer2D::Target::SetCamera };
 		for (const bool frame : { false, true })

@@ -27,7 +27,7 @@ namespace
 		ScopedScissorRect2D scissor{ none };
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 		~SceneScope() { Scene::Configure(config); Scene::SetBackground(background); }
@@ -161,13 +161,13 @@ TEST_CASE("Renderer2D.ellipse_rotated_vertices")
 TEST_CASE("Renderer2D.ellipse_rotated_public_and_resolution")
 {
 	const SceneScope scene;
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, resolutionMode));
 		const Transformer2D camera{ Mat3x2::Scale(1.5f, 0.75f), Transformer2D::Target::SetCamera };
 		for (int32 paint = 0; paint < 11; ++paint)
 		{
-			CAPTURE(static_cast<int32>(resolution), paint);
+			CAPTURE(static_cast<int32>(resolutionMode), paint);
 			const Ellipse e{ 140, 150, -60, 20 };
 			const auto zero = Capture([&] { DrawRotated(e, 0, paint); });
 			const auto original = Capture([&] { DrawOriginal(e, paint); });
@@ -459,10 +459,10 @@ TEST_CASE("Renderer2D.ellipse_arc_transform_resolution")
 			Ellipse{ 0, 0, 60, 20 }.drawArc(LineCap::Round, LineCap::Square, 0.3, sweep, 3, 5, Arg::start = First, Arg::end = Last);
 			Circle{ 0, 0, 40 }.drawArc(LineCap::Square, LineCap::Round, 0.3, sweep, 3, 5, First);
 		};
-		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::Display));
 		const auto high = Capture(draw);
 		const Size pixels = Scene::RenderResolution();
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D camera{ Mat3x2::Scale(Float2{ float(pixels.x) / 480, float(pixels.y) / 280 }), Transformer2D::Target::SetCamera };

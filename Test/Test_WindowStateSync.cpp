@@ -173,7 +173,7 @@ namespace s3d
 		CHECK(reference.sizeMove);
 		CheckNativeGeometry();
 		const auto committed = reference;
-		Scene::Configure(SceneConfig::Window(SceneResolution::Display));
+		Scene::Configure(SceneConfig::Window(SceneResolutionMode::Display));
 		const Size previousScene = Scene::Size();
 		NativeCommand([&]
 		{

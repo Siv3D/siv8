@@ -48,7 +48,7 @@ The numerical and storage checks are in [Test_Spline2D.cpp](../Test_Spline2D.cpp
 void Main()
 {
     Window::Resize(1000, 700);
-    Scene::Configure(SceneConfig::Fixed({ 1000, 700 }, SceneResolution::SceneSize));
+    Scene::Configure(SceneConfig::Fixed({ 1000, 700 }, SceneResolutionMode::SceneSize));
     Scene::SetBackground(ColorF{ 0.10, 0.12, 0.16 });
     const Font font{ 18 };
     Array<Vec2> knots{
@@ -83,7 +83,7 @@ void Main()
         {
             display = not display;
             Scene::Configure(SceneConfig::Fixed({ 1000, 700 },
-                display ? SceneResolution::Display : SceneResolution::SceneSize));
+                display ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
         }
         zoom = Clamp(zoom + (int(KeyUp.pressed()) - int(KeyDown.pressed())) * Scene::DeltaTime(), 0.5, 2.0);
         {

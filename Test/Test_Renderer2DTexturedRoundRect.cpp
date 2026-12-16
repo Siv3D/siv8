@@ -27,7 +27,7 @@ namespace
 
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 		~SceneScope()
@@ -300,14 +300,14 @@ TEST_CASE("Renderer2D.textured_round_rect_gradient_scene_resolution")
 			if (vertical) rect(white).draw(Arg::top = Tint0, Arg::bottom = Tint1);
 			else rect(white).draw(Arg::left = Tint0, Arg::right = Tint1);
 		};
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::SceneSize));
 		const auto base = Capture(draw);
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::Display));
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto high = Capture(draw);
 		CHECK(high.triangles > base.triangles);
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D camera{ Mat3x2::Scale(Float2{ float(pixels.x) / logical.x, float(pixels.y) / logical.y }),

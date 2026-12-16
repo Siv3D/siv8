@@ -33,7 +33,7 @@ namespace s3d
 					config.sizeMode = mode;
 					config.fullscreen = FullscreenSceneMode::FollowWindow;
 					config.fixedSceneSize = Size{ 400, 300 };
-					config.resolution = (enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+					config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 					config.scalingFilter = TextureFilter::Nearest;
 					Scene::Configure(config);
 				}
@@ -87,7 +87,7 @@ namespace s3d
 				auto config = Scene::GetConfig();
 				config.sizeMode = SceneSizeMode::Window;
 				config.fullscreen = FullscreenSceneMode::FollowWindow;
-				config.resolution = SceneResolution::SceneSize;
+				config.resolutionMode = SceneResolutionMode::SceneSize;
 				config.scalingFilter = TextureFilter::Linear;
 				Scene::Configure(config);
 			}
@@ -99,7 +99,7 @@ namespace s3d
 				config.sizeMode = SceneSizeMode::Fixed;
 				config.fullscreen = FullscreenSceneMode::FollowWindow;
 				config.fixedSceneSize = Size{ 320, 240 };
-				config.resolution = SceneResolution::Display;
+				config.resolutionMode = SceneResolutionMode::Display;
 				config.scalingFilter = TextureFilter::Nearest;
 				Scene::Configure(config);
 			}
@@ -182,7 +182,7 @@ namespace s3d
 							auto config = Scene::GetConfig();
 							config.sizeMode = (mode == SceneSizeMode::Window) ? SceneSizeMode::WindowPixels : SceneSizeMode::Window;
 							config.fullscreen = FullscreenSceneMode::FollowWindow;
-							config.resolution = (not enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+							config.resolutionMode = (not enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 							config.scalingFilter = TextureFilter::Linear;
 							Scene::Configure(config);
 						}
@@ -195,7 +195,7 @@ namespace s3d
 							config.sizeMode = mode;
 							config.fullscreen = FullscreenSceneMode::FollowWindow;
 							config.fixedSceneSize = Size{ 400, 300 };
-							config.resolution = (enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+							config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 							config.scalingFilter = TextureFilter::Nearest;
 							Scene::Configure(config);
 						}
@@ -295,7 +295,7 @@ namespace s3d
 				Size heldSize = Scene::Size();
 				if (api != 0)
 				{
-					config.resolution = SceneResolution::Display;
+					config.resolutionMode = SceneResolutionMode::Display;
 					config.scalingFilter = TextureFilter::Nearest;
 					Scene::Configure(config);
 					CheckSelectedConfig(config, heldSize);
@@ -368,7 +368,7 @@ namespace s3d
 			auto config = Scene::GetConfig();
 			config.sizeMode = SceneSizeMode::Window;
 			config.fullscreen = FullscreenSceneMode::FollowWindow;
-			config.resolution = SceneResolution::Display;
+			config.resolutionMode = SceneResolutionMode::Display;
 			config.scalingFilter = TextureFilter::Linear;
 			Scene::Configure(config);
 		}
@@ -408,7 +408,7 @@ namespace s3d
 			auto config = Scene::GetConfig();
 			config.sizeMode = SceneSizeMode::WindowPixels;
 			config.fullscreen = FullscreenSceneMode::FollowWindow;
-			config.resolution = SceneResolution::SceneSize;
+			config.resolutionMode = SceneResolutionMode::SceneSize;
 			config.scalingFilter = TextureFilter::Linear;
 			Scene::Configure(config);
 		}

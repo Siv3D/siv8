@@ -29,7 +29,7 @@ namespace
 
 		FrameSceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 240, 200 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 240, 200 }, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 
@@ -162,15 +162,15 @@ TEST_CASE("Renderer2D.superellipse_scene_resolution")
 	{
 		CAPTURE(mode);
 		const auto draw = [&] { DrawShape(SuperEllipse{ 120, 100, 24, 16, 4 }, 4, mode); };
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::SceneSize));
 		const auto base = Capture(draw);
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::Display));
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto highResolution = Capture(draw);
 		CHECK(highResolution.triangles > base.triangles);
 		CHECK(Graphics2D::GetRMSScaling() == 1.0f);
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D transform{ Mat3x2::Scale(Float2{ float(pixels.x) / logical.x, float(pixels.y) / logical.y }) };
@@ -337,7 +337,7 @@ TEST_CASE("Renderer2D.superellipse_generated_geometry_stays_fixed")
 			CHECK(outer[0].distanceFrom(Vec2{ 120, 40 }) < 1e-8);
 			CHECK(outer[outer.size() / 8].distanceFrom(Vec2{ 120 + 80 * diagonal, 100 - 60 * diagonal }) < 1e-4);
 		}
-		Scene::Configure(SceneConfig::Fixed({ 240, 200 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 240, 200 }, SceneResolutionMode::Display));
 		const Transformer2D local{ Mat3x2::Scale(3000, 2000).rotated(0.3f), Transformer2D::Target::SetLocal };
 		const Transformer2D camera{ Mat3x2::Scale(0.5f), Transformer2D::Target::SetCamera };
 		for (const int32 mode : { 0, 1, 2, 3, 4, 5, 6 }) DrawShape(shape, 4, mode);
@@ -450,9 +450,9 @@ TEST_CASE("Renderer2D.superellipse_budget_is_distributed")
 TEST_CASE("Renderer2D.superellipse_budget_rendering")
 {
 	const FrameSceneScope scene;
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 240, 200 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 240, 200 }, resolutionMode));
 		for (const int32 mode : { 0, 1, 2, 3, 4, 5, 6 })
 		for (const double scale : { 512.0, 1024.0 })
 		{

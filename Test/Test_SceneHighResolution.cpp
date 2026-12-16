@@ -63,7 +63,7 @@ TEST_CASE("SceneHighResolution.size_and_presentation")
 		state.windowFrameBufferSize = c.framebuffer;
 		const auto [scale, rect] = state.composition();
 		CHECK(state.renderResolution() == c.logical);
-		state.config.resolution = SceneResolution::Display;
+		state.config.resolutionMode = SceneResolutionMode::Display;
 		CHECK(state.renderResolution() == c.render);
 		CHECK(state.composition() == std::pair{ scale, rect });
 		CHECK(rect.center().epsilonEquals(c.framebuffer * 0.5, 1e-9));
@@ -80,7 +80,7 @@ TEST_CASE("SceneHighResolution.window_modes_and_transitions")
 		{
 			SceneMisc::RenderState state;
 			state.config.sizeMode = mode;
-			state.config.resolution = (enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+			state.config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 			WindowState window;
 			window.virtualSize = { 1000, 750 };
 			window.frameBufferSize = { 1500, 1125 };
@@ -119,17 +119,17 @@ TEST_CASE("SceneHighResolution.validation_and_api_round_trip")
 {
 	const RestoreScene restore;
 	REQUIRE(System::Update());
-	Scene::Configure(SceneConfig::Fixed(Size{ 200, 100 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed(Size{ 200, 100 }, SceneResolutionMode::SceneSize));
 	CHECK(Scene::RenderResolution() == Scene::Size());
 	const Vec2 cursor = Cursor::PosF();
 	const Vec2 previous = Cursor::PreviousPosF();
 	const auto base = Cursor::GetBaseWindowTransform();
 	{
 		auto config = Scene::GetConfig();
-		config.resolution = SceneResolution::Display;
+		config.resolutionMode = SceneResolutionMode::Display;
 		Scene::Configure(config);
 	}
-	CHECK((Scene::GetConfig().resolution == SceneResolution::Display));
+	CHECK((Scene::GetConfig().resolutionMode == SceneResolutionMode::Display));
 	CHECK(Scene::Size() == Size{ 200, 100 });
 	CHECK(Scene::Width() == 200);
 	CHECK(Scene::Height() == 100);
@@ -148,16 +148,16 @@ TEST_CASE("SceneHighResolution.validation_and_api_round_trip")
 		CHECK_THROWS_AS(Scene::Configure(SceneConfig::Fixed(invalid)), Error);
 		CHECK(Scene::Size() == Size{ 200, 100 });
 		CHECK(Scene::RenderResolution() == render);
-		CHECK((Scene::GetConfig().resolution == SceneResolution::Display));
+		CHECK((Scene::GetConfig().resolutionMode == SceneResolutionMode::Display));
 	}
 	CHECK_NOTHROW(SceneMisc::ValidateSceneSize({ 1, 1 }));
 	CHECK_NOTHROW(SceneMisc::ValidateSceneSize({ 16384, 16384 }));
 	{
 		auto config = Scene::GetConfig();
-		config.resolution = SceneResolution::SceneSize;
+		config.resolutionMode = SceneResolutionMode::SceneSize;
 		Scene::Configure(config);
 	}
-	CHECK_FALSE((Scene::GetConfig().resolution == SceneResolution::Display));
+	CHECK_FALSE((Scene::GetConfig().resolutionMode == SceneResolutionMode::Display));
 	CHECK(Scene::Size() == Size{ 200, 100 });
 	CHECK(Scene::RenderResolution() == Scene::Size());
 }
@@ -170,7 +170,7 @@ TEST_CASE("SceneHighResolution.draw_camera_flush_and_state_restore")
 	const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
 	Scene::SetBackground(Palette::Black);
 	REQUIRE(System::Update());
-	Scene::Configure(SceneConfig::Fixed(Size{ 200, 100 }, SceneResolution::Display));
+	Scene::Configure(SceneConfig::Fixed(Size{ 200, 100 }, SceneResolutionMode::Display));
 	const Size renderSize = Scene::RenderResolution();
 	REQUIRE(renderSize.x > Scene::Width());
 	const Camera2D sceneCamera;
@@ -203,7 +203,7 @@ TEST_CASE("SceneHighResolution.draw_camera_flush_and_state_restore")
 	Graphics2D::Flush();
 	{
 		auto config = Scene::GetConfig();
-		config.resolution = SceneResolution::Display;
+		config.resolutionMode = SceneResolutionMode::Display;
 		config.fixedSceneSize = Size{ 200, 100 };
 		Scene::Configure(config);
 	}
@@ -228,7 +228,7 @@ TEST_CASE("SceneHighResolution.resize_keeps_pending_draws")
 		INFO(enabled);
 		{
 			auto config = Scene::GetConfig();
-			config.resolution = (enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+			config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 			config.fixedSceneSize = Size{ 200, 100 };
 			Scene::Configure(config);
 		}
@@ -272,13 +272,13 @@ TEST_CASE("SceneHighResolution.toggle_keeps_pending_draws")
 		INFO(enabled);
 		{
 			auto config = Scene::GetConfig();
-			config.resolution = (enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+			config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 			Scene::Configure(config);
 		}
 		Scene::Rect().draw(Palette::Red);
 		{
 			auto config = Scene::GetConfig();
-			config.resolution = (not enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+			config.resolutionMode = (not enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 			Scene::Configure(config);
 		}
 		Rect{ 80, 30, 40, 40 }.draw(Palette::Blue);
@@ -307,7 +307,7 @@ TEST_CASE("SceneHighResolution.resize_discards_only_executed_drawing")
 		INFO(enabled);
 		{
 			auto config = Scene::GetConfig();
-			config.resolution = (enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+			config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 			config.fixedSceneSize = Size{ 200, 100 };
 			Scene::Configure(config);
 		}
@@ -339,7 +339,7 @@ TEST_CASE("SceneHighResolution.pending_batches_and_clipping_after_shrink")
 	const ScopedScissorRect2D scissor{ none };
 	Scene::SetBackground(Palette::Black);
 	REQUIRE(System::Update());
-	Scene::Configure(SceneConfig::Fixed(Size{ 400, 300 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed(Size{ 400, 300 }, SceneResolutionMode::SceneSize));
 	{
 		// The command stream, not the scene buffer, keeps this texture alive.
 		const Texture texture{ Image{ 4, 4, Palette::Green } };
@@ -397,7 +397,7 @@ TEST_CASE("SceneHighResolution.pixel_viewport_and_scissor")
 	const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
 	Scene::SetBackground(Palette::Black);
 	REQUIRE(System::Update());
-	Scene::Configure(SceneConfig::Fixed(Size{ 200, 100 }, SceneResolution::Display));
+	Scene::Configure(SceneConfig::Fixed(Size{ 200, 100 }, SceneResolutionMode::Display));
 	const Size pixels = Scene::RenderResolution();
 	const Rect viewport{ pixels.x / 4, pixels.y / 4, pixels.x / 2, pixels.y / 2 };
 	{
@@ -440,7 +440,7 @@ TEST_CASE("SceneHighResolution.standard_drawing_matches_explicit_scale")
 	{
 		auto config = Scene::GetConfig();
 		config.fixedSceneSize = logical;
-		config.resolution = SceneResolution::Display;
+		config.resolutionMode = SceneResolutionMode::Display;
 		Scene::Configure(config);
 	}
 	const Size pixels = Scene::RenderResolution();
@@ -462,7 +462,7 @@ TEST_CASE("SceneHighResolution.standard_drawing_matches_explicit_scale")
 	CHECK(Graphics2D::GetRMSScaling() == 1.0f);
 	{
 		auto config = Scene::GetConfig();
-		config.resolution = SceneResolution::SceneSize;
+		config.resolutionMode = SceneResolutionMode::SceneSize;
 		config.fixedSceneSize = pixels;
 		Scene::Configure(config);
 	}
@@ -488,7 +488,7 @@ TEST_CASE("SceneHighResolution.standard_drawing_matches_explicit_scale")
 	{
 		auto config = Scene::GetConfig();
 		config.fixedSceneSize = logical;
-		config.resolution = SceneResolution::Display;
+		config.resolutionMode = SceneResolutionMode::Display;
 		Scene::Configure(config);
 	}
 	{
@@ -498,7 +498,7 @@ TEST_CASE("SceneHighResolution.standard_drawing_matches_explicit_scale")
 	const Image highWarp = CaptureScene();
 	{
 		auto config = Scene::GetConfig();
-		config.resolution = SceneResolution::SceneSize;
+		config.resolutionMode = SceneResolutionMode::SceneSize;
 		config.fixedSceneSize = pixels;
 		Scene::Configure(config);
 	}
@@ -523,7 +523,7 @@ TEST_CASE("SceneHighResolution.window_resize_immediate_and_next_frame")
 				auto config = Scene::GetConfig();
 				config.sizeMode = mode;
 				config.fixedSceneSize = Size{ 400, 300 };
-				config.resolution = (enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+				config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 				Scene::Configure(config);
 			}
 			for (const bool actual : { false, true })
@@ -543,7 +543,7 @@ TEST_CASE("SceneHighResolution.window_resize_immediate_and_next_frame")
 					SceneMisc::RenderState reference;
 					reference.sceneSize = expected;
 					reference.windowFrameBufferSize = window.frameBufferSize;
-					reference.config.resolution = (enabled ? SceneResolution::Display : SceneResolution::SceneSize);
+					reference.config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 					CHECK(Scene::RenderResolution() == reference.renderResolution());
 					CHECK(Scene::ClientToScene(window.frameBufferSize * 0.5).epsilonEquals(expected * 0.5, 1e-6));
 					const auto [scale, area] = reference.composition();

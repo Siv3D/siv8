@@ -132,9 +132,9 @@ void Main()
     Window::Resize(800, 600);
     const std::array configurations{
         SceneConfig::Fixed({ 800, 600 }),
-        SceneConfig::Fixed({ 800, 600 }, SceneResolution::Display),
+        SceneConfig::Fixed({ 800, 600 }, SceneResolutionMode::Display),
         SceneConfig::Window(),
-        SceneConfig::Window(SceneResolution::Display),
+        SceneConfig::Window(SceneResolutionMode::Display),
         SceneConfig::PixelArt({ 200, 150 }),
         SceneConfig::WindowPixels(),
     };
@@ -183,8 +183,8 @@ void Main()
         }
         if (KeyH.down())
         {
-            config.resolution = (config.resolution == SceneResolution::Display)
-                ? SceneResolution::SceneSize : SceneResolution::Display;
+            config.resolutionMode = (config.resolutionMode == SceneResolutionMode::Display)
+                ? SceneResolutionMode::SceneSize : SceneResolutionMode::Display;
         }
         if (KeyU.down())
         {
@@ -266,7 +266,7 @@ void Main()
         ClearPrint();
         if (showStatus)
         {
-            Print << U"H: resolution = " << Scene::GetConfig().resolution;
+            Print << U"H: resolutionMode = " << Scene::GetConfig().resolutionMode;
             Print << U"1..6: preset, size mode = " << Scene::GetConfig().sizeMode;
             Print << U"U: fullscreen sizing = " << Scene::GetConfig().fullscreen;
             Print << U"T: fullscreen controls = " << Window::IsToggleFullscreenEnabled()

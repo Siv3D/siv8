@@ -40,7 +40,7 @@ namespace s3d::Test::Fullscreen
 			<< " virtual=" << window.virtualSize << " framebuffer=" << window.frameBufferSize
 			<< " scene=" << Scene::Size() << " render=" << Scene::RenderResolution()
 			<< " mode=" << Format(Scene::GetConfig().sizeMode).toUTF8()
-			<< " highResolution=" << (Scene::GetConfig().resolution == SceneResolution::Display)
+			<< " highResolution=" << (Scene::GetConfig().resolutionMode == SceneResolutionMode::Display)
 			<< " fullscreenSizing=" << Format(Scene::GetConfig().fullscreen).toUTF8()
 			<< " filter=" << Format(Scene::GetConfig().scalingFilter).toUTF8() << '\n';
 	}

@@ -680,7 +680,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 			Scene::SetMSAASampleCount(sceneSamples);
 			Scene::Configure(config);
 		} };
-		Scene::Configure(SceneConfig::Fixed({ 40, 20 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 40, 20 }, SceneResolutionMode::Display));
 		Scene::SetBackground(Palette::Black);
 		for (const auto sceneCount : { MSAASampleCount::NoMSAA, MSAASampleCount::X4MSAA })
 		{

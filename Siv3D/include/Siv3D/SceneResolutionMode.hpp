@@ -18,12 +18,13 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	SceneResolution
+	//	SceneResolutionMode
 	//
 	////////////////////////////////////////////////////////////////
 
 	/// @brief シーンの描画解像度の決め方
-	enum class SceneResolution : uint8
+	/// @remark 設定中のモードは `Scene::GetConfig().resolutionMode`、実際の描画解像度は `Scene::RenderResolution()` で取得できます。
+	enum class SceneResolutionMode : uint8
 	{
 		/// @brief シーンサイズと同じピクセル数で描く
 		SceneSize,
@@ -43,5 +44,5 @@ namespace s3d
 	/// @brief 描画解像度の方針を文字列に変換します。
 	/// @param formatData 出力先
 	/// @param value 変換する値
-	void Formatter(FormatData& formatData, SceneResolution value);
+	void Formatter(FormatData& formatData, SceneResolutionMode value);
 }

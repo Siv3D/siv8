@@ -27,7 +27,7 @@ namespace
 
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed(SceneSize, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed(SceneSize, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 
@@ -220,11 +220,11 @@ TEST_CASE("TextureCover.transforms_resolution_and_draw_state")
 	const ScopedRenderStates2D sampler{ SamplerState::ClampLinear };
 	const ScopedColorMul2D colorMul{ ColorF{ 0.5, 0.75, 1.0, 0.8 } };
 	const ScopedColorAdd2D colorAdd{ ColorF{ 0.1, 0.0, 0.2, 0.0 } };
-	for (const SceneResolution resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const SceneResolutionMode resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	for (const Mat3x2 local : { Mat3x2::Identity(), Mat3x2::Scale(1.5, 0.75).rotated(30_deg), Mat3x2::Scale(-2, 1.25) })
 	{
-		CAPTURE(resolution, local);
-		Scene::Configure(SceneConfig::Fixed(SceneSize, resolution));
+		CAPTURE(resolutionMode, local);
+		Scene::Configure(SceneConfig::Fixed(SceneSize, resolutionMode));
 		const Transformer2D l{ local, Transformer2D::Target::SetLocal };
 		const Transformer2D c{ Mat3x2::Scale(1.25).translated(160, 120), Transformer2D::Target::SetCamera };
 		const ScopedViewport2D viewport{ Rect{ 0, 0, Scene::RenderResolution() } };
