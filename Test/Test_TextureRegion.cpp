@@ -7,7 +7,7 @@
 
 # include "Siv3DTest.hpp"
 
-TEST_CASE("TextureRegion.fit_and_crop_at_zero_scale")
+TEST_CASE("TextureRegion.fit_and_crop_at_zero_and_negative_scales")
 {
 	const Texture texture{ Image{ 64, 64, Palette::White } };
 	REQUIRE(texture);
@@ -32,9 +32,16 @@ TEST_CASE("TextureRegion.fit_and_crop_at_zero_scale")
 	}
 
 	check(source.fitted(32), { 32, 16 }, source.uvRect);
+	check(source.scaled(1, -1).fitted(32), { 32, -16 }, source.uvRect);
+	check(source.scaled(-1, 1).fitted(64, 8), { -16, 8 }, source.uvRect);
+	const auto negative = source.scaled(-1);
+	check(negative.fitted(80), { -80, -40 }, source.uvRect);
+	check(negative.fitted(80, AllowUpscaling::No), { -64, -32 }, source.uvRect);
+	check(negative.fitted(SizeF{ 32, 80 }, AllowUpscaling::No), { -32, -16 }, source.uvRect);
+
 	const FloatRect center{ 0.625f, 0.3125f, 0.375f, 0.1875f };
 	check(source(16, 8, 32, 16), { 32, 16 }, center);
-	check(source.scaled(-1)(-16, -8, -32, -16), { -32, -16 }, center);
+	check(negative(-16, -8, -32, -16), { -32, -16 }, center);
 }
 
 TEST_CASE("TextureRegion.rounded_uses_drawing_size_and_preserves_uv")

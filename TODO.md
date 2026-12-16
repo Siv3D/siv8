@@ -58,8 +58,8 @@
 ## `Siv3D/include/Siv3D/Texture.hpp` / `TextureRegion.hpp`
 
 - **1 引数の `resized()`**。200×100 の `texture.resized(80)` は 80×40、`TextureRegion{ texture }.resized(80)` は 80×80 になる。長辺指定と正方形指定のどちらに揃えるか、既存の呼び出しと `fitted()` の用途を確認して決める。
-- **部分テクスチャの変形順序と境界**。`stretched()` は反転後に正の値を渡すと参照範囲が縮み、拡縮後も元画像の画素単位で UV が動く。どの座標系で各辺を動かすか、幅・高さが負のときの `fitted()` と再切り出しの扱いも含めて決める。
-- **設定と実際の画素形式**。`Grid<Color>` に `TextureDesc::MipmapSRGB` を指定するなど、固定の画素形式と異なる設定を明示した場合に `isSRGB()` と `format().isSRGB()` が食い違う。`getDesc()` が返す設定を決め、Metal と D3D11 で検証する。
+- **部分テクスチャの変形順序と境界**。`stretched()` は反転後に正の値を渡すと参照範囲が縮み、拡縮後も元画像の画素単位で UV が動く。どの座標系で各辺を動かすか、描画サイズが負のときの再切り出しの扱いも含めて決める。
+- **D3D11 での sRGB 設定の確認**。[`Texture.srgb_factory_descriptors`](Test/Test_TextureMipmap.cpp) を D3D11 で実行し、固定の画素形式と異なる sRGB 設定を明示した場合の `Texture` と `DynamicTexture` の挙動を確認する。
 - **空のテクスチャ**。`mipSize(0)` は `{ 0, 0 }` を返す一方、`size()` や `mipLevels()` は代替画像の情報を返す。読み込み失敗時の描画とサイズ照会でどこまで代替画像を使うか決める。
 
 ## `Siv3D/include/Siv3D/TextureFormat.hpp`
@@ -188,12 +188,6 @@
 - Truchet の配置分岐は D3D11 の `[branch]` を先に測り、Metal に同じ変更が必要とは仮定しない。
 - Triangle の skew 共通化と Weave の微分共有は画質差を評価してから判断する。Pattern UV の VS 移動、背景色・MSDF 寸法の CPU 前計算、Metal の half / アドレス空間変更は、残る負荷と互換性・状態管理の費用を根拠に再評価する。
 - Windows の起動時の全シェーダ再コンパイルと保存は開発中は維持する。安定後にコンパイル済みシェーダへ移行する際、配布バイナリの生成・更新漏れを防ぐ手順を同時に整える。Metal の初回 PSO 費用は別途計測し、頻出組み合わせの事前生成、必要なら Binary Archive を検討する。
-
-## `Siv3D/include/Siv3D/BigFloat.hpp`
-
-### 数値文字列の受理範囲
-
-- 仮数部に数字がない `"."`、`"+."`、`"e1"` が 0 として受理される。コンストラクタと文字列代入でこれらを拒否するか決める。`".5"`、`"1."`、`"1e1"` などの正常な表記と区別する。
 
 ## `Siv3D/include/Siv3D/Quaternion.hpp`
 

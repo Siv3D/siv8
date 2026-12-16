@@ -589,8 +589,9 @@ namespace s3d
 		/// @param allowUpscaling 拡大を許可するか。`AllowUpscaling::No` で拡大を防げます。
 		/// @return 指定した条件で枠内に収まる最大の部分テクスチャ
 		/// @anchor texture_region_fit
-		/// @remark 現在の描画サイズの幅または高さが 0 の場合は、テクスチャと UV 座標を保ち、描画サイズを `{ 0, 0 }` にします。
-		/// 幅と高さには負の値を使わず、反転には `mirrored()` や `flipped()` を使ってください。
+		/// @remark 枠の幅と高さには 0 以上の値を指定します。テクスチャと UV 座標は変わりません。
+		/// 現在の幅と高さの絶対値から縦横比を求め、それぞれの符号を保ちます。
+		/// 現在の幅または高さが 0 の場合は、描画サイズを `{ 0, 0 }` にします。
 		/// @see @ref texture_draw_cover "枠全体を覆うように描画する場合"
 		[[nodiscard]]
 		TextureRegion fitted(double width, double height, AllowUpscaling allowUpscaling = AllowUpscaling::Yes) const;

@@ -66,10 +66,11 @@ TEST_CASE("Texture.srgb_factory_descriptors")
 {
 	const Size size{ 4, 4 };
 	const Grid<Color> image{ size, Palette::Red };
-	const auto check = [](const Texture& texture, const TextureDesc expected)
+	const auto check = [](const Texture& texture, const TextureDesc expected, const TextureFormat format = TextureFormat::R8G8B8A8_Unorm_SRGB)
 	{
 		REQUIRE(texture);
-		CHECK(texture.format() == TextureFormat::R8G8B8A8_Unorm_SRGB);
+		CHECK(texture.format() == format);
+		CHECK(texture.format().isSRGB() == (format == TextureFormat::R8G8B8A8_Unorm_SRGB));
 		const TextureDesc desc = texture.getDesc();
 		CHECK(desc.sRGB == expected.sRGB);
 		CHECK(texture.isSRGB() == expected.sRGB);
@@ -91,6 +92,12 @@ TEST_CASE("Texture.srgb_factory_descriptors")
 		check(Texture::CreateR8G8B8A8_Unorm_SRGB(image, TextureDesc::NoMipmap), TextureDesc::NoMipmap);
 		check(DynamicTexture::CreateR8G8B8A8_Unorm_SRGB(size, Palette::Red, TextureDesc::Mipmap), TextureDesc::Mipmap);
 		check(DynamicTexture::CreateR8G8B8A8_Unorm_SRGB(image, TextureDesc::Mipmap), TextureDesc::Mipmap);
+	}
+
+	SECTION("Grid<Color> preserves the sRGB setting with the fixed non-sRGB format")
+	{
+		check(Texture{ image, TextureDesc::MipmapSRGB }, TextureDesc::MipmapSRGB, TextureFormat::R8G8B8A8_Unorm);
+		check(DynamicTexture{ image, TextureDesc::MipmapSRGB }, TextureDesc::MipmapSRGB, TextureFormat::R8G8B8A8_Unorm);
 	}
 }
 

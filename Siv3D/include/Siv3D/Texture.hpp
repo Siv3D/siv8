@@ -339,7 +339,7 @@ namespace s3d
 
 		/// @brief テクスチャの設定で sRGB が有効かを返します。
 		/// @return `getDesc().sRGB` の値
-		/// @remark 画素形式を直接指定した場合などは、設定と実際の形式が異なることがあります。
+		/// @remark `Grid<Color>` から作成する場合など、画素形式が固定のときも、作成時の `desc.sRGB` の値を保持します。
 		/// サンプリング時に sRGB からリニアへの変換が行われる形式かどうかは `format().isSRGB()` で確認できます。
 		[[nodiscard]]
 		bool isSRGB() const;

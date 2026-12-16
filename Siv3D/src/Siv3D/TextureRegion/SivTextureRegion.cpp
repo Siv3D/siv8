@@ -504,36 +504,15 @@ namespace s3d
 		return fitted(_size, _size, allowUpscaling);
 	}
 
-	TextureRegion TextureRegion::fitted(double width, double height, const AllowUpscaling allowUpscaling) const
+	TextureRegion TextureRegion::fitted(const double width, const double height, const AllowUpscaling allowUpscaling) const
 	{
 		if ((size.x == 0.0f) || (size.y == 0.0f))
 		{
 			return resized(0, 0);
 		}
 
-		if (not allowUpscaling)
-		{
-			width	= Min<double>(width, size.x);
-			height	= Min<double>(height, size.y);
-		}
-
-		// どれだけの倍率で拡大縮小するか
-		double ws = (width / size.x);
-		double hs = (height / size.y);
-		double targetWidth, targetHeight;
-
-		if (ws < hs)
-		{
-			targetWidth = width;
-			targetHeight = (size.y * ws);
-		}
-		else
-		{
-			targetWidth = (size.x * hs);
-			targetHeight = height;
-		}
-
-		return{ texture, uvRect, targetWidth, targetHeight };
+		const double scale = Min((width / Abs(size.x)), (height / Abs(size.y)));
+		return scaled(allowUpscaling ? scale : Min(scale, 1.0));
 	}
 
 	TextureRegion TextureRegion::fitted(const SizeF& _size, const AllowUpscaling allowUpscaling) const

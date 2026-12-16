@@ -60,6 +60,16 @@ TEMPLATE_TEST_CASE("JSONSerialization.multiprecision_numbers", "", BigInt, BigFl
 	}
 }
 
+TEST_CASE("JSONSerialization.BigFloat_missing_significand")
+{
+	const JSON values = JSON::Parse(R"([".5",".","e1",".e2"])");
+	CHECK(values[0].get<BigFloat>() == 0.5);
+	CHECK_THROWS_AS(values[1].get<BigFloat>(), Error);
+	CHECK_FALSE(values[2].getOpt<BigFloat>());
+	CHECK(values[3].getOr<BigFloat>(BigFloat{ 7 }) == 7);
+	CHECK_FALSE(values.getOpt<Array<BigFloat>>());
+}
+
 TEST_CASE("JSONSerialization.BigFloat_special_values")
 {
 	const JSON values = JSON::Parse(R"(["NaN","-inf","nanX","infe2"])");

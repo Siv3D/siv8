@@ -64,7 +64,20 @@ namespace s3d
 				}
 			}
 
-			return value_type{ number };
+			// Preserve cpp_dec_float's errors for malformed exponents before rejecting
+			// missing significand digits that it accepts as zero.
+			value_type result{ number };
+			if (magnitude.starts_with('.'))
+			{
+				magnitude.remove_prefix(1);
+			}
+			if (magnitude.empty() || magnitude.starts_with('\0')
+				|| magnitude.starts_with('e') || magnitude.starts_with('E'))
+			{
+				throw std::invalid_argument{ "Missing BigFloat significand digits" };
+			}
+
+			return result;
 		}
 
 		static void AssignFromBigInt(value_type& destination, const BigInt& i);

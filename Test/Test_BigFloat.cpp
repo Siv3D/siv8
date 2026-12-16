@@ -521,6 +521,11 @@ TEST_CASE("BigFloat.string parsing and recovery")
 	CHECK(BigFloat{ std::string_view{ "12\0x", 4 } } == 12);
 	CHECK(BigFloat{ "+12" } == 12);
 	CHECK(BigFloat{ "012" } == 12);
+	CHECK(BigFloat{ ".5" } == 0.5);
+	CHECK(BigFloat{ "1." } == 1);
+	CHECK(BigFloat{ "0e1" } == 0);
+	CHECK(BigFloat{ "1e1" } == 10);
+	CHECK(BigFloat{ "-.5E+2" } == -50);
 	BigFloat number{ 5 };
 	number = U"+012";
 	CHECK(number == 12);
@@ -551,11 +556,12 @@ TEST_CASE("BigFloat.string parsing and recovery")
 		CHECK(moved == 5);
 	};
 
-	for (const std::string_view text : { "", "+", "-" })
+	for (const std::string_view text : { "", "+", "-", ".", "+.", "-.", "e1", "E+2", "-e1", ".e2" })
 	{
 		checkFailure.operator()<std::invalid_argument>(text);
 	}
-	for (const std::string_view text : { " 12", "12 ", "xyz", "123x", "0xGG", "1e", "1.2.3", "123456789012345678901234567890x",
+	checkFailure.operator()<std::invalid_argument>(std::string_view{ ".\0" "5", 3 });
+	for (const std::string_view text : { " 12", "12 ", "xyz", "123x", "0xGG", "1e", "e+", "error", ".e-", "1.2.3", "123456789012345678901234567890x",
 		"nanX", "NaN(1)", "-NAN ", "+nane1", "infe2", "-INFE+3", "infinitye0", "+INFINITYx", "nAn", "Infinity" })
 	{
 		checkFailure.operator()<std::runtime_error>(text);
