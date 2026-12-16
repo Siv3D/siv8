@@ -962,7 +962,7 @@
 # include <Siv3D/Spline2D.hpp>
 # include <Siv3D/Spline2DMeasure.hpp>
 
-// float 型の長方形
+// 左・上・右・下の各辺の座標を float 型で持つ長方形
 # include <Siv3D/FloatRect.hpp>
 
 // float 型の四角形
