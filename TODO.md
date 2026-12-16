@@ -118,10 +118,9 @@
 
 - **部分円弧の線端重複**。[共通ギャラリー](Test/Manual/ImageWriting.md)の短い弧や全周直前の弧で、GPU 描画時の線端と本体の重なりを検証する。Image の一度だけの合成を参考に、線端形状とグラデーションを保つための処理費用を見積もる。
 
-## Zlib / ZIPReader / ZIPWriter
+## zlib 1.4
 
-- [設計案と実装順](docs/filesystem/proposals/zlib-and-zip.md)に沿って、同梱 zlib の更新を既存利用箇所と合わせて評価する。ZIP は両 OS で暗号化ファイルの相互運用と終了時のエラー伝播を確認してからライブラリを確定する。
-- [Windows 実機での確認依頼](docs/filesystem/zip-windows.md)に沿い、パスワード付き ZIP の読み込みと通常・AES-256 ZIP の新規作成を優先して、上限、CP932、既存ファイルの保護を CNG・NTFS 上でも検証する。両 OS の確認後に設計案と依頼書を整理する。
+- [Windows 版の統合と回帰試験](docs/filesystem/zlib-windows.md)を完了する。ビルド済みの x64 静的ライブラリを共通ヘッダと揃え、両構成のリンクと ZIP・PNG の互換性を確認する。
 
 ## `Siv3D/include/Siv3D/JSON.hpp`
 

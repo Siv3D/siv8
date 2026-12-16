@@ -7,8 +7,7 @@
 - [基盤見直し案](proposals/foundation-review.md): 通常のファイル操作に影響する課題と対応順。
 - [メモリマップトファイル](memory-mapping.md): API の役割、所有関係、実装と検証の境界。
 - [Blob とバイナリファイル入出力](binary-file-io.md): 容量の再利用、読み込み結果の置換、保存エラーの検証。
-- [Zlib と ZIP の実装・検証](#zlib-と-zip) と [Windows 実機での確認依頼](zip-windows.md)。
-- [Zlib・ZIP の設計案](proposals/zlib-and-zip.md)では、v0.6 からの移行、パスワード付き ZIP の読み込み、アーカイブ作成を扱います。
+- [Zlib と ZIP の実装・検証](#zlib-と-zip) と [Windows 版 zlib 1.4 の統合依頼](zlib-windows.md)。
 - [挙動・タイミング確認プログラム](../../Test/Manual/FileSystemReview.md):
   OS 間の挙動比較と性能調査に使う診断。
 - [macOS の Trash 確認](../../Test/Manual/FileSystemRemoveContentsTrash.md)。
@@ -22,6 +21,39 @@
 単一データの zlib 形式、ZIP 内の生の Deflate、既存の [Compression](../../Siv3D/include/Siv3D/Compression.hpp) の
 Zstandard は別形式です。v0.6 の ZIP 検索から移行する場合は、完全一致または項目番号を使い、
 空ファイルの成功を外側の `Result` で判断します。
+
+### 素材の読み込みと保存
+
+`ZIPReader` は開いたときに一覧を索引化します。同じ ZIP の素材を何度も読む場合は Reader を保持し、
+同名の項目は `entries()` の番号で区別します。`MemoryViewReader` を渡す場合は元データも保持します。
+ファイルごとに異なるパスワードは個別の取得時に渡します。
+
+```cpp
+ZIPReader zip{ U"stage.zip" };
+if (auto file = zip.extract(U"画像/星.png", { .password = password }))
+{
+    const Image star{ std::move(*file) };
+}
+```
+
+従来の ZipCrypto は読み込み専用です。WinZip AES は AE-1 と AE-2 の 128・192・256 ビットを読み込めます。
+新規作成ではパスワードを省くと通常の ZIP、指定すると各ファイルが AES-256 になります。
+次の例では画像のエンコード失敗と空ファイルを区別し、PNG の再圧縮を省きます。
+
+```cpp
+bool WriteStage(const Image& preview, const String& password)
+{
+    const Blob png = preview.encodePNG();
+    ZIPWriter zip{ U"stage.zip", { .password = password } };
+    return (png && zip && zip.addFile(U"stage.json", U"project/stage.json")
+        && zip.add(U"画像/星.png", png, ZIPCompression::Store) && zip.close());
+}
+```
+
+追加が終わった入力は解放できます。出力の確定には `close()` の成功が必要です。
+メモリ出力では空の `MemoryWriter` を渡し、確定後に `extractBlob()` で取得します。
+
+### 互換性と保存先の検証
 
 - [依存構成と更新時に維持する修正](../development/third-party.md#minizip-ng)を参照してください。
   項目名・サイズは暗号化されません。ZIP 内のパスをそのまま出力先に連結せず、複数ファイルの展開には
@@ -40,6 +72,11 @@ Zstandard は別形式です。v0.6 の ZIP 検索から移行する場合は、
   双方向で交換し、名前と内容を比較します。macOS のリソース確認は一時的なアプリの
   `Contents/Resources/` に ZIP を入れ、`Resource()` 経由で読み込みます。
   `/tmp` の別名から起動した場合もリソースが上書きされないことを確認します。
+- Windows の暗号処理と [NTFS への保存](../../Siv3D/src/Siv3D/ZIP/ZIPOutput.cpp)は別々に確認します。
+  NTFS ではクローズ直後の改名が一時的に拒否されることがあります。`ERROR_ACCESS_DENIED` に限って
+  同じ置換条件で最大 2 回再試行します。検証時は一時拒否と恒久拒否、削除共有なしで他プロセスが
+  開いた出力先、再試行中の同名ファイル作成を区別し、旧内容と一時出力の有無を照合します。
+  リンク作成権限がない場合も、ジャンクションを含む親ディレクトリで展開拒否を確認できます。
 
 ### ZIP の性能比較
 

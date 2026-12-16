@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <random>
 
 static_assert(std::movable<ZIPWriter> && (not std::copyable<ZIPWriter>));
 static_assert(std::movable<ZIPReader> && (not std::copyable<ZIPReader>));
@@ -83,6 +84,42 @@ TEST_CASE("ZIPWriter.RoundTrip")
 		scratch.resize(data.size());
 		CHECK(file->readFully(scratch.data(), data.size()));
 		CHECK(scratch == data);
+	}
+}
+
+TEST_CASE("ZIPWriter.DeflateFinishBoundary")
+{
+	// Two stored Deflate blocks add 10 bytes. Exercise the last byte of
+	// minizip-ng's buffer, where zlib 1.4 can return Z_STREAM_END with no space left.
+	constexpr size_t BufferSize = 32767;
+	for (const size_t rawSize : { (BufferSize - 1), BufferSize, (BufferSize + 1) })
+	{
+		Blob data(rawSize - 10);
+		std::mt19937 rng{ 12345 };
+		for (auto& byte : data)
+		{
+			byte = static_cast<Byte>(rng() & 0xFF);
+		}
+
+		for (const bool encrypted : { false, true })
+		{
+			CAPTURE(rawSize, encrypted);
+			const Optional<String> password = (encrypted ? Optional<String>{ U"sample" } : none);
+			MemoryWriter memory;
+			ZIPWriter writer{ memory, { .password = password } };
+			REQUIRE(writer.add(U"x", data, ZIPCompression::Deflate));
+			REQUIRE(writer.close());
+
+			ZIPReader reader{ MemoryReader{ memory.extractBlob() } };
+			REQUIRE(reader);
+			REQUIRE(reader.entries().size() == 1);
+			const auto& entry = reader.entries()[0];
+			CHECK(entry.compression == ZIPCompression::Deflate);
+			CHECK(entry.compressedSize == (rawSize + (encrypted ? 28 : 0))); // AES-256 salt, verifier and tag
+			const auto result = reader.extractToBlob(0, { .password = password });
+			REQUIRE(result);
+			CHECK(*result == data);
+		}
 	}
 }
 
