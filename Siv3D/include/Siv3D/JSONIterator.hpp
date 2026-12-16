@@ -108,7 +108,7 @@ namespace s3d
 
 		JSON::json_base::iterator m_iterator;
 
-		difference_type m_index;
+		difference_type m_index = 0;
 
 		bool m_isArray = false;
 	};
@@ -207,7 +207,7 @@ namespace s3d
 
 		JSON::json_base::const_iterator m_iterator;
 
-		difference_type m_index;
+		difference_type m_index = 0;
 
 		bool m_isArray = false;
 	};

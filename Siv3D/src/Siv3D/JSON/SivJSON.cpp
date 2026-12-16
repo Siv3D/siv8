@@ -17,6 +17,7 @@
 # include <Siv3D/Error.hpp>
 # include <Siv3D/TextFileWriter.hpp>
 # include <Siv3D/BinaryFileReader.hpp>
+# include <algorithm>
 
 namespace s3d
 {
@@ -73,6 +74,18 @@ namespace s3d
 				return JSON::Parse(Unicode::UTF16ToUTF8(utf16), allowExceptions);
 			}
 			return JSON::Parse(bytes, allowExceptions);
+		}
+
+		// dump() prints discarded values as the non-JSON token <discarded>.
+		[[nodiscard]]
+		static bool ContainsInvalid(const JSON::json_base& value)
+		{
+			if (not value.is_structured())
+			{
+				return value.is_discarded();
+			}
+
+			return std::any_of(value.begin(), value.end(), ContainsInvalid);
 		}
 
 		[[nodiscard]]
@@ -189,12 +202,6 @@ namespace s3d
 
 	JSON::JSON(JSON::json_base::initializer_list_t init, const bool typeDeduction, const JSONValueType manualType)
 		: m_json(std::in_place_type<JSON::json_base>, init, typeDeduction, ToValueType(manualType)) {}
-
-	JSON::JSON(std::reference_wrapper<json_base> json)
-		: m_json(json) {}
-
-	JSON::JSON(std::reference_wrapper<const json_base> json)
-		: m_json(json) {}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -622,7 +629,8 @@ namespace s3d
 
 	void JSON::push_back(const JSON& value)
 	{
-		getRef().push_back(value.getConstRef());
+		// The source can be this value or an ancestor of the destination.
+		getRef().push_back(json_base(value.getConstRef()));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -678,6 +686,52 @@ namespace s3d
 		}
 
 		j.erase(j.begin() + index);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	arrayView
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <bool Const>
+	JSON::BasicArrayView<Const>::BasicArrayView(Element& value, const bool takeOwnership)
+	{
+		auto* array = value.template get_ptr<ArrayType*>();
+		if (not array)
+		{
+			throw Error{ U"JSON::arrayView(): Expected an array, got {}"_fmt(ToJSONValueType(value.type())) };
+		}
+
+		if (takeOwnership)
+		{
+			m_array = std::make_shared<json_base::array_t>(std::move(*array));
+		}
+		else
+		{
+			// Alias an empty owner so borrowing needs no allocation or reference count.
+			m_array = std::shared_ptr<ArrayType>{ std::shared_ptr<ArrayType>{}, array };
+		}
+	}
+
+	JSON::ArrayView JSON::arrayView() &
+	{
+		return ArrayView{ getRef(), false };
+	}
+
+	JSON::ConstArrayView JSON::arrayView() const&
+	{
+		return ConstArrayView{ getConstRef(), false };
+	}
+
+	JSON::ArrayView JSON::arrayView() &&
+	{
+		return ArrayView{ getRef(), std::holds_alternative<json_base>(m_json) };
+	}
+
+	JSON::ConstArrayView JSON::arrayView() const&&
+	{
+		return ConstArrayView{ getConstRef(), std::holds_alternative<json_base>(m_json) };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -833,7 +887,7 @@ namespace s3d
 
 	bool JSON::save(const FilePathView path, const char32 indent, const size_t spaceCount, const EnsureAscii ensureAscii) const
 	{
-		return SaveJSON(path, formatUTF8(indent, spaceCount, ensureAscii));
+		return ((not ContainsInvalid(getConstRef())) && SaveJSON(path, formatUTF8(indent, spaceCount, ensureAscii)));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -844,7 +898,7 @@ namespace s3d
 
 	bool JSON::saveMinified(const FilePathView path, const EnsureAscii ensureAscii) const
 	{
-		return SaveJSON(path, formatUTF8Minified(ensureAscii));
+		return ((not ContainsInvalid(getConstRef())) && SaveJSON(path, formatUTF8Minified(ensureAscii)));
 	}
 
 	////////////////////////////////////////////////////////////////

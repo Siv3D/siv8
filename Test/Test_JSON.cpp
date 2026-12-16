@@ -12,6 +12,7 @@
 # include "Siv3DTest.hpp"
 # include <cmath>
 # include <limits>
+# include <ranges>
 # include <sstream>
 
 TEST_CASE("JSON")
@@ -377,6 +378,99 @@ TEST_CASE("JSON.iteration")
 	CHECK(empty.begin() == empty.end());
 }
 
+TEST_CASE("JSON.arrayView.readAndEdit")
+{
+	static_assert(std::ranges::forward_range<JSON::ArrayView>);
+	static_assert(std::ranges::sized_range<JSON::ConstArrayView>);
+	static_assert(std::same_as<std::ranges::range_reference_t<JSON::ArrayView>, JSON>);
+	static_assert(std::same_as<std::ranges::range_reference_t<JSON::ConstArrayView>, const JSON>);
+
+	JSON data = JSON::Parse(R"({"players":[{"name":"A","scores":[3,5]},{"name":"B","scores":[]}]})");
+	const JSON& config = data;
+	const auto players = config[U"players"].arrayView();
+	REQUIRE(players.size() == 2);
+	Array<String> names;
+	int total = 0;
+	for (const auto& player : players)
+	{
+		names << player[U"name"].getString();
+		for (const auto& score : player[U"scores"].arrayView())
+		{
+			total += score.get<int>();
+		}
+	}
+	CHECK(names == Array<String>{ U"A", U"B" });
+	CHECK(total == 8);
+
+	const auto first = *players.begin();
+	CHECK(&first.base() == &config["players"][0].base());
+	JSON detached = first;
+	detached["name"] = "local";
+	CHECK(first["name"] == "A");
+
+	const auto snapshot = first.clone();
+	for (auto player : data[U"players"].arrayView())
+	{
+		player[U"ready"] = true;
+	}
+	CHECK(first["ready"].get<bool>());
+	CHECK(config["players"][1]["ready"].get<bool>());
+	CHECK_FALSE(snapshot.contains("ready"));
+
+	JSON local = config["players"];
+	for (auto player : local.arrayView())
+	{
+		player["ready"] = false;
+	}
+	CHECK_FALSE(local[0]["ready"].get<bool>());
+	CHECK(first["ready"].get<bool>());
+}
+
+TEST_CASE("JSON.arrayView.referencesAndLifetime")
+{
+	JSON values = JSON::Parse("[null,1,true]");
+	const auto view = values.arrayView();
+	auto it = view.begin();
+	CHECK((*it++).isNull());
+	*it = 2;
+	CHECK(values[1] == 2);
+	values[2] = "updated";
+	CHECK((*++it).getString() == U"updated");
+	CHECK(++it == view.end());
+
+	auto owned = JSON::Parse("[42,43]").arrayView();
+	auto copied = owned;
+	*owned.begin() = 7;
+	owned = view;
+	CHECK((*copied.begin()) == 7);
+	CHECK((*owned.begin()).isNull());
+
+	const JSON original = JSON::Parse("[4,5]");
+	const auto retained = std::move(original).arrayView();
+	CHECK((*retained.begin()) == 4);
+	CHECK(&(*retained.begin()).base() != &original[0].base());
+}
+
+TEST_CASE("JSON.arrayView.emptyAndWrongType")
+{
+	const JSON empty = JSON::EmptyArray();
+	const auto view = empty.arrayView();
+	CHECK(view.isEmpty());
+	CHECK(view.empty());
+	CHECK(view.begin() == view.end());
+	CHECK(JSON::EmptyArray().arrayView().size() == 0);
+
+	for (const JSON& value : { JSON(nullptr), JSON(1), JSON(false), JSON("text"),
+		JSON::EmptyObject(), JSON::EmptyBinary(), JSON::Invalid() })
+	{
+		CHECK_THROWS_AS(value.arrayView(), Error);
+		JSON copy = value;
+		CHECK_THROWS_AS(copy.arrayView(), Error);
+		CHECK_THROWS_AS(std::move(copy).arrayView(), Error);
+		CHECK(copy.getType() == value.getType());
+	}
+}
+
 TEST_CASE("JSON.binaryFormatsAndFlatten")
 {
 	const JSON json = JSON::Parse(R"({"name":"日本語 😀","items":[1,-2,3.5,true,null],"nested":{"a/b":{"~key":7}}})");
@@ -432,6 +526,8 @@ TEST_CASE("JSON.checkedAccessAndEmptyPop")
 {
 	const JSON object = JSON::Parse("{\"present\":null}");
 	CHECK(object["present"].isNull());
+	CHECK(object["present"].getOr<int>(123) == 123);
+	CHECK_THROWS_AS(object["absent"].getOr<int>(123), Error);
 	CHECK_THROWS_AS(object["absent"], Error);
 	CHECK_THROWS_AS(object[U"absent"], Error);
 	const JSON constArray = JSON::EmptyArray();
@@ -587,6 +683,25 @@ TEST_CASE("JSON.saveAndFormatting")
 	CHECK(Blob{ path } == before);
 }
 
+TEST_CASE("JSON.save.rejectsInvalidBeforeOpening")
+{
+	const FilePath path = Test::OutputPath(U"json/invalid.json");
+	const JSON valid = JSON::Parse(R"({"items":[null,"<discarded>"]})");
+	REQUIRE(valid.save(path));
+	const Blob before{ path };
+	JSON nested = valid;
+	CHECK_FALSE(nested["items"][0].parse("["));
+	REQUIRE(nested["items"][0].isInvalid());
+	for (const auto& invalid : { JSON::Invalid(), nested })
+	{
+		CHECK_FALSE(invalid.save(path));
+		CHECK(Blob{ path } == before);
+		CHECK_FALSE(invalid.saveMinified(path));
+		CHECK(Blob{ path } == before);
+	}
+	CHECK(JSON::Load(path) == valid);
+}
+
 TEST_CASE("JSON.binaryDataAndFormatLimits")
 {
 	const JSON binary(JSON::json_base::binary({ 0, 1, 127, 128, 255 }));
@@ -601,7 +716,12 @@ TEST_CASE("JSON.binaryDataAndFormatLimits")
 	const JSON unsignedObject = JSON::Parse("{\"x\":18446744073709551615}");
 	const Blob unsignedBSON = unsignedObject.toBSON();
 	CHECK(unsignedBSON[4] == Byte{ 0x11 });
-	CHECK(JSON::FromBSON(unsignedBSON) == unsignedObject);
+	for (const auto& restored : { JSON::FromBSON(unsignedBSON), JSON::FromCBOR(unsignedObject.toCBOR()),
+		JSON::FromMessagePack(unsignedObject.toMessagePack()), JSON::Parse(unsignedObject.formatUTF8Minified()) })
+	{
+		REQUIRE(restored["x"].isUint());
+		CHECK(restored["x"].get<uint64>() == std::numeric_limits<uint64>::max());
+	}
 
 	// flatten represents empty containers as null; this operation is intentionally lossy.
 	const JSON emptyContainers = JSON::Parse("{\"a\":[],\"o\":{}}");
@@ -637,6 +757,49 @@ TEST_CASE("JSON.generatedRoundTrips")
 	const JSON deep = JSON::Parse(nested);
 	REQUIRE_FALSE(deep.isInvalid());
 	CHECK(deep.formatUTF8Minified() == nested);
+}
+
+TEST_CASE("JSON.copyingAndAssigningChildren")
+{
+	JSON data = JSON::Parse(R"({"a":[1],"b":[2]})");
+	JSON child = data["a"];
+	JSON alias = child;
+	alias.push_back(3);
+	CHECK(data["a"] == JSON::Parse("[1,3]"));
+
+	child = data["b"];
+	CHECK(alias == JSON::Parse("[2]"));
+	alias[0] = 4;
+	CHECK(data["a"][0] == 4);
+	CHECK(data["b"][0] == 2);
+}
+
+TEST_CASE("JSON.assignmentFromConstChild")
+{
+	const JSON src = JSON::Parse(R"({"items":[{"id":1}]})");
+	JSON dst;
+	dst = src[U"items"];
+	dst[0]["id"] = 2;
+	CHECK(src["items"][0]["id"] == 1);
+	dst[0] = src["items"][0];
+	CHECK(dst[0]["id"] == 1);
+	dst = src.cbegin().value();
+	CHECK(dst == src["items"]);
+	dst = *src["items"].arrayView().begin();
+	CHECK(dst["id"] == 1);
+}
+
+TEST_CASE("JSON.push_back.overlappingSource")
+{
+	JSON value;
+	value.push_back(value);
+	CHECK(value == JSON::Parse("[null]"));
+	value.push_back(value);
+	CHECK(value == JSON::Parse("[null,[null]]"));
+
+	JSON parent = JSON::Parse(R"({"items":null})");
+	parent["items"].push_back(parent);
+	CHECK(parent == JSON::Parse(R"({"items":[{"items":null}]})"));
 }
 
 TEST_CASE("JSON.assignmentAndSwap")

@@ -127,10 +127,9 @@ namespace s3d
 				}
 			}
 
-			const JSON capture = json["capture"];
-			for (size_t i = 0; i < capture.size(); ++i)
+			for (const auto& value : json["capture"].arrayView())
 			{
-				const int32 frame = ReadInteger(capture[i]);
+				const int32 frame = ReadInteger(value);
 				if ((frame >= plan.frames) || (plan.capture && (frame <= plan.capture.back())))
 				{
 					throw Error{ "Capture indices must be strictly increasing and less than frames" };
