@@ -7,6 +7,7 @@
 
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder.hpp"
+# include <algorithm>
 # include <cmath>
 
 namespace
@@ -408,6 +409,43 @@ TEST_CASE("Renderer2D.ellipse_arc_public_angles_and_overloads")
 	const auto ray = Capture([&] { ellipse.drawArc(0, 45_deg, 3, 5, Palette::White); });
 	CHECK(ray.image[103][268] != Palette::Black);
 	CHECK(ray.image[112][297] == Palette::Black);
+}
+
+TEST_CASE("Renderer2D.ellipse_arc_preserves_sweep_across_turns")
+{
+	const SceneScope scene;
+	const Ellipse ellipse{ 240, 140, 100, 40 };
+	for (const double direction : { -1.0, 1.0 })
+	{
+		CAPTURE(direction);
+		const double start = (direction * 450_deg);
+		const double sweep = (direction * 359.99998_deg);
+		const auto draw = [&](const double angle)
+		{
+			Ellipse{ 120, 70, 100, 40 }.drawArc(angle, sweep, 4, 4);
+			Ellipse{ 360, 70, 100, 40 }.drawPie(angle, sweep);
+			Ellipse{ 120, 210, 100, 40 }.drawArc(LineStyle::Dashed, angle, sweep, 4, 4);
+			Ellipse{ 360, 210, 100, 40 }.drawArc(angle, sweep, 4, 4, Arg::start = First, Arg::end = Last);
+		};
+		const auto wrapped = Capture([&] { draw(start); });
+		const auto reference = Capture([&] { draw(direction * 90_deg); });
+		CHECK(wrapped.image == reference.image);
+		CHECK(wrapped.image[30][120] != Palette::Black);
+		CHECK(wrapped.image[70][380] != Palette::Black);
+		CHECK(std::any_of(&wrapped.image[170][80], &wrapped.image[170][160], [](Color c) { return c != Palette::Black; }));
+		CHECK(wrapped.image[250][360].r > wrapped.image[250][360].b);
+		CHECK(wrapped.image[170][360].b > wrapped.image[170][360].r);
+
+		const auto tiny = Capture([&] { ellipse.drawArc(start, direction * 0.00002_deg, 4, 4); });
+		CHECK(tiny.image[100][240] == Palette::Black);
+		const auto triangles = [&](const LineCap cap, const double span)
+		{
+			return Capture([&] { ellipse.drawArc(cap, start, direction * span, 4, 4); }).triangles;
+		};
+		const double almostFull = std::nextafter(Math::TwoPi, 0.0);
+		CHECK(triangles(LineCap::Round, almostFull) > triangles(LineCap::Flat, almostFull));
+		CHECK(triangles(LineCap::Round, Math::TwoPi) == triangles(LineCap::Flat, Math::TwoPi));
+	}
 }
 
 TEST_CASE("Renderer2D.ellipse_arc_transform_resolution")

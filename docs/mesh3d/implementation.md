@@ -30,6 +30,7 @@ CPU 側の形状生成・組み立て・出力を開発するときの設計方�
 - 公開形状パラメータは原則 `double`、`Vec2` / `SizeF`、`Vec3` とする。Mesh3D の translate / scale も double / Vec3 で受け、変更用の実装の入口で float / Float3 に一度変換する。頂点ごとの計算・格納と符号判定は従来の float のままとし、値返し版は変更用の実装へ委譲する。
 - 生成失敗時は既存の頂点・三角形の内容を保持する。Loft などは出力の拡張前に検証を終える。Tube / Sweep は書き込み中の生成値検証も行い、失敗時に追加前の配列サイズへ戻す。容量・data ポインタの保持やメモリ確保例外に対する非変更は保証しない。
 - UV の負の拡大率には接線方向と handedness も追従する。0 の UV 軸は正方向として扱う。Plane / Grid、HeightField、Tube / Sweep、Revolve、Loft の横断テストは [Test/Test_Mesh3DUV.cpp](../../Test/Test_Mesh3DUV.cpp)。生成後の transformUV() は UV だけを編集し、必要な接線再計算は computeTangents() で明示する。
+- 等分した区間の終端は UV 変換前に正確に 1 とする。分割数の逆数を掛けると終端が 1 に届かないことがあり、同じ比率から位置を計算する格子では隣接する面の端もずれる。極の半区間ずらした U や経路の実距離には適用しない。
 - Mesh3DRange::isEmpty() は両 count が 0、Mesh3D::isEmpty() はいずれかの配列が空、validate() は頂点数と index 範囲だけの検査とする。意味は Doxygen と境界テストで固定し、別名の同義 API は増やさない。
 - 法線・接線の内部実装は Mesh3DDetail に閉じ込める。DirectXMesh 由来の法線計算には元の著作権表示を残し、未使用のプラットフォーム補助コードを混在させない。
 - 生成失敗は理由を `LOG_FAIL` へ出力する。factory は空メッシュを返し、builder の既存内容は変更しない。

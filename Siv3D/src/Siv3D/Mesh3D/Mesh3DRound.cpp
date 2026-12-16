@@ -219,7 +219,7 @@ namespace s3d::Mesh3DDetail
 
 		for (uint32 i = 0; i <= segments; ++i)
 		{
-			const float u = (i * inverseSegments);
+			const float u = NormalizedSegmentPosition(i, segments, inverseSegments);
 			const RoundCircleSample outerSample = circle[i];
 			const Float3 outerNormal{ outerSample.cos, 0.0f, outerSample.sin };
 			const Float4 outerTangent{ -outerSample.sin, 0.0f, outerSample.cos, 1.0f };
@@ -604,6 +604,10 @@ namespace s3d::Mesh3DDetail
 		{
 			return OperationFailed(Mesh3DErrorCode::InvalidArgument, U"Mesh3D::Torus(): The radii or segment counts are invalid");
 		}
+		if (not IsFloatRepresentable(_majorRadius + _tubeRadius))
+		{
+			return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3D::Torus(): The outer radius exceeds the float range");
+		}
 
 		size_t ringStride;
 		size_t tubeRowCount;
@@ -638,9 +642,10 @@ namespace s3d::Mesh3DDetail
 		{
 			const float tubeSin = tubeSinCos[tubeIndex].sin;
 			const float tubeCos = tubeSinCos[tubeIndex].cos;
-			const float ringRadius = (majorRadius + (tubeRadius * tubeSin));
+			// Round only after adding the dimensions, as in the outer radius check.
+			const float ringRadius = static_cast<float>(_majorRadius + (_tubeRadius * tubeSin));
 			const float positionY = (tubeRadius * tubeCos);
-			const float v = (static_cast<float>(tubeIndex) * invTubeSegments);
+			const float v = NormalizedSegmentPosition(tubeIndex, tubeSegments, invTubeSegments);
 			const size_t rowBase = (vertexOffset + (static_cast<size_t>(tubeIndex) * ringStride));
 
 			for (uint32 ringIndex = 0; ringIndex <= ringSegments; ++ringIndex)
@@ -652,7 +657,7 @@ namespace s3d::Mesh3DDetail
 				mesh.vertices[rowBase + ringIndex] = Vertex3D{
 					.pos = Float3{ (ringRadius * ringCos), positionY, (ringRadius * ringSin) },
 					.normal = normal,
-					.tex = Float2{ (static_cast<float>(ringIndex) * invRingSegments), v },
+					.tex = Float2{ NormalizedSegmentPosition(ringIndex, ringSegments, invRingSegments), v },
 					.tangent = Float4{ -ringSin, 0.0f, ringCos, 1.0f }
 				};
 			}
@@ -928,7 +933,7 @@ namespace s3d::Mesh3DDetail
 			const float latitude = (latitudeStep * static_cast<float>(stack));
 			const float latitudeSin = (isEquator ? 1.0f : std::sin(latitude));
 			const float latitudeCos = (isEquator ? 0.0f : std::cos(latitude));
-			const float v = (static_cast<float>(stack) * invStacks);
+			const float v = NormalizedSegmentPosition(stack, stacks, invStacks);
 			const size_t ringBase = (firstRingBase + (static_cast<size_t>(stack - 1) * ringStride));
 
 			for (uint32 x = 0; x <= slices; ++x)
@@ -944,7 +949,7 @@ namespace s3d::Mesh3DDetail
 				mesh.vertices[ringBase + x] = Vertex3D{
 					.pos = (normal * radius),
 					.normal = normal,
-					.tex = Float2{ (static_cast<float>(x) * invSlices), v },
+					.tex = Float2{ NormalizedSegmentPosition(x, slices, invSlices), v },
 					.tangent = Float4{ -longitudeSin, 0.0f, longitudeCos, 1.0f }
 				};
 			}
@@ -1047,6 +1052,13 @@ namespace s3d::Mesh3DDetail
 			return AppendSphere(mesh, radius, slices, (hemisphereStacks * 2));
 		}
 
+		const double halfCylinderHeight = (_cylinderHeight * 0.5);
+		const double poleHeight = (halfCylinderHeight + _radius);
+		if (not IsFloatRepresentable(poleHeight))
+		{
+			return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3D::Capsule(): The pole height exceeds the float range");
+		}
+
 		size_t interiorRingCount;
 		size_t ringStride;
 		size_t ringVertexCount;
@@ -1076,12 +1088,14 @@ namespace s3d::Mesh3DDetail
 
 		const size_t firstRingBase = (vertexOffset + slices);
 		const size_t bottomPoleBase = (firstRingBase + ringVertexCount);
-		const float halfCylinderHeight = (cylinderHeight * 0.5f);
+		const float equatorY = static_cast<float>(halfCylinderHeight);
+		const float poleY = static_cast<float>(poleHeight);
 		const float hemisphereAngleStep = (Math::HalfPiF / static_cast<float>(hemisphereStacks));
 		const float invSlices = (1.0f / static_cast<float>(slices));
 		const float longitudeStep = (Math::TwoPiF * invSlices);
-		const float profileLength = ((Math::PiF * radius) + cylinderHeight);
-		const float invProfileLength = (1.0f / profileLength);
+		// A finite capsule can have a profile length or reciprocal outside the float range.
+		const double hemisphereV = ((Math::HalfPi * _radius) / ((Math::Pi * _radius) + _cylinderHeight));
+		const double vStep = (hemisphereV / hemisphereStacks);
 		const Array<RoundCircleSample> longitudeSinCos = Mesh3DDetail::MakeCircleSamples<float>(slices);
 
 		for (uint32 x = 0; x < slices; ++x)
@@ -1093,13 +1107,13 @@ namespace s3d::Mesh3DDetail
 			const Float4 tangent{ -middleSin, 0.0f, middleCos, 1.0f };
 
 			mesh.vertices[vertexOffset + x] = Vertex3D{
-				.pos = Float3{ 0.0f, (halfCylinderHeight + radius), 0.0f },
+				.pos = Float3{ 0.0f, poleY, 0.0f },
 				.normal = Float3::UnitY(),
 				.tex = Float2{ u, 0.0f },
 				.tangent = tangent
 			};
 			mesh.vertices[bottomPoleBase + x] = Vertex3D{
-				.pos = Float3{ 0.0f, -(halfCylinderHeight + radius), 0.0f },
+				.pos = Float3{ 0.0f, -poleY, 0.0f },
 				.normal = -Float3::UnitY(),
 				.tex = Float2{ u, 1.0f },
 				.tangent = tangent
@@ -1119,13 +1133,13 @@ namespace s3d::Mesh3DDetail
 				mesh.vertices[ringBase + x] = Vertex3D{
 					.pos = Float3{ (ringRadius * longitudeCos), positionY, (ringRadius * longitudeSin) },
 					.normal = Float3{ (normalRadial * longitudeCos), normalY, (normalRadial * longitudeSin) },
-					.tex = Float2{ (static_cast<float>(x) * invSlices), v },
+					.tex = Float2{ NormalizedSegmentPosition(x, slices, invSlices), v },
 					.tangent = Float4{ -longitudeSin, 0.0f, longitudeCos, 1.0f }
 				};
 			}
 		};
 
-		for (uint32 stack = 1; stack <= hemisphereStacks; ++stack)
+		for (uint32 stack = 1; stack < hemisphereStacks; ++stack)
 		{
 			const float angle = (hemisphereAngleStep * stack);
 			const float angleSin = std::sin(angle);
@@ -1133,19 +1147,15 @@ namespace s3d::Mesh3DDetail
 			writeRing(
 				(stack - 1),
 				(radius * angleSin),
-				(halfCylinderHeight + (radius * angleCos)),
+				static_cast<float>(halfCylinderHeight + (_radius * angleCos)),
 				angleSin,
 				angleCos,
-				((radius * angle) * invProfileLength));
+				static_cast<float>(vStep * stack));
 		}
 
-		writeRing(
-			hemisphereStacks,
-			radius,
-			-halfCylinderHeight,
-			1.0f,
-			0.0f,
-			(((Math::HalfPiF * radius) + cylinderHeight) * invProfileLength));
+		// Keep the two equators exact even when the cylinder is shorter than the error in cos(pi/2).
+		writeRing((hemisphereStacks - 1), radius, equatorY, 1.0f, 0.0f, static_cast<float>(hemisphereV));
+		writeRing(hemisphereStacks, radius, -equatorY, 1.0f, 0.0f, static_cast<float>(1.0 - hemisphereV));
 
 		for (uint32 stack = 1; stack < hemisphereStacks; ++stack)
 		{
@@ -1155,10 +1165,10 @@ namespace s3d::Mesh3DDetail
 			writeRing(
 				(static_cast<size_t>(hemisphereStacks) + stack),
 				(radius * angleCos),
-				(-halfCylinderHeight - (radius * angleSin)),
+				static_cast<float>(-halfCylinderHeight - (_radius * angleSin)),
 				angleCos,
 				-angleSin,
-				(((Math::HalfPiF * radius) + cylinderHeight + (radius * angle)) * invProfileLength));
+				static_cast<float>((1.0 - hemisphereV) + (vStep * stack)));
 		}
 
 		TriangleIndex32* pTriangle = (mesh.indices.data() + triangleOffset);

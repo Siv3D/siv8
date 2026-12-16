@@ -1500,6 +1500,88 @@ TEST_CASE("Mesh3D::Capsule")
 	CHECK(Mesh3D::Capsule(Radius, CylinderHeight, std::numeric_limits<uint32>::max(), std::numeric_limits<uint32>::max()).isEmpty());
 }
 
+TEST_CASE("Mesh3D::Capsule short cylinder keeps outward winding")
+{
+	constexpr uint32 Slices = 8;
+	constexpr double Height = 1e-8;
+	constexpr float HalfHeight = static_cast<float>(Height * 0.5);
+	for (const uint32 stacks : { 1u, 2u })
+	{
+		CAPTURE(stacks);
+		const Mesh3D mesh = Mesh3D::Capsule(1.0, Height, Slices, stacks);
+		const size_t top = (Slices + (stacks - 1) * (Slices + 1));
+		const size_t bottom = (top + Slices + 1);
+		REQUIRE(mesh.vertexCount() > (bottom + Slices));
+		for (size_t i = 0; i <= Slices; ++i)
+		{
+			const auto& upper = mesh.vertices[top + i];
+			const auto& lower = mesh.vertices[bottom + i];
+			CHECK(upper.pos.y == HalfHeight);
+			CHECK(lower.pos.y == -HalfHeight);
+			CHECK(upper.normal.y == 0.0f);
+			CHECK(upper.normal == lower.normal);
+		}
+
+		// The cylinder faces are intentionally smaller than the usual area tolerance.
+		for (const auto& triangle : mesh.indices)
+		{
+			const auto& a = mesh.vertices[triangle.i0];
+			const auto& b = mesh.vertices[triangle.i1];
+			const auto& c = mesh.vertices[triangle.i2];
+			const Float3 normal = (b.pos - a.pos).cross(c.pos - a.pos);
+			CHECK(normal.dot(a.normal + b.normal + c.normal) > 0.0f);
+		}
+	}
+}
+
+TEST_CASE("Mesh3D::Capsule UVs are independent of uniform scale")
+{
+	const Mesh3D reference = Mesh3D::Capsule(1.0, 2.0, 8, 2);
+	REQUIRE_FALSE(reference.isEmpty());
+	for (const double radius : { 1e-40, 1e38, (std::numeric_limits<float>::max() * 0.5) })
+	{
+		CAPTURE(radius);
+		const Mesh3D mesh = Mesh3D::Capsule(radius, (2 * radius), 8, 2);
+		REQUIRE(mesh.vertexCount() == reference.vertexCount());
+		for (size_t i = 0; i < mesh.vertexCount(); ++i)
+		{
+			CheckVertexFrame(mesh.vertices[i]);
+			CHECK(mesh.vertices[i].tex.epsilonEquals(reference.vertices[i].tex, FrameEpsilon));
+		}
+	}
+}
+
+TEST_CASE("Mesh3D::Torus and Capsule check combined dimensions before appending")
+{
+	constexpr double MaxFloat = std::numeric_limits<float>::max();
+	// Rounding these two dimensions to float separately would overflow their sum.
+	constexpr double Radius = (MaxFloat * 0.9);
+	constexpr double Offset = (MaxFloat - Radius);
+	const Mesh3D torusBoundary = Mesh3D::Torus(Radius, Offset, 8, 4);
+	REQUIRE(torusBoundary.vertexCount() > 9);
+	CHECK(torusBoundary.vertices[9].pos.x == MaxFloat);
+	for (const auto& vertex : torusBoundary.vertices) CheckVertexFrame(vertex);
+	const Mesh3D capsuleBoundary = Mesh3D::Capsule(Radius, (2 * Offset), 8, 2);
+	REQUIRE_FALSE(capsuleBoundary.isEmpty());
+	CHECK(capsuleBoundary.vertices.front().pos.y == MaxFloat);
+	for (const auto& vertex : capsuleBoundary.vertices) CheckVertexFrame(vertex);
+
+	Mesh3DBuilder builder;
+	REQUIRE(builder.addPlane());
+	const Mesh3D original = builder.getMesh();
+	CHECK(Mesh3D::Torus(3e38, 1e38, 8, 4).isEmpty());
+	const auto torus = builder.addTorus(3e38, 1e38, 8, 4);
+	REQUIRE_FALSE(torus);
+	CHECK(torus.error().code == Mesh3DErrorCode::NumericRange);
+	Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), original);
+
+	CHECK(Mesh3D::Capsule(3e38, 2e38, 8, 2).isEmpty());
+	const auto capsule = builder.addCapsule(3e38, 2e38, 8, 2);
+	REQUIRE_FALSE(capsule);
+	CHECK(capsule.error().code == Mesh3DErrorCode::NumericRange);
+	Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), original);
+}
+
 TEST_CASE("Mesh3D::ConicalFrustum")
 {
 	constexpr uint32 Segments = 8;

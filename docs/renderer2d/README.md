@@ -65,6 +65,12 @@ at compile time.
 - **Rotated `Ellipse` & independent arc caps**: `Ellipse::drawRotated()` /
   `drawFrameRotated()` specialize vertex writers at compile time (local gradients
   rotate with the ellipse; patterns keep their coordinate space).
+  `Ellipse::drawArc()` and `drawPie()` take angles of rays from the center.
+  A pair of nearly coincident rays can describe a tiny sweep or nearly a
+  full turn. Use the requested sweep to distinguish them before rounding
+  the ellipse parameters to vertex precision. Keep caps on partial arcs
+  even when their span rounds to one turn. Pies have no caps and use the
+  filled ellipse when the requested sweep rounds to a full turn in float.
   `Ellipse::drawArc()` measures width along the ellipse normal, merging
   parameter-spaced and normal-angle-spaced samples within `252` body intervals
   to keep flat-ellipse tips smooth without Boolean union (wide inward offsets

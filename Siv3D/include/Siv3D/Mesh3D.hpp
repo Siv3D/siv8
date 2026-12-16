@@ -1096,6 +1096,7 @@ namespace s3d
 		/// @param ringSegments リング方向の分割数。3 以上である必要があります。
 		/// @param tubeSegments チューブ断面方向の分割数。3 以上である必要があります。
 		/// @return トーラスの 3D メッシュ。引数が不正な場合、または頂点数が上限を超える場合は空の 3D メッシュ
+		/// @remark 外半径 `majorRadius + tubeRadius` は `float` の範囲内である必要があります。
 		/// @remark UV 座標および接線空間の不連続を表現するため、リング方向とチューブ断面方向の継ぎ目に頂点が複製されます。
 		[[nodiscard]]
 		static Mesh3D Torus(
@@ -1116,7 +1117,7 @@ namespace s3d
 		/// @param slices 円周方向の分割数。3 以上である必要があります。
 		/// @param hemisphereStacks 各半球の緯度方向の分割数。1 以上である必要があります。
 		/// @return カプセルの 3D メッシュ。引数が不正な場合、または頂点数が上限を超える場合は空の 3D メッシュ
-		/// @remark カプセルは原点を中心とし、全体の高さは `cylinderHeight + 2 * radius` です。
+		/// @remark カプセルは原点を中心とし、全体の高さは `cylinderHeight + 2 * radius` です。中心から先端までの距離 `cylinderHeight / 2 + radius` は `float` の範囲内である必要があります。
 		/// @remark `cylinderHeight` が 0 の場合は UV 球を作成します。
 		/// @remark U 座標は +X 方向を 0 とし、東向き（+Z 方向）へ増加します。
 		/// @remark UV 座標および接線空間の不連続を表現するため、経度方向の継ぎ目と極に頂点が複製されます。

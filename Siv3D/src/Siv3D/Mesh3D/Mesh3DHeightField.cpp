@@ -360,12 +360,12 @@ namespace s3d
 
 		for (uint32 z = 0; z <= segmentsZ; ++z)
 		{
-			const float v = (z * invSegmentsZ);
+			const float v = NormalizedSegmentPosition(z, segmentsZ, invSegmentsZ);
 			const float positionZ = (halfSize.y - (sizeXZ.y * v));
 
 			for (uint32 x = 0; x <= segmentsX; ++x)
 			{
-				const float u = (x * invSegmentsX);
+				const float u = NormalizedSegmentPosition(x, segmentsX, invSegmentsX);
 				const size_t vertexIndex = (vertexOffset
 					+ (static_cast<size_t>(z) * columnCount) + x);
 

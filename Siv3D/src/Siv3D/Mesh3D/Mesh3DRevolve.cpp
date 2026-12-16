@@ -438,7 +438,7 @@ namespace s3d::Mesh3DDetail
 				for (uint32 i = 0; i <= segments; ++i)
 				{
 					mesh.vertices[ringBase + i] = MakeVertex(
-						segment.end, endNormal, circle[i], (i * inverseSegments), v1,
+						segment.end, endNormal, circle[i], NormalizedSegmentPosition(i, segments, inverseSegments), v1,
 						uvScale, uvOffset, tangentTransform);
 				}
 
@@ -458,7 +458,7 @@ namespace s3d::Mesh3DDetail
 				for (uint32 i = 0; i <= segments; ++i)
 				{
 					mesh.vertices[ringBase + i] = MakeVertex(
-						segment.start, startNormal, circle[i], (i * inverseSegments), v0,
+						segment.start, startNormal, circle[i], NormalizedSegmentPosition(i, segments, inverseSegments), v0,
 						uvScale, uvOffset, tangentTransform);
 				}
 
@@ -484,7 +484,7 @@ namespace s3d::Mesh3DDetail
 				const size_t endRingBase = (startRingBase + ringStride);
 				for (uint32 i = 0; i <= segments; ++i)
 				{
-					const float u = (i * inverseSegments);
+					const float u = NormalizedSegmentPosition(i, segments, inverseSegments);
 					mesh.vertices[startRingBase + i] = MakeVertex(
 						segment.start, startNormal, circle[i], u, v0, uvScale, uvOffset, tangentTransform);
 					mesh.vertices[endRingBase + i] = MakeVertex(

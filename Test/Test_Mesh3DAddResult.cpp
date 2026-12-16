@@ -202,6 +202,18 @@ TEST_CASE("Mesh3DAddResult errors and atomicity")
 	checkFailure(
 		builder.addBox(Vec3{ 0.0, 1.0, 1.0 }),
 		Mesh3DErrorCode::InvalidArgument);
+	const Vec3 oversized{ 1.0, std::numeric_limits<double>::max(), 1.0 };
+	BoxUVMapping invalidUV;
+	invalidUV.positiveZ.left = std::numeric_limits<float>::quiet_NaN();
+	checkFailure(builder.addRoundedBox(oversized, 0.1, 2), Mesh3DErrorCode::NumericRange);
+	checkFailure(builder.addRoundedBox(Vec3::One(), infinity, 2), Mesh3DErrorCode::NumericRange);
+	checkFailure(builder.addRoundedBox(Vec3::One(), 0.1, 2, invalidUV), Mesh3DErrorCode::NumericRange);
+	checkFailure(builder.addRoundedBox(Vec3::One(), -0.1, 2), Mesh3DErrorCode::InvalidArgument);
+	checkFailure(builder.addRoundedBox(Vec3::One(), 0.1, 0), Mesh3DErrorCode::InvalidArgument);
+	checkFailure(builder.addChamferedBox(oversized, 0.1), Mesh3DErrorCode::NumericRange);
+	checkFailure(builder.addChamferedBox(Vec3::One(), infinity), Mesh3DErrorCode::NumericRange);
+	checkFailure(builder.addChamferedBox(Vec3::One(), 0.1, invalidUV), Mesh3DErrorCode::NumericRange);
+	checkFailure(builder.addChamferedBox(Vec3::One(), -0.1), Mesh3DErrorCode::InvalidArgument);
 	checkFailure(
 		builder.addIcoSphere(infinity, 2),
 		Mesh3DErrorCode::NumericRange);

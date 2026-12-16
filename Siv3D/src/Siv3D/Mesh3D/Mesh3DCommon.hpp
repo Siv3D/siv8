@@ -245,6 +245,13 @@ namespace s3d::Mesh3DDetail
 		float handedness;
 	};
 
+	// A rounded reciprocal can leave the last sample just short of 1 (e.g. 41 segments).
+	[[nodiscard]]
+	inline float NormalizedSegmentPosition(const uint32 index, const uint32 segments, const float inverseSegments) noexcept
+	{
+		return ((index == segments) ? 1.0f : (static_cast<float>(index) * inverseSegments));
+	}
+
 	template <class Float>
 	struct CircleSample
 	{

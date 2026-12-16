@@ -731,11 +731,14 @@ namespace s3d::Mesh3DDetail
 	{
 		if ((not IsFloatRepresentable(_size))
 			|| (not IsFloatRepresentable(_radius))
-			|| (not IsFinite(uvMapping))
-			|| (_radius < 0.0)
-			|| (subdivisions == 0))
+			|| (not IsFinite(uvMapping)))
 		{
-			return OperationFailed(Mesh3DErrorCode::InvalidArgument, U"Mesh3D::RoundedBox(): The size, radius, subdivisions, or UV mapping is invalid");
+			return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3D::RoundedBox(): size, radius, and UV mapping must be finite and float-representable");
+		}
+
+		if ((_radius < 0.0) || (subdivisions == 0))
+		{
+			return OperationFailed(Mesh3DErrorCode::InvalidArgument, U"Mesh3D::RoundedBox(): radius must be non-negative and subdivisions must be positive");
 		}
 
 		const Float3 size = _size;
@@ -963,10 +966,14 @@ namespace s3d::Mesh3DDetail
 	{
 		if ((not IsFloatRepresentable(_size))
 			|| (not IsFloatRepresentable(_chamfer))
-			|| (not IsFinite(uvMapping))
-			|| (_chamfer < 0.0))
+			|| (not IsFinite(uvMapping)))
 		{
-			return OperationFailed(Mesh3DErrorCode::InvalidArgument, U"Mesh3D::ChamferedBox(): The size, chamfer, or UV mapping is invalid");
+			return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3D::ChamferedBox(): size, chamfer, and UV mapping must be finite and float-representable");
+		}
+
+		if (_chamfer < 0.0)
+		{
+			return OperationFailed(Mesh3DErrorCode::InvalidArgument, U"Mesh3D::ChamferedBox(): chamfer must be non-negative");
 		}
 
 		const Float3 size = _size;
