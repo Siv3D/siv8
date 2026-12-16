@@ -192,14 +192,20 @@ TEST_CASE("Texture.bcn_block_size_and_dimension_limits")
 		TextureFormat::BC3_RGBA_Unorm, TextureFormat::BC3_RGBA_Unorm_SRGB, TextureFormat::BC4_R_Unorm,
 		TextureFormat::BC5_RG_Unorm, TextureFormat::BC7_RGBA_Unorm, TextureFormat::BC7_RGBA_Unorm_SRGB })
 	{
-		CAPTURE(format.value());
-		const size_t bytes = format.blockSize();
-		const BCnData data{ Size{ 4, 4 }, format, { Blob{ bytes }, Blob{ bytes }, Blob{ bytes } } };
-		const Texture texture{ data };
-		REQUIRE(texture);
-		CHECK(texture.format() == format);
-		CHECK(texture.mipLevels() == 3);
-		CHECK(texture.mipSize(2) == Size{ 1, 1 });
+		for (const uint32 levels : { 1u, 3u })
+		{
+			CAPTURE(format.value(), levels);
+			const BCnData data{ Size{ 4, 4 }, format, Array<Blob>(levels, Blob{ format.blockSize() }) };
+			const Texture texture{ data };
+			REQUIRE(texture);
+			CHECK(texture.format() == format);
+			CHECK(texture.mipLevels() == levels);
+			CHECK(texture.mipSize(levels - 1) == ((levels == 1) ? data.size : Size{ 1, 1 }));
+			const TextureDesc desc = texture.getDesc();
+			CHECK(desc.hasMipmap == (1 < levels));
+			CHECK(desc.sRGB == format.isSRGB());
+			CHECK(texture.isSRGB() == format.isSRGB());
+		}
 	}
 	for (const Size size : { Size{ Image::MaxWidth, 4 }, Size{ 4, Image::MaxHeight } })
 	{

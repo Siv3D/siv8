@@ -9,6 +9,7 @@
 # include <Siv3D/BigFloat.hpp>
 # include "Siv3DTestFramework.hpp"
 # include <array>
+# include <stdexcept>
 # include <type_traits>
 # include <utility>
 # include <unordered_set>
@@ -405,18 +406,25 @@ TEST_CASE("BigInt.string parsing and recovery")
 {
 	CHECK(BigInt{ std::string_view{ "123x", 3 } } == 123);
 	CHECK(BigInt{ StringView{ U"123x", 3 } } == 123);
+	CHECK(BigInt{ std::string_view{ "12\0x", 4 } } == 12);
+	CHECK(BigInt{ StringView{ U"12\0x", 4 } } == 12);
+	CHECK(BigInt{ "0" } == 0);
+	CHECK(BigInt{ "-0" } == 0);
+	CHECK(BigInt{ "0x0" } == 0);
+	CHECK(BigInt{ U"-0Xf" } == -15);
 	CHECK(BigInt{ "-0xff" } == -255);
 	CHECK(BigInt{ "077" } == 63);
 	const BigInt large = -(BigInt{ 1 } << 512) + 7;
-	for (const std::string_view text : { "+", "xyz", "123x", "0xGG", "09", "1.2.3", "123456789012345678901234567890x" })
+	for (const std::string_view text : { "", "+", "-", "0x", "0X", "-0x", "-0X",
+		"xyz", "123x", "0xGG", "09", "1.2.3", "123456789012345678901234567890x" })
 	{
 		CAPTURE(text);
 		const String wide{ text.begin(), text.end() };
-		CHECK_THROWS(BigInt{ text });
-		CHECK_THROWS(BigInt{ StringView{ wide } });
+		CHECK_THROWS_AS(BigInt{ text }, std::runtime_error);
+		CHECK_THROWS_AS(BigInt{ StringView{ wide } }, std::runtime_error);
 		BigInt a{ 123 }, b{ large };
-		CHECK_THROWS(a = text);
-		CHECK_THROWS(b = StringView{ wide });
+		CHECK_THROWS_AS(a = text, std::runtime_error);
+		CHECK_THROWS_AS(b = StringView{ wide }, std::runtime_error);
 		CHECK(a == 123);
 		CHECK(b == large);
 		a = 5;
@@ -424,10 +432,19 @@ TEST_CASE("BigInt.string parsing and recovery")
 		CHECK(a == 5);
 		CHECK(b == 6);
 		const BigInt moved{ std::move(a) };
-		CHECK_THROWS(a = text);
+		CHECK_THROWS_AS(a = text, std::runtime_error);
 		a = U"7";
 		CHECK(a == 7);
 		CHECK(moved == 5);
+	}
+
+	for (const StringView text : { U"１２", U"12あ" })
+	{
+		CAPTURE(text);
+		CHECK_THROWS_AS(BigInt{ text }, std::runtime_error);
+		BigInt original{ large };
+		CHECK_THROWS_AS(original = text, std::runtime_error);
+		CHECK(original == large);
 	}
 
 	BigInt value{ 42 };
@@ -438,4 +455,6 @@ TEST_CASE("BigInt.string parsing and recovery")
 	CHECK(value == large);
 	value = U"077";
 	CHECK(value == 63);
+	value = StringView{ U"12\0x", 4 };
+	CHECK(value == 12);
 }

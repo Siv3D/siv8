@@ -38,8 +38,14 @@ The parser accepts C/C++ comments and retains the last value of a duplicate key.
 It therefore should not be used as a strict JSON syntax validator. The JSON
 interchange baseline is [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).
 Integer tokens beyond the stored integer ranges can become doubles, losing
-precision; extremely large exponents fail to parse. Arbitrary precision decimal
-numbers require a separate representation agreed with the data producer.
+precision. Extremely large exponents fail to parse.
+
+The [built-in serializers](../../Siv3D/src/Siv3D/JSONSerialization/SivJSONSerialization.cpp)
+use JSON strings for `BigInt` and `BigFloat`. A string that the target type
+rejects follows the same `get`, `getOpt` and `getOr` failure rules as other
+conversion errors, including inside arrays. Keep the conversion of numeric
+parse errors local to these serializers so exceptions from user code can
+still propagate.
 
 ## Ownership and editing
 
@@ -101,7 +107,7 @@ readers may propagate their own exceptions.
 embedded NUL, numeric boundaries, invalid input, conversion templates, editing,
 borrowed values, iterators, file/reader failures, text and binary round trips,
 and generated nested/wide data. [Serialization tests](../../Test/Test_JSONSerialization.cpp)
-cover engine geometry types. The [fixture notes](../../Test/data/json/README.md)
+cover multiprecision numbers and geometry types. The [fixture notes](../../Test/data/json/README.md)
 describe byte-sensitive file inputs.
 
 Run the host's documented [test workflow](../development/README.md#build-and-test).

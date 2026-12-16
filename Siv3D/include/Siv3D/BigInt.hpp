@@ -63,9 +63,22 @@ namespace s3d
 		[[nodiscard]]
 		BigInt(uint64 i);
 
+		/// @brief 文字列から多倍長整数を作成します。
+		/// @param number 整数を表す文字列
+		/// @throw std::runtime_error 文字列を整数に変換できない場合
+		/// @anchor bigint_string_syntax
+		/// @par 整数の書式
+		/// ASCII の整数表記を受け付けます。先頭に負号 `-` を付けられます。
+		/// `0x` または `0X` で始まる数は 16 進数、それ以外で先頭が `0` なら 8 進数、ほかは 10 進数として読み取ります。
+		/// 空文字列、符号だけ、または基数接頭辞の後に数字がない文字列は変換できません。
+		/// ASCII 文字列に埋め込み NUL がある場合は、その手前までを読み取ります。
 		[[nodiscard]]
 		explicit BigInt(std::string_view number);
 
+		/// @brief 文字列から多倍長整数を作成します。
+		/// @param number 整数を表す文字列
+		/// @throw std::runtime_error 非 ASCII 文字を含む場合、または文字列を整数に変換できない場合
+		/// @see @ref bigint_string_syntax "整数の書式"
 		[[nodiscard]]
 		explicit BigInt(StringView number);
 
@@ -98,13 +111,17 @@ namespace s3d
 		/// @brief 文字列を多倍長整数に変換して代入します。
 		/// @param number 整数を表す文字列
 		/// @return *this
+		/// @throw std::runtime_error 文字列を整数に変換できない場合
 		/// @remark 変換中に例外が発生した場合、代入先は変更されません。
+		/// @see @ref bigint_string_syntax "整数の書式"
 		BigInt& operator =(std::string_view number);
 
 		/// @brief 文字列を多倍長整数に変換して代入します。
 		/// @param number 整数を表す文字列
 		/// @return *this
+		/// @throw std::runtime_error 非 ASCII 文字を含む場合、または文字列を整数に変換できない場合
 		/// @remark 変換中に例外が発生した場合、代入先は変更されません。
+		/// @see @ref bigint_string_syntax "整数の書式"
 		BigInt& operator =(StringView number);
 
 		////////////////////////////////////////////////////////////////

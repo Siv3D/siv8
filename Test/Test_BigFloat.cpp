@@ -489,6 +489,10 @@ TEST_CASE("BigFloat.string parsing and recovery")
 {
 	CHECK(BigFloat{ std::string_view{ "1.25x", 4 } } == 1.25);
 	CHECK(BigFloat{ StringView{ U"1.25x", 4 } } == 1.25);
+	CHECK(BigFloat{ std::string_view{ "12\0x", 4 } } == 12);
+	BigFloat number{ 5 };
+	number = StringView{ U"12\0x", 4 };
+	CHECK(number == 12);
 	const BigFloat large{ "-1.25e1000" };
 	for (const std::string_view text : { "", "+", "-", "xyz", "123x", "0xGG", "1e", "1.2.3", "123456789012345678901234567890x" })
 	{

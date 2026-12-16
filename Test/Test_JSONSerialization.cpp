@@ -39,6 +39,20 @@ namespace
 	}
 }
 
+TEMPLATE_TEST_CASE("JSONSerialization.multiprecision_numbers", "", BigInt, BigFloat)
+{
+	const TestType value{ "-123456789012345678901234567890" };
+	CHECK(RoundTrip(value) == value);
+
+	const JSON numbers = JSON::Parse(R"(["12","12x","12\u0000x"])");
+	CHECK(numbers[0].get<TestType>() == 12);
+	CHECK(numbers[2].get<TestType>() == 12);
+	CHECK_THROWS_AS(numbers[1].get<TestType>(), Error);
+	CHECK_FALSE(numbers[1].getOpt<TestType>());
+	CHECK(numbers[1].getOr<TestType>(value) == value);
+	CHECK_FALSE(numbers.getOpt<Array<TestType>>());
+}
+
 TEST_CASE("JSONSerialization 2D Shapes")
 {
 	// The order follows Geometry2D/Intersects.hpp.
