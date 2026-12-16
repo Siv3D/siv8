@@ -986,8 +986,10 @@
 // 2D 幾何
 # include <Siv3D/Geometry2D/BoundingRect.hpp>
 # include <Siv3D/Geometry2D/ClosestPoints2D.hpp>
+# include <Siv3D/Geometry2D/ComposePolygons.hpp>
 # include <Siv3D/Geometry2D/Contains.hpp>
 # include <Siv3D/Geometry2D/ConvexHull.hpp>
+# include <Siv3D/Geometry2D/DiscreteDistance.hpp>
 # include <Siv3D/Geometry2D/Distance.hpp>
 # include <Siv3D/Geometry2D/Intersects.hpp>
 # include <Siv3D/Geometry2D/IntersectsAt.hpp>
@@ -996,9 +998,9 @@
 # include <Siv3D/Geometry2D/JitterEndpointMode.hpp>
 # include <Siv3D/Geometry2D/JitterEndpointSettings.hpp>
 # include <Siv3D/Geometry2D/JitterSettings.hpp>
-# include <Siv3D/Geometry2D/Misc.hpp>
 # include <Siv3D/Geometry2D/PointContainment.hpp>
 # include <Siv3D/Geometry2D/PoleOfInaccessibility.hpp>
+# include <Siv3D/Geometry2D/PolygonBoolean.hpp>
 # include <Siv3D/Geometry2D/Raycast.hpp>
 # include <Siv3D/Geometry2D/SignedDistance.hpp>
 # include <Siv3D/Geometry2D/Overlaps.hpp>

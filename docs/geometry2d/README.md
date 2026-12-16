@@ -30,9 +30,9 @@ Public contracts live in the headers, including
 
 ## Discrete Fréchet distance
 
-Exchanging the paths in [`DiscreteFrechetDistance`](../../Siv3D/include/Siv3D/Geometry2D/Misc.hpp)
+Exchanging the paths in [`DiscreteFrechetDistance`](../../Siv3D/include/Siv3D/Geometry2D/DiscreteDistance.hpp)
 transposes the dynamic programming table. Reversing a path can change the
-answer. The [implementation](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_Misc.cpp)
+answer. The [implementation](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_DiscreteDistance.cpp)
 therefore keeps one row along the shorter path, taking O(nm) time and
 O(min(n, m)) space. The recurrence uses only minima and maxima, so applying
 the square root once at the end preserves the ordering of distances.
@@ -42,12 +42,12 @@ other. Check accuracy against the [full-table reference](../../Test/Test_Geometr
 
 ## Discrete Hausdorff distance
 
-[`DiscreteHausdorffDistance(a, b)`](../../Siv3D/include/Siv3D/Geometry2D/Misc.hpp)
+[`DiscreteHausdorffDistance(a, b)`](../../Siv3D/include/Siv3D/Geometry2D/DiscreteDistance.hpp)
 is directed. Exchanging the paths can change the answer. For finite coordinates,
 reordering vertices within a path can change the search cost while preserving
 the answer. Once a candidate in `b` is no farther from the current vertex in
 `a` than the running maximum, that search cannot increase the maximum.
-The [implementation](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_Misc.cpp)
+The [implementation](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_DiscreteDistance.cpp)
 compares squared distances in groups of four to limit the cost of checking
 for an early exit. It uses O(1) extra space and O(nm) time in the worst case.
 Benchmark both directions of traversal on a path moving away from the target.
@@ -56,8 +56,15 @@ can stop early. Check both against the [exhaustive reference](../../Test/Test_Ge
 
 ## Validation of generated polygons
 
+[`ComposePolygons`](../../Siv3D/include/Siv3D/Geometry2D/ComposePolygons.hpp)
+assigns holes to outer rings using the original contour coordinates before
+triangulation. The [glyph renderer](../../Siv3D/src/Siv3D/Font/GlyphRenderer/PolygonGlyphRenderer.cpp)
+uses this path to build polygons from font outlines.
+[Boolean operations](../../Siv3D/include/Siv3D/Geometry2D/PolygonBoolean.hpp)
+combine regions of existing polygons and rectangles.
+
 [LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp)
-and [`Or(MultiPolygon, Polygon)`](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_Misc.cpp)
+and [`Or(MultiPolygon, Polygon)`](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PolygonBoolean.cpp)
 validate the [temporary output rings](../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)
 before building a `Polygon`. This avoids copying the vertices back into a
 second Boost.Geometry polygon for validation. Remove one repeated closing

@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include "../Array.hpp"
 # include "../Polygon.hpp"
 # include "../MultiPolygon.hpp"
 
@@ -135,48 +134,5 @@ namespace s3d
 		/// @return `a` に含まれ、`b` には含まれない領域からなる `MultiPolygon`
 		[[nodiscard]]
 		MultiPolygon Subtract(const Polygon& a, const Polygon& b);
-
-		//////////////////////////////////////////////////
-		//
-		//	DiscreteFrechetDistance
-		//
-		//////////////////////////////////////////////////
-
-		/// @brief 2 つの折れ線間の離散 Fréchet 距離を計算します。
-		/// @param a 折れ線
-		/// @param b もう一方の折れ線
-		/// @return `a` と `b` の離散 Fréchet 距離。どちらか一方が空の場合は正の無限大
-		/// @remark 各折れ線の頂点を順番どおりに対応付けたときの距離です。線分内部の点は評価対象に含まれません。
-		/// @remark 折れ線の進行方向および頂点の順序が結果に影響します。
-		[[nodiscard]]
-		double DiscreteFrechetDistance(const LineString& a, const LineString& b);
-
-		//////////////////////////////////////////////////
-		//
-		//	DiscreteHausdorffDistance
-		//
-		//////////////////////////////////////////////////
-
-		/// @brief 折れ線 `a` から折れ線 `b` への片方向の離散 Hausdorff 距離を計算します。
-		/// @param a 比較元の折れ線
-		/// @param b 比較先の折れ線
-		/// @return `a` の各頂点から `b` の最も近い頂点までの距離の最大値。どちらか一方が空の場合は正の無限大
-		/// @remark 引数を入れ替えると結果が変わる場合があります。線分内部の点と頂点の通過順序は評価対象に含まれません。
-		[[nodiscard]]
-		double DiscreteHausdorffDistance(const LineString& a, const LineString& b);
-
-		//////////////////////////////////////////////////
-		//
-		//	ComposePolygons
-		//
-		//////////////////////////////////////////////////
-
-		/// @brief 複数のリングから多角形を組み立てます。
-		/// @param rings 多角形の境界として使用するリングの配列。外周リングは時計回り、穴を表すリングは反時計回り
-		/// @return 入力リングから組み立てられた多角形群。多角形を構成できない場合は、空の `MultiPolygon`
-		/// @remark 各リングは自己交差せず、互いの境界が不正に交差しない有効なリングである必要があります。
-		/// @remark 穴を表すリングは、対応する外周リングの内部に配置する必要があります。
-		[[nodiscard]]
-		MultiPolygon ComposePolygons(const Array<LineString>& rings);
 	}
 }

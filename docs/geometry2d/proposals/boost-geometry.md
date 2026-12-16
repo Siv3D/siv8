@@ -6,7 +6,7 @@
 ## 依存が残る処理と再検討の判断材料
 
 - [多角形の検証・修復](../../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)と
-  [集合演算](../../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_Misc.cpp)では、入出力のコピー、演算中の作業領域、
+  [集合演算](../../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PolygonBoolean.cpp)では、入出力のコピー、演算中の作業領域、
   [Polygon の構築](../../../Siv3D/src/Siv3D/Polygon/PolygonDetail.cpp)を分けて測る。
   [出力輪郭の直接検証](../README.md#validation-of-generated-polygons)のように、確保が減っても処理時間の差が小さい場合がある。
 - [折れ線](../README.md#closed-linestring-buffers)と[多角形](../../../Siv3D/src/Siv3D/Polygon/PolygonBuffer.cpp)の
@@ -17,7 +17,10 @@
 
 実行時とビルド時の依存は分けて確認する。[進捗バー](../rounded-drawing.md#progress-bar-fills)や
 [離散 Fréchet 距離](../README.md#discrete-fréchet-distance)・[離散 Hausdorff 距離](../README.md#discrete-hausdorff-distance)
-の計算は Boost.Geometry を呼ばないが、離散距離と同じ翻訳単位の集合演算は引き続き依存する。
+の計算は Boost.Geometry を呼ばない。[離散距離の実装](../../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_DiscreteDistance.cpp)は
+単独でコンパイルでき、Boost.Geometry のヘッダを必要としない。集合演算と
+[輪郭からの多角形構築](../../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_ComposePolygons.cpp)は
+それぞれ [GeometryCommon.hpp](../../../Siv3D/src/Siv3D/Polygon/GeometryCommon.hpp) を通じて依存する。
 [三角形分割](../README.md#polygon-triangulation)のように処理を移す場合は、移動先を含めてコンパイル時間を比較する。
 
 ## 再検討する候補

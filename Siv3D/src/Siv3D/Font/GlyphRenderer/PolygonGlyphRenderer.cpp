@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/Geometry2D/Misc.hpp>
+# include <Siv3D/Geometry2D/ComposePolygons.hpp>
 # include "PolygonGlyphRenderer.hpp"
 # include "OutlineGlyphRenderer.hpp"
 

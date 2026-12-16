@@ -4350,16 +4350,19 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\OffsetCircular.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\ComposePolygons.hpp">
+      <Filter>include\Siv3D\Geometry2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Contains.hpp">
+      <Filter>include\Siv3D\Geometry2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\DiscreteDistance.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Distance.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\IntersectsAt.hpp">
-      <Filter>include\Siv3D\Geometry2D</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Misc.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\RectanglePack.hpp">
@@ -6395,6 +6398,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Ray2D.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\PolygonBoolean.hpp">
+      <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Raycast.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
@@ -9506,9 +9512,6 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\SimpleGUI\SivSimpleTooltip.cpp">
       <Filter>src\Siv3D\SimpleGUI</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Misc.cpp">
-      <Filter>src\Siv3D\Geometry2D</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\SimpleGUI\SimpleProgressBar.cpp">
       <Filter>src\Siv3D\SimpleGUI</Filter>
     </ClCompile>
@@ -9529,6 +9532,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\GlyphRenderer\PolygonGlyphRenderer.cpp">
       <Filter>src\Siv3D\Font\GlyphRenderer</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_DiscreteDistance.cpp">
+      <Filter>src\Siv3D\Geometry2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Distance.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
@@ -9989,6 +9995,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Overlaps.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_ComposePolygons.cpp">
+      <Filter>src\Siv3D\Geometry2D</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Contains.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
     </ClCompile>
@@ -10000,6 +10009,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Ray2D\SivRay2D.cpp">
       <Filter>src\Siv3D\Ray2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_PolygonBoolean.cpp">
+      <Filter>src\Siv3D\Geometry2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Raycast.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>

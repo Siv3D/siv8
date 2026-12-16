@@ -900,13 +900,14 @@
 		F93BD781300FB11A00B3542E /* Geometry2DCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD76F300FB11A00B3542E /* Geometry2DCommon.hpp */; };
 		F93BD782300FB11A00B3542E /* JitterEndpointSettings.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD776300FB11A00B3542E /* JitterEndpointSettings.hpp */; };
 		F93BD783300FB11A00B3542E /* Intersects.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD771300FB11A00B3542E /* Intersects.hpp */; };
+		5D8B1DAF4FDA408095665648 /* ComposePolygons.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 59BD8DCBEDB7499F8B5157D0 /* ComposePolygons.hpp */; };
 		F93BD784300FB11A00B3542E /* Contains.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD76C300FB11A00B3542E /* Contains.hpp */; };
 		F93BD785300FB11A00B3542E /* BoundingRect.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD76A300FB11A00B3542E /* BoundingRect.hpp */; };
 		F93BD786300FB11A00B3542E /* SmallestEnclosingCircle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD768300FB11A00B3542E /* SmallestEnclosingCircle.ipp */; };
 		F93BD787300FB11A00B3542E /* JitterSettings.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD777300FB11A00B3542E /* JitterSettings.hpp */; };
 		F93BD788300FB11A00B3542E /* PoleOfInaccessibility.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD77B300FB11A00B3542E /* PoleOfInaccessibility.hpp */; };
+		2860227CBBDC4203869D2C9B /* PolygonBoolean.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2ED890CFF9B44C3DA7990EC9 /* PolygonBoolean.hpp */; };
 		F93BD789300FB11A00B3542E /* Raycast.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD77C300FB11A00B3542E /* Raycast.hpp */; };
-		F93BD78A300FB11A00B3542E /* Misc.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD778300FB11A00B3542E /* Misc.hpp */; };
 		F93BD78B300FB11A00B3542E /* ClosestPoints2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD76B300FB11A00B3542E /* ClosestPoints2D.hpp */; };
 		F93BD78C300FB11A00B3542E /* PointContainment.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD767300FB11A00B3542E /* PointContainment.ipp */; };
 		F93BD78D300FB11A00B3542E /* Overlaps.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD779300FB11A00B3542E /* Overlaps.hpp */; };
@@ -920,19 +921,22 @@
 		F93BD795300FB11A00B3542E /* Intersects.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD764300FB11A00B3542E /* Intersects.ipp */; };
 		F93BD796300FB11A00B3542E /* IsClockwise.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD773300FB11A00B3542E /* IsClockwise.hpp */; };
 		F93BD797300FB11A00B3542E /* PointContainment.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD77A300FB11A00B3542E /* PointContainment.hpp */; };
+		F3BA837DC220406CB8491131 /* DiscreteDistance.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BE9540EDB79541D89B3337DA /* DiscreteDistance.hpp */; };
 		F93BD798300FB11A00B3542E /* Distance.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD76E300FB11A00B3542E /* Distance.hpp */; };
 		F93BD799300FB11A00B3542E /* SmallestEnclosingCircle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD77E300FB11A00B3542E /* SmallestEnclosingCircle.hpp */; };
 		F93BD79A300FB11A00B3542E /* ConvexHull.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD76D300FB11A00B3542E /* ConvexHull.hpp */; };
 		F93BD79C300FB16300B3542E /* PolynomialRoots.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD79B300FB16300B3542E /* PolynomialRoots.hpp */; };
 		F93BD79E300FB17500B3542E /* Ray2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD79D300FB17500B3542E /* Ray2D.hpp */; };
+		791018EE8A704A8B94143110 /* SivGeometry2D_PolygonBoolean.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 132C5B03969842158E886FCF /* SivGeometry2D_PolygonBoolean.cpp */; };
 		F93BD7AE300FB1B200B3542E /* SivGeometry2D_Raycast.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7AA300FB1B200B3542E /* SivGeometry2D_Raycast.cpp */; };
 		F93BD7AF300FB1B200B3542E /* SivGeometry2D_Intersects.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7A3300FB1B200B3542E /* SivGeometry2D_Intersects.cpp */; };
-		F93BD7B0300FB1B200B3542E /* SivGeometry2D_Misc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7A7300FB1B200B3542E /* SivGeometry2D_Misc.cpp */; };
 		F93BD7B1300FB1B200B3542E /* SivGeometry2D_Overlaps.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7A8300FB1B200B3542E /* SivGeometry2D_Overlaps.cpp */; };
 		F93BD7B2300FB1B200B3542E /* SivGeometry2D_BoundingRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD79F300FB1B200B3542E /* SivGeometry2D_BoundingRect.cpp */; };
 		F93BD7B3300FB1B200B3542E /* SivGeometry2D_SmallestEnclosingCircle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7AC300FB1B200B3542E /* SivGeometry2D_SmallestEnclosingCircle.cpp */; };
 		F93BD7B4300FB1B200B3542E /* SivGeometry2D_IntersectsAt.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7A4300FB1B200B3542E /* SivGeometry2D_IntersectsAt.cpp */; };
+		89B1D1A2AE8245DCAEFAA9F8 /* SivGeometry2D_DiscreteDistance.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4665C8E357924D88A65052AD /* SivGeometry2D_DiscreteDistance.cpp */; };
 		F93BD7B5300FB1B200B3542E /* SivGeometry2D_Distance.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7A2300FB1B200B3542E /* SivGeometry2D_Distance.cpp */; };
+		9C3DD900ADF04FB49010344E /* SivGeometry2D_ComposePolygons.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EC763A58162C4768B806BF50 /* SivGeometry2D_ComposePolygons.cpp */; };
 		F93BD7B6300FB1B200B3542E /* SivGeometry2D_Contains.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7A0300FB1B200B3542E /* SivGeometry2D_Contains.cpp */; };
 		F93BD7B7300FB1B200B3542E /* SivGeometry2D_SignedDistance.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7AB300FB1B200B3542E /* SivGeometry2D_SignedDistance.cpp */; };
 		F93BD7B8300FB1B200B3542E /* SivGeometry2D_Jitter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7A6300FB1B200B3542E /* SivGeometry2D_Jitter.cpp */; };
@@ -4750,8 +4754,10 @@
 		F93BD768300FB11A00B3542E /* SmallestEnclosingCircle.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SmallestEnclosingCircle.ipp; sourceTree = "<group>"; };
 		F93BD76A300FB11A00B3542E /* BoundingRect.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BoundingRect.hpp; sourceTree = "<group>"; };
 		F93BD76B300FB11A00B3542E /* ClosestPoints2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ClosestPoints2D.hpp; sourceTree = "<group>"; };
+		59BD8DCBEDB7499F8B5157D0 /* ComposePolygons.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ComposePolygons.hpp; sourceTree = "<group>"; };
 		F93BD76C300FB11A00B3542E /* Contains.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Contains.hpp; sourceTree = "<group>"; };
 		F93BD76D300FB11A00B3542E /* ConvexHull.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ConvexHull.hpp; sourceTree = "<group>"; };
+		BE9540EDB79541D89B3337DA /* DiscreteDistance.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DiscreteDistance.hpp; sourceTree = "<group>"; };
 		F93BD76E300FB11A00B3542E /* Distance.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Distance.hpp; sourceTree = "<group>"; };
 		F93BD76F300FB11A00B3542E /* Geometry2DCommon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Geometry2DCommon.hpp; sourceTree = "<group>"; };
 		F93BD770300FB11A00B3542E /* Geometry2DPointVectorFwd.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Geometry2DPointVectorFwd.hpp; sourceTree = "<group>"; };
@@ -4762,26 +4768,28 @@
 		F93BD775300FB11A00B3542E /* JitterEndpointMode.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = JitterEndpointMode.hpp; sourceTree = "<group>"; };
 		F93BD776300FB11A00B3542E /* JitterEndpointSettings.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = JitterEndpointSettings.hpp; sourceTree = "<group>"; };
 		F93BD777300FB11A00B3542E /* JitterSettings.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = JitterSettings.hpp; sourceTree = "<group>"; };
-		F93BD778300FB11A00B3542E /* Misc.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Misc.hpp; sourceTree = "<group>"; };
 		F93BD779300FB11A00B3542E /* Overlaps.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Overlaps.hpp; sourceTree = "<group>"; };
 		F93BD77A300FB11A00B3542E /* PointContainment.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PointContainment.hpp; sourceTree = "<group>"; };
 		F93BD77B300FB11A00B3542E /* PoleOfInaccessibility.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PoleOfInaccessibility.hpp; sourceTree = "<group>"; };
+		2ED890CFF9B44C3DA7990EC9 /* PolygonBoolean.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PolygonBoolean.hpp; sourceTree = "<group>"; };
 		F93BD77C300FB11A00B3542E /* Raycast.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Raycast.hpp; sourceTree = "<group>"; };
 		F93BD77D300FB11A00B3542E /* SignedDistance.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SignedDistance.hpp; sourceTree = "<group>"; };
 		F93BD77E300FB11A00B3542E /* SmallestEnclosingCircle.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SmallestEnclosingCircle.hpp; sourceTree = "<group>"; };
 		F93BD79B300FB16300B3542E /* PolynomialRoots.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PolynomialRoots.hpp; sourceTree = "<group>"; };
 		F93BD79D300FB17500B3542E /* Ray2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Ray2D.hpp; sourceTree = "<group>"; };
 		F93BD79F300FB1B200B3542E /* SivGeometry2D_BoundingRect.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_BoundingRect.cpp; sourceTree = "<group>"; };
+		EC763A58162C4768B806BF50 /* SivGeometry2D_ComposePolygons.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_ComposePolygons.cpp; sourceTree = "<group>"; };
 		F93BD7A0300FB1B200B3542E /* SivGeometry2D_Contains.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_Contains.cpp; sourceTree = "<group>"; };
 		F93BD7A1300FB1B200B3542E /* SivGeometry2D_ConvexHull.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_ConvexHull.cpp; sourceTree = "<group>"; };
+		4665C8E357924D88A65052AD /* SivGeometry2D_DiscreteDistance.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_DiscreteDistance.cpp; sourceTree = "<group>"; };
 		F93BD7A2300FB1B200B3542E /* SivGeometry2D_Distance.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_Distance.cpp; sourceTree = "<group>"; };
 		F93BD7A3300FB1B200B3542E /* SivGeometry2D_Intersects.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_Intersects.cpp; sourceTree = "<group>"; };
 		F93BD7A4300FB1B200B3542E /* SivGeometry2D_IntersectsAt.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_IntersectsAt.cpp; sourceTree = "<group>"; };
 		F93BD7A5300FB1B200B3542E /* SivGeometry2D_IsClockwise.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_IsClockwise.cpp; sourceTree = "<group>"; };
 		F93BD7A6300FB1B200B3542E /* SivGeometry2D_Jitter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_Jitter.cpp; sourceTree = "<group>"; };
-		F93BD7A7300FB1B200B3542E /* SivGeometry2D_Misc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_Misc.cpp; sourceTree = "<group>"; };
 		F93BD7A8300FB1B200B3542E /* SivGeometry2D_Overlaps.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_Overlaps.cpp; sourceTree = "<group>"; };
 		F93BD7A9300FB1B200B3542E /* SivGeometry2D_PoleOfInaccessibility.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_PoleOfInaccessibility.cpp; sourceTree = "<group>"; };
+		132C5B03969842158E886FCF /* SivGeometry2D_PolygonBoolean.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_PolygonBoolean.cpp; sourceTree = "<group>"; };
 		F93BD7AA300FB1B200B3542E /* SivGeometry2D_Raycast.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_Raycast.cpp; sourceTree = "<group>"; };
 		F93BD7AB300FB1B200B3542E /* SivGeometry2D_SignedDistance.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_SignedDistance.cpp; sourceTree = "<group>"; };
 		F93BD7AC300FB1B200B3542E /* SivGeometry2D_SmallestEnclosingCircle.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeometry2D_SmallestEnclosingCircle.cpp; sourceTree = "<group>"; };
@@ -10952,8 +10960,10 @@
 				F93BD769300FB11A00B3542E /* detail */,
 				F93BD76A300FB11A00B3542E /* BoundingRect.hpp */,
 				F93BD76B300FB11A00B3542E /* ClosestPoints2D.hpp */,
+				59BD8DCBEDB7499F8B5157D0 /* ComposePolygons.hpp */,
 				F93BD76C300FB11A00B3542E /* Contains.hpp */,
 				F93BD76D300FB11A00B3542E /* ConvexHull.hpp */,
+				BE9540EDB79541D89B3337DA /* DiscreteDistance.hpp */,
 				F93BD76E300FB11A00B3542E /* Distance.hpp */,
 				F93BD76F300FB11A00B3542E /* Geometry2DCommon.hpp */,
 				BABDF702AED04FE58DFEA5F0 /* Geometry2DConcepts.hpp */,
@@ -10965,10 +10975,10 @@
 				F93BD775300FB11A00B3542E /* JitterEndpointMode.hpp */,
 				F93BD776300FB11A00B3542E /* JitterEndpointSettings.hpp */,
 				F93BD777300FB11A00B3542E /* JitterSettings.hpp */,
-				F93BD778300FB11A00B3542E /* Misc.hpp */,
 				F93BD779300FB11A00B3542E /* Overlaps.hpp */,
 				F93BD77A300FB11A00B3542E /* PointContainment.hpp */,
 				F93BD77B300FB11A00B3542E /* PoleOfInaccessibility.hpp */,
+				2ED890CFF9B44C3DA7990EC9 /* PolygonBoolean.hpp */,
 				F93BD77C300FB11A00B3542E /* Raycast.hpp */,
 				F93BD77D300FB11A00B3542E /* SignedDistance.hpp */,
 				F93BD77E300FB11A00B3542E /* SmallestEnclosingCircle.hpp */,
@@ -10980,8 +10990,10 @@
 			isa = PBXGroup;
 			children = (
 				F93BD79F300FB1B200B3542E /* SivGeometry2D_BoundingRect.cpp */,
+				EC763A58162C4768B806BF50 /* SivGeometry2D_ComposePolygons.cpp */,
 				F93BD7A0300FB1B200B3542E /* SivGeometry2D_Contains.cpp */,
 				F93BD7A1300FB1B200B3542E /* SivGeometry2D_ConvexHull.cpp */,
+				4665C8E357924D88A65052AD /* SivGeometry2D_DiscreteDistance.cpp */,
 				F93BD7A2300FB1B200B3542E /* SivGeometry2D_Distance.cpp */,
 				70D30F6EBB2948D3BC0CCF16 /* EllipseGeometry.hpp */,
 				5B6F9FB227D3446390063985 /* CircleArcArrowGeometry.hpp */,
@@ -11001,9 +11013,9 @@
 				F93BD7A4300FB1B200B3542E /* SivGeometry2D_IntersectsAt.cpp */,
 				F93BD7A5300FB1B200B3542E /* SivGeometry2D_IsClockwise.cpp */,
 				F93BD7A6300FB1B200B3542E /* SivGeometry2D_Jitter.cpp */,
-				F93BD7A7300FB1B200B3542E /* SivGeometry2D_Misc.cpp */,
 				F93BD7A8300FB1B200B3542E /* SivGeometry2D_Overlaps.cpp */,
 				F93BD7A9300FB1B200B3542E /* SivGeometry2D_PoleOfInaccessibility.cpp */,
+				132C5B03969842158E886FCF /* SivGeometry2D_PolygonBoolean.cpp */,
 				F93BD7AA300FB1B200B3542E /* SivGeometry2D_Raycast.cpp */,
 				F93BD7AB300FB1B200B3542E /* SivGeometry2D_SignedDistance.cpp */,
 				F93BD7AC300FB1B200B3542E /* SivGeometry2D_SmallestEnclosingCircle.cpp */,
@@ -16088,13 +16100,14 @@
 				76E45A65CA184704AB3ADC0E /* Geometry2DConcepts.hpp in Headers */,
 				F93BD782300FB11A00B3542E /* JitterEndpointSettings.hpp in Headers */,
 				F93BD783300FB11A00B3542E /* Intersects.hpp in Headers */,
+				5D8B1DAF4FDA408095665648 /* ComposePolygons.hpp in Headers */,
 				F93BD784300FB11A00B3542E /* Contains.hpp in Headers */,
 				F93BD785300FB11A00B3542E /* BoundingRect.hpp in Headers */,
 				F93BD786300FB11A00B3542E /* SmallestEnclosingCircle.ipp in Headers */,
 				F93BD787300FB11A00B3542E /* JitterSettings.hpp in Headers */,
 				F93BD788300FB11A00B3542E /* PoleOfInaccessibility.hpp in Headers */,
+				2860227CBBDC4203869D2C9B /* PolygonBoolean.hpp in Headers */,
 				F93BD789300FB11A00B3542E /* Raycast.hpp in Headers */,
-				F93BD78A300FB11A00B3542E /* Misc.hpp in Headers */,
 				F93BD78B300FB11A00B3542E /* ClosestPoints2D.hpp in Headers */,
 				F93BD78C300FB11A00B3542E /* PointContainment.ipp in Headers */,
 				F93BD78D300FB11A00B3542E /* Overlaps.hpp in Headers */,
@@ -16108,6 +16121,7 @@
 				F93BD795300FB11A00B3542E /* Intersects.ipp in Headers */,
 				F93BD796300FB11A00B3542E /* IsClockwise.hpp in Headers */,
 				F93BD797300FB11A00B3542E /* PointContainment.hpp in Headers */,
+				F3BA837DC220406CB8491131 /* DiscreteDistance.hpp in Headers */,
 				F93BD798300FB11A00B3542E /* Distance.hpp in Headers */,
 				F93BD799300FB11A00B3542E /* SmallestEnclosingCircle.hpp in Headers */,
 				F93BD79A300FB11A00B3542E /* ConvexHull.hpp in Headers */,
@@ -19276,14 +19290,16 @@
 				F98605322BD10495006A4C0F /* SivImageFormat.cpp in Sources */,
 				F9070ED92B9F1C8900383E4D /* cocoa_window.m in Sources */,
 				F9528C202BBF026F00222F45 /* huf_compress.c in Sources */,
+				791018EE8A704A8B94143110 /* SivGeometry2D_PolygonBoolean.cpp in Sources */,
 				F93BD7AE300FB1B200B3542E /* SivGeometry2D_Raycast.cpp in Sources */,
 				F93BD7AF300FB1B200B3542E /* SivGeometry2D_Intersects.cpp in Sources */,
-				F93BD7B0300FB1B200B3542E /* SivGeometry2D_Misc.cpp in Sources */,
 				F93BD7B1300FB1B200B3542E /* SivGeometry2D_Overlaps.cpp in Sources */,
 				F93BD7B2300FB1B200B3542E /* SivGeometry2D_BoundingRect.cpp in Sources */,
 				F93BD7B3300FB1B200B3542E /* SivGeometry2D_SmallestEnclosingCircle.cpp in Sources */,
 				F93BD7B4300FB1B200B3542E /* SivGeometry2D_IntersectsAt.cpp in Sources */,
+				89B1D1A2AE8245DCAEFAA9F8 /* SivGeometry2D_DiscreteDistance.cpp in Sources */,
 				F93BD7B5300FB1B200B3542E /* SivGeometry2D_Distance.cpp in Sources */,
+				9C3DD900ADF04FB49010344E /* SivGeometry2D_ComposePolygons.cpp in Sources */,
 				F93BD7B6300FB1B200B3542E /* SivGeometry2D_Contains.cpp in Sources */,
 				F93BD7B7300FB1B200B3542E /* SivGeometry2D_SignedDistance.cpp in Sources */,
 				F93BD7B8300FB1B200B3542E /* SivGeometry2D_Jitter.cpp in Sources */,
