@@ -395,12 +395,15 @@ A different toolchain can produce different bytes.
   `mz_strm_zlib.c`), tests and applications with matching headers and binaries.
   Verify `zlibVersion()` against `ZLIB_VERSION` and check the final link map
   for a single bundled provider of `deflate`, `inflate` and `crc32` shared
-  with libpng. Run the [focused and interoperability checks](../filesystem/README.md#zlib-と-zip)
+  with libpng. In an MSVC map, check `Publics by Value`. FreeType's `ftgzip.obj`
+  has private `inflate` and `crc32` entries under `Static symbols`.
+  Run the [focused and interoperability checks](../filesystem/README.md#zlib-と-zip)
   and [full suite](README.md#build-and-test) on each host.
 - When raw Deflate fills the last output byte, 1.4 can return `Z_STREAM_END`
-  immediately. On macOS, 1.3.2 needed a further call that produced no bytes
-  for the same [boundary input](../../Test/Test_ZIPWriter.cpp). The compressed
-  bytes matched. Keep the final buffer flush and short-write check in both cases.
+  immediately. On macOS and Windows, 1.3.2 needed a further call that produced
+  no bytes for the same [boundary input](../../Test/Test_ZIPWriter.cpp). The
+  compressed bytes matched. Keep the final buffer flush and short-write check
+  in both cases.
 
 ## Zstandard
 
