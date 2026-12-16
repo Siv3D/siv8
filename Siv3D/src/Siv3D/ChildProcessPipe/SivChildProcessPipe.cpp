@@ -21,9 +21,9 @@ namespace s3d
 		static constexpr std::array ChildProcessPipeStrings =
 		{
 			U"None"_sv,
-			U"StdIn"_sv,
-			U"StdOut"_sv,
-			U"StdInOut"_sv,
+			U"ReadStdOut"_sv,
+			U"WriteStdIn"_sv,
+			U"ReadWrite"_sv,
 		};
 	}
 		

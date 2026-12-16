@@ -183,9 +183,9 @@ TEST_CASE("EnumFormatter")
 		static constexpr std::array Cases =
 		{
 			std::pair{ ChildProcessPipe::None, StringView{ U"None" } },
-			std::pair{ ChildProcessPipe::StdIn, StringView{ U"StdIn" } },
-			std::pair{ ChildProcessPipe::StdOut, StringView{ U"StdOut" } },
-			std::pair{ ChildProcessPipe::StdInOut, StringView{ U"StdInOut" } },
+			std::pair{ ChildProcessPipe::ReadStdOut, StringView{ U"ReadStdOut" } },
+			std::pair{ ChildProcessPipe::WriteStdIn, StringView{ U"WriteStdIn" } },
+			std::pair{ ChildProcessPipe::ReadWrite, StringView{ U"ReadWrite" } },
 		};
 
 		CheckEnumFormatter(Cases);

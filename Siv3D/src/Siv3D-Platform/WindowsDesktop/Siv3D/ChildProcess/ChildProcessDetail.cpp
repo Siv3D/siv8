@@ -52,13 +52,13 @@ namespace s3d
 		case ChildProcessPipe::None:
 			m_child = boost::process::v1::child(args);
 			break;
-		case ChildProcessPipe::StdIn:
+		case ChildProcessPipe::ReadStdOut:
 			m_child = boost::process::v1::child(args, boost::process::v1::std_out > m_iPipeStream);
 			break;
-		case ChildProcessPipe::StdOut:
+		case ChildProcessPipe::WriteStdIn:
 			m_child = boost::process::v1::child(args, boost::process::v1::std_in < m_oPipeStream);
 			break;
-		case ChildProcessPipe::StdInOut:
+		case ChildProcessPipe::ReadWrite:
 			m_child = boost::process::v1::child(args, boost::process::v1::std_out > m_iPipeStream, boost::process::v1::std_in < m_oPipeStream);
 			break;
 		}

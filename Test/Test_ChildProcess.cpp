@@ -30,7 +30,7 @@ TEST_CASE("ChildProcess")
 		ChildProcess child{
 			U"/usr/bin/printf",
 			Array<String>{ U"%s:%s", U"hello world", U"こんにちは" },
-			ChildProcessPipe::StdIn
+			ChildProcessPipe::ReadStdOut
 		};
 
 		REQUIRE(child.isValid());
@@ -44,9 +44,26 @@ TEST_CASE("ChildProcess")
 		CHECK((*child.getExitCode()) == (0));
 	}
 
+	SECTION("standard input")
+	{
+		ChildProcess child{
+			U"/bin/sh",
+			Array<String>{ U"-c", U"read -r line && test \"$line\" = Siv3D" },
+			ChildProcessPipe::WriteStdIn
+		};
+		REQUIRE(child.isValid());
+
+		child.ostream() << "Siv3D" << std::endl;
+		REQUIRE(child.ostream().good());
+		child.wait();
+
+		REQUIRE(child.getExitCode().has_value());
+		CHECK((*child.getExitCode()) == (0));
+	}
+
 	SECTION("standard input and output")
 	{
-		ChildProcess child{ U"/bin/cat", ChildProcessPipe::StdInOut };
+		ChildProcess child{ U"/bin/cat", ChildProcessPipe::ReadWrite };
 		REQUIRE(child.isValid());
 
 		child.ostream() << "Siv3D ChildProcess" << std::endl;
@@ -77,7 +94,7 @@ TEST_CASE("ChildProcess")
 
 	SECTION("closed standard input pipe")
 	{
-		ChildProcess child{ U"/usr/bin/true", ChildProcessPipe::StdOut };
+		ChildProcess child{ U"/usr/bin/true", ChildProcessPipe::WriteStdIn };
 		REQUIRE(child.isValid());
 
 		child.wait();

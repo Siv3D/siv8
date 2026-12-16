@@ -157,8 +157,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 子プロセスの標準出力を読み取ります。
-		/// @return 子プロセスの標準出力を読み取るストリーム
+		/// @brief 子プロセスの標準出力を読み取るストリームを返します。
+		/// @remark 子プロセスの作成時に `ChildProcessPipe::ReadStdOut` または `ChildProcessPipe::ReadWrite` を指定します。
+		/// @return 入力ストリームへの参照
 		[[nodiscard]]
 		std::istream& istream();
 
@@ -168,8 +169,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 子プロセスの標準入力に書き込みます。
-		/// @return 子プロセスの標準入力に書き込むストリーム
+		/// @brief 子プロセスの標準入力に書き込むストリームを返します。
+		/// @remark 子プロセスの作成時に `ChildProcessPipe::WriteStdIn` または `ChildProcessPipe::ReadWrite` を指定します。
+		/// @return 出力ストリームへの参照
 		[[nodiscard]]
 		std::ostream& ostream();
 
