@@ -22,11 +22,13 @@
 	# endif
 
 	# pragma comment (linker, "/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='amd64' publicKeyToken='6595b64144ccf1df' language='*'\"")
+	# pragma comment (lib, "bcrypt")
 	# pragma comment (lib, "dwmapi")
 	# pragma comment (lib, "mfplat")
 	# pragma comment (lib, "mfreadwrite")
 	# pragma comment (lib, "mfuuid")
 	# pragma comment (lib, "mincore")
+	# pragma comment (lib, "ncrypt")
 	# pragma comment (lib, "Secur32")
 	# pragma comment (lib, "setupapi")
 	# pragma comment (lib, "winmm")

@@ -345,9 +345,10 @@
 
 // データ圧縮とアーカイブ
 # include <Siv3D/Compression.hpp> // Zstandard によるデータやファイルの圧縮・展開
-//# include <Siv3D/Zlib.hpp>
-//# include <Siv3D/ZIPReader.hpp>
-//# include <Siv3D/ZIPWriter.hpp>
+# include <Siv3D/Zlib.hpp> // zlib 形式の圧縮・展開
+# include <Siv3D/ZIPTypes.hpp> // ZIP の項目情報・設定・エラー
+# include <Siv3D/ZIPReader.hpp> // パスワード付き ZIP の読み込み・展開
+# include <Siv3D/ZIPWriter.hpp> // ZIP の新規作成・AES-256 暗号化
 //# include <Siv3D/FileArchive.hpp>
 //# include <Siv3D/ArchivedFileReader.hpp>
 

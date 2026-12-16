@@ -7,6 +7,27 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		63197F73CA8A2B2D7820F922 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3AD378F3F3212EACFCF53B0E /* CoreFoundation.framework */; };
+		5A4B9921A74BCA9EBAAE0BEA /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E3BD01D8711F53F296B2C319 /* Security.framework */; };
+		7B019141EECD4ED453046CD1 /* mz.h in Headers */ = {isa = PBXBuildFile; fileRef = 8C9B341937C11A4878C39D08 /* mz.h */; };
+		6FEAD3ECA9D8FFC94EF29FFD /* mz_config.h in Headers */ = {isa = PBXBuildFile; fileRef = 16722F81524EDF4B5BBCA9F6 /* mz_config.h */; };
+		601A558863A7201E8378C329 /* mz_crypt.h in Headers */ = {isa = PBXBuildFile; fileRef = 34A2F616E06DCF47B8010DA8 /* mz_crypt.h */; };
+		6B774E69B944F382BB57D27A /* mz_os.h in Headers */ = {isa = PBXBuildFile; fileRef = D7F9086DE4EF1F42B7F81D15 /* mz_os.h */; };
+		8735B0BC35B8B3B4E817802C /* mz_strm.h in Headers */ = {isa = PBXBuildFile; fileRef = E72EA6E4E866A3E26E079F56 /* mz_strm.h */; };
+		DA213C8135079AF4DFA5B784 /* mz_strm_mem.h in Headers */ = {isa = PBXBuildFile; fileRef = 5F93B1404A968D34DD918DDE /* mz_strm_mem.h */; };
+		DDF08BD201692B951A26B41A /* mz_strm_pkcrypt.h in Headers */ = {isa = PBXBuildFile; fileRef = 48172A38A4D6D162D4DEB0F6 /* mz_strm_pkcrypt.h */; };
+		8BEF8CCBAE34BD50916CA466 /* mz_strm_wzaes.h in Headers */ = {isa = PBXBuildFile; fileRef = FAB2E0213654EF8238639D30 /* mz_strm_wzaes.h */; };
+		5E5D8509848A7E4A1B2DA7FF /* mz_strm_zlib.h in Headers */ = {isa = PBXBuildFile; fileRef = C8455F4E85F73EECA7DC95F2 /* mz_strm_zlib.h */; };
+		52620A83FF95DC891790D8B0 /* mz_zip.h in Headers */ = {isa = PBXBuildFile; fileRef = D94EF316122D17EB490C15C6 /* mz_zip.h */; };
+		D602D7F1690DCF5E2536A88A /* mz_crypt.c in Sources */ = {isa = PBXBuildFile; fileRef = 7F1AA9A0A0929984158250A1 /* mz_crypt.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/zlib"; }; };
+		6EA2196C5A727F7296B8FC7D /* mz_crypt_apple.c in Sources */ = {isa = PBXBuildFile; fileRef = EC212BADA02E9DE9D61FE43D /* mz_crypt_apple.c */; settings = {COMPILER_FLAGS = "-Wno-unused-parameter"; }; };
+		79A71F67947BBE11FAFFBE2E /* mz_os_siv3d.c in Sources */ = {isa = PBXBuildFile; fileRef = AC17918440C7A1AE740ABFDD /* mz_os_siv3d.c */; };
+		1F6784DCCF5894DD8CCFE19A /* mz_strm.c in Sources */ = {isa = PBXBuildFile; fileRef = 24D4315C0ACA1DA13C0C9696 /* mz_strm.c */; };
+		5B3472D84570DD1C67EDC394 /* mz_strm_mem.c in Sources */ = {isa = PBXBuildFile; fileRef = 25A5A7D58E4DCF0EBE2DD6C7 /* mz_strm_mem.c */; };
+		AA1EF4FAB4DA606398BCFE7A /* mz_strm_pkcrypt.c in Sources */ = {isa = PBXBuildFile; fileRef = E966B5CB5E9FD2D083278B91 /* mz_strm_pkcrypt.c */; };
+		1E803645A1FF5F3963207271 /* mz_strm_wzaes.c in Sources */ = {isa = PBXBuildFile; fileRef = 31630AABE589B350EFB3B86D /* mz_strm_wzaes.c */; };
+		2BB89BDDD018A3F250A1952C /* mz_strm_zlib.c in Sources */ = {isa = PBXBuildFile; fileRef = 3A1408E3B78E55A191584C8D /* mz_strm_zlib.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/zlib"; }; };
+		00ACC5719F344977E9BB2EFB /* mz_zip.c in Sources */ = {isa = PBXBuildFile; fileRef = 7F9C2425EA2E833BD24536B5 /* mz_zip.c */; };
 		4E3598F24517482481F37A8B /* Test_Renderer2DPreparation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 05A8E51070214D519836AEA4 /* Test_Renderer2DPreparation.cpp */; };
 		ED6C1566140043E4A38CAC71 /* Test_Vertex2DBuilderPolyline.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9A4778CF18E6460DB0DF7FBC /* Test_Vertex2DBuilderPolyline.cpp */; };
 		011C88F37720982B8C264B1F /* Mesh3DBox.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 97874F8D9539D101F36ABD5F /* Mesh3DBox.cpp */; };
@@ -1169,6 +1190,22 @@
 		F9528BB02BBE7D1100222F45 /* MemoryReader.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9528BAE2BBE7D1100222F45 /* MemoryReader.ipp */; };
 		F9528BB32BBE7D3400222F45 /* SivMemoryReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528BB12BBE7D3400222F45 /* SivMemoryReader.cpp */; };
 		F9528BB52BBF023600222F45 /* Compression.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528BB42BBF023600222F45 /* Compression.hpp */; };
+		43C3C2E3ED1C41F7B2CC9C36 /* SivZIPWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E9AF3259A29A44168B7AE185 /* SivZIPWriter.cpp */; };
+		2DD9AB46D75641F2B3EDE1D9 /* SivZIPReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 66550BC37F8D4542A0274A1B /* SivZIPReader.cpp */; };
+		187B3ABDA2D648279BA6762D /* ZIPCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4D73AD040E3C4F18B02650BB /* ZIPCommon.hpp */; };
+		835C13E7F91843D69AC69C20 /* Test_ZIPDisk.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2B95FE3B723441118F12C4AF /* Test_ZIPDisk.cpp */; };
+		0F999FDE0D0A4ADB8E1BEE95 /* Test_ZIPWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3D822F1DA4E1450C8A6A96E4 /* Test_ZIPWriter.cpp */; };
+		7EDB16CB53744BBA974EE275 /* Test_ZIPReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F60008356E7249EEA5209311 /* Test_ZIPReader.cpp */; };
+		B3B3138CF6AE49A4A1268DBA /* Zlib.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 1D5C5C203598409B91CDA7E1 /* Zlib.ipp */; };
+		30836D1CDBEC4AE59188361B /* ZIPReader.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 7331EA7B3E4442629D067281 /* ZIPReader.ipp */; };
+		694E669D235441479C7F0894 /* ZIPWriter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B5F508EB5B654AFCA08DF644 /* ZIPWriter.hpp */; };
+		5F3D1515225248998651440A /* ZIPReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4072A2AEEA074F30A509E3D4 /* ZIPReader.hpp */; };
+		013A4A3587EA4E6F899AD4C7 /* ZIPTypes.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 01240C89D4AA4CA5867DFDD1 /* ZIPTypes.hpp */; };
+		E2A63F213BBF4E6F9B55AFDC /* ZIPOutput.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 94129E86641246628CD5A499 /* ZIPOutput.cpp */; };
+		AE5D85CFF2464A8CA926000D /* ZIPOutput.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 02835EAE645F40F0A8C20AC3 /* ZIPOutput.hpp */; };
+		7B5A426F6865490DB9E8CD1E /* SivZlib.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 46037ABC24EC4BBBBF0AF1D0 /* SivZlib.cpp */; };
+		5B2B18AA1EFD411981EEFFDB /* Test_Zlib.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6FB054BAEE0E4F6CBEE6EB85 /* Test_Zlib.cpp */; };
+		A2184D29DBC64AE18B5251A2 /* Zlib.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 15FFCB854F3E43C188D06149 /* Zlib.hpp */; };
 		F9528BB82BBF024D00222F45 /* SivCompression.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528BB62BBF024D00222F45 /* SivCompression.cpp */; };
 		F9528C032BBF026F00222F45 /* allocations.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BB92BBF026F00222F45 /* allocations.h */; };
 		F9528C042BBF026F00222F45 /* bits.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528BBA2BBF026F00222F45 /* bits.h */; };
@@ -3782,6 +3819,28 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3AD378F3F3212EACFCF53B0E /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
+		E3BD01D8711F53F296B2C319 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		2EC3B33AD9C5F3C251536BBA /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
+		8C9B341937C11A4878C39D08 /* mz.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz.h; sourceTree = "<group>"; };
+		16722F81524EDF4B5BBCA9F6 /* mz_config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_config.h; sourceTree = "<group>"; };
+		34A2F616E06DCF47B8010DA8 /* mz_crypt.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_crypt.h; sourceTree = "<group>"; };
+		D7F9086DE4EF1F42B7F81D15 /* mz_os.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_os.h; sourceTree = "<group>"; };
+		E72EA6E4E866A3E26E079F56 /* mz_strm.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_strm.h; sourceTree = "<group>"; };
+		5F93B1404A968D34DD918DDE /* mz_strm_mem.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_strm_mem.h; sourceTree = "<group>"; };
+		48172A38A4D6D162D4DEB0F6 /* mz_strm_pkcrypt.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_strm_pkcrypt.h; sourceTree = "<group>"; };
+		FAB2E0213654EF8238639D30 /* mz_strm_wzaes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_strm_wzaes.h; sourceTree = "<group>"; };
+		C8455F4E85F73EECA7DC95F2 /* mz_strm_zlib.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_strm_zlib.h; sourceTree = "<group>"; };
+		D94EF316122D17EB490C15C6 /* mz_zip.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mz_zip.h; sourceTree = "<group>"; };
+		7F1AA9A0A0929984158250A1 /* mz_crypt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_crypt.c; sourceTree = "<group>"; };
+		EC212BADA02E9DE9D61FE43D /* mz_crypt_apple.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_crypt_apple.c; sourceTree = "<group>"; };
+		AC17918440C7A1AE740ABFDD /* mz_os_siv3d.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_os_siv3d.c; sourceTree = "<group>"; };
+		24D4315C0ACA1DA13C0C9696 /* mz_strm.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_strm.c; sourceTree = "<group>"; };
+		25A5A7D58E4DCF0EBE2DD6C7 /* mz_strm_mem.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_strm_mem.c; sourceTree = "<group>"; };
+		E966B5CB5E9FD2D083278B91 /* mz_strm_pkcrypt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_strm_pkcrypt.c; sourceTree = "<group>"; };
+		31630AABE589B350EFB3B86D /* mz_strm_wzaes.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_strm_wzaes.c; sourceTree = "<group>"; };
+		3A1408E3B78E55A191584C8D /* mz_strm_zlib.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_strm_zlib.c; sourceTree = "<group>"; };
+		7F9C2425EA2E833BD24536B5 /* mz_zip.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mz_zip.c; sourceTree = "<group>"; };
 		05A8E51070214D519836AEA4 /* Test_Renderer2DPreparation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DPreparation.cpp; sourceTree = "<group>"; };
 		9A4778CF18E6460DB0DF7FBC /* Test_Vertex2DBuilderPolyline.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Vertex2DBuilderPolyline.cpp; sourceTree = "<group>"; };
 		00917A404DE549D4BB72C12C /* catch_amalgamated.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = catch_amalgamated.hpp; sourceTree = "<group>"; };
@@ -5020,6 +5079,22 @@
 		F9528BAE2BBE7D1100222F45 /* MemoryReader.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MemoryReader.ipp; sourceTree = "<group>"; };
 		F9528BB12BBE7D3400222F45 /* SivMemoryReader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivMemoryReader.cpp; sourceTree = "<group>"; };
 		F9528BB42BBF023600222F45 /* Compression.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Compression.hpp; sourceTree = "<group>"; };
+		E9AF3259A29A44168B7AE185 /* SivZIPWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivZIPWriter.cpp; sourceTree = "<group>"; };
+		66550BC37F8D4542A0274A1B /* SivZIPReader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivZIPReader.cpp; sourceTree = "<group>"; };
+		4D73AD040E3C4F18B02650BB /* ZIPCommon.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ZIPCommon.hpp; sourceTree = "<group>"; };
+		2B95FE3B723441118F12C4AF /* Test_ZIPDisk.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ZIPDisk.cpp; sourceTree = "<group>"; };
+		3D822F1DA4E1450C8A6A96E4 /* Test_ZIPWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ZIPWriter.cpp; sourceTree = "<group>"; };
+		F60008356E7249EEA5209311 /* Test_ZIPReader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ZIPReader.cpp; sourceTree = "<group>"; };
+		1D5C5C203598409B91CDA7E1 /* Zlib.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Zlib.ipp; sourceTree = "<group>"; };
+		7331EA7B3E4442629D067281 /* ZIPReader.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ZIPReader.ipp; sourceTree = "<group>"; };
+		B5F508EB5B654AFCA08DF644 /* ZIPWriter.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ZIPWriter.hpp; sourceTree = "<group>"; };
+		4072A2AEEA074F30A509E3D4 /* ZIPReader.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ZIPReader.hpp; sourceTree = "<group>"; };
+		01240C89D4AA4CA5867DFDD1 /* ZIPTypes.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ZIPTypes.hpp; sourceTree = "<group>"; };
+		94129E86641246628CD5A499 /* ZIPOutput.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ZIPOutput.cpp; sourceTree = "<group>"; };
+		02835EAE645F40F0A8C20AC3 /* ZIPOutput.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ZIPOutput.hpp; sourceTree = "<group>"; };
+		46037ABC24EC4BBBBF0AF1D0 /* SivZlib.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivZlib.cpp; sourceTree = "<group>"; };
+		6FB054BAEE0E4F6CBEE6EB85 /* Test_Zlib.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Zlib.cpp; sourceTree = "<group>"; };
+		15FFCB854F3E43C188D06149 /* Zlib.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Zlib.hpp; sourceTree = "<group>"; };
 		F9528BB62BBF024D00222F45 /* SivCompression.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivCompression.cpp; sourceTree = "<group>"; };
 		F9528BB92BBF026F00222F45 /* allocations.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = allocations.h; sourceTree = "<group>"; };
 		F9528BBA2BBF026F00222F45 /* bits.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = bits.h; sourceTree = "<group>"; };
@@ -7682,6 +7757,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				F9797ECC2F6DAF1C00518D26 /* AudioToolbox.framework in Frameworks */,
+				63197F73CA8A2B2D7820F922 /* CoreFoundation.framework in Frameworks */,
+				5A4B9921A74BCA9EBAAE0BEA /* Security.framework in Frameworks */,
 				F9190F282B8EEDFB00667E3B /* Foundation.framework in Frameworks */,
 				F97204312BF0A314000E21DD /* Metal.framework in Frameworks */,
 				F97204332BF0A31C000E21DD /* QuartzCore.framework in Frameworks */,
@@ -7718,6 +7795,26 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		68632745C4A34FF5BC14654A /* ZIP */ = {
+			isa = PBXGroup;
+			children = (
+				02835EAE645F40F0A8C20AC3 /* ZIPOutput.hpp */,
+				94129E86641246628CD5A499 /* ZIPOutput.cpp */,
+				4D73AD040E3C4F18B02650BB /* ZIPCommon.hpp */,
+				66550BC37F8D4542A0274A1B /* SivZIPReader.cpp */,
+				E9AF3259A29A44168B7AE185 /* SivZIPWriter.cpp */,
+			);
+			path = ZIP;
+			sourceTree = "<group>";
+		};
+		649058FFDEDC4FD097D3FB9B /* Zlib */ = {
+			isa = PBXGroup;
+			children = (
+				46037ABC24EC4BBBBF0AF1D0 /* SivZlib.cpp */,
+			);
+			path = Zlib;
+			sourceTree = "<group>";
+		};
 		160AE9B6789A6BC739CA06DC /* Catch2 */ = {
 			isa = PBXGroup;
 			children = (
@@ -7741,6 +7838,8 @@
 			isa = PBXGroup;
 			children = (
 				F9797ECB2F6DAF1C00518D26 /* AudioToolbox.framework */,
+				3AD378F3F3212EACFCF53B0E /* CoreFoundation.framework */,
+				E3BD01D8711F53F296B2C319 /* Security.framework */,
 				F91D41642F5E9BCD00E7FEEF /* UserNotifications.framework */,
 				F99881DA2F573BF600C8991D /* SystemConfiguration.framework */,
 				F99881832F476E8D00C8991D /* UniformTypeIdentifiers.framework */,
@@ -7967,6 +8066,10 @@
 				36D38289ABC948A9810E2D02 /* Test_Finite.cpp */,
 				F9A000022FC0000000000001 /* Test_HSV.cpp */,
 				F9528C482BBF028E00222F45 /* Test_Compression.cpp */,
+				2B95FE3B723441118F12C4AF /* Test_ZIPDisk.cpp */,
+				3D822F1DA4E1450C8A6A96E4 /* Test_ZIPWriter.cpp */,
+				F60008356E7249EEA5209311 /* Test_ZIPReader.cpp */,
+				6FB054BAEE0E4F6CBEE6EB85 /* Test_Zlib.cpp */,
 				F90702BB2B9DAEB900383E4D /* Test_Concepts.cpp */,
 				F93BD7F43016936900B3542E /* Test_CSV.cpp */,
 				FBBAAFA0E9F0466996B9099B /* Test_Emoji.cpp */,
@@ -8507,6 +8610,7 @@
 				F9FD0B702D1D334700A584CE /* Metal */,
 				F9ECFB553021C41B00D3EB2F /* MikkTSpace */,
 				F9797F062F6EC1D000518D26 /* miniaudio */,
+				82C38438B0AAF643B43F89CD /* minizip-ng */,
 				F933AD752E54A375005624D7 /* msdfgen */,
 				F98605582BD203D4006A4C0F /* muparser */,
 				F986F8FC2BC8441F006A4C0F /* Oniguruma */,
@@ -8572,6 +8676,8 @@
 				F9AB00013020000000000017 /* AnimatedImage.ipp */,
 				F9AB00013020000000000019 /* AnimatedImageDecodeResult.ipp */,
 				F9AB00013020000000000023 /* AnimatedImageReader.ipp */,
+				1D5C5C203598409B91CDA7E1 /* Zlib.ipp */,
+				7331EA7B3E4442629D067281 /* ZIPReader.ipp */,
 				F9AB0001302000000000001F /* AnimatedImageReadResult.ipp */,
 				F9070B652B9F175000383E4D /* Array.ipp */,
 				F9E7946B2C19B6F2002615BA /* ArrayAlgorithm.ipp */,
@@ -8918,6 +9024,10 @@
 				F980C4482C00E27800A86B68 /* CompareFunction.hpp */,
 				F9070BCC2B9F175000383E4D /* CompilerVersion.hpp */,
 				F9528BB42BBF023600222F45 /* Compression.hpp */,
+				B5F508EB5B654AFCA08DF644 /* ZIPWriter.hpp */,
+				4072A2AEEA074F30A509E3D4 /* ZIPReader.hpp */,
+				01240C89D4AA4CA5867DFDD1 /* ZIPTypes.hpp */,
+				15FFCB854F3E43C188D06149 /* Zlib.hpp */,
 				F9070BCD2B9F175000383E4D /* Concepts.hpp */,
 				F9070BCE2B9F175000383E4D /* Console.hpp */,
 				F9070BCF2B9F175000383E4D /* ConsoleBuffer.hpp */,
@@ -9892,6 +10002,8 @@
 				F986F8A42BC80100006A4C0F /* CommandLine */,
 				F980C44F2C00E2AE00A86B68 /* CompareFunction */,
 				F9528BB72BBF024D00222F45 /* Compression */,
+				68632745C4A34FF5BC14654A /* ZIP */,
+				649058FFDEDC4FD097D3FB9B /* Zlib */,
 				F9070D2D2B9F175E00383E4D /* Console */,
 				F9070D2F2B9F175E00383E4D /* ConsoleBuffer */,
 				F9070D312B9F175E00383E4D /* CPUInfo */,
@@ -12313,6 +12425,33 @@
 				F9797F052F6EC1D000518D26 /* miniaudio.c */,
 			);
 			path = miniaudio;
+			sourceTree = "<group>";
+		};
+		82C38438B0AAF643B43F89CD /* minizip-ng */ = {
+			isa = PBXGroup;
+			children = (
+				2EC3B33AD9C5F3C251536BBA /* LICENSE */,
+				8C9B341937C11A4878C39D08 /* mz.h */,
+				16722F81524EDF4B5BBCA9F6 /* mz_config.h */,
+				34A2F616E06DCF47B8010DA8 /* mz_crypt.h */,
+				D7F9086DE4EF1F42B7F81D15 /* mz_os.h */,
+				E72EA6E4E866A3E26E079F56 /* mz_strm.h */,
+				5F93B1404A968D34DD918DDE /* mz_strm_mem.h */,
+				48172A38A4D6D162D4DEB0F6 /* mz_strm_pkcrypt.h */,
+				FAB2E0213654EF8238639D30 /* mz_strm_wzaes.h */,
+				C8455F4E85F73EECA7DC95F2 /* mz_strm_zlib.h */,
+				D94EF316122D17EB490C15C6 /* mz_zip.h */,
+				7F1AA9A0A0929984158250A1 /* mz_crypt.c */,
+				EC212BADA02E9DE9D61FE43D /* mz_crypt_apple.c */,
+				AC17918440C7A1AE740ABFDD /* mz_os_siv3d.c */,
+				24D4315C0ACA1DA13C0C9696 /* mz_strm.c */,
+				25A5A7D58E4DCF0EBE2DD6C7 /* mz_strm_mem.c */,
+				E966B5CB5E9FD2D083278B91 /* mz_strm_pkcrypt.c */,
+				31630AABE589B350EFB3B86D /* mz_strm_wzaes.c */,
+				3A1408E3B78E55A191584C8D /* mz_strm_zlib.c */,
+				7F9C2425EA2E833BD24536B5 /* mz_zip.c */,
+			);
+			path = "minizip-ng";
 			sourceTree = "<group>";
 		};
 		F9797F0D2F6ED8CE00518D26 /* Audio */ = {
@@ -16228,6 +16367,8 @@
 				F9AB0001302000000000001E /* AnimatedImageReadResult.ipp in Headers */,
 				F9AB00013020000000000020 /* AnimatedImageReader.hpp in Headers */,
 				F9AB00013020000000000022 /* AnimatedImageReader.ipp in Headers */,
+				B3B3138CF6AE49A4A1268DBA /* Zlib.ipp in Headers */,
+				30836D1CDBEC4AE59188361B /* ZIPReader.ipp in Headers */,
 				F9AB00013020000000000024 /* AnimatedImageInfo.hpp in Headers */,
 				F9AB00013020000000000003 /* GIFDecoder.hpp in Headers */,
 				F9AB00013020000000000008 /* WuffsCodecs.hpp in Headers */,
@@ -16428,6 +16569,12 @@
 				F9070E922B9F183100383E4D /* CSystem.hpp in Headers */,
 				F99881EB2F5808E300C8991D /* OSCArgument.ipp in Headers */,
 				F9528BB52BBF023600222F45 /* Compression.hpp in Headers */,
+				187B3ABDA2D648279BA6762D /* ZIPCommon.hpp in Headers */,
+				694E669D235441479C7F0894 /* ZIPWriter.hpp in Headers */,
+				5F3D1515225248998651440A /* ZIPReader.hpp in Headers */,
+				013A4A3587EA4E6F899AD4C7 /* ZIPTypes.hpp in Headers */,
+				AE5D85CFF2464A8CA926000D /* ZIPOutput.hpp in Headers */,
+				A2184D29DBC64AE18B5251A2 /* Zlib.hpp in Headers */,
 				F9070D142B9F175100383E4D /* WindowState.hpp in Headers */,
 				F986052B2BD10459006A4C0F /* Circle.hpp in Headers */,
 				F9FD0D112D204FA000A584CE /* SamplerBorderColor.hpp in Headers */,
@@ -17287,6 +17434,16 @@
 				F933AD7C2E54A375005624D7 /* msdfgen.h in Headers */,
 				F933AD7D2E54A375005624D7 /* Contour.h in Headers */,
 				F9797F072F6EC1D000518D26 /* miniaudio.h in Headers */,
+				7B019141EECD4ED453046CD1 /* mz.h in Headers */,
+				6FEAD3ECA9D8FFC94EF29FFD /* mz_config.h in Headers */,
+				601A558863A7201E8378C329 /* mz_crypt.h in Headers */,
+				6B774E69B944F382BB57D27A /* mz_os.h in Headers */,
+				8735B0BC35B8B3B4E817802C /* mz_strm.h in Headers */,
+				DA213C8135079AF4DFA5B784 /* mz_strm_mem.h in Headers */,
+				DDF08BD201692B951A26B41A /* mz_strm_pkcrypt.h in Headers */,
+				8BEF8CCBAE34BD50916CA466 /* mz_strm_wzaes.h in Headers */,
+				5E5D8509848A7E4A1B2DA7FF /* mz_strm_zlib.h in Headers */,
+				52620A83FF95DC891790D8B0 /* mz_zip.h in Headers */,
 				F933AD7E2E54A375005624D7 /* contour-combiners.h in Headers */,
 				F933AD7F2E54A375005624D7 /* Shape.h in Headers */,
 				F933AD802E54A375005624D7 /* EdgeHolder.h in Headers */,
@@ -18546,6 +18703,10 @@
 				F9A3D10730A1000000C0DE01 /* Test_Material.cpp in Sources */,
 				F90703032B9DAEB900383E4D /* Test_Platform.cpp in Sources */,
 				F9528C492BBF028E00222F45 /* Test_Compression.cpp in Sources */,
+				835C13E7F91843D69AC69C20 /* Test_ZIPDisk.cpp in Sources */,
+				0F999FDE0D0A4ADB8E1BEE95 /* Test_ZIPWriter.cpp in Sources */,
+				7EDB16CB53744BBA974EE275 /* Test_ZIPReader.cpp in Sources */,
+				5B2B18AA1EFD411981EEFFDB /* Test_Zlib.cpp in Sources */,
 				DA189FA09D6408CF59D62202 /* Test_ArrayLike.cpp in Sources */,
 				184A2FF02587E88823E7452F /* Test_DisjointSet.cpp in Sources */,
 				3D8E6E0EF9D84CBFA3FFFDC8 /* Test_Polygon.cpp in Sources */,
@@ -18693,6 +18854,10 @@
 				F9070ED72B9F1C8900383E4D /* macos_time.c in Sources */,
 				F986055B2BD203D4006A4C0F /* muParserBase.cpp in Sources */,
 				F9528BB82BBF024D00222F45 /* SivCompression.cpp in Sources */,
+				43C3C2E3ED1C41F7B2CC9C36 /* SivZIPWriter.cpp in Sources */,
+				2DD9AB46D75641F2B3EDE1D9 /* SivZIPReader.cpp in Sources */,
+				E2A63F213BBF4E6F9B55AFDC /* ZIPOutput.cpp in Sources */,
+				7B5A426F6865490DB9E8CD1E /* SivZlib.cpp in Sources */,
 				F986F9222BC8441F006A4C0F /* regparse.c in Sources */,
 				F9070B062B9DEB5900383E4D /* simdutf.cpp in Sources */,
 				F933AD272E54A30E005624D7 /* TextEffect_HorizontalGradient.cpp in Sources */,
@@ -19099,6 +19264,15 @@
 				F9070AFA2B9DEB5900383E4D /* fast-dtoa.cc in Sources */,
 				F9528BB32BBE7D3400222F45 /* SivMemoryReader.cpp in Sources */,
 				F9797F082F6EC1D000518D26 /* miniaudio.c in Sources */,
+				D602D7F1690DCF5E2536A88A /* mz_crypt.c in Sources */,
+				6EA2196C5A727F7296B8FC7D /* mz_crypt_apple.c in Sources */,
+				79A71F67947BBE11FAFFBE2E /* mz_os_siv3d.c in Sources */,
+				1F6784DCCF5894DD8CCFE19A /* mz_strm.c in Sources */,
+				5B3472D84570DD1C67EDC394 /* mz_strm_mem.c in Sources */,
+				AA1EF4FAB4DA606398BCFE7A /* mz_strm_pkcrypt.c in Sources */,
+				1E803645A1FF5F3963207271 /* mz_strm_wzaes.c in Sources */,
+				2BB89BDDD018A3F250A1952C /* mz_strm_zlib.c in Sources */,
+				00ACC5719F344977E9BB2EFB /* mz_zip.c in Sources */,
 				F96F95F72C359EB80033353E /* SivMorton.cpp in Sources */,
 				F9070DFF2B9F175E00383E4D /* SivVector3D.cpp in Sources */,
 				F902E0F92E9E715C002C6B92 /* SivBinaryFileReader.cpp in Sources */,

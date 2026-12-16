@@ -90,6 +90,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\CompareFunction.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\CompilerVersion.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Compression.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Zlib.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ZIPReader.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ZIPWriter.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ZIPReader.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ZIPTypes.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Zlib.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Concepts.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Console.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ConsoleBuffer.hpp" />
@@ -1493,6 +1499,16 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\variant_visitor.hpp" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\MikkTSpace\mikktspace.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\miniaudio\miniaudio.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_config.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_crypt.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_os.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_mem.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_pkcrypt.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_wzaes.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_zlib.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_zip.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\msdfgen\core\arithmetics.hpp" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\msdfgen\core\base.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\msdfgen\core\bitmap-interpolation.hpp" />
@@ -1876,6 +1892,12 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\CommandLine\SivCommandLine.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\CompareFunction\SivCompareFunction.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Compression\SivCompression.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\SivZIPWriter.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\SivZIPReader.cpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ZIP\ZIPCommon.hpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\ZIPOutput.cpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ZIP\ZIPOutput.hpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Zlib\SivZlib.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ConsoleBuffer\SivConsoleBuffer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Console\ConsoleFactory.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Console\SivConsole.cpp" />
@@ -2390,6 +2412,45 @@
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">4201;4456</DisableSpecificWarnings>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\miniaudio\miniaudio.c" />
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_crypt.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_crypt_winvista.c">
+      <PreprocessorDefinitions>_WIN32_WINNT=0x0A00;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_os_siv3d.c">
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm.c">
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_mem.c">
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_pkcrypt.c">
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_wzaes.c">
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_zlib.c">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_zip.c">
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\msdfgen\core\contour-combiners.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\msdfgen\core\Contour.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\msdfgen\core\convergent-curve-ordering.cpp" />
@@ -4658,6 +4719,7 @@
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\internal\IsPrimeTable10.txt" />
     <Text Include="..\Siv3D\src\ThirdParty\box2d\LICENSE" />
     <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE" />
+    <Text Include="..\Siv3D\src\ThirdParty\minizip-ng\LICENSE" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>

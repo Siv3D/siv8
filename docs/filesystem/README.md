@@ -7,11 +7,52 @@
 - [基盤見直し案](proposals/foundation-review.md): 通常のファイル操作に影響する課題と対応順。
 - [メモリマップトファイル](memory-mapping.md): API の役割、所有関係、実装と検証の境界。
 - [Blob とバイナリファイル入出力](binary-file-io.md): 容量の再利用、読み込み結果の置換、保存エラーの検証。
+- [Zlib と ZIP の実装・検証](#zlib-と-zip) と [Windows 実機での確認依頼](zip-windows.md)。
+- [Zlib・ZIP の設計案](proposals/zlib-and-zip.md)では、v0.6 からの移行、パスワード付き ZIP の読み込み、アーカイブ作成を扱います。
 - [挙動・タイミング確認プログラム](../../Test/Manual/FileSystemReview.md):
   OS 間の挙動比較と性能調査に使う診断。
 - [macOS の Trash 確認](../../Test/Manual/FileSystemRemoveContentsTrash.md)。
 
 未完了の作業は [TODO.md](../../TODO.md) で管理します。
+
+## Zlib と ZIP
+
+公開 API は [Zlib](../../Siv3D/include/Siv3D/Zlib.hpp)、[ZIPReader](../../Siv3D/include/Siv3D/ZIPReader.hpp)、
+[ZIPWriter](../../Siv3D/include/Siv3D/ZIPWriter.hpp)、[設定・エラー](../../Siv3D/include/Siv3D/ZIPTypes.hpp)にあります。
+単一データの zlib 形式、ZIP 内の生の Deflate、既存の [Compression](../../Siv3D/include/Siv3D/Compression.hpp) の
+Zstandard は別形式です。v0.6 の ZIP 検索から移行する場合は、完全一致または項目番号を使い、
+空ファイルの成功を外側の `Result` で判断します。
+
+- [依存構成と更新時に維持する修正](../development/third-party.md#minizip-ng)を参照してください。
+  項目名・サイズは暗号化されません。ZIP 内のパスをそのまま出力先に連結せず、複数ファイルの展開には
+  `extractAll` または `extractFiles` を使います。名前の比較は完全一致で、ボリューム固有の別名衝突は
+  作業ディレクトリ内での排他作成で検出します。保存先の親はあらかじめ作成し、他者が中身やリンクを
+  差し替えられない場所を選びます。公開は同じ親の中での改名です。電源断後の永続性までは保証しません。
+- ZIP64 はファイルサイズ、ヘッダ位置、項目数を分けて検証します。通常のテストに大容量データは不要です。
+  追加実験では 65,536 件を格納した ZIP の先頭と末尾を交互に取得し、4 GiB + 17 バイトの疎ファイルを
+  Deflate で往復します。Store でも同じ入力を追加してから小さな項目を追加し、4 GiB 以降の位置で
+  取り出せることを Python の `zipfile` 等と照合します。中央ディレクトリの書き出し自体は
+  minizip-ng の符号付き 32 ビットのメモリストリームに収まる範囲です。
+- [Zlib](../../Test/Test_Zlib.cpp)、[読み込み](../../Test/Test_ZIPReader.cpp)、
+  [新規作成](../../Test/Test_ZIPWriter.cpp)、[保存とディスク展開](../../Test/Test_ZIPDisk.cpp)は
+  [ホストのテスト手順](../development/README.md#build-and-test)で `--test-case=ZIP*,Zlib*,*PNG*` を指定します。
+  外部ツールやパスワード入力は不要です。相互運用の再確認では 7-Zip または bsdtar と通常・AES-256 の ZIP を
+  双方向で交換し、名前と内容を比較します。macOS のリソース確認は一時的なアプリの
+  `Contents/Resources/` に ZIP を入れ、`Resource()` 経由で読み込みます。
+  `/tmp` の別名から起動した場合もリソースが上書きされないことを確認します。
+
+### ZIP の性能比較
+
+一覧取得と反復取得は、名前が `0` から `65535` の空の Store 項目を持つ ZIP を使い、
+オープンから一覧取得までと、同じ Blob に名前 `65535` と項目番号 0～4095 を交互に取り出す時間を分けます。
+Apple M2 の macOS Release で各 3 回の中央値を比べたところ、読み込み時の未使用の DOS 日時変換を
+省くと、一覧取得は 3.39 秒から 30 ms、8,192 回の取得は 879 ms から 36 ms になりました。
+変更後のプロセスのピーク RSS は約 19 MiB です。依存更新時は日時変換の有無と従来暗号の互換性を合わせて確認します。
+
+大容量ファイルは別プロセスで、8 KiB の疑似乱数列と 8 KiB の `ABCDEFGH` の反復を連結した
+16 KiB のブロックを 256 MiB まで繰り返し、既定の Deflate でディスク間を往復して内容を比較します。
+同じ環境で作成から `close()` まで約 0.44 秒、再オープンから単体展開まで約 0.26 秒、
+ピーク RSS 約 10 MiB、ZIP 約 1.1 MiB でした。圧縮しやすい入力での分割処理の参考値です。
 
 ## macOS のキャッシュ保存先
 

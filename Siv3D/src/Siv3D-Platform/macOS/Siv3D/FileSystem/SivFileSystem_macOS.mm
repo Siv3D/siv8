@@ -242,6 +242,12 @@ namespace s3d
 
 				FilePath executablePath = ParentPath(path, 2);
 
+				// Resource checks compare against FullPath(), which resolves aliases
+				// such as /tmp -> /private/tmp even when dyld kept the launch path.
+				if (FilePath resolved = FileSystem::FullPath(executablePath))
+				{
+					executablePath = std::move(resolved);
+				}
 				if (executablePath.ends_with(U'/'))
 				{
 					executablePath.pop_back();

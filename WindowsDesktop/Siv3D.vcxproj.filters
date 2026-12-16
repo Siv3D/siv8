@@ -376,6 +376,12 @@
     <Filter Include="src\Siv3D\Compression">
       <UniqueIdentifier>{56fa9914-951d-4712-9734-0219d1966378}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\ZIP">
+      <UniqueIdentifier>{0511569f-a4ca-4c87-9700-836c147c1e97}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\Zlib">
+      <UniqueIdentifier>{a3ada328-aaf5-4c63-a8e7-31841273f962}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\MemoryMappedFile">
       <UniqueIdentifier>{2d1267a1-9d85-4bce-8267-88d6949d1bdd}</UniqueIdentifier>
     </Filter>
@@ -1413,6 +1419,9 @@
     </Filter>
     <Filter Include="src\ThirdParty\miniaudio">
       <UniqueIdentifier>{dc3cc25a-a02d-498f-91c5-ad15722839d0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\minizip-ng">
+      <UniqueIdentifier>{3df1f856-4d16-4f69-9931-281c355bd1dd}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Audio">
       <UniqueIdentifier>{c5f7d38e-d1b8-4974-a775-3da9b2835a16}</UniqueIdentifier>
@@ -2779,6 +2788,24 @@
       <Filter>src\ThirdParty\zstd\decompress</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Compression.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Zlib.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ZIPReader.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ZIPWriter.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ZIPReader.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ZIPTypes.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Zlib.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\MutableMappedMemoryView.hpp">
@@ -5991,6 +6018,36 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\miniaudio\miniaudio.h">
       <Filter>src\ThirdParty\miniaudio</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_config.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_crypt.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_os.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_mem.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_pkcrypt.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_wzaes.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_zlib.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_zip.h">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\CAudio.hpp">
       <Filter>src\Siv3D\Audio</Filter>
     </ClInclude>
@@ -7249,6 +7306,24 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Compression\SivCompression.cpp">
       <Filter>src\Siv3D\Compression</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\SivZIPWriter.cpp">
+      <Filter>src\Siv3D\ZIP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\SivZIPReader.cpp">
+      <Filter>src\Siv3D\ZIP</Filter>
+    </ClCompile>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ZIP\ZIPCommon.hpp">
+      <Filter>src\Siv3D\ZIP</Filter>
+    </ClInclude>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\ZIPOutput.cpp">
+      <Filter>src\Siv3D\ZIP</Filter>
+    </ClCompile>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ZIP\ZIPOutput.hpp">
+      <Filter>src\Siv3D\ZIP</Filter>
+    </ClInclude>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Zlib\SivZlib.cpp">
+      <Filter>src\Siv3D\Zlib</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\MemoryMappedFile\SivMemoryMappedFile.cpp">
       <Filter>src\Siv3D\MemoryMappedFile</Filter>
@@ -9845,6 +9920,33 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\miniaudio\miniaudio.c">
       <Filter>src\ThirdParty\miniaudio</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_crypt.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_crypt_winvista.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_os_siv3d.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_mem.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_pkcrypt.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_wzaes.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_strm_zlib.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_zip.c">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioFactory.cpp">
       <Filter>src\Siv3D\Audio</Filter>
     </ClCompile>
@@ -10208,6 +10310,9 @@
     </Text>
     <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE">
       <Filter>src\ThirdParty\zstd</Filter>
+    </Text>
+    <Text Include="..\Siv3D\src\ThirdParty\minizip-ng\LICENSE">
+      <Filter>src\ThirdParty\minizip-ng</Filter>
     </Text>
   </ItemGroup>
   <ItemGroup>

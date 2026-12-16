@@ -200,6 +200,35 @@ and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updat
   ([Test_Miniaudio.cpp](../../Test/Test_Miniaudio.cpp), null-backend in-memory
   lifecycle, channel maps, and volume smoothing).
 
+## minizip-ng
+
+- Import the [low-level ZIP API](../../Siv3D/src/ThirdParty/minizip-ng/mz_zip.h),
+  streams, crypto backends and [license](../../Siv3D/src/ThirdParty/minizip-ng/LICENSE)
+  from the [release](https://github.com/zlib-ng/minizip-ng/tree/4.2.2).
+  Keep the private [configuration](../../Siv3D/src/ThirdParty/minizip-ng/mz_config.h)
+  aligned with `MZ_ZLIB` (ordinary zlib via `ZLIB_COMPAT`), `MZ_PKCRYPT`
+  and `MZ_WZAES`. Only `mz_crypt.c` and `mz_strm_zlib.c` need the bundled
+  zlib include path. Omit compatibility and high-level APIs, filesystem
+  streams, extra codecs, libcompression and OpenSSL. Siv3D consumes each
+  input during addition. libzip would require retaining sources until close.
+- Select `mz_crypt_apple.c` on macOS (CommonCrypto, Security, CoreFoundation)
+  and `mz_crypt_winvista.c` on Windows (CNG, bcrypt and ncrypt). Preserve the
+  Windows mode string length in bytes including the terminator and check key
+  blob allocation. The [OS adapter](../../Siv3D/src/ThirdParty/minizip-ng/mz_os_siv3d.c)
+  provides separator handling and reports CNG RNG failure instead of falling
+  back to a timer. The WinZip AES stream must propagate random, key derivation,
+  AES, HMAC and short write failures.
+- Review local changes to `mz_zip.c`, `mz_zip.h` and `mz_strm_zlib.c` against
+  the next release. Keep the declared central directory size available for
+  limiting input and reject truncated directories. Skip the unused DOS date
+  conversion on read. Calling `mktime` per header dominated listing and repeated
+  extraction on macOS. Preserve the raw date for ZipCrypto. Check compressed length
+  excluding encryption overhead, close the crypto stream to authenticate even
+  empty files and preserve errors at deflate finish and ZIP64 finalization.
+  Recheck interoperability with an independent ZIP reader and writer. Flip
+  only the last AES authentication byte to isolate authentication from CRC.
+  Inject short writes separately at entry and archive close.
+
 ## nanoflann
 
 - **Location & wrapper**: Unmodified single header at

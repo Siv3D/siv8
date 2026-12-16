@@ -45,6 +45,10 @@
     <ClCompile Include="..\Test\Test_ColorF.cpp" />
     <ClCompile Include="..\Test\Test_HSV.cpp" />
     <ClCompile Include="..\Test\Test_Compression.cpp" />
+    <ClCompile Include="..\Test\Test_ZIPDisk.cpp" />
+    <ClCompile Include="..\Test\Test_ZIPWriter.cpp" />
+    <ClCompile Include="..\Test\Test_ZIPReader.cpp" />
+    <ClCompile Include="..\Test\Test_Zlib.cpp" />
     <ClCompile Include="..\Test\Test_Concepts.cpp" />
     <ClCompile Include="..\Test\Test_CSV.cpp" />
     <ClCompile Include="..\Test\Test_Emoji.cpp" />

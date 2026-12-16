@@ -789,6 +789,20 @@ MIT_0_LICENSE
 },
 
 {
+R"-(minizip-ng)-",
+R"-(Copyright (C) Nathan Moinvaziri
+Copyright (C) 2010-2022 Nathan Moinvaziri
+Copyright (C) 2009-2010 Mathias Svensson
+Copyright (C) 2007-2008 Even Rouault
+Copyright (C) 1998-2010 Gilles Vollant
+Copyright (C) 1998-2010 Brian Gladman, Worcester, UK
+Copyright (C) 2003 Justin Fletcher
+Copyright (C) 2003 Terry Thorsen
+Copyright (C) 1990-2000 Info-ZIP.  All rights reserved.)-",
+ZLIB_LICENSE
+},
+
+{
 R"-(muparser)-",
 R"-(Copyright 2020 Ingo Berg
 All rights reserved.)-",
