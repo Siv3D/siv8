@@ -11,6 +11,43 @@
 
 # include "Mesh3DTestHelper.hpp"
 
+TEST_CASE("Mesh3DBuilder::placement validation precedes generation")
+{
+	Mesh3DBuilder builder;
+	REQUIRE(builder.addBox());
+	const Mesh3D original = builder.getMesh();
+	const auto checkFailure = [&](const Mesh3DAddResult& result, const Mesh3DErrorCode code)
+	{
+		REQUIRE_FALSE(result);
+		CHECK(result.error().code == code);
+		CHECK_FALSE(result.error().message.isEmpty());
+		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), original);
+	};
+
+	checkFailure(builder.addBox(Vec3::One(), Vec3{ std::numeric_limits<double>::infinity(), 0, 0 }),
+		Mesh3DErrorCode::NumericRange);
+	const Mat4x4 nonFinite{ 1, 0, 0, std::numeric_limits<float>::quiet_NaN(),
+		0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+	checkFailure(builder.addMesh(original, nonFinite), Mesh3DErrorCode::NumericRange);
+
+	const Mat4x4 projective{ 1, 0, 0, 0.125f, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+	size_t calls = 0;
+	checkFailure(builder.addHeightField(Size{ 2, 2 }, SizeF{ 1, 1 },
+		[&](Point) { ++calls; return 0.0; }, projective), Mesh3DErrorCode::InvalidArgument);
+	CHECK(calls == 0);
+
+	// The default affine tolerance permits rounding from operations such as Mesh3DPlacement::Align().
+	const Mat4x4 rounded{ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, (1.0f + std::numeric_limits<float>::epsilon()) };
+	REQUIRE_FALSE(rounded.isAffine(0));
+	REQUIRE(builder.addBox(Vec3::One(), rounded));
+	const Mat4x4 singular = Mat4x4::Scale(Float3{ 0, 1, 1 });
+	REQUIRE(builder.addMesh(original, singular));
+	Mesh3D expected = original;
+	REQUIRE(expected.append(original, rounded));
+	REQUIRE(expected.append(original, singular));
+	Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), expected);
+}
+
 TEST_CASE("Mesh3DBuilder::addMesh")
 {
 	static_assert(requires
@@ -161,6 +198,19 @@ TEST_CASE("Mesh3DBuilder::addHeightField")
 			Mat4x4::AffineTransform(Float3::One(), rotation, Float3{ offset })));
 		REQUIRE(expected.append(source, transform));
 		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), expected);
+	}
+
+	SECTION("The height function cannot replace the validated placement")
+	{
+		Mesh3DBuilder builder;
+		Mesh3DPlacement placement{ transform };
+		const auto sample = [&](const Point point)
+		{
+			placement = Vec3{ std::numeric_limits<double>::infinity(), 0, 0 };
+			return static_cast<double>(heights[point]);
+		};
+		REQUIRE(builder.addHeightField(heights.size(), sizeXZ, sample, placement, options));
+		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), Mesh3D::HeightField(heights, sizeXZ, options).transformed(transform));
 	}
 
 	SECTION("Failure leaves existing content unchanged")

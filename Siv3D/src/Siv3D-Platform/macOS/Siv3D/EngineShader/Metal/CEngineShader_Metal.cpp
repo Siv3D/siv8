@@ -41,6 +41,7 @@ namespace s3d
 			m_vertexShaders << MSL{ U"VS_FullscreenTriangle" };
 			m_vertexShaders << MSL{ U"VS_Shape" };
 			m_vertexShaders << MSL{ U"VS_Pattern" };
+			m_vertexShaders << MSL{ U"VS_FittedRoundDot" };
 			m_vertexShaders << MSL{ U"VS_TextureProcessing" };
 			
 			if (not m_vertexShaders.all([](const auto& vs) { return static_cast<bool>(vs); })) // もしロードに失敗したシェーダがあれば
@@ -69,12 +70,19 @@ namespace s3d
 			m_pixelShaders << MSL{ U"PS_MSDFFont_Shadow" };
 			m_pixelShaders << MSL{ U"PS_MSDFFont_OutlineShadow" };
 			m_pixelShaders << MSL{ U"PS_MSDFFont_Glow" };
+			m_pixelShaders << MSL{ U"PS_MSDFFont_RoundOutline" };
+			m_pixelShaders << MSL{ U"PS_MSDFFont_RoundOutlineShadow" };
+			m_pixelShaders << MSL{ U"PS_MSDFFont_SoftShadow" };
+			m_pixelShaders << MSL{ U"PS_MSDFFont_OuterGlow" };
 			m_pixelShaders << MSL{ U"PS_MSDFFont_Print" };
 			m_pixelShaders << MSL{ U"PS_PatternHalftone" };
 			m_pixelShaders << MSL{ U"PS_PatternWave" };
 			m_pixelShaders << MSL{ U"PS_PatternRipple" };
 			m_pixelShaders << MSL{ U"PS_PatternWeave" };
 			m_pixelShaders << MSL{ U"PS_PatternTruchet" };
+			m_pixelShaders << MSL{ U"PS_PatternDashedGrid" };
+			m_pixelShaders << MSL{ U"PS_PatternBurst" };
+			m_pixelShaders << MSL{ U"PS_FittedRoundDot" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResample" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResampleRegion" };
 			m_pixelShaders << MSL{ U"PS_ProcessingDownsample" };

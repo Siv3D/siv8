@@ -1310,19 +1310,20 @@ namespace s3d
 				/// @param x 第一の値
 				/// @param y 第二の値
 				/// @return |x - y|
+				template <Concept::Arithmetic X, Concept::Arithmetic Y>
+					requires (Concept::FloatingPoint<X> || Concept::FloatingPoint<Y> || (Concept::Number<X> && Concept::Number<Y>))
 				[[nodiscard]]
-				static constexpr auto operator ()(const Concept::Arithmetic auto x, const Concept::Arithmetic auto y) noexcept
+				static constexpr auto operator ()(const X x, const Y y) noexcept
 				{
-					using T1 = decltype(x);
-					using T2 = decltype(y);
-
-					if constexpr (std::conjunction_v<std::is_integral<T1>, std::is_integral<T2>>)
+					if constexpr (Concept::Integral<X> && Concept::Integral<Y>)
 					{
-						using U = std::make_unsigned_t<std::common_type_t<T1, T2>>;
+						// Promote character types for cmp_greater and narrow integers before subtraction.
+						using U = std::make_unsigned_t<std::common_type_t<X, Y>>;
+						using Result = decltype(+U{});
 
-						return std::cmp_greater(x, y)
-							? (static_cast<U>(x) - static_cast<U>(y))
-							: (static_cast<U>(y) - static_cast<U>(x));
+						return std::cmp_greater(+x, +y)
+							? (static_cast<Result>(x) - static_cast<Result>(y))
+							: (static_cast<Result>(y) - static_cast<Result>(x));
 					}
 					else
 					{
@@ -4411,14 +4412,12 @@ namespace s3d
 				/// @param min 最小角度（ラジアン）
 				/// @param max 最大角度（ラジアン）
 				/// @return 正規化・クランプ後の角度
+				template <Concept::Arithmetic Angle, Concept::Arithmetic Min, Concept::Arithmetic Max>
+					requires (Concept::FloatingPoint<Angle> || (Concept::Number<Angle> && Concept::Number<Min> && Concept::Number<Max>))
 				[[nodiscard]]
-				static double operator ()(const Concept::Arithmetic auto angle, const Concept::Arithmetic auto min, const Concept::Arithmetic auto max) noexcept
+				static double operator ()(const Angle angle, const Min min, const Max max) noexcept
 				{
-					const auto start = ((min + max) * 0.5 - Pi);
-					
-					const auto floor = (std::floor((angle - start) / TwoPi) * TwoPi);
-					
-					return Clamp(angle, (min + floor), (max + floor));
+					return operator ()(static_cast<double>(angle), static_cast<double>(min), static_cast<double>(max));
 				}
 				
 				/// @brief 角度を 2π 周期で正規化し、[min, max] の範囲にクランプした角度を返します。

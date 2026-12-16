@@ -155,6 +155,15 @@ namespace s3d::Mesh3DDetail
 			&& IsFloatRepresentable(value.z));
 	}
 
+	// A scale and offset on [0, 1] reach their extrema at the two endpoints of each axis.
+	[[nodiscard]]
+	inline bool IsUnitUVTransformRepresentable(const Vec2 scale, const Vec2 offset) noexcept
+	{
+		return (IsFloatRepresentable(scale)
+			&& IsFloatRepresentable(offset)
+			&& IsFloatRepresentable(offset + scale));
+	}
+
 	[[nodiscard]]
 	inline bool CheckedAdd(const size_t a, const size_t b, size_t& result) noexcept
 	{
@@ -235,6 +244,13 @@ namespace s3d::Mesh3DDetail
 		float uSign;
 		float handedness;
 	};
+
+	// A rounded reciprocal can leave the last sample just short of 1 (e.g. 41 segments).
+	[[nodiscard]]
+	inline float NormalizedSegmentPosition(const uint32 index, const uint32 segments, const float inverseSegments) noexcept
+	{
+		return ((index == segments) ? 1.0f : (static_cast<float>(index) * inverseSegments));
+	}
 
 	template <class Float>
 	struct CircleSample

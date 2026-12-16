@@ -26,12 +26,6 @@ namespace s3d
 {
 	namespace
 	{
-		[[nodiscard]]
-		inline static constexpr bool IsTrimmable(const char32 ch) noexcept
-		{
-			return (ch <= 0x20) || ((ch - 0x7F) <= (0x9F - 0x7F));
-		}
-
 		class StringStableUniqueHelper
 		{
 		public:
@@ -189,7 +183,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	int64 StringView::count(const StringView s) const
+	int64 StringView::count(const StringView s) const noexcept
 	{
 		if (s.isEmpty())
 		{
@@ -331,26 +325,18 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	leftTrim, leftTrimmed
+	//	leftTrimmed
 	//
 	////////////////////////////////////////////////////////////////
 
 	String StringView::leftTrimmed() const
 	{
-		auto it = std::ranges::find_if_not(m_view, IsTrimmable);
-		return String(it, m_view.end());
+		return String{ detail::LeftTrimView(*this) };
 	}
 
 	String StringView::leftTrimmed(const StringView chars) const
 	{
-		auto it = m_view.begin();
-
-		while (it != m_view.end() && chars.contains(*it))
-		{
-			++it;
-		}
-
-		return String(it, m_view.end());
+		return String{ detail::LeftTrimView(*this, chars) };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -493,26 +479,18 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	rightTrim, rightTrimmed
+	//	rightTrimmed
 	//
 	////////////////////////////////////////////////////////////////
 
 	String StringView::rightTrimmed() const
 	{
-		auto it = std::find_if_not(m_view.rbegin(), m_view.rend(), IsTrimmable).base();
-		return String(m_view.begin(), it);
+		return String{ detail::RightTrimView(*this) };
 	}
 
 	String StringView::rightTrimmed(const StringView chars) const
 	{
-		auto it = m_view.rbegin();
-		
-		while (it != m_view.rend() && chars.contains(*it))
-		{
-			++it;
-		}
-		
-		return String(m_view.begin(), it.base());
+		return String{ detail::RightTrimView(*this, chars) };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -569,9 +547,32 @@ namespace s3d
 
 	Array<String> StringView::split(const value_type ch) const
 	{
-		auto split_views = m_view | std::views::split(ch) | std::views::transform([](auto&& part) { return String{ part.begin(), part.end() }; });
+		Array<String> result;
 
-		return Array<String>(split_views.begin(), split_views.end());
+		if (m_view.empty())
+		{
+			return result;
+		}
+
+		const size_type count = static_cast<size_type>(std::ranges::count(m_view, ch));
+		result.reserve(count + 1);
+
+		const value_type* const data = m_view.data();
+		const size_type length = m_view.size();
+		size_type start = 0;
+
+		for (size_type i = 0; i < length; ++i)
+		{
+			if (data[i] == ch)
+			{
+				result.emplace_back((data + start), (i - start));
+				start = (i + 1);
+			}
+		}
+
+		result.emplace_back((data + start), (length - start));
+
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -582,25 +583,32 @@ namespace s3d
 
 	Array<StringView> StringView::splitView(const value_type ch) const
 	{
-		auto split_views = m_view | std::views::split(ch) | std::views::transform([](auto&& part) { return StringView{ part }; });
+		Array<StringView> result;
 
-		return Array<StringView>(split_views.begin(), split_views.end());
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	splitAt
-	//
-	////////////////////////////////////////////////////////////////
-
-	std::pair<StringView, StringView> StringView::splitAt(const size_type pos) const SIV3D_LIFETIMEBOUND
-	{
-		if (m_view.size() <= pos)
+		if (m_view.empty())
 		{
-			return{ *this, StringView{} };
+			return result;
 		}
 
-		return{ substr(0, pos), substr(pos) };
+		const size_type count = static_cast<size_type>(std::ranges::count(m_view, ch));
+		result.reserve(count + 1);
+
+		const value_type* const data = m_view.data();
+		const size_type length = m_view.size();
+		size_type start = 0;
+
+		for (size_type i = 0; i < length; ++i)
+		{
+			if (data[i] == ch)
+			{
+				result.emplace_back((data + start), (i - start));
+				start = (i + 1);
+			}
+		}
+
+		result.emplace_back((data + start), (length - start));
+
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -611,7 +619,66 @@ namespace s3d
 
 	Array<StringView> StringView::splitLines() const
 	{
-		return splitView(U'\n');
+		Array<StringView> lines;
+
+		if (m_view.empty())
+		{
+			return lines;
+		}
+
+		const value_type* const data = m_view.data();
+		const size_type length = m_view.size();
+
+		size_type lineCount = 1;
+
+		for (size_type i = 0; i < length; ++i)
+		{
+			const value_type ch = data[i];
+
+			if (ch == U'\n')
+			{
+				++lineCount;
+			}
+			else if (ch == U'\r')
+			{
+				++lineCount;
+
+				if (((i + 1) < length) && (data[i + 1] == U'\n'))
+				{
+					++i;
+				}
+			}
+		}
+
+		lines.reserve(lineCount);
+
+		size_type lineStart = 0;
+
+		for (size_type i = 0; i < length; ++i)
+		{
+			const value_type ch = data[i];
+
+			if (ch == U'\n')
+			{
+				lines.emplace_back((data + lineStart), (i - lineStart));
+				lineStart = (i + 1);
+			}
+			else if (ch == U'\r')
+			{
+				lines.emplace_back((data + lineStart), (i - lineStart));
+
+				if (((i + 1) < length) && (data[i + 1] == U'\n'))
+				{
+					++i;
+				}
+
+				lineStart = (i + 1);
+			}
+		}
+
+		lines.emplace_back((data + lineStart), (length - lineStart));
+
+		return lines;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -647,43 +714,12 @@ namespace s3d
 
 	String StringView::trimmed() const
 	{
-		if (m_view.empty())
-		{
-			return {};
-		}
-
-		const char32* start = m_view.data();
-		const char32* end = (start + m_view.size());
-
-		while ((start < end) && IsTrimmable(*start))
-		{
-			++start;
-		}
-
-		while ((start < end) && IsTrimmable(*(end - 1)))
-		{
-			--end;
-		}
-
-		return String(start, end);
+		return String{ detail::TrimView(*this) };
 	}
 
 	String StringView::trimmed(const StringView chars) const
 	{
-		const char32* start = m_view.data();
-		const char32* end = (start + m_view.size());
-		
-		while ((start < end) && chars.contains(*start))
-		{
-			++start;
-		}
-		
-		while ((start < end) && chars.contains(*(end - 1)))
-		{
-			--end;
-		}
-		
-		return String(start, end);
+		return String{ detail::TrimView(*this, chars) };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -716,7 +752,7 @@ namespace s3d
 		result.reserve(m_view.size());
 
 		StringStableUniqueHelper pred;
-		pred.reserve(m_view.size());
+		pred.reserve(Min<size_t>(m_view.size(), 256));
 
 		std::ranges::copy_if(m_view, std::back_inserter(result), std::ref(pred));
 

@@ -22,8 +22,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief Kahan-Babuska の加算アルゴリズム | Kahan-Babuska summation algorithm
-	/// @tparam Float 浮動小数点型 | Floating point type
+	/// @brief Kahan-Babuska の加算アルゴリズム
+	/// @tparam Float 浮動小数点型
 	template <Concept::FloatingPoint Float>
 	class KahanSummation
 	{
@@ -55,8 +55,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 加算代入 | Addition assignment
-		/// @param value 加算する値 | Value to add
+		/// @brief 加算代入
+		/// @param value 加算する値
 		/// @return *this
 		constexpr KahanSummation& operator +=(Float value) & noexcept;
 
@@ -66,8 +66,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 減算代入 | Subtraction assignment
-		/// @param value 減算する値 | Value to subtract
+		/// @brief 減算代入
+		/// @param value 減算する値
 		/// @return *this
 		constexpr KahanSummation& operator -=(Float value) & noexcept;
 
@@ -77,8 +77,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在の合計値を返します。 | Returns the current sum.
-		/// @return 現在の合計値 | Current sum
+		/// @brief 現在の合計値を返します。
+		/// @return 現在の合計値
 		[[nodiscard]]
 		constexpr Float value() const noexcept;
 
@@ -88,8 +88,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在の補正値を返します。 | Returns the current correction.
-		/// @return 現在の補正値 | Current correction
+		/// @brief 現在の補正値を返します。
+		/// @return 現在の補正値
 		[[nodiscard]]
 		constexpr Float correction() const noexcept;
 

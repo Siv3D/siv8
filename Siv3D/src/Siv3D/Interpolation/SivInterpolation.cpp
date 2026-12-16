@@ -65,7 +65,7 @@ namespace s3d
 			// 行き過ぎを防ぐ
 			if constexpr (std::is_arithmetic_v<VectorType>)
 			{
-				if ((0 < (to - from)) == (to < result))
+				if ((from < to) ? (to <= result) : (result <= to))
 				{
 					result = to;
 					velocity = VectorType{};

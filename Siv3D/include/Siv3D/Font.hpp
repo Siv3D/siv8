@@ -41,6 +41,11 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief フォント
+	/// @remark MSDF フォントの `bufferThickness` は、基本サイズで各グリフの周囲に確保する余白です（既定は各辺 2 ピクセル）。
+	/// 太い輪郭や影、外光を描く場合は、外側の輪郭、影の移動量、ぼかしや外光の半径が収まる余白を作成時に指定します。
+	/// 例えば基本サイズ 60、外側の輪郭 4%、下向きの影 5% なら、`Font{ FontMethod::MSDF, 60, 8 }` が目安です。
+	/// @remark 余白を広げるとグリフの生成時間、キャッシュの使用量、文字ごとの描画面積が増えます。
+	/// 見出し用と本文用のフォントを使い分ける場合は、太い輪郭を描く見出し用だけ余白を広げます。
 	class Font : public AssetHandle<Font>
 	{
 	public:
@@ -73,7 +78,7 @@ namespace s3d
 		/// @brief フォントを作成します。
 		/// @param fontMethod フォントのレンダリング方式
 		/// @param baseSize 基本サイズ
-		/// @param bufferThickness MSDF バッファの大きさ（ピクセル）。オフセットの大きいシャドウや広い輪郭が必要な場合は大きくする
+		/// @param bufferThickness 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		/// @param typeface 標準同梱フォントの種類
 		/// @param options フォントのオプション
 		[[nodiscard]]
@@ -97,7 +102,7 @@ namespace s3d
 		/// @brief フォントを作成します。
 		/// @param fontMethod フォントのレンダリング方式
 		/// @param baseSize 基本サイズ
-		/// @param bufferThickness SDF バッファの大きさ（ピクセル）。オフセットの大きいシャドウや広い輪郭が必要な場合は大きくする
+		/// @param bufferThickness 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		/// @param path フォントファイルのパス
 		/// @param options フォントのオプション
 		[[nodiscard]]
@@ -121,7 +126,7 @@ namespace s3d
 		/// @brief フォントを作成します。
 		/// @param fontMethod フォントのレンダリング方式
 		/// @param baseSize 基本サイズ
-		/// @param bufferThickness SDF バッファの大きさ（ピクセル）。オフセットの大きいシャドウや広い輪郭が必要な場合は大きくする
+		/// @param bufferThickness 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		/// @param reader Reader オブジェクト
 		/// @param options フォントのオプション
 		[[nodiscard]]
@@ -150,7 +155,7 @@ namespace s3d
 		/// @tparam Reader Reader オブジェクトの型
 		/// @param fontMethod フォントのレンダリング方式
 		/// @param baseSize 基本サイズ
-		/// @param bufferThickness SDF バッファの大きさ（ピクセル）。オフセットの大きいシャドウや広い輪郭が必要な場合は大きくする
+		/// @param bufferThickness 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		/// @param reader Reader オブジェクト
 		/// @param options フォントのオプション
 		template <ReaderObject Reader>
@@ -377,8 +382,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief SDF バッファの大きさ（ピクセル）を返します。
-		/// @return SDF バッファの大きさ（ピクセル）
+		/// @brief グリフの余白の設定を返します。
+		/// @return 基本サイズでグリフの各辺に確保する余白（ピクセル）
 		[[nodiscard]]
 		int32 getBufferThickness() const;
 
@@ -388,9 +393,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief SDF バッファの大きさ（ピクセル）を設定します。
-		/// @param thickness SDF バッファの大きさ（ピクセル）
+		/// @brief グリフの余白を設定します。
+		/// @param thickness 基本サイズでグリフの各辺に確保する余白（ピクセル）。負の値は 0 として扱います。
 		/// @return *this
+		/// @remark すでにキャッシュされたグリフの余白は変わりません。
 		const Font& setBufferThickness(int32 thickness) const;
 
 		////////////////////////////////////////////////////////////////
@@ -761,6 +767,8 @@ namespace s3d
 		/// @param readingDirection テキストの方向
 		/// @return キャッシュに成功した場合 true, それ以外の場合は false
 		/// @remark 重複は自動的に除外されます。
+		/// @remark 例えばゲーム開始前に `font.preload(U"0123456789,")` を呼ぶと、
+		/// スコア表示に使う数字とカンマのグリフをあらかじめ生成できます。
 		bool preload(StringView chars, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
 		////////////////////////////////////////////////////////////////
@@ -770,6 +778,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief フォントの内部でキャッシュされているテクスチャを返します。
+		/// @remark MSDF フォントの距離の読み方は `MSDFGlyph` を参照してください。
 		/// @return フォントの内部でキャッシュされているテクスチャ
 		[[nodiscard]]
 		const Texture& getTexture() const;
@@ -827,7 +836,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 別の Font と内容を交換します。
-		/// @param Font 別の Font
+		/// @param other 別の Font
 		void swap(Font& other) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -849,16 +858,16 @@ namespace s3d
 		DrawableText operator ()(String&& text) const;
 
 		/// @brief DrawableText を一連の値から構築します。
-		/// @tparam ...Args 一連の値の型
-		/// @param ...args 文字列に変換する値
+		/// @tparam Args 一連の値の型
+		/// @param args 文字列に変換する値
 		/// @return DrawableText
 		template <Concept::Formattable... Args>
 		[[nodiscard]]
 		DrawableText operator ()(const Args&... args) const;
 
 		/// @brief Format できない値を渡した際にエラーになります。
-		/// @tparam ...Args 一連の値の型
-		/// @param ...args 文字列に変換する値
+		/// @tparam Args 一連の値の型
+		/// @param args 文字列に変換する値
 		/// @return DrawableText
 		template <class... Args>
 		DrawableText operator ()(const Args&... args) const = delete;
@@ -878,18 +887,18 @@ namespace s3d
 		DrawableText operator ()(ReadingDirection readingDirection, String&& text) const;
 
 		/// @brief DrawableText を一連の値から構築します。
-		/// @tparam ...Args 一連の値の型
+		/// @tparam Args 一連の値の型
 		/// @param readingDirection テキストの方向
-		/// @param ...args 文字列に変換する値
+		/// @param args 文字列に変換する値
 		/// @return DrawableText
 		template <Concept::Formattable... Args>
 		[[nodiscard]]
 		DrawableText operator ()(ReadingDirection readingDirection, const Args&... args) const;
 
 		/// @brief Format できない値を渡した際にエラーになります。
-		/// @tparam ...Args 一連の値の型
+		/// @tparam Args 一連の値の型
 		/// @param readingDirection テキストの方向
-		/// @param ...args 文字列に変換する値
+		/// @param args 文字列に変換する値
 		/// @return DrawableText
 		template <class... Args>
 		DrawableText operator ()(ReadingDirection readingDirection, const Args&... args) const = delete;
@@ -940,8 +949,7 @@ namespace s3d
 
 		/// @brief テキスト描画用の標準ピクセルシェーダを返します。
 		/// @param method フォントのレンダリング方式
-		/// @param type テキストのスタイル
-		/// @param hasColor カラー情報をもつフォントか
+		/// @param type テキストのスタイル。`FontMethod::Bitmap` では無視されます。
 		/// @return 指定した設定でのテキスト描画用の標準ピクセルシェーダ
 		[[nodiscard]]
 		static const PixelShader& GetPixelShader(FontMethod method, TextStyle::Type type = TextStyle::Type::Default);

@@ -10,6 +10,53 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <random>
+
+TEST_CASE("PRNG.PCG64.integer_seed")
+{
+	DefaultRNG literal{ 12345 };
+	DefaultRNG typed{ uint64{ 12345 } };
+	DefaultRNG reseeded{ 42 };
+	reseeded.seed(12345);
+
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const uint64 expected = typed();
+		CHECK(literal() == expected);
+		CHECK(reseeded() == expected);
+	}
+}
+
+TEST_CASE("PRNG.PCG64.copy_and_restore")
+{
+	DefaultRNG source{ uint64{ 42 } };
+	source();
+	const auto state = source.serialize();
+	DefaultRNG copy{ source };
+	CHECK(source.serialize() == state);
+
+	const DefaultRNG& constSource = source;
+	DefaultRNG constCopy{ constSource };
+	DefaultRNG restored{ state };
+	CHECK(source.serialize() == state);
+
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const uint64 expected = source();
+		CHECK(copy() == expected);
+		CHECK(constCopy() == expected);
+		CHECK(restored() == expected);
+	}
+}
+
+TEST_CASE("PRNG.PCG64.seed_sequence")
+{
+	std::seed_seq seeds{ 1, 2, 3, 4 };
+	DefaultRNG rng{ seeds };
+	DefaultRNG reseeded{ 42 };
+	reseeded.seed(seeds);
+	CHECK(rng == reseeded);
+}
 
 # if SIV3D_RUN_BENCHMARK
 

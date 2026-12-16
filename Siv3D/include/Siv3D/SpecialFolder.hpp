@@ -20,50 +20,50 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 特殊フォルダ | Special folder
-	/// @remark `FileSystem::GetFolderPath()` で使用します。 | Used in `FileSystem::GetFolderPath()`.
+	/// @brief 特殊フォルダ
+	/// @remark `FileSystem::GetFolderPath()` で使用します。
 	enum class SpecialFolder : uint8
 	{
-		/// @brief デスクトップ | Desktop
+		/// @brief デスクトップ
 		Desktop,
 
-		/// @brief ドキュメント | Documents
+		/// @brief ドキュメント
 		Documents,
 
-		/// @brief ローカル・アプリケーション・データ（キャッシュ） | Local application data (cache)
+		/// @brief ローカル・アプリケーション・データ（キャッシュ）
 		LocalAppData,
 
-		/// @brief ピクチャー | Pictures
+		/// @brief ピクチャー
 		Pictures,
 
-		/// @brief ミュージック | Music
+		/// @brief ミュージック
 		Music,
 
-		/// @brief ビデオ | Videos
+		/// @brief ビデオ
 		Videos,
 
-		/// @brief キャッシュ | Cache
+		/// @brief キャッシュ
 		Caches = LocalAppData,
 
-		/// @brief ムービー（ビデオ） | Movies (Videos)
+		/// @brief ムービー（ビデオ）
 		Movies = Videos,
 
-		/// @brief システムフォント | System fonts
+		/// @brief システムフォント
 		SystemFonts,
 
-		/// @brief ローカルフォント | Local fonts
+		/// @brief ローカルフォント
 		LocalFonts,
 
-		/// @brief ユーザーフォント | User fonts
+		/// @brief ユーザーフォント
 		UserFonts,
 
-		/// @brief ユーザープロファイル | User profile
+		/// @brief ユーザープロファイル
 		UserProfile,
 
-		/// @brief アプリケーション | Applications
+		/// @brief アプリケーション
 		ProgramFiles,
 
-		/// @brief ダウンロード | Downloads
+		/// @brief ダウンロード
 		Downloads,
 	};
 }

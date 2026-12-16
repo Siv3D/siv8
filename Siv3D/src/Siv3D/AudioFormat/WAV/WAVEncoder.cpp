@@ -19,6 +19,8 @@ namespace s3d
 {
 	namespace
 	{
+		static constexpr size_t WAVHeaderSize = (sizeof(RIFFHeader) + sizeof(ChunkHeader) * 2 + sizeof(FormatHeader));
+
 		[[nodiscard]]
 		static constexpr float ClampSample(const float value) noexcept
 		{
@@ -134,6 +136,12 @@ namespace s3d
 		}
 
 		[[nodiscard]]
+		static constexpr uint16 GetBlockAlign(const WAVSaveFormat format) noexcept
+		{
+			return static_cast<uint16>(GetChannels(format) * (GetBitsPerSample(format) / 8));
+		}
+
+		[[nodiscard]]
 		static constexpr float ToMono(const StereoSampleFloat32& s) noexcept
 		{
 			return ((s.left + s.right) * 0.5f);
@@ -142,7 +150,8 @@ namespace s3d
 		[[nodiscard]]
 		static constexpr uint16 GetFormatID(const WAVSaveFormat format) noexcept
 		{
-			return ((format == WAVSaveFormat::Float32Stereo) ? WAVE_FORMAT_IEEE_FLOAT : WAVE_FORMAT_PCM);
+			return (((format == WAVSaveFormat::Float32Mono) || (format == WAVSaveFormat::Float32Stereo))
+				? WAVE_FORMAT_IEEE_FLOAT : WAVE_FORMAT_PCM);
 		}
 	}
 
@@ -199,15 +208,16 @@ namespace s3d
 			return false;
 		}
 
-		std::unique_ptr<BinaryFileWriter> writer = std::make_unique<BinaryFileWriter>();
-
-		if (not writer->open(path))
+		BinaryFileWriter writer{ path };
+		if (not writer)
 		{
 			LOG_FAIL(fmt::format("❌ WAVEncoder::save(): Failed to open the file: {}", path.toUTF8()));
 			return false;
 		}
 
-		return encode(wave, *writer, format);
+		const bool encoded = encode(wave, writer, format);
+		const bool closed = writer.close();
+		return (encoded && closed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -230,11 +240,10 @@ namespace s3d
 
 		const uint16 channels = GetChannels(format);
 		const uint16 bitsPerSample = static_cast<uint16>(GetBitsPerSample(format));
-		const uint16 bytesPerSample = static_cast<uint16>(bitsPerSample / 8);
-		const uint16 blockAlign = static_cast<uint16>(channels * bytesPerSample);
+		const uint16 blockAlign = GetBlockAlign(format);
 		const uint32 bytePerSec = (wave.sampleRate() * blockAlign);
 		const uint32 dataChunkSize = static_cast<uint32>(wave.samples() * blockAlign);
-		const uint32 riffFileSize = (4 + sizeof(ChunkHeader) + sizeof(FormatHeader) + sizeof(ChunkHeader) + dataChunkSize);
+		const uint32 riffFileSize = static_cast<uint32>(WAVHeaderSize - 8 + dataChunkSize);
 
 		const RIFFHeader riffHeader
 		{
@@ -542,8 +551,12 @@ namespace s3d
 
 	Blob WAVEncoder::encode(const Wave& wave, const WAVSaveFormat format) const
 	{
-		MemoryWriter writer;
+		if (not wave)
+		{
+			return{};
+		}
 
+		MemoryWriter writer{ Arg::reserve = (WAVHeaderSize + wave.samples() * GetBlockAlign(format)) };
 		if (not encode(wave, writer, format))
 		{
 			return{};

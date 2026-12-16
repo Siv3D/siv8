@@ -8,6 +8,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "../Siv3D/src/Siv3D/Font/TypefaceUtility.hpp"
 
 namespace
 {
@@ -80,6 +81,30 @@ namespace
 		const auto glyphs = font.getGlyphs(StringView{ &ch, 1 }, EnableLigatures::No, direction);
 		REQUIRE(glyphs.size() == 1);
 		CheckSameGlyph(actual, glyphs.front());
+	}
+}
+
+TEST_CASE("Font.glyph_after_reader_source_closed")
+{
+	const auto path = GetTypefaceInfo(Typeface::Regular, FontMethod::Bitmap).path;
+	ReadOnlyMemoryMappedFile file{ path };
+	const auto mapped = file.mapAll();
+	REQUIRE(mapped);
+	const Font font{ 24, MemoryViewReader{ mapped.asSpan() } };
+	REQUIRE(font);
+	file.close();
+
+	const Font reference{ 24, path };
+	REQUIRE(reference);
+	for (const char32 ch : { U'A', U'あ' })
+	{
+		INFO("character = " << static_cast<uint32>(ch));
+		const auto expected = reference.generateBitmapGlyph(ch);
+		REQUIRE(expected.glyphIndex != 0);
+		REQUIRE(expected.image);
+		const auto glyph = font.generateBitmapGlyph(ch);
+		CHECK(glyph.glyphIndex == expected.glyphIndex);
+		CHECK(glyph.image == expected.image);
 	}
 }
 

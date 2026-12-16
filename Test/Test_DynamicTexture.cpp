@@ -196,7 +196,7 @@ TEST_CASE("DynamicTexture.frame_upload_benchmark", "[.benchmark]")
 	} };
 	Graphics::SetVSyncEnabled(false);
 	Scene::SetMSAASampleCount(MSAASampleCount::NoMSAA);
-	Scene::Configure(SceneConfig::Fixed({ 1920, 1080 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 1920, 1080 }, SceneResolutionMode::SceneSize));
 	constexpr int32 WarmupFrames = 30;
 	constexpr int32 SampleFrames = 120;
 	const RenderTexture drain{ Size{ 1, 1 } };

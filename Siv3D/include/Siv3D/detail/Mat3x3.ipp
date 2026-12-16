@@ -54,7 +54,7 @@ namespace s3d
 
 	inline uint64 Mat3x3::hash() const noexcept
 	{
-		return BitwiseHash(*this);
+		return HashFloats(_11, _12, _13, _21, _22, _23, _31, _32, _33);
 	}
 
 	////////////////////////////////////////////////////////////////

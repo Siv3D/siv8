@@ -876,14 +876,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon LineString::computeRoundBufferPolygon(const double distance, const QualityFactor& qualityFactor) const
+	Polygon LineString::computeRoundBufferPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
-		return computeRoundBufferPolygon(distance, CloseRing::No, qualityFactor);
+		return computeRoundBufferPolygon(distance, CloseRing::No, curveQuality);
 	}
 
-	Polygon LineString::computeRoundBufferPolygon(const double distance, const CloseRing closeRing, const QualityFactor& qualityFactor) const
+	Polygon LineString::computeRoundBufferPolygon(const double distance, const CloseRing closeRing, const CurveQuality& curveQuality) const
 	{
-		return ComputeRoundBufferPolygon(*this, distance, closeRing, qualityFactor);
+		return ComputeRoundBufferPolygon(*this, distance, closeRing, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////

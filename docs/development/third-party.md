@@ -1,0 +1,332 @@
+# Vendored third-party maintenance
+
+This note records non-obvious local patches, build macros, license nuances, and
+update hazards for bundled dependencies other than [GLFW](glfw.md) and
+[Catch2](README.md#catch2). Release versions are tracked in
+[ThirdParty.md](../../ThirdParty.md) and runtime attributions in
+[LicenseList.hpp](../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp).
+
+## Common update checklist
+
+1. Diff the existing bundled files against the exact upstream release recorded
+   in `ThirdParty.md` before replacing anything so local patches are preserved.
+2. Normalize line endings to LF and strip newly introduced trailing whitespace
+   (`git diff --check`).
+3. Update `ThirdParty.md` and verify `LicenseList.hpp` against the bundled
+   headers and upstream license files (check actual copyright notices rather
+   than inferring years from release dates). For `BSD_3_LICENSE`, pass the
+   exact name after “Neither the name of” in clause 3. Use the original text
+   if any other wording differs, including the disclaimer (as in
+   [libjpeg-turbo](../../Siv3D/lib/Windows/libjpeg-turbo/LICENSE.md) and
+   [Zstandard](../../Siv3D/src/ThirdParty/zstd/LICENSE)).
+4. If added, removed, or renamed files affect engine targets, update both
+   platform projects and `.filters` (`./macOS/validate-projects.sh`).
+5. Rebuild the engine and test targets together—upstream libraries generally do
+   not guarantee ABI compatibility across releases—and run the library's focused
+   filter followed by the [host test suite](README.md#build-and-test).
+
+## Basis Universal (bc7f)
+
+- **Source**: [bc7f.cpp](../../Siv3D/src/ThirdParty/bc7f/bc7f.cpp) records the upstream revision
+  and contains the scalar RGB/RGBA partial-analytical encoders from `transcoder/basisu_transcoder.cpp`.
+  Keep the [LICENSE](../../Siv3D/src/ThirdParty/bc7f/LICENSE) and [NOTICE](../../Siv3D/src/ThirdParty/bc7f/NOTICE).
+- **Updates**: Preserve unaligned buffer support and upstream's mode 5 solid-color tie order
+  (first exact low/high endpoint pair at weight 21). Compare 16-byte blocks with the pinned encoder
+  on solid, opaque and mixed-alpha inputs, including small mips.
+- **Performance and quality**: [BC7 preset comparison](../image/README.md#bc7-圧縮).
+
+## Box2D
+
+- Import `LICENSE` and the files in `BOX2D_SOURCE_FILES` and `BOX2D_API_FILES`
+  from the release's [src/CMakeLists.txt](https://github.com/erincatto/box2d/blob/v3.2.0/src/CMakeLists.txt)
+  into [box2d](../../Siv3D/src/ThirdParty/box2d). Rename `src/shape.c` to
+  `src/b2_shape.c` to avoid an object name collision with msdfgen's `Shape.cpp`
+  on case-insensitive filesystems.
+- Keep Box2D's include path private to its C17 sources and the Physics2D
+  implementation. Match precision and assert settings across that boundary.
+  The library uses single precision. The Xcode Release configuration sets
+  `NDEBUG` through `SIV3D_BOX2D_ASSERT_FLAGS` for the C sources. In C++, scope
+  it to the Box2D include in [P2WorldDetail.hpp](../../Siv3D/src/Siv3D/Physics2D/P2WorldDetail.hpp)
+  so other inline definitions match the rest of the engine.
+- Keep the initial value of `b2_lengthUnitsPerMeter` at `100.0f` in the bundled
+  [core.c](../../Siv3D/src/ThirdParty/box2d/src/core.c). Box2D's length scale
+  is process-wide. Hull and chain preparation can read it before any world or
+  engine exists, including during static initialization. Setting it when the
+  first world is created would leave those shapes with different tolerances.
+  Leave the setting alone at runtime. The [public units](../../app-dev/guides/physics2d-v06.md#単位と換算)
+  use centimeters, with density in kg/m² converted at the shape boundary.
+- Preserve the local [per-surface restitution threshold](../physics2d/performance.md#部品ごとの反発閾値)
+  when updating Box2D. The material callback lacks the contact point velocities.
+  Keep the public Box2D material and its 64-bit ID intact. Initialize the private
+  shape field on every allocation, including reuse, and account for the field in
+  the snapshot layout hash even when it fits in padding. Refresh the contact flag
+  with the material after edits. Both wide and overflow solvers must test each
+  point independently and preserve the raw approach speed for Hit events.
+  Snapshots retain the field, but Box2D's API recording cannot replay writes
+  made through the private Siv3D setter. Account for this before exposing replay.
+  Check [surface tests](../../Test/Test_Physics2DSurface.cpp) with each solver.
+- In [timer.c](../../Siv3D/src/ThirdParty/box2d/src/timer.c), the Windows
+  worker resolves `SetThreadDescription` once at startup. This local patch
+  removes the unsynchronized shared lookup cache in 3.2.0. Also initialize
+  Box2D's timer before the first world starts workers on Windows and macOS
+  to avoid a race in the lazy initialization of `s_invFrequency`.
+- The 3.2.0 sources include only these upstream backports. Check for equivalent
+  fixes before carrying them to another release.
+  - [#1137](https://github.com/erincatto/box2d/pull/1137) in `motor_joint.c`,
+    `distance_joint.c` and `solver_set.c`. Clear unused impulses before warm
+    starting and verify the move event still belongs to the body going to sleep.
+  - [#1139](https://github.com/erincatto/box2d/pull/1139) in `revolute_joint.c`,
+    only the `b2GetRevoluteJointTorque` calculation. Include the spring impulse
+    without changing the joint definition or solver. This does not fix
+    [threshold events](../physics2d/box2d-behavior.md#反力と破断判定).
+- The [prismatic reaction force](../../Siv3D/src/ThirdParty/box2d/src/prismatic_joint.c)
+  has a local one-line fix. Include `springImpulse` in the axial sum, matching
+  the joint's warm start. Drop the patch once the upstream getter does so.
+  The threshold calculation is independent of this getter.
+- When a dynamic body locks the last free rotation of a joint, the Siv3D
+  [bridge](../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c) clears cached angular
+  impulses. On upgrades, check the joint edge encoding, zero inertia for fixed
+  bodies and the angular fields, especially `prismaticJoint.impulse.y`.
+  Compare [Box2D alone](../physics2d/box2d-behavior.md#反力と破断判定)
+  with the [axis](../../Test/Test_Physics2DAxisJoint.cpp) and
+  [motor](../../Test/Test_Physics2DMotorJoint.cpp) tests.
+- [P2Box2D.c](../../Siv3D/src/Siv3D/Physics2D/P2Box2D.c) is the only engine
+  translation unit that includes private Box2D headers. Match its C flags to
+  the vendored sources. On upgrades, verify unfiltered dynamic tree traversal
+  for positive groups with zero masks and review contact transfer on waking
+  and the `b2_simRelativeTransformValid` cache flag. For contact partner queries,
+  check that the touching flag and the correspondence between contact edges
+  and shape A/B still agree with `b2Body_GetContactData`. For [ground queries](../../Test/Test_Physics2DGround.cpp),
+  check the primary shape order in [`b2_contactRegistry`](../../Siv3D/src/ThirdParty/box2d/src/contact.c)
+  and confirm that the local manifold still uses frame A and surface midpoints. For world queries,
+  verify that each touching contact has one island link with both body IDs
+  and that the awake and disabled contact simulation arrays together hold
+  exactly the non-touching contacts outside a step. For [sensor queries](../../Test/Test_Physics2DSensor.cpp),
+  verify that `overlaps2` still holds the latest visitors, sorted and deduplicated
+  by shape index. Check generation as well as index for visitors destroyed or
+  replaced between steps. Rerun the sensor tests along with
+  [teleport](../../Test/Test_Physics2DTeleport.cpp) and
+  [surface](../../Test/Test_Physics2DSurface.cpp) tests as well as
+  [contact queries](../../Test/Test_Physics2DContact.cpp) and
+  [world contact pairs](../../Test/Test_Physics2DContactPairs.cpp) before relying
+  on those internals. Prefer public operations when equivalent ones become available.
+- Keep `-ffp-contract=off` for Clang and `/fp:precise` for MSVC. On MSVC x64,
+  compile only `contact_solver_w8.c` with `/arch:AVX2`. The same binary must run
+  on SSE2-only x64. Xcode excludes this empty translation unit on arm64 only.
+  Preserve the [dispatch checks](../physics2d/performance.md#x64-の配布条件)
+  when upgrading and validate on a host without AVX2.
+
+## fast_float
+
+- **Location & callers**: Unmodified single-header distribution at
+  [fast_float.h](../../Siv3D/src/ThirdParty/fast_float/fast_float.h), used by
+  [SivParseFloat.cpp](../../Siv3D/src/Siv3D/ParseFloat/SivParseFloat.cpp) and
+  [SivBigFloat.cpp](../../Siv3D/src/Siv3D/BigFloat/SivBigFloat.cpp).
+- **Verification**: Compare the release asset against
+  `python3 script/amalgamate.py > fast_float.h` from an upstream tag checkout
+  (retains all three upstream license notices; `LicenseList.hpp` uses MIT).
+- **Macro invariant**: Leave `FASTFLOAT_ROUNDS_TO_NEAREST` **undefined**. Siv3D
+  does not require the process to keep nearest-even rounding active, and
+  defining the macro removes upstream's runtime rounding-mode check.
+- **Focused tests**: `--test-case=ParseFloat*,BigFloat*`
+  ([Test_ParseFloat.cpp](../../Test/Test_ParseFloat.cpp) tests all four standard
+  rounding modes and restores the FP environment).
+
+## fmt
+
+- **Location**: Subset of headers in
+  [include/ThirdParty/fmt](../../Siv3D/include/ThirdParty/fmt) plus compiled
+  [format.cc](../../Siv3D/src/ThirdParty/fmt/format.cc) and relocated
+  [format-inl.h](../../Siv3D/src/ThirdParty/fmt/format-inl.h) (mapped from
+  upstream `src/format.cc` and `include/fmt/`; optional headers such as
+  `compile.h` and `std.h` are omitted).
+- **Local patch**: Preserve `#include <ThirdParty/fmt/format.h>` in
+  `format-inl.h` in place of upstream `#include "format.h"`.
+- **Focused tests**: `--test-case=FmtExtension*,*Formatter`
+  ([Test_FmtExtension.cpp](../../Test/Test_FmtExtension.cpp) includes the
+  `size_t`-overflow `std::bad_alloc` buffer-preservation regression).
+
+## JSON for Modern C++
+
+In C++17 and later, the bundled [json.hpp](../../Siv3D/include/ThirdParty/nlohmann/json.hpp)
+checks floating-point values before converting them to integers in `ordered_json`.
+Keep both numeric conversion paths covered when updating the library. Array
+elements and engine serializers can call the library's `get` or `get_to`
+directly, bypassing the Siv3D wrapper.
+
+Check the truncated value against an exclusive upper bound of 2 raised to the
+number of value bits. Converting the largest 64-bit integer to `double` can
+round it up to that bound. Run [JSON.floatToInteger](../../Test/Test_JSON.cpp)
+and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updates.
+
+## libcpprime
+
+- **Location & wrapper**:
+  [include/ThirdParty/libcpprime](../../Siv3D/include/ThirdParty/libcpprime)
+  from [sortA0329/libcpprime](https://github.com/sortA0329/libcpprime) (formerly
+  `Rac75116/libcpprime`), wrapped by
+  [IsPrime.hpp](../../Siv3D/include/Siv3D/IsPrime.hpp) and
+  [IsPrime_impl.ipp](../../Siv3D/include/Siv3D/detail/IsPrime_impl.ipp)
+  (`Math::IsPrime` -> `cppr::IsPrimeCompact`, `constexpr bool(uint64) noexcept`,
+  no signed overload).
+- **Subset invariant**: Import only the 7-file compact closure
+  (`IsPrimeCompact.hpp`, `internal/Environment.hpp`,
+  `internal/IsPrimeCommon.hpp`, `internal/Utils.hpp`,
+  `internal/IsPrimeTable10.txt`, `internal/IsPrimeBases32.txt`,
+  `internal/IsPrimeBases64Compact.txt`, plus `LICENSE`). Do **not** switch to
+  upstream's large-table `cppr::IsPrime`. Preserve the wrapper's scoped warning
+  suppression.
+- **Licenses**: Retain all three notices in `LicenseList.hpp`: main MIT, Bradley
+  Berg's algorithm notice, and libdivide's Boost Software License 1.0 (using
+  header-specific copyright end years where they differ from root `LICENSE`).
+- **Focused tests**: `--test-case=IsPrime.*`
+  ([Test_IsPrime.cpp](../../Test/Test_IsPrime.cpp)). On algorithm updates, also
+  verify a deterministic 64-bit spread (strong pseudoprimes, prime squares,
+  32-bit/Montgomery/`UINT64_MAX` boundaries) against an independent reference.
+
+## miniaudio
+
+- **Location & callers**:
+  [src/ThirdParty/miniaudio](../../Siv3D/src/ThirdParty/miniaudio), compiled as
+  C via `miniaudio.c` (`MINIAUDIO_IMPLEMENTATION`) with no local patches or
+  feature/backend overrides. Owned by
+  [CAudio.cpp](../../Siv3D/src/Siv3D/Audio/CAudio.cpp) and used by
+  [SivMicrophoneInfo.cpp](../../Siv3D/src/Siv3D/MicrophoneInfo/SivMicrophoneInfo.cpp)
+  (Wave codec tests do not exercise miniaudio).
+- **License**: Siv3D uses the **MIT-0** (MIT No Attribution) option. Check the
+  copyright year in `miniaudio.h`'s license footer directly (upstream's separate
+  `LICENSE` file can lag) and do not replace MIT-0 with attribution-requiring MIT.
+- **Focused tests**: `--test-case=Miniaudio*`
+  ([Test_Miniaudio.cpp](../../Test/Test_Miniaudio.cpp), null-backend in-memory
+  lifecycle, channel maps, and volume smoothing).
+
+## nanoflann
+
+- **Location & wrapper**: Unmodified single header at
+  [nanoflann.hpp](../../Siv3D/include/ThirdParty/nanoflann/nanoflann.hpp),
+  wrapped by [KDTree.hpp](../../Siv3D/include/Siv3D/KDTree.hpp) and
+  [KDTree.ipp](../../Siv3D/include/Siv3D/detail/KDTree.ipp)
+  (`KDTreeSingleIndexAdaptor` + `L2_Simple_Adaptor`, with MSVC warning
+  suppression in the wrapper).
+- **Adapter contract**: Custom Siv3D result adapters depend on `DistanceType`,
+  `IndexType`, `worstDist()`, `sort()`, and upstream's search loop filtering by
+  `dist < worstDist()` before calling `addPoint()`. Keep squared-distance
+  outputs and the explicit tree argument to `freeIndex()` / `usedMemory()`
+  (`usedMemory()` need not report zero after releasing nodes).
+- **When updating**: Verify that the default index constructor still builds
+  the tree and that sorted radius searches call the result adapter's `sort()`.
+  Siv3D relies on both operations happening exactly once inside nanoflann.
+- **Focused tests**: `--test-case=KDTree.*`
+  ([Test_KDTree.cpp](../../Test/Test_KDTree.cpp)). Use
+  `--test-case=KDTree.float3_benchmark` in Release for median build and radius
+  search timings on a 32³ grid with 32-bit indices. The benchmark reuses
+  destination arrays after warm-up and prints to the test report.
+
+## Parallel Hashmap
+
+- **Location & aliases**: Eight headers under
+  [include/ThirdParty/parallel_hashmap](../../Siv3D/include/ThirdParty/parallel_hashmap),
+  aliased directly by [HashMap.hpp](../../Siv3D/include/Siv3D/HashMap.hpp),
+  [HashSet.hpp](../../Siv3D/include/Siv3D/HashSet.hpp),
+  [BTreeMap.hpp](../../Siv3D/include/Siv3D/BTreeMap.hpp), and
+  [BTreeSet.hpp](../../Siv3D/include/Siv3D/BTreeSet.hpp) with Siv3D's
+  transparent string hash/equality defaults.
+- **Local patch & macros**: In `phmap_bits.h`, preserve braced statements in
+  `CountLeadingZeros64Slow` and `CountLeadingZeros32Slow` (replacing upstream
+  comma-expression statements). Preserve the public wrappers' temporary
+  `PHMAP_HAVE_SSE2` / `PHMAP_HAVE_SSSE3` definitions on SSE hosts. Audit
+  `phmap::priv` changes on updates, and never rely on hash iteration order
+  (`phmap_dump` / `phmap_load` are unused).
+- **Licenses**: Check both Apache 2.0 entries in `LicenseList.hpp` (Gregory
+  Popovitch and the Abseil authors).
+- **Focused tests**: `--test-case=ParallelHashmap.*,AssetHandleManager.*`
+  ([Test_ParallelHashmap.cpp](../../Test/Test_ParallelHashmap.cpp); check spare
+  capacity before absent-key lookup in rehash regressions so a full-table bug
+  cannot hang).
+
+## polylabel
+
+- **Pinned release**:
+  [polylabel.hpp](../../Siv3D/src/ThirdParty/mapbox/polylabel.hpp) from
+  `mapbox/polylabel` **v2.0.1**, called by
+  [SivGeometry2D_PoleOfInaccessibility.cpp](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PoleOfInaccessibility.cpp)
+  (`mapbox::polylabel<double>` on outer ring). Upstream removed the C++ header
+  after v2.0.1 ([PR #124](https://github.com/mapbox/polylabel/pull/124)); v2.1.0+
+  is JavaScript-only, so do not advance `ThirdParty.md` to JS releases.
+- **Local patch**: The four geometry includes use
+  `<ThirdParty/mapbox/geometry/...>` (separately versioned `geometry.hpp`).
+  Preserve ISC 2016 Mapbox attribution in `LicenseList.hpp`.
+
+## simdutf
+
+- **Location & callers**: Official `simdutf.h` and `simdutf.cpp` amalgamations in
+  [src/ThirdParty/simdutf](../../Siv3D/src/ThirdParty/simdutf), used by
+  [SivUnicode.cpp](../../Siv3D/src/Siv3D/Unicode/SivUnicode.cpp) and
+  [SivBase64Value.cpp](../../Siv3D/src/Siv3D/Base64Value/SivBase64Value.cpp).
+- **Build & wrapper rules**: No local macros override runtime CPU dispatch;
+  Xcode suppresses `-Wunused-function` on `simdutf.cpp` only. Preserve
+  conversion failure handling and code-unit error offsets. In
+  [Test_Base64Value.cpp](../../Test/Test_Base64Value.cpp), output write guards
+  start at the actual decoded length while allocation satisfies
+  `getMaxBinarySize()` (catching extra writes on whitespace inputs).
+- **License**: MIT option; retain embedded third-party notices in both files and
+  `LicenseList.hpp`.
+- **Focused tests**: `--test-case=Unicode.*,UnicodeConverter.*,Base64Value*`.
+
+## stb_image_resize2
+
+- **Location & callers**:
+  [stb_image_resize2.h](../../Siv3D/src/ThirdParty/stb/stb_image_resize2.h) from
+  [nothings/stb_image_resize](https://github.com/nothings/stb_image_resize) (not
+  `nothings/stb/deprecated/`; record the exact commit hash when untagged).
+  [SivImageProcessing.cpp](../../Siv3D/src/Siv3D/ImageProcessing/SivImageProcessing.cpp)
+  defines `STB_IMAGE_RESIZE_IMPLEMENTATION` once (`STBIR_RGBA_PM`,
+  `STBIR_TYPE_UINT8`, `STBIR_EDGE_CLAMP`, `STBIR_FILTER_DEFAULT` = Catmull-Rom
+  enlarge / Mitchell reduce), also used by
+  [BCnEncoder.cpp](../../Siv3D/src/Siv3D/ImageFormat/BCn/BCnEncoder.cpp) for
+  mipmaps.
+- **Local data-race patch**: Until upstream resolves
+  [issue #3](https://github.com/nothings/stb_image_resize/issues/3), remove the
+  unused file-scope `stbir__chose_vertical_first` definition and its assignment
+  in `stbir__should_do_vertical_first` so concurrent resizes do not race.
+- **Update verification**: `LicenseList.hpp` displays the MIT option. Coefficient
+  or order changes (as in v2.50) can shift output pixels and BCn mipmap bytes:
+  compare old vs. new outputs across odd/1px/PMA/mipmap inputs before updating
+  goldens, and verify concurrent resizes under ThreadSanitizer (`-O0`) in an
+  external harness.
+- **Focused tests**: `--test-case=ImageProcessing.*,BCnEncoder.*,BCnDecoder.*`.
+
+## Wuffs
+
+- **Location & version**:
+  [wuffs-v0.4.h](../../Siv3D/src/ThirdParty/wuffs/wuffs-v0.4.h), copied
+  unmodified from upstream `release/c/wuffs-v0.4.c` (renamed locally to `.h`;
+  read `WUFFS_VERSION_STRING` inside the file for the exact alpha version, and
+  never substitute `wuffs-unsupported-snapshot.c` or rewrite version macros).
+- **Integration invariants**: Confine compilation to static functions inside
+  [WuffsCodecs.cpp](../../Siv3D/src/ThirdParty/wuffs/WuffsCodecs.cpp). Preserve
+  its module selection (`BASE`, `ADLER32`, `CRC32`, `DEFLATE`, `ZLIB`, `GIF`,
+  `PNG`), `RGBA_NONPREMUL` destination allowlist, MSVC x64 `V2` setting (`V3` is
+  not enabled), and wrapper-owned APNG probing, interlace rejection, input
+  refill, memory limits, disposal/compositing, and error mapping. Static PNG
+  decoding uses libpng, not Wuffs.
+- **License**: MIT option; preserve both the generated file's notice and the
+  root license copyright year.
+- **Focused tests**:
+  `--test-case=GIFDecoder,PNGDecoder animated image info,*AnimatedImage*`
+  ([Test_AnimatedImage.cpp](../../Test/Test_AnimatedImage.cpp)).
+
+## Zstandard
+
+- Import `lib/zstd.h`, `lib/zstd_errors.h`, and the C sources and headers in
+  `lib/{common,compress,decompress}` into [zstd](../../Siv3D/src/ThirdParty/zstd).
+  Omit dictionary training (`dictBuilder`, `zdict.h`). The decoder still depends
+  on `zstd_ddict.c`. Keep Zstd's private, prefixed xxHash for frame checksums.
+- Keep `ZSTD_MULTITHREAD` for [Compression](../../Siv3D/src/Siv3D/Compression/SivCompression.cpp).
+  With the default `DEBUGLEVEL=0`, only Windows needs `common/threading.c`.
+  Restore it on POSIX at level 1 or higher and restore `common/debug.c` on
+  all platforms at level 2 or higher. For GNU-compatible x86-64 builds,
+  import `decompress/huf_decompress_amd64.S` or define `ZSTD_DISABLE_ASM`.
+- Copy the upstream [LICENSE](../../Siv3D/src/ThirdParty/zstd/LICENSE) and keep
+  its Facebook and Meta clause in the runtime notice.
+- Run `--test-case=Compression*` ([Test_Compression.cpp](../../Test/Test_Compression.cpp)).

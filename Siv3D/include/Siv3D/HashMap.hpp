@@ -16,7 +16,7 @@
 #	define PHMAP_HAVE_SSSE3 1
 # endif
 # include <ThirdParty/parallel_hashmap/phmap.h>
-# include "HeterogeneousLookupHelper.hpp"
+# include "StringHashAndEqual.hpp"
 
 namespace s3d
 {
@@ -30,18 +30,18 @@ namespace s3d
 	/// @tparam Key キーの型
 	/// @tparam Value 値の型
 	/// @tparam Hash ハッシュ関数の型
-	/// @tparam Eq キーの比較関数の型
+	/// @tparam Eq キーの等値を判定する関数の型
 	/// @tparam Alloc アロケータの型
 	template <class Key, class Value,
 		class Hash = std::conditional_t<std::is_same_v<Key, String>, StringHash, phmap::priv::hash_default_hash<Key>>,
-		class Eq = std::conditional_t<std::is_same_v<Key, String>, StringCompare, phmap::priv::hash_default_eq<Key>>,
+		class Eq = std::conditional_t<std::is_same_v<Key, String>, StringEqual, phmap::priv::hash_default_eq<Key>>,
 		class Alloc = phmap::priv::Allocator<phmap::priv::Pair<const Key, Value>>>
 	using HashMap = phmap::flat_hash_map<Key, Value, Hash, Eq, Alloc>;
 
 	// type alias
 	template <class Key, class Value,
 		class Hash = std::conditional_t<std::is_same_v<Key, String>, StringHash, phmap::priv::hash_default_hash<Key>>,
-		class Eq = std::conditional_t<std::is_same_v<Key, String>, StringCompare, phmap::priv::hash_default_eq<Key>>,
+		class Eq = std::conditional_t<std::is_same_v<Key, String>, StringEqual, phmap::priv::hash_default_eq<Key>>,
 		class Alloc = phmap::priv::Allocator<phmap::priv::Pair<const Key, Value>>>
 	using HashTable = HashMap<Key, Value, Hash, Eq, Alloc>;
 }

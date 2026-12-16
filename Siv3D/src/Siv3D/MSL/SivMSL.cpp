@@ -12,7 +12,7 @@
 # include <Siv3D/MSL.hpp>
 # include <Siv3D/VertexShader.hpp>
 # include <Siv3D/PixelShader.hpp>
-# include <Siv3D/ShaderGroup.hpp>
+# include <Siv3D/PlatformShaderDesc.hpp>
 
 namespace s3d
 {
@@ -35,7 +35,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	ShaderGroup MSL::operator |(const HLSL& hlsl) const
+	PlatformShaderDesc MSL::operator |(const HLSL& hlsl) const
 	{
 		return{ hlsl, *this };
 	}
@@ -50,7 +50,7 @@ namespace s3d
 	{
 		if (not m_source.empty())
 		{
-			return VertexShader::MSL(m_source, (m_entryPoint ? m_entryPoint : U"PS"));
+			return VertexShader::MSL(m_source, (m_entryPoint ? m_entryPoint : U"VS"));
 		}
 
 		if (m_path)

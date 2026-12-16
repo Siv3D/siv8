@@ -14,7 +14,7 @@
 # include "TextureAddressMode.hpp"
 # include "TextureFilter.hpp"
 # include "CompareFunction.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 
 namespace s3d
 {

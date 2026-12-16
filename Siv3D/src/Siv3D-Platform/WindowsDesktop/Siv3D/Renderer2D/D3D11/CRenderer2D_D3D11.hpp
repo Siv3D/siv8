@@ -398,13 +398,13 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	tryAddSmallConvexFrame
+		//	tryAddSmallPolygonFrame
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool tryAddSmallConvexFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color) override;
+		bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color) override;
 
-		bool tryAddSmallConvexFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern) override;
+		bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern) override;
 
 		////////////////////////////////////////////////////////////////
 		//

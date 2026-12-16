@@ -22,28 +22,28 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ドライブの種類 | Represents the type of a drive.
+	/// @brief ドライブの種類
 	enum class DriveType : uint8
 	{
-		/// @brief 不明 | Unknown
+		/// @brief 不明
 		Unknown,
 
-		/// @brief リムーバブルメディア | Removable media
+		/// @brief リムーバブルメディア
 		Removable,
 
-		/// @brief 固定ディスク | Fixed disk
+		/// @brief 固定ディスク
 		Fixed,
 
-		/// @brief ネットワークドライブ | Network drive
+		/// @brief ネットワークドライブ
 		Network,
 
-		/// @brief CD-ROM ドライブ | CD-ROM drive
+		/// @brief CD-ROM ドライブ
 		CDROM,
 
-		/// @brief RAM ディスク | RAM disk
+		/// @brief RAM ディスク
 		RAMDisk,
 
-		/// @brief 仮想ドライブ | Virtual drive
+		/// @brief 仮想ドライブ
 		Virtual,
 	};
 		

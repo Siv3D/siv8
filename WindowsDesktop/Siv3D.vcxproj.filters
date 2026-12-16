@@ -322,10 +322,10 @@
     <Filter Include="src\Siv3D\Base64Value">
       <UniqueIdentifier>{d77d082d-b11e-4ce4-9c25-b56eccc7d40f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\MemoryMappedFileView">
+    <Filter Include="src\Siv3D\ReadOnlyMemoryMappedFile">
       <UniqueIdentifier>{e2629607-9fff-417e-a8ba-75c6088856e5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView">
+    <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile">
       <UniqueIdentifier>{4b63e263-fe9c-42ac-8e86-d8ab754e362b}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Image">
@@ -343,7 +343,7 @@
     <Filter Include="src\Siv3D\MicrosecClock">
       <UniqueIdentifier>{bed510cc-8c39-4d16-8066-f3439746637c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\CycleClock">
+    <Filter Include="src\Siv3D\HardwareTickClock">
       <UniqueIdentifier>{1fcf5866-7164-48d0-969a-a42e2ba2cfab}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\LicenseManager">
@@ -372,9 +372,6 @@
     </Filter>
     <Filter Include="src\ThirdParty\zstd\decompress">
       <UniqueIdentifier>{5d8911cb-97e2-4b27-9820-6aa367b4de8b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\zstd\dictBuilder">
-      <UniqueIdentifier>{00ee7aac-2028-46fc-b3cf-0fc805445438}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Compression">
       <UniqueIdentifier>{56fa9914-951d-4712-9734-0219d1966378}</UniqueIdentifier>
@@ -676,7 +673,7 @@
     <Filter Include="src\Siv3D\SceneSizeMode">
       <UniqueIdentifier>{0610d680-908c-4524-8ac1-6ee5a2d82a22}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\SceneResolution">
+    <Filter Include="src\Siv3D\SceneResolutionMode">
       <UniqueIdentifier>{7c8796a1-d64c-4f8f-886c-4fa74a39ffb1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\FullscreenSceneMode">
@@ -841,15 +838,6 @@
     <Filter Include="src\Siv3D\Line">
       <UniqueIdentifier>{86210010-ee18-42dd-ad0f-bf80a3fde6d3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\Stopwatch">
-      <UniqueIdentifier>{0b72420f-1a93-46e9-85fc-9ac0d3efee08}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\Siv3D\Timer">
-      <UniqueIdentifier>{7143b26f-7730-4314-a643-43d291548bcc}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\Siv3D\VariableSpeedStopwatch">
-      <UniqueIdentifier>{457aaba1-f612-45da-881b-eeaff1ae8523}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\Siv3D\Array">
       <UniqueIdentifier>{658e3e2d-656f-4e21-bd1b-57b11a704e98}</UniqueIdentifier>
     </Filter>
@@ -876,6 +864,15 @@
     </Filter>
     <Filter Include="src\Siv3D\ScopedRenderStates2D">
       <UniqueIdentifier>{67c0e484-5527-4c20-a050-6c756a601e9b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\Trail">
+      <UniqueIdentifier>{62efe7a0-fabc-445d-80f2-25eaaaaf0e78}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\TrailMotion">
+      <UniqueIdentifier>{3d8e9522-3b9a-44e0-b657-5c412450e9a2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\ParticleSystem2D">
+      <UniqueIdentifier>{4eb7df13-65d3-4746-aa69-bfbabeb76d6d}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Transformer2D">
       <UniqueIdentifier>{a9dd66ad-2c2a-49b7-9cd1-810b7fb363c2}</UniqueIdentifier>
@@ -973,7 +970,7 @@
     <Filter Include="src\Siv3D\Shape2D">
       <UniqueIdentifier>{e8318064-78ee-44bf-bfa9-c9effe9bafd0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\QualityFactor">
+    <Filter Include="src\Siv3D\CurveQuality">
       <UniqueIdentifier>{bd355785-ce40-41e2-9027-2e28a6a54f15}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\ThirdParty\mapbox">
@@ -1045,6 +1042,9 @@
     <Filter Include="src\Siv3D\TexturedRoundRect">
       <UniqueIdentifier>{3c5714c6-e6af-4ed4-a503-ce97eaeed0b7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\AppAutomation">
+      <UniqueIdentifier>{5d742e84-088f-48cd-895b-e2bc06b14915}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\AssetMonitor">
       <UniqueIdentifier>{d341ade3-1b43-4c0c-8de3-d7a7432b786f}</UniqueIdentifier>
     </Filter>
@@ -1057,11 +1057,17 @@
     <Filter Include="src\Siv3D\RenderTextureOps">
       <UniqueIdentifier>{a28a7fc5-fcee-5a25-957e-2d0eb977a9a3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\GlowLayer2D">
+      <UniqueIdentifier>{c794d9c7-8b46-42f6-bd0b-2260953965f4}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\MSRenderTexture">
       <UniqueIdentifier>{5b37a337-bcbd-458e-90fd-55f9a8dede4e}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\ColorRenderTarget">
       <UniqueIdentifier>{62e0b561-e5d1-4c01-a0dd-3d6980d38f99}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\bc7f">
+      <UniqueIdentifier>{bedd34a9-415c-492e-b8e7-d5cf78cf7bb9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\ThirdParty\bc7enc_rdo">
       <UniqueIdentifier>{292bb396-1b44-4e78-9523-e4f585729366}</UniqueIdentifier>
@@ -1126,7 +1132,7 @@
     <Filter Include="src\Siv3D\PrintBuffer">
       <UniqueIdentifier>{d63775f2-a20a-4dc0-b067-fbb429e2f4da}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\ShaderGroup">
+    <Filter Include="src\Siv3D\PlatformShaderDesc">
       <UniqueIdentifier>{b1538f8d-823b-4738-a742-0ca44c975072}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\SuperEllipse">
@@ -1177,7 +1183,7 @@
     <Filter Include="src\Siv3D\NativeShare">
       <UniqueIdentifier>{40e089ef-00a8-4dc4-870b-b5841e74d802}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\Effect">
+    <Filter Include="src\Siv3D\EffectGroup">
       <UniqueIdentifier>{b97d452f-a4d9-4f0d-bc99-7d6d361ac26c}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\PercentEncode">
@@ -1471,6 +1477,27 @@
     <Filter Include="src\Siv3D\Mesh3DBuilder">
       <UniqueIdentifier>{9a711191-2a3a-4fdb-9df8-659a47826e77}</UniqueIdentifier>
     </Filter>
+    <Filter Include="include\Siv3D\Physics2D">
+      <UniqueIdentifier>{c472cfae-2ce4-5d9b-8ea6-45a6114dcea7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\Siv3D\Physics2D\detail">
+      <UniqueIdentifier>{26620e42-0c2c-5c70-9204-69c170f07230}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\Physics2D">
+      <UniqueIdentifier>{80155e22-8780-5661-b523-2be0400ab145}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\box2d">
+      <UniqueIdentifier>{57021191-f5b3-5493-8708-0786c4eb7b67}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\box2d\include">
+      <UniqueIdentifier>{0abc7d3d-8c43-5817-8f2a-5d21a6f6d7af}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\box2d\include\box2d">
+      <UniqueIdentifier>{25b6b368-6970-53a1-8385-de83f2c082f4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\box2d\src">
+      <UniqueIdentifier>{67f22392-cd02-5c91-80b3-91dcf58749af}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\Mesh3DAssembly">
       <UniqueIdentifier>{8da6dcaf-b9a0-4b55-b115-72a1bd96ceef}</UniqueIdentifier>
     </Filter>
@@ -1571,6 +1598,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\NamedParameter.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\NamedParameter.ipp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Windows\MinWindows.hpp">
       <Filter>include\Siv3D\Windows</Filter>
@@ -1866,6 +1896,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Duration.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Hertz.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Hertz.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Time.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -1922,6 +1958,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Stopwatch.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ClockSource.hpp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Stopwatch.ipp">
       <Filter>include\Siv3D\detail</Filter>
@@ -2043,7 +2082,7 @@
     <ClInclude Include="..\Siv3D\include\ThirdParty\parallel_hashmap\phmap_base.h">
       <Filter>include\ThirdParty\parallel_hashmap</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\HeterogeneousLookupHelper.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\StringHashAndEqual.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\BTreeSet.hpp">
@@ -2095,6 +2134,9 @@
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\BinaryFileWriter.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\BinaryIOValue.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\FileChangeAction.hpp">
@@ -2166,7 +2208,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\BigInt.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\PointVector.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\PointsAndVectors.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Vector2D.hpp">
@@ -2211,7 +2253,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ColorF.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\ColorHSV.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\Colors.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ColorF.ipp">
@@ -2364,13 +2406,13 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Grid.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\GridRect.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\GridRectOps.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Grid.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\GridRect.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\GridRectOps.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Base64Value.hpp">
@@ -2382,7 +2424,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\MemoryMappedFile.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\MemoryMappedFileView.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\ReadOnlyMemoryMappedFile.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\MappedMemoryView.hpp">
@@ -2391,13 +2433,25 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\MappedMemoryView.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView\MemoryMappedFileViewDetail.hpp">
-      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView</Filter>
+    <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile\ReadOnlyMemoryMappedFileDetail.hpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Image.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageView.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\MutableImageView.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Image.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageView.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\MutableImageView.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\BigFloat.hpp">
@@ -2418,10 +2472,10 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\MicrosecClock.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\CycleClock.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\HardwareTickClock.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\CycleClock.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\HardwareTickClock.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\MicrosecClock.ipp">
@@ -2469,16 +2523,22 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Step3D.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\VariableSpeedStopwatch.hpp">
-      <Filter>include\Siv3D</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Timer.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\VariableSpeedStopwatch.ipp">
-      <Filter>include\Siv3D\detail</Filter>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Timing.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\KeyframeTrack.hpp">
+      <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Timer.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Timing.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\KeyframeTrack.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\MemoryViewReader.hpp">
@@ -2499,14 +2559,119 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\MemoryWriter.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\zdict.h">
-      <Filter>src\ThirdParty\zstd</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\zstd.h">
       <Filter>src\ThirdParty\zstd</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\zstd_errors.h">
       <Filter>src\ThirdParty\zstd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\base.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\box2d.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\collision.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\config.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\constants.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\id.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\math_functions.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\math_types.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\include\box2d\types.h">
+      <Filter>src\ThirdParty\box2d\include\box2d</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\aabb.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\arena_allocator.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\bitset.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\body.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\broad_phase.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\constraint_graph.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\contact.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\container.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\core.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\dynamic_tree.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\id_pool.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\island.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\joint.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\parallel_for.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\physics_world.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\platform.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\recording.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\replay.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\scheduler.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\sensor.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\shape.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\simd.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\snapshot.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\solver.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\solver_set.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\box2d\src\table.h">
+      <Filter>src\ThirdParty\box2d\src</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\allocations.h">
       <Filter>src\ThirdParty\zstd\common</Filter>
@@ -2515,6 +2680,9 @@
       <Filter>src\ThirdParty\zstd\common</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bitstream.h">
+      <Filter>src\ThirdParty\zstd\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\bmi2.h">
       <Filter>src\ThirdParty\zstd\common</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\common\compiler.h">
@@ -2610,20 +2778,17 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\decompress\zstd_decompress_internal.h">
       <Filter>src\ThirdParty\zstd\decompress</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\divsufsort.h">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\cover.h">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Compression.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\MappedMemory.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\MutableMappedMemoryView.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\MappedMemory.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\MutableMappedMemoryView.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\MemoryMappedFile\MemoryMapping.hpp">
+      <Filter>src\Siv3D\MemoryMappedFile</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFile\MemoryMappedFileDetail.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFile</Filter>
@@ -3417,7 +3582,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Input.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\InputGroups.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\InputTypes.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\InputCombination.hpp">
@@ -3543,7 +3708,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\SceneSizeMode.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\SceneResolution.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\SceneResolutionMode.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\FullscreenSceneMode.hpp">
@@ -3864,6 +4029,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\LineStyle.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\SpringStyle.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\LineStyle.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
@@ -3971,6 +4139,33 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ScopedRenderStates2D.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Trail.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Trail.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\TrailMotion.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleSystem2D.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleStyle2D.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\TrailMotion.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ParticleSystem2D.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ParticleStyle2D.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Trail\TrailMeshBuilder.hpp">
+      <Filter>src\Siv3D\Trail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Transformer2D.hpp">
       <Filter>include\Siv3D</Filter>
@@ -4089,6 +4284,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Truchet.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\DashedGrid.hpp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Burst.hpp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\PatternType.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
@@ -4102,6 +4303,12 @@
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Truchet.ipp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\DashedGrid.ipp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Burst.ipp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Ripple.ipp">
@@ -4143,16 +4350,19 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\OffsetCircular.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\ComposePolygons.hpp">
+      <Filter>include\Siv3D\Geometry2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Contains.hpp">
+      <Filter>include\Siv3D\Geometry2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\DiscreteDistance.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Distance.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\IntersectsAt.hpp">
-      <Filter>include\Siv3D\Geometry2D</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Misc.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\RectanglePack.hpp">
@@ -4230,8 +4440,14 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\PolygonFailureType.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\EarcutIndices.hpp">
+      <Filter>src\Siv3D\Polygon</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\Triangulate.hpp">
       <Filter>src\Siv3D\Polygon</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\SimpleGUI\ProgressBarFill.hpp">
+      <Filter>src\Siv3D\SimpleGUI</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\TriangleFan.hpp">
       <Filter>src\Siv3D\Polygon</Filter>
@@ -4296,10 +4512,10 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\PolygonBuffer.hpp">
       <Filter>src\Siv3D\Polygon</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\QualityFactor.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\CurveQuality.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\QualityFactor.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\CurveQuality.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\PointsPerCircle.hpp">
@@ -4488,6 +4704,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TexturedRoundRect.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AppAutomation\CAppAutomation.hpp">
+      <Filter>src\Siv3D\AppAutomation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AppAutomation\IAppAutomation.hpp">
+      <Filter>src\Siv3D\AppAutomation</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AssetMonitor\CAssetMonitor.hpp">
       <Filter>src\Siv3D\AssetMonitor</Filter>
     </ClInclude>
@@ -4513,6 +4735,9 @@
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\RenderTextureOps.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\GlowLayer2D.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\MSRenderTexture.hpp">
@@ -4545,6 +4770,9 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7decomp.h">
       <Filter>src\ThirdParty\bc7enc_rdo</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\bc7f\bc7f.h">
+      <Filter>src\ThirdParty\bc7f</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7enc.h">
       <Filter>src\ThirdParty\bc7enc_rdo</Filter>
     </ClInclude>
@@ -4565,6 +4793,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\rgbcx_table4.h">
       <Filter>src\ThirdParty\bc7enc_rdo</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\BC7Preset.hpp">
+      <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\BCnData.hpp">
       <Filter>include\Siv3D</Filter>
@@ -4815,6 +5046,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImagePainting.hpp">
       <Filter>src\Siv3D\Image</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageRegion.hpp">
+      <Filter>src\Siv3D\Image</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\GlyphCache\MSDFGlyphCache.hpp">
       <Filter>src\Siv3D\Font\GlyphCache</Filter>
     </ClInclude>
@@ -4860,7 +5094,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\BasicTextEffect.ipp">
       <Filter>include\Siv3D\TextEffect</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\NullTextEffect.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\NoDraw.hpp">
       <Filter>include\Siv3D\TextEffect</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\HorizontalGradient.hpp">
@@ -5043,7 +5277,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Print\PrintFont.hpp">
       <Filter>src\Siv3D\Print</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\ShaderGroup.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\PlatformShaderDesc.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\SuperEllipse.hpp">
@@ -5055,8 +5289,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\JSONSerialization.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileWriter\BinaryFileWriterDetail.hpp">
-      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileWriter</Filter>
+    <ClInclude Include="..\Siv3D\src\Siv3D\BinaryFileWriter\BinaryFileWriterDetail.hpp">
+      <Filter>src\Siv3D\BinaryFileWriter</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileReader\BinaryFileReaderDetail.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\BinaryFileReader</Filter>
@@ -5178,22 +5412,22 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\IEffect.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\Effect.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\EffectGroup.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IEffect.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\Effect\CEffect.hpp">
-      <Filter>src\Siv3D\Effect</Filter>
+    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.hpp">
+      <Filter>src\Siv3D\EffectGroup</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\Effect\IEffect.hpp">
-      <Filter>src\Siv3D\Effect</Filter>
+    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\IEffectGroup.hpp">
+      <Filter>src\Siv3D\EffectGroup</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\Effect\EffectData.hpp">
-      <Filter>src\Siv3D\Effect</Filter>
+    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupData.hpp">
+      <Filter>src\Siv3D\EffectGroup</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Effect.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\EffectGroup.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Twitter.hpp">
@@ -5238,7 +5472,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Bezier3.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\Bezier.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\BezierCurves.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\PolynomialSolver.hpp">
@@ -5430,7 +5664,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Pentablet.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\PenCaps.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\PenCapabilities.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\PenState.hpp">
@@ -5505,7 +5739,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\StereoSampleInt16.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\WaveSample.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\StereoSamples.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\StereoSampleFloat32.ipp">
@@ -5538,10 +5772,10 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\PDFRenderOptions.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\PDFPage.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\RenderedPDFPage.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\PDFPage.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\RenderedPDFPage.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\PDFLinkInfo.hpp">
@@ -6120,7 +6354,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Geometry2DConcepts.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Geometry2DPointVectorFwd.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\PointIntersectionsFwd.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\SignedDistance.hpp">
@@ -6165,6 +6399,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Ray2D.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\PolygonBoolean.hpp">
+      <Filter>include\Siv3D\Geometry2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Raycast.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
@@ -6177,7 +6414,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\MaterialAlphaMode.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\MaterialTexture.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\MaterialTextureSource.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Material.hpp">
@@ -6203,6 +6440,192 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3DPlacement.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Types.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ID.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyDef.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeDef.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2WorldSettings.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Body.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyRef.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2SensorTracker.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeRef.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeRange.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeInfo.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2World.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Events.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ContactContext.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Contact.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2GroundContact.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Query.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Joint.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2JointBase.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2DragJoint.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2AxisJoints.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2PivotJoint.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2SliderJoint.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2WheelJoint.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2DistanceJoint.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2MotorJoint.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2WeldJoint.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyPartDef.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Chain.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2DebugDrawOptions.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Geometry.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2PreparedShape.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2StepClock.hpp">
+      <Filter>include\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Body.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SensorTracker.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeRef.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Contact.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ContactContext.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Events.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2EventIterator.hpp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeDef.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ID.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRefAdd.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2JointBase.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2PivotJoint.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SliderJoint.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2StepClock.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WheelJoint.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2DistanceJoint.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2DragJoint.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2MotorJoint.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WeldJoint.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2World.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WorldCreate.ipp">
+      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.h">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Slots.hpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2StepFrequency.hpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2ChainData.hpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2PreparedData.hpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3DAssembly.hpp">
       <Filter>include\Siv3D</Filter>
@@ -6575,13 +6998,16 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Base64Value\SivBase64Value.cpp">
       <Filter>src\Siv3D\Base64Value</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\MemoryMappedFileView\SivMemoryMappedFileView.cpp">
-      <Filter>src\Siv3D\MemoryMappedFileView</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ReadOnlyMemoryMappedFile\SivReadOnlyMemoryMappedFile.cpp">
+      <Filter>src\Siv3D\ReadOnlyMemoryMappedFile</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView\MemoryMappedFileViewDetail.cpp">
-      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile\ReadOnlyMemoryMappedFileDetail.cpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImage.cpp">
+      <Filter>src\Siv3D\Image</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImageView.cpp">
       <Filter>src\Siv3D\Image</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\BigFloat\SivBigFloat.cpp">
@@ -6596,8 +7022,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\MicrosecClock\SivMicrosecClock.cpp">
       <Filter>src\Siv3D\MicrosecClock</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\CycleClock\SivCycleClock.cpp">
-      <Filter>src\Siv3D\CycleClock</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HardwareTickClock\SivHardwareTickClock.cpp">
+      <Filter>src\Siv3D\HardwareTickClock</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\LicenseManager\LicenseManagerFactory.cpp">
       <Filter>src\Siv3D\LicenseManager</Filter>
@@ -6620,8 +7046,134 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\MemoryReader\SivMemoryReader.cpp">
       <Filter>src\Siv3D\MemoryReader</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\debug.c">
-      <Filter>src\ThirdParty\zstd\common</Filter>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\aabb.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\arena_allocator.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\b2_shape.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\bitset.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\body.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\broad_phase.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\constraint_graph.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\contact.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver_w4.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver_w8.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\core.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\distance.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\distance_joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\dynamic_tree.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\geometry.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\hull.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\id_pool.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\island.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\manifold.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\math_functions.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\motor_joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\mover.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\mover_joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\parallel_for.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\physics_world.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\pogo_joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\prismatic_joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\recording.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\replay.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\revolute_joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\scheduler.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\sensor.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\simd.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\snapshot.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\solver.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\solver_set.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\table.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\timer.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\types.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\weld_joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\box2d\src\wheel_joint.c">
+      <Filter>src\ThirdParty\box2d\src</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\common\entropy_common.c">
       <Filter>src\ThirdParty\zstd\common</Filter>
@@ -6694,18 +7246,6 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\decompress\huf_decompress.c">
       <Filter>src\ThirdParty\zstd\decompress</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\fastcover.c">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\zdict.c">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\cover.c">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\zstd\dictBuilder\divsufsort.c">
-      <Filter>src\ThirdParty\zstd\dictBuilder</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Compression\SivCompression.cpp">
       <Filter>src\Siv3D\Compression</Filter>
@@ -8249,8 +8789,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\SceneSizeMode\SivSceneSizeMode.cpp">
       <Filter>src\Siv3D\SceneSizeMode</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\SceneResolution\SivSceneResolution.cpp">
-      <Filter>src\Siv3D\SceneResolution</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\SceneResolutionMode\SivSceneResolutionMode.cpp">
+      <Filter>src\Siv3D\SceneResolutionMode</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\FullscreenSceneMode\SivFullscreenSceneMode.cpp">
       <Filter>src\Siv3D\FullscreenSceneMode</Filter>
@@ -8471,14 +9011,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Line\SivLine.cpp">
       <Filter>src\Siv3D\Line</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Stopwatch\SivStopwatch.cpp">
-      <Filter>src\Siv3D\Stopwatch</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Timer\SivTimer.cpp">
-      <Filter>src\Siv3D\Timer</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\VariableSpeedStopwatch\SivVariableSpeedStopwatch.cpp">
-      <Filter>src\Siv3D\VariableSpeedStopwatch</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Line\SivLineSpring.cpp">
+      <Filter>src\Siv3D\Line</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Array\SivArray.cpp">
       <Filter>src\Siv3D\Array</Filter>
@@ -8506,6 +9040,15 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ScopedRenderStates2D\SivScopedRenderStates2D.cpp">
       <Filter>src\Siv3D\ScopedRenderStates2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Trail\SivTrail.cpp">
+      <Filter>src\Siv3D\Trail</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\TrailMotion\SivTrailMotion.cpp">
+      <Filter>src\Siv3D\TrailMotion</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleSystem2D\SivParticleSystem2D.cpp">
+      <Filter>src\Siv3D\ParticleSystem2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp">
       <Filter>src\Siv3D\Transformer2D</Filter>
@@ -8603,8 +9146,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Shape2D\Shape2D.cpp">
       <Filter>src\Siv3D\Shape2D</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\QualityFactor\SivQualityFactor.cpp">
-      <Filter>src\Siv3D\QualityFactor</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\CurveQuality\SivCurveQuality.cpp">
+      <Filter>src\Siv3D\CurveQuality</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_PoleOfInaccessibility.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
@@ -8687,6 +9230,12 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\TexturedRoundRect\SivTexturedRoundRect.cpp">
       <Filter>src\Siv3D\TexturedRoundRect</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AppAutomation\AppAutomationFactory.cpp">
+      <Filter>src\Siv3D\AppAutomation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AppAutomation\CAppAutomation.cpp">
+      <Filter>src\Siv3D\AppAutomation</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AssetMonitor\AssetMonitorFactory.cpp">
       <Filter>src\Siv3D\AssetMonitor</Filter>
     </ClCompile>
@@ -8702,6 +9251,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\RenderTextureOps\SivRenderTextureOps.cpp">
       <Filter>src\Siv3D\RenderTextureOps</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\GlowLayer2D\SivGlowLayer2D.cpp">
+      <Filter>src\Siv3D\GlowLayer2D</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\MSRenderTexture\SivMSRenderTexture.cpp">
       <Filter>src\Siv3D\MSRenderTexture</Filter>
     </ClCompile>
@@ -8713,6 +9265,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7decomp.cpp">
       <Filter>src\ThirdParty\bc7enc_rdo</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\bc7f\bc7f.cpp">
+      <Filter>src\ThirdParty\bc7f</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7enc.cpp">
       <Filter>src\ThirdParty\bc7enc_rdo</Filter>
@@ -8897,8 +9452,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\PrintBuffer\SivPrintBuffer.cpp">
       <Filter>src\Siv3D\PrintBuffer</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\ShaderGroup\SivShaderGroup.cpp">
-      <Filter>src\Siv3D\ShaderGroup</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\PlatformShaderDesc\SivPlatformShaderDesc.cpp">
+      <Filter>src\Siv3D\PlatformShaderDesc</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\SuperEllipse\SivSuperEllipse.cpp">
       <Filter>src\Siv3D\SuperEllipse</Filter>
@@ -8957,9 +9512,6 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\SimpleGUI\SivSimpleTooltip.cpp">
       <Filter>src\Siv3D\SimpleGUI</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Misc.cpp">
-      <Filter>src\Siv3D\Geometry2D</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\SimpleGUI\SimpleProgressBar.cpp">
       <Filter>src\Siv3D\SimpleGUI</Filter>
     </ClCompile>
@@ -8981,20 +9533,23 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\GlyphRenderer\PolygonGlyphRenderer.cpp">
       <Filter>src\Siv3D\Font\GlyphRenderer</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_DiscreteDistance.cpp">
+      <Filter>src\Siv3D\Geometry2D</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Distance.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Effect\CEffect.cpp">
-      <Filter>src\Siv3D\Effect</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.cpp">
+      <Filter>src\Siv3D\EffectGroup</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Effect\EffectFactory.cpp">
-      <Filter>src\Siv3D\Effect</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupFactory.cpp">
+      <Filter>src\Siv3D\EffectGroup</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Effect\EffectData.cpp">
-      <Filter>src\Siv3D\Effect</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupData.cpp">
+      <Filter>src\Siv3D\EffectGroup</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Effect\SivEffect.cpp">
-      <Filter>src\Siv3D\Effect</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\SivEffectGroup.cpp">
+      <Filter>src\Siv3D\EffectGroup</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\PercentEncode\SivPercentEncode.cpp">
       <Filter>src\Siv3D\PercentEncode</Filter>
@@ -9440,6 +9995,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Overlaps.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_ComposePolygons.cpp">
+      <Filter>src\Siv3D\Geometry2D</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Contains.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
     </ClCompile>
@@ -9451,6 +10009,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Ray2D\SivRay2D.cpp">
       <Filter>src\Siv3D\Ray2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_PolygonBoolean.cpp">
+      <Filter>src\Siv3D\Geometry2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Raycast.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
@@ -9509,6 +10070,75 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Mesh3DBuilder\Mesh3DBuilder.cpp">
       <Filter>src\Siv3D\Mesh3DBuilder</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2World.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Body.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2ShapeRef.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Events.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Contact.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Motion.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Query.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Joint.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2AxisJoints.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2DistanceJoint.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2MotorJoint.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Chain.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2DebugDraw.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Geometry.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2PreparedShape.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Partition.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Polygon.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Surface.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Teleport.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.c">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2SensorTracker.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2StepClock.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2ID.cpp">
+      <Filter>src\Siv3D\Physics2D</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Mesh3DAssembly\Mesh3DAssembly.cpp">
       <Filter>src\Siv3D\Mesh3DAssembly</Filter>
     </ClCompile>
@@ -9516,6 +10146,12 @@
   <ItemGroup>
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\impl_x86__base_implementation.inl">
       <Filter>src\ThirdParty\cpu_features</Filter>
+    </None>
+    <None Include="..\Siv3D\src\ThirdParty\box2d\src\contact_solver_wide.inl">
+      <Filter>src\ThirdParty\box2d\src</Filter>
+    </None>
+    <None Include="..\Siv3D\src\ThirdParty\box2d\src\recording_ops.inl">
+      <Filter>src\ThirdParty\box2d\src</Filter>
     </None>
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\copy.inl">
       <Filter>src\ThirdParty\cpu_features</Filter>
@@ -9525,9 +10161,6 @@
     </None>
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\define_introspection.inl">
       <Filter>src\ThirdParty\cpu_features</Filter>
-    </None>
-    <None Include="..\Siv3D\src\ThirdParty\zstd\decompress\huf_decompress_amd64.S">
-      <Filter>src\ThirdParty\zstd\decompress</Filter>
     </None>
     <None Include="..\Siv3D\include\ThirdParty\DirectXMath\DirectXMathMatrix.inl">
       <Filter>include\ThirdParty\DirectXMath</Filter>
@@ -9569,6 +10202,12 @@
     </Text>
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\LICENSE">
       <Filter>include\ThirdParty\libcpprime</Filter>
+    </Text>
+    <Text Include="..\Siv3D\src\ThirdParty\box2d\LICENSE">
+      <Filter>src\ThirdParty\box2d</Filter>
+    </Text>
+    <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE">
+      <Filter>src\ThirdParty\zstd</Filter>
     </Text>
   </ItemGroup>
   <ItemGroup>

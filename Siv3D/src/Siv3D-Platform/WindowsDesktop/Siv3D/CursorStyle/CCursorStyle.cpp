@@ -11,7 +11,7 @@
 
 # include "CCursorStyle.hpp"
 # include <Siv3D/CursorStyle.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/Image.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/EngineLog.hpp>

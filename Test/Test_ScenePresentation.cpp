@@ -98,7 +98,7 @@ namespace s3d
 			REQUIRE(System::Update());
 		}
 
-		Scene::Configure(SceneConfig::Fixed({ 4, 4 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 4, 4 }, SceneResolutionMode::Display));
 		const Size resolution = Scene::RenderResolution();
 		const ComPtr<ID3D11Texture2D> beforeScene{ buffer.getSceneTexture() };
 		const ComPtr<ID3D11Texture2D> beforeResolved{ buffer.getCaptureTexture().first };
@@ -297,7 +297,7 @@ namespace s3d
 
 		// Both fields change, but the final render resolution stays the same.
 		// Retain the resources so a replacement cannot reuse a released object's address.
-		Scene::Configure(SceneConfig::Fixed({ 4, 4 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 4, 4 }, SceneResolutionMode::Display));
 		const Size resolution = Scene::RenderResolution();
 		const auto beforeTexture = renderer->getSceneTextureNonMSAA();
 		const auto beforeMSAA = renderer->getSceneTextureMSAA();

@@ -24,6 +24,12 @@ namespace s3d
 		, m_size{ static_cast<int64>(size_bytes) }
 		, m_pos{ 0 } {}
 
+	template <class Element, size_t Extent>
+	requires std::same_as<std::remove_const_t<Element>, Byte>
+	constexpr MemoryViewReader::MemoryViewReader(const std::span<Element, Extent> bytes) noexcept
+		: m_base{ bytes.data() }
+		, m_size{ static_cast<int64>(bytes.size()) } {}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	supportsLookahead
@@ -99,27 +105,5 @@ namespace s3d
 	constexpr int64 MemoryViewReader::skip(const int64 offset)
 	{
 		return (m_pos += Clamp<int64>(offset, -m_pos, (m_size - m_pos)));
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	read
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool MemoryViewReader::read(Concept::TriviallyCopyable auto& dst)
-	{
-		return (read(std::addressof(dst), sizeof(dst)) == sizeof(dst));
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	lookahead
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool MemoryViewReader::lookahead(Concept::TriviallyCopyable auto& dst) const
-	{
-		return (lookahead(std::addressof(dst), sizeof(dst)) == sizeof(dst));
 	}
 }

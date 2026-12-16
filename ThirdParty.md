@@ -5,7 +5,9 @@ To view the license information, press the <kbd>F1</kbd> key while the Siv3D app
 Name | Version
 --- | ---
 [Abseil](https://github.com/abseil/abseil-cpp) | 20260817.0
+[Basis Universal](https://github.com/BinomialLLC/basis_universal) | v2.50
 [bc7enc](https://github.com/richgel999/bc7enc_rdo) | 
+[Box2D](https://github.com/erincatto/box2d) | v3.2.0 + [selected fixes](docs/development/third-party.md#box2d)
 [CoreRT](https://github.com/dotnet/corert) | 
 [cpu_features](https://github.com/google/cpu_features) | v0.11.0
 [DirectXMath](https://github.com/microsoft/DirectXMath) | June 2026
@@ -22,7 +24,7 @@ Name | Version
 [geometry.hpp](https://github.com/mapbox/geometry.hpp) | v2.0.3
 [GLFW](https://github.com/glfw/glfw) | 3.5.1
 [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | 12.3.2
-[JSON for Modern C++](https://github.com/nlohmann/json) | v3.12.0
+[JSON for Modern C++](https://github.com/nlohmann/json) | v3.12.0 + [integer conversion check](docs/development/third-party.md#json-for-modern-c)
 [levenshtein-sse](https://github.com/addaleax/levenshtein-sse) | 
 [libcpprime](https://github.com/sortA0329/libcpprime) | v1.4.2
 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 3.1.4.1
@@ -69,7 +71,7 @@ Name | Version
 [Xoshiro-cpp](https://github.com/Reputeless/Xoshiro-cpp) | v1.1
 [xxHash](https://github.com/Cyan4973/xxHash) | v0.8.2
 [zlib](https://www.zlib.net/) | 1.3.2
-[Zstandard](https://github.com/facebook/zstd) | v1.5.7
+[Zstandard](https://github.com/meta/zstd) | v1.6.0
 
 ## Test dependencies
 

@@ -19,6 +19,35 @@
 
 namespace s3d
 {
+	namespace
+	{
+		[[nodiscard]]
+		static bool ReadMetalSource(std::unique_ptr<IReader> reader, const FilePathView pathHint, std::string& source)
+		{
+			TextFileReader textReader{ std::move(reader) };
+			if (not textReader)
+			{
+				return false;
+			}
+
+			if (textReader.readAll(source))
+			{
+				return true;
+			}
+
+			if (pathHint)
+			{
+				LOG_FAIL(fmt::format("ReadMetalSource(): failed to read `{}`", pathHint.toUTF8()));
+			}
+			else
+			{
+				LOG_FAIL("ReadMetalSource(): failed to read the shader source");
+			}
+
+			return false;
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
@@ -104,21 +133,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	VertexShader::IDType CShader_Metal::createVSFromReader(std::unique_ptr<IReader> reader, [[maybe_unused]] const FilePathView pathHint, StringView entryPoint)
+	VertexShader::IDType CShader_Metal::createVSFromReader(std::unique_ptr<IReader> reader, const FilePathView pathHint, StringView entryPoint)
 	{
 		// Reader オブジェクトからシェーダを作成する
 		if (reader)
 		{
-			TextFileReader textFileReader{ std::move(reader) };
-			
-			if (not textFileReader)
-			{
-				return VertexShader::IDType::Null();
-			}
-			
 			std::string source;
-			
-			if (not textFileReader.readAll(source))
+			if (not ReadMetalSource(std::move(reader), pathHint, source))
 			{
 				return VertexShader::IDType::Null();
 			}
@@ -172,21 +193,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	PixelShader::IDType CShader_Metal::createPSFromReader(std::unique_ptr<IReader> reader, [[maybe_unused]] const FilePathView pathHint, StringView entryPoint)
+	PixelShader::IDType CShader_Metal::createPSFromReader(std::unique_ptr<IReader> reader, const FilePathView pathHint, StringView entryPoint)
 	{
 		// Reader オブジェクトからシェーダを作成する
 		if (reader)
 		{
-			TextFileReader textFileReader{ std::move(reader) };
-			
-			if (not textFileReader)
-			{
-				return PixelShader::IDType::Null();
-			}
-			
 			std::string source;
-			
-			if (not textFileReader.readAll(source))
+			if (not ReadMetalSource(std::move(reader), pathHint, source))
 			{
 				return PixelShader::IDType::Null();
 			}

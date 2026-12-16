@@ -41,9 +41,15 @@ TEST_CASE("Material defaults")
 	CHECK_FALSE(material.emissiveTexture.has_value());
 }
 
-TEST_CASE("MaterialTexture")
+TEST_CASE("MaterialTextureSource")
 {
-	const MaterialTexture texture{
+	Material material;
+	material.baseColorTexture = MaterialTextureSource{ U"albedo.png" };
+	REQUIRE(material.baseColorTexture);
+	CHECK(material.baseColorTexture->path == U"albedo.png");
+	CHECK(material.baseColorTexture->uvIndex == 0);
+
+	const MaterialTextureSource texture{
 		.path = U"texture.png",
 		.uvIndex = 2,
 	};

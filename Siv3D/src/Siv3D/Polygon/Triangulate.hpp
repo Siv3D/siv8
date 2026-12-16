@@ -12,7 +12,7 @@
 # pragma once
 # include <span>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/TriangleIndex.hpp>
 
 namespace s3d

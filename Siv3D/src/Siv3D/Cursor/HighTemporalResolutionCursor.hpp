@@ -12,7 +12,7 @@
 # pragma once
 # include <mutex>
 # include <Siv3D/Common.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Duration.hpp>
 

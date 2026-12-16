@@ -125,7 +125,7 @@ namespace s3d
 			inline constexpr float InfF			= Inf_v<float>;
 
 
-			/// @brief 自然対数の底 | Euler's number
+			/// @brief 自然対数の底
 			inline constexpr double E			= E_v<double>;
 
 			/// @brief 2 を底とする e の対数
@@ -182,7 +182,7 @@ namespace s3d
 			/// @brief オイラーの定数
 			inline constexpr double EGamma		= EGamma_v<double>;
 
-			/// @brief 黄金数 (φ) | Golden ratio
+			/// @brief 黄金数 (φ)
 			inline constexpr double Phi			= Phi_v<double>;
 
 			/// @brief Quiet NaN
@@ -242,15 +242,28 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
+			/// @brief 度で表した浮動小数点数リテラルをラジアンに変換します。
+			/// @param deg 角度（度）
+			/// @return `double` 型のラジアン値。例えば `22.5_deg` は π/8 です。
 			[[nodiscard]]
 			inline constexpr double operator ""_deg(long double deg) noexcept;
 
+			/// @brief 度で表した整数リテラルをラジアンに変換します。
+			/// @param deg 角度（度）
+			/// @return `double` 型のラジアン値。例えば `90_deg` は π/2 です。
+			/// @remark 変数に入った角度を変換するには `Math::ToRadians(angle)` を使います。
 			[[nodiscard]]
 			inline constexpr double operator ""_deg(unsigned long long deg) noexcept;
 
+			/// @brief 度で表した浮動小数点数リテラルをラジアンに変換します。
+			/// @param deg 角度（度）
+			/// @return `float` 型のラジアン値
 			[[nodiscard]]
 			inline constexpr float operator ""_degF(long double deg) noexcept;
 
+			/// @brief 度で表した整数リテラルをラジアンに変換します。
+			/// @param deg 角度（度）
+			/// @return `float` 型のラジアン値
 			[[nodiscard]]
 			inline constexpr float operator ""_degF(unsigned long long deg) noexcept;
 		}

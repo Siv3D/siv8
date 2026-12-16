@@ -23,7 +23,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 色書き込みマスク | Color write mask
+	/// @brief 色書き込みマスク
 	enum class ColorWriteMask : uint8
 	{
 		/// @brief 赤成分を書き込む

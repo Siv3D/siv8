@@ -9,14 +9,18 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/BinaryFileWriter.hpp>
-# include <Siv3D/BinaryFileWriter/BinaryFileWriterDetail.hpp>
+# include <cstring>
+# include <Siv3D/EngineLog.hpp>
 # include <Siv3D/Error.hpp>
+# include <Siv3D/FileSystem.hpp>
+# include "BinaryFileWriterDetail.hpp"
 
 namespace s3d
 {
 	namespace
 	{
+		static const FilePath EmptyFilePath;
+
 		[[noreturn]]
 		static void ThrowWriteSrcError()
 		{
@@ -30,8 +34,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	BinaryFileWriter::BinaryFileWriter()
-		: pImpl{ std::make_unique<BinaryFileWriterDetail>() } {}
+	BinaryFileWriter::BinaryFileWriter() = default;
 
 	BinaryFileWriter::BinaryFileWriter(const FilePathView path, const FileWriteMode writeMode)
 		: BinaryFileWriter{}
@@ -65,6 +68,23 @@ namespace s3d
 
 	bool BinaryFileWriter::open(const FilePathView path, const FileWriteMode writeMode)
 	{
+		if (path.contains(U'\0'))
+		{
+			close();
+			LOG_FAIL("❌ BinaryFileWriter: The path contains a null character.");
+			return false;
+		}
+
+		if (not pImpl)
+		{
+			pImpl = std::make_unique<BinaryFileWriterDetail>();
+		}
+		else if (pImpl->isOpen())
+		{
+			// Preserve views into path() while closing the current file.
+			return pImpl->open(path.toString(), writeMode);
+		}
+
 		return pImpl->open(path, writeMode);
 	}
 
@@ -76,7 +96,7 @@ namespace s3d
 
 	bool BinaryFileWriter::close()
 	{
-		return pImpl->close();
+		return ((not pImpl) || pImpl->close());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -87,7 +107,18 @@ namespace s3d
 
 	bool BinaryFileWriter::isOpen() const noexcept
 	{
-		return pImpl->isOpen();
+		return (pImpl && pImpl->isOpen());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	hasError
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool BinaryFileWriter::hasError() const noexcept
+	{
+		return (pImpl && pImpl->hasError());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -98,7 +129,7 @@ namespace s3d
 
 	BinaryFileWriter::operator bool() const noexcept
 	{
-		return pImpl->isOpen();
+		return isOpen();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -109,7 +140,7 @@ namespace s3d
 
 	bool BinaryFileWriter::flush()
 	{
-		return pImpl->flush();
+		return ((not pImpl) || pImpl->flush());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -120,7 +151,10 @@ namespace s3d
 
 	void BinaryFileWriter::clear()
 	{
-		pImpl->clear();
+		if (pImpl)
+		{
+			pImpl->clear();
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -131,7 +165,7 @@ namespace s3d
 
 	int64 BinaryFileWriter::size() const
 	{
-		return pImpl->size();
+		return (pImpl ? pImpl->size() : 0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -142,7 +176,7 @@ namespace s3d
 
 	int64 BinaryFileWriter::getPos() const
 	{
-		return pImpl->getPos();
+		return (pImpl ? pImpl->getPos() : 0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -153,12 +187,7 @@ namespace s3d
 
 	bool BinaryFileWriter::setPos(const int64 pos)
 	{
-		if (not InRange<int64>(pos, 0, pImpl->size()))
-		{
-			return false;
-		}
-
-		return (pImpl->setPos(pos) == pos);
+		return (pImpl && pImpl->setPos(pos));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -169,7 +198,13 @@ namespace s3d
 
 	int64 BinaryFileWriter::seekToEnd()
 	{
-		return pImpl->setPos(pImpl->size());
+		if (not isOpen())
+		{
+			return 0;
+		}
+
+		const int64 end = pImpl->size();
+		return (pImpl->setPos(end) ? end : -1);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -190,7 +225,7 @@ namespace s3d
 			ThrowWriteSrcError();
 		}
 
-		return pImpl->write(NonNull{ src }, writeSize);
+		return (pImpl ? pImpl->write(NonNull{ src }, static_cast<size_t>(writeSize)) : 0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -201,6 +236,176 @@ namespace s3d
 
 	const FilePath& BinaryFileWriter::path() const noexcept
 	{
-		return pImpl->path();
+		return (pImpl ? pImpl->path() : EmptyFilePath);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	BinaryFileWriterDetail
+	//
+	////////////////////////////////////////////////////////////////
+
+	BinaryFileWriter::BinaryFileWriterDetail::~BinaryFileWriterDetail()
+	{
+		close();
+	}
+
+	bool BinaryFileWriter::BinaryFileWriterDetail::open(const FilePathView path, const FileWriteMode writeMode)
+	{
+		close();
+
+		if (not path)
+		{
+			LOG_FAIL("❌ BinaryFileWriter: path is empty");
+			return false;
+		}
+
+		if ((writeMode != FileWriteMode::Trunc) && (writeMode != FileWriteMode::Append))
+		{
+			LOG_FAIL("❌ BinaryFileWriter: Invalid write mode");
+			return false;
+		}
+
+		if (FileSystem::IsResourcePath(path))
+		{
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter: Cannot write to resource \"{}\"", path.toUTF8()));
+			return false;
+		}
+
+		FilePath fullPath;
+		const FilePath parent = FileSystem::ParentPath(path, 0, fullPath);
+		if (parent && (not FileSystem::Exists(parent)) && (not FileSystem::CreateDirectories(parent)))
+		{
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter: Failed to create parent directories \"{}\"", parent));
+			return false;
+		}
+
+		m_fullPath = (fullPath ? std::move(fullPath) : path.toString());
+		if (not openNative(path, writeMode))
+		{
+			m_fullPath.clear();
+			return false;
+		}
+
+		m_fileSize = m_filePos;
+		m_hasError = false;
+		LOG_DEBUG(fmt::format("BinaryFileWriter: Opened \"{}\" at byte {}", m_fullPath, m_filePos));
+		return true;
+	}
+
+	bool BinaryFileWriter::BinaryFileWriterDetail::close()
+	{
+		if (not isOpen())
+		{
+			return (not m_hasError);
+		}
+
+		flush();
+		if (not closeNative())
+		{
+			m_hasError = true;
+		}
+
+		LOG_DEBUG(fmt::format("BinaryFileWriter: Closed \"{}\"", m_fullPath));
+		m_fullPath.clear();
+		m_filePos = m_fileSize = 0;
+		m_buffered = 0;
+		return (not m_hasError);
+	}
+
+	void BinaryFileWriter::BinaryFileWriterDetail::clear()
+	{
+		if ((not isOpen()) || m_hasError)
+		{
+			return;
+		}
+
+		m_buffered = 0;
+		if (not seekNative(0))
+		{
+			m_hasError = true;
+			return;
+		}
+
+		m_filePos = 0;
+		if (not truncateNative())
+		{
+			m_hasError = true;
+			return;
+		}
+
+		m_fileSize = 0;
+	}
+
+	bool BinaryFileWriter::BinaryFileWriterDetail::setPos(const int64 pos)
+	{
+		if ((not isOpen()) || m_hasError || (not InRange<int64>(pos, 0, size())))
+		{
+			return false;
+		}
+
+		if (pos == getPos())
+		{
+			return true;
+		}
+
+		if ((not flush()) || (not seekNative(pos)))
+		{
+			m_hasError = true;
+			return false;
+		}
+
+		m_filePos = pos;
+		return true;
+	}
+
+	int64 BinaryFileWriter::BinaryFileWriterDetail::write(const NonNull<const void*> src, const size_t size)
+	{
+		if ((not isOpen()) || m_hasError)
+		{
+			return 0;
+		}
+
+		if ((BufferSize - m_buffered) < size)
+		{
+			if (m_buffered && (not flush()))
+			{
+				return 0;
+			}
+
+			if (BufferSize < size)
+			{
+				return writeThrough(static_cast<const Byte*>(src.get()), size);
+			}
+		}
+
+		if (not m_buffer)
+		{
+			m_buffer = std::make_unique_for_overwrite<Byte[]>(BufferSize);
+		}
+
+		std::memcpy((m_buffer.get() + m_buffered), src.get(), size);
+		m_buffered += size;
+		return static_cast<int64>(size);
+	}
+
+	bool BinaryFileWriter::BinaryFileWriterDetail::flushBuffer()
+	{
+		if (m_buffered)
+		{
+			writeThrough(m_buffer.get(), m_buffered);
+			m_buffered = 0;
+		}
+
+		return (not m_hasError);
+	}
+
+	int64 BinaryFileWriter::BinaryFileWriterDetail::writeThrough(const Byte* const src, const size_t size)
+	{
+		const size_t written = writeNative(src, size);
+		m_filePos += static_cast<int64>(written);
+		m_fileSize = Max(m_fileSize, m_filePos);
+		m_hasError = (written != size);
+		return static_cast<int64>(written);
 	}
 }

@@ -378,6 +378,8 @@ namespace s3d
 		/// @brief 特殊フォルダのパスを返します。
 		/// @param folder 特殊フォルダの種類
 		/// @return 特殊フォルダのパス。存在しない場合は空の文字列
+		/// @remark macOS の `SpecialFolder::LocalAppData` はバンドル ID ごとに分かれます。
+		/// ID がない場合は実行ファイルのパスから保存先を決めるため、移動や改名で保存先が変わります。
 		[[nodiscard]]
 		const FilePath& GetFolderPath(SpecialFolder folder);
 

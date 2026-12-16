@@ -11,7 +11,7 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "2DShapes.hpp"
 # include "Mat3x2.hpp"
 # include "Transformer2D.hpp"
@@ -85,6 +85,8 @@ namespace s3d
 		/// @brief カメラに映っている領域を返します。
 		/// @param drawingSize カメラの表示領域の幅と高さ。シーン描画時の既定値は Scene::Size()
 		/// @return カメラに映っている領域
+		/// @remark 広いマップでは、この領域と重なるタイルだけを描くと、画面外のタイルの描画処理を省けます。
+		/// タイルから影などがはみ出す場合は、その分だけ判定範囲を広げます。
 		[[nodiscard]]
 		constexpr RectF getRegion(Size drawingSize = Graphics2D::GetDrawingSize()) const noexcept;
 

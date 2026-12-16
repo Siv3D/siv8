@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cmath>
 # include "../Common.hpp"
 # include "PatternParameters.hpp"
 

@@ -9,11 +9,25 @@
 //
 //-----------------------------------------------
 
+# pragma once
 # include <Siv3D/MemoryMappedFile.hpp>
 # include <Siv3D/Windows/Windows.hpp>
 
 namespace s3d
 {
+	namespace detail
+	{
+		[[nodiscard]]
+		HANDLE OpenFileForMapping(const FilePath& path, DWORD access, DWORD mode, int64& fileSize);
+
+		void CloseMappedHandle(HANDLE handle, const FilePath& path, const char* kind);
+
+		[[nodiscard]]
+		bool UnmapFileView(const void* baseAddress, HANDLE mapping, const FilePath& path);
+
+		void CloseMappedFile(HANDLE file, const void* baseAddress, HANDLE mapping, const FilePath& path);
+	}
+
 	class MemoryMappedFile::MemoryMappedFileDetail
 	{
 	public:
@@ -31,7 +45,10 @@ namespace s3d
 		bool isOpen() const;
 
 		[[nodiscard]]
-		MappedMemory map(size_t offset, size_t requestSize);
+		bool isMapped() const noexcept;
+
+		[[nodiscard]]
+		MutableMappedMemoryView map(size_t offset, size_t requestSize);
 
 		void unmap();
 

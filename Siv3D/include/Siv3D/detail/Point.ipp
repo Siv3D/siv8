@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "../Geometry2D/Geometry2DPointVectorFwd.hpp"
+# include "../Geometry2D/PointIntersectionsFwd.hpp"
 
 namespace s3d
 {

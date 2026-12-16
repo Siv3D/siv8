@@ -27,6 +27,8 @@ namespace s3d
 		int64 frameIndex = 0;
 
 		/// @brief Draw call の回数
+		/// @remark 同じ描画設定の図形は、複数の draw() が 1 回にまとまることがあります。
+		/// GPU 負荷を比較するときは、描画面積や重ね描き、使うシェーダの違いも考慮します。
 		int64 drawCalls = 0;
 
 		/// @brief 描画した三角形の総数
@@ -35,7 +37,9 @@ namespace s3d
 		/// @brief メインループ開始処理（エンジンコード）の CPU 時間（マイクロ秒）
 		int64 engineBeginTimeUs = 0;
 
-		/// @brief メインループ（ユーザーコード）の CPU 時間（マイクロ秒）
+		/// @brief ユーザーコードの経過時間（マイクロ秒）
+		/// @remark 最初のフレーム（`frameIndex == 0`）では `Main()` の開始から最初の `System::Update()` の呼び出しまでを計測します。
+		/// 以降は前回の `System::Update()` が戻ってから次の呼び出しまでを計測します。
 		int64 userUpdateTimeUs = 0;
 
 		/// @brief メインループ終了処理（エンジンコード）の CPU 時間（マイクロ秒）

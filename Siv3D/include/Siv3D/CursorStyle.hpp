@@ -11,7 +11,7 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "PredefinedYesNo.hpp"
 
 namespace s3d
@@ -24,43 +24,43 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief マウスカーソルの形状 | Cursor style
+	/// @brief マウスカーソルの形状
 	enum class CursorStyle : uint8
 	{
-		/// @brief 矢印 (デフォルト) | Arrow (default)
+		/// @brief 矢印 (デフォルト)
 		Arrow,
 
-		/// @brief I 形 | I-beam
+		/// @brief I 形
 		IBeam,
 
-		/// @brief 十字型 | Cross
+		/// @brief 十字型
 		Cross,
 
-		/// @brief 手のアイコン | Hand
+		/// @brief 手のアイコン
 		Hand,
 
-		/// @brief 禁止のアイコン | Not allowed
+		/// @brief 禁止のアイコン
 		NotAllowed,
 
-		/// @brief 上下のリサイズ | Resize up-down
+		/// @brief 上下のリサイズ
 		ResizeUpDown,
 
-		/// @brief 左右のリサイズ | Resize left-right
+		/// @brief 左右のリサイズ
 		ResizeLeftRight,
 
-		/// @brief 左上-右下のリサイズ | Resize top-left to bottom-right
+		/// @brief 左上-右下のリサイズ
 		ResizeNWSE,
 
-		/// @brief 右上-左下のリサイズ | Resize top-right to bottom-left
+		/// @brief 右上-左下のリサイズ
 		ResizeNESW,
 
-		/// @brief 上下左右方向のリサイズ | Resize all directions
+		/// @brief 上下左右方向のリサイズ
 		ResizeAll,
 
-		/// @brief 非表示 | Hidden
+		/// @brief 非表示
 		Hidden,
 
-		/// @brief デフォルト（矢印） | Default (Arrow)
+		/// @brief デフォルト（矢印）
 		Default = Arrow,
 	};
 

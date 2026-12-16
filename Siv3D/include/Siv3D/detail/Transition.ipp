@@ -14,32 +14,42 @@
 namespace s3d
 {
 	constexpr Transition::Transition(const Duration& inDuration, const Duration& outDuration, const double initialValue) noexcept
-		: m_inDuration{ static_cast<double>(inDuration.count()) }
-		, m_outDuration{ static_cast<double>(outDuration.count()) }
+		: m_inDuration{ inDuration.count() }
+		, m_outDuration{ outDuration.count() }
 		, m_value{ Clamp(initialValue, 0.0, 1.0) } {}
 
 	constexpr void Transition::update(const bool in, const double deltaSec)
 	{
+		const double duration = (in ? m_inDuration : m_outDuration);
+		if (duration <= 0.0)
+		{
+			m_value = (in ? 1.0 : 0.0);
+			return;
+		}
+
+		if (deltaSec <= 0.0)
+		{
+			return;
+		}
+
+		// 固定刻みの累積誤差を吸収する。微小な刻みでも 1 回分を飛ばさないようにする。
+		const double step = (deltaSec / duration);
+		const double tolerance = Min(1e-11, (step * 1e-6));
 		if (in)
 		{
-			if (m_inDuration <= 0.0)
-			{
-				m_value = 1.0;
-				return;
-			}
-
-			m_value = Min(m_value + (deltaSec / m_inDuration), 1.0);
+			const double next = (m_value + step);
+			m_value = (((1.0 - tolerance) <= next) ? 1.0 : next);
 		}
 		else
 		{
-			if (m_outDuration <= 0.0)
-			{
-				m_value = 0.0;
-				return;
-			}
-
-			m_value = Max(m_value - (deltaSec / m_outDuration), 0.0);
+			const double next = (m_value - step);
+			m_value = ((next <= tolerance) ? 0.0 : next);
 		}
+	}
+
+	constexpr void Transition::update(const bool in, const Duration deltaTime)
+	{
+		update(in, deltaTime.count());
 	}
 
 	constexpr double Transition::value() const noexcept

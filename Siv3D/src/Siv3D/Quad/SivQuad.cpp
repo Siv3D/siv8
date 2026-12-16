@@ -430,14 +430,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Quad::rounded(const double round, const QualityFactor& qualityFactor) const
+	Polygon Quad::rounded(const double round, const CurveQuality& curveQuality) const
 	{
 		if (round <= 0.0)
 		{
 			return asPolygon();
 		}
 
-		return ComputeRoundPolygon(vertices(), round, qualityFactor);
+		return ComputeRoundPolygon(vertices(), round, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -457,9 +457,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Quad::computeRoundBufferPolygon(const double distance, const QualityFactor& qualityFactor) const
+	Polygon Quad::computeRoundBufferPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
-		return ComputeRoundBufferPolygon(vertices(), distance, qualityFactor);
+		return ComputeRoundBufferPolygon(vertices(), distance, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -628,7 +628,7 @@ namespace s3d
 
 	const Quad& Quad::drawFrame(const double thickness, const ColorF& color, const JoinStyle joinStyle) const
 	{
-		const Vec2 points[] = { p0, p1, p2, p3, p0, p1 };
+		const Vec2 points[] = { p0, p1, p2, p3 };
 		DrawClosedLineString(points, joinStyle, thickness, color);
 		return *this;
 	}
@@ -642,7 +642,7 @@ namespace s3d
 
 	const Quad& Quad::drawFrame(const double thickness, const PatternParameters& pattern, const JoinStyle joinStyle) const
 	{
-		const Vec2 points[] = { p0, p1, p2, p3, p0, p1 };
+		const Vec2 points[] = { p0, p1, p2, p3 };
 		DrawClosedLineString(points, joinStyle, thickness, pattern);
 		return *this;
 	}

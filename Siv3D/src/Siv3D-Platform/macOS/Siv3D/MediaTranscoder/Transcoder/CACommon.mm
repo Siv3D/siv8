@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/IWriter.hpp>
-# include <Siv3D/WaveSample.hpp>
+# include <Siv3D/StereoSamples.hpp>
 # include <algorithm>
 # include <array>
 # include <utility>

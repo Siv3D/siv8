@@ -29,7 +29,61 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 描画可能なテキスト
+	/// @brief `font(U"文字列")` などで作成し、配置領域の計算や描画に使うテキストです。
+	/// @remark 固定のラベルはループの外で `const auto label = font(U"SCORE");` のように作成すると、
+	/// 位置やサイズ、色を変えてもグリフの解決結果を再利用できます。
+	/// @remark 作成時には必要に応じてフォールバックフォントも使ってグリフを解決します。
+	/// メンバを直接変更してもグリフは再解決されません。文字列やフォント、読み方向を変えるときは作り直してください。
+	///
+	/// @anchor drawable_text_layout
+	/// @par 配置領域と基準点
+	/// `region` 系は描画せずに配置領域を計算し、位置を指定する `draw` 系は描画して配置領域を返します。
+	/// 横書きでは次の点を指定座標に合わせます。複数行の場合もテキスト全体をまとめて配置します。
+	/// - `region()` / `draw()` は左上。`Anchor` を指定すると、例えば `Anchor::TopRight` で右上になります。
+	/// - `regionAt()` / `drawAt()` は領域の中心。
+	/// - `regionBase()` / `drawBase()` は先頭行のベースラインの左端。異なるサイズの文字を同じベースラインにそろえられます。
+	///   `Arg::center` や `Arg::right` で、テキスト全体の幅を基準に中央や右端を指定できます。
+	/// - `regionBaseAt()` / `drawBaseAt()` は水平方向が領域の中央、垂直方向が先頭行のベースラインです。
+	///
+	/// @remark `size` は描画時のフォントサイズです。省略すると `font.baseSize()` を使います。
+	/// 例えば `label.draw(40, 60)` は基本サイズで座標 (40, 60) に、`label.draw(32, 40, 60)` はサイズ 32 で同じ位置に描画します。
+	/// @remark 配置領域には `TextStyle` の `lineSpacing` と `characterSpacing` が反映されます。
+	/// 輪郭や影、`ITextEffect` による移動・変形は反映されないため、描画が領域からはみ出すことがあります。
+	/// @remark 横書きでは空の文字列にも 1 行分の高さがあります。主フォントのグリフの準備に失敗した場合は描画せず、幅と高さが 0 の領域を返します。
+	/// @remark `color` は文字色です。カラーグリフにはアルファ値だけを適用します。
+	/// `color` の代わりに `ITextEffect` を渡すと、グリフごとに描画を制御できます。
+	/// @remark 縦書きでは先頭列の上端から下に進み、改行すると左の列に移ります。
+	/// `region()` / `draw()` では、アンカーを省略すると先頭列の上端を、指定すると全列を含む配置領域のアンカーを指定座標に合わせます。
+	/// `Anchor::Center` を指定すると `regionAt()` / `drawAt()` と同じく全体を中央に配置できます。
+	///
+	/// @par 同じ文字列で基準点を比較する
+	/// オレンジの点が指定座標、水色の枠が戻り値の `RectF` です。
+	/// @code
+	/// # include <Siv3D.hpp>
+	///
+	/// void Main()
+	/// {
+	/// 	const Font font{ FontMethod::MSDF, 48, Typeface::Bold };
+	/// 	const auto label = font(U"Playing");
+	/// 	const auto names = { font(U"draw"), font(U"drawAt"), font(U"drawBase"), font(U"drawBaseAt") };
+	///
+	/// 	while (System::Update())
+	/// 	{
+	/// 		label.draw(64, 440, 60).drawFrame(1, Palette::Skyblue);
+	/// 		label.drawAt(64, 440, 220).drawFrame(1, Palette::Skyblue);
+	/// 		label.drawBase(64, 440, 380).drawFrame(1, Palette::Skyblue);
+	/// 		label.drawBaseAt(64, 440, 540).drawFrame(1, Palette::Skyblue);
+	///
+	/// 		int32 y = 60;
+	/// 		for (const auto& name : names)
+	/// 		{
+	/// 			name.draw(24, Anchor::MiddleLeft, 40, y);
+	/// 			Circle{ 440, y, 5 }.draw(Palette::Orange);
+	/// 			y += 160;
+	/// 		}
+	/// 	}
+	/// }
+	/// @endcode
 	struct DrawableText
 	{
 		/// @brief フォント
@@ -50,18 +104,37 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 空のテキストを作成します。
 		[[nodiscard]]
 		DrawableText() = default;
 
+		/// @brief 文字列をコピーし、左から右への横書きでグリフを解決します。
+		/// @param _font 使用するフォント
+		/// @param _text テキスト
+		/// @param enableLigatures 合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, const String& _text, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
+		/// @brief 文字列をムーブし、左から右への横書きでグリフを解決します。
+		/// @param _font 使用するフォント
+		/// @param _text テキスト
+		/// @param enableLigatures 合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, String&& _text, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
+		/// @brief 文字列をコピーし、指定した読み方向でグリフを解決します。
+		/// @param _font 使用するフォント
+		/// @param _text テキスト
+		/// @param _readingDirection 読み方向
+		/// @param enableLigatures 合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, const String& _text, ReadingDirection _readingDirection, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
+		/// @brief 文字列をムーブし、指定した読み方向でグリフを解決します。
+		/// @param _font 使用するフォント
+		/// @param _text テキスト
+		/// @param _readingDirection 読み方向
+		/// @param enableLigatures 合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, String&& _text, ReadingDirection _readingDirection, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
@@ -71,9 +144,19 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 基本サイズで各グリフの横方向の送り幅を取得します。
+		/// @return `resolvedGlyphs` の順に並ぶ送り幅。主フォントのグリフの準備に失敗した場合は空の配列
+		/// @remark 合字などにより、要素数は文字列の長さと異なることがあります。
+		/// タブの幅は次のタブ位置まで、その他の制御文字の幅は 0 です。改行 (`\n`) で行頭に戻ります。
+		/// フォールバック先で準備できなかったグリフの送り幅は 0 です。
+		/// @remark 送り幅の合計と配置領域の幅は異なることがあります。全体の幅を調べるには `region().w` を使ってください。
 		[[nodiscard]]
 		Array<double> getXAdvances() const;
 
+		/// @brief 指定サイズで各グリフの横方向の送り幅を取得します。
+		/// @param fontSize フォントサイズ
+		/// @return `resolvedGlyphs` の順に並ぶ送り幅。主フォントのグリフの準備に失敗した場合は空の配列
+		/// @see getXAdvances()
 		[[nodiscard]]
 		Array<double> getXAdvances(double fontSize) const;
 
@@ -83,46 +166,66 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief テキストが描画される領域を返します。
-		/// @param x 描画する左上の X 座標
-		/// @param y 描画する左上の Y 座標
-		/// @return テキストが描画される領域
+		/// @brief `(x, y)` を起点とする領域を計算します。
+		/// @param x 描画の起点の X 座標
+		/// @param y 描画の起点の Y 座標
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(double x, double y) const;
 
-		/// @brief テキストが描画される領域を返します。
-		/// @param pos 描画する左上の座標
-		/// @return テキストが描画される領域
+		/// @brief `pos` を起点とする領域を計算します。
+		/// @param pos 描画の起点。横書きでは配置領域の左上です。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(Vec2 pos = Vec2{ 0, 0 }) const;
 
+		/// @brief `anchor` の位置を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(Anchor anchor, double x, double y) const;
 
+		/// @brief `anchor` の位置を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(Anchor anchor, Vec2 pos) const;
 
+		/// @brief 指定のサイズで、`(x, y)` を起点とする領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(double size, double x, double y) const;
 
+		/// @brief 指定のサイズで、`pos` を起点とする領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(double size, Vec2 pos = Vec2{ 0, 0 }) const;
 
+		/// @brief 指定のサイズで、`anchor` の位置を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(double size, Anchor anchor, double x, double y) const;
 
+		/// @brief 指定のサイズで、`anchor` の位置を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(double size, Anchor anchor, Vec2 pos) const;
 
+		/// @brief 指定のスタイルとサイズで、`(x, y)` を起点とする領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(const TextStyle& textStyle, double size, double x, double y) const;
 
+		/// @brief 指定のスタイルとサイズで、`pos` を起点とする領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(const TextStyle& textStyle, double size, Vec2 pos = Vec2{ 0, 0 }) const;
 
+		/// @brief 指定のスタイルとサイズで、`anchor` の位置を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(const TextStyle& textStyle, double size, Anchor anchor, double x, double y) const;
 
+		/// @brief 指定のスタイルとサイズで、`anchor` の位置を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF region(const TextStyle& textStyle, double size, Anchor anchor, Vec2 pos) const;
 
@@ -132,48 +235,78 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief ベースラインの左端を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(double x, double y) const;
 
+		/// @brief ベースラインの左端を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(Vec2 pos = Vec2{ 0, 0 }) const;
 
+		/// @brief ベースラインの左端を `left` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(Arg::left_<Vec2> left) const;
 
+		/// @brief ベースラインの中央を `center` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(Arg::center_<Vec2> center) const;
 
+		/// @brief ベースラインの右端を `right` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(Arg::right_<Vec2> right) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(double size, double x, double y) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(double size, Vec2 pos = Vec2{ 0, 0 }) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `left` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(double size, Arg::left_<Vec2> left) const;
 
+		/// @brief 指定のサイズで、ベースラインの中央を `center` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(double size, Arg::center_<Vec2> center) const;
 
+		/// @brief 指定のサイズで、ベースラインの右端を `right` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(double size, Arg::right_<Vec2> right) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(const TextStyle& textStyle, double size, double x, double y) const; 
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(const TextStyle& textStyle, double size, Vec2 pos = Vec2{ 0, 0 }) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `left` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(const TextStyle& textStyle, double size, Arg::left_<Vec2> left) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `center` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(const TextStyle& textStyle, double size, Arg::center_<Vec2> center) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの右端を `right` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBase(const TextStyle& textStyle, double size, Arg::right_<Vec2> right) const;
 
@@ -183,21 +316,33 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 配置領域の中心を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionAt(double x, double y) const;
 
+		/// @brief 配置領域の中心を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionAt(Vec2 pos = Vec2{ 0, 0 }) const;
 
+		/// @brief 指定のサイズで、配置領域の中心を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionAt(double size, double x, double y) const;
 
+		/// @brief 指定のサイズで、配置領域の中心を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionAt(double size, Vec2 pos = Vec2{ 0, 0 }) const;
 
+		/// @brief 指定のスタイルとサイズで、配置領域の中心を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionAt(const TextStyle& textStyle, double size, double x, double y) const;
 
+		/// @brief 指定のスタイルとサイズで、配置領域の中心を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionAt(const TextStyle& textStyle, double size, Vec2 pos = Vec2{ 0, 0 }) const;
 
@@ -207,21 +352,33 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief ベースラインの中央を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBaseAt(double x, double y) const;
 		
+		/// @brief ベースラインの中央を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBaseAt(Vec2 pos = Vec2{ 0, 0 }) const;
 		
+		/// @brief 指定のサイズで、ベースラインの中央を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBaseAt(double size, double x, double y) const;
 		
+		/// @brief 指定のサイズで、ベースラインの中央を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBaseAt(double size, Vec2 pos = Vec2{ 0, 0 }) const;
 		
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `(x, y)` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBaseAt(const TextStyle& textStyle, double size, double x, double y) const;
 		
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `pos` に合わせたときの領域を計算します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		[[nodiscard]]
 		RectF regionBaseAt(const TextStyle& textStyle, double size, Vec2 pos = Vec2{ 0, 0 }) const;
 
@@ -231,84 +388,192 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief `(x, y)` を起点に描画します。
+		/// @param x 描画の起点の X 座標
+		/// @param y 描画の起点の Y 座標
+		/// @param color 文字色
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief `pos` を起点に描画します。
+		/// @param pos 描画の起点。横書きでは配置領域の左上です。
+		/// @param color 文字色
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief `anchor` の位置を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(Anchor anchor, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief `anchor` の位置を `pos` に合わせて描画します。
+		/// @param anchor 配置領域で基準にする点
+		/// @param pos 基準点を合わせる座標
+		/// @param color 文字色
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @anchor drawable_text_area
+		/// @brief 矩形の左上から横書きで折り返して描画します。
+		/// @param area テキストを配置する矩形
+		/// @param color 文字色
+		/// @return 全文を省略せずに配置できたかを示す `fits` と、省略記号を含む配置領域 `region`
+		/// @remark 幅に合わせてグリフ単位で折り返し、全文を配置できない場合も末尾を `...` にして描画します。
+		/// このとき `fits` は `false` です。主フォントのグリフの準備に失敗した場合は描画せず、`{ false, {} }` を返します。
+		/// @remark 高さが 1 行分に満たない場合も 1 行分を確保します。`area` によるクリッピングは行いません。
+		/// @remark 描画後に結果を調べる場合は、`fits()` を別に呼ばずにこの戻り値を使うと、配置の再計算を省けます。
+		/// @code
+		/// const RectF area{ 40, 40, 240, 80 };
+		/// const auto result = font(U"長いテキストは矩形の幅に合わせて折り返します。").draw(28, area);
+		/// result.region.drawFrame(1, result.fits ? Palette::Skyblue : Palette::Orange);
+		/// @endcode
 		TextLayoutResult draw(const RectF& area, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、`(x, y)` を起点に描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、`pos` を起点に描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、`anchor` の位置を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, Anchor anchor, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、`anchor` の位置を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、矩形の幅に合わせて折り返し描画します。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(double size, const RectF& area, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、`(x, y)` を起点に描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、`pos` を起点に描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、`anchor` の位置を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, Anchor anchor, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、`anchor` の位置を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、矩形の幅に合わせて折り返し描画します。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const TextStyle& textStyle, const RectF& area, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、`(x, y)` を起点に描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、`pos` を起点に描画します。
+		/// @param textStyle テキストのスタイル
+		/// @param size 描画時のフォントサイズ
+		/// @param pos 描画の起点
+		/// @param color 文字色
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、`anchor` の位置を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, Anchor anchor, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、`anchor` の位置を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、矩形の幅に合わせて折り返し描画します。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const TextStyle& textStyle, double size, const RectF& area, const ColorF& color = Palette::White) const;
 
+		/// @brief `(x, y)` を起点に、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief `pos` を起点に、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief `anchor` の位置を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(Anchor anchor, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief `anchor` の位置を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 矩形の幅で折り返し、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const RectF& area, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、`(x, y)` を起点に、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、`pos` を起点に、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、`anchor` の位置を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, Anchor anchor, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、`anchor` の位置を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(double size, const RectF& area, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、`(x, y)` を起点に、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、`pos` を起点に、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、`anchor` の位置を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, Anchor anchor, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、`anchor` の位置を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const TextStyle& textStyle, const RectF& area, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、`(x, y)` を起点に、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、`pos` を起点に、グリフごとに効果を付けて描画します。
+		/// @param textStyle テキストのスタイル
+		/// @param size 描画時のフォントサイズ
+		/// @param pos 描画の起点
+		/// @param textEffect グリフごとの描画を行うエフェクト
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、`anchor` の位置を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, Anchor anchor, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、`anchor` の位置を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const TextStyle& textStyle, double size, const RectF& area, const ITextEffect& textEffect) const;
 
 		////////////////////////////////////////////////////////////////
@@ -317,84 +582,165 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief ベースラインの左端を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief ベースラインの左端を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief ベースラインの左端を `left` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(Arg::left_<Vec2> left, const ColorF& color = Palette::White) const;
 
+		/// @brief ベースラインの中央を `center` に合わせて描画します。
+		/// @remark `label.drawBase(Arg::center = p)` は `label.drawBaseAt(p)` と同じ位置に描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(Arg::center_<Vec2> center, const ColorF& color = Palette::White) const;
 
+		/// @brief ベースラインの右端を `right` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(Arg::right_<Vec2> right, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `left` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, Arg::left_<Vec2> left, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、ベースラインの中央を `center` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, Arg::center_<Vec2> center, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、ベースラインの右端を `right` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, Arg::right_<Vec2> right, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、ベースラインの左端を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、ベースラインの左端を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、ベースラインの左端を `left` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, Arg::left_<Vec2> left, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、ベースラインの中央を `center` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, Arg::center_<Vec2> center, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、ベースラインの右端を `right` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, Arg::right_<Vec2> right, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `left` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, Arg::left_<Vec2> left, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `center` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, Arg::center_<Vec2> center, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの右端を `right` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, Arg::right_<Vec2> right, const ColorF& color = Palette::White) const;
 
+		/// @brief ベースラインの左端を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief ベースラインの左端を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief ベースラインの左端を `left` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(Arg::left_<Vec2> left, const ITextEffect& textEffect) const;
 
+		/// @brief ベースラインの中央を `center` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(Arg::center_<Vec2> center, const ITextEffect& textEffect) const;
 
+		/// @brief ベースラインの右端を `right` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(Arg::right_<Vec2> right, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、ベースラインの左端を `left` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, Arg::left_<Vec2> left, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、ベースラインの中央を `center` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, Arg::center_<Vec2> center, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、ベースラインの右端を `right` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(double size, Arg::right_<Vec2> right, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、ベースラインの左端を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、ベースラインの左端を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、ベースラインの左端を `left` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, Arg::left_<Vec2> left, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、ベースラインの中央を `center` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, Arg::center_<Vec2> center, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、ベースラインの右端を `right` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, Arg::right_<Vec2> right, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの左端を `left` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, Arg::left_<Vec2> left, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `center` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, Arg::center_<Vec2> center, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの右端を `right` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBase(const TextStyle& textStyle, double size, Arg::right_<Vec2> right, const ITextEffect& textEffect) const;
 
 		////////////////////////////////////////////////////////////////
@@ -403,36 +749,68 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 配置領域の中心を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 配置領域の中心を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、配置領域の中心を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(double size, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、配置領域の中心を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(double size, const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、配置領域の中心を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const TextStyle& textStyle, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、配置領域の中心を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const TextStyle& textStyle, const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、配置領域の中心を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const TextStyle& textStyle, double size, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、配置領域の中心を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const TextStyle& textStyle, double size, const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 配置領域の中心を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 配置領域の中心を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、配置領域の中心を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(double size, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、配置領域の中心を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(double size, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、配置領域の中心を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const TextStyle& textStyle, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、配置領域の中心を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const TextStyle& textStyle, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、配置領域の中心を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const TextStyle& textStyle, double size, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、配置領域の中心を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawAt(const TextStyle& textStyle, double size, const Vec2& pos, const ITextEffect& textEffect) const;
 
 		////////////////////////////////////////////////////////////////
@@ -441,36 +819,68 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief ベースラインの中央を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief ベースラインの中央を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、ベースラインの中央を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(double size, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のサイズで、ベースラインの中央を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(double size, const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、ベースラインの中央を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const TextStyle& textStyle, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルで、ベースラインの中央を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const TextStyle& textStyle, const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `(x, y)` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const TextStyle& textStyle, double size, double x, double y, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `pos` に合わせて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const TextStyle& textStyle, double size, const Vec2& pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief ベースラインの中央を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief ベースラインの中央を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、ベースラインの中央を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(double size, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のサイズで、ベースラインの中央を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(double size, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、ベースラインの中央を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const TextStyle& textStyle, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルで、ベースラインの中央を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const TextStyle& textStyle, const Vec2& pos, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `(x, y)` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const TextStyle& textStyle, double size, double x, double y, const ITextEffect& textEffect) const;
 
+		/// @brief 指定のスタイルとサイズで、ベースラインの中央を `pos` に合わせ、グリフごとに効果を付けて描画します。
+		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF drawBaseAt(const TextStyle& textStyle, double size, const Vec2& pos, const ITextEffect& textEffect) const;
 
 		////////////////////////////////////////////////////////////////
@@ -479,12 +889,22 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 描画せずに、矩形に全文を配置できるかを調べます。
+		/// @param area テキストを配置する矩形
+		/// @return `draw(area)` と同じ @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @remark 末尾を省略せずに描画したいときは、`if (label.fits(area))` のように事前に判定できます。
 		TextLayoutResult fits(const RectF& area) const;
 
+		/// @brief 指定のサイズで、描画せずに矩形に全文を配置できるかを調べます。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult fits(double size, const RectF& area) const;
 
+		/// @brief 指定のスタイルで、描画せずに矩形に全文を配置できるかを調べます。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult fits(const TextStyle& textStyle, const RectF& area) const;
 
+		/// @brief 指定のスタイルとサイズで、描画せずに矩形に全文を配置できるかを調べます。
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult fits(const TextStyle& textStyle, double size, const RectF& area) const;
 
 		////////////////////////////////////////////////////////////////
@@ -493,8 +913,25 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @anchor drawable_text_shapes
+		/// @brief 先頭行の左上を `pos` に合わせてグリフごとの輪郭線を生成します。
+		/// @param pos 先頭行の左上の座標
+		/// @param closeRing `CloseRing::Yes` なら各輪郭線の末尾に始点を追加します。
+		/// @return 改行を除くグリフごとの輪郭線の配列。1 つのグリフが複数の輪郭線を持つことがあります。
+		/// @remark `renderOutlines` 系と `renderPolygons` 系は画面に描画しません。
+		/// 外側の配列は `resolvedGlyphs` の順で、改行 (`\n`) は行を進めるだけです。
+		/// 空白など、図形のないグリフには空の要素が入ります。
+		/// @remark `At` 付きの関数は `region()` で求めた配置領域の中心を `pos` に合わせます。
+		/// 生成した図形の外接矩形の中心とは異なることがあります。
+		/// @remark 図形は横書きで生成します。フォールバックフォントやタブを使うと、通常の描画と形状や配置が異なることがあります。
 		Array<Array<LineString>> renderOutlines(const Vec2& pos = Vec2{ 0, 0 }, CloseRing closeRing = CloseRing::No) const;
 
+		/// @brief 指定のサイズで、先頭行の左上を `pos` に合わせて輪郭線を生成します。
+		/// @param size フォントサイズ
+		/// @param pos 先頭行の左上の座標
+		/// @param closeRing 各輪郭線の末尾に始点を追加するか
+		/// @return 改行を除くグリフごとの輪郭線の配列
+		/// @see @ref drawable_text_shapes "図形の配置とグリフの対応"
 		Array<Array<LineString>> renderOutlines(double size, const Vec2& pos = Vec2{ 0, 0 }, CloseRing closeRing = CloseRing::No) const;
 
 		////////////////////////////////////////////////////////////////
@@ -503,8 +940,19 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 配置領域の中心を `pos` に合わせて輪郭線を生成します。
+		/// @param pos 配置領域の中心
+		/// @param closeRing 各輪郭線の末尾に始点を追加するか
+		/// @return 改行を除くグリフごとの輪郭線の配列
+		/// @see @ref drawable_text_shapes "図形の配置とグリフの対応"
 		Array<Array<LineString>> renderOutlinesAt(const Vec2& pos = Vec2{ 0, 0 }, CloseRing closeRing = CloseRing::No) const;
 
+		/// @brief 指定のサイズで、配置領域の中心を `pos` に合わせて輪郭線を生成します。
+		/// @param size フォントサイズ
+		/// @param pos 配置領域の中心
+		/// @param closeRing 各輪郭線の末尾に始点を追加するか
+		/// @return 改行を除くグリフごとの輪郭線の配列
+		/// @see @ref drawable_text_shapes "図形の配置とグリフの対応"
 		Array<Array<LineString>> renderOutlinesAt(double size, const Vec2& pos = Vec2{ 0, 0 }, CloseRing closeRing = CloseRing::No) const;
 
 		////////////////////////////////////////////////////////////////
@@ -513,8 +961,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 先頭行の左上を `pos` に合わせてポリゴンを生成します。
+		/// @param pos 先頭行の左上の座標
+		/// @return 改行を除くグリフごとの `MultiPolygon`
+		/// @see @ref drawable_text_shapes "図形の配置とグリフの対応"
 		Array<MultiPolygon> renderPolygons(const Vec2& pos = Vec2{ 0, 0 }) const;
 
+		/// @brief 指定のサイズで、先頭行の左上を `pos` に合わせてポリゴンを生成します。
+		/// @param size フォントサイズ
+		/// @param pos 先頭行の左上の座標
+		/// @return 改行を除くグリフごとの `MultiPolygon`
+		/// @see @ref drawable_text_shapes "図形の配置とグリフの対応"
 		Array<MultiPolygon> renderPolygons(double size, const Vec2& pos = Vec2{ 0, 0 }) const;
 
 		////////////////////////////////////////////////////////////////
@@ -523,8 +980,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 配置領域の中心を `pos` に合わせてポリゴンを生成します。
+		/// @param pos 配置領域の中心
+		/// @return 改行を除くグリフごとの `MultiPolygon`
+		/// @see @ref drawable_text_shapes "図形の配置とグリフの対応"
 		Array<MultiPolygon> renderPolygonsAt(const Vec2& pos = Vec2{ 0, 0 }) const;
 
+		/// @brief 指定のサイズで、配置領域の中心を `pos` に合わせてポリゴンを生成します。
+		/// @param size フォントサイズ
+		/// @param pos 配置領域の中心
+		/// @return 改行を除くグリフごとの `MultiPolygon`
+		/// @see @ref drawable_text_shapes "図形の配置とグリフの対応"
 		Array<MultiPolygon> renderPolygonsAt(double size, const Vec2& pos = Vec2{ 0, 0 }) const;
 	};
 }

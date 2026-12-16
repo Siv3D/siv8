@@ -22,16 +22,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 線端のスタイル | Line cap
+	/// @brief 線端のスタイル
 	enum class LineCap : uint8
 	{
-		/// @brief フラット | Flat
+		/// @brief フラット
 		Flat,
 
-		/// @brief 正方形 | Square
+		/// @brief 正方形
 		Square,
 
-		/// @brief 丸 | Round
+		/// @brief 丸
 		Round,
 	};
 

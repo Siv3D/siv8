@@ -279,7 +279,7 @@ namespace s3d
 	{
 		uint8 header[10];
 
-		if ((reader.lookahead(header, sizeof(header)) != sizeof(header))
+		if ((not reader.lookaheadFully(header, sizeof(header)))
 			|| (not IsGIFSignature(header)))
 		{
 			return{};

@@ -13,7 +13,7 @@
 # include <ranges>
 # include "Common.hpp"
 # include "Array.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "Shuffle.hpp"
 # include "GridConnectivity.hpp"
 
@@ -153,6 +153,7 @@ namespace s3d
 		/// @param w 幅
 		/// @param h 高さ
 		/// @param generator ジェネレータ関数
+		/// @remark `Grid(3, 2, Arg::generator = f)` と `Grid(3, 2, Arg::generator(f))` は、どちらも関数の戻り値から要素型を推論します。
 		[[nodiscard]]
 		constexpr Grid(size_type w, size_type h, Arg::generator_<FunctionRef<value_type()>> generator);
 
@@ -716,7 +717,7 @@ namespace s3d
 
 		/// @brief この二次元配列の範囲を表す長方形を返します。
 		/// @return `(0, 0)` を左上とし、配列の幅と高さを持つ長方形
-		/// @remark この関数を使用するには `<Siv3D/GridRect.hpp>` をインクルードしてください。
+		/// @remark この関数を使用するには `<Siv3D/GridRectOps.hpp>` をインクルードしてください。
 		[[nodiscard]]
 		constexpr Rect bounds() const noexcept;
 
@@ -1554,7 +1555,7 @@ namespace s3d
 		/// @return *this
 		/// @throw std::invalid_argument 長方形の幅または高さが負の場合
 		/// @remark 長方形はこの二次元配列の範囲にクリップされます。重なる領域が無い場合は何もしません。
-		/// @remark この関数を使用するには `<Siv3D/GridRect.hpp>` をインクルードしてください。
+		/// @remark この関数を使用するには `<Siv3D/GridRectOps.hpp>` をインクルードしてください。
 		constexpr Grid& fill(Rect rect, const value_type& value) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
@@ -2159,7 +2160,7 @@ namespace s3d
 		/// @return 指定した長方形の要素からなる新しい二次元配列
 		/// @throw std::invalid_argument 長方形の幅または高さが負の場合
 		/// @throw std::out_of_range 指定した長方形全体がこの二次元配列に収まらない場合
-		/// @remark この関数を使用するには `<Siv3D/GridRect.hpp>` をインクルードしてください。
+		/// @remark この関数を使用するには `<Siv3D/GridRectOps.hpp>` をインクルードしてください。
 		[[nodiscard]]
 		constexpr Grid subgrid(Rect rect) const;
 
@@ -2241,6 +2242,7 @@ namespace s3d
 		/// @tparam Fty 条件を記述した関数の型
 		/// @param f 条件を記述した関数
 		/// @return 条件を満たす要素の個数
+		/// @see @ref array_parallel_exceptions "並列処理の例外と処理済み要素への変更"
 		template <class Fty>
 		[[nodiscard]]
 		isize parallel_count_if(Fty f) const
@@ -2256,6 +2258,7 @@ namespace s3d
 		/// @brief すべての要素に対して関数を並列実行します。
 		/// @tparam Fty 関数の型
 		/// @param f 関数
+		/// @see @ref array_parallel_exceptions "並列処理の例外と処理済み要素への変更"
 		template <class Fty>
 		void parallel_each(Fty f)
 			requires std::invocable<Fty&, value_type&>
@@ -2264,6 +2267,7 @@ namespace s3d
 		/// @brief すべての要素に対して関数を並列実行します。
 		/// @tparam Fty 関数の型
 		/// @param f 関数
+		/// @see @ref array_parallel_exceptions "並列処理の例外と処理済み要素への変更"
 		template <class Fty>
 		void parallel_each(Fty f) const
 			requires std::invocable<Fty&, const value_type&>
@@ -2412,11 +2416,23 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <class Type>
-	Grid(size_t, size_t, Type) -> Grid<Type>;
+	namespace detail
+	{
+		template <class F>
+		using GridGeneratorResult = std::conditional_t<std::invocable<F&>, std::invoke_result<F&>,
+			std::conditional_t<std::invocable<F&, int32, int32>, std::invoke_result<F&, int32, int32>, std::invoke_result<F&, Point>>>;
 
-	template <class Type>
-	Grid(Size, Type) -> Grid<Type>;
+		template <class T>
+		using GridElement = std::decay_t<typename FillOrGenerate<T, GridGeneratorResult>::type>;
+	}
+
+	template <class T, class Type = detail::GridElement<T>>
+		requires std::is_object_v<Type>
+	Grid(size_t, size_t, T) -> Grid<Type>;
+
+	template <class T, class Type = detail::GridElement<T>>
+		requires std::is_object_v<Type>
+	Grid(Size, T) -> Grid<Type>;
 
 	template <class Type>
 	Grid(std::initializer_list<std::initializer_list<Type>>) -> Grid<Type>;
@@ -2426,42 +2442,6 @@ namespace s3d
 
 	template <class Type, class Allocator>
 	Grid(Size, Array<Type, Allocator>) -> Grid<Type, Allocator>;
-
-	template <class Generator>
-		requires std::invocable<const Generator&>
-	Grid(size_t, size_t, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&>>>;
-
-	template <class Generator>
-		requires (not std::invocable<const Generator&>
-			&& std::invocable<const Generator&, int32, int32>)
-	Grid(size_t, size_t, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&, int32, int32>>>;
-
-	template <class Generator>
-		requires (not std::invocable<const Generator&>
-			&& not std::invocable<const Generator&, int32, int32>
-			&& std::invocable<const Generator&, Point>)
-	Grid(size_t, size_t, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&, Point>>>;
-
-	template <class Generator>
-		requires std::invocable<const Generator&>
-	Grid(Size, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&>>>;
-
-	template <class Generator>
-		requires (not std::invocable<const Generator&>
-			&& std::invocable<const Generator&, int32, int32>)
-	Grid(Size, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&, int32, int32>>>;
-
-	template <class Generator>
-		requires (not std::invocable<const Generator&>
-			&& not std::invocable<const Generator&, int32, int32>
-			&& std::invocable<const Generator&, Point>)
-	Grid(Size, Arg::generator_<Generator>)
-		-> Grid<std::decay_t<std::invoke_result_t<const Generator&, Point>>>;
 }
 
 # include "detail/Grid.ipp"

@@ -12,7 +12,7 @@
 # pragma once
 # include <span>
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "SimdFloat4.hpp"
 # include "Quaternion.hpp"
 
@@ -26,7 +26,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 4x4 行列クラス | 4x4 matrix class
+	/// @brief 4x4 行列クラス
 	struct alignas(16) Mat4x4
 	{
 		/// @brief 要素の型

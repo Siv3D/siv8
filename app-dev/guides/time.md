@@ -1,0 +1,193 @@
+# 時間とアニメーション
+
+| やりたいこと | 使う API | 動かせる作例 |
+|---|---|---|
+| ゲームを止めてメニューだけ動かす | [Scene](../../Siv3D/include/Siv3D/Scene.hpp) | [ポーズとスロー](#ポーズとスロー) |
+| ゲームを一瞬止めて自動で再開する | [時計の選び方](#時計の選び方) | [ヒットストップ](#ヒットストップを自動で解除する) |
+| 同じフレーム内で処理時間を測る | [RealtimeStopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp) | [ソートの所要時間](#処理時間を測る) |
+| 一度だけ広がる波紋、長さが変わる字幕 | [Timing](../../Siv3D/include/Siv3D/Timing.hpp) で進捗やフェードを求める | [波紋・字幕](../../Test/Manual/Timing.md) |
+| 途中で止まる太陽と変わり続ける空 | [KeyframeTrack](../../Siv3D/include/Siv3D/KeyframeTrack.hpp) で位置や色の変化を時刻ごとに指定する | [昼夜](../../Test/Manual/KeyframeTrack.md) |
+| ホバーやドアの途中反転 | [Transition](../../Siv3D/include/Siv3D/Transition.hpp) で今の進捗から引き返す | [ドア・ホバー](../../Test/Manual/TransitionAndSmooth.md) |
+| カーソルや HP の追従 | [Smooth](../../Siv3D/include/Siv3D/Smooth.hpp) で速度を引き継いで目標に近づく | [カーソル・HP](../../Test/Manual/TransitionAndSmooth.md) |
+
+## ポーズとスロー
+
+P キーでゲームを一時停止し、スペースキーを押している間は半速にする。
+ボールはシーンの時間、暗転はシーンの停止や倍率の影響を受けないアプリの時間で動かす。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	Transition shade{ 200ms, 150ms };
+
+	while (System::Update())
+	{
+		if (KeyP.down()) { Scene::SetPaused(not Scene::IsPaused()); }
+		Scene::SetTimeScale(KeySpace.pressed() ? 0.5 : 1.0);
+
+		const double x = (Scene::CenterF().x + 200 * Periodic::Sine1_1(4s));
+		Circle{ x, Scene::CenterF().y, 40 }.draw();
+
+		shade.update(Scene::IsPaused(), Scene::AppDeltaTime());
+		Scene::Rect().draw(ColorF{ 0.0, 0.5 * shade.value() });
+	}
+}
+```
+
+停止と倍率は次のフレームから変わる。`Scene::IsPaused()` と `Scene::GetTimeScale()` は現在のフレームの値を返す。
+ポーズ中もループと入力は続くので、操作や加点を止めるには `if (not Scene::IsPaused())` でゲームの更新を囲む。
+[物理時計](physics2d.md#入力と固定更新を合わせる)の `advance()` はシーンの差分に従う。手動で呼ぶ `world.step()` は停止中も進む。
+
+## 時計の選び方
+
+ゲーム内の演出には [Stopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp)、制限時間には [Timer](../../Siv3D/include/Siv3D/Timer.hpp) を使う。
+ポーズ中も動かす演出には `App` で始まる型、処理の所要時間や通信の期限には `Realtime` で始まる型を選ぶ。
+どの型も個別の更新処理は不要。表は計測中で、時計自身の速度が等倍の場合を示す。
+
+| 選ぶ基準 | シーン時間 | アプリ時間 | 実時間 |
+|---|---|---|---|
+| 経過時間を測る | `Stopwatch` | `AppStopwatch` | `RealtimeStopwatch` |
+| 残り時間を測る | `Timer` | `AppTimer` | `RealtimeTimer` |
+| 主な用途 | 移動、クールダウン | メニュー、ヒットストップの解除 | 処理時間の計測、タイムアウト |
+| シーンのポーズ中 | 止まる | 進む | 進む |
+| シーンの時間倍率 | 従う | 影響なし | 影響なし |
+| 固定刻み・フレーム間隔の上限 | 従う | 従う | 影響なし |
+| 同一フレーム内 | 進まない | 進まない | 進む |
+
+例えば `Scene::SetFixedDeltaTime(60_Hz)` を指定すると、1 フレームの描画に 100 ms かかっても、次のフレームで `AppStopwatch` は 1/60 秒だけ進む。
+シーンを半速にしていれば `Stopwatch` は 1/120 秒進み、`RealtimeStopwatch` は実際にかかった時間を示す。
+
+すぐに計測を始めるには `StartImmediately::Yes` を指定する。`Stopwatch{}` と `Timer{ 1s }` は未開始、`Stopwatch{ 1s }` は 1 秒で一時停止した状態になる。
+3 種類のストップウォッチには個別に `setSpeed()` を使える。タイマーの満了は `reachedZero()` で判定する。
+
+### ヒットストップを自動で解除する
+
+スペースキーでボールの動きを 200 ms 止める。解除を待つ時計に `Timer` を使うと、その時計も止まってしまう。
+ここでは `AppTimer` で停止時間を測り、止まっている間に白い円を広げる。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	Stopwatch motion{ StartImmediately::Yes };
+	AppTimer hitStop{ 200ms };
+
+	while (System::Update())
+	{
+		const Vec2 pos = Scene::CenterF().movedBy(200 * Periodic::Sine1_1(3s, motion.sF()), 0);
+		Circle{ pos, 32 }.draw(Palette::Orange);
+
+		if (KeySpace.down())
+		{
+			hitStop.restart();
+			Scene::SetPaused(true);
+		}
+
+		if (hitStop.isStarted())
+		{
+			const double t = hitStop.progress0_1();
+			Circle{ pos, 32 + 60 * t }.drawFrame(4, ColorF{ 1.0, 1.0 - t });
+			if (hitStop.reachedZero())
+			{
+				hitStop.reset();
+				Scene::SetPaused(false);
+			}
+		}
+	}
+}
+```
+
+ボールだけを半速にするには `motion.setSpeed(0.5);` を使う。シーンも半速なら合わせて 0.25 倍になる。
+速度を変えても経過時間は飛ばず、`restart()` 後も指定した速度が続く。
+
+### 処理時間を測る
+
+10 万個の数値を並べ替える時間をマイクロ秒で測る。配列の生成後に計測を開始し、ログ出力の前に値を読み取る。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	auto values = Array<double>::Generate(100'000, [] { return Random(); });
+
+	const RealtimeStopwatch sw{ StartImmediately::Yes };
+	values.sort();
+	const double elapsedUs = sw.usF();
+
+	Logger << U"Sort " << elapsedUs << U" µs, min " << values.front();
+}
+```
+
+ここで `Stopwatch` や `AppStopwatch` を使うと、処理に何秒かかっても計測結果は 0 になる。
+同様に、`System::Update()` を呼ばずに `Timer` や `AppTimer` の満了を待つループは終了しない。
+ゲームでは毎フレーム満了を確認する。通信などで実時間の期限を設ける場合は `RealtimeTimer` を使う。
+v0.6 の計測コードを移すときは[時計の移行時の注意](../../docs/time/clocks.md#移行時の注意)を参照。
+
+## 描画速度に左右されずに収録する
+
+撮影番号が分かっている場合は、[run.py で指定したコマを撮影](../README.md#指定したコマを撮影して終了する)できる。
+動画や連番画像には [`--record` と `--start-frame`](../README.md#動画または連番-png-を収録する) を使う。例えば 60 Hz の 15 秒分は 0〜899 番。15 秒ちょうどの絵は 900 番になる。
+アプリ内で撮影のタイミングを決めるときは次の方法を使う。
+
+最初の `System::Update()` の前に `Scene::SetFixedDeltaTime(60_Hz);` を加えると、最初の絵は 0 秒、
+以後は描画や画像の保存にかかる時間に関係なくアプリの時間が 1/60 秒ずつ進む。
+ゲームを半速にしてもメニューは等速で進む。解除には `Scene::SetFixedDeltaTime(none);` を使う。
+刻み幅は `Scene::GetMaxDeltaTime()` が上限。5 Hz で 0.2 秒ずつ進めたい場合は `Scene::SetMaxDeltaTime(0.2);` も指定する。
+
+撮影番号は `Scene::FrameCount() - 1`。60 Hz で 1 秒後の絵だけを残すには、描画後に次の処理を加える。
+
+```cpp
+if ((Scene::FrameCount() - 1) == 60)
+{
+	ScreenCapture::SaveCurrentFrameTo(U"one-second.png");
+	System::Exit();
+}
+```
+
+次の `System::Update()` が描画と画像取得を済ませて false を返すまで、`break` や `return` を使わない。
+固定刻みはシーンとアプリの時計の両方に効く。キーの押下時間、乱数、`RealtimeStopwatch` や `RealtimeTimer` の実時間は固定しない。
+
+## 同じ時刻で複数の動きを合わせる
+
+シークや逆再生が必要なら、演出の開始からの経過時間を [Duration](../../Siv3D/include/Siv3D/Duration.hpp) で各描画に渡す。
+100 ms ずつ遅れて広がる波紋では、波紋ごとに開始時刻を引いた値を半径と不透明度に使う。
+
+```cpp
+void DrawRipples(Duration t)
+{
+	for (int i : step(3))
+	{
+		const auto elapsed = t - i * 100ms;
+		const double alpha = Timing::FadeInOut(elapsed, 800ms, 50ms, 600ms);
+		if (alpha == 0) { continue; }
+		const double u = Timing::Progress(elapsed, 800ms);
+		Circle{ Scene::Center(), 10 + 120 * EaseOutCubic(u) }.drawFrame(3, ColorF{ 1.0, alpha });
+	}
+}
+```
+
+ループの外で位置用の `KeyframeTrack<Vec2>` と色用の `KeyframeTrack<ColorF>` を作り、両方に同じ `t` を渡す。
+この組み合わせなら、座標の小数部分とイージングで範囲を超えた色を保てる。位置だけ止めたい区間の両端には同じ座標のキーを置く。
+点滅も同期させるなら [Periodic](../../Siv3D/include/Siv3D/Periodic.hpp) に秒を渡す。`Periodic::Sine0_1(2_Hz, t.count())` は 1 秒に 2 周し、`t` を固定すると止まる。
+
+表示時間が変わる字幕には `Timing::FadeInOut` が使いやすい。例えば 8 フレームの字幕に前後 6 フレームずつのフェードを付けると、
+フェードインが終わる前にフェードアウトが始まる。キーの順序を組み直すことなく両方を反映できる。
+
+## 入力で目標が変わるとき
+
+- ドアの開閉で同じ曲線を引き返すには、`Transition` の進捗に往復とも同じイージングを使う。
+- `SmoothDouble` で動かす HP ゲージが回復直後に下がるのを避けるには、目標の変更時だけ `hp.clearTarget().setTarget(next)` で速度を消す。
+- 毎回 200 ms で到着させるなら、変更時の表示値と時刻を記録して `Timing::Progress(t - start, 200ms)` で補間する。`Smooth` の 200 ms は追従の滑らかさを決める時間。
+- 一定速なら [Math::MoveTowards](../../Siv3D/include/Siv3D/Interpolation.hpp) に 1 更新の最大移動量を渡す。
+
+## 衝突で演出を発生させる
+
+[物理の固定更新](physics2d.md#入力と固定更新を合わせる)では、各ステップで [EffectGroup](../../Siv3D/include/Siv3D/EffectGroup.hpp) の `effects.advance(dt)` を呼んでから衝突の演出を追加し、描画時に `effects.update(0s)` を 1 回呼ぶ。
+発光と原画に同じ絵を使うなら [GlowLayer2D](../../Siv3D/include/Siv3D/GlowLayer2D.hpp) で描画結果を再利用できる。
+
+火花には `particles.draw({ .scale = scale(t), .alpha = { 1, 0, EaseOutQuad } })` のように、全体の倍率をトラック `scale` で、粒子ごとの消え方を [ParticleCurve](../../Siv3D/include/Siv3D/ParticleStyle2D.hpp) で指定できる。
+物理・粒子・軌跡を巻き戻すには、時刻を戻すほかに状態の復元や再計算が必要になる。

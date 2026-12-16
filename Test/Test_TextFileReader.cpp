@@ -39,6 +39,76 @@ TEST_CASE("TextFileReader.encoding")
 	}
 }
 
+TEST_CASE("TextFileReader.encoding.requiredBOM")
+{
+	class FailingLookaheadReader : public MemoryViewReader
+	{
+	public:
+		using MemoryViewReader::MemoryViewReader;
+
+		int64 lookahead(void*, int64, int64) const override
+		{
+			return 0;
+		}
+	};
+
+	class NoSkipReader : public MemoryViewReader
+	{
+	public:
+		using MemoryViewReader::MemoryViewReader;
+
+		int64 skip(int64) override
+		{
+			return getPos();
+		}
+	};
+
+	TextFileReader reader;
+	CHECK_FALSE(reader.isEOF());
+	CHECK_FALSE(reader.hasError());
+	REQUIRE(reader.open(U"../../Test/data/text/utf8bom_empty.txt", TextEncoding::UTF8_WITH_BOM));
+	CHECK(reader.isEOF());
+	CHECK_FALSE(reader.hasError());
+	CHECK_FALSE(reader.open(U"../../Test/data/text/utf8_a.txt", TextEncoding::UTF8_WITH_BOM));
+	CHECK_FALSE(reader.isOpen());
+	CHECK(reader.path().empty());
+	CHECK_FALSE(reader.isEOF());
+	CHECK_FALSE(reader.hasError());
+	CHECK_FALSE(reader.open(U"../../Test/data/text/utf16le_a.txt", TextEncoding::UTF16BE));
+
+	const std::string_view input = "\xEF\xBB\xBF" "A";
+	const FailingLookaheadReader failing{ input.data(), input.size() };
+	TextEncoding detected = TextEncoding::UTF16BE;
+	CHECK_FALSE(Unicode::GetTextEncoding(failing, detected));
+	CHECK(detected == TextEncoding::UTF16BE);
+	CHECK(failing.getPos() == 0);
+	CHECK_FALSE(reader.open(FailingLookaheadReader{ input.data(), input.size() }));
+	CHECK_FALSE(reader.open(FailingLookaheadReader{ input.data(), input.size() }, TextEncoding::UTF8_WITH_BOM));
+	CHECK_FALSE(reader.open(NoSkipReader{ input.data(), input.size() }));
+	CHECK_FALSE(reader.open(MemoryViewReader{ input.data(), 2 }, TextEncoding::UTF8_WITH_BOM));
+	CHECK_FALSE(reader.open(MemoryViewReader{ input.data(), input.size() }, TextEncoding::UTF16LE));
+	REQUIRE(reader.open(FailingLookaheadReader{ input.data(), input.size() }, TextEncoding::UTF8_NO_BOM));
+	CHECK(reader.readAllUTF8() == input);
+	CHECK(reader.isEOF());
+
+	const std::string_view prefixed = "preamble\xEF\xBB\xBF" "AB";
+	MemoryViewReader source{ prefixed.data(), prefixed.size() };
+	source.setPos(8);
+	REQUIRE(reader.open(std::move(source), TextEncoding::UTF8_WITH_BOM));
+	CHECK_FALSE(reader.isEOF());
+	CHECK(reader.readChar() == U'A');
+	CHECK_FALSE(reader.isEOF());
+	TextFileReader moved{ std::move(reader) };
+	CHECK_FALSE(reader.isEOF());
+	CHECK(reader.encoding() == TextEncoding::UTF8_NO_BOM);
+	CHECK(moved.encoding() == TextEncoding::UTF8_WITH_BOM);
+	CHECK_FALSE(moved.isEOF());
+	CHECK(moved.readAll() == U"B");
+	CHECK(moved.isEOF());
+	moved.close();
+	CHECK_FALSE(moved.isEOF());
+}
+
 TEST_CASE("TextFileReader.path")
 {
 	REQUIRE(TextFileReader{}.encoding() == TextEncoding::UTF8_NO_BOM);
@@ -95,6 +165,15 @@ TEST_CASE("TextFileReader.path.sourcesAndReopen")
 		CHECK(reader.path() == binary.path());
 		CHECK(reader.readAllUTF8() == expected);
 	}
+	REQUIRE(reader.open(reader.path()));
+	TextFileReader moved{ std::move(reader) };
+	CHECK_FALSE(reader.isOpen());
+	CHECK(reader.path().isEmpty());
+	CHECK_FALSE(reader.readChar());
+	reader.close();
+	CHECK(moved.readAllUTF8() == "path\n日本語");
+	REQUIRE(reader.open(path));
+	CHECK(reader.readAllUTF8() == "path\n日本語");
 	CHECK_FALSE(reader.open(Test::OutputPath(U"text-reader/path/absent.txt")));
 	CHECK_FALSE(reader.isOpen());
 	CHECK(reader.path().isEmpty());
@@ -918,6 +997,12 @@ TEST_CASE("TextFileReader.UTF8.invalidCodePoints")
 		}
 		CHECK(output == example.expected);
 		CHECK_FALSE(reader.readChar(ch));
+		CHECK(reader.isEOF());
+		CHECK_FALSE(reader.hasError());
+		REQUIRE(reader.open(MemoryViewReader{ example.input.data(), example.input.size() }));
+		CHECK(reader.readAll() == example.expected);
+		CHECK(reader.isEOF());
+		CHECK_FALSE(reader.hasError());
 	}
 }
 
@@ -977,6 +1062,166 @@ namespace
 }
 
 
+TEST_CASE("TextFileReader.UTF16.splitCodeUnits")
+{
+	constexpr std::string_view text{ "\xFF\xFE" "A\0" "B\0", 6 };
+	TextFileReader reader{ LimitedTextReader{ text, 1 } };
+	CHECK(reader.encoding() == TextEncoding::UTF16LE);
+	CHECK(reader.readChar() == U'A');
+	CHECK(reader.readAll() == U"B");
+}
+
+namespace
+{
+	std::string MakeUTF16Input(const TextEncoding encoding, const std::u16string_view units)
+	{
+		const bool le = (encoding == TextEncoding::UTF16LE);
+		std::string input = le ? "\xFF\xFE" : "\xFE\xFF";
+		for (const char16 unit : units)
+		{
+			const char lo = static_cast<char>(unit & 0xFF);
+			const char hi = static_cast<char>(unit >> 8);
+			input.push_back(le ? lo : hi);
+			input.push_back(le ? hi : lo);
+		}
+
+		return input;
+	}
+}
+
+TEST_CASE("TextFileReader.encoding.forwardOnly")
+{
+	class ForwardReader : public LimitedTextReader
+	{
+	public:
+		using LimitedTextReader::LimitedTextReader;
+
+		bool supportsLookahead() const noexcept override
+		{
+			return false;
+		}
+
+		int64 skip(int64) override
+		{
+			return getPos();
+		}
+	};
+
+	TextFileReader reader;
+	for (const std::string_view text : { "a", "ab", "abc", "ab日本語", "AB\r\nC" })
+	{
+		REQUIRE(reader.open(ForwardReader{ text, 1 }));
+		CHECK(reader.encoding() == TextEncoding::UTF8_NO_BOM);
+		CHECK_FALSE(reader.isEOF());
+		std::string normalized{ text };
+		std::erase(normalized, '\r');
+		CHECK(reader.readAllUTF8() == normalized);
+		CHECK(reader.isEOF());
+		REQUIRE(reader.open(ForwardReader{ text, 1 }));
+		CHECK(reader.readAll() == Unicode::FromUTF8(normalized));
+	}
+
+	const std::string_view utf8 = "\xEF\xBB\xBF" "日本語";
+	REQUIRE(reader.open(ForwardReader{ utf8, 1 }, TextEncoding::UTF8_WITH_BOM));
+	CHECK(reader.readAll() == U"日本語");
+	REQUIRE(reader.open(ForwardReader{ utf8.substr(0, 3), 1 }));
+	CHECK(reader.isEOF());
+	for (const auto encoding : { TextEncoding::UTF16LE, TextEncoding::UTF16BE })
+	{
+		const std::string input = MakeUTF16Input(encoding, u"A\U0001F600\r\nB");
+		REQUIRE(reader.open(ForwardReader{ input, 1 }));
+		CHECK(reader.encoding() == encoding);
+		CHECK(reader.readLine() == U"A\U0001F600");
+		CHECK(reader.readChar() == U'B');
+		CHECK(reader.isEOF());
+		REQUIRE(reader.open(ForwardReader{ input, 1 }, encoding));
+		CHECK(reader.readAll() == U"A\U0001F600\nB");
+	}
+
+	CHECK_FALSE(reader.open(ForwardReader{ utf8, 1 }, TextEncoding::UTF16LE));
+	CHECK_FALSE(reader.isOpen());
+	CHECK_FALSE(reader.open(ForwardReader{ utf8, 0 }));
+	CHECK_FALSE(reader.isOpen());
+	CHECK_THROWS_AS(reader.open(ForwardReader{ utf8, 1, true }), TextReaderFailure);
+	CHECK_FALSE(reader.isOpen());
+	CHECK_FALSE(reader.hasError());
+	CHECK_FALSE(reader.isEOF());
+	CHECK_FALSE(reader.readChar());
+	REQUIRE(reader.open(ForwardReader{ utf8, 1 }, TextEncoding::UTF8_NO_BOM));
+	CHECK(reader.readAllUTF8() == utf8);
+}
+
+TEST_CASE("TextFileReader.UTF16.mixedAndMalformed")
+{
+	for (const auto encoding : { TextEncoding::UTF16LE, TextEncoding::UTF16BE })
+	{
+		const char16 units[] = { u'A', 0, 0xD83D, 0xDE00, 0xD800, u'\n', 0xDC00, u'B', u'\r', u'\n' };
+		const std::string input = MakeUTF16Input(encoding, { units, std::size(units) });
+		const String first{ U"A\0\U0001F600\uFFFD", 4 };
+		const String second = U"\uFFFDB";
+		const String text = (first + U"\n" + second + U"\n");
+		const Array<String> lines = { first, second, U"" };
+		const Array<std::string> lines8 = { first.toUTF8(), second.toUTF8(), "" };
+		for (const int64 limit : { 1, 2, 3, 7, 4096 })
+		{
+			CAPTURE(limit);
+			const auto makeReader = [&] { return TextFileReader{ LimitedTextReader{ input, limit }, encoding }; };
+			auto reader = makeReader();
+			REQUIRE(reader.isOpen());
+			CHECK(reader.readChar() == U'A');
+			CHECK(reader.readChar() == U'\0');
+			CHECK(reader.readChar() == U'\U0001F600');
+			CHECK(reader.readChar() == U'\uFFFD');
+			CHECK(reader.readLine() == U"");
+			std::string line;
+			REQUIRE(reader.readLine(line));
+			CHECK(line == second.toUTF8());
+			CHECK(reader.isEOF());
+			CHECK_FALSE(reader.hasError());
+			CHECK_FALSE(reader.readLine());
+			CHECK(makeReader().readLine() == first);
+			CHECK(makeReader().readAll() == text);
+			CHECK(makeReader().readAllUTF8() == text.toUTF8());
+			CHECK(makeReader().readLines() == lines);
+			Array<std::string> rawLines;
+			REQUIRE(makeReader().readLines(rawLines));
+			CHECK((rawLines == lines8));
+		}
+
+		const char16 pending[] = { 0xD800, u'Z' };
+		const std::string rejected = MakeUTF16Input(encoding, { pending, std::size(pending) });
+		TextFileReader reader{ LimitedTextReader{ rejected, 1 } };
+		REQUIRE(reader.readChar() == U'\uFFFD');
+		CHECK_FALSE(reader.isEOF());
+		CHECK(reader.readAllUTF8() == "Z");
+		CHECK(reader.isEOF());
+
+		const char16 truncated[] = { u'A', 0xD800 };
+		std::string tail = MakeUTF16Input(encoding, { truncated, std::size(truncated) });
+		REQUIRE(reader.open(LimitedTextReader{ tail, 1 }));
+		CHECK(reader.readAll() == U"A\uFFFD");
+		CHECK(reader.isEOF());
+		tail.pop_back();
+		REQUIRE(reader.open(LimitedTextReader{ tail, 1 }));
+		CHECK(reader.readAllUTF8() == "A\uFFFD");
+		CHECK(reader.isEOF());
+		CHECK_FALSE(reader.hasError());
+	}
+}
+
+TEST_CASE("TextFileReader.UTF16.bufferBoundary")
+{
+	for (const auto encoding : { TextEncoding::UTF16LE, TextEncoding::UTF16BE })
+	{
+		const std::string input = MakeUTF16Input(encoding, (std::u16string(2047, u'a') + u"\U0001F600\r\nlast"));
+		TextFileReader reader{ MemoryViewReader{ input.data(), input.size() } };
+		CHECK(reader.readLine() == (String(2047, U'a') + U"\U0001F600"));
+		CHECK_FALSE(reader.isEOF());
+		CHECK(reader.readAllUTF8() == "last");
+		CHECK(reader.isEOF());
+	}
+}
+
 TEST_CASE("TextFileReader.UTF8.emptyAndMixedLines")
 {
 	struct Example
@@ -992,7 +1237,7 @@ TEST_CASE("TextFileReader.UTF8.emptyAndMixedLines")
 		{ "\n\r\n\n", { "", "", "" }, { "", "", "", "" } },
 		{ "\r\nA\rB\r\n\n日本語\n", { "", "AB", "", "日本語" }, { "", "AB", "", "日本語", "" } },
 		{ "\n\rX\r", { "", "X" }, { "", "X" } },
-		{ std::string("\r\n\0X\n", 5), { "", "", "X" }, { "", std::string("\0X", 2), "" } },
+		{ std::string("\r\n\0X\n", 5), { "", std::string("\0X", 2) }, { "", std::string("\0X", 2), "" } },
 	};
 	for (const auto& example : examples)
 	{
@@ -1067,7 +1312,7 @@ TEST_CASE("TextFileReader.UTF8.bulk.normalAndReuse")
 		{ "A\r\nB\rC\n", "A\nBC\n", U"A\nBC\n" },
 		{ "日本語\U0001F600\r\nlast", "日本語\U0001F600\nlast", U"日本語\U0001F600\nlast" },
 		{ { "A\0B\r\nC", 6 }, { "A\0B\nC", 5 }, { U"A\0B\nC", 5 } },
-		{ "A\xFF" "B", "A\xFF" "B", U"" },
+		{ "A\xFF" "B", "A\xFF" "B", U"A\uFFFDB" },
 	};
 
 	std::string output8;
@@ -1140,11 +1385,9 @@ TEST_CASE("TextFileReader.UTF8.bulk.shortReadAndException")
 	TextFileReader reader{ LimitedTextReader{ input, 3 }, TextEncoding::UTF8_NO_BOM };
 	std::string output(128, 'X');
 	REQUIRE(reader.readAll(output));
-	CHECK(output == "ab");
-	REQUIRE(reader.readAll(output));
-	CHECK(output == "cde");
-	REQUIRE(reader.readAll(output));
-	CHECK(output == "f");
+	CHECK(output == "abcdef");
+	CHECK(reader.isEOF());
+	CHECK_FALSE(reader.hasError());
 	CHECK_FALSE(reader.readAll(output));
 	CHECK(output.empty());
 
@@ -1152,11 +1395,15 @@ TEST_CASE("TextFileReader.UTF8.bulk.shortReadAndException")
 	output = "old content";
 	CHECK_FALSE(stopped.readAll(output));
 	CHECK(output.empty());
+	CHECK(stopped.hasError());
+	CHECK_FALSE(stopped.isEOF());
 
 	// The reader may write some bytes before throwing. The exception must reach
 	// the caller, and the output must remain a valid, reusable string.
 	TextFileReader throwing{ LimitedTextReader{ input, 1, true }, TextEncoding::UTF8_NO_BOM };
 	CHECK_THROWS_AS(throwing.readAll(output), TextReaderFailure);
+	CHECK(throwing.hasError());
+	CHECK_FALSE(throwing.isEOF());
 	output = "reusable";
 	CHECK(output == "reusable");
 	REQUIRE(throwing.open(MemoryViewReader{ input.data(), input.size() }));
@@ -1178,9 +1425,9 @@ TEST_CASE("TextFileReader.UTF8.bulk.CRBeforeDecoding")
 		{ "\xC2\r\xA2", "\xC2\xA2", U"\u00A2" },
 		{ "\xE2\r\x82\r\xAC", "\xE2\x82\xAC", U"\u20AC" },
 		{ "\xF0\r\x9F\r\x98\r\x80", "\xF0\x9F\x98\x80", U"\U0001F600" },
-		{ "\r\x80" "A", "\x80" "A", U"" },
-		{ "\xC2\r" "A", "\xC2" "A", U"" },
-		{ "\xE2\r\r", "\xE2", U"" },
+		{ "\r\x80" "A", "\x80" "A", U"\uFFFDA" },
+		{ "\xC2\r" "A", "\xC2" "A", U"\uFFFDA" },
+		{ "\xE2\r\r", "\xE2", U"\uFFFD" },
 		{ { "A\0\rB", 4 }, { "A\0B", 3 }, { U"A\0B", 3 } },
 		{ "\r\r\r", "", U"" },
 	};
@@ -1194,8 +1441,8 @@ TEST_CASE("TextFileReader.UTF8.bulk.CRBeforeDecoding")
 			const std::string input = (std::string(prefixLength, 'x') + std::string(example.input));
 			const auto makeReader = [&] { return TextFileReader{ MemoryViewReader{ input.data(), input.size() }, TextEncoding::UTF8_NO_BOM }; };
 			CHECK(makeReader().readAllUTF8() == (std::string(prefixLength, 'x') + std::string(example.expected8)));
-			const bool invalid = ((i >= 3) && (i <= 5));
-			const String expected = invalid ? String{} : (String(prefixLength, U'x') + example.expected32);
+			const String expected = (String(prefixLength, U'x') + example.expected32);
+			CHECK(makeReader().readLine() == expected);
 			String output = U"old content";
 			REQUIRE(makeReader().readAll(output));
 			CHECK(output == expected);
@@ -1228,7 +1475,13 @@ TEST_CASE("TextFileReader.UTF8.bulk.CRCompaction")
 			}
 			const auto makeReader = [&] { return TextFileReader{ MemoryViewReader{ input.data(), input.size() }, TextEncoding::UTF8_NO_BOM }; };
 			CHECK(makeReader().readAllUTF8() == expected8);
-			CHECK(makeReader().readAll() == Unicode::FromUTF8(expected8));
+			auto sequential = makeReader();
+			String decoded;
+			while (const auto ch = sequential.readChar())
+			{
+				decoded.push_back(*ch);
+			}
+			CHECK(makeReader().readAll() == decoded);
 		}
 	}
 }
@@ -1255,11 +1508,10 @@ TEST_CASE("TextFileReader.UTF8.bulk.reopenAndFailure")
 
 	const std::string_view shortInput = "ab\rcdef";
 	REQUIRE(reader.open(LimitedTextReader{ shortInput, 3 }, TextEncoding::UTF8_NO_BOM));
-	for (const StringView expected : { U"ab", U"cde", U"f" })
-	{
-		REQUIRE(reader.readAll(output));
-		CHECK(output == expected);
-	}
+	REQUIRE(reader.readAll(output));
+	CHECK(output == U"abcdef");
+	CHECK(reader.isEOF());
+	CHECK_FALSE(reader.hasError());
 	CHECK_FALSE(reader.readAll(output));
 	CHECK(output.empty());
 	REQUIRE(reader.open(LimitedTextReader{ shortInput, 0 }, TextEncoding::UTF8_NO_BOM));
@@ -1288,7 +1540,7 @@ TEST_CASE("TextFileReader.UTF8.lines.viewsAndBoundaries")
 
 	for (const auto& example : std::initializer_list<std::pair<std::string_view, Array<String>>>{
 		{ "", {} }, { "\r", {} }, { "\n", { U"", U"" } }, { "\n\n", { U"", U"", U"" } },
-		{ "tail", { U"tail" } }, { "ok\nA\xFF" "B\nlast", { U"ok", U"", U"last" } } })
+		{ "tail", { U"tail" } }, { "ok\nA\xFF" "B\nlast", { U"ok", U"A\uFFFDB", U"last" } } })
 	{
 		TextFileReader text{ MemoryViewReader{ example.first.data(), example.first.size() } };
 		CHECK(text.readLines() == example.second);
@@ -1367,7 +1619,7 @@ TEST_CASE("TextFileReader.UTF8.sequential.mixedMethods")
 		CHECK(ch == U'日');
 		REQUIRE(reader.readLine(line32));
 		CHECK(line32 == U"本\U0001F600");
-		CHECK_FALSE(reader.readChar(ch)); // NUL ends this call, not the reader's lifetime.
+		REQUIRE(reader.readChar(ch));
 		CHECK(ch == U'\0');
 		const Array<String> expected = { String{ U"A\0B", 3 }, U"tail", U"" };
 		CHECK(reader.readLines() == expected);
@@ -1400,11 +1652,10 @@ TEST_CASE("TextFileReader.UTF8.sequential.mixedMethods")
 	const std::string_view delimiters{ "\r\0\r\n\r", 5 };
 	TextFileReader reader{ MemoryViewReader{ delimiters.data(), delimiters.size() } };
 	std::string line;
-	for (int i = 0; i < 3; ++i)
-	{
-		REQUIRE(reader.readLine(line));
-		CHECK(line.empty());
-	}
+	REQUIRE(reader.readLine(line));
+	CHECK(line == std::string(1, '\0'));
+	REQUIRE(reader.readLine(line));
+	CHECK(line.empty());
 	CHECK_FALSE(reader.readLine(line));
 }
 
@@ -1517,6 +1768,31 @@ namespace
 	};
 }
 
+TEST_CASE("TextFileReader.incompleteRead")
+{
+	for (const std::string_view input : { std::string_view{ "abcdef" }, std::string_view{ "\xFF\xFE" "A\0B\0", 6 } })
+	{
+		const auto makeReader = [&] { return TextFileReader{ InterruptedTextReader{ input, false } }; };
+		auto reader = makeReader();
+		std::string raw = "old";
+		CHECK_FALSE(reader.readAll(raw));
+		CHECK(raw.empty());
+		CHECK(reader.isOpen());
+		CHECK(reader.hasError());
+		CHECK_FALSE(reader.isEOF());
+		CHECK_FALSE(reader.readChar());
+		reader.close();
+		CHECK_FALSE(reader.hasError());
+		String text = U"old";
+		CHECK_FALSE(makeReader().readAll(text));
+		CHECK(text.empty());
+		Array<String> lines = { U"old" };
+		CHECK_FALSE(makeReader().readLines(lines));
+		CHECK(lines.empty());
+		CHECK_FALSE(makeReader().readLine());
+	}
+}
+
 TEST_CASE("TextFileReader.UTF8.sequential.interruptionAndReopen")
 {
 	const std::string_view input = "abcDEF\nTAIL";
@@ -1531,12 +1807,17 @@ TEST_CASE("TextFileReader.UTF8.sequential.interruptionAndReopen")
 		}
 		else
 		{
-			REQUIRE(reader.readLine(line));
-			CHECK(line == "bc");
+			CHECK_FALSE(reader.readLine(line));
+			CHECK(line.empty());
 		}
-		REQUIRE(reader.readLine(line));
-		CHECK(line == "DEF");
-		CHECK(reader.readAllUTF8() == "TAIL");
+		CHECK(reader.hasError());
+		CHECK_FALSE(reader.isEOF());
+		CHECK_FALSE(reader.readLine(line));
+		CHECK(line.empty());
+		CHECK(reader.readAllUTF8().empty());
+		REQUIRE(reader.open(MemoryViewReader{ input.data(), input.size() }));
+		CHECK_FALSE(reader.hasError());
+		CHECK(reader.readAllUTF8() == input);
 	}
 
 	TextFileReader reader{ MemoryViewReader{ input.data(), input.size() } };

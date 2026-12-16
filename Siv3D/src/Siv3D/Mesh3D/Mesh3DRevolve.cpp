@@ -135,25 +135,28 @@ namespace s3d::Mesh3DDetail
 			return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3D::Revolve(): An angle is non-finite");
 		}
 
-		const bool fullRevolution = (sweepAngle == Math::TwoPi);
-		const bool generateEndCaps = ((closeSweepEnds == CloseEnds::Yes) && (not fullRevolution));
 		if ((sweepAngle <= 0.0)
 			|| (Math::TwoPi < sweepAngle)
-			|| (segments < (fullRevolution ? 3u : 1u))
+			|| (segments == 0)
 			|| (smoothingAngle < 0.0)
 			|| (Math::Pi < smoothingAngle))
 		{
 			return OperationFailed(Mesh3DErrorCode::InvalidArgument, U"Mesh3D::Revolve(): The sweep angle, segment count, or smoothing angle is outside its supported range");
 		}
 
-		if ((not IsFloatRepresentable(options.uvScale))
-			|| (not IsFloatRepresentable(options.uvOffset))
-			|| (not IsFloatRepresentable(options.uvOffset.x + options.uvScale.x))
-			|| (not IsFloatRepresentable(options.uvOffset.y + options.uvScale.y)))
+		const double angleStep = (sweepAngle / segments);
+		if (Math::Pi <= angleStep)
+		{
+			return OperationFailed(Mesh3DErrorCode::InvalidArgument, U"Mesh3D::Revolve(): Each segment must span less than 180 degrees");
+		}
+
+		if (not IsUnitUVTransformRepresentable(options.uvScale, options.uvOffset))
 		{
 			return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3D::Revolve(): The UV transform is non-finite or outside the supported range");
 		}
 
+		const bool fullRevolution = (sweepAngle == Math::TwoPi);
+		const bool generateEndCaps = ((closeSweepEnds == CloseEnds::Yes) && (not fullRevolution));
 		const bool closedProfile = (profile.front() == profile.back());
 		if (closedProfile && (profile.size() < 4))
 		{
@@ -337,7 +340,6 @@ namespace s3d::Mesh3DDetail
 		Array<RevolveCircleSample> circle(ringStride);
 		Array<RevolveCircleSample> middleCircle(segments);
 		const double normalizedStartAngle = std::remainder(startAngle, Math::TwoPi);
-		const double angleStep = (sweepAngle / segments);
 		for (uint32 i = 0; i < segments; ++i)
 		{
 			const double angle = (normalizedStartAngle + (angleStep * i));
@@ -436,7 +438,7 @@ namespace s3d::Mesh3DDetail
 				for (uint32 i = 0; i <= segments; ++i)
 				{
 					mesh.vertices[ringBase + i] = MakeVertex(
-						segment.end, endNormal, circle[i], (i * inverseSegments), v1,
+						segment.end, endNormal, circle[i], NormalizedSegmentPosition(i, segments, inverseSegments), v1,
 						uvScale, uvOffset, tangentTransform);
 				}
 
@@ -456,7 +458,7 @@ namespace s3d::Mesh3DDetail
 				for (uint32 i = 0; i <= segments; ++i)
 				{
 					mesh.vertices[ringBase + i] = MakeVertex(
-						segment.start, startNormal, circle[i], (i * inverseSegments), v0,
+						segment.start, startNormal, circle[i], NormalizedSegmentPosition(i, segments, inverseSegments), v0,
 						uvScale, uvOffset, tangentTransform);
 				}
 
@@ -482,7 +484,7 @@ namespace s3d::Mesh3DDetail
 				const size_t endRingBase = (startRingBase + ringStride);
 				for (uint32 i = 0; i <= segments; ++i)
 				{
-					const float u = (i * inverseSegments);
+					const float u = NormalizedSegmentPosition(i, segments, inverseSegments);
 					mesh.vertices[startRingBase + i] = MakeVertex(
 						segment.start, startNormal, circle[i], u, v0, uvScale, uvOffset, tangentTransform);
 					mesh.vertices[endRingBase + i] = MakeVertex(

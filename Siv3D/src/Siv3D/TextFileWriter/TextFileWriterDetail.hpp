@@ -1,4 +1,4 @@
-﻿//-----------------------------------------------
+//-----------------------------------------------
 //
 //	This file is part of the Siv3D Engine.
 //
@@ -19,24 +19,25 @@ namespace s3d
 	{
 	public:
 
-		TextFileWriterDetail() = default;
-
-		~TextFileWriterDetail();
-
 		bool open(FilePathView path, FileWriteMode writeMode, TextEncoding encoding);
 
-		void close();
+		bool close();
+
+		bool flush();
+
+		[[nodiscard]]
+		bool hasError() const noexcept;
 
 		[[nodiscard]]
 		bool isOpen() const noexcept;
 
-		void clear();
+		bool clear();
 
-		void write(StringView s);
+		bool write(StringView s);
 
-		void writeNewLine();
+		bool writeNewLine();
 
-		void writeUTF8(std::string_view s);
+		bool writeUTF8(std::string_view s);
 
 		[[nodiscard]]
 		TextEncoding encoding() const noexcept;
@@ -48,6 +49,12 @@ namespace s3d
 
 		BinaryFileWriter m_binaryWriter;
 
-		TextEncoding m_encoding = TextEncoding::Default;
+		std::string m_utf8;
+
+		std::u16string m_utf16;
+
+		TextEncoding m_encoding = TextEncoding::UTF8_NO_BOM;
+
+		bool writeBOM();
 	};
 }

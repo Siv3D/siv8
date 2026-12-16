@@ -21,6 +21,8 @@ namespace s3d
 		/// @remark 中心からの距離から radiusOffset を引いた値を、pitch を周期として繰り返します。
 		/// 距離の値が pitch の整数倍となる位置を中心に、thickness の幅で塗ります。
 		/// 中心まで帯が届いた場合は、中心も塗りつぶします。
+		/// @remark 間隔を空けて細い輪を数本だけ描く場合は、輪ごとに `Circle::drawFrame()` を使うと、
+		/// 輪の間の透明な部分を描画せずに済みます。
 		/// @see PatternParameters 模様の基準座標と描画変換の扱い
 		struct Ripple
 		{

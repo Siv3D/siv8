@@ -11,7 +11,7 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include "../D3D11.hpp"
 # include "D3D11DisplayFrequency.hpp"

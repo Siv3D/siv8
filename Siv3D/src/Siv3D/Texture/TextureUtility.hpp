@@ -13,8 +13,8 @@
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Byte.hpp>
-# include <Siv3D/PointVector.hpp>
-# include <Siv3D/ColorHSV.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
+# include <Siv3D/Colors.hpp>
 # include <Siv3D/TextureFormat.hpp>
 # include <Siv3D/Texture.hpp>
 # include <Siv3D/HalfFloat.hpp>

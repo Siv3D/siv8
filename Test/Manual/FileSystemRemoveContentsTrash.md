@@ -31,7 +31,7 @@ The fixture is intentionally retained for inspection. No test files are placed i
 
 ## Complete code
 
-```cpp
+```cpp macos
 # include <Siv3D.hpp>
 # include <filesystem>
 # include <sys/stat.h>

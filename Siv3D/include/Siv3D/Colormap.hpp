@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "ColorHSV.hpp"
+# include "Colors.hpp"
 # include "ColormapType.hpp"
 
 namespace s3d

@@ -22,6 +22,27 @@ namespace s3d
 	constexpr MemoryWriter::MemoryWriter(const Arg::reserve_<size_t> reserveSizeBytes)
 		: m_blob{ reserveSizeBytes } {}
 
+	constexpr MemoryWriter::MemoryWriter(MemoryWriter&& other) noexcept
+		: m_blob{ std::move(other.m_blob) }
+		, m_writePos{ std::exchange(other.m_writePos, 0) } {}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	operator =
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr MemoryWriter& MemoryWriter::operator =(MemoryWriter&& other) noexcept
+	{
+		if (this != std::addressof(other))
+		{
+			m_blob = std::move(other.m_blob);
+			m_writePos = std::exchange(other.m_writePos, 0);
+		}
+
+		return *this;
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	isOpen
@@ -105,12 +126,12 @@ namespace s3d
 
 	inline int64 MemoryWriter::write(const void* src, const int64 sizeBytes)
 	{
-		assert(src || (sizeBytes == 0));
-
 		if (sizeBytes <= 0)
 		{
 			return 0;
 		}
+
+		assert(src);
 
 		if (m_writePos == m_blob.ssize()) // append
 		{
@@ -122,10 +143,23 @@ namespace s3d
 
 			if (m_blob.size() < newSize)
 			{
-				m_blob.resize(newSize);
+				// A resize can invalidate src when copying from our own Blob.
+				const auto* first = static_cast<const Byte*>(src);
+				const auto less = std::less<const Byte*>{};
+
+				if (not m_blob.empty() && (not less(first, m_blob.data())) && less(first, (m_blob.data() + m_blob.size())))
+				{
+					const auto offset = (first - m_blob.data());
+					m_blob.resize(newSize);
+					src = (m_blob.data() + offset);
+				}
+				else
+				{
+					m_blob.resize(newSize);
+				}
 			}
 
-			std::memcpy((m_blob.data() + m_writePos), src, sizeBytes);
+			std::memmove((m_blob.data() + m_writePos), src, static_cast<size_t>(sizeBytes));
 		}
 
 		m_writePos += sizeBytes;
@@ -133,7 +167,7 @@ namespace s3d
 		return sizeBytes;
 	}
 
-	bool MemoryWriter::write(const Concept::TriviallyCopyable auto& src)
+	bool MemoryWriter::write(const detail::BinaryWriteSource auto& src)
 	{
 		return (write(std::addressof(src), sizeof(src)) == sizeof(src));
 	}

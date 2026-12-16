@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/WaveSample.hpp>
+# include <Siv3D/StereoSamples.hpp>
 # include <Siv3D/IWriter.hpp>
 # include <Siv3D/AACQuality.hpp>
 # include "AACEncoder_CA.hpp"

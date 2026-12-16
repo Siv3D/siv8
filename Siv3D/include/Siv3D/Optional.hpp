@@ -31,7 +31,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 無効値の型 | Type of invalid value
+	/// @brief 無効値の型
 	using None_t = std::nullopt_t;
 
 	////////////////////////////////////////////////////////////////
@@ -40,7 +40,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief std::nullopt の別名で、無効値を表します。 | A synonym of std::nullopt that indicates invalid value.
+	/// @brief std::nullopt の別名で、無効値を表します。
 	inline constexpr None_t none{ std::nullopt };
 
 	////////////////////////////////////////////////////////////////
@@ -49,7 +49,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief none の別名で、未指定を表します。 | A synonym of none that indicates unspecified.
+	/// @brief none の別名で、未指定を表します。
 	inline constexpr None_t unspecified{ std::nullopt };
 
 	////////////////////////////////////////////////////////////////
@@ -58,7 +58,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 無効値を持つ Optional から値を取得しようとした際にスローされる例外 | Exception thrown when trying to get a value from an Optional with an invalid value
+	/// @brief 無効値を持つ Optional から値を取得しようとした際にスローされる例外
 	using BadOptionalAccess = std::bad_optional_access;
 
 	////////////////////////////////////////////////////////////////

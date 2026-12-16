@@ -95,6 +95,16 @@ namespace s3d
 			throw InternalEngineError{ "Failed to compile a engine shader" };
 		}
 
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_fitted_round_dot.vs", ShaderStage::Vertex, U"VS_FittedRoundDot"))
+		{
+			throw InternalEngineError{ "Failed to compile VS_FittedRoundDot" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_fitted_round_dot.ps", ShaderStage::Pixel, U"PS_FittedRoundDot"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_FittedRoundDot" };
+		}
+
 		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_pattern_polka_dot.ps", ShaderStage::Pixel, U"PS_PatternPolkaDot"))
 		{
 			throw InternalEngineError{ "Failed to compile a engine shader" };
@@ -150,6 +160,26 @@ namespace s3d
 			throw InternalEngineError{ "Failed to compile a engine shader" };
 		}
 
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_round_outline.ps", ShaderStage::Pixel, U"PS_MSDFFont_RoundOutline"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_MSDFFont_RoundOutline" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_round_outline_shadow.ps", ShaderStage::Pixel, U"PS_MSDFFont_RoundOutlineShadow"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_MSDFFont_RoundOutlineShadow" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_soft_shadow.ps", ShaderStage::Pixel, U"PS_MSDFFont_SoftShadow"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_MSDFFont_SoftShadow" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_outer_glow.ps", ShaderStage::Pixel, U"PS_MSDFFont_OuterGlow"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_MSDFFont_OuterGlow" };
+		}
+
 		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/msdffont_print.ps", ShaderStage::Pixel, U"PS_MSDFFont_Print"))
 		{
 			throw InternalEngineError{ "Failed to compile a engine shader" };
@@ -178,6 +208,16 @@ namespace s3d
 		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_pattern_truchet.ps", ShaderStage::Pixel, U"PS_PatternTruchet"))
 		{
 			throw InternalEngineError{ "Failed to compile a engine shader" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_pattern_dashed_grid.ps", ShaderStage::Pixel, U"PS_PatternDashedGrid"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_PatternDashedGrid" };
+		}
+
+		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/2d.hlsl", U"engine/shader/d3d11/2d_pattern_burst.ps", ShaderStage::Pixel, U"PS_PatternBurst"))
+		{
+			throw InternalEngineError{ "Failed to compile PS_PatternBurst" };
 		}
 
 		if (not Platform::Windows::CompileHLSLFromFile(U"engine/shader/d3d11/texture_processing.hlsl", U"engine/shader/d3d11/texture_processing.vs", ShaderStage::Vertex, U"VS_TextureProcessing"))
@@ -241,6 +281,7 @@ namespace s3d
 			m_vertexShaders << HLSL{ U"engine/shader/d3d11/fullscreen_triangle.vs" };
 			m_vertexShaders << HLSL{ U"engine/shader/d3d11/2d.vs" };
 			m_vertexShaders << HLSL{ U"engine/shader/d3d11/2d_pattern.vs" };
+			m_vertexShaders << HLSL{ U"engine/shader/d3d11/2d_fitted_round_dot.vs" };
 			m_vertexShaders << HLSL{ U"engine/shader/d3d11/texture_processing.vs" };
 
 			if (not m_vertexShaders.all([](const auto& vs) { return static_cast<bool>(vs); })) // もしロードに失敗したシェーダがあれば
@@ -269,12 +310,19 @@ namespace s3d
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_shadow.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_outline_shadow.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_glow.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_round_outline.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_round_outline_shadow.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_soft_shadow.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_outer_glow.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/msdffont_print.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_halftone.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_wave.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_ripple.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_weave.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_truchet.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_dashed_grid.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_pattern_burst.ps" };
+			m_pixelShaders << HLSL{ U"engine/shader/d3d11/2d_fitted_round_dot.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/texture_processing_resample.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/texture_processing_resample_region.ps" };
 			m_pixelShaders << HLSL{ U"engine/shader/d3d11/texture_processing_downsample.ps" };

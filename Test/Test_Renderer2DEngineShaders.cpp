@@ -8,6 +8,7 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Renderer2DEngineShaders.hpp"
+# include <iterator>
 # include <utility>
 
 TEST_CASE("Renderer2D.engine_shader_initialization")
@@ -20,6 +21,7 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 	{
 		{ &Renderer2DEngineShaders::vsShape, EngineVS::Shape2D },
 		{ &Renderer2DEngineShaders::vsPattern, EngineVS::Pattern2D },
+		{ &Renderer2DEngineShaders::vsFittedRoundDot, EngineVS::FittedRoundDot },
 	};
 	for (const auto& [member, type] : vertexShaders)
 	{
@@ -37,6 +39,7 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::psLineLongDash, EnginePS::LineLongDash },
 		{ &Renderer2DEngineShaders::psLineDashDot, EnginePS::LineDashDot },
 		{ &Renderer2DEngineShaders::psLineRoundDot, EnginePS::LineRoundDot },
+		{ &Renderer2DEngineShaders::psFittedRoundDot, EnginePS::FittedRoundDot },
 		{ &Renderer2DEngineShaders::psPatternPolkaDot, EnginePS::PatternPolkaDot },
 		{ &Renderer2DEngineShaders::psPatternStripe, EnginePS::PatternStripe },
 		{ &Renderer2DEngineShaders::psPatternGrid, EnginePS::PatternGrid },
@@ -48,12 +51,15 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::psPatternRipple, EnginePS::PatternRipple },
 		{ &Renderer2DEngineShaders::psPatternWeave, EnginePS::PatternWeave },
 		{ &Renderer2DEngineShaders::psPatternTruchet, EnginePS::PatternTruchet },
+		{ &Renderer2DEngineShaders::psPatternDashedGrid, EnginePS::PatternDashedGrid },
+		{ &Renderer2DEngineShaders::psPatternBurst, EnginePS::PatternBurst },
 	};
 	for (const auto& [member, type] : pixelShaders)
 	{
 		CAPTURE(static_cast<int32>(type));
 		REQUIRE(engine.getPS(type));
 		CHECK((shaders.*member) == engine.getPS(type).id());
+		CHECK(shaders.isStandardPS(engine.getPS(type).id()));
 	}
 }
 
@@ -74,6 +80,8 @@ TEST_CASE("Renderer2D.pattern_shader_selection")
 		{ PatternType::Ripple, &Renderer2DEngineShaders::psPatternRipple },
 		{ PatternType::Weave, &Renderer2DEngineShaders::psPatternWeave },
 		{ PatternType::Truchet, &Renderer2DEngineShaders::psPatternTruchet },
+		{ PatternType::DashedGrid, &Renderer2DEngineShaders::psPatternDashedGrid },
+		{ PatternType::Burst, &Renderer2DEngineShaders::psPatternBurst },
 	};
 	uint32 id = 1;
 	for (const auto& [pattern, member] : patterns)
@@ -85,6 +93,6 @@ TEST_CASE("Renderer2D.pattern_shader_selection")
 		CAPTURE(static_cast<int32>(pattern));
 		CHECK(shaders.getPatternShader(pattern) == (shaders.*member));
 	}
-	CHECK(shaders.getPatternShader(static_cast<PatternType>(11)) == shaders.psShape);
+	CHECK(shaders.getPatternShader(static_cast<PatternType>(std::size(patterns))) == shaders.psShape);
 	CHECK(shaders.getPatternShader(static_cast<PatternType>(255)) == shaders.psShape);
 }

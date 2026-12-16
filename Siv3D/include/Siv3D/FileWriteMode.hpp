@@ -20,13 +20,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ファイルの書き込みモード | File write mode
+	/// @brief ファイルの書き込みモード
 	enum class FileWriteMode : uint8
 	{
-		/// @brief ファイルを新規作成するか、既存の内容を消去します。 | Create a new file or truncate an existing file
+		/// @brief ファイルを新規作成するか、既存の内容を消去します。
 		Trunc,
 
-		/// @brief 既存の内容の末尾に追記します。 | Append to the end of an existing file
+		/// @brief 既存の内容の末尾に追記します。
 		Append,
 	};
 }

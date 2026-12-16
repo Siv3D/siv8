@@ -12,7 +12,7 @@
 # include <Siv3D/Exif.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Unicode.hpp>
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <ThirdParty/easyexif/exif.h>
 
 namespace s3d
@@ -106,7 +106,7 @@ namespace s3d
 
 	Optional<Exif> Exif::Read(const FilePathView path)
 	{
-		MemoryMappedFileView file{ path };
+		ReadOnlyMemoryMappedFile file{ path };
 
 		if (not file)
 		{
@@ -127,9 +127,24 @@ namespace s3d
 
 	Optional<Exif> Exif::Read(const IReader& reader)
 	{
-		Array<uint8> data(static_cast<size_t>(reader.size()));
+		if (not reader.isOpen())
+		{
+			return none;
+		}
 
-		reader.lookahead(data.data(), data.size());
+		const int64 remaining = (reader.size() - reader.getPos());
+
+		if (remaining <= 0)
+		{
+			return none;
+		}
+
+		Array<uint8> data(static_cast<size_t>(remaining));
+
+		if (not reader.lookaheadFully(data.data(), remaining))
+		{
+			return none;
+		}
 
 		return ReadFromMemory(data.data(), data.size());
 	}

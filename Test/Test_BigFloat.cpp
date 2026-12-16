@@ -12,6 +12,7 @@
 # include <cmath>
 # include <limits>
 # include <random>
+# include <stdexcept>
 # include <type_traits>
 # include <utility>
 
@@ -485,27 +486,84 @@ TEST_CASE("BigFloat.zero division and recovery")
 	CHECK(value == 1);
 }
 
+TEST_CASE("BigFloat.special value strings")
+{
+	BigFloat value;
+	for (const std::string_view text : { "nan", "+NaN", "-NAN" })
+	{
+		CAPTURE(text);
+		CHECK(BigFloat{ text }.isNaN());
+		value = String{ text.begin(), text.end() };
+		CHECK(value.isNaN());
+	}
+
+	for (const std::string_view text : { "inf", "-INF", "+infinity", "-INFINITY" })
+	{
+		CAPTURE(text);
+		const BigFloat expected{ text };
+		CHECK(expected.isInf());
+		CHECK(expected.sign() == (text.starts_with('-') ? -1 : 1));
+		value = String{ text.begin(), text.end() };
+		CHECK(value == expected);
+	}
+
+	CHECK(BigFloat{ std::string_view{ "nanX", 3 } }.isNaN());
+	CHECK(BigFloat{ std::string_view{ "nan\0x", 5 } }.isNaN());
+	value = StringView{ U"-inf\0e2", 7 };
+	CHECK(value.isInf());
+	CHECK(value.sign() == -1);
+}
+
 TEST_CASE("BigFloat.string parsing and recovery")
 {
 	CHECK(BigFloat{ std::string_view{ "1.25x", 4 } } == 1.25);
 	CHECK(BigFloat{ StringView{ U"1.25x", 4 } } == 1.25);
-	for (const std::string_view text : { "", "+", "-", "xyz", "123x", "0xGG", "1e", "1.2.3", "123456789012345678901234567890x" })
+	CHECK(BigFloat{ std::string_view{ "12\0x", 4 } } == 12);
+	CHECK(BigFloat{ "+12" } == 12);
+	CHECK(BigFloat{ "012" } == 12);
+	CHECK(BigFloat{ ".5" } == 0.5);
+	CHECK(BigFloat{ "1." } == 1);
+	CHECK(BigFloat{ "0e1" } == 0);
+	CHECK(BigFloat{ "1e1" } == 10);
+	CHECK(BigFloat{ "-.5E+2" } == -50);
+	BigFloat number{ 5 };
+	number = U"+012";
+	CHECK(number == 12);
+	number = U"+1.25e-1";
+	CHECK(number == 0.125);
+	number = StringView{ U"12\0x", 4 };
+	CHECK(number == 12);
+	const BigFloat large{ "-1.25e1000" };
+	const auto checkFailure = [&]<class Exception>(const std::string_view text)
 	{
 		CAPTURE(text);
 		const String wide{ text.begin(), text.end() };
-		CHECK_THROWS(BigFloat{ text });
-		CHECK_THROWS(BigFloat{ StringView{ wide } });
-		BigFloat a{ 123 }, b{ -123 };
-		CHECK_THROWS(a = text);
-		CHECK_THROWS(b = StringView{ wide });
+		CHECK_THROWS_AS(BigFloat{ text }, Exception);
+		CHECK_THROWS_AS(BigFloat{ StringView{ wide } }, Exception);
+		BigFloat a{ 123 }, b{ large };
+		CHECK_THROWS_AS(a = text, Exception);
+		CHECK_THROWS_AS(b = StringView{ wide }, Exception);
+		CHECK(a == 123);
+		CHECK(b == large);
 		a = 5;
 		b = 6;
 		CHECK(a == 5);
 		CHECK(b == 6);
 		const BigFloat moved{ std::move(a) };
-		CHECK_THROWS(a = text);
-		a = 7;
+		CHECK_THROWS_AS(a = text, Exception);
+		a = U"7";
 		CHECK(a == 7);
 		CHECK(moved == 5);
+	};
+
+	for (const std::string_view text : { "", "+", "-", ".", "+.", "-.", "e1", "E+2", "-e1", ".e2" })
+	{
+		checkFailure.operator()<std::invalid_argument>(text);
+	}
+	checkFailure.operator()<std::invalid_argument>(std::string_view{ ".\0" "5", 3 });
+	for (const std::string_view text : { " 12", "12 ", "xyz", "123x", "0xGG", "1e", "e+", "error", ".e-", "1.2.3", "123456789012345678901234567890x",
+		"nanX", "NaN(1)", "-NAN ", "+nane1", "infe2", "-INFE+3", "infinitye0", "+INFINITYx", "nAn", "Infinity" })
+	{
+		checkFailure.operator()<std::runtime_error>(text);
 	}
 }

@@ -6,7 +6,7 @@ base-color materials and no textures: orange or blue enamel, ivory housings,
 dark rubber, gray joints, a dark visor, cyan eyes, yellow markings, and red signals.
 The material palette is applied to actual mesh parts; no image assets are required.
 
-For modeling techniques and export conventions, see the [Assembly guide](../../docs/mesh3d/assembly.md).
+For modeling techniques and export conventions, see the [Assembly guide](../../app-dev/guides/mesh3d-assembly.md).
 
 ## Execution
 

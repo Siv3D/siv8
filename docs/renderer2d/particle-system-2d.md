@@ -1,0 +1,53 @@
+# ParticleSystem2D の設計と評価
+
+[粒子群・発生条件](../../Siv3D/include/Siv3D/ParticleSystem2D.hpp)と[描画設定](../../Siv3D/include/Siv3D/ParticleStyle2D.hpp)が公開仕様を持つ。
+[ギャラリー](../../Test/Manual/ParticleSystem2D.md)で 6 種類の演出を比較できる。[Twin Pulsars](../../Test/Manual/ParticleSystem2D.md#twin-pulsars) は同じ時刻で単発の衝突、手で配置した星、画像の連続放出を個別に検証する。
+
+## 演出を分ける単位
+
+- 色や寸法を停止中にも調整できるよう、発生時の値と寿命に沿った描画倍率を分けた。各粒子にスタイルを複製せず、同じ粒子を異なるスタイルで重ね描きできる。白から橙にしたいときは基準色を白にして色曲線を使う。衝突ごとに色を変えるなら発生時に色を決め、描画時の倍率を白にする。画像や色曲線も別ならグループを分ける。
+- 乱数の範囲と曲線の始点・終点はどちらも 2 値で書ける。範囲は発生時、曲線は描画時に評価する。曲線のキーとイージングはすべて誕生 0 → 寿命 1 の向き。[TrailStyle](../../Siv3D/include/Siv3D/Trail.hpp) の残り寿命に対する `EaseInQuad` と同じ減衰は `.alpha = { 1, 0, EaseOutQuad }` で得られる。初版はキー 4 個までを設定内で所有する。
+- 規則配置や相関のある初期値は C++ で組み立てる。例えばピンボールの火花が T 秒で単位方向 d に距離 R だけ減速しながら飛び、鉛直に `235 * t²` 落ちる場合、初速 `v = d * (2 * R / T)`、加速度 `Vec2{ 0, 470 } - v / T` で表せる。線の両端の色や、一部の粒子だけの先端光には読み取り専用ビューを使う。消滅で詰め直される配列の添字を装飾の識別に使わず、必要なら `tag` を付ける。
+- ジャックポットの 174 個の星は全て発生時から見えていて、11 群の運動開始だけが 19 ms ずつずれる。遅延放出に置き換えると冒頭の重なりが変わる。全体で時刻を共有する演出は [EffectGroup](../time/README.md#effectgroup-の時間と描画) に 1 件のエフェクトを登録し、その中で全ての星を描くと簡潔に書ける。帯は [Trail](../geometry2d/trail.md)、発光は [GlowLayer2D](render-texture-ops.md#glowlayer2d) に任せる。
+
+## 時間・再演・上限
+
+- 物理と同期するときは固定ステップごとに既存の粒子を進め、ステップ終了時の衝突で年齢 0 の粒子を追加する。途中で発生した連続粒子だけは区間の残り時間を進める。発生位置を更新する間隔が粗いと実軌道の曲がり角を直線で結ぶので、移動の更新頻度と画面の描画頻度を分ける。
+- 周波数の変更をまたいで進行割合を保つと、強度を毎フレーム調整しても次の放出が先送りされない。停止・再開では周期を数え直す。移動の不連続には `setEmitterPos()` を使う。発生後も親に追従させるにはローカル座標で更新し、描画時に `Transformer2D` を掛けられる。
+- 同じグループで新しい衝突と常時出る煙が上限を奪い合うと、衝突が見えなくなる。表示の優先度が違う演出は別の上限を持たせる。更新終了時まで生き残る既存粒子を優先し、連続放出は区間の終端側から候補数を制限する。試して寿命切れになった分は乱数を消費し、省略した候補は消費しない。
+- 再演には初期設定も同じものを与える。`restart()` は現在の放出設定を保つので、設定変更を含む演出ではその操作列も再生する。描画やスタイル変更で抽選列は変わらない。更新の分割、抽選項目、ビルドを変えた場合の一致は保証しない。予熱や巻き戻しは固定刻みで必要な時点まで進める。
+
+## 描画経路と負荷の切り分け
+
+標準描画は無地と画像で同じ四角形を組み立て、通常の Quad と TextureRegion に合わせて乗算前の色を Renderer2D に渡す。粒子ごとにテクスチャのハンドルを複製せず、速度追従では正規化した速度から直接 2 軸を求める。専用の GPU 経路を設けるかは次の条件で判断する。
+
+- Release で 1,000 個と 10,000 個を事前確保し、1280×720 の RGBA8 単一サンプル描画先に分散させる。幅 2～4、長さ倍率 6 → 1、速度追従、2 色キー、2 次減衰の火花を無地と同一テクスチャで比較する。
+- 十分長い寿命で生成と消滅を除いた更新、`draw()` 内の CPU 時間、クリアと Flush を含む CPU 時間、GPU の実行時間を分ける。シェーダやバッファを温めた後、描画順を交互に変えて複数回測り、中央値を使う。GPU 完了待ちは CPU 計測の外に置く。
+- 描画登録が支配的なら、再利用可能な [Mesh2D](../../Siv3D/include/Siv3D/Mesh2D.hpp) と比較する。16,383 / 16,384 枚の境界、半透明の重なり、頂点色のアルファ乗算を検証する。大きな光の重なりや GlowLayer2D の合成負荷は別に切り分ける。
+
+Apple M2 / Metal での初版の参考値。上の条件で画像付き 10,000 個を描いたとき、3 回の実行で各回の中央値は更新 0.024 ms、描画登録 0.33～0.37 ms、クリアを含む GPU 時間 0.44～0.76 ms。更新は 30 ステップ、描画は 6 パスずつを 11 組計測した。定常時の更新と描画登録で実行スレッドの通常の `operator new` 呼び出しは観測されなかった。小さな火花では既存の描画経路を使い、専用バッチは保留とした。
+
+## v0.6.16 からの移行
+
+[公開 API](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/ParticleSystem2D.hpp)・[設定](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/ParticleSystem2DParameters.hpp)・[実装](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/ParticleSystem2D/ParticleSystem2DDetail.cpp)と、公式の[調整用サンプル](https://siv3d.github.io/ja-jp/samples/2d/#13-パーティクルシステム)・[ボール追従の作例](https://siv3d.github.io/ja-jp/samples/2d/#14-ゲームへのパーティクルシステム組み込み)を参照。
+
+- 角度はラジアンまたは `_deg`。旧版の既定の線形縮小と色一定には `.scale = { 1, 0 }, .alpha = 1`、加算合成には描画スコープを使う。グループのコピーによる状態共有はなく、共有する箇所では参照を渡す。
+- 旧版は周期の終端ちょうどの発生を次回に回し、発生点は全て現在位置だった。今回の終端を含む時刻・位置の補間と、上限超過で古い粒子を消していた処理の違いに注意する。
+- 独自の `IEmitter2D`、円周・外向き・多角形からの放出は手動の `add()` に移せる。ポリゴンから繰り返し抽選するときは面積比の前計算を使い回す。専用の予熱や発生器のデバッグ描画は持たない。
+
+## 作例から分かった調整上の注意
+
+- **Hanabi / Prism** で使った `-k * 初速` の一定加速度は、時刻 `1 / k` を過ぎると初速方向の運動が反転する。消える直前まで外へ広げたいときは寿命を T として `k = 1 / T` とする。速度に比例する抵抗とは軌道が異なる。どちらの作例も方向や色に規則があり、減衰だけを発生器に追加しても手動配置は残る。
+- **Ember / Petals** のように開始時から画面を満たす場合、発生源が静止し、候補数が上限に収まるなら、最長寿命の分だけ一度に進められる。揺れる炎では移動の履歴を反映させるため、通常の更新を開始前から繰り返す。予熱の入口は既存の `update()` で足りる。
+- **Petals / Sigil** で花びらの揺れや渦の所属を大きさや回転角から求めると、見た目を変えるだけで動きまで変わる。こうした値は発生時に `tag` として抽選する。発生源を識別する火花には発生源ごとに固定の番号を付ける。いずれも既存の粒子に番号を保持でき、独自の乱数系列や更新時の処理は要らない。配色や揺れを同じ配置で比較するには、抽選の有無を変えず描画式を調整する。
+- **Current** では読み取り専用ビューを使い、粒子の位置を描画時に波面へ写している。光条を重ねる点は `add()` で印を付けておけば、粒子が消えて配列内の位置が変わっても追跡できる。独自描画のために更新時のコールバックを設ける必要はなかった。
+
+## 設計時の比較資料
+
+- Unity [Emission](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysEmissionModule.html)・[時間変化](https://docs.unity.com/en-us/engine/6000.0/manual/visual-effects/particle-systems/varying-particle-system-properties-over-time)・[プレビュー](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysUsage.html)。単発と周期放出、定数・範囲・曲線、再演中の比較。
+- Godot [GPUParticles2D](https://docs.godotengine.org/en/stable/classes/class_gpuparticles2d.html)・[ParticleProcessMaterial](https://docs.godotengine.org/en/stable/classes/class_particleprocessmaterial.html)。固定シード、初期色と寿命中の色変化、軸ごとの倍率。
+- Unreal Engine [Niagara](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine?lang=en-US)。発生・更新・描画の分離と同じ粒子の重ね描き。
+- Effekseer [ヒット演出](https://effekseer.github.io/Help_Tool/ja/ToolTutorial/05.html)・[規則配置](https://effekseer.github.io/Help_Tool/ja/ToolTutorial/08.html)・[固定シード](https://effekseer.github.io/Help_Tool/ja/ToolReference/global.html)。同一条件での反復調整と規則的な配置。
+- LÖVE [emit](https://www.love2d.org/wiki/ParticleSystem%3Aemit)・[moveTo](https://love2d.org/wiki/ParticleSystem%3AmoveTo)。連続移動と瞬間移動の区別。
+- libGDX [2D Particle Editor](https://libgdx.com/wiki/tools/2d-particle-editor)。個数の表示と、色と透明度の独立調整。
+- Riot Games [視認性と演出の優先順位](https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/)。多球時の衝突と常時演出の区別。

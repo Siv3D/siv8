@@ -15,6 +15,12 @@ namespace s3d
 {
 	namespace detail
 	{
+		[[nodiscard]]
+		constexpr bool IsTrimmable(const char32 ch) noexcept
+		{
+			return (ch <= 0x20) || ((ch - 0x7F) <= (0x9F - 0x7F));
+		}
+
 		template <class Fty>
 		constexpr auto PassFunction(Fty f)
 		{
@@ -48,26 +54,12 @@ namespace s3d
 		: m_view{ s } {}
 
 	template <class Range>
-		requires(
-		!std::same_as<std::remove_cvref_t<Range>, StringView>
-		&& std::ranges::contiguous_range<Range>
-		&& std::ranges::sized_range<Range>
-		&& std::same_as<std::ranges::range_value_t<Range>, char32>
-		&& !std::is_convertible_v<Range, const char32*>
-		&& !requires(std::remove_cvref_t<Range>& range) { range.operator StringView; }
-		&& std::ranges::borrowed_range<Range>)
+		requires (detail::StringViewCompatibleRange<Range> && std::ranges::borrowed_range<Range>)
 	constexpr StringView::StringView(Range&& range)
 		: m_view{ std::forward<Range>(range) } {}
 
 	template <class Range>
-		requires(
-		!std::same_as<std::remove_cvref_t<Range>, StringView>
-		&& std::ranges::contiguous_range<Range>
-		&& std::ranges::sized_range<Range>
-		&& std::same_as<std::ranges::range_value_t<Range>, char32>
-		&& !std::is_convertible_v<Range, const char32*>
-		&& !requires(std::remove_cvref_t<Range>& range) { range.operator StringView; }
-		&& !std::ranges::borrowed_range<Range>)
+		requires (detail::StringViewCompatibleRange<Range> && (not std::ranges::borrowed_range<Range>))
 	constexpr StringView::StringView(Range&& range SIV3D_LIFETIMEBOUND)
 		: m_view{ std::forward<Range>(range) } {}
 
@@ -396,12 +388,12 @@ namespace s3d
 		return m_view.compare(s.m_view);
 	}
 
-	constexpr int32 StringView::compare(const size_type pos1, const size_type n1, const StringView s) const noexcept
+	constexpr int32 StringView::compare(const size_type pos1, const size_type n1, const StringView s) const
 	{
 		return m_view.compare(pos1, n1, s.m_view);
 	}
 
-	constexpr int32 StringView::compare(const size_type pos1, const size_type n1, const StringView s, const size_type pos2, const size_type n2) const noexcept
+	constexpr int32 StringView::compare(const size_type pos1, const size_type n1, const StringView s, const size_type pos2, const size_type n2) const
 	{
 		return m_view.compare(pos1, n1, s.m_view, pos2, n2);
 	}
@@ -411,12 +403,12 @@ namespace s3d
 		return m_view.compare(s);
 	}
 
-	constexpr int32 StringView::compare(const size_type pos1, const size_type n1, const value_type* s) const noexcept
+	constexpr int32 StringView::compare(const size_type pos1, const size_type n1, const value_type* s) const
 	{
 		return m_view.compare(pos1, n1, s);
 	}
 
-	constexpr int32 StringView::compare(const size_type pos1, const size_type n1, const value_type* s, const size_type n2) const noexcept
+	constexpr int32 StringView::compare(const size_type pos1, const size_type n1, const value_type* s, const size_type n2) const
 	{
 		return m_view.compare(pos1, n1, s, n2);
 	}
@@ -604,12 +596,12 @@ namespace s3d
 		return m_view.find_first_not_of(ch, pos);
 	}
 
-	constexpr StringView::size_type StringView::find_first_not_of(const value_type* s, const size_type pos, const size_type count) const
+	constexpr StringView::size_type StringView::find_first_not_of(const value_type* s, const size_type pos, const size_type count) const noexcept
 	{
 		return m_view.find_first_not_of(s, pos, count);
 	}
 
-	constexpr StringView::size_type StringView::find_first_not_of(const value_type* s, const size_type pos) const
+	constexpr StringView::size_type StringView::find_first_not_of(const value_type* s, const size_type pos) const noexcept
 	{
 		return m_view.find_first_not_of(s, pos);
 	}
@@ -671,6 +663,155 @@ namespace s3d
 	constexpr std::u32string_view StringView::view() const noexcept
 	{
 		return m_view;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	fetch
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr StringView::value_type StringView::fetch(const size_type index, const value_type defaultValue) const noexcept
+	{
+		if (m_view.size() <= index)
+		{
+			return defaultValue;
+		}
+
+		return m_view[index];
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	splitAt
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr std::pair<StringView, StringView> StringView::splitAt(const size_type pos) const noexcept
+	{
+		if (m_view.size() <= pos)
+		{
+			return{ *this, StringView{} };
+		}
+
+		return{ StringView{ m_view.data(), pos }, StringView{ (m_view.data() + pos), (m_view.size() - pos) } };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	get_if
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr const StringView::value_type* StringView::get_if(const size_type index) const noexcept
+	{
+		return (index < m_view.size()) ? (m_view.data() + index) : nullptr;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	reverse_view
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr auto StringView::reverse_view() const noexcept
+	{
+		return std::views::reverse(m_view);
+	}
+
+	namespace detail
+	{
+		[[nodiscard]]
+		constexpr StringView LeftTrimView(const StringView sv) noexcept
+		{
+			size_t start = 0;
+			const size_t len = sv.size();
+
+			while ((start < len) && IsTrimmable(sv[start]))
+			{
+				++start;
+			}
+
+			return StringView{ (sv.data() + start), (len - start) };
+		}
+
+		[[nodiscard]]
+		constexpr StringView LeftTrimView(const StringView sv, const StringView chars) noexcept
+		{
+			size_t start = 0;
+			const size_t len = sv.size();
+
+			while ((start < len) && chars.contains(sv[start]))
+			{
+				++start;
+			}
+
+			return StringView{ (sv.data() + start), (len - start) };
+		}
+
+		[[nodiscard]]
+		constexpr StringView RightTrimView(const StringView sv) noexcept
+		{
+			size_t end = sv.size();
+
+			while ((0 < end) && IsTrimmable(sv[end - 1]))
+			{
+				--end;
+			}
+
+			return StringView{ sv.data(), end };
+		}
+
+		[[nodiscard]]
+		constexpr StringView RightTrimView(const StringView sv, const StringView chars) noexcept
+		{
+			size_t end = sv.size();
+
+			while ((0 < end) && chars.contains(sv[end - 1]))
+			{
+				--end;
+			}
+
+			return StringView{ sv.data(), end };
+		}
+
+		[[nodiscard]]
+		constexpr StringView TrimView(const StringView sv) noexcept
+		{
+			size_t start = 0;
+			size_t end = sv.size();
+
+			while ((start < end) && IsTrimmable(sv[start]))
+			{
+				++start;
+			}
+
+			while ((start < end) && IsTrimmable(sv[end - 1]))
+			{
+				--end;
+			}
+
+			return StringView{ (sv.data() + start), (end - start) };
+		}
+
+		[[nodiscard]]
+		constexpr StringView TrimView(const StringView sv, const StringView chars) noexcept
+		{
+			size_t start = 0;
+			size_t end = sv.size();
+
+			while ((start < end) && chars.contains(sv[start]))
+			{
+				++start;
+			}
+
+			while ((start < end) && chars.contains(sv[end - 1]))
+			{
+				--end;
+			}
+
+			return StringView{ (sv.data() + start), (end - start) };
+		}
 	}
 
 	inline namespace Literals

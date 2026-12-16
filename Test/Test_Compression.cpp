@@ -11,6 +11,110 @@
 
 # include "Siv3DTest.hpp"
 
+# if SIV3D_PLATFORM(WINDOWS)
+# include <Siv3D/Windows/Windows.hpp>
+# endif
+
+TEST_CASE("Compression.ZstdFrame")
+{
+	// Zstandard 1.5.7, level 11, content checksum enabled.
+	uint8 frame[] = {
+		0x28, 0xB5, 0x2F, 0xFD, 0x24, 0x78, 0x65, 0x00, 0x00, 0x28,
+		0x53, 0x69, 0x76, 0x33, 0x44, 0x01, 0x00, 0x10, 0x69, 0xD1,
+		0x02, 0x4B, 0x13, 0xFC, 0xE2
+	};
+	Blob expected;
+	for (int32 i = 0; i < 24; ++i)
+	{
+		expected.append("Siv3D", 5);
+	}
+
+	Blob decoded;
+	REQUIRE(Compression::Decompress(frame, sizeof(frame), decoded));
+	CHECK(decoded == expected);
+
+	frame[sizeof(frame) - 1] ^= 1;
+	CHECK_FALSE(Compression::Decompress(frame, sizeof(frame), decoded));
+	CHECK(decoded.isEmpty());
+}
+
+TEST_CASE("Compression.RoundTrip")
+{
+	const Blob emptyFrame = Compression::Compress(Blob{});
+	REQUIRE_FALSE(emptyFrame.isEmpty());
+	Blob decoded;
+	REQUIRE(Compression::Decompress(emptyFrame, decoded));
+	CHECK(decoded.isEmpty());
+
+	Blob input(4096);
+	for (size_t i = 0; i < input.size(); ++i)
+	{
+		input[i] = static_cast<Byte>(i & 0xFF);
+	}
+
+	for (const int32 level : { Compression::MinLevel, Compression::DefaultLevel, Compression::MaxLevel })
+	{
+		CAPTURE(level);
+		CHECK(Compression::Decompress(Compression::Compress(input, level)) == input);
+	}
+}
+
+TEST_CASE("Compression.MultithreadedFile")
+{
+	// Cross the 2 MiB job boundary at level 1.
+	Blob input(2 * 1024 * 1024 + 17);
+	input[0] = Byte{ 1 };
+	input[input.size() - 1] = Byte{ 2 };
+
+	const FilePath path = Test::OutputPath(U"compression/threaded.zstd");
+	REQUIRE(Compression::CompressToFile(input, path, Compression::MinLevel, 2));
+	CHECK(Compression::DecompressFile(path) == input);
+}
+
+# if SIV3D_PLATFORM(WINDOWS)
+
+TEST_CASE("Compression.LockedInput")
+{
+	const ScopedLogSilencer silence;
+	const auto source = Test::OutputPath(U"compression/locked.zstd");
+	const auto output = Test::OutputPath(U"compression/result.bin");
+
+	// Keep the last byte in a later input chunk for both compression and decompression.
+	Blob data(192 * 1024);
+	DefaultRNG rng{ uint64{ 12345 } };
+	for (auto& byte : data)
+	{
+		byte = static_cast<Byte>(rng() & 0xFF);
+	}
+	const Blob frame = Compression::Compress(data, Compression::MinLevel);
+	REQUIRE(frame.size() > 128u * 1024);
+	REQUIRE(frame.save(source));
+
+	const HANDLE handle = ::CreateFileW(source.toWstr().c_str(), (GENERIC_READ | GENERIC_WRITE),
+		(FILE_SHARE_READ | FILE_SHARE_WRITE), nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+	REQUIRE(handle != INVALID_HANDLE_VALUE);
+	const ScopeExit close{ [handle] { ::CloseHandle(handle); } };
+	OVERLAPPED lock{};
+	lock.Offset = static_cast<DWORD>(frame.size() - 1);
+	REQUIRE(::LockFileEx(handle, (LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY), 0, 1, 0, &lock));
+
+	Blob result;
+	CHECK_FALSE(Compression::CompressFile(source, result, Compression::MinLevel));
+	CHECK(result.isEmpty());
+	CHECK_FALSE(Compression::DecompressFile(source, result));
+	CHECK(result.isEmpty());
+	CHECK_FALSE(Compression::CompressFileToFile(source, output, Compression::MinLevel));
+	CHECK_FALSE(Compression::DecompressFileToFile(source, output));
+
+	REQUIRE(::UnlockFileEx(handle, 0, 1, 0, &lock));
+	REQUIRE(Compression::CompressFileToFile(source, output, Compression::MinLevel));
+	CHECK(Compression::DecompressFile(output) == frame);
+	REQUIRE(Compression::DecompressFileToFile(source, output));
+	CHECK(Blob{ output } == data);
+}
+
+# endif
+
 # if SIV3D_RUN_HEAVY_TEST
 
 [[nodiscard]]

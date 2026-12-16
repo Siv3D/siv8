@@ -9,13 +9,19 @@
 //
 //-----------------------------------------------
 
+# pragma once
 # include <Siv3D/String.hpp>
+# include <Siv3D/StringView.hpp>
 # include <Siv3D/Array.hpp>
 
 namespace s3d
 {
 	namespace detail
 	{
+		// Accepts a path already resolved by FileSystem::FullPath().
+		[[nodiscard]]
+		bool IsResourceFullPath(FilePathView fullPath) noexcept;
+
 		struct FilePathCache
 		{
 			/// @brief 起動ディレクトリ

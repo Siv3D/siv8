@@ -21,9 +21,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 0 から増える iota_view と与えられた範囲の zip_view を返します。 | Returns a zip_view of an iota_view that increases from 0 and the given range.
-	/// @tparam IndexType インデックスの整数型、デフォルトは int32 | Index type, default is int32
-	/// @param range 範囲 | Range
+	/// @brief 0 から増える iota_view と与えられた範囲の zip_view を返します。
+	/// @tparam IndexType インデックスの整数型、デフォルトは int32
+	/// @param range 範囲
 	/// @return zip_view
 	template <Concept::Integral IndexType = int32>
 	[[nodiscard]]

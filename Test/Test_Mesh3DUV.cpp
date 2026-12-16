@@ -122,6 +122,75 @@ TEST_CASE("Mesh3D generators preserve tangent space under UV reflection and coll
 	}
 }
 
+TEST_CASE("Mesh3D generators reach exact segment endpoints")
+{
+	// 41 * (1.0f / 41) rounds below 1. Reflect both axes to expose the error after UV mapping.
+	constexpr uint32 Segments = 41;
+	const auto grid = Mesh3D::Grid({ 2, 4 }, Segments, Segments, { -1, -1 }, { 1, 1 });
+	REQUIRE_FALSE(grid.isEmpty());
+	CHECK(grid.vertices.front().tex == Float2{ 1, 1 });
+	CHECK(grid.vertices.back().tex == Float2{ 0, 0 });
+	CHECK(grid.vertices.back().pos == Float3{ 1, 0, -2 });
+
+	const auto checkRings = [](const Mesh3D& mesh, const size_t first, const size_t count)
+	{
+		constexpr size_t Stride = (Segments + 1);
+		REQUIRE(mesh.vertexCount() >= (first + count * Stride));
+		for (size_t ring = 0; ring < count; ++ring)
+		{
+			CAPTURE(ring);
+			const auto& start = mesh.vertices[first + ring * Stride];
+			const auto& end = mesh.vertices[first + ring * Stride + Segments];
+			CHECK(start.pos == end.pos);
+			CHECK(start.tex.x == 0.0f);
+			CHECK(end.tex.x == 1.0f);
+		}
+	};
+	checkRings(Mesh3D::HollowCylinder(1, 2, 3, Segments), 0, 4);
+	checkRings(Mesh3D::Capsule(1, 2, Segments, 2), Segments, 4);
+	checkRings(Mesh3D::Tube({ { 0, 0, 0 }, { 0, 2, 0 } }, 1, { .sides = Segments }), 0, 2);
+	checkRings(Mesh3D::Revolve({ { 0, 0 }, { 1, 0 }, { 1, 2 }, { 0, 2 } },
+		{ .segments = Segments }), Segments, 4);
+
+	const auto torus = Mesh3D::Torus(2, 1, Segments, Segments);
+	checkRings(torus, 0, Segments + 1);
+	CHECK(torus.vertices.back().tex.y == 1.0f);
+	const auto hemisphere = Mesh3D::Hemisphere(1, Segments, Segments);
+	checkRings(hemisphere, Segments, Segments);
+	CHECK(hemisphere.vertices.back().tex.y == 1.0f);
+}
+
+TEST_CASE("Mesh3D Plane and Grid check both UV endpoints before appending")
+{
+	constexpr double MaxFloat = std::numeric_limits<float>::max();
+	constexpr SizeF sizeXZ{ 2, 3 };
+	Mesh3DBuilder builder;
+	REQUIRE(builder.addBox());
+	const Mesh3D original = builder.getMesh();
+
+	for (const Vec2 scale : { Vec2{ MaxFloat, 0 }, Vec2{ 0, -MaxFloat } })
+	{
+		CAPTURE(scale.x, scale.y);
+		CHECK(Mesh3D::Plane(sizeXZ, scale, scale).isEmpty());
+		CHECK(Mesh3D::Grid(sizeXZ, 2, 3, scale, scale).isEmpty());
+
+		const auto plane = builder.addPlane(sizeXZ, scale, scale);
+		REQUIRE_FALSE(plane);
+		CHECK(plane.error().code == Mesh3DErrorCode::NumericRange);
+		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), original);
+
+		const auto grid = builder.addGrid(sizeXZ, 2, 3, scale, scale);
+		REQUIRE_FALSE(grid);
+		CHECK(grid.error().code == Mesh3DErrorCode::NumericRange);
+		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), original);
+	}
+
+	const Vec2 half{ MaxFloat * 0.5, -MaxFloat * 0.5 };
+	const Mesh3D boundary = Mesh3D::Grid(sizeXZ, 2, 3, half, half);
+	REQUIRE_FALSE(boundary.isEmpty());
+	CHECK(boundary.vertices.back().tex == Float2{ MaxFloat, -MaxFloat });
+}
+
 TEST_CASE("Mesh3D UV edits explicitly rebuild tangents")
 {
 	Mesh3D mesh = Mesh3D::Plane();

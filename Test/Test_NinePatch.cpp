@@ -481,12 +481,12 @@ TEST_CASE("NinePatch.transforms_state_and_alpha_seams")
 	const ScopedColorMul2D mul{ ColorF{ 0.5, 0.75, 1, 0.8 } };
 	const ScopedColorAdd2D add{ ColorF{ 0.1, 0, 0.2, 0 } };
 	for (uint32 mode = 0; mode < 8; ++mode)
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	for (const auto transform : { Mat3x2::Identity(), Mat3x2::Scale(1.5, 0.75).rotated(30_deg), Mat3x2::Scale(-2, 1.25) })
 	{
-		CAPTURE(mode, resolution, transform);
+		CAPTURE(mode, resolutionMode, transform);
 		patch.setTiling({ bool(mode & 1), bool(mode & 2), bool(mode & 4) });
-		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 320, 240 }, resolutionMode));
 		const Transformer2D local{ transform, Transformer2D::Target::SetLocal };
 		const Transformer2D camera{ Mat3x2::Translate(160, 120), Transformer2D::Target::SetCamera };
 		const Rect clip{ 0, 0, Scene::RenderResolution().x / 2, Scene::RenderResolution().y };

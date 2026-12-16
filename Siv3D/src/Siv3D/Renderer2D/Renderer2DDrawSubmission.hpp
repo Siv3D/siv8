@@ -14,6 +14,7 @@
 # include <cassert>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/Pattern/PatternParameters.hpp>
+# include "Vertex2DBuilder.hpp"
 
 namespace s3d
 {
@@ -128,6 +129,31 @@ namespace s3d
 			}
 
 			commands.pushDraw(indexCount);
+		}
+
+		// The fitted UV encoding and its shader pair must be selected together.
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void AddStyledLine(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const BufferCreatorFunc& allocate, const LineStyle& style, const Float2& start, const Float2& end,
+			const float thickness, const Float4(&colors)[2])
+		{
+			const bool fitted = ((style.type == LinePattern::RoundDot) && (style.cap != LineCap::Flat) && !custom.vs && !custom.ps);
+			const auto indexCount = Vertex2DBuilder::BuildLine(allocate, style, start, end, thickness, colors, commands.getCurrentRasterScaling(), fitted);
+			if (not indexCount)
+			{
+				return;
+			}
+
+			if (fitted)
+			{
+				commands.pushEngineVS(shaders.vsFittedRoundDot);
+				commands.pushEnginePS(shaders.psFittedRoundDot);
+				commands.pushDraw(indexCount);
+			}
+			else
+			{
+				SubmitStyledLine(commands, shaders, custom, indexCount, style);
+			}
 		}
 	}
 }

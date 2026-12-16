@@ -99,7 +99,7 @@ namespace
 
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 		~SceneScope()
@@ -160,7 +160,6 @@ namespace
 			}
 			else
 			{
-				points << points[0] << points[1];
 				if (mode == 2) DrawClosedLineStringFallback(points, JoinStyle::Round, 4 * scale, pattern);
 				else DrawClosedLineStringFallback(points, JoinStyle::Round, 4 * scale, red);
 			}
@@ -261,7 +260,7 @@ TEST_CASE("Renderer2D.arc_tessellation_small_join")
 		const auto points = (reverse ? JoinPoints.reversed() : JoinPoints);
 		const auto mesh = BuildMesh([&](const BufferCreatorFunc& allocate)
 		{
-			const auto count = Vertex2DBuilder::TryBuildSmallConvexFrame(allocate, points, JoinStyle::Round,
+			const auto count = Vertex2DBuilder::TryBuildSmallPolygonFrame(allocate, points, JoinStyle::Round,
 				2, 8, Float4{ 1, 1, 1, 0.5f }, 1);
 			REQUIRE(count.has_value());
 			return *count;
@@ -314,14 +313,14 @@ TEST_CASE("Renderer2D.arc_tessellation_scene_resolution")
 			const Transformer2D local{ Mat3x2::Translate(240, 140), Transformer2D::Target::SetLocal };
 			Draw(shape, mode);
 		};
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::SceneSize));
 		const auto base = Capture(draw);
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::Display));
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto high = Capture(draw);
 		CHECK(high.triangles > base.triangles);
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D camera{ Mat3x2::Scale(Float2{ float(pixels.x) / logical.x, float(pixels.y) / logical.y }),

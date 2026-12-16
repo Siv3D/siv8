@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "../PointVector.hpp"
+# include "../PointsAndVectors.hpp"
 
 namespace s3d
 {

@@ -60,7 +60,7 @@ TEST_CASE("BinaryFileReader")
 
 			for (uint32 i = 0; i < (FileSize / sizeof(uint32)); ++i)
 			{
-				writer.write(i);
+				REQUIRE(writer.write(i));
 			}
 		}
 	}
@@ -261,6 +261,10 @@ TEST_CASE("BinaryFileReader boundaries and lookahead")
 	CHECK_THROWS_AS(reader.lookahead(actual.data(), (reader.size() + 1), 1), Error);
 	CHECK(reader.skip(INT64_MAX) == reader.size());
 	CHECK(reader.skip(INT64_MIN) == 0);
+	CHECK(reader.readBytes(reader.size(), 0).isEmpty());
+	CHECK(reader.getPos() == 0);
+	CHECK(reader.readBytes(reader.size(), 1).isEmpty());
+	CHECK(reader.isEOF());
 }
 
 TEST_CASE("BinaryFileReader mixed operation model")
@@ -326,7 +330,7 @@ TEST_CASE("BinaryFileReader lifetime and independent readers")
 	const auto bytes = ReaderBytes(32769);
 	const auto other = ReaderBytes(32769, 987654321);
 	const auto first = Test::OutputPath(U"binaryreader/lifetime-first.bin");
-	const auto second = Test::OutputPath(U"binaryreader/lifetime-second.bin");
+	const auto second = (first + U".new");
 	const auto empty = Test::OutputPath(U"binaryreader/lifetime-empty.bin");
 	WriteReaderBytes(first, bytes);
 	WriteReaderBytes(second, other);
@@ -359,6 +363,18 @@ TEST_CASE("BinaryFileReader lifetime and independent readers")
 	REQUIRE(reader.open(second));
 	REQUIRE(reader.read(value));
 	CHECK(value == other[0]);
+	REQUIRE(reader.open(reader.path()));
+	CHECK(reader.getPos() == 0);
+	REQUIRE(reader.open(reader.path().subview(0, first.size())));
+	REQUIRE(reader.read(value));
+	CHECK(value == bytes[0]);
+
+	FilePath invalid = first;
+	invalid.push_back(U'\0');
+	invalid += U".ignored";
+	CHECK_FALSE(reader.open(invalid));
+	CHECK_FALSE(reader.isOpen());
+	CHECK(reader.path().isEmpty());
 	REQUIRE(reader.open(empty));
 	CHECK(reader.size() == 0);
 	CHECK(reader.isEOF());
@@ -419,6 +435,9 @@ TEST_CASE("BinaryFileReader Windows resource file transitions")
 	REQUIRE(reader.isOpen());
 	const Blob expected = reader.readToEnd();
 	REQUIRE(expected.size() > 32);
+	REQUIRE(reader.open(reader.path()));
+	CHECK(reader.path() == resource);
+	CHECK(reader.getPos() == 0);
 	const auto path = Test::OutputPath(U"binaryreader/resource-copy.bin");
 	{
 		BinaryFileWriter writer{ path };

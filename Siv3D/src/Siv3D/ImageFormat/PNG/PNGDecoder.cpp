@@ -218,9 +218,8 @@ namespace s3d
 		{
 			const auto lookAheadReader = static_cast<LookAheadReader*>(::png_get_io_ptr(png_ptr));
 			const int64 startPos = lookAheadReader->pos;
-			const int64 readSize = lookAheadReader->reader->lookahead(buf, startPos, length);
 
-			if (readSize != static_cast<int64>(length))
+			if (not lookAheadReader->reader->lookaheadFully(buf, startPos, length))
 			{
 				::png_error(png_ptr, "PNG lookahead failed");
 			}
@@ -232,9 +231,8 @@ namespace s3d
 		static void PngReadCallback(png_structp png_ptr, png_bytep buf, png_size_t length)
 		{
 			const auto reader = static_cast<IReader*>(::png_get_io_ptr(png_ptr));
-			const int64 readSize = reader->read(buf, length);
 
-			if (readSize != static_cast<int64>(length))
+			if (not reader->readFully(buf, length))
 			{
 				::png_error(png_ptr, "PNG read failed");
 			}
@@ -483,7 +481,7 @@ namespace s3d
 			::png_destroy_info_struct(png_ptr, &info_ptr);
 		};
 
-		LookAheadReader lookAheadReader{ 0, &reader, {} };
+		LookAheadReader lookAheadReader{ reader.getPos(), &reader, {} };
 		PNGReadInfo readInfo;
 
 		if (not ReadPNGInfo(png_ptr, info_ptr, &lookAheadReader, &readInfo))

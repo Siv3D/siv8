@@ -12,11 +12,19 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/InputGroups.hpp>
+# include <Siv3D/InputTypes.hpp>
 
 namespace s3d
 {
 	class Image;
+
+	// メモリへの取得結果。ファイル保存の成否は含まない。
+	enum class ScreenCaptureResult : uint8
+	{
+		NotRequested,
+		Captured,
+		Failed,
+	};
 
 	class SIV3D_NOVTABLE ISiv3DScreenCapture
 	{
@@ -29,7 +37,7 @@ namespace s3d
 
 		virtual void init() = 0;
 
-		virtual void update() = 0;
+		virtual ScreenCaptureResult update() = 0;
 
 		virtual const FilePath& getScreenshotSaveDirectory() const noexcept = 0;
 

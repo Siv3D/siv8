@@ -98,7 +98,7 @@ void Main()
                 const Vec2 axis{ Math::Cos(angle), Math::Sin(angle) }, center{ 220, 110 };
                 const Vec2 from = center - axis * 80, to = center + axis * 80;
                 const double h = Min(halfWidths[row], from.distanceFrom(to) * 0.5);
-                const auto lens = Shape2D::Lens(from, to, h, QualityFactor::FromSceneScaling());
+                const auto lens = Shape2D::Lens(from, to, h, CurveQuality::FromSceneScaling());
                 const double thickness = (thick ? 12 : 3);
                 if (column == 0)
                 {
@@ -135,7 +135,7 @@ void Main()
             const Vec2 tip = circle.center + direction * (circle.r * distances[row] * factor);
             const auto makeShape = [&]
             {
-                const auto quality = QualityFactor::FromSceneScaling();
+                const auto quality = CurveQuality::FromSceneScaling();
                 return crescent ? Shape2D::Crescent(circle, angle, width, quality)
                                 : Shape2D::Teardrop(circle, tip, quality);
             };
@@ -189,7 +189,7 @@ is also reported. VSync and thread QoS are restored afterward.
 Cached changing sequences exclude preparation and represent a reuse lower bound,
 not the cost of constructing arbitrary animated geometry. The direct path avoids
 owned intermediate arrays but still evaluates geometry each call. Use the
-[upload diagnostic](../../tools/renderer2d-index-upload.mm), following the
+[upload diagnostic](../../tools/benchmarks/renderer2d-index-upload.mm), following the
 [upload guide](../../docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers),
 to compare RAM, Metal default-cache and write-combined memory at `-Os` and `-O3`.
 
@@ -199,6 +199,6 @@ Shape2D / Polygon fills, and their cached frames. It uses half-length/half-width
 128 calls. Before each timed batch it warms the CPU for 5 ms. The reported wall
 medians and p10/p90 exclude scene updates and GPU execution. Construction includes
 two owned arrays and their destruction; cached draws reuse both arrays. The
-[upload diagnostic](../../tools/renderer2d-index-upload.mm) uses the same contours
+[upload diagnostic](../../tools/benchmarks/renderer2d-index-upload.mm) uses the same contours
 with existing Polygon fill and Shape2D frame builders in RAM and both Metal
 cache modes.

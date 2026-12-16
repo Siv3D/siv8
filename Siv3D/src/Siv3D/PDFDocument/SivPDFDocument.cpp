@@ -114,9 +114,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	PDFPage PDFDocument::renderPage(const int32 pageIndex, const PDFRenderOptions& options) const
+	RenderedPDFPage PDFDocument::renderPage(const int32 pageIndex, const PDFRenderOptions& options) const
 	{
-		PDFPage result;
+		RenderedPDFPage result;
 		
 		if (not SIV3D_ENGINE(PDFRenderer)->renderPage(m_handle->id(), pageIndex, result, options))
 		{
@@ -126,7 +126,7 @@ namespace s3d
 		return result;
 	}
 
-	bool PDFDocument::renderPage(const int32 pageIndex, PDFPage& result, const PDFRenderOptions& options) const
+	bool PDFDocument::renderPage(const int32 pageIndex, RenderedPDFPage& result, const PDFRenderOptions& options) const
 	{
 		return SIV3D_ENGINE(PDFRenderer)->renderPage(m_handle->id(), pageIndex, result, options);
 	}

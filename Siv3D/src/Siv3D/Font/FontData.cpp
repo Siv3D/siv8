@@ -36,66 +36,41 @@ namespace s3d
 	}
 
 	FontData::FontData(const FontMethod fontMethod, const int32 baseSize, const FilePathView path, const FontOptions& options)
+		: m_source{ std::in_place_type<ReadOnlyMemoryMappedFile>, path }
 	{
-		if (not m_mappedFileView.open(path))
-		{
-			return;
-		}
-
-		const MappedMemoryView view = m_mappedFileView.mapAll();
-
-		if (not view)
-		{
-			return;
-		}
-
-		FT_Face baseFace = nullptr;
-
-		if (not SIV3D_ENGINE(Font)->newFace(view.data, view.size, options.faceIndex, baseFace))
-		{
-			return;
-		}
-
-		m_face = std::make_unique<FontFace>();
-
-		if (not m_face->init({ static_cast<const Byte*>(view.data), view.size }, baseFace, fontMethod, baseSize, options))
-		{
-			return;
-		}
-
-		m_renderingMethod = m_face->getInfo().renderingMethod;
-
-		switch (m_renderingMethod)
-		{
-		case FontMethod::Bitmap:
-			m_glyphCache = std::make_unique<BitmapGlyphCache>();
-			break;
-		case FontMethod::MSDF:
-			m_glyphCache = std::make_unique<MSDFGlyphCache>();
-			break;
-		}
-		m_initialized	= true;
+		const auto mapped = std::get<ReadOnlyMemoryMappedFile>(m_source).mapAll();
+		init(mapped.asSpan(), fontMethod, baseSize, options);
 	}
 
 	FontData::FontData(const FontMethod fontMethod, const int32 baseSize, std::unique_ptr<IReader> reader, const FontOptions& options)
+		: m_source{ std::in_place_type<Blob>, std::move(reader) }
 	{
-		const Blob blob{ std::move(reader) };
+		init(std::get<Blob>(m_source).subspan(0), fontMethod, baseSize, options);
+	}
 
-		if (not blob)
+	////////////////////////////////////////////////////////////////
+	//
+	//	init
+	//
+	////////////////////////////////////////////////////////////////
+
+	void FontData::init(const std::span<const Byte> memory, const FontMethod fontMethod, const int32 baseSize, const FontOptions& options)
+	{
+		if (memory.empty())
 		{
 			return;
 		}
 
 		FT_Face baseFace = nullptr;
 
-		if (not SIV3D_ENGINE(Font)->newFace(blob.data(), blob.size_bytes(), options.faceIndex, baseFace))
+		if (not SIV3D_ENGINE(Font)->newFace(memory.data(), memory.size_bytes(), options.faceIndex, baseFace))
 		{
 			return;
 		}
 
 		m_face = std::make_unique<FontFace>();
 
-		if (not m_face->init({ blob.data(), blob.size_bytes() }, baseFace, fontMethod, baseSize, options))
+		if (not m_face->init(memory, baseFace, fontMethod, baseSize, options))
 		{
 			return;
 		}

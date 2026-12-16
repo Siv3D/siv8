@@ -14,8 +14,9 @@
 # include <Siv3D/TextLayoutResult.hpp>
 # include <Siv3D/Graphics2D.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp>
-# include <Siv3D/TextEffect/NullTextEffect.hpp>
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ScopeExit.hpp>
+# include <Siv3D/TextEffect/NoDraw.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -123,13 +124,18 @@ namespace s3d
 
 		// フォント用シェーダ
 		{
+			const auto* shaders = SIV3D_ENGINE(EngineShader);
 			m_shader = std::make_unique<FontShader>();
-			m_shader->bitmapFont			= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Texture2D);
-			m_shader->msdfFont				= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF);
-			m_shader->msdfFontOutline		= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_Outline);
-			m_shader->msdfFontShadow		= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_Shadow);
-			m_shader->msdfFontOutlineShadow	= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_OutlineShadow);
-			m_shader->msdfGlow				= SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_Glow);
+			m_shader->bitmapFont				= shaders->getPS(EnginePS::Texture2D);
+			m_shader->msdfFont					= shaders->getPS(EnginePS::FontMSDF);
+			m_shader->msdfFontOutline			= shaders->getPS(EnginePS::FontMSDF_Outline);
+			m_shader->msdfFontShadow			= shaders->getPS(EnginePS::FontMSDF_Shadow);
+			m_shader->msdfFontOutlineShadow		= shaders->getPS(EnginePS::FontMSDF_OutlineShadow);
+			m_shader->msdfGlow					= shaders->getPS(EnginePS::FontMSDF_Glow);
+			m_shader->msdfRoundOutline			= shaders->getPS(EnginePS::FontMSDF_RoundOutline);
+			m_shader->msdfRoundOutlineShadow	= shaders->getPS(EnginePS::FontMSDF_RoundOutlineShadow);
+			m_shader->msdfSoftShadow			= shaders->getPS(EnginePS::FontMSDF_SoftShadow);
+			m_shader->msdfOuterGlow				= shaders->getPS(EnginePS::FontMSDF_OuterGlow);
 		}
 	}
 
@@ -141,7 +147,7 @@ namespace s3d
 
 	Array<FontFaceProperties> CFont::getFontFaces(const FilePathView path)
 	{
-		MemoryMappedFileView file{ path };
+		ReadOnlyMemoryMappedFile file{ path };
 
 		const MappedMemoryView view = file.mapAll();
 
@@ -603,11 +609,11 @@ namespace s3d
 
 		if (readingDirection == ReadingDirection::TopToBottom)
 		{
-			return m_fonts[handleID]->getGlyphCache().processVertical(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, TextEffect::NullTextEffect{}, false, readingDirection);
+			return m_fonts[handleID]->getGlyphCache().processVertical(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
 		}
 		else
 		{
-			return m_fonts[handleID]->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, TextEffect::NullTextEffect{}, false, readingDirection);
+			return m_fonts[handleID]->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
 		}
 	}
 
@@ -669,11 +675,11 @@ namespace s3d
 
 		if (readingDirection == ReadingDirection::TopToBottom)
 		{
-			return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, TextEffect::NullTextEffect{}, false, readingDirection);
+			return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
 		}
 		else
 		{
-			return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, TextEffect::NullTextEffect{}, false, readingDirection);
+			return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
 		}
 	}
 
@@ -735,11 +741,11 @@ namespace s3d
 
 		if (readingDirection == ReadingDirection::TopToBottom)
 		{
-			return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, true, pos, fontSize, textStyle, TextEffect::NullTextEffect{}, -1, -1, false, readingDirection);
+			return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, -1, -1, false, readingDirection);
 		}
 		else
 		{
-			return font->getGlyphCache().processHorizontalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, true, pos, fontSize, textStyle, TextEffect::NullTextEffect{}, -1, -1, false, readingDirection);
+			return font->getGlyphCache().processHorizontalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, -1, -1, false, readingDirection);
 		}
 	}
 
@@ -749,19 +755,27 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::pair<double, double> CFont::drawBaseFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const int32 index, const int32 totalGlyphCount, const ReadingDirection readingDirection)
+	std::pair<double, double> CFont::drawBaseFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const int32 index, const int32 totalGlyphCount, const ReadingDirection readingDirection, const int32 mainMSDFBaseSize)
 	{
 		const auto& font = m_fonts[handleID];
 		const auto& fontInfo = font->getInfo();
 		const bool isColorFont = fontInfo.properties.hasColor;
 
-		if ((textStyle.type != TextStyle::Type::Default) && (not isColorFont))
+		const bool changeMSDFParameters = ((textStyle.type != TextStyle::Type::Default) && (not isColorFont)
+			&& (fontInfo.renderingMethod == FontMethod::MSDF) && (fontInfo.baseSize != mainMSDFBaseSize));
+		if (changeMSDFParameters)
 		{
-			if (fontInfo.renderingMethod == FontMethod::MSDF)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-			}
+			Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
 		}
+
+		// ScopedCustomShader2D restores the shader. Its style constants depend on the atlas base size.
+		const ScopeExit restoreMSDFParameters{ [&]
+		{
+			if (changeMSDFParameters && mainMSDFBaseSize)
+			{
+				Graphics2D::SetMSDFParameters(textStyle, mainMSDFBaseSize);
+			}
+		} };
 
 		if (UseCustomShader(textStyle, isColorFont))
 		{
@@ -805,7 +819,7 @@ namespace s3d
 		//}
 		//else
 		//{
-			return font->getGlyphCache().processHorizontalRect(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, rect, fontSize, textStyle, TextEffect::NullTextEffect{}, false, readingDirection);
+			return font->getGlyphCache().processHorizontalRect(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, rect, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
 		//}
 	}
 

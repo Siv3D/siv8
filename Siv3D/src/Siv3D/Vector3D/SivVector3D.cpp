@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/Box.hpp>
 # include <Siv3D/Sphere.hpp>
 # include <Siv3D/FormatData.hpp>

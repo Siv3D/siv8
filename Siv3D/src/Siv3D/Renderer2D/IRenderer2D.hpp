@@ -14,7 +14,7 @@
 # include <memory>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Optional.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/TriangleIndex.hpp>
 # include <Siv3D/detail/RenderTargetState.hpp>
@@ -451,14 +451,14 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	tryAddSmallConvexFrame
+		//	tryAddSmallPolygonFrame
 		//
 		////////////////////////////////////////////////////////////////
 
 		// Returns false only for unsupported topology, before reserving a buffer.
-		virtual bool tryAddSmallConvexFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color) = 0;
+		virtual bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color) = 0;
 
-		virtual bool tryAddSmallConvexFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern) = 0;
+		virtual bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

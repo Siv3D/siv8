@@ -25,6 +25,7 @@ namespace s3d
 
 	/// @brief 2D 座標変換スコープオブジェクト
 	/// @remark スコープ内の 2D 描画を変換し、必要に応じてカーソル座標を補正します。破棄時に以前の状態を復元します。
+	/// @see @ref cursor_noninvertible_transform "逆変換できない場合のカーソル位置"
 	class Transformer2D
 	{
 	public:

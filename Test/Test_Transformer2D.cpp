@@ -88,6 +88,37 @@ TEST_CASE("Transformer2D.cursor_push_set_and_restore")
 	CHECK(Cursor::ScreenPreviousPos() == screenPrevious);
 }
 
+TEST_CASE("Transformer2D.zero_scale_cursor_and_nested_restore")
+{
+	const Mat3x2 local = Mat3x2::Translate(12, 34);
+	const Transformer2D resetLocal{ local, TransformCursor::Yes, Transformer2D::Target::SetLocal };
+	const Transformer2D resetCamera{ Mat3x2::Identity(), TransformCursor::Yes, Transformer2D::Target::SetCamera };
+	const Vec2 original = Cursor::PosF();
+	{
+		const Transformer2D graphicsOnly{ Mat3x2::Scale(0), TransformCursor::No };
+		CheckCursorCoordinates(local, Mat3x2::Identity());
+	}
+	{
+		const Transformer2D collapsed{ Mat3x2::Scale(0), TransformCursor::Yes };
+		CHECK(Cursor::GetLocalTransform().determinant() == 0.0f);
+		CHECK(Cursor::PosF() == original);
+		CHECK(Cursor::PreviousPosF() == original);
+		CHECK(Cursor::DeltaF() == Vec2::Zero());
+		CHECK(Cursor::Delta() == Point::Zero());
+
+		Vec2 nestedPosition;
+		{
+			const Transformer2D nested{ Mat3x2::Identity(), TransformCursor::Yes, Transformer2D::Target::SetLocal };
+			CheckCursorCoordinates(Mat3x2::Identity(), Mat3x2::Identity());
+			nestedPosition = Cursor::PosF();
+		}
+		CHECK(Cursor::PosF() == nestedPosition);
+		CHECK(Cursor::PreviousPosF() == nestedPosition);
+		CHECK(Cursor::DeltaF() == Vec2::Zero());
+	}
+	CheckCursorCoordinates(local, Mat3x2::Identity());
+}
+
 TEST_CASE("Transformer2D.independent_graphics_and_cursor_transforms")
 {
 	const Transformer2D resetLocal{ Mat3x2::Identity(), TransformCursor::Yes, Transformer2D::Target::SetLocal };

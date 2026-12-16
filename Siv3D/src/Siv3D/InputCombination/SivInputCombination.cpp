@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/InputGroups.hpp>
+# include <Siv3D/InputTypes.hpp>
 
 namespace s3d
 {
@@ -47,7 +47,8 @@ namespace s3d
 
 	bool InputCombination::up() const
 	{
-		return (m_input1.pressed() && m_input2.up());
+		return (m_input2.up() && m_input1.pressed()
+			&& (m_input1.pressedDuration() >= m_input2.pressedDuration()));
 	}
 
 	////////////////////////////////////////////////////////////////

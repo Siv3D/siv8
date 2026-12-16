@@ -197,7 +197,7 @@ TEST_CASE("ScopedColor2D.pma_drawing_and_restore")
 		Scene::Configure(oldConfig);
 		Scene::SetBackground(oldBackground);
 	} };
-	Scene::Configure(SceneConfig::Fixed({ 320, 240 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 320, 240 }, SceneResolutionMode::SceneSize));
 	Scene::SetBackground(ColorF{ 0.125, 0.25, 0.375 });
 	const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
 	const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };

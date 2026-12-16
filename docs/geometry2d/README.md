@@ -1,108 +1,137 @@
 # Geometry2D
 
-API contracts live in the public headers, including
-[Raycast](../../Siv3D/include/Siv3D/Geometry2D/Raycast.hpp),
-[distance queries](../../Siv3D/include/Siv3D/Geometry2D/Distance.hpp), and
-[boundary distance queries](../../Siv3D/include/Siv3D/Geometry2D/SignedDistance.hpp).
+Public contracts live in the headers, including
+[Raycast.hpp](../../Siv3D/include/Siv3D/Geometry2D/Raycast.hpp),
+[Distance.hpp](../../Siv3D/include/Siv3D/Geometry2D/Distance.hpp), and
+[SignedDistance.hpp](../../Siv3D/include/Siv3D/Geometry2D/SignedDistance.hpp).
 
-## Image writing
+- [Writing 2D shapes to Image](image-writing.md): CPU rasterization, compositing,
+  CPU/GPU differences, and profiling conclusions.
+- [Dashed drawing](dashed-drawing.md): `LineStyle` on paths, curves, arcs, and
+  `RoundRect` frames, perimeter period fitting, and corner/seam limits.
+- [Spline paths](splines.md): `Spline2D` and `Spline2DMeasure` ownership,
+  arc-length inversion, and outline caching.
+- [Bezier and Spline drawing](bezier-drawing.md): density tessellation, curved
+  and double-headed arrows, algorithm tradeoffs, and spline integration costs.
+- [Rounded drawing tessellation](rounded-drawing.md): `252`-interval reference
+  budgets, [independent-corner rectangles](rounded-drawing.md#independent-corner-rectangles),
+  [rounded speech balloons](rounded-drawing.md#rounded-speech-balloons), ellipse
+  dash length caches, and `SuperEllipse` octant subdivision.
+- [Crescents, lenses, and teardrops](circular-shapes.md): direct `Circle` fills,
+  `Shape2D` builders, and cancellation-free boundary construction.
+- [Trail and TrailMotion](trail.md) covers time-based samples, variable-width
+  joins, and texture coordinates along a moving path. See the
+  [effect gallery](../../Test/Manual/TrailEffects.md) for layered trails and
+  [Infinity Rally](../../Test/Manual/Trail.md) for interactive checks.
+- [Drawing extension proposals](proposals/drawing-extensions.md) covers unadopted
+  style, arrow, shape-generation, variable-width stroke, and compound-path designs.
+- [Boost.Geometry dependencies](proposals/boost-geometry.md) identifies the
+  remaining uses and when to revisit the long-term alternatives.
 
-[Writing 2D shapes to Image](image-writing.md) covers compositing, the CPU/GPU
-API inventory, validation, and reproducible performance measurements.
+## Discrete Fréchet distance
 
-## Drawing extension proposals
+Exchanging the paths in [`DiscreteFrechetDistance`](../../Siv3D/include/Siv3D/Geometry2D/DiscreteDistance.hpp)
+transposes the dynamic programming table. Reversing a path can change the
+answer. The [implementation](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_DiscreteDistance.cpp)
+therefore keeps one row along the shorter path, taking O(nm) time and
+O(min(n, m)) space. The recurrence uses only minima and maxima, so applying
+the square root once at the end preserves the ordering of distances.
+When tuning the inner loop, compare smooth paths with irregular paths.
+Branch prediction can make a change that helps one workload slower on the
+other. Check accuracy against the [full-table reference](../../Test/Test_Geometry2D_DiscreteDistance.cpp).
 
-[Drawing extensions](proposals/drawing-extensions.md) describes potential style,
-arrow, shape-generation and path APIs, their uses, design questions and evaluation
-criteria. Variable-width strokes depend on experience from Trail development.
-These proposals are unadopted; their release scope and implementation schedule are undecided.
+## Discrete Hausdorff distance
 
-## Dashed curves, paths and arcs
+[`DiscreteHausdorffDistance(a, b)`](../../Siv3D/include/Siv3D/Geometry2D/DiscreteDistance.hpp)
+is directed. Exchanging the paths can change the answer. For finite coordinates,
+reordering vertices within a path can change the search cost while preserving
+the answer. Once a candidate in `b` is no farther from the current vertex in
+`a` than the running maximum, that search cannot increase the maximum.
+The [implementation](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_DiscreteDistance.cpp)
+compares squared distances in groups of four to limit the cost of checking
+for an early exit. It uses O(1) extra space and O(nm) time in the worst case.
+Benchmark both directions of traversal on a path moving away from the target.
+Successive new maxima require full searches, while the reverse traversal
+can stop early. Check both against the [exhaustive reference](../../Test/Test_Geometry2D_DiscreteDistance.cpp).
 
-[Dashed drawing](dashed-drawing.md) covers `draw(LineStyle, ...)` and Circle/Ellipse
-`drawArc(LineStyle, ...)`, `RoundRect::drawFrame(LineStyle, ...)`, fitted closed
-contours, phase settings, and the
-accepted corner/overlap limits. It links the
-public-API manual program, tests, and submission benchmark.
+## Validation of generated polygons
 
-## Spline paths
+[`ComposePolygons`](../../Siv3D/include/Siv3D/Geometry2D/ComposePolygons.hpp)
+assigns holes to outer rings using the original contour coordinates before
+triangulation. The [glyph renderer](../../Siv3D/src/Siv3D/Font/GlyphRenderer/PolygonGlyphRenderer.cpp)
+uses this path to build polygons from font outlines.
+[Boolean operations](../../Siv3D/include/Siv3D/Geometry2D/PolygonBoolean.hpp)
+combine regions of existing polygons and rectangles.
 
-[Spline paths](splines.md) explains reusable curves, distance-based movement,
-ownership, drawing buffers, and the interactive gallery for `Spline2D` and
-`Spline2DMeasure`.
+[LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp)
+and [`Or(MultiPolygon, Polygon)`](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PolygonBoolean.cpp)
+validate the [temporary output rings](../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)
+before building a `Polygon`. This avoids copying the vertices back into a
+second Boost.Geometry polygon for validation. Remove one repeated closing
+point before checking each ring, so validation sees exactly the vertices
+that will be triangulated. Only the line buffer also removes consecutive
+duplicates and discards holes with fewer than three vertices. Applying that
+cleanup to union results could turn a rejected component into an accepted one.
 
-## Bezier drawing
+## Polygon triangulation
 
-[Curve drawing](bezier-drawing.md) explains single-ended and double-headed arrows for Bezier, circle arcs, LineString,
-and Spline2D, quality units, segment
-budgets, transform handling, and the density placement shared by Bezier2,
-Bezier3, Spline2D, and Bezier Image writing. It
-records the comparison with recursive subdivision and Wang's formula and links
-to the reproducible renderer gallery and benchmarks.
+[`Triangulate`](../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp) accepts native
+rings for [Polygon](../../Siv3D/src/Siv3D/Polygon/PolygonDetail.cpp) and
+[Physics2D](../../Siv3D/src/Siv3D/Physics2D/P2Partition.cpp).
+The [frame fallback](../../Siv3D/src/Siv3D/Polygon/ClosedLineString.cpp)
+already owns Boost.Geometry rings. Both callers lend their existing storage
+to [Earcut](../../Siv3D/src/Siv3D/Polygon/EarcutIndices.hpp) for the duration
+of the call. Keep the ring type local to each caller to avoid converting
+hole arrays or including Boost.Geometry in the native triangulation unit.
+Earcut indices address the outer boundary followed by the holes in input
+order. Flattening vertices for rendering must preserve that order.
 
-## Rounded shape drawing
+## Closed LineString buffers
 
-[Drawing tessellation budgets](rounded-drawing.md) compares circle, ellipse,
-rounded-rectangle, cap, join, texture, and shadow paths against Circle's bounded
-drawing cost. It distinguishes GPU subdivision from arc-length calculations,
-records short-dash findings, and explains SuperEllipse's private tessellator.
-It also covers [direct independent-corner fills and frames](rounded-drawing.md#independent-corner-rectangles)
-and [rounded speech balloons](rounded-drawing.md#rounded-speech-balloons).
+For [LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp),
+the distance is the radius on each side of the path. Repeating the first edge
+to force a join at the seam can make a linear buffer select the hole as the
+exterior or produce a self-intersection. With `CloseRing::Yes`, a simple ring
+defines a region. Its stroke is the expanded region minus the inset. Since
+the inset is contained in the expansion, its components can become holes
+directly, preserving any holes the expansion created by closing narrow gaps.
+Keep all inset components until this step. A single-polygon buffer cannot
+distinguish an inset that splits from one that disappears.
 
-## Crescents, lenses and teardrops
-
-[Circular shape drawing](circular-shapes.md) covers direct Circle fills, stored
-Shape2D geometry including symmetric lenses, Polygon conversion, shared construction
-and the visual gallery.
+Use the same simplified contour for both offsets. Simplifying each offset
+independently can collapse a thin ring to a point. Preserve reversals when
+removing straight subdivisions, and keep self-crossing or retraced paths as
+lines so that repairing an area cannot erase part of the stroke. The public
+Miter limit and Round quality differ from [GPU frame joins](../renderer2d/gpu-joins.md).
+See [polygon tests](../../Test/Test_Polygon.cpp) for the boundary cases.
 
 ## Continuing a ray after contact
 
-Use `Raycast(ray, shape, minDistance, maxDistance)` to continue searching the same
-target beyond a previous contact. Distances remain relative to the original ray
-origin. Choose the excluded distance from the application's coordinate scale and
-smallest relevant feature; there is no universal safe offset.
+`Raycast(ray, shape, minDistance, maxDistance)` continues searching the same
+target beyond a prior hit while keeping all distances relative to the original
+`ray.origin` (see [RaycastContinuation.md](../../Test/Manual/RaycastContinuation.md)
+and [Test_Geometry2D_Raycast.cpp](../../Test/Test_Geometry2D_Raycast.cpp)):
 
-The [continuation diagnostic](../../Test/Manual/RaycastContinuation.md) compares
-this form with unchanged origins, displaced origins, and one-representable-step
-moves. It covers reflections, holes, concave shapes, separated and point-touching
-members, sliding, and changes of numerical scale. Automated boundary and range
-cases are in [Test_Geometry2D_Raycast.cpp](../../Test/Test_Geometry2D_Raycast.cpp).
-
-A positive lower bound lets a reflected ray reach another boundary of the same
-Polygon or MultiPolygon, but also excludes other geometry in that interval.
-Discarding the first result or ignoring the entire target cannot retrieve those
-later boundaries. Unlike displacing the origin, a lower bound does not relocate
-the ray or change the distance budget. Charge each returned distance to the
-remaining travel budget, and bound the number of contacts processed per update.
-
-Range selection is not a collision-response policy. Sliding along a straight edge
-still intersects an interval of that edge. At corners or point-touching members,
-reflecting against one returned normal can leave a container or enter another
-member. Applications must choose their allowed movement region and response to
-simultaneous contacts; an iteration cap alone does not resolve them.
-
-Numerical hit positions can lie slightly off a boundary, so restarting may yield
-zero, a tiny positive distance, or no immediate hit. Normal displacement requires
-choosing the allowed side (container interior versus solid obstacle exterior),
-and a tangent displacement can remain in a curve's contact band. See the diagnostic
-for examples rather than treating one displacement size as a general solution.
+- Choose `minDistance` from the scene's coordinate scale and smallest relevant
+  feature; there is no universal safe epsilon.
+- A positive `minDistance` reaches later boundaries of the same `Polygon` or
+  `MultiPolygon` without relocating `ray.origin` or altering the travel budget,
+  but it also skips other geometry inside `[0, minDistance)`. Charge each hit to
+  the remaining travel budget and cap contacts per update.
+- Numerical hit coordinates can sit slightly off a boundary (restarting can
+  yield `0`, a tiny positive hit, or a miss). Normal displacement requires
+  knowing which side is valid (container interior vs. obstacle exterior), and
+  tangent displacement can stay inside a curved boundary's contact band.
+- Range filtering is not collision response: sliding along an edge still
+  intersects that edge, and reflecting against only one normal at a corner or
+  touching vertex can exit a container or enter an adjacent obstacle.
 
 ## Reflection and sliding
 
-The [reflection and sliding example](../../Test/Manual/RaycastResponse.md) moves a
-point among stationary axis-aligned rectangular walls. It demonstrates corner
-reflection, tangential motion, point-touching obstacles, thin walls, and a bounded
-contact loop. It is separate from the numerical query diagnostic above.
-
-For this movement policy, query from distance zero and use the known rectangle
-faces to decide whether the point would enter a wall. Collect all simultaneous
-blocking faces before changing velocity: reflect every blocked component, or
-remove it for sliding. Departing and tangent contacts with a convex rectangle can
-be skipped for the current straight segment. Recheck all walls after changing
-direction so a different wall at the same position remains visible.
-
-The sample accounts for elapsed time at every hit, keeps the last contact position
-when the iteration budget is exhausted, and exposes unused time. Its rectangle-specific contact logic
-and scene tolerance should not be copied unchanged to arbitrary polygons, curved
-surfaces, or bodies with radius. The manual defines those limits and the chosen
-behavior at a blocked touching vertex.
+[RaycastResponse.md](../../Test/Manual/RaycastResponse.md) demonstrates bounded
+point motion against axis-aligned rectangles: query from distance `0`, collect
+**all** simultaneous blocking faces before updating velocity (reflecting every
+blocked axis for bounce, or zeroing it for slide), skip departing/tangent convex
+contacts on the current segment, and recheck all walls after each direction
+change. Do not copy its rectangle-specific face logic verbatim to arbitrary
+polygons, curves, or finite-radius bodies.

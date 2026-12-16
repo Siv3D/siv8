@@ -7,6 +7,7 @@
 
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder.hpp"
+# include <algorithm>
 # include <cmath>
 
 namespace
@@ -26,7 +27,7 @@ namespace
 		ScopedScissorRect2D scissor{ none };
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 		~SceneScope() { Scene::Configure(config); Scene::SetBackground(background); }
@@ -160,13 +161,13 @@ TEST_CASE("Renderer2D.ellipse_rotated_vertices")
 TEST_CASE("Renderer2D.ellipse_rotated_public_and_resolution")
 {
 	const SceneScope scene;
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, resolutionMode));
 		const Transformer2D camera{ Mat3x2::Scale(1.5f, 0.75f), Transformer2D::Target::SetCamera };
 		for (int32 paint = 0; paint < 11; ++paint)
 		{
-			CAPTURE(static_cast<int32>(resolution), paint);
+			CAPTURE(static_cast<int32>(resolutionMode), paint);
 			const Ellipse e{ 140, 150, -60, 20 };
 			const auto zero = Capture([&] { DrawRotated(e, 0, paint); });
 			const auto original = Capture([&] { DrawOriginal(e, paint); });
@@ -410,6 +411,43 @@ TEST_CASE("Renderer2D.ellipse_arc_public_angles_and_overloads")
 	CHECK(ray.image[112][297] == Palette::Black);
 }
 
+TEST_CASE("Renderer2D.ellipse_arc_preserves_sweep_across_turns")
+{
+	const SceneScope scene;
+	const Ellipse ellipse{ 240, 140, 100, 40 };
+	for (const double direction : { -1.0, 1.0 })
+	{
+		CAPTURE(direction);
+		const double start = (direction * 450_deg);
+		const double sweep = (direction * 359.99998_deg);
+		const auto draw = [&](const double angle)
+		{
+			Ellipse{ 120, 70, 100, 40 }.drawArc(angle, sweep, 4, 4);
+			Ellipse{ 360, 70, 100, 40 }.drawPie(angle, sweep);
+			Ellipse{ 120, 210, 100, 40 }.drawArc(LineStyle::Dashed, angle, sweep, 4, 4);
+			Ellipse{ 360, 210, 100, 40 }.drawArc(angle, sweep, 4, 4, Arg::start = First, Arg::end = Last);
+		};
+		const auto wrapped = Capture([&] { draw(start); });
+		const auto reference = Capture([&] { draw(direction * 90_deg); });
+		CHECK(wrapped.image == reference.image);
+		CHECK(wrapped.image[30][120] != Palette::Black);
+		CHECK(wrapped.image[70][380] != Palette::Black);
+		CHECK(std::any_of(&wrapped.image[170][80], &wrapped.image[170][160], [](Color c) { return c != Palette::Black; }));
+		CHECK(wrapped.image[250][360].r > wrapped.image[250][360].b);
+		CHECK(wrapped.image[170][360].b > wrapped.image[170][360].r);
+
+		const auto tiny = Capture([&] { ellipse.drawArc(start, direction * 0.00002_deg, 4, 4); });
+		CHECK(tiny.image[100][240] == Palette::Black);
+		const auto triangles = [&](const LineCap cap, const double span)
+		{
+			return Capture([&] { ellipse.drawArc(cap, start, direction * span, 4, 4); }).triangles;
+		};
+		const double almostFull = std::nextafter(Math::TwoPi, 0.0);
+		CHECK(triangles(LineCap::Round, almostFull) > triangles(LineCap::Flat, almostFull));
+		CHECK(triangles(LineCap::Round, Math::TwoPi) == triangles(LineCap::Flat, Math::TwoPi));
+	}
+}
+
 TEST_CASE("Renderer2D.ellipse_arc_transform_resolution")
 {
 	const SceneScope scene;
@@ -421,10 +459,10 @@ TEST_CASE("Renderer2D.ellipse_arc_transform_resolution")
 			Ellipse{ 0, 0, 60, 20 }.drawArc(LineCap::Round, LineCap::Square, 0.3, sweep, 3, 5, Arg::start = First, Arg::end = Last);
 			Circle{ 0, 0, 40 }.drawArc(LineCap::Square, LineCap::Round, 0.3, sweep, 3, 5, First);
 		};
-		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::Display));
 		const auto high = Capture(draw);
 		const Size pixels = Scene::RenderResolution();
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D camera{ Mat3x2::Scale(Float2{ float(pixels.x) / 480, float(pixels.y) / 280 }), Transformer2D::Target::SetCamera };

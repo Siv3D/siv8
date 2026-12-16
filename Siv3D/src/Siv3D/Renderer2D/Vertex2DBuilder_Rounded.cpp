@@ -16,6 +16,7 @@
 # include "SuperEllipseTessellation.hpp"
 # include "RoundRectBalloon.hpp"
 # include "../Geometry2D/DashPattern.hpp"
+# include "../Polygon/ClosedLineString.hpp"
 # include <Siv3D/Geometry2D/CircularShapes.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/JoinStyle.hpp>
@@ -1004,7 +1005,8 @@ namespace s3d
 		{
 			const float halfThickness = (thickness * 0.5f);
 			const float r = (rInner + halfThickness);
-			const float length = (r * Abs(angle) + halfThickness * 2);
+			// A wide inward stroke can put the centerline on the opposite side of the origin.
+			const float length = (Abs(r * angle) + thickness);
 			const float fOffset = (halfThickness / length);
 			const Float4 c0 = color0.lerp(color1, fOffset);
 			const Float4 c1 = color0.lerp(color1, (1.0f - fOffset));
@@ -1169,7 +1171,7 @@ namespace s3d
 					pVertex[VertexCount - 2].setColor(endColor);
 					pVertex[VertexCount - 1].setColor(endColor);
 					const float halfThickness = (thickness * 0.5f);
-					const float length = ((rInner + halfThickness) * Abs(angle) + thickness);
+					const float length = (Abs((rInner + halfThickness) * angle) + thickness);
 					const float offset = ((Quality == 1) ? 0.5f : (halfThickness / length));
 					const Float4 arcStart = startColor.lerp(endColor, offset);
 					endColor = startColor.lerp(endColor, (1.0f - offset));
@@ -2666,23 +2668,21 @@ namespace s3d
 
 		Vertex2D::IndexType BuildCircleArc(const BufferCreatorFunc& bufferCreator, const LineCap lineCap, const Float2& center, const float rInner, const float startAngle, const float angle, const float thickness, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const float scale)
 		{
-			// Keep the default Flat path free of cap geometry and gradient work.
-			if (lineCap != LineCap::Flat)
+			if (thickness == 0.0f) return 0;
+
+			// A full turn has no endpoints. Use the entire strip for the gradient.
+			if ((lineCap != LineCap::Flat) && (Abs(angle) < Math::TwoPiF))
 			{
 				if (lineCap == LineCap::Round)
 				{
 					return BuildRoundCircleArc(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 				}
-				if (Abs(angle) < Math::TwoPiF)
-				{
-					return BuildCircleArcStrip<true>(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
-				}
+				return BuildCircleArcStrip<true>(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 			}
 			if (angle == 0.0f)
 			{
 				return 0;
 			}
-			// A full Square arc has no endpoints to extend.
 			return BuildCircleArcStrip<false>(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 		}
 
@@ -2695,13 +2695,12 @@ namespace s3d
 				return BuildCircleArc(bufferCreator, startCap, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 			}
 			if (thickness <= 0.0f) return 0;
-			const bool reverse = (angle < 0.0f);
-			LineCap firstCap = (reverse ? endCap : startCap), lastCap = (reverse ? startCap : endCap);
 			if (Abs(angle) >= Math::TwoPiF)
 			{
-				if (firstCap == LineCap::Square) firstCap = LineCap::Flat;
-				if (lastCap == LineCap::Square) lastCap = LineCap::Flat;
+				return BuildCircleArcStrip<false>(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 			}
+			const bool reverse = (angle < 0.0f);
+			const LineCap firstCap = (reverse ? endCap : startCap), lastCap = (reverse ? startCap : endCap);
 			const float halfWidth = (thickness * 0.5f), radius = (rInner + halfWidth);
 			const auto quality = ((angle != 0.0f) ? CalculateCircleArcQuality((rInner + thickness) * scale, Abs(angle)) : Vertex2D::IndexType{ 1 });
 			const auto capQuality = (((firstCap == LineCap::Round) || (lastCap == LineCap::Round))
@@ -2722,9 +2721,10 @@ namespace s3d
 			if (along)
 			{
 				const float firstLength = ((firstCap != LineCap::Flat) ? halfWidth : 0.0f);
-				const float length = (radius * Abs(angle) + firstLength + ((lastCap != LineCap::Flat) ? halfWidth : 0.0f));
+				const float bodyLength = Abs(radius * angle);
+				const float length = (firstLength + bodyLength + ((lastCap != LineCap::Flat) ? halfWidth : 0.0f));
 				bodyFirst = firstColor.lerp(lastColor, firstLength / length);
-				bodyLast = firstColor.lerp(lastColor, (firstLength + radius * Abs(angle)) / length);
+				bodyLast = firstColor.lerp(lastColor, (firstLength + bodyLength) / length);
 			}
 			const float start = (startAngle + (reverse ? angle : 0.0f));
 			const auto [s0, c0] = FastMath::SinCos(start);
@@ -4390,43 +4390,53 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	TryBuildSmallConvexFrame
+		//	TryBuildSmallPolygonFrame
 		//
 		////////////////////////////////////////////////////////////////
 
-		Optional<uint32> TryBuildSmallConvexFrame(const BufferCreatorFunc& bufferCreator, const std::span<const Vec2> points,
+		Optional<uint32> TryBuildSmallPolygonFrame(const BufferCreatorFunc& bufferCreator, const std::span<const Vec2> points,
 			const JoinStyle joinStyle, const double thickness, const Float4& color, const float scale)
 		{
-			return TryBuildSmallConvexFrame(bufferCreator, points, joinStyle, thickness * 0.5, thickness * 0.5, color, scale);
+			return TryBuildSmallPolygonFrame(bufferCreator, points, joinStyle, thickness * 0.5, thickness * 0.5, color, scale);
 		}
 
-		Optional<uint32> TryBuildSmallConvexFrame(const BufferCreatorFunc& bufferCreator, const std::span<const Vec2> points,
-			const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Float4& color, const float scale)
+		// Bound the overlap of adjacent strips and their join by the full
+		// miter reach. Requiring twice that clearance from both nonincident
+		// segments also separates every pair of corner disks. This conservative
+		// test leaves short edges, pinches and disappearing holes to the fallback.
+		static bool HasJoinClearance(const std::span<const Vec2> points, const size_t i,
+			const double dot, const double radius)
 		{
-			// The input is a unique 3/4-point ring. Rejected geometry is handled by the
-			// polygon buffer path, before any renderer storage or commands are reserved.
-			const size_t n = points.size();
-			if (((n != 3) && (n != 4)) || (innerThickness < 0.0) || (outerThickness < 0.0)
-				|| ((innerThickness == 0.0) && (outerThickness == 0.0))
-				|| ((joinStyle != JoinStyle::Bevel) && (joinStyle != JoinStyle::Miter) && (joinStyle != JoinStyle::Round)))
+			for (size_t k = 1; k <= 2; ++k)
 			{
-				return none;
+				const Vec2 start = points[(i + k) % 4];
+				const Vec2 edge = (points[(i + k + 1) % 4] - start);
+				const Vec2 delta = (points[i] - start);
+				const Vec2 separation = (delta - edge * Clamp(delta.dot(edge) / edge.lengthSq(), 0.0, 1.0));
+				// Squared miter length = 2 * radius^2 / (1 + dot).
+				if (separation.lengthSq() * (1.0 + dot) <= 8.0 * radius * radius) return false;
 			}
+			return true;
+		}
 
+		template <size_t N, bool Concave = false>
+		static Optional<uint32> TryBuildFrameMesh(const BufferCreatorFunc& bufferCreator, const std::span<const Vec2> points,
+			const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Float4& color,
+			const float scale, const double orientation)
+		{
+			constexpr size_t n = N;
 			struct Corner
 			{
-				Vec2 inner;
-				Vec2 miter;
+				Vec2 anchor;
 				Vec2 first;
 				Vec2 last;
 				double sweep = 0;
 				uint16 count = 1;
 				uint16 start = 0;
+				bool reflex = false;
 			};
-			std::array<Vec2, 4> directions, normals;
-			std::array<Corner, 4> corners;
-			const double orientation = (((points[1] - points[0]).cross(points[2] - points[1]) > 0.0) ? 1.0 : -1.0);
-			const double radius = outerThickness;
+			std::array<Vec2, N> directions, normals;
+			std::array<Corner, N> corners;
 			for (size_t i = 0; i < n; ++i)
 			{
 				const Vec2 edge = (points[(i + 1) % n] - points[i]);
@@ -4442,14 +4452,34 @@ namespace s3d
 				const size_t prev = ((i + n - 1) % n);
 				const double turn = (directions[prev].cross(directions[i]) * orientation);
 				const double dot = directions[prev].dot(directions[i]);
-				// Strict convexity excludes duplicate/collinear corners, concave quads,
-				// and crossing quads. A reversal has no offset-line intersection.
-				if ((not (0.0 < turn)) || (not (0.0 < (1.0 + dot)))) return none;
+				if constexpr (Concave)
+				{
+					if ((turn == 0.0) || not (0.0 < (1.0 + dot))
+						|| not HasJoinClearance(points, i, dot, Max(innerThickness, outerThickness))) return none;
+				}
+				else if ((not (0.0 < turn)) || (not (0.0 < (1.0 + dot))))
+				{
+					if constexpr (N == 4)
+					{
+						if (const int32 winding = detail::ConcaveQuadOrientation(points))
+						{
+							return TryBuildFrameMesh<4, true>(bufferCreator, points, joinStyle, innerThickness, outerThickness, color, scale, winding);
+						}
+					}
+					return none;
+				}
+
+				// At a reflex vertex the fan lies on the inner side and the
+				// outer offset-line intersection becomes its single anchor.
 				auto& corner = corners[i];
-				const Vec2 bisector = ((normals[prev] + normals[i]) / (1.0 + dot));
-				corner.miter = (bisector * radius);
-				corner.inner = (points[i] - bisector * innerThickness);
-				corner.first = corner.last = (points[i] + corner.miter);
+				corner.reflex = (Concave && (turn < 0.0));
+				const double radius = (corner.reflex ? innerThickness : outerThickness);
+				const Vec2 normal0 = (corner.reflex ? -normals[prev] : normals[prev]);
+				const Vec2 normal1 = (corner.reflex ? -normals[i] : normals[i]);
+				const Vec2 bisector = ((normal0 + normal1) / (1.0 + dot));
+				const Vec2 miter = (bisector * radius);
+				corner.anchor = (points[i] - bisector * (corner.reflex ? outerThickness : innerThickness));
+				corner.first = corner.last = (points[i] + miter);
 				// Keep 60-degree corners on the miter side despite rotation roundoff.
 				if ((0.0 < radius) && (joinStyle == JoinStyle::Bevel) && (dot < (-0.5 - 1e-12)))
 				{
@@ -4457,27 +4487,30 @@ namespace s3d
 					// line at radius along the outward bisector (not a simple bevel).
 					const double cosine = std::sqrt((1.0 + dot) * 0.5);
 					const double t = (cosine / (1.0 + cosine));
-					corner.first = (points[i] + normals[prev] * (radius * (1.0 - t)) + corner.miter * t);
-					corner.last = (points[i] + normals[i] * (radius * (1.0 - t)) + corner.miter * t);
+					corner.first = (points[i] + normal0 * (radius * (1.0 - t)) + miter * t);
+					corner.last = (points[i] + normal1 * (radius * (1.0 - t)) + miter * t);
 					corner.count = 2;
 				}
 				else if ((0.0 < radius) && (joinStyle == JoinStyle::Round))
 				{
-					corner.first = (points[i] + normals[prev] * radius);
-					corner.last = (points[i] + normals[i] * radius);
+					corner.first = (points[i] + normal0 * radius);
+					corner.last = (points[i] + normal1 * radius);
 					corner.sweep = std::atan2(turn, dot);
-					corner.count = CalculateCircleArcQuality(static_cast<float>(radius) * scale, static_cast<float>(corner.sweep));
+					corner.count = CalculateCircleArcQuality(static_cast<float>(radius) * scale, static_cast<float>(Abs(corner.sweep)));
 				}
 				corner.start = vertexCount;
 				vertexCount += corner.count;
 			}
 
-			for (size_t i = 0; i < n; ++i)
+			if constexpr (not Concave)
 			{
 				// Convexity alone is insufficient: every inset edge must still run
 				// forward. This rejects a vanished hole or a quad whose short inset
 				// edge has disappeared even though another part of the hole remains.
-				if (not (0.0 < (corners[(i + 1) % n].inner - corners[i].inner).dot(directions[i]))) return none;
+				for (size_t i = 0; i < n; ++i)
+				{
+					if (not (0.0 < (corners[(i + 1) % n].anchor - corners[i].anchor).dot(directions[i]))) return none;
+				}
 			}
 
 			const uint32 indexCount = (3u * vertexCount);
@@ -4486,13 +4519,15 @@ namespace s3d
 
 			for (size_t i = 0; i < n; ++i)
 			{
-				pVertex[i].setPosition(corners[i].inner);
+				pVertex[i].setPosition(corners[i].anchor);
 				pVertex[corners[i].start].setPosition(corners[i].first);
 				pVertex[corners[i].start + corners[i].count - 1].setPosition(corners[i].last);
 				if ((1 < corners[i].count) && (joinStyle == JoinStyle::Round))
 				{
 					const auto& corner = corners[i];
-					const Vec2 normal = normals[(i + n - 1) % n];
+					const Vec2 prev = normals[(i + n - 1) % n];
+					const Vec2 normal = (Concave && corner.reflex) ? -prev : prev;
+					const double radius = (Concave && corner.reflex) ? innerThickness : outerThickness;
 					const double start = std::atan2(normal.y, normal.x);
 					const double step = (orientation * corner.sweep / (corner.count - 1));
 					for (uint16 k = 1; k + 1 < corner.count; ++k)
@@ -4516,11 +4551,39 @@ namespace s3d
 				const uint16 next = static_cast<uint16>((i + 1) % n);
 				const auto& corner = corners[i];
 				const uint16 last = (corner.start + corner.count - 1);
-				triangle(i, last, corners[next].start);
-				triangle(i, corners[next].start, next);
-				for (uint16 k = 1; k < corner.count; ++k) triangle(i, (corner.start + k - 1), (corner.start + k));
+				const bool reflex = (Concave && corner.reflex);
+				const bool nextReflex = (Concave && corners[next].reflex);
+				const uint16 inner = (reflex ? last : i);
+				const uint16 outer = (reflex ? i : last);
+				const uint16 nextInner = (nextReflex ? corners[next].start : next);
+				const uint16 nextOuter = (nextReflex ? next : corners[next].start);
+				triangle(inner, outer, nextOuter);
+				triangle(inner, nextOuter, nextInner);
+				for (uint16 k = 1; k < corner.count; ++k)
+				{
+					const uint16 b = (corner.start + k);
+					if (reflex) triangle(i, b, b - 1);
+					else triangle(i, b - 1, b);
+				}
 			}
 			return indexCount;
+		}
+
+		Optional<uint32> TryBuildSmallPolygonFrame(const BufferCreatorFunc& bufferCreator, const std::span<const Vec2> points,
+			const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Float4& color, const float scale)
+		{
+			if (((points.size() != 3) && (points.size() != 4)) || (innerThickness < 0.0) || (outerThickness < 0.0)
+				|| ((innerThickness == 0.0) && (outerThickness == 0.0))
+				|| ((joinStyle != JoinStyle::Bevel) && (joinStyle != JoinStyle::Miter) && (joinStyle != JoinStyle::Round)))
+			{
+				return none;
+			}
+			const double orientation = (((points[1] - points[0]).cross(points[2] - points[1]) > 0.0) ? 1.0 : -1.0);
+			if (points.size() == 3)
+			{
+				return TryBuildFrameMesh<3>(bufferCreator, points, joinStyle, innerThickness, outerThickness, color, scale, orientation);
+			}
+			return TryBuildFrameMesh<4>(bufferCreator, points, joinStyle, innerThickness, outerThickness, color, scale, orientation);
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -4889,8 +4952,16 @@ namespace s3d
 
 		template <bool Gradient>
 		SIV3D_ALWAYS_INLINE
-		static inline Vertex2D::IndexType BuildTexturedRoundRect(const BufferCreatorFunc& bufferCreator, const FloatRect& rect, const float w, const float h, const float r, const FloatRect& uvRect, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const float scale)
+		static inline Vertex2D::IndexType BuildTexturedRoundRect(const BufferCreatorFunc& bufferCreator, FloatRect rect, const float w, const float h, const float radius, FloatRect uvRect, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const float scale)
 		{
+			// UVs use the requested dimensions, gradients use the rounded vertex positions.
+			if ((w == 0.0f) || (h == 0.0f) || (rect.left == rect.right) || (rect.top == rect.bottom))
+			{
+				return 0;
+			}
+
+			const float width = Abs(w), height = Abs(h);
+			const float r = Min(Abs(radius), (Min(width, height) * 0.5f));
 			const Vertex2D::IndexType Quality				= CalculateCircleQuality(r * scale); // 円周の 1/4 に相当する品質
 			const Vertex2D::IndexType FanOuterVertexCount	= (Quality + 1); // 1 つの扇型の曲線部分の頂点数
 			const Vertex2D::IndexType FanVertexCount		= (FanOuterVertexCount + 1); // 1 つの扇型の頂点数
@@ -4903,9 +4974,24 @@ namespace s3d
 				return 0;
 			}
 
-			const float ws = ((uvRect.right - uvRect.left) / w);
-			const float hs = ((uvRect.bottom - uvRect.top) / h);
-			WriteRoundRectVertices<Gradient>(pVertex, rect, r, Quality, colorType, color0, color1,
+			// Keep the corner fans clockwise and reflect the texture and local gradient with the axes.
+			const bool flipX = (w < 0.0f), flipY = (h < 0.0f);
+			if (flipX)
+			{
+				std::swap(rect.left, rect.right);
+				std::swap(uvRect.left, uvRect.right);
+			}
+			if (flipY)
+			{
+				std::swap(rect.top, rect.bottom);
+				std::swap(uvRect.top, uvRect.bottom);
+			}
+
+			const bool reverse = (Gradient && ((colorType == ColorFillDirection::TopBottom) ? flipY : flipX));
+			const float ws = ((uvRect.right - uvRect.left) / width);
+			const float hs = ((uvRect.bottom - uvRect.top) / height);
+			WriteRoundRectVertices<Gradient>(pVertex, rect, r, Quality, colorType,
+				(reverse ? color1 : color0), (reverse ? color0 : color1),
 				[&](Vertex2DWriteReference vertex, const float x, const float y, const Float4& color)
 				{
 					const float u = (uvRect.left + (x - rect.left) * ws);

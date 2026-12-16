@@ -11,8 +11,7 @@
 
 # include "TextFileReaderDetail.hpp"
 # include <Siv3D/BinaryFileReader.hpp>
-# include <Siv3D/FileSystem.hpp>
-# include <Siv3D/Endian.hpp>
+# include <Siv3D/MemoryViewReader.hpp>
 # include <Siv3D/UnicodeConverter.hpp>
 # include <cstring>
 # include <exception>
@@ -60,54 +59,77 @@ namespace s3d
 			return (dst - data);
 		}
 
-		static void SplitLines(const std::string_view s, Array<std::string>& lines)
+		static void DecodeUTF8(const std::string_view s, String& dst)
 		{
-			lines.clear();
-
-			if (s.empty())
+			// Use the bulk converter for valid UTF-8. Only malformed input needs a retry.
+			Unicode::FromUTF8(s, dst);
+			if ((not dst.empty()) || s.empty())
 			{
 				return;
 			}
 
-			size_t start = 0;
-
-			for (size_t end; (end = s.find('\n', start)) != std::string_view::npos; start = (end + 1))
+			UTF8toUTF32_Converter converter;
+			for (size_t i = 0; i < s.size();)
 			{
-				lines.emplace_back(s.substr(start, (end - start)));
+				const auto result = converter.put(static_cast<char8>(s[i]));
+				if (result.status != UnicodeDecodeStatus::NeedMore)
+				{
+					dst.push_back(converter.get());
+				}
+				i += result.consumed;
 			}
 
-			lines.emplace_back(s.substr(start));
+			if (converter.finish())
+			{
+				dst.push_back(converter.get());
+			}
 		}
 
-		static void SplitLines(const std::string_view s, Array<String>& lines)
+		static void AppendLine(Array<std::string>& lines, const std::string_view s)
 		{
-			lines.clear();
+			lines.emplace_back(s);
+		}
 
-			if (s.empty())
+		static void AppendLine(Array<String>& lines, const std::string_view s)
+		{
+			DecodeUTF8(s, lines.emplace_back());
+		}
+
+		static void AppendCodePoint(String& dst, const char32 ch)
+		{
+			dst.push_back(ch);
+		}
+
+		static void AppendCodePoint(std::string& dst, const char32 ch)
+		{
+			if (ch < 0x80)
 			{
+				dst.push_back(static_cast<char>(ch));
 				return;
 			}
 
-			size_t start = 0;
+			UTF32toUTF8_Converter converter;
+			const size_t count = converter.put(ch);
+			dst.append(reinterpret_cast<const char*>(converter.data()), count);
+		}
 
-			for (size_t end; (end = s.find('\n', start)) != std::string_view::npos; start = (end + 1))
+		template <class Text>
+		void AppendCodePoint(Array<Text>& lines, const char32 ch)
+		{
+			if (lines.empty())
 			{
-				lines.push_back(Unicode::FromUTF8(s.substr(start, (end - start))));
+				lines.emplace_back();
 			}
 
-			lines.push_back(Unicode::FromUTF8(s.substr(start)));
+			if (ch == U'\n')
+			{
+				lines.emplace_back();
+			}
+			else
+			{
+				AppendCodePoint(lines.back(), ch);
+			}
 		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	(destructor)
-	//
-	////////////////////////////////////////////////////////////////
-
-	TextFileReader::TextFileReaderDetail::~TextFileReaderDetail()
-	{
-		close();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -118,66 +140,87 @@ namespace s3d
 
 	bool TextFileReader::TextFileReaderDetail::open(const FilePathView path, const Optional<TextEncoding>& encoding)
 	{
-		if (m_info.isOpen)
-		{
-			close();
-		}
-
-		std::unique_ptr<IReader> tmpReader = std::make_unique<BinaryFileReader>(path);
-
-		if (not tmpReader->isOpen())
+		// path may refer to our previous fullPath.
+		auto file = std::make_unique<BinaryFileReader>(path);
+		FilePath fullPath = file->path();
+		if (not open(std::move(file), encoding))
 		{
 			return false;
 		}
 
-		m_reader = std::move(tmpReader);
-
-		m_info =
-		{
-			.fullPath = FileSystem::FullPath(path),
-			.encoding = (encoding ? *encoding : Unicode::GetTextEncoding(*m_reader)),
-			.isOpen = true
-		};
-
-		if (const int32 bomSize = Unicode::GetBOMSize(m_info.encoding))
-		{
-			m_reader->skip(bomSize);
-		}
-
+		m_fullPath = std::move(fullPath);
 		return true;
 	}
 
 	bool TextFileReader::TextFileReaderDetail::open(std::unique_ptr<IReader> reader, const Optional<TextEncoding>& encoding)
 	{
-		if (m_info.isOpen)
-		{
-			close();
-		}
-
-		if (not reader)
+		close();
+		if ((not reader) || (not reader->isOpen()))
 		{
 			return false;
 		}
 
-		if (not reader->isOpen())
+		const int64 pos = reader->getPos();
+		const int64 size = reader->size();
+		if ((pos < 0) || (size < pos))
 		{
 			return false;
 		}
 
+		const int64 remaining = (size - pos);
+		int64 prefixSize = 0;
+		TextEncoding detected = TextEncoding::UTF8_NO_BOM;
+		if ((not encoding) || (*encoding != TextEncoding::UTF8_NO_BOM))
+		{
+			if (reader->supportsLookahead())
+			{
+				if (not Unicode::GetTextEncoding(*reader, detected))
+				{
+					return false;
+				}
+			}
+			else if (2 <= remaining)
+			{
+				// Retain the bytes following the BOM without seeking the source back.
+				ensureBuffer();
+				prefixSize = Min(remaining, static_cast<int64>(sizeof(BOM_UTF8)));
+				if (not reader->readFully(m_buffer.get(), prefixSize))
+				{
+					return false;
+				}
+
+				const MemoryViewReader prefix{ m_buffer.get(), static_cast<size_t>(prefixSize) };
+				if (not Unicode::GetTextEncoding(prefix, detected))
+				{
+					return false;
+				}
+			}
+
+			if (encoding && (*encoding != detected))
+			{
+				return false;
+			}
+		}
+
+		const int64 bomSize = Unicode::GetBOMSize(detected);
+		if (prefixSize)
+		{
+			m_bufferPos = static_cast<size_t>(bomSize);
+			m_bufferLength = static_cast<size_t>(prefixSize);
+			m_remaining = (remaining - prefixSize);
+		}
+		else
+		{
+			if ((remaining < bomSize) || (bomSize && (reader->skip(bomSize) != (pos + bomSize))))
+			{
+				return false;
+			}
+
+			m_remaining = (remaining - bomSize);
+		}
+
+		m_encoding = detected;
 		m_reader = std::move(reader);
-
-		m_info =
-		{
-			.fullPath = {},
-			.encoding = (encoding ? *encoding : Unicode::GetTextEncoding(*m_reader)),
-			.isOpen = true
-		};
-
-		if (const int32 bomSize = Unicode::GetBOMSize(m_info.encoding))
-		{
-			m_reader->skip(bomSize);
-		}
-
 		return true;
 	}
 
@@ -189,16 +232,14 @@ namespace s3d
 
 	void TextFileReader::TextFileReaderDetail::close()
 	{
-		if (not m_info.isOpen)
-		{
-			return;
-		}
-
 		m_reader.reset();
-		m_utf8BufferPos = 0;
-		m_utf8BufferLength = 0;
-
-		m_info = {};
+		m_fullPath.clear();
+		m_encoding = TextEncoding::UTF8_NO_BOM;
+		m_hasError = false;
+		m_remaining = 0;
+		m_bufferPos = 0;
+		m_bufferLength = 0;
+		m_pendingUTF16 = none;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -209,7 +250,30 @@ namespace s3d
 
 	bool TextFileReader::TextFileReaderDetail::isOpen() const noexcept
 	{
-		return m_info.isOpen;
+		return (m_reader != nullptr);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	isEOF
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool TextFileReader::TextFileReaderDetail::isEOF() const noexcept
+	{
+		return (isOpen() && (not m_hasError) && (m_remaining == 0)
+			&& (m_bufferPos == m_bufferLength) && (not m_pendingUTF16));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	hasError
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool TextFileReader::TextFileReaderDetail::hasError() const noexcept
+	{
+		return m_hasError;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -220,32 +284,16 @@ namespace s3d
 
 	bool TextFileReader::TextFileReaderDetail::readChar(char32& ch)
 	{
-		ch = U'\0';
-
-		if (not m_info.isOpen)
+		while (isUTF16() ? readCodePointUTF16(ch) : readCodePointUTF8(ch))
 		{
-			return false;
-		}
-
-		for (;;)
-		{
-			char32 codePoint;
-
-			if (not readCodePoint(codePoint))
+			if (ch != U'\r')
 			{
-				return false;
-			}
-
-			if (codePoint == U'\0')
-			{
-				return false;
-			}
-			else if (codePoint != U'\r')
-			{
-				ch = codePoint;
 				return true;
 			}
 		}
+
+		ch = U'\0';
+		return false;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -257,69 +305,23 @@ namespace s3d
 	bool TextFileReader::TextFileReaderDetail::readLine(std::string& line)
 	{
 		line.clear();
-
-		if (not m_info.isOpen)
+		if (isUTF16())
 		{
-			return false;
+			return readDecoded(line, [this](char32& ch) { return readCodePointUTF16(ch); }, true);
 		}
 
-		switch (m_info.encoding)
-		{
-		case TextEncoding::UTF16LE:
-			return readLineUTF16LE(line);
-		case TextEncoding::UTF16BE:
-			return readLineUTF16BE(line);
-		default:
-			return readLineUTF8(line);
-		}
+		return readLineUTF8(line);
 	}
 
 	bool TextFileReader::TextFileReaderDetail::readLine(String& line)
 	{
 		line.clear();
-
-		if (not m_info.isOpen)
+		if (isUTF16())
 		{
-			return false;
+			return readDecoded(line, [this](char32& ch) { return readCodePointUTF16(ch); }, true);
 		}
 
-		const auto read = [&line](auto readCodePoint)
-		{
-			bool eof = true;
-
-			for (;;)
-			{
-				char32 codePoint;
-
-				if (not readCodePoint(codePoint))
-				{
-					break;
-				}
-
-				eof = false;
-
-				if ((codePoint == U'\n') || (codePoint == U'\0'))
-				{
-					break;
-				}
-				else if (codePoint != U'\r')
-				{
-					line.push_back(codePoint);
-				}
-			}
-
-			return (not eof);
-		};
-
-		switch (m_info.encoding)
-		{
-		case TextEncoding::UTF16LE:
-			return read([this](char32& ch) { return readCodePointUTF16LE(ch); });
-		case TextEncoding::UTF16BE:
-			return read([this](char32& ch) { return readCodePointUTF16BE(ch); });
-		default:
-			return read([this](char32& ch) { return readCodePointUTF8(ch); });
-		}
+		return readDecoded(line, [this](char32& ch) { return readCodePointUTF8(ch); }, true);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -330,89 +332,12 @@ namespace s3d
 
 	bool TextFileReader::TextFileReaderDetail::readLines(Array<std::string>& lines)
 	{
-		lines.clear();
-
-		if (m_info.encoding == TextEncoding::UTF16LE)
-		{
-			return readLinesUTF16LE(lines);
-		}
-		else if (m_info.encoding == TextEncoding::UTF16BE)
-		{
-			return readLinesUTF16BE(lines);
-		}
-		else
-		{
-			std::string_view s8;
-
-			if (not readAllUTF8(s8))
-			{
-				return false;
-			}
-
-			SplitLines(s8, lines);
-
-			return true;
-		}
+		return readLinesImpl(lines);
 	}
 
 	bool TextFileReader::TextFileReaderDetail::readLines(Array<String>& lines)
 	{
-		lines.clear();
-
-		if ((m_info.encoding == TextEncoding::UTF16LE)
-			|| (m_info.encoding == TextEncoding::UTF16BE))
-		{
-			if (not m_info.isOpen)
-			{
-				return false;
-			}
-
-			String line;
-
-			bool eof = true;
-
-			for (;;)
-			{
-				char32 codePoint;
-
-				if (not readCodePoint(codePoint))
-				{
-					if (not eof)
-					{
-						lines.push_back(std::move(line));
-					}
-
-					break;
-				}
-
-				eof = false;
-
-				if ((codePoint == U'\n') || (codePoint == U'\0'))
-				{
-					lines.push_back(line);
-					line.clear();
-				}
-				else if (codePoint != U'\r')
-				{
-					line.push_back(codePoint);
-				}
-			}
-
-			return (not eof);
-		}
-		else
-		{
-			std::string_view s8;
-
-			if (not readAllUTF8(s8))
-			{
-				return false;
-			}
-
-			SplitLines(s8, lines);
-
-			return true;
-		}
+		return readLinesImpl(lines);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -424,72 +349,30 @@ namespace s3d
 	bool TextFileReader::TextFileReaderDetail::readAll(std::string& s)
 	{
 		s.clear();
-
-		if (not m_info.isOpen)
+		if (isUTF16())
 		{
-			return false;
+			return readDecoded(s, [this](char32& ch) { return readCodePointUTF16(ch); }, false);
 		}
 
-		switch (m_info.encoding)
-		{
-		case TextEncoding::UTF16LE:
-			return readAllUTF16LE(s);
-		case TextEncoding::UTF16BE:
-			return readAllUTF16BE(s);
-		default:
-			return readAllUTF8(s);
-		}
+		return readAllUTF8(s);
 	}
 
 	bool TextFileReader::TextFileReaderDetail::readAll(String& s)
 	{
 		s.clear();
-
-		if ((m_info.encoding == TextEncoding::UTF16LE)
-			|| (m_info.encoding == TextEncoding::UTF16BE))
+		if (isUTF16())
 		{
-			if (not m_info.isOpen)
-			{
-				return false;
-			}
-
-			bool eof = true;
-
-			for (;;)
-			{
-				char32 codePoint;
-
-				if (not readCodePoint(codePoint))
-				{
-					break;
-				}
-
-				eof = false;
-
-				if (codePoint == U'\0')
-				{
-					break;
-				}
-				else if (codePoint != U'\r')
-				{
-					s.push_back(codePoint);
-				}
-			}
-
-			return (not eof);
+			return readDecoded(s, [this](char32& ch) { return readCodePointUTF16(ch); }, false);
 		}
-		else
+
+		std::string_view s8;
+		if (not readAllUTF8(s8))
 		{
-			if (std::string_view s8; readAllUTF8(s8))
-			{
-				Unicode::FromUTF8(s8, s);
-				return true;
-			}
-			else
-			{
-				return false;
-			}
+			return false;
 		}
+
+		DecodeUTF8(s8, s);
+		return true;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -500,7 +383,7 @@ namespace s3d
 
 	TextEncoding TextFileReader::TextFileReaderDetail::encoding() const noexcept
 	{
-		return m_info.encoding;
+		return m_encoding;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -511,7 +394,7 @@ namespace s3d
 
 	const FilePath& TextFileReader::TextFileReaderDetail::path() const noexcept
 	{
-		return m_info.fullPath;
+		return m_fullPath;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -520,23 +403,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool TextFileReader::TextFileReaderDetail::readCodePoint(char32& codePoint)
+	bool TextFileReader::TextFileReaderDetail::isUTF16() const noexcept
 	{
-		switch (m_info.encoding)
-		{
-		case TextEncoding::UTF16LE:
-			return readCodePointUTF16LE(codePoint);
-		case TextEncoding::UTF16BE:
-			return readCodePointUTF16BE(codePoint);
-		default:
-			return readCodePointUTF8(codePoint);
-		}
+		return ((m_encoding == TextEncoding::UTF16LE) || (m_encoding == TextEncoding::UTF16BE));
 	}
 
 	bool TextFileReader::TextFileReaderDetail::readCodePointUTF8(char32& codePoint)
 	{
 		uint8 byte;
-
 		if (not readByte(byte))
 		{
 			return false;
@@ -549,11 +423,15 @@ namespace s3d
 		}
 
 		UTF8toUTF32_Converter converter;
-
 		do
 		{
-			const auto result = converter.put(static_cast<char8>(byte));
+			// Match the bulk path, which strips CR before decoding.
+			if (byte == '\r')
+			{
+				continue;
+			}
 
+			const auto result = converter.put(static_cast<char8>(byte));
 			if (result.status == UnicodeDecodeStatus::NeedMore)
 			{
 				continue;
@@ -562,14 +440,14 @@ namespace s3d
 			if (not result.consumed)
 			{
 				// Leave the next code unit available to all reader methods.
-				--m_utf8BufferPos;
+				--m_bufferPos;
 			}
 
 			codePoint = converter.get();
 			return true;
 		} while (readByte(byte));
 
-		if (converter.finish())
+		if ((not m_hasError) && converter.finish())
 		{
 			codePoint = converter.get();
 			return true;
@@ -578,124 +456,214 @@ namespace s3d
 		return false;
 	}
 
-	bool TextFileReader::TextFileReaderDetail::readCodePointUTF16LE(char32& codePoint)
+	bool TextFileReader::TextFileReaderDetail::readCodePointUTF16(char32& codePoint)
 	{
-		uint16 c0 = 0, c1 = 0;
-
-		if (not readTwoBytes(c0))
+		char16 unit;
+		if (m_pendingUTF16)
+		{
+			unit = *m_pendingUTF16;
+			m_pendingUTF16 = none;
+		}
+		else if (not readUnitUTF16(unit))
 		{
 			return false;
 		}
 
-		if (Unicode::IsHighSurrogate(c0))
+		if ((unit < 0xD800) || (0xDFFF < unit))
 		{
-			if (not readTwoBytes(c1))
+			codePoint = unit;
+			return true;
+		}
+
+		UTF16toUTF32_Converter converter;
+		if (converter.put(unit).status == UnicodeDecodeStatus::NeedMore)
+		{
+			if (readUnitUTF16(unit))
+			{
+				if (not converter.put(unit).consumed)
+				{
+					m_pendingUTF16 = unit;
+				}
+			}
+			else if (m_hasError || (not converter.finish()))
 			{
 				return false;
 			}
-
-			codePoint = ((((c0 - 0xD800) << 10) | (c1 - 0xDC00)) + 0x10000);
-		}
-		else
-		{
-			codePoint = c0;
 		}
 
+		codePoint = converter.get();
 		return true;
 	}
 
-	bool TextFileReader::TextFileReaderDetail::readCodePointUTF16BE(char32& codePoint)
+	bool TextFileReader::TextFileReaderDetail::readUnitUTF16(char16& unit)
 	{
-		uint16 c0 = 0, c1 = 0;
-
-		if (not readTwoBytes(c0))
+		uint8 a, b;
+		if (not readByte(a))
 		{
 			return false;
 		}
 
-		c0 = SwapEndian(c0);
-
-		if (Unicode::IsHighSurrogate(c0))
+		if (not readByte(b))
 		{
-			if (not readTwoBytes(c1))
-			{
-				return false;
-			}
-
-			c1 = SwapEndian(c1);
-
-			codePoint = ((((c0 - 0xD800) << 10) | (c1 - 0xDC00)) + 0x10000);
-		}
-		else
-		{
-			codePoint = c0;
+			// A final odd byte cannot form a UTF-16 code unit.
+			unit = u'\uFFFD';
+			return (not m_hasError);
 		}
 
+		unit = static_cast<char16>((m_encoding == TextEncoding::UTF16LE) ? (a | (b << 8)) : ((a << 8) | b));
 		return true;
 	}
 
 	bool TextFileReader::TextFileReaderDetail::readByte(uint8& c)
 	{
-		if ((m_utf8BufferPos == m_utf8BufferLength) && (not refillUTF8Buffer()))
+		if ((m_bufferPos == m_bufferLength) && (not refillBuffer()))
 		{
 			return false;
 		}
 
-		c = m_utf8Buffer[m_utf8BufferPos++];
+		c = m_buffer[m_bufferPos++];
 		return true;
 	}
 
-	bool TextFileReader::TextFileReaderDetail::refillUTF8Buffer()
+	void TextFileReader::TextFileReaderDetail::ensureBuffer()
 	{
-		m_utf8BufferPos = 0;
-		m_utf8BufferLength = 0;
-
-		if (not m_utf8Buffer)
+		if (not m_buffer)
 		{
-			m_utf8Buffer = std::make_unique_for_overwrite<uint8[]>(UTF8BufferSize);
-			m_utf8BufferCapacity = UTF8BufferSize;
+			m_buffer = std::make_unique_for_overwrite<uint8[]>(BufferSize);
+			m_bufferCapacity = BufferSize;
 		}
-
-		m_utf8BufferLength = static_cast<size_t>(m_reader->read(m_utf8Buffer.get(), UTF8BufferSize));
-		return (0 < m_utf8BufferLength);
 	}
 
-	bool TextFileReader::TextFileReaderDetail::readTwoBytes(uint16& c)
+	bool TextFileReader::TextFileReaderDetail::refillBuffer()
 	{
-		return m_reader->read(c);
+		if ((m_remaining == 0) || m_hasError)
+		{
+			return false;
+		}
+
+		ensureBuffer();
+		m_bufferPos = m_bufferLength = 0;
+		m_bufferLength = readFromSource(m_buffer.get(), Min(m_remaining, static_cast<int64>(BufferSize)));
+		return (0 < m_bufferLength);
+	}
+
+	size_t TextFileReader::TextFileReaderDetail::readFromSource(void* const dst, const int64 size)
+	{
+		int64 count;
+		try
+		{
+			count = m_reader->read(dst, size);
+		}
+		catch (...)
+		{
+			m_hasError = true;
+			throw;
+		}
+
+		if ((count <= 0) || (size < count))
+		{
+			m_hasError = true;
+			return 0;
+		}
+
+		m_remaining -= count;
+		return static_cast<size_t>(count);
+	}
+
+	template <class Output, class Read>
+	bool TextFileReader::TextFileReaderDetail::readDecoded(Output& output, Read readCodePoint, const bool singleLine)
+	{
+		bool hasInput = false;
+		char32 ch;
+		while (readCodePoint(ch))
+		{
+			hasInput = true;
+			if (singleLine && (ch == U'\n'))
+			{
+				return true;
+			}
+
+			if (ch != U'\r')
+			{
+				AppendCodePoint(output, ch);
+			}
+		}
+
+		if (m_hasError)
+		{
+			output.clear();
+			return false;
+		}
+
+		return hasInput;
+	}
+
+	template <class Text>
+	bool TextFileReader::TextFileReaderDetail::readLinesImpl(Array<Text>& lines)
+	{
+		lines.clear();
+		if (isUTF16())
+		{
+			return readDecoded(lines, [this](char32& ch) { return readCodePointUTF16(ch); }, false);
+		}
+
+		std::string_view s;
+		if (not readAllUTF8(s))
+		{
+			return false;
+		}
+
+		if (not s.empty())
+		{
+			size_t start = 0;
+			for (size_t end; (end = s.find('\n', start)) != std::string_view::npos; start = (end + 1))
+			{
+				AppendLine(lines, s.substr(start, (end - start)));
+			}
+
+			AppendLine(lines, s.substr(start));
+		}
+
+		return true;
 	}
 
 	bool TextFileReader::TextFileReaderDetail::readLineUTF8(std::string& line)
 	{
-		bool eof = true;
+		bool hasInput = false;
 
 		for (;;)
 		{
-			if ((m_utf8BufferPos == m_utf8BufferLength) && (not refillUTF8Buffer()))
+			if ((m_bufferPos == m_bufferLength) && (not refillBuffer()))
 			{
-				return (not eof);
+				if (m_hasError)
+				{
+					line.clear();
+					return false;
+				}
+
+				return hasInput;
 			}
 
-			eof = false;
-			const size_t start = m_utf8BufferPos;
+			hasInput = true;
+			const size_t start = m_bufferPos;
 			size_t end = start;
-			while (end < m_utf8BufferLength)
+			while (end < m_bufferLength)
 			{
-				const uint8 ch = m_utf8Buffer[end];
-				if ((ch == '\r') || (ch == '\n') || (ch == '\0'))
+				const uint8 ch = m_buffer[end];
+				if ((ch == '\r') || (ch == '\n'))
 				{
 					break;
 				}
 				++end;
 			}
 
-			line.append(reinterpret_cast<const char*>(m_utf8Buffer.get() + start), (end - start));
-			m_utf8BufferPos = end;
+			line.append(reinterpret_cast<const char*>(m_buffer.get() + start), (end - start));
+			m_bufferPos = end;
 
-			if (end < m_utf8BufferLength)
+			if (end < m_bufferLength)
 			{
-				++m_utf8BufferPos;
-				if (m_utf8Buffer[end] != '\r')
+				++m_bufferPos;
+				if (m_buffer[end] != '\r')
 				{
 					return true;
 				}
@@ -703,224 +671,21 @@ namespace s3d
 		}
 	}
 
-	bool TextFileReader::TextFileReaderDetail::readLineUTF16LE(std::string& line)
-	{
-		// [Siv3D ToDo] バッファを使わないようにする
-		std::u16string line16;
-
-		bool eof = true;
-
-		for (;;)
-		{
-			uint16 c0;
-
-			if (not readTwoBytes(c0))
-			{
-				break;
-			}
-
-			eof = false;
-
-			if (Unicode::IsHighSurrogate(c0))
-			{
-				uint16 c1;
-
-				if (not readTwoBytes(c1))
-				{
-					break;
-				}
-
-				line16.push_back(c0);
-				line16.push_back(c1);
-			}
-			else
-			{
-				if (c0 == u'\n' || c0 == u'\0')
-				{
-					break;
-				}
-				else if (c0 != u'\r')
-				{
-					line16.push_back(c0);
-				}
-			}
-		}
-
-		line = Unicode::UTF16ToUTF8(line16);
-
-		return (not eof);
-	}
-
-	bool TextFileReader::TextFileReaderDetail::readLineUTF16BE(std::string& line)
-	{
-		// [Siv3D ToDo] バッファを使わないようにする
-		std::u16string line16;
-
-		bool eof = true;
-
-		for (;;)
-		{
-			uint16 c0;
-
-			if (not readTwoBytes(c0))
-			{
-				break;
-			}
-
-			eof = false;
-
-			c0 = SwapEndian(c0);
-
-			if (Unicode::IsHighSurrogate(c0))
-			{
-				uint16 c1;
-
-				if (not readTwoBytes(c1))
-				{
-					break;
-				}
-
-				c1 = SwapEndian(c1);
-
-				line16.push_back(c0);
-				line16.push_back(c1);
-			}
-			else
-			{
-				if (c0 == u'\n' || c0 == u'\0')
-				{
-					break;
-				}
-				else if (c0 != u'\r')
-				{
-					line16.push_back(c0);
-				}
-			}
-		}
-
-		line = Unicode::UTF16ToUTF8(line16);
-
-		return (not eof);
-	}
-
-	bool TextFileReader::TextFileReaderDetail::readLinesUTF16LE(Array<std::string>& lines)
-	{
-		std::u16string line16;
-
-		bool eof = true;
-
-		for (;;)
-		{
-			uint16 c0;
-
-			if (not readTwoBytes(c0))
-			{
-				if (not eof)
-				{
-					lines.push_back(Unicode::UTF16ToUTF8(line16));
-				}
-
-				break;
-			}
-
-			eof = false;
-
-			if (Unicode::IsHighSurrogate(c0))
-			{
-				uint16 c1;
-
-				if (not readTwoBytes(c1))
-				{
-					break;
-				}
-
-				line16.push_back(c0);
-				line16.push_back(c1);
-			}
-			else
-			{
-				if ((c0 == u'\n') || (c0 == u'\0'))
-				{
-					lines.push_back(Unicode::UTF16ToUTF8(line16));
-					line16.clear();
-				}
-				else if (c0 != u'\r')
-				{
-					line16.push_back(c0);
-				}
-			}
-		}
-
-		return (not eof);
-	}
-
-	bool TextFileReader::TextFileReaderDetail::readLinesUTF16BE(Array<std::string>& lines)
-	{
-		std::u16string line16;
-
-		bool eof = true;
-
-		for (;;)
-		{
-			uint16 c0;
-
-			if (not readTwoBytes(c0))
-			{
-				if (not eof)
-				{
-					lines.push_back(Unicode::UTF16ToUTF8(line16));
-				}
-
-				break;
-			}
-
-			eof = false;
-
-			c0 = SwapEndian(c0);
-
-			if (Unicode::IsHighSurrogate(c0))
-			{
-				uint16 c1;
-
-				if (not readTwoBytes(c1))
-				{
-					break;
-				}
-
-				c1 = SwapEndian(c1);
-
-				line16.push_back(c0);
-				line16.push_back(c1);
-			}
-			else
-			{
-				if ((c0 == u'\n') || (c0 == u'\0'))
-				{
-					lines.push_back(Unicode::UTF16ToUTF8(line16));
-					line16.clear();
-				}
-				else if (c0 != u'\r')
-				{
-					line16.push_back(c0);
-				}
-			}
-		}
-
-		return (not eof);
-	}
-
 	bool TextFileReader::TextFileReaderDetail::readAllUTF8(std::string& s)
 	{
-		const size_t buffered = (m_utf8BufferLength - m_utf8BufferPos);
-		const int64 readSize = (m_reader->size() - m_reader->getPos());
+		const size_t size = (m_bufferLength - m_bufferPos + static_cast<size_t>(m_remaining));
+		if (m_hasError || (size == 0))
+		{
+			return false;
+		}
 
 		size_t readBytes = 0;
 		std::exception_ptr readException;
-		s.resize_and_overwrite((buffered + static_cast<size_t>(readSize)), [&](char* dst, size_t) noexcept -> size_t
+		s.resize_and_overwrite(size, [&](char* dst, size_t) noexcept -> size_t
 			{
 				try
 				{
-					readBytes = readRemainingUTF8(dst, readSize);
+					readBytes = readRemainingUTF8(dst);
 					return RemoveCR(dst, readBytes);
 				}
 				catch (...)
@@ -943,172 +708,63 @@ namespace s3d
 	bool TextFileReader::TextFileReaderDetail::readAllUTF8(std::string_view& s)
 	{
 		s = {};
-		if (not m_info.isOpen)
+		const size_t size = (m_bufferLength - m_bufferPos + static_cast<size_t>(m_remaining));
+		if (m_hasError || (size == 0))
 		{
 			return false;
 		}
 
-		const int64 readSize = (m_reader->size() - m_reader->getPos());
-		const size_t size = (m_utf8BufferLength - m_utf8BufferPos + static_cast<size_t>(readSize));
-		if (size == 0)
-		{
-			return false;
-		}
-
-		if (readSize == 0)
+		if (m_remaining == 0)
 		{
 			// The entire remainder is already buffered; convert it without moving it.
-			char* const dst = reinterpret_cast<char*>(m_utf8Buffer.get() + m_utf8BufferPos);
-			m_utf8BufferPos = m_utf8BufferLength;
+			char* const dst = reinterpret_cast<char*>(m_buffer.get() + m_bufferPos);
+			m_bufferPos = m_bufferLength;
 			s = std::string_view{ dst, RemoveCR(dst, size) };
 			return true;
 		}
 
 		std::unique_ptr<uint8[]> buffer;
-		const size_t capacity = Max(size, UTF8BufferSize);
-		if (m_utf8BufferCapacity < size)
+		const size_t capacity = Max(size, BufferSize);
+		if (m_bufferCapacity < size)
 		{
 			buffer = std::make_unique_for_overwrite<uint8[]>(capacity);
 		}
 
-		char* const dst = reinterpret_cast<char*>(buffer ? buffer.get() : m_utf8Buffer.get());
-		const size_t readBytes = readRemainingUTF8(dst, readSize);
+		char* const dst = reinterpret_cast<char*>(buffer ? buffer.get() : m_buffer.get());
+		const size_t readBytes = readRemainingUTF8(dst);
 		if (buffer)
 		{
-			m_utf8Buffer = std::move(buffer);
-			m_utf8BufferCapacity = capacity;
+			m_buffer = std::move(buffer);
+			m_bufferCapacity = capacity;
 		}
-		m_utf8BufferPos = m_utf8BufferLength = 0;
+		m_bufferPos = m_bufferLength = 0;
 
 		// Normalize bytes before decoding: removing a CR can join UTF-8 code units.
 		s = std::string_view{ dst, RemoveCR(dst, readBytes) };
 		return (0 < readBytes);
 	}
 
-	size_t TextFileReader::TextFileReaderDetail::readRemainingUTF8(char* const dst, const int64 readSize)
+	size_t TextFileReader::TextFileReaderDetail::readRemainingUTF8(char* const dst)
 	{
-		const size_t buffered = (m_utf8BufferLength - m_utf8BufferPos);
-		if (buffered)
+		size_t count = (m_bufferLength - m_bufferPos);
+		if (count)
 		{
 			// The destination can be the input buffer itself when reusing its storage.
-			std::memmove(dst, (m_utf8Buffer.get() + m_utf8BufferPos), buffered);
-			m_utf8BufferPos = m_utf8BufferLength;
+			std::memmove(dst, (m_buffer.get() + m_bufferPos), count);
+			m_bufferPos = m_bufferLength;
 		}
 
-		size_t readBytes = buffered;
-		if (readSize)
+		while (m_remaining)
 		{
-			// Keep a single bulk request so a short IReader read ends this call.
-			readBytes += static_cast<size_t>(m_reader->read((dst + buffered), readSize));
-		}
-		return readBytes;
-	}
-
-	bool TextFileReader::TextFileReaderDetail::readAllUTF16LE(std::string& s)
-	{
-		std::u16string line;
-
-		bool eof = true;
-
-		for (;;)
-		{
-			uint16 c0;
-
-			if (not readTwoBytes(c0))
+			const size_t n = readFromSource((dst + count), m_remaining);
+			if (n == 0)
 			{
-				if (not eof)
-				{
-					s.append(Unicode::UTF16ToUTF8(line));
-				}
-
-				break;
+				return 0;
 			}
 
-			eof = false;
-
-			if (Unicode::IsHighSurrogate(c0))
-			{
-				uint16 c1;
-
-				if (not readTwoBytes(c1))
-				{
-					break;
-				}
-
-				line.push_back(c0);
-				line.push_back(c1);
-			}
-			else
-			{
-				if (c0 == u'\n')
-				{
-					line.push_back(c0);
-					s.append(Unicode::UTF16ToUTF8(line));
-					line.clear();
-				}
-				else if (c0 != u'\r')
-				{
-					line.push_back(c0);
-				}
-			}
+			count += n;
 		}
 
-		return (not eof);
-	}
-
-	bool TextFileReader::TextFileReaderDetail::readAllUTF16BE(std::string& s)
-	{
-		std::u16string line;
-
-		bool eof = true;
-
-		for (;;)
-		{
-			uint16 c0;
-
-			if (not readTwoBytes(c0))
-			{
-				if (not eof)
-				{
-					s.append(Unicode::UTF16ToUTF8(line));
-				}
-
-				break;
-			}
-
-			eof = false;
-
-			c0 = SwapEndian(c0);
-
-			if (Unicode::IsHighSurrogate(c0))
-			{
-				uint16 c1;
-
-				if (not readTwoBytes(c1))
-				{
-					break;
-				}
-
-				c1 = SwapEndian(c1);
-
-				line.push_back(c0);
-				line.push_back(c1);
-			}
-			else
-			{
-				if (c0 == u'\n')
-				{
-					line.push_back(c0);
-					s.append(Unicode::UTF16ToUTF8(line));
-					line.clear();
-				}
-				else if (c0 != u'\r')
-				{
-					line.push_back(c0);
-				}
-			}
-		}
-
-		return (not eof);
+		return count;
 	}
 }

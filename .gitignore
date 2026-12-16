@@ -397,6 +397,7 @@ CMakeCache.txt
 CMakeFiles
 CMakeScripts
 Testing
+!/tools/testing/
 Makefile
 cmake_install.cmake
 install_manifest.txt
@@ -446,6 +447,7 @@ gmon.out
 ## Ignore test output
 /Test/output/
 /WindowsDesktop/Intermediate/TestReports/
+/WindowsDesktop/Intermediate/BinaryWriterChecks/
 /WindowsDesktop/Intermediate/MemoryMappingChecks/
 
 # example Wavefront .obj files

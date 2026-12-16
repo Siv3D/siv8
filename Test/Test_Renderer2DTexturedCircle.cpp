@@ -60,7 +60,7 @@ namespace
 
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 		~SceneScope()
@@ -275,9 +275,9 @@ TEST_CASE("Renderer2D.textured_circle_scene_resolution")
 			const Transformer2D local{ Mat3x2::Scale(1.5f).translated(240, 140), Transformer2D::Target::SetLocal };
 			Circle{ 0, 0, radius }(texture).draw();
 		};
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::SceneSize));
 		const auto base = Capture(draw);
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::Display));
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto high = Capture(draw);
@@ -290,7 +290,7 @@ TEST_CASE("Renderer2D.textured_circle_scene_resolution")
 			CHECK(base.triangles == 252);
 			CHECK(high.triangles == 252);
 		}
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D camera{ Mat3x2::Scale(Float2{ float(pixels.x) / logical.x, float(pixels.y) / logical.y }),
@@ -413,9 +413,9 @@ TEST_CASE("Renderer2D.textured_circle_gradient_scene_resolution")
 			const Transformer2D local{ Mat3x2::Scale(1.5f).translated(240, 140), Transformer2D::Target::SetLocal };
 			DrawGradient(Circle{ 0, 0, radius }(white), direction);
 		};
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::SceneSize));
 		const auto base = Capture(draw);
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::Display));
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto high = Capture(draw);
@@ -425,7 +425,7 @@ TEST_CASE("Renderer2D.textured_circle_gradient_scene_resolution")
 			CHECK(base.triangles == 252);
 			CHECK(high.triangles == 252);
 		}
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D camera{ Mat3x2::Scale(Float2{ float(pixels.x) / logical.x, float(pixels.y) / logical.y }),
@@ -666,9 +666,9 @@ TEST_CASE("Renderer2D.textured_circle_pie_scene_resolution")
 			const Transformer2D local{ Mat3x2::Scale(1.5f).translated(240, 140), Transformer2D::Target::SetLocal };
 			Circle{ 0, 0, radius }(texture).drawPie(0.4, sweep, Tint0, Tint1);
 		};
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::SceneSize));
 		const auto base = Capture(draw);
-		Scene::Configure(SceneConfig::Fixed(logical, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed(logical, SceneResolutionMode::Display));
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto high = Capture(draw);
@@ -678,7 +678,7 @@ TEST_CASE("Renderer2D.textured_circle_pie_scene_resolution")
 			CHECK(high.triangles == base.triangles);
 			CHECK(high.triangles == ((sweep == Math::TwoPi) ? 252 : 9));
 		}
-		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolution::SceneSize));
+		Scene::Configure(SceneConfig::Fixed(pixels, SceneResolutionMode::SceneSize));
 		const auto expected = Capture([&]
 		{
 			const Transformer2D camera{ Mat3x2::Scale(Float2{ float(pixels.x) / logical.x, float(pixels.y) / logical.y }),

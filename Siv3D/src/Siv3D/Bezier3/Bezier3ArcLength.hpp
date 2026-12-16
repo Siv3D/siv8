@@ -7,7 +7,7 @@
 
 # pragma once
 # include <algorithm>
-# include <Siv3D/Bezier.hpp>
+# include <Siv3D/BezierCurves.hpp>
 # include <Siv3D/detail/Bezier3ArcLengthTable.hpp>
 # include <Siv3D/Geometry2D/BezierGeometry.hpp>
 

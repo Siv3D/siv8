@@ -112,7 +112,8 @@ namespace s3d
 	template <ReaderObject Reader>
 	CSV CSV::Load(Reader&& reader, const CSVReadOptions& options)
 	{
-		return Load(std::make_unique<Reader>(std::move(reader)), options);
+		Reader owned(std::move(reader));
+		return Load(owned, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -124,7 +125,8 @@ namespace s3d
 	template <ReaderObject Reader>
 	Result<CSV, Array<CSVParseErrorReason>> CSV::LoadResult(Reader&& reader, const CSVReadOptions& options)
 	{
-		return LoadResult(std::make_unique<Reader>(std::move(reader)), options);
+		Reader owned(std::move(reader));
+		return LoadResult(owned, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -136,7 +138,8 @@ namespace s3d
 	template <ReaderObject Reader>
 	bool CSV::load(Reader&& reader, const CSVReadOptions& options)
 	{
-		return load(std::make_unique<Reader>(std::move(reader)), options);
+		Reader owned(std::move(reader));
+		return load(owned, options);
 	}
 
 	////////////////////////////////////////////////////////////////

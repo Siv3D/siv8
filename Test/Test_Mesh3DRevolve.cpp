@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Mesh3DTestHelper.hpp"
+# include <cmath>
 
 namespace
 {
@@ -160,6 +161,32 @@ TEST_CASE("Mesh3D::Revolve cone and annulus")
 	CHECK((annulus.vertices[0].normal) == (-Float3::UnitY()));
 }
 
+TEST_CASE("Mesh3D::Revolve endpoint radius near zero")
+{
+	constexpr uint32 Segments = 8;
+	constexpr auto options = FullRevolve(Segments);
+	Mesh3DBuilder builder;
+	REQUIRE(builder.addRevolve({ { 0.0, 0.0 }, { 1.0, 1.0 } }, options));
+	const Mesh3D closed = builder.getMesh();
+	CHECK(closed.triangleCount() == Segments);
+
+	for (const double radius : { 1e-6, std::numeric_limits<double>::epsilon() })
+	{
+		CAPTURE(radius);
+		const Mesh3D open = Mesh3D::Revolve({ { radius, 0.0 }, { 1.0, 1.0 } }, options);
+		CHECK(open.triangleCount() == (2 * Segments));
+		REQUIRE_FALSE(open.vertices.isEmpty());
+		CHECK(open.vertices.front().pos.x == static_cast<float>(radius));
+	}
+
+	constexpr double Underflow = 1e-50;
+	CHECK(Mesh3D::Revolve({ { Underflow, 0.0 }, { 1.0, 1.0 } }, options).isEmpty());
+	const auto result = builder.addRevolve({ { 1.0, 0.0 }, { Underflow, 1.0 } }, options);
+	REQUIRE_FALSE(result);
+	CHECK(result.error().code == Mesh3DErrorCode::NumericRange);
+	CheckMeshDataEqual(builder.getMesh(), closed);
+}
+
 TEST_CASE("Mesh3D::Revolve closed hollow profile")
 {
 	constexpr uint32 Segments = 8;
@@ -256,6 +283,36 @@ TEST_CASE("Mesh3D::Revolve partial angle")
 			{ { 1.0, -2.0 }, { 1.0, 3.0 } },
 			PartialRevolve(0.0, Math::HalfPi, Segments)),
 		mesh);
+}
+
+TEST_CASE("Mesh3D::Revolve requires less than a half turn per segment")
+{
+	const Array<Vec2> profile{ { 1.0, 0.0 }, { 1.0, 1.0 } };
+	Mesh3DBuilder builder;
+	REQUIRE(builder.addRevolve(profile, PartialRevolve(0.0, Math::HalfPi, 1)));
+	const Mesh3D original = builder.getMesh();
+
+	for (auto options : { PartialRevolve(0.0, Math::Pi, 1),
+		PartialRevolve(0.0, (1.5 * Math::Pi), 1), FullRevolve(2) })
+	{
+		CAPTURE(options.sweepAngle, options.segments);
+		CHECK(Mesh3D::Revolve(profile, options).isEmpty());
+		const auto result = builder.addRevolve(profile, options);
+		REQUIRE_FALSE(result);
+		CHECK(result.error().code == Mesh3DErrorCode::InvalidArgument);
+		CheckMeshDataEqual(builder.getMesh(), original);
+
+		++options.segments;
+		const Mesh3D mesh = Mesh3D::Revolve(profile, options);
+		CHECK(mesh.triangleCount() == (2 * options.segments));
+		CheckMeshGeometry(mesh);
+	}
+
+	for (const uint32 segments : { 1u, 2u })
+	{
+		const double sweep = std::nextafter((Math::Pi * segments), 0.0);
+		CHECK(Mesh3D::Revolve(profile, PartialRevolve(0.0, sweep, segments)).triangleCount() == (2 * segments));
+	}
 }
 
 TEST_CASE("Mesh3D::Revolve follows the Y-axis rotation convention")

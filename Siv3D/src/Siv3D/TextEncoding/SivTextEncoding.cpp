@@ -46,35 +46,51 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		TextEncoding GetTextEncoding(const IReader& reader)
+		bool GetTextEncoding(const IReader& reader, TextEncoding& encoding)
 		{
 			if (not reader.isOpen())
 			{
-				return TextEncoding::UTF8_NO_BOM;
+				return false;
 			}
 
-			if (reader.size() == 0)
+			const int64 pos = reader.getPos();
+			const int64 size = reader.size();
+			if ((pos < 0) || (size < pos))
 			{
-				return TextEncoding::UTF8_NO_BOM;
+				return false;
 			}
 
+			const int64 remaining = (size - pos);
 			uint8 bom[3]{};
-			reader.lookahead(bom);
+			if ((2 <= remaining) && (not reader.lookaheadFully(bom, pos, (remaining < 3) ? 2 : 3)))
+			{
+				return false;
+			}
 
 			if ((bom[0] == 0xEF) && (bom[1] == 0xBB) && (bom[2] == 0xBF))
 			{
-				return TextEncoding::UTF8_WITH_BOM;
+				encoding = TextEncoding::UTF8_WITH_BOM;
 			}
 			else if ((bom[0] == 0xFF) && (bom[1] == 0xFE))
 			{
-				return TextEncoding::UTF16LE;
+				encoding = TextEncoding::UTF16LE;
 			}
 			else if ((bom[0] == 0xFE) && (bom[1] == 0xFF))
 			{
-				return TextEncoding::UTF16BE;
+				encoding = TextEncoding::UTF16BE;
+			}
+			else
+			{
+				encoding = TextEncoding::UTF8_NO_BOM;
 			}
 
-			return TextEncoding::UTF8_NO_BOM;
+			return true;
+		}
+
+		TextEncoding GetTextEncoding(const IReader& reader)
+		{
+			TextEncoding encoding;
+			return (GetTextEncoding(reader, encoding) ? encoding : TextEncoding::UTF8_NO_BOM);
 		}
 
 		TextEncoding GetTextEncoding(const FilePathView path)

@@ -20,16 +20,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ウィンドウスタイル | Window style
+	/// @brief ウィンドウスタイル
 	enum class WindowStyle : uint8
 	{
-		/// @brief サイズ変更できない枠付きのウィンドウ | Fixed size window with a frame
+		/// @brief サイズ変更できない枠付きのウィンドウ
 		Fixed,
 
-		/// @brief サイズ変更できる枠付きのウィンドウ | Resizable window with a frame
+		/// @brief サイズ変更できる枠付きのウィンドウ
 		Sizable,
 
-		/// @brief 枠の無いウィンドウ | Frameless window
+		/// @brief 枠の無いウィンドウ
 		Frameless,
 	};
 }

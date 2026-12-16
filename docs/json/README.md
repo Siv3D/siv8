@@ -26,18 +26,26 @@ if (config.isObject() && config.contains(U"title"))
 }
 ```
 
-`getOpt<T>()` and `getOr<T>()` handle supported conversion failures; they are
-not schema or numeric range validators. Validate application constraints before
-using values as indices, sizes, identifiers, or counts. In particular, narrowing
-an integer can wrap, and converting an out-of-range floating-point value to an
-integer is not safe. Whole-document parse success does not validate those uses.
+Floating-point values are truncated toward zero for integer conversion.
+Non-finite values and results outside the target range cause `get<T>()` to
+throw `Error`, `getOpt<T>()` to return `none` and `getOr<T>()` to return the
+fallback. The [conversion check](../development/third-party.md#json-for-modern-c)
+also applies to array elements and integer fields decoded with `get_to`.
+Narrowing an integer can still wrap. Validate application constraints before
+using values as indices, sizes, identifiers, or counts.
 
 The parser accepts C/C++ comments and retains the last value of a duplicate key.
 It therefore should not be used as a strict JSON syntax validator. The JSON
 interchange baseline is [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).
 Integer tokens beyond the stored integer ranges can become doubles, losing
-precision; extremely large exponents fail to parse. Arbitrary precision decimal
-numbers require a separate representation agreed with the data producer.
+precision. Extremely large exponents fail to parse.
+
+The [built-in serializers](../../Siv3D/src/Siv3D/JSONSerialization/SivJSONSerialization.cpp)
+use JSON strings for `BigInt` and `BigFloat`. A string that the target type
+rejects follows the same `get`, `getOpt` and `getOr` failure rules as other
+conversion errors, including inside arrays. Keep the conversion of numeric
+parse errors local to these serializers so exceptions from user code can
+still propagate.
 
 ## Ownership and editing
 
@@ -86,9 +94,9 @@ or arrays; scalar iteration has no object key and is unsuitable for the key/valu
   performance evaluation. There is no depth/size budget for untrusted input.
 
 Pending changes that need contract or lower-layer design decisions are tracked
-in [TODO.md](../../TODO.md), including checked numeric conversion and write-error
-reporting. The wrapper does not currently provide a single exception family for
-all operations; `Parse`/`Load`, `get`, checked array access and const object
+in [TODO.md](../../TODO.md), including strict input handling and preserving
+existing files on write failure. The wrapper uses several exception families.
+`Parse`/`Load`, `get`, checked array access and const object
 access translate documented failures to `Error`, while other delegated
 operations can throw `JSON::json_base::exception`. Custom serializers and custom
 readers may propagate their own exceptions.
@@ -99,7 +107,7 @@ readers may propagate their own exceptions.
 embedded NUL, numeric boundaries, invalid input, conversion templates, editing,
 borrowed values, iterators, file/reader failures, text and binary round trips,
 and generated nested/wide data. [Serialization tests](../../Test/Test_JSONSerialization.cpp)
-cover engine geometry types. The [fixture notes](../../Test/data/json/README.md)
+cover multiprecision numbers and geometry types. The [fixture notes](../../Test/data/json/README.md)
 describe byte-sensitive file inputs.
 
 Run the host's documented [test workflow](../development/README.md#build-and-test).

@@ -22,9 +22,9 @@ namespace
 	constexpr std::array MSDFShaders{ EnginePS::FontMSDF, EnginePS::FontMSDF_Outline,
 		EnginePS::FontMSDF_Shadow, EnginePS::FontMSDF_OutlineShadow, EnginePS::FontPrint };
 	constexpr std::array MSDFStyles{ TextStyle::Default(),
-		TextStyle::Outline(0.15, ColorF{ 0.1, 0.7, 0.3, 0.6 }),
-		TextStyle::Shadow(Vec2{ 2, 3 }, ColorF{ 0.6, 0.1, 0.2, 0.5 }),
-		TextStyle::OutlineShadow(0.15, ColorF{ 0.1, 0.7, 0.3, 0.6 }, Vec2{ 2, 3 }, ColorF{ 0.6, 0.1, 0.2, 0.5 }),
+		TextStyle::Outline(3.75, ColorF{ 0.1, 0.7, 0.3, 0.6 }),
+		TextStyle::Shadow(Vec2{ 3.125, 4.6875 }, ColorF{ 0.6, 0.1, 0.2, 0.5 }),
+		TextStyle::OutlineShadow(3.75, ColorF{ 0.1, 0.7, 0.3, 0.6 }, Vec2{ 3.125, 4.6875 }, ColorF{ 0.6, 0.1, 0.2, 0.5 }),
 		TextStyle::Default() };
 	const std::array MSDFTransforms{ Mat3x2::Scale(0.55), Mat3x2::Identity(),
 		Mat3x2::Scale(1.6), Mat3x2::Scale(1.3, 0.7).rotated(29_deg) };
@@ -66,6 +66,292 @@ namespace
 			}
 		}
 	}
+
+	Image RenderMSDF(const Size size, auto draw)
+	{
+		REQUIRE(System::Update());
+		const RenderTexture canvas{ size, ColorF{ 0, 0 } };
+		const ScopedRenderTarget2D target{ canvas };
+		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+		const ScopedScissorRect2D scissor{ none };
+		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorAdd2D add{ Float3{ 0, 0, 0 }, ScopedColorAdd2D::Target::Set };
+		const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D, SamplerState::ClampLinear };
+		draw();
+		Image image;
+		REQUIRE(canvas.readAsImage(image));
+		return image;
+	}
+}
+
+TEST_CASE("MSDFFont.percentage_parameters")
+{
+	constexpr auto symmetric = TextStyle::Outline(5);
+	CHECK(symmetric.innerThickness == 2.5f);
+	CHECK(symmetric.outerThickness == 2.5f);
+
+	constexpr Vec2 offset{ -3, 5 };
+	constexpr auto style = TextStyle::OutlineShadow(2, 4, offset);
+	CHECK(style.innerThickness == 2);
+	CHECK(style.outerThickness == 4);
+	CHECK(style.shadowOffset == Float2{ -3, 5 });
+	// A base size of 100 gives a 2-texel inset and a 4-texel outset in the 16-texel distance range.
+	CHECK(style.getShaderParams(100) == Float4{ 0.625f, 0.25f, -3, 5 });
+	CHECK(style.getShaderParams(50) == Float4{ 0.5625f, 0.375f, -1.5f, 2.5f });
+	CHECK(TextStyle::Shadow(offset).getShaderParams(100) == Float4{ 0.5f, 0.5f, -3, 5 });
+	CHECK(TextStyle::Outline(0, 4).getShaderParams(100) == Float4{ 0.5f, 0.25f, 0, 0 });
+	CHECK(TextStyle::OutlineShadow(0, Vec2{ 0, 0 }).getShaderParams(100) == TextStyle::Default().getShaderParams(100));
+	CHECK(TextStyle::Glow(1).getShaderParams(32) == Float4{ 2, 0, 0, 0 });
+}
+
+TEST_CASE("MSDFFont.true_distance_parameters")
+{
+	constexpr Vec2 offset{ -3, 5 };
+	constexpr ColorF tint{ 0.25, 0.5, 1.0, 0.5 };
+	constexpr auto round = TextStyle::RoundOutline(6, tint);
+	CHECK(round.innerThickness == 3);
+	CHECK(round.outerThickness == 3);
+	CHECK(round.outlineColor == tint.premultiplied().toFloat4());
+	CHECK(TextStyle::RoundOutlineShadow(6, tint, offset, tint).getShaderParams(100) == Float4{ 0.6875f, 3, -3, 5 });
+	CHECK(TextStyle::RoundOutlineShadow(2, 6, offset).getShaderParams(50) == Float4{ 0.5625f, 3, -1.5f, 2.5f });
+	CHECK(TextStyle::RoundOutline(0, 20).getShaderParams(100).y == 16);
+
+	constexpr auto soft = TextStyle::SoftShadow(offset, 4, tint);
+	constexpr auto halo = TextStyle::OuterGlow(8, tint);
+	CHECK(soft.radius == 4);
+	CHECK(soft.shadowColor == tint.premultiplied().toFloat4());
+	CHECK(halo.outlineColor == tint.premultiplied().toFloat4());
+	CHECK(soft.getShaderParams(50) == Float4{ 2, 0.5f, -1.5f, 2.5f });
+	CHECK(halo.getShaderParams(100) == Float4{ 8, 0.125f, 0, 0 });
+	CHECK(TextStyle::SoftShadow(offset, 0, tint).getShaderParams(100) == Float4{ 0, 0, -3, 5 });
+	CHECK(TextStyle::OuterGlow(0, tint).getShaderParams(100) == Float4{ 0, 0, 0, 0 });
+	CHECK(TextStyle::SoftShadow(offset, 40, tint).getShaderParams(100).x == 8);
+	CHECK(TextStyle::OuterGlow(40, tint).getShaderParams(100).x == 16);
+}
+
+TEST_CASE("MSDFFont.true_distance_encoding")
+{
+	const Font font{ FontMethod::MSDF, 48, 18, Typeface::Black };
+	REQUIRE(font);
+	const auto glyph = font.generateMSDFGlyph(U'H');
+	REQUIRE(glyph.image.width() > 36);
+	REQUIRE(glyph.image.height() > 36);
+	const auto row = glyph.image[glyph.image.height() / 2];
+	// On the straight left stem, the RGB median and A measure the same signed distance.
+	// A encodes d = 0 at 170, with 255 / 24 levels per texel even beyond the RGB range.
+	CHECK(row[0].a == 0);
+	CHECK(row[6].a > 0);
+	CHECK(Abs((int32(row[18].a) - row[6].a) - 128) <= 1);
+	for (int32 x = 12; x <= 19; ++x)
+	{
+		CAPTURE(x);
+		const auto [r, g, b, a] = row[x];
+		const int32 median = Max(Min(r, g), Min(Max(r, g), b));
+		CHECK(Abs(3 * int32(a) - (2 * median + 255)) <= 4);
+	}
+}
+
+TEST_CASE("MSDFFont.true_distance_drawing")
+{
+	// Constant A strips represent distances -16, -8, 0, +8, and about -4 texels.
+	// RGB deliberately encodes an empty fill, so all visible color must come from the effect.
+	Image atlas{ 128, 8, Color{ 0, 0 } };
+	Rect{ 16, 0, 16, 8 }.overwrite(atlas, Color{ 0, 85 });
+	Rect{ 32, 0, 16, 8 }.overwrite(atlas, Color{ 0, 170 });
+	Rect{ 48, 0, 16, 8 }.overwrite(atlas, Color{ 0, 255 });
+	Rect{ 64, 0, 16, 8 }.overwrite(atlas, Color{ 0, 128 });
+	const Texture texture{ atlas, TextureDesc::SDF };
+	REQUIRE(texture);
+	const Image image = RenderMSDF({ 128, 64 }, [&]
+	{
+		const auto draw = [&](int32 row, const TextStyle& style)
+		{
+			const ScopedCustomShader2D shader{ Font::GetPixelShader(FontMethod::MSDF, style.type) };
+			Graphics2D::SetMSDFParameters(style, 64);
+			texture.draw(0, row * 8);
+		};
+		constexpr Vec2 shift{ -25, 0 }; // One strip to the left
+		draw(0, TextStyle::RoundOutline(0, 12.5, Palette::Red));
+		draw(1, TextStyle::RoundOutlineShadow(0, 12.5, Palette::Red, shift, Palette::Blue));
+		draw(2, TextStyle::SoftShadow(shift, 12.5, Palette::Blue));
+		draw(3, TextStyle::OuterGlow(25, Palette::Red));
+		draw(4, TextStyle::Glow(1));
+		draw(5, TextStyle::RoundOutline(0, 100, Palette::Red));
+		draw(6, TextStyle::OuterGlow(100, Palette::Red));
+		draw(7, TextStyle::SoftShadow(Vec2{ 0, 0 }, 100, Palette::Blue));
+	});
+	CHECK(Abs(int32(image[4][24].r) - 128) <= 1);
+	CHECK(image[4][40] == Color{ 255, 0, 0, 255 });
+	CHECK(Abs(int32(image[12][8].b) - 128) <= 1);
+	CHECK(Abs(int32(image[12][24].r) - 128) <= 1);
+	CHECK(Abs(int32(image[12][24].b) - 128) <= 1);
+	CHECK(image[12][24].a == 255);
+	CHECK(image[20][8].a == 0);
+	CHECK(Abs(int32(image[20][24].b) - 128) <= 1);
+	CHECK(image[20][40] == Color{ 0, 0, 255, 255 });
+	CHECK(Abs(int32(image[28][24].r) - 64) <= 1);
+	CHECK(image[36][24].a == 0);
+	CHECK(image[36][40].a == 255);
+	CHECK(Abs(int32(image[36][72].a) - 129) <= 1);
+	// A saturated exterior must stay transparent even if the requested effect exceeds its range.
+	CHECK(image[44][8].a == 0);
+	CHECK(image[52][8].a == 0);
+	CHECK(image[60][8].a == 0);
+}
+
+TEST_CASE("MSDFFont.zero_true_distance_effects")
+{
+	const Font font{ FontMethod::MSDF, 48, 12, Typeface::Black };
+	REQUIRE(font);
+	constexpr Vec2 offset{ 0, 6 };
+	const auto render = [&](const std::array<TextStyle, 4>& styles)
+	{
+		return RenderMSDF({ 192, 320 }, [&]
+		{
+			for (int32 i = 0; i < 4; ++i)
+			{
+				font(U"A★").draw(styles[i], 24, 16 + 80 * i);
+			}
+		});
+	};
+	const auto reference = render({ TextStyle::Default(), TextStyle::Shadow(offset, Palette::Blue),
+		TextStyle::Shadow(offset, Palette::Blue), TextStyle::Default() });
+	const auto actual = render({ TextStyle::RoundOutline(0, Palette::Red),
+		TextStyle::RoundOutlineShadow(0, 0, Palette::Red, offset, Palette::Blue),
+		TextStyle::SoftShadow(offset, 0, Palette::Blue), TextStyle::OuterGlow(0, Palette::Red) });
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+}
+
+TEST_CASE("MSDFFont.percentage_drawing")
+{
+	// Synthetic vertical edge at x = 8. A 40-unit font has a 2-texel outer stroke and 4-texel left shadow.
+	Image atlas{ 16, 8 };
+	for (int32 x = 0; x < 16; ++x)
+	{
+		Rect{ x, 0, 1, 8 }.overwrite(atlas, Color{ static_cast<uint8>(x * 16 + 8) });
+	}
+	const Texture texture{ atlas, TextureDesc::SDF };
+	REQUIRE(texture);
+	const Image image = RenderMSDF({ 32, 24 }, [&]
+	{
+		const ScopedCustomShader2D shader{ SIV3D_ENGINE(EngineShader)->getPS(EnginePS::FontMSDF_OutlineShadow) };
+		Graphics2D::SetMSDFParameters(TextStyle::OutlineShadow(0, 5, Palette::Red, Vec2{ -10, 0 }, Palette::Blue), 40);
+		texture.draw(0, 0, Palette::Black);
+		texture.scaled(2).draw(0, 8, Palette::Black);
+	});
+	for (const int32 scale : { 1, 2 })
+	{
+		CAPTURE(scale);
+		const auto row = image[(scale == 1) ? 4 : 16];
+		int32 outline = 0, shadow = 0;
+		for (int32 x = 0; x < (16 * scale); ++x)
+		{
+			outline += (row[x].r > 127);
+			shadow += (row[x].b > 127);
+		}
+		CHECK(outline == (2 * scale));
+		CHECK(shadow == (4 * scale));
+	}
+}
+
+TEST_CASE("MSDFFont.coverage_limits")
+{
+	// Constant distance strips keep every sample, including the shifted shadow, clear of filter boundaries.
+	Image atlas{ 512, 128, Color{ 0 } };
+	Rect{ 128, 0, 128, 128 }.overwrite(atlas, Color{ 8 });
+	Rect{ 256, 0, 128, 128 }.overwrite(atlas, Color{ 128 });
+	Rect{ 384, 0, 128, 128 }.overwrite(atlas, Color{ 255 });
+	const Texture texture{ atlas, TextureDesc::SDF };
+	REQUIRE(texture);
+	const Image image = RenderMSDF({ 512, 64 }, [&]
+	{
+		const auto strip = texture(Rect{ 0, 0, 512, 8 });
+		const auto draw = [&](int32 row, EnginePS ps, const TextStyle& style)
+		{
+			const ScopedCustomShader2D shader{ SIV3D_ENGINE(EngineShader)->getPS(ps) };
+			Graphics2D::SetMSDFParameters(style, 128);
+			strip.draw(0, row * 8);
+		};
+		draw(0, EnginePS::FontMSDF, TextStyle::Default());
+		draw(1, EnginePS::FontMSDF_Outline, TextStyle::Outline(0.0));
+		draw(2, EnginePS::FontMSDF_Outline, TextStyle::Outline(0.25));
+		draw(3, EnginePS::FontMSDF_OutlineShadow, TextStyle::OutlineShadow(0.25, Palette::Black, Vec2{ 3.125, 0 }, ColorF{ 0, 0 }));
+		draw(4, EnginePS::FontMSDF_Outline, TextStyle::Outline(0.0, 7.5, Palette::Black));
+		draw(5, EnginePS::FontMSDF_OutlineShadow, TextStyle::OutlineShadow(0.0, 7.5, Vec2{ 3.125, 0 }));
+		for (size_t i = 0; i < MSDFShaders.size(); ++i)
+		{
+			const ScopedCustomShader2D shader{ SIV3D_ENGINE(EngineShader)->getPS(MSDFShaders[i]) };
+			Graphics2D::SetMSDFParameters(TextStyle::OutlineShadow(3.75, Vec2{ 3.125, 4.6875 }), 128);
+			texture.scaled(1.0 / 32).draw(static_cast<int32>(i) * 16, 48);
+		}
+	});
+	CHECK(image[4][320] == image[12][320]);
+	CHECK(image[20][320] == image[28][320]);
+	CHECK(image[20][320].r < image[4][320].r);
+	CHECK(image[36][64].a == 0);
+	CHECK(image[44][64].a == 0);
+	CHECK(Abs(int32(image[36][192].a) - 128) <= 1);
+	for (size_t i = 0; i < MSDFShaders.size(); ++i)
+	{
+		CAPTURE(i);
+		CHECK(image[50][i * 16 + 2].a == 0);
+		CHECK(image[50][i * 16 + 14].a == 255);
+	}
+}
+
+TEST_CASE("MSDFFont.fallback_style_parameters")
+{
+	const Font font{ FontMethod::MSDF, 64, 8 };
+	const Font icons{ FontMethod::MSDF, 32, 8, Typeface::Icon_MaterialDesign };
+	REQUIRE(font);
+	REQUIRE(font.addFallback(icons));
+	const auto mixed = font(U"A\U000F02DCA");
+	REQUIRE(mixed.resolvedGlyphs.size() == 3);
+	REQUIRE(mixed.resolvedGlyphs[1].fontIndex == 1);
+
+	// Use identical integer positions for the mixed run and each independently styled glyph.
+	struct PlaceGlyphs final : ITextEffect
+	{
+		int32 column = 0;
+		int32 row = 0;
+		void draw(const TextureRegion& region, const GlyphContext& context) const override
+		{
+			region.draw(128 * (column + context.index), 128 * row);
+		}
+	};
+	constexpr Vec2 offset{ 6.25, 3.125 };
+	constexpr std::array styles{
+		TextStyle::OutlineShadow(2.5, Palette::Red, offset, Palette::Blue),
+		TextStyle::RoundOutlineShadow(2.5, Palette::Red, offset, Palette::Blue),
+		TextStyle::SoftShadow(offset, 3, Palette::Blue),
+		TextStyle::OuterGlow(6, Palette::Red) };
+	constexpr Size size{ 384, 128 * static_cast<int32>(styles.size()) };
+	const Image reference = RenderMSDF(size, [&]
+	{
+		PlaceGlyphs effect;
+		for (const auto& style : styles)
+		{
+			effect.column = 0;
+			font(U"A").draw(style, 0, 0, effect);
+			effect.column = 1;
+			icons(U"\U000F02DC").draw(style, 64.0, 0, 0, effect);
+			effect.column = 2;
+			font(U"A").draw(style, 0, 0, effect);
+			++effect.row;
+		}
+	});
+	const Image actual = RenderMSDF(size, [&]
+	{
+		PlaceGlyphs effect;
+		for (const auto& style : styles)
+		{
+			mixed.draw(style, 0, 0, effect);
+			++effect.row;
+		}
+	});
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
 }
 
 TEST_CASE("MSDFFont.atlas_dimensions")
@@ -132,7 +418,7 @@ TEST_CASE("MSDFFont.scoped_color_mul_styles")
 	REQUIRE(font);
 	const SceneConfig oldConfig = Scene::GetConfig();
 	const ScopeExit restoreScene{ [&] { Scene::Configure(oldConfig); } };
-	Scene::Configure(SceneConfig::Fixed({ 720, 440 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 720, 440 }, SceneResolutionMode::SceneSize));
 	const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
 	const ColorF textColor{ 0.75, 0.5, 0.25, 0.625 };
 	const ColorF outerColor{ 0.75, 0.5, 1.0, 0.5 };
@@ -142,9 +428,14 @@ TEST_CASE("MSDFFont.scoped_color_mul_styles")
 		const ColorF shadow = (ColorF{ 0.25, 0.75, 1.0, 0.5 } * tint);
 		switch (variant)
 		{
-		case 0: return TextStyle::Outline(0.2, outline);
-		case 1: return TextStyle::Shadow(Vec2{ 4, 3 }, shadow);
-		default: return TextStyle::OutlineShadow(0.2, outline, Vec2{ 4, 3 }, shadow);
+		case 0: return TextStyle::Outline(5, outline);
+		case 1: return TextStyle::Shadow(Vec2{ 6.25, 4.6875 }, shadow);
+		case 2: return TextStyle::OutlineShadow(5, outline, Vec2{ 6.25, 4.6875 }, shadow);
+		case 3: return TextStyle::RoundOutline(5, outline);
+		case 4: return TextStyle::RoundOutlineShadow(5, outline, Vec2{ 6.25, 4.6875 }, shadow);
+		case 5: return TextStyle::SoftShadow(Vec2{ 6.25, 4.6875 }, 5, shadow);
+		case 6: return TextStyle::OuterGlow(8, outline);
+		default: return TextStyle::Glow(0.8);
 		}
 	};
 	const auto draw = [&](const int32 column, const int32 row, const int32 variant, const ColorF& tint)
@@ -178,7 +469,7 @@ TEST_CASE("MSDFFont.scoped_color_mul_styles")
 			}
 			for (int32 column = 0; column < 8; ++column)
 			{
-				draw(column, 3, (column % 3), outerColor);
+				draw(column, 3, column, outerColor);
 			}
 		}, add);
 		REQUIRE(reference.size() == Size{ 720, 440 });
@@ -232,7 +523,7 @@ TEST_CASE("MSDFFont.scoped_color_mul_styles")
 				const Mul outer{ outerColor };
 				for (int32 column = 0; column < 8; ++column)
 				{
-					draw(column, 3, (column % 3), ColorF{ 1.0 });
+					draw(column, 3, column, ColorF{ 1.0 });
 				}
 			}, add);
 			CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference, 1));

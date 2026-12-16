@@ -9,9 +9,10 @@
 //
 //-----------------------------------------------
 
-# include "PolygonBuffer.hpp"
+# include "LineStringBuffer.hpp"
 # include "GeometryCommon.hpp"
 # include <Siv3D/LineString.hpp>
+# include <Siv3D/LineString/SimplifyLineString.hpp>
 # include <algorithm>
 
 namespace s3d
@@ -24,88 +25,121 @@ namespace s3d
 			return ((1 < points.size()) && (points.front() == points.back()));
 		}
 
-		[[nodiscard]]
-		size_t GetClosedStrokeBaseSize(const LineString& points)
-		{
-			if (IsClosedLineString(points))
-			{
-				return (points.size() - 1);
-			}
-
-			return points.size();
-		}
-
-		[[nodiscard]]
-		bool NeedsClosedStrokeLineString(const LineString& points, const CloseRing closeRing)
-		{
-			return (closeRing && (2 < GetClosedStrokeBaseSize(points)));
-		}
-
-		[[nodiscard]]
-		LineString MakeClosedStrokeLineString(const LineString& points)
-		{
-			const size_t baseSize = GetClosedStrokeBaseSize(points);
-
-			LineString lines;
-			lines.reserve(baseSize + 2);
-
-			lines.insert(lines.end(), points.begin(), (points.begin() + baseSize));
-
-			// Boost.Geometry の LineString buffer は開いた折れ線として扱われる。
-			// 閉じた折れ線の継ぎ目にも join_* を適用するため、
-			// p0, p1 を末尾に追加して pN -> p0 -> p1 を内部頂点化する。
-			lines.insert(lines.end(), lines.begin(), (lines.begin() + 2));
-
-			return lines;
-		}
-
-		template <class Geometry, class JoinStrategy, class EndStrategy, class PointStrategy>
-		void BufferLineString(
-			const Geometry& lines,
-			CwOpenMultiPolygon& multiPolygon,
-			const double distance,
-			const JoinStrategy& joinStrategy,
-			const EndStrategy& endStrategy,
-			const PointStrategy& pointStrategy)
-		{
-			boost::geometry::buffer(lines, multiPolygon,
-				boost::geometry::strategy::buffer::distance_symmetric<double>{ distance },
-				boost::geometry::strategy::buffer::side_straight{},
-				joinStrategy,
-				endStrategy,
-				pointStrategy);
-		}
-
-		template <class Geometry>
-		void BufferLineStringWithMiterJoin(
-			const Geometry& lines,
-			CwOpenMultiPolygon& multiPolygon,
-			const double distance)
-		{
-			BufferLineString(lines, multiPolygon, distance,
-				boost::geometry::strategy::buffer::join_miter{},
-				boost::geometry::strategy::buffer::end_flat{},
-				boost::geometry::strategy::buffer::point_square{});
-		}
-
-		template <class Geometry, class EndStrategy>
-		void BufferLineStringWithRoundJoin(
-			const Geometry& lines,
-			CwOpenMultiPolygon& multiPolygon,
-			const double distance,
-			const size_t quality,
-			const EndStrategy& endStrategy)
-		{
-			BufferLineString(lines, multiPolygon, distance,
-				boost::geometry::strategy::buffer::join_round{ quality },
-				endStrategy,
-				boost::geometry::strategy::buffer::point_circle{ quality });
-		}
-
 		void NormalizeRing(CWOpenRing& ring)
 		{
 			ring.erase(std::unique(ring.begin(), ring.end()), ring.end());
 			ring.resize(detail::OpenRingView(ring).size());
+		}
+
+		using BufferDistance = boost::geometry::strategy::buffer::distance_symmetric<double>;
+
+		// 正負のバッファで同じ輪郭を使う。Boost 内で再び簡略化すると細い閉領域が 1 点に縮退しうる。
+		struct RingDistance : BufferDistance
+		{
+			using BufferDistance::BufferDistance;
+
+			double simplify_distance() const { return -1.0; }
+		};
+
+		[[nodiscard]]
+		CWOpenRing MakeStrokeRing(const std::span<const Vec2> points)
+		{
+			CWOpenRing ring{ points.begin(), points.end() };
+			NormalizeRing(ring);
+
+			// 単純性の検査に渡す前に直線の分割点を省く。継ぎ目も同じ条件で判定し、折り返しは残す。
+			const size_t count = ring.size();
+			if (3 <= count)
+			{
+				const Vec2 first = ring.front();
+				Vec2 previous = ring.back();
+				size_t kept = 0;
+				for (size_t i = 0; i < count; ++i)
+				{
+					const Vec2 current = ring[i];
+					const Vec2 next = ((i + 1 < count) ? ring[i + 1] : first);
+					const Vec2 a = (current - previous);
+					const Vec2 b = (next - current);
+					if (((a.x * b.y) != (a.y * b.x)) || (a.dot(b) <= 0.0))
+					{
+						ring[kept++] = current;
+					}
+					previous = current;
+				}
+				ring.resize(kept);
+			}
+
+			boost::geometry::correct(ring);
+			return ring;
+		}
+
+		void SimplifyStrokeRing(CWOpenRing& ring, const double distance)
+		{
+			if (ring.size() <= 4)
+			{
+				return;
+			}
+
+			// 閉じた折れ線の簡略化で残す頂点を、入力の開始位置に依存させない。
+			const auto first = std::min_element(ring.begin(), ring.end(), [](const Vec2 a, const Vec2 b)
+				{
+					return ((a.x == b.x) ? (a.y < b.y) : (a.x < b.x));
+				});
+			std::rotate(ring.begin(), first, ring.end());
+
+			CWOpenRing simplified;
+			Array<size_t> pendingEnds;
+			detail::SimplifyLineString(ring, BufferDistance{ distance }.simplify_distance(), CloseRing::Yes, simplified, pendingEnds);
+			if ((3 <= simplified.size()) && (simplified.size() < ring.size()) && boost::geometry::is_valid(simplified))
+			{
+				ring = std::move(simplified);
+			}
+		}
+
+		template <class Join, class PointStrategy>
+		void BufferClosedStroke(const std::span<const Vec2> points, CwOpenMultiPolygon& result,
+			const double distance, const Join& join, const PointStrategy& point)
+		{
+			using namespace boost::geometry::strategy::buffer;
+
+			CWOpenRing ring = MakeStrokeRing(points);
+			if (not boost::geometry::is_valid(ring))
+			{
+				// 自己交差や折り返しは線として扱い、継ぎ目にも join を適用する。
+				LineString stroke;
+				stroke.reserve(points.size() + 2);
+				stroke.append_range(points);
+				stroke.push_back(points[0]);
+				stroke.push_back(points[1]);
+				boost::geometry::buffer(stroke, result, BufferDistance{ distance }, side_straight{}, join, end_flat{}, point);
+				return;
+			}
+
+			// 先頭辺を二度通ると、入力順によっては穴が外周になる。単純な閉領域は
+			// 外側から縮小領域を引く。くびれで分裂した縮小領域はすべて穴として残す。
+			SimplifyStrokeRing(ring, distance);
+			boost::geometry::buffer(ring, result, RingDistance{ distance }, side_straight{}, join, end_flat{}, point);
+			if (result.size() != 1)
+			{
+				return;
+			}
+
+			CwOpenMultiPolygon inside;
+			boost::geometry::buffer(ring, inside, RingDistance{ -distance }, side_straight{}, join, end_flat{}, point);
+			// 縮小領域は拡張領域の内部にあるため、交点を計算せずに差を構成できる。
+			auto& holes = result.front().inners();
+			holes.reserve(holes.size() + inside.size());
+			for (auto& part : inside)
+			{
+				if (not part.inners().isEmpty())
+				{
+					// 穴の内側は独立した成分になり、単一の Polygon では表せない。
+					result.clear();
+					return;
+				}
+				std::reverse(part.outer().begin(), part.outer().end());
+				holes.push_back(std::move(part.outer()));
+			}
 		}
 
 		[[nodiscard]]
@@ -124,7 +158,31 @@ namespace s3d
 			}
 
 			polygon.inners().erase_all_if([](const auto& hole) { return (hole.size() < 3); });
-			return detail::ToPolygon(polygon, SkipValidation::No);
+			return detail::ValidateAndConvertPolygon(polygon);
+		}
+
+		template <class Join, class End, class PointStrategy>
+		[[nodiscard]]
+		Polygon BufferLineString(const LineString& vertices, const double distance, const CloseRing closeRing,
+			const Join& join, const End& end, const PointStrategy& point)
+		{
+			CwOpenMultiPolygon result;
+			const auto ring = (closeRing ? detail::OpenRingView(vertices) : std::span<const Vec2>{});
+			if (2 < ring.size())
+			{
+				BufferClosedStroke(ring, result, distance, join, point);
+			}
+			else
+			{
+				boost::geometry::buffer(vertices, result, BufferDistance{ distance },
+					boost::geometry::strategy::buffer::side_straight{}, join, end, point);
+			}
+
+			if (result.size() != 1)
+			{
+				return{};
+			}
+			return ToPolygonFromBufferedLineString(result.front());
 		}
 	}
 
@@ -141,25 +199,8 @@ namespace s3d
 			return{};
 		}
 
-		CwOpenMultiPolygon multiPolygon;
-
-		if (NeedsClosedStrokeLineString(vertices, closeRing))
-		{
-			const LineString lines = MakeClosedStrokeLineString(vertices);
-
-			BufferLineStringWithMiterJoin(lines, multiPolygon, distance);
-		}
-		else
-		{
-			BufferLineStringWithMiterJoin(vertices, multiPolygon, distance);
-		}
-
-		if (multiPolygon.size() != 1)
-		{
-			return{};
-		}
-
-		return ToPolygonFromBufferedLineString(multiPolygon.front());
+		using namespace boost::geometry::strategy::buffer;
+		return BufferLineString(vertices, distance, closeRing, join_miter{}, end_flat{}, point_square{});
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -168,40 +209,19 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon ComputeRoundBufferPolygon(const LineString& vertices, const double distance, const CloseRing closeRing, const QualityFactor& qualityFactor)
+	Polygon ComputeRoundBufferPolygon(const LineString& vertices, const double distance, const CloseRing closeRing, const CurveQuality& curveQuality)
 	{
 		if (vertices.isEmpty() || (distance <= 0.0))
 		{
 			return{};
 		}
 
-		const size_t quality = detail::CalculateCircleQuality(Abs(distance) * qualityFactor.value());
-
-		CwOpenMultiPolygon multiPolygon;
-
-		if (NeedsClosedStrokeLineString(vertices, closeRing))
+		using namespace boost::geometry::strategy::buffer;
+		const size_t quality = detail::CalculateCircleQuality(Abs(distance) * curveQuality.value());
+		if (IsClosedLineString(vertices))
 		{
-			const LineString lines = MakeClosedStrokeLineString(vertices);
-
-			BufferLineStringWithRoundJoin(lines, multiPolygon, distance, quality,
-				boost::geometry::strategy::buffer::end_flat{});
+			return BufferLineString(vertices, distance, closeRing, join_round{ quality }, end_flat{}, point_circle{ quality });
 		}
-		else if (IsClosedLineString(vertices))
-		{
-			BufferLineStringWithRoundJoin(vertices, multiPolygon, distance, quality,
-				boost::geometry::strategy::buffer::end_flat{});
-		}
-		else
-		{
-			BufferLineStringWithRoundJoin(vertices, multiPolygon, distance, quality,
-				boost::geometry::strategy::buffer::end_round{ quality });
-		}
-
-		if (multiPolygon.size() != 1)
-		{
-			return{};
-		}
-
-		return ToPolygonFromBufferedLineString(multiPolygon.front());
+		return BufferLineString(vertices, distance, closeRing, join_round{ quality }, end_round{ quality }, point_circle{ quality });
 	}
 }

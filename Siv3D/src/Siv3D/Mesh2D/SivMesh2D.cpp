@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/Mesh2D.hpp>
-# include <Siv3D/ColorHSV.hpp>
+# include <Siv3D/Colors.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/Shape2D.hpp>

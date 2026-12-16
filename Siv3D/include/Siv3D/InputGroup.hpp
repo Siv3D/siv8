@@ -73,6 +73,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief グループ内で最も長い押下時間を実時間で返します。
+		/// @return 各入力と組み合わせの `pressedDuration()` の最大値。空のグループでは 0 秒
+		/// @see Input::pressedDuration(), InputCombination::pressedDuration()
 		[[nodiscard]]
 		Duration pressedDuration() const;
 

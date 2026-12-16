@@ -39,16 +39,16 @@ namespace s3d
 		/// @brief 各色成分の型
 		using value_type = uint8;
 
-		/// @brief 赤 | Red
+		/// @brief 赤
 		value_type r;
 
-		/// @brief 緑 | Green
+		/// @brief 緑
 		value_type g;
 
-		/// @brief 青 | Blue
+		/// @brief 青
 		value_type b;
 
-		/// @brief アルファ | Alpha
+		/// @brief アルファ
 		value_type a;
 
 		////////////////////////////////////////////////////////////////

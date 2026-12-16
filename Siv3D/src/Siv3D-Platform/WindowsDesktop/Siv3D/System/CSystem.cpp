@@ -37,12 +37,13 @@
 # include <Siv3D/EngineShader/IEngineShader.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/ScreenCapture/IScreenCapture.hpp>
+# include <Siv3D/AppAutomation/IAppAutomation.hpp>
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Emoji/IEmoji.hpp>
 # include <Siv3D/Icon/IIcon.hpp>
 # include <Siv3D/GUI/IGUI.hpp>
 # include <Siv3D/Print/IPrint.hpp>
-# include <Siv3D/Effect/IEffect.hpp>
+# include <Siv3D/EffectGroup/IEffectGroup.hpp>
 # include <Siv3D/TextToSpeech/ITextToSpeech.hpp>
 # include <Siv3D/NativeShare/INativeShare.hpp>
 # include <Siv3D/Notifications/INotifications.hpp>
@@ -115,10 +116,12 @@ namespace s3d
 		SIV3D_ENGINE(Icon)->init();
 		SIV3D_ENGINE(GUI)->init();
 		SIV3D_ENGINE(Print)->init();
-		SIV3D_ENGINE(Effect)->init();
+		SIV3D_ENGINE(EffectGroup)->init();
 		SIV3D_ENGINE(TextToSpeech)->init();
 		SIV3D_ENGINE(NativeShare)->init();
 		SIV3D_ENGINE(Notifications)->init();
+
+		SIV3D_ENGINE(AppAutomation)->init();
 
 		LOG_INFO("✅ Siv3D engine has initialized");
 	}
@@ -151,7 +154,10 @@ namespace s3d
 				m_setupProgress = SetupProgress::WindowDisplayed;
 			}
 
-			if (SIV3D_ENGINE(UserAction)->shouldTerminate())
+			const TerminationAction termination = SIV3D_ENGINE(UserAction)->pollTermination();
+
+			if ((termination == TerminationAction::Immediate)
+				|| ((termination == TerminationAction::AfterFrame) && (Scene::FrameCount() == 0)))
 			{
 				m_shouldTerminate = true;
 				return false;
@@ -167,9 +173,17 @@ namespace s3d
 				return false;
 			}
 
-			SIV3D_ENGINE(ScreenCapture)->update();
+			const auto appCapture = SIV3D_ENGINE(ScreenCapture)->update();
 
 			SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::EngineEnd_End);
+
+			const bool exitAfterFrame = (termination == TerminationAction::AfterFrame);
+			const auto action = SIV3D_ENGINE(AppAutomation)->onFrameBoundary(appCapture, exitAfterFrame);
+			if (exitAfterFrame || (action == AutomationAction::Stop))
+			{
+				m_shouldTerminate = true;
+				return false;
+			}
 		}
 
 		//
@@ -207,7 +221,6 @@ namespace s3d
 			SIV3D_ENGINE(Pentablet)->update();
 			SIV3D_ENGINE(LicenseManager)->update();
 			SIV3D_ENGINE(DragDrop)->update();
-			SIV3D_ENGINE(Effect)->update();
 
 			SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::EngineBegin_End);
 		}

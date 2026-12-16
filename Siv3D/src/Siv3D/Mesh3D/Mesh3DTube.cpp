@@ -620,12 +620,11 @@ namespace s3d
 						return generationFailed(U"Mesh3D::Tube(): A generated side vertex exceeds the float range");
 					}
 
+					const float u = Mesh3DDetail::NormalizedSegmentPosition(sideIndex, sides, inverseSides);
 					mesh.vertices[ringBase + sideIndex] = Vertex3D{
 						.pos = position,
 						.normal = normal,
-						.tex = Float2{
-							(uvOffset.x + (uvScale.x * (sideIndex * inverseSides))), v
-						},
+						.tex = Float2{ (uvOffset.x + (uvScale.x * u)), v },
 						.tangent = tangentTransform.apply(Float4{
 							static_cast<float>(tangent.x),
 							static_cast<float>(tangent.y),

@@ -11,6 +11,7 @@
 
 # include <iostream>
 # include <Siv3D/System/ISystem.hpp>
+# include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/Error.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/FreestandingMessageBox/FreestandingMessageBox.hpp>
@@ -47,6 +48,7 @@ int main(int argc, char* argv[])
 
 	LOG_DEBUG("Main() ---");
 
+	SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::UserUpdate_Start);
 	Main();
 	
 	LOG_DEBUG("--- Main()");

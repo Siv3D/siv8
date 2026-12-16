@@ -15,7 +15,8 @@
 # include <Siv3D/ImageDecoder.hpp>
 # include <Siv3D/ImageEncoder.hpp>
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
-# include "ImagePainting.hpp"
+# include <algorithm>
+# include "ImageRegion.hpp"
 
 namespace s3d
 {
@@ -74,6 +75,11 @@ namespace s3d
 	Image::Image(const Size size, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator)
 		: Image{ size }
 	{
+		if (isEmpty())
+		{
+			return;
+		}
+
 		const auto& f = *generator;
 
 		Color* pDst = m_pixels.data();
@@ -95,6 +101,11 @@ namespace s3d
 	Image::Image(const Size size, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator)
 		: Image{ size }
 	{
+		if (isEmpty())
+		{
+			return;
+		}
+
 		const auto& f = *generator;
 
 		Color* pDst = m_pixels.data();
@@ -214,7 +225,7 @@ namespace s3d
 
 	void Image::fill(const Color color) noexcept
 	{
-		std::fill(m_pixels.begin(), m_pixels.end(), color); // 明示的に SIMD にしなくても早いコードが生成される
+		detail::ImageRegion::Fill(m_pixels.data(), m_pixels.size(), color);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -225,36 +236,36 @@ namespace s3d
 
 	void Image::resize(const size_t width, const size_t height)
 	{
-		resize(Size{ width, height });
-	}
-
-	void Image::resize(const Size size)
-	{
-		const Size newSize = ValidImageSizeOrEmpty(size);
+		const Size newSize = ValidImageSizeOrEmpty(width, height);
+		reserveForResize(newSize.area());
 		m_pixels.resize(newSize.area());
 		m_size = newSize;
 	}
 
-	void Image::resize(const size_t width, const size_t height, const Color fillColor)
+	void Image::resize(const Size size)
 	{
-		resize(Size{ width, height }, fillColor);
+		resize(static_cast<size_t>(size.x), static_cast<size_t>(size.y));
 	}
 
-	void Image::resize(const Size size, const Color fillColor)
+	void Image::resize(const size_t width, const size_t height, const Color fillColor)
 	{
-		const Size newSize = ValidImageSizeOrEmpty(size);
+		const Size newSize = ValidImageSizeOrEmpty(width, height);
 		const size_t count = newSize.area();
 		if (m_pixels.capacity() < count)
 		{
 			// Construct the replacement before releasing the old image. Reserving
 			// first would copy old pixels that are immediately overwritten.
-			m_pixels = base_type(count, fillColor);
+			*this = Image{ newSize, fillColor };
+			return;
 		}
-		else
-		{
-			m_pixels.assign(count, fillColor);
-		}
+
+		m_pixels.assign(count, fillColor);
 		m_size = newSize;
+	}
+
+	void Image::resize(const Size size, const Color fillColor)
+	{
+		resize(static_cast<size_t>(size.x), static_cast<size_t>(size.y), fillColor);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -270,21 +281,35 @@ namespace s3d
 
 	void Image::resizeHeight(const size_t height, const Color fillColor)
 	{
-		const int32 oldHeight = m_size.y;
-
 		// 高さが変更されない場合は何もしない
-		if (oldHeight == static_cast<int32>(height))
+		if (static_cast<size_t>(m_size.y) == height)
 		{
 			return;
 		}
 
-		const Size newSize = ValidImageSizeOrEmpty({ m_size.x, height });
+		const Size newSize = ValidImageSizeOrEmpty(m_size.x, height);
+		reserveForResize(newSize.area());
 		m_pixels.resize(newSize.area(), fillColor);
 		m_size = newSize;
 	}
 
+	////////////////////////////////////////////////////////////////
+	//
+	//	reserveForResize
+	//
+	////////////////////////////////////////////////////////////////
 
-
+	void Image::reserveForResize(const size_t count)
+	{
+		const size_t capacity = m_pixels.capacity();
+		if (capacity < count)
+		{
+			// 高さを少しずつ増やす場合も、毎回の再確保と全画素のコピーを避ける。
+			constexpr size_t MaxPixels = (static_cast<size_t>(MaxWidth) * MaxHeight);
+			const size_t grown = std::min((capacity + (capacity / 2)), MaxPixels);
+			m_pixels.reserve(PaddedCapacity(std::max(count, grown)));
+		}
+	}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -295,6 +320,11 @@ namespace s3d
 	Blob Image::encodePNG(const PNGFilter filter) const
 	{
 		return PNGEncoder{}.encode(*this, filter);
+	}
+
+	Blob Image::encodePNG(const PNGFilter filter, const int32 compressionLevel) const
+	{
+		return PNGEncoder{}.encode(*this, filter, compressionLevel);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -323,27 +353,13 @@ namespace s3d
 			return;
 		}
 
-		const Image& src = *this;
+		detail::ImageRegion::Overwrite<false>(m_pixels.data(), m_size, m_size.x,
+			dst.data(), dst.size(), dst.width(), pos);
+	}
 
-		const int32 dstXBegin = Max(pos.x, 0);
-		const int32 dstYBegin = Max(pos.y, 0);
-		const int32 dstXEnd = Min(pos.x + src.width(), dst.width());
-		const int32 dstYEnd = Min(pos.y + src.height(), dst.height());
-		const int32 writeWidth = ((dstXEnd - dstXBegin) > 0 ? (dstXEnd - dstXBegin) : 0);
-		const int32 writeHeight = ((dstYEnd - dstYBegin) > 0 ? (dstYEnd - dstYBegin) : 0);
-
-		if ((writeWidth * writeHeight) == 0)
-		{
-			return;
-		}
-
-		const int32 srcXBegin = Max(0, -pos.x);
-		const int32 srcYBegin = Max(0, -pos.y);
-		const Color* pSrc = &src[srcYBegin][srcXBegin];
-		Color* pDst = &dst[dstYBegin][dstXBegin];
-		const int32 srcWidth = src.width();
-		const int32 dstWidth = dst.width();
-
-		ImagePainting::Overwrite(pSrc, pDst, writeWidth, writeHeight, srcWidth, dstWidth);
+	void Image::overwrite(const MutableImageView dst, const Point pos) const noexcept
+	{
+		detail::ImageRegion::Overwrite<true>(m_pixels.data(), m_size, m_size.x,
+			dst.m_data, dst.m_size, dst.m_stride, pos);
 	}
 }

@@ -15,7 +15,7 @@
 
 namespace s3d
 {
-	struct PDFPage;
+	struct RenderedPDFPage;
 	struct PDFRenderOptions;
 
 	class SIV3D_NOVTABLE ISiv3DPDFRenderer
@@ -41,6 +41,6 @@ namespace s3d
 
 		virtual Size getPageSize(PDFDocument::IDType handleID, int32 pageIndex, double scale) = 0;
 
-		virtual bool renderPage(PDFDocument::IDType handleID, int32 pageIndex, PDFPage& result, const PDFRenderOptions& options) = 0;
+		virtual bool renderPage(PDFDocument::IDType handleID, int32 pageIndex, RenderedPDFPage& result, const PDFRenderOptions& options) = 0;
 	};
 }

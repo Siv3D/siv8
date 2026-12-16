@@ -10,17 +10,19 @@
 //-----------------------------------------------
 
 # pragma once
+# include <cassert>
 
 namespace s3d
-{		
+{
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline Stopwatch::Stopwatch(const StartImmediately startImmediately, ISteadyClock* pSteadyClock) noexcept
-		: m_pSteadyClock{ pSteadyClock }
+	template <detail::ClockSource Source>
+	inline BasicStopwatch<Source>::BasicStopwatch(const StartImmediately startImmediately) noexcept
+		requires detail::BuiltinClockSource<Source>
 	{
 		if (startImmediately)
 		{
@@ -28,8 +30,9 @@ namespace s3d
 		}
 	}
 
-	inline Stopwatch::Stopwatch(const Duration& startTime, const StartImmediately startImmediately, ISteadyClock* pSteadyClock) noexcept
-		: m_pSteadyClock{ pSteadyClock }
+	template <detail::ClockSource Source>
+	inline BasicStopwatch<Source>::BasicStopwatch(const Duration& startTime, const StartImmediately startImmediately) noexcept
+		requires detail::BuiltinClockSource<Source>
 	{
 		set(startTime);
 
@@ -38,47 +41,75 @@ namespace s3d
 			start();
 		}
 	}
-		
+
+	template <detail::ClockSource Source>
+	inline BasicStopwatch<Source>::BasicStopwatch(ISteadyClock& clock, const StartImmediately startImmediately) noexcept
+		requires std::same_as<Source, ISteadyClock>
+		: m_clock{ &clock }
+	{
+		if (startImmediately)
+		{
+			start();
+		}
+	}
+
+	template <detail::ClockSource Source>
+	inline BasicStopwatch<Source>::BasicStopwatch(ISteadyClock& clock, const Duration& startTime, const StartImmediately startImmediately) noexcept
+		requires std::same_as<Source, ISteadyClock>
+		: m_clock{ &clock }
+	{
+		set(startTime);
+
+		if (startImmediately)
+		{
+			start();
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	isStarted
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline bool Stopwatch::isStarted() const noexcept
+	template <detail::ClockSource Source>
+	inline bool BasicStopwatch<Source>::isStarted() const noexcept
 	{
 		return m_isStarted;
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	isPaused
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline bool Stopwatch::isPaused() const noexcept
+	template <detail::ClockSource Source>
+	inline bool BasicStopwatch<Source>::isPaused() const noexcept
 	{
 		return (m_isStarted && m_pausing);
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	isRunning
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline bool Stopwatch::isRunning() const noexcept
+	template <detail::ClockSource Source>
+	inline bool BasicStopwatch<Source>::isRunning() const noexcept
 	{
 		return (m_isStarted && (not m_pausing));
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	start
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Stopwatch::start() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicStopwatch<Source>::start() noexcept
 	{
 		if (not m_pausing)
 		{
@@ -89,29 +120,31 @@ namespace s3d
 
 		m_pausing = false;
 
-		m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+		m_startTime = m_clock.now();
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	pause
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Stopwatch::pause() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicStopwatch<Source>::pause() noexcept
 	{
-		m_accumulatedTimeMicrosec = us();
+		m_accumulatedNanosec = elapsedNanosec();
 
 		m_pausing = true;
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	resume
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Stopwatch::resume() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicStopwatch<Source>::resume() noexcept
 	{
 		if (not isPaused())
 		{
@@ -120,196 +153,277 @@ namespace s3d
 
 		start();
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	reset
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Stopwatch::reset() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicStopwatch<Source>::reset() noexcept
 	{
-		m_accumulatedTimeMicrosec = 0;
+		m_accumulatedNanosec = 0;
 
 		m_isStarted = false;
 
 		m_pausing = true;
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	restart
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Stopwatch::restart() noexcept
+	template <detail::ClockSource Source>
+	inline void BasicStopwatch<Source>::restart() noexcept
 	{
 		reset();
 
 		start();
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	set
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline void Stopwatch::set(const Duration& time) noexcept
+	template <detail::ClockSource Source>
+	inline void BasicStopwatch<Source>::set(const Duration& time) noexcept
 	{
 		m_isStarted = true;
 
-		m_accumulatedTimeMicrosec = static_cast<int64>(time.count() * (1000LL * 1000LL));
+		m_accumulatedNanosec = detail::ToClockNanosec(time.count());
 
-		m_startTimeMicrosec = ISteadyClock::GetMicrosec(m_pSteadyClock);
+		if (not m_pausing)
+		{
+			m_startTime = m_clock.now();
+		}
 	}
-		
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	setSpeed, getSpeed
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <detail::ClockSource Source>
+	inline void BasicStopwatch<Source>::setSpeed(const double speed) noexcept
+	{
+		assert(std::isfinite(speed) && (0.0 <= speed));
+
+		if (speed == m_speed)
+		{
+			return;
+		}
+
+		if (not m_pausing)
+		{
+			const time_point now = m_clock.now();
+			m_accumulatedNanosec = elapsedNanosecAt(now);
+			m_startTime = now;
+		}
+
+		m_speed = speed;
+	}
+
+	template <detail::ClockSource Source>
+	inline double BasicStopwatch<Source>::getSpeed() const noexcept
+	{
+		return m_speed;
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	d, d64, dF
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Stopwatch::d() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicStopwatch<Source>::d() const noexcept
 	{
 		return static_cast<int32>(d64());
 	}
 
-	inline int64 Stopwatch::d64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::d64() const noexcept
 	{
-		return (us() / (1000LL * 1000LL * 60LL * 60LL * 24LL));
+		return (elapsedNanosec() / 86'400'000'000'000LL);
 	}
 
-	inline double Stopwatch::dF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicStopwatch<Source>::dF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL * 1000LL * 60LL * 60LL * 24LL));
+		return (elapsedNanosec() / 86'400'000'000'000.0);
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	h, h64, hF
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Stopwatch::h() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicStopwatch<Source>::h() const noexcept
 	{
 		return static_cast<int32>(h64());
 	}
 
-	inline int64 Stopwatch::h64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::h64() const noexcept
 	{
-		return (us() / (1000LL * 1000LL * 60LL * 60LL));
+		return (elapsedNanosec() / 3'600'000'000'000LL);
 	}
 
-	inline double Stopwatch::hF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicStopwatch<Source>::hF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL * 1000LL * 60LL * 60LL));
+		return (elapsedNanosec() / 3'600'000'000'000.0);
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	min, min64, minF
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Stopwatch::min() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicStopwatch<Source>::min() const noexcept
 	{
 		return static_cast<int32>(min64());
 	}
 
-	inline int64 Stopwatch::min64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::min64() const noexcept
 	{
-		return (us() / (1000LL * 1000LL * 60LL));
+		return (elapsedNanosec() / 60'000'000'000LL);
 	}
 
-	inline double Stopwatch::minF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicStopwatch<Source>::minF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL * 1000LL * 60LL));
+		return (elapsedNanosec() / 60'000'000'000.0);
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	s, s64, sF
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Stopwatch::s() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicStopwatch<Source>::s() const noexcept
 	{
 		return static_cast<int32>(s64());
 	}
 
-	inline int64 Stopwatch::s64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::s64() const noexcept
 	{
-		return (us() / (1000LL * 1000LL));
+		return (elapsedNanosec() / 1'000'000'000LL);
 	}
 
-	inline double Stopwatch::sF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicStopwatch<Source>::sF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL * 1000LL));
+		return (elapsedNanosec() / 1'000'000'000.0);
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	ms, ms64, msF
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int32 Stopwatch::ms() const noexcept
+	template <detail::ClockSource Source>
+	inline int32 BasicStopwatch<Source>::ms() const noexcept
 	{
 		return static_cast<int32>(ms64());
 	}
 
-	inline int64 Stopwatch::ms64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::ms64() const noexcept
 	{
-		return (us() / (1000LL));
+		return (elapsedNanosec() / 1'000'000LL);
 	}
 
-	inline double Stopwatch::msF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicStopwatch<Source>::msF() const noexcept
 	{
-		return static_cast<double>(us() / static_cast<double>(1000LL));
+		return (elapsedNanosec() / 1'000'000.0);
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	us, us64, usF
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline int64 Stopwatch::us() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::us() const noexcept
 	{
-		if (not m_isStarted)
-		{
-			return 0;
-		}
-
-		if (m_pausing)
-		{
-			return m_accumulatedTimeMicrosec;
-		}
-
-		const int64 t = ISteadyClock::GetMicrosec(m_pSteadyClock);
-
-		return (m_accumulatedTimeMicrosec + (t - m_startTimeMicrosec));
+		return (elapsedNanosec() / 1'000LL);
 	}
 
-	inline int64 Stopwatch::us64() const noexcept
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::us64() const noexcept
 	{
 		return us();
 	}
 
-	inline double Stopwatch::usF() const noexcept
+	template <detail::ClockSource Source>
+	inline double BasicStopwatch<Source>::usF() const noexcept
 	{
-		return static_cast<double>(us());
+		return (elapsedNanosec() / 1'000.0);
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	elapsed
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline Duration Stopwatch::elapsed() const noexcept
+	template <detail::ClockSource Source>
+	inline Duration BasicStopwatch<Source>::elapsed() const noexcept
 	{
 		return SecondsF{ sF() };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	format
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <detail::ClockSource Source>
+	inline String BasicStopwatch<Source>::format(const StringView format) const
+	{
+		return FormatTime(elapsed(), format);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	private
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::elapsedNanosecAt(const time_point now) const noexcept
+	{
+		const int64 delta = detail::ClockElapsedNanosec(now, m_startTime);
+		if (m_speed == DefaultSpeed) [[likely]]
+		{
+			return (m_accumulatedNanosec + delta);
+		}
+
+		return (m_accumulatedNanosec + static_cast<int64>(delta * m_speed));
+	}
+
+	template <detail::ClockSource Source>
+	inline int64 BasicStopwatch<Source>::elapsedNanosec() const noexcept
+	{
+		return (m_pausing ? m_accumulatedNanosec : elapsedNanosecAt(m_clock.now()));
 	}
 }

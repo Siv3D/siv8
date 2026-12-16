@@ -16,8 +16,8 @@
 #	define SIV3D_OBFUSCATE_DEFAULT_KEY AY_OBFUSCATE_DEFAULT_KEY
 # endif
 
-/// @brief 文字列は難読化されたバイナリデータとして実行ファイルに格納されます。 | The string is stored in the executable file as obfuscated binary data.
+/// @brief 文字列は難読化されたバイナリデータとして実行ファイルに格納されます。
 # define SIV3D_OBFUSCATE(s) AY_OBFUSCATE_KEY(s, SIV3D_OBFUSCATE_DEFAULT_KEY)
 
-/// @brief 文字列は難読化されたバイナリデータとして実行ファイルに格納されます。 | The string is stored in the executable file as obfuscated binary data.
+/// @brief 文字列は難読化されたバイナリデータとして実行ファイルに格納されます。
 # define SIV3D_OBFUSCATE_WITH_KEY(s, key) AY_OBFUSCATE_KEY(s, key)

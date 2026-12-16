@@ -14,6 +14,13 @@ namespace s3d::detail::DashPattern
 {
 	inline constexpr size_t MaxRuns = 4096;
 
+	// Count intervals between endpoint dots. Zero means one centered dot.
+	[[nodiscard]]
+	inline double GetOpenRoundDotIntervals(const double lengthInDiameters) noexcept
+	{
+		return std::round(lengthInDiameters * 0.5);
+	}
+
 	struct Interval
 	{
 		double start, end, origin;
@@ -55,7 +62,7 @@ namespace s3d::detail::DashPattern
 			if constexpr (Fitted) extension = std::min(extension, std::max(0.0, (perimeter - length) * 0.5));
 			domainStart = -extension; domainEnd = (length + extension);
 			round = (style.type == LinePattern::RoundDot);
-			unit = ((not Fitted && round && extension) ? ((length + width) / (std::ceil(length / width * 0.5) * 2 + 1)) : width);
+			unit = width;
 			double period = 2;
 			seriesCount = 1;
 			switch (style.type)
@@ -75,17 +82,33 @@ namespace s3d::detail::DashPattern
 				unit = (perimeter / (cycles * period));
 			}
 			pitch = (period * unit);
-			const double fittedUnit = unit;
-			// A dot keeps its circular diameter. Its clipping interval is bounded
-			// by one pitch, including a single dot on a very small circumference.
-			if constexpr (Fitted) if (round) unit = std::min(width, pitch);
+			double phaseUnit = unit;
+			double origin = -extension;
+			if constexpr (Fitted)
+			{
+				// Bound a dot's clipping interval even on a very small circumference.
+				if (round) unit = std::min(width, pitch);
+			}
+			else if (round && extension)
+			{
+				const double intervals = GetOpenRoundDotIntervals(length / width);
+				if (intervals)
+				{
+					pitch = (length / intervals);
+				}
+				else
+				{
+					origin += (length * 0.5);
+				}
+				phaseUnit = (pitch * 0.5);
+			}
 			count = 0;
 			for (size_t i = 0; i < seriesCount; ++i)
 			{
 				auto& s = series[i];
 				if constexpr (Fitted)
-					s.first = (round ? ((0.5 + phase) * fittedUnit - unit * 0.5) : ((s.first + phase) * unit));
-				else s.first = ((s.first + phase) * unit - extension);
+					s.first = (round ? ((0.5 + phase) * phaseUnit - unit * 0.5) : ((s.first + phase) * unit));
+				else s.first = ((s.first + phase) * phaseUnit + origin);
 				s.size *= unit;
 				double n;
 				if (round && closed)

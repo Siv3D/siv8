@@ -42,7 +42,7 @@ Image. It writes no files.
 void Main()
 {
     Window::Resize(960, 760);
-    Scene::Configure(SceneConfig::Fixed({ 960, 760 }, SceneResolution::SceneSize));
+    Scene::Configure(SceneConfig::Fixed({ 960, 760 }, SceneResolutionMode::SceneSize));
     const Font font{ 18 };
     double trim = 6, innerRadius = 64, sweep = 240;
     bool reverse = false, animate = false, highResolution = false;
@@ -65,7 +65,7 @@ void Main()
         {
             highResolution = !highResolution;
             Scene::Configure(SceneConfig::Fixed({ 960, 760 },
-                highResolution ? SceneResolution::Display : SceneResolution::SceneSize));
+                highResolution ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
         }
         const double dt = Scene::DeltaTime();
         time += dt;

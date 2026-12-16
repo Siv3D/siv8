@@ -115,7 +115,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ログ出力 | Logger
+		/// @brief ログ出力
 		inline constexpr detail::Logger_impl Logger;
 	}
 }

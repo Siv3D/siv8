@@ -22,28 +22,28 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 曜日 | Day of week
+	/// @brief 曜日
 	enum class DayOfWeek : uint8
 	{
-		/// @brief 日曜日 | Sunday
+		/// @brief 日曜日
 		Sunday,
 
-		/// @brief 月曜日 | Monday
+		/// @brief 月曜日
 		Monday,
 
-		/// @brief 火曜日 | Tuesday
+		/// @brief 火曜日
 		Tuesday,
 
-		/// @brief 水曜日 | Wednesday
+		/// @brief 水曜日
 		Wednesday,
 
-		/// @brief 木曜日 | Thursday
+		/// @brief 木曜日
 		Thursday,
 
-		/// @brief 金曜日 | Friday
+		/// @brief 金曜日
 		Friday,
 
-		/// @brief 土曜日 | Saturday
+		/// @brief 土曜日
 		Saturday
 	};
 

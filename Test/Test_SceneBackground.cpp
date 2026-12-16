@@ -38,9 +38,9 @@ namespace
 		return ScreenCapture::GetFrame();
 	}
 
-	void BeginBlueFrame(const MSAASampleCount samples, const SceneResolution resolution = SceneResolution::SceneSize)
+	void BeginBlueFrame(const MSAASampleCount samples, const SceneResolutionMode resolutionMode = SceneResolutionMode::SceneSize)
 	{
-		Scene::Configure(SceneConfig::Fixed({ 80, 60 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 80, 60 }, resolutionMode));
 		Scene::SetMSAASampleCount(samples);
 		Scene::SetBackground(Palette::Blue);
 		REQUIRE(System::Update());
@@ -136,7 +136,7 @@ TEST_CASE("SceneBackground.scene_changes_keep_frame_color")
 			for (int32 change = 0; change < 5; ++change)
 			{
 				CAPTURE(samples, flush, change);
-				BeginBlueFrame(samples, ((change == 3) ? SceneResolution::Display : SceneResolution::SceneSize));
+				BeginBlueFrame(samples, ((change == 3) ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
 				Rect{ 0, 0, 20, 20 }.draw(Palette::Red);
 				if (flush) { Graphics2D::Flush(); }
 				Scene::SetBackground(Palette::Yellow);
@@ -155,7 +155,7 @@ TEST_CASE("SceneBackground.scene_changes_keep_frame_color")
 					Scene::Configure(config);
 					break;
 				case 2:
-					config.resolution = SceneResolution::Display;
+					config.resolutionMode = SceneResolutionMode::Display;
 					Scene::Configure(config);
 					REQUIRE(Scene::RenderResolution() != oldResolution);
 					break;

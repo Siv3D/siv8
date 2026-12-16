@@ -12,7 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "Array.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 
 namespace s3d
 {

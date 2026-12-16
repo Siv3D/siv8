@@ -11,6 +11,7 @@
 
 # if defined(SIV3D_IMAGE_ALLOCATION_TEST)
 # include <Siv3D/Image.hpp>
+# include <Siv3D/2DShapes.hpp>
 # include <Siv3D/CPUInfo.hpp>
 # include "Siv3DTestFramework.hpp"
 // White-box checks share a translation unit with the unmodified implementation.
@@ -97,6 +98,20 @@ static Image MakeTestImage(const int32 size)
 	return image;
 }
 
+TEST_CASE("Image.constructor.integral_dimensions")
+{
+	constexpr uint64 wide = ((uint64{ 1 } << 32) + 1);
+	constexpr int64 negative = (1 - (int64{ 1 } << 32));
+	CHECK(Image{ wide }.isEmpty());
+	CHECK(Image{ negative, Palette::Blue }.isEmpty());
+	CHECK(Image{ wide, 2 }.isEmpty());
+	CHECK(Image{ 2u, negative, Palette::Blue }.isEmpty());
+	CHECK(Image{ uint64{ Image::MaxWidth } + 1, 1 }.isEmpty());
+	CHECK(Image{ 1, int64{ Image::MaxHeight } + 1 }.isEmpty());
+	CHECK(Image{ uint64{ Image::MaxWidth }, 1 }.size() == Size{ Image::MaxWidth, 1 });
+	CHECK(Image{ 1, int64{ Image::MaxHeight }, Palette::Blue }.size() == Size{ 1, Image::MaxHeight });
+}
+
 TEST_CASE("Image.generator.integral_dimensions")
 {
 	const auto check = [](const char* signature, const auto& generator)
@@ -128,6 +143,28 @@ TEST_CASE("Image.generator.boundaries")
 	CHECK(center == Vec2{ 0.5, 0.5 });
 }
 
+TEST_CASE("Image.generator.out_of_range_dimensions")
+{
+	int32 calls = 0;
+	const auto next = [&calls] { ++calls; return Palette::Red; };
+	const auto check = [&](const char* signature, const auto& generator)
+	{
+		CAPTURE(signature);
+		constexpr uint64 wide = ((uint64{ 1 } << 32) + 1);
+		constexpr int64 negative = (1 - (int64{ 1 } << 32));
+		CHECK(Image{ wide, generator }.isEmpty());
+		CHECK(Image{ negative, 1u, generator }.isEmpty());
+		CHECK(Image{ 1, wide, generator }.isEmpty());
+		CHECK(calls == 0);
+	};
+
+	check("()", Arg::generator = next);
+	check("(x, y)", Arg::generator = [&](int32, int32) { return next(); });
+	check("(Point)", Arg::generator = [&](Point) { return next(); });
+	check("(u, v)", Arg::generator0_1 = [&](double, double) { return next(); });
+	check("(Vec2)", Arg::generator0_1 = [&](Vec2) { return next(); });
+}
+
 TEST_CASE("Image.premultiplyAlpha")
 {
 	const Image testImage = MakeTestImage(512);
@@ -151,6 +188,36 @@ TEST_CASE("Image.unpremultiplyAlpha")
 	image2.unpremultiplyAlpha(true);
 
 	CHECK((image1) == (image2));
+}
+
+TEST_CASE("Image.unpremultiplyAlpha.all_channel_alpha_pairs")
+{
+	// Vary alpha across SIMD lanes. Each channel covers every value at every alpha.
+	const Image source{ 256, Arg::generator = [](int32 alpha, int32 value)
+	{
+		return Color{ value, 255 - value, (value + 1) % 256, alpha };
+	} };
+	Image expected = source;
+	for (auto& pixel : expected)
+	{
+		pixel = pixel.unpremultiplied();
+	}
+
+	for (const bool useSIMD : { false, true })
+	{
+		CAPTURE(useSIMD);
+		Image actual = source;
+		actual.unpremultiplyAlpha(useSIMD);
+		CHECK(actual[7][14].r == 128);
+		CHECK(actual == expected);
+	}
+
+# if defined(SIV3D_IMAGE_ALLOCATION_TEST) && SIV3D_INTRINSIC(SSE)
+	// The public SIMD path selects AVX2 when available. Exercise its fallback too.
+	Image fallback = source;
+	s3d::UnpremultiplyAlpha_SSE41(fallback.data(), fallback.pixelCount());
+	CHECK(fallback == expected);
+# endif
 }
 
 TEST_CASE("Image.bgraToRGBA")
@@ -177,11 +244,10 @@ namespace
 		}
 		else if (operation == 1)
 		{
-			// Compute the rounded Q16 reciprocal independently of the lookup table.
-			const uint32 inverse = pixel.a ? ((255u * 65536u + pixel.a / 2u) / pixel.a) : 0;
-			auto channel = [inverse](const uint8 value)
+			// Direct integer division keeps the reference independent of the Q16 table.
+			const auto channel = [alpha = pixel.a](const uint8 value) -> uint8
 			{
-				return static_cast<uint8>(Min(255u, (value * inverse + 32768u) >> 16));
+				return alpha ? static_cast<uint8>(Min(255u, (value * 255u + alpha / 2u) / alpha)) : 0;
 			};
 			pixel.r = channel(pixel.r);
 			pixel.g = channel(pixel.g);
@@ -398,27 +464,77 @@ TEST_CASE("Image.resize.boundaries")
 	image.resize(3, 2);
 	image.resizeHeight(Image::MaxHeight + 1);
 	CHECK(image.isEmpty());
+
+	if constexpr (sizeof(size_t) > sizeof(uint32))
+	{
+		constexpr size_t wide = static_cast<size_t>((uint64{ 1 } << 32) + 1);
+		image.resize(wide, 1);
+		CHECK(image.isEmpty());
+		image.resize(1, wide, Palette::Red);
+		CHECK(image.isEmpty());
+		image.resize(3, 1);
+		image.resizeHeight(wide);
+		CHECK(image.isEmpty());
+	}
 }
 
 # if defined(SIV3D_IMAGE_ALLOCATION_TEST)
 
 TEST_CASE("Image.allocation.padding")
 {
-	for (int32 count = 1; count <= 65; ++count)
+	Image image;
+	const auto checkAllocation = [&](const auto& operation)
 	{
-		CAPTURE(count);
-		Image image;
 		ImageAllocationProbe probe;
 		{
 			const ScopedImageAllocationProbe scope{ probe };
-			image = Image{ count, 1, Color::Zero() };
+			operation();
 		}
 		REQUIRE(probe.calls == 1);
-		CHECK(probe.alignment == 32);
-		CHECK(probe.bytes % 32 == 0);
+		CHECK(probe.alignment == Image::DataAlignment);
+		CHECK(probe.bytes % Image::DataAlignment == 0);
 		CHECK(probe.bytes >= image.size_bytes());
 		CheckImageStorage(image);
+	};
+
+	for (int32 count = 1; count <= 65; ++count)
+	{
+		CAPTURE(count);
+		checkAllocation([&] { image = Image{ count, 1, Color::Zero() }; });
+		CHECK(image.pixelCount() == static_cast<size_t>(count));
 	}
+
+	const Image source{ 3, 7, Palette::Blue };
+	checkAllocation([&] { image = Image{ source }; });
+	CHECK(image == source);
+	checkAllocation([&] { image = Image{ 1, 1 }; });
+	checkAllocation([&] { image = source; });
+	CHECK(image == source);
+	checkAllocation([&] { image.resizeHeight(9, Palette::Red); });
+	CHECK(image[6][2] == Palette::Blue);
+	CHECK(image[8][2] == Palette::Red);
+	checkAllocation([&] { image.resize(5, 11); });
+	checkAllocation([&] { image.resize(9, 13, Palette::Blue); });
+	CHECK(image == Image{ 9, 13, Palette::Blue });
+
+	image.resize(3, 7, Palette::Blue);
+	const Color* const allocation = image.data();
+	ImageAllocationProbe failure{ .fail = true };
+	{
+		const ScopedImageAllocationProbe scope{ failure };
+		image.shrink_to_fit();
+	}
+	REQUIRE(failure.calls == 1);
+	CHECK(image.data() == allocation);
+	CHECK(image == source);
+	CheckImageStorage(image);
+
+	checkAllocation([&] { image.shrink_to_fit(); });
+	CHECK(image == source);
+	image.clear();
+	image.shrink_to_fit();
+	CHECK(image.isEmpty());
+	CheckImageStorage(image);
 }
 
 TEST_CASE("Image.allocation.failure_preserves_image")
@@ -457,6 +573,46 @@ TEST_CASE("Image.allocation.failure_preserves_image")
 		CheckImageStorage(image);
 		CHECK(image.size() == ((operation < 3) ? Size{ 65, 7 } : Size{ 3, 65 }));
 		if (operation == 0 || operation == 2) { CHECK((image == source)); }
+	}
+}
+
+TEST_CASE("Image.allocation.view_operations")
+{
+	Image image = MakeTestImage(17);
+	Image destination{ 20, 20, Color::Zero() };
+	const Image original = image;
+	ImageAllocationProbe probe;
+	{
+		const ScopedImageAllocationProbe scope{ probe };
+		image(Rect{ 1, 2, 9, 8 }).fill(Color{ 11, 17, 23, 29 });
+		image(Rect{ 1, 2, 9, 8 }).overwrite(image(Rect{ image.size() }), Point{ 2, 3 });
+		image(Rect{ image.size() }).overwrite(destination);
+		image(Rect{ 1, 2, 9, 8 }).copyTo(destination);
+		image(Rect{ image.size() }).copyTo(image);
+	}
+	CHECK(probe.calls == 0);
+
+	for (const bool aliases : { false, true })
+	{
+		CAPTURE(aliases);
+		Image target = aliases ? original : Image{ 1, 1, Color{ 3, 5, 7, 11 } };
+		const Image before = target;
+		const auto allocation = target.data();
+		const ImageView source = aliases ? target(Rect{ 1, 2, 9, 8 }) : original(Rect{ original.size() });
+		ImageAllocationProbe failure{ .fail = true };
+		bool threw = false;
+		{
+			const ScopedImageAllocationProbe scope{ failure };
+			try { source.copyTo(target); }
+			catch (const std::bad_alloc&) { threw = true; }
+		}
+		CHECK(threw);
+		CHECK(failure.calls == 1);
+		CHECK(target.data() == allocation);
+		CHECK(target == before);
+		const Image expected = source.cloned();
+		source.copyTo(target);
+		CHECK(target == expected);
 	}
 }
 

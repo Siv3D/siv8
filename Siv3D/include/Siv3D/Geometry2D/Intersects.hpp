@@ -18,7 +18,7 @@
 # include "../Common.hpp"
 # include "../Array.hpp"
 # include "../Optional.hpp"
-# include "../PointVector.hpp"
+# include "../PointsAndVectors.hpp"
 # include "../2DShapes.hpp"
 # include "Geometry2DCommon.hpp"
 # include "PointContainment.hpp"
@@ -39,7 +39,8 @@ namespace s3d
 		///
 		/// Contains() の左辺が MultiPolygon の場合は、いずれか一つの要素が右辺全体を含む必要があります。
 		/// 右辺も MultiPolygon の場合、その空でない全要素が左辺の同じ一要素に収まる必要があります。
-		/// LineString::contains() はこの包含判定ではなく、格納された頂点の検索です。
+		/// LineString::containsVertex() と LineString::contains() は、格納された頂点を検索します。
+		/// 線分上の点も含めて判定するには `lineString.intersects(point)` を使います。
 		///
 		/// @par 有効な入力
 		/// 座標・パラメータは有限値、幅・高さ・半径は非負、SuperEllipse::n は正である必要があります。

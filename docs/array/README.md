@@ -45,6 +45,13 @@ Operations deriving an array of the same element type retain the source
 allocator. Ordinary copy construction and assignment continue to follow
 `allocator_traits`; they are not overridden by this rule.
 
+With the default allocator, `slice`, `tail`, and `stable_uniqued` can reuse an
+rvalue array's buffer for element types such as `int32`. `slice` and `tail`
+also reuse it for ordinary `std::unique_ptr<T>`. For a tuple holding a reference,
+assigning into an earlier slot would write through that slot's reference.
+Constructing the retained element preserves its reference. Custom allocators
+can also supply their own element construction.
+
 `chunk` and `in_groups` retain the source allocator type and object in each
 inner array. The outer array uses its default allocator. `flatten` accepts inner
 arrays with different allocator types and produces an array with the default
@@ -73,6 +80,16 @@ is propagated. Results need construction and move construction; default
 construction and assignment are not required. Cheap result types use direct
 writes, while other types use per-worker construction followed by ordered
 combination. Parallel execution is not automatically faster for small jobs.
+
+On Windows, keep the MSVC parallel algorithms for `parallel_count_if` and
+`parallel_each`. Dynamic scheduling matters when expensive elements cluster
+in one part of the array. Exceptions escaping a standard execution-policy
+callback terminate the process. For potentially throwing callbacks, catch at
+the boundary of each contiguous range and rethrow after the algorithm returns.
+Per-element exception handling slowed even successful particle updates and
+radius queries in Release measurements. The direct path requires the entire
+callback expression to be nonthrowing, including the predicate's conversion
+to `bool`.
 
 ## Migration within siv8
 

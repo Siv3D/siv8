@@ -315,9 +315,9 @@ TEST_CASE("ScopedRenderTarget2D.scene_msaa_resolution_and_frame_continuation")
 	const auto background = Scene::GetBackground();
 	const ScopeExit restore{ [&] { Scene::SetBackground(background); Scene::SetMSAASampleCount(samples); Scene::Configure(config); } };
 	Scene::SetBackground(Palette::Black);
-	for (const auto resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const auto resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	{
-		Scene::Configure(SceneConfig::Fixed({ 48, 16 }, resolution));
+		Scene::Configure(SceneConfig::Fixed({ 48, 16 }, resolutionMode));
 		for (const auto sampleCount : { MSAASampleCount::NoMSAA, Scene::DefaultMSAASampleCount })
 		{
 			Scene::SetMSAASampleCount(sampleCount);
@@ -421,12 +421,12 @@ TEST_CASE("ScopedRenderTarget2D.scene_changes_do_not_rescale_texture_draws")
 	const DrawState state;
 	const auto config = Scene::GetConfig();
 	const ScopeExit restore{ [&] { Scene::Configure(config); } };
-	Scene::Configure(SceneConfig::Fixed({ 40, 20 }, SceneResolution::Display));
+	Scene::Configure(SceneConfig::Fixed({ 40, 20 }, SceneResolutionMode::Display));
 	const RenderTexture texture{ Size{ 16, 8 }, Palette::Black };
 	{
 		const ScopedRenderTarget2D target{ texture };
 		Rect{ 0, 0, 8, 8 }.draw(Palette::Red);
-		Scene::Configure(SceneConfig::Fixed({ 60, 30 }, SceneResolution::Display));
+		Scene::Configure(SceneConfig::Fixed({ 60, 30 }, SceneResolutionMode::Display));
 		CHECK(Graphics2D::GetDrawingSize() == texture.size());
 		CHECK(SIV3D_ENGINE(Renderer2D)->getSceneScale() == Float2{ 1, 1 });
 		Rect{ 8, 0, 8, 8 }.draw(Palette::Blue);

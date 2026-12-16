@@ -355,7 +355,7 @@ namespace s3d
 	}
 
 	D3D11Texture::D3D11Texture(ID3D11Device* device, const Size& size, const TextureFormat& format, const std::span<const Blob> mipmaps)
-		: m_desc{ ((1 < mipmaps.size()) ? TextureDesc::Mipmap : TextureDesc::NoMipmap),
+		: m_desc{ TextureDesc{ (1 < mipmaps.size()), format.isSRGB(), false },
 			TextureType::Default,
 			size,
 			static_cast<uint8>(mipmaps.size()),

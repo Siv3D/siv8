@@ -12,6 +12,7 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Mat3x2.hpp>
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/2DShapes.hpp>
 
 namespace s3d
@@ -26,7 +27,7 @@ namespace s3d
 			
 		Mat3x2 all			= Mat3x2::Identity();
 			
-		Mat3x2 allInv		= Mat3x2::Identity();
+		Optional<Mat3x2> allInv = Mat3x2::Identity();
 
 		bool setLocal(const Mat3x2& matrix) noexcept;
 

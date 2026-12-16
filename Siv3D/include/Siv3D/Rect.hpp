@@ -13,8 +13,8 @@
 # include "Common.hpp"
 # include "YesNo.hpp"
 # include "Geometry2D/Geometry2DConcepts.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "PredefinedNamedParameter.hpp"
 # include "RectangularDashStyle.hpp"
 
@@ -886,6 +886,15 @@ namespace s3d
 		template <Concept::FloatingPoint FloatingPoint>
 		[[nodiscard]]
 		constexpr RectF stretched(Arg::left_<FloatingPoint> left) const noexcept;
+
+		/// @brief `Arg::top(10)` のように指定した方向に拡大縮小した長方形を返します。
+		/// @param side 上下左右いずれかの方向と拡大縮小量
+		/// @return 拡大縮小量が整数の場合は Rect、浮動小数点数の場合は RectF
+		template <class Tag, Concept::Arithmetic T>
+			requires (std::same_as<Tag, Arg::top_tag> || std::same_as<Tag, Arg::right_tag>
+				|| std::same_as<Tag, Arg::bottom_tag> || std::same_as<Tag, Arg::left_tag>)
+		[[nodiscard]]
+		constexpr auto stretched(NamedParameter<Tag, std::tuple<T>> side) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2304,6 +2313,7 @@ namespace s3d
 		/// @param color 影の色
 		/// @param fill 影の内部を塗りつぶすか
 		/// @return *this
+		/// @see @ref shadow_skip_fill "パネルで隠れる影の描画を省く方法"
 		const Rect& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
 
 		////////////////////////////////////////////////////////////////

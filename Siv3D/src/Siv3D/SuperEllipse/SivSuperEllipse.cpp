@@ -12,6 +12,7 @@
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/ImageDraw.hpp>
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Polygon/TriangleFan.hpp>
 # include <Siv3D/FormatData.hpp>
 # include <Siv3D/FloatFormatter.hpp>
 # include <Siv3D/Cursor.hpp>
@@ -137,11 +138,11 @@ namespace s3d
 		return vertices;
 	}
 
-	Array<Vec2> SuperEllipse::outer(const QualityFactor& qualityFactor) const
+	Array<Vec2> SuperEllipse::outer(const CurveQuality& curveQuality) const
 	{
 		const double r = Max(Abs(axes.x), Abs(axes.y));
 
-		return outer(qualityFactor.toPointsPerCircle(r));
+		return outer(curveQuality.toPointsPerCircle(r));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -162,41 +163,31 @@ namespace s3d
 			return{};
 		}
 
-		if (n < 1.0)
-		{
-			return Polygon{ outer(pointsPerCircle), boundingRect(), SkipValidation::No };
-		}
-		else if (n == 1.0)
+		if (n == 1.0)
 		{
 			return Quad{ left(), top(), right(), bottom() }.asPolygon();
 		}
-		else
+
+		const uint64 vertexCount = (uint64{ pointsPerCircle.value() } * ((n < 1.0) ? 2u : 1u));
+		if (detail::MaxPolygonVertexCount < vertexCount)
 		{
-			const Array<Vec2> vertices = outer(pointsPerCircle);
-			const size_t count = vertices.size();
-
-			Array<TriangleIndex> indices(count - 2);
-			{
-				TriangleIndex* pIndex = indices.data();
-
-				for (Vertex2D::IndexType i = 0; i < (count - 2); ++i)
-				{
-					pIndex->i0 = 0;
-					pIndex->i1 = (i + 1);
-					pIndex->i2 = (i + 2);
-					++pIndex;
-				}
-			}
-
-			return Polygon{ vertices, std::move(indices), boundingRect(), SkipValidation::Yes };
+			return{};
 		}
+
+		const Array<Vec2> vertices = outer(pointsPerCircle);
+		if (n < 1.0)
+		{
+			return Polygon{ vertices, boundingRect(), SkipValidation::No };
+		}
+
+		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), boundingRect(), SkipValidation::Yes };
 	}
 
-	Polygon SuperEllipse::asPolygon(const QualityFactor& qualityFactor) const
+	Polygon SuperEllipse::asPolygon(const CurveQuality& curveQuality) const
 	{
 		const double r = Max(Abs(axes.x), Abs(axes.y));
 
-		return asPolygon(qualityFactor.toPointsPerCircle(r));
+		return asPolygon(curveQuality.toPointsPerCircle(r));
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -12,7 +12,7 @@
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Math.hpp>
-# include <Siv3D/PDFPage.hpp>
+# include <Siv3D/RenderedPDFPage.hpp>
 # include <Siv3D/PDFRenderOptions.hpp>
 # include <Siv3D/FormatLiteral.hpp>
 # include <Siv3D/EngineLog.hpp>
@@ -81,7 +81,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool RenderImage(const PDFiumAPI* api, const FPDF_PAGE page, const PDFRenderOptions& options, PDFPage& result)
+		static bool RenderImage(const PDFiumAPI* api, const FPDF_PAGE page, const PDFRenderOptions& options, RenderedPDFPage& result)
 		{
 			const double pageWidthPt = api->FPDF_GetPageWidthF(page);
 			const double pageHeightPt = api->FPDF_GetPageHeightF(page);
@@ -425,7 +425,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool PDFDocumentData::renderPage(const int32 pageIndex, PDFPage& result, const PDFRenderOptions& options) const
+	bool PDFDocumentData::renderPage(const int32 pageIndex, RenderedPDFPage& result, const PDFRenderOptions& options) const
 	{
 		const double scale = Max(0.0, options.scale);
 

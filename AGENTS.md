@@ -11,20 +11,26 @@ with runtime performance suitable for repeated use in a real-time frame loop.
 - Judge drawing APIs by their visible results as well as their contracts and measured cost. Handle boundaries reached naturally during animation, such as zero size or short paths. Balance visual quality and bounded work; describe practical limits instead of promising expensive perfection for every geometry.
 - Keep API documentation useful for creating things: clear conditions and outcomes, concise explanations, and concrete examples. Let implementation and verification details live in development guides.
 
+## Choose the task
+
+- For a game, demo, or application, use the [app guide](app-dev/README.md) and the relevant public header. The [siv8-app skill](.agents/skills/siv8-app/SKILL.md) covers writing caller code. For a [syntax check](app-dev/README.md#maincpp-の構文検査), run `python3 app-dev/check.py <Main.cpp-or-manual.md>`. To [build and run a standalone sample](app-dev/README.md#単独作例をビルドして実行), use `python3 app-dev/run.py` outside the sandbox on Apple Silicon. On Windows, run either command with `python` in a VS x64 developer shell.
+- For engine work, use the [engineering index](docs/README.md) and the task-specific rules below. The [siv8-context skill](.agents/skills/siv8-context/SKILL.md) covers architecture and implementation idioms. When a demo reveals a gap, distinguish the working caller code from any proposed engine change.
+
 ## Repository layout
 
 Use this map to locate existing work and choose where new files belong.
 
 | Location | Role |
 |---|---|
-| `Siv3D/include/Siv3D/` | Public headers and Doxygen; inline definitions in `detail/*.ipp`. `Siv3D/include/Siv3D.hpp` is the umbrella header. |
+| `Siv3D/include/Siv3D/` | Public headers and Doxygen, with inline definitions in `detail/*.ipp`. Search for a symbol here or [look up a feature](app-dev/README.md#api-の探し方) using the Japanese descriptions in [Siv3D.hpp](Siv3D/include/Siv3D.hpp). |
 | `Siv3D/src/Siv3D/` | Shared engine implementations and internal helpers, organized by subsystem. |
 | `Siv3D/src/Siv3D-Platform/` | Platform-specific implementations and backend integrations. |
 | `macOS/`, `WindowsDesktop/` | Platform projects, build/test runners, application entry points, and app resources. |
 | `Test/` | Automated tests and shared test support. `Test/data/` holds read-only fixtures; the runner manages `Test/output/`. |
 | `Test/Manual/` | Self-contained Markdown programs for visual or interactive checks, with an English description, execution steps, expected results, and complete sample code. |
-| `tools/` | Reusable development utilities: validators, diagnostics, benchmarks, and previews. Document usage and output locations in the relevant subject guide. |
-| `docs/` | Durable usage, design, and development guides, organized by subject and indexed in [docs/README.md](docs/README.md). Unadopted designs belong in the subject's `proposals/`. |
+| [app-dev/](app-dev/README.md) | Application guides and tools for checking and running standalone samples. |
+| [docs/](docs/README.md) | Engine design, implementation, and validation by subject. Unadopted designs belong in the subject's `proposals/`. |
+| [tools/](tools/README.md) | Routine repository validators at the top level, specialized utilities in `testing/`, `benchmarks/`, or `preview/`. |
 | `Siv3D/include/ThirdParty/`, `Siv3D/src/ThirdParty*/`, `Test/ThirdParty/`, `Dependencies/` | Bundled external headers, sources, and dependency packages. |
 | Root `README.md`, `AGENTS.md`, `TODO.md` | Project introduction, contributor instructions, and unfinished work respectively. |
 
@@ -41,6 +47,7 @@ Use this map to locate existing work and choose where new files belong.
 - Treat runtime performance as a real-time constraint. Inspect nearby patterns; avoid unnecessary allocations, copies, and repeated work. Reuse storage/state, and make value-returning conveniences wrap a canonical destination-writing implementation when both forms fit.
 - Get the user's explicit approval before adding runtime overhead (branches or extra arithmetic) to a frequently called function to defend against infinities, NaNs, extreme values, or similarly exceptional inputs.
 - For public API changes, update concise Doxygen contracts and add focused normal, boundary, and failure or round-trip tests as applicable. Share common contracts instead of duplicating them.
+- When a common use has a non-obvious cost, add a short public-header `@remark` explaining when a concrete alternative saves work and what it trades off (e.g. drawing fewer pixels may require more CPU work or change edge quality). Verify both paths in the implementation. Keep shared advice in one place and hardware-specific timings in development guides.
 - Treat pre-implementation API documentation as provisional. If a guarantee or permissive precondition requires unusually complex or costly code, ask the user whether to revise the contract instead of silently preserving it.
 - Treat GPU upload destinations as write-only. Compute positions, UVs, colors, index offsets, and winding from source data or CPU locals; do not read back, use read/modify/write operations, or chain assignments through destination elements. Keep necessary buffer-growth copies inside backend storage management.
 - Preserve the write-only cursors from [Vertex2DBufferPointer](Siv3D/src/Siv3D/Renderer2D/Vertex2DBufferPointer.hpp) throughout geometry helpers. Do not expose raw destination pointers or readable conversions to bypass them. Extend the compile-time rejection checks in [Test_Renderer2DUpload.cpp](Test/Test_Renderer2DUpload.cpp) when changing this boundary.
@@ -73,6 +80,6 @@ Read and follow the applicable sections before the listed work; unrelated sectio
 | Building or running tests | [Build and test](docs/development/README.md#build-and-test), using the host's section |
 | Windows Release benchmarks or MSVC toolset updates | Keep `Siv3D-Test` at `/O2` with LTCG off for routine development. Follow [Windows Release test optimization](docs/development/README.md#windows-release-test-optimization) for benchmark comparisons and reassessment. |
 | GPU upload paths in shared code or platform backends | [Upload rules and validation](docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers) |
-| Documentation changes or feature completion | [Documentation ownership and cleanup](docs/AGENTS.md) |
+| Documentation, tool, or skill changes and feature completion | [Documentation ownership and cleanup](docs/AGENTS.md) |
 
 Optimize this file for reliable work and low lookup cost, not minimum length. Keep frequent decisions, approval conditions, key paths, and routine commands here. Detailed guidance may move to subject guides with direct task-specific links; preserve the underlying knowledge and verify that it remains discoverable. Consolidate repetition without removing useful context or adding unnecessary navigation.

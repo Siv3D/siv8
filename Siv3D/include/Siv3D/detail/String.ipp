@@ -25,12 +25,6 @@ namespace s3d
 	constexpr String::String(string_type&& other) noexcept
 		: m_string{ std::move(other) } {}
 
-	constexpr String::String(const String& other, const size_type pos)
-		: m_string(other.m_string, pos) {}
-
-	constexpr String::String(const String& other, const size_type pos, const size_type count)
-		: m_string(other.m_string, pos, count) {}
-
 	constexpr String::String(const value_type* s)
 		: m_string(s) {}
 
@@ -47,14 +41,14 @@ namespace s3d
 	constexpr String::String(Iterator first, Iterator last)
 		: m_string(first, last) {}
 
-	constexpr String::String(const StringViewLike auto& s)
-		: m_string(s) {}
+	constexpr String::String(const StringView s)
+		: m_string(s.view()) {}
 
-	constexpr String::String(const StringViewLike auto& s, const size_type pos, const size_type count)
-		: m_string(s, pos, count) {}
+	constexpr String::String(const StringView s, const size_type pos, const size_type count)
+		: m_string(s.view(), pos, count) {}
 
 	template <class Range>
-		requires Concept::ContainerCompatibleRange<String::value_type, Range>
+		requires Concept::ContainerCompatibleRange<Range, String::value_type>
 	constexpr String::String(std::from_range_t, Range&& range)
 		: m_string(std::from_range, std::forward<Range>(range)) {}
 
@@ -100,9 +94,9 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String& String::operator =(const StringViewLike auto& s)
+	constexpr String& String::operator =(const StringView s)
 	{
-		m_string = s;
+		m_string = s.view();
 		return *this;
 	}
 
@@ -118,27 +112,9 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String& String::assign(const String& s) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.assign(s.m_string);
-		return *this;
-	}
-
 	constexpr String& String::assign(const string_type& s) & SIV3D_LIFETIMEBOUND
 	{
 		m_string.assign(s);
-		return *this;
-	}
-
-	constexpr String& String::assign(const String& s, const size_type pos, const size_type count) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.assign(s.m_string, pos, count);
-		return *this;
-	}
-
-	constexpr String& String::assign(const string_type& s, const size_type pos, const size_type count) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.assign(s, pos, count);
 		return *this;
 	}
 
@@ -179,15 +155,15 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String& String::assign(const StringViewLike auto& s) &
+	constexpr String& String::assign(const StringView s) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.assign(s);
+		m_string.assign(s.view());
 		return *this;
 	}
 
-	constexpr String& String::assign(const StringViewLike auto& s, const size_type pos, const size_type count) &
+	constexpr String& String::assign(const StringView s, const size_type pos, const size_type count) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.assign(s, pos, count);
+		m_string.assign(s.view(), pos, count);
 		return *this;
 	}
 
@@ -197,27 +173,9 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	constexpr String String::assign(const String& s) &&
-	{
-		assign(s);
-		return std::move(*this);
-	}
-
 	constexpr String String::assign(const string_type& s) &&
 	{
 		assign(s);
-		return std::move(*this);
-	}
-
-	constexpr String String::assign(const String& s, size_type pos, size_type count) &&
-	{
-		assign(s, pos, count);
-		return std::move(*this);
-	}
-
-	constexpr String String::assign(const string_type& s, size_type pos, size_type count) &&
-	{
-		assign(s, pos, count);
 		return std::move(*this);
 	}
 
@@ -258,13 +216,13 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	constexpr String String::assign(const StringViewLike auto& s) &&
+	constexpr String String::assign(const StringView s) &&
 	{
 		assign(s);
 		return std::move(*this);
 	}
 
-	constexpr String String::assign(const StringViewLike auto& s, size_type pos, size_type count) &&
+	constexpr String String::assign(const StringView s, const size_type pos, const size_type count) &&
 	{
 		assign(s, pos, count);
 		return std::move(*this);
@@ -277,7 +235,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Range>
-		requires Concept::ContainerCompatibleRange<String::value_type, Range>
+		requires Concept::ContainerCompatibleRange<Range, String::value_type>
 	constexpr String& String::assign_range(Range&& range) & SIV3D_LIFETIMEBOUND
 	{
 		m_string.assign_range(std::forward<Range>(range));
@@ -285,9 +243,10 @@ namespace s3d
 	}
 
 	template <class Range>
+		requires Concept::ContainerCompatibleRange<Range, String::value_type>
 	constexpr String String::assign_range(Range&& range) &&
 	{
-		assign_range(std::forward<decltype(range)>(range));
+		assign_range(std::forward<Range>(range));
 		return std::move(*this);
 	}
 
@@ -722,18 +681,6 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String& String::insert(const size_type offset, const String& s) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.insert(offset, s.m_string);
-		return *this;
-	}
-
-	constexpr String& String::insert(const size_type offset, const String& s, size_type offset2, size_type count) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.insert(offset, s.m_string, offset2, count);
-		return *this;
-	}
-
 	constexpr String::iterator String::insert(const_iterator pos, const value_type ch) &
 	{
 		return m_string.insert(pos, ch);
@@ -755,15 +702,15 @@ namespace s3d
 		return m_string.insert(pos, list);
 	}
 
-	constexpr String& String::insert(const size_type offset, const StringViewLike auto& s) &
+	constexpr String& String::insert(const size_type offset, const StringView s) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.insert(offset, s);
+		m_string.insert(offset, s.view());
 		return *this;
 	}
 
-	constexpr String& String::insert(const size_type offset, const StringViewLike auto& s, const size_type offset2, const size_type count) &
+	constexpr String& String::insert(const size_type offset, const StringView s, const size_type offset2, const size_type count) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.insert(offset, s, offset2, count);
+		m_string.insert(offset, s.view(), offset2, count);
 		return *this;
 	}
 
@@ -785,25 +732,13 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	constexpr String String::insert(size_type offset, const String& s) &&
+	constexpr String String::insert(const size_type offset, const StringView s) &&
 	{
 		insert(offset, s);
 		return std::move(*this);
 	}
 
-	constexpr String String::insert(size_type offset, const String& s, size_type offset2, size_type count) &&
-	{
-		insert(offset, s, offset2, count);
-		return std::move(*this);
-	}
-
-	constexpr String String::insert(size_type offset, const StringViewLike auto& s) &&
-	{
-		insert(offset, s);
-		return std::move(*this);
-	}
-
-	constexpr String String::insert(size_type offset, const StringViewLike auto& s, size_type offset2, size_type count) &&
+	constexpr String String::insert(const size_type offset, const StringView s, const size_type offset2, const size_type count) &&
 	{
 		insert(offset, s, offset2, count);
 		return std::move(*this);
@@ -816,7 +751,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Range>
-		requires Concept::ContainerCompatibleRange<String::value_type, Range>
+		requires Concept::ContainerCompatibleRange<Range, String::value_type>
 	constexpr String::iterator String::insert_range(const_iterator pos, Range&& range) &
 	{
 		return m_string.insert_range(pos, std::forward<Range>(range));
@@ -856,11 +791,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String& String::erase_at(const size_type index) & noexcept
+	constexpr String& String::erase_at(const size_type index) &
 	{
 		if (m_string.size() <= index)
 		{
-			return *this;
+			ThrowEraseAtOutOfRange();
 		}
 
 		m_string.erase(index, 1);
@@ -868,9 +803,47 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String String::erase_at(const size_type index) && noexcept
+	constexpr String String::erase_at(const size_type index) &&
 	{
 		return std::move(erase_at(index));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	erase_first
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr bool String::erase_first(const value_type ch) noexcept
+	{
+		const size_type pos = m_string.find(ch);
+
+		if (pos == npos)
+		{
+			return false;
+		}
+
+		m_string.erase(m_string.begin() + static_cast<difference_type>(pos));
+		return true;
+	}
+
+	constexpr bool String::erase_first(const StringView s) noexcept
+	{
+		if (s.isEmpty())
+		{
+			return false;
+		}
+
+		const size_type pos = m_string.find(s);
+
+		if (pos == npos)
+		{
+			return false;
+		}
+
+		const auto first = (m_string.begin() + static_cast<difference_type>(pos));
+		m_string.erase(first, (first + static_cast<difference_type>(s.size())));
+		return true;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -901,7 +874,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr void String::pop_front()
+	constexpr void String::pop_front() noexcept
 	{
 		m_string.erase(m_string.begin());
 	}
@@ -912,7 +885,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr void String::pop_front_N(const size_type n)
+	constexpr void String::pop_front_N(const size_type n) noexcept
 	{
 		m_string.erase(m_string.begin(), (m_string.begin() + Min(n, m_string.size())));
 	}
@@ -975,24 +948,6 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String& String::append(const String& s) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.append(s.m_string);
-		return *this;
-	}
-
-	constexpr String& String::append(const string_type& s) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.append(s);
-		return *this;
-	}
-
-	constexpr String& String::append(const String& s, const size_type offset, const size_type count) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.append(s.m_string, offset, count);
-		return *this;
-	}
-
 	constexpr String& String::append(const value_type* s, const size_type count) & SIV3D_LIFETIMEBOUND
 	{
 		m_string.append(s, count);
@@ -1018,15 +973,15 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String& String::append(const StringViewLike auto& s) &
+	constexpr String& String::append(const StringView s) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.append(s);
+		m_string.append(s.view());
 		return *this;
 	}
 
-	constexpr String& String::append(const StringViewLike auto& s, const size_type pos, const size_type count) &
+	constexpr String& String::append(const StringView s, const size_type pos, const size_type count) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.append(s, pos, count);
+		m_string.append(s.view(), pos, count);
 		return *this;
 	}
 
@@ -1039,24 +994,6 @@ namespace s3d
 	constexpr String String::append(size_type count, value_type ch) &&
 	{
 		append(count, ch);
-		return std::move(*this);
-	}
-
-	constexpr String String::append(const String& s) &&
-	{
-		append(s);
-		return std::move(*this);
-	}
-
-	constexpr String String::append(const string_type& s) &&
-	{
-		append(s);
-		return std::move(*this);
-	}
-
-	constexpr String String::append(const String& s, size_type offset, size_type count) &&
-	{
-		append(s, offset, count);
 		return std::move(*this);
 	}
 
@@ -1085,13 +1022,13 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	constexpr String String::append(const StringViewLike auto& s) &&
+	constexpr String String::append(const StringView s) &&
 	{
 		append(s);
 		return std::move(*this);
 	}
 
-	constexpr String String::append(const StringViewLike auto& s, size_type pos, size_type count) &&
+	constexpr String String::append(const StringView s, const size_type pos, const size_type count) &&
 	{
 		append(s, pos, count);
 		return std::move(*this);
@@ -1104,7 +1041,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Range>
-		requires Concept::ContainerCompatibleRange<String::value_type, Range>
+		requires Concept::ContainerCompatibleRange<Range, String::value_type>
 	constexpr String& String::append_range(Range&& range) & SIV3D_LIFETIMEBOUND
 	{
 		m_string.append_range(std::forward<Range>(range));
@@ -1112,9 +1049,10 @@ namespace s3d
 	}
 
 	template <class Range>
+		requires Concept::ContainerCompatibleRange<Range, String::value_type>
 	constexpr String String::append_range(Range&& range) &&
 	{
-		append_range(std::forward<decltype(range)>(range));
+		append_range(std::forward<Range>(range));
 		return std::move(*this);
 	}
 
@@ -1124,52 +1062,28 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String& String::operator +=(const String& s) &
-	{
-		m_string.append(s.m_string);
-		return *this;
-	}
-
-	constexpr String& String::operator +=(const string_type& s) &
-	{
-		m_string.append(s);
-		return *this;
-	}
-
-	constexpr String& String::operator +=(const value_type ch) &
+	constexpr String& String::operator +=(const value_type ch) & SIV3D_LIFETIMEBOUND
 	{
 		m_string.push_back(ch);
 		return *this;
 	}
 
-	constexpr String& String::operator +=(const value_type* s) &
+	constexpr String& String::operator +=(const value_type* s) & SIV3D_LIFETIMEBOUND
 	{
 		m_string.append(s);
 		return *this;
 	}
 
-	constexpr String& String::operator +=(const std::initializer_list<value_type> list) &
+	constexpr String& String::operator +=(const std::initializer_list<value_type> list) & SIV3D_LIFETIMEBOUND
 	{
 		m_string.append(list);
 		return *this;
 	}
 
-	constexpr String& String::operator +=(const StringViewLike auto& s) &
+	constexpr String& String::operator +=(const StringView s) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.append(s);
+		m_string.append(s.view());
 		return *this;
-	}
-
-	constexpr String String::operator +=(const String& s) &&
-	{
-		operator +=(s);
-		return std::move(*this);
-	}
-
-	constexpr String String::operator +=(const string_type& s) &&
-	{
-		operator +=(s);
-		return std::move(*this);
 	}
 
 	constexpr String String::operator +=(value_type ch) &&
@@ -1190,7 +1104,7 @@ namespace s3d
 		return std::move(*this);
 	}
 
-	constexpr String String::operator +=(const StringViewLike auto& s) &&
+	constexpr String String::operator +=(const StringView s) &&
 	{
 		operator +=(s);
 		return std::move(*this);
@@ -1202,27 +1116,15 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String& String::replace(const size_type pos, const size_type count, const String& s) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.replace(pos, count, s.m_string);
-		return *this;
-	}
-
-	constexpr String& String::replace(const_iterator first, const_iterator last, const String& s) & SIV3D_LIFETIMEBOUND
-	{
-		m_string.replace(first, last, s.m_string);
-		return *this;
-	}
-
 	constexpr String& String::replace(const_iterator first, const_iterator last, const value_type* s) & SIV3D_LIFETIMEBOUND
 	{
 		m_string.replace(first, last, s);
 		return *this;
 	}
 
-	constexpr String& String::replace(const_iterator first, const_iterator last, const StringViewLike auto& s) &
+	constexpr String& String::replace(const_iterator first, const_iterator last, const StringView s) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.replace(first, last, s);
+		m_string.replace(first, last, s.view());
 		return *this;
 	}
 
@@ -1239,33 +1141,21 @@ namespace s3d
 		return *this;
 	}
 
-	constexpr String& String::replace(const size_type pos, const size_type count, const StringViewLike auto& s) &
+	constexpr String& String::replace(const size_type pos, const size_type count, const StringView s) & SIV3D_LIFETIMEBOUND
 	{
-		m_string.replace(pos, count, s);
+		m_string.replace(pos, count, s.view());
 		return *this;
-	}
-
-	constexpr String String::replace(size_type pos, size_type count, const String& s) &&
-	{
-		replace(pos, count, s);
-		return std::move(*this);
-	}
-
-	constexpr String String::replace(const_iterator first, const_iterator last, const String& s) &&
-	{
-		replace(std::forward<decltype(first)>(first), std::forward<decltype(last)>(last), s);
-		return std::move(*this);
 	}
 
 	constexpr String String::replace(const_iterator first, const_iterator last, const value_type* s) &&
 	{
-		replace(std::forward<decltype(first)>(first), std::forward<decltype(last)>(last), s);
+		replace(first, last, s);
 		return std::move(*this);
 	}
 
-	constexpr String String::replace(const_iterator first, const_iterator last, const StringViewLike auto& s) &&
+	constexpr String String::replace(const_iterator first, const_iterator last, const StringView s) &&
 	{
-		replace(std::forward<decltype(first)>(first), std::forward<decltype(last)>(last), s);
+		replace(first, last, s);
 		return std::move(*this);
 	}
 
@@ -1278,11 +1168,11 @@ namespace s3d
 	template <class Iterator>
 	constexpr String String::replace(const_iterator first, const_iterator last, Iterator newFirst, Iterator newLast) &&
 	{
-		replace(std::forward<decltype(first)>(first), std::forward<decltype(last)>(last), std::forward<decltype(newFirst)>(newFirst), std::forward<decltype(newLast)>(newLast));
+		replace(first, last, std::forward<decltype(newFirst)>(newFirst), std::forward<decltype(newLast)>(newLast));
 		return std::move(*this);
 	}
 
-	constexpr String String::replace(size_type pos, size_type count, const StringViewLike auto& s) &&
+	constexpr String String::replace(const size_type pos, const size_type count, const StringView s) &&
 	{
 		replace(pos, count, s);
 		return std::move(*this);
@@ -1333,19 +1223,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String::size_type String::find(const String& s, const size_type offset) const noexcept
-	{
-		return m_string.find(s.m_string, offset);
-	}
-
 	constexpr String::size_type String::find(const value_type* s, const size_type offset) const noexcept
 	{
 		return m_string.find(s, offset);
 	}
 
-	constexpr String::size_type String::find(const StringViewLike auto& s, const size_type offset) const noexcept
+	constexpr String::size_type String::find(const StringView s, const size_type offset) const noexcept
 	{
-		return m_string.find(s, offset);
+		return m_string.find(s.view(), offset);
 	}
 
 	constexpr String::size_type String::find(const value_type ch, const size_type offset) const noexcept
@@ -1359,19 +1244,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String::size_type String::rfind(const String& s, const size_type offset) const noexcept
-	{
-		return m_string.rfind(s.m_string, offset);
-	}
-
 	constexpr String::size_type String::rfind(const value_type* s, const size_type offset) const noexcept
 	{
 		return m_string.rfind(s, offset);
 	}
 
-	constexpr String::size_type String::rfind(const StringViewLike auto& s, const size_type offset) const noexcept
+	constexpr String::size_type String::rfind(const StringView s, const size_type offset) const noexcept
 	{
-		return m_string.rfind(s, offset);
+		return m_string.rfind(s.view(), offset);
 	}
 
 	constexpr String::size_type String::rfind(const value_type ch, const size_type offset) const noexcept
@@ -1385,19 +1265,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String::size_type String::find_first_of(const String& s, const size_type offset) const noexcept
-	{
-		return m_string.find_first_of(s.m_string, offset);
-	}
-
 	constexpr String::size_type String::find_first_of(const value_type* s, const size_type offset) const noexcept
 	{
 		return m_string.find_first_of(s, offset);
 	}
 
-	constexpr String::size_type String::find_first_of(const StringViewLike auto& s, const size_type offset) const noexcept
+	constexpr String::size_type String::find_first_of(const StringView s, const size_type offset) const noexcept
 	{
-		return m_string.find_first_of(s, offset);
+		return m_string.find_first_of(s.view(), offset);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1406,19 +1281,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String::size_type String::find_first_not_of(const String& s, const size_type offset) const noexcept
-	{
-		return m_string.find_first_not_of(s.m_string, offset);
-	}
-
 	constexpr String::size_type String::find_first_not_of(const value_type* s, const size_type offset) const noexcept
 	{
 		return m_string.find_first_not_of(s, offset);
 	}
 
-	constexpr String::size_type String::find_first_not_of(const StringViewLike auto& s, const size_type offset) const noexcept
+	constexpr String::size_type String::find_first_not_of(const StringView s, const size_type offset) const noexcept
 	{
-		return m_string.find_first_not_of(s, offset);
+		return m_string.find_first_not_of(s.view(), offset);
 	}
 
 	constexpr String::size_type String::find_first_not_of(const value_type ch, const size_type offset) const noexcept
@@ -1432,19 +1302,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String::size_type String::find_last_of(const String& s, const size_type offset) const noexcept
-	{
-		return m_string.find_last_of(s.m_string, offset);
-	}
-
 	constexpr String::size_type String::find_last_of(const value_type* s, const size_type offset) const noexcept
 	{
 		return m_string.find_last_of(s, offset);
 	}
 
-	constexpr String::size_type String::find_last_of(const StringViewLike auto& s, const size_type offset) const noexcept
+	constexpr String::size_type String::find_last_of(const StringView s, const size_type offset) const noexcept
 	{
-		return m_string.find_last_of(s, offset);
+		return m_string.find_last_of(s.view(), offset);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1453,19 +1318,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr String::size_type String::find_last_not_of(const String& s, const size_type offset) const noexcept
-	{
-		return m_string.find_last_not_of(s.m_string, offset);
-	}
-
 	constexpr String::size_type String::find_last_not_of(const value_type* s, const size_type offset) const noexcept
 	{
 		return m_string.find_last_not_of(s, offset);
 	}
 
-	constexpr String::size_type String::find_last_not_of(const StringViewLike auto& s, size_type const offset) const noexcept
+	constexpr String::size_type String::find_last_not_of(const StringView s, const size_type offset) const noexcept
 	{
-		return m_string.find_last_not_of(s, offset);
+		return m_string.find_last_not_of(s.view(), offset);
 	}
 
 	constexpr String::size_type String::find_last_not_of(const value_type ch, const size_type offset) const noexcept
@@ -1479,19 +1339,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr int32 String::compare(const String& s) const noexcept
-	{
-		return m_string.compare(s.m_string);
-	}
-
 	constexpr int32 String::compare(const value_type* s) const noexcept
 	{
 		return m_string.compare(s);
 	}
 
-	constexpr int32 String::compare(const StringViewLike auto& s) const noexcept
+	constexpr int32 String::compare(const StringView s) const noexcept
 	{
-		return m_string.compare(s);
+		return m_string.compare(s.view());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1575,11 +1430,11 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	substrView
+	//	subview
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr StringView String::subview(size_type offset, size_type count) const&
+	constexpr StringView String::subview(size_type offset, size_type count) const& noexcept
 	{
 		const size_t strSize = m_string.size();
 
@@ -1613,9 +1468,88 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr const std::u32string& String::toUTF32() const noexcept
+	constexpr const std::u32string& String::toUTF32() const& noexcept
 	{
 		return m_string;
+	}
+
+	constexpr std::u32string String::toUTF32() && noexcept
+	{
+		return std::move(m_string);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	fetch
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr String::value_type String::fetch(const size_type index, const value_type defaultValue) const noexcept
+	{
+		if (m_string.size() <= index)
+		{
+			return defaultValue;
+		}
+
+		return m_string[index];
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	fill
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr String& String::fill(const value_type value) & noexcept
+	{
+		for (auto& ch : m_string)
+		{
+			ch = value;
+		}
+
+		return *this;
+	}
+
+	constexpr String String::fill(const value_type value) && noexcept
+	{
+		fill(value);
+		return std::move(*this);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	leftTrimmedView, rightTrimmedView, trimmedView
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr StringView String::leftTrimmedView() const& noexcept
+	{
+		return detail::LeftTrimView(StringView{ m_string });
+	}
+
+	constexpr StringView String::leftTrimmedView(const StringView chars) const& noexcept
+	{
+		return detail::LeftTrimView(StringView{ m_string }, chars);
+	}
+
+	constexpr StringView String::rightTrimmedView() const& noexcept
+	{
+		return detail::RightTrimView(StringView{ m_string });
+	}
+
+	constexpr StringView String::rightTrimmedView(const StringView chars) const& noexcept
+	{
+		return detail::RightTrimView(StringView{ m_string }, chars);
+	}
+
+	constexpr StringView String::trimmedView() const& noexcept
+	{
+		return detail::TrimView(StringView{ m_string });
+	}
+
+	constexpr StringView String::trimmedView(const StringView chars) const& noexcept
+	{
+		return detail::TrimView(StringView{ m_string }, chars);
 	}
 
 	////////////////////////////////////////////////////////////////

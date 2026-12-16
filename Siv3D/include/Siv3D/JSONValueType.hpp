@@ -22,7 +22,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief JSON の要素の型 | JSON value type
+	/// @brief JSON の要素の型
 	enum class JSONValueType : uint8
 	{
 		Null,

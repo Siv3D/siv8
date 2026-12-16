@@ -71,22 +71,13 @@ namespace s3d
 			return false;
 		}
 
-		int64 remaining = (size - pos);
+		const int64 remaining = (size - pos);
 		m_data.resize(static_cast<size_type>(remaining));
-		size_type offset = 0;
 
-		while (remaining > 0)
+		if (not reader.readFully(m_data.data(), remaining))
 		{
-			const int64 readSize = reader.read((m_data.data() + offset), remaining);
-
-			if ((readSize <= 0) || (remaining < readSize))
-			{
-				m_data.clear();
-				return false;
-			}
-
-			offset += static_cast<size_type>(readSize);
-			remaining -= readSize;
+			m_data.clear();
+			return false;
 		}
 
 		return true;

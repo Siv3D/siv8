@@ -1,0 +1,62 @@
+---
+name: siv8-context
+description: >-
+  Plan, implement, refactor, or review the Siv3D v0.8 (siv8) engine, its public
+  APIs, platform backends, tests, development tools, or engineering guides.
+  Use siv8-app for games, demos, and utilities written against public APIs.
+---
+
+# Working on the siv8 engine
+
+## Find the relevant layer
+
+1. Start with a realistic caller. Go straight to the relevant [public header](../../../Siv3D/include/Siv3D/)
+   or search that tree for a declaration, alias or distinctive member.
+   For an unfamiliar feature, [look up its purpose](../../../app-dev/README.md#api-の探し方)
+   or consult the subject guide. Follow aliases to the definition.
+   When checking exposure through [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp),
+   account for nested includes and platform guards. Check the relevant overload
+   and its contract against callers, implementation and tests on the target
+   platform. Flag discrepancies before changing behavior.
+2. Follow the [repository rules](../../../AGENTS.md) and open only the relevant
+   [subject guide](../../../docs/README.md). Check [unfinished work](../../../TODO.md)
+   for pending decisions when planning. A proposal describes a possible design.
+3. Trace the facade through `Siv<Sub>.cpp`. A subsystem interface in `<Sub>/I<Sub>.hpp`
+   usually has a `Create()` factory selecting a shared or
+   [platform implementation](../../../Siv3D/src/Siv3D-Platform/).
+   [Siv3DEngine](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp) owns the component tuple.
+   Check initialization dependencies and reverse destruction order when adding a service.
+   Internally, `SIV3D_ENGINE(Renderer2D)` retrieves its interface.
+4. Keep value operations such as geometry, image processing, and CPU mesh construction
+   usable without engine startup. For a renderer change, inspect both Metal on Apple
+   Silicon and D3D11 on Windows x64. Keep shared interfaces portable for Linux,
+   especially around GLFW, input, IME, and filesystem boundaries.
+   Plan bottom-up, keeping Image and its views aligned, controller support behind
+   shared interfaces, and text input and IME ready before dependent GUI widgets.
+
+## Match the surrounding API
+
+- Use `# pragma once`, the existing 64-slash member separators, Japanese Doxygen,
+  and `[[nodiscard]]` on value constructors, factories, conversions, and pure queries.
+- Prefer a concrete view such as `StringView` to a custom view-like template.
+  An exact overload for the underlying type can resolve ambiguity when it converts
+  to both a view and an owner.
+- Keep separate `&` and `&&` overloads where needed. On Apple Clang 21, deducing
+  `this` with `SIV3D_LIFETIMEBOUND` can produce false dangling warnings for returned
+  values. Non-dependent requirements can cause hard errors during overload resolution.
+- Favor return values. Use `Optional` or a nullable pointer for ordinary absence,
+  `Result<T, E>` for actionable diagnostics, and `bool` for simple success.
+  Reserve `throw Error` for cases where exceptions help the caller.
+- Public geometry usually takes `double` coordinates. Convert once at the vertex
+  storage boundary and specialize common draw paths to skip unused math.
+  Review the [upload rules](../../../docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)
+  before working on destination buffers.
+
+## Validate at the right layer
+
+Use the [host workflow](../../../docs/development/README.md#build-and-test).
+Group related boundary cases, use `static_assert` for compile-time contracts,
+and keep meaningful regression coverage when consolidating tests.
+Check [specialized tools](../../../tools/README.md) for isolated instrumentation,
+fault injection, or benchmarks. Use the [app guide](../../../app-dev/README.md)
+to check the caller experience after changing a public API.

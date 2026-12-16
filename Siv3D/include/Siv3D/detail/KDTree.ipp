@@ -171,10 +171,7 @@ namespace s3d
 	template <class DatasetAdapter>
 	KDTree<DatasetAdapter>::KDTree(const dataset_type& dataset)
 		: m_adapter{ dataset }
-		, m_index{ Dimensions, m_adapter, nanoflann::KDTreeSingleIndexAdaptorParams(10) }
-	{
-		rebuildIndex();
-	}
+		, m_index{ Dimensions, m_adapter, nanoflann::KDTreeSingleIndexAdaptorParams(10) } {}
 
 	template <class DatasetAdapter>
 	void KDTree<DatasetAdapter>::rebuildIndex()
@@ -283,34 +280,20 @@ namespace s3d
 	template <class DatasetAdapter>
 	void KDTree<DatasetAdapter>::radiusSearch(const point_type& point, const distance_type radius, Array<index_type>& results, const SortByDistance sortByDistance) const
 	{
-		const nanoflann::SearchParameters searchParams{ 0.0f, sortByDistance.getBool() };
-
 		if (sortByDistance)
 		{
-			std::vector<nanoflann::ResultItem<index_type, distance_type>> matches;
+			Array<std::pair<index_type, distance_type>> matches;
+			radiusSearch(point, radius, matches, sortByDistance);
 
-			nanoflann::RadiusResultSet<distance_type, index_type> resultSet{ (radius * radius), matches };
-
-			const size_t num_matches = m_index.radiusSearchCustomCallback(adapter_type::GetPointer(point), resultSet, searchParams);
-
-			if (searchParams.sorted)
+			results.resize(matches.size());
+			for (size_t i = 0; i < matches.size(); ++i)
 			{
-				std::ranges::sort(matches, nanoflann::IndexDist_Sorter{});
-			}
-
-			results.resize(num_matches);
-
-			index_type* pDst = results.data();
-			const index_type* const pDstEnd = (pDst + num_matches);
-			const nanoflann::ResultItem<index_type, distance_type>* pSrc = matches.data();
-
-			while (pDst != pDstEnd)
-			{
-				*pDst++ = (pSrc++)->first;
+				results[i] = matches[i].first;
 			}
 		}
 		else
 		{
+			const nanoflann::SearchParameters searchParams{ 0.0f, false };
 			detail::RadiusResultsAdapter<distance_type, index_type> resultSet{ (radius * radius), results };
 
 			(void)m_index.radiusSearchCustomCallback(adapter_type::GetPointer(point), resultSet, searchParams);
@@ -321,39 +304,8 @@ namespace s3d
 	void KDTree<DatasetAdapter>::radiusSearch(const point_type& point, const distance_type radius, Array<std::pair<index_type, distance_type>>& results, const SortByDistance sortByDistance) const
 	{
 		const nanoflann::SearchParameters searchParams{ 0.0f, sortByDistance.getBool() };
+		detail::RadiusResultsPairAdapter<distance_type, index_type> resultSet{ (radius * radius), results };
 
-		if (sortByDistance)
-		{
-			std::vector<nanoflann::ResultItem<index_type, distance_type>> matches;
-
-			nanoflann::RadiusResultSet<distance_type, index_type> resultSet{ (radius * radius), matches };
-
-			const size_t num_matches = m_index.radiusSearchCustomCallback(adapter_type::GetPointer(point), resultSet, searchParams);
-
-			if (searchParams.sorted)
-			{
-				std::ranges::sort(matches, nanoflann::IndexDist_Sorter{});
-			}
-
-			results.resize(num_matches);
-
-			std::pair<index_type, distance_type>* pDst = results.data();
-			const std::pair<index_type, distance_type>* const pDstEnd = (pDst + num_matches);
-			const nanoflann::ResultItem<index_type, distance_type>* pSrc = matches.data();
-
-			while (pDst != pDstEnd)
-			{
-				pDst->first = pSrc->first;
-				pDst->second = pSrc->second;
-				++pDst;
-				++pSrc;
-			}
-		}
-		else
-		{
-			detail::RadiusResultsPairAdapter<distance_type, index_type> resultSet{ (radius * radius), results };
-
-			(void)m_index.radiusSearchCustomCallback(adapter_type::GetPointer(point), resultSet, searchParams);
-		}
+		(void)m_index.radiusSearchCustomCallback(adapter_type::GetPointer(point), resultSet, searchParams);
 	}
 }

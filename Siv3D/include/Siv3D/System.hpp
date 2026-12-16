@@ -35,9 +35,12 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プログラムを終了させるために、この直後の `System::Update()` が false を返すように設定します。
+		/// @brief 終了コードを設定し、次の `System::Update()` が false を返すようにします。
 		/// @param exitCode 終了コード
-		/// @remark この関数自体は終了処理を行わないため、この関数の呼び出しは必須ではありません。
+		/// @remark 描画中のフレームは、次の `System::Update()` で描画の送信とスクリーンショットの取得処理を行ってから終了します。
+		/// 最後の画像を保存するには、ループ内で `ScreenCapture::SaveCurrentFrameTo(U"last.png"); System::Exit();` とし、次の更新まで進めます。
+		/// `break` や `return` で更新を省いた場合や、ほかの終了トリガーも発生した場合は、最後の描画や画像の保存は保証されません。
+		/// @remark この関数自体はプログラムを終了しません。`Main()` から戻るだけでも終了できます。
 		void Exit(int32 exitCode = 0) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -111,9 +114,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定したファイルをデフォルトのアプリケーションで開きます。 | Opens the specified file with the default application.
-		/// @param fileName ファイル名 | File name
-		/// @return アプリケーションの起動に成功した場合 true, それ以外の場合は false | Returns true if the application was launched successfully, otherwise false.
+		/// @brief 指定したファイルをデフォルトのアプリケーションで開きます。
+		/// @param fileName ファイル名
+		/// @return アプリケーションの起動に成功した場合 true, それ以外の場合は false
 		bool LaunchFile(FilePathView fileName);
 
 		////////////////////////////////////////////////////////////////
@@ -122,9 +125,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定したファイルをテキストエディタで開きます。 | Opens the specified file with the default text editor.
-		/// @param fileName ファイル名 | File name
-		/// @return テキストエディタの起動に成功した場合 true, それ以外の場合は false | Returns true if the text editor was launched successfully, otherwise false.
+		/// @brief 指定したファイルをテキストエディタで開きます。
+		/// @param fileName ファイル名
+		/// @return テキストエディタの起動に成功した場合 true, それ以外の場合は false
 		bool LaunchFileWithTextEditor(FilePathView fileName);
 	}
 }

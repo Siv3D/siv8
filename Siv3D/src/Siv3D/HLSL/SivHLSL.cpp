@@ -12,7 +12,7 @@
 # include <Siv3D/HLSL.hpp>
 # include <Siv3D/VertexShader.hpp>
 # include <Siv3D/PixelShader.hpp>
-# include <Siv3D/ShaderGroup.hpp>
+# include <Siv3D/PlatformShaderDesc.hpp>
 
 namespace s3d
 {
@@ -35,7 +35,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	ShaderGroup HLSL::operator |(const MSL& msl) const
+	PlatformShaderDesc HLSL::operator |(const MSL& msl) const
 	{
 		return{ *this, msl };
 	}

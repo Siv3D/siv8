@@ -11,7 +11,7 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "2DShapes.hpp"
 # include "Mat3x2.hpp"
 # include "Optional.hpp"
@@ -254,20 +254,11 @@ namespace s3d
 			CharType unused;
 			Float3 r1, r2, r3;
 
-			input >> unused
-				>> r1 >> unused
-				>> r2 >> unused
-				>> r3 >> unused;
+			if (input >> unused >> r1 >> unused >> r2 >> unused >> r3 >> unused)
+			{
+				value = { r1.x, r1.y, r1.z, r2.x, r2.y, r2.z, r3.x, r3.y, r3.z };
+			}
 
-			value._11 = r1.x;
-			value._12 = r1.y;
-			value._13 = r1.z;
-			value._21 = r2.x;
-			value._22 = r2.y;
-			value._23 = r2.z;
-			value._31 = r3.x;
-			value._32 = r3.y;
-			value._33 = r3.z;
 			return input;
 		}
 

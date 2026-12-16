@@ -10,11 +10,15 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <algorithm>
 # include <cstring>
 # include <limits>
 # include <type_traits>
 
-# if SIV3D_PLATFORM(MACOS) || SIV3D_PLATFORM(LINUX)
+# if SIV3D_PLATFORM(WINDOWS)
+# include <Siv3D/Windows/Windows.hpp>
+# include <winioctl.h>
+# elif SIV3D_PLATFORM(MACOS) || SIV3D_PLATFORM(LINUX)
 # include <sys/stat.h>
 # endif
 
@@ -44,7 +48,9 @@ TEST_CASE("MemoryMappedFile")
 	
 	{
 		TextFileWriter writer{ Test::OutputPath(U"mmf/text.txt"), TextEncoding::UTF8_NO_BOM };
-		writer.writeUTF8(testData);
+		REQUIRE(writer.isOpen());
+		CHECK(writer.writeUTF8(testData));
+		REQUIRE(writer.close());
 	}
 
 	{
@@ -62,7 +68,7 @@ TEST_CASE("MemoryMappedFile")
 
 			{
 				auto mapped = mmf.mapAll();
-				CHECK(mapped.operator bool());
+				REQUIRE(mapped);
 
 				auto mapped2 = mmf.mapAll();
 				CHECK(not mapped2);
@@ -72,36 +78,32 @@ TEST_CASE("MemoryMappedFile")
 
 			{
 				auto mapped = mmf.mapAll();
-				CHECK(mapped.operator bool());
-				CHECK(mapped.size == testData.size());
+				REQUIRE(mapped);
+				REQUIRE(mapped.size == testData.size());
 				CHECK(std::memcmp(mapped.data, testData.data(), testData.size()) == 0);
 				mmf.unmap();
 			}
 
 			{
 				auto mapped = mmf.map(100, 100);
-				CHECK(mapped.operator bool());
-				CHECK(mapped.size == 100);
+				REQUIRE(mapped);
+				REQUIRE(mapped.size == 100);
 				CHECK(std::memcmp(mapped.data, (testData.data() + 100), 100) == 0);
 				mmf.unmap();
 			}
 
 			{
 				auto mapped = mmf.map(100, 100);
-				char* p = static_cast<char*>(mapped.data);
-
-				for (int32 i = 0; i < 100; ++i)
-				{
-					p[i] = '-';
-				}
+				REQUIRE(mapped);
+				std::ranges::fill(mapped.asSpan(), Byte{ '-' });
 
 				mmf.unmap();
 			}
 
 			{
 				auto mapped = mmf.map(100, 100);
-				CHECK(mapped.operator bool());
-				CHECK(mapped.size == 100);
+				REQUIRE(mapped);
+				REQUIRE(mapped.size == 100);
 
 				const std::string expected = std::string(100, '-');
 				CHECK(std::memcmp(mapped.data, expected.data(), 100) == 0);
@@ -112,10 +114,10 @@ TEST_CASE("MemoryMappedFile")
 		BinaryFileReader reader{ Test::OutputPath(U"mmf/text.txt") };
 		std::string buffer(100, '\0');
 		
-		reader.read(buffer.data(), 100);
+		REQUIRE(reader.read(buffer.data(), 100) == 100);
 		CHECK(buffer == testData.substr(0, 100));
 		
-		reader.read(buffer.data(), 100);
+		REQUIRE(reader.read(buffer.data(), 100) == 100);
 		CHECK(buffer == std::string(100, '-'));
 	}
 
@@ -148,14 +150,8 @@ TEST_CASE("MemoryMappedFile")
 		{
 			MemoryMappedFile mmf{ path, MemoryMappedFile::ExistingFilePolicy::JustOpen };
 			auto mapped = mmf.map(0, (1024 * 1024));
-			CHECK(mapped);
-
-			char* p = static_cast<char*>(mapped.data);
-
-			for (int32 i = 0; i < (1024 * 1024); ++i)
-			{
-				p[i] = 'a';
-			}
+			REQUIRE(mapped);
+			std::ranges::fill(mapped.asSpan(), Byte{ 'a' });
 
 			mmf.unmap();
 			CHECK(mmf.size() == (1024 * 1024));
@@ -172,6 +168,16 @@ TEST_CASE("MemoryMappedFile")
 
 namespace
 {
+	template <class File>
+	concept BorrowsTemporary = requires { File{}.map(0, 1); }
+		|| requires { File{}.mapAll(); }
+		|| requires { File{}.path(); };
+
+	static_assert(not BorrowsTemporary<MemoryMappedFile>);
+	static_assert(not BorrowsTemporary<ReadOnlyMemoryMappedFile>);
+	static_assert(std::is_nothrow_default_constructible_v<MemoryMappedFile>);
+	static_assert(std::is_nothrow_default_constructible_v<ReadOnlyMemoryMappedFile>);
+
 	template <class File>
 	bool OpenMapping(File& file, const FilePathView path)
 	{
@@ -200,12 +206,13 @@ namespace
 		BinaryFileWriter writer{ path };
 		REQUIRE(writer.isOpen());
 		REQUIRE(writer.write(bytes.data(), static_cast<int64>(bytes.size())) == static_cast<int64>(bytes.size()));
+		REQUIRE(writer.close());
 	}
 
 	template <class File>
 	FilePath MappingPath(const StringView leaf)
 	{
-		FilePath relative = std::same_as<File, MemoryMappedFile> ? U"mapped/file/" : U"mapped/view/";
+		FilePath relative = std::same_as<File, MemoryMappedFile> ? U"mapped/writable/" : U"mapped/read-only/";
 		relative += leaf;
 		return Test::OutputPath(relative);
 	}
@@ -214,6 +221,7 @@ namespace
 	void CheckClosedMapping(File& file)
 	{
 		CHECK_FALSE(file.isOpen());
+		CHECK_FALSE(file.isMapped());
 		CHECK_FALSE(static_cast<bool>(file));
 		CHECK(file.size() == 0);
 		CHECK(file.path().isEmpty());
@@ -228,7 +236,7 @@ namespace
 	}
 }
 
-TEMPLATE_TEST_CASE("MemoryMappedFile.closed_empty_and_reopen", "", MemoryMappedFile, MemoryMappedFileView)
+TEMPLATE_TEST_CASE("MemoryMappedFile.closed_empty_and_reopen", "", MemoryMappedFile, ReadOnlyMemoryMappedFile)
 {
 	ScopedLogSilencer silence;
 	TestType file;
@@ -242,6 +250,7 @@ TEMPLATE_TEST_CASE("MemoryMappedFile.closed_empty_and_reopen", "", MemoryMappedF
 	CHECK(file.size() == 0);
 	CHECK_FALSE(file.mapAll());
 	CHECK_FALSE(file.map(0, 0));
+	CHECK_FALSE(file.isMapped());
 	if constexpr (std::same_as<TestType, MemoryMappedFile>)
 	{
 		CHECK(file.flush());
@@ -256,13 +265,16 @@ TEMPLATE_TEST_CASE("MemoryMappedFile.closed_empty_and_reopen", "", MemoryMappedF
 	CheckClosedMapping(file);
 }
 
-TEMPLATE_TEST_CASE("MemoryMappedFile.ranges_and_mapping_lifetime", "", MemoryMappedFile, MemoryMappedFileView)
+TEMPLATE_TEST_CASE("MemoryMappedFile.ranges_and_mapping_lifetime", "", MemoryMappedFile, ReadOnlyMemoryMappedFile)
 {
 	ScopedLogSilencer silence;
 	const auto bytes = MappingBytes(131109);
 	const auto path = MappingPath<TestType>(U"ranges.bin");
 	WriteMappingBytes(path, bytes);
 	TestType file;
+	using View = std::conditional_t<std::same_as<TestType, MemoryMappedFile>, MutableMappedMemoryView, MappedMemoryView>;
+	STATIC_REQUIRE(std::same_as<decltype(file.map(0, 1)), View>);
+	STATIC_REQUIRE(std::same_as<decltype(file.mapAll()), View>);
 	REQUIRE(OpenMapping(file, path));
 	for (const size_t offset : { size_t{ 0 }, size_t{ 1 }, size_t{ 4095 }, size_t{ 4096 }, size_t{ 16383 }, size_t{ 16384 }, size_t{ 65535 }, size_t{ 65536 } })
 	{
@@ -271,13 +283,16 @@ TEMPLATE_TEST_CASE("MemoryMappedFile.ranges_and_mapping_lifetime", "", MemoryMap
 			CAPTURE(offset, count);
 			const auto mapped = file.map(offset, count);
 			REQUIRE(mapped);
+			CHECK(file.isMapped());
 			CHECK(mapped.size == count);
 			CHECK(std::memcmp(mapped.data, bytes.data() + offset, count) == 0);
 			CHECK_FALSE(file.mapAll());
 			CHECK_FALSE(file.map(0, bytes.size() + 100));
 			CHECK(file.size() == static_cast<int64>(bytes.size()));
 			CHECK(std::memcmp(mapped.data, bytes.data() + offset, count) == 0);
+			CHECK(file.isMapped());
 			file.unmap();
+			CHECK_FALSE(file.isMapped());
 			file.unmap();
 		}
 	}
@@ -298,12 +313,13 @@ TEMPLATE_TEST_CASE("MemoryMappedFile.ranges_and_mapping_lifetime", "", MemoryMap
 	CHECK(std::memcmp(mapped.data, bytes.data(), bytes.size()) == 0);
 	// open(path()) must retain the path before invalidating the old mapping.
 	REQUIRE(OpenMapping(file, file.path()));
+	CHECK_FALSE(file.isMapped());
 	REQUIRE(file.mapAll());
 	file.close();
 	CheckClosedMapping(file);
 }
 
-TEMPLATE_TEST_CASE("MemoryMappedFile.rejects_invalid_paths_and_preserves_files", "", MemoryMappedFile, MemoryMappedFileView)
+TEMPLATE_TEST_CASE("MemoryMappedFile.rejects_invalid_paths_and_preserves_files", "", MemoryMappedFile, ReadOnlyMemoryMappedFile)
 {
 	ScopedLogSilencer silence;
 	const auto bytes = MappingBytes(32);
@@ -322,7 +338,7 @@ TEMPLATE_TEST_CASE("MemoryMappedFile.rejects_invalid_paths_and_preserves_files",
 	CHECK(Blob{ path } == Blob{ bytes.data(), bytes.size() });
 }
 
-TEMPLATE_TEST_CASE("MemoryMappedFile.move_transfers_live_mapping", "", MemoryMappedFile, MemoryMappedFileView)
+TEMPLATE_TEST_CASE("MemoryMappedFile.move_transfers_live_mapping", "", MemoryMappedFile, ReadOnlyMemoryMappedFile)
 {
 	STATIC_REQUIRE(not std::is_copy_constructible_v<TestType>);
 	STATIC_REQUIRE(not std::is_copy_assignable_v<TestType>);
@@ -342,6 +358,7 @@ TEMPLATE_TEST_CASE("MemoryMappedFile.move_transfers_live_mapping", "", MemoryMap
 	CheckClosedMapping(source);
 	CHECK(moved.path() == FileSystem::FullPath(path));
 	CHECK(moved.size() == 100);
+	CHECK(moved.isMapped());
 	CHECK_FALSE(moved.mapAll());
 	CHECK(std::memcmp(mapped.data, bytes.data() + 1, 99) == 0);
 
@@ -350,6 +367,7 @@ TEMPLATE_TEST_CASE("MemoryMappedFile.move_transfers_live_mapping", "", MemoryMap
 	REQUIRE(target.mapAll());
 	CHECK(&(target = std::move(moved)) == &target);
 	CheckClosedMapping(moved);
+	CHECK(target.isMapped());
 	CHECK(target.path() == FileSystem::FullPath(path));
 	CHECK_FALSE(target.mapAll());
 	CHECK(std::memcmp(mapped.data, bytes.data() + 1, 99) == 0);
@@ -445,7 +463,7 @@ TEST_CASE("MemoryMappedFile.extension_flush_and_round_trip")
 		} // Destruction also releases an active mapping.
 		CHECK(FileSystem::FileSize(path) == static_cast<uint64>(expected.size()));
 		CHECK(Blob{ path } == Blob{ expected.data(), expected.size() });
-		MemoryMappedFileView reader{ path };
+		ReadOnlyMemoryMappedFile reader{ path };
 		const auto mapped = reader.mapAll();
 		REQUIRE(mapped);
 		CHECK(mapped.size == expected.size());
@@ -484,7 +502,63 @@ TEST_CASE("MemoryMappedFile.rejects_writable_resource")
 	CheckClosedMapping(file);
 }
 
-# if SIV3D_PLATFORM(MACOS) || SIV3D_PLATFORM(LINUX)
+# if SIV3D_PLATFORM(WINDOWS)
+
+TEST_CASE("MemoryMappedFile.sparse_offsets_across_4GiB")
+{
+	const auto path = Test::OutputPath(U"mapped/sparse.bin");
+	WriteMappingBytes(path, {});
+	constexpr size_t Boundary = (size_t{ 1 } << 32);
+	{
+		const HANDLE file = ::CreateFileW(path.toWstr().c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		REQUIRE(file != INVALID_HANDLE_VALUE);
+		const ScopeExit close{ [file] { ::CloseHandle(file); } };
+		DWORD count = 0;
+		if (not ::DeviceIoControl(file, FSCTL_SET_SPARSE, nullptr, 0, nullptr, 0, &count, nullptr))
+		{
+			WARN("Sparse-file check unavailable on this filesystem");
+			return;
+		}
+
+		LARGE_INTEGER pos{};
+		pos.QuadPart = (Boundary + 32);
+		REQUIRE(::SetFilePointerEx(file, pos, nullptr, FILE_BEGIN));
+		REQUIRE(::SetEndOfFile(file));
+	}
+
+	auto expected = MappingBytes(24);
+	{
+		MemoryMappedFile file{ path, MemoryMappedFile::ExistingFilePolicy::JustOpen, MemoryMappedFile::MissingFilePolicy::Fail };
+		REQUIRE(file.size() == static_cast<int64>(Boundary + 32));
+		const auto crossing = file.map((Boundary - 8), 24);
+		REQUIRE(crossing);
+		REQUIRE(crossing.size == expected.size());
+		std::memcpy(crossing.data, expected.data(), expected.size());
+		file.unmap();
+		const auto high = file.map((Boundary + 3), 1);
+		REQUIRE(high);
+		high.asSpan()[0] = Byte{ 0xA5 };
+		expected[11] = 0xA5;
+		REQUIRE(file.flush());
+	}
+	ReadOnlyMemoryMappedFile readOnly{ path };
+	const auto high = readOnly.map((Boundary + 3), 64);
+	REQUIRE(high);
+	REQUIRE(high.size == 29);
+	CHECK(high.asSpan()[0] == Byte{ 0xA5 });
+	readOnly.unmap();
+	const auto crossing = readOnly.map((Boundary - 8), 24);
+	REQUIRE(crossing);
+	REQUIRE(crossing.size == expected.size());
+	CHECK(std::memcmp(crossing.data, expected.data(), expected.size()) == 0);
+
+	BinaryFileReader reader{ path };
+	Array<uint8> actual(expected.size());
+	REQUIRE(reader.readExact(actual.data(), static_cast<int64>(Boundary - 8), static_cast<int64>(actual.size())));
+	CHECK(actual == expected);
+}
+
+# elif SIV3D_PLATFORM(MACOS) || SIV3D_PLATFORM(LINUX)
 
 TEST_CASE("MemoryMappedFile.rejects_fifo_without_waiting_for_peer")
 {
@@ -492,7 +566,7 @@ TEST_CASE("MemoryMappedFile.rejects_fifo_without_waiting_for_peer")
 	const auto path = Test::OutputPath(U"mapped/unsupported-fifo");
 	REQUIRE(FileSystem::CreateParentDirectories(path));
 	REQUIRE(::mkfifo(path.toUTF8().c_str(), (S_IRUSR | S_IWUSR)) == 0);
-	MemoryMappedFileView reader;
+	ReadOnlyMemoryMappedFile reader;
 	CHECK_FALSE(reader.open(path));
 	CheckClosedMapping(reader);
 	MemoryMappedFile writer;

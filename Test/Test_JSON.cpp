@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <cmath>
+# include <limits>
 # include <sstream>
 
 TEST_CASE("JSON")
@@ -260,6 +262,54 @@ TEST_CASE("JSON.numbersAndConversions")
 	CHECK(JSON(12).getOr<int>(7) == 12);
 	CHECK(JSON::Parse("[1,2,3]").get<Array<int>>() == Array<int>{ 1, 2, 3 });
 	CHECK_FALSE(JSON::Parse("[1,\"x\",3]").getOpt<Array<int>>());
+}
+
+TEST_CASE("JSON.floatToInteger")
+{
+	const auto checkFailure = []<class Type>(const double value, const Type fallback)
+	{
+		CAPTURE(value);
+		const JSON json(value);
+		CHECK_THROWS_AS(json.get<Type>(), Error);
+		CHECK_FALSE(json.getOpt<Type>());
+		CHECK(json.getOr<Type>(fallback) == fallback);
+	};
+
+	// Check the truncated value, including the open interval (-1, 0) for unsigned types.
+	CHECK(JSON(-128.75).get<int8>() == -128);
+	CHECK(JSON(127.75).get<int8>() == 127);
+	CHECK(JSON(-0.75).getOpt<uint8>() == uint8{ 0 });
+	CHECK(JSON(255.75).getOr<uint8>(0) == 255);
+	checkFailure(-129.0, int8{ 7 });
+	checkFailure(128.0, int8{ 7 });
+	checkFailure(-1.0, uint8{ 7 });
+	checkFailure(256.0, uint8{ 7 });
+	checkFailure(1e100, int32{ 7 });
+	for (const double value : { std::numeric_limits<double>::infinity(),
+		-std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN() })
+	{
+		checkFailure(value, int32{ 7 });
+		checkFailure(value, uint64{ 7 });
+	}
+
+	// The largest signed and unsigned 64-bit integers round up when stored as doubles.
+	CHECK(JSON(-0x1p63).get<int64>() == std::numeric_limits<int64>::min());
+	CHECK(JSON(std::nextafter(0x1p63, 0.0)).get<int64>() == (std::numeric_limits<int64>::max() - 1023));
+	CHECK(JSON(std::nextafter(0x1p64, 0.0)).get<uint64>() == (std::numeric_limits<uint64>::max() - 2047));
+	checkFailure(std::nextafter(-0x1p63, -std::numeric_limits<double>::infinity()), int64{ 7 });
+	checkFailure(0x1p63, int64{ 7 });
+	checkFailure(0x1p64, uint64{ 7 });
+
+	const JSON values = JSON::Parse("[256, 256.0, 1.75]");
+	CHECK(values[0].get<uint8>() == 0);
+	CHECK(values[0].getOpt<uint8>() == uint8{ 0 });
+	CHECK(values[0].getOr<uint8>(7) == 0);
+	CHECK_THROWS_AS(FromJSON<uint8>(values[1]), Error);
+	CHECK_FALSE(FromJSONOpt<uint8>(values[1]));
+	CHECK(FromJSONOr(values[1], uint8{ 7 }) == 7);
+	CHECK(values[2].get<int>() == 1);
+	CHECK(values.get<Array<int>>() == Array<int>{ 256, 256, 1 });
+	CHECK_FALSE(values.getOpt<Array<uint8>>());
 }
 
 TEST_CASE("JSON.mutationAndReferences")
@@ -559,9 +609,6 @@ TEST_CASE("JSON.binaryDataAndFormatLimits")
 	CHECK_THROWS(JSON::Parse("{\"not-a-pointer\":1}").unflatten());
 	CHECK(JSON(std::numeric_limits<double>::infinity()).formatUTF8Minified() == "null");
 	CHECK(JSON(std::numeric_limits<double>::quiet_NaN()).formatUTF8Minified() == "null");
-	// Numeric get() follows the underlying conversion rules; it is not range validation.
-	CHECK(JSON(256).get<uint8>() == 0);
-	CHECK(JSON(1.75).get<int>() == 1);
 	CHECK(JSON::Parse("{\"a\":1,\"b\":2}") != JSON::Parse("{\"b\":2,\"a\":1}"));
 	CHECK(JSON::Parse("{\"0\":\"value\"}").flatten().unflatten() == JSON::Parse("[\"value\"]"));
 }

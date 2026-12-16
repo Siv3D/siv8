@@ -15,8 +15,8 @@
 # include "Array.hpp"
 # include "HashMap.hpp"
 # include "Optional.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 
 namespace s3d
 {

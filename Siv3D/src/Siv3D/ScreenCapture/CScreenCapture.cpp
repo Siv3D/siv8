@@ -98,12 +98,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CScreenCapture::update()
+	ScreenCaptureResult CScreenCapture::update()
 	{
-		update(*SIV3D_ENGINE(Renderer));
+		return update(*SIV3D_ENGINE(Renderer));
 	}
 
-	void CScreenCapture::update(ISiv3DRenderer& renderer)
+	ScreenCaptureResult CScreenCapture::update(ISiv3DRenderer& renderer)
 	{
 		m_hasNewFrame = false;
 
@@ -115,14 +115,14 @@ namespace s3d
 
 		if (not m_requestedPaths)
 		{
-			return;
+			return ScreenCaptureResult::NotRequested;
 		}
 
 		if (not renderer.captureScreenshot())
 		{
 			LOG_FAIL("✖ failed to capture a screen shot");
 			m_requestedPaths.clear();
-			return;
+			return ScreenCaptureResult::Failed;
 		}
 
 		// スクリーンショットの保存
@@ -131,6 +131,7 @@ namespace s3d
 		m_requestedPaths.clear();
 
 		m_hasNewFrame = true;
+		return ScreenCaptureResult::Captured;
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -11,8 +11,11 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "Duration.hpp"
+# include "Hertz.hpp"
+# include "Optional.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "SceneConfig.hpp"
 # include "TextureFilter.hpp"
 # include "MSAASampleCount.hpp"
@@ -30,7 +33,7 @@ namespace s3d
 		/// @brief ウィンドウのクライアント領域がシーンよりも大きい場合に余白となるスペース「レターボックス」のデフォルト色です。
 		inline constexpr ColorF DefaultLetterboxColor = Palette::DefaultLetterbox;
 
-		/// @brief `Scene::DeltaTime()` が返す最大の時間（秒）のデフォルト値です。
+		/// @brief 時間倍率を掛ける前のフレーム間隔の上限（秒）のデフォルト値です。
 		inline constexpr double DefaultMaxDeltaTime = 0.1;
 
 		/// @brief シーンのマルチサンプリングのデフォルト値です。
@@ -226,8 +229,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `Scene::DeltaTime()` が返す最大の時間（秒）を設定します。
-		/// @param timeSec 最大の時間（秒）
+		/// @brief アプリのフレーム間隔の上限を設定します。
+		/// @param timeSec 上限（秒）。負の値を指定すると 0 に設定されます。
+		/// @remark 次のフレームから、実測・固定刻みのどちらでも時間倍率を掛ける前に適用します。
 		void SetMaxDeltaTime(double timeSec);
 
 		////////////////////////////////////////////////////////////////
@@ -236,10 +240,92 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `Scene::DeltaTime()` が返す最大の時間（秒）の現在の設定を返します。
-		/// @return `Scene::DeltaTime()` が返す最大の時間（秒）
+		/// @brief アプリのフレーム間隔の上限を返します。
+		/// @return 現在設定されている上限（秒）
 		[[nodiscard]]
 		double GetMaxDeltaTime() noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	SetFixedDeltaTime, GetFixedDeltaTime
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 1 フレームごとにアプリの時間を進める固定の刻み幅を設定します。
+		/// @param step `20ms` などの刻み幅。`none` で実測に戻します。
+		/// @remark 次の `System::Update()` が開始するフレームから適用します。アプリ起動後の最初のフレームは常に 0 秒です。
+		/// 刻み幅は `GetMaxDeltaTime()` が上限です。実際の描画速度は制限しません。解除後は直前のフレームからの実測時間を使います。
+		/// @throws Error 刻み幅が正の有限値でない場合。以前の設定を維持します。
+		void SetFixedDeltaTime(Optional<Duration> step);
+
+		/// @brief 1 秒に相当するフレーム数で固定刻みを設定します。
+		/// @param frequency 周波数。`60_Hz` なら 1 フレームあたり 1/60 秒です。
+		/// @throws Error 周波数または周期が正の有限値でない場合。以前の設定を維持します。
+		/// @see SetFixedDeltaTime(Optional<Duration>)
+		void SetFixedDeltaTime(Hertz frequency);
+
+		/// @brief 秒数で固定刻みを設定します。
+		/// @param seconds 刻み幅（秒）。例えば `1.0 / 60` です。
+		/// @throws Error 秒数が正の有限値でない場合。以前の設定を維持します。
+		/// @see SetFixedDeltaTime(Optional<Duration>)
+		void SetFixedDeltaTime(double seconds);
+
+		/// @brief 固定刻みの設定を返します。
+		/// @return 設定した刻み幅。実測の場合は `none` です。
+		/// @remark 変更はすぐに取得できます。現在のフレームで実際に進んだ時間は `AppDeltaTime()` で取得します。
+		[[nodiscard]]
+		Optional<Duration> GetFixedDeltaTime() noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	SetPaused, IsPaused
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 次のフレームからシーンの時間を一時停止または再開します。
+		/// @param paused 一時停止する場合は true、再開する場合は false
+		/// @remark 一時停止中も入力と描画は続きます。ゲームの操作を止めるには `if (not Scene::IsPaused())` で更新を分けます。
+		/// 再開時に停止中の時間は加算しません。
+		void SetPaused(bool paused) noexcept;
+
+		/// @brief 現在のフレームでシーンの時間が一時停止中かを返します。
+		/// @return 一時停止中なら true、それ以外は false。初回更新前は false です。
+		[[nodiscard]]
+		bool IsPaused() noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	SetTimeScale, GetTimeScale
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 次のフレームからシーンの時間倍率を変更します。
+		/// @param scale 時間倍率。0.5 で半速、1.0 で等速、2.0 で倍速です。
+		/// @remark 0 にしても `IsPaused()` の値は変わりません。一時停止中に設定した倍率は再開時に使われます。
+		/// @throws Error 倍率が負または有限でない場合。以前の設定を維持します。
+		void SetTimeScale(double scale);
+
+		/// @brief 現在のフレームのシーンの時間倍率を返します。
+		/// @return 一時停止中も保持される倍率。初回更新前は 1.0 です。
+		[[nodiscard]]
+		double GetTimeScale() noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	AppDeltaTime, AppTime
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief シーンの一時停止や時間倍率の影響を受けない、アプリのフレーム間隔を返します。
+		/// @return 実測時間または固定刻みに上限を適用した値（秒）。初回は 0 秒です。
+		/// @remark ポーズ中もメニューの `Transition` を進めるには `menu.update(Scene::IsPaused(), Scene::AppDeltaTime())` のように使います。
+		[[nodiscard]]
+		double AppDeltaTime() noexcept;
+
+		/// @brief アプリの経過時間を返します。
+		/// @return 最初のフレームを 0 秒として `AppDeltaTime()` を累計した時間（秒）
+		[[nodiscard]]
+		double AppTime() noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -247,10 +333,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 前回の System::Update() からの経過時間（秒）を、`Scene::GetMaxDeltaTime()` を超えない値で返します。
-		/// @remark この値をもとにアニメーションやイベントの処理などを行うことで、フレームレートが上下しても対応できます。
-		/// @remark `System::Update()` を呼ぶことで値が更新されます。
-		/// @return 前回のフレームからの経過時間（秒）と `Scene::GetMaxDeltaTime()` のうち、小さいほうの値
+		/// @brief 現在のフレームでシーンの時間がどれだけ進んだかを返します。
+		/// @return `AppDeltaTime()` にシーンの時間倍率を掛けた値（秒）。初回と一時停止中は 0 秒です。
+		/// @remark `x += speed * Scene::DeltaTime();` で、シーンの時間に合わせて移動できます。
 		[[nodiscard]]
 		double DeltaTime() noexcept;
 
@@ -260,10 +345,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief アプリケーションが起動してからのシーンの経過時間（秒）を返します。
-		/// @return アプリケーションが起動してからのシーンの経過時間（秒）
-		/// @remark `System::Update()` を呼ぶことで値が更新されます。
-		/// @remark `GetMaxDeltaTime()` の設定によっては、実際のアプリケーション起動時間よりも小さくなることがあります。
+		/// @brief シーンの経過時間を返します。
+		/// @return 最初のフレームを 0 秒として `DeltaTime()` を累計した時間（秒）
+		/// @remark `System::Update()` で更新され、同じフレーム内では変わりません。
 		[[nodiscard]]
 		double Time() noexcept;
 
@@ -273,9 +357,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `System::Update()` が呼ばれた回数（= フレームカウント）を返します。
-		/// @remark ユーザの環境によってフレームレートが変わるため、この値をアニメーション等の制御に使ってはいけません。
-		/// @return `System::Update()` が呼ばれた回数
+		/// @brief シーンのフレーム数を返します。
+		/// @return 初回更新前は 0、最初のフレームは 1。シーンの一時停止中もフレームごとに 1 増えます。
+		/// @remark フレームレートに依存しないアニメーションには `Time()` や `DeltaTime()` を使います。
 		[[nodiscard]]
 		int32 FrameCount() noexcept;
 

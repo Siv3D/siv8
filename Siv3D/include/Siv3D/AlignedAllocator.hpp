@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <bit>
+# include <limits>
 # include "Memory.hpp"
 
 namespace s3d
@@ -20,14 +22,15 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アライメント指定付きのメモリアロケータ | Aligned allocator
-	/// @tparam Type アロケーションするオブジェクトの型 | Type of the object to allocate
-	/// @tparam Alignment アライメント（バイト） | Alignment in bytes
+	/// @brief アライメント指定付きのメモリアロケータ
+	/// @tparam Type アロケーションするオブジェクトの型
+	/// @tparam Alignment `alignof(Type)` 以上の 2 のべき乗で指定するアライメント（バイト）
 	template <class Type, size_t Alignment = alignof(Type)>
 	class AlignedAllocator
 	{
 	public:
 
+		static_assert(std::has_single_bit(Alignment), "Alignment must be a power of two");
 		static_assert((alignof(Type) <= Alignment), "Alignment must be at least alignof(Type)");
 
 		using value_type								= Type;
@@ -50,7 +53,7 @@ namespace s3d
 		constexpr AlignedAllocator() noexcept = default;
 
 		template <class U, size_t A>
-		constexpr AlignedAllocator(const AlignedAllocator<U, A>&) noexcept {}
+		constexpr AlignedAllocator(const AlignedAllocator<U, A>&) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -70,6 +73,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 指定した要素数の未初期化メモリを確保します。
+		/// @param n 要素数
+		/// @return 指定のアライメントを満たすメモリの先頭ポインタ
+		/// @throws std::bad_array_new_length 必要なバイト数が size_type に収まらない場合
+		/// @throws std::bad_alloc メモリを確保できなかった場合
 		[[nodiscard]]
 		Type* allocate(size_type n);
 
@@ -79,7 +87,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void deallocate(Type* const p, const size_type) noexcept;
+		/// @brief allocate() で確保したメモリを解放します。
+		/// @param p 確保したメモリの先頭ポインタ
+		/// @param n 確保したときの要素数
+		void deallocate(Type* p, size_type n) noexcept;
 
 		template <class U>
 		struct rebind

@@ -293,7 +293,7 @@ namespace s3d
 	}
 
 	MetalTexture::MetalTexture(MTL::Device* device, MTL::CommandQueue* commandQueue, const Size& size, const TextureFormat& format, const std::span<const Blob> mipmaps)
-		: m_desc{ ((1 < mipmaps.size()) ? TextureDesc::Mipmap : TextureDesc::NoMipmap),
+		: m_desc{ TextureDesc{ (1 < mipmaps.size()), format.isSRGB(), false },
 			TextureType::Default, size, static_cast<uint8>(mipmaps.size()), 1, format, false }
 	{
 		m_texture = CreateImmutableTexture(device, commandQueue, m_desc, m_desc.mipLevels, [&](const uint32 level)

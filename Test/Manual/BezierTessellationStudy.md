@@ -25,7 +25,7 @@ below belongs to the report tool, not the test runner.
 
 ```sh
 CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=BezierTessellation.*' > /tmp/siv8-bezier-study.log 2>&1
-python3 tools/bezier_tessellation_report.py /tmp/siv8-bezier-study.log --output /tmp/siv8-bezier-report
+python3 tools/benchmarks/bezier_tessellation_report.py /tmp/siv8-bezier-study.log --output /tmp/siv8-bezier-report
 open /tmp/siv8-bezier-report/index.html
 ```
 
@@ -33,7 +33,7 @@ If matplotlib's default configuration directory is not writable, scope its
 cache location to the report command:
 
 ```sh
-MPLCONFIGDIR=/tmp/siv8-matplotlib python3 tools/bezier_tessellation_report.py /tmp/siv8-bezier-study.log --output /tmp/siv8-bezier-report
+MPLCONFIGDIR=/tmp/siv8-matplotlib python3 tools/benchmarks/bezier_tessellation_report.py /tmp/siv8-bezier-study.log --output /tmp/siv8-bezier-report
 ```
 
 For a separate timing run after the build, keep the app working directory:
@@ -104,7 +104,7 @@ some configurations; use a high-DPI display to inspect that difference.
 void Main()
 {
 	Window::Resize(1000, 700);
-	Scene::Configure(SceneConfig::Fixed({ 1000, 700 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 1000, 700 }, SceneResolutionMode::SceneSize));
 	Scene::SetBackground(ColorF{ 0.08 });
 	Scene::SetMSAASampleCount(MSAASampleCount::X4MSAA);
 	const Font font{ 18 };
@@ -126,7 +126,7 @@ void Main()
 		{
 			display = !display;
 			Scene::Configure(SceneConfig::Fixed({ 1000, 700 },
-				display ? SceneResolution::Display : SceneResolution::SceneSize));
+				display ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
 		}
 		const double delta = Scene::DeltaTime();
 		if (!paused) time += delta;

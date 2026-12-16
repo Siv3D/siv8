@@ -12,9 +12,9 @@
 # pragma once
 # include "Common.hpp"
 # include "Geometry2D/Geometry2DConcepts.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "LineCap.hpp"
-# include "ColorHSV.hpp"
+# include "Colors.hpp"
 # include "PredefinedNamedParameter.hpp"
 
 namespace s3d
@@ -648,11 +648,11 @@ namespace s3d
 		[[nodiscard]]
 		Array<Vec2> outer(const PointsPerCircle& pointsPerCircle) const;
 
-		/// @brief 楕円の外周を表現する頂点配列を返します。分割数は半径と qualityFactor に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @brief 楕円の外周を表現する頂点配列を返します。分割数は半径と curveQuality に応じて自動的に決定されます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 楕円の外周を表現する頂点配列
 		[[nodiscard]]
-		Array<Vec2> outer(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Array<Vec2> outer(const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -662,15 +662,15 @@ namespace s3d
 
 		/// @brief 楕円から Polygon を作成します。
 		/// @param pointsPerCircle 頂点数
-		/// @return Polygon
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 
 		/// @brief 楕円から Polygon を作成します。分割数は半径に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return Polygon
 		[[nodiscard]]
-		Polygon asPolygon(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon asPolygon(const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -7,19 +7,66 @@
 - 実装とテストが完了したトピックは、このファイルから削除します。
 - 完了項目の履歴は残さず、未完了項目だけを維持します。
 
+## AI エージェントによるアプリ開発支援
+
+- **開発効率の評価**。短い作例、入力を伴うゲーム、ファイル処理で、初回成功率、API 調査量、修正回数、検証の待ち時間を測る。
+- **SDK 配布時の API 検索**。SDK の構成が決まったら、同じ版の[公開ヘッダ](Siv3D/include/Siv3D/)・[アプリガイド](app-dev/README.md#api-の探し方)・[作例](Test/Manual/)をアプリ側から検索できるか確認する。配布範囲外へのリンクや開発用ツールの扱いを決める。
+
+### デモ収録・リプレイ・比較
+
+- **アプリからの動画書き出しと実時間録画**。画像を渡して動画を作る API の公開範囲を検討する。実時間録画では処理が追いつかない場合のコマ落ちと音声同期の扱いを決める。
+- **入力と再現性**。入力の変化、乱数シード、物理ステップと描画フレームの対応を記録する。長押しなど実時計を使う入力の扱いを決める。[物理ワールドの復元](docs/physics2d/design.md#更新とコールバック)に依存せず、同じ条件での再生時に得点・イベント・座標が最初にずれた箇所を特定する。
+- **比較と性能計測**。同一コマの画像差分、動画の同期再生・コマ送り、イベントへの移動を共通化する。性能は収録と別に測り、[FrameMetrics](Siv3D/include/Siv3D/FrameMetrics.hpp) の描画回数・三角形数・CPU 時間を集計する。GPU 実行時間は CPU 側の待ち時間と区別して取得方法を検討する。
+
+## `Siv3D/include/Siv3D/DrawableText.hpp`
+
+- [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、末尾空行の高さが Bitmap と MSDF で異なる問題と省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
+
+## Physics2D
+
+- [操作例](Test/Manual/Physics2D.md)を実際のマウスとキーボードで試し、加減速と移動床でのジャンプのタイミング、振り子の切り替え、部品をつかめる距離、上昇気流・引き寄せ・吹き飛ばしの操作感を確認する。
+- [Windows x64 の配布条件](docs/physics2d/performance.md#x64-の配布条件)を AVX2 非対応実機か CPU 機能を制限した VM で検証する。対応機で検証した Release 版と実行ファイルの SHA-256 が一致することを確かめ、起動、`Box2D AVX2 available=0`、大量接触時の継続動作を確認する。
+
+## `Siv3D/include/Siv3D/Trail.hpp`
+
+- 多層描画の負荷が問題になったら、[帯の構築と転送の費用](docs/geometry2d/trail.md#帯の接合と描画費用)を分けて測る。構築が支配的な場合、幅で変わる接合やユーザー関数の評価回数を保ちながら、層間で共有できる計算を検討する。
+- 転送が支配的な場合、Renderer2D の[書き込み専用バッファ](docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)へ直接生成する効果を検証する。可変の出力数とバッチ境界を扱う複雑さに見合うかで採否を決める。
+
 ## `Siv3D/include/Siv3D/LineString.hpp`
 
-### 可変幅・先細りの GPU 描画（Trail 系の知見待ち）
+### 可変幅・先細りの GPU 描画
 
-- Trail 系の実装で幅指定・接合・半透明・頂点生成を評価してから、LineString / Bezier2/3 / Spline2D の可変幅描画 API を設計する。
+- [Trail の接合と描画費用](docs/geometry2d/trail.md#帯の接合と描画費用)を参考に、LineString / Bezier2/3 / Spline2D の可変幅描画 API を設計する。
 - 幅配列と点列の対応、弧長と時間による補間の違い、幅 0・負の幅、重複点、接合部と線端、閉じ目の契約を決める。内側の反転や半透明の重複をどこまで許容するか、テクスチャ座標と再利用可能な生成処理も含めて評価する。
 - 既存の一定幅描画へ分岐や幅補間の費用を加えず、再利用可能な作業領域と直接頂点生成を使う。
+
+## `Siv3D/include/Siv3D/Shape2D.hpp`
+
+- パーティクルにも使える図形の種類を増やす。花びら、葉、破片などを候補に、既存の図形の変形で十分なものと専用の生成関数が役立つものを[粒子の作例](Test/Manual/ParticleSystem2D.md)で見極める。
+- `Texture` に変換した塗りと枠（`Arg::thickness`）の両方で、縮小時の見分けやすさ、回転の中心、速度に向きを合わせたときの見え方を確認し、各図形の原点と基準方向を決める。
+
+## アニメーションの記述支援
+
+- [指定時間で到着する補間](docs/time/proposals/animation.md#指定時間で到着する補間)の専用型 `Tween<T>` は保留。`KeyframeTrack` や `Timing` で再指定・即時反映・終了判定が複数の用途で重複する場合に再検討する。
 
 ## 2D 描画の拡張検討
 
 - [拡張提案](docs/geometry2d/proposals/drawing-extensions.md)の用途・設計条件を基に採否を判断する。対象リリースと実装時期は未定。
 - 四隅別角丸枠や Shape2D / Polygon 枠の LineStyle、楕円弧の矢印、LineString / 図形枠の JoinStyle は、自然な退化境界と半透明の見た目、描画の準備費用を比較する。
 - 形状生成や複合パスは、保存形状と既存の変換・点列生成で不足する具体的な用途を確認してから設計する。
+
+## `Siv3D/include/Siv3D/Texture.hpp`
+
+- **D3D11 での sRGB 設定の確認**。[`Texture.srgb_factory_descriptors`](Test/Test_TextureMipmap.cpp) を D3D11 で実行し、固定の画素形式と異なる sRGB 設定を明示した場合の `Texture` と `DynamicTexture` の挙動を確認する。
+- **空のテクスチャ**。`mipSize(0)` は `{ 0, 0 }` を返す一方、`size()` や `mipLevels()` は代替画像の情報を返す。読み込み失敗時の描画とサイズ照会でどこまで代替画像を使うか決める。
+
+## `Siv3D/include/Siv3D/TextureFormat.hpp`
+
+- [画素形式の対応表](Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)で `R16G16_Unorm` の WebGPU 形式が `RG16Uint` になっている。対象の WebGPU ヘッダで正規化形式の対応を確認し、未対応の場合の扱いを決める。
+
+## `Siv3D/include/Siv3D/Theme.hpp` / SimpleGUI
+
+- [既定テーマ](Siv3D/src/Siv3D/GUI/CGUI.cpp)の `Warm`・`Ocean`・`Forest`・`Sunset`・`Lavender` は `Light` と同じ配色で、`Compact`・`Large` も標準と同じ寸法になっている。プリセットの提供範囲を決め、ボタン、チェックボックス、プログレスバーの表示と判定領域を確認する。
 
 ## RenderTexture / DepthTexture
 
@@ -40,6 +87,12 @@
 - 3D 描画キューの導入時に、clear・ミップ生成・読み戻しが発行すべき保留描画の範囲を決める。現在の 2D Flush を無条件の 2D / 3D Flush に広げず、操作順序と不要な発行の費用を評価する。resolve の明示呼び出し・自動 Flush なしは維持する。
 - 異なるブレンドが必要な具体的な MRT パスができた時点で、出力別ブレンド指定を設計する。alpha-to-coverage などパス全体の設定と、各出力のブレンド・書き込みマスクを分離する。
 
+## `Siv3D/include/Siv3D/Image.hpp`
+
+- [メンバ関数の拡張案](docs/image/proposals/member-functions-and-views.md)を基に、v0.6 の復元と v0.8 の追加を段階的に進める。初期候補は grayscale → mosaic → Gaussian。[view と矩形 copy / fill の共通基盤](docs/image/README.md)へ接続し、各機能で全体画像・ROI・結果画像版を揃える。
+- 複数画素を混ぜる処理と非線形の色調補正の追加前に、既存の `IsAlphaPremultiplied` を用いた straight / premultiplied alpha の指定と既定値を決める。近傍 filter では ROI の外側を読む範囲、border、出力の重複、作業領域の再利用を決める。旧 paint / stamp の合成規則は ImagePixel の Source Over と区別して採否を判断する。
+- 既存の SIMD 処理の aligned 前提を ROI に持ち込まず、scalar / SSE / AVX2 / NEON と自動 vectorize を比較する。拡縮は既存の stb_image_resize2 経路を優先して評価する。
+
 ## 2D 図形の Image 書き込み
 
 今後の検証と機能拡張を扱う。採用済みの単色描画の仕様・API 対応表・再現可能な測定方法は [Image 書き込みガイド](docs/geometry2d/image-writing.md)を参照。
@@ -59,22 +112,21 @@
 
 - **変換付き描き込み・wireframe・添字付き三角形**。Polygon 等の変換済みコピーを作らない描き込みや、Shape2D の GPU と同じ添字付きメッシュを描く用途を評価する。Shape2D の頂点列を輪郭として塗る既存契約を保ち、添字付きメッシュは別 API として三角形の重複・共有辺・半透明の合成規則を決める。
 - **グラデーション・頂点色・パターン・影**。利用頻度と補間・座標・alpha の仕様を先に決め、一種類ずつ採否を判断する。単色描画の共通経路へ一律に費用を加えない。
-- **実用途に基づく追加最適化**。同じ画像への反復描画に加え、初期 alpha の異なる描画先やアプリ相当の呼び出し列を測定する。短い区間を多数連ねた Spline は、[曲線統合ベンチマーク](docs/geometry2d/bezier-drawing.md#spline-and-image-integration-costs)で密度分割の変換費用が頂点削減の効果を上回るケースを優先して切り分ける。CPU の準備・ラスタライズ・合成、一時確保、GPU 実行時間を区別する。再利用可能な公開コンテキストやキャッシュは、既存の [分離計測](tools/image-stroke-profile/profile.cpp)で費用と再利用の効果を確認してから検討する。
+- **実用途に基づく追加最適化**。同じ画像への反復描画に加え、初期 alpha の異なる描画先やアプリ相当の呼び出し列を測定する。短い区間を多数連ねた Spline は、[曲線統合ベンチマーク](docs/geometry2d/bezier-drawing.md#spline-and-image-integration-costs)で密度分割の変換費用が頂点削減の効果を上回るケースを優先して切り分ける。CPU の準備・ラスタライズ・合成、一時確保、GPU 実行時間を区別する。再利用可能な公開コンテキストやキャッシュは、既存の [分離計測](tools/benchmarks/image-stroke-profile/profile.cpp)で費用と再利用の効果を確認してから検討する。
 
 ### GPU 側の追加調査
 
-- **Circle arc の線端重複**。[共通ギャラリー](Test/Manual/ImageWriting.md)に記載された GPU キャップの重複を、短い弧・全周直前などで検証し、修正範囲を判断する。Image の一度だけの合成を参照しつつ、GPU 側の独立した作業として扱う。
+- **部分円弧の線端重複**。[共通ギャラリー](Test/Manual/ImageWriting.md)の短い弧や全周直前の弧で、GPU 描画時の線端と本体の重なりを検証する。Image の一度だけの合成を参考に、線端形状とグラデーションを保つための処理費用を見積もる。
 
 ## `Siv3D/include/Siv3D/JSON.hpp`
 
-### 数値変換と入力検証
+### 入力検証
 
-- `get<T>()` / `getOpt<T>()` / `getOr<T>()` は数値の範囲を検査しない。`256` → `uint8` は `0`、浮動小数点数から整数への範囲外変換は未定義動作になり得る。既存変換を互換性のため残すか、検査付き API を別に設けるか決める。頻繁に使われる取得処理へ範囲・非有限値の分岐を追加する前に明示的な承認を得る。
 - 厳密な JSON 構文検査を必要とする用途には、コメントの受理と重複キーの扱いを選べる API が必要。深さ・入力サイズ制限とストリーミング対応は、想定する非信頼入力の規模から設計する。通常の DOM 読み込みとバリデータを混同しない。
 
-### 保存失敗の報告
+### 保存時の既存ファイルの保護
 
-- `save()` / `saveMinified()` はファイルを開けない場合は false を返すが、`TextFileWriter::writeUTF8()` と `close()` が書き込み失敗を呼び出し側へ返さない。`BinaryFileWriter::close()` の結果を TextFileWriter 経由で JSON に伝播する設計が必要。原子的な置換・既存ファイルの保持まで保証するかも決める。JSON 内で保存後に再読込する回避策は採らない。
+- `save()` / `saveMinified()` で、一時ファイルを使った原子的な置換により保存失敗時も既存ファイルの内容を保持するか決める。
 
 ### BSON の互換性と検証
 
@@ -119,37 +171,21 @@
 | macOS / Metal | 異種 DPI 移動、最大化・最小化復元、全画面。実キーの Control+Command+F、メニューと緑ボタンの実クリック（緑ボタンは最大化） |
 | 両方 | OS 倍率変更、横長・縦長・シーンより小さいウィンドウへの連続リサイズ、右ドラッグ中の解像度方針切り替え |
 
+## Renderer2D / レンダーステート
+
+- [D3D11 のサンプラー](Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/SamplerState/D3D11SamplerState.cpp)は `ComparisonFunc` を設定するが、比較用フィルタを選択していない。`SamplerState::compareFunction` を使う比較サンプリングが意図どおり動くか実機で確認する。
+
 ## Renderer2D / Triangle・Quad の JoinStyle
 
-- Windows / D3D11 で [手動ギャラリー](Test/Manual/Renderer2DJoinStyle.md) の半透明・パターン・拡大表示を確認する。
-- 凹形状・自己交差・内側輪郭の消失は Boost の topology 処理に残す。内外幅指定では領域の intersection / difference / union も含む。拡張する場合は非重複な領域分割と使用頻度を先に評価する。
 - 実アプリの描画負荷で CPU コマンド投入と GPU 実行を個別に計測する。形状生成のマイクロベンチマーク倍率を FPS や GPU の速度向上率として扱わない。
 
 ## Renderer2D / 組み込みシェーダ最適化
 
-- WARP の `Pattern.wave_rendering` / `Pattern.ripple_rendering` で、半透明の幅 0 の背景色と単色描画の比較に赤成分 1/255 の差が出る。端点色の補間・PMA・UNORM 変換の丸めを切り分け、必要な描画契約と画像比較の許容差を決める。画像全体の比較を一律に緩めない。
-- WARP の `MSDFFont.atlas_dimensions` で、同じグリフを幅 768 のアトラスに移すと輪郭描画は最大 2/255、Print 用シェーダは最大 11/255 の差が出る。幅 128 / 512 と比較し、非 2 冪アトラスの UV・フィルタリング・微分・coverage 計算を切り分ける。既存の 1 階調許容を根拠なく拡大しない。
+- **低優先度**。WARP の `MSDFFont.atlas_dimensions` で Print 用シェーダの比較が失敗する。同じグリフを 128×128 と 768×256 のアトラスから描画すると、線形サンプリングの微小な差が coverage の平方根で増幅され、最大 11/255 の差が出る。現行の 1 階調許容を維持し、実際の Print 表示で画質上の問題が確認された場合に描画方法を再検討する。
 - [D3D11 / Metal 統合計画](docs/renderer2d/proposals/shader-optimization-plan.md)の初期 3 段階（A2 Truchet、A1 Pattern 色加算、A4 MSDF 除算）は、D3D11 の変更前後の描画 A/B、両バックエンドの GPU 時間評価を残している。中間命令の削減を実行時間の改善率とみなさず、描画比較と安定した反復計測を踏まえて最終判断する。新たな最適化の着手前には方針・変更箇所・期待結果を説明して承認を得る。
-- ScopedQuadWarp2D: Windows で [ポストカードの手動テスト](Test/Manual/ScopedQuadWarp2D.md) の固定姿勢・Space 比較を目視確認する。自動テストの画像比較と区別する。
 - Truchet の配置分岐は D3D11 の `[branch]` を先に測り、Metal に同じ変更が必要とは仮定しない。
 - Triangle の skew 共通化と Weave の微分共有は画質差を評価してから判断する。Pattern UV の VS 移動、背景色・MSDF 寸法の CPU 前計算、Metal の half / アドレス空間変更は、残る負荷と互換性・状態管理の費用を根拠に再評価する。
-- Windows の通常起動の全シェーダ再コンパイルを外す場合は、配布バイナリの生成・更新漏れを防ぐ手順を同時に整える。Metal の初回 PSO 費用は別途計測し、頻出組み合わせの事前生成、必要なら Binary Archive を検討する。
-
-## `Siv3D/include/Siv3D/BigInt.hpp` / `Siv3D/include/Siv3D/BigFloat.hpp`
-
-### 数値文字列の受理範囲
-
-- 入力互換性に関わるため、以下を拒否するか、既存の受理範囲として公開するかを決める。
-  - 両型は埋め込み NUL 以降を無視する。例えば `std::string_view{ "12\0x", 4 }` は 12 になる。
-  - BigInt は空文字列、`"-"`、`"0x"` を 0 として受理する。非 ASCII の UTF-32 入力（例: `U"１２"`、`U"12あ"`）も 0 になる。
-  - BigFloat は `"nanX"` など NaN 表記の後ろに文字が付いた入力を NaN として受理する。
-- BigInt の基数接頭辞・先頭 0（16 進・8 進）や、両型の符号・空白の扱いも含め、コンストラクタと文字列代入で共通の文法を定める。
-- 検査を追加する場合は入力走査のコストを確認し、正常入力・不完全な表記・埋め込み NUL・UTF-32 入力を両型でテストする。
-
-### 不正な文字列を代入したときの状態
-
-- 現在は BigInt が例外後に 0 になり、BigFloat は元の値を保持する。両型とも再代入は可能。
-- BigInt も元の値を保持する契約へ揃えるかを決める。変更する場合は確保・コピーのコストと例外時の保証を確認する。
+- Windows の起動時の全シェーダ再コンパイルと保存は開発中は維持する。安定後にコンパイル済みシェーダへ移行する際、配布バイナリの生成・更新漏れを防ぐ手順を同時に整える。Metal の初回 PSO 費用は別途計測し、頻出組み合わせの事前生成、必要なら Binary Archive を検討する。
 
 ## `Siv3D/include/Siv3D/Quaternion.hpp`
 
@@ -199,20 +235,23 @@
 
 ## `Siv3D/include/Siv3D/Mesh3D.hpp`
 
+### Mesh3D 系の重点点検
+
+- [モデリングの作例](docs/mesh3d/README.md#executable-manual-tests)から、単体生成、Builder での連続追加、Assembly の配置・焼き込み、OBJ 出力までを通して点検する。呼び出し方や失敗時の扱いを簡潔にできる場合は、互換性を破る変更も候補とする。
+- 形状ごとに、寸法や分割数の境界での面の向き、縮退、法線・接線、UV の連続性を確認する。配置や合成後の数値範囲と失敗時の既存データの扱いも比較し、共通化の効果と生成コストを評価する。
+
 ### API 表面の整理
 
 - `Plane` / `Grid` の UV、Box 系の scalar / vector と UV mapping の組み合わせを options へ集約するか、実利用コードと宣言数を比較して決める。単に型数を増やすだけの options 化は行わない。
 
 ### Builder の配置入力と失敗
 
-- `Mesh3DPlacement` 付き add 関数は、形状生成後に配置変換を適用している。`Vec3`、offset + quaternion、`Mat4x4` から作られた placement について、非有限 offset、非単位 quaternion、非アフィンまたは非有限 matrix を、既存内容を変更する前に拒否する契約を検討する。
-  - `NumericRange` は非有限値や float 範囲外、`InvalidArgument` は非単位 quaternion や非アフィン matrix に使用できる。新しい error code は、呼び出し側が既存分類と区別して処理する必要が確認された場合だけ追加する。
-  - 全 transformed add に検証を加える実行時コストを測り、頻繁な追加処理へ例外入力対策の分岐を追加してよいか判断する。
+- `Mesh3DPlacement` は変換後の行列だけを保持するため、元の `Quaternion` が単位長かどうかは配置付き add 関数で判別できない。構築時の検査の要否、許容誤差、失敗の伝え方と追加コストを検討する。
 - 大量の add 結果を逐次検査する用途向けに、最初の失敗を収集する外部ヘルパ、builder の診断 sink、現状の `Mesh3DAddResult` のどれが最小かを実利用コードで比較する。builder が暗黙に失敗状態を持つ設計は、再利用時の状態を増やすため慎重に扱う。
 
 ### 点列入力の準備と厳密性
 
-- 計算上 0 を意図した `Revolve` の微小な正の端点半径は開口リングになり、float 演算で縮退三角形を生む場合がある。生成三角形の追加検証を行うか、厳密な 0 を要求する現契約と警告だけに留めるか、実行時コストを含めて決める。
+- `Revolve` の微小な開口リングで生じ得る縮退三角形の追加検査は、実際の影響と検査コストを確認してから採否を決める。
 - `Polygon` / `Loft` 断面の winding 正規化、サンプリングした曲線の連続重複点除去、円形断面生成を、Mesh3D 固有 API ではなく 2D geometry / 点列 utility として提供できるかを先に調べる。
 - `Extrude`、`Loft`、`Sweep` で連続重複点を一律に自動除去する案は、入力ミスを隠すこと、属性対応をずらすこと、追加コストを伴うため採用しない。必要なら明示的な前処理 API とする。
 
@@ -231,7 +270,7 @@
 ### 入力形式と追加候補
 
 - `Image` overload を追加する場合は、チャネルまたは輝度変換、正規化範囲、Y scale / offset、行方向、HDR 入力の範囲を決める。
-- 扇形・扇形環は既存の `Circle::pieAsPolygon()` / `arcAsPolygon()` を優先する。未三角形化の円弧点列が必要な用途だけを、`outer()`、`PointsPerCircle`、`QualityFactor` と比較して評価する。円弧単体の分割数指定、角度の基準、全周と開弧の端点規約の不足が実証されるまで新 API は追加しない。
+- 扇形・扇形環は既存の `Circle::pieAsPolygon()` / `arcAsPolygon()` を優先する。未三角形化の円弧点列が必要な用途だけを、`outer()`、`PointsPerCircle`、`CurveQuality` と比較して評価する。円弧単体の分割数指定、角度の基準、全周と開弧の端点規約の不足が実証されるまで新 API は追加しない。
 - double-sided plane、torus arc、torus knot、superellipsoid は利用例が明確になった時点で評価する。
 - `RegularPrism` は `Extrude()`、rounded cylinder は `Revolve()` での代替を優先する。
 

@@ -23,37 +23,37 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief INI ファイルの 1 つのセクションを表す構造体 | Structure representing one section in an INI file
-	/// @remark セクション内の値は INIItem として文字列で保持されます。 | Values in the section are stored as strings in INIItem.
-	/// @remark items を直接走査した場合、プロパティの順序は保証されません。ファイル上または追加順の順序で取得するには propertyView() を使います。 | Iteration order of items is not guaranteed. Use propertyView() to access properties in file or insertion order.
+	/// @brief INI ファイルの 1 つのセクションを表す構造体
+	/// @remark セクション内の値は INIItem として文字列で保持されます。
+	/// @remark items を直接走査した場合、プロパティの順序は保証されません。ファイル上または追加順の順序で取得するには propertyView() を使います。
 	struct INISection
 	{
-		/// @brief プロパティ用 HashMap のイテレータ型 | Iterator type for the property HashMap
+		/// @brief プロパティ用 HashMap のイテレータ型
 		using iterator = HashMap<String, INIItem>::iterator;
 
-		/// @brief プロパティ用 HashMap の const イテレータ型 | Const iterator type for the property HashMap
+		/// @brief プロパティ用 HashMap の const イテレータ型
 		using const_iterator = HashMap<String, INIItem>::const_iterator;
 
-		/// @brief セクション内のプロパティ | Property in a section
+		/// @brief セクション内のプロパティ
 		struct Property
 		{
-			/// @brief キー | Key
+			/// @brief キー
 			String key;
 
-			/// @brief 値 | Value
+			/// @brief 値
 			String value;
 
-			/// @brief セクション内でのインデックス（小さいほど上位） | Index in the section. Smaller values appear earlier.
+			/// @brief セクション内でのインデックス（小さいほど上位）
 			int32 index = 0;
 		};
 
-		/// @brief セクション名 | Section name
-		/// @remark 空文字列はグローバル（無名）セクションを表します。 | An empty string represents the global section.
+		/// @brief セクション名
+		/// @remark 空文字列はグローバル（無名）セクションを表します。
 		String name;
 
-		/// @brief プロパティ | Properties
-		/// @remark 直接走査した場合、順序は保証されません。ファイル上の順序で取得するには propertyView() を使います。 | Iteration order is not guaranteed. Use propertyView() to access properties in file order.
-		/// @remark 直接変更すると、プロパティの順序情報が壊れる可能性があります。通常は addProperty() / removeProperty() を使います。 | Direct modification may break property ordering information. Prefer addProperty() and removeProperty().
+		/// @brief プロパティ
+		/// @remark 直接走査した場合、順序は保証されません。ファイル上の順序で取得するには propertyView() を使います。
+		/// @remark 直接変更すると、プロパティの順序情報が壊れる可能性があります。通常は addProperty() / removeProperty() を使います。
 		HashMap<String, INIItem> items;
 
 		////////////////////////////////////////////////////////////////
@@ -62,9 +62,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定したプロパティが存在するかを返します。 | Returns whether the specified property exists.
-		/// @param key プロパティのキー | Property key
-		/// @return プロパティが存在する場合 true, それ以外の場合は false | True if the property exists, otherwise false
+		/// @brief 指定したプロパティが存在するかを返します。
+		/// @param key プロパティのキー
+		/// @return プロパティが存在する場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool hasProperty(StringView key) const noexcept;
 
@@ -74,11 +74,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティを追加または更新します。 | Adds or updates a property.
-		/// @param key プロパティのキー | Property key
-		/// @param value プロパティの値 | Property value
-		/// @remark value は Format() により文字列化されます。 | value is converted to a string by Format().
-		/// @remark 既に同じキーが存在する場合、値を更新します。 | If the same key already exists, its value is updated.
+		/// @brief プロパティを追加または更新します。
+		/// @param key プロパティのキー
+		/// @param value プロパティの値
+		/// @remark value は Format() により文字列化されます。
+		/// @remark 既に同じキーが存在する場合、値を更新します。
 		void addProperty(StringView key, const Concept::Formattable auto& value);
 
 		////////////////////////////////////////////////////////////////
@@ -87,9 +87,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティを削除します。 | Removes a property.
-		/// @param key 削除するプロパティのキー | Property key to remove
-		/// @remark 指定したプロパティが存在しない場合は何もしません。 | Does nothing if the specified property does not exist.
+		/// @brief プロパティを削除します。
+		/// @param key 削除するプロパティのキー
+		/// @remark 指定したプロパティが存在しない場合は何もしません。
 		void removeProperty(StringView key);
 
 		////////////////////////////////////////////////////////////////
@@ -98,17 +98,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティへの参照を返します。 | Returns a reference to the property.
-		/// @param key プロパティのキー | Property key
-		/// @return プロパティへの参照 | Reference to the property
-		/// @throw Error 指定したプロパティが存在しない場合 | Throws Error if the specified property does not exist.
+		/// @brief プロパティへの参照を返します。
+		/// @param key プロパティのキー
+		/// @return プロパティへの参照
+		/// @throw Error 指定したプロパティが存在しない場合
 		[[nodiscard]]
 		const INIItem& operator [](StringView key) const;
 
-		/// @brief プロパティへの参照を返します。 | Returns a reference to the property.
-		/// @param key プロパティのキー | Property key
-		/// @return プロパティへの参照 | Reference to the property
-		/// @throw Error 指定したプロパティが存在しない場合 | Throws Error if the specified property does not exist.
+		/// @brief プロパティへの参照を返します。
+		/// @param key プロパティのキー
+		/// @return プロパティへの参照
+		/// @throw Error 指定したプロパティが存在しない場合
 		[[nodiscard]]
 		INIItem& operator [](StringView key);
 
@@ -118,25 +118,25 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティの走査開始位置を返します。 | Returns an iterator to the beginning of properties.
-		/// @return プロパティの先頭を指すイテレータ | Iterator to the beginning of properties
-		/// @remark 走査順序はファイル上の順序とは限りません。順序付きで取得するには propertyView() を使います。 | Iteration order is not guaranteed to match file order. Use propertyView() for ordered access.
+		/// @brief プロパティの走査開始位置を返します。
+		/// @return プロパティの先頭を指すイテレータ
+		/// @remark 走査順序はファイル上の順序とは限りません。順序付きで取得するには propertyView() を使います。
 		[[nodiscard]]
 		iterator begin() noexcept;
 
-		/// @brief プロパティの走査終了位置を返します。 | Returns an iterator to the end of properties.
-		/// @return プロパティの終端を指すイテレータ | Iterator to the end of properties
+		/// @brief プロパティの走査終了位置を返します。
+		/// @return プロパティの終端を指すイテレータ
 		[[nodiscard]]
 		iterator end() noexcept;
 
-		/// @brief プロパティの走査開始位置を返します。 | Returns an iterator to the beginning of properties.
-		/// @return プロパティの先頭を指す const イテレータ | Const iterator to the beginning of properties
-		/// @remark 走査順序はファイル上の順序とは限りません。順序付きで取得するには propertyView() を使います。 | Iteration order is not guaranteed to match file order. Use propertyView() for ordered access.
+		/// @brief プロパティの走査開始位置を返します。
+		/// @return プロパティの先頭を指す const イテレータ
+		/// @remark 走査順序はファイル上の順序とは限りません。順序付きで取得するには propertyView() を使います。
 		[[nodiscard]]
 		const_iterator begin() const noexcept;
 
-		/// @brief プロパティの走査終了位置を返します。 | Returns an iterator to the end of properties.
-		/// @return プロパティの終端を指す const イテレータ | Const iterator to the end of properties
+		/// @brief プロパティの走査終了位置を返します。
+		/// @return プロパティの終端を指す const イテレータ
 		[[nodiscard]]
 		const_iterator end() const noexcept;
 
@@ -146,14 +146,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティの走査開始位置を返します。 | Returns an iterator to the beginning of properties.
-		/// @return プロパティの先頭を指す const イテレータ | Const iterator to the beginning of properties
-		/// @remark 走査順序はファイル上の順序とは限りません。順序付きで取得するには propertyView() を使います。 | Iteration order is not guaranteed to match file order. Use propertyView() for ordered access.
+		/// @brief プロパティの走査開始位置を返します。
+		/// @return プロパティの先頭を指す const イテレータ
+		/// @remark 走査順序はファイル上の順序とは限りません。順序付きで取得するには propertyView() を使います。
 		[[nodiscard]]
 		const_iterator cbegin() const noexcept;
 
-		/// @brief プロパティの走査終了位置を返します。 | Returns an iterator to the end of properties.
-		/// @return プロパティの終端を指す const イテレータ | Const iterator to the end of properties
+		/// @brief プロパティの走査終了位置を返します。
+		/// @return プロパティの終端を指す const イテレータ
 		[[nodiscard]]
 		const_iterator cend() const noexcept;
 
@@ -163,11 +163,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティ値を指定した型に変換して返します。 | Returns the property value converted to the specified type.
-		/// @tparam Type 取得する型 | Type to get
-		/// @param key プロパティのキー | Property key
-		/// @return 変換された値 | Converted value
-		/// @throw Error プロパティが存在しない場合、または値の変換に失敗した場合 | Throws Error if the property does not exist or conversion fails.
+		/// @brief プロパティ値を指定した型に変換して返します。
+		/// @tparam Type 取得する型
+		/// @param key プロパティのキー
+		/// @return 変換された値
+		/// @throw Error プロパティが存在しない場合、または値の変換に失敗した場合
 		template <class Type>
 		[[nodiscard]]
 		Type get(StringView key) const;
@@ -178,12 +178,12 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティ値を指定した型に変換して返します。失敗した場合はデフォルト値を返します。 | Returns the property value converted to the specified type, or a default value on failure.
-		/// @tparam Type 取得する型 | Type to get
-		/// @tparam U デフォルト値の型 | Type of the default value
-		/// @param key プロパティのキー | Property key
-		/// @param defaultValue デフォルト値 | Default value
-		/// @return 変換された値。プロパティが存在しない場合、または値の変換に失敗した場合は defaultValue | Converted value, or defaultValue if the property does not exist or conversion fails
+		/// @brief プロパティ値を指定した型に変換して返します。失敗した場合はデフォルト値を返します。
+		/// @tparam Type 取得する型
+		/// @tparam U デフォルト値の型
+		/// @param key プロパティのキー
+		/// @param defaultValue デフォルト値
+		/// @return 変換された値。プロパティが存在しない場合、または値の変換に失敗した場合は defaultValue
 		template <class Type, class U>
 		[[nodiscard]]
 		Type getOr(StringView key, U&& defaultValue) const;
@@ -194,11 +194,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティ値を指定した型に変換して返します。 | Returns the property value converted to the specified type.
-		/// @tparam Type 取得する型 | Type to get
-		/// @param key プロパティのキー | Property key
-		/// @return 変換に成功した場合はその値、失敗した場合は none | Converted value if successful, otherwise none
-		/// @remark プロパティが存在しない場合も none を返します。 | Returns none if the property does not exist.
+		/// @brief プロパティ値を指定した型に変換して返します。
+		/// @tparam Type 取得する型
+		/// @param key プロパティのキー
+		/// @return 変換に成功した場合はその値、失敗した場合は none
+		/// @remark プロパティが存在しない場合も none を返します。
 		template <class Type>
 		[[nodiscard]]
 		Optional<Type> getOpt(StringView key) const;
@@ -209,9 +209,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief セクション内のプロパティを追加順に返します。 | Returns properties in insertion order.
-		/// @return プロパティの一覧 | Properties
-		/// @remark 返される配列はコピーです。 | The returned array is a copy.
+		/// @brief セクション内のプロパティを追加順に返します。
+		/// @return プロパティの一覧
+		/// @remark 返される配列はコピーです。
 		[[nodiscard]]
 		Array<Property> propertyView() const;
 
@@ -221,10 +221,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief セクションを INI 形式の文字列に変換します。 | Formats the section as INI text.
-		/// @param options 書き出しオプション | Write options
-		/// @return INI 形式の文字列 | INI text
-		/// @remark セクション名が空の場合、セクションヘッダは出力されません。 | If the section name is empty, the section header is not written.
+		/// @brief セクションを INI 形式の文字列に変換します。
+		/// @param options 書き出しオプション
+		/// @return INI 形式の文字列
+		/// @remark セクション名が空の場合、セクションヘッダは出力されません。
 		[[nodiscard]]
 		String format(const INIWriteOptions& options = {}) const;
 
@@ -234,10 +234,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プロパティを内部表現に追加します。 | Adds a property to the internal representation.
-		/// @param key プロパティのキー | Property key
-		/// @param value プロパティの値 | Property value
-		/// @remark 内部実装用です。ユーザコードでは通常 addProperty() を使います。 | For internal implementation. User code should normally use addProperty().
+		/// @brief プロパティを内部表現に追加します。
+		/// @param key プロパティのキー
+		/// @param value プロパティの値
+		/// @remark 内部実装用です。ユーザコードでは通常 addProperty() を使います。
 		void _addProperty(StringView key, String&& value);
 	};
 }

@@ -13,10 +13,10 @@
 # include "Common.hpp"
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "Anchor.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "PointsPerCircle.hpp"
-# include "QualityFactor.hpp"
+# include "CurveQuality.hpp"
 # include "CircularDashStyle.hpp"
 # include "PredefinedNamedParameter.hpp"
 
@@ -616,11 +616,11 @@ namespace s3d
 		[[nodiscard]]
 		Array<Vec2> outer(const PointsPerCircle& pointsPerCircle) const;
 
-		/// @brief 円の外周を表現する頂点配列を返します。分割数は半径と qualityFactor に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @brief 円の外周を表現する頂点配列を返します。分割数は半径と curveQuality に応じて自動的に決定されます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 円の外周を表現する頂点配列
 		[[nodiscard]]
-		Array<Vec2> outer(const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Array<Vec2> outer(const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -630,15 +630,15 @@ namespace s3d
 
 		/// @brief 円から Polygon を作成します。
 		/// @param pointsPerCircle 頂点数
-		/// @return Polygon
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon asPolygon(const PointsPerCircle& pointsPerCircle) const;
 
 		/// @brief 円から Polygon を作成します。分割数は半径に応じて自動的に決定されます。
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return Polygon
 		[[nodiscard]]
-		Polygon asPolygon(const QualityFactor& qualityFactor = QualityFactor{}) const;
+		Polygon asPolygon(const CurveQuality& curveQuality = CurveQuality{}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -651,7 +651,7 @@ namespace s3d
 		/// @param startAngle 開始角度（ラジアン）
 		/// @param angle 角度（ラジアン）
 		/// @param pointsPerCircle 完全な円の分割数。指定した円弧そのものの分割数ではありません。
-		/// @return Polygon
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon pieAsPolygon(double startAngle, double angle, const PointsPerCircle& pointsPerCircle) const;
 
@@ -659,10 +659,10 @@ namespace s3d
 		/// @remark 開始角度 0 は円の上端で、正角は画面上の時計回りです。負の angle は逆方向の領域を指定しますが、戻り値の外周は時計回りです。
 		/// @param startAngle 開始角度（ラジアン）
 		/// @param angle 角度（ラジアン）
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return Polygon
 		[[nodiscard]]
-		Polygon pieAsPolygon(double startAngle, double angle, const QualityFactor& qualityFactor = QualityFactor{}) const;
+		Polygon pieAsPolygon(double startAngle, double angle, const CurveQuality& curveQuality = CurveQuality{}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -677,7 +677,7 @@ namespace s3d
 		/// @param innerThickness 内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 外側方向への枠の太さ（ピクセル）
 		/// @param pointsPerCircle 完全な円の分割数。指定した円弧そのものの分割数ではありません。
-		/// @return Polygon
+		/// @return Polygon。@ref points_per_circle_polygon_limit "頂点数の上限" を超える場合は空の Polygon
 		[[nodiscard]]
 		Polygon arcAsPolygon(double startAngle, double angle, double innerThickness, double outerThickness, const PointsPerCircle& pointsPerCircle) const;
 
@@ -687,10 +687,10 @@ namespace s3d
 		/// @param angle 角度（ラジアン）
 		/// @param innerThickness 内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 外側方向への枠の太さ（ピクセル）
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return Polygon
 		[[nodiscard]]
-		Polygon arcAsPolygon(double startAngle, double angle, double innerThickness, double outerThickness, const QualityFactor& qualityFactor = QualityFactor{}) const;
+		Polygon arcAsPolygon(double startAngle, double angle, double innerThickness, double outerThickness, const CurveQuality& curveQuality = CurveQuality{}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1308,6 +1308,7 @@ namespace s3d
 		/// @param innerColor 円の内側の色
 		/// @param outerColor 円の外側の色
 		/// @return *this
+		/// @remark 中心から縁に向かって薄れる光は、外側の色を透明にすると、半径の異なる円を何枚も重ねずに描けます。
 		const Circle& draw(const ColorF& innerColor, const ColorF& outerColor) const;
 
 		/// @brief 円を描きます。
@@ -1502,6 +1503,7 @@ namespace s3d
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param color 弧の色
 		/// @return *this
+		/// @see @ref circle_draw_arc_caps "線幅と全周の扱い"
 		const Circle& drawArc(double startAngle, double angle, double innerThickness = 1.0, double outerThickness = 0.0, const ColorF& color = Palette::White) const;
 
 		/// @brief 平らな線端（Flat）で円の弧を描きます。
@@ -1512,6 +1514,7 @@ namespace s3d
 		/// @param innerColor 内側部分の弧の色
 		/// @param outerColor 外側部分の弧の色
 		/// @return *this
+		/// @see @ref circle_draw_arc_caps "線幅と全周の扱い"
 		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const ColorF& innerColor, const ColorF& outerColor) const;
 
 		/// @brief 平らな線端（Flat）で円の弧を描きます。
@@ -1522,6 +1525,7 @@ namespace s3d
 		/// @param startColor 弧の開始部分の色
 		/// @param endColor 弧の終了部分の色
 		/// @return *this
+		/// @see @ref circle_draw_arc_caps "線幅と全周のグラデーション"
 		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, Arg::start_<ColorF> startColor, Arg::end_<ColorF> endColor) const;
 
 		/// @anchor circle_draw_arc_caps
@@ -1533,9 +1537,10 @@ namespace s3d
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param color 弧の色
 		/// @return *this
-		/// @remark Square は両端を接線方向へ線幅の半分だけ延長します。
-		/// @remark angle が 0 の場合、Square は線端位置に線幅を一辺とする正方形を描きます。
-		/// @remark |angle| が 2π 以上の場合、Square は線端を付けずに描きます。
+		/// @remark 内側と外側の太さの合計が 0 なら描画しません。角度だけが 0 の場合は線端だけを描きます。
+		/// @remark Square は両端を接線方向へ線幅の半分だけ延長します。角度 0 では線幅を一辺とする正方形になります。
+		/// @remark 角度の絶対値が 2π 以上の場合は線端を付けず、指定した方向に 1 周だけ描きます。
+		/// 始終色を指定した場合は 1 周で始点色から終点色へ変化し、両色が異なると開始角で色が切り替わります。
 		const Circle& drawArc(LineCap lineCap, double startAngle, double angle, double innerThickness = 1.0, double outerThickness = 0.0, const ColorF& color = Palette::White) const;
 
 		/// @brief 円の弧を描きます。
@@ -1569,6 +1574,7 @@ namespace s3d
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param pattern 塗りつぶしパターン
 		/// @return *this
+		/// @see @ref circle_draw_arc_caps "線幅と全周の扱い"
 		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
 
 		/// @brief 円の弧を描きます。
@@ -1591,7 +1597,7 @@ namespace s3d
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param color 弧の色
-		/// @remark 角度 0 では指定した線端だけを描きます。全周では Square の延長を省きます。
+		/// @remark 角度 0 では指定した線端だけを描きます。全周では両方の線端を省きます。
 		/// @see @ref circle_draw_arc_caps
 		/// @return *this
 		const Circle& drawArc(LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness = 1.0, double outerThickness = 0.0, const ColorF& color = Palette::White) const;
@@ -1752,7 +1758,7 @@ namespace s3d
 		/// @param blur ぼかしの大きさ（ピクセル）
 		/// @param spread 影の膨張（ピクセル）
 		/// @param color 影の色
-		/// @param fill 内側の塗りつぶしの有無
+		/// @param fill 影の内部を塗りつぶすか。ぼかしの内側が不透明な円で隠れる場合は false でその部分の描画を省けます。
 		/// @return *this
 		const Circle& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
 

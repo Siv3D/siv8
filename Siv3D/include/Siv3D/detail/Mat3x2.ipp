@@ -241,7 +241,7 @@ namespace s3d
 
 	inline uint64 Mat3x2::hash() const noexcept
 	{
-		return BitwiseHash(*this);
+		return HashFloats(_11, _12, _21, _22, _31, _32);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -283,13 +283,6 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr Mat3x2 Mat3x2::Scale(const Float2 scale, const Float2 center) noexcept
-	{
-		return{ scale.x, 0.0f,
-				0.0f, scale.y,
-				(center.x - scale.x * center.x), (center.y - scale.y * center.y) };
-	}
-
 	constexpr Mat3x2 Mat3x2::Scale(const Concept::Arithmetic auto s, const Float2 center) noexcept
 	{
 		return{ static_cast<value_type>(s), 0.0f,
@@ -302,6 +295,11 @@ namespace s3d
 		return{ static_cast<value_type>(sx), 0.0f,
 				0.0f, static_cast<value_type>(sy),
 				((1.0f - static_cast<value_type>(sx)) * center.x), ((1.0f - static_cast<value_type>(sy)) * center.y) };
+	}
+
+	constexpr Mat3x2 Mat3x2::Scale(const Float2 scale, const Float2 center) noexcept
+	{
+		return Scale(scale.x, scale.y, center);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -345,7 +343,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr Mat3x2 Mat3x2::Screen(const Concept::Arithmetic auto width, const Concept::Arithmetic auto height) noexcept
+	constexpr Mat3x2 Mat3x2::Screen(const Concept::Number auto width, const Concept::Number auto height) noexcept
 	{
 		return{ (2.0f / static_cast<value_type>(width)), 0.0f,
 				0.0f, (-2.0f / static_cast<value_type>(height)),

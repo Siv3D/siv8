@@ -22,7 +22,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 線のパターン | Line pattern
+	/// @brief 線のパターン
 	enum class LinePattern : uint8
 	{
 		/// @brief 実線

@@ -74,7 +74,7 @@ namespace s3d
 		
 		WindowState m_state;
 		
-		Stopwatch m_moveResizeStabilizer;
+		RealtimeStopwatch m_moveResizeStabilizer;
 		
 		Rect m_storedWindowRect = { 0, 0, 0, 0 };
 		

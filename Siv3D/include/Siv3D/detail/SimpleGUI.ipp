@@ -63,42 +63,42 @@ namespace s3d
 			return ProgressBar(progress, pos, anchor, SimpleProgressBar::DefaultWidth, enabled, theme);
 		}
 
-		void ProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Theme theme)
+		void ProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Theme theme)
 		{
 			return ProgressBar(current, total, pos, Anchor::TopLeft, SimpleProgressBar::DefaultWidth, true, theme);
 		}
 
-		void ProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Concept::ExactlyBool auto enabled, const Theme theme)
+		void ProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Concept::ExactlyBool auto enabled, const Theme theme)
 		{
 			return ProgressBar(current, total, pos, Anchor::TopLeft, SimpleProgressBar::DefaultWidth, enabled, theme);
 		}
 
-		void ProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const double width, const Theme theme)
+		void ProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const double width, const Theme theme)
 		{
 			return ProgressBar(current, total, pos, Anchor::TopLeft, width, true, theme);
 		}
 
-		void ProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const double width, const bool enabled, const Theme theme)
+		void ProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const double width, const bool enabled, const Theme theme)
 		{
 			return ProgressBar(current, total, pos, Anchor::TopLeft, width, enabled, theme);
 		}
 
-		void ProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Anchor anchor, const Theme theme)
+		void ProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Anchor anchor, const Theme theme)
 		{
 			return ProgressBar(current, total, pos, anchor, SimpleProgressBar::DefaultWidth, true, theme);
 		}
 
-		void ProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Anchor anchor, Concept::ExactlyBool auto enabled, const Theme theme)
+		void ProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Anchor anchor, Concept::ExactlyBool auto enabled, const Theme theme)
 		{
 			return ProgressBar(current, total, pos, anchor, SimpleProgressBar::DefaultWidth, enabled, theme);
 		}
 
-		void ProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Anchor anchor, const double width, const Theme theme)
+		void ProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Anchor anchor, const double width, const Theme theme)
 		{
 			return ProgressBar(current, total, pos, anchor, width, true, theme);
 		}
 		
-		void ProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Anchor anchor, const double width, const bool enabled, const Theme theme)
+		void ProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Anchor anchor, const double width, const bool enabled, const Theme theme)
 		{
 			const double progress = (static_cast<double>(current) / static_cast<double>(total));
 			return ProgressBar(progress, pos, anchor, width, enabled, theme);

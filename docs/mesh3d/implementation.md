@@ -30,6 +30,7 @@ CPU 側の形状生成・組み立て・出力を開発するときの設計方�
 - 公開形状パラメータは原則 `double`、`Vec2` / `SizeF`、`Vec3` とする。Mesh3D の translate / scale も double / Vec3 で受け、変更用の実装の入口で float / Float3 に一度変換する。頂点ごとの計算・格納と符号判定は従来の float のままとし、値返し版は変更用の実装へ委譲する。
 - 生成失敗時は既存の頂点・三角形の内容を保持する。Loft などは出力の拡張前に検証を終える。Tube / Sweep は書き込み中の生成値検証も行い、失敗時に追加前の配列サイズへ戻す。容量・data ポインタの保持やメモリ確保例外に対する非変更は保証しない。
 - UV の負の拡大率には接線方向と handedness も追従する。0 の UV 軸は正方向として扱う。Plane / Grid、HeightField、Tube / Sweep、Revolve、Loft の横断テストは [Test/Test_Mesh3DUV.cpp](../../Test/Test_Mesh3DUV.cpp)。生成後の transformUV() は UV だけを編集し、必要な接線再計算は computeTangents() で明示する。
+- 等分した区間の終端は UV 変換前に正確に 1 とする。分割数の逆数を掛けると終端が 1 に届かないことがあり、同じ比率から位置を計算する格子では隣接する面の端もずれる。極の半区間ずらした U や経路の実距離には適用しない。
 - Mesh3DRange::isEmpty() は両 count が 0、Mesh3D::isEmpty() はいずれかの配列が空、validate() は頂点数と index 範囲だけの検査とする。意味は Doxygen と境界テストで固定し、別名の同義 API は増やさない。
 - 法線・接線の内部実装は Mesh3DDetail に閉じ込める。DirectXMesh 由来の法線計算には元の著作権表示を残し、未使用のプラットフォーム補助コードを混在させない。
 - 生成失敗は理由を `LOG_FAIL` へ出力する。factory は空メッシュを返し、builder の既存内容は変更しない。
@@ -40,6 +41,7 @@ CPU 側の形状生成・組み立て・出力を開発するときの設計方�
 - `Tube` / `Sweep` の生成設定は `TubeOptions` / `SweepOptions` に集約する。factory は `std::span` / initializer-list と一定値 / 経路点別値の組み合わせだけを overload とし、builder の配置 overload では options を末尾に置く。
 - `Extrude` の側面の平滑化は `ExtrudeOptions::smoothingAngle` で指定する。factory は `Extrude(polygon, height, options)`、Builder は `addExtrude(polygon, height, options)` と `addExtrude(polygon, height, placement, options)`。旧 scalar smoothingAngle overload は廃止した。既定のハードエッジ・端面・UV は維持する。
 - `Revolve` の回転範囲、分割数、法線補間、UV 変換、回転方向の端面設定は `RevolveOptions` に集約する。factory は `std::span` / initializer-list の 2 overload、builder は initializer-list、配置なし、`Mesh3DPlacement` 付きの 3 overload とする。
+- 円柱の側面では、1 区間が半周になると面法線と頂点法線が直交し、半周を超えると両者の内積が負になる。`Revolve` は指定された分割数から頂点数や接続を予測できるよう、分割数が不足する場合は生成前に拒否する。
 - builder のすべての配置 overload は `Mesh3DPlacement` に集約する。配置なしを独立させ、配置ありの offset、offset + rotation、`Mat4x4` を 1 overload にした。`Vec3` と `Mat4x4` は従来と同じ記述、回転と平行移動は `{ offset, rotation }` で指定できるため、API 宣言数を減らしても利用コードを肥大化させない。
 - `HeightField` の UV 設定は `HeightFieldOptions` に集約する。高さの入力は `Grid<float>`、または頂点数と格子点 `Point` から高さを返す callable の 2 系統とし、callable は行優先で評価する。
 - `LoftSection` は借用輪郭と既存の Mesh3DPlacement を組み合わせる。旧 sections / heights 入力は廃止し、factory は span / initializer-list、builder は配置なし span / initializer-list と配置あり span の計 5 overload にする。Mesh3DPlacement は独立ヘッダにある。
@@ -66,7 +68,7 @@ CPU 側の形状生成・組み立て・出力を開発するときの設計方�
 
 - `HeightField()` の `Image` 固有 overload は入力変換の契約が固まるまで保留する。次の生成候補は [TODO.md](../../TODO.md) の残件から、既存 generator で代替できない具体的用途を基準に選ぶ。
 - レンダリング統合時に、`Vertex3D` の GPU レイアウト、頂点カラー、index 上限、CPU / GPU リソースの責務を決める。
-- 利用方法は [Loft ガイド](loft.md)、検証の期待結果は manual test を参照する。曲面主体の検証例は [Test/Manual/Mesh3DLoftExamples.md](../../Test/Manual/Mesh3DLoftExamples.md)。断面形状と向きが変わるダクト、平滑化、共有形状の分割品質変更、Align と鏡映複製を含む。
+- 利用方法は [Loft ガイド](../../app-dev/guides/mesh3d-loft.md)、検証の期待結果は manual test を参照する。曲面主体の検証例は [Test/Manual/Mesh3DLoftExamples.md](../../Test/Manual/Mesh3DLoftExamples.md)。断面形状と向きが変わるダクト、平滑化、共有形状の分割品質変更、Align と鏡映複製を含む。
 - OBJ / MTL の形状・配置・base color の確認には [プレビューの使い方](preview.md) の汎用プレビューを使える。PartID または領域での接写は周囲の遮蔽を保持し、単独表示・強調表示・部品色表示は独立に指定する。ID と名前・範囲・色の対応は JSON に出力する。実行手順、独立検証、描画上の制限は同文書を参照する。
 
 ## 実装時の共通条件
@@ -105,9 +107,23 @@ git diff --check
 
 shared code を変更した場合は focused test だけで終えず、ホスト向けの full suite を実行する。
 
+### Loft の生成コストの比較（移行時の測定）
+
+高さだけで断面を配置する旧 API からフレーム指定に移行したとき、macOS arm64 の Release ビルドで新旧の生成処理を同じ実行ファイルに組み込んで比較した。比較用コードは開発時の一時的なもので、ライブラリと自動テストには含めていない。
+
+円形の輪郭を高さ方向に並べ、両端に蓋を付け、`smoothingAngle = 0` とし、出力先の頂点・インデックス配列の容量を再利用した。各試行で 100 回生成し、新旧の実行順を交互に変えた 5 試行の中央値を示す。
+
+| 断面数 × 輪郭の頂点数 | 旧方式 | フレーム指定 |
+| --- | ---: | ---: |
+| 8 × 16 | 11.3 µs | 13.6 µs |
+| 32 × 32 | 47.5 µs | 64.7 µs |
+| 64 × 64 | 119.7 µs | 185.1 µs |
+
+フレーム指定では断面の配置と三角形の局所的な検査が加わる。輪郭を平滑化しない場合は余分な接線の正規化を省き、蓋を付けない場合は蓋の三角形分割を省く。測定値は移行時の上記条件に限り、現在の性能基準や他のモデルの見積もりには使わない。
+
 ## モデリング支援の試作
 
-- [モデリングガイド](modeling.md) に既存 API と取り付け座標系の知見、[格子曲面の試作案](proposals/open-grid-surface.md) に設計上の保留事項を置く。実行コードと検査は [manual test](../../Test/Manual/Mesh3DModelingStudies.md) に置く。新たな Anchor / Surface 公開 API は追加していない。
+- [モデリングガイド](../../app-dev/guides/mesh3d.md) に既存 API と取り付け座標系の知見、[格子曲面の試作案](proposals/open-grid-surface.md) に設計上の保留事項を置く。実行コードと検査は [manual test](../../Test/Manual/Mesh3DModelingStudies.md) に置く。新たな Anchor / Surface 公開 API は追加していない。
 - 柱と梁は寸法変更後の座標系一致、平面経路の管は SweepOptions::initialXAxis と FromUnitVectorPairs による端面多角形の一致を検査する。空間曲線への一般化は未検証。
 - 面ごとの材質は [面ごとの材質設計案](proposals/face-materials.md) に内部表現・差し替え・bake / OBJ の比較案を記録する。実装済みの API 契約ではない。
 

@@ -11,11 +11,123 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
+# include "../Siv3D/src/Siv3D/Keyboard/IKeyboard.hpp"
+# include "../Siv3D/src/Siv3D/Scene/IScene.hpp"
+# include "../Siv3D/src/Siv3D/Scene/SceneTime.hpp"
+
+namespace s3d
+{
+	TEST_CASE("Keyboard.CombinationReleaseAndRepress")
+	{
+		auto& shift = SIV3D_ENGINE(Keyboard)->getInputState(KeyShift.code());
+		auto& a = SIV3D_ENGINE(Keyboard)->getInputState(KeyA.code());
+		const ScopeExit restore{ [&, savedShift = shift, savedA = a]
+		{
+			shift = savedShift;
+			a = savedA;
+		} };
+
+		// Set the held times explicitly so the ordering is independent of the clock resolution.
+		shift.reset();
+		a.reset();
+		shift.stopwatch.setSpeed(0.0);
+		a.stopwatch.setSpeed(0.0);
+		const auto shortcut = (KeyShift + KeyA);
+
+		// A precedes Shift. Releasing A must not complete a Shift+A shortcut.
+		a.update(true);
+		a.stopwatch.set(Duration{ 2 });
+		shift.update(true);
+		a.update(true);
+		CHECK_FALSE(shortcut.down());
+		CHECK_FALSE(shortcut.pressed());
+		shift.stopwatch.set(Duration{ 1 });
+		shift.update(true);
+		a.update(false);
+		CHECK(KeyA.up());
+		CHECK(KeyA.pressedDuration() == Duration{ 2 });
+		CHECK_FALSE(shortcut.up());
+
+		// Repress A on the very next frame, this time with Shift held.
+		shift.update(true);
+		a.update(true);
+		CHECK(KeyA.pressedDuration() == Duration{ 0 });
+		CHECK(shortcut.down());
+		CHECK(shortcut.pressed());
+		CHECK(shortcut.pressedDuration() == Duration{ 0 });
+		shift.update(true);
+		a.update(false);
+		CHECK(shortcut.up());
+		CHECK_FALSE(shortcut.pressed());
+
+		// Equal held times count as simultaneous. Shift must still be held on release.
+		shift.reset();
+		shift.update(true);
+		a.update(true);
+		CHECK(shortcut.down());
+		CHECK(shortcut.pressed());
+		shift.stopwatch.set(Duration{ 1 });
+		a.stopwatch.set(Duration{ 1 });
+		shift.update(true);
+		a.update(false);
+		CHECK(shortcut.up());
+		a.update(true);
+		shift.update(false);
+		a.update(false);
+		CHECK_FALSE(shortcut.up());
+	}
+
+	TEST_CASE("Keyboard.PressedDurationWhileScenePaused")
+	{
+		static_assert(std::same_as<decltype(InputState::stopwatch), RealtimeStopwatch>);
+
+		auto& scene = SIV3D_ENGINE(Scene)->getSceneTime();
+		auto& shift = SIV3D_ENGINE(Keyboard)->getInputState(KeyShift.code());
+		auto& a = SIV3D_ENGINE(Keyboard)->getInputState(KeyA.code());
+		const ScopeExit restore{ [&, savedScene = scene, savedShift = shift, savedA = a]
+		{
+			scene = savedScene;
+			shift = savedShift;
+			a = savedA;
+		} };
+
+		// Apply the pause without polling the OS. Keep both frame clocks fixed
+		// while simulating two successive key presses.
+		Scene::SetPaused(true);
+		scene.update(Time::GetNanosec());
+		REQUIRE(Scene::IsPaused());
+		shift.reset();
+		a.reset();
+		shift.update(true);
+		System::Sleep(1);
+		a.update(true);
+		System::Sleep(1);
+		a.update(true);
+		shift.update(true);
+
+		const Duration held = KeyShift.pressedDuration();
+		CHECK(KeyA.pressedDuration() > Duration{ 0 });
+		CHECK(held > KeyA.pressedDuration());
+		CHECK((KeyShift + KeyA).pressed());
+		CHECK_FALSE((KeyA + KeyShift).pressed());
+		CHECK((KeyShift + KeyA).pressedDuration() == KeyA.pressedDuration());
+		CHECK((KeyA + KeyShift).pressedDuration() == Duration{ 0 });
+		CHECK((KeyShift | KeyA).pressedDuration() == held);
+
+		shift.update(false);
+		CHECK(KeyShift.up());
+		CHECK_FALSE((KeyShift + KeyA).up());
+		CHECK_FALSE((KeyA + KeyShift).up());
+		CHECK(KeyShift.pressedDuration() >= held);
+		CHECK((KeyShift + KeyA).pressedDuration() == Duration{ 0 });
+		shift.update(false);
+		CHECK(KeyShift.pressedDuration() == Duration{ 0 });
+	}
+}
 
 # if SIV3D_PLATFORM(MACOS)
 
-# include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/Keyboard/IKeyboard.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 

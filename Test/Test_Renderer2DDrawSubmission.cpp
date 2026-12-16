@@ -122,7 +122,7 @@ TEST_CASE("Renderer2D.draw_submission_cpu_benchmark", "[.benchmark]")
 	const ScopedRenderStates2D blend{ BlendState::Default2D };
 	const SceneConfig config = Scene::GetConfig();
 	const ScopeExit restoreScene{ [&] { Scene::Configure(config); } };
-	Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 480, 280 }, SceneResolutionMode::SceneSize));
 	const Texture texture{ Image{ 2, 2, Palette::White } };
 	REQUIRE(texture);
 	const RectF rect{ -8, -8, 2, 2 };
@@ -142,6 +142,7 @@ namespace
 		uint32 vsShape = 1, vsPattern = 2;
 		uint32 psShape = 3, psTexture = 4;
 		uint32 psLineDot = 5, psLineDash = 6, psLineLongDash = 7, psLineDashDot = 8, psLineRoundDot = 9;
+		uint32 vsFittedRoundDot = 11, psFittedRoundDot = 12;
 		mutable uint32 patternLookups = 0;
 		mutable PatternType requestedPattern = PatternType::PolkaDot;
 
@@ -165,6 +166,7 @@ namespace
 		std::array<Float4, 4> parameters{};
 		const Texture* texture = nullptr;
 
+		float getCurrentRasterScaling() const noexcept { return 1.0f; }
 		void pushEngineVS(const uint32 id) { events.emplace_back('V', id); }
 		void pushEnginePS(const uint32 id) { events.emplace_back('P', id); }
 		void pushDraw(const uint32 count) { events.emplace_back('D', count); }
@@ -196,6 +198,38 @@ TEST_CASE("Renderer2D.draw_submission_commands")
 	{
 		CAPTURE(custom.vs, custom.ps);
 		const SubmissionShaders shaders;
+		for (const LineStyle style : { LineStyle{ LineStyle::RoundDot }, LineStyle{ LineStyle::RoundDotFlat } })
+		{
+			INFO("Only the built-in shader pair consumes signed pitch UVs");
+			SubmissionCommands commands;
+			Vertex2D vertices[4];
+			Vertex2D::IndexType indices[6];
+			const auto allocate = [&](const uint16 vertexCount, const uint32 indexCount)
+			{
+				REQUIRE(vertexCount == 4);
+				REQUIRE(indexCount == 6);
+				return Vertex2DBufferPointer{ vertices, indices, 0 };
+			};
+			const Float4 colors[2] = { { 1, 0, 0, 1 }, { 0, 0, 1, 0.5f } };
+			Renderer2DDrawSubmission::AddStyledLine(commands, shaders, custom, allocate, style,
+				{ 0, 0 }, { 64, 0 }, 20, colors);
+			const bool flat = (style.cap == LineCap::Flat);
+			const bool fitted = (!flat && !custom.vs && !custom.ps);
+			auto expected = ExpectedSubmission(custom, fitted ? 11 : 1, fitted ? 12 : 9);
+			expected.emplace_back('D', 6);
+			CHECK(commands.events == expected);
+			const float u0 = (fitted ? 0.1875f : 0.0f);
+			const float u1 = (fitted ? 2.8125f : (flat ? 3.2f : 5.0f));
+			const float v0 = (fitted ? 1.6f : 1.0f);
+			const float v1 = (fitted ? -1.6f : 0.0f);
+			CHECK(vertices[0].tex == Float2{ u0, v0 });
+			CHECK(vertices[1].tex == Float2{ u0, v1 });
+			CHECK(vertices[2].tex == Float2{ u1, v0 });
+			CHECK(vertices[3].tex == Float2{ u1, v1 });
+			CHECK(vertices[0].color == colors[0]);
+			CHECK(vertices[3].color == colors[1]);
+		}
+
 		// Index counts are not restricted to the 16-bit vertex index range.
 		for (const uint32 indexCount : { 6u, 98'304u })
 		{

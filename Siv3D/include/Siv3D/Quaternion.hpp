@@ -12,7 +12,7 @@
 # pragma once
 # include <utility>
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "SimdFloat4.hpp"
 
 namespace s3d
@@ -26,7 +26,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief クォータニオン | Quaternion
+	/// @brief クォータニオン
 	struct alignas(16) Quaternion
 	{
 		/// @brief 要素の型

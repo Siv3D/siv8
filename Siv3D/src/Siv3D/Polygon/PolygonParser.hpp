@@ -12,7 +12,7 @@
 # pragma once
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Optional.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/StringView.hpp>
 

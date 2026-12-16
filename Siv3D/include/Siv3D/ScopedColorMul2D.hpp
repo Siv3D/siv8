@@ -12,8 +12,8 @@
 # pragma once
 # include "Common.hpp"
 # include "Optional.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 
 namespace s3d
 {

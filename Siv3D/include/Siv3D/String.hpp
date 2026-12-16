@@ -15,7 +15,6 @@
 # include <ranges>
 # include <span>
 # include <string>
-# include <version>
 # include "Concepts.hpp"
 # include "RangeConcepts.hpp"
 # include "StringView.hpp"
@@ -24,9 +23,6 @@ namespace s3d
 {
 	template <class Type, class Allocator>
 	class Array;
-
-	template <class Type>
-	concept StringViewLike = (std::is_convertible_v<const Type&, std::u32string_view> && (not std::is_convertible_v<const Type&, const char32*>));
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -65,7 +61,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief デフォルトコンストラクタ | default constructor
+		/// @brief デフォルトコンストラクタ
 		[[nodiscard]]
 		constexpr String() = default;
 
@@ -88,19 +84,6 @@ namespace s3d
 		/// @param other ムーブする文字列
 		[[nodiscard]]
 		constexpr String(string_type&& other) noexcept;
-
-		/// @brief 文字列の指定位置以降をコピーして新しい文字列を作成します。
-		/// @param other 対象の文字列
-		/// @param pos コピーを開始する位置
-		[[nodiscard]]
-		constexpr String(const String& other, size_type pos);
-
-		/// @brief 文字列の指定位置から指定文字数をコピーして新しい文字列を作成します。
-		/// @param other 対象の文字列
-		/// @param pos コピーを開始する位置
-		/// @param count コピーする文字数
-		[[nodiscard]]
-		constexpr String(const String& other, size_type pos, size_type count);
 
 		/// @brief 文字列をコピーして新しい文字列を作成します。
 		/// @param s コピーする文字列
@@ -135,20 +118,20 @@ namespace s3d
 		/// @brief 文字列をコピーして新しい文字列を作成します。
 		/// @param s コピーする文字列
 		[[nodiscard]]
-		explicit constexpr String(const StringViewLike auto& s);
+		explicit constexpr String(StringView s);
 
-		/// @brief 文字列の指定位置以降をコピーして新しい文字列を作成します。
+		/// @brief 文字列の指定位置から指定文字数をコピーして新しい文字列を作成します。
 		/// @param s 対象の文字列
 		/// @param pos コピーを開始する位置
-		/// @param count コピーする文字数
+		/// @param count コピーする文字数 (npos の場合は末尾まで)
 		[[nodiscard]]
-		constexpr String(const StringViewLike auto& s, size_type pos, size_type count);
+		constexpr String(StringView s, size_type pos, size_type count = npos);
 
 		/// @brief 範囲から新しい文字列を作成します。
 		/// @tparam Range 範囲の型
 		/// @param range 範囲
 		template <class Range>
-			requires Concept::ContainerCompatibleRange<String::value_type, Range>
+			requires Concept::ContainerCompatibleRange<Range, String::value_type>
 		[[nodiscard]]
 		constexpr String(std::from_range_t, Range&& range);
 
@@ -194,7 +177,7 @@ namespace s3d
 		/// @brief 文字列をコピー代入します。
 		/// @param s コピーする文字列
 		/// @return *this
-		constexpr String& operator =(const StringViewLike auto& s);
+		constexpr String& operator =(StringView s);
 
 		/// @brief nullptr の代入は禁止されています。
 		constexpr String& operator =(std::nullptr_t) = delete;
@@ -217,38 +200,10 @@ namespace s3d
 		/// @brief 文字列をコピー代入します。
 		/// @param s コピーする文字列
 		/// @return *this
-		constexpr String& assign(const String& s) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String assign(const String& s) &&;
-
-		/// @brief 文字列をコピー代入します。
-		/// @param s コピーする文字列
-		/// @return *this
 		constexpr String& assign(const string_type& s) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		constexpr String assign(const string_type& s) &&;
-
-		/// @brief 文字列の指定位置から指定文字数をコピー代入します。
-		/// @param s 対象の文字列
-		/// @param pos コピーを開始する位置
-		/// @param count コピーする文字数 (npos の場合は末尾まで)
-		/// @return *this
-		constexpr String& assign(const String& s, size_type pos, size_type count = npos) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String assign(const String& s, size_type pos, size_type count = npos) &&;
-
-		/// @brief 文字列の指定位置から指定文字数をコピー代入します。
-		/// @param s 対象の文字列
-		/// @param pos コピーを開始する位置
-		/// @param count コピーする文字数 (npos の場合は末尾まで)
-		/// @return *this
-		constexpr String& assign(const string_type& s, size_type pos, size_type count = npos) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String assign(const string_type& s, size_type pos, size_type count = npos) &&;
 
 		/// @brief 文字列をムーブ代入します。
 		/// @param s ムーブする文字列
@@ -306,20 +261,20 @@ namespace s3d
 		/// @brief 文字列をコピー代入します。
 		/// @param s コピーする文字列
 		/// @return *this
-		constexpr String& assign(const StringViewLike auto& s) &;
+		constexpr String& assign(StringView s) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String assign(const StringViewLike auto& s) &&;
+		constexpr String assign(StringView s) &&;
 
 		/// @brief 文字列の指定位置から指定文字数をコピー代入します。
 		/// @param s 対象の文字列
 		/// @param pos コピーを開始する位置
 		/// @param count コピーする文字数 (npos の場合は末尾まで)
 		/// @return *this
-		constexpr String& assign(const StringViewLike auto& s, size_type pos, size_type count = npos) &;
+		constexpr String& assign(StringView s, size_type pos, size_type count = npos) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String assign(const StringViewLike auto& s, size_type pos, size_type count = npos) &&;
+		constexpr String assign(StringView s, size_type pos, size_type count = npos) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -332,11 +287,12 @@ namespace s3d
 		/// @param range 代入する範囲
 		/// @return *this
 		template <class Range>
-			requires Concept::ContainerCompatibleRange<String::value_type, Range>
+			requires Concept::ContainerCompatibleRange<Range, String::value_type>
 		constexpr String& assign_range(Range&& range) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		template <class Range>
+			requires Concept::ContainerCompatibleRange<Range, String::value_type>
 		constexpr String assign_range(Range&& range) &&;
 
 		////////////////////////////////////////////////////////////////
@@ -708,7 +664,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の長さ（要素数）を符号付き整数型で返します。 | Returns the length of the string as a signed integer type.
+		/// @brief 文字列の長さ（要素数）を符号付き整数型で返します。
 		/// @return 文字列の長さ（要素数）
 		[[nodiscard]]
 		constexpr isize ssize() const noexcept;
@@ -834,26 +790,6 @@ namespace s3d
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		constexpr String insert(size_type offset, const value_type* s, size_type count) &&;
 
-		/// @brief 指定した位置に文字列を挿入します。
-		/// @param offset 挿入位置
-		/// @param s 挿入する文字列
-		/// @return *this
-		constexpr String& insert(size_type offset, const String& s) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String insert(size_type offset, const String& s) &&;
-
-		/// @brief 指定した位置に文字列の一部を挿入します。
-		/// @param offset 挿入位置
-		/// @param s 挿入する文字列
-		/// @param offset2 挿入する文字列の開始位置
-		/// @param count 挿入する文字数 (npos の場合は末尾まで)
-		/// @return *this
-		constexpr String& insert(size_type offset, const String& s, size_type offset2, size_type count = npos) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String insert(size_type offset, const String& s, size_type offset2, size_type count = npos) &&;
-
 		/// @brief 指定した位置に文字を挿入します。
 		/// @param pos 挿入位置のイテレータ
 		/// @param ch 挿入する文字
@@ -886,10 +822,10 @@ namespace s3d
 		/// @param offset 挿入位置
 		/// @param s 挿入する文字列
 		/// @return *this
-		constexpr String& insert(size_type offset, const StringViewLike auto& s) &;
+		constexpr String& insert(size_type offset, StringView s) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String insert(size_type offset, const StringViewLike auto& s) &&;
+		constexpr String insert(size_type offset, StringView s) &&;
 
 		/// @brief 指定した位置に文字列の一部を挿入します。
 		/// @param offset 挿入位置
@@ -897,10 +833,10 @@ namespace s3d
 		/// @param offset2 挿入する文字列の開始位置
 		/// @param count 挿入する文字数 (npos の場合は末尾まで)
 		/// @return *this
-		constexpr String& insert(size_type offset, const StringViewLike auto& s, size_type offset2, size_type count = npos) &;
+		constexpr String& insert(size_type offset, StringView s, size_type offset2, size_type count = npos) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String insert(size_type offset, const StringViewLike auto& s, size_type offset2, size_type count = npos) &&;
+		constexpr String insert(size_type offset, StringView s, size_type offset2, size_type count = npos) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -914,7 +850,7 @@ namespace s3d
 		/// @param range 挿入する範囲
 		/// @return 最初に挿入された要素を指すイテレータ
 		template <class Range>
-			requires Concept::ContainerCompatibleRange<String::value_type, Range>
+			requires Concept::ContainerCompatibleRange<Range, String::value_type>
 		constexpr iterator insert_range(const_iterator pos, Range&& range) & SIV3D_LIFETIMEBOUND;
 
 		////////////////////////////////////////////////////////////////
@@ -951,16 +887,16 @@ namespace s3d
 
 		/// @brief 指定したインデックスにある要素を文字列から削除します。
 		/// @param index インデックス
-		/// @remark 範囲外のインデックスを指定した場合、何もしません。
 		/// @return *this
-		constexpr String& erase_at(size_type index) & noexcept SIV3D_LIFETIMEBOUND;
+		/// @throw std::out_of_range index が文字列の長さ以上の場合
+		constexpr String& erase_at(size_type index) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 指定したインデックスにある要素を文字列から削除した新しい文字列を返します。
 		/// @param index インデックス
-		/// @remark 範囲外のインデックスを指定した場合、何も削除しません。
 		/// @return 新しい文字列
+		/// @throw std::out_of_range index が文字列の長さ以上の場合
 		[[nodiscard]]
-		constexpr String erase_at(size_type index) && noexcept;
+		constexpr String erase_at(size_type index) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -996,6 +932,16 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 先頭から見て、最初に指定した文字と等しい要素を削除します。
+		/// @param ch 削除する文字
+		/// @return 削除された要素があった場合 true, それ以外の場合は false
+		constexpr bool erase_first(value_type ch) noexcept;
+
+		/// @brief 先頭から見て、最初に一致した部分文字列を削除します。
+		/// @param s 削除する文字列
+		/// @return 削除された部分文字列があった場合 true, `s` が空または見つからなかった場合は false
+		constexpr bool erase_first(StringView s) noexcept;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	erase_all_if
@@ -1025,6 +971,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 先頭から見て、最初に指定した条件を満たす要素を削除します。
+		/// @tparam Fty 条件を表す述語の型
+		/// @param f 条件を表す述語
+		/// @return 削除された要素があった場合 true, それ以外の場合は false
+		template <class Fty>
+		constexpr bool erase_first_if(Fty f)
+			requires std::predicate<Fty&, const value_type&>;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	push_front
@@ -1052,7 +1006,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 先頭の文字を削除します。
-		constexpr void pop_front();
+		/// @pre `not empty()`
+		constexpr void pop_front() noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1063,7 +1018,7 @@ namespace s3d
 		/// @brief 先頭の n 文字を削除します。
 		/// @remark n が現在の文字数より大きい場合は空の文字列にします。
 		/// @param n 削除する文字数
-		constexpr void pop_front_N(size_type n);
+		constexpr void pop_front_N(size_type n) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1072,6 +1027,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 末尾の文字を削除します。
+		/// @pre `not empty()`
 		constexpr void pop_back() noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -1122,32 +1078,6 @@ namespace s3d
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		constexpr String append(size_type count, value_type ch) &&;
 
-		/// @brief 文字列を末尾に追加します。
-		/// @param s 追加する文字列
-		/// @return *this
-		constexpr String& append(const String& s) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String append(const String& s) &&;
-
-		/// @brief 文字列を末尾に追加します。
-		/// @param s 追加する文字列
-		/// @return *this
-		constexpr String& append(const string_type& s) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String append(const string_type& s) &&;
-
-		/// @brief 文字列の一部を末尾に追加します。
-		/// @param s 追加する文字列
-		/// @param offset 追加する文字列の開始位置
-		/// @param count 追加する文字数 (npos の場合は末尾まで)
-		/// @return *this
-		constexpr String& append(const String& s, size_type offset, size_type count = npos) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String append(const String& s, size_type offset, size_type count = npos) &&;
-
 		/// @brief 文字列の先頭から指定文字数を末尾に追加します。
 		/// @param s 追加する文字列
 		/// @param count 追加する文字数
@@ -1188,20 +1118,20 @@ namespace s3d
 		/// @brief 文字列を末尾に追加します。
 		/// @param s 追加する文字列
 		/// @return *this
-		constexpr String& append(const StringViewLike auto& s) &;
+		constexpr String& append(StringView s) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String append(const StringViewLike auto& s) &&;
+		constexpr String append(StringView s) &&;
 
 		/// @brief 文字列の一部を末尾に追加します。
 		/// @param s 追加する文字列
 		/// @param pos 追加する文字列の開始位置
 		/// @param count 追加する文字数 (npos の場合は末尾まで)
 		/// @return *this
-		constexpr String& append(const StringViewLike auto& s, size_type pos, size_type count = npos) &;
+		constexpr String& append(StringView s, size_type pos, size_type count = npos) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String append(const StringViewLike auto& s, size_type pos, size_type count = npos) &&;
+		constexpr String append(StringView s, size_type pos, size_type count = npos) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1214,11 +1144,12 @@ namespace s3d
 		/// @param range 追加する範囲
 		/// @return *this
 		template <class Range>
-			requires Concept::ContainerCompatibleRange<String::value_type, Range>
+			requires Concept::ContainerCompatibleRange<Range, String::value_type>
 		constexpr String& append_range(Range&& range) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		template <class Range>
+			requires Concept::ContainerCompatibleRange<Range, String::value_type>
 		constexpr String append_range(Range&& range) &&;
 
 		////////////////////////////////////////////////////////////////
@@ -1227,26 +1158,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列を末尾に追加します。
-		/// @param s 追加する文字列
-		/// @return *this
-		constexpr String& operator +=(const String& s) &;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String operator +=(const String& s) &&;
-
-		/// @brief 文字列を末尾に追加します。
-		/// @param s 追加する文字列
-		/// @return *this
-		constexpr String& operator +=(const string_type& s) &;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String operator +=(const string_type& s) &&;
-
 		/// @brief 文字を末尾に追加します。
 		/// @param ch 追加する文字
 		/// @return *this
-		constexpr String& operator +=(value_type ch) &;
+		constexpr String& operator +=(value_type ch) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		constexpr String operator +=(value_type ch) &&;
@@ -1254,7 +1169,7 @@ namespace s3d
 		/// @brief 文字列を末尾に追加します。
 		/// @param s 追加する文字列
 		/// @return *this
-		constexpr String& operator +=(const value_type* s) &;
+		constexpr String& operator +=(const value_type* s) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		constexpr String operator +=(const value_type* s) &&;
@@ -1262,7 +1177,7 @@ namespace s3d
 		/// @brief 文字のリストを末尾に追加します。
 		/// @param list 追加する文字のリスト
 		/// @return *this
-		constexpr String& operator +=(std::initializer_list<value_type> list) &;
+		constexpr String& operator +=(std::initializer_list<value_type> list) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		constexpr String operator +=(std::initializer_list<value_type> list) &&;
@@ -1270,10 +1185,10 @@ namespace s3d
 		/// @brief 文字列を末尾に追加します。
 		/// @param s 追加する文字列
 		/// @return *this
-		constexpr String& operator +=(const StringViewLike auto& s) &;
+		constexpr String& operator +=(StringView s) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String operator +=(const StringViewLike auto& s) &&;
+		constexpr String operator +=(StringView s) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1281,26 +1196,6 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置から指定文字数を文字列で置き換えます。
-		/// @param pos 置き換える位置
-		/// @param count 置き換える文字数
-		/// @param s 置き換える文字列
-		/// @return *this
-		constexpr String& replace(size_type pos, size_type count, const String& s) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String replace(size_type pos, size_type count, const String& s) &&;
-
-		/// @brief 指定した範囲を文字列で置き換えます。
-		/// @param first 置き換える範囲の開始イテレータ
-		/// @param last 置き換える範囲の終端イテレータ
-		/// @param s 置き換える文字列
-		/// @return *this
-		constexpr String& replace(const_iterator first, const_iterator last, const String& s) & SIV3D_LIFETIMEBOUND;
-
-		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String replace(const_iterator first, const_iterator last, const String& s) &&;
-		
 		/// @brief 指定した範囲を文字列で置き換えます。
 		/// @param first 置き換える範囲の開始イテレータ
 		/// @param last 置き換える範囲の終端イテレータ
@@ -1316,10 +1211,10 @@ namespace s3d
 		/// @param last 置き換える範囲の終端イテレータ
 		/// @param s 置き換える文字列
 		/// @return *this
-		constexpr String& replace(const_iterator first, const_iterator last, const StringViewLike auto& s) &;
+		constexpr String& replace(const_iterator first, const_iterator last, StringView s) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String replace(const_iterator first, const_iterator last, const StringViewLike auto& s) &&;
+		constexpr String replace(const_iterator first, const_iterator last, StringView s) &&;
 
 		/// @brief 指定した位置から指定文字数を文字列で置き換えます。
 		/// @param pos 置き換える位置
@@ -1350,10 +1245,10 @@ namespace s3d
 		/// @param count 置き換える文字数
 		/// @param s 置き換える文字列
 		/// @return *this
-		constexpr String& replace(size_type pos, size_type count, const StringViewLike auto& s) &;
+		constexpr String& replace(size_type pos, size_type count, StringView s) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
-		constexpr String replace(size_type pos, size_type count, const StringViewLike auto& s) &&;
+		constexpr String replace(size_type pos, size_type count, StringView s) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1405,13 +1300,6 @@ namespace s3d
 		/// @param offset 検索を開始する位置
 		/// @return 検索した文字列が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find(const String& s, size_type offset = 0) const noexcept;
-
-		/// @brief 文字列を指定した位置から検索し、最初に現れた位置を返します。
-		/// @param s 検索する文字列
-		/// @param offset 検索を開始する位置
-		/// @return 検索した文字列が最初に現れた位置。見つからなかった場合は npos
-		[[nodiscard]]
 		constexpr size_type find(const value_type* s, size_type offset = 0) const noexcept;
 
 		/// @brief 文字列を指定した位置から検索し、最初に現れた位置を返します。
@@ -1419,7 +1307,7 @@ namespace s3d
 		/// @param offset 検索を開始する位置
 		/// @return 検索した文字列が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find(const StringViewLike auto& s, size_type offset = 0) const noexcept;
+		constexpr size_type find(StringView s, size_type offset = 0) const noexcept;
 
 		/// @brief 文字を指定した位置から検索し、最初に現れた位置を返します。
 		/// @param ch 検索する文字
@@ -1439,13 +1327,6 @@ namespace s3d
 		/// @param offset 検索を開始する位置。npos の場合は終端から
 		/// @return 検索した文字列が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type rfind(const String& s, size_type offset = npos) const noexcept;
-
-		/// @brief 文字列を後方から逆順に検索し、最初に現れた位置を返します。
-		/// @param s 検索する文字列
-		/// @param offset 検索を開始する位置。npos の場合は終端から
-		/// @return 検索した文字列が最初に現れた位置。見つからなかった場合は npos
-		[[nodiscard]]
 		constexpr size_type rfind(const value_type* s, size_type offset = npos) const noexcept;
 
 		/// @brief 文字列を後方から逆順に検索し、最初に現れた位置を返します。
@@ -1453,12 +1334,12 @@ namespace s3d
 		/// @param offset 検索を開始する位置。npos の場合は終端から
 		/// @return 検索した文字列が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type rfind(const StringViewLike auto& s, size_type offset = npos) const noexcept;
+		constexpr size_type rfind(StringView s, size_type offset = npos) const noexcept;
 
 		/// @brief 文字を後方から逆順に検索し、最初に現れた位置を返します。
 		/// @param ch 検索する文字
 		/// @param offset 検索を開始する位置。npos の場合は終端から
-		/// @return 検索した文字が最初に現れた位置。見つからなかった場合は npos	
+		/// @return 検索した文字が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
 		constexpr size_type rfind(value_type ch, size_type offset = npos) const noexcept;
 
@@ -1471,36 +1352,22 @@ namespace s3d
 		/// @brief 検索する文字のいずれかが最初に現れた位置を返します。
 		/// @param s 検索する文字の集合
 		/// @param offset 検索を開始する位置
-		/// @return 検索した文字が最初に現れた位置。見つからなかった場合は npos	
-		[[nodiscard]]
-		constexpr size_type find_first_of(const String& s, size_type offset = 0) const noexcept;
-
-		/// @brief 検索する文字のいずれかが最初に現れた位置を返します。
-		/// @param s 検索する文字の集合
-		/// @param offset 検索を開始する位置
-		/// @return 検索した文字が最初に現れた位置。見つからなかった場合は npos	
+		/// @return 検索した文字が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
 		constexpr size_type find_first_of(const value_type* s, size_type offset = 0) const noexcept;
 
 		/// @brief 検索する文字のいずれかが最初に現れた位置を返します。
 		/// @param s 検索する文字の集合
 		/// @param offset 検索を開始する位置
-		/// @return 検索した文字が最初に現れた位置。見つからなかった場合は npos	
+		/// @return 検索した文字が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find_first_of(const StringViewLike auto& s, size_type offset = 0) const noexcept;
+		constexpr size_type find_first_of(StringView s, size_type offset = 0) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
 		//	find_first_not_of
 		//
 		////////////////////////////////////////////////////////////////
-
-		/// @brief 検索する文字に含まれない文字が最初に現れた位置を返します。
-		/// @param s 検索する文字の集合
-		/// @param offset 検索を開始する位置
-		/// @return 検索した文字とは異なる文字が最初に現れた位置。見つからなかった場合は npos
-		[[nodiscard]]
-		constexpr size_type find_first_not_of(const String& s, size_type offset = 0) const noexcept;
 
 		/// @brief 検索する文字に含まれない文字が最初に現れた位置を返します。
 		/// @param s 検索する文字の集合
@@ -1514,14 +1381,14 @@ namespace s3d
 		/// @param offset 検索を開始する位置
 		/// @return 検索した文字とは異なる文字が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find_first_not_of(const StringViewLike auto& s, size_type offset = 0) const noexcept;
+		constexpr size_type find_first_not_of(StringView s, size_type offset = 0) const noexcept;
 
 		/// @brief 検索する文字と異なる文字が最初に現れた位置を返します。
 		/// @param ch 検索する文字
 		/// @param offset 検索を開始する位置
 		/// @return 検索した文字とは異なる文字が最初に現れた位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find_first_not_of(const value_type ch, size_type offset = 0) const noexcept;
+		constexpr size_type find_first_not_of(value_type ch, size_type offset = 0) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1532,36 +1399,22 @@ namespace s3d
 		/// @brief 検索する文字のいずれかが最後に現れる位置を返します。
 		/// @param s 検索する文字の集合
 		/// @param offset 検索を終える位置
-		/// @return 検索した文字が最後に現れる位置。見つからなかった場合は npos	
-		[[nodiscard]]
-		constexpr size_type find_last_of(const String& s, size_type offset = npos) const noexcept;
-
-		/// @brief 検索する文字のいずれかが最後に現れる位置を返します。
-		/// @param s 検索する文字の集合
-		/// @param offset 検索を終える位置
-		/// @return 検索した文字が最後に現れる位置。見つからなかった場合は npos	
+		/// @return 検索した文字が最後に現れる位置。見つからなかった場合は npos
 		[[nodiscard]]
 		constexpr size_type find_last_of(const value_type* s, size_type offset = npos) const noexcept;
 
 		/// @brief 検索する文字のいずれかが最後に現れる位置を返します。
 		/// @param s 検索する文字の集合
 		/// @param offset 検索を終える位置
-		/// @return 検索した文字が最後に現れる位置。見つからなかった場合は npos	
+		/// @return 検索した文字が最後に現れる位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find_last_of(const StringViewLike auto& s, size_type offset = npos) const noexcept;
+		constexpr size_type find_last_of(StringView s, size_type offset = npos) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
 		//	find_last_not_of
 		//
 		////////////////////////////////////////////////////////////////
-
-		/// @brief 検索する文字に含まれない文字が最後に現れる位置を返します。
-		/// @param s 検索する文字の集合
-		/// @param offset 検索を終える位置。npos の場合は終端から
-		/// @return 検索する文字に含まれない文字が最後に現れる位置。見つからなかった場合は npos
-		[[nodiscard]]
-		constexpr size_type find_last_not_of(const String& s, size_type offset = npos) const noexcept;
 
 		/// @brief 検索する文字に含まれない文字が最後に現れる位置を返します。
 		/// @param s 検索する文字の集合
@@ -1575,26 +1428,20 @@ namespace s3d
 		/// @param offset 検索を終える位置。npos の場合は終端から
 		/// @return 検索する文字に含まれない文字が最後に現れる位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find_last_not_of(const StringViewLike auto& s, size_type offset = npos) const noexcept;
+		constexpr size_type find_last_not_of(StringView s, size_type offset = npos) const noexcept;
 
 		/// @brief 検索する文字ではない文字が最後に現れる位置を返します。
-		/// @param s 検索する文字
+		/// @param ch 検索する文字
 		/// @param offset 検索を終える位置。npos の場合は終端から
 		/// @return 検索する文字でない文字が最後に現れる位置。見つからなかった場合は npos
 		[[nodiscard]]
-		constexpr size_type find_last_not_of(const value_type ch, size_type offset = npos) const noexcept;
+		constexpr size_type find_last_not_of(value_type ch, size_type offset = npos) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
 		//	compare
 		//
 		////////////////////////////////////////////////////////////////
-
-		/// @brief 文字列の大小を比較します。
-		/// @param s 比較対象の文字列
-		/// @return 比較結果。等しければ 0, 小さければ &lt;0, 大きければ &gt;0
-		[[nodiscard]]
-		constexpr int32 compare(const String& s) const noexcept;
 
 		/// @brief 文字列の大小を比較します。
 		/// @param s 比較対象の文字列
@@ -1607,7 +1454,7 @@ namespace s3d
 		/// @param s 比較対象の文字列
 		/// @return 比較結果。等しければ 0, 小さければ &lt;0, 大きければ &gt;0
 		[[nodiscard]]
-		constexpr int32 compare(const StringViewLike auto& s) const noexcept;
+		constexpr int32 compare(StringView s) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1713,15 +1560,16 @@ namespace s3d
 		/// @brief 部分文字列へのビューを取得します。
 		/// @param offset 開始インデックス
 		/// @param count 取得する文字数。末尾までの場合 npos
+		/// @remark offset がサイズを超える場合は空の StringView を返します。
 		/// @return 部分文字列へのビュー
 		[[nodiscard]]
-		constexpr StringView subview(size_type offset = 0, size_type count = npos) const& SIV3D_LIFETIMEBOUND;
+		constexpr StringView subview(size_type offset = 0, size_type count = npos) const& noexcept SIV3D_LIFETIMEBOUND;
 
 		/// @brief const 右辺値からの借用を禁止します。
 		void subview(size_type offset = 0, size_type count = npos) const&& = delete;
 
 		[[nodiscard]]
-		constexpr StringView subview(size_type offset = 0, size_type count = npos)&& SIV3D_LIFETIMEBOUND = delete;
+		constexpr StringView subview(size_type offset = 0, size_type count = npos) && noexcept SIV3D_LIFETIMEBOUND = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1773,10 +1621,18 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列を UTF-32 文字列に変換します。
-		/// @return 変換された文字列
+		/// @brief 内部の UTF-32 文字列への const 参照を返します。
+		/// @return 内部の std::u32string への const 参照
 		[[nodiscard]]
-		constexpr const std::u32string& toUTF32() const noexcept SIV3D_LIFETIMEBOUND;
+		constexpr const std::u32string& toUTF32() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 内部の UTF-32 文字列をムーブして返します。
+		/// @return ムーブされた std::u32string
+		[[nodiscard]]
+		constexpr std::u32string toUTF32() && noexcept;
+
+		/// @brief const 右辺値からの借用を禁止します。
+		void toUTF32() const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1787,6 +1643,7 @@ namespace s3d
 		/// @brief 部分配列を指す span を返します。
 		/// @param pos 部分配列の開始位置
 		/// @param count 部分配列の要素数
+		/// @pre `pos <= size()` かつ `count <= (size() - pos)`
 		/// @return 部分配列を指す span
 		[[nodiscard]]
 		constexpr std::span<value_type> subspan(size_type pos, size_type count) & noexcept SIV3D_LIFETIMEBOUND;
@@ -1794,6 +1651,7 @@ namespace s3d
 		/// @brief 部分配列を指す span を返します。
 		/// @param pos 部分配列の開始位置
 		/// @param count 部分配列の要素数
+		/// @pre `pos <= size()` かつ `count <= (size() - pos)`
 		/// @return 部分配列を指す span
 		[[nodiscard]]
 		constexpr std::span<const value_type> subspan(size_type pos, size_type count) const& noexcept SIV3D_LIFETIMEBOUND;
@@ -1889,34 +1747,40 @@ namespace s3d
 
 		/// @brief 文字列の要素を 1 つランダムに返します。
 		/// @return 文字列からランダムに選ばれた要素への参照
+		/// @throw std::out_of_range 文字列が空の場合
 		[[nodiscard]]
 		value_type& choice()& SIV3D_LIFETIMEBOUND;
 
 		/// @brief 文字列の要素を 1 つランダムに返します。
-		/// @return 文字列からランダムに選ばれた要素への参照
+		/// @return 文字列からランダムに選ばれた要素
+		/// @throw std::out_of_range 文字列が空の場合
 		[[nodiscard]]
 		value_type choice() const&;
 
 		/// @brief 文字列の要素を 1 つランダムに返します。
 		/// @return 文字列からランダムに選ばれた要素
+		/// @throw std::out_of_range 文字列が空の場合
 		[[nodiscard]]
 		value_type choice()&&;
 
 		/// @brief 指定した乱数エンジンを用いて、文字列の要素を 1 つランダムに返します。
 		/// @param urbg 使用する乱数エンジン
 		/// @return 文字列からランダムに選ばれた要素への参照
+		/// @throw std::out_of_range 文字列が空の場合
 		[[nodiscard]]
 		value_type& choice(Concept::UniformRandomBitGenerator auto&& urbg)& SIV3D_LIFETIMEBOUND;
 
-		/// @brief 指定した乱数エンジンを用いて、配列の要素を 1 つランダムに返します。
+		/// @brief 指定した乱数エンジンを用いて、文字列の要素を 1 つランダムに返します。
 		/// @param urbg 使用する乱数エンジン
-		/// @return 文字列からランダムに選ばれた要素への参照
+		/// @return 文字列からランダムに選ばれた要素
+		/// @throw std::out_of_range 文字列が空の場合
 		[[nodiscard]]
 		value_type choice(Concept::UniformRandomBitGenerator auto&& urbg) const&;
 
 		/// @brief 指定した乱数エンジンを用いて、文字列の要素を 1 つランダムに返します。
 		/// @param urbg 使用する乱数エンジン
 		/// @return 文字列からランダムに選ばれた要素
+		/// @throw std::out_of_range 文字列が空の場合
 		[[nodiscard]]
 		value_type choice(Concept::UniformRandomBitGenerator auto&& urbg)&&;
 
@@ -1950,10 +1814,10 @@ namespace s3d
 
 		/// @brief 指定した文字列の個数を数えます。
 		/// @param s 検索する文字列
-		/// @remark `"aaa"` から `"aa"` を検索する場合の結果は 2 です。
+		/// @remark 重複する一致も数えます（例: `U"aaa"` から `U"aa"` を検索する場合の結果は 2）。空文字列を検索した場合は 0 を返します。
 		/// @return 見つかった文字列の個数
 		[[nodiscard]]
-		int64 count(StringView s) const;
+		int64 count(StringView s) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2076,7 +1940,8 @@ namespace s3d
 
 		/// @brief タブ文字を半角空白に置換した文字列を返します。
 		/// @param tabSize タブ置換後の半角空白の数
-		/// @return 新しい文字列	
+		/// @return 新しい文字列
+		/// @remark 各 `\t` を一律に `tabSize` 個の半角空白へ置換します（列位置に応じたタブストップ整列ではありません）。
 		[[nodiscard]]
 		String expandTabs(size_type tabSize = 4) const;
 
@@ -2102,7 +1967,13 @@ namespace s3d
 		/// @brief 指定した値をすべての要素に代入します。
 		/// @param value 代入する値
 		/// @return *this
-		constexpr void fill(value_type value);
+		constexpr String& fill(value_type value) & noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 一時文字列のすべての要素に指定した値を代入し、所有権を持つ文字列を返します。
+		/// @param value 代入する値
+		/// @return 操作後の文字列
+		[[nodiscard]]
+		constexpr String fill(value_type value) && noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2134,13 +2005,13 @@ namespace s3d
 		/// @brief 最初に条件を満たすコード単位へのポインタを返します。見つからない場合は nullptr を返します。
 		template <class Fty>
 		[[nodiscard]]
-		constexpr value_type* find_if(Fty f) &
+		constexpr value_type* find_if(Fty f) & SIV3D_LIFETIMEBOUND
 			requires std::predicate<Fty&, const value_type&>;
 
 		/// @brief 最初に条件を満たす要素へのポインタを返します。見つからない場合は nullptr を返します。
 		template <class Fty>
 		[[nodiscard]]
-		constexpr const value_type* find_if(Fty f) const&
+		constexpr const value_type* find_if(Fty f) const& SIV3D_LIFETIMEBOUND
 			requires std::predicate<Fty&, const value_type&>;
 
 		template <class Fty>
@@ -2154,11 +2025,11 @@ namespace s3d
 
 		/// @brief 指定位置の UTF-32 コード単位へのポインタを返します。範囲外では nullptr を返します。
 		[[nodiscard]]
-		constexpr value_type* get_if(size_type index) & noexcept;
+		constexpr value_type* get_if(size_type index) & noexcept SIV3D_LIFETIMEBOUND;
 
 		/// @brief 指定位置の要素へのポインタを返します。範囲外では nullptr を返します。
 		[[nodiscard]]
-		constexpr const value_type* get_if(size_type index) const& noexcept;
+		constexpr const value_type* get_if(size_type index) const& noexcept SIV3D_LIFETIMEBOUND;
 
 		void get_if(size_type) const&& = delete;
 
@@ -2212,7 +2083,8 @@ namespace s3d
 
 		/// @brief 指定した文字数で改行するようにした新しい文字列を返します。
 		/// @param width 1 行の文字数
-		/// @return 新しい文字列	
+		/// @return 新しい文字列
+		/// @remark 入力に含まれる `\r` は除去されます。`width` に 0 を指定した場合は 1 として扱われます。
 		[[nodiscard]]
 		String layout(size_type width) const;
 
@@ -2306,16 +2178,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	leftTrim, leftTrimmed
+		//	leftTrim, leftTrimmed, leftTrimmedView
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の先頭から空白文字を削除します。
+		/// @brief 文字列の先頭から ASCII の空白・制御文字を削除します。
 		/// @return *this
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		String& leftTrim() & noexcept SIV3D_LIFETIMEBOUND;
 
-		/// @brief 文字列の先頭から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の先頭から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String leftTrim() && noexcept;
 
@@ -2330,13 +2204,15 @@ namespace s3d
 		[[nodiscard]]
 		String leftTrim(StringView chars) && noexcept;
 
-		/// @brief 文字列の先頭から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の先頭から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String leftTrimmed() const&;
 
-		/// @brief 文字列の先頭から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の先頭から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String leftTrimmed() && noexcept;
 
@@ -2351,6 +2227,28 @@ namespace s3d
 		/// @return 新しい文字列
 		[[nodiscard]]
 		String leftTrimmed(StringView chars) && noexcept;
+
+		/// @brief 文字列の先頭から ASCII の空白・制御文字を除いた部分文字列ビューを返します。
+		/// @return 先頭の空白・制御文字を除いた文字列ビュー
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
+		[[nodiscard]]
+		constexpr StringView leftTrimmedView() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief const 右辺値からの借用を禁止します。
+		void leftTrimmedView() const&& = delete;
+
+		StringView leftTrimmedView() && = delete;
+
+		/// @brief 文字列の先頭から指定した文字を除いた部分文字列ビューを返します。
+		/// @param chars 除く文字の集合
+		/// @return 先頭の指定文字を除いた文字列ビュー
+		[[nodiscard]]
+		constexpr StringView leftTrimmedView(StringView chars) const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief const 右辺値からの借用を禁止します。
+		void leftTrimmedView(StringView chars) const&& = delete;
+
+		StringView leftTrimmedView(StringView chars) && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2443,7 +2341,8 @@ namespace s3d
 		/// @brief 指定した文字を置換した新しい文字列を返します。
 		/// @param oldChar 置換対象の文字
 		/// @param newChar 置換後の文字
-		/// @return *this
+		/// @return 新しい文字列
+		[[nodiscard]]
 		String replace(value_type oldChar, value_type newChar)&& noexcept;
 
 		/// @brief 指定した文字を置換した新しい文字列を返します。
@@ -2538,6 +2437,7 @@ namespace s3d
 		String& replaceFirst(const RegExp& regexp, StringView replacement) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
+		[[nodiscard]]
 		String replaceFirst(const RegExp& regexp, StringView replacement) &&;
 
 		/// @brief 指定した正規表現にマッチする最初の部分文字列を置換した新しい文字列を返します。
@@ -2560,15 +2460,17 @@ namespace s3d
 		String& replaceAll(const RegExp& regexp, StringView replacement) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
+		[[nodiscard]]
 		String replaceAll(const RegExp& regexp, StringView replacement) &&;
 
 		/// @brief 指定した正規表現にマッチする部分文字列を置換します。
 		/// @param regexp 置換対象の正規表現
-		/// @param replacement マッチした部分文字列を置換する文字列
+		/// @param replacementFunc マッチした部分文字列を置換する関数
 		/// @return *this
 		String& replaceAll(const RegExp& regexp, FunctionRef<String(const MatchResults&)> replacementFunc) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
+		[[nodiscard]]
 		String replaceAll(const RegExp& regexp, FunctionRef<String(const MatchResults&)> replacementFunc) &&;
 
 		/// @brief 指定した正規表現にマッチする部分文字列を置換した新しい文字列を返します。
@@ -2693,16 +2595,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	rightTrim, rightTrimmed
+		//	rightTrim, rightTrimmed, rightTrimmedView
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の末尾から空白文字を削除します。
+		/// @brief 文字列の末尾から ASCII の空白・制御文字を削除します。
 		/// @return *this
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		String& rightTrim() & noexcept SIV3D_LIFETIMEBOUND;
 
-		/// @brief 文字列の末尾から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の末尾から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String rightTrim() && noexcept;
 
@@ -2717,13 +2621,15 @@ namespace s3d
 		[[nodiscard]]
 		String rightTrim(StringView chars) && noexcept;
 
-		/// @brief 文字列の末尾から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の末尾から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String rightTrimmed() const&;
 
-		/// @brief 文字列の末尾から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の末尾から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String rightTrimmed() && noexcept;
 
@@ -2738,6 +2644,28 @@ namespace s3d
 		/// @return 新しい文字列
 		[[nodiscard]]
 		String rightTrimmed(StringView chars) && noexcept;
+
+		/// @brief 文字列の末尾から ASCII の空白・制御文字を除いた部分文字列ビューを返します。
+		/// @return 末尾の空白・制御文字を除いた文字列ビュー
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
+		[[nodiscard]]
+		constexpr StringView rightTrimmedView() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief const 右辺値からの借用を禁止します。
+		void rightTrimmedView() const&& = delete;
+
+		StringView rightTrimmedView() && = delete;
+
+		/// @brief 文字列の末尾から指定した文字を除いた部分文字列ビューを返します。
+		/// @param chars 除く文字の集合
+		/// @return 末尾の指定文字を除いた文字列ビュー
+		[[nodiscard]]
+		constexpr StringView rightTrimmedView(StringView chars) const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief const 右辺値からの借用を禁止します。
+		void rightTrimmedView(StringView chars) const&& = delete;
+
+		StringView rightTrimmedView(StringView chars) && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2962,7 +2890,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 文字列を行ごとに分割します。
-		/// @return 分割された文字列
+		/// @return 分割された各行（改行文字を含まない）の配列。空文字列の場合は空の配列
+		/// @remark `\r\n`, `\n`, `\r` を改行として扱います。戻り値は元の文字列を参照するため、元の文字列のライフタイムに注意してください。
 		[[nodiscard]]
 		Array<StringView, std::allocator<StringView>> splitLines() const& SIV3D_LIFETIMEBOUND;
 
@@ -3048,7 +2977,7 @@ namespace s3d
 		/// @return 新しい文字列
 		template <class Fty>
 		[[nodiscard]]
-		String take_while(Fty f) const&
+		constexpr String take_while(Fty f) const&
 			requires std::predicate<Fty&, const value_type&>;
 
 		/// @brief 先頭から指定された条件を満たし続ける間、要素を取り出します。
@@ -3057,21 +2986,23 @@ namespace s3d
 		/// @return 新しい文字列
 		template <class Fty>
 		[[nodiscard]]
-		String take_while(Fty f) &&
+		constexpr String take_while(Fty f) &&
 			requires std::predicate<Fty&, const value_type&>;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	trim, trimmed
+		//	trim, trimmed, trimmedView
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の先頭と末尾から空白文字を削除します。
+		/// @brief 文字列の先頭と末尾から ASCII の空白・制御文字を削除します。
 		/// @return *this
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		String& trim()& noexcept SIV3D_LIFETIMEBOUND;
 
-		/// @brief 文字列の先頭と末尾から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の先頭と末尾から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String trim()&& noexcept;
 
@@ -3086,13 +3017,15 @@ namespace s3d
 		[[nodiscard]]
 		String trim(StringView chars) && noexcept;
 
-		/// @brief 文字列の先頭と末尾から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の先頭と末尾から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String trimmed() const&;
 
-		/// @brief 文字列の先頭と末尾から空白文字を削除した新しい文字列を返します。
+		/// @brief 文字列の先頭と末尾から ASCII の空白・制御文字を削除した新しい文字列を返します。
 		/// @return 新しい文字列
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
 		[[nodiscard]]
 		String trimmed()&& noexcept;
 
@@ -3107,6 +3040,28 @@ namespace s3d
 		/// @return 新しい文字列
 		[[nodiscard]]
 		String trimmed(StringView chars) && noexcept;
+
+		/// @brief 文字列の先頭と末尾から ASCII の空白・制御文字を除いた部分文字列ビューを返します。
+		/// @return 先頭と末尾の空白・制御文字を除いた文字列ビュー
+		/// @remark 除去対象は ASCII の空白および制御文字（U+0000..U+0020, U+007F..U+009F）です。全角空白（U+3000）などは含まれません。
+		[[nodiscard]]
+		constexpr StringView trimmedView() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief const 右辺値からの借用を禁止します。
+		void trimmedView() const&& = delete;
+
+		StringView trimmedView() && = delete;
+
+		/// @brief 文字列の先頭と末尾から指定した文字を除いた部分文字列ビューを返します。
+		/// @param chars 除く文字の集合
+		/// @return 先頭と末尾の指定文字を除いた文字列ビュー
+		[[nodiscard]]
+		constexpr StringView trimmedView(StringView chars) const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief const 右辺値からの借用を禁止します。
+		void trimmedView(StringView chars) const&& = delete;
+
+		StringView trimmedView(StringView chars) && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -3267,15 +3222,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief XML エスケープを行います。
-		/// @remark &quot;, \, &amp;, &gt;, &lt; のエスケープを行います
+		/// @remark `&quot;`, `&apos;`, `&amp;`, `&gt;`, `&lt;`（`"`, `'`, `&`, `>`, `<`）のエスケープを行います。
 		/// @return *this
 		String& xml_escape() & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
+		[[nodiscard]]
 		String xml_escape() &&;
 
 		/// @brief XML エスケープした文字列を返します。
-		/// @remark &quot;, \, &amp;, &gt;, &lt; のエスケープを行います
+		/// @remark `&quot;`, `&apos;`, `&amp;`, `&gt;`, `&lt;`（`"`, `'`, `&`, `>`, `<`）のエスケープを行います。
 		/// @return 新しい文字列
 		[[nodiscard]]
 		String xml_escaped() const;
@@ -3306,7 +3262,19 @@ namespace s3d
 					return false;
 				}
 
-				return StringView::StringEquals(lhs.m_string.data(), rhs.m_string.data(), length);
+				const char32* const p1 = lhs.m_string.data();
+				const char32* const p2 = rhs.m_string.data();
+
+				if ((length == 0) || (p1 == p2))
+				{
+					return true;
+				}
+
+			# if SIV3D_INTRINSIC(SSE)
+				return StringView::StringEquals(p1, p2, length);
+			# else
+				return (std::memcmp(p1, p2, (length * sizeof(char32))) == 0);
+			# endif
 			}
 		}
 
@@ -3337,7 +3305,18 @@ namespace s3d
 					return false;
 				}
 
-				return StringView::StringEquals(lhs.m_string.data(), rhs, length);
+				const char32* const p1 = lhs.m_string.data();
+
+				if ((length == 0) || (p1 == rhs))
+				{
+					return true;
+				}
+
+			# if SIV3D_INTRINSIC(SSE)
+				return StringView::StringEquals(p1, rhs, length);
+			# else
+				return (std::memcmp(p1, rhs, (length * sizeof(char32))) == 0);
+			# endif
 			}
 		}
 
@@ -3598,6 +3577,9 @@ namespace s3d
 
 		[[noreturn]]
 		static void ThrowAtOutOfRange();
+
+		[[noreturn]]
+		static void ThrowEraseAtOutOfRange();
 
 		[[noreturn]]
 		static void ThrowChoiceOutOfRange();

@@ -155,7 +155,7 @@ namespace s3d
 		const SceneTest restore;
 		// Include a one-pixel boundary, an odd size, and display-resolution rendering.
 		for (const auto config : { SceneConfig::Fixed({ 1, 1 }), SceneConfig::Fixed({ 81, 63 }),
-			SceneConfig::Fixed({ 80, 60 }, SceneResolution::Display) })
+			SceneConfig::Fixed({ 80, 60 }, SceneResolutionMode::Display) })
 		{
 			Scene::Configure(config);
 			const Size expectedSize = Scene::RenderResolution();
@@ -256,7 +256,7 @@ namespace s3d
 			CAPTURE(samples);
 			Scene::SetMSAASampleCount(samples);
 			for (const auto config : { SceneConfig::Fixed({ 73, 51 }), SceneConfig::Fixed({ 123, 87 }),
-				SceneConfig::Fixed({ 80, 60 }, SceneResolution::Display), SceneConfig::Window(), SceneConfig::PixelArt({ 40, 30 }) })
+				SceneConfig::Fixed({ 80, 60 }, SceneResolutionMode::Display), SceneConfig::Window(), SceneConfig::PixelArt({ 40, 30 }) })
 			{
 				Scene::Configure(config);
 				CHECK(Scene::GetMSAASampleCount() == samples);

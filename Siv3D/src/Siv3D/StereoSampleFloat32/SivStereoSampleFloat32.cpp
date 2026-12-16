@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/WaveSample.hpp>
+# include <Siv3D/StereoSamples.hpp>
 # include <Siv3D/FormatData.hpp>
 # include <Siv3D/FloatFormatter.hpp>
 

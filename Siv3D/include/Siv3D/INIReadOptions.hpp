@@ -21,35 +21,35 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief INI 読み込み時のオプション | INI read options
+	/// @brief INI 読み込み時のオプション
 	struct INIReadOptions
 	{
-		/// @brief UTF-8 BOM を読み飛ばします。 | Skips a UTF-8 BOM.
+		/// @brief UTF-8 BOM を読み飛ばします。
 		bool skipUTF8BOM = true;
 
-		/// @brief レコード区切りとして CR 単独を許可します。 | Allows a lone CR as a line separator.
-		/// @remark デフォルトでは `false` です。 | The default is `false`.
+		/// @brief 改行として CR 単独を許可します。
+		/// @remark デフォルトでは `false` です。
 		bool allowLoneCR = false;
 
-		/// @brief 行頭の `#` をコメントとして扱います。 | Treats a leading `#` as a comment.
+		/// @brief 行頭の `#` をコメントとして扱います。
 		bool allowHashComment = true;
 
-		/// @brief 行頭の `;` をコメントとして扱います。 | Treats a leading `;` as a comment.
+		/// @brief 行頭の `;` をコメントとして扱います。
 		bool allowSemicolonComment = true;
 
-		/// @brief セクション名の前後の空白を除去します。 | Trims whitespace around section names.
+		/// @brief セクション名の前後の空白を除去します。
 		bool trimSectionName = true;
 
-		/// @brief キーの前後の空白を除去します。 | Trims whitespace around keys.
+		/// @brief キーの前後の空白を除去します。
 		bool trimKey = true;
 
-		/// @brief 値の前後の空白を除去します。 | Trims whitespace around values.
+		/// @brief 値の前後の空白を除去します。
 		bool trimValue = true;
 
-		/// @brief 重複するセクションの扱い | Policy for duplicate sections
+		/// @brief 重複するセクションの扱い
 		INIDuplicateSectionPolicy duplicateSectionPolicy = INIDuplicateSectionPolicy::Merge;
 
-		/// @brief 重複するキーの扱い | Policy for duplicate keys
+		/// @brief 重複するキーの扱い
 		INIDuplicateKeyPolicy duplicateKeyPolicy = INIDuplicateKeyPolicy::Overwrite;
 	};
 }

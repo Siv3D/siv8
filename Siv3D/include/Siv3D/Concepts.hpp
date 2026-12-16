@@ -19,12 +19,21 @@ namespace s3d
 	{
 		////////////////////////////////////////////////////////////////
 		//
+		//	ExactlyBool
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 参照と cv 修飾を取り除いた型が `bool` であることを表すコンセプト
+		template <class Type>
+		concept ExactlyBool = std::same_as<std::remove_cvref_t<Type>, bool>;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	Integral
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 整数型のコンセプト | Integer type concept
-		/// @tparam Type 型 | Type
+		/// @brief 整数型のコンセプト
 		template <class Type>
 		concept Integral = std::integral<Type>;
 
@@ -34,8 +43,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 符号付整数型のコンセプト | Signed integer type concept
-		/// @tparam Type 型 | Type
+		/// @brief 符号付整数型のコンセプト
 		template <class Type>
 		concept SignedIntegral = std::signed_integral<Type>;
 
@@ -45,8 +53,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 符号なし整数型のコンセプト | Unsigned integer type concept
-		/// @tparam Type 型 | Type
+		/// @brief 符号なし整数型のコンセプト
 		template <class Type>
 		concept UnsignedIntegral = std::unsigned_integral<Type>;
 
@@ -56,8 +63,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 浮動小数点数型のコンセプト | Floating point type concept
-		/// @tparam Type 型 | Type
+		/// @brief 浮動小数点数型のコンセプト
 		template <class Type>
 		concept FloatingPoint = std::floating_point<Type>;
 
@@ -67,8 +73,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 符号付数値型のコンセプト | Signed numeric type concept
-		/// @tparam Type 型 | Type
+		/// @brief 符号付数値型のコンセプト
 		template <class Type>
 		concept Signed = (SignedIntegral<Type> || FloatingPoint<Type>);
 
@@ -78,10 +83,20 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 数値型のコンセプト | Numeric type concept
-		/// @tparam Type 型 | Type
+		/// @brief 整数型（`bool` を含む）または浮動小数点数型を表すコンセプト
 		template <class Type>
 		concept Arithmetic = (Integral<Type> || FloatingPoint<Type>);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	Number
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief `bool` を除く整数型または浮動小数点数型を表すコンセプト
+		/// @remark Arithmetic と同様に、文字型や cv 修飾された数値型を含み、参照型は含みません。
+		template <class Type>
+		concept Number = (Arithmetic<Type> && (not ExactlyBool<Type>));
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -89,8 +104,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 列挙型のコンセプト | Enum type concept
-		/// @tparam Type 型 | Type
+		/// @brief 列挙型のコンセプト
 		template <class Type>
 		concept Enum = std::is_enum_v<Type>;
 
@@ -100,8 +114,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief スコープ付き列挙型のコンセプト | Scoped enum type concept
-		/// @tparam Type 型 | Type
+		/// @brief スコープ付き列挙型のコンセプト
 		template <class Type>
 		concept ScopedEnum = (Enum<Type> && (not std::is_convertible_v<Type, int>));
 
@@ -111,8 +124,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ポインタ型のコンセプト | Pointer type concept
-		/// @tparam Type 型 | Type
+		/// @brief ポインタ型のコンセプト
 		template <class Type>
 		concept Pointer = std::is_pointer_v<Type>;
 
@@ -122,8 +134,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief スカラー型のコンセプト | Scalar type concept
-		/// @tparam Type 型 | Type
+		/// @brief スカラー型のコンセプト
 		template <class Type>
 		concept Scalar = (Arithmetic<Type> || Enum<Type> || Pointer<Type> || std::is_member_pointer_v<Type> || std::is_null_pointer_v<Type>);
 
@@ -133,8 +144,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief トリビアルコピー可能型のコンセプト | Trivially copyable type concept
-		/// @tparam Type 型 | Type
+		/// @brief トリビアルコピー可能型のコンセプト
 		template <class Type>
 		concept TriviallyCopyable = std::is_trivially_copyable_v<Type>;
 
@@ -144,8 +154,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief トリビアルハッシュ可能型のコンセプト | Trivially hashable type concept
-		/// @tparam Type 型 | Type
+		/// @brief トリビアルハッシュ可能型のコンセプト
 		template <class Type>
 		concept TriviallyHashable = (TriviallyCopyable<Type> && std::has_unique_object_representations_v<Type>);
 
@@ -155,10 +164,51 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 一様ランダムビットジェネレータ型のコンセプト | Uniform random bit generator type concept
-		/// @tparam Type 型 | Type
+		/// @brief 一様ランダムビットジェネレータ型のコンセプト
 		template <class Type>
 		concept UniformRandomBitGenerator = (std::invocable<Type&> && std::unsigned_integral<std::invoke_result_t<Type&>>);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	LessThanTestable, NothrowLessThanTestable
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 つの `const Type&` に対して `a < b` を条件式に使える型です。
+		/// @remark 比較結果が `explicit operator bool()` を持つ場合も含みます。
+		template <class Type>
+		concept LessThanTestable = requires(const Type& a, const Type& b)
+		{
+			(a < b) ? true : false;
+		};
+
+		/// @brief `a < b` の比較と結果の `bool` への変換がともに例外を送出しない型です。
+		template <class Type>
+		concept NothrowLessThanTestable = LessThanTestable<Type> && requires(const Type& a, const Type& b)
+		{
+			{ static_cast<bool>(a < b) } noexcept;
+		};
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	LessEqualTestable, NothrowLessEqualTestable
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 つの `const Type&` に対して `a <= b` を条件式に使える型です。
+		/// @remark 比較結果が `explicit operator bool()` を持つ場合も含みます。
+		template <class Type>
+		concept LessEqualTestable = requires(const Type& a, const Type& b)
+		{
+			(a <= b) ? true : false;
+		};
+
+		/// @brief `a <= b` の比較と結果の `bool` への変換がともに例外を送出しない型です。
+		template <class Type>
+		concept NothrowLessEqualTestable = LessEqualTestable<Type> && requires(const Type& a, const Type& b)
+		{
+			{ static_cast<bool>(a <= b) } noexcept;
+		};
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -166,10 +216,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `<` 演算子による比較が可能な型のコンセプト | Less-than comparable type concept
-		/// @tparam Type 型 | Type
+		/// @brief 2 つの `const Type&` に対して `a < b` の結果を `bool` に暗黙変換できる型です。
+		/// @see LessThanTestable
 		template <class Type>
-		concept LessThanComparable = requires(const Type& a, const Type& b)
+		concept LessThanComparable = LessThanTestable<Type> && requires(const Type& a, const Type& b)
 		{
 			{ a < b } -> std::convertible_to<bool>;
 		};
@@ -180,8 +230,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `>` 演算子による比較が可能な型のコンセプト | Greater-than comparable type concept
-		/// @tparam Type 型 | Type
+		/// @brief `>` 演算子による比較が可能な型のコンセプト
 		template <class Type>
 		concept GreaterThanComparable = requires(const Type& a, const Type& b)
 		{
@@ -194,8 +243,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `==` 演算子による比較が可能な型のコンセプト | Equality comparable type concept
-		/// @tparam Type 型 | Type
+		/// @brief `==` 演算子による比較が可能な型のコンセプト
 		template <class Type>
 		concept EqualityComparable = std::equality_comparable<Type>;
 
@@ -205,8 +253,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `+` 演算子による加算が可能な型のコンセプト | Addable type concept
-		/// @tparam Type 型 | Type
+		/// @brief `+` 演算子による加算が可能な型のコンセプト
 		template <class Type>
 		concept Addable = requires(const Type& a, const Type& b)
 		{
@@ -219,22 +266,21 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief `+=` 演算子による加算が可能な型のコンセプト | Add-assignable type concept
-		/// @tparam Type 型 | Type
+		/// @brief `+=` 演算子による加算が可能な型のコンセプト
 		template <class Type>
 		concept AddAssignable = requires(Type& a, const Type& b)
 		{
 			{ a += b } -> std::convertible_to<Type>;
 		};
+	}
 
-		////////////////////////////////////////////////////////////////
-		//
-		//	ExactlyBool
-		//
-		////////////////////////////////////////////////////////////////
-
-		/// @brief bool 型と同一である型のコンセプト | Exactly bool type concept
-		template <class T>
-		concept ExactlyBool = std::same_as<std::remove_cvref_t<T>, bool>;
+	namespace detail
+	{
+		template <Concept::LessThanTestable Type>
+		[[nodiscard]]
+		constexpr bool LessThan(const Type& a, const Type& b) noexcept(Concept::NothrowLessThanTestable<Type>)
+		{
+			return static_cast<bool>(a < b);
+		}
 	}
 }

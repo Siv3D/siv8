@@ -19,10 +19,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <class Type>
+	template <Concept::LessThanTestable Type>
+		requires std::is_copy_constructible_v<Type>
 	constexpr Type Min(std::initializer_list<Type> values)
+		noexcept(Concept::NothrowLessThanTestable<Type> && std::is_nothrow_copy_constructible_v<Type>)
 	{
-		return std::ranges::min(values);
+		assert(values.size() != 0);
+
+		return Type(*std::min_element(values.begin(), values.end(), detail::LessThan<Type>));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -31,10 +35,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <class Type>
+	template <Concept::LessThanTestable Type>
+		requires std::is_copy_constructible_v<Type>
 	constexpr Type Max(std::initializer_list<Type> values)
+		noexcept(Concept::NothrowLessThanTestable<Type> && std::is_nothrow_copy_constructible_v<Type>)
 	{
-		return std::ranges::max(values);
+		assert(values.size() != 0);
+
+		return Type(*std::max_element(values.begin(), values.end(), detail::LessThan<Type>));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -43,9 +51,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	template <class Type>
-	constexpr auto MinMax(std::initializer_list<Type> values)
+	template <Concept::LessThanTestable Type>
+		requires std::is_copy_constructible_v<Type>
+	constexpr std::ranges::minmax_result<Type> MinMax(std::initializer_list<Type> values)
+		noexcept(Concept::NothrowLessThanTestable<Type> && std::is_nothrow_copy_constructible_v<Type>)
 	{
-		return std::ranges::minmax(values);
+		assert(values.size() != 0);
+
+		const auto [min, max] = std::minmax_element(values.begin(), values.end(), detail::LessThan<Type>);
+		return{ Type(*min), Type(*max) };
 	}
 }

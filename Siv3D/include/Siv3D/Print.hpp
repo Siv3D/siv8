@@ -97,6 +97,20 @@ namespace s3d
 		};
 	}
 
+	/// @brief `Print` に書き込んだ内容をすべて消去します。
+	/// @remark 最新の値だけを表示するには、毎フレーム最初の `Print` の前に呼びます。
+	/// @code
+	/// # include <Siv3D.hpp>
+	///
+	/// void Main()
+	/// {
+	/// 	while (System::Update())
+	/// 	{
+	/// 		ClearPrint();
+	/// 		Print << U"経過時間 {:.2f} 秒"_fmt(Scene::Time());
+	/// 	}
+	/// }
+	/// @endcode
 	void ClearPrint();
 
 	inline namespace cpo
@@ -107,6 +121,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief シーンの左上に文字列や値を表示します。
+		/// @remark `Print << value;` や `Print(value);` は出力の後に改行します。改行せずに出力するには `Print.write(value);` を使います。
+		/// 表示は次のフレームにも残り、表示範囲を超えると古い行から消えます。
+		/// @see ClearPrint()
 		inline constexpr detail::Print_impl Print;
 	}
 }

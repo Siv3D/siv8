@@ -307,8 +307,8 @@ namespace s3d
 
 		argumentPointers.push_back(nullptr);
 
-		const bool captureStandardOutput = ((pipe == ChildProcessPipe::StdIn) || (pipe == ChildProcessPipe::StdInOut));
-		const bool provideStandardInput = ((pipe == ChildProcessPipe::StdOut) || (pipe == ChildProcessPipe::StdInOut));
+		const bool captureStandardOutput = ((pipe == ChildProcessPipe::ReadStdOut) || (pipe == ChildProcessPipe::ReadWrite));
+		const bool provideStandardInput = ((pipe == ChildProcessPipe::WriteStdIn) || (pipe == ChildProcessPipe::ReadWrite));
 		int standardOutputPipe[2] = { -1, -1 };
 		int standardInputPipe[2] = { -1, -1 };
 

@@ -170,6 +170,7 @@
 
 #include <algorithm> // transform
 #include <array> // array
+#include <cmath> // trunc
 #include <forward_list> // forward_list
 #include <iterator> // inserter, front_inserter, end
 #include <map> // map
@@ -4878,6 +4879,27 @@ void from_json(const BasicJsonType& j, std::optional<T>& opt)
 }
 #endif // JSON_HAS_CPP_17
 
+// Siv3D: check ordered_json at the conversion site, including nested get_to calls.
+template<typename BasicJsonType, typename ArithmeticType>
+inline void get_arithmetic_from_float(const BasicJsonType& j, ArithmeticType& val)
+{
+    const auto value = *j.template get_ptr<const typename BasicJsonType::number_float_t*>();
+#ifdef JSON_HAS_CPP_17
+    if constexpr (std::is_same<BasicJsonType, ordered_json>::value && std::is_integral<ArithmeticType>::value)
+    {
+        // Form max + 1 exactly, even for 64-bit integers. Halve first to avoid integer overflow.
+        constexpr auto limit = 2.0 * static_cast<double>((std::numeric_limits<ArithmeticType>::max)() / 2 + 1);
+        constexpr auto lower = std::is_signed<ArithmeticType>::value ? -limit : 0.0;
+        const auto truncated = std::trunc(value);
+        if (JSON_HEDLEY_UNLIKELY(!(lower <= truncated && truncated < limit)))
+        {
+            JSON_THROW(out_of_range::create(406, "floating-point number outside integer range", &j));
+        }
+    }
+#endif
+    val = static_cast<ArithmeticType>(value);
+}
+
 // overloads for basic_json template parameters
 template < typename BasicJsonType, typename ArithmeticType,
            enable_if_t < std::is_arithmetic<ArithmeticType>::value&&
@@ -4899,7 +4921,7 @@ void get_arithmetic_value(const BasicJsonType& j, ArithmeticType& val)
         }
         case value_t::number_float:
         {
-            val = static_cast<ArithmeticType>(*j.template get_ptr<const typename BasicJsonType::number_float_t*>());
+            get_arithmetic_from_float(j, val);
             break;
         }
 
@@ -5236,7 +5258,7 @@ inline void from_json(const BasicJsonType& j, ArithmeticType& val)
         }
         case value_t::number_float:
         {
-            val = static_cast<ArithmeticType>(*j.template get_ptr<const typename BasicJsonType::number_float_t*>());
+            get_arithmetic_from_float(j, val);
             break;
         }
         case value_t::boolean:

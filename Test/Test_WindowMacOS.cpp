@@ -183,7 +183,7 @@ namespace s3d
 		Window::SetStyle(WindowStyle::Sizable);
 		Window::SetToggleFullscreenEnabled(true);
 		REQUIRE(Window::Resize(384, 256, CenterWindow::No));
-		auto config = SceneConfig::Window(SceneResolution::Display);
+		auto config = SceneConfig::Window(SceneResolutionMode::Display);
 		Scene::Configure(config);
 		Window::SetFullscreen(true);
 		Test::PauseForWindowTransition();

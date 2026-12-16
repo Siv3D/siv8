@@ -10,6 +10,29 @@
 //-----------------------------------------------
 
 # include <Siv3D/JSONSerialization.hpp>
+# include <stdexcept>
+
+namespace
+{
+	template <class Number>
+	void ReadBigNumber(const s3d::JSON::json_base& j, Number& value)
+	{
+		const auto text = j.get<std::string_view>();
+		try
+		{
+			value = text;
+		}
+		catch (const std::invalid_argument&)
+		{
+			// BigFloat can report a missing numeric part separately from other parse failures.
+			throw s3d::JSON::json_base::parse_error::create(101, 0, "Missing multiprecision number digits", &j);
+		}
+		catch (const std::runtime_error&)
+		{
+			throw s3d::JSON::json_base::parse_error::create(101, 0, "Invalid multiprecision number string", &j);
+		}
+	}
+}
 
 ////////////////////////////////////////////////////////////////
 //
@@ -62,7 +85,7 @@ void JSONSerializer<s3d::BigInt>::to_json(s3d::JSON::json_base& j, const s3d::Bi
 
 void JSONSerializer<s3d::BigInt>::from_json(const s3d::JSON::json_base& j, s3d::BigInt& value)
 {
-	value = s3d::BigInt{ j.get<std::string_view>() };
+	ReadBigNumber(j, value);
 }
 
 ////////////////////////////////////////////////////////////////
@@ -78,7 +101,7 @@ void JSONSerializer<s3d::BigFloat>::to_json(s3d::JSON::json_base& j, const s3d::
 
 void JSONSerializer<s3d::BigFloat>::from_json(const s3d::JSON::json_base& j, s3d::BigFloat& value)
 {
-	value = s3d::BigFloat{ j.get<std::string_view>() };
+	ReadBigNumber(j, value);
 }
 
 ////////////////////////////////////////////////////////////////

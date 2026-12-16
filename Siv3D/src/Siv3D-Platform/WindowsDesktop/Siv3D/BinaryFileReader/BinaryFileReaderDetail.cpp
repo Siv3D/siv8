@@ -1,4 +1,4 @@
-﻿//-----------------------------------------------
+//-----------------------------------------------
 //
 //	This file is part of the Siv3D Engine.
 //
@@ -89,27 +89,32 @@ namespace s3d
 				.isOpen = true,
 			};
 
-			LOG_INFO(fmt::format("📤 BinaryFileReader: Opened resource \"{0}\" size: {1}", m_info.fullPath.toUTF8(), FormatDataSize(m_info.fileSize).toUTF8()));
+			LOG_DEBUG(fmt::format("📤 BinaryFileReader: Opened resource \"{0}\" size: {1}", m_info.fullPath.toUTF8(), FormatDataSize(m_info.fileSize).toUTF8()));
 		}
 		else
 		{
 			FilePath fullPath = FileSystem::FullPath(path);
+			const std::wstring nativePath = path.toWstr();
 			// Match the CRT's read/write sharing and handle inheritance.
 			SECURITY_ATTRIBUTES security{ sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
-			const HANDLE handle = ::CreateFileW(path.toWstr().c_str(), GENERIC_READ,
+			const HANDLE handle = ::CreateFileW(nativePath.c_str(), GENERIC_READ,
 				(FILE_SHARE_READ | FILE_SHARE_WRITE), &security, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
 
 			if (handle == INVALID_HANDLE_VALUE)
 			{
-				LOG_FAIL(fmt::format("❌ BinaryFileReader: Failed to open file `{0}`", path.toUTF8()));
+				const DWORD error = ::GetLastError();
+				LOG_FAIL(fmt::format("❌ BinaryFileReader: Failed to open file `{}` (CreateFileW, Win32 error {})",
+					(fullPath ? fullPath.toUTF8() : path.toUTF8()), error));
 				return false;
 			}
 
 			LARGE_INTEGER fileSize;
 			if (not ::GetFileSizeEx(handle, &fileSize))
 			{
+				const DWORD error = ::GetLastError();
 				::CloseHandle(handle);
-				LOG_FAIL(fmt::format("❌ BinaryFileReader: Failed to get the size of file `{0}`", path.toUTF8()));
+				LOG_FAIL(fmt::format("❌ BinaryFileReader: Failed to get the size of file `{}` (GetFileSizeEx, Win32 error {})",
+					(fullPath ? fullPath.toUTF8() : path.toUTF8()), error));
 				return false;
 			}
 
@@ -121,7 +126,7 @@ namespace s3d
 				.isOpen = true,
 			};
 
-			LOG_INFO(fmt::format("📤 BinaryFileReader: File `{0}` opened (size: {1})", m_info.fullPath.toUTF8(), FormatDataSize(m_info.fileSize).toUTF8()));
+			LOG_DEBUG(fmt::format("📤 BinaryFileReader: File `{0}` opened (size: {1})", m_info.fullPath.toUTF8(), FormatDataSize(m_info.fileSize).toUTF8()));
 		}
 
 		return true;
@@ -143,12 +148,12 @@ namespace s3d
 		if (isResource())
 		{
 			m_resource = {};
-			LOG_INFO(fmt::format("📥 BinaryFileReader: Resource `{0}` closed", m_info.fullPath));
+			LOG_DEBUG(fmt::format("📥 BinaryFileReader: Resource `{0}` closed", m_info.fullPath));
 		}
 		else
 		{
 			m_file.close();
-			LOG_INFO(fmt::format("📥 BinaryFileReader: File `{0}` closed", m_info.fullPath));
+			LOG_DEBUG(fmt::format("📥 BinaryFileReader: File `{0}` closed", m_info.fullPath));
 		}
 
 		m_info = {};
@@ -197,7 +202,7 @@ namespace s3d
 		}
 		else
 		{
-			return m_file.setPos(clampedPos);
+			return m_file.setPos(clampedPos, m_info.fullPath);
 		}
 	}
 
@@ -398,7 +403,7 @@ namespace s3d
 		// Reuse allocated storage across open()/close(); cached bytes never survive close().
 	}
 
-	int64 BinaryFileReader::BinaryFileReaderDetail::File::setPos(const int64 pos)
+	int64 BinaryFileReader::BinaryFileReaderDetail::File::setPos(const int64 pos, const FilePath& fullPath)
 	{
 		if (readPos == pos)
 		{
@@ -406,7 +411,7 @@ namespace s3d
 		}
 
 		const uint64 offset = static_cast<uint64>(pos - bufferBegin);
-		if ((offset < bufferLength) || seekNative(pos))
+		if ((offset < bufferLength) || seekNative(pos, fullPath))
 		{
 			readPos = pos;
 		}
@@ -414,7 +419,7 @@ namespace s3d
 		return readPos;
 	}
 
-	bool BinaryFileReader::BinaryFileReaderDetail::File::seekNative(const int64 pos)
+	bool BinaryFileReader::BinaryFileReaderDetail::File::seekNative(const int64 pos, const FilePath& fullPath)
 	{
 		if (nativePos == pos)
 		{
@@ -425,7 +430,9 @@ namespace s3d
 		distance.QuadPart = pos;
 		if (not ::SetFilePointerEx(handle, distance, nullptr, FILE_BEGIN))
 		{
+			const DWORD error = ::GetLastError();
 			nativePos = -1;
+			LOG_FAIL(fmt::format("❌ BinaryFileReader `{}`: SetFilePointerEx failed at byte {} (Win32 error {})", fullPath, pos, error));
 			return false;
 		}
 
@@ -484,9 +491,8 @@ namespace s3d
 				continue;
 			}
 
-			if (not seekNative(pos))
+			if (not seekNative(pos, fullPath))
 			{
-				LOG_FAIL(fmt::format("❌ BinaryFileReader `{0}`: seek failed (error: {1})", fullPath, ::GetLastError()));
 				break;
 			}
 
@@ -514,9 +520,8 @@ namespace s3d
 
 				// Read-ahead can overlap a locked range beyond the caller's request.
 				// Retry only the requested bytes, after restoring the native position.
-				if (not seekNative(pos))
+				if (not seekNative(pos, fullPath))
 				{
-					LOG_FAIL(fmt::format("❌ BinaryFileReader `{0}`: seek failed (error: {1})", fullPath, ::GetLastError()));
 					break;
 				}
 			}
@@ -525,7 +530,9 @@ namespace s3d
 			DWORD actual = 0;
 			if (not readNative((destination + total), count, actual))
 			{
-				LOG_FAIL(fmt::format("❌ BinaryFileReader `{0}`: read failed (error: {1})", fullPath, ::GetLastError()));
+				const DWORD error = ::GetLastError();
+				LOG_FAIL(fmt::format("❌ BinaryFileReader `{}`: ReadFile failed at byte {} (requested {} bytes, Win32 error {})",
+					fullPath, pos, count, error));
 				break;
 			}
 

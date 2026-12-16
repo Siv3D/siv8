@@ -11,6 +11,147 @@
 
 # include "Siv3DTest.hpp"
 
+# include <limits>
+
+static_assert(PointerSize == sizeof(void*));
+static_assert(MinAlignment == __STDCPP_DEFAULT_NEW_ALIGNMENT__);
+
+TEST_CASE("Memory.allocate_resize_and_free")
+{
+	auto* p = static_cast<uint8*>(Malloc(8));
+	REQUIRE(p);
+	const ScopeExit cleanup = [&p]() { Free(p); };
+
+	for (uint8 i = 0; i < 8; ++i)
+	{
+		p[i] = (i + 1);
+	}
+
+	for (const size_t size : { 32, 4 })
+	{
+		auto* resized = static_cast<uint8*>(Realloc(p, size));
+		REQUIRE(resized);
+		p = resized;
+		for (size_t i = 0; i < Min(size, size_t{ 8 }); ++i)
+		{
+			CHECK(p[i] == (i + 1));
+		}
+	}
+
+	void* fresh = Realloc(nullptr, 24);
+	CHECK(fresh != nullptr);
+	Free(fresh);
+	Free(nullptr);
+
+	auto* zeroes = static_cast<uint8*>(Calloc(6, 4));
+	REQUIRE(zeroes);
+	for (size_t i = 0; i < 24; ++i)
+	{
+		CHECK(zeroes[i] == 0);
+	}
+	Free(zeroes);
+}
+
+TEST_CASE("Memory.alignment")
+{
+	alignas(64) uint8 bytes[64]{};
+	CHECK(GetAlignment(nullptr) == 0);
+	CHECK(GetAlignment(bytes) >= 64);
+	for (const size_t alignment : { 1, 2, 4, 8, 16, 32 })
+	{
+		CAPTURE(alignment);
+		CHECK(GetAlignment(bytes + alignment) == alignment);
+		CHECK(IsAligned(bytes + alignment, alignment));
+		CHECK_FALSE(IsAligned(bytes + alignment, (2 * alignment)));
+	}
+
+	for (const size_t alignment : { 16, 32, 64 })
+	{
+		CAPTURE(alignment);
+		void* p = AlignedMalloc(77, alignment);
+		REQUIRE(p);
+		CHECK(IsAligned(p, alignment));
+		CHECK(GetAlignment(p) >= alignment);
+		AlignedFree(p, alignment);
+		AlignedFree(nullptr, alignment);
+	}
+}
+
+TEST_CASE("Memory.aligned_object_lifetime")
+{
+	struct ConstructionError {};
+	SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4324)
+	struct alignas(64) Object
+	{
+		int& destroyed;
+		std::unique_ptr<int> value;
+
+		Object(int& count, std::unique_ptr<int> v)
+			: destroyed{ count }, value{ std::move(v) }
+		{
+			if (not value)
+			{
+				throw ConstructionError{};
+			}
+		}
+
+		~Object() { ++destroyed; }
+	};
+	SIV3D_DISABLE_MSVC_WARNINGS_POP()
+
+	int destroyed = 0;
+	auto* p = AlignedNew<Object>(destroyed, std::make_unique<int>(42));
+	CHECK(IsAligned(p, alignof(Object)));
+	CHECK(*p->value == 42);
+	CHECK(destroyed == 0);
+	AlignedDelete(p, alignof(Object));
+	CHECK(destroyed == 1);
+	AlignedDelete<Object>(nullptr, alignof(Object));
+	CHECK_THROWS_AS((void)AlignedNew<Object>(destroyed, nullptr), ConstructionError);
+	CHECK(destroyed == 1);
+}
+
+TEST_CASE("AlignedAllocator.traits_and_allocation")
+{
+	using Allocator = AlignedAllocator<uint32, 64>;
+	using Traits = std::allocator_traits<Allocator>;
+	using Rebound = Traits::rebind_alloc<uint8>;
+	static_assert(std::is_same_v<Rebound, AlignedAllocator<uint8, 64>>);
+	static_assert(AlignedAllocator<uint32>::alignment == alignof(uint32));
+	static_assert(Traits::is_always_equal::value);
+	static_assert(Traits::propagate_on_container_move_assignment::value);
+	static_assert(Traits::propagate_on_container_swap::value);
+	static_assert(not Traits::propagate_on_container_copy_assignment::value);
+	static_assert(Allocator{} == Rebound{ Allocator{} });
+	static_assert(Allocator{} != AlignedAllocator<uint32, 32>{});
+
+	Allocator allocator;
+	auto* p = allocator.allocate(3);
+	CHECK(IsAligned(p, Allocator::alignment));
+	allocator.deallocate(p, 3);
+
+	constexpr size_t tooMany = ((std::numeric_limits<size_t>::max() / sizeof(uint32)) + 1);
+	CHECK_THROWS_AS((void)allocator.allocate(tooMany), std::bad_array_new_length);
+}
+
+TEST_CASE("AlignedAllocator.array_growth_and_move")
+{
+	using Values = Array<uint32, AlignedAllocator<uint32, 64>>;
+	Values values;
+	for (uint32 i = 0; i < 100; ++i)
+	{
+		values.push_back(i);
+		CHECK(IsAligned(values.data(), 64));
+	}
+	Values moved{ std::move(values) };
+	CHECK(IsAligned(moved.data(), 64));
+	REQUIRE(moved.size() == 100);
+	for (uint32 i = 0; i < 100; ++i)
+	{
+		CHECK(moved[i] == i);
+	}
+}
+
 # if SIV3D_RUN_BENCHMARK
 
 TEST_CASE("Memory.Benchmark")

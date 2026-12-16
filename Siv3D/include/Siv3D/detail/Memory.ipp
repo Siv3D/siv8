@@ -102,7 +102,7 @@ namespace s3d
 	{
 	# if(SIV3D_USE_MIMALLOC)
 
-		return ::mi_aligned_alloc(alignment, size);
+		return ::mi_malloc_aligned(size, alignment);
 
 	# else
 
@@ -172,9 +172,15 @@ namespace s3d
 			throw std::bad_alloc{};
 		}
 
-		::new (p) Type(std::forward<Args>(args)...);
-
-		return p;
+		try
+		{
+			return ::new (p) Type(std::forward<Args>(args)...);
+		}
+		catch (...)
+		{
+			AlignedFree(p, alignof(Type));
+			throw;
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -215,6 +221,7 @@ namespace s3d
 
 	inline size_t GetAlignment(const void* p) noexcept
 	{
-		return (1ull << std::countr_zero(reinterpret_cast<std::uintptr_t>(p)));
+		const auto address = reinterpret_cast<std::uintptr_t>(p);
+		return (address & (~address + 1));
 	}
 }

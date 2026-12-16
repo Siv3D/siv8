@@ -62,6 +62,45 @@ TEST_CASE("Texture.mipmap_size_calculation_and_resources")
 	CHECK(ImageProcessing::CalculateMipmapSize(Size{ 1, 1 }, std::numeric_limits<uint32>::max()) == Size{ 0, 0 });
 }
 
+TEST_CASE("Texture.srgb_factory_descriptors")
+{
+	const Size size{ 4, 4 };
+	const Grid<Color> image{ size, Palette::Red };
+	const auto check = [](const Texture& texture, const TextureDesc expected, const TextureFormat format = TextureFormat::R8G8B8A8_Unorm_SRGB)
+	{
+		REQUIRE(texture);
+		CHECK(texture.format() == format);
+		CHECK(texture.format().isSRGB() == (format == TextureFormat::R8G8B8A8_Unorm_SRGB));
+		const TextureDesc desc = texture.getDesc();
+		CHECK(desc.sRGB == expected.sRGB);
+		CHECK(texture.isSRGB() == expected.sRGB);
+		CHECK(desc.hasMipmap == expected.hasMipmap);
+		CHECK(texture.mipLevels() == (expected.hasMipmap ? 3u : 1u));
+	};
+
+	SECTION("Default settings match the sRGB format")
+	{
+		check(Texture::CreateR8G8B8A8_Unorm_SRGB(size, Palette::Red), TextureDesc::MipmapSRGB);
+		check(Texture::CreateR8G8B8A8_Unorm_SRGB(image), TextureDesc::MipmapSRGB);
+		check(DynamicTexture::CreateR8G8B8A8_Unorm_SRGB(size, Palette::Red), TextureDesc::NoMipmapSRGB);
+		check(DynamicTexture::CreateR8G8B8A8_Unorm_SRGB(image), TextureDesc::NoMipmapSRGB);
+	}
+
+	SECTION("Explicit settings are preserved with the fixed sRGB format")
+	{
+		check(Texture::CreateR8G8B8A8_Unorm_SRGB(size, Palette::Red, TextureDesc::NoMipmap), TextureDesc::NoMipmap);
+		check(Texture::CreateR8G8B8A8_Unorm_SRGB(image, TextureDesc::NoMipmap), TextureDesc::NoMipmap);
+		check(DynamicTexture::CreateR8G8B8A8_Unorm_SRGB(size, Palette::Red, TextureDesc::Mipmap), TextureDesc::Mipmap);
+		check(DynamicTexture::CreateR8G8B8A8_Unorm_SRGB(image, TextureDesc::Mipmap), TextureDesc::Mipmap);
+	}
+
+	SECTION("Grid<Color> preserves the sRGB setting with the fixed non-sRGB format")
+	{
+		check(Texture{ image, TextureDesc::MipmapSRGB }, TextureDesc::MipmapSRGB, TextureFormat::R8G8B8A8_Unorm);
+		check(DynamicTexture{ image, TextureDesc::MipmapSRGB }, TextureDesc::MipmapSRGB, TextureFormat::R8G8B8A8_Unorm);
+	}
+}
+
 TEST_CASE("Texture.explicit_mipmap_prefix")
 {
 	const std::array<Color, 4> colors{ Palette::Red, Palette::Lime, Palette::Blue, Palette::White };
@@ -192,14 +231,20 @@ TEST_CASE("Texture.bcn_block_size_and_dimension_limits")
 		TextureFormat::BC3_RGBA_Unorm, TextureFormat::BC3_RGBA_Unorm_SRGB, TextureFormat::BC4_R_Unorm,
 		TextureFormat::BC5_RG_Unorm, TextureFormat::BC7_RGBA_Unorm, TextureFormat::BC7_RGBA_Unorm_SRGB })
 	{
-		CAPTURE(format.value());
-		const size_t bytes = format.blockSize();
-		const BCnData data{ Size{ 4, 4 }, format, { Blob{ bytes }, Blob{ bytes }, Blob{ bytes } } };
-		const Texture texture{ data };
-		REQUIRE(texture);
-		CHECK(texture.format() == format);
-		CHECK(texture.mipLevels() == 3);
-		CHECK(texture.mipSize(2) == Size{ 1, 1 });
+		for (const uint32 levels : { 1u, 3u })
+		{
+			CAPTURE(format.value(), levels);
+			const BCnData data{ Size{ 4, 4 }, format, Array<Blob>(levels, Blob{ format.blockSize() }) };
+			const Texture texture{ data };
+			REQUIRE(texture);
+			CHECK(texture.format() == format);
+			CHECK(texture.mipLevels() == levels);
+			CHECK(texture.mipSize(levels - 1) == ((levels == 1) ? data.size : Size{ 1, 1 }));
+			const TextureDesc desc = texture.getDesc();
+			CHECK(desc.hasMipmap == (1 < levels));
+			CHECK(desc.sRGB == format.isSRGB());
+			CHECK(texture.isSRGB() == format.isSRGB());
+		}
 	}
 	for (const Size size : { Size{ Image::MaxWidth, 4 }, Size{ 4, Image::MaxHeight } })
 	{

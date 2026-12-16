@@ -12,7 +12,7 @@
 # pragma once
 # include <Siv3D/TextureDesc.hpp>
 # include <Siv3D/TextureFormat.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/Renderer/D3D11/D3D11.hpp>
 
 namespace s3d

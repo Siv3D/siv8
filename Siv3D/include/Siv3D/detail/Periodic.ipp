@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <cmath>
+# include "../MathConstants.hpp"
 
 namespace s3d
 {
@@ -33,6 +35,11 @@ namespace s3d
 			return Sine0_1(period.count(), t);
 		}
 
+		inline double Sine0_1(const Hertz frequency, const double t) noexcept
+		{
+			return Sine0_1(1.0, (t * frequency.count()));
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	Square0_1
@@ -49,6 +56,11 @@ namespace s3d
 			return Square0_1(period.count(), t);
 		}
 
+		inline double Square0_1(const Hertz frequency, const double t) noexcept
+		{
+			return Square0_1(1.0, (t * frequency.count()));
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	Pulse0_1
@@ -63,6 +75,11 @@ namespace s3d
 		inline double Pulse0_1(const Duration& period, const double dutyCycle, const double t) noexcept
 		{
 			return Pulse0_1(period.count(), dutyCycle, t);
+		}
+
+		inline double Pulse0_1(const Hertz frequency, const double dutyCycle, const double t) noexcept
+		{
+			return Pulse0_1(1.0, dutyCycle, (t * frequency.count()));
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -90,6 +107,11 @@ namespace s3d
 			return Triangle0_1(period.count(), t);
 		}
 
+		inline double Triangle0_1(const Hertz frequency, const double t) noexcept
+		{
+			return Triangle0_1(1.0, (t * frequency.count()));
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	Sawtooth0_1
@@ -104,6 +126,11 @@ namespace s3d
 		inline double Sawtooth0_1(const Duration& period, const double t) noexcept
 		{
 			return Sawtooth0_1(period.count(), t);
+		}
+
+		inline double Sawtooth0_1(const Hertz frequency, const double t) noexcept
+		{
+			return Sawtooth0_1(1.0, (t * frequency.count()));
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -129,6 +156,11 @@ namespace s3d
 			return Jump0_1(period.count(), t);
 		}
 
+		inline double Jump0_1(const Hertz frequency, const double t) noexcept
+		{
+			return Jump0_1(1.0, (t * frequency.count()));
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	Sine1_1
@@ -147,6 +179,11 @@ namespace s3d
 			return Sine1_1(period.count(), t);
 		}
 
+		inline double Sine1_1(const Hertz frequency, const double t) noexcept
+		{
+			return Sine1_1(1.0, (t * frequency.count()));
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	Square1_1
@@ -163,6 +200,11 @@ namespace s3d
 			return Square1_1(period.count(), t);
 		}
 
+		inline double Square1_1(const Hertz frequency, const double t) noexcept
+		{
+			return Square1_1(1.0, (t * frequency.count()));
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	Pulse1_1
@@ -177,6 +219,11 @@ namespace s3d
 		inline double Pulse1_1(const Duration& period, const double dutyCycle, const double t) noexcept
 		{
 			return Pulse1_1(period.count(), dutyCycle, t);
+		}
+
+		inline double Pulse1_1(const Hertz frequency, const double dutyCycle, const double t) noexcept
+		{
+			return Pulse1_1(1.0, dutyCycle, (t * frequency.count()));
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -204,6 +251,11 @@ namespace s3d
 			return Triangle1_1(period.count(), t);
 		}
 
+		inline double Triangle1_1(const Hertz frequency, const double t) noexcept
+		{
+			return Triangle1_1(1.0, (t * frequency.count()));
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	Sawtooth1_1
@@ -218,6 +270,11 @@ namespace s3d
 		inline double Sawtooth1_1(const Duration& period, const double t) noexcept
 		{
 			return Sawtooth1_1(period.count(), t);
+		}
+
+		inline double Sawtooth1_1(const Hertz frequency, const double t) noexcept
+		{
+			return Sawtooth1_1(1.0, (t * frequency.count()));
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -241,6 +298,11 @@ namespace s3d
 		inline double Jump1_1(const Duration& period, const double t) noexcept
 		{
 			return Jump1_1(period.count(), t);
+		}
+
+		inline double Jump1_1(const Hertz frequency, const double t) noexcept
+		{
+			return Jump1_1(1.0, (t * frequency.count()));
 		}
 	}
 }

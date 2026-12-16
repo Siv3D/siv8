@@ -20,13 +20,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief INI 読み込み時に重複するセクションを検出した場合の扱い | Policy for duplicate sections while reading INI
+	/// @brief INI 読み込み時に重複するセクションを検出した場合の扱い
 	enum class INIDuplicateSectionPolicy : uint8
 	{
-		/// @brief 同じ名前のセクションを 1 つのセクションとして結合します。 | Merges sections with the same name.
+		/// @brief 同じ名前のセクションを 1 つのセクションとして結合します。
 		Merge,
 
-		/// @brief エラーにします。 | Treats duplicate sections as an error.
+		/// @brief エラーにします。
 		Error,
 	};
 
@@ -36,16 +36,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief INI 読み込み時に重複するキーを検出した場合の扱い | Policy for duplicate keys while reading INI
+	/// @brief INI 読み込み時に重複するキーを検出した場合の扱い
 	enum class INIDuplicateKeyPolicy : uint8
 	{
-		/// @brief 後から出現した値で上書きします。 | Overwrites with the later value.
+		/// @brief 後から出現した値で上書きします。
 		Overwrite,
 
-		/// @brief 最初に出現した値を保持します。 | Keeps the first value.
+		/// @brief 最初に出現した値を保持します。
 		KeepFirst,
 
-		/// @brief エラーにします。 | Treats duplicate keys as an error.
+		/// @brief エラーにします。
 		Error,
 	};
 }

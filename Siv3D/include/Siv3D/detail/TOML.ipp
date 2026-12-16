@@ -270,12 +270,14 @@ namespace s3d
 	template <ReaderObject Reader>
 	TOML TOML::Load(Reader&& reader)
 	{
-		return Load(std::make_unique<Reader>(std::move(reader)));
+		Reader owned(std::move(reader));
+		return Load(owned);
 	}
 
 	template <ReaderObject Reader>
 	Result<TOML, Array<TOMLParseErrorReason>> TOML::LoadResult(Reader&& reader)
 	{
-		return LoadResult(std::make_unique<Reader>(std::move(reader)));
+		Reader owned(std::move(reader));
+		return LoadResult(owned);
 	}
 }

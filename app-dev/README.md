@@ -1,0 +1,143 @@
+# siv8 でアプリを作る
+
+## API の探し方
+
+- **型名や関数名が分かるとき**は、該当する[公開ヘッダ](../Siv3D/include/Siv3D/)を直接開くか、宣言を検索します。
+  例えば [DefaultRNG](../Siv3D/include/Siv3D/Random.hpp) は `PRNG::PCG64` の別名です。コンストラクタは [PCG64.hpp](../Siv3D/include/Siv3D/PCG64.hpp) で確認します。
+- **用途から探すとき**は、[目的別の作例](#目的から選ぶ)や [Siv3D.hpp](../Siv3D/include/Siv3D.hpp) の日本語の説明が手がかりになります。
+  例えば `rg -n '発光' Siv3D/include/Siv3D.hpp` で、図形をまとめて光らせる `GlowLayer2D` と文字を光らせる `TextStyle` が見つかります。
+- **名前がうろ覚えのときや改名されたとき**は、名前の一部や特徴的なメンバ名で公開ヘッダを検索します。
+  例えば `rg -n -g '*.hpp' 'enum class P2Event' Siv3D/include/Siv3D` で、[P2ShapeDef.hpp](../Siv3D/include/Siv3D/Physics2D/P2ShapeDef.hpp) の `P2EventMask` が見つかります。
+
+`P2EventMask` のように別のヘッダを経由して使える型は、`Siv3D.hpp` に名前が出てこないことがあります。コメントアウトされた `# include` は将来の候補です。
+利用可否が不明なときは、対象 OS の条件と宣言を確認し、小さな作例で[構文検査](#maincpp-の構文検査)を試します。
+v0.6 からの移植時は、同名の API でも単位、引数の順序、戻り値を確認します。
+
+## Main.cpp の構文検査
+
+[check.py](check.py) はこのチェックアウトの公開ヘッダで C++ の構文・型・オーバーロードを確認します。
+Python 3.9 以降とホストの C++ 開発環境を使います。リポジトリのルートからの実行例です。
+
+```sh
+python3 app-dev/check.py path/to/Main.cpp
+python3 app-dev/check.py Test/Manual/ParticleSystem2D.md
+python3 app-dev/check.py --all-manual
+```
+
+- **macOS** では Xcode の Apple Clang を使います。
+- **Windows** では Visual Studio 2026 の x64 Native Tools Command Prompt または x64 Developer PowerShell から `python app-dev/check.py ...` を使います。MSVC の `/Zs` で検査します。
+- **複数の作例** はファイル名を並べて指定できます。Markdown の `cpp` / `c++` コードブロックのうち `void Main()` を持つものを個別に検査し、エラーは元のファイルの行番号で報告します。並列数の上限は `-j 2` などで指定できます。
+
+どちらの OS でも、先頭が `# include <Siv3D.hpp>` の作例は初回にプリコンパイル済みヘッダ（PCH）を生成し、以後の検査で再利用します。
+マクロ定義や別のヘッダが先にある場合は通常の構文検査になります。
+`-v` で各作例の検査時間と PCH の状態・保存先を確認できます。
+`--cache-dir PATH` でキャッシュの親フォルダを指定でき、`--no-pch` で生成と再利用を無効にできます。
+
+終了コードは成功が `0`、コンパイラによる検査失敗が `1`、入力や環境の不備が `2` です。
+リンク・起動は行いません。素材の読み込み、操作や描画結果はアプリで確認します。
+キャッシュの扱いと作例の記法は[開発ガイド](../docs/development/README.md#checking-application-samples)にあります。
+
+## 単独作例をビルドして実行
+
+[run.py](run.py) は単独の C++ ファイルか、Markdown の作例を 1 本選び、標準素材付きで起動します。
+Python 3.9 以降と、アプリのウィンドウを開ける環境を使います。
+プラットフォームの `Main.cpp` は変更しません。通常のアプリとして動くので、信頼できるコードだけを実行してください。
+
+- **Windows x64** では Visual Studio 2026 の x64 Native Tools Command Prompt または x64 Developer PowerShell で `python` を使います。C++ ビルドツールと Windows SDK が必要です。
+- **macOS（Apple Silicon）** では Xcode と Metal Toolchain が必要です。以下の `python` を `python3` に読み替えてください。
+
+```sh
+python app-dev/run.py path/to/Main.cpp
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --build-only
+python app-dev/run.py path/to/Main.cpp --reuse-engine --timeout 15 -- "青い 星"
+```
+
+- 作例が複数あるときは掲載順に `--program 1`、`--program 2` で選びます。省略すると候補と開始行を表示して終了します。`--build-only` ならリンクまで確認でき、起動しません。
+- 初回はエンジンをビルドし、以後は差分を確認します。アプリだけを修正している間は `--reuse-engine` でこの確認を省けます。エンジン本体や公開ヘッダ、開発環境を変更したら一度このオプションを外してください。
+- 既定ではアプリが終了するまで待ちます。`--timeout 15` を付けると、起動から 15 秒経っても動作中のアプリを終了し、終了コード `124` を返します。`--` 以降はアプリへの引数です。
+- `Output` に表示されるフォルダに Windows では `Siv3D-Sample.exe` と `engine/`、macOS では `Siv3D-Sample.app` が残ります。両方に `example/`、`build.log`、起動時の `run.log` があります。既定では毎回新しい一時フォルダを使います。`--output PATH` でプラットフォームの `App/` 外に新規または空のフォルダを指定できます。
+
+アプリの作業ディレクトリもこの出力先です。独自素材は自動でコピーされません。必要なら絶対パスで指定します。
+キャッシュの場所と検証方法は[開発ガイド](../docs/development/README.md#running-application-samples)にあります。
+
+### 指定したコマを撮影して終了する
+
+作例のソースを変えずに、[Twin Pulsars](../Test/Manual/ParticleSystem2D.md#twin-pulsars) の開始時、1 秒後の衝突、その直後を PNG で確認できます。
+
+```sh
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60 --capture 0,60,76
+```
+
+この例では 77 コマを順に実行し、3 枚だけ保存して終了します。`Output` の下の `siv8-capture/` に
+`frame-000000.png`、`frame-000060.png`、`frame-000076.png` と `result.json` が残ります。
+結果には完了数と、各画像の番号、アプリ時刻・シーン時刻（秒）、解像度、ファイル名を記録します。
+
+| 指定 | 動作 |
+|---|---|
+| `--capture 0,60,76` | 最初の描画が 0 番です。重複を除いて昇順で撮影し、既定では撮影・録画の両方が終わったところで終了します。 |
+| `--frames 120` | 撮影の有無を問わず 120 コマで終了します。この場合、指定できる撮影番号は 0〜119 です。 |
+| `--fixed-fps 60` | 最初は 0 秒、以後はアプリの時刻を 1/60 秒ずつ進めます。ポーズやスローはシーンの時刻に効きます。実際の描画速度や VSync は変えません。 |
+
+- コマ数と Hz は正の整数です。`--fixed-fps` は `--frames`、`--capture`、`--record` のいずれかと併用します。省略時は録画なら 60 Hz、それ以外はアプリの時間設定に従います。実時間での制限には `--timeout` を併用できます。
+- `--` 以降の `--capture` などはアプリ自身の引数です。実行ツールへの撮影指定は `--` より前に置きます。
+- 指定の刻みをアプリが解除・変更した場合や `Scene::GetMaxDeltaTime()` の上限に収まらない場合は、そのコマを始める前に停止します。同じ周期の再指定は可能です。
+- 早期終了や保存失敗で結果が揃わなければ、ツールは終了コード `1` を返します。保存済みの画像と標準出力・標準エラーの `run.log` を確認してください。Windows のエンジンログはデバッガの出力に送られます。アプリの非ゼロ終了コード、タイムアウト、中断は優先されます。
+
+ゲーム中のイベントを条件に撮影する場合は、[アプリから画面取得と終了を予約する方法](guides/time.md#描画速度に左右されずに収録する)を使います。
+
+### 動画または連番 PNG を収録する
+
+`--record 15s` で 15 秒分のデモを 60 fps の無音 MP4（H.264）に収録できます。
+Windows x64、macOS ともに既定は `--format mp4` で、出力先は `siv8-capture/recording.mp4` です。
+アプリのソースには収録処理を書かず、通常どおり `while (System::Update())` で描画します。
+
+```sh
+python app-dev/run.py path/to/Main.cpp --record 15s
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60 --record 17f --start-frame 60 --capture 60,76
+python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60 --record 17f --start-frame 60 --capture 60,76 --format png
+```
+
+- 2 番目の例は 0〜59 番を実行した後、60〜76 番の 17 コマを収録します。動画の先頭は再生時刻 0 秒です。60・76 番の PNG も保存します。
+- `--format png` では指定区間の全コマをアプリ側の番号で保存します。3 番目の例は `frame-000060.png` から `frame-000076.png` までです。`--capture` と重複する画像は 1 回だけ保存します。
+- 秒数は `1.5s` のように小数も指定でき、端数は 1 コマ単位で切り上げます。正確なコマ数には `900f` のように整数と `f` を使います。`--frames` を併用する場合は、準備と撮影・録画の全区間を含む総コマ数を指定します。
+- 録画には収録開始時の [Scene::RenderResolution()](../Siv3D/include/Siv3D/Scene.hpp) を使います。区間内で解像度を変えると停止します。MP4 では幅と高さを偶数にしてください。アルファを残すには PNG を使います。
+- Windows の MP4 出力には Media Foundation の H.264 エンコーダーが必要です。利用できない場合は `run.log` に診断を残して失敗します。連番 PNG に切り替えるには `--format png` を指定します。
+- 収録が実時間より遅くても、各コマを順番に書き出します。ポーズ中も動画の時刻は進みます。入力や乱数は固定されません。
+  `--timeout` は書き出しと検証を含む実時間に対する制限です。動画の長さより十分に長く設定してください。
+
+完了後は `siv8-capture/result.json` の `record` で開始番号・コマ数・fps・解像度を確認できます。
+[処理時間と失敗時の扱い](../docs/time/frame-capture.md#連続収録)も参照してください。
+
+## 目的から選ぶ
+
+| やりたいこと | 最初に見るところ | 動かして確かめる |
+|---|---|---|
+| ボールを弾く、接触に反応する | [Physics2D の物体・衝突・検索](guides/physics2d.md) | [移動床と振り子](../Test/Manual/Physics2D.md) |
+| 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
+| 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
+| 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
+| 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
+| 星形の粒子を飛ばす | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#six-particle-studies) | [塗りと輪郭のテクスチャを使い分ける](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |
+| 文字に輪郭や発光を付ける | [TextStyle](../Siv3D/include/Siv3D/TextStyle.hpp) | [フォントの基本サイズと描画サイズを変えて比較](../Test/Manual/TextStyle.md) |
+| 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp)・[PNG の圧縮設定](../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |
+| 立体を組み立てて OBJ を出力する | [Mesh3D のモデリング](guides/mesh3d.md)・[組み立てと出力](guides/mesh3d-assembly.md) | [組み立て例](../Test/Manual/Mesh3DAssemblyExamples.md)・[出力した OBJ の確認](../docs/mesh3d/preview.md) |
+
+テキストを 1 行ずつ処理するには [TextFileReader::readLine(line)](../Siv3D/include/Siv3D/TextFileReader.hpp) に同じ `String` を繰り返し渡します。
+残りの全行を配列で取得するには `readLines()` を使います。
+設定の読み込みは [JSON::Load()](../Siv3D/include/Siv3D/JSON.hpp) と [読み込み失敗時の扱い](../docs/json/README.md#reading-application-data) から確認できます。
+
+## 作例を試す
+
+[手動テスト](../Test/Manual/)では、実行手順と期待する結果を先に確認します。
+各プログラムは別々のアプリの `Main.cpp` として扱います。複数のプログラムがある場合は
+目的の一つを選び、必要な素材や保存先も確認してください。
+このリポジトリのプラットフォーム別 `Main.cpp` はエンジンのテストにも使います。
+
+## 開発版で迷いやすい点
+
+- v0.6 の `Stopwatch` と `Timer` を使ったコードは、そのままコンパイルできても siv8 ではシーン時間で動きます。同一フレーム内の計測には `RealtimeStopwatch` を使います。[時計の移行時の注意](../docs/time/clocks.md#移行時の注意)も確認してください。
+- [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) の取得要求は次の `System::Update()` で結果を受け取ります。最終コマを回収してから終了します。
+- `Audio` による再生と公開の `VideoWriter` は未実装です。音付きの動画にする場合は、[実行ツールで収録した動画](#動画または連番-png-を収録する)と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
+- [Mesh3D](../Siv3D/include/Siv3D/Mesh3D.hpp) の用途は CPU 上での形状生成・編集・出力です。画面への 3D 描画は未実装です。
+
+エンジン自体の変更は[開発資料](../docs/README.md)から始めます。

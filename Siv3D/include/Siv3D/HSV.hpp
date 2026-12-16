@@ -24,16 +24,16 @@ namespace s3d
 	/// @remark S, V, A 成分は通常 0.0 以上 1.0 以下の値を持ちますが、範囲外の値も保持できます。
 	struct HSV
 	{
-		/// @brief 色相 | Hue
+		/// @brief 色相
 		double h;
 
-		/// @brief 彩度 | Saturation
+		/// @brief 彩度
 		double s;
 
-		/// @brief 明度 | Value
+		/// @brief 明度
 		double v;
 
-		/// @brief アルファ | Alpha
+		/// @brief アルファ
 		double a = 1.0;
 
 		////////////////////////////////////////////////////////////////

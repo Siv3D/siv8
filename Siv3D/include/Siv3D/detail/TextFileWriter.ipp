@@ -1,4 +1,4 @@
-﻿//-----------------------------------------------
+//-----------------------------------------------
 //
 //	This file is part of the Siv3D Engine.
 //
@@ -17,7 +17,7 @@ namespace s3d
 	{
 		TextFileWriterBuffer& TextFileWriterBuffer::operator <<(const Concept::Formattable auto& value)
 		{
-			Formatter(*formatData, value);
+			Formatter(m_formatData, value);
 
 			return *this;
 		}
@@ -29,9 +29,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void TextFileWriter::write(const Concept::Formattable auto& ... args)
+	bool TextFileWriter::write(const Concept::Formattable auto& ... args)
 	{
-		write(Format(args...));
+		return write(Format(args...));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -40,9 +40,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void TextFileWriter::writeln(const Concept::Formattable auto& ... args)
+	bool TextFileWriter::writeln(const Concept::Formattable auto& ... args)
 	{
-		writeln(Format(args...));
+		return writeln(Format(args...));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -55,7 +55,7 @@ namespace s3d
 	{
 		detail::TextFileWriterBuffer buffer{ *this };
 
-		Formatter(*(buffer.formatData), value);
+		buffer << value;
 
 		return buffer;
 	}

@@ -9,10 +9,12 @@
 //
 //-----------------------------------------------
 
+# include <cmath>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/Utility.hpp>
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Polygon/TriangleFan.hpp>
 # include <Siv3D/FormatData.hpp>
 # include <Siv3D/FloatFormatter.hpp>
 # include <Siv3D/Cursor.hpp>
@@ -27,41 +29,27 @@ namespace s3d
 	namespace
 	{
 		[[nodiscard]]
-		static std::pair<float, float> ToEllipseParametricAngles(const float rx, const float ry, const float startAngle, const float angle) noexcept
+		static std::pair<float, float> ToEllipseParametricAngles(const float rx, const float ry, const double startAngle, const double angle) noexcept
 		{
-			auto AngleToParam = [&](float theta)
+			// Rotate the ray by the sweep itself to preserve small sweeps after many turns.
+			// Scaling by (ry, rx) is equivalent to dividing by (rx, ry) for directions.
+			const Vec2 ray{ std::sin(startAngle), -std::cos(startAngle) };
+			const Vec2 scale{ ry, rx };
+			const Vec2 first = (ray * scale);
+			const float start = static_cast<float>(std::atan2(first.x, -first.y));
+			if (angle == 0.0) return { start, 0.0f };
+			if (Math::TwoPi <= Abs(angle)) return { start, ((angle < 0.0) ? -Math::TwoPiF : Math::TwoPiF) };
+
+			// Opposite rays stay opposite, so the input determines which of the two arcs to use.
+			const Vec2 last = (ray.rotated(angle) * scale);
+			const double shortArc = std::atan2(Abs(first.cross(last)), first.dot(last));
+			float sweep = static_cast<float>((Math::Pi < Abs(angle)) ? (Math::TwoPi - shortArc) : shortArc);
+			if (Math::TwoPiF <= sweep)
 			{
-				const auto [s, c] = FastMath::SinCos(theta);
-				return std::atan2((ry * s), (rx * c));
-			};
-
-			const float t0 = AngleToParam(startAngle);
-			const float t1 = AngleToParam(startAngle + angle);
-
-			float dt = (t1 - t0);
-
-			// [-pi, +pi] に畳む
-			if (dt > Math::PiF)
-			{
-				dt -= Math::TwoPiF;
+				// Keep caps on a partial turn even when its span rounds to a full turn.
+				sweep = std::nextafter(Math::TwoPiF, 0.0f);
 			}
-			else if (dt < -Math::PiF)
-			{
-				dt += Math::TwoPiF;
-			}
-
-			// sweep の符号を入力 angle に合わせる
-			if ((angle > 0.0f) && (dt < 0.0f))
-			{
-				dt += Math::TwoPiF;
-			}
-			
-			if ((angle < 0.0f) && (dt > 0.0f))
-			{
-				dt -= Math::TwoPiF;
-			}
-
-			return { t0, dt };
+			return { start, ((angle < 0.0) ? -sweep : sweep) };
 		}
 	}
 
@@ -110,11 +98,11 @@ namespace s3d
 		return vertices;
 	}
 
-	Array<Vec2> Ellipse::outer(const QualityFactor& qualityFactor) const
+	Array<Vec2> Ellipse::outer(const CurveQuality& curveQuality) const
 	{
 		const double r = Max(Abs(axes.x), Abs(axes.y));
 
-		return outer(qualityFactor.toPointsPerCircle(r));
+		return outer(curveQuality.toPointsPerCircle(r));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -125,36 +113,21 @@ namespace s3d
 
 	Polygon Ellipse::asPolygon(const PointsPerCircle& pointsPerCircle) const
 	{
-		if ((axes.x == 0.0) || (axes.y == 0.0))
+		if ((axes.x == 0.0) || (axes.y == 0.0) || (detail::MaxPolygonVertexCount < pointsPerCircle.value()))
 		{
 			return{};
 		}
 
 		const Array<Vec2> vertices = outer(pointsPerCircle);
 
-		const uint32 n = pointsPerCircle.value();
-
-		Array<TriangleIndex> indices(n - 2);
-		{
-			TriangleIndex* pIndex = indices.data();
-
-			for (Vertex2D::IndexType i = 0; i < (n - 2); ++i)
-			{
-				pIndex->i0 = 0;
-				pIndex->i1 = (i + 1);
-				pIndex->i2 = (i + 2);
-				++pIndex;
-			}
-		}
-
-		return Polygon{ vertices, std::move(indices), boundingRect(), SkipValidation::Yes };
+		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), boundingRect(), SkipValidation::Yes };
 	}
 
-	Polygon Ellipse::asPolygon(const QualityFactor& qualityFactor) const
+	Polygon Ellipse::asPolygon(const CurveQuality& curveQuality) const
 	{
 		const double r = Max(Abs(axes.x), Abs(axes.y));
 
-		return asPolygon(qualityFactor.toPointsPerCircle(r));
+		return asPolygon(curveQuality.toPointsPerCircle(r));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -879,10 +852,9 @@ namespace s3d
 	const Ellipse& Ellipse::drawArc(const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const ColorF& innerColor, const ColorF& outerColor) const
 	{
 		if ((a == 0.0) || (b == 0.0) || ((innerThickness + outerThickness) <= 0.0)) return *this;
-		const float sweep = Clamp(static_cast<float>(angle), -Math::TwoPiF, Math::TwoPiF);
-		if (Abs(sweep) >= Math::TwoPiF) return drawFrame(innerThickness, outerThickness, innerColor, outerColor);
+		if (Math::TwoPi <= Abs(angle)) return drawFrame(innerThickness, outerThickness, innerColor, outerColor);
 		const float rx = Abs(static_cast<float>(a)), ry = Abs(static_cast<float>(b));
-		auto [start, span] = ToEllipseParametricAngles(rx, ry, static_cast<float>(startAngle), sweep);
+		const auto [start, span] = ToEllipseParametricAngles(rx, ry, startAngle, angle);
 		SIV3D_ENGINE(Renderer2D)->addEllipseArc(startCap, endCap, center, rx, ry, start, span,
 			static_cast<float>(innerThickness), static_cast<float>(outerThickness), innerColor.toFloat4(), outerColor.toFloat4(), ColorFillDirection::InOut);
 		return *this;
@@ -891,10 +863,8 @@ namespace s3d
 	const Ellipse& Ellipse::drawArc(const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Arg::start_<ColorF> startColor, const Arg::end_<ColorF> endColor) const
 	{
 		if ((a == 0.0) || (b == 0.0) || ((innerThickness + outerThickness) <= 0.0)) return *this;
-		const float sweep = Clamp(static_cast<float>(angle), -Math::TwoPiF, Math::TwoPiF);
 		const float rx = Abs(static_cast<float>(a)), ry = Abs(static_cast<float>(b));
-		auto [start, span] = ToEllipseParametricAngles(rx, ry, static_cast<float>(startAngle), sweep);
-		if (Abs(sweep) >= Math::TwoPiF) span = sweep;
+		const auto [start, span] = ToEllipseParametricAngles(rx, ry, startAngle, angle);
 		SIV3D_ENGINE(Renderer2D)->addEllipseArc(startCap, endCap, center, rx, ry, start, span,
 			static_cast<float>(innerThickness), static_cast<float>(outerThickness), startColor->toFloat4(), endColor->toFloat4(), ColorFillDirection::LeftRight);
 		return *this;
@@ -903,10 +873,9 @@ namespace s3d
 	const Ellipse& Ellipse::drawArc(const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
 	{
 		if ((a == 0.0) || (b == 0.0) || ((innerThickness + outerThickness) <= 0.0)) return *this;
-		const float sweep = Clamp(static_cast<float>(angle), -Math::TwoPiF, Math::TwoPiF);
-		if (Abs(sweep) >= Math::TwoPiF) return drawFrame(innerThickness, outerThickness, pattern);
+		if (Math::TwoPi <= Abs(angle)) return drawFrame(innerThickness, outerThickness, pattern);
 		const float rx = Abs(static_cast<float>(a)), ry = Abs(static_cast<float>(b));
-		auto [start, span] = ToEllipseParametricAngles(rx, ry, static_cast<float>(startAngle), sweep);
+		const auto [start, span] = ToEllipseParametricAngles(rx, ry, startAngle, angle);
 		SIV3D_ENGINE(Renderer2D)->addEllipseArc(startCap, endCap, center, rx, ry, start, span,
 			static_cast<float>(innerThickness), static_cast<float>(outerThickness), pattern);
 		return *this;
@@ -918,9 +887,7 @@ namespace s3d
 		if (style.type == LinePattern::Solid) return drawArc(style.cap, startAngle, angle, innerThickness, outerThickness, color);
 		if ((a == 0.0) || (b == 0.0) || ((innerThickness + outerThickness) <= 0.0)) return *this;
 		const float rx = Abs(static_cast<float>(a)), ry = Abs(static_cast<float>(b));
-		const float sweep = Clamp(static_cast<float>(angle), -Math::TwoPiF, Math::TwoPiF);
-		auto [start, span] = ToEllipseParametricAngles(rx, ry, static_cast<float>(startAngle), sweep);
-		if (Abs(sweep) >= Math::TwoPiF) span = sweep;
+		const auto [start, span] = ToEllipseParametricAngles(rx, ry, startAngle, angle);
 		SIV3D_ENGINE(Renderer2D)->addArcStyled(style, center, rx, ry, start, span,
 			static_cast<float>(innerThickness), static_cast<float>(outerThickness), color.toFloat4());
 		return *this;
@@ -946,7 +913,7 @@ namespace s3d
 
 		const float rx = Abs(static_cast<float>(a));
 		const float ry = Abs(static_cast<float>(b));
-		const auto& [startAngleF, angleF] = ToEllipseParametricAngles(rx, ry, static_cast<float>(startAngle), static_cast<float>(angle));
+		const auto [startAngleF, angleF] = ToEllipseParametricAngles(rx, ry, startAngle, angle);
 		const Float4 color0 = color.toFloat4();
 
 		SIV3D_ENGINE(Renderer2D)->addEllipsePie(
@@ -975,7 +942,7 @@ namespace s3d
 
 		const float rx = Abs(static_cast<float>(a));
 		const float ry = Abs(static_cast<float>(b));
-		const auto& [startAngleF, angleF] = ToEllipseParametricAngles(rx, ry, static_cast<float>(startAngle), static_cast<float>(angle));
+		const auto [startAngleF, angleF] = ToEllipseParametricAngles(rx, ry, startAngle, angle);
 
 		SIV3D_ENGINE(Renderer2D)->addEllipsePie(
 			center,
@@ -1003,7 +970,7 @@ namespace s3d
 
 		const float rx = Abs(static_cast<float>(a));
 		const float ry = Abs(static_cast<float>(b));
-		const auto& [startAngleF, angleF] = ToEllipseParametricAngles(rx, ry, static_cast<float>(startAngle), static_cast<float>(angle));
+		const auto [startAngleF, angleF] = ToEllipseParametricAngles(rx, ry, startAngle, angle);
 
 		SIV3D_ENGINE(Renderer2D)->addEllipsePie(
 			center,

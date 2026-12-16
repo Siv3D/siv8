@@ -48,8 +48,10 @@ namespace s3d
 
 		LoggerBuffer::~LoggerBuffer()
 		{
-			// デストラクタで Logger に書き出す
-			Logger.writeln(formatData->string);
+			if (formatData)
+			{
+				Logger.writeln(formatData->string);
+			}
 		}
 
 		////////////////////////////////////////////////////////////////

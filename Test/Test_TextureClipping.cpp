@@ -27,7 +27,7 @@ namespace
 
 		SceneScope()
 		{
-			Scene::Configure(SceneConfig::Fixed(SceneSize, SceneResolution::SceneSize));
+			Scene::Configure(SceneConfig::Fixed(SceneSize, SceneResolutionMode::SceneSize));
 			Scene::SetBackground(Palette::Black);
 		}
 
@@ -229,11 +229,11 @@ TEST_CASE("TextureClipping.drawing_coordinates_and_scene_resolution")
 	const Texture texture = MakeTexture();
 	REQUIRE(texture);
 	const RectF clip{ -20.25, -16.125, 40.5, 28.25 };
-	for (const SceneResolution resolution : { SceneResolution::SceneSize, SceneResolution::Display })
+	for (const SceneResolutionMode resolutionMode : { SceneResolutionMode::SceneSize, SceneResolutionMode::Display })
 	for (const Mat3x2 local : { Mat3x2::Identity(), Mat3x2::Scale(1.5, 0.75).rotated(30_deg), Mat3x2::Scale(-2, 1.25) })
 	{
-		CAPTURE(resolution, local);
-		Scene::Configure(SceneConfig::Fixed(SceneSize, resolution));
+		CAPTURE(resolutionMode, local);
+		Scene::Configure(SceneConfig::Fixed(SceneSize, resolutionMode));
 		const Transformer2D l{ local, Transformer2D::Target::SetLocal };
 		const Transformer2D c{ Mat3x2::Scale(1.25).translated(160, 120), Transformer2D::Target::SetCamera };
 		for (const bool useRegion : { false, true })

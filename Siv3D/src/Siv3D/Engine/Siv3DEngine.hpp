@@ -46,12 +46,13 @@ namespace s3d
 	class ISiv3DEngineShader;
 	class ISiv3DRenderer2D;
 	class ISiv3DScreenCapture;
+	class ISiv3DAppAutomation;
 	class ISiv3DFont;
 	class ISiv3DEmoji;
 	class ISiv3DIcon;
 	class ISiv3DGUI;
 	class ISiv3DPrint;
-	class ISiv3DEffect;
+	class ISiv3DEffectGroup;
 	class ISiv3DTextToSpeech;
 	class ISiv3DNativeShare;
 	class ISiv3DNotifications;
@@ -94,12 +95,13 @@ namespace s3d
 			Siv3DComponent<ISiv3DEngineShader>,
 			Siv3DComponent<ISiv3DRenderer2D>,
 			Siv3DComponent<ISiv3DScreenCapture>,
+			Siv3DComponent<ISiv3DAppAutomation>,
 			Siv3DComponent<ISiv3DFont>,
 			Siv3DComponent<ISiv3DEmoji>,
 			Siv3DComponent<ISiv3DIcon>,
 			Siv3DComponent<ISiv3DGUI>,
 			Siv3DComponent<ISiv3DPrint>,
-			Siv3DComponent<ISiv3DEffect>,
+			Siv3DComponent<ISiv3DEffectGroup>,
 			Siv3DComponent<ISiv3DTextToSpeech>,
 			Siv3DComponent<ISiv3DNativeShare>,
 			Siv3DComponent<ISiv3DNotifications>

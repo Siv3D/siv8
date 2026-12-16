@@ -93,11 +93,20 @@ namespace s3d
 		
 		/// @brief 文字列から初期化します。
 		/// @param number 初期化に使う文字列
+		/// @throw std::invalid_argument 空文字列、符号だけの文字列、`.`、`e1` など、数値部分を読み取れない場合
+		/// @throw std::runtime_error 数値や特殊値の表記が不正な場合
+		/// @par 数値の書式
+		/// ASCII の 10 進表記と指数表記を受け付けます。先頭に `0` があっても `012` は 12 になります。
+		/// 仮数部には少なくとも 1 桁の数字が必要です。`.5`、`1.`、`1e1` は有効です。
+		/// NaN は `nan`、`NaN`、`NAN`、無限大は `inf`、`INF`、`infinity`、`INFINITY` と表し、後ろに文字を付けられません。
+		/// いずれも先頭に `+` または `-` を付けられます。前後の空白は使えません。
+		/// ASCII 文字列に埋め込み NUL がある場合は、その手前までを読み取ります。
 		[[nodiscard]]
 		explicit BigFloat(std::string_view number);
 		
 		/// @brief 文字列から初期化します。
 		/// @param number 初期化に使う文字列
+		/// @see BigFloat(std::string_view) 文字列の書式と変換失敗時の例外
 		[[nodiscard]]
 		explicit BigFloat(StringView number);
 
@@ -138,8 +147,18 @@ namespace s3d
 
 		BigFloat& operator =(BigFloat&& other) noexcept;
 
+		/// @brief 文字列を多倍長浮動小数点数に変換して代入します。
+		/// @param number 数値を表す文字列
+		/// @return *this
+		/// @remark 変換中に例外が発生した場合、代入先は変更されません。
+		/// @see BigFloat(std::string_view) 文字列の書式と変換失敗時の例外
 		BigFloat& operator =(std::string_view number);
 
+		/// @brief 文字列を多倍長浮動小数点数に変換して代入します。
+		/// @param number 数値を表す文字列
+		/// @return *this
+		/// @remark 変換中に例外が発生した場合、代入先は変更されません。
+		/// @see BigFloat(std::string_view) 文字列の書式と変換失敗時の例外
 		BigFloat& operator =(StringView number);
 
 		////////////////////////////////////////////////////////////////

@@ -16,7 +16,7 @@
 #	define PHMAP_HAVE_SSSE3 1
 # endif
 # include <ThirdParty/parallel_hashmap/phmap.h>
-# include "HeterogeneousLookupHelper.hpp"
+# include "StringHashAndEqual.hpp"
 
 namespace s3d
 {
@@ -28,7 +28,7 @@ namespace s3d
 
 	template <class Key,
 		class Hash = std::conditional_t<std::is_same_v<Key, String>, StringHash, phmap::priv::hash_default_hash<Key>>,
-		class Eq = std::conditional_t<std::is_same_v<Key, String>, StringCompare, phmap::priv::hash_default_eq<Key>>,
+		class Eq = std::conditional_t<std::is_same_v<Key, String>, StringEqual, phmap::priv::hash_default_eq<Key>>,
 		class Alloc = phmap::priv::Allocator<Key>>
 	using HashSet = phmap::flat_hash_set<Key, Hash, Eq, Alloc>;
 }

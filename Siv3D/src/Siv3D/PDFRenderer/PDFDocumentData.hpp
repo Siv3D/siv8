@@ -15,7 +15,7 @@
 
 namespace s3d
 {
-	struct PDFPage;
+	struct RenderedPDFPage;
 	struct PDFRenderOptions;
 
 	class PDFDocumentData
@@ -105,7 +105,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		bool renderPage(int32 pageIndex, PDFPage& result, const PDFRenderOptions& options) const;
+		bool renderPage(int32 pageIndex, RenderedPDFPage& result, const PDFRenderOptions& options) const;
 
 	private:
 

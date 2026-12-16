@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <cmath>
 
 TEST_CASE("RenderTextureOps.copy_and_resample_regions")
 {
@@ -102,7 +103,13 @@ namespace
 		double maximum = 0;
 		for (size_t i = 0; i < static_cast<size_t>(actual.width() * actual.height()); ++i)
 		{
-			maximum = Max(maximum, std::abs(static_cast<double>(actual.data()[i]) - expected.data()[i]));
+			const double error = std::abs(static_cast<double>(actual.data()[i]) - expected.data()[i]);
+			if (not std::isfinite(error))
+			{
+				CAPTURE(i, actual.data()[i], expected.data()[i]);
+				FAIL("Non-finite texel difference");
+			}
+			maximum = Max(maximum, error);
 		}
 		CHECK(maximum <= tolerance);
 	}

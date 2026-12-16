@@ -22,7 +22,8 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief タイムポイント提供インタフェース
-	/// @remark Stopwatch や Timer クラスが時間を計測する際に参照するタイムポイントを提供します。
+	/// @remark `BasicStopwatch<ISteadyClock>` と `BasicTimer<ISteadyClock>` は先頭引数に渡した時計の `getNanosec()` を使います。
+	/// 時計は時刻が逆戻りせず、コピー先を含むすべての利用期間中に有効である必要があります。
 	class ISteadyClock
 	{
 	public:
@@ -54,6 +55,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief タイムポイント（ナノ秒）を返します。
+		/// @remark 既定では `getMicrosec()` の戻り値を 1,000 倍します。
 		/// @return タイムポイント（ナノ秒）
 		[[nodiscard]]
 		virtual uint64 getNanosec() noexcept;
@@ -65,7 +67,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief タイムポイント（マイクロ秒）を返します。
-		/// @param pSteadyClock タイムポイント提供オブジェクトのポインタ
+		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetMicrosec()` を使います。
 		/// @return タイムポイント（マイクロ秒）
 		[[nodiscard]]
 		static uint64 GetMicrosec(ISteadyClock* pSteadyClock) noexcept;
@@ -77,7 +79,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief タイムポイント（ナノ秒）を返します。
-		/// @param pSteadyClock タイムポイント提供オブジェクトのポインタ
+		/// @param pSteadyClock 計測に使う時計。nullptr の場合は `Time::GetNanosec()` を使います。
 		/// @return タイムポイント（ナノ秒）
 		[[nodiscard]]
 		static uint64 GetNanosec(ISteadyClock* pSteadyClock) noexcept;

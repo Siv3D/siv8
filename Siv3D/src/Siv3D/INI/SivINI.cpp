@@ -131,7 +131,7 @@ namespace s3d
 			const int64 size = reader.size();
 			const int64 pos = reader.getPos();
 
-			if ((size < 0) || (pos < 0) || (size < pos))
+			if ((pos < 0) || (size < pos))
 			{
 				return Result<std::string, Array<INIParseErrorReason>>{ unexpect, MakeInvalidReaderError(pathHint) };
 			}
@@ -140,14 +140,7 @@ namespace s3d
 			std::string content;
 			content.resize(static_cast<size_t>(remaining));
 
-			if (remaining == 0)
-			{
-				return content;
-			}
-
-			const int64 readSize = reader.read(content.data(), remaining);
-
-			if (readSize != remaining)
+			if (not reader.readFully(content.data(), remaining))
 			{
 				return Result<std::string, Array<INIParseErrorReason>>{ unexpect, MakeInvalidReaderError(pathHint) };
 			}
@@ -859,13 +852,10 @@ namespace s3d
 		}
 
 		const std::string content = formatUTF8(options);
-
-		if (content.empty())
-		{
-			return true;
-		}
-
-		return (writer.write(content.data(), static_cast<int64>(content.size())) == static_cast<int64>(content.size()));
+		const int64 size = static_cast<int64>(content.size());
+		const bool written = (writer.write(content.data(), size) == size);
+		const bool closed = writer.close();
+		return (written && closed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -938,14 +928,19 @@ namespace s3d
 		return Invalid();
 	}
 
-	INI INI::Load(std::unique_ptr<IReader> reader, const INIReadOptions& options)
+	INI INI::Load(IReader& reader, const INIReadOptions& options)
 	{
-		if (auto result = LoadResult(std::move(reader), options))
+		if (auto result = LoadResult(reader, options))
 		{
 			return std::move(result.value());
 		}
 
 		return Invalid();
+	}
+
+	INI INI::Load(std::unique_ptr<IReader> reader, const INIReadOptions& options)
+	{
+		return (reader ? Load(*reader, options) : Invalid());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -968,14 +963,9 @@ namespace s3d
 		}
 	}
 
-	Result<INI, Array<INIParseErrorReason>> INI::LoadResult(std::unique_ptr<IReader> reader, const INIReadOptions& options)
+	Result<INI, Array<INIParseErrorReason>> INI::LoadResult(IReader& reader, const INIReadOptions& options)
 	{
-		if (not reader)
-		{
-			return Result<INI, Array<INIParseErrorReason>>{ unexpect, MakeInvalidReaderError(U"") };
-		}
-
-		if (auto content = ReadAll(*reader, U""))
+		if (auto content = ReadAll(reader, U""))
 		{
 			return ParseResult(std::string_view{ content.value() }, options, U"");
 		}
@@ -983,6 +973,16 @@ namespace s3d
 		{
 			return Result<INI, Array<INIParseErrorReason>>{ unexpect, std::move(content.error()) };
 		}
+	}
+
+	Result<INI, Array<INIParseErrorReason>> INI::LoadResult(std::unique_ptr<IReader> reader, const INIReadOptions& options)
+	{
+		if (not reader)
+		{
+			return Result<INI, Array<INIParseErrorReason>>{ unexpect, MakeInvalidReaderError(U"") };
+		}
+
+		return LoadResult(*reader, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -993,26 +993,20 @@ namespace s3d
 
 	bool INI::load(const FilePathView path, const INIReadOptions& options)
 	{
-		if (auto result = LoadResult(path, options))
-		{
-			*this = std::move(result.value());
-			return true;
-		}
+		*this = Load(path, options);
+		return isValid();
+	}
 
-		*this = Invalid();
-		return false;
+	bool INI::load(IReader& reader, const INIReadOptions& options)
+	{
+		*this = Load(reader, options);
+		return isValid();
 	}
 
 	bool INI::load(std::unique_ptr<IReader> reader, const INIReadOptions& options)
 	{
-		if (auto result = LoadResult(std::move(reader), options))
-		{
-			*this = std::move(result.value());
-			return true;
-		}
-
-		*this = Invalid();
-		return false;
+		*this = Load(std::move(reader), options);
+		return isValid();
 	}
 
 	////////////////////////////////////////////////////////////////

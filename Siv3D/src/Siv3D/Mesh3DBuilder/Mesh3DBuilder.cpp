@@ -18,12 +18,25 @@ namespace s3d
 	{
 		using Mesh3DDetail::OperationFailed;
 
+		template <class Add>
 		[[nodiscard]]
-		static Mesh3DAddResult TransformAddedRange(
+		static Mesh3DAddResult AddWithPlacement(
 			Mesh3D& mesh,
-			Mesh3DAddResult result,
-			const Mat4x4& transform) noexcept
+			const Mesh3DPlacement& placement,
+			const Add& add)
 		{
+			const Mat4x4& transform = placement.getTransform();
+			if (not transform.isFinite())
+			{
+				return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3DBuilder: placement matrix must be finite");
+			}
+
+			if (not transform.isAffine())
+			{
+				return OperationFailed(Mesh3DErrorCode::InvalidArgument, U"Mesh3DBuilder: placement matrix must be affine");
+			}
+
+			Mesh3DAddResult result = add();
 			if (result && (not result->isEmpty()))
 			{
 				Mesh3DDetail::TransformMeshRange(mesh, *result, transform);
@@ -57,7 +70,8 @@ namespace s3d
 		const Mesh3D& mesh,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(m_mesh, addMesh(mesh), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addMesh(mesh); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -90,8 +104,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const BoxFace faces)
 	{
-		return TransformAddedRange(
-			m_mesh, addBox(size, uvMapping, faces), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addBox(size, uvMapping, faces); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -169,10 +183,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const BoxFace openFaces)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addBoxShell(outerSize, thickness, uvMapping, openFaces),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addBoxShell(outerSize, thickness, uvMapping, openFaces); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -238,10 +250,8 @@ namespace s3d
 		const BoxUVMapping& uvMapping,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addBoxFrame(size, beamSize, uvMapping),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addBoxFrame(size, beamSize, uvMapping); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -283,10 +293,8 @@ namespace s3d
 		const BoxUVMapping& uvMapping,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addRoundedBox(size, radius, subdivisions, uvMapping),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addRoundedBox(size, radius, subdivisions, uvMapping); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -322,10 +330,8 @@ namespace s3d
 		const BoxUVMapping& uvMapping,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addChamferedBox(size, chamfer, uvMapping),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addChamferedBox(size, chamfer, uvMapping); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -354,10 +360,8 @@ namespace s3d
 		const BoxUVMapping& uvMapping,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addWedge(size, uvMapping),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addWedge(size, uvMapping); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -380,10 +384,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const ExtrudeOptions& options)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			Mesh3DDetail::AppendExtrude(m_mesh, polygon, height, options.smoothingAngle),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addExtrude(polygon, height, options); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -411,10 +413,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const RevolveOptions& options)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			Mesh3DDetail::AppendRevolve(m_mesh, profile, options),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addRevolve(profile, options); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -465,10 +465,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const TubeOptions& options)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			Mesh3DDetail::AppendTube(m_mesh, path, radius, options),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addTube(path, radius, options); });
 	}
 
 	Mesh3DAddResult Mesh3DBuilder::addTube(
@@ -477,10 +475,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const TubeOptions& options)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			Mesh3DDetail::AppendTube(m_mesh, path, radii, options),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addTube(path, radii, options); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -512,10 +508,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const SweepOptions& options)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			Mesh3DDetail::AppendSweep(m_mesh, crossSection, path, options),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addSweep(crossSection, path, options); });
 	}
 
 	Mesh3DAddResult Mesh3DBuilder::addSweep(
@@ -549,11 +543,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const SweepOptions& options)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			Mesh3DDetail::AppendSweep(
-				m_mesh, crossSection, path, sectionTransforms, options),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addSweep(crossSection, path, sectionTransforms, options); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -582,10 +573,8 @@ namespace s3d
 		const BoxUVMapping& uvMapping,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addTriangularPrism(size, uvMapping),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addTriangularPrism(size, uvMapping); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -618,10 +607,8 @@ namespace s3d
 		const BoxUVMapping& uvMapping,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addStairs(size, steps, uvMapping),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addStairs(size, steps, uvMapping); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -653,10 +640,8 @@ namespace s3d
 		const double height,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addPyramid(baseSizeXZ, height),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addPyramid(baseSizeXZ, height); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -698,10 +683,8 @@ namespace s3d
 		const BoxUVMapping& uvMapping,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addRectangularFrustum(bottomSizeXZ, topSizeXZ, height, uvMapping),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addRectangularFrustum(bottomSizeXZ, topSizeXZ, height, uvMapping); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -717,7 +700,8 @@ namespace s3d
 
 	Mesh3DAddResult Mesh3DBuilder::addTetrahedron(const double radius, const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(m_mesh, addTetrahedron(radius), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addTetrahedron(radius); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -733,7 +717,8 @@ namespace s3d
 
 	Mesh3DAddResult Mesh3DBuilder::addOctahedron(const double radius, const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(m_mesh, addOctahedron(radius), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addOctahedron(radius); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -749,7 +734,8 @@ namespace s3d
 
 	Mesh3DAddResult Mesh3DBuilder::addIcosahedron(const double radius, const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(m_mesh, addIcosahedron(radius), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addIcosahedron(radius); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -770,8 +756,8 @@ namespace s3d
 		const uint32 subdivisions,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh, addIcoSphere(radius, subdivisions), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addIcoSphere(radius, subdivisions); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -787,7 +773,8 @@ namespace s3d
 
 	Mesh3DAddResult Mesh3DBuilder::addDodecahedron(const double radius, const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(m_mesh, addDodecahedron(radius), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addDodecahedron(radius); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -852,10 +839,8 @@ namespace s3d
 		const Vec2 uvOffset,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addGrid(sizeXZ, segmentsX, segmentsZ, uvScale, uvOffset),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addGrid(sizeXZ, segmentsX, segmentsZ, uvScale, uvOffset); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -878,10 +863,8 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const HeightFieldOptions& options)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			Mesh3DDetail::AppendHeightField(m_mesh, heights, sizeXZ, options),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addHeightField(heights, sizeXZ, options); });
 	}
 
 	Mesh3DAddResult Mesh3DBuilder::addHeightField(
@@ -901,11 +884,10 @@ namespace s3d
 		const Mesh3DPlacement& placement,
 		const HeightFieldOptions& options)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			Mesh3DDetail::AppendHeightField(
-				m_mesh, gridSize, sizeXZ, heightFunction, options),
-			placement.getTransform());
+		// The height function can reassign the caller's placement while sampling.
+		const Mesh3DPlacement initialPlacement = placement;
+		return AddWithPlacement(m_mesh, initialPlacement,
+			[&] { return addHeightField(gridSize, sizeXZ, heightFunction, options); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -927,7 +909,8 @@ namespace s3d
 	Mesh3DAddResult Mesh3DBuilder::addLoft(const std::span<const LoftSection> sections,
 		const Mesh3DPlacement& placement, const LoftOptions& options)
 	{
-		return TransformAddedRange(m_mesh, addLoft(sections, options), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addLoft(sections, options); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -969,10 +952,8 @@ namespace s3d
 		const uint32 segments,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addAnnulus(innerRadius, outerRadius, segments),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addAnnulus(innerRadius, outerRadius, segments); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -997,10 +978,8 @@ namespace s3d
 		const uint32 segments,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addHollowCylinder(innerRadius, outerRadius, height, segments),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addHollowCylinder(innerRadius, outerRadius, height, segments); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1025,10 +1004,8 @@ namespace s3d
 		const uint32 segments,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addConicalFrustum(bottomRadius, topRadius, height, segments),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addConicalFrustum(bottomRadius, topRadius, height, segments); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1099,10 +1076,8 @@ namespace s3d
 		const uint32 tubeSegments,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addTorus(majorRadius, tubeRadius, ringSegments, tubeSegments),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addTorus(majorRadius, tubeRadius, ringSegments, tubeSegments); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1125,7 +1100,8 @@ namespace s3d
 		const uint32 stacks,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(m_mesh, addSphere(radius, slices, stacks), placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addSphere(radius, slices, stacks); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1167,10 +1143,8 @@ namespace s3d
 		const uint32 stacks,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addHemisphere(radius, closeBottom, slices, stacks),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addHemisphere(radius, closeBottom, slices, stacks); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1195,9 +1169,7 @@ namespace s3d
 		const uint32 hemisphereStacks,
 		const Mesh3DPlacement& placement)
 	{
-		return TransformAddedRange(
-			m_mesh,
-			addCapsule(radius, cylinderHeight, slices, hemisphereStacks),
-			placement.getTransform());
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addCapsule(radius, cylinderHeight, slices, hemisphereStacks); });
 	}
 }

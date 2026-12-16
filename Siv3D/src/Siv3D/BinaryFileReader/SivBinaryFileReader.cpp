@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/BinaryFileReader.hpp>
+# include <Siv3D/EngineLog.hpp>
 # include <Siv3D/Error.hpp>
 # include <Siv3D/Blob.hpp>
 # include <Siv3D/FormatLiteral.hpp>
@@ -109,9 +110,21 @@ namespace s3d
 
 	bool BinaryFileReader::open(const FilePathView path)
 	{
+		if (path.contains(U'\0'))
+		{
+			close();
+			LOG_FAIL("❌ BinaryFileReader: The path contains a null character.");
+			return false;
+		}
+
 		if (not pImpl)
 		{
 			pImpl = std::make_unique<BinaryFileReaderDetail>();
+		}
+		else if (pImpl->isOpen())
+		{
+			// Preserve views into path() while the backend closes the current file.
+			return pImpl->open(path.toString());
 		}
 
 		return pImpl->open(path);
@@ -423,6 +436,7 @@ namespace s3d
 
 		if (toReadBytes == 0)
 		{
+			setPos(pos);
 			return{};
 		}
 

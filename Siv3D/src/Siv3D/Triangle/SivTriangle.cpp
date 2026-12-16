@@ -477,7 +477,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Triangle::rounded(const double round, const QualityFactor& qualityFactor) const
+	Polygon Triangle::rounded(const double round, const CurveQuality& curveQuality) const
 	{
 		if (round <= 0.0)
 		{
@@ -486,12 +486,12 @@ namespace s3d
 
 		if (inradius() <= round)
 		{
-			return getInscribedCircle().asPolygon(qualityFactor);
+			return getInscribedCircle().asPolygon(curveQuality);
 		}
 
 		const Triangle inner = stretched(-round);
 
-		return inner.computeRoundBufferPolygon(round, qualityFactor);
+		return inner.computeRoundBufferPolygon(round, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -511,9 +511,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon Triangle::computeRoundBufferPolygon(const double distance, const QualityFactor& qualityFactor) const
+	Polygon Triangle::computeRoundBufferPolygon(const double distance, const CurveQuality& curveQuality) const
 	{
-		return ComputeRoundBufferPolygon(vertices(), distance, qualityFactor);
+		return ComputeRoundBufferPolygon(vertices(), distance, curveQuality);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -682,14 +682,14 @@ namespace s3d
 
 	const Triangle& Triangle::drawFrame(const double thickness, const ColorF& color, const JoinStyle joinStyle) const
 	{
-		const Vec2 points[] = { p0, p1, p2, p0, p1 };
+		const Vec2 points[] = { p0, p1, p2 };
 		DrawClosedLineString(points, joinStyle, thickness, color);
 		return *this;
 	}
 
 	const Triangle& Triangle::drawFrame(const double thickness, const PatternParameters& pattern, const JoinStyle joinStyle) const
 	{
-		const Vec2 points[] = { p0, p1, p2, p0, p1 };
+		const Vec2 points[] = { p0, p1, p2 };
 		DrawClosedLineString(points, joinStyle, thickness, pattern);
 		return *this;
 	}

@@ -15,6 +15,10 @@ Do not replace the repository test runner's `Main.cpp`.
    Press F to cycle centered / inward-only / outward-only / inner:outer 1:3.
    Width is the total of the two sides. Inward-only frames stay inside the original
    contour and fill it when the hole disappears; outward-only frames stay outside.
+   For the concave third row, check centered width 1 and width 12 in mode 3
+   (inner 3, outer 9). In both directions the hole must stay clear and the
+   stroke must cover each edge. Inspect the notch for stray fill. At 4x,
+   neighboring cells can overlap, especially at long miter tips.
 3. Press P to switch between a translucent solid and a translucent pattern.
    There should be no dark/bright seams or doubled alpha where edges meet corners.
    The pattern should continue through each corner without a coordinate reset.

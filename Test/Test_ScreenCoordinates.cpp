@@ -68,7 +68,7 @@ namespace s3d
 			const double fit = Min(static_cast<double>(window.frameBufferSize.x) / logical.x,
 				static_cast<double>(window.frameBufferSize.y) / logical.y);
 			CHECK(Scene::GetConfig().sizeMode == mode);
-			CHECK((Scene::GetConfig().resolution == SceneResolution::Display) == highResolution);
+			CHECK((Scene::GetConfig().resolutionMode == SceneResolutionMode::Display) == highResolution);
 			CHECK(Scene::Size() == logical);
 			CHECK(Scene::RenderResolution() == (highResolution ? Math::Round(logical * Max(1.0, fit)).asPoint() : logical));
 			CHECK(Scene::ClientToScene(window.frameBufferSize * 0.5).epsilonEquals(logical * 0.5, 1e-6));
@@ -122,7 +122,7 @@ namespace s3d
 			config.sizeMode = SceneSizeMode::Fixed;
 			config.fullscreen = FullscreenSceneMode::FollowWindow;
 			config.fixedSceneSize = Size{ 400, 300 };
-			config.resolution = SceneResolution::Display;
+			config.resolutionMode = SceneResolutionMode::Display;
 			Scene::Configure(config);
 		}
 		const auto monitors = System::EnumerateMonitors();
@@ -197,7 +197,7 @@ namespace s3d
 						config.sizeMode = mode;
 						config.fullscreen = FullscreenSceneMode::FollowWindow;
 						config.fixedSceneSize = Size{ 400, 300 };
-						config.resolution = (highResolution ? SceneResolution::Display : SceneResolution::SceneSize);
+						config.resolutionMode = (highResolution ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 						Scene::Configure(config);
 					}
 					CheckPresentation(mode, highResolution);

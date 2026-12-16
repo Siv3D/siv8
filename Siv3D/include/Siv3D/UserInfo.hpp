@@ -21,22 +21,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ユーザーの情報 | User information
+	/// @brief ユーザーの情報
 	struct UserInfo
 	{
-		/// @brief コンピューター名 | Computer name
+		/// @brief コンピューター名
 		String computerName;
 
-		/// @brief ユーザー名 | User name
+		/// @brief ユーザー名
 		String userName;
 
-		/// @brief フルユーザー名 | Full user name
+		/// @brief フルユーザー名
 		String fullUserName;
 
-		/// @brief ユーザーのロケール | User locale
+		/// @brief ユーザーのロケール
 		String defaultLocale;
 
-		/// @brief ユーザーの言語 | User language
+		/// @brief ユーザーの言語
 		String defaultLanguage;
 
 		////////////////////////////////////////////////////////////////
@@ -71,8 +71,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ユーザーの情報を返します。 | Returns user information.
-		/// @return ユーザーの情報 | User information
+		/// @brief ユーザーの情報を返します。
+		/// @return ユーザーの情報
 		[[nodiscard]]
 		const UserInfo& GetUserInfo();
 
@@ -82,8 +82,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プログラムが Visual Studio で実行されているかを返します。 | Returns whether the program is running in Visual Studio.
-		/// @return プログラムが Visual Studio で実行されている場合 true, それ以外の場合は false | Returns true if the program is running in Visual Studio, false otherwise
+		/// @brief プログラムが Visual Studio で実行されているかを返します。
+		/// @return プログラムが Visual Studio で実行されている場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool IsRunningInVisualStudio();
 
@@ -93,8 +93,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief プログラムが Xcode で実行されているかを返します。 | Returns whether the program is running in Xcode.
-		/// @return プログラムが Xcode で実行されている場合 true, それ以外の場合は false | Returns true if the program is running in Xcode, false otherwise
+		/// @brief プログラムが Xcode で実行されているかを返します。
+		/// @return プログラムが Xcode で実行されている場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool IsRunningInXcode();
 	}

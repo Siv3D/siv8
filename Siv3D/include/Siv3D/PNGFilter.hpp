@@ -21,20 +21,33 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief PNG 圧縮時のフィルタ
+	/// @brief PNG で圧縮前に使う可逆フィルタの候補
+	/// @remark 複数の候補を `|` で組み合わせると、行ごとにフィルタを選びます。
 	enum class PNGFilter : int32
 	{
+		/// @brief 差分を取らずに圧縮します。
 		None_	= 0x08,
 
+		/// @brief 左の画素との差分を使います。
 		Sub		= 0x10,
 
+		/// @brief 上の画素との差分を使います。
 		Up		= 0x20,
 
+		/// @brief 左と上の画素の平均値との差分を使います。
 		Avg		= 0x40,
 
+		/// @brief 左、上、左上の画素から選んだ予測値との差分を使います。
 		Paeth	= 0x80,
 
-		Default = (None_ | Sub | Up | Avg | Paeth),
+		/// @brief 計算量の少ない 3 種類を候補にします。
+		Fast	= (None_ | Sub | Up),
+
+		/// @brief 全 5 種類を候補にします。
+		All		= (Fast | Avg | Paeth),
+
+		/// @brief Image の PNG 保存で既定の候補を使います。
+		Default	= Fast,
 	};
 	DEFINE_BITMASK_OPERATORS(PNGFilter);
 }

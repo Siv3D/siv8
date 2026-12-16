@@ -24,7 +24,7 @@ namespace s3d
 				FloatRect{ rect.x, rect.y, (rect.x + rect.w), (rect.y + rect.h) },
 				static_cast<float>(rect.w),
 				static_cast<float>(rect.h),
-				Abs(static_cast<float>(rect.r)),
+				static_cast<float>(rect.r),
 				uvRect, color0.toFloat4(), color1.toFloat4(), colorType);
 		}
 	}
@@ -57,7 +57,7 @@ namespace s3d
 			FloatRect{ rect.x, rect.y, (rect.x + rect.w), (rect.y + rect.h) },
 			static_cast<float>(rect.w),
 			static_cast<float>(rect.h),
-			Abs(static_cast<float>(rect.r)),
+			static_cast<float>(rect.r),
 			uvRect, diffuse.toFloat4());
 		return rect;
 	}
@@ -81,7 +81,7 @@ namespace s3d
 			FloatRect{ rr.x, rr.y, (rr.x + rect.w), (rr.y + rect.h) },
 			static_cast<float>(rect.w),
 			static_cast<float>(rect.h),
-			Abs(static_cast<float>(rect.r)),
+			static_cast<float>(rect.r),
 			uvRect, diffuse.toFloat4());
 		return rr;
 	}

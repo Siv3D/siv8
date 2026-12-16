@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <limits>
+# include "../ScopeExit.hpp"
 
 namespace s3d
 {
@@ -18,6 +20,13 @@ namespace s3d
 	//	(constructor)
 	//
 	////////////////////////////////////////////////////////////////
+
+	inline Image::Image(const Image& image)
+		: m_size{ image.m_size }
+		, m_pixels(Arg::reserve = PaddedCapacity(image.m_pixels.size()))
+	{
+		m_pixels.assign(image.m_pixels.begin(), image.m_pixels.end());
+	}
 
 	inline Image::Image(Image&& image) noexcept
 		: m_size{ image.m_size }
@@ -33,48 +42,54 @@ namespace s3d
 		: Image{ size, size, color } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height)
-		: Image{ Size{ width, height } } {}
+		: m_size{ ValidImageSizeOrEmpty(width, height) }
+		, m_pixels(Arg::reserve = PaddedCapacity(m_size.area()))
+	{
+		m_pixels.resize(m_size.area());
+	}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, const Color color)
-		: Image{ Size{ width, height }, color } {}
+		: m_size{ ValidImageSizeOrEmpty(width, height) }
+		, m_pixels(Arg::reserve = PaddedCapacity(m_size.area()))
+	{
+		m_pixels.assign(m_size.area(), color);
+	}
 
 	inline Image::Image(const Size size)
-		: m_size{ ValidImageSizeOrEmpty(size) }
-		, m_pixels(m_size.area()) {}
+		: Image{ size.x, size.y } {}
 
 	inline Image::Image(const Size size, const Color color)
-		: m_size{ ValidImageSizeOrEmpty(size) }
-		, m_pixels(m_size.area(), color) {}
+		: Image{ size.x, size.y, color } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator_<FunctionRef<Color()>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator_<FunctionRef<Color(int32, int32)>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator_<FunctionRef<Color(Point)>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto size, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator)
-		: Image{ Size{ size, size }, generator } {}
+		: Image{ size, size, generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator_<FunctionRef<Color()>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator_<FunctionRef<Color(int32, int32)>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator_<FunctionRef<Color(Point)>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	inline Image::Image(const Concept::Integral auto width, const Concept::Integral auto height, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator)
-		: Image{ Size{ width, height }, generator } {}
+		: Image{ ToImageSize(width, height), generator } {}
 
 	template <ReaderObject Reader>
 	Image::Image(Reader&& reader, const PremultiplyAlpha premultiplyAlpha, const ImageFormat format)
@@ -106,12 +121,10 @@ namespace s3d
 			{
 				// Allocate before releasing the old image, without copying pixels
 				// that are about to be overwritten.
-				m_pixels = base_type(other.m_pixels);
+				return (*this = Image{ other });
 			}
-			else
-			{
-				m_pixels = other.m_pixels;
-			}
+
+			m_pixels = other.m_pixels;
 			m_size = other.m_size;
 		}
 
@@ -232,7 +245,15 @@ namespace s3d
 
 	inline void Image::shrink_to_fit()
 	{
-		m_pixels.shrink_to_fit();
+		const size_t count = m_pixels.size();
+		const size_t padded = PaddedCapacity(count);
+		if (padded < m_pixels.capacity())
+		{
+			// 再確保の間だけ末尾のパディングを要素に含め、成否にかかわらず画素数を戻す。
+			m_pixels.resize(padded);
+			const ScopeExit restore{ [this, count]() noexcept { m_pixels.resize(count); } };
+			m_pixels.shrink_to_fit();
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -514,18 +535,36 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr Size Image::ValidImageSizeOrEmpty(const Size size) noexcept
+	constexpr size_t Image::PaddedCapacity(const size_t count) noexcept
 	{
-		if (InRange(size.x, 1, Image::MaxWidth)
-			&& InRange(size.y, 1, Image::MaxHeight))
+		return (((count + (PixelAlignment - 1)) / PixelAlignment) * PixelAlignment);
+	}
+
+	constexpr Size Image::ValidImageSizeOrEmpty(const Concept::Integral auto width, const Concept::Integral auto height) noexcept
+	{
+		if ((1 <= width) && (width <= MaxWidth) && (1 <= height) && (height <= MaxHeight))
 		{
-			return size;
+			return{ width, height };
+		}
+
+		return{ 0, 0 };
+	}
+
+	constexpr Size Image::ToImageSize(const Concept::Integral auto width, const Concept::Integral auto height) noexcept
+	{
+		// Size 版でも検査するので、int32 に収まらない型だけ変換前に検査する。
+		if constexpr ((std::numeric_limits<decltype(width)>::digits > std::numeric_limits<int32>::digits)
+			|| (std::numeric_limits<decltype(height)>::digits > std::numeric_limits<int32>::digits))
+		{
+			return ValidImageSizeOrEmpty(width, height);
 		}
 		else
 		{
-			return{ 0, 0 };
+			return{ width, height };
 		}
-	}	////////////////////////////////////////////////////////////////
+	}
+
+	////////////////////////////////////////////////////////////////
 	//
 	//	get_if
 	//

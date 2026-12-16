@@ -29,6 +29,7 @@ namespace s3d
 
 		if (m_down)
 		{
+			pressedDuration = Duration{ 0 };
 			stopwatch.restart();
 		}
 		else if (m_up)

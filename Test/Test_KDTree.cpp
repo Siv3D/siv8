@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <chrono>
+# include <iostream>
 # include <limits>
 
 namespace
@@ -27,9 +29,10 @@ namespace
 		}
 	};
 
-	struct Float3KDAdapter : KDTreeFloat3Adapter<Array<Float3>, uint64>
+	template <class Index>
+	struct Float3Adapter : KDTreeFloat3Adapter<Array<Float3>, Index>
 	{
-		static float GetElement(const dataset_type& points, const uint64 index, const size_t dim)
+		static float GetElement(const Array<Float3>& points, const Index index, const size_t dim)
 		{
 			return points[index].getPointer()[dim];
 		}
@@ -37,6 +40,17 @@ namespace
 		static const float* GetPointer(const Float3& point)
 		{
 			return point.getPointer();
+		}
+	};
+
+	struct CountingKDAdapter : Vec2KDAdapter
+	{
+		inline static size_t reads = 0;
+
+		static double GetElement(const dataset_type& points, const uint32 index, const size_t dim)
+		{
+			++reads;
+			return Vec2KDAdapter::GetElement(points, index, dim);
 		}
 	};
 
@@ -165,7 +179,7 @@ TEST_CASE("KDTree.float3_boundary_and_ties")
 		{ 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 2, 0, 0 },
 		{ 3, 0, 0 }, { 4, 0, 0 }, { 5, 0, 0 }, { 6, 0, 0 },
 	};
-	const KDTree<Float3KDAdapter> tree{ points };
+	const KDTree<Float3Adapter<uint64>> tree{ points };
 	const Float3 query{ 0, 0, 0 };
 	// Preserve the existing strict distance < radius behavior.
 	CHECK(tree.radiusSearch(query, 0.0f).isEmpty());
@@ -218,4 +232,89 @@ TEST_CASE("KDTree.empty_release_and_rebuild")
 	tree.radiusSearch(query, 10.0, matches, SortByDistance::Yes);
 	CHECK(indices.isEmpty());
 	CHECK(matches.isEmpty());
+}
+
+TEST_CASE("KDTree.build_once")
+{
+	const auto points = MakeKDPoints();
+	CountingKDAdapter::reads = 0;
+	KDTree<CountingKDAdapter> tree{ points };
+	const size_t initial = std::exchange(CountingKDAdapter::reads, 0);
+	REQUIRE(initial > 0);
+	tree.rebuildIndex();
+	CHECK(CountingKDAdapter::reads == initial);
+}
+
+TEST_CASE("KDTree.sorted_radius_reuses_output")
+{
+	const Array<Float3> points{ { 0, 0, 2 }, { 0, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 3, 0, 0 } };
+	const KDTree<Float3Adapter<uint64>> tree{ points };
+	const Float3 origin{ 0, 0, 0 };
+	using Match = std::pair<uint64, float>;
+	Array<Match> matches{ { 999, -1.0f } };
+	matches.reserve(points.size());
+	const auto* const storage = matches.data();
+	tree.radiusSearch(origin, 3.0f, matches, SortByDistance::Yes);
+	REQUIRE(matches.size() == 4);
+	CHECK(matches.data() == storage);
+	CHECK(matches.front() == Match{ 1, 0.0f });
+	CHECK(matches.back() == Match{ 0, 4.0f });
+	CHECK(matches[1].second == 1.0f);
+	CHECK(matches[2].second == 1.0f);
+	CHECK(matches[1].first != matches[2].first);
+	tree.radiusSearch(origin, 1.0f, matches, SortByDistance::Yes);
+	CHECK(matches == Array<Match>{ { 1, 0.0f } });
+	tree.radiusSearch(origin, 0.0f, matches);
+	CHECK(matches.isEmpty());
+}
+
+TEST_CASE("KDTree.float3_benchmark", "[.benchmark]")
+{
+	using Clock = std::chrono::steady_clock;
+	const auto measure = [](const char* label, const int32 iterations, const auto& operation)
+	{
+		uint64 checksum = operation(0);
+		std::array<double, 9> samples;
+		for (double& sample : samples)
+		{
+			const auto begin = Clock::now();
+			for (int32 i = 0; i < iterations; ++i)
+			{
+				checksum += operation(i);
+			}
+			sample = (std::chrono::duration<double, std::micro>(Clock::now() - begin).count() / iterations);
+		}
+		std::ranges::sort(samples);
+		std::cout << "KDTree Float3 " << label << " median us/call=" << samples[samples.size() / 2]
+			<< " checksum=" << checksum << '\n';
+	};
+
+	Array<Float3> points;
+	points.reserve(32 * 32 * 32);
+	for (const auto p : step(Size3D{ 32, 32, 32 }))
+	{
+		points.emplace_back(static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z));
+	}
+
+	REQUIRE(points.size() == (32 * 32 * 32));
+	measure("build", 4, [&](int32) { return KDTree<Float3Adapter<uint32>>{ points }.usedMemory(); });
+	const KDTree<Float3Adapter<uint32>> tree{ points };
+	Array<std::pair<uint32, float>> matches;
+	Array<uint32> indices;
+	const auto query = [](const int32 i) { return Float3{ static_cast<float>(12 + i % 8), 15.3f, 14.7f }; };
+	measure("sorted pairs", 100, [&](const int32 i)
+		{
+			tree.radiusSearch(query(i), 10.0f, matches, SortByDistance::Yes);
+			return (matches.size() + matches.front().first);
+		});
+	measure("sorted indices", 100, [&](const int32 i)
+		{
+			tree.radiusSearch(query(i), 10.0f, indices, SortByDistance::Yes);
+			return (indices.size() + indices.front());
+		});
+	measure("unsorted pairs", 5'000, [&](const int32 i)
+		{
+			tree.radiusSearch(query(i), 2.0f, matches);
+			return (matches.size() + matches.front().first);
+		});
 }

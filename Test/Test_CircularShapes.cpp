@@ -23,6 +23,12 @@ namespace
 	constexpr Index Offset = 37;
 	constexpr Float4 Ink{ 0.3f, 0.7f, 1.0f, 0.5f };
 
+	static_assert(CurveQuality::Default().value() == 1.0);
+	static_assert(CurveQuality{ -1.0 }.value() == 0.0);
+	static_assert(CurveQuality{}.toPointsPerCircle(0).value() == 8);
+	static_assert(CurveQuality{ 2.0 }.toPointsPerCircle(100).value() > CurveQuality{}.toPointsPerCircle(100).value());
+	static_assert(CurveQuality{}.toPointsPerCircle(1000).value() == 252);
+
 	struct Mesh
 	{
 		Array<Vertex2D> vertices;
@@ -165,7 +171,7 @@ TEST_CASE("CircularShapes.crescent_geometry_mesh_and_quality")
 	{
 		CAPTURE(radius, width, angle, quality);
 		const Circle circle{ 20, -30, radius };
-		const auto shape = Shape2D::Crescent(circle, angle, width, QualityFactor{ quality });
+		const auto shape = Shape2D::Crescent(circle, angle, width, CurveQuality{ quality });
 		const auto mesh = CaptureMesh([&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildCircleCrescent(allocate, circle, angle, width, Ink, quality);
@@ -204,7 +210,7 @@ TEST_CASE("CircularShapes.teardrop_tangents_mesh_and_quality")
 		CAPTURE(radius, distance, angle, quality);
 		const Circle circle{ -10, 30, radius };
 		const Vec2 tip = circle.center + Vec2{ std::cos(angle), std::sin(angle) } * distance;
-		const auto shape = Shape2D::Teardrop(circle, tip, QualityFactor{ quality });
+		const auto shape = Shape2D::Teardrop(circle, tip, CurveQuality{ quality });
 		const auto mesh = CaptureMesh([&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildCircleTeardrop(allocate, circle, tip, Ink, quality);
@@ -294,7 +300,7 @@ TEST_CASE("CircularShapes.public_rendering_transform_alpha_and_fallback")
 		const auto saved = Capture([&]
 		{
 			const Transformer2D t{ matrix };
-			const auto q = QualityFactor::FromSceneScaling();
+			const auto q = CurveQuality::FromSceneScaling();
 			const Shape2D shape = (crescent ? Shape2D::Crescent(circle, 0.7, 36, q) : Shape2D::Teardrop(circle, tip, q));
 			shape.draw(ink);
 		});
@@ -355,8 +361,8 @@ TEST_CASE("CircularShapes.lens_geometry_symmetry_area_and_upload")
 		const Vec2 from = center - axis * a, to = center + axis * a;
 		// Use the actual distance so the inclusive circle boundary is unambiguous.
 		const double halfLength = from.distanceFrom(to) * 0.5, h = (halfLength * ratio);
-		const auto shape = Shape2D::Lens(from, to, h, QualityFactor{ quality });
-		const auto reversed = Shape2D::Lens(to, from, h, QualityFactor{ quality });
+		const auto shape = Shape2D::Lens(from, to, h, CurveQuality{ quality });
+		const auto reversed = Shape2D::Lens(to, from, h, CurveQuality{ quality });
 		const size_t count = shape.vertices().size(), n = count / 2;
 		REQUIRE(count >= 4); REQUIRE(count <= 252); CHECK(count % 4 == 0);
 		REQUIRE(reversed.vertices().size() == count);
@@ -401,12 +407,12 @@ TEST_CASE("CircularShapes.lens_empty_thin_circle_and_quality")
 		size_t previous = 0;
 		for (const double q : { 0.0, 1.0, 4.0, 100.0 })
 		{
-			const auto shape = Shape2D::Lens(from, to, h, QualityFactor{ q });
+			const auto shape = Shape2D::Lens(from, to, h, CurveQuality{ q });
 			CHECK(shape.vertices().size() >= previous); previous = shape.vertices().size();
 			CHECK(shape.vertices()[previous / 4].y == static_cast<float>(-h));
 			if (h == 80)
 			{
-				CHECK(previous == QualityFactor{ q }.toPointsPerCircle(80).value());
+				CHECK(previous == CurveQuality{ q }.toPointsPerCircle(80).value());
 				for (const auto p : shape.vertices()) CHECK(Vec2{ p }.length() == Catch::Approx(80).margin(0.00001));
 			}
 		}
@@ -416,7 +422,7 @@ TEST_CASE("CircularShapes.lens_empty_thin_circle_and_quality")
 	const auto original = Shape2D::Lens(from, to, 24);
 	const Transformer2D scale{ Mat3x2::Scale(4) };
 	CHECK(Shape2D::Lens(from, to, 24).vertices() == original.vertices());
-	CHECK(Shape2D::Lens(from, to, 24, QualityFactor::FromSceneScaling()).vertices().size() > original.vertices().size());
+	CHECK(Shape2D::Lens(from, to, 24, CurveQuality::FromSceneScaling()).vertices().size() > original.vertices().size());
 }
 
 TEST_CASE("CircularShapes.lens_coverage_image_and_public_rendering")

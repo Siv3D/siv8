@@ -12,7 +12,7 @@
 # pragma once
 # include "ImageFormat.hpp"
 # include "ImagePixelFormat.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 
 namespace s3d
 {

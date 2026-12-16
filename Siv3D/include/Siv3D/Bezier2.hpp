@@ -12,7 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "LineStyle.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "LineString.hpp"
 # include "ListUtility.hpp"
 
@@ -819,6 +819,7 @@ namespace s3d
 		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の有限の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @see @ref bezier2_draw "適応分割の品質と入力条件"
+		/// @see @ref reuse_curve_polyline "同じ曲線を重ね描きする場合"
 		/// @return *this
 		const Bezier2& draw(const ColorF& color = Palette::White, double targetError = 0.5, int32 maxSegments = 256) const;
 

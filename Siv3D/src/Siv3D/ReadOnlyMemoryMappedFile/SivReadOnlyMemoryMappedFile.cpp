@@ -1,0 +1,183 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
+# include <Siv3D/FileSystem.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile/ReadOnlyMemoryMappedFileDetail.hpp>
+
+namespace s3d
+{
+	////////////////////////////////////////////////////////////////
+	//
+	//	(constructor)
+	//
+	////////////////////////////////////////////////////////////////
+
+	ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFile() noexcept = default;
+
+	ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFile(const FilePathView path)
+		: ReadOnlyMemoryMappedFile{}
+	{
+		open(path);
+	}
+
+	ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFile(ReadOnlyMemoryMappedFile&& other) noexcept = default;
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	(destructor)
+	//
+	////////////////////////////////////////////////////////////////
+
+	ReadOnlyMemoryMappedFile::~ReadOnlyMemoryMappedFile() = default;
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	operator =
+	//
+	////////////////////////////////////////////////////////////////
+
+	ReadOnlyMemoryMappedFile& ReadOnlyMemoryMappedFile::operator =(ReadOnlyMemoryMappedFile&& other) noexcept = default;
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	open
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool ReadOnlyMemoryMappedFile::open(const FilePathView path)
+	{
+		if (path.isEmpty() || path.contains(U'\0'))
+		{
+			close();
+			return false;
+		}
+
+		if (not pImpl)
+		{
+			pImpl = std::make_unique<ReadOnlyMemoryMappedFileDetail>();
+		}
+
+		// Resolve before closing: path may refer to this object's path().
+		return pImpl->open(FileSystem::FullPath(path));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	close
+	//
+	////////////////////////////////////////////////////////////////
+
+	void ReadOnlyMemoryMappedFile::close()
+	{
+		if (pImpl)
+		{
+			pImpl->close();
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	isOpen
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool ReadOnlyMemoryMappedFile::isOpen() const
+	{
+		return (pImpl && pImpl->isOpen());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	operator bool
+	//
+	////////////////////////////////////////////////////////////////
+
+	ReadOnlyMemoryMappedFile::operator bool() const
+	{
+		return isOpen();
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	isMapped
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool ReadOnlyMemoryMappedFile::isMapped() const noexcept
+	{
+		return (pImpl && pImpl->isMapped());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	map
+	//
+	////////////////////////////////////////////////////////////////
+
+	MappedMemoryView ReadOnlyMemoryMappedFile::map(const size_t offset, const size_t requestSize) &
+	{
+		return (pImpl ? pImpl->map(offset, requestSize) : MappedMemoryView{});
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	mapAll
+	//
+	////////////////////////////////////////////////////////////////
+
+	MappedMemoryView ReadOnlyMemoryMappedFile::mapAll() &
+	{
+		return map(0, static_cast<size_t>(size()));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	unmap
+	//
+	////////////////////////////////////////////////////////////////
+
+	void ReadOnlyMemoryMappedFile::unmap()
+	{
+		if (pImpl)
+		{
+			pImpl->unmap();
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	size
+	//
+	////////////////////////////////////////////////////////////////
+
+	int64 ReadOnlyMemoryMappedFile::size() const
+	{
+		return (pImpl ? pImpl->size() : 0);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	path
+	//
+	////////////////////////////////////////////////////////////////
+
+	const FilePath& ReadOnlyMemoryMappedFile::path() const&
+	{
+		if (pImpl)
+		{
+			return pImpl->path();
+		}
+
+		static const FilePath emptyPath;
+		return emptyPath;
+	}
+}

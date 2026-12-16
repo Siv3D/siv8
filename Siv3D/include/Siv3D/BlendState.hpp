@@ -225,6 +225,22 @@ namespace s3d
 		[[nodiscard]]
 		friend constexpr bool operator ==(const BlendState& lhs, const BlendState& rhs) noexcept
 		{
+			if consteval
+			{
+				return ((lhs.enabled == rhs.enabled)
+					&& (lhs.writeR == rhs.writeR)
+					&& (lhs.writeG == rhs.writeG)
+					&& (lhs.sourceRGB == rhs.sourceRGB)
+					&& (lhs.destinationRGB == rhs.destinationRGB)
+					&& (lhs.rgbOperation == rhs.rgbOperation)
+					&& (lhs.alphaToCoverageEnabled == rhs.alphaToCoverageEnabled)
+					&& (lhs.writeB == rhs.writeB)
+					&& (lhs.writeA == rhs.writeA)
+					&& (lhs.sourceAlpha == rhs.sourceAlpha)
+					&& (lhs.destinationAlpha == rhs.destinationAlpha)
+					&& (lhs.alphaOperation == rhs.alphaOperation));
+			}
+
 			return (lhs.asValue() == rhs.asValue());
 		}
 

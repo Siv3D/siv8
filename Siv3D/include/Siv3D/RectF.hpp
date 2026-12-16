@@ -13,8 +13,8 @@
 # include "Common.hpp"
 # include "YesNo.hpp"
 # include "Geometry2D/Geometry2DConcepts.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "PredefinedNamedParameter.hpp"
 
 namespace s3d
@@ -2057,6 +2057,9 @@ namespace s3d
 		/// @param color 影の色
 		/// @param fill 影の内部を塗りつぶすか
 		/// @return *this
+		/// @anchor shadow_skip_fill
+		/// @remark 影の中央部が不透明なパネルで隠れる場合は、`fill` を false にすると、その部分の描画を省けます。
+		/// `offset` や `spread` が大きく、中央部もパネルの外に見える場合は true を使います。
 		const RectF& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
 
 		////////////////////////////////////////////////////////////////

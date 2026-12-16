@@ -11,7 +11,7 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "Duration.hpp"
 
 namespace s3d

@@ -49,10 +49,13 @@ namespace s3d
 	{
 	public:
 
+		/// @brief 挿入順を保持する、JSON 値の格納に使う型
 		using json_base			= nlohmann::ordered_json;
 
+		/// @brief 子要素を走査するイテレータ型
 		using iterator			= JSONIterator;
 
+		/// @brief 子要素を読み取り専用で走査するイテレータ型
 		using const_iterator	= JSONConstIterator;
 
 		////////////////////////////////////////////////////////////////
@@ -61,9 +64,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief JSON の `null` を作成します。
+		/// @remark `JSON data;` と `JSON(nullptr)` は `null` です。初期化子リストの `JSON{ nullptr }` は配列 `[null]` になります。
+		/// @remark `null` も `Invalid` も `bool` に変換すると `false` です。パースに失敗したかは `isInvalid()` で判定します。
 		[[nodiscard]]
 		JSON(std::nullptr_t = nullptr);
 
+		/// @brief 指定した種類の JSON 値を作成します。
+		/// @param valueType 値の種類。例えば `JSONValueType::Object` で空のオブジェクト、`JSONValueType::Array` で空の配列になります。
 		[[nodiscard]]
 		explicit JSON(JSONValueType valueType);
 
@@ -90,15 +98,24 @@ namespace s3d
 		[[nodiscard]]
 		JSON(Iterator first, Iterator last);
 
+		/// @brief 既存の JSON 値を参照します。この参照への代入は参照先に反映されます。
+		/// @param json 参照する値。使用中は参照先を有効に保ってください。
 		[[nodiscard]]
 		explicit JSON(std::reference_wrapper<json_base> json);
 
+		/// @brief 既存の JSON 値を読み取り専用で参照します。変更時には独立した値になります。
+		/// @param json 参照する値。使用中は参照先を有効に保ってください。
 		[[nodiscard]]
 		explicit JSON(std::reference_wrapper<const json_base> json);
 		
+		/// @brief 所有する値は複製し、子要素などの参照は同じ参照先を引き継ぎます。
+		/// @param other コピー元
+		/// @see clone()
 		[[nodiscard]]
 		JSON(const JSON& other) = default;
 
+		/// @brief 所有する値をムーブします。参照の場合はその参照を引き継ぎます。
+		/// @param other ムーブ元
 		[[nodiscard]]
 		JSON(JSON&& other) = default;
 
@@ -115,6 +132,13 @@ namespace s3d
 		/// @remark 失敗時は値が Invalid になります。
 		/// @throw Error allowExceptions が Yes で入力を読み込めない、またはパースできない場合
 		bool load(FilePathView path, AllowExceptions allowExceptions = AllowExceptions::No);
+
+		/// @brief 読み込み位置から末尾までの JSON データで現在の値を置き換えます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param allowExceptions 失敗時に例外を投げるか
+		/// @return 成功した場合 true、失敗した場合は値を無効にして false
+		/// @throw Error allowExceptions が Yes で読み込みまたはパースに失敗した場合
+		bool load(IReader& reader, AllowExceptions allowExceptions = AllowExceptions::No);
 
 		/// @brief JSON ファイルを読み込みます。
 		/// @param reader Reader オブジェクト
@@ -162,18 +186,63 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief UTF-32 文字列を JSON 文字列として代入します。
+		/// @param value ヌル終端された有効な UTF-32 文字列
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(const char32* value);
 
+		/// @brief ビューの範囲を JSON 文字列として代入します。
+		/// @param value 有効な UTF-32 文字列
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(std::u32string_view value);
 
+		/// @brief ビューの範囲を JSON 文字列として代入します。
+		/// @param value 有効な UTF-32 文字列
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(StringView value);
 
+		/// @brief JSON 値をコピー代入します。代入元が参照の場合は参照先の値をコピーします。
+		/// @param value 代入する JSON 値
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(const JSON& value);
 
+		/// @brief 両方が値を所有していればムーブし、どちらかが参照の場合は値をコピーします。
+		/// @param value 代入する JSON 値
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(JSON&& value);
 
+		/// @brief JSON 値をコピー代入します。代入元が参照の場合は参照先の値をコピーします。
+		/// @param value 代入する JSON 値
+		/// @return *this
+		/// @see @ref json_assign_value "代入と参照先の扱い"
 		JSON& operator =(JSON& value);
 
+		/// @brief 値を JSON に変換して代入します。
+		/// @anchor json_assign_value
+		/// @param value 数値、文字列、`bool`、`nullptr` など JSON に変換できる値
+		/// @return *this
+		/// @remark 変更可能な子要素への代入は親に反映されます。`const` の親から取得した子要素を変数にコピーして代入した場合、親は変わりません。
+		/// @remark 同じオブジェクトにキーを追加すると、既存の要素への参照が無効になることがあります。別のキーに値をコピーするときは、代入の右辺で `clone()` を使います。
+		/// @par 得点を記録してから現在の得点をリセットする例
+		/// @code
+		/// # include <Siv3D.hpp>
+		///
+		/// void Main()
+		/// {
+		/// 	JSON data;
+		/// 	data[U"score"] = 50000;
+		/// 	data[U"record"] = data[U"score"].clone();
+		/// 	data[U"score"] = 0;
+		///
+		/// 	Print << data.format();
+		/// 	while (System::Update()) {}
+		/// }
+		/// @endcode
 		JSON& operator =(auto&& value);
 
 		////////////////////////////////////////////////////////////////
@@ -437,8 +506,9 @@ namespace s3d
 		/// @tparam Type 値の型
 		/// @return 値
 		/// @throw Error JSON の値を Type 型に変換できない場合
-		/// @remark 数値の範囲は検査しません。整数への変換は小数部分を切り捨てます。
-		/// @pre 浮動小数点数から整数への変換では、切り捨て後の値が変換先の範囲内である必要があります。
+		/// @remark 浮動小数点数を整数に変換するときは小数部分を 0 方向に切り捨てます。
+		/// 非有限値、または切り捨て後に変換先の範囲に収まらない値は変換できません。
+		/// 整数同士の変換では範囲を検査しません。例えば `uint8` に変換するとき、`256` は 0 になり、`256.0` は変換に失敗します。
 		template <class Type>
 		[[nodiscard]]
 		Type get() const;
@@ -454,7 +524,7 @@ namespace s3d
 		/// @tparam U 取得できなかった場合に返す値の型
 		/// @param defaultValue 取得できなかった場合に返す値（変数または一時値）
 		/// @return 値
-		/// @remark 数値変換の規則と事前条件は `get()` と同じです。範囲検査には使用できません。
+		/// @see JSON::get() 数値変換の規則
 		template <class Type, class U>
 		[[nodiscard]]
 		Type getOr(U&& defaultValue) const;
@@ -468,7 +538,7 @@ namespace s3d
 		/// @brief 値を Type 型として取得します。
 		/// @tparam Type 値の型
 		/// @return 値。取得できなかった場合は none
-		/// @remark 数値変換の規則と事前条件は `get()` と同じです。範囲検査には使用できません。
+		/// @see JSON::get() 数値変換の規則
 		template <class Type>
 		[[nodiscard]]
 		Optional<Type> getOpt() const;
@@ -696,11 +766,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief JSON データをファイルに保存します。
+		/// @param path 保存するファイルのパス
 		/// @param indent インデントの文字（空白またはタブ）
 		/// @param spaceCount インデントの文字数（INT_MAX 以下）
 		/// @param ensureAscii ASCII 文字のみにエンコードするか
-		/// @param path 保存するファイルのパス
-		/// @return 保存に成功した場合 true, それ以外の場合は false
+		/// @return ファイルを開き、書き込みとクローズに成功した場合は true、それ以外の場合は false
+		/// @remark 書式化で例外が発生した場合は、ファイルを開かずに例外を送出します。書き込み開始後に失敗した場合、元の内容は復元されません。
 		bool save(FilePathView path, char32 indent = U' ', size_t spaceCount = 2, EnsureAscii ensureAscii = EnsureAscii::No) const;
 
 		////////////////////////////////////////////////////////////////
@@ -712,7 +783,8 @@ namespace s3d
 		/// @brief JSON データを最小限の形式でファイルに保存します。
 		/// @param path 保存するファイルのパス
 		/// @param ensureAscii ASCII 文字のみにエンコードするか
-		/// @return 保存に成功した場合 true, それ以外の場合は false
+		/// @return ファイルを開き、書き込みとクローズに成功した場合は true、それ以外の場合は false
+		/// @see 例外と保存失敗時のファイルの扱いは `save()` と同じです。
 		bool saveMinified(FilePathView path, EnsureAscii ensureAscii = EnsureAscii::No) const;
 
 		////////////////////////////////////////////////////////////////
@@ -721,6 +793,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 格納している JSON 値または参照先を複製せずに取得します。
+		/// @return 元の値への読み取り専用の参照。元の値が有効な間だけ使用できます。
 		[[nodiscard]]
 		const json_base& base() const;
 
@@ -802,6 +876,14 @@ namespace s3d
 		[[nodiscard]]
 		static JSON Load(FilePathView path, AllowExceptions allowExceptions = AllowExceptions::No);
 
+		/// @brief 読み込み位置から末尾までを JSON として読み込みます。
+		/// @param reader 所有権を移さずに使用する Reader。失敗時も読み込んだ分だけ位置が進みます。
+		/// @param allowExceptions 失敗時に例外を投げるか
+		/// @return 読み込んだ値。失敗した場合は無効な JSON 値
+		/// @throw Error allowExceptions が Yes で読み込みまたはパースに失敗した場合
+		[[nodiscard]]
+		static JSON Load(IReader& reader, AllowExceptions allowExceptions = AllowExceptions::No);
+
 		/// @brief JSON ファイルをロードして JSON オブジェクトを返します。
 		/// @param reader Reader オブジェクト
 		/// @param allowExceptions ロードに失敗した場合に例外を発生させるか
@@ -854,10 +936,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief BSON 形式のデータから JSON オブジェクトをデシリアライズします。
+		/// @brief BSON 形式のデータを JSON オブジェクトとして読み込みます。
 		/// @param bson BSON データ
-		/// @param allowExceptions 例外を発生させるか
-		/// @return JSON オブジェクト
+		/// @param allowExceptions パースに失敗した場合に例外を投げるか
+		/// @return 読み込んだ JSON オブジェクト。パース失敗時は既定で Invalid（`isInvalid()` が true）
+		/// @throw Error `AllowExceptions::Yes` を指定してパースに失敗した場合
 		[[nodiscard]]
 		static JSON FromBSON(const Blob& bson, AllowExceptions allowExceptions = AllowExceptions::No);
 
@@ -867,10 +950,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief CBOR 形式のデータから JSON オブジェクトをデシリアライズします。
+		/// @brief CBOR 形式のデータを JSON 値として読み込みます。
 		/// @param cbor CBOR データ
-		/// @param allowExceptions 例外を発生させるか
-		/// @return JSON オブジェクト
+		/// @param allowExceptions パースに失敗した場合に例外を投げるか
+		/// @return 読み込んだ JSON 値。パース失敗時は既定で Invalid（`isInvalid()` で `null` と区別可能）
+		/// @throw Error `AllowExceptions::Yes` を指定してパースに失敗した場合
 		[[nodiscard]]
 		static JSON FromCBOR(const Blob& cbor, AllowExceptions allowExceptions = AllowExceptions::No);
 
@@ -880,10 +964,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief MessagePack 形式のデータから JSON オブジェクトをデシリアライズします。
+		/// @brief MessagePack 形式のデータを JSON 値として読み込みます。
 		/// @param msgpack MessagePack データ
-		/// @param allowExceptions 例外を発生させるか
-		/// @return JSON オブジェクト
+		/// @param allowExceptions パースに失敗した場合に例外を投げるか
+		/// @return 読み込んだ JSON 値。パース失敗時は既定で Invalid（`isInvalid()` で `null` と区別可能）
+		/// @throw Error `AllowExceptions::Yes` を指定してパースに失敗した場合
 		[[nodiscard]]
 		static JSON FromMessagePack(const Blob& msgpack, AllowExceptions allowExceptions = AllowExceptions::No);
 
@@ -960,6 +1045,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief 値を JSON に変換します。
+	/// @tparam Type 変換元の型
+	/// @param value JSON に変換できる値
+	/// @return 変換した JSON 値。例えば `ToJSON(42)` は数値の `42` です。
 	template <class Type>
 		requires std::constructible_from<JSON::json_base, Type>
 	[[nodiscard]]
@@ -971,6 +1060,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief JSON 値を指定した型に変換します。
+	/// @tparam Type 変換先の型
+	/// @param json 変換する JSON 値
+	/// @return 変換した値
+	/// @throws Error JSON 値を指定した型に変換できない場合
+	/// @see JSON::get() 数値変換の規則
 	template <class Type>
 	[[nodiscard]]
 	Type FromJSON(const JSON& json);
@@ -981,17 +1076,23 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief JSON から値を取得します。変換できない場合は defaultValue を返します。
+	/// @brief JSON 値を指定した型に変換します。
+	/// @tparam Type 変換先の型
 	/// @param json JSON 値
-	/// @param defaultValue 変換できない場合の既定値
-	/// @return 取得した値または既定値
-	/// @remark 数値変換の規則と事前条件は JSON::get() と同じです。
+	/// @param defaultValue 既定値（右辺値）。変換に失敗したときだけムーブされることがあります。
+	/// @return 変換した値。変換できない場合は `defaultValue`
+	/// @see JSON::get() 数値変換の規則
 	template <class Type>
 		requires (not std::is_reference_v<Type>)
 	[[nodiscard]]
 	Type FromJSONOr(const JSON& json, Type&& defaultValue);
 
-	/// @copydoc FromJSONOr(const JSON&, Type&&)
+	/// @brief JSON 値を指定した型に変換します。
+	/// @tparam Type 変換先の型
+	/// @param json JSON 値
+	/// @param defaultValue 既定値
+	/// @return 変換した値。変換できない場合は `defaultValue` のコピー
+	/// @see JSON::get() 数値変換の規則
 	template <class Type>
 	[[nodiscard]]
 	Type FromJSONOr(const JSON& json, const Type& defaultValue);
@@ -1002,6 +1103,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief JSON 値を指定した型に変換し、成否を Optional で返します。
+	/// @tparam Type 変換先の型
+	/// @param json 変換する JSON 値
+	/// @return 変換した値。変換できない場合は `none`
+	/// @see JSON::get() 数値変換の規則
 	template <class Type>
 	[[nodiscard]]
 	Optional<Type> FromJSONOpt(const JSON& json);

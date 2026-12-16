@@ -170,9 +170,9 @@ namespace s3d
 	void CPentablet::onPenMove(const double normalPressure, const double tangentialPressure, const double tiltX, const double tiltY)
 	{
 		m_connected = true;
-		m_deviceInfo.caps.normalPressure |= (normalPressure != 0.0);
-		m_deviceInfo.caps.tangentialPressure |= (tangentialPressure != 0.0);
-		m_deviceInfo.caps.orientation |= ((tiltX != 0.0) || (tiltY != 0.0));
+		m_deviceInfo.capabilities.normalPressure |= (normalPressure != 0.0);
+		m_deviceInfo.capabilities.tangentialPressure |= (tangentialPressure != 0.0);
+		m_deviceInfo.capabilities.orientation |= ((tiltX != 0.0) || (tiltY != 0.0));
 		
 		m_deviceInfo.state.normalPressure = normalPressure;
 		m_deviceInfo.state.tangentialPressure = tangentialPressure;
@@ -224,13 +224,13 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	getCaps
+	//	getCapabilities
 	//
 	////////////////////////////////////////////////////////////////
 
-	const PenCaps& CPentablet::getCaps()
+	const PenCapabilities& CPentablet::getCapabilities()
 	{
-		return m_deviceInfo.caps;
+		return m_deviceInfo.capabilities;
 	}
 
 	////////////////////////////////////////////////////////////////

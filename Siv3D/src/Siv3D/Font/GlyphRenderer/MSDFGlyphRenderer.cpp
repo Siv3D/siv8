@@ -137,7 +137,9 @@ namespace s3d
 					pDst->r = static_cast<uint8>(Clamp(int32(*pSrc++ * 0x100), 0, 255));
 					pDst->g = static_cast<uint8>(Clamp(int32(*pSrc++ * 0x100), 0, 255));
 					pDst->b = static_cast<uint8>(Clamp(int32(*pSrc++ * 0x100), 0, 255));
-					pDst->a = static_cast<uint8>(Clamp(int32(*pSrc++ * 0x100), 0, 255));
+					// 飽和前の真の距離 d = 16a - 8 を [-16, +8] に再配分し、最近傍の階調に丸める。
+					// 255 * (d + 16) / 24 = 170a + 85
+					pDst->a = static_cast<uint8>(Clamp((*pSrc++ * 170.0f + 85.5f), 0.0f, 255.0f));
 					++pDst;
 				}
 

@@ -11,17 +11,38 @@
 
 # pragma once
 # include <array>
+# include <cmath>
 # include "../Common.hpp"
-# include "../PointVector.hpp"
-# include "../ColorHSV.hpp"
+# include "../PointsAndVectors.hpp"
+# include "../Colors.hpp"
 # include "../Mat3x2.hpp"
 # include "PatternType.hpp"
 
 namespace s3d
 {
+	namespace detail
+	{
+		// Rotate and scale about a drawing-space origin, rounding only the final coefficients.
+		[[nodiscard]]
+		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invPitch) noexcept
+		{
+			const double c = std::cos(angle);
+			const double s = std::sin(angle);
+			return{
+				static_cast<float>(c * invPitch), static_cast<float>(-s * invPitch),
+				static_cast<float>(s * invPitch), static_cast<float>(c * invPitch),
+				static_cast<float>(-(origin.x * c + origin.y * s) * invPitch),
+				static_cast<float>(-(-origin.x * s + origin.y * c) * invPitch) };
+		}
+	}
+
 	/// @brief 図形の塗りつぶしや枠に使用する模様の描画パラメータです。
 	/// @remark ローカル・カメラ変換前の共通の描画座標を基準とし、模様も図形と同じ変換を受けます。
 	/// 図形ごとの原点は設定されません。図形の座標自体を変更する操作は、模様の原点を移動しません。
+	/// @remark 組み込みの模様は、背景色を透明にしても図形全体で計算されます。
+	/// 例えば円周上に目盛りを描くには、`Circle::drawFrame()` に `Pattern::Burst` を渡すと、枠の内側の計算を省けます。
+	/// @remark 同じ模様を多くの図形に使う場合は、`PatternParameters` に一度変換して再利用すると、
+	/// 図形ごとの変換処理を省けます。
 	/// @remark 組み込み Pattern ピクセルシェーダとカスタム頂点シェーダを組み合わせる場合、
 	/// 頂点シェーダは出力の float2 uv に変換前の描画座標を渡す必要があります。
 	/// Pattern 描画でピクセルシェーダのみを置き換えた場合も、uv にはこの座標が渡されます。
@@ -41,7 +62,7 @@ namespace s3d
 		PatternType type = PatternType::PolkaDot;
 
 		/// @brief 模様固有の追加パラメータです。
-		/// @remark 組み込みの PolkaDot, Stripe, Grid, Checker, Triangle, HexGrid, Ripple, Weave はこの値を使用しません。
+		/// @remark 組み込みの模様では Halftone, Wave, Truchet, DashedGrid が使用します。
 		Float4 extraParams{ 0.0f, 0.0f, 0.0f, 0.0f };
 
 		/// @brief UV 変換・模様固有のパラメータ・背景色をシェーダ定数用に格納します。

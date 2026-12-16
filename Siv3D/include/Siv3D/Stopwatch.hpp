@@ -12,24 +12,30 @@
 # pragma once
 # include <compare>
 # include "Common.hpp"
-# include "ISteadyClock.hpp"
+# include "detail/ClockSource.hpp"
+# include "FormatData.hpp"
 # include "Duration.hpp"
 # include "PredefinedYesNo.hpp"
 
 namespace s3d
 {
-	struct FormatData;
-
 	////////////////////////////////////////////////////////////////
 	//
-	//	Stopwatch
+	//	BasicStopwatch
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ストップウォッチ
-	class Stopwatch
+	/// @brief 時間源を型で指定するストップウォッチ
+	/// @tparam Source 組み込みの時間源、または自作時計を使う場合は `ISteadyClock`
+	/// @remark 通常は `Stopwatch`、`AppStopwatch`、`RealtimeStopwatch` のいずれかを使います。
+	/// 時間は符号付き 64 ビットのナノ秒で表せる範囲とし、設定時にナノ秒単位に丸めます。
+	template <detail::ClockSource Source>
+	class BasicStopwatch
 	{
 	public:
+
+		/// @brief 既定の計測速度
+		static constexpr double DefaultSpeed = 1.0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -38,17 +44,32 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ストップウォッチを作成します。
-		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 基準時刻取得用のカスタム関数。nullptr の場合は `Time::GetMicrosec()` が使われます。
+		/// @param startImmediately `StartImmediately::Yes` で計測を開始します。省略時は未開始です。
 		[[nodiscard]]
-		explicit Stopwatch(StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
+		explicit BasicStopwatch(StartImmediately startImmediately = StartImmediately::No) noexcept
+			requires detail::BuiltinClockSource<Source>;
 
-		/// @brief 指定した時間だけ経過し一時停止している状態のストップウォッチを作成します。
-		/// @param startTime 経過時間
-		/// @param startImmediately 即座に計測を開始する場合は `StartImmediately::Yes`
-		/// @param pSteadyClock 基準時刻取得用のカスタム関数。nullptr の場合は `Time::GetMicrosec()` が使われます。
+		/// @brief 指定した経過時間から始まるストップウォッチを作成します。
+		/// @param startTime 初期の経過時間（負の値も指定できます）
+		/// @param startImmediately `StartImmediately::Yes` で計測を開始します。省略時は一時停止中です。
 		[[nodiscard]]
-		explicit Stopwatch(const Duration& startTime, StartImmediately startImmediately = StartImmediately::No, ISteadyClock* pSteadyClock = nullptr) noexcept;
+		explicit BasicStopwatch(const Duration& startTime, StartImmediately startImmediately = StartImmediately::No) noexcept
+			requires detail::BuiltinClockSource<Source>;
+
+		/// @brief 自作時計を使い、ストップウォッチを作成します。
+		/// @param clock コピー先を含む利用期間中に有効な自作時計。所有権は移りません。
+		/// @param startImmediately `StartImmediately::Yes` で計測を開始します。省略時は未開始です。
+		[[nodiscard]]
+		explicit BasicStopwatch(ISteadyClock& clock, StartImmediately startImmediately = StartImmediately::No) noexcept
+			requires std::same_as<Source, ISteadyClock>;
+
+		/// @brief 自作時計を使い、指定した経過時間から始まるストップウォッチを作成します。
+		/// @param clock コピー先を含む利用期間中に有効な自作時計。所有権は移りません。
+		/// @param startTime 初期の経過時間（負の値も指定できます）
+		/// @param startImmediately `StartImmediately::Yes` で計測を開始します。省略時は一時停止中です。
+		[[nodiscard]]
+		explicit BasicStopwatch(ISteadyClock& clock, const Duration& startTime, StartImmediately startImmediately = StartImmediately::No) noexcept
+			requires std::same_as<Source, ISteadyClock>;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -79,7 +100,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ストップウォッチが時間を計測中であるかを示します。
-		/// @return ストップウォッチが開始されていて、なおかつ一時停止中でない場合 true, それ以外の場合は false
+		/// @return 開始後、ストップウォッチ自身が一時停止中でなければ true、それ以外の場合は false
+		/// @remark シーンを一時停止してもストップウォッチ自身の状態は変化しません。
 		[[nodiscard]]
 		bool isRunning() const noexcept;
 
@@ -138,6 +160,22 @@ namespace s3d
 		/// @param time 新しく設定する経過時間
 		/// @remark 指定した時間だけ経過している状態にします。計測中であるかの状態は引き継がれます。
 		void set(const Duration& time) noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	setSpeed, getSpeed
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 以降の計測速度を変更します。
+		/// @param speed 時間源に対する倍率（有限の 0 以上の値）
+		/// @remark 0 倍でも計測中の状態は変わりません。倍率は `reset()` や `restart()` の後も有効です。
+		void setSpeed(double speed) noexcept;
+
+		/// @brief このストップウォッチに設定した計測速度を返します。
+		/// @return 時間源に対する倍率。シーンの時間倍率は含みません。
+		[[nodiscard]]
+		double getSpeed() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -316,12 +354,12 @@ namespace s3d
 
 		/// @brief 経過時間を比較します。
 		/// @param s ストップウォッチ
-		/// @param timeUs 比較する時間
+		/// @param time 比較する時間
 		/// @return 比較の結果
 		[[nodiscard]]
-		friend auto operator <=>(const Stopwatch& s, const MicrosecondsF& timeUs) noexcept
+		friend auto operator <=>(const BasicStopwatch& s, const Duration& time) noexcept
 		{
-			return (s.usF() <=> timeUs.count());
+			return (s.sF() <=> time.count());
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -330,23 +368,32 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Stopwatch を出力します。
+		/// @brief 経過時間を出力します。
 		/// @param output 出力先のストリーム
-		/// @param value Stopwatch
+		/// @param value ストップウォッチ
 		/// @return 出力ストリーム
-		friend std::ostream& operator <<(std::ostream& output, const Stopwatch& value);
+		friend std::ostream& operator <<(std::ostream& output, const BasicStopwatch& value)
+		{
+			return (output << value.format());
+		}
 
-		/// @brief Stopwatch を出力します。
+		/// @brief 経過時間を出力します。
 		/// @param output 出力先のストリーム
-		/// @param value Stopwatch
+		/// @param value ストップウォッチ
 		/// @return 出力ストリーム
-		friend std::wostream& operator <<(std::wostream& output, const Stopwatch& value);
+		friend std::wostream& operator <<(std::wostream& output, const BasicStopwatch& value)
+		{
+			return (output << value.format());
+		}
 
-		/// @brief Stopwatch を出力します。
+		/// @brief 経過時間を出力します。
 		/// @param output 出力先のストリーム
-		/// @param value Stopwatch
+		/// @param value ストップウォッチ
 		/// @return 出力ストリーム
-		friend std::basic_ostream<char32>& operator <<(std::basic_ostream<char32>& output, const Stopwatch& value);
+		friend std::basic_ostream<char32>& operator <<(std::basic_ostream<char32>& output, const BasicStopwatch& value)
+		{
+			return (output << value.format());
+		}
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -358,20 +405,45 @@ namespace s3d
 		/// @param formatData 文字列バッファ
 		/// @param value ストップウォッチ
 		/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
-		friend void Formatter(FormatData& formatData, const Stopwatch& value);
+		friend void Formatter(FormatData& formatData, const BasicStopwatch& value)
+		{
+			formatData.string.append(value.format());
+		}
 
 	private:
 
-		int64 m_startTimeMicrosec = 0;
+		using time_point = detail::ClockTimePoint<Source>;
 
-		int64 m_accumulatedTimeMicrosec = 0;
+		time_point m_startTime = 0;
 
-		ISteadyClock* m_pSteadyClock = nullptr;
+		int64 m_accumulatedNanosec = 0;
+
+		double m_speed = DefaultSpeed;
+
+		[[no_unique_address]] detail::ClockStorage<Source> m_clock;
 
 		bool m_isStarted = false;
 
 		bool m_pausing = true;
+
+		[[nodiscard]]
+		int64 elapsedNanosecAt(time_point now) const noexcept;
+
+		[[nodiscard]]
+		int64 elapsedNanosec() const noexcept;
 	};
+
+	/// @brief シーン時間で進むストップウォッチ。シーンのポーズ・時間倍率・固定刻みに従います。
+	/// @remark 同一フレーム内では時間が進みません。処理時間の計測には `RealtimeStopwatch` を使います。
+	using Stopwatch = BasicStopwatch<detail::SceneClock>;
+
+	/// @brief アプリ時間で進むストップウォッチ。シーンのポーズや時間倍率の影響を受けません。
+	/// @remark ポーズ中のメニュー演出に使えます。固定刻みとフレーム間隔の上限に従い、同一フレーム内では進みません。
+	using AppStopwatch = BasicStopwatch<detail::AppClock>;
+
+	/// @brief 実時間で進むストップウォッチ。フレーム更新に依存せず、同一フレーム内でも時間が進みます。
+	/// @remark 処理の直前に `RealtimeStopwatch sw{ StartImmediately::Yes };` で計測を開始し、直後に `sw.usF()` で経過時間をマイクロ秒単位で取得できます。
+	using RealtimeStopwatch = BasicStopwatch<detail::RealtimeClock>;
 }
 
 # include "detail/Stopwatch.ipp"

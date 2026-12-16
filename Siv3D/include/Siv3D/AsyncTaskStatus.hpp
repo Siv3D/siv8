@@ -22,16 +22,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 非同期タスクの状態 | Asynchronous task status
+	/// @brief 非同期タスクの状態
 	enum class AsyncTaskStatus : uint8
 	{
-		/// @brief 非同期処理を持っていない | No asynchronous operation
+		/// @brief 非同期処理を持っていない
 		Invalid,
 
-		/// @brief 非同期処理を実行中 | Asynchronous operation is running
+		/// @brief 非同期処理を実行中
 		Running,
 
-		/// @brief 非同期処理が完了し、結果を取得できる | Asynchronous operation is ready
+		/// @brief 非同期処理が完了し、結果を取得できる
 		Ready,
 	};
 

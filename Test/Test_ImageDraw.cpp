@@ -1170,8 +1170,8 @@ TEST_CASE("ImageDraw.shape2d_float_vertices_and_offsets_match_contour_path")
 	const Array<Shape2D> shapes{
 		Shape2D::Star(12, center), Shape2D::Cross(12, 5, center, 0.3),
 		Shape2D::Ngon(60, 12, center, 0.2), Shape2D::NStar(16, 12, 4, center, 0.1),
-		Shape2D::Heart(12, center, 0.3, QualityFactor{ 1.0 }),
-		Shape2D::Squircle(12, center, 24), Shape2D::Astroid(center, 12, 8, 0.2, QualityFactor{ 1.0 }),
+		Shape2D::Heart(12, center, 0.3, CurveQuality{ 1.0 }),
+		Shape2D::Squircle(12, center, 24), Shape2D::Astroid(center, 12, 8, 0.2, CurveQuality{ 1.0 }),
 		Shape2D{ { { 2.25f, 3.75f }, { 31.5f, 27.25f }, { 2.25f, 27.25f }, { 31.5f, 3.75f } }, {} },
 		Shape2D{ { { 2, 3 }, { 2, 3 }, { 31, 3 }, { 31, 27 }, { 2, 27 }, { 2, 3 } }, {} },
 		Shape2D{}, Shape2D{ { { 2, 3 } }, {} }, Shape2D{ { { 2, 3 }, { 31, 27 } }, {} }
@@ -1530,7 +1530,7 @@ TEST_CASE("ImageDraw.benchmark_superellipse_frames", "[.benchmark]")
 								const Color color{ 211, 83, 147, 113 };
 								const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
 								if (adaptive) ImageDraw::SuperEllipseFrame(image, shape, thickness, color, mode, aa);
-								else ImageDraw::ClosedLineString(image, shape.outer(QualityFactor{ 1.0 }), thickness, color, mode, aa);
+								else ImageDraw::ClosedLineString(image, shape.outer(CurveQuality{ 1.0 }), thickness, color, mode, aa);
 								ankerl::nanobench::doNotOptimizeAway(image.data());
 							});
 							CHECK(std::any_of(image.begin(), image.end(), [](Color c) { return c.r != 40; }));
@@ -1675,7 +1675,7 @@ TEST_CASE("ImageDraw.benchmark_ellipse_pies", "[.benchmark]")
 				const double startParameter = parameter(Start);
 				double parameterSweep = (parameter(Start + sweep) - startParameter);
 				if (parameterSweep < 0) parameterSweep += Math::TwoPi;
-				const int32 segments = Max(2, int32(std::ceil(QualityFactor{ 2.0 }.toPointsPerCircle(ellipse.a).value() * parameterSweep / Math::TwoPi)));
+				const int32 segments = Max(2, int32(std::ceil(CurveQuality{ 2.0 }.toPointsPerCircle(ellipse.a).value() * parameterSweep / Math::TwoPi)));
 				Array<Vec2> points{ ellipse.center };
 				for (int32 i = 0; i <= segments; ++i)
 				{
@@ -1866,7 +1866,7 @@ TEST_CASE("ImageDraw.benchmark_circle_segments", "[.benchmark]")
 			{
 				const Circle circle{ Vec2{ size * 0.5 + 0.25, size * 0.5 + 0.75 }, size * 0.4 };
 				const double halfAngle = std::acos(1.0 - ratio);
-				const int32 segments = Max(2, int32(std::ceil(QualityFactor{ 2.0 }.toPointsPerCircle(circle.r).value() * halfAngle / Math::Pi)));
+				const int32 segments = Max(2, int32(std::ceil(CurveQuality{ 2.0 }.toPointsPerCircle(circle.r).value() * halfAngle / Math::Pi)));
 				Array<Vec2> points;
 				for (int32 i = 0; i <= segments; ++i) points.push_back(circle.getPointByAngle(midpoint - halfAngle + 2 * halfAngle * i / segments));
 				const Polygon polygon{ points };

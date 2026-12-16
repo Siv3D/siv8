@@ -31,56 +31,6 @@ namespace s3d
 
 			return SUCCEEDED(device->CreateTexture2D(&desc, nullptr, &stagingTexture));
 		}
-
-		[[nodiscard]]
-		static bool CopyToImage(ID3D11DeviceContext* context, const ComPtr<ID3D11Texture2D>& stagingTexture, Image& image)
-		{
-			D3D11_MAPPED_SUBRESOURCE mapped;
-			{
-				if (FAILED(context->Map(stagingTexture.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
-				{
-					return false;
-				}
-
-				if (not mapped.pData)
-				{
-					context->Unmap(stagingTexture.Get(), 0);
-					return false;
-				}
-
-				const size_t srcBytesPerRow = mapped.RowPitch;
-				const size_t dstBytesPerRow = image.bytesPerRow();
-
-				if (srcBytesPerRow == dstBytesPerRow)
-				{
-					std::memcpy(image.data(), mapped.pData, image.size_bytes());
-				}
-				else
-				{
-					const size_t width = image.width();
-					const size_t height = image.height();
-
-					const uint8* pSrc = static_cast<const uint8*>(mapped.pData);
-					Color* pDst = image.data();
-
-					for (size_t y = 0; y < height; ++y)
-					{
-						std::memcpy(pDst, pSrc, dstBytesPerRow);
-						pDst += width;
-						pSrc += srcBytesPerRow;
-					}
-				}
-
-				context->Unmap(stagingTexture.Get(), 0);
-			}
-
-			for (auto& pixel : image)
-			{
-				pixel.a = 255;
-			}
-
-			return true;
-		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -104,34 +54,28 @@ namespace s3d
 
 	bool D3D11ScreenCapture::capture(ID3D11Texture2D* texture, const Size& size)
 	{
+		return capture(texture, size, m_image);
+	}
+
+	bool D3D11ScreenCapture::capture(ID3D11Texture2D* texture, const Size& size, Image& destination)
+	{
 		LOG_TRACE("D3D11ScreenCapture::capture()");
 
-		// [ステージング・テクスチャ] が未作成か異なるサイズの場合、再作成
-		if (size != m_image.size())
+		// 読み出し先が切り替わるため、転送用テクスチャのサイズは画像と独立に管理する。
+		if (size != m_stagingSize)
 		{
 			ComPtr<ID3D11Texture2D> stagingTexture;
 			if (not CreateStagingTexture(m_device, stagingTexture, size))
 			{
 				return false;
 			}
-			
-			// Image をテクスチャのサイズにリサイズ
-			m_image.resize(size);
+
 			m_stagingTexture = std::move(stagingTexture);
+			m_stagingSize = size;
 		}
 
-		// [ステージング・テクスチャ] へコピー
-		{
-			m_context->CopyResource(m_stagingTexture.Get(), texture);
-		}
-
-		// Image へコピー
-		if (not CopyToImage(m_context, m_stagingTexture, m_image))
-		{
-			return false;
-		}
-
-		return true;
+		m_context->CopyResource(m_stagingTexture.Get(), texture);
+		return ReadStagingTexture(m_context, m_stagingTexture.Get(), size, destination);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -143,5 +87,37 @@ namespace s3d
 	const Image& D3D11ScreenCapture::getImage() const noexcept
 	{
 		return m_image;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	CopyPixels
+	//
+	////////////////////////////////////////////////////////////////
+
+	void D3D11ScreenCapture::CopyPixels(const D3D11_MAPPED_SUBRESOURCE& mapped, Image& image) noexcept
+	{
+		const size_t srcBytesPerRow = mapped.RowPitch;
+		const size_t dstBytesPerRow = image.bytesPerRow();
+
+		if (srcBytesPerRow == dstBytesPerRow)
+		{
+			std::memcpy(image.data(), mapped.pData, image.size_bytes());
+		}
+		else
+		{
+			const size_t width = image.width();
+			const size_t height = image.height();
+
+			const uint8* pSrc = static_cast<const uint8*>(mapped.pData);
+			Color* pDst = image.data();
+
+			for (size_t y = 0; y < height; ++y)
+			{
+				std::memcpy(pDst, pSrc, dstBytesPerRow);
+				pDst += width;
+				pSrc += srcBytesPerRow;
+			}
+		}
 	}
 }

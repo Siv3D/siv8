@@ -11,6 +11,7 @@
 
 # include <Siv3D/ImageFormat/TGAEncoder.hpp>
 # include <Siv3D/BinaryFileWriter.hpp>
+# include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include "TGAHeader.hpp"
 
@@ -71,7 +72,9 @@ namespace s3d
 			return false;
 		}
 
-		return encode(image, writer);
+		const bool encoded = encode(image, writer);
+		const bool closed = writer.close();
+		return (encoded && closed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -82,7 +85,7 @@ namespace s3d
 
 	bool TGAEncoder::encode(const Image& image, IWriter& writer) const
 	{
-		if (not writer.isOpen())
+		if ((not image) || (not writer.isOpen()))
 		{
 			return false;
 		}
@@ -102,7 +105,10 @@ namespace s3d
 			return false;
 		}
 
-		writer.write(header);
+		if (not writer.write(header))
+		{
+			return false;
+		}
 
 		const Color* pSrc = image[0];
 
@@ -118,7 +124,10 @@ namespace s3d
 				index += 4;
 			}
 
-			writer.write(line.get(), stride_bytes);
+			if (writer.write(line.get(), stride_bytes) != static_cast<int64>(stride_bytes))
+			{
+				return false;
+			}
 
 			pSrc += width;
 		}
@@ -128,46 +137,14 @@ namespace s3d
 
 	Blob TGAEncoder::encode(const Image& image) const
 	{
-		const int32 width			= image.width();
-		const int32 height			= image.height();
-		const size_t bytesPerRow	= image.bytesPerRow();
-		const size_t size_bytes		= (bytesPerRow * height);
-		const TGAHeader header		= TGAHeader::Make(width, height);
+		const size_t rowBytes = image.bytesPerRow();
+		MemoryWriter writer{ Arg::reserve = (sizeof(TGAHeader) + rowBytes * image.height()) };
 
-		std::unique_ptr<uint8[]> line;
-		try
-		{
-			line = std::make_unique<uint8[]>(bytesPerRow);
-		}
-		catch (const std::bad_alloc&)
+		if (not encode(image, writer))
 		{
 			return{};
 		}
 
-		Blob blob(sizeof(TGAHeader) + size_bytes);
-
-		std::memcpy(blob.data(), &header, sizeof(header));
-
-		const Color* pSrc = image[0];
-		Byte* pDstLine = (blob.data() + sizeof(header));
-
-		for (int32 y = 0; y < height; ++y)
-		{
-			std::memcpy(line.get(), pSrc, bytesPerRow);
-
-			size_t index = 0;
-
-			for (int32 x = 0; x < width; ++x)
-			{
-				std::ranges::swap(line[index], line[index + 2]);
-				index += 4;
-			}
-
-			std::memcpy(pDstLine, line.get(), bytesPerRow);
-			pDstLine += bytesPerRow;
-			pSrc += width;
-		}
-
-		return blob;
+		return writer.extractBlob();
 	}
 }

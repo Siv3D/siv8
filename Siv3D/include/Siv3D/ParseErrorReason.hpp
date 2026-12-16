@@ -22,22 +22,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief パースに失敗した理由 | The reason for the parsing failure
+	/// @brief パースに失敗した理由
 	enum class ParseErrorReason : uint8
 	{
-		/// @brief 入力が空または空白文字のみである | The input is empty or consists of only whitespace characters
+		/// @brief 入力が空または空白文字のみである
 		EmptyInput,
 
-		/// @brief 不正な基数である | The input contains an invalid radix
+		/// @brief 不正な基数である
 		InvalidRadix,
 
-		/// @brief 不正な文字やフォーマットである | The input contains invalid characters or format
+		/// @brief 不正な文字やフォーマットである
 		InvalidFormat,
 
-		/// @brief 数値が範囲外である | The input is out of range
+		/// @brief 数値が範囲外である
 		NumericOverflow,
 
-		/// @brief 型に対する不適切な値である（unsigned int に対する負の数値など） | The input is an inappropriate value for the type (e.g. a negative number for unsigned int)
+		/// @brief 型に対する不適切な値である（unsigned int に対する負の数値など）
 		InvalidValueForType,
 	};
 

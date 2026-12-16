@@ -11,7 +11,7 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "Array.hpp"
 
 namespace s3d
@@ -34,6 +34,9 @@ namespace s3d
 
 		/// @brief 現在のフレームのカーソル位置を返します。
 		/// @return ウィンドウの表示倍率・余白と、現在のカーソル用 Local / Camera 変換を逆変換した座標
+		/// @anchor cursor_noninvertible_transform
+		/// @remark 拡大率が 0 のときなど、合成行列に逆行列がない間は、現在と前回の補正済み座標を最後に補正できた位置に保ち、移動量を 0 とします。
+		/// 補正前の座標とスクリーン座標は更新されます。逆変換できるようになると、直近 2 フレームの補正前の座標に現在の逆変換を適用します。
 		[[nodiscard]]
 		Vec2 PosF() noexcept;
 
@@ -50,6 +53,7 @@ namespace s3d
 
 		/// @brief 直前のフレームのカーソル位置を返します。
 		/// @return `PosF()` と同じ現在のカーソル変換で補正した、直前のフレームの座標
+		/// @see @ref cursor_noninvertible_transform "逆変換できない場合のカーソル位置"
 		[[nodiscard]]
 		Vec2 PreviousPosF() noexcept;
 

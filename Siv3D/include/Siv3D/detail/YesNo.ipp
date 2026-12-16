@@ -12,7 +12,7 @@
 # pragma once
 
 namespace s3d
-{		
+{
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
@@ -20,13 +20,13 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <class Tag>
-	constexpr YesNo<Tag>::YesNo(const bool yesNo) noexcept
+	constexpr YesNo<Tag>::YesNo(const Concept::ExactlyBool auto yesNo) noexcept
 		: m_yesNo{ yesNo } {}
 
 	template <class Tag>
 	constexpr YesNo<Tag>::YesNo(const Helper helper) noexcept
-		: m_yesNo{ helper.yesNo } {}
-		
+		: m_yesNo{ helper.getBool() } {}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	operator bool
@@ -38,7 +38,7 @@ namespace s3d
 	{
 		return m_yesNo;
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	getBool

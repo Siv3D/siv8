@@ -26,6 +26,21 @@ TEST_CASE("Texture.upload_size_4GiB_boundary")
 	STATIC_REQUIRE(GetTextureUploadSize(RowPitch, 16385) == (FourGiB + RowPitch));
 }
 
+TEST_CASE("TextureFormat.opengl_16bit_channels")
+{
+	constexpr TextureFormat red{ TextureFormat::R16_Float };
+	CHECK(red.channelCount() == 1);
+	CHECK(red.GLInternalFormat() == 0x822D); // GL_R16F
+	CHECK(red.GLFormat() == 0x1903); // GL_RED
+	CHECK(red.GLType() == 0x140B); // GL_HALF_FLOAT
+
+	constexpr TextureFormat rg{ TextureFormat::R16G16_Unorm };
+	CHECK(rg.channelCount() == 2);
+	CHECK(rg.GLInternalFormat() == 0x822C); // GL_RG16
+	CHECK(rg.GLFormat() == 0x8227); // GL_RG
+	CHECK(rg.GLType() == 0x1403); // GL_UNSIGNED_SHORT
+}
+
 TEST_CASE("TextureFormat.properties_and_packed_layout")
 {
 	constexpr std::array<uint32, 22> PixelBytes{ 0, 1, 2, 2, 4, 4, 4, 4, 4, 4, 4, 8, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -34,6 +49,14 @@ TEST_CASE("TextureFormat.properties_and_packed_layout")
 	{
 		const TextureFormat format{ static_cast<TexturePixelFormat>(i) };
 		CAPTURE(i);
+		const String expectedName = Format(format.value());
+		CHECK(expectedName == format.name());
+		CHECK(Format(format) == expectedName);
+		const bool expectedSRGB = ((format.value() == TextureFormat::R8G8B8A8_Unorm_SRGB)
+			|| (format.value() == TextureFormat::BC1_RGBA_Unorm_SRGB)
+			|| (format.value() == TextureFormat::BC3_RGBA_Unorm_SRGB)
+			|| (format.value() == TextureFormat::BC7_RGBA_Unorm_SRGB));
+		CHECK(format.isSRGB() == expectedSRGB);
 		CHECK(format.isFloat32() == ((i == 8) || (i == 12) || (i == 13)));
 		for (const uint32 width : { 0u, 1u, 3u, 4u, 5u, 7u, 16u, 16384u })
 		{

@@ -97,7 +97,7 @@ namespace s3d
 
 			void close();
 
-			int64 setPos(int64 pos);
+			int64 setPos(int64 pos, const FilePath& fullPath);
 
 			int64 read(NonNull<void*> dst, int64 readSize, int64 fileSize, const FilePath& fullPath);
 
@@ -107,7 +107,7 @@ namespace s3d
 
 		private:
 
-			bool seekNative(int64 pos);
+			bool seekNative(int64 pos, const FilePath& fullPath);
 
 			bool readNative(void* dst, DWORD size, DWORD& actual);
 

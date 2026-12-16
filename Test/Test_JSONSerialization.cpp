@@ -39,6 +39,48 @@ namespace
 	}
 }
 
+TEMPLATE_TEST_CASE("JSONSerialization.multiprecision_numbers", "", BigInt, BigFloat)
+{
+	const TestType value{ "-123456789012345678901234567890" };
+	CHECK(RoundTrip(value) == value);
+
+	const JSON numbers = JSON::Parse(R"(["12","12x","12\u0000x"])");
+	CHECK(numbers[0].get<TestType>() == 12);
+	CHECK(numbers[2].get<TestType>() == 12);
+	CHECK_THROWS_AS(numbers[1].get<TestType>(), Error);
+	CHECK_FALSE(numbers[1].getOpt<TestType>());
+	CHECK(numbers[1].getOr<TestType>(value) == value);
+	CHECK_FALSE(numbers.getOpt<Array<TestType>>());
+
+	for (const auto& invalid : { JSON(""), JSON("+"), JSON("-") })
+	{
+		CHECK_THROWS_AS(invalid.get<TestType>(), Error);
+		CHECK_FALSE(invalid.getOpt<TestType>());
+		CHECK(invalid.getOr<TestType>(value) == value);
+	}
+}
+
+TEST_CASE("JSONSerialization.BigFloat_missing_significand")
+{
+	const JSON values = JSON::Parse(R"([".5",".","e1",".e2"])");
+	CHECK(values[0].get<BigFloat>() == 0.5);
+	CHECK_THROWS_AS(values[1].get<BigFloat>(), Error);
+	CHECK_FALSE(values[2].getOpt<BigFloat>());
+	CHECK(values[3].getOr<BigFloat>(BigFloat{ 7 }) == 7);
+	CHECK_FALSE(values.getOpt<Array<BigFloat>>());
+}
+
+TEST_CASE("JSONSerialization.BigFloat_special_values")
+{
+	const JSON values = JSON::Parse(R"(["NaN","-inf","nanX","infe2"])");
+	CHECK(values[0].get<BigFloat>().isNaN());
+	CHECK(values[1].get<BigFloat>() == BigFloat{ "-inf" });
+	CHECK_THROWS_AS(values[2].get<BigFloat>(), Error);
+	CHECK_FALSE(values[3].getOpt<BigFloat>());
+	CHECK(values[2].getOr<BigFloat>(BigFloat{ 7 }) == 7);
+	CHECK_FALSE(values.getOpt<Array<BigFloat>>());
+}
+
 TEST_CASE("JSONSerialization 2D Shapes")
 {
 	// The order follows Geometry2D/Intersects.hpp.
@@ -52,6 +94,11 @@ TEST_CASE("JSONSerialization 2D Shapes")
 		CHECK((json[U"x"].get<int32>()) == (value.x));
 		CHECK((json[U"y"].get<int32>()) == (value.y));
 		CHECK((json.get<Point>()) == (value));
+
+		const JSON invalid = JSON::Parse(R"({"x":1.5,"y":1e100})");
+		CHECK_THROWS_AS(invalid.get<Point>(), Error);
+		CHECK_FALSE(invalid.getOpt<Point>());
+		CHECK(invalid.getOr<Point>(value) == value);
 	}
 
 	SECTION("Vec2")

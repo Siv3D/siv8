@@ -6,7 +6,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/Bezier.hpp>
+# include <Siv3D/BezierCurves.hpp>
 # include <Siv3D/LineString.hpp>
 
 // Frozen recursive baselines for reproducible comparison with density tessellation.

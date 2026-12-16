@@ -23,7 +23,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief コンテナに対応した Range のコンセプト | Container compatible range concept
+		/// @brief コンテナに対応した Range のコンセプト
 		template <class Range, class Elem>
 		concept ContainerCompatibleRange = (std::ranges::input_range<Range> && std::convertible_to<std::ranges::range_reference_t<Range>, Elem>);
 	}

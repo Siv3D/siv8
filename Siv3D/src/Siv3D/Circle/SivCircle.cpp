@@ -17,6 +17,7 @@
 # include <Siv3D/FloatRect.hpp>
 # include <Siv3D/FloatQuad.hpp>
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Polygon/TriangleFan.hpp>
 # include <Siv3D/LineCap.hpp>
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
@@ -171,9 +172,9 @@ namespace s3d
 		return vertices;
 	}
 
-	Array<Vec2> Circle::outer(const QualityFactor& qualityFactor) const
+	Array<Vec2> Circle::outer(const CurveQuality& curveQuality) const
 	{
-		return outer(qualityFactor.toPointsPerCircle(r));
+		return outer(curveQuality.toPointsPerCircle(r));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -186,7 +187,7 @@ namespace s3d
 	{
 		const double radius = Abs(r);
 
-		if (radius == 0.0)
+		if ((radius == 0.0) || (detail::MaxPolygonVertexCount < pointsPerCircle.value()))
 		{
 			return{};
 		}
@@ -194,27 +195,12 @@ namespace s3d
 		const Circle baseCircle{ center, radius };
 		const Array<Vec2> vertices = baseCircle.outer(pointsPerCircle);
 
-		const uint32 n = pointsPerCircle.value();
-
-		Array<TriangleIndex> indices(n - 2);
-		{
-			TriangleIndex* pIndex = indices.data();
-
-			for (Vertex2D::IndexType i = 0; i < (n - 2); ++i)
-			{
-				pIndex->i0 = 0;
-				pIndex->i1 = (i + 1);
-				pIndex->i2 = (i + 2);
-				++pIndex;
-			}
-		}
-
-		return Polygon{ vertices, std::move(indices), baseCircle.boundingRect(), SkipValidation::Yes };
+		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), baseCircle.boundingRect(), SkipValidation::Yes };
 	}
 
-	Polygon Circle::asPolygon(const QualityFactor& qualityFactor) const
+	Polygon Circle::asPolygon(const CurveQuality& curveQuality) const
 	{
-		return asPolygon(qualityFactor.toPointsPerCircle(Abs(r)));
+		return asPolygon(curveQuality.toPointsPerCircle(Abs(r)));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -240,6 +226,11 @@ namespace s3d
 		const double clampedAngle = Clamp(angle, -Math::TwoPi, Math::TwoPi);
 		const double absAngle = Abs(clampedAngle);
 		const uint32 segmentCount = CalculateArcSegmentCount(pointsPerCircle, absAngle);
+		if (detail::MaxPolygonVertexCount < (uint64{ segmentCount } + 2))
+		{
+			return{};
+		}
+
 		const uint32 arcPointCount = (segmentCount + 1);
 		Array<Vec2> vertices((arcPointCount + 1), center);
 		{
@@ -254,25 +245,12 @@ namespace s3d
 			}
 		}
 
-		Array<TriangleIndex> indices(segmentCount);
-		{
-			TriangleIndex* pIndex = indices.data();
-
-			for (Vertex2D::IndexType i = 0; i < segmentCount; ++i)
-			{
-				pIndex->i0 = 0;
-				pIndex->i1 = (i + 1);
-				pIndex->i2 = (i + 2);
-				++pIndex;
-			}
-		}
-
-		return Polygon{ vertices, std::move(indices), Geometry2D::BoundingRect(vertices), SkipValidation::Yes };
+		return Polygon{ vertices, detail::MakeTriangleFan(vertices.size()), Geometry2D::BoundingRect(vertices), SkipValidation::Yes };
 	}
 
-	Polygon Circle::pieAsPolygon(const double startAngle, const double angle, const QualityFactor& qualityFactor) const
+	Polygon Circle::pieAsPolygon(const double startAngle, const double angle, const CurveQuality& curveQuality) const
 	{
-		return pieAsPolygon(startAngle, angle, qualityFactor.toPointsPerCircle(Abs(r)));
+		return pieAsPolygon(startAngle, angle, curveQuality.toPointsPerCircle(Abs(r)));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -301,6 +279,11 @@ namespace s3d
 		if (Math::TwoPi <= Abs(angle))
 		{
 			const uint32 pointCount = pointsPerCircle.value();
+			if (detail::MaxPolygonVertexCount < (uint64{ pointCount } * 2))
+			{
+				return{};
+			}
+
 			const double angleDelta = (Math::TwoPi / pointCount);
 			Array<Vec2> outer(pointCount, center);
 			Array<Vec2> inner(pointCount, center);
@@ -326,6 +309,11 @@ namespace s3d
 		const double clampedAngle = Clamp(angle, -Math::TwoPi, Math::TwoPi);
 		const double absAngle = Abs(clampedAngle);
 		const uint32 segmentCount = CalculateArcSegmentCount(pointsPerCircle, absAngle);
+		if (detail::MaxPolygonVertexCount < ((uint64{ segmentCount } + 1) * 2))
+		{
+			return{};
+		}
+
 		const uint32 arcPointCount = (segmentCount + 1);
 		const uint32 vertexCount = (arcPointCount * 2);
 		Array<Vec2> vertices(vertexCount, center);
@@ -347,26 +335,24 @@ namespace s3d
 		{
 			TriangleIndex* pIndex = indices.data();
 
-			for (Vertex2D::IndexType i = 0; i < segmentCount; ++i)
+			for (uint32 i = 0; i < segmentCount; ++i)
 			{
-				pIndex->i0 = i;
-				pIndex->i1 = (i + 1);
-				pIndex->i2 = static_cast<Vertex2D::IndexType>((vertexCount - 1) - i);
-				++pIndex;
-				pIndex->i0 = static_cast<Vertex2D::IndexType>((vertexCount - 1) - i);
-				pIndex->i1 = (i + 1);
-				pIndex->i2 = static_cast<Vertex2D::IndexType>((vertexCount - 2) - i);
-				++pIndex;
+				const auto outer0 = static_cast<Vertex2D::IndexType>(i);
+				const auto outer1 = static_cast<Vertex2D::IndexType>(i + 1);
+				const auto inner0 = static_cast<Vertex2D::IndexType>(vertexCount - 1 - i);
+				const auto inner1 = static_cast<Vertex2D::IndexType>(vertexCount - 2 - i);
+				*pIndex++ = { outer0, outer1, inner0 };
+				*pIndex++ = { inner0, outer1, inner1 };
 			}
 		}
 
 		return Polygon{ vertices, std::move(indices), Geometry2D::BoundingRect(vertices), SkipValidation::Yes };
 	}
 
-	Polygon Circle::arcAsPolygon(const double startAngle, const double angle, const double innerThickness, const double outerThickness, const QualityFactor& qualityFactor) const
+	Polygon Circle::arcAsPolygon(const double startAngle, const double angle, const double innerThickness, const double outerThickness, const CurveQuality& curveQuality) const
 	{
 		return arcAsPolygon(startAngle, angle, innerThickness, outerThickness,
-			qualityFactor.toPointsPerCircle(Abs(r) + outerThickness));
+			curveQuality.toPointsPerCircle(Abs(r) + outerThickness));
 	}
 
 	////////////////////////////////////////////////////////////////

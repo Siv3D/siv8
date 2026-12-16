@@ -23,11 +23,12 @@ TEST_CASE("CursorTransform.composition_and_round_trip")
 	REQUIRE(transform.setCamera(camera));
 	REQUIRE(transform.setBaseWindow({ 2.0, RectF{ 30, 40, 800, 600 } }));
 	CHECK(transform.all.transformPoint(Vec2{ 3, -2 }) == Vec2{ 72, 100 });
-	CHECK(transform.allInv.transformPoint(Vec2{ 72, 100 }).epsilonEquals(Vec2{ 3, -2 }, 1e-5));
+	REQUIRE(transform.allInv);
+	CHECK(transform.allInv->transformPoint(Vec2{ 72, 100 }).epsilonEquals(Vec2{ 3, -2 }, 1e-5));
 
 	for (const Vec2 p : { Vec2{ 0, 0 }, Vec2{ -12.5, 20.25 }, Vec2{ 400, -300 } })
 	{
-		CHECK(transform.allInv.transformPoint(transform.all.transformPoint(p)).epsilonEquals(p, 1e-4));
+		CHECK(transform.allInv->transformPoint(transform.all.transformPoint(p)).epsilonEquals(p, 1e-4));
 	}
 
 	CursorTransform reverseSetup;
@@ -136,6 +137,47 @@ TEST_CASE("CursorTransform.reprojection_preserves_raw_history")
 		CHECK(state.screen.current == original.screen.current);
 		CHECK(state.screen.delta == original.screen.delta);
 	}
+}
+
+TEST_CASE("CursorTransform.singular_transform_preserves_position_and_tracks_raw_history")
+{
+	CursorTransform transform;
+	transform.setLocal(Mat3x2::Scale(2));
+	CursorState state;
+	state.advanceRaw({ 110, 220 }, { 10, 20 });
+	state.advanceRaw({ 113, 217 }, { 13, 17 });
+	state.refreshTransformed(transform);
+	REQUIRE(state.vec2.current == Vec2{ 6.5, 8.5 });
+
+	const auto checkFrozen = [&]
+	{
+		CHECK_FALSE(transform.allInv);
+		CHECK(state.vec2.current == Vec2{ 6.5, 8.5 });
+		CHECK(state.vec2.previous == state.vec2.current);
+		CHECK(state.vec2.delta == Vec2::Zero());
+		CHECK(state.point.current == Point{ 6, 8 });
+		CHECK(state.point.previous == state.point.current);
+		CHECK(state.point.delta == Point::Zero());
+	};
+
+	transform.setCamera(Mat3x2::Scale(0, 1));
+	state.refreshTransformed(transform);
+	checkFrozen();
+	state.advanceRaw({ 141, 228 }, { 41, 28 });
+	state.refreshTransformed(transform);
+	checkFrozen();
+	state.advanceRaw({ 147, 225 }, { 47, 25 });
+	state.refreshTransformed(transform);
+	checkFrozen();
+	CHECK(state.raw.delta == Point{ 6, -3 });
+	CHECK(state.screen.delta == Point{ 6, -3 });
+
+	transform.setCamera(Mat3x2::Scale(2));
+	state.refreshTransformed(transform);
+	CHECK(state.vec2.previous == Vec2{ 10.25, 7 });
+	CHECK(state.vec2.current == Vec2{ 11.75, 6.25 });
+	CHECK(state.vec2.delta == Vec2{ 1.5, -0.75 });
+	CHECK(state.point.delta == Point{ 1, -1 });
 }
 
 TEST_CASE("CursorTransform.point_conversion_keeps_sub_float_precision")

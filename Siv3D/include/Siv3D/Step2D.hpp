@@ -12,7 +12,7 @@
 # pragma once
 # include <ranges>
 # include "Concepts.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 
 namespace s3d
 {

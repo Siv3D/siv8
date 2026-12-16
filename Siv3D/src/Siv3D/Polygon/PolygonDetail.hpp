@@ -208,7 +208,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, const QualityFactor& qualityFactor) const;
+		Polygon computeRoundBufferPolygon(double distance, const CurveQuality& curveQuality) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -226,7 +226,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		MultiPolygon computeRoundBufferMultiPolygon(double distance, const QualityFactor& qualityFactor) const;
+		MultiPolygon computeRoundBufferMultiPolygon(double distance, const CurveQuality& curveQuality) const;
 
 		////////////////////////////////////////////////////////////////
 		//

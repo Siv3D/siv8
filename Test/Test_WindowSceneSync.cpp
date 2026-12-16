@@ -62,7 +62,7 @@ namespace s3d
 			const Size scene = (config.sizeMode == SceneSizeMode::Fixed) ? config.fixedSceneSize
 				: ((config.sizeMode == SceneSizeMode::Window) ? window.virtualSize : window.frameBufferSize);
 			const double scale = Min(double(window.frameBufferSize.x) / scene.x, double(window.frameBufferSize.y) / scene.y);
-			const Size resolution = (config.resolution == SceneResolution::SceneSize) ? scene
+			const Size resolution = (config.resolutionMode == SceneResolutionMode::SceneSize) ? scene
 				: Math::Round(scene * Max(1.0, scale)).asPoint();
 			const Vec2 offset = (window.frameBufferSize - scene * scale) * 0.5;
 			CHECK(Scene::GetConfig() == config);
@@ -92,10 +92,10 @@ namespace s3d
 		const Transformer2D local{ Mat3x2::Translate(20, 10), TransformCursor::Yes, Transformer2D::Target::SetLocal };
 		const Transformer2D camera{ Mat3x2::Scale(1.5), TransformCursor::Yes, Transformer2D::Target::SetCamera };
 		int32 step = 0;
-		for (const auto& config : { SceneConfig::Fixed({ 320, 240 }), SceneConfig::Fixed({ 320, 240 }, SceneResolution::Display),
-			SceneConfig::PixelArt({ 200, 150 }), SceneConfig::Window(), SceneConfig::Window(SceneResolution::Display), SceneConfig::WindowPixels() })
+		for (const auto& config : { SceneConfig::Fixed({ 320, 240 }), SceneConfig::Fixed({ 320, 240 }, SceneResolutionMode::Display),
+			SceneConfig::PixelArt({ 200, 150 }), SceneConfig::Window(), SceneConfig::Window(SceneResolutionMode::Display), SceneConfig::WindowPixels() })
 		{
-			CAPTURE(config.sizeMode, config.resolution, config.scalingFilter);
+			CAPTURE(config.sizeMode, config.resolutionMode, config.scalingFilter);
 			Scene::Configure(config);
 			const Size requested{ 640 + step * 2, 480 + step * 2 };
 			if ((step % 3) == 0) { REQUIRE(Window::Resize(requested)); }
@@ -123,7 +123,7 @@ namespace s3d
 		Window::Restore();
 		Window::SetStyle(WindowStyle::Sizable);
 		REQUIRE(Window::Resize(600, 400, CenterWindow::No));
-		for (const auto& config : { SceneConfig::Window(SceneResolution::Display), SceneConfig::Fixed({ 320, 240 }, SceneResolution::Display) })
+		for (const auto& config : { SceneConfig::Window(SceneResolutionMode::Display), SceneConfig::Fixed({ 320, 240 }, SceneResolutionMode::Display) })
 		{
 			Scene::Configure(config);
 			Window::Maximize();
@@ -165,7 +165,7 @@ namespace s3d
 		const RestoreWindowAndScene restore;
 		Window::Restore();
 		REQUIRE(Window::Resize(600, 400, CenterWindow::No));
-		const auto config = SceneConfig::Window(SceneResolution::Display);
+		const auto config = SceneConfig::Window(SceneResolutionMode::Display);
 		Scene::Configure(config);
 		// Native work publishes geometry without applying Scene. A rejected public
 		// operation must still synchronize that observed state before returning.
@@ -186,7 +186,7 @@ namespace s3d
 		const RestoreWindowAndScene restore;
 		Window::Restore();
 		REQUIRE(Window::Resize(600, 400, CenterWindow::No));
-		Scene::Configure(SceneConfig::Window(SceneResolution::Display));
+		Scene::Configure(SceneConfig::Window(SceneResolutionMode::Display));
 		const auto window = Window::GetState();
 		const auto config = Scene::GetConfig();
 		const Size scene = Scene::Size(), resolution = Scene::RenderResolution();
@@ -231,7 +231,7 @@ namespace s3d
 		Window::SetStyle(WindowStyle::Sizable);
 		Window::SetMinimumFrameBufferSize({ 200, 200 });
 		REQUIRE(Window::Resize(600, 400, CenterWindow::No));
-		const auto config = SceneConfig::Window(SceneResolution::Display);
+		const auto config = SceneConfig::Window(SceneResolutionMode::Display);
 		Scene::Configure(config);
 		const auto windowed = Window::GetState();
 		Window::Maximize();
@@ -332,8 +332,8 @@ namespace s3d
 		REQUIRE(Window::Resize(600, 400, CenterWindow::No));
 		const auto monitors = System::EnumerateMonitors();
 		REQUIRE_FALSE(monitors.isEmpty());
-		for (const auto& config : { SceneConfig::Fixed({ 320, 240 }, SceneResolution::Display),
-			SceneConfig::Window(SceneResolution::Display), SceneConfig::WindowPixels() })
+		for (const auto& config : { SceneConfig::Fixed({ 320, 240 }, SceneResolutionMode::Display),
+			SceneConfig::Window(SceneResolutionMode::Display), SceneConfig::WindowPixels() })
 		{
 			Scene::Configure(config);
 			for (const bool center : { false, true })

@@ -42,14 +42,9 @@ namespace s3d
 				return decoders.end();
 			}
 
-			if (not reader.supportsLookahead())
-			{
-				return decoders.end();
-			}
-
 			uint8 header[IImageDecoder::RequiredHeaderBytes]{};
 
-			if (not reader.lookahead(header))
+			if (not reader.lookaheadFully(header, sizeof(header)))
 			{
 				return decoders.end();
 			}

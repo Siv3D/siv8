@@ -529,7 +529,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 配列の要素数を符号付き整数型で返します。 | Return the number of elements in the array as a signed integer type.
+		/// @brief 配列の要素数を符号付き整数型で返します。
 		/// @return 配列の要素数
 		[[nodiscard]]
 		isize ssize() const noexcept;
@@ -647,9 +647,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 指定した位置に要素を構築して挿入します。
-		/// @tparam ...Args 構築する要素の引数の型
+		/// @tparam Args 構築する要素の引数の型
 		/// @param pos 挿入する位置
-		/// @param ...args 構築する要素の引数
+		/// @param args 構築する要素の引数
 		/// @return 挿入された要素を指すイテレータ
 		template <class... Args>
 		iterator emplace(const_iterator pos, Args&&... args) &;
@@ -791,8 +791,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 配列の末尾に要素を構築して追加します。
-		/// @tparam ...Args 構築する要素の引数の型
-		/// @param ...args 構築する要素の引数
+		/// @tparam Args 構築する要素の引数の型
+		/// @param args 構築する要素の引数
 		/// @return 追加された要素への参照
 		template <class... Args>
 		reference emplace_back(Args&&... args) &;
@@ -848,8 +848,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 配列の先頭に要素を構築して追加します。
-		/// @tparam ...Args 構築する要素の引数の型
-		/// @param ...args 構築する要素の引数
+		/// @tparam Args 構築する要素の引数の型
+		/// @param args 構築する要素の引数
 		/// @return 追加された要素への参照
 		template <class... Args>
 		reference emplace_front(Args&&... args) &;

@@ -1,0 +1,51 @@
+---
+name: siv8-app
+description: >-
+  Write, port, debug, or review C++ games, interactive demos, visual effects,
+  and utilities using the public APIs in this Siv3D v0.8 (siv8) checkout.
+  Use for Main.cpp samples and v0.6 migrations. Use siv8-context for changes
+  to the engine, its public contracts, or its test infrastructure.
+---
+
+# Building an app with siv8
+
+1. Open a known [public header](../../../Siv3D/include/Siv3D/) directly.
+   Otherwise search that tree for a declaration, alias or distinctive member.
+   For example, from the repository root, run
+   `rg -n -g '*.hpp' '^\s*(class|struct|enum class|using)\s+DefaultRNG\b' Siv3D/include/Siv3D`.
+   If the name is unfamiliar or has changed, try a [task example](../../../app-dev/README.md#目的から選ぶ)
+   or a Japanese keyword such as `軌跡` in [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp).
+2. Follow aliases to the full definition. Read the matching overload and nearby
+   Doxygen for units, lifetimes and failure behavior. Check a current example
+   in the header or [manual programs](../../../Test/Manual/).
+   If availability is unclear, check transitive includes, platform guards and
+   [development caveats](../../../app-dev/README.md#開発版で迷いやすい点).
+   A type may be included indirectly. Commented-out includes mark future plans.
+   When porting from v0.6, verify the behavior even if the old name still compiles.
+   For benchmarks, timeouts, pause handling, or ports of `Stopwatch` and `Timer`,
+   [choose the clock](../../../app-dev/guides/time.md#時計の選び方) first.
+   Use `RealtimeStopwatch` to time work within one frame. Using `Stopwatch`
+   here still compiles, but elapsed time stays at zero until the scene advances.
+3. For a short sample, prefer one self-contained `Main.cpp` with `# include <Siv3D.hpp>`
+   and `void Main()`. Prepare resources once. Update state once per simulation
+   step and reuse the result across drawing passes. Check the
+   [time guide](../../../app-dev/guides/time.md) for animation and the
+   [physics guide](../../../app-dev/guides/physics2d.md) for fixed steps and contacts.
+4. For standalone sources and [manual checks](../../../Test/Manual/), use
+   [check.py](../../../app-dev/README.md#maincpp-の構文検査) with the source or
+   Markdown path. It checks each program separately and reports original lines.
+   Use the app's own target when available. For a standalone sample use
+   [run.py](../../../app-dev/README.md#単独作例をビルドして実行) in a VS x64 developer
+   shell on Windows or outside the sandbox on Apple Silicon.
+   Check assets, controls, and output paths before launching trusted code.
+   Use `--build-only` for link checks or `--timeout` to bound unattended runs.
+   For visual checks, [capture selected frames](../../../app-dev/README.md#指定したコマを撮影して終了する)
+   with `--fixed-fps 60 --capture 0,60` or use `--frames N` to stop after N frames.
+   For [offline recording](../../../app-dev/README.md#動画または連番-png-を収録する), use
+   `--record 15s` for silent MP4 or `--record 15s --format png` for a PNG sequence.
+   Inspect the requested media and `siv8-capture/result.json` before reporting success.
+   Keep platform test entry points intact.
+5. Report what was compiled, run, and seen. For interactive work check at least
+   the requested action and its visible outcome when execution is available.
+   Flag missing capabilities and describe any adaptations. If the task includes
+   engine changes, switch to the [engine workflow](../siv8-context/SKILL.md) for that part.

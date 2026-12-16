@@ -12,7 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "Array.hpp"
-# include "InputGroups.hpp"
+# include "InputTypes.hpp"
 //# include "KeyEvent.hpp"
 
 namespace s3d

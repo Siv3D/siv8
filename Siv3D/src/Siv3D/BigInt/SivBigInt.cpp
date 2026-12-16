@@ -132,7 +132,7 @@ namespace s3d
 			return *this;
 		}
 
-		pImpl->value.assign(number);
+		pImpl->value = BigIntDetail::Parse(number);
 		return *this;
 	}
 

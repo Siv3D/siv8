@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/Bezier.hpp>
+# include <Siv3D/BezierCurves.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
 # include <Siv3D/ListUtility.hpp>
 # include <Siv3D/LineCap.hpp>

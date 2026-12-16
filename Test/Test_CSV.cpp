@@ -476,6 +476,17 @@ TEST_CASE("CSV.format")
 	}
 }
 
+TEST_CASE("CSV.save")
+{
+	const auto path = Test::OutputPath(U"csv/saved.csv");
+	CSV csv;
+	csv.addRow(U"名前", U"test,1");
+	REQUIRE(csv.save(path));
+	CHECK(CSV::Load(path).data() == csv.data());
+	REQUIRE(CSV{}.save(path));
+	CHECK(FileSystem::FileSize(path) == 0u);
+}
+
 // 代表的な構文エラーが対応する CSVParseErrorCode を返すことを確認する。
 TEST_CASE("CSV.error_codes")
 {

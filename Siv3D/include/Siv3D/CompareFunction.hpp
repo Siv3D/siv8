@@ -22,7 +22,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 比較関数 | Compare function
+	/// @brief 比較関数
 	enum class CompareFunction : uint8
 	{
 		/// @brief 常にテストをパスしない

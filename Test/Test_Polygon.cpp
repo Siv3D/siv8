@@ -5,6 +5,7 @@
 // Licensed under the MIT License.
 //-----------------------------------------------
 # include "Siv3DTest.hpp"
+# include <algorithm>
 # include <random>
 
 namespace
@@ -41,6 +42,25 @@ namespace
 		CHECK(parsed->inners() == polygon.inners());
 	}
 
+	Array<Vec2> MakeDumbbellOuter()
+	{
+		// Two 20 x 20 regions connected by a strip of width 2.
+		return {
+			{ 0, 0 }, { 20, 0 }, { 20, 9 }, { 30, 9 }, { 30, 0 }, { 50, 0 },
+			{ 50, 20 }, { 30, 20 }, { 30, 11 }, { 20, 11 }, { 20, 20 }, { 0, 20 }
+		};
+	}
+
+	void CheckTriangleArea(const Polygon& polygon)
+	{
+		double area = 0.0;
+		for (size_t i = 0; i < polygon.triangleCount(); ++i)
+		{
+			area += polygon.triangleAtIndex(i).area();
+		}
+		CHECK(area == Test::Approx(polygon.area()).epsilon(1e-5));
+	}
+
 	void CheckTriangleIndices(const Polygon& polygon, const Polygon& reference)
 	{
 		REQUIRE(polygon.indices().size() == reference.indices().size());
@@ -51,6 +71,27 @@ namespace
 			CHECK(polygon.indices()[i].i1 == reference.indices()[i].i1);
 			CHECK(polygon.indices()[i].i2 == reference.indices()[i].i2);
 		}
+	}
+
+	void CheckSubdividedPolygon(const Polygon& polygon, const size_t vertexCount, const size_t holeCount = 0)
+	{
+		REQUIRE(polygon.vertices().size() == vertexCount);
+		CHECK(polygon.holeCount() == holeCount);
+		CHECK(polygon.triangleCount() == (vertexCount + 2 * holeCount - 2));
+
+		Array<bool> referenced(vertexCount, false);
+		for (const auto& t : polygon.indices())
+		{
+			if ((vertexCount <= Max(t.i0, t.i1, t.i2)) || (t.i0 == t.i1) || (t.i1 == t.i2) || (t.i2 == t.i0))
+			{
+				CAPTURE(t.i0, t.i1, t.i2);
+				FAIL("Invalid triangle indices");
+			}
+			referenced[t.i0] = true;
+			referenced[t.i1] = true;
+			referenced[t.i2] = true;
+		}
+		CHECK(referenced.all());
 	}
 
 	template <class PointType>
@@ -89,6 +130,87 @@ namespace
 			CHECK(Geometry2D::Contains(hull, Vec2{ point }));
 		}
 	}
+}
+
+TEST_CASE("Polygon.points_per_circle.circle_and_ellipse")
+{
+	const Circle circle{ 100 };
+	const Ellipse ellipse{ 100, 60 };
+	constexpr PointsPerCircle limit{ 65535 };
+	CheckSubdividedPolygon(circle.asPolygon(limit), 65535);
+	CheckSubdividedPolygon(ellipse.asPolygon(limit), 65535);
+	for (const uint32 count : { 65536u, 65537u, 65538u, 0xFFFFFFFFu })
+	{
+		CAPTURE(count);
+		CHECK(circle.asPolygon(PointsPerCircle{ count }).isEmpty());
+		CHECK(ellipse.asPolygon(PointsPerCircle{ count }).isEmpty());
+	}
+	CHECK(circle.outer(PointsPerCircle{ 65536 }).size() == 65536);
+	CHECK(ellipse.outer(PointsPerCircle{ 65536 }).size() == 65536);
+}
+
+TEST_CASE("Polygon.points_per_circle.pie")
+{
+	const Circle circle{ 100 };
+	// A half turn uses ceil(points / 2) segments, both endpoints and the center.
+	CheckSubdividedPolygon(circle.pieAsPolygon(0, Math::Pi, PointsPerCircle{ 131066 }), 65535);
+	CHECK(circle.pieAsPolygon(0, -Math::Pi, PointsPerCircle{ 131067 }).isEmpty());
+	CheckSubdividedPolygon(circle.pieAsPolygon(0, Math::TwoPi, PointsPerCircle{ 65535 }), 65535);
+	CHECK(circle.pieAsPolygon(0, Math::TwoPi, PointsPerCircle{ 65536 }).isEmpty());
+}
+
+TEST_CASE("Polygon.points_per_circle.arc")
+{
+	const Circle circle{ 100 };
+	// Only a partial turn includes both endpoints on each ring.
+	CheckSubdividedPolygon(circle.arcAsPolygon(0, -Math::Pi, 5, 5, PointsPerCircle{ 65532 }), 65534);
+	CHECK(circle.arcAsPolygon(0, Math::Pi, 5, 5, PointsPerCircle{ 65533 }).isEmpty());
+	CHECK(circle.arcAsPolygon(0, Math::Pi, 5, 5, PointsPerCircle{ 0xFFFFFFFFu }).isEmpty());
+	CheckSubdividedPolygon(circle.arcAsPolygon(0, Math::TwoPi, 5, 5, PointsPerCircle{ 32 }), 64, 1);
+	CheckSubdividedPolygon(circle.arcAsPolygon(0, Math::TwoPi, 5, 5, PointsPerCircle{ 32767 }), 65534, 1);
+	CHECK(circle.arcAsPolygon(0, Math::TwoPi, 5, 5, PointsPerCircle{ 32768 }).isEmpty());
+
+	// An inner radius of zero produces a pie, with only one center vertex.
+	CheckSubdividedPolygon(circle.arcAsPolygon(0, Math::Pi, 100, 0, PointsPerCircle{ 131066 }), 65535);
+	CHECK(circle.arcAsPolygon(0, Math::Pi, 100, 0, PointsPerCircle{ 131067 }).isEmpty());
+}
+
+TEST_CASE("Polygon.points_per_circle.round_rect")
+{
+	const RoundRect rounded{ 0, 0, 100, 60, 10 };
+	const RoundRect capsule{ 0, 0, 100, 60, 30 };
+	const RoundRect disk{ 0, 0, 60, 60, 30 };
+
+	// At 65529 divisions the four corners need 65536 vertices before merging endpoints.
+	CheckSubdividedPolygon(rounded.asPolygon(PointsPerCircle{ 65528 }), 65532);
+	CHECK(rounded.asPolygon(PointsPerCircle{ 65529 }).isEmpty());
+	CHECK(rounded.outer(PointsPerCircle{ 65529 }).size() == 65536);
+	CheckSubdividedPolygon(capsule.asPolygon(PointsPerCircle{ 65529 }), 65534);
+	CheckSubdividedPolygon(disk.asPolygon(PointsPerCircle{ 65529 }), 65532);
+	CHECK(capsule.asPolygon(PointsPerCircle{ 65533 }).isEmpty());
+	CHECK(disk.asPolygon(PointsPerCircle{ 65533 }).isEmpty());
+
+	constexpr PointsPerCircle maximum{ 0xFFFFFFFFu };
+	CHECK(rounded.asPolygon(maximum).isEmpty());
+	CheckSubdividedPolygon(RoundRect{ 0, 0, 100, 60, 0 }.asPolygon(maximum), 4);
+	CHECK(RoundRect{ 0, 0, 0, 60, 10 }.asPolygon().isEmpty());
+	CHECK(RoundRect{ 0, 0, 100, 0, 10 }.asPolygon().isEmpty());
+}
+
+TEST_CASE("Polygon.points_per_circle.superellipse")
+{
+	const Ellipse ellipse{ 100, 60 };
+	const SuperEllipse concave{ ellipse, 0.875 };
+	const SuperEllipse diamond{ ellipse, 1.0 };
+	const SuperEllipse convex{ ellipse, 4.0 };
+
+	CheckSubdividedPolygon(concave.asPolygon(PointsPerCircle{ 32 }), 64);
+	CheckSubdividedPolygon(concave.asPolygon(PointsPerCircle{ 32767 }), 65534);
+	CHECK(concave.asPolygon(PointsPerCircle{ 32768 }).isEmpty());
+	CHECK(concave.asPolygon(PointsPerCircle{ 0x80000020u }).isEmpty()); // Doubling in uint32 would yield 64.
+	CheckSubdividedPolygon(diamond.asPolygon(PointsPerCircle{ 0xFFFFFFFFu }), 4);
+	CheckSubdividedPolygon(convex.asPolygon(PointsPerCircle{ 65535 }), 65535);
+	CHECK(convex.asPolygon(PointsPerCircle{ 65536 }).isEmpty());
 }
 
 TEST_CASE("Polygon.generated_rings.boolean_operations")
@@ -296,11 +418,7 @@ TEST_CASE("Polygon.buffer.single_component")
 
 TEST_CASE("Polygon.buffer.split_components")
 {
-	// Two 20 x 20 regions connected by a strip of width 2.
-	const Array<Vec2> outer{
-		{ 0, 0 }, { 20, 0 }, { 20, 9 }, { 30, 9 }, { 30, 0 }, { 50, 0 },
-		{ 50, 20 }, { 30, 20 }, { 30, 11 }, { 20, 11 }, { 20, 20 }, { 0, 20 }
-	};
+	const auto outer = MakeDumbbellOuter();
 	const Array<Array<Vec2>> holes{
 		{ { 6, 6 }, { 6, 8 }, { 8, 8 }, { 8, 6 } },
 		{ { 42, 6 }, { 42, 8 }, { 44, 8 }, { 44, 6 } }
@@ -338,12 +456,7 @@ TEST_CASE("Polygon.buffer.split_components")
 						CHECK_FALSE(component.contains(Vec2{ 7, 7 }));
 						CHECK_FALSE(component.contains(Vec2{ 43, 7 }));
 					}
-					double triangleArea = 0.0;
-					for (size_t i = 0; i < component.triangleCount(); ++i)
-					{
-						triangleArea += component.triangleAtIndex(i).area();
-					}
-					CHECK(triangleArea == Test::Approx(component.area()).epsilon(1e-5));
+				CheckTriangleArea(component);
 				}
 				CHECK(leftCount == 1);
 				CHECK(rightCount == 1);
@@ -420,8 +533,8 @@ TEST_CASE("Polygon.buffer.disappearing_hole")
 TEST_CASE("Polygon.buffer.round_quality")
 {
 	const Polygon source = RectF{ 0, 0, 20, 20 }.asPolygon();
-	const MultiPolygon low = source.computeRoundBufferMultiPolygon(8.0, QualityFactor{ 1.0 });
-	const MultiPolygon high = source.computeRoundBufferMultiPolygon(8.0, QualityFactor{ 4.0 });
+	const MultiPolygon low = source.computeRoundBufferMultiPolygon(8.0, CurveQuality{ 1.0 });
+	const MultiPolygon high = source.computeRoundBufferMultiPolygon(8.0, CurveQuality{ 4.0 });
 	REQUIRE(low.size() == 1);
 	REQUIRE(high.size() == 1);
 	CheckPolygonRings(low[0], 0);
@@ -429,7 +542,7 @@ TEST_CASE("Polygon.buffer.round_quality")
 	CHECK(high[0].outer().size() > low[0].outer().size());
 	const double exactArea = (400.0 + 80.0 * 8.0 + Math::Pi * 8.0 * 8.0);
 	CHECK(Abs(high[0].area() - exactArea) < Abs(low[0].area() - exactArea));
-	const Polygon single = source.computeRoundBufferPolygon(8.0, QualityFactor{ 4.0 });
+	const Polygon single = source.computeRoundBufferPolygon(8.0, CurveQuality{ 4.0 });
 	CHECK(high[0].outer() == single.outer());
 }
 
@@ -603,6 +716,60 @@ TEST_CASE("Polygon.construction.validation_failure")
 	}
 }
 
+TEST_CASE("Polygon.addHole.vertex_limit")
+{
+	Polygon polygon = MakePolygonWithHole();
+	const Polygon original = polygon;
+	const Circle circle{ 3, 3, 2 };
+
+	// The outer ring and existing hole each use four vertices, leaving 65527.
+	CHECK_FALSE(polygon.addHole(circle.outer(PointsPerCircle{ 65528 })));
+	CHECK_FALSE(polygon.addHole(circle, PointsPerCircle{ 65528 }));
+	CHECK_FALSE(polygon.addHole(RoundRect{ 1, 1, 4, 4, 1 }, PointsPerCircle{ 65524 }));
+	CHECK(polygon.outer() == original.outer());
+	CHECK(polygon.inners() == original.inners());
+	CHECK(polygon.vertices() == original.vertices());
+	CheckTriangleIndices(polygon, original);
+
+	Polygon large = Circle{ 100 }.asPolygon(PointsPerCircle{ 65528 });
+	REQUIRE(large.addHole(circle, PointsPerCircle{ 7 }));
+	CHECK(large.vertices().size() == 65535);
+	CHECK(large.holeCount() == 1);
+}
+
+TEST_CASE("Polygon.addHole.extreme_subdivision")
+{
+	Polygon polygon = MakePolygonWithHole();
+	constexpr PointsPerCircle maximum{ 0xFFFFFFFFu };
+	CHECK_FALSE(polygon.addHole(Circle{ 3, 3, 2 }, maximum));
+	CHECK_FALSE(polygon.addHole(Ellipse{ 3, 3, 2, 1 }, maximum));
+	CHECK_FALSE(polygon.addHole(RoundRect{ 1, 1, 4, 4, 1 }, maximum));
+	// With no rounded corners the ring still has only four vertices.
+	REQUIRE(polygon.addHole(RoundRect{ 1, 1, 4, 4, 0 }, maximum));
+	CHECK(polygon.vertices().size() == 12);
+}
+
+TEST_CASE("Polygon.addHoles.vertex_limit")
+{
+	Polygon polygon = MakePolygonWithHole();
+	const Polygon original = polygon;
+	const Array<Vec2> square{ { 15, 15 }, { 19, 15 }, { 19, 19 }, { 15, 19 } };
+
+	// Each new hole fits alone, but together they bring the total to 65536.
+	CHECK_FALSE(polygon.addHoles({ square, Circle{ 3, 3, 2 }.outer(PointsPerCircle{ 65524 }) }));
+	CHECK(polygon.outer() == original.outer());
+	CHECK(polygon.inners() == original.inners());
+	CHECK(polygon.vertices() == original.vertices());
+	CheckTriangleIndices(polygon, original);
+
+	Polygon large = Circle{ 100 }.asPolygon(PointsPerCircle{ 65528 });
+	const Array<Vec2> triangle{ { 1, 1 }, { 1, 5 }, { 5, 1 } };
+	// Rings with fewer than three vertices are discarded before counting.
+	REQUIRE(large.addHoles({ square, { { 0, 0 }, { 1, 0 } }, triangle }));
+	CHECK(large.vertices().size() == 65535);
+	CHECK(large.inners() == Array<Array<Vec2>>{ square.reversed(), triangle });
+}
+
 TEST_CASE("Polygon.append.disconnected_preserves_original")
 {
 	Polygon polygon = MakePolygonWithHole();
@@ -639,6 +806,22 @@ TEST_CASE("Polygon.generated_rings.disconnected_union")
 	}
 }
 
+TEST_CASE("Polygon.generated_rings.union_splits_hole")
+{
+	const MultiPolygon source{ MakePolygonWithHole() };
+	const Polygon bridge = RectF{ 9, 4, 2, 12 }.asPolygon();
+	const MultiPolygon result = Geometry2D::Or(source, bridge);
+	REQUIRE(result.size() == 1);
+	const auto& polygon = result[0];
+	CheckPolygonRings(polygon, 2);
+	CheckTriangleArea(polygon);
+	CHECK(polygon.area() == Test::Approx(352.0));
+	CHECK_FALSE(polygon.contains(Vec2{ 7, 10 }));
+	CHECK(polygon.contains(Vec2{ 10, 10 }));
+	CHECK_FALSE(polygon.contains(Vec2{ 13, 10 }));
+	CHECK_FALSE(source[0].contains(Vec2{ 10, 10 }));
+}
+
 TEST_CASE("Polygon.generated_rings.closed_line_string_duplicates")
 {
 	const LineString ring{ { 0, 0 }, { 20, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 }, { 0, 0 } };
@@ -648,6 +831,164 @@ TEST_CASE("Polygon.generated_rings.closed_line_string_duplicates")
 	CHECK(miter.area() == Test::Approx(320.0));
 	CheckPolygonRings(ring.computeRoundBufferPolygon(2.0, CloseRing::Yes), 1);
 	CHECK(ring == original);
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_order")
+{
+	const Vec2 points[] = { { -70, -45 }, { 70, -30 }, { 0, 0 }, { -60, 45 } };
+	for (const bool round : { false, true })
+	for (const double distance : { 0.5, 3.0, 6.0 })
+	{
+		double referenceArea = 0.0;
+		for (const double shift : { 0.0, 100.0 })
+		for (const int step : { 1, -1 })
+		for (int start = 0; start < 4; ++start)
+		{
+			CAPTURE(round, distance, shift, step, start);
+			const Vec2 offset{ shift, shift };
+			LineString ring;
+			for (int i = 0; i < 4; ++i)
+			{
+				ring.push_back(points[(start + step * i + 4) % 4] + offset);
+			}
+			const LineString original = ring;
+			const Polygon frame = round
+				? ring.computeRoundBufferPolygon(distance, CloseRing::Yes)
+				: ring.computeMiterBufferPolygon(distance, CloseRing::Yes);
+			CHECK(ring == original);
+			CHECK_FALSE(frame.isEmpty());
+			if (frame.isEmpty())
+			{
+				continue;
+			}
+
+			CHECK(frame.holeCount() == 1);
+			CHECK(Polygon::Validate(frame.outer(), frame.inners()) == PolygonFailureType::Ok);
+			CHECK_FALSE(frame.contains(Vec2{ -30, -10 } + offset));
+			CHECK_FALSE(frame.contains(Vec2{ 60, 40 } + offset));
+			for (int i = 0; i < 4; ++i)
+			{
+				CHECK(frame.contains((points[i] + points[(i + 1) % 4]) * 0.5 + offset));
+			}
+			CheckTriangleArea(frame);
+			if (referenceArea == 0.0)
+			{
+				referenceArea = frame.area();
+			}
+			CHECK(frame.area() == Test::Approx(referenceArea).epsilon(1e-9));
+		}
+	}
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_split_and_collapse")
+{
+	const LineString ring{ MakeDumbbellOuter() };
+	for (const bool round : { false, true })
+	for (const double distance : { 0.5, 1.0, 1.5, 12.0 })
+	{
+		CAPTURE(round, distance);
+		const Polygon frame = round
+			? ring.computeRoundBufferPolygon(distance, CloseRing::Yes)
+			: ring.computeMiterBufferPolygon(distance, CloseRing::Yes);
+		CheckPolygonRings(frame, (distance < 1.0) ? 1 : (distance < 10.0) ? 2 : 0);
+		CHECK(frame.contains(Vec2{ 25, 10 }) == (distance >= 1.0));
+		CHECK(frame.contains(Vec2{ 10, 10 }) == (distance >= 10.0));
+		CHECK(frame.contains(Vec2{ 40, 10 }) == (distance >= 10.0));
+		CheckTriangleArea(frame);
+	}
+
+	// Closing a narrow entrance creates an extra hole in the expanded region.
+	const LineString notch{
+		{ 0, 0 }, { 40, 0 }, { 40, 19 }, { 32, 19 }, { 32, 8 }, { 8, 8 },
+		{ 8, 32 }, { 32, 32 }, { 32, 21 }, { 40, 21 }, { 40, 40 }, { 0, 40 }
+	};
+	for (const auto& frame : { notch.computeMiterBufferPolygon(1.5, CloseRing::Yes),
+		notch.computeRoundBufferPolygon(1.5, CloseRing::Yes) })
+	{
+		CheckPolygonRings(frame, 2);
+		CHECK_FALSE(frame.contains(Vec2{ 20, 20 }));
+		CHECK(frame.contains(Vec2{ 36, 20 }));
+		CheckTriangleArea(frame);
+	}
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_thin_and_dense")
+{
+	// Both rings are narrower than the usual simplification tolerance.
+	for (LineString ring : { LineString{ { -100, 0 }, { 100, -0.001 }, { 0, 0 }, { 100, 0.001 } },
+		LineString{ { -100, 0 }, { 0, -0.001 }, { 100, -0.001 }, { 100, 0.001 }, { 0, 0.001 } } })
+	{
+		for (int direction = 0; direction < 2; ++direction)
+		{
+			ring.reverse();
+			for (size_t i = 0; i < ring.size(); ++i)
+			{
+				CAPTURE(direction, i);
+				for (const auto& frame : { ring.computeMiterBufferPolygon(4, CloseRing::Yes),
+					ring.computeRoundBufferPolygon(4, CloseRing::Yes) })
+				{
+					CHECK(frame.holeCount() == 0);
+					CHECK(frame.contains(Vec2{ -80, 0 }));
+					CHECK(frame.contains(Vec2{ 80, 0 }));
+					CHECK_FALSE(frame.contains(Vec2{ 0, 6 }));
+					CheckTriangleArea(frame);
+				}
+				std::rotate(ring.begin(), ring.begin() + 1, ring.end());
+			}
+		}
+	}
+
+	const LineString square{ { 0, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 } };
+	const auto dense = square.densified(0.25, CloseRing::Yes);
+	const auto miter = dense.computeMiterBufferPolygon(2, CloseRing::Yes);
+	CheckPolygonRings(miter, 1);
+	CHECK(miter.area() == Test::Approx(320.0));
+	const auto low = dense.computeRoundBufferPolygon(2, CloseRing::Yes, CurveQuality{ 1.0 });
+	const auto high = dense.computeRoundBufferPolygon(2, CloseRing::Yes, CurveQuality{ 8.0 });
+	CHECK(high.outer().size() > low.outer().size());
+	CHECK(high.area() > low.area());
+	CHECK(high.area() < miter.area());
+
+	const LineString acute{ { 0, 0 }, { 80, 0 }, { 0, 1 } };
+	const auto limited = acute.computeMiterBufferPolygon(2, CloseRing::Yes);
+	CHECK(limited.contains(Vec2{ 85, 0 }));
+	CHECK(limited.boundingRect().rightX() <= 90.0);
+
+	// A straight subdivision at the seam must not change a short, flat end into a sharp tip.
+	LineString flat{ { 0, 0 }, { 100, -5 }, { 100, 0 }, { 100, 5 }, { 0, 0.0005 } };
+	for (size_t i = 0; i < flat.size(); ++i)
+	{
+		CAPTURE(i);
+		const auto frame = flat.computeMiterBufferPolygon(1, CloseRing::Yes);
+		CHECK(frame.boundingRect().x == Test::Approx(-1.0));
+		std::rotate(flat.begin(), flat.begin() + 1, flat.end());
+	}
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_linear_paths")
+{
+	const LineString crossed{ { 0, 0 }, { 20, 20 }, { 0, 20 }, { 20, 0 } };
+	const LineString spike{ { 0, 0 }, { 20, 0 }, { 30, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 } };
+	const LineString repeatedEnd{ { 0, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 }, { 0, 0 } };
+	for (const bool round : { false, true })
+	{
+		CAPTURE(round);
+		const auto buffer = [round](const LineString& line, const CloseRing closeRing)
+		{
+			return round ? line.computeRoundBufferPolygon(2, closeRing) : line.computeMiterBufferPolygon(2, closeRing);
+		};
+		const auto bow = buffer(crossed, CloseRing::Yes);
+		CheckPolygonRings(bow, 2);
+		CHECK(bow.contains(Vec2{ 10, 10 }));
+		CHECK(buffer(spike, CloseRing::Yes).contains(Vec2{ 25, 0 }));
+		CHECK_FALSE(buffer(repeatedEnd, CloseRing::No).contains(Vec2{ -1, -1 }));
+		CHECK(buffer(repeatedEnd, CloseRing::Yes).contains(Vec2{ -1, -1 }));
+		for (const auto& line : { LineString{}, LineString{ { 0, 0 } }, LineString{ { 0, 0 }, { 20, 0 } },
+			LineString{ { 0, 0 }, { 20, 0 }, { 0, 0 } } })
+		{
+			CHECK(buffer(line, CloseRing::Yes).outer() == buffer(line, CloseRing::No).outer());
+		}
+	}
 }
 
 TEST_CASE("Geometry2D.ComposePolygons.empty_and_short_rings")

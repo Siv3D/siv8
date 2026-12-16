@@ -233,6 +233,12 @@ namespace s3d
 		return m_screenCapture.capture(texture, size);
 	}
 
+	bool CRenderer_D3D11::captureScreenshot(Image& destination)
+	{
+		auto [texture, size] = m_backBuffer.getCaptureTexture();
+		return m_screenCapture.capture(texture, size, destination);
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	getScreenCapture

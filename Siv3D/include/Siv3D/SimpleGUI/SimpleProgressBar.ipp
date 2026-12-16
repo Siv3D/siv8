@@ -26,29 +26,29 @@ namespace s3d
 		: SimpleProgressBar{ progress, pos, anchor, DefaultWidth, enabled, theme } {}
 
 
-	SimpleProgressBar::SimpleProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Theme theme)
+	SimpleProgressBar::SimpleProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Theme theme)
 		: SimpleProgressBar{ (static_cast<double>(current) / static_cast<double>(total)), pos, Anchor::TopLeft, theme } {}
 
-	SimpleProgressBar::SimpleProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Concept::ExactlyBool auto enabled, const Theme theme)
+	SimpleProgressBar::SimpleProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Concept::ExactlyBool auto enabled, const Theme theme)
 		: SimpleProgressBar{ (static_cast<double>(current) / static_cast<double>(total)), pos, Anchor::TopLeft, enabled, theme } {}
 
-	SimpleProgressBar::SimpleProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const double width, const Theme theme)
+	SimpleProgressBar::SimpleProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const double width, const Theme theme)
 		: SimpleProgressBar{ (static_cast<double>(current) / static_cast<double>(total)), pos, Anchor::TopLeft, width,  theme } {}
 
-	SimpleProgressBar::SimpleProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const double width, const bool enabled, const Theme theme)
+	SimpleProgressBar::SimpleProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const double width, const bool enabled, const Theme theme)
 		: SimpleProgressBar{ (static_cast<double>(current) / static_cast<double>(total)), pos, Anchor::TopLeft, width,  enabled, theme } {}
 
 
-	SimpleProgressBar::SimpleProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Anchor anchor, const Theme theme)
+	SimpleProgressBar::SimpleProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Anchor anchor, const Theme theme)
 		: SimpleProgressBar{ (static_cast<double>(current) / static_cast<double>(total)), pos, anchor, theme } {}
 
-	SimpleProgressBar::SimpleProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Anchor anchor, const Concept::ExactlyBool auto enabled, const Theme theme)
+	SimpleProgressBar::SimpleProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Anchor anchor, const Concept::ExactlyBool auto enabled, const Theme theme)
 		: SimpleProgressBar{ (static_cast<double>(current) / static_cast<double>(total)), pos, anchor, enabled, theme } {}
 
-	SimpleProgressBar::SimpleProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Anchor anchor, const double width, const Theme theme)
+	SimpleProgressBar::SimpleProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Anchor anchor, const double width, const Theme theme)
 		: SimpleProgressBar{ (static_cast<double>(current) / static_cast<double>(total)), pos, anchor, width, theme } {}
 
-	SimpleProgressBar::SimpleProgressBar(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total, const Vec2& pos, const Anchor anchor, const double width, const bool enabled, const Theme theme)
+	SimpleProgressBar::SimpleProgressBar(const Concept::Number auto current, const Concept::Number auto total, const Vec2& pos, const Anchor anchor, const double width, const bool enabled, const Theme theme)
 		: SimpleProgressBar{ (static_cast<double>(current) / static_cast<double>(total)), pos, anchor, width, enabled, theme } {}
 
 	////////////////////////////////////////////////////////////////
@@ -57,7 +57,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	SimpleProgressBar& SimpleProgressBar::setProgress(const Concept::Arithmetic auto current, const Concept::Arithmetic auto total)
+	SimpleProgressBar& SimpleProgressBar::setProgress(const Concept::Number auto current, const Concept::Number auto total)
 	{
 		return setProgress(static_cast<double>(current) / static_cast<double>(total));
 	}

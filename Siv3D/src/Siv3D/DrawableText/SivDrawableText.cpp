@@ -370,13 +370,7 @@ namespace s3d
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const Anchor anchor, const Vec2& pos, const ColorF& color) const
 	{
-		if (anchor == Anchor::TopLeft)
-		{
-			return draw(textStyle, size, pos, color);
-		}
-
-		const RectF textRegion = region(textStyle, size);
-		return draw(textStyle, size, RectF{ anchor, pos, textRegion.size }.pos, color);
+		return draw(textStyle, size, anchor, pos, TextEffect::BasicTextEffect{ color });
 	}
 
 	TextLayoutResult DrawableText::draw(const TextStyle& textStyle, const double size, const RectF& area, const ColorF& color) const
@@ -476,13 +470,15 @@ namespace s3d
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		if (anchor == Anchor::TopLeft)
+		if ((anchor == Anchor::TopLeft) && (readingDirection != ReadingDirection::TopToBottom))
 		{
 			return draw(textStyle, size, pos, textEffect);
 		}
 
+		// 縦書きの描画起点は先頭列の上端なので、原点で計測した配置領域の左上との差を補正する。
 		const RectF textRegion = region(textStyle, size);
-		return draw(textStyle, size, RectF{ anchor, pos, textRegion.size }.pos, textEffect);
+		const Vec2 topLeft = RectF{ anchor, pos, textRegion.size }.pos;
+		return draw(textStyle, size, (topLeft - textRegion.pos), textEffect);
 	}
 
 	TextLayoutResult DrawableText::draw(const TextStyle& textStyle, const double size, const RectF& area, const ITextEffect& textEffect) const

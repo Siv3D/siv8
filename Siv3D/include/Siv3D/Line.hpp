@@ -11,13 +11,15 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
-# include "QualityFactor.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
+# include "CurveQuality.hpp"
 # include "Array.hpp"
 # include "Optional.hpp"
 # include "PredefinedNamedParameter.hpp"
 # include "PredefinedYesNo.hpp"
+# include "JoinStyle.hpp"
+# include "SpringStyle.hpp"
 
 namespace s3d
 {
@@ -812,11 +814,11 @@ namespace s3d
 
 		/// @brief 線分の両端を半円で丸く太らせた、カプセル形状の Polygon を返します。
 		/// @param distance 太らせる距離
-		/// @param qualityFactor 半円の分割品質。同じ半径の Circle::asPolygon() と同じ品質指定です。
+		/// @param curveQuality 半円の分割品質。同じ半径の Circle::asPolygon() と同じ品質指定です。
 		/// @return カプセル形状の Polygon。distance が 0 以下の場合は空の Polygon
-		/// @remark 線分の長さが 0 の場合は、始点を中心、distance を半径とする Circle::asPolygon(qualityFactor) と同じ多角形を返します。
+		/// @remark 線分の長さが 0 の場合は、始点を中心、distance を半径とする Circle::asPolygon(curveQuality) と同じ多角形を返します。
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1222,6 +1224,30 @@ namespace s3d
 		/// @param colorEnd 終点側の色
 		/// @return *this
 		const Line& drawRounded(double thickness, const ColorF& colorStart, const ColorF& colorEnd) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drawSpring
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 始点と終点を結ぶばねを描きます。
+		/// @param thickness 線の太さ。0 以下では描きません。
+		/// @param color 線の色
+		/// @param joinStyle 折れ目の結合方法。JoinStyle::Round で角を丸めます。
+		/// @return `*this`
+		/// @see @ref line_draw_spring
+		const Line& drawSpring(double thickness = 1.0, const ColorF& color = Palette::White, JoinStyle joinStyle = JoinStyle::Bevel) const;
+
+		/// @anchor line_draw_spring
+		/// @brief 巻き数や幅を指定して、始点と終点を結ぶばねを描きます。
+		/// @param style ばねの形状。例えば `{ .turns = 8, .width = 24 }`
+		/// @param thickness 線の太さ。0 以下では描きません。
+		/// @param color 線の色
+		/// @param joinStyle 折れ目の結合方法。JoinStyle::Miter では鋭角の先端が大きく突出します。
+		/// @remark 1 巻きの間隔が線幅の 3 倍未満になると振幅を徐々に小さくし、2 倍以下では直線を描きます。両端は平らです。始点と終点が同じ場合は描きません。
+		/// @return `*this`
+		const Line& drawSpring(const SpringStyle& style, double thickness = 1.0, const ColorF& color = Palette::White, JoinStyle joinStyle = JoinStyle::Bevel) const;
 
 		////////////////////////////////////////////////////////////////
 		//

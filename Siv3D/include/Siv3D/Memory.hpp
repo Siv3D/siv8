@@ -10,8 +10,12 @@
 //-----------------------------------------------
 
 # pragma once
+# include <cstddef>
+# include <cstdint>
 # include <cstdlib>
-# include <bit>
+# include <new>
+# include <type_traits>
+# include <utility>
 # include "Platform.hpp"
 # if SIV3D_USE_MIMALLOC
 #	include <ThirdParty/mimalloc/mimalloc.h>
@@ -25,7 +29,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ポインタのサイズ | The size of a pointer
+	/// @brief ポインタのサイズ
 	inline constexpr size_t PointerSize{ sizeof(void*) };
 
 	////////////////////////////////////////////////////////////////
@@ -34,7 +38,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 最小のメモリアラインメント | The minimum alignment of the memory
+	/// @brief 最小のメモリアラインメント
 	inline constexpr size_t MinAlignment{ __STDCPP_DEFAULT_NEW_ALIGNMENT__ };
 
 	////////////////////////////////////////////////////////////////
@@ -43,6 +47,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief メモリを確保します。
+	/// @param size バイト数
+	/// @return 確保したメモリ。失敗時は nullptr
 	[[nodiscard]]
 	SIV3D_RESTRICT
 	void* Malloc(size_t size) noexcept;
@@ -53,6 +60,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief メモリを確保し、すべてのバイトを 0 にします。
+	/// @param count 要素数
+	/// @param size 1 要素のバイト数
+	/// @return 確保したメモリ。失敗時は nullptr
 	[[nodiscard]]
 	SIV3D_RESTRICT
 	void* Calloc(size_t count, size_t size) noexcept;
@@ -63,6 +74,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief メモリのサイズを変更し、新旧のサイズの小さい方まで内容を保持します。
+	/// @param p 確保済みのメモリ。nullptr の場合は新規に確保します。
+	/// @param newSize 新しいバイト数
+	/// @return 変更後のメモリ。正のサイズの確保に失敗した場合は nullptr を返し、元のメモリを保持します。
 	[[nodiscard]]
 	void* Realloc(void* p, size_t newSize) noexcept;
 
@@ -72,8 +87,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief `Malloc()`, `Calloc()`, `Realloc()` で確保したメモリを解放します。 | Frees the memory allocated by `Malloc()`, `Calloc()`, `Realloc()`.
-	/// @param p 解放するメモリのポインタ | Pointer to the memory to be freed
+	/// @brief `Malloc()`, `Calloc()`, `Realloc()` で確保したメモリを解放します。
+	/// @param p 解放するメモリのポインタ
 	void Free(void* p) noexcept;
 
 	////////////////////////////////////////////////////////////////
@@ -82,10 +97,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アライメントを指定してメモリを確保します。 | Allocates memory with alignment.
-	/// @param size 確保するメモリのサイズ（バイト） | Size of the memory to be allocated (in bytes)
-	/// @param alignment アライメントのサイズ（バイト） | Alignment size (in bytes)
-	/// @return 確保したメモリ。確保に失敗した場合 nullptr | Allocated memory, or `nullptr` if failed
+	/// @brief アライメントを指定してメモリを確保します。
+	/// @param size 確保するメモリのサイズ（バイト）
+	/// @param alignment 2 のべき乗で指定するアライメント（バイト）
+	/// @return 確保したメモリ。確保に失敗した場合 nullptr
 	[[nodiscard]]
 	SIV3D_RESTRICT
 	void* AlignedMalloc(size_t size, size_t alignment) noexcept;
@@ -96,8 +111,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief `AlignedMalloc()` で確保したメモリを解放します。 | Frees the memory allocated by `AlignedMalloc()`.
-	/// @param p 解放するメモリのポインタ | Pointer to the memory to be freed
+	/// @brief `AlignedMalloc()` で確保したメモリを解放します。
+	/// @param p 解放するメモリのポインタ
+	/// @param alignment 確保時に指定したアライメント（バイト）
 	void AlignedFree(void* p, size_t alignment) noexcept;
 
 	////////////////////////////////////////////////////////////////
@@ -108,10 +124,12 @@ namespace s3d
 
 	/// @brief アライメントを考慮して、指定した型のためのメモリ領域を確保し、オブジェクトを構築します。
 	/// @tparam Type 構築するオブジェクト
-	/// @tparam ...Args コンストラクタ引数の型
-	/// @param ...args コンストラクタ引数
+	/// @tparam Args コンストラクタ引数の型
+	/// @param args コンストラクタ引数
 	/// @remark 確保したポインタは `AlignedDelete()` で解放する必要があります。
-	/// @return 確保したメモリ領域の先頭ポインタ
+	/// @return 構築したオブジェクトへのポインタ
+	/// @throws std::bad_alloc メモリの確保に失敗した場合
+	/// @remark 構築時の例外はメモリを解放してから再送出します。
 	template <class Type, class ...Args>
 		requires std::is_constructible_v<Type, Args...>
 	[[nodiscard]]
@@ -126,7 +144,7 @@ namespace s3d
 	/// @brief `AlignedNew()` で確保したオブジェクトを破棄し、メモリ領域を解放します。
 	/// @tparam Type オブジェクトの型
 	/// @param p 解放するメモリ領域の先頭ポインタ
-	/// @param alignment アライメントのサイズ（バイト）
+	/// @param alignment 確保時のアライメント `alignof(Type)`
 	/// @remark p が nullptr の場合は何も起こりません。
 	template <class Type>
 	void AlignedDelete(Type* p, size_t alignment);
@@ -137,10 +155,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ポインタが指定したサイズにアライメントされているかを返します。 | Returns whether the pointer is aligned to the specified size.
-	/// @param p アライメントを調べるポインタ | Pointer to be checked
-	/// @param alignment アライメントのサイズ（バイト） | Alignment size (in bytes)
-	/// @return 指定したサイズにアライメントされている場合 true, それ以外の場合は false | Returns true if the pointer is aligned to the specified size, otherwise false
+	/// @brief ポインタが指定したサイズにアライメントされているかを返します。
+	/// @param p アライメントを調べるポインタ
+	/// @param alignment 0 より大きいアライメント（バイト）
+	/// @return 指定したサイズにアライメントされている場合 true, それ以外の場合は false
 	[[nodiscard]]
 	bool IsAligned(const void* p, size_t alignment) noexcept;
 
@@ -150,9 +168,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ポインタのアライメントを返します。 | Returns the alignment of the pointer.
-	/// @param p アライメントを調べるポインタ | Pointer to be checked
-	/// @return ポインタのアライメント | Alignment of the pointer
+	/// @brief ポインタのアライメントを返します。
+	/// @param p アライメントを調べるポインタ
+	/// @return アドレスを割り切る最大の 2 のべき乗。nullptr の場合は 0
 	[[nodiscard]]
 	size_t GetAlignment(const void* p) noexcept;
 }

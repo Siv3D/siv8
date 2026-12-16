@@ -337,24 +337,26 @@ namespace s3d
 
 	bool CRenderer_Metal::captureScreenshot()
 	{
+		return captureScreenshot(m_screenCapture);
+	}
+
+	bool CRenderer_Metal::captureScreenshot(Image& destination)
+	{
 		if (not m_frameContext.waitForLastSubmittedFrame())
 		{
 			return false;
 		}
 
 		const Size sceneSize = m_sceneBuffers.nonMSAA.size();
-		
-		if (m_screenCapture.size() != sceneSize)
+		if (destination.size() != sceneSize)
 		{
-			m_screenCapture.resize(sceneSize);
+			destination.resize(sceneSize);
 		}
-		
-		m_sceneBuffers.nonMSAA.getTexture()->getBytes(m_screenCapture.data(),
-												   m_screenCapture.bytesPerRow(),
-												   MTL::Region(0, 0, sceneSize.x, sceneSize.y),
-												   0);
 
-		return (not m_screenCapture.isEmpty());
+		m_sceneBuffers.nonMSAA.getTexture()->getBytes(destination.data(), destination.bytesPerRow(),
+			MTL::Region(0, 0, sceneSize.x, sceneSize.y), 0);
+
+		return (not destination.isEmpty());
 	}
 
 	////////////////////////////////////////////////////////////////

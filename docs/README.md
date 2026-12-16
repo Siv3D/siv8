@@ -1,18 +1,27 @@
-# Documentation
+# Engine development
 
-Durable usage guides and development notes are organized by subject. API contracts
-live in the public headers; executable tests and their expected results live in
-Test. Unfinished work is tracked in [TODO](../TODO.md).
+For applications and demos start with the [app guide](../app-dev/README.md).
+For engine changes, choose a task or open the relevant subject below.
 
-- [Development](development/README.md): repository workflow, documentation ownership, and validation.
-- [Array](array/README.md): sequence operations, Array-like owners and views, allocators, and migration.
-- [FileSystem](filesystem/README.md): filesystem behavior, diagnostics, and foundation design review.
-- [Geometry2D](geometry2d/README.md): boundary queries, continued rays, and spline paths.
-- [JSON](json/README.md): JSON data handling, ownership, representation limits, and validation.
-- [Mesh3D](mesh3d/README.md): CPU modeling, assembly, export, and implementation guidance.
-- [Renderer2D](renderer2d/README.md): pattern coordinates, transforms, and rendering checks.
-- [Window](window/README.md): desktop coordinates, mixed-DPI placement, and macOS coordinate migration.
+## Common tasks
 
-For documentation changes, follow the [documentation rules](AGENTS.md) and run
-`python3 tools/check_docs.py` from the repository root. Add a subject when needed;
-there is no requirement to pre-create a directory for every API class.
+- [Build and run the host tests](development/README.md#build-and-test) or [write a test](development/README.md#test-authoring).
+- [Document a public API](development/api-documentation.md) or [choose where a guide belongs](AGENTS.md).
+- [Find a specialized check, benchmark, or preview](../tools/README.md).
+- [Review unfinished work](../TODO.md).
+
+## By subject
+
+| Subject | Topics |
+|---|---|
+| [Development](development/README.md) | Repository workflow, documentation ownership, and validation |
+| [Array](array/README.md) | Sequence operations, Array-like owners and views, allocators, and migration |
+| [FileSystem](filesystem/README.md) | Filesystem behavior, diagnostics, file I/O, and memory mapping |
+| [Geometry2D](geometry2d/README.md) | Boundary queries, continued rays, spline paths, tessellation, and trails |
+| [Image](image/README.md) | CPU image operations, member functions, and rectangular views |
+| [JSON](json/README.md) | Data handling, ownership, representation limits, and validation |
+| [Mesh3D](mesh3d/README.md) | CPU modeling, assembly, export, and geometric validation |
+| [Physics2D](physics2d/README.md) | Ownership, simulation, performance, migration, and Box2D upgrades |
+| [Renderer2D](renderer2d/README.md) | Drawing, uploads, shaders, patterns, text, and particle effects |
+| [Time](time/README.md) | Timing and animation design, numeric boundaries, and compatibility |
+| [Window](window/README.md) | Desktop coordinates, mixed-DPI placement, and macOS coordinate migration |

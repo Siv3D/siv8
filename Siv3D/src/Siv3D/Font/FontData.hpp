@@ -10,8 +10,11 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
+# include <variant>
+# include <Siv3D/Blob.hpp>
 # include <Siv3D/FontMethod.hpp>
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include "IFont.hpp"
 # include "FontFace.hpp"
 
@@ -202,7 +205,8 @@ namespace s3d
 
 	private:
 
-		MemoryMappedFileView m_mappedFileView;
+		// FreeType と Skia がデータを参照するため、m_face の破棄後まで保持する。
+		std::variant<Blob, ReadOnlyMemoryMappedFile> m_source;
 
 		std::unique_ptr<FontFace> m_face;
 
@@ -213,5 +217,7 @@ namespace s3d
 		std::unique_ptr<IGlyphCache> m_glyphCache;
 
 		bool m_initialized = false;
+
+		void init(std::span<const Byte> memory, FontMethod fontMethod, int32 baseSize, const FontOptions& options);
 	};
 }

@@ -15,12 +15,20 @@
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <ThirdParty/bc7enc_rdo/rdo_bc_encoder.h>
+# include <ThirdParty/bc7f/bc7f.h>
+# include <mutex>
 
 namespace s3d
 {
 	namespace
 	{
 		constexpr uint32 FourCC_DX10 = PIXEL_FMT_FOURCC('D', 'X', '1', '0');
+
+		static void InitializeRGBCX()
+		{
+			static std::once_flag initialized;
+			std::call_once(initialized, rgbcx::init, rgbcx::bc1_approx_mode::cBC1Ideal);
+		}
 
 		static bool WriteDDSHeader(IWriter& writer, const uint32 fourCC, const uint32 width, const uint32 height,
 			const uint32 blockBytes, const uint32 mipCount)
@@ -62,6 +70,25 @@ namespace s3d
 			return writer.write(header);
 		}
 
+		static size_t DDSSize(const Image& image, const size_t blockBytes, const GenerateMipmaps generateMipmaps, const bool dx10 = false)
+		{
+			if ((not image) || (image.width() % 4) || (image.height() % 4))
+			{
+				return 0;
+			}
+
+			size_t bytes = (4 + sizeof(DDSURFACEDESC2) + (dx10 ? sizeof(DDS_HEADER_DXT10) : 0));
+			const uint32 levels = (generateMipmaps ? ImageProcessing::CalculateMipmapLevel(image.width(), image.height()) : 1);
+
+			for (uint32 mip = 0; mip < levels; ++mip)
+			{
+				const Size size = ImageProcessing::CalculateMipmapSize(image.size(), mip);
+				bytes += (((size.x + 3) / 4) * ((size.y + 3) / 4) * blockBytes);
+			}
+
+			return bytes;
+		}
+
 		template <uint32 BlockBytes, class CompressBlock>
 		static bool EncodeBlocks(IWriter& writer, const Image& image, const CompressBlock& compressBlock)
 		{
@@ -75,7 +102,9 @@ namespace s3d
 			const uint32 yBlocks = (paddedHeight / 4);
 
 			uint8 pixels[4 * 4 * sizeof(Color)]{};
-			std::array<Byte, BlockBytes> block{};
+			std::array<Byte, 4096> buffer;
+			static_assert((buffer.size() % BlockBytes) == 0);
+			size_t used = 0;
 
 			for (uint32 by = 0; by < yBlocks; ++by)
 			{
@@ -108,16 +137,22 @@ namespace s3d
 						}
 					}
 
-					compressBlock(block.data(), pixels);
+					compressBlock((buffer.data() + used), pixels);
+					used += BlockBytes;
 
-					if (not writer.write(block))
+					if (used == buffer.size())
 					{
-						return false;
+						if (not writer.write(buffer))
+						{
+							return false;
+						}
+
+						used = 0;
 					}
 				}
 			}
 
-			return true;
+			return ((used == 0) || (writer.write(buffer.data(), used) == static_cast<int64>(used)));
 		}
 
 		template <uint32 BlockBytes, class CompressBlock>
@@ -171,14 +206,7 @@ namespace s3d
 
 	BCnEncoder::BCnEncoder()
 	{
-		static bool s_initialized = false;
-
-		if (not s_initialized)
-		{
-			s_initialized = true;
-			rgbcx::init(rgbcx::bc1_approx_mode::cBC1Ideal);
-			bc7enc_compress_block_init();
-		}
+		// Keep the existing constructor symbol. Each codec initializes its tables on first use.
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -236,7 +264,9 @@ namespace s3d
 			return false;
 		}
 
-		return encode(image, writer);
+		const bool encoded = encode(image, writer);
+		const bool closed = writer.close();
+		return (encoded && closed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -263,6 +293,7 @@ namespace s3d
 
 	bool BCnEncoder::encodeBC1(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
+		InitializeRGBCX();
 		return EncodeDDS<8>(image, writer, generateMipmaps, PIXEL_FMT_DXT1, [](Byte* block, const uint8* pixels)
 		{
 			rgbcx::encode_bc1(rgbcx::MAX_LEVEL, block, pixels, true, false);
@@ -271,7 +302,7 @@ namespace s3d
 
 	Blob BCnEncoder::encodeBC1(const Image& image, const GenerateMipmaps generateMipmaps) const
 	{
-		MemoryWriter writer;
+		MemoryWriter writer{ Arg::reserve = DDSSize(image, 8, generateMipmaps) };
 	
 		if (not encodeBC1(image, writer, generateMipmaps))
 		{
@@ -289,6 +320,7 @@ namespace s3d
 
 	bool BCnEncoder::encodeBC3(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
+		InitializeRGBCX();
 		return EncodeDDS<16>(image, writer, generateMipmaps, PIXEL_FMT_DXT5, [](Byte* block, const uint8* pixels)
 		{
 			rgbcx::encode_bc3_hq(rgbcx::MAX_LEVEL, block, pixels);
@@ -297,7 +329,7 @@ namespace s3d
 
 	Blob BCnEncoder::encodeBC3(const Image& image, const GenerateMipmaps generateMipmaps) const
 	{
-		MemoryWriter writer;
+		MemoryWriter writer{ Arg::reserve = DDSSize(image, 16, generateMipmaps) };
 
 		if (not encodeBC3(image, writer, generateMipmaps))
 		{
@@ -315,6 +347,7 @@ namespace s3d
 
 	bool BCnEncoder::encodeBC4(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
+		InitializeRGBCX();
 		return EncodeDDS<8>(image, writer, generateMipmaps, PIXEL_FMT_FOURCC('B', 'C', '4', 'U'), [](Byte* block, const uint8* pixels)
 		{
 			rgbcx::encode_bc4_hq(block, pixels);
@@ -323,7 +356,7 @@ namespace s3d
 
 	Blob BCnEncoder::encodeBC4(const Image& image, const GenerateMipmaps generateMipmaps) const
 	{
-		MemoryWriter writer;
+		MemoryWriter writer{ Arg::reserve = DDSSize(image, 8, generateMipmaps) };
 
 		if (not encodeBC4(image, writer, generateMipmaps))
 		{
@@ -341,6 +374,7 @@ namespace s3d
 
 	bool BCnEncoder::encodeBC5(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
+		InitializeRGBCX();
 		return EncodeDDS<16>(image, writer, generateMipmaps, PIXEL_FMT_FOURCC('B', 'C', '5', 'U'), [](Byte* block, const uint8* pixels)
 		{
 			rgbcx::encode_bc5_hq(block, pixels);
@@ -349,7 +383,7 @@ namespace s3d
 
 	Blob BCnEncoder::encodeBC5(const Image& image, const GenerateMipmaps generateMipmaps) const
 	{
-		MemoryWriter writer;
+		MemoryWriter writer{ Arg::reserve = DDSSize(image, 16, generateMipmaps) };
 		
 		if (not encodeBC5(image, writer, generateMipmaps))
 		{
@@ -367,20 +401,45 @@ namespace s3d
 
 	bool BCnEncoder::encodeBC7(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
-		bc7enc_compress_block_params bc7Params{};
-		bc7enc_compress_block_params_init(&bc7Params);
+		return encodeBC7(image, writer, BC7Preset::PreferSpeed, generateMipmaps);
+	}
 
-		return EncodeDDS<16>(image, writer, generateMipmaps, FourCC_DX10, [&bc7Params](Byte* block, const uint8* pixels)
+	bool BCnEncoder::encodeBC7(const Image& image, IWriter& writer, const BC7Preset preset, const GenerateMipmaps generateMipmaps) const
+	{
+		switch (preset)
 		{
-			bc7enc_compress_block(block, pixels, &bc7Params);
-		});
+		case BC7Preset::PreferSpeed:
+			siv3d_bc7f::initialize();
+			return EncodeDDS<16>(image, writer, generateMipmaps, FourCC_DX10, siv3d_bc7f::compress_block);
+
+		case BC7Preset::PreferQuality:
+			{
+				static std::once_flag initialized;
+				std::call_once(initialized, bc7enc_compress_block_init);
+
+				bc7enc_compress_block_params params{};
+				bc7enc_compress_block_params_init(&params);
+
+				return EncodeDDS<16>(image, writer, generateMipmaps, FourCC_DX10, [&params](Byte* block, const uint8* pixels)
+				{
+					bc7enc_compress_block(block, pixels, &params);
+				});
+			}
+		}
+
+		return false;
 	}
 
 	Blob BCnEncoder::encodeBC7(const Image& image, const GenerateMipmaps generateMipmaps) const
 	{
-		MemoryWriter writer;
+		return encodeBC7(image, BC7Preset::PreferSpeed, generateMipmaps);
+	}
 
-		if (not encodeBC7(image, writer, generateMipmaps))
+	Blob BCnEncoder::encodeBC7(const Image& image, const BC7Preset preset, const GenerateMipmaps generateMipmaps) const
+	{
+		MemoryWriter writer{ Arg::reserve = DDSSize(image, 16, generateMipmaps, true) };
+
+		if (not encodeBC7(image, writer, preset, generateMipmaps))
 		{
 			return{};
 		}

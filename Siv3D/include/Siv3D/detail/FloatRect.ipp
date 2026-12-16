@@ -14,17 +14,17 @@
 
 namespace s3d
 {
-	constexpr FloatRect::FloatRect(const float l, const float t, const float r, const float b) noexcept
-		: left{ l }
-		, top{ t }
-		, right{ r }
-		, bottom{ b } {}
+	constexpr FloatRect::FloatRect(const float _left, const float _top, const float _right, const float _bottom) noexcept
+		: left{ _left }
+		, top{ _top }
+		, right{ _right }
+		, bottom{ _bottom } {}
 
-	constexpr FloatRect::FloatRect(const Concept::Arithmetic auto l, const Concept::Arithmetic auto t, const Concept::Arithmetic auto r, const Concept::Arithmetic auto b) noexcept
-		: left{ static_cast<float>(l) }
-		, top{ static_cast<float>(t) }
-		, right{ static_cast<float>(r) }
-		, bottom{ static_cast<float>(b) } {}
+	constexpr FloatRect::FloatRect(const Concept::Arithmetic auto _left, const Concept::Arithmetic auto _top, const Concept::Arithmetic auto _right, const Concept::Arithmetic auto _bottom) noexcept
+		: left{ static_cast<float>(_left) }
+		, top{ static_cast<float>(_top) }
+		, right{ static_cast<float>(_right) }
+		, bottom{ static_cast<float>(_bottom) } {}
 
 	constexpr FloatRect::FloatRect(const Rect& rect) noexcept
 		: left{ static_cast<float>(rect.x) }

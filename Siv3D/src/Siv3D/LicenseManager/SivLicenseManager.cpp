@@ -89,6 +89,34 @@ R"-(<br>
 		constexpr static std::string_view LicenseC1 = R"-(<div class="c1">)-";
 
 		constexpr static std::string_view LicenseC2 = R"-(<div class="c2">)-";
+
+		[[nodiscard]]
+		static bool WriteLicenses(TextFileWriter& writer)
+		{
+			if (not writer.writeUTF8(Header))
+			{
+				return false;
+			}
+
+			const auto writeDiv = [&writer](const std::string_view tag, const std::string_view text)
+			{
+				return (writer.writelnUTF8(tag)
+					&& writer.writelnUTF8(XML_Br_Escape(text))
+					&& writer.writelnUTF8(DivEnd));
+			};
+
+			for (const auto& license : LicenseManager::EnumLicenses())
+			{
+				if ((not writeDiv(LicenseC0, license.title))
+					|| (not writeDiv(LicenseC1, license.copyright))
+					|| (not writeDiv(LicenseC2, license.text)))
+				{
+					return false;
+				}
+			}
+
+			return writer.writeUTF8(Footer);
+		}
 	}
 
 	namespace LicenseManager
@@ -158,30 +186,19 @@ R"-(<br>
 		{
 			const String& applicationName = SIV3D_ENGINE(LicenseManager)->getApplicationName();
 			const FilePath path = (CacheDirectory::Apps(applicationName) + U"Licenses.html");
+			TextFileWriter writer{ path };
 
+			if (not writer)
 			{
-				TextFileWriter writer{ path };
-				writer.writeUTF8(Header);
-
-				for (const auto& license : SIV3D_ENGINE(LicenseManager)->enumLicenses())
-				{
-					writer.writelnUTF8(LicenseC0);
-					writer.writelnUTF8(XML_Br_Escape(license.title));
-					writer.writelnUTF8(DivEnd);
-
-					writer.writelnUTF8(LicenseC1);
-					writer.writelnUTF8(XML_Br_Escape(license.copyright));
-					writer.writelnUTF8(DivEnd);
-
-					writer.writelnUTF8(LicenseC2);
-					writer.writelnUTF8(XML_Br_Escape(license.text));
-					writer.writelnUTF8(DivEnd);
-				}
-
-				writer.writeUTF8(Footer);
+				return;
 			}
 
-			System::OpenInBrowser(path);
+			const bool written = WriteLicenses(writer);
+			const bool closed = writer.close();
+			if (written && closed)
+			{
+				System::OpenInBrowser(path);
+			}
 		}
 	}
 }

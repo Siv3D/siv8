@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Polygon.hpp>
@@ -28,21 +28,6 @@ namespace s3d
 	using CwOpenPolygon			= boost::geometry::model::polygon<Vec2, false, false, Array, Array>;
 	using CwOpenMultiPolygon	= boost::geometry::model::multi_polygon<CwOpenPolygon>;
 	using CWOpenRing			= boost::geometry::model::ring<Vec2, false, false, Array>;
-	using InnersType			= Array<boost::geometry::model::ring<Vec2, false, false, Array>>;
-
-	/// @brief 外周頂点と穴の頂点をもとに多角形を三角形分割し、描画します。
-	/// @param outer 外周の頂点
-	/// @param holes 穴の頂点
-	/// @param color 多角形の色
-	/// @remark Polygon の作成を経由せずに、三角形分割の結果を描画で使用する関数です。
-	void DrawTriangles(std::span<const Vec2> outer, const InnersType& holes, const ColorF& color);
-
-	/// @brief 外周頂点と穴の頂点をもとに多角形を三角形分割し、描画します。
-	/// @param outer 外周の頂点
-	/// @param holes 穴の頂点
-	/// @param pattern 塗りつぶしのパターン
-	/// @remark Polygon の作成を経由せずに、三角形分割の結果を描画で使用する関数です。
-	void DrawTriangles(std::span<const Vec2> outer, const InnersType& holes, const PatternParameters& pattern);
 
 	namespace detail
 	{
@@ -54,7 +39,11 @@ namespace s3d
 		Array<Array<Vec2>> CopyPolygonHoles(const CwOpenPolygon& polygon);
 
 		[[nodiscard]]
-		Polygon ToPolygon(const CwOpenPolygon& polygon, SkipValidation skipValidation = SkipValidation::Yes);
+		Polygon ToPolygon(const CwOpenPolygon& polygon);
+
+		// 演算結果の閉点を取り除き、検証に成功した場合だけ Polygon に変換する。
+		[[nodiscard]]
+		Polygon ValidateAndConvertPolygon(CwOpenPolygon& polygon);
 
 		[[nodiscard]]
 		CwOpenPolygon ToCwOpenPolygon(std::span<const Vec2> outer, const Array<Array<Vec2>>& holes);

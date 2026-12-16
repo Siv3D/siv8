@@ -13,7 +13,7 @@
 # include "Common.hpp"
 # include "Array.hpp"
 # include "String.hpp"
-# include "InputGroups.hpp"
+# include "InputTypes.hpp"
 
 namespace s3d
 {
@@ -95,9 +95,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief メモリ上に新しいスクリーンショットが保存されているかを返します。
-		/// @remark 保存要求やショートカットキーによる取得も含みます。ファイル保存の成功を表すものではありません。次の `System::Update()` で更新されます。
-		/// @return メモリ上に新しいスクリーンショットが保存されている場合 true, それ以外の場合は false
+		/// @brief スクリーンショットが新しく取得されたかを返します。
+		/// @remark 保存要求やショートカットキーによる取得も含みます。ファイル保存の成否には影響されません。
+		/// @return 直近の `System::Update()` でメモリへの取得に成功した場合は true、それ以外は false
 		[[nodiscard]]
 		bool HasNewFrame();
 
@@ -107,20 +107,22 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief メモリ上に保存されているスクリーンショットを取得します。
-		/// @return メモリ上に新しいスクリーンショットが保存されている場合その画像、それ以外の場合は空の画像
+		/// @brief メモリ上に保持しているスクリーンショットを取得します。
+		/// @remark `HasNewFrame()` が false でも前回の画像が残っていることがあります。
+		/// 次の取得で参照先の内容が変わるため、画像を残すには `GetFrame(Image&)` でコピーします。
+		/// @return 保持している画像への参照。画像がない場合は空の画像への参照
 		[[nodiscard]]
 		const Image& GetFrame();
 
-		/// @brief メモリ上に保存されているスクリーンショットを取得します。
-		/// @param image 取得した画像のコピー先
-		/// @return メモリ上に新しいスクリーンショットが保存されていて、その取得に成功した場合 true, それ以外の場合は false
+		/// @brief `GetFrame()` が返す画像をコピーします。
+		/// @param image コピー先。保持している画像がない場合は空になります。
+		/// @return コピー後の `image` が空でなければ true、空なら false
 		bool GetFrame(Image& image);
 
-		/// @brief メモリ上に保存されているスクリーンショットを DynamicTexture に書き込みます。
-		/// @param texture スクリーンショットの書き込み先
-		/// @remark DynamicTexture はスクリーンショットと同じ解像度か、空でなければこの関数は失敗します。
-		/// @return メモリ上に新しいスクリーンショットが保存されていて、そのスクリーンショットの書き込みに成功した場合 true, それ以外の場合は false
+		/// @brief `GetFrame()` が返す画像を動的テクスチャに書き込みます。
+		/// @param texture 書き込み先。空の場合は新しく作成します。既存のテクスチャには画像と同じサイズと対応する形式が必要です。
+		/// @return テクスチャの作成または更新に成功した場合は true、それ以外は false
+		/// @see DynamicTexture::fill(const Image&)
 		bool GetFrame(DynamicTexture& texture);
 
 		////////////////////////////////////////////////////////////////

@@ -23,7 +23,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief Web ブラウザアプリ | Web browser application
+	/// @brief Web ブラウザアプリ
 	enum class BrowserApp : uint8
 	{
 		/// @brief Google Chrome
@@ -69,8 +69,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief Web ブラウザのパスを取得します。
-		/// @param browserApp Web ブラウザ | Web browser
-		/// @return Web ブラウザのパス。失敗した場合は空の文字列 | The path to the web browser. An empty string if it fails.
+		/// @param browserApp Web ブラウザ
+		/// @return Web ブラウザのパス。失敗した場合は空の文字列
 		[[nodiscard]]
 		FilePath GetWebBrowserPath(BrowserApp browserApp);
 	}

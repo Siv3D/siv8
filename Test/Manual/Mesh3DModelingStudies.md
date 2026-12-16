@@ -33,7 +33,7 @@ Mesh3D/Assembly APIs, including the new scale-aware Mesh3DPlacement constructor.
 - Fixture positions are finite and triangles are nondegenerate. These checks do
   not cover arbitrary self-intersections, closed seams, poles, or spatial-curve frames.
 
-For reusable techniques, see the [modeling guide](../../docs/mesh3d/modeling.md).
+For reusable techniques, see the [modeling guide](../../app-dev/guides/mesh3d.md).
 The prototype's unresolved public contract belongs to the
 [open-grid design study](../../docs/mesh3d/proposals/open-grid-surface.md).
 

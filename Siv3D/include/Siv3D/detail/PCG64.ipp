@@ -28,6 +28,8 @@ namespace s3d
 			: m_state{ seed } {}
 
 		template <class SeedSequence>
+			requires (not std::same_as<std::remove_cvref_t<SeedSequence>, PCG64>
+				&& not (std::integral<std::remove_cvref_t<SeedSequence>> && (sizeof(SeedSequence) <= sizeof(uint64))))
 		PCG64::PCG64(SeedSequence&& seedSequence) noexcept
 			: m_state{ std::forward<SeedSequence>(seedSequence) } {}
 

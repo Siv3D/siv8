@@ -23,9 +23,11 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief CPU 側の画像データで内容を更新できるテクスチャ
+	/// @remark 画像の一部だけが変わる場合は、変更部分のデータを fillRegion() に渡すと転送量を減らせます。
+	/// 隣り合う領域をまとめて更新すると、転送領域の空き待ちが発生しにくくなります。
 	/// @par 入力と形式
 	/// Image / Grid / 生データは色変換せずにコピーします。入力は呼び出し後に変更・破棄できます。
-	/// Image からの作成では desc.sRGB、それ以外では指定した形式が sRGB の有無を決定します。
+	/// Image から作成するときだけ、`desc.sRGB` に応じて画素形式を選びます。
 	/// @anchor dynamic_texture_update_contract
 	/// @par 更新の共通規則
 	/// 既存のテクスチャではサイズと形式を保持し、ミップレベル 0 を更新します。領域更新では領域外を保持します。
@@ -38,6 +40,7 @@ namespace s3d
 	/// 更新とミップ生成は保留中の 2D 描画を発行しません。以前の内容を使う描画は呼び出し前に Graphics2D::Flush() で発行します。
 	/// 更新は発行済みの描画より後に適用されます。更新の成功は GPU 処理の完了を意味しません。
 	/// 更新時にミップマップを再生成しません。必要に応じて generateMips() を呼び出します。
+	/// @see Texture::isSRGB() 設定と実際の画素形式の違い
 	class DynamicTexture : public Texture
 	{
 	public:
@@ -665,17 +668,17 @@ namespace s3d
 		/// @brief 指定した色で塗りつぶされた `R8G8B8A8_Unorm_SRGB` 形式の動的テクスチャを作成します。
 		/// @param size テクスチャのサイズ（ピクセル）
 		/// @param color 塗りつぶしの色
-		/// @param desc ミップマップなどの設定
+		/// @param desc ミップマップなどの設定。`sRGB` の値にかかわらず画素形式は固定です。
 		/// @return 作成された動的テクスチャ
 		[[nodiscard]]
-		static DynamicTexture CreateR8G8B8A8_Unorm_SRGB(const Size& size, const ColorF& color, TextureDesc desc = TextureDesc::NoMipmap);
+		static DynamicTexture CreateR8G8B8A8_Unorm_SRGB(const Size& size, const ColorF& color, TextureDesc desc = TextureDesc::NoMipmapSRGB);
 
 		/// @brief `R8G8B8A8_Unorm_SRGB` データから動的テクスチャを作成します。
 		/// @param image 1 要素を 1 ピクセルとする初期データ
-		/// @param desc ミップマップなどの設定
+		/// @param desc ミップマップなどの設定。`sRGB` の値にかかわらず画素形式は固定です。
 		/// @return 作成された動的テクスチャ
 		[[nodiscard]]
-		static DynamicTexture CreateR8G8B8A8_Unorm_SRGB(const Grid<Color>& image, TextureDesc desc = TextureDesc::NoMipmap);
+		static DynamicTexture CreateR8G8B8A8_Unorm_SRGB(const Grid<Color>& image, TextureDesc desc = TextureDesc::NoMipmapSRGB);
 
 		////////////////////////////////////////////////////////////////
 		//

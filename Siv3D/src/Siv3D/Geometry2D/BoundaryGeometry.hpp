@@ -8,7 +8,7 @@
 # include <variant>
 # include <boost/container/static_vector.hpp>
 # include <Siv3D/2DShapes.hpp>
-# include <Siv3D/Bezier.hpp>
+# include <Siv3D/BezierCurves.hpp>
 # include <Siv3D/Geometry2D/Geometry2DCommon.hpp>
 # include "PolygonGeometry.hpp"
 

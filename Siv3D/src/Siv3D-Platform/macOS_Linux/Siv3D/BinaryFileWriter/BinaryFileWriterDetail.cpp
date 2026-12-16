@@ -9,240 +9,119 @@
 //
 //-----------------------------------------------
 
+# include <cerrno>
+# include <fcntl.h>
+# include <unistd.h>
+# include <Siv3D/BinaryFileWriter/BinaryFileWriterDetail.hpp>
 # include <Siv3D/EngineLog.hpp>
-# include <Siv3D/FileSystem.hpp>
-# include <Siv3D/FormatUtility.hpp>
-# include "BinaryFileWriterDetail.hpp"
 
 namespace s3d
 {
-	BinaryFileWriter::BinaryFileWriterDetail::~BinaryFileWriterDetail()
+	bool BinaryFileWriter::BinaryFileWriterDetail::openNative(const FilePathView, const FileWriteMode writeMode)
 	{
-		close();
-	}
-
-	bool BinaryFileWriter::BinaryFileWriterDetail::open(const FilePathView path, const FileWriteMode writeMode)
-	{
-		LOG_DEBUG(fmt::format("BinaryFileWriter::BinaryFileWriterDetail::open(\"{0}\", {1})", path.toUTF8(), FromEnum(writeMode)));
-
-		close();
-
-		if (not path)
+		const bool append = (writeMode == FileWriteMode::Append);
+		// Append selects the initial position only. O_APPEND would override later setPos() calls.
+		const auto nativePath = m_fullPath.toUTF8();
+		const int fd = ::open(nativePath.c_str(), (O_WRONLY | O_CREAT | (append ? 0 : O_TRUNC)), 0666);
+		if (fd == -1)
 		{
-			LOG_FAIL("❌ BinaryFileWriter: path is empty");
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter: Failed to open \"{}\" (errno {})", m_fullPath, error));
 			return false;
 		}
 
-		if (FileSystem::IsResourcePath(path))
+		// fdopen() does not truncate the file. Keep stdio for buffered writes and flush diagnostics.
+		std::FILE* const file = ::fdopen(fd, "w");
+		if (not file)
 		{
-			LOG_FAIL("❌ BinaryFileWriter: path is a resource path");
+			const int error = errno;
+			::close(fd);
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter \"{}\": fdopen failed (errno {})", m_fullPath, error));
 			return false;
 		}
 
-		FilePath fullPath;
-		const FilePath parentFilePath = FileSystem::ParentPath(path, 0, fullPath);
-
-		if (parentFilePath && (not FileSystem::Exists(parentFilePath)) && (not FileSystem::CreateDirectories(parentFilePath)))
+		if (append)
 		{
-			LOG_FAIL(fmt::format("❌ BinaryFileWriter: Failed to create parent directories \"{0}\"", parentFilePath.toUTF8()));
-			return false;
-		}
-
-		// ファイルのオープン
-		{
-			const bool append = (writeMode == FileWriteMode::Append && FileSystem::Exists(fullPath));
-			
-			std::FILE* file = std::fopen(Unicode::ToUTF8(fullPath).c_str(), (append ? "r+" : "w"));
-
-			if (not file)
+			const auto end = ((::fseeko(file, 0, SEEK_END) == 0) ? ::ftello(file) : -1);
+			if (end < 0)
 			{
-				LOG_FAIL(fmt::format("❌ BinaryFileWriter: Failed to open the file `{0}`", path.toUTF8()));
+				const int error = errno;
+				std::fclose(file);
+				LOG_FAIL(fmt::format("❌ BinaryFileWriter \"{}\": Failed to seek to end (errno {})", m_fullPath, error));
 				return false;
 			}
 
-			m_file =
-			{
-				.file = file
-			};
-
-			if (writeMode == FileWriteMode::Append)
-			{
-				std::fseek(m_file.file, 0, SEEK_END);
-			}
-
-			m_info =
-			{
-				.fullPath = fullPath,
-				.isOpen = true,
-			};
-
-			LOG_INFO(fmt::format("📤 BinaryFileWriter: File `{0}` opened", m_info.fullPath.toUTF8()));
+			m_filePos = end;
 		}
 
-		m_hasError = false;
+		m_file = file;
 		return true;
 	}
 
-	bool BinaryFileWriter::BinaryFileWriterDetail::close()
+	bool BinaryFileWriter::BinaryFileWriterDetail::closeNative()
 	{
-		if (not m_info.isOpen)
+		const bool closed = (std::fclose(m_file) == 0);
+		m_file = nullptr;
+		if (not closed)
 		{
-			return (not m_hasError);
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter \"{}\": fclose failed (errno {})", m_fullPath, error));
 		}
-
-		flush();
-
-		m_buffer = {};
-
-		if (std::fclose(m_file.file) != 0)
-		{
-			m_hasError = true;
-		}
-		m_file = {};
-
-		LOG_INFO(fmt::format("📥 BinaryFileWriter: File `{0}` closed", m_info.fullPath.toUTF8()));
-
-		m_info = {};
-		return (not m_hasError);
-	}
-
-	bool BinaryFileWriter::BinaryFileWriterDetail::isOpen() const noexcept
-	{
-		return m_info.isOpen;
+		return closed;
 	}
 
 	bool BinaryFileWriter::BinaryFileWriterDetail::flush()
 	{
-		if ((not m_info.isOpen) || m_hasError)
+		if ((not isOpen()) || (not flushBuffer()))
 		{
 			return (not m_hasError);
 		}
 
-		if (m_buffer.currentWritePos > 0)
+		// Direct writes may still be buffered by stdio, even when our buffer is empty.
+		if (std::fflush(m_file) != 0)
 		{
-			const size_t written = std::fwrite(m_buffer.data.get(), 1, m_buffer.currentWritePos, m_file.file);
-			m_hasError = (written != m_buffer.currentWritePos);
-			m_buffer.currentWritePos = 0;
+			const int error = errno;
+			m_hasError = true;
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter \"{}\": fflush failed at byte {} (errno {})", m_fullPath, m_filePos, error));
 		}
 
-		// Direct writes may still be buffered by stdio, even when our buffer is empty.
-		if (std::fflush(m_file.file) != 0)
-		{
-			m_hasError = true;
-		}
 		return (not m_hasError);
 	}
 
-	void BinaryFileWriter::BinaryFileWriterDetail::clear()
+	bool BinaryFileWriter::BinaryFileWriterDetail::seekNative(const int64 pos)
 	{
-		if ((not m_info.isOpen) || m_hasError)
+		if (::fseeko(m_file, pos, SEEK_SET) != 0)
 		{
-			return;
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter \"{}\": fseeko to byte {} failed (errno {})", m_fullPath, pos, error));
+			return false;
 		}
 
-		m_buffer.currentWritePos = 0;
-
-		const int closed = std::fclose(m_file.file);
-		m_file.file = nullptr;
-		if (closed != 0)
-		{
-			m_hasError = true;
-			m_info = {};
-			return;
-		}
-		
-		m_file.file = std::fopen(Unicode::ToUTF8(m_info.fullPath).c_str(), "w");
-		
-		if (not m_file.file)
-		{
-			m_hasError = true;
-			m_info = {};
-		}
+		return true;
 	}
 
-	int64 BinaryFileWriter::BinaryFileWriterDetail::size()
+	bool BinaryFileWriter::BinaryFileWriterDetail::truncateNative()
 	{
-		if (not m_info.isOpen)
+		if (::ftruncate(::fileno(m_file), 0) != 0)
 		{
-			return 0;
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter \"{}\": ftruncate failed (errno {})", m_fullPath, error));
+			return false;
 		}
 
-		flush();
-
-		return FileSystem::FileSize(m_info.fullPath);
+		return true;
 	}
 
-	int64 BinaryFileWriter::BinaryFileWriterDetail::setPos(const int64 clampedPos)
+	size_t BinaryFileWriter::BinaryFileWriterDetail::writeNative(const Byte* const src, const size_t size)
 	{
-		if (not m_info.isOpen)
+		const size_t written = std::fwrite(src, 1, size, m_file);
+		if (written != size)
 		{
-			return 0;
-		}
-		
-		if (not flush())
-		{
-			return -1;
-		}
-		
-		if (std::fseek(m_file.file, clampedPos, SEEK_SET) != 0)
-		{
-			return -1;
-		}
-		
-		return std::ftell(m_file.file);
-	}
-
-	int64 BinaryFileWriter::BinaryFileWriterDetail::getPos()
-	{
-		if (not m_info.isOpen)
-		{
-			return 0;
+			const int error = errno;
+			LOG_FAIL(fmt::format("❌ BinaryFileWriter \"{}\": Short fwrite at byte {} ({} of {} bytes written, errno {})",
+				m_fullPath, m_filePos, written, size, error));
 		}
 
-		flush();
-
-		return std::ftell(m_file.file);
-	}
-
-	int64 BinaryFileWriter::BinaryFileWriterDetail::write(const NonNull<const void*> src, const size_t size)
-	{
-		if ((not m_info.isOpen) || m_hasError)
-		{
-			return 0;
-		}
-
-		if (const size_t room = (BufferSize - m_buffer.currentWritePos);
-			size <= room)
-		{
-			return fillBuffer(src, size);
-		}
-		
-		if (not flush())
-		{
-			return 0;
-		}
-
-		const size_t written = std::fwrite(src.get(), 1, size, m_file.file);
-		m_hasError = (written != size);
 		return written;
-	}
-
-	const FilePath& BinaryFileWriter::BinaryFileWriterDetail::path() const noexcept
-	{
-		return m_info.fullPath;
-	}
-
-	int64 BinaryFileWriter::BinaryFileWriterDetail::fillBuffer(const NonNull<const void*> src, const size_t size)
-	{
-		if (not m_buffer.data)
-		{
-			m_buffer.data = std::make_unique<Byte[]>(BufferSize);
-		}
-
-		std::memcpy((m_buffer.data.get() + m_buffer.currentWritePos), src.get(), size);
-
-		m_buffer.currentWritePos += size;
-
-		return size;
 	}
 }

@@ -11,26 +11,20 @@
 
 # include <iostream>
 # include <algorithm>
+# include <cstring>
+# include <functional>
 # include <stdexcept>
 # include <Siv3D/String.hpp>
 # include <Siv3D/Char.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/FormatData.hpp>
 # include <Siv3D/Array.hpp>
+# include <Siv3D/HashSet.hpp>
 # include <Siv3D/RegExp.hpp>
 # include <Siv3D/StringRandom.hpp>
 
 namespace s3d
 {
-	namespace
-	{
-		[[nodiscard]]
-		inline static constexpr bool IsTrimmable(const char32 ch) noexcept
-		{
-			return (ch <= 0x20) || ((ch - 0x7F) <= (0x9F - 0x7F));
-		}
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	erase_all
@@ -46,12 +40,7 @@ namespace s3d
 
 	String& String::erase_all(const StringView s) &
 	{
-		if (s.isEmpty() || (m_string.find(s) == npos))
-		{
-			return *this;
-		}
-
-		return (*this = without(s));
+		return replace(s, StringView{});
 	}
 
 	String String::erase_all(const value_type ch) && noexcept
@@ -160,7 +149,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	int64 String::count(const StringView s) const
+	int64 String::count(const StringView s) const noexcept
 	{
 		return StringView{ m_string }.count(s);
 	}
@@ -259,7 +248,7 @@ namespace s3d
 
 	String& String::leftTrim() & noexcept
 	{
-		auto it = std::ranges::find_if_not(m_string, IsTrimmable);
+		auto it = std::ranges::find_if_not(m_string, detail::IsTrimmable);
 		m_string.erase(m_string.begin(), it);
 		return *this;
 	}
@@ -348,12 +337,82 @@ namespace s3d
 
 	String& String::replace(const StringView oldStr, const StringView newStr)&
 	{
+		if (oldStr.isEmpty())
+		{
+			return *this;
+		}
+
+		size_type foundPos = m_string.find(oldStr.view());
+
+		if (foundPos == npos)
+		{
+			return *this;
+		}
+
+		const auto aliasesSelf = [&](const StringView sv) noexcept
+		{
+			if (sv.isEmpty())
+			{
+				return false;
+			}
+
+			const value_type* const bufBegin = m_string.data();
+			const value_type* const bufEnd = (bufBegin + m_string.size());
+			const value_type* const svBegin = sv.data();
+			const value_type* const svEnd = (svBegin + sv.size());
+
+			return std::less<const value_type*>{}(svBegin, bufEnd)
+				&& std::less<const value_type*>{}(bufBegin, svEnd);
+		};
+
+		if ((newStr.size() <= oldStr.size()) && (not aliasesSelf(oldStr)) && (not aliasesSelf(newStr)))
+		{
+			value_type* const data = m_string.data();
+			const size_type oldLen = oldStr.size();
+			const size_type newLen = newStr.size();
+			const size_type totalLen = m_string.size();
+			size_type readPos = foundPos;
+			size_type writePos = foundPos;
+
+			while (foundPos != npos)
+			{
+				const size_type copyLen = (foundPos - readPos);
+
+				if ((0 < copyLen) && (writePos != readPos))
+				{
+					std::memmove((data + writePos), (data + readPos), (copyLen * sizeof(value_type)));
+				}
+
+				writePos += copyLen;
+
+				if (0 < newLen)
+				{
+					std::memcpy((data + writePos), newStr.data(), (newLen * sizeof(value_type)));
+					writePos += newLen;
+				}
+
+				readPos = (foundPos + oldLen);
+				foundPos = m_string.find(oldStr.view(), readPos);
+			}
+
+			const size_type tailLen = (totalLen - readPos);
+
+			if ((0 < tailLen) && (writePos != readPos))
+			{
+				std::memmove((data + writePos), (data + readPos), (tailLen * sizeof(value_type)));
+			}
+
+			writePos += tailLen;
+			m_string.resize(writePos);
+			return *this;
+		}
+
 		return (*this = replaced(oldStr, newStr));
 	}
 
 	String String::replace(const StringView oldStr, const StringView newStr)&&
 	{
-		return replaced(oldStr, newStr);
+		return std::move(replace(oldStr, newStr));
 	}
 
 	String String::replaced(const StringView oldStr, const StringView newStr) const&
@@ -471,7 +530,7 @@ namespace s3d
 
 	String& String::rightTrim() & noexcept
 	{
-		m_string.erase(std::find_if_not(m_string.rbegin(), m_string.rend(), IsTrimmable).base(), m_string.end());
+		m_string.erase(std::find_if_not(m_string.rbegin(), m_string.rend(), detail::IsTrimmable).base(), m_string.end());
 		return *this;
 	}
 
@@ -735,12 +794,12 @@ namespace s3d
 		size_t first = 0;
 		size_t last = m_string.size();
 
-		while (first < last && IsTrimmable(m_string[first]))
+		while (first < last && detail::IsTrimmable(m_string[first]))
 		{
 			++first;
 		}
 
-		while (first < last && IsTrimmable(m_string[last - 1]))
+		while (first < last && detail::IsTrimmable(m_string[last - 1]))
 		{
 			--last;
 		}
@@ -846,12 +905,38 @@ namespace s3d
 
 	String& String::stable_unique() &
 	{
-		return (*this = stable_uniqued());
+		if (m_string.size() <= 1)
+		{
+			return *this;
+		}
+
+		HashSet<value_type> seen;
+		seen.reserve(Min<size_t>(m_string.size(), 256));
+
+		size_type writePos = 0;
+
+		for (size_type readPos = 0; readPos < m_string.size(); ++readPos)
+		{
+			const value_type ch = m_string[readPos];
+
+			if (seen.insert(ch).second)
+			{
+				if (writePos != readPos)
+				{
+					m_string[writePos] = ch;
+				}
+
+				++writePos;
+			}
+		}
+
+		m_string.resize(writePos);
+		return *this;
 	}
 
 	String String::stable_unique() &&
 	{
-		return stable_uniqued();
+		return std::move(stable_unique());
 	}
 
 	String String::stable_uniqued() const
@@ -1069,6 +1154,11 @@ namespace s3d
 	void String::ThrowAtOutOfRange()
 	{
 		throw std::out_of_range{ "String::at(): index out of range" };
+	}
+
+	void String::ThrowEraseAtOutOfRange()
+	{
+		throw std::out_of_range{ "String::erase_at(): index out of range" };
 	}
 
 	void String::ThrowChoiceOutOfRange()

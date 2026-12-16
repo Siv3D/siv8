@@ -19,7 +19,7 @@ namespace s3d
 {
 	class VertexShader;
 	class PixelShader;
-	class ShaderGroup;
+	class PlatformShaderDesc;
 	class HLSL;
 
 	////////////////////////////////////////////////////////////////
@@ -28,7 +28,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief MSL (Metal Shading Language) ファイル
+	/// @brief MSL (Metal Shading Language) シェーダの作成情報
+	/// @remark `FromSource()` でエントリーポイントを省略するか空文字列を指定すると、頂点シェーダには `VS`、ピクセルシェーダには `PS` を使います。
 	class MSL
 	{
 	public:
@@ -60,8 +61,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief HLSL の設定と組み合わせます。
+		/// @param hlsl Windows 用の設定
+		/// @return プラットフォーム別のシェーダ作成情報
 		[[nodiscard]]
-		ShaderGroup operator |(const HLSL& hlsl) const;
+		PlatformShaderDesc operator |(const HLSL& hlsl) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -11,7 +11,7 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 
 namespace s3d
 {
@@ -63,6 +63,10 @@ namespace s3d
 
 		[[nodiscard]]
 		virtual bool captureScreenshot() = 0;
+
+		// getScreenCapture() の画像を更新せず、指定した画像に読み出す。
+		[[nodiscard]]
+		virtual bool captureScreenshot(Image& destination) = 0;
 
 		virtual const Image& getScreenCapture() const = 0;
 	};

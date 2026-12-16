@@ -19,6 +19,13 @@ namespace s3d
 		inline constexpr uint32 SystemExitCalled = 0x10000000u;
 	}
 
+	enum class TerminationAction : uint8
+	{
+		None,
+		Immediate,
+		AfterFrame,
+	};
+
 	class SIV3D_NOVTABLE ISiv3DUserAction
 	{
 	public:
@@ -36,6 +43,7 @@ namespace s3d
 
 		virtual void reportUserActions(uint32 userActions) noexcept = 0;
 
-		virtual bool shouldTerminate() noexcept = 0;
+		[[nodiscard]]
+		virtual TerminationAction pollTermination() noexcept = 0;
 	};
 }

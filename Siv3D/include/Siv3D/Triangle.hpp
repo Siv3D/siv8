@@ -12,8 +12,8 @@
 # pragma once
 # include "Common.hpp"
 # include "Geometry2D/Geometry2DConcepts.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "JoinStyle.hpp"
 # include "PredefinedYesNo.hpp"
 
@@ -878,10 +878,10 @@ namespace s3d
 
 		/// @brief 角を丸めて作成した、新しい多角形を返します。分割数は半径に応じて自動的に決定されます。
 		/// @param round 角の半径
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 新しい多角形
 		[[nodiscard]]
-		Polygon rounded(double round, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon rounded(double round, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -903,10 +903,10 @@ namespace s3d
 
 		/// @brief 三角形を丸く太らせて作成した、新しい多角形を返します。分割数は半径に応じて自動的に決定されます。
 		/// @param distance 太らせる距離
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return 新しい多角形。distance が 0 以下の場合は空の多角形
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

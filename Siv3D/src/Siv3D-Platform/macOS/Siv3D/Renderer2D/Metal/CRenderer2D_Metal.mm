@@ -143,10 +143,8 @@ namespace s3d
 
 	void CRenderer2D_Metal::addLine(const LineStyle& style, const Float2& start, const Float2& end, float thickness, const Float4(&colors)[2])
 	{
-		if (const auto indexCount = Vertex2DBuilder::BuildLine(std::bind_front(&CRenderer2D_Metal::createBuffer, this), style, start, end, thickness, colors, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitStyledLine(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, style);
-		}
+		Renderer2DDrawSubmission::AddStyledLine(m_commandManager, m_engineShader, m_currentCustomShader,
+			std::bind_front(&CRenderer2D_Metal::createBuffer, this), style, start, end, thickness, colors);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -898,13 +896,13 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	tryAddSmallConvexFrame
+	//	tryAddSmallPolygonFrame
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool CRenderer2D_Metal::tryAddSmallConvexFrame(const std::span<const Vec2> points, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Float4& color)
+	bool CRenderer2D_Metal::tryAddSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Float4& color)
 	{
-		const auto result = Vertex2DBuilder::TryBuildSmallConvexFrame(std::bind_front(&CRenderer2D_Metal::createBuffer, this), points, joinStyle, innerThickness, outerThickness, color, m_commandManager.getCurrentRasterScaling());
+		const auto result = Vertex2DBuilder::TryBuildSmallPolygonFrame(std::bind_front(&CRenderer2D_Metal::createBuffer, this), points, joinStyle, innerThickness, outerThickness, color, m_commandManager.getCurrentRasterScaling());
 		if (not result) return false;
 		if (const auto indexCount = *result)
 		{
@@ -913,9 +911,9 @@ namespace s3d
 		return true;
 	}
 
-	bool CRenderer2D_Metal::tryAddSmallConvexFrame(const std::span<const Vec2> points, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const PatternParameters& pattern)
+	bool CRenderer2D_Metal::tryAddSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const PatternParameters& pattern)
 	{
-		const auto result = Vertex2DBuilder::TryBuildSmallConvexFrame(std::bind_front(&CRenderer2D_Metal::createBuffer, this), points, joinStyle, innerThickness, outerThickness, pattern.primaryColor, m_commandManager.getCurrentRasterScaling());
+		const auto result = Vertex2DBuilder::TryBuildSmallPolygonFrame(std::bind_front(&CRenderer2D_Metal::createBuffer, this), points, joinStyle, innerThickness, outerThickness, pattern.primaryColor, m_commandManager.getCurrentRasterScaling());
 		if (not result) return false;
 		if (const auto indexCount = *result)
 		{

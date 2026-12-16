@@ -20,21 +20,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief CSV 読み込み時のオプション | CSV read options
+	/// @brief CSV 読み込み時のオプション
 	struct CSVReadOptions
 	{
-		/// @brief レコード区切りとして LF 単独を許可します。 | Allows a lone LF as a record separator.
+		/// @brief レコード区切りとして LF 単独を許可します。
 		/// @remark デフォルトでは `true` です。RFC 4180 strict mode では `false` にしてください。
 		bool allowLoneLF = true;
 
-		/// @brief レコード区切りとして CR 単独を許可します。 | Allows a lone CR as a record separator.
+		/// @brief レコード区切りとして CR 単独を許可します。
 		/// @remark デフォルトでは `false` です。
 		bool allowLoneCR = false;
 
-		/// @brief 各レコードの列数が 1 レコード目と一致することを要求します。 | Requires all records to have the same number of fields as the first record.
+		/// @brief 各レコードの列数が 1 レコード目と一致することを要求します。
 		bool requireConsistentColumns = false;
 
-		/// @brief UTF-8 BOM を読み飛ばします。 | Skips a UTF-8 BOM.
+		/// @brief UTF-8 BOM を読み飛ばします。
 		bool skipUTF8BOM = true;
 	};
 }

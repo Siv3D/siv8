@@ -22,13 +22,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アルファベットの大文字・小文字 | Letter case
+	/// @brief アルファベットの大文字・小文字
 	enum class LetterCase : uint8
 	{
-		/// @brief 小文字 | Lowercase
+		/// @brief 小文字
 		Lower,
 
-		/// @brief 大文字 | Uppercase
+		/// @brief 大文字
 		Upper,
 	};
 

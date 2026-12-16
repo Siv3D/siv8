@@ -22,8 +22,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief サポートされるスレッド数を返します。 | Returns the number of concurrent threads supported by the implementation.
-		/// @return サポートされるスレッド数 | Number of concurrent threads supported
+		/// @brief 同時に実行できるスレッド数の目安を返します。
+		/// @return ハードウェアがサポートする並列スレッド数。取得できない場合は 1
 		[[nodiscard]]
 		size_t GetConcurrency() noexcept;
 	}

@@ -215,8 +215,8 @@ TEST_CASE("Mesh3DAssembly::OBJ rejects stale ranges and invalid input before wri
 	SECTION("invalid index") { baked.mesh.indices[0].i0 = 9999; }
 	SECTION("missing material") { baked.parts[1].material = Assembly::MaterialID{ 99 }; }
 	SECTION("invalid material value") { baked.materials[0].roughness = std::numeric_limits<double>::infinity(); }
-	SECTION("invalid texture UV set") { baked.materials[0].baseColorTexture = MaterialTexture{ U"texture.png", 1 }; }
-	SECTION("invalid texture path") { baked.materials[0].baseColorTexture = MaterialTexture{ U"a\nnewmtl injected", 0 }; }
+	SECTION("invalid texture UV set") { baked.materials[0].baseColorTexture = MaterialTextureSource{ U"texture.png", 1 }; }
+	SECTION("invalid texture path") { baked.materials[0].baseColorTexture = MaterialTextureSource{ U"a\nnewmtl injected", 0 }; }
 	SECTION("invalid position") { baked.mesh.vertices[0].pos.x = std::numeric_limits<float>::infinity(); }
 	SECTION("invalid UV") { baked.mesh.vertices[0].tex.y = std::numeric_limits<float>::quiet_NaN(); }
 	SECTION("invalid normal") { baked.mesh.vertices[0].normal.z = std::numeric_limits<float>::quiet_NaN(); }

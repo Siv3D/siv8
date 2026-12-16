@@ -20,7 +20,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon ComputeRoundPolygon(const std::span<const Vec2> outer, const double distance, const QualityFactor& qualityFactor)
+	Polygon ComputeRoundPolygon(const std::span<const Vec2> outer, const double distance, const CurveQuality& curveQuality)
 	{
 		const CWOpenRing polygon{ outer.begin(), outer.end() };
 
@@ -43,7 +43,7 @@ namespace s3d
 		boost::geometry::buffer(insetPolygon.front(), multiPolygon,
 			boost::geometry::strategy::buffer::distance_symmetric<double>{ distance },
 			boost::geometry::strategy::buffer::side_straight{},
-			boost::geometry::strategy::buffer::join_round{ detail::CalculateCircleQuality(Abs(distance) * qualityFactor.value()) },
+			boost::geometry::strategy::buffer::join_round{ detail::CalculateCircleQuality(Abs(distance) * curveQuality.value()) },
 			boost::geometry::strategy::buffer::end_round{},
 			boost::geometry::strategy::buffer::point_circle{ 0 });
 
@@ -94,7 +94,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Polygon ComputeRoundBufferPolygon(const std::span<const Vec2> outer, const double distance, const QualityFactor& qualityFactor)
+	Polygon ComputeRoundBufferPolygon(const std::span<const Vec2> outer, const double distance, const CurveQuality& curveQuality)
 	{
 		const CWOpenRing polygon{ outer.begin(), outer.end() };
 
@@ -103,7 +103,7 @@ namespace s3d
 		boost::geometry::buffer(polygon, multiPolygon,
 			boost::geometry::strategy::buffer::distance_symmetric<double>{ distance },
 			boost::geometry::strategy::buffer::side_straight{},
-			boost::geometry::strategy::buffer::join_round{ detail::CalculateCircleQuality(Abs(distance) * qualityFactor.value()) },
+			boost::geometry::strategy::buffer::join_round{ detail::CalculateCircleQuality(Abs(distance) * curveQuality.value()) },
 			boost::geometry::strategy::buffer::end_round{},
 			boost::geometry::strategy::buffer::point_circle{ 0 });
 

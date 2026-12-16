@@ -9,6 +9,7 @@
 
 # include "Siv3DTest.hpp"
 # include <cmath>
+# include <sstream>
 # include <limits>
 
 namespace
@@ -123,4 +124,43 @@ TEST_CASE("Mat3x3.TryHomography_invalid")
 	}
 	// All corners are finite doubles, but their distinction is lost in the float matrix.
 	CHECK_FALSE(Mat3x3::TryHomography(valid, RectF{ 1e15, 1e15, 1, 1 }.asQuad()));
+}
+
+TEST_CASE("Mat3x3.projective_transformations")
+{
+	constexpr Mat3x3 m{ 2, 0, 1, 0, 4, 0, 0, 0, 1 };
+	static_assert(m.determinant() == 8);
+	static_assert(m.inverse() * m == Mat3x3::Identity());
+	static_assert(m.transformPoint(Point{ 1, 2 }) == Float2{ 1, 4 });
+	static_assert(m.transformPoint(Float2{ 3, 0.5f }) == Float2{ 1.5f, 0.5f });
+	static_assert(m.transformPoint(Vec2{ 3, 0.5 }) == Vec2{ 1.5, 0.5 });
+	const Quad mapped = m.transformRect(RectF{ 0, 0, 1, 2 });
+	CHECK(mapped.p0 == Vec2{ 0, 0 });
+	CHECK(mapped.p1 == Vec2{ 1, 0 });
+	CHECK(mapped.p2 == Vec2{ 1, 4 });
+	CHECK(mapped.p3 == Vec2{ 0, 8 });
+}
+
+TEST_CASE("Mat3x3.hash_and_text")
+{
+	const Mat3x3 identity = Mat3x3::Identity();
+	const Mat3x3 negativeZero{ 1, -0.0f, -0.0f, -0.0f, 1, -0.0f, -0.0f, -0.0f, 1 };
+	CHECK(identity == negativeZero);
+	CHECK(identity.hash() == negativeZero.hash());
+	CHECK(std::hash<Mat3x3>{}(identity) == std::hash<Mat3x3>{}(negativeZero));
+	const HashSet<Mat3x3> keys{ identity };
+	CHECK(keys.contains(negativeZero));
+
+	const Mat3x3 m{ 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+	CHECK(Format(m) == U"((1, 2, 3),(4, 5, 6),(7, 8, 9))");
+	CHECK(U"{}"_fmt(m) == U"((1, 2, 3), (4, 5, 6), (7, 8, 9))");
+	CHECK(U"{:.1f}"_fmt(m) == U"((1.0, 2.0, 3.0), (4.0, 5.0, 6.0), (7.0, 8.0, 9.0))");
+	std::stringstream stream;
+	stream << m;
+	Mat3x3 read{};
+	REQUIRE(static_cast<bool>(stream >> read));
+	CHECK(read == m);
+	std::istringstream incomplete{ "((8, 7, 6)," };
+	CHECK_FALSE(static_cast<bool>(incomplete >> read));
+	CHECK(read == m);
 }

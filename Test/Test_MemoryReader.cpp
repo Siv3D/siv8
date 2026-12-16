@@ -4,7 +4,7 @@
 // Copyright (c) 2016-2026 OpenSiv3D Project
 // Licensed under the MIT License.
 //-----------------------------------------------
-# include "Siv3DTest.hpp"
+# include "CodecIOTest.hpp"
 # include <array>
 # include <limits>
 # include <type_traits>
@@ -15,6 +15,29 @@ namespace
 	constexpr int64 MemoryReaderSize = 6;
 	constexpr int64 MinPosition = std::numeric_limits<int64>::min();
 	constexpr int64 MaxPosition = std::numeric_limits<int64>::max();
+}
+
+TEST_CASE("MemoryViewReader.byte_span")
+{
+	static_assert(not std::is_constructible_v<MemoryViewReader, Blob&&>);
+	static_assert(not std::is_constructible_v<MemoryViewReader, std::array<Byte, 4>&&>);
+	static_assert(std::is_nothrow_constructible_v<MemoryViewReader, std::span<const Byte>>);
+
+	std::array<Byte, 3> bytes{ Byte{ 1 }, Byte{ 2 }, Byte{ 3 } };
+	MemoryViewReader reader{ std::span{ bytes }.subspan<1>() };
+	CHECK(reader.getPos() == 0);
+	CHECK(reader.size() == 2);
+	bytes[1] = Byte{ 42 };
+	CHECK(reader.read<Byte>() == Byte{ 42 });
+	MemoryViewReader tail{ std::span<const Byte>{ bytes }.last(1) };
+	CHECK(tail.read<Byte>() == Byte{ 3 });
+
+	const MemoryViewReader empty{ std::span<const Byte>{} };
+	CHECK_FALSE(empty.isOpen());
+	CHECK(empty.size() == 0);
+	const MemoryViewReader atEnd{ std::span{ bytes }.last(0) };
+	CHECK(atEnd.isOpen());
+	CHECK(atEnd.size() == 0);
 }
 
 TEMPLATE_TEST_CASE("MemoryReader.empty", "", MemoryReader, MemoryViewReader)
@@ -350,4 +373,71 @@ TEST_CASE("MemoryReader.move_preserves_position_and_resets_source")
 	CHECK(reader.size() == 0);
 	CHECK(reader.getPos() == 0);
 	CHECK(movedEmpty.getPos() == 0);
+}
+
+TEMPLATE_TEST_CASE("MemoryReader.optionalAndBytes", "", MemoryReader, MemoryViewReader)
+{
+	const uint32 value = 0x12345678;
+	TestType reader{ &value, sizeof(value) };
+	CHECK(reader.template lookahead<uint32>() == value);
+	CHECK(reader.getPos() == 0);
+	CHECK(reader.template read<uint32>() == value);
+	CHECK_FALSE(reader.template read<uint32>());
+	REQUIRE(reader.setPos(1) == 1);
+
+	std::array<Byte, 4> bytes{};
+	CHECK(reader.readBytes(bytes) == 3);
+	CHECK(std::memcmp(bytes.data(), (reinterpret_cast<const Byte*>(&value) + 1), 3) == 0);
+	CHECK(reader.readBytes({}) == 0);
+}
+
+TEST_CASE("IReader.fully")
+{
+	Test::ChunkedReader reader{ "0123456789" };
+	REQUIRE(reader.setPos(2) == 2);
+	std::array<char, 8> data{};
+	CHECK(reader.lookaheadFully(data.data(), 0, 8));
+	CHECK(std::string_view{ data.data(), 8 } == "01234567");
+	CHECK(reader.lookaheadFully(data.data(), 8));
+	CHECK(std::string_view{ data.data(), 8 } == "23456789");
+	CHECK(reader.getPos() == 2);
+	std::ranges::fill(data, 'x');
+	CHECK(reader.readFully(data.data(), 8));
+	CHECK(std::string_view{ data.data(), 8 } == "23456789");
+	CHECK(reader.getPos() == 10);
+	CHECK_FALSE(reader.readFully(data.data(), 1));
+	CHECK(reader.readFully(nullptr, 0));
+	CHECK(reader.lookaheadFully(nullptr, -1));
+
+	REQUIRE(reader.setPos(5) == 5);
+	std::ranges::fill(data, 'x');
+	CHECK_FALSE(reader.lookaheadFully(data.data(), 8));
+	CHECK(std::string_view{ data.data(), 8 } == "56789xxx");
+	CHECK(reader.getPos() == 5);
+	std::ranges::fill(data, 'x');
+	CHECK_FALSE(reader.readFully(data.data(), 8));
+	CHECK(std::string_view{ data.data(), 8 } == "56789xxx");
+	CHECK(reader.getPos() == 10);
+}
+
+TEST_CASE("IReader.fullyRejectsInvalidProgress")
+{
+	struct InvalidReader final : MemoryViewReader
+	{
+		using MemoryViewReader::read;
+		using MemoryViewReader::lookahead;
+
+		int64 count = -1;
+		int64 read(void*, int64) override { return count; }
+		int64 lookahead(void*, int64, int64) const override { return count; }
+	};
+
+	InvalidReader reader;
+	uint8 byte = 0;
+	for (const int count : { -1, 0, 2 })
+	{
+		reader.count = count;
+		CHECK_FALSE(reader.readFully(&byte, 1));
+		CHECK_FALSE(reader.lookaheadFully(&byte, 1));
+	}
 }

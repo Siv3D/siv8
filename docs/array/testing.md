@@ -30,14 +30,14 @@ capacity.
 
 ## Isolated instrumentation on macOS
 
-[run-array-checks.sh](../../tools/run-array-checks.sh) builds the exception and
+[run-array-checks.sh](../../tools/testing/run-array-checks.sh) builds the exception and
 model tests directly with the real Array implementation and exception helpers.
 It avoids engine startup and instruments the instantiated template code along
 with the test code. Run from the repository root:
 
 ```sh
-./tools/run-array-checks.sh asan
-./tools/run-array-checks.sh coverage
+./tools/testing/run-array-checks.sh asan
+./tools/testing/run-array-checks.sh coverage
 ```
 
 An optional second argument selects the output directory. Otherwise each run

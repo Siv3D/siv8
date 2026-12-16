@@ -12,8 +12,8 @@
 # pragma once
 # include "Common.hpp"
 # include "LineStyle.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "Array.hpp"
 # include "ArrayAlgorithm.hpp"
 # include "ArrayRandom.hpp"
@@ -32,6 +32,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief 点列で表す折れ線
+	/// @anchor reuse_curve_polyline
+	/// @remark Bezier2、Bezier3、Spline2D を太さや色を変えて重ね描きする場合は、曲線の `toLineStringAdaptive()` で作った
+	/// 折れ線を再利用すると、描画ごとの分割を省けます。拡大率に合わせて分割するには、曲線の `draw()` が適しています。
 	/// @remark 要素を所有します。ポインタ・イテレータ・span の取得は左辺値に限定され、元の要素の寿命と無効化規則に従います。
 	/// @remark 右辺値の要素アクセスは値を返し、const 右辺値からの借用はできません。
 	class LineString
@@ -146,7 +150,6 @@ namespace s3d
 
 		/// @brief 初期化リストから頂点の配列を作成します。
 		/// @param list 初期化リスト
-		/// @param alloc アロケータ
 		[[nodiscard]]
 		constexpr LineString(std::initializer_list<value_type> list);
 
@@ -627,7 +630,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 配列の要素数を符号付き整数型で返します。 | Return the number of elements in the array as a signed integer type.
+		/// @brief 配列の要素数を符号付き整数型で返します。
 		/// @return 配列の要素数
 		[[nodiscard]]
 		constexpr isize ssize() const noexcept;
@@ -1204,9 +1207,23 @@ namespace s3d
 		/// @brief 格納された頂点に指定した座標と等しいものがあるかを返します。
 		/// @param value 検索する座標
 		/// @return value と等しい頂点がある場合 true, それ以外の場合は false
-		/// @remark 線分上にある点も含めて判定するには intersects(value) を使います。
+		/// @remark `containsVertex(value)` と同じです。線分上の点も含めて判定するには `intersects(value)` を使います。
 		[[nodiscard]]
 		constexpr bool contains(const value_type& value) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	containsVertex
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定した座標が折れ線の頂点として格納されているかを返します。
+		/// @param vertex 検索する座標
+		/// @return x と y がともに一致する頂点があれば true、それ以外の場合は false
+		/// @remark `contains(vertex)` と同じです。線分の途中にある点は、頂点としても格納されている場合に限り true になります。
+		/// @see intersects()
+		[[nodiscard]]
+		constexpr bool containsVertex(const value_type& vertex) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2611,18 +2628,18 @@ namespace s3d
 
 		/// @brief LineString を指定した距離だけ丸く太らせた Polygon を返します。
 		/// @param distance 太らせる距離（ピクセル）
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return LineString を指定した距離だけ丸く太らせた Polygon
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 		
 		/// @brief LineString を指定した距離だけ丸く太らせた Polygon を返します。
 		/// @param distance 太らせる距離（ピクセル）
 		/// @param closeRing 終点と始点を結ぶか
-		/// @param qualityFactor 品質係数。大きいほど分割数が増えます。
+		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
 		/// @return LineString を指定した距離だけ丸く太らせた Polygon
 		[[nodiscard]]
-		Polygon computeRoundBufferPolygon(double distance, CloseRing closeRing, const QualityFactor& qualityFactor = QualityFactor{ 1.0 }) const;
+		Polygon computeRoundBufferPolygon(double distance, CloseRing closeRing, const CurveQuality& curveQuality = CurveQuality{ 1.0 }) const;
 
 		////////////////////////////////////////////////////////////////
 		//

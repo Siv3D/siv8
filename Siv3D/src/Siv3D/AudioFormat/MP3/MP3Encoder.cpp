@@ -71,15 +71,16 @@ namespace s3d
 			return false;
 		}
 
-		std::unique_ptr<BinaryFileWriter> writer = std::make_unique<BinaryFileWriter>();
-
-		if (not writer->open(path))
+		BinaryFileWriter writer{ path };
+		if (not writer)
 		{
 			LOG_FAIL(fmt::format("❌ MP3Encoder::save(): Failed to open the file: {}", path.toUTF8()));
 			return false;
 		}
 
-		return encode(wave, *writer, quality);
+		const bool encoded = encode(wave, writer, quality);
+		const bool closed = writer.close();
+		return (encoded && closed);
 	}
 
 	////////////////////////////////////////////////////////////////

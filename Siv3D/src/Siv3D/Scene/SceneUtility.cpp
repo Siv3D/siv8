@@ -21,7 +21,7 @@ namespace s3d
 		void RenderState::configure(const SceneConfig& settings, const WindowState& window)
 		{
 			if ((settings.sizeMode != SceneSizeMode::Fixed && settings.sizeMode != SceneSizeMode::Window && settings.sizeMode != SceneSizeMode::WindowPixels)
-				|| (settings.resolution != SceneResolution::SceneSize && settings.resolution != SceneResolution::Display)
+				|| (settings.resolutionMode != SceneResolutionMode::SceneSize && settings.resolutionMode != SceneResolutionMode::Display)
 				|| (settings.fullscreen != FullscreenSceneMode::KeepSize && settings.fullscreen != FullscreenSceneMode::FollowWindow)
 				|| (settings.scalingFilter != TextureFilter::Nearest && settings.scalingFilter != TextureFilter::Linear))
 			{
@@ -75,7 +75,7 @@ namespace s3d
 
 		Size RenderState::renderResolution() const noexcept
 		{
-			if (config.resolution == SceneResolution::SceneSize)
+			if (config.resolutionMode == SceneResolutionMode::SceneSize)
 			{
 				return sceneSize;
 			}

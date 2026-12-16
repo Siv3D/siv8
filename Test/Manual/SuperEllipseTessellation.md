@@ -70,7 +70,7 @@ LineString Reference(const double n)
 void Main()
 {
 	Window::Resize(1100, 700);
-	Scene::Configure(SceneConfig::Fixed({ 1100, 700 }, SceneResolution::SceneSize));
+	Scene::Configure(SceneConfig::Fixed({ 1100, 700 }, SceneResolutionMode::SceneSize));
 	Scene::SetBackground(ColorF{ 0.08 });
 	const Font font{ 18 };
 	const Array<Input> keys{ Key1, Key2, Key3, Key4, Key5, Key6, Key7, Key8 };
@@ -93,7 +93,7 @@ void Main()
 		{
 			display = !display;
 			Scene::Configure(SceneConfig::Fixed({ 1100, 700 },
-				display ? SceneResolution::Display : SceneResolution::SceneSize));
+				display ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
 		}
 		if (n != previousN) { outline = Reference(n); previousN = n; }
 		if (animate) time += Scene::DeltaTime();

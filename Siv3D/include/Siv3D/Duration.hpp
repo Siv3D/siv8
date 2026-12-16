@@ -24,10 +24,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 日数 | Days
+	/// @brief 日数
 	using Days = std::chrono::duration<int32, std::ratio<86400>>;
 
-	/// @brief 日数 | Days
+	/// @brief 日数
 	using DaysF = std::chrono::duration<double, std::ratio<86400>>;
 	
 	////////////////////////////////////////////////////////////////
@@ -36,10 +36,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 時間 | Hours
+	/// @brief 時間
 	using Hours = std::chrono::hours;
 
-	/// @brief 時間 | Hours
+	/// @brief 時間
 	using HoursF = std::chrono::duration<double, std::ratio<3600>>;
 	
 	////////////////////////////////////////////////////////////////
@@ -48,10 +48,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 分 | Minutes
+	/// @brief 分
 	using Minutes = std::chrono::minutes;
 
-	/// @brief 分 | Minutes
+	/// @brief 分
 	using MinutesF = std::chrono::duration<double, std::ratio<60>>;
 	
 	////////////////////////////////////////////////////////////////
@@ -60,10 +60,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 秒 | Seconds
+	/// @brief 秒
 	using Seconds = std::chrono::seconds;
 
-	/// @brief 秒 | Seconds
+	/// @brief 秒
 	using SecondsF = std::chrono::duration<double>;
 	
 	////////////////////////////////////////////////////////////////
@@ -72,10 +72,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ミリ秒 | Milliseconds
+	/// @brief ミリ秒
 	using Milliseconds = std::chrono::milliseconds;
 
-	/// @brief ミリ秒 | Milliseconds
+	/// @brief ミリ秒
 	using MillisecondsF = std::chrono::duration<double, std::milli>;
 	
 	////////////////////////////////////////////////////////////////
@@ -84,10 +84,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief マイクロ秒 | Microseconds
+	/// @brief マイクロ秒
 	using Microseconds = std::chrono::microseconds;
 
-	/// @brief マイクロ秒 | Microseconds
+	/// @brief マイクロ秒
 	using MicrosecondsF = std::chrono::duration<double, std::micro>;
 	
 	////////////////////////////////////////////////////////////////
@@ -96,10 +96,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief ナノ秒 | Nanoseconds
+	/// @brief ナノ秒
 	using Nanoseconds = std::chrono::nanoseconds;
 
-	/// @brief ナノ秒 | Nanoseconds
+	/// @brief ナノ秒
 	using NanosecondsF = std::chrono::duration<double, std::nano>;
 	
 	////////////////////////////////////////////////////////////////
@@ -108,7 +108,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 秒 | Seconds
+	/// @brief 秒
 	using Duration = SecondsF;
 	
 	////////////////////////////////////////////////////////////////
@@ -117,11 +117,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 時間の単位を変換します。 | Converts the unit of time.
-	/// @tparam DurationTo 変換前の時間の型 | The type of the time before conversion.
-	/// @tparam DurationFrom 変換後の時間の型 | The type of the time after conversion.
-	/// @param duration 変換する時間 | The time to convert.
-	/// @return 変換後の時間 | The time after conversion.
+	/// @brief 時間の単位を変換します。
+	/// @tparam DurationTo 変換後の時間の型
+	/// @tparam DurationFrom 変換前の時間の型
+	/// @param duration 変換する時間
+	/// @return 変換後の時間
 	template <class DurationTo, class DurationFrom>
 	[[nodiscard]]
 	constexpr DurationTo DurationCast(const DurationFrom& duration) noexcept;
@@ -136,15 +136,15 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
-			/// @brief Days 型の値を表現するユーザ定義リテラル | User-defined literal to represent a value of type Days.
-			/// @param days 日数 | Days
-			/// @return 日数 | Days
+			/// @brief Days 型の値を表現するユーザ定義リテラル
+			/// @param days 日数
+			/// @return 日数
 			[[nodiscard]]
 			constexpr Days operator ""_d(unsigned long long days);
 
-			/// @brief DaysF 型の値を表現するユーザ定義リテラル | User-defined literal to represent a value of type DaysF.
-			/// @param days 日数 | Days
-			/// @return 日数 | Days
+			/// @brief DaysF 型の値を表現するユーザ定義リテラル
+			/// @param days 日数
+			/// @return 日数
 			[[nodiscard]]
 			constexpr DaysF operator ""_d(long double days);
 		}
@@ -189,87 +189,87 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 日数を文字列に変換します。 | Converts the number of days to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param days 日数 | Days
+	/// @brief 日数を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param days 日数
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const Days& days);
 
-	/// @brief 日数を文字列に変換します。 | Converts the number of days to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param days 日数 | Days
+	/// @brief 日数を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param days 日数
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const DaysF& days);
 
-	/// @brief 時間を文字列に変換します。 | Converts the hours to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param hours 時間 | Hours
+	/// @brief 時間を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param hours 時間
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const Hours& hours);
 
-	/// @brief 時間を文字列に変換します。 | Converts the hours to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param hours 時間 | Hours
+	/// @brief 時間を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param hours 時間
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const HoursF& hours);
 
-	/// @brief 分を文字列に変換します。 | Converts the minutes to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param minutes 分 | Minutes
+	/// @brief 分を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param minutes 分
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const Minutes& minutes);
 
-	/// @brief 分を文字列に変換します。 | Converts the minutes to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param minutes 分 | Minutes
+	/// @brief 分を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param minutes 分
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const MinutesF& minutes);
 
-	/// @brief 秒を文字列に変換します。 | Converts the seconds to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param seconds 秒 | Seconds
+	/// @brief 秒を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param seconds 秒
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const Seconds& seconds);
 
-	/// @brief 秒を文字列に変換します。 | Converts the seconds to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param seconds 秒 | Seconds
+	/// @brief 秒を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param seconds 秒
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const SecondsF& seconds);
 
-	/// @brief ミリ秒を文字列に変換します。 | Converts the milliseconds to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param milliseconds ミリ秒 | Milliseconds
+	/// @brief ミリ秒を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param milliseconds ミリ秒
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const Milliseconds& milliseconds);
 
-	/// @brief ミリ秒を文字列に変換します。 | Converts the milliseconds to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param milliseconds ミリ秒 | Milliseconds
+	/// @brief ミリ秒を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param milliseconds ミリ秒
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const MillisecondsF& milliseconds);
 
-	/// @brief マイクロ秒を文字列に変換します。 | Converts the microseconds to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param microseconds マイクロ秒 | Microseconds
+	/// @brief マイクロ秒を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param microseconds マイクロ秒
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const Microseconds& microseconds);
 
-	/// @brief マイクロ秒を文字列に変換します。 | Converts the microseconds to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param microseconds マイクロ秒 | Microseconds
+	/// @brief マイクロ秒を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param microseconds マイクロ秒
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const MicrosecondsF& microseconds);
 
-	/// @brief ナノ秒を文字列に変換します。 | Converts the nanoseconds to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param nanoseconds ナノ秒 | Nanoseconds
+	/// @brief ナノ秒を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param nanoseconds ナノ秒
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const Nanoseconds& nanoseconds);
 
-	/// @brief ナノ秒を文字列に変換します。 | Converts the nanoseconds to a string.
-	/// @param formatData 文字列バッファ | String buffer
-	/// @param nanoseconds ナノ秒 | Nanoseconds
+	/// @brief ナノ秒を文字列に変換します。
+	/// @param formatData 文字列バッファ
+	/// @param nanoseconds ナノ秒
 	/// @remark この関数は Format 用の関数です。通常、ユーザーが直接呼び出す必要はありません。
 	void Formatter(FormatData& formatData, const NanosecondsF& nanoseconds);
 }

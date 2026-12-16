@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include "Siv3DTest.hpp"
+# include "CodecIOTest.hpp"
 
 namespace
 {
@@ -185,6 +185,15 @@ TEST_CASE("GIFDecoder")
 	CHECK((info->imageFormat) == (ImageFormat::GIF));
 	CHECK(info->isAnimated);
 	CHECK((infoReader.getPos()) == (0));
+
+	Blob packed{ "PACK", 4 };
+	packed.append(AnimatedGIF.data(), AnimatedGIF.size());
+	Test::ChunkedReader chunked{ packed, packed.ssize() };
+	REQUIRE(chunked.setPos(4) == 4);
+	const auto chunkedInfo = decoder.getImageInfo(chunked);
+	REQUIRE(chunkedInfo);
+	CHECK(chunkedInfo->isAnimated);
+	CHECK(chunked.getPos() == 4);
 
 	auto staticGIF = AnimatedGIF;
 	staticGIF[61] = 0x3B;

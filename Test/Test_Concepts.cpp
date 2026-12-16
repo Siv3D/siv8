@@ -16,6 +16,87 @@ enum EnumT {};
 enum class ScopedEnumT {};
 struct StructT {};
 
+namespace
+{
+	template <class Reader, class Type>
+	concept AcceptsBinaryRead = requires(Reader& reader, Type& dst) { reader.read(dst); }
+		|| requires(const Reader& reader, Type& dst) { reader.lookahead(dst); };
+
+	template <class Writer, class Type>
+	concept AcceptsBinaryWrite = requires(Writer& writer, const Type& src) { writer.write(src); };
+
+	template <class Type>
+	concept AcceptsAnyBinaryValueOperation = AcceptsBinaryRead<IReader, Type>
+		|| AcceptsBinaryRead<MemoryReader, Type>
+		|| AcceptsBinaryRead<MemoryViewReader, Type>
+		|| AcceptsBinaryRead<BinaryFileReader, Type>
+		|| requires(BinaryFileReader& reader, Type& dst) { reader.readExact(dst); }
+		|| requires(BinaryFileReader& reader) { reader.read<Type>(); }
+		|| requires(BinaryFileReader& reader) { reader.readExact<Type>(); }
+		|| requires(const BinaryFileReader& reader) { reader.lookahead<Type>(); }
+		|| AcceptsBinaryWrite<IWriter, Type>
+		|| AcceptsBinaryWrite<MemoryWriter, Type>
+		|| AcceptsBinaryWrite<BinaryFileWriter, Type>;
+
+	template <class Type>
+	concept AcceptsReadValue = requires(IReader& reader) { reader.read<Type>(); }
+		|| requires(const IReader& reader) { reader.lookahead<Type>(); }
+		|| requires(BinaryFileReader& reader) { reader.readExact<Type>(); };
+
+	struct NoDefault
+	{
+		NoDefault() = delete;
+		uint32 x;
+	};
+
+	static_assert(not AcceptsBinaryRead<IReader, const uint32>);
+	static_assert(not AcceptsBinaryRead<MemoryReader, volatile uint32>);
+	static_assert(not AcceptsBinaryRead<MemoryViewReader, const uint8[4]>);
+	static_assert(not AcceptsBinaryRead<BinaryFileReader, const uint32>);
+	static_assert(AcceptsBinaryWrite<IWriter, const uint32>);
+	static_assert(not AcceptsBinaryWrite<IWriter, volatile uint32>);
+	static_assert(not AcceptsBinaryWrite<MemoryWriter, volatile uint32>);
+	static_assert(not AcceptsBinaryWrite<BinaryFileWriter, volatile uint32>);
+	static_assert(AcceptsBinaryRead<IReader, NoDefault>);
+	static_assert(not AcceptsReadValue<NoDefault>);
+	static_assert(not AcceptsReadValue<const uint32>);
+	static_assert(not AcceptsReadValue<volatile uint32>);
+	static_assert(not AcceptsReadValue<uint8[4]>);
+	static_assert(AcceptsReadValue<uint32>);
+
+	static_assert(s3d::Concept::BinaryIOValue<uint32>);
+	static_assert(Concept::BinaryIOValue<StructT>);
+	static_assert(Concept::BinaryIOValue<Byte[4]>);
+	static_assert(Concept::BinaryIOValue<std::array<Byte, 4>>);
+	static_assert(not Concept::BinaryIOValue<std::string>);
+	static_assert(not Concept::BinaryIOValue<Byte*>);
+	static_assert(not Concept::BinaryIOValue<const std::span<Byte>>);
+	static_assert(not Concept::BinaryIOValue<MutableMappedMemoryView>);
+	static_assert(not Concept::BinaryIOValue<const MappedMemoryView>);
+
+	static_assert(not AcceptsAnyBinaryValueOperation<Byte*>);
+	static_assert(not AcceptsAnyBinaryValueOperation<const Byte*>);
+	static_assert(not AcceptsAnyBinaryValueOperation<int StructT::*>);
+	static_assert(not AcceptsAnyBinaryValueOperation<std::nullptr_t>);
+	static_assert(not AcceptsAnyBinaryValueOperation<std::span<Byte>>);
+	static_assert(not AcceptsAnyBinaryValueOperation<std::string_view>);
+	static_assert(not AcceptsAnyBinaryValueOperation<StringView>);
+	static_assert(not AcceptsAnyBinaryValueOperation<MutableMappedMemoryView>);
+	static_assert(not AcceptsAnyBinaryValueOperation<MappedMemoryView>);
+
+	static_assert(requires(BinaryFileReader& reader, BinaryFileWriter& writer, Byte (&bytes)[4], std::array<Byte, 4>& block)
+	{
+		reader.read<uint32>();
+		reader.readExact<StructT>();
+		reader.lookahead(block);
+		reader.read(bytes);
+		writer.write(block);
+		writer.write(bytes);
+		reader.read(bytes + 1, 3);
+		writer.write(bytes + 1, 3);
+	});
+}
+
 static constexpr int32 F1(Concept::Integral auto) { return 0; }
 static constexpr int32 F1(Concept::SignedIntegral auto) { return 1; }
 static constexpr int32 F1(Concept::UnsignedIntegral auto) { return 2; }
@@ -96,6 +177,15 @@ TEST_CASE("Concepts")
 	static_assert(Concept::Arithmetic<EnumT> == false);
 	static_assert(Concept::Arithmetic<ScopedEnumT> == false);
 	static_assert(Concept::Arithmetic<StructT> == false);
+
+	static_assert(Concept::Number<bool> == false);
+	static_assert(Concept::Number<const volatile bool> == false);
+	static_assert(Concept::Number<uint8> == true);
+	static_assert(Concept::Number<const int32> == true);
+	static_assert(Concept::Number<char32> == true);
+	static_assert(Concept::Number<double> == true);
+	static_assert(Concept::Number<int32&> == false);
+	static_assert(Concept::Number<EnumT> == false);
 
 	static_assert(Concept::Scalar<bool> == true);
 	static_assert(Concept::Scalar<uint8> == true);

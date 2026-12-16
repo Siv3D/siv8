@@ -10,72 +10,148 @@
 //-----------------------------------------------
 
 # pragma once
-# include <memory>		// std::addressof
-# include <tuple>		// std::make_from_tuple
-# include <concepts>	// std::convertible_to, std::constructible_from
-# include <type_traits>	// std::decay_t
-# include <utility>		// std::forward
+# include <concepts>
+# include <memory>
+# include <tuple>
+# include <type_traits>
+# include <utility>
+# include "Platform.hpp"
 
 namespace s3d
 {
+	template <class Tag>
+	struct NamedParameterHelper;
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	NamedParameter
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 名前付き変数作成クラス | Named Parameter Class
-	/// @tparam Tag タグ名 | Tag name
-	/// @tparam Type 変数の値の型 | Type of the value of the variable
+	/// @brief タグで用途を区別する名前付き引数
+	/// @tparam Tag 引数名を識別するタグ
+	/// @tparam Type 保持する値の型
+	/// @remark `Arg::center = pos` は値を渡し、`Arg::center(10, 20)` は受け取り側の型を構築する引数を渡します。
+	/// 例えば `Arg::center_<Vec2>` で後者を受け取ると、2 つの座標から `Vec2` を構築します。
+	/// @remark `FunctionRef` などの参照先の寿命は延長されません。ジェネレータを繰り返し使う場合は
+	/// `auto gen = (Arg::generator = [n = 42] { return n; });` のように関数オブジェクトを保持し、呼び出しごとに `gen` を渡してください。
 	template <class Tag, class Type>
 	class NamedParameter
 	{
 	public:
 
-		[[nodiscard]]
-		NamedParameter() = default;
+		////////////////////////////////////////////////////////////////
+		//
+		//	(constructor)
+		//
+		////////////////////////////////////////////////////////////////
 
+		/// @brief 保持する値を値初期化します。
 		[[nodiscard]]
-		constexpr NamedParameter(const Type& value)
-			noexcept(std::is_nothrow_copy_constructible_v<Type>)
-			: m_value{ value } {}
+		NamedParameter() requires std::default_initializable<Type> = default;
 
+		/// @brief 値をコピーして名前付き引数を作成します。
+		/// @param value 保持する値
 		[[nodiscard]]
-		constexpr NamedParameter(Type&& value)
-			noexcept(std::is_nothrow_move_constructible_v<Type>)
-			: m_value{ std::move(value) } {}
+		constexpr NamedParameter(const Type& value) noexcept(std::is_nothrow_copy_constructible_v<Type>)
+			requires std::is_copy_constructible_v<Type>;
 
+		/// @brief 値をムーブして名前付き引数を作成します。
+		/// @param value 保持する値
+		[[nodiscard]]
+		constexpr NamedParameter(Type&& value) noexcept(std::is_nothrow_move_constructible_v<Type>)
+			requires std::is_move_constructible_v<Type>;
+
+		/// @brief 同じタグの引数が保持する値を `const U&` から `Type` に変換します。
+		/// @param other 変換元の名前付き引数
 		template <class U>
-			requires std::convertible_to<U, Type>
+			requires (not std::same_as<Type, U> && std::convertible_to<const U&, Type>)
 		[[nodiscard]]
-		constexpr NamedParameter(const NamedParameter<Tag, U>& other)
-			: m_value{ static_cast<Type>(other.value()) } {}
+		constexpr NamedParameter(const NamedParameter<Tag, U>& other);
 
+		/// @brief 同じタグの引数が保持する値を `U&` から `Type` に変換します。
+		/// @param other 変換元の名前付き引数。例えば状態を更新するラムダを `FunctionRef` として渡せます。
+		template <class U>
+			requires (not std::same_as<Type, U> && std::convertible_to<U&, Type>)
+		[[nodiscard]]
+		constexpr NamedParameter(NamedParameter<Tag, U>& other);
+
+		/// @brief 同じタグの引数が保持する値を右辺値として `Type` に変換します。
+		/// @param other 変換元の名前付き引数。保持する値はムーブされることがあります。
+		template <class U>
+			requires (not std::same_as<Type, U> && std::convertible_to<U&&, Type>)
+		[[nodiscard]]
+		constexpr NamedParameter(NamedParameter<Tag, U>&& other);
+
+		/// @brief 同じタグの引数に保存された各要素を `const` 参照で渡して `Type` を直接構築します。
+		/// @param other 構築に使う引数列を保持した名前付き引数
 		template <class... Args>
-			requires std::constructible_from<Type, Args...>
+			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, const Args&...>)
 		[[nodiscard]]
-		constexpr NamedParameter(const NamedParameter<Tag, std::tuple<Args...>>& tuple)
-			: m_value{ std::make_from_tuple<Type>(tuple.value()) } {}
+		constexpr NamedParameter(const NamedParameter<Tag, std::tuple<Args...>>& other);
 
+		/// @brief 同じタグの引数に保存された各要素を左辺値として渡して `Type` を直接構築します。
+		/// @param other 構築に使う引数列を保持した名前付き引数
+		template <class... Args>
+			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, Args&...>)
 		[[nodiscard]]
-		constexpr const Type* operator ->() const noexcept
-		{
-			return std::addressof(m_value);
-		}
+		constexpr NamedParameter(NamedParameter<Tag, std::tuple<Args...>>& other);
 
+		/// @brief 同じタグの引数に保存された各要素を右辺値として渡して `Type` を直接構築します。
+		/// @param other 構築に使う引数列を保持した名前付き引数。各要素はムーブされることがあります。
+		template <class... Args>
+			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, Args&&...>)
 		[[nodiscard]]
-		constexpr const Type& operator *() const noexcept
-		{
-			return m_value;
-		}
+		constexpr NamedParameter(NamedParameter<Tag, std::tuple<Args...>>&& other);
 
+		////////////////////////////////////////////////////////////////
+		//
+		//	operator ->, operator *, value
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 保持する値へのポインタを返します。
+		/// @return 保持する値へのポインタ
 		[[nodiscard]]
-		constexpr const Type& value() const noexcept
-		{
-			return m_value;
-		}
+		constexpr const Type* operator ->() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		constexpr const Type* operator ->() const&& = delete;
+
+		/// @brief 保持する値を参照します。
+		/// @return 保持する値への const 参照
+		[[nodiscard]]
+		constexpr const Type& operator *() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 一時引数から値を取り出します。
+		/// @return 保持していた値
+		[[nodiscard]]
+		constexpr Type operator *() && noexcept(std::is_nothrow_move_constructible_v<Type>)
+			requires std::is_move_constructible_v<Type>;
+
+		constexpr Type operator *() const&& = delete;
+
+		/// @brief 保持する値を参照します。
+		/// @return 保持する値への const 参照
+		[[nodiscard]]
+		constexpr const Type& value() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		/// @brief 一時引数から値を取り出します。
+		/// @return 保持していた値
+		[[nodiscard]]
+		constexpr Type value() && noexcept(std::is_nothrow_move_constructible_v<Type>)
+			requires std::is_move_constructible_v<Type>;
+
+		constexpr Type value() const&& = delete;
 
 	private:
+
+		template <class, class>
+		friend class NamedParameter;
+
+		friend struct NamedParameterHelper<Tag>;
+
+		template <class... Args>
+		constexpr NamedParameter(std::in_place_t, Args&&... args);
 
 		Type m_value{};
 	};
@@ -86,28 +162,39 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief 名前付き引数を作成するためのオブジェクト
+	/// @tparam Tag 引数名を識別するタグ
 	template <class Tag>
 	struct NamedParameterHelper
 	{
+		/// @brief このタグで `Type` の値を保持する名前付き引数の型
 		template <class Type>
 		using named_argument_type = NamedParameter<Tag, Type>;
 
+		/// @brief `Arg::center = pos` のように指定した値を保持します。
+		/// @param value 保存する値
+		/// @return 値をコピーまたはムーブした名前付き引数
+		/// @remark 受け取り側の型が異なる場合は、その型へ暗黙に変換できる値を渡します。
 		template <class Type>
+			requires std::constructible_from<std::decay_t<Type>, Type>
 		[[nodiscard]]
-		constexpr named_argument_type<std::decay_t<Type>> operator =(Type&& value) const
-		{
-			return{ std::forward<Type>(value) };
-		}
+		constexpr named_argument_type<std::decay_t<Type>> operator =(Type&& value) const;
 
+		/// @brief `Arg::center(x, y)` のように渡した引数を保存し、受け取り側で値を直接構築できるようにします。
+		/// @param args 値の構築に使う引数
+		/// @return 引数が 1 つの場合もタプルで保持する名前付き引数
+		/// @remark `explicit` コンストラクタも使えます。例えば `Arg::top(0.5)` を `Arg::top_<ColorF>` で受け取ると、明るさ 0.5 のグレーになります。
 		template <class... Args>
+			requires (std::constructible_from<std::decay_t<Args>, Args> && ...)
 		[[nodiscard]]
-		constexpr named_argument_type<std::tuple<std::decay_t<Args>...>> operator ()(Args&&... args) const
-		{
-			return{ std::make_tuple(std::forward<Args>(args)...) };
-		}
+		constexpr named_argument_type<std::tuple<std::decay_t<Args>...>> operator ()(Args&&... args) const;
 	};
 }
 
+# include "detail/NamedParameter.ipp"
+
+/// @brief 名前付き引数を作るオブジェクトと、受け取る側で使う型の別名を定義します。
+/// @param name 引数名。例えば名前空間内で `SIV3D_NAMED_PARAMETER(month);` と書くと、`month = 3` と `month_<int32>` が使えます。
 # define SIV3D_NAMED_PARAMETER(name) \
 inline constexpr auto name = s3d::NamedParameterHelper<struct name##_tag>{};\
 template <class Type> using name##_ = s3d::NamedParameter<struct name##_tag, Type>

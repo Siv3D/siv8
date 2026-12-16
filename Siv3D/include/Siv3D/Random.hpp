@@ -43,7 +43,7 @@ namespace s3d
 	void Reseed(uint64 seed) noexcept;
 
 	/// @brief 現在のスレッドのグローバル乱数エンジンのシード値を、シード列から生成して設定します。 
-	/// @param seeds シード列
+	/// @param seedSequence シード列
 	template <class SeedSequence>
 	void Reseed(SeedSequence&& seedSequence) noexcept;
 
@@ -64,41 +64,42 @@ namespace s3d
 	[[nodiscard]]
 	double Random(Concept::UniformRandomBitGenerator auto&& urbg) noexcept;
 
-	/// @brief 現在のスレッドの乱数エンジンを用いて、min 以上 max 以下の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @brief 現在のスレッドの乱数エンジンを用いて、指定した範囲の乱数を返します。
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の最小値
-	/// @param max 生成する乱数の最大値
-	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
+	/// @param max 生成する乱数の上限
+	/// @return 整数型では `[min, max]`、浮動小数点数型では `[min, max)` の乱数
+	/// @remark 真偽値の生成には RandomBool() を使います。
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic Random(Arithmetic min, Arithmetic max);
+	Number Random(Number min, Number max);
 
-	/// @brief min 以上 max 以下の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @brief 指定した範囲の乱数を返します。
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の最小値
-	/// @param max 生成する乱数の最大値
+	/// @param max 生成する乱数の上限
 	/// @param urbg 乱数エンジン
-	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
+	/// @return 整数型では `[min, max]`、浮動小数点数型では `[min, max)` の乱数
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic Random(Arithmetic min, Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg);
+	Number Random(Number min, Number max, Concept::UniformRandomBitGenerator auto&& urbg);
 
-	/// @brief 現在のスレッドの乱数エンジンを用いて、0 以上 max 以下の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
-	/// @param max 生成する乱数の最大値
-	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
+	/// @brief 現在のスレッドの乱数エンジンを用いて、0 を下限とする乱数を返します。
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
+	/// @param max 生成する乱数の上限
+	/// @return 整数型では `[0, max]`、浮動小数点数型では `[0, max)` の乱数
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic Random(Arithmetic max);
+	Number Random(Number max);
 
-	/// @brief 0 以上 max 以下の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
-	/// @param max 生成する乱数の最大値
+	/// @brief 0 を下限とする乱数を返します。
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
+	/// @param max 生成する乱数の上限
 	/// @param urbg 乱数エンジン
-	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
+	/// @return 整数型では `[0, max]`、浮動小数点数型では `[0, max)` の乱数
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic Random(Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg);
+	Number Random(Number max, Concept::UniformRandomBitGenerator auto&& urbg);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -107,23 +108,23 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 現在のスレッドの乱数エンジンを用いて、min より大きく max 未満の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の範囲の基準となる値（これより大きい）
 	/// @param max 生成する乱数の範囲の基準となる値（これ未満）
 	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic RandomOpen(Arithmetic min, Arithmetic max);
+	Number RandomOpen(Number min, Number max);
 
 	/// @brief min より大きく max 未満の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の範囲の基準となる値（これより大きい）
 	/// @param max 生成する乱数の範囲の基準となる値（これ未満）
 	/// @param urbg 乱数エンジン
 	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic RandomOpen(Arithmetic min, Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg);
+	Number RandomOpen(Number min, Number max, Concept::UniformRandomBitGenerator auto&& urbg);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -132,25 +133,25 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 現在のスレッドの乱数エンジンを用いて、min 以上 max 以下の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の最小値
 	/// @param max 生成する乱数の最大値
 	/// @return 生成された乱数
-	/// @remark Random(min, max) と同じです。
-	template <Concept::Arithmetic Arithmetic>
+	/// @remark 浮動小数点数型でも上限を含みます。
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic RandomClosed(Arithmetic min, Arithmetic max);
+	Number RandomClosed(Number min, Number max);
 
 	/// @brief min 以上 max 以下の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の最小値
 	/// @param max 生成する乱数の最大値
 	/// @param urbg 乱数エンジン
 	/// @return 生成された乱数
-	/// @remark Random(min, max, urbg) と同じです。
-	template <Concept::Arithmetic Arithmetic>
+	/// @remark 浮動小数点数型でも上限を含みます。
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic RandomClosed(Arithmetic min, Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg);
+	Number RandomClosed(Number min, Number max, Concept::UniformRandomBitGenerator auto&& urbg);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -159,22 +160,22 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 現在のスレッドの乱数エンジンを用いて、min より大きく max 以下の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の範囲の基準となる値（これより大きい）
 	/// @param max 生成する乱数の最大値
 	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
+	template <Concept::Number Number>
 	[[nodiscard]]
-	Arithmetic RandomOpenClosed(Arithmetic min, Arithmetic max);
+	Number RandomOpenClosed(Number min, Number max);
 
 	/// @brief min より大きく max 以下の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の範囲の基準となる値（これより大きい）
 	/// @param max 生成する乱数の最大値
 	/// @param urbg 乱数エンジン
 	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomOpenClosed(Arithmetic min, Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg);
+	template <Concept::Number Number>
+	Number RandomOpenClosed(Number min, Number max, Concept::UniformRandomBitGenerator auto&& urbg);
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -183,21 +184,21 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 現在のスレッドの乱数エンジンを用いて、min 以上 max 未満の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の最小値
 	/// @param max 生成する乱数の範囲の基準となる値（これ未満）
 	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomClosedOpen(Arithmetic min, Arithmetic max);
+	template <Concept::Number Number>
+	Number RandomClosedOpen(Number min, Number max);
 
 	/// @brief min 以上 max 未満の範囲の乱数を生成して返します。
-	/// @tparam Arithmetic 生成する乱数の型
+	/// @tparam Number 生成する乱数の型（`bool` を除く）
 	/// @param min 生成する乱数の最小値
 	/// @param max 生成する乱数の範囲の基準となる値（これ未満）
 	/// @param urbg 乱数エンジン
 	/// @return 生成された乱数
-	template <Concept::Arithmetic Arithmetic>
-	Arithmetic RandomClosedOpen(Arithmetic min, Arithmetic max, Concept::UniformRandomBitGenerator auto&& urbg);
+	template <Concept::Number Number>
+	Number RandomClosedOpen(Number min, Number max, Concept::UniformRandomBitGenerator auto&& urbg);
 
 	////////////////////////////////////////////////////////////////
 	//

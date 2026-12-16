@@ -193,8 +193,7 @@ namespace s3d
 
 	namespace Concept
 	{
-		/// @brief 値がフォーマット可能であるかを表すコンセプト | Concept for formattable values
-		/// @tparam Type 値の型 | Value type
+		/// @brief `Formatter` で値を文字列に変換できる型を表すコンセプト
 		template <class Type>
 		concept Formattable = requires (FormatData& formatData, Type value)
 		{

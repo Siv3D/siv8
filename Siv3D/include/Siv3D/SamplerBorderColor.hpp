@@ -22,16 +22,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief サンプリング時の境界色 | Border color for sampling
+	/// @brief サンプリング時の境界色
 	enum class SamplerBorderColor : uint8
 	{
-		/// @brief 透明な黒 (0, 0, 0, 0) | Transparent black (0, 0, 0, 0)
+		/// @brief 透明な黒 (0, 0, 0, 0)
 		TransparentBlack = 0,
 
-		/// @brief 不透明な黒 (0, 0, 0, 1) | Opaque black (0, 0, 0, 1)
+		/// @brief 不透明な黒 (0, 0, 0, 1)
 		OpaqueBlack = 1,
 
-		/// @brief 不透明な白 (1, 1, 1, 1) | Opaque white (1, 1, 1, 1)
+		/// @brief 不透明な白 (1, 1, 1, 1)
 		OpaqueWhite = 2,
 	};
 

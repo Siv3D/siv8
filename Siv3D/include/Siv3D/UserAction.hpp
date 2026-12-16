@@ -20,38 +20,36 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief アプリケーションを終了させるためのユーザアクションを表します。 | User Actions for Application Termination
+	/// @brief アプリケーションを終了させるためのユーザアクションを表します。
 	/// @remark System::SetTerminationTriggers(), System::GetTerminationTriggers(), System::GetUserActions() で使われる定数
-	/// @remark | 演算子で複数の値を組み合わせることができます。
-	/// @remark Constants used for System::SetTerminationTriggers(), System::GetTerminationTriggers(), and System::GetUserActions()
+	/// @remark `|` 演算子で複数の値を組み合わせることができます。
 	namespace UserAction
 	{
 		enum Flag : uint32
 		{
-			/// @brief アプリケーションウィドウの閉じるボタンを押す操作です。 | The user has clicked the close button of the application window.
+			/// @brief アプリケーションウィンドウの閉じるボタンを押す操作です。
 			CloseButtonClicked = 0b000001u,
 
-			/// @brief エスケープキーを押す操作です。 | The user has pressed the escape key.
+			/// @brief エスケープキーを押す操作です。
 			EscapeKeyDown = 0b000010u,
 
-			/// @brief ウィンドウを非アクティブにする操作です。 | The application window has been deactivated.
+			/// @brief ウィンドウを非アクティブにする操作です。
 			WindowDeactivated = 0b000100u,
 
-			/// @brief 何らかのキーを押す操作です。 | The user has pressed a key.
+			/// @brief 何らかのキーを押す操作です。
 			AnyKeyDown = 0b001000u,
 
-			/// @brief 何らかのマウスのボタンを押す操作です。 | The user has pressed a mouse button.
+			/// @brief 何らかのマウスのボタンを押す操作です。
 			MouseButtonDown = 0b010000u,
 
-			/// @brief 何らかのキー、または何らかのマウスのボタンを押す操作です。 | The user has pressed a key or a mouse button.
+			/// @brief 何らかのキー、または何らかのマウスのボタンを押す操作です。
 			AnyKeyOrMouseDown = (AnyKeyDown | MouseButtonDown),
 
-			/// @brief アプリケーションウィドウの閉じるボタンを押すか、エスケープキーを押す操作です。
+			/// @brief アプリケーションウィンドウの閉じるボタンを押すか、エスケープキーを押す操作です。
 			Default = (CloseButtonClicked | EscapeKeyDown),
 
-			/// @brief アプリケーションを終了させるためのユーザアクションを設定しないことを示します。 | None.
+			/// @brief アプリケーションを終了させるためのユーザアクションを設定しないことを示します。
 			/// @remark System::SetTerminationTriggers() にこの定数のみを渡した場合、メインループから抜けるには break や return を使うか、System::Exit() を呼ぶ必要があります。
-			/// @remark When this flag is set exclusively, you must explicitly call System::Exit() to exit the main loop.
 			NoAction = 0u,
 		};
 	};

@@ -112,19 +112,7 @@ namespace s3d
 
 	TextureRegion TextureRegion::stretched(const double x, const double y) const
 	{
-		TextureRegion result{ *this };
-		result.size.x += static_cast<float>(x * 2);
-		result.size.y += static_cast<float>(y * 2);
-
-		const Size baseTextureSize = texture.size();
-		const float uStretch = static_cast<float>(x / baseTextureSize.x);
-		const float vStretch = static_cast<float>(y / baseTextureSize.y);
-		result.uvRect.left		-= uStretch;
-		result.uvRect.right		+= uStretch;
-		result.uvRect.top		-= vStretch;
-		result.uvRect.bottom	+= vStretch;
-
-		return result;
+		return stretched(y, x, y, x);
 	}
 
 	TextureRegion TextureRegion::stretched(const Vec2 _size) const
@@ -134,19 +122,26 @@ namespace s3d
 
 	TextureRegion TextureRegion::stretched(const double top, const double right, const double bottom, const double left) const
 	{
-		TextureRegion result{ *this };
-		result.size.x += static_cast<float>(left + right);
-		result.size.y += static_cast<float>(top + bottom);
+		const double width = Abs(size.x), height = Abs(size.y);
+		const double newWidth = (width + (left + right));
+		const double newHeight = (height + (top + bottom));
+		if ((width == 0.0) || (height == 0.0) || (newWidth <= 0.0) || (newHeight <= 0.0))
+		{
+			return resized(0, 0);
+		}
 
-		const Size baseTextureSize = texture.size();
-		const double du = (1.0 / baseTextureSize.x);
-		const double dv = (1.0 / baseTextureSize.y);
-		result.uvRect.left		-= static_cast<float>(du * left);
-		result.uvRect.right		+= static_cast<float>(du * right);
-		result.uvRect.top		-= static_cast<float>(dv * top);
-		result.uvRect.bottom	+= static_cast<float>(dv * bottom);
-
-		return result;
+		// Signed dimensions exchange the visible edges. The UV differences already include mirroring.
+		const bool flipX = (size.x < 0.0f), flipY = (size.y < 0.0f);
+		const double du = ((static_cast<double>(uvRect.right) - uvRect.left) / width);
+		const double dv = ((static_cast<double>(uvRect.bottom) - uvRect.top) / height);
+		return{
+			texture,
+			static_cast<float>(uvRect.left - (du * (flipX ? right : left))),
+			static_cast<float>(uvRect.top - (dv * (flipY ? bottom : top))),
+			static_cast<float>(uvRect.right + (du * (flipX ? left : right))),
+			static_cast<float>(uvRect.bottom + (dv * (flipY ? top : bottom))),
+			(flipX ? -newWidth : newWidth), (flipY ? -newHeight : newHeight)
+		};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -476,7 +471,12 @@ namespace s3d
 
 	TextureRegion TextureRegion::resized(const double _size) const
 	{
-		return resized(_size, _size);
+		if ((size.x == 0.0f) || (size.y == 0.0f))
+		{
+			return resized(0, 0);
+		}
+
+		return scaled(_size / Max(Abs(size.x), Abs(size.y)));
 	}
 
 	TextureRegion TextureRegion::resized(const double width, const double height) const
@@ -504,31 +504,15 @@ namespace s3d
 		return fitted(_size, _size, allowUpscaling);
 	}
 
-	TextureRegion TextureRegion::fitted(double width, double height, const AllowUpscaling allowUpscaling) const
+	TextureRegion TextureRegion::fitted(const double width, const double height, const AllowUpscaling allowUpscaling) const
 	{
-		if (not allowUpscaling)
+		if ((size.x == 0.0f) || (size.y == 0.0f))
 		{
-			width	= Min<double>(width, size.x);
-			height	= Min<double>(height, size.y);
+			return resized(0, 0);
 		}
 
-		// どれだけの倍率で拡大縮小するか
-		double ws = (width / size.x);
-		double hs = (height / size.y);
-		double targetWidth, targetHeight;
-
-		if (ws < hs)
-		{
-			targetWidth = width;
-			targetHeight = (size.y * ws);
-		}
-		else
-		{
-			targetWidth = (size.x * hs);
-			targetHeight = height;
-		}
-
-		return{ texture, uvRect, targetWidth, targetHeight };
+		const double scale = Min((width / Abs(size.x)), (height / Abs(size.y)));
+		return scaled(allowUpscaling ? scale : Min(scale, 1.0));
 	}
 
 	TextureRegion TextureRegion::fitted(const SizeF& _size, const AllowUpscaling allowUpscaling) const
@@ -549,19 +533,23 @@ namespace s3d
 
 	TextureRegion TextureRegion::operator ()(const double x, const double y, const double w, const double h) const
 	{
-		const float u0 = (static_cast<float>(x) / size.x);
-		const float v0 = (static_cast<float>(y) / size.y);
-		const float u1 = (static_cast<float>(x + w) / size.x);
-		const float v1 = (static_cast<float>(y + h) / size.y);
+		if ((size.x == 0.0f) || (size.y == 0.0f))
+		{
+			return resized(0, 0);
+		}
 
-		const float left	= Math::Lerp(uvRect.left, uvRect.right, u0);
-		const float right	= Math::Lerp(uvRect.left, uvRect.right, u1);
-		const float top		= Math::Lerp(uvRect.top, uvRect.bottom, v0);
-		const float bottom	= Math::Lerp(uvRect.top, uvRect.bottom, v1);
+		const auto mapUV = [](const float from, const float to, const double offset, const float extent)
+		{
+			if (offset == extent) return to;
+			return static_cast<float>(Math::Lerp(from, to, (offset / extent)));
+		};
 
 		return{
 			texture,
-			left, top, right, bottom,
+			mapUV(uvRect.left, uvRect.right, x, size.x),
+			mapUV(uvRect.top, uvRect.bottom, y, size.y),
+			mapUV(uvRect.left, uvRect.right, (x + w), size.x),
+			mapUV(uvRect.top, uvRect.bottom, (y + h), size.y),
 			w, h
 		};
 	}
@@ -636,10 +624,12 @@ namespace s3d
 
 	TexturedRoundRect TextureRegion::rounded(const double r) const
 	{
+		const double round = Min(Abs(r), (Min(Abs(size.x), Abs(size.y)) * 0.5));
+
 		return{
 			texture,
 			uvRect,
-			RoundRect{ 0, 0, size, r }
+			RoundRect{ 0, 0, size, round }
 		};
 	}
 }

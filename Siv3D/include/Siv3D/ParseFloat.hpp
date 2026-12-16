@@ -24,57 +24,57 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @tparam Float 浮動小数点数の型 | Floating-point type
-	/// @param s パースする文字列 | String to parse
-	/// @param location 呼び出し元のソースコードの位置 | Source location of the caller
-	/// @return パースした結果の浮動小数点数 | Parsed floating-point number
-	/// @throw ParseError パースに失敗した場合 | Throws if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @tparam Float 浮動小数点数の型
+	/// @param s パースする文字列
+	/// @param location 呼び出し元のソースコードの位置
+	/// @return パースした結果の浮動小数点数
+	/// @throw ParseError パースに失敗した場合
 	template <Concept::FloatingPoint Float>
 	[[nodiscard]]
 	Float ParseFloat(std::string_view s, const std::source_location& location = std::source_location::current());
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @param location 呼び出し元のソースコードの位置 | Source location of the caller
-	/// @return パースした結果の浮動小数点数 | Parsed floating-point number
-	/// @throw ParseError パースに失敗した場合 | Throws if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @param location 呼び出し元のソースコードの位置
+	/// @return パースした結果の浮動小数点数
+	/// @throw ParseError パースに失敗した場合
 	template <>
 	[[nodiscard]]
 	float ParseFloat<float>(std::string_view s, const std::source_location& location);
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @param location 呼び出し元のソースコードの位置 | Source location of the caller
-	/// @return パースした結果の浮動小数点数 | Parsed floating-point number
-	/// @throw ParseError パースに失敗した場合 | Throws if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @param location 呼び出し元のソースコードの位置
+	/// @return パースした結果の浮動小数点数
+	/// @throw ParseError パースに失敗した場合
 	template <>
 	[[nodiscard]]
 	double ParseFloat<double>(std::string_view s, const std::source_location& location);
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @param location 呼び出し元のソースコードの位置 | Source location of the caller
-	/// @return パースした結果の浮動小数点数 | Parsed floating-point number
-	/// @throw ParseError パースに失敗した場合 | Throws if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @param location 呼び出し元のソースコードの位置
+	/// @return パースした結果の浮動小数点数
+	/// @throw ParseError パースに失敗した場合
 	template <Concept::FloatingPoint Float>
 	[[nodiscard]]
 	Float ParseFloat(StringView s, const std::source_location& location = std::source_location::current());
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @param location 呼び出し元のソースコードの位置 | Source location of the caller
-	/// @return パースした結果の浮動小数点数 | Parsed floating-point number
-	/// @throw ParseError パースに失敗した場合 | Throws if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @param location 呼び出し元のソースコードの位置
+	/// @return パースした結果の浮動小数点数
+	/// @throw ParseError パースに失敗した場合
 	template <>
 	[[nodiscard]]
 	float ParseFloat<float>(StringView s, const std::source_location& location);
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @param location 呼び出し元のソースコードの位置 | Source location of the caller
-	/// @return パースした結果の浮動小数点数 | Parsed floating-point number
-	/// @throw ParseError パースに失敗した場合 | Throws if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @param location 呼び出し元のソースコードの位置
+	/// @return パースした結果の浮動小数点数
+	/// @throw ParseError パースに失敗した場合
 	template <>
 	[[nodiscard]]
 	double ParseFloat<double>(StringView s, const std::source_location& location);
@@ -85,45 +85,45 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @tparam Float 浮動小数点数の型 | Floating-point type
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none | Parsed floating-point number. Returns none if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @tparam Float 浮動小数点数の型
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none
 	template <Concept::FloatingPoint Float>
 	[[nodiscard]]
 	Optional<Float> ParseFloatOpt(std::string_view s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none | Parsed floating-point number. Returns none if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none
 	template <>
 	[[nodiscard]]
 	Optional<float> ParseFloatOpt<float>(std::string_view s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none | Parsed floating-point number. Returns none if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none
 	template <>
 	[[nodiscard]]
 	Optional<double> ParseFloatOpt<double>(std::string_view s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none | Parsed floating-point number. Returns none if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none
 	template <Concept::FloatingPoint Float>
 	[[nodiscard]]
 	Optional<Float> ParseFloatOpt(StringView s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none | Parsed floating-point number. Returns none if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none
 	template <>
 	[[nodiscard]]
 	Optional<float> ParseFloatOpt<float>(StringView s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none | Parsed floating-point number. Returns none if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合は none
 	template <>
 	[[nodiscard]]
 	Optional<double> ParseFloatOpt<double>(StringView s) noexcept;
@@ -134,46 +134,46 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @tparam Float 浮動小数点数の型 | Floating-point type
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因 | Parsed floating-point number. Returns the reason if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @tparam Float 浮動小数点数の型
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因
 	template <Concept::FloatingPoint Float>
 	[[nodiscard]]
 	Result<Float, ParseErrorReason> ParseFloatResult(std::string_view s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @tparam Float 浮動小数点数の型 | Floating-point type
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因 | Parsed floating-point number. Returns the reason if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @tparam Float 浮動小数点数の型
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因
 	template <Concept::FloatingPoint Float>
 	[[nodiscard]]
 	Result<Float, ParseErrorReason> ParseFloatResult(StringView s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因 | Parsed floating-point number. Returns the reason if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因
 	template <>
 	[[nodiscard]]
 	Result<float, ParseErrorReason> ParseFloatResult<float>(std::string_view s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因 | Parsed floating-point number. Returns the reason if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因
 	template <>
 	[[nodiscard]]
 	Result<float, ParseErrorReason> ParseFloatResult<float>(StringView s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因 | Parsed floating-point number. Returns the reason if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因
 	template <>
 	[[nodiscard]]
 	Result<double, ParseErrorReason> ParseFloatResult<double>(std::string_view s) noexcept;
 
-	/// @brief 文字列をパースして浮動小数点数を返します。 | Parses a string and returns a floating-point number.
-	/// @param s パースする文字列 | String to parse
-	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因 | Parsed floating-point number. Returns the reason if parsing fails
+	/// @brief 文字列をパースして浮動小数点数を返します。
+	/// @param s パースする文字列
+	/// @return パースした結果の浮動小数点数。パースに失敗した場合はエラーの原因
 	template <>
 	[[nodiscard]]
 	Result<double, ParseErrorReason> ParseFloatResult<double>(StringView s) noexcept;

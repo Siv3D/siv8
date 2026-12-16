@@ -29,19 +29,12 @@ namespace s3d
 
 		static bool ReadDDSBytes(IReader& reader, void* dst, const size_t size)
 		{
-			auto* out = static_cast<Byte*>(dst);
-			int64 remaining = static_cast<int64>(size);
-			while (remaining > 0)
+			if (not reader.readFully(dst, static_cast<int64>(size)))
 			{
-				const int64 read = reader.read(out, remaining);
-				if ((read <= 0) || (remaining < read))
-				{
-					LOG_FAIL("❌ BCnDecoder: Failed to read DDS data");
-					return false;
-				}
-				out += read;
-				remaining -= read;
+				LOG_FAIL("❌ BCnDecoder: Failed to read DDS data");
+				return false;
 			}
+
 			return true;
 		}
 
@@ -94,7 +87,7 @@ namespace s3d
 			} header{};
 			static_assert(sizeof(header) == 128);
 
-			if ((reader.setPos(0) != 0) || not ReadDDSBytes(reader, &header, sizeof(header)))
+			if (not ReadDDSBytes(reader, &header, sizeof(header)))
 			{
 				return{};
 			}
@@ -212,9 +205,10 @@ namespace s3d
 
 	Optional<ImageInfo> BCnDecoder::getImageInfo(const IReader& reader, const FilePathView) const
 	{
+		const int64 pos = reader.getPos();
 		DDSURFACEDESC2 desc{};
-		
-		if (reader.lookahead(&desc, 4, sizeof(desc)) != sizeof(desc))
+
+		if (((reader.size() - pos) < 4) || (not reader.lookaheadFully(&desc, (pos + 4), sizeof(desc))))
 		{
 			return{};
 		}
