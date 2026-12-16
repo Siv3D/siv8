@@ -52,6 +52,11 @@ TEST_CASE("JSONSerialization 2D Shapes")
 		CHECK((json[U"x"].get<int32>()) == (value.x));
 		CHECK((json[U"y"].get<int32>()) == (value.y));
 		CHECK((json.get<Point>()) == (value));
+
+		const JSON invalid = JSON::Parse(R"({"x":1.5,"y":1e100})");
+		CHECK_THROWS_AS(invalid.get<Point>(), Error);
+		CHECK_FALSE(invalid.getOpt<Point>());
+		CHECK(invalid.getOr<Point>(value) == value);
 	}
 
 	SECTION("Vec2")

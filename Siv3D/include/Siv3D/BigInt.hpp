@@ -95,8 +95,16 @@ namespace s3d
 
 		BigInt& operator =(BigInt&& other) noexcept;
 
+		/// @brief 文字列を多倍長整数に変換して代入します。
+		/// @param number 整数を表す文字列
+		/// @return *this
+		/// @remark 変換中に例外が発生した場合、代入先は変更されません。
 		BigInt& operator =(std::string_view number);
 
+		/// @brief 文字列を多倍長整数に変換して代入します。
+		/// @param number 整数を表す文字列
+		/// @return *this
+		/// @remark 変換中に例外が発生した場合、代入先は変更されません。
 		BigInt& operator =(StringView number);
 
 		////////////////////////////////////////////////////////////////

@@ -57,7 +57,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief フォーマットの名前を返します。
-		/// @return フォーマットの名前。例えば `R8G8_Unorm` では `U"RG8_Unorm"`
+		/// @return `TexturePixelFormat` の列挙名。例えば `R8G8_Unorm` では `U"R8G8_Unorm"`
 		[[nodiscard]]
 		StringView name() const noexcept;
 

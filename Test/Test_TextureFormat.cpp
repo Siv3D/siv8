@@ -49,6 +49,9 @@ TEST_CASE("TextureFormat.properties_and_packed_layout")
 	{
 		const TextureFormat format{ static_cast<TexturePixelFormat>(i) };
 		CAPTURE(i);
+		const String expectedName = Format(format.value());
+		CHECK(expectedName == format.name());
+		CHECK(Format(format) == expectedName);
 		const bool expectedSRGB = ((format.value() == TextureFormat::R8G8B8A8_Unorm_SRGB)
 			|| (format.value() == TextureFormat::BC1_RGBA_Unorm_SRGB)
 			|| (format.value() == TextureFormat::BC3_RGBA_Unorm_SRGB)

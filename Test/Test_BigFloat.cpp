@@ -489,22 +489,25 @@ TEST_CASE("BigFloat.string parsing and recovery")
 {
 	CHECK(BigFloat{ std::string_view{ "1.25x", 4 } } == 1.25);
 	CHECK(BigFloat{ StringView{ U"1.25x", 4 } } == 1.25);
+	const BigFloat large{ "-1.25e1000" };
 	for (const std::string_view text : { "", "+", "-", "xyz", "123x", "0xGG", "1e", "1.2.3", "123456789012345678901234567890x" })
 	{
 		CAPTURE(text);
 		const String wide{ text.begin(), text.end() };
 		CHECK_THROWS(BigFloat{ text });
 		CHECK_THROWS(BigFloat{ StringView{ wide } });
-		BigFloat a{ 123 }, b{ -123 };
+		BigFloat a{ 123 }, b{ large };
 		CHECK_THROWS(a = text);
 		CHECK_THROWS(b = StringView{ wide });
+		CHECK(a == 123);
+		CHECK(b == large);
 		a = 5;
 		b = 6;
 		CHECK(a == 5);
 		CHECK(b == 6);
 		const BigFloat moved{ std::move(a) };
 		CHECK_THROWS(a = text);
-		a = 7;
+		a = U"7";
 		CHECK(a == 7);
 		CHECK(moved == 5);
 	}

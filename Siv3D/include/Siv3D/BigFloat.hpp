@@ -138,8 +138,16 @@ namespace s3d
 
 		BigFloat& operator =(BigFloat&& other) noexcept;
 
+		/// @brief 文字列を多倍長浮動小数点数に変換して代入します。
+		/// @param number 数値を表す文字列
+		/// @return *this
+		/// @remark 変換中に例外が発生した場合、代入先は変更されません。
 		BigFloat& operator =(std::string_view number);
 
+		/// @brief 文字列を多倍長浮動小数点数に変換して代入します。
+		/// @param number 数値を表す文字列
+		/// @return *this
+		/// @remark 変換中に例外が発生した場合、代入先は変更されません。
 		BigFloat& operator =(StringView number);
 
 		////////////////////////////////////////////////////////////////

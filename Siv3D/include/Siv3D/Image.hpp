@@ -1021,7 +1021,8 @@ namespace s3d
 
 		/// @brief 全画素のアルファ乗算を解除します。アルファ値は変更しません。
 		/// @param useSIMD 利用可能な場合に SIMD による高速化を許可するか
-		/// @remark `A > 0` では RGB の各成分を約 `255.0 / A` 倍し、上限を 255 とします。`A == 0` では RGB をすべて 0 にします。
+		/// @remark Color::unpremultiplied() と同じ結果になります。`A > 0` では RGB の各成分を `255.0 / A` 倍して四捨五入し、
+		/// 上限を 255 とします。`A == 0` では RGB をすべて 0 にします。
 		/// 乗算時に丸めや完全な透明化で失われた色は復元できません。
 		/// @see premultiplyAlpha()
 		void unpremultiplyAlpha(bool useSIMD = true);

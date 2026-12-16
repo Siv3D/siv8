@@ -73,6 +73,11 @@ source が無効になる前に一時画像へコピーする。
   `memmove` を使う。view を Image 由来に限定しているため、同じ storage では stride が一致する。
 - fill / overwrite は一時画像を確保しない。`cloned()` は `copyTo()` に委譲する。
   alpha / R-B の SIMD kernel は引き続き全体 Image 専用で、非整列の view へは転用していない。
+- `unpremultiplyAlpha()` の表には、`A > 0` なら `255 / A` を小数部 16 ビットの
+  固定小数点数に切り上げた値を、`A == 0` なら 0 を格納する。
+  これにより、乗算結果の小数部がちょうど 0.5 のときも四捨五入できる。
+  画素ごとの除算は不要で、8 ビットの色成分とアルファ値の全 65,536 通りについて
+  `Color::unpremultiplied()` との一致をテストする。
 
 ## 検証と測定
 

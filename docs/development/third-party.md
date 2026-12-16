@@ -146,6 +146,19 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   ([Test_FmtExtension.cpp](../../Test/Test_FmtExtension.cpp) includes the
   `size_t`-overflow `std::bad_alloc` buffer-preservation regression).
 
+## JSON for Modern C++
+
+In C++17 and later, the bundled [json.hpp](../../Siv3D/include/ThirdParty/nlohmann/json.hpp)
+checks floating-point values before converting them to integers in `ordered_json`.
+Keep both numeric conversion paths covered when updating the library. Array
+elements and engine serializers can call the library's `get` or `get_to`
+directly, bypassing the Siv3D wrapper.
+
+Check the truncated value against an exclusive upper bound of 2 raised to the
+number of value bits. Converting the largest 64-bit integer to `double` can
+round it up to that bound. Run [JSON.floatToInteger](../../Test/Test_JSON.cpp)
+and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updates.
+
 ## libcpprime
 
 - **Location & wrapper**:

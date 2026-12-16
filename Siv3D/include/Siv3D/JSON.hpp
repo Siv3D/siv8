@@ -506,8 +506,9 @@ namespace s3d
 		/// @tparam Type 値の型
 		/// @return 値
 		/// @throw Error JSON の値を Type 型に変換できない場合
-		/// @remark 数値の範囲は検査しません。整数への変換は小数部分を切り捨てます。
-		/// @pre 浮動小数点数から整数への変換では、切り捨て後の値が変換先の範囲内である必要があります。
+		/// @remark 浮動小数点数を整数に変換するときは小数部分を 0 方向に切り捨てます。
+		/// 非有限値、または切り捨て後に変換先の範囲に収まらない値は変換できません。
+		/// 整数同士の変換では範囲を検査しません。例えば `uint8` に変換するとき、`256` は 0 になり、`256.0` は変換に失敗します。
 		template <class Type>
 		[[nodiscard]]
 		Type get() const;
@@ -523,7 +524,7 @@ namespace s3d
 		/// @tparam U 取得できなかった場合に返す値の型
 		/// @param defaultValue 取得できなかった場合に返す値（変数または一時値）
 		/// @return 値
-		/// @remark 数値変換の規則と事前条件は `get()` と同じです。範囲検査には使用できません。
+		/// @see JSON::get() 数値変換の規則
 		template <class Type, class U>
 		[[nodiscard]]
 		Type getOr(U&& defaultValue) const;
@@ -537,7 +538,7 @@ namespace s3d
 		/// @brief 値を Type 型として取得します。
 		/// @tparam Type 値の型
 		/// @return 値。取得できなかった場合は none
-		/// @remark 数値変換の規則と事前条件は `get()` と同じです。範囲検査には使用できません。
+		/// @see JSON::get() 数値変換の規則
 		template <class Type>
 		[[nodiscard]]
 		Optional<Type> getOpt() const;
@@ -1064,7 +1065,7 @@ namespace s3d
 	/// @param json 変換する JSON 値
 	/// @return 変換した値
 	/// @throws Error JSON 値を指定した型に変換できない場合
-	/// @see JSON::get() 数値変換の規則と事前条件
+	/// @see JSON::get() 数値変換の規則
 	template <class Type>
 	[[nodiscard]]
 	Type FromJSON(const JSON& json);
@@ -1080,7 +1081,7 @@ namespace s3d
 	/// @param json JSON 値
 	/// @param defaultValue 既定値（右辺値）。変換に失敗したときだけムーブされることがあります。
 	/// @return 変換した値。変換できない場合は `defaultValue`
-	/// @see JSON::get() 数値変換の規則と事前条件
+	/// @see JSON::get() 数値変換の規則
 	template <class Type>
 		requires (not std::is_reference_v<Type>)
 	[[nodiscard]]
@@ -1091,7 +1092,7 @@ namespace s3d
 	/// @param json JSON 値
 	/// @param defaultValue 既定値
 	/// @return 変換した値。変換できない場合は `defaultValue` のコピー
-	/// @see JSON::get() 数値変換の規則と事前条件
+	/// @see JSON::get() 数値変換の規則
 	template <class Type>
 	[[nodiscard]]
 	Type FromJSONOr(const JSON& json, const Type& defaultValue);
@@ -1106,7 +1107,7 @@ namespace s3d
 	/// @tparam Type 変換先の型
 	/// @param json 変換する JSON 値
 	/// @return 変換した値。変換できない場合は `none`
-	/// @see JSON::get() 数値変換の規則と事前条件
+	/// @see JSON::get() 数値変換の規則
 	template <class Type>
 	[[nodiscard]]
 	Optional<Type> FromJSONOpt(const JSON& json);

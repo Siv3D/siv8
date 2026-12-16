@@ -407,23 +407,35 @@ TEST_CASE("BigInt.string parsing and recovery")
 	CHECK(BigInt{ StringView{ U"123x", 3 } } == 123);
 	CHECK(BigInt{ "-0xff" } == -255);
 	CHECK(BigInt{ "077" } == 63);
+	const BigInt large = -(BigInt{ 1 } << 512) + 7;
 	for (const std::string_view text : { "+", "xyz", "123x", "0xGG", "09", "1.2.3", "123456789012345678901234567890x" })
 	{
 		CAPTURE(text);
 		const String wide{ text.begin(), text.end() };
 		CHECK_THROWS(BigInt{ text });
 		CHECK_THROWS(BigInt{ StringView{ wide } });
-		BigInt a{ 123 }, b{ -123 };
+		BigInt a{ 123 }, b{ large };
 		CHECK_THROWS(a = text);
 		CHECK_THROWS(b = StringView{ wide });
+		CHECK(a == 123);
+		CHECK(b == large);
 		a = 5;
 		b = 6;
 		CHECK(a == 5);
 		CHECK(b == 6);
 		const BigInt moved{ std::move(a) };
 		CHECK_THROWS(a = text);
-		a = 7;
+		a = U"7";
 		CHECK(a == 7);
 		CHECK(moved == 5);
 	}
+
+	BigInt value{ 42 };
+	const std::string digits = large.to_string();
+	CHECK_THROWS(value = (digits + "x"));
+	CHECK(value == 42);
+	CHECK(&(value = digits) == &value);
+	CHECK(value == large);
+	value = U"077";
+	CHECK(value == 63);
 }

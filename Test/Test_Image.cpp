@@ -190,6 +190,36 @@ TEST_CASE("Image.unpremultiplyAlpha")
 	CHECK((image1) == (image2));
 }
 
+TEST_CASE("Image.unpremultiplyAlpha.all_channel_alpha_pairs")
+{
+	// Vary alpha across SIMD lanes. Each channel covers every value at every alpha.
+	const Image source{ 256, Arg::generator = [](int32 alpha, int32 value)
+	{
+		return Color{ value, 255 - value, (value + 1) % 256, alpha };
+	} };
+	Image expected = source;
+	for (auto& pixel : expected)
+	{
+		pixel = pixel.unpremultiplied();
+	}
+
+	for (const bool useSIMD : { false, true })
+	{
+		CAPTURE(useSIMD);
+		Image actual = source;
+		actual.unpremultiplyAlpha(useSIMD);
+		CHECK(actual[7][14].r == 128);
+		CHECK(actual == expected);
+	}
+
+# if defined(SIV3D_IMAGE_ALLOCATION_TEST) && SIV3D_INTRINSIC(SSE)
+	// The public SIMD path selects AVX2 when available. Exercise its fallback too.
+	Image fallback = source;
+	s3d::UnpremultiplyAlpha_SSE41(fallback.data(), fallback.pixelCount());
+	CHECK(fallback == expected);
+# endif
+}
+
 TEST_CASE("Image.bgraToRGBA")
 {
 	const Image testImage = MakeTestImage(512);
@@ -214,11 +244,10 @@ namespace
 		}
 		else if (operation == 1)
 		{
-			// Compute the rounded Q16 reciprocal independently of the lookup table.
-			const uint32 inverse = pixel.a ? ((255u * 65536u + pixel.a / 2u) / pixel.a) : 0;
-			auto channel = [inverse](const uint8 value)
+			// Direct integer division keeps the reference independent of the Q16 table.
+			const auto channel = [alpha = pixel.a](const uint8 value) -> uint8
 			{
-				return static_cast<uint8>(Min(255u, (value * inverse + 32768u) >> 16));
+				return alpha ? static_cast<uint8>(Min(255u, (value * 255u + alpha / 2u) / alpha)) : 0;
 			};
 			pixel.r = channel(pixel.r);
 			pixel.g = channel(pixel.g);

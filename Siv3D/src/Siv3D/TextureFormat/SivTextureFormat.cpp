@@ -263,7 +263,7 @@ namespace s3d
 		{ {
 			{ U"Unknown", DXGI_FORMAT_UNKNOWN, MTLPixelFormat(0), GL_CONSTANTS(0), GL_CONSTANTS(0), GL_CONSTANTS(0), WGPU_CONSTANTS(0), 0, 0 },
 			{ U"R8_Unorm", DXGI_FORMAT_R8_UNORM, MTLPixelFormat::R8Unorm, GL_RED, GL_RED, GL_UNSIGNED_BYTE, TextureFormat_R8Unorm, 1, 1 },
-			{ U"RG8_Unorm", DXGI_FORMAT_R8G8_UNORM, MTLPixelFormat::RG8Unorm, GL_RG, GL_RG, GL_UNSIGNED_BYTE, TextureFormat_RG8Unorm, 2, 2 },
+			{ U"R8G8_Unorm", DXGI_FORMAT_R8G8_UNORM, MTLPixelFormat::RG8Unorm, GL_RG, GL_RG, GL_UNSIGNED_BYTE, TextureFormat_RG8Unorm, 2, 2 },
 			{ U"R16_Float", DXGI_FORMAT_R16_FLOAT, MTLPixelFormat::R16Float, GL_R16F, GL_RED, GL_HALF_FLOAT, TextureFormat_R16Float, 2, 1 },
 			{ U"R8G8B8A8_Unorm", DXGI_FORMAT_R8G8B8A8_UNORM, MTLPixelFormat::RGBA8Unorm, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, TextureFormat_RGBA8Unorm, 4, 4 },
 			{ U"R8G8B8A8_Unorm_SRGB", DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, MTLPixelFormat::RGBA8Unorm_sRGB, GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_BYTE, TextureFormat_RGBA8UnormSrgb, 4, 4, true },

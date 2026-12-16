@@ -64,8 +64,7 @@
 
 ## `Siv3D/include/Siv3D/TextureFormat.hpp`
 
-- [画素形式の対応表](Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)で `R8G8_Unorm` の名前が `RG8_Unorm` になっている。`name()` と文字列化の出力を列挙名に揃えるか決める。
-- `R16G16_Unorm` の WebGPU 形式が `RG16Uint` になっている。対象の WebGPU ヘッダで正規化形式の対応を確認し、未対応の場合の扱いを決める。
+- [画素形式の対応表](Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)で `R16G16_Unorm` の WebGPU 形式が `RG16Uint` になっている。対象の WebGPU ヘッダで正規化形式の対応を確認し、未対応の場合の扱いを決める。
 
 ## `Siv3D/include/Siv3D/Theme.hpp` / SimpleGUI
 
@@ -92,7 +91,6 @@
 
 ## `Siv3D/include/Siv3D/Image.hpp`
 
-- [Image のアルファ乗算解除](Siv3D/src/Siv3D/Image/SivImage_SIMD.cpp)と [Color::unpremultiplied()](Siv3D/include/Siv3D/detail/Color.ipp) で丸め結果が異なる。例として R=7、A=14 のとき前者は 127、後者は 128 になる。全成分値とアルファ値の組で一致させるか、SIMD を含む処理費用も考慮して決める。
 - [メンバ関数の拡張案](docs/image/proposals/member-functions-and-views.md)を基に、v0.6 の復元と v0.8 の追加を段階的に進める。初期候補は grayscale → mosaic → Gaussian。[view と矩形 copy / fill の共通基盤](docs/image/README.md)へ接続し、各機能で全体画像・ROI・結果画像版を揃える。
 - 複数画素を混ぜる処理と非線形の色調補正の追加前に、既存の `IsAlphaPremultiplied` を用いた straight / premultiplied alpha の指定と既定値を決める。近傍 filter では ROI の外側を読む範囲、border、出力の重複、作業領域の再利用を決める。旧 paint / stamp の合成規則は ImagePixel の Source Over と区別して採否を判断する。
 - 既存の SIMD 処理の aligned 前提を ROI に持ち込まず、scalar / SSE / AVX2 / NEON と自動 vectorize を比較する。拡縮は既存の stb_image_resize2 経路を優先して評価する。
@@ -124,9 +122,8 @@
 
 ## `Siv3D/include/Siv3D/JSON.hpp`
 
-### 数値変換と入力検証
+### 入力検証
 
-- `get<T>()` / `getOpt<T>()` / `getOr<T>()` は数値の範囲を検査しない。`256` → `uint8` は `0`、浮動小数点数から整数への範囲外変換は未定義動作になり得る。既存変換を互換性のため残すか、検査付き API を別に設けるか決める。頻繁に使われる取得処理へ範囲・非有限値の分岐を追加する前に明示的な承認を得る。
 - 厳密な JSON 構文検査を必要とする用途には、コメントの受理と重複キーの扱いを選べる API が必要。深さ・入力サイズ制限とストリーミング対応は、想定する非信頼入力の規模から設計する。通常の DOM 読み込みとバリデータを混同しない。
 
 ### 保存時の既存ファイルの保護
@@ -202,11 +199,6 @@
   - BigFloat は `"nanX"` など NaN 表記の後ろに文字が付いた入力を NaN として受理する。
 - BigInt の基数接頭辞・先頭 0（16 進・8 進）や、両型の符号・空白の扱いも含め、コンストラクタと文字列代入で共通の文法を定める。
 - 検査を追加する場合は入力走査のコストを確認し、正常入力・不完全な表記・埋め込み NUL・UTF-32 入力を両型でテストする。
-
-### 不正な文字列を代入したときの状態
-
-- 現在は BigInt が例外後に 0 になり、BigFloat は元の値を保持する。両型とも再代入は可能。
-- BigInt も元の値を保持する契約へ揃えるかを決める。変更する場合は確保・コピーのコストと例外時の保証を確認する。
 
 ## `Siv3D/include/Siv3D/Quaternion.hpp`
 

@@ -24,7 +24,7 @@ Name | Version
 [geometry.hpp](https://github.com/mapbox/geometry.hpp) | v2.0.3
 [GLFW](https://github.com/glfw/glfw) | 3.5.1
 [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | 12.3.2
-[JSON for Modern C++](https://github.com/nlohmann/json) | v3.12.0
+[JSON for Modern C++](https://github.com/nlohmann/json) | v3.12.0 + [integer conversion check](docs/development/third-party.md#json-for-modern-c)
 [levenshtein-sse](https://github.com/addaleax/levenshtein-sse) | 
 [libcpprime](https://github.com/sortA0329/libcpprime) | v1.4.2
 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 3.1.4.1
