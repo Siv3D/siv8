@@ -1503,6 +1503,7 @@ namespace s3d
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param color 弧の色
 		/// @return *this
+		/// @see @ref circle_draw_arc_caps "線幅と全周の扱い"
 		const Circle& drawArc(double startAngle, double angle, double innerThickness = 1.0, double outerThickness = 0.0, const ColorF& color = Palette::White) const;
 
 		/// @brief 平らな線端（Flat）で円の弧を描きます。
@@ -1513,6 +1514,7 @@ namespace s3d
 		/// @param innerColor 内側部分の弧の色
 		/// @param outerColor 外側部分の弧の色
 		/// @return *this
+		/// @see @ref circle_draw_arc_caps "線幅と全周の扱い"
 		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const ColorF& innerColor, const ColorF& outerColor) const;
 
 		/// @brief 平らな線端（Flat）で円の弧を描きます。
@@ -1523,6 +1525,7 @@ namespace s3d
 		/// @param startColor 弧の開始部分の色
 		/// @param endColor 弧の終了部分の色
 		/// @return *this
+		/// @see @ref circle_draw_arc_caps "線幅と全周のグラデーション"
 		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, Arg::start_<ColorF> startColor, Arg::end_<ColorF> endColor) const;
 
 		/// @anchor circle_draw_arc_caps
@@ -1534,9 +1537,10 @@ namespace s3d
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param color 弧の色
 		/// @return *this
-		/// @remark Square は両端を接線方向へ線幅の半分だけ延長します。
-		/// @remark angle が 0 の場合、Square は線端位置に線幅を一辺とする正方形を描きます。
-		/// @remark |angle| が 2π 以上の場合、Square は線端を付けずに描きます。
+		/// @remark 内側と外側の太さの合計が 0 なら描画しません。角度だけが 0 の場合は線端だけを描きます。
+		/// @remark Square は両端を接線方向へ線幅の半分だけ延長します。角度 0 では線幅を一辺とする正方形になります。
+		/// @remark 角度の絶対値が 2π 以上の場合は線端を付けず、指定した方向に 1 周だけ描きます。
+		/// 始終色を指定した場合は 1 周で始点色から終点色へ変化し、両色が異なると開始角で色が切り替わります。
 		const Circle& drawArc(LineCap lineCap, double startAngle, double angle, double innerThickness = 1.0, double outerThickness = 0.0, const ColorF& color = Palette::White) const;
 
 		/// @brief 円の弧を描きます。
@@ -1570,6 +1574,7 @@ namespace s3d
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param pattern 塗りつぶしパターン
 		/// @return *this
+		/// @see @ref circle_draw_arc_caps "線幅と全周の扱い"
 		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
 
 		/// @brief 円の弧を描きます。
@@ -1592,7 +1597,7 @@ namespace s3d
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param color 弧の色
-		/// @remark 角度 0 では指定した線端だけを描きます。全周では Square の延長を省きます。
+		/// @remark 角度 0 では指定した線端だけを描きます。全周では両方の線端を省きます。
 		/// @see @ref circle_draw_arc_caps
 		/// @return *this
 		const Circle& drawArc(LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness = 1.0, double outerThickness = 0.0, const ColorF& color = Palette::White) const;

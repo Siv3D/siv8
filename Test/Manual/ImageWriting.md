@@ -74,8 +74,9 @@ acceptance criterion.
   Square ends extend along the tangent by half the visible radial width. On short
   and almost-full arcs, overlapping CPU caps must not become darker. Zero-angle
   Round and Square arcs draw the cap alone; full CPU arcs match circle frames.
-  GPU Square arcs also extend along the tangent, draw a square at zero angle, and
-  omit caps on full sweeps. GPU caps may darken overlaps.
+  GPU Square arcs also extend along the tangent and draw a square at zero angle.
+  All GPU caps disappear on a full sweep. Check that no darker patch remains
+  at the start angle. Overlapping caps on partial GPU arcs may still darken.
 - With AA enabled and a full Circle sweep, inspect both edges at the top,
   bottom, left, and right. Subpixel frames remain partially covered; wide frames
   have a solid band between the AA edges. The hole preserves its background.

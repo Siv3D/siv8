@@ -160,6 +160,32 @@ TEST_CASE("Mesh3D::Revolve cone and annulus")
 	CHECK((annulus.vertices[0].normal) == (-Float3::UnitY()));
 }
 
+TEST_CASE("Mesh3D::Revolve endpoint radius near zero")
+{
+	constexpr uint32 Segments = 8;
+	constexpr auto options = FullRevolve(Segments);
+	Mesh3DBuilder builder;
+	REQUIRE(builder.addRevolve({ { 0.0, 0.0 }, { 1.0, 1.0 } }, options));
+	const Mesh3D closed = builder.getMesh();
+	CHECK(closed.triangleCount() == Segments);
+
+	for (const double radius : { 1e-6, std::numeric_limits<double>::epsilon() })
+	{
+		CAPTURE(radius);
+		const Mesh3D open = Mesh3D::Revolve({ { radius, 0.0 }, { 1.0, 1.0 } }, options);
+		CHECK(open.triangleCount() == (2 * Segments));
+		REQUIRE_FALSE(open.vertices.isEmpty());
+		CHECK(open.vertices.front().pos.x == static_cast<float>(radius));
+	}
+
+	constexpr double Underflow = 1e-50;
+	CHECK(Mesh3D::Revolve({ { Underflow, 0.0 }, { 1.0, 1.0 } }, options).isEmpty());
+	const auto result = builder.addRevolve({ { 1.0, 0.0 }, { Underflow, 1.0 } }, options);
+	REQUIRE_FALSE(result);
+	CHECK(result.error().code == Mesh3DErrorCode::NumericRange);
+	CheckMeshDataEqual(builder.getMesh(), closed);
+}
+
 TEST_CASE("Mesh3D::Revolve closed hollow profile")
 {
 	constexpr uint32 Segments = 8;

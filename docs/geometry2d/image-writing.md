@@ -83,9 +83,9 @@ contract.)
     subtraction; tiny frames scan the outer span directly).
   - Partial `Circle` arcs default to `Flat` caps, clamp inner radius at `0`
     (using visible radial width for caps), union overlapping caps once, and drop
-    caps on full sweeps via the frame path. By contrast, GPU `Circle` arcs keep
-    full specified thickness past the center, may composite overlapping caps
-    repeatedly, and retain `Round` caps on full sweeps.
+    caps on full sweeps via the frame path. GPU `Circle` arcs also omit caps on
+    full sweeps. They keep the full specified thickness past the center and can
+    composite overlapping caps repeatedly on partial sweeps.
   - `paintTrimmedArc` / `overwriteTrimmedArc` follow
     [`drawTrimmedArc()`](../renderer2d/README.md#trimmed-circle-arcs): sectors
     wider than half a turn split into two forward quadrants plus a middle sector

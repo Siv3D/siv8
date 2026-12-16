@@ -17,6 +17,7 @@
 # include <array>
 # include <atomic>
 # include <chrono>
+# include <cmath>
 # include <iostream>
 
 namespace
@@ -172,9 +173,34 @@ TEST_CASE("Renderer2D.circle_arc_square_colors_and_failure")
 		}
 }
 
-TEST_CASE("Renderer2D.circle_arc_defaults_and_full_square")
+TEST_CASE("Renderer2D.circle_arc_zero_width")
+{
+	uint32 allocations = 0;
+	const auto allocate = [&](uint16, uint32)
+	{
+		++allocations;
+		return Vertex2DBufferPointer{};
+	};
+	const Float4 red{ 1, 0, 0, 0.5f }, blue{ 0, 0, 1, 0.5f };
+	for (const float sweep : { 0.0f, -1.5f, Math::TwoPiF })
+	for (const auto cap : { LineCap::Flat, LineCap::Round, LineCap::Square })
+	for (const auto coloring : { ColorFillDirection::InOut, ColorFillDirection::LeftRight })
+	{
+		CAPTURE(sweep, static_cast<int32>(cap), static_cast<int32>(coloring));
+		CHECK(Vertex2DBuilder::BuildCircleArc(allocate, cap, { 0, 0 }, 60, 0, sweep, 0, coloring, red, blue, 1) == 0);
+		CHECK(Vertex2DBuilder::BuildCircleArc(allocate, cap, LineCap::Round, { 0, 0 }, 60, 0, sweep, 0, coloring, red, blue, 1) == 0);
+		CHECK(allocations == 0);
+	}
+}
+
+TEST_CASE("Renderer2D.circle_arc_defaults_and_full_sweeps")
 {
 	const Circle circle{ 200, 140, 60 };
+	const float almostFull = std::nextafter(Math::TwoPiF, 0.0f);
+	const auto partial = BuildArc(LineCap::Flat, 0, almostFull);
+	CHECK(BuildArc(LineCap::Round, 0, almostFull).count > partial.count);
+	CHECK(BuildArc(LineCap::Square, 0, almostFull).count > partial.count);
+
 	for (const double sweep : { 0.0, 1.5, -4.5, Math::TwoPi, -Math::TwoPi, 10.0, -10.0 })
 		for (const int32 coloring : { 0, 1, 2, 3 })
 		{
@@ -186,9 +212,13 @@ TEST_CASE("Renderer2D.circle_arc_defaults_and_full_square")
 			if (sweep == 0) CHECK(flat.triangles == 0);
 			if (Math::TwoPi <= Abs(sweep))
 			{
-				const auto square = CaptureArc([&] { DrawArc(circle, LineCap::Square, sweep, coloring); });
-				CHECK((square.image == flat.image));
-				CHECK(square.triangles == flat.triangles);
+				for (const auto cap : { LineCap::Square, LineCap::Round })
+				{
+					CAPTURE(static_cast<int32>(cap));
+					const auto capped = CaptureArc([&] { DrawArc(circle, cap, sweep, coloring); });
+					CHECK(capped.image == flat.image);
+					CHECK(capped.triangles == flat.triangles);
+				}
 			}
 		}
 }
@@ -345,6 +375,18 @@ TEST_CASE("Renderer2D.circle_arc_independent_caps")
 		const auto expected = CaptureArc([&] { circle.drawArc(end, start, -1.2, 1.5, 7, 13, Arg::start = last, Arg::end = first); });
 		CHECK(actual.image == expected.image);
 		CHECK(actual.triangles == expected.triangles);
+	}
+	for (const double sweep : { Math::TwoPi, -Math::TwoPi })
+	for (int32 coloring = 0; coloring < 4; ++coloring)
+	{
+		CAPTURE(sweep, coloring);
+		const auto flat = CaptureArc([&] { draw(LineCap::Flat, LineCap::Flat, sweep, coloring); });
+		for (const auto& [start, end] : { std::pair{ LineCap::Round, LineCap::Flat }, std::pair{ LineCap::Square, LineCap::Round } })
+		{
+			const auto actual = CaptureArc([&] { draw(start, end, sweep, coloring); });
+			CHECK(actual.image == flat.image);
+			CHECK(actual.triangles == flat.triangles);
+		}
 	}
 }
 

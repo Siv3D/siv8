@@ -63,9 +63,9 @@ Optional command-line arguments:
   Look at endpoints in the non-Flat and Flat rows. Cut-edge antialiasing can differ
   between the Line shader and the path's geometric cuts.
 - Square, Round and Flat are solid styles and ignore phase. Their open endpoints
-  differ; closed LineStrings have no endpoint caps. Solid arcs retain ordinary
-  `drawArc()` behavior, including the existing Round circle cap overlap visible
-  at the full-circle seam.
+  differ. Closed LineStrings and full solid arcs have no endpoint caps.
+  A full solid circle should look the same with all three cap styles, with
+  no darkened patch at the seam.
 - On the path page, patterned non-Flat presets extend the whole open path by half the width. Each
   dash still has flat cuts. RoundDot places round points and uses Line's open
   non-Flat pitch fitting; RoundDotFlat does not fit the pitch.

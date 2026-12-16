@@ -2667,23 +2667,21 @@ namespace s3d
 
 		Vertex2D::IndexType BuildCircleArc(const BufferCreatorFunc& bufferCreator, const LineCap lineCap, const Float2& center, const float rInner, const float startAngle, const float angle, const float thickness, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const float scale)
 		{
-			// Keep the default Flat path free of cap geometry and gradient work.
-			if (lineCap != LineCap::Flat)
+			if (thickness == 0.0f) return 0;
+
+			// A full turn has no endpoints. Use the entire strip for the gradient.
+			if ((lineCap != LineCap::Flat) && (Abs(angle) < Math::TwoPiF))
 			{
 				if (lineCap == LineCap::Round)
 				{
 					return BuildRoundCircleArc(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 				}
-				if (Abs(angle) < Math::TwoPiF)
-				{
-					return BuildCircleArcStrip<true>(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
-				}
+				return BuildCircleArcStrip<true>(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 			}
 			if (angle == 0.0f)
 			{
 				return 0;
 			}
-			// A full Square arc has no endpoints to extend.
 			return BuildCircleArcStrip<false>(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 		}
 
@@ -2696,13 +2694,12 @@ namespace s3d
 				return BuildCircleArc(bufferCreator, startCap, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 			}
 			if (thickness <= 0.0f) return 0;
-			const bool reverse = (angle < 0.0f);
-			LineCap firstCap = (reverse ? endCap : startCap), lastCap = (reverse ? startCap : endCap);
 			if (Abs(angle) >= Math::TwoPiF)
 			{
-				if (firstCap == LineCap::Square) firstCap = LineCap::Flat;
-				if (lastCap == LineCap::Square) lastCap = LineCap::Flat;
+				return BuildCircleArcStrip<false>(bufferCreator, center, rInner, startAngle, angle, thickness, colorType, color0, color1, scale);
 			}
+			const bool reverse = (angle < 0.0f);
+			const LineCap firstCap = (reverse ? endCap : startCap), lastCap = (reverse ? startCap : endCap);
 			const float halfWidth = (thickness * 0.5f), radius = (rInner + halfWidth);
 			const auto quality = ((angle != 0.0f) ? CalculateCircleArcQuality((rInner + thickness) * scale, Abs(angle)) : Vertex2D::IndexType{ 1 });
 			const auto capQuality = (((firstCap == LineCap::Round) || (lastCap == LineCap::Round))

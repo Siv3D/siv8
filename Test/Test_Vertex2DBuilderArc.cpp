@@ -194,7 +194,7 @@ TEST_CASE("Vertex2DBuilder.arc_vertices_strip")
 		// Zero-sweep Flat and Round arcs have no body; their behavior is covered separately.
 		if ((sweep == 0.0f) && (cap != LineCap::Square)) continue;
 		const bool square = ((cap == LineCap::Square) && (std::abs(sweep) < Math::TwoPiF));
-		const bool round = (cap == LineCap::Round);
+		const bool round = ((cap == LineCap::Round) && (std::abs(sweep) < Math::TwoPiF));
 		const auto mesh = Capture([&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildCircleArc(allocate, cap, Center, innerRadius, start, sweep, Thickness,

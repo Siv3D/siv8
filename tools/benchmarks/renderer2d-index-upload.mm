@@ -395,6 +395,15 @@ int main()
 			return Vertex2DBuilder::BuildCircleArc(allocate, LineCap::Square, { 100, 100 }, 80, 0.3f, 2.0f, 12,
 				ColorFillDirection::LeftRight, Float4{ 1, 0, 0, 0.5f }, Float4{ 0, 0, 1, 0.5f }, 1);
 		});
+		for (const float sweep : { 2.0f, Math::TwoPiF })
+		{
+			MeasureBuilder(device, ((sweep == Math::TwoPiF) ? "FullRoundCircleArc" : "RoundCircleArc"),
+				[&](const BufferCreatorFunc& allocate)
+				{
+					return Vertex2DBuilder::BuildCircleArc(allocate, LineCap::Round, { 100, 100 }, 80, 0.3f, sweep, 12,
+						ColorFillDirection::LeftRight, Float4{ 1, 0, 0, 0.5f }, Float4{ 0, 0, 1, 0.5f }, 1);
+				});
+		}
 		MeasureBuilder(device, "RectShadowHollow", [&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildRectShadow(allocate, { 10, 20, 210, 140 }, 20, Float4{ 0, 0, 0, 0.5f }, false);
