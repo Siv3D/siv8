@@ -15,7 +15,7 @@
 # include "Common.hpp"
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "Optional.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "2DShapes.hpp"
 # include "StringView.hpp"
 # include "TriangleIndex.hpp"

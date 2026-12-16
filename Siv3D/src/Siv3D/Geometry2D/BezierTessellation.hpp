@@ -6,7 +6,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/Bezier.hpp>
+# include <Siv3D/BezierCurves.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <array>
 # include <algorithm>

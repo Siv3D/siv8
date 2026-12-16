@@ -12,7 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "LineStyle.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "LineString.hpp"
 # include "ListUtility.hpp"
 

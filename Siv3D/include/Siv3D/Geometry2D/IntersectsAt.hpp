@@ -13,7 +13,7 @@
 # include "../Common.hpp"
 # include "../Array.hpp"
 # include "../Optional.hpp"
-# include "../PointVector.hpp"
+# include "../PointsAndVectors.hpp"
 # include "../2DShapes.hpp"
 
 namespace s3d

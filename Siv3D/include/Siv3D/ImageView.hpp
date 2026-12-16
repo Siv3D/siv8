@@ -12,7 +12,7 @@
 # pragma once
 # include <span>
 # include "Color.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 
 namespace s3d
 {

@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Polygon.hpp>

@@ -14,7 +14,7 @@
 # include <tuple>
 # include <vector>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/Vertex2D.hpp>
 # include <ThirdParty/Earcut/earcut.hpp>
 

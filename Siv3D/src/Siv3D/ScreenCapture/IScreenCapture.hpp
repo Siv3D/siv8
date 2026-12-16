@@ -12,7 +12,7 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/InputGroups.hpp>
+# include <Siv3D/InputTypes.hpp>
 
 namespace s3d
 {

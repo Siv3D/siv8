@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "SceneSizeMode.hpp"
 # include "SceneResolutionMode.hpp"
 # include "FullscreenSceneMode.hpp"

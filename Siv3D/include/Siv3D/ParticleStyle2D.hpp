@@ -12,7 +12,7 @@
 # pragma once
 # include <array>
 # include <initializer_list>
-# include "ColorHSV.hpp"
+# include "Colors.hpp"
 # include "Easing.hpp"
 
 namespace s3d

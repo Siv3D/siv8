@@ -11,7 +11,7 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "FormatLiteral.hpp"
 
 namespace s3d

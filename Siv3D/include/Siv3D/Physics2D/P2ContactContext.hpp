@@ -12,7 +12,7 @@
 # pragma once
 # include "P2ShapeInfo.hpp"
 # include "../Optional.hpp"
-# include "../PointVector.hpp"
+# include "../PointsAndVectors.hpp"
 # include <concepts>
 
 namespace s3d

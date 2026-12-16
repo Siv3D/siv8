@@ -17,7 +17,7 @@
 # include "P2PreparedShape.hpp"
 # include "P2Geometry.hpp"
 # include "P2Chain.hpp"
-# include "../ColorHSV.hpp"
+# include "../Colors.hpp"
 # include "../Concepts.hpp"
 
 namespace s3d

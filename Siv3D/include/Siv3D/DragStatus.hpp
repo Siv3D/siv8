@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "DragDropItemType.hpp"
 
 namespace s3d

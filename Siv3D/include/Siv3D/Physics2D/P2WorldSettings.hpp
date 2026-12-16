@@ -11,7 +11,7 @@
 
 # pragma once
 # include "../Hertz.hpp"
-# include "../PointVector.hpp"
+# include "../PointsAndVectors.hpp"
 
 namespace s3d
 {

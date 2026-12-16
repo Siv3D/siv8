@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/InputGroups.hpp>
+# include <Siv3D/InputTypes.hpp>
 
 namespace s3d
 {

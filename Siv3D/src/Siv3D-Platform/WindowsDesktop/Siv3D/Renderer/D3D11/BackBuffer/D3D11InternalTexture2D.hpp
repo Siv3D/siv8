@@ -11,8 +11,8 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
-# include <Siv3D/PointVector.hpp>
-# include <Siv3D/ColorHSV.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
+# include <Siv3D/Colors.hpp>
 # include <Siv3D/Renderer/D3D11/D3D11.hpp>
 
 namespace s3d

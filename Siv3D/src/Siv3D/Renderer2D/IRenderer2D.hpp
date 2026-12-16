@@ -14,7 +14,7 @@
 # include <memory>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Optional.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/TriangleIndex.hpp>
 # include <Siv3D/detail/RenderTargetState.hpp>

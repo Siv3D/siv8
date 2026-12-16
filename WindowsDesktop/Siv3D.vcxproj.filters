@@ -2208,7 +2208,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\BigInt.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\PointVector.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\PointsAndVectors.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Vector2D.hpp">
@@ -2253,7 +2253,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ColorF.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\ColorHSV.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\Colors.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ColorF.ipp">
@@ -3582,7 +3582,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Input.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\InputGroups.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\InputTypes.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\InputCombination.hpp">
@@ -5472,7 +5472,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Bezier3.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\Bezier.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\BezierCurves.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\PolynomialSolver.hpp">
@@ -5739,7 +5739,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\StereoSampleInt16.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\WaveSample.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\StereoSamples.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\StereoSampleFloat32.ipp">

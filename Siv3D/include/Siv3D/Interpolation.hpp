@@ -16,8 +16,8 @@
 # include "Optional.hpp"
 # include "CommonFloat.hpp"
 # include "MathConstants.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "Scene.hpp"
 
 namespace s3d

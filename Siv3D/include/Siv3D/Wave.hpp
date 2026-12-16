@@ -11,7 +11,7 @@
 
 # pragma once
 # include "Array.hpp"
-# include "WaveSample.hpp"
+# include "StereoSamples.hpp"
 # include "Duration.hpp"
 # include "IReader.hpp"
 # include "Blob.hpp"

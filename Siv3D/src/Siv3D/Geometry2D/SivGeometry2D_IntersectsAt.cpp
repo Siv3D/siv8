@@ -13,7 +13,7 @@
 # include <tuple>
 # include <Siv3D/ListUtility.hpp>
 # include <Siv3D/2DShapes.hpp>
-# include <Siv3D/Bezier.hpp>
+# include <Siv3D/BezierCurves.hpp>
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/MultiPolygon.hpp>

@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/ColorHSV.hpp>
+# include <Siv3D/Colors.hpp>
 # include <Siv3D/FloatFormatter.hpp>
 
 namespace s3d

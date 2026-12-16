@@ -715,7 +715,7 @@
 ////////////////////////////////////////////////////////////////
 
 // 色
-# include <Siv3D/ColorHSV.hpp>
+# include <Siv3D/Colors.hpp>
 
 // 色 (uint8 x 4)
 # include <Siv3D/Color.hpp>
@@ -834,7 +834,7 @@
 # include <Siv3D/Anchor.hpp>
 
 // ベクトル
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 
 // 整数の 2 次元ベクトル
 # include <Siv3D/Point.hpp>
@@ -940,7 +940,7 @@
 // 点の集合（とそれをつないで表現される線分）
 # include <Siv3D/LineString.hpp> // ToDo
 
-# include <Siv3D/Bezier.hpp>
+# include <Siv3D/BezierCurves.hpp>
 
 // 2 次ベジェ曲線
 # include <Siv3D/Bezier2.hpp>
@@ -1490,7 +1490,7 @@
 # include <Siv3D/InputDeviceType.hpp>
 
 // 入力ボタンの表現
-# include <Siv3D/InputGroups.hpp>
+# include <Siv3D/InputTypes.hpp>
 # include <Siv3D/Input.hpp>
 # include <Siv3D/InputCombination.hpp>
 # include <Siv3D/InputGroup.hpp>
@@ -1850,7 +1850,7 @@
 
 
 
-# include <Siv3D/WaveSample.hpp>
+# include <Siv3D/StereoSamples.hpp>
 # include <Siv3D/StereoSampleInt16.hpp>
 # include <Siv3D/StereoSampleFloat32.hpp>
 # include <Siv3D/Wave.hpp> // ToDo

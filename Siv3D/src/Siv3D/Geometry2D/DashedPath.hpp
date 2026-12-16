@@ -11,7 +11,7 @@
 # include <cmath>
 # include <span>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include "DashPattern.hpp"
 
 namespace s3d::detail::DashedPath

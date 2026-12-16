@@ -11,8 +11,8 @@
 
 # pragma once
 # include "Common.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "ReadingDirection.hpp"
 # include "Utility.hpp"
 

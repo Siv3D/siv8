@@ -6,7 +6,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "Bezier.hpp"
+# include "BezierCurves.hpp"
 # include "LineString.hpp"
 # include "LineStyle.hpp"
 # include "LineCap.hpp"

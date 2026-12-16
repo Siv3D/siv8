@@ -12,7 +12,7 @@
 # pragma once
 # include <utility>
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "Random.hpp"
 # include "2DShapes.hpp"
 # include "DiscreteDistribution.hpp"

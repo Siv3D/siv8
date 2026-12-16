@@ -16,7 +16,7 @@
 # include "Common.hpp"
 # include "BigInt.hpp"
 # include "BigFloat.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "detail/Math_impl.ipp"
 
 namespace s3d

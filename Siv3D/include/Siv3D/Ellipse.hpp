@@ -12,9 +12,9 @@
 # pragma once
 # include "Common.hpp"
 # include "Geometry2D/Geometry2DConcepts.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "LineCap.hpp"
-# include "ColorHSV.hpp"
+# include "Colors.hpp"
 # include "PredefinedNamedParameter.hpp"
 
 namespace s3d

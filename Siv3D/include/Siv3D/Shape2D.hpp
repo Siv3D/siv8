@@ -12,7 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "Array.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "TriangleIndex.hpp"
 # include "2DShapes.hpp"
 # include "CurveQuality.hpp"

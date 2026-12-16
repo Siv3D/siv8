@@ -50,7 +50,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\BatteryChargeStatus.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BC7Preset.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BCnData.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\Bezier.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\BezierCurves.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Bezier2.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Bezier2Walker.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Bezier3.hpp" />
@@ -80,7 +80,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Clipboard.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Color.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ColorF.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\ColorHSV.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Colors.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Colormap.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ColormapType.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ColorWriteMask.hpp" />
@@ -635,7 +635,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\InputCombination.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\InputDeviceType.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\InputGroup.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\InputGroups.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\InputTypes.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\InputState.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Interpolation.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\JoinStyle.hpp" />
@@ -723,7 +723,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Point.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Point3D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PointsPerCircle.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\PointVector.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\PointsAndVectors.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Polygon.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PolygonFailureType.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\IsPrime.hpp" />
@@ -929,7 +929,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\VoronoiCell.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Wave.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\WaveProcessing.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\WaveSample.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\StereoSamples.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\WAVSaveFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BrowserApp.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Window.hpp" />

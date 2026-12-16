@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/ColorHSV.hpp>
+# include <Siv3D/Colors.hpp>
 # include <Siv3D/IntFormatter.hpp>
 # include <Siv3D/HalfFloat.hpp>
 

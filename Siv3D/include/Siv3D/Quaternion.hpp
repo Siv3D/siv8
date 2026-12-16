@@ -12,7 +12,7 @@
 # pragma once
 # include <utility>
 # include "Common.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "SimdFloat4.hpp"
 
 namespace s3d

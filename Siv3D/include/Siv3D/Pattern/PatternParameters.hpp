@@ -13,8 +13,8 @@
 # include <array>
 # include <cmath>
 # include "../Common.hpp"
-# include "../PointVector.hpp"
-# include "../ColorHSV.hpp"
+# include "../PointsAndVectors.hpp"
+# include "../Colors.hpp"
 # include "../Mat3x2.hpp"
 # include "PatternType.hpp"
 

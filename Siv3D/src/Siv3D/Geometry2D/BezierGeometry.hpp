@@ -8,7 +8,7 @@
 # include <array>
 # include <limits>
 # include <utility>
-# include <Siv3D/Bezier.hpp>
+# include <Siv3D/BezierCurves.hpp>
 # include <Siv3D/Line.hpp>
 # include <Siv3D/Quad.hpp>
 # include <Siv3D/SuperEllipse.hpp>

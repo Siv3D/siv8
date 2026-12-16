@@ -16,7 +16,7 @@
 # include <numeric>
 # include "Common.hpp"
 # include "Concepts.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "Random.hpp"
 # include "Shuffle.hpp"
 

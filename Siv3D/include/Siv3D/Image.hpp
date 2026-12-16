@@ -14,7 +14,7 @@
 # include "Array.hpp"
 # include "Grid.hpp"
 # include "AlignedAllocator.hpp"
-# include "ColorHSV.hpp"
+# include "Colors.hpp"
 # include "Emoji.hpp"
 # include "ImageFormat.hpp"
 # include "Blob.hpp"

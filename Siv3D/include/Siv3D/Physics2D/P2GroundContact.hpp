@@ -12,7 +12,7 @@
 # pragma once
 # include "P2ShapeInfo.hpp"
 # include "../MathConstants.hpp"
-# include "../PointVector.hpp"
+# include "../PointsAndVectors.hpp"
 
 namespace s3d
 {

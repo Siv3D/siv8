@@ -416,7 +416,7 @@
 		F9070C9F2B9F175000383E4D /* Char.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC62B9F175000383E4D /* Char.hpp */; };
 		F9070CA02B9F175000383E4D /* Color.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC72B9F175000383E4D /* Color.hpp */; };
 		F9070CA12B9F175000383E4D /* ColorF.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC82B9F175000383E4D /* ColorF.hpp */; };
-		F9070CA22B9F175000383E4D /* ColorHSV.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC92B9F175000383E4D /* ColorHSV.hpp */; };
+		F9070CA22B9F175000383E4D /* Colors.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC92B9F175000383E4D /* Colors.hpp */; };
 		F9070CA32B9F175000383E4D /* Common.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BCA2B9F175000383E4D /* Common.hpp */; };
 		F9070CA42B9F175000383E4D /* CommonFloat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BCB2B9F175000383E4D /* CommonFloat.hpp */; };
 		F9070CA52B9F175000383E4D /* CompilerVersion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BCC2B9F175000383E4D /* CompilerVersion.hpp */; };
@@ -491,7 +491,7 @@
 		F9070CEC2B9F175100383E4D /* PCG64.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C132B9F175000383E4D /* PCG64.hpp */; };
 		F9070CED2B9F175100383E4D /* Platform.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C142B9F175000383E4D /* Platform.hpp */; };
 		F9070CEE2B9F175100383E4D /* Point.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C152B9F175000383E4D /* Point.hpp */; };
-		F9070CEF2B9F175100383E4D /* PointVector.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C162B9F175000383E4D /* PointVector.hpp */; };
+		F9070CEF2B9F175100383E4D /* PointsAndVectors.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C162B9F175000383E4D /* PointsAndVectors.hpp */; };
 		F9070CF02B9F175100383E4D /* PredefinedNamedParameter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C172B9F175000383E4D /* PredefinedNamedParameter.hpp */; };
 		F9070CF12B9F175100383E4D /* PredefinedYesNo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C182B9F175000383E4D /* PredefinedYesNo.hpp */; };
 		F9070CF22B9F175100383E4D /* PRNG.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C192B9F175000383E4D /* PRNG.hpp */; };
@@ -1373,7 +1373,7 @@
 		F9797DC32F60272200518D26 /* StereoSampleFloat32.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DBE2F60272200518D26 /* StereoSampleFloat32.hpp */; };
 		F9797DC42F60272200518D26 /* StereoSampleInt16.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DBF2F60272200518D26 /* StereoSampleInt16.hpp */; };
 		F9797DC52F60272200518D26 /* TextToSpeech.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC02F60272200518D26 /* TextToSpeech.hpp */; };
-		F9797DC62F60272200518D26 /* WaveSample.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC22F60272200518D26 /* WaveSample.hpp */; };
+		F9797DC62F60272200518D26 /* StereoSamples.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC22F60272200518D26 /* StereoSamples.hpp */; };
 		F9797DC72F60272200518D26 /* Wave.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC12F60272200518D26 /* Wave.hpp */; };
 		F9797DCA2F60275800518D26 /* StereoSampleInt16.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC92F60275800518D26 /* StereoSampleInt16.ipp */; };
 		F9797DCB2F60275800518D26 /* StereoSampleFloat32.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC82F60275800518D26 /* StereoSampleFloat32.ipp */; };
@@ -2700,7 +2700,7 @@
 		F98605BC2BE4B65B006A4C0F /* InputCombination.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605B62BE4B65A006A4C0F /* InputCombination.hpp */; };
 		F98605BD2BE4B65B006A4C0F /* Input.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605B72BE4B65A006A4C0F /* Input.hpp */; };
 		F98605BE2BE4B65B006A4C0F /* InputGroup.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605B82BE4B65B006A4C0F /* InputGroup.hpp */; };
-		F98605BF2BE4B65B006A4C0F /* InputGroups.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605B92BE4B65B006A4C0F /* InputGroups.hpp */; };
+		F98605BF2BE4B65B006A4C0F /* InputTypes.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605B92BE4B65B006A4C0F /* InputTypes.hpp */; };
 		F98605C12BE4B65B006A4C0F /* Keyboard.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605BB2BE4B65B006A4C0F /* Keyboard.hpp */; };
 		F98605C52BE4B680006A4C0F /* InputCombination.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F98605C22BE4B680006A4C0F /* InputCombination.ipp */; };
 		F98605C62BE4B680006A4C0F /* InputGroup.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F98605C32BE4B680006A4C0F /* InputGroup.ipp */; };
@@ -2994,7 +2994,7 @@
 		F998813E2F40B4F600C8991D /* Bezier3.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F998813D2F40B4F600C8991D /* Bezier3.ipp */; };
 		F99881412F40B51200C8991D /* SivBezier2.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F998813F2F40B51200C8991D /* SivBezier2.cpp */; };
 		F99881442F40B51A00C8991D /* SivBezier3.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F99881422F40B51A00C8991D /* SivBezier3.cpp */; };
-		F99881462F40B53300C8991D /* Bezier.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F99881452F40B53300C8991D /* Bezier.hpp */; };
+		F99881462F40B53300C8991D /* BezierCurves.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F99881452F40B53300C8991D /* BezierCurves.hpp */; };
 		F99881482F40B54A00C8991D /* PolynomialSolver.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F99881472F40B54A00C8991D /* PolynomialSolver.hpp */; };
 		F998814B2F40B55E00C8991D /* SivPolynomialSolver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F99881492F40B55E00C8991D /* SivPolynomialSolver.cpp */; };
 		F998814E2F40B56800C8991D /* SivMultiPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F998814C2F40B56800C8991D /* SivMultiPolygon.cpp */; };
@@ -4199,7 +4199,7 @@
 		F9070BC62B9F175000383E4D /* Char.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Char.hpp; sourceTree = "<group>"; };
 		F9070BC72B9F175000383E4D /* Color.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Color.hpp; sourceTree = "<group>"; };
 		F9070BC82B9F175000383E4D /* ColorF.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ColorF.hpp; sourceTree = "<group>"; };
-		F9070BC92B9F175000383E4D /* ColorHSV.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ColorHSV.hpp; sourceTree = "<group>"; };
+		F9070BC92B9F175000383E4D /* Colors.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Colors.hpp; sourceTree = "<group>"; };
 		F9070BCA2B9F175000383E4D /* Common.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Common.hpp; sourceTree = "<group>"; };
 		F9070BCB2B9F175000383E4D /* CommonFloat.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = CommonFloat.hpp; sourceTree = "<group>"; };
 		F9070BCC2B9F175000383E4D /* CompilerVersion.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = CompilerVersion.hpp; sourceTree = "<group>"; };
@@ -4274,7 +4274,7 @@
 		F9070C132B9F175000383E4D /* PCG64.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PCG64.hpp; sourceTree = "<group>"; };
 		F9070C142B9F175000383E4D /* Platform.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Platform.hpp; sourceTree = "<group>"; };
 		F9070C152B9F175000383E4D /* Point.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Point.hpp; sourceTree = "<group>"; };
-		F9070C162B9F175000383E4D /* PointVector.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PointVector.hpp; sourceTree = "<group>"; };
+		F9070C162B9F175000383E4D /* PointsAndVectors.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PointsAndVectors.hpp; sourceTree = "<group>"; };
 		F9070C172B9F175000383E4D /* PredefinedNamedParameter.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PredefinedNamedParameter.hpp; sourceTree = "<group>"; };
 		F9070C182B9F175000383E4D /* PredefinedYesNo.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PredefinedYesNo.hpp; sourceTree = "<group>"; };
 		F9070C192B9F175000383E4D /* PRNG.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PRNG.hpp; sourceTree = "<group>"; };
@@ -5255,7 +5255,7 @@
 		F9797DBF2F60272200518D26 /* StereoSampleInt16.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StereoSampleInt16.hpp; sourceTree = "<group>"; };
 		F9797DC02F60272200518D26 /* TextToSpeech.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextToSpeech.hpp; sourceTree = "<group>"; };
 		F9797DC12F60272200518D26 /* Wave.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Wave.hpp; sourceTree = "<group>"; };
-		F9797DC22F60272200518D26 /* WaveSample.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WaveSample.hpp; sourceTree = "<group>"; };
+		F9797DC22F60272200518D26 /* StereoSamples.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StereoSamples.hpp; sourceTree = "<group>"; };
 		F9797DC82F60275800518D26 /* StereoSampleFloat32.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StereoSampleFloat32.ipp; sourceTree = "<group>"; };
 		F9797DC92F60275800518D26 /* StereoSampleInt16.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StereoSampleInt16.ipp; sourceTree = "<group>"; };
 		F9797DCC2F60277E00518D26 /* ITextToSpeech.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ITextToSpeech.hpp; sourceTree = "<group>"; };
@@ -5669,7 +5669,7 @@
 		F98605B62BE4B65A006A4C0F /* InputCombination.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = InputCombination.hpp; sourceTree = "<group>"; };
 		F98605B72BE4B65A006A4C0F /* Input.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Input.hpp; sourceTree = "<group>"; };
 		F98605B82BE4B65B006A4C0F /* InputGroup.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = InputGroup.hpp; sourceTree = "<group>"; };
-		F98605B92BE4B65B006A4C0F /* InputGroups.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = InputGroups.hpp; sourceTree = "<group>"; };
+		F98605B92BE4B65B006A4C0F /* InputTypes.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = InputTypes.hpp; sourceTree = "<group>"; };
 		F98605BB2BE4B65B006A4C0F /* Keyboard.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Keyboard.hpp; sourceTree = "<group>"; };
 		F98605C22BE4B680006A4C0F /* InputCombination.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = InputCombination.ipp; sourceTree = "<group>"; };
 		F98605C32BE4B680006A4C0F /* InputGroup.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = InputGroup.ipp; sourceTree = "<group>"; };
@@ -6893,7 +6893,7 @@
 		F998813D2F40B4F600C8991D /* Bezier3.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Bezier3.ipp; sourceTree = "<group>"; };
 		F998813F2F40B51200C8991D /* SivBezier2.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivBezier2.cpp; sourceTree = "<group>"; };
 		F99881422F40B51A00C8991D /* SivBezier3.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivBezier3.cpp; sourceTree = "<group>"; };
-		F99881452F40B53300C8991D /* Bezier.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Bezier.hpp; sourceTree = "<group>"; };
+		F99881452F40B53300C8991D /* BezierCurves.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BezierCurves.hpp; sourceTree = "<group>"; };
 		F99881472F40B54A00C8991D /* PolynomialSolver.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PolynomialSolver.hpp; sourceTree = "<group>"; };
 		F99881492F40B55E00C8991D /* SivPolynomialSolver.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivPolynomialSolver.cpp; sourceTree = "<group>"; };
 		F998814C2F40B56800C8991D /* SivMultiPolygon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivMultiPolygon.cpp; sourceTree = "<group>"; };
@@ -8874,7 +8874,7 @@
 				F99881892F487FCE00C8991D /* BatteryChargeStatus.hpp */,
 				C54074A46DE041298652306F /* BC7Preset.hpp */,
 				F9B7DA1A2D8C72DF002ABACE /* BCnData.hpp */,
-				F99881452F40B53300C8991D /* Bezier.hpp */,
+				F99881452F40B53300C8991D /* BezierCurves.hpp */,
 				F95122102CB62E6B00151291 /* Bezier2.hpp */,
 				F99881552F40B59A00C8991D /* Bezier2Walker.hpp */,
 				F95122112CB62E6B00151291 /* Bezier3.hpp */,
@@ -8908,7 +8908,7 @@
 				F99881712F45A20600C8991D /* Clipboard.hpp */,
 				F9070BC72B9F175000383E4D /* Color.hpp */,
 				F9070BC82B9F175000383E4D /* ColorF.hpp */,
-				F9070BC92B9F175000383E4D /* ColorHSV.hpp */,
+				F9070BC92B9F175000383E4D /* Colors.hpp */,
 				F986F8952BC7FB32006A4C0F /* Colormap.hpp */,
 				F986F8962BC7FB32006A4C0F /* ColormapType.hpp */,
 				F9712A4B2C269B850049CC26 /* ColorWriteMask.hpp */,
@@ -9050,7 +9050,7 @@
 				F98605B62BE4B65A006A4C0F /* InputCombination.hpp */,
 				F96F95E72C359E390033353E /* InputDeviceType.hpp */,
 				F98605B82BE4B65B006A4C0F /* InputGroup.hpp */,
-				F98605B92BE4B65B006A4C0F /* InputGroups.hpp */,
+				F98605B92BE4B65B006A4C0F /* InputTypes.hpp */,
 				F98605DA2BE50001006A4C0F /* InputState.hpp */,
 				F9070BF42B9F175000383E4D /* Int128.hpp */,
 				F9E794272C12B861002615BA /* Interpolation.hpp */,
@@ -9178,7 +9178,7 @@
 				F9070C152B9F175000383E4D /* Point.hpp */,
 				F9528B942BBC76D300222F45 /* Point3D.hpp */,
 				F9F00A482CD299120097C165 /* PointsPerCircle.hpp */,
-				F9070C162B9F175000383E4D /* PointVector.hpp */,
+				F9070C162B9F175000383E4D /* PointsAndVectors.hpp */,
 				F9DD96622F13EFA60026DFA5 /* PoissonDiskSampler2D.hpp */,
 				F95122122CB62E6B00151291 /* Polygon.hpp */,
 				F951221C2CB8227E00151291 /* PolygonFailureType.hpp */,
@@ -9336,7 +9336,7 @@
 				F9DD96692F13EFDE0026DFA5 /* VoronoiCell.hpp */,
 				F9797DC12F60272200518D26 /* Wave.hpp */,
 				F9797E642F667E6100518D26 /* WaveProcessing.hpp */,
-				F9797DC22F60272200518D26 /* WaveSample.hpp */,
+				F9797DC22F60272200518D26 /* StereoSamples.hpp */,
 				F9797E5F2F667E2F00518D26 /* WAVSaveFormat.hpp */,
 				F9F00A832CE06CD50097C165 /* BrowserApp.hpp */,
 				F9070C3A2B9F175000383E4D /* Window.hpp */,
@@ -16719,7 +16719,7 @@
 				84D5715483BD9B0F930277D9 /* Spline2D.ipp in Headers */,
 				F902E0F82E9E715C002C6B92 /* TextFileReaderDetail.hpp in Headers */,
 				F986023F2BCFBB54006A4C0F /* SkRecord.h in Headers */,
-				F99881462F40B53300C8991D /* Bezier.hpp in Headers */,
+				F99881462F40B53300C8991D /* BezierCurves.hpp in Headers */,
 				F9712A422C2599090049CC26 /* ScopedRenderStates2D.hpp in Headers */,
 				F9797DE82F62761400518D26 /* RenderedPDFPage.ipp in Headers */,
 				F9797DE92F62761400518D26 /* PDFLinkInfo.ipp in Headers */,
@@ -16879,7 +16879,7 @@
 				F9070C572B9F175000383E4D /* FmtHelper.ipp in Headers */,
 				F9070CA92B9F175000383E4D /* FileCopyOption.hpp in Headers */,
 				F986014A2BCFBB53006A4C0F /* SkAnalyticEdge.h in Headers */,
-				F9070CA22B9F175000383E4D /* ColorHSV.hpp in Headers */,
+				F9070CA22B9F175000383E4D /* Colors.hpp in Headers */,
 				F98600AC2BCFBB53006A4C0F /* SkNWayCanvas.h in Headers */,
 				F986007C2BCFBB53006A4C0F /* SkMath.h in Headers */,
 				F98601762BCFBB53006A4C0F /* SkBlurMaskFilterImpl.h in Headers */,
@@ -17207,7 +17207,7 @@
 				F9797DC32F60272200518D26 /* StereoSampleFloat32.hpp in Headers */,
 				F9797DC42F60272200518D26 /* StereoSampleInt16.hpp in Headers */,
 				F9797DC52F60272200518D26 /* TextToSpeech.hpp in Headers */,
-				F9797DC62F60272200518D26 /* WaveSample.hpp in Headers */,
+				F9797DC62F60272200518D26 /* StereoSamples.hpp in Headers */,
 				F9797DC72F60272200518D26 /* Wave.hpp in Headers */,
 				F9FD0B942D1D334700A584CE /* MTLTypes.hpp in Headers */,
 				F9FD0B952D1D334700A584CE /* MTLPipeline.hpp in Headers */,
@@ -17595,7 +17595,7 @@
 				F98603C92BCFBB54006A4C0F /* SkSLNoOpErrorReporter.h in Headers */,
 				F98603292BCFBB54006A4C0F /* SkPathOpsQuad.h in Headers */,
 				F9528C852BC05B5B00222F45 /* BMPHeader.hpp in Headers */,
-				F98605BF2BE4B65B006A4C0F /* InputGroups.hpp in Headers */,
+				F98605BF2BE4B65B006A4C0F /* InputTypes.hpp in Headers */,
 				F9E5FC1E2BC13CAB0081A4F7 /* JPEGDecoder.hpp in Headers */,
 				F9070CEA2B9F175100383E4D /* ParseFloat.hpp in Headers */,
 				0AABC3CACA28C759ADF1BDEF /* Physics2D.hpp in Headers */,
@@ -18074,7 +18074,7 @@
 				F98601F32BCFBB53006A4C0F /* SkMatrixUtils.h in Headers */,
 				F986053E2BD2039F006A4C0F /* MathParser.hpp in Headers */,
 				F986028E2BCFBB54006A4C0F /* SkTraceEventCommon.h in Headers */,
-				F9070CEF2B9F175100383E4D /* PointVector.hpp in Headers */,
+				F9070CEF2B9F175100383E4D /* PointsAndVectors.hpp in Headers */,
 				F98605D22BE4BE67006A4C0F /* CKeyboard.hpp in Headers */,
 				F9528C4E2BBFEC3800222F45 /* MappedMemoryView.hpp in Headers */,
 				F98602432BCFBB54006A4C0F /* SkRecordedDrawable.h in Headers */,

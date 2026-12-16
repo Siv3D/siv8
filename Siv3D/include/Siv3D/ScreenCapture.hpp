@@ -13,7 +13,7 @@
 # include "Common.hpp"
 # include "Array.hpp"
 # include "String.hpp"
-# include "InputGroups.hpp"
+# include "InputTypes.hpp"
 
 namespace s3d
 {

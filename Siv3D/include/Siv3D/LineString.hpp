@@ -12,8 +12,8 @@
 # pragma once
 # include "Common.hpp"
 # include "LineStyle.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "Array.hpp"
 # include "ArrayAlgorithm.hpp"
 # include "ArrayRandom.hpp"

@@ -13,7 +13,7 @@
 # include "Common.hpp"
 # include "TexturePixelFormat.hpp"
 # include "StringView.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 
 namespace s3d
 {

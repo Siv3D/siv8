@@ -12,8 +12,8 @@
 # pragma once
 # include "Common.hpp"
 # include "Geometry2D/Geometry2DConcepts.hpp"
-# include "PointVector.hpp"
-# include "ColorHSV.hpp"
+# include "PointsAndVectors.hpp"
+# include "Colors.hpp"
 # include "CurveQuality.hpp"
 # include "NamedParameter.hpp"
 # include "PredefinedNamedParameter.hpp"

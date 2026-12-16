@@ -7,7 +7,7 @@
 
 # pragma once
 # include "SplineLocation.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 
 namespace s3d
 {

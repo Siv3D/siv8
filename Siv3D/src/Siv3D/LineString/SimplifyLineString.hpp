@@ -7,7 +7,7 @@
 # pragma once
 # include <span>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/PredefinedYesNo.hpp>
 
 namespace s3d::detail

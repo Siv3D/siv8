@@ -18,7 +18,7 @@
 # include "../Common.hpp"
 # include "../Array.hpp"
 # include "../Optional.hpp"
-# include "../PointVector.hpp"
+# include "../PointsAndVectors.hpp"
 # include "../2DShapes.hpp"
 # include "Geometry2DCommon.hpp"
 # include "PointContainment.hpp"

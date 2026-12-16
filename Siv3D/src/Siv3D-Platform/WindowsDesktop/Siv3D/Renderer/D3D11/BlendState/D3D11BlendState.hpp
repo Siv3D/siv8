@@ -13,7 +13,7 @@
 # include <Siv3D/Common.hpp>
 # include <Siv3D/BlendState.hpp>
 # include <Siv3D/HashMap.hpp>
-# include <Siv3D/PointVector.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 # include "../Device/D3D11Device.hpp"
 
 namespace s3d

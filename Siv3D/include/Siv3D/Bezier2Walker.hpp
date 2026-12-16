@@ -11,7 +11,7 @@
 
 # pragma once
 # include "Common.hpp"
-# include "Bezier.hpp"
+# include "BezierCurves.hpp"
 
 namespace s3d
 {		

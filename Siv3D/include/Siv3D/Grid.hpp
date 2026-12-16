@@ -13,7 +13,7 @@
 # include <ranges>
 # include "Common.hpp"
 # include "Array.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 # include "Shuffle.hpp"
 # include "GridConnectivity.hpp"
 

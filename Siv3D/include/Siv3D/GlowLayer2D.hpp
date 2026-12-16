@@ -13,7 +13,7 @@
 # include <memory>
 # include "FunctionRef.hpp"
 # include "MSAASampleCount.hpp"
-# include "PointVector.hpp"
+# include "PointsAndVectors.hpp"
 
 namespace s3d
 {
