@@ -11,12 +11,12 @@
 
 # pragma once
 # include <Siv3D/AssetHandleManager/AssetHandleManager.hpp>
-# include "IEffect.hpp"
-# include "EffectData.hpp"
+# include "IEffectGroup.hpp"
+# include "EffectGroupData.hpp"
 
 namespace s3d
 {
-	class CEffect final : public ISiv3DEffect
+	class CEffectGroup final : public ISiv3DEffectGroup
 	{
 	public:
 
@@ -26,7 +26,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		CEffect();
+		CEffectGroup();
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -34,7 +34,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		~CEffect();
+		~CEffectGroup();
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -50,7 +50,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		Effect::IDType create(double maxLifeTimeSec, bool sortingEnabled) override;
+		EffectGroup::IDType create(double maxLifeTimeSec, bool sortingEnabled) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -58,7 +58,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void release(Effect::IDType handleID) override;
+		void release(EffectGroup::IDType handleID) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -66,7 +66,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void add(Effect::IDType handleID, std::unique_ptr<IEffect> effect, double initialElapsedTimeSec) override;
+		void add(EffectGroup::IDType handleID, std::unique_ptr<IEffect> effect, double initialElapsedTimeSec) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -74,7 +74,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		size_t size(Effect::IDType handleID) override;
+		size_t size(EffectGroup::IDType handleID) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -82,7 +82,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void pause(Effect::IDType handleID) override;
+		void pause(EffectGroup::IDType handleID) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -90,7 +90,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool isPaused(Effect::IDType handleID) override;
+		bool isPaused(EffectGroup::IDType handleID) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -98,7 +98,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void resume(Effect::IDType handleID) override;
+		void resume(EffectGroup::IDType handleID) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -106,9 +106,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void setSpeed(Effect::IDType handleID, double speed) override;
+		void setSpeed(EffectGroup::IDType handleID, double speed) override;
 
-		double getSpeed(Effect::IDType handleID) override;
+		double getSpeed(EffectGroup::IDType handleID) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -116,9 +116,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void setMaxLifeTime(Effect::IDType handleID, double maxLifeTimeSec) override;
+		void setMaxLifeTime(EffectGroup::IDType handleID, double maxLifeTimeSec) override;
 
-		double getMaxLifeTime(Effect::IDType handleID) override;
+		double getMaxLifeTime(EffectGroup::IDType handleID) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -126,9 +126,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void setOrderSortingEnabled(Effect::IDType handleID, bool enabled) override;
+		void setOrderSortingEnabled(EffectGroup::IDType handleID, bool enabled) override;
 
-		bool isOrderSortingEnabled(Effect::IDType handleID) override;
+		bool isOrderSortingEnabled(EffectGroup::IDType handleID) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -136,7 +136,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void advance(Effect::IDType handleID, double deltaSec) override;
+		void advance(EffectGroup::IDType handleID, double deltaSec) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -144,7 +144,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void update(Effect::IDType handleID, double deltaSec) override;
+		void update(EffectGroup::IDType handleID, double deltaSec) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -152,10 +152,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void clear(Effect::IDType handleID) override;
+		void clear(EffectGroup::IDType handleID) override;
 
 	private:
 
-		AssetHandleManager<Effect::IDType, EffectData> m_effects{ "Effect" };
+		AssetHandleManager<EffectGroup::IDType, EffectGroupData> m_effectGroups{ "EffectGroup" };
 	};
 }

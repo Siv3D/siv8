@@ -16,8 +16,8 @@ namespace s3d
 {
 	namespace TextEffect
 	{
-		/// @brief 何もしないテキスト描画エフェクト
-		class NullTextEffect : public ITextEffect
+		/// @brief テキストの配置を保ったままグリフの描画を省くエフェクト
+		class NoDraw : public ITextEffect
 		{
 		public:
 

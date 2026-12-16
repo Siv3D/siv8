@@ -43,7 +43,7 @@ namespace s3d
 		return static_cast<float>(*surface.restitutionThreshold);
 	}
 
-	P2Surface P2Shape::getSurface() const
+	P2Surface P2ShapeRef::getSurface() const
 	{
 		const auto handle = world().part(m_id).handle;
 		const auto material = b2Shape_GetSurfaceMaterial(handle);
@@ -52,7 +52,7 @@ namespace s3d
 			material.userMaterialId, ((threshold < 0) ? none : Optional<double>{ threshold }) };
 	}
 
-	void P2Shape::setSurface(const P2Surface& surface)
+	void P2ShapeRef::setSurface(const P2Surface& surface)
 	{
 		auto& w = world();
 		const auto& slot = w.editablePart(m_id);

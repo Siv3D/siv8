@@ -11,29 +11,29 @@
 
 namespace s3d
 {
-	inline P2ShapeID P2Shape::id() const noexcept
+	inline P2ShapeID P2ShapeRef::id() const noexcept
 	{
 		return m_id;
 	}
 
-	inline uint64 P2Shape::localID() const noexcept
+	inline uint64 P2ShapeRef::localID() const noexcept
 	{
 		return m_id.localID();
 	}
 
-	inline const P2Shape& P2Shape::draw(const ColorF& color) const&
+	inline const P2ShapeRef& P2ShapeRef::draw(const ColorF& color) const&
 	{
 		drawShape(0.0, color, nullptr);
 		return *this;
 	}
 
-	inline P2Shape P2Shape::draw(const ColorF& color) &&
+	inline P2ShapeRef P2ShapeRef::draw(const ColorF& color) &&
 	{
 		draw(color);
 		return std::move(*this);
 	}
 
-	inline const P2Shape& P2Shape::drawFrame(const double thickness, const ColorF& color) const&
+	inline const P2ShapeRef& P2ShapeRef::drawFrame(const double thickness, const ColorF& color) const&
 	{
 		if (0 < thickness)
 		{
@@ -42,13 +42,13 @@ namespace s3d
 		return *this;
 	}
 
-	inline P2Shape P2Shape::drawFrame(const double thickness, const ColorF& color) &&
+	inline P2ShapeRef P2ShapeRef::drawFrame(const double thickness, const ColorF& color) &&
 	{
 		drawFrame(thickness, color);
 		return std::move(*this);
 	}
 
-	inline const P2Shape& P2Shape::drawWireframe(const double thickness, const ColorF& color) const&
+	inline const P2ShapeRef& P2ShapeRef::drawWireframe(const double thickness, const ColorF& color) const&
 	{
 		if (0 < thickness)
 		{
@@ -57,13 +57,13 @@ namespace s3d
 		return *this;
 	}
 
-	inline P2Shape P2Shape::drawWireframe(const double thickness, const ColorF& color) &&
+	inline P2ShapeRef P2ShapeRef::drawWireframe(const double thickness, const ColorF& color) &&
 	{
 		drawWireframe(thickness, color);
 		return std::move(*this);
 	}
 
-	inline const P2Shape& P2Shape::drawWireframe(const double thickness, const ColorF& color, const ColorF& radiusColor) const&
+	inline const P2ShapeRef& P2ShapeRef::drawWireframe(const double thickness, const ColorF& color, const ColorF& radiusColor) const&
 	{
 		if (0 < thickness)
 		{
@@ -72,7 +72,7 @@ namespace s3d
 		return *this;
 	}
 
-	inline P2Shape P2Shape::drawWireframe(const double thickness, const ColorF& color, const ColorF& radiusColor) &&
+	inline P2ShapeRef P2ShapeRef::drawWireframe(const double thickness, const ColorF& color, const ColorF& radiusColor) &&
 	{
 		drawWireframe(thickness, color, radiusColor);
 		return std::move(*this);

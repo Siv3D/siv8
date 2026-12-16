@@ -100,6 +100,8 @@ TEST_CASE("TextFileReader.encoding.requiredBOM")
 	CHECK_FALSE(reader.isEOF());
 	TextFileReader moved{ std::move(reader) };
 	CHECK_FALSE(reader.isEOF());
+	CHECK(reader.encoding() == TextEncoding::UTF8_NO_BOM);
+	CHECK(moved.encoding() == TextEncoding::UTF8_WITH_BOM);
 	CHECK_FALSE(moved.isEOF());
 	CHECK(moved.readAll() == U"B");
 	CHECK(moved.isEOF());

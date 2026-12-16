@@ -15,16 +15,16 @@ namespace s3d
 {
 	////////////////////////////////////////////////////////////////
 	//
-	//	GetCycleCount
+	//	GetHardwareTickCount
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline uint64 GetCycleCount() noexcept
+	inline uint64 GetHardwareTickCount() noexcept
 	{
 	# if SIV3D_PLATFORM(WINDOWS) && SIV3D_CPU(X86_64)
-			
+
 		return ::__rdtsc();
-		
+
 	# elif SIV3D_CPU(X86_64)
 
 		uint32 hi, lo;
@@ -46,11 +46,11 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	GetCycleFrequency
+	//	GetHardwareTickFrequency
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline uint64 GetCycleFrequency() noexcept
+	inline uint64 GetHardwareTickFrequency() noexcept
 	{
 	# if SIV3D_CPU(ARM64)
 
@@ -67,12 +67,12 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	cycles
+	//	ticks
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline uint64 CycleClock::cycles() const noexcept
+	inline uint64 HardwareTickClock::ticks() const noexcept
 	{
-		return (GetCycleCount() - m_start);
+		return (GetHardwareTickCount() - m_start);
 	}
 }

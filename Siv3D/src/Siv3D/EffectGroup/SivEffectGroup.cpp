@@ -9,8 +9,8 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/Effect.hpp>
-# include <Siv3D/Effect/IEffect.hpp>
+# include <Siv3D/EffectGroup.hpp>
+# include <Siv3D/EffectGroup/IEffectGroup.hpp>
 # include <Siv3D/Troubleshooting/Troubleshooting.hpp>
 # include <Siv3D/AssetMonitor/IAssetMonitor.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -19,7 +19,7 @@ namespace s3d
 {
 	namespace
 	{
-		static void CheckEngine(const StringView type = U"Effect")
+		static void CheckEngine(const StringView type = U"EffectGroup")
 		{
 			if (Siv3DEngine::isNull())
 			{
@@ -30,20 +30,20 @@ namespace s3d
 	}
 
 	template <>
-	AssetIDWrapper<AssetHandle<Effect>>::AssetIDWrapper()
+	AssetIDWrapper<AssetHandle<EffectGroup>>::AssetIDWrapper()
 	{
 		CheckEngine();
 	}
 
 	template <>
-	AssetIDWrapper<AssetHandle<Effect>>::~AssetIDWrapper()
+	AssetIDWrapper<AssetHandle<EffectGroup>>::~AssetIDWrapper()
 	{
 		if (not Siv3DEngine::isAvailable())
 		{
 			return;
 		}
 
-		SIV3D_ENGINE(Effect)->release(m_id);
+		SIV3D_ENGINE(EffectGroup)->release(m_id);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -52,17 +52,17 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Effect::Effect(const SortingEnabled sortingEnabled)
-		: Effect{ DefaultMaxLifeTimeSec, sortingEnabled } {}
+	EffectGroup::EffectGroup(const SortingEnabled sortingEnabled)
+		: EffectGroup{ DefaultMaxLifeTimeSec, sortingEnabled } {}
 
-	Effect::Effect(const double maxLifeTimeSec, const SortingEnabled sortingEnabled)
-		: AssetHandle{ (CheckEngine(), std::make_shared<AssetIDWrapperType>(SIV3D_ENGINE(Effect)->create(maxLifeTimeSec, sortingEnabled.getBool()))) }
+	EffectGroup::EffectGroup(const double maxLifeTimeSec, const SortingEnabled sortingEnabled)
+		: AssetHandle{ (CheckEngine(), std::make_shared<AssetIDWrapperType>(SIV3D_ENGINE(EffectGroup)->create(maxLifeTimeSec, sortingEnabled.getBool()))) }
 	{
 		SIV3D_ENGINE(AssetMonitor)->reportAssetCreation();
 	}
 
-	Effect::Effect(const Duration& maxLifeTimeSec, const SortingEnabled sortingEnabled)
-		: Effect{ maxLifeTimeSec.count(), sortingEnabled } {}
+	EffectGroup::EffectGroup(const Duration& maxLifeTimeSec, const SortingEnabled sortingEnabled)
+		: EffectGroup{ maxLifeTimeSec.count(), sortingEnabled } {}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -70,7 +70,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Effect::~Effect() {}
+	EffectGroup::~EffectGroup() {}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -78,11 +78,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Effect& Effect::add(std::unique_ptr<IEffect> effect, const double initialElapsedTimeSec) const
+	const EffectGroup& EffectGroup::add(std::unique_ptr<IEffect> effect, const double initialElapsedTimeSec) const
 	{
 		if (effect)
 		{
-			SIV3D_ENGINE(Effect)->add(m_handle->id(), std::move(effect), initialElapsedTimeSec);
+			SIV3D_ENGINE(EffectGroup)->add(m_handle->id(), std::move(effect), initialElapsedTimeSec);
 		}
 
 		return *this;
@@ -94,7 +94,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Effect::operator bool() const
+	EffectGroup::operator bool() const
 	{
 		return (size() != 0);
 	}
@@ -105,7 +105,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool Effect::isEmpty() const
+	bool EffectGroup::isEmpty() const
 	{
 		return (size() == 0);
 	}
@@ -116,9 +116,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	size_t Effect::size() const
+	size_t EffectGroup::size() const
 	{
-		return SIV3D_ENGINE(Effect)->size(m_handle->id());
+		return SIV3D_ENGINE(EffectGroup)->size(m_handle->id());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -127,9 +127,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void Effect::pause() const
+	void EffectGroup::pause() const
 	{
-		SIV3D_ENGINE(Effect)->pause(m_handle->id());
+		SIV3D_ENGINE(EffectGroup)->pause(m_handle->id());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -138,9 +138,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool Effect::isPaused() const
+	bool EffectGroup::isPaused() const
 	{
-		return SIV3D_ENGINE(Effect)->isPaused(m_handle->id());
+		return SIV3D_ENGINE(EffectGroup)->isPaused(m_handle->id());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -149,9 +149,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void Effect::resume() const
+	void EffectGroup::resume() const
 	{
-		SIV3D_ENGINE(Effect)->resume(m_handle->id());
+		SIV3D_ENGINE(EffectGroup)->resume(m_handle->id());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -160,9 +160,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Effect& Effect::setSpeed(const double speed) const
+	const EffectGroup& EffectGroup::setSpeed(const double speed) const
 	{
-		SIV3D_ENGINE(Effect)->setSpeed(m_handle->id(), speed);
+		SIV3D_ENGINE(EffectGroup)->setSpeed(m_handle->id(), speed);
 		return *this;
 	}
 
@@ -172,9 +172,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	double Effect::getSpeed() const
+	double EffectGroup::getSpeed() const
 	{
-		return SIV3D_ENGINE(Effect)->getSpeed(m_handle->id());
+		return SIV3D_ENGINE(EffectGroup)->getSpeed(m_handle->id());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -183,13 +183,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Effect& Effect::setMaxLifeTime(const double maxLifeTimeSec) const
+	const EffectGroup& EffectGroup::setMaxLifeTime(const double maxLifeTimeSec) const
 	{
-		SIV3D_ENGINE(Effect)->setMaxLifeTime(m_handle->id(), maxLifeTimeSec);
+		SIV3D_ENGINE(EffectGroup)->setMaxLifeTime(m_handle->id(), maxLifeTimeSec);
 		return *this;
 	}
 
-	const Effect& Effect::setMaxLifeTime(const Duration& maxLifeTimeSec) const
+	const EffectGroup& EffectGroup::setMaxLifeTime(const Duration& maxLifeTimeSec) const
 	{
 		return setMaxLifeTime(maxLifeTimeSec.count());
 	}
@@ -200,9 +200,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	double Effect::getMaxLifeTime() const
+	double EffectGroup::getMaxLifeTime() const
 	{
-		return SIV3D_ENGINE(Effect)->getMaxLifeTime(m_handle->id());
+		return SIV3D_ENGINE(EffectGroup)->getMaxLifeTime(m_handle->id());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -211,9 +211,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Effect& Effect::setOrderSortingEnabled(const bool enabled) const
+	const EffectGroup& EffectGroup::setOrderSortingEnabled(const bool enabled) const
 	{
-		SIV3D_ENGINE(Effect)->setOrderSortingEnabled(m_handle->id(), enabled);
+		SIV3D_ENGINE(EffectGroup)->setOrderSortingEnabled(m_handle->id(), enabled);
 		return *this;
 	}
 
@@ -223,9 +223,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool Effect::isOrderSortingEnabled() const
+	bool EffectGroup::isOrderSortingEnabled() const
 	{
-		return SIV3D_ENGINE(Effect)->isOrderSortingEnabled(m_handle->id());
+		return SIV3D_ENGINE(EffectGroup)->isOrderSortingEnabled(m_handle->id());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -234,13 +234,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Effect& Effect::advance(const double deltaSec) const
+	const EffectGroup& EffectGroup::advance(const double deltaSec) const
 	{
-		SIV3D_ENGINE(Effect)->advance(m_handle->id(), deltaSec);
+		SIV3D_ENGINE(EffectGroup)->advance(m_handle->id(), deltaSec);
 		return *this;
 	}
 
-	const Effect& Effect::advance(const Duration& deltaTime) const
+	const EffectGroup& EffectGroup::advance(const Duration& deltaTime) const
 	{
 		return advance(deltaTime.count());
 	}
@@ -251,14 +251,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void Effect::update(const double deltaSec) const
+	void EffectGroup::update(const double deltaSec) const
 	{
 		// コールバックが最後のハンドルを解放しても、実行終了までグループを保持する
 		const auto handle = m_handle;
-		SIV3D_ENGINE(Effect)->update(handle->id(), deltaSec);
+		SIV3D_ENGINE(EffectGroup)->update(handle->id(), deltaSec);
 	}
 
-	void Effect::update(const Duration& deltaTime) const
+	void EffectGroup::update(const Duration& deltaTime) const
 	{
 		update(deltaTime.count());
 	}
@@ -269,9 +269,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void Effect::clear() const
+	void EffectGroup::clear() const
 	{
-		SIV3D_ENGINE(Effect)->clear(m_handle->id());
+		SIV3D_ENGINE(EffectGroup)->clear(m_handle->id());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -280,7 +280,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void Effect::swap(Effect& other) noexcept
+	void EffectGroup::swap(EffectGroup& other) noexcept
 	{
 		m_handle.swap(other.m_handle);
 	}

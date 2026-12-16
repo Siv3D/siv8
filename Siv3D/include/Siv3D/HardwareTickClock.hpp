@@ -19,45 +19,50 @@ namespace s3d
 {
 	////////////////////////////////////////////////////////////////
 	//
-	//	GetCycleCount
+	//	GetHardwareTickCount
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief ハードウェアカウンターの現在値を取得します。
+	/// @return カウンターの値（ティック）
+	/// @remark 1 ティックの長さは環境によって異なり、CPU の 1 クロック周期とは限りません。
 	[[nodiscard]]
-	uint64 GetCycleCount() noexcept;
+	uint64 GetHardwareTickCount() noexcept;
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	GetCycleFrequency
+	//	GetHardwareTickFrequency
 	//
 	////////////////////////////////////////////////////////////////
 
+	/// @brief ハードウェアカウンターの周波数を取得します。
+	/// @return 1 秒あたりのティック数。x86-64 では 0 を返します。
 	[[nodiscard]]
-	uint64 GetCycleFrequency() noexcept;
+	uint64 GetHardwareTickFrequency() noexcept;
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	CycleClock
+	//	HardwareTickClock
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief CPU サイクル数カウンター
-	/// @remark 経過時間を CPU サイクル数で計測します。
-	/// @remark macOS では CPU の周波数とは異なるサイクルのカウンターを使用します。
-	class CycleClock
+	/// @brief ハードウェアカウンターを使って経過ティック数を計測する時計
+	/// @remark 経過時間をマイクロ秒単位で測るには `MicrosecClock` を使います。
+	/// @see GetHardwareTickCount(), GetHardwareTickFrequency()
+	class HardwareTickClock
 	{
 	public:
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	cycles
+		//	ticks
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 経過時間（CPU サイクル数）を返します。
-		/// @return 経過時間（CPU サイクル数）
+		/// @brief 時計の作成から現在までの経過ティック数を返します。
+		/// @return ハードウェアカウンターの現在値と開始時の値の差
 		[[nodiscard]]
-		uint64 cycles() const noexcept;
+		uint64 ticks() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -65,7 +70,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ログに経過時間を出力します。
+		/// @brief ログに経過ティック数を出力します。
 		void log() const;
 
 		////////////////////////////////////////////////////////////////
@@ -74,7 +79,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief コンソールに経過時間を出力します。
+		/// @brief コンソールに経過ティック数を出力します。
 		void console() const;
 
 		////////////////////////////////////////////////////////////////
@@ -83,13 +88,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 経過時間をデバッグ表示します。
+		/// @brief 経過ティック数をデバッグ表示します。
 		void print() const;
 
 	private:
 
-		const uint64 m_start = GetCycleCount();
+		const uint64 m_start = GetHardwareTickCount();
 	};
 }
 
-# include "detail/CycleClock.ipp"
+# include "detail/HardwareTickClock.ipp"

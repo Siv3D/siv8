@@ -38,9 +38,6 @@ namespace s3d
 
 		/// @brief BOM 付きの UTF-16BE
 		UTF16BE,
-
-		/// @brief BOM なしの UTF-8。TextFileWriter の引数の既定値は UTF8_WITH_BOM です。
-		Default = UTF8_NO_BOM,
 	};
 
 	////////////////////////////////////////////////////////////////

@@ -614,11 +614,11 @@ namespace s3d
 		return none;
 	}
 
-	Optional<P2Shape> P2World::findShape(const P2ShapeID id) const
+	Optional<P2ShapeRef> P2World::findShape(const P2ShapeID id) const
 	{
 		if (m_detail && m_detail->valid(id))
 		{
-			return P2Shape{ m_detail->state, id };
+			return P2ShapeRef{ m_detail->state, id };
 		}
 		return none;
 	}
@@ -694,7 +694,7 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, {}) };
 	}
 
-	P2Body P2World::createBody(const P2BodyDef& body, const std::span<const P2BodyPart> parts)
+	P2Body P2World::createBody(const P2BodyDef& body, const std::span<const P2BodyPartDef> parts)
 	{
 		auto& w = world();
 		w.ensureEditable();
@@ -711,9 +711,9 @@ namespace s3d
 		return P2Body{ w.state, w.create(body, { plans.data(), plans.size() }) };
 	}
 
-	P2Body P2World::createBody(const P2BodyDef& body, const std::initializer_list<P2BodyPart> parts)
+	P2Body P2World::createBody(const P2BodyDef& body, const std::initializer_list<P2BodyPartDef> parts)
 	{
-		return createBody(body, std::span<const P2BodyPart>{ parts.begin(), parts.size() });
+		return createBody(body, std::span<const P2BodyPartDef>{ parts.begin(), parts.size() });
 	}
 
 	P2Body P2World::createBody(const P2BodyDef& body, const Circle& circle, const P2ShapeDef& shape)

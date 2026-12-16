@@ -10,14 +10,14 @@
 //-----------------------------------------------
 
 # pragma once
-# include "P2Shape.hpp"
+# include "P2ShapeRef.hpp"
 # include <span>
 
 namespace s3d
 {
 	/// @brief 1 つのセンサーへの進入と退出を物体ごとに追跡します。
 	/// @remark 同じ物体の別の部品や多角形の隣の分割片に検出が移っても、退出や再進入にはなりません。
-	/// センサーや物体を所有しません。検出の扱いは P2Shape::getOverlapBodyIDs() と同じです。
+	/// センサーや物体を所有しません。検出の扱いは P2ShapeRef::getOverlapBodyIDs() と同じです。
 	/// @remark 各結果は物体の生成順です。取得した範囲は次の update()、追跡器の移動・代入・破棄まで有効です。
 	/// @remark 物理更新を複数回行うフレームでも、各回の直後に update() すると途中の進入・退出も追跡できます。
 	/// @code
@@ -43,7 +43,7 @@ namespace s3d
 		/// @remark すでに検出されている物体は current() にだけ含まれます。
 		/// @throws Error 部品が無効またはセンサー以外の場合
 		[[nodiscard]]
-		explicit P2SensorTracker(const P2Shape& sensor);
+		explicit P2SensorTracker(const P2ShapeRef& sensor);
 
 		/// @brief 前回の追跡結果と最新の検出結果を比較して進入と退出を更新します。
 		/// @remark `world.step()` のたびに呼びます。物理更新を飛ばすと途中の変化は取得できません。
@@ -77,7 +77,7 @@ namespace s3d
 
 	private:
 
-		P2Shape m_sensor;
+		P2ShapeRef m_sensor;
 		uint64 m_lastUpdate = 0;
 		Array<P2BodyID> m_current, m_next, m_entered, m_exited;
 	};

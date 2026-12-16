@@ -11,7 +11,7 @@
 
 # include <Siv3D/Error.hpp>
 # include <Siv3D/ScopeExit.hpp>
-# include "EffectData.hpp"
+# include "EffectGroupData.hpp"
 
 namespace s3d
 {
@@ -21,10 +21,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	EffectData::EffectData(Null)
-		: EffectData{ Effect::DefaultMaxLifeTimeSec, false } {}
+	EffectGroupData::EffectGroupData(Null)
+		: EffectGroupData{ EffectGroup::DefaultMaxLifeTimeSec, false } {}
 
-	EffectData::EffectData(const double maxLifeTimeSec, const bool sortingEnabled)
+	EffectGroupData::EffectGroupData(const double maxLifeTimeSec, const bool sortingEnabled)
 		: m_maxLifeTimeSec{ Max(maxLifeTimeSec, 0.0) }
 		, m_sortingEnabled{ sortingEnabled }
 		, m_sortDirty{ sortingEnabled } {}
@@ -35,7 +35,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool EffectData::isInitialized() const noexcept
+	bool EffectGroupData::isInitialized() const noexcept
 	{
 		return true;
 	}
@@ -46,7 +46,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::add(std::unique_ptr<IEffect> effect, const double initialElapsedTimeSec)
+	void EffectGroupData::add(std::unique_ptr<IEffect> effect, const double initialElapsedTimeSec)
 	{
 		assert(effect != nullptr);
 
@@ -83,7 +83,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	size_t EffectData::size() const noexcept
+	size_t EffectGroupData::size() const noexcept
 	{
 		return (m_effects.size() + m_pendingEffects.size());
 	}
@@ -94,7 +94,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::pause() noexcept
+	void EffectGroupData::pause() noexcept
 	{
 		m_paused = true;
 	}
@@ -105,7 +105,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool EffectData::isPaused() const noexcept
+	bool EffectGroupData::isPaused() const noexcept
 	{
 		return m_paused;
 	}
@@ -116,7 +116,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::resume() noexcept
+	void EffectGroupData::resume() noexcept
 	{
 		m_paused = false;
 	}
@@ -127,12 +127,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::setSpeed(const double speed) noexcept
+	void EffectGroupData::setSpeed(const double speed) noexcept
 	{
 		m_timeScale = speed;
 	}
 
-	double EffectData::getSpeed() const noexcept
+	double EffectGroupData::getSpeed() const noexcept
 	{
 		return m_timeScale;
 	}
@@ -143,12 +143,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::setMaxLifeTime(const double maxLifeTimeSec) noexcept
+	void EffectGroupData::setMaxLifeTime(const double maxLifeTimeSec) noexcept
 	{
 		m_maxLifeTimeSec = Max(maxLifeTimeSec, 0.0);
 	}
 
-	double EffectData::getMaxLifeTime() const noexcept
+	double EffectGroupData::getMaxLifeTime() const noexcept
 	{
 		return m_maxLifeTimeSec;
 	}
@@ -159,7 +159,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::setOrderSortingEnabled(const bool enabled) noexcept
+	void EffectGroupData::setOrderSortingEnabled(const bool enabled) noexcept
 	{
 		if ((not m_sortingEnabled) && enabled)
 		{
@@ -169,7 +169,7 @@ namespace s3d
 		m_sortingEnabled = enabled;
 	}
 
-	bool EffectData::isOrderSortingEnabled() const noexcept
+	bool EffectGroupData::isOrderSortingEnabled() const noexcept
 	{
 		return m_sortingEnabled;
 	}
@@ -180,16 +180,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::advance(const double deltaSec)
+	void EffectGroupData::advance(const double deltaSec)
 	{
 		if (m_locked)
 		{
-			throw Error{ "Effect: cannot advance or update a group during its own update()." };
+			throw Error{ "EffectGroup: cannot advance or update a group during its own update()." };
 		}
 
 		if (deltaSec < 0.0)
 		{
-			throw Error{ "Effect: elapsed time must be non-negative." };
+			throw Error{ "EffectGroup: elapsed time must be non-negative." };
 		}
 
 		if ((not m_paused) && (size() != 0))
@@ -204,7 +204,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::update(const double deltaSec)
+	void EffectGroupData::update(const double deltaSec)
 	{
 		advance(deltaSec);
 
@@ -291,7 +291,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void EffectData::clear()
+	void EffectGroupData::clear()
 	{
 		if (m_locked)
 		{

@@ -12,7 +12,7 @@
 # pragma once
 # include "P2Types.hpp"
 # include "P2Body.hpp"
-# include "P2BodyPart.hpp"
+# include "P2BodyPartDef.hpp"
 # include "P2DebugDraw.hpp"
 # include "P2Events.hpp"
 # include "P2Joint.hpp"
@@ -166,7 +166,7 @@ namespace s3d
 		/// @param id 部品の ID
 		/// @return 部品の寿命を延ばさない参照。対象が存在しない場合や別のワールドの ID の場合は `none`
 		[[nodiscard]]
-		Optional<P2Shape> findShape(P2ShapeID id) const;
+		Optional<P2ShapeRef> findShape(P2ShapeID id) const;
 
 		/// @brief ワールド内のジョイント数を取得します。
 		/// @return ドラッグジョイントを含むジョイント数
@@ -1888,19 +1888,19 @@ namespace s3d
 
 		/// @brief 複数の部品を一括で取り付け、重心が確定してから初速度を設定します。
 		/// @param body 物体の種類や初期姿勢などの設定
-		/// @param parts 局所座標の部品の列。追加順に `shape(index)` で参照できます。
+		/// @param parts 局所座標で指定した部品定義の列。追加順に `shape(index)` で参照できます。
 		/// @return 作成した物体の所有ハンドル
 		/// @throws Error 形状や設定が不正、または動的物体の総質量が正でない場合。物体は作成されません。
 		[[nodiscard]]
-		P2Body createBody(const P2BodyDef& body, std::span<const P2BodyPart> parts);
+		P2Body createBody(const P2BodyDef& body, std::span<const P2BodyPartDef> parts);
 
 		/// @brief 部品のリストを指定して物体を作成します。
 		/// @param body 物体の種類や初期姿勢などの設定
-		/// @param parts 局所座標の部品のリスト
+		/// @param parts 局所座標で指定した部品定義のリスト
 		/// @return 作成した物体の所有ハンドル
-		/// @see createBody(const P2BodyDef&, std::span<const P2BodyPart>)
+		/// @see createBody(const P2BodyDef&, std::span<const P2BodyPartDef>)
 		[[nodiscard]]
-		P2Body createBody(const P2BodyDef& body, std::initializer_list<P2BodyPart> parts);
+		P2Body createBody(const P2BodyDef& body, std::initializer_list<P2BodyPartDef> parts);
 
 		/// @brief 円を 1 つの部品とする物体を作成します。
 		/// @param body 物体の種類や初期姿勢などの設定

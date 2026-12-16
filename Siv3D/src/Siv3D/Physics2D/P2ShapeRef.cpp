@@ -17,51 +17,51 @@
 
 namespace s3d
 {
-	P2Shape::P2Shape(const std::shared_ptr<detail::P2WorldState>& state, const P2ShapeID id) noexcept
+	P2ShapeRef::P2ShapeRef(const std::shared_ptr<detail::P2WorldState>& state, const P2ShapeID id) noexcept
 		: m_state{ state }
 		, m_id{ id } {}
 
-	detail::P2WorldDetail& P2Shape::world() const
+	detail::P2WorldDetail& P2ShapeRef::world() const
 	{
 		if (!m_state || !m_state->world)
 		{
-			throw Error{ "P2Shape: the world no longer exists." };
+			throw Error{ "P2ShapeRef: the world no longer exists." };
 		}
 		return *m_state->world;
 	}
 
-	bool P2Shape::isValid() const noexcept
+	bool P2ShapeRef::isValid() const noexcept
 	{
 		return (m_state && m_state->world && m_state->world->valid(m_id));
 	}
 
-	bool P2Shape::isSensor() const
+	bool P2ShapeRef::isSensor() const
 	{
 		return world().part(m_id).isSensor;
 	}
 
-	size_t P2Shape::numChildren() const
+	size_t P2ShapeRef::numChildren() const
 	{
 		const auto& w = world();
 		return w.children(w.part(m_id)).size();
 	}
 
-	double P2Shape::getDensity() const
+	double P2ShapeRef::getDensity() const
 	{
 		return (b2Shape_GetDensity(world().part(m_id).handle) * detail::P2SquareCentimetersPerSquareMeter);
 	}
 
-	void P2Shape::setDensity(const double density)
+	void P2ShapeRef::setDensity(const double density)
 	{
 		auto& w = world();
 		const auto& part = w.editablePart(m_id);
 		if (density < 0)
 		{
-			throw Error{ "P2Shape: density must be non-negative." };
+			throw Error{ "P2ShapeRef: density must be non-negative." };
 		}
 		if (((part.type == P2ShapeType::Line) || (part.type == P2ShapeType::Chain)) && (density != 0))
 		{
-			throw Error{ "P2Shape: segments and chains cannot have mass." };
+			throw Error{ "P2ShapeRef: segments and chains cannot have mass." };
 		}
 		const float value = detail::P2Density(density);
 		if (value == b2Shape_GetDensity(part.handle))
@@ -83,7 +83,7 @@ namespace s3d
 			}
 			if (not hasMass)
 			{
-				throw Error{ "P2Shape: a dynamic body requires positive mass." };
+				throw Error{ "P2ShapeRef: a dynamic body requires positive mass." };
 			}
 		}
 
@@ -99,13 +99,13 @@ namespace s3d
 		b2Body_SetAwake(body.handle, true);
 	}
 
-	P2Filter P2Shape::getFilter() const
+	P2Filter P2ShapeRef::getFilter() const
 	{
 		const auto filter = b2Shape_GetFilter(world().part(m_id).handle);
 		return{ filter.categoryBits, filter.maskBits, filter.groupIndex };
 	}
 
-	void P2Shape::setFilter(const P2Filter filter)
+	void P2ShapeRef::setFilter(const P2Filter filter)
 	{
 		auto& w = world();
 		for (const auto child : w.children(w.editablePart(m_id)))
@@ -125,7 +125,7 @@ namespace s3d
 			const auto& part = world.part(id);
 			if (part.type != type)
 			{
-				throw Error{ "P2Shape: the requested geometry does not match the part. Check getType()." };
+				throw Error{ "P2ShapeRef: the requested geometry does not match the part. Check getType()." };
 			}
 			return part;
 		}
@@ -203,19 +203,19 @@ namespace s3d
 		}
 	}
 
-	P2ShapeType P2Shape::getType() const
+	P2ShapeType P2ShapeRef::getType() const
 	{
 		return world().part(m_id).type;
 	}
 
-	Circle P2Shape::getCircle() const
+	Circle P2ShapeRef::getCircle() const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Circle);
 		return Pose{ w, part }.circle(part.handle);
 	}
 
-	P2Capsule P2Shape::getCapsule() const
+	P2Capsule P2ShapeRef::getCapsule() const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Capsule);
@@ -224,21 +224,21 @@ namespace s3d
 		return{ Line{ pose.project(c.center1), pose.project(c.center2) }, c.radius };
 	}
 
-	Line P2Shape::getLine() const
+	Line P2ShapeRef::getLine() const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Line);
 		return Pose{ w, part }.line(part.handle);
 	}
 
-	P2ChainGeometry P2Shape::getChain() const
+	P2ChainGeometry P2ShapeRef::getChain() const
 	{
 		P2ChainGeometry result;
 		getChain(result);
 		return result;
 	}
 
-	void P2Shape::getChain(P2ChainGeometry& dst) const
+	void P2ShapeRef::getChain(P2ChainGeometry& dst) const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Chain);
@@ -256,21 +256,21 @@ namespace s3d
 		dst.oneSided = chain.oneSided;
 	}
 
-	Triangle P2Shape::getTriangle() const
+	Triangle P2ShapeRef::getTriangle() const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Triangle);
 		return Pose{ w, part }.triangle(part.handle);
 	}
 
-	Quad P2Shape::getQuad() const
+	Quad P2ShapeRef::getQuad() const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Quad);
 		return Pose{ w, part }.quad(part.handle);
 	}
 
-	P2OrientedRoundRect P2Shape::getRoundRect() const
+	P2OrientedRoundRect P2ShapeRef::getRoundRect() const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::RoundRect);
@@ -281,34 +281,34 @@ namespace s3d
 		return{ rect.movedBy(center - rect.center()), std::atan2(static_cast<double>(q.s), static_cast<double>(q.c)) };
 	}
 
-	size_t P2Shape::numPolygons() const
+	size_t P2ShapeRef::numPolygons() const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Polygon);
 		return w.composites[part.composite].polygon->drawing.size();
 	}
 
-	Polygon P2Shape::getPolygon(const size_t index) const
+	Polygon P2ShapeRef::getPolygon(const size_t index) const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Polygon);
 		const auto& polygons = w.composites[part.composite].polygon->drawing;
 		if (polygons.size() <= index)
 		{
-			throw Error{ "P2Shape::getPolygon(): island index out of range." };
+			throw Error{ "P2ShapeRef::getPolygon(): island index out of range." };
 		}
 		const Pose pose{ w, part };
 		return polygons[index].transformed(pose.transform.q.s, pose.transform.q.c, pose.position());
 	}
 
-	MultiPolygon P2Shape::getMultiPolygon() const
+	MultiPolygon P2ShapeRef::getMultiPolygon() const
 	{
 		MultiPolygon result;
 		getMultiPolygon(result);
 		return result;
 	}
 
-	void P2Shape::getMultiPolygon(MultiPolygon& dst) const
+	void P2ShapeRef::getMultiPolygon(MultiPolygon& dst) const
 	{
 		const auto& w = world();
 		const auto& part = CheckedPart(w, m_id, P2ShapeType::Polygon);
@@ -444,7 +444,7 @@ namespace s3d
 		};
 	}
 
-	void P2Shape::drawShape(const double thickness, const ColorF& color, const ColorF* const radiusColor) const
+	void P2ShapeRef::drawShape(const double thickness, const ColorF& color, const ColorF* const radiusColor) const
 	{
 		const auto& w = world();
 		const auto& part = w.part(m_id);

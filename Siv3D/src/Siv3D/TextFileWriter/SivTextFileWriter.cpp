@@ -250,7 +250,7 @@ namespace s3d
 
 	TextEncoding TextFileWriter::encoding() const noexcept
 	{
-		return (pImpl ? pImpl->encoding() : TextEncoding::Default);
+		return (pImpl ? pImpl->encoding() : TextEncoding::UTF8_NO_BOM);
 	}
 
 	////////////////////////////////////////////////////////////////

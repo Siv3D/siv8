@@ -319,7 +319,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief テキストのエンコーディング形式を返します。
-		/// @return テキストのエンコーディング形式。未オープンの場合は TextEncoding::Default
+		/// @return テキストのエンコーディング形式。未オープンの場合は `TextEncoding::UTF8_NO_BOM`
 		[[nodiscard]]
 		TextEncoding encoding() const noexcept;
 

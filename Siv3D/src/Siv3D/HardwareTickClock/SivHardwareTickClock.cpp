@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/CycleClock.hpp>
+# include <Siv3D/HardwareTickClock.hpp>
 # include <Siv3D/Logger.hpp>
 # include <Siv3D/Console.hpp>
 # include <Siv3D/IntToString.hpp>
@@ -23,11 +23,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CycleClock::log() const
+	void HardwareTickClock::log() const
 	{
-		const auto c = cycles();
+		const uint64 count = ticks();
 
-		Logger.writeln(ToString(c).append(U" cycles"_sv));
+		Logger.writeln(ToString(count).append(U" ticks"_sv));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -36,11 +36,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CycleClock::console() const
+	void HardwareTickClock::console() const
 	{
-		const auto c = cycles();
+		const uint64 count = ticks();
 
-		Console.writeln(ToString(c).append(U" cycles"_sv));
+		Console.writeln(ToString(count).append(U" ticks"_sv));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -49,10 +49,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CycleClock::print() const
+	void HardwareTickClock::print() const
 	{
-		const auto c = cycles();
+		const uint64 count = ticks();
 
-		Print.writeln(ToString(c).append(U" cycles"_sv));
+		Print.writeln(ToString(count).append(U" ticks"_sv));
 	}
 }

@@ -19,13 +19,13 @@ namespace s3d
 {
 	class P2Body;
 	class P2BodyRef;
-	class P2Shape;
+	class P2ShapeRef;
 
 	namespace detail
 	{
 		template <class T>
 		concept P2EventTarget = (std::same_as<T, P2BodyID> || std::same_as<T, P2ShapeID>
-			|| std::same_as<T, P2Body> || std::same_as<T, P2BodyRef> || std::same_as<T, P2Shape>);
+			|| std::same_as<T, P2Body> || std::same_as<T, P2BodyRef> || std::same_as<T, P2ShapeRef>);
 	}
 
 	/// @brief 2 物体の ID の組
@@ -64,7 +64,7 @@ namespace s3d
 	};
 
 	/// @brief 衝突の判定や通知で扱う 2 つの形状
-	/// @remark A と B の順序は固定されません。物体・部品の指定には P2Body、P2BodyRef、P2Shape またはその ID を使えます。
+	/// @remark A と B の順序は固定されません。物体・部品の指定には P2Body、P2BodyRef、P2ShapeRef またはその ID を使えます。
 	/// 判定関数では、物理更新前に取得した ID を使ってください。
 	/// @see P2World::setCustomFilter()
 	struct P2FilterContext

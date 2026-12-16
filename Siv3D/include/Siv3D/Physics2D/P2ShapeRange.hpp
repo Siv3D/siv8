@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "P2Shape.hpp"
+# include "P2ShapeRef.hpp"
 # include <iterator>
 # include <ranges>
 
@@ -23,11 +23,11 @@ namespace s3d
 		public:
 
 			using iterator_concept = std::input_iterator_tag;
-			using value_type = P2Shape;
+			using value_type = P2ShapeRef;
 			using difference_type = std::ptrdiff_t;
 
 			[[nodiscard]]
-			P2Shape operator *() const noexcept
+			P2ShapeRef operator *() const noexcept
 			{
 				return m_shape;
 			}
@@ -48,11 +48,11 @@ namespace s3d
 
 			friend class s3d::P2BodyRef;
 
-			P2ShapeIterator(P2Shape shape, const uint32 count) noexcept
+			P2ShapeIterator(P2ShapeRef shape, const uint32 count) noexcept
 				: m_shape{ std::move(shape) }
 				, m_remaining{ count } {}
 
-			P2Shape m_shape;
+			P2ShapeRef m_shape;
 			uint32 m_remaining;
 		};
 	}

@@ -53,7 +53,7 @@ namespace s3d
 
 		std::u16string m_utf16;
 
-		TextEncoding m_encoding = TextEncoding::Default;
+		TextEncoding m_encoding = TextEncoding::UTF8_NO_BOM;
 
 		bool writeBOM();
 	};

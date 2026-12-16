@@ -234,7 +234,7 @@ namespace s3d
 	{
 		m_reader.reset();
 		m_fullPath.clear();
-		m_encoding = TextEncoding::Default;
+		m_encoding = TextEncoding::UTF8_NO_BOM;
 		m_hasError = false;
 		m_remaining = 0;
 		m_bufferPos = 0;

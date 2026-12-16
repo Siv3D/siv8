@@ -279,14 +279,14 @@ namespace s3d
 		return dst;
 	}
 
-	Array<P2Contact> P2Shape::getContacts() const
+	Array<P2Contact> P2ShapeRef::getContacts() const
 	{
 		Array<P2Contact> result;
 		getContacts(result);
 		return result;
 	}
 
-	std::span<const P2Contact> P2Shape::getContacts(Array<P2Contact>& dst) const
+	std::span<const P2Contact> P2ShapeRef::getContacts(Array<P2Contact>& dst) const
 	{
 		auto& w = world();
 		const auto& part = w.part(m_id);

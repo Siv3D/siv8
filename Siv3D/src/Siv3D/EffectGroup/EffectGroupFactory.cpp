@@ -9,12 +9,12 @@
 //
 //-----------------------------------------------
 
-# include "CEffect.hpp"
+# include "CEffectGroup.hpp"
 
 namespace s3d
 {
-	ISiv3DEffect* ISiv3DEffect::Create()
+	ISiv3DEffectGroup* ISiv3DEffectGroup::Create()
 	{
-		return new CEffect;
+		return new CEffectGroup;
 	}
 }

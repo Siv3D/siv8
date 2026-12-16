@@ -262,39 +262,39 @@ namespace s3d
 		return dst;
 	}
 
-	bool P2Shape::isTouching() const
+	bool P2ShapeRef::isTouching() const
 	{
 		return ContactQuery{ world(), m_id }.isTouching();
 	}
 
-	bool P2Shape::isTouching(const P2BodyID other) const
+	bool P2ShapeRef::isTouching(const P2BodyID other) const
 	{
 		return ContactQuery{ world(), m_id }.isTouching(&other);
 	}
 
-	bool P2Shape::isTouching(const P2BodyRef& other) const
+	bool P2ShapeRef::isTouching(const P2BodyRef& other) const
 	{
 		return isTouching(other.id());
 	}
 
-	bool P2Shape::isGrounded(const P2GroundFilter& filter) const
+	bool P2ShapeRef::isGrounded(const P2GroundFilter& filter) const
 	{
 		return ContactQuery{ world(), m_id }.findGround(filter);
 	}
 
-	Optional<P2GroundContact> P2Shape::getGroundContact(const P2GroundFilter& filter) const
+	Optional<P2GroundContact> P2ShapeRef::getGroundContact(const P2GroundFilter& filter) const
 	{
 		return ContactQuery{ world(), m_id }.getGroundContact(filter);
 	}
 
-	Array<P2BodyID> P2Shape::getContactBodyIDs() const
+	Array<P2BodyID> P2ShapeRef::getContactBodyIDs() const
 	{
 		Array<P2BodyID> result;
 		getContactBodyIDs(result);
 		return result;
 	}
 
-	std::span<const P2BodyID> P2Shape::getContactBodyIDs(Array<P2BodyID>& dst) const
+	std::span<const P2BodyID> P2ShapeRef::getContactBodyIDs(Array<P2BodyID>& dst) const
 	{
 		ContactQuery{ world(), m_id }.getContactBodyIDs(dst);
 		return dst;

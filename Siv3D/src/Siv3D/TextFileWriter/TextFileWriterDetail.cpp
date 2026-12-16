@@ -218,7 +218,7 @@ namespace s3d
 
 	bool TextFileWriter::TextFileWriterDetail::close()
 	{
-		m_encoding = TextEncoding::Default;
+		m_encoding = TextEncoding::UTF8_NO_BOM;
 		return m_binaryWriter.close();
 	}
 

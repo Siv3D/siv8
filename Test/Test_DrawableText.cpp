@@ -12,7 +12,7 @@ TEST_CASE("DrawableText.vertical_anchors")
 {
 	constexpr Vec2 pos{ 400, 300 };
 	constexpr double size = 30;
-	const TextEffect::NullTextEffect effect;
+	const TextEffect::NoDraw effect;
 
 	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
 	{
@@ -66,5 +66,10 @@ TEST_CASE("DrawableText.vertical_center_matches_drawAt")
 		CHECK(text.draw(Anchor::Center, pos) == text.region(Anchor::Center, pos));
 		REQUIRE(output.readAsImage(actual));
 		CHECK(actual == reference);
+
+		output.clear(Palette::Black);
+		CHECK(text.draw(Anchor::Center, pos, TextEffect::NoDraw{}) == text.regionAt(pos));
+		REQUIRE(output.readAsImage(actual));
+		CHECK(std::all_of(actual.begin(), actual.end(), [](const Color pixel) { return (pixel == Palette::Black); }));
 	}
 }

@@ -17,7 +17,7 @@ TEST_CASE("Physics2DGeometry.batch_origin_velocity_and_mass")
 	const auto prepared = P2PreparedShape::Prepare(RectF{ 100, -50, 100, 100 }.asPolygon());
 	REQUIRE(prepared);
 	const P2BodyDef def{ .type = P2Dynamic, .pos = { 200, 300 }, .angle = 90_deg, .velocity = { 400, -100 }, .angularVelocity = 2 };
-	const Array<P2BodyPart> parts{
+	const Array<P2BodyPartDef> parts{
 		{ Line{ -200, 0, 200, 0 }, { .isSensor = true } },
 		{ RectF{ -100, -50, 100, 100 }, { .density = 3 } },
 		{ *prepared, { .tag = 123 } },

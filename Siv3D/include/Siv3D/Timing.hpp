@@ -80,7 +80,7 @@ namespace s3d
 		/// @param duration フェードを含む全体の長さ（0 以上）
 		/// @param fadeIn フェードインの長さ（0 以上）
 		/// @param fadeOut フェードアウトの長さ（0 以上）
-		/// @remark `Effect` の経過秒数 t に対し、`Timing::FadeInOut(t, 1500ms, 100ms, 200ms)` は 1.2 秒間 1 を保ちます。
+		/// @remark `EffectGroup` の経過秒数 t に対し、`Timing::FadeInOut(t, 1500ms, 100ms, 200ms)` は 1.2 秒間 1 を保ちます。
 		/// @see FadeInOut(double, double, double, double)
 		[[nodiscard]]
 		constexpr double FadeInOut(Concept::FloatingPoint auto elapsedSec, Duration duration, Duration fadeIn, Duration fadeOut) noexcept;

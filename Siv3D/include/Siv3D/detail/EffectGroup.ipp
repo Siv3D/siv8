@@ -21,7 +21,7 @@ namespace s3d
 
 	template <class IEffectType, class... Args>
 		requires std::derived_from<IEffectType, IEffect>
-	const Effect& Effect::add(Args&&... args) const
+	const EffectGroup& EffectGroup::add(Args&&... args) const
 	{
 		return add(std::make_unique<IEffectType>(std::forward<Args>(args)...));
 	}
@@ -30,7 +30,7 @@ namespace s3d
 		requires std::invocable<std::decay_t<Fty>&, double>
 			&& std::same_as<std::invoke_result_t<std::decay_t<Fty>&, double>, bool>
 			&& std::constructible_from<std::decay_t<Fty>, Fty>
-	const Effect& Effect::add(Fty&& f) const
+	const EffectGroup& EffectGroup::add(Fty&& f) const
 	{
 		using Fn = std::decay_t<Fty>;
 

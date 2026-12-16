@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include "CEffect.hpp"
+# include "CEffectGroup.hpp"
 # include <Siv3D/Error/InternalEngineError.hpp>
 
 namespace s3d
@@ -20,7 +20,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	CEffect::CEffect() = default;
+	CEffectGroup::CEffectGroup() = default;
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -28,11 +28,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	CEffect::~CEffect()
+	CEffectGroup::~CEffectGroup()
 	{
-		LOG_SCOPED_DEBUG("CEffect::~CEffect()");
+		LOG_SCOPED_DEBUG("CEffectGroup::~CEffectGroup()");
 
-		m_effects.destroy();
+		m_effectGroups.destroy();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -41,22 +41,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::init()
+	void CEffectGroup::init()
 	{
-		LOG_SCOPED_DEBUG("CEffect::init()");
+		LOG_SCOPED_DEBUG("CEffectGroup::init()");
 
-		// null Effect を管理に登録
+		// null EffectGroup を管理に登録
 		{
-			// null Effect を作成
-			auto nullEffect = std::make_unique<EffectData>(EffectData::Null{});
+			// null EffectGroup を作成
+			auto nullEffectGroup = std::make_unique<EffectGroupData>(EffectGroupData::Null{});
 
-			if (not nullEffect->isInitialized()) // もし作成に失敗していたら
+			if (not nullEffectGroup->isInitialized()) // もし作成に失敗していたら
 			{
-				throw InternalEngineError{ "Failed to create a null Effect" };
+				throw InternalEngineError{ "Failed to create a null EffectGroup" };
 			}
 
 			// 管理に登録
-			m_effects.setNullData(std::move(nullEffect));
+			m_effectGroups.setNullData(std::move(nullEffectGroup));
 		}
 	}
 
@@ -66,18 +66,18 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Effect::IDType CEffect::create(const double maxLifeTimeSec, const bool sortingEnabled)
+	EffectGroup::IDType CEffectGroup::create(const double maxLifeTimeSec, const bool sortingEnabled)
 	{
-		// Effect を作成
-		auto effect = std::make_unique<EffectData>(maxLifeTimeSec, sortingEnabled);
+		// EffectGroup を作成
+		auto group = std::make_unique<EffectGroupData>(maxLifeTimeSec, sortingEnabled);
 
-		if (not effect->isInitialized()) // もし作成に失敗していたら
+		if (not group->isInitialized()) // もし作成に失敗していたら
 		{
-			return Effect::IDType::Null();
+			return EffectGroup::IDType::Null();
 		}
 
-		// Effect を管理に登録
-		return m_effects.add(std::move(effect));
+		// EffectGroup を管理に登録
+		return m_effectGroups.add(std::move(group));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -86,9 +86,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::release(const Effect::IDType handleID)
+	void CEffectGroup::release(const EffectGroup::IDType handleID)
 	{
-		m_effects.erase(handleID);
+		m_effectGroups.erase(handleID);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -97,9 +97,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::add(const Effect::IDType handleID, std::unique_ptr<IEffect> effect, const double initialElapsedTimeSec)
+	void CEffectGroup::add(const EffectGroup::IDType handleID, std::unique_ptr<IEffect> effect, const double initialElapsedTimeSec)
 	{
-		m_effects[handleID]->add(std::move(effect), initialElapsedTimeSec);
+		m_effectGroups[handleID]->add(std::move(effect), initialElapsedTimeSec);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -108,9 +108,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	size_t CEffect::size(const Effect::IDType handleID)
+	size_t CEffectGroup::size(const EffectGroup::IDType handleID)
 	{
-		return m_effects[handleID]->size();
+		return m_effectGroups[handleID]->size();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -119,9 +119,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::pause(const Effect::IDType handleID)
+	void CEffectGroup::pause(const EffectGroup::IDType handleID)
 	{
-		m_effects[handleID]->pause();
+		m_effectGroups[handleID]->pause();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -130,9 +130,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool CEffect::isPaused(const Effect::IDType handleID)
+	bool CEffectGroup::isPaused(const EffectGroup::IDType handleID)
 	{
-		return m_effects[handleID]->isPaused();
+		return m_effectGroups[handleID]->isPaused();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -141,9 +141,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::resume(const Effect::IDType handleID)
+	void CEffectGroup::resume(const EffectGroup::IDType handleID)
 	{
-		m_effects[handleID]->resume();
+		m_effectGroups[handleID]->resume();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -152,14 +152,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::setSpeed(const Effect::IDType handleID, const double speed)
+	void CEffectGroup::setSpeed(const EffectGroup::IDType handleID, const double speed)
 	{
-		m_effects[handleID]->setSpeed(speed);
+		m_effectGroups[handleID]->setSpeed(speed);
 	}
 
-	double CEffect::getSpeed(const Effect::IDType handleID)
+	double CEffectGroup::getSpeed(const EffectGroup::IDType handleID)
 	{
-		return m_effects[handleID]->getSpeed();
+		return m_effectGroups[handleID]->getSpeed();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -168,14 +168,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::setMaxLifeTime(const Effect::IDType handleID, const double maxLifeTimeSec)
+	void CEffectGroup::setMaxLifeTime(const EffectGroup::IDType handleID, const double maxLifeTimeSec)
 	{
-		m_effects[handleID]->setMaxLifeTime(maxLifeTimeSec);
+		m_effectGroups[handleID]->setMaxLifeTime(maxLifeTimeSec);
 	}
 
-	double CEffect::getMaxLifeTime(const Effect::IDType handleID)
+	double CEffectGroup::getMaxLifeTime(const EffectGroup::IDType handleID)
 	{
-		return m_effects[handleID]->getMaxLifeTime();
+		return m_effectGroups[handleID]->getMaxLifeTime();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -184,14 +184,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::setOrderSortingEnabled(const Effect::IDType handleID, const bool enabled)
+	void CEffectGroup::setOrderSortingEnabled(const EffectGroup::IDType handleID, const bool enabled)
 	{
-		m_effects[handleID]->setOrderSortingEnabled(enabled);
+		m_effectGroups[handleID]->setOrderSortingEnabled(enabled);
 	}
 
-	bool CEffect::isOrderSortingEnabled(const Effect::IDType handleID)
+	bool CEffectGroup::isOrderSortingEnabled(const EffectGroup::IDType handleID)
 	{
-		return m_effects[handleID]->isOrderSortingEnabled();
+		return m_effectGroups[handleID]->isOrderSortingEnabled();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -200,9 +200,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::advance(const Effect::IDType handleID, const double deltaSec)
+	void CEffectGroup::advance(const EffectGroup::IDType handleID, const double deltaSec)
 	{
-		m_effects[handleID]->advance(deltaSec);
+		m_effectGroups[handleID]->advance(deltaSec);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -211,9 +211,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::update(const Effect::IDType handleID, const double deltaSec)
+	void CEffectGroup::update(const EffectGroup::IDType handleID, const double deltaSec)
 	{
-		m_effects[handleID]->update(deltaSec);
+		m_effectGroups[handleID]->update(deltaSec);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -222,8 +222,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CEffect::clear(const Effect::IDType handleID)
+	void CEffectGroup::clear(const EffectGroup::IDType handleID)
 	{
-		m_effects[handleID]->clear();
+		m_effectGroups[handleID]->clear();
 	}
 }

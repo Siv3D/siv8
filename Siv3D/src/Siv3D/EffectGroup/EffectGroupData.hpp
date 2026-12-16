@@ -12,11 +12,11 @@
 # pragma once
 # include <memory>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/Effect.hpp>
+# include <Siv3D/EffectGroup.hpp>
 
 namespace s3d
 {
-	class EffectData
+	class EffectGroupData
 	{
 	public:
 
@@ -28,9 +28,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		EffectData(Null);
+		EffectGroupData(Null);
 
-		EffectData(double maxLifeTimeSec, bool sortingEnabled);
+		EffectGroupData(double maxLifeTimeSec, bool sortingEnabled);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -153,7 +153,7 @@ namespace s3d
 
 		Array<EffectHolder> m_pendingEffects;
 
-		double m_maxLifeTimeSec = Effect::DefaultMaxLifeTimeSec;
+		double m_maxLifeTimeSec = EffectGroup::DefaultMaxLifeTimeSec;
 
 		double m_timeScale = 1.0;
 

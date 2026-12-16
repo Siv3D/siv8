@@ -121,7 +121,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\CSV.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\DrawableText.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Easing.ipp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Effect.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\EffectGroup.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\FileDialogFilter.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\FloatQuad.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\FloatRect.ipp" />
@@ -224,7 +224,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\MSRenderTexture.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ColorRenderTarget.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Easing.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\Effect.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\EffectGroup.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ExternalPowerStatus.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FileDialogFilter.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FloatQuad.hpp" />
@@ -304,7 +304,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Body.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyRef.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2SensorTracker.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Shape.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeRef.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeRange.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2ShapeInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2World.hpp" />
@@ -323,7 +323,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2DistanceJoint.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2MotorJoint.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2WeldJoint.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyPart.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2BodyPartDef.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Chain.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2DebugDraw.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Geometry.hpp" />
@@ -332,7 +332,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Body.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SensorTracker.ipp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Shape.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ShapeRef.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Contact.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2ContactContext.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Events.ipp" />
@@ -409,7 +409,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\CullMode.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Cursor.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\CursorStyle.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\CycleClock.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\HardwareTickClock.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Date.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DateTime.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DayOfWeek.hpp" />
@@ -439,7 +439,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Console.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ConsoleBuffer.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Cursor.ipp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\CycleClock.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\HardwareTickClock.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Date.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\DateTime.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\DepthStencilState.ipp" />
@@ -858,7 +858,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\HorizontalGradientHSV.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\FlipX.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\FlipX.ipp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\NullTextEffect.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\NoDraw.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\QuadWarp.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\QuadWarp.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\Reflection.hpp" />
@@ -1123,9 +1123,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Cursor\HighTemporalResolutionCursor.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Cursor\ICursor.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\DragDrop\IDragDrop.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\Effect\CEffect.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\Effect\EffectData.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\Effect\IEffect.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupData.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\IEffectGroup.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Emoji\CEmoji.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Emoji\IEmoji.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\EngineResource\CEngineResource.hpp" />
@@ -1887,7 +1887,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Cursor\CursorTransform.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Cursor\HighTemporalResolutionCursor.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Cursor\SivCursor.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\CycleClock\SivCycleClock.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\HardwareTickClock\SivHardwareTickClock.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\DateTime\SivDateTime.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Date\SivDate.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\DayOfWeek\SivDayOfWeek.cpp" />
@@ -1908,10 +1908,10 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\GlowLayer2D\SivGlowLayer2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\MSRenderTexture\SivMSRenderTexture.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ColorRenderTarget\SivColorRenderTarget.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\Effect\CEffect.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\Effect\EffectData.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\Effect\EffectFactory.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\Effect\SivEffect.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupData.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupFactory.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\SivEffectGroup.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Ellipse\SivEllipse.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Emoji\CEmoji.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Emoji\EmojiFactory.cpp" />
@@ -2078,7 +2078,7 @@
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2Shape.cpp">
+    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2ShapeRef.cpp">
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>

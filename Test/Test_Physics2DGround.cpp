@@ -197,14 +197,14 @@ TEST_CASE("Physics2DGround.invalid_filter")
 TEST_CASE("Physics2DGround.shape_pairs_from_both_sides")
 {
 	// All five surfaces touch the bottom of each player at local y = 0.
-	const P2BodyPart floors[]{
+	const P2BodyPartDef floors[]{
 		{ Circle{ 0, 50, 50 } },
 		{ P2Capsule{ Line{ -60, 20, 60, 20 }, 20 } },
 		{ RectF{ -80, 0, 160, 20 } },
 		{ Line{ -80, 0, 80, 0 } },
 		{ P2Chain::OneSided({ { -160, 0 }, { -80, 0 }, { 80, 0 } }) }
 	};
-	const P2BodyPart players[]{
+	const P2BodyPartDef players[]{
 		{ Circle{ 0, -20, 20 } },
 		{ P2Capsule{ Line{ -10, -20, 10, -20 }, 20 } },
 		{ RectF{ -20, -40, 40, 40 } }

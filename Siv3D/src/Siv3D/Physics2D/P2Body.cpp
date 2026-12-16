@@ -341,7 +341,7 @@ namespace s3d
 		(void)w.native(m_id);
 		const auto& body = w.bodies.data[detail::P2IDAccess::Index(m_id)];
 		const auto first = (body.shapeCount ? w.shapes.id(w.epoch, body.first) : P2ShapeID{});
-		return{ detail::P2ShapeIterator{ P2Shape{ m_state, first }, body.shapeCount }, std::default_sentinel };
+		return{ detail::P2ShapeIterator{ P2ShapeRef{ m_state, first }, body.shapeCount }, std::default_sentinel };
 	}
 
 	detail::P2ShapeIterator& detail::P2ShapeIterator::operator ++() noexcept
@@ -356,7 +356,7 @@ namespace s3d
 		return *this;
 	}
 
-	P2Shape P2BodyRef::shape(const size_t index) const
+	P2ShapeRef P2BodyRef::shape(const size_t index) const
 	{
 		const auto& w = world();
 		(void)w.native(m_id);
@@ -370,22 +370,22 @@ namespace s3d
 		{
 			part = w.shapes.data[part].next;
 		}
-		return P2Shape{ m_state, w.shapes.id(w.epoch, part) };
+		return P2ShapeRef{ m_state, w.shapes.id(w.epoch, part) };
 	}
 
-	P2Shape P2BodyRef::shape() const
+	P2ShapeRef P2BodyRef::shape() const
 	{
 		return shape(0);
 	}
 
-	P2Shape P2BodyRef::shape(const P2ShapeID id) const
+	P2ShapeRef P2BodyRef::shape(const P2ShapeID id) const
 	{
 		const auto& w = world();
 		if (!w.valid(id) || (w.shapes.data[detail::P2IDAccess::Index(id)].ownerKey != detail::P2IDAccess::Key(m_id)))
 		{
 			throw Error{ "P2Body::shape(): the shape does not belong to this body." };
 		}
-		return P2Shape{ m_state, id };
+		return P2ShapeRef{ m_state, id };
 	}
 
 	P2ShapeID P2BodyRef::addShape(const Circle& circle, const P2ShapeDef& def) &

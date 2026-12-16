@@ -129,6 +129,7 @@ TEST_CASE("TextFileWriter.format_and_stream")
 	REQUIRE(writer.flush());
 	CHECK_FALSE(writer.hasError());
 	REQUIRE(writer.close());
+	CHECK(writer.encoding() == TextEncoding::UTF8_NO_BOM);
 	CheckBytes(path, EncodedBytes(U"x=12, y=34\r\n\r\n!\r\nscore=56\r\n", TextEncoding::UTF8_WITH_BOM));
 }
 
@@ -191,7 +192,7 @@ TEST_CASE("TextFileWriter.reopen_move_and_invalid_path")
 	CHECK_FALSE(writer);
 	CHECK_FALSE(writer.hasError());
 	CHECK(writer.path().isEmpty());
-	CHECK(writer.encoding() == TextEncoding::Default);
+	CHECK(writer.encoding() == TextEncoding::UTF8_NO_BOM);
 	CHECK(writer.flush());
 	CHECK(writer.close());
 	CHECK_FALSE(writer.writelnUTF8("closed"));
@@ -206,6 +207,6 @@ TEST_CASE("TextFileWriter.reopen_move_and_invalid_path")
 	CHECK_FALSE(writer.hasError());
 	CHECK_FALSE(writer.isOpen());
 	CHECK(writer.path().isEmpty());
-	CHECK(writer.encoding() == TextEncoding::Default);
+	CHECK(writer.encoding() == TextEncoding::UTF8_NO_BOM);
 	CheckBytes(path, EncodedBytes(U"AB", TextEncoding::UTF16BE));
 }

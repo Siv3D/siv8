@@ -154,7 +154,7 @@ void Main()
     if (!hollow) { throw Error{ hollow.error().message() }; }
     constexpr P2ShapeDef solid{ .filter = { .category = 4, .mask = (1 | 4) }, .events = P2Event::Hit };
     constexpr auto ball = solid.withSurface({ .restitution = 0.55 });
-    const Array<P2BodyPart> hammer{
+    const Array<P2BodyPartDef> hammer{
         { RoundRect{ -50, -60, 100, 32, 6 }, solid.withDensity(3) },
         { P2Capsule{ Line{ 0, -20, 0, 45 }, 8 }, solid }
     };

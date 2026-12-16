@@ -90,14 +90,14 @@ namespace s3d
 		}
 	}
 
-	Array<P2ShapeInfo> P2Shape::getOverlaps() const
+	Array<P2ShapeInfo> P2ShapeRef::getOverlaps() const
 	{
 		Array<P2ShapeInfo> result;
 		getOverlaps(result);
 		return result;
 	}
 
-	std::span<const P2ShapeInfo> P2Shape::getOverlaps(Array<P2ShapeInfo>& dst) const
+	std::span<const P2ShapeInfo> P2ShapeRef::getOverlaps(Array<P2ShapeInfo>& dst) const
 	{
 		auto& w = world();
 		const auto& part = w.part(m_id);
@@ -110,7 +110,7 @@ namespace s3d
 		return dst;
 	}
 
-	bool P2Shape::isOverlapping() const
+	bool P2ShapeRef::isOverlapping() const
 	{
 		const auto& w = world();
 		const auto& part = w.part(m_id);
@@ -127,7 +127,7 @@ namespace s3d
 		return false;
 	}
 
-	bool P2Shape::isOverlapping(const P2BodyID other) const
+	bool P2ShapeRef::isOverlapping(const P2BodyID other) const
 	{
 		auto& w = world();
 		const auto& part = w.part(m_id);
@@ -149,26 +149,26 @@ namespace s3d
 		});
 	}
 
-	bool P2Shape::isOverlapping(const P2BodyRef& other) const
+	bool P2ShapeRef::isOverlapping(const P2BodyRef& other) const
 	{
 		return isOverlapping(other.id());
 	}
 
-	Array<P2BodyID> P2Shape::getOverlapBodyIDs() const
+	Array<P2BodyID> P2ShapeRef::getOverlapBodyIDs() const
 	{
 		Array<P2BodyID> result;
 		getOverlapBodyIDs(result);
 		return result;
 	}
 
-	std::span<const P2BodyID> P2Shape::getOverlapBodyIDs(Array<P2BodyID>& dst) const
+	std::span<const P2BodyID> P2ShapeRef::getOverlapBodyIDs(Array<P2BodyID>& dst) const
 	{
 		auto& w = world();
 		GetOverlapBodyIDs(w, w.part(m_id), dst);
 		return dst;
 	}
 
-	P2SensorTracker::P2SensorTracker(const P2Shape& sensor)
+	P2SensorTracker::P2SensorTracker(const P2ShapeRef& sensor)
 		: m_sensor{ sensor }
 	{
 		auto& w = sensor.world();

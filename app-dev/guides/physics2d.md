@@ -18,7 +18,7 @@ Siv3D の 2D 物理演算には `# include <Siv3D.hpp>` から使える [P2World
 | 床・移動床・落下物 | `createStaticRect`、`createKinematicRect`、`createDynamicRect`。種類を変数で渡すなら `createRect(type, …)` |
 | 位置と回転の基準を決める | 図形だけなら世界座標。`createDynamicPolygon(polygon)` は穴を除いた面積重心を原点にする。原点と図形の組や `createBody(def, shape)` では図形は局所座標 |
 | 初期姿勢・速度・回転固定をまとめる | [P2BodyDef](../../Siv3D/include/Siv3D/Physics2D/P2BodyDef.hpp) で `.type = P2Dynamic` などを指定。省略時は静的物体 |
-| 複合物体 | 初めから揃う部品は [P2BodyPart の一括作成例](../../Siv3D/include/Siv3D/Physics2D/P2BodyPart.hpp)。後から付けるなら `body.addCircle(20).addRectSensor({ 0, 20 }, { 24, 4 })`。ID が欲しいなら `addShape`、`addSensor` |
+| 複合物体 | 初めから揃う部品は [P2BodyPartDef を使った一括作成例](../../Siv3D/include/Siv3D/Physics2D/P2BodyPartDef.hpp)。後から付けるなら `body.addCircle(20).addRectSensor({ 0, 20 }, { 24, 4 })`。ID が欲しいなら `addShape`、`addSensor` |
 | 凹形・穴・複数の島 | 同じ輪郭を何度も使うなら [P2PreparedShape::Prepare](../../Siv3D/include/Siv3D/Physics2D/P2PreparedShape.hpp) の成功結果を共有。`MultiPolygon` は全島で 1 部品 |
 | 滑らかな斜面・壁 | [P2Chain::OneSided](../../Siv3D/include/Siv3D/Physics2D/P2Chain.hpp) で静的な地形を作る。左から右へ進む辺は上側が表。両面の線分列や線のセンサーには `TwoSided` |
 | 跳ねる床・コンベア | [P2ShapeDef](../../Siv3D/include/Siv3D/Physics2D/P2ShapeDef.hpp) の `surface`。ゲーム中は `shape.setSurface(surface)`。反発の閾値と衝撃通知の閾値は独立 |
@@ -112,5 +112,5 @@ for (int32 i = 0; i < settings.frequency.count(); ++i) // 1 秒間
 姿勢や速度に追従させるなら `createMotorJoint`、相対姿勢を固定するなら `createWeldJoint`。
 
 - [距離ジョイント](../../Siv3D/include/Siv3D/Physics2D/P2DistanceJoint.hpp)は固定長から開始し、`setSpring(4_Hz, 0.7)` でばねにできる。最大長だけ制限するなら `createRopeJoint`。`drawSpring()` は巻き数を保って伸縮し、折れ目は既定の `JoinStyle::Bevel` と丸い `JoinStyle::Round` を選べる。
-- `body.draw()` はセンサーを除く。`drawFrame()` は輪郭、`drawWireframe()` は円の半径線も描く。部品ごとの色やセンサーの表示には `body.shapes()` を列挙して [P2Shape](../../Siv3D/include/Siv3D/Physics2D/P2Shape.hpp) を描く。
+- `body.draw()` はセンサーを除く。`drawFrame()` は輪郭、`drawWireframe()` は円の半径線も描く。部品ごとの色やセンサーの表示には `body.shapes()` を列挙して [P2ShapeRef](../../Siv3D/include/Siv3D/Physics2D/P2ShapeRef.hpp) から部品を描く。参照を保存しても物体の寿命は延びない。
 - `world.drawDebug()` は子形状ごとの輪郭を描く。[描画設定](../../Siv3D/include/Siv3D/Physics2D/P2DebugDraw.hpp)に `{ .drawJoints = true, .drawContactNormals = true, .drawChainNormals = true }` を渡せば、可動範囲や法線も確認できる。

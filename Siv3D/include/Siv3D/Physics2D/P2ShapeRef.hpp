@@ -68,7 +68,7 @@ namespace s3d
 	/// `const Quad floor = body.shape().getQuad();` のように使用します。種類が不明な場合は getType() で調べます。
 	/// 図形に合わない取得関数を呼ぶと Error を送出します。三角形と凸四角形の頂点順は作成時と異なる場合があります。
 	/// 描画だけが目的なら、図形をコピーせずに draw() や drawFrame() で部品を直接描けます。
-	class P2Shape
+	class P2ShapeRef
 	{
 	public:
 
@@ -289,51 +289,51 @@ namespace s3d
 		/// @param color 色
 		/// @remark 線分と折れ線は画面上で約 1 ピクセルの幅になります。センサーも直接指定すれば描画できます。
 		/// @return `*this`
-		const P2Shape& draw(const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
+		const P2ShapeRef& draw(const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
 
 		/// @brief 現在の姿勢で描画します。
 		/// @param color 部品の色
 		/// @return 描画した部品への参照
-		P2Shape draw(const ColorF& color = Palette::White) &&;
+		P2ShapeRef draw(const ColorF& color = Palette::White) &&;
 
 		/// @brief この部品の輪郭を描画します。
 		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
 		/// @param color 輪郭の色
 		/// @return `*this`
-		const P2Shape& drawFrame(double thickness = 1.0, const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
+		const P2ShapeRef& drawFrame(double thickness = 1.0, const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
 
 		/// @brief 輪郭を描画します。
 		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
 		/// @param color 輪郭の色
 		/// @return 描画した部品への参照
-		P2Shape drawFrame(double thickness = 1.0, const ColorF& color = Palette::White) &&;
+		P2ShapeRef drawFrame(double thickness = 1.0, const ColorF& color = Palette::White) &&;
 
 		/// @brief この部品の輪郭と、円の回転を示す半径線を描画します。
 		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
 		/// @param color 輪郭と半径線の色
 		/// @remark 半径線は円の中心から物体の局所 X 軸の正方向に引きます。多角形の分割線は描きません。
 		/// @return `*this`
-		const P2Shape& drawWireframe(double thickness = 1.0, const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
+		const P2ShapeRef& drawWireframe(double thickness = 1.0, const ColorF& color = Palette::White) const& SIV3D_LIFETIMEBOUND;
 
 		/// @brief 輪郭と円の半径線を描画します。
 		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
 		/// @param color 輪郭と半径線の色
 		/// @return 描画した部品への参照
-		P2Shape drawWireframe(double thickness = 1.0, const ColorF& color = Palette::White) &&;
+		P2ShapeRef drawWireframe(double thickness = 1.0, const ColorF& color = Palette::White) &&;
 
 		/// @brief 円の半径線に別の色を指定して輪郭を描画します。
 		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
 		/// @param color 輪郭の色
 		/// @param radiusColor 円の中心から物体の局所 X 軸の正方向に引く線の色
 		/// @return `*this`
-		const P2Shape& drawWireframe(double thickness, const ColorF& color, const ColorF& radiusColor) const& SIV3D_LIFETIMEBOUND;
+		const P2ShapeRef& drawWireframe(double thickness, const ColorF& color, const ColorF& radiusColor) const& SIV3D_LIFETIMEBOUND;
 
 		/// @brief 輪郭と円の半径線を別の色で描画します。
 		/// @param thickness 線幅（cm）。0 以下では何も描画しません。
 		/// @param color 輪郭の色
 		/// @param radiusColor 半径線の色
 		/// @return 描画した部品への参照
-		P2Shape drawWireframe(double thickness, const ColorF& color, const ColorF& radiusColor) &&;
+		P2ShapeRef drawWireframe(double thickness, const ColorF& color, const ColorF& radiusColor) &&;
 
 	private:
 
@@ -342,7 +342,7 @@ namespace s3d
 		friend class P2SensorTracker;
 		friend class P2World;
 
-		P2Shape(const std::shared_ptr<detail::P2WorldState>& state, P2ShapeID id) noexcept;
+		P2ShapeRef(const std::shared_ptr<detail::P2WorldState>& state, P2ShapeID id) noexcept;
 
 		[[nodiscard]]
 		detail::P2WorldDetail& world() const;
@@ -354,4 +354,4 @@ namespace s3d
 	};
 }
 
-# include "detail/P2Shape.ipp"
+# include "detail/P2ShapeRef.ipp"

@@ -39,7 +39,7 @@ namespace s3d
 	};
 
 	/// @brief 足場との接触。物体 ID、部品 ID、子形状の番号、タグはいずれも足場側の情報です。
-	/// @see P2BodyRef::getGroundContact(), P2Shape::getGroundContact()
+	/// @see P2BodyRef::getGroundContact(), P2ShapeRef::getGroundContact()
 	struct P2GroundContact : P2ShapeInfo
 	{
 		/// @brief 足場側の接触位置の推定値（世界座標、cm）

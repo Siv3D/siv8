@@ -411,8 +411,8 @@
 // 処理にかかった時間の測定
 # include <Siv3D/MicrosecClock.hpp>
 
-// 処理にかかった CPU サイクル数の測定
-# include <Siv3D/CycleClock.hpp>
+// ハードウェアカウンターによる経過ティック数の測定
+# include <Siv3D/HardwareTickClock.hpp>
 
 ////////////////////////////////////////////////////////////////
 //
@@ -1791,7 +1791,7 @@
 
 # include <Siv3D/GlyphContext.hpp>
 # include <Siv3D/ITextEffect.hpp>
-# include <Siv3D/TextEffect/NullTextEffect.hpp>
+# include <Siv3D/TextEffect/NoDraw.hpp>
 # include <Siv3D/TextEffect/BasicTextEffect.hpp>
 # include <Siv3D/TextEffect/VerticalGradient.hpp>
 # include <Siv3D/TextEffect/HorizontalGradient.hpp>
@@ -1824,8 +1824,8 @@
 // エフェクト基本クラス
 # include <Siv3D/IEffect.hpp>
 
-// エフェクト
-# include <Siv3D/Effect.hpp>
+// エフェクトのグループ
+# include <Siv3D/EffectGroup.hpp>
 
 // 軌跡
 # include <Siv3D/Trail.hpp>

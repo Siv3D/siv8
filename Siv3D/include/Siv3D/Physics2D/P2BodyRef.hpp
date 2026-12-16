@@ -613,21 +613,21 @@ namespace s3d
 		/// @param index 部品の番号（0 から）
 		/// @return 指定した部品への参照
 		/// @throws Error 部品の番号が範囲外の場合
-		/// @remark 先頭から順にたどります。全件の列挙には shapes() を、同じ部品の繰り返し操作には返された P2Shape または ID を使えます。
+		/// @remark 先頭から順にたどります。全件の列挙には shapes() を、同じ部品の繰り返し操作には返された P2ShapeRef または ID を使えます。
 		[[nodiscard]]
-		P2Shape shape(size_t index) const;
+		P2ShapeRef shape(size_t index) const;
 
 		/// @brief 最初に取り付けた部品を返します。
 		/// @throws Error 部品がない場合
 		[[nodiscard]]
-		P2Shape shape() const;
+		P2ShapeRef shape() const;
 
 		/// @brief ID で部品を取得します。
 		/// @param id 部品の ID
 		/// @return 指定した部品への参照
 		/// @throws Error この物体の部品ではない場合
 		[[nodiscard]]
-		P2Shape shape(P2ShapeID id) const;
+		P2ShapeRef shape(P2ShapeID id) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1332,7 +1332,7 @@ namespace s3d
 		/// @brief ほかの物体と接触しているかを調べます。
 		/// @return 固体同士の接触が 1 つ以上あれば true
 		/// @remark 接触の照会には通知の設定は不要です。休眠中の接触や、わずかな隙間のある予測接触も含みます。
-		/// 瞬間移動直後は次の物理更新まで以前の接触が残ることがあります。センサーの検出結果は P2Shape::getOverlaps() で取得します。
+		/// 瞬間移動直後は次の物理更新まで以前の接触が残ることがあります。センサーの検出結果は P2ShapeRef::getOverlaps() で取得します。
 		/// @remark 壁や天井を除いて接地を判定するには isGrounded() を使います。
 		[[nodiscard]]
 		bool isTouching() const;

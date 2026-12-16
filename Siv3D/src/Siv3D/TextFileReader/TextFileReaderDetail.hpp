@@ -64,7 +64,7 @@ namespace s3d
 
 		FilePath m_fullPath;
 
-		TextEncoding m_encoding = TextEncoding::Default;
+		TextEncoding m_encoding = TextEncoding::UTF8_NO_BOM;
 
 		bool m_hasError = false;
 

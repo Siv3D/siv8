@@ -46,6 +46,8 @@ namespace
 	static_assert(CanGetAddedShapeID<P2BodyRef> && CanGetAddedSensorID<P2BodyRef>);
 	static_assert(not CanGetAddedShapeID<P2Body> && not CanGetAddedSensorID<P2Body>);
 	static_assert(std::ranges::input_range<P2ShapeRange>);
+	static_assert(std::same_as<std::ranges::range_value_t<P2ShapeRange>, P2ShapeRef>);
+	static_assert(std::same_as<decltype(std::declval<const P2BodyRef&>().shape()), P2ShapeRef>);
 
 	[[nodiscard]]
 	MultiPolygon Platforms()

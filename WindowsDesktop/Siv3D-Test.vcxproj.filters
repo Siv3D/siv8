@@ -73,6 +73,9 @@
     <ClCompile Include="..\Test\Test_ChildProcess.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_HardwareTickClock.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Hash.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -193,7 +196,7 @@
     <ClCompile Include="..\Test\Test_DynamicTexture.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_Effect.cpp">
+    <ClCompile Include="..\Test\Test_EffectGroup.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_AssetHandleManager.cpp">

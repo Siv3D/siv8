@@ -186,7 +186,7 @@ void DrawRipples(Duration t)
 
 ## 衝突で演出を発生させる
 
-[物理の固定更新](physics2d.md#入力と固定更新を合わせる)では、各ステップで [Effect](../../Siv3D/include/Siv3D/Effect.hpp) の `effect.advance(dt)` を呼んでから衝突の演出を追加し、描画時に `effect.update(0s)` を 1 回呼ぶ。
+[物理の固定更新](physics2d.md#入力と固定更新を合わせる)では、各ステップで [EffectGroup](../../Siv3D/include/Siv3D/EffectGroup.hpp) の `effects.advance(dt)` を呼んでから衝突の演出を追加し、描画時に `effects.update(0s)` を 1 回呼ぶ。
 発光と原画に同じ絵を使うなら [GlowLayer2D](../../Siv3D/include/Siv3D/GlowLayer2D.hpp) で描画結果を再利用できる。
 
 火花には `particles.draw({ .scale = scale(t), .alpha = { 1, 0, EaseOutQuad } })` のように、全体の倍率をトラック `scale` で、粒子ごとの消え方を [ParticleCurve](../../Siv3D/include/Siv3D/ParticleStyle2D.hpp) で指定できる。
