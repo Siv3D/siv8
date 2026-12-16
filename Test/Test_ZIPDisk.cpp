@@ -87,7 +87,7 @@ TEST_CASE("ZIPDisk.EncryptedFiles")
 	const FilePath output = (root + U"copy.bin");
 	const FilePath all = (root + U"all/");
 	const FilePath selected = (root + U"selected/");
-	const Blob small{ "data", 4 };
+	const Blob notes{ "data", 4 };
 	Blob large(192 * 1024 + 13);
 	for (size_t i = 0; i < large.size(); ++i)
 	{
@@ -97,7 +97,7 @@ TEST_CASE("ZIPDisk.EncryptedFiles")
 	ZIPWriter zip{ archive, { .password = U"鍵" } };
 	REQUIRE(zip.addFile(U"画像/星.bin", source));
 	REQUIRE(FileSystem::Remove(source));
-	REQUIRE(zip.add(U"notes", small, ZIPCompression::Store));
+	REQUIRE(zip.add(U"notes", notes, ZIPCompression::Store));
 	REQUIRE(zip.addDirectory(U"画像/"));
 	REQUIRE(zip.addDirectory(U"空"));
 	REQUIRE(zip.add(U"empty", {}));
@@ -105,15 +105,15 @@ TEST_CASE("ZIPDisk.EncryptedFiles")
 
 	ZIPReader reader{ archive };
 	REQUIRE(reader);
-	const ZIPDiskOptions options{ .password = U"鍵", .maxOutputBytes = large.size() + small.size() };
+	const ZIPDiskOptions options{ .password = U"鍵", .maxOutputBytes = large.size() + notes.size() };
 	REQUIRE(reader.extractToFile(U"notes", output, options));
-	CHECK(Blob{ output } == small);
+	CHECK(Blob{ output } == notes);
 	const auto existing = reader.extractToFile(size_t{ 0 }, output, options);
 	REQUIRE_FALSE(existing);
 	CHECK(existing.error().code == ZIPErrorCode::DestinationExists);
 	CHECK_FALSE(reader.extractToFile(size_t{ 0 }, output, { .password = U"wrong", .overwrite = true }));
 	CHECK_FALSE(reader.extractToFile(size_t{ 0 }, output, { .password = U"鍵", .maxOutputBytes = 1, .overwrite = true }));
-	CHECK(Blob{ output } == small);
+	CHECK(Blob{ output } == notes);
 	REQUIRE(reader.extractToFile(size_t{ 0 }, output, { .password = U"鍵", .overwrite = true }));
 	CHECK(Blob{ output } == large);
 
@@ -123,7 +123,7 @@ TEST_CASE("ZIPDisk.EncryptedFiles")
 	CHECK_FALSE(FileSystem::Exists(all));
 	REQUIRE(reader.extractAll(all, options));
 	CHECK(Blob{ all + U"画像/星.bin" } == large);
-	CHECK(Blob{ all + U"notes" } == small);
+	CHECK(Blob{ all + U"notes" } == notes);
 	CHECK(FileSystem::IsDirectory(all + U"空"));
 	CHECK(FileSystem::IsFile(all + U"empty"));
 	CHECK(FileSystem::FileSize(all + U"empty") == 0);
@@ -131,9 +131,9 @@ TEST_CASE("ZIPDisk.EncryptedFiles")
 	CHECK(Blob{ all + U"画像/星.bin" } == large);
 
 	constexpr size_t indices[] = { 2, 1 };
-	REQUIRE(reader.extractFiles(indices, selected, { .password = U"鍵", .maxOutputBytes = small.size() }));
+	REQUIRE(reader.extractFiles(indices, selected, { .password = U"鍵", .maxOutputBytes = notes.size() }));
 	CHECK(FileSystem::IsEmptyDirectory(selected + U"画像/"));
-	CHECK(Blob{ selected + U"notes" } == small);
+	CHECK(Blob{ selected + U"notes" } == notes);
 	CHECK_FALSE(FileSystem::Exists(selected + U"empty"));
 }
 

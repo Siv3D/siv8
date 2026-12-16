@@ -217,7 +217,12 @@ and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updat
   blob allocation. The [OS adapter](../../Siv3D/src/ThirdParty/minizip-ng/mz_os_siv3d.c)
   provides separator handling and reports CNG RNG failure instead of falling
   back to a timer. The WinZip AES stream must propagate random, key derivation,
-  AES, HMAC and short write failures.
+  AES, HMAC and short write failures. On Windows check CNG handle release
+  during PBKDF2 and before accepting an entry, while errors can still cancel
+  publication. The stream destructor cannot report them. To test this in an
+  isolated build, return an error after the real `BCryptDestroyHash`,
+  `BCryptDestroyKey` or `BCryptCloseAlgorithmProvider` call and verify both
+  new and existing destinations stay unchanged.
 - Review local changes to `mz_zip.c`, `mz_zip.h` and `mz_strm_zlib.c` against
   the next release. Keep the declared central directory size available for
   limiting input and reject truncated directories. Skip the unused DOS date

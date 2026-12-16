@@ -171,6 +171,12 @@ int32_t mz_crypt_pbkdf2(const uint8_t *password, int32_t password_length, const 
 pbkdf2_cleanup:
     /* hmac3 uses the same provider as hmac2, so it must be deleted
        before the context is destroyed. */
+#ifdef _WIN32
+    /* Siv3D: delete still cleans up every handle on the error paths. */
+    if (err == MZ_OK && (mz_crypt_hmac_close(hmac3) != MZ_OK || mz_crypt_hmac_close(hmac1) != MZ_OK ||
+                         mz_crypt_hmac_close(hmac2) != MZ_OK))
+        err = MZ_CRYPT_ERROR;
+#endif
     mz_crypt_hmac_delete(&hmac3);
     mz_crypt_hmac_delete(&hmac1);
     mz_crypt_hmac_delete(&hmac2);

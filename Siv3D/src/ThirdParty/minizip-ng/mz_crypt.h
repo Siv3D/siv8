@@ -56,6 +56,12 @@ void mz_crypt_hmac_set_algorithm(void *handle, uint16_t algorithm);
 void *mz_crypt_hmac_create(void);
 void mz_crypt_hmac_delete(void **handle);
 
+#ifdef _WIN32
+/* Siv3D: check CNG teardown before accepting a derived key or an AES entry. */
+int32_t mz_crypt_aes_close(void *handle);
+int32_t mz_crypt_hmac_close(void *handle);
+#endif
+
 /***************************************************************************/
 
 #ifdef __cplusplus

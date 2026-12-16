@@ -7,7 +7,8 @@
    This program is distributed under the terms of the same license as zlib.
    See the accompanying LICENSE file for the full text of the license.
 
-   Siv3D modification: use the full mode string and check key blob allocation.
+   Siv3D modifications: use the full mode string, check key blob allocation
+   and propagate CNG cleanup failures for WinZip AES.
 */
 
 #include "mz.h"
@@ -36,7 +37,8 @@ int32_t mz_crypt_rand(uint8_t *buf, int32_t size) {
     status = BCryptOpenAlgorithmProvider(&provider, BCRYPT_RNG_ALGORITHM, NULL, 0);
     if (NT_SUCCESS(status)) {
         status = BCryptGenRandom(provider, buf, size, 0);
-        BCryptCloseAlgorithmProvider(provider, 0);
+        if (!NT_SUCCESS(BCryptCloseAlgorithmProvider(provider, 0)))
+            return MZ_CRYPT_ERROR;
     }
     if (NT_SUCCESS(status))
         return size;
@@ -222,13 +224,14 @@ typedef struct mz_crypt_aes_s {
 
 /***************************************************************************/
 
-static void mz_crypt_aes_free(void *handle) {
+int32_t mz_crypt_aes_close(void *handle) {
     mz_crypt_aes *aes = (mz_crypt_aes *)handle;
-    if (aes->key)
-        BCryptDestroyKey(aes->key);
+    int32_t err = MZ_OK;
+    if (aes->key && !NT_SUCCESS(BCryptDestroyKey(aes->key)))
+        err = MZ_CRYPT_ERROR;
     aes->key = NULL;
-    if (aes->provider)
-        BCryptCloseAlgorithmProvider(aes->provider, 0);
+    if (aes->provider && !NT_SUCCESS(BCryptCloseAlgorithmProvider(aes->provider, 0)))
+        err = MZ_CRYPT_ERROR;
     aes->provider = NULL;
     free(aes->key_buffer);
     aes->key_buffer = NULL;
@@ -236,10 +239,11 @@ static void mz_crypt_aes_free(void *handle) {
     aes->iv = NULL;
     free(aes->auth_info);
     aes->auth_info = NULL;
+    return err;
 }
 
 void mz_crypt_aes_reset(void *handle) {
-    mz_crypt_aes_free(handle);
+    mz_crypt_aes_close(handle);
 }
 
 int32_t mz_crypt_aes_encrypt(void *handle, const void *aad, int32_t aad_size, uint8_t *buf, int32_t size) {
@@ -505,7 +509,7 @@ void mz_crypt_aes_delete(void **handle) {
         return;
     aes = (mz_crypt_aes *)*handle;
     if (aes) {
-        mz_crypt_aes_free(*handle);
+        mz_crypt_aes_close(*handle);
         free(aes);
     }
     *handle = NULL;
@@ -524,23 +528,25 @@ typedef struct mz_crypt_hmac_s {
 
 /***************************************************************************/
 
-static void mz_crypt_hmac_free(void *handle) {
+int32_t mz_crypt_hmac_close(void *handle) {
     mz_crypt_hmac *hmac = (mz_crypt_hmac *)handle;
-    if (hmac->hash)
-        BCryptDestroyHash(hmac->hash);
+    int32_t err = MZ_OK;
+    if (hmac->hash && !NT_SUCCESS(BCryptDestroyHash(hmac->hash)))
+        err = MZ_CRYPT_ERROR;
     hmac->hash = NULL;
-    if (hmac->key)
-        BCryptDestroyKey(hmac->key);
+    if (hmac->key && !NT_SUCCESS(BCryptDestroyKey(hmac->key)))
+        err = MZ_CRYPT_ERROR;
     hmac->key = NULL;
-    if (hmac->provider)
-        BCryptCloseAlgorithmProvider(hmac->provider, 0);
+    if (hmac->provider && !NT_SUCCESS(BCryptCloseAlgorithmProvider(hmac->provider, 0)))
+        err = MZ_CRYPT_ERROR;
     hmac->provider = NULL;
     free(hmac->buffer);
     hmac->buffer = NULL;
+    return err;
 }
 
 void mz_crypt_hmac_reset(void *handle) {
-    mz_crypt_hmac_free(handle);
+    mz_crypt_hmac_close(handle);
 }
 
 int32_t mz_crypt_hmac_init(void *handle, const void *key, int32_t key_length) {
@@ -578,7 +584,7 @@ int32_t mz_crypt_hmac_init(void *handle, const void *key, int32_t key_length) {
     }
 
     if (err != MZ_OK)
-        mz_crypt_hmac_free(handle);
+        mz_crypt_hmac_close(handle);
 
     return err;
 }
@@ -631,8 +637,10 @@ int32_t mz_crypt_hmac_copy(void *src_handle, void *target_handle) {
     int32_t err = MZ_OK;
 
     if (target->hash) {
-        BCryptDestroyHash(target->hash);
+        status = BCryptDestroyHash(target->hash);
         target->hash = NULL;
+        if (!NT_SUCCESS(status))
+            return MZ_HASH_ERROR;
     }
 
     status = BCryptDuplicateHash(source->hash, &target->hash, NULL, 0, 0);
@@ -657,7 +665,7 @@ void mz_crypt_hmac_delete(void **handle) {
         return;
     hmac = (mz_crypt_hmac *)*handle;
     if (hmac) {
-        mz_crypt_hmac_free(*handle);
+        mz_crypt_hmac_close(*handle);
         free(hmac);
     }
     *handle = NULL;

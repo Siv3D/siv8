@@ -129,12 +129,22 @@ namespace s3d::detail
 		static bool Publish(const fs::path& staging, const fs::path& target, const bool overwrite, bool& alreadyExists)
 		{
 		# if SIV3D_PLATFORM(WINDOWS)
-			if (::MoveFileExW(staging.c_str(), target.c_str(), (overwrite ? MOVEFILE_REPLACE_EXISTING : 0)))
+			const DWORD flags = (overwrite ? MOVEFILE_REPLACE_EXISTING : 0);
+			for (int32 retries = 0;; ++retries)
 			{
-				return true;
+				if (::MoveFileExW(staging.c_str(), target.c_str(), flags))
+				{
+					return true;
+				}
+				const DWORD error = ::GetLastError();
+				if ((error != ERROR_ACCESS_DENIED) || (retries == 2))
+				{
+					alreadyExists = ((error == ERROR_ALREADY_EXISTS) || (error == ERROR_FILE_EXISTS));
+					break;
+				}
+				// NTFS can briefly deny a rename just after close. Keep the original overwrite policy.
+				::Sleep(1);
 			}
-			const DWORD error = ::GetLastError();
-			alreadyExists = ((error == ERROR_ALREADY_EXISTS) || (error == ERROR_FILE_EXISTS));
 		# else
 			// A prior existence check cannot prevent another creator winning the race.
 		# if SIV3D_PLATFORM(MACOS)

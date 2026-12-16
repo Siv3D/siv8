@@ -257,6 +257,11 @@ int32_t mz_stream_wzaes_close(void *stream) {
     if (mz_crypt_hmac_end(wzaes->hmac, computed_hash, sizeof(computed_hash)) != MZ_OK)
         return MZ_CRYPT_ERROR;
 
+#ifdef _WIN32
+    if (mz_crypt_aes_close(wzaes->aes) != MZ_OK || mz_crypt_hmac_close(wzaes->hmac) != MZ_OK)
+        return MZ_CRYPT_ERROR;
+#endif
+
     if (wzaes->mode & MZ_OPEN_MODE_WRITE) {
         if (mz_stream_write(wzaes->stream.base, computed_hash, MZ_AES_AUTHCODE_SIZE) != MZ_AES_AUTHCODE_SIZE)
             return MZ_WRITE_ERROR;
