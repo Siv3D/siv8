@@ -48,7 +48,7 @@ namespace s3d
 		bool isMapped() const noexcept;
 
 		[[nodiscard]]
-		MappedMemory map(size_t offset, size_t requestSize);
+		MutableMappedMemoryView map(size_t offset, size_t requestSize);
 
 		void unmap();
 

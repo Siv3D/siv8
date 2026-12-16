@@ -11,7 +11,7 @@
 
 # include <Siv3D/Base64Value.hpp>
 # include <Siv3D/Blob.hpp>
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <ThirdParty/simdutf/simdutf.h>
 # include <functional>
 
@@ -87,7 +87,7 @@ namespace s3d
 
 	void Base64Value::encodeFromFile(const FilePathView path)
 	{
-		MemoryMappedFileView file{ path };
+		ReadOnlyMemoryMappedFile file{ path };
 
 		if (not file)
 		{

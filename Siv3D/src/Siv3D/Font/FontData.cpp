@@ -36,9 +36,9 @@ namespace s3d
 	}
 
 	FontData::FontData(const FontMethod fontMethod, const int32 baseSize, const FilePathView path, const FontOptions& options)
-		: m_source{ std::in_place_type<MemoryMappedFileView>, path }
+		: m_source{ std::in_place_type<ReadOnlyMemoryMappedFile>, path }
 	{
-		const auto mapped = std::get<MemoryMappedFileView>(m_source).mapAll();
+		const auto mapped = std::get<ReadOnlyMemoryMappedFile>(m_source).mapAll();
 		init(mapped.asSpan(), fontMethod, baseSize, options);
 	}
 

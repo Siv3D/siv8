@@ -87,7 +87,7 @@ namespace
 TEST_CASE("Font.glyph_after_reader_source_closed")
 {
 	const auto path = GetTypefaceInfo(Typeface::Regular, FontMethod::Bitmap).path;
-	MemoryMappedFileView file{ path };
+	ReadOnlyMemoryMappedFile file{ path };
 	const auto mapped = file.mapAll();
 	REQUIRE(mapped);
 	const Font font{ 24, MemoryViewReader{ mapped.asSpan() } };

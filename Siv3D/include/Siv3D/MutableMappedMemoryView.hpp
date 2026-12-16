@@ -17,13 +17,13 @@ namespace s3d
 {
 	////////////////////////////////////////////////////////////////
 	//
-	//	MappedMemory
+	//	MutableMappedMemoryView
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief マップされたメモリの情報
+	/// @brief マップされたメモリを参照する書き込み可能なビュー
 	/// @remark 所有権を持たない範囲です。コピーしてもマップの寿命は延びず、所有元のアンマップ・クローズ・破棄後は使用できません。
-	struct MappedMemory
+	struct MutableMappedMemoryView
 	{
 		/// @brief メモリの先頭アドレス
 		void* data = nullptr;
@@ -57,4 +57,4 @@ namespace s3d
 	};
 }
 
-# include "detail/MappedMemory.ipp"
+# include "detail/MutableMappedMemoryView.ipp"

@@ -20,14 +20,14 @@ namespace s3d
 {
 	////////////////////////////////////////////////////////////////
 	//
-	//	MemoryMappedFileView
+	//	ReadOnlyMemoryMappedFile
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 読み込み専用メモリマップトファイル
-	/// @remark 同時にマップできるのは 1 範囲です。返される範囲は所有権を持たず、アンマップ・クローズ・破棄で無効になります。
+	/// @brief 読み取り専用のファイルとそのマップを所有します。
+	/// @remark 同時にマップできるのは 1 範囲です。返される `MappedMemoryView` は所有権を持たず、アンマップ・クローズ・破棄で無効になります。
 	/// @remark オープン中に、外部からファイルのサイズを変更しないでください。
-	class MemoryMappedFileView
+	class ReadOnlyMemoryMappedFile
 	{
 	public:
 
@@ -39,19 +39,19 @@ namespace s3d
 
 		/// @brief デフォルトコンストラクタ
 		[[nodiscard]]
-		MemoryMappedFileView() noexcept;
+		ReadOnlyMemoryMappedFile() noexcept;
 
 		/// @brief メモリマップトファイルをオープンします。
 		/// @param path ファイルパス
 		/// @see open()
 		[[nodiscard]]
-		explicit MemoryMappedFileView(FilePathView path);
+		explicit ReadOnlyMemoryMappedFile(FilePathView path);
 
-		MemoryMappedFileView(const MemoryMappedFileView& other) = delete;
+		ReadOnlyMemoryMappedFile(const ReadOnlyMemoryMappedFile& other) = delete;
 
 		/// @brief ファイルとマップの所有権を移します。取得済みの範囲はムーブ先がアンマップするまで存続します。
-		/// @param other ムーブする MemoryMappedFileView。ムーブ元は閉じた状態となり、再オープンできます。
-		MemoryMappedFileView(MemoryMappedFileView&& other) noexcept;
+		/// @param other ムーブする ReadOnlyMemoryMappedFile。ムーブ元は閉じた状態となり、再オープンできます。
+		ReadOnlyMemoryMappedFile(ReadOnlyMemoryMappedFile&& other) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -60,7 +60,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief デストラクタ
-		~MemoryMappedFileView();
+		~ReadOnlyMemoryMappedFile();
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -68,13 +68,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		MemoryMappedFileView& operator =(const MemoryMappedFileView& other) = delete;
+		ReadOnlyMemoryMappedFile& operator =(const ReadOnlyMemoryMappedFile& other) = delete;
 
 		/// @brief 現在のファイルを閉じ、ファイルとマップの所有権を移します。
 		/// @remark 自己ムーブ代入では状態を変更しません。
-		/// @param other ムーブする MemoryMappedFileView。自己代入以外では、ムーブ元は閉じた状態となり、再オープンできます。
+		/// @param other ムーブする ReadOnlyMemoryMappedFile。自己代入以外では、ムーブ元は閉じた状態となり、再オープンできます。
 		/// @return *this
-		MemoryMappedFileView& operator =(MemoryMappedFileView&& other) noexcept;
+		ReadOnlyMemoryMappedFile& operator =(ReadOnlyMemoryMappedFile&& other) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -198,8 +198,8 @@ namespace s3d
 
 	private:
 
-		class MemoryMappedFileViewDetail;
+		class ReadOnlyMemoryMappedFileDetail;
 
-		std::unique_ptr<MemoryMappedFileViewDetail> pImpl;
+		std::unique_ptr<ReadOnlyMemoryMappedFileDetail> pImpl;
 	};
 }

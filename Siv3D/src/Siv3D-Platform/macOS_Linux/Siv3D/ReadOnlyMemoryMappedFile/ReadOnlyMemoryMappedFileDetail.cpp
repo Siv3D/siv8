@@ -18,18 +18,18 @@
 # include <Siv3D/FormatUtility.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/MemoryMappedFile/MemoryMapping.hpp>
-# include "MemoryMappedFileViewDetail.hpp"
+# include "ReadOnlyMemoryMappedFileDetail.hpp"
 
 namespace s3d
 {
-	MemoryMappedFileView::MemoryMappedFileViewDetail::~MemoryMappedFileViewDetail()
+	ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::~ReadOnlyMemoryMappedFileDetail()
 	{
 		close();
 	}
 
-	bool MemoryMappedFileView::MemoryMappedFileViewDetail::open(FilePath path)
+	bool ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::open(FilePath path)
 	{
-		LOG_DEBUG(fmt::format("MemoryMappedFileView::MemoryMappedFileViewDetail::open(\"{}\")", path));
+		LOG_DEBUG(fmt::format("ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::open(\"{}\")", path));
 
 		close();
 
@@ -45,7 +45,7 @@ namespace s3d
 			if (fileHandle == -1)
 			{
 				const int error = errno;
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": open failed (errno {})", path, error));
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": open failed (errno {})", path, error));
 				return false;
 			}
 
@@ -54,14 +54,14 @@ namespace s3d
 			{
 				const int error = errno;
 				::close(fileHandle);
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": fstat failed (errno {})", path, error));
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": fstat failed (errno {})", path, error));
 				return false;
 			}
 
 			if (not S_ISREG(s.st_mode))
 			{
 				::close(fileHandle);
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": Not a regular file", path));
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": Not a regular file", path));
 				return false;
 			}
 
@@ -79,13 +79,13 @@ namespace s3d
 				.isOpen		= true,
 			};
 
-			LOG_INFO(fmt::format("📤 MemoryMappedFileView: Opened file `{0}` size: {1}", nativePath, FormatDataSize(m_info.fileSize)));
+			LOG_INFO(fmt::format("📤 ReadOnlyMemoryMappedFile: Opened file `{0}` size: {1}", nativePath, FormatDataSize(m_info.fileSize)));
 		}
 
 		return true;
 	}
 
-	void MemoryMappedFileView::MemoryMappedFileViewDetail::close()
+	void ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::close()
 	{
 		if (not m_info.isOpen)
 		{
@@ -102,28 +102,28 @@ namespace s3d
 		if (::close(m_file.fileHandle) != 0)
 		{
 			const int error = errno;
-			LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": close failed (errno {})", m_info.fullPath, error));
+			LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": close failed (errno {})", m_info.fullPath, error));
 		}
 		else
 		{
-			LOG_INFO(fmt::format("📥 MemoryMappedFileView: File `{0}` closed", m_info.fullPath));
+			LOG_INFO(fmt::format("📥 ReadOnlyMemoryMappedFile: File `{0}` closed", m_info.fullPath));
 		}
 
 		m_file = {};
 		m_info = {};
 	}
 
-	bool MemoryMappedFileView::MemoryMappedFileViewDetail::isOpen() const
+	bool ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::isOpen() const
 	{
 		return m_info.isOpen;
 	}
 
-	bool MemoryMappedFileView::MemoryMappedFileViewDetail::isMapped() const noexcept
+	bool ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::isMapped() const noexcept
 	{
 		return (m_file.baseAddress != nullptr);
 	}
 
-	MappedMemoryView MemoryMappedFileView::MemoryMappedFileViewDetail::map(const size_t offset, const size_t requestSize)
+	MappedMemoryView ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::map(const size_t offset, const size_t requestSize)
 	{
 		if ((not isOpen()) || isMapped())
 		{
@@ -144,7 +144,7 @@ namespace s3d
 		if (baseAddress == MAP_FAILED)
 		{
 			const int error = errno;
-			LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": mmap failed (offset {}, size {}, file size {}, errno {})",
+			LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": mmap failed (offset {}, size {}, file size {}, errno {})",
 				m_info.fullPath, offset, mapSize, m_info.fileSize, error));
 			return{};
 		}
@@ -155,7 +155,7 @@ namespace s3d
 		return{ .data = (m_file.baseAddress + prefix), .size = mapSize };
 	}
 
-	void MemoryMappedFileView::MemoryMappedFileViewDetail::unmap()
+	void ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::unmap()
 	{
 		if (not isMapped())
 		{
@@ -165,7 +165,7 @@ namespace s3d
 		if (::munmap(m_file.baseAddress, m_file.mapLength) != 0)
 		{
 			const int error = errno;
-			LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": munmap failed (length {}, errno {})",
+			LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": munmap failed (length {}, errno {})",
 				m_info.fullPath, m_file.mapLength, error));
 			return;
 		}
@@ -174,12 +174,12 @@ namespace s3d
 		m_file.mapLength = 0;
 	}
 
-	int64 MemoryMappedFileView::MemoryMappedFileViewDetail::size() const
+	int64 ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::size() const
 	{
 		return m_info.fileSize;
 	}
 
-	const FilePath& MemoryMappedFileView::MemoryMappedFileViewDetail::path() const
+	const FilePath& ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::path() const
 	{
 		return m_info.fullPath;
 	}

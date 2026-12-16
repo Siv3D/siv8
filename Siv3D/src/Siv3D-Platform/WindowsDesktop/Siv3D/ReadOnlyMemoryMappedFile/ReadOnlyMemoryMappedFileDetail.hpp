@@ -1,4 +1,4 @@
-//-----------------------------------------------
+﻿//-----------------------------------------------
 //
 //	This file is part of the Siv3D Engine.
 //
@@ -10,18 +10,19 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
+# include <Siv3D/Windows/Windows.hpp>
 
 namespace s3d
 {
-	class MemoryMappedFileView::MemoryMappedFileViewDetail
+	class ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail
 	{
 	public:
 
 		[[nodiscard]]
-		MemoryMappedFileViewDetail() = default;
+		ReadOnlyMemoryMappedFileDetail() = default;
 
-		~MemoryMappedFileViewDetail();
+		~ReadOnlyMemoryMappedFileDetail();
 
 		bool open(FilePath path);
 
@@ -48,13 +49,21 @@ namespace s3d
 
 		struct File
 		{
-			int fileHandle = -1;
+			HANDLE fileHandle = INVALID_HANDLE_VALUE;
 
-			Byte* baseAddress = nullptr;
+			HANDLE fileMapping = nullptr;
 
-			size_t mapLength = 0;
+			const Byte* baseAddress	= nullptr;
 
 		} m_file;
+
+		struct Resource
+		{
+			const Byte* pointer = nullptr;
+
+			bool isMapped = false;
+
+		} m_resource;
 
 		struct Info
 		{
@@ -65,5 +74,8 @@ namespace s3d
 			bool isOpen = false;
 
 		} m_info;
+
+		[[nodiscard]]
+		bool isResource() const noexcept;
 	};
 }

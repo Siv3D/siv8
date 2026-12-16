@@ -1,6 +1,6 @@
 // Standalone fault injection against the real public API and Windows backends.
 # include <Siv3D/MemoryMappedFile.hpp>
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/Windows/Libraries.hpp>
 # include <Siv3D/Windows/Windows.hpp>
@@ -222,7 +222,7 @@ int wmain(const int argc, wchar_t** argv)
 		Require(argc == 2, "Usage: memory-mapping-checks.exe <fixture-directory>");
 		const auto directory = std::filesystem::absolute(argv[1]);
 		std::filesystem::create_directories(directory);
-		CheckFailure<s3d::MemoryMappedFileView>(directory, false);
+		CheckFailure<s3d::ReadOnlyMemoryMappedFile>(directory, false);
 		CheckFailure<s3d::MemoryMappedFile>(directory, false);
 		CheckFailure<s3d::MemoryMappedFile>(directory, true);
 		return 0;

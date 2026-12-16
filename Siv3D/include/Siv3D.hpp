@@ -460,10 +460,10 @@
 # include <Siv3D/MappedMemoryView.hpp>
 
 // 読み込み専用メモリマップトファイル
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 
 // マップされた書き込み可能なメモリ
-# include <Siv3D/MappedMemory.hpp>
+# include <Siv3D/MutableMappedMemoryView.hpp>
 
 // 書き込み可能なメモリマップトファイル
 # include <Siv3D/MemoryMappedFile.hpp>

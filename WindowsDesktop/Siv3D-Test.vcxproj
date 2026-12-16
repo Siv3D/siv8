@@ -139,7 +139,7 @@
     <ClCompile Include="..\Test\Test_LineBufferPolygon.cpp" />
     <ClCompile Include="..\Test\Test_MultiPolygon.cpp" />
     <ClCompile Include="..\Test\Test_Blob.cpp" />
-    <ClCompile Include="..\Test\Test_MappedMemory.cpp" />
+    <ClCompile Include="..\Test\Test_MutableMappedMemoryView.cpp" />
     <ClCompile Include="..\Test\Test_MemoryReader.cpp" />
     <ClCompile Include="..\Test\Test_MemoryWriter.cpp" />
     <ClCompile Include="..\Test\Test_ReaderLoad.cpp" />
@@ -149,7 +149,7 @@
     <ClCompile Include="..\Test\Test_Wave.cpp" />
     <ClCompile Include="..\Test\Test_LineString.cpp" />
     <ClCompile Include="..\Test\Test_MemoryMappedFile.cpp" />
-    <ClCompile Include="..\Test\Test_MemoryMappedFileView.cpp" />
+    <ClCompile Include="..\Test\Test_ReadOnlyMemoryMappedFile.cpp" />
     <ClCompile Include="..\Test\Test_Material.cpp" />
     <ClCompile Include="..\Test\Test_Mesh3D.cpp" />
     <ClCompile Include="..\Test\Test_Mesh3DBounds.cpp" />

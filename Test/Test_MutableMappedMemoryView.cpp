@@ -7,14 +7,14 @@
 # include "Siv3DTest.hpp"
 # include <type_traits>
 
-TEMPLATE_TEST_CASE("MappedMemory.non_owning_range", "", MappedMemory, MappedMemoryView)
+TEMPLATE_TEST_CASE("MutableMappedMemoryView.non_owning_range", "", MutableMappedMemoryView, MappedMemoryView)
 {
 	STATIC_REQUIRE(std::is_aggregate_v<TestType>);
 	STATIC_REQUIRE(std::is_trivially_copyable_v<TestType>);
 	STATIC_REQUIRE(std::is_trivially_destructible_v<TestType>);
-	STATIC_REQUIRE(std::same_as<decltype(MappedMemory{}.data), void*>);
+	STATIC_REQUIRE(std::same_as<decltype(MutableMappedMemoryView{}.data), void*>);
 	STATIC_REQUIRE(std::same_as<decltype(MappedMemoryView{}.data), const void*>);
-	using Element = std::conditional_t<std::same_as<TestType, MappedMemory>, Byte, const Byte>;
+	using Element = std::conditional_t<std::same_as<TestType, MutableMappedMemoryView>, Byte, const Byte>;
 	STATIC_REQUIRE(std::same_as<decltype(std::declval<const TestType&>().asSpan()), std::span<Element>>);
 	constexpr TestType empty;
 	STATIC_REQUIRE(empty.data == nullptr);
@@ -37,7 +37,7 @@ TEMPLATE_TEST_CASE("MappedMemory.non_owning_range", "", MappedMemory, MappedMemo
 	REQUIRE(span.size() == copy.size);
 	bytes[1] = 42;
 	CHECK(span[1] == Byte{ 42 });
-	if constexpr (std::same_as<TestType, MappedMemory>)
+	if constexpr (std::same_as<TestType, MutableMappedMemoryView>)
 	{
 		span[2] = Byte{ 99 };
 		CHECK(bytes[2] == 99);
@@ -47,7 +47,7 @@ TEMPLATE_TEST_CASE("MappedMemory.non_owning_range", "", MappedMemory, MappedMemo
 	CHECK_FALSE(static_cast<bool>(TestType{ .data = nullptr, .size = 1 }));
 }
 
-TEST_CASE("MappedMemory.byte_transfers")
+TEST_CASE("MutableMappedMemoryView.byte_transfers")
 {
 	std::array<Byte, 4> bytes{ Byte{ 3 }, Byte{ 10 }, Byte{ 16 }, Byte{ 99 } };
 	const MappedMemoryView src{ bytes.data(), bytes.size() };
@@ -56,7 +56,7 @@ TEST_CASE("MappedMemory.byte_transfers")
 	REQUIRE(writer.size() == 4);
 
 	std::array<Byte, 4> output{};
-	const MappedMemory dst{ output.data(), output.size() };
+	const MutableMappedMemoryView dst{ output.data(), output.size() };
 	MemoryViewReader reader{ writer.getBlob().subspan(0) };
 	REQUIRE(reader.readBytes(dst.asSpan()) == 4);
 	CHECK(output == bytes);

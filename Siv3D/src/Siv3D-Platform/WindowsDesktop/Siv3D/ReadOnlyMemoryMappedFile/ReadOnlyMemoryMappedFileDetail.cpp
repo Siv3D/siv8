@@ -15,7 +15,7 @@
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/MemoryMappedFile/MemoryMapping.hpp>
 # include <Siv3D/MemoryMappedFile/MemoryMappedFileDetail.hpp>
-# include "MemoryMappedFileViewDetail.hpp"
+# include "ReadOnlyMemoryMappedFileDetail.hpp"
 
 namespace s3d
 {
@@ -25,7 +25,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MemoryMappedFileView::MemoryMappedFileViewDetail::~MemoryMappedFileViewDetail()
+	ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::~ReadOnlyMemoryMappedFileDetail()
 	{
 		close();
 	}
@@ -36,9 +36,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryMappedFileView::MemoryMappedFileViewDetail::open(FilePath path)
+	bool ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::open(FilePath path)
 	{
-		LOG_DEBUG(fmt::format("MemoryMappedFileView::MemoryMappedFileViewDetail::open(\"{0}\")", path.toUTF8()));
+		LOG_DEBUG(fmt::format("ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::open(\"{0}\")", path.toUTF8()));
 
 		close();
 
@@ -54,7 +54,7 @@ namespace s3d
 			if (not hModule)
 			{
 				const DWORD error = ::GetLastError();
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": GetModuleHandleW failed (Win32 error {})", path, error));
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": GetModuleHandleW failed (Win32 error {})", path, error));
 				return false;
 			}
 
@@ -64,7 +64,7 @@ namespace s3d
 			if (not hrs)
 			{
 				const DWORD error = ::GetLastError();
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": FindResourceW failed (Win32 error {})", path, error));
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": FindResourceW failed (Win32 error {})", path, error));
 				return false;
 			}
 
@@ -73,14 +73,14 @@ namespace s3d
 			if (not pResource)
 			{
 				const DWORD error = ::GetLastError();
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": LoadResource failed (Win32 error {})", path, error));
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": LoadResource failed (Win32 error {})", path, error));
 				return false;
 			}
 
 			const auto pointer = static_cast<const Byte*>(::LockResource(pResource));
 			if (pointer == nullptr)
 			{
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": LockResource returned null", path));
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": LockResource returned null", path));
 				return false;
 			}
 
@@ -91,7 +91,7 @@ namespace s3d
 			{
 				if (const DWORD error = ::GetLastError(); error != ERROR_SUCCESS)
 				{
-					LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": SizeofResource failed (Win32 error {})", path, error));
+					LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": SizeofResource failed (Win32 error {})", path, error));
 					return false;
 				}
 			}
@@ -108,7 +108,7 @@ namespace s3d
 				.isOpen		= true,
 			};
 
-			LOG_INFO(fmt::format("📤 MemoryMappedFileView: Opened resource \"{0}\" size: {1}", m_info.fullPath, FormatDataSize(m_info.fileSize)));
+			LOG_INFO(fmt::format("📤 ReadOnlyMemoryMappedFile: Opened resource \"{0}\" size: {1}", m_info.fullPath, FormatDataSize(m_info.fileSize)));
 		}
 		else
 		{
@@ -133,7 +133,7 @@ namespace s3d
 				.isOpen		= true,
 			};
 
-			LOG_INFO(fmt::format("📤 MemoryMappedFileView: Opened file `{0}` size: {1}", m_info.fullPath, FormatDataSize(m_info.fileSize)));
+			LOG_INFO(fmt::format("📤 ReadOnlyMemoryMappedFile: Opened file `{0}` size: {1}", m_info.fullPath, FormatDataSize(m_info.fileSize)));
 		}
 
 		return true;
@@ -145,7 +145,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void MemoryMappedFileView::MemoryMappedFileViewDetail::close()
+	void ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::close()
 	{
 		if (not m_info.isOpen)
 		{
@@ -158,14 +158,14 @@ namespace s3d
 		{
 			m_resource = {};
 
-			LOG_INFO(fmt::format("📥 MemoryMappedFileView: Resource `{0}` closed", m_info.fullPath));
+			LOG_INFO(fmt::format("📥 ReadOnlyMemoryMappedFile: Resource `{0}` closed", m_info.fullPath));
 		}
 		else
 		{
 			detail::CloseMappedFile(m_file.fileHandle, m_file.baseAddress, m_file.fileMapping, m_info.fullPath);
 			m_file = {};
 
-			LOG_INFO(fmt::format("📥 MemoryMappedFileView: File `{0}` closed", m_info.fullPath));
+			LOG_INFO(fmt::format("📥 ReadOnlyMemoryMappedFile: File `{0}` closed", m_info.fullPath));
 		}
 
 		m_info = {};
@@ -177,7 +177,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryMappedFileView::MemoryMappedFileViewDetail::isOpen() const
+	bool ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::isOpen() const
 	{
 		return m_info.isOpen;
 	}
@@ -188,7 +188,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryMappedFileView::MemoryMappedFileViewDetail::isMapped() const noexcept
+	bool ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::isMapped() const noexcept
 	{
 		return (m_file.fileMapping || m_resource.isMapped);
 	}
@@ -199,7 +199,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MappedMemoryView MemoryMappedFileView::MemoryMappedFileViewDetail::map(const size_t offset, const size_t requestSize)
+	MappedMemoryView ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::map(const size_t offset, const size_t requestSize)
 	{
 		if ((not m_info.isOpen) || isMapped())
 		{
@@ -236,7 +236,7 @@ namespace s3d
 			if (fileMapping == nullptr)
 			{
 				const DWORD error = ::GetLastError();
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": CreateFileMappingW failed (offset {}, request {}, size {}, file size {}, Win32 error {})",
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": CreateFileMappingW failed (offset {}, request {}, size {}, file size {}, Win32 error {})",
 					m_info.fullPath, offset, requestSize, mapSize, m_info.fileSize, error));
 				return{};
 			}
@@ -249,7 +249,7 @@ namespace s3d
 			{
 				const DWORD error = ::GetLastError();
 				detail::CloseMappedHandle(fileMapping, m_info.fullPath, "mapping");
-				LOG_FAIL(fmt::format("❌ MemoryMappedFileView \"{}\": MapViewOfFile failed (offset {}, request {}, size {}, file size {}, Win32 error {})",
+				LOG_FAIL(fmt::format("❌ ReadOnlyMemoryMappedFile \"{}\": MapViewOfFile failed (offset {}, request {}, size {}, file size {}, Win32 error {})",
 					m_info.fullPath, offset, requestSize, mapSize, m_info.fileSize, error));
 				return{};
 			}
@@ -266,7 +266,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void MemoryMappedFileView::MemoryMappedFileViewDetail::unmap()
+	void ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::unmap()
 	{
 		m_resource.isMapped = false;
 
@@ -291,7 +291,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	int64 MemoryMappedFileView::MemoryMappedFileViewDetail::size() const
+	int64 ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::size() const
 	{
 		return m_info.fileSize;
 	}
@@ -302,7 +302,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const FilePath& MemoryMappedFileView::MemoryMappedFileViewDetail::path() const
+	const FilePath& ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::path() const
 	{
 		return m_info.fullPath;
 	}
@@ -313,7 +313,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryMappedFileView::MemoryMappedFileViewDetail::isResource() const noexcept
+	bool ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFileDetail::isResource() const noexcept
 	{
 		return (m_resource.pointer != nullptr);
 	}

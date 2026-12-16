@@ -123,9 +123,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MappedMemory MemoryMappedFile::map(const size_t offset, const size_t requestSize) &
+	MutableMappedMemoryView MemoryMappedFile::map(const size_t offset, const size_t requestSize) &
 	{
-		return (pImpl ? pImpl->map(offset, requestSize) : MappedMemory{});
+		return (pImpl ? pImpl->map(offset, requestSize) : MutableMappedMemoryView{});
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -134,7 +134,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MappedMemory MemoryMappedFile::mapAll() &
+	MutableMappedMemoryView MemoryMappedFile::mapAll() &
 	{
 		return map(0, static_cast<size_t>(size()));
 	}

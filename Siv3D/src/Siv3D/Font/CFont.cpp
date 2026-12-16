@@ -16,7 +16,7 @@
 # include <Siv3D/ScopedCustomShader2D.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/TextEffect/NullTextEffect.hpp>
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -147,7 +147,7 @@ namespace s3d
 
 	Array<FontFaceProperties> CFont::getFontFaces(const FilePathView path)
 	{
-		MemoryMappedFileView file{ path };
+		ReadOnlyMemoryMappedFile file{ path };
 
 		const MappedMemoryView view = file.mapAll();
 

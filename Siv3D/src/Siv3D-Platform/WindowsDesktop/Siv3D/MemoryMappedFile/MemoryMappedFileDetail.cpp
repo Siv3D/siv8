@@ -22,7 +22,7 @@ namespace s3d
 	{
 		HANDLE OpenFileForMapping(const FilePath& path, const DWORD access, const DWORD mode, int64& fileSize)
 		{
-			const char* const owner = ((access & GENERIC_WRITE) ? "MemoryMappedFile" : "MemoryMappedFileView");
+			const char* const owner = ((access & GENERIC_WRITE) ? "MemoryMappedFile" : "ReadOnlyMemoryMappedFile");
 			const std::wstring nativePath = path.toWstr();
 			const HANDLE file = ::CreateFileW(nativePath.c_str(), access, (FILE_SHARE_READ | FILE_SHARE_WRITE),
 				nullptr, mode, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -242,7 +242,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MappedMemory MemoryMappedFile::MemoryMappedFileDetail::map(const size_t offset, const size_t requestSize)
+	MutableMappedMemoryView MemoryMappedFile::MemoryMappedFileDetail::map(const size_t offset, const size_t requestSize)
 	{
 		if ((not m_info.isOpen) || isMapped())
 		{

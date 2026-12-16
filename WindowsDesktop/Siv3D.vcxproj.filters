@@ -322,10 +322,10 @@
     <Filter Include="src\Siv3D\Base64Value">
       <UniqueIdentifier>{d77d082d-b11e-4ce4-9c25-b56eccc7d40f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\MemoryMappedFileView">
+    <Filter Include="src\Siv3D\ReadOnlyMemoryMappedFile">
       <UniqueIdentifier>{e2629607-9fff-417e-a8ba-75c6088856e5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView">
+    <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile">
       <UniqueIdentifier>{4b63e263-fe9c-42ac-8e86-d8ab754e362b}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Image">
@@ -2424,7 +2424,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\MemoryMappedFile.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\MemoryMappedFileView.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\ReadOnlyMemoryMappedFile.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\MappedMemoryView.hpp">
@@ -2433,8 +2433,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\MappedMemoryView.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView\MemoryMappedFileViewDetail.hpp">
-      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView</Filter>
+    <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile\ReadOnlyMemoryMappedFileDetail.hpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Image.hpp">
       <Filter>include\Siv3D</Filter>
@@ -2781,10 +2781,10 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Compression.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\MappedMemory.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\MutableMappedMemoryView.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\detail\MappedMemory.ipp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\MutableMappedMemoryView.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\MemoryMappedFile\MemoryMapping.hpp">
@@ -6992,11 +6992,11 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Base64Value\SivBase64Value.cpp">
       <Filter>src\Siv3D\Base64Value</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\MemoryMappedFileView\SivMemoryMappedFileView.cpp">
-      <Filter>src\Siv3D\MemoryMappedFileView</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ReadOnlyMemoryMappedFile\SivReadOnlyMemoryMappedFile.cpp">
+      <Filter>src\Siv3D\ReadOnlyMemoryMappedFile</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView\MemoryMappedFileViewDetail.cpp">
-      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MemoryMappedFileView</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile\ReadOnlyMemoryMappedFileDetail.cpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\ReadOnlyMemoryMappedFile</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImage.cpp">
       <Filter>src\Siv3D\Image</Filter>

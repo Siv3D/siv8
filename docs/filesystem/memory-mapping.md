@@ -2,15 +2,14 @@
 
 ## API の役割と設計判断
 
-| 型 | 責務 |
-| --- | --- |
-| [MappedMemoryView](../../Siv3D/include/Siv3D/MappedMemoryView.hpp) | 読み取り専用のアドレスとバイト数を渡す、所有権のない範囲 |
-| [MappedMemory](../../Siv3D/include/Siv3D/MappedMemory.hpp) | 書き込み可能なアドレスとバイト数を渡す、所有権のない範囲 |
-| [MemoryMappedFileView](../../Siv3D/include/Siv3D/MemoryMappedFileView.hpp) | 読み取り専用ファイルとマップの寿命を管理する所有者 |
-| [MemoryMappedFile](../../Siv3D/include/Siv3D/MemoryMappedFile.hpp) | ファイルの作成・拡張・書き込み・同期を管理する所有者 |
+| 用途 | ファイルとマップの所有者 | `map()`・`mapAll()` が返す非所有ビュー |
+| --- | --- | --- |
+| 読み取り専用 | [ReadOnlyMemoryMappedFile](../../Siv3D/include/Siv3D/ReadOnlyMemoryMappedFile.hpp) | [MappedMemoryView](../../Siv3D/include/Siv3D/MappedMemoryView.hpp) |
+| 読み書き・作成・拡張・同期 | [MemoryMappedFile](../../Siv3D/include/Siv3D/MemoryMappedFile.hpp) | [MutableMappedMemoryView](../../Siv3D/include/Siv3D/MutableMappedMemoryView.hpp) |
 
 所有者はコピー禁止・ムーブ可能とする。ムーブ時にマップのアドレスは変わらない。
-所有者の内部状態は最初のオープン時に確保し、範囲のコピーには参照カウントや動的確保を加えない。
+所有者の内部状態は最初のオープン時に確保する。ビューのコピーではアドレスとバイト数だけを複製し、
+参照カウントや動的確保を加えない。コピーしてもマップの寿命は延びない。
 一時オブジェクトからの `map()`・`mapAll()`・`path()` は、式の終了時に参照先を失うので禁止する。
 
 ## バイト列と Reader の寿命
@@ -20,7 +19,7 @@
 `unmap()` で両方を解放するので、ファイルを開いたままでもマッピング用のハンドルは残らない。
 
 `asSpan()` はアドレスと長さをまとめて渡すための非所有のバイト列を返す。
-`MappedMemory` と `MappedMemoryView` 自体を型付き入出力に渡すとアドレスが転送されるため、
+`MappedMemoryView` と `MutableMappedMemoryView` 自体を型付き入出力に渡すとアドレスが転送されるため、
 [`Concept::BinaryIOValue`](../../Siv3D/include/Siv3D/BinaryIOValue.hpp) の対象から外す。
 転送時は [`readBytes()` / `writeBytes()`](binary-file-io.md) の戻り値でバイト数を確認する。
 アラインメント・オブジェクト寿命・エンディアンを暗黙に仮定する型付きマップは提供しない。
@@ -29,7 +28,7 @@
 を作る。Reader は参照先を所有しないため、使用中はマップを保持する。
 
 ```cpp
-MemoryMappedFileView file{ U"data.bin" };
+ReadOnlyMemoryMappedFile file{ U"data.bin" };
 if (const auto mapped = file.mapAll())
 {
     MemoryViewReader reader{ mapped.asSpan() };
@@ -77,9 +76,9 @@ OS のエラー番号は、後始末やログ用の文字列変換より先に�
 ファイルのクローズだけでは同期完了を検査できない
 （[Windows のバッファ同期](https://learn.microsoft.com/en-us/windows/win32/fileio/flushing-system-buffered-i-o-data-to-disk)）。
 
-テストは [範囲の値型](../../Test/Test_MappedMemory.cpp)、
+テストは [非所有ビュー](../../Test/Test_MutableMappedMemoryView.cpp)、
 [ファイルの状態・ムーブ・書き込み](../../Test/Test_MemoryMappedFile.cpp)、
-[読み取り専用範囲・リソース](../../Test/Test_MemoryMappedFileView.cpp) に置く。
+[読み取り専用ファイル・リソース](../../Test/Test_ReadOnlyMemoryMappedFile.cpp) に置く。
 OS の I/O 障害や電源断時の永続性は、通常の書き込み・再読込テストでは検証できない。
 
 ### Windows の検証
@@ -88,7 +87,7 @@ OS の I/O 障害や電源断時の永続性は、通常の書き込み・再読
 [開発ガイド](../development/README.md#build-and-test) を参照する。
 
 ```powershell
-./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=*MappedMemory*,*MemoryMappedFile*,MemoryViewReader.byte_span,Font.glyph_after_reader_source_closed'
+./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=*MappedMemoryView*,*MemoryMappedFile*,MemoryViewReader.byte_span,Font.glyph_after_reader_source_closed'
 ./WindowsDesktop/run-tests.ps1 -SkipBuild
 pwsh -NoProfile -File tools/testing/memory-mapping-checks/run.ps1
 ```

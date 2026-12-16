@@ -18,7 +18,8 @@ $common = @('/nologo', '/std:c++latest', '/permissive-', '/O2', '/EHsc', '/utf-8
     '/D_ENABLE_EXTENDED_ALIGNED_STORAGE', '/D_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING',
     '/D_SILENCE_CXX23_DENORM_DEPRECATION_WARNING', "/I$repo/Siv3D/include", "/I$repo/Siv3D/include/ThirdParty", "/I$repo/Siv3D/src", "/I$native")
 $objects = @()
-foreach ($type in @('MemoryMappedFile', 'MemoryMappedFileView')) {
+$fileTypes = @('MemoryMappedFile', 'ReadOnlyMemoryMappedFile')
+foreach ($type in $fileTypes) {
     $publicObject = Join-Path $out "$type-public.obj"
     & cl @common /c "$repo/Siv3D/src/Siv3D/$type/Siv$type.cpp" "/Fo$publicObject"
     if ($LASTEXITCODE -ne 0) { throw "Public API compilation failed: $type" }
@@ -35,7 +36,7 @@ $mapPath = Join-Path $out 'memory-mapping-checks.map'
 & cl /nologo $harness @objects "/Fe$exe" /link "/LIBPATH:$repo/Siv3D/lib/Windows" shell32.lib gdi32.lib advapi32.lib user32.lib /OPT:REF /OPT:ICF "/MAP:$mapPath"
 if ($LASTEXITCODE -ne 0) { throw 'Fault-injection link failed.' }
 $map = [IO.File]::ReadAllText($mapPath)
-foreach ($type in @('MemoryMappedFile', 'MemoryMappedFileView')) {
+foreach ($type in $fileTypes) {
     if ($map -notmatch "(?m)map@$type@s3d@@[^\r\n]*\s+$type-public\.obj\s*$" -or
         $map -notmatch "(?m)map@$($type)Detail@$type@s3d@@[^\r\n]*\s+$type-detail\.obj\s*$") {
         throw "The linker map did not select the instrumented objects: $type"

@@ -14,10 +14,10 @@
 # include <limits>
 # include <type_traits>
 
-TEST_CASE("MemoryMappedFileView.zero_length_unaligned_map")
+TEST_CASE("ReadOnlyMemoryMappedFile.zero_length_unaligned_map")
 {
 	ScopedLogSilencer silence;
-	MemoryMappedFileView file{ U"../../Test/data/text/utf8_chars.txt" };
+	ReadOnlyMemoryMappedFile file{ U"../../Test/data/text/utf8_chars.txt" };
 	REQUIRE(file.isOpen());
 	for (const size_t offset : { size_t{ 0 }, size_t{ 1 }, size_t{ 99 } })
 	{
@@ -31,10 +31,10 @@ TEST_CASE("MemoryMappedFileView.zero_length_unaligned_map")
 	}
 }
 
-TEST_CASE("MemoryMappedFileView.rejects_directory")
+TEST_CASE("ReadOnlyMemoryMappedFile.rejects_directory")
 {
 	ScopedLogSilencer silence;
-	MemoryMappedFileView file;
+	ReadOnlyMemoryMappedFile file;
 	CHECK_FALSE(file.open(U"../../Test/data/text/"));
 	CHECK_FALSE(file.isOpen());
 	CHECK(file.path().isEmpty());
@@ -55,11 +55,11 @@ static std::string CreateTestData()
 	return s;
 }
 
-TEST_CASE("MemoryMappedFileView.TextFileTest")
+TEST_CASE("ReadOnlyMemoryMappedFile.TextFileTest")
 {
 	const std::string testData = CreateTestData();
 	{
-		MemoryMappedFileView file{ U"../../Test/data/text/utf8_chars.txt" };
+		ReadOnlyMemoryMappedFile file{ U"../../Test/data/text/utf8_chars.txt" };
 		CHECK(file.isOpen());
 		CHECK(static_cast<bool>(file));
 		CHECK((file.size()) == (6200u));
@@ -71,7 +71,7 @@ TEST_CASE("MemoryMappedFileView.TextFileTest")
 
 			std::string s(static_cast<const char*>(mapped.data), mapped.size);
 			CHECK((s) == (testData));
-		
+
 			CHECK_FALSE(file.mapAll());
 			CHECK_FALSE(file.map(0, 0));
 			CHECK_FALSE(file.map(0, 100));
@@ -120,12 +120,12 @@ TEST_CASE("MemoryMappedFileView.TextFileTest")
 }
 
 
-TEST_CASE("MemoryMappedFileView.ImageFileTest")
+TEST_CASE("ReadOnlyMemoryMappedFile.ImageFileTest")
 {
 	const Blob testData{ U"example/windmill.png" };
-	
+
 	{
-		MemoryMappedFileView file{ U"example/windmill.png" };
+		ReadOnlyMemoryMappedFile file{ U"example/windmill.png" };
 		CHECK(file.isOpen());
 		CHECK(static_cast<bool>(file));
 		CHECK((file.size()) == (static_cast<int64>(testData.size())));
@@ -133,7 +133,7 @@ TEST_CASE("MemoryMappedFileView.ImageFileTest")
 		{
 			const auto mapped = file.mapAll();
 			REQUIRE(mapped);
-			
+
 			Blob blob{ mapped.data, mapped.size };
 			CHECK((blob) == (testData));
 
@@ -145,7 +145,7 @@ TEST_CASE("MemoryMappedFileView.ImageFileTest")
 	}
 
 	{
-		MemoryMappedFileView file{ U"example/windmill.png" };
+		ReadOnlyMemoryMappedFile file{ U"example/windmill.png" };
 		CHECK(file.isOpen());
 		CHECK(static_cast<bool>(file));
 		CHECK((file.size()) == (static_cast<int64>(testData.size())));
@@ -165,13 +165,13 @@ TEST_CASE("MemoryMappedFileView.ImageFileTest")
 	}
 }
 
-TEST_CASE("MemoryMappedFileView.clamps_to_end_and_rejects_large_offsets")
+TEST_CASE("ReadOnlyMemoryMappedFile.clamps_to_end_and_rejects_large_offsets")
 {
 	ScopedLogSilencer silence;
 	const FilePath path = U"../../Test/data/text/utf8_chars.txt";
 	const Blob expected{ path };
 	REQUIRE(expected.size() > 10);
-	MemoryMappedFileView file{ path };
+	ReadOnlyMemoryMappedFile file{ path };
 	REQUIRE(file.isOpen());
 	for (const size_t offset : { size_t{ 0 }, expected.size() - 1 })
 	{
@@ -190,7 +190,7 @@ TEST_CASE("MemoryMappedFileView.clamps_to_end_and_rejects_large_offsets")
 	CHECK(file.size() == static_cast<int64>(expected.size()));
 }
 
-TEST_CASE("MemoryMappedFileView.resource_and_file_transitions")
+TEST_CASE("ReadOnlyMemoryMappedFile.resource_and_file_transitions")
 {
 	ScopedLogSilencer silence;
 	const auto resource = Resource(U"engine/texture/box-shadow/64.png");
@@ -198,7 +198,7 @@ TEST_CASE("MemoryMappedFileView.resource_and_file_transitions")
 	REQUIRE(expected.size() > 32);
 	const auto path = Test::OutputPath(U"mapped/resource-copy.bin");
 	REQUIRE(expected.save(path));
-	MemoryMappedFileView file;
+	ReadOnlyMemoryMappedFile file;
 	for (const auto& source : { resource, path, resource, path })
 	{
 		REQUIRE(file.open(source));

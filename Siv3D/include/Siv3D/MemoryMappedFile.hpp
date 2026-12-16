@@ -14,7 +14,7 @@
 # include "Common.hpp"
 # include "Byte.hpp"
 # include "String.hpp"
-# include "MappedMemory.hpp"
+# include "MutableMappedMemoryView.hpp"
 
 namespace s3d
 {
@@ -24,8 +24,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief メモリマップトファイル
-	/// @remark 同時にマップできるのは 1 範囲です。返される範囲は所有権を持たず、アンマップ・クローズ・破棄で無効になります。
+	/// @brief 読み書き可能なファイルとそのマップを所有します。
+	/// @remark 同時にマップできるのは 1 範囲です。返される `MutableMappedMemoryView` は所有権を持たず、アンマップ・クローズ・破棄で無効になります。
 	/// @remark オープン中に、外部からファイルのサイズを変更しないでください。
 	class MemoryMappedFile
 	{
@@ -187,9 +187,9 @@ namespace s3d
 		/// @remark 失敗した再マップは既存のマップを保持します。拡張後にマップが失敗した場合も、ファイルの拡張は取り消しません。
 		/// @remark 拡張部分の初期値は保証しません。必要な内容を書き込んでから読み出してください。
 		[[nodiscard]]
-		MappedMemory map(size_t offset, size_t requestSize) &;
+		MutableMappedMemoryView map(size_t offset, size_t requestSize) &;
 
-		MappedMemory map(size_t offset, size_t requestSize) && = delete;
+		MutableMappedMemoryView map(size_t offset, size_t requestSize) && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -200,9 +200,9 @@ namespace s3d
 		/// @brief メモリマップトファイル全体をマップします。
 		/// @return map(0, size()) の結果。空のファイルは { nullptr, 0 }。
 		[[nodiscard]]
-		MappedMemory mapAll() &;
+		MutableMappedMemoryView mapAll() &;
 
-		MappedMemory mapAll() && = delete;
+		MutableMappedMemoryView mapAll() && = delete;
 
 		////////////////////////////////////////////////////////////////
 		//

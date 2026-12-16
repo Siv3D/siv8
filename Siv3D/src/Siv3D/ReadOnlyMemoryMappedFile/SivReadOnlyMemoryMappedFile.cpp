@@ -9,9 +9,9 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/FileSystem.hpp>
-# include <Siv3D/MemoryMappedFileView/MemoryMappedFileViewDetail.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile/ReadOnlyMemoryMappedFileDetail.hpp>
 
 namespace s3d
 {
@@ -21,15 +21,15 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MemoryMappedFileView::MemoryMappedFileView() noexcept = default;
+	ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFile() noexcept = default;
 
-	MemoryMappedFileView::MemoryMappedFileView(const FilePathView path)
-		: MemoryMappedFileView{}
+	ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFile(const FilePathView path)
+		: ReadOnlyMemoryMappedFile{}
 	{
 		open(path);
 	}
 
-	MemoryMappedFileView::MemoryMappedFileView(MemoryMappedFileView&& other) noexcept = default;
+	ReadOnlyMemoryMappedFile::ReadOnlyMemoryMappedFile(ReadOnlyMemoryMappedFile&& other) noexcept = default;
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -37,7 +37,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MemoryMappedFileView::~MemoryMappedFileView() = default;
+	ReadOnlyMemoryMappedFile::~ReadOnlyMemoryMappedFile() = default;
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -45,7 +45,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MemoryMappedFileView& MemoryMappedFileView::operator =(MemoryMappedFileView&& other) noexcept = default;
+	ReadOnlyMemoryMappedFile& ReadOnlyMemoryMappedFile::operator =(ReadOnlyMemoryMappedFile&& other) noexcept = default;
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -53,7 +53,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryMappedFileView::open(const FilePathView path)
+	bool ReadOnlyMemoryMappedFile::open(const FilePathView path)
 	{
 		if (path.isEmpty() || path.contains(U'\0'))
 		{
@@ -63,7 +63,7 @@ namespace s3d
 
 		if (not pImpl)
 		{
-			pImpl = std::make_unique<MemoryMappedFileViewDetail>();
+			pImpl = std::make_unique<ReadOnlyMemoryMappedFileDetail>();
 		}
 
 		// Resolve before closing: path may refer to this object's path().
@@ -76,7 +76,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void MemoryMappedFileView::close()
+	void ReadOnlyMemoryMappedFile::close()
 	{
 		if (pImpl)
 		{
@@ -90,7 +90,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryMappedFileView::isOpen() const
+	bool ReadOnlyMemoryMappedFile::isOpen() const
 	{
 		return (pImpl && pImpl->isOpen());
 	}
@@ -101,7 +101,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MemoryMappedFileView::operator bool() const
+	ReadOnlyMemoryMappedFile::operator bool() const
 	{
 		return isOpen();
 	}
@@ -112,7 +112,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MemoryMappedFileView::isMapped() const noexcept
+	bool ReadOnlyMemoryMappedFile::isMapped() const noexcept
 	{
 		return (pImpl && pImpl->isMapped());
 	}
@@ -123,7 +123,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MappedMemoryView MemoryMappedFileView::map(const size_t offset, const size_t requestSize) &
+	MappedMemoryView ReadOnlyMemoryMappedFile::map(const size_t offset, const size_t requestSize) &
 	{
 		return (pImpl ? pImpl->map(offset, requestSize) : MappedMemoryView{});
 	}
@@ -134,7 +134,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	MappedMemoryView MemoryMappedFileView::mapAll() &
+	MappedMemoryView ReadOnlyMemoryMappedFile::mapAll() &
 	{
 		return map(0, static_cast<size_t>(size()));
 	}
@@ -145,7 +145,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void MemoryMappedFileView::unmap()
+	void ReadOnlyMemoryMappedFile::unmap()
 	{
 		if (pImpl)
 		{
@@ -159,7 +159,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	int64 MemoryMappedFileView::size() const
+	int64 ReadOnlyMemoryMappedFile::size() const
 	{
 		return (pImpl ? pImpl->size() : 0);
 	}
@@ -170,7 +170,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const FilePath& MemoryMappedFileView::path() const&
+	const FilePath& ReadOnlyMemoryMappedFile::path() const&
 	{
 		if (pImpl)
 		{

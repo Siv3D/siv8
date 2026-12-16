@@ -172,7 +172,7 @@
     <ClCompile Include="..\Test\Test_Base64Value.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_MemoryMappedFileView.cpp">
+    <ClCompile Include="..\Test\Test_ReadOnlyMemoryMappedFile.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_Image.cpp">
@@ -673,7 +673,7 @@
     <ClCompile Include="..\Test\Test_Blob.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_MappedMemory.cpp">
+    <ClCompile Include="..\Test\Test_MutableMappedMemoryView.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_MemoryReader.cpp">

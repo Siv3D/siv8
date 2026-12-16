@@ -166,7 +166,7 @@ namespace s3d
 		return (m_file.baseAddress != nullptr);
 	}
 
-	MappedMemory MemoryMappedFile::MemoryMappedFileDetail::map(const size_t offset, const size_t requestSize)
+	MutableMappedMemoryView MemoryMappedFile::MemoryMappedFileDetail::map(const size_t offset, const size_t requestSize)
 	{
 		if ((not isOpen()) || isMapped())
 		{

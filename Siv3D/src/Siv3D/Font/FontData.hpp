@@ -14,7 +14,7 @@
 # include <variant>
 # include <Siv3D/Blob.hpp>
 # include <Siv3D/FontMethod.hpp>
-# include <Siv3D/MemoryMappedFileView.hpp>
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include "IFont.hpp"
 # include "FontFace.hpp"
 
@@ -206,7 +206,7 @@ namespace s3d
 	private:
 
 		// FreeType と Skia がデータを参照するため、m_face の破棄後まで保持する。
-		std::variant<Blob, MemoryMappedFileView> m_source;
+		std::variant<Blob, ReadOnlyMemoryMappedFile> m_source;
 
 		std::unique_ptr<FontFace> m_face;
 

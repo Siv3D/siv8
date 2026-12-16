@@ -19,7 +19,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr MappedMemory::operator bool() const noexcept
+	constexpr MutableMappedMemoryView::operator bool() const noexcept
 	{
 		return (data != nullptr);
 	}
@@ -30,7 +30,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline std::span<Byte> MappedMemory::asSpan() const noexcept
+	inline std::span<Byte> MutableMappedMemoryView::asSpan() const noexcept
 	{
 		return{ static_cast<Byte*>(data), size };
 	}
