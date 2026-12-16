@@ -12,7 +12,7 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/PenCaps.hpp>
+# include <Siv3D/PenCapabilities.hpp>
 # include <Siv3D/PenState.hpp>
 # include <Siv3D/Stopwatch.hpp>
 # include <Siv3D/Duration.hpp>
@@ -42,7 +42,7 @@ namespace s3d
 
 		const String& getName() override;
 
-		const PenCaps& getCaps() override;
+		const PenCapabilities& getCapabilities() override;
 
 		const PenState& getState() override;
 
@@ -59,7 +59,7 @@ namespace s3d
 		{
 			String name;
 
-			PenCaps caps;
+			PenCapabilities capabilities;
 
 			PenState state;
 

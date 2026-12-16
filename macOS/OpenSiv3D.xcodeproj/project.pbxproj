@@ -69,6 +69,7 @@
 		76E45A65CA184704AB3ADC0E /* Geometry2DConcepts.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BABDF702AED04FE58DFEA5F0 /* Geometry2DConcepts.hpp */; };
 		78488F66412F4B9983BAD8C7 /* SimdFloat4.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 982422B376D849EEBEB93524 /* SimdFloat4.ipp */; };
 		7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */; };
+		0D87084D31984361935C21EF /* Test_Pentablet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DD3C57FD104D431BA2C7F104 /* Test_Pentablet.cpp */; };
 		8A12BB00428A4B67B8808E23 /* Test_MetalFrameSynchronization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1580820B5B10419BAE5DC108 /* Test_MetalFrameSynchronization.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		8BE058AFFF786F7654F81743 /* Test_QuadWarp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2398C4F19741DF4FC7A7B014 /* Test_QuadWarp.cpp */; };
 		01A4C683BE414672B1289B7A /* Test_ScopedColor2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E3A364612F9B437396E7387A /* Test_ScopedColor2D.cpp */; };
@@ -3086,7 +3087,7 @@
 		F99882382F58093E00C8991D /* NetworkingUtils.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F99882092F58093E00C8991D /* NetworkingUtils.cpp */; };
 		F998823D2F5809A900C8991D /* CPentablet.mm in Sources */ = {isa = PBXBuildFile; fileRef = F998823B2F5809A900C8991D /* CPentablet.mm */; };
 		F998823E2F5809A900C8991D /* CPentablet.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F998823A2F5809A900C8991D /* CPentablet.hpp */; };
-		F99882412F587C6800C8991D /* PenCaps.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F998823F2F587C6800C8991D /* PenCaps.hpp */; };
+		F99882412F587C6800C8991D /* PenCapabilities.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F998823F2F587C6800C8991D /* PenCapabilities.hpp */; };
 		F99882422F587C6800C8991D /* PenState.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F99882402F587C6800C8991D /* PenState.hpp */; };
 		F99882472F587C8000C8991D /* PentabletFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F99882442F587C8000C8991D /* PentabletFactory.cpp */; };
 		F99882482F587C8000C8991D /* SivPentablet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F99882452F587C8000C8991D /* SivPentablet.cpp */; };
@@ -3788,6 +3789,7 @@
 		16BB937774E643DBA6B83738 /* Mat4x4.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mat4x4.hpp; sourceTree = "<group>"; };
 		1D304A71C72D4F6B85DBAEF6 /* Test_MetalInternalTexture2D.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalInternalTexture2D.cpp; sourceTree = "<group>"; };
 		1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Pattern.cpp; sourceTree = "<group>"; };
+		DD3C57FD104D431BA2C7F104 /* Test_Pentablet.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Pentablet.cpp; sourceTree = "<group>"; };
 		1F7EDA0CBBD6FD59A5CAC880 /* Test_Mat3x3.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mat3x3.cpp; sourceTree = "<group>"; };
 		2398C4F19741DF4FC7A7B014 /* Test_QuadWarp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_QuadWarp.cpp; sourceTree = "<group>"; };
 		E3A364612F9B437396E7387A /* Test_ScopedColor2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedColor2D.cpp; sourceTree = "<group>"; };
@@ -6978,7 +6980,7 @@
 		F99882212F58093E00C8991D /* OscTypes.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = OscTypes.cpp; sourceTree = "<group>"; };
 		F998823A2F5809A900C8991D /* CPentablet.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CPentablet.hpp; sourceTree = "<group>"; };
 		F998823B2F5809A900C8991D /* CPentablet.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = CPentablet.mm; sourceTree = "<group>"; };
-		F998823F2F587C6800C8991D /* PenCaps.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PenCaps.hpp; sourceTree = "<group>"; };
+		F998823F2F587C6800C8991D /* PenCapabilities.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PenCapabilities.hpp; sourceTree = "<group>"; };
 		F99882402F587C6800C8991D /* PenState.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PenState.hpp; sourceTree = "<group>"; };
 		F99882432F587C8000C8991D /* IPentablet.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IPentablet.hpp; sourceTree = "<group>"; };
 		F99882442F587C8000C8991D /* PentabletFactory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PentabletFactory.cpp; sourceTree = "<group>"; };
@@ -8140,6 +8142,7 @@
 				BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */,
 				AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */,
 				1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */,
+				DD3C57FD104D431BA2C7F104 /* Test_Pentablet.cpp */,
 				70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */,
 				B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */,
 				49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */,
@@ -9149,7 +9152,7 @@
 				F9797DDF2F6275F900518D26 /* PDFLinkInfo.hpp */,
 				F9797DE02F6275F900518D26 /* PDFPage.hpp */,
 				F9797DE12F6275F900518D26 /* PDFRenderOptions.hpp */,
-				F998823F2F587C6800C8991D /* PenCaps.hpp */,
+				F998823F2F587C6800C8991D /* PenCapabilities.hpp */,
 				F99882402F587C6800C8991D /* PenState.hpp */,
 				F99881E22F5808C500C8991D /* Pentablet.hpp */,
 				F9DD96512F09661B0026DFA5 /* PercentEncode.hpp */,
@@ -16580,7 +16583,7 @@
 				F911712C2DCBBF67000A22E6 /* FontMethod.hpp in Headers */,
 				F911712D2DCBBF67000A22E6 /* FontFaceProperties.hpp in Headers */,
 				F911712F2DCBBF67000A22E6 /* FontVariationAxis.hpp in Headers */,
-				F99882412F587C6800C8991D /* PenCaps.hpp in Headers */,
+				F99882412F587C6800C8991D /* PenCapabilities.hpp in Headers */,
 				F99882422F587C6800C8991D /* PenState.hpp in Headers */,
 				F9070CF72B9F175100383E4D /* ScopeExit.hpp in Headers */,
 				F9E7942F2C12B87A002615BA /* Easing.ipp in Headers */,
@@ -18426,6 +18429,7 @@
 				BF0DBDAAA07441748AE5EEE2 /* Test_Transformer2D.cpp in Sources */,
 				B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */,
 				7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */,
+				0D87084D31984361935C21EF /* Test_Pentablet.cpp in Sources */,
 				274DAAE4D4F84549B306E8E5 /* Test_MSDFFont.cpp in Sources */,
 				75ABFFAA8FF72060F953EEFF /* Test_DrawableText.cpp in Sources */,
 				BDED970258CDCB36956064F8 /* Test_FontGlyph.cpp in Sources */,

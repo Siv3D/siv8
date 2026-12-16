@@ -292,6 +292,7 @@
     <ClCompile Include="..\Test\Test_ParticleSystem2D.cpp" />
     <ClCompile Include="..\Test\Test_Transformer2D.cpp" />
     <ClCompile Include="..\Test\Test_Pattern.cpp" />
+    <ClCompile Include="..\Test\Test_Pentablet.cpp" />
     <ClCompile Include="..\Test\Test_MSDFFont.cpp" />
     <ClCompile Include="..\Test\Test_DrawableText.cpp" />
     <ClCompile Include="..\Test\Test_FontGlyph.cpp" />

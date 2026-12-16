@@ -203,35 +203,35 @@ namespace s3d
 
 			// normal pressure
 			{
-				m_deviceInfo.caps.normalPressure = (0 < m_wintab.p_WTInfoW(WTI_DEVICES, DVC_NPRESSURE, &m_deviceInfo.pressureCaps));
+				m_deviceInfo.capabilities.normalPressure = (0 < m_wintab.p_WTInfoW(WTI_DEVICES, DVC_NPRESSURE, &m_deviceInfo.pressureCaps));
 
-				if (m_deviceInfo.caps.normalPressure)
+				if (m_deviceInfo.capabilities.normalPressure)
 				{
-					m_deviceInfo.caps.normalPressureLevels = static_cast<int32>(m_deviceInfo.pressureCaps.axMax - m_deviceInfo.pressureCaps.axMin + 1);
-					LOG_INFO(fmt::format("ℹ️ Normal Pressure: {} levels", *m_deviceInfo.caps.normalPressureLevels));
+					m_deviceInfo.capabilities.normalPressureLevels = static_cast<int32>(m_deviceInfo.pressureCaps.axMax - m_deviceInfo.pressureCaps.axMin + 1);
+					LOG_INFO(fmt::format("ℹ️ Normal Pressure: {} levels", *m_deviceInfo.capabilities.normalPressureLevels));
 				}
 			}
 
 			// tangential pressure
 			{
-				m_deviceInfo.caps.tangentialPressure = (0 < m_wintab.p_WTInfoW(WTI_DEVICES, DVC_TPRESSURE, &m_deviceInfo.tangentPressureCaps));
+				m_deviceInfo.capabilities.tangentialPressure = (0 < m_wintab.p_WTInfoW(WTI_DEVICES, DVC_TPRESSURE, &m_deviceInfo.tangentPressureCaps));
 
-				if (m_deviceInfo.caps.tangentialPressure)
+				if (m_deviceInfo.capabilities.tangentialPressure)
 				{
-					m_deviceInfo.caps.tangentialPressureLevels = static_cast<int32>(m_deviceInfo.tangentPressureCaps.axMax - m_deviceInfo.tangentPressureCaps.axMin + 1);
-					LOG_INFO(fmt::format("ℹ️ Tangential Pressure: {} levels", *m_deviceInfo.caps.tangentialPressureLevels));
+					m_deviceInfo.capabilities.tangentialPressureLevels = static_cast<int32>(m_deviceInfo.tangentPressureCaps.axMax - m_deviceInfo.tangentPressureCaps.axMin + 1);
+					LOG_INFO(fmt::format("ℹ️ Tangential Pressure: {} levels", *m_deviceInfo.capabilities.tangentialPressureLevels));
 				}
 			}
 
 			// orientation
 			{
 				AXIS orientationCaps[3]{};
-				m_deviceInfo.caps.orientation = (0 < m_wintab.p_WTInfoW(WTI_DEVICES, DVC_ORIENTATION, orientationCaps));
+				m_deviceInfo.capabilities.orientation = (0 < m_wintab.p_WTInfoW(WTI_DEVICES, DVC_ORIENTATION, orientationCaps));
 				m_deviceInfo.azimuthCaps	= orientationCaps[0];
 				m_deviceInfo.altitudeCaps	= orientationCaps[1];
 				m_deviceInfo.twistCaps		= orientationCaps[2];
 
-				if (m_deviceInfo.caps.orientation)
+				if (m_deviceInfo.capabilities.orientation)
 				{
 					LOG_INFO(fmt::format("ℹ️ Orientation: azimuth(min = {}, max = {}), altitude(min = {}, max = {}), twist(min = {}, max = {})",
 						m_deviceInfo.azimuthCaps.axMin, m_deviceInfo.azimuthCaps.axMax,
@@ -243,12 +243,12 @@ namespace s3d
 			// rotation
 			{
 				AXIS rotationCaps[3]{};
-				m_deviceInfo.caps.rotation = (0 < m_wintab.p_WTInfoW(WTI_DEVICES, DVC_ROTATION, rotationCaps));
+				m_deviceInfo.capabilities.rotation = (0 < m_wintab.p_WTInfoW(WTI_DEVICES, DVC_ROTATION, rotationCaps));
 				m_deviceInfo.pitchCaps	= rotationCaps[0];
 				m_deviceInfo.rollCaps	= rotationCaps[1];
 				m_deviceInfo.yawCaps	= rotationCaps[2];
 
-				if (m_deviceInfo.caps.rotation)
+				if (m_deviceInfo.capabilities.rotation)
 				{
 					LOG_INFO(fmt::format("ℹ️ Rotation: pitch(min = {}, max = {}), roll(min = {}, max = {}), yaw(min = {}, max = {})",
 						m_deviceInfo.pitchCaps.axMin, m_deviceInfo.pitchCaps.axMax,
@@ -314,24 +314,24 @@ namespace s3d
 				m_deviceInfo.state.isEraser = true;
 			}
 
-			if (m_deviceInfo.caps.normalPressure)
+			if (m_deviceInfo.capabilities.normalPressure)
 			{
 				m_deviceInfo.state.normalPressure = GetValue(packet.pkNormalPressure, m_deviceInfo.pressureCaps);
 			}
 
-			if (m_deviceInfo.caps.tangentialPressure)
+			if (m_deviceInfo.capabilities.tangentialPressure)
 			{
 				m_deviceInfo.state.tangentialPressure = GetValue(packet.pkTangentPressure, m_deviceInfo.tangentPressureCaps);
 			}
 
-			if (m_deviceInfo.caps.orientation)
+			if (m_deviceInfo.capabilities.orientation)
 			{
 				m_deviceInfo.state.azimuth	= (GetValue(packet.pkOrientation.orAzimuth, m_deviceInfo.azimuthCaps) * 360.0);
 				m_deviceInfo.state.altitude	= (GetValue(packet.pkOrientation.orAltitude, m_deviceInfo.altitudeCaps) * 90.0);
 				m_deviceInfo.state.twist	= GetValue(packet.pkOrientation.orTwist, m_deviceInfo.twistCaps);
 			}
 
-			if (m_deviceInfo.caps.rotation)
+			if (m_deviceInfo.capabilities.rotation)
 			{
 				m_deviceInfo.state.pitch	= GetValue(packet.pkRotation.roPitch, m_deviceInfo.pitchCaps);
 				m_deviceInfo.state.roll		= GetValue(packet.pkRotation.roRoll, m_deviceInfo.rollCaps);
@@ -409,18 +409,18 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	getCaps
+	//	getCapabilities
 	//
 	////////////////////////////////////////////////////////////////
 
-	const PenCaps& CPentablet::getCaps()
+	const PenCapabilities& CPentablet::getCapabilities()
 	{
 		if (not m_initialized)
 		{
 			initLibrary();
 		}
 
-		return m_deviceInfo.caps;
+		return m_deviceInfo.capabilities;
 	}
 
 	////////////////////////////////////////////////////////////////

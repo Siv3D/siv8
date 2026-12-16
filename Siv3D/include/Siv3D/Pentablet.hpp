@@ -15,7 +15,7 @@
 
 namespace s3d
 {
-	struct PenCaps;
+	struct PenCapabilities;
 	struct PenState;
 
 	namespace Pentablet
@@ -56,15 +56,15 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	GetCaps
+		//	GetCapabilities
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ペンタブレットがサポートする機能（取得可能な項目）を返します。
-		/// @return 機能サポート情報
-		/// @remark macOS 版では、ペンを実際に使用することで、サポートする機能を正しく返すようになります。
+		/// @brief ペンタブレットから取得できる入力項目と筆圧の段階数を返します。
+		/// @return ペンタブレットの対応機能に関する情報
+		/// @remark macOS 版では、実際にペンを使用すると、検出した入力項目が反映されます。
 		[[nodiscard]]
-		const PenCaps& GetCaps();
+		const PenCapabilities& GetCapabilities();
 
 		////////////////////////////////////////////////////////////////
 		//

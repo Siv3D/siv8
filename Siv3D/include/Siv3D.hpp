@@ -1521,7 +1521,7 @@
 //# include <Siv3D/XInput.hpp>
 
 // ペンタブレット
-# include <Siv3D/PenCaps.hpp>
+# include <Siv3D/PenCapabilities.hpp>
 # include <Siv3D/PenState.hpp>
 # include <Siv3D/Pentablet.hpp>
 

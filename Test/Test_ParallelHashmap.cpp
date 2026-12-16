@@ -76,9 +76,17 @@ TEST_CASE("ParallelHashmap.reserve_existing_size")
 
 TEST_CASE("ParallelHashmap.string_lookup")
 {
+	static_assert(std::same_as<StringHash::transparent_key_equal, StringEqual>);
+	static_assert(std::same_as<HashMap<String, int32>::key_equal, StringEqual>);
+	static_assert(std::same_as<HashTable<String, int32>::key_equal, StringEqual>);
+	static_assert(std::same_as<HashSet<String>::key_equal, StringEqual>);
+
 	const String backing = U"--Siv3D--";
 	const StringView slice{ backing.data() + 2, 5 };
 	const String embeddedNull{ U"A\0B", 3 };
+	CHECK(StringEqual{}(slice, U"Siv3D"));
+	CHECK_FALSE(StringEqual{}(embeddedNull, U"A"));
+
 	HashMap<String, int32> map{ { U"Siv3D", 1 }, { embeddedNull, 2 } };
 	HashSet<String> set{ U"Siv3D", embeddedNull };
 	CHECK(map.at(String{ U"Siv3D" }) == 1);

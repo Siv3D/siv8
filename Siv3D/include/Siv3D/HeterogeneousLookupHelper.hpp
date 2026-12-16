@@ -18,11 +18,13 @@ namespace s3d
 {
 	////////////////////////////////////////////////////////////////
 	//
-	//	StringCompare
+	//	StringEqual
 	//
 	////////////////////////////////////////////////////////////////
 
-	struct StringCompare
+	/// @brief 文字列の内容が等しいかを判定する関数オブジェクト
+	/// @remark `String`、`StringView`、ヌル終端の `const char32*` を相互に比較できます。
+	struct StringEqual
 	{
 		using is_transparent = void;
 
@@ -48,7 +50,7 @@ namespace s3d
 	struct StringHash
 	{
 		using is_transparent = void;
-		using transparent_key_equal = StringCompare;
+		using transparent_key_equal = StringEqual;
 		using hash_type = std::hash<StringView>;
 		
 		size_t operator ()(StringView s) const noexcept { return hash_type{}(s); }

@@ -12,7 +12,7 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/PenCaps.hpp>
+# include <Siv3D/PenCapabilities.hpp>
 # include <Siv3D/PenState.hpp>
 # include <Siv3D/Pentablet/IPentablet.hpp>
 # include <Siv3D/Windows/Windows.hpp>
@@ -47,7 +47,7 @@ namespace s3d
 
 		const String& getName() override;
 
-		const PenCaps& getCaps() override;
+		const PenCapabilities& getCapabilities() override;
 
 		const PenState& getState() override;
 
@@ -95,7 +95,7 @@ namespace s3d
 			AXIS rollCaps{};
 			AXIS yawCaps{};
 
-			PenCaps caps;
+			PenCapabilities capabilities;
 
 			PenState state;
 

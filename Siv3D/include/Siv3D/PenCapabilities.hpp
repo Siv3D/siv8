@@ -15,16 +15,16 @@
 
 namespace s3d
 {
-	/// @brief ペンタブレットの機能サポート（取得可能な項目）
-	struct PenCaps
+	/// @brief ペンタブレットが対応する入力項目と筆圧の段階数
+	struct PenCapabilities
 	{
 		/// @brief 法線方向（ペン先）の筆圧を取得可能か
 		bool normalPressure	= false;
-		
+
 		/// @brief 接線方向（バレル／タンジェント）の筆圧を取得可能か
 		/// @remark 一般的なペンでは未対応です（例：エアブラシ等の特殊入力で提供されることがあります）
 		bool tangentialPressure = false;
-		
+
 		/// @brief ペンの向き（方位・仰角・ねじれ）を取得可能か
 		bool orientation = false;
 

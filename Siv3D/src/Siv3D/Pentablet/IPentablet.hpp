@@ -15,7 +15,7 @@
 
 namespace s3d
 {
-	struct PenCaps;
+	struct PenCapabilities;
 	struct PenState;
 
 	class SIV3D_NOVTABLE ISiv3DPentablet
@@ -47,7 +47,7 @@ namespace s3d
 		virtual const String& getName() = 0;
 
 		[[nodiscard]]
-		virtual const PenCaps& getCaps() = 0;
+		virtual const PenCapabilities& getCapabilities() = 0;
 
 		[[nodiscard]]
 		virtual const PenState& getState() = 0;

@@ -493,6 +493,9 @@
     <ClCompile Include="..\Test\Test_Pattern.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Pentablet.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_MSDFFont.cpp">
       <Filter>Test</Filter>
     </ClCompile>
