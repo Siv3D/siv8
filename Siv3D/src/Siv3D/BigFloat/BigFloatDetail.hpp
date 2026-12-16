@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <stdexcept>
 # include <boost/multiprecision/cpp_dec_float.hpp>
 # include <Siv3D/BigFloat.hpp>
 # include <Siv3D/BigInt/BigIntDetail.hpp>
@@ -40,7 +41,31 @@ namespace s3d
 		}
 
 		BigFloatDetail(const std::string_view number)
-			: value{ number } {}
+			: value{ Parse(number) } {}
+
+		[[nodiscard]]
+		static value_type Parse(const std::string_view number)
+		{
+			auto magnitude = number;
+			if (magnitude.starts_with('+') || magnitude.starts_with('-'))
+			{
+				magnitude.remove_prefix(1);
+			}
+
+			// cpp_dec_float accepts arbitrary NaN suffixes and strips exponents before checking for infinity.
+			if (magnitude.starts_with('n') || magnitude.starts_with('N')
+				|| magnitude.starts_with('i') || magnitude.starts_with('I'))
+			{
+				const auto name = magnitude.substr(0, magnitude.find('\0'));
+				if ((name != "nan") && (name != "NaN") && (name != "NAN")
+					&& (name != "inf") && (name != "INF") && (name != "infinity") && (name != "INFINITY"))
+				{
+					throw std::runtime_error{ "Invalid BigFloat special value" };
+				}
+			}
+
+			return value_type{ number };
+		}
 
 		static void AssignFromBigInt(value_type& destination, const BigInt& i);
 

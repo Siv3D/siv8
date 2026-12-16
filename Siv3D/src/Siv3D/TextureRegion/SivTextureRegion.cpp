@@ -506,6 +506,11 @@ namespace s3d
 
 	TextureRegion TextureRegion::fitted(double width, double height, const AllowUpscaling allowUpscaling) const
 	{
+		if ((size.x == 0.0f) || (size.y == 0.0f))
+		{
+			return resized(0, 0);
+		}
+
 		if (not allowUpscaling)
 		{
 			width	= Min<double>(width, size.x);
@@ -549,6 +554,11 @@ namespace s3d
 
 	TextureRegion TextureRegion::operator ()(const double x, const double y, const double w, const double h) const
 	{
+		if ((size.x == 0.0f) || (size.y == 0.0f))
+		{
+			return resized(0, 0);
+		}
+
 		const float u0 = (static_cast<float>(x) / size.x);
 		const float v0 = (static_cast<float>(y) / size.y);
 		const float u1 = (static_cast<float>(x + w) / size.x);

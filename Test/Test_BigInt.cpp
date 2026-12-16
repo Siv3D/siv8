@@ -415,7 +415,7 @@ TEST_CASE("BigInt.string parsing and recovery")
 	CHECK(BigInt{ "-0xff" } == -255);
 	CHECK(BigInt{ "077" } == 63);
 	const BigInt large = -(BigInt{ 1 } << 512) + 7;
-	for (const std::string_view text : { "", "+", "-", "0x", "0X", "-0x", "-0X",
+	for (const std::string_view text : { "", "+", "-", "+12", " 12", "12 ", "0x", "0X", "-0x", "-0X",
 		"xyz", "123x", "0xGG", "09", "1.2.3", "123456789012345678901234567890x" })
 	{
 		CAPTURE(text);

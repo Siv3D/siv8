@@ -51,6 +51,24 @@ TEMPLATE_TEST_CASE("JSONSerialization.multiprecision_numbers", "", BigInt, BigFl
 	CHECK_FALSE(numbers[1].getOpt<TestType>());
 	CHECK(numbers[1].getOr<TestType>(value) == value);
 	CHECK_FALSE(numbers.getOpt<Array<TestType>>());
+
+	for (const auto& invalid : { JSON(""), JSON("+"), JSON("-") })
+	{
+		CHECK_THROWS_AS(invalid.get<TestType>(), Error);
+		CHECK_FALSE(invalid.getOpt<TestType>());
+		CHECK(invalid.getOr<TestType>(value) == value);
+	}
+}
+
+TEST_CASE("JSONSerialization.BigFloat_special_values")
+{
+	const JSON values = JSON::Parse(R"(["NaN","-inf","nanX","infe2"])");
+	CHECK(values[0].get<BigFloat>().isNaN());
+	CHECK(values[1].get<BigFloat>() == BigFloat{ "-inf" });
+	CHECK_THROWS_AS(values[2].get<BigFloat>(), Error);
+	CHECK_FALSE(values[3].getOpt<BigFloat>());
+	CHECK(values[2].getOr<BigFloat>(BigFloat{ 7 }) == 7);
+	CHECK_FALSE(values.getOpt<Array<BigFloat>>());
 }
 
 TEST_CASE("JSONSerialization 2D Shapes")

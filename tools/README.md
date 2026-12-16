@@ -16,6 +16,7 @@ The linked guides cover prerequisites, commands, and output locations.
 |---|---|
 | [Instrument Array on macOS](../docs/array/testing.md#isolated-instrumentation-on-macos) | [run-array-checks.sh](testing/run-array-checks.sh) |
 | [Isolate Image checks on macOS](../docs/development/README.md#isolated-image-checks-on-macos) | [run-image-checks.sh](testing/run-image-checks.sh) |
+| [Check macOS cache paths at startup](../docs/filesystem/README.md#macos-のキャッシュ保存先) | [test_macos_cache.py](testing/test_macos_cache.py) |
 | [Inject binary write failures](../docs/filesystem/binary-file-io.md#検証) | [macOS](testing/run-binary-writer-checks.sh) · [Windows](testing/binary-writer-checks/run.ps1) |
 | [Inject mapping failures on Windows](../docs/filesystem/memory-mapping.md#windows-の検証) | [memory-mapping-checks](testing/memory-mapping-checks/run.ps1) |
 | [Check the Windows test runner](../docs/development/README.md#windows) | [test_windows_runner.py](testing/test_windows_runner.py) |

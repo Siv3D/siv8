@@ -13,6 +13,17 @@
 
 未完了の作業は [TODO.md](../../TODO.md) で管理します。
 
+## macOS のキャッシュ保存先
+
+[特殊フォルダのパス](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/FileSystem/SivFileSystem_macOS.mm)
+は `main()` より前に決まります。通常のテストアプリにはバンドル ID があるため、
+ID のない実行ファイルの起動と保存先は[別プロセスのテスト](../../tools/testing/test_macos_cache.py)で確認します。
+ID がない場合は同名の実行ファイルを区別するため、実行ファイル名にフルパスのハッシュを付けます。
+
+macOS で [テストのビルド](../development/README.md#macos)後に、リポジトリルートから
+`python3 -B tools/testing/test_macos_cache.py` を実行します。テストはビルド済みのライブラリを使い、
+一時ディレクトリに作った実行ファイルとバンドルを終了時に削除します。キャッシュへの書き込みは行いません。
+
 ## ディレクトリ監視の実装と検証
 
 macOS の `DirectoryWatcher` は監視ごとの serial dispatch queue で FSEvents を

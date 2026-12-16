@@ -589,7 +589,8 @@ namespace s3d
 		/// @param allowUpscaling 拡大を許可するか。`AllowUpscaling::No` で拡大を防げます。
 		/// @return 指定した条件で枠内に収まる最大の部分テクスチャ
 		/// @anchor texture_region_fit
-		/// @remark 現在の幅と高さがともに正のときに使います。反転には `mirrored()` や `flipped()` を使ってください。
+		/// @remark 現在の描画サイズの幅または高さが 0 の場合は、テクスチャと UV 座標を保ち、描画サイズを `{ 0, 0 }` にします。
+		/// 幅と高さには負の値を使わず、反転には `mirrored()` や `flipped()` を使ってください。
 		/// @see @ref texture_draw_cover "枠全体を覆うように描画する場合"
 		[[nodiscard]]
 		TextureRegion fitted(double width, double height, AllowUpscaling allowUpscaling = AllowUpscaling::Yes) const;
@@ -624,8 +625,9 @@ namespace s3d
 		/// @param w 範囲の幅（ピクセル）
 		/// @param h 範囲の高さ（ピクセル）
 		/// @return 指定した幅と高さを描画サイズとする部分テクスチャ
-		/// @remark `size` の幅と高さがともに 0 以外のときに使います。描画起点を原点とし、拡縮や反転を反映した UV 座標を求めます。
+		/// @remark 描画起点を原点とし、拡縮や反転を反映した UV 座標を求めます。
 		/// 指定範囲が部分テクスチャをはみ出すと、元の UV 範囲の外まで参照します。
+		/// 現在の描画サイズの幅または高さが 0 の場合は、テクスチャと UV 座標を保ち、描画サイズを `{ 0, 0 }` にします。
 		[[nodiscard]]
 		TextureRegion operator ()(double x, double y, double w, double h) const;
 

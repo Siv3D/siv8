@@ -1229,14 +1229,14 @@ namespace s3d
 		/// @param desc ミップマップなどの設定。`sRGB` の値にかかわらず画素形式は固定です。
 		/// @return 作成したテクスチャ。GPU リソースの作成に失敗した場合は空のテクスチャ
 		[[nodiscard]]
-		static Texture CreateR8G8B8A8_Unorm_SRGB(const Size& size, const ColorF& color, TextureDesc desc = TextureDesc::Default2D);
+		static Texture CreateR8G8B8A8_Unorm_SRGB(const Size& size, const ColorF& color, TextureDesc desc = TextureDesc::MipmapSRGB);
 
 		/// @brief 各要素を 1 画素として `R8G8B8A8_Unorm_SRGB` 形式のテクスチャを作成します。
 		/// @param image 各画素の色（RGBA 各 8 ビット）。RGB は sRGB 値を使います。
 		/// @param desc ミップマップなどの設定。`sRGB` の値にかかわらず画素形式は固定です。
 		/// @return 作成したテクスチャ。入力が空の場合や GPU リソースの作成に失敗した場合は空のテクスチャ
 		[[nodiscard]]
-		static Texture CreateR8G8B8A8_Unorm_SRGB(const Grid<Color>& image, TextureDesc desc = TextureDesc::Default2D);
+		static Texture CreateR8G8B8A8_Unorm_SRGB(const Grid<Color>& image, TextureDesc desc = TextureDesc::MipmapSRGB);
 
 		////////////////////////////////////////////////////////////////
 		//

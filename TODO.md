@@ -58,8 +58,8 @@
 ## `Siv3D/include/Siv3D/Texture.hpp` / `TextureRegion.hpp`
 
 - **1 引数の `resized()`**。200×100 の `texture.resized(80)` は 80×40、`TextureRegion{ texture }.resized(80)` は 80×80 になる。長辺指定と正方形指定のどちらに揃えるか、既存の呼び出しと `fitted()` の用途を確認して決める。
-- **部分テクスチャの変形順序と境界**。`stretched()` は反転後に正の値を渡すと参照範囲が縮み、拡縮後も元画像の画素単位で UV が動く。どの座標系で各辺を動かすか、幅・高さが 0 または負のときの `fitted()` と再切り出しの扱いも含めて決める。
-- **設定と実際の画素形式**。`CreateR8G8B8A8_Unorm_SRGB()` の既定設定や `Grid<Color>` に `TextureDesc::MipmapSRGB` を指定した場合に `isSRGB()` と `format().isSRGB()` が食い違う。画素形式と `TextureDesc` の両方を指定できる場合に `getDesc()` が返す設定を決め、Metal と D3D11 で検証する。
+- **部分テクスチャの変形順序と境界**。`stretched()` は反転後に正の値を渡すと参照範囲が縮み、拡縮後も元画像の画素単位で UV が動く。どの座標系で各辺を動かすか、幅・高さが負のときの `fitted()` と再切り出しの扱いも含めて決める。
+- **設定と実際の画素形式**。`Grid<Color>` に `TextureDesc::MipmapSRGB` を指定するなど、固定の画素形式と異なる設定を明示した場合に `isSRGB()` と `format().isSRGB()` が食い違う。`getDesc()` が返す設定を決め、Metal と D3D11 で検証する。
 - **空のテクスチャ**。`mipSize(0)` は `{ 0, 0 }` を返す一方、`size()` や `mipLevels()` は代替画像の情報を返す。読み込み失敗時の描画とサイズ照会でどこまで代替画像を使うか決める。
 
 ## `Siv3D/include/Siv3D/TextureFormat.hpp`
@@ -189,12 +189,11 @@
 - Triangle の skew 共通化と Weave の微分共有は画質差を評価してから判断する。Pattern UV の VS 移動、背景色・MSDF 寸法の CPU 前計算、Metal の half / アドレス空間変更は、残る負荷と互換性・状態管理の費用を根拠に再評価する。
 - Windows の起動時の全シェーダ再コンパイルと保存は開発中は維持する。安定後にコンパイル済みシェーダへ移行する際、配布バイナリの生成・更新漏れを防ぐ手順を同時に整える。Metal の初回 PSO 費用は別途計測し、頻出組み合わせの事前生成、必要なら Binary Archive を検討する。
 
-## `Siv3D/include/Siv3D/BigInt.hpp` / `Siv3D/include/Siv3D/BigFloat.hpp`
+## `Siv3D/include/Siv3D/BigFloat.hpp`
 
 ### 数値文字列の受理範囲
 
-- BigFloat は `"nanX"` など NaN 表記の後ろに文字が付いた入力を NaN として受理する。入力互換性を考慮し、拒否するか、既存の受理範囲として公開するかを決める。
-- BigInt と BigFloat の先頭の `+` や前後の空白の扱いを確認し、各型のコンストラクタと文字列代入で共通の文法を定める。検査を追加する場合は入力走査のコストを確認する。
+- 仮数部に数字がない `"."`、`"+."`、`"e1"` が 0 として受理される。コンストラクタと文字列代入でこれらを拒否するか決める。`".5"`、`"1."`、`"1e1"` などの正常な表記と区別する。
 
 ## `Siv3D/include/Siv3D/Quaternion.hpp`
 

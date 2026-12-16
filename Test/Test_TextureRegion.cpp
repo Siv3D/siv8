@@ -7,6 +7,36 @@
 
 # include "Siv3DTest.hpp"
 
+TEST_CASE("TextureRegion.fit_and_crop_at_zero_scale")
+{
+	const Texture texture{ Image{ 64, 64, Palette::White } };
+	REQUIRE(texture);
+	const auto source = texture(16, 8, 32, 16).mirrored().flipped().scaled(2);
+	const auto check = [&](const TextureRegion& result, const Float2 size, const FloatRect uv)
+	{
+		CHECK(result.texture == texture);
+		CHECK(result.size == size);
+		CHECK(result.uvRect.left == uv.left);
+		CHECK(result.uvRect.top == uv.top);
+		CHECK(result.uvRect.right == uv.right);
+		CHECK(result.uvRect.bottom == uv.bottom);
+	};
+
+	for (const auto& region : { source.scaled(0, 1), source.scaled(1, 0), source.scaled(0) })
+	{
+		CAPTURE(region.size);
+		check(region.fitted(80), { 0, 0 }, source.uvRect);
+		check(region.fitted(SizeF{ 80, 40 }, AllowUpscaling::No), { 0, 0 }, source.uvRect);
+		check(region(0, 0, 20, 10), { 0, 0 }, source.uvRect);
+		check(region(RectF{ 16, 8, 32, 16 }), { 0, 0 }, source.uvRect);
+	}
+
+	check(source.fitted(32), { 32, 16 }, source.uvRect);
+	const FloatRect center{ 0.625f, 0.3125f, 0.375f, 0.1875f };
+	check(source(16, 8, 32, 16), { 32, 16 }, center);
+	check(source.scaled(-1)(-16, -8, -32, -16), { -32, -16 }, center);
+}
+
 TEST_CASE("TextureRegion.rounded_uses_drawing_size_and_preserves_uv")
 {
 	const Texture texture{ Image{ 200, 100, Palette::White } };

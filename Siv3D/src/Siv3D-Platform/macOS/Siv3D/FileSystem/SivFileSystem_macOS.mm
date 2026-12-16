@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <sys/stat.h>
+# include <limits.h>
 # include <unistd.h>
 # include <mach-o/dyld.h>
 # include <filesystem>
@@ -19,6 +20,7 @@
 # include <Siv3D/String.hpp>
 # include <Siv3D/StringAlgorithm.hpp>
 # include <Siv3D/FileSystem.hpp>
+# include <Siv3D/Hash.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/SpecialFolder.hpp>
 # include "macOSFileSystem.hpp"
@@ -110,6 +112,29 @@ namespace s3d
 		}
 	
 		[[nodiscard]]
+		static NSString* AppCacheIdentifier()
+		{
+			NSBundle* bundle = [NSBundle mainBundle];
+			NSString* identifier = bundle.bundleIdentifier;
+			if (identifier.length)
+			{
+				return identifier;
+			}
+
+			// The file path cache is initialized before main(), including in tools without an Info.plist.
+			NSString* path = (bundle.executablePath ?: bundle.bundlePath);
+			const std::string_view utf8Path{ path.UTF8String };
+			const uint64 hash = BitwiseHash(utf8Path.data(), utf8Path.size());
+			NSString* name = [path.lastPathComponent stringByReplacingOccurrencesOfString:@"\\" withString:@"_"];
+			// Reserve room for the hyphen and the 16 hexadecimal digits.
+			if ((name.length == 0) || ([name lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > (NAME_MAX - 17)))
+			{
+				name = @"App";
+			}
+			return [NSString stringWithFormat:@"%@-%016llX", name, static_cast<unsigned long long>(hash)];
+		}
+
+		[[nodiscard]]
 		static std::string MacOS_SpecialFolder(const SpecialFolder folder)
 		{
 			@autoreleasepool
@@ -136,9 +161,8 @@ namespace s3d
 				// NSCachesDirectory
 				if (folder == SpecialFolder::LocalAppData)
 				{
-					NSString* bundleID = [[NSBundle mainBundle] bundleIdentifier];
 					directory = [directory stringByAppendingString:@"/Siv3DApp/"];
-					directory = [directory stringByAppendingString:bundleID];
+					directory = [directory stringByAppendingString:AppCacheIdentifier()];
 				}
 				else if (folder == SpecialFolder::SystemFonts)
 				{

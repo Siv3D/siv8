@@ -269,7 +269,7 @@ namespace s3d
 			return *this;
 		}
 
-		pImpl->value = BigFloatDetail::value_type{ number };
+		pImpl->value = BigFloatDetail::Parse(number);
 		return *this;
 	}
 

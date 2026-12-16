@@ -22,6 +22,11 @@ namespace
 		{
 			value = text;
 		}
+		catch (const std::invalid_argument&)
+		{
+			// BigFloat can report a missing numeric part separately from other parse failures.
+			throw s3d::JSON::json_base::parse_error::create(101, 0, "Missing multiprecision number digits", &j);
+		}
 		catch (const std::runtime_error&)
 		{
 			throw s3d::JSON::json_base::parse_error::create(101, 0, "Invalid multiprecision number string", &j);

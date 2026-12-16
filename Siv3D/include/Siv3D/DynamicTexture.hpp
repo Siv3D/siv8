@@ -667,17 +667,17 @@ namespace s3d
 		/// @brief 指定した色で塗りつぶされた `R8G8B8A8_Unorm_SRGB` 形式の動的テクスチャを作成します。
 		/// @param size テクスチャのサイズ（ピクセル）
 		/// @param color 塗りつぶしの色
-		/// @param desc ミップマップなどの設定
+		/// @param desc ミップマップなどの設定。`sRGB` の値にかかわらず画素形式は固定です。
 		/// @return 作成された動的テクスチャ
 		[[nodiscard]]
-		static DynamicTexture CreateR8G8B8A8_Unorm_SRGB(const Size& size, const ColorF& color, TextureDesc desc = TextureDesc::NoMipmap);
+		static DynamicTexture CreateR8G8B8A8_Unorm_SRGB(const Size& size, const ColorF& color, TextureDesc desc = TextureDesc::NoMipmapSRGB);
 
 		/// @brief `R8G8B8A8_Unorm_SRGB` データから動的テクスチャを作成します。
 		/// @param image 1 要素を 1 ピクセルとする初期データ
-		/// @param desc ミップマップなどの設定
+		/// @param desc ミップマップなどの設定。`sRGB` の値にかかわらず画素形式は固定です。
 		/// @return 作成された動的テクスチャ
 		[[nodiscard]]
-		static DynamicTexture CreateR8G8B8A8_Unorm_SRGB(const Grid<Color>& image, TextureDesc desc = TextureDesc::NoMipmap);
+		static DynamicTexture CreateR8G8B8A8_Unorm_SRGB(const Grid<Color>& image, TextureDesc desc = TextureDesc::NoMipmapSRGB);
 
 		////////////////////////////////////////////////////////////////
 		//
