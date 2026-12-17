@@ -238,6 +238,41 @@ and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updat
   verify a deterministic 64-bit spread (strong pseudoprimes, prime squares,
   32-bit/Montgomery/`UINT64_MAX` boundaries) against an independent reference.
 
+## libcurl
+
+**Windows x64** links `curl/libcurl_d.lib` (Debug, `/MTd`) or `curl/libcurl.lib`
+(Release, `/MT`) from [Siv3D/lib/Windows](../../Siv3D/lib/Windows/curl/).
+[The engine project](../../WindowsDesktop/Siv3D.vcxproj) sets `CURL_STATICLIB`
+and the [private Windows include path](../../Siv3D/src/ThirdParty-prebuilt/Windows/curl/)
+only for the two translation units that call libcurl. The test app and
+[standalone runner](../../app-dev/run.py) use the same [library paths](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
+Normal builds do not download or compile curl.
+
+**Maintainers** regenerate both libraries on Windows 11 with the v145 x64 toolset
+and CMake 4.2+ for the [VS 2026 generator](https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html).
+Run from the repository root in an x64 developer shell.
+
+```powershell
+cmake -P WindowsDesktop/build-curl.cmake
+```
+
+- [The script](../../WindowsDesktop/build-curl.cmake) downloads the
+  [official source](https://curl.se/download/curl-8.24.0.tar.xz) into a temporary
+  directory and checks SHA-256 before extraction. For offline use, supply
+  `-DARCHIVE:FILEPATH=C:/temp/curl-8.24.0.tar.xz` before `-P`.
+- Build static HTTP/HTTPS with Schannel and threaded DNS. Verify the CRT in
+  each library using `dumpbin /directives`. Check both app configurations
+  with `dumpbin /dependents` for unexpected curl or TLS DLLs. Run the
+  [HTTP tests](../network/README.md#検証) before distributing both archives,
+  the matching headers and [license](../../Siv3D/lib/Windows/curl/LICENSE) together.
+- On updates, check [upstream advisories](https://curl.se/docs/security.html),
+  match the pinned version and SHA-256 to the [upstream release](https://github.com/curl/curl/releases/tag/curl-8_24_0),
+  review `CURL_LIBS`, header changes and the runtime license, and relink all Windows consumers.
+
+**macOS** uses the system libcurl. The app target links SDK `usr/lib/libcurl.tbd`
+and the standalone runner passes `-lcurl`. Check the linked system path with
+`otool -L`, then verify TLS and asynchronous DNS on the minimum supported OS.
+
 ## miniaudio
 
 - **Location & callers**:

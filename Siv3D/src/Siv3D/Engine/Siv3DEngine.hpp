@@ -19,6 +19,7 @@ namespace s3d
 	class ISiv3DLogger;
 	class ISiv3DRegExp;
 	class ISiv3DSystem;
+	class ISiv3DHTTP;
 	class ISiv3DEngineResource;
 	class ISiv3DProfiler;
 	class ISiv3DAssetMonitor;
@@ -68,6 +69,7 @@ namespace s3d
 			Siv3DComponent<ISiv3DLogger>,
 			Siv3DComponent<ISiv3DRegExp>,
 			Siv3DComponent<ISiv3DSystem>,
+			Siv3DComponent<ISiv3DHTTP>,
 			Siv3DComponent<ISiv3DEngineResource>,
 			Siv3DComponent<ISiv3DProfiler>,
 			Siv3DComponent<ISiv3DAssetMonitor>,

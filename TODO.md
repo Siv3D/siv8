@@ -150,6 +150,12 @@
 
 - `HasInternetConnectivity()` は同期問い合わせの動作を維持するため、非推奨の `SCNetworkReachability` の2呼び出しに限って警告を抑制している。[Apple の移行方針](https://developer.apple.com/documentation/systemconfiguration/scnetworkreachability-g7d)に沿って `NWPathMonitor` へ移行する際は、監視の開始・終了、初回通知前の戻り値、更新の同期、IPv4 / IPv6 と VPN の扱いを決める。呼び出しごとの監視生成や通知待ちをフレームループへ持ち込まない。接続成否は実際の通信結果で判断する既存契約を維持する。
 
+## HTTP クライアント
+
+- Windows で [libcurl の静的ライブラリを生成](docs/development/third-party.md#libcurl)し、`Siv3D/lib/Windows/curl/` に `libcurl.lib` と `libcurl_d.lib` を同梱する。両方とも未収録のため、現状の Windows 版は生成するまでリンクできない。
+- [メモリ送受信の検証](docs/network/README.md#検証)を Windows の Debug / Release と最低対応 OS で行う。特に [TLS の信頼元・DNS 中止・配布条件](docs/network/proposals/http-client.md#tls-と両-os-の確認)、接続再利用とフレーム時間を確認する。
+- 次に [既存ファイルを保護する保存](docs/network/proposals/http-client.md#受信と保存の確定)を実装・検証する。[multipart と SSE](docs/network/proposals/http-client.md#ファイル送信と逐次受信) は個別に採否を決める。libcurl を直接使うファイルの追加時も [YASAI03 氏の表記](docs/network/proposals/http-client.md#クレジットの継承)を維持する。
+
 ## `Siv3D/include/Siv3D/Keyboard.hpp` / macOS の入力
 
 - JIS / US の記号キーの対応を配列に合わせる。現在の変換表には `;`、`:`、`=`、`^`、`@`、括弧などの不整合があり、`0xDE` は未割り当て。`0xDC` の backslash / yen の統合も、JIS の `]` と yen の区別までは解決しない。物理配列と入力ソースのどちらで判定するか、切り替え・複数キーボードをどう扱うかを先に決める。既存 Input コードの意味と保存済みキー設定との互換性を維持する。

@@ -29,6 +29,7 @@ Name | Version
 [jsoncons](https://github.com/danielaparker/jsoncons) | v1.10.0 + [JSON Schema fixes](docs/development/third-party.md#jsoncons)
 [levenshtein-sse](https://github.com/addaleax/levenshtein-sse) | 
 [libcpprime](https://github.com/sortA0329/libcpprime) | v1.4.2
+[libcurl](https://curl.se/libcurl/) | [8.24.0 on Windows](docs/development/third-party.md#libcurl), system library on macOS
 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 3.1.4.1
 [libmorton](https://github.com/Forceflow/libmorton) | 
 [libpng](http://www.libpng.org/pub/png/libpng.html) | 1.6.58

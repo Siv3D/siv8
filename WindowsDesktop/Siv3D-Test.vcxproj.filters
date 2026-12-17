@@ -76,6 +76,9 @@
     <ClCompile Include="..\Test\Test_HardwareTickClock.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_HTTP.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Hash.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -1001,6 +1004,9 @@
       <Filter>Precompiled Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\Siv3DTest.hpp">
+      <Filter>Test</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Test\HTTPServer.hpp">
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\CodecIOTest.hpp">

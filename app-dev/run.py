@@ -150,6 +150,9 @@ def project_inputs(products):
     for path in files("PBXFrameworksBuildPhase"):
         if path.suffix == ".framework":
             libraries.extend(["-framework", path.stem])
+        elif path.parent == Path("usr/lib") and path.match("lib*.tbd"):
+            # Resolve SDKROOT stubs with the linker's selected macOS SDK.
+            libraries.append("-l" + path.stem[3:])
         else:
             libraries.append(path)
     metal = [path for path in files("PBXSourcesBuildPhase") if path.suffix == ".metal"]

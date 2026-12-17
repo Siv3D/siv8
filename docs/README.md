@@ -21,6 +21,7 @@ For engine changes, choose a task or open the relevant subject below.
 | [Image](image/README.md) | CPU image operations, member functions, and rectangular views |
 | [JSON](json/README.md) | Data handling, ownership, representation limits, and validation |
 | [Mesh3D](mesh3d/README.md) | CPU modeling, assembly, export, and geometric validation |
+| [Network](network/README.md) | Connectivity, URL and status types, HTTP requests and asynchronous transfers |
 | [Physics2D](physics2d/README.md) | Ownership, simulation, performance, migration, and Box2D upgrades |
 | [Renderer2D](renderer2d/README.md) | Drawing, uploads, shaders, patterns, text, and particle effects |
 | [Time](time/README.md) | Timing and animation design, numeric boundaries, and compatibility |

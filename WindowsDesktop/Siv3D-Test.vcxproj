@@ -370,6 +370,7 @@
     <ClCompile Include="..\Test\Test_RangeFormatter.cpp" />
     <ClCompile Include="..\Test\Test_FunctionRef.cpp" />
     <ClCompile Include="..\Test\Test_HardwareTickClock.cpp" />
+    <ClCompile Include="..\Test\Test_HTTP.cpp" />
     <ClCompile Include="..\Test\Test_Hash.cpp" />
     <ClCompile Include="..\Test\Test_KDTree.cpp" />
     <ClCompile Include="..\Test\Test_IsPrime.cpp" />
@@ -410,6 +411,7 @@
     <ClInclude Include="..\Test\MetalTextureAllocationFailure.hpp" />
     <ClInclude Include="..\Test\Mesh3DAssemblyExamples.hpp" />
     <ClInclude Include="..\Test\Siv3DTest.hpp" />
+    <ClInclude Include="..\Test\HTTPServer.hpp" />
     <ClInclude Include="..\Test\CodecIOTest.hpp" />
     <ClInclude Include="..\Test\Siv3DTestFramework.hpp" />
     <ClInclude Include="..\Test\ThirdParty\Catch2\catch_amalgamated.hpp" />

@@ -16,6 +16,12 @@ Download and extract the source archive, then copy its `boost/` directory into
 `Dependencies/boost_1_88_0/` at the repository root. Verify that
 `Dependencies/boost_1_88_0/boost/version.hpp` exists. You do not need to build Boost.
 
+## Windows static libraries
+
+If `Siv3D/lib/Windows/curl/` lacks `libcurl.lib` or `libcurl_d.lib`, follow the
+[one-time libcurl build](docs/development/third-party.md#libcurl) before linking
+an application. The macOS build uses the system libcurl.
+
 ## Documentation
 
 - [アプリ・ゲームを作る | Build an app or game](app-dev/README.md)

@@ -3852,6 +3852,23 @@
 		9E31644585130411A6B54DB1 /* types.c in Sources */ = {isa = PBXBuildFile; fileRef = 8CBBEE9DDCD1C8C8A5623692 /* types.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
 		6C7D9F35BC11C0D425851B40 /* weld_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = E7C980A86DCF0E213EB3ECAB /* weld_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
 		8239B70434B16127814469B8 /* wheel_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = DD6F5EEBEFCADE2D9A60869B /* wheel_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		05B286B6FBFA405EBD06F924 /* AsyncHTTPTask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2A339BB6AFA643C9B2F93986 /* AsyncHTTPTask.hpp */; };
+		6539CA41C7B740F1BCF4591B /* HTTPProgress.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4C3CDAD286A34276AD651A1E /* HTTPProgress.hpp */; };
+		27A86B06981741F1B3F97CE6 /* HTTPRequest.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A30A033EF4094D34940BEED5 /* HTTPRequest.hpp */; };
+		48D5C6F166B24338874E194B /* HTTPResponse.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C07F6D714C1F4577A6DE9416 /* HTTPResponse.hpp */; };
+		EE492FA0CFEC44A2BFEE159C /* SimpleHTTP.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BCCDBCCA181B4B79934E2728 /* SimpleHTTP.hpp */; };
+		E209DE0E3DFD4E25B0762A8F /* HTTPResponse.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 9B5EF8BF19B249B8A9BE658D /* HTTPResponse.ipp */; };
+		3D2E92F272CB470A9230E56D /* CurlRequest.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 31798D1CD9D74BD887C2A2D6 /* CurlRequest.hpp */; };
+		E47842D0A394476190E63142 /* HTTPTask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D285C68FE8D24584AD5178B6 /* HTTPTask.hpp */; };
+		E9328D4C35F4483FB876E492 /* IHTTP.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3DE71443A5CE4F7BBCDC98AB /* IHTTP.hpp */; };
+		48828318812C4845BC0483BD /* JSONValidation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 76B739B49D6E462D80FDA18E /* JSONValidation.hpp */; };
+		220EB5D4BE2246A48839D450 /* CHTTP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 42BA76D6947E4A85A9C6A7CA /* CHTTP.cpp */; };
+		F92ED3E598A3416D89D5C58C /* CurlRequest.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FFE7298F6A374424944F2711 /* CurlRequest.cpp */; };
+		84A60694EB144449802A1448 /* SivAsyncHTTPTask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 098769AC592C48C38E22DD65 /* SivAsyncHTTPTask.cpp */; };
+		BFD9D317747D49B3B1156C6A /* SivHTTPResponse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 139F30BF8E9744AEAED914B0 /* SivHTTPResponse.cpp */; };
+		646F9CCE5CFA43C4918DF83F /* SivSimpleHTTP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EDA8926F0794A82ABD6D478 /* SivSimpleHTTP.cpp */; };
+		873F5F5BD38841CA9B3DE201 /* Test_HTTP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */; };
+		49F8A61AE2A043E6B1B0C895 /* libcurl.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 79A2CEDFF3F94DDEB6D30400 /* libcurl.tbd */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -7870,6 +7887,24 @@
 		8CBBEE9DDCD1C8C8A5623692 /* types.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = types.c; sourceTree = "<group>"; };
 		E7C980A86DCF0E213EB3ECAB /* weld_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = weld_joint.c; sourceTree = "<group>"; };
 		DD6F5EEBEFCADE2D9A60869B /* wheel_joint.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = wheel_joint.c; sourceTree = "<group>"; };
+		2A339BB6AFA643C9B2F93986 /* AsyncHTTPTask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AsyncHTTPTask.hpp; sourceTree = "<group>"; };
+		4C3CDAD286A34276AD651A1E /* HTTPProgress.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPProgress.hpp; sourceTree = "<group>"; };
+		A30A033EF4094D34940BEED5 /* HTTPRequest.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPRequest.hpp; sourceTree = "<group>"; };
+		C07F6D714C1F4577A6DE9416 /* HTTPResponse.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPResponse.hpp; sourceTree = "<group>"; };
+		BCCDBCCA181B4B79934E2728 /* SimpleHTTP.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SimpleHTTP.hpp; sourceTree = "<group>"; };
+		9B5EF8BF19B249B8A9BE658D /* HTTPResponse.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPResponse.ipp; sourceTree = "<group>"; };
+		31798D1CD9D74BD887C2A2D6 /* CurlRequest.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CurlRequest.hpp; sourceTree = "<group>"; };
+		D285C68FE8D24584AD5178B6 /* HTTPTask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPTask.hpp; sourceTree = "<group>"; };
+		3DE71443A5CE4F7BBCDC98AB /* IHTTP.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IHTTP.hpp; sourceTree = "<group>"; };
+		76B739B49D6E462D80FDA18E /* JSONValidation.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = JSONValidation.hpp; sourceTree = "<group>"; };
+		42BA76D6947E4A85A9C6A7CA /* CHTTP.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CHTTP.cpp; sourceTree = "<group>"; };
+		FFE7298F6A374424944F2711 /* CurlRequest.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CurlRequest.cpp; sourceTree = "<group>"; };
+		098769AC592C48C38E22DD65 /* SivAsyncHTTPTask.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivAsyncHTTPTask.cpp; sourceTree = "<group>"; };
+		139F30BF8E9744AEAED914B0 /* SivHTTPResponse.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivHTTPResponse.cpp; sourceTree = "<group>"; };
+		4EDA8926F0794A82ABD6D478 /* SivSimpleHTTP.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSimpleHTTP.cpp; sourceTree = "<group>"; };
+		8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_HTTP.cpp; sourceTree = "<group>"; };
+		BC3C7AF9CD0545F0BA5F4A0F /* HTTPServer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPServer.hpp; sourceTree = "<group>"; };
+		79A2CEDFF3F94DDEB6D30400 /* libcurl.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libcurl.tbd; path = usr/lib/libcurl.tbd; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -7878,6 +7913,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F9797ECC2F6DAF1C00518D26 /* AudioToolbox.framework in Frameworks */,
+				49F8A61AE2A043E6B1B0C895 /* libcurl.tbd in Frameworks */,
 				63197F73CA8A2B2D7820F922 /* CoreFoundation.framework in Frameworks */,
 				5A4B9921A74BCA9EBAAE0BEA /* Security.framework in Frameworks */,
 				F9190F282B8EEDFB00667E3B /* Foundation.framework in Frameworks */,
@@ -8005,6 +8041,7 @@
 			isa = PBXGroup;
 			children = (
 				F9797ECB2F6DAF1C00518D26 /* AudioToolbox.framework */,
+				79A2CEDFF3F94DDEB6D30400 /* libcurl.tbd */,
 				3AD378F3F3212EACFCF53B0E /* CoreFoundation.framework */,
 				E3BD01D8711F53F296B2C319 /* Security.framework */,
 				F91D41642F5E9BCD00E7FEEF /* UserNotifications.framework */,
@@ -8290,6 +8327,7 @@
 				F93BD7BF300FB21400B3542E /* Test_Geometry2D.cpp */,
 				F97E6DB82D7B3B9A0066E408 /* Test_Grid.cpp */,
 				9DDDA4ED8112482382AB3C16 /* Test_HardwareTickClock.cpp */,
+				8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */,
 				F90702BF2B9DAEB900383E4D /* Test_Hash.cpp */,
 				ED812E279DE34CA0BCE823D7 /* Test_KDTree.cpp */,
 				7E38181B8C0640C991B42D97 /* Test_IsPrime.cpp */,
@@ -8556,6 +8594,7 @@
 				7DFF6D08B7B38B09297509A8 /* Test_TestFramework.cpp */,
 				160AE9B6789A6BC739CA06DC /* Catch2 */,
 				F90702B52B9DAEB900383E4D /* Siv3DTest.hpp */,
+				BC3C7AF9CD0545F0BA5F4A0F /* HTTPServer.hpp */,
 				99C2D7D3E47B462F830B2EC7 /* CodecIOTest.hpp */,
 				F93BD7F63016950000B3542E /* Siv3DTestPCH.hpp */,
 				F986F86E2BC7EEF3006A4C0F /* data */,
@@ -8946,6 +8985,7 @@
 				F9070B812B9F175000383E4D /* Hash.ipp */,
 				343F184955B34F9CBD23835E /* Hertz.ipp */,
 				F9070B822B9F175000383E4D /* HSV.ipp */,
+				9B5EF8BF19B249B8A9BE658D /* HTTPResponse.ipp */,
 				F9797E1F2F631E3400518D26 /* HTTPStatusCode.ipp */,
 				F9797EF52F6EB6E800518D26 /* Icon.ipp */,
 				F9DD96362F0965A30026DFA5 /* IEffect.ipp */,
@@ -9323,6 +9363,11 @@
 				F9070BF12B9F175000383E4D /* StringHashAndEqual.hpp */,
 				F934BD9E2BFA59320003EAD5 /* HLSL.hpp */,
 				F9070BF22B9F175000383E4D /* HSV.hpp */,
+				2A339BB6AFA643C9B2F93986 /* AsyncHTTPTask.hpp */,
+				4C3CDAD286A34276AD651A1E /* HTTPProgress.hpp */,
+				A30A033EF4094D34940BEED5 /* HTTPRequest.hpp */,
+				C07F6D714C1F4577A6DE9416 /* HTTPResponse.hpp */,
+				BCCDBCCA181B4B79934E2728 /* SimpleHTTP.hpp */,
 				F9797E212F631E4800518D26 /* HTTPStatusCode.hpp */,
 				F9797E262F631E6500518D26 /* IAudioDecoder.hpp */,
 				F9797E272F631E6500518D26 /* IAudioEncoder.hpp */,
@@ -10273,6 +10318,7 @@
 				F9070D5A2B9F175E00383E4D /* Hash */,
 				F934BD9A2BFA59000003EAD5 /* HLSL */,
 				F9070D5C2B9F175E00383E4D /* HSV */,
+				E108F38A312343EDA1E194FC /* HTTP */,
 				F9797E2E2F631E9600518D26 /* HTTPStatusCode */,
 				F9797E4E2F643FDC00518D26 /* IAudioDecoder */,
 				F9797EFE2F6EB70D00518D26 /* Icon */,
@@ -12375,6 +12421,21 @@
 				F9797E032F62783C00518D26 /* SivDLL.cpp */,
 			);
 			path = DLL;
+			sourceTree = "<group>";
+		};
+		E108F38A312343EDA1E194FC /* HTTP */ = {
+			isa = PBXGroup;
+			children = (
+				42BA76D6947E4A85A9C6A7CA /* CHTTP.cpp */,
+				FFE7298F6A374424944F2711 /* CurlRequest.cpp */,
+				31798D1CD9D74BD887C2A2D6 /* CurlRequest.hpp */,
+				D285C68FE8D24584AD5178B6 /* HTTPTask.hpp */,
+				3DE71443A5CE4F7BBCDC98AB /* IHTTP.hpp */,
+				098769AC592C48C38E22DD65 /* SivAsyncHTTPTask.cpp */,
+				139F30BF8E9744AEAED914B0 /* SivHTTPResponse.cpp */,
+				4EDA8926F0794A82ABD6D478 /* SivSimpleHTTP.cpp */,
+			);
+			path = HTTP;
 			sourceTree = "<group>";
 		};
 		F9797E2E2F631E9600518D26 /* HTTPStatusCode */ = {
@@ -15760,6 +15821,7 @@
 		F9E5FCD92BC3AD820081A4F7 /* JSON */ = {
 			isa = PBXGroup;
 			children = (
+				76B739B49D6E462D80FDA18E /* JSONValidation.hpp */,
 				F9E5FCD82BC3AD820081A4F7 /* SivJSON.cpp */,
 			);
 			path = JSON;
@@ -16858,6 +16920,16 @@
 				F998822F2F58093E00C8991D /* OscReceivedElements.h in Headers */,
 				F99882302F58093E00C8991D /* OscTypes.h in Headers */,
 				F98605FA2BE61586006A4C0F /* RandomVec4.ipp in Headers */,
+				05B286B6FBFA405EBD06F924 /* AsyncHTTPTask.hpp in Headers */,
+				6539CA41C7B740F1BCF4591B /* HTTPProgress.hpp in Headers */,
+				27A86B06981741F1B3F97CE6 /* HTTPRequest.hpp in Headers */,
+				48D5C6F166B24338874E194B /* HTTPResponse.hpp in Headers */,
+				EE492FA0CFEC44A2BFEE159C /* SimpleHTTP.hpp in Headers */,
+				E209DE0E3DFD4E25B0762A8F /* HTTPResponse.ipp in Headers */,
+				3D2E92F272CB470A9230E56D /* CurlRequest.hpp in Headers */,
+				E47842D0A394476190E63142 /* HTTPTask.hpp in Headers */,
+				E9328D4C35F4483FB876E492 /* IHTTP.hpp in Headers */,
+				48828318812C4845BC0483BD /* JSONValidation.hpp in Headers */,
 				F9797E222F631E4800518D26 /* HTTPStatusCode.hpp in Headers */,
 				F902E0DF2E9E707F002C6B92 /* TextFileReader.hpp in Headers */,
 				F902E0E02E9E707F002C6B92 /* BinaryFileWriter.hpp in Headers */,
@@ -18999,6 +19071,7 @@
 				F90F7A1A2FA9DB730077F398 /* Test_INI.cpp in Sources */,
 				F90703082B9DAEB900383E4D /* Test_TextFileReader.cpp in Sources */,
 				2CD68F9E75C941E39B7ABC3D /* Test_HardwareTickClock.cpp in Sources */,
+				873F5F5BD38841CA9B3DE201 /* Test_HTTP.cpp in Sources */,
 				F90702FF2B9DAEB900383E4D /* Test_Hash.cpp in Sources */,
 				8FB4128E7E924C45BC0603B9 /* Test_KDTree.cpp in Sources */,
 				16479008E0BF40E4A7D93CA7 /* Test_IsPrime.cpp in Sources */,
@@ -19857,6 +19930,11 @@
 				F9528C392BBF026F00222F45 /* zstd_ddict.c in Sources */,
 				F9528C242BBF026F00222F45 /* zstd_compress_sequences.c in Sources */,
 				F97203072BEDF2FF000E21DD /* CScene.cpp in Sources */,
+				220EB5D4BE2246A48839D450 /* CHTTP.cpp in Sources */,
+				F92ED3E598A3416D89D5C58C /* CurlRequest.cpp in Sources */,
+				84A60694EB144449802A1448 /* SivAsyncHTTPTask.cpp in Sources */,
+				BFD9D317747D49B3B1156C6A /* SivHTTPResponse.cpp in Sources */,
+				646F9CCE5CFA43C4918DF83F /* SivSimpleHTTP.cpp in Sources */,
 				F9797E2F2F631E9600518D26 /* SivHTTPStatusCode.cpp in Sources */,
 				F98605832BDA7E32006A4C0F /* CCursor.mm in Sources */,
 				F9528C8B2BC05B5B00222F45 /* CImageDecoder.cpp in Sources */,

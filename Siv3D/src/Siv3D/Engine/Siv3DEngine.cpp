@@ -14,6 +14,7 @@
 # include <Siv3D/Logger/ILogger.hpp>
 # include <Siv3D/RegExp/IRegExp.hpp>
 # include <Siv3D/System/ISystem.hpp>
+# include <Siv3D/HTTP/IHTTP.hpp>
 # include <Siv3D/EngineResource/IEngineResource.hpp>
 # include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/AssetMonitor/IAssetMonitor.hpp>

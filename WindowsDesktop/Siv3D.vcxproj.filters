@@ -415,6 +415,12 @@
     <Filter Include="src\Siv3D\ImageEncoder">
       <UniqueIdentifier>{7cf0e64c-1f81-4e58-a56a-cc946e4acc02}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\ThirdParty-prebuilt\Windows">
+      <UniqueIdentifier>{f4f6cca2-6f37-4d93-970d-d99191fc9295}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty-prebuilt\Windows\curl">
+      <UniqueIdentifier>{9ac3f5ee-aba1-4ebd-9c04-6e743e1cc71d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\ThirdParty-prebuilt\zlib">
       <UniqueIdentifier>{32d1df2c-707b-4f95-8757-ddbfd06333cc}</UniqueIdentifier>
     </Filter>
@@ -1356,6 +1362,9 @@
     </Filter>
     <Filter Include="src\Siv3D\PDFDocument">
       <UniqueIdentifier>{9f6deada-80d3-4e75-8432-926df3188777}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\HTTP">
+      <UniqueIdentifier>{7e4c20bd-6058-4dbf-9d22-4894cb3cf680}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\HTTPStatusCode">
       <UniqueIdentifier>{d3cecf6d-4308-4420-a529-0acbb335056a}</UniqueIdentifier>
@@ -2958,6 +2967,15 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageDecoder\CImageDecoder.hpp">
       <Filter>src\Siv3D\ImageDecoder</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\CurlRequest.hpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPTask.hpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\IHTTP.hpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageDecoder\IImageDecoder.hpp">
       <Filter>src\Siv3D\ImageDecoder</Filter>
     </ClInclude>
@@ -2990,6 +3008,42 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageEncoder.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\curl.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\curlver.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\easy.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\header.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\mprintf.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\multi.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\options.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\stdcheaders.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\system.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\typecheck-gcc.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\urlapi.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\websockets.h">
+      <Filter>src\ThirdParty-prebuilt\Windows\curl</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\zlib\zconf.h">
       <Filter>src\ThirdParty-prebuilt\zlib</Filter>
@@ -3758,6 +3812,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Keyboard.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\JSON\JSONValidation.hpp">
+      <Filter>src\Siv3D\JSON</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Keyboard\IKeyboard.hpp">
       <Filter>src\Siv3D\Keyboard</Filter>
@@ -5967,8 +6024,26 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Wave.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AsyncHTTPTask.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\HTTPProgress.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\HTTPRequest.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\HTTPResponse.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\SimpleHTTP.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\HTTPStatusCode.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\HTTPResponse.ipp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HTTPStatusCode.ipp">
       <Filter>include\Siv3D\detail</Filter>
@@ -9982,6 +10057,21 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\PDFRenderer\PDFDocumentData.cpp">
       <Filter>src\Siv3D\PDFRenderer</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\CHTTP.cpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\CurlRequest.cpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivAsyncHTTPTask.cpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivHTTPResponse.cpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivSimpleHTTP.cpp">
+      <Filter>src\Siv3D\HTTP</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\HTTPStatusCode\SivHTTPStatusCode.cpp">
       <Filter>src\Siv3D\HTTPStatusCode</Filter>

@@ -35,6 +35,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AssetHandle.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AssetID.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AssetIDWrapper.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AsyncHTTPTask.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AsyncTask.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AsyncTaskStatus.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioDecoder.hpp" />
@@ -138,6 +139,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ScopedConstantBuffer2D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\GUIColorStyle.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\GUIShapeStyle.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\HTTPResponse.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HTTPStatusCode.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Icon.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IEffect.ipp" />
@@ -277,6 +279,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\GlyphInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\GUIColorStyle.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\GUIShapeStyle.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\HTTPProgress.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\HTTPRequest.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\HTTPResponse.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\HTTPStatusCode.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\IAudioDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\IAudioEncoder.hpp" />
@@ -833,6 +838,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\SIMD.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SimdFloat4.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SIMDMath.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\SimpleHTTP.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SimpleGUI.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SimpleGUI\ISimpleGUIElement.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SimpleGUI\ISimpleGUIElement.ipp" />
@@ -1186,6 +1192,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\FreestandingMessageBox\FreestandingMessageBox.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\GUI\CGUI.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\GUI\IGUI.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\CurlRequest.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPTask.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\IHTTP.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Icon\CIcon.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Icon\IIcon.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageDecoder\CImageDecoder.hpp" />
@@ -1198,6 +1207,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImagePixel\SolidColorWriter.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImagePainting.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageRegion.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\JSON\JSONValidation.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Keyboard\FallbackNameList.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Keyboard\IKeyboard.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\LicenseManager\CLicenseManager.hpp" />
@@ -1446,6 +1456,18 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\mimalloc\mimalloc-new-delete.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\PDFium\fpdfview.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\PDFium\fpdf_doc.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\curl.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\curlver.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\easy.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\header.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\mprintf.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\multi.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\options.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\stdcheaders.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\system.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\typecheck-gcc.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\urlapi.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\Windows\curl\websockets.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\zlib\zconf.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\zlib\zlib.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\bc7enc_rdo\bc7decomp.h" />
@@ -2046,6 +2068,17 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Hash\SivHash.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\HLSL\SivHLSL.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\HSV\SivHSV.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\CHTTP.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\Windows;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>CURL_STATICLIB;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\CurlRequest.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\Windows;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>CURL_STATICLIB;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivAsyncHTTPTask.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivHTTPResponse.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivSimpleHTTP.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\HTTPStatusCode\SivHTTPStatusCode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\IAudioDecoder\SivIAudioDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Icon\CIcon.cpp" />

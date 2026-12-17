@@ -18,6 +18,7 @@
 # include <Siv3D/TextFileWriter.hpp>
 # include <Siv3D/BinaryFileReader.hpp>
 # include <algorithm>
+# include "JSONValidation.hpp"
 
 namespace s3d
 {
@@ -175,6 +176,24 @@ namespace s3d
 
 	namespace detail
 	{
+		Optional<std::string> SerializeJSON(const JSON& value)
+		{
+			if (ContainsInvalid(value.base()))
+			{
+				return none;
+			}
+
+			try
+			{
+				return value.formatUTF8Minified();
+			}
+			catch (const JSON::json_base::exception&)
+			{
+				// Invalid UTF-8 in a string or object key.
+				return none;
+			}
+		}
+
 		void ThrowJSONGetError(const char* type, const std::string_view s)
 		{
 			if (s.size() <= 64)
