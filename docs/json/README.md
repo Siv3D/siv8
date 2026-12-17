@@ -14,7 +14,7 @@ integration, known limits and performance measurements.
 ## Reading application data
 
 The [application guide](../../app-dev/guides/json.md) covers parse failures,
-optional keys, array iteration, editing and retaining independent values.
+optional keys, array iteration, editing, JSON Pointer and retaining independent values.
 
 Floating-point values are truncated toward zero for integer conversion.
 Non-finite values and results outside the target range cause `get<T>()` to
@@ -60,6 +60,52 @@ that lifetime. Scalar values have no key for the key/value loop interface.
 The underlying text formatter emits a diagnostic token for such nodes, including
 failed parses assigned to a child. This check costs a traversal on file saves.
 
+## JSON Pointer
+
+[JSONPointer.hpp](../../Siv3D/include/Siv3D/JSONPointer.hpp) implements the
+[RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html) string representation.
+A pointer owns decoded UTF-8 tokens independently of the document.
+The [resolver](../../Siv3D/src/Siv3D/JSONPointer/SivJSONPointer.cpp) treats a
+token such as `01` as an ordinary object key. Only an array requires a canonical
+unsigned decimal index. The empty pointer selects the node itself, including
+an Invalid node reported by schema validation. The path `/` selects an empty key.
+
+Share the checked traversal between `at`, `find` and `contains`. Avoid forwarding
+to mutable `ordered_json::operator[](json_pointer)`, which can insert keys,
+grow arrays and leave partial changes on failure. The underlying
+`contains(json_pointer)` can throw on an empty or overflowing array index.
+For a mutable handle that borrows a const node, check membership before detaching
+so a failed lookup keeps the original reference. Use const access for read-only
+work. Assigning between engaged `Optional<JSON>` results can write through the
+previously borrowed JSON. Bind each search result to a fresh variable.
+
+### Measuring lookup cost
+
+Run `CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=JSONPointer.benchmark'`
+to compare parsing, subscripting, prepared lookup and schema location lookup.
+Keep timing thresholds out of correctness tests.
+
+On Apple M2 with Apple Clang 21 and macOS Release (`-Os`), a separate comparison
+used the median of three runs of 31 timed batches. Successful value lookups
+include conversion to `size_t`. The document and prepared paths were constructed
+outside the timed region. The baseline for `findInstance()` parsed a nlohmann
+pointer and caught lookup exceptions. Times are in nanoseconds per call.
+
+| Operation | `/enemies/3/hp` | `/enemies/3/missing` |
+|---|---:|---:|
+| Parse only | 105 | 113 |
+| Three subscripts | 57 | — |
+| Prepared `at` | 58 | — |
+| Prepared `find` | 54 | 32 |
+| Prepared `contains` | 42 | 33 |
+| `findInstance()` including parsing | 157 | 149 |
+| Previous `findInstance()` | 258 | 5,772 |
+
+In a separate allocation check, prepared const lookups (including misses for
+`find` and `contains`) made no C++ `new` calls for these paths, an escaped Unicode
+path, a 24-level path and a 512-key object. Searching the last of 512 keys
+still took about 1.74 µs because object lookup is linear.
+
 ## Representation and limits
 
 - Objects preserve insertion order. Equality is also sensitive to object key
@@ -74,8 +120,7 @@ failed parses assigned to a child. This check costs a traversal on file saves.
   Siv3D can round-trip this extension, but other consumers see a timestamp,
   not a generic unsigned integer. BSON can also introduce binary subtype 0
   metadata, so compare `getBinary()` when checking the payload alone.
-- `JSONPointer.hpp` contains no usable public pointer implementation. JSON Patch,
-  SAX/streaming parsing, and parser resource limits are not exposed
+- JSON Patch, SAX/streaming parsing, and parser resource limits are not exposed
   by this wrapper. These are optional capabilities beyond ordinary DOM editing.
 - The full document is held in memory. Object lookup uses the ordered container's
   linear search, so very wide objects and repeated lookups need workload-specific
@@ -95,7 +140,8 @@ readers may propagate their own exceptions.
 embedded NUL, numeric boundaries, invalid input, conversion templates, editing,
 borrowed values, iterators, file/reader failures, text and binary round trips,
 and generated nested/wide data. [Serialization tests](../../Test/Test_JSONSerialization.cpp)
-cover multiprecision numbers and geometry types. [Schema tests](../../Test/Test_JSONSchema.cpp)
+cover multiprecision numbers and geometry types. [Pointer tests](../../Test/Test_JSONPointer.cpp)
+cover path parsing, composition, checked traversal and borrowing. [Schema tests](../../Test/Test_JSONSchema.cpp)
 exercise schema preparation, validation and diagnostic retrieval.
 The [fixture notes](../../Test/data/json/README.md)
 describe byte-sensitive file inputs.

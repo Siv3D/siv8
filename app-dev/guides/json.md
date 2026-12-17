@@ -57,6 +57,39 @@ void Main()
 親へのキーの追加・削除でも参照が無効になる場合があります。同じオブジェクトに新しいキーを作って
 値をコピーするときは `data[U"backup"] = data[U"players"].clone();` と書きます。
 
+## JSON Pointer で位置を指定する
+
+ステージの再読み込み後にも同じ場所を参照したいときは、
+[JSONPointer](../../Siv3D/include/Siv3D/JSONPointer.hpp) にパスを保持しておきます。
+たとえばエディタで選択した敵の HP は次のように読み書きできます。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+    JSON stage = UR"({"enemies":[{"hp":10},{"hp":25}]})"_json;
+    const size_t selected = 1;
+    const auto hp = U"/enemies"_jsonPointer / selected / U"hp";
+
+    if (auto value = stage.find(hp))
+    {
+        *value = 30;
+        Print << hp << U" = " << stage.at(hp); // /enemies/1/hp = 30
+    }
+
+    while (System::Update()) {}
+}
+```
+
+- `find(path)` は値が見つかれば参照を保持する `Optional<JSON>`、見つからなければ `none` を返します。値が `null` でも要素は存在します。必須なら `at(path)`、存在確認だけなら `contains(path)` を使います。どれも途中のキーや配列要素を自動で作りません。
+- `stage[U"/a/b"]` は 1 個のキー、`stage.at(U"/a/b"_jsonPointer)` は 2 階層の指定です。キーそのものに `/` や `~` を含む場合は `JSONPointer{} / U"a/b" / U"~hp"` と組み立てると、`/a~1b/~0hp` に変換されます。
+- 外部入力には `const auto path = JSONPointer::Parse(text);` を使います。書式が不正なら `path.error().position` で位置を確認できます。成功しても値が存在するとは限らないため、`stage.find(*path)` で調べます。
+- 検索結果の寿命は親に依存します。`if (auto value = ...)` のようにその場で使うと、前回の検索結果への代入で親の値を書き換えるのを防げます。読み取りには `const JSON` を使います。配列を並べ替えると、同じパスが別の敵を指すことがあります。
+
+v0.6 の `access()` からの移行には、既存の値なら `at()` を使います。
+新しいキーの追加には親を取得して `stage.at(hp.parent())[U"speed"] = 3;` のように書きます。
+
 ## JSON Schema でステージを検証する
 
 ステージやアイテムの定義を複数人で編集したり、AI で生成したりするときは、
@@ -127,6 +160,9 @@ if (report.truncated) { Print << U"ほかにも違反があります"; }
 ツールからは `instanceLocation`（入力の位置）、`keyword`（制約）、
 `schemaLocation`（スキーマ内の位置）を直接使えます。`anyOf` などの内訳は `details` に残ります。
 `findInstance()` は現在の入力を参照します。診断後にデータを編集した場合、以前の値とは限りません。
+診断位置を使い回す場合は `const JSONPointer path{ error.instanceLocation };` として保持します。
+先ほどの `/1/hp` なら `enemies.at(path.parent())` で敵のオブジェクトが得られます。
+ルートでは `parent()` や `back()` を呼べないため、任意の診断を扱うときは `isRoot()` で判定します。
 連続して検査する場合は `JSONValidationReport report;` をループの外で宣言し、
 `schema->validateAll(enemies, report, { .maxErrors = 16 });` と書くと配列の容量を再利用できます。
 

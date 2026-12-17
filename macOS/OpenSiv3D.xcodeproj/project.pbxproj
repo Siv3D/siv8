@@ -243,6 +243,7 @@
 		F902E0D02E9E5E49002C6B92 /* SuperEllipse.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0CF2E9E5E49002C6B92 /* SuperEllipse.hpp */; };
 		F902E0D22E9E5E5E002C6B92 /* SuperEllipse.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0D12E9E5E5E002C6B92 /* SuperEllipse.ipp */; };
 		F902E0D52E9E5E9C002C6B92 /* SivSuperEllipse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0D32E9E5E9C002C6B92 /* SivSuperEllipse.cpp */; };
+		C126D68184F54D98A9767C5F /* SivJSONPointer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9AB15B932A214E6ABF4FCD02 /* SivJSONPointer.cpp */; };
 		ACB47825050942C2B4ED80CF /* SivJSONSchema.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5EEC40CA815444D9AA605297 /* SivJSONSchema.cpp */; settings = {COMPILER_FLAGS = "-isystem \"$(SRCROOT)/../Siv3D/src/ThirdParty/jsoncons\""; }; };
 		F902E0D82E9E5ECD002C6B92 /* SivJSONSerialization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0D62E9E5ECD002C6B92 /* SivJSONSerialization.cpp */; };
 		894D1C3D13604970B8DBCE40 /* JSONSchema.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 1C68BA88E6AF4D31BAFA0DB1 /* JSONSchema.hpp */; };
@@ -997,6 +998,7 @@
 		E95C444899EF4ABA88421109 /* NinePatch.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 656440583C654C8FA40500F3 /* NinePatch.ipp */; };
 		F93BD7F1301682CB00B3542E /* SivMesh2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7EF301682CB00B3542E /* SivMesh2D.cpp */; };
 		AC37081C1D3F45E4BCD61A03 /* SivNinePatch.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9E5A8746825D4696A3CFABCF /* SivNinePatch.cpp */; };
+		6E3489F03AB74F568AB678B7 /* Test_JSONPointer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BD289376038F44D3A3C0B594 /* Test_JSONPointer.cpp */; };
 		CF7DFF102E064F278A3F50BA /* Test_JSONSchema.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D066C6E6B1394B718DCE4512 /* Test_JSONSchema.cpp */; };
 		F93BD7F330168A0200B3542E /* Test_JSONSerialization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7F230168A0200B3542E /* Test_JSONSerialization.cpp */; };
 		F93BD7F53016936900B3542E /* Test_CSV.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7F43016936900B3542E /* Test_CSV.cpp */; };
@@ -4064,6 +4066,7 @@
 		F902E0CF2E9E5E49002C6B92 /* SuperEllipse.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SuperEllipse.hpp; sourceTree = "<group>"; };
 		F902E0D12E9E5E5E002C6B92 /* SuperEllipse.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SuperEllipse.ipp; sourceTree = "<group>"; };
 		F902E0D32E9E5E9C002C6B92 /* SivSuperEllipse.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSuperEllipse.cpp; sourceTree = "<group>"; };
+		9AB15B932A214E6ABF4FCD02 /* SivJSONPointer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivJSONPointer.cpp; sourceTree = "<group>"; };
 		5EEC40CA815444D9AA605297 /* SivJSONSchema.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivJSONSchema.cpp; sourceTree = "<group>"; };
 		F902E0D62E9E5ECD002C6B92 /* SivJSONSerialization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivJSONSerialization.cpp; sourceTree = "<group>"; };
 		1C68BA88E6AF4D31BAFA0DB1 /* JSONSchema.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = JSONSchema.hpp; sourceTree = "<group>"; };
@@ -4889,6 +4892,7 @@
 		656440583C654C8FA40500F3 /* NinePatch.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = NinePatch.ipp; sourceTree = "<group>"; };
 		F93BD7EF301682CB00B3542E /* SivMesh2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivMesh2D.cpp; sourceTree = "<group>"; };
 		9E5A8746825D4696A3CFABCF /* SivNinePatch.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivNinePatch.cpp; sourceTree = "<group>"; };
+		BD289376038F44D3A3C0B594 /* Test_JSONPointer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_JSONPointer.cpp; sourceTree = "<group>"; };
 		D066C6E6B1394B718DCE4512 /* Test_JSONSchema.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_JSONSchema.cpp; sourceTree = "<group>"; };
 		F93BD7F230168A0200B3542E /* Test_JSONSerialization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_JSONSerialization.cpp; sourceTree = "<group>"; };
 		F93BD7F43016936900B3542E /* Test_CSV.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_CSV.cpp; sourceTree = "<group>"; };
@@ -7957,6 +7961,14 @@
 			path = SuperEllipse;
 			sourceTree = "<group>";
 		};
+		0341EA47B914483E9D8BB47B /* JSONPointer */ = {
+			isa = PBXGroup;
+			children = (
+				9AB15B932A214E6ABF4FCD02 /* SivJSONPointer.cpp */,
+			);
+			path = JSONPointer;
+			sourceTree = "<group>";
+		};
 		9DA80DBE7CE04F7A832792E4 /* JSONSchema */ = {
 			isa = PBXGroup;
 			children = (
@@ -8163,6 +8175,7 @@
 				F90F7A192FA9DB730077F398 /* Test_INI.cpp */,
 				F9A000062FC0000000000001 /* Test_Interpolation.cpp */,
 				F9E5FCE02BC59E610081A4F7 /* Test_JSON.cpp */,
+				BD289376038F44D3A3C0B594 /* Test_JSONPointer.cpp */,
 				D066C6E6B1394B718DCE4512 /* Test_JSONSchema.cpp */,
 				F93BD7F230168A0200B3542E /* Test_JSONSerialization.cpp */,
 				37B19946552E772146018900 /* Test_ArrayLike.cpp */,
@@ -10113,6 +10126,7 @@
 				F95122482CB8237900151291 /* JoinStyle */,
 				F9E5FCD92BC3AD820081A4F7 /* JSON */,
 				F9E5FCEA2BC59EB50081A4F7 /* JSONIterator */,
+				0341EA47B914483E9D8BB47B /* JSONPointer */,
 				9DA80DBE7CE04F7A832792E4 /* JSONSchema */,
 				F902E0D72E9E5ECD002C6B92 /* JSONSerialization */,
 				F9E5FCD72BC3AD820081A4F7 /* JSONValueType */,
@@ -18765,6 +18779,7 @@
 				A8E1FCC3BB284F4A9E7822D0 /* Test_PlatformShaderDesc.cpp in Sources */,
 				F93BD7EA3016825E00B3542E /* Test_Format_2DShapes.cpp in Sources */,
 				F90703092B9DAEB900383E4D /* Test_TupleFormatter.cpp in Sources */,
+				6E3489F03AB74F568AB678B7 /* Test_JSONPointer.cpp in Sources */,
 				CF7DFF102E064F278A3F50BA /* Test_JSONSchema.cpp in Sources */,
 				F93BD7F330168A0200B3542E /* Test_JSONSerialization.cpp in Sources */,
 				F97E6DB72D7A8A1F0066E408 /* Test_RangeFormatter.cpp in Sources */,
@@ -19157,6 +19172,7 @@
 				F998823D2F5809A900C8991D /* CPentablet.mm in Sources */,
 				F9712A402C2572DF0049CC26 /* SivScopedColorMul2D.cpp in Sources */,
 				F9070DCC2B9F175E00383E4D /* SivFileSystem.cpp in Sources */,
+				C126D68184F54D98A9767C5F /* SivJSONPointer.cpp in Sources */,
 				ACB47825050942C2B4ED80CF /* SivJSONSchema.cpp in Sources */,
 				F902E0D82E9E5ECD002C6B92 /* SivJSONSerialization.cpp in Sources */,
 				F9797EEA2F6E576F00518D26 /* CDragDrop.cpp in Sources */,

@@ -190,6 +190,9 @@ TEST_CASE("JSONSchema.validationLocations")
 	CHECK(error.evaluationPath->contains(U"/$ref/"));
 	REQUIRE(error.schemaLocation);
 	CHECK(*error.schemaLocation == U"https://example.org/stage#/definitions/enemy/properties/~0hp/minimum");
+	const JSONPointer location{ error.instanceLocation };
+	CHECK(location == (JSONPointer{} / U"a/b" / 1 / U"~hp"));
+	CHECK(data.at(location.parent()).isObject());
 	CHECK_FALSE(error.description.isEmpty());
 	CHECK(Format(error) == error.message());
 	CHECK(error.message().contains(U"/a~1b/1/~0hp [minimum]"));
@@ -197,18 +200,31 @@ TEST_CASE("JSONSchema.validationLocations")
 	{
 		auto found = error.findInstance(data);
 		REQUIRE(found);
-		CHECK(&found->base() == &data["a/b"][1]["~hp"].base());
+		CHECK(&found->base() == &data.at(location).base());
 		*found = 2;
 		CHECK(data["a/b"][1]["~hp"] == 0);
 	}
-	data["a/b"][1] = JSON::EmptyObject();
+	data.at(location.parent()) = JSON::EmptyObject();
 	CHECK_FALSE(error.findInstance(data));
+	CHECK_FALSE(data.contains(location));
 	const auto missing = schema.validate(data);
 	REQUIRE_FALSE(missing);
 	CHECK(missing.error().keyword == U"required");
 	CHECK(missing.error().instanceLocation == U"/a~1b/1");
-	data["a/b"][1]["~hp"] = 1;
+	data.at(location.parent())[location.back()] = 1;
 	CHECK(schema.validate(data));
+	CHECK(data.at(location) == 1);
+}
+
+TEST_CASE("JSONSchema.invalidInstanceLocation")
+{
+	const JSON data = R"({"a":[0]})"_json;
+	JSONValidationError error;
+	for (const auto path : { U"#/a", U"/a/~2", U"/a/01", U"/a/-", U"/a/18446744073709551616" })
+	{
+		error.instanceLocation = path;
+		CHECK_FALSE(error.findInstance(data));
+	}
 }
 
 TEST_CASE("JSONSchema.reportLimitsAndReuse")

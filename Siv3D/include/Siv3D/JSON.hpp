@@ -21,6 +21,7 @@
 # include "Optional.hpp"
 # include "IntToString.hpp"
 # include "JSONValueType.hpp"
+# include "JSONPointer.hpp"
 # include "PredefinedYesNo.hpp"
 // Keep the underlying library's literals out of the global namespace.
 # ifndef JSON_USE_GLOBAL_UDLS
@@ -35,7 +36,6 @@ namespace s3d
 	class JSON;
 	class JSONIterator;
 	class JSONConstIterator;
-	class JSONPointer;
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -462,6 +462,62 @@ namespace s3d
 		/// @remark `hasElement` と同じです。
 		[[nodiscard]]
 		bool contains(StringView key) const;
+
+		/// @brief 指定したパスに値が存在するかを返します。
+		/// @param path JSON Pointer
+		/// @return 値が存在する場合は true。値が null の場合も true
+		/// @remark 値も必要な場合は find() で存在確認と取得を一度に行えます。
+		[[nodiscard]]
+		bool contains(const JSONPointer& path) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	find
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定したパスにある値を取得します。要素の追加や配列の拡張は行いません。
+		/// @anchor json_pointer_access
+		/// @param path JSON Pointer。ルートを指す場合はこの値自身を取得します。
+		/// @return 既存の値を参照する JSON。キーがない、添字が不正、または途中でたどれない場合は none
+		/// @remark 配列の添字は 0 または先頭に 0 のない 10 進整数です。オブジェクトでは数字や - もキーとして扱います。
+		/// @remark 結果は親の破棄や構造変更で無効になることがあります。値を独立して保持するには clone() を使います。
+		/// @remark 変更可能な参照への代入は親に反映されます。読み取り専用の子を非 const 変数にコピーしてから変更可能な参照を取得すると、子の内容が複製されます。
+		[[nodiscard]]
+		Optional<JSON> find(const JSONPointer& path) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 指定したパスにある値を読み取り専用で取得します。
+		/// @param path JSON Pointer
+		/// @return 既存の値を参照する JSON。パスをたどれない場合は none
+		/// @see @ref json_pointer_access "JSON Pointer による参照"
+		[[nodiscard]]
+		Optional<JSON> find(const JSONPointer& path) const& SIV3D_LIFETIMEBOUND;
+
+		Optional<JSON> find(const JSONPointer&) const&& = delete;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	at
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定したパスにある既存の値を取得します。
+		/// @param path JSON Pointer
+		/// @return 変更可能な値を参照する JSON
+		/// @throws Error パスをたどれない場合
+		/// @see @ref json_pointer_access "JSON Pointer による参照"
+		[[nodiscard]]
+		JSON at(const JSONPointer& path) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 指定したパスにある既存の値を読み取り専用で取得します。
+		/// @param path JSON Pointer
+		/// @return 読み取り専用の値を参照する JSON
+		/// @throws Error パスをたどれない場合
+		/// @see @ref json_pointer_access "JSON Pointer による参照"
+		[[nodiscard]]
+		const JSON at(const JSONPointer& path) const& SIV3D_LIFETIMEBOUND;
+
+		const JSON at(const JSONPointer&) const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//

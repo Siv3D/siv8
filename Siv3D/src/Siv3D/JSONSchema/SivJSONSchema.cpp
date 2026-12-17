@@ -249,15 +249,11 @@ namespace s3d
 
 	Optional<JSON> JSONValidationError::findInstance(const JSON& data) const
 	{
-		try
+		if (const auto path = JSONPointer::Parse(instanceLocation))
 		{
-			const JSON::json_base::json_pointer pointer{ Unicode::ToUTF8(instanceLocation) };
-			return JSON(std::cref(data.base().at(pointer)));
+			return data.find(*path);
 		}
-		catch (const JSON::json_base::exception&)
-		{
-			return none;
-		}
+		return none;
 	}
 
 	bool JSONValidationReport::isValid() const noexcept

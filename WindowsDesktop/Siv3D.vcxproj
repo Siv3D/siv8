@@ -2051,6 +2051,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\IPv4Endpoint\SivIPv4Endpoint.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\JoinStyle\SivJoinStyle.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\JSONIterator\SivJSONIterator.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\JSONPointer\SivJSONPointer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\JSONSchema\SivJSONSchema.cpp">
       <AdditionalOptions>/bigobj /external:I"..\Siv3D\src\ThirdParty\jsoncons" /external:W0 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
