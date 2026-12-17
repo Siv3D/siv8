@@ -716,6 +716,30 @@ TEST_CASE("Polygon.construction.validation_failure")
 	}
 }
 
+TEST_CASE("Polygon.construction.vertex_limit")
+{
+	const Circle circle{ 100 };
+	const auto outer = circle.outer(PointsPerCircle{ 65537 });
+	const std::span<const Vec2> points{ outer };
+	CheckSubdividedPolygon(Polygon{ points.first(65535), SkipValidation::Yes }, 65535);
+
+	const Array<Array<Vec2>> holes{
+		{ { -8, 0 }, { -8, 4 }, { -4, 0 } },
+		{ { 4, 0 }, { 4, 4 }, { 8, 4 }, { 8, 0 } },
+	};
+	for (const size_t count : { 65536u, 65537u })
+	{
+		CAPTURE(count);
+		CHECK(Polygon{ points.first(count), SkipValidation::Yes }.isEmpty());
+		// Each ring fits separately. Together the two holes take the total over the limit.
+		const Polygon polygon{ points.first(count - 7), holes, circle.boundingRect(), SkipValidation::Yes };
+		CHECK(polygon.isEmpty());
+		CHECK(polygon.indices().isEmpty());
+		CHECK(polygon.boundingRect() == RectF::Empty());
+	}
+	CHECK(Polygon{ points.first(65536) }.isEmpty());
+}
+
 TEST_CASE("Polygon.addHole.vertex_limit")
 {
 	Polygon polygon = MakePolygonWithHole();
@@ -768,6 +792,19 @@ TEST_CASE("Polygon.addHoles.vertex_limit")
 	REQUIRE(large.addHoles({ square, { { 0, 0 }, { 1, 0 } }, triangle }));
 	CHECK(large.vertices().size() == 65535);
 	CHECK(large.inners() == Array<Array<Vec2>>{ square.reversed(), triangle });
+}
+
+TEST_CASE("Polygon.append.vertex_limit")
+{
+	constexpr PointsPerCircle subdivisions{ 40000 };
+	const Polygon original = Circle{ 100 }.asPolygon(subdivisions);
+	Polygon polygon = original;
+	// The disks overlap, but the combined outer contour exceeds 65,535 vertices.
+	CHECK_FALSE(polygon.append(Circle{ 190, 0, 100 }.asPolygon(subdivisions)));
+	CHECK(polygon.outer() == original.outer());
+	CHECK(polygon.vertices() == original.vertices());
+	CHECK(polygon.indices().size() == original.indices().size());
+	CHECK(polygon.boundingRect() == original.boundingRect());
 }
 
 TEST_CASE("Polygon.append.disconnected_preserves_original")

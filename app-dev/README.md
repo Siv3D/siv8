@@ -113,6 +113,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | やりたいこと | 最初に見るところ | 動かして確かめる |
 |---|---|---|
 | 設定やセーブデータを読み書きする | [JSON の読み取りと編集](guides/json.md) | [省略可能なキーと配列](guides/json.md#配列から必要な値を取り出す)・[座標の保存と読み込み](guides/json.md#座標の配列を保存して読み込む) |
+| 日本地図や世界地図を描く | [GeoJSON の読み込みと変換](guides/json.md#geojson-の地図を描く) | [地図の切り替え・ズーム・選択](../Test/Manual/GeoJSON.md) |
 | ステージを検証して問題の箇所を直す | [JSON Schema](guides/json.md#json-schema-でステージを検証する) | [JSON Pointer による編集](guides/json.md#json-pointer-で位置を指定する) |
 | XML の要素や属性から値を取り出す | [XML の読み取りと再読み込み](guides/xml.md) | [同名の要素を順番に読む](guides/xml.md#同名の要素を順番に読む)・[設定を再読み込みする](guides/xml.md#設定を再読み込みする) |
 | ボールを弾く、接触に反応する | [Physics2D の物体・衝突・検索](guides/physics2d.md) | [移動床と振り子](../Test/Manual/Physics2D.md) |

@@ -873,11 +873,6 @@ namespace s3d
 
 	Polygon Polygon::simplified(const double maxDistance) const
 	{
-		if (maxDistance <= 0.0)
-		{
-			return *this;
-		}
-
 		auto rings = pImpl->simplified(maxDistance);
 		if (not rings)
 		{

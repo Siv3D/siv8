@@ -6,3 +6,6 @@ To the extent possible under law, Siv3D has waived all copyright and related or 
 
 - bay.jpg
 To the extent possible under law, Siv3D has waived all copyright and related or neighboring rights to bay.jpg. This work is published from: Japan.
+
+- geojson/japan.geojson, geojson/countries.geojson
+Made with Natural Earth (public domain). See geojson/README.txt for sources and modifications.

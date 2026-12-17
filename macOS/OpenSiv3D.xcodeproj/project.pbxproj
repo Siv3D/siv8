@@ -285,6 +285,10 @@
 		F902E0D02E9E5E49002C6B92 /* SuperEllipse.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0CF2E9E5E49002C6B92 /* SuperEllipse.hpp */; };
 		F902E0D22E9E5E5E002C6B92 /* SuperEllipse.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0D12E9E5E5E002C6B92 /* SuperEllipse.ipp */; };
 		F902E0D52E9E5E9C002C6B92 /* SivSuperEllipse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0D32E9E5E9C002C6B92 /* SivSuperEllipse.cpp */; };
+		369ADA06B4E64BF583831F52 /* GeoJSON.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F907D4DDBDF34E4C83E55D12 /* GeoJSON.hpp */; };
+		69B13D58949947BEABDBB279 /* GeoJSONParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C81D6C60DCB04929BDC19C28 /* GeoJSONParser.cpp */; };
+		5501FC64069C49C2B9EF757A /* SivGeoJSON.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 34EF46554C2A44C3BD39AA55 /* SivGeoJSON.cpp */; };
+		E14E9D34D2A34051A8C5EB17 /* Test_GeoJSON.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3996109CB13246628FA1894B /* Test_GeoJSON.cpp */; };
 		C126D68184F54D98A9767C5F /* SivJSONPointer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9AB15B932A214E6ABF4FCD02 /* SivJSONPointer.cpp */; };
 		ACB47825050942C2B4ED80CF /* SivJSONSchema.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5EEC40CA815444D9AA605297 /* SivJSONSchema.cpp */; settings = {COMPILER_FLAGS = "-isystem \"$(SRCROOT)/../Siv3D/src/ThirdParty/jsoncons\""; }; };
 		F902E0D82E9E5ECD002C6B92 /* SivJSONSerialization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0D62E9E5ECD002C6B92 /* SivJSONSerialization.cpp */; };
@@ -761,6 +765,7 @@
 		F90F79E52FA7C2F10077F398 /* Test_LineString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90F79E42FA7C2F10077F398 /* Test_LineString.cpp */; };
 		F90F79E72FA85F6E0077F398 /* Test_Step2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90F79E62FA85F6E0077F398 /* Test_Step2D.cpp */; };
 		7E8CF258D2994D60BB036B71 /* Test_Step3D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B60851A9DCC84B8490358581 /* Test_Step3D.cpp */; };
+		D43EBF13363942A8A26CD5B3 /* GeoJSON.ipp in Headers */ = {isa = PBXBuildFile; fileRef = EC1751E3871F40AAB3FFA0BB /* GeoJSON.ipp */; };
 		F90F79E92FA868F30077F398 /* Glyph.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F90F79E82FA868F30077F398 /* Glyph.ipp */; };
 		F90F79ED2FA9044D0077F398 /* TOMLValueType.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F90F79EC2FA9044D0077F398 /* TOMLValueType.hpp */; };
 		F90F79EE2FA9044D0077F398 /* TOMLParseErrorReason.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F90F79EB2FA9044D0077F398 /* TOMLParseErrorReason.hpp */; };
@@ -4153,6 +4158,10 @@
 		F902E0CF2E9E5E49002C6B92 /* SuperEllipse.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SuperEllipse.hpp; sourceTree = "<group>"; };
 		F902E0D12E9E5E5E002C6B92 /* SuperEllipse.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SuperEllipse.ipp; sourceTree = "<group>"; };
 		F902E0D32E9E5E9C002C6B92 /* SivSuperEllipse.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSuperEllipse.cpp; sourceTree = "<group>"; };
+		F907D4DDBDF34E4C83E55D12 /* GeoJSON.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GeoJSON.hpp; sourceTree = "<group>"; };
+		C81D6C60DCB04929BDC19C28 /* GeoJSONParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GeoJSONParser.cpp; sourceTree = "<group>"; };
+		34EF46554C2A44C3BD39AA55 /* SivGeoJSON.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGeoJSON.cpp; sourceTree = "<group>"; };
+		3996109CB13246628FA1894B /* Test_GeoJSON.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_GeoJSON.cpp; sourceTree = "<group>"; };
 		9AB15B932A214E6ABF4FCD02 /* SivJSONPointer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivJSONPointer.cpp; sourceTree = "<group>"; };
 		5EEC40CA815444D9AA605297 /* SivJSONSchema.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivJSONSchema.cpp; sourceTree = "<group>"; };
 		F902E0D62E9E5ECD002C6B92 /* SivJSONSerialization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivJSONSerialization.cpp; sourceTree = "<group>"; };
@@ -4638,6 +4647,7 @@
 		F90F79E42FA7C2F10077F398 /* Test_LineString.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_LineString.cpp; sourceTree = "<group>"; };
 		F90F79E62FA85F6E0077F398 /* Test_Step2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Step2D.cpp; sourceTree = "<group>"; };
 		B60851A9DCC84B8490358581 /* Test_Step3D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Step3D.cpp; sourceTree = "<group>"; };
+		EC1751E3871F40AAB3FFA0BB /* GeoJSON.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GeoJSON.ipp; sourceTree = "<group>"; };
 		F90F79E82FA868F30077F398 /* Glyph.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Glyph.ipp; sourceTree = "<group>"; };
 		F90F79EA2FA9044D0077F398 /* TOML.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TOML.hpp; sourceTree = "<group>"; };
 		F90F79EB2FA9044D0077F398 /* TOMLParseErrorReason.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TOMLParseErrorReason.hpp; sourceTree = "<group>"; };
@@ -8240,6 +8250,7 @@
 				F90702BD2B9DAEB900383E4D /* Test_FmtExtension.cpp */,
 				F93BD7E93016825E00B3542E /* Test_Format_2DShapes.cpp */,
 				F90702BE2B9DAEB900383E4D /* Test_FunctionRef.cpp */,
+				3996109CB13246628FA1894B /* Test_GeoJSON.cpp */,
 				F93BD7C1300FB21400B3542E /* Test_Geometry2D_Distance_Availability.cpp */,
 				F93BD7C2300FB21400B3542E /* Test_Geometry2D_Distance_Symmetry.cpp */,
 				059FDDFCB788475087BF694B /* Test_Geometry2D_DiscreteDistance.cpp */,
@@ -8908,6 +8919,7 @@
 				F9070B7D2B9F175000383E4D /* FormatData.ipp */,
 				F98605FF2BE615B4006A4C0F /* FormatLiteralObject.ipp */,
 				F9070B7F2B9F175000383E4D /* FormatUtility.ipp */,
+				EC1751E3871F40AAB3FFA0BB /* GeoJSON.ipp */,
 				F90F79E82FA868F30077F398 /* Glyph.ipp */,
 				F9CD6A122DE2270000EFA782 /* GlyphInfo.ipp */,
 				F9E7947B2C248B03002615BA /* Graphics2D.ipp */,
@@ -9275,6 +9287,7 @@
 				F9070BEB2B9F175000383E4D /* FormatUtility.hpp */,
 				F9DD96592F1238B70026DFA5 /* FrameMetrics.hpp */,
 				F9070BEC2B9F175000383E4D /* FunctionRef.hpp */,
+				F907D4DDBDF34E4C83E55D12 /* GeoJSON.hpp */,
 				F9DD96302F03C2990026DFA5 /* Glyph.hpp */,
 				F933AD2F2E54A345005624D7 /* GlyphContext.hpp */,
 				F986051A2BD0AC0E006A4C0F /* GlyphIndex.hpp */,
@@ -10234,6 +10247,7 @@
 				F9070D582B9F175E00383E4D /* FormatUtility */,
 				F9DD965C2F1238D70026DFA5 /* FrameMetrics */,
 				F98606082BE71763006A4C0F /* FreestandingMessageBox */,
+				28F9EC2CB57F498D8A46B1CE /* GeoJSON */,
 				F93BD7AD300FB1B200B3542E /* Geometry2D */,
 				F934BD962BFA59000003EAD5 /* Graphics */,
 				F9E7947E2C248B29002615BA /* Graphics2D */,
@@ -11278,6 +11292,15 @@
 				F93BD77E300FB11A00B3542E /* SmallestEnclosingCircle.hpp */,
 			);
 			path = Geometry2D;
+			sourceTree = "<group>";
+		};
+		28F9EC2CB57F498D8A46B1CE /* GeoJSON */ = {
+			isa = PBXGroup;
+			children = (
+				C81D6C60DCB04929BDC19C28 /* GeoJSONParser.cpp */,
+				34EF46554C2A44C3BD39AA55 /* SivGeoJSON.cpp */,
+			);
+			path = GeoJSON;
 			sourceTree = "<group>";
 		};
 		F93BD7AD300FB1B200B3542E /* Geometry2D */ = {
@@ -16360,6 +16383,7 @@
 				F9070CA12B9F175000383E4D /* ColorF.hpp in Headers */,
 				F9D41CE52C9972EC00290998 /* Choice.ipp in Headers */,
 				F986FA7A2BCFB53B006A4C0F /* ftcid.h in Headers */,
+				369ADA06B4E64BF583831F52 /* GeoJSON.hpp in Headers */,
 				894D1C3D13604970B8DBCE40 /* JSONSchema.hpp in Headers */,
 				F902E0DA2E9E5EDE002C6B92 /* JSONSerialization.hpp in Headers */,
 				F98600A92BCFBB53006A4C0F /* SkEventTracer.h in Headers */,
@@ -18285,6 +18309,7 @@
 				F907075B2B9DAEC900383E4D /* Siv3D.hpp in Headers */,
 				F98604262BCFBB54006A4C0F /* SkSLModifiers.h in Headers */,
 				F986057C2BDA7DFC006A4C0F /* CursorState.hpp in Headers */,
+				D43EBF13363942A8A26CD5B3 /* GeoJSON.ipp in Headers */,
 				F90F79E92FA868F30077F398 /* Glyph.ipp in Headers */,
 				F98600502BCFBB53006A4C0F /* SkVertices.h in Headers */,
 				F98111912EC8C5E900C50DD1 /* Anchor.ipp in Headers */,
@@ -18961,6 +18986,7 @@
 				A8E1FCC3BB284F4A9E7822D0 /* Test_PlatformShaderDesc.cpp in Sources */,
 				F93BD7EA3016825E00B3542E /* Test_Format_2DShapes.cpp in Sources */,
 				F90703092B9DAEB900383E4D /* Test_TupleFormatter.cpp in Sources */,
+				E14E9D34D2A34051A8C5EB17 /* Test_GeoJSON.cpp in Sources */,
 				6E3489F03AB74F568AB678B7 /* Test_JSONPointer.cpp in Sources */,
 				CF7DFF102E064F278A3F50BA /* Test_JSONSchema.cpp in Sources */,
 				F93BD7F330168A0200B3542E /* Test_JSONSerialization.cpp in Sources */,
@@ -19354,6 +19380,8 @@
 				F998823D2F5809A900C8991D /* CPentablet.mm in Sources */,
 				F9712A402C2572DF0049CC26 /* SivScopedColorMul2D.cpp in Sources */,
 				F9070DCC2B9F175E00383E4D /* SivFileSystem.cpp in Sources */,
+				69B13D58949947BEABDBB279 /* GeoJSONParser.cpp in Sources */,
+				5501FC64069C49C2B9EF757A /* SivGeoJSON.cpp in Sources */,
 				C126D68184F54D98A9767C5F /* SivJSONPointer.cpp in Sources */,
 				ACB47825050942C2B4ED80CF /* SivJSONSchema.cpp in Sources */,
 				F902E0D82E9E5ECD002C6B92 /* SivJSONSerialization.cpp in Sources */,

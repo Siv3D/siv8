@@ -799,6 +799,9 @@
     <ClCompile Include="..\Test\Test_PolynomialSolver.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_GeoJSON.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Geometry2D_Contains.cpp">
       <Filter>Test</Filter>
     </ClCompile>

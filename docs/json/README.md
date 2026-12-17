@@ -11,6 +11,35 @@ and BSON, CBOR and MessagePack conversion. Engine types use
 schema validation. See [JSON Schema](schema-validation.md) for the jsoncons
 integration, known limits and performance measurements.
 
+## GeoJSON
+
+[GeoJSON.hpp](../../Siv3D/include/Siv3D/GeoJSON.hpp) exposes read-only access to
+features and geometries. The implementation credits torin (yurkth) for the
+original v0.6 feature. The [map example](../../Test/Manual/GeoJSON.md) loads the
+bundled Natural Earth maps and stores the converted shapes for drawing and picking.
+
+- `LoadResult`, `ParseResult` and `FromJSONResult` read the JSON DOM once. They
+  retain independent attributes, IDs and packed positions with ranges for lines
+  and rings. Position arrays include the closing point. The input DOM can be
+  released. Geometry collection recursion is limited to 64 levels after parsing.
+- `toMultiPolygon` applies the requested origin and scale, normalizes winding
+  and removes duplicate closing and consecutive points. It checks topology and
+  optionally simplifies the rings before triangulation. Simplification checks
+  each polygon independently. Keep it disabled for matching shared borders.
+  The caller must split shapes that cross the antimeridian before conversion.
+- A single filled polygon can use 65,535 vertices including holes. The same
+  limit protects 16-bit Earcut indices in ordinary contour-based polygon
+  construction. GeoJSON also checks the D3D11 limit of 262,144 indices per
+  request. Outline drawing has separate line geometry limits. An error identifies
+  the affected component and discards the entire conversion result. The source
+  coordinates remain available for another attempt.
+
+Run `./macOS/run-tests.sh '--test-case=GeoJSON.*,Polygon.*'` for the
+[reader and conversion tests](../../Test/Test_GeoJSON.cpp) and
+[polygon tests](../../Test/Test_Polygon.cpp). When profiling, measure loading,
+shape preparation and repeated drawing separately. Drawing with borders also
+builds line geometry on each frame.
+
 ## Reading application data
 
 The [application guide](../../app-dev/guides/json.md) covers parse failures,

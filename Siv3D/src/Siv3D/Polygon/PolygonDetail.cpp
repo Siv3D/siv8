@@ -220,39 +220,30 @@ namespace s3d
 
 	Polygon::PolygonDetail::PolygonDetail(const std::span<const Vec2> outer, Array<Array<Vec2>> holes, const SkipValidation skipValidation)
 	{
-		if (initialize(outer, std::move(holes), skipValidation))
-		{
-			m_boundingRect = Geometry2D::BoundingRect(m_polygon.outer);
-		}
+		initialize(outer, std::move(holes), skipValidation);
 	}
 
 	Polygon::PolygonDetail::PolygonDetail(const std::span<const Vec2> outer, Array<Array<Vec2>> holes, const RectF& boundingRect, const SkipValidation skipValidation)
 	{
-		if (initialize(outer, std::move(holes), skipValidation))
-		{
-			m_boundingRect = boundingRect;
-		}
+		initialize(outer, std::move(holes), skipValidation, &boundingRect);
 	}
 
-	bool Polygon::PolygonDetail::initialize(const std::span<const Vec2> outer, Array<Array<Vec2>> holes, const SkipValidation skipValidation)
+	bool Polygon::PolygonDetail::initialize(const std::span<const Vec2> outer, Array<Array<Vec2>> holes, const SkipValidation skipValidation, const RectF* boundingRect)
 	{
-		auto polygon = MakePolygonData(outer, std::move(holes));
-
-		if (not skipValidation)
-		{
-			if (detail::ValidatePolygon(polygon.outer, polygon.inners) != PolygonFailureType::Ok)
-			{
-				return false;
-			}
-		}
-
-		if (not Triangulate(polygon.outer, polygon.inners, m_indices))
+		if ((not skipValidation) && (detail::ValidatePolygon(outer, holes) != PolygonFailureType::Ok))
 		{
 			return false;
 		}
 
-		m_vertices = MakeVertices(polygon.outer, polygon.inners);
-		m_polygon = std::move(polygon);
+		// append() に失敗した場合に元の多角形を保つ。Triangulate() は成功時だけ添字を更新する。
+		if (not Triangulate(outer, holes, m_indices))
+		{
+			return false;
+		}
+
+		m_vertices = MakeVertices(outer, holes);
+		m_polygon = MakePolygonData(outer, std::move(holes));
+		m_boundingRect = (boundingRect ? *boundingRect : Geometry2D::BoundingRect(m_polygon.outer));
 		return true;
 	}
 
@@ -863,6 +854,16 @@ namespace s3d
 
 	Optional<PolygonData> Polygon::PolygonDetail::simplified(const double maxDistance) const
 	{
+		return detail::SimplifyPolygonRings(m_polygon.outer, m_polygon.inners, maxDistance);
+	}
+
+	Optional<PolygonData> detail::SimplifyPolygonRings(const std::span<const Vec2> outer, const Array<Array<Vec2>>& holes, const double maxDistance)
+	{
+		if (maxDistance <= 0.0)
+		{
+			return none;
+		}
+
 		struct RingChange
 		{
 			size_t index; // 0: outer, 1...: holes
@@ -884,10 +885,10 @@ namespace s3d
 				changes.push_back({ index, std::move(simplified) });
 			}
 		};
-		SimplifyRing(m_polygon.outer, 0);
-		for (size_t i = 0; i < m_polygon.inners.size(); ++i)
+		SimplifyRing(outer, 0);
+		for (size_t i = 0; i < holes.size(); ++i)
 		{
-			SimplifyRing(m_polygon.inners[i], (i + 1));
+			SimplifyRing(holes[i], (i + 1));
 		}
 		if (changes.isEmpty())
 		{
@@ -896,7 +897,7 @@ namespace s3d
 
 		// Reuse one converted geometry for all topology checks. Swapping a batch
 		// back restores the accepted geometry.
-		auto polygon = detail::ToCwOpenPolygon(m_polygon.outer, m_polygon.inners);
+		auto polygon = detail::ToCwOpenPolygon(outer, holes);
 		auto SwapChanges = [&](const size_t begin, const size_t end)
 		{
 			for (size_t i = begin; i < end; ++i)
@@ -967,9 +968,7 @@ namespace s3d
 		}
 
 		const auto& result = results.front();
-		*this = PolygonDetail{ detail::OpenRingView(result.outer()), detail::CopyPolygonHoles(result), SkipValidation::Yes };
-
-		return true;
+		return initialize(detail::OpenRingView(result.outer()), detail::CopyPolygonHoles(result), SkipValidation::Yes);
 	}
 
 	bool Polygon::PolygonDetail::append(const Polygon& other)
@@ -984,9 +983,7 @@ namespace s3d
 		}
 
 		const auto& result = results.front();
-		*this = PolygonDetail{ detail::OpenRingView(result.outer()), detail::CopyPolygonHoles(result), SkipValidation::Yes };
-
-		return true;
+		return initialize(detail::OpenRingView(result.outer()), detail::CopyPolygonHoles(result), SkipValidation::Yes);
 	}
 
 	////////////////////////////////////////////////////////////////

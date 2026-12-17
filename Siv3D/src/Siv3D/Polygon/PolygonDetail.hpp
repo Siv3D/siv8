@@ -23,6 +23,13 @@ namespace s3d
 		Array<Array<Vec2>> inners;
 	};
 
+	namespace detail
+	{
+		// 有効な開いた輪郭を三角形化の前に簡略化する。変更できなければ none を返す。
+		[[nodiscard]]
+		Optional<PolygonData> SimplifyPolygonRings(std::span<const Vec2> outer, const Array<Array<Vec2>>& holes, double maxDistance);
+	}
+
 	struct PolygonCentroidResult
 	{
 		Vec2 centroid;
@@ -319,7 +326,7 @@ namespace s3d
 
 	private:
 
-		bool initialize(std::span<const Vec2> outer, Array<Array<Vec2>> holes, SkipValidation skipValidation);
+		bool initialize(std::span<const Vec2> outer, Array<Array<Vec2>> holes, SkipValidation skipValidation, const RectF* boundingRect = nullptr);
 
 		PolygonData m_polygon;
 

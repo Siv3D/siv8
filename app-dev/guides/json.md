@@ -18,6 +18,47 @@
 ファイル名や JSON 形式の文字列を `JSON(text)` に渡すと、文字列そのものが値になります。
 例えば `JSON(U"42")` は文字列、`U"42"_json` は数値です。各操作の契約は [JSON.hpp](../../Siv3D/include/Siv3D/JSON.hpp) にあります。
 
+## GeoJSON の地図を描く
+
+`example/geojson/japan.geojson` は 47 都道府県、`countries.geojson` は世界の 242 の国・地域を収録した概略図です。
+それぞれの地物に `name_ja` と `name_en` が入っています。日本地図では `code` が都道府県コードの文字列です。
+[地図の作例](../../Test/Manual/GeoJSON.md)では、Space で地図を切り替え、拡大して島をクリックすると、その島が属する地域全体を選択できます。
+
+日本地図を描く最小例です。変換時に経度 135 度、緯度 35 度を原点に移し、緯度の大きい点を上に配置します。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+    const auto map = GeoJSON::LoadResult(U"example/geojson/japan.geojson");
+    if (!map) { throw Error{ map.error().message() }; }
+
+    const GeoJSON2DOptions view{ .origin = { 135, 35 }, .scale = { 20, -22 } };
+    Array<MultiPolygon> regions;
+    for (const auto& feature : map->features())
+    {
+        auto shape = feature.toMultiPolygon(view);
+        if (!shape) { throw Error{ shape.error().message() }; }
+        regions.push_back(std::move(*shape));
+    }
+
+    while (System::Update())
+    {
+        const Transformer2D center{ Mat3x2::Translate(Scene::Center()), TransformCursor::Yes };
+        for (const auto& region : regions)
+        {
+            region.draw(region.mouseOver() ? Palette::Orange : Palette::White);
+            region.drawFrame(1, Palette::Black);
+        }
+    }
+}
+```
+
+- v0.6 から移行する場合は [GeoJSON](../../Siv3D/include/Siv3D/GeoJSON.hpp) の `features()` を走査し、属性は `feature.properties()`、面は `feature.toMultiPolygon()` で取得します。旧 `getPolygons()` の呼び出しを描画ループに置いていた場合は、三角形分割を繰り返さないよう変換をループの前に移します。
+- 単体の Geometry を読み込んだ場合は `map->geometry()` を使います。点は `toPoints()`、線は `toLineStrings()` で取得できます。該当する種類がない場合や `geometry` が null の場合、変換結果は空です。
+- 1 面の頂点数は外周と穴の合計で 65,535 までです。超過すると変換は `GeoJSONErrorCode::TooManyVertices` を返します。元の座標が保持されるので、`view` の設定に `.simplifyTolerance = 0.5` を加えるなど、変換後の座標で許容する距離を指定して再試行できます。個々の面を独立に簡略化すると県境などがずれる場合があります。同梱の地図では既定の 0（無効）を使います。
+
 ## 配列から必要な値を取り出す
 
 `players` は必須の配列です。各プレイヤーの `name` が省略されているか文字列でなければ「ゲスト」と表示します。

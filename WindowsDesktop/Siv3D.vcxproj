@@ -241,6 +241,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\FontVariationAxis.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FontFaceProperties.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FontMethod.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\GeoJSON.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\BoundingRect.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\ClosestPoints2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\ComposePolygons.hpp" />
@@ -460,6 +461,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Endian.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\EscapedFormatter.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\FormatLiteralObject.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\GeoJSON.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Grid.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\GridRectOps.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HalfFloat.ipp" />
@@ -2013,6 +2015,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Formatter\SivFormatter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FormatUtility\SivFormatUtility.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FrameMetrics\SivFrameMetrics.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\GeoJSON\GeoJSONParser.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\GeoJSON\SivGeoJSON.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_BoundingRect.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_ComposePolygons.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Contains.cpp" />

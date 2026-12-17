@@ -407,7 +407,7 @@
 //# include <Siv3D/HTMLWriter.hpp>
 
 // GeoJSON
-//# include <Siv3D/GeoJSON.hpp>
+# include <Siv3D/GeoJSON.hpp> // GeoJSON の読み込み・地物の参照と 2D 図形への変換
 
 ////////////////////////////////////////////////////////////////
 //

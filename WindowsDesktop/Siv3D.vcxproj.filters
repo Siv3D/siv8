@@ -919,6 +919,9 @@
     <Filter Include="include\Siv3D\Geometry2D">
       <UniqueIdentifier>{f0593e98-615a-46d8-9d37-1ffe10ad5f57}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\GeoJSON">
+      <UniqueIdentifier>{ce00ac09-4aee-467f-9861-fdf93f1e4ef1}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\Geometry2D">
       <UniqueIdentifier>{f12a3c50-9f08-461c-bde9-cbec893a74f4}</UniqueIdentifier>
     </Filter>
@@ -2528,6 +2531,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\GridRectOps.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\GeoJSON.ipp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Grid.ipp">
       <Filter>include\Siv3D\detail</Filter>
@@ -4616,6 +4622,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\Earcut\earcut.hpp">
       <Filter>src\ThirdParty\Earcut</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\GeoJSON.hpp">
+      <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\BoundingRect.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
@@ -9313,6 +9322,12 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Polygon\Triangulate.cpp">
       <Filter>src\Siv3D\Polygon</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\GeoJSON\GeoJSONParser.cpp">
+      <Filter>src\Siv3D\GeoJSON</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\GeoJSON\SivGeoJSON.cpp">
+      <Filter>src\Siv3D\GeoJSON</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_BoundingRect.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
