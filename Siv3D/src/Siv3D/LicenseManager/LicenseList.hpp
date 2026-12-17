@@ -306,6 +306,14 @@ BSD_2_LICENSE
 },
 
 {
+R"-(Expat)-",
+R"-(Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper
+Copyright (c) 2001-2025 Expat maintainers)-",
+MIT_LICENSE
+"\n\nThe included siphash.h is dedicated to the public domain under CC0 1.0."
+},
+
+{
 R"-(fast_float)-",
 R"-(Copyright (c) 2021 The fast_float authors)-",
 MIT_LICENSE

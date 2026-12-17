@@ -18,6 +18,7 @@ Name | Version
 [easyexif](https://github.com/mayanklahiri/easyexif) | 
 [Earcut](https://github.com/mapbox/earcut.hpp) | 
 [EnumBitmask](https://github.com/Reputeless/EnumBitmask) | v1.0
+[Expat](https://github.com/libexpat/libexpat) | [2.11.0](docs/development/third-party.md#expat)
 [fast_float](https://github.com/fastfloat/fast_float) | Version 8.4.0
 [fmt](https://github.com/fmtlib/fmt) | 12.2.1
 [FreeType](https://www.freetype.org/) | 2.13.3

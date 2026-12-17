@@ -574,6 +574,10 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Vertex3D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Window.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\MutableMappedMemoryView.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\XML.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\XMLAttribute.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\XMLElement.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\XMLNode.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\YesNo.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\NamedParameter.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Byte.hpp" />
@@ -948,6 +952,14 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Windows\Resource.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Windows\Windows.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\MutableMappedMemoryView.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\XML.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLAttribute.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLElement.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLNode.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLNodeType.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLParseErrorCode.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLParseErrorReason.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLReadOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\YesNo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Zip.hpp" />
     <ClInclude Include="..\Siv3D\include\ThirdParty\DirectXMath\DirectXCollision.h" />
@@ -1458,6 +1470,27 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\dr_mp3\dr_mp3.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\Earcut\earcut.hpp" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\easyexif\exif.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\ascii.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\asciitab.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\entities.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\expat.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\expat_config.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\expat_external.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\fallthrough.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\hash_table.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\iasciitab.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\internal.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\latin1tab.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\memory_sanitizer.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\nametab.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\random_rand_s.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\siphash.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\utf8tab.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\winconfig.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\xcs.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\xmlrole.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\xmltok.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\xmltok_impl.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\fast_float\fast_float.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\fmt\format-inl.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\levenshtein-sse\levenshtein-sse.hpp" />
@@ -1893,6 +1926,10 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\CommandLine\SivCommandLine.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\CompareFunction\SivCompareFunction.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Compression\SivCompression.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\XML\SivXML.cpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\XML\XMLDocument.hpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\XML\XMLParser.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\XML\XMLWriter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\SivZIPWriter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\SivZIPReader.cpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ZIP\ZIPCommon.hpp" />
@@ -2417,6 +2454,31 @@
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">4201;4456</DisableSpecificWarnings>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\miniaudio\miniaudio.c" />
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\xcs.c">
+      <PreprocessorDefinitions>XML_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\xmlparse.c">
+      <PreprocessorDefinitions>XML_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\xmlrole.c">
+      <PreprocessorDefinitions>XML_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\xmltok.c">
+      <PreprocessorDefinitions>XML_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\random_rand_s.c">
+      <PreprocessorDefinitions>XML_STATIC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_crypt.c">
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -4713,6 +4775,8 @@
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\define_introspection.inl" />
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\equals.inl" />
     <None Include="..\Siv3D\src\ThirdParty\cpu_features\impl_x86__base_implementation.inl" />
+    <None Include="..\Siv3D\src\ThirdParty\expat\xmltok_impl.c" />
+    <None Include="..\Siv3D\src\ThirdParty\expat\xmltok_ns.c" />
     <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPHBDownsampler.inc" />
     <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPHBUpsampler.inc" />
     <None Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkSwizzler_opts.inc" />
@@ -4724,6 +4788,7 @@
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\internal\IsPrimeTable10.txt" />
     <Text Include="..\Siv3D\src\ThirdParty\box2d\LICENSE" />
     <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE" />
+    <Text Include="..\Siv3D\src\ThirdParty\expat\COPYING" />
     <Text Include="..\Siv3D\src\ThirdParty\minizip-ng\LICENSE" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

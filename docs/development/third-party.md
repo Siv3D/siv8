@@ -116,19 +116,39 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   Preserve the [dispatch checks](../physics2d/performance.md#x64-の配布条件)
   when upgrading and validate on a host without AVX2.
 
+## Expat
+
+- Copy `COPYING` and the required files from the release's `lib/` directory into
+  [expat](../../Siv3D/src/ThirdParty/expat). Preserve the private
+  [expat_config.h](../../Siv3D/src/ThirdParty/expat/expat_config.h). The release
+  archive's generated header reflects the machine used to package it.
+- Check the [upstream source list](https://github.com/libexpat/libexpat/blob/R_2_11_0/expat/CMakeLists.txt#L411-L468)
+  when updating. Compile `xcs.c`, `xmlparse.c`, `xmlrole.c` and `xmltok.c` as C17.
+  `xmltok.c` includes `xmltok_impl.c` and `xmltok_ns.c` directly. Add one entropy
+  source per platform, `random_arc4random_buf.c` on macOS, `random_rand_s.c` on
+  Windows and `random_getrandom.c` on Linux with `getrandom` support. Match
+  upstream's `-fno-strict-aliasing` on Clang and GCC. On Windows, define
+  `XML_STATIC` for both Expat and its caller.
+- Keep UTF-8 callbacks, `XML_GE=1` for Expat's allocation tracking and
+  `XML_DTD` undefined. Disabling parameter entities still allows a DOCTYPE.
+  [XMLParser.cpp](../../Siv3D/src/Siv3D/XML/XMLParser.cpp) rejects it before
+  Expat processes the subset. Verify this with [Test_XML.cpp](../../Test/Test_XML.cpp)
+  when changing parser settings.
+
 ## fast_float
 
 - **Location & callers**: Unmodified single-header distribution at
   [fast_float.h](../../Siv3D/src/ThirdParty/fast_float/fast_float.h), used by
-  [SivParseFloat.cpp](../../Siv3D/src/Siv3D/ParseFloat/SivParseFloat.cpp) and
-  [SivBigFloat.cpp](../../Siv3D/src/Siv3D/BigFloat/SivBigFloat.cpp).
+  [SivParseFloat.cpp](../../Siv3D/src/Siv3D/ParseFloat/SivParseFloat.cpp),
+  [SivBigFloat.cpp](../../Siv3D/src/Siv3D/BigFloat/SivBigFloat.cpp) and
+  [SivXML.cpp](../../Siv3D/src/Siv3D/XML/SivXML.cpp).
 - **Verification**: Compare the release asset against
   `python3 script/amalgamate.py > fast_float.h` from an upstream tag checkout
   (retains all three upstream license notices; `LicenseList.hpp` uses MIT).
 - **Macro invariant**: Leave `FASTFLOAT_ROUNDS_TO_NEAREST` **undefined**. Siv3D
   does not require the process to keep nearest-even rounding active, and
   defining the macro removes upstream's runtime rounding-mode check.
-- **Focused tests**: `--test-case=ParseFloat*,BigFloat*`
+- **Focused tests**: `--test-case=ParseFloat*,BigFloat*,XML.scalarConversions`
   ([Test_ParseFloat.cpp](../../Test/Test_ParseFloat.cpp) tests all four standard
   rounding modes and restores the FP environment).
 

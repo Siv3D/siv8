@@ -25,3 +25,4 @@ For engine changes, choose a task or open the relevant subject below.
 | [Renderer2D](renderer2d/README.md) | Drawing, uploads, shaders, patterns, text, and particle effects |
 | [Time](time/README.md) | Timing and animation design, numeric boundaries, and compatibility |
 | [Window](window/README.md) | Desktop coordinates, mixed-DPI placement, and macOS coordinate migration |
+| [XML](xml/README.md) | Expat integration, document lifetime, diagnostics, and serialization |

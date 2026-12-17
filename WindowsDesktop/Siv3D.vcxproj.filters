@@ -184,6 +184,9 @@
     <Filter Include="src\Siv3D\ParseFloat">
       <UniqueIdentifier>{07a9cf3d-6fd9-4c41-a544-da6fff9d7d1c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\ThirdParty\expat">
+      <UniqueIdentifier>{25b8aca3-4d7f-4e16-af7c-860389019db2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\ThirdParty\fast_float">
       <UniqueIdentifier>{cc9613ec-bb02-47a9-acfc-4c59d79d6c2b}</UniqueIdentifier>
     </Filter>
@@ -375,6 +378,9 @@
     </Filter>
     <Filter Include="src\Siv3D\Compression">
       <UniqueIdentifier>{56fa9914-951d-4712-9734-0219d1966378}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\XML">
+      <UniqueIdentifier>{fa1c4c34-6f05-4274-adba-51d60b68d4d3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\ZIP">
       <UniqueIdentifier>{0511569f-a4ca-4c87-9700-836c147c1e97}</UniqueIdentifier>
@@ -1605,8 +1611,44 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\String.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\XML.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLAttribute.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLElement.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLNode.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLNodeType.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLParseErrorCode.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLParseErrorReason.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\XMLReadOptions.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\YesNo.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\XML.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\XMLAttribute.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\XMLElement.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\XMLNode.ipp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\YesNo.ipp">
       <Filter>include\Siv3D\detail</Filter>
@@ -2003,6 +2045,69 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ParseFloat.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\ascii.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\asciitab.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\entities.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\expat.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\expat_config.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\expat_external.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\fallthrough.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\hash_table.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\iasciitab.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\internal.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\latin1tab.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\memory_sanitizer.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\nametab.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\random_rand_s.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\siphash.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\utf8tab.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\winconfig.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\xcs.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\xmlrole.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\xmltok.h">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\expat\xmltok_impl.h">
+      <Filter>src\ThirdParty\expat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\fast_float\fast_float.h">
       <Filter>src\ThirdParty\fast_float</Filter>
@@ -7316,6 +7421,18 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Compression\SivCompression.cpp">
       <Filter>src\Siv3D\Compression</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\XML\SivXML.cpp">
+      <Filter>src\Siv3D\XML</Filter>
+    </ClCompile>
+    <ClInclude Include="..\Siv3D\src\Siv3D\XML\XMLDocument.hpp">
+      <Filter>src\Siv3D\XML</Filter>
+    </ClInclude>
+    <ClCompile Include="..\Siv3D\src\Siv3D\XML\XMLParser.cpp">
+      <Filter>src\Siv3D\XML</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\XML\XMLWriter.cpp">
+      <Filter>src\Siv3D\XML</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ZIP\SivZIPWriter.cpp">
       <Filter>src\Siv3D\ZIP</Filter>
     </ClCompile>
@@ -9935,6 +10052,21 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\miniaudio\miniaudio.c">
       <Filter>src\ThirdParty\miniaudio</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\xcs.c">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\xmlparse.c">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\xmlrole.c">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\xmltok.c">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\expat\random_rand_s.c">
+      <Filter>src\ThirdParty\expat</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\minizip-ng\mz_crypt.c">
       <Filter>src\ThirdParty\minizip-ng</Filter>
     </ClCompile>
@@ -10300,6 +10432,12 @@
     <None Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkSwizzler_opts.inc">
       <Filter>src\ThirdParty\skia\src\opts</Filter>
     </None>
+    <None Include="..\Siv3D\src\ThirdParty\expat\xmltok_impl.c">
+      <Filter>src\ThirdParty\expat</Filter>
+    </None>
+    <None Include="..\Siv3D\src\ThirdParty\expat\xmltok_ns.c">
+      <Filter>src\ThirdParty\expat</Filter>
+    </None>
     <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPHBDownsampler.inc">
       <Filter>src\ThirdParty\r8brain-free-src</Filter>
     </None>
@@ -10325,6 +10463,9 @@
     </Text>
     <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE">
       <Filter>src\ThirdParty\zstd</Filter>
+    </Text>
+    <Text Include="..\Siv3D\src\ThirdParty\expat\COPYING">
+      <Filter>src\ThirdParty\expat</Filter>
     </Text>
     <Text Include="..\Siv3D\src\ThirdParty\minizip-ng\LICENSE">
       <Filter>src\ThirdParty\minizip-ng</Filter>

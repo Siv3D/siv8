@@ -394,7 +394,14 @@
 # include <Siv3D/TOMLParseErrorReason.hpp> // TOML のパースエラーの位置とヒント
 
 // XML
-//# include <Siv3D/XMLReader.hpp>
+# include <Siv3D/XML.hpp> // XML 文書の読み込み・参照・保存
+# include <Siv3D/XMLElement.hpp> // XML 要素の検索・走査と値の型変換
+# include <Siv3D/XMLAttribute.hpp> // XML 属性の参照と値の型変換
+# include <Siv3D/XMLNode.hpp> // テキストやコメントを含む XML ノードと走査範囲
+# include <Siv3D/XMLNodeType.hpp> // XML ノードの種類
+# include <Siv3D/XMLReadOptions.hpp> // XML の入力サイズ・深さ・ノード数の上限
+# include <Siv3D/XMLParseErrorCode.hpp> // XML の読み込みエラーの種類
+# include <Siv3D/XMLParseErrorReason.hpp> // XML の読み込みエラーの理由と発生位置
 
 // HTML
 //# include <Siv3D/HTMLWriter.hpp>
