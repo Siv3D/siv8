@@ -102,6 +102,7 @@ namespace s3d
 		/// @param data 検証した JSON データ
 		/// @return 読み取り専用の参照を保持する JSON。位置が存在しない場合は none。値が null の場合は JSON の null
 		/// @remark 入力の破棄や編集で参照が無効になることがあります。編集前の値を残す場合は clone() を使用します。
+		/// @remark 同じ位置を繰り返し参照したり編集したりするには、`const JSONPointer path{ error.instanceLocation };` を作成し、`data.find(path)` を使います。
 		[[nodiscard]]
 		Optional<JSON> findInstance(const JSON& data SIV3D_LIFETIMEBOUND) const;
 

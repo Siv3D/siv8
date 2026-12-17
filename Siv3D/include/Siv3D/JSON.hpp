@@ -44,7 +44,8 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 挿入順を保持する JSON データ。
-	/// @remark `operator []` とイテレータから得る子要素は親の値への参照です。親の破棄、代入、要素の追加・削除で無効になることがあります。
+	/// @remark 読み取りには `const JSON` を使います。存在しないキーを `[]` で指定すると、非 const では null の要素を追加し、const では Error を送出します。
+	/// @remark `[]`、`at()`、`find()`、イテレータから得る子要素は親の値への参照です。親の破棄、代入、要素の追加・削除で無効になることがあります。
 	/// @remark `JSON child = data[U"items"];` は子要素を参照します。`child = other;` と代入すると、参照中の子要素に `other` の内容を書き込みます。
 	/// @remark 親と独立した値を作るには `clone()` を、配列の値だけを走査するには `arrayView()` を使用します。
 	/// @remark const の親から得た参照を非 const の変数にコピーすると、非 const の要素アクセスや変更時に参照先を複製して独立した値になります。
@@ -422,6 +423,7 @@ namespace s3d
 
 		/// @brief 値が null でも Invalid でもないかを返します。
 		/// @return 値が null でも Invalid でもない場合 true, それ以外の場合は false
+		/// @remark `if (JSON(false))` の条件は成立します。格納した真偽値は `get<bool>()` で取得します。
 		[[nodiscard]]
 		explicit operator bool() const noexcept;
 
@@ -482,6 +484,7 @@ namespace s3d
 		/// @return 既存の値を参照する JSON。キーがない、添字が不正、または途中でたどれない場合は none
 		/// @remark 配列の添字は 0 または先頭に 0 のない 10 進整数です。オブジェクトでは数字や - もキーとして扱います。
 		/// @remark 結果は親の破棄や構造変更で無効になることがあります。値を独立して保持するには clone() を使います。
+		/// @remark 値を持つ `Optional<JSON>` 同士の代入は、以前の検索結果が参照する値を書き換えることがあります。検索ごとに変数を初期化してください。
 		/// @remark 変更可能な参照への代入は親に反映されます。読み取り専用の子を非 const 変数にコピーしてから変更可能な参照を取得すると、子の内容が複製されます。
 		[[nodiscard]]
 		Optional<JSON> find(const JSONPointer& path) & SIV3D_LIFETIMEBOUND;
@@ -594,7 +597,11 @@ namespace s3d
 		/// @tparam U 取得できなかった場合に返す値の型
 		/// @param defaultValue 取得できなかった場合に返す値（変数または一時値）
 		/// @return 値
-		/// @remark `config[U"title"].getOr<String>(U"Untitled")` はキーの検索後に型変換します。キーがない場合も既定値を使うには、先に `contains()` で確認します。
+		/// @remark `config[U"mute"].getOr<bool>(false)` では `[]` が先に実行されます。省略可能な項目は `find()` で検索します。
+		/// @code
+		/// const auto mute = config.find(U"/mute"_jsonPointer);
+		/// const bool muted = (mute && mute->getOr<bool>(false));
+		/// @endcode
 		/// @see JSON::get() 数値変換の規則
 		template <class Type, class U>
 		[[nodiscard]]

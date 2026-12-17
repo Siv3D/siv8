@@ -112,6 +112,8 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 | やりたいこと | 最初に見るところ | 動かして確かめる |
 |---|---|---|
+| 設定やセーブデータを読み書きする | [JSON の読み取りと編集](guides/json.md) | [省略可能なキーと配列](guides/json.md#配列から必要な値を取り出す)・[座標の保存と読み込み](guides/json.md#座標の配列を保存して読み込む) |
+| ステージを検証して問題の箇所を直す | [JSON Schema](guides/json.md#json-schema-でステージを検証する) | [JSON Pointer による編集](guides/json.md#json-pointer-で位置を指定する) |
 | ボールを弾く、接触に反応する | [Physics2D の物体・衝突・検索](guides/physics2d.md) | [移動床と振り子](../Test/Manual/Physics2D.md) |
 | 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
@@ -124,7 +126,6 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 テキストを 1 行ずつ処理するには [TextFileReader::readLine(line)](../Siv3D/include/Siv3D/TextFileReader.hpp) に同じ `String` を繰り返し渡します。
 残りの全行を配列で取得するには `readLines()` を使います。
-設定の読み込み、JSON Pointer による位置の指定、JSON Schema による検証、配列の走査、子要素の参照と複製は [JSON の読み取りと編集](guides/json.md) から確認できます。
 
 ## 作例を試す
 

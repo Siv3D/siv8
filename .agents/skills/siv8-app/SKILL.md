@@ -22,6 +22,9 @@ description: >-
    [development caveats](../../../app-dev/README.md#開発版で迷いやすい点).
    A type may be included indirectly. Commented-out includes mark future plans.
    When porting from v0.6, verify the behavior even if the old name still compiles.
+   For settings, save files, or stage editors, the [JSON guide](../../../app-dev/guides/json.md)
+   shows how to read optional keys without inserting them, keep independent
+   values, and use schema diagnostics to locate edits.
    For benchmarks, timeouts, pause handling, or ports of `Stopwatch` and `Timer`,
    [choose the clock](../../../app-dev/guides/time.md#時計の選び方) first.
    Use `RealtimeStopwatch` to time work within one frame. Using `Stopwatch`
