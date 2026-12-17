@@ -910,7 +910,9 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
     _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
 
-    [self interpretKeyEvents:@[event]];
+    // [Siv3D] Game keys still update GLFW, but must not start IME composition.
+    if (!window->ns.suppressTextInput)
+        [self interpretKeyEvents:@[event]];
 }
 
 - (void)flagsChanged:(NSEvent *)event
@@ -2672,6 +2674,23 @@ GLFWAPI void glfwPreserveVideoMode_Siv3D(GLFWwindow* handle)
 }
 
 // [Siv3D] These entry points, like Cocoa event delivery, run on the main thread.
+GLFWAPI void glfwSetTextInputEnabled_Siv3D(GLFWwindow* handle, int enabled)
+{
+    @autoreleasepool {
+    _GLFW_REQUIRE_INIT();
+    _GLFWwindow* window = (_GLFWwindow*) handle;
+    assert(window != NULL);
+    window->ns.suppressTextInput = !enabled;
+
+    GLFWContentView* view = window->ns.view;
+    if (!enabled && [view hasMarkedText])
+    {
+        [view unmarkText];
+        [[view inputContext] discardMarkedText];
+    }
+    } // autoreleasepool
+}
+
 GLFWAPI void glfwSetFullscreenToggleEnabled_Siv3D(GLFWwindow* handle, int enabled)
 {
     @autoreleasepool {

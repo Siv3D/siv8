@@ -74,6 +74,7 @@ namespace s3d
 		}
 		
 		::glfwPreserveVideoMode_Siv3D(m_glfwWindow);
+		::glfwSetTextInputEnabled_Siv3D(m_glfwWindow, GLFW_FALSE);
 		::glfwSetFullscreenToggleEnabled_Siv3D(m_glfwWindow, GLFW_TRUE);
 		::glfwSetWindowUserPointer(m_glfwWindow, this);
 		::glfwSetWindowPosCallback(m_glfwWindow, CWindow::OnMove);

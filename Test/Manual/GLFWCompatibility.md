@@ -27,6 +27,9 @@ backing scales. Record unavailable hardware as untested.
    to a temporary Finder folder to test outbound file dragging.
 5. Use the pen and eraser near the tablet, press lightly/firmly, tilt it, then
    switch back to the mouse. Close the window after the checks.
+6. With Japanese (Hiragana) selected, relaunch the sample. Hold each of W, A,
+   S and D past the key repeat delay, then press Space. Switch to another app
+   and back, select Hiragana in the sample and repeat. Try C and F.
 
 ## Expected results
 
@@ -49,6 +52,8 @@ backing scales. Record unavailable hardware as untested.
   movement updates the cursor. A plain mouse does not generate pen pressure.
 - Unsupported tablet channels may remain zero. Compare supported channels with
   the device's behavior before the GLFW update.
+- Game keys produce no marked text or candidate window anywhere on the desktop
+  with Japanese input selected. C and F still control the cursor and fullscreen.
 
 ```cpp
 # include <Siv3D.hpp>

@@ -17,6 +17,7 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
+# include <objc/runtime.h>
 # import <QuartzCore/CAMetalLayer.h>
 
 extern "C"
@@ -62,6 +63,88 @@ namespace s3d
 		CHECK(glfwGetKeyScancode(GLFW_KEY_NUM_LOCK) == 0x47);
 		CHECK(glfwGetKeyScancode(GLFW_KEY_BACKSLASH) == 0x2A);
 		CHECK(glfwGetKeyScancode(GLFW_KEY_A) == 0x00);
+	}
+
+	TEST_CASE("GLFW.CocoaGameKeysAndTextInput")
+	{
+		@autoreleasepool
+		{
+			GLFWwindow* window = EngineWindow();
+			NSView<NSTextInputClient>* view = glfwGetCocoaView(window);
+			const char* keys = glfwGetKeysSiv3D(window);
+			REQUIRE(keys != nullptr);
+			REQUIRE(glfwGetInputMode(window, GLFW_STICKY_KEYS) == GLFW_FALSE);
+			REQUIRE_FALSE([view hasMarkedText]);
+
+			// Observe dispatch without sending synthetic input to the user's IME.
+			const SEL selector = @selector(interpretKeyEvents:);
+			Method method = class_getInstanceMethod(object_getClass(view), selector);
+			REQUIRE(method);
+			const IMP original = method_getImplementation(method);
+			__block NSUInteger interpreted = 0;
+			const IMP probe = imp_implementationWithBlock(^(id receiver, NSArray<NSEvent*>* events)
+			{
+				if (receiver == view)
+				{
+					interpreted += events.count;
+					return;
+				}
+				reinterpret_cast<void(*)(id, SEL, NSArray*)>(original)(receiver, selector, events);
+			});
+			REQUIRE(probe);
+			method_setImplementation(method, probe);
+			const ScopeExit restoreMethod{ [=]
+			{
+				method_setImplementation(method, original);
+				imp_removeBlock(probe);
+			} };
+
+			const auto event = [=](NSEventType type, BOOL repeat)
+			{
+				return [NSEvent keyEventWithType:type location:NSZeroPoint modifierFlags:0 timestamp:0
+					windowNumber:view.window.windowNumber context:nil characters:@"w"
+					charactersIgnoringModifiers:@"w" isARepeat:repeat keyCode:0x0D];
+			};
+			NSEvent* press = event(NSEventTypeKeyDown, NO);
+			NSEvent* repeat = event(NSEventTypeKeyDown, YES);
+			NSEvent* release = event(NSEventTypeKeyUp, NO);
+			REQUIRE(press != nil);
+			REQUIRE(repeat != nil);
+			REQUIRE(release != nil);
+			const int previousState = keys[GLFW_KEY_W];
+			const GLFWkeyfun previousCallback = glfwSetKeyCallback(window, nullptr);
+			const ScopeExit restore{ [=]
+			{
+				glfwSetTextInputEnabled_Siv3D(window, GLFW_FALSE);
+				[view keyUp:release];
+				if (previousState == GLFW_PRESS) { [view keyDown:press]; }
+				glfwSetKeyCallback(window, previousCallback);
+			} };
+
+			const auto holdW = [=]
+			{
+				[view keyDown:press];
+				CHECK(keys[GLFW_KEY_W] == GLFW_PRESS);
+				[view keyDown:repeat];
+				CHECK(keys[GLFW_KEY_W] == GLFW_PRESS);
+				[view keyUp:release];
+				CHECK(keys[GLFW_KEY_W] == GLFW_RELEASE);
+			};
+
+			holdW();
+			CHECK(interpreted == 0);
+
+			glfwSetTextInputEnabled_Siv3D(window, GLFW_TRUE);
+			holdW();
+			CHECK(interpreted == 2);
+			[view setMarkedText:@"かな" selectedRange:NSMakeRange(2, 0) replacementRange:NSMakeRange(NSNotFound, 0)];
+			REQUIRE([view hasMarkedText]);
+
+			glfwSetTextInputEnabled_Siv3D(window, GLFW_FALSE);
+			CHECK_FALSE([view hasMarkedText]);
+			holdW();
+			CHECK(interpreted == 2);
+		}
 	}
 
 	TEST_CASE("GLFW.CocoaShortcutsUpdateSiv3DKeyBuffer")

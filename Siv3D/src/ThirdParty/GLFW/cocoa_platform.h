@@ -150,6 +150,9 @@ typedef struct _GLFWwindowNS
     // [Siv3D] Fullscreen covers the current desktop without changing its mode.
     GLFWbool        preserveVideoMode;
 
+    // [Siv3D] Unconfigured GLFW windows retain Cocoa text input.
+    GLFWbool        suppressTextInput;
+
     // [Siv3D] Main-thread UI toggle state; zero retains native GLFW behavior.
     int             fullscreenToggle;
 

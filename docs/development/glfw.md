@@ -13,6 +13,7 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
 | --- | --- |
 | `glfw3.h`, `cocoa_init.m` | JIS yen and underscore key tokens `200`/`201` map to macOS scancodes `0x5D`/`0x5E`. |
 | `input.c` | `glfwGetKeysSiv3D` exposes the internal key-state buffer polled by `CKeyboard`. |
+| `cocoa_platform.h`, `cocoa_window.m` | `glfwSetTextInputEnabled_Siv3D` controls Cocoa text input per window. Siv3D disables it at startup. Unconfigured GLFW windows retain normal text input. |
 | `cocoa_init.m` | Secure restorable-state support; context-backend termination calls disabled for Metal-only integration. |
 | `cocoa_monitor.m` | Siv3D monitor rectangle, display ID, unit number, work area, and current-monitor queries. |
 | `cocoa_window.m` | Position/size getters use outer-frame backing pixels; size callbacks use client points; cursor positions use client backing pixels. Move callbacks send `(1, 0)` at move start and `(0, 0)` at completion for `CWindow::OnMove`. |
@@ -49,6 +50,12 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
   unmapped entries (avoiding key `0`) and uses the scancode form of
   `glfwGetKeyName` for custom JIS underscore `201`. Remaining layout work lives
   in [TODO.md](../../TODO.md).
+- **Text input** can start IME composition in `interpretKeyEvents:` even when no
+  GLFW character callback is installed. Keep physical keys active and leave
+  the user's input source alone. Enable interpretation only while a text field
+  owns editing focus. Disabling cancels any marked text in both the view and
+  its input context. A future editor must also supply the caret's screen
+  rectangle for candidate placement and handle preedit separately from commits.
 
 ## Updating and validation
 
@@ -64,3 +71,9 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
    JIS keyboard, mixed-DPI, drag, and tablet checks.
 3. Verify `ThirdParty.md`, `LicenseList.hpp`, LF line endings, `git diff --check`,
    and `python3 tools/check_docs.py`.
+
+For an IME integration check, first verify that the same key produces marked
+text with interpretation enabled. An `NSEvent` built from explicit characters
+can deliver ASCII directly even with Japanese selected. Use a physical key or
+wrap a `CGEventCreateKeyboardEvent` event with `eventWithCGEvent:` and post it
+to the test application's own event queue.
