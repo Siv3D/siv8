@@ -56,3 +56,80 @@ void Main()
 `JSON::Load(...)[U"players"]` から直接作ったビューを変数に保存すると、文末で親が消えます。
 親へのキーの追加・削除でも参照が無効になる場合があります。同じオブジェクトに新しいキーを作って
 値をコピーするときは `data[U"backup"] = data[U"players"].clone();` と書きます。
+
+## JSON Schema でステージを検証する
+
+ステージやアイテムの定義を複数人で編集したり、AI で生成したりするときは、
+同じスキーマをエディタの補完とゲームの読み込みに使えます。
+[JSONSchema](../../Siv3D/include/Siv3D/JSONSchema.hpp) を一度準備し、
+読み込みや再読み込みのときに検証します。
+
+次の例は、敵ごとに名前と 1 以上の整数の HP を求めます。
+2 番目の敵の HP が 0 なので、`/1/hp [minimum]` と理由が表示されます。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+    const auto schema = JSONSchema::Compile(UR"({
+        "type": "array",
+        "items": {
+            "type": "object",
+            "required": ["name", "hp"],
+            "properties": {
+                "name": { "type": "string" },
+                "hp": { "type": "integer", "minimum": 1 }
+            }
+        }
+    })"_json);
+    if (!schema) { throw Error{ schema.error().message() }; }
+
+    const JSON enemies = UR"([{"name":"スライム","hp":5},{"name":"ゴーレム","hp":0}])"_json;
+    if (const auto result = schema->validate(enemies); !result)
+    {
+        Print << result.error();
+    }
+    else
+    {
+        for (const auto& enemy : enemies.arrayView())
+        {
+            Print << enemy[U"name"].getString();
+        }
+    }
+
+    while (System::Update()) {}
+}
+```
+
+- ファイルを使う場合は `JSONSchema::Load(U"enemies.schema.json")` と `JSON::Load(U"enemies.json", AllowExceptions::Yes)` で読み込みます。スキーマの準備に失敗したら `schema.error().code` と `schema.error().message()` で原因を確認します。
+- スキーマの `$schema` は `http://json-schema.org/draft-07/schema#`（省略時の版）または `https://json-schema.org/draft/2020-12/schema` を指定します。同一文書内の `$ref` を利用できます。外部のファイルや URL は自動取得しません。
+- スキーマの `integer` には `1.0` も含まれます。C++ の整数型で扱う場合は表現範囲も確認してください。`format` は注釈で、`default` による補完も行いません。重複キーやコメントは JSON の読み込み時に処理されます。
+
+### エディタで複数の違反を表示する
+
+上の検証部分を次のように置き換えます。合否は `report.isValid()` で分かるので、
+先に `validate()` を呼ぶ必要はありません。
+
+```cpp
+const auto report = schema->validateAll(enemies, { .maxErrors = 16 });
+for (const auto& error : report.errors)
+{
+    Print << error;
+    if (const auto value = error.findInstance(enemies))
+    {
+        Print << U"現在の値 " << *value;
+    }
+}
+if (report.truncated) { Print << U"ほかにも違反があります"; }
+```
+
+ツールからは `instanceLocation`（入力の位置）、`keyword`（制約）、
+`schemaLocation`（スキーマ内の位置）を直接使えます。`anyOf` などの内訳は `details` に残ります。
+`findInstance()` は現在の入力を参照します。診断後にデータを編集した場合、以前の値とは限りません。
+連続して検査する場合は `JSONValidationReport report;` をループの外で宣言し、
+`schema->validateAll(enemies, report, { .maxErrors = 16 });` と書くと配列の容量を再利用できます。
+
+v0.6 の `JSONValidator::Set` から移行するには `JSONSchema::Compile` を使います。
+文字列からなら `JSONSchema::Compile(JSON::Parse(text, AllowExceptions::Yes))` と書けます。
+スキーマの準備とデータの検証はどちらも成功時に `true` と判定できます。

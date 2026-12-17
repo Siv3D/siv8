@@ -1144,6 +1144,9 @@
     <Filter Include="src\Siv3D\SuperEllipse">
       <UniqueIdentifier>{87bb09d4-c0e4-41d6-a5f1-48d020e7f9bb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\JSONSchema">
+      <UniqueIdentifier>{8e15d0ad-e412-40ee-b574-52b8e7a17298}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\JSONSerialization">
       <UniqueIdentifier>{ee2010a9-609e-42b9-8744-21efa7883a94}</UniqueIdentifier>
     </Filter>
@@ -5312,6 +5315,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SuperEllipse.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\JSONSchema.hpp">
+      <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\JSONSerialization.hpp">
       <Filter>include\Siv3D</Filter>
@@ -9532,6 +9538,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\SuperEllipse\SivSuperEllipse.cpp">
       <Filter>src\Siv3D\SuperEllipse</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\JSONSchema\SivJSONSchema.cpp">
+      <Filter>src\Siv3D\JSONSchema</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\JSONSerialization\SivJSONSerialization.cpp">
       <Filter>src\Siv3D\JSONSerialization</Filter>

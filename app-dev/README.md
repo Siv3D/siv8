@@ -124,7 +124,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 テキストを 1 行ずつ処理するには [TextFileReader::readLine(line)](../Siv3D/include/Siv3D/TextFileReader.hpp) に同じ `String` を繰り返し渡します。
 残りの全行を配列で取得するには `readLines()` を使います。
-設定の読み込み、配列の走査、子要素の参照と複製は [JSON の読み取りと編集](guides/json.md) から確認できます。
+設定の読み込み、JSON Schema による検証、配列の走査、子要素の参照と複製は [JSON の読み取りと編集](guides/json.md) から確認できます。
 
 ## 作例を試す
 

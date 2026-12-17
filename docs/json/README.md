@@ -7,6 +7,10 @@ precision numbers. It supports editing, iteration, text formatting, file I/O,
 and BSON, CBOR and MessagePack conversion. Engine types use
 [JSONSerialization.hpp](../../Siv3D/include/Siv3D/JSONSerialization.hpp).
 
+[JSONSchema.hpp](../../Siv3D/include/Siv3D/JSONSchema.hpp) provides reusable
+schema validation. See [JSON Schema](schema-validation.md) for the jsoncons
+integration, known limits and performance measurements.
+
 ## Reading application data
 
 The [application guide](../../app-dev/guides/json.md) covers parse failures,
@@ -71,7 +75,7 @@ failed parses assigned to a child. This check costs a traversal on file saves.
   not a generic unsigned integer. BSON can also introduce binary subtype 0
   metadata, so compare `getBinary()` when checking the payload alone.
 - `JSONPointer.hpp` contains no usable public pointer implementation. JSON Patch,
-  JSON Schema, SAX/streaming parsing, and parser resource limits are not exposed
+  SAX/streaming parsing, and parser resource limits are not exposed
   by this wrapper. These are optional capabilities beyond ordinary DOM editing.
 - The full document is held in memory. Object lookup uses the ordered container's
   linear search, so very wide objects and repeated lookups need workload-specific
@@ -91,7 +95,9 @@ readers may propagate their own exceptions.
 embedded NUL, numeric boundaries, invalid input, conversion templates, editing,
 borrowed values, iterators, file/reader failures, text and binary round trips,
 and generated nested/wide data. [Serialization tests](../../Test/Test_JSONSerialization.cpp)
-cover multiprecision numbers and geometry types. The [fixture notes](../../Test/data/json/README.md)
+cover multiprecision numbers and geometry types. [Schema tests](../../Test/Test_JSONSchema.cpp)
+exercise schema preparation, validation and diagnostic retrieval.
+The [fixture notes](../../Test/data/json/README.md)
 describe byte-sensitive file inputs.
 
 Run the host's documented [test workflow](../development/README.md#build-and-test).

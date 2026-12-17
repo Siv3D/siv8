@@ -369,7 +369,7 @@
 # include <Siv3D/JSONIterator.hpp> // キーと値を取得しながら子要素を走査
 # include <Siv3D/JSONSerialization.hpp> // Siv3D の型と JSON の相互変換
 # include <Siv3D/JSONPointer.hpp> // 公開定義なし [ToDo]
-//# include <Siv3D/JSONValidator.hpp>
+# include <Siv3D/JSONSchema.hpp> // JSON スキーマの読み込み・データの検証とエラーの取得
 
 // INI
 # include <Siv3D/INI.hpp> // セクションとキーで管理する設定ファイルの読み書き

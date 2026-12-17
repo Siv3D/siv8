@@ -159,6 +159,40 @@ number of value bits. Converting the largest 64-bit integer to `double` can
 round it up to that bound. Run [JSON.floatToInteger](../../Test/Test_JSON.cpp)
 and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updates.
 
+## jsoncons
+
+- **Import** the [upstream release](https://github.com/danielaparker/jsoncons/releases/tag/v1.10.0)
+  under [src/ThirdParty/jsoncons](../../Siv3D/src/ThirdParty/jsoncons). Copy
+  `LICENSE` and the transitive headers from `include/` starting with
+  `jsoncons/json.hpp` and `jsoncons_ext/jsonschema/jsonschema.hpp`. Follow
+  every `jsoncons/` and `jsoncons_ext/` include, including conditional ones
+  for other platforms. Keep this include root private to the engine.
+  Retain the Boost Software License and the embedded MIT notices for
+  `jsoncons/nonstd/a5hash.hpp` and `jsoncons/utility/detail/grisu3.hpp`.
+- Preserve **integer precision** by retaining the original `multipleOf`
+  operand in the [validator factory](../../Siv3D/src/ThirdParty/jsoncons/jsoncons_ext/jsonschema/common/keyword_validator_factory.hpp).
+  In the [keyword validators](../../Siv3D/src/ThirdParty/jsoncons/jsoncons_ext/jsonschema/common/keyword_validator.hpp)
+  use unsigned magnitudes for integer operands, including the most negative
+  signed value. Converting either operand to `double` can corrupt the remainder
+  above 2⁵³. Fractional operands still use the upstream floating-point tolerance.
+- Support **embedded NUL** by retaining lengths for property and keyword lookups in
+  Draft 7 and 2020-12, regular expression searches and diagnostics.
+  [URI encoding](../../Siv3D/src/ThirdParty/jsoncons/jsoncons/utility/uri.hpp)
+  must emit two hex digits even for the last two bytes of a fragment.
+- In **diagnostics**, retain the keyword URI for `type`, original matching
+  indices for `oneOf`, and the property location and nested errors for
+  `additionalProperties`. Propagate a request to stop from
+  [boolean schemas](../../Siv3D/src/ThirdParty/jsoncons/jsoncons_ext/jsonschema/common/schema_validator.hpp)
+  so first-error validation can stop at a `false` subschema.
+- Keep **content annotations** consistent across dialects. In the Draft 7
+  factory skip the content decoding and media type validators, as in 2020-12.
+- Track **active references** in the [evaluation context](../../Siv3D/src/ThirdParty/jsoncons/jsoncons_ext/jsonschema/common/eval_context.hpp).
+  A target already active for the same instance signals a non-terminating cycle.
+  Propagate this as a processing error even inside `not` and `anyOf`. Recursive
+  schemas that descend into a child instance remain valid. Reference frames are
+  scoped to the recursive evaluation call.
+- Run the [schema tests and benchmark](../json/schema-validation.md#検証と計測) when updating.
+
 ## libcpprime
 
 - **Location & wrapper**:

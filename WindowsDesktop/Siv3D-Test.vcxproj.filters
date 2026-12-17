@@ -868,6 +868,9 @@
     <ClCompile Include="..\Test\Test_Format_2DShapes.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_JSONSchema.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_JSONSerialization.cpp">
       <Filter>Test</Filter>
     </ClCompile>
