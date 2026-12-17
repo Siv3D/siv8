@@ -610,6 +610,9 @@
     <Filter Include="src\Siv3D\ImageFormat\TGA">
       <UniqueIdentifier>{b54a25ae-3b7c-4ebb-87ee-39ab31da31f1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\ImageFormat\PPM">
+      <UniqueIdentifier>{86484ab9-23cb-45c3-8c66-16b951beffca}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\ImagePixelFormat">
       <UniqueIdentifier>{51e62a79-1e0c-4551-b908-19614a92ea8b}</UniqueIdentifier>
     </Filter>
@@ -3012,6 +3015,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\PNGFilter.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\PPMType.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\JPEGDecoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
@@ -3630,8 +3636,17 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\TGADecoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\PPMEncoder.hpp">
+      <Filter>include\Siv3D\ImageFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\PPMDecoder.hpp">
+      <Filter>include\Siv3D\ImageFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TGA\TGAHeader.hpp">
       <Filter>src\Siv3D\ImageFormat\TGA</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMHeader.hpp">
+      <Filter>src\Siv3D\ImageFormat\PPM</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\muparser\muParserBase.h">
       <Filter>src\ThirdParty\muparser</Filter>
@@ -8872,6 +8887,12 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TGA\TGAEncoder.cpp">
       <Filter>src\Siv3D\ImageFormat\TGA</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMDecoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\PPM</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMEncoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\PPM</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SivImageFormat.cpp">
       <Filter>src\Siv3D\ImageFormat</Filter>

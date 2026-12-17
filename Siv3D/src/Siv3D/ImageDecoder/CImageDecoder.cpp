@@ -20,6 +20,8 @@
 # include <Siv3D/ImageFormat/BCnDecoder.hpp>
 # include <Siv3D/ImageFormat/SVGDecoder.hpp>
 # include <Siv3D/ImageFormat/TGADecoder.hpp>
+# include <Siv3D/ImageFormat/PPMDecoder.hpp>
+# include <Siv3D/ImageFormat/PPM/PPMHeader.hpp>
 
 namespace s3d
 {
@@ -46,6 +48,16 @@ namespace s3d
 
 			if (not reader.lookaheadFully(header, sizeof(header)))
 			{
+				// 1×1 の P6 はヘッダと画素を合わせても 14 バイト。ほかのデコーダには短い入力を渡さない。
+				const int64 remaining = (reader.size() - reader.getPos());
+
+				if ((0 < remaining) && (remaining < static_cast<int64>(sizeof(header)))
+					&& reader.lookaheadFully(header, remaining)
+					&& detail::IsPPMHeader({ header, static_cast<size_t>(remaining) }))
+				{
+					return FindDecoderByName(decoders, U"PPM"_sv);
+				}
+
 				return decoders.end();
 			}
 
@@ -116,6 +128,7 @@ namespace s3d
 		m_decoders.push_back(std::make_unique<BCnDecoder>());
 		m_decoders.push_back(std::make_unique<SVGDecoder>());
 		m_decoders.push_back(std::make_unique<TGADecoder>());
+		m_decoders.push_back(std::make_unique<PPMDecoder>());
 	}
 
 	////////////////////////////////////////////////////////////////

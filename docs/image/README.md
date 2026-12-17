@@ -9,6 +9,7 @@
   v0.6.16 との対応、v0.8 の追加候補、共通 kernel と SIMD の検討。
   view と矩形 copy / fill の基盤は実装済み。初期案は grayscale → mosaic → Gaussian の順。
   色調補正・filter などは未採用。
+- [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
 - [stb_image_resize2 の保守](../development/third-party.md#stb_image_resize2):
@@ -99,6 +100,54 @@ opt-in benchmark は以前の全体 fill / 行コピーを比較用に残し、�
 保存する場合は `/tmp/siv8-image-view-benchmark.log` などを明示してリダイレクトする。
 ハードウェア依存の時間を correctness の合否条件にしない。
 Windows の実行・最適化設定は [開発ガイド](../development/README.md#build-and-test) に従う。
+
+## PPM 画像の読み込みと保存
+
+標準の [PPMDecoder](../../Siv3D/include/Siv3D/ImageFormat/PPMDecoder.hpp) と
+[PPMEncoder](../../Siv3D/include/Siv3D/ImageFormat/PPMEncoder.hpp) は
+`ImageFormat::PPM` で [Netpbm の 3 形式](https://netpbm.sourceforge.net/doc/pnm.html) を扱う。
+`Image{ U"input.ppm" }` で先頭の画像を読み、`image.save(U"output.ppm")` は v0.6 と同じ P3 で保存する。
+`ImageEncoder::Encode(image, ImageFormat::PPM)` も P3。バイナリで保存するには
+`PPMEncoder{}.save(image, U"output.ppm", PPMType::P6)` のように
+[PPMType](../../Siv3D/include/Siv3D/PPMType.hpp) を明示する。指定した形式が拡張子に優先する。
+
+| `Image::save` の拡張子 | 既定のテキスト形式 | バイナリ形式 | 保存する値 |
+| --- | --- | --- | --- |
+| `.ppm`、`.pnm` | P3 | P6 | RGB 各 8 ビット |
+| `.pgm` | P2 | P5 | `Color::grayscale8()` |
+| `.pbm` | P1 | P4 | `grayscale8() < 128` なら黒、それ以外は白 |
+
+- 保存時は格納済みの RGB を使い、α を破棄する。読み込み時は α が 255 になる。
+  [PBM](https://netpbm.sourceforge.net/doc/pbm.html) は 1 が黒、0 が白。v0.6 の P1・P4 は読み書きともに逆だった。
+  旧版が保存した PBM は識別できないため、該当する素材は白黒を反転して移行する。
+- PGM と PPM の最大値は 1～65535。`Image` では各成分を 0～255 に丸めて正規化する。
+  16 ビット PGM（P2・P5、最大値 256 以上）には `ImageDecoder::DecodeGray16` が使える。
+  値を 0～65535 に正規化し、`PPMEncoder` で `Grid<uint16>` を保存すると最大値 65535 の P5 になる。
+- P4～P6 のヘッダ末尾で消費する空白は 1 文字だけ。CR に続く LF や、空白に続く `#` も画素として扱う。
+  16 バイトに満たない画像（例として 14 バイトの 1×1 P6）も、先頭の形式と区切りから自動判定する。
+
+### テキストの処理と測定
+
+P3 の出力では 0～255 の十進表記と区切りを表から引き、画素単位で 70 文字以内に折り返す。
+出力用バッファは 32 KiB。Blob は 1 画素最大 12 バイトとヘッダの合計を予約する。
+読み込みは 16 KiB 単位で、1～3 桁と空白 1 文字の組をまとめて処理する。
+コメント、先頭のゼロが多い数、バッファをまたぐ数にも対応する。
+ファイル保存と Writer 出力は画像全体をテキストに展開せず、同じバッファを再利用する。
+
+[Test_PPM.cpp](../../Test/Test_PPM.cpp) の性能テストは、同じ疑似乱数列から生成した 64×64、
+1920×1080、3840×2160 の画像で P3 と P6 を往復し、メモリとファイルの読み書きを分けて
+各 5 回の中央値、出力サイズ、Blob の容量を表示する。macOS では次のコマンドで測定できる。
+
+```sh
+CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=PPM.benchmark.rgb'
+```
+
+Xcode の Release では両コーデックの実装ファイルに `-O3` を指定している。
+Apple M2 で 1920×1080 の P3 をメモリから読み込む時間は、`-Os` の約 31.5 ms から約 22 ms に短縮した。
+同じ画像を Blob に書き出す時間は約 3.1 ms、出力は 22,210,132 バイト。P6 は約 0.30 ms、6,220,817 バイトだった。
+この P3 をコーデックに直接渡した場合、要求量を毎回処理する Reader の `read` は 1,356 回、
+Writer の `write` はヘッダ込みで 680 回。画素の成分ごとに I/O を呼び出さずに済む。
+ファイル保存時間はストレージとキャッシュの影響が大きいため、変換処理の比較にはメモリの結果を使う。
 
 ## PNG の圧縮設定
 

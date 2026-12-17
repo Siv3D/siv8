@@ -39,6 +39,7 @@ TEST_CASE("ImageCodecIO.short_write")
 	check(TGAEncoder{});
 	check(JPEGEncoder{});
 	check(PNGEncoder{});
+	check(PPMEncoder{});
 }
 
 TEST_CASE("ImageCodecIO.chunked_embedded_image")
@@ -81,6 +82,7 @@ TEST_CASE("ImageCodecIO.chunked_embedded_image")
 	check(TGAEncoder{}, TGADecoder{});
 	check(JPEGEncoder{}, JPEGDecoder{});
 	check(PNGEncoder{}, PNGDecoder{});
+	check(PPMEncoder{}, PPMDecoder{});
 }
 
 TEST_CASE("ImageCodecIO.incomplete_pixel_data")
@@ -98,6 +100,7 @@ TEST_CASE("ImageCodecIO.incomplete_pixel_data")
 	check(BMPEncoder{}, BMPDecoder{});
 	check(TGAEncoder{}, TGADecoder{});
 	check(JPEGEncoder{}, JPEGDecoder{});
+	check(PPMEncoder{}, PPMDecoder{});
 }
 
 TEST_CASE("ImageCodecIO.embedded_bmp_with_gap_before_pixels")

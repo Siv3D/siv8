@@ -153,6 +153,7 @@
     <ClCompile Include="..\Test\Test_ReaderLoad.cpp" />
     <ClCompile Include="..\Test\Test_ImageCodecIO.cpp" />
     <ClCompile Include="..\Test\Test_PNGEncoder.cpp" />
+    <ClCompile Include="..\Test\Test_PPM.cpp" />
     <ClCompile Include="..\Test\Test_AudioCodecIO.cpp" />
     <ClCompile Include="..\Test\Test_Wave.cpp" />
     <ClCompile Include="..\Test\Test_LineString.cpp" />

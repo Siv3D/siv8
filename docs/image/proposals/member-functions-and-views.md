@@ -94,7 +94,7 @@ OpenCV 欄は v0.6.16 の実装に基づく。I/O の codec はこの分類に�
 | 輝度画像の輪郭 | `grayscaleToPolygon`, `grayscaleToPolygonCentered`, `grayscaleToPolygons`, `grayscaleToPolygonsCentered` | あり | B。旧実装は R 成分の二値化。RGB からの輝度変換と混同しない |
 | 汎用出力 | `encode` | なし | A。既存 `ImageEncoder::Encode` の薄い wrapper |
 | 形式別出力 | `savePNG`, `saveJPEG`, `encodeJPEG` | なし | A。既存 codec の wrapper。`encodePNG` は実装済み |
-| 他形式出力 | `savePPM`, `encodePPM`, `saveWebP`, `encodeWebP` | なし | C。対応 codec の導入と分けて判断。現行の標準 encoder 登録にはない |
+| 他形式出力 | `savePPM`, `encodePPM`, `saveWebP`, `encodeWebP` | なし | C。[PPM](../README.md#ppm-画像の読み込みと保存) は標準登録済みで、専用メンバの追加は別途判断する。WebP は未登録 |
 | ダイアログ | `saveWithDialog` | なし | C。Dialog 側の責務と利用頻度から判断 |
 | 汎用走査 | `forEach`（mutable / const） | なし | B。range-for で代替可能。追加時は callable と借用規則を既存コンテナに合わせる |
 | コンテナ取得 | `asArray` | なし | C。v0.8 は aligned allocator。旧 `Array<Color>` 参照をそのまま戻せない |

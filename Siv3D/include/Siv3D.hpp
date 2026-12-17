@@ -857,14 +857,14 @@
 //# include <Siv3D/ImageFormat/GIFEncoder.hpp>
 # include <Siv3D/ImageFormat/TGADecoder.hpp> // TGA 画像の読み込み
 # include <Siv3D/ImageFormat/TGAEncoder.hpp> // TGA 画像の書き出し
+# include <Siv3D/PPMType.hpp> // PPM・PGM・PBM のテキスト形式とバイナリ形式
+# include <Siv3D/ImageFormat/PPMDecoder.hpp> // PPM・PGM・PBM 画像の読み込み
+# include <Siv3D/ImageFormat/PPMEncoder.hpp> // PPM・PGM・PBM 画像の書き出し
 //# include <Siv3D/WebPMethod.hpp>
 //# include <Siv3D/ImageFormat/WebPDecoder.hpp>
 //# include <Siv3D/ImageFormat/WebPEncoder.hpp>
 //# include <Siv3D/ImageFormat/TIFFDecoder.hpp>
 //# include <Siv3D/ImageFormat/TIFFEncoder.hpp>
-//# include <Siv3D/PPMType.hpp>
-//# include <Siv3D/ImageFormat/PPMDecoder.hpp>
-//# include <Siv3D/ImageFormat/PPMEncoder.hpp>
 //# include <Siv3D/ImageFormat/JPEG2000Decoder.hpp>
 //# include <Siv3D/ImageFormat/JPEG2000Encoder.hpp>
 

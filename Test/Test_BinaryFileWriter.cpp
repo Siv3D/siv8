@@ -149,6 +149,7 @@ TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 	checkImage(BMPEncoder{});
 	checkImage(TGAEncoder{});
 	checkImage(PNGEncoder{});
+	checkImage(PPMEncoder{});
 	checkImage(JPEGEncoder{});
 	checkImage(BCnEncoder{});
 

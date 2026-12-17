@@ -712,6 +712,9 @@
     <ClCompile Include="..\Test\Test_PNGEncoder.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_PPM.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_AudioCodecIO.cpp">
       <Filter>Test</Filter>
     </ClCompile>
