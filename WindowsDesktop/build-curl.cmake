@@ -9,12 +9,9 @@ set(digest "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174")
 set(engine "${CMAKE_CURRENT_LIST_DIR}/../Siv3D")
 set(output "${engine}/lib/Windows/curl")
 set(headers "${engine}/src/ThirdParty-prebuilt/Windows/curl")
-file(TO_CMAKE_PATH "$ENV{TEMP}" tmp)
-if(NOT IS_DIRECTORY "${tmp}")
-    message(FATAL_ERROR "Set TEMP to a writable directory.")
-endif()
+# MSBuild excludes TEMP from dependency tracking and warns with MSB8029.
 string(RANDOM LENGTH 10 token)
-set(work "${tmp}/siv8-curl-${token}")
+set(work "${CMAKE_CURRENT_LIST_DIR}/Intermediate/curl-${token}")
 file(MAKE_DIRECTORY "${work}")
 message(STATUS "Building in ${work}")
 
@@ -32,22 +29,31 @@ endif()
 file(ARCHIVE_EXTRACT INPUT "${ARCHIVE}" DESTINATION "${work}")
 set(source "${work}/${name}")
 set(build "${work}/build")
-set(protocols)
-foreach(protocol IN ITEMS DICT FILE FTP GOPHER IMAP IPFS LDAP MQTT POP3 RTSP SMTP TELNET TFTP WEBSOCKETS)
-    list(APPEND protocols "-DCURL_DISABLE_${protocol}=ON")
+set(disabled)
+foreach(feature IN ITEMS
+        DICT FILE FTP GOPHER IMAP IPFS LDAP MQTT POP3 RTSP SMTP TELNET TFTP WEBSOCKETS
+        ALTSVC COOKIES DOH GETOPTIONS HEADERS_API HSTS MIME NETRC VERBOSE_STRINGS
+        AWS DIGEST_AUTH KERBEROS_AUTH NEGOTIATE_AUTH)
+    list(APPEND disabled "-DCURL_DISABLE_${feature}=ON")
 endforeach()
 
+# Keep Debug's /MTd ABI, but optimize both archives without /RTC, /Z7 or a PDB.
+# Use relative object names in the archive index and in MSVC's object records.
+file(TO_NATIVE_PATH "${build}/lib" object_root)
 execute_process(
     COMMAND "${CMAKE_COMMAND}" -S "${source}" -B "${build}"
         -G "Visual Studio 18 2026" -A x64 -T v145
         -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DCURL_STATIC_CRT=ON
-        -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+        -DSHARE_LIB_OBJECT=OFF "-DCMAKE_C_FLAGS_DEBUG=/O2 /Ob2 /DNDEBUG"
+        "-DCMAKE_C_FLAGS_INIT=/experimental:deterministic \"/pathmap:${object_root}=.\""
+        -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=
+        -DCMAKE_POLICY_DEFAULT_CMP0184=NEW -DCMAKE_MSVC_RUNTIME_CHECKS=
         -DCMAKE_DEBUG_POSTFIX=_d -DCURL_TARGET_WINDOWS_VERSION=0x0A00
         -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF
         -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF
         -DCURL_USE_SCHANNEL=ON -DCURL_USE_OPENSSL=OFF -DENABLE_THREADED_RESOLVER=ON
         -DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF -DUSE_NGHTTP2=OFF
-        -DCURL_ZLIB=OFF -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF ${protocols}
+        -DCURL_ZLIB=OFF -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF ${disabled}
     COMMAND_ERROR_IS_FATAL ANY)
 
 foreach(config IN ITEMS Debug Release)

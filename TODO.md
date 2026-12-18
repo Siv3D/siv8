@@ -152,8 +152,9 @@
 
 ## HTTP クライアント
 
-- [Windows 側への引き継ぎ](docs/network/windows-handoff.md)に沿って、未収録の `libcurl.lib` と `libcurl_d.lib` を生成・同梱し、Debug / Release のリンク、HTTP、NTFS 上の保存、ZIP・Zlib を検証する。
-- 最低対応 OS を含む両環境で [TLS の信頼元・DNS 中止・配布条件](docs/network/proposals/http-client.md#tls-と両-os-の確認)と、Release での接続再利用・低速保存時のフレーム時間を確認する。
+- [配布前の確認](docs/network/proposals/http-client.md#tls-と両-os-の確認)を Windows 10 1709 と最低対応 macOS でも実施する。TLS のバージョン・証明書・失効、名前解決中の中止と終了、配布依存、Release での接続再利用と低速保存時のフレーム時間を確認する。
+- Windows 11 を含む両 OS で、管理下の正規証明書を持つサーバーに OS 既定の信頼設定で接続し、実際の DNS 遅延時の中止と終了も確認する。
+- Windows ではシンボリックリンクを作成できる環境で `AtomicFileWriter.RejectLinkedFile` と `ZIPDisk.RejectLinkedParent` を実行する。
 - [multipart と SSE](docs/network/proposals/http-client.md#ファイル送信と逐次受信) は個別に採否を決める。libcurl を直接使うファイルの追加時も [YASAI03 氏の表記](docs/network/proposals/http-client.md#クレジットの継承)を維持する。
 
 ## `Siv3D/include/Siv3D/Keyboard.hpp` / macOS の入力

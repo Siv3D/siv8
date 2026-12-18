@@ -20,8 +20,11 @@ $common = @('/nologo', '/std:c++latest', '/permissive-', '/O2', '/EHsc', '/utf-8
 $backend = Join-Path $out 'writer-backend.obj'
 & cl @common "/FI$PSScriptRoot/Inject.hpp" /c "$native/Siv3D/BinaryFileWriter/BinaryFileWriterDetail.cpp" "/Fo$backend"
 if ($LASTEXITCODE -ne 0) { throw 'Backend compilation failed.' }
+$atomic = Join-Path $out 'atomic-writer.obj'
+& cl @common "/FI$PSScriptRoot/Inject.hpp" /c "$repo/Siv3D/src/Siv3D/FileSystem/AtomicFileWriter.cpp" "/Fo$atomic"
+if ($LASTEXITCODE -ne 0) { throw 'Atomic writer compilation failed.' }
 $exe = Join-Path $out 'writer-checks.exe'
-& cl @common "$PSScriptRoot/check.cpp" $backend "/Fo$out/check.obj" "/Fe$exe" /link "/LIBPATH:$repo/Siv3D/lib/Windows" shell32.lib gdi32.lib advapi32.lib user32.lib /OPT:REF /OPT:ICF
+& cl @common "$PSScriptRoot/check.cpp" $backend $atomic "/Fo$out/check.obj" "/Fe$exe" /link "/LIBPATH:$repo/Siv3D/lib/Windows" shell32.lib gdi32.lib advapi32.lib user32.lib /OPT:REF /OPT:ICF
 if ($LASTEXITCODE -ne 0) { throw 'Harness compilation or link failed.' }
 & $exe (Join-Path $out 'writer.json') | Tee-Object -FilePath (Join-Path $out 'results.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Writer fault injection failed.' }

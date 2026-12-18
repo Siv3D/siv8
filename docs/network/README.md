@@ -77,6 +77,8 @@ void Main()
 別スレッドで要求を作成しているアプリは `Main()` を抜ける前に新規受付の呼び出しを終える。
 終了時には保存の確定開始前の要求を中止し、確定中の書き込みと後始末を待つ。タスクがサービスより長く生きても結果を取得できる。
 
+- Windows の同梱版では名前解決中の要求も `cancel()` で中止できるが、サービス終了時の `curl_multi_cleanup()` は
+  実行中の名前解決を待つ。終了時間を測るときは中止要求からタスク完了までと、サービス破棄にかかる時間を分ける。
 - [転送処理](../../Siv3D/src/Siv3D/HTTP/CurlRequest.cpp) は GET と HEAD で接続を再利用する。
   投稿は新規接続とし、自動の `Expect: 100-continue` を抑える。[再送を観測した条件](proposals/http-client.md#事前実験で確認した挙動)があるため、変更系の再利用を有効にする前にサーバーで受信回数を測る。
 - [保存処理](../../Siv3D/src/Siv3D/HTTP/HTTPFile.cpp)はディスク I/O を別スレッドで行う。
@@ -88,7 +90,13 @@ void Main()
 
 [ローカルの HTTP 試験](../../Test/Test_HTTP.cpp) は [テスト用サーバー](../../Test/HTTPServer.hpp) をループバックの空きポートで起動する。
 外部サービスや API キーは不要。[ホスト別の実行方法](../development/README.md#build-and-test)に従い、
-macOS では `./macOS/run-tests.sh '--test-case=HTTP*'`、Windows では `./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=HTTP*'` を使う。
-macOS では続けて[書き込み障害の検証](../filesystem/binary-file-io.md#macos-の書き込み障害)を実行し、低速なディスクや確定直前の中止を再現する。
+保存処理を変更したら [AtomicFileWriter](../filesystem/binary-file-io.md#単一ファイルの原子的な保存) を共有する ZIP・Zlib も確認する。
+
+- macOS では `./macOS/run-tests.sh '--test-case=HTTP*,AtomicFileWriter*,ZIP*,Zlib*'` と
+  [書き込み障害の検証](../filesystem/binary-file-io.md#macos-の書き込み障害)で低速なディスクや確定直前の中止を再現する。
+- Windows では NTFS 上で `./WindowsDesktop/run-tests.ps1 -Configuration Debug -TestArguments '--test-case=HTTP*,AtomicFileWriter*,ZIP*,Zlib*'`
+  と Release 版を実行し、[改名の再試行](../filesystem/binary-file-io.md#windows-の書き込み障害)も検証する。
+  シンボリックリンク作成権限がなくても、ジャンクションで親の再解析ポイントを、名前付きストリームで一時ファイルの削除拒否を再現できる。
+  [同梱ライブラリの更新時](../development/third-party.md#libcurl)には `python app-dev/run.py docs/network/README.md --build-only` で上の作例もリンクする。
+
 最低対応 OS の TLS、DNS、配布前の検証は[両 OS の確認手順](proposals/http-client.md#tls-と両-os-の確認)と [TODO](../../TODO.md#http-クライアント)を参照。
-Windows での静的ライブラリ同梱と保存処理の検証は [Windows 側への引き継ぎ](windows-handoff.md)に沿って進める。

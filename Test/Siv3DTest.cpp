@@ -16,6 +16,11 @@
 
 # include "Siv3DTest.hpp"
 
+# if SIV3D_PLATFORM(WINDOWS)
+	# include <Siv3D/Windows/Windows.hpp>
+	# include <winioctl.h>
+# endif
+
 namespace
 {
 	FilePath g_outputDirectory;
@@ -48,6 +53,58 @@ FilePath s3d::Test::OutputPath(const FilePathView relativePath)
 
 	return (g_outputDirectory + relativePath);
 }
+
+# if SIV3D_PLATFORM(WINDOWS)
+
+void s3d::Test::CreateJunction(const NativeFilePath& link, const FilePathView targetPath)
+{
+	std::wstring target = FileSystem::NativePath(targetPath);
+	if (target.ends_with(L'\\'))
+	{
+		target.pop_back();
+	}
+	// Junction targets use an absolute local NT path.
+	REQUIRE(target.size() >= 3);
+	REQUIRE(target[1] == L':');
+	const std::wstring substitute = (L"\\??\\" + target);
+	// MountPointReparseBuffer layout from REPARSE_DATA_BUFFER, without a WDK dependency.
+	struct MountPointBuffer
+	{
+		DWORD tag;
+		WORD dataLength;
+		WORD reserved;
+		WORD substituteOffset;
+		WORD substituteLength;
+		WORD printOffset;
+		WORD printLength;
+		wchar_t paths[8192 - 8];
+	} buffer{};
+	static_assert(offsetof(MountPointBuffer, paths) == 16);
+	static_assert(sizeof(MountPointBuffer) == MAXIMUM_REPARSE_DATA_BUFFER_SIZE);
+	REQUIRE((substitute.size() + target.size() + 2) <= std::size(buffer.paths));
+	buffer.tag = IO_REPARSE_TAG_MOUNT_POINT;
+	buffer.substituteLength = static_cast<WORD>(substitute.size() * sizeof(wchar_t));
+	buffer.printOffset = static_cast<WORD>(buffer.substituteLength + sizeof(wchar_t));
+	buffer.printLength = static_cast<WORD>(target.size() * sizeof(wchar_t));
+	buffer.dataLength = static_cast<WORD>(8 + buffer.printOffset + buffer.printLength + sizeof(wchar_t));
+	std::copy(substitute.begin(), substitute.end(), buffer.paths);
+	std::copy(target.begin(), target.end(), (buffer.paths + substitute.size() + 1));
+
+	REQUIRE(::CreateDirectoryW(link.c_str(), nullptr) != 0);
+	const HANDLE handle = ::CreateFileW(link.c_str(), GENERIC_WRITE,
+		(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE), nullptr, OPEN_EXISTING,
+		(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS), nullptr);
+	REQUIRE(handle != INVALID_HANDLE_VALUE);
+	const ScopeExit closeHandle{ [handle] { ::CloseHandle(handle); } };
+	DWORD returned = 0;
+	const BOOL created = ::DeviceIoControl(handle, FSCTL_SET_REPARSE_POINT,
+		&buffer, (8 + buffer.dataLength), nullptr, 0, &returned, nullptr);
+	const DWORD error = created ? ERROR_SUCCESS : ::GetLastError();
+	CAPTURE(error);
+	REQUIRE(created != 0);
+}
+
+# endif
 
 int32 RunTest()
 {

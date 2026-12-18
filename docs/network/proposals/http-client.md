@@ -2,7 +2,7 @@
 
 **v0.8 向けに一部実装済み。** Windows x64 と macOS arm64 を対象とする。
 [現在の実装](../README.md#http-クライアント)では、GET、POST、JSON、汎用メソッド、非同期タスクと中止、
-[ファイルへの直接保存](../README.md#ファイルへの直接保存)を扱う。Windows への静的ライブラリ同梱と最低対応 OS での検証が残る。
+[ファイルへの直接保存](../README.md#ファイルへの直接保存)を扱う。Windows では [libcurl の静的ライブラリ](../../development/third-party.md#libcurl)を同梱する。
 [multipart と SSE](#ファイル送信と逐次受信) は未採用。OpenAI のサービス固有処理は別件とする。
 
 [呼び出し例](#呼び出し例と移行) / [旧版の検証](#旧版で確認したこと) / [クレジット](#クレジットの継承) / [ライブラリ比較](#ライブラリの選定) /
@@ -263,7 +263,7 @@ JSON はオンデマンドで長さ付き `std::string_view` を `JSON::Parse` �
 2. 短いロックで要求をキューへ入れる。通信ワーカーだけが multi と要求別 easy を操作し、`perform`、完了通知の回収、[poll](https://curl.se/libcurl/c/curl_multi_poll.html)を繰り返す。別スレッドからは要求追加・取消・保存処理の通知・終了時の wakeup だけを許し、破棄済み multi に触れない。通知は合流するのでキュー全体を確認する。完了した easy を外しても multi は残す。同期版は同じ要求の完了通知を待つ。描画更新や `Sleep` に依存しない。
 3. [AsyncTask](../../../Siv3D/include/Siv3D/AsyncTask.hpp) は [std::async を使用](../../../Siv3D/include/Siv3D/detail/AsyncTask.ipp)し、破棄・ムーブ代入時に待つ場合がある。旧版でコピーして共有できた `AsyncHTTPTask` はムーブ専用にし、`AsyncTaskStatus` の `Invalid → Running → Ready → Invalid` に合わせる。`get()` は有効なタスクで 1 回、未完なら待つ。更新中は `isReady()` を先に見る。`getProgress()` は現在の要求の送受信済みバイト数と予定総量（未知なら `none`）を同じ時点の値で返す。リダイレクト先では進捗をリセットする。[旧 HTTPProgress](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/HTTPProgress.hpp)と同様に割合は強制しない。同じ公開ハンドルの操作は呼び出し側で直列化する。
 4. `cancel()`・未完了ハンドルの破棄・ムーブ代入による旧タスクの解放は中止要求だけを出す。重複や無効状態では何もしない。内部状態はワーカーが回収まで所有し、公開ハンドルの `this` は保持しない。キュー待ち、DNS 中、受信休止中も処理し、コールバック外で [multi から除去](https://curl.se/libcurl/c/curl_multi_remove_handle.html)する。所有者が残っていれば `Canceled` を含む結果を 1 度だけ通知する。
-5. [逆順の終了処理](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.cpp)では新規受付を止め、待機・実行中の要求を中止する。ファイルの後始末、完了通知とハンドル解放を終えてから [global cleanup](https://curl.se/libcurl/c/curl_global_cleanup.html) を行う。サービス外に残るタスクは終了済み状態だけを参照する。cleanup はリゾルバの内部スレッドまで待たないので、実行中にライブラリをアンロードしない。
+5. [逆順の終了処理](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.cpp)では新規受付を止め、待機・実行中の要求を中止する。ファイルの後始末、完了通知とハンドル解放を終えてから [global cleanup](https://curl.se/libcurl/c/curl_global_cleanup.html) を行う。サービス外に残るタスクは終了済み状態だけを参照する。[multi の破棄で待つ場合](../README.md#実装と保守)がある一方、`curl_global_cleanup()` 自体はリゾルバの内部スレッドまで待たないので、実行中にライブラリをアンロードしない。
 
 ### 受信と保存の確定
 
@@ -352,7 +352,7 @@ HTTP の GET が届いたのは成功時だけ。通常の信頼経路や最低 
 | 3. 保存と初回公開 | 一時ファイルと確定処理、保存キュー、`Save` と `saveTo` を追加。各入口の Doxygen と移行例を整える | 故障注入でも既存ファイルが保護される。両 OS の全テスト、単独作例、Release 計測、[帰属確認](#クレジットの継承)とライセンスの照合を完了 |
 | 4. 個別に採否 | ファイル送信・multipart、逐次受信・SSE を別々に追加 | 送信内容を独立した受信側で照合。逐次受信は任意分割でもイベント列が等しく、低速消費時も有界で中止できる。未達の機能は公開しない |
 
-段階 1〜3 のメモリ送受信とファイル保存を実装した。公開判定には [Windows 側の作業](../windows-handoff.md) と最低対応 OS での動作・配布条件の確認が残る。段階 4 は未採用。
+段階 1〜3 のメモリ送受信とファイル保存を実装した。公開判定に残る最低対応 OS での動作・配布条件は [TODO](../../../TODO.md#http-クライアント) を参照。段階 4 は未採用。
 各段階で共有ソース・テストを Xcode、Visual Studio と `.filters` に、公開対象を [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp) に反映する。実装確定時には契約を[公開ヘッダ](../../development/api-documentation.md)、保守手順を Network と依存ガイドに移し、本提案と [TODO](../../../TODO.md) の完了項目を整理する。
 
 ## ローカル検証

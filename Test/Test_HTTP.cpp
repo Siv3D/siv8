@@ -536,7 +536,108 @@ TEST_CASE("HTTP.save_shutdown")
 	CHECK(FileSystem::DirectoryContents(root).size() == 1);
 }
 
-# if SIV3D_PLATFORM(MACOS)
+# if SIV3D_PLATFORM(WINDOWS)
+
+TEST_CASE("HTTP.save_rejects_junction_ancestor")
+{
+	const auto root = Test::OutputPath(U"http/junction/");
+	const auto directory = (root + U"real/");
+	const auto alias = (root + U"alias");
+	const auto native = FileSystem::NativePath(alias);
+	constexpr FilePathView name = U"nested/保存.bin";
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(directory + name));
+	const ScopeExit unlink{ [&] { ::RemoveDirectoryW(native.c_str()); } };
+	Test::CreateJunction(native, directory);
+	const auto path = (alias + U"/" + name);
+	REQUIRE(Blob{ path } == original);
+
+	HTTPServer server{ Reply("new") };
+	const auto result = SimpleHTTP::Save(server.url(), path, Local);
+	CheckError(result, HTTPErrorCode::OutputFailed);
+	CHECK(result.error().stage == HTTPErrorStage::Output);
+	CHECK_FALSE(result.error().cleanupError);
+	CHECK(Blob{ directory + name } == original);
+	CHECK(FileSystem::DirectoryContents(directory + U"nested/").size() == 1);
+}
+
+TEST_CASE("HTTP.save_without_delete_sharing")
+{
+	const auto root = Test::OutputPath(U"http/locked/");
+	const auto path = (root + U"保存.bin");
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	HTTPServer server{ Reply("new"), Reply("new") };
+	{
+		const HANDLE handle = ::CreateFileW(path.toWstr().c_str(), GENERIC_READ,
+			(FILE_SHARE_READ | FILE_SHARE_WRITE), nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		REQUIRE(handle != INVALID_HANDLE_VALUE);
+		const ScopeExit close{ [handle] { ::CloseHandle(handle); } };
+		const auto result = SimpleHTTP::Save(server.url(), path, Local);
+		CheckError(result, HTTPErrorCode::OutputFailed);
+		CHECK(result.error().stage == HTTPErrorStage::Output);
+		CHECK(result.error().statusCode == HTTPStatusCode::Ok);
+		CHECK_FALSE(result.error().cleanupError);
+		CHECK(Blob{ path } == original);
+		CHECK(FileSystem::DirectoryContents(root).size() == 1);
+	}
+	CheckSaved(SimpleHTTP::Save(server.url(), path, Local), path);
+	CHECK(Blob{ path } == Blob{ "new", 3 });
+}
+
+TEST_CASE("HTTP.save_cleanup_error")
+{
+	const auto parent = Test::OutputPath(U"http/cleanup/");
+	REQUIRE(FileSystem::CreateDirectories(parent));
+	const auto volume = FileSystem::VolumePath(parent).replace(U'/', U'\\').toWstr();
+	DWORD flags = 0;
+	REQUIRE(::GetVolumeInformationW(volume.c_str(), nullptr, 0, nullptr, nullptr, &flags, nullptr, 0));
+	if (not (flags & FILE_NAMED_STREAMS))
+	{
+		SKIP("Blocking cleanup requires a file system with named streams.");
+	}
+
+	for (const bool cancel : { false, true })
+	{
+		CAPTURE(cancel);
+		const auto root = (parent + (cancel ? U"cancel/" : U"short/"));
+		const auto path = (root + U"target");
+		const Blob original{ "keep", 4 };
+		REQUIRE(original.save(path));
+		HTTPServer server({ "HTTP/1.1 200 OK\r\nContent-Length: 7\r\nConnection: close\r\n\r\nabc" }, "def");
+		auto task = SimpleHTTP::SaveAsync(server.url(), path, Local);
+		REQUIRE(WaitUntil([&] { return (FileSystem::DirectoryContents(root).size() == 2); }));
+		const auto files = FileSystem::DirectoryContents(root);
+		REQUIRE(files.size() == 2);
+		const auto& temp = ((files.front() == path) ? files.back() : files.front());
+		REQUIRE(temp.starts_with(root + U".siv3d-"));
+
+		// NTFS shares data access per stream, but delete sharing applies to the entire file.
+		// Block cleanup without reopening the writer's exclusive data stream.
+		const auto stream = (FileSystem::NativePath(temp) + L":block-delete");
+		const HANDLE handle = ::CreateFileW(stream.c_str(), GENERIC_WRITE,
+			(FILE_SHARE_READ | FILE_SHARE_WRITE), nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+		REQUIRE(handle != INVALID_HANDLE_VALUE);
+		const ScopeExit close{ [handle] { ::CloseHandle(handle); } };
+		if (cancel)
+		{
+			task.cancel();
+		}
+		else
+		{
+			server.resume(); // Close one byte short.
+		}
+		const auto result = task.get();
+		CheckError(result, cancel ? HTTPErrorCode::Canceled : HTTPErrorCode::TransferFailed);
+		CHECK(result.error().stage == HTTPErrorStage::Transfer);
+		CHECK(result.error().statusCode == HTTPStatusCode::Ok);
+		CHECK(result.error().cleanupError.value() == ERROR_SHARING_VIOLATION);
+		CHECK(Blob{ path } == original);
+		CHECK(FileSystem::IsFile(temp));
+	}
+}
+
+# elif SIV3D_PLATFORM(MACOS)
 
 // Run explicitly with tools/testing/run-binary-writer-checks.sh.
 TEST_CASE("WriterFaults.HTTPSave", "[.writer-errors]")

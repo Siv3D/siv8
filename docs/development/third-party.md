@@ -128,7 +128,10 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   source per platform, `random_arc4random_buf.c` on macOS, `random_rand_s.c` on
   Windows and `random_getrandom.c` on Linux with `getrandom` support. Match
   upstream's `-fno-strict-aliasing` on Clang and GCC. On Windows, define
-  `XML_STATIC` for both Expat and its caller.
+  `XML_STATIC` for both Expat and its caller. Recheck the file-local C4703
+  suppression in [Siv3D.vcxproj](../../WindowsDesktop/Siv3D.vcxproj) on updates.
+  In `processEntity` all callers pass one of the three handled enum values,
+  but the default arm's `assert(0)` can appear to fall through to MSVC.
 - Keep UTF-8 callbacks, `XML_GE=1` for Expat's allocation tracking and
   `XML_DTD` undefined. Disabling parameter entities still allows a DOCTYPE.
   [XMLParser.cpp](../../Siv3D/src/Siv3D/XML/XMLParser.cpp) rejects it before
@@ -246,7 +249,10 @@ and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updat
 and the [private Windows include path](../../Siv3D/src/ThirdParty-prebuilt/Windows/curl/)
 only for the two translation units that call libcurl. The test app and
 [standalone runner](../../app-dev/run.py) use the same [library paths](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
-Normal builds do not download or compile curl.
+Normal builds do not download or compile curl. Both archives use `/O2 /Ob2`
+without runtime checks (`/RTC`), embedded debug information (`/Z7`) or a PDB.
+Debug retains the static debug CRT for compatibility. Rebuild curl separately
+with symbols to step through its implementation.
 
 **Maintainers** regenerate both libraries on Windows 11 with the v145 x64 toolset
 and CMake 4.2+ for the [VS 2026 generator](https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html).
@@ -256,15 +262,22 @@ Run from the repository root in an x64 developer shell.
 cmake -P WindowsDesktop/build-curl.cmake
 ```
 
-- [The script](../../WindowsDesktop/build-curl.cmake) downloads the
-  [official source](https://curl.se/download/curl-8.24.0.tar.xz) into a temporary
-  directory and checks SHA-256 before extraction. For offline use, supply
+- [The script](../../WindowsDesktop/build-curl.cmake) checks the SHA-256 of the
+  [official source](https://curl.se/download/curl-8.24.0.tar.xz) before extraction.
+  It uses a disposable directory under `WindowsDesktop/Intermediate/` to avoid
+  MSBuild's restrictions on `TEMP`. If CMake cannot establish TLS, download the
+  archive with `curl.exe -fSL` and use the same offline option as for a local copy,
   `-DARCHIVE:FILEPATH=C:/temp/curl-8.24.0.tar.xz` before `-P`.
-- Build static HTTP/HTTPS with Schannel and threaded DNS. Verify the CRT in
-  each library using `dumpbin /directives`. Check both app configurations
-  with `dumpbin /dependents` for unexpected curl or TLS DLLs. Run the
-  [HTTP tests](../network/README.md#検証) before distributing both archives,
-  the matching headers and [license](../../Siv3D/lib/Windows/curl/LICENSE) together.
+- Check the configure output for HTTP/HTTPS only, Schannel, AsynchDNS and
+  threadsafe. Siv3D collects headers via callbacks and sends explicit request
+  headers. Revisit the disabled curl features before adding automatic
+  authentication, cookies, MIME or the separate header lookup API.
+- Verify `LIBCMTD` / `LIBCMT` in each archive with `dumpbin /directives`.
+  Use `dumpbin /dependents` on both test executables and the standalone sample
+  to rule out curl or OpenSSL DLL dependencies. Run the [HTTP checks](../network/README.md#検証)
+  and compare [ThirdParty.md](../../ThirdParty.md) and the
+  [runtime notice](../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp) before
+  distributing both archives, the matching headers and [license](../../Siv3D/lib/Windows/curl/LICENSE).
 - On updates, check [upstream advisories](https://curl.se/docs/security.html),
   match the pinned version and SHA-256 to the [upstream release](https://github.com/curl/curl/releases/tag/curl-8_24_0),
   review `CURL_LIBS`, header changes and the runtime license, and relink all Windows consumers.

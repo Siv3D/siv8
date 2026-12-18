@@ -54,6 +54,11 @@ namespace s3d
 		// Use '/' separators; absolute paths and '.' / '..' components are rejected.
 		[[nodiscard]]
 		FilePath OutputPath(FilePathView relativePath);
+
+	# if SIV3D_PLATFORM(WINDOWS)
+		// The caller removes the junction with RemoveDirectoryW before test cleanup.
+		void CreateJunction(const NativeFilePath& link, FilePathView targetPath);
+	# endif
 	}
 
 	class ScopedLogSilencer

@@ -1,4 +1,7 @@
-// Standalone Windows writer checks. Only the backend built by run.ps1 uses the two wrappers.
+// Standalone Windows writer checks. Only the sources rebuilt by run.ps1 use the wrappers.
+# include <Siv3D/Blob.hpp>
+# include <Siv3D/FileSystem.hpp>
+# include <Siv3D/FileSystem/AtomicFileWriter.hpp>
 # include <Siv3D/JSON.hpp>
 # include <Siv3D/TextFileWriter.hpp>
 # include <Siv3D/Unicode.hpp>
@@ -11,9 +14,10 @@ void Main() {} // Link the library without starting the engine.
 
 namespace
 {
-	enum class Fault { None, Write, ShortWrite, Close };
+	enum class Fault { None, Write, ShortWrite, Close, Transient, Denied, SharingViolation, CompetingCreator };
 
 	Fault pending = Fault::None;
+	int renameCalls = 0;
 
 	void Require(const bool condition, const char* message)
 	{
@@ -30,6 +34,33 @@ namespace
 		pending = fault;
 		const bool result = operation();
 		Require((pending == Fault::None) && (not result), message);
+	}
+
+	void CheckRename(const s3d::FilePath& root, const Fault fault, const int expectedCalls)
+	{
+		using namespace s3d;
+		const FilePath path = (root + U"target.bin");
+		const bool overwrite = (fault != Fault::CompetingCreator);
+		const Blob original{ "keep", 4 };
+		if (overwrite)
+		{
+			Require(original.save(path), "Could not write the original file");
+		}
+
+		s3d::detail::AtomicFileWriter writer;
+		Require(writer.open(path, overwrite), "Could not open the staged output");
+		Require(writer.write("new", 3) == 3, "Could not write the staged output");
+		pending = fault;
+		renameCalls = 0;
+		const bool committed = writer.commit();
+		pending = Fault::None;
+		Require(renameCalls == expectedCalls, "Unexpected number of rename attempts");
+		Require(committed == (fault == Fault::Transient), "Unexpected commit result");
+		Require(writer.alreadyExists() == (not overwrite), "Wrong destination conflict result");
+		Require(not writer.cleanupError(), "Could not clean up the staged output");
+		Require(Blob{ path } == (committed ? Blob{ "new", 3 } : original), "Unexpected destination contents");
+		Require(std::filesystem::remove(path.toWstr()), "Could not remove the test destination");
+		Require(FileSystem::IsEmptyDirectory(root), "Staged output was left behind");
 	}
 }
 
@@ -60,6 +91,30 @@ BOOL WINAPI WriterCheckCloseHandle(HANDLE file)
 		return FALSE;
 	}
 	return closed;
+}
+
+BOOL WINAPI WriterCheckMoveFileExW(LPCWSTR src, LPCWSTR dst, DWORD flags)
+{
+	++renameCalls;
+	const bool competing = (pending == Fault::CompetingCreator);
+	Require(flags == (competing ? 0u : MOVEFILE_REPLACE_EXISTING), "Overwrite policy changed on retry");
+	if (pending == Fault::SharingViolation)
+	{
+		::SetLastError(ERROR_SHARING_VIOLATION);
+		return FALSE;
+	}
+	if ((pending == Fault::Denied) || ((pending == Fault::Transient) && (renameCalls <= 2))
+		|| (competing && (renameCalls == 1)))
+	{
+		::SetLastError(ERROR_ACCESS_DENIED);
+		return FALSE;
+	}
+	if (competing && (renameCalls == 2))
+	{
+		// A different creator wins after the first refusal and before the real retry.
+		Require(s3d::Blob{ "keep", 4 }.save(s3d::Unicode::FromWstring(dst)), "Could not create the competing file");
+	}
+	return ::MoveFileExW(src, dst, flags);
 }
 
 int wmain(int argc, wchar_t** argv)
@@ -106,6 +161,13 @@ int wmain(int argc, wchar_t** argv)
 		}
 
 		std::cout << "Passed Windows TextFileWriter and JSON write, short-write, flush and close checks.\n";
+		const FilePath root = (path + U".atomic/");
+		Require(FileSystem::CreateDirectories(root), "Could not create the rename check directory");
+		CheckRename(root, Fault::Transient, 3);
+		CheckRename(root, Fault::Denied, 3);
+		CheckRename(root, Fault::SharingViolation, 1);
+		CheckRename(root, Fault::CompetingCreator, 2);
+		std::cout << "Passed Windows AtomicFileWriter rename retry and competing creator checks.\n";
 		return 0;
 	}
 	catch (const std::exception& e)

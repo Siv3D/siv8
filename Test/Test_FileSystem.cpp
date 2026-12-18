@@ -15,7 +15,6 @@
 
 # if SIV3D_PLATFORM(WINDOWS)
 	# include <Siv3D/Windows/Windows.hpp>
-	# include <winioctl.h>
 	# include <clocale>
 	# include <Shlobj.h>
 	# include "../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/FileSystem/WindowsFileSystem.hpp"
@@ -912,50 +911,7 @@ TEST_CASE("FileSystem::Directory traversal junctions")
 	for (size_t i = 0; i < std::size(links); ++i)
 	{
 		CAPTURE(i);
-		std::wstring target = FileSystem::NativePath(targets[i]);
-		if (target.ends_with(L'\\'))
-		{
-			target.pop_back();
-		}
-		// Junction targets use an absolute local NT path.
-		REQUIRE(target.size() >= 3);
-		REQUIRE(target[1] == L':');
-		const std::wstring substitute = (L"\\??\\" + target);
-		// MountPointReparseBuffer layout from REPARSE_DATA_BUFFER, without a WDK dependency.
-		struct MountPointBuffer
-		{
-			DWORD tag;
-			WORD dataLength;
-			WORD reserved;
-			WORD substituteOffset;
-			WORD substituteLength;
-			WORD printOffset;
-			WORD printLength;
-			wchar_t paths[8192 - 8];
-		} buffer{};
-		static_assert(offsetof(MountPointBuffer, paths) == 16);
-		static_assert(sizeof(MountPointBuffer) == MAXIMUM_REPARSE_DATA_BUFFER_SIZE);
-		REQUIRE((substitute.size() + target.size() + 2) <= std::size(buffer.paths));
-		buffer.tag = IO_REPARSE_TAG_MOUNT_POINT;
-		buffer.substituteLength = static_cast<WORD>(substitute.size() * sizeof(wchar_t));
-		buffer.printOffset = static_cast<WORD>(buffer.substituteLength + sizeof(wchar_t));
-		buffer.printLength = static_cast<WORD>(target.size() * sizeof(wchar_t));
-		buffer.dataLength = static_cast<WORD>(8 + buffer.printOffset + buffer.printLength + sizeof(wchar_t));
-		std::copy(substitute.begin(), substitute.end(), buffer.paths);
-		std::copy(target.begin(), target.end(), (buffer.paths + substitute.size() + 1));
-
-		REQUIRE(::CreateDirectoryW(nativeLinks[i].c_str(), nullptr) != 0);
-		const HANDLE handle = ::CreateFileW(nativeLinks[i].c_str(), GENERIC_WRITE,
-			(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE), nullptr, OPEN_EXISTING,
-			(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS), nullptr);
-		REQUIRE(handle != INVALID_HANDLE_VALUE);
-		const ScopeExit closeHandle{ [handle] { ::CloseHandle(handle); } };
-		DWORD returned = 0;
-		const BOOL created = ::DeviceIoControl(handle, FSCTL_SET_REPARSE_POINT,
-			&buffer, (8 + buffer.dataLength), nullptr, 0, &returned, nullptr);
-		const DWORD error = created ? ERROR_SUCCESS : ::GetLastError();
-		CAPTURE(error);
-		REQUIRE(created != 0);
+		Test::CreateJunction(nativeLinks[i], targets[i]);
 	}
 
 	for (const FilePathView suffix : { U"", U"/child" })

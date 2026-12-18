@@ -127,10 +127,13 @@ POSIX の `O_APPEND` は使わない。
 ```
 
 [検証スクリプト](../../tools/testing/binary-writer-checks/run.ps1) は Windows 版の
-BinaryFileWriter バックエンドだけを検証用に再コンパイルし、Release ライブラリとリンクする。
+BinaryFileWriter バックエンドと AtomicFileWriter を検証用に再コンパイルし、Release ライブラリとリンクする。
 単独の検証プロセス内で `WriteFile` の失敗・短い書き込みと `CloseHandle` の失敗を再現し、
 TextFileWriter と JSON 保存まで結果が届くことを確認する。
-出力先は `WindowsDesktop/Intermediate/BinaryWriterChecks/`。通常のビルドには影響しない。
+改名の再試行には `MoveFileExW` の失敗を注入し、スレッドの実行順に依存せず競合を再現する。
+通常の [HTTP テスト](../../Test/Test_HTTP.cpp) では NTFS の削除共有を使い、実際に改名や削除を拒否させる。
+検証プロセスの終了コード 0 が成功を示す。ログと生成物は
+`WindowsDesktop/Intermediate/BinaryWriterChecks/` にあり、確認後に削除できる。
 
 ### macOS の書き込み障害
 
