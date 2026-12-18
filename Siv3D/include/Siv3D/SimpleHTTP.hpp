@@ -72,13 +72,15 @@ namespace s3d::SimpleHTTP
 
 	/// @brief GET で本文をファイルに保存します。完了まで呼び出し元を止めます。
 	/// @param url 送信先の URL
-	/// @param path 保存先のファイルパス。アプリが管理する既存のディレクトリを使い、リンクやリソースを避けてください。
+	/// @param path アプリが管理する保存先のファイルパス。シンボリックリンクやジャンクションを含むパス、リソースは指定できません。
 	/// @param options 通信オプション。既定では上書きを許可します。saveTo との二重指定は InvalidRequest エラーです。
 	/// @return HTTP 応答または入力・通信・保存エラー。保存成功は `result && result->isSaved()` で判定します。
 	/// @remark 200 で Content-Range がなく、Content-Length または chunked で本文の終端を確認できたときだけ保存します。
 	/// 接続の切断だけで終端を示す 200 応答は、途中切断と区別できないため OutputFailed エラーです。
 	/// 200 以外や Content-Range 付きの応答は、上限内の本文をメモリに受信します。
-	/// 失敗・中止時は既存ファイルを保持します。置換時に元のファイルの属性は引き継がれないことがあります。
+	/// @remark 保存対象の応答を受けてファイルを開く際に、必要な親ディレクトリを自動作成します。
+	/// 失敗・中止時は既存ファイルを保持し、作成した親ディレクトリも残します。
+	/// 置換時に元のファイルの属性は引き継がれないことがあります。
 	/// @see SaveAsync(), HTTPOptions::saveTo, HTTPOptions::maxResponseBytes
 	[[nodiscard]]
 	HTTPResult Save(URLView url, FilePathView path, HTTPOptions options = {});

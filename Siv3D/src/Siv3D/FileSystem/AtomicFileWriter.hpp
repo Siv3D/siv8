@@ -106,7 +106,8 @@ namespace s3d::detail
 		int64 m_size = 0;
 	};
 
-	// Write under an existing, trusted parent. Only commit() changes the destination.
+	// open() creates missing parents under a trusted directory. Only commit() publishes
+	// the file. Parent directories may be shared and are never removed by cancel().
 	class AtomicFileWriter final : public StagedOutput
 	{
 	public:

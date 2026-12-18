@@ -81,6 +81,28 @@ TEST_CASE("ZIPDisk.WriterPublication")
 	CHECK(*file == original);
 }
 
+TEST_CASE("ZIPDisk.ParentDirectories")
+{
+	const FilePath root = Test::OutputPath(U"zipdisk/parents/");
+	const FilePath archive = (root + U"保存/sub/archive.zip");
+	const FilePath output = (root + U"展開/sub/file.bin");
+	const Blob original{ "data", 4 };
+	ZIPWriter zip{ archive };
+	REQUIRE(zip);
+	REQUIRE(zip.add(U"a", original));
+	REQUIRE(zip.add(U"b", original));
+	REQUIRE(zip.close());
+
+	ZIPReader reader{ archive };
+	REQUIRE(reader);
+	constexpr size_t indices[] = { 0, 1 };
+	CHECK_FALSE(reader.extractAll(root + U"展開/all"));
+	CHECK_FALSE(reader.extractFiles(indices, (root + U"展開/selected")));
+	REQUIRE_FALSE(FileSystem::Exists(root + U"展開"));
+	REQUIRE(reader.extractToFile(U"a", output));
+	CHECK(Blob{ output } == original);
+}
+
 TEST_CASE("ZIPDisk.ExtractionRace")
 {
 	// Create the competing destination during extraction, after the output has been opened.
@@ -299,9 +321,11 @@ TEST_CASE("ZIPDisk.RejectLinkedParent")
 	REQUIRE_FALSE(error);
 	const ScopeExit unlink{ [&]() { std::filesystem::remove(alias, error); } };
 	CHECK_FALSE(ZIPWriter{ link + U"/archive.zip" });
+	CHECK_FALSE(ZIPWriter{ link + U"/missing/sub/archive.zip" });
 	ZIPReader reader{ MemoryReader{ TwoFileArchive() } };
 	REQUIRE(reader);
 	CHECK_FALSE(reader.extractToFile(U"a.txt", (link + U"/file")));
+	CHECK_FALSE(reader.extractToFile(U"a.txt", (link + U"/missing/sub/file")));
 	CHECK_FALSE(reader.extractAll(link + U"/all"));
 	CHECK(FileSystem::IsEmptyDirectory(directory));
 }

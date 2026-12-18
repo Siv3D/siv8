@@ -85,7 +85,7 @@ if (r && r->isOK())
 | v0.6.16 | v0.8 | 移行時の注意 |
 |---|---|---|
 | `SimpleHTTP::LoadAsync(url)` | `SimpleHTTP::GetAsync(url)` | 保存先の省略でメモリに受ける。初回は `GetAsync` に統一 |
-| `SimpleHTTP::Save(url, path)` | `auto r = SimpleHTTP::Save(url, path);` | 親ディレクトリを用意し、`r && r->isSaved()` で判定。上書き禁止なら第 3 引数に `{ .overwrite = false }` |
+| `SimpleHTTP::Save(url, path)` | `auto r = SimpleHTTP::Save(url, path);` | `r && r->isSaved()` で判定。上書き禁止なら第 3 引数に `{ .overwrite = false }` |
 | `SimpleHTTP::SaveAsync(url, path)` | `auto t = SimpleHTTP::SaveAsync(url, path);` | [完了後に結果を取得](../README.md#ファイルへの直接保存)。進捗だけでファイルを開かない |
 | `SimpleHTTP::Load(url, writer)` | `auto r = SimpleHTTP::Get(url);` | `r->body()` が所有するバイト列を使う。旧 writer への追記は明示する |
 | `SimpleHTTP::GetAsync(url, headers)` | `SimpleHTTP::GetAsync(url, { .headers = headers })` | ヘッダを名前と値の順序付き列にする。旧 `HashTable` は要素を移す |
@@ -272,8 +272,8 @@ JSON はオンデマンドで長さ付き `std::string_view` を `JSON::Parse` �
   `Content-Length` と受信量の一致か、chunked の正常な終端を確認してから確定する。長さ 0 と明示された 200 は空ファイルになる。長さの重複や chunked との併記は保存時に拒否する。
   HTTP/1.1 で[接続終了だけで区切る本文](https://www.rfc-editor.org/rfc/rfc9112.html#section-6.3)は中断と区別できない。メモリ受信では受理するが、保存対象なら `OutputFailed`（`HTTPErrorStage::Output`）とする。
   形式やハッシュの検証が必要なアセットは、別パスに取得して検証後にアプリが公開する。
-- ZIP・Zlib と共通の [AtomicFileWriter](../../filesystem/binary-file-io.md#単一ファイルの原子的な保存) で、保存先と同じ親に一時ファイルを排他作成する。
-  親はアプリが管理する既存のディレクトリとし、リンクをたどって別の保存先に変更しない。HTTP の `overwrite` は旧来に合わせ既定で許可し、禁止時は改名時にも競合を拒否する。
+- 保存対象の応答に限り、ZIP・Zlib と共通の [AtomicFileWriter](../../filesystem/binary-file-io.md#単一ファイルの原子的な保存) で親ディレクトリの作成と一時ファイルの排他作成を行う。
+  HTTP の `overwrite` は旧来に合わせ既定で許可し、禁止時は改名時にも競合を拒否する。
   [書き込み実数](https://curl.se/libcurl/c/CURLOPT_WRITEFUNCTION.html)が不足した場合や flush・close・改名の失敗も `OutputFailed`。一時ファイルの削除に失敗したら元の原因を保ち、`HTTPError::cleanupError`（`std::error_code`）に OS のエラーを残す。
 - **中止と確定の境界**を 1 か所にする。転送・`prepareCommit()` 成功後に未中止かつ期限内なら排他的に確定処理へ進む。それより前に中止が成立したら一時ファイルを破棄する。
   確定開始後は `commit()` の成否を返す。改名後に `Canceled` を返すと、アプリが以前のファイルを読み直せると誤認する。

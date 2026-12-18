@@ -135,16 +135,18 @@ TEST_CASE("Zlib.SingleStream")
 TEST_CASE("Zlib.FileToFile")
 {
 	const FilePath input = Test::OutputPath(U"zlib/入力.bin");
-	const FilePath compressed = Test::OutputPath(U"zlib/frame.z");
-	const FilePath output = Test::OutputPath(U"zlib/展開.bin");
+	const FilePath compressed = Test::OutputPath(U"zlib/圧縮/sub/frame.z");
+	const FilePath output = Test::OutputPath(U"zlib/展開/sub/展開.bin");
+	const FilePath limited = Test::OutputPath(U"zlib/limited/");
 	const Blob original = MakeZlibInput(128 * 1024);
 	REQUIRE(original.save(input));
 	CHECK_FALSE(Zlib::CompressFileToFile(input, compressed, 0));
+	CHECK_FALSE(FileSystem::Exists(Test::OutputPath(U"zlib/圧縮")));
 	REQUIRE(Zlib::CompressFileToFile(input, compressed));
 	CHECK(Zlib::Decompress(Blob{ compressed }) == original);
 
-	CHECK_FALSE(Zlib::DecompressFileToFile(compressed, output, { .maxOutputBytes = (original.size() - 1) }));
-	CHECK_FALSE(FileSystem::Exists(output));
+	CHECK_FALSE(Zlib::DecompressFileToFile(compressed, (limited + U"output.bin"), { .maxOutputBytes = (original.size() - 1) }));
+	CHECK(FileSystem::IsEmptyDirectory(limited));
 	REQUIRE(Zlib::DecompressFileToFile(compressed, output, { .maxOutputBytes = original.size() }));
 	CHECK(Blob{ output } == original);
 	CHECK_FALSE(Zlib::CompressFileToFile(input, input));
@@ -166,9 +168,9 @@ TEST_CASE("Zlib.FileBoundaries")
 	const FilePath output = (root + U"result.bin");
 	REQUIRE(Blob{}.save(source));
 	REQUIRE(Zlib::CompressFileToFile(source, compressed));
-	CHECK_FALSE(Zlib::CompressFileToFile(source, (root + U"missing/output.z")));
-	CHECK_FALSE(Zlib::DecompressFileToFile(compressed, (root + U"missing/output.bin")));
-	CHECK_FALSE(FileSystem::Exists(root + U"missing"));
+	CHECK_FALSE(Zlib::CompressFileToFile(source, (source + U"/sub/output.z")));
+	CHECK_FALSE(Zlib::DecompressFileToFile(compressed, (source + U"/sub/output.bin")));
+	CHECK(FileSystem::IsFile(source));
 	REQUIRE(Zlib::DecompressFileToFile(compressed, output, { .maxOutputBytes = 0 }));
 	REQUIRE(FileSystem::IsFile(output));
 	CHECK(FileSystem::FileSize(output) == 0);

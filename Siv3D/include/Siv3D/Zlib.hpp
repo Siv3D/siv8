@@ -132,11 +132,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @anchor zlib_file_output
 		/// @brief ファイルを分割して読み込み、zlib 形式で保存します。
 		/// @param inputPath 圧縮するファイルのパス
-		/// @param outputPath 既存ディレクトリ内の新規ファイルのパス
+		/// @param outputPath アプリが管理する新規ファイルのパス。シンボリックリンクやジャンクションを含むパス、リソースは指定できません。
 		/// @param compressionLevel 圧縮レベル（1 ～ 9）
 		/// @return 保存に成功した場合 true, 保存先がすでに存在する場合や処理に失敗した場合は false
+		/// @remark 必要な親ディレクトリを自動作成します。作成したディレクトリは失敗時も残ります。
 		[[nodiscard]]
 		bool CompressFileToFile(FilePathView inputPath, FilePathView outputPath, int32 compressionLevel = DefaultCompressionLevel);
 
@@ -148,9 +150,10 @@ namespace s3d
 
 		/// @brief zlib 形式のファイルを分割して読み込み、展開結果を保存します。
 		/// @param inputPath 展開するファイルのパス
-		/// @param outputPath 既存ディレクトリ内の新規ファイルのパス
+		/// @param outputPath 新規ファイルのパス。必要な親ディレクトリを自動作成します。
 		/// @param options 展開設定
 		/// @return 上限以内で保存に成功した場合 true, 保存先がすでに存在する場合や処理に失敗した場合は false
+		/// @see @ref zlib_file_output
 		[[nodiscard]]
 		bool DecompressFileToFile(FilePathView inputPath, FilePathView outputPath, DecompressFileOptions options = {});
 	}

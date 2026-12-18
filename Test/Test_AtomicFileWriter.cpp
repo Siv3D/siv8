@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <future>
 # include <Siv3D/FileSystem/AtomicFileWriter.hpp>
 # if SIV3D_PLATFORM(WINDOWS)
 # include <Siv3D/Windows/Windows.hpp>
@@ -106,14 +107,41 @@ TEST_CASE("AtomicFileWriter.CancelAndReopen")
 	}
 }
 
+TEST_CASE("AtomicFileWriter.CreateParents")
+{
+	const auto root = Test::OutputPath(U"atomic/parents/");
+	const auto directory = (root + U"素材/sub/");
+	const auto path = (directory + U"file.bin");
+	REQUIRE_FALSE(FileSystem::Exists(root));
+	AtomicFileWriter file;
+	REQUIRE(file.open(path, true));
+	REQUIRE(FileSystem::IsDirectory(directory));
+	CHECK_FALSE(FileSystem::Exists(path));
+	file.cancel();
+	CHECK_FALSE(file.cleanupError());
+	CHECK(FileSystem::IsDirectory(directory));
+	CHECK(FileSystem::IsEmptyDirectory(directory));
+
+	// A second writer can start using a new directory before the first writer cancels.
+	const auto shared = (directory + U"shared/");
+	REQUIRE(file.open(shared + U"discard.bin"));
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(shared + U"keep.bin"));
+	file.cancel();
+	CHECK_FALSE(file.cleanupError());
+	CHECK(FileSystem::DirectoryContents(shared).size() == 1);
+	CHECK(Blob{ shared + U"keep.bin" } == original);
+}
+
 TEST_CASE("AtomicFileWriter.CompetingCreators")
 {
-	const auto root = Test::OutputPath(U"atomic/race/");
+	const auto root = Test::OutputPath(U"atomic/race/sub/");
 	const auto path = (root + U"new.bin");
-	REQUIRE(FileSystem::CreateDirectories(root));
+	REQUIRE_FALSE(FileSystem::Exists(root));
 	AtomicFileWriter first, second;
-	REQUIRE(first.open(path));
+	auto opening = std::async(std::launch::async, [&] { return first.open(path); });
 	REQUIRE(second.open(path));
+	REQUIRE(opening.get());
 	REQUIRE(first.write("first", 5) == 5);
 	REQUIRE(second.write("second", 6) == 6);
 	REQUIRE(first.prepareCommit());
@@ -219,15 +247,23 @@ TEST_CASE("AtomicFileWriter.InvalidDestinations")
 	CHECK_FALSE(file.open(root));
 	CHECK_FALSE(file.open(root + U"."));
 	CHECK_FALSE(file.open(root + U".."));
-	REQUIRE_FALSE(file.open((root + U"missing/file"), true));
+	REQUIRE_FALSE(file.open((root + U"missing/sub/"), true));
+	REQUIRE_FALSE(file.open((root + U"missing/sub/file") + U'\0' + U"suffix"));
+	REQUIRE_FALSE(file.open((root + U"missing/sub/") + static_cast<char32_t>(0xD800)));
+# if not SIV3D_PLATFORM(WINDOWS)
+	REQUIRE_FALSE(file.open(root + U"missing/../file"));
+# endif
 	CHECK_FALSE(file.commit());
-	CHECK_FALSE(file.open(root + U'\0' + U"suffix"));
-	CHECK_FALSE(file.open(root + static_cast<char32_t>(0xD800)));
 	REQUIRE_FALSE(file.open(Resource(U"engine/texture/box-shadow/64.png"), true));
 	CHECK_FALSE(file.alreadyExists());
 	CHECK(FileSystem::IsEmptyDirectory(root));
 	CHECK_FALSE(file.open(Test::OutputPath(U"atomic/invalid"), true));
 	CHECK(file.alreadyExists());
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(root + U"file"));
+	CHECK_FALSE(file.open(root + U"file/sub/path", true));
+	CHECK_FALSE(file.alreadyExists());
+	CHECK(Blob{ root + U"file" } == original);
 }
 
 TEST_CASE("AtomicFileWriter.RejectLinkedFile")

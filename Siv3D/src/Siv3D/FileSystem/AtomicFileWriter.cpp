@@ -13,8 +13,10 @@
 # include <algorithm>
 # include <cerrno>
 # include <fcntl.h>
+# include <iterator>
 # include <sys/stat.h>
 # include <Siv3D/FileSystem.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/UUIDValue.hpp>
 # include <Siv3D/Unicode.hpp>
 # if SIV3D_PLATFORM(WINDOWS)
@@ -32,27 +34,110 @@ namespace s3d::detail
 	namespace
 	{
 		[[nodiscard]]
-		static bool CheckParent(const fs::path& parent)
+		static bool PrepareParent(const fs::path& parent, const bool createMissing)
 		{
-		# if SIV3D_PLATFORM(MACOS)
-			const int fd = ::open(parent.c_str(), (O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC));
-			return ((fd >= 0) && (::close(fd) == 0));
-		# else
+		# if SIV3D_PLATFORM(WINDOWS)
 			fs::path current = parent.root_path();
-			for (const auto& part : parent.relative_path())
+			const auto relative = parent.relative_path();
+			// A drive-qualified component can replace the prefix in path::operator/=.
+			if (createMissing && std::any_of(relative.begin(), relative.end(), [](const fs::path& part)
+				{ return (part.has_root_path() || (part == L"..")); }))
+			{
+				return false;
+			}
+			for (const auto& part : relative)
 			{
 				current /= part;
-			# if SIV3D_PLATFORM(WINDOWS)
-				const DWORD attributes = ::GetFileAttributesW(current.c_str());
+				DWORD attributes = ::GetFileAttributesW(current.c_str());
+				if ((attributes == INVALID_FILE_ATTRIBUTES) && createMissing)
+				{
+					const DWORD error = ::GetLastError();
+					if ((error != ERROR_FILE_NOT_FOUND) && (error != ERROR_PATH_NOT_FOUND))
+					{
+						return false;
+					}
+					if ((not ::CreateDirectoryW(current.c_str(), nullptr)) && (::GetLastError() != ERROR_ALREADY_EXISTS))
+					{
+						return false;
+					}
+					// Another writer may have created this component first. Check it in either case.
+					attributes = ::GetFileAttributesW(current.c_str());
+				}
 				if ((attributes == INVALID_FILE_ATTRIBUTES) || (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
 					|| not (attributes & FILE_ATTRIBUTE_DIRECTORY))
-			# else
-				std::error_code error;
-				if (not fs::is_directory(fs::symlink_status(current, error)))
-			# endif
 				{
 					return false;
 				}
+			}
+			return true;
+		# else
+			// Open the existing prefix without following links. Only the remaining suffix may be created.
+		# if SIV3D_PLATFORM(MACOS)
+			constexpr int Flags = (O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC);
+			int fd = ::open(parent.c_str(), Flags);
+			if (fd >= 0)
+			{
+				return (::close(fd) == 0);
+			}
+			if ((not createMissing) || (errno != ENOENT))
+			{
+				return false;
+			}
+
+			auto ancestor = parent;
+			auto part = parent.end();
+			do
+			{
+				// Never create a directory just to back out of it.
+				if ((not ancestor.has_relative_path()) || (ancestor.filename() == ".."))
+				{
+					return false;
+				}
+				ancestor = ancestor.parent_path();
+				--part;
+				fd = ::open(ancestor.c_str(), Flags);
+			} while ((fd < 0) && (errno == ENOENT));
+		# else
+			// Without O_NOFOLLOW_ANY, check each component starting at the root.
+			constexpr int Flags = (O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+			int fd = ::open(parent.root_path().c_str(), Flags);
+			auto part = std::next(parent.begin());
+		# endif
+			if (fd < 0)
+			{
+				return false;
+			}
+			const ScopeExit closeDirectory{ [&fd] { ::close(fd); } };
+		# if not SIV3D_PLATFORM(MACOS)
+			for (; part != parent.end(); ++part)
+			{
+				const int next = ::openat(fd, part->c_str(), Flags);
+				if (next < 0)
+				{
+					if ((not createMissing) || (errno != ENOENT) || (std::find(part, parent.end(), "..") != parent.end()))
+					{
+						return false;
+					}
+					break;
+				}
+				::close(fd);
+				fd = next;
+			}
+		# endif
+			for (; part != parent.end(); ++part)
+			{
+				// Even on EEXIST, open the actual directory before using it as the next parent.
+				if ((::mkdirat(fd, part->c_str(), 0700) != 0) && (errno != EEXIST))
+				{
+					return false;
+				}
+				const int next = ::openat(fd, part->c_str(), Flags);
+				if (next < 0)
+				{
+					return false;
+				}
+				::close(fd);
+				fd = next;
 			}
 			return true;
 		# endif
@@ -143,7 +228,7 @@ namespace s3d::detail
 		const auto filename = m_target.filename();
 		const auto parent = m_target.parent_path();
 		if (filename.empty() || (filename == ".") || (filename == "..")
-			|| (not CheckParent(parent)) || FileSystem::IsResourcePath(path))
+			|| FileSystem::IsResourcePath(path) || (not PrepareParent(parent, (mode != Mode::NewDirectory))))
 		{
 			return false;
 		}

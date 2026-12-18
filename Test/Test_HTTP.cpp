@@ -319,7 +319,8 @@ TEST_CASE("HTTP.transfer_limits")
 TEST_CASE("HTTP.save_async_redirect_and_relative_path")
 {
 	const auto root = Test::OutputPath(U"http/redirect/");
-	const auto path = (root + U"保存.bin");
+	constexpr FilePathView relative = U"保存/sub/file.bin";
+	const auto path = (root + relative);
 	const auto other = (root + U"other/");
 	REQUIRE(FileSystem::CreateDirectories(other));
 	HTTPServer server({
@@ -330,7 +331,7 @@ TEST_CASE("HTTP.save_async_redirect_and_relative_path")
 	const auto previous = FileSystem::CurrentDirectory();
 	const ScopeExit restore{ [&] { CHECK(FileSystem::ChangeCurrentDirectory(previous)); } };
 	REQUIRE(FileSystem::ChangeCurrentDirectory(root));
-	auto task = SimpleHTTP::SaveAsync(server.url(), U"保存.bin",
+	auto task = SimpleHTTP::SaveAsync(server.url(), relative,
 		{ .overwrite = false, .timeout = 10s, .maxResponseBytes = 5, .redirects = HTTPRedirect::SameOrigin, .allowHTTP = true });
 	REQUIRE(FileSystem::ChangeCurrentDirectory(other));
 	server.resume();
@@ -342,6 +343,22 @@ TEST_CASE("HTTP.save_async_redirect_and_relative_path")
 	CHECK_FALSE(result->headers().first("X-Trailer"));
 	CHECK(Blob{ path } == Blob{ "abcde", 5 });
 	CHECK(FileSystem::IsEmptyDirectory(other));
+}
+
+TEST_CASE("HTTP.save_creates_parents_only_for_file_output")
+{
+	const auto root = Test::OutputPath(U"http/download/");
+	const auto path = (root + U"素材/data/file.bin");
+	HTTPServer server{ Reply("missing", "404 Not Found"), Reply("data") };
+	const auto missing = SimpleHTTP::Save(server.url(), path, Local);
+	REQUIRE(missing);
+	CHECK(missing->getStatusCodeInt() == 404);
+	CHECK_FALSE(missing->isSaved());
+	CHECK(missing->body() == Blob{ "missing", 7 });
+	CHECK_FALSE(FileSystem::Exists(root));
+
+	CheckSaved(SimpleHTTP::Save(server.url(), path, Local), path);
+	CHECK(Blob{ path } == Blob{ "data", 4 });
 }
 
 TEST_CASE("HTTP.save_post_json_and_empty_file")
@@ -447,7 +464,7 @@ TEST_CASE("HTTP.save_failures_preserve_destination")
 	check(SimpleHTTP::Save(server.url(), path, Local), HTTPErrorCode::TooLarge);
 	check(SimpleHTTP::Save(server.url(), path, { .timeout = 10s, .maxResponseBytes = 3, .allowHTTP = true }), HTTPErrorCode::TooLarge);
 	check(SimpleHTTP::Save(server.url(), path, { .overwrite = false, .timeout = 10s, .allowHTTP = true }), HTTPErrorCode::OutputFailed);
-	check(SimpleHTTP::Save(server.url(), (root + U"missing/file.bin"), Local), HTTPErrorCode::OutputFailed);
+	check(SimpleHTTP::Save(server.url(), (path + U"/sub/file.bin"), Local), HTTPErrorCode::OutputFailed);
 }
 
 TEST_CASE("HTTP.save_competing_creator")
@@ -552,11 +569,13 @@ TEST_CASE("HTTP.save_rejects_junction_ancestor")
 	const auto path = (alias + U"/" + name);
 	REQUIRE(Blob{ path } == original);
 
-	HTTPServer server{ Reply("new") };
+	HTTPServer server{ Reply("new"), Reply("new") };
 	const auto result = SimpleHTTP::Save(server.url(), path, Local);
 	CheckError(result, HTTPErrorCode::OutputFailed);
 	CHECK(result.error().stage == HTTPErrorStage::Output);
 	CHECK_FALSE(result.error().cleanupError);
+	CheckError(SimpleHTTP::Save(server.url(), (alias + U"/missing/sub/file.bin"), Local), HTTPErrorCode::OutputFailed);
+	CHECK_FALSE(FileSystem::Exists(directory + U"missing"));
 	CHECK(Blob{ directory + name } == original);
 	CHECK(FileSystem::DirectoryContents(directory + U"nested/").size() == 1);
 }

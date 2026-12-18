@@ -130,7 +130,7 @@
 
 ### 保存時の既存ファイルの保護
 
-- `save()` / `saveMinified()` に [AtomicFileWriter](docs/filesystem/binary-file-io.md#単一ファイルの原子的な保存) を使うか決める。失敗時の既存ファイル保護と、親ディレクトリの自動作成・リンク・置換時の属性に関する互換性を併せて検討する。
+- `save()` / `saveMinified()` に [AtomicFileWriter](docs/filesystem/binary-file-io.md#単一ファイルの原子的な保存) を使うか決める。親ディレクトリの自動作成を維持しつつ、失敗時の既存ファイル保護と、リンク・置換時の属性に関する互換性を検討する。
 
 ### BSON の互換性と検証
 

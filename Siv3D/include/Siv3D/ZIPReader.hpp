@@ -116,9 +116,10 @@ namespace s3d
 		/// @anchor zip_disk
 		/// @brief 指定したファイルに展開します。検証後に保存を確定し、既存ファイルは既定で保持します。
 		/// @param name ZIP 内の名前
-		/// @param path 信頼できる既存の親ディレクトリに保存するファイルのパス
+		/// @param path アプリが管理する保存先のファイルパス。シンボリックリンクやジャンクションを含むパス、リソースは指定できません。
 		/// @param options 展開設定
 		/// @return 成功または展開できなかった原因
+		/// @remark 必要な親ディレクトリを自動作成します。作成したディレクトリは失敗時も残ります。
 		[[nodiscard]]
 		Result<void, ZIPError> extractToFile(StringView name, FilePathView path, const ZIPDiskOptions& options = {});
 

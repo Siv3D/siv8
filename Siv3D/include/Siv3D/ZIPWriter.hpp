@@ -28,6 +28,7 @@ namespace s3d
 		ZIPWriter() noexcept;
 
 		/// @brief ファイルへの保存を開始します。失敗時は error() で原因を確認できます。
+		/// @see @ref zip_file_output
 		[[nodiscard]]
 		explicit ZIPWriter(FilePathView path, const ZIPWriterOptions& options = {});
 
@@ -41,10 +42,12 @@ namespace s3d
 		ZIPWriter& operator =(ZIPWriter&&) noexcept;
 		~ZIPWriter();
 
+		/// @anchor zip_file_output
 		/// @brief 未確定の出力を取り消し、ファイルへの保存を開始します。
-		/// @param path 信頼できる既存の親ディレクトリの下の保存先
+		/// @param path アプリが管理する保存先のファイルパス。シンボリックリンクやジャンクションを含むパス、リソースは指定できません。
 		/// @param options 作成設定。既存ファイルは既定で保持します。
 		/// @return 成功または保存を開始できなかった原因
+		/// @remark 必要な親ディレクトリを自動作成します。作成したディレクトリは失敗・取り消し時も残ります。
 		[[nodiscard]]
 		Result<void, ZIPError> open(FilePathView path, const ZIPWriterOptions& options = {});
 
