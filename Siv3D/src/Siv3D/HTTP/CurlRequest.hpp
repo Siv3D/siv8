@@ -12,7 +12,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "HTTPTask.hpp"
+# include "HTTPFile.hpp"
 # include <curl/curl.h>
 
 namespace s3d::detail
@@ -69,6 +69,7 @@ namespace s3d::detail
 		HTTPJob job;
 		CurlURL target;
 		std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> easy{ nullptr, curl_easy_cleanup };
+		std::unique_ptr<HTTPFile> file;
 
 		CurlRequest(HTTPJob&& input, HTTPBodyBudget& budget)
 			: job{ std::move(input) }
@@ -80,7 +81,10 @@ namespace s3d::detail
 		Optional<HTTPErrorCode> prepare();
 
 		[[nodiscard]]
-		bool setup();
+		bool setup(HTTPFileQueue& files);
+
+		[[nodiscard]]
+		Optional<HTTPErrorCode> pollFile();
 
 		// none は同一オリジンの次の転送を開始する場合のみ。
 		[[nodiscard]]
@@ -92,10 +96,13 @@ namespace s3d::detail
 	private:
 
 		HTTPBodyBudget& m_budget;
+		HTTPFileQueue* m_files = nullptr;
 		curl_slist* m_requestHeaders = nullptr;
 		Array<std::string> m_visited;
 		size_t m_headerBytes = 0;
 		size_t m_bodyBytes = 0;
+		uint64 m_limit = 0;
+		Optional<uint64> m_contentLength;
 		Optional<HTTPStatusCode> m_status;
 		HTTPHeaders m_headers;
 		bool m_headersComplete = false;
@@ -104,6 +111,9 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		Optional<HTTPErrorCode> onHeader(std::string_view line);
+
+		[[nodiscard]]
+		Optional<HTTPErrorCode> prepareFile();
 
 		static size_t Header(char* data, size_t size, size_t count, void* context) noexcept;
 		static size_t Write(char* data, size_t size, size_t count, void* context) noexcept;

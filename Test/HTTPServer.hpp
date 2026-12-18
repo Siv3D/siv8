@@ -13,11 +13,13 @@
 # include <Siv3D/Format.hpp>
 # include <Siv3D/HTTPResponse.hpp>
 # include <array>
+# include <atomic>
 # include <charconv>
 # include <condition_variable>
 # include <mutex>
 # include <stdexcept>
 # include <thread>
+# include <utility>
 # include <vector>
 
 # if SIV3D_PLATFORM(WINDOWS)
@@ -48,8 +50,10 @@ namespace s3d::Test
 			std::string body;
 		};
 
-		explicit HTTPServer(std::initializer_list<std::string> replies)
+		// Optional final bytes of the first reply are withheld until resume().
+		explicit HTTPServer(std::initializer_list<std::string> replies, std::string tail = {})
 			: m_replies{ replies }
+			, m_tail{ std::move(tail) }
 		{
 			sockaddr_in address{};
 			address.sin_family = AF_INET;
@@ -70,6 +74,11 @@ namespace s3d::Test
 		URL url(URLView path = U"/") const
 		{
 			return Format(U"http://127.0.0.1:", m_port, path);
+		}
+
+		void resume()
+		{
+			m_resumed = true;
 		}
 
 		std::vector<Request> requests() const
@@ -152,10 +161,13 @@ namespace s3d::Test
 			size_t id = 0;
 			std::string input;
 			std::string_view output;
+			std::string_view tail;
 			bool close = false;
 		};
 
 		const std::vector<std::string> m_replies;
+		const std::string m_tail;
+		std::atomic<bool> m_resumed{ false };
 		uint16 m_port = 0;
 		mutable std::mutex m_mutex;
 		std::condition_variable m_changed;
@@ -240,6 +252,10 @@ namespace s3d::Test
 			}
 
 			client.output = m_replies[index];
+			if (index == 0)
+			{
+				client.tail = m_tail;
+			}
 			client.close = client.output.contains("\r\nConnection: close\r\n");
 			return true;
 		}
@@ -257,7 +273,7 @@ namespace s3d::Test
 				return ((n < 0) && WouldBlock());
 			}
 			client.output.remove_prefix(static_cast<size_t>(n));
-			return ((not client.output.empty()) || (not client.close));
+			return ((not client.output.empty()) || (not client.tail.empty()) || (not client.close));
 		}
 
 		void serve(const std::stop_token stop)
@@ -270,6 +286,19 @@ namespace s3d::Test
 			size_t nextID = 0;
 			while (not stop.stop_requested())
 			{
+				if (m_resumed)
+				{
+					for (size_t i = 1; i < count; ++i)
+					{
+						auto& client = clients[i];
+						if (client.output.empty() && (not client.tail.empty()))
+						{
+							client.output = std::exchange(client.tail, {});
+							sockets[i].events = POLLWRNORM;
+						}
+					}
+				}
+
 				# if SIV3D_PLATFORM(WINDOWS)
 					const auto ready = ::WSAPoll(sockets.data(), static_cast<ULONG>(count), 10);
 				# else

@@ -2970,6 +2970,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\CurlRequest.hpp">
       <Filter>src\Siv3D\HTTP</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPFile.hpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPTask.hpp">
       <Filter>src\Siv3D\HTTP</Filter>
     </ClInclude>
@@ -10074,6 +10077,9 @@
       <Filter>src\Siv3D\HTTP</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivHTTPResponse.cpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\HTTPFile.cpp">
       <Filter>src\Siv3D\HTTP</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivSimpleHTTP.cpp">

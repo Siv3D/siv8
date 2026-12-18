@@ -373,7 +373,9 @@
     <ClCompile Include="..\Test\Test_RangeFormatter.cpp" />
     <ClCompile Include="..\Test\Test_FunctionRef.cpp" />
     <ClCompile Include="..\Test\Test_HardwareTickClock.cpp" />
-    <ClCompile Include="..\Test\Test_HTTP.cpp" />
+    <ClCompile Include="..\Test\Test_HTTP.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Hash.cpp" />
     <ClCompile Include="..\Test\Test_KDTree.cpp" />
     <ClCompile Include="..\Test\Test_IsPrime.cpp" />

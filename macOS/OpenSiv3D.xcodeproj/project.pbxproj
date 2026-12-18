@@ -3862,6 +3862,7 @@
 		EE492FA0CFEC44A2BFEE159C /* SimpleHTTP.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BCCDBCCA181B4B79934E2728 /* SimpleHTTP.hpp */; };
 		E209DE0E3DFD4E25B0762A8F /* HTTPResponse.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 9B5EF8BF19B249B8A9BE658D /* HTTPResponse.ipp */; };
 		3D2E92F272CB470A9230E56D /* CurlRequest.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 31798D1CD9D74BD887C2A2D6 /* CurlRequest.hpp */; };
+		7AFBE4F294DE48E49F83B9E0 /* HTTPFile.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C8A9E39565294DA088B2EC52 /* HTTPFile.hpp */; };
 		E47842D0A394476190E63142 /* HTTPTask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D285C68FE8D24584AD5178B6 /* HTTPTask.hpp */; };
 		E9328D4C35F4483FB876E492 /* IHTTP.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3DE71443A5CE4F7BBCDC98AB /* IHTTP.hpp */; };
 		48828318812C4845BC0483BD /* JSONValidation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 76B739B49D6E462D80FDA18E /* JSONValidation.hpp */; };
@@ -3869,8 +3870,9 @@
 		F92ED3E598A3416D89D5C58C /* CurlRequest.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FFE7298F6A374424944F2711 /* CurlRequest.cpp */; };
 		84A60694EB144449802A1448 /* SivAsyncHTTPTask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 098769AC592C48C38E22DD65 /* SivAsyncHTTPTask.cpp */; };
 		BFD9D317747D49B3B1156C6A /* SivHTTPResponse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 139F30BF8E9744AEAED914B0 /* SivHTTPResponse.cpp */; };
+		2FEBED50E7CB4DE6A1C204DB /* HTTPFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F40E19F588A44D2C91371108 /* HTTPFile.cpp */; };
 		646F9CCE5CFA43C4918DF83F /* SivSimpleHTTP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EDA8926F0794A82ABD6D478 /* SivSimpleHTTP.cpp */; };
-		873F5F5BD38841CA9B3DE201 /* Test_HTTP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */; };
+		873F5F5BD38841CA9B3DE201 /* Test_HTTP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		49F8A61AE2A043E6B1B0C895 /* libcurl.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 79A2CEDFF3F94DDEB6D30400 /* libcurl.tbd */; };
 /* End PBXBuildFile section */
 
@@ -7901,6 +7903,7 @@
 		BCCDBCCA181B4B79934E2728 /* SimpleHTTP.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SimpleHTTP.hpp; sourceTree = "<group>"; };
 		9B5EF8BF19B249B8A9BE658D /* HTTPResponse.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPResponse.ipp; sourceTree = "<group>"; };
 		31798D1CD9D74BD887C2A2D6 /* CurlRequest.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CurlRequest.hpp; sourceTree = "<group>"; };
+		C8A9E39565294DA088B2EC52 /* HTTPFile.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPFile.hpp; sourceTree = "<group>"; };
 		D285C68FE8D24584AD5178B6 /* HTTPTask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPTask.hpp; sourceTree = "<group>"; };
 		3DE71443A5CE4F7BBCDC98AB /* IHTTP.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IHTTP.hpp; sourceTree = "<group>"; };
 		76B739B49D6E462D80FDA18E /* JSONValidation.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = JSONValidation.hpp; sourceTree = "<group>"; };
@@ -7908,6 +7911,7 @@
 		FFE7298F6A374424944F2711 /* CurlRequest.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CurlRequest.cpp; sourceTree = "<group>"; };
 		098769AC592C48C38E22DD65 /* SivAsyncHTTPTask.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivAsyncHTTPTask.cpp; sourceTree = "<group>"; };
 		139F30BF8E9744AEAED914B0 /* SivHTTPResponse.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivHTTPResponse.cpp; sourceTree = "<group>"; };
+		F40E19F588A44D2C91371108 /* HTTPFile.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = HTTPFile.cpp; sourceTree = "<group>"; };
 		4EDA8926F0794A82ABD6D478 /* SivSimpleHTTP.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSimpleHTTP.cpp; sourceTree = "<group>"; };
 		8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_HTTP.cpp; sourceTree = "<group>"; };
 		BC3C7AF9CD0545F0BA5F4A0F /* HTTPServer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPServer.hpp; sourceTree = "<group>"; };
@@ -12440,10 +12444,12 @@
 				42BA76D6947E4A85A9C6A7CA /* CHTTP.cpp */,
 				FFE7298F6A374424944F2711 /* CurlRequest.cpp */,
 				31798D1CD9D74BD887C2A2D6 /* CurlRequest.hpp */,
+				C8A9E39565294DA088B2EC52 /* HTTPFile.hpp */,
 				D285C68FE8D24584AD5178B6 /* HTTPTask.hpp */,
 				3DE71443A5CE4F7BBCDC98AB /* IHTTP.hpp */,
 				098769AC592C48C38E22DD65 /* SivAsyncHTTPTask.cpp */,
 				139F30BF8E9744AEAED914B0 /* SivHTTPResponse.cpp */,
+				F40E19F588A44D2C91371108 /* HTTPFile.cpp */,
 				4EDA8926F0794A82ABD6D478 /* SivSimpleHTTP.cpp */,
 			);
 			path = HTTP;
@@ -16938,6 +16944,7 @@
 				EE492FA0CFEC44A2BFEE159C /* SimpleHTTP.hpp in Headers */,
 				E209DE0E3DFD4E25B0762A8F /* HTTPResponse.ipp in Headers */,
 				3D2E92F272CB470A9230E56D /* CurlRequest.hpp in Headers */,
+				7AFBE4F294DE48E49F83B9E0 /* HTTPFile.hpp in Headers */,
 				E47842D0A394476190E63142 /* HTTPTask.hpp in Headers */,
 				E9328D4C35F4483FB876E492 /* IHTTP.hpp in Headers */,
 				48828318812C4845BC0483BD /* JSONValidation.hpp in Headers */,
@@ -19948,6 +19955,7 @@
 				F92ED3E598A3416D89D5C58C /* CurlRequest.cpp in Sources */,
 				84A60694EB144449802A1448 /* SivAsyncHTTPTask.cpp in Sources */,
 				BFD9D317747D49B3B1156C6A /* SivHTTPResponse.cpp in Sources */,
+				2FEBED50E7CB4DE6A1C204DB /* HTTPFile.cpp in Sources */,
 				646F9CCE5CFA43C4918DF83F /* SivSimpleHTTP.cpp in Sources */,
 				F9797E2F2F631E9600518D26 /* SivHTTPStatusCode.cpp in Sources */,
 				F98605832BDA7E32006A4C0F /* CCursor.mm in Sources */,

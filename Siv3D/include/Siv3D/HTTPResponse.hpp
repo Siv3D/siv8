@@ -12,6 +12,7 @@
 # pragma once
 # include <string>
 # include <string_view>
+# include <system_error>
 # include <utility>
 # include "Array.hpp"
 # include "Blob.hpp"
@@ -83,6 +84,7 @@ namespace s3d
 		TransferFailed,       //!< 送受信が途中で失敗
 		TooLarge,             //!< ヘッダまたは本文の上限を超過
 		UnsupportedEncoding,  //!< 未対応の符号化
+		OutputFailed,         //!< ファイルの保存に失敗
 	};
 
 	/// @brief HTTP リクエストが失敗した段階
@@ -92,6 +94,7 @@ namespace s3d
 		Queue,    //!< 受付・待機
 		Connect,  //!< 接続
 		Transfer, //!< 送受信
+		Output,   //!< ファイル保存
 	};
 
 	/// @brief HTTP リクエストの失敗。通信を完了できなかった場合でもサーバーで処理された可能性があります。
@@ -105,6 +108,9 @@ namespace s3d
 
 		/// @brief 失敗までに取得した最終応答のヘッダ
 		HTTPHeaders headers{};
+
+		/// @brief 一時ファイルの削除にも失敗した場合のエラー。通常はエラーなし
+		std::error_code cleanupError{};
 	};
 
 	/// @brief HTTP リクエストの失敗の原因を表す列挙名を出力します。
@@ -117,6 +123,7 @@ namespace s3d
 	{
 		Empty,       //!< 本文が空
 		InvalidJSON, //!< JSON として解析できない
+		NotInMemory, //!< 本文はファイルに保存済み
 	};
 
 	////////////////////////////////////////////////////////////////
@@ -196,7 +203,18 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 所有する本文のバイト列を参照します。
+		/// @brief 本文をファイルに保存できたかを返します。空のファイルを保存した場合も true です。
+		[[nodiscard]]
+		bool isSaved() const noexcept;
+
+		/// @brief 保存したファイルの絶対パスを返します。未保存の場合は空の文字列です。
+		[[nodiscard]]
+		const FilePath& savedPath() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		void savedPath() const&& = delete;
+
+		/// @brief メモリに受信した本文のバイト列を参照します。
+		/// @remark isSaved() が true の場合、body() と bodyReader() のデータは空です。
 		[[nodiscard]]
 		const Blob& body() const& noexcept SIV3D_LIFETIMEBOUND;
 
@@ -214,7 +232,7 @@ namespace s3d
 		void bodyReader() const&& = delete;
 
 		/// @brief 本文を UTF-8 の JSON として解析します。
-		/// @return 解析した JSON（null を含む）。本文が空の場合は Empty、解析できない場合は InvalidJSON
+		/// @return 解析した JSON（null を含む）。ファイル保存済みの場合は NotInMemory、空の本文は Empty、解析できない場合は InvalidJSON
 		/// @remark 呼び出すたびに解析します。複数の項目を読むときは戻り値を保持してください。
 		/// @see JSON::Parse()
 		[[nodiscard]]
@@ -228,6 +246,7 @@ namespace s3d
 		HTTPHeaders m_headers;
 		Blob m_body;
 		URL m_url;
+		FilePath m_savedPath;
 	};
 
 	/// @brief 受信を完了した応答、または完了できなかった原因。HTTP ステータスによる成功判定には HTTPResponse::isSuccessful() を使います。

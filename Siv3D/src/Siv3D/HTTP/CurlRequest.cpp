@@ -199,7 +199,7 @@ namespace s3d
 		{
 			easy.reset();
 			curl_slist_free_all(m_requestHeaders);
-			m_budget.remaining += (job.uploadSize() + m_bodyBytes);
+			m_budget.remaining += (job.uploadSize() + (file ? 0 : m_bodyBytes));
 		}
 
 		Optional<HTTPErrorCode> CurlRequest::prepare()
@@ -320,8 +320,15 @@ namespace s3d
 			return error;
 		}
 
-		bool CurlRequest::setup()
+		bool CurlRequest::setup(HTTPFileQueue& files)
 		{
+			m_files = &files;
+			const auto& options = job.request.options;
+			m_limit = options.maxResponseBytes.value_or(16ull * 1024 * 1024);
+			if (options.saveTo)
+			{
+				m_limit = std::min<uint64>(m_limit, (256 * 1024));
+			}
 			easy.reset(curl_easy_init());
 			if (not easy)
 			{
@@ -387,6 +394,59 @@ namespace s3d
 			}
 		}
 
+		Optional<HTTPErrorCode> CurlRequest::prepareFile()
+		{
+			// 接続の切断だけでは、意図した EOF と途中切断を区別できない。
+			const auto lengths = m_headers.all("Content-Length");
+			const auto encodings = m_headers.all("Transfer-Encoding");
+			if (lengths.empty() && encodings.empty())
+			{
+				return Code::OutputFailed;
+			}
+			if ((lengths.size() + encodings.size()) != 1)
+			{
+				return Code::ProtocolError;
+			}
+			m_limit = job.request.options.maxResponseBytes.value_or(512ull * 1024 * 1024);
+			if (not lengths.empty())
+			{
+				const auto length = lengths.front();
+				uint64 bytes = 0;
+				const auto end = (length.data() + length.size());
+				const auto parsed = std::from_chars(length.data(), end, bytes);
+				if ((parsed.ec != std::errc{}) || (parsed.ptr != end))
+				{
+					return Code::ProtocolError;
+				}
+				if (m_limit < bytes)
+				{
+					return Code::TooLarge;
+				}
+				m_contentLength = bytes;
+			}
+			file = std::make_unique<HTTPFile>(*m_files, job);
+			return none;
+		}
+
+		Optional<HTTPErrorCode> CurlRequest::pollFile()
+		{
+			switch (file->poll())
+			{
+			case HTTPFile::Action::Failed:
+				return Code::OutputFailed;
+			case HTTPFile::Action::Resume:
+				// 再開中に Write が再入してもよいよう、キューのロックは解放済み。
+				if (curl_easy_pause(easy.get(), CURLPAUSE_CONT) != CURLE_OK)
+				{
+					return m_failure.value_or(Code::TransferFailed);
+				}
+				break;
+			case HTTPFile::Action::None:
+				break;
+			}
+			return none;
+		}
+
 		Optional<HTTPErrorCode> CurlRequest::onHeader(std::string_view line)
 		{
 			if ((HeaderLimit - m_headerBytes) < line.size())
@@ -448,6 +508,10 @@ namespace s3d
 					const std::lock_guard lock{ job.state->mutex };
 					job.state->progress.downloadTotalBytes = 0;
 				}
+				if (job.request.options.saveTo && (*m_status == HTTPStatusCode::Ok) && (not m_headers.first("Content-Range")))
+				{
+					return prepareFile();
+				}
 				return none;
 			}
 
@@ -501,8 +565,31 @@ namespace s3d
 		{
 			auto& request = *static_cast<CurlRequest*>(context);
 			const size_t bytes = (size * count);
-			const auto limit = request.job.request.options.maxResponseBytes;
-			if (((limit - request.m_bodyBytes) < bytes) || (not request.m_budget.reserve(bytes)))
+			if (not bytes)
+			{
+				return 0;
+			}
+			if ((request.m_limit - request.m_bodyBytes) < bytes)
+			{
+				request.m_failure = Code::TooLarge;
+				return 0;
+			}
+			if (request.file)
+			{
+				static_assert(CURL_MAX_WRITE_SIZE <= (HTTPFile::Capacity / 2));
+				switch (request.file->append(data, bytes))
+				{
+				case HTTPFile::WriteResult::Pause:
+					return CURL_WRITEFUNC_PAUSE;
+				case HTTPFile::WriteResult::Failed:
+					request.m_failure = Code::OutputFailed;
+					return 0;
+				case HTTPFile::WriteResult::Accepted:
+					request.m_bodyBytes += bytes;
+					return bytes;
+				}
+			}
+			if (not request.m_budget.reserve(bytes))
 			{
 				request.m_failure = Code::TooLarge;
 				return 0;
@@ -548,7 +635,7 @@ namespace s3d
 		{
 			if (m_failure)
 			{
-				return fail(*m_failure, Stage::Transfer);
+				return fail(*m_failure, (*m_failure == Code::OutputFailed) ? Stage::Output : Stage::Transfer);
 			}
 			if (job.deadline <= std::chrono::steady_clock::now())
 			{
@@ -566,6 +653,10 @@ namespace s3d
 				|| (status != static_cast<long>(*m_status)))
 			{
 				return fail(Code::ProtocolError, Stage::Transfer);
+			}
+			if (m_contentLength && (*m_contentLength != m_bodyBytes))
+			{
+				return fail(Code::TransferFailed, Stage::Transfer);
 			}
 
 			const auto& request = job.request;

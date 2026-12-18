@@ -39,6 +39,7 @@ namespace s3d
 			case TransferFailed: return U"TransferFailed"_sv;
 			case TooLarge: return U"TooLarge"_sv;
 			case UnsupportedEncoding: return U"UnsupportedEncoding"_sv;
+			case OutputFailed: return U"OutputFailed"_sv;
 			}
 
 			return U"Unknown"_sv;
@@ -98,6 +99,10 @@ namespace s3d
 
 	Result<JSON, HTTPBodyError> HTTPResponse::getAsJSON() const
 	{
+		if (isSaved())
+		{
+			return Err{ HTTPBodyError::NotInMemory };
+		}
 		if (m_body.isEmpty())
 		{
 			return Err{ HTTPBodyError::Empty };

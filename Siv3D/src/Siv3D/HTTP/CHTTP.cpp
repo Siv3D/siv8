@@ -38,7 +38,7 @@ namespace s3d
 			HTTPBodyBudget budget;
 			Requests incoming;
 			std::atomic<size_t> waiting{ 0 };
-			bool stopping = false;
+			std::atomic<bool> stopping{ false };
 			CURLM* multi = nullptr;
 
 			// 他スレッドから許可する唯一の multi 操作。終了時の切り離しと直列化する。
@@ -62,7 +62,8 @@ namespace s3d
 		public:
 
 			explicit HTTPWorker(HTTPQueue& queue)
-				: m_queue{ queue } {}
+				: m_queue{ queue }
+				, m_files{ queue, queue.stopping } {}
 
 			void run()
 			{
@@ -103,7 +104,10 @@ namespace s3d
 				}
 				for (auto& request : m_active)
 				{
-					curl_multi_remove_handle(m_multi, request.easy.get());
+					if (request.easy)
+					{
+						curl_multi_remove_handle(m_multi, request.easy.get());
+					}
 				}
 				if (m_multi)
 				{
@@ -112,12 +116,21 @@ namespace s3d
 
 				for (auto& request : m_active)
 				{
-					request.job.state->publish(request.fail(reason, Stage::Transfer));
+					if (not request.file)
+					{
+						request.job.state->publish(request.fail(reason, Stage::Transfer));
+					}
+					else if (request.easy)
+					{
+						request.easy.reset();
+						request.file->finish(request.fail(reason, Stage::Transfer));
+					}
 				}
 				for (auto& request : m_pending)
 				{
 					request.job.state->publish(request.fail(reason, Stage::Queue));
 				}
+				m_files.join();
 				m_active.clear();
 				m_pending.clear();
 			}
@@ -125,6 +138,7 @@ namespace s3d
 		private:
 
 			HTTPQueue& m_queue;
+			HTTPFileQueue m_files;
 			CURLM* m_multi = nullptr;
 			Requests m_pending;
 			Requests m_active;
@@ -162,7 +176,7 @@ namespace s3d
 
 			Optional<Code> start(CurlRequest& request)
 			{
-				if (not request.setup())
+				if (not request.setup(m_files))
 				{
 					return Code::InitializationFailed;
 				}
@@ -227,20 +241,55 @@ namespace s3d
 				}
 			}
 
+			// multi から外した後も、保存と後始末が終わるまでは要求とその実行枠を保持する。
+			void finish(const Requests::iterator it, HTTPResult&& result)
+			{
+				if (it->file)
+				{
+					it->easy.reset();
+					it->file->finish(std::move(result));
+				}
+				else
+				{
+					it->job.state->publish(std::move(result));
+					m_active.erase(it);
+				}
+			}
+
 			bool pump()
 			{
 				for (auto it = m_active.begin(); it != m_active.end();)
 				{
 					auto current = it++;
+					if (not current->easy)
+					{
+						if (current->file->done())
+						{
+							m_active.erase(current);
+						}
+						continue;
+					}
 					const auto& job = current->job;
-					if (job.state->canceled || (job.deadline <= Clock::now()))
+					Optional<Code> error;
+					if (job.state->canceled)
+					{
+						error = Code::Canceled;
+					}
+					else if (job.deadline <= Clock::now())
+					{
+						error = Code::Timeout;
+					}
+					else if (current->file)
+					{
+						error = current->pollFile();
+					}
+					if (error)
 					{
 						if (curl_multi_remove_handle(m_multi, current->easy.get()) != CURLM_OK)
 						{
 							return false;
 						}
-						job.state->publish(current->fail((job.state->canceled ? Code::Canceled : Code::Timeout), Stage::Transfer));
-						m_active.erase(current);
+						finish(current, current->fail(*error, (*error == Code::OutputFailed) ? Stage::Output : Stage::Transfer));
 					}
 				}
 
@@ -272,17 +321,12 @@ namespace s3d
 					changed = true;
 					if (auto response = it->complete(result))
 					{
-						it->job.state->publish(std::move(*response));
+						finish(it, std::move(*response));
 					}
 					else if (auto error = start(*it))
 					{
-						it->job.state->publish(it->fail(*error, Stage::Connect));
+						finish(it, it->fail(*error, Stage::Connect));
 					}
-					else
-					{
-						continue;
-					}
-					m_active.erase(it);
 				}
 
 				if (changed || m_active.empty())
@@ -291,6 +335,13 @@ namespace s3d
 				}
 
 				auto until = (Clock::now() + Milliseconds{ 1000 });
+				for (const auto& request : m_active)
+				{
+					if (request.easy)
+					{
+						until = std::min(until, request.job.deadline);
+					}
+				}
 				for (const auto& request : m_pending)
 				{
 					until = std::min(until, request.job.deadline);
@@ -322,7 +373,8 @@ namespace s3d
 			{
 				const auto& options = job.request.options;
 				if (((32 * 1024 * 1024) < job.uploadSize()) || (65536 < job.request.url.size())
-					|| (options.bearerToken && (65536 < options.bearerToken->size())))
+					|| (options.bearerToken && (65536 < options.bearerToken->size()))
+					|| (options.saveTo && (65536 < options.saveTo->size())))
 				{
 					job.state->publish(Err{ HTTPError{ Code::TooLarge, Stage::Request } });
 					return;

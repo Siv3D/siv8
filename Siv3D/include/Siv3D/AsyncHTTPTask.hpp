@@ -79,7 +79,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 結果をまだ取得していない通信を持っているかを返します。
-		/// @return 待機中、通信中、または結果を取得できる場合 true
+		/// @return 待機中、通信中、ファイル保存中、または結果を取得できる場合 true
 		[[nodiscard]]
 		bool isValid() const noexcept;
 
@@ -90,7 +90,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief タスクの状態を返します。
-		/// @return 空なら Invalid、待機中・通信中は Running、結果を取得できれば Ready
+		/// @return 空なら Invalid、待機中・通信中・ファイル保存中は Running、結果を取得できれば Ready
 		[[nodiscard]]
 		AsyncTaskStatus status() const noexcept;
 
@@ -113,6 +113,7 @@ namespace s3d
 
 		/// @brief 現在の転送の進捗を返します。
 		/// @return 追従先では新しい転送の進捗。空のタスクでは初期値
+		/// @remark 受信完了後もファイル保存中の場合があります。結果の取得には isReady() を確認してください。
 		[[nodiscard]]
 		HTTPProgress getProgress() const noexcept;
 
@@ -124,6 +125,7 @@ namespace s3d
 
 		/// @brief 完了を待たずに中止を要求します。空のタスクや確定済みの結果には影響しません。
 		/// @remark サーバーがすでに行った処理は取り消せません。
+		/// @remark ファイル保存の確定開始後は中止できず、get() は保存の成否を反映した結果を返します。
 		void cancel() noexcept;
 
 		////////////////////////////////////////////////////////////////

@@ -39,6 +39,23 @@ namespace s3d
 		ready.notify_one();
 	}
 
+	void detail::HTTPTaskState::publishFile(HTTPResult&& value, FilePath&& path, const Optional<HTTPErrorCode> error, const std::error_code cleanupError)
+	{
+		if (value && error)
+		{
+			value = Err{ HTTPError{ *error, HTTPErrorStage::Output, value->getStatusCode(), std::move(value->m_headers) } };
+		}
+		if (value)
+		{
+			value->m_savedPath = std::move(path);
+		}
+		else
+		{
+			value.error().cleanupError = cleanupError;
+		}
+		publish(std::move(value));
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	(destructor)
@@ -138,7 +155,7 @@ namespace s3d
 
 		{
 			const std::lock_guard lock{ m_state->mutex };
-			if (m_state->result || m_state->canceled.exchange(true))
+			if (m_state->result || m_state->committing || m_state->canceled.exchange(true))
 			{
 				return;
 			}

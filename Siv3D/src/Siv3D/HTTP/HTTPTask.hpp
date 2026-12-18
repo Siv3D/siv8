@@ -32,10 +32,13 @@ namespace s3d::detail
 		std::condition_variable ready;
 		std::weak_ptr<HTTPWake> worker;
 		std::atomic<bool> canceled{ false };
+		bool committing = false;
 		HTTPProgress progress;
 		Optional<HTTPResult> result;
 
 		void publish(HTTPResult&& value);
+
+		void publishFile(HTTPResult&& value, FilePath&& path, Optional<HTTPErrorCode> error, std::error_code cleanupError);
 	};
 
 	struct HTTPJob

@@ -10,36 +10,71 @@
 //-----------------------------------------------
 
 # include <Siv3D/SimpleHTTP.hpp>
+# include <Siv3D/FileSystem.hpp>
+# include <Siv3D/Resource.hpp>
+# include <Siv3D/Unicode.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/JSON/JSONValidation.hpp>
 # include "IHTTP.hpp"
 
 namespace s3d::detail
 {
+	// 受付時に相対パスを固定する。FullPath() でリンクを解決せず、保存先の検査は保存時に行う。
+	[[nodiscard]]
+	static bool PrepareSavePath(FilePath& path)
+	{
+		if (path.isEmpty() || path.contains(U'\0') || (not Unicode::ValidateUTF32(path.str())))
+		{
+			return false;
+		}
+
+	# if SIV3D_PLATFORM(WINDOWS)
+		// NativePath() はドライブ相対パスにも対応し、リソースには空の文字列を返す。
+		path = Unicode::FromWstring(FileSystem::NativePath(path)).replace(U'\\', U'/');
+		return (not path.isEmpty());
+	# else
+		if (not path.starts_with(U'/'))
+		{
+			auto directory = FileSystem::CurrentDirectory();
+			if (directory.isEmpty())
+			{
+				return false;
+			}
+			path = (std::move(directory) + path);
+		}
+		return (not path.starts_with(Resource(U"")));
+	# endif
+	}
+
 	struct HTTPTaskFactory
 	{
 		[[nodiscard]]
-		static AsyncHTTPTask InvalidBody()
+		static AsyncHTTPTask Reject(const HTTPErrorCode code)
 		{
 			AsyncHTTPTask task;
 			task.m_state = std::make_shared<HTTPTaskState>();
-			task.m_state->publish(Err{ HTTPError{ HTTPErrorCode::InvalidBody, HTTPErrorStage::Request } });
+			task.m_state->publish(Err{ HTTPError{ code, HTTPErrorStage::Request } });
 			return task;
 		}
 
 		[[nodiscard]]
 		static AsyncHTTPTask Start(HTTPRequest&& request, Optional<std::string> json = none)
 		{
-			AsyncHTTPTask task;
-			task.m_state = std::make_shared<HTTPTaskState>();
-			const auto& options = request.options;
+			auto& options = request.options;
 			constexpr Duration MaxTimeout{ Milliseconds{ 2'147'483'647 } };
 			if (not ((Duration::zero() < options.timeout) && (options.timeout <= MaxTimeout)
 				&& (Duration::zero() < options.connectTimeout) && (options.connectTimeout <= MaxTimeout)))
 			{
-				task.m_state->publish(Err{ HTTPError{ HTTPErrorCode::InvalidRequest, HTTPErrorStage::Request } });
+				return Reject(HTTPErrorCode::InvalidRequest);
 			}
-			else if (auto* service = (Siv3DEngine::isNull() ? nullptr : SIV3D_ENGINE(HTTP)))
+			if (options.saveTo && ((request.method == HTTPMethod::Head) || (not PrepareSavePath(*options.saveTo))))
+			{
+				return Reject(HTTPErrorCode::InvalidRequest);
+			}
+
+			AsyncHTTPTask task;
+			task.m_state = std::make_shared<HTTPTaskState>();
+			if (auto* service = (Siv3DEngine::isNull() ? nullptr : SIV3D_ENGINE(HTTP)))
 			{
 				const auto deadline = (std::chrono::steady_clock::now() + std::chrono::ceil<Milliseconds>(options.timeout));
 				service->submit({ std::move(request), std::move(json), task.m_state, deadline });
@@ -90,6 +125,27 @@ namespace s3d::SimpleHTTP
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	Save, SaveAsync
+	//
+	////////////////////////////////////////////////////////////////
+
+	HTTPResult Save(const URLView url, const FilePathView path, HTTPOptions options)
+	{
+		return SaveAsync(url, path, std::move(options)).get();
+	}
+
+	AsyncHTTPTask SaveAsync(const URLView url, const FilePathView path, HTTPOptions options)
+	{
+		if (options.saveTo)
+		{
+			return detail::HTTPTaskFactory::Reject(HTTPErrorCode::InvalidRequest);
+		}
+		options.saveTo.emplace(path);
+		return GetAsync(url, std::move(options));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	Post, PostAsync
 	//
 	////////////////////////////////////////////////////////////////
@@ -120,7 +176,7 @@ namespace s3d::SimpleHTTP
 		auto bytes = detail::SerializeJSON(json);
 		if (not bytes)
 		{
-			return detail::HTTPTaskFactory::InvalidBody();
+			return detail::HTTPTaskFactory::Reject(HTTPErrorCode::InvalidBody);
 		}
 		return detail::HTTPTaskFactory::Start({ HTTPMethod::Post, URL{ url }, {}, std::move(options) }, std::move(bytes));
 	}

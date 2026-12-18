@@ -48,14 +48,24 @@ namespace s3d
 		/// @brief HTTPS 用の Bearer トークン。`Bearer ` を付けずに指定します。Authorization ヘッダとは併用できません。
 		Optional<String> bearerToken = none;
 
+		/// @brief 応答本文の保存先。none の場合はメモリに受信します。
+		/// @remark 相対パスは呼び出し時のカレントディレクトリを基準にします。空パス、リソース、HEAD での指定はできません。
+		/// @see SimpleHTTP::Save()
+		Optional<FilePath> saveTo = none;
+
+		/// @brief 保存時に既存のファイルを置き換えるか。false の場合、保存確定時までに同名のファイルが作られても上書きしません。
+		bool overwrite = true;
+
 		/// @brief 名前解決や TLS の処理を含む 1 回の接続の制限時間。0 より大きく 2,147,483,647 ミリ秒以下にします。
 		Duration connectTimeout{ 10 };
 
 		/// @brief 待ち行列やリダイレクトを含むリクエスト全体の制限時間。指定範囲は connectTimeout と同じです。
+		/// @remark ファイル保存では確定を開始するまで適用します。
 		Duration timeout{ 120 };
 
-		/// @brief 受信する本文の上限（バイト）。HTTP エラーの応答にも適用します。
-		uint64 maxResponseBytes = (16ull * 1024 * 1024);
+		/// @brief 受信する本文の上限（バイト）。none の場合はメモリ受信で 16 MiB、ファイル保存で 512 MiB です。
+		/// @remark 0 は空の本文のみ許可します。保存先を指定しても保存対象外となる応答の本文は、さらに 256 KiB に制限されます。
+		Optional<uint64> maxResponseBytes = none;
 
 		/// @brief リダイレクトの扱い
 		HTTPRedirect redirects = HTTPRedirect::None_;

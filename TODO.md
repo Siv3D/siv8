@@ -152,9 +152,9 @@
 
 ## HTTP クライアント
 
-- Windows で [libcurl の静的ライブラリを生成](docs/development/third-party.md#libcurl)し、`Siv3D/lib/Windows/curl/` に `libcurl.lib` と `libcurl_d.lib` を同梱する。両方とも未収録のため、現状の Windows 版は生成するまでリンクできない。
-- [メモリ送受信の検証](docs/network/README.md#検証)を Windows の Debug / Release と最低対応 OS で行う。特に [TLS の信頼元・DNS 中止・配布条件](docs/network/proposals/http-client.md#tls-と両-os-の確認)、接続再利用とフレーム時間を確認する。
-- 次に [既存ファイルを保護する保存](docs/network/proposals/http-client.md#受信と保存の確定)を実装・検証する。[multipart と SSE](docs/network/proposals/http-client.md#ファイル送信と逐次受信) は個別に採否を決める。libcurl を直接使うファイルの追加時も [YASAI03 氏の表記](docs/network/proposals/http-client.md#クレジットの継承)を維持する。
+- [Windows 側への引き継ぎ](docs/network/windows-handoff.md)に沿って、未収録の `libcurl.lib` と `libcurl_d.lib` を生成・同梱し、Debug / Release のリンク、HTTP、NTFS 上の保存、ZIP・Zlib を検証する。
+- 最低対応 OS を含む両環境で [TLS の信頼元・DNS 中止・配布条件](docs/network/proposals/http-client.md#tls-と両-os-の確認)と、Release での接続再利用・低速保存時のフレーム時間を確認する。
+- [multipart と SSE](docs/network/proposals/http-client.md#ファイル送信と逐次受信) は個別に採否を決める。libcurl を直接使うファイルの追加時も [YASAI03 氏の表記](docs/network/proposals/http-client.md#クレジットの継承)を維持する。
 
 ## `Siv3D/include/Siv3D/Keyboard.hpp` / macOS の入力
 

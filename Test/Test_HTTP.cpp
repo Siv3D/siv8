@@ -11,6 +11,11 @@
 
 # include "Siv3DTest.hpp"
 # include "HTTPServer.hpp"
+# include <Siv3D/HTTP/IHTTP.hpp>
+# include <cstring>
+# if SIV3D_PLATFORM(MACOS)
+# include "WriterFaultInjection.hpp"
+# endif
 
 namespace
 {
@@ -21,6 +26,7 @@ namespace
 
 	template <class T>
 	concept BorrowsTemporary = requires(T&& t) { std::move(t).bodyReader(); }
+		|| requires(T&& t) { std::move(t).savedPath(); }
 		|| requires(T&& t) { std::move(t).headers(); }
 		|| requires(T&& t) { std::move(t).first("Location"); }
 		|| requires(T&& t) { std::move(t).all("Location"); };
@@ -58,6 +64,19 @@ namespace
 		REQUIRE_FALSE(result);
 		CHECK(result.error().code == code);
 	}
+
+	void CheckSaved(const HTTPResult& result, const FilePathView path)
+	{
+		REQUIRE(result);
+		CHECK(result->isOK());
+		CHECK(result->isSaved());
+		CHECK(result->savedPath() == path);
+		CHECK(result->body().isEmpty());
+		CHECK(result->bodyReader().size() == 0);
+		const auto json = result->getAsJSON();
+		REQUIRE_FALSE(json);
+		CHECK(json.error() == HTTPBodyError::NotInMemory);
+	}
 }
 
 TEST_CASE("HTTP.validation")
@@ -89,6 +108,15 @@ TEST_CASE("HTTP.validation")
 	CheckError(SimpleHTTP::Get(url, { .timeout = -1s, .allowHTTP = true }), HTTPErrorCode::InvalidRequest);
 	CheckError(SimpleHTTP::Get(url, { .headers = { { U"X-Test", String(65536, U'a') } }, .allowHTTP = true }), HTTPErrorCode::TooLarge);
 	CheckError(SimpleHTTP::Send({ .url = url, .body = Blob{ "x", 1 }, .options = Local }), HTTPErrorCode::InvalidBody);
+
+	const auto path = Test::OutputPath(U"http/invalid.bin");
+	CheckError(SimpleHTTP::Save(url, U"", Local), HTTPErrorCode::InvalidRequest);
+	CheckError(SimpleHTTP::SaveAsync(url, path + U'\0' + U"suffix", Local).get(), HTTPErrorCode::InvalidRequest);
+	CheckError(SimpleHTTP::Save(url, Resource(U"engine/texture/box-shadow/64.png"), Local), HTTPErrorCode::InvalidRequest);
+	const HTTPOptions save{ .saveTo = path, .allowHTTP = true };
+	CheckError(SimpleHTTP::Save(url, path, save), HTTPErrorCode::InvalidRequest);
+	CheckError(SimpleHTTP::Send({ .method = HTTPMethod::Head, .url = url, .options = save }), HTTPErrorCode::InvalidRequest);
+	CHECK(Format(HTTPErrorCode::OutputFailed) == U"OutputFailed");
 
 	JSON nested = JSON::Parse(R"({"items":[null]})");
 	REQUIRE_FALSE(nested["items"][0].parse("["));
@@ -132,6 +160,8 @@ TEST_CASE("HTTP.json")
 	CHECK(task.status() == AsyncTaskStatus::Invalid);
 	REQUIRE(result);
 	CHECK(result->getStatusCode() == HTTPStatusCode::Created);
+	CHECK_FALSE(result->isSaved());
+	CHECK(result->savedPath().isEmpty());
 	CHECK(result->isSuccessful());
 	CHECK_FALSE(result->isOK());
 	auto parsed = result->getAsJSON();
@@ -285,6 +315,337 @@ TEST_CASE("HTTP.transfer_limits")
 	CheckError(get(), HTTPErrorCode::UnsupportedEncoding);
 	CheckError(get(), HTTPErrorCode::TooLarge);
 }
+
+TEST_CASE("HTTP.save_async_redirect_and_relative_path")
+{
+	const auto root = Test::OutputPath(U"http/redirect/");
+	const auto path = (root + U"保存.bin");
+	const auto other = (root + U"other/");
+	REQUIRE(FileSystem::CreateDirectories(other));
+	HTTPServer server({
+		"HTTP/1.1 302 Found\r\nLocation: /result\r\nContent-Length: 3\r\n\r\nol",
+		"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n3\r\ncde\r\n0\r\nX-Trailer: ignored\r\n\r\n",
+	}, "d");
+
+	const auto previous = FileSystem::CurrentDirectory();
+	const ScopeExit restore{ [&] { CHECK(FileSystem::ChangeCurrentDirectory(previous)); } };
+	REQUIRE(FileSystem::ChangeCurrentDirectory(root));
+	auto task = SimpleHTTP::SaveAsync(server.url(), U"保存.bin",
+		{ .overwrite = false, .timeout = 10s, .maxResponseBytes = 5, .redirects = HTTPRedirect::SameOrigin, .allowHTTP = true });
+	REQUIRE(FileSystem::ChangeCurrentDirectory(other));
+	server.resume();
+	REQUIRE(WaitUntil([&] { return task.isReady(); }));
+	task.cancel();
+	const auto result = task.get();
+	CheckSaved(result, path);
+	CHECK_FALSE(result->headers().first("Location"));
+	CHECK_FALSE(result->headers().first("X-Trailer"));
+	CHECK(Blob{ path } == Blob{ "abcde", 5 });
+	CHECK(FileSystem::IsEmptyDirectory(other));
+}
+
+TEST_CASE("HTTP.save_post_json_and_empty_file")
+{
+	const auto root = Test::OutputPath(U"http/post/");
+	const auto path = (root + U"audio.bin");
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	HTTPServer server{
+		Reply(R"({"error":"busy"})", "429 Too Many Requests"),
+		Reply(std::string{ "a\0b", 3 }),
+		Reply(""),
+	};
+	const auto post = [&]
+	{
+		return SimpleHTTP::PostJSONAsync(server.url(), JSON::Parse(R"({"voice":1})"),
+			{ .saveTo = path, .timeout = 10s, .allowHTTP = true });
+	};
+	const auto busy = post().get();
+	REQUIRE(busy);
+	CHECK(busy->getStatusCodeInt() == 429);
+	CHECK_FALSE(busy->isSaved());
+	CHECK(busy->savedPath().isEmpty());
+	const auto json = busy->getAsJSON();
+	REQUIRE(json);
+	CHECK(*json == JSON::Parse(R"({"error":"busy"})"));
+	CHECK(Blob{ path } == original);
+
+	CheckSaved(post().get(), path);
+	CHECK(Blob{ path } == Blob{ "a\0b", 3 });
+	CheckSaved(SimpleHTTP::Save(server.url(), path, { .timeout = 10s, .maxResponseBytes = 0, .allowHTTP = true }), path);
+	CHECK(FileSystem::IsFile(path));
+	CHECK(FileSystem::FileSize(path) == 0);
+	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+}
+
+TEST_CASE("HTTP.save_skips_partial_and_non_200_responses")
+{
+	const auto root = Test::OutputPath(U"http/skipped/");
+	const auto path = (root + U"file.bin");
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	HTTPServer server{
+		"HTTP/1.1 204 No Content\r\n\r\n",
+		"HTTP/1.1 304 Not Modified\r\n\r\n",
+		Reply("abc", "206 Partial Content"),
+		"HTTP/1.1 200 OK\r\ncontent-range: bytes 0-2/10\r\nContent-Length: 3\r\n\r\nabc",
+		Reply(std::string((256 * 1024 + 1), 'x'), "404 Not Found"),
+		Reply("abc", "404 Not Found"),
+	};
+	for (const int code : { 204, 304, 206, 200 })
+	{
+		CAPTURE(code);
+		const auto result = SimpleHTTP::Save(server.url(), path, Local);
+		REQUIRE(result);
+		CHECK(result->getStatusCodeInt() == code);
+		CHECK_FALSE(result->isSaved());
+		CHECK(result->savedPath().isEmpty());
+		CHECK(result->body() == (((code == 206) || (code == 200)) ? Blob{ "abc", 3 } : Blob{}));
+		CHECK(Blob{ path } == original);
+	}
+	CheckError(SimpleHTTP::Save(server.url(), path, Local), HTTPErrorCode::TooLarge);
+	CheckError(SimpleHTTP::Save(server.url(), path, { .timeout = 10s, .maxResponseBytes = 2, .allowHTTP = true }), HTTPErrorCode::TooLarge);
+	CHECK(Blob{ path } == original);
+	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+}
+
+TEST_CASE("HTTP.save_failures_preserve_destination")
+{
+	const auto root = Test::OutputPath(U"http/failures/");
+	const auto path = (root + U"file.bin");
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	HTTPServer server{
+		"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabc",
+		"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n3\r\nabc\r\n",
+		"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nabc",
+		"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nContent-Length: 3\r\n\r\nabc",
+		"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+		"HTTP/1.1 200 OK\r\nContent-Length: 536870913\r\n\r\n", // 512 MiB + 1, no bytes sent
+		"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n1\r\nd\r\n0\r\n\r\n",
+		Reply("x"),
+		Reply("x"),
+	};
+	const auto check = [&](const HTTPResult& result, const HTTPErrorCode error)
+	{
+		CheckError(result, error);
+		CHECK(result.error().statusCode == HTTPStatusCode::Ok);
+		CHECK_FALSE(result.error().cleanupError);
+		if (error == HTTPErrorCode::OutputFailed)
+		{
+			CHECK(result.error().stage == HTTPErrorStage::Output);
+		}
+		CHECK(Blob{ path } == original);
+		CHECK(FileSystem::DirectoryContents(root).size() == 1);
+	};
+
+	check(SimpleHTTP::Save(server.url(), path, Local), HTTPErrorCode::TransferFailed);
+	check(SimpleHTTP::Save(server.url(), path, Local), HTTPErrorCode::TransferFailed);
+	check(SimpleHTTP::Save(server.url(), path, Local), HTTPErrorCode::OutputFailed);
+	check(SimpleHTTP::Save(server.url(), path, Local), HTTPErrorCode::ProtocolError);
+	check(SimpleHTTP::Save(server.url(), path, Local), HTTPErrorCode::ProtocolError);
+	check(SimpleHTTP::Save(server.url(), path, Local), HTTPErrorCode::TooLarge);
+	check(SimpleHTTP::Save(server.url(), path, { .timeout = 10s, .maxResponseBytes = 3, .allowHTTP = true }), HTTPErrorCode::TooLarge);
+	check(SimpleHTTP::Save(server.url(), path, { .overwrite = false, .timeout = 10s, .allowHTTP = true }), HTTPErrorCode::OutputFailed);
+	check(SimpleHTTP::Save(server.url(), (root + U"missing/file.bin"), Local), HTTPErrorCode::OutputFailed);
+}
+
+TEST_CASE("HTTP.save_competing_creator")
+{
+	const auto root = Test::OutputPath(U"http/race/");
+	const auto path = (root + U"file.bin");
+	REQUIRE(FileSystem::CreateDirectories(root));
+	HTTPServer server({ "HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nabc" }, "def");
+	auto task = SimpleHTTP::SaveAsync(server.url(), path, { .overwrite = false, .timeout = 10s, .allowHTTP = true });
+	REQUIRE(WaitUntil([&] { return ((task.getProgress().downloadedBytes == 3) && (not FileSystem::IsEmptyDirectory(root))); }));
+	REQUIRE_FALSE(FileSystem::Exists(path));
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	server.resume();
+	const auto result = task.get();
+	CheckError(result, HTTPErrorCode::OutputFailed);
+	CHECK(result.error().statusCode == HTTPStatusCode::Ok);
+	CHECK(Blob{ path } == original);
+	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+}
+
+TEST_CASE("HTTP.save_cancel_and_timeout")
+{
+	const auto root = Test::OutputPath(U"http/cancel/");
+	const auto path = (root + U"file.bin");
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	const std::string stalled = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nabc";
+	HTTPServer server{ stalled, Reply("ok"), stalled };
+	auto task = SimpleHTTP::SaveAsync(server.url(), path, Local);
+	REQUIRE(WaitUntil([&] { return ((task.getProgress().downloadedBytes == 3) && (FileSystem::DirectoryContents(root).size() == 2)); }));
+	CHECK(Blob{ path } == original);
+	REQUIRE(SimpleHTTP::Get(server.url(), Local));
+	task.cancel();
+	REQUIRE(WaitUntil([&] { return task.isReady(); }));
+	CheckError(task.get(), HTTPErrorCode::Canceled);
+	CHECK(Blob{ path } == original);
+	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+
+	CheckError(SimpleHTTP::Save(server.url(), path, { .timeout = 200ms, .allowHTTP = true }), HTTPErrorCode::Timeout);
+	CHECK(Blob{ path } == original);
+	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+}
+
+TEST_CASE("HTTP.save_larger_than_memory_limit")
+{
+	const auto root = Test::OutputPath(U"http/large/");
+	const auto path = (root + U"large.bin");
+	REQUIRE(FileSystem::CreateDirectories(root));
+	std::string body((16 * 1024 * 1024 + 1), 'x');
+	for (size_t i = 0; i < body.size(); i += 4096)
+	{
+		body[i] = static_cast<char>((i / 4096) % 127);
+	}
+	{
+		HTTPServer server{ Reply(body) };
+		CheckError(SimpleHTTP::Get(server.url(), Local), HTTPErrorCode::TooLarge);
+	}
+	HTTPServer server{ Reply(body) };
+	auto task = SimpleHTTP::SaveAsync(server.url(), path, Local);
+	CheckSaved(task.get(), path);
+	const Blob saved{ path };
+	REQUIRE(saved.size() == body.size());
+	CHECK(std::memcmp(saved.data(), body.data(), body.size()) == 0);
+	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+}
+
+TEST_CASE("HTTP.save_shutdown")
+{
+	const auto root = Test::OutputPath(U"http/shutdown/");
+	const auto path = (root + U"target");
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	HTTPServer server{ "HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nabc" };
+
+	// Exercise the same shutdown as engine teardown without stopping the test runner.
+	const auto state = std::make_shared<s3d::detail::HTTPTaskState>();
+	std::unique_ptr<ISiv3DHTTP> service{ ISiv3DHTTP::Create() };
+	service->submit({ { .url = server.url(), .options = { .saveTo = path, .allowHTTP = true } },
+		none, state, (std::chrono::steady_clock::now() + 10s) });
+	REQUIRE(WaitUntil([&] { return (FileSystem::DirectoryContents(root).size() == 2); }));
+	service.reset();
+	REQUIRE(state->result);
+	CheckError(*state->result, HTTPErrorCode::Canceled);
+	CHECK(Blob{ path } == original);
+	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+}
+
+# if SIV3D_PLATFORM(MACOS)
+
+// Run explicitly with tools/testing/run-binary-writer-checks.sh.
+TEST_CASE("WriterFaults.HTTPSave", "[.writer-errors]")
+{
+	const auto root = Test::OutputPath(U"http/injected/");
+	const auto path = (root + U"target");
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	Test::StagedWriterFaultInjection fault;
+	REQUIRE(fault.available());
+	for (const int kind : { 1, 2, 3, 4 }) // Failed write, short write, flush, close.
+	{
+		CAPTURE(kind);
+		HTTPServer server{ Reply("content") };
+		REQUIRE(fault.arm(root.toUTF8().c_str(), kind));
+		const auto result = SimpleHTTP::Save(server.url(), path, Local);
+		CheckError(result, HTTPErrorCode::OutputFailed);
+		CHECK(result.error().stage == HTTPErrorStage::Output);
+		CHECK(result.error().statusCode == HTTPStatusCode::Ok);
+		CHECK_FALSE(result.error().cleanupError);
+		CHECK(fault.hits() == 1);
+		CHECK(Blob{ path } == original);
+		CHECK(FileSystem::DirectoryContents(root).size() == 1);
+	}
+}
+
+TEST_CASE("WriterFaults.HTTPSlowDisk", "[.writer-errors]")
+{
+	const auto root = Test::OutputPath(U"http/slow/");
+	const auto path = (root + U"target");
+	const Blob original{ "keep", 4 };
+	Test::StagedWriterFaultInjection fault;
+	REQUIRE(fault.available());
+	std::string body(1024 * 1024, 'x');
+	for (size_t i = 0; i < body.size(); ++i)
+	{
+		body[i] = static_cast<char>(i % 251);
+	}
+	for (const int kind : { 5, 6 }) // First write, then final close before commit.
+	{
+		CAPTURE(kind);
+		REQUIRE(original.save(path));
+		HTTPServer server{ ("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n100000\r\n" + body + "\r\n0\r\n\r\n"), Reply("ok") };
+		REQUIRE(fault.arm(root.toUTF8().c_str(), kind));
+		auto task = SimpleHTTP::SaveAsync(server.url(), path, Local);
+		REQUIRE(fault.wait());
+		if (kind == 5)
+		{
+			// Fill the bounded queue while the writer is blocked.
+			REQUIRE(WaitUntil([&] { return ((240 * 1024) <= task.getProgress().downloadedBytes); }));
+		}
+		CHECK_FALSE(task.isReady());
+		CHECK(Blob{ path } == original);
+		const auto other = SimpleHTTP::Get(server.url(), Local);
+		REQUIRE(other);
+		CHECK(other->body() == Blob{ "ok", 2 });
+		if (kind == 6)
+		{
+			task.cancel();
+		}
+		fault.release();
+		const auto result = task.get();
+		CHECK_FALSE(fault.timedOut());
+		CHECK(fault.hits() == 1);
+		if (kind == 5)
+		{
+			CheckSaved(result, path);
+			CHECK(Blob{ path } == Blob{ body.data(), body.size() });
+		}
+		else
+		{
+			CheckError(result, HTTPErrorCode::Canceled);
+			CHECK(Blob{ path } == original);
+		}
+		CHECK(FileSystem::DirectoryContents(root).size() == 1);
+	}
+}
+
+TEST_CASE("WriterFaults.HTTPCleanup", "[.writer-errors]")
+{
+	const auto root = Test::OutputPath(U"http/cleanup/");
+	const auto path = (root + U"target");
+	const Blob original{ "keep", 4 };
+	REQUIRE(original.save(path));
+	HTTPServer server{ Reply("new") };
+	Test::StagedWriterFaultInjection fault;
+	REQUIRE(fault.available());
+	REQUIRE(fault.arm(root.toUTF8().c_str(), 6));
+	auto task = SimpleHTTP::SaveAsync(server.url(), path, Local);
+	REQUIRE(fault.wait());
+	// Replace the temporary directory entry while its descriptor is still open.
+	const auto files = FileSystem::DirectoryContents(root);
+	REQUIRE(files.size() == 2);
+	const auto& temp = ((files.front() == path) ? files.back() : files.front());
+	REQUIRE(temp.starts_with(root + U".siv3d-"));
+	REQUIRE(FileSystem::Remove(temp));
+	const auto marker = (temp + U"/marker");
+	REQUIRE(original.save(marker));
+	task.cancel();
+	fault.release();
+	const auto result = task.get();
+	CheckError(result, HTTPErrorCode::Canceled);
+	CHECK(result.error().cleanupError);
+	CHECK_FALSE(fault.timedOut());
+	CHECK(Blob{ path } == original);
+	CHECK(Blob{ marker } == original);
+}
+
+# endif
 
 TEST_CASE("HTTP.reuse_and_post_once")
 {

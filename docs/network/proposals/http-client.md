@@ -1,9 +1,9 @@
 # HTTP クライアントの設計・実装計画
 
 **v0.8 向けに一部実装済み。** Windows x64 と macOS arm64 を対象とする。
-[現在の実装](../README.md#http-クライアント)では、メモリ上の GET、POST、JSON、汎用メソッド、非同期タスクと中止を扱う。
-[ファイルへの直接保存](#受信と保存の確定)、[multipart と SSE](#ファイル送信と逐次受信) は未採用。
-最低対応 OS での配布検証は残る。OpenAI のサービス固有処理は別件とする。
+[現在の実装](../README.md#http-クライアント)では、GET、POST、JSON、汎用メソッド、非同期タスクと中止、
+[ファイルへの直接保存](../README.md#ファイルへの直接保存)を扱う。Windows への静的ライブラリ同梱と最低対応 OS での検証が残る。
+[multipart と SSE](#ファイル送信と逐次受信) は未採用。OpenAI のサービス固有処理は別件とする。
 
 [呼び出し例](#呼び出し例と移行) / [旧版の検証](#旧版で確認したこと) / [クレジット](#クレジットの継承) / [ライブラリ比較](#ライブラリの選定) /
 [安全な既定値](#安全な既定値) / [事前実験](#事前実験で確認した挙動) / [実装順と判定条件](#実装順と判定条件) / [ローカル検証](#ローカル検証) / [未決事項](#公開前に決めること)
@@ -82,14 +82,15 @@ if (r && r->isOK())
 
 ### よく使う操作の対応
 
-| v0.6.16 | v0.8（保存は提案） | 移行時の注意 |
+| v0.6.16 | v0.8 | 移行時の注意 |
 |---|---|---|
 | `SimpleHTTP::LoadAsync(url)` | `SimpleHTTP::GetAsync(url)` | 保存先の省略でメモリに受ける。初回は `GetAsync` に統一 |
-| `SimpleHTTP::SaveAsync(url, path)` | **未実装** `auto t = SimpleHTTP::SaveAsync(url, path);` | 呼び方を残す。結果は `r && r->isSaved()` で判定 |
+| `SimpleHTTP::Save(url, path)` | `auto r = SimpleHTTP::Save(url, path);` | 親ディレクトリを用意し、`r && r->isSaved()` で判定。上書き禁止なら第 3 引数に `{ .overwrite = false }` |
+| `SimpleHTTP::SaveAsync(url, path)` | `auto t = SimpleHTTP::SaveAsync(url, path);` | [完了後に結果を取得](../README.md#ファイルへの直接保存)。進捗だけでファイルを開かない |
 | `SimpleHTTP::Load(url, writer)` | `auto r = SimpleHTTP::Get(url);` | `r->body()` が所有するバイト列を使う。旧 writer への追記は明示する |
 | `SimpleHTTP::GetAsync(url, headers)` | `SimpleHTTP::GetAsync(url, { .headers = headers })` | ヘッダを名前と値の順序付き列にする。旧 `HashTable` は要素を移す |
 | `PostAsync(url, headers, json.data(), json.size())` | `SimpleHTTP::PostJSONAsync(url, payload, { .bearerToken = token })` | `payload` は直列化前の `JSON`。既製のバイト列には `PostAsync(url, std::move(bytes), options)` |
-| `PostAsync(..., path)` を待って音声を保存 | **未実装** `auto t = SimpleHTTP::PostJSONAsync(url, speech, { .bearerToken = token, .saveTo = path });` | 200 以外の返事を音声のパスへ書かない。200 でも音声データとしての妥当性は別途確認 |
+| `PostAsync(..., path)` を待って音声を保存 | `auto t = SimpleHTTP::PostJSONAsync(url, speech, { .bearerToken = token, .saveTo = path });` | 200 以外の返事を音声のパスへ書かない。200 でも音声データとしての妥当性は別途確認 |
 | `task.getAsJSON()` | `task.get()` で結果を受け取ってから `r->getAsJSON()` | 解析結果は `Result`。ファイル保存時は必要に応じて保存先から `JSON::Load` する |
 | `task.getResponse()` と `task.getBlobReader()` | `auto r = task.get();` の後に `Image{ r->bodyReader() }` | `r && r->isOK()` を確認してから復号。結果を保持している間だけ Reader が有効 |
 | `HTTPStatusCode::Invalid` / `OK` | `!r` / `HTTPStatusCode::Ok` | `!r` の理由は `r.error()` にある。旧 `isSucceeded()` だけで HTTP 成功を判定しない |
@@ -190,7 +191,7 @@ Siv3D の HTTP クライアントの原作者として **YASAI03** 氏を記す�
 
 | 候補 | 使える仕組み | 採否を左右する点 |
 |---|---|---|
-| **両 OS で libcurl** | [multi の接続プール](https://everything.curl.dev/transfers/conn/reuse.html)、[待機解除](https://curl.se/libcurl/c/curl_multi_wakeup.html)、[MIME](https://curl.se/libcurl/c/curl_mime_init.html)、送受信コールバック。同期と並列のテストを共有できる | **メモリ送受信に採用**。TLS と名前解決の構成差を検証する必要がある。公開型に curl のヘッダ、ハンドル、エラー番号を出さない |
+| **両 OS で libcurl** | [multi の接続プール](https://everything.curl.dev/transfers/conn/reuse.html)、[待機解除](https://curl.se/libcurl/c/curl_multi_wakeup.html)、[MIME](https://curl.se/libcurl/c/curl_mime_init.html)、送受信コールバック。同期と並列のテストを共有できる | **メモリ送受信とファイル保存に採用**。TLS と名前解決の構成差を検証する必要がある。公開型に curl のヘッダ、ハンドル、エラー番号を出さない |
 | Windows [WinHTTP](https://learn.microsoft.com/en-us/windows/win32/api/winhttp/nf-winhttp-winhttpopen) と macOS [URLSession](https://developer.apple.com/documentation/foundation/urlsession) | OS による保守、Windows の自動プロキシ、Apple のデータ・ファイル転送タスク。配布ライブラリを減らせる | OS の信頼設定や企業プロキシとの統合を最優先する場合の候補。[ハンドルを閉じた後](https://learn.microsoft.com/en-us/windows/win32/api/winhttp/nf-winhttp-winhttpclosehandle)と [cancel 後](https://developer.apple.com/documentation/foundation/urlsessiontask/cancel%28%29)も通知が届きうる。寿命、転送停止、ヘッダの表現、multipart を 2 実装で検証する負担がある |
 | [Boost.Beast 1.88](https://www.boost.org/doc/libs/1_88_0/libs/beast/doc/html/beast/introduction.html) と Asio | 既存の Boost ヘッダを利用でき、HTTP/1 の細かな入出力を制御できる | 標準的な SSL stream には OpenSSL が必要。接続管理、再利用、証明書検証設定、multipart の構築を担う範囲が広い。初回のクライアント用途では見送る |
 
@@ -210,7 +211,7 @@ macOS は OS 提供版を利用する。macOS の信頼元については以下�
   macOS で条件を満たせなければ、まず macOS だけ URLSession に切り替えて共通テストで比較する。
   バージョン統一を重視する代案は両 OS に固定版を同梱し、macOS は OpenSSL と [Apple SecTrust](https://curl.se/docs/install.html) を明示する構成。上流は [8.15.0 で Secure Transport を削除](https://curl.se/ch/8.15.0.html)、SecTrust は 8.17.0 で追加。TLS ライブラリの更新・容量・ライセンスも増える。
 - [依存更新手順](../../development/third-party.md#common-update-checklist)に従い、同梱する版、取得元、ハッシュ、再ビルド設定、[curl の原文ライセンス](https://curl.se/docs/copyright.html)と推移依存を ThirdParty.md、配布物、[LicenseList.hpp](../../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp)へ反映する。上流の[セキュリティ告知](https://curl.se/docs/security.html)ごとに該当構成を判断し、静的版は修正後のアプリ再リンクまでを更新手順に含める。
-  初回は全要求の [CURLOPT_HTTP_VERSION](https://curl.se/libcurl/c/CURLOPT_HTTP_VERSION.html) に `static_cast<long>(CURL_HTTP_VERSION_1_1)` を渡す。HTTP/2 の多重化は nghttp2 等の追加コストと後述の一時停止時メモリを測ってから決める。
+  全要求の [CURLOPT_HTTP_VERSION](https://curl.se/libcurl/c/CURLOPT_HTTP_VERSION.html) に `static_cast<long>(CURL_HTTP_VERSION_1_1)` を渡す。HTTP/2 とそのための追加依存は今回の対象外。
 
 ## API とデータの所有権
 
@@ -219,7 +220,7 @@ macOS は OS 提供版を利用する。macOS の信頼元については以下�
 `SimpleHTTP::Send(HTTPRequest)` と `SendAsync(HTTPRequest)` を共通の入口にする。
 `HTTPRequest` は `method`、`url`、`body`、`options` を所有する値。
 `Get(url, options)`、`Post(url, Blob, options)`、`PostJSON(url, const JSON&, options)` と各 `Async` 版はそこへ集約し、`options` は省略可能にする。
-後続案の `Save(url, path, options)` は `Get` の保存先指定版。保存先を二重に指定したら開始前にエラーとする。
+`Save(url, path, options)` は `Get` の保存先指定版。`path` と `options.saveTo` の二重指定、空パス、埋め込み NUL、リソースへの保存は送信前に `InvalidRequest` とする。
 
 ```cpp
 auto task = SimpleHTTP::SendAsync({
@@ -231,7 +232,7 @@ auto task = SimpleHTTP::SendAsync({
 ```
 
 - メソッドは GET / HEAD / POST / PUT / PATCH / DELETE。GET / HEAD の本文と HEAD の保存先は拒否。空の POST と本文なしを区別する。[CUSTOMREQUEST](https://curl.se/libcurl/c/CURLOPT_CUSTOMREQUEST.html) はメソッド名しか変更しないため、送受信の設定を合わせる。Blob の既定は `application/octet-stream` とし、[POSTFIELDS のフォーム用既定値](https://curl.se/libcurl/c/CURLOPT_POSTFIELDS.html)を上書きする。
-- `HTTPOptions` の主要メンバは宣言順に `headers`、`bearerToken`、`connectTimeout`、`timeout`、`maxResponseBytes`、`redirects`、`allowHTTP`。文字列・パスは所有し、ヘッダは `String` の名前と値の列。保存案では `bearerToken` の後ろに `saveTo` と `overwrite` を追加する。`saveTo` は `Optional<FilePath>` として、未指定と空パスを分ける。
+- [HTTPOptions](../../../Siv3D/include/Siv3D/HTTPRequest.hpp) は文字列・パスを所有し、ヘッダは `String` の名前と値の列。`saveTo` は `Optional<FilePath>` として、未指定と空パスを分ける。
 - [URLView](../../../Siv3D/include/Siv3D/URL.hpp) と FilePathView は呼び出し中だけ借りる。`Blob` として受けた送信データはムーブ可能にし、コピーを望む場合は `Blob{ span }` で明示する。パスは受付時の作業ディレクトリを基準に固定し、ファイルはワーカーで開く。
 - [JSON](../../../Siv3D/include/Siv3D/JSON.hpp) は子が親を借りる。[JSON の保存処理](../../../Siv3D/src/Siv3D/JSON/SivJSON.cpp)と `ContainsInvalid` の検査を共有する。入れ子の Invalid も拒否した上で、受付時に `formatUTF8Minified()` を 1 回だけ行い、内部の送信データが `std::string` を直接所有する。`application/json` を補い、矛盾する指定は拒否。変換失敗は `InvalidBody`。非同期でも直列化時間は呼び出し側にかかる。大きな Base64 入力は作成から送信開始までワーカーで行う。
 - [IReader](../../../Siv3D/include/Siv3D/IReader.hpp) は位置や読み取り元の寿命を持ち、[IWriter](../../../Siv3D/include/Siv3D/IWriter.hpp) は部分書き込みを返しうる。初回は借用した任意の Reader / Writer を通信スレッドから呼ばない。
@@ -251,7 +252,7 @@ auto task = SimpleHTTP::SendAsync({
 | 本文を利用するときの失敗 | HTTP 結果は保持。`getAsJSON()` は `Result<JSON, HTTPBodyError>` でメモリ本文なし・空・解析失敗を区別する。成功には JSON の `null` も含む。保存済みのファイルを暗黙に再読込しない |
 
 `body() const&` で所有 Blob を参照し、`body() &&` で取り出す。`bodyReader() const&` は [MemoryViewReader](../../../Siv3D/include/Siv3D/MemoryViewReader.hpp) を返す。借用を返す関数では `const&& = delete` で一時オブジェクトからの取得を禁止する。
-保存成功時は `isSaved()` と保存先を返し、本文を二重保持しない。空のメモリ本文とは出力種別で区別する。
+保存成功時の `savedPath()` は絶対パス、未保存なら空。保存された本文はメモリ側で空となり、`getAsJSON()` は `NotInMemory` を返す。
 JSON はオンデマンドで長さ付き `std::string_view` を `JSON::Parse` に渡し、`isInvalid()` で判定する。繰り返し使うときは解析結果を保持する。[コメント許容・重複キー](../../json/README.md#reading-application-data)も現行仕様に従う。通信サイズ上限だけで DOM の深さやメモリ量を保証しない。
 
 ## 通信と保存の設計
@@ -259,31 +260,37 @@ JSON はオンデマンドで長さ付き `std::string_view` を `JSON::Parse` �
 ### 中止でフレームを止めない
 
 1. [Siv3DEngine のコンポーネント](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp)に小さな HTTP サービスを System より後、利用する側より前に置く。URL、要求の組み立て、ステータス判定は起動不要とする。初回受付でワーカーを開始し、ワーカー内で一度だけ `curl_global_init`。未使用時は常駐スレッドもフレームごとの処理も不要。
-2. 短いロックで要求をキューへ入れる。ワーカーだけが multi と要求別 easy を操作し、`perform`、完了通知の回収、[poll](https://curl.se/libcurl/c/curl_multi_poll.html)を繰り返す。別スレッドからは要求追加・取消・終了時の wakeup だけを許し、破棄済み multi に触れない。通知は合流するのでキュー全体を確認する。完了した easy を外しても multi は残す。同期版は同じ要求の完了通知を待つ。描画更新や `Sleep` に依存しない。
+2. 短いロックで要求をキューへ入れる。通信ワーカーだけが multi と要求別 easy を操作し、`perform`、完了通知の回収、[poll](https://curl.se/libcurl/c/curl_multi_poll.html)を繰り返す。別スレッドからは要求追加・取消・保存処理の通知・終了時の wakeup だけを許し、破棄済み multi に触れない。通知は合流するのでキュー全体を確認する。完了した easy を外しても multi は残す。同期版は同じ要求の完了通知を待つ。描画更新や `Sleep` に依存しない。
 3. [AsyncTask](../../../Siv3D/include/Siv3D/AsyncTask.hpp) は [std::async を使用](../../../Siv3D/include/Siv3D/detail/AsyncTask.ipp)し、破棄・ムーブ代入時に待つ場合がある。旧版でコピーして共有できた `AsyncHTTPTask` はムーブ専用にし、`AsyncTaskStatus` の `Invalid → Running → Ready → Invalid` に合わせる。`get()` は有効なタスクで 1 回、未完なら待つ。更新中は `isReady()` を先に見る。`getProgress()` は現在の要求の送受信済みバイト数と予定総量（未知なら `none`）を同じ時点の値で返す。リダイレクト先では進捗をリセットする。[旧 HTTPProgress](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/HTTPProgress.hpp)と同様に割合は強制しない。同じ公開ハンドルの操作は呼び出し側で直列化する。
 4. `cancel()`・未完了ハンドルの破棄・ムーブ代入による旧タスクの解放は中止要求だけを出す。重複や無効状態では何もしない。内部状態はワーカーが回収まで所有し、公開ハンドルの `this` は保持しない。キュー待ち、DNS 中、受信休止中も処理し、コールバック外で [multi から除去](https://curl.se/libcurl/c/curl_multi_remove_handle.html)する。所有者が残っていれば `Canceled` を含む結果を 1 度だけ通知する。
-5. [逆順の終了処理](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.cpp)では新規受付を止め、待機・実行中の要求を中止し、ファイル後始末と完了通知、ハンドル解放、ワーカーの join、[global cleanup](https://curl.se/libcurl/c/curl_global_cleanup.html)の順。サービス外に残るタスクは終了済み状態だけを参照する。cleanup はリゾルバの内部スレッドまで待たないので、実行中にライブラリをアンロードしない。
+5. [逆順の終了処理](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.cpp)では新規受付を止め、待機・実行中の要求を中止する。ファイルの後始末、完了通知とハンドル解放を終えてから [global cleanup](https://curl.se/libcurl/c/curl_global_cleanup.html) を行う。サービス外に残るタスクは終了済み状態だけを参照する。cleanup はリゾルバの内部スレッドまで待たないので、実行中にライブラリをアンロードしない。
 
 ### 受信と保存の確定
 
 - `CURLOPT_FAILONERROR` は[無効のまま](https://curl.se/libcurl/c/CURLOPT_FAILONERROR.html)。[ヘッダコールバック](https://curl.se/libcurl/c/CURLOPT_HEADERFUNCTION.html)は複数応答と trailer を受け取る。100 / 103、プロキシの CONNECT、追従前の応答、本文後の trailer を分離し、最終ブロックだけを公開する。101 のプロトコル切替は対象外。最終コードは [CURLINFO_RESPONSE_CODE](https://curl.se/libcurl/c/CURLINFO_RESPONSE_CODE.html) で照合。応答ヘッダは生バイトの順序付き列で持ち、ASCII 大小文字を無視して `first` / `all` で検索する。`first(std::string_view)` は `Optional<std::string_view>` を返し、ヘッダを所有する応答より長く保持しない。[Set-Cookie](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.3) などの重複を勝手に連結しない。
-- **保存案では 200 かつ本文の終端を確認できた場合だけ**確定する。204、206、304、エラー応答などは未保存で返し、本文があれば小さい上限内でメモリに残す。200 でも `Content-Range` 付きは確定しない。HTTP/1.1 で長さも chunked もなく[接続終了だけで区切る場合](https://www.rfc-editor.org/rfc/rfc9112.html#section-6.3)は中断と区別できない。通常のメモリ受信では受理し、保存指定時は出力エラーとして置換しない。長さ 0 と明示された 200 は空ファイルになる。ファイル種別やハッシュの検証が必要なアセットは、別パスに取得して検証後にアプリが公開する。
-- [ZIP の排他作成と公開](../../../Siv3D/src/Siv3D/ZIP/ZIPOutput.cpp)から単一ファイル用の処理を共通化できるか先に調べる。アプリが管理する保存先と同じ親で一時ファイルを排他作成し、[書き込み実数](https://curl.se/libcurl/c/CURLOPT_WRITEFUNCTION.html)と [flush / close の成否](../../filesystem/binary-file-io.md)を確認する。`UniqueFilePath` と通常の切り詰めオープンだけでは排他にならない。
-- **中止と確定の境界**を 1 か所にする。転送・close 成功後に未中止かつ期限内なら排他的に確定処理へ進む。それより前に中止が成立したら一時物を消す。確定開始後は改名の成功または失敗を返し、置換済みなのに `Canceled` とは返さない。メモリも結果確定と中止を同じ規則で競合させる。
-  `overwrite` は旧来に合わせ既定で許可し、既存の宛先を先に消さず OS の同一ボリューム置換を使う。禁止時は公開時に既存なら失敗。失敗・中断は一時物だけを片付け、後始末の失敗も診断に残す。電源断時の永続性は保証しない。
+- **保存対象は `Content-Range` のない 200 応答に限る**。それ以外は上限内で本文をメモリに残す。
+  `Content-Length` と受信量の一致か、chunked の正常な終端を確認してから確定する。長さ 0 と明示された 200 は空ファイルになる。長さの重複や chunked との併記は保存時に拒否する。
+  HTTP/1.1 で[接続終了だけで区切る本文](https://www.rfc-editor.org/rfc/rfc9112.html#section-6.3)は中断と区別できない。メモリ受信では受理するが、保存対象なら `OutputFailed`（`HTTPErrorStage::Output`）とする。
+  形式やハッシュの検証が必要なアセットは、別パスに取得して検証後にアプリが公開する。
+- ZIP・Zlib と共通の [AtomicFileWriter](../../filesystem/binary-file-io.md#単一ファイルの原子的な保存) で、保存先と同じ親に一時ファイルを排他作成する。
+  親はアプリが管理する既存のディレクトリとし、リンクをたどって別の保存先に変更しない。HTTP の `overwrite` は旧来に合わせ既定で許可し、禁止時は改名時にも競合を拒否する。
+  [書き込み実数](https://curl.se/libcurl/c/CURLOPT_WRITEFUNCTION.html)が不足した場合や flush・close・改名の失敗も `OutputFailed`。一時ファイルの削除に失敗したら元の原因を保ち、`HTTPError::cleanupError`（`std::error_code`）に OS のエラーを残す。
+- **中止と確定の境界**を 1 か所にする。転送・`prepareCommit()` 成功後に未中止かつ期限内なら排他的に確定処理へ進む。それより前に中止が成立したら一時ファイルを破棄する。
+  確定開始後は `commit()` の成否を返す。改名後に `Canceled` を返すと、アプリが以前のファイルを読み直せると誤認する。
 - ディスク I/O は他の通信を巻き込むため、保存用ワーカーに上限付きキューで渡す。満杯なら [pause](https://curl.se/libcurl/c/curl_easy_pause.html) して当該チャンク全体の再配信を待ち、二重計上しない。再開は通信ワーカーでロック外から行う。再開中の即時コールバック、終了時のキュー破棄、遅いディスクでも別の GET と中止が進むことを試験する。
 - 送信バッファ、MIME、ヘッダリストは easy が使い終えるまで所有する。[POSTFIELDS](https://curl.se/libcurl/c/CURLOPT_POSTFIELDS.html) の空本文と null を区別し、長さは範囲を確認して [curl_off_t](https://curl.se/libcurl/c/CURLOPT_POSTFIELDSIZE_LARGE.html) で渡す。各設定・確保の失敗を検査し、C 境界から例外を出さず、書き込み・上限・中止の原因を汎用的な転送エラーで上書きしない。
 
 ### 安全な既定値
 
-メモリ送受信の初期値を示す。ファイル関連の数値は未採用。長時間の生成や大型素材は、用途に応じて上限を明示して緩められるようにする。
+長時間の生成や大型素材は、用途に応じて期限と容量を明示する。
 
-| 項目 | 既定案と意図 |
+| 項目 | 既定値と意図 |
 |---|---|
 | 接続と全体の期限 | [DNS・TLS を含む接続](https://curl.se/libcurl/c/CURLOPT_CONNECTTIMEOUT_MS.html) 10 秒、受付から[全体](https://curl.se/libcurl/c/CURLOPT_TIMEOUT_MS.html) 120 秒。`Duration` で指定し、0 以下や表現不能な値を拒否する。キュー待ちと各遷移をまたぐ単調時計の期限を持ち、残り時間をミリ秒へ切り上げる。実行中の OS 呼び出しを強制終了できるとは保証しない |
 | 同時実行 | 実行中 8 件、同一オリジン 4 件、待機 64 件。空いた枠は他のオリジンにも回す。キュー超過は受付エラー。multi の接続数・アイドルキャッシュにも上限を設ける |
-| サイズ | 要求ヘッダは 64 KiB、応答ヘッダも中間応答・trailer 込み 64 KiB。メモリ受信 16 MiB、ファイル 512 MiB、保存対象外の応答本文 256 KiB。メモリ送信は 32 MiB、待機中も含むサービス内の本文予算は計 128 MiB。`maxResponseBytes` は受け取り先の上限を指定し、保存対象外の本文にはその値と 256 KiB の小さい方を適用 |
-| 境界判定 | 新たに届く長さを残量と比較し、追加・確保の前に超過を検出。長さ宣言だけで確保せず、未知長・分割・ゼロも実数で扱う。超過は `TooLarge` と既知のステータスを返す。ファイルキューは各 256 KiB から試す。利用者に移ったデータ、DOM、TLS・libcurl の内部メモリは別に計測する |
+| サイズ | 要求ヘッダは 64 KiB、応答ヘッダも中間応答・trailer 込み 64 KiB。メモリ送信は 32 MiB、待機中も含むサービス内のメモリ本文予算は計 128 MiB |
+| 受信本文 | `maxResponseBytes` が `none` ならメモリ 16 MiB、ファイル 512 MiB。0 指定は空本文だけを許可。保存先を指定した要求で保存対象外の本文を読む場合には、受信上限と 256 KiB の小さい方を適用 |
+| 境界判定 | 長さ宣言だけで確保せず、新たに届く長さを残量と比較する。超過は `TooLarge` と既知のステータスを返す。保存キューは 1 件あたり 256 KiB。利用者に移ったデータ、DOM、TLS・libcurl の内部メモリは別に計測する |
 | 圧縮 | 初回は `Accept-Encoding: identity` とし、自動伸長を使わず、非対応の符号化は明示的に失敗させる。将来は伸長後の上限と pause 時の内部メモリも試す |
 
 - **接続先**は明示した絶対 HTTPS URL を標準とし、開発用の平文 HTTP は `allowHTTP = true` で許可する。
@@ -345,7 +352,7 @@ HTTP の GET が届いたのは成功時だけ。通常の信頼経路や最低 
 | 3. 保存と初回公開 | 一時ファイルと確定処理、保存キュー、`Save` と `saveTo` を追加。各入口の Doxygen と移行例を整える | 故障注入でも既存ファイルが保護される。両 OS の全テスト、単独作例、Release 計測、[帰属確認](#クレジットの継承)とライセンスの照合を完了 |
 | 4. 個別に採否 | ファイル送信・multipart、逐次受信・SSE を別々に追加 | 送信内容を独立した受信側で照合。逐次受信は任意分割でもイベント列が等しく、低速消費時も有界で中止できる。未達の機能は公開しない |
 
-段階 1 と 2 のメモリ送受信を実装した。段階 0 と 2 のうち最低 OS・Windows での動作と配布条件の確認が残る。段階 3 以降は未採用。
+段階 1〜3 のメモリ送受信とファイル保存を実装した。公開判定には [Windows 側の作業](../windows-handoff.md) と最低対応 OS での動作・配布条件の確認が残る。段階 4 は未採用。
 各段階で共有ソース・テストを Xcode、Visual Studio と `.filters` に、公開対象を [Siv3D.hpp](../../../Siv3D/include/Siv3D.hpp) に反映する。実装確定時には契約を[公開ヘッダ](../../development/api-documentation.md)、保守手順を Network と依存ガイドに移し、本提案と [TODO](../../../TODO.md) の完了項目を整理する。
 
 ## ローカル検証

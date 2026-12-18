@@ -1193,6 +1193,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\GUI\CGUI.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\GUI\IGUI.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\CurlRequest.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPFile.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPTask.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\IHTTP.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Icon\CIcon.hpp" />
@@ -2080,6 +2081,7 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivAsyncHTTPTask.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivHTTPResponse.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\HTTPFile.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\HTTP\SivSimpleHTTP.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\HTTPStatusCode\SivHTTPStatusCode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\IAudioDecoder\SivIAudioDecoder.cpp" />
