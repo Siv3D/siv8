@@ -152,10 +152,9 @@
 
 ## HTTP クライアント
 
-- [配布前の確認](docs/network/proposals/http-client.md#tls-と両-os-の確認)を Windows 10 1709 と最低対応 macOS でも実施する。TLS のバージョン・証明書・失効、名前解決中の中止と終了、配布依存、Release での接続再利用と低速保存時のフレーム時間を確認する。
-- Windows 11 を含む両 OS で、管理下の正規証明書を持つサーバーに OS 既定の信頼設定で接続し、実際の DNS 遅延時の中止と終了も確認する。
+- Windows 10 1709・11 と最低対応版を含む macOS で、[配布前の確認](docs/network/README.md#配布前の確認)を行う。既定の証明書検証、実際の DNS 遅延時の中止と終了、配布依存、Release での接続再利用と低速保存時のフレーム時間を確認する。
 - Windows ではシンボリックリンクを作成できる環境で `AtomicFileWriter.RejectLinkedFile` と `ZIPDisk.RejectLinkedParent` を実行する。
-- [multipart と SSE](docs/network/proposals/http-client.md#ファイル送信と逐次受信) は個別に採否を決める。libcurl を直接使うファイルの追加時も [YASAI03 氏の表記](docs/network/proposals/http-client.md#クレジットの継承)を維持する。
+- [multipart 送信と SSE](docs/network/proposals/http-client.md) は利用例に応じて個別に採否を決める。
 
 ## `Siv3D/include/Siv3D/Keyboard.hpp` / macOS の入力
 

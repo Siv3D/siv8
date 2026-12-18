@@ -1,102 +1,97 @@
 # Network
 
-[Network](../../Siv3D/include/Siv3D/Network.hpp) の到達性は OS の判断を示す。
-LAN やローカルサーバーに接続できる場合もあるので、到達性を要求開始の条件にしない。
-[URL と URLView](../../Siv3D/include/Siv3D/URL.hpp) は文字列の別名で、
-[HTTPStatusCode](../../Siv3D/include/Siv3D/HTTPStatusCode.hpp) と `SimpleHTTP` の分類関数は通信せずに使える。
+[Network](../../Siv3D/include/Siv3D/Network.hpp) の到達性は OS の判断を示す。オフライン判定でも LAN やループバックに接続できる場合があるため、
+要求開始の条件には使わない。[URL と URLView](../../Siv3D/include/Siv3D/URL.hpp) は文字列の別名で、
+[HTTPStatusCode](../../Siv3D/include/Siv3D/HTTPStatusCode.hpp) の分類は通信せずに使える。
 
 ## HTTP クライアント
 
-v0.8 の [SimpleHTTP](../../Siv3D/include/Siv3D/SimpleHTTP.hpp) は HTTP/1.1 でバイト列や JSON を送受信し、
-応答を[直接ファイルに保存](#ファイルへの直接保存)できる。
-[フレーム中の送信例と v0.6 からの移行](proposals/http-client.md#呼び出し例と移行)も参照。
-[multipart 送信と SSE](proposals/http-client.md#ファイル送信と逐次受信)は未採用。
-
-- ゲームでは `auto task = SimpleHTTP::GetAsync(url);` の戻り値を次のフレームまで保持する。
-  [AsyncHTTPTask](../../Siv3D/include/Siv3D/AsyncHTTPTask.hpp) の `isReady()` が真になったら `auto r = task.get();` で一度だけ取り出す。
-  JSON を送るときの直列化と、受信後の解析には呼び出し側の時間を使う。
-- `!r` なら [HTTPError](../../Siv3D/include/Siv3D/HTTPResponse.hpp) を調べる。
-  `r` があれば 404 や 429 でもヘッダと本文を読める。2xx 全体は `r->isSuccessful()`、200 限定は `r->isOK()`。
-  JSON として読めるかどうかは `r->getAsJSON()` の結果で判断する。
-- [HTTPOptions](../../Siv3D/include/Siv3D/HTTPRequest.hpp) の既定は HTTPS・直接接続・リダイレクトなし。
-  平文 HTTP を試す場合は要求ごとに `.allowHTTP = true` を指定する。認証や Cookie は平文では拒否する。
-  独自ヘッダ・本文・クエリに秘密を含める場合も HTTPS を使う。
-
-### ファイルへの直接保存
-
-次の例は S キーでダウンロードを開始する。URL は実際の配信先に置き換える。
-既存の地図を保護するため、ここでは上書きを禁止している。
-
-```cpp
-# include <Siv3D.hpp>
-
-void Main()
-{
-    AsyncHTTPTask task;
-
-    while (System::Update())
-    {
-        if (KeyS.down() && (not task.isValid()))
-        {
-            task = SimpleHTTP::SaveAsync(U"https://example.com/map.zip", U"map.zip", { .overwrite = false });
-        }
-
-        if (task.isReady())
-        {
-            auto r = task.get();
-            if (not r)
-            {
-                Print << r.error().code;
-            }
-            else if (r->isSaved())
-            {
-                Print << U"保存先 " << r->savedPath();
-            }
-            else
-            {
-                Print << U"未保存 HTTP " << r->getStatusCodeInt();
-            }
-        }
-    }
-}
-```
-
-同期版は `auto r = SimpleHTTP::Save(url, path);`。POST などの応答も `.saveTo = path` で同じ保存処理を使える。
-保存対象の応答を受けてファイルを開く際に、必要な親ディレクトリを自動作成する。既定では既存のファイルを成功時に置き換える。
-
-- **保存の判定は `r && r->isSaved()`**。200 応答を受け、`Content-Length` または chunked で終端を確認し、ファイルを確定できた場合だけ真になる。
-  `savedPath()` は確定したファイルの絶対パスを返す。保存した本文はメモリに残さず、`getAsJSON()` は `HTTPBodyError::NotInMemory` を返す。
-- 206 や 404、`Content-Range` 付きの 200 ではファイルも親ディレクトリも作らない。上限内の本文はメモリで読めるため、たとえば音声の生成に失敗したときはエラー JSON を調べられる。
-- 失敗・中止時は既存のファイルも作成した親ディレクトリも残る。**受信バイト数が予定量に達しても、保存が終わったとは限らない**。
-  [中止と確定の境界](proposals/http-client.md#受信と保存の確定)を越えたら `cancel()` を呼んでも確定処理の結果が返る。
+- アプリから使う場合は [JSON の送受信・ファイル保存・v0.6 からの移行](../../app-dev/guides/http.md)を参照。
+  公開契約は [SimpleHTTP](../../Siv3D/include/Siv3D/SimpleHTTP.hpp)、[HTTPOptions](../../Siv3D/include/Siv3D/HTTPRequest.hpp)、
+  [HTTPResponse と HTTPError](../../Siv3D/include/Siv3D/HTTPResponse.hpp) にある。
+- 両 OS とも HTTP/1.1 に固定し、libcurl の multi API で接続管理・中止・応答処理を共有する。
+  Windows は Schannel を使う静的ライブラリを同梱し、macOS は OS 提供版をリンクする。
+  [ビルドと更新](../development/third-party.md#libcurl)を参照。公開型には libcurl を出さない。
+- [ファイル送信と逐次受信](proposals/http-client.md)は未採用。サービス固有のデータ形式や処理の順序は利用側で管理する。
+  例えば [v0.6 の OpenAI 画像生成](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/OpenAI/SivOpenAIImage.cpp#L78-L122) のような複数画像の取得では、
+  投稿結果から配信先を確認し、別の要求で取得する。元の認証を転送せず、復号や部分失敗の扱いはアプリが決める。
 
 ## 実装と保守
 
-[エンジン](../../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp) が [HTTP サービス](../../Siv3D/src/Siv3D/HTTP/CHTTP.cpp) を所有し、
-初回要求で通信スレッドを開始する。同期版も同じキューを使う。
-別スレッドで要求を作成しているアプリは `Main()` を抜ける前に新規受付の呼び出しを終える。
-終了時には保存の確定開始前の要求を中止し、確定中の書き込みと後始末を待つ。タスクがサービスより長く生きても結果を取得できる。
+### 要求の寿命と負荷
 
-- Windows の同梱版では名前解決中の要求も `cancel()` で中止できるが、サービス終了時の `curl_multi_cleanup()` は
-  実行中の名前解決を待つ。終了時間を測るときは中止要求からタスク完了までと、サービス破棄にかかる時間を分ける。
-- [転送処理](../../Siv3D/src/Siv3D/HTTP/CurlRequest.cpp) は GET と HEAD で接続を再利用する。
-  投稿は新規接続とし、自動の `Expect: 100-continue` を抑える。[再送を観測した条件](proposals/http-client.md#事前実験で確認した挙動)があるため、変更系の再利用を有効にする前にサーバーで受信回数を測る。
-- [保存処理](../../Siv3D/src/Siv3D/HTTP/HTTPFile.cpp)はディスク I/O を別スレッドで行う。
-  転送終了後も確定や後始末が済むまで要求の実行枠を保持し、遅いディスクに対して保存キューや一時ファイルが増え続けるのを防ぐ。
-- [libcurl のビルドと更新](../development/third-party.md#libcurl)、[原作者の表記と出典](proposals/http-client.md#クレジットの継承)、
-  [期限・容量・並列数の方針](proposals/http-client.md#安全な既定値)を参照。公開ヘッダには libcurl の型を出さない。
+[入口](../../Siv3D/src/Siv3D/HTTP/SivSimpleHTTP.cpp)で送信データを所有し、保存先は受付時の絶対パスに固定する。
+非同期でも JSON はこの時点で UTF-8 に変換する。借用した Reader や Writer を通信スレッドに渡さない。
+
+- [HTTP サービス](../../Siv3D/src/Siv3D/HTTP/CHTTP.cpp)は初回受付で通信スレッドを起動する。同期版も同じキューを使う。
+  multi と転送中の easy を操作するのは通信側だけ。別スレッドからの wakeup は multi の切り離しと直列化し、
+  通知が合流しても待機中の要求・中止・保存の再開を取りこぼさないようにする。
+- 実行枠は全体 8 件、同一オリジン 4 件、待機は 64 件。キュー待ちとリダイレクトを含め、単調時計で同じ期限を引き継ぐ。
+  [本文の共有上限](../../Siv3D/src/Siv3D/HTTP/CurlRequest.hpp)は待機中を含む送信本文とメモリ受信の合計 128 MiB。
+  アプリが保持中の完了結果、解析後の JSON、TLS やファイル用バッファは別に見積もる。
+- [タスク](../../Siv3D/src/Siv3D/HTTP/SivAsyncHTTPTask.cpp)の中止・破棄は完了を待たない。ワーカーは公開ハンドルと独立に要求を保持する。
+  別スレッドで新しい要求を開始する処理は `Main()` 終了までに止める。
+  エンジン終了時は実行中の保存確定と後始末を待つ。タスクがエンジンより長く生きても結果を取得できる。
+
+### 転送と再送
+
+[転送処理](../../Siv3D/src/Siv3D/HTTP/CurlRequest.cpp)では URL の検査と送信に同じ URL ハンドルを使う。
+libcurl の自動追従を切り、相対 Location の解決後もスキーム・ホスト・実効ポートを照合する。
+ヘッダの重複と順序は保持し、100・103、中間のリダイレクト、トレーラを最終ヘッダに混ぜない。
+4xx・5xx の本文も取得するため `CURLOPT_FAILONERROR` は使わない。本文は `Accept-Encoding: identity` を指定し、
+自動伸長は無効にしている。圧縮対応時は伸長後の受信上限と休止中のメモリ消費を検証する。
+
+GET / HEAD は接続を再利用する。変更を伴う要求では新規接続を使い、空の `Expect:` で自動付与を抑える。
+この方針を変えるときは、サーバー側でヘッダと本文の到着回数を別々に測る。macOS の libcurl 8.7.1 で次の差があった。
+
+- GET の接続を再利用した POST で、サーバーが本文受信後に応答せず切断すると [libcurl の再送](https://github.com/curl/curl/blob/curl-8_7_1/lib/transfer.c#L1032-L1061)で本文が 2 回届いた。
+  `CURLOPT_FRESH_CONNECT` では 1 回。どちらもクライアントでは `CURLE_GOT_NOTHING` だった。
+- 新規接続で 1 MiB + 1 バイトの POST に対し、本文の前に 417 を返して接続を維持すると、
+  [100-continue を外して再送](https://github.com/apple-oss-distributions/curl/blob/curl-158/curl/lib/http.c#L3549-L3591)され、ヘッダが 2 回、本文が 1 回届いた。
+
+### ファイルへの直接保存
+
+- 保存対象は `Content-Range` のない 200 に限定し、`Content-Length` または chunked で終端を確認する。接続切断だけで終端を示す本文は途中切断と区別できず、
+  libcurl が成功しても保存では `OutputFailed` とする。長さが明示された空の本文は保存できる。
+- [保存ワーカー](../../Siv3D/src/Siv3D/HTTP/HTTPFile.cpp)には要求ごとに 256 KiB のキューを設ける。
+  満杯で pause したチャンクは丸ごと再配信されるので、受理時だけ加算する。
+  [再開時にコールバックが再入し得る](https://curl.se/libcurl/c/curl_easy_pause.html)ため、通信側でロックを放してから再開する。
+  転送終了後も後始末まで実行枠を保持し、遅いディスクでも一時ファイルやキューが増え続けないようにする。
+- [AtomicFileWriter](../filesystem/binary-file-io.md#単一ファイルの原子的な保存) の `prepareCommit()` 後に、
+  中止・期限切れと確定開始を同じロックで判定する。改名はロック外で行い、確定開始後は保存の成否を返す。
+  改名後に `Canceled` を返すと、呼び出し側が元のファイルを読めると誤認する。
 
 ## 検証
 
-[ローカルの HTTP 試験](../../Test/Test_HTTP.cpp) は [テスト用サーバー](../../Test/HTTPServer.hpp) をループバックの空きポートで起動する。
-外部サービスや API キーは不要。[ホスト別の実行方法](../development/README.md#build-and-test)に従い、
-保存処理を変更したら [AtomicFileWriter](../filesystem/binary-file-io.md#単一ファイルの原子的な保存) を共有する ZIP・Zlib も確認する。
+[HTTP テスト](../../Test/Test_HTTP.cpp)は[ループバックサーバー](../../Test/HTTPServer.hpp)の空きポートを使う。
+外部サービスや鍵は不要。応答を保留・再開して競合を再現し、固定時間の待機で順序を推定しない。
+[ホスト別の手順](../development/README.md#build-and-test)に従い、保存処理を変えたときは ZIP・Zlib も確認する。
 
-- macOS では `./macOS/run-tests.sh '--test-case=HTTP*,AtomicFileWriter*,ZIP*,Zlib*'` と
+- macOS は `./macOS/run-tests.sh '--test-case=HTTP*,AtomicFileWriter*,ZIP*,Zlib*'` と
   [書き込み障害の検証](../filesystem/binary-file-io.md#macos-の書き込み障害)で低速なディスクや確定直前の中止を再現する。
-- Windows では NTFS 上で `./WindowsDesktop/run-tests.ps1 -Configuration Debug -TestArguments '--test-case=HTTP*,AtomicFileWriter*,ZIP*,Zlib*'`
+- Windows は NTFS 上で `./WindowsDesktop/run-tests.ps1 -Configuration Debug -TestArguments '--test-case=HTTP*,AtomicFileWriter*,ZIP*,Zlib*'`
   と Release 版を実行し、[改名の再試行](../filesystem/binary-file-io.md#windows-の書き込み障害)も検証する。
-  シンボリックリンク作成権限がなくても、ジャンクションで親の再解析ポイントを、名前付きストリームで一時ファイルの削除拒否を再現できる。
-  [同梱ライブラリの更新時](../development/third-party.md#libcurl)には `python app-dev/run.py docs/network/README.md --build-only` で上の作例もリンクする。
+  ジャンクションで親の再解析ポイントを、名前付きストリームで一時ファイルの削除拒否を再現できる。
+- libcurl 更新時は `python app-dev/run.py app-dev/guides/http.md --build-only` で単独作例もリンクする。macOS は `python3` を使う。
 
-最低対応 OS の TLS、DNS、配布前の検証は[両 OS の確認手順](proposals/http-client.md#tls-と両-os-の確認)と [TODO](../../TODO.md#http-クライアント)を参照。
+### 配布前の確認
+
+[最低対応 OS](../../README.md#system-requirements)も含め、次を通常のループバック試験と分けて確認する。[残作業](../../TODO.md#http-クライアント)を参照。
+
+- 実際にリンクした libcurl の [機能と TLS 実装](https://curl.se/libcurl/c/curl_version_info.html)を調べ、非同期 DNS とスレッドセーフな初期化を確認する。
+  macOS は [CA ファイルの設定](https://github.com/apple-oss-distributions/curl/blob/curl-158/config_mac/curl_config.h#L8)も調べ、Keychain の使用を前提にしない。
+  Windows は Schannel の失効確認を維持し、[Windows 10 との互換性](https://github.com/curl/curl/blob/curl-8_24_0/lib/vtls/schannel.c#L206-L235)のため TLS 1.2 を下限に、上限は既定にする。
+  TLS 1.2 限定と 1.3 限定の接続先で [OS ごとの対応](https://learn.microsoft.com/en-us/windows/win32/secauthn/protocols-in-tls-ssl--schannel-ssp-)と結果を照合する。
+- OS の信頼設定を変えずに、管理下の正規証明書で成功し、未信頼・期限切れ・ホスト名不一致で失敗することを確認する。
+  テスト用 CA を別の multi にだけ渡した試験では、既定の信頼経路を検証できない。
+- DNS 遅延時は中止要求からタスク完了までと、サービス終了までを分けて測る。Windows 同梱版の `curl_multi_cleanup()` は実行中の名前解決を待つ。
+- Release で GET の接続再利用と変更系の新規 TLS 接続のコストを比較する。複数オリジンの並列要求に低速保存を重ね、
+  ピークメモリとフレーム中の照会・中止・破棄時間の中央値と上位 1% を確認する。
+
+## 原作者の表記
+
+[試作版の Authors](https://github.com/Siv3D/OpenSiv3D_HTTPClient/blob/master/README.md#authors) の「野菜ジュース」氏が HTTP クライアントの原作者。
+[移植時の記録](https://github.com/Siv3D/OpenSiv3D/issues/482#issuecomment-850557080)と
+[v0.6.16 の AUTHORS](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/AUTHORS#L29) に基づき、
+[CHTTP.cpp](../../Siv3D/src/Siv3D/HTTP/CHTTP.cpp)、[CurlRequest.hpp](../../Siv3D/src/Siv3D/HTTP/CurlRequest.hpp)、
+[CurlRequest.cpp](../../Siv3D/src/Siv3D/HTTP/CurlRequest.cpp) の著作権・ライセンス表記の直後に `Original author: YASAI03` と記載している。
