@@ -7,6 +7,7 @@
 - [基盤見直し案](proposals/foundation-review.md): 通常のファイル操作に影響する課題と対応順。
 - [メモリマップトファイル](memory-mapping.md): API の役割、所有関係、実装と検証の境界。
 - [Blob とバイナリファイル入出力](binary-file-io.md): 容量の再利用、読み込み結果の置換、保存エラーの検証。
+- [単一ファイルの原子的な保存](binary-file-io.md#単一ファイルの原子的な保存) と中止・確定の境界。
 - [Zlib と ZIP の実装・検証](#zlib-と-zip) と [同梱 zlib の更新手順](../development/third-party.md#zlib)。
 - [挙動・タイミング確認プログラム](../../Test/Manual/FileSystemReview.md):
   OS 間の挙動比較と性能調査に使う診断。
@@ -58,8 +59,11 @@ bool WriteStage(const Image& preview, const String& password)
 - [依存構成と更新時に維持する修正](../development/third-party.md#minizip-ng)を参照してください。
   項目名・サイズは暗号化されません。ZIP 内のパスをそのまま出力先に連結せず、複数ファイルの展開には
   `extractAll` または `extractFiles` を使います。名前の比較は完全一致で、ボリューム固有の別名衝突は
-  作業ディレクトリ内での排他作成で検出します。保存先の親はあらかじめ作成し、他者が中身やリンクを
-  差し替えられない場所を選びます。公開は同じ親の中での改名です。電源断後の永続性までは保証しません。
+  作業ディレクトリ内での排他作成で検出します。
+- ZIP 作成と単体展開、Zlib のファイル圧縮・展開は
+  [単一ファイルの保存](binary-file-io.md#単一ファイルの原子的な保存)を共有します。
+  ZIP の複数項目は途中まで公開されるのを防ぐため、[作業ディレクトリ](../../Siv3D/src/Siv3D/ZIP/ZIPOutput.cpp)
+  ごと最後に一度だけ改名します。上書き指定が有効なのは ZIP 作成と単体展開だけです。
 - ZIP64 はファイルサイズ、ヘッダ位置、項目数を分けて検証します。通常のテストに大容量データは不要です。
   追加実験では 65,536 件を格納した ZIP の先頭と末尾を交互に取得し、4 GiB + 17 バイトの疎ファイルを
   Deflate で往復します。Store でも同じ入力を追加してから小さな項目を追加し、4 GiB 以降の位置で
@@ -67,15 +71,12 @@ bool WriteStage(const Image& preview, const String& password)
   minizip-ng の符号付き 32 ビットのメモリストリームに収まる範囲です。
 - [Zlib](../../Test/Test_Zlib.cpp)、[読み込み](../../Test/Test_ZIPReader.cpp)、
   [新規作成](../../Test/Test_ZIPWriter.cpp)、[保存とディスク展開](../../Test/Test_ZIPDisk.cpp)は
-  [ホストのテスト手順](../development/README.md#build-and-test)で `--test-case=ZIP*,Zlib*,*PNG*` を指定します。
+  [ホストのテスト手順](../development/README.md#build-and-test)で `--test-case=AtomicFileWriter*,ZIP*,Zlib*,*PNG*` を指定します。
   外部ツールやパスワード入力は不要です。相互運用の再確認では 7-Zip または bsdtar と通常・AES-256 の ZIP を
   双方向で交換し、名前と内容を比較します。macOS のリソース確認は一時的なアプリの
   `Contents/Resources/` に ZIP を入れ、`Resource()` 経由で読み込みます。
   `/tmp` の別名から起動した場合もリソースが上書きされないことを確認します。
-- Windows の暗号処理と [NTFS への保存](../../Siv3D/src/Siv3D/ZIP/ZIPOutput.cpp)は別々に確認します。
-  NTFS ではクローズ直後の改名が一時的に拒否されることがあります。`ERROR_ACCESS_DENIED` に限って
-  同じ置換条件で最大 2 回再試行します。検証時は一時拒否と恒久拒否、削除共有なしで他プロセスが
-  開いた出力先、再試行中の同名ファイル作成を区別し、旧内容と一時出力の有無を照合します。
+- Windows の暗号処理と [NTFS への保存](binary-file-io.md#単一ファイルの原子的な保存)は別々に確認します。
   リンク作成権限がない場合も、ジャンクションを含む親ディレクトリで展開拒否を確認できます。
 
 ### ZIP の性能比較

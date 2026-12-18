@@ -11,6 +11,8 @@
 
 # include "Siv3DTest.hpp"
 # include <filesystem>
+# include <functional>
+# include <utility>
 # if SIV3D_PLATFORM(WINDOWS)
 # include <Siv3D/Windows/Windows.hpp>
 # endif
@@ -77,6 +79,50 @@ TEST_CASE("ZIPDisk.WriterPublication")
 	const auto file = reader.extractToBlob(U"first");
 	REQUIRE(file);
 	CHECK(*file == original);
+}
+
+TEST_CASE("ZIPDisk.ExtractionRace")
+{
+	// Create the competing destination during extraction, after the output has been opened.
+	class CompetingReader final : public MemoryReader
+	{
+	public:
+
+		using MemoryReader::MemoryReader;
+		using MemoryReader::read;
+		std::function<bool()> onNextRead;
+
+		int64 read(void* dst, const int64 size) override
+		{
+			if (auto create = std::exchange(onNextRead, {}); create && (not create()))
+			{
+				return 0;
+			}
+			return MemoryReader::read(dst, size);
+		}
+	};
+
+	const FilePath root = Test::OutputPath(U"zipdisk/race/");
+	const FilePath file = (root + U"single");
+	const FilePath directory = (root + U"all");
+	const Blob original{ "keep", 4 };
+	REQUIRE(FileSystem::CreateDirectories(root));
+	auto input = std::make_unique<CompetingReader>(TwoFileArchive());
+	auto* const view = input.get();
+	ZIPReader reader{ std::move(input) };
+	REQUIRE(reader);
+
+	view->onNextRead = [&] { return original.save(file); };
+	const auto single = reader.extractToFile(U"b.txt", file);
+	REQUIRE_FALSE(single);
+	CHECK(single.error().code == ZIPErrorCode::DestinationExists);
+	CHECK(single.error().entryIndex == size_t{ 1 });
+	CHECK(Blob{ file } == original);
+
+	view->onNextRead = [&] { return FileSystem::CreateDirectories(directory); };
+	CHECK_FALSE(reader.extractAll(directory, { .overwrite = true }));
+	CHECK(FileSystem::IsEmptyDirectory(directory));
+	CHECK(FileSystem::DirectoryContents(root).size() == 2);
 }
 
 TEST_CASE("ZIPDisk.EncryptedFiles")
@@ -153,7 +199,10 @@ TEST_CASE("ZIPDisk.Rollback")
 	REQUIRE_FALSE(result);
 	CHECK(result.error().code == ZIPErrorCode::CorruptData);
 	CHECK(result.error().entryIndex == size_t{ 1 });
-	CHECK_FALSE(reader.extractToFile(U"b.txt", previous, { .overwrite = true }));
+	const auto single = reader.extractToFile(U"b.txt", previous, { .overwrite = true });
+	REQUIRE_FALSE(single);
+	CHECK(single.error().code == ZIPErrorCode::CorruptData);
+	CHECK(single.error().entryIndex == size_t{ 1 });
 	CHECK(Blob{ previous } == original);
 	CHECK_FALSE(FileSystem::Exists(target));
 	constexpr size_t missing[] = { 0, 2 };

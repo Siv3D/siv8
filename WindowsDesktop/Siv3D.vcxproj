@@ -1995,6 +1995,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ExtensionFilter\ExtensionFilter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ExternalPowerStatus\SivExternalPowerStatus.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FileChangeAction\SivFileChangeAction.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\FileSystem\AtomicFileWriter.cpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\FileSystem\AtomicFileWriter.hpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FileSystem\SivFileSystem.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FloatFormatter\SivFloatFormatter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FloatToString\SivFloatToString.cpp" />

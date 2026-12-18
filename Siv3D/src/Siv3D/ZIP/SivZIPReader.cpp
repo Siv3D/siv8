@@ -13,6 +13,7 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <unordered_map>
 # include "ZIPCommon.hpp"
+# include "ZIPOutput.hpp"
 # include "../../ThirdParty/minizip-ng/mz_crypt.h"
 # if SIV3D_PLATFORM(WINDOWS)
 # include <Siv3D/Windows/Windows.hpp>
@@ -375,8 +376,8 @@ namespace s3d
 				remaining -= entry.uncompressedSize;
 			}
 
-			detail::ZIPOutput output;
-			if (not output.openDirectory(directory))
+			detail::ZIPDirectoryOutput output;
+			if (not output.open(directory))
 			{
 				return Err{ ZIPError{ detail::ZIPOutputError(output) } };
 			}
@@ -585,7 +586,7 @@ namespace s3d
 		{
 			return Err{ ZIPError{ ZIPErrorCode::LimitExceeded, index } };
 		}
-		detail::ZIPOutput output;
+		detail::AtomicFileWriter output;
 		if (not output.open(path, options.overwrite))
 		{
 			return Err{ ZIPError{ detail::ZIPOutputError(output), index } };

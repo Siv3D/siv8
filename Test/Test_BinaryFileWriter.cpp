@@ -12,28 +12,12 @@
 # include "Siv3DTest.hpp"
 
 # if SIV3D_PLATFORM(MACOS)
-# include <dlfcn.h>
-
-namespace
-{
-	struct WriterFaultInjection
-	{
-		using Arm = void (*)(const char*, int);
-		using Hits = int (*)();
-		Arm arm = reinterpret_cast<Arm>(::dlsym(RTLD_DEFAULT, "Siv3DWriterCheckArm"));
-		Hits hits = reinterpret_cast<Hits>(::dlsym(RTLD_DEFAULT, "Siv3DWriterCheckHits"));
-
-		~WriterFaultInjection()
-		{
-			if (arm) { arm("", 0); }
-		}
-	};
-}
+# include "WriterFaultInjection.hpp"
 
 // Run explicitly with tools/testing/run-binary-writer-checks.sh.
 TEST_CASE("BinaryFileWriter.injected_write_and_flush_errors", "[.writer-errors]")
 {
-	WriterFaultInjection fault;
+	Test::WriterFaultInjection fault;
 	REQUIRE(fault.arm);
 	REQUIRE(fault.hits);
 	const auto path = Test::OutputPath(U"binarywriter/injected-write.bin");
@@ -94,7 +78,7 @@ TEST_CASE("BinaryFileWriter.injected_write_and_flush_errors", "[.writer-errors]"
 
 TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 {
-	WriterFaultInjection fault;
+	Test::WriterFaultInjection fault;
 	REQUIRE(fault.arm);
 	REQUIRE(fault.hits);
 	const auto path = Test::OutputPath(U"binarywriter/injected-save.bin");
@@ -162,7 +146,7 @@ TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 
 TEST_CASE("BinaryFileWriter.injected_text_and_json_errors", "[.writer-errors]")
 {
-	WriterFaultInjection fault;
+	Test::WriterFaultInjection fault;
 	REQUIRE(fault.arm);
 	REQUIRE(fault.hits);
 	const auto path = Test::OutputPath(U"binarywriter/injected-text.json");

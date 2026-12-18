@@ -10,82 +10,46 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cstdio>
-# include <filesystem>
 # include <unordered_map>
-# include <Siv3D/IWriter.hpp>
-# include <Siv3D/StringView.hpp>
+# include "../FileSystem/AtomicFileWriter.hpp"
 
 namespace s3d::detail
 {
-	// Publish a file or a whole directory in one rename under an existing, trusted parent.
-	class ZIPOutput final : public IWriter
+	// Extract validated relative names into a private directory, then publish the whole tree.
+	class ZIPDirectoryOutput final : public StagedOutput
 	{
 	public:
 
-		ZIPOutput() = default;
-		ZIPOutput(const ZIPOutput&) = delete;
-		ZIPOutput& operator =(const ZIPOutput&) = delete;
-		~ZIPOutput() override;
+		[[nodiscard]]
+		bool open(FilePathView path)
+		{
+			m_directories.clear();
+			return begin(path, Mode::NewDirectory);
+		}
 
-		bool open(FilePathView path, bool overwrite = false);
-		bool openDirectory(FilePathView path);
-
-		// Directory mode only. Pass validated, relative archive names.
+		[[nodiscard]]
 		bool addDirectory(StringView name);
+
+		[[nodiscard]]
 		bool openFile(StringView name);
-		bool closeFile();
-
-		bool commit();
-		void cancel() noexcept;
 
 		[[nodiscard]]
-		bool alreadyExists() const noexcept
+		bool closeFile() noexcept
 		{
-			return m_alreadyExists;
+			return (isOpen() && finishFile());
 		}
 
 		[[nodiscard]]
-		bool isOpen() const noexcept override
+		bool commit()
 		{
-			return (m_file != nullptr);
+			return publish();
 		}
-
-		[[nodiscard]]
-		int64 size() const noexcept override
-		{
-			return m_size;
-		}
-
-		[[nodiscard]]
-		int64 getPos() const noexcept override
-		{
-			return m_pos;
-		}
-
-		bool setPos(int64 pos) override;
-
-		[[nodiscard]]
-		int64 write(const void* src, int64 sizeBytes) override;
 
 	private:
-
-		std::filesystem::path m_target;
-		std::filesystem::path m_staging;
 
 		// An implicit parent may later be named by exactly one directory entry.
 		std::unordered_map<std::filesystem::path, bool> m_directories;
 
-		std::FILE* m_file = nullptr;
-		int64 m_pos = 0;
-		int64 m_size = 0;
-		bool m_overwrite = false;
-		bool m_alreadyExists = false;
-		bool m_failed = false;
-		bool m_directory = false;
-
-		bool begin(FilePathView path, bool directory, bool overwrite);
 		bool addEntry(StringView name, bool directory);
-		bool finishFile() noexcept;
 	};
 }

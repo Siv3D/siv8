@@ -13,7 +13,7 @@
 # include <Siv3D/BinaryFileReader.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <ThirdParty-prebuilt/zlib/zlib.h>
-# include "../ZIP/ZIPOutput.hpp"
+# include "../FileSystem/AtomicFileWriter.hpp"
 
 namespace s3d
 {
@@ -107,7 +107,7 @@ namespace s3d
 			const Optional<int32> compressionLevel, const uint64 maxOutputBytes)
 		{
 			BinaryFileReader reader{ inputPath };
-			detail::ZIPOutput writer;
+			detail::AtomicFileWriter writer;
 			if ((not reader) || (not writer.open(outputPath)))
 			{
 				return false;

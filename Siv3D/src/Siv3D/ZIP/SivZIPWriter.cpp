@@ -20,7 +20,7 @@ namespace s3d
 	{
 	public:
 
-		detail::ZIPOutput file;
+		detail::AtomicFileWriter file;
 		MemoryWriter* memory = nullptr;
 		detail::ZIPStream stream;
 		std::string password;

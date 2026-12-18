@@ -626,6 +626,8 @@
 		F9070DC92B9F175E00383E4D /* SivError.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D472B9F175E00383E4D /* SivError.cpp */; };
 		F9070DCA2B9F175E00383E4D /* SivEscapedFormatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D492B9F175E00383E4D /* SivEscapedFormatter.cpp */; };
 		F9070DCB2B9F175E00383E4D /* SivFileChangeAction.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D4B2B9F175E00383E4D /* SivFileChangeAction.cpp */; };
+		32294826E36B4416A654F1EF /* AtomicFileWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EB4778A0B5CA4DDFA9B33634 /* AtomicFileWriter.cpp */; };
+		D209FDDE84374BA4BBABDD64 /* AtomicFileWriter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2A1536DA4CCD4A7E8863D5E0 /* AtomicFileWriter.hpp */; };
 		F9070DCC2B9F175E00383E4D /* SivFileSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D4D2B9F175E00383E4D /* SivFileSystem.cpp */; };
 		F9070DCD2B9F175E00383E4D /* SivFloatFormatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D4F2B9F175E00383E4D /* SivFloatFormatter.cpp */; };
 		F9070DCE2B9F175E00383E4D /* SivFloatToString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D512B9F175E00383E4D /* SivFloatToString.cpp */; };
@@ -3250,6 +3252,7 @@
 		F9A3D50A30A3000000C0DE01 /* Test_Mesh3DAddResult.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9A3D51A30A3000000C0DE01 /* Test_Mesh3DAddResult.cpp */; };
 		F9A3D60030A4000000C0DE01 /* BoxFace.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A3D60130A4000000C0DE01 /* BoxFace.hpp */; };
 		F9A8A5C12FC0000000000001 /* Test_AsyncTask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9A8A5C22FC0000000000001 /* Test_AsyncTask.cpp */; };
+		42F37A94A3B142F5A1751951 /* Test_AtomicFileWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EF0D3925D9BD437CA0C9DE05 /* Test_AtomicFileWriter.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		F9A8A5D12FC0000000000001 /* AsyncTaskStatus.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A8A5D22FC0000000000001 /* AsyncTaskStatus.hpp */; };
 		F9A8A5E12FC0000000000001 /* SivAsyncTaskStatus.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9A8A5E22FC0000000000001 /* SivAsyncTaskStatus.cpp */; };
 		F9AAE2C82EF0746400DE1655 /* SimpleGUILayer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AAE2C72EF0746400DE1655 /* SimpleGUILayer.hpp */; };
@@ -4205,6 +4208,7 @@
 		F90702B42B9DAEB900383E4D /* Siv3DTest.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Siv3DTest.cpp; sourceTree = "<group>"; };
 		F90702B52B9DAEB900383E4D /* Siv3DTest.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Siv3DTest.hpp; sourceTree = "<group>"; };
 		99C2D7D3E47B462F830B2EC7 /* CodecIOTest.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = CodecIOTest.hpp; sourceTree = "<group>"; };
+		48D4BD45B326489AA5F8A7BD /* WriterFaultInjection.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = WriterFaultInjection.hpp; sourceTree = "<group>"; };
 		522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AppAutomation.cpp; sourceTree = "<group>"; };
 		2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Anchor.cpp; sourceTree = "<group>"; };
 		F90702B62B9DAEB900383E4D /* Test_Array.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Array.cpp; sourceTree = "<group>"; };
@@ -4510,6 +4514,8 @@
 		F9070D472B9F175E00383E4D /* SivError.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivError.cpp; sourceTree = "<group>"; };
 		F9070D492B9F175E00383E4D /* SivEscapedFormatter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivEscapedFormatter.cpp; sourceTree = "<group>"; };
 		F9070D4B2B9F175E00383E4D /* SivFileChangeAction.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivFileChangeAction.cpp; sourceTree = "<group>"; };
+		EB4778A0B5CA4DDFA9B33634 /* AtomicFileWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AtomicFileWriter.cpp; sourceTree = "<group>"; };
+		2A1536DA4CCD4A7E8863D5E0 /* AtomicFileWriter.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AtomicFileWriter.hpp; sourceTree = "<group>"; };
 		F9070D4D2B9F175E00383E4D /* SivFileSystem.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivFileSystem.cpp; sourceTree = "<group>"; };
 		F9070D4F2B9F175E00383E4D /* SivFloatFormatter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivFloatFormatter.cpp; sourceTree = "<group>"; };
 		F9070D512B9F175E00383E4D /* SivFloatToString.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivFloatToString.cpp; sourceTree = "<group>"; };
@@ -7252,6 +7258,7 @@
 		F9A3D51A30A3000000C0DE01 /* Test_Mesh3DAddResult.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mesh3DAddResult.cpp; sourceTree = "<group>"; };
 		F9A3D60130A4000000C0DE01 /* BoxFace.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BoxFace.hpp; sourceTree = "<group>"; };
 		F9A8A5C22FC0000000000001 /* Test_AsyncTask.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AsyncTask.cpp; sourceTree = "<group>"; };
+		EF0D3925D9BD437CA0C9DE05 /* Test_AtomicFileWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AtomicFileWriter.cpp; sourceTree = "<group>"; };
 		F9A8A5D22FC0000000000001 /* AsyncTaskStatus.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AsyncTaskStatus.hpp; sourceTree = "<group>"; };
 		F9A8A5E22FC0000000000001 /* SivAsyncTaskStatus.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivAsyncTaskStatus.cpp; sourceTree = "<group>"; };
 		F9AAE2C72EF0746400DE1655 /* SimpleGUILayer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SimpleGUILayer.hpp; sourceTree = "<group>"; };
@@ -8234,6 +8241,7 @@
 				9D3A7DCD1591C2DF005A6D60 /* Test_ArrayModel.cpp */,
 				67F13F5FC510165774CCFD0F /* Test_ArrayException.cpp */,
 				F9A8A5C22FC0000000000001 /* Test_AsyncTask.cpp */,
+				EF0D3925D9BD437CA0C9DE05 /* Test_AtomicFileWriter.cpp */,
 				F9C1000230A0000000000001 /* Test_ChildProcess.cpp */,
 				F9528B242BAFB6B600222F45 /* Test_Base64Value.cpp */,
 				F90F2BDF2D91749500CC89CA /* Test_BinaryFileReader.cpp */,
@@ -8557,6 +8565,7 @@
 				160AE9B6789A6BC739CA06DC /* Catch2 */,
 				F90702B52B9DAEB900383E4D /* Siv3DTest.hpp */,
 				99C2D7D3E47B462F830B2EC7 /* CodecIOTest.hpp */,
+				48D4BD45B326489AA5F8A7BD /* WriterFaultInjection.hpp */,
 				F93BD7F63016950000B3542E /* Siv3DTestPCH.hpp */,
 				F986F86E2BC7EEF3006A4C0F /* data */,
 			);
@@ -9843,6 +9852,8 @@
 		F9070D4E2B9F175E00383E4D /* FileSystem */ = {
 			isa = PBXGroup;
 			children = (
+				EB4778A0B5CA4DDFA9B33634 /* AtomicFileWriter.cpp */,
+				2A1536DA4CCD4A7E8863D5E0 /* AtomicFileWriter.hpp */,
 				F9070D4D2B9F175E00383E4D /* SivFileSystem.cpp */,
 			);
 			path = FileSystem;
@@ -18268,6 +18279,7 @@
 				F986031B2BCFBB54006A4C0F /* SkPathOpsCommon.h in Headers */,
 				F986FA602BCFB53B006A4C0F /* ftgloadr.h in Headers */,
 				F902E1052E9E71B7002C6B92 /* BinaryFileReaderDetail.hpp in Headers */,
+				D209FDDE84374BA4BBABDD64 /* AtomicFileWriter.hpp in Headers */,
 				F902E1062E9E71B7002C6B92 /* BinaryFileWriterDetail.hpp in Headers */,
 				F9E7946E2C19B6F2002615BA /* ArrayAlgorithm.ipp in Headers */,
 				F986040C2BCFBB54006A4C0F /* SkSLFieldSymbol.h in Headers */,
@@ -18799,6 +18811,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F9A8A5C12FC0000000000001 /* Test_AsyncTask.cpp in Sources */,
+				42F37A94A3B142F5A1751951 /* Test_AtomicFileWriter.cpp in Sources */,
 				F9C1000130A0000000000001 /* Test_ChildProcess.cpp in Sources */,
 				F90703022B9DAEB900383E4D /* Test_NamedParameter.cpp in Sources */,
 				F90F79FF2FA9053B0077F398 /* Test_TOML.cpp in Sources */,
@@ -19413,6 +19426,7 @@
 				F98605CD2BE4B6A4006A4C0F /* SivInput.cpp in Sources */,
 				F998823D2F5809A900C8991D /* CPentablet.mm in Sources */,
 				F9712A402C2572DF0049CC26 /* SivScopedColorMul2D.cpp in Sources */,
+				32294826E36B4416A654F1EF /* AtomicFileWriter.cpp in Sources */,
 				F9070DCC2B9F175E00383E4D /* SivFileSystem.cpp in Sources */,
 				69B13D58949947BEABDBB279 /* GeoJSONParser.cpp in Sources */,
 				5501FC64069C49C2B9EF757A /* SivGeoJSON.cpp in Sources */,

@@ -118,6 +118,9 @@
     <ClCompile Include="..\Test\Test_AsyncTask.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AtomicFileWriter.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_StringView.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -1004,6 +1007,9 @@
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\CodecIOTest.hpp">
+      <Filter>Test</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Test\WriterFaultInjection.hpp">
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\ThirdParty\Catch2\catch_amalgamated.hpp">

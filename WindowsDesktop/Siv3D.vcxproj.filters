@@ -7013,6 +7013,12 @@
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\FileSystem\SivFileSystem_Windows.cpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\FileSystem</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\FileSystem\AtomicFileWriter.cpp">
+      <Filter>src\Siv3D\FileSystem</Filter>
+    </ClCompile>
+    <ClInclude Include="..\Siv3D\src\Siv3D\FileSystem\AtomicFileWriter.hpp">
+      <Filter>src\Siv3D\FileSystem</Filter>
+    </ClInclude>
     <ClCompile Include="..\Siv3D\src\Siv3D\FileSystem\SivFileSystem.cpp">
       <Filter>src\Siv3D\FileSystem</Filter>
     </ClCompile>

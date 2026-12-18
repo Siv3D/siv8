@@ -1,0 +1,323 @@
+//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "AtomicFileWriter.hpp"
+# include <algorithm>
+# include <cerrno>
+# include <fcntl.h>
+# include <sys/stat.h>
+# include <Siv3D/FileSystem.hpp>
+# include <Siv3D/UUIDValue.hpp>
+# include <Siv3D/Unicode.hpp>
+# if SIV3D_PLATFORM(WINDOWS)
+# include <io.h>
+# include <share.h>
+# include <Siv3D/Windows/Windows.hpp>
+# else
+# include <unistd.h>
+# endif
+
+namespace s3d::detail
+{
+	namespace fs = std::filesystem;
+
+	namespace
+	{
+		[[nodiscard]]
+		static bool CheckParent(const fs::path& parent)
+		{
+		# if SIV3D_PLATFORM(MACOS)
+			const int fd = ::open(parent.c_str(), (O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC));
+			return ((fd >= 0) && (::close(fd) == 0));
+		# else
+			fs::path current = parent.root_path();
+			for (const auto& part : parent.relative_path())
+			{
+				current /= part;
+			# if SIV3D_PLATFORM(WINDOWS)
+				const DWORD attributes = ::GetFileAttributesW(current.c_str());
+				if ((attributes == INVALID_FILE_ATTRIBUTES) || (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
+					|| not (attributes & FILE_ATTRIBUTE_DIRECTORY))
+			# else
+				std::error_code error;
+				if (not fs::is_directory(fs::symlink_status(current, error)))
+			# endif
+				{
+					return false;
+				}
+			}
+			return true;
+		# endif
+		}
+
+		[[nodiscard]]
+		static bool RenameOutput(const fs::path& staging, const fs::path& target, const bool overwrite, bool& alreadyExists)
+		{
+		# if SIV3D_PLATFORM(WINDOWS)
+			const DWORD flags = (overwrite ? MOVEFILE_REPLACE_EXISTING : 0);
+			for (int32 retries = 0;; ++retries)
+			{
+				if (::MoveFileExW(staging.c_str(), target.c_str(), flags))
+				{
+					return true;
+				}
+				const DWORD error = ::GetLastError();
+				if ((error != ERROR_ACCESS_DENIED) || (retries == 2))
+				{
+					alreadyExists = ((error == ERROR_ALREADY_EXISTS) || (error == ERROR_FILE_EXISTS));
+					break;
+				}
+				// NTFS can briefly deny a rename just after close. Keep the original overwrite policy.
+				::Sleep(1);
+			}
+		# else
+			// A prior existence check cannot prevent another creator winning the race.
+		# if SIV3D_PLATFORM(MACOS)
+			if (::renamex_np(staging.c_str(), target.c_str(), (RENAME_NOFOLLOW_ANY | (overwrite ? 0 : RENAME_EXCL))) == 0)
+		# else
+			if (::renameat2(AT_FDCWD, staging.c_str(), AT_FDCWD, target.c_str(), (overwrite ? 0 : RENAME_NOREPLACE)) == 0)
+		# endif
+			{
+				return true;
+			}
+			alreadyExists = (errno == EEXIST);
+		# endif
+			return false;
+		}
+	}
+
+	fs::path StagedOutput::ToNativePath(const FilePathView path)
+	{
+	# if SIV3D_PLATFORM(WINDOWS)
+		return fs::path{ path.toWstr() };
+	# else
+		return fs::path{ path.toUTF8() };
+	# endif
+	}
+
+	StagedOutput::~StagedOutput()
+	{
+		discard();
+	}
+
+	bool StagedOutput::begin(const FilePathView path, const Mode mode)
+	{
+		discard();
+		m_failed = false;
+		m_alreadyExists = false;
+		m_mode = mode;
+		if (path.isEmpty() || path.contains(U'\0') || (not Unicode::ValidateUTF32(path)))
+		{
+			return false;
+		}
+
+		std::error_code error;
+		m_target = fs::absolute(ToNativePath(path), error);
+		if (error)
+		{
+			return false;
+		}
+
+	# if SIV3D_PLATFORM(MACOS)
+		// Accept the system aliases without allowing other symlink components.
+		const auto& native = m_target.native();
+		if (native.starts_with("/tmp/") || native.starts_with("/var/") || native.starts_with("/etc/"))
+		{
+			m_target = ("/private" + native);
+		}
+	# endif
+
+		if ((mode == Mode::NewDirectory) && (not m_target.has_filename()))
+		{
+			m_target = m_target.parent_path();
+		}
+		const auto filename = m_target.filename();
+		const auto parent = m_target.parent_path();
+		if (filename.empty() || (filename == ".") || (filename == "..")
+			|| (not CheckParent(parent)) || FileSystem::IsResourcePath(path))
+		{
+			return false;
+		}
+
+		const auto status = fs::symlink_status(m_target, error);
+		if ((status.type() != fs::file_type::not_found)
+			&& (error || (mode != Mode::ReplaceExisting) || (not fs::is_regular_file(status))))
+		{
+			m_alreadyExists = fs::exists(status);
+			return false;
+		}
+
+		auto temp = (parent / (".siv3d-" + UUIDValue::Generate().to_string()));
+		const bool created = ((mode == Mode::NewDirectory) ? createDirectory(temp) : createFile(temp));
+		if (not created)
+		{
+			// A collision on a temporary name is not a conflict at the destination.
+			m_alreadyExists = false;
+			return false;
+		}
+
+		// Only take responsibility for cleanup after exclusive creation succeeds.
+		m_staging = std::move(temp);
+		return true;
+	}
+
+	bool StagedOutput::createDirectory(const fs::path& path)
+	{
+	# if SIV3D_PLATFORM(WINDOWS)
+		if (::CreateDirectoryW(path.c_str(), nullptr))
+		{
+			return true;
+		}
+		m_alreadyExists = (::GetLastError() == ERROR_ALREADY_EXISTS);
+	# else
+		if (::mkdir(path.c_str(), 0700) == 0)
+		{
+			return true;
+		}
+		m_alreadyExists = (errno == EEXIST);
+	# endif
+		return false;
+	}
+
+	bool StagedOutput::createFile(const fs::path& path)
+	{
+	# if SIV3D_PLATFORM(WINDOWS)
+		int fd = -1;
+		const errno_t result = ::_wsopen_s(&fd, path.c_str(),
+			(_O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY | _O_NOINHERIT), _SH_DENYRW, (_S_IREAD | _S_IWRITE));
+		if (result != 0)
+		{
+			m_alreadyExists = (result == EEXIST);
+			return false;
+		}
+		m_file = ::_fdopen(fd, "wb");
+		if (m_file)
+		{
+			return true;
+		}
+		::_close(fd);
+		::_wunlink(path.c_str());
+	# else
+		const int fd = ::open(path.c_str(), (O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC
+		# if SIV3D_PLATFORM(MACOS)
+			| O_NOFOLLOW_ANY
+		# endif
+			), 0600);
+		if (fd < 0)
+		{
+			m_alreadyExists = (errno == EEXIST);
+			return false;
+		}
+		m_file = ::fdopen(fd, "wb");
+		if (m_file)
+		{
+			return true;
+		}
+		::close(fd);
+		::unlink(path.c_str());
+	# endif
+		return false;
+	}
+
+	bool StagedOutput::setPos(const int64 pos)
+	{
+		if ((not m_file) || m_failed || (pos < 0) || (m_size < pos))
+		{
+			return false;
+		}
+
+		if (pos != m_pos)
+		{
+		# if SIV3D_PLATFORM(WINDOWS)
+			m_failed = (::_fseeki64(m_file, pos, SEEK_SET) != 0);
+		# else
+			m_failed = (::fseeko(m_file, pos, SEEK_SET) != 0);
+		# endif
+			if (m_failed)
+			{
+				return false;
+			}
+			m_pos = pos;
+		}
+		return true;
+	}
+
+	int64 StagedOutput::write(const void* const src, const int64 sizeBytes)
+	{
+		if (m_failed || (sizeBytes <= 0))
+		{
+			return 0;
+		}
+		if ((not m_file) || (not src) || ((INT64_MAX - m_pos) < sizeBytes))
+		{
+			m_failed = true;
+			return 0;
+		}
+		const auto written = static_cast<int64>(std::fwrite(src, 1, static_cast<size_t>(sizeBytes), m_file));
+		m_pos += written;
+		m_size = std::max(m_size, m_pos);
+		m_failed = (written != sizeBytes);
+		return written;
+	}
+
+	bool StagedOutput::finishFile() noexcept
+	{
+		if (m_file)
+		{
+			const bool flushed = ((std::fflush(m_file) == 0) && (std::ferror(m_file) == 0));
+			const bool closed = (std::fclose(m_file) == 0);
+			m_file = nullptr;
+			m_pos = m_size = 0;
+			m_failed = (m_failed || (not flushed) || (not closed));
+		}
+		return (not m_failed);
+	}
+
+	bool StagedOutput::publish()
+	{
+		if (m_staging.empty() || isOpen() || m_failed
+			|| (not RenameOutput(m_staging, m_target, (m_mode == Mode::ReplaceExisting), m_alreadyExists)))
+		{
+			discard();
+			return false;
+		}
+		m_staging.clear();
+		return true;
+	}
+
+	void StagedOutput::discard() noexcept
+	{
+		(void)finishFile();
+		if (not m_staging.empty())
+		{
+			std::error_code error;
+			if (m_mode == Mode::NewDirectory)
+			{
+				fs::remove_all(m_staging, error);
+			}
+			else
+			{
+				fs::remove(m_staging, error);
+			}
+			m_staging.clear();
+		}
+	}
+
+	bool AtomicFileWriter::prepareCommit() noexcept
+	{
+		if (not finishFile())
+		{
+			discard();
+			return false;
+		}
+		return (not m_staging.empty());
+	}
+}
