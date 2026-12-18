@@ -150,20 +150,30 @@ TEST_CASE("Zlib.FileToFile")
 	CHECK_FALSE(Zlib::CompressFileToFile(input, input));
 	CHECK_FALSE(Zlib::DecompressFileToFile(compressed, input));
 	CHECK(Blob{ input } == original);
+
+	const Blob previous{ "keep", 4 };
+	REQUIRE(previous.save(output));
+	CHECK_FALSE(Zlib::CompressFileToFile(input, output));
+	CHECK_FALSE(Zlib::DecompressFileToFile(compressed, output));
+	CHECK(Blob{ output } == previous);
 }
 
 TEST_CASE("Zlib.FileBoundaries")
 {
-	const FilePath source = Test::OutputPath(U"zlib/boundary/input.bin");
-	const FilePath compressed = Test::OutputPath(U"zlib/boundary/output.z");
-	const FilePath output = Test::OutputPath(U"zlib/boundary/result.bin");
+	const FilePath root = Test::OutputPath(U"zlib/boundary/");
+	const FilePath source = (root + U"input.bin");
+	const FilePath compressed = (root + U"output.z");
+	const FilePath output = (root + U"result.bin");
 	REQUIRE(Blob{}.save(source));
 	REQUIRE(Zlib::CompressFileToFile(source, compressed));
+	CHECK_FALSE(Zlib::CompressFileToFile(source, (root + U"missing/output.z")));
+	CHECK_FALSE(Zlib::DecompressFileToFile(compressed, (root + U"missing/output.bin")));
+	CHECK_FALSE(FileSystem::Exists(root + U"missing"));
 	REQUIRE(Zlib::DecompressFileToFile(compressed, output, { .maxOutputBytes = 0 }));
 	REQUIRE(FileSystem::IsFile(output));
 	CHECK(FileSystem::FileSize(output) == 0);
 
-	const FilePath rejected = Test::OutputPath(U"zlib/boundary/rejected.bin");
+	const FilePath rejected = (root + U"rejected.bin");
 	Blob frame = Zlib::Compress(MakeZlibInput(96 * 1024));
 	REQUIRE_FALSE(frame.isEmpty());
 	frame.push_back(Byte{ 0 });
@@ -174,4 +184,5 @@ TEST_CASE("Zlib.FileBoundaries")
 	REQUIRE(frame.save(compressed));
 	CHECK_FALSE(Zlib::DecompressFileToFile(compressed, rejected));
 	CHECK_FALSE(FileSystem::Exists(rejected));
+	CHECK(FileSystem::DirectoryContents(root).size() == 3);
 }

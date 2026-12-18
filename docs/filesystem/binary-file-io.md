@@ -67,6 +67,31 @@ if (pending.createFromFile(U"input.bin"))
 Append は開いた直後の位置を指定する。以降の `setPos()` を尊重するため、
 POSIX の `O_APPEND` は使わない。
 
+## 単一ファイルの原子的な保存
+
+出力の検証が終わるまで保存先を変更できない処理では、内部の
+[`detail::AtomicFileWriter`](../../Siv3D/src/Siv3D/FileSystem/AtomicFileWriter.hpp) を使う。
+保存先と同じ親で一時ファイルを排他作成し、開いたまま `IWriter&` として渡せる。
+`BinaryFileWriter` で一時名を開き直すと排他作成の保証を失い、存在しない親も作成してしまう。
+
+- 入力の完全性と出力処理の成功を確認してから `commit()` を呼ぶ。短い書き込みや
+  flush・close の失敗があれば改名しない。`cancel()`、再オープン、破棄は未確定の出力を取り消す。
+- 一時物の削除失敗は元の失敗理由と分けて `cleanupError()` で取得する。中止時に診断が必要なら
+  破棄や再利用の前に明示的に `cancel()` して確認する。同じ名前が再利用され得るため、再度の
+  `cancel()` は削除を再試行せず診断を保持する。次の `open()` で成否を問わず診断をリセットする。
+- 非同期の処理では、必要に応じて `prepareCommit()` で先に flush と close を終える。
+  この時点ではまだ取り消せる。呼び出し側が中止要求や期限の判定と確定開始を同期し、
+  確定を選んだら `commit()` の結果を採用する。改名開始後の取り消しや電源断後の永続性は保証しない。
+- 親は既存で、処理中にリンクや作業中のファイルを差し替えられない場所を使う。
+  リンクの検査前に `FullPath()` でリンクを解決しない。リソースへの保存も認めない。
+  既定では改名時にも OS に上書き禁止を指定し、後から作成された同名のファイルを保護する。
+  置換を許可した場合はファイル自体が入れ替わり、元のファイルの権限や属性の継承は保証しない。
+
+[Windows での改名](../../Siv3D/src/Siv3D/FileSystem/AtomicFileWriter.cpp)では、NTFS が
+クローズ直後に一時的に改名を拒否することがある。`ERROR_ACCESS_DENIED` に限って
+同じ置換条件で最大 2 回再試行する。検証時は一時拒否と恒久拒否、削除共有なしで他プロセスが
+開いた出力先、再試行中の同名ファイル作成を区別し、旧内容と一時出力の有無を照合する。
+
 ## テキスト入出力との境界
 
 文字コードと改行処理の公開契約は
@@ -89,6 +114,7 @@ POSIX の `O_APPEND` は使わない。
 通常の回帰テストは [Blob](../../Test/Test_Blob.cpp)、
 [Reader](../../Test/Test_BinaryFileReader.cpp)、
 [Writer](../../Test/Test_BinaryFileWriter.cpp)、
+[AtomicFileWriter](../../Test/Test_AtomicFileWriter.cpp)、
 [TextFileReader](../../Test/Test_TextFileReader.cpp)、
 [TextFileWriter](../../Test/Test_TextFileWriter.cpp)、
 [Compression](../../Test/Test_Compression.cpp) を参照。
@@ -122,7 +148,8 @@ macOS の故障注入は、現在のテストアプリをビルドしてから�
 失敗または短い書き込みを一度だけ返す。close の注入時も実際のファイルは閉じる。
 通常のエンジンには注入コードを組み込まない。
 
-対象は `[.writer-errors]` の非表示ケース。
+対象は `[.writer-errors]` の非表示ケース。`AtomicFileWriter` では保存先と一時ファイルが
+異なるため、専用のテストディレクトリから一時ファイルを特定して注入する。
 
 入力ファイルはテストランナーの `Test/output/` に置かれ、ランナーが後始末する。
 dylib と `results.txt` は表示された一時ディレクトリに保持する。

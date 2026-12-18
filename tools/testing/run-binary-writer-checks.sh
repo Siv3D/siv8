@@ -24,5 +24,5 @@ xcrun clang++ -std=c++23 -Wall -Wextra -Werror -dynamiclib \
 	-o "${output_dir}/writer-faults.dylib"
 cd "${repo_dir}/macOS/App"
 DYLD_INSERT_LIBRARIES="${output_dir}/writer-faults.dylib" \
-	"${executable}" --test-only '--test-case=BinaryFileWriter.injected_*' \
+	"${executable}" --test-only '--test-case=[.writer-errors]' \
 	2>&1 | tee "${output_dir}/results.txt"

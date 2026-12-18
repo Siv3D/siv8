@@ -14,7 +14,7 @@
 # include <Siv3D/BinaryFileReader.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/ZIPTypes.hpp>
-# include "ZIPOutput.hpp"
+# include "../FileSystem/AtomicFileWriter.hpp"
 # include "../../ThirdParty/minizip-ng/mz.h"
 # include "../../ThirdParty/minizip-ng/mz_strm.h"
 # include "../../ThirdParty/minizip-ng/mz_zip.h"
@@ -166,7 +166,7 @@ namespace s3d::detail
 	};
 
 	[[nodiscard]]
-	inline ZIPErrorCode ZIPOutputError(const ZIPOutput& output)
+	inline ZIPErrorCode ZIPOutputError(const StagedOutput& output)
 	{
 		return (output.alreadyExists() ? ZIPErrorCode::DestinationExists : ZIPErrorCode::IOError);
 	}
