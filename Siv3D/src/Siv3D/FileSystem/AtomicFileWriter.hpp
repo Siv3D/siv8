@@ -12,6 +12,7 @@
 # pragma once
 # include <cstdio>
 # include <filesystem>
+# include <system_error>
 # include <Siv3D/IWriter.hpp>
 # include <Siv3D/StringView.hpp>
 
@@ -31,6 +32,13 @@ namespace s3d::detail
 		bool alreadyExists() const noexcept
 		{
 			return m_alreadyExists;
+		}
+
+		// A secondary removal error, retained across repeated cancel() calls until the next open().
+		[[nodiscard]]
+		std::error_code cleanupError() const noexcept
+		{
+			return m_cleanupError;
 		}
 
 		[[nodiscard]]
@@ -91,6 +99,7 @@ namespace s3d::detail
 	private:
 
 		std::filesystem::path m_target;
+		std::error_code m_cleanupError;
 		Mode m_mode = Mode::NewFile;
 		std::FILE* m_file = nullptr;
 		int64 m_pos = 0;

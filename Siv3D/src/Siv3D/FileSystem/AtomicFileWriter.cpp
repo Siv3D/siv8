@@ -111,6 +111,7 @@ namespace s3d::detail
 	bool StagedOutput::begin(const FilePathView path, const Mode mode)
 	{
 		discard();
+		m_cleanupError.clear();
 		m_failed = false;
 		m_alreadyExists = false;
 		m_mode = mode;
@@ -204,7 +205,6 @@ namespace s3d::detail
 			return true;
 		}
 		::_close(fd);
-		::_wunlink(path.c_str());
 	# else
 		const int fd = ::open(path.c_str(), (O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC
 		# if SIV3D_PLATFORM(MACOS)
@@ -222,8 +222,9 @@ namespace s3d::detail
 			return true;
 		}
 		::close(fd);
-		::unlink(path.c_str());
 	# endif
+		// fdopen failed after exclusive creation, before begin() could take ownership.
+		fs::remove(path, m_cleanupError);
 		return false;
 	}
 
@@ -298,15 +299,15 @@ namespace s3d::detail
 		(void)finishFile();
 		if (not m_staging.empty())
 		{
-			std::error_code error;
 			if (m_mode == Mode::NewDirectory)
 			{
-				fs::remove_all(m_staging, error);
+				fs::remove_all(m_staging, m_cleanupError);
 			}
 			else
 			{
-				fs::remove(m_staging, error);
+				fs::remove(m_staging, m_cleanupError);
 			}
+			// Never retry by name. After a failure the same path may belong to someone else.
 			m_staging.clear();
 		}
 	}

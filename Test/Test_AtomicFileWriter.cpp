@@ -29,6 +29,7 @@ TEST_CASE("AtomicFileWriter.SeekAndCommit")
 	REQUIRE(FileSystem::CreateDirectories(root));
 	AtomicFileWriter file;
 	IWriter& writer = file;
+	CHECK_FALSE(file.cleanupError());
 	CHECK_FALSE(writer.isOpen());
 	CHECK_FALSE(file.commit());
 	REQUIRE(file.open(path));
@@ -45,6 +46,7 @@ TEST_CASE("AtomicFileWriter.SeekAndCommit")
 	REQUIRE(writer.write("!", 1) == 1);
 	CHECK_FALSE(FileSystem::Exists(path));
 	REQUIRE(file.commit());
+	CHECK_FALSE(file.cleanupError());
 	CHECK_FALSE(file.commit());
 	CHECK_FALSE(writer.isOpen());
 	const Blob original{ "aXYdef!", 7 };
@@ -83,6 +85,7 @@ TEST_CASE("AtomicFileWriter.CancelAndReopen")
 				REQUIRE(file.prepareCommit());
 			}
 			file.cancel();
+			CHECK_FALSE(file.cleanupError());
 			CHECK_FALSE(file.commit());
 			CHECK(Blob{ path } == original);
 			CHECK(FileSystem::DirectoryContents(root).size() == 1);
@@ -119,8 +122,61 @@ TEST_CASE("AtomicFileWriter.CompetingCreators")
 	REQUIRE(second.commit());
 	CHECK_FALSE(first.commit());
 	CHECK(first.alreadyExists());
+	CHECK_FALSE(first.cleanupError());
 	CHECK(Blob{ path } == Blob{ "second", 6 });
 	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+}
+
+TEST_CASE("AtomicFileWriter.CleanupError")
+{
+	for (const bool commit : { false, true })
+	{
+		CAPTURE(commit);
+		const auto root = Test::OutputPath(commit ? U"atomic/cleanup/commit/" : U"atomic/cleanup/cancel/");
+		const auto path = (root + U"target.bin");
+		REQUIRE(FileSystem::CreateDirectories(root));
+		AtomicFileWriter file;
+		REQUIRE(file.open(path));
+		REQUIRE(file.prepareCommit());
+
+		// Force remove() to fail even with elevated privileges and without relying on file locks.
+		const auto files = FileSystem::DirectoryContents(root);
+		REQUIRE(files.size() == 1);
+		const auto& temp = files.front();
+		REQUIRE(FileSystem::Remove(temp));
+		const auto marker = (temp + U"/marker");
+		const Blob original{ "keep", 4 };
+		REQUIRE(original.save(marker));
+		REQUIRE(original.save(path));
+
+		if (commit)
+		{
+			REQUIRE_FALSE(file.commit());
+		}
+		else
+		{
+			file.cancel();
+			CHECK_FALSE(file.alreadyExists());
+		}
+
+		const auto error = file.cleanupError();
+		const bool existed = file.alreadyExists();
+		REQUIRE(error);
+		CHECK(Blob{ path } == original);
+		CHECK(Blob{ marker } == original);
+		REQUIRE(FileSystem::Remove(marker));
+		file.cancel();
+		CHECK(file.cleanupError() == error);
+		CHECK(file.alreadyExists() == existed);
+		CHECK(FileSystem::IsDirectory(temp));
+		CHECK_FALSE(file.open(path));
+		CHECK(file.alreadyExists());
+		CHECK_FALSE(file.cleanupError());
+		REQUIRE(file.open(path, true));
+		file.cancel();
+		CHECK_FALSE(file.cleanupError());
+		CHECK(Blob{ path } == original);
+	}
 }
 
 TEST_CASE("AtomicFileWriter.FailedWrite")
