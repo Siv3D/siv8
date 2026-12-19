@@ -229,6 +229,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\RenderTexture.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\RenderTextureOps.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\GlowLayer2D.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ShadowQuality.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ShadowLayer2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\MSRenderTexture.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ColorRenderTarget.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Easing.hpp" />
@@ -1275,6 +1277,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DStateUpdate.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DTransformState.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DCustomShaders.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\ScopedLayerState.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\ShadowTexture.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Vertex2DBufferPointer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Vertex2DBuilder.hpp" />
@@ -1998,6 +2001,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\RenderTexture\SivRenderTexture.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\RenderTextureOps\SivRenderTextureOps.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\GlowLayer2D\SivGlowLayer2D.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ShadowLayer2D\SivShadowLayer2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\MSRenderTexture\SivMSRenderTexture.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ColorRenderTarget\SivColorRenderTarget.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.cpp" />

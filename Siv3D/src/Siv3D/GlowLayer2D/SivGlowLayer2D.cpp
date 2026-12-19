@@ -11,17 +11,11 @@
 
 # include <Siv3D/GlowLayer2D.hpp>
 # include <Siv3D/Error.hpp>
-# include <Siv3D/Graphics2D.hpp>
 # include <Siv3D/RenderTextureOps.hpp>
-# include <Siv3D/ScopedColorAdd2D.hpp>
-# include <Siv3D/ScopedColorMul2D.hpp>
-# include <Siv3D/ScopedQuadWarp2D.hpp>
-# include <Siv3D/ScopedRenderStates2D.hpp>
 # include <Siv3D/ScopedRenderTarget2D.hpp>
-# include <Siv3D/ScopedScissorRect2D.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/TextureRegion.hpp>
-# include <Siv3D/Transformer2D.hpp>
+# include <Siv3D/Renderer2D/ScopedLayerState.hpp>
 # include <cmath>
 
 namespace s3d
@@ -29,31 +23,6 @@ namespace s3d
 	namespace
 	{
 		constexpr TextureFormat GlowFormat = TextureFormat::R16G16B16A16_Float;
-
-		// Keep slot 0 and the optional shaders on the stack, without constructing empty shader assets.
-		struct ScopedGlowState
-		{
-			const ScopedColorAdd2D colorAdd{ 0.0, ScopedColorAdd2D::Target::Set };
-			const ScopedRenderStates2D states;
-			const SamplerState sampler = Graphics2D::GetPSSamplerState();
-			const Optional<VertexShader> vs = Graphics2D::GetCustomVertexShader();
-			const Optional<PixelShader> ps = Graphics2D::GetCustomPixelShader();
-
-			explicit ScopedGlowState(const BlendState& blend)
-				: states{ blend, RasterizerState::Default2D }
-			{
-				Graphics2D::Internal::SetPSSamplerState(0, SamplerState::ClampLinear);
-				if (vs) { Graphics2D::Internal::SetCustomVertexShader(none); }
-				if (ps) { Graphics2D::Internal::SetCustomPixelShader(none); }
-			}
-
-			~ScopedGlowState()
-			{
-				if (ps) { Graphics2D::Internal::SetCustomPixelShader(ps); }
-				if (vs) { Graphics2D::Internal::SetCustomVertexShader(vs); }
-				Graphics2D::Internal::SetPSSamplerState(0, sampler);
-			}
-		};
 	}
 
 	class GlowLayer2D::GlowLayer2DDetail
@@ -125,12 +94,7 @@ namespace s3d
 			cachedRadius = -1;
 			{
 				const ScopedRenderTarget2D target{ source };
-				const ScopedGlowState state{ BlendState::Default2D };
-				const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
-				const Transformer2D camera{ transform, Transformer2D::Target::SetCamera };
-				const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
-				const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
-				const ScopedScissorRect2D scissor{ none };
+				const detail::ScopedLayerCapture capture{ BlendState::Default2D, transform };
 				source.clear(ColorF{ 0, 0 });
 				paint();
 			}
@@ -163,7 +127,7 @@ namespace s3d
 			}
 
 			// RGB already contains coverage. The light target's alpha can remain zero.
-			const ScopedGlowState state{ BlendState::Additive };
+			const detail::ScopedLayerState state{ BlendState::Additive };
 			if (blur)
 			{
 				if (includeSource)

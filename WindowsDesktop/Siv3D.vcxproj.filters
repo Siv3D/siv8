@@ -1084,6 +1084,9 @@
     <Filter Include="src\Siv3D\GlowLayer2D">
       <UniqueIdentifier>{c794d9c7-8b46-42f6-bd0b-2260953965f4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\ShadowLayer2D">
+      <UniqueIdentifier>{bdee152c-afb5-4e7c-8cf7-6fb0ad54bd24}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\MSRenderTexture">
       <UniqueIdentifier>{5b37a337-bcbd-458e-90fd-55f9a8dede4e}</UniqueIdentifier>
     </Filter>
@@ -4221,6 +4224,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DCustomShaders.hpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\ScopedLayerState.hpp">
+      <Filter>src\Siv3D\Renderer2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\ShadowTexture.hpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
     </ClInclude>
@@ -4963,6 +4969,12 @@
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\GlowLayer2D.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ShadowQuality.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ShadowLayer2D.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\MSRenderTexture.hpp">
@@ -9583,6 +9595,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\GlowLayer2D\SivGlowLayer2D.cpp">
       <Filter>src\Siv3D\GlowLayer2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ShadowLayer2D\SivShadowLayer2D.cpp">
+      <Filter>src\Siv3D\ShadowLayer2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\MSRenderTexture\SivMSRenderTexture.cpp">
       <Filter>src\Siv3D\MSRenderTexture</Filter>

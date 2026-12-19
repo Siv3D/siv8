@@ -105,6 +105,7 @@
     <ClCompile Include="..\Test\Test_TextureFormat.cpp" />
     <ClCompile Include="..\Test\Test_RenderTextureOps.cpp" />
     <ClCompile Include="..\Test\Test_GlowLayer2D.cpp" />
+    <ClCompile Include="..\Test\Test_ShadowLayer2D.cpp" />
     <ClCompile Include="..\Test\Test_ScopedRenderStates2D.cpp" />
     <ClCompile Include="..\Test\Test_ScopedRenderTarget2D.cpp" />
     <ClCompile Include="..\Test\Test_MetalResourceLifetime.cpp" />

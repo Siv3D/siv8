@@ -12,6 +12,7 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
   [RenderTexture, MSRenderTexture & MRT](render-texture.md) |
   [RenderTextureOps](render-texture-ops.md) |
   [GlowLayer2D](render-texture-ops.md#glowlayer2d) |
+  [ShadowLayer2D](render-texture-ops.md#shadowlayer2d) |
   [Scene config & render resolution](scene-high-resolution.md)
 - **Geometry & scopes** [NinePatch](nine-patch.md) |
   [Shape shadows](#shape-shadows) |
@@ -104,6 +105,8 @@ negative blur the filled path draws the solid shape and the hollow path
 emits nothing. For positive blur the target Gaussian has σ = `blur / 6`.
 Its support extends about three standard deviations on either side of the
 contour. A narrow shape can have no solid interior to skip with `fill = false`.
+For text, sprites or several overlapping objects casting one shadow, use
+[ShadowLayer2D](render-texture-ops.md#shadowlayer2d).
 
 For [rounded rectangles](../../Siv3D/src/Siv3D/RoundRect/SivRoundRect.cpp),
 adding the full positive spread to an arbitrarily small corner would make

@@ -65,6 +65,37 @@ across placements and intensities until the next capture or size change.
   resolution. Time cached composition separately. Compare GPU timestamps and
   CPU submission without including readback or GPU waits in CPU timing.
 
+## ShadowLayer2D
+
+[ShadowLayer2D](../../Siv3D/include/Siv3D/ShadowLayer2D.hpp) records source-over
+alpha from one paint callback. The standard texture shader suppresses the
+mask's RGB and applies the shadow color through the additive color term,
+weighted by alpha. This lets the caller reuse one filtered mask for several
+placements, colors and opacities. Draw the original content separately.
+
+The [filter plan](../../Siv3D/src/Siv3D/ShadowLayer2D/SivShadowLayer2D.cpp)
+skips filtering below `blur = 1.5` where neighboring Gaussian weights round
+to zero in RGBA8. The other widths use these paths.
+
+| Quality | Capture and filtering |
+| --- | --- |
+| Fast | Single sample. Below 6, shift by a fractional texel and reverse the shift at composition. From 6, use four bilinear samples for a 4×4 footprint. Add weighted outer taps for an 8×8 footprint before doubling the mask pitch. Set the internal `UseFastEightTap` to `false` to compare the four-sample filter with smaller pitch steps. |
+| Balanced | 4× MSAA. At 16 and above, capture directly at half resolution. |
+| High | 4× MSAA at full resolution. At 16 and above, average 2×2 texels before filtering to retain thin features. |
+
+Balanced and High target Gaussian σ = `blur / 6`. At half resolution, subtract
+the estimated coverage and resampling variance (3/4 and 11/12 respectively)
+from σ², then halve the resulting standard deviation.
+
+Round the working extents up while keeping the requested sample spacing.
+Capture through the active viewport and crop the final UVs to the logical
+size. Fast averaging and final composition use a transparent border. Clear
+unused output texels when the active extent changes so that reusing a larger
+texture preserves edge coverage. The [layer tests](../../Test/Test_ShadowLayer2D.cpp)
+compare fresh and reused layers across width changes. For performance checks,
+time cached composition separately and compare local and full-screen updates.
+Check moving thin strokes across pitch changes as well as static images.
+
 ## Backend execution and benchmarks
 
 - Flushes preceding 2D draws without modifying logical `Renderer2D` state or

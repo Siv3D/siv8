@@ -235,6 +235,9 @@
     <ClCompile Include="..\Test\Test_GlowLayer2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_ShadowLayer2D.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_ScopedRenderStates2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>
