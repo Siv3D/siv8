@@ -209,7 +209,14 @@ distribution.)-"
 
 namespace s3d::detail
 {
-	static const LicenseInfo licenses[] = {
+	struct LicenseEntry
+	{
+		const char* title;
+		const char* copyright;
+		const char* text;
+	};
+
+	static constexpr LicenseEntry licenses[] = {
 {
 R"-(Siv3D Engine)-",
 R"-(Copyright (c) 2008-2026 Ryo Suzuki
