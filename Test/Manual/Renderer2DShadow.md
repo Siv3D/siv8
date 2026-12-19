@@ -1,6 +1,6 @@
 # Shape shadows
 
-Compare `drawShadow()` on `Rect`, `RectF`, `Circle` and `RoundRect` at a fixed
+Compare `drawShadow()` on `Rect`, `RectF`, `Circle`, `RoundRect` and `Line` at a fixed
 raster resolution. The top two rows show the shadow alone and under an
 opaque shape with `fill = false`. The bottom two isolate the edge around
 an opaque shape with no offset.
@@ -21,6 +21,9 @@ an opaque shape with no offset.
   faint shadow. The rounded corners meet their straight edges smoothly.
 - The second row has a blue shadow below the body. There should be no
   holes where the opaque body covers the middle of the shadow.
+- The three lines have equal endpoint distances. Square extends beyond
+  the endpoints, Flat stops at them and Round has semicircular ends.
+  All three shadows shift straight down in the second row.
 - At zero blur the white bodies in the last row should hide the shadow.
   As blur increases, a thin blue edge should emerge without a sudden
   thick outline. Small coverage steps are easier to see at lower MSAA.
@@ -32,8 +35,8 @@ an opaque shape with no offset.
 
 void Main()
 {
-	Window::Resize(1080, 608);
-	Scene::Configure(SceneConfig::Fixed({ 1080, 608 }, SceneResolutionMode::SceneSize));
+	Window::Resize(1280, 608);
+	Scene::Configure(SceneConfig::Fixed({ 1280, 608 }, SceneResolutionMode::SceneSize));
 	Scene::SetMSAASampleCount(MSAASampleCount::X4MSAA);
 	Scene::SetBackground(Palette::White);
 	const Font title{ FontMethod::Bitmap, 23, Typeface::Bold };
@@ -43,6 +46,20 @@ void Main()
 	const ColorF muted{ 0.32, 0.39, 0.52 };
 	const ColorF blue{ 0.15, 0.27, 0.82 };
 	const ColorF paper{ 0.94, 0.96, 0.99 };
+	const auto drawLines = [](int y, Vec2 offset, double blur, ColorF tint, bool fill, Optional<ColorF> body)
+	{
+		constexpr LineCap caps[]{ LineCap::Square, LineCap::Flat, LineCap::Round };
+		const Line lines[]{
+			{ 1078, y + 16, 1102, y - 16 },
+			{ 1140, y - 16, 1164, y + 16 },
+			{ 1202, y + 16, 1226, y - 16 },
+		};
+		for (int i = 0; i < 3; ++i) { lines[i].drawShadow(caps[i], 16, offset, blur, 0, tint, fill); }
+		if (body)
+		{
+			for (int i = 0; i < 3; ++i) { lines[i].draw(caps[i], caps[i], 16, *body); }
+		}
+	};
 	double time = 0;
 	bool paused = false;
 
@@ -54,10 +71,10 @@ void Main()
 		if (KeySpace.down()) { paused = !paused; }
 		if (!paused) { time += Scene::DeltaTime(); }
 
-		Rect{ 0, 0, 1080, 62 }.draw(paper);
+		Rect{ 0, 0, 1280, 62 }.draw(paper);
 		title(U"Shape shadows").draw(Anchor::MiddleLeft, 28, 31, ink);
-		note(U"1 / 2 / 4    Samples        Space    Pause or resume").drawAt(672, 31, muted);
-		label(static_cast<int32>(Scene::GetMSAASampleCount()), U"x MSAA").drawAt(996, 31, blue);
+		note(U"1 / 2 / 4    Samples        Space    Pause or resume").drawAt(772, 31, muted);
+		label(static_cast<int32>(Scene::GetMSAASampleCount()), U"x MSAA").drawAt(1196, 31, blue);
 
 		const auto column = [&](int x, StringView name, StringView settings)
 		{
@@ -68,6 +85,7 @@ void Main()
 		column(514, U"RectF", U"144 x 4    /    blur 40");
 		column(728, U"Circle", U"r 4, 8, 12    /    blur 32");
 		column(942, U"RoundRect", U"r 24    /    blur 48");
+		column(1152, U"Line    /    blur 16", U"Square / Flat / Round");
 
 		for (const bool body : { false, true })
 		{
@@ -85,9 +103,10 @@ void Main()
 			draw(RectF{ 442.25, y - 2.25, 144, 4 }, 40);
 			for (int i = -1; i <= 1; ++i) { draw(Circle{ 728 + 56 * i, y, 8 + 4 * i }, 32); }
 			draw(RoundRect{ 870, y - 26, 144, 52, 24 }, 48);
+			drawLines(y, offset, 16, tint, !body, body ? Optional<ColorF>{ blue } : none);
 		}
 
-		Rect{ 0, 352, 1080, 256 }.draw(paper);
+		Rect{ 0, 352, 1280, 256 }.draw(paper);
 		label(U"Edge at zero offset").draw(28, 367, ink);
 		const double sweep = (4.0 * Periodic::Triangle0_1(8s, time));
 		for (const bool animated : { false, true })
@@ -104,6 +123,7 @@ void Main()
 			edge(RectF{ 442.25, y - 2.25, 144, 4 });
 			edge(Circle{ 728, y, 26 });
 			edge(RoundRect{ 870, y - 26, 144, 52, 24 });
+			drawLines(y, {}, blur, blue, true, Palette::White);
 		}
 	}
 }

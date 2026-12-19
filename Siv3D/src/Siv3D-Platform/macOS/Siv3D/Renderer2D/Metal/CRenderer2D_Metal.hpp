@@ -485,6 +485,8 @@ namespace s3d
 
 		void addShadow(const Float2& center, const Float2& halfSize, float radius, float blur, const Float4& color, bool fill) override;
 
+		void addRotatedShadow(const Float2& center, const Float2& halfSize, const Float2& axis, float radius, float blur, const Float4& color, bool fill) override;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	addMesh2D

@@ -1,7 +1,7 @@
 # ShadowLayer2D と GlowLayer2D の使い分け
 
 図形・文字・テクスチャをまとめて描く関数 `paint` を用意し、レイヤーをループの外で作る。
-単独の円・長方形・角丸長方形に影を付けるだけなら、各図形の [drawShadow()](../../Siv3D/include/Siv3D/RectF.hpp) が手軽。
+単独の円・長方形・角丸長方形・線分の影には、各図形の [drawShadow()](../../Siv3D/include/Siv3D/RectF.hpp) が手軽。
 
 | 描きたいもの | 記録と描画の順序 |
 |---|---|
@@ -11,6 +11,20 @@
 
 - **[ShadowLayer2D](../../Siv3D/include/Siv3D/ShadowLayer2D.hpp)** の `blur` は影のぼかし幅（0～192）。幅を変えるときは再度 `render()` する。位置と色は `drawShadow()` で変えられる。
 - **[GlowLayer2D](../../Siv3D/include/Siv3D/GlowLayer2D.hpp)** の `radius` は光彩の半径（0～256）。半径は描画時に変更でき、強度だけを変えるとぼかしも再利用できる。光彩を消すには `glow.draw(16, 0);` とする。`glow.draw(0);` はぼかしていない光源を本体に加算する。
+
+## 線分の影
+
+[Line::drawShadow()](../../Siv3D/include/Siv3D/Line.hpp) は実線の影だけを描く。線の向きにかかわらず、`{ 0, 4 }` なら描画座標で下に 4 ピクセルずれる。
+
+| 線端 | 影と本体を同じ太さで描く例 |
+|---|---|
+| Square | `line.drawShadow(12, { 0, 4 }, 16).draw(12, color);` |
+| Flat | `line.drawShadow(LineCap::Flat, 12, { 0, 4 }, 16).drawUncapped(12, color);` |
+| Round | `line.drawShadow(LineCap::Round, 12, { 0, 4 }, 16).drawRounded(12, color);` |
+
+多数の線で影と本体を交互に描くと、描画の切り替えが増える。すべての本体を手前に出すなら、影だけを先にまとめて描き、次に本体をまとめて描く。線の向きが異なっても、同じ描画設定の影は一括描画できる。
+
+交差部分の影を濃くしたくないときや、破線や始点と終点の形状が異なる線を使うときは、線を `ShadowLayer2D` に記録する。図柄が固定なら記録した影を再利用できる。
 
 ## 品質の選び方
 

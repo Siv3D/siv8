@@ -99,7 +99,7 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
 
 ## Shape shadows
 
-`Circle`, `Rect`, `RectF`, and `RoundRect` apply the offset and spread before
+`Circle`, `Rect`, `RectF`, `RoundRect`, and `Line` apply the offset and spread before
 submitting a common shadow. A collapsed shape emits nothing. With zero or
 negative blur the filled path draws the solid shape and the hollow path
 emits nothing. For positive blur the target Gaussian has σ = `blur / 6`.
@@ -107,6 +107,17 @@ Its support extends about three standard deviations on either side of the
 contour. A narrow shape can have no solid interior to skip with `fill = false`.
 For text, sprites or several overlapping objects casting one shadow, use
 [ShadowLayer2D](render-texture-ops.md#shadowlayer2d).
+
+[Line shadows](../../Siv3D/src/Siv3D/Line/SivLine.cpp) use the same `Float2`
+endpoints as the stroke to keep their directions aligned near zero length.
+Axis-aligned lines use the ordinary box or capsule path. To keep diagonal
+lines in the same batch across changes of direction, reuse CPU vertex
+storage for one shadow, rotate positions during upload and write the indices
+directly. This relies on a
+single allocation per shadow, including the two masks of a subpixel capsule.
+Under perspective, bound the unblurred rotated box in drawing coordinates.
+Compare the `Shadow_Line` cases in the [upload benchmark](#measuring-cpu-writes-to-upload-buffers)
+to isolate the extra CPU work.
 
 For [rounded rectangles](../../Siv3D/src/Siv3D/RoundRect/SivRoundRect.cpp),
 adding the full positive spread to an arbitrarily small corner would make

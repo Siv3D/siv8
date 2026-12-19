@@ -12,6 +12,7 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <cassert>
+# include <cmath>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/SamplerState.hpp>
 # include <Siv3D/ScopeExit.hpp>
@@ -96,12 +97,9 @@ namespace s3d
 		}
 
 		template <class CommandManager, class EngineShader, class CustomShader>
-		inline void AddShadow(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
-			const BufferCreatorFunc& allocate, const Texture& texture, const MSAASampleCount samples,
-			const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill)
+		inline void SubmitShadow(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const uint32 indexCount, const Texture& texture)
 		{
-			const auto indexCount = Vertex2DBuilder::BuildShadow(allocate, center, halfSize, radius, blur, color, fill,
-				commands.getCurrentRasterScaling(), commands.getShadowMinScaling(center, halfSize), samples);
 			if (not indexCount)
 			{
 				return;
@@ -121,6 +119,29 @@ namespace s3d
 			commands.pushPSSamplerState(clamp, 0);
 			const ScopeExit restore{ [&] { commands.pushPSSamplerState(previous, 0); } };
 			SubmitTexture(commands, shaders, custom, indexCount, texture);
+		}
+
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void AddShadow(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const BufferCreatorFunc& allocate, const Texture& texture, const MSAASampleCount samples,
+			const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill)
+		{
+			const auto indexCount = Vertex2DBuilder::BuildShadow(allocate, center, halfSize, radius, blur, color, fill,
+				commands.getCurrentRasterScaling(), commands.getShadowMinScaling(center, halfSize), samples);
+			SubmitShadow(commands, shaders, custom, indexCount, texture);
+		}
+
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void AddRotatedShadow(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const BufferCreatorFunc& allocate, Array<Vertex2D>& scratch, const Texture& texture, const MSAASampleCount samples,
+			const Float2& center, const Float2& halfSize, const Float2& axis, const float radius, const float blur, const Float4& color, const bool fill)
+		{
+			// Bound the unblurred, rotated shape for the perspective scale estimate.
+			const Float2 a{ std::abs(axis.x), std::abs(axis.y) };
+			const Float2 bounds{ a.x * halfSize.x + a.y * halfSize.y, a.y * halfSize.x + a.x * halfSize.y };
+			const auto indexCount = Vertex2DBuilder::BuildRotatedShadow(allocate, scratch, center, halfSize, axis,
+				radius, blur, color, fill, commands.getCurrentRasterScaling(), commands.getShadowMinScaling(center, bounds), samples);
+			SubmitShadow(commands, shaders, custom, indexCount, texture);
 		}
 
 		template <class CommandManager, class EngineShader, class CustomShader>

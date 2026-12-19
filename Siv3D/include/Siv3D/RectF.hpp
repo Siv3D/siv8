@@ -2058,7 +2058,7 @@ namespace s3d
 		/// @param fill 影の中央部を塗りつぶすか
 		/// @return *this
 		/// @anchor shadow_skip_fill
-		/// @remark `Circle`, `Rect`, `RectF`, `RoundRect` ともに、`offset`, `blur`, `spread` は本体と同じ変換前の描画座標で指定します。
+		/// @remark `Circle`, `Rect`, `RectF`, `RoundRect`, `Line` ともに、`offset`, `blur`, `spread` は本体と同じ変換前の描画座標で指定します。
 		/// `spread` を適用した結果、影の幅か高さが 0 以下なら描きません。
 		/// @remark ぼかしは輪郭の内外に約 `blur / 2` ずつ広がります（ガウスぼかしの標準偏差の目安は `blur / 6`）。
 		/// 小さな円や細い長方形では、ぼかしが中央まで届いて影全体が薄くなります。

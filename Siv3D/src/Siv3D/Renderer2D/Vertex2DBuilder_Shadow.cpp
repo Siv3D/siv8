@@ -12,6 +12,7 @@
 # include "Vertex2DBuilder.hpp"
 # include "ShadowTexture.hpp"
 # include <Siv3D/FloatQuad.hpp>
+# include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/MSAASampleCount.hpp>
 # include <Siv3D/QuarterArcTable.hpp>
 # include <array>
@@ -1111,5 +1112,45 @@ namespace s3d::Vertex2DBuilder
 			return MicroRect<CornerType::Rounded>(s, softBlur, weight, bufferCreator);
 		}
 		return MicroArc<false>(s, quality, softBlur, weight, bufferCreator);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	BuildRotatedShadow
+	//
+	////////////////////////////////////////////////////////////////
+
+	Vertex2D::IndexType BuildRotatedShadow(const BufferCreatorFunc& bufferCreator, Array<Vertex2D>& scratch,
+		const Float2& center, const Float2& halfSize, const Float2& axis, const float radius, const float blur, const Float4& color,
+		const bool fill, const float rasterScaling, const float minScaling, const MSAASampleCount sampleCount)
+	{
+		// Every shadow profile reserves one contiguous range, even for overlapping passes.
+		// Indices can go directly to the upload buffer. Rotate only the CPU-side vertices.
+		Vertex2DWritePointer dst{};
+		uint16 count = 0;
+		const auto reserve = [&](const uint16 vertices, const uint32 indices)
+		{
+			if (scratch.size() < vertices)
+			{
+				scratch.resize(vertices);
+			}
+			auto buffer = bufferCreator(vertices, indices);
+			if (buffer.pVertex)
+			{
+				dst = buffer.pVertex;
+				count = vertices;
+				buffer.pVertex = scratch.data();
+			}
+			return buffer;
+		};
+
+		const auto indexCount = BuildShadow(reserve, {}, halfSize, radius, blur, color, fill, rasterScaling, minScaling, sampleCount);
+		const Mat3x2 transform{ axis.x, axis.y, -axis.y, axis.x, center.x, center.y };
+		for (uint16 i = 0; i < count; ++i)
+		{
+			const auto& v = scratch[i];
+			dst[i].set(transform.transformPoint(v.pos), v.tex, v.color);
+		}
+		return indexCount;
 	}
 }

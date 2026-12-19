@@ -18,6 +18,7 @@
 # include <Siv3D/TriangleIndex.hpp>
 # include <Siv3D/detail/RenderTargetState.hpp>
 # include <Siv3D/VertexShader.hpp>
+# include <Siv3D/Vertex2D.hpp>
 # include <Siv3D/PixelShader.hpp>
 # include "../Geometry2D/DashedPath.hpp"
 # include "ColorFillDirection.hpp"
@@ -638,6 +639,8 @@ namespace s3d
 
 		virtual void addShadow(const Float2& center, const Float2& halfSize, float radius, float blur, const Float4& color, bool fill) = 0;
 
+		virtual void addRotatedShadow(const Float2& center, const Float2& halfSize, const Float2& axis, float radius, float blur, const Float4& color, bool fill) = 0;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	addMesh2D
@@ -908,6 +911,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		void initShadowTexture();
+
+		Array<Vertex2D> m_shadowVertices;
 
 	private:
 

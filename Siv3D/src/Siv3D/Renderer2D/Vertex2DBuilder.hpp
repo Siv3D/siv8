@@ -13,6 +13,7 @@
 # include <algorithm>
 # include <array>
 # include <Siv3D/Common.hpp>
+# include <Siv3D/Array.hpp>
 # include <Siv3D/Vertex2D.hpp>
 # include <Siv3D/FloatRect.hpp>
 # include <Siv3D/TriangleIndex.hpp>
@@ -523,6 +524,12 @@ namespace s3d
 		[[nodiscard]]
 		Vertex2D::IndexType BuildShadow(const BufferCreatorFunc& bufferCreator, const Float2& center, const Float2& halfSize,
 			float radius, float blur, const Float4& color, bool fill, float rasterScaling, float minScaling, MSAASampleCount sampleCount);
+
+		// The unit axis points along the local X axis. Only CPU vertices need temporary storage.
+		[[nodiscard]]
+		Vertex2D::IndexType BuildRotatedShadow(const BufferCreatorFunc& bufferCreator, Array<Vertex2D>& scratch,
+			const Float2& center, const Float2& halfSize, const Float2& axis, float radius, float blur, const Float4& color,
+			bool fill, float rasterScaling, float minScaling, MSAASampleCount sampleCount);
 
 		////////////////////////////////////////////////////////////////
 		//

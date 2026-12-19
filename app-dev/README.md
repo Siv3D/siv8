@@ -121,7 +121,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
 | 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
-| 円・長方形・角丸長方形に影を付ける | [`drawShadow()` の共通仕様と使用例](../Siv3D/include/Siv3D/RectF.hpp) | [影だけの描画と本体を重ねた結果](../Test/Manual/Renderer2DShadow.md) |
+| 円・長方形・角丸長方形・線分に影を付ける | [`drawShadow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[線端と描画順](guides/shadow-and-glow.md#線分の影) | [影だけの描画と本体を重ねた結果](../Test/Manual/Renderer2DShadow.md) |
 | 図形・文字・テクスチャにまとめて影や光彩を付ける | [ShadowLayer2D と GlowLayer2D の使い分け](guides/shadow-and-glow.md)・[品質の選び方](guides/shadow-and-glow.md#品質の選び方) | [同じアイコンに影と光彩を付ける](guides/shadow-and-glow.md#同じアイコンに影と光彩を付ける) |
 | 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
 | 星形の粒子を飛ばす | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#six-particle-studies) | [塗りと輪郭のテクスチャを使い分ける](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |

@@ -32,7 +32,7 @@ namespace s3d
 	/// }
 	/// @endcode
 	/// @remark 小さな範囲の影は、透明な余白を含めて小さなレイヤーにすると処理が軽くなります。
-	/// 単独の Circle、Rect、RectF、RoundRect は各図形の drawShadow() でレイヤーを使わずに描けます。
+	/// 単独の Circle、Rect、RectF、RoundRect、Line は各図形の drawShadow() でレイヤーを使わずに描けます。
 	class ShadowLayer2D
 	{
 	public:

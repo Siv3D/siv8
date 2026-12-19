@@ -1227,6 +1227,43 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	drawShadow
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief `draw(thickness)` と同じ両端が四角い実線の影だけを描きます。
+		/// @param thickness 線の太さ（ピクセル）。0 以下なら描きません。
+		/// @param offset 本体から影をずらす量（ピクセル）
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param spread 輪郭を外側に広げる量（ピクセル）。負の値で縮めます。
+		/// @param color 影の色
+		/// @param fill 影の中央部を塗りつぶすか
+		/// @return `*this`
+		/// @see @ref line_shadow_caps
+		const Line& drawShadow(double thickness, const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
+
+		/// @anchor line_shadow_caps
+		/// @brief 両端の形状を指定して実線の影だけを描きます。
+		/// @param cap 両端の形状。省略時は LineCap::Square
+		/// @param thickness 線の太さ（ピクセル）。0 以下なら描きません。
+		/// @param offset 本体から影をずらす量（ピクセル）。線の向きによらず描画座標で指定します。
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param spread 輪郭を外側に広げる量（ピクセル）。負の値で縮めます。
+		/// @param color 影の色
+		/// @param fill 影の中央部を塗りつぶすか
+		/// @return `*this`
+		/// @remark 長さ 0 では Square は軸に平行な正方形、Round は円です。Flat は `spread > 0` のときだけ長方形になります。
+		/// @remark 多数の線をすべての影より手前に描ける場合、影をまとめて描いてから本体をまとめて描くと描画回数を減らせます。
+		/// 交差部分の影を重ねず一つにまとめる場合は ShadowLayer2D を使います。
+		/// @code
+		/// const Line line{ 40, 80, 160, 40 };
+		/// line.drawShadow(LineCap::Round, 12, { 0, 4 }, 16).drawRounded(12, Palette::Orange);
+		/// @endcode
+		/// @see @ref shadow_skip_fill "RectF::drawShadow() の共通仕様と使用例"
+		const Line& drawShadow(LineCap cap, double thickness, const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	drawSpring
 		//
 		////////////////////////////////////////////////////////////////

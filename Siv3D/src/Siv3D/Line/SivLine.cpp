@@ -519,6 +519,67 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	drawShadow
+	//
+	////////////////////////////////////////////////////////////////
+
+	const Line& Line::drawShadow(const double thickness, const Vec2& offset, const double blur, const double spread, const ColorF& color, const bool fill) const
+	{
+		return drawShadow(LineCap::Square, thickness, offset, blur, spread, color, fill);
+	}
+
+	const Line& Line::drawShadow(const LineCap cap, const double thickness, const Vec2& offset, const double blur, const double spread, const ColorF& color, const bool fill) const
+	{
+		const double halfWidth = (thickness * 0.5 + spread);
+		if ((thickness <= 0.0) || (halfWidth <= 0.0) || ((blur <= 0.0) && (not fill)))
+		{
+			return *this;
+		}
+
+		// Match the endpoints used by BuildLine even when a short line collapses to a point.
+		const Vec2 delta = (Float2{ end } - Float2{ start });
+		const double len = delta.length();
+		const double halfLength = (len * 0.5 + ((cap == LineCap::Flat) ? spread : halfWidth));
+		if (halfLength <= 0.0)
+		{
+			return *this;
+		}
+
+		if (blur <= 0.0)
+		{
+			if (cap == LineCap::Round)
+			{
+				movedBy(offset).drawRounded((2 * halfWidth), color);
+			}
+			else
+			{
+				// Extend before translating so a nearly collapsed square keeps the body's direction.
+				const Vec2 extent = (len ? (delta * (halfLength / len)) : Vec2{ halfLength, 0 });
+				const Vec2 c = (center() + offset);
+				Line{ (c - extent), (c + extent) }.drawUncapped((2 * halfWidth), color);
+			}
+			return *this;
+		}
+
+		const Float2 shadowCenter = (center() + offset);
+		const Float2 halfSize{ halfLength, halfWidth };
+		const float radius = ((cap == LineCap::Round) ? halfSize.y : 0.0f);
+		auto& renderer = *SIV3D_ENGINE(Renderer2D);
+		if ((delta.x == 0.0) || (delta.y == 0.0))
+		{
+			const Float2 size = ((delta.y == 0.0) ? halfSize : halfSize.yx());
+			renderer.addShadow(shadowCenter, size, radius, static_cast<float>(blur), color.toFloat4(), fill);
+		}
+		else
+		{
+			const Float2 axis = (delta / ((delta.x < 0.0) ? -len : len));
+			renderer.addRotatedShadow(shadowCenter, halfSize, axis, radius, static_cast<float>(blur), color.toFloat4(), fill);
+		}
+		return *this;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	drawArrow
 	//
 	////////////////////////////////////////////////////////////////

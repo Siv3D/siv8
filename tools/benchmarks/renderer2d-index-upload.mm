@@ -405,8 +405,10 @@ int main()
 						ColorFillDirection::LeftRight, Float4{ 1, 0, 0, 0.5f }, Float4{ 0, 0, 1, 0.5f }, 1);
 				});
 		}
-		struct ShadowCase { const char* name; Float2 halfSize; float radius, blur; bool fill = true; };
+		struct ShadowCase { const char* name; Float2 halfSize; float radius, blur; bool fill = true, compareRotation = false; };
 		constexpr ShadowCase shadowCases[]{
+			{ "Shadow_LineSquare", { 12.5f, 2.5f }, 0, 16, true, true },
+			{ "Shadow_LineRound", { 12.5f, 2.5f }, 2.5f, 16, true, true },
 			{ "Shadow_Rect", { 100, 60 }, 0, 20 },
 			{ "Shadow_RectHollow", { 100, 60 }, 0, 20, false },
 			{ "Shadow_ThinRect", { 72, 6 }, 0, 40 },
@@ -422,6 +424,7 @@ int main()
 			{ "Shadow_MicroRoundRect", { 72, 32 }, 12, 2 },
 			{ "Shadow_MicroOverlap", { 0.5f, 0.5f }, 0.5f, 0.01f },
 		};
+		Array<Vertex2D> shadowVertices;
 		for (const auto& c : shadowCases)
 		{
 			MeasureBuilder(device, c.name, [&](const BufferCreatorFunc& allocate)
@@ -429,6 +432,14 @@ int main()
 				return Vertex2DBuilder::BuildShadow(allocate, { 160, 120 }, c.halfSize, c.radius, c.blur,
 					Float4{ 0, 0, 0, 0.5f }, c.fill, 1, 1, MSAASampleCount::X4MSAA);
 			});
+			if (c.compareRotation)
+			{
+				MeasureBuilder(device, (std::string(c.name) + "_rotated").c_str(), [&](const BufferCreatorFunc& allocate)
+				{
+					return Vertex2DBuilder::BuildRotatedShadow(allocate, shadowVertices, { 160, 120 }, c.halfSize,
+						{ 0.8f, 0.6f }, c.radius, c.blur, Float4{ 0, 0, 0, 0.5f }, c.fill, 1, 1, MSAASampleCount::X4MSAA);
+				});
+			}
 		}
 		MeasureBuilder(device, "EllipseArcGradient", [&](const BufferCreatorFunc& allocate)
 		{

@@ -271,6 +271,12 @@ TEST_CASE("Renderer2DShadow.empty")
 		CHECK(s.build(allocate) == 0);
 	}
 	CHECK(requests == 0);
+
+	// Even the two masks of a rotated subpixel capsule use one reservation.
+	Array<Vertex2D> scratch;
+	CHECK(Vertex2DBuilder::BuildRotatedShadow(allocate, scratch, Center, { 20.5f, 0.5f }, { 0.8f, 0.6f },
+		0.5f, 1, Tint, true, 1, 1, Samples::X4MSAA) == 0);
+	CHECK(requests == 1);
 }
 
 namespace
@@ -297,6 +303,16 @@ namespace
 		Image image;
 		REQUIRE(output.readAsImage(image));
 		return image;
+	}
+
+	Image RenderShadows(const MSRenderTexture& output, const auto& draw)
+	{
+		output.clear(Palette::Black);
+		{
+			const ScopedRenderTarget2D target{ output };
+			draw();
+		}
+		return ReadShadow(output);
 	}
 }
 
@@ -370,16 +386,7 @@ TEST_CASE("Renderer2DShadow.spread_and_zero_blur")
 {
 	const ShadowDrawState state;
 	const MSRenderTexture output{ Size{ 160, 96 }, Samples::X4MSAA };
-	const auto render = [&](const auto& draw)
-	{
-		output.clear(Palette::Black);
-		{
-			const ScopedRenderTarget2D target{ output };
-			draw();
-		}
-		return ReadShadow(output);
-	};
-	const Image solid = render([]
+	const Image solid = RenderShadows(output, []
 	{
 		RoundRect{ 10, 8, 58, 38, 12 }.draw();
 		RectF{ 91, 17, 32, 20 }.draw();
@@ -390,7 +397,7 @@ TEST_CASE("Renderer2DShadow.spread_and_zero_blur")
 	for (const double blur : { -1.0, 0.0, 0.001 })
 	{
 		CAPTURE(blur);
-		const Image shadow = render([&]
+		const Image shadow = RenderShadows(output, [&]
 		{
 			RoundRect{ 11, 11, 50, 30, 8 }.drawShadow({ 3, 1 }, blur, 4, Palette::White);
 			RoundRect{ 86, 12, 42, 30, 3 }.drawShadow({}, blur, -5, Palette::White);
@@ -404,6 +411,113 @@ TEST_CASE("Renderer2DShadow.spread_and_zero_blur")
 		});
 		CHECK_THAT(shadow, ImageDrawingTest::ImageEquals(solid, 1));
 	}
+}
+
+TEST_CASE("Renderer2DShadow.line_hard_and_collapsed")
+{
+	const ShadowDrawState state;
+	const MSRenderTexture output{ Size{ 240, 96 }, Samples::X4MSAA };
+	const Line square{ 12, 10, 44, 34 };
+	const Line flat = square.movedBy(64, 0);
+	const Line round = square.movedBy(128, 0);
+	// Float2 endpoints are distinct before the offset, but coincide after translation.
+	const Line tiny{ 31, 31, 31.0000012, 31.0000012 };
+	const Vec2 offset{ 4, 2 };
+	const Image solid = RenderShadows(output, [&]
+	{
+		square.movedBy(offset).draw(12);
+		flat.movedBy(offset).drawUncapped(12);
+		round.movedBy(offset).drawRounded(5);
+		Line{ 76, 57, 116, 87 }.drawUncapped(16);
+		Rect{ 207, 63, 6, 18 }.draw();
+		const Transformer2D shift{ Mat3x2::Translate(4, 40) };
+		tiny.draw(22);
+	});
+	for (const double blur : { -1.0, 0.0 })
+	{
+		CAPTURE(blur);
+		const Image actual = RenderShadows(output, [&]
+		{
+			CHECK(&square.drawShadow(12, offset, blur, 0, Palette::White) == &square);
+			flat.drawShadow(LineCap::Flat, 12, offset, blur, 0, Palette::White);
+			CHECK(&round.drawShadow(LineCap::Round, 5, offset, blur, 0, Palette::White) == &round);
+			square.movedBy(125, 48).drawShadow(12, offset, blur, 0, Palette::White, false);
+			tiny.drawShadow(22, { 4, 40 }, blur, 0, Palette::White);
+			// Spread extends both flat ends along the line, or along X at length zero.
+			flat.movedBy(0, 48).drawShadow(LineCap::Flat, 6, offset, blur, 5, Palette::White);
+			Line{ 210, 72, 210, 72 }.drawShadow(LineCap::Flat, 12, {}, blur, 3, Palette::White);
+		});
+		CHECK_THAT(actual, ImageDrawingTest::ImageEquals(solid));
+	}
+
+	const Image points = RenderShadows(output, []
+	{
+		Rect{ 18, 18, 12, 12 }.drawShadow({}, 12, 0, Palette::White);
+		Circle{ 72, 24, 6 }.drawShadow({}, 12, 0, Palette::White);
+		Rect{ 117, 15, 6, 18 }.drawShadow({}, 12, 0, Palette::White);
+		Rect{ 210, 18, 12, 12 }.drawShadow({}, 12, 0, Palette::White);
+	});
+	const Image actual = RenderShadows(output, []
+	{
+		Line{ 24, 24, 24, 24 }.drawShadow(12, {}, 12, 0, Palette::White);
+		Line{ 72, 24, 72, 24 }.drawShadow(LineCap::Round, 12, {}, 12, 0, Palette::White);
+		Line{ 120, 24, 120, 24 }.drawShadow(LineCap::Flat, 12, {}, 12, 3, Palette::White);
+		Line{ 168, 24, 168, 24 }.drawShadow(LineCap::Flat, 12, {}, 12, 0, Palette::White);
+		// The visible line loses its direction when its Float2 endpoints coincide.
+		Line{ 216, 24, 216.0000004, 24.0000003 }.drawShadow(12, {}, 12, 0, Palette::White);
+		Line{ 16, 66, 32, 78 }.drawShadow(0, {}, 12, 4, Palette::White);
+		Line{ 64, 66, 80, 78 }.drawShadow(LineCap::Round, -1, {}, 12, 4, Palette::White);
+		Line{ 112, 66, 128, 78 }.drawShadow(12, {}, 12, -6, Palette::White);
+		Line{ 166, 70, 170, 73 }.drawShadow(LineCap::Flat, 12, {}, 12, -2.5, Palette::White);
+	});
+	CHECK_THAT(actual, ImageDrawingTest::ImageEquals(points, 1));
+}
+
+TEST_CASE("Renderer2DShadow.line_rotation_and_batching")
+{
+	const ShadowDrawState state;
+	const MSRenderTexture output{ Size{ 192, 128 }, Samples::X4MSAA };
+	const Transformer2D outer{ Mat3x2::Translate(1, 2) };
+	const Mat3x2 local = Graphics2D::GetLocalTransform();
+	const Image expected = RenderShadows(output, []
+	{
+		// Rotate the casting shape around its already offset center.
+		{
+			const Transformer2D tr{ Mat3x2{ 0.8f, 0.6f, -0.6f, 0.8f, 32, 32 } };
+			RectF{ -26, -6, 52, 12 }.drawShadow({}, 16, 0, Palette::Orange);
+		}
+		{
+			const Transformer2D tr{ Mat3x2{ 0.8f, -0.6f, 0.6f, 0.8f, 96, 32 } };
+			RectF{ -20, -7, 40, 14 }.drawShadow({}, 8, -1, Palette::White);
+		}
+		{
+			const Transformer2D tr{ Mat3x2{ 0.8f, 0.6f, -0.6f, 0.8f, 160, 32 } };
+			RoundRect{ -26, -6, 52, 12, 6 }.drawShadow({}, 4, 2, Palette::White, false);
+		}
+		{
+			// Thin capsules use overlapping hard and soft masks at 4x MSAA.
+			const Transformer2D tr{ Mat3x2{ 0.8f, 0.6f, -0.6f, 0.8f, 32, 96 } };
+			RoundRect{ -20.5, -0.5, 41, 1, 0.5 }.drawShadow({}, 1, 0, Palette::White);
+		}
+		RectF{ 90, 76, 12, 40 }.drawShadow({}, 8, 0, Palette::White);
+		RoundRect{ 134, 90, 52, 12, 6 }.drawShadow({}, 8, 0, Palette::White);
+	});
+	REQUIRE(System::Update());
+	const Image actual = RenderShadows(output, []
+	{
+		const Vec2 offset{ 4, -4 };
+		Line{ 12, 24, 44, 48 }.drawShadow(12, offset, 16, 0, Palette::Orange);
+		Line{ 108, 24, 76, 48 }.drawShadow(LineCap::Flat, 14, offset, 8, -1, Palette::White);
+		Line{ 140, 24, 172, 48 }.drawShadow(LineCap::Round, 12, offset, 4, 2, Palette::White, false);
+		Line{ 12, 88, 44, 112 }.drawShadow(LineCap::Round, 1, offset, 1, 0, Palette::White);
+		Line{ 92, 120, 92, 80 }.drawShadow(LineCap::Flat, 12, offset, 8, 0, Palette::White);
+		Line{ 136, 100, 176, 100 }.drawShadow(LineCap::Round, 12, offset, 8, 0, Palette::White);
+	});
+	CHECK(Graphics2D::GetLocalTransform() == local);
+	CHECK(Graphics2D::GetPSSamplerState() == SamplerState::RepeatNearest);
+	CHECK_THAT(actual, ImageDrawingTest::ImageEquals(expected, 3));
+	REQUIRE(System::Update());
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 1);
 }
 
 TEST_CASE("Renderer2DShadow.target_sampling_and_batching")
@@ -510,12 +624,15 @@ TEST_CASE("Renderer2DShadow.projected_blur")
 		{
 			const ScopedQuadWarp2D warp{ Mat3x3{ 1, 0, 0.025f, 0, 1, 0, 0, 0, 1 } };
 			panel.drawShadow({}, 4);
+			// This steep line spans only 23.6 in X after rotation. Using the
+			// unrotated width of 50 would switch it to the narrow-blur mesh.
+			Line{ 14.4, 12.8, 25.6, 51.2 }.drawShadow(10, {}, 8);
 		}
 		panel.drawShadow({}, 4);
 	}
 	REQUIRE(System::Update());
-	// Both transforms compress one direction below the transition threshold.
-	CHECK(Profiler::GetFrameMetrics().triangleCount == (18 + 42 + 42 + 18));
+	// Both transforms compress one direction of the panel below the transition threshold.
+	CHECK(Profiler::GetFrameMetrics().triangleCount == (18 + 42 + 42 + 18 + 18));
 }
 
 TEST_CASE("Renderer2DShadow.custom_shader_and_clamp")
