@@ -130,17 +130,27 @@ TEST_CASE("Vertex2DBuilder.arc_vertices_solid_caps")
 		{
 			return Vertex2DBuilder::BuildLine(allocate, LineCap::Round, LineCap::Round, Center, end, 2, { Color0, Color1 }, scale);
 		});
-		const size_t points = (2 * Vertex2DBuilder::CalculateCircleQuality(scale) + 1);
-		const size_t capVertices = (points + 1);
+		const size_t quarter = Vertex2DBuilder::CalculateCircleQuality(scale);
+		const size_t capVertices = (2 * quarter - 1);
 		REQUIRE(mesh.vertices.size() == (4 + 2 * capVertices));
-		CHECK(mesh.indices.size() == (6 + (points - 1) * 6));
+		REQUIRE(mesh.indices.size() == (6 + 6 * capVertices));
 		const double start = std::atan2(-0.6, -0.8);
 		for (size_t cap = 0; cap < 2; ++cap)
 		{
 			const Vec2 center = (cap ? end : Center);
-			CheckFan(mesh, 4 + cap * capVertices, 6 + cap * (points - 1) * 3, points,
-				center, center, { 1, 1 }, start + cap * Math::Pi, Math::Pi);
-			for (size_t i = 0; i < capVertices; ++i) CHECK(mesh.vertices[4 + cap * capVertices + i].color == (cap ? Color1 : Color0));
+			const double angle = (start + cap * Math::Pi);
+			const size_t first = (4 + cap * capVertices);
+			const size_t index = (6 + cap * capVertices * 3);
+			// Both ends of the first triangle's base are body vertices.
+			CHECK(mesh.indices[index] == (37 + (cap ? 3 : 0)));
+			CHECK(mesh.indices[index + 2] == (37 + (cap ? 2 : 1)));
+			for (size_t i = 0; i < capVertices; ++i)
+			{
+				const double delta = ((i / 2 + 1) * Math::HalfPi / quarter);
+				const auto& v = mesh.vertices[first + i];
+				CheckPosition(v.pos, center + Unit(angle + ((i % 2) ? (Math::Pi - delta) : delta)));
+				CHECK(v.color == (cap ? Color1 : Color0));
+			}
 		}
 	}
 }

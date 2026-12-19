@@ -22,7 +22,10 @@ samples** separately.
   both endpoints gives `2 * Q + 1` rim samples, including the tip. This keeps
   the two caps of a zero-length line aligned with a circle and reduces
   contour changes when a [line shadow](../renderer2d/README.md#shape-shadows)
-  starts to blur.
+  starts to blur. For solid `Line` strokes, share both diameter endpoints
+  with the body and keep the diameter as one edge on both sides. An extra
+  midpoint on only the cap can snap off that edge during rasterization,
+  exposing a gap or double coverage under MSAA.
 - **Circular segments** retain a separate 4-interval minimum. Collapsing a
   thin segment to 1–2 intervals loses all or a quarter of its area.
 - Public geometry generators (`outer()`, `asPolygon()`, `Shape2D` factories) and
@@ -46,7 +49,8 @@ samples** separately.
 | `RoundRect` balloon fill / frame | `<= 63` intervals/corner + 3 tail points (`<= 259` contour points) | Non-overlapping body fan + tail triangle |
 | `RoundRect` dashed frame | Proportional corner subdivision (`<= 63`/full corner), 2-point straight runs | No 5-point floor on short dashes |
 | [Shape shadows](../renderer2d/README.md#shape-shadows) | Choose corner patches, arc sectors or a radial profile from the radius relative to σ | Near zero blur, match the solid contour and blend in the soft edge |
-| `Round` caps on lines, polylines, arrows and arcs | `4..126` intervals per cap | Each cap adds one fan center and `5..127` rim vertices |
+| `Round` caps on solid `Line` strokes | `4..126` intervals per cap | A strip from the body to the tip adds `2 * Q - 1` vertices and as many triangles per cap |
+| `Round` caps on polylines, arrows and arcs | `4..126` intervals per cap | Each cap adds one fan center and `5..127` rim vertices |
 | `Round` joins (`Triangle` / `Quad` & fallback) | Arc quality per corner turn (`>= 2` points) | Small turns emit 2 endpoints |
 | `SuperEllipse` fill / frame | Octant max-heap chord-error split, `<= 256` contour intervals | Priority-scheduled across reflected octants |
 

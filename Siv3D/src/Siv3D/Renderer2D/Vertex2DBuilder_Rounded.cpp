@@ -2201,24 +2201,17 @@ namespace s3d
 
 		Vertex2D::IndexType BuildLine(const BufferCreatorFunc& bufferCreator, const LineCap startCap, const LineCap endCap, const Float2& start, const Float2& end, const float thickness, const Float4(&colors)[2], const float scale)
 		{
-			constexpr Vertex2D::IndexType VertexCount = 4;
-			constexpr Vertex2D::IndexType IndexCount = 6;
+			using Index = Vertex2D::IndexType;
+			constexpr Index VertexCount = 4;
+			constexpr Index IndexCount = 6;
 			const float halfThickness = (thickness * 0.5f);
-			const Vertex2D::IndexType roundCapCount = ((startCap == LineCap::Round) + (endCap == LineCap::Round));
-			Vertex2D::IndexType capQuality = 0;
-			Vertex2D::IndexType capVertexCount = 0;
-			Vertex2D::IndexType capIndexCount = 0;
-
-			if (roundCapCount)
-			{
-				capQuality = CalculateRoundCapQuality(halfThickness * scale);
-				capVertexCount = (capQuality + 1);
-				capIndexCount = ((capQuality - 1) * 3);
-			}
+			const Index roundCapCount = ((startCap == LineCap::Round) + (endCap == LineCap::Round));
+			const Index quarter = (roundCapCount ? CalculateCircleQuality(halfThickness * scale) : 0);
+			const Index extraVertices = (roundCapCount * (2 * quarter - 1));
 
 			// 本体と丸い両端を一度に確保し、図形の途中でのバッチ切り替えや確保失敗を避ける。
-			const Vertex2D::IndexType totalVertexCount = (VertexCount + roundCapCount * capVertexCount);
-			const Vertex2D::IndexType totalIndexCount = (IndexCount + roundCapCount * capIndexCount);
+			const Index totalVertexCount = (VertexCount + extraVertices);
+			const Index totalIndexCount = (IndexCount + 3 * extraVertices);
 			auto [pVertex, pIndex, indexOffset] = bufferCreator(totalVertexCount, totalIndexCount);
 			if (not pVertex)
 			{
@@ -2259,22 +2252,49 @@ namespace s3d
 				*pIndex++ = (indexOffset + RectIndexTable[i]);
 			}
 
-			// インデックスの書き込み先 pIndex は、本体の書き込みで既に IndexCount 個進んでいる。
-			// 頂点の書き込み先と頂点番号も本体の直後に合わせ、始端、終端の順に書き込む。
-			Vertex2DBufferPointer capBuffer{ (pVertex + VertexCount), pIndex, static_cast<Vertex2D::IndexType>(indexOffset + VertexCount) };
-			const float startAngle = std::atan2(vNormal.x, -vNormal.y);
+			if (not roundCapCount)
+			{
+				return IndexCount;
+			}
+
+			// Share the entire diameter with the body. A fan center on that edge
+			// can snap off the line during rasterization, leaving a gap or overlap.
+			const auto arc = QuarterArcTable::GetUnitVectors(quarter).subspan(1);
+			pVertex += VertexCount;
+			Index next = (indexOffset + VertexCount);
+			const auto writeCap = [&](const Float2 center, const Float2 outward, const Float2 normal,
+				const Float4& color, Index a, Index b)
+			{
+				for (const Float2 cs : arc)
+				{
+					const Float2 mid = (center + outward * cs.x);
+					const Float2 offset = (normal * -cs.y);
+					(pVertex++)->set((mid + offset), color);
+					(pVertex++)->set((mid - offset), color);
+					*pIndex++ = a;
+					*pIndex++ = next;
+					*pIndex++ = b;
+					*pIndex++ = b;
+					*pIndex++ = next;
+					*pIndex++ = (next + 1);
+					a = next;
+					b = (next + 1);
+					next += 2;
+				}
+				(pVertex++)->set((center + outward), color);
+				*pIndex++ = a;
+				*pIndex++ = next++;
+				*pIndex++ = b;
+			};
 
 			if (startCap == LineCap::Round)
 			{
-				EmitRoundCap(capBuffer, start, halfThickness, startAngle, colors[0], capQuality);
-				capBuffer.pVertex += capVertexCount;
-				capBuffer.pIndex += capIndexCount;
-				capBuffer.indexOffset += capVertexCount;
+				writeCap(start, -lineHalf, vNormal, colors[0], indexOffset, (indexOffset + 1));
 			}
 
 			if (endCap == LineCap::Round)
 			{
-				EmitRoundCap(capBuffer, end, halfThickness, (startAngle + Math::PiF), colors[1], capQuality);
+				writeCap(end, lineHalf, -vNormal, colors[1], (indexOffset + 3), (indexOffset + 2));
 			}
 
 			return totalIndexCount;

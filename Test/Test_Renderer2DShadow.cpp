@@ -435,6 +435,30 @@ TEST_CASE("Renderer2DShadow.round_line_blur_origin")
 	}
 }
 
+TEST_CASE("Renderer2DShadow.short_round_line_seam")
+{
+	const ShadowDrawState state;
+	const MSRenderTexture output{ Size{ 32, 16 }, Samples::X4MSAA };
+	// A 0.125-unit diagonal at 2x places samples on the two cap diameters.
+	// Splitting either diameter on just one side can leave a one-sample hole.
+	const Line line{ -0.05, -0.0375, 0.05, 0.0375 };
+	const auto render = [&](const double blur)
+	{
+		return RenderShadows(output, [&]
+		{
+			for (const Vec2 center : { Vec2{ 8, 8 }, Vec2{ 24.5, 8.5 } })
+			{
+				const Transformer2D place{ Mat3x2::Scale(2).translated(center) };
+				line.drawGlow(LineCap::Round, 4, blur, Palette::White);
+			}
+		});
+	};
+	const Image solid = render(0);
+	CHECK(solid[8][7] == Palette::White);
+	CHECK(solid[7][8] == Palette::White);
+	CHECK_THAT(render(0.0001), ImageDrawingTest::ImageEquals(solid, 1));
+}
+
 TEST_CASE("Renderer2DShadow.line_hard_and_collapsed")
 {
 	const ShadowDrawState state;

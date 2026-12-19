@@ -374,8 +374,8 @@ TEST_CASE("Vertex2DBuilder.indices_open_fan_and_strip_order")
 		6, 7, 8, 8, 7, 9, 8, 9, 10, 10, 9, 11,
 		12, 13, 14, 12, 14, 15, 12, 15, 16, 12, 16, 17 };
 	constexpr Index RoundLine[]{ 0, 1, 2, 2, 1, 3,
-		4, 5, 6, 4, 6, 7, 4, 7, 8, 4, 8, 9,
-		10, 11, 12, 10, 12, 13, 10, 13, 14, 10, 14, 15 };
+		0, 4, 1, 1, 4, 5, 4, 6, 5,
+		3, 7, 2, 2, 7, 8, 7, 9, 8 };
 	for (const bool limit : { false, true })
 	{
 		for (const float sign : { -1.0f, 1.0f })
@@ -431,6 +431,10 @@ TEST_CASE("Vertex2DBuilder.indices_rounded_bounds_and_closure")
 			const auto mesh = Capture([&](const BufferCreatorFunc& allocate) { return BuildRoundedShape(allocate, shape, scale); }, true);
 			CHECK(mesh.count > 0);
 			CHECK((mesh.count % 3) == 0);
+			if (shape == RoundedShape::LineRound)
+			{
+				CheckWindingAndArea(mesh);
+			}
 			const bool roundRect = ((RoundedShape::RoundRectFrame <= shape) && (shape <= RoundedShape::RoundRectFrameLR));
 			if ((shape == RoundedShape::CircleFrame) || (shape == RoundedShape::EllipseFrame) || roundRect)
 			{
