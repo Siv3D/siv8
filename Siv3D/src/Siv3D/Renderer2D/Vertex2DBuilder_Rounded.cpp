@@ -722,13 +722,20 @@ namespace s3d
 			}
 		}
 
-		// 円弓形と半円キャップには、弦と弧の間の領域を保つ最低 4 区間の密度を用いる。
+		// 円弓形では、弦と弧の間の領域を保つため最低 4 区間を用いる。
 		[[nodiscard]]
 		static Vertex2D::IndexType CalculateCircleSegmentQuality(const float r, const float angle) noexcept
 		{
 			const Vertex2D::IndexType baseQuality = (CalculateCircleQuality(r) * 4);
 			const float angleDelta = (Math::TwoPiF / baseQuality);
 			return static_cast<Vertex2D::IndexType>(Max(std::ceil(angle / angleDelta), 5.0f));
+		}
+
+		// 半円の両端を含む点数。円と同じ密度で四分円を 2 つ並べ、丸端の先端にも頂点を置く。
+		[[nodiscard]]
+		static constexpr Vertex2D::IndexType CalculateRoundCapQuality(const float r) noexcept
+		{
+			return (CalculateCircleQuality(r) * 2 + 1);
 		}
 
 		using Vertex2DBuilder::CalculateCircleArcQuality;
@@ -977,7 +984,7 @@ namespace s3d
 			}
 
 			const float rOuter = (rInner + thickness);
-			const Vertex2D::IndexType capQuality = CalculateCircleSegmentQuality((halfThickness * scale), Math::PiF);
+			const Vertex2D::IndexType capQuality = CalculateRoundCapQuality(halfThickness * scale);
 			const Vertex2D::IndexType capVertexCount = (capQuality + 1);
 			const Vertex2D::IndexType capIndexCount = ((capQuality - 1) * 3);
 			Vertex2D::IndexType arcQuality = 0;
@@ -1607,7 +1614,7 @@ namespace s3d
 			}
 
 			const Vertex2D::IndexType quality = (((startCap == LineCap::Round) || (endCap == LineCap::Round))
-				? CalculateCircleSegmentQuality((halfThickness * scale), Math::PiF) : 0);
+				? CalculateRoundCapQuality(halfThickness * scale) : 0);
 			// 四角い端は 4 頂点・6 インデックス、丸い端は半円の品質に応じた個数になる。
 			const Vertex2D::IndexType startVertexCount = ((startCap == LineCap::Square) ? 4 : ((startCap == LineCap::Round) ? (quality + 1) : 0));
 			const Vertex2D::IndexType endVertexCount = ((endCap == LineCap::Square) ? 4 : ((endCap == LineCap::Round) ? (quality + 1) : 0));
@@ -2204,7 +2211,7 @@ namespace s3d
 
 			if (roundCapCount)
 			{
-				capQuality = CalculateCircleSegmentQuality((halfThickness * scale), Math::PiF);
+				capQuality = CalculateRoundCapQuality(halfThickness * scale);
 				capVertexCount = (capQuality + 1);
 				capIndexCount = ((capQuality - 1) * 3);
 			}
@@ -2317,7 +2324,7 @@ namespace s3d
 
 			if (startCap == LineCap::Round)
 			{
-				capQuality = CalculateCircleSegmentQuality((halfThickness * scale), Math::PiF);
+				capQuality = CalculateRoundCapQuality(halfThickness * scale);
 				totalVertexCount += (capQuality + 1);
 				totalIndexCount += ((capQuality - 1) * 3);
 			}
@@ -2651,7 +2658,7 @@ namespace s3d
 			const float halfWidth = (thickness * 0.5f), radius = (rInner + halfWidth);
 			const auto quality = ((angle != 0.0f) ? CalculateCircleArcQuality((rInner + thickness) * scale, Abs(angle)) : Vertex2D::IndexType{ 1 });
 			const auto capQuality = (((firstCap == LineCap::Round) || (lastCap == LineCap::Round))
-				? CalculateCircleSegmentQuality(halfWidth * scale, Math::PiF) : Vertex2D::IndexType{ 0 });
+				? CalculateRoundCapQuality(halfWidth * scale) : Vertex2D::IndexType{ 0 });
 			const auto firstVertices = ArcCapVertexCount(firstCap, capQuality), lastVertices = ArcCapVertexCount(lastCap, capQuality);
 			const auto firstIndices = ArcCapIndexCount(firstCap, capQuality), lastIndices = ArcCapIndexCount(lastCap, capQuality);
 			const auto bodyVertices = ((angle != 0.0f) ? quality * 2 : 0);
@@ -3307,7 +3314,7 @@ namespace s3d
 			std::array<float, (MaxCircleSegments + 1)> parameters;
 			const uint16 pointCount = MakeEllipseArcParameters(a, b, start, sweep, innerThickness, outerThickness, scale, parameters);
 			const auto capQuality = (((firstCap == LineCap::Round) || (lastCap == LineCap::Round))
-				? CalculateCircleSegmentQuality(halfWidth * scale, Math::PiF) : Vertex2D::IndexType{ 0 });
+				? CalculateRoundCapQuality(halfWidth * scale) : Vertex2D::IndexType{ 0 });
 			const auto firstVertices = ArcCapVertexCount(firstCap, capQuality), lastVertices = ArcCapVertexCount(lastCap, capQuality);
 			const auto firstIndices = ArcCapIndexCount(firstCap, capQuality), lastIndices = ArcCapIndexCount(lastCap, capQuality);
 			const auto bodyVertices = ((pointCount > 1) ? pointCount * 2 : 0);
@@ -4765,7 +4772,7 @@ namespace s3d
 			const auto terminal = PrepareArrowTerminal<false>(prepared, tip, thickness, headWidth);
 			if (not terminal) return none;
 			const float halfThickness = (thickness * 0.5f);
-			const uint16 quality = ((startCap == LineCap::Round) ? CalculateCircleSegmentQuality(halfThickness * scale, Math::PiF) : 0);
+			const uint16 quality = ((startCap == LineCap::Round) ? CalculateRoundCapQuality(halfThickness * scale) : 0);
 			const uint16 capVertices = ((startCap == LineCap::Square) ? 4 : ((startCap == LineCap::Round) ? (quality + 1) : 0));
 			const uint32 capIndices = ((startCap == LineCap::Square) ? 6 : ((startCap == LineCap::Round) ? ((quality - 1) * 3) : 0));
 			const uint16 stripVertices = static_cast<uint16>(pts.size() * 2);

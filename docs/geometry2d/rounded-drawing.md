@@ -18,9 +18,13 @@ samples** separately.
   endpoint (for `angle in [0, 2 * pi]`), keeping partial arcs/pies at ordinary
   circle angular density (`1` triangle for tiny pies, `2` for tiny flat arcs, no
   forced 4-interval floor).
-- By contrast, **`Circle` segments** and **`Round` caps** intentionally keep a
-  **4-interval minimum** via chord-fill quality: collapsing a thin circular
-  segment to 1–2 intervals loses all or a quarter of its area.
+- **Round caps** use `2 * Q` intervals at the effective half-width. Counting
+  both endpoints gives `2 * Q + 1` rim samples, including the tip. This keeps
+  the two caps of a zero-length line aligned with a circle and reduces
+  contour changes when a [line shadow](../renderer2d/README.md#shape-shadows)
+  starts to blur.
+- **Circular segments** retain a separate 4-interval minimum. Collapsing a
+  thin segment to 1–2 intervals loses all or a quarter of its area.
 - Public geometry generators (`outer()`, `asPolygon()`, `Shape2D` factories) and
   [Bezier/Spline tessellation](bezier-drawing.md) are independent of renderer
   transform state and this budget.
@@ -42,7 +46,7 @@ samples** separately.
 | `RoundRect` balloon fill / frame | `<= 63` intervals/corner + 3 tail points (`<= 259` contour points) | Non-overlapping body fan + tail triangle |
 | `RoundRect` dashed frame | Proportional corner subdivision (`<= 63`/full corner), 2-point straight runs | No 5-point floor on short dashes |
 | [Shape shadows](../renderer2d/README.md#shape-shadows) | Choose corner patches, arc sectors or a radial profile from the radius relative to σ | Near zero blur, match the solid contour and blend in the soft edge |
-| `Round` line/arc caps | Half-circle at `width / 2`; `4..126` intervals/cap | Two caps equal one full contour budget |
+| `Round` caps on lines, polylines, arrows and arcs | `4..126` intervals per cap | Each cap adds one fan center and `5..127` rim vertices |
 | `Round` joins (`Triangle` / `Quad` & fallback) | Arc quality per corner turn (`>= 2` points) | Small turns emit 2 endpoints |
 | `SuperEllipse` fill / frame | Octant max-heap chord-error split, `<= 256` contour intervals | Priority-scheduled across reflected octants |
 

@@ -193,7 +193,7 @@ TEST_CASE("Renderer2D.arc_tessellation_short_meshes")
 		CAPTURE(static_cast<int32>(shape), sweep);
 		const size_t intervals = ((Abs(sweep) < 0.1f) ? 1 : ((Abs(sweep) < 0.2f) ? 2 : 3));
 		const auto mesh = BuildPrimitive(shape, 80, sweep);
-		const size_t extra = ((shape == Shape::SquareArc) ? 4 : ((shape == Shape::RoundArc) ? 10 : 0));
+		const size_t extra = ((shape == Shape::SquareArc) ? 4 : ((shape == Shape::RoundArc) ? 12 : 0));
 		CHECK(mesh.indices.size() / 3 == ((shape <= Shape::EllipsePie) ? intervals : (intervals * 2 + extra)));
 		CHECK(Area(mesh) > 0);
 		if (shape <= Shape::EllipsePie)
@@ -222,7 +222,7 @@ TEST_CASE("Renderer2D.arc_tessellation_caps_segments_and_limits")
 	CHECK(BuildPrimitive(Shape::Pie, 80, 0).indices.isEmpty());
 	CHECK(BuildPrimitive(Shape::EllipsePie, 80, 0).indices.isEmpty());
 	CHECK(BuildPrimitive(Shape::SquareArc, 80, 0).indices.size() == 12);
-	CHECK(BuildPrimitive(Shape::RoundArc, 80, 0).indices.size() == 30);
+	CHECK(BuildPrimitive(Shape::RoundArc, 80, 0).indices.size() == 36);
 	for (const auto [width, triangles] : { std::pair<float, size_t>{ 2.0f, 8 }, { 1000.0f, 252 } })
 	{
 		const auto caps = BuildMesh([&](const BufferCreatorFunc& allocate)

@@ -413,6 +413,28 @@ TEST_CASE("Renderer2DShadow.spread_and_zero_blur")
 	}
 }
 
+TEST_CASE("Renderer2DShadow.round_line_blur_origin")
+{
+	const ShadowDrawState state;
+	const MSRenderTexture output{ Size{ 80, 32 }, Samples::X4MSAA };
+	const Line line{ 16, 16, 40, 16 }, point{ 64, 16, 64, 16 };
+	const Image solid = RenderShadows(output, [&]
+	{
+		line.drawRounded(8);
+		Circle{ point.start, 4 }.draw();
+	});
+	for (const double blur : { 0.0, 0.0001 })
+	{
+		CAPTURE(blur);
+		const Image shadow = RenderShadows(output, [&]
+		{
+			line.drawShadow(LineCap::Round, 8, {}, blur, 0, Palette::White);
+			point.drawShadow(LineCap::Round, 8, {}, blur, 0, Palette::White);
+		});
+		CHECK_THAT(shadow, ImageDrawingTest::ImageEquals(solid, 1));
+	}
+}
+
 TEST_CASE("Renderer2DShadow.line_hard_and_collapsed")
 {
 	const ShadowDrawState state;
