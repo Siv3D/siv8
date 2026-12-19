@@ -108,6 +108,14 @@ contour. A narrow shape can have no solid interior to skip with `fill = false`.
 For text, sprites or several overlapping objects casting one shadow, use
 [ShadowLayer2D](render-texture-ops.md#shadowlayer2d).
 
+The five shapes implement `drawGlow()` as a filled, zero-offset shadow under
+`BlendState::Additive`. Scale the tint's alpha by the intensity so the standard
+shader scales both the premultiplied RGB and the caller's additive color.
+The target alpha is preserved. Grouping the glows before the bodies allows
+the renderer to batch across calls, but puts every body in front of every
+glow. See the [drawing guide](../../app-dev/guides/shadow-and-glow.md) and
+[follow-up proposals](proposals/shadow-and-glow.md).
+
 [Line shadows](../../Siv3D/src/Siv3D/Line/SivLine.cpp) use the same `Float2`
 endpoints as the stroke to keep their directions aligned near zero length.
 Axis-aligned lines use the ordinary box or capsule path. To keep diagonal
@@ -156,9 +164,18 @@ give a separable estimate of the missing Gaussian mass at the existing
 vertices. Fade the correction over the last 0.5σ before the longer
 half-side reaches 3σ to meet the one-axis case.
 
+For a rounded corner patch, sample each overlapping axis at five intervals
+per half, sharing the center. This bounds the grid at 11 × 11 vertices for
+two short axes and 11 × 4 for one. Keep the same spacing on the remaining
+short axis as the longer side crosses the blur width. When tuning this cost,
+compare the center and the edge at subpixel offsets on both sides of the
+patch transition.
+Include diagonal capsules and measure their rotation during upload.
+
 The transition for a subpixel disk or capsule can composite a sharp and a
-soft mask. Use the default 2D blend for this transition. With `BlendState::Opaque`
-the second mask overwrites the first even where it is transparent.
+soft mask. Use the default 2D blend for shadows and additive blending for
+glows. With `BlendState::Opaque` the second mask overwrites the first even
+where it is transparent.
 
 ### Checking the edge under an opaque shape
 

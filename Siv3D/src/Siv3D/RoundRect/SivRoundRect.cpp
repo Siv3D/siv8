@@ -26,6 +26,7 @@
 # include <Siv3D/TexturedRoundRect.hpp>
 # include <Siv3D/ImageDraw.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
+# include <Siv3D/ScopedRenderStates2D.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Renderer2D/RoundRectBalloon.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -1007,6 +1008,23 @@ namespace s3d
 		}
 
 		return *this;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	drawGlow
+	//
+	////////////////////////////////////////////////////////////////
+
+	const RoundRect& RoundRect::drawGlow(const double blur, const ColorF& color, const double intensity, const double spread) const
+	{
+		if ((intensity <= 0.0) || (color.a <= 0.0))
+		{
+			return *this;
+		}
+
+		const ScopedRenderStates2D add{ BlendState::Additive };
+		return drawShadow({}, blur, spread, color.withAlpha(color.a * intensity));
 	}
 
 	////////////////////////////////////////////////////////////////

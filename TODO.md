@@ -185,6 +185,10 @@
 | macOS / Metal | 異種 DPI 移動、最大化・最小化復元、全画面。実キーの Control+Command+F、メニューと緑ボタンの実クリック（緑ボタンは最大化） |
 | 両方 | OS 倍率変更、横長・縦長・シーンより小さいウィンドウへの連続リサイズ、右ドラッグ中の解像度方針切り替え |
 
+## Renderer2D / 影と光彩
+
+- [影と光彩の検討計画](docs/renderer2d/proposals/shadow-and-glow.md)に沿い、極小形状の動き、記録の共有、枠線の光彩、内側の影を実例で必要性が確認できたものから再検討する。
+
 ## Renderer2D / レンダーステート
 
 - [D3D11 のサンプラー](Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/SamplerState/D3D11SamplerState.cpp)は `ComparisonFunc` を設定するが、比較用フィルタを選択していない。`SamplerState::compareFunction` を使う比較サンプリングが意図どおり動くか実機で確認する。

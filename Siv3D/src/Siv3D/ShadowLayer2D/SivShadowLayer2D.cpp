@@ -233,7 +233,7 @@ namespace s3d
 			m_shadow = m_output(offset, offset, (size.x / step), (size.y / step)).resized(size);
 		}
 
-		void draw(const Vec2& offset, const ColorF& color) const
+		void draw(const Vec2& offset, const ColorF& color, const BlendState& blend) const
 		{
 			if ((not m_shadow) || (color.a == 0))
 			{
@@ -244,7 +244,7 @@ namespace s3d
 			// the resulting alpha, including the caller's opacity exactly once.
 			const Float4 mul = Graphics2D::GetColorMul();
 			const Float3 tint{ (color.r * mul.x), (color.g * mul.y), (color.b * mul.z) };
-			const detail::ScopedLayerState state{ BlendState::Default2D, (Graphics2D::GetColorAdd() + tint), SamplerState::BorderLinear };
+			const detail::ScopedLayerState state{ blend, (Graphics2D::GetColorAdd() + tint), SamplerState::BorderLinear };
 			m_shadow->draw(offset, ColorF{ 0, color.a });
 		}
 
@@ -334,7 +334,18 @@ namespace s3d
 
 	const ShadowLayer2D& ShadowLayer2D::drawShadow(const Vec2& offset, const ColorF& color) const
 	{
-		layer().draw(offset, color);
+		layer().draw(offset, color, BlendState::Default2D);
+		return *this;
+	}
+
+	const ShadowLayer2D& ShadowLayer2D::drawGlow(const ColorF& color, const double intensity) const
+	{
+		if (not (0 <= intensity))
+		{
+			throw Error{ U"ShadowLayer2D: intensity must be non-negative" };
+		}
+		// Apply intensity to the entire tint, including the caller's additive color.
+		layer().draw({}, color.withAlpha(color.a * intensity), BlendState::Additive);
 		return *this;
 	}
 

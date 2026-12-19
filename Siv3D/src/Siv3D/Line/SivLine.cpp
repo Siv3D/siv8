@@ -19,6 +19,7 @@
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/Polygon/TriangleFan.hpp>
 # include <Siv3D/Geometry2D/BoundingRect.hpp>
+# include <Siv3D/ScopedRenderStates2D.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
@@ -576,6 +577,28 @@ namespace s3d
 			renderer.addRotatedShadow(shadowCenter, halfSize, axis, radius, static_cast<float>(blur), color.toFloat4(), fill);
 		}
 		return *this;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	drawGlow
+	//
+	////////////////////////////////////////////////////////////////
+
+	const Line& Line::drawGlow(const double thickness, const double blur, const ColorF& color, const double intensity, const double spread) const
+	{
+		return drawGlow(LineCap::Square, thickness, blur, color, intensity, spread);
+	}
+
+	const Line& Line::drawGlow(const LineCap cap, const double thickness, const double blur, const ColorF& color, const double intensity, const double spread) const
+	{
+		if ((intensity <= 0.0) || (color.a <= 0.0))
+		{
+			return *this;
+		}
+
+		const ScopedRenderStates2D add{ BlendState::Additive };
+		return drawShadow(cap, thickness, {}, blur, spread, color.withAlpha(color.a * intensity));
 	}
 
 	////////////////////////////////////////////////////////////////

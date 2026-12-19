@@ -2072,6 +2072,30 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	drawGlow
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 長方形の光彩だけを加算描画します。
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param color 光の色
+		/// @param intensity 光の強度。0 以下なら描きません。
+		/// @param spread 各辺を外側に広げる量（ピクセル）。負の値で縮めます。
+		/// @return `*this`
+		/// @anchor shape_glow
+		/// @remark `Circle`, `Rect`, `RectF`, `RoundRect`, `Line` ともに、`blur` と `spread` は各図形の drawShadow() と同じです。
+		/// 標準の 2D 描画では、図形の内側も含めて `color.a * intensity` に応じた光を加算し、描画先のアルファを保ちます。
+		/// 光が重なるほど明るくなります。不透明な本体の色を保つには、光彩の後に本体を描きます。
+		/// @remark 多数の図形ですべての本体を光より手前に描ける場合、光彩をまとめて描いてから本体をまとめて描くと描画回数を減らせます。
+		/// @code
+		/// const RectF bar{ 40, 40, 160, 6 };
+		/// bar.drawGlow(24, Palette::Cyan, 1.5).draw(Palette::White);
+		/// @endcode
+		/// @see @ref shadow_skip_fill "ぼかし幅と輪郭の広げ方"
+		const RectF& drawGlow(double blur, const ColorF& color, double intensity = 1.0, double spread = 0.0) const;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	operator ()
 		//
 		////////////////////////////////////////////////////////////////

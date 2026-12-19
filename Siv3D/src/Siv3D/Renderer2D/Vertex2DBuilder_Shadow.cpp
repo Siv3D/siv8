@@ -198,15 +198,16 @@ namespace s3d::Vertex2DBuilder
 		// Mirror the overlapping edges. Normalize the Gaussian integrals by
 		// the nearest half-plane CDF already sampled through the UVs.
 		template <class Node>
-		std::array<Node, 13> NarrowPatch(float center, float half, float pad, float uv, float slope,
+		auto NarrowPatch(float center, float half, float pad, float uv, float slope,
 			float cut = 0, float focus = 0)
 		{
+			constexpr int32 HalfIntervals = 5;
 			const float outer = half + pad;
 			const auto& cdf = Atlas::GetGaussian();
-			std::array<Node, 13> knots;
-			for (int32 i = 0; i <= 6; ++i)
+			std::array<Node, 2 * HalfIntervals + 1> knots;
+			for (int32 i = 0; i <= HalfIntervals; ++i)
 			{
-				const float t = i / 6.0f;
+				const float t = static_cast<float>(i) / HalfIntervals;
 				const float distance = outer * (t + focus * t * (1 - t)), x = outer - distance;
 				const float p = 3 * (half - x) / pad, q = -3 * (half + x) / pad;
 				const double inv = 1 / cdf(p);
@@ -220,7 +221,7 @@ namespace s3d::Vertex2DBuilder
 				}
 				knots[i] = node;
 				node.pos = center + x;
-				knots[12 - i] = node;
+				knots[2 * HalfIntervals - i] = node;
 			}
 			return knots;
 		}

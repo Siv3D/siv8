@@ -154,9 +154,9 @@ TEST_CASE("Renderer2DShadow.mesh_paths")
 		{ { rect, 36.01f, 24, false }, 40 },
 		{ { { 1, 34 }, 0, 24 }, 20 },
 		{ { { 3, 1 }, 0, 24 }, 25 },
-		{ { { 3, 1 }, 1, 24 }, 169 },
-		{ { { 12, 4 }, 4, 24 }, 52 },
-		{ { { 4, 12 }, 4, 24 }, 52 },
+		{ { { 3, 1 }, 1, 24 }, 11 * 11 },
+		{ { { 12, 4 }, 4, 24 }, 4 * 11 },
+		{ { { 4, 12 }, 4, 24 }, 11 * 4 },
 		{ { { 12, 12 }, 12, 8 }, 17 },
 		{ { { 12, 12 }, 12, 8, false }, 16 },
 		{ { { 29, 29 }, 29, 4 }, 41 },
@@ -173,7 +173,7 @@ TEST_CASE("Renderer2DShadow.mesh_paths")
 		{ { rect, 0, 3 }, 16 },
 		{ { rect, 0, 3, true, Samples::X4MSAA, 0.25f }, 40 },
 		{ { { 12, 0.5f }, 0, 0.01f }, 48 },
-		{ { { 12, 0.5f }, 0.5f, 0.01f }, 68 },
+		{ { { 12, 0.5f }, 0.5f, 0.01f }, 16 + 4 * 11 },
 		{ { { 0.5f, 0.5f }, 0.5f, 0.01f }, 26 },
 	};
 	for (const auto& [s, expected] : fixtures)
@@ -540,6 +540,98 @@ TEST_CASE("Renderer2DShadow.line_rotation_and_batching")
 	CHECK_THAT(actual, ImageDrawingTest::ImageEquals(expected, 3));
 	REQUIRE(System::Update());
 	CHECK(Profiler::GetFrameMetrics().drawCalls == 1);
+}
+
+TEST_CASE("Renderer2DShadow.shape_glow_matches_additive_shadow")
+{
+	const ShadowDrawState state;
+	const MSRenderTexture output{ Size{ 240, 96 }, Samples::X4MSAA };
+	const ScopedRenderStates2D opaque{ BlendState::Opaque };
+	const ScopedColorMul2D mul{ ColorF{ 0.8, 0.75, 1, 0.5 } };
+	const ScopedColorAdd2D add{ ColorF{ 0.25, 0.125, 0 } };
+	const Transformer2D local{ Mat3x2::Translate(0.25, 0.5) };
+	const ColorF tint{ 0.25, 0.5, 0.25, 0.75 };
+	for (const double blur : { -1.0, 0.0, 0.0001, 24.0 })
+	for (const double intensity : { 0.001, 2.0 })
+	{
+		CAPTURE(blur, intensity);
+		const auto render = [&](const bool glow)
+		{
+			output.clear(ColorF{ 0, 0.25 });
+			{
+				const ScopedRenderTarget2D target{ output };
+				const ColorF weighted = tint.withAlpha(tint.a * intensity);
+				const auto shape = [&](const auto& s, double spread)
+				{
+					if (glow)
+					{
+						CHECK(&s.drawGlow(blur, tint, intensity, spread) == &s);
+					}
+					else
+					{
+						const ScopedRenderStates2D blend{ BlendState::Additive };
+						s.drawShadow({}, blur, spread, weighted);
+					}
+				};
+				shape(Circle{ 24, 24, 12 }, 1);
+				shape(Rect{ 60, 12, 24, 24 }, -2);
+				shape(RectF{ 114.25, 12, 12.5, 24 }, 0.5);
+				shape(RoundRect{ 156, 12, 24, 24, 6 }, 0);
+				shape(Circle{ 216, 24, 4 }, -4);
+				for (const auto cap : { LineCap::Square, LineCap::Flat, LineCap::Round })
+				{
+					const int32 x = (cap == LineCap::Square ? 24 : (cap == LineCap::Flat ? 96 : 168));
+					const Line line{ x - 8, 66, x + 8, 78 }, point{ x + 36, 72, x + 36, 72 };
+					if (glow)
+					{
+						CHECK(&line.drawGlow(cap, 8, blur, tint, intensity, -1) == &line);
+						point.drawGlow(cap, 8, blur, tint, intensity, 2);
+					}
+					else
+					{
+						const ScopedRenderStates2D blend{ BlendState::Additive };
+						line.drawShadow(cap, 8, {}, blur, -1, weighted);
+						point.drawShadow(cap, 8, {}, blur, 2, weighted);
+					}
+				}
+				CHECK(Graphics2D::GetBlendState() == BlendState::Opaque);
+				CHECK(Graphics2D::GetPSSamplerState() == SamplerState::RepeatNearest);
+			}
+			return ReadShadow(output);
+		};
+		const Image expected = render(false);
+		const Image actual = render(true);
+		CHECK_THAT(actual, ImageDrawingTest::ImageEquals(expected, 1));
+		CHECK(std::all_of(actual.begin(), actual.end(), [](Color c) { return c.a == 64; }));
+		CHECK(actual[24][216].r == 0);
+		if (intensity > 1) CHECK(actual[24][24].r > 40);
+		else CHECK(actual[24][24].r == 0);
+	}
+}
+
+TEST_CASE("Renderer2DShadow.shape_glow_batching")
+{
+	const ShadowDrawState state;
+	const MSRenderTexture output{ Size{ 160, 64 }, Samples::X4MSAA };
+	const Line line{ 18, 32, 40, 32 };
+	REQUIRE(System::Update());
+	const Image lights = RenderShadows(output, [&]
+	{
+		CHECK(&line.drawGlow(8, 4, Palette::Red) == &line);
+		Line{ 30, 16, 30, 48 }.drawGlow(LineCap::Round, 8, 8, Palette::Blue);
+		Circle{ 72, 32, 10 }.drawGlow(16, Palette::White);
+		RoundRect{ 104, 16, 40, 32, 6 }.drawGlow(20, Palette::White, 0.5);
+	});
+	REQUIRE(System::Update());
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 1);
+	CHECK(lights[32][16].r > 200); // Square by default.
+	CHECK(lights[32][30].r > 240);
+	CHECK(lights[32][30].b > 240);
+	Rect{ 0, 0, 16, 16 }.drawGlow(8, Palette::White, 0);
+	Circle{ 16, 16, 8 }.drawGlow(0, ColorF{ 1, 0 });
+	line.drawGlow(8, 16, Palette::White, -1);
+	REQUIRE(System::Update());
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 0);
 }
 
 TEST_CASE("Renderer2DShadow.target_sampling_and_batching")

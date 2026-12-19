@@ -1264,6 +1264,38 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	drawGlow
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 両端が四角い実線の光彩だけを加算描画します。
+		/// @param thickness 線の太さ（ピクセル）。0 以下なら描きません。
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param color 光の色
+		/// @param intensity 光の強度。0 以下なら描きません。
+		/// @param spread 輪郭を外側に広げる量（ピクセル）。負の値で縮めます。
+		/// @return `*this`
+		/// @see @ref shape_glow "RectF::drawGlow() の共通仕様と使用例"
+		const Line& drawGlow(double thickness, double blur, const ColorF& color, double intensity = 1.0, double spread = 0.0) const;
+
+		/// @brief 両端の形状を指定して実線の光彩だけを加算描画します。
+		/// @param cap 両端の形状。省略時は LineCap::Square
+		/// @param thickness 線の太さ（ピクセル）。0 以下なら描きません。
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param color 光の色
+		/// @param intensity 光の強度。0 以下なら描きません。
+		/// @param spread 輪郭を外側に広げる量（ピクセル）。負の値で縮めます。
+		/// @return `*this`
+		/// @remark 長さ 0 のときの形状は @ref line_shadow_caps "Line::drawShadow()" と同じです。
+		/// @code
+		/// const Line beam{ 40, 80, 160, 40 };
+		/// beam.drawGlow(LineCap::Round, 4, 32, Palette::Cyan, 1.8).drawRounded(4, Palette::White);
+		/// @endcode
+		/// @see @ref shape_glow "RectF::drawGlow() の共通仕様と使用例"
+		const Line& drawGlow(LineCap cap, double thickness, double blur, const ColorF& color, double intensity = 1.0, double spread = 0.0) const;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	drawSpring
 		//
 		////////////////////////////////////////////////////////////////

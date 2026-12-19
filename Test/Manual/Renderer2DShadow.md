@@ -1,16 +1,18 @@
-# Shape shadows
+# Shape shadows and glows
 
-Compare `drawShadow()` on `Rect`, `RectF`, `Circle`, `RoundRect` and `Line` at a fixed
+Compare `drawShadow()` and `drawGlow()` on `Rect`, `RectF`, `Circle`, `RoundRect` and `Line` at a fixed
 raster resolution. The top two rows show the shadow alone and under an
-opaque shape with `fill = false`. The bottom two isolate the edge around
-an opaque shape with no offset.
+opaque shape with `fill = false`. The next two isolate the edge around
+an opaque shape with no offset. The dark strip shows additive light.
 
 ## Steps
 
 1. Run the program and inspect the first two rows at 4× MSAA.
-2. Watch the last row sweep from blur 0 to 4 and back. Press Space to pause
+2. Watch the animated shadow sweep from blur 0 to 4 and back. Press Space to pause
    or resume, especially near 1.5, 2 and 3. Compare against the fixed row.
-3. On supported hardware, press 1, 2 or 4 to change the sample count.
+3. Watch the light around the projectiles, button and crossing beams fade in
+   and out. Compare the intersection with the rest of the beams.
+4. On supported hardware, press 1, 2 or 4 to change the sample count.
    For repeatable captures at 4×, run
    `python3 app-dev/run.py Test/Manual/Renderer2DShadow.md --fixed-fps 60 --capture 0,90,120,180,240`
    from the repository root on macOS.
@@ -24,9 +26,12 @@ an opaque shape with no offset.
 - The three lines have equal endpoint distances. Square extends beyond
   the endpoints, Flat stops at them and Round has semicircular ends.
   All three shadows shift straight down in the second row.
-- At zero blur the white bodies in the last row should hide the shadow.
+- At zero blur the white bodies in the animated row should hide the shadow.
   As blur increases, a thin blue edge should emerge without a sudden
   thick outline. Small coverage steps are easier to see at lower MSAA.
+- On the dark strip, only the colored light fades. The white bodies stay
+  sharp and the button keeps its dark center. The two beams on the right
+  have no opaque body, so their light adds at the crossing.
 
 ## Complete code
 
@@ -35,8 +40,8 @@ an opaque shape with no offset.
 
 void Main()
 {
-	Window::Resize(1280, 608);
-	Scene::Configure(SceneConfig::Fixed({ 1280, 608 }, SceneResolutionMode::SceneSize));
+	Window::Resize(1280, 744);
+	Scene::Configure(SceneConfig::Fixed({ 1280, 744 }, SceneResolutionMode::SceneSize));
 	Scene::SetMSAASampleCount(MSAASampleCount::X4MSAA);
 	Scene::SetBackground(Palette::White);
 	const Font title{ FontMethod::Bitmap, 23, Typeface::Bold };
@@ -72,7 +77,7 @@ void Main()
 		if (!paused) { time += Scene::DeltaTime(); }
 
 		Rect{ 0, 0, 1280, 62 }.draw(paper);
-		title(U"Shape shadows").draw(Anchor::MiddleLeft, 28, 31, ink);
+		title(U"Shape shadows and glows").draw(Anchor::MiddleLeft, 28, 31, ink);
 		note(U"1 / 2 / 4    Samples        Space    Pause or resume").drawAt(772, 31, muted);
 		label(static_cast<int32>(Scene::GetMSAASampleCount()), U"x MSAA").drawAt(1196, 31, blue);
 
@@ -125,6 +130,21 @@ void Main()
 			edge(RoundRect{ 870, y - 26, 144, 52, 24 });
 			drawLines(y, {}, blur, blue, true, Palette::White);
 		}
+
+		Rect{ 0, 608, 1280, 136 }.draw(ColorF{ 0.04, 0.07, 0.14 });
+		const double pulse = (2.0 * Periodic::Triangle0_1(4s, time));
+		label(U"Glow {:.2f}"_fmt(pulse)).draw(Anchor::MiddleLeft, 28, 664);
+		note(U"Additive").draw(Anchor::MiddleLeft, 28, 689);
+		Rect{ 236, 660, 128, 32 }.drawGlow(36, Palette::Magenta, pulse).draw(Palette::White);
+		RectF{ 442.25, 674, 144, 4 }.drawGlow(32, Palette::Cyan, pulse, 1).draw(Palette::White);
+		for (int i = -1; i <= 1; ++i)
+		{
+			Circle{ 728 + 56 * i, 676, 8 + 4 * i }.drawGlow(40, Palette::Orange, pulse).draw(Palette::White);
+		}
+		RoundRect{ 870, 650, 144, 52, 24 }.drawGlow(36, Palette::Cyan, pulse).draw(ink);
+		label(U"PLAY").drawAt(942, 676);
+		Line{ 1080, 656, 1224, 696 }.drawGlow(LineCap::Round, 5, 18, Palette::Cyan, pulse);
+		Line{ 1080, 696, 1224, 656 }.drawGlow(LineCap::Round, 5, 18, Palette::Magenta, pulse);
 	}
 }
 ```

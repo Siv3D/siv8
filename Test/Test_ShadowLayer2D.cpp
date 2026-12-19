@@ -66,6 +66,52 @@ TEST_CASE("ShadowLayer2D.coverage_tint_and_cached_placement")
 	}
 }
 
+TEST_CASE("ShadowLayer2D.glow_reuses_shadow_alpha_and_adds_tint")
+{
+	constexpr Size size{ 65, 47 };
+	const Color background{ 24, 48, 72, 91 };
+	const RenderTexture output{ size };
+	for (const auto quality : Qualities)
+	{
+		ShadowLayer2D layer{ size, quality };
+		for (const double blur : { 0.0, 4.0, 24.0 })
+		{
+			CAPTURE(quality, blur);
+			int calls = 0;
+			layer.render(blur, [&]
+			{
+				++calls;
+				Rect{ 10, 8, 24, 30 }.draw(ColorF{ 1, 0, 0, 0.5 });
+				Rect{ 22, 8, 32, 30 }.draw(ColorF{ 0, 1, 0, 0.5 });
+			});
+			// A white shadow on black gives the filtered coverage for both input colors.
+			Image expected = DrawMask(layer, output);
+			REQUIRE(expected[23][28].r > 0);
+			{
+				const ScopedRenderTarget2D target{ output };
+				output.clear(background);
+				layer.drawGlow(Palette::White, 0).drawGlow(ColorF{ 1, 0 }, 2);
+				{
+					const ScopedColorMul2D mul{ 0.5, 1, 1, 0.5 };
+					const ScopedColorAdd2D add{ 0, 0, 0.25 };
+					CHECK(&layer.drawGlow(ColorF{ 1, 0, 0, 0.75 }, 2) == &layer);
+					CHECK(Graphics2D::GetColorAdd() == Float3{ 0, 0, 0.25f });
+				}
+				layer.drawGlow(ColorF{ 0, 1, 0, 0.125 });
+			}
+			CHECK(calls == 1);
+			for (auto& pixel : expected)
+			{
+				// Intensity scales the additive color too. Both draws leave alpha untouched.
+				const uint32 coverage = pixel.r;
+				pixel = Color{ background.r + (3 * coverage + 4) / 8, background.g + (coverage + 4) / 8,
+					background.b + (3 * coverage + 8) / 16, background.a };
+			}
+			CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 2));
+		}
+	}
+}
+
 TEST_CASE("ShadowLayer2D.odd_extent_reuse_across_blur_widths")
 {
 	constexpr Size size{ 255, 191 };
@@ -196,6 +242,7 @@ TEST_CASE("ShadowLayer2D.isolates_paint_and_restores_state")
 	CHECK_THROWS_AS(layer.render(8, [] { Rect{ 8, 6 }.draw(); throw Interrupted{}; }), Interrupted);
 	checkOuter();
 	layer.drawShadow({ 0, 0 }, Palette::White);
+	layer.drawGlow(Palette::White);
 	CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(Image{ output.size(), Palette::Black }));
 	layer.render(0, [&]
 	{
@@ -204,13 +251,17 @@ TEST_CASE("ShadowLayer2D.isolates_paint_and_restores_state")
 		CHECK_FALSE(Graphics2D::GetScissorRect());
 		CHECK_THROWS_AS(layer.render(0, [] {}), Error);
 		CHECK_THROWS_AS(layer.drawShadow({ 0, 0 }), Error);
+		CHECK_THROWS_AS(layer.drawGlow(Palette::White, 0), Error);
 		CHECK_THROWS_AS(layer.resize({ 1, 1 }), Error);
 		Rect{ 1, 1, 5, 4 }.draw();
-	}).drawShadow({ 1, 0 }, Palette::White);
+	}).drawShadow({ 1, 0 }, Palette::Red);
 	checkOuter();
-	// The painted rectangle starts at (6, 3) after offset and outer transforms.
+	layer.drawGlow(Palette::Blue);
+	checkOuter();
+	// The shadow starts at (6, 3), one pixel to the right of the glow.
 	Image expected{ output.size(), Palette::Black };
-	Rect{ 7, 4, 4, 3 }.overwrite(expected, Palette::White);
+	Rect{ 7, 4, 4, 3 }.overwrite(expected, Palette::Red);
+	Rect{ 7, 4, 3, 3 }.overwrite(expected, Palette::Magenta);
 	CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
 }
 
@@ -225,6 +276,8 @@ TEST_CASE("ShadowLayer2D.move_resize_and_invalid_arguments")
 	const ScopedRenderTarget2D target{ output };
 	ShadowLayer2D layer{ size };
 	CHECK(layer.quality() == ShadowQuality::Balanced);
+	CHECK_THROWS_AS(layer.drawGlow(Palette::White, -1), Error);
+	CHECK_THROWS_AS(layer.drawGlow(Palette::White, std::numeric_limits<double>::quiet_NaN()), Error);
 	layer.render(0, [] { Rect{ 4, 4 }.draw(); });
 	layer.resize(size);
 	CHECK_THROWS_AS(layer.resize({ 1, -1 }), Error);
@@ -233,11 +286,13 @@ TEST_CASE("ShadowLayer2D.move_resize_and_invalid_arguments")
 	CHECK(layer.size() == Size{ 0, 0 });
 	CHECK(layer.quality() == ShadowQuality::Balanced);
 	CHECK_THROWS_AS(layer.drawShadow({ 0, 0 }), Error);
+	CHECK_THROWS_AS(layer.drawGlow(Palette::White), Error);
 	CHECK(moved.size() == size);
 	moved.drawShadow({ 0, 0 });
 	moved.resize({ 3, 3 });
 	CHECK(moved.size() == Size{ 3, 3 });
 	moved.drawShadow({ 0, 0 });
+	moved.drawGlow(Palette::White);
 	CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(Image{ size, Color{ 128 } }, 1));
 	bool painted = false;
 	for (const double invalid : { -1.0, 192.01, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN() })

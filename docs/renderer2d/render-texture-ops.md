@@ -89,9 +89,12 @@ across placements and intensities until the next capture or size change.
 
 [ShadowLayer2D](../../Siv3D/include/Siv3D/ShadowLayer2D.hpp) records source-over
 alpha from one paint callback. The standard texture shader suppresses the
-mask's RGB and applies the shadow color through the additive color term,
-weighted by alpha. This lets the caller reuse one filtered mask for several
-placements, colors and opacities. Draw the original content separately.
+mask's RGB and applies the tint through the additive color term, weighted
+by alpha. Both `drawShadow()` (default 2D blend) and `drawGlow()` (additive)
+sample this filtered mask directly and preserve the target alpha. Changing
+placement, tint or intensity needs no new filter pass or intermediate target.
+Draw the original content separately. Use [GlowLayer2D](#glowlayer2d) when
+the light must retain the source colors.
 
 The [filter plan](../../Siv3D/src/Siv3D/ShadowLayer2D/SivShadowLayer2D.cpp)
 skips filtering below `blur = 1.5` where neighboring Gaussian weights round

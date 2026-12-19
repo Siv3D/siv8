@@ -1,16 +1,28 @@
-# ShadowLayer2D と GlowLayer2D の使い分け
+# 図形とレイヤーで影や光彩を描く
 
-図形・文字・テクスチャをまとめて描く関数 `paint` を用意し、レイヤーをループの外で作る。
-単独の円・長方形・角丸長方形・線分の影には、各図形の [drawShadow()](../../Siv3D/include/Siv3D/RectF.hpp) が手軽。
+円・長方形・角丸長方形・線分は、各図形の [drawShadow() と drawGlow()](../../Siv3D/include/Siv3D/RectF.hpp) を直接呼べる。
+文字や画像を含む複雑な図柄は、描画関数 `paint` を用意し、レイヤーをループの外で作る。
 
 | 描きたいもの | 記録と描画の順序 |
 |---|---|
 | 不透明度に応じた影と通常の本体 | `shadow.render(24, paint).drawShadow({ 4, 8 });` のあとに `paint();` |
+| 図柄全体を単色で光らせる | `shadow.render(24, paint).drawGlow(Palette::Cyan);` のあとに `paint();` |
 | 本体と光彩をまとめて加算 | `glow.render(paint).draw(16, 0.8);` |
-| 光彩を加算し、本体の色は通常どおり | `glow.render(paint).drawGlow(16, 0.8);` のあとに `paint();` |
+| 元の色を残した光彩と通常の本体 | `glow.render(paint).drawGlow(16, 0.8);` のあとに `paint();` |
 
-- **[ShadowLayer2D](../../Siv3D/include/Siv3D/ShadowLayer2D.hpp)** の `blur` は影のぼかし幅（0～192）。幅を変えるときは再度 `render()` する。位置と色は `drawShadow()` で変えられる。
+- **[ShadowLayer2D](../../Siv3D/include/Siv3D/ShadowLayer2D.hpp)** の `blur` は影と光彩に共通のぼかし幅（0～192）。幅を変えるときは再度 `render()` する。同じマスクから `drawShadow(offset, color)` と `drawGlow(color, intensity)` を何度でも呼べる。
 - **[GlowLayer2D](../../Siv3D/include/Siv3D/GlowLayer2D.hpp)** の `radius` は光彩の半径（0～256）。半径は描画時に変更でき、強度だけを変えるとぼかしも再利用できる。光彩を消すには `glow.draw(16, 0);` とする。`glow.draw(0);` はぼかしていない光源を本体に加算する。
+
+## 図形の光彩
+
+- `ball.drawGlow(32, Palette::Cyan, 1.4).draw(Palette::White);` で光を先に加算し、白い本体を重ねる。
+  `drawGlow(blur, color, intensity = 1.0, spread = 0.0)` は内側も光る。明るい背景で白く飽和するときは強度を下げる。
+- 線は先頭に太さを付ける。両端を丸くするなら `beam.drawGlow(LineCap::Round, 4, 32, color).drawRounded(4);`。
+  省略時は Square。細線が弱いときは `spread` を 0.5 ほど増やすと本体の太さを保ったまま光源を広げられる。
+- `blur` は輪郭の内外を合わせた幅で、0 ではぼかさずに加算する。多色の `GlowLayer2D` は別の方法でぼかすため、`radius` との固定の換算比はない。
+  光だけを消すには強度を 0 にする。負の強度は図形では描画を省略し、レイヤーでは例外になる。
+- 図形ごとに光を描くと交差部分は明るくなる。重なった不透明な線をひとつの光源にしたいときは `ShadowLayer2D` に本体を記録する。
+  光彩の加算描画は描画先のアルファを変えないので、マスクの記録には本体の `draw()` を使う。
 
 ## 線分の影
 
@@ -22,7 +34,7 @@
 | Flat | `line.drawShadow(LineCap::Flat, 12, { 0, 4 }, 16).drawUncapped(12, color);` |
 | Round | `line.drawShadow(LineCap::Round, 12, { 0, 4 }, 16).drawRounded(12, color);` |
 
-多数の線で影と本体を交互に描くと、描画の切り替えが増える。すべての本体を手前に出すなら、影だけを先にまとめて描き、次に本体をまとめて描く。線の向きが異なっても、同じ描画設定の影は一括描画できる。
+大量の図形ですべての本体を手前に出せるときは、影や光彩を先にまとめて描き、次に本体をまとめて描く。線の向きが異なっても同じ描画設定の影は一括描画できる。交互に描いた場合と比べ、後ろの図形に重なる光の見え方が変わる。
 
 交差部分の影を濃くしたくないときや、破線や始点と終点の形状が異なる線を使うときは、線を `ShadowLayer2D` に記録する。図柄が固定なら記録した影を再利用できる。
 
@@ -42,7 +54,9 @@
 
 ## 同じアイコンに影と光彩を付ける
 
-左は影を描いてから本体を重ね、右は発光の強度を変える。図柄が固定なので、両方ともループの外で一度だけ記録する。
+左は同じマスクから影と単色の光を描き、右は元の色を残して発光させる。
+図柄が固定なので、余白を含めた矩形だけをループの外で一度ずつ記録する。
+元の座標で描けるように、記録時は矩形の左上を引き、合成時に同じ量を足す。
 
 ```cpp
 # include <Siv3D.hpp>
@@ -53,26 +67,38 @@ void Main()
 	Scene::Configure(SceneConfig::Fixed({ 640, 320 }));
 	Scene::SetBackground(ColorF{ U"#10162A" });
 
-	const Size size{ 320, 320 };
-	ShadowLayer2D shadow{ size };
-	GlowLayer2D glow{ size };
+	const Rect area = Rect{ 78, 78, 164, 164 }.stretched(30);
+	ShadowLayer2D shadow{ area.size };
+	GlowLayer2D glow{ area.size };
 	const auto star = Shape2D::Star(62, { 160, 160 });
 	const auto paint = [&]
 	{
 		Circle{ 160, 160, 82 }.drawFrame(5, Palette::Orange);
-		star.draw(Palette::Orange);
+		star.draw(Palette::Skyblue);
 	};
-	shadow.render(24, paint);
-	glow.render(paint);
+	const auto record = [&]
+	{
+		const Transformer2D local{ Mat3x2::Translate(-area.pos) };
+		paint();
+	};
+	shadow.render(24, record);
+	glow.render(record);
 
 	while (System::Update())
 	{
-		Rect{ size }.draw(ColorF{ 0.95 });
-		shadow.drawShadow({ 4, 8 });
+		const double pulse = (0.3 + Periodic::Sine0_1(2s));
+		{
+			const Transformer2D place{ Mat3x2::Translate(area.pos) };
+			shadow.drawShadow({ 4, 8 }).drawGlow(Palette::Cyan, pulse);
+		}
 		paint();
 
 		const Transformer2D right{ Mat3x2::Translate(320, 0) };
-		glow.draw(16, 0.3 + Periodic::Sine0_1(2s));
+		{
+			const Transformer2D place{ Mat3x2::Translate(area.pos) };
+			glow.drawGlow(6, pulse);
+		}
+		paint();
 	}
 }
 ```

@@ -974,7 +974,7 @@
 # include <Siv3D/GlowQuality.hpp> // 発光の描画品質（Fast・Balanced・High、解像度倍率と MSAA）
 # include <Siv3D/GlowLayer2D.hpp> // 指定した図形やテクスチャをまとめて発光させるレイヤー
 # include <Siv3D/ShadowQuality.hpp> // 影の描画品質（Fast・Balanced・High）
-# include <Siv3D/ShadowLayer2D.hpp> // 図形・テクスチャ・文字の影をまとめて描くレイヤー
+# include <Siv3D/ShadowLayer2D.hpp> // 図形・テクスチャ・文字の不透明度から影や単色の光彩を描くレイヤー
 
 ////////////////////////////////////////////////////////////////
 //
