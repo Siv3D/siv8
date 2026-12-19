@@ -219,7 +219,7 @@ namespace
 		};
 		for (const char* name : { "2d.vs", "fullscreen_triangle.vs", "2d_texture.ps", "2d_shape.ps" })
 			add("shaders", base + "engine/shader/d3d11/" + name);
-		for (const char* name : { "example/windmill.png", "example/siv3d-kun.png", "engine/texture/box-shadow/64.png" }) add("png", base + name);
+		for (const char* name : { "example/windmill.png", "example/siv3d-kun.png" }) add("png", base + name);
 		add("fonts", base + "engine/font/min/siv3d-min.otf.zstdcmp");
 		const auto font = base + "engine/font/noto-cjk/NotoSansJP-Medium.otf.zstdcmp";
 		add("fonts", font);

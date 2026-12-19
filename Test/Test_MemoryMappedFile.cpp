@@ -498,7 +498,7 @@ TEST_CASE("MemoryMappedFile.rejects_writable_resource")
 {
 	ScopedLogSilencer silence;
 	MemoryMappedFile file;
-	CHECK_FALSE(file.open(Resource(U"engine/texture/box-shadow/64.png"), MemoryMappedFile::ExistingFilePolicy::JustOpen));
+	CHECK_FALSE(file.open(Test::BinaryResourcePath(), MemoryMappedFile::ExistingFilePolicy::JustOpen));
 	CheckClosedMapping(file);
 }
 

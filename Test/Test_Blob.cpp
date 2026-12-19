@@ -745,11 +745,11 @@ TEST_CASE("Blob.file_open_failures_clear_and_preserve_capacity")
 
 TEST_CASE("Blob.resource_file")
 {
-	const auto path = Resource(U"engine/texture/box-shadow/64.png");
+	const auto path = Test::BinaryResourcePath();
 	const Blob blob{ path };
-	REQUIRE(blob.size() > 8);
-	const std::array<Byte, 8> pngSignature{ Byte{ 137 }, Byte{ 80 }, Byte{ 78 }, Byte{ 71 }, Byte{ 13 }, Byte{ 10 }, Byte{ 26 }, Byte{ 10 } };
-	CHECK(std::ranges::equal(blob.subspan(0, 8), pngSignature));
+	constexpr std::array<Byte, 4> zstdMagic{ Byte{ 0x28 }, Byte{ 0xB5 }, Byte{ 0x2F }, Byte{ 0xFD } };
+	REQUIRE(blob.size() > zstdMagic.size());
+	CHECK(std::ranges::equal(blob.subspan(0, zstdMagic.size()), zstdMagic));
 	Blob loaded;
 	REQUIRE(loaded.createFromFile(path));
 	CHECK(loaded == blob);

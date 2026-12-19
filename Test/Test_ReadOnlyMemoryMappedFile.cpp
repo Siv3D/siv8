@@ -193,7 +193,7 @@ TEST_CASE("ReadOnlyMemoryMappedFile.clamps_to_end_and_rejects_large_offsets")
 TEST_CASE("ReadOnlyMemoryMappedFile.resource_and_file_transitions")
 {
 	ScopedLogSilencer silence;
-	const auto resource = Resource(U"engine/texture/box-shadow/64.png");
+	const auto resource = Test::BinaryResourcePath();
 	const Blob expected{ resource };
 	REQUIRE(expected.size() > 32);
 	const auto path = Test::OutputPath(U"mapped/resource-copy.bin");

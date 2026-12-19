@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <algorithm>
 # include <array>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Vertex2D.hpp>
@@ -27,9 +28,36 @@ namespace s3d
 	struct FloatQuad;
 	enum class LineCap : uint8;
 	enum class JoinStyle : uint8;
+	enum class MSAASampleCount : uint8;
 
 	namespace Vertex2DBuilder
 	{
+		inline constexpr int32 MaxCircleQuarterSegments = 63;
+
+		/// @brief 円の品質を計算します。
+		/// @param r 円の半径
+		/// @return 円の品質
+		[[nodiscard]]
+		constexpr Vertex2D::IndexType CalculateCircleQuality(const float r) noexcept
+		{
+			if (r <= 2.0f)
+			{
+				return 2;
+			}
+			else if (r <= 4.0f)
+			{
+				return 3;
+			}
+			else if (r < 8.0f)
+			{
+				return 4;
+			}
+			else
+			{
+				return static_cast<Vertex2D::IndexType>(std::min((5 + static_cast<int32>((r - 8.0f) / 8.0f)), MaxCircleQuarterSegments));
+			}
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	CalculateCircleArcQuality
@@ -486,30 +514,15 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	BuildRectShadow
+		//	BuildShadow
 		//
 		////////////////////////////////////////////////////////////////
 
+		// Spread and offset have already been applied. The radius is in [0, min(halfSize)].
+		// The caller handles zero blur with the ordinary fill. Sample with ClampLinear.
 		[[nodiscard]]
-		Vertex2D::IndexType BuildRectShadow(const BufferCreatorFunc& bufferCreator, const FloatRect& rect, float blur, const Float4& color, bool fill);
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	BuildCircleShadow
-		//
-		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		Vertex2D::IndexType BuildCircleShadow(const BufferCreatorFunc& bufferCreator, const Circle& circle, float blur, const Float4& color, float scale, bool fill);
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	BuildRoundRectShadow
-		//
-		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		Vertex2D::IndexType BuildRoundRectShadow(const BufferCreatorFunc& bufferCreator, const RoundRect& roundRect, float blur, const Float4& color, float scale, bool fill);
+		Vertex2D::IndexType BuildShadow(const BufferCreatorFunc& bufferCreator, const Float2& center, const Float2& halfSize,
+			float radius, float blur, const Float4& color, bool fill, float rasterScaling, float minScaling, MSAASampleCount sampleCount);
 
 		////////////////////////////////////////////////////////////////
 		//

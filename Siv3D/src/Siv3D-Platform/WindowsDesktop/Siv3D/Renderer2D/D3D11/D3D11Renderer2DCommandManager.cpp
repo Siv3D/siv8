@@ -185,7 +185,7 @@ namespace s3d
 			m_current.pixelShader = PixelShader::IDType::Invalid();
 
 			m_commands.emplace_back(D3D11Renderer2DCommandType::Transform, 0);
-			m_current.transform.combinedTransform = m_buffer.combinedTransforms.front();
+			m_current.transform.setCombinedTransform(m_buffer.combinedTransforms.front());
 
 			{
 				for (uint32 i = 0; i < Graphics::TextureSlotCount; ++i)

@@ -112,7 +112,7 @@ TEST_CASE("HTTP.validation")
 	const auto path = Test::OutputPath(U"http/invalid.bin");
 	CheckError(SimpleHTTP::Save(url, U"", Local), HTTPErrorCode::InvalidRequest);
 	CheckError(SimpleHTTP::SaveAsync(url, path + U'\0' + U"suffix", Local).get(), HTTPErrorCode::InvalidRequest);
-	CheckError(SimpleHTTP::Save(url, Resource(U"engine/texture/box-shadow/64.png"), Local), HTTPErrorCode::InvalidRequest);
+	CheckError(SimpleHTTP::Save(url, Test::BinaryResourcePath(), Local), HTTPErrorCode::InvalidRequest);
 	const HTTPOptions save{ .saveTo = path, .allowHTTP = true };
 	CheckError(SimpleHTTP::Save(url, path, save), HTTPErrorCode::InvalidRequest);
 	CheckError(SimpleHTTP::Send({ .method = HTTPMethod::Head, .url = url, .options = save }), HTTPErrorCode::InvalidRequest);

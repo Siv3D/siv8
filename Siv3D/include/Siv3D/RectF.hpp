@@ -2050,16 +2050,24 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 長方形の影を描きます。
-		/// @param offset 影の位置のオフセット（ピクセル）
-		/// @param blur ぼかしの大きさ（ピクセル）
-		/// @param spread 影の膨張（ピクセル）
+		/// @brief 長方形の影だけを描きます。
+		/// @param offset 本体から影をずらす量（ピクセル）
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param spread 各辺を外側に広げる量（ピクセル）。負の値で縮めます。
 		/// @param color 影の色
-		/// @param fill 影の内部を塗りつぶすか
+		/// @param fill 影の中央部を塗りつぶすか
 		/// @return *this
 		/// @anchor shadow_skip_fill
-		/// @remark 影の中央部が不透明なパネルで隠れる場合は、`fill` を false にすると、その部分の描画を省けます。
-		/// `offset` や `spread` が大きく、中央部もパネルの外に見える場合は true を使います。
+		/// @remark `Circle`, `Rect`, `RectF`, `RoundRect` ともに、`offset`, `blur`, `spread` は本体と同じ変換前の描画座標で指定します。
+		/// `spread` を適用した結果、影の幅か高さが 0 以下なら描きません。
+		/// @remark ぼかしは輪郭の内外に約 `blur / 2` ずつ広がります（ガウスぼかしの標準偏差の目安は `blur / 6`）。
+		/// 小さな円や細い長方形では、ぼかしが中央まで届いて影全体が薄くなります。
+		/// @remark `fill = false` は中央部の描画を省く指定です。影をずらした後も不透明な本体で中央部を完全に隠せる場合に使います。
+		/// ぼかしが中央まで届くと省ける部分がない場合があります。`blur <= 0` で `fill = false` なら何も描きません。
+		/// @code
+		/// const RoundRect card{ 40, 40, 160, 80, 16 };
+		/// card.drawShadow({ 0, 4 }, 24, 0, ColorF{ 0.0, 0.25 }).draw(Palette::White);
+		/// @endcode
 		const RectF& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
 
 		////////////////////////////////////////////////////////////////

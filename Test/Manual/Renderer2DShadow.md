@@ -1,0 +1,110 @@
+# Shape shadows
+
+Compare `drawShadow()` on `Rect`, `RectF`, `Circle` and `RoundRect` at a fixed
+raster resolution. The top two rows show the shadow alone and under an
+opaque shape with `fill = false`. The bottom two isolate the edge around
+an opaque shape with no offset.
+
+## Steps
+
+1. Run the program and inspect the first two rows at 4× MSAA.
+2. Watch the last row sweep from blur 0 to 4 and back. Press Space to pause
+   or resume, especially near 1.5, 2 and 3. Compare against the fixed row.
+3. On supported hardware, press 1, 2 or 4 to change the sample count.
+   For repeatable captures at 4×, run
+   `python3 app-dev/run.py Test/Manual/Renderer2DShadow.md --fixed-fps 60 --capture 0,90,120,180,240`
+   from the repository root on macOS.
+
+## Expected results
+
+- The larger disks produce darker centers. The thin bar casts a broad,
+  faint shadow. The rounded corners meet their straight edges smoothly.
+- The second row has a blue shadow below the body. There should be no
+  holes where the opaque body covers the middle of the shadow.
+- At zero blur the white bodies in the last row should hide the shadow.
+  As blur increases, a thin blue edge should emerge without a sudden
+  thick outline. Small coverage steps are easier to see at lower MSAA.
+
+## Complete code
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	Window::Resize(1080, 608);
+	Scene::Configure(SceneConfig::Fixed({ 1080, 608 }, SceneResolutionMode::SceneSize));
+	Scene::SetMSAASampleCount(MSAASampleCount::X4MSAA);
+	Scene::SetBackground(Palette::White);
+	const Font title{ FontMethod::Bitmap, 23, Typeface::Bold };
+	const Font label{ FontMethod::Bitmap, 17, Typeface::Bold };
+	const Font note{ FontMethod::Bitmap, 15 };
+	const ColorF ink{ 0.10, 0.14, 0.25 };
+	const ColorF muted{ 0.32, 0.39, 0.52 };
+	const ColorF blue{ 0.15, 0.27, 0.82 };
+	const ColorF paper{ 0.94, 0.96, 0.99 };
+	double time = 0;
+	bool paused = false;
+
+	while (System::Update())
+	{
+		if (Key1.down()) { Scene::SetMSAASampleCount(MSAASampleCount::NoMSAA); }
+		if (Key2.down()) { Scene::SetMSAASampleCount(MSAASampleCount::X2MSAA); }
+		if (Key4.down()) { Scene::SetMSAASampleCount(MSAASampleCount::X4MSAA); }
+		if (KeySpace.down()) { paused = !paused; }
+		if (!paused) { time += Scene::DeltaTime(); }
+
+		Rect{ 0, 0, 1080, 62 }.draw(paper);
+		title(U"Shape shadows").draw(Anchor::MiddleLeft, 28, 31, ink);
+		note(U"1 / 2 / 4    Samples        Space    Pause or resume").drawAt(672, 31, muted);
+		label(static_cast<int32>(Scene::GetMSAASampleCount()), U"x MSAA").drawAt(996, 31, blue);
+
+		const auto column = [&](int x, StringView name, StringView settings)
+		{
+			label(name).drawAt(x, 92, ink);
+			note(settings).drawAt(x, 115, muted);
+		};
+		column(300, U"Rect", U"128 x 48    /    blur 24");
+		column(514, U"RectF", U"144 x 4    /    blur 40");
+		column(728, U"Circle", U"r 4, 8, 12    /    blur 32");
+		column(942, U"RoundRect", U"r 24    /    blur 48");
+
+		for (const bool body : { false, true })
+		{
+			const int y = body ? 282 : 180;
+			const Vec2 offset{ 0, body ? 6 : 0 };
+			const ColorF tint = body ? blue.withAlpha(0.55) : ink;
+			label(body ? U"With body" : U"Shadow only").draw(Anchor::MiddleLeft, 28, y - 11, ink);
+			note(U"Offset (0, ", offset.y, U")").draw(Anchor::MiddleLeft, 28, y + 13, muted);
+			const auto draw = [&](const auto& shape, double blur)
+			{
+				shape.drawShadow(offset, blur, 0, tint, !body);
+				if (body) { shape.draw(blue); }
+			};
+			draw(Rect{ 236, y - 24, 128, 48 }, 24);
+			draw(RectF{ 442.25, y - 2.25, 144, 4 }, 40);
+			for (int i = -1; i <= 1; ++i) { draw(Circle{ 728 + 56 * i, y, 8 + 4 * i }, 32); }
+			draw(RoundRect{ 870, y - 26, 144, 52, 24 }, 48);
+		}
+
+		Rect{ 0, 352, 1080, 256 }.draw(paper);
+		label(U"Edge at zero offset").draw(28, 367, ink);
+		const double sweep = (4.0 * Periodic::Triangle0_1(8s, time));
+		for (const bool animated : { false, true })
+		{
+			const double blur = animated ? sweep : 2.0;
+			const int y = animated ? 542 : 448;
+			label(U"Blur {:.2f}"_fmt(blur)).draw(Anchor::MiddleLeft, 28, y - 11, ink);
+			note(animated ? (paused ? U"Paused" : U"Sweep") : U"Reference").draw(Anchor::MiddleLeft, 28, y + 13, muted);
+			const auto edge = [&](const auto& shape)
+			{
+				shape.drawShadow({}, blur, 0, blue).draw(Palette::White);
+			};
+			edge(Rect{ 236, y - 24, 128, 48 });
+			edge(RectF{ 442.25, y - 2.25, 144, 4 });
+			edge(Circle{ 728, y, 26 });
+			edge(RoundRect{ 870, y - 26, 144, 52, 24 });
+		}
+	}
+}
+```

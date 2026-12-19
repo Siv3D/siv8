@@ -430,7 +430,7 @@ TEST_CASE("BinaryFileReader Windows range lock and recovery")
 
 TEST_CASE("BinaryFileReader Windows resource file transitions")
 {
-	const auto resource = Resource(U"engine/texture/box-shadow/64.png");
+	const auto resource = Test::BinaryResourcePath();
 	BinaryFileReader reader{ resource };
 	REQUIRE(reader.isOpen());
 	const Blob expected = reader.readToEnd();

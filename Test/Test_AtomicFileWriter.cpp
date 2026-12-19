@@ -254,7 +254,7 @@ TEST_CASE("AtomicFileWriter.InvalidDestinations")
 	REQUIRE_FALSE(file.open(root + U"missing/../file"));
 # endif
 	CHECK_FALSE(file.commit());
-	REQUIRE_FALSE(file.open(Resource(U"engine/texture/box-shadow/64.png"), true));
+	REQUIRE_FALSE(file.open(Test::BinaryResourcePath(), true));
 	CHECK_FALSE(file.alreadyExists());
 	CHECK(FileSystem::IsEmptyDirectory(root));
 	CHECK_FALSE(file.open(Test::OutputPath(U"atomic/invalid"), true));

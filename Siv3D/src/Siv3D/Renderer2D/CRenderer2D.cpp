@@ -10,10 +10,9 @@
 # include "IRenderer2D.hpp"
 # include "CircleArcArrow.hpp"
 # include "SuperEllipseTessellation.hpp"
-# include <Siv3D/Image.hpp>
+# include "ShadowTexture.hpp"
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/LineCap.hpp>
-# include <Siv3D/Resource.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Geometry2D/BezierTessellation.hpp>
 # include <Siv3D/Geometry2D/PathArrowGeometry.hpp>
@@ -542,31 +541,19 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	CreateShadowTexture
+	//	initShadowTexture
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::unique_ptr<Texture> ISiv3DRenderer2D::CreateShadowTexture()
+	void ISiv3DRenderer2D::initShadowTexture()
 	{
-		const Image boxShadowImage{ Resource(U"engine/texture/box-shadow/256.png") };
+		// Mips would mix adjacent profiles. Coverage is linear, premultiplied white.
+		m_shadowTexture.emplace(ShadowTexture::Generate(), TextureDesc::NoMipmap);
 
-		const Array<Image> boxShadowImageMips =
+		if (m_shadowTexture->isEmpty())
 		{
-			Image{ Resource(U"engine/texture/box-shadow/128.png") },
-			Image{ Resource(U"engine/texture/box-shadow/64.png") },
-			Image{ Resource(U"engine/texture/box-shadow/32.png") },
-			Image{ Resource(U"engine/texture/box-shadow/16.png") },
-			Image{ Resource(U"engine/texture/box-shadow/8.png") },
-		};
-
-		auto shadowTexture = std::make_unique<Texture>(boxShadowImage, boxShadowImageMips);
-
-		if (shadowTexture->isEmpty())
-		{
-			throw InternalEngineError{ "Failed to create a box-shadow texture" };
+			throw InternalEngineError{ "Failed to create the 2D shadow texture" };
 		}
-
-		return shadowTexture;
 	}
 
 	void ISiv3DRenderer2D::setRenderTarget(const Optional<ColorRenderTarget>& renderTarget)
@@ -635,14 +622,11 @@ namespace s3d
 		if (m_renderTargets != renderTargets)
 		{
 			m_renderTargets = renderTargets;
-			m_feedbackTargetCount = 0;
-			for (uint32 i = 0; i < renderTargets.count; ++i)
+			m_targetSampleCount = renderTargets ? renderTargets.colors[0]->getMSAASampleCount() : MSAASampleCount::NoMSAA;
+			m_feedbackTargetCount = ((m_targetSampleCount == MSAASampleCount::NoMSAA) ? renderTargets.count : 0);
+			for (uint32 i = 0; i < m_feedbackTargetCount; ++i)
 			{
-				const auto& target = *renderTargets.colors[i];
-				if (target.getMSAASampleCount() == MSAASampleCount::NoMSAA)
-				{
-					m_feedbackTargetIDs[m_feedbackTargetCount++] = target.id();
-				}
+				m_feedbackTargetIDs[i] = renderTargets.colors[i]->id();
 			}
 			m_lastValidatedInput = Texture::IDType::Invalid();
 		}

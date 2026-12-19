@@ -212,6 +212,7 @@
 		45889BCAEEE3400C82F740C3 /* Test_NinePatch.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8B1FEC5CC58745B3841E4C82 /* Test_NinePatch.cpp */; };
 		F24B2635F319499CA2D1A001 /* Test_Renderer2DTexturedCircle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F24B2635F319499CA2D1A002 /* Test_Renderer2DTexturedCircle.cpp */; };
 		04A84050C9B241449E42C40D /* Test_Renderer2DTexturedRoundRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FEB3CDAA2F094B7FBA82A032 /* Test_Renderer2DTexturedRoundRect.cpp */; };
+		DC84A9D4291746BAA4FA665F /* Test_Renderer2DShadow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ED924B0011A34132A4DEDBCB /* Test_Renderer2DShadow.cpp */; };
 		E68475AA70DC479F8B260001 /* Test_Renderer2DCircleArc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E68475AA70DC479F8B260002 /* Test_Renderer2DCircleArc.cpp */; };
 		EAC19A7085F349D199B20001 /* Test_Renderer2DJoinStyle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EAC19A7085F349D199B20002 /* Test_Renderer2DJoinStyle.cpp */; };
 		C94BD36A8015474EA6324EE1 /* Halftone.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C94BD36A8015474EA6324EE2 /* Halftone.hpp */; };
@@ -269,7 +270,6 @@
 		EC07C1408CD94D4E9671121D /* Test_Renderer2DIndexCount.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 479234B1CD374876BBCA955C /* Test_Renderer2DIndexCount.cpp */; };
 		D08E683BD1A64CA09BFF16FF /* Test_Renderer2DUpload.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7FFEF7DE6CEC4841879D4233 /* Test_Renderer2DUpload.cpp */; };
 		E458686BD1B44E7C87802280 /* Test_Vertex2DBuilderIndices.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 08E99A8B827A4A4CA2473F91 /* Test_Vertex2DBuilderIndices.cpp */; };
-		62BABE911B1A49E9ABF336EF /* Test_Vertex2DBuilderCircleShadow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 08F29F2B60F14CE2AA373253 /* Test_Vertex2DBuilderCircleShadow.cpp */; };
 		09F74E8429DE427EA3716FA2 /* Test_Vertex2DBuilderArc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E5F665024D3A436B86DBE038 /* Test_Vertex2DBuilderArc.cpp */; };
 		DF3B8DD9954B4F75BA6FF239 /* Test_Vertex2DBuilderEllipse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A928975C6DE4597AB8955F7 /* Test_Vertex2DBuilderEllipse.cpp */; };
 		51219B2151C84436947E6F53 /* Test_Vertex2DBuilderRoundRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 95413AA563CD4FBF8C9BC466 /* Test_Vertex2DBuilderRoundRect.cpp */; };
@@ -1728,6 +1728,7 @@
 		F5929FEFE18E4F009AC80D76 /* Renderer2DStateUpdate.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 06658A25A03A46C3AB42B89C /* Renderer2DStateUpdate.hpp */; };
 		E3016E50FFEB49E09BA06DBF /* Renderer2DTransformState.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 119AFC8DA19C470FB08B51CC /* Renderer2DTransformState.hpp */; };
 		75BC1B3813444CCCBAD30291 /* Renderer2DCustomShaders.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FCF3AF28F94A4354A92D467B /* Renderer2DCustomShaders.hpp */; };
+		AA6816F992E24025ACC83DCF /* ShadowTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BB29EB87A2F34DD584FC6145 /* ShadowTexture.hpp */; };
 		F980C4862C04B3EB00A86B68 /* Vertex2DBufferPointer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F980C47C2C04B3EA00A86B68 /* Vertex2DBufferPointer.hpp */; };
 		F980C4882C04B3EB00A86B68 /* Vertex2DBuilder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F980C47E2C04B3EA00A86B68 /* Vertex2DBuilder.hpp */; };
 		F980C4892C04B3EB00A86B68 /* SivTriangle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F980C4802C04B3EB00A86B68 /* SivTriangle.cpp */; };
@@ -3376,6 +3377,8 @@
 		F9D41CF02C9AB1D500290998 /* SivEllipse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D41CEE2C9AB1D500290998 /* SivEllipse.cpp */; };
 		F9D41CF32C9FCDC300290998 /* SivRoundRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D41CF12C9FCDC300290998 /* SivRoundRect.cpp */; };
 		F9D41CF62C9FCDE900290998 /* Vertex2DBuilder_Rounded.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D41CF42C9FCDE800290998 /* Vertex2DBuilder_Rounded.cpp */; };
+		DBC255F4E3D441DE9A38A162 /* Vertex2DBuilder_Shadow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 16BFD83FC972489B8F30DE73 /* Vertex2DBuilder_Shadow.cpp */; };
+		42E26990044A4A24A02D14D1 /* ShadowTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7E03C2FA440A4B83A2C4A634 /* ShadowTexture.cpp */; };
 		4FD9AFE48DDE4F4BAEA8220E /* CRenderer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F2CED203950A4140A580D3D0 /* CRenderer2D.cpp */; };
 		F9D41CF72C9FCDE900290998 /* Vertex2DBuilder_StraightEdged.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D41CF52C9FCDE800290998 /* Vertex2DBuilder_StraightEdged.cpp */; };
 		F9D41CF92C9FD7F200290998 /* OffsetCircular.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41CF82C9FD7F200290998 /* OffsetCircular.hpp */; };
@@ -4008,7 +4011,6 @@
 		479234B1CD374876BBCA955C /* Test_Renderer2DIndexCount.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DIndexCount.cpp; sourceTree = "<group>"; };
 		7FFEF7DE6CEC4841879D4233 /* Test_Renderer2DUpload.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DUpload.cpp; sourceTree = "<group>"; };
 		08E99A8B827A4A4CA2473F91 /* Test_Vertex2DBuilderIndices.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Vertex2DBuilderIndices.cpp; sourceTree = "<group>"; };
-		08F29F2B60F14CE2AA373253 /* Test_Vertex2DBuilderCircleShadow.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Vertex2DBuilderCircleShadow.cpp; sourceTree = "<group>"; };
 		E5F665024D3A436B86DBE038 /* Test_Vertex2DBuilderArc.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Vertex2DBuilderArc.cpp; sourceTree = "<group>"; };
 		4A928975C6DE4597AB8955F7 /* Test_Vertex2DBuilderEllipse.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Vertex2DBuilderEllipse.cpp; sourceTree = "<group>"; };
 		95413AA563CD4FBF8C9BC466 /* Test_Vertex2DBuilderRoundRect.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Vertex2DBuilderRoundRect.cpp; sourceTree = "<group>"; };
@@ -4120,6 +4122,7 @@
 		8B1FEC5CC58745B3841E4C82 /* Test_NinePatch.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_NinePatch.cpp; sourceTree = "<group>"; };
 		F24B2635F319499CA2D1A002 /* Test_Renderer2DTexturedCircle.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DTexturedCircle.cpp; sourceTree = "<group>"; };
 		FEB3CDAA2F094B7FBA82A032 /* Test_Renderer2DTexturedRoundRect.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DTexturedRoundRect.cpp; sourceTree = "<group>"; };
+		ED924B0011A34132A4DEDBCB /* Test_Renderer2DShadow.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DShadow.cpp; sourceTree = "<group>"; };
 		E68475AA70DC479F8B260002 /* Test_Renderer2DCircleArc.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DCircleArc.cpp; sourceTree = "<group>"; };
 		EAC19A7085F349D199B20002 /* Test_Renderer2DJoinStyle.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DJoinStyle.cpp; sourceTree = "<group>"; };
 		C94BD36A8015474EA6324EE2 /* Halftone.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Halftone.hpp; sourceTree = "<group>"; };
@@ -5735,6 +5738,7 @@
 		06658A25A03A46C3AB42B89C /* Renderer2DStateUpdate.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Renderer2DStateUpdate.hpp; sourceTree = "<group>"; };
 		119AFC8DA19C470FB08B51CC /* Renderer2DTransformState.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Renderer2DTransformState.hpp; sourceTree = "<group>"; };
 		FCF3AF28F94A4354A92D467B /* Renderer2DCustomShaders.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Renderer2DCustomShaders.hpp; sourceTree = "<group>"; };
+		BB29EB87A2F34DD584FC6145 /* ShadowTexture.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ShadowTexture.hpp; sourceTree = "<group>"; };
 		F980C47C2C04B3EA00A86B68 /* Vertex2DBufferPointer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Vertex2DBufferPointer.hpp; sourceTree = "<group>"; };
 		F980C47E2C04B3EA00A86B68 /* Vertex2DBuilder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Vertex2DBuilder.hpp; sourceTree = "<group>"; };
 		F980C4802C04B3EB00A86B68 /* SivTriangle.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTriangle.cpp; sourceTree = "<group>"; };
@@ -7402,6 +7406,8 @@
 		F9D41CEE2C9AB1D500290998 /* SivEllipse.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivEllipse.cpp; sourceTree = "<group>"; };
 		F9D41CF12C9FCDC300290998 /* SivRoundRect.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivRoundRect.cpp; sourceTree = "<group>"; };
 		F9D41CF42C9FCDE800290998 /* Vertex2DBuilder_Rounded.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Vertex2DBuilder_Rounded.cpp; sourceTree = "<group>"; };
+		16BFD83FC972489B8F30DE73 /* Vertex2DBuilder_Shadow.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Vertex2DBuilder_Shadow.cpp; sourceTree = "<group>"; };
+		7E03C2FA440A4B83A2C4A634 /* ShadowTexture.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ShadowTexture.cpp; sourceTree = "<group>"; };
 		F2CED203950A4140A580D3D0 /* CRenderer2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CRenderer2D.cpp; sourceTree = "<group>"; };
 		F9D41CF52C9FCDE800290998 /* Vertex2DBuilder_StraightEdged.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Vertex2DBuilder_StraightEdged.cpp; sourceTree = "<group>"; };
 		F9D41CF82C9FD7F200290998 /* OffsetCircular.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OffsetCircular.hpp; sourceTree = "<group>"; };
@@ -8509,7 +8515,6 @@
 				9A4778CF18E6460DB0DF7FBC /* Test_Vertex2DBuilderPolyline.cpp */,
 				7FFEF7DE6CEC4841879D4233 /* Test_Renderer2DUpload.cpp */,
 				08E99A8B827A4A4CA2473F91 /* Test_Vertex2DBuilderIndices.cpp */,
-				08F29F2B60F14CE2AA373253 /* Test_Vertex2DBuilderCircleShadow.cpp */,
 				E5F665024D3A436B86DBE038 /* Test_Vertex2DBuilderArc.cpp */,
 				4A928975C6DE4597AB8955F7 /* Test_Vertex2DBuilderEllipse.cpp */,
 				95413AA563CD4FBF8C9BC466 /* Test_Vertex2DBuilderRoundRect.cpp */,
@@ -8528,6 +8533,7 @@
 				8B1FEC5CC58745B3841E4C82 /* Test_NinePatch.cpp */,
 				F24B2635F319499CA2D1A002 /* Test_Renderer2DTexturedCircle.cpp */,
 				FEB3CDAA2F094B7FBA82A032 /* Test_Renderer2DTexturedRoundRect.cpp */,
+				ED924B0011A34132A4DEDBCB /* Test_Renderer2DShadow.cpp */,
 				E68475AA70DC479F8B260002 /* Test_Renderer2DCircleArc.cpp */,
 				EAC19A7085F349D199B20002 /* Test_Renderer2DJoinStyle.cpp */,
 				D17C8F3E20984E4B83160002 /* Test_Renderer2DPipelineState.cpp */,
@@ -13042,8 +13048,11 @@
 				06658A25A03A46C3AB42B89C /* Renderer2DStateUpdate.hpp */,
 				119AFC8DA19C470FB08B51CC /* Renderer2DTransformState.hpp */,
 				FCF3AF28F94A4354A92D467B /* Renderer2DCustomShaders.hpp */,
+				BB29EB87A2F34DD584FC6145 /* ShadowTexture.hpp */,
 				F980C47C2C04B3EA00A86B68 /* Vertex2DBufferPointer.hpp */,
 				F9D41CF42C9FCDE800290998 /* Vertex2DBuilder_Rounded.cpp */,
+				16BFD83FC972489B8F30DE73 /* Vertex2DBuilder_Shadow.cpp */,
+				7E03C2FA440A4B83A2C4A634 /* ShadowTexture.cpp */,
 				F2CED203950A4140A580D3D0 /* CRenderer2D.cpp */,
 				F9D41CF52C9FCDE800290998 /* Vertex2DBuilder_StraightEdged.cpp */,
 				F980C47E2C04B3EA00A86B68 /* Vertex2DBuilder.hpp */,
@@ -17424,6 +17433,7 @@
 				F5929FEFE18E4F009AC80D76 /* Renderer2DStateUpdate.hpp in Headers */,
 				E3016E50FFEB49E09BA06DBF /* Renderer2DTransformState.hpp in Headers */,
 				75BC1B3813444CCCBAD30291 /* Renderer2DCustomShaders.hpp in Headers */,
+				AA6816F992E24025ACC83DCF /* ShadowTexture.hpp in Headers */,
 				F9DD96552F09662C0026DFA5 /* Twitter.hpp in Headers */,
 				F9DD96562F09662C0026DFA5 /* URL.hpp in Headers */,
 				F981F6DC2D1BDF9B009F6627 /* MetalSamplerState.hpp in Headers */,
@@ -18983,7 +18993,6 @@
 				ED6C1566140043E4A38CAC71 /* Test_Vertex2DBuilderPolyline.cpp in Sources */,
 				D08E683BD1A64CA09BFF16FF /* Test_Renderer2DUpload.cpp in Sources */,
 				E458686BD1B44E7C87802280 /* Test_Vertex2DBuilderIndices.cpp in Sources */,
-				62BABE911B1A49E9ABF336EF /* Test_Vertex2DBuilderCircleShadow.cpp in Sources */,
 				09F74E8429DE427EA3716FA2 /* Test_Vertex2DBuilderArc.cpp in Sources */,
 				DF3B8DD9954B4F75BA6FF239 /* Test_Vertex2DBuilderEllipse.cpp in Sources */,
 				51219B2151C84436947E6F53 /* Test_Vertex2DBuilderRoundRect.cpp in Sources */,
@@ -19002,6 +19011,7 @@
 				45889BCAEEE3400C82F740C3 /* Test_NinePatch.cpp in Sources */,
 				F24B2635F319499CA2D1A001 /* Test_Renderer2DTexturedCircle.cpp in Sources */,
 				04A84050C9B241449E42C40D /* Test_Renderer2DTexturedRoundRect.cpp in Sources */,
+				DC84A9D4291746BAA4FA665F /* Test_Renderer2DShadow.cpp in Sources */,
 				E68475AA70DC479F8B260001 /* Test_Renderer2DCircleArc.cpp in Sources */,
 				EAC19A7085F349D199B20001 /* Test_Renderer2DJoinStyle.cpp in Sources */,
 				D17C8F3E20984E4B83160001 /* Test_Renderer2DPipelineState.cpp in Sources */,
@@ -19724,6 +19734,8 @@
 				F99881C62F56CAB700C8991D /* SivDriveInfo.mm in Sources */,
 				F9070DF92B9F175E00383E4D /* CUserAction.cpp in Sources */,
 				F9D41CF62C9FCDE900290998 /* Vertex2DBuilder_Rounded.cpp in Sources */,
+				DBC255F4E3D441DE9A38A162 /* Vertex2DBuilder_Shadow.cpp in Sources */,
+				42E26990044A4A24A02D14D1 /* ShadowTexture.cpp in Sources */,
 				4FD9AFE48DDE4F4BAEA8220E /* CRenderer2D.cpp in Sources */,
 				F9070DB62B9F175E00383E4D /* SivColorF.cpp in Sources */,
 				F99881772F45A22000C8991D /* ClipboardFactory.cpp in Sources */,

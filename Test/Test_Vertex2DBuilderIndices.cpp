@@ -146,15 +146,14 @@ namespace
 	{
 		CirclePie, EllipsePie, CircleSegment, ArcFlat, ArcSquare, ArcRoundRadial, ArcRoundAlong,
 		CircleFrame, EllipseFrame, CircleDashed, EllipseDashed, RoundRectDashed,
-		RoundRectFrame, RoundRectFrameTB, RoundRectFrameLR, ShadowFill, ShadowRing,
+		RoundRectFrame, RoundRectFrameTB, RoundRectFrameLR,
 		LineRound, ArrowRound, LineStringRound, LineStringGradientRound,
 	};
 	constexpr RoundedShape RoundedShapes[]{ RoundedShape::CirclePie, RoundedShape::EllipsePie, RoundedShape::CircleSegment,
 		RoundedShape::ArcFlat, RoundedShape::ArcSquare, RoundedShape::ArcRoundRadial, RoundedShape::ArcRoundAlong,
 		RoundedShape::CircleFrame, RoundedShape::EllipseFrame, RoundedShape::CircleDashed, RoundedShape::EllipseDashed,
 		RoundedShape::RoundRectDashed, RoundedShape::RoundRectFrame, RoundedShape::RoundRectFrameTB, RoundedShape::RoundRectFrameLR,
-		RoundedShape::ShadowFill, RoundedShape::ShadowRing, RoundedShape::LineRound, RoundedShape::ArrowRound,
-		RoundedShape::LineStringRound, RoundedShape::LineStringGradientRound };
+		RoundedShape::LineRound, RoundedShape::ArrowRound, RoundedShape::LineStringRound, RoundedShape::LineStringGradientRound };
 
 	uint32 BuildRoundedShape(const BufferCreatorFunc& allocate, const RoundedShape shape, const float scale, const float angle = Math::HalfPiF)
 	{
@@ -193,9 +192,6 @@ namespace
 		case RoundedShape::RoundRectFrameLR:
 			return BuildRoundRectFrame(allocate, inner, 0.5f, Bounds, 1,
 				((shape == RoundedShape::RoundRectFrameTB) ? ColorFillDirection::TopBottom : ColorFillDirection::LeftRight), Red, Blue, scale);
-		case RoundedShape::ShadowFill:
-		case RoundedShape::ShadowRing:
-			return BuildCircleShadow(allocate, Circle{ 3, 5, 1 }, 0.5f, Red, scale, (shape == RoundedShape::ShadowFill));
 		case RoundedShape::LineRound:
 			return BuildLine(allocate, LineCap::Round, LineCap::Round, { 0, 0 }, { 4, 0 }, 0.5f, { Red, Blue }, scale);
 		case RoundedShape::ArrowRound:
@@ -336,34 +332,6 @@ TEST_CASE("Vertex2DBuilder.mesh_offset_preserves_attributes_and_source")
 	}
 }
 
-TEST_CASE("Vertex2DBuilder.rect_shadow_hollow_indices")
-{
-	for (const bool limit : { false, true })
-	{
-		const auto filled = Capture([&](const BufferCreatorFunc& allocate)
-		{
-			return Vertex2DBuilder::BuildRectShadow(allocate, Bounds, 4, Red, true);
-		}, limit);
-		const auto hollow = Capture([&](const BufferCreatorFunc& allocate)
-		{
-			return Vertex2DBuilder::BuildRectShadow(allocate, Bounds, 4, Red, false);
-		}, limit);
-		REQUIRE(hollow.count == 54);
-		REQUIRE(hollow.vertices.size() == filled.vertices.size());
-		for (size_t i = 1; i + 1 < hollow.vertices.size(); ++i)
-		{
-			CHECK(hollow.vertices[i].pos == filled.vertices[i].pos);
-			CHECK(hollow.vertices[i].tex == filled.vertices[i].tex);
-			CHECK(hollow.vertices[i].color == filled.vertices[i].color);
-		}
-		for (size_t i = 0; i < hollow.count; ++i)
-		{
-			// Only the two center triangles become degenerate; the surrounding ring is unchanged.
-			CHECK(hollow.indices[i + 1] == filled.indices[((24 <= i) && (i < 30) ? 24 : i) + 1]);
-		}
-	}
-}
-
 TEST_CASE("Vertex2DBuilder.indices_allocation_failure")
 {
 	uint32 requests = 0;
@@ -441,7 +409,7 @@ TEST_CASE("Vertex2DBuilder.indices_closed_strip_order")
 		18, 20, 19, 19, 20, 21, 20, 22, 21, 21, 22, 23, 22, 0, 23, 23, 0, 1 };
 	for (const bool limit : { false, true })
 	{
-		for (const auto shape : { RoundedShape::CircleFrame, RoundedShape::EllipseFrame, RoundedShape::ShadowRing,
+		for (const auto shape : { RoundedShape::CircleFrame, RoundedShape::EllipseFrame,
 			RoundedShape::RoundRectFrame, RoundedShape::RoundRectFrameTB, RoundedShape::RoundRectFrameLR })
 		{
 			CAPTURE(static_cast<int32>(shape), limit);
@@ -450,15 +418,6 @@ TEST_CASE("Vertex2DBuilder.indices_closed_strip_order")
 				? std::span<const Index>{ RoundRectRing } : std::span<const Index>{ Ring });
 			CheckWindingAndArea(mesh);
 		}
-		// A filled shadow puts the center before the ring and emits the inner fan after it.
-		const auto mesh = Capture([&](const BufferCreatorFunc& allocate)
-			{ return BuildRoundedShape(allocate, RoundedShape::ShadowFill, 1); }, limit);
-		Array<Index> filled;
-		for (const auto index : Ring) filled.push_back(index + 1);
-		constexpr Index Inner[]{ 0, 2, 4, 0, 4, 6, 0, 6, 8, 0, 8, 10, 0, 10, 12, 0, 12, 14, 0, 14, 16, 0, 16, 2 };
-		filled.insert(filled.end(), std::begin(Inner), std::end(Inner));
-		CheckIndices(mesh, filled);
-		CheckWindingAndArea(mesh);
 	}
 }
 
@@ -473,7 +432,7 @@ TEST_CASE("Vertex2DBuilder.indices_rounded_bounds_and_closure")
 			CHECK(mesh.count > 0);
 			CHECK((mesh.count % 3) == 0);
 			const bool roundRect = ((RoundedShape::RoundRectFrame <= shape) && (shape <= RoundedShape::RoundRectFrameLR));
-			if ((shape == RoundedShape::CircleFrame) || (shape == RoundedShape::EllipseFrame) || (shape == RoundedShape::ShadowRing) || roundRect)
+			if ((shape == RoundedShape::CircleFrame) || (shape == RoundedShape::EllipseFrame) || roundRect)
 			{
 				const size_t vertices = (mesh.vertices.size() - 2);
 				CHECK(mesh.count == (vertices * 3));
@@ -503,27 +462,19 @@ TEST_CASE("Vertex2DBuilder.indices_rounded_bounds_and_closure")
 
 TEST_CASE("Vertex2DBuilder.indices_closed_strip_all_qualities")
 {
-	for (const auto shape : { RoundedShape::CircleFrame, RoundedShape::EllipseFrame, RoundedShape::ShadowRing, RoundedShape::ShadowFill })
+	for (const auto shape : { RoundedShape::CircleFrame, RoundedShape::EllipseFrame })
 	for (const float scale : { 1.0f, 8.0f, 512.0f })
 	for (const bool limit : { false, true })
 	{
 		CAPTURE(static_cast<int32>(shape), scale, limit);
 		const auto mesh = Capture([&](const BufferCreatorFunc& allocate) { return BuildRoundedShape(allocate, shape, scale); }, limit);
-		const bool filled = (shape == RoundedShape::ShadowFill);
-		const size_t pairs = ((mesh.vertices.size() - 2 - size_t(filled)) / 2);
+		const size_t pairs = ((mesh.vertices.size() - 2) / 2);
 		Array<Index> expected;
 		for (size_t i = 0; i < pairs; ++i)
 		{
-			const Index outer = static_cast<Index>(size_t(filled) + i * 2);
-			const Index next = static_cast<Index>(size_t(filled) + ((i + 1) % pairs) * 2);
+			const Index outer = static_cast<Index>(i * 2);
+			const Index next = static_cast<Index>(((i + 1) % pairs) * 2);
 			expected << outer << next << Index(outer + 1) << Index(outer + 1) << next << Index(next + 1);
-		}
-		if (filled)
-		{
-			for (size_t i = 0; i < pairs; ++i)
-			{
-				expected << Index{ 0 } << Index(i * 2 + 2) << Index(((i + 1) % pairs) * 2 + 2);
-			}
 		}
 		CheckIndices(mesh, expected);
 	}
@@ -629,7 +580,7 @@ TEST_CASE("Vertex2DBuilder.indices_rounded_cpu_benchmark", "[.benchmark]")
 	const ScopeExit restoreQoS{ [=] { pthread_override_qos_class_end_np(qos); } };
 	const char* names[]{ "CirclePie", "EllipsePie", "CircleSegment", "ArcFlat", "ArcSquare", "ArcRoundRadial", "ArcRoundAlong",
 		"CircleFrame", "EllipseFrame", "CircleDashed", "EllipseDashed", "RoundRectDashed",
-		"RoundRectFrame", "RoundRectFrameTB", "RoundRectFrameLR", "ShadowFill", "ShadowRing", "LineRound", "ArrowRound",
+		"RoundRectFrame", "RoundRectFrameTB", "RoundRectFrameLR", "LineRound", "ArrowRound",
 		"LineStringRound", "LineStringGradientRound" };
 	for (const auto shape : RoundedShapes)
 	{

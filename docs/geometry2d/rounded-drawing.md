@@ -41,7 +41,7 @@ samples** separately.
 | `RoundRect` fill / frame / textured fill | `<= 63` intervals/corner + 4 sides (`<= 258` fill / `512` frame triangles) | Shared corner traversal |
 | `RoundRect` balloon fill / frame | `<= 63` intervals/corner + 3 tail points (`<= 259` contour points) | Non-overlapping body fan + tail triangle |
 | `RoundRect` dashed frame | Proportional corner subdivision (`<= 63`/full corner), 2-point straight runs | No 5-point floor on short dashes |
-| `Circle` / `RoundRect` shadows | `Circle` quality on outer/blur radius across shadow rings/bands | Extra triangles come from bands, not higher angular count |
+| [Shape shadows](../renderer2d/README.md#shape-shadows) | Choose corner patches, arc sectors or a radial profile from the radius relative to σ | Near zero blur, match the solid contour and blend in the soft edge |
 | `Round` line/arc caps | Half-circle at `width / 2`; `4..126` intervals/cap | Two caps equal one full contour budget |
 | `Round` joins (`Triangle` / `Quad` & fallback) | Arc quality per corner turn (`>= 2` points) | Small turns emit 2 endpoints |
 | `SuperEllipse` fill / frame | Octant max-heap chord-error split, `<= 256` contour intervals | Priority-scheduled across reflected octants |

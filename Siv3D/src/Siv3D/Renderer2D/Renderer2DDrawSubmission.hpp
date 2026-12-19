@@ -13,6 +13,8 @@
 # include <Siv3D/Common.hpp>
 # include <cassert>
 # include <Siv3D/LineStyle.hpp>
+# include <Siv3D/SamplerState.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Pattern/PatternParameters.hpp>
 # include "Vertex2DBuilder.hpp"
 
@@ -91,6 +93,34 @@ namespace s3d
 		inline void SubmitTexture(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom, const uint32 indexCount, const Texture& texture)
 		{
 			SubmitTextureFrom(commands, shaders, custom, indexCount, [&texture]() -> const Texture& { return texture; });
+		}
+
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void AddShadow(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const BufferCreatorFunc& allocate, const Texture& texture, const MSAASampleCount samples,
+			const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill)
+		{
+			const auto indexCount = Vertex2DBuilder::BuildShadow(allocate, center, halfSize, radius, blur, color, fill,
+				commands.getCurrentRasterScaling(), commands.getShadowMinScaling(center, halfSize), samples);
+			if (not indexCount)
+			{
+				return;
+			}
+
+			// The atlas extends the inner fan past V = 1. The built-in PS needs
+			// clamped linear sampling, while a custom PS owns its sampler.
+			constexpr SamplerState clamp = SamplerState::ClampLinear;
+			const SamplerState previous = commands.getCurrentPSSamplerState(0);
+			if (custom.ps || (previous == clamp))
+			{
+				SubmitTexture(commands, shaders, custom, indexCount, texture);
+				return;
+			}
+
+			// The next shadow can cancel the pending restore before it is recorded.
+			commands.pushPSSamplerState(clamp, 0);
+			const ScopeExit restore{ [&] { commands.pushPSSamplerState(previous, 0); } };
+			SubmitTexture(commands, shaders, custom, indexCount, texture);
 		}
 
 		template <class CommandManager, class EngineShader, class CustomShader>

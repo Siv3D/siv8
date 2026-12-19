@@ -121,6 +121,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
 | 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
+| 円・長方形・角丸長方形に影を付ける | [`drawShadow()` の共通仕様と使用例](../Siv3D/include/Siv3D/RectF.hpp) | [影だけの描画と本体を重ねた結果](../Test/Manual/Renderer2DShadow.md) |
 | 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
 | 星形の粒子を飛ばす | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#six-particle-studies) | [塗りと輪郭のテクスチャを使い分ける](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |
 | 文字に輪郭や発光を付ける | [TextStyle](../Siv3D/include/Siv3D/TextStyle.hpp) | [フォントの基本サイズと描画サイズを変えて比較](../Test/Manual/TextStyle.md) |
@@ -129,6 +130,9 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 テキストを 1 行ずつ処理するには [TextFileReader::readLine(line)](../Siv3D/include/Siv3D/TextFileReader.hpp) に同じ `String` を繰り返し渡します。
 残りの全行を配列で取得するには `readLines()` を使います。
+
+図形に影を付けるときは、標準の 2D ブレンドで `card.drawShadow({ 0, 4 }, 24).draw(Palette::White);` のように影、本体の順で描きます。
+本体が半透明のときや、影を大きくずらすときは、影の中央が欠けないように既定の `fill = true` を使います。
 
 ## 作例を試す
 

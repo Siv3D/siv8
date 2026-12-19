@@ -476,27 +476,11 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	addRectShadow
+		//	addShadow
 		//
 		////////////////////////////////////////////////////////////////
 
-		void addRectShadow(const FloatRect& rect, float blur, const Float4& color, bool fill) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addCircleShadow
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addCircleShadow(const Circle& circle, float blur, const Float4& color, bool fill) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRoundRectShadow
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRoundRectShadow(const RoundRect& roundRect, float blur, const Float4& color, bool fill) override;
+		void addShadow(const Float2& center, const Float2& halfSize, float radius, float blur, const Float4& color, bool fill) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -702,14 +686,6 @@ namespace s3d
 
 		float getRasterScaling() const noexcept override { return m_commandManager.getCurrentRasterScaling(); }
 
-		////////////////////////////////////////////////////////////////
-		//
-		//	getShadowTexture
-		//
-		////////////////////////////////////////////////////////////////
-
-		const Texture& getShadowTexture() const noexcept override;
-
 	private:
 
 		CRenderer_D3D11* m_pRenderer	= nullptr;
@@ -746,8 +722,6 @@ namespace s3d
 		ConstantBuffer<PSConstants2D> m_psConstants;
 
 		ConstantBuffer<PSEffectConstants2D> m_psEffectConstants;
-
-		std::unique_ptr<Texture> m_shadowTexture;
 
 		////////////////////////////////////////////////////////////////
 		//

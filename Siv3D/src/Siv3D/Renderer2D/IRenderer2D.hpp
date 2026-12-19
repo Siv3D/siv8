@@ -11,7 +11,6 @@
 
 # pragma once
 # include <array>
-# include <memory>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
@@ -633,27 +632,11 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	addRectShadow
+		//	addShadow
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual void addRectShadow(const FloatRect& rect, float blur, const Float4& color, bool fill) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addCircleShadow
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual void addCircleShadow(const Circle& circle, float blur, const Float4& color, bool fill) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRoundRectShadow
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual void addRoundRectShadow(const RoundRect& roundRect, float blur, const Float4& color, bool fill) = 0;
+		virtual void addShadow(const Float2& center, const Float2& halfSize, float radius, float blur, const Float4& color, bool fill) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -871,11 +854,15 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual const Texture& getShadowTexture() const noexcept = 0;
+		[[nodiscard]]
+		const Texture& getShadowTexture() const noexcept { return *m_shadowTexture; }
 
 	protected:
 
 		detail::RenderTargetState m_renderTargets;
+
+		// All bound color outputs have the same sample count. Scene can change independently.
+		MSAASampleCount m_targetSampleCount = MSAASampleCount::NoMSAA;
 
 		// Only single-sample outputs alias their sampled image. Scene/MSAA outputs do not.
 		std::array<Texture::IDType, detail::RenderTargetState::MaxCount> m_feedbackTargetIDs{};
@@ -916,14 +903,15 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	CreateShadowTexture
+		//	initShadowTexture
 		//
 		////////////////////////////////////////////////////////////////
 
-		[[nodiscard]]
-		static std::unique_ptr<Texture> CreateShadowTexture();
+		void initShadowTexture();
 
 	private:
+
+		Optional<Texture> m_shadowTexture;
 
 		Texture::IDType m_lastValidatedInput = Texture::IDType::Invalid();
 

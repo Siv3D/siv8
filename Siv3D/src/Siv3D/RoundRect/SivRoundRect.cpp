@@ -41,6 +41,27 @@ namespace s3d
 		}
 
 		[[nodiscard]]
+		static constexpr double GetShadowRadius(const double r, const double spread, const double extent) noexcept
+		{
+			if (r == 0.0)
+			{
+				return 0.0;
+			}
+
+			// Ease positive spread out at square corners. Reach the full offset
+			// by the capsule limit, even if spread exceeds the original half-size.
+			const double radius = Abs(r);
+			const double limit = Min(spread, (extent - spread));
+			if (radius < limit)
+			{
+				const double t = (1.0 - radius / limit);
+				return (radius + spread * (1.0 - t * t * t));
+			}
+
+			return Clamp((radius + spread), 0.0, extent);
+		}
+
+		[[nodiscard]]
 		static double WrapLength(double length, const double perimeter) noexcept
 		{
 			if (length < 0.0)
@@ -949,30 +970,41 @@ namespace s3d
 
 	const RoundRect& RoundRect::drawShadow(const Vec2& offset, const double blur, const double spread, const ColorF& color, const bool fill) const
 	{
-		// 角丸でなければ長方形へ
-		if (r == 0.0)
+		const Vec2 halfSize{ (Abs(w) * 0.5 + spread), (Abs(h) * 0.5 + spread) };
+		const double extent = halfSize.minComponent();
+		if (extent <= 0.0)
 		{
-			rect.drawShadow(offset, blur, spread, color, fill);
 			return *this;
 		}
 
-		RoundRect baseRoundRect = movedBy(offset).stretched(spread);
-
-		if (blur <= 0.0)
+		const Float2 shadowCenter = (center() + offset);
+		const Float2 half = halfSize;
+		const float radius = static_cast<float>(GetShadowRadius(r, spread, extent));
+		if (0.0 < blur)
 		{
-			if (fill)
+			SIV3D_ENGINE(Renderer2D)->addShadow(shadowCenter, half, radius, static_cast<float>(blur), color.toFloat4(), fill);
+		}
+		else if (fill)
+		{
+			// Match the blurred contour's rounding and its circular limit.
+			const Float4 shadowColor = color.toFloat4();
+			if ((radius == half.x) && (radius == half.y))
 			{
-				baseRoundRect.draw(color);
+				SIV3D_ENGINE(Renderer2D)->addCircle(shadowCenter, radius, shadowColor, shadowColor, ColorFillDirection::InOut);
 			}
-
-			return *this;
+			else
+			{
+				const FloatRect bounds{ (shadowCenter.x - half.x), (shadowCenter.y - half.y), (shadowCenter.x + half.x), (shadowCenter.y + half.y) };
+				if (radius == 0.0f)
+				{
+					SIV3D_ENGINE(Renderer2D)->addRect(bounds, shadowColor);
+				}
+				else
+				{
+					SIV3D_ENGINE(Renderer2D)->addRoundRect(bounds, radius, shadowColor);
+				}
+			}
 		}
-
-		baseRoundRect.r += spread;
-		baseRoundRect.r = Min(baseRoundRect.r, (baseRoundRect.rect.size.minComponent() * 0.5));
-		const double blurClamped = Min(baseRoundRect.w, baseRoundRect.h, blur);
-
-		SIV3D_ENGINE(Renderer2D)->addRoundRectShadow(baseRoundRect, static_cast<float>(blurClamped), color.toFloat4(), fill);
 
 		return *this;
 	}

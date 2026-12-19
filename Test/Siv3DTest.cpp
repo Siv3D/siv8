@@ -54,6 +54,11 @@ FilePath s3d::Test::OutputPath(const FilePathView relativePath)
 	return (g_outputDirectory + relativePath);
 }
 
+FilePath s3d::Test::BinaryResourcePath()
+{
+	return Resource(U"engine/font/min/siv3d-min.otf.zstdcmp");
+}
+
 # if SIV3D_PLATFORM(WINDOWS)
 
 void s3d::Test::CreateJunction(const NativeFilePath& link, const FilePathView targetPath)

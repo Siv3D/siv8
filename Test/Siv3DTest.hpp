@@ -55,6 +55,10 @@ namespace s3d
 		[[nodiscard]]
 		FilePath OutputPath(FilePathView relativePath);
 
+		// A required, read-only binary resource on both platforms.
+		[[nodiscard]]
+		FilePath BinaryResourcePath();
+
 	# if SIV3D_PLATFORM(WINDOWS)
 		// The caller removes the junction with RemoveDirectoryW before test cleanup.
 		void CreateJunction(const NativeFilePath& link, FilePathView targetPath);

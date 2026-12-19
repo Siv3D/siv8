@@ -1753,13 +1753,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 円の影を描きます。
-		/// @param offset 影の位置のオフセット
-		/// @param blur ぼかしの大きさ（ピクセル）
-		/// @param spread 影の膨張（ピクセル）
+		/// @brief 円の影だけを描きます。
+		/// @param offset 本体から影をずらす量（ピクセル）
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param spread 半径の絶対値に加える量（ピクセル）。加算後の半径が 0 以下なら描きません。
 		/// @param color 影の色
-		/// @param fill 影の内部を塗りつぶすか。ぼかしの内側が不透明な円で隠れる場合は false でその部分の描画を省けます。
+		/// @param fill 影の中央部を塗りつぶすか
 		/// @return *this
+		/// @see @ref shadow_skip_fill "RectF::drawShadow() の共通仕様と使用例"
 		const Circle& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
 
 		////////////////////////////////////////////////////////////////

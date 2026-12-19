@@ -149,7 +149,7 @@ TEST_CASE("TextFileReader.path.sourcesAndReopen")
 		path,
 		FileSystem::RelativePath(path),
 		(FileSystem::ParentPath(path) + U"./日本語 file.txt"),
-		Resource(U"engine/texture/box-shadow/64.png"),
+		Test::BinaryResourcePath(),
 		path,
 	};
 	TextFileReader reader;

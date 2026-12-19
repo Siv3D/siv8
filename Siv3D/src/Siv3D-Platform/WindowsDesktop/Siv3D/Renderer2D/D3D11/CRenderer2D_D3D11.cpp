@@ -127,7 +127,7 @@ namespace s3d
 
 		m_engineShader.init(*SIV3D_ENGINE(EngineShader));
 
-		m_shadowTexture = CreateShadowTexture();
+		initShadowTexture();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1095,44 +1095,15 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	addRectShadow
+	//	addShadow
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CRenderer2D_D3D11::addRectShadow(const FloatRect& rect, const float blur, const Float4& color, const bool fill)
+	void CRenderer2D_D3D11::addShadow(const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill)
 	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRectShadow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, blur, color, fill))
-		{
-			Renderer2DDrawSubmission::SubmitTextureFrom(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, [this]() -> const Texture& { return getShadowTexture(); });
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleShadow
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleShadow(const Circle& circle, const float blur, const Float4& color, const bool fill)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleShadow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), circle, blur, color, m_commandManager.getCurrentRasterScaling(), fill))
-		{
-			Renderer2DDrawSubmission::SubmitTextureFrom(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, [this]() -> const Texture& { return getShadowTexture(); });
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundRectShadow
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundRectShadow(const RoundRect& roundRect, const float blur, const Float4& color, const bool fill)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectShadow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), roundRect, blur, color, m_commandManager.getCurrentRasterScaling(), fill))
-		{
-			Renderer2DDrawSubmission::SubmitTextureFrom(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, [this]() -> const Texture& { return getShadowTexture(); });
-		}
+		const auto samples = m_renderTargets ? m_targetSampleCount : static_cast<MSAASampleCount>(m_pRenderer->getSceneSampleCount());
+		Renderer2DDrawSubmission::AddShadow(m_commandManager, m_engineShader, m_currentCustomShader,
+			std::bind_front(&CRenderer2D_D3D11::createBuffer, this), getShadowTexture(), samples, center, halfSize, radius, blur, color, fill);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1836,17 +1807,6 @@ namespace s3d
 	float CRenderer2D_D3D11::getRMSScaling() const noexcept
 	{
 		return m_commandManager.getCurrentRMSScaling();
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getShadowTexture
-	//
-	////////////////////////////////////////////////////////////////
-
-	const Texture& CRenderer2D_D3D11::getShadowTexture() const noexcept
-	{
-		return *m_shadowTexture;
 	}
 
 	////////////////////////////////////////////////////////////////

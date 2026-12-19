@@ -2306,14 +2306,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 長方形の影を描きます。
-		/// @param offset 影の位置のオフセット（ピクセル）
-		/// @param blur ぼかしの大きさ（ピクセル）
-		/// @param spread 影の膨張（ピクセル）
+		/// @brief 長方形の影だけを描きます。
+		/// @param offset 本体から影をずらす量（ピクセル）
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param spread 各辺を外側に広げる量（ピクセル）。負の値で縮めます。
 		/// @param color 影の色
-		/// @param fill 影の内部を塗りつぶすか
+		/// @param fill 影の中央部を塗りつぶすか
 		/// @return *this
-		/// @see @ref shadow_skip_fill "パネルで隠れる影の描画を省く方法"
+		/// @see @ref shadow_skip_fill "RectF::drawShadow() の共通仕様と使用例"
 		const Rect& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
 
 		////////////////////////////////////////////////////////////////

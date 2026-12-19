@@ -49,6 +49,7 @@ namespace s3d
 		void setSceneScale(Float2 scale);
 		Float2 getSceneScale() const noexcept { return m_current.transform.sceneScale; }
 		float getCurrentRasterScaling() const noexcept { return m_current.transform.rasterScaling; }
+		float getShadowMinScaling(const Float2& center, const Float2& halfSize) noexcept { return m_current.transform.shadowMinScaling(center, halfSize); }
 
 		const Array<MetalRenderer2DCommand>& getCommands() const noexcept;
 

@@ -325,7 +325,6 @@
     <ClCompile Include="..\Test\Test_Vertex2DBuilderPolyline.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DUpload.cpp" />
     <ClCompile Include="..\Test\Test_Vertex2DBuilderIndices.cpp" />
-    <ClCompile Include="..\Test\Test_Vertex2DBuilderCircleShadow.cpp" />
     <ClCompile Include="..\Test\Test_Vertex2DBuilderArc.cpp" />
     <ClCompile Include="..\Test\Test_Vertex2DBuilderEllipse.cpp" />
     <ClCompile Include="..\Test\Test_Vertex2DBuilderRoundRect.cpp" />
@@ -344,6 +343,7 @@
     <ClCompile Include="..\Test\Test_NinePatch.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DTexturedCircle.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DTexturedRoundRect.cpp" />
+    <ClCompile Include="..\Test\Test_Renderer2DShadow.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DCircleArc.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DJoinStyle.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DPipelineState.cpp" />

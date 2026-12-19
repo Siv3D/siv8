@@ -14,6 +14,7 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
   [GlowLayer2D](render-texture-ops.md#glowlayer2d) |
   [Scene config & render resolution](scene-high-resolution.md)
 - **Geometry & scopes** [NinePatch](nine-patch.md) |
+  [Shape shadows](#shape-shadows) |
   [Vertex-ID triangles](draw-triangles.md) |
   [ScopedQuadWarp2D](quad-warp.md) |
   [Color scopes](color-scopes.md) |
@@ -95,6 +96,77 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
   radius for placement and use the distance along that centerline for color
   interpolation, including the lengths of the two caps.
 
+## Shape shadows
+
+`Circle`, `Rect`, `RectF`, and `RoundRect` apply the offset and spread before
+submitting a common shadow. A collapsed shape emits nothing. With zero or
+negative blur the filled path draws the solid shape and the hollow path
+emits nothing. For positive blur the target Gaussian has σ = `blur / 6`.
+Its support extends about three standard deviations on either side of the
+contour. A narrow shape can have no solid interior to skip with `fill = false`.
+
+For [rounded rectangles](../../Siv3D/src/Siv3D/RoundRect/SivRoundRect.cpp),
+adding the full positive spread to an arbitrarily small corner would make
+the radius jump at zero. Scale the increase by `1 − (1 − t)³`, where `t`
+is the absolute radius divided by the smaller of the spread and the original
+short half-side, capped at 1. This preserves both square corners and capsules.
+
+- [ShadowTexture.cpp](../../Siv3D/src/Siv3D/Renderer2D/ShadowTexture.cpp)
+  generates one 320 × 256 linear RGBA8 atlas of premultiplied white at
+  renderer initialization (320 KiB of texels). Mipmaps would mix adjacent
+  profiles. Corner profiles with radius ≥ 3.75σ subtract the linear filter's
+  variance of `step² / 6` per axis before sampling the Gaussian.
+- [Vertex2DBuilder_Shadow.cpp](../../Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder_Shadow.cpp)
+  selects corner patches, arcs or radial profiles by radius relative to σ.
+  Small disks and thin rectangles account for overlapping edges. For very
+  narrow blurs the mesh transitions from the solid outline to the soft
+  profile. Use the bound target's sample count, falling back to the scene's
+  count for scene draws. At 4× MSAA the transition ends between 1.625 and
+  3 raster pixels according to shape size and anisotropy. The 2× and 1×
+  thresholds are 1.625 and 0.625 pixels, respectively.
+- [Renderer2DTransformState.hpp](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DTransformState.hpp)
+  uses RMS scale for contour detail and the narrowest projected scale for
+  the MSAA transition. Cache the minimum singular value for affine transforms.
+  With perspective, bound it per shape over the unblurred box so varying
+  blur alone does not change the box.
+- [Renderer2DDrawSubmission.hpp](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawSubmission.hpp)
+  temporarily uses `ClampLinear` at PS slot 0 for the standard texture shader.
+  The inner fan can extend past the last row. Consecutive shadows can cancel
+  the pending sampler restore and batch together. A custom PS retains its
+  sampler and must handle the atlas UVs itself.
+
+When both sides are shorter than the blur, a single corner tile misses
+the other three rounded cutouts. This makes the center visibly darker
+just before a rounded rectangle becomes a disk. Equal-area square cutouts
+give a separable estimate of the missing Gaussian mass at the existing
+vertices. Fade the correction over the last 0.5σ before the longer
+half-side reaches 3σ to meet the one-axis case.
+
+The transition for a subpixel disk or capsule can composite a sharp and a
+soft mask. Use the default 2D blend for this transition. With `BlendState::Opaque`
+the second mask overwrites the first even where it is transparent.
+
+### Checking the edge under an opaque shape
+
+MSAA covers individual samples, but the standard texture shader evaluates
+the mask at the pixel center. An opaque shape at the same position can
+leave too much shadow visible on partially covered pixels. For a straight
+edge and a sample displaced by `d` along its normal, the visible Gaussian
+integral per unit length is `I(d) = σ φ(d/σ) − d Φ(−d/σ)`, where φ and Φ are
+the standard normal density and CDF. The ratio `I(0) / mean(I(d))` estimates
+the compensation. With offsets ±0.125 and ±0.375 px it is about 0.68 at
+a width of 1.625 px and 0.87 at 3 px. These are tuning points for the
+transition. Sample positions, edge orientation and curvature affect the
+residual error. A fixed 3 px transition spreads the shadow too far on the
+long axis under nonuniform scaling and can consume a small disk's interior.
+
+Run [Renderer2DShadow tests](../../Test/Test_Renderer2DShadow.cpp) with
+`--test-case=Renderer2DShadow.*`. Use the [shadow gallery](../../Test/Manual/Renderer2DShadow.md)
+to compare the isolated mask and its visible edge through zero blur.
+For CPU measurements, the [upload benchmark](#measuring-cpu-writes-to-upload-buffers)
+prints `Shadow_` rows for the current builder. Compare the same shape, blur
+and fill setting on RAM and the backend's upload memory.
+
 ## Trimmed circle arcs
 
 `Circle::drawTrimmedArc()` displaces each radial side inward perpendicular to
@@ -124,8 +196,8 @@ rules differ), and keep `EngineShader` IDs distinct from scoped user shaders.
 
 ## Draw submission
 
-- **`Vertex2DBuilder` shared writers**: Closed strips and filled circle-shadow
-  inner fans emit consecutive indices for body segments and close the final
+- **`Vertex2DBuilder` shared writers**: Closed strips
+  emit consecutive indices for body segments and close the final
   segment separately (avoiding per-index modulo arithmetic; indexed copies keep
   32-bit element counts independently of 16-bit vertex indices).
 - **Polyline & frame strokes**: Reuse CPU scratch for simplified points, source
@@ -180,6 +252,8 @@ copies into `D3D11_MAP_WRITE_*` buffers at submission.
       tools/benchmarks/renderer2d-index-upload.mm \
       Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder_StraightEdged.cpp \
       Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder_Rounded.cpp \
+      Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder_Shadow.cpp \
+      Siv3D/src/Siv3D/Renderer2D/ShadowTexture.cpp \
       Siv3D/src/Siv3D/QuarterArcTable/SivQuarterArcTable.cpp \
       Siv3D/src/Siv3D/RectF/SivRectF.cpp \
       -o /tmp/siv8-index-upload && /tmp/siv8-index-upload

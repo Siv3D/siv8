@@ -480,7 +480,7 @@
 # include <Siv3D/2DShapes.hpp> // Rect・Circle・Triangle などの基本図形と交差・包含判定を集約 [ToDo]
 # include <Siv3D/Line.hpp> // 始点と終点で表す線分
 # include <Siv3D/Rect.hpp> // 位置とサイズを整数で表す長方形
-# include <Siv3D/RectF.hpp> // 位置とサイズを double で表す長方形
+# include <Siv3D/RectF.hpp> // 位置とサイズを double で表す長方形、図形の影（drawShadow）の共通仕様
 # include <Siv3D/RoundRect.hpp> // 角の半径を指定する角丸長方形
 # include <Siv3D/Circle.hpp> // 中心と半径で表す円
 # include <Siv3D/Ellipse.hpp> // 中心と縦横の半径で表す楕円

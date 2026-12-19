@@ -17,6 +17,7 @@
 # include <Siv3D/LineCap.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/JoinStyle.hpp>
+# include <Siv3D/MSAASampleCount.hpp>
 # include <algorithm>
 # include <chrono>
 # include <cmath>
@@ -404,10 +405,31 @@ int main()
 						ColorFillDirection::LeftRight, Float4{ 1, 0, 0, 0.5f }, Float4{ 0, 0, 1, 0.5f }, 1);
 				});
 		}
-		MeasureBuilder(device, "RectShadowHollow", [&](const BufferCreatorFunc& allocate)
+		struct ShadowCase { const char* name; Float2 halfSize; float radius, blur; bool fill = true; };
+		constexpr ShadowCase shadowCases[]{
+			{ "Shadow_Rect", { 100, 60 }, 0, 20 },
+			{ "Shadow_RectHollow", { 100, 60 }, 0, 20, false },
+			{ "Shadow_ThinRect", { 72, 6 }, 0, 40 },
+			{ "Shadow_ThinPill", { 72, 4 }, 4, 24 },
+			{ "Shadow_NearDisk", { 4.01f, 4 }, 4, 24 },
+			{ "Shadow_RoundRect", { 72, 32 }, 16, 24 },
+			{ "Shadow_RoundRectArc", { 76, 42 }, 40, 24 },
+			{ "Shadow_Circle", { 12, 12 }, 12, 6 },
+			{ "Shadow_CircleHollow", { 12, 12 }, 12, 6, false },
+			{ "Shadow_SmallCircle", { 4, 4 }, 4, 24 },
+			{ "Shadow_LargeCircle", { 1250, 1250 }, 1250, 3 },
+			{ "Shadow_MicroRect", { 72, 32 }, 0, 1.5f },
+			{ "Shadow_MicroRoundRect", { 72, 32 }, 12, 2 },
+			{ "Shadow_MicroOverlap", { 0.5f, 0.5f }, 0.5f, 0.01f },
+		};
+		for (const auto& c : shadowCases)
 		{
-			return Vertex2DBuilder::BuildRectShadow(allocate, { 10, 20, 210, 140 }, 20, Float4{ 0, 0, 0, 0.5f }, false);
-		});
+			MeasureBuilder(device, c.name, [&](const BufferCreatorFunc& allocate)
+			{
+				return Vertex2DBuilder::BuildShadow(allocate, { 160, 120 }, c.halfSize, c.radius, c.blur,
+					Float4{ 0, 0, 0, 0.5f }, c.fill, 1, 1, MSAASampleCount::X4MSAA);
+			});
+		}
 		MeasureBuilder(device, "EllipseArcGradient", [&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildEllipseArc(allocate, LineCap::Flat, LineCap::Flat, { 100, 100 }, 80, 40,
@@ -445,14 +467,6 @@ int main()
 				return Vertex2DBuilder::BuildEllipseFrame(allocate, { 160, 120 }, radius, radius * 0.5f, radius * 0.1f, radius * 0.1f,
 					Float4{ 1, 1, 1, 1 }, Float4{ 1, 1, 1, 1 }, 1);
 			});
-			for (const bool fill : { false, true })
-			{
-				MeasureBuilder(device, ((fill ? "ShadowFill" : "ShadowRing") + suffix).c_str(), [&](const BufferCreatorFunc& allocate)
-				{
-					return Vertex2DBuilder::BuildCircleShadow(allocate, Circle{ 160, 120, radius }, radius * 0.25f,
-						Float4{ 0, 0, 0, 0.5f }, 1, fill);
-				});
-			}
 		}
 		for (const size_t count : { 3u, 40u, 512u })
 		for (const bool sharp : { false, true })

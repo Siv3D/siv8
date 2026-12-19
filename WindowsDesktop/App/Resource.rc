@@ -66,16 +66,6 @@ DefineResource(100, ICON, icon.ico)
 //
 Resource("engine/font/min/siv3d-min.otf.zstdcmp")
 
-//
-//	Box-shadow Textures
-//
-Resource("engine/texture/box-shadow/256.png")
-Resource("engine/texture/box-shadow/128.png")
-Resource("engine/texture/box-shadow/64.png")
-Resource("engine/texture/box-shadow/32.png")
-Resource("engine/texture/box-shadow/16.png")
-Resource("engine/texture/box-shadow/8.png")
-
 //////////////////////////////////////////////////////
 //
 //	Siv3D Engine: Optional Resources

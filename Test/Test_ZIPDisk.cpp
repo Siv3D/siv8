@@ -332,12 +332,12 @@ TEST_CASE("ZIPDisk.RejectLinkedParent")
 
 TEST_CASE("ZIPDisk.ResourceInput")
 {
-	const auto path = Resource(U"engine/texture/box-shadow/64.png");
+	const auto path = Test::BinaryResourcePath();
 	const Blob expected{ path };
 	REQUIRE_FALSE(expected.isEmpty());
 	MemoryWriter memory;
 	ZIPWriter writer{ memory };
-	REQUIRE(writer.addFile(U"shadow.png", path, ZIPCompression::Store));
+	REQUIRE(writer.addFile(U"resource.bin", path, ZIPCompression::Store));
 	REQUIRE(writer.close());
 	ZIPReader reader{ MemoryReader{ memory.extractBlob() } };
 	REQUIRE(reader);
