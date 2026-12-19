@@ -135,6 +135,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Font.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Glyph.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\GlyphInfo.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\GlowQuality.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Graphics2D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ScopedConstantBuffer2D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\GUIColorStyle.ipp" />
@@ -228,6 +229,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\DynamicTexture.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\RenderTexture.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\RenderTextureOps.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\GlowQuality.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\GlowLayer2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ShadowQuality.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ShadowLayer2D.hpp" />

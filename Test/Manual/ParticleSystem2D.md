@@ -155,7 +155,7 @@ struct Hanabi
 struct Prism
 {
 	ParticleSystem2D shards, rays, flecks;
-	GlowLayer2D light{ { 1280, 720 }, 1.0, MSAASampleCount::X4MSAA };
+	GlowLayer2D light{ { 1280, 720 }, GlowQuality::High };
 	Vec2 c{ 640, 360 };
 	const ColorF hues[4]{ ColorF{ U"#39F2FF" }, ColorF{ U"#FF178D" }, ColorF{ U"#904CFF" }, ColorF{ U"#FFB65C" } };
 	int cycle = 0;
@@ -394,7 +394,7 @@ struct Petals
 struct Sigil
 {
 	ParticleSystem2D sparks, veil;
-	GlowLayer2D glow{ { 1280, 720 }, 1.0, MSAASampleCount::X4MSAA };
+	GlowLayer2D glow{ { 1280, 720 }, GlowQuality::High };
 	const Texture soft = MakeSoftDot();
 	const Vec2 center{ 640, 360 };
 	const ColorF gold{ U"#FFBA50" }, mint{ U"#34FFE4" }, blue{ U"#388BFF" };
@@ -482,7 +482,7 @@ struct Sigil
 struct Current
 {
 	ParticleSystem2D sheet{ 18000 }, plankton;
-	GlowLayer2D glow{ { 1280, 720 }, 1.0, MSAASampleCount::X4MSAA };
+	GlowLayer2D glow{ { 1280, 720 }, GlowQuality::High };
 	const Texture soft = MakeSoftDot();
 	const ColorF sea{ U"#02E9F0" }, violet{ U"#7860FF" }, coral{ U"#FF6387" };
 
@@ -638,7 +638,7 @@ void Main()
 	const Font title{ 25, Typeface::Heavy }, label{ 17, Typeface::Medium };
 	const ColorF amber{ U"#FF9E32" }, pink{ U"#FF3985" }, ice{ U"#41E6FF" }, violet{ U"#9161FF" };
 	const ColorF lamps[]{ amber, pink };
-	GlowLayer2D glow{ Scene::Size(), 1.0, MSAASampleCount::X4MSAA };
+	GlowLayer2D glow{ Scene::Size(), GlowQuality::High };
 
 	const Texture diamond{ Shape2D::Rhombus(22, 38), Size{ 24, 40 } };
 	const auto star = Shape2D::NStar(4, 27, 9);

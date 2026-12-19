@@ -3297,6 +3297,7 @@
 		F9B7D9EC2D8C71ED002ABACE /* DynamicTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */; };
 		62CDD03D73C8430B93C25E1C /* RenderTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6BF181CCAB1545EE86787899 /* RenderTexture.hpp */; };
 		FFAC07C6388D56696B688F1D /* RenderTextureOps.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */; };
+		C515528707CF4302A14E6ADF /* GlowQuality.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 8D99960B16B343DD9B8B698D /* GlowQuality.hpp */; };
 		33762A60D33A40EB83DE2376 /* GlowLayer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */; };
 		05D883F98F7346D8A1E1B32F /* ShadowQuality.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 98A84C5673F241F69A8ACF73 /* ShadowQuality.hpp */; };
 		2326451894C44C338F53A9B6 /* ShadowLayer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F2C9125040B64EE38183940B /* ShadowLayer2D.hpp */; };
@@ -3493,6 +3494,7 @@
 		F9E794772C247C18002615BA /* MetalRenderer2DCommand.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794742C247C17002615BA /* MetalRenderer2DCommand.hpp */; };
 		F9E794782C247C18002615BA /* MetalRenderer2DCommandManager.mm in Sources */ = {isa = PBXBuildFile; fileRef = F9E794752C247C18002615BA /* MetalRenderer2DCommandManager.mm */; };
 		F9E7947A2C248AEE002615BA /* Graphics2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794792C248AEE002615BA /* Graphics2D.hpp */; };
+		8FC5EFD8201342DB97B88353 /* GlowQuality.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 3BF09F0DC04D41A18CDAF111 /* GlowQuality.ipp */; };
 		F9E7947C2C248B03002615BA /* Graphics2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9E7947B2C248B03002615BA /* Graphics2D.ipp */; };
 		F9E7947F2C248B29002615BA /* SivGraphics2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9E7947D2C248B29002615BA /* SivGraphics2D.cpp */; };
 		F9E794852C2493FF002615BA /* ConstantBuffer_Metal.mm in Sources */ = {isa = PBXBuildFile; fileRef = F9E794802C2493FF002615BA /* ConstantBuffer_Metal.mm */; };
@@ -7330,6 +7332,7 @@
 		F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DynamicTexture.hpp; sourceTree = "<group>"; };
 		6BF181CCAB1545EE86787899 /* RenderTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderTexture.hpp; sourceTree = "<group>"; };
 		7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderTextureOps.hpp; sourceTree = "<group>"; };
+		8D99960B16B343DD9B8B698D /* GlowQuality.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlowQuality.hpp; sourceTree = "<group>"; };
 		CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlowLayer2D.hpp; sourceTree = "<group>"; };
 		98A84C5673F241F69A8ACF73 /* ShadowQuality.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ShadowQuality.hpp; sourceTree = "<group>"; };
 		F2C9125040B64EE38183940B /* ShadowLayer2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ShadowLayer2D.hpp; sourceTree = "<group>"; };
@@ -7534,6 +7537,7 @@
 		F9E794742C247C17002615BA /* MetalRenderer2DCommand.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MetalRenderer2DCommand.hpp; sourceTree = "<group>"; };
 		F9E794752C247C18002615BA /* MetalRenderer2DCommandManager.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = MetalRenderer2DCommandManager.mm; sourceTree = "<group>"; };
 		F9E794792C248AEE002615BA /* Graphics2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Graphics2D.hpp; sourceTree = "<group>"; };
+		3BF09F0DC04D41A18CDAF111 /* GlowQuality.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GlowQuality.ipp; sourceTree = "<group>"; };
 		F9E7947B2C248B03002615BA /* Graphics2D.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Graphics2D.ipp; sourceTree = "<group>"; };
 		F9E7947D2C248B29002615BA /* SivGraphics2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivGraphics2D.cpp; sourceTree = "<group>"; };
 		F9E794802C2493FF002615BA /* ConstantBuffer_Metal.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = ConstantBuffer_Metal.mm; sourceTree = "<group>"; };
@@ -9006,6 +9010,7 @@
 				EC1751E3871F40AAB3FFA0BB /* GeoJSON.ipp */,
 				F90F79E82FA868F30077F398 /* Glyph.ipp */,
 				F9CD6A122DE2270000EFA782 /* GlyphInfo.ipp */,
+				3BF09F0DC04D41A18CDAF111 /* GlowQuality.ipp */,
 				F9E7947B2C248B03002615BA /* Graphics2D.ipp */,
 				CB2DC0DE0000000000000005 /* ScopedConstantBuffer2D.ipp */,
 				F9528B1B2BADCC9900222F45 /* Grid.ipp */,
@@ -9330,6 +9335,7 @@
 				F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */,
 				6BF181CCAB1545EE86787899 /* RenderTexture.hpp */,
 				7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */,
+				8D99960B16B343DD9B8B698D /* GlowQuality.hpp */,
 				CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */,
 				98A84C5673F241F69A8ACF73 /* ShadowQuality.hpp */,
 				F2C9125040B64EE38183940B /* ShadowLayer2D.hpp */,
@@ -17964,6 +17970,7 @@
 				F951221F2CB8227F00151291 /* Shape2D.hpp in Headers */,
 				F9070C562B9F175000383E4D /* FloatFormatter.ipp in Headers */,
 				F98600072BCFBB53006A4C0F /* SkColorFilter.h in Headers */,
+				8FC5EFD8201342DB97B88353 /* GlowQuality.ipp in Headers */,
 				F9E7947C2C248B03002615BA /* Graphics2D.ipp in Headers */,
 				CB2DC0DE0000000000000007 /* ScopedConstantBuffer2D.ipp in Headers */,
 				F9807D8B2BF6677600D9B590 /* MessageBox.hpp in Headers */,
@@ -18739,6 +18746,7 @@
 				62CDD03D73C8430B93C25E1C /* RenderTexture.hpp in Headers */,
 				827745B4FE97506EEFD6F7DD /* TextureProcessing.hpp in Headers */,
 				FFAC07C6388D56696B688F1D /* RenderTextureOps.hpp in Headers */,
+				C515528707CF4302A14E6ADF /* GlowQuality.hpp in Headers */,
 				33762A60D33A40EB83DE2376 /* GlowLayer2D.hpp in Headers */,
 				05D883F98F7346D8A1E1B32F /* ShadowQuality.hpp in Headers */,
 				2326451894C44C338F53A9B6 /* ShadowLayer2D.hpp in Headers */,

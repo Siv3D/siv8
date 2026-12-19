@@ -50,6 +50,15 @@ allows a single callback to draw both the sharp trails and their halos in the
 [Trail gallery](../../Test/Manual/TrailEffects.md). The last blur can be reused
 across placements and intensities until the next capture or size change.
 
+- **Quality and reuse.** [GlowQuality](../../Siv3D/include/Siv3D/GlowQuality.hpp)
+  presets select the same resolution and MSAA settings as the numeric
+  constructor. `quality()` returns the pair so a custom setting can be reused
+  without assigning it a preset name. The capture resolution also affects the
+  sharp source in `draw()`. For a lower-resolution halo around a crisp sprite,
+  draw the sprite separately and use `drawGlow()`.
+- **Blur timing.** Glow keeps the source at a fixed resolution, so a new
+  radius only needs another blur. [ShadowLayer2D](#shadowlayer2d) uses the
+  blur width to choose the capture resolution and takes it in `render()`.
 - **Light accumulation.** A transparent black target can contain nonzero RGB
   with zero alpha because the standard 2D blend preserves destination alpha.
   Both the filter and the final additive draw use the stored RGB directly.
@@ -79,9 +88,15 @@ to zero in RGBA8. The other widths use these paths.
 
 | Quality | Capture and filtering |
 | --- | --- |
-| Fast | Single sample. Below 6, shift by a fractional texel and reverse the shift at composition. From 6, use four bilinear samples for a 4×4 footprint. Add weighted outer taps for an 8×8 footprint before doubling the mask pitch. Set the internal `UseFastEightTap` to `false` to compare the four-sample filter with smaller pitch steps. |
+| Fast | Single sample. Below 6, shift by a fractional texel and reverse the shift at composition. From 6, average four bilinear samples per output pixel using a 4×4 box as the reference footprint. |
 | Balanced | 4× MSAA. At 16 and above, capture directly at half resolution. |
 | High | 4× MSAA at full resolution. At 16 and above, average 2×2 texels before filtering to retain thin features. |
+
+Fast increases the spacing of mask texels in steps and adjusts the sample
+offsets within each step. At `blur = 8 × pitch` the weights form a uniform
+4×4 box. This bounds the number of draws even for full-screen updates.
+Thin features can disappear when the grid changes. Use Balanced or High
+for animated blur widths where those changes are distracting.
 
 Balanced and High target Gaussian σ = `blur / 6`. At half resolution, subtract
 the estimated coverage and resampling variance (3/4 and 11/12 respectively)

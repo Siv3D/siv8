@@ -25,9 +25,6 @@ namespace s3d
 {
 	namespace
 	{
-		// Set to false to use the four-draw filter throughout Fast's wide-blur range.
-		constexpr bool UseFastEightTap = true;
-
 		// Default2D preserves destination alpha. A mask instead needs source-over coverage.
 		constexpr BlendState CaptureBlend = BlendState::Default2D
 			.sourceAlpha(BlendFactor::One).destinationAlpha(BlendFactor::OneMinusSourceAlpha);
@@ -39,7 +36,6 @@ namespace s3d
 			Direct,
 			Shift,
 			Box4,
-			Box8,
 			Gaussian,
 		};
 
@@ -48,7 +44,7 @@ namespace s3d
 			Filter filter;
 			double pitch = 1.0; // Logical pixels per mask texel
 			int32 reduction = 1; // Mask texels per output texel along each axis
-			double parameter = 0.0; // Sample offset, outer weight or Gaussian sigma
+			double parameter = 0.0; // Sample offset or Gaussian sigma
 
 			[[nodiscard]]
 			Size outputSize(const Size size) const noexcept
@@ -70,41 +66,20 @@ namespace s3d
 				return{ Filter::Shift, 1, 1, (0.5 - std::sqrt(0.25 - side)) };
 			}
 
+			// Keep the mask grid fixed between thresholds. Adjust the four bilinear
+			// samples within a step, then increase the pitch to bound the filter cost.
 			double pitch = 1;
-			if constexpr (UseFastEightTap)
+			for (const double step : { 1.5, 2.0, 3.0, 4.5, 6.0, 9.0, 12.0, 18.0, 24.0 })
 			{
-				while ((16 * pitch) <= blur)
+				if (blur < (6.25 * step))
 				{
-					pitch *= 2;
+					break;
 				}
-			}
-			else
-			{
-				// Smaller pitch steps replace the 8-wide kernel without additional passes.
-				for (const double step : { 1.5, 2.0, 3.0, 4.5, 6.0, 9.0, 12.0, 18.0, 24.0 })
-				{
-					if (blur < (6.25 * step))
-					{
-						break;
-					}
-					pitch = step;
-				}
+				pitch = step;
 			}
 
 			// u = 1 is the uniform 4x4 box, including reconstruction variance.
 			const double u = (blur / (8 * pitch));
-			if constexpr (UseFastEightTap)
-			{
-				if (1 < u)
-				{
-					// Broaden the same mask with an outer pair of bilinear taps.
-					// Match the output pitch before the next change of input grid.
-					const int32 reduction = (blur < (12.5 * pitch)) ? 2 : 4;
-					const double variance = (23.0 / 12 * u * u);
-					const double weight = ((variance - 1.25 - (reduction * reduction / 6.0)) / 16);
-					return{ Filter::Box8, pitch, reduction, std::clamp(weight, 0.0, 0.25) };
-				}
-			}
 			return{ Filter::Box4, pitch, 2, ((23 * u * u + 1) / 24) };
 		}
 
@@ -175,24 +150,6 @@ namespace s3d
 			{
 				sample(-s, -s, 1);
 				return;
-			}
-			if constexpr (UseFastEightTap)
-			{
-				if (plan.filter == Filter::Box8)
-				{
-					constexpr double offsets[] = { -3, -1, 1, 3 };
-					const double weights[] = { s, (0.5 - s), (0.5 - s), s };
-					sample(offsets[0], offsets[0], (s * s));
-					const ScopedRenderStates2D add{ SumBlend };
-					for (int32 y = 0; y < 4; ++y)
-					{
-						for (int32 x = (y == 0); x < 4; ++x)
-						{
-							sample(offsets[x], offsets[y], (weights[x] * weights[y]));
-						}
-					}
-					return;
-				}
 			}
 			sample(s, s, 0.25);
 			const ScopedRenderStates2D add{ SumBlend };

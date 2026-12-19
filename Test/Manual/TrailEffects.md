@@ -43,7 +43,7 @@ void Main()
 	const Font label{ 23, Typeface::Heavy }, number{ 18, Typeface::Medium }, percent{ 45, Typeface::Bold };
 	const ColorF orange{ U"#FF7544" }, blue{ U"#328CFF" }, violet{ U"#BF64FF" }, mint{ U"#38FFCB" };
 	const ColorF colors[]{ orange, blue, violet, mint };
-	GlowLayer2D glow{ Scene::Size(), 1.0, MSAASampleCount::X4MSAA };
+	GlowLayer2D glow{ Scene::Size(), GlowQuality::High };
 
 	Trail flame;
 	Trail bolt{ 240ms };

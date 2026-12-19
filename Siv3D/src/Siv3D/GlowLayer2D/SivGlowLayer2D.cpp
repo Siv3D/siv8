@@ -30,8 +30,7 @@ namespace s3d
 	public:
 
 		Size size{ 0, 0 };
-		const double scale;
-		const MSAASampleCount samples;
+		const GlowQuality quality;
 		ColorRenderTarget source;
 		RenderTexture blurred;
 		RenderTextureOps::Workspace work;
@@ -40,11 +39,10 @@ namespace s3d
 		bool rendering = false;
 		bool ready = false;
 
-		GlowLayer2DDetail(const Size logicalSize, const double resolutionScale, const MSAASampleCount sampleCount)
-			: scale{ resolutionScale }
-			, samples{ sampleCount }
+		GlowLayer2DDetail(const Size logicalSize, const GlowQuality glowQuality)
+			: quality{ glowQuality }
 		{
-			if (not ((0 < scale) && (scale <= 1)))
+			if (not ((0 < quality.resolutionScale) && (quality.resolutionScale <= 1)))
 			{
 				throw Error{ U"GlowLayer2D: resolutionScale must be in (0, 1]" };
 			}
@@ -62,13 +60,14 @@ namespace s3d
 				return;
 			}
 
+			const double scale = quality.resolutionScale;
 			const Size pixels{ static_cast<int32>(std::ceil(logicalSize.x * scale)),
 				static_cast<int32>(std::ceil(logicalSize.y * scale)) };
 			if ((not source) || (source.size() != pixels))
 			{
-				ColorRenderTarget next = (samples == MSAASampleCount::NoMSAA)
+				ColorRenderTarget next = (quality.samples == MSAASampleCount::NoMSAA)
 					? ColorRenderTarget{ RenderTexture{ pixels, GlowFormat } }
-					: ColorRenderTarget{ MSRenderTexture{ pixels, samples, GlowFormat } };
+					: ColorRenderTarget{ MSRenderTexture{ pixels, quality.samples, GlowFormat } };
 				if (not next)
 				{
 					throw Error{ U"GlowLayer2D: failed to create the light source target" };
@@ -99,7 +98,7 @@ namespace s3d
 				paint();
 			}
 			// Exiting the private target flushes its draws before resolve.
-			if (samples != MSAASampleCount::NoMSAA)
+			if (quality.samples != MSAASampleCount::NoMSAA)
 			{
 				source.resolve();
 			}
@@ -122,7 +121,7 @@ namespace s3d
 			if (blur && (radius != cachedRadius))
 			{
 				cachedRadius = -1;
-				RenderTextureOps::DualKawaseBlur(light, blurred, (radius * scale), work);
+				RenderTextureOps::DualKawaseBlur(light, blurred, (radius * quality.resolutionScale), work);
 				cachedRadius = radius;
 			}
 
@@ -143,8 +142,11 @@ namespace s3d
 		}
 	};
 
+	GlowLayer2D::GlowLayer2D(const Size size, const GlowQuality quality)
+		: pImpl{ std::make_unique<GlowLayer2DDetail>(size, quality) } {}
+
 	GlowLayer2D::GlowLayer2D(const Size size, const double resolutionScale, const MSAASampleCount samples)
-		: pImpl{ std::make_unique<GlowLayer2DDetail>(size, resolutionScale, samples) } {}
+		: GlowLayer2D{ size, GlowQuality{ resolutionScale, samples } } {}
 
 	GlowLayer2D::GlowLayer2D(GlowLayer2D&& other) noexcept = default;
 
@@ -155,6 +157,11 @@ namespace s3d
 	Size GlowLayer2D::size() const noexcept
 	{
 		return pImpl ? pImpl->size : Size{ 0, 0 };
+	}
+
+	GlowQuality GlowLayer2D::quality() const noexcept
+	{
+		return pImpl ? pImpl->quality : GlowQuality::Balanced;
 	}
 
 	void GlowLayer2D::resize(const Size size)

@@ -12,7 +12,7 @@
 # pragma once
 # include <memory>
 # include "FunctionRef.hpp"
-# include "MSAASampleCount.hpp"
+# include "GlowQuality.hpp"
 # include "PointsAndVectors.hpp"
 
 namespace s3d
@@ -28,24 +28,32 @@ namespace s3d
 	public:
 
 		/// @brief 光源を描くレイヤーを作成します。
+		/// @anchor glow_layer_2d_create
 		/// @param size レイヤーの論理サイズ（各辺 1 以上）。Scene のサイズ変更には resize() を使います。
-		/// @param resolutionScale 内部画像の解像度倍率（0 より大きく 1 以下）。各辺を切り上げます。
-		/// @param samples 光源を描くときの MSAA サンプル数
-		/// @remark `0.5` を指定すると、座標を変えずに縦横半分の解像度で光を作れます。細線には等倍と MSAA が適しています。
+		/// @param quality 光源の描画品質。レイヤーの使用中は一定です。
+		/// @remark 細い軌跡を光らせるには `GlowLayer2D glow{ Scene::Size(), GlowQuality::High };` が適しています。
 		/// @throws Error サイズや倍率が範囲外、内部画像の幅か高さが 16384 を超える、または指定した描画先を作成できない場合
 		[[nodiscard]]
-		explicit GlowLayer2D(Size size, double resolutionScale = 1.0, MSAASampleCount samples = MSAASampleCount::NoMSAA);
+		explicit GlowLayer2D(Size size, GlowQuality quality = GlowQuality::Balanced);
+
+		/// @brief 解像度倍率と MSAA を個別に指定してレイヤーを作成します。
+		/// @param size レイヤーの論理サイズ
+		/// @param resolutionScale 内部画像の解像度倍率（0 より大きく 1 以下）
+		/// @param samples 光源を描くときの MSAA サンプル数
+		/// @see @ref glow_layer_2d_create
+		[[nodiscard]]
+		explicit GlowLayer2D(Size size, double resolutionScale, MSAASampleCount samples = MSAASampleCount::NoMSAA);
 
 		GlowLayer2D(const GlowLayer2D&) = delete;
 		GlowLayer2D& operator =(const GlowLayer2D&) = delete;
 
 		/// @brief 光源と作業領域を移動します。
-		/// @param other 移動元。再代入までは size() だけを呼び出せます。
+		/// @param other 移動元。再代入までは size() と quality() だけを呼び出せます。
 		[[nodiscard]]
 		GlowLayer2D(GlowLayer2D&& other) noexcept;
 
 		/// @brief 光源と作業領域を移動代入します。
-		/// @param other 移動元。再代入までは size() だけを呼び出せます。
+		/// @param other 移動元。再代入までは size() と quality() だけを呼び出せます。
 		/// @return *this
 		GlowLayer2D& operator =(GlowLayer2D&& other) noexcept;
 
@@ -55,6 +63,11 @@ namespace s3d
 		/// @return 論理サイズ。移動元なら (0, 0)
 		[[nodiscard]]
 		Size size() const noexcept;
+
+		/// @brief 光源の描画品質を返します。
+		/// @return 個別に指定した場合も含め、設定した解像度倍率と MSAA サンプル数。移動元なら GlowQuality::Balanced
+		[[nodiscard]]
+		GlowQuality quality() const noexcept;
 
 		/// @brief 解像度倍率と MSAA 設定を保って論理サイズを変更し、光源を消去します。
 		/// @param size 新しい論理サイズ。同じサイズなら光源を保持します。

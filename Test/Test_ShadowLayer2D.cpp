@@ -101,6 +101,33 @@ TEST_CASE("ShadowLayer2D.odd_extent_reuse_across_blur_widths")
 	}
 }
 
+TEST_CASE("ShadowLayer2D.fast_box_coverage_and_wide_blur")
+{
+	constexpr Size size{ 192, 192 };
+	const RenderTexture output{ size };
+	ShadowLayer2D layer{ size, ShadowQuality::Fast };
+	// At blur 24, one 3×3 logical square covers one of the 16 mask texels
+	// contributing to each of the four central filtered texels.
+	layer.render(24, [] { Rect{ 96, 96, 3, 3 }.draw(); });
+	const Image spot = DrawMask(layer, output);
+	for (const int32 y : { 94, 97 })
+	{
+		for (const int32 x : { 94, 97 })
+		{
+			CHECK(spot[y][x].r >= 15);
+			CHECK(spot[y][x].r <= 17);
+		}
+	}
+	CHECK(spot[96][80].r == 0);
+
+	// A small change within a pitch step should keep the same sampling grid.
+	const auto paint = [] { Rect{ 57, 57, 78, 78 }.draw(); };
+	const Image before = DrawMask(layer.render(99.75, paint), output);
+	const Image after = DrawMask(layer.render(100, paint), output);
+	CHECK(after[96][96].r > 200);
+	CHECK_THAT(after, s3d::ImageDrawingTest::ImageEquals(before, 4));
+}
+
 TEST_CASE("ShadowLayer2D.transparent_edges_do_not_depend_on_capacity")
 {
 	// The even axis fills the last reduced texel. The odd axis can grow by
