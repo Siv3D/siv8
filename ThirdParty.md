@@ -45,7 +45,7 @@ Name | Version
 [muparser](https://github.com/beltoforion/muparser) | 
 [nanobench](https://github.com/martinus/nanobench) | v4.3.11
 [nanoflann](https://github.com/jlblancoc/nanoflann) | 2.0.2
-[Noto Emoji](https://github.com/googlefonts/noto-emoji) | v2.051
+[Noto Emoji](https://github.com/googlefonts/noto-emoji) | v2.057
 [Noto Sans CJK](https://github.com/notofonts/noto-cjk) | Version 2.004
 [Obfuscate](https://github.com/adamyaxley/Obfuscate) | 
 [Oniguruma](https://github.com/kkos/oniguruma) | v6.9.9
