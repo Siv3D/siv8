@@ -135,8 +135,11 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 図形に影を付けるときは、標準の 2D ブレンドで `card.drawShadow({ 0, 4 }, 24).draw(Palette::White);` のように影、本体の順で描きます。
 本体が半透明のときや、影を大きくずらすときは、影の中央が欠けないように既定の `fill = true` を使います。
 
-複数の描画をまとめるレイヤーは、どちらも `Fast`、`Balanced`（既定）、`High` から品質を選べます。
-細線を残したいときや影の幅をアニメーションさせるときは `Balanced` から試します。負荷を抑えるには、ぼかしの余白を含めて必要な範囲だけをレイヤーにします。
+影と光のレイヤーは、どちらも `Fast`、`Balanced`（既定）、`High` から品質を選べます。
+影の幅をアニメーションさせるときは `Balanced` から試します。
+`glow.draw()` で描く本体は `Balanced` と `High` のどちらも等倍・4× MSAA です。
+`Balanced` は光彩だけを縦横半分で保持します。半径の小さい光彩を拡大するときは、光彩も等倍で保持する `GlowQuality::High` が適しています。
+どちらも、ぼかしの余白を含めて必要な範囲だけをレイヤーにすると効率的です。
 影は `shadow.render(24, paint).drawShadow({ 4, 8 });`、光は `glow.render(paint).drawGlow(16);` で効果だけを描き、本体は別に描きます。
 影の幅を変えるときは再度 `render()` を呼びます。光の半径だけを変えるときは記録済みの光源を使えます。
 

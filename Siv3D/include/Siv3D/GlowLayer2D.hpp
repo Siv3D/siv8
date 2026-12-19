@@ -30,16 +30,17 @@ namespace s3d
 		/// @brief 光源を描くレイヤーを作成します。
 		/// @anchor glow_layer_2d_create
 		/// @param size レイヤーの論理サイズ（各辺 1 以上）。Scene のサイズ変更には resize() を使います。
-		/// @param quality 光源の描画品質。レイヤーの使用中は一定です。
-		/// @remark 細い軌跡を光らせるには `GlowLayer2D glow{ Scene::Size(), GlowQuality::High };` が適しています。
+		/// @param quality 光源と光彩の品質。レイヤーの使用中は一定です。
+		/// @remark 既定の GlowQuality::Balanced と GlowQuality::High は、どちらも光源を等倍・4× MSAA で記録します。
+		/// Balanced は光彩だけを縦横半分の解像度で保持します。
 		/// @throws Error サイズや倍率が範囲外、内部画像の幅か高さが 16384 を超える、または指定した描画先を作成できない場合
 		[[nodiscard]]
 		explicit GlowLayer2D(Size size, GlowQuality quality = GlowQuality::Balanced);
 
 		/// @brief 解像度倍率と MSAA を個別に指定してレイヤーを作成します。
 		/// @param size レイヤーの論理サイズ
-		/// @param resolutionScale 内部画像の解像度倍率（0 より大きく 1 以下）
-		/// @param samples 光源を描くときの MSAA サンプル数
+		/// @param resolutionScale 光源と光彩に共通の解像度倍率（0 より大きく 1 以下）
+		/// @param samples 光源を描くときの MSAA サンプル数。このオーバーロードでは省略時に MSAA を使いません。
 		/// @see @ref glow_layer_2d_create
 		[[nodiscard]]
 		explicit GlowLayer2D(Size size, double resolutionScale, MSAASampleCount samples = MSAASampleCount::NoMSAA);
@@ -64,12 +65,12 @@ namespace s3d
 		[[nodiscard]]
 		Size size() const noexcept;
 
-		/// @brief 光源の描画品質を返します。
-		/// @return 個別に指定した場合も含め、設定した解像度倍率と MSAA サンプル数。移動元なら GlowQuality::Balanced
+		/// @brief 光源と光彩の品質を返します。
+		/// @return 個別に指定した場合も含め、レイヤー作成時の設定。移動元なら GlowQuality::Balanced
 		[[nodiscard]]
 		GlowQuality quality() const noexcept;
 
-		/// @brief 解像度倍率と MSAA 設定を保って論理サイズを変更し、光源を消去します。
+		/// @brief 品質設定を保って論理サイズを変更し、光源を消去します。
 		/// @param size 新しい論理サイズ。同じサイズなら光源を保持します。
 		/// @throws Error 作成時と同じサイズ・描画先の制約を満たさない場合。元のレイヤーを保持します。
 		void resize(Size size);

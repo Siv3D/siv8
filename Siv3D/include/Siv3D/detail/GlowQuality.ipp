@@ -13,7 +13,7 @@
 
 namespace s3d
 {
-	inline constexpr GlowQuality GlowQuality::Fast{ 0.5, MSAASampleCount::NoMSAA };
+	inline constexpr GlowQuality GlowQuality::Fast{ 0.5, MSAASampleCount::NoMSAA, false };
 	inline constexpr GlowQuality GlowQuality::Balanced{};
-	inline constexpr GlowQuality GlowQuality::High{ 1.0, MSAASampleCount::X4MSAA };
+	inline constexpr GlowQuality GlowQuality::High{ 1.0, MSAASampleCount::X4MSAA, false };
 }

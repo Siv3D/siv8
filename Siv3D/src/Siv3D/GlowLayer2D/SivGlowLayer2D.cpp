@@ -16,6 +16,7 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/Renderer2D/ScopedLayerState.hpp>
+# include <Siv3D/RenderTextureOps/TextureProcessing.hpp>
 # include <cmath>
 
 namespace s3d
@@ -36,6 +37,7 @@ namespace s3d
 		RenderTextureOps::Workspace work;
 		Mat3x2 transform;
 		double cachedRadius = -1;
+		double blurWeight = 1;
 		bool rendering = false;
 		bool ready = false;
 
@@ -72,7 +74,9 @@ namespace s3d
 				{
 					throw Error{ U"GlowLayer2D: failed to create the light source target" };
 				}
-				RenderTexture output{ pixels, GlowFormat };
+				const Size blurSize = quality.halfResolutionGlow
+					? Size{ (pixels.x + 1) / 2, (pixels.y + 1) / 2 } : pixels;
+				RenderTexture output{ blurSize, GlowFormat };
 				if (not output)
 				{
 					throw Error{ U"GlowLayer2D: failed to create the blur target" };
@@ -121,23 +125,29 @@ namespace s3d
 			if (blur && (radius != cachedRadius))
 			{
 				cachedRadius = -1;
-				RenderTextureOps::DualKawaseBlur(light, blurred, (radius * quality.resolutionScale), work);
+				const double scaledRadius = (radius * quality.resolutionScale);
+				if (quality.halfResolutionGlow)
+				{
+					blurWeight = RenderTextureOps::Internal::DualKawaseBlurHalf(light, blurred, scaledRadius, work);
+				}
+				else
+				{
+					RenderTextureOps::DualKawaseBlur(light, blurred, scaledRadius, work);
+				}
 				cachedRadius = radius;
 			}
 
 			// RGB already contains coverage. The light target's alpha can remain zero.
 			const detail::ScopedLayerState state{ BlendState::Additive };
-			if (blur)
+			const double glow = blur ? (intensity * blurWeight) : 0.0;
+			const double sharp = ((includeSource ? 1.0 : 0.0) + (intensity - glow));
+			if (0 < sharp)
 			{
-				if (includeSource)
-				{
-					light.resized(size).draw();
-				}
-				blurred.resized(size).draw(ColorF{ intensity });
+				light.resized(size).draw(ColorF{ sharp });
 			}
-			else
+			if (0 < glow)
 			{
-				light.resized(size).draw(ColorF{ intensity + (includeSource ? 1.0 : 0.0) });
+				blurred.resized(size).draw(ColorF{ glow });
 			}
 		}
 	};
@@ -146,7 +156,7 @@ namespace s3d
 		: pImpl{ std::make_unique<GlowLayer2DDetail>(size, quality) } {}
 
 	GlowLayer2D::GlowLayer2D(const Size size, const double resolutionScale, const MSAASampleCount samples)
-		: GlowLayer2D{ size, GlowQuality{ resolutionScale, samples } } {}
+		: GlowLayer2D{ size, GlowQuality{ resolutionScale, samples, false } } {}
 
 	GlowLayer2D::GlowLayer2D(GlowLayer2D&& other) noexcept = default;
 

@@ -591,17 +591,10 @@ namespace s3d
 			DualKawaseBlur(source.texture, GetSourceRect(source), destination, destinationRect, radius, work);
 		}
 
-		void DualKawaseBlur(const Texture& source, const Rect& sourceRect, const RenderTexture& destination, const Rect& destinationRect, const double radius, Workspace& work)
+		static void ApplyDualKawaseBlur(const Texture& source, const Rect& sourceRect, const RenderTexture& destination,
+			const Rect& destinationRect, const double strength, Workspace& work)
 		{
-			const bool empty = ValidateRegions(source, sourceRect, destination, destinationRect);
-			ValidateSameSize(sourceRect, destinationRect);
-			ValidateAmount(radius, 256);
-			if (empty)
-			{
-				return;
-			}
-
-			if ((radius == 0) || (sourceRect.size == Size{ 1, 1 }))
+			if ((strength == 0) || (sourceRect.size == Size{ 1, 1 }))
 			{
 				CopyOrConvert(source, sourceRect, destination, destinationRect, work);
 				return;
@@ -618,7 +611,6 @@ namespace s3d
 				sizes[++maximum] = Size{ (size.x + 1) / 2, (size.y + 1) / 2 };
 			}
 
-			const double strength = std::log2(radius + 1);
 			const int32 whole = static_cast<int32>(std::floor(strength));
 			const float fraction = static_cast<float>(strength - whole);
 			const bool transition = ((fraction > 0) && (whole < maximum));
@@ -682,6 +674,29 @@ namespace s3d
 			}
 
 			plan.submit();
+		}
+
+		void DualKawaseBlur(const Texture& source, const Rect& sourceRect, const RenderTexture& destination, const Rect& destinationRect, const double radius, Workspace& work)
+		{
+			const bool empty = ValidateRegions(source, sourceRect, destination, destinationRect);
+			ValidateSameSize(sourceRect, destinationRect);
+			ValidateAmount(radius, 256);
+			if (not empty)
+			{
+				ApplyDualKawaseBlur(source, sourceRect, destination, destinationRect, std::log2(radius + 1), work);
+			}
+		}
+
+		double Internal::DualKawaseBlurHalf(const Texture& source, const RenderTexture& destination, const double radius, Workspace& work)
+		{
+			const Size size = source.size();
+			assert((destination.size() == Size{ (size.x + 1) / 2, (size.y + 1) / 2 }));
+			// DualUp samples integer texel offsets. Filter on the half-size grid
+			// and let the final draw interpolate it. Below one level the blend
+			// needs the full-size source, so leave that blend to the caller too.
+			const double strength = std::log2(radius + 1);
+			ApplyDualKawaseBlur(source, Rect{ size }, destination, Rect{ destination.size() }, std::max(1.0, strength), work);
+			return std::min(strength, 1.0);
 		}
 	}
 }

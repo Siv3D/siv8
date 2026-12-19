@@ -9,6 +9,7 @@
 # include "ImageDrawingTestHelper.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp"
+# include <algorithm>
 
 namespace
 {
@@ -22,9 +23,10 @@ namespace
 
 TEST_CASE("GlowLayer2D.quality_presets_match_explicit_settings")
 {
-	static_assert(GlowQuality::Fast == GlowQuality{ 0.5, MSAASampleCount::NoMSAA });
-	static_assert(GlowQuality::Balanced == GlowQuality{ 1.0, MSAASampleCount::NoMSAA });
-	static_assert(GlowQuality::High == GlowQuality{ 1.0, MSAASampleCount::X4MSAA });
+	static_assert(GlowQuality::Fast == GlowQuality{ 0.5, MSAASampleCount::NoMSAA, false });
+	static_assert(GlowQuality::Balanced == GlowQuality{ 1.0, MSAASampleCount::X4MSAA, true });
+	static_assert(GlowQuality::High == GlowQuality{ 1.0, MSAASampleCount::X4MSAA, false });
+	static_assert(GlowQuality{} == GlowQuality::Balanced);
 	constexpr Size size{ 31, 17 };
 	const RenderTexture output{ size };
 	const auto capture = [&](const GlowLayer2D& layer, const bool includeSource)
@@ -44,14 +46,14 @@ TEST_CASE("GlowLayer2D.quality_presets_match_explicit_settings")
 		return Read(output);
 	};
 	const auto paint = [] { Circle{ 15.25, 8, 4 }.draw(Color{ 120, 60, 0 }); };
-	GlowLayer2D defaults{ size };
-	CHECK(defaults.quality() == GlowQuality::Balanced);
-	defaults.render(paint);
+	const GlowLayer2D scaleOnly{ size, 1.0 };
+	CHECK(scaleOnly.quality() == GlowQuality{ 1.0, MSAASampleCount::NoMSAA, false });
 	for (const auto quality : { GlowQuality::Fast, GlowQuality::Balanced, GlowQuality::High })
 	{
 		CAPTURE(quality.resolutionScale, quality.samples);
 		GlowLayer2D preset{ size, quality };
-		GlowLayer2D manual{ size, quality.resolutionScale, quality.samples };
+		auto manual = (quality == GlowQuality::Balanced) ? GlowLayer2D{ size }
+			: GlowLayer2D{ size, quality.resolutionScale, quality.samples };
 		CHECK(preset.quality() == quality);
 		CHECK(manual.quality() == quality);
 		preset.render(paint);
@@ -62,10 +64,73 @@ TEST_CASE("GlowLayer2D.quality_presets_match_explicit_settings")
 			const Image expected = capture(manual, includeSource);
 			CHECK(expected[8][15].r > 0);
 			CHECK_THAT(capture(preset, includeSource), s3d::ImageDrawingTest::ImageEquals(expected));
-			if (quality == GlowQuality::Balanced)
+		}
+	}
+}
+
+TEST_CASE("GlowLayer2D.default_source_matches_scene_msaa_coverage")
+{
+	constexpr Size size{ 32, 24 };
+	const auto paint = []
+	{
+		Triangle{ Vec2{ 2, 2 }, Vec2{ 28, 7 }, Vec2{ 4, 21 } }.draw(Palette::White);
+	};
+	const MSRenderTexture direct{ size, Palette::Black, Scene::DefaultMSAASampleCount };
+	{
+		const ScopedRenderTarget2D target{ direct };
+		paint();
+	}
+	direct.resolve();
+	Image expected;
+	REQUIRE(direct.readAsImage(expected));
+	REQUIRE(std::any_of(expected.begin(), expected.end(), [](Color c) { return (0 < c.r) && (c.r < 255); }));
+
+	// Zero intensity isolates the source. The destination cannot add MSAA coverage.
+	const RenderTexture output{ size };
+	for (const auto quality : { GlowQuality::Balanced, GlowQuality::High })
+	{
+		GlowLayer2D glow{ size, quality };
+		{
+			const ScopedRenderTarget2D target{ output };
+			output.clear(Palette::Black);
+			glow.render(paint).draw(16, 0);
+		}
+		CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
+	}
+}
+
+TEST_CASE("GlowLayer2D.balanced_halo_tracks_high_across_blur_levels")
+{
+	GlowLayer2D balanced{ Size{ 1, 1 } };
+	GlowLayer2D high{ Size{ 1, 1 }, GlowQuality::High };
+	for (const Size size : { Size{ 1, 1 }, Size{ 64, 48 }, Size{ 65, 49 } })
+	{
+		const RenderTexture output{ size };
+		const auto paint = [=]
+		{
+			CHECK(Graphics2D::GetDrawingSize() == size);
+			const int32 x = (size.x / 2);
+			Rect{ x, (size.y / 4), 1, (size.y / 2 + 1) }.draw(Color{ 128, 64, 16 });
+		};
+		balanced.resize(size);
+		high.resize(size);
+		balanced.render(paint);
+		high.render(paint);
+		for (const double radius : { 0.0, 0.001, 0.5, 1.0, 2.0, 3.0, 11.0, 0.5 })
+		{
+			CAPTURE(size, radius);
+			const auto capture = [&](const GlowLayer2D& glow)
 			{
-				CHECK_THAT(capture(defaults, includeSource), s3d::ImageDrawingTest::ImageEquals(expected));
-			}
+				{
+					const ScopedRenderTarget2D target{ output };
+					output.clear(Palette::Black);
+					// Reuse the blur across changes in intensity and source visibility.
+					glow.drawGlow(radius, 0.5).draw(radius, 0.25);
+				}
+				return Read(output);
+			};
+			const Image expected = capture(high);
+			CHECK_THAT(capture(balanced), s3d::ImageDrawingTest::ImageEquals(expected, 2));
 		}
 	}
 }
@@ -73,7 +138,7 @@ TEST_CASE("GlowLayer2D.quality_presets_match_explicit_settings")
 TEST_CASE("GlowLayer2D.custom_quality_round_trip")
 {
 	constexpr Size size{ 31, 17 };
-	constexpr GlowQuality custom{ 0.75, MSAASampleCount::X4MSAA };
+	constexpr GlowQuality custom{ 0.75, MSAASampleCount::X4MSAA, false };
 	GlowLayer2D original{ size, custom.resolutionScale, custom.samples };
 	GlowLayer2D copySettings{ size, original.quality() };
 	GlowLayer2D moved{ std::move(original) };

@@ -50,12 +50,23 @@ allows a single callback to draw both the sharp trails and their halos in the
 [Trail gallery](../../Test/Manual/TrailEffects.md). The last blur can be reused
 across placements and intensities until the next capture or size change.
 
-- **Quality and reuse.** [GlowQuality](../../Siv3D/include/Siv3D/GlowQuality.hpp)
-  presets select the same resolution and MSAA settings as the numeric
-  constructor. `quality()` returns the pair so a custom setting can be reused
-  without assigning it a preset name. The capture resolution also affects the
-  sharp source in `draw()`. For a lower-resolution halo around a crisp sprite,
-  draw the sprite separately and use `drawGlow()`.
+- **Source coverage.** `draw()` composites a resolved source texture. Scene
+  MSAA cannot recover detail lost during capture. Both the default
+  [GlowQuality](../../Siv3D/include/Siv3D/GlowQuality.hpp) (`Balanced`) and
+  `High` capture at full resolution with 4× MSAA. `Fast` halves both axes
+  before capture and disables MSAA. The numeric scale overload uses the
+  same resolution for source and halo, with MSAA off unless specified.
+  Use `quality()` to retain all three settings when recreating a layer.
+- **Halo storage.** `Balanced` keeps the same Kawase levels and final
+  eight samples as `High`, writing the last pass at half width and height
+  (rounded up). Integer texel offsets let linear interpolation at composition
+  reproduce the filter in the interior at pixel-aligned 1:1 placement, up to
+  rounding. Clamping at the edges and transformed draws can differ, especially
+  at small radii. Below one internal pixel, mix the filtered halo with the
+  full source using `log2(1 + radius)` as the filtered weight. Cache the
+  weight with the halo so intensity and source visibility can change freely.
+  The [layer tests](../../Test/Test_GlowLayer2D.cpp) check source coverage
+  against direct drawing and halo continuity across small radii and odd sizes.
 - **Blur timing.** Glow keeps the source at a fixed resolution, so a new
   radius only needs another blur. [ShadowLayer2D](#shadowlayer2d) uses the
   blur width to choose the capture resolution and takes it in `render()`.
