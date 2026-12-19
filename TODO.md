@@ -187,7 +187,10 @@
 
 ## Renderer2D / 影と光彩
 
-- [影と光彩の検討計画](docs/renderer2d/proposals/shadow-and-glow.md)に沿い、極小形状の動き、記録の共有、枠線の光彩、内側の影を実例で必要性が確認できたものから再検討する。
+- **NVIDIA / D3D11 での `drawGlow()` の一時的な増光（低優先度）**。黒地の RGBA8・4× MSAA で、中心を半画素ずらした 4×4 の正方形を 2 倍表示で多数描く。白い光彩（`blur = 0.0625`）に不透明な黒い本体を重ねると、まれに隣り合う 2 辺が 1 フレームだけ明るくなる。
+  [再読み出しと再 resolve](docs/renderer2d/README.md#comparing-2d-effects)で結果は変わらず、MSAA の一部のサンプル値にも差がある。実際のアプリでちらつきが問題になったら、通常描画と単純な加算描画を対照に、水平・垂直位置を独立に変えて GPU・ドライバーによる差を調べる。
+- 細線や小円の揺れが目立つ場合は、[移動とぼかし幅の変化を分けて検証する](docs/renderer2d/proposals/shadow-and-glow.md#動かしたときの安定性)。
+- [影と多色光彩の記録共有、枠線の光彩、内側の影](docs/renderer2d/proposals/shadow-and-glow.md)は、既存 API での負荷や表現上の制約が具体化したものから再検討する。
 
 ## Renderer2D / レンダーステート
 

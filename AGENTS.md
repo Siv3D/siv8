@@ -8,7 +8,8 @@ with runtime performance suitable for repeated use in a real-time frame loop.
 
 - Start API design with realistic caller code. Favor readable expressions, useful defaults, and operations that compose naturally with Siv3D's existing types. Keep naming, argument order, and behavior consistent across related APIs; add conveniences when they meaningfully simplify common tasks.
 - Make ease of use and efficiency work together. Consider the cost of the whole caller operation, including intermediate objects and repeated preparation. Simple drawing calls should have efficient direct paths where worthwhile, and repeated work should be able to reuse storage or prepared data.
-- Judge drawing APIs by their visible results as well as their contracts and measured cost. Handle boundaries reached naturally during animation, such as zero size or short paths. Balance visual quality and bounded work; describe practical limits instead of promising expensive perfection for every geometry.
+- Judge drawing APIs by their visible results as well as their contracts and measured cost. Handle boundaries reached naturally during animation, such as zero size or short paths. Balance visual quality with bounded work and document practical limits.
+- Prefer effect defaults that preserve the detail of the original drawing. Make any loss of detail in faster settings explicit.
 - Keep API documentation useful for creating things: clear conditions and outcomes, concise explanations, and concrete examples. Let implementation and verification details live in development guides.
 
 ## Choose the task

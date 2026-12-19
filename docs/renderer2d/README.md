@@ -15,7 +15,7 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
   [ShadowLayer2D](render-texture-ops.md#shadowlayer2d) |
   [Scene config & render resolution](scene-high-resolution.md)
 - **Geometry & scopes** [NinePatch](nine-patch.md) |
-  [Shape shadows](#shape-shadows) |
+  [Shape shadows and glows](#shape-shadows) |
   [Vertex-ID triangles](draw-triangles.md) |
   [ScopedQuadWarp2D](quad-warp.md) |
   [Color scopes](color-scopes.md) |
@@ -28,6 +28,8 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
 
 ## Validation and proposals
 
+- **Effect quality** [Comparing 2D effects](#comparing-2d-effects) |
+  [Shadow and glow gallery](../../Test/Manual/Renderer2DShadow.md)
 - **Text layout** [Anchors, wrapping and glyph geometry](text-layout.md)
 - **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers)
 - **Manual galleries** [Six particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
@@ -39,7 +41,31 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
   [Renderer2DRMSScaling](../../Test/Manual/Renderer2DRMSScaling.md) |
   [Renderer2DGeometryExtensions](../../Test/Manual/Renderer2DGeometryExtensions.md)
 - **Proposals and measurements** [Texture processing](proposals/texture-processing.md) |
+  [Shadows and glows](proposals/shadow-and-glow.md) |
   [Shader optimization](proposals/shader-optimization-plan.md)
+
+## Comparing 2D effects
+
+- **Isolate the source.** Compare the source alone, the effect alone and
+  the composite at the same position. For example, the [glow coverage test](../../Test/Test_GlowLayer2D.cpp)
+  compares a white triangle drawn directly with scene MSAA against
+  `glow.draw(radius, 0)` on black. This exposes detail lost during capture.
+  Check the [visible edge](#checking-the-edge-under-an-opaque-shape) again
+  with an opaque body over the effect.
+- **Vary one input at a time.** Sweep through zero and either side of a
+  geometry or filter transition at fixed positions. Then move the same
+  shape in subpixel steps at a fixed blur. The maximum pixel difference
+  between frames catches local seams. Summing the light on black helps
+  distinguish changes in brightness from light moving between pixels.
+- **Check intermittent changes.** Repeat identical frames with fixed inputs.
+  On a mismatch, save the first image before redrawing. For a retained
+  [MSAA target](render-texture.md), reread the resolved image, then resolve
+  again and compare. If available, inspect the individual samples in the
+  affected area. Record the actual adapter and driver when comparing devices.
+- **Match the workload.** Check the [overlap and draw order](../../app-dev/guides/shadow-and-glow.md#重なりと描画順)
+  before comparing timings. Measure fresh and cached draws separately.
+  Distinguish draw counts, CPU submission, GPU time and elapsed time that
+  includes a blocking readback.
 
 ## Direct textured and curved drawing helpers
 
@@ -113,8 +139,7 @@ The five shapes implement `drawGlow()` as a filled, zero-offset shadow under
 shader scales both the premultiplied RGB and the caller's additive color.
 The target alpha is preserved. Grouping the glows before the bodies allows
 the renderer to batch across calls, but puts every body in front of every
-glow. See the [drawing guide](../../app-dev/guides/shadow-and-glow.md) and
-[follow-up proposals](proposals/shadow-and-glow.md).
+glow. See the [drawing guide](../../app-dev/guides/shadow-and-glow.md).
 
 [Line shadows](../../Siv3D/src/Siv3D/Line/SivLine.cpp) use the same `Float2`
 endpoints as the stroke to keep their directions aligned near zero length.

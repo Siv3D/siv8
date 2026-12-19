@@ -34,6 +34,9 @@ description: >-
    step and reuse the result across drawing passes. Check the
    [time guide](../../../app-dev/guides/time.md) for animation and the
    [physics guide](../../../app-dev/guides/physics2d.md) for fixed steps and contacts.
+   For [shadows and glows](../../../app-dev/guides/shadow-and-glow.md),
+   choose between drawing each shape and recording a layer based on how
+   overlaps should blend and whether the glow should retain source colors.
 4. For standalone sources and [manual checks](../../../Test/Manual/), use
    [check.py](../../../app-dev/README.md#maincpp-の構文検査) with the source or
    Markdown path. It checks each program separately and reports original lines.

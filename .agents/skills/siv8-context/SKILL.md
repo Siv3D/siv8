@@ -57,6 +57,9 @@ description: >-
 Use the [host workflow](../../../docs/development/README.md#build-and-test).
 Group related boundary cases, use `static_assert` for compile-time contracts,
 and keep meaningful regression coverage when consolidating tests.
+For [2D effects](../../../docs/renderer2d/README.md#comparing-2d-effects),
+compare source coverage and the final composite separately. Vary position
+and effect parameters independently to isolate motion artifacts.
 Check [specialized tools](../../../tools/README.md) for isolated instrumentation,
 fault injection, or benchmarks. Use the [app guide](../../../app-dev/README.md)
 to check the caller experience after changing a public API.
