@@ -238,7 +238,7 @@ namespace s3d
 			for (uint32 level = 0; level < sourceLevels; ++level)
 			{
 				const MipSource mip = getSource(level);
-				auto upload = NS::TransferPtr(device->newBuffer(mip.bytes.data(), mip.bytes.size_bytes(), MTL::ResourceOptionCPUCacheModeDefault));
+				auto upload = NS::TransferPtr(device->newBuffer(mip.bytes.data(), mip.bytes.size_bytes(), MTL::ResourceCPUCacheModeDefaultCache));
 				if (not upload)
 				{
 					encoder->endEncoding();
@@ -332,11 +332,11 @@ namespace s3d
 		const NS::UInteger dataSize = (static_cast<NS::UInteger>(rowPitch) * size.y);
 		if (data.empty())
 		{
-			m_uploadBuffer = NS::TransferPtr(device->newBuffer(dataSize, MTL::ResourceOptionCPUCacheModeWriteCombined));
+			m_uploadBuffer = NS::TransferPtr(device->newBuffer(dataSize, MTL::ResourceCPUCacheModeWriteCombined));
 		}
 		else
 		{
-			m_uploadBuffer = NS::TransferPtr(device->newBuffer(data.data(), dataSize, MTL::ResourceOptionCPUCacheModeWriteCombined));
+			m_uploadBuffer = NS::TransferPtr(device->newBuffer(data.data(), dataSize, MTL::ResourceCPUCacheModeWriteCombined));
 		}
 		if (not m_uploadBuffer)
 		{

@@ -12,16 +12,20 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
    in `ThirdParty.md` before replacing anything so local patches are preserved.
 2. Normalize line endings to LF and strip newly introduced trailing whitespace
    (`git diff --check`).
-3. Update `ThirdParty.md` and verify `LicenseList.hpp` against the bundled
-   headers and upstream license files (check actual copyright notices rather
-   than inferring years from release dates). For `BSD_3_LICENSE`, pass the
+3. Update the version in `ThirdParty.md` as plain text. Link the library name
+   to its upstream project. Add a link in the Version column only when
+   readers need important context, such as local fixes that change behavior.
+   In that case, link the descriptive note. Keep any release and build links
+   needed for maintenance in this guide.
+4. Verify `LicenseList.hpp` against the bundled headers and upstream license
+   files. Use the years in the copyright notices. For `BSD_3_LICENSE`, pass the
    exact name after “Neither the name of” in clause 3. Use the original text
    if any other wording differs, including the disclaimer (as in
    [libjpeg-turbo](../../Siv3D/lib/Windows/libjpeg-turbo/LICENSE.md) and
    [Zstandard](../../Siv3D/src/ThirdParty/zstd/LICENSE)).
-4. If added, removed, or renamed files affect engine targets, update both
+5. If added, removed, or renamed files affect engine targets, update both
    platform projects and `.filters` (`./macOS/validate-projects.sh`).
-5. Rebuild the engine and test targets together—upstream libraries generally do
+6. Rebuild the engine and test targets together—upstream libraries generally do
    not guarantee ABI compatibility across releases—and run the library's focused
    filter followed by the [host test suite](README.md#build-and-test).
 
@@ -285,6 +289,21 @@ cmake -P WindowsDesktop/build-curl.cmake
 **macOS** uses the system libcurl. The app target links SDK `usr/lib/libcurl.tbd`
 and the standalone runner passes `-lcurl`. Check the linked system path with
 `otool -L`, then verify TLS and asynchronous DNS on the minimum supported OS.
+
+## metal-cpp
+
+- Update `Foundation/`, `Metal/` and `QuartzCore/` together under
+  [ThirdParty](../../Siv3D/src/ThirdParty). The headers use relative includes
+  across these directories. Keep the implementation macros in
+  [Metal.cpp](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/Renderer/Metal/Metal.cpp)
+  only. These headers are private to the macOS backend.
+- Compare the numeric pixel formats in
+  [SivTextureFormat.cpp](../../Siv3D/src/Siv3D/TextureFormat/SivTextureFormat.cpp)
+  with [MTLPixelFormat.hpp](../../Siv3D/src/ThirdParty/Metal/MTLPixelFormat.hpp).
+  The shared table spells Metal's `BC1_RGBA` and `BC3_RGBA` with an extra
+  `Unorm`, including their sRGB variants.
+- Run `./macOS/run-tests.sh '--test-case=~[benchmark]*Metal*,Renderer2DUpload.*,TextureFormat.*'`
+  for focused validation.
 
 ## miniaudio
 

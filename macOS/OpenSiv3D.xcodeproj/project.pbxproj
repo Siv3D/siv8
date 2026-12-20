@@ -3655,6 +3655,41 @@
 		F9FD0BAC2D1D334700A584CE /* MTLRenderPass.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9FD0B632D1D334700A584CE /* MTLRenderPass.hpp */; };
 		F9FD0BAD2D1D334700A584CE /* MTLBinaryArchive.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9FD0B392D1D334700A584CE /* MTLBinaryArchive.hpp */; };
 		F9FD0BAE2D1D334700A584CE /* MTLComputePipeline.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9FD0B442D1D334700A584CE /* MTLComputePipeline.hpp */; };
+		8B7F4D498B5A5FFA87A423AF /* MTL4AccelerationStructure.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C8F12F2A1F01503483028C7F /* MTL4AccelerationStructure.hpp */; };
+		335400784CAC57C196B2D105 /* MTL4Archive.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E1140C3AC4B45064A2C3D3E6 /* MTL4Archive.hpp */; };
+		FC49C628A4F058458EB1A4FC /* MTL4ArgumentTable.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E7D2DD828FEB530B9F98C297 /* MTL4ArgumentTable.hpp */; };
+		0D74B5D0401E59CEB65E5556 /* MTL4BinaryFunction.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B1D19A0FF1AD558C916080C6 /* MTL4BinaryFunction.hpp */; };
+		9DBF0CEB3ADE58FBB8F462A2 /* MTL4BinaryFunctionDescriptor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 169ECC0C6D385F5595EC93ED /* MTL4BinaryFunctionDescriptor.hpp */; };
+		0F6940D7ABF258C7A8A9A6C3 /* MTL4CommandAllocator.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9E0D442CCEE7514A8A34A8B6 /* MTL4CommandAllocator.hpp */; };
+		F432BCE5D16857A0860619CF /* MTL4CommandBuffer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FAC3744B07A15F91939FE952 /* MTL4CommandBuffer.hpp */; };
+		2EF532C3788D55B5A3D12836 /* MTL4CommandEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 29EEEBCD680C5B0B8D0F5111 /* MTL4CommandEncoder.hpp */; };
+		B68065F019485AAB8A184766 /* MTL4CommandQueue.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2DF1151AAA995DCA9595DA86 /* MTL4CommandQueue.hpp */; };
+		073B16CE9D8A5D5BB43AF96F /* MTL4CommitFeedback.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BDB432EF85285E52A4935690 /* MTL4CommitFeedback.hpp */; };
+		D72CEE5349C857D0B4705045 /* MTL4Compiler.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BE006381B69F5DEF9015F5A0 /* MTL4Compiler.hpp */; };
+		832E9949534354A2983C705C /* MTL4CompilerTask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BA79D0D762635A9F9CD316C7 /* MTL4CompilerTask.hpp */; };
+		2D28C553397156778FDDBE83 /* MTL4ComputeCommandEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 1A5BDEBBE106595985E82C14 /* MTL4ComputeCommandEncoder.hpp */; };
+		3C20CD9AE8EF507DB64DEB0C /* MTL4ComputePipeline.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F33A62D86B3C5AB18C36F96A /* MTL4ComputePipeline.hpp */; };
+		7DA08C96E0075704830EE112 /* MTL4Counters.hpp in Headers */ = {isa = PBXBuildFile; fileRef = ECDC1460F09E58B198035299 /* MTL4Counters.hpp */; };
+		1F8DF1D122CE59F1AE8F41F1 /* MTL4FunctionDescriptor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 23CD1781F3455836998F64DF /* MTL4FunctionDescriptor.hpp */; };
+		73CDBED0F3D35DA395B751AA /* MTL4LibraryDescriptor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 24DB9C194AE85282907A86A4 /* MTL4LibraryDescriptor.hpp */; };
+		E6ADA64A7279511E9F8C2306 /* MTL4LibraryFunctionDescriptor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 11C0421038A554809A7BE469 /* MTL4LibraryFunctionDescriptor.hpp */; };
+		6C27E9130AA25905A24E3C1A /* MTL4LinkingDescriptor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 009DCA3FC1A85AB5A15576EE /* MTL4LinkingDescriptor.hpp */; };
+		E786D252861D512FBD356CA1 /* MTL4MachineLearningCommandEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 84EA83D4602E5700AEEE6B99 /* MTL4MachineLearningCommandEncoder.hpp */; };
+		9668678A2B1353EB81C6E7A5 /* MTL4MachineLearningPipeline.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AF0FBB728FC357A28EB5FE32 /* MTL4MachineLearningPipeline.hpp */; };
+		00A0E193CBD8576AA7B0BA29 /* MTL4MeshRenderPipeline.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7F9EC96CC4455C91B78BAD4E /* MTL4MeshRenderPipeline.hpp */; };
+		99B3413CDF7E5A67BAA33E13 /* MTL4PipelineDataSetSerializer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AC5F64F3F9FB597AA3D6454D /* MTL4PipelineDataSetSerializer.hpp */; };
+		2B1E0EC047865002A60FCC58 /* MTL4PipelineState.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 19D25484190B5BAF9DAC1B01 /* MTL4PipelineState.hpp */; };
+		7E6F94847FFB59A59BADCF07 /* MTL4RenderCommandEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2F5BF7ECF96A5EF6838361BC /* MTL4RenderCommandEncoder.hpp */; };
+		344564AEB8E654DAAB2E4CA8 /* MTL4RenderPass.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AB146FB502FD5C2B8FED2560 /* MTL4RenderPass.hpp */; };
+		C9857F2188055AED8834510A /* MTL4RenderPipeline.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6D3E008D0F695E31AD5B00A9 /* MTL4RenderPipeline.hpp */; };
+		915AD7AEC2FB540980158441 /* MTL4SpecializedFunctionDescriptor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AEE3BF6026845249AF350B58 /* MTL4SpecializedFunctionDescriptor.hpp */; };
+		1D95C930771B5A2BAB5C9725 /* MTL4StitchedFunctionDescriptor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3AD89FD1DFC15FDE902B7DB5 /* MTL4StitchedFunctionDescriptor.hpp */; };
+		BEC805BB5FE2593FB462B7FC /* MTL4TileRenderPipeline.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3DAFE989192E5EA78A9C7641 /* MTL4TileRenderPipeline.hpp */; };
+		A7C1D3105FB45A85A1625727 /* MTLDataType.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7CCB6F9279E25B49BFB45C8C /* MTLDataType.hpp */; };
+		BC1E79CCDC22571A85500482 /* MTLGPUAddress.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 1447DDF32B9B50319F314B05 /* MTLGPUAddress.hpp */; };
+		3A8854452E675FAB997F9B7D /* MTLResourceViewPool.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5005D9B24172557891ACC0A3 /* MTLResourceViewPool.hpp */; };
+		1DE7F93CC2B55F199853D8EB /* MTLTensor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2CA4AE4D0F625BD29231A794 /* MTLTensor.hpp */; };
+		3CBB317CD30852ABA4563696 /* MTLTextureViewPool.hpp in Headers */ = {isa = PBXBuildFile; fileRef = DC78C1B2A1D653B49C99255F /* MTLTextureViewPool.hpp */; };
 		F9FD0BB02D1DA6B900A584CE /* Mat3x3.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9FD0BAF2D1DA6B900A584CE /* Mat3x3.hpp */; };
 		F9FD0BB22D1DA6CC00A584CE /* Mat3x3.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9FD0BB12D1DA6CC00A584CE /* Mat3x3.ipp */; };
 		F9FD0BB52D1DA6EA00A584CE /* SivMat3x3.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9FD0BB32D1DA6EA00A584CE /* SivMat3x3.cpp */; };
@@ -7745,6 +7780,41 @@
 		F9FD0B6D2D1D334700A584CE /* MTLVersion.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTLVersion.hpp; sourceTree = "<group>"; };
 		F9FD0B6E2D1D334700A584CE /* MTLVertexDescriptor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTLVertexDescriptor.hpp; sourceTree = "<group>"; };
 		F9FD0B6F2D1D334700A584CE /* MTLVisibleFunctionTable.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTLVisibleFunctionTable.hpp; sourceTree = "<group>"; };
+		C8F12F2A1F01503483028C7F /* MTL4AccelerationStructure.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4AccelerationStructure.hpp; sourceTree = "<group>"; };
+		E1140C3AC4B45064A2C3D3E6 /* MTL4Archive.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4Archive.hpp; sourceTree = "<group>"; };
+		E7D2DD828FEB530B9F98C297 /* MTL4ArgumentTable.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4ArgumentTable.hpp; sourceTree = "<group>"; };
+		B1D19A0FF1AD558C916080C6 /* MTL4BinaryFunction.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4BinaryFunction.hpp; sourceTree = "<group>"; };
+		169ECC0C6D385F5595EC93ED /* MTL4BinaryFunctionDescriptor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4BinaryFunctionDescriptor.hpp; sourceTree = "<group>"; };
+		9E0D442CCEE7514A8A34A8B6 /* MTL4CommandAllocator.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4CommandAllocator.hpp; sourceTree = "<group>"; };
+		FAC3744B07A15F91939FE952 /* MTL4CommandBuffer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4CommandBuffer.hpp; sourceTree = "<group>"; };
+		29EEEBCD680C5B0B8D0F5111 /* MTL4CommandEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4CommandEncoder.hpp; sourceTree = "<group>"; };
+		2DF1151AAA995DCA9595DA86 /* MTL4CommandQueue.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4CommandQueue.hpp; sourceTree = "<group>"; };
+		BDB432EF85285E52A4935690 /* MTL4CommitFeedback.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4CommitFeedback.hpp; sourceTree = "<group>"; };
+		BE006381B69F5DEF9015F5A0 /* MTL4Compiler.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4Compiler.hpp; sourceTree = "<group>"; };
+		BA79D0D762635A9F9CD316C7 /* MTL4CompilerTask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4CompilerTask.hpp; sourceTree = "<group>"; };
+		1A5BDEBBE106595985E82C14 /* MTL4ComputeCommandEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4ComputeCommandEncoder.hpp; sourceTree = "<group>"; };
+		F33A62D86B3C5AB18C36F96A /* MTL4ComputePipeline.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4ComputePipeline.hpp; sourceTree = "<group>"; };
+		ECDC1460F09E58B198035299 /* MTL4Counters.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4Counters.hpp; sourceTree = "<group>"; };
+		23CD1781F3455836998F64DF /* MTL4FunctionDescriptor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4FunctionDescriptor.hpp; sourceTree = "<group>"; };
+		24DB9C194AE85282907A86A4 /* MTL4LibraryDescriptor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4LibraryDescriptor.hpp; sourceTree = "<group>"; };
+		11C0421038A554809A7BE469 /* MTL4LibraryFunctionDescriptor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4LibraryFunctionDescriptor.hpp; sourceTree = "<group>"; };
+		009DCA3FC1A85AB5A15576EE /* MTL4LinkingDescriptor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4LinkingDescriptor.hpp; sourceTree = "<group>"; };
+		84EA83D4602E5700AEEE6B99 /* MTL4MachineLearningCommandEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4MachineLearningCommandEncoder.hpp; sourceTree = "<group>"; };
+		AF0FBB728FC357A28EB5FE32 /* MTL4MachineLearningPipeline.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4MachineLearningPipeline.hpp; sourceTree = "<group>"; };
+		7F9EC96CC4455C91B78BAD4E /* MTL4MeshRenderPipeline.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4MeshRenderPipeline.hpp; sourceTree = "<group>"; };
+		AC5F64F3F9FB597AA3D6454D /* MTL4PipelineDataSetSerializer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4PipelineDataSetSerializer.hpp; sourceTree = "<group>"; };
+		19D25484190B5BAF9DAC1B01 /* MTL4PipelineState.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4PipelineState.hpp; sourceTree = "<group>"; };
+		2F5BF7ECF96A5EF6838361BC /* MTL4RenderCommandEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4RenderCommandEncoder.hpp; sourceTree = "<group>"; };
+		AB146FB502FD5C2B8FED2560 /* MTL4RenderPass.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4RenderPass.hpp; sourceTree = "<group>"; };
+		6D3E008D0F695E31AD5B00A9 /* MTL4RenderPipeline.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4RenderPipeline.hpp; sourceTree = "<group>"; };
+		AEE3BF6026845249AF350B58 /* MTL4SpecializedFunctionDescriptor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4SpecializedFunctionDescriptor.hpp; sourceTree = "<group>"; };
+		3AD89FD1DFC15FDE902B7DB5 /* MTL4StitchedFunctionDescriptor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4StitchedFunctionDescriptor.hpp; sourceTree = "<group>"; };
+		3DAFE989192E5EA78A9C7641 /* MTL4TileRenderPipeline.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTL4TileRenderPipeline.hpp; sourceTree = "<group>"; };
+		7CCB6F9279E25B49BFB45C8C /* MTLDataType.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTLDataType.hpp; sourceTree = "<group>"; };
+		1447DDF32B9B50319F314B05 /* MTLGPUAddress.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTLGPUAddress.hpp; sourceTree = "<group>"; };
+		5005D9B24172557891ACC0A3 /* MTLResourceViewPool.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTLResourceViewPool.hpp; sourceTree = "<group>"; };
+		2CA4AE4D0F625BD29231A794 /* MTLTensor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTLTensor.hpp; sourceTree = "<group>"; };
+		DC78C1B2A1D653B49C99255F /* MTLTextureViewPool.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MTLTextureViewPool.hpp; sourceTree = "<group>"; };
 		F9FD0BAF2D1DA6B900A584CE /* Mat3x3.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mat3x3.hpp; sourceTree = "<group>"; };
 		F9FD0BB12D1DA6CC00A584CE /* Mat3x3.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mat3x3.ipp; sourceTree = "<group>"; };
 		F9FD0BB32D1DA6EA00A584CE /* SivMat3x3.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivMat3x3.cpp; sourceTree = "<group>"; };
@@ -16269,6 +16339,36 @@
 			isa = PBXGroup;
 			children = (
 				F9FD0B322D1D334700A584CE /* Metal.hpp */,
+				C8F12F2A1F01503483028C7F /* MTL4AccelerationStructure.hpp */,
+				E1140C3AC4B45064A2C3D3E6 /* MTL4Archive.hpp */,
+				E7D2DD828FEB530B9F98C297 /* MTL4ArgumentTable.hpp */,
+				B1D19A0FF1AD558C916080C6 /* MTL4BinaryFunction.hpp */,
+				169ECC0C6D385F5595EC93ED /* MTL4BinaryFunctionDescriptor.hpp */,
+				9E0D442CCEE7514A8A34A8B6 /* MTL4CommandAllocator.hpp */,
+				FAC3744B07A15F91939FE952 /* MTL4CommandBuffer.hpp */,
+				29EEEBCD680C5B0B8D0F5111 /* MTL4CommandEncoder.hpp */,
+				2DF1151AAA995DCA9595DA86 /* MTL4CommandQueue.hpp */,
+				BDB432EF85285E52A4935690 /* MTL4CommitFeedback.hpp */,
+				BE006381B69F5DEF9015F5A0 /* MTL4Compiler.hpp */,
+				BA79D0D762635A9F9CD316C7 /* MTL4CompilerTask.hpp */,
+				1A5BDEBBE106595985E82C14 /* MTL4ComputeCommandEncoder.hpp */,
+				F33A62D86B3C5AB18C36F96A /* MTL4ComputePipeline.hpp */,
+				ECDC1460F09E58B198035299 /* MTL4Counters.hpp */,
+				23CD1781F3455836998F64DF /* MTL4FunctionDescriptor.hpp */,
+				24DB9C194AE85282907A86A4 /* MTL4LibraryDescriptor.hpp */,
+				11C0421038A554809A7BE469 /* MTL4LibraryFunctionDescriptor.hpp */,
+				009DCA3FC1A85AB5A15576EE /* MTL4LinkingDescriptor.hpp */,
+				84EA83D4602E5700AEEE6B99 /* MTL4MachineLearningCommandEncoder.hpp */,
+				AF0FBB728FC357A28EB5FE32 /* MTL4MachineLearningPipeline.hpp */,
+				7F9EC96CC4455C91B78BAD4E /* MTL4MeshRenderPipeline.hpp */,
+				AC5F64F3F9FB597AA3D6454D /* MTL4PipelineDataSetSerializer.hpp */,
+				19D25484190B5BAF9DAC1B01 /* MTL4PipelineState.hpp */,
+				2F5BF7ECF96A5EF6838361BC /* MTL4RenderCommandEncoder.hpp */,
+				AB146FB502FD5C2B8FED2560 /* MTL4RenderPass.hpp */,
+				6D3E008D0F695E31AD5B00A9 /* MTL4RenderPipeline.hpp */,
+				AEE3BF6026845249AF350B58 /* MTL4SpecializedFunctionDescriptor.hpp */,
+				3AD89FD1DFC15FDE902B7DB5 /* MTL4StitchedFunctionDescriptor.hpp */,
+				3DAFE989192E5EA78A9C7641 /* MTL4TileRenderPipeline.hpp */,
 				F9FD0B332D1D334700A584CE /* MTLAccelerationStructure.hpp */,
 				F9FD0B342D1D334700A584CE /* MTLAccelerationStructureCommandEncoder.hpp */,
 				F9FD0B352D1D334700A584CE /* MTLAccelerationStructureTypes.hpp */,
@@ -16288,6 +16388,7 @@
 				F9FD0B432D1D334700A584CE /* MTLComputePass.hpp */,
 				F9FD0B442D1D334700A584CE /* MTLComputePipeline.hpp */,
 				F9FD0B452D1D334700A584CE /* MTLCounters.hpp */,
+				7CCB6F9279E25B49BFB45C8C /* MTLDataType.hpp */,
 				F9FD0B462D1D334700A584CE /* MTLDefines.hpp */,
 				F9FD0B472D1D334700A584CE /* MTLDepthStencil.hpp */,
 				F9FD0B482D1D334700A584CE /* MTLDevice.hpp */,
@@ -16300,6 +16401,7 @@
 				F9FD0B4F2D1D334700A584CE /* MTLFunctionHandle.hpp */,
 				F9FD0B502D1D334700A584CE /* MTLFunctionLog.hpp */,
 				F9FD0B512D1D334700A584CE /* MTLFunctionStitching.hpp */,
+				1447DDF32B9B50319F314B05 /* MTLGPUAddress.hpp */,
 				F9FD0B522D1D334700A584CE /* MTLHeaderBridge.hpp */,
 				F9FD0B532D1D334700A584CE /* MTLHeap.hpp */,
 				F9FD0B542D1D334700A584CE /* MTLIndirectCommandBuffer.hpp */,
@@ -16323,9 +16425,12 @@
 				F9FD0B662D1D334700A584CE /* MTLResource.hpp */,
 				F9FD0B672D1D334700A584CE /* MTLResourceStateCommandEncoder.hpp */,
 				F9FD0B682D1D334700A584CE /* MTLResourceStatePass.hpp */,
+				5005D9B24172557891ACC0A3 /* MTLResourceViewPool.hpp */,
 				F9FD0B692D1D334700A584CE /* MTLSampler.hpp */,
 				F9FD0B6A2D1D334700A584CE /* MTLStageInputOutputDescriptor.hpp */,
+				2CA4AE4D0F625BD29231A794 /* MTLTensor.hpp */,
 				F9FD0B6B2D1D334700A584CE /* MTLTexture.hpp */,
+				DC78C1B2A1D653B49C99255F /* MTLTextureViewPool.hpp */,
 				F9FD0B6C2D1D334700A584CE /* MTLTypes.hpp */,
 				F9FD0B6D2D1D334700A584CE /* MTLVersion.hpp */,
 				F9FD0B6E2D1D334700A584CE /* MTLVertexDescriptor.hpp */,
@@ -17911,6 +18016,41 @@
 				F9FD0BAC2D1D334700A584CE /* MTLRenderPass.hpp in Headers */,
 				F9FD0BAD2D1D334700A584CE /* MTLBinaryArchive.hpp in Headers */,
 				F9FD0BAE2D1D334700A584CE /* MTLComputePipeline.hpp in Headers */,
+				8B7F4D498B5A5FFA87A423AF /* MTL4AccelerationStructure.hpp in Headers */,
+				335400784CAC57C196B2D105 /* MTL4Archive.hpp in Headers */,
+				FC49C628A4F058458EB1A4FC /* MTL4ArgumentTable.hpp in Headers */,
+				0D74B5D0401E59CEB65E5556 /* MTL4BinaryFunction.hpp in Headers */,
+				9DBF0CEB3ADE58FBB8F462A2 /* MTL4BinaryFunctionDescriptor.hpp in Headers */,
+				0F6940D7ABF258C7A8A9A6C3 /* MTL4CommandAllocator.hpp in Headers */,
+				F432BCE5D16857A0860619CF /* MTL4CommandBuffer.hpp in Headers */,
+				2EF532C3788D55B5A3D12836 /* MTL4CommandEncoder.hpp in Headers */,
+				B68065F019485AAB8A184766 /* MTL4CommandQueue.hpp in Headers */,
+				073B16CE9D8A5D5BB43AF96F /* MTL4CommitFeedback.hpp in Headers */,
+				D72CEE5349C857D0B4705045 /* MTL4Compiler.hpp in Headers */,
+				832E9949534354A2983C705C /* MTL4CompilerTask.hpp in Headers */,
+				2D28C553397156778FDDBE83 /* MTL4ComputeCommandEncoder.hpp in Headers */,
+				3C20CD9AE8EF507DB64DEB0C /* MTL4ComputePipeline.hpp in Headers */,
+				7DA08C96E0075704830EE112 /* MTL4Counters.hpp in Headers */,
+				1F8DF1D122CE59F1AE8F41F1 /* MTL4FunctionDescriptor.hpp in Headers */,
+				73CDBED0F3D35DA395B751AA /* MTL4LibraryDescriptor.hpp in Headers */,
+				E6ADA64A7279511E9F8C2306 /* MTL4LibraryFunctionDescriptor.hpp in Headers */,
+				6C27E9130AA25905A24E3C1A /* MTL4LinkingDescriptor.hpp in Headers */,
+				E786D252861D512FBD356CA1 /* MTL4MachineLearningCommandEncoder.hpp in Headers */,
+				9668678A2B1353EB81C6E7A5 /* MTL4MachineLearningPipeline.hpp in Headers */,
+				00A0E193CBD8576AA7B0BA29 /* MTL4MeshRenderPipeline.hpp in Headers */,
+				99B3413CDF7E5A67BAA33E13 /* MTL4PipelineDataSetSerializer.hpp in Headers */,
+				2B1E0EC047865002A60FCC58 /* MTL4PipelineState.hpp in Headers */,
+				7E6F94847FFB59A59BADCF07 /* MTL4RenderCommandEncoder.hpp in Headers */,
+				344564AEB8E654DAAB2E4CA8 /* MTL4RenderPass.hpp in Headers */,
+				C9857F2188055AED8834510A /* MTL4RenderPipeline.hpp in Headers */,
+				915AD7AEC2FB540980158441 /* MTL4SpecializedFunctionDescriptor.hpp in Headers */,
+				1D95C930771B5A2BAB5C9725 /* MTL4StitchedFunctionDescriptor.hpp in Headers */,
+				BEC805BB5FE2593FB462B7FC /* MTL4TileRenderPipeline.hpp in Headers */,
+				A7C1D3105FB45A85A1625727 /* MTLDataType.hpp in Headers */,
+				BC1E79CCDC22571A85500482 /* MTLGPUAddress.hpp in Headers */,
+				3A8854452E675FAB997F9B7D /* MTLResourceViewPool.hpp in Headers */,
+				1DE7F93CC2B55F199853D8EB /* MTLTensor.hpp in Headers */,
+				3CBB317CD30852ABA4563696 /* MTLTextureViewPool.hpp in Headers */,
 				F98600692BCFBB53006A4C0F /* SkPathOps.h in Headers */,
 				F98606132BEB760D006A4C0F /* Circle.ipp in Headers */,
 				F986FA872BCFB53B006A4C0F /* ftlist.h in Headers */,

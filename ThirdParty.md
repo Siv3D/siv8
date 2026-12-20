@@ -19,7 +19,7 @@ Name | Version
 [easyexif](https://github.com/mayanklahiri/easyexif) | 
 [Earcut](https://github.com/mapbox/earcut.hpp) | 
 [EnumBitmask](https://github.com/Reputeless/EnumBitmask) | v1.0
-[Expat](https://github.com/libexpat/libexpat) | [2.11.0](docs/development/third-party.md#expat)
+[Expat](https://github.com/libexpat/libexpat) | 2.11.0
 [fast_float](https://github.com/fastfloat/fast_float) | Version 8.4.0
 [fmt](https://github.com/fmtlib/fmt) | 12.2.1
 [FreeType](https://www.freetype.org/) | 2.13.3
@@ -30,13 +30,13 @@ Name | Version
 [jsoncons](https://github.com/danielaparker/jsoncons) | v1.10.0 + [JSON Schema fixes](docs/development/third-party.md#jsoncons)
 [levenshtein-sse](https://github.com/addaleax/levenshtein-sse) | 
 [libcpprime](https://github.com/sortA0329/libcpprime) | v1.4.2
-[libcurl](https://curl.se/libcurl/) | [8.24.0 on Windows](docs/development/third-party.md#libcurl), system library on macOS
+[libcurl](https://curl.se/libcurl/) | 8.24.0 on Windows, system library on macOS
 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 3.1.4.1
 [libmorton](https://github.com/Forceflow/libmorton) | 
 [libpng](http://www.libpng.org/pub/png/libpng.html) | 1.6.58
 [lunasvg](https://github.com/sammycage/lunasvg) | v3.5.0
 [Material Design Icons](https://github.com/Templarian/MaterialDesign) | v7.4.47
-[metal-cpp](https://developer.apple.com/metal/cpp/) | macOS15.2_iOS18.2
+[metal-cpp](https://developer.apple.com/metal/cpp/) | macOS27.0.1_iOS27.0.1
 [MikkTSpace](https://github.com/mmikk/MikkTSpace) | 
 [mimalloc](https://github.com/microsoft/mimalloc) | v3.4.5
 [miniaudio](https://github.com/mackron/miniaudio) | Version 0.11.26
@@ -76,7 +76,7 @@ Name | Version
 [wyhash](https://github.com/wangyi-fudan/wyhash) | 
 [Xoshiro-cpp](https://github.com/Reputeless/Xoshiro-cpp) | v1.1
 [xxHash](https://github.com/Cyan4973/xxHash) | v0.8.2
-[zlib](https://zlib.net/) | [1.4](docs/development/third-party.md#zlib)
+[zlib](https://zlib.net/) | 1.4
 [Zstandard](https://github.com/meta/zstd) | v1.6.0
 
 ## Test dependencies

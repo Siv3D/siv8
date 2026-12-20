@@ -937,7 +937,7 @@ R"-(M+ FONTS are licensed under the SIL Open Font License, Version 1.1.)-",
 
 {
 R"-(Metal-cpp)-",
-R"-(Copyright (c) 2024 Apple Inc.)-",
+R"-(Copyright 2020-2025 Apple Inc.)-",
 APACHE_2_LICENSE
 },
 
