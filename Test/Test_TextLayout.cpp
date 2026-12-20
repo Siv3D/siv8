@@ -379,6 +379,123 @@ TEST_CASE("TextLayout.generated_ellipsis")
 	CHECK(small.hiddenRange() == TextRange{ 1, 2 });
 }
 
+TEST_CASE("TextLayout.label_draw_bounds_and_status")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	const double h = font.height();
+	const RectF area{ 11, 17, (2 * em), (3 * h) };
+	REQUIRE(System::Update());
+
+	const auto complete = font(U"あい、う").draw(area, Palette::Black);
+	REQUIRE(complete.succeeded());
+	CHECK(complete.fits());
+	CHECK_FALSE(complete.isTruncated());
+	CHECK(complete.region == area);
+	CHECK(complete.hiddenRange == TextRange{ 4, 4 });
+
+	const auto clipped = font(U"あきゃ").draw(area, { .wrap = TextWrap::JapaneseStrict, .maxLines = 1, .overflow = TextOverflow::Stop });
+	REQUIRE(clipped.succeeded());
+	CHECK_FALSE(clipped.fits());
+	CHECK(clipped.isTruncated());
+	CHECK(clipped.region == RectF{ area.pos, em, h });
+	CHECK(clipped.hiddenRange == TextRange{ 1, 3 });
+
+	const auto limited = font(U"あ\nい").draw(RectF{ area.pos, area.w, h });
+	REQUIRE(limited.isTruncated());
+	CHECK(limited.region.w == (em + TextLine{ font, U"…" }.width()));
+	CHECK(limited.hiddenRange == TextRange{ 1, 3 });
+
+	const auto tiny = font(U"か\u3099X").draw(RectF{ area.pos, area.w, 1 });
+	REQUIRE(tiny.succeeded());
+	CHECK(tiny.isTruncated());
+	CHECK(tiny.region == RectF{ area.pos, 0, 0 });
+	CHECK(tiny.hiddenRange == TextRange{ 0, 3 });
+
+	RichText group;
+	group.append(U"あいう", { .noBreak = true });
+	const auto overflow = font(group).draw(area, { .overflow = TextOverflow::Allow });
+	REQUIRE(overflow.succeeded());
+	CHECK_FALSE(overflow.fits());
+	CHECK_FALSE(overflow.isTruncated());
+	CHECK(overflow.region.w == (3 * em));
+	CHECK(overflow.hiddenRange == TextRange{ 3, 3 });
+
+	for (const auto& failed : { Font{}(U"A").draw(area), font(U"A").draw(RectF{ 0, 0, -1, h }),
+		font(group).draw(area, { .size = 0 }), font(U"A").draw(area, { .lineSpacing = -1 }) })
+	{
+		CHECK_FALSE(failed.succeeded());
+		CHECK_FALSE(failed.fits());
+		CHECK_FALSE(failed.isTruncated());
+		CHECK(failed.region == RectF{});
+		CHECK(failed.hiddenRange == TextRange{});
+	}
+}
+
+TEST_CASE("TextLayout.retained_plain_and_rich_labels")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	const double h = font.height();
+	const RectF box{ 11, 13, (3 * em), (3 * h) };
+	const Vec2 pos{ 17, 19 };
+	const String text = U"あいうえ\nお";
+	RichText rich;
+	rich.append(U"あい", { .color = Palette::Orange }).append(U"うえ\nお");
+	const auto plain = font(text);
+	const auto styled = font(rich);
+	rich.append(U"変更しました");
+	const TextLayout unbounded{ font, text };
+	const auto check = [&](const auto& label)
+	{
+		const auto original = label.fits(box);
+		REQUIRE(original.fits);
+		CHECK(original.region == box);
+		const auto copy = label;
+		CHECK(copy.fits(RectF{ pos, em, h }).region.h == h);
+		CHECK_FALSE(copy.fits(RectF{ pos, em, h }).fits);
+		CHECK(label.fits(box).region == original.region);
+		CHECK_FALSE(label.fits(box, { .maxLines = 1 }).fits);
+		CHECK(label.fits(box, { .size = 16 }).region.w == (2 * em));
+		CHECK_FALSE(label.fits(box, { .size = 0 }).fits);
+		CHECK(label.fits(box).fits);
+		CHECK_FALSE(label.fits(RectF{ pos, -1, h }).fits);
+		CHECK(label.fits(box).region == box);
+		CHECK(label.region(pos) == unbounded.region(pos));
+		CHECK(label.regionAt(pos).center() == pos);
+		CHECK(label.regionBase(pos).y == (pos.y - unbounded.lines().front().ascender));
+	};
+	check(plain);
+	check(styled);
+	CHECK_FALSE(font.getTexture());
+	REQUIRE(System::Update());
+	const auto draw = [&](const auto& label)
+	{
+		CHECK(label.draw(pos) == unbounded.region(pos));
+		CHECK(label.drawAt(pos) == label.regionAt(pos));
+		CHECK(label.drawBase(pos) == label.regionBase(pos));
+		CHECK(label.draw(box).region == box);
+		CHECK(label.draw(RectF{ pos, box.size }, Palette::Orange).region == RectF{ pos, box.size });
+		const auto cut = label.draw(box, { .maxLines = 1, .overflow = TextOverflow::Stop });
+		CHECK(cut.isTruncated());
+		CHECK(cut.hiddenRange == TextRange{ 3, text.size() });
+		CHECK(label.draw(pos) == unbounded.region(pos));
+	};
+	draw(plain);
+	draw(styled);
+	const auto temporary = font(RichText{}.append(text));
+	CHECK(temporary.draw(box).region == box);
+	CHECK(font(std::move(rich)).draw(box).isTruncated());
+	for (const auto direction : { ReadingDirection::RightToLeft, ReadingDirection::TopToBottom })
+	{
+		const auto label = font(direction, text);
+		CHECK_FALSE(label.draw(box).succeeded());
+		CHECK_FALSE(label.fits(box).fits);
+		CHECK_FALSE(label.draw(TextStyle::Default(), box).fits);
+		CHECK(label.fits(TextStyle::Default(), box).region == RectF{});
+	}
+}
+
 TEST_CASE("TextLayout.inline_object_and_drawing")
 {
 	using enum TextLineBreak;
@@ -413,7 +530,7 @@ TEST_CASE("TextLayout.inline_object_and_drawing")
 
 	REQUIRE(System::Update());
 	const Vec2 pos{ 14, 12 };
-	const auto render = [&](const bool reference)
+	const auto render = [&](const auto& draw)
 	{
 		const RenderTexture canvas{ Size{ 128, 192 }, Palette::Black };
 		REQUIRE(canvas);
@@ -425,28 +542,63 @@ TEST_CASE("TextLayout.inline_object_and_drawing")
 		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
 		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
 		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
-		if (reference)
-		{
-			REQUIRE(first.draw(pos));
-			REQUIRE(second.draw({ pos.x, pos.y + first.height() + spacing }));
-		}
-		else
-		{
-			REQUIRE(layout.draw(pos));
-		}
+		draw();
 		Image result;
 		REQUIRE(canvas.readAsImage(result));
 		return result;
 	};
-	const Image pixels = render(false);
-	CHECK(pixels == render(true));
+	const auto drawLayout = [&] { REQUIRE(layout.draw(pos)); };
+	const Image pixels = render(drawLayout);
+	const Image reference = render([&]
+	{
+		REQUIRE(first.draw(pos));
+		REQUIRE(second.draw({ pos.x, pos.y + first.height() + spacing }));
+	});
+	CHECK(pixels == reference);
+	const RectF area{ pos, first.width(), layout.height() };
+	const ColorF tint{ 0.4, 0.8, 1.0, 0.75 };
+	const Image tinted = render([&] { REQUIRE(layout.draw(pos, tint)); });
+	const Image direct = render([&]
+	{
+		const auto result = font(message).draw(area, { .lineSpacing = spacing }, tint);
+		REQUIRE(result.fits());
+		CHECK(result.region == layout.region(pos));
+		CHECK(result.hiddenRange == layout.hiddenRange());
+	});
+	CHECK(direct == tinted);
+	CHECK(direct != pixels);
+
+	const auto richLabel = font(message);
+	const TextLayout freeLayout{ font, message };
+	const Image freeReference = render([&] { REQUIRE(freeLayout.draw(pos, tint)); });
+	const Image freeDrawn = render([&] { CHECK(richLabel.draw(pos, tint) == freeLayout.region(pos)); });
+	CHECK(freeDrawn == freeReference);
+	const Image cached = render([&] { REQUIRE(richLabel.draw(area, { .lineSpacing = spacing }, tint).fits()); });
+	CHECK(cached == tinted);
+
+	const StringView plain = U"今日はいい天気ですね。";
+	const TextLayout paragraph{ font, plain, { .size = 24, .width = area.w, .height = area.h,
+		.maxLines = 2, .wrap = TextWrap::BudouX, .language = U"ja" } };
+	REQUIRE(paragraph.isTruncated());
+	const Image wrapped = render([&] { REQUIRE(paragraph.draw(pos, Palette::Orange)); });
+	const Image immediate = render([&]
+	{
+		const auto result = font(plain).draw(area, { .size = 24, .wrap = TextWrap::BudouX, .maxLines = 2, .language = U"ja" }, Palette::Orange);
+		REQUIRE(result.isTruncated());
+		CHECK(result.region == paragraph.region(pos));
+		CHECK(result.hiddenRange == paragraph.hiddenRange());
+	});
+	CHECK(immediate == wrapped);
+
 	const Point center = button.regionBase(32, pos + layout.lines()[0].baseline + layout.runs()[1].pen).center().asPoint();
 	REQUIRE(((0 <= center.x) && (center.x < pixels.width()) && (0 <= center.y) && (center.y < pixels.height())));
 	CHECK(pixels[center] == Palette::Blue);
 	const Image replacement{ 8, 16, Palette::Red };
 	REQUIRE(button.replace(replacement));
-	const Image updated = render(false);
+	const Image updated = render(drawLayout);
 	CHECK(updated[center] == Palette::Red);
+	const Image refreshed = render([&] { REQUIRE(richLabel.draw(area, { .lineSpacing = spacing }).fits()); });
+	CHECK(refreshed == updated);
 
 	// A placeholder inserted as an icon starts a fresh BudouX inference window.
 	RichText phrase;

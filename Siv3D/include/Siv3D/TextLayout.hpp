@@ -11,42 +11,11 @@
 
 # pragma once
 # include <memory>
+# include "TextDrawOptions.hpp"
 # include "TextLine.hpp"
 
 namespace s3d
 {
-	/// @brief 自動改行で使う規則
-	enum class TextWrap : uint8
-	{
-		/// @brief Unicode の改行規則。書記素内では区切りません。
-		Unicode,
-
-		/// @brief 日本語の禁則処理
-		Japanese,
-
-		/// @brief 小書き仮名と長音符にも行頭禁則を適用します。
-		JapaneseStrict,
-
-		/// @brief Japanese の候補のうち、BudouX の文節境界を優先します。
-		BudouX,
-
-		/// @brief JapaneseStrict の候補のうち、BudouX の文節境界を優先します。
-		BudouXStrict,
-	};
-
-	/// @brief 指定幅で折り返せない場合や、高さ・行数が不足した場合の扱い
-	enum class TextOverflow : uint8
-	{
-		/// @brief 表示できる最終行に主書体の「…」を付けます。記号自体が収まらないときは付けません。
-		Ellipsis,
-
-		/// @brief 収まるところまで表示します。
-		Stop,
-
-		/// @brief 分割できない部分の幅超過を許します。高さと行数の上限では表示を止めます。
-		Allow,
-	};
-
 	/// @brief 行末を決定した理由
 	enum class TextLineBreak : uint8
 	{

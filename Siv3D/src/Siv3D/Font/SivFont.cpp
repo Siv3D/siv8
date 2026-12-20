@@ -11,6 +11,7 @@
 
 # include <Siv3D/Font.hpp>
 # include <Siv3D/DrawableText.hpp>
+# include <Siv3D/DrawableRichText.hpp>
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Font/FontFace.hpp>
@@ -738,6 +739,16 @@ namespace s3d
 	DrawableText Font::operator ()(const ReadingDirection readingDirection, String&& text) const
 	{
 		return{ *this, std::move(text), readingDirection };
+	}
+
+	DrawableRichText Font::operator ()(const RichText& text) const
+	{
+		return{ *this, text };
+	}
+
+	DrawableRichText Font::operator ()(RichText&& text) const
+	{
+		return{ *this, std::move(text) };
 	}
 
 	////////////////////////////////////////////////////////////////

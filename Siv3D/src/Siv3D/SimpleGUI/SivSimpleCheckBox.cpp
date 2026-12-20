@@ -86,7 +86,7 @@ namespace s3d
 
 	SimpleCheckBox& SimpleCheckBox::setText(const StringView text)
 	{
-		if (text == m_drawableText.text)
+		if (text == m_drawableText.text())
 		{
 			return *this;
 		}
@@ -98,7 +98,7 @@ namespace s3d
 
 	const String& SimpleCheckBox::getText() const noexcept
 	{
-		return m_drawableText.text;
+		return m_drawableText.text();
 	}
 
 	////////////////////////////////////////////////////////////////

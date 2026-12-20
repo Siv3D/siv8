@@ -21,7 +21,7 @@
 ## テキストレンダリング
 
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)の完全対応は初回公開の必須条件にしない。SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
-- [第 5 段階の比較](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)で、Windows での FreeType ヘッダー更新後の照合と、RTL の部分代替の再測定を行う。長文の保持量、言語・ヒンティングを変えた場合の差、移行例の見た目も両 OS で比較する。
+- [第 5 段階の比較](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)で、言語・ヒンティングを変えた場合の差、矩形内描画の移行例を両 OS で確認する。[Windows でばらついた RTL の長い連結と LTR の欠字](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)は次回の性能比較で条件を揃えて再測定する。
 
 ## Physics2D
 

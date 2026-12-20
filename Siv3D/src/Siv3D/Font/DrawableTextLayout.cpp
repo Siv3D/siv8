@@ -28,7 +28,7 @@ namespace s3d
 		, m_spacing{ style.characterSpacing }
 		, m_space{ info.spaceXAdvance }
 		, m_tabSize{ info.tabSize }
-		, m_end{ Min(label.resolvedGlyphs.size(), label.m_positions.size()) } {}
+		, m_end{ label.resolvedGlyphs().size() } {}
 
 	Array<double> DrawableTextLayout::advances() const
 	{
@@ -39,7 +39,7 @@ namespace s3d
 
 	RectF DrawableTextLayout::columns(const FontFaceInfo& info, const Vec2 origin, DrawableTextDrawing* drawing) const
 	{
-		const auto& glyphs = m_label.resolvedGlyphs;
+		const auto& glyphs = m_label.m_resolvedGlyphs;
 		const auto& positions = m_label.m_positions;
 		size_t column = 0;
 		Vec2 pen{ 0, 0 };
@@ -96,7 +96,7 @@ namespace s3d
 	TextLayoutResult DrawableTextLayout::process(FontData& font, const Vec2 pos, const double size, const TextStyle& style,
 		const ITextEffect* effect, const bool useBasePos, const SizeF* area)
 	{
-		const bool vertical = (m_label.readingDirection == ReadingDirection::TopToBottom);
+		const bool vertical = (m_label.m_readingDirection == ReadingDirection::TopToBottom);
 		if (vertical && (not effect))
 		{
 			return{ true, columns(font.getInfo(), pos, nullptr) };
@@ -200,8 +200,8 @@ namespace s3d
 		}
 
 		// 表示対象を全書体で準備してから、原文に対応する添字を保って効果を適用する。
-		const auto& glyphs = m_label.resolvedGlyphs;
-		DrawableTextDrawing drawing{ font, style, size, *effect, m_label.readingDirection,
+		const auto& glyphs = m_label.m_resolvedGlyphs;
+		DrawableTextDrawing drawing{ font, style, size, *effect, m_label.m_readingDirection,
 			static_cast<int32>(glyphs.size() + (marker ? 3 : 0)) };
 		for (size_t i = 0; i < m_end; ++i)
 		{

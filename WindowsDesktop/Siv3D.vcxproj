@@ -201,6 +201,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\StringViewRandom.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Subdivision2D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SuperEllipse.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextDrawResult.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextLayoutResult.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextStyle.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SceneConfig.ipp" />
@@ -224,6 +225,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\DragDrop.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DragDropItemType.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DragStatus.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\DrawableRichText.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DrawableText.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DriveInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DriveType.hpp" />
@@ -916,6 +918,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\VerticalScale.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\VerticalScale.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextBoundary.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextDrawOptions.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextDrawResult.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEncoding.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextFileReader.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextIcon.hpp" />

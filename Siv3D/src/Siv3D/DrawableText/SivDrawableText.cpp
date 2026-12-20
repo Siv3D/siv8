@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include <Siv3D/DrawableText.hpp>
+# include <Siv3D/DrawableRichText.hpp>
+# include <Siv3D/TextLayout.hpp>
 # include <Siv3D/Char.hpp>
 # include <Siv3D/Font/DrawableTextLayout.hpp>
 # include <Siv3D/TextStyle.hpp>
@@ -20,6 +22,204 @@
 
 namespace s3d
 {
+	namespace detail
+	{
+		// ラベルごとに直近の矩形用の配置を保持する。位置と乗算色は配置に影響しない。
+		struct LabelLayout
+		{
+			TextDrawOptions options;
+			SizeF bounds;
+			TextLayout layout;
+
+			static const TextLayout& Get(std::shared_ptr<LabelLayout>& cache, const Font& font, const auto& text,
+				const SizeF bounds, const TextDrawOptions& options, const EnableLigatures ligatures = EnableLigatures::Yes)
+			{
+				if (cache && (cache->options == options))
+				{
+					if (cache->bounds == bounds)
+					{
+						return cache->layout;
+					}
+
+					// コピーしたラベルで別の枠を使っても、元のラベルの配置を変更しない。
+					if ((cache.use_count() == 1) && cache->layout.reflow(bounds.x, bounds.y))
+					{
+						cache->bounds = bounds;
+						return cache->layout;
+					}
+				}
+
+				auto next = std::make_shared<LabelLayout>();
+				next->options = options;
+				next->bounds = bounds;
+				next->layout = TextLayout{ font, text, {
+					.size = options.size,
+					.width = bounds.x,
+					.height = bounds.y,
+					.maxLines = options.maxLines,
+					.wrap = options.wrap,
+					.overflow = options.overflow,
+					.lineSpacing = options.lineSpacing,
+					.ligatures = (ligatures ? options.ligatures : EnableLigatures::No),
+					.language = options.language,
+				} };
+				if (not next->layout)
+				{
+					// 無効な寸法・設定で、再利用できる直前の配置を失わない。
+					static const TextLayout Empty;
+					return Empty;
+				}
+				cache = std::move(next);
+				return cache->layout;
+			}
+
+			static TextDrawResult Draw(const TextLayout& layout, const Vec2 pos, const ColorF& color)
+			{
+				if (not layout.draw(pos, color))
+				{
+					return{};
+				}
+
+				using Status = TextDrawResult::Status;
+				const auto status = (layout.isTruncated() ? Status::Truncated : (layout.fits() ? Status::Fits : Status::Overflow));
+				return{ status, layout.region(pos), layout.hiddenRange() };
+			}
+
+			static TextLayoutResult Measure(const TextLayout& layout, const Vec2 pos)
+			{
+				return (layout ? TextLayoutResult{ layout.fits(), layout.region(pos) } : TextLayoutResult{});
+			}
+		};
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	DrawableRichText
+	//
+	////////////////////////////////////////////////////////////////
+
+	DrawableRichText::DrawableRichText(const Font& font, RichText text)
+		: m_font{ font }
+		, m_text{ std::move(text) } {}
+
+	const TextLayout& DrawableRichText::unboundedLayout() const
+	{
+		if (not m_unbounded)
+		{
+			m_unbounded = std::make_shared<TextLayout>(m_font, m_text, TextLayoutOptions{ .overflow = TextOverflow::Stop });
+		}
+		return *m_unbounded;
+	}
+
+	RectF DrawableRichText::region(const Vec2 pos) const
+	{
+		const auto& layout = unboundedLayout();
+		return (layout ? layout.region(pos) : RectF{});
+	}
+
+	RectF DrawableRichText::regionAt(const Vec2 pos) const
+	{
+		const auto& layout = unboundedLayout();
+		return (layout ? RectF{ Anchor::Center, pos, layout.region().size } : RectF{});
+	}
+
+	RectF DrawableRichText::regionBase(const Vec2 pos) const
+	{
+		const auto& layout = unboundedLayout();
+		return (layout.lines() ? layout.region(pos - layout.lines().front().baseline) : RectF{});
+	}
+
+	RectF DrawableRichText::draw(const Vec2 pos, const ColorF& color) const
+	{
+		const auto& layout = unboundedLayout();
+		return (layout.draw(pos, color) ? layout.region(pos) : RectF{});
+	}
+
+	RectF DrawableRichText::draw(const double x, const double y, const ColorF& color) const
+	{
+		return draw(Vec2{ x, y }, color);
+	}
+
+	RectF DrawableRichText::drawAt(const Vec2 pos, const ColorF& color) const
+	{
+		return draw(regionAt(pos).pos, color);
+	}
+
+	RectF DrawableRichText::drawBase(const Vec2 pos, const ColorF& color) const
+	{
+		return draw(regionBase(pos).pos, color);
+	}
+
+	TextDrawResult DrawableRichText::draw(const RectF& area, const ColorF& color) const
+	{
+		return draw(area, TextDrawOptions{}, color);
+	}
+
+	TextDrawResult DrawableRichText::draw(const RectF& area, const TextDrawOptions& options, const ColorF& color) const
+	{
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options);
+		return detail::LabelLayout::Draw(layout, area.pos, color);
+	}
+
+	TextLayoutResult DrawableRichText::fits(const RectF& area, const TextDrawOptions& options) const
+	{
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options);
+		return detail::LabelLayout::Measure(layout, area.pos);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	DrawableText
+	//
+	////////////////////////////////////////////////////////////////
+
+	const Font& DrawableText::font() const& noexcept
+	{
+		return m_font;
+	}
+
+	Font DrawableText::font() && noexcept
+	{
+		return m_font;
+	}
+
+	const String& DrawableText::text() const& noexcept
+	{
+		return m_text;
+	}
+
+	String DrawableText::text() &&
+	{
+		m_resolvedGlyphs.clear();
+		m_positions.clear();
+		m_layout.reset();
+		m_resolved = false;
+		return std::exchange(m_text, {});
+	}
+
+	const Array<ResolvedGlyph>& DrawableText::resolvedGlyphs() const&
+	{
+		if (not m_resolved)
+		{
+			SIV3D_ENGINE(Font)->resolveDrawableText(*this, m_ligatures);
+			m_resolved = true;
+		}
+		return m_resolvedGlyphs;
+	}
+
+	Array<ResolvedGlyph> DrawableText::resolvedGlyphs() &&
+	{
+		(void)resolvedGlyphs();
+		m_positions.clear();
+		m_resolved = false;
+		return std::exchange(m_resolvedGlyphs, {});
+	}
+
+	ReadingDirection DrawableText::readingDirection() const noexcept
+	{
+		return m_readingDirection;
+	}
+
 	DrawableText::DrawableText(const Font& _font, const String& _text, const EnableLigatures enableLigatures)
 		: DrawableText{ _font, String{ _text }, ReadingDirection::LeftToRight, enableLigatures } {}
 
@@ -30,13 +230,10 @@ namespace s3d
 		: DrawableText{ _font, String{ _text }, _readingDirection, enableLigatures } {}
 
 	DrawableText::DrawableText(const Font& _font, String&& _text, const ReadingDirection _readingDirection, const EnableLigatures enableLigatures)
-		: font{ _font }
-		, text{ std::move(_text) }
-		, readingDirection{ _readingDirection }
-		, m_ligatures{ enableLigatures }
-	{
-		SIV3D_ENGINE(Font)->resolveDrawableText(*this, enableLigatures);
-	}
+		: m_font{ _font }
+		, m_text{ std::move(_text) }
+		, m_readingDirection{ _readingDirection }
+		, m_ligatures{ enableLigatures } {}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -46,16 +243,16 @@ namespace s3d
 
 	Array<double> DrawableText::getXAdvances() const
 	{
-		return getXAdvances(font.baseSize());
+		return getXAdvances(m_font.baseSize());
 	}
 
 	Array<double> DrawableText::getXAdvances(const double fontSize) const
 	{
-		if (readingDirection == ReadingDirection::TopToBottom)
+		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return SIV3D_ENGINE(Font)->getXAdvances(font.id(), text, resolvedGlyphs, fontSize);
+			return SIV3D_ENGINE(Font)->getXAdvances(m_font.id(), m_text, resolvedGlyphs(), fontSize);
 		}
-		return DrawableTextLayout{ *this, SIV3D_ENGINE(Font)->getInfo(font.id()), fontSize, TextStyle::Default() }.advances();
+		return DrawableTextLayout{ *this, SIV3D_ENGINE(Font)->getInfo(m_font.id()), fontSize, TextStyle::Default() }.advances();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -66,12 +263,12 @@ namespace s3d
 
 	RectF DrawableText::region(const double x, const double y) const
 	{
-		return region(TextStyle::Default(), font.baseSize(), Vec2{ x, y });
+		return region(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y });
 	}
 
 	RectF DrawableText::region(const Vec2 pos) const
 	{
-		return region(TextStyle::Default(), font.baseSize(), pos);
+		return region(TextStyle::Default(), m_font.baseSize(), pos);
 	}
 
 	RectF DrawableText::region(const double size, const double x, const double y) const
@@ -86,7 +283,7 @@ namespace s3d
 
 	RectF DrawableText::region(const Anchor anchor, const Vec2 pos) const
 	{
-		return region(TextStyle::Default(), font.baseSize(), anchor, pos);
+		return region(TextStyle::Default(), m_font.baseSize(), anchor, pos);
 	}
 
 	RectF DrawableText::region(const double size, const Vec2 pos) const
@@ -132,27 +329,27 @@ namespace s3d
 
 	RectF DrawableText::regionBase(const double x, const double y) const
 	{
-		return regionBase(font.baseSize(), Vec2{ x, y });
+		return regionBase(m_font.baseSize(), Vec2{ x, y });
 	}
 
 	RectF DrawableText::regionBase(const Vec2 pos) const
 	{
-		return regionBase(TextStyle::Default(), font.baseSize(), pos);
+		return regionBase(TextStyle::Default(), m_font.baseSize(), pos);
 	}
 
 	RectF DrawableText::regionBase(const Arg::left_<Vec2> left) const
 	{
-		return regionBase(TextStyle::Default(), font.baseSize(), left);
+		return regionBase(TextStyle::Default(), m_font.baseSize(), left);
 	}
 
 	RectF DrawableText::regionBase(const Arg::center_<Vec2> center) const
 	{
-		return regionBase(TextStyle::Default(), font.baseSize(), center);
+		return regionBase(TextStyle::Default(), m_font.baseSize(), center);
 	}
 
 	RectF DrawableText::regionBase(const Arg::right_<Vec2> right) const
 	{
-		return regionBase(TextStyle::Default(), font.baseSize(), right);
+		return regionBase(TextStyle::Default(), m_font.baseSize(), right);
 	}
 
 	RectF DrawableText::regionBase(const double size, const double x, const double y) const
@@ -192,7 +389,7 @@ namespace s3d
 
 	RectF DrawableText::regionBase(const TextStyle& textStyle, const double size, const Arg::left_<Vec2> left) const
 	{
-		if (readingDirection == ReadingDirection::TopToBottom)
+		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
 			return region(textStyle, size, Anchor::TopLeft, *left);
 		}
@@ -218,12 +415,12 @@ namespace s3d
 
 	RectF DrawableText::regionAt(const double x, const double y) const
 	{
-		return regionAt(TextStyle::Default(), font.baseSize(), Vec2{ x, y });
+		return regionAt(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y });
 	}
 
 	RectF DrawableText::regionAt(const Vec2 pos) const
 	{
-		return regionAt(TextStyle::Default(), font.baseSize(), pos);
+		return regionAt(TextStyle::Default(), m_font.baseSize(), pos);
 	}
 
 	RectF DrawableText::regionAt(const double size, const double x, const double y) const
@@ -256,12 +453,12 @@ namespace s3d
 
 	RectF DrawableText::regionBaseAt(const double x, const double y) const
 	{
-		return regionBaseAt(font.baseSize(), Vec2{ x, y });
+		return regionBaseAt(m_font.baseSize(), Vec2{ x, y });
 	}
 
 	RectF DrawableText::regionBaseAt(const Vec2 pos) const
 	{
-		return regionBaseAt(TextStyle::Default(), font.baseSize(), pos);
+		return regionBaseAt(TextStyle::Default(), m_font.baseSize(), pos);
 	}
 
 	RectF DrawableText::regionBaseAt(const double size, const double x, const double y) const
@@ -294,12 +491,12 @@ namespace s3d
 
 	RectF DrawableText::draw(const double x, const double y, const ColorF& color) const
 	{
-		return draw(TextStyle::Default(), font.baseSize(), Vec2{ x, y }, color);
+		return draw(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y }, color);
 	}
 
 	RectF DrawableText::draw(const Vec2& pos, const ColorF& color) const
 	{
-		return draw(TextStyle::Default(), font.baseSize(), pos, color);
+		return draw(TextStyle::Default(), m_font.baseSize(), pos, color);
 	}
 
 	RectF DrawableText::draw(const Anchor anchor, const double x, const double y, const ColorF& color) const
@@ -309,12 +506,22 @@ namespace s3d
 
 	RectF DrawableText::draw(const Anchor anchor, const Vec2& pos, const ColorF& color) const
 	{
-		return draw(TextStyle::Default(), font.baseSize(), anchor, pos, color);
+		return draw(TextStyle::Default(), m_font.baseSize(), anchor, pos, color);
 	}
 
-	TextLayoutResult DrawableText::draw(const RectF& area, const ColorF& color) const
+	TextDrawResult DrawableText::draw(const RectF& area, const ColorF& color) const
 	{
-		return draw(TextStyle::Default(), font.baseSize(), area, color);
+		return draw(area, TextDrawOptions{}, color);
+	}
+
+	TextDrawResult DrawableText::draw(const RectF& area, const TextDrawOptions& options, const ColorF& color) const
+	{
+		if (m_readingDirection != ReadingDirection::LeftToRight)
+		{
+			return{};
+		}
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options, m_ligatures);
+		return detail::LabelLayout::Draw(layout, area.pos, color);
 	}
 
 	RectF DrawableText::draw(const double size, const double x, const double y, const ColorF& color) const
@@ -337,19 +544,19 @@ namespace s3d
 		return draw(TextStyle::Default(), size, anchor, pos, color);
 	}
 
-	TextLayoutResult DrawableText::draw(const double size, const RectF& area, const ColorF& color) const
+	TextDrawResult DrawableText::draw(const double size, const RectF& area, const ColorF& color) const
 	{
-		return draw(TextStyle::Default(), size, area, color);
+		return draw(area, { .size = size }, color);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double x, const double y, const ColorF& color) const
 	{
-		return draw(textStyle, font.baseSize(), Vec2{ x, y }, color);
+		return draw(textStyle, m_font.baseSize(), Vec2{ x, y }, color);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const Vec2& pos, const ColorF& color) const
 	{
-		return draw(textStyle, font.baseSize(), pos, color);
+		return draw(textStyle, m_font.baseSize(), pos, color);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const Anchor anchor, const double x, const double y, const ColorF& color) const
@@ -359,12 +566,12 @@ namespace s3d
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const Anchor anchor, const Vec2& pos, const ColorF& color) const
 	{
-		return draw(textStyle, font.baseSize(), anchor, pos, color);
+		return draw(textStyle, m_font.baseSize(), anchor, pos, color);
 	}
 
 	TextLayoutResult DrawableText::draw(const TextStyle& textStyle, const RectF& area, const ColorF& color) const
 	{
-		return draw(textStyle, font.baseSize(), area, color);
+		return draw(textStyle, m_font.baseSize(), area, color);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const double x, const double y, const ColorF& color) const
@@ -394,12 +601,12 @@ namespace s3d
 
 	RectF DrawableText::draw(const double x, const double y, const ITextEffect& textEffect) const
 	{
-		return draw(TextStyle::Default(), font.baseSize(), Vec2{ x, y }, textEffect);
+		return draw(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y }, textEffect);
 	}
 
 	RectF DrawableText::draw(const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return draw(TextStyle::Default(), font.baseSize(), pos, textEffect);
+		return draw(TextStyle::Default(), m_font.baseSize(), pos, textEffect);
 	}
 
 	RectF DrawableText::draw(const Anchor anchor, const double x, const double y, const ITextEffect& textEffect) const
@@ -409,12 +616,12 @@ namespace s3d
 
 	RectF DrawableText::draw(const Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return draw(TextStyle::Default(), font.baseSize(), anchor, pos, textEffect);
+		return draw(TextStyle::Default(), m_font.baseSize(), anchor, pos, textEffect);
 	}
 
 	TextLayoutResult DrawableText::draw(const RectF& area, const ITextEffect& textEffect) const
 	{
-		return draw(TextStyle::Default(), font.baseSize(), area, textEffect);
+		return draw(TextStyle::Default(), m_font.baseSize(), area, textEffect);
 	}
 
 	RectF DrawableText::draw(const double size, const double x, const double y, const ITextEffect& textEffect) const
@@ -444,12 +651,12 @@ namespace s3d
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double x, const double y, const ITextEffect& textEffect) const
 	{
-		return draw(textStyle, font.baseSize(), Vec2{ x, y }, textEffect);
+		return draw(textStyle, m_font.baseSize(), Vec2{ x, y }, textEffect);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return draw(textStyle, font.baseSize(), pos, textEffect);
+		return draw(textStyle, m_font.baseSize(), pos, textEffect);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const Anchor anchor, const double x, const double y, const ITextEffect& textEffect) const
@@ -459,12 +666,12 @@ namespace s3d
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return draw(textStyle, font.baseSize(), anchor, pos, textEffect);
+		return draw(textStyle, m_font.baseSize(), anchor, pos, textEffect);
 	}
 
 	TextLayoutResult DrawableText::draw(const TextStyle& textStyle, const RectF& area, const ITextEffect& textEffect) const
 	{
-		return draw(textStyle, font.baseSize(), area, textEffect);
+		return draw(textStyle, m_font.baseSize(), area, textEffect);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const double x, const double y, const ITextEffect& textEffect) const
@@ -484,7 +691,7 @@ namespace s3d
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		if ((anchor == Anchor::TopLeft) && (readingDirection != ReadingDirection::TopToBottom))
+		if ((anchor == Anchor::TopLeft) && (m_readingDirection != ReadingDirection::TopToBottom))
 		{
 			return draw(textStyle, size, pos, textEffect);
 		}
@@ -508,27 +715,27 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const double x, const double y, const ColorF& color) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), Vec2{ x, y }, color);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y }, color);
 	}
 
 	RectF DrawableText::drawBase(const Vec2& pos, const ColorF& color) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), pos, color);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), pos, color);
 	}
 
 	RectF DrawableText::drawBase(const Arg::left_<Vec2> left, const ColorF& color) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), left, color);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), left, color);
 	}
 
 	RectF DrawableText::drawBase(const Arg::center_<Vec2> center, const ColorF& color) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), center, color);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), center, color);
 	}
 
 	RectF DrawableText::drawBase(const Arg::right_<Vec2> right, const ColorF& color) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), right, color);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), right, color);
 	}
 
 	RectF DrawableText::drawBase(const double size, const double x, const double y, const ColorF& color) const
@@ -558,27 +765,27 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double x, const double y, const ColorF& color) const
 	{
-		return drawBase(textStyle, font.baseSize(), Vec2{ x, y }, color);
+		return drawBase(textStyle, m_font.baseSize(), Vec2{ x, y }, color);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const Vec2& pos, const ColorF& color) const
 	{
-		return drawBase(textStyle, font.baseSize(), pos, color);
+		return drawBase(textStyle, m_font.baseSize(), pos, color);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const Arg::left_<Vec2> left, const ColorF& color) const
 	{
-		return drawBase(textStyle, font.baseSize(), left, color);
+		return drawBase(textStyle, m_font.baseSize(), left, color);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const Arg::center_<Vec2> center, const ColorF& color) const
 	{
-		return drawBase(textStyle, font.baseSize(), center, color);
+		return drawBase(textStyle, m_font.baseSize(), center, color);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const Arg::right_<Vec2> right, const ColorF& color) const
 	{
-		return drawBase(textStyle, font.baseSize(), right, color);
+		return drawBase(textStyle, m_font.baseSize(), right, color);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const double x, const double y, const ColorF& color) const
@@ -608,27 +815,27 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const double x, const double y, const ITextEffect& textEffect) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), Vec2{ x, y }, textEffect);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y }, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), pos, textEffect);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), pos, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const Arg::left_<Vec2> left, const ITextEffect& textEffect) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), left, textEffect);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), left, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const Arg::center_<Vec2> center, const ITextEffect& textEffect) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), center, textEffect);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), center, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const Arg::right_<Vec2> right, const ITextEffect& textEffect) const
 	{
-		return drawBase(TextStyle::Default(), font.baseSize(), right, textEffect);
+		return drawBase(TextStyle::Default(), m_font.baseSize(), right, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const double size, const double x, const double y, const ITextEffect& textEffect) const
@@ -658,27 +865,27 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double x, const double y, const ITextEffect& textEffect) const
 	{
-		return drawBase(textStyle, font.baseSize(), Vec2{ x, y }, textEffect);
+		return drawBase(textStyle, m_font.baseSize(), Vec2{ x, y }, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return drawBase(textStyle, font.baseSize(), pos, textEffect);
+		return drawBase(textStyle, m_font.baseSize(), pos, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const Arg::left_<Vec2> left, const ITextEffect& textEffect) const
 	{
-		return drawBase(textStyle, font.baseSize(), left, textEffect);
+		return drawBase(textStyle, m_font.baseSize(), left, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const Arg::center_<Vec2> center, const ITextEffect& textEffect) const
 	{
-		return drawBase(textStyle, font.baseSize(), center, textEffect);
+		return drawBase(textStyle, m_font.baseSize(), center, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const Arg::right_<Vec2> right, const ITextEffect& textEffect) const
 	{
-		return drawBase(textStyle, font.baseSize(), right, textEffect);
+		return drawBase(textStyle, m_font.baseSize(), right, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const double x, const double y, const ITextEffect& textEffect) const
@@ -693,7 +900,7 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::left_<Vec2> left, const ITextEffect& textEffect) const
 	{
-		if (readingDirection == ReadingDirection::TopToBottom)
+		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
 			return draw(textStyle, size, Anchor::TopLeft, *left, textEffect);
 		}
@@ -718,12 +925,12 @@ namespace s3d
 
 	RectF DrawableText::drawAt(const double x, const double y, const ColorF& color) const
 	{
-		return drawAt(TextStyle::Default(), font.baseSize(), Vec2{ x, y }, color);
+		return drawAt(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y }, color);
 	}
 
 	RectF DrawableText::drawAt(const Vec2& pos, const ColorF& color) const
 	{
-		return drawAt(TextStyle::Default(), font.baseSize(), pos, color);
+		return drawAt(TextStyle::Default(), m_font.baseSize(), pos, color);
 	}
 
 	RectF DrawableText::drawAt(const double size, const double x, const double y, const ColorF& color) const
@@ -738,12 +945,12 @@ namespace s3d
 
 	RectF DrawableText::drawAt(const TextStyle& textStyle, const double x, const double y, const ColorF& color) const
 	{
-		return drawAt(textStyle, font.baseSize(), Vec2{ x, y }, color);
+		return drawAt(textStyle, m_font.baseSize(), Vec2{ x, y }, color);
 	}
 
 	RectF DrawableText::drawAt(const TextStyle& textStyle, const Vec2& pos, const ColorF& color) const
 	{
-		return drawAt(textStyle, font.baseSize(), pos, color);
+		return drawAt(textStyle, m_font.baseSize(), pos, color);
 	}
 
 	RectF DrawableText::drawAt(const TextStyle& textStyle, const double size, const double x, const double y, const ColorF& color) const
@@ -760,12 +967,12 @@ namespace s3d
 
 	RectF DrawableText::drawAt(const double x, const double y, const ITextEffect& textEffect) const
 	{
-		return drawAt(TextStyle::Default(), font.baseSize(), Vec2{ x, y }, textEffect);
+		return drawAt(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y }, textEffect);
 	}
 
 	RectF DrawableText::drawAt(const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return drawAt(TextStyle::Default(), font.baseSize(), pos, textEffect);
+		return drawAt(TextStyle::Default(), m_font.baseSize(), pos, textEffect);
 	}
 
 	RectF DrawableText::drawAt(const double size, const double x, const double y, const ITextEffect& textEffect) const
@@ -780,12 +987,12 @@ namespace s3d
 
 	RectF DrawableText::drawAt(const TextStyle& textStyle, const double x, const double y, const ITextEffect& textEffect) const
 	{
-		return drawAt(textStyle, font.baseSize(), Vec2{ x, y }, textEffect);
+		return drawAt(textStyle, m_font.baseSize(), Vec2{ x, y }, textEffect);
 	}
 
 	RectF DrawableText::drawAt(const TextStyle& textStyle, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return drawAt(textStyle, font.baseSize(), pos, textEffect);
+		return drawAt(textStyle, m_font.baseSize(), pos, textEffect);
 	}
 
 	RectF DrawableText::drawAt(const TextStyle& textStyle, const double size, const double x, const double y, const ITextEffect& textEffect) const
@@ -808,12 +1015,12 @@ namespace s3d
 
 	RectF DrawableText::drawBaseAt(const double x, const double y, const ColorF& color) const
 	{
-		return drawBaseAt(TextStyle::Default(), font.baseSize(), Vec2{ x, y }, color);
+		return drawBaseAt(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y }, color);
 	}
 
 	RectF DrawableText::drawBaseAt(const Vec2& pos, const ColorF& color) const
 	{
-		return drawBaseAt(TextStyle::Default(), font.baseSize(), pos, color);
+		return drawBaseAt(TextStyle::Default(), m_font.baseSize(), pos, color);
 	}
 
 	RectF DrawableText::drawBaseAt(const double size, const double x, const double y, const ColorF& color) const
@@ -828,12 +1035,12 @@ namespace s3d
 
 	RectF DrawableText::drawBaseAt(const TextStyle& textStyle, const double x, const double y, const ColorF& color) const
 	{
-		return drawBaseAt(textStyle, font.baseSize(), Vec2{ x, y }, color);
+		return drawBaseAt(textStyle, m_font.baseSize(), Vec2{ x, y }, color);
 	}
 
 	RectF DrawableText::drawBaseAt(const TextStyle& textStyle, const Vec2& pos, const ColorF& color) const
 	{
-		return drawBaseAt(textStyle, font.baseSize(), pos, color);
+		return drawBaseAt(textStyle, m_font.baseSize(), pos, color);
 	}
 
 	RectF DrawableText::drawBaseAt(const TextStyle& textStyle, const double size, const double x, const double y, const ColorF& color) const
@@ -848,12 +1055,12 @@ namespace s3d
 
 	RectF DrawableText::drawBaseAt(const double x, const double y, const ITextEffect& textEffect) const
 	{
-		return drawBaseAt(TextStyle::Default(), font.baseSize(), Vec2{ x, y }, textEffect);
+		return drawBaseAt(TextStyle::Default(), m_font.baseSize(), Vec2{ x, y }, textEffect);
 	}
 
 	RectF DrawableText::drawBaseAt(const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return drawBaseAt(TextStyle::Default(), font.baseSize(), pos, textEffect);
+		return drawBaseAt(TextStyle::Default(), m_font.baseSize(), pos, textEffect);
 	}
 
 	RectF DrawableText::drawBaseAt(const double size, const double x, const double y, const ITextEffect& textEffect) const
@@ -868,12 +1075,12 @@ namespace s3d
 
 	RectF DrawableText::drawBaseAt(const TextStyle& textStyle, const double x, const double y, const ITextEffect& textEffect) const
 	{
-		return drawBaseAt(textStyle, font.baseSize(), Vec2{ x, y }, textEffect);
+		return drawBaseAt(textStyle, m_font.baseSize(), Vec2{ x, y }, textEffect);
 	}
 
 	RectF DrawableText::drawBaseAt(const TextStyle& textStyle, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return drawBaseAt(textStyle, font.baseSize(), pos, textEffect);
+		return drawBaseAt(textStyle, m_font.baseSize(), pos, textEffect);
 	}
 
 	RectF DrawableText::drawBaseAt(const TextStyle& textStyle, const double size, const double x, const double y, const ITextEffect& textEffect) const
@@ -894,19 +1101,24 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	TextLayoutResult DrawableText::fits(const RectF& area) const
+	TextLayoutResult DrawableText::fits(const RectF& area, const TextDrawOptions& options) const
 	{
-		return fits(TextStyle::Default(), font.baseSize(), area);
+		if (m_readingDirection != ReadingDirection::LeftToRight)
+		{
+			return{};
+		}
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options, m_ligatures);
+		return detail::LabelLayout::Measure(layout, area.pos);
 	}
 
 	TextLayoutResult DrawableText::fits(const double size, const RectF& area) const
 	{
-		return fits(TextStyle::Default(), size, area);
+		return fits(area, { .size = size });
 	}
 
 	TextLayoutResult DrawableText::fits(const TextStyle& textStyle, const RectF& area) const
 	{
-		return fits(textStyle, font.baseSize(), area);
+		return fits(textStyle, m_font.baseSize(), area);
 	}
 
 	TextLayoutResult DrawableText::fits(const TextStyle& textStyle, const double size, const RectF& area) const
@@ -919,12 +1131,12 @@ namespace s3d
 		template <class Shape, class Generate>
 		Array<Shape> RenderGlyphShapes(const DrawableText& label, const double size, const Vec2& pos, Generate generate)
 		{
-			const auto& main = label.font;
+			const auto& main = label.font();
 			const DrawableTextLayout layout{ label, SIV3D_ENGINE(Font)->getInfo(main.id()), size, TextStyle::Default() };
-			Array<Shape> shapes(Arg::reserve = label.resolvedGlyphs.size());
+			Array<Shape> shapes(Arg::reserve = label.resolvedGlyphs().size());
 			layout.visit(pos, [&](const size_t, const ResolvedGlyph& resolved, const Vec2 baseline, double)
 			{
-				if (IsControl(label.text[resolved.pos]))
+				if (IsControl(label.text()[resolved.pos]))
 				{
 					shapes.emplace_back();
 					return;
@@ -961,18 +1173,18 @@ namespace s3d
 
 	Array<Array<LineString>> DrawableText::renderOutlines(const Vec2& pos, const CloseRing closeRing) const
 	{
-		return renderOutlines(font.baseSize(), pos, closeRing);
+		return renderOutlines(m_font.baseSize(), pos, closeRing);
 	}
 
 	Array<Array<LineString>> DrawableText::renderOutlines(const double fontSize, const Vec2& pos, const CloseRing closeRing) const
 	{
-		if (readingDirection == ReadingDirection::TopToBottom)
+		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return DrawableText{ font, text, m_ligatures }.renderOutlines(fontSize, pos, closeRing);
+			return DrawableText{ m_font, m_text, m_ligatures }.renderOutlines(fontSize, pos, closeRing);
 		}
 		return RenderGlyphShapes<Array<LineString>>(*this, fontSize, pos, [&](const Font& source, const GlyphIndex index)
 		{
-			return source.generateOutlineGlyphByGlyphIndex(index, closeRing, readingDirection);
+			return source.generateOutlineGlyphByGlyphIndex(index, closeRing, m_readingDirection);
 		});
 	}
 
@@ -984,14 +1196,14 @@ namespace s3d
 
 	Array<Array<LineString>> DrawableText::renderOutlinesAt(const Vec2& center, const CloseRing closeRing) const
 	{
-		return renderOutlinesAt(font.baseSize(), center, closeRing);
+		return renderOutlinesAt(m_font.baseSize(), center, closeRing);
 	}
 
 	Array<Array<LineString>> DrawableText::renderOutlinesAt(const double fontSize, const Vec2& center, const CloseRing closeRing) const
 	{
-		if (readingDirection == ReadingDirection::TopToBottom)
+		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return DrawableText{ font, text, m_ligatures }.renderOutlinesAt(fontSize, center, closeRing);
+			return DrawableText{ m_font, m_text, m_ligatures }.renderOutlinesAt(fontSize, center, closeRing);
 		}
 		const RectF textRegion = region(fontSize);
 		return renderOutlines(fontSize, (center - textRegion.center()), closeRing);
@@ -1005,18 +1217,18 @@ namespace s3d
 
 	Array<MultiPolygon> DrawableText::renderPolygons(const Vec2& pos) const
 	{
-		return renderPolygons(font.baseSize(), pos);
+		return renderPolygons(m_font.baseSize(), pos);
 	}
 
 	Array<MultiPolygon> DrawableText::renderPolygons(const double fontSize, const Vec2& pos) const
 	{
-		if (readingDirection == ReadingDirection::TopToBottom)
+		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return DrawableText{ font, text, m_ligatures }.renderPolygons(fontSize, pos);
+			return DrawableText{ m_font, m_text, m_ligatures }.renderPolygons(fontSize, pos);
 		}
 		return RenderGlyphShapes<MultiPolygon>(*this, fontSize, pos, [&](const Font& source, const GlyphIndex index)
 		{
-			return source.generatePolygonGlyphByGlyphIndex(index, readingDirection);
+			return source.generatePolygonGlyphByGlyphIndex(index, m_readingDirection);
 		});
 	}
 
@@ -1028,14 +1240,14 @@ namespace s3d
 
 	Array<MultiPolygon> DrawableText::renderPolygonsAt(const Vec2& center) const
 	{
-		return renderPolygonsAt(font.baseSize(), center);
+		return renderPolygonsAt(m_font.baseSize(), center);
 	}
 
 	Array<MultiPolygon> DrawableText::renderPolygonsAt(const double fontSize, const Vec2& center) const
 	{
-		if (readingDirection == ReadingDirection::TopToBottom)
+		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return DrawableText{ font, text, m_ligatures }.renderPolygonsAt(fontSize, center);
+			return DrawableText{ m_font, m_text, m_ligatures }.renderPolygonsAt(fontSize, center);
 		}
 		const RectF textRegion = region(fontSize);
 		return renderPolygons(fontSize, (center - textRegion.center()));

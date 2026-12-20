@@ -1,7 +1,8 @@
 # Text layout comparison
 
 Compare placement, wrapping and glyph positions with the same M+ Regular
-face at size 40. The two columns use Bitmap and MSDF rendering.
+face at size 40. The two columns use Bitmap and MSDF rendering. The box
+examples use the glyph-based layout for custom text styles and effects.
 
 ## Execution
 
@@ -20,10 +21,11 @@ face at size 40. The two columns use Bitmap and MSDF rendering.
 - The orange points stay at the centers of the horizontal and vertical
   layouts. The second Japanese column sits to the left of the first.
 - The trailing newline leaves a blank line. Both renderers report the same height
-  for the unconstrained text, `fits(area)` and `draw(area)`.
+  for the unconstrained text, `fits(TextStyle::Default(), area)` and
+  `draw(area, trace)`.
 - Both narrow boxes truncate the text. The layout fits within 125 and 22 px,
   respectively. The narrower box omits the three dots because they cannot fit.
-  A height of 1 still allows one full line under the current contract.
+  The effect overload reserves one full line even at a height of 1 px.
 - The last two rows compare the sum of advances before B (orange line)
   with its observed start, including Bitmap pixel rounding. Increasing
   MSDF padding must leave B at the same tab stop.
@@ -112,7 +114,7 @@ void Main()
 			const auto box = [&](StringView input, const RectF& area, bool height)
 			{
 				const auto text = font(input);
-				const auto measured = text.fits(area);
+				const auto measured = text.fits(TextStyle::Default(), area);
 				area.drawFrame(0, 2, orange);
 				GlyphTrace trace;
 				const auto drawn = text.draw(area, trace);

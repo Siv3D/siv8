@@ -5358,6 +5358,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\GlyphRenderer\BitmapGlyphRenderer.hpp">
       <Filter>src\Siv3D\Font\GlyphRenderer</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\DrawableRichText.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\DrawableText.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -6327,6 +6330,12 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Icon\CIcon.hpp">
       <Filter>src\Siv3D\Icon</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextDrawOptions.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextDrawResult.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\TextIcon.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -6338,6 +6347,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\TextLine.hpp">
       <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextDrawResult.ipp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextLayoutResult.ipp">
       <Filter>include\Siv3D\detail</Filter>

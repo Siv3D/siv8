@@ -304,7 +304,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual void resolveDrawableText(DrawableText& label, EnableLigatures ligatures) = 0;
+		virtual void resolveDrawableText(const DrawableText& label, EnableLigatures ligatures) = 0;
 
 		[[nodiscard]]
 		virtual TextLayoutResult processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,

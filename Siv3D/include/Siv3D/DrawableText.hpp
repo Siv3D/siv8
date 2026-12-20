@@ -14,6 +14,8 @@
 # include "Anchor.hpp"
 # include "String.hpp"
 # include "Font.hpp"
+# include "TextDrawOptions.hpp"
+# include "TextDrawResult.hpp"
 # include "Format.hpp"
 # include "ReadingDirection.hpp"
 # include "TextLayoutResult.hpp"
@@ -22,6 +24,11 @@ namespace s3d
 {
 	struct TextStyle;
 	struct ITextEffect;
+
+	namespace detail
+	{
+		struct LabelLayout;
+	}
 	
 	////////////////////////////////////////////////////////////////
 	//
@@ -31,10 +38,9 @@ namespace s3d
 
 	/// @brief `font(U"文字列")` などで作成し、配置領域の計算や描画に使うテキストです。
 	/// @remark 固定のラベルはループの外で `const auto label = font(U"SCORE");` のように作成すると、
-	/// 位置やサイズ、色を変えてもグリフの解決結果を再利用できます。
-	/// 長文は最初に全文の字形を決めます。折り返し位置も再利用するには `TextLayout` が適しています。
-	/// @remark 作成時には必要に応じてフォールバックフォントも使ってグリフを解決します。
-	/// メンバを直接変更してもグリフは再解決されません。文字列やフォント、読み方向を変えるときは作り直してください。
+	/// 位置指定ではサイズや色を変えても、矩形指定では枠の位置や色を変えても、グリフの解決結果を再利用できます。
+	/// 位置指定では初めて計測・描画するときに字形を決め、矩形指定では初めて使う枠に合わせて段落を配置します。
+	/// 両方を使うと両方の結果を保持します。原文や書体の設定を変えた場合はラベルを作り直してください。
 	///
 	/// @anchor drawable_text_layout
 	/// @par 配置領域と基準点
@@ -92,17 +98,37 @@ namespace s3d
 	/// @endcode
 	struct DrawableText
 	{
-		/// @brief フォント
-		Font font;
+		/// @brief 主書体を返します。
+		[[nodiscard]]
+		const Font& font() const& noexcept SIV3D_LIFETIMEBOUND;
 
-		/// @brief テキスト
-		String text;
+		[[nodiscard]]
+		Font font() && noexcept;
 
-		/// @brief グリフの解決結果。テキストと一緒に保持し、直接変更せずに使用してください。
-		Array<ResolvedGlyph> resolvedGlyphs;
+		const Font& font() const&& = delete;
 
-		/// @brief 読み方向
-		ReadingDirection readingDirection = ReadingDirection::LeftToRight;
+		/// @brief 原文を返します。
+		[[nodiscard]]
+		const String& text() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		[[nodiscard]]
+		String text() &&;
+
+		const String& text() const&& = delete;
+
+		/// @brief 位置指定の描画で使用する、折り返し前のグリフを表示順に返します。
+		/// @remark 初回に全文のグリフを解決します。矩形内の行ごとの字形や位置を調べるには TextLayout を使用してください。
+		[[nodiscard]]
+		const Array<ResolvedGlyph>& resolvedGlyphs() const& SIV3D_LIFETIMEBOUND;
+
+		[[nodiscard]]
+		Array<ResolvedGlyph> resolvedGlyphs() &&;
+
+		const Array<ResolvedGlyph>& resolvedGlyphs() const&& = delete;
+
+		/// @brief 読み方向を返します。
+		[[nodiscard]]
+		ReadingDirection readingDirection() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -114,21 +140,21 @@ namespace s3d
 		[[nodiscard]]
 		DrawableText() = default;
 
-		/// @brief 文字列をコピーし、左から右への横書きでグリフを解決します。
+		/// @brief 文字列をコピーし、左から右への横書きラベルを作成します。
 		/// @param _font 使用するフォント
 		/// @param _text テキスト
 		/// @param enableLigatures 任意合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, const String& _text, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
-		/// @brief 文字列をムーブし、左から右への横書きでグリフを解決します。
+		/// @brief 文字列をムーブし、左から右への横書きラベルを作成します。
 		/// @param _font 使用するフォント
 		/// @param _text テキスト
 		/// @param enableLigatures 任意合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, String&& _text, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
-		/// @brief 文字列をコピーし、指定した読み方向でグリフを解決します。
+		/// @brief 文字列をコピーし、指定した読み方向のラベルを作成します。
 		/// @param _font 使用するフォント
 		/// @param _text テキスト
 		/// @param _readingDirection 読み方向
@@ -136,7 +162,7 @@ namespace s3d
 		[[nodiscard]]
 		DrawableText(const Font& _font, const String& _text, ReadingDirection _readingDirection, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
-		/// @brief 文字列をムーブし、指定した読み方向でグリフを解決します。
+		/// @brief 文字列をムーブし、指定した読み方向のラベルを作成します。
 		/// @param _font 使用するフォント
 		/// @param _text テキスト
 		/// @param _readingDirection 読み方向
@@ -151,7 +177,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 基本サイズで各グリフの横方向の送り幅を取得します。
-		/// @return `resolvedGlyphs` の順に並ぶ送り幅
+		/// @return `resolvedGlyphs()` の順に並ぶ送り幅
 		/// @remark 合字などにより、要素数は文字列の長さと異なることがあります。
 		/// タブの幅は次のタブ位置まで、その他の制御文字の幅は 0 です。改行 (`\n`) で行頭に戻ります。
 		/// 横書きではカーニングを反映します。タブ幅を 0 にしてもタブの前後は別々に字形を決めます。
@@ -162,7 +188,7 @@ namespace s3d
 
 		/// @brief 指定サイズで各グリフの横方向の送り幅を取得します。
 		/// @param fontSize フォントサイズ
-		/// @return `resolvedGlyphs` の順に並ぶ送り幅
+		/// @return `resolvedGlyphs()` の順に並ぶ送り幅
 		/// @see getXAdvances()
 		[[nodiscard]]
 		Array<double> getXAdvances(double fontSize) const;
@@ -420,21 +446,27 @@ namespace s3d
 		RectF draw(Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
 		/// @anchor drawable_text_area
-		/// @brief 矩形の左上から横書きで折り返して描画します。
-		/// @param area テキストを配置する矩形
+		/// @brief 矩形の左上から横書きで折り返して描きます。既定では日本語の禁則処理を使い、収まらない末尾を省略します。
+		/// @param area 配置の左上と幅・高さの上限
 		/// @param color 文字色
-		/// @return 全文を省略せずに配置できたかを示す `fits` と、省略記号を含む配置領域 `region`
-		/// @remark 同じクラスタのグリフはまとめて折り返します。全文を配置できないときは、末尾にピリオド 3 個を付けます。
-		/// ピリオドが書体にない場合や、3 個が幅に収まらない場合は、収まる本文だけを表示します。
-		/// 省略した場合は `fits` が `false` になります。グリフ画像を準備できない場合は描画せず、`{ false, {} }` を返します。
-		/// @remark 高さが 1 行分に満たない場合も 1 行分を確保します。`area` によるクリッピングは行いません。
-		/// @remark 描画後に結果を調べる場合は、`fits()` を別に呼ばずにこの戻り値を使うと、配置の再計算を省けます。
+		/// @return 描画結果、配置領域、省略した原文の範囲。負の幅・高さ、無効な書体、左から右以外の読み方向、配置・描画の失敗時は Status::Failed
+		/// @remark TextLayout と同じ規則で配置します。高さ不足なら 0 行になり、枠外の画素は切り抜きません。
+		/// 同じラベルの直近の配置を再利用し、枠の大きさだけが変わったときは行を組み直します。
 		/// @code
-		/// const RectF area{ 40, 40, 240, 80 };
-		/// const auto result = font(U"長いテキストは矩形の幅に合わせて折り返します。").draw(28, area);
-		/// result.region.drawFrame(1, result.fits ? Palette::Skyblue : Palette::Orange);
+		/// const auto result = font(U"扉の向こうに灯りが見える。").draw(area, Palette::Black);
+		/// result.region.drawFrame(1, result.fits() ? Palette::Skyblue : Palette::Orange);
 		/// @endcode
-		TextLayoutResult draw(const RectF& area, const ColorF& color = Palette::White) const;
+		TextDrawResult draw(const RectF& area, const ColorF& color = Palette::White) const;
+
+		/// @brief 文字サイズや折り返しの規則を指定して矩形に文章を描きます。
+		/// @param area 配置する矩形
+		/// @param options 配置の設定。ラベルの作成時に任意合字を無効にした場合は無効のままです。
+		/// @param color 文字色
+		/// @return @ref drawable_text_area "折り返しと省略を考慮した描画結果"
+		/// @code
+		/// font(text).draw(area, { .size = 24, .wrap = TextWrap::BudouX, .maxLines = 3 });
+		/// @endcode
+		TextDrawResult draw(const RectF& area, const TextDrawOptions& options, const ColorF& color = Palette::White) const;
 
 		/// @brief 指定のサイズで、`(x, y)` を起点に描画します。
 		/// @return @ref drawable_text_layout "テキストの配置領域"
@@ -454,7 +486,7 @@ namespace s3d
 
 		/// @brief 指定のサイズで、矩形の幅に合わせて折り返し描画します。
 		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
-		TextLayoutResult draw(double size, const RectF& area, const ColorF& color = Palette::White) const;
+		TextDrawResult draw(double size, const RectF& area, const ColorF& color = Palette::White) const;
 
 		/// @brief 指定のスタイルで、`(x, y)` を起点に描画します。
 		/// @return @ref drawable_text_layout "テキストの配置領域"
@@ -472,8 +504,14 @@ namespace s3d
 		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
+		/// @anchor drawable_text_effect_area
+		/// @par スタイルや文字効果を指定する矩形版
+		/// TextStyle または ITextEffect を渡す場合は、左から右の横書きでグリフのクラスタごとに折り返します。
+		/// ほかの読み方向では描画せず、空の結果を返します。
+		/// 高さが不足しても 1 行を確保し、末尾を省略するときは収まればピリオドを 3 個描きます。
+		/// 事前の計測には同じ TextStyle を指定してください。効果だけを使う場合は TextStyle::Default() を指定します。
 		/// @brief 指定のスタイルで、矩形の幅に合わせて折り返し描画します。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const TextStyle& textStyle, const RectF& area, const ColorF& color = Palette::White) const;
 
 		/// @brief 指定のスタイルとサイズで、`(x, y)` を起点に描画します。
@@ -497,7 +535,7 @@ namespace s3d
 		RectF draw(const TextStyle& textStyle, double size, Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
 		/// @brief 指定のスタイルとサイズで、矩形の幅に合わせて折り返し描画します。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const TextStyle& textStyle, double size, const RectF& area, const ColorF& color = Palette::White) const;
 
 		/// @brief `(x, y)` を起点に、グリフごとに効果を付けて描画します。
@@ -517,7 +555,7 @@ namespace s3d
 		RectF draw(Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
 		/// @brief 矩形の幅で折り返し、グリフごとに効果を付けて描画します。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const RectF& area, const ITextEffect& textEffect) const;
 
 		/// @brief 指定のサイズで、`(x, y)` を起点に、グリフごとに効果を付けて描画します。
@@ -537,7 +575,7 @@ namespace s3d
 		RectF draw(double size, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
 		/// @brief 指定のサイズで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(double size, const RectF& area, const ITextEffect& textEffect) const;
 
 		/// @brief 指定のスタイルで、`(x, y)` を起点に、グリフごとに効果を付けて描画します。
@@ -557,7 +595,7 @@ namespace s3d
 		RectF draw(const TextStyle& textStyle, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
 		/// @brief 指定のスタイルで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const TextStyle& textStyle, const RectF& area, const ITextEffect& textEffect) const;
 
 		/// @brief 指定のスタイルとサイズで、`(x, y)` を起点に、グリフごとに効果を付けて描画します。
@@ -581,7 +619,7 @@ namespace s3d
 		RectF draw(const TextStyle& textStyle, double size, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
 		/// @brief 指定のスタイルとサイズで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult draw(const TextStyle& textStyle, double size, const RectF& area, const ITextEffect& textEffect) const;
 
 		////////////////////////////////////////////////////////////////
@@ -899,20 +937,21 @@ namespace s3d
 
 		/// @brief 描画せずに、矩形に全文を配置できるかを調べます。
 		/// @param area テキストを配置する矩形
-		/// @return `draw(area)` と同じ @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @param options 配置の設定
+		/// @return 全文の収まりと配置領域。左から右以外の読み方向や配置失敗時は空の結果
 		/// @remark 末尾を省略せずに描画したいときは、`if (label.fits(area))` のように事前に判定できます。
-		TextLayoutResult fits(const RectF& area) const;
+		TextLayoutResult fits(const RectF& area, const TextDrawOptions& options = {}) const;
 
 		/// @brief 指定のサイズで、描画せずに矩形に全文を配置できるかを調べます。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return 全文の収まりと配置領域
 		TextLayoutResult fits(double size, const RectF& area) const;
 
 		/// @brief 指定のスタイルで、描画せずに矩形に全文を配置できるかを調べます。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult fits(const TextStyle& textStyle, const RectF& area) const;
 
 		/// @brief 指定のスタイルとサイズで、描画せずに矩形に全文を配置できるかを調べます。
-		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
+		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextLayoutResult fits(const TextStyle& textStyle, double size, const RectF& area) const;
 
 		////////////////////////////////////////////////////////////////
@@ -927,7 +966,7 @@ namespace s3d
 		/// @param closeRing `CloseRing::Yes` なら各輪郭線の末尾に始点を追加します。
 		/// @return 改行を除くグリフごとの輪郭線の配列。1 つのグリフが複数の輪郭線を持つことがあります。
 		/// @remark `renderOutlines` 系と `renderPolygons` 系は画面に描画しません。
-		/// 外側の配列は `resolvedGlyphs` の順で、改行 (`\n`) は行を進めるだけです。
+		/// 外側の配列は `resolvedGlyphs()` の順で、改行 (`\n`) は行を進めるだけです。
 		/// 空白など、図形のないグリフには空の要素が入ります。
 		/// @remark `At` 付きの関数は `region()` で求めた配置領域の中心を `pos` に合わせます。
 		/// 生成した図形の外接矩形の中心とは異なることがあります。
@@ -1013,7 +1052,14 @@ namespace s3d
 			Vec2 offset;
 		};
 
-		Array<GlyphPosition> m_positions;
+		Font m_font;
+		String m_text;
+		ReadingDirection m_readingDirection = ReadingDirection::LeftToRight;
+
+		mutable Array<ResolvedGlyph> m_resolvedGlyphs;
+		mutable Array<GlyphPosition> m_positions;
+		mutable std::shared_ptr<detail::LabelLayout> m_layout;
+		mutable bool m_resolved = false;
 
 		EnableLigatures m_ligatures = EnableLigatures::Yes;
 	};

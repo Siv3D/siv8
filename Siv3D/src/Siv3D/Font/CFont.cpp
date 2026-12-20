@@ -636,20 +636,13 @@ namespace s3d
 	TextLayoutResult CFont::processDrawableText(const DrawableText& label, const Vec2 pos, const double size, const TextStyle& style,
 		const ITextEffect* effect, const bool useBasePos, const SizeF* area)
 	{
-		if (not label.font)
+		if ((not label.m_font) || (area && (label.m_readingDirection != ReadingDirection::LeftToRight)))
 		{
 			return{};
 		}
 
-		auto& font = *m_fonts[label.font.id()];
+		auto& font = *m_fonts[label.m_font.id()];
 		const auto& info = font.getInfo();
-		// 矩形版は常に横書き。縦書き用の字形を横に並べない。
-		if (area && (label.readingDirection == ReadingDirection::TopToBottom))
-		{
-			const DrawableText horizontal{ label.font, label.text, label.m_ligatures };
-			return DrawableTextLayout{ horizontal, info, size, style }.process(font, pos, size, style, effect, false, area);
-		}
-
 		return DrawableTextLayout{ label, info, size, style }.process(font, pos, size, style, effect, useBasePos, area);
 	}
 

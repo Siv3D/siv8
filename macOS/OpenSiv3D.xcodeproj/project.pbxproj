@@ -1101,6 +1101,7 @@
 		F93BD7F93016AE7100B3542E /* PolygonParser.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F93BD7F63016AE7100B3542E /* PolygonParser.hpp */; };
 		F93BD7FD301B7D1900B3542E /* wuffs-v0.4.h in Headers */ = {isa = PBXBuildFile; fileRef = F93BD7FA301B7D1900B3542E /* wuffs-v0.4.h */; };
 		F93BD7FE301B7D1900B3542E /* WuffsCodecs.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F93BD7FB301B7D1900B3542E /* WuffsCodecs.cpp */; };
+		8D497623B2A342B8A15289DB /* DrawableRichText.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 022E26F59BA14C3DA37CB94E /* DrawableRichText.hpp */; };
 		F943AAC82E2A099E001B4D43 /* DrawableText.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAC72E2A099E001B4D43 /* DrawableText.hpp */; };
 		F943AACB2E2A09BB001B4D43 /* SivDrawableText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAC92E2A09BB001B4D43 /* SivDrawableText.cpp */; };
 		F943AACD2E2A09E5001B4D43 /* DrawableText.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F943AACC2E2A09E5001B4D43 /* DrawableText.ipp */; };
@@ -1660,11 +1661,14 @@
 		F9797EED2F6E579000518D26 /* GLFW_Siv3D_DragDropBridge.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797EEC2F6E579000518D26 /* GLFW_Siv3D_DragDropBridge.h */; };
 		F9797EF02F6E60C200518D26 /* SivDragDropItemType.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797EEE2F6E60C200518D26 /* SivDragDropItemType.cpp */; };
 		F9797EF22F6EB6C700518D26 /* Icon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF12F6EB6C700518D26 /* Icon.hpp */; };
+		36B0526D9EEA4CCFADCBAAB0 /* TextDrawOptions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = EFAFA73EC8194246B68E0FE1 /* TextDrawOptions.hpp */; };
+		D72E0F24AEAD4B03A8EC0EB5 /* TextDrawResult.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A1DA9CD017884B219434ADB5 /* TextDrawResult.hpp */; };
 		DFA5E7AF51C94F73B2D29D37 /* TextIcon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = DF89C63FEF7640D4BE9FAF8D /* TextIcon.hpp */; };
 		36AC0A57B7E440B1B5B81301 /* TextLayout.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C0C03403D8F44F89ACCC3723 /* TextLayout.hpp */; };
 		F9797EF42F6EB6CD00518D26 /* TextLayoutResult.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF32F6EB6CD00518D26 /* TextLayoutResult.hpp */; };
 		428DC837F8C34F99A0F26FD0 /* TextLine.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A0CFF21C0D3A42D5ADB2F28E /* TextLine.hpp */; };
 		F9797EF72F6EB6E800518D26 /* Icon.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF52F6EB6E800518D26 /* Icon.ipp */; };
+		1802BFD5EC094AC69E29FAC8 /* TextDrawResult.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 9427191333EE40E981498D73 /* TextDrawResult.ipp */; };
 		F9797EF82F6EB6E800518D26 /* TextLayoutResult.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF62F6EB6E800518D26 /* TextLayoutResult.ipp */; };
 		F9797EFF2F6EB70D00518D26 /* IIcon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EFC2F6EB70D00518D26 /* IIcon.hpp */; };
 		F9797F002F6EB70D00518D26 /* CIcon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF92F6EB70D00518D26 /* CIcon.hpp */; };
@@ -5193,6 +5197,7 @@
 		F93BD7F73016AE7100B3542E /* PolygonParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PolygonParser.cpp; sourceTree = "<group>"; };
 		F93BD7FA301B7D1900B3542E /* wuffs-v0.4.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "wuffs-v0.4.h"; sourceTree = "<group>"; };
 		F93BD7FB301B7D1900B3542E /* WuffsCodecs.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = WuffsCodecs.cpp; sourceTree = "<group>"; };
+		022E26F59BA14C3DA37CB94E /* DrawableRichText.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableRichText.hpp; sourceTree = "<group>"; };
 		F943AAC72E2A099E001B4D43 /* DrawableText.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableText.hpp; sourceTree = "<group>"; };
 		F943AAC92E2A09BB001B4D43 /* SivDrawableText.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivDrawableText.cpp; sourceTree = "<group>"; };
 		F943AACC2E2A09E5001B4D43 /* DrawableText.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableText.ipp; sourceTree = "<group>"; };
@@ -5783,11 +5788,14 @@
 		F9797EEC2F6E579000518D26 /* GLFW_Siv3D_DragDropBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GLFW_Siv3D_DragDropBridge.h; sourceTree = "<group>"; };
 		F9797EEE2F6E60C200518D26 /* SivDragDropItemType.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivDragDropItemType.cpp; sourceTree = "<group>"; };
 		F9797EF12F6EB6C700518D26 /* Icon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Icon.hpp; sourceTree = "<group>"; };
+		EFAFA73EC8194246B68E0FE1 /* TextDrawOptions.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextDrawOptions.hpp; sourceTree = "<group>"; };
+		A1DA9CD017884B219434ADB5 /* TextDrawResult.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextDrawResult.hpp; sourceTree = "<group>"; };
 		DF89C63FEF7640D4BE9FAF8D /* TextIcon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextIcon.hpp; sourceTree = "<group>"; };
 		C0C03403D8F44F89ACCC3723 /* TextLayout.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayout.hpp; sourceTree = "<group>"; };
 		F9797EF32F6EB6CD00518D26 /* TextLayoutResult.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayoutResult.hpp; sourceTree = "<group>"; };
 		A0CFF21C0D3A42D5ADB2F28E /* TextLine.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLine.hpp; sourceTree = "<group>"; };
 		F9797EF52F6EB6E800518D26 /* Icon.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Icon.ipp; sourceTree = "<group>"; };
+		9427191333EE40E981498D73 /* TextDrawResult.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextDrawResult.ipp; sourceTree = "<group>"; };
 		F9797EF62F6EB6E800518D26 /* TextLayoutResult.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayoutResult.ipp; sourceTree = "<group>"; };
 		F9797EF92F6EB70D00518D26 /* CIcon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CIcon.hpp; sourceTree = "<group>"; };
 		F9797EFA2F6EB70D00518D26 /* CIcon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CIcon.cpp; sourceTree = "<group>"; };
@@ -9398,6 +9406,7 @@
 				F9DD96652F13EFC00026DFA5 /* Subdivision2D.ipp */,
 				F902E0D12E9E5E5E002C6B92 /* SuperEllipse.ipp */,
 				F986F9C72BCA9D3E006A4C0F /* SVG.ipp */,
+				9427191333EE40E981498D73 /* TextDrawResult.ipp */,
 				F9070BA32B9F175000383E4D /* TextEncoding.ipp */,
 				F902E0E52E9E70B3002C6B92 /* TextFileReader.ipp */,
 				F902E0E62E9E70B3002C6B92 /* TextFileWriter.ipp */,
@@ -9573,6 +9582,7 @@
 				F9797ED42F6E572500518D26 /* DragDrop.hpp */,
 				F9797ED52F6E572500518D26 /* DragDropItemType.hpp */,
 				F9797ED62F6E572500518D26 /* DragStatus.hpp */,
+				022E26F59BA14C3DA37CB94E /* DrawableRichText.hpp */,
 				F943AAC72E2A099E001B4D43 /* DrawableText.hpp */,
 				F99881BD2F56CA5400C8991D /* DriveInfo.hpp */,
 				F99881BE2F56CA5400C8991D /* DriveType.hpp */,
@@ -9930,6 +9940,8 @@
 				F986F9C52BCA9D25006A4C0F /* SVG.hpp */,
 				F9070C272B9F175000383E4D /* System.hpp */,
 				0CCCA643DF98426F8A344457 /* TextBoundary.hpp */,
+				EFAFA73EC8194246B68E0FE1 /* TextDrawOptions.hpp */,
+				A1DA9CD017884B219434ADB5 /* TextDrawResult.hpp */,
 				F9070C282B9F175000383E4D /* TextEncoding.hpp */,
 				F902E0DD2E9E707F002C6B92 /* TextFileReader.hpp */,
 				F902E0DE2E9E707F002C6B92 /* TextFileWriter.hpp */,
@@ -17014,6 +17026,8 @@
 				F9070C872B9F175000383E4D /* Utility.ipp in Headers */,
 				F98602482BCFBB54006A4C0F /* SkRecordPattern.h in Headers */,
 				F9070DFA2B9F175E00383E4D /* CUserAction.hpp in Headers */,
+				36B0526D9EEA4CCFADCBAAB0 /* TextDrawOptions.hpp in Headers */,
+				D72E0F24AEAD4B03A8EC0EB5 /* TextDrawResult.hpp in Headers */,
 				DFA5E7AF51C94F73B2D29D37 /* TextIcon.hpp in Headers */,
 				36AC0A57B7E440B1B5B81301 /* TextLayout.hpp in Headers */,
 				F9797EF42F6EB6CD00518D26 /* TextLayoutResult.hpp in Headers */,
@@ -17922,6 +17936,7 @@
 				F9070C992B9F175000383E4D /* BigInt.hpp in Headers */,
 				F9070F352B9F252E00383E4D /* null_platform.h in Headers */,
 				F986FA4F2BCFB53B006A4C0F /* svpfr.h in Headers */,
+				8D497623B2A342B8A15289DB /* DrawableRichText.hpp in Headers */,
 				F943AAC82E2A099E001B4D43 /* DrawableText.hpp in Headers */,
 				F933AD302E54A345005624D7 /* GlyphContext.hpp in Headers */,
 				F98600342BCFBB53006A4C0F /* SkPoint.h in Headers */,
@@ -19059,6 +19074,7 @@
 				713B107434CD4A6485634E44 /* BC7Preset.hpp in Headers */,
 				F9B7DA1B2D8C72DF002ABACE /* BCnData.hpp in Headers */,
 				F9797EF72F6EB6E800518D26 /* Icon.ipp in Headers */,
+				1802BFD5EC094AC69E29FAC8 /* TextDrawResult.ipp in Headers */,
 				F9797EF82F6EB6E800518D26 /* TextLayoutResult.ipp in Headers */,
 				F9070C502B9F175000383E4D /* DiscreteDistribution.ipp in Headers */,
 				F98602472BCFBB54006A4C0F /* SkRecordOpts.h in Headers */,

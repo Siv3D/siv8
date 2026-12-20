@@ -303,7 +303,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void resolveDrawableText(DrawableText& label, EnableLigatures ligatures) override;
+		void resolveDrawableText(const DrawableText& label, EnableLigatures ligatures) override;
 
 		[[nodiscard]]
 		TextLayoutResult processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,

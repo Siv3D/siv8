@@ -1,6 +1,6 @@
 # 横書きの行と段落の配置
 
-1 行を保持する場合は [TextLine](../../Siv3D/include/Siv3D/TextLine.hpp)、枠に合わせて改行や省略を行う場合は [TextLayout](../../Siv3D/include/Siv3D/TextLayout.hpp) を使う。どちらも通常の文字列と書式付きの原文に対応する。[可変幅の会話文](../../Test/Manual/RichTextLayout.md)で、同じ文章の禁則と文節優先を比較できる。
+位置や矩形を指定して描くには [ラベル](#ラベルの配置と再利用)、単一行の字形や基線を調べるには [TextLine](../../Siv3D/include/Siv3D/TextLine.hpp)、選択や文字送りを扱うには [TextLayout](../../Siv3D/include/Siv3D/TextLayout.hpp) を使う。いずれも通常の文字列と書式付きの原文に対応する。[可変幅の会話文](../../Test/Manual/RichTextLayout.md)で、同じ文章の禁則と文節優先を比較できる。
 
 ## 単一行の再利用
 
@@ -56,6 +56,21 @@ RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unico
 - 上下の高さは主書体の値を下限に、使用書体と画像を含むよう別々に広げる。`region()` は左上、`regionBase()` はベースラインから同じ配置領域を返す。幅は送りの合計で、斜体や画像のはみ出しを含む画素の外接矩形とは異なる。タブ位置は主書体と行頭を基準にする。
 - [描画処理](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は全区間の字形画像を用意してからアトラスを転送し、最後に確定した寸法から UV を計算する。画像がアトラスに入らなければ行の一部も描かず失敗を返す。等倍 Bitmap の描画位置だけを画素に丸める。MSDF、カラー字形、挿入画像はそれぞれの描画方法と着色規則に従う。
 - [回帰試験](../../Test/Test_TextLine.cpp)で保持した行の描画結果、代替書体、合字、結合列、RTL、計測時のテクスチャ、準備失敗後の再試行を確認する。
+
+## ラベルの配置と再利用
+
+文字列にも [RichText](../../Siv3D/include/Siv3D/RichText.hpp) にも `font(text).draw(pos)` と `font(text).draw(area)` を使える。ラベルは原文と書体を保持し、[最初の計測・描画](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で必要な配置を作る。短いスコアや数値はその場で作成できる。固定のメッセージや長文は `const auto label = font(text)` をループの外で保持すると、毎フレームの原文コピーと字形形成を省ける。[作り直しと再利用の実測](text-rendering-baseline.md#ラベルの作り直しと再利用)を参照。
+
+| ラベル | 位置を指定 | 矩形を指定 |
+|---|---|---|
+| [DrawableText](../../Siv3D/include/Siv3D/DrawableText.hpp) | 基本サイズの字形と位置補正を保持。サイズや色を変えて再利用できる。 | 位置用の字形とは独立に段落を配置。両方の呼び出しを使ったときだけ両方を保持する。 |
+| [DrawableRichText](../../Siv3D/include/Siv3D/DrawableRichText.hpp) | 明示改行のみで段落を配置。原文と書式はラベル作成時の内容、画像は共有する。 | 位置指定とは独立に直近の矩形の配置を保持。両方を使う場合だけ両方の段落を保持する。 |
+
+矩形版は左から右への横書き。通常文とリッチテキストが同じ [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) を受け取り、段落の折り返しと省略を共有する。計測の `label.fits(area, options)` と描画の `label.draw(area, options, color)` は、同じ寸法と設定なら同じ配置を使う。位置と乗算色は配置に影響しない。枠の寸法だけが変われば、単独で保持する配置を `reflow()` で更新する。ラベルのコピーが同じ配置を参照しているとき、条件の変更はそのラベルだけに反映する。書体設定やアイコンの縦横比が変わったらラベルを作り直す。選択や文字送りも使う場合は、最初から `TextLayout` を保持すると配置と原文をそのまま照会に使える。
+
+`DrawableText` の原文・書体・読み方向・字形は `label.text()`、`label.font()`、`label.readingDirection()`、`label.resolvedGlyphs()` で取得する。原文と配置を別々に書き換えると保持した字形や原文の添字が無効になるため、変更時は `label = font(newText)` とラベル全体を入れ替える。`resolvedGlyphs()` が返すのは位置指定用の字形列。矩形での行末の再形成や省略記号を含む字形列は `TextLayout::glyphs()` で得られる。
+
+[TextDrawResult](../../Siv3D/include/Siv3D/TextDrawResult.hpp) から、描画の成否は `succeeded()`、全文が収まったかは `fits()`、省略は `isTruncated()` で調べる。従来の `if (label.draw(area))` は `if (label.draw(area).fits())` に移行する。高さ不足なら 0 行、既定の省略記号は「…」。[TextStyle や ITextEffect を明示する矩形版](text-layout.md#横書きの計測と描画)には従来の配置規則と戻り値がある。
 
 ## 段落の折り返しと再配置
 

@@ -383,8 +383,8 @@ TEST_CASE("MSDFFont.fallback_style_parameters")
 	{
 		CAPTURE(direction);
 		const auto mixed = font(direction, U"A\U000F02DCA");
-		REQUIRE(mixed.resolvedGlyphs.size() == 3);
-		REQUIRE(mixed.resolvedGlyphs[1].fontIndex == 1);
+		REQUIRE(mixed.resolvedGlyphs().size() == 3);
+		REQUIRE(mixed.resolvedGlyphs()[1].fontIndex == 1);
 		const Image actual = RenderMSDF(size, [&]
 		{
 			PlaceGlyphs effect;
@@ -426,8 +426,8 @@ TEST_CASE("MSDFFont.nested_effect_restores_custom_shader_across_fallback")
 	{
 		CAPTURE(direction);
 		const auto mixed = font(direction, U"A🌙B");
-		REQUIRE(mixed.resolvedGlyphs.size() == 3);
-		REQUIRE(mixed.resolvedGlyphs[1].fontIndex == 1);
+		REQUIRE(mixed.resolvedGlyphs().size() == 3);
+		REQUIRE(mixed.resolvedGlyphs()[1].fontIndex == 1);
 		for (const auto& style : { TextStyle::CustomTextFontShader(), TextStyle::CustomColorFontShader() })
 		{
 			CAPTURE(style.type);

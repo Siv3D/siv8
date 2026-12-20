@@ -32,6 +32,8 @@ namespace s3d
 {
 	struct FontFaceProperties;
 	struct DrawableText;
+	class RichText;
+	class DrawableRichText;
 	class PixelShader;
 
 	////////////////////////////////////////////////////////////////
@@ -914,6 +916,19 @@ namespace s3d
 		/// @return DrawableText
 		template <class... Args>
 		DrawableText operator ()(ReadingDirection readingDirection, const Args&... args) const = delete;
+
+		/// @brief 書式や画像を含む文章をコピーして、位置または矩形を指定して描けるラベルを作成します。
+		/// @param text 原文と書式
+		/// @return 配置を再利用できるラベル
+		/// @see DrawableRichText
+		[[nodiscard]]
+		DrawableRichText operator ()(const RichText& text) const;
+
+		/// @brief 書式や画像を含む文章をムーブして、描画用のラベルを作成します。
+		/// @param text 原文と書式
+		/// @return 配置を再利用できるラベル
+		[[nodiscard]]
+		DrawableRichText operator ()(RichText&& text) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -216,7 +216,7 @@ TEST_CASE("TextRendering.construction_benchmark", "[.benchmark]")
 	const auto measure = [&](const char* name, const Font& face, const String& text)
 	{
 		REQUIRE(text.size() == Length);
-		Measure(name, Length, [&] { return face(text).resolvedGlyphs.size(); });
+		Measure(name, Length, [&] { return face(text).resolvedGlyphs().size(); });
 		REQUIRE_FALSE(face.getTexture());
 	};
 	measure("label-dialogue", font, Repeat(Dialogue, Length));
@@ -418,7 +418,7 @@ TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 		Shape("hb-ot", text, true);
 		const size_t batch = Max<size_t>(1, 4096 / n);
 		Measure("resolve", n, [&] { return font.getResolvedGlyphs(text).size(); }, batch);
-		Measure("construct", n, [&] { return font(text).resolvedGlyphs.size(); }, batch);
+		Measure("construct", n, [&] { return font(text).resolvedGlyphs().size(); }, batch);
 	}
 	const size_t n = Lengths.back();
 	for (const auto phrase : { U"あ", U"0123456789", U"AV office", U"扉を開くには\n長押ししてください。\n" })
@@ -534,18 +534,70 @@ TEST_CASE("TextRendering.joining_benchmark", "[.benchmark]")
 			varied.push_back(U' ');
 			variedLigature += U"لا";
 		}
-		Measure("rtl-covered", n, [&] { return primary(rtl, known).resolvedGlyphs.size(); });
-		Measure("rtl-words", n, [&] { return primary(rtl, sparse).resolvedGlyphs.size(); });
-		Measure("rtl-connected", n, [&] { return primary(rtl, joined).resolvedGlyphs.size(); });
-		Measure("rtl-partial", n, [&] { return primary(rtl, partial).resolvedGlyphs.size(); });
-		Measure("rtl-partial-ligature", n, [&] { return primary(rtl, ligature).resolvedGlyphs.size(); });
-		Measure("rtl-chain-ligature", n, [&] { return primary(rtl, chain).resolvedGlyphs.size(); });
-		Measure("rtl-varied", n, [&] { return primary(rtl, varied).resolvedGlyphs.size(); });
-		Measure("rtl-varied-ligature", n, [&] { return primary(rtl, variedLigature).resolvedGlyphs.size(); });
+		Measure("rtl-covered", n, [&] { return primary(rtl, known).resolvedGlyphs().size(); });
+		Measure("rtl-words", n, [&] { return primary(rtl, sparse).resolvedGlyphs().size(); });
+		Measure("rtl-connected", n, [&] { return primary(rtl, joined).resolvedGlyphs().size(); });
+		Measure("rtl-partial", n, [&] { return primary(rtl, partial).resolvedGlyphs().size(); });
+		Measure("rtl-partial-ligature", n, [&] { return primary(rtl, ligature).resolvedGlyphs().size(); });
+		Measure("rtl-chain-ligature", n, [&] { return primary(rtl, chain).resolvedGlyphs().size(); });
+		Measure("rtl-varied", n, [&] { return primary(rtl, varied).resolvedGlyphs().size(); });
+		Measure("rtl-varied-ligature", n, [&] { return primary(rtl, variedLigature).resolvedGlyphs().size(); });
 		const String pairs = Repeat(U"ننتلا ", n);
-		Measure("rtl-multi-pairs", n, [&] { return latin(rtl, pairs).resolvedGlyphs.size(); });
-		Measure("rtl-multi-varied", n, [&] { return latin(rtl, variedLigature).resolvedGlyphs.size(); });
+		Measure("rtl-multi-pairs", n, [&] { return latin(rtl, pairs).resolvedGlyphs().size(); });
+		Measure("rtl-multi-varied", n, [&] { return latin(rtl, variedLigature).resolvedGlyphs().size(); });
 	}
+}
+
+TEST_CASE("TextRendering.label_draw_benchmark", "[.benchmark]")
+{
+	const Font font{ FontMethod::MSDF, 24, Typeface::CJK_Regular_JP };
+	const RenderTexture output{ Size{ 480, 160 }, Palette::Black };
+	REQUIRE(font);
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	const Vec2 pos{ 8, 6 };
+	const RectF box{ pos, 440, 140 };
+	Image pixels;
+	for (const size_t n : { 4, 16, 48, 256, 4096 })
+	{
+		const auto text = Repeat(Dialogue, n);
+		RichText rich;
+		rich.append(StringView{ text }.substr(0, 2), { .color = Palette::Orange }).append(StringView{ text }.substr(2));
+		const auto label = font(text);
+		const auto batch = std::clamp<size_t>(1024 / n, 1, 128);
+		const auto measure = [&](const char* name, const auto& draw)
+		{
+			REQUIRE(draw() > 0);
+			REQUIRE(output.readAsImage(pixels));
+			Measure(name, n, draw, batch);
+			REQUIRE(output.readAsImage(pixels));
+		};
+		measure("pos-new", [&] { return font(text).draw(pos).w; });
+		measure("pos-held", [&] { return label.draw(pos).w; });
+		measure("area-new", [&] { return font(text).draw(box).region.w; });
+		measure("area-held", [&] { return label.draw(box).region.w; });
+		const auto styled = font(rich);
+		measure("rich-pos-new", [&] { return font(rich).draw(pos).w; });
+		measure("rich-pos-held", [&] { return styled.draw(pos).w; });
+		measure("rich-area-new", [&] { return font(rich).draw(box).region.w; });
+		measure("rich-area-held", [&] { return styled.draw(box).region.w; });
+		const TextLayout layout{ font, rich, { .width = box.w, .height = box.h } };
+		measure("layout-held", [&] { return layout.draw(pos); });
+
+		// Interleave both requests without submitting any more glyphs.
+		Measure("rich-both-measure", n, [&] { return (styled.region().w + styled.fits(box).region.w); }, 128);
+		bool narrow = false;
+		measure("area-resize", [&]
+		{
+			narrow = (not narrow);
+			return label.draw(RectF{ pos, (narrow ? 360 : box.w), box.h }).region.w;
+		});
+	}
+
+	REQUIRE(font.preload(U"SCORE 0123456789"));
+	int32 score = 10000;
+	Measure("score-new", 11, [&] { return font(U"SCORE ", ++score).draw(pos).w; }, 128);
+	REQUIRE(output.readAsImage(pixels));
 }
 
 TEST_CASE("TextRendering.layout_benchmark", "[.benchmark]")
@@ -618,7 +670,7 @@ TEST_CASE("TextRendering.vertical_benchmark", "[.benchmark]")
 				const String copy{ text };
 				return font.getResolvedGlyphs(copy, ReadingDirection::TopToBottom).size();
 			});
-			Measure("vertical-construct", text.size(), [&] { return font(ReadingDirection::TopToBottom, text).resolvedGlyphs.size(); });
+			Measure("vertical-construct", text.size(), [&] { return font(ReadingDirection::TopToBottom, text).resolvedGlyphs().size(); });
 		}
 	}
 
@@ -629,7 +681,7 @@ TEST_CASE("TextRendering.vertical_benchmark", "[.benchmark]")
 	{
 		distinct.push_back(ch);
 	}
-	Measure("vertical-distinct", distinct.size(), [&] { return cjk(ReadingDirection::TopToBottom, distinct).resolvedGlyphs.size(); });
+	Measure("vertical-distinct", distinct.size(), [&] { return cjk(ReadingDirection::TopToBottom, distinct).resolvedGlyphs().size(); });
 }
 
 TEST_CASE("TextRendering.updates_benchmark", "[.benchmark]")

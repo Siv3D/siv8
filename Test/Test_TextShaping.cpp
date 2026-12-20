@@ -176,7 +176,7 @@ namespace
 		}
 		const auto& rendered = (ttb ? explicitRuns : horizontal);
 		const DrawableText label{ font, String{ text }, direction, ligatures };
-		REQUIRE(label.resolvedGlyphs.size() == rendered.size());
+		REQUIRE(label.resolvedGlyphs().size() == rendered.size());
 
 		// The independent Font query uses one script for the whole input.
 		// Reuse the font buffer with a different direction before checking the retained label.
@@ -210,7 +210,7 @@ namespace
 		{
 			CAPTURE(i);
 			const auto& expected = rendered[i];
-			const auto& actual = label.resolvedGlyphs[i];
+			const auto& actual = label.resolvedGlyphs()[i];
 			CHECK(actual.fontIndex == 0);
 			REQUIRE(actual.glyphIndex == expected.id);
 			CHECK(actual.pos == expected.cluster);
@@ -277,7 +277,7 @@ namespace
 		const DrawableText label{ font, text, direction, ligatures };
 		const auto advances = label.getXAdvances();
 		REQUIRE(line.glyphs().size() == (expected.size() * copies));
-		REQUIRE(label.resolvedGlyphs.size() == line.glyphs().size());
+		REQUIRE(label.resolvedGlyphs().size() == line.glyphs().size());
 		REQUIRE(advances.size() == line.glyphs().size());
 		Vec2 pen{ 0, 0 };
 		for (size_t i = 0; i < line.glyphs().size(); ++i)
@@ -303,8 +303,8 @@ namespace
 			CHECK(glyph.pen == pen);
 			CHECK(glyph.advance == ref.advance);
 			CHECK(glyph.offset == ref.offset);
-			CHECK(label.resolvedGlyphs[i].pos == (base + ref.cluster));
-			CHECK(label.resolvedGlyphs[i].glyphIndex == ref.id);
+			CHECK(label.resolvedGlyphs()[i].pos == (base + ref.cluster));
+			CHECK(label.resolvedGlyphs()[i].glyphIndex == ref.id);
 			CHECK(advances[i] == ref.advance.x);
 			pen += ref.advance;
 		}
@@ -376,7 +376,7 @@ TEST_CASE("TextShaping.arabic_joined_fallback")
 		REQUIRE(line.runs().size() == 1);
 		CHECK(line.runs().front().font == fallback);
 		REQUIRE(line.glyphs().size() == expected.size());
-		REQUIRE(label.resolvedGlyphs.size() == expected.size());
+		REQUIRE(label.resolvedGlyphs().size() == expected.size());
 		REQUIRE(resolved.size() == expected.size());
 		Vec2 pen{ 0, 0 };
 		size_t end = text.size();
@@ -394,7 +394,7 @@ TEST_CASE("TextShaping.arabic_joined_fallback")
 			CHECK(glyph.offset == ref.offset);
 			CHECK(glyph.pen == pen);
 			pen += ref.advance;
-			for (const auto& g : { label.resolvedGlyphs[i], resolved[i] })
+			for (const auto& g : { label.resolvedGlyphs()[i], resolved[i] })
 			{
 				CHECK(g.fontIndex == 1);
 				CHECK(g.glyphIndex == ref.id);
@@ -513,7 +513,7 @@ TEST_CASE("TextShaping.arabic_partial_joining_cluster")
 		const auto ids = primary.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
 		REQUIRE(line.glyphs().size() == ref.size());
 		REQUIRE(ids.size() == ref.size());
-		REQUIRE(label.resolvedGlyphs.size() == ref.size());
+		REQUIRE(label.resolvedGlyphs().size() == ref.size());
 		REQUIRE(line.runs().size() == 2);
 		CHECK(line.runs()[0].font == fallback);
 		CHECK(line.runs()[1].font == primary);
@@ -528,7 +528,7 @@ TEST_CASE("TextShaping.arabic_partial_joining_cluster")
 			CHECK(glyph.unsafeToBreak);
 			CHECK(glyph.pen == pen);
 			pen += glyph.advance;
-			for (const auto& g : { ids[i], label.resolvedGlyphs[i] })
+			for (const auto& g : { ids[i], label.resolvedGlyphs()[i] })
 			{
 				CHECK(g.fontIndex == 1);
 				CHECK(g.glyphIndex == ref[i].id);
@@ -765,7 +765,7 @@ TEST_CASE("TextShaping.arabic_repeated_fallback_context")
 		const auto resolved = font.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
 		REQUIRE(line);
 		REQUIRE(line.glyphs().size() == resolved.size());
-		REQUIRE(label.resolvedGlyphs.size() == resolved.size());
+		REQUIRE(label.resolvedGlyphs().size() == resolved.size());
 		size_t index = 0, base = text.size();
 		Vec2 pen{ 0, 0 };
 		for (size_t i = std::size(words); i > 0; --i)
@@ -788,7 +788,7 @@ TEST_CASE("TextShaping.arabic_repeated_fallback_context")
 				CHECK(actual.unsafeToBreak == expected.unsafeToBreak);
 				CHECK(actual.pen == pen);
 				pen += expected.advance;
-				for (const auto& g : { resolved[index], label.resolvedGlyphs[index] })
+				for (const auto& g : { resolved[index], label.resolvedGlyphs()[index] })
 				{
 					CHECK(g.pos == (base + ids[j].pos));
 					CHECK(g.fontIndex == ids[j].fontIndex);
@@ -814,7 +814,7 @@ TEST_CASE("TextShaping.vertical_origins_and_column_height")
 		CAPTURE(method);
 		const Font font{ method, 40, Typeface::CJK_Regular_JP };
 		const auto label = font(ReadingDirection::TopToBottom, text);
-		REQUIRE(label.resolvedGlyphs.size() == expected.size());
+		REQUIRE(label.resolvedGlyphs().size() == expected.size());
 		CHECK(font.getYAdvance(U"") == 0);
 		CHECK(font.getYAdvance(U'「') == expected.front().advance.y);
 		constexpr Vec2 start{ 120, 15 };
@@ -828,8 +828,8 @@ TEST_CASE("TextShaping.vertical_origins_and_column_height")
 		{
 			CAPTURE(i);
 			const auto& glyph = expected[i];
-			CHECK(label.resolvedGlyphs[i].glyphIndex == glyph.id);
-			CHECK(label.resolvedGlyphs[i].pos == glyph.cluster);
+			CHECK(label.resolvedGlyphs()[i].glyphIndex == glyph.id);
+			CHECK(label.resolvedGlyphs()[i].pos == glyph.cluster);
 			// HB's vertical offset already moves from the column pen to the horizontal glyph origin.
 			const auto base = font.getGlyphByGlyphIndex(glyph.id).getBase(2);
 			CHECK(capture.positions[i] == (pen + glyph.offset * 2 + base));
@@ -953,12 +953,12 @@ TEST_CASE("TextShaping.repeated_spans_keep_face_language_and_size")
 	// A missing glyph amidst batched runs must be retried in the original font order.
 	REQUIRE(mplus.addFallback(primary));
 	const auto label = mplus(unit.repeat(8));
-	REQUIRE(label.resolvedGlyphs.size() == (unit.size() * 8));
-	for (size_t index = 0; index < label.resolvedGlyphs.size(); ++index)
+	REQUIRE(label.resolvedGlyphs().size() == (unit.size() * 8));
+	for (size_t index = 0; index < label.resolvedGlyphs().size(); ++index)
 	{
-		const auto& glyph = label.resolvedGlyphs[index];
+		const auto& glyph = label.resolvedGlyphs()[index];
 		CHECK(glyph.pos == index);
-		const char32 ch = label.text[index];
+		const char32 ch = label.text()[index];
 		CHECK(glyph.fontIndex == ((ch == U'你') ? 1u : 0u));
 		CHECK(glyph.glyphIndex == ((ch == U'你') ? primary : mplus).getGlyphIndex(ch));
 	}
@@ -974,20 +974,20 @@ TEST_CASE("TextShaping.drawable_control_indices")
 		CAPTURE(direction);
 		const auto label = font(direction, U"Aあ\r\n\x85\tB");
 		const auto advances = label.getXAdvances();
-		REQUIRE(label.resolvedGlyphs.size() == label.text.size());
-		REQUIRE(advances.size() == label.text.size());
-		for (size_t i = 0; i < label.text.size(); ++i)
+		REQUIRE(label.resolvedGlyphs().size() == label.text().size());
+		REQUIRE(advances.size() == label.text().size());
+		for (size_t i = 0; i < label.text().size(); ++i)
 		{
 			CAPTURE(i);
 			constexpr size_t RTLPositions[]{ 1, 0, 2, 3, 6, 5, 4 };
 			const size_t pos = ((direction == ReadingDirection::RightToLeft) ? RTLPositions[i] : i);
-			const auto& glyph = label.resolvedGlyphs[i];
+			const auto& glyph = label.resolvedGlyphs()[i];
 			CHECK(glyph.pos == pos);
 			CHECK(glyph.fontIndex == ((pos == 1) ? 1u : 0u));
-			if (IsControl(label.text[pos]))
+			if (IsControl(label.text()[pos]))
 			{
 				CHECK(glyph.glyphIndex == 0);
-				if (label.text[pos] != U'\t')
+				if (label.text()[pos] != U'\t')
 				{
 					CHECK(advances[i] == 0);
 				}

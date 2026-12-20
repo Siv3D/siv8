@@ -27,6 +27,39 @@ namespace
 	};
 }
 
+TEST_CASE("DrawableText.owned_source_and_glyphs")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const RectF box{ 10, 20, 300, 120 };
+	String text = U"春夏秋冬";
+	auto label = font(text);
+	text.clear();
+	CHECK(label.text() == U"春夏秋冬");
+	CHECK(label.font() == font);
+	CHECK(label.readingDirection() == ReadingDirection::LeftToRight);
+	const auto area = label.fits(box).region;
+	REQUIRE(area.w > 0);
+	CHECK(label.region(box.pos) == area);
+
+	// Extracting an array must leave the retained source usable for both paths.
+	const auto glyphs = std::move(label).resolvedGlyphs();
+	REQUIRE(glyphs.size() == 4);
+	REQUIRE(label.resolvedGlyphs().size() == glyphs.size());
+	CHECK(label.resolvedGlyphs().back().glyphIndex == glyphs.back().glyphIndex);
+	CHECK(label.region(box.pos) == area);
+	CHECK(label.fits(box).region == area);
+
+	const auto copy = label;
+	const String source = std::move(label).text();
+	CHECK(source == U"春夏秋冬");
+	CHECK(label.resolvedGlyphs().isEmpty());
+	CHECK(label.region().w == 0);
+	CHECK(label.fits(box).region.w == 0);
+	CHECK(copy.text() == source);
+	CHECK(copy.fits(box).region == area);
+	CHECK_FALSE(font.getTexture());
+}
+
 TEST_CASE("DrawableText.measurement_and_visible_glyphs")
 {
 	constexpr Vec2 pos{ 17, 13 };
@@ -38,7 +71,7 @@ TEST_CASE("DrawableText.measurement_and_visible_glyphs")
 		const Font fallback{ method, 32, Typeface::CJK_Regular_JP };
 		REQUIRE(font.addFallback(fallback));
 		const auto text = font(U"AV\tあ ");
-		const TextLine line{ font, text.text, { .size = size } };
+		const TextLine line{ font, text.text(), { .size = size } };
 		const auto& glyphs = line.glyphs();
 		REQUIRE(glyphs.size() == 4);
 		REQUIRE(line.runs().size() == 4);
@@ -49,7 +82,7 @@ TEST_CASE("DrawableText.measurement_and_visible_glyphs")
 		CHECK(text.region(size, pos).w == line.width());
 		CHECK(text.regionBase(size, pos).w == line.width());
 		const RectF area{ pos, line.width(), 200 };
-		const auto measured = text.fits(size, area);
+		const auto measured = text.fits(TextStyle::Default(), size, area);
 		CHECK(measured.fits);
 		CHECK(measured.region == text.region(size, pos));
 		CHECK_FALSE(font.getTexture());
@@ -57,12 +90,12 @@ TEST_CASE("DrawableText.measurement_and_visible_glyphs")
 
 		const RenderTexture output{ Size{ 384, 192 }, Palette::Black };
 		const ScopedRenderTarget2D target{ output };
-		const auto clipped = font(U"AV\nあ").draw(RectF{ pos, 300, font.height() });
+		const auto clipped = font(U"AV\nあ").draw(TextStyle::Default(), RectF{ pos, 300, font.height() });
 		CHECK_FALSE(clipped.fits);
 		CHECK(clipped.region.w == (TextLine{ font, U"AV" }.width() + 3 * TextLine{ font, U"." }.width()));
 		CHECK(font.getTexture());
 		CHECK_FALSE(fallback.getTexture());
-		CHECK(text.draw(size, area).region == measured.region);
+		CHECK(text.draw(TextStyle::Default(), size, area).region == measured.region);
 		CHECK(fallback.getTexture());
 	}
 }
@@ -76,7 +109,7 @@ TEST_CASE("DrawableText.positioned_marks_and_spacing")
 		CAPTURE(method);
 		const Font font{ method, 40, Typeface::Oxanium_ExtraBold };
 		const auto text = font(U"t\u0301t");
-		const TextLine line{ font, text.text, { .size = size } };
+		const TextLine line{ font, text.text(), { .size = size } };
 		REQUIRE(line.glyphs().size() == 3);
 		CHECK(text.region(size, pos) == line.region(pos));
 		CHECK(text.regionBase(size, pos) == line.regionBase(pos));
@@ -127,6 +160,7 @@ TEST_CASE("DrawableText.positioned_marks_and_spacing")
 
 TEST_CASE("DrawableText.area_boundaries_and_indices")
 {
+	constexpr auto style = TextStyle::Default();
 	const Font font{ 32, Typeface::CJK_Regular_JP };
 	const double h = font.height();
 	const double em = TextLine{ font, U"あ" }.width();
@@ -134,30 +168,30 @@ TEST_CASE("DrawableText.area_boundaries_and_indices")
 	const double width = Max(TextLine{ font, U"あ\tい" }.width(), 2 * em);
 	const RectF area{ 11, 17, width, 3 * h };
 	CHECK(text.region(area.pos) == area);
-	CHECK(text.fits(area).fits);
+	CHECK(text.fits(style, area).fits);
 	GlyphPositions direct, wrapped;
 	CHECK(text.draw(area.pos, direct) == area);
 	CHECK(text.draw(area, wrapped).region == area);
 	CHECK(direct.indices == Array<Point>{ { 0, 8 }, { 2, 8 }, { 4, 8 }, { 6, 8 } });
 	CHECK(wrapped.indices == direct.indices);
 	CHECK(wrapped.positions == direct.positions);
-	CHECK_FALSE(text.fits(RectF{ area.pos, width, 2 * h }).fits);
-	CHECK(font(U"あ\r\n").fits(RectF{ area.pos, em, 2 * h }).region.h == (2 * h));
+	CHECK_FALSE(text.fits(style, RectF{ area.pos, width, 2 * h }).fits);
+	CHECK(font(U"あ\r\n").fits(style, RectF{ area.pos, em, 2 * h }).region.h == (2 * h));
 
-	// The legacy area API wraps by glyph and always reserves the first row.
-	CHECK(font(U"あ").fits(RectF{ area.pos, em, 0 }).fits);
+	// The style and effect overloads wrap by glyph cluster and always reserve the first row.
+	CHECK(font(U"あ").fits(style, RectF{ area.pos, em, 0 }).fits);
 	const RectF twoRows{ area.pos, 2 * em, 2 * h };
-	CHECK(font(U"あいう").fits(twoRows).region == twoRows);
+	CHECK(font(U"あいう").fits(style, twoRows).region == twoRows);
 	const double dot = TextLine{ font, U"." }.width();
 	const RectF narrow{ area.pos, dot, h };
 	const auto prefix = font(U".あ");
-	CHECK_FALSE(prefix.fits(narrow).fits);
-	CHECK(prefix.fits(narrow).region == narrow);
-	CHECK(prefix.fits(RectF{ area.pos, dot, 2 * h }).region == narrow);
+	CHECK_FALSE(prefix.fits(style, narrow).fits);
+	CHECK(prefix.fits(style, narrow).region == narrow);
+	CHECK(prefix.fits(style, RectF{ area.pos, dot, 2 * h }).region == narrow);
 	GlyphPositions visible;
 	CHECK(prefix.draw(narrow, visible).region == narrow);
 	CHECK(visible.positions.size() == 1);
-	CHECK(font(U"あ").fits(RectF{ area.pos, dot * 0.5, h }).region.w == 0);
+	CHECK(font(U"あ").fits(style, RectF{ area.pos, dot * 0.5, h }).region.w == 0);
 }
 
 TEST_CASE("DrawableText.spacing_and_unavailable_marker")
@@ -180,15 +214,15 @@ TEST_CASE("DrawableText.spacing_and_unavailable_marker")
 	REQUIRE(sparse);
 	const RectF box = sparse(U"AAAA").region();
 	const auto prefix = sparse(U"AAAAA");
-	CHECK_FALSE(prefix.fits(box).fits);
+	CHECK_FALSE(prefix.fits(TextStyle::Default(), box).fits);
 	GlyphPositions positions;
 	CHECK(prefix.draw(box, positions).region == box);
 	CHECK(positions.positions.size() == 4);
 	REQUIRE(sparse.addFallback(font));
 	CHECK_FALSE(font.getTexture());
-	const auto measured = prefix.fits(box);
+	const auto measured = prefix.fits(TextStyle::Default(), box);
 	CHECK_FALSE(font.getTexture());
-	CHECK(prefix.draw(box).region == measured.region);
+	CHECK(prefix.draw(TextStyle::Default(), box).region == measured.region);
 	CHECK(font.getTexture());
 }
 
@@ -199,7 +233,7 @@ TEST_CASE("DrawableText.shaped_outlines_and_polygons")
 		CAPTURE(face);
 		const Font font{ 40, face };
 		const auto text = font((face == Typeface::ChangaOne_Italic) ? U"AV V" : U"t\u0301");
-		const TextLine line{ font, text.text };
+		const TextLine line{ font, text.text() };
 		const auto outlines = text.renderOutlines();
 		const auto polygons = text.renderPolygons();
 		REQUIRE(outlines.size() == line.glyphs().size());
@@ -208,7 +242,7 @@ TEST_CASE("DrawableText.shaped_outlines_and_polygons")
 		{
 			CAPTURE(i);
 			const auto& glyph = line.glyphs()[i];
-			if (text.text[glyph.source.begin] == U' ')
+			if (text.text()[glyph.source.begin] == U' ')
 			{
 				CHECK(outlines[i].empty());
 				CHECK(polygons[i].isEmpty());
@@ -260,7 +294,7 @@ TEST_CASE("DrawableText.disabled_tabs")
 				const auto result = tabs.draw(region, inBox);
 				CHECK(result.fits);
 				CHECK(result.region == region);
-				CHECK(tabs.fits(region).region == region);
+				CHECK(tabs.fits(TextStyle::Default(), region).region == region);
 				CHECK(inBox.positions == expected.positions);
 			}
 		}
@@ -294,7 +328,7 @@ TEST_CASE("DrawableText.tab_stops_use_advances")
 		const auto result = text.draw(size, box, wrapped);
 		CHECK(result.fits);
 		CHECK(result.region == region);
-		CHECK(text.fits(size, box).region == region);
+		CHECK(text.fits(TextStyle::Default(), size, box).region == region);
 		CHECK(wrapped.positions == direct.positions);
 
 		font.setTabSize(1);
@@ -322,11 +356,11 @@ TEST_CASE("DrawableText.vertical_measurement_and_fallback")
 		const Font fallback{ method, 32, Typeface::CJK_Regular_JP };
 		REQUIRE(font.addFallback(fallback));
 		const auto text = font(vertical, U"A文\r\nA文\n");
-		REQUIRE(text.resolvedGlyphs.size() == 7);
-		REQUIRE(text.resolvedGlyphs[0].fontIndex == 0);
-		REQUIRE(text.resolvedGlyphs[1].fontIndex == 1);
-		const auto a = text.resolvedGlyphs[0].glyphIndex;
-		const auto kanji = text.resolvedGlyphs[1].glyphIndex;
+		REQUIRE(text.resolvedGlyphs().size() == 7);
+		REQUIRE(text.resolvedGlyphs()[0].fontIndex == 0);
+		REQUIRE(text.resolvedGlyphs()[1].fontIndex == 1);
+		const auto a = text.resolvedGlyphs()[0].glyphIndex;
+		const auto kanji = text.resolvedGlyphs()[1].glyphIndex;
 		const double dx = (font.getXAdvanceByGlyphIndex(a) * size / font.baseSize());
 		const double fallbackDX = (fallback.getXAdvanceByGlyphIndex(kanji) * size / fallback.baseSize());
 		const auto advances = text.getXAdvances(size);
@@ -369,8 +403,8 @@ TEST_CASE("DrawableText.vertical_cluster_spacing")
 	constexpr Vec2 pos{ 90, 15 };
 	const Font font{ 40, Typeface::Oxanium_ExtraBold };
 	const auto text = font(ReadingDirection::TopToBottom, U"t\u0301t");
-	REQUIRE(text.resolvedGlyphs.size() == 3);
-	REQUIRE(text.resolvedGlyphs[0].pos == text.resolvedGlyphs[1].pos);
+	REQUIRE(text.resolvedGlyphs().size() == 3);
+	REQUIRE(text.resolvedGlyphs()[0].pos == text.resolvedGlyphs()[1].pos);
 	const RectF normal = text.region(pos);
 	TextStyle style;
 	style.characterSpacing = 4.5;
@@ -397,8 +431,8 @@ TEST_CASE("DrawableText.vertical_color_fallback")
 	const Font emoji{ 32, Typeface::ColorEmoji };
 	REQUIRE(font.addFallback(emoji));
 	const auto text = font(ReadingDirection::TopToBottom, U"ー🌙🌙。");
-	REQUIRE(text.resolvedGlyphs.size() == 4);
-	REQUIRE(text.resolvedGlyphs[1].fontIndex == 1);
+	REQUIRE(text.resolvedGlyphs().size() == 4);
+	REQUIRE(text.resolvedGlyphs()[1].fontIndex == 1);
 	const RectF region = text.region(42);
 	CHECK_FALSE(emoji.getTexture());
 	GlyphPositions drawn;

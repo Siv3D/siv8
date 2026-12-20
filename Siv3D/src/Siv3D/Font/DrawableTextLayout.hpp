@@ -21,7 +21,7 @@ namespace s3d
 	class DrawableTextDrawing;
 	struct FontFaceInfo;
 
-	// DrawableText の配置。改行位置とタブ幅は使用時に決め、字形は作成時のものを使う。
+	// DrawableText の配置。初回に解決した字形を再利用し、改行位置とタブ幅は配置ごとに決める。
 	class DrawableTextLayout
 	{
 	public:
@@ -118,7 +118,7 @@ namespace s3d
 		[[nodiscard]]
 		char32 character(const size_t index) const noexcept
 		{
-			return m_label.text[m_label.resolvedGlyphs[index].pos];
+			return m_label.m_text[m_label.m_resolvedGlyphs[index].pos];
 		}
 
 		[[nodiscard]]
@@ -130,7 +130,7 @@ namespace s3d
 		[[nodiscard]]
 		size_t advance(Pen& pen, size_t index, const Vec2 baseline, const auto& emit) const
 		{
-			const auto& glyphs = m_label.resolvedGlyphs;
+			const auto& glyphs = m_label.m_resolvedGlyphs;
 			const auto ch = character(index);
 			if (IsControl(ch))
 			{

@@ -4,24 +4,24 @@
 
 ## 横書きの計測と描画
 
-[DrawableText の横書き](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は [TextLine と共通の文字体系判定](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)と字形形成を使う。`Font::getResolvedGlyphs()` は低水準の従来の設定を保つため、字形番号や個数が違うことがある。エフェクトの添字には実際に描くラベルの `resolvedGlyphs` を使う。解決結果と対応する送り・位置補正は主書体の基本サイズで保持する。制御文字の分も含めて 1 要素あたり 32 バイト追加で使う。
+[DrawableText の横書き](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は [TextLine と共通の文字体系判定](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)と字形形成を使う。`Font::getResolvedGlyphs()` は低水準の従来の設定を保つため、字形番号や個数が違うことがある。エフェクトの添字には実際に描くラベルの `resolvedGlyphs()` を使う。解決結果と対応する送り・位置補正は主書体の基本サイズで保持する。制御文字の分も含めて 1 要素あたり 32 バイト追加で使う。
 
-同じラベルを異なるサイズや字間で使う場合、位置や色を変える場合も字形形成を繰り返さない。行の高さと基線は主書体が基準。代替書体、カーニング、結合記号の位置補正を[効果付き描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)と[輪郭・多角形](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で共有する。画像の余白は幅に含めない。描画時に表示する字形を担当書体ごとに準備するので、計測後も `font.getTexture()` は空のことがある。
+位置指定では同じラベルを異なるサイズや字間で使う場合、位置や色を変える場合も字形形成を繰り返さない。行の高さと基線は主書体が基準。代替書体、カーニング、結合記号の位置補正を[効果付き描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)と[輪郭・多角形](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で共有する。画像の余白は幅に含めない。描画時に表示する字形を担当書体ごとに準備するので、計測後も `font.getTexture()` は空のことがある。
 
-矩形版では、既存ラベルの折り返しを変更する範囲を抑えるため、隣り合うグリフのクラスタが違うところで折り返す。同一クラスタの中には字間を入れない。行末での字形の再形成、単語や日本語禁則を考慮した改行、枠の変更後も保持する選択には [TextLayout](text-line.md#段落の折り返しと再配置) を使う。
+通常文の `draw(area)` と `draw(size, area)` は [通常文とリッチテキストの段落配置](text-line.md#ラベルの配置と再利用)を使う。`TextStyle` や `ITextEffect` を渡す矩形版は、位置指定で使う字形のクラスタ単位で折り返す。こちらの事前計測は `fits(style, area)` とし、効果だけを渡すときは `TextStyle::Default()` を指定する。同一クラスタ内には字間を入れない。どの矩形版も左から右の横書き専用で、明示した RTL や縦書きは描画せず失敗を返す。
 
 ## 縦書きの計測と描画
 
 `font(ReadingDirection::TopToBottom, text)` は横書きと同じ手順で文字体系を判定し、区間ごとに HarfBuzz の縦書きの字形、送り、位置補正を保持する。[列の配置](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は計測と描画で共通。上から下に進み、改行で左隣の列へ移る。列の高さは末尾空白を含む送りの合計で、全体の高さは最長列に合わせる。空文字列や末尾改行の後の空列も幅に含める。列のピッチは主書体の高さに `lineSpacing` を掛けた値で、字間はクラスタの間にだけ入る。エフェクトの `top` と `bottom` は同じクラスタで共有する。
 
-- [アンカーの指定](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)を省くと、指定位置が先頭列の上端になる。`drawBaseAt()` と `drawBase(Arg::center = pos)` は全列を含む上辺の中央、`drawAt()` は領域の中央を指定位置に合わせる。矩形内の折り返しと図形化は引き続き横書き。`getXAdvances()` は縦書き用に選んだ各字形の横送りを返す。列の高さは `region().h` で得られる。
+- [アンカーの指定](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)を省くと、指定位置が先頭列の上端になる。`drawBaseAt()` と `drawBase(Arg::center = pos)` は全列を含む上辺の中央、`drawAt()` は領域の中央を指定位置に合わせる。矩形版は縦書き指定を受け付けない。図形化は横書きに戻す。`getXAdvances()` は縦書き用に選んだ各字形の横送りを返す。列の高さは `region().h` で得られる。
 - [字形画像](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は横書きの原点を使う。HarfBuzz の縦書きの位置補正が既にこの原点までの移動を含むため、縦書きのベアリングを重ねない。同梱の Noto COLRv1 のように縦原点の Y が 0 になるカラー字形では、Skia が描いた画像を送りの中央に置く。
 - [事前生成](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)は同じ方向・合字設定で描画する字形を主書体に準備する。代替書体は別途準備する。単体の `getGlyph()` で縦のメトリクスを要求した場合も、同じ字形の画像領域と生成時の余白を共有できる。
 - [計測とアンカーの試験](../../Test/Test_DrawableText.cpp)、[縦書きの参照出力と性能](text-rendering-baseline.md#縦書きの移行後)を参照。
 
 ## 再現した配置の差
 
-[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。次の表は M+ 1p Regular、基本サイズ 40、macOS での配置の比較。単位は px。移行後の `fits()` と `draw()` は両方式で一致した。
+スタイル・効果付きの矩形版を対象に、[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。次の表は M+ 1p Regular、基本サイズ 40、macOS での配置の比較。単位は px。移行後の `fits()` と `draw()` は両方式で一致した。
 
 | 入力と比較する値 | 移行前 Bitmap | 移行前 MSDF | 移行後の両方式 |
 |---|---:|---:|---:|
@@ -30,7 +30,7 @@
 | 同じ文を幅 22 で省略した幅 | 30.625 | 32.625 | 0 |
 | `U"Ag"` を高さ 1 に配置した高さ | 56 | 56 | 56 |
 
-幅 22 では先頭の T もピリオド 3 個も入らない。記号を置けない場合でも、先頭に入る文字があればその分は表示する。最低 1 行を確保し、全文を表示できたら高さ 1 でも `fits` は真になる。[TextLayoutResult の契約](../../Siv3D/include/Siv3D/TextLayoutResult.hpp)と[計測条件](text-rendering-baseline.md)を参照。
+幅 22 では先頭の T もピリオド 3 個も入らない。記号を置けない場合でも、先頭に入る文字があればその分は表示する。最低 1 行を確保し、全文を表示できたら高さ 1 でも `fits` は真になる。[効果付きの配置規則](../../Siv3D/include/Siv3D/DrawableText.hpp)と[計測条件](text-rendering-baseline.md)を参照。
 
 ## タブと制御文字
 

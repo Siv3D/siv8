@@ -195,12 +195,12 @@ TEST_CASE("FontGlyph.preload_matches_drawing")
 		REQUIRE(font.preload(U"\t\r\n", EnableLigatures::Yes, direction));
 		CHECK_FALSE(font.getTexture());
 		const auto text = font(direction, U"「縦。」AVか\u3099");
-		REQUIRE(font.preload(text.text, EnableLigatures::Yes, direction));
+		REQUIRE(font.preload(text.text(), EnableLigatures::Yes, direction));
 		REQUIRE(font.getTexture());
 		font.setBufferThickness(9);
 		CHECK(text.draw(Vec2{ 0, 0 }, TextEffect::NoDraw{}) == text.region());
-		REQUIRE_FALSE(text.resolvedGlyphs.isEmpty());
-		for (const auto& glyph : text.resolvedGlyphs)
+		REQUIRE_FALSE(text.resolvedGlyphs().isEmpty());
+		for (const auto& glyph : text.resolvedGlyphs())
 		{
 			REQUIRE(glyph.glyphIndex != 0);
 			const auto image = font.getGlyphByGlyphIndex(glyph.glyphIndex);
@@ -509,8 +509,8 @@ TEST_CASE("FontGlyph.fallback_assets")
 		REQUIRE(icons);
 		REQUIRE(main.addFallback(icons));
 		const auto mixed = main(icon);
-		REQUIRE(mixed.resolvedGlyphs.size() == 1);
-		REQUIRE(mixed.resolvedGlyphs.front().fontIndex == 1);
+		REQUIRE(mixed.resolvedGlyphs().size() == 1);
+		REQUIRE(mixed.resolvedGlyphs().front().fontIndex == 1);
 
 		// Neither atlas exists. Loading an icon alone must leave the main atlas untouched.
 		REQUIRE_FALSE(main.getTexture());
