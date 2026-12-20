@@ -46,6 +46,21 @@ MTL_DEBUG_LAYER=1 /tmp/siv8-tp-bench 64 48 4 1.6 1 3
 - **パラメータと補助 texture**: `PixelShader` 自体に可変状態を持たせず、定数型 + `ScopedPSConstantBuffer2D`（構築時スナップショット）を使う。`ApplyMask` / `Dissolve` / `ColorLookup` / `Displacement` は現在 `Graphics2D` に公開されていない**補助 texture slot の設定・復元 API** が前提になる。
 - **着色順序・atlas UV・外周余白**: ①素材の色加工後に頂点色を掛けるか描画色全体に掛けるか（grayscale 素材への赤着色可否が変わる）、②`TextureRegion` の親 atlas UV 境界 clamp と単位（source texel / 描画座標 / 実画素）、③透明 sprite で RGB を別位置から引く際の PMA 整合、④PS 単体では描画形状の外側へ `Outline`/`Shadow`/`Glow` を広げられない点を仕様に含める。
 
+### 濃度から配色を選ぶ GradientMap の評価
+
+粒子の重なりを一つの輪郭にする場合と、地形の標高やヒートマップを色分けする場合で、
+同じ処理を共有できるか調べる。基準画像は [CPU の Colorize](../../../Siv3D/include/Siv3D/ImageMask.hpp) で作れる。
+GPU 側は既存の[カスタム PS と定数バッファ](../../../Test/Manual/ScopedCustomShader2D.md)で次のように試せる。
+
+- 白い `SoftDot` をゼロクリアした `R16_Float` に加算描画する。濃度には R を使う。
+  `BlendState::Additive` は描画先のアルファを保持する。色を付けるのは合算後の 1 回でよい。
+- `ColorGradient` を等間隔にサンプリングした乗算済み RGBA 256 色を定数バッファに用意し、
+  PS で濃度を 0～1 に制限して隣接色を補間する。濃度 0 を透明にすれば、そのまま背景に重ねられる。
+  濃度画像を保持すれば、色替えのたびに粒子を描き直す必要も、CPU へ読み戻す必要もない。
+- 同じ濃度で滑らかな配色と細い輪郭線を比べる。等間隔の表は狭い色の区間を落とし得る。
+  半透明の境界では補間とアルファ乗算の順序、密集部では 1 を超える値をどこで丸めるかも確認する。
+  配色の準備、描画ごとの定数転送とバッチ分割を含めて、標準提供の利点を判断する。
+
 ## 操作の候補と重要度
 
 `S`: 基盤（実装済み）、`A`: 標準提供の優先候補（全件を同時採用する前提ではない）、`B`: 用途確認後に追加、`C`: 保留またはサンプル向け。

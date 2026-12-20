@@ -20,6 +20,8 @@ visibility, restyling and replay at an exact tick.
 5. In Sigil, watch the eight bursts just after a restart. Compare the
    random arm assigned by `setEmitter()` with the fixed source number
    assigned to every spark in one `emit()` call.
+6. Try Pixel Burst with a light bottom color such as `U"#FFEAC6"` in its
+   preview gradient. Check the smoke after the flash fades.
 
 ### Expected results
 
@@ -33,7 +35,7 @@ visibility, restyling and replay at an exact tick.
 | Arcana | 6 | Current | Rows of dots form a continuous undulating sheet with glints that travel with the dots. |
 | Fantasy | 7 | Sweet Comet | Stars, hearts and bubbles drift across the rainbow. Each keeps its own artwork. The glints rotate and shrink once over their individual lifetimes. |
 | Atmosphere | 8 | Moon Jellies | Filaments ripple down from each bell. The drifting dust moves in little groups. Out-of-focus lights have soft, bright rims. |
-| Arcade | P | Pixel Burst | The blast, turning curls of smoke and sparks share a crisp pixel grid even where they overlap. |
+| Arcade | P | Pixel Burst | The blast, smoke and sparks share a crisp pixel grid. The smoke keeps its dark outline over light backgrounds. |
 | Action | I | Ink Slash | Ink scatters from the advancing tip of each brush stroke. The dry streaks remain as the spray falls. |
 | Water | S | Splash | Water jets break into drops. The larger drops kick up foam and rings when they land. |
 | UI | D | Combat Text | Numbers pop up over each hit and keep their value as they fade. Healing uses a green plus sign. |
@@ -855,6 +857,9 @@ struct PixelBurst
 		if (clouds.isEmpty() && sparks.isEmpty() && shocks.isEmpty()) { return; }
 		{
 			const ScopedRenderTarget2D target{ pixels.clear(ColorF{ 0, 0 }) };
+			// Default2D preserves target alpha. Record coverage too so the smoke hides the background.
+			const ScopedRenderStates2D blend{ BlendState::Default2D
+				.sourceAlpha(BlendFactor::One).destinationAlpha(BlendFactor::OneMinusSourceAlpha) };
 			for (const auto& p : shocks.particles())
 			{
 				const double u = p.progress(), expansion = EaseOutQuad(u);

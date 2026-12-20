@@ -6,7 +6,8 @@ Siv3D is used to create games and other interactive applications in C++. Preserv
 its emphasis on expressing useful operations in a small amount of clear code,
 with runtime performance suitable for repeated use in a real-time frame loop.
 
-- Start API design with realistic caller code. Favor readable expressions, useful defaults, and operations that compose naturally with Siv3D's existing types. Keep naming, argument order, and behavior consistent across related APIs; add conveniences when they meaningfully simplify common tasks.
+- Start API design with realistic caller code. Favor readable expressions, useful defaults, and operations that compose naturally with Siv3D's existing types. Keep naming, argument order, and behavior consistent across related APIs.
+- When a sample suggests a new API, compare it with a small helper built from existing operations. Add conveniences that meaningfully simplify common tasks across different uses. An editable example can be the complete solution.
 - Make ease of use and efficiency work together. Consider the cost of the whole caller operation, including intermediate objects and repeated preparation. Simple drawing calls should have efficient direct paths where worthwhile, and repeated work should be able to reuse storage or prepared data.
 - Judge drawing APIs by their visible results as well as their contracts and measured cost. Handle boundaries reached naturally during animation, such as zero size or short paths. Balance visual quality with bounded work and document practical limits.
 - Prefer effect defaults that preserve the detail of the original drawing. Make any loss of detail in faster settings explicit.

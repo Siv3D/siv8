@@ -36,14 +36,7 @@
 
 ### 可変幅・先細りの GPU 描画
 
-- [Trail の接合と描画費用](docs/geometry2d/trail.md#帯の接合と描画費用)を参考に、LineString / Bezier2/3 / Spline2D の可変幅描画 API を設計する。
-- 幅配列と点列の対応、弧長と時間による補間の違い、幅 0・負の幅、重複点、接合部と線端、閉じ目の契約を決める。内側の反転や半透明の重複をどこまで許容するか、テクスチャ座標と再利用可能な生成処理も含めて評価する。
-- 既存の一定幅描画へ分岐や幅補間の費用を加えず、再利用可能な作業領域と直接頂点生成を使う。
-
-## `Siv3D/include/Siv3D/Shape2D.hpp`
-
-- パーティクルにも使える図形の種類を増やす。花びら、葉、破片などを候補に、既存の図形の変形で十分なものと専用の生成関数が役立つものを[粒子の作例](Test/Manual/ParticleSystem2D.md)で見極める。
-- `Texture` に変換した塗りと枠（`Arg::thickness`）の両方で、縮小時の見分けやすさ、回転の中心、速度に向きを合わせたときの見え方を確認し、各図形の原点と基準方向を決める。
+- [可変幅ストロークの比較条件](docs/geometry2d/proposals/drawing-extensions.md#可変幅ストローク)に沿い、水柱・筆線・レーザーで点列と曲線に共通する要件を確かめる。幅配列と点の対応、時間と弧長の使い分け、接合部と線端の契約を決める。一定幅描画の費用を保ち、直接頂点生成と作業領域の再利用を評価する。
 
 ## アニメーションの記述支援
 
@@ -54,6 +47,7 @@
 - [拡張提案](docs/geometry2d/proposals/drawing-extensions.md)の用途・設計条件を基に採否を判断する。対象リリースと実装時期は未定。
 - 四隅別角丸枠や Shape2D / Polygon 枠の LineStyle、楕円弧の矢印、LineString / 図形枠の JoinStyle は、自然な退化境界と半透明の見た目、描画の準備費用を比較する。
 - 形状生成や複合パスは、保存形状と既存の変換・点列生成で不足する具体的な用途を確認してから設計する。
+- 花びら・葉・破片の絵柄には [ParticleImage](app-dev/guides/particle-image.md#素材を選んで組み合わせる) を使える。`Shape2D` への追加は、輪郭の加工や枠の描画などで頂点が必要な用途が出たら、既存図形の変形と比較する。
 
 ## `Siv3D/include/Siv3D/Texture.hpp`
 
@@ -78,6 +72,7 @@
 ### 個別描画用のエンジン提供シェーダ（RT 操作とは別途検討）
 
 - [提供形の検討](docs/renderer2d/proposals/texture-processing.md#効果の提供形)を基に、Grayscale / Saturation / ColorMatrix は `ScopedCustomShader2D` に渡せるテクスチャ描画用 PS を候補にする。定数型・slot、PMA と描画色の処理順序、対象となる描画を決める。図形・模様・MSDF 文字へ一つの PS が自動適用できる前提にはせず、通常描画すべてに効果処理の費用を加える設計から始めない。
+- [GradientMap](docs/renderer2d/proposals/texture-processing.md#濃度から配色を選ぶ-gradientmap-の評価) は、粒子の合成と地形・ヒートマップの配色で既存のカスタム PS と比較する。階調の精度と配色を繰り返し使う費用から標準提供の要否を判断する。
 - RGBShift / 色収差 / Pixelate は region・単位、mask / Dissolve / Displacement / LUT は補助 texture の設定・復元を先に評価する。このシェーダ群と補助 texture API は RT 操作の初期実装の完了条件には含めない。
 
 ### 具体的な用途が必要になった時点で再開する拡張
