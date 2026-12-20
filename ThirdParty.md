@@ -70,6 +70,7 @@ Name | Version
 [The Parallel Hashmap](https://github.com/greg7mdp/parallel-hashmap) | v2.1.0
 [tinycolormap](https://github.com/yuki-koyama/tinycolormap) | 
 [toml11](https://github.com/ToruNiina/toml11) | 
+[Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/) | 17.0.0
 [variant](https://github.com/mapbox/variant) | 
 [WinToast](https://github.com/mohabouje/WinToast) | v1.3.2
 [Wuffs](https://github.com/google/wuffs) | 0.4.0-alpha.12

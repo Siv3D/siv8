@@ -116,6 +116,33 @@ namespace
 	}
 }
 
+TEST_CASE("TextRendering.boundary_benchmark", "[.benchmark]")
+{
+	Array<TextRange> ranges;
+	Array<LineBreak> breaks;
+	for (const size_t n : Lengths)
+	{
+		const auto text = Repeat(Dialogue, n);
+		const size_t batch = Max<size_t>(1, 4096 / n);
+		Measure("grapheme-ranges", n, [&]
+		{
+			Unicode::GraphemeRanges(text, ranges);
+			return ranges.size();
+		}, batch);
+		const auto measure = [&](const char* label, const LineBreakMode mode)
+		{
+			Measure(label, n, [&]
+			{
+				Unicode::LineBreaks(text, breaks, mode);
+				return breaks.size();
+			}, batch);
+		};
+		measure("line-unicode", LineBreakMode::Unicode);
+		measure("line-japanese", LineBreakMode::Japanese);
+		measure("line-japanese-strict", LineBreakMode::JapaneseStrict);
+	}
+}
+
 TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 {
 	const Font font{ FontSize, Typeface::Regular };

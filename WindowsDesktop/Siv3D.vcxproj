@@ -913,6 +913,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\VerticalGradient.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\VerticalScale.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEffect\VerticalScale.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextBoundary.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEncoding.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextFileReader.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextLayoutResult.hpp" />
@@ -1326,6 +1327,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\RenderTextureOps\TextureProcessing.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Trail\TrailMeshBuilder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Troubleshooting\Troubleshooting.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextBoundaryData.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\IUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Window\IWindow.hpp" />
@@ -2486,6 +2488,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Troubleshooting\Troubleshooting.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Twitter\SivTwitter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\UnicodeConverter\SivUnicodeConverter.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Unicode\SivTextBoundary.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Unicode\SivUnicode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\UserAction\UserActionFactory.cpp" />

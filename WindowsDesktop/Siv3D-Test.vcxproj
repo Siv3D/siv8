@@ -412,6 +412,7 @@
     <ClCompile Include="..\Test\Test_Step3D.cpp" />
     <ClCompile Include="..\Test\Test_String.cpp" />
     <ClCompile Include="..\Test\Test_StringView.cpp" />
+    <ClCompile Include="..\Test\Test_TextBoundary.cpp" />
     <ClCompile Include="..\Test\Test_TextFileReader.cpp" />
     <ClCompile Include="..\Test\Test_XML.cpp" />
     <ClCompile Include="..\Test\Test_TOML.cpp" />

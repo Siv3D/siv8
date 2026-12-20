@@ -733,6 +733,9 @@
     <ClCompile Include="..\Test\Test_BinaryFileWriter.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_TextBoundary.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_TextFileReader.cpp">
       <Filter>Test</Filter>
     </ClCompile>

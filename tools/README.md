@@ -20,6 +20,7 @@ The linked guides cover prerequisites, commands, and output locations.
 | [Inject binary write failures](../docs/filesystem/binary-file-io.md#検証) | [macOS](testing/run-binary-writer-checks.sh) · [Windows](testing/binary-writer-checks/run.ps1) |
 | [Inject mapping failures on Windows](../docs/filesystem/memory-mapping.md#windows-の検証) | [memory-mapping-checks](testing/memory-mapping-checks/run.ps1) |
 | [Check the Windows test runner](../docs/development/README.md#windows) | [test_windows_runner.py](testing/test_windows_runner.py) |
+| [Regenerate Unicode properties and boundary tests](../docs/renderer2d/text-boundaries.md#unicode-データの更新) | [generate_text_boundary_data.py](testing/generate_text_boundary_data.py) |
 | [Compare Box2D joint reactions](../docs/physics2d/box2d-behavior.md#反力と破断判定) | [box2d-joint-checks.c](testing/box2d-joint-checks.c) |
 | [Preview Mesh3D OBJ exports](../docs/mesh3d/preview.md) | [mesh3d_preview.py](preview/mesh3d_preview.py) |
 | [Regenerate game font specimens](preview/game-fonts/README.md) | [generate.py](preview/game-fonts/generate.py) · [Main.cpp](preview/game-fonts/Main.cpp) |

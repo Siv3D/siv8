@@ -38,7 +38,7 @@ const auto caret = layout.caretRect(hit.position);
 
 ## 本体に入る前の実装
 
-未解決の再現例は検証用に残し、修正と合わせて回帰試験に加える。P1・P2・P4 は独立に進められる。P2 の位置表現を決めれば P3 も並行できる。
+未解決の再現例は検証用に残し、修正と合わせて回帰試験に加える。P3 は P2 の原文位置を使い、P4 は独立して進める。
 
 | 順 | 成果物 | 次へ進む条件 |
 |---|---|---|
@@ -82,11 +82,9 @@ Release で 16、256、4,096、65,536 UTF-32 要素を目安に、反復文と�
 
 ### P2・P3　文字境界と日本語の改行
 
-- [`String` の添字](../../array/array-like.md)と同じ UTF-32 の半開区間 `[begin, end)` を使う。終端も位置として扱う。CRLF は長さ 2 の改行 1 個、CR と LF も改行とし、正規化や不可視文字の挿入で位置を変えない。既存の文字数指定の `StringView::layout()` は独立に保つ。
-- [UAX #29](https://www.unicode.org/reports/tr29/) の拡張書記素クラスタを選択や文字送りの最小単位にする。例として `U"か\u3099👩‍🚀A"` の停止位置は `0, 2, 5, 6`。字形の数や UTF-32 の要素数をそのまま文字数にしない。
-- [UAX #14](https://www.unicode.org/reports/tr14/) で許可・禁止・強制を求め、[日本語組版処理の要件](https://www.w3.org/TR/jlreq/) を基に `「` の行末、`、。）」` の行頭、文字の組み合わせによる分割禁止を試す。小書き仮名・長音符まで禁じる強さを比較し、採用した文字クラスを明記する。実際の行末決定は本体が担当する。
+- P2 の[文字境界と日本語禁則](../text-boundaries.md)を利用する。選択と文字送りは原文上の拡張書記素境界を最小単位にする。実際の行末と禁則の既定の強さは、本体で幅と字形を使って決める。
 - [BudouX](https://github.com/google/budoux) は日本語の文節候補を返す任意機能にする。日本語モデルと[参照処理](https://github.com/google/budoux/blob/main/budoux/parser.py)の版を固定し、句読点・絵文字・不可視文字を含む入力で比較。色・太字をまたいで文脈を渡し、強制改行と画像で区切る。モデル欠落時は通常の禁則へ戻し、利用できたかを調べられるようにする。
-- 依存候補は [libunibreak](https://github.com/adah1972/libunibreak) と [SheenBidi](https://github.com/Tehreer/SheenBidi) の組、または [ICU の境界判定](https://unicode-org.github.io/icu/userguide/boundaryanalysis/)と[双方向処理](https://unicode-org.github.io/icu/userguide/transforms/bidi.html)。[Unicode の境界試験](https://www.unicode.org/Public/UCD/latest/ucd/auxiliary/)と[双方向試験](https://www.unicode.org/Public/UCD/latest/ucd/)は採用版に固定する。両 OS で一致する範囲、UTF-32 変換費、配布サイズ、更新負担から選ぶ。モデル・データを含め、配布条件、[依存一覧](../../../ThirdParty.md)、[ライセンス表示](../../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp)、再生成方法をそろえる。
+- 双方向処理の候補は [SheenBidi](https://github.com/Tehreer/SheenBidi) と [ICU](https://unicode-org.github.io/icu/userguide/transforms/bidi.html)。[双方向試験](https://www.unicode.org/Public/17.0.0/ucd/)とデータの版をそろえ、UTF-32 との変換費、配布サイズ、更新負担から選ぶ。モデル・データを含め、配布条件、[依存一覧](../../../ThirdParty.md)、[ライセンス表示](../../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp)、再生成方法をそろえる。
 
 ### P4　素材と文字の対応
 

@@ -128,6 +128,7 @@
 # include <Siv3D/StringViewAlgorithm.hpp> // StringView の検索・抽出・変換
 # include <Siv3D/StringRandom.hpp> // String の文字のランダムな選択とシャッフル
 # include <Siv3D/StringViewRandom.hpp> // StringView の文字のランダムな選択とシャッフル
+# include <Siv3D/TextBoundary.hpp> // 書記素の範囲と改行候補・日本語の禁則処理（Unicode::GraphemeRanges・LineBreaks）
 # include <Siv3D/NaturalSort.hpp> // 数字を含む文字列の自然順比較（NaturalSortCompare・NaturalSortLess）
 
 // 正規表現
