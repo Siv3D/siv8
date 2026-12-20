@@ -230,23 +230,36 @@ TEST_CASE("TextLayout.reflow_restores_source_glyphs")
 {
 	const Font font{ 40, Typeface::ChangaOne_Italic };
 	const Font marks{ 40, Typeface::Oxanium_ExtraBold };
+	const Font cjk{ 40, Typeface::CJK_Regular_JP };
 	const Image image{ 8, 8, Palette::Blue };
 	const TextIcon icon{ image, U"button" };
-	for (const bool positioned : { false, true })
+	for (const int marksCount : { 0, 1, 2 })
 	{
-		CAPTURE(positioned);
+		CAPTURE(marksCount);
 		RichText text;
 		text.append(U"AV\t").append(icon).append(U"VA", { .color = Palette::Orange });
-		if (positioned)
+		if (marksCount == 2)
+		{
+			// One ffi and two decomposed accents cancel out in the glyph count.
+			// Their positions must survive a color change, a tab and an icon.
+			text.append(U" start of", { .font = cjk }).append(U"fice\t", { .font = cjk, .color = Palette::Orange });
+			text.append(icon).append(U"t\u0301", { .font = marks });
+			text.append(U" end ");
+		}
+		if (marksCount)
 		{
 			text.append(U"t\u0301", { .font = marks });
 		}
 		const TextLine reference{ font, text };
 		REQUIRE(reference);
 		REQUIRE(reference.runs().size() >= 4);
-		if (positioned)
+		if (marksCount)
 		{
 			REQUIRE_FALSE(reference.glyphs().back().offset.isZero());
+		}
+		if (marksCount == 2)
+		{
+			REQUIRE(reference.glyphs().size() == (reference.graphemes().size() - 4));
 		}
 
 		for (const auto height : { Optional<double>{ 0.0 }, Optional<double>{} })
@@ -259,6 +272,15 @@ TEST_CASE("TextLayout.reflow_restores_source_glyphs")
 			REQUIRE(layout.reflow(reference.width()));
 			REQUIRE(layout.fits());
 			REQUIRE(layout.lines().size() == 1);
+			if (marksCount == 2)
+			{
+				const size_t word = layout.text().find(U"office");
+				REQUIRE(word != String::npos);
+				CHECK(layout.selectedText({ word + 2, word + 3 }) == U"f");
+				CHECK(layout.caretRect({ word + 2 }));
+				CHECK_FALSE(layout.caretRect({ layout.text().size() - 1 }));
+				CHECK(layout.selectedText({ layout.text().size() - 1, layout.text().size() }) == U"t\u0301");
+			}
 			REQUIRE(layout.glyphs().size() == reference.glyphs().size());
 			for (size_t i = 0; i < reference.glyphs().size(); ++i)
 			{

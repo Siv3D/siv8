@@ -31,16 +31,23 @@ namespace s3d
 			Preferred,
 		};
 
+		enum class UnitKind : uint8
+		{
+			Normal,
+			Stored,
+			Tab,
+			HardBreak,
+		};
+
 		// 書記素の先頭から原文全体で形成した字形へ戻る。改行とタブは幅を行ごとに決める。
 		struct Unit
 		{
 			size_t run;
 			size_t glyph;
 			double advance;
-			GlyphIndex glyphIndex;
+			uint32 index; // 通常の字形番号。Stored のときだけ保存した字形列の先頭。
 			Boundary before;
-			bool hardBreak;
-			bool tab;
+			UnitKind kind;
 			bool unsafe;
 		};
 
@@ -82,6 +89,7 @@ namespace s3d
 		TextLine marker;
 		Array<TextSpan> spans;
 		Array<Unit> units;
+		Array<TextLineGlyph> stored;
 		Array<Vec2> extents;
 		size_t glyphCount;
 		bool compact = true;
@@ -95,6 +103,12 @@ namespace s3d
 		size_t offset(const size_t index) const noexcept
 		{
 			return ((index == units.size()) ? source.text().size() : source.graphemes()[index].begin);
+		}
+
+		[[nodiscard]]
+		size_t glyphOffset(const size_t index) const noexcept
+		{
+			return ((index == units.size()) ? glyphCount : units[index].glyph);
 		}
 
 		void prepare(const TextLayoutOptions& config)
@@ -145,6 +159,7 @@ namespace s3d
 			const auto& graphemes = source.graphemes();
 			units.reserve(graphemes.size());
 			size_t span = 0, run = 0, glyph = 0;
+			size_t storedCount = 0;
 			bool previousNoBreak = false;
 			for (const TextRange range : graphemes)
 			{
@@ -176,8 +191,7 @@ namespace s3d
 				{
 					++run;
 				}
-				const bool hard = (breaks[range.end] == LineBreak::Mandatory);
-				const bool tab = (text[range.begin] == U'\t');
+				UnitKind kind = UnitKind::Normal;
 				const size_t firstGlyph = glyph;
 				bool unsafe = (glyph && (range.begin < glyphs[glyph - 1].source.end));
 				double width = (((run < runs.size()) && runs[run].icon) ? runs[run].advance.x : 0.0);
@@ -189,27 +203,55 @@ namespace s3d
 				}
 				// 書記素と字形が 1 対 1 で位置補正もなければ、再配置には字形番号を残せば足りる。
 				// 画像と制御文字はそれ自体が 1 書記素の区間で、字形を持たない。
-				GlyphIndex id = GlyphIndexNotdef;
+				uint32 index = GlyphIndexNotdef;
 				if (firstGlyph < glyph)
 				{
 					const auto& g = glyphs[firstGlyph];
-					id = g.glyphIndex;
-					compact &= ((glyph == (firstGlyph + 1)) && (g.source == range) && (g.advance.y == 0) && g.offset.isZero());
+					if ((glyph == (firstGlyph + 1)) && (g.source == range) && (g.advance.y == 0) && g.offset.isZero())
+					{
+						index = g.glyphIndex;
+					}
+					else
+					{
+						kind = UnitKind::Stored;
+						storedCount += (glyph - firstGlyph);
+					}
 				}
-				else
+				else if (not unsafe) // 合字の途中の書記素は先頭の字形に含まれる。
 				{
+					if (breaks[range.end] == LineBreak::Mandatory)
+					{
+						kind = UnitKind::HardBreak;
+					}
+					else if (text[range.begin] == U'\t')
+					{
+						kind = UnitKind::Tab;
+					}
 					compact &= ((run < runs.size()) && (runs[run].glyphCount == 0) && (runs[run].source == range));
 				}
-				units.push_back({ run, firstGlyph, width, id, before, hard, tab, unsafe });
+				units.push_back({ run, firstGlyph, width, index, before, kind, unsafe });
 			}
-			if (compact)
+			if (storedCount == 0)
 			{
 				return;
 			}
 
-			// 合字の中で長い単語を分ける場合の仮の幅。選んだ行は必ず再形成して収まりを判定する。
-			for (size_t i = 1; i < units.size(); ++i)
+			// 半数を超える字形を複製する場合は、元の配列をそのまま使う。
+			compact &= ((storedCount <= (glyphCount / 2)) && (storedCount <= std::numeric_limits<uint32>::max()));
+			if (compact)
 			{
+				stored.reserve(storedCount);
+			}
+			for (size_t i = 0; i < units.size(); ++i)
+			{
+				auto& unit = units[i];
+				if (compact && (unit.kind == UnitKind::Stored))
+				{
+					unit.index = static_cast<uint32>(stored.size());
+					stored.append(glyphs.begin() + unit.glyph, glyphs.begin() + glyphOffset(i + 1));
+				}
+
+				// 合字の中で長い単語を分ける場合の仮の幅。選んだ行は必ず再形成して収まりを判定する。
 				const size_t glyphEnd = units[i].glyph;
 				if (glyphEnd && (graphemes[i].begin < glyphs[glyphEnd - 1].source.end))
 				{
@@ -244,7 +286,7 @@ namespace s3d
 			for (size_t i = begin; i < units.size(); ++i)
 			{
 				const auto& unit = units[i];
-				if (unit.hardBreak)
+				if (unit.kind == UnitKind::HardBreak)
 				{
 					return{ i, TextLineBreak::Mandatory };
 				}
@@ -258,7 +300,7 @@ namespace s3d
 				{
 					return best;
 				}
-				x += (unit.tab ? tabAdvance(x) : unit.advance);
+				x += ((unit.kind == UnitKind::Tab) ? tabAdvance(x) : unit.advance);
 				if (limit < x)
 				{
 					if (begin < best.end)
@@ -300,7 +342,7 @@ namespace s3d
 					bounds.x = Max(bounds.x, extents[unit.run].x);
 					bounds.y = Max(bounds.y, extents[unit.run].y);
 				}
-				x += (unit.tab ? tabAdvance(x) : unit.advance);
+				x += ((unit.kind == UnitKind::Tab) ? tabAdvance(x) : unit.advance);
 				if (((width < (x + extra)) && (overflow != TextOverflow::Allow)) || (height < (top + bounds.x + bounds.y)))
 				{
 					return best;
@@ -340,7 +382,7 @@ namespace s3d
 			const bool generated = (&input == &marker);
 			const size_t firstRun = (original ? units[unit].run : 0);
 			const size_t firstGlyph = (original ? units[unit].glyph : 0);
-			const size_t lastGlyph = (original ? ((endUnit == units.size()) ? glyphCount : units[endUnit].glyph) : input.glyphs().size());
+			const size_t lastGlyph = (original ? glyphOffset(endUnit) : input.glyphs().size());
 			if (not original)
 			{
 				line.ascender = Max(line.ascender, input.ascender());
@@ -379,11 +421,30 @@ namespace s3d
 				}
 				else if (original && compact)
 				{
-					for (size_t j = start; j < end; ++j, ++unit)
+					for (size_t j = start; j < end; ++j)
 					{
 						const auto& u = units[unit];
-						dst.m_glyphs.push_back({ source.graphemes()[unit], u.glyphIndex, pen, { u.advance, 0 }, { 0, 0 }, u.unsafe });
-						pen.x += u.advance;
+						if (u.kind == UnitKind::Stored)
+						{
+							const auto& g = stored[u.index + (j - u.glyph)];
+							dst.m_glyphs.push_back({ g.source, g.glyphIndex, pen, g.advance, g.offset, g.unsafeToBreak });
+							pen += g.advance;
+							// 結合記号を含む全字形の出力後に、合字が占める書記素の数だけ進める。
+							if ((j + 1) < glyphOffset(unit + 1))
+							{
+								continue;
+							}
+							while (((unit + 1) < endUnit) && (source.graphemes()[unit + 1].begin < g.source.end))
+							{
+								++unit;
+							}
+						}
+						else
+						{
+							dst.m_glyphs.push_back({ source.graphemes()[unit], u.index, pen, { u.advance, 0 }, { 0, 0 }, u.unsafe });
+							pen.x += u.advance;
+						}
+						++unit;
 					}
 				}
 				else
@@ -647,7 +708,7 @@ namespace s3d
 				&& ((lineTop + data.marker.ascender() + data.marker.descender()) <= h))
 			{
 				// 記号の幅を先に確保して最終行だけを組み直す。明示改行自体も省略範囲に含む。
-				const size_t lastEnd = (begin - ((begin && data.units[begin - 1].hardBreak) ? 1 : 0));
+				const size_t lastEnd = (begin - ((begin && (data.units[begin - 1].kind == UnitKind::HardBreak)) ? 1 : 0));
 				removeLast();
 				size_t end = data.prefix(previous, lastEnd, lineTop, w, h, true);
 				while (true)

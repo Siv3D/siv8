@@ -305,6 +305,38 @@ TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.mixed_layout_benchmark", "[.benchmark]")
+{
+	const Font font{ FontMethod::MSDF, FontSize, Typeface::CJK_Regular_JP };
+	const Font marks{ FontMethod::MSDF, FontSize, Typeface::Oxanium_ExtraBold };
+	constexpr size_t n = Lengths.back();
+	const TextLayoutOptions options{ .width = 400, .wrap = TextWrap::BudouX };
+	const auto measure = [&](const char* name, const RichText& text)
+	{
+		REQUIRE(text.text().size() == n);
+		TextLayout layout{ font, text, options };
+		REQUIRE(layout.fits());
+		std::cout << fmt::format("mixed-layout input={} glyphs={} lines={}\n", name, layout.glyphs().size(), layout.lines().size());
+		Measure("mixed-build", n, [&] { return TextLayout{ font, text, options }.lines().size(); });
+		bool wide = false;
+		Measure("mixed-reflow", n, [&]
+		{
+			wide = (not wide);
+			return layout.reflow(wide ? 640 : 400);
+		}, 2);
+		REQUIRE(layout.fits());
+		size_t i = 0;
+		Measure("mixed-caret", n, [&] { return layout.caretRect({ n - 1 - (i++ % 1024) })->y; }, 1024);
+	};
+
+	RichText plain, ligature, mark, frequent;
+	measure("plain", plain.append(Repeat(Dialogue, n)));
+	const String prefix = Repeat(Dialogue, (n / 2));
+	measure("ligature", ligature.append(prefix).append(U"office").append(Repeat(Dialogue, (n / 2 - 6))));
+	measure("mark", mark.append(prefix).append(U"t\u0301", { .font = marks }).append(Repeat(Dialogue, (n / 2 - 2))));
+	measure("frequent", frequent.append(Repeat(U"本日の office は 12 km 先です。次の駅で降りてください。", n)));
+}
+
 TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
 {
 	REQUIRE(BudouX::IsJapaneseModelAvailable());
