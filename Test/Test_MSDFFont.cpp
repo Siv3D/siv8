@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <algorithm>
 # include "ImageDrawingTestHelper.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp"
@@ -84,6 +85,45 @@ namespace
 		REQUIRE(canvas.readAsImage(image));
 		return image;
 	}
+}
+
+TEST_CASE("MSDFFont.bitmap_preference_and_advances")
+{
+	// The bundled M+ faces have outlines only. Requesting a strike must preserve antialiasing.
+	const auto check = [](const Typeface face, const bool synthetic)
+	{
+		CAPTURE(face, synthetic);
+		const FontOptions options{ .bold = synthetic, .preferEmbeddedBitmap = true };
+		const Font reference{ FontMethod::Bitmap, 40, face, FontOptions{ .bold = synthetic } };
+		const Font bitmap{ FontMethod::Bitmap, 40, face, options };
+		const Font msdf{ FontMethod::MSDF, 40, face, options };
+		REQUIRE(reference);
+		REQUIRE(bitmap);
+		REQUIRE(msdf);
+		REQUIRE(bitmap.properties().availableBitmapSizes.isEmpty());
+		const auto glyph = bitmap.generateBitmapGlyph(U'A');
+		CHECK(glyph.image == reference.generateBitmapGlyph(U'A').image);
+		CHECK(std::any_of(glyph.image.begin(), glyph.image.end(), [](const Color c)
+		{
+			return ((0 < c.a) && (c.a < 255));
+		}));
+
+		for (const auto* font : { &bitmap, &msdf })
+		{
+			CAPTURE(font->method());
+			const auto advances = (*font)(U"A あ").getXAdvances();
+			REQUIRE(advances.size() == 3);
+			CHECK(advances[0] == glyph.advance);
+			CHECK(advances[0] == font->getXAdvance(U'A'));
+			CHECK(advances[0] == font->generateOutlineGlyph(U'A').advance);
+			CHECK(advances[1] == font->spaceXAdvance());
+			CHECK(advances[2] == font->getXAdvance(U'あ'));
+		}
+	};
+
+	check(Typeface::Regular, false);
+	check(Typeface::Bold, false);
+	check(Typeface::Regular, true);
 }
 
 TEST_CASE("MSDFFont.percentage_parameters")

@@ -205,6 +205,13 @@ namespace s3d
 			return Font::IDType::Null();
 		}
 
+		if ((options.faceIndex == 0) && (typefaceInfo.faceIndex != 0))
+		{
+			FontOptions selected = options;
+			selected.faceIndex = typefaceInfo.faceIndex;
+			return create(fontMethod, baseSize, typefaceInfo.path, selected);
+		}
+
 		return create(fontMethod, baseSize, typefaceInfo.path, options);
 	}
 
@@ -252,9 +259,9 @@ namespace s3d
 
 	void CFont::release(const Font::IDType handleID)
 	{
-		for (const auto& fallbackFontID : m_fonts[handleID]->getFallbackFontIDs())
+		for (const auto& fallback : m_fonts[handleID]->getFallbackFonts())
 		{
-			if (auto& fallbackFontEntry = m_fallbackFonts[fallbackFontID]; 
+			if (auto& fallbackFontEntry = m_fallbackFonts[fallback.id];
 				fallbackFontEntry)
 			{
 				fallbackFontEntry.pop_back();
@@ -276,7 +283,12 @@ namespace s3d
 		
 		m_fallbackFonts[fallbackFontID].push_back(font);
 		
-		m_fonts[handleID]->addFallbackFont(fallbackFontID);
+		m_fonts[handleID]->addFallbackFont(fallbackFontID, *m_fonts[fallbackFontID]);
+	}
+
+	const Font& CFont::getFallbackFont(const Font::IDType handleID, const uint32 fontIndex)
+	{
+		return m_fallbackFonts.at(m_fonts[handleID]->getFallbackFontID(fontIndex - 1)).back();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -422,15 +434,15 @@ namespace s3d
 	Array<OutlineGlyph> CFont::generateOutlineGlyphs(const Font::IDType handleID, const StringView s, const CloseRing closeRing, const EnableLigatures enableLigatures, const ReadingDirection readingDirection)
 	{
 		const auto& font = m_fonts[handleID];
-		const FT_Face face = font->getFace();
-		const FontFaceInfo& fontInfo = font->getInfo();
+		const auto& fallbacks = font->getFallbackFonts();
 		const Array<ResolvedGlyph> resolvedGlyphs = font->getResolvedGlyphs(s, readingDirection, EnableFontFallback::Yes, enableLigatures);
 		
 		Array<OutlineGlyph> outlineGlyphs(Arg::reserve = resolvedGlyphs.size());
 		{
 			for (const auto& resolvedGlyph : resolvedGlyphs)
 			{
-				outlineGlyphs.emplace_back(RenderOutlineGlyph(face, resolvedGlyph.glyphIndex, closeRing, fontInfo, readingDirection));
+				auto* source = (resolvedGlyph.fontIndex ? fallbacks[resolvedGlyph.fontIndex - 1].data : font);
+				outlineGlyphs.emplace_back(RenderOutlineGlyph(source->getFace(), resolvedGlyph.glyphIndex, closeRing, source->getInfo(), readingDirection));
 			}
 		}
 
@@ -458,15 +470,15 @@ namespace s3d
 	Array<PolygonGlyph> CFont::generatePolygonGlyphs(const Font::IDType handleID, const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection)
 	{
 		const auto& font = m_fonts[handleID];
-		const FT_Face face = font->getFace();
-		const FontFaceInfo& fontInfo = font->getInfo();
+		const auto& fallbacks = font->getFallbackFonts();
 		const Array<ResolvedGlyph> resolvedGlyphs = font->getResolvedGlyphs(s, readingDirection, EnableFontFallback::Yes, enableLigatures);
 		
 		Array<PolygonGlyph> polygonGlyphs(Arg::reserve = resolvedGlyphs.size());
 		{
 			for (const auto& resolvedGlyph : resolvedGlyphs)
 			{
-				polygonGlyphs.emplace_back(RenderPolygonGlyph(face, resolvedGlyph.glyphIndex, fontInfo, readingDirection));
+				auto* source = (resolvedGlyph.fontIndex ? fallbacks[resolvedGlyph.fontIndex - 1].data : font);
+				polygonGlyphs.emplace_back(RenderPolygonGlyph(source->getFace(), resolvedGlyph.glyphIndex, source->getInfo(), readingDirection));
 			}
 		}
 
@@ -505,7 +517,7 @@ namespace s3d
 	{
 		const auto& font = m_fonts[handleID];
 		{
-			return font->getGlyphCache().preload(*font, resolvedGlyphs, readingDirection);
+			return font->getGlyphCache().preload(*font, resolvedGlyphs, 0, readingDirection);
 		}
 	}
 
@@ -530,15 +542,16 @@ namespace s3d
 	{
 		const auto& font = m_fonts[handleID];
 		auto& cache = font->getGlyphCache();
-		cache.preload(*font, Array<ResolvedGlyph>{ ResolvedGlyph{
-			.fontIndex = 0,
-			.glyphIndex = glyphIndex,
-			.pos = 0
-		} }, readingDirection);
-		const auto& [glyphInfo, textureRegion] = cache.getGlyph(glyphIndex, readingDirection);
+		const ResolvedGlyph resolved{ .glyphIndex = glyphIndex };
+		if ((font->getInfo().properties.numGlyphs <= glyphIndex)
+			|| (not cache.preload(*font, { &resolved, 1 }, 0, readingDirection)))
+		{
+			return{};
+		}
+
+		auto [glyphInfo, textureRegion] = cache.getGlyph(glyphIndex, readingDirection);
 		Glyph glyph{ glyphInfo };
-		glyph.codePoint = 0; // 逆引きは不可能（1 つのグリフが複数のコードポイントを持つ場合があるため）
-		glyph.texture = textureRegion;
+		glyph.texture = std::move(textureRegion);
 		return glyph;
 	}
 
@@ -551,19 +564,44 @@ namespace s3d
 	Array<Glyph> CFont::getGlyphs(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const ReadingDirection readingDirection)
 	{
 		const auto& font = m_fonts[handleID];
-		auto& cache = font->getGlyphCache();
-		cache.preload(*font, resolvedGlyphs, readingDirection);
-
-		Array<Glyph> glyphs(Arg::reserve = resolvedGlyphs.size());
+		auto& mainCache = font->getGlyphCache();
+		if (not mainCache.preload(*font, resolvedGlyphs, 0, readingDirection))
 		{
-			for (const auto& resolvedGlyph : resolvedGlyphs)
+			return{};
+		}
+
+		Array<IGlyphCache*> fallbackCaches;
+		Array<Glyph> glyphs(Arg::reserve = resolvedGlyphs.size());
+		for (const auto& resolvedGlyph : resolvedGlyphs)
+		{
+			auto* cache = &mainCache;
+			if (resolvedGlyph.fontIndex != 0)
 			{
-				const auto& [glyphInfo, textureRegion] = cache.getGlyph(resolvedGlyph.glyphIndex, readingDirection);
-				Glyph glyph{ glyphInfo };
-				glyph.codePoint = s[resolvedGlyph.pos];
-				glyph.texture = textureRegion;
-				glyphs.push_back(std::move(glyph));
+				const auto& fallbacks = font->getFallbackFonts();
+				if (fallbackCaches.isEmpty())
+				{
+					fallbackCaches.resize(fallbacks.size(), nullptr);
+				}
+
+				// アトラスの拡張で UV が変わるため、最初の取得前に同じ書体の全グリフを準備する。
+				const size_t index = (resolvedGlyph.fontIndex - 1);
+				auto*& fallbackCache = fallbackCaches[index];
+				if (not fallbackCache)
+				{
+					auto& source = *fallbacks[index].data;
+					fallbackCache = &source.getGlyphCache();
+					if (not fallbackCache->preload(source, resolvedGlyphs, resolvedGlyph.fontIndex, readingDirection))
+					{
+						return{};
+					}
+				}
+				cache = fallbackCache;
 			}
+
+			auto [glyphInfo, textureRegion] = cache->getGlyph(resolvedGlyph.glyphIndex, readingDirection);
+			auto& glyph = glyphs.emplace_back(glyphInfo);
+			glyph.codePoint = s[resolvedGlyph.pos];
+			glyph.texture = std::move(textureRegion);
 		}
 
 		return glyphs;

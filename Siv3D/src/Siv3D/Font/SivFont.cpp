@@ -123,7 +123,7 @@ namespace s3d
 
 	bool Font::addFallback(const Font& font) const
 	{
-		if (not font)
+		if (isEmpty() || (not font))
 		{
 			LOG_FAIL("Font::addFallback(): Empty font");
 			return false;

@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <algorithm>
 # include "FontData.hpp"
 # include "FontUtility.hpp"
 # include <Siv3D/Font/IFont.hpp>
@@ -126,20 +127,20 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void FontData::addFallbackFont(const Font::IDType handleID)
+	void FontData::addFallbackFont(const Font::IDType handleID, FontData& font)
 	{
-		m_fallbackFontIDs.push_back(handleID);
+		m_fallbackFonts.push_back({ handleID, &font });
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	getFallbackFontIDs
+	//	getFallbackFonts
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Array<Font::IDType>& FontData::getFallbackFontIDs() const noexcept
+	const Array<FontData::FallbackFont>& FontData::getFallbackFonts() const noexcept
 	{
-		return m_fallbackFontIDs;
+		return m_fallbackFonts;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -150,7 +151,7 @@ namespace s3d
 
 	Font::IDType FontData::getFallbackFontID(const size_t index) const noexcept
 	{
-		return m_fallbackFontIDs[index];
+		return m_fallbackFonts[index].id;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -252,118 +253,166 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	namespace
+	{
+		struct GlyphCluster
+		{
+			size_t end;
+			bool missing;
+		};
+
+		// 基底文字を出力する前に、同じクラスタの結合文字も確認する。
+		[[nodiscard]]
+		GlyphCluster ReadCluster(const HarfBuzzGlyphs glyphs, const size_t first)
+		{
+			size_t end = (first + 1);
+			bool missing = (glyphs[first].codepoint == GlyphIndexNotdef);
+			while ((end < glyphs.size()) && (glyphs[end].cluster == glyphs[first].cluster))
+			{
+				missing |= (glyphs[end].codepoint == GlyphIndexNotdef);
+				++end;
+			}
+			return{ end, missing };
+		}
+
+		// 代替先で合字の数が変わっても、主書体のクラスタ境界でのみ範囲を分割する。
+		// 欠字の前後はまとめて再処理し、描画順に取り出せるよう終端を逆順で積む。
+		[[nodiscard]]
+		bool SplitFallbackRun(const HarfBuzzGlyphs primary, const size_t first, const size_t last,
+			const HarfBuzzGlyphs glyphs, const bool rtl, Array<size_t>& pending)
+		{
+			const size_t base = pending.size();
+			size_t g = 0;
+			bool previousMissing = false;
+			for (size_t i = first; i < last;)
+			{
+				const size_t next = ReadCluster(primary, i).end;
+				bool missing = false;
+				while ((g < glyphs.size()) && (rtl ? (primary[i].cluster <= glyphs[g].cluster)
+					: ((next == last) || (glyphs[g].cluster < primary[next].cluster))))
+				{
+					missing |= (glyphs[g].codepoint == GlyphIndexNotdef);
+					++g;
+				}
+				if ((i != first) && (previousMissing != missing))
+				{
+					pending.push_back(i);
+				}
+				previousMissing = missing;
+				i = next;
+			}
+
+			if (pending.size() == base)
+			{
+				return false;
+			}
+			pending.push_back(last);
+			std::reverse(pending.begin() + base, pending.end());
+			return true;
+		}
+	}
+
 	Array<ResolvedGlyph> FontData::getResolvedGlyphs(const StringView s, const ReadingDirection readingDirection, const EnableFontFallback enableFontFallback, const EnableLigatures enableLigatures)
 	{
-		const HarfBuzzGlyphInfo hbGlyphInfo = m_face->getHarfBuzzGlyphInfo(s, enableLigatures, readingDirection);
-		const size_t count = hbGlyphInfo.count;
-
-		if (enableFontFallback && m_fallbackFontIDs)
+		const auto primary = m_face->getHarfBuzzGlyphInfo(s, enableLigatures, readingDirection);
+		if ((not enableFontFallback) || m_fallbackFonts.isEmpty())
 		{
-			Array<ResolvedGlyph> result;
-
-			for (size_t i = 0; i < count;)
+			Array<ResolvedGlyph> result(primary.size());
+			for (size_t i = 0; i < primary.size(); ++i)
 			{
-				{
-					const auto& info = hbGlyphInfo.info[i];
-					const ResolvedGlyph resolvedGlyph{
-						.fontIndex	= 0,
-						.glyphIndex	= info.codepoint,
-						.pos		= info.cluster
-					};
+				result[i] = { 0, primary[i].codepoint, primary[i].cluster };
+			}
+			return result;
+		}
 
-					if (resolvedGlyph.glyphIndex != GlyphIndexNotdef)
-					{
-						result.push_back(resolvedGlyph);
-						++i;
-						continue;
-					}
+		Array<ResolvedGlyph> result(Arg::reserve = primary.size());
+		const auto append = [&](const HarfBuzzGlyphs glyphs, const uint32 fontIndex)
+		{
+			for (const auto& glyph : glyphs)
+			{
+				result.push_back({ fontIndex, glyph.codepoint, glyph.cluster });
+			}
+		};
+
+		// HarfBuzz の既定のクラスタ順は RTL のときだけ降順。上限は原文順で次のクラスタの先頭。
+		const bool rtl = (readingDirection == ReadingDirection::RightToLeft);
+		Array<size_t> pending;
+		const auto resolve = [&](const size_t first, const size_t last)
+		{
+			const uint32 begin = primary[rtl ? (last - 1) : first].cluster;
+			const uint32 end = rtl
+				? (first ? primary[first - 1].cluster : static_cast<uint32>(s.size()))
+				: ((last < primary.size()) ? primary[last].cluster : static_cast<uint32>(s.size()));
+
+			uint32 fontIndex = 0;
+			for (const auto& fallback : m_fallbackFonts)
+			{
+				++fontIndex;
+				// 原文全体と範囲を渡して前後の文脈と原文上のクラスタ番号を保つ。
+				const auto glyphs = fallback.data->m_face->getHarfBuzzGlyphInfo(s, enableLigatures, readingDirection,
+					begin, static_cast<int32>(end - begin));
+				if (glyphs.empty())
+				{
+					continue;
 				}
 
-				const uint32 pos = hbGlyphInfo.info[i].cluster;
-				size_t k = 0;
-
-				for (;;)
+				const auto missing = [](const auto& glyph) { return (glyph.codepoint == GlyphIndexNotdef); };
+				if (std::none_of(glyphs.begin(), glyphs.end(), missing))
 				{
-					++k;
+					append(glyphs, fontIndex);
+					return true;
+				}
 
-					if ((count <= (i + k))
-						|| (hbGlyphInfo.info[(i + k)].cluster != pos))
+				// 一部だけ描ける候補を後続の書体で上書きせず、範囲ごとに登録順を再評価する。
+				if ((primary[first].cluster != primary[last - 1].cluster)
+					&& (not std::all_of(glyphs.begin(), glyphs.end(), missing))
+					&& SplitFallbackRun(primary, first, last, glyphs, rtl, pending))
+				{
+					return false;
+				}
+			}
+
+			append(primary.subspan(first, (last - first)), 0);
+			return true;
+		};
+
+		for (size_t i = 0; i < primary.size();)
+		{
+			const auto cluster = ReadCluster(primary, i);
+			if (not cluster.missing)
+			{
+				append(primary.subspan(i, (cluster.end - i)), 0);
+				i = cluster.end;
+				continue;
+			}
+
+			// 連続する欠字はまとめて試し、候補が混在するときだけ分割する。
+			size_t last = cluster.end;
+			while (last < primary.size())
+			{
+				const auto next = ReadCluster(primary, last);
+				if (not next.missing)
+				{
+					break;
+				}
+				last = next.end;
+			}
+
+			for (;;)
+			{
+				if (resolve(i, last))
+				{
+					i = last;
+					if (pending.isEmpty())
 					{
 						break;
 					}
 				}
-
-				const size_t fallbackStringLength = [&]() -> size_t
-				{	
-					if (count <= (i + k))
-					{
-						return (s.size() - pos);
-					}
-					else
-					{
-						return (hbGlyphInfo.info[i + k].cluster - pos);
-					}
-				}();
-
-				bool fallbackDone = false;
-				
-				for (uint32 fallbackIndex = 1;
-					const auto& fallbackFontID : m_fallbackFontIDs)
-				{
-					const Array<ResolvedGlyph> resolvedGlyphs = SIV3D_ENGINE(Font)->getResolvedGlyphs(fallbackFontID, s.substr(pos, fallbackStringLength), readingDirection, EnableFontFallback::No, enableLigatures);
-
-					if (resolvedGlyphs.none([](const ResolvedGlyph& g) { return (g.glyphIndex == 0); }))
-					{
-						for (const auto& resolvedGlyph : resolvedGlyphs)
-						{
-							result << ResolvedGlyph{
-								.fontIndex	= fallbackIndex,
-								.glyphIndex	= resolvedGlyph.glyphIndex,
-								.pos		= pos
-							};
-						}
-
-						fallbackDone = true;
-						break;
-					}
-
-					++fallbackIndex;
-				}
-
-				if (not fallbackDone)
-				{
-					for (size_t m = 0; m < k; ++m)
-					{
-						const auto& info = hbGlyphInfo.info[i + m];
-						result << ResolvedGlyph{
-							.fontIndex	= 0,
-							.glyphIndex	= info.codepoint,
-							.pos		= info.cluster
-						};
-					}
-				}
-
-				i += k;
+				last = pending.back();
+				pending.pop_back();
 			}
-
-			return result;
 		}
-		else
-		{
-			Array<ResolvedGlyph> result(count);
-
-			for (size_t i = 0; i < count; ++i)
-			{
-				const auto& info = hbGlyphInfo.info[i];
-				result[i] = {
-					.fontIndex	= 0,
-					.glyphIndex	= info.codepoint,
-					.pos		= info.cluster
-				};
-			}
-
-			return result;
-		}
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////

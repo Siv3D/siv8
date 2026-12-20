@@ -10,6 +10,7 @@
 # include "TextureMipmapTestHelper.hpp"
 
 # if SIV3D_PLATFORM(MACOS)
+# include "MetalTextureAllocationFailure.hpp"
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer/Metal/CRenderer_Metal.hpp>
 # include <objc/runtime.h>
@@ -86,6 +87,29 @@ namespace s3d
 			const std::array<uint8, 8> bytes{ static_cast<uint8>(rgb565), static_cast<uint8>(rgb565 >> 8) };
 			return Blob{ bytes.data(), bytes.size() };
 		}
+	}
+
+	TEST_CASE("FontGlyph.metal_atlas_failure_and_retry")
+	{
+		auto* renderer = static_cast<CRenderer_Metal*>(SIV3D_ENGINE(Renderer));
+		const Font main{ 24, Typeface::ChangaOne_Italic };
+		const Font fallback{ 24, Typeface::Regular };
+		REQUIRE(main.addFallback(fallback));
+		{
+			Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
+			CHECK_FALSE(main.getGlyph(U'A').texture.texture);
+			CHECK(failure.attempts == 1);
+		}
+		CHECK(main.getGlyph(U'A').texture.texture);
+		{
+			Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
+			CHECK(main.getGlyphs(U"Aあ").isEmpty());
+			CHECK(failure.attempts == 1);
+		}
+		const auto glyphs = main.getGlyphs(U"Aあ");
+		REQUIRE(glyphs.size() == 2);
+		CHECK(glyphs[0].texture.texture == main.getTexture());
+		CHECK(glyphs[1].texture.texture == fallback.getTexture());
 	}
 
 	TEST_CASE("Texture.Metal.initial_upload_buffer_failure_and_retry")

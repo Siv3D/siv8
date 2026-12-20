@@ -20,8 +20,8 @@
 
 ## `Siv3D/include/Siv3D/DrawableText.hpp`
 
-- [P0 の調査結果](docs/renderer2d/text-rendering-baseline.md)を基に、RTL と結合列の重複、TTC の選択、代替書体でのグリフ取得・図形化、準備失敗時の参照を先に修正する。タブ幅 0 の扱いと埋め込みビットマップの指定を整理する。
-- [再設計案](docs/renderer2d/proposals/text-rendering.md)に沿って Unicode 境界と禁則、BudouX、アイコン素材を先行検証する。HarfBuzz の位置補正を取り込む際に、書体・ヒンティング・言語別にメトリクスを比較し、段落単位の再利用と画像生成を伴わない計測を検証する。Windows でも同じ条件で測定する。
+- [再設計案](docs/renderer2d/proposals/text-rendering.md)に沿って Unicode 境界と禁則、BudouX、アイコン素材を先行検証する。
+- [基準測定](docs/renderer2d/text-rendering-baseline.md)を Windows でも実施する。HarfBuzz の送り・位置補正を取り込む際に、文字体系と方向が混在する区間の分割、代替書体の境界の連結形、ヒンティング・言語別の差を比較する。段落単位の再利用と画像生成を伴わない計測を検証する。
 - [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、末尾空行の高さが Bitmap と MSDF で異なる問題と省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
 
 ## Physics2D

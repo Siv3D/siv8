@@ -23,7 +23,8 @@ namespace s3d
 		/// @brief `fontIndex` に対応するフォントでのグリフインデックス
 		GlyphIndex glyphIndex = 0;
 
-		/// @brief 入力文字列における位置
+		/// @brief このグリフが属するクラスタの先頭位置（入力文字列の UTF-32 インデックス）
+		/// @remark 複数のグリフが同じ位置を持つことがあります。右から左に読む場合は位置が降順になります。
 		uint32 pos = 0;
 	};
 }

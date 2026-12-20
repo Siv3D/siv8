@@ -96,6 +96,9 @@ namespace s3d
 
 		virtual void addFallback(Font::IDType handleID, const Font& font) = 0;
 
+		[[nodiscard]]
+		virtual const Font& getFallbackFont(Font::IDType handleID, uint32 fontIndex) = 0;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	getInfo

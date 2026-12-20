@@ -23,6 +23,10 @@ namespace s3d
 	{
 		// タブの基本幅（ピクセル）
 		const double baseTabWidth = (spaceWidth * tabSize * scale);
+		if (baseTabWidth == 0.0)
+		{
+			return 0.0;
+		}
 
 		// 現在何番目のタブ位置か
 		const int32 currentIndentLevel = static_cast<int32>((currentX - xBegin) / baseTabWidth);
@@ -43,10 +47,17 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool ConsumeControlCharacterHorizontal(const char32 ch, Vec2& penPos, int32& lineCount, const Vec2& basePos, const double scale, const double lineHeightScale, const FontFaceInfo& info)
+	void ConsumeControlCharacterHorizontal(const char32 ch, Vec2& penPos, double& advance, int32& lineCount, const Vec2& basePos, const double scale, const double lineHeightScale, const FontFaceInfo& info)
 	{
 		if (ch == U'\t')
 		{
+			if (info.tabSize == 0)
+			{
+				return;
+			}
+
+			// 字形画像の右端ではなく、次のグリフの起点からタブ位置を求める
+			penPos.x += advance;
 			penPos.x += GetTabAdvance(info.spaceXAdvance, scale, basePos.x, penPos.x, info.tabSize);
 		}
 		else if (ch == U'\n')
@@ -55,8 +66,8 @@ namespace s3d
 			penPos.y += (info.height() * scale * lineHeightScale);
 			++lineCount;
 		}
-		
-		return true;
+
+		advance = 0.0;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -65,10 +76,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool ConsumeControlCharacterVertical(const char32 ch, Vec2& penPos, int32& lineCount, const Vec2& basePos, const double scale, const double lineHeightScale, const FontFaceInfo& info)
+	void ConsumeControlCharacterVertical(const char32 ch, Vec2& penPos, double& advance, int32& lineCount, const Vec2& basePos, const double scale, const double lineHeightScale, const FontFaceInfo& info)
 	{
 		if (ch == U'\t')
 		{
+			if (info.tabSize == 0)
+			{
+				return;
+			}
+
+			penPos.y += advance;
 			penPos.y += GetTabAdvance(info.spaceYAdvance, scale, basePos.y, penPos.y, info.tabSize);
 		}
 		else if (ch == U'\n')
@@ -78,6 +95,6 @@ namespace s3d
 			++lineCount;
 		}
 
-		return true;
+		advance = 0.0;
 	}
 }

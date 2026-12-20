@@ -34,7 +34,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool preload(FontData& font, const Array<ResolvedGlyph>& resolvedGlyphs, const ReadingDirection readingDirection) override;
+		bool preload(FontData& font, std::span<const ResolvedGlyph> resolvedGlyphs, uint32 fontIndex, ReadingDirection readingDirection) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -134,8 +134,5 @@ namespace s3d
 		static constexpr int32 DefaultBufferThickness = 2;
 
 		GlyphCacheManager m_glyphCacheManager{ DefaultBufferThickness };
-
-		[[nodiscard]]
-		bool prerender(FontData& font, const Array<ResolvedGlyph>& resolvedGlyphs, bool isMainFont, ReadingDirection readingDirection);
 	};
 }

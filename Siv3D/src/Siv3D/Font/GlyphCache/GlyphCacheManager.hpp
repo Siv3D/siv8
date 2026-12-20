@@ -65,7 +65,8 @@ namespace s3d
 
 		bool cacheMSDFGlyph(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
 
-		void updateTexture();
+		[[nodiscard]]
+		bool updateTexture();
 
 		Array<double> getXAdvances(FontData& font, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, double fontSize, ReadingDirection readingDirection);
 

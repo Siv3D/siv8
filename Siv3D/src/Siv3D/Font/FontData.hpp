@@ -28,6 +28,13 @@ namespace s3d
 
 		struct Null {};
 
+		// CFont が登録中のハンドルを保持する。FontData 本体はハンドル表の再配置で移動しない。
+		struct FallbackFont
+		{
+			Font::IDType id;
+			FontData* data;
+		};
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	(constructor)
@@ -74,16 +81,16 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void addFallbackFont(Font::IDType handleID);
+		void addFallbackFont(Font::IDType handleID, FontData& font);
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	getFallbackFontIDs
+		//	getFallbackFonts
 		//
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		const Array<Font::IDType>& getFallbackFontIDs() const noexcept;
+		const Array<FallbackFont>& getFallbackFonts() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -210,7 +217,7 @@ namespace s3d
 
 		std::unique_ptr<FontFace> m_face;
 
-		Array<Font::IDType> m_fallbackFontIDs;
+		Array<FallbackFont> m_fallbackFonts;
 
 		FontMethod m_renderingMethod = FontMethod::Bitmap;
 

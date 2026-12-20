@@ -155,23 +155,33 @@ namespace s3d
 		return cacheGlyph(internalGlyphIndex, msdfGlyph.image, msdfGlyph);
 	}
 
-	void GlyphCacheManager::updateTexture()
+	bool GlyphCacheManager::updateTexture()
 	{
 		if (not m_isDirty)
 		{
-			return;
+			return true;
 		}
 
 		if (m_texture.size() == m_image.size())
 		{
-			m_texture.fill(m_image);
+			if (not m_texture.fill(m_image))
+			{
+				return false;
+			}
 		}
 		else
 		{
-			m_texture = DynamicTexture{ m_image };
+			DynamicTexture texture{ m_image };
+			if (not texture)
+			{
+				return false;
+			}
+
+			m_texture = std::move(texture);
 		}
 
 		m_isDirty = false;
+		return true;
 	}
 
 	Array<double> GlyphCacheManager::getXAdvances(FontData& font, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const double fontSize, const ReadingDirection readingDirection)

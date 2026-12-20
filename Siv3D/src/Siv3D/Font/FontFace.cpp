@@ -15,6 +15,7 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/GlyphIndex.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <cmath>
 
 # include <ThirdParty/skia/include/core/SkStream.h>
 
@@ -149,7 +150,8 @@ namespace s3d
 		}
 
 		m_info.renderingMethod	= (m_info.properties.isScalable ? fontMethod : FontMethod::Bitmap);
-		m_info.hinting			= ((m_info.renderingMethod == FontMethod::Bitmap) ? EnableHinting::No : EnableHinting::Yes);
+		// Bitmap と MSDF のどちらも輪郭をヒンティングせずに描画する。
+		m_info.hinting			= EnableHinting::No;
 
 		if (::FT_Set_Pixel_Sizes(face, 0, baseSize))
 		{	
@@ -260,7 +262,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	HarfBuzzGlyphInfo FontFace::getHarfBuzzGlyphInfo(const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	HarfBuzzGlyphs FontFace::getHarfBuzzGlyphInfo(const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection, const uint32 offset, const int32 length) const
 	{
 		if (not m_face)
 		{
@@ -288,7 +290,7 @@ namespace s3d
 		}
 
 		const int32 textLength = static_cast<int32>(s.length());
-		::hb_buffer_add_utf32(hbObjects.hbBuffer, reinterpret_cast<const uint32_t*>(s.data()), textLength, 0, textLength);
+		::hb_buffer_add_utf32(hbObjects.hbBuffer, reinterpret_cast<const uint32_t*>(s.data()), textLength, offset, length);
 		::hb_buffer_guess_segment_properties(hbObjects.hbBuffer);
 
 		if (enableLigatures) // リガチャあり
@@ -303,10 +305,7 @@ namespace s3d
 		uint32 glyphCount = 0;
 		const hb_glyph_info_t* glyphInfo = ::hb_buffer_get_glyph_infos(hbObjects.hbBuffer, &glyphCount);
 
-		return{
-			.info = glyphInfo,
-			.count = glyphCount
-		};
+		return{ glyphInfo, glyphCount };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -337,13 +336,20 @@ namespace s3d
 		}
 
 		{
-			if (not((m_info.renderingMethod == FontMethod::Bitmap) && m_info.options.preferEmbeddedBitmap))
+			const bool useBitmap = (m_info.renderingMethod == FontMethod::Bitmap)
+				&& (m_info.options.preferEmbeddedBitmap || (not m_info.properties.isScalable))
+				&& FT_HAS_FIXED_SIZES(m_face);
+			if (not useBitmap)
 			{
 				loadFlag |= FT_LOAD_NO_BITMAP;
 			}
+			else if (not m_info.options.bold)
+			{
+				loadFlag |= FT_LOAD_BITMAP_METRICS_ONLY;
+			}
 
-			// スタイル合成が必要
-			if (m_info.options.bold || m_info.options.italic)
+			// 合成後の字形や埋め込み画像の送りは、描画時と同じグリフから取得する。
+			if (m_info.options.bold || m_info.options.italic || useBitmap)
 			{
 				// ロード失敗時は none
 				if (::FT_Load_Glyph(m_face, glyphIndex, loadFlag))
@@ -369,7 +375,8 @@ namespace s3d
 
 				if (::FT_Get_Advance(m_face, glyphIndex, loadFlag, &advance) == 0)
 				{
-					return (advance / 65536.0f);
+					// 16.16 の送りを描画用メトリクスと同じ 26.6 の精度にそろえる。
+					return (std::round(advance / 1024.0f) / 64.0f);
 				}
 
 				// ロード失敗時は none
@@ -463,14 +470,14 @@ namespace s3d
 		}
 		else
 		{
-			const HarfBuzzGlyphInfo glyphInfo = getHarfBuzzGlyphInfo(ch, EnableLigatures::Yes, readingDirection);
+			const HarfBuzzGlyphs glyphInfo = getHarfBuzzGlyphInfo(ch, EnableLigatures::Yes, readingDirection);
 
-			if (glyphInfo.count != 1)
+			if (glyphInfo.size() != 1)
 			{
 				return GlyphIndexNotdef;
 			}
 
-			return glyphInfo.info[0].codepoint;
+			return glyphInfo[0].codepoint;
 		}
 	}
 

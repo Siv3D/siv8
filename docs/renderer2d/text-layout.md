@@ -23,11 +23,11 @@ M+ 1p Regular、基本サイズ 40、macOS での観測値。回帰テストで�
 
 ## タブと制御文字
 
-`U"AV\tB"`、タブ幅 5 で、B より前の [送り](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheManager.cpp) の合計と B の描画位置を比較した。Bitmap はどちらも 58。MSDF の送りの合計は 60 のまま、余白を 2 から 12 にすると描画位置が 60 から 120 に跳ねた。`processHorizontal()` で直前の字形の幅を送りに補正する前にタブを処理するため、余白がタブ位置の判定に入る。
+`U"AV\tB"`、タブ幅 5 で、B より前の [送り](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheManager.cpp)の合計と B の描画位置を比較する。P0 の MSDF は、余白を 2 から 12 にすると描画位置が 60 から 120 に跳ねた。P1 では直前の字形の論理的な送りを反映してから次のタブ位置を決める。送りの合計は両方式とも 57.97、描画位置は Bitmap が画素に丸めて 58、MSDF がどちらの余白でも 57.97。
+
+[`setTabSize(0)`](../../Siv3D/include/Siv3D/Font.hpp) は前の文字の送りを維持し、タブ自身の送りを 0 にする。横書き、縦書き、矩形内の配置、[図形化](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で [GetTabAdvance](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheCommon.cpp) を共有する。
 
 [制御文字の比較](../../Test/Test_FontGlyph.cpp)では `U"AV\tB\r\nC"` と LF 版は高さ 112、単独 CR 版は 56。連続タブと末尾空白を含む例でも制約なしと十分広い矩形の計測値は一致した。漢字 300 種の追加でアトラス高が 256 から Bitmap で 512、MSDF で 768 になった前後と、先に漢字を追加した場合で、`U"AV\tB\nC"` の計測領域に差はなかった。
-
-`setTabSize(0)` は 0 を保持する。[GetTabAdvance](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheCommon.cpp) が幅で割った値を整数に変換するため、幅 0 のタブ描画は実行していない。0 の扱いを決めてから横書きと縦書きの両方を検証する。
 
 ## 追加の検証観点
 

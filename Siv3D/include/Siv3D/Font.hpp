@@ -179,7 +179,9 @@ namespace s3d
 
 		/// @brief フォールバックフォントを追加します。
 		/// @param font フォールバックとして追加するフォント
-		/// @return 追加に成功した場合 true, それ以外の場合は false
+		/// @return いずれかのフォントが空、または同じフォントを指定した場合は false、それ以外の場合は true
+		/// @remark 追加したフォントを保持し、文字列のグリフを解決するときに登録順に使用します。
+		/// @see getResolvedGlyphs()
 		bool addFallback(const Font& font) const;
 
 		////////////////////////////////////////////////////////////////
@@ -360,8 +362,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief インデントに含まれるスペースの個数を返します。
-		/// @return インデントに含まれるスペースの個数
+		/// @brief タブ位置の間隔をスペースの個数で返します。
+		/// @return 設定した個数（既定値は 8）
+		/// @see setTabSize()
 		[[nodiscard]]
 		int32 tabSize() const;
 
@@ -371,9 +374,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief インデントに含まれるスペースの個数を設定します。
-		/// @param tabSize インデントに含まれるスペースの個数
+		/// @brief タブ位置の間隔をスペースの個数で設定します。
+		/// @param tabSize スペースの個数。0 ～ 32767 の範囲に収めます。
 		/// @return *this
+		/// @remark タブ（`\t`）は行頭を基準に次のタブ位置まで進みます。0 に設定するとタブの送りは 0 になります。
 		const Font& setTabSize(int32 tabSize) const;
 
 		////////////////////////////////////////////////////////////////
@@ -552,12 +556,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した文字列に対するグリフインデックスの配列を返します。
+		/// @brief 文字列を表示するグリフと、そのグリフを持つフォントを調べます。
 		/// @param s 文字列
 		/// @param readingDirection テキストの方向
 		/// @param enableFontFallback フォントのフォールバックを有効にするか
 		/// @param enableLigatures 合字を有効にするか
-		/// @return グリフインデックスの配列
+		/// @return 表示順のグリフと入力文字列上の位置の配列
+		/// @remark フォールバックを有効にすると、結合文字など同じクラスタのグリフをまとめて代替します。
+		/// どの候補でも解決できないクラスタは、欠字を含む元のフォントのグリフを残します。
 		[[nodiscard]]
 		Array<ResolvedGlyph> getResolvedGlyphs(StringView s, ReadingDirection readingDirection = ReadingDirection::LeftToRight, EnableFontFallback enableFontFallback = EnableFontFallback::Yes, EnableLigatures enableLigatures = EnableLigatures::Yes) const;
 
@@ -608,7 +614,7 @@ namespace s3d
 		/// @param closeRing 頂点配列の終点を始点と重ねるか
 		/// @param enableLigatures 合字を有効にするか
 		/// @param readingDirection テキストの方向
-		/// @return アウトライングリフの配列
+		/// @return 各グリフを担当するフォントの基本サイズで生成したアウトライングリフの配列
 		[[nodiscard]]
 		Array<OutlineGlyph> generateOutlineGlyphs(StringView s, CloseRing closeRing = CloseRing::No, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
@@ -655,7 +661,7 @@ namespace s3d
 		/// @param s 文字列
 		/// @param enableLigatures 合字を有効にするか
 		/// @param readingDirection テキストの方向
-		/// @return ポリゴングリフの配列
+		/// @return 各グリフを担当するフォントの基本サイズで生成したポリゴングリフの配列
 		[[nodiscard]]
 		Array<PolygonGlyph> generatePolygonGlyphs(StringView s, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
@@ -792,14 +798,14 @@ namespace s3d
 		/// @brief 指定した文字の描画用のグリフを返します。
 		/// @param codePoint 文字
 		/// @param readingDirection テキストの方向
-		/// @return 描画用グリフ
+		/// @return このフォントの描画用グリフ。準備できなかった場合は空のグリフ
 		[[nodiscard]]
 		Glyph getGlyph(char32 codePoint, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
 		/// @brief 指定した文字の描画用のグリフを返します。
 		/// @param ch 文字
 		/// @param readingDirection テキストの方向
-		/// @return 描画用グリフ
+		/// @return このフォントの描画用グリフ。準備できなかった場合は空のグリフ
 		[[nodiscard]]
 		Glyph getGlyph(StringView ch, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
@@ -809,9 +815,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した文字の描画用のグリフを返します。
-		/// @param glyphIndex 文字のグリフインデックス
-		/// @return 描画用グリフ
+		/// @brief インデックスを指定して描画用グリフを取得します。
+		/// @param glyphIndex このフォントのグリフインデックス。0 は欠字用のグリフです。
+		/// @param readingDirection テキストの方向
+		/// @return 描画用グリフ。インデックスが範囲外の場合や準備できなかった場合は空のグリフ
 		[[nodiscard]]
 		Glyph getGlyphByGlyphIndex(GlyphIndex glyphIndex, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
@@ -825,7 +832,9 @@ namespace s3d
 		/// @param s 文字列
 		/// @param enableLigatures 合字を有効にするか
 		/// @param readingDirection テキストの方向
-		/// @return 描画用グリフの配列
+		/// @return 各グリフを担当するフォントの基本サイズで取得した描画用グリフの配列。準備に失敗した場合は空の配列
+		/// @remark フォールバックしたグリフのテクスチャとインデックスは代替先のフォントのものです。
+		/// @see getResolvedGlyphs()
 		[[nodiscard]]
 		Array<Glyph> getGlyphs(StringView s, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 

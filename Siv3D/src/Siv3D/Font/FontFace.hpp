@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include <Siv3D/PredefinedYesNo.hpp>
 # include <Siv3D/StringView.hpp>
 # include <Siv3D/FontOptions.hpp>
@@ -28,12 +29,8 @@ SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 namespace s3d
 {
-	struct HarfBuzzGlyphInfo
-	{
-		const hb_glyph_info_t* info = nullptr;
-
-		size_t count = 0;
-	};
+	// 同じ FontFace のバッファを次に使用するまで有効。
+	using HarfBuzzGlyphs = std::span<const hb_glyph_info_t>;
 
 	class FontFace
 	{
@@ -53,7 +50,7 @@ namespace s3d
 		void setTabSize(int32 tabSize) noexcept;
 
 		[[nodiscard]]
-		HarfBuzzGlyphInfo getHarfBuzzGlyphInfo(StringView s, EnableLigatures enableLigatures, ReadingDirection readingDirection) const;
+		HarfBuzzGlyphs getHarfBuzzGlyphInfo(StringView s, EnableLigatures enableLigatures, ReadingDirection readingDirection, uint32 offset = 0, int32 length = -1) const;
 
 		[[nodiscard]]
 		Optional<float> getXAdvanceByGlyphIndex(GlyphIndex glyphIndex, EnableHinting enableHinting);

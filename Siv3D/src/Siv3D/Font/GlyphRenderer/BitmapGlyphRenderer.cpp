@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "BitmapGlyphRenderer.hpp"
+# include <cstdlib>
 
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4244)
 # include <ThirdParty/skia/include/core/SkBitmap.h>
@@ -22,6 +23,33 @@ namespace s3d
 {
 	namespace
 	{
+		[[nodiscard]]
+		const uint8* BitmapRow(const FT_Bitmap& bitmap, const uint32 y)
+		{
+			const auto pitch = static_cast<ptrdiff_t>(bitmap.pitch);
+			const auto row = ((pitch < 0) ? (bitmap.rows - 1 - y) : y);
+			return (bitmap.buffer + (row * std::abs(pitch)));
+		}
+
+		template <uint32 Bits, uint32 Levels = (1u << Bits)>
+		void CopyGrayBitmap(const FT_Bitmap& bitmap, Image& image)
+		{
+			constexpr uint32 Mask = ((1u << Bits) - 1);
+			for (uint32 y = 0; y < bitmap.rows; ++y)
+			{
+				const uint8* src = BitmapRow(bitmap, y);
+				Color* dst = image[y];
+				for (uint32 x = 0; x < bitmap.width; ++x)
+				{
+					// 埋め込み画像の 1, 2, 4 ビット階調は各バイトの上位から並ぶ。
+					const uint32 bit = (x * Bits);
+					const uint32 value = ((src[bit / 8] >> (8 - Bits - (bit % 8))) & Mask);
+					const uint8 a = static_cast<uint8>(value * (255 / (Levels - 1)));
+					dst[x] = Color{ a, a };
+				}
+			}
+		}
+
 		static BitmapGlyph RenderBitmapGlyphCOLRv1(const ::FT_Face face, const GlyphIndex glyphIndex, const int32 baseSize, const FontFaceInfo& info, const ReadingDirection readingDirection, SkFont* skFont)
 		{
 			skFont->setSize(static_cast<SkScalar>(baseSize));
@@ -108,7 +136,7 @@ namespace s3d
 		{
 			uint32 loadFlags = FT_LOAD_NO_HINTING;
 
-			if (not info.options.bold)
+			if (not info.options.preferEmbeddedBitmap)
 			{
 				loadFlags |= FT_LOAD_NO_BITMAP;
 			}
@@ -134,85 +162,63 @@ namespace s3d
 			}
 		}
 
+		if ((face->glyph->format != FT_GLYPH_FORMAT_BITMAP)
+			&& ::FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL))
 		{
-			if (face->glyph->format == FT_GLYPH_FORMAT_BITMAP)
-			{
-				// do nothing
-			}
-			else
-			{
-				const FT_Render_Mode renderMode = (info.options.preferEmbeddedBitmap ? FT_RENDER_MODE_MONO : FT_RENDER_MODE_NORMAL);
+			return{};
+		}
 
-				if (::FT_Render_Glyph(face->glyph, renderMode))
+		const auto& bitmap = face->glyph->bitmap;
+		Image image{ Size{ bitmap.width, bitmap.rows } };
+		if (image)
+		{
+			switch (bitmap.pixel_mode)
+			{
+			case FT_PIXEL_MODE_MONO:
+				CopyGrayBitmap<1>(bitmap, image);
+				break;
+			case FT_PIXEL_MODE_GRAY2:
+				CopyGrayBitmap<2>(bitmap, image);
+				break;
+			case FT_PIXEL_MODE_GRAY4:
+				CopyGrayBitmap<4>(bitmap, image);
+				break;
+			case FT_PIXEL_MODE_GRAY:
+				// FreeType が太字合成で 2 / 4 ビットの画素を 1 バイトに展開しても階調数は変わらない。
+				if (bitmap.num_grays == 4)
 				{
-					return{};
+					CopyGrayBitmap<8, 4>(bitmap, image);
 				}
-			}
-		}
-
-		const uint32 bitmapWidth		= face->glyph->bitmap.width;
-		const uint32 bitmapHeight		= face->glyph->bitmap.rows;
-		const uint32 bitmapBytesPerRow	= face->glyph->bitmap.pitch;
-
-		Image image{ Size{ bitmapWidth, bitmapHeight }, Color{ 255 } };
-		const uint8* bitmapBuffer = face->glyph->bitmap.buffer;
-		Color* pDst = image.data();
-
-		if (face->glyph->bitmap.pixel_mode == FT_Pixel_Mode::FT_PIXEL_MODE_MONO)
-		{
-			const uint8* pSrcLine = bitmapBuffer;
-
-			for (uint32 y = 0; y < bitmapHeight; ++y)
-			{
-				for (uint32 x = 0; x < bitmapWidth; ++x)
+				else if (bitmap.num_grays == 16)
 				{
-					const uint32 offsetI = (x / 8);
-					const uint32 offsetB = (7 - x % 8);
-					const uint8 a = (((pSrcLine[offsetI] >> offsetB) & 0x1) * 255);
-					pDst->r = pDst->g = pDst->b = pDst->a = a;
-					
-					++pDst;
+					CopyGrayBitmap<8, 16>(bitmap, image);
 				}
-
-				pSrcLine += bitmapBytesPerRow;
-			}
-		}
-		else if (face->glyph->bitmap.pixel_mode == FT_Pixel_Mode::FT_PIXEL_MODE_GRAY)
-		{
-			const uint8* pSrc = bitmapBuffer;
-			const uint8* const pSrcEnd = (pSrc + (bitmapHeight * bitmapWidth));
-
-			while (pSrc != pSrcEnd)
-			{
-				const uint8 a = *pSrc;
-				pDst->r = pDst->g = pDst->b = pDst->a = a;
-
-				++pSrc;
-				++pDst;
-			}
-		}
-		else if (face->glyph->bitmap.pixel_mode == FT_Pixel_Mode::FT_PIXEL_MODE_BGRA)
-		{
-			const uint8* pSrc = bitmapBuffer;
-			const uint8* const pSrcEnd = (pSrc + ((bitmapHeight * bitmapWidth) * 4));
-
-			while (pSrc != pSrcEnd)
-			{
-				const uint8 b = pSrc[0];
-				const uint8 g = pSrc[1];
-				const uint8 r = pSrc[2];
-				const uint8 a = pSrc[3];
-				pDst->set(r, g, b, a);
-
-				pSrc += 4;
-				++pDst;
+				else
+				{
+					CopyGrayBitmap<8>(bitmap, image);
+				}
+				break;
+			case FT_PIXEL_MODE_BGRA:
+				for (uint32 y = 0; y < bitmap.rows; ++y)
+				{
+					const uint8* src = BitmapRow(bitmap, y);
+					Color* dst = image[y];
+					for (uint32 x = 0; x < bitmap.width; ++x)
+					{
+						dst[x].set(src[2], src[1], src[0], src[3]);
+						src += 4;
+					}
+				}
+				break;
+			default:
+				return{};
 			}
 		}
 
 		BitmapGlyph glyph;
 		glyph.glyphIndex	= glyphIndex;
-		glyph.width			= static_cast<float>(bitmapWidth);
-		glyph.height		= static_cast<float>(bitmapHeight);
+		glyph.width			= static_cast<float>(bitmap.width);
+		glyph.height		= static_cast<float>(bitmap.rows);
 		glyph.ascender		= info.ascender;
 		glyph.descender		= info.descender;
 		

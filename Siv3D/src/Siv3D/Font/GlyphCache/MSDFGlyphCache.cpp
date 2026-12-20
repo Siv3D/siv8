@@ -27,9 +27,24 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool MSDFGlyphCache::preload(FontData& font, const Array<ResolvedGlyph>& resolvedGlyphs, const ReadingDirection readingDirection)
+	bool MSDFGlyphCache::preload(FontData& font, const std::span<const ResolvedGlyph> resolvedGlyphs, const uint32 fontIndex, const ReadingDirection readingDirection)
 	{
-		return prerender(font, resolvedGlyphs, true, readingDirection);
+		for (const auto& resolvedGlyph : resolvedGlyphs)
+		{
+			// このフォントの担当外のグリフはスキップする
+			if (resolvedGlyph.fontIndex != fontIndex)
+			{
+				continue;
+			}
+
+			// 未キャッシュのグリフをキャッシュする
+			if (not m_glyphCacheManager.cacheMSDFGlyph(font, resolvedGlyph.glyphIndex, readingDirection))
+			{
+				return false;
+			}
+		}
+
+		return m_glyphCacheManager.updateTexture();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -51,7 +66,7 @@ namespace s3d
 
 	RectF MSDFGlyphCache::processHorizontal(const TextOperation textOperation, FontData& font, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const bool useBasePos, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const bool isColorGlyph, const ReadingDirection readingDirection)
 	{
-		if (not prerender(font, resolvedGlyphs, true, readingDirection))
+		if (not preload(font, resolvedGlyphs, 0, readingDirection))
 		{
 			return{};
 		}
@@ -76,12 +91,9 @@ namespace s3d
 			if (const char32 ch = s[resolvedGlyph.pos];
 				IsControl(ch))
 			{
-				if (ConsumeControlCharacterHorizontal(s[resolvedGlyph.pos], penPos, lineCount, basePos, scale, textStyle.lineSpacing, info))
-				{
-					xMax = Max(xMax, penPos.x);
-					advance = 0.0;
-					continue;
-				}
+				ConsumeControlCharacterHorizontal(ch, penPos, advance, lineCount, basePos, scale, textStyle.lineSpacing, info);
+				xMax = Max(xMax, penPos.x);
+				continue;
 			}
 
 			penPos.x += std::exchange(advance, 0.0);
@@ -157,7 +169,7 @@ namespace s3d
 
 	std::pair<double, double> MSDFGlyphCache::processHorizontalFallback(const TextOperation textOperation, FontData& font, const ResolvedGlyph& resolvedGlyph, const bool useBasePos, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const int32 index, const int32 totalGlyphCount, const bool isColorGlyph, const ReadingDirection readingDirection)
 	{
-		if (not prerender(font, { resolvedGlyph }, false, readingDirection))
+		if (not preload(font, { &resolvedGlyph, 1 }, resolvedGlyph.fontIndex, readingDirection))
 		{
 			return{};
 		}
@@ -217,7 +229,7 @@ namespace s3d
 
 	RectF MSDFGlyphCache::processVertical(const TextOperation textOperation, FontData& font, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const bool useBasePos, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const bool isColorGlyph, const ReadingDirection readingDirection)
 	{
-		if (not prerender(font, resolvedGlyphs, true, readingDirection))
+		if (not preload(font, resolvedGlyphs, 0, readingDirection))
 		{
 			return{};
 		}
@@ -241,12 +253,9 @@ namespace s3d
 			if (const char32 ch = s[resolvedGlyph.pos];
 				IsControl(ch))
 			{
-				if (ConsumeControlCharacterVertical(s[resolvedGlyph.pos], penPos, lineCount, basePos, scale, textStyle.lineSpacing, info))
-				{
-					yMax = Max(yMax, penPos.y);
-					advance = 0.0;
-					continue;
-				}
+				ConsumeControlCharacterVertical(ch, penPos, advance, lineCount, basePos, scale, textStyle.lineSpacing, info);
+				yMax = Max(yMax, penPos.y);
+				continue;
 			}
 
 			penPos.y += std::exchange(advance, 0.0);
@@ -318,7 +327,7 @@ namespace s3d
 
 	std::pair<double, double> MSDFGlyphCache::processVerticalFallback(const TextOperation textOperation, FontData& font, const ResolvedGlyph& resolvedGlyph, const bool useBasePos, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const int32 index, const int32 totalGlyphCount, const bool isColorGlyph, const ReadingDirection readingDirection)
 	{
-		if (not prerender(font, { resolvedGlyph }, false, readingDirection))
+		if (not preload(font, { &resolvedGlyph, 1 }, resolvedGlyph.fontIndex, readingDirection))
 		{
 			return{};
 		}
@@ -386,7 +395,7 @@ namespace s3d
 			resolvedGlyphsWithPeriod.append(resolvedGlyphs);
 			resolvedGlyphsWithPeriod.push_back(periodGlyph);
 
-			if (not prerender(font, resolvedGlyphsWithPeriod, true, readingDirection))
+			if (not preload(font, resolvedGlyphsWithPeriod, 0, readingDirection))
 			{
 				return{ false, {} };
 			}
@@ -464,6 +473,16 @@ namespace s3d
 				{
 					if (ch == U'\t')
 					{
+						if (info.tabSize == 0)
+						{
+							// タブの配列要素だけを確保し、直前のグリフの送りを保持する
+							penPositions.emplace_back(penPos, penPos);
+							penRightEdges.push_back(penPos.x);
+							penLineIndices.push_back(lineCount);
+							continue;
+						}
+
+						penPos.x += advance;
 						const double tabAdvance = GetTabAdvance(info.spaceXAdvance, scale, basePos.x, penPos.x, info.tabSize);
 
 						if (areaBottomRight.x < (penPos.x + tabAdvance))
@@ -773,7 +792,7 @@ namespace s3d
 	{
 		constexpr ReadingDirection readingDirection = ReadingDirection::LeftToRight;
 
-		if (not prerender(font, resolvedGlyphs, true, readingDirection))
+		if (not preload(font, resolvedGlyphs, 0, readingDirection))
 		{
 			return{};
 		}
@@ -791,7 +810,7 @@ namespace s3d
 	{
 		constexpr ReadingDirection readingDirection = ReadingDirection::LeftToRight;
 
-		if (not prerender(font, { resolvedGlyph }, false, readingDirection))
+		if (not preload(font, { &resolvedGlyph, 1 }, resolvedGlyph.fontIndex, readingDirection))
 		{
 			return 0.0;
 		}
@@ -835,34 +854,5 @@ namespace s3d
 		const auto& cache = m_glyphCacheManager.get(glyphIndex, readingDirection);
 		const TextureRegion textureRegion = m_glyphCacheManager.getTexture()(cache.textureRegionLeft, cache.textureRegionTop, cache.textureRegionWidth, cache.textureRegionHeight);
 		return{ cache.info, textureRegion };
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	prerender
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool MSDFGlyphCache::prerender(FontData& font, const Array<ResolvedGlyph>& resolvedGlyphs, const bool isMainFont, const ReadingDirection readingDirection)
-	{
-		for (const auto& resolvedGlyph : resolvedGlyphs)
-		{
-			// このフォントの担当外のグリフはスキップする
-			if (isMainFont && (resolvedGlyph.fontIndex != 0))
-			{
-				continue;
-			}
-
-			// 未キャッシュのグリフをキャッシュする
-			if (not m_glyphCacheManager.cacheMSDFGlyph(font, resolvedGlyph.glyphIndex, readingDirection))
-			{
-				m_glyphCacheManager.updateTexture();
-				return false;
-			}
-		}
-
-		m_glyphCacheManager.updateTexture();
-
-		return true;
 	}
 }

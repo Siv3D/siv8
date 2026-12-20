@@ -153,12 +153,7 @@ namespace s3d
 	MSDFGlyph RenderMSDFGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, int32 bufferThickness, const ReadingDirection readingDirection)
 	{
 		{
-			uint32 loadFlags = FT_LOAD_NO_HINTING;
-
-			if (not info.options.bold)
-			{
-				loadFlags |= FT_LOAD_NO_BITMAP;
-			}
+			uint32 loadFlags = (FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP);
 
 			if (readingDirection == ReadingDirection::TopToBottom)
 			{

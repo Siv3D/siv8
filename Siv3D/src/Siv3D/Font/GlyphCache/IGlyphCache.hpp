@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/Texture.hpp>
@@ -50,7 +51,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual bool preload(FontData& font, const Array<ResolvedGlyph>& resolvedGlyphs, const ReadingDirection readingDirection) = 0;
+		virtual bool preload(FontData& font, std::span<const ResolvedGlyph> resolvedGlyphs, uint32 fontIndex, ReadingDirection readingDirection) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -9,6 +9,7 @@
 
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Font/TypefaceUtility.hpp"
+# include <algorithm>
 # include <cstdio>
 
 namespace
@@ -185,37 +186,212 @@ TEST_CASE("Font.glyph_space_and_notdef")
 	}
 }
 
-TEST_CASE("FontGlyph.fallback_observations", "[.benchmark]")
+TEST_CASE("FontGlyph.embedded_bitmaps")
+{
+	// Original test face. A has a triangular outline and a 5x7 cross at 1, 2, 4 and 8 bits.
+	// B has only an outline. No strike exists at 17 px.
+	constexpr FilePathView path = U"../../Test/data/font/strikes.ttf";
+	for (const int32 size : { 16, 17, 18, 19, 20 })
+	{
+		for (const bool bold : { false, true })
+		{
+			CAPTURE(size, bold);
+			const FontOptions options{ .bold = bold, .preferEmbeddedBitmap = true };
+			const Font outline{ size, path, FontOptions{ .bold = bold } };
+			const Font bitmap{ size, path, options };
+			const Font msdf{ FontMethod::MSDF, size, path, options };
+			REQUIRE(outline);
+			REQUIRE(bitmap);
+			REQUIRE(msdf);
+			const auto glyph = bitmap.generateBitmapGlyph(U'A');
+			const auto reference = outline.generateBitmapGlyph(U'A');
+			CHECK(bitmap.generateBitmapGlyph(U'B').image == outline.generateBitmapGlyph(U'B').image);
+			CHECK(bitmap.getXAdvance(U'A') == glyph.advance);
+			CHECK(msdf.getXAdvance(U'A') == reference.advance);
+			CHECK(msdf.generateMSDFGlyph(U'A').advance == reference.advance);
+			const auto advances = bitmap(U"A").getXAdvances();
+			REQUIRE(advances.size() == 1);
+			CHECK(advances.front() == glyph.advance);
+			if (size == 17)
+			{
+				CHECK(glyph.image == reference.image);
+				continue;
+			}
+
+			CHECK(glyph.image != reference.image);
+			REQUIRE(glyph.image.height() == 7);
+			REQUIRE(glyph.image.width() >= 5);
+			CHECK(glyph.image[3][2].a == 255);
+			if (not bold)
+			{
+				CHECK(glyph.advance == 8);
+				CHECK(glyph.image.width() == 5);
+				CHECK(glyph.image[0][0].a == 0);
+				CHECK(glyph.image[0][1].a == ((size == 16) ? 0 : 85));
+				CHECK(glyph.image[0][2].a == 255);
+				CHECK(glyph.image[0][3].a == ((size == 16) ? 0 : 170));
+				CHECK(glyph.image[0][4].a == 0);
+			}
+		}
+	}
+}
+
+TEST_CASE("FontGlyph.regional_typefaces")
+{
+	constexpr StringView names[]{ U"NotoSansCJKjp-Medium", U"NotoSansCJKkr-Medium", U"NotoSansCJKsc-Medium",
+		U"NotoSansCJKtc-Medium", U"NotoSansCJKhk-Medium" };
+	for (const FontMethod method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		const auto source = GetTypefaceInfo(Typeface::CJK_Regular_JP, method);
+		if (FileSystem::Extension(source.path) != U"ttc")
+		{
+			SKIP("Regional typefaces require the bundled Noto Sans CJK collection.");
+		}
+		uint32 index = 0;
+		for (const auto face : { Typeface::CJK_Regular_JP, Typeface::CJK_Regular_KR, Typeface::CJK_Regular_SC,
+			Typeface::CJK_Regular_TC, Typeface::CJK_Regular_HK })
+		{
+			CAPTURE(method, index);
+			const Font selected{ method, 48, face };
+			const Font direct{ method, 48, source.path, FontOptions{ .faceIndex = index } };
+			REQUIRE(selected);
+			REQUIRE(direct);
+			CHECK(selected.postscriptName() == names[index]);
+			CHECK(selected.postscriptName() == direct.postscriptName());
+			for (const char32 ch : StringView{ U"骨直者" })
+			{
+				CHECK(selected.getGlyphIndex(ch) == direct.getGlyphIndex(ch));
+			}
+			++index;
+		}
+
+		const Font overrideFace{ method, 48, Typeface::CJK_Regular_SC, FontOptions{ .faceIndex = 1 } };
+		CHECK(overrideFace.postscriptName() == names[1]);
+	}
+}
+
+TEST_CASE("FontGlyph.fallback_clusters")
 {
 	const Font latin{ 48, Typeface::ChangaOne_Italic };
 	const Font japanese{ 48, Typeface::Regular };
 	REQUIRE(latin);
 	REQUIRE(japanese);
+	REQUIRE_FALSE(latin.hasGlyph(U'あ'));
+	REQUIRE_FALSE(latin.hasGlyph(U'\u031A'));
+	REQUIRE(japanese.hasGlyph(U'\u031A'));
+	REQUIRE_FALSE(Font{}.addFallback(latin));
 	REQUIRE(latin.addFallback(japanese));
-	const auto dump = [&](const char* name, StringView input, ReadingDirection direction)
-	{
-		for (const auto* font : { &japanese, &latin })
-		{
-			const auto glyphs = font->getResolvedGlyphs(input, direction);
-			std::printf("%s %s count=%zu pos:glyph:font", name, (font == &latin ? "fallback" : "direct"), glyphs.size());
-			for (const auto& glyph : glyphs)
-			{
-				std::printf(" %u:%u:%u", glyph.pos, glyph.glyphIndex, glyph.fontIndex);
-			}
-			std::printf("\n");
-		}
-	};
-	dump("combining", U"A\u031A", ReadingDirection::LeftToRight);
-	dump("RTL", U"あいう", ReadingDirection::RightToLeft);
+	CHECK(latin.getResolvedGlyphs(U"").isEmpty());
 
+	const String longText(512, U'あ');
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::RightToLeft, ReadingDirection::TopToBottom })
+	{
+		constexpr StringView combined = U"A\u031A";
+		for (const StringView input : { StringView{ U"あいう" }, combined, StringView{ longText } })
+		{
+			const auto glyphs = latin.getResolvedGlyphs(input, direction);
+			const auto expected = japanese.getResolvedGlyphs(input, direction);
+			REQUIRE(glyphs.size() == expected.size());
+			CHECK(std::equal(glyphs.begin(), glyphs.end(), expected.begin(), [](const auto& a, const auto& b)
+			{
+				return ((a.fontIndex == 1) && (a.glyphIndex == b.glyphIndex) && (a.pos == b.pos));
+			}));
+		}
+
+		const auto mixed = latin.getResolvedGlyphs(U"AあいBう", direction);
+		REQUIRE(mixed.size() == 5);
+		for (uint32 i = 0; i < 5; ++i)
+		{
+			const uint32 pos = ((direction == ReadingDirection::RightToLeft) ? (4 - i) : i);
+			CHECK(mixed[i].pos == pos);
+			CHECK(mixed[i].fontIndex == (((pos == 0) || (pos == 3)) ? 0u : 1u));
+		}
+
+		const auto unresolved = latin.getResolvedGlyphs(U"あ", direction, EnableFontFallback::No);
+		REQUIRE(unresolved.size() == 1);
+		CHECK(unresolved.front().glyphIndex == GlyphIndexNotdef);
+	}
+}
+
+TEST_CASE("FontGlyph.fallback_priority_and_missing")
+{
+	const Font latin{ 40, Typeface::ChangaOne_Italic };
+	const Font icons{ 40, Typeface::Icon_MaterialDesign };
+	const Font jp{ 40, Typeface::Regular };
+	REQUIRE(latin.addFallback(icons));
+	REQUIRE(latin.addFallback(jp));
+	constexpr char32 icon = U'\U000F02DC';
+	REQUIRE(icons.hasGlyph(icon));
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::RightToLeft })
+	{
+		const auto glyphs = latin.getResolvedGlyphs(U"あ\U000F02DC\U0010FFFFい", direction);
+		constexpr uint32 fonts[]{ 2, 1, 0, 2 };
+		REQUIRE(glyphs.size() == 4);
+		for (uint32 i = 0; i < 4; ++i)
+		{
+			const uint32 pos = ((direction == ReadingDirection::RightToLeft) ? (3 - i) : i);
+			CHECK(glyphs[i].pos == pos);
+			CHECK(glyphs[i].fontIndex == fonts[pos]);
+			CHECK((glyphs[i].glyphIndex == GlyphIndexNotdef) == (pos == 2));
+		}
+	}
+
+	// A later candidate that covers the whole run must not replace an earlier match.
+	const Font second{ 40, Typeface::ChangaOne_Italic };
+	const Font cjk{ 40, Typeface::CJK_Regular_JP };
+	REQUIRE(second.addFallback(jp));
+	REQUIRE(second.addFallback(cjk));
+	char32 rare = 0;
+	for (char32 ch = U'一'; ch <= U'龥'; ++ch)
+	{
+		if ((not jp.hasGlyph(ch)) && cjk.hasGlyph(ch))
+		{
+			rare = ch;
+			break;
+		}
+	}
+	REQUIRE(rare != 0);
+	const auto mixed = second.getResolvedGlyphs(String{ U'あ', rare });
+	REQUIRE(mixed.size() == 2);
+	CHECK(mixed[0].fontIndex == 1);
+	CHECK(mixed[1].fontIndex == 2);
+}
+
+TEST_CASE("FontGlyph.fallback_ligatures_around_missing_cluster")
+{
+	const Font primary{ 40, U"../../Test/data/font/strikes.ttf" };
+	REQUIRE(primary.addFallback(Font{ 40, Typeface::CJK_Regular_JP }));
+	const Font reference{ 40, Typeface::CJK_Regular_JP };
+	constexpr StringView text = U"office\U0010FFFFoffice";
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::RightToLeft })
+	{
+		const auto expected = reference.getResolvedGlyphs(text, direction);
+		if (direction == ReadingDirection::LeftToRight)
+		{
+			REQUIRE(expected.size() < text.size());
+		}
+		const auto actual = primary.getResolvedGlyphs(text, direction);
+		REQUIRE(actual.size() == expected.size());
+		for (size_t i = 0; i < actual.size(); ++i)
+		{
+			CHECK(actual[i].fontIndex == ((expected[i].pos == 6) ? 0u : 1u));
+			CHECK(actual[i].glyphIndex == expected[i].glyphIndex);
+			CHECK(actual[i].pos == expected[i].pos);
+		}
+	}
+	const auto glyphs = primary.getGlyphs(U"あ");
+	REQUIRE(glyphs.size() == 1);
+	REQUIRE(glyphs.front().texture.texture);
+	CHECK(glyphs.front().advance == reference.getGlyph(U'あ').advance);
+}
+
+TEST_CASE("FontGlyph.atlas_growth_and_order", "[.benchmark]")
+{
 	for (const FontMethod method : { FontMethod::Bitmap, FontMethod::MSDF })
 	{
 		const char* name = (method == FontMethod::Bitmap ? "Bitmap" : "MSDF");
 		const Font controls{ method, 40, Typeface::Regular };
 		REQUIRE(controls);
-		controls.setTabSize(0);
-		// Do not exercise the divide-by-zero path in GetTabAdvance().
-		std::printf("%s setTabSize(0) stored=%d\n", name, controls.tabSize());
 		controls.setTabSize(5);
 		constexpr std::pair<const char*, StringView> samples[]{
 			{ "crlf", U"AV\tB\r\nC" }, { "cr", U"AV\tB\rC" }, { "lf", U"AV\tB\nC" }, { "tabs", U"AV\t\tB  " }
@@ -242,95 +418,118 @@ TEST_CASE("FontGlyph.fallback_observations", "[.benchmark]")
 		const Font reordered{ method, 40, Typeface::Regular };
 		REQUIRE(reordered);
 		reordered.setTabSize(5);
-		REQUIRE(reordered.preload(extra));
+		// Request the same set through a fresh fallback atlas. Its first UVs must
+		// refer to the final texture even when the later glyphs force growth.
+		const Font latin{ method, 40, Typeface::ChangaOne_Italic };
+		REQUIRE(latin.addFallback(reordered));
+		const auto glyphs = latin.getGlyphs(extra);
+		REQUIRE_FALSE(glyphs.isEmpty());
+		REQUIRE(glyphs.size() == extra.size());
+		CHECK(reordered.getTexture().height() > initial.y);
+		CheckSameGlyph(glyphs.front(), reordered.getGlyph(extra.front()));
+		CheckSameGlyph(glyphs.back(), reordered.getGlyph(extra.back()));
 		const auto after = controls(U"AV\tB\nC").region();
 		const auto reversed = reordered(U"AV\tB\nC").region();
 		std::printf("%s atlas height=%d->%d unchanged(growth,order)=%d,%d\n", name,
 			initial.y, controls.getTexture().height(), before == after, before == reversed);
-		for (const auto face : { Typeface::CJK_Regular_JP, Typeface::CJK_Regular_KR, Typeface::CJK_Regular_SC,
-			Typeface::CJK_Regular_TC, Typeface::CJK_Regular_HK })
-		{
-			const auto source = GetTypefaceInfo(face, method);
-			if (FileSystem::Extension(source.path) != U"ttc")
-			{
-				std::printf("%s CJK skipped (no TTC)\n", name);
-				break;
-			}
-			const Font selected{ method, 48, face };
-			const Font direct{ method, 48, source.path, FontOptions{ .faceIndex = source.faceIndex } };
-			REQUIRE(selected);
-			REQUIRE(direct);
-			std::printf("%s CJK face=%u selected=%s direct=%s glyphs(骨,直,者)=%u/%u %u/%u %u/%u\n",
-				name, source.faceIndex, selected.postscriptName().toUTF8().c_str(), direct.postscriptName().toUTF8().c_str(),
-				selected.getGlyphIndex(U'骨'), direct.getGlyphIndex(U'骨'), selected.getGlyphIndex(U'直'), direct.getGlyphIndex(U'直'),
-				selected.getGlyphIndex(U'者'), direct.getGlyphIndex(U'者'));
-		}
-
-		const Font main{ method, 64, Typeface::Regular };
-		const Font icons{ method, 64, Typeface::Icon_MaterialDesign };
-		REQUIRE(main);
-		REQUIRE(icons);
-		REQUIRE(main.addFallback(icons));
-		constexpr StringView mark = U"\u031A", icon = U"\U000F02DC";
-		const auto primary = main(mark), direct = icons(icon), mixed = main(icon);
-		const auto id = icons.getGlyphIndex(icon);
-		// Only query getGlyphs() with the same valid glyph index already cached in both fonts.
-		if ((id == 0) || (primary.resolvedGlyphs.size() != 1) || (primary.resolvedGlyphs.front().fontIndex != 0)
-			|| (primary.resolvedGlyphs.front().glyphIndex != id) || (mixed.resolvedGlyphs.size() != 1)
-			|| (mixed.resolvedGlyphs.front().fontIndex != 1) || (mixed.resolvedGlyphs.front().glyphIndex != id))
-		{
-			std::printf("%s icon skipped (no shared glyph index)\n", name);
-			continue;
-		}
-		REQUIRE(main.preload(mark));
-		REQUIRE(icons.preload(icon));
-		const auto glyphs = main.getGlyphs(icon);
-		REQUIRE(glyphs.size() == 1);
-		const auto& glyph = glyphs.front();
-		const auto outlines = mixed.renderOutlines();
-		const auto area = [](const DrawableText& text)
-		{
-			const auto polygons = text.renderPolygons();
-			REQUIRE(polygons.size() == 1);
-			return polygons.front().area();
-		};
-		std::printf("%s U+F02DC glyph=%u texture_matches(main,icon)=%d,%d outlines_match(main,icon)=%d,%d "
-			"advance(mixed,main,icon)=%.3f,%.3f,%.3f area(mixed,main,icon)=%.3f,%.3f,%.3f\n",
-			name, id, glyph.texture.texture == main.getTexture(), glyph.texture.texture == icons.getTexture(),
-			outlines == primary.renderOutlines(), outlines == direct.renderOutlines(), glyph.advance,
-			main.getGlyphByGlyphIndex(id).advance, icons.getGlyphByGlyphIndex(id).advance, area(mixed), area(primary), area(direct));
+		CHECK(before == after);
+		CHECK(before == reversed);
 	}
 }
 
-TEST_CASE("FontGlyph.bitmap_options", "[.benchmark]")
+TEST_CASE("FontGlyph.fallback_assets")
 {
-	for (const auto face : { Typeface::Regular, Typeface::Bold })
+	constexpr StringView icon = U"\U000F02DC";
+	for (const FontMethod method : { FontMethod::Bitmap, FontMethod::MSDF })
 	{
-		for (const bool synthetic : { false, true })
-		{
-			if (synthetic && (face == Typeface::Bold))
-			{
-				continue;
-			}
-			for (const bool embedded : { false, true })
-			{
-				const FontOptions options{ .bold = synthetic, .preferEmbeddedBitmap = embedded };
-				const Font bitmap{ FontMethod::Bitmap, 40, face, options };
-				const Font msdf{ FontMethod::MSDF, 40, face, options };
-				REQUIRE(bitmap);
-				REQUIRE(msdf);
-				const auto glyph = bitmap.generateBitmapGlyph(U'A');
-				REQUIRE(glyph.image);
-				const auto advances = msdf(U"A").getXAdvances();
-				REQUIRE(advances.size() == 1);
-				size_t partial = 0;
-				for (const auto pixel : glyph.image)
-				{
-					partial += ((0 < pixel.a) && (pixel.a < 255));
-				}
-				std::printf("options face=%s synthetic=%d embedded=%d bitmap_partial=%zu MSDF_single=%.6f MSDF_string=%.6f\n",
-					bitmap.postscriptName().toUTF8().c_str(), synthetic, embedded, partial, msdf.getXAdvance(U'A'), advances[0]);
-			}
-		}
+		CAPTURE(method);
+		const Font main{ method, 64, Typeface::Regular };
+		const Font icons{ method, 32, Typeface::Icon_MaterialDesign };
+		REQUIRE(main);
+		REQUIRE(icons);
+		REQUIRE(main.addFallback(icons));
+		const auto mixed = main(icon);
+		REQUIRE(mixed.resolvedGlyphs.size() == 1);
+		REQUIRE(mixed.resolvedGlyphs.front().fontIndex == 1);
+
+		// Neither atlas exists. Loading an icon alone must leave the main atlas untouched.
+		REQUIRE_FALSE(main.getTexture());
+		REQUIRE_FALSE(icons.getTexture());
+		const auto first = main.getGlyphs(icon);
+		REQUIRE(first.size() == 1);
+		CHECK_FALSE(main.getTexture());
+		CHECK(first.front().codePoint == icon.front());
+		const auto expected = icons.getGlyph(icon);
+		CheckSameGlyph(first.front(), expected);
+
+		// In the bundled fonts the combining mark shares the icon's glyph number.
+		REQUIRE(main.preload(U"\u031A"));
+		const auto repeated = main.getGlyphs(U"A\U000F02DCA");
+		REQUIRE(repeated.size() == 3);
+		CheckSameGlyph(repeated[0], main.getGlyph(U'A'));
+		CheckSameGlyph(repeated[1], expected);
+		CheckSameGlyph(repeated[2], repeated[0]);
+
+		const auto outlines = main.generateOutlineGlyphs(icon, CloseRing::Yes);
+		const auto polygons = main.generatePolygonGlyphs(icon);
+		REQUIRE(outlines.size() == 1);
+		REQUIRE(polygons.size() == 1);
+		CHECK(outlines.front().rings == icons.generateOutlineGlyph(icon, CloseRing::Yes).rings);
+		CHECK(polygons.front().polygons.area() == Test::Approx(icons.generatePolygonGlyph(icon).polygons.area()));
+
+		// Match the main baseline and scale the fallback independently of its own base size.
+		const Vec2 offset{ 0, (main.ascender() - 2 * icons.ascender()) };
+		const auto direct = icons(icon);
+		const auto placed = mixed.renderPolygons();
+		const auto reference = direct.renderPolygons(64, offset);
+		REQUIRE(placed.size() == 1);
+		REQUIRE(reference.size() == 1);
+		CHECK(placed.front().boundingRect() == reference.front().boundingRect());
+		CHECK(placed.front().area() == Test::Approx(reference.front().area()));
+		CHECK(mixed.renderOutlines() == direct.renderOutlines(64, offset));
 	}
+}
+
+TEST_CASE("FontGlyph.invalid_index")
+{
+	for (const FontMethod method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		const Font font{ method, 32, Typeface::Regular };
+		REQUIRE(font);
+		CHECK_FALSE(font.getGlyphByGlyphIndex(font.glyphCount()).texture.texture);
+		CHECK(font.getGlyph(U'A').texture.texture);
+		CHECK_FALSE(font.getGlyphByGlyphIndex(font.glyphCount()).texture.texture);
+	}
+}
+
+TEST_CASE("FontGlyph.shape_controls")
+{
+	const Font font{ 40, Typeface::Regular };
+	REQUIRE(font);
+	font.setTabSize(5);
+	constexpr Vec2 pos{ 17, 23 };
+	constexpr double size = 80;
+	const auto text = font(U"A\tA\nA");
+	const auto outlines = text.renderOutlines(size, pos);
+	const auto polygons = text.renderPolygons(size, pos);
+	REQUIRE(outlines.size() == 4);
+	REQUIRE(polygons.size() == 4);
+	CHECK(outlines[1].isEmpty());
+	CHECK(polygons[1].isEmpty());
+	const Vec2 tab{ font.spaceXAdvance() * 5 * 2, 0 };
+	const Vec2 line{ 0, font.height(size) };
+	REQUIRE_FALSE(outlines[0].isEmpty());
+	REQUIRE(outlines[2].size() == outlines[0].size());
+	REQUIRE(outlines[3].size() == outlines[0].size());
+	CHECK(outlines[2].front() == outlines[0].front().movedBy(tab));
+	CHECK(outlines[3].front() == outlines[0].front().movedBy(line));
+	CHECK(polygons[2].boundingRect() == polygons[0].boundingRect().movedBy(tab));
+	CHECK(polygons[3].boundingRect() == polygons[0].boundingRect().movedBy(line));
+
+	font.setTabSize(0);
+	const auto noTabs = font(U"AA").renderOutlines();
+	const auto disabled = text.renderOutlines();
+	REQUIRE(noTabs.size() == 2);
+	REQUIRE(disabled.size() == 4);
+	CHECK(disabled[2] == noTabs[1]);
 }

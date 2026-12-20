@@ -25,9 +25,8 @@ face at size 40. The two columns use Bitmap and MSDF rendering.
   125 and 22, respectively. In the second case the dots alone exceed the box.
   A height of 1 still allows one full line under the current contract.
 - The last two rows compare the sum of advances before B (orange line)
-  with its observed start, including Bitmap pixel rounding. Look for a jump
-  to a different tab stop when only the MSDF padding changes. Bitmap acts
-  as a control.
+  with its observed start, including Bitmap pixel rounding. Increasing
+  MSDF padding must leave B at the same tab stop.
 
 ## Complete code
 

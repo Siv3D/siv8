@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include <Siv3D/DrawableText.hpp>
+# include <Siv3D/Char.hpp>
+# include <Siv3D/Font/GlyphCache/GlyphCacheCommon.hpp>
 # include <Siv3D/TextStyle.hpp>
 # include <Siv3D/TextLayoutResult.hpp>
 # include <Siv3D/TextEffect/BasicTextEffect.hpp>
@@ -898,6 +900,62 @@ namespace s3d
 		return SIV3D_ENGINE(Font)->fitsRect(font.id(), text, resolvedGlyphs, area, size, textStyle, readingDirection);
 	}
 
+	namespace
+	{
+		template <class Shape, class Generate>
+		Array<Shape> RenderGlyphShapes(const DrawableText& label, const double size, const Vec2& pos, Generate generate)
+		{
+			const auto& main = label.font;
+			const double scale = (size / main.baseSize());
+			const double lineHeight = (main.height() * scale);
+			Vec2 baseline{ pos.x, (pos.y + main.ascender() * scale) };
+			Array<Shape> shapes(Arg::reserve = label.resolvedGlyphs.size());
+
+			for (const auto& resolved : label.resolvedGlyphs)
+			{
+				if (const char32 ch = label.text[resolved.pos]; IsControl(ch))
+				{
+					if (ch == U'\n')
+					{
+						baseline.x = pos.x;
+						baseline.y += lineHeight;
+						continue;
+					}
+
+					if (ch == U'\t')
+					{
+						baseline.x += GetTabAdvance(main.spaceXAdvance(), scale, pos.x, baseline.x, main.tabSize());
+					}
+
+					shapes.emplace_back();
+					continue;
+				}
+
+				const Font& source = (resolved.fontIndex ? SIV3D_ENGINE(Font)->getFallbackFont(main.id(), resolved.fontIndex) : main);
+				const double glyphScale = (resolved.fontIndex ? (size / source.baseSize()) : scale);
+				auto glyph = generate(source, resolved.glyphIndex);
+				const Vec2 origin = (baseline + glyph.getBase(glyphScale));
+				if constexpr (std::is_same_v<Shape, MultiPolygon>)
+				{
+					glyph.polygons.scaleFromOrigin(glyphScale).moveBy(origin);
+					shapes.push_back(std::move(glyph.polygons));
+				}
+				else
+				{
+					for (auto& ring : glyph.rings)
+					{
+						ring.scaleFromOrigin(glyphScale).moveBy(origin);
+					}
+					shapes.push_back(std::move(glyph.rings));
+				}
+
+				baseline.x += (glyph.advance * glyphScale);
+			}
+
+			return shapes;
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	renderOutlines
@@ -911,41 +969,10 @@ namespace s3d
 
 	Array<Array<LineString>> DrawableText::renderOutlines(const double fontSize, const Vec2& pos, const CloseRing closeRing) const
 	{
-		const auto id = font.id();
-		const double baseSize = font.baseSize();
-		const double scale = (fontSize / baseSize);
-		const double baseLineHeight = (font.height() * scale);
-		const Vec2 basePos{ pos };
-		Vec2 penPos{ basePos };
-
-		Array<Array<LineString>> outlines;
-
-		for (const auto& resolvedGlyph : resolvedGlyphs)
+		return RenderGlyphShapes<Array<LineString>>(*this, fontSize, pos, [&](const Font& source, const GlyphIndex index)
 		{
-			if (const char32 ch = text[resolvedGlyph.pos];
-				ch == U'\n')
-			{
-				penPos.x = basePos.x;
-				penPos.y += baseLineHeight;
-				continue;
-			}
-
-			const OutlineGlyph outlineGlyph = SIV3D_ENGINE(Font)->generateOutlineGlyphByGlyphIndex(id, resolvedGlyph.glyphIndex, closeRing, readingDirection);
-
-			Array<LineString> glyphOutlines;
-
-			for (const LineString& ring : outlineGlyph.rings)
-			{
-				const Vec2 posOffset = outlineGlyph.getOffset(scale);
-				const Vec2 drawPos = (penPos + posOffset);
-				glyphOutlines.push_back(ring.scaledFromOrigin(scale).movedBy(drawPos));
-			}
-
-			penPos.x += (outlineGlyph.advance * scale);
-			outlines.push_back(std::move(glyphOutlines));
-		}
-
-		return outlines;
+			return source.generateOutlineGlyphByGlyphIndex(index, closeRing, readingDirection);
+		});
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -978,34 +1005,10 @@ namespace s3d
 
 	Array<MultiPolygon> DrawableText::renderPolygons(const double fontSize, const Vec2& pos) const
 	{
-		const auto id = font.id();
-		const double baseSize = font.baseSize();
-		const double scale = (fontSize / baseSize);
-		const double baseLineHeight = (font.height() * scale);
-		const Vec2 basePos{ pos };
-		Vec2 penPos{ basePos };
-		
-		Array<MultiPolygon> polygons;
-		
-		for (const auto& resolvedGlyph : resolvedGlyphs)
+		return RenderGlyphShapes<MultiPolygon>(*this, fontSize, pos, [&](const Font& source, const GlyphIndex index)
 		{
-			if (const char32 ch = text[resolvedGlyph.pos];
-				ch == U'\n')
-			{
-				penPos.x = basePos.x;
-				penPos.y += baseLineHeight;
-				continue;
-			}
-			
-			const PolygonGlyph polygonGlyph = SIV3D_ENGINE(Font)->generatePolygonGlyphByGlyphIndex(id, resolvedGlyph.glyphIndex, readingDirection);
-			const Vec2 posOffset = polygonGlyph.getOffset(scale);
-			const Vec2 drawPos = (penPos + posOffset);
-			polygons.push_back(polygonGlyph.polygons.scaledFromOrigin(scale).movedBy(drawPos));
-
-			penPos.x += (polygonGlyph.advance * scale);
-		}
-
-		return polygons;
+			return source.generatePolygonGlyphByGlyphIndex(index, readingDirection);
+		});
 	}
 
 	////////////////////////////////////////////////////////////////

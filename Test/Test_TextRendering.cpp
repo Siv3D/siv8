@@ -195,9 +195,12 @@ TEST_CASE("TextRendering.fallback_benchmark", "[.benchmark]")
 	REQUIRE(primary.addFallback(jp));
 	resolve("sparse-second", sparse);
 	resolve("dense-second", dense);
+	String mixed = dense;
+	mixed[n / 2] = U'\U0010FFFF';
+	resolve("dense-one-missing", mixed);
 	Measure("direct-jp", n, [&] { return jp.getResolvedGlyphs(dense).size(); });
 
-	// Keep this deliberately small. With descending clusters each retry can shape an entire suffix.
+	// Use the same lengths as the original baseline, where RTL retries shaped entire suffixes.
 	const Font oneFallback{ FontSize, Typeface::ChangaOne_Italic };
 	REQUIRE(oneFallback.addFallback(jp));
 	for (const size_t length : { 32, 64, 128, 256, 512 })

@@ -88,6 +88,9 @@ namespace s3d
 
 		void addFallback(Font::IDType handleID, const Font& font) override;
 
+		[[nodiscard]]
+		const Font& getFallbackFont(Font::IDType handleID, uint32 fontIndex) override;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	getInfo

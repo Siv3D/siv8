@@ -22,9 +22,7 @@ namespace s3d
 	[[nodiscard]]
 	double GetTabAdvance(double spaceWidth, double scale, double xBegin, double currentX, int32 tabSize);
 
-	[[nodiscard]]
-	bool ConsumeControlCharacterHorizontal(char32 ch, Vec2& penPos, int32& lineCount, const Vec2& basePos, double scale, double lineHeightScale, const FontFaceInfo& info);
+	void ConsumeControlCharacterHorizontal(char32 ch, Vec2& penPos, double& advance, int32& lineCount, const Vec2& basePos, double scale, double lineHeightScale, const FontFaceInfo& info);
 
-	[[nodiscard]]
-	bool ConsumeControlCharacterVertical(char32 ch, Vec2& penPos, int32& lineCount, const Vec2& basePos, double scale, double lineHeightScale, const FontFaceInfo& info);
+	void ConsumeControlCharacterVertical(char32 ch, Vec2& penPos, double& advance, int32& lineCount, const Vec2& basePos, double scale, double lineHeightScale, const FontFaceInfo& info);
 }
