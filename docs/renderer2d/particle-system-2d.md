@@ -27,6 +27,30 @@
 
 Apple M2 / Metal での初版の参考値。上の条件で画像付き 10,000 個を描いたとき、3 回の実行で各回の中央値は更新 0.024 ms、描画登録 0.33～0.37 ms、クリアを含む GPU 時間 0.44～0.76 ms。更新は 30 ステップ、描画は 6 パスずつを 11 組計測した。定常時の更新と描画登録で実行スレッドの通常の `operator new` 呼び出しは観測されなかった。小さな火花では既存の描画経路を使い、専用バッチは保留とした。
 
+### 同じシートから粒子ごとに選ぶ
+
+[素材の作例](../../Test/Manual/ImageProcessing.md) の最下段は `particles()` を追加順にたどり、
+[SpriteSheet](../../Siv3D/include/Siv3D/SpriteSheet.hpp) の静止画、年齢でループする炎、寿命を通して一度再生する炎を重ねる。
+`tag` の意味は発生側が決める。同じ長さの連番が複数ある場合は、各絵柄の `clip(first, count)` を先に用意しておくか、
+先頭の連番から求めた相対番号を `first + variant * count + frame` に使う。絵柄で並べ替えると半透明の合成結果が変わる。
+[原点・PMA・縮小](../image/README.md#スプライトシートの縮小と余白) の条件を共通にし、色倍率は通常の draw と同じく乗算前の値で渡す。
+
+[コマ取得](../../Siv3D/include/Siv3D/detail/SpriteSheet.ipp) は全コマ分の表を持たない。
+[構築時](../../Siv3D/src/Siv3D/SpriteSheet/SivSpriteSheet.cpp) に配置とテクスチャの寸法を照合し、
+切り出した連番でも同じ逆寸法を使う。大量描画では `loopedIndexAt(p.age, rate)` または
+`indexAtProgress(t)` で得た相対番号から `uvRect(i)` だけを取り出せば、粒子ごとの所有ハンドルのコピーも省ける。
+無効な番号のゼロ UV はテクスチャの隅を指すので、空の連番や無効な絵柄の描画は呼び出し側で省く。
+[標準描画](../../Siv3D/src/Siv3D/ParticleSystem2D/SivParticleSystem2D.cpp) の幅基準に合わせるには、
+高さを `p.size * (double(cell.y) / cell.x)` とする。`TextureRegion::resized(s)` は長辺基準で、縦長の素材では幅が変わる。
+
+[描画登録の比較](../../Test/Test_SpriteSheetRendering.cpp) は
+`CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=SpriteSheet.benchmark.submission'` で実行する。
+16 px 四方の 1 万枚を同一テクスチャで描き、4 条件の順を毎フレームずらして 3 回の予熱後に 21 回の中央値を取る。
+1 枚ごとの選択と描画登録を含み、粒子更新、スタイル、回転、クリア、Flush、GPU 実行は除く。
+Apple M2 / Metal で 2 回実行したとき、1 万枚当たり固定領域が 0.20～0.21 ms、
+`loopedAt()` が 0.71 ms、UV だけの差し替えはループが 0.31～0.32 ms、進行度が 0.27 ms。
+Flush だけでは Metal のフレーム用バッファを使い切るため、4 条件ごとにフレームを進めて描画三角形数を照合する。
+
 ## v0.6.16 からの移行
 
 [公開 API](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/ParticleSystem2D.hpp)・[設定](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/ParticleSystem2DParameters.hpp)・[実装](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/ParticleSystem2D/ParticleSystem2DDetail.cpp)と、公式の[調整用サンプル](https://siv3d.github.io/ja-jp/samples/2d/#13-パーティクルシステム)・[ボール追従の作例](https://siv3d.github.io/ja-jp/samples/2d/#14-ゲームへのパーティクルシステム組み込み)を参照。

@@ -143,6 +143,8 @@
     <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp" />
     <ClCompile Include="..\Test\Test_ImageColor.cpp" />
     <ClCompile Include="..\Test\Test_SpriteSheetLayout.cpp" />
+    <ClCompile Include="..\Test\Test_SpriteSheet.cpp" />
+    <ClCompile Include="..\Test\Test_SpriteSheetRendering.cpp" />
     <ClCompile Include="..\Test\Test_ImageTransform.cpp" />
     <ClCompile Include="..\Test\Test_ImageFilter.cpp" />
     <ClCompile Include="..\Test\Test_ImageDraw.cpp" />

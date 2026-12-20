@@ -51,6 +51,16 @@ namespace s3d
 		[[nodiscard]]
 		Array<Image> GenerateMipmaps(ImageView src, uint32 maxLevels = 32);
 
+		/// @brief スプライトシートの各コマを個別に拡大縮小し、コマ番号を保って配置し直します。
+		/// @param src アルファ乗算済みのシート。コマの外の画素は読みません。
+		/// @param srcLayout 元の配置
+		/// @param dstLayout コマ数が同じ新しい配置。各コマを cellSize に合わせ、余白は透明な黒にします。
+		/// @return 新しいシート。入力寸法やコマ数の不一致、無効な配置、処理失敗時は空の画像
+		/// @remark 小さく描く素材は事前にコマを縮小するとテクスチャのメモリを減らせますが、大きく描くと細部がぼけます。
+		/// 既存のコマの寸法を保ち、余白だけを追加することもできます。
+		[[nodiscard]]
+		Image ResizeSpriteSheet(ImageView src, const SpriteSheetLayout& srcLayout, const SpriteSheetLayout& dstLayout);
+
 		/// @brief 透明な余白を持つ等寸シートの各コマを独立して縮小し、隣のコマの色が混ざるのを防ぎます。
 		/// @param src 乗算済みのシート。各コマの外の画素は読みません。
 		/// @param layout 元の配置。シートは layout.size() と同じサイズにします。

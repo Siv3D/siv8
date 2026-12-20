@@ -1,28 +1,30 @@
-# CPU sprite materials
+# Sprite materials and animation
 
-Check independent writes to a single sprite sheet, transparent edges, color
-ramps and animation on contrasting backgrounds. The program builds all
-materials once, without reading any files.
+Compare the same generated sprites on contrasting backgrounds, then inspect
+moving edges at small sizes. No external artwork is needed.
 
 ## Run
 
-Run this program and watch the last column for several loops. For a fixed
-comparison use `python3 app-dev/run.py Test/Manual/ImageProcessing.md --fixed-fps 60 --capture 0,30,60`
+Run the program for several seconds. For a fixed comparison use
+`python3 app-dev/run.py Test/Manual/ImageProcessing.md --fixed-fps 60 --capture 0,30,60,120`
 on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
+View the captures at 100% so each image pixel occupies one display pixel.
 
 ## Expected results
 
-The upper and lower rows show identical textures on cream and navy.
-Each large sprite has a reduced, rotating copy beneath it. From left to right:
-
-1. The irregular rounded star has a white rim, a soft shadow and a highlight.
-2. Violet smoke and the adjacent luminous cloud share the same density field.
-3. A turquoise shock wave breaks into uneven arcs with a transparent center.
-4. The flame bends from side to side. Its first and last positions join smoothly.
-   The large flame repeats after one second. The small copies keep turning.
-
-Look for dark fringes around white edges, unrelated colors leaking from
-adjacent cells, or rectangular cutoffs around the soft materials.
+- The two large rows share the same five sprites. Check the white rim and
+  highlight of the rounded star, matching detail in the smoke and embers,
+  the broken ring and the flame. The flame loops once per second, without
+  jumping as its twelve frames cross three rows.
+- Each group below shows widths of 8, 12, 16, 24, 32 and 64 pixels. The
+  sprites move and rotate together. The background switches every two
+  seconds. Compare the bright points on the rim and ring while they move.
+  The 160 / 4 row runs out of independent mips at 40 pixels. Look for
+  steadier edges with 160 / 16 and 64 / 8, especially at the smallest sizes.
+  The nearest row intentionally shows harder steps.
+- The last strip mixes static images and flames from a single sheet.
+  Some flames loop at 12 Hz, others play once over their individual lifetimes.
+  Check the overlapping translucent edges for dark fringes and unrelated colors.
 
 ## Complete Main.cpp
 
@@ -31,7 +33,7 @@ adjacent cells, or rectangular cutoffs around the soft materials.
 
 namespace IP = ImageProcessing;
 
-constexpr SpriteSheetLayout Sheet{ { 160, 160 }, 4, 4, 4 };
+constexpr SpriteSheetLayout Sheet{ { 160, 160 }, 4, 4, 16 };
 
 void MakeStar(MutableImageView dst)
 {
@@ -67,7 +69,7 @@ void MakeStar(MutableImageView dst)
 	IP::SourceOver(body, dst);
 }
 
-Texture MakeSheet()
+Image MakeSheet()
 {
 	Image atlas{ Sheet.size(), Color{ 0, 0 } };
 	const auto cell = [&](int i) { return atlas(Sheet.region(i)); };
@@ -128,28 +130,105 @@ Texture MakeSheet()
 		IP::Colorize(density, frame, ember);
 		IP::GaussianBlur(frame, frame, 2, ImageBorder::Transparent, IsAlphaPremultiplied::Yes, &work);
 	}
-	return Texture{ atlas, IP::GenerateMipmaps(atlas, Sheet) };
+	return atlas;
+}
+
+void DrawParticles(const ParticleSystem2D& particles, const SpriteSheet& sheet, const SpriteSheet& flame)
+{
+	auto sprite = sheet[0];
+	const double ratio = sprite.size.y / sprite.size.x;
+	for (const auto& p : particles.particles())
+	{
+		const double life = p.progress();
+		if (p.tag < 4)
+		{
+			sprite.uvRect = sheet.uvRect(p.tag);
+		}
+		else
+		{
+			const int frame = (p.tag == 4) ? flame.loopedIndexAt(p.age, 12_Hz) : flame.indexAtProgress(life);
+			sprite.uvRect = flame.uvRect(frame);
+		}
+		sprite.size = Float2{ p.size, p.size * ratio };
+		sprite.drawAt(p.pos, ColorF{ 1.0, Math::Sin(life * 180_deg) });
+	}
 }
 
 void Main()
 {
-	Window::Resize(1000, 520);
-	const Texture sheet = MakeSheet();
+	Window::Resize(1280, 820);
+	Scene::Configure(SceneConfig::Fixed({ 1280, 820 }));
+	const Font label{ 16, Typeface::Medium }, title{ 21, Typeface::Heavy };
+	const Color navy{ 22, 25, 49 }, cream{ 255, 245, 228 }, accent{ 131, 224, 230 };
+	constexpr SpriteSheetLayout Narrow{ { 160, 160 }, 4, 4, 4 };
+	constexpr SpriteSheetLayout Small{ { 64, 64 }, 4, 4, 8 };
+	const Image atlas = MakeSheet();
+	const SpriteSheet sheet{ atlas, Sheet };
+	const SpriteSheet narrow{ IP::ResizeSpriteSheet(atlas, Sheet, Narrow), Narrow };
+	const SpriteSheet small{ IP::ResizeSpriteSheet(atlas, Sheet, Small), Small };
+	const auto flame = sheet.clip(4, 12);
+	const auto smallFlame = small.clip(4, 12);
+	const SpriteSheet rows[]{ narrow, sheet, small, narrow };
+	const SpriteSheet loops[]{ narrow.clip(4, 12), flame, smallFlame, narrow.clip(4, 12) };
+	constexpr StringView methods[]{ U"160 / 4", U"160 / 16", U"64 / 8", U"160 / 4" };
+	constexpr StringView names[]{ U"Star", U"Smoke", U"Embers", U"Shock wave", U"Flame" };
+	constexpr int widths[]{ 8, 12, 16, 24, 32, 64 };
+	constexpr int offsets[]{ -95, -71, -45, -15, 21, 75 };
+
+	ParticleSystem2D particles{ 128 };
+	particles.restart(42).setEmitter(32_Hz, { .speed = 16, .direction = 0, .lifeTime = { 1.4, 2.6 },
+		.size = { 32, 64 }, .source = Line{ 206, 793, 1244, 793 }, .tag = { 0, 5 } }).update(3s);
+
 	while (System::Update())
 	{
 		const double t = Scene::Time();
-		for (int row = 0; row < 2; ++row)
+		Scene::Rect().draw(navy);
+		Rect{ 0, 202, 1280, 160 }.draw(cream);
+		title(U"Sprite sheet").draw(24, 12, accent);
+		label(U"160 px").draw(24, 112, cream);
+		label(U"160 px").draw(24, 272, navy);
+		const auto fire = flame.loopedAt(t, 12_Hz);
+		for (int i : step(5))
 		{
-			const int top = row * 260;
-			Rect{ 0, top, 1000, 260 }.draw(row ? Color{ 22, 25, 49 } : Color{ 255, 245, 228 });
-			for (int i = 0; i < 5; ++i)
+			const int x = 290 + 218 * i;
+			label(names[i]).drawAt(x, 26, cream);
+			const auto sprite = (i == 4) ? fire : sheet[i];
+			sprite.drawAt(x, 122);
+			sprite.drawAt(x, 282);
+		}
+
+		const bool light = (static_cast<int>(t / 2) % 2 != 0);
+		const Color ink = light ? navy : cream;
+		Rect{ 0, 362, 1280, 354 }.draw(light ? cream : navy);
+		label(U"Cell / padding").draw(24, 376, ink);
+		for (int i : step(5))
+		{
+			for (int k : step(6))
 			{
-				const int index = (i == 4 ? 4 + (static_cast<int>(t * 12) % 12) : i);
-				const auto sprite = sheet(Sheet.region(index));
-				sprite.drawAt(100 + i * 200, top + 104);
-				sprite.scaled(0.31).rotated(t * 1.4).drawAt(100 + i * 200, top + 213);
+				label(widths[k]).drawAt(290 + 218 * i + offsets[k], 386, ink);
 			}
 		}
+		for (int row : step(4))
+		{
+			const int y = 445 + row * 76;
+			label(methods[row]).draw(24, y - 10, ink);
+			label(row == 3 ? U"Nearest" : U"Linear").draw(109, y - 10, ink);
+			const ScopedRenderStates2D sampler{ row == 3 ? SamplerState::ClampNearest : SamplerState::ClampLinear };
+			for (int i : step(5))
+			{
+				const auto sprite = (i == 4) ? loops[row].loopedAt(t, 12_Hz) : rows[row][i];
+				for (int k : step(6))
+				{
+					const int x = 290 + 218 * i + offsets[k];
+					sprite.resized(widths[k]).rotated(0.55 * t).drawAt(x + 3.5 * Math::Sin(1.5 * t), y + 0.375);
+				}
+			}
+		}
+		Rect{ 0, 716, 1280, 104 }.draw(Color{ 12, 15, 35 });
+		title(U"Particles").draw(24, 742, accent);
+		label(U"64 / 8    Linear").draw(24, 774, cream);
+		particles.update();
+		DrawParticles(particles, small, smallFlame);
 	}
 }
 ```

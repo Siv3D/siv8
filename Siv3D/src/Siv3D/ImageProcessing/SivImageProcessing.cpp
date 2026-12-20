@@ -139,6 +139,27 @@ namespace s3d::ImageProcessing
 		return result;
 	}
 
+	Image ResizeSpriteSheet(const ImageView src, const SpriteSheetLayout& srcLayout, const SpriteSheetLayout& dstLayout)
+	{
+		const Size size = dstLayout.size();
+		if (not src || (src.size() != srcLayout.size()) || size.isZero()
+			|| ((srcLayout.columns * srcLayout.rows) != (dstLayout.columns * dstLayout.rows)))
+		{
+			return {};
+		}
+
+		Image dst{ size, Color{ 0, 0 } };
+		const int32 cells = (srcLayout.columns * srcLayout.rows);
+		for (int32 i = 0; i < cells; ++i)
+		{
+			if (not Resize(src.subview(srcLayout.region(i)), dst(dstLayout.region(i))))
+			{
+				return {};
+			}
+		}
+		return dst;
+	}
+
 	Array<Image> GenerateMipmaps(ImageView src, SpriteSheetLayout layout, const uint32 maxLevels)
 	{
 		Array<Image> result;
@@ -147,18 +168,14 @@ namespace s3d::ImageProcessing
 			return result;
 		}
 
-		const int32 cells = (layout.columns * layout.rows);
 		while ((result.size() < maxLevels) && (2 <= layout.padding)
 			&& (((layout.cellSize.x | layout.cellSize.y | layout.padding) & 1) == 0))
 		{
 			const SpriteSheetLayout half{ (layout.cellSize / 2), layout.columns, layout.rows, (layout.padding / 2) };
-			Image next{ half.size(), Color{ 0, 0 } };
-			for (int32 i = 0; i < cells; ++i)
+			Image next = ResizeSpriteSheet(src, layout, half);
+			if (not next)
 			{
-				if (not Resize(src.subview(layout.region(i)), next(half.region(i))))
-				{
-					return {};
-				}
+				return {};
 			}
 			src = result.emplace_back(std::move(next));
 			layout = half;

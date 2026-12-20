@@ -957,6 +957,7 @@
 // テクスチャと部分描画
 # include <Siv3D/Texture.hpp> // 画像を GPU に保持して繰り返し描画
 # include <Siv3D/TextureRegion.hpp> // 元のテクスチャを共有して一部を切り出し・拡大縮小
+# include <Siv3D/SpriteSheet.hpp> // スプライトシートのコマ選択と連番アニメーション
 # include <Siv3D/TexturedQuad.hpp> // テクスチャを貼り付けた四角形
 # include <Siv3D/TexturedCircle.hpp> // テクスチャを貼り付けた円や扇形の描画
 # include <Siv3D/TexturedRoundRect.hpp> // テクスチャを貼り付けた角丸長方形

@@ -6,7 +6,7 @@
 [MutableImageView.hpp](../../Siv3D/include/Siv3D/MutableImageView.hpp) に置く。
 
 - [画像の生成と加工](#画像の生成と加工)、[アルファと色空間](#アルファと色空間)、[v0.6 からの移行](#v06-からの移行)。
-- [連番素材の作例](../../Test/Manual/ImageProcessing.md) と [検証と測定](#検証と測定)。
+- [スプライトシートの縮小と余白](#スプライトシートの縮小と余白)、[連番素材の作例](../../Test/Manual/ImageProcessing.md) と [検証と測定](#検証と測定)。
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
@@ -134,17 +134,6 @@ void Main()
 [ImageBorder](../../Siv3D/include/Siv3D/ImageBorder.hpp) の Clamp や Mirror を選ぶ。
 ROI の周辺を参照したいときは必要な余白を含めて切り出してから処理する。
 
-[SpriteSheetLayout](../../Siv3D/include/Siv3D/SpriteSheetLayout.hpp) の `region(i)` は
-書き込みと TextureRegion の取り出しに共通。余白は各セルの四辺に付く。
-原点が共通の連番では固定サイズを保つ。透明域を切る場合は `AlphaBounds` の位置を保存し、
-局所原点を `旧原点 - bounds.pos` とする。異寸の詰め合わせは RectanglePack が使える。
-
-シート全体の自動ミップ生成では小さな段で隣のコマが混ざる場合がある。
-`Texture{ atlas, ImageProcessing::GenerateMipmaps(atlas, layout) }` はコマごとに縮小し、
-余白を保てるレベルで打ち切る。余白 4、縦横とも 4 の倍数なら 1/4 の段まで作れる。
-それより小さい描画では細部がちらつく場合がある。縮小幅が大きい場合は余白を増やすか
-別テクスチャにする。描画サイズが一定なら各セルに Resize で直接縮小しておく方法もある。
-
 [共通処理](../../Siv3D/src/Siv3D/ImageProcessing/ImageProcessingCommon.hpp) は列の違いも含めて
 重複を調べる。同じシートの別セルを誤って退避しない。単一入力の点処理と合成は走査方向で重複に対応する。
 二入力のマスクでは両方の入力が逆向きの走査を必要とするときだけマスクを退避する。
@@ -152,6 +141,55 @@ ROI の周辺を参照したいときは必要な余白を含めて切り出し�
 ガウスぼかしは横・縦の分離処理で中間の丸めを避け、最後に RGBA8 に戻す。
 `BlurWorkspace` は係数と中間画像を保持するので、同寸の連番では出力先とともに使い回す。
 大きな素材の全体に使うと中間画像だけで 16 バイト/画素を要する。
+
+### スプライトシートの縮小と余白
+
+[SpriteSheetLayout](../../Siv3D/include/Siv3D/SpriteSheetLayout.hpp) の `region(i)` に書き込み、
+[SpriteSheet](../../Siv3D/include/Siv3D/SpriteSheet.hpp) で[静止画や連番を描く](../../app-dev/guides/time.md#スプライトシートの連番再生)。
+セル内の透明域は描画サイズに含む。炎や足踏みのように輪郭が動く連番も固定のキャンバスを使い、基準点を全コマでそろえる。
+個別に切り詰める場合は `AlphaBounds` の位置を保存し、局所原点を `旧原点 - bounds.pos` とする。
+異寸の詰め合わせには RectanglePack が使える。
+
+外側の `padding` は描画サイズに含めず、各コマの四辺に取る。線形補間は矩形の外側にも届き、Clamp はシート外周にだけ効く。
+透明素材の余白には透明な黒を入れる。端まで不透明なタイルでは透明な余白が継ぎ目になるため、拡大時は端の画素を延長するなど別の扱いが必要。
+`SpriteSheet{ atlas, layout }` に [PMA](#アルファと色空間) の Image を渡すと、
+`Texture{ atlas, ImageProcessing::GenerateMipmaps(atlas, layout) }` と同じく、各コマと余白の寸法を整数で半減できる段まで独立に生成する。
+生成できない場合は元画像だけを使う。既存の Texture を渡すとそのミップ列を使うため、全体の自動ミップで混ざった隣の色は残る。
+
+- 160 px の原画を等倍から 10 px 付近まで描くなら余白 16 px で 80、40、20、10 px の段ができる。
+  余白 4 px なら 40 px まで。最後の段からさらに縮めると、白縁や細い線が移動や回転で明滅しやすい。
+- [共通作例](../../Test/Manual/ImageProcessing.md) の 8～64 px 用には
+  `SpriteSheetLayout small{ { 64, 64 }, 4, 4, 8 };` として、
+  `SpriteSheet sprites{ ImageProcessing::ResizeSpriteSheet(atlas, layout, small), small };` を初期化時に一度作る。
+  各セルを原画から直接縮め、32、16、8 px の段を作れる。縦横比は元とそろえる。
+  常に小さく描くなら原寸版の GPU 転送は不要。大きくも描くときは 2 枚分のメモリとテクスチャ切り替えが増える。
+- ドット絵の整数倍表示は `TextureDesc::NoMipmap` と `SamplerState::ClampNearest` を使い、画素の境界を合わせる。
+  Nearest はミップの選択も最近傍になる。非整数位置での移動や回転、縮小には既定の ClampLinear を使う。
+
+#### 小サイズの実描画を比較する
+
+[素材の作例](../../Test/Manual/ImageProcessing.md) の星・煙・発光・衝撃波・炎の先頭を、
+単一サンプルの RGBA8 描画先に黒背景で個別に描く。角度を 0 または 0.37 rad に固定し、
+縦横を 1/8 px 刻みで 8×8 通りずらす。読み戻した各画像の RGB 総和について
+`(最大 − 最小) / 平均` を求め、素材と角度の組み合わせの最大値を比較した。
+Apple M2 / Metal での例。細部の消失はこの値だけでは判別できないため、明暗背景の等倍表示も確認する。
+
+| コマ幅 / 余白 (px) | 8 px | 12 px | 16 px | 24 px | 32 px | 64 px | 4×4 枚の RGBA8 容量 | 配置 + ミップ生成 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 160 / 4 | 61.9% | 26.9% | 14.0% | 5.1% | 2.3% | 1.0% | 2,370,816 B | 0.09 + 0.95 ms |
+| 160 / 16 | 13.5% | 5.4% | 2.8% | 2.5% | 1.4% | 1.0% | 3,142,656 B | 0.12 + 1.12 ms |
+| 128 / 16 | 5.0% | 3.8% | 1.2% | 2.4% | 0.4% | 0.3% | 2,182,400 B | 1.10 + 0.70 ms |
+| 64 / 8 | 5.1% | 3.9% | 1.2% | 2.5% | 0.4% | 0.3% | 544,000 B | 0.68 + 0.21 ms |
+| 32 / 4 | 5.2% | 3.9% | 1.2% | 2.6% | 0.4% | 0.2% | 134,400 B | 0.51 + 0.06 ms |
+
+容量は全段の画素分。時間は Release で 160 px の各コマをコピーまたは Resize する処理と、
+独立ミップを生成する処理の各 11 回の中央値。素材生成と GPU 転送を除く。
+32 / 4 は 64 px 表示で煙や炎の細部がぼけた。逆に無回転の炎を 8 px に縮めると、
+160 / 4、160 / 16、64 / 8 の順に 12.6%、13.5%、2.2% で、余白を広げるだけでは改善しなかった。
+
+160 / 4 を Nearest にすると 8 px での最大の振れは 84.8%。
+160 / 4 の透明なコマをマゼンタで囲むと、シート全体の自動ミップでは 8、12、16 px で赤が最大 67、38、17 / 255 混入し、
+独立ミップではいずれも 0 だった。[GPU 回帰テスト](../../Test/Test_SpriteSheetRendering.cpp)では描画先を読み戻して確認する。
 
 ### v0.6 からの移行
 
@@ -203,7 +241,7 @@ macOS ではリポジトリルートから、Xcode の build を sandbox 外で�
 
 ```sh
 ./macOS/run-tests.sh '--test-case=~[benchmark]Image.*,~[benchmark]ImageView.*'
-./macOS/run-tests.sh '--test-case=~[benchmark]Image*,ShapeMask.*,TextureShape2D.*,AlphaSampler2D.*,SpriteSheetLayout.*'
+./macOS/run-tests.sh '--test-case=~[benchmark]Image*,ShapeMask.*,TextureShape2D.*,AlphaSampler2D.*,~[benchmark]SpriteSheet*'
 CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageView.benchmark.copy_fill,ImageColor.benchmark.views,ImageFilter.benchmark.blur'
 ./macOS/run-tests.sh
 ```

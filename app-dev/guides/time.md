@@ -7,6 +7,7 @@
 | 同じフレーム内で処理時間を測る | [RealtimeStopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp) | [ソートの所要時間](#処理時間を測る) |
 | 一度だけ広がる波紋、長さが変わる字幕 | [Timing](../../Siv3D/include/Siv3D/Timing.hpp) で進捗やフェードを求める | [波紋・字幕](../../Test/Manual/Timing.md) |
 | 途中で止まる太陽と変わり続ける空 | [KeyframeTrack](../../Siv3D/include/Siv3D/KeyframeTrack.hpp) で位置や色の変化を時刻ごとに指定する | [昼夜](../../Test/Manual/KeyframeTrack.md) |
+| 歩行や爆発の絵を切り替える | [スプライトシートの連番再生](#スプライトシートの連番再生) | [炎のループと寿命に沿った再生](../../Test/Manual/ImageProcessing.md) |
 | ホバーやドアの途中反転 | [Transition](../../Siv3D/include/Siv3D/Transition.hpp) で今の進捗から引き返す | [ドア・ホバー](../../Test/Manual/TransitionAndSmooth.md) |
 | カーソルや HP の追従 | [Smooth](../../Siv3D/include/Siv3D/Smooth.hpp) で速度を引き継いで目標に近づく | [カーソル・HP](../../Test/Manual/TransitionAndSmooth.md) |
 
@@ -176,6 +177,32 @@ void DrawRipples(Duration t)
 
 表示時間が変わる字幕には `Timing::FadeInOut` が使いやすい。例えば 8 フレームの字幕に前後 6 フレームずつのフェードを付けると、
 フェードインが終わる前にフェードアウトが始まる。キーの順序を組み直すことなく両方を反映できる。
+
+## スプライトシートの連番再生
+
+[SpriteSheet](../../Siv3D/include/Siv3D/SpriteSheet.hpp) は等寸のコマを左上から横に数える。
+[素材の作例](../../Test/Manual/ImageProcessing.md) では 0～3 が静止画、4～15 が炎。
+画像 `atlas` と配置 `Sheet` から、ループの外で描画用のシートと連番を用意する。
+
+```cpp
+const SpriteSheet sheet{ atlas, Sheet };
+const auto flame = sheet.clip(4, 12);
+```
+
+- 星は `sheet[0].drawAt(pos);`、炎は `flame.loopedAt(Scene::Time(), 12_Hz).drawAt(pos);` と描く。
+  12 Hz は毎秒 12 コマ。複数のキャラクターの歩行を別々に始めるなら、各自の歩き始めからの経過時間を渡す。
+- 停止と再開には [Stopwatch](#時計の選び方) の `elapsed()` を渡す。コマ送りは `flame[i]`。
+  同じコマを本体と発光に使うなら、一度取り出した部分テクスチャを両方の描画に使う。
+- 500 ms の爆発なら `blast.atProgress(Timing::Progress(t, 500ms)).drawAt(pos);`。
+  最後のコマを残すか消すかは呼び出し側で決める。粒子なら `flame.atProgress(p.progress())` で各自の寿命に合わせ、
+  `flame.loopedAt(p.age, 12_Hz)` で生まれた時点から繰り返す。
+
+外部の横 8 枚・縦 2 枚、各 32×48 px、余白なしの画像なら
+`SpriteSheet actor{ Image{ U"actor.png" }, { { 32, 48 }, 8, 2 } };`。
+例えば `actor.clip(6, 4)` は上段の末尾 2 枚と下段の先頭 2 枚をつなぐ。
+読み込みや寸法を `if (actor)` で確認してから使う。ドット絵を整数倍に拡大するときは
+`ScopedRenderStates2D sampler{ SamplerState::ClampNearest };` の範囲で左上を整数座標に合わせる。
+回転や縮小を伴う場合は [余白とミップマップ](../../docs/image/README.md#スプライトシートの縮小と余白) を用意する。
 
 ## 入力で目標が変わるとき
 

@@ -38,6 +38,11 @@ namespace s3d
 			return { 0, 0, 0, 0 };
 		}
 
+		return regionUnchecked(index);
+	}
+
+	constexpr Rect SpriteSheetLayout::regionUnchecked(const int32 index) const noexcept
+	{
 		const int32 x = (padding + (index % columns) * (cellSize.x + 2 * padding));
 		const int32 y = (padding + (index / columns) * (cellSize.y + 2 * padding));
 		return { x, y, cellSize };

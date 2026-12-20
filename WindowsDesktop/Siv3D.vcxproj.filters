@@ -895,6 +895,9 @@
     <Filter Include="src\Siv3D\ParticleSystem2D">
       <UniqueIdentifier>{4eb7df13-65d3-4746-aa69-bfbabeb76d6d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\SpriteSheet">
+      <UniqueIdentifier>{2ffb283d-8e0c-4aa5-89ef-c5c88044792b}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\Transformer2D">
       <UniqueIdentifier>{a9dd66ad-2c2a-49b7-9cd1-810b7fb363c2}</UniqueIdentifier>
     </Filter>
@@ -4884,6 +4887,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\SpriteSheetLayout.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\SpriteSheet.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageBorder.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -4912,6 +4918,9 @@
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SpriteSheetLayout.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\SpriteSheet.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Texture.ipp">
@@ -9424,6 +9433,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleSystem2D\SivParticleSystem2D.cpp">
       <Filter>src\Siv3D\ParticleSystem2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\SpriteSheet\SivSpriteSheet.cpp">
+      <Filter>src\Siv3D\SpriteSheet</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp">
       <Filter>src\Siv3D\Transformer2D</Filter>

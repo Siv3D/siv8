@@ -43,6 +43,12 @@ namespace s3d
 		/// @return シート内の矩形。レイアウトが無効、または番号が範囲外の場合は { 0, 0, 0, 0 }
 		[[nodiscard]]
 		constexpr Rect region(int32 index) const noexcept;
+	private:
+
+		friend class SpriteSheet;
+
+		[[nodiscard]]
+		constexpr Rect regionUnchecked(int32 index) const noexcept;
 	};
 }
 

@@ -211,6 +211,12 @@
     <ClCompile Include="..\Test\Test_SpriteSheetLayout.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_SpriteSheet.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_SpriteSheetRendering.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_ImageTransform.cpp">
       <Filter>Test</Filter>
     </ClCompile>

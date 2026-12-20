@@ -91,3 +91,32 @@ TEST_CASE("SpriteSheetLayout.isolated_mipmaps")
 	const Texture texture{ atlas, levels };
 	CHECK(texture.mipLevels() == 3);
 }
+
+TEST_CASE("SpriteSheetLayout.resize_and_repack")
+{
+	constexpr SpriteSheetLayout strip{ { 6, 4 }, 6 };
+	Image source{ strip.size() + Size{ 2, 2 }, Palette::Lime };
+	const auto cells = source(1, 1, strip.size());
+	for (int32 i = 0; i < 6; ++i)
+	{
+		cells.subview(strip.region(i)).fill(Color{ (i * 20), 0, 0, 128 });
+	}
+	Image expected{ Layout.size(), Color{ 0, 0 } };
+	for (int32 i = 0; i < 6; ++i)
+	{
+		expected(Layout.region(i)).fill(Color{ (i * 20), 0, 0, 128 });
+	}
+	using ImageProcessing::ResizeSpriteSheet;
+	const Image small = ResizeSpriteSheet(cells, strip, Layout);
+	CHECK(small == expected);
+	CHECK(ResizeSpriteSheet(small, Layout, strip) == cells.cloned());
+	constexpr SpriteSheetLayout padded{ { 6, 4 }, 6, 1, 2 };
+	const Image repacked = ResizeSpriteSheet(cells, strip, padded);
+	REQUIRE(repacked.size() == padded.size());
+	CHECK(repacked[0, 0] == Color{ 0, 0 });
+	CHECK(ResizeSpriteSheet(repacked, padded, strip) == cells.cloned());
+	CHECK(ResizeSpriteSheet(source, strip, Layout).isEmpty());
+	CHECK(ResizeSpriteSheet(cells, strip, { { 6, 4 }, 5 }).isEmpty());
+	CHECK(ResizeSpriteSheet(cells, {}, padded).isEmpty());
+	CHECK(ResizeSpriteSheet(cells, strip, {}).isEmpty());
+}
