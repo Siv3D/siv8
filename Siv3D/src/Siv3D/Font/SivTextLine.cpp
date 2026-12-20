@@ -108,7 +108,8 @@ namespace s3d
 
 			// 描画順に呼び出す。返した字形は次の shape() まで有効。失敗時は none。
 			[[nodiscard]]
-			Optional<std::span<const ShapedGlyph>> shape(FontData& font, const size_t index)
+			Optional<std::span<const ShapedGlyph>> shape(FontData& font, const size_t index,
+				const EnableFontFallback fallback = EnableFontFallback::Yes)
 			{
 				const auto& segment = m_segments[index];
 				const size_t length = (segment.source.end - segment.source.begin);
@@ -130,7 +131,7 @@ namespace s3d
 
 				m_buffer.clear();
 				m_buffer.reserve(length);
-				if (not font.shapeRun(m_text, segment.source, segment.script, segment.language, m_direction, m_ligatures, segment.size, m_buffer))
+				if (not font.shapeRun(m_text, segment.source, segment.script, segment.language, m_direction, m_ligatures, segment.size, m_buffer, fallback))
 				{
 					return none;
 				}
@@ -366,94 +367,127 @@ namespace s3d
 			}
 			return true;
 		}
+
+		// preload と DrawableText は同じ文字体系・方向・合字設定で字形を選ぶ。
+		[[nodiscard]]
+		bool ShapeLabel(const Font& font, FontData& data, const StringView text, const ReadingDirection direction,
+			const EnableLigatures ligatures, const EnableFontFallback fallback, const auto& emit)
+		{
+			const double size = data.getInfo().baseSize;
+			const bool rtl = (direction == ReadingDirection::RightToLeft);
+
+			// 印字可能な ASCII だけなら常に 1 区間。書記素と区間の一時配列を作らずに形成できる。
+			hb_script_t script = HB_SCRIPT_COMMON;
+			for (const char32 ch : text)
+			{
+				if ((ch < U' ') || (U'~' < ch))
+				{
+					script = HB_SCRIPT_INVALID;
+					break;
+				}
+				if (IsAlpha(ch))
+				{
+					script = HB_SCRIPT_LATIN;
+				}
+			}
+
+			Array<Segment> parts;
+			const Segment ascii{ { 0, text.size() }, &font, size, HB_LANGUAGE_INVALID, script, nullptr, false };
+			std::span<const Segment> segments{ &ascii, 1 };
+			if (script == HB_SCRIPT_INVALID)
+			{
+				auto* unicode = ::hb_unicode_funcs_get_default();
+				for (const auto range : Unicode::GraphemeRanges(text))
+				{
+					const char32 ch = text[range.begin];
+					AppendGrapheme(parts, unicode, ch, { range, &font, size, HB_LANGUAGE_INVALID,
+						HB_SCRIPT_COMMON, nullptr, IsControl(ch) });
+				}
+				if (rtl)
+				{
+					// 行の順序と CRLF は保ち、明示改行で区切った行の中だけを右から読む。
+					auto begin = parts.begin();
+					for (auto it = begin; it != parts.end(); ++it)
+					{
+						if (text[it->source.end - 1] == U'\n')
+						{
+							std::reverse(begin, it);
+							begin = (it + 1);
+						}
+					}
+					std::reverse(begin, parts.end());
+				}
+				segments = parts;
+			}
+
+			LineShaper shaper{ text, segments, direction, ligatures };
+			for (size_t i = 0; i < segments.size(); ++i)
+			{
+				const auto& segment = segments[i];
+				if (segment.control)
+				{
+					// CRLF も原文の 2 要素に対応させる。タブの送りは配置時に決める。
+					for (size_t pos = segment.source.begin; pos < segment.source.end; ++pos)
+					{
+						if (not emit(ShapedGlyph{ { pos, pos + 1 }, 0, 0, { 0, 0 }, { 0, 0 }, false }))
+						{
+							return false;
+						}
+					}
+					continue;
+				}
+				const auto shaped = shaper.shape(data, i, fallback);
+				if (not shaped)
+				{
+					return false;
+				}
+				for (const auto& glyph : *shaped)
+				{
+					if (not emit(glyph))
+					{
+						return false;
+					}
+				}
+			}
+			return true;
+		}
+	}
+
+	bool CFont::preload(const Font& font, const StringView text, const EnableLigatures ligatures, const ReadingDirection direction)
+	{
+		if (not font)
+		{
+			return false;
+		}
+		auto& data = *m_fonts[font.id()];
+		auto& cache = data.getGlyphCache();
+		// 方向に応じて選んだ字形の画像は、描画と同じく横書きの原点で登録する。
+		const auto prepare = [&](const ShapedGlyph& glyph)
+		{
+			return (IsControl(text[glyph.source.begin]) || cache.cache(data, glyph.glyphIndex, ReadingDirection::LeftToRight));
+		};
+		return (ShapeLabel(font, data, text, direction, ligatures, EnableFontFallback::No, prepare) && cache.updateTexture());
 	}
 
 	void CFont::resolveDrawableText(DrawableText& label, const EnableLigatures ligatures)
 	{
-		const StringView text = label.text;
-		if ((not label.font) || text.isEmpty())
+		if ((not label.font) || label.text.isEmpty())
 		{
 			return;
 		}
 
-		auto* data = m_fonts[label.font.id()];
-		const double size = data->getInfo().baseSize;
-		const auto direction = label.readingDirection;
-		const bool rtl = (direction == ReadingDirection::RightToLeft);
-		label.resolvedGlyphs.reserve(text.size());
-		label.m_positions.reserve(text.size());
-
-		// 印字可能な ASCII だけなら常に 1 区間。書記素と区間の一時配列を作らずに形成できる。
-		hb_script_t script = HB_SCRIPT_COMMON;
-		for (const char32 ch : text)
+		label.resolvedGlyphs.reserve(label.text.size());
+		label.m_positions.reserve(label.text.size());
+		const auto append = [&](const ShapedGlyph& glyph)
 		{
-			if ((ch < U' ') || (U'~' < ch))
-			{
-				script = HB_SCRIPT_INVALID;
-				break;
-			}
-			if (IsAlpha(ch))
-			{
-				script = HB_SCRIPT_LATIN;
-			}
-		}
-
-		Array<Segment> parts;
-		const Segment ascii{ { 0, text.size() }, &label.font, size, HB_LANGUAGE_INVALID, script, nullptr, false };
-		std::span<const Segment> segments{ &ascii, 1 };
-		if (script == HB_SCRIPT_INVALID)
+			label.resolvedGlyphs.push_back({ glyph.fontIndex, glyph.glyphIndex, static_cast<uint32>(glyph.source.begin) });
+			label.m_positions.push_back({ glyph.advance, glyph.offset });
+			return true;
+		};
+		if (not ShapeLabel(label.font, *m_fonts[label.font.id()], label.text, label.readingDirection, ligatures, EnableFontFallback::Yes, append))
 		{
-			auto* unicode = ::hb_unicode_funcs_get_default();
-			for (const auto range : Unicode::GraphemeRanges(text))
-			{
-				const char32 ch = text[range.begin];
-				AppendGrapheme(parts, unicode, ch, { range, &label.font, size, HB_LANGUAGE_INVALID,
-					HB_SCRIPT_COMMON, nullptr, IsControl(ch) });
-			}
-			if (rtl)
-			{
-				// 行の順序と CRLF は保ち、明示改行で区切った行の中だけを右から読む。
-				auto begin = parts.begin();
-				for (auto it = begin; it != parts.end(); ++it)
-				{
-					if (text[it->source.end - 1] == U'\n')
-					{
-						std::reverse(begin, it);
-						begin = (it + 1);
-					}
-				}
-				std::reverse(begin, parts.end());
-			}
-			segments = parts;
-		}
-
-		LineShaper shaper{ text, segments, direction, ligatures };
-		for (size_t i = 0; i < segments.size(); ++i)
-		{
-			const auto& segment = segments[i];
-			const TextRange range = segment.source;
-			if (segment.control)
-			{
-				// CRLF も原文の 2 要素に対応させる。タブの送りは配置時の主書体の設定で決まる。
-				for (size_t pos = range.begin; pos < range.end; ++pos)
-				{
-					label.resolvedGlyphs.push_back({ 0, 0, static_cast<uint32>(pos) });
-					label.m_positions.push_back({ { 0, 0 }, { 0, 0 } });
-				}
-				continue;
-			}
-			const auto shaped = shaper.shape(*data, i);
-			if (not shaped)
-			{
-				label.resolvedGlyphs.clear();
-				label.m_positions.clear();
-				return;
-			}
-			for (const auto& glyph : *shaped)
-			{
-				label.resolvedGlyphs.push_back({ glyph.fontIndex, glyph.glyphIndex, static_cast<uint32>(glyph.source.begin) });
-				label.m_positions.push_back({ glyph.advance, glyph.offset });
-			}
+			label.resolvedGlyphs.clear();
+			label.m_positions.clear();
 		}
 	}
 

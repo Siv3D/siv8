@@ -647,7 +647,7 @@ namespace s3d
 
 	bool Font::preload(const StringView chars, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
 	{
-		return SIV3D_ENGINE(Font)->preload(m_handle->id(), getResolvedGlyphs(chars, readingDirection, EnableFontFallback::No, enableLigatures), readingDirection);
+		return SIV3D_ENGINE(Font)->preload(*this, chars, enableLigatures, readingDirection);
 	}
 
 	////////////////////////////////////////////////////////////////

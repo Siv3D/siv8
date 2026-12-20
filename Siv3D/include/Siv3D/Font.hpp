@@ -772,7 +772,8 @@ namespace s3d
 		/// @param enableLigatures 合字を有効にするか
 		/// @param readingDirection テキストの方向
 		/// @return キャッシュに成功した場合 true, それ以外の場合は false
-		/// @remark 重複は自動的に除外されます。
+		/// @remark このフォントで描画する字形を準備します。重複や制御文字は除きます。
+		/// 代替フォントの字形も準備するには、各フォントで呼び出してください。
 		/// @remark 例えばゲーム開始前に `font.preload(U"0123456789,")` を呼ぶと、
 		/// スコア表示に使う数字とカンマのグリフをあらかじめ生成できます。
 		bool preload(StringView chars, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;

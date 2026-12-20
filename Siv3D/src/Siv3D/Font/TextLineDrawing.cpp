@@ -24,20 +24,13 @@
 # include "CFont.hpp"
 # include "DrawableTextDrawing.hpp"
 # include "GlyphCache/GlyphCacheManager.hpp"
-# include "GlyphCache/IGlyphCache.hpp"
 
 namespace s3d
 {
 	namespace
 	{
-		// 左右どちらの横書きでも同じキャッシュを使う。字形の順序と位置は配置時に決定済み。
+		// 縦書きも HarfBuzz の位置補正は横書きの字形原点を指す。縦用のベアリングを二重に加えない。
 		constexpr ReadingDirection Horizontal = ReadingDirection::LeftToRight;
-
-		[[nodiscard]]
-		bool CacheGlyph(FontData& font, GlyphCacheManager& atlas, const bool bitmap, const GlyphIndex index)
-		{
-			return (bitmap ? atlas.cacheBitmapGlyph(font, index, Horizontal) : atlas.cacheMSDFGlyph(font, index, Horizontal));
-		}
 
 		[[nodiscard]]
 		Vec2 GlyphPosition(const GlyphCache& glyph, const Vec2 baseline, const double scale, const bool snap)
@@ -127,10 +120,9 @@ namespace s3d
 			{
 				face.data = m_primary.data->getFallbackFonts()[glyph.fontIndex - 1].data;
 			}
-			face.atlas = &face.data->getGlyphCache().getManager();
-			face.bitmap = (face.data->getInfo().renderingMethod == FontMethod::Bitmap);
+			face.atlas = &face.data->getGlyphCache();
 		}
-		return CacheGlyph(*face.data, *face.atlas, face.bitmap, glyph.glyphIndex);
+		return face.atlas->cache(*face.data, glyph.glyphIndex, Horizontal);
 	}
 
 	bool DrawableTextDrawing::upload()
@@ -152,8 +144,10 @@ namespace s3d
 			const auto& info = face.data->getInfo();
 			face.scale = (m_size / info.baseSize);
 			face.height = (info.height() * face.scale);
-			face.snap = (face.bitmap && (m_size == info.baseSize));
+			face.ascender = (info.ascender * face.scale);
+			face.snap = ((info.renderingMethod == FontMethod::Bitmap) && (m_size == info.baseSize));
 			face.color = info.properties.hasColor;
+			face.verticalCOLRv1 = ((m_direction == ReadingDirection::TopToBottom) && info.properties.isCOLRv1);
 			const auto custom = (face.color ? TextStyle::Type::CustomColorFontShader : TextStyle::Type::CustomTextFontShader);
 			if (m_style.type != custom)
 			{
@@ -183,6 +177,20 @@ namespace s3d
 	void DrawableTextDrawing::draw(const ResolvedGlyph& glyph, const int32 index, const Vec2 origin, const double baselineY)
 	{
 		auto& face = (glyph.fontIndex ? m_fallbacks[glyph.fontIndex - 1] : m_primary);
+		const double top = (baselineY - face.ascender);
+		drawGlyph(face, glyph, index, origin, top, (top + face.height));
+	}
+
+	void DrawableTextDrawing::drawVertical(const ResolvedGlyph& glyph, const int32 index, const Vec2 origin,
+		const double top, const double bottom)
+	{
+		auto& face = (glyph.fontIndex ? m_fallbacks[glyph.fontIndex - 1] : m_primary);
+		drawGlyph(face, glyph, index, origin, top, bottom);
+	}
+
+	void DrawableTextDrawing::drawGlyph(Face& face, const ResolvedGlyph& glyph, const int32 index, Vec2 origin,
+		const double top, const double bottom)
+	{
 		if (face.shader != m_activeShader)
 		{
 			if (face.shader)
@@ -210,10 +218,14 @@ namespace s3d
 		auto& region = *face.region;
 		region.uvRect = GlyphUV(cached, face.invSize);
 		region.size = Float2{ (cached.textureRegionWidth * face.scale), (cached.textureRegionHeight * face.scale) };
+		// Noto COLRv1 は縦原点の Y が 0。Skia の画像を送りの中央に置き、明示された位置補正は保つ。
+		if (face.verticalCOLRv1 && (origin.y == top) && (top < bottom))
+		{
+			origin.y += ((bottom - top) * 0.5 + (cached.info.top - cached.info.height * 0.5) * face.scale);
+		}
 		const Vec2 pos = GlyphPosition(cached, origin, face.scale, face.snap);
-		const double top = (baselineY - cached.info.ascender * face.scale);
 		// 空白のように画像が空の字形もエフェクトに渡す。
-		m_effect.draw(region, GlyphContext{ pos, index, m_totalGlyphCount, top, (top + face.height), m_direction, face.color });
+		m_effect.draw(region, GlyphContext{ pos, index, m_totalGlyphCount, top, bottom, m_direction, face.color });
 	}
 
 	bool CFont::drawTextLines(const std::span<const TextLineRun> allRuns, const std::span<const TextLineGlyph> glyphs,
@@ -248,12 +260,11 @@ namespace s3d
 				data = m_fonts[run.font.id()];
 			}
 			const auto& info = data->getInfo();
-			auto& atlas = data->getGlyphCache().getManager();
+			auto& atlas = data->getGlyphCache();
 			fonts.push_back({ &info, &atlas });
-			const bool bitmap = (info.renderingMethod == FontMethod::Bitmap);
 			for (const auto& glyph : visibleGlyphs(run))
 			{
-				if (not CacheGlyph(*data, atlas, bitmap, glyph.glyphIndex))
+				if (not atlas.cache(*data, glyph.glyphIndex, Horizontal))
 				{
 					return false;
 				}

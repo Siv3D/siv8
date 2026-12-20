@@ -18,11 +18,10 @@
 # include <Siv3D/TextBoundary.hpp>
 # include "IFont.hpp"
 # include "FontFace.hpp"
+# include "GlyphCache/GlyphCacheManager.hpp"
 
 namespace s3d
 {
-	class IGlyphCache;
-
 	// source は原文上のクラスタ範囲。送りと位置補正は表示サイズでのピクセル単位（下向きが正）。
 	struct ShapedGlyph
 	{
@@ -214,7 +213,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		IGlyphCache& getGlyphCache() const;
+		GlyphCacheManager& getGlyphCache() noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -245,9 +244,7 @@ namespace s3d
 
 		Optional<ShapedGlyph> m_period;
 
-		FontMethod m_renderingMethod = FontMethod::Bitmap;
-
-		std::unique_ptr<IGlyphCache> m_glyphCache;
+		GlyphCacheManager m_glyphCache;
 
 		bool m_initialized = false;
 

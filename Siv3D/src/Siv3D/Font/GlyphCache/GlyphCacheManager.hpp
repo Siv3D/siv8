@@ -15,7 +15,10 @@
 # include <Siv3D/GlyphInfo.hpp>
 # include <Siv3D/Image.hpp>
 # include <Siv3D/DynamicTexture.hpp>
-# include "GlyphCacheCommon.hpp"
+# include <Siv3D/ReadingDirection.hpp>
+# include <Siv3D/ResolvedGlyph.hpp>
+# include <Siv3D/TextureRegion.hpp>
+# include <span>
 
 namespace s3d
 {
@@ -36,20 +39,11 @@ namespace s3d
 		int16 textureRegionHeight = 0;
 	};
 
-	struct PenPosInfo
-	{
-		Float2 penPos;
-
-		Float2 drawPos;
-	};
-
 	class GlyphCacheManager
 	{
 	public:
 
 		GlyphCacheManager() = default;
-
-		explicit GlyphCacheManager(int32 bufferThickness);
 
 		void setBufferThickness(int32 bufferThickness) noexcept;
 
@@ -57,18 +51,19 @@ namespace s3d
 
 		const GlyphCache& get(GlyphIndex glyphIndex, ReadingDirection readingDirection) const;
 
-		bool isEmpty() const noexcept;
-
 		const Texture& getTexture() const noexcept;
 
-		bool cacheBitmapGlyph(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
+		[[nodiscard]]
+		bool cache(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
 
-		bool cacheMSDFGlyph(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
+		[[nodiscard]]
+		bool preload(FontData& font, std::span<const ResolvedGlyph> glyphs, uint32 fontIndex, ReadingDirection readingDirection);
+
+		[[nodiscard]]
+		std::pair<GlyphInfo, TextureRegion> getGlyph(GlyphIndex glyphIndex, ReadingDirection readingDirection) const;
 
 		[[nodiscard]]
 		bool updateTexture();
-
-		Array<double> getXAdvances(FontData& font, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, double fontSize, ReadingDirection readingDirection);
 
 	private:
 
@@ -82,7 +77,7 @@ namespace s3d
 
 		Image m_image;
 
-		int32 m_bufferThickness = 2;
+		int32 m_bufferThickness = 0;
 
 		int32 m_padding = 1;
 
@@ -92,6 +87,6 @@ namespace s3d
 
 		bool m_isDirty = false;
 
-		bool cacheGlyph(InternalGlyphIndex internalGlyphIndex, const Image& glyphImage, const GlyphInfo& glyphInfo);
+		bool cacheGlyph(InternalGlyphIndex internalGlyphIndex, const Image& glyphImage, const GlyphInfo& glyphInfo, const GlyphCache* other);
 	};
 }

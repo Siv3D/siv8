@@ -186,6 +186,35 @@ TEST_CASE("Font.glyph_space_and_notdef")
 	}
 }
 
+TEST_CASE("FontGlyph.preload_matches_drawing")
+{
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		CAPTURE(direction);
+		const Font font{ FontMethod::MSDF, 40, 3, Typeface::CJK_Regular_JP };
+		REQUIRE(font.preload(U"\t\r\n", EnableLigatures::Yes, direction));
+		CHECK_FALSE(font.getTexture());
+		const auto text = font(direction, U"「縦。」AVか\u3099");
+		REQUIRE(font.preload(text.text, EnableLigatures::Yes, direction));
+		REQUIRE(font.getTexture());
+		font.setBufferThickness(9);
+		CHECK(text.draw(Vec2{ 0, 0 }, TextEffect::NoDraw{}) == text.region());
+		REQUIRE_FALSE(text.resolvedGlyphs.isEmpty());
+		for (const auto& glyph : text.resolvedGlyphs)
+		{
+			REQUIRE(glyph.glyphIndex != 0);
+			const auto image = font.getGlyphByGlyphIndex(glyph.glyphIndex);
+			CHECK(image.bufferThickness == 3);
+			const auto direct = font.getGlyphByGlyphIndex(glyph.glyphIndex, direction);
+			CHECK(direct.bufferThickness == 3);
+			CHECK(direct.texture.uvRect.left == image.texture.uvRect.left);
+			CHECK(direct.texture.uvRect.top == image.texture.uvRect.top);
+			CHECK(direct.texture.size == image.texture.size);
+		}
+		CHECK(font.getGlyph(U'X').bufferThickness == 9);
+	}
+}
+
 TEST_CASE("FontGlyph.embedded_bitmaps")
 {
 	// Original test face. A has a triangular outline and a 5x7 cross at 1, 2, 4 and 8 bits.

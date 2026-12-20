@@ -15,8 +15,6 @@
 # include "FontUtility.hpp"
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
-# include "GlyphCache/BitmapGlyphCache.hpp"
-# include "GlyphCache/MSDFGlyphCache.hpp"
 # include "GlyphRenderer/BitmapGlyphRenderer.hpp"
 # include "GlyphRenderer/MSDFGlyphRenderer.hpp"
 
@@ -31,8 +29,6 @@ namespace s3d
 	FontData::FontData(Null)
 	{
 		m_face = std::make_unique<FontFace>();
-
-		m_glyphCache = std::make_unique<BitmapGlyphCache>();
 
 		m_initialized = true;
 	}
@@ -77,16 +73,9 @@ namespace s3d
 			return;
 		}
 
-		m_renderingMethod = m_face->getInfo().renderingMethod;
-
-		switch (m_renderingMethod)
+		if (m_face->getInfo().renderingMethod == FontMethod::MSDF)
 		{
-		case FontMethod::Bitmap:
-			m_glyphCache = std::make_unique<BitmapGlyphCache>();
-			break;
-		case FontMethod::MSDF:
-			m_glyphCache = std::make_unique<MSDFGlyphCache>();
-			break;
+			m_glyphCache.setBufferThickness(2);
 		}
 		m_initialized = true;
 	}
@@ -473,7 +462,8 @@ namespace s3d
 			auto& face = *(fontIndex ? m_fallbackFonts[fontIndex - 1].data->m_face : m_face);
 			const auto& info = face.getInfo();
 			const double scale = (size / info.baseSize);
-			const bool adjust = (not info.properties.hasColor) && (info.options.bold || info.properties.availableBitmapSizes);
+			const bool adjust = (direction != ReadingDirection::TopToBottom) && (not info.properties.hasColor)
+				&& (info.options.bold || info.properties.availableBitmapSizes);
 
 			for (size_t i = first; i < last;)
 			{
@@ -551,9 +541,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	IGlyphCache& FontData::getGlyphCache() const
+	GlyphCacheManager& FontData::getGlyphCache() noexcept
 	{
-		return *m_glyphCache;
+		return m_glyphCache;
 	}
 
 	////////////////////////////////////////////////////////////////

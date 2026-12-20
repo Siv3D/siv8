@@ -1105,14 +1105,9 @@
 		F943AACB2E2A09BB001B4D43 /* SivDrawableText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAC92E2A09BB001B4D43 /* SivDrawableText.cpp */; };
 		F943AACD2E2A09E5001B4D43 /* DrawableText.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F943AACC2E2A09E5001B4D43 /* DrawableText.ipp */; };
 		F943AAD82E2A0A14001B4D43 /* GlyphCacheCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAD02E2A0A14001B4D43 /* GlyphCacheCommon.hpp */; };
-		F943AAD92E2A0A14001B4D43 /* BitmapGlyphCache.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AACE2E2A0A14001B4D43 /* BitmapGlyphCache.hpp */; };
-		F943AADA2E2A0A14001B4D43 /* MSDFGlyphCache.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAD52E2A0A14001B4D43 /* MSDFGlyphCache.hpp */; };
 		F943AADB2E2A0A14001B4D43 /* GlyphCacheManager.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAD22E2A0A14001B4D43 /* GlyphCacheManager.hpp */; };
-		F943AADC2E2A0A14001B4D43 /* IGlyphCache.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAD42E2A0A14001B4D43 /* IGlyphCache.hpp */; };
 		F943AADD2E2A0A14001B4D43 /* GlyphCacheCommon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAD12E2A0A14001B4D43 /* GlyphCacheCommon.cpp */; };
 		F943AADE2E2A0A14001B4D43 /* GlyphCacheManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAD32E2A0A14001B4D43 /* GlyphCacheManager.cpp */; };
-		F943AADF2E2A0A14001B4D43 /* MSDFGlyphCache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAD62E2A0A14001B4D43 /* MSDFGlyphCache.cpp */; };
-		F943AAE02E2A0A14001B4D43 /* BitmapGlyphCache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AACF2E2A0A14001B4D43 /* BitmapGlyphCache.cpp */; };
 		F943AAE32E2A0A3F001B4D43 /* ImagePainting.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAE22E2A0A3F001B4D43 /* ImagePainting.cpp */; };
 		F943AAE42E2A0A3F001B4D43 /* ImagePainting.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAE12E2A0A3F001B4D43 /* ImagePainting.hpp */; };
 		F9B800013034000000000006 /* ImageRegion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B800013034000000000005 /* ImageRegion.hpp */; };
@@ -5201,15 +5196,10 @@
 		F943AAC72E2A099E001B4D43 /* DrawableText.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableText.hpp; sourceTree = "<group>"; };
 		F943AAC92E2A09BB001B4D43 /* SivDrawableText.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivDrawableText.cpp; sourceTree = "<group>"; };
 		F943AACC2E2A09E5001B4D43 /* DrawableText.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableText.ipp; sourceTree = "<group>"; };
-		F943AACE2E2A0A14001B4D43 /* BitmapGlyphCache.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BitmapGlyphCache.hpp; sourceTree = "<group>"; };
-		F943AACF2E2A0A14001B4D43 /* BitmapGlyphCache.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = BitmapGlyphCache.cpp; sourceTree = "<group>"; };
 		F943AAD02E2A0A14001B4D43 /* GlyphCacheCommon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlyphCacheCommon.hpp; sourceTree = "<group>"; };
 		F943AAD12E2A0A14001B4D43 /* GlyphCacheCommon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GlyphCacheCommon.cpp; sourceTree = "<group>"; };
 		F943AAD22E2A0A14001B4D43 /* GlyphCacheManager.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlyphCacheManager.hpp; sourceTree = "<group>"; };
 		F943AAD32E2A0A14001B4D43 /* GlyphCacheManager.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GlyphCacheManager.cpp; sourceTree = "<group>"; };
-		F943AAD42E2A0A14001B4D43 /* IGlyphCache.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IGlyphCache.hpp; sourceTree = "<group>"; };
-		F943AAD52E2A0A14001B4D43 /* MSDFGlyphCache.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MSDFGlyphCache.hpp; sourceTree = "<group>"; };
-		F943AAD62E2A0A14001B4D43 /* MSDFGlyphCache.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MSDFGlyphCache.cpp; sourceTree = "<group>"; };
 		F943AAE12E2A0A3F001B4D43 /* ImagePainting.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImagePainting.hpp; sourceTree = "<group>"; };
 		F9B800013034000000000005 /* ImageRegion.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageRegion.hpp; sourceTree = "<group>"; };
 		E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageProcessingCommon.hpp; sourceTree = "<group>"; };
@@ -11789,15 +11779,10 @@
 		F943AAD72E2A0A14001B4D43 /* GlyphCache */ = {
 			isa = PBXGroup;
 			children = (
-				F943AACE2E2A0A14001B4D43 /* BitmapGlyphCache.hpp */,
-				F943AACF2E2A0A14001B4D43 /* BitmapGlyphCache.cpp */,
 				F943AAD02E2A0A14001B4D43 /* GlyphCacheCommon.hpp */,
 				F943AAD12E2A0A14001B4D43 /* GlyphCacheCommon.cpp */,
 				F943AAD22E2A0A14001B4D43 /* GlyphCacheManager.hpp */,
 				F943AAD32E2A0A14001B4D43 /* GlyphCacheManager.cpp */,
-				F943AAD42E2A0A14001B4D43 /* IGlyphCache.hpp */,
-				F943AAD52E2A0A14001B4D43 /* MSDFGlyphCache.hpp */,
-				F943AAD62E2A0A14001B4D43 /* MSDFGlyphCache.cpp */,
 			);
 			path = GlyphCache;
 			sourceTree = "<group>";
@@ -18772,10 +18757,7 @@
 				F986FA5B2BCFB53B006A4C0F /* cfftypes.h in Headers */,
 				F95122172CB62E6B00151291 /* Polygon.hpp in Headers */,
 				F943AAD82E2A0A14001B4D43 /* GlyphCacheCommon.hpp in Headers */,
-				F943AAD92E2A0A14001B4D43 /* BitmapGlyphCache.hpp in Headers */,
-				F943AADA2E2A0A14001B4D43 /* MSDFGlyphCache.hpp in Headers */,
 				F943AADB2E2A0A14001B4D43 /* GlyphCacheManager.hpp in Headers */,
-				F943AADC2E2A0A14001B4D43 /* IGlyphCache.hpp in Headers */,
 				F986FFF42BCFBB53006A4C0F /* SkPixmapUtils.h in Headers */,
 				F98602682BCFBB54006A4C0F /* SkScanPriv.h in Headers */,
 				F98601E42BCFBB53006A4C0F /* SkMask.h in Headers */,
@@ -20097,8 +20079,6 @@
 				F943AADD2E2A0A14001B4D43 /* GlyphCacheCommon.cpp in Sources */,
 				F943AADE2E2A0A14001B4D43 /* GlyphCacheManager.cpp in Sources */,
 				F99881942F48800700C8991D /* SivBatteryChargeStatus.cpp in Sources */,
-				F943AADF2E2A0A14001B4D43 /* MSDFGlyphCache.cpp in Sources */,
-				F943AAE02E2A0A14001B4D43 /* BitmapGlyphCache.cpp in Sources */,
 				F9D41CF02C9AB1D500290998 /* SivEllipse.cpp in Sources */,
 				F9797DD72F60279A00518D26 /* CTextToSpeech.mm in Sources */,
 				F98605192BCFF7DF006A4C0F /* SivEmoji.cpp in Sources */,

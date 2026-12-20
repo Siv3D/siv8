@@ -44,6 +44,72 @@ namespace s3d
 			NoLigatureFeatures[0], NoLigatureFeatures[4], NoLigatureFeatures[2]
 		};
 
+		// サイズと可変軸が固定されたフェイスごとに、hb-ft の縦送りと縦原点だけを再利用する。
+		// 置換、前後の文字による位置補正、クラスタの決定は引き続き元の区間で行う。
+		struct VerticalMetrics
+		{
+			struct Advance
+			{
+				hb_codepoint_t id = HB_CODEPOINT_INVALID;
+				hb_position_t value;
+			};
+
+			struct Origin
+			{
+				hb_codepoint_t id = HB_CODEPOINT_INVALID;
+				hb_position_t x, y;
+			};
+
+			std::array<Advance, 256> advances;
+			std::array<Origin, 256> origins;
+
+			static hb_position_t GetAdvance(hb_font_t* font, void* data, const hb_codepoint_t id, void*)
+			{
+				auto& table = static_cast<VerticalMetrics*>(data)->advances;
+				auto& entry = table[id % table.size()];
+				if (entry.id != id)
+				{
+					entry = { id, ::hb_font_get_glyph_v_advance(::hb_font_get_parent(font), id) };
+				}
+				return entry.value;
+			}
+
+			static hb_bool_t GetOrigin(hb_font_t* font, void* data, const hb_codepoint_t id, hb_position_t* x, hb_position_t* y, void*)
+			{
+				auto& table = static_cast<VerticalMetrics*>(data)->origins;
+				auto& entry = table[id % table.size()];
+				if (entry.id != id)
+				{
+					if (not ::hb_font_get_glyph_v_origin(::hb_font_get_parent(font), id, x, y))
+					{
+						return false;
+					}
+					entry = { id, *x, *y };
+					return true;
+				}
+				*x = entry.x;
+				*y = entry.y;
+				return true;
+			}
+		};
+
+		[[nodiscard]]
+		hb_font_t* CreateVerticalFont(hb_font_t* parent)
+		{
+			auto metrics = std::make_unique<VerticalMetrics>();
+			auto* font = ::hb_font_create_sub_font(parent);
+			if (font == ::hb_font_get_empty())
+			{
+				return ::hb_font_reference(parent);
+			}
+			auto* funcs = ::hb_font_funcs_create();
+			::hb_font_funcs_set_glyph_v_advance_func(funcs, VerticalMetrics::GetAdvance, nullptr, nullptr);
+			::hb_font_funcs_set_glyph_v_origin_func(funcs, VerticalMetrics::GetOrigin, nullptr, nullptr);
+			::hb_font_set_funcs(font, funcs, metrics.release(), [](void* data) { delete static_cast<VerticalMetrics*>(data); });
+			::hb_font_funcs_destroy(funcs);
+			return font;
+		}
+
 		[[nodiscard]]
 		static ::FT_Int SelectBestSize(const ::FT_Face face, const int32 size)
 		{
@@ -290,7 +356,7 @@ namespace s3d
 
 	bool FontFace::HarfBuzzObjects::shape(const StringView text, const uint32 offset, const int32 length,
 		const hb_script_t script, const hb_language_t language, const ReadingDirection direction,
-		const std::span<const hb_feature_t> features, HarfBuzzGlyphs& glyphs) const
+		const std::span<const hb_feature_t> features, HarfBuzzGlyphs& glyphs)
 	{
 		::hb_buffer_clear_contents(hbBuffer);
 		::hb_buffer_set_direction(hbBuffer, ((direction == ReadingDirection::TopToBottom) ? HB_DIRECTION_TTB
@@ -303,7 +369,16 @@ namespace s3d
 
 		::hb_buffer_add_utf32(hbBuffer, reinterpret_cast<const uint32_t*>(text.data()), static_cast<int32>(text.size()), offset, length);
 		::hb_buffer_guess_segment_properties(hbBuffer);
-		if (not ::hb_shape_full(hbFont, hbBuffer, features.data(), static_cast<uint32>(features.size()), nullptr))
+		auto* font = hbFont;
+		if (direction == ReadingDirection::TopToBottom)
+		{
+			if (not hbVerticalFont)
+			{
+				hbVerticalFont = CreateVerticalFont(hbFont);
+			}
+			font = hbVerticalFont;
+		}
+		if (not ::hb_shape_full(font, hbBuffer, features.data(), static_cast<uint32>(features.size()), nullptr))
 		{
 			return false;
 		}
@@ -474,34 +549,14 @@ namespace s3d
 
 	float FontFace::getYAdvance(const StringView ch)
 	{
-		if (not m_face)
+		HarfBuzzGlyphs glyphs;
+		HarfBuzzPositions positions;
+		if (shapeRun(ch, { 0, ch.size() }, HB_SCRIPT_HAN, HB_LANGUAGE_INVALID, ReadingDirection::TopToBottom,
+			EnableLigatures::Yes, glyphs, positions) && (not positions.empty()))
 		{
-			return 0.0f;
+			return (-positions.front().y_advance / 64.0f);
 		}
-
-		const auto& hbObjects = *m_hbObjects;
-
-		::hb_buffer_clear_contents(hbObjects.hbBuffer);
-		::hb_buffer_set_direction(hbObjects.hbBuffer, HB_DIRECTION_TTB);
-		::hb_buffer_set_script(hbObjects.hbBuffer, HB_SCRIPT_HAN);
-
-		const int32 textLength = static_cast<int32>(ch.length());
-		::hb_buffer_add_utf32(hbObjects.hbBuffer, reinterpret_cast<const uint32_t*>(ch.data()), textLength, 0, textLength);
-		::hb_buffer_guess_segment_properties(hbObjects.hbBuffer);
-
-		::hb_shape(hbObjects.hbFont, hbObjects.hbBuffer, nullptr, 0);
-
-		uint32 glyphCount = 0;
-		const hb_glyph_position_t* glyphPos = hb_buffer_get_glyph_positions(hbObjects.hbBuffer, &glyphCount);
-
-		if (glyphCount)
-		{
-			return (-glyphPos[0].y_advance / 64.0f);
-		}
-		else
-		{
-			return 0.0f;
-		}
+		return 0.0f;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -609,6 +664,11 @@ namespace s3d
 		{
 			::hb_buffer_destroy(hbBuffer);
 			hbBuffer = nullptr;
+		}
+
+		if (hbVerticalFont)
+		{
+			::hb_font_destroy(hbVerticalFont);
 		}
 
 		if (hbFont)

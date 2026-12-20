@@ -83,7 +83,7 @@ Release で 16、256、4,096、65,536 UTF-32 要素を目安に、反復文と�
 | 1. 原文と字形 | [RichText と TextLine](../text-line.md) で原文と配置を対応付けた。[混在行の作例](../../../Test/Manual/TextLine.md)と[計測結果](../text-rendering-baseline.md#textline-の構築と再利用)を参照。方向は行単位で明示し、段落の双方向処理は後続とする。 |
 | 2. 行組みと描画 | [TextLayout](../../../Siv3D/include/Siv3D/TextLayout.hpp) で禁則、BudouX、分割禁止区間、画像と省略を統合した。Bitmap・MSDF は行組みを共有する。[可変幅の作例](../../../Test/Manual/RichTextLayout.md)と[初回配置・幅変更の測定](../text-rendering-baseline.md#textlayout-の初回配置と幅変更)を参照。 |
 | 3. 位置照会 | [選択と文字送り](../text-line.md#位置照会と文字送り)を実装した。幅変更後も原文上の選択を保つ。[長文の照会時間](../text-rendering-baseline.md#選択と位置照会の測定)を参照。 |
-| 4. 既存機能の移行 | [横書きと図形化](../text-layout.md#横書きの計測と描画)、[Print と SimpleGUI](../text-layout.md#print-と-simplegui) を移行した。縦書きの列送り、双方向の混在、独自シェーダと効果の検証を続ける。 |
+| 4. 既存機能の移行 | [横書きと図形化](../text-layout.md#横書きの計測と描画)、[縦書き](../text-layout.md#縦書きの計測と描画)、[Print と SimpleGUI](../text-layout.md#print-と-simplegui) を移行した。段落内の双方向の混在と、代替書体の境界での連結形を引き続き検証する。 |
 | 5. 実測と公開 | 各段階の性能と画質の差を解消し、公開 API・移行例・回帰試験を確定する。残る制約と後続候補を整理する。 |
 
 ### 原文・書式・字形

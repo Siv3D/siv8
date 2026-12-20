@@ -37,9 +37,71 @@ namespace s3d
 		return result;
 	}
 
+	RectF DrawableTextLayout::columns(const FontFaceInfo& info, const Vec2 origin, DrawableTextDrawing* drawing) const
+	{
+		const auto& glyphs = m_label.resolvedGlyphs;
+		const auto& positions = m_label.m_positions;
+		size_t column = 0;
+		Vec2 pen{ 0, 0 };
+		double height = 0, gap = 0;
+		for (size_t i = 0; i < m_end;)
+		{
+			const char32 ch = character(i);
+			if (IsControl(ch))
+			{
+				if (ch == U'\n')
+				{
+					++column;
+					pen = { 0, 0 };
+					gap = 0;
+				}
+				else if ((ch == U'\t') && m_tabSize)
+				{
+					pen.y += GetTabAdvance(info.spaceYAdvance, m_scale, 0, pen.y, m_tabSize);
+					height = Max(height, pen.y);
+					gap = 0;
+				}
+				++i;
+				continue;
+			}
+
+			// クラスタの途中や列末には字間を入れない。結合記号と基底文字は効果の上下端も共有する。
+			pen.y += gap;
+			const Vec2 start = pen;
+			const size_t first = i;
+			do
+			{
+				pen += (positions[i].advance * m_scale);
+				++i;
+			} while ((i < m_end) && (glyphs[i].pos == glyphs[first].pos));
+			height = Max(height, pen.y);
+			gap = Max(m_spacing, (start.y - pen.y));
+
+			if (drawing)
+			{
+				Vec2 cursor = origin.movedBy((-m_height * column), 0) + start;
+				for (size_t j = first; j < i; ++j)
+				{
+					drawing->drawVertical(glyphs[j], static_cast<int32>(j), (cursor + positions[j].offset * m_scale),
+						(origin.y + start.y), (origin.y + pen.y));
+					cursor += (positions[j].advance * m_scale);
+				}
+			}
+		}
+
+		const double right = (origin.x + info.height() * m_scale * 0.5);
+		return{ Anchor::TopRight, Vec2{ right, origin.y }, ((column + 1) * m_height), height };
+	}
+
 	TextLayoutResult DrawableTextLayout::process(FontData& font, const Vec2 pos, const double size, const TextStyle& style,
 		const ITextEffect* effect, const bool useBasePos, const SizeF* area)
 	{
+		const bool vertical = (m_label.readingDirection == ReadingDirection::TopToBottom);
+		if (vertical && (not effect))
+		{
+			return{ true, columns(font.getInfo(), pos, nullptr) };
+		}
+
 		const Vec2 topLeft = (useBasePos ? pos.movedBy(0, -m_ascender) : pos);
 		TextLayoutResult result{ true, RectF{ topLeft, 0, 0 } };
 		ResolvedGlyph period;
@@ -151,6 +213,11 @@ namespace s3d
 		if ((marker && (not drawing.cache(period))) || (not drawing.upload()))
 		{
 			return{};
+		}
+
+		if (vertical)
+		{
+			return{ true, columns(font.getInfo(), pos, &drawing) };
 		}
 
 		const SizeF extent = visit(topLeft, [&](const size_t i, const ResolvedGlyph& glyph, const Vec2 origin, const double baselineY)

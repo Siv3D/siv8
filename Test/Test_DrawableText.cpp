@@ -15,12 +15,14 @@ namespace
 		mutable Array<Vec2> positions;
 		mutable Array<Point> indices;
 		mutable Array<Vec2> lineBounds;
+		mutable Array<ReadingDirection> directions;
 
 		void draw(const TextureRegion&, const GlyphContext& context) const override
 		{
 			positions.push_back(context.pos);
 			indices.emplace_back(context.index, context.totalGlyphCount);
 			lineBounds.emplace_back(context.top, context.bottom);
+			directions.push_back(context.readingDirection);
 		}
 	};
 }
@@ -299,12 +301,137 @@ TEST_CASE("DrawableText.tab_stops_use_advances")
 		constexpr auto vertical = ReadingDirection::TopToBottom;
 		const double step = (font.spaceYAdvance() * 2);
 		REQUIRE(step > 0);
-		const double advance = (font.getGlyph(U'文', vertical).advance * 2);
+		const double advance = (font.getYAdvance(U'文') * 2);
 		GlyphPositions column;
 		font(vertical, U"文\t文").draw(size, box.pos, column);
 		REQUIRE(column.positions.size() == 2);
 		const double nextStop = ((static_cast<int32>(advance / step) + 1) * step);
 		CHECK((column.positions.back().y - column.positions.front().y) == Test::Approx(nextStop));
+	}
+}
+
+TEST_CASE("DrawableText.vertical_measurement_and_fallback")
+{
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	constexpr Vec2 pos{ 280, 15 };
+	constexpr double size = 60;
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font font{ method, 40, Typeface::ChangaOne_Italic };
+		const Font fallback{ method, 32, Typeface::CJK_Regular_JP };
+		REQUIRE(font.addFallback(fallback));
+		const auto text = font(vertical, U"A文\r\nA文\n");
+		REQUIRE(text.resolvedGlyphs.size() == 7);
+		REQUIRE(text.resolvedGlyphs[0].fontIndex == 0);
+		REQUIRE(text.resolvedGlyphs[1].fontIndex == 1);
+		const auto a = text.resolvedGlyphs[0].glyphIndex;
+		const auto kanji = text.resolvedGlyphs[1].glyphIndex;
+		const double dx = (font.getXAdvanceByGlyphIndex(a) * size / font.baseSize());
+		const double fallbackDX = (fallback.getXAdvanceByGlyphIndex(kanji) * size / fallback.baseSize());
+		const auto advances = text.getXAdvances(size);
+		CHECK(advances == Array<double>{ dx, fallbackDX, 0, 0, dx, fallbackDX, 0 });
+
+		TextStyle style;
+		style.lineSpacing = 1.25;
+		style.characterSpacing = 3.5;
+		const double pitch = (font.height(size) * style.lineSpacing);
+		const double step = (font.getYAdvanceByGlyphIndex(a) * size / font.baseSize() + style.characterSpacing);
+		const double height = (step + fallback.getYAdvanceByGlyphIndex(kanji) * size / fallback.baseSize());
+		const RectF expected{ Anchor::TopRight, pos.movedBy(font.height(size) * 0.5, 0), (3 * pitch), height };
+		CHECK(text.region(style, size, pos) == expected);
+		CHECK(text.regionBase(style, size, pos) == expected);
+		CHECK(text.regionAt(style, size, pos) == RectF{ Anchor::Center, pos, expected.size });
+		CHECK_FALSE(font.getTexture());
+		CHECK_FALSE(fallback.getTexture());
+
+		GlyphPositions drawn;
+		CHECK(text.draw(style, size, pos, drawn) == expected);
+		CHECK(font.getTexture());
+		CHECK(fallback.getTexture());
+		CHECK(drawn.indices == Array<Point>{ { 0, 7 }, { 1, 7 }, { 4, 7 }, { 5, 7 } });
+		CHECK(drawn.directions == Array<ReadingDirection>{ vertical, vertical, vertical, vertical });
+
+		// Compare with each face drawn independently at the same display size.
+		GlyphPositions single;
+		font(vertical, U"A").draw(size, pos, single);
+		fallback(vertical, U"文").draw(size, pos.movedBy(0, step), single);
+		REQUIRE(single.positions.size() == 2);
+		CHECK(drawn.positions == Array<Vec2>{ single.positions[0], single.positions[1],
+			single.positions[0].movedBy(-pitch, 0), single.positions[1].movedBy(-pitch, 0) });
+		CHECK(text.getXAdvances(size) == advances);
+		CHECK(text.region(style, size, pos) == expected);
+	}
+}
+
+TEST_CASE("DrawableText.vertical_cluster_spacing")
+{
+	constexpr Vec2 pos{ 90, 15 };
+	const Font font{ 40, Typeface::Oxanium_ExtraBold };
+	const auto text = font(ReadingDirection::TopToBottom, U"t\u0301t");
+	REQUIRE(text.resolvedGlyphs.size() == 3);
+	REQUIRE(text.resolvedGlyphs[0].pos == text.resolvedGlyphs[1].pos);
+	const RectF normal = text.region(pos);
+	TextStyle style;
+	style.characterSpacing = 4.5;
+	GlyphPositions drawn;
+	const RectF spaced = text.draw(style, pos, drawn);
+	CHECK(spaced == text.region(style, font.baseSize(), pos));
+	CHECK(spaced.h == (normal.h + style.characterSpacing));
+	REQUIRE(drawn.lineBounds.size() == 3);
+	CHECK(drawn.lineBounds[0] == drawn.lineBounds[1]);
+	CHECK(drawn.lineBounds[0].x == pos.y);
+	CHECK(drawn.lineBounds[2].x == (drawn.lineBounds[0].y + style.characterSpacing));
+	CHECK(drawn.lineBounds[2].y == (pos.y + spaced.h));
+	style.characterSpacing = -1000;
+	CHECK(text.region(style, font.baseSize(), pos).h == (drawn.lineBounds[0].y - pos.y));
+}
+
+TEST_CASE("DrawableText.vertical_color_fallback")
+{
+	if (not Font::IsAvailable(Typeface::ColorEmoji))
+	{
+		return;
+	}
+	const Font font{ 40, Typeface::Regular };
+	const Font emoji{ 32, Typeface::ColorEmoji };
+	REQUIRE(font.addFallback(emoji));
+	const auto text = font(ReadingDirection::TopToBottom, U"ー🌙🌙。");
+	REQUIRE(text.resolvedGlyphs.size() == 4);
+	REQUIRE(text.resolvedGlyphs[1].fontIndex == 1);
+	const RectF region = text.region(42);
+	CHECK_FALSE(emoji.getTexture());
+	GlyphPositions drawn;
+	CHECK(text.draw(42, Vec2{ 0, 0 }, drawn) == region);
+	REQUIRE(drawn.positions.size() == 4);
+	const double height = (emoji.getGlyph(U'🌙').height * 42.0 / emoji.baseSize());
+	for (size_t i : { 1, 2 })
+	{
+		const auto bounds = drawn.lineBounds[i];
+		CHECK(drawn.positions[i].y >= bounds.x);
+		CHECK((drawn.positions[i].y + height) <= bounds.y);
+	}
+}
+
+TEST_CASE("DrawableText.vertical_empty_columns_and_tabs")
+{
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font font{ method, 40, Typeface::Regular };
+		REQUIRE(font);
+		font.setTabSize(3);
+		CHECK(font(vertical, U"").region().size == SizeF{ font.height(), 0 });
+		const auto text = font(vertical, U"\t\t\r\n\t\n");
+		const double tab = (3 * font.spaceXAdvance());
+		CHECK(text.getXAdvances() == Array<double>{ tab, tab, 0, 0, tab, 0 });
+		const RectF region = text.region();
+		CHECK(region.size == SizeF{ (3 * font.height()), (6 * font.spaceYAdvance()) });
+		GlyphPositions controls;
+		CHECK(text.draw(Vec2{ 0, 0 }, controls) == region);
+		CHECK(controls.positions.isEmpty());
+		CHECK_FALSE(font.getTexture());
 	}
 }
 
@@ -332,11 +459,24 @@ TEST_CASE("DrawableText.vertical_anchors")
 			REQUIRE(unanchored.x < pos.x);
 			REQUIRE(unanchored.h > 0);
 			CHECK(text.draw(style, size, pos, effect) == unanchored);
+			const RectF left{ Anchor::TopLeft, pos, unanchored.size };
+			const RectF center{ Anchor::TopCenter, pos, unanchored.size };
+			const RectF right{ Anchor::TopRight, pos, unanchored.size };
+			CHECK(text.regionBaseAt(style, size, pos) == center);
+			CHECK(text.drawBaseAt(style, size, pos, effect) == center);
+			CHECK(text.regionBase(style, size, Arg::left = pos) == left);
+			CHECK(text.regionBase(style, size, Arg::center = pos) == center);
+			CHECK(text.regionBase(style, size, Arg::right = pos) == right);
+			CHECK(text.drawBase(style, size, Arg::left = pos, effect) == left);
+			CHECK(text.drawBase(style, size, Arg::center = pos, effect) == center);
+			CHECK(text.drawBase(style, size, Arg::right = pos, effect) == right);
 
-			for (const Anchor anchor : { Anchor::TopLeft, Anchor::Center, Anchor::BottomRight })
+			for (const Anchor anchor : { Anchor::TopLeft, Anchor::TopCenter, Anchor::TopRight,
+				Anchor::MiddleLeft, Anchor::Center, Anchor::MiddleRight, Anchor::BottomLeft, Anchor::BottomCenter, Anchor::BottomRight })
 			{
 				CAPTURE(anchor);
-				const RectF expected = text.region(style, size, anchor, pos);
+				const RectF expected{ anchor, pos, unanchored.size };
+				CHECK(text.region(style, size, anchor, pos) == expected);
 				const RectF drawn = text.draw(style, size, anchor, pos, effect);
 				CHECK(drawn.pos.epsilonEquals(expected.pos, 1e-9));
 				CHECK(drawn.size.epsilonEquals(expected.size, 1e-9));

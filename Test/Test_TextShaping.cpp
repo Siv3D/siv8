@@ -174,7 +174,7 @@ namespace
 				horizontal.push_back({ glyph.glyphIndex, static_cast<uint32>(glyph.source.begin), glyph.advance, glyph.offset, glyph.unsafeToBreak });
 			}
 		}
-		const auto& rendered = (ttb ? baseline : horizontal);
+		const auto& rendered = (ttb ? explicitRuns : horizontal);
 		const DrawableText label{ font, String{ text }, direction, ligatures };
 		REQUIRE(label.resolvedGlyphs.size() == rendered.size());
 
@@ -199,7 +199,7 @@ namespace
 		}
 		// Capture texture origins at twice the base size to avoid pixel snapping.
 		CapturePositions capture;
-		label.drawBase(SizePx * 2.0, Vec2{ 0, 0 }, capture);
+		const RectF drawn = label.drawBase(SizePx * 2.0, Vec2{ 0, 0 }, capture);
 		REQUIRE(capture.positions.size() == rendered.size());
 
 		Vec2 pen{ 0, 0 };
@@ -220,19 +220,30 @@ namespace
 			const auto glyph = font.getGlyphByGlyphIndex(expected.id);
 			const Vec2 origin = (capture.positions[i] / 2.0 - glyph.getBase());
 			maxOriginError = Max(maxOriginError, origin.distanceFrom(pen + expected.offset));
-			const double advance = ttb ? font.getGlyphByGlyphIndex(expected.id, direction).advance : xAdvances[i];
-			maxAdvanceError = Max(maxAdvanceError, Abs(advance - (ttb ? expected.advance.y : expected.advance.x)));
+			if (ttb)
+			{
+				// Recover the next pen from the next texture origin, or the end of the column.
+				double next = (drawn.h / 2.0);
+				if ((i + 1) < rendered.size())
+				{
+					const auto& following = rendered[i + 1];
+					const auto base = font.getGlyphByGlyphIndex(following.id).getBase();
+					next = (capture.positions[i + 1].y / 2.0 - base.y - following.offset.y);
+				}
+				maxAdvanceError = Max(maxAdvanceError, Abs(next - (origin.y - expected.offset.y) - expected.advance.y));
+			}
+			else
+			{
+				maxAdvanceError = Max(maxAdvanceError, Abs(xAdvances[i] - expected.advance.x));
+			}
 			pen += expected.advance;
 		}
 		if (text == U"A")
 		{
 			CHECK(missing == 0);
 		}
-		if (not ttb)
-		{
-			CHECK(maxOriginError == Test::Approx(0.0));
-			CHECK(maxAdvanceError == Test::Approx(0.0));
-		}
+		CHECK(maxOriginError == Test::Approx(0.0));
+		CHECK(maxAdvanceError == Test::Approx(0.0));
 		std::cout << "shaping sample=" << name << " font=" << font.postscriptName().toUTF8()
 			<< " direction=" << hb_direction_to_string(hbDirection) << " ligatures=" << ligatures.getBool()
 			<< " missing=" << missing << " glyphs=" << rendered.size() << " legacy_glyphs=" << baseline.size()
@@ -299,6 +310,60 @@ namespace
 		}
 		CHECK(line.width() == pen.x);
 	}
+}
+
+TEST_CASE("TextShaping.vertical_origins_and_column_height")
+{
+	constexpr StringView text = U"「縦。」か\u3099A  ";
+	const auto source = GetTypefaceInfo(Typeface::CJK_Regular_JP, FontMethod::Bitmap);
+	const Test::ShapingFont reference{ source.path, 40, source.faceIndex };
+	const auto expected = Shape(reference, text, HB_DIRECTION_TTB,
+		{ { 4, HB_SCRIPT_HAN, nullptr }, { 2, HB_SCRIPT_HIRAGANA, nullptr }, { 3, HB_SCRIPT_LATIN, nullptr } },
+		EnableLigatures::Yes, false);
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font font{ method, 40, Typeface::CJK_Regular_JP };
+		const auto label = font(ReadingDirection::TopToBottom, text);
+		REQUIRE(label.resolvedGlyphs.size() == expected.size());
+		CHECK(font.getYAdvance(U"") == 0);
+		CHECK(font.getYAdvance(U'「') == expected.front().advance.y);
+		constexpr Vec2 start{ 120, 15 };
+		const RectF region = label.region(80, start);
+		CHECK_FALSE(font.getTexture());
+		CapturePositions capture;
+		CHECK(label.draw(80, start, capture) == region);
+		REQUIRE(capture.positions.size() == expected.size());
+		Vec2 pen = start;
+		for (size_t i = 0; i < expected.size(); ++i)
+		{
+			CAPTURE(i);
+			const auto& glyph = expected[i];
+			CHECK(label.resolvedGlyphs[i].glyphIndex == glyph.id);
+			CHECK(label.resolvedGlyphs[i].pos == glyph.cluster);
+			// HB's vertical offset already moves from the column pen to the horizontal glyph origin.
+			const auto base = font.getGlyphByGlyphIndex(glyph.id).getBase(2);
+			CHECK(capture.positions[i] == (pen + glyph.offset * 2 + base));
+			pen += (glyph.advance * 2);
+		}
+		CHECK(region.h == (pen.y - start.y));
+	}
+}
+
+TEST_CASE("TextShaping.vertical_repeated_and_distinct_glyphs")
+{
+	// Force collisions and revisit glyphs after evictions. The reference uses unmodified hb-ft.
+	String text = U"「縦。」";
+	for (char32 ch = U'一'; ch < (U'一' + 320); ++ch)
+	{
+		text.push_back(ch);
+	}
+	text.append(U"「縦。」");
+	const auto source = GetTypefaceInfo(Typeface::CJK_Regular_JP, FontMethod::Bitmap);
+	Compare(GetTypefaceInfo(Typeface::Oxanium_ExtraBold, FontMethod::Bitmap), "vertical-marks",
+		U"t\u0301tt\u0301t", ReadingDirection::TopToBottom, { { 6, HB_SCRIPT_LATIN, nullptr } });
+	Compare(source, "vertical-distinct", text, ReadingDirection::TopToBottom,
+		{ { static_cast<uint32>(text.size()), HB_SCRIPT_HAN, nullptr } });
 }
 
 TEST_CASE("TextShaping.repeated_script_runs")
@@ -461,7 +526,7 @@ TEST_CASE("TextShaping.reference", "[.benchmark]")
 	Compare(jp, "language-zh", U"骨直者", LTR, { { 3, HB_SCRIPT_HAN, "zh-Hans" } });
 	Compare(jp, "combining", U"か\u3099", LTR, { { 2, HB_SCRIPT_HIRAGANA, "ja" } });
 	Compare(jp, "mixed", U"日本AV", LTR, { { 2, HB_SCRIPT_HAN, "ja" }, { 2, HB_SCRIPT_LATIN, "en" } });
-	Compare(jp, "vertical", U"「縦。」", ReadingDirection::TopToBottom, { { 4, HB_SCRIPT_HAN, "ja" } });
+	Compare(jp, "vertical", U"「縦。」", ReadingDirection::TopToBottom, { { 4, HB_SCRIPT_HAN, nullptr } });
 	Compare(jp, "rtl-order", U"ABC", RTL, { { 3, HB_SCRIPT_LATIN, "en" } });
 	for (const EnableLigatures ligatures : { EnableLigatures::Yes, EnableLigatures::No })
 	{

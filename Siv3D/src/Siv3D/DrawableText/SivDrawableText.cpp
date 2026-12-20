@@ -35,14 +35,7 @@ namespace s3d
 		, readingDirection{ _readingDirection }
 		, m_ligatures{ enableLigatures }
 	{
-		if (readingDirection == ReadingDirection::TopToBottom)
-		{
-			resolvedGlyphs = font.getResolvedGlyphs(text, readingDirection, EnableFontFallback::Yes, enableLigatures);
-		}
-		else
-		{
-			SIV3D_ENGINE(Font)->resolveDrawableText(*this, enableLigatures);
-		}
+		SIV3D_ENGINE(Font)->resolveDrawableText(*this, enableLigatures);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -174,7 +167,7 @@ namespace s3d
 
 	RectF DrawableText::regionBase(const double size, const Arg::left_<Vec2> left) const
 	{
-		return regionBase(TextStyle::Default(), size, *left);
+		return regionBase(TextStyle::Default(), size, left);
 	}
 
 	RectF DrawableText::regionBase(const double size, const Arg::center_<Vec2> center) const
@@ -199,17 +192,22 @@ namespace s3d
 
 	RectF DrawableText::regionBase(const TextStyle& textStyle, const double size, const Arg::left_<Vec2> left) const
 	{
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			return region(textStyle, size, Anchor::TopLeft, *left);
+		}
 		return regionBase(textStyle, size, *left);
 	}
 
 	RectF DrawableText::regionBase(const TextStyle& textStyle, const double size, const Arg::center_<Vec2> center) const
 	{
-		return regionBase(textStyle, size, center->movedBy((-0.5 * region(textStyle, size).w), 0));
+		return regionBaseAt(textStyle, size, *center);
 	}
 
 	RectF DrawableText::regionBase(const TextStyle& textStyle, const double size, const Arg::right_<Vec2> right) const
 	{
-		return regionBase(textStyle, size, right->movedBy(-region(textStyle, size).w, 0));
+		const RectF bounds = regionBase(textStyle, size);
+		return bounds.movedBy((right->x - bounds.rightX()), right->y);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -285,7 +283,7 @@ namespace s3d
 	{
 		const RectF textRegion = regionBase(textStyle, size);
 		
-		return textRegion.movedBy((pos.x - (textRegion.w * 0.5)), pos.y);
+		return textRegion.movedBy((pos.x - textRegion.center().x), pos.y);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -595,17 +593,17 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::left_<Vec2> left, const ColorF& color) const
 	{
-		return drawBase(textStyle, size, *left, color);
+		return drawBase(textStyle, size, left, TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::center_<Vec2> center, const ColorF& color) const
 	{
-		return drawBase(textStyle, size, center->movedBy((-0.5 * region(textStyle, size).w), 0), color);
+		return drawBase(textStyle, size, center, TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::right_<Vec2> right, const ColorF& color) const
 	{
-		return drawBase(textStyle, size, right->movedBy(-region(textStyle, size).w, 0), color);
+		return drawBase(textStyle, size, right, TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::drawBase(const double x, const double y, const ITextEffect& textEffect) const
@@ -695,17 +693,21 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::left_<Vec2> left, const ITextEffect& textEffect) const
 	{
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			return draw(textStyle, size, Anchor::TopLeft, *left, textEffect);
+		}
 		return drawBase(textStyle, size, *left, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::center_<Vec2> center, const ITextEffect& textEffect) const
 	{
-		return drawBase(textStyle, size, center->movedBy((-0.5 * region(textStyle, size).w), 0), textEffect);
+		return drawBaseAt(textStyle, size, *center, textEffect);
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::right_<Vec2> right, const ITextEffect& textEffect) const
 	{
-		return drawBase(textStyle, size, right->movedBy(-region(textStyle, size).w, 0), textEffect);
+		return drawBase(textStyle, size, right->movedBy(-regionBase(textStyle, size).rightX(), 0), textEffect);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -841,9 +843,7 @@ namespace s3d
 
 	RectF DrawableText::drawBaseAt(const TextStyle& textStyle, const double size, const Vec2& pos, const ColorF& color) const
 	{
-		const RectF textRegion = regionBase(textStyle, size);
-
-		return drawBase(textStyle, size, Vec2{ (pos.x - (textRegion.w * 0.5)), pos.y }, TextEffect::BasicTextEffect{ color });
+		return drawBaseAt(textStyle, size, pos, TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::drawBaseAt(const double x, const double y, const ITextEffect& textEffect) const
@@ -885,7 +885,7 @@ namespace s3d
 	{
 		const RectF textRegion = regionBase(textStyle, size);
 
-		return drawBase(textStyle, size, Vec2{ (pos.x - (textRegion.w * 0.5)), pos.y }, textEffect);
+		return drawBase(textStyle, size, pos.movedBy(-textRegion.center().x, 0), textEffect);
 	}
 
 	////////////////////////////////////////////////////////////////

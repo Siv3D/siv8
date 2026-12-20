@@ -20,7 +20,7 @@
 
 ## `Siv3D/include/Siv3D/DrawableText.hpp`
 
-- [テキスト本体の第 4 段階](docs/renderer2d/proposals/text-rendering.md#本体の実装順)で、残る縦書きの列送りと計測を画像生成から分離する。段落の双方向処理、代替書体の境界の連結形、独自シェーダと効果、縦書きのアンカーも比較する。
+- [テキスト本体の第 4 段階](docs/renderer2d/proposals/text-rendering.md#本体の実装順)で、段落内の双方向処理と代替書体の境界での連結形を検証する。Windows で[縦書きの配置](docs/renderer2d/text-layout.md#縦書きの計測と描画)と独自シェーダの復元を比較する。
 - [短い区間の一括形成](docs/renderer2d/text-rendering-baseline.md#短い区間の一括形成)を Windows で比較し、ヒンティング・言語別の照合を行う。長文の一時配列と保持量、頻繁に代替書体を使う場合の再形成コストも測る。
 
 ## Physics2D

@@ -347,9 +347,6 @@ TEST_CASE("MSDFFont.fallback_style_parameters")
 	const Font icons{ FontMethod::MSDF, 32, 8, Typeface::Icon_MaterialDesign };
 	REQUIRE(font);
 	REQUIRE(font.addFallback(icons));
-	const auto mixed = font(U"A\U000F02DCA");
-	REQUIRE(mixed.resolvedGlyphs.size() == 3);
-	REQUIRE(mixed.resolvedGlyphs[1].fontIndex == 1);
 
 	// Use identical integer positions for the mixed run and each independently styled glyph.
 	struct PlaceGlyphs final : ITextEffect
@@ -382,16 +379,69 @@ TEST_CASE("MSDFFont.fallback_style_parameters")
 			++effect.row;
 		}
 	});
-	const Image actual = RenderMSDF(size, [&]
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
 	{
-		PlaceGlyphs effect;
-		for (const auto& style : styles)
+		CAPTURE(direction);
+		const auto mixed = font(direction, U"A\U000F02DCA");
+		REQUIRE(mixed.resolvedGlyphs.size() == 3);
+		REQUIRE(mixed.resolvedGlyphs[1].fontIndex == 1);
+		const Image actual = RenderMSDF(size, [&]
 		{
-			mixed.draw(style, 0, 0, effect);
-			++effect.row;
+			PlaceGlyphs effect;
+			for (const auto& style : styles)
+			{
+				mixed.draw(style, 0, 0, effect);
+				++effect.row;
+			}
+		});
+		CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+	}
+}
+
+TEST_CASE("MSDFFont.nested_effect_restores_custom_shader_across_fallback")
+{
+	if (not Font::IsAvailable(Typeface::ColorEmoji))
+	{
+		return;
+	}
+	const Font font{ FontMethod::MSDF, 40, Typeface::Regular };
+	const Font emoji{ FontMethod::Bitmap, 32, Typeface::ColorEmoji };
+	REQUIRE(font.addFallback(emoji));
+
+	struct Nested final : ITextEffect
+	{
+		DrawableText other;
+		mutable Array<Optional<PixelShader>> shaders;
+
+		void draw(const TextureRegion&, const GlyphContext&) const override
+		{
+			shaders.push_back(Graphics2D::GetCustomPixelShader());
+			other.draw(TextStyle::Outline(2, Palette::Red), 0, 0, TextEffect::NoDraw{});
+			CHECK(Graphics2D::GetCustomPixelShader() == shaders.back());
 		}
-	});
-	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+	};
+	const auto& custom = SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Shape2D);
+	const ScopedCustomShader2D scoped{ custom };
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		CAPTURE(direction);
+		const auto mixed = font(direction, U"A🌙B");
+		REQUIRE(mixed.resolvedGlyphs.size() == 3);
+		REQUIRE(mixed.resolvedGlyphs[1].fontIndex == 1);
+		for (const auto& style : { TextStyle::CustomTextFontShader(), TextStyle::CustomColorFontShader() })
+		{
+			CAPTURE(style.type);
+			Nested effect;
+			effect.other = font(direction, U"X");
+			mixed.draw(style, 0, 0, effect);
+			REQUIRE(effect.shaders.size() == 3);
+			const bool customText = (style.type == TextStyle::Type::CustomTextFontShader);
+			CHECK(effect.shaders[0] == (customText ? custom : Font::GetPixelShader(FontMethod::MSDF)));
+			CHECK(effect.shaders[1] == (customText ? Font::GetPixelShader(FontMethod::Bitmap) : custom));
+			CHECK(effect.shaders[2] == effect.shaders[0]);
+			CHECK(Graphics2D::GetCustomPixelShader() == custom);
+		}
+	}
 }
 
 TEST_CASE("MSDFFont.nested_effect_restores_style")

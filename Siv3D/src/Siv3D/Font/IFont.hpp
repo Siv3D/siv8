@@ -264,7 +264,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual bool preload(Font::IDType handleID, const Array<ResolvedGlyph>& resolvedGlyphs, ReadingDirection readingDirection) = 0;
+		virtual bool preload(const Font& font, StringView text, EnableLigatures ligatures, ReadingDirection direction) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -300,14 +300,6 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	xAdvanceFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual double xAdvanceFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, double fontSize) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
 		//	DrawableText
 		//
 		////////////////////////////////////////////////////////////////
@@ -317,22 +309,6 @@ namespace s3d
 		[[nodiscard]]
 		virtual TextLayoutResult processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
 			const ITextEffect* effect, bool useBasePos, const SizeF* area) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	regionBaseFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual std::pair<double, double> regionBaseFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawBaseFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual std::pair<double, double> drawBaseFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, int32 index, int32 totalGlyphCount, ReadingDirection readingDirection, int32 mainMSDFBaseSize = 0) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

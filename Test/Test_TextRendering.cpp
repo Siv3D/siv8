@@ -513,6 +513,44 @@ TEST_CASE("TextRendering.layout_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.vertical_benchmark", "[.benchmark]")
+{
+	const String text = StringView{ U"「縦書き。」\n続きです！\nか\u3099ぁー🌙\n空白　" }.repeat(200);
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		for (const auto face : { Typeface::Regular, Typeface::CJK_Regular_JP })
+		{
+			const Font font{ method, FontSize, face };
+			REQUIRE(font.addFallback(Font{ 32, Typeface::ColorEmoji }));
+			const auto label = font(ReadingDirection::TopToBottom, text);
+			const auto start = Clock::now();
+			const auto result = label.region();
+			const double elapsed = MicrosecondsF{ Clock::now() - start }.count();
+			REQUIRE(result.h > 0);
+			REQUIRE_FALSE(font.getTexture());
+			std::printf("vertical method=%s face=%s first_us=%.3f\n", (method == FontMethod::Bitmap ? "Bitmap" : "MSDF"),
+				(face == Typeface::Regular ? "M+" : "Noto"), elapsed);
+			Measure("vertical-region", text.size(), [&] { return label.region().h; }, 32);
+			// The previous constructor owned a copy and resolved the entire input as one script.
+			Measure("vertical-single-script", text.size(), [&]
+			{
+				const String copy{ text };
+				return font.getResolvedGlyphs(copy, ReadingDirection::TopToBottom).size();
+			});
+			Measure("vertical-construct", text.size(), [&] { return font(ReadingDirection::TopToBottom, text).resolvedGlyphs.size(); });
+		}
+	}
+
+	// A run with no repeated glyphs exposes the overhead when every metrics lookup misses.
+	const Font cjk{ FontMethod::Bitmap, FontSize, Typeface::CJK_Regular_JP };
+	String distinct;
+	for (char32 ch = U'一'; ch < (U'一' + 4096); ++ch)
+	{
+		distinct.push_back(ch);
+	}
+	Measure("vertical-distinct", distinct.size(), [&] { return cjk(ReadingDirection::TopToBottom, distinct).resolvedGlyphs.size(); });
+}
+
 TEST_CASE("TextRendering.updates_benchmark", "[.benchmark]")
 {
 	const Font font{ FontSize, Typeface::Regular };

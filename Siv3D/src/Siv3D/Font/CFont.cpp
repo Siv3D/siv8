@@ -13,10 +13,7 @@
 # include <Siv3D/TextStyle.hpp>
 # include "DrawableTextLayout.hpp"
 # include <Siv3D/TextLayoutResult.hpp>
-# include <Siv3D/Graphics2D.hpp>
-# include <Siv3D/ScopedCustomShader2D.hpp>
 # include <Siv3D/ScopeExit.hpp>
-# include <Siv3D/TextEffect/NoDraw.hpp>
 # include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
@@ -25,7 +22,6 @@
 # include "TypefaceUtility.hpp"
 # include "GlyphRenderer/OutlineGlyphRenderer.hpp"
 # include "GlyphRenderer/PolygonGlyphRenderer.hpp"
-# include "GlyphCache/IGlyphCache.hpp"
 
 namespace s3d
 {
@@ -57,19 +53,6 @@ namespace s3d
 			}
 
 			return faces;
-		}
-
-		[[nodiscard]]
-		constexpr bool UseCustomShader(const TextStyle& textStyle, const bool isColorFont)
-		{
-			if (isColorFont)
-			{
-				return (textStyle.type == TextStyle::Type::CustomColorFontShader);
-			}
-			else
-			{
-				return (textStyle.type == TextStyle::Type::CustomTextFontShader);
-			}
 		}
 	}
 
@@ -523,20 +506,6 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	preload
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool CFont::preload(const Font::IDType handleID, const Array<ResolvedGlyph>& resolvedGlyphs, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-		{
-			return font->getGlyphCache().preload(*font, resolvedGlyphs, 0, readingDirection);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	getTexture
 	//
 	////////////////////////////////////////////////////////////////
@@ -556,9 +525,8 @@ namespace s3d
 	{
 		const auto& font = m_fonts[handleID];
 		auto& cache = font->getGlyphCache();
-		const ResolvedGlyph resolved{ .glyphIndex = glyphIndex };
 		if ((font->getInfo().properties.numGlyphs <= glyphIndex)
-			|| (not cache.preload(*font, { &resolved, 1 }, 0, readingDirection)))
+			|| (not cache.cache(*font, glyphIndex, readingDirection)) || (not cache.updateTexture()))
 		{
 			return{};
 		}
@@ -584,7 +552,7 @@ namespace s3d
 			return{};
 		}
 
-		Array<IGlyphCache*> fallbackCaches;
+		Array<GlyphCacheManager*> fallbackCaches;
 		Array<Glyph> glyphs(Arg::reserve = resolvedGlyphs.size());
 		for (const auto& resolvedGlyph : resolvedGlyphs)
 		{
@@ -629,24 +597,34 @@ namespace s3d
 
 	Array<double> CFont::getXAdvances(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const double fontSize)
 	{
-		const auto& font = m_fonts[handleID];
+		// 縦書きラベルでも getXAdvances は解決済みの各字形の横送りを返す。
+		auto& font = *m_fonts[handleID];
+		const auto& info = font.getInfo();
+		const double scale = (fontSize / info.baseSize);
+		const auto& fallbacks = font.getFallbackFonts();
+		Array<double> result(Arg::reserve = resolvedGlyphs.size());
+		double x = 0;
+		for (const auto& glyph : resolvedGlyphs)
 		{
-			return font->getGlyphCache().getXAdvances(*font, s, resolvedGlyphs, fontSize);
+			const char32 ch = s[glyph.pos];
+			double dx = 0;
+			if (not IsControl(ch))
+			{
+				auto& face = (glyph.fontIndex ? *fallbacks[glyph.fontIndex - 1].data : font);
+				dx = (face.getXAdvanceByGlyphIndex(glyph.glyphIndex) * (fontSize / face.getInfo().baseSize));
+			}
+			else if (ch == U'\t')
+			{
+				dx = GetTabAdvance(info.spaceXAdvance, scale, 0, x, info.tabSize);
+			}
+			else if (ch == U'\n')
+			{
+				x = 0;
+			}
+			result.push_back(dx);
+			x += dx;
 		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	xAdvanceFallback
-	//
-	////////////////////////////////////////////////////////////////
-
-	double CFont::xAdvanceFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const double fontSize)
-	{
-		const auto& font = m_fonts[handleID];
-		{
-			return font->getGlyphCache().xAdvanceFallback(*font, resolvedGlyph, fontSize);
-		}
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -665,88 +643,14 @@ namespace s3d
 
 		auto& font = *m_fonts[label.font.id()];
 		const auto& info = font.getInfo();
-		if (label.readingDirection != ReadingDirection::TopToBottom)
-		{
-			return DrawableTextLayout{ label, info, size, style }.process(font, pos, size, style, effect, useBasePos, area);
-		}
-
 		// 矩形版は常に横書き。縦書き用の字形を横に並べない。
-		if (area)
+		if (area && (label.readingDirection == ReadingDirection::TopToBottom))
 		{
 			const DrawableText horizontal{ label.font, label.text, label.m_ligatures };
 			return DrawableTextLayout{ horizontal, info, size, style }.process(font, pos, size, style, effect, false, area);
 		}
 
-		const bool color = info.properties.hasColor;
-		Optional<ScopedCustomShader2D> shader;
-		if (effect)
-		{
-			if ((style.type != TextStyle::Type::Default) && (not color) && (info.renderingMethod == FontMethod::MSDF))
-			{
-				Graphics2D::SetMSDFParameters(style, info.baseSize);
-			}
-			if (not UseCustomShader(style, color))
-			{
-				shader.emplace(m_shader->getFontShader(info.renderingMethod, style.type));
-			}
-		}
-		const TextEffect::NoDraw noDraw;
-		const auto operation = (effect ? IGlyphCache::TextOperation::Draw : IGlyphCache::TextOperation::Region);
-		return{ true, font.getGlyphCache().processVertical(operation, font, label.text, label.resolvedGlyphs,
-			pos, size, style, (effect ? *effect : noDraw), color, label.readingDirection) };
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	regionBaseFallback
-	//
-	////////////////////////////////////////////////////////////////
-
-	std::pair<double, double> CFont::regionBaseFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-
-		return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, pos, fontSize, textStyle, TextEffect::NoDraw{}, -1, -1, false, readingDirection);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	drawBaseFallback
-	//
-	////////////////////////////////////////////////////////////////
-
-	std::pair<double, double> CFont::drawBaseFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const int32 index, const int32 totalGlyphCount, const ReadingDirection readingDirection, const int32 mainMSDFBaseSize)
-	{
-		const auto& font = m_fonts[handleID];
-		const auto& fontInfo = font->getInfo();
-		const bool isColorFont = fontInfo.properties.hasColor;
-
-		const bool changeMSDFParameters = ((textStyle.type != TextStyle::Type::Default) && (not isColorFont)
-			&& (fontInfo.renderingMethod == FontMethod::MSDF) && (fontInfo.baseSize != mainMSDFBaseSize));
-		if (changeMSDFParameters)
-		{
-			Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-		}
-
-		// ScopedCustomShader2D restores the shader. Its style constants depend on the atlas base size.
-		const ScopeExit restoreMSDFParameters{ [&]
-		{
-			if (changeMSDFParameters && mainMSDFBaseSize)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, mainMSDFBaseSize);
-			}
-		} };
-
-		if (UseCustomShader(textStyle, isColorFont))
-		{
-			return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-		}
-		else
-		{
-			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
-
-			return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-		}
+		return DrawableTextLayout{ label, info, size, style }.process(font, pos, size, style, effect, useBasePos, area);
 	}
 
 	////////////////////////////////////////////////////////////////

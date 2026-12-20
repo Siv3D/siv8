@@ -24,7 +24,7 @@ namespace s3d
 	struct ResolvedGlyph;
 	struct TextStyle;
 
-	// 横書き 1 回分の状態。表示する字形を cache し、upload に成功してから順に draw する。
+	// 描画 1 回分の状態。表示する字形を cache し、upload に成功してから順に draw する。
 	class DrawableTextDrawing
 	{
 	public:
@@ -42,6 +42,8 @@ namespace s3d
 
 		void draw(const ResolvedGlyph& glyph, int32 index, Vec2 origin, double baselineY);
 
+		void drawVertical(const ResolvedGlyph& glyph, int32 index, Vec2 origin, double top, double bottom);
+
 	private:
 
 		struct Face
@@ -53,11 +55,14 @@ namespace s3d
 			Vec2 invSize{};
 			double scale = 1.0;
 			double height = 0.0;
+			double ascender = 0.0;
 			int32 msdfBaseSize = 0;
-			bool bitmap = false;
 			bool snap = false;
 			bool color = false;
+			bool verticalCOLRv1 = false;
 		};
+
+		void drawGlyph(Face& face, const ResolvedGlyph& glyph, int32 index, Vec2 origin, double top, double bottom);
 
 		Face m_primary;
 		Array<Face> m_fallbacks;

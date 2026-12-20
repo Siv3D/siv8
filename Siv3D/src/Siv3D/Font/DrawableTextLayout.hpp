@@ -18,8 +18,10 @@
 namespace s3d
 {
 	class FontData;
+	class DrawableTextDrawing;
+	struct FontFaceInfo;
 
-	// DrawableText の横書き。改行位置とタブ幅は使用時に決め、字形は作成時のものを使う。
+	// DrawableText の配置。改行位置とタブ幅は使用時に決め、字形は作成時のものを使う。
 	class DrawableTextLayout
 	{
 	public:
@@ -85,6 +87,9 @@ namespace s3d
 		const int32 m_tabSize;
 		size_t m_end;
 		Array<size_t> m_wraps;
+
+		[[nodiscard]]
+		RectF columns(const FontFaceInfo& info, Vec2 origin, DrawableTextDrawing* drawing) const;
 
 		// 字間なしの計測は位置補正とクラスタ境界を参照する必要がない。
 		SizeF measure(const auto& emit) const

@@ -9,8 +9,6 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/Font/IFont.hpp>
-# include <Siv3D/Engine/Siv3DEngine.hpp>
 # include "GlyphCacheManager.hpp"
 # include "../FontData.hpp"
 
@@ -19,12 +17,6 @@ namespace s3d
 	namespace
 	{
 		inline constexpr InternalGlyphIndex VerticalGlyphFlag = (1u << 31);
-
-		[[nodiscard]]
-		constexpr InternalGlyphIndex AsBaseGlyphIndex(const InternalGlyphIndex glyphIndex) noexcept
-		{
-			return (glyphIndex & ~VerticalGlyphFlag);
-		}
 
 		[[nodiscard]]
 		constexpr InternalGlyphIndex AsVerticalGlyphIndex(const InternalGlyphIndex glyphIndex) noexcept
@@ -61,9 +53,6 @@ namespace s3d
 		}
 	}
 
-	GlyphCacheManager::GlyphCacheManager(const int32 bufferThickness)
-		: m_bufferThickness{ Max(0, bufferThickness) } {}
-
 	void GlyphCacheManager::setBufferThickness(const int32 bufferThickness) noexcept
 	{
 		m_bufferThickness = Max(0, bufferThickness);
@@ -79,80 +68,56 @@ namespace s3d
 		return m_glyphTable.find(AsInternalGlyphIndex(glyphIndex, readingDirection))->second;
 	}
 
-	bool GlyphCacheManager::isEmpty() const noexcept
-	{
-		return m_glyphTable.empty();
-	}
-
 	const Texture& GlyphCacheManager::getTexture() const noexcept
 	{
 		return m_texture;
 	}
 
-	bool GlyphCacheManager::cacheBitmapGlyph(FontData& font, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
+	bool GlyphCacheManager::cache(FontData& font, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
-		// バッファ画像が作成されていない場合、作成する
 		if (m_image.isEmpty())
 		{
-			const Size initialBitmapSize = CalculateInitialBitmapSize(font.getInfo().baseSize);
-			m_image.resize(initialBitmapSize, BackgroundColor);
+			m_image.resize(CalculateInitialBitmapSize(font.getInfo().baseSize), BackgroundColor);
 			m_isDirty = true;
-			
-			// Notdef グリフをキャッシュする
-			cacheBitmapGlyph(font, GlyphIndexNotdef, ReadingDirection::LeftToRight);
-			cacheBitmapGlyph(font, GlyphIndexNotdef, ReadingDirection::TopToBottom);
+			(void)cache(font, GlyphIndexNotdef, ReadingDirection::LeftToRight);
+			(void)cache(font, GlyphIndexNotdef, ReadingDirection::TopToBottom);
 		}
 
-		const InternalGlyphIndex internalGlyphIndex = AsInternalGlyphIndex(glyphIndex, readingDirection);
-
-		if (m_glyphTable.contains(internalGlyphIndex))
+		const InternalGlyphIndex index = AsInternalGlyphIndex(glyphIndex, readingDirection);
+		if (m_glyphTable.contains(index))
 		{
-			// すでにキャッシュされている場合
 			return true;
 		}
 
-		const BitmapGlyph bitmapGlyph = font.generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection);
-
-		// グリフのレンダリングに失敗した場合
-		if (bitmapGlyph.glyphIndex != glyphIndex)
+		// 同じ字形の縦・横のメトリクスを別々に要求されても画像と既存の余白を共有する。
+		const auto it = m_glyphTable.find(index ^ VerticalGlyphFlag);
+		const GlyphCache* other = ((it != m_glyphTable.end()) ? &it->second : nullptr);
+		if (font.getInfo().renderingMethod == FontMethod::Bitmap)
 		{
-			return false;
+			const auto glyph = font.generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection);
+			return ((glyph.glyphIndex == glyphIndex) && cacheGlyph(index, glyph.image, glyph, other));
 		}
-
-		return cacheGlyph(internalGlyphIndex, bitmapGlyph.image, bitmapGlyph);
+		const auto glyph = font.generateMSDFGlyphByGlyphIndex(glyphIndex, (other ? other->info.bufferThickness : m_bufferThickness), readingDirection);
+		return ((glyph.glyphIndex == glyphIndex) && cacheGlyph(index, glyph.image, glyph, other));
 	}
 
-	bool GlyphCacheManager::cacheMSDFGlyph(FontData& font, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
+	bool GlyphCacheManager::preload(FontData& font, const std::span<const ResolvedGlyph> glyphs,
+		const uint32 fontIndex, const ReadingDirection readingDirection)
 	{
-		// バッファ画像が作成されていない場合、作成する
-		if (m_image.isEmpty())
+		for (const auto& glyph : glyphs)
 		{
-			const Size initialBitmapSize = CalculateInitialBitmapSize(font.getInfo().baseSize);
-			m_image.resize(initialBitmapSize, BackgroundColor);
-			m_isDirty = true;
-
-			// Notdef グリフをキャッシュする
-			cacheMSDFGlyph(font, GlyphIndexNotdef, ReadingDirection::LeftToRight);
-			cacheMSDFGlyph(font, GlyphIndexNotdef, ReadingDirection::TopToBottom);
+			if ((glyph.fontIndex == fontIndex) && (not cache(font, glyph.glyphIndex, readingDirection)))
+			{
+				return false;
+			}
 		}
+		return updateTexture();
+	}
 
-		const InternalGlyphIndex internalGlyphIndex = AsInternalGlyphIndex(glyphIndex, readingDirection);
-
-		if (m_glyphTable.contains(internalGlyphIndex))
-		{
-			// すでにキャッシュされている場合
-			return true;
-		}
-
-		const MSDFGlyph msdfGlyph = font.generateMSDFGlyphByGlyphIndex(glyphIndex, m_bufferThickness, readingDirection);
-
-		// グリフのレンダリングに失敗した場合
-		if (msdfGlyph.glyphIndex != glyphIndex)
-		{
-			return false;
-		}
-
-		return cacheGlyph(internalGlyphIndex, msdfGlyph.image, msdfGlyph);
+	std::pair<GlyphInfo, TextureRegion> GlyphCacheManager::getGlyph(const GlyphIndex glyphIndex, const ReadingDirection readingDirection) const
+	{
+		const auto& glyph = get(glyphIndex, readingDirection);
+		return{ glyph.info, m_texture(glyph.textureRegionLeft, glyph.textureRegionTop, glyph.textureRegionWidth, glyph.textureRegionHeight) };
 	}
 
 	bool GlyphCacheManager::updateTexture()
@@ -184,103 +149,15 @@ namespace s3d
 		return true;
 	}
 
-	Array<double> GlyphCacheManager::getXAdvances(FontData& font, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const double fontSize, const ReadingDirection readingDirection)
+	bool GlyphCacheManager::cacheGlyph(const InternalGlyphIndex internalGlyphIndex, const Image& glyphImage,
+		const GlyphInfo& glyphInfo, const GlyphCache* other)
 	{
-		const auto& info = font.getInfo();
-		const double scale = (fontSize / info.baseSize);
-		constexpr double basePosX = 0.0;
-		double penPosX = basePosX;
-		Array<double> xAdvances(Arg::reserve = resolvedGlyphs.size());
-
-		for (const auto& resolvedGlyph : resolvedGlyphs)
+		if (other && (Size{ other->textureRegionWidth, other->textureRegionHeight } == glyphImage.size()))
 		{
-			const char32 ch = s[resolvedGlyph.pos];
-
-			if (IsControl(ch))
-			{
-				if (ch == U'\t')
-				{
-					const double tabAdvance = GetTabAdvance(info.spaceXAdvance, scale, basePosX, penPosX, info.tabSize);
-					xAdvances << tabAdvance;
-					penPosX += tabAdvance;
-				}
-				else if (ch == U'\n')
-				{
-					xAdvances << 0.0;
-					penPosX = basePosX;
-				}
-				else
-				{
-					xAdvances << 0.0;
-				}
-
-				continue;
-			}
-
-			if (resolvedGlyph.fontIndex != 0)
-			{
-				const uint32 fallbackIndex = (resolvedGlyph.fontIndex - 1);
-				const double xAdvance = SIV3D_ENGINE(Font)->xAdvanceFallback(font.getFallbackFontID(fallbackIndex), resolvedGlyph, fontSize);
-				xAdvances << xAdvance;
-				penPosX += xAdvance;
-
-				continue;
-			}
-
-			const auto& cache = get(resolvedGlyph.glyphIndex, readingDirection);
-			const double xAdvance = (cache.info.advance * scale);
-			xAdvances << xAdvance;
-			penPosX += xAdvance;
-		}
-
-		return xAdvances;
-	}
-
-	bool GlyphCacheManager::cacheGlyph(const InternalGlyphIndex internalGlyphIndex, const Image& glyphImage, const GlyphInfo& glyphInfo)
-	{
-		if (internalGlyphIndex & VerticalGlyphFlag)
-		{
-			// 横書きグリフがすでにキャッシュされている場合
-			if (auto it = m_glyphTable.find(AsBaseGlyphIndex(internalGlyphIndex));
-				it != m_glyphTable.end())
-			{
-				const auto& horiCache = it->second;
-
-				// すでにキャッシュされているグリフと同サイズの場合、それを再利用する
-				if (Size{ horiCache.textureRegionWidth, horiCache.textureRegionHeight } == glyphImage.size())
-				{
-					GlyphCache cache;
-					cache.info = glyphInfo;
-					cache.textureRegionLeft		= horiCache.textureRegionLeft;
-					cache.textureRegionTop		= horiCache.textureRegionTop;
-					cache.textureRegionWidth	= horiCache.textureRegionWidth;
-					cache.textureRegionHeight	= horiCache.textureRegionHeight;
-					m_glyphTable.emplace(internalGlyphIndex, cache);
-					return true;
-				}
-			}
-		}
-		else
-		{
-			// 縦書きグリフがすでにキャッシュされている場合
-			if (auto it = m_glyphTable.find(AsVerticalGlyphIndex(internalGlyphIndex));
-				it != m_glyphTable.end())
-			{
-				const auto& vertCache = it->second;
-
-				// すでにキャッシュされているグリフと同サイズの場合、それを再利用する
-				if (Size{ vertCache.textureRegionWidth, vertCache.textureRegionHeight } == glyphImage.size())
-				{
-					GlyphCache cache;
-					cache.info = glyphInfo;
-					cache.textureRegionLeft		= vertCache.textureRegionLeft;
-					cache.textureRegionTop		= vertCache.textureRegionTop;
-					cache.textureRegionWidth	= vertCache.textureRegionWidth;
-					cache.textureRegionHeight	= vertCache.textureRegionHeight;
-					m_glyphTable.emplace(internalGlyphIndex, cache);
-					return true;
-				}
-			}
+			GlyphCache cache = *other;
+			cache.info = glyphInfo;
+			m_glyphTable.emplace(internalGlyphIndex, cache);
+			return true;
 		}
 
 		const int32 glyphWidth	= glyphImage.width();

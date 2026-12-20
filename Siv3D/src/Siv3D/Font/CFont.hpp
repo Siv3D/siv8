@@ -259,7 +259,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool preload(Font::IDType handleID, const Array<ResolvedGlyph>& resolvedGlyphs, ReadingDirection readingDirection) override;
+		bool preload(const Font& font, StringView text, EnableLigatures ligatures, ReadingDirection direction) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -299,15 +299,6 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	xAdvanceFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		double xAdvanceFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, double fontSize) override;
-
-		////////////////////////////////////////////////////////////////
-		//
 		//	DrawableText
 		//
 		////////////////////////////////////////////////////////////////
@@ -317,22 +308,6 @@ namespace s3d
 		[[nodiscard]]
 		TextLayoutResult processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
 			const ITextEffect* effect, bool useBasePos, const SizeF* area) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	regionBaseFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		std::pair<double, double> regionBaseFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawBaseFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		std::pair<double, double> drawBaseFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, int32 index, int32 totalGlyphCount, ReadingDirection readingDirection, int32 mainMSDFBaseSize) override;
 
 		////////////////////////////////////////////////////////////////
 		//

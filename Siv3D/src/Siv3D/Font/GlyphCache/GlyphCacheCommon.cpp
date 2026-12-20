@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include "../FontData.hpp"
+# include "GlyphCacheCommon.hpp"
 
 namespace s3d
 {
@@ -39,33 +39,5 @@ namespace s3d
 
 		// 次のタブ位置までの距離を返す
 		return (nextX - currentX);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	ConsumeControlCharacterVertical
-	//
-	////////////////////////////////////////////////////////////////
-
-	void ConsumeControlCharacterVertical(const char32 ch, Vec2& penPos, double& advance, int32& lineCount, const Vec2& basePos, const double scale, const double lineHeightScale, const FontFaceInfo& info)
-	{
-		if (ch == U'\t')
-		{
-			if (info.tabSize == 0)
-			{
-				return;
-			}
-
-			penPos.y += advance;
-			penPos.y += GetTabAdvance(info.spaceYAdvance, scale, basePos.y, penPos.y, info.tabSize);
-		}
-		else if (ch == U'\n')
-		{
-			penPos.y = basePos.y;
-			penPos.x -= (info.height() * scale * lineHeightScale);
-			++lineCount;
-		}
-
-		advance = 0.0;
 	}
 }
