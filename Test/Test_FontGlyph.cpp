@@ -313,6 +313,37 @@ TEST_CASE("FontGlyph.fallback_clusters")
 	}
 }
 
+TEST_CASE("FontGlyph.explicit_bold_fallback")
+{
+	for (const FontMethod method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		// Separate handles let the same Latin face use two different Japanese weights.
+		const Font normal{ method, 40, Typeface::Oxanium_ExtraBold };
+		const Font emphasis{ method, 40, Typeface::Oxanium_ExtraBold };
+		const Font regular{ method, 40, Typeface::Regular };
+		const Font bold{ method, 40, Typeface::Bold };
+		REQUIRE(normal.addFallback(regular));
+		REQUIRE(emphasis.addFallback(bold));
+		REQUIRE_FALSE(normal.hasGlyph(U'回'));
+		REQUIRE(regular.hasGlyph(U'回'));
+		REQUIRE(bold.hasGlyph(U'回'));
+		CHECK(regular.postscriptName() == U"mplus-1p-regular");
+		CHECK(bold.postscriptName() == U"mplus-1p-bold");
+		CHECK_FALSE(bold.options().bold);
+
+		const auto ordinary = normal.getGlyphs(U"3回");
+		const auto strong = emphasis.getGlyphs(U"3回");
+		REQUIRE(ordinary.size() == 2);
+		REQUIRE(strong.size() == 2);
+		CheckSameGlyph(ordinary[0], normal.getGlyph(U'3'));
+		CheckSameGlyph(strong[0], emphasis.getGlyph(U'3'));
+		CheckSameGlyph(ordinary[1], regular.getGlyph(U'回'));
+		CheckSameGlyph(strong[1], bold.getGlyph(U'回'));
+		CHECK(ordinary[1].texture.texture != strong[1].texture.texture);
+	}
+}
+
 TEST_CASE("FontGlyph.fallback_priority_and_missing")
 {
 	const Font latin{ 40, Typeface::ChangaOne_Italic };

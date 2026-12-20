@@ -326,6 +326,7 @@
     <ClCompile Include="..\Test\Test_Pentablet.cpp" />
     <ClCompile Include="..\Test\Test_MSDFFont.cpp" />
     <ClCompile Include="..\Test\Test_DrawableText.cpp" />
+    <ClCompile Include="..\Test\Test_TextIcon.cpp" />
     <ClCompile Include="..\Test\Test_TextShaping.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>

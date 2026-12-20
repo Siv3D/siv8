@@ -20,7 +20,7 @@
 
 ## `Siv3D/include/Siv3D/DrawableText.hpp`
 
-- [再設計案](docs/renderer2d/proposals/text-rendering.md)に沿ってアイコン素材の登録・差し替えと、太字に使う書体の組み合わせを先行検証する。
+- [テキスト本体の実装順](docs/renderer2d/proposals/text-rendering.md#本体の実装順)に沿って、原文・書式区間・[アイコン](docs/renderer2d/text-icons.md)を 1 行の字形と配置に対応付ける。計測と描画で同じ位置を使い、原文上の範囲を残す。
 - [基準測定](docs/renderer2d/text-rendering-baseline.md)を Windows でも実施する。HarfBuzz の送り・位置補正を取り込む際に、文字体系と方向が混在する区間の分割、代替書体の境界の連結形、ヒンティング・言語別の差を比較する。段落単位の再利用と画像生成を伴わない計測を検証する。
 - [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、末尾空行の高さが Bitmap と MSDF で異なる問題と省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
 

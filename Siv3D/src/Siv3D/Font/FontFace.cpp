@@ -111,7 +111,7 @@ namespace s3d
 							continue;
 						}
 
-						const FontFaceProperties properties = GetFontFaceProperties(face, mmVar->namedstyle[styleIndex].coords);
+						const FontFaceProperties properties = GetFontFaceProperties(face, mmVar, (1 + styleIndex));
 
 						if (properties.styleName == options.styleName)
 						{
@@ -124,7 +124,6 @@ namespace s3d
 				
 				if (not found)
 				{
-					// 1-origin
 					::FT_UInt defaultStyleIndex = 0;
 
 					if (::FT_Get_Default_Named_Instance(face, &defaultStyleIndex))
@@ -139,13 +138,12 @@ namespace s3d
 						return false;
 					}
 
-					SIV3D_ASSERT(0 < defaultStyleIndex);
-					m_info.properties = GetFontFaceProperties(face, mmVar->namedstyle[defaultStyleIndex - 1].coords);
+					m_info.properties = GetFontFaceProperties(face, mmVar, defaultStyleIndex);
 				}
 			}
 			else
 			{
-				m_info.properties = GetFontFaceProperties(face, nullptr);
+				m_info.properties = GetFontFaceProperties(face, mmVar);
 			}
 		}
 

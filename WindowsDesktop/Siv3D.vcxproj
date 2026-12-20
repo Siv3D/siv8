@@ -917,6 +917,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TextBoundary.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEncoding.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextFileReader.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextIcon.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextLayoutResult.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextStyle.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextToSpeech.hpp" />
@@ -2456,6 +2457,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\TextFileReader\TextFileReaderDetail.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TextFileWriter\SivTextFileWriter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TextFileWriter\TextFileWriterDetail.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\TextIcon\SivTextIcon.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TextToSpeech\SivTextToSpeech.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TextToSpeech\TextToSpeechFactory.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TextureAddressMode\SivTextureAddressMode.cpp" />

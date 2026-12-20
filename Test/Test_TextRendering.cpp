@@ -165,6 +165,31 @@ TEST_CASE("TextRendering.budoux_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.icon_benchmark", "[.benchmark]")
+{
+	for (const int32 side : { 32, 128 })
+	{
+		const Image sheet{ (side * 2), side, Palette::White };
+		const ImageView view = sheet(1, 0, side, side);
+		const Image packed = view.cloned();
+		const Texture atlas{ sheet };
+		REQUIRE(atlas);
+		const TextureRegion regions[]{ atlas(0, 0, side, side), atlas(side, 0, side, side) };
+		const size_t pixels = view.pixelCount();
+		Measure("icon-clone", pixels, [&] { return view.cloned().pixelCount(); }, 128);
+		Measure("icon-texture", pixels, [&] { return static_cast<bool>(Texture{ packed }); });
+		Measure("icon-clone-texture", pixels, [&] { return static_cast<bool>(Texture{ view.cloned() }); });
+		Measure("icon-view", pixels, [&] { return TextIcon{ view }.advance(FontSize); });
+		Measure("icon-region", pixels, [&] { return TextIcon{ regions[0] }.advance(FontSize); }, 1024);
+
+		TextIcon icon{ regions[0] };
+		const TextIcon retained = icon;
+		size_t index = 0;
+		Measure("icon-replace", pixels, [&] { return icon.replace(regions[++index % 2]); }, 4096);
+		Measure("icon-region-base", pixels, [&] { return retained.regionBase(FontSize).w; }, 4096);
+	}
+}
+
 TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 {
 	const Font font{ FontSize, Typeface::Regular };

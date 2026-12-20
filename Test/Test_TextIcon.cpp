@@ -1,0 +1,196 @@
+//-----------------------------------------------
+// This file is part of the Siv3D Engine.
+// Copyright (c) 2008-2026 Ryo Suzuki
+// Copyright (c) 2016-2026 OpenSiv3D Project
+// Licensed under the MIT License.
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+
+namespace
+{
+	Image RenderIcons(const Size size, auto draw)
+	{
+		REQUIRE(System::Update());
+		const RenderTexture canvas{ size, ColorF{ 0, 0 } };
+		REQUIRE(canvas);
+		const ScopedRenderTarget2D target{ canvas };
+		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+		const ScopedScissorRect2D scissor{ none };
+		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
+		const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D, SamplerState::ClampNearest };
+		draw();
+		Image result;
+		REQUIRE(canvas.readAsImage(result));
+		return result;
+	}
+}
+
+TEST_CASE("TextIcon.baseline_and_advance")
+{
+	const Texture texture{ Image{ 4, 2, Palette::White } };
+	REQUIRE(texture);
+	const TextureRegion source{ texture };
+	const TextIcon icon{ source };
+	REQUIRE(icon);
+	const Vec2 pos{ 10, 20 };
+	CHECK(icon.advance(8) == 16);
+	CHECK(icon.regionBase(8, pos) == RectF{ 10, 13, 16, 8 });
+	CHECK(TextIcon{ source.scaled(-1, 2) }.advance(8) == 8);
+	const TextIcon centered{ source, U"button", { .height = 0.5, .baseline = 0.25, .advance = 1.5 } };
+	CHECK(centered.advance(8) == 12);
+	CHECK(centered.regionBase(8, pos) == RectF{ 12, 19, 8, 4 });
+	const TextIcon overlay{ source, U"", { .advance = 0.0 } };
+	CHECK(overlay.advance(8) == 0);
+	CHECK(overlay.regionBase(8, pos) == RectF{ 2, 13, 16, 8 });
+
+	const RectF empty{ pos, 0, 0 };
+	TextIcon missing;
+	CHECK_FALSE(missing.replace(source));
+	for (const auto& invalid : { TextIcon{}, TextIcon{ TextureRegion{} }, TextIcon{ ImageView{} },
+		TextIcon{ source.scaled(0, 1) }, TextIcon{ source.scaled(1, 0) },
+		TextIcon{ source, U"button", { .height = 0.0 } }, TextIcon{ source, U"", { .height = -1.0 } },
+		TextIcon{ source, U"", { .advance = -0.5 } } })
+	{
+		CHECK(invalid.isEmpty());
+		CHECK_FALSE(invalid);
+		CHECK(invalid.altText().isEmpty());
+		CHECK(invalid.advance(8) == 0);
+		CHECK(invalid.regionBase(8, pos) == empty);
+		CHECK(invalid.drawBase(8, pos) == empty);
+	}
+	for (const double size : { 0.0, -8.0 })
+	{
+		CHECK(icon.advance(size) == 0);
+		CHECK(icon.regionBase(size, pos) == empty);
+		CHECK(icon.drawBase(size, pos) == empty);
+	}
+}
+
+TEST_CASE("TextIcon.shared_replacement_and_lifetime")
+{
+	TextIcon retained;
+	{
+		const Texture texture{ Image{ 2, 2, Palette::Red } };
+		String label = U"Jump";
+		HashMap<String, TextIcon> icons;
+		icons.try_emplace(U"jump", TextureRegion{ texture }, label, TextIconOptions{ .baseline = 1.0 });
+		label[0] = U'X';
+		CHECK(icons.find(U"missing") == icons.end());
+		const auto it = icons.find(U"jump");
+		REQUIRE(it != icons.end());
+		retained = it->second;
+	}
+	const TextIcon copy = retained;
+	const auto check = [&](const int32 width, const Color color)
+	{
+		REQUIRE(copy);
+		CHECK(copy.altText() == U"Jump");
+		CHECK(copy.advance(2) == width);
+		const Vec2 pos{ 0, 2 };
+		CHECK(copy.regionBase(2, pos) == RectF{ 0, 0, width, 2 });
+		const Image pixels = RenderIcons({ width, 2 }, [&]
+		{
+			CHECK(copy.drawBase(2, pos) == copy.regionBase(2, pos));
+		});
+		CHECK(pixels == Image{ width, 2, color });
+	};
+	check(2, Palette::Red);
+
+	const Image straight{ 4, 2, Color{ 255, 128, 64, 128 } };
+	REQUIRE(retained.replace(straight, PremultiplyAlpha::Yes));
+	CHECK_FALSE(retained.replace(TextureRegion{}));
+	CHECK_FALSE(retained.replace(ImageView{}));
+	check(4, Color{ 128, 64, 32, 128 });
+
+	const Texture texture{ Image{ 2, 2, Palette::Blue } };
+	REQUIRE(retained.replace(texture(0, 0, 1, 2)));
+	CHECK_FALSE(retained.replace(texture.scaled(0, 1)));
+	check(1, Palette::Blue);
+}
+
+TEST_CASE("TextIcon.cropped_uv_and_signed_size")
+{
+	Image atlas{ 4, 4, Palette::Black };
+	atlas[1][1] = Palette::Red;
+	atlas[1][2] = Palette::Green;
+	atlas[2][1] = Palette::Blue;
+	atlas[2][2] = Palette::White;
+	const Texture texture{ atlas, TextureDesc::NoMipmap };
+	REQUIRE(texture);
+	const auto source = texture(1, 1, 2, 2);
+	const auto pixels = RenderIcons({ 8, 2 }, [&]
+	{
+		const auto draw = [](const TextureRegion& region, const double x)
+		{
+			const TextIcon icon{ region, U"", { .baseline = 1.0 } };
+			CHECK(icon.advance(2) == 2);
+			CHECK(icon.drawBase(2, { x, 2 }) == RectF{ x, 0, 2, 2 });
+		};
+		draw(source.mirrored(), 0);
+		draw(source.scaled(1, -1), 2);
+		draw(source.flipped().scaled(-1, 1), 4);
+		draw(source.mirrored().flipped().scaled(-1), 6);
+	});
+	for (int32 y = 0; y < 2; ++y)
+	for (int32 x = 0; x < 2; ++x)
+	{
+		CAPTURE(x, y);
+		CHECK(pixels[y][x] == atlas[1 + y][2 - x]);
+		CHECK(pixels[y][2 + x] == atlas[2 - y][1 + x]);
+		CHECK(pixels[y][4 + x] == atlas[2 - y][2 - x]);
+		CHECK(pixels[y][6 + x] == atlas[1 + y][1 + x]);
+	}
+}
+
+TEST_CASE("TextIcon.replacement_between_runs")
+{
+	const Texture first{ Image{ 4, 4, Palette::Red } };
+	const Texture second{ Image{ 8, 8, Palette::Blue } };
+	TextIcon key{ TextureRegion{ first }, U"決定", { .advance = 1.5 } };
+	const TextIcon copy = key;
+	const RectF box = copy.regionBase(16, { 0, 32 });
+	const Font font{ FontMethod::MSDF, 32, Typeface::Bold };
+	const auto letter = font(U"A");
+	const Image pixels = RenderIcons({ 96, 48 }, [&]
+	{
+		copy.drawBase(16, { 0, 32 });
+		letter.drawBase(30, 32);
+		REQUIRE(key.replace(TextureRegion{ second }));
+		CHECK(copy.regionBase(16, { 0, 32 }) == box);
+		CHECK(copy.advance(16) == 24);
+		copy.drawBase(16, { 64, 32 });
+	});
+	CHECK(pixels[24][12] == Palette::Red);
+	CHECK(pixels[24][76] == Palette::Blue);
+}
+
+TEST_CASE("TextIcon.strided_image_alpha_and_tint")
+{
+	TextIcon original, tinted;
+	{
+		Image sheet{ 5, 4, Palette::Black };
+		sheet[1][2] = Color{ 128, 64, 32, 128 };
+		sheet[2][3] = Palette::Blue;
+		const ImageView view = sheet(2, 1, 2, 2);
+		original = TextIcon{ view, U"", { .baseline = 1.0 } };
+		sheet[1][2] = Color{ 255, 128, 64, 128 };
+		tinted = TextIcon{ view, U"", { .baseline = 1.0, .tint = true }, PremultiplyAlpha::Yes };
+		CHECK(sheet[1][2] == Color{ 255, 128, 64, 128 });
+		sheet.fill(Palette::White);
+	}
+	const Image pixels = RenderIcons({ 6, 2 }, [&]
+	{
+		const ColorF color{ 0.5, 0.0, 1.0, 0.5 };
+		original.drawBase(2, { 0, 2 });
+		original.drawBase(2, { 2, 2 }, color);
+		tinted.drawBase(2, { 4, 2 }, color);
+	});
+	CHECK(pixels[0][0] == Color{ 128, 64, 32, 128 });
+	CHECK(pixels[1][1] == Palette::Blue);
+	CHECK(pixels[0][2] == Color{ 64, 32, 16, 64 });
+	CHECK(pixels[0][4] == Color{ 32, 0, 16, 64 });
+}

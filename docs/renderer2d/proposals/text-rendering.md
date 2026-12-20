@@ -11,13 +11,13 @@
 短いスコア表示には今の `font(U"SCORE ", score).drawAt(center)` を残す。会話文では、内容や枠が変わった時だけ配置し、描画中は色や表示範囲、選択を変えられるようにする。以下は設計用の擬似コード。
 
 ```text
-TextIcons icons;
-icons.add(U"jump", buttonRegion, U"ジャンプキー");  // TextureRegion
-icons.add(U"coin", coinView, U"コイン");           // ImageView
+HashMap<String, TextIcon> icons;
+icons.try_emplace(U"jump", buttonRegion, U"ジャンプキー");  // TextureRegion
+icons.try_emplace(U"coin", coinView, U"コイン");           // ImageView
 
 RichText message;
 message.append(U"扉を開くには ")
-       .append(icons[U"jump"])
+       .append(icons.at(U"jump"))
        .append(U" を")
        .append(U"長押し", { .font = bold, .color = Palette::Orange })
        .append(U"してください。");
@@ -49,7 +49,7 @@ const auto caret = layout.caretRect(hit.position);
 | P3 | BudouX 日本語モデルの C++ 推論と原文位置を返す処理 | 固定した参照実装との境界比較が通り、幅・文字サイズを与えずに使える。未使用時はモデルを読み込まない。 |
 | P4 | アイコン素材の登録と差し替え、太字に使う書体の組み合わせ例 | 元画像の破棄後、部分画像、反転、半透明、未登録名を検証。フォントとテクスチャを毎フレーム生成しない。 |
 
-P0〜P4 を先行作業の一区切りにする。P3・P4 は小さな利用例で既存 API の組み合わせも評価し、共通化する価値のある部分だけを公開する。ここでは段落への流し込み、タグ言語、汎用アセット管理、アトラスの全面改修、IME の完成を求めない。
+P0〜P4 の先行作業では[文字境界と文節](../text-boundaries.md)、[アイコンと太字](../text-icons.md)を独立に利用できる。段落への流し込みと原文への対応付けは本体で行う。タグ言語、汎用アセット管理、アトラスの全面改修、IME の完成は含めない。
 
 ### HarfBuzz の正確性と長文の実行時性能
 
@@ -88,12 +88,9 @@ Release で 16、256、4,096、65,536 UTF-32 要素を目安に、反復文と�
 
 ### P4　素材と文字の対応
 
-アプリが所有する名前付きの表から画像を参照する。文中では画像を明示的に挿入し、毎回辞書を引かずに済む参照を保持する。既存の [Icon](../../../Siv3D/include/Siv3D/Icon.hpp) や私用領域の文字と衝突しない。将来の台本用に `[icon=jump]` や特定文字への割り当てが必要なら、読み込み時に同じ要素へ変換する。
+本体は [TextIcon と書体の使い分け](../text-icons.md)に沿って画像を明示的に挿入し、アプリが選んだ `Font` を文字範囲に指定する。既存の [Icon](../../../Siv3D/include/Siv3D/Icon.hpp) や私用領域の文字とは独立に扱う。台本の `[icon=jump]` などは読み込み時に同じ要素へ変換できる。
 
-- [TextureRegion](../../../Siv3D/include/Siv3D/TextureRegion.hpp) はテクスチャを共有し、UV、反転、表示サイズを含めて値で保持する。向きと正の占有幅を分け、GPU から画素を読み戻さない。
-- [ImageView](../../../Siv3D/include/Siv3D/ImageView.hpp) は非所有なので、登録時に行間隔を考慮して一度だけ取り込む。最初は `Texture{ view.cloned() }` で費用を測る。[標準 2D の乗算済みアルファ](../../../Siv3D/include/Siv3D/Texture.hpp)を前提に、未乗算の入力は明示的に変換する。
-- 既定は高さ 1 em、縦横比を保持し、文字色のアルファのみ適用。送り・ベースライン・着色・代替文を指定できるようにする。未登録は代替表示と診断、同寸法のキー画像差し替えは再描画だけで済ませる。表が破棄されても既存レイアウトの素材を失わない。
-- 太字は利用者が用意した `Font` を範囲に指定できる形から始める。太字専用の書体、可変フォントの定義済みスタイル、[合成太字](../../../Siv3D/include/Siv3D/FontOptions.hpp)を区別する。太字用の代替書体も選べるようにし、自動合成や書体ファミリーの新設は作例で必要性を判断する。
+画像の縦横比が変わった場合の再配置と、同じ比率で差し替えた場合の再描画を分ける。行内の画像を描く時は MSDF 文字用のシェーダを適用しない。太字の自動合成や独自の書体ファミリー管理は、利用者が書体を指定する方式で不足する場面が出てから検討する。
 
 ## 本体の実装順
 

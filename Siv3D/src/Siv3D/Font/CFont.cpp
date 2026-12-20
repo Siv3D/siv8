@@ -39,14 +39,16 @@ namespace s3d
 
 			if (::FT_Get_MM_Var(face, &mmVar) == 0)
 			{
+				const ScopeExit cleanup{ [mmVar] { SIV3D_ENGINE(Font)->done_MM_Var(mmVar); } };
+
 				for (::FT_UInt styleIndex = 0; styleIndex < mmVar->num_namedstyles; ++styleIndex)
 				{
-					::FT_Set_Named_Instance(face, (1 + styleIndex));
-					
-					faces << GetFontFaceProperties(face, mmVar->namedstyle[styleIndex].coords);
+					const ::FT_UInt instanceIndex = (1 + styleIndex);
+					if (::FT_Set_Named_Instance(face, instanceIndex) == 0)
+					{
+						faces << GetFontFaceProperties(face, mmVar, instanceIndex);
+					}
 				}
-
-				SIV3D_ENGINE(Font)->done_MM_Var(mmVar);
 			}
 			else
 			{

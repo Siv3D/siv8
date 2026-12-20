@@ -131,6 +131,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 粒子ごとに絵柄を変える・連番を再生する | [タグ・年齢・寿命で選ぶ](guides/particle-image.md#粒子ごとに絵柄を選ぶ) | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#particle-studies)・[塗りと輪郭の星](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |
 | ゲームにパーティクル演出を加える | [ドット絵の爆発・墨の斬撃・水しぶき・ダメージ表示](guides/particle-image.md#作例をゲームに組み込む) | [花火・焚き火・花吹雪・クラゲ](guides/particle-image.md#時間に合わせて動かす) |
 | ダメージ・スコア・タイマー・英字タイトルの書体を選ぶ | [ゲームの英数字と書体見本](guides/game-fonts.md) | [コンボとステージ番号](../Test/Manual/PatternCollection.md)・[残り HP](../Test/Manual/TransitionAndSmooth.md) |
+| 会話文にキー画像を並べ、途中の文字を太字にする | [TextIcon](../Siv3D/include/Siv3D/TextIcon.hpp)・[アイコンと書体の選び方](../docs/renderer2d/text-icons.md) | [操作キーの切り替えと太字の比較](../Test/Manual/TextIcon.md) |
 | 文字に輪郭や発光を付ける | [TextStyle](../Siv3D/include/Siv3D/TextStyle.hpp) | [フォントの基本サイズと描画サイズを変えて比較](../Test/Manual/TextStyle.md) |
 | 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp)・[PNG の圧縮設定](../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |
 | 立体を組み立てて OBJ を出力する | [Mesh3D のモデリング](guides/mesh3d.md)・[組み立てと出力](guides/mesh3d-assembly.md) | [組み立て例](../Test/Manual/Mesh3DAssemblyExamples.md)・[出力した OBJ の確認](../docs/mesh3d/preview.md) |

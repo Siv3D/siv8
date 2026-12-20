@@ -1351,6 +1351,9 @@
     <Filter Include="src\Siv3D\NotificationActionCategory">
       <UniqueIdentifier>{ebdc5093-a130-482f-9de9-6c9e70c9a492}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\TextIcon">
+      <UniqueIdentifier>{b617edc4-cdce-4016-8094-94e09b3437fb}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\TextToSpeech">
       <UniqueIdentifier>{140fde33-4e64-4dc7-8dc2-84a16324ef24}</UniqueIdentifier>
     </Filter>
@@ -6321,6 +6324,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Icon\CIcon.hpp">
       <Filter>src\Siv3D\Icon</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextIcon.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\TextLayoutResult.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -10180,6 +10186,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\NotificationActionCategory\SivNotificationActionCategory.cpp">
       <Filter>src\Siv3D\NotificationActionCategory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\TextIcon\SivTextIcon.cpp">
+      <Filter>src\Siv3D\TextIcon</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\TextToSpeech\SivTextToSpeech.cpp">
       <Filter>src\Siv3D\TextToSpeech</Filter>

@@ -55,5 +55,5 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	[[nodiscard]]
-	FontFaceProperties GetFontFaceProperties(::FT_Face face, const FT_Fixed* namedStyleCoords);
+	FontFaceProperties GetFontFaceProperties(::FT_Face face, const ::FT_MM_Var* mmVar, ::FT_UInt instanceIndex = 0);
 }
