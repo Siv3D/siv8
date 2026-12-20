@@ -83,8 +83,8 @@ namespace s3d
 			double size;
 			hb_language_t language;
 			hb_script_t script;
-			const TextIcon* icon;
 			bool control;
+			const TextIcon* icon;
 		};
 
 		struct Paint
@@ -363,7 +363,7 @@ namespace s3d
 				}
 
 				AppendGrapheme(segments, unicode, ch, { range, font, fontSize, lang, HB_SCRIPT_COMMON,
-					(current->icon ? &current->icon : nullptr), (hardBreak || IsControl(ch)) });
+					(hardBreak || IsControl(ch)), (current->icon ? &current->icon : nullptr) });
 			}
 			return true;
 		}
@@ -392,7 +392,7 @@ namespace s3d
 			}
 
 			Array<Segment> parts;
-			const Segment ascii{ { 0, text.size() }, &font, size, HB_LANGUAGE_INVALID, script, nullptr, false };
+			const Segment ascii{ { 0, text.size() }, &font, size, HB_LANGUAGE_INVALID, script, false, nullptr };
 			std::span<const Segment> segments{ &ascii, 1 };
 			if (script == HB_SCRIPT_INVALID)
 			{
@@ -401,7 +401,7 @@ namespace s3d
 				{
 					const char32 ch = text[range.begin];
 					AppendGrapheme(parts, unicode, ch, { range, &font, size, HB_LANGUAGE_INVALID,
-						HB_SCRIPT_COMMON, nullptr, IsControl(ch) });
+						HB_SCRIPT_COMMON, IsControl(ch), nullptr });
 				}
 				if (rtl)
 				{

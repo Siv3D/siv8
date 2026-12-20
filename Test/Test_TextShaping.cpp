@@ -474,6 +474,70 @@ TEST_CASE("TextShaping.arabic_fallback_boundaries")
 	CHECK(resized.runs()[2].font == primary);
 }
 
+TEST_CASE("TextShaping.arabic_repeated_fallback_context")
+{
+	const Font primary{ FontMethod::Bitmap, 40, Test::JoiningPrimary };
+	const Font fallback{ FontMethod::Bitmap, 40, Test::JoiningFallback };
+	const Font latin{ FontMethod::Bitmap, 40, Typeface::ChangaOne_Italic };
+	REQUIRE(primary.addFallback(fallback));
+	REQUIRE(latin.addFallback(primary));
+	REQUIRE(latin.addFallback(fallback));
+	constexpr auto rtl = ReadingDirection::RightToLeft;
+
+	// Compare each occurrence against a separate shaping call. Include marks, required
+	// ligatures, missing letters, and the same missing cluster in different joining forms.
+	constexpr StringView words[]{ U" بَتَب ", U" بلا ", U" بَتَب ", U" بلا ", U" نتب ", U" نت ",
+		U" تن ", U" نتب ", U" نت ", U" تن ", U" ب\u200Cتب ", U" ب\u200Dتب ", U" بتبتبتبت ", U" بتبتبتبتب ",
+		U" تنبت ", U" تنبت ", U" تنبت " };
+	String text;
+	for (const auto word : words)
+	{
+		text += word;
+	}
+	for (const auto& font : { primary, latin })
+	{
+		const TextLineOptions options{ .direction = rtl, .ligatures = EnableLigatures::No, .language = U"ar" };
+		const TextLine line{ font, text, options };
+		const DrawableText label{ font, text, rtl, EnableLigatures::No };
+		const auto resolved = font.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+		REQUIRE(line);
+		REQUIRE(line.glyphs().size() == resolved.size());
+		REQUIRE(label.resolvedGlyphs.size() == resolved.size());
+		size_t index = 0, base = text.size();
+		Vec2 pen{ 0, 0 };
+		for (size_t i = std::size(words); i > 0; --i)
+		{
+			const auto word = words[i - 1];
+			CAPTURE(word.toUTF8());
+			base -= word.size();
+			const TextLine part{ font, word, options };
+			const auto ids = font.getResolvedGlyphs(word, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+			REQUIRE(part.glyphs().size() == ids.size());
+			REQUIRE((index + ids.size()) <= resolved.size());
+			for (size_t j = 0; j < ids.size(); ++j, ++index)
+			{
+				const auto& actual = line.glyphs()[index];
+				const auto& expected = part.glyphs()[j];
+				CHECK(actual.source == TextRange{ base + expected.source.begin, base + expected.source.end });
+				CHECK(actual.glyphIndex == expected.glyphIndex);
+				CHECK(actual.advance == expected.advance);
+				CHECK(actual.offset == expected.offset);
+				CHECK(actual.unsafeToBreak == expected.unsafeToBreak);
+				CHECK(actual.pen == pen);
+				pen += expected.advance;
+				for (const auto& g : { resolved[index], label.resolvedGlyphs[index] })
+				{
+					CHECK(g.pos == (base + ids[j].pos));
+					CHECK(g.fontIndex == ids[j].fontIndex);
+					CHECK(g.glyphIndex == ids[j].glyphIndex);
+				}
+			}
+		}
+		CHECK(index == resolved.size());
+		CHECK(pen.x == line.width());
+	}
+}
+
 TEST_CASE("TextShaping.vertical_origins_and_column_height")
 {
 	constexpr StringView text = U"「縦。」か\u3099A  ";

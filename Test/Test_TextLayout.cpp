@@ -226,6 +226,56 @@ TEST_CASE("TextLayout.no_break_and_overflow")
 	CHECK(one.hiddenRange() == TextRange{ 1, 3 });
 }
 
+TEST_CASE("TextLayout.reflow_restores_source_glyphs")
+{
+	const Font font{ 40, Typeface::ChangaOne_Italic };
+	const Font marks{ 40, Typeface::Oxanium_ExtraBold };
+	const Image image{ 8, 8, Palette::Blue };
+	const TextIcon icon{ image, U"button" };
+	for (const bool positioned : { false, true })
+	{
+		CAPTURE(positioned);
+		RichText text;
+		text.append(U"AV\t").append(icon).append(U"VA", { .color = Palette::Orange });
+		if (positioned)
+		{
+			text.append(U"t\u0301", { .font = marks });
+		}
+		const TextLine reference{ font, text };
+		REQUIRE(reference);
+		REQUIRE(reference.runs().size() >= 4);
+		if (positioned)
+		{
+			REQUIRE_FALSE(reference.glyphs().back().offset.isZero());
+		}
+
+		for (const auto height : { Optional<double>{ 0.0 }, Optional<double>{} })
+		{
+			TextLayout layout{ font, text, { .height = height } };
+			REQUIRE(layout);
+			CHECK(layout.glyphs().isEmpty() == height.has_value());
+			const TextLayout saved = layout;
+			REQUIRE(layout.reflow(1.0));
+			REQUIRE(layout.reflow(reference.width()));
+			REQUIRE(layout.fits());
+			REQUIRE(layout.lines().size() == 1);
+			REQUIRE(layout.glyphs().size() == reference.glyphs().size());
+			for (size_t i = 0; i < reference.glyphs().size(); ++i)
+			{
+				const auto& a = layout.glyphs()[i];
+				const auto& b = reference.glyphs()[i];
+				CHECK(a.source == b.source);
+				CHECK(a.glyphIndex == b.glyphIndex);
+				CHECK(a.pen == b.pen);
+				CHECK(a.advance == b.advance);
+				CHECK(a.offset == b.offset);
+				CHECK(a.unsafeToBreak == b.unsafeToBreak);
+			}
+			CHECK(saved.glyphs().isEmpty() == height.has_value());
+		}
+	}
+}
+
 TEST_CASE("TextLayout.emergency_break_reshapes_word")
 {
 	using enum TextLineBreak;

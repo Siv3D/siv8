@@ -479,10 +479,23 @@ TEST_CASE("TextRendering.joining_benchmark", "[.benchmark]")
 		const String sparse = Repeat(U"بتب ", n);
 		const String joined = Repeat(U"بت", n);
 		const String partial = Repeat(U"نتب ", n);
+		// 1,024 different joining groups. Neither face covers the entire group.
+		String varied;
+		varied.reserve(n);
+		for (size_t i = 0; i < (n / 8); ++i)
+		{
+			varied += U"نت";
+			for (size_t j = 0; j < 5; ++j)
+			{
+				varied.push_back(U"بلتن"[(i >> (2 * j)) & 3]);
+			}
+			varied.push_back(U' ');
+		}
 		Measure("rtl-covered", n, [&] { return primary(rtl, known).resolvedGlyphs.size(); });
 		Measure("rtl-words", n, [&] { return primary(rtl, sparse).resolvedGlyphs.size(); });
 		Measure("rtl-connected", n, [&] { return primary(rtl, joined).resolvedGlyphs.size(); });
 		Measure("rtl-partial", n, [&] { return primary(rtl, partial).resolvedGlyphs.size(); });
+		Measure("rtl-varied", n, [&] { return primary(rtl, varied).resolvedGlyphs.size(); });
 	}
 }
 

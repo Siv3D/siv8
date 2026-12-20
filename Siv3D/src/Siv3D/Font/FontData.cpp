@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <algorithm>
+# include <array>
 # include <limits>
 # include "FontData.hpp"
 # include "FontUtility.hpp"
@@ -448,16 +449,112 @@ namespace s3d
 			return group;
 		}
 
-		bool ResolveFallbacks(const StringView text, const HarfBuzzGlyphs primary, const uint32 runEnd, const bool rtl,
-			const Array<FontData::FallbackFont>& fallbacks, const auto& shape, const auto& append)
+		// アラビア文字の代替だけを対象に、同じ形成区間の中で直近の結果を使い回す。
+		// 空白で接続が切れるまでの両側の文脈を含めて比較し、語全体と語中の再試行を区別する。
+		class JoiningCache
 		{
-			const auto resolve = [&](const size_t first, const size_t limit)
+		public:
+
+			bool shape(const StringView text, FontData& font, const uint32 begin, const uint32 end,
+				const auto& form, HarfBuzzGlyphs& glyphs, HarfBuzzPositions* positions)
 			{
-				return ResolveClusters(primary, first, limit, runEnd, rtl, fallbacks, shape, append);
+				// 異なる語が続くときは検索と複製を抑える。途中で反復が始まれば再び利用できる。
+				if ((m_attempts++ % 128) >= 16)
+				{
+					return form(font, begin, end, glyphs);
+				}
+
+				uint32 first = begin, last = end;
+				while (first && (text[first - 1] != U' ') && ((last - first) < MaxLength))
+				{
+					--first;
+				}
+				while ((last < text.size()) && (text[last] != U' ') && ((last - first) < MaxLength))
+				{
+					++last;
+				}
+				if ((not first) || (last == text.size()) || (MaxLength < (last - first))
+					|| (text[first - 1] != U' ') || (text[last] != U' '))
+				{
+					return form(font, begin, end, glyphs);
+				}
+
+				const StringView word = text.substr(first, (last - first));
+				for (size_t i = 0; i < m_count; ++i)
+				{
+					auto& item = m_items[i];
+					if ((item.font != &font) || (item.offset != (begin - first))
+						|| (item.length != (end - begin)) || (item.word != word))
+					{
+						continue;
+					}
+					m_attempts = 0;
+					for (size_t j = 0; j < item.count; ++j)
+					{
+						auto& cluster = item.glyphs[j].cluster;
+						cluster = (begin + (cluster - item.begin));
+					}
+					item.begin = begin;
+					glyphs = { item.glyphs.data(), item.count };
+					if (positions)
+					{
+						*positions = { item.positions.data(), item.count };
+					}
+					return true;
+				}
+
+				if (not form(font, begin, end, glyphs))
+				{
+					return false;
+				}
+				// 欠字も含めて保存する。借りた HarfBuzz のバッファは次の形成で上書きされる。
+				if ((not glyphs.empty()) && (glyphs.size() <= MaxLength))
+				{
+					auto& item = m_items[m_next];
+					item.font = &font;
+					item.word = word;
+					item.offset = (begin - first);
+					item.length = (end - begin);
+					item.begin = begin;
+					item.count = glyphs.size();
+					std::copy(glyphs.begin(), glyphs.end(), item.glyphs.begin());
+					if (positions)
+					{
+						std::copy(positions->begin(), positions->end(), item.positions.begin());
+					}
+					m_next = ((m_next + 1) % m_items.size());
+					m_count = Min((m_count + 1), m_items.size());
+				}
+				return true;
+			}
+
+		private:
+
+			static constexpr uint32 MaxLength = 8;
+
+			struct Entry
+			{
+				const FontData* font;
+				StringView word;
+				uint32 offset, length, begin;
+				size_t count;
+				std::array<hb_glyph_info_t, MaxLength> glyphs;
+				std::array<hb_glyph_position_t, MaxLength> positions;
 			};
+
+			std::array<Entry, 8> m_items;
+			size_t m_attempts = 0;
+			size_t m_count = 0;
+			size_t m_next = 0;
+		};
+
+		bool ResolveFallbacks(const StringView text, const HarfBuzzGlyphs primary, const uint32 runEnd, const bool rtl,
+			const Array<FontData::FallbackFont>& fallbacks, const auto& form, const auto& append,
+			const hb_script_t script, HarfBuzzPositions* positions)
+		{
 			if (not rtl)
 			{
-				return resolve(0, primary.size());
+				return ResolveClusters(primary, 0, primary.size(), runEnd, false, fallbacks, form, append);
 			}
 
 			const auto missing = [](const auto& glyph) { return (glyph.codepoint == GlyphIndexNotdef); };
@@ -466,6 +563,17 @@ namespace s3d
 				append(primary, 0, primary.size(), 0, runEnd);
 				return true;
 			}
+
+			JoiningCache cache;
+			const auto shape = [&](FontData& font, const uint32 begin, const uint32 end, HarfBuzzGlyphs& glyphs)
+			{
+				return ((script == HB_SCRIPT_ARABIC) ? cache.shape(text, font, begin, end, form, glyphs, positions)
+					: form(font, begin, end, glyphs));
+			};
+			const auto resolve = [&](const size_t first, const size_t limit)
+			{
+				return ResolveClusters(primary, first, limit, runEnd, true, fallbacks, shape, append);
+			};
 
 			// 連結全体を描ける最初の書体を優先する。候補がなければ通常のクラスタ単位の解決に戻す。
 			size_t pending = 0;
@@ -531,7 +639,7 @@ namespace s3d
 			}
 		};
 		ResolveFallbacks(s, primary, static_cast<uint32>(s.size()), (readingDirection == ReadingDirection::RightToLeft),
-			m_fallbackFonts, shape, append);
+			m_fallbackFonts, shape, append, HB_SCRIPT_ARABIC, nullptr);
 		return result;
 	}
 
@@ -614,7 +722,7 @@ namespace s3d
 		}
 
 		const size_t initialSize = dst.size();
-		if (not ResolveFallbacks(text, primary, runEnd, rtl, m_fallbackFonts, shape, append))
+		if (not ResolveFallbacks(text, primary, runEnd, rtl, m_fallbackFonts, shape, append, script, &fallbackPositions))
 		{
 			dst.resize(initialSize);
 			return false;

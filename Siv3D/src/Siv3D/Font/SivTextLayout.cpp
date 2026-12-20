@@ -37,6 +37,7 @@ namespace s3d
 			size_t run;
 			size_t glyph;
 			double advance;
+			GlyphIndex glyphIndex;
 			Boundary before;
 			bool hardBreak;
 			bool tab;
@@ -82,6 +83,8 @@ namespace s3d
 		Array<TextSpan> spans;
 		Array<Unit> units;
 		Array<Vec2> extents;
+		size_t glyphCount;
+		bool compact = true;
 		Vec2 primary;
 		double tabWidth;
 		double spacing;
@@ -123,6 +126,7 @@ namespace s3d
 
 			const auto& runs = source.runs();
 			const auto& glyphs = source.glyphs();
+			glyphCount = glyphs.size();
 			extents.reserve(runs.size());
 			for (const auto& run : runs)
 			{
@@ -183,7 +187,24 @@ namespace s3d
 					width += g.advance.x;
 					unsafe |= ((g.source.begin == range.begin) && g.unsafeToBreak);
 				}
-				units.push_back({ run, firstGlyph, width, before, hard, tab, unsafe });
+				// 書記素と字形が 1 対 1 で位置補正もなければ、再配置には字形番号を残せば足りる。
+				// 画像と制御文字はそれ自体が 1 書記素の区間で、字形を持たない。
+				GlyphIndex id = GlyphIndexNotdef;
+				if (firstGlyph < glyph)
+				{
+					const auto& g = glyphs[firstGlyph];
+					id = g.glyphIndex;
+					compact &= ((glyph == (firstGlyph + 1)) && (g.source == range) && (g.advance.y == 0) && g.offset.isZero());
+				}
+				else
+				{
+					compact &= ((run < runs.size()) && (runs[run].glyphCount == 0) && (runs[run].source == range));
+				}
+				units.push_back({ run, firstGlyph, width, id, before, hard, tab, unsafe });
+			}
+			if (compact)
+			{
+				return;
 			}
 
 			// 合字の中で長い単語を分ける場合の仮の幅。選んだ行は必ず再形成して収まりを判定する。
@@ -313,10 +334,13 @@ namespace s3d
 
 		// 元の区間を行に合わせて切り出し、ペンを行頭から積み直す。画像は位置だけを決める。
 		void append(TextLayout& dst, TextLayoutLine& line, Vec2& pen, const TextLine& input,
-			const size_t firstRun, const size_t firstGlyph, const size_t lastGlyph, const size_t base) const
+			const size_t base, size_t unit = 0, const size_t endUnit = 0) const
 		{
 			const bool original = (&input == &source);
 			const bool generated = (&input == &marker);
+			const size_t firstRun = (original ? units[unit].run : 0);
+			const size_t firstGlyph = (original ? units[unit].glyph : 0);
+			const size_t lastGlyph = (original ? ((endUnit == units.size()) ? glyphCount : units[endUnit].glyph) : input.glyphs().size());
 			if (not original)
 			{
 				line.ascender = Max(line.ascender, input.ascender());
@@ -351,16 +375,30 @@ namespace s3d
 					{
 						pen.x += tabAdvance(pen.x);
 					}
+					++unit;
 				}
-				for (size_t j = start; j < end; ++j)
+				else if (original && compact)
 				{
-					const auto& glyph = input.glyphs()[j];
-					const TextRange mapped = (generated ? range : TextRange{ base + glyph.source.begin, base + glyph.source.end });
-					dst.m_glyphs.push_back({ mapped, glyph.glyphIndex, pen, glyph.advance, glyph.offset, glyph.unsafeToBreak });
-					pen += glyph.advance;
+					for (size_t j = start; j < end; ++j, ++unit)
+					{
+						const auto& u = units[unit];
+						dst.m_glyphs.push_back({ source.graphemes()[unit], u.glyphIndex, pen, { u.advance, 0 }, { 0, 0 }, u.unsafe });
+						pen.x += u.advance;
+					}
+				}
+				else
+				{
+					for (size_t j = start; j < end; ++j)
+					{
+						const auto& glyph = input.glyphs()[j];
+						const TextRange mapped = (generated ? range : TextRange{ base + glyph.source.begin, base + glyph.source.end });
+						dst.m_glyphs.push_back({ mapped, glyph.glyphIndex, pen, glyph.advance, glyph.offset, glyph.unsafeToBreak });
+						pen += glyph.advance;
+					}
 				}
 				dst.m_runs.back().advance = (pen - origin);
 			}
+			SIV3D_ASSERT((not original) || (not compact) || (unit == endUnit));
 		}
 
 		[[nodiscard]]
@@ -379,18 +417,17 @@ namespace s3d
 					{
 						return false;
 					}
-					append(dst, line, pen, fragment, 0, 0, fragment.glyphs().size(), range.begin);
+					append(dst, line, pen, fragment, range.begin);
 				}
 				else
 				{
-					const size_t last = ((end == units.size()) ? source.glyphs().size() : units[end].glyph);
-					append(dst, line, pen, source, units[begin].run, units[begin].glyph, last, 0);
+					append(dst, line, pen, source, 0, begin, end);
 				}
 			}
 
 			if (ellipsis)
 			{
-				append(dst, line, pen, marker, 0, 0, marker.glyphs().size(), range.end);
+				append(dst, line, pen, marker, range.end);
 			}
 			line.width = pen.x;
 			line.baseline.y = (top + line.ascender);
@@ -447,6 +484,18 @@ namespace s3d
 			}
 		}
 		prepared->prepare(options);
+		if (prepared->compact)
+		{
+			// 高さや行数に上限があるときは、表示しない部分の容量まで引き継がない。
+			if (options.height || options.maxLines)
+			{
+				prepared->source.m_glyphs.release();
+			}
+			else
+			{
+				m_glyphs = std::move(prepared->source.m_glyphs);
+			}
+		}
 		m_prepared = std::move(prepared);
 		if (not arrange(options.width, options.height))
 		{
@@ -496,7 +545,7 @@ namespace s3d
 		m_glyphs.clear();
 		if ((not height) && (data.maxLines == std::numeric_limits<size_t>::max()))
 		{
-			m_glyphs.reserve(data.source.glyphs().size());
+			m_glyphs.reserve(data.glyphCount);
 		}
 		m_truncated = true;
 		m_width = m_height = 0;

@@ -20,9 +20,9 @@
 
 ## テキストレンダリング
 
-- [第 4 段階の残り](docs/renderer2d/proposals/text-rendering.md#第-4-段階の残り)として、連結全体を代替できない場合の二重の再試行を減らせるか検証する。必須合字と主書体の優先順位を保つ。
-- [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)の完全対応は初回公開の必須条件にしない。SheenBidi を第一候補に、合字・制御文字を含むキャレット、行内の分離選択、文字送りと保持量を独立して試作する。
-- [第 5 段階の比較](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)で、FreeType の版の差を解消する。Windows で言語・ヒンティング、短い区間の一括形成、縦書き、独自シェーダの復元を確認する。長文の一時配列と保持量、代替書体の再形成コストを測る。
+- [第 4 段階の残り](docs/renderer2d/proposals/text-rendering.md#第-4-段階の残り)として、どの書体でも連結全体を補えない場合の必須合字と書体の優先順位を検討する。異なる語が続く場合の再試行、合字や位置補正を一部に含む長文の保持量も比較する。
+- [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)の完全対応は初回公開の必須条件にしない。SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
+- [第 5 段階の比較](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)で、FreeType の版の差を解消する。Windows で言語・ヒンティング、短い区間の一括形成、縦書き、独自シェーダの復元を確認する。長文の保持量と代替書体の再試行も同じ入力で両 OS を比較する。
 
 ## Physics2D
 
