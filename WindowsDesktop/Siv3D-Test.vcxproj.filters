@@ -565,6 +565,12 @@
     <ClCompile Include="..\Test\Test_DrawableText.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_TextShaping.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_TextRendering.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_FontGlyph.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -1046,6 +1052,9 @@
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\WindowFullscreenTestHelper.hpp">
+      <Filter>Test</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Test\TextShapingFont.hpp">
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\TextureMipmapTestHelper.hpp">

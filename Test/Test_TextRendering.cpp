@@ -1,0 +1,333 @@
+//-----------------------------------------------
+// This file is part of the Siv3D Engine.
+// Copyright (c) 2008-2026 Ryo Suzuki
+// Copyright (c) 2016-2026 OpenSiv3D Project
+// Licensed under the MIT License.
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+# include "TextShapingFont.hpp"
+# include <Siv3D/Print/CPrint.hpp>
+# include <ThirdParty-prebuilt/harfbuzz/hb-ot.h>
+# include <algorithm>
+# include <array>
+# include <chrono>
+# include <cstdio>
+
+namespace
+{
+	using Clock = std::chrono::steady_clock;
+	constexpr int32 FontSize = 40;
+	constexpr std::array<size_t, 6> Lengths{ 16, 256, 4096, 16384, 32768, 65536 };
+	constexpr StringView Dialogue = U"扉を開くにはボタンを長押ししてください。次の駅まであと 12 km。地図を開きますか？";
+	using Samples = std::array<double, 31>;
+
+	String Repeat(const StringView phrase, const size_t length)
+	{
+		String result;
+		result.reserve(length);
+		while (result.size() < length)
+		{
+			result.append(phrase.substr(0, length - result.size()));
+		}
+		return result;
+	}
+
+	void Report(const char* label, const size_t n, Samples samples)
+	{
+		std::sort(samples.begin(), samples.end());
+		std::printf("text %-22s n=%5zu median_us=%10.3f p95_us=%10.3f us_per_k=%9.3f\n",
+			label, n, samples[15], samples[29], samples[15] * 1000 / static_cast<double>(n));
+	}
+
+	template <typename F>
+	void Measure(const char* label, const size_t n, F operation, const size_t batch = 1)
+	{
+		Samples samples;
+		double sum = static_cast<double>(operation());
+		for (auto& time : samples)
+		{
+			const auto start = Clock::now();
+			for (size_t i = 0; i < batch; ++i)
+			{
+				sum += static_cast<double>(operation());
+			}
+			time = MicrosecondsF{ Clock::now() - start }.count() / static_cast<double>(batch);
+		}
+		REQUIRE(sum > 0);
+		Report(label, n, samples);
+	}
+
+	// Same input and segment properties as FontFace::getHarfBuzzGlyphInfo() for horizontal text.
+	void Shape(const char* label, const StringView text, const bool openType, const Typeface typeface = Typeface::Regular)
+	{
+		const auto source = GetTypefaceInfo(typeface, FontMethod::Bitmap);
+		const Test::ShapingFont ref{ source.path, FontSize, source.faceIndex };
+		auto* buffer = ref.buffer;
+		if (openType)
+		{
+			hb_ot_font_set_funcs(ref.font);
+		}
+		const Array<uint32> input(text.begin(), text.end());
+		Samples add, shape, copy;
+		const auto run = [&](double& addTime, double& shapeTime, double& copyTime)
+		{
+			const auto start = Clock::now();
+			hb_buffer_clear_contents(buffer);
+			hb_buffer_set_direction(buffer, HB_DIRECTION_LTR);
+			hb_buffer_set_script(buffer, HB_SCRIPT_COMMON);
+			hb_buffer_add_utf32(buffer, input.data(), static_cast<int>(input.size()), 0, static_cast<int>(input.size()));
+			hb_buffer_guess_segment_properties(buffer);
+			const auto ready = Clock::now();
+			hb_shape(ref.font, buffer, nullptr, 0);
+			const auto shaped = Clock::now();
+			uint32 count = 0;
+			const auto* info = hb_buffer_get_glyph_infos(buffer, &count);
+			Array<ResolvedGlyph> glyphs(count);
+			for (uint32 i = 0; i < count; ++i)
+			{
+				glyphs[i] = { 0, info[i].codepoint, info[i].cluster };
+			}
+			const auto end = Clock::now();
+			addTime = MicrosecondsF{ ready - start }.count();
+			shapeTime = MicrosecondsF{ shaped - ready }.count();
+			copyTime = MicrosecondsF{ end - shaped }.count();
+			return glyphs;
+		};
+
+		double firstAdd, firstShape, firstCopy;
+		const auto first = run(firstAdd, firstShape, firstCopy);
+		REQUIRE_FALSE(first.isEmpty());
+		std::printf("first %s n=%zu glyphs=%zu add_us=%.3f shape_us=%.3f copy_us=%.3f\n",
+			label, text.size(), first.size(), firstAdd, firstShape, firstCopy);
+		for (size_t i = 0; i < shape.size(); ++i)
+		{
+			const auto result = run(add[i], shape[i], copy[i]);
+			REQUIRE(result.size() == first.size());
+			CHECK(result[i % result.size()].glyphIndex == first[i % result.size()].glyphIndex);
+		}
+		REQUIRE(hb_buffer_allocation_successful(buffer));
+		if (not openType)
+		{
+			Report("prepare", text.size(), add);
+			Report("copy", text.size(), copy);
+		}
+		Report(label, text.size(), shape);
+	}
+}
+
+TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
+{
+	const Font font{ FontSize, Typeface::Regular };
+	REQUIRE(font);
+	const Test::ShapingFont ref{ GetTypefaceInfo(Typeface::Regular, FontMethod::Bitmap).path, FontSize };
+	int major, minor, patch;
+	FT_Library_Version(ref.library, &major, &minor, &patch);
+	std::printf("font=%s base=%d hb=%s ft=%d.%d.%d lang=%s\n", ref.face->family_name, FontSize,
+		hb_version_string(), major, minor, patch, hb_language_to_string(hb_language_get_default()));
+	for (const size_t n : Lengths)
+	{
+		const auto text = Repeat(Dialogue, n);
+		Shape("hb-ft", text, false);
+		Shape("hb-ot", text, true);
+		const size_t batch = Max<size_t>(1, 4096 / n);
+		Measure("resolve", n, [&] { return font.getResolvedGlyphs(text).size(); }, batch);
+		Measure("construct", n, [&] { return font(text).resolvedGlyphs.size(); }, batch);
+	}
+	const size_t n = Lengths.back();
+	for (const auto phrase : { U"あ", U"0123456789", U"AV office", U"扉を開くには\n長押ししてください。\n" })
+	{
+		const auto text = Repeat(phrase, n);
+		std::printf("corpus first=U+%04X\n", static_cast<unsigned>(text.front()));
+		Shape("hb-ft", text, false);
+		Measure("resolve", n, [&] { return font.getResolvedGlyphs(text).size(); });
+		Measure("ligatures-off", n, [&] { return font.getResolvedGlyphs(text, ReadingDirection::LeftToRight,
+			EnableFontFallback::No, EnableLigatures::No).size(); });
+	}
+	// The same volume, with thousands of distinct glyphs instead of a small repeated alphabet.
+	String many;
+	for (char32 ch = U'一'; ch < U'一' + 4096; ++ch)
+	{
+		many.push_back(ch);
+	}
+	const auto mixed = Repeat(many, n);
+	const auto dialogue = Repeat(Dialogue, n);
+	Shape("cjk-dialogue-ft", dialogue, false, Typeface::CJK_Regular_JP);
+	Shape("cjk-dialogue-ot", dialogue, true, Typeface::CJK_Regular_JP);
+	Shape("cjk-ft", mixed, false, Typeface::CJK_Regular_JP);
+	Shape("cjk-ot", mixed, true, Typeface::CJK_Regular_JP);
+}
+
+TEST_CASE("TextRendering.fallback_benchmark", "[.benchmark]")
+{
+	const Font primary{ FontSize, Typeface::ChangaOne_Italic };
+	const Font latin{ FontSize, Typeface::Oxanium_ExtraBold };
+	const Font jp{ FontSize, Typeface::Regular };
+	REQUIRE(primary);
+	REQUIRE(latin);
+	REQUIRE(jp);
+	REQUIRE_FALSE(primary.hasGlyph(U'あ'));
+	REQUIRE_FALSE(latin.hasGlyph(U'あ'));
+	REQUIRE(jp.hasGlyph(U'あ'));
+
+	constexpr size_t n = 4096;
+	const String available(n, U'A');
+	const String dense(n, U'あ');
+	String sparse = available;
+	for (size_t i = 0; i < n; i += 64)
+	{
+		sparse[i] = U'あ';
+	}
+	const auto resolve = [&](const char* label, const String& text)
+	{
+		const auto glyphs = primary.getResolvedGlyphs(text);
+		REQUIRE(glyphs.size() == n);
+		std::printf("fallback %s count=%zu missing=%zu capacity=%zu\n", label,
+			static_cast<size_t>(std::count_if(glyphs.begin(), glyphs.end(), [](const auto& g) { return (g.fontIndex != 0); })),
+			static_cast<size_t>(std::count_if(glyphs.begin(), glyphs.end(), [](const auto& g) { return (g.glyphIndex == 0); })),
+			glyphs.capacity());
+		Measure(label, n, [&] { return primary.getResolvedGlyphs(text).size(); });
+	};
+	resolve("primary", available);
+	REQUIRE(primary.addFallback(latin));
+	resolve("registered", available);
+	resolve("miss-all", dense);
+	REQUIRE(primary.addFallback(jp));
+	resolve("sparse-second", sparse);
+	resolve("dense-second", dense);
+	Measure("direct-jp", n, [&] { return jp.getResolvedGlyphs(dense).size(); });
+
+	// Keep this deliberately small. With descending clusters each retry can shape an entire suffix.
+	const Font oneFallback{ FontSize, Typeface::ChangaOne_Italic };
+	REQUIRE(oneFallback.addFallback(jp));
+	for (const size_t length : { 32, 64, 128, 256, 512 })
+	{
+		const String text(length, U'あ');
+		const auto rtl = oneFallback.getResolvedGlyphs(text, ReadingDirection::RightToLeft);
+		std::printf("rtl n=%zu glyphs=%zu result_bytes=%zu\n", length, rtl.size(), rtl.capacity() * sizeof(ResolvedGlyph));
+		Measure("missing-ltr", length, [&] { return oneFallback.getResolvedGlyphs(text).size(); });
+		Measure("missing-rtl", length, [&] { return oneFallback.getResolvedGlyphs(text, ReadingDirection::RightToLeft).size(); });
+	}
+}
+
+TEST_CASE("TextRendering.layout_benchmark", "[.benchmark]")
+{
+	const RenderTexture output{ Size{ 400, 128 }, Palette::Black };
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	const RectF box{ 0, 0, 400, 112 };
+	Image pixels;
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		const Font font{ method, FontSize, Typeface::Regular };
+		REQUIRE(font);
+		const auto input = Repeat(Dialogue, 4096);
+		const auto retained = font(input);
+		REQUIRE_FALSE(font.getTexture());
+		const auto start = Clock::now();
+		const auto result = retained.fits(box);
+		const auto elapsed = MicrosecondsF{ Clock::now() - start }.count();
+		REQUIRE(result.region.w > 0);
+		const auto atlas = font.getTexture().size();
+		std::printf("first fits method=%s us=%.3f atlas=%dx%d\n",
+			(method == FontMethod::Bitmap ? "Bitmap" : "MSDF"), elapsed, atlas.x, atlas.y);
+		for (const auto n : { 16, 4096, 65536 })
+		{
+			const auto text = Repeat(Dialogue, n);
+			const auto label = font(text);
+			Measure("region", n, [&] { return label.region().w; });
+			Measure("fits", n, [&] { return label.fits(box).region.w; });
+			Measure("draw-held", n, [&] { return label.draw(box).region.w; });
+			Measure("fits+draw-held", n, [&] { return label.fits(box).region.w + label.draw(box).region.w; });
+			Measure("construct+draw", n, [&] { return font(text).draw(box).region.w; });
+			REQUIRE(output.readAsImage(pixels));
+			if (n == 65536)
+			{
+				bool success = true;
+				Measure("draw+readback", n, [&]
+				{
+					label.draw(box);
+					success &= output.readAsImage(pixels);
+					return pixels.width();
+				});
+				REQUIRE(success);
+			}
+		}
+	}
+}
+
+TEST_CASE("TextRendering.updates_benchmark", "[.benchmark]")
+{
+	const Font font{ FontSize, Typeface::Regular };
+	REQUIRE(font);
+	const String text = Repeat(Dialogue, 65536);
+	const auto label = font(text);
+	const RectF box{ 0, 0, 400, 112 };
+	REQUIRE(label.fits(box).region.w > 0);
+
+	// Same total input. Only one 256-character paragraph is visible or edited at a time.
+	const auto paragraph = [&](size_t i) { return StringView{ text }.substr(i * 256, 256); };
+	Measure("256-paragraphs", text.size(), [&]
+	{
+		size_t glyphs = 0;
+		for (size_t i = 0; i < 256; ++i)
+		{
+			glyphs += font.getResolvedGlyphs(paragraph(i)).size();
+		}
+		return glyphs;
+	});
+
+	RectF resized = box;
+	size_t index = 0;
+	Measure("width-change", text.size(), [&]
+	{
+		resized.w = (resized.w == 400) ? 320 : 400;
+		return label.fits(resized).region.w;
+	});
+	Measure("scroll-one-paragraph", 256, [&]
+	{
+		return font(String{ paragraph((index++) % 256) }).fits(box).region.w;
+	});
+
+	String edit = text;
+	Measure("edit-whole", text.size(), [&]
+	{
+		edit[32768] = (edit[32768] == U'山') ? U'川' : U'山';
+		return font.getResolvedGlyphs(edit).size();
+	});
+	Measure("edit-one-paragraph", 256, [&]
+	{
+		edit[32768] = (edit[32768] == U'山') ? U'川' : U'山';
+		return font.getResolvedGlyphs(StringView{ edit }.substr(32768, 256)).size();
+	});
+
+	// Re-shape every growing prefix vs. resolving once before a typewriter effect.
+	const auto prefix = StringView{ text }.substr(0, 1024);
+	Measure("reveal-all-prefixes", prefix.size(), [&]
+	{
+		size_t count = 0;
+		for (size_t i = 1; i <= prefix.size(); ++i)
+		{
+			count += font.getResolvedGlyphs(prefix.substr(0, i)).size();
+		}
+		return count;
+	});
+	Measure("reveal-once", prefix.size(), [&] { return font.getResolvedGlyphs(prefix).size(); });
+
+	const RenderTexture output{ Size{ 800, 600 }, Palette::Black };
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	Measure("change-color", text.size(), [&]
+	{
+		return label.draw(box, ColorF{ 1.0, ((index++ % 2) ? 0.5 : 1.0) }).region.w;
+	});
+	CPrint log;
+	log.init();
+	const auto line = Repeat(Dialogue, 24);
+	for (size_t i = 0; i < 8; ++i)
+	{
+		log.writeln(line);
+	}
+	Measure("print-8-lines", line.size() * 8, [&] { log.draw(); return 1; });
+	Graphics2D::Flush();
+}

@@ -30,7 +30,9 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
 
 - **Effect quality** [Comparing 2D effects](#comparing-2d-effects) |
   [Shadow and glow gallery](../../Test/Manual/Renderer2DShadow.md)
-- **Text layout** [Anchors, wrapping and glyph geometry](text-layout.md)
+- **Text layout** [Anchors, wrapping and glyph geometry](text-layout.md) |
+  [HarfBuzz and long text measurements](text-rendering-baseline.md) |
+  [Text rendering redesign proposal](proposals/text-rendering.md)
 - **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers)
 - **Manual galleries** [Particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
   [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |

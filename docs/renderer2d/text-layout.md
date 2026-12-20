@@ -6,27 +6,28 @@
 
 ## 再現した配置の差
 
-描画ループ内で次の入力を使い、`method` を `FontMethod::Bitmap` と `FontMethod::MSDF` に切り替える。サイズとスタイルは省略する。
+[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。文字の位置と幅に関する比較条件は [HarfBuzz と長文の測定](text-rendering-baseline.md)も参照。
 
-```cpp
-const Font font{ method, 40, Typeface::Regular };
-const RectF box{ 10, 10, 550, 360 }, narrow{ 40, 40, 125, 60 }, low{ 10, 10, 450, 1 };
-const auto lf = font(U"Ag\n");
-const auto text = font(U"Too long to fit");
-```
+M+ 1p Regular、基本サイズ 40、macOS での観測値。回帰テストでは同じ入力に対する計測と描画の一致や、指定幅との関係を調べる。
 
-以下は macOS での再現値。回帰テストでは、フォントに依存する絶対値よりも、同じ入力に対する計測と描画の一致や指定幅との関係を調べる。
-
-| 比較する値 | Bitmap | MSDF |
+| 入力と比較する値 | Bitmap | MSDF |
 |---|---|---|
-| 末尾改行を含む `lf.region().h`、`lf.fits(box).region.h`、`lf.draw(box).region.h` | 112、112、112 | 112、56、56 |
-| 幅 125 の `text.fits(narrow).region.w` と `text.draw(narrow).region.w` | いずれも 126.22 | いずれも 128.22 |
-| 省略記号だけの幅 `font(U"...").region().w` | 30.62 | 32.62 |
+| `U"Ag\n"` の高さ。制約なし、160 × 120 の `fits()`、同じ枠への `draw()` | 112、112、112 | 112、56、56 |
+| `U"Too long to fit"`、幅 125 の省略後の幅。計測と描画は一致 | 126.219 | 128.219 |
+| 同じ文を幅 22 で省略。ピリオド 3 個だけを配置 | 30.625 | 32.625 |
+| `U"Ag"`、高さ 1 の枠 | 56、全文あり | 56、全文あり |
 
-- **末尾改行**の例はどちらも `fits == true`。空文字列、改行のみ、複数の末尾改行も調べる。折り返しを生じない十分大きな領域と、ちょうど最後の空行だけが入らない高さで比較する。
-- **省略**の例はどちらも `fits == false`。幅の判定に使った位置と、実際に最初のピリオドを描いた位置を照合する。省略記号だけでも収まらない幅は別に扱う。
+- 末尾空行を含む例では双方とも `fits == true`。省略した 2 例はいずれも `false`。配置領域の幅が上限を超えるため、輪郭のはみ出しだけでは説明できない。省略開始点を決めた時の幅とピリオドの配置後に返す幅を比べる。
+- 最低 1 行を確保する挙動は [TextLayoutResult の契約](../../Siv3D/include/Siv3D/TextLayoutResult.hpp)に沿う。全文を省略しなかったことと、指定矩形に完全に収まったことを区別する。
+- [Bitmap](../../Siv3D/src/Siv3D/Font/GlyphCache/BitmapGlyphCache.cpp) と [MSDF](../../Siv3D/src/Siv3D/Font/GlyphCache/MSDFGlyphCache.cpp) の `processHorizontalRect()` で、改行のみ、複数の末尾改行、最終空行がちょうど入らない高さも比較する。
 
-矩形版では [Bitmap](../../Siv3D/src/Siv3D/Font/GlyphCache/BitmapGlyphCache.cpp) と [MSDF](../../Siv3D/src/Siv3D/Font/GlyphCache/MSDFGlyphCache.cpp) の `processHorizontalRect()` を比較する。高さの下限にも注意する。両方式で `font(U"Ag").fits(low)` は高さ 1 に対して `fits == true`、`region.h == 56` だった。最低 1 行を確保する挙動を変える場合は、全文の省略判定と矩形への完全な包含のどちらを必要とするか、呼び出し側への影響を先に確認する。
+## タブと制御文字
+
+`U"AV\tB"`、タブ幅 5 で、B より前の [送り](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheManager.cpp) の合計と B の描画位置を比較した。Bitmap はどちらも 58。MSDF の送りの合計は 60 のまま、余白を 2 から 12 にすると描画位置が 60 から 120 に跳ねた。`processHorizontal()` で直前の字形の幅を送りに補正する前にタブを処理するため、余白がタブ位置の判定に入る。
+
+[制御文字の比較](../../Test/Test_FontGlyph.cpp)では `U"AV\tB\r\nC"` と LF 版は高さ 112、単独 CR 版は 56。連続タブと末尾空白を含む例でも制約なしと十分広い矩形の計測値は一致した。漢字 300 種の追加でアトラス高が 256 から Bitmap で 512、MSDF で 768 になった前後と、先に漢字を追加した場合で、`U"AV\tB\nC"` の計測領域に差はなかった。
+
+`setTabSize(0)` は 0 を保持する。[GetTabAdvance](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheCommon.cpp) が幅で割った値を整数に変換するため、幅 0 のタブ描画は実行していない。0 の扱いを決めてから横書きと縦書きの両方を検証する。
 
 ## 追加の検証観点
 
@@ -35,8 +36,7 @@ const auto text = font(U"Too long to fit");
 | 対象 | 入力と比較方法 |
 |---|---|
 | 読み方向 | [矩形版の経路](../../Siv3D/src/Siv3D/Font/CFont.cpp)は横書き用。縦書きや右から左の文字列で、グリフの並び、改行方向、折り返しの対応範囲を切り分ける。 |
-| 送りと改行 | `U"AV\tB\nC"`、連続タブ、合字の有無で、[送り幅](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheManager.cpp)と実際のグリフの起点を比較する。送り幅の合計と配置幅は別々に記録する。 |
-| 図形化 | 空白、タブ、主フォントにない文字を含め、`renderOutlines()` と `renderPolygons()` の要素数、字形、起点を通常描画と比較する。フォールバック先のフォントとグリフ番号の組も確認する。 |
+| 図形化 | 空白、タブ、合字を含む行の輪郭と多角形を通常描画に重ねる。インクのない文字の前後でも起点と原文位置の対応を保てるか調べる。 |
 | 装飾と変形 | [TextStyle の作例](../../Test/Manual/TextStyle.md)を基に基本サイズと描画サイズを変える。カラーグリフ混在時の色、行間・字間、`ITextEffect` に渡る位置やインデックス、省略記号への適用を調べる。 |
 
 視覚的な差は指定点と返却矩形を重ね、[同じフレームを取得](../../app-dev/README.md#指定したコマを撮影して終了する)して比較する。輪郭の太さや影の切れは [MSDF の距離範囲と余白](msdf-font.md)も確認する。

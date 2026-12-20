@@ -325,6 +325,12 @@
     <ClCompile Include="..\Test\Test_Pentablet.cpp" />
     <ClCompile Include="..\Test\Test_MSDFFont.cpp" />
     <ClCompile Include="..\Test\Test_DrawableText.cpp" />
+    <ClCompile Include="..\Test\Test_TextShaping.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_TextRendering.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_FontGlyph.cpp" />
     <ClCompile Include="..\Test\Test_D3D11Device.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -430,6 +436,7 @@
     <ClInclude Include="..\Test\WindowFullscreenTestHelper_macOS.hpp" />
     <ClInclude Include="..\Test\WindowFullscreenTestHelper_Windows.hpp" />
     <ClInclude Include="..\Test\WindowFullscreenTestHelper.hpp" />
+    <ClInclude Include="..\Test\TextShapingFont.hpp" />
     <ClInclude Include="..\Test\TextureMipmapTestHelper.hpp" />
     <ClInclude Include="..\Test\MetalTextureAllocationFailure.hpp" />
     <ClInclude Include="..\Test\Mesh3DAssemblyExamples.hpp" />
