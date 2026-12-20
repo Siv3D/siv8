@@ -20,9 +20,9 @@
 
 ## テキストレンダリング
 
-- [第 4 段階の残り](docs/renderer2d/proposals/text-rendering.md#第-4-段階の残り)として、複数の代替先で合字と隣の文字を補う場合の位置調整と再形成の費用を検証する。合字や位置補正を一部に含む長文の保持量も比較する。
+- [第 4 段階の残り](docs/renderer2d/proposals/text-rendering.md#第-4-段階の残り)として、合字や位置補正を一部に含む長文の保持量と位置照会の費用を比較する。長い連結に複数の代替書体を使う場合の作業領域も検討する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)の完全対応は初回公開の必須条件にしない。SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
-- [第 5 段階の比較](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)で、FreeType の版の差を解消する。Windows で言語・ヒンティング、短い区間の一括形成、縦書き、独自シェーダの復元を確認する。長文の保持量と代替書体の再試行も同じ入力で両 OS を比較する。
+- [第 5 段階の比較](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)で、Windows での FreeType ヘッダー更新後の照合と、RTL の部分代替の再測定を行う。長文の保持量、言語・ヒンティングを変えた場合の差、移行例の見た目も両 OS で比較する。
 
 ## Physics2D
 

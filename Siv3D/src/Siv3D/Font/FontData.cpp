@@ -458,6 +458,8 @@ namespace s3d
 		{
 		public:
 
+			static constexpr uint32 MaxLength = 8;
+
 			bool shape(const StringView text, FontData& font, const uint32 begin, const uint32 end,
 				const auto& form, HarfBuzzGlyphs& glyphs, HarfBuzzPositions* positions)
 			{
@@ -533,8 +535,6 @@ namespace s3d
 
 		private:
 
-			static constexpr uint32 MaxLength = 8;
-
 			struct Entry
 			{
 				const FontData* font;
@@ -605,48 +605,93 @@ namespace s3d
 			return (walk(false) && walk(true));
 		}
 
-		// 連結全体には欠字が残っても、代替先では複数の主クラスタが 1 つになることがある。
-		// その部分だけを再形成すると直前との接続や分割フラグが変わるので、全体の形成結果から残す。
+		// 連結全体を描けない候補でも、合字とその隣の文字の位置調整は残す。
+		// 主書体の字形を添字として、クラスタごとに最初の候補を記録する。
 		struct JoiningParts
 		{
 			struct Part
 			{
-				size_t first, last;
-				size_t offset, count;
+				uint32 begin, end;
 				uint32 fontIndex;
+				bool merged;
+			};
+
+			struct Candidate
+			{
+				const FontData* owner;
+				HarfBuzzGlyphs glyphs;
+				HarfBuzzPositions positions;
+				Array<hb_glyph_info_t> savedGlyphs;
+				Array<hb_glyph_position_t> savedPositions;
+
+				void save()
+				{
+					savedGlyphs.assign(glyphs.begin(), glyphs.end());
+					savedPositions.assign(positions.begin(), positions.end());
+					glyphs = savedGlyphs;
+					positions = savedPositions;
+					owner = nullptr;
+				}
 			};
 
 			Array<Part> parts;
-			Array<hb_glyph_info_t> glyphs;
-			Array<hb_glyph_position_t> positions;
+			Array<Candidate> candidates;
+			size_t count = 0;
 
 			void clear()
 			{
 				parts.clear();
-				glyphs.clear();
-				positions.clear();
+				count = 0;
+			}
+
+			// 書体ごとに独立したバッファを借りる。同じ書体を再度使う場合だけ先に退避する。
+			void beforeShape(const FontData& font)
+			{
+				for (size_t i = 0; i < count; ++i)
+				{
+					if (candidates[i].owner == &font)
+					{
+						candidates[i].save();
+					}
+				}
 			}
 
 			void collect(const HarfBuzzGlyphs primary, const size_t first, const size_t last, const uint32 runEnd,
-				const HarfBuzzGlyphs candidate, const HarfBuzzPositions* pos, const uint32 fontIndex)
+				const HarfBuzzGlyphs candidate, const HarfBuzzPositions* pos, const FontData& font)
 			{
-				const size_t previous = parts.size();
-				size_t p = first, part = 0;
-				for (size_t i = 0; i < candidate.size(); ++i)
+				if (count == candidates.size())
 				{
-					const uint32 begin = candidate[i].cluster;
-					const uint32 end = (i ? candidate[i - 1].cluster : runEnd);
-					if (end <= (begin + 1))
+					candidates.emplace_back();
+				}
+				auto& face = candidates[count++];
+				face.owner = &font;
+				face.glyphs = candidate;
+				face.positions = (pos ? *pos : HarfBuzzPositions{});
+				// 短い語のキャッシュは別の書体の形成でも入れ替わる。
+				if (candidate.size() <= JoiningCache::MaxLength)
+				{
+					face.save();
+				}
+				const uint32 fontIndex = static_cast<uint32>(count);
+				size_t p = first;
+				for (size_t i = 0; i < candidate.size();)
+				{
+					const size_t g = i;
+					const auto cluster = ReadCluster(candidate, g);
+					i = cluster.end;
+					if (cluster.missing)
 					{
 						continue;
 					}
 
 					// RTL の両方の字形列を同じ向きにたどる。主クラスタを途中で切らない。
+					const uint32 begin = candidate[g].cluster;
+					const uint32 end = (g ? candidate[g - 1].cluster : runEnd);
 					while ((p < last) && (end <= primary[p].cluster))
 					{
 						++p;
 					}
-					if ((p == last) || (primary[p].cluster <= begin) || ((p == first ? runEnd : primary[p - 1].cluster) != end))
+					if ((p == last) || (primary[p].cluster < begin) || ((p == first ? runEnd : primary[p - 1].cluster) != end))
 					{
 						continue;
 					}
@@ -658,28 +703,68 @@ namespace s3d
 						continue;
 					}
 
-					// 先に登録した書体で既に確保したクラスタと重なる候補は採用しない。
-					while ((part < previous) && (parts[part].last <= start))
-					{
-						++part;
-					}
-					const auto cluster = ReadCluster(candidate, i);
-					if (cluster.missing || ((part < previous) && (parts[part].first < p)))
+					// 連結の外まで欠字が続くときは、手前の基底文字と結合記号を一緒に再形成する。
+					const bool merged = (primary[start].cluster != begin);
+					if ((not merged) && (p == last) && (last < primary.size()) && ReadCluster(primary, last).missing)
 					{
 						continue;
 					}
-					parts.push_back({ start, p, glyphs.size(), (cluster.end - i), fontIndex });
-					glyphs.append(candidate.begin() + i, candidate.begin() + cluster.end);
-					if (pos)
+
+					// 複数クラスタをまとめた候補は、先に見つけた単独の文字より優先する。
+					if (parts.isEmpty())
 					{
-						positions.append(pos->begin() + i, pos->begin() + cluster.end);
+						parts.resize(last - first);
 					}
+					const auto slots = parts.subspan((start - first), (p - start));
+					if (merged ? std::any_of(slots.begin(), slots.end(), [](const Part& part) { return part.merged; })
+						: (slots.front().fontIndex != 0))
+					{
+						continue;
+					}
+
+					std::fill(slots.begin(), slots.end(), Part{ static_cast<uint32>(g), static_cast<uint32>(i), fontIndex, merged });
 				}
-				if (previous && (previous < parts.size()))
+			}
+
+			// 同じ書体で隣り合う採用区間は、合字とその前後の GPOS を含めてまとめて使う。
+			// 隣の合字だけが別の書体になった場合は、採用しなかった合字との位置調整を持ち込まない。
+			bool emit(const size_t first, const uint32 runEnd, size_t& pending, HarfBuzzPositions* positions,
+				const auto& resolve, const auto& append) const
+			{
+				for (size_t i = 0; i < parts.size();)
 				{
-					std::inplace_merge(parts.begin(), (parts.begin() + previous), parts.end(),
-						[](const Part& a, const Part& b) { return (a.first < b.first); });
+					if (not parts[i].fontIndex)
+					{
+						++i;
+						continue;
+					}
+					const size_t start = i;
+					auto part = parts[i++];
+					while ((i < parts.size()) && (parts[i].fontIndex == part.fontIndex)
+						&& (parts[i].begin <= part.end))
+					{
+						part.end = parts[i].end;
+						part.merged |= parts[i].merged;
+						++i;
+					}
+					if ((not part.merged) && ((start && parts[start - 1].merged) || ((i < parts.size()) && parts[i].merged)))
+					{
+						continue;
+					}
+					const size_t index = (first + start);
+					if ((pending < index) && (not resolve(pending, index, true)))
+					{
+						return false;
+					}
+					const auto& face = candidates[part.fontIndex - 1];
+					if (positions)
+					{
+						*positions = face.positions;
+					}
+					append(face.glyphs, part.begin, part.end, part.fontIndex, runEnd);
+					pending = (first + i);
 				}
+				return true;
 			}
 		};
 
@@ -700,8 +785,10 @@ namespace s3d
 			}
 
 			JoiningCache cache;
+			JoiningParts joined;
 			const auto shape = [&](FontData& font, const uint32 begin, const uint32 end, HarfBuzzGlyphs& glyphs)
 			{
+				joined.beforeShape(font);
 				return ((script == HB_SCRIPT_ARABIC) ? cache.shape(text, font, begin, end, form, glyphs, positions)
 					: form(font, begin, end, glyphs));
 			};
@@ -711,7 +798,6 @@ namespace s3d
 			};
 
 			// 連結全体を描ける最初の書体を優先する。見つからない場合だけ部分的な合字を使う。
-			JoiningParts joined;
 			size_t pending = 0;
 			for (size_t i = 0; i < primary.size();)
 			{
@@ -725,7 +811,6 @@ namespace s3d
 					}
 					pending = i;
 					const uint32 end = (i ? primary[i - 1].cluster : runEnd);
-					joined.clear();
 					uint32 fontIndex = 0;
 					for (const auto& fallback : fallbacks)
 					{
@@ -746,25 +831,13 @@ namespace s3d
 							pending = group.end;
 							break;
 						}
-						joined.collect(primary, i, group.end, end, glyphs, positions, fontIndex);
+						joined.collect(primary, i, group.end, end, glyphs, positions, *fallback.data);
 					}
-					if (pending == i)
+					if ((pending == i) && (not joined.emit(i, end, pending, positions, resolve, append)))
 					{
-						for (const auto& part : joined.parts)
-						{
-							if (not resolve(pending, part.first, true))
-							{
-								return false;
-							}
-							if (positions)
-							{
-								*positions = joined.positions.subspan(part.offset, part.count);
-							}
-							const uint32 partEnd = (part.first ? primary[part.first - 1].cluster : runEnd);
-							append(joined.glyphs.subspan(part.offset, part.count), 0, part.count, part.fontIndex, partEnd);
-							pending = part.last;
-						}
+						return false;
 					}
+					joined.clear();
 				}
 				i = group.end;
 			}

@@ -69,7 +69,7 @@ namespace
 			hb_ot_font_set_funcs(ref.font);
 		}
 		const Array<uint32> input(text.begin(), text.end());
-		Samples add, shape, copy;
+		Samples add{}, shape{}, copy{};
 		const auto run = [&](double& addTime, double& shapeTime, double& copyTime)
 		{
 			const auto start = Clock::now();
@@ -472,6 +472,10 @@ TEST_CASE("TextRendering.joining_benchmark", "[.benchmark]")
 	const Font primary{ FontMethod::Bitmap, FontSize, Test::JoiningPrimary };
 	const Font fallback{ FontMethod::Bitmap, FontSize, Test::JoiningFallback };
 	REQUIRE(primary.addFallback(fallback));
+	const Font latin{ FontMethod::Bitmap, FontSize, Typeface::ChangaOne_Italic };
+	const Font alternate{ FontMethod::Bitmap, FontSize, Test::JoiningAlternate };
+	REQUIRE(latin.addFallback(fallback));
+	REQUIRE(latin.addFallback(alternate));
 	constexpr auto rtl = ReadingDirection::RightToLeft;
 	for (const size_t n : { 4096, 65536 })
 	{
@@ -506,6 +510,9 @@ TEST_CASE("TextRendering.joining_benchmark", "[.benchmark]")
 		Measure("rtl-chain-ligature", n, [&] { return primary(rtl, chain).resolvedGlyphs.size(); });
 		Measure("rtl-varied", n, [&] { return primary(rtl, varied).resolvedGlyphs.size(); });
 		Measure("rtl-varied-ligature", n, [&] { return primary(rtl, variedLigature).resolvedGlyphs.size(); });
+		const String pairs = Repeat(U"ننتلا ", n);
+		Measure("rtl-multi-pairs", n, [&] { return latin(rtl, pairs).resolvedGlyphs.size(); });
+		Measure("rtl-multi-varied", n, [&] { return latin(rtl, variedLigature).resolvedGlyphs.size(); });
 	}
 }
 

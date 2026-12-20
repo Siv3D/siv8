@@ -446,7 +446,7 @@ MIT_LICENSE
 
 {
 R"-(FreeType)-",
-R"-()-",
+R"-(Portions of this software are copyright © 2024 The FreeType Project (www.freetype.org).  All rights reserved.)-",
 R"-(The FreeType Project LICENSE
 ----------------------------
 

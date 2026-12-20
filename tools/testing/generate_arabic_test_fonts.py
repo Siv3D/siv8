@@ -53,6 +53,9 @@ def make_font(variant):
         """
     elif not primary:
         features += """
+            feature kern {
+                pos teh.medi lam_alef.fina -50;
+            } kern;
             markClass fatha <anchor 0 0> @above;
             feature mark {
                 pos base [beh beh.init beh.medi beh.fina teh teh.init teh.medi teh.fina]

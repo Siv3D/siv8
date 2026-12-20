@@ -312,6 +312,22 @@ namespace
 	}
 }
 
+TEST_CASE("TextShaping.library_versions")
+{
+	const Test::ShapingFont reference{ Test::JoiningPrimary, 40 };
+	FT_Int major, minor, patch;
+	FT_Library_Version(reference.library, &major, &minor, &patch);
+	CHECK(major == FREETYPE_MAJOR);
+	CHECK(minor == FREETYPE_MINOR);
+	CHECK(patch == FREETYPE_PATCH);
+
+	unsigned int hbMajor, hbMinor, hbMicro;
+	hb_version(&hbMajor, &hbMinor, &hbMicro);
+	CHECK(hbMajor == HB_VERSION_MAJOR);
+	CHECK(hbMinor == HB_VERSION_MINOR);
+	CHECK(hbMicro == HB_VERSION_MICRO);
+}
+
 TEST_CASE("TextShaping.arabic_joining_across_styles")
 {
 	const Font font{ FontMethod::Bitmap, 40, Test::JoiningFallback };
@@ -600,6 +616,7 @@ TEST_CASE("TextShaping.arabic_partial_joining_order")
 {
 	const Font fallback{ FontMethod::Bitmap, 40, Test::JoiningFallback };
 	const Font alternate{ FontMethod::Bitmap, 40, Test::JoiningAlternate };
+	const Test::ShapingFont reference{ Test::JoiningFallback, 40 };
 	constexpr auto rtl = ReadingDirection::RightToLeft;
 	for (const bool alternateFirst : { false, true })
 	{
@@ -616,8 +633,11 @@ TEST_CASE("TextShaping.arabic_partial_joining_order")
 		REQUIRE(whole.glyphs().size() == 2);
 
 		// Both faces join lam-alef. Only the alternate joins noon-noon, and only
-		// the fallback has teh. Resolving teh reuses the fallback's shaping buffer.
+		// the fallback has teh. Its pair adjustment needs both teh and lam-alef.
 		constexpr StringView text = U"ننتلا";
+		const auto ref = Shape(reference, text, HB_DIRECTION_RTL, { { 5, HB_SCRIPT_ARABIC, "ar" } }, EnableLigatures::Yes, false);
+		REQUIRE(ref.size() == 4);
+		REQUIRE(ref[1].advance.x == 22);
 		const TextLine line{ latin, text, { .direction = rtl } };
 		const auto ids = latin.getResolvedGlyphs(text, rtl);
 		REQUIRE(line.glyphs().size() == 3);
@@ -632,8 +652,9 @@ TEST_CASE("TextShaping.arabic_partial_joining_order")
 		CHECK(fallback.getGlyphNameByGlyphIndex(ids[1].glyphIndex) == U"teh.medi");
 		CHECK(alternate.getGlyphNameByGlyphIndex(ids[2].glyphIndex) == U"noon_noon");
 		CHECK(line.glyphs()[0].advance.x == (alternateFirst ? 28 : 24));
-		CHECK(line.glyphs()[1].advance.x == 24);
+		CHECK(line.glyphs()[1].advance.x == (alternateFirst ? 24 : ref[1].advance.x));
 		CHECK(line.glyphs()[2].advance.x == 28);
+		CHECK(line.glyphs()[2].pen.x == (alternateFirst ? 52 : 46));
 
 		const auto required = latin.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
 		REQUIRE(required.size() == 4);
@@ -652,7 +673,8 @@ TEST_CASE("TextShaping.arabic_partial_joining_order")
 		CHECK(marked.glyphs()[2].source == TextRange{ 2, 3 });
 		CHECK(marked.glyphs()[3].source == TextRange{ 0, 2 });
 		CHECK(marked.glyphs()[0].glyphIndex != GlyphIndexNotdef);
-		CHECK(marked.width() == 76);
+		CHECK(marked.glyphs()[2].advance == ref[1].advance);
+		CHECK(marked.width() == 74);
 
 		const TextLine afterJoiner{ latin, U"نلا\u200Dت", { .direction = rtl } };
 		REQUIRE(afterJoiner.glyphs().size() == 4);
@@ -668,6 +690,51 @@ TEST_CASE("TextShaping.arabic_partial_joining_order")
 	REQUIRE(retained.size() == 4);
 	CHECK(retained[2].fontIndex == 0);
 	CHECK(retained[3].fontIndex == 0);
+}
+
+TEST_CASE("TextShaping.arabic_joining_buffer_reuse")
+{
+	const Font latin{ FontMethod::Bitmap, 40, Typeface::ChangaOne_Italic };
+	const Font fallback{ FontMethod::Bitmap, 40, Test::JoiningFallback };
+	const Font alternate{ FontMethod::Bitmap, 40, Test::JoiningAlternate };
+	REQUIRE(latin.addFallback(fallback));
+	REQUIRE(latin.addFallback(alternate));
+
+	// A missing theh forces both faces to be consulted again before the rest
+	// of this long joining group has been emitted. Neither face covers it all.
+	constexpr auto rtl = ReadingDirection::RightToLeft;
+	constexpr StringView text = U"ننتبتبتبثتلا";
+	const Test::ShapingFont reference{ Test::JoiningFallback, 40 };
+	const auto ref = Shape(reference, text, HB_DIRECTION_RTL,
+		{ { static_cast<uint32>(text.size()), HB_SCRIPT_ARABIC, "ar" } }, EnableLigatures::Yes, false);
+	const TextLine line{ latin, text, { .direction = rtl, .language = U"ar" } };
+	const auto ids = latin.getResolvedGlyphs(text, rtl);
+	REQUIRE(ref.size() == 11);
+	REQUIRE(line.glyphs().size() == 10);
+	REQUIRE(ids.size() == line.glyphs().size());
+	for (size_t i = 0; i < 9; ++i)
+	{
+		CAPTURE(i);
+		const auto& glyph = line.glyphs()[i];
+		CHECK(glyph.source.begin == ref[i].cluster);
+		CHECK(glyph.glyphIndex == ref[i].id);
+		CHECK(ids[i].glyphIndex == glyph.glyphIndex);
+		CHECK(ids[i].pos == glyph.source.begin);
+		if (i == 2)
+		{
+			CHECK(ids[i].fontIndex == 0);
+			CHECK(glyph.glyphIndex == GlyphIndexNotdef);
+		}
+		else
+		{
+			CHECK(ids[i].fontIndex == 1);
+			CHECK(glyph.advance == ref[i].advance);
+			CHECK(glyph.offset == ref[i].offset);
+		}
+	}
+	CHECK(line.glyphs().back().source == TextRange{ 0, 2 });
+	CHECK(ids.back().fontIndex == 2);
+	CHECK(alternate.getGlyphNameByGlyphIndex(ids.back().glyphIndex) == U"noon_noon");
 }
 
 TEST_CASE("TextShaping.arabic_repeated_fallback_context")

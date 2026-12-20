@@ -172,6 +172,39 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   ([Test_FmtExtension.cpp](../../Test/Test_FmtExtension.cpp) includes the
   `size_t`-overflow `std::bad_alloc` buffer-preservation regression).
 
+## FreeType
+
+Use the [release tarball](https://freetype.org/download.html) for the version in
+[ThirdParty.md](../../ThirdParty.md). For 2.13.3 the SHA-256 of
+`freetype-2.13.3.tar.xz` is
+`0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289`.
+Copy the upstream `include/freetype/` and `include/ft2build.h` to
+[the shared headers](../../Siv3D/src/ThirdParty-prebuilt/freetype). Omit
+`include/dlg/` and keep the platform-specific generated configuration in the
+build tree. Check the attribution year against the release and the license
+text against `docs/FTL.TXT`.
+
+For the arm64 archive, set `src` to the extracted source and `build` to a fresh
+build directory outside the repository. Run from the repository root with
+Xcode, CMake and Ninja. Keep the existing minimum OS version of the archive.
+FreeType uses the project's zlib. HarfBuzz calls FreeType through hb-ft,
+so keep the reverse dependency disabled.
+
+```sh
+cmake -S "$src" -B "$build" -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DBUILD_SHARED_LIBS=OFF \
+  -DFT_REQUIRE_ZLIB=ON -DZLIB_INCLUDE_DIR="$PWD/Siv3D/src/ThirdParty-prebuilt/zlib" \
+  -DZLIB_LIBRARY="$PWD/Siv3D/lib/macOS/zlib/libz.a" \
+  -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON
+ZERO_AR_DATE=1 cmake --build "$build" --target freetype
+```
+
+Compare the archive members and external references with `ar -t` and `nm`
+before replacing [libfreetype.a](../../Siv3D/lib/macOS/freetype/libfreetype.a).
+Check Windows Debug and Release as well. Run `TextShaping.library_versions`
+on both platforms and repeat the [shaping and rendering checks](../renderer2d/text-rendering-baseline.md#再現手順).
+
 ## JSON for Modern C++
 
 In C++17 and later, the bundled [json.hpp](../../Siv3D/include/ThirdParty/nlohmann/json.hpp)
