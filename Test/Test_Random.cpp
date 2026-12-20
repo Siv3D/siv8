@@ -11,7 +11,9 @@
 
 # include "Siv3DTest.hpp"
 # include <cmath>
+# include <iterator>
 # include <random>
+# include <sstream>
 
 namespace
 {
@@ -61,6 +63,17 @@ TEST_CASE("Random.numeric bounds")
 	CHECK(value < 1.0);
 	CHECK_FALSE(RandomBool(0.0, rng));
 	CHECK(RandomBool(1.0, rng));
+}
+
+TEST_CASE("DiscreteSample.single_pass_iterator")
+{
+	std::mt19937_64 rng{ 12345 };
+	DiscreteDistribution weights{ 0.0, 1.0, 0.0 };
+	std::istringstream input{ "abc" };
+	using Iterator = std::istreambuf_iterator<char>;
+
+	CHECK(DiscreteSample(Iterator{ input }, Iterator{}, weights, rng) == 'b');
+	CHECK(input.peek() == 'b');
 }
 
 TEST_CASE("RandomVec2.component_ranges")

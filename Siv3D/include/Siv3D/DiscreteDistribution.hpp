@@ -10,9 +10,12 @@
 //-----------------------------------------------
 
 # pragma once
+# include <cassert>
+# include <iterator>
 # include <span>
 # include "Common.hpp"
 # include "Array.hpp"
+# include "Random.hpp"
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(6294)
 # include <ThirdParty/absl/random/discrete_distribution.h>
 SIV3D_DISABLE_MSVC_WARNINGS_POP()

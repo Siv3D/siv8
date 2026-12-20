@@ -112,7 +112,12 @@ namespace s3d
 	decltype(auto) DiscreteSample(Iterator begin, [[maybe_unused]] Iterator end, DiscreteDistribution& weight, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
 		assert(begin != end);
-		assert(std::distance(begin, end) == static_cast<int64>(weight.size()));
+
+		// 単一走査のイテレータでは、距離の計算が入力を消費してしまう。
+		if constexpr (std::forward_iterator<Iterator>)
+		{
+			assert(std::distance(begin, end) == static_cast<int64>(weight.size()));
+		}
 
 		std::advance(begin, weight(urbg));
 		return *begin;
