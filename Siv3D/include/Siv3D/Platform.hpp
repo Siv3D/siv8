@@ -216,7 +216,7 @@
 
 //////////////////////////////////////////////////
 //
-//	ビルド設定
+//	現在コンパイルしているコードのビルド構成
 //
 //	SIV3D_BUILD_TYPE
 //	SIV3D_BUILD(DEBUG)
@@ -239,6 +239,34 @@
 	# define SIV3D_BUILD_TYPE	U"Release"
 	# undef  SIV3D_BUILD_PRIVATE_DEFINITION_RELEASE
 	# define SIV3D_BUILD_PRIVATE_DEFINITION_RELEASE()	1
+
+# endif
+
+//////////////////////////////////////////////////
+//
+//	リンクする Siv3D ライブラリのビルド構成
+//
+//	SIV3D_LIBRARY_BUILD_DEBUG (Debug: 1, Release: 0)
+//
+//////////////////////////////////////////////////
+
+# ifndef SIV3D_LIBRARY_BUILD_DEBUG
+
+	// macOS 版 SDK はアプリのビルド構成にかかわらず Release ライブラリを使用する。
+	// Debug ライブラリを使用する場合は、ライブラリとアプリの両方で 1 を定義する。
+	# if SIV3D_PLATFORM(MACOS)
+		# define SIV3D_LIBRARY_BUILD_DEBUG	0
+	# else
+		# define SIV3D_LIBRARY_BUILD_DEBUG	SIV3D_BUILD(DEBUG)
+	# endif
+
+# elif (SIV3D_LIBRARY_BUILD_DEBUG != 0) && (SIV3D_LIBRARY_BUILD_DEBUG != 1)
+
+	# error "SIV3D_LIBRARY_BUILD_DEBUG must be 0 or 1"
+
+# elif SIV3D_PLATFORM(WINDOWS) && (SIV3D_LIBRARY_BUILD_DEBUG != SIV3D_BUILD(DEBUG))
+
+	# error "The Siv3D library and application build configurations must match on Windows"
 
 # endif
 

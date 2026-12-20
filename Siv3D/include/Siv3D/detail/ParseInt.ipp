@@ -15,23 +15,17 @@ namespace s3d
 {
 	namespace detail
 	{
-	# if SIV3D_BUILD(DEBUG)
-	
 		[[noreturn]]
-		void ThrowParseIntError(std::string_view s, const ParseErrorReason reason, const std::source_location& location);
+		void ThrowParseIntError(std::string_view s, ParseErrorReason reason);
 
 		[[noreturn]]
-		void ThrowParseIntError(StringView s, const ParseErrorReason reason, const std::source_location& location);
-		
-	# else
+		void ThrowParseIntError(std::string_view s, ParseErrorReason reason, const std::source_location& location);
 
 		[[noreturn]]
-		void ThrowParseIntError(std::string_view s, const ParseErrorReason reason);
+		void ThrowParseIntError(StringView s, ParseErrorReason reason);
 
 		[[noreturn]]
-		void ThrowParseIntError(StringView s, const ParseErrorReason reason);
-
-	# endif
+		void ThrowParseIntError(StringView s, ParseErrorReason reason, const std::source_location& location);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -49,7 +43,7 @@ namespace s3d
 		}
 		else
 		{
-		# if SIV3D_BUILD(DEBUG)
+		# if SIV3D_LIBRARY_BUILD_DEBUG
 			detail::ThrowParseIntError(s, result.error(), location);
 		# else
 			detail::ThrowParseIntError(s, result.error());
@@ -66,7 +60,7 @@ namespace s3d
 		}
 		else
 		{
-		# if SIV3D_BUILD(DEBUG)
+		# if SIV3D_LIBRARY_BUILD_DEBUG
 			detail::ThrowParseIntError(s, result.error(), location);
 		# else
 			detail::ThrowParseIntError(s, result.error());

@@ -296,6 +296,37 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("MissingRoutine", summary)
         self.assertFalse((self.output / APP).exists())
 
+    @unittest.skipUnless(sys.platform == "darwin", "macOS SDK uses one Release library")
+    def test_macos_parse_int_with_release_library(self):
+        source = """#include <Siv3D.hpp>
+static_assert(SIV3D_LIBRARY_BUILD_DEBUG == 0);
+void Main()
+{
+    const auto throws = [](const auto input)
+    {
+        const auto caller = std::source_location::current();
+        try { (void)ParseInt<uint16>(input, 10, caller); }
+        catch (const ParseError& error)
+        {
+            return std::string_view{ error.location().file_name() } != caller.file_name();
+        }
+        return false;
+    };
+    if ((ParseInt<uint16>("42") != 42) || (Parse<int16>(U"-7") != -7)
+        || !throws("bad") || !throws(U""))
+    {
+        System::Exit(1);
+    }
+}
+"""
+        for mode, define, args in (("RELEASE", "NDEBUG", ()), ("DEBUG", "DEBUG", ("--reuse-engine",))):
+            with self.subTest(mode=mode):
+                self.output = self.root / mode
+                (self.root / "Main.cpp").write_text(
+                    f"#define {define} 1\n" + source + f"static_assert(SIV3D_BUILD({mode}));\n",
+                    encoding="utf-8")
+                self.invoke("Main.cpp", "--no-pch", "--timeout", "15", *args)
+
     @unittest.skipUnless(WINDOWS, "WinMain and signed Windows exit status")
     def test_signed_exit_without_umbrella_header(self):
         (self.root / "Main.cpp").write_text(

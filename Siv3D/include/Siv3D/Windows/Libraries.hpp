@@ -15,7 +15,7 @@
 # if (SIV3D_PLATFORM(WINDOWS) && !defined(SIV3D_LIBRARY_BUILD))
 
 	// デバッグビルドの場合、ライブラリ名にサフィックスを付ける
-	# if SIV3D_BUILD(DEBUG)
+	# if SIV3D_LIBRARY_BUILD_DEBUG
 	#	define SIV3D_DEBUG_LIB_SUFFIX(s) #s
 	# else
 	#	define SIV3D_DEBUG_LIB_SUFFIX(s)
@@ -46,7 +46,7 @@
 	# pragma comment (lib, "curl/libcurl" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "siv3d/Siv3D" SIV3D_DEBUG_LIB_SUFFIX(_d))
 
-	# if SIV3D_BUILD(DEBUG)
+	# if SIV3D_LIBRARY_BUILD_DEBUG
 	#	pragma comment (lib, "boost/libboost_filesystem-vc143-mt-sgd-x64-1_88")
 	# else
 	#	pragma comment (lib, "boost/libboost_filesystem-vc143-mt-s-x64-1_88")

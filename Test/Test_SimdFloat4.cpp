@@ -113,6 +113,7 @@ TEST_CASE("SimdFloat4.access_and_mutation")
 	CheckComponents(v, Float4{ 10.0f, 20.0f, 30.0f, 40.0f });
 	CHECK((&v.set(1.0f, 2.0f, 3.0f, 4.0f)) == (&v));
 	CHECK((&v.set(Float4{ 5.0f, 6.0f, 7.0f, 8.0f })) == (&v));
+	CheckComponents(v, Float4{ 5.0f, 6.0f, 7.0f, 8.0f });
 	CHECK((&v.set(SimdFloat4{ 1.0f, 2.0f, 3.0f, 4.0f })) == (&v));
 	CheckComponents(v, Float4{ 1.0f, 2.0f, 3.0f, 4.0f });
 

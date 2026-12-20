@@ -13,6 +13,9 @@
 
 namespace
 {
+	// The test project links the engine built in the same configuration.
+	static_assert(SIV3D_LIBRARY_BUILD_DEBUG == SIV3D_BUILD(DEBUG));
+
 	SIV3D_ALWAYS_INLINE
 	static inline int AlwaysInlineIncrement(const int value) noexcept
 	{

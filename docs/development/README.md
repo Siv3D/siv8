@@ -64,6 +64,30 @@ opt-in benchmarks from the default run; prefix patterns with `~[benchmark]` to
 exclude benchmarks during wildcard runs. For the public Renderer2D CPU pipeline
 benchmark, see [Renderer2DPipelineState.md](../../Test/Manual/Renderer2DPipelineState.md).
 
+### Application and library configurations
+
+In [Platform.hpp](../../Siv3D/include/Siv3D/Platform.hpp), `SIV3D_BUILD(DEBUG)`
+describes the current translation unit. Use `SIV3D_LIBRARY_BUILD_DEBUG` for
+configuration-dependent definitions shared between the engine and its callers.
+Public inline functions and templates must have the same definition on both
+sides of the link. Neither macro changes the application's `NDEBUG` setting.
+
+- The macOS SDK ships one Release archive. Leave `SIV3D_LIBRARY_BUILD_DEBUG`
+  at its default of `0` in both application configurations. For a local Debug
+  archive, set it to `1` for the engine and all callers, as the repository's
+  Xcode Debug targets do.
+- Windows selects the matching Debug or Release libraries automatically.
+  `SIV3D_LIBRARY_BUILD` separately identifies compilation of the engine itself
+  and suppresses application autolinking.
+
+To check both application configurations against one macOS Release archive,
+run the [standalone integration test](../../app-dev/test_run.py) from the
+repository root outside the sandbox.
+
+```sh
+python3 app-dev/test_run.py -v RunnerTests.test_macos_parse_int_with_release_library
+```
+
 ### Windows Release test optimization
 
 [Siv3D-Test.vcxproj](../../WindowsDesktop/Siv3D-Test.vcxproj) uses `/O2` with
