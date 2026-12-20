@@ -21,7 +21,7 @@ namespace s3d
 		[[nodiscard]]
 		static double FBMSumAmplitude(const int32 octaves, const double persistence)
 		{
-			assert(0 < octaves);
+			SIV3D_ASSERT(0 < octaves);
 
 			if (Abs(persistence - 1.0) < 1e-12)
 			{

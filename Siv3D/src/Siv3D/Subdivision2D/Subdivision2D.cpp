@@ -235,7 +235,7 @@ namespace s3d
 			throw Error{ fmt::format("Subdivision2D::addPoint(): Invalid location = {}", FromEnum(location)) };
 		}
 
-		assert(curr_edge != 0);
+		SIV3D_ASSERT(curr_edge != 0);
 		m_internal.validGeometry = false;
 
 		curr_point = newPoint(point, false);
@@ -342,7 +342,7 @@ namespace s3d
 			for (;;)
 			{
 				[[maybe_unused]] const VertexID endID = edgeEnd(edge, &t);
-				assert(0 < endID);
+				SIV3D_ASSERT(0 < endID);
 
 				if (0 <= IsRightOf2(t, start, diff))
 				{
@@ -355,7 +355,7 @@ namespace s3d
 			for (;;)
 			{
 				[[maybe_unused]] const VertexID beginID = edgeBegin(edge, &t);
-				assert(0 < beginID);
+				SIV3D_ASSERT(0 < beginID);
 
 				if (IsRightOf2(t, start, diff) < 0)
 				{
@@ -584,7 +584,7 @@ namespace s3d
 
 	Vec2 Subdivision2D::getVertex(const VertexID vertex, EdgeID* firstEdge) const
 	{
-		assert((size_t)vertex < m_internal.vertices.size());
+		SIV3D_ASSERT((size_t)vertex < m_internal.vertices.size());
 
 		if (firstEdge)
 		{
@@ -602,7 +602,7 @@ namespace s3d
 
 	Subdivision2D::EdgeID Subdivision2D::getEdge(EdgeID edge, const EdgeType nextEdgeType) const
 	{
-		assert((size_t)(edge >> 2) < m_internal.qEdges.size());
+		SIV3D_ASSERT((size_t)(edge >> 2) < m_internal.qEdges.size());
 		edge = m_internal.qEdges[edge >> 2].next[(edge + FromEnum(nextEdgeType)) & 3];
 		return (edge & ~3) + ((edge + (FromEnum(nextEdgeType) >> 4)) & 3);
 	}
@@ -615,7 +615,7 @@ namespace s3d
 
 	Subdivision2D::EdgeID Subdivision2D::nextEdge(const EdgeID edge) const
 	{
-		assert((size_t)(edge >> 2) < m_internal.qEdges.size());
+		SIV3D_ASSERT((size_t)(edge >> 2) < m_internal.qEdges.size());
 		return m_internal.qEdges[edge >> 2].next[edge & 3];
 	}
 
@@ -649,12 +649,12 @@ namespace s3d
 
 	Subdivision2D::VertexID Subdivision2D::edgeBegin(const EdgeID edge, Vec2* beginPos) const
 	{
-		assert((size_t)(edge >> 2) < m_internal.qEdges.size());
+		SIV3D_ASSERT((size_t)(edge >> 2) < m_internal.qEdges.size());
 		const VertexID vidx = m_internal.qEdges[edge >> 2].pt[edge & 3];
 
 		if (beginPos)
 		{
-			assert((size_t)vidx < m_internal.vertices.size());
+			SIV3D_ASSERT((size_t)vidx < m_internal.vertices.size());
 			*beginPos = m_internal.vertices[vidx].pt;
 		}
 
@@ -669,12 +669,12 @@ namespace s3d
 
 	Subdivision2D::VertexID Subdivision2D::edgeEnd(const EdgeID edge, Vec2* endPos) const
 	{
-		assert((size_t)(edge >> 2) < m_internal.qEdges.size());
+		SIV3D_ASSERT((size_t)(edge >> 2) < m_internal.qEdges.size());
 		const VertexID vidx = m_internal.qEdges[edge >> 2].pt[(edge + 2) & 3];
 
 		if (endPos)
 		{
-			assert((size_t)vidx < m_internal.vertices.size());
+			SIV3D_ASSERT((size_t)vidx < m_internal.vertices.size());
 			*endPos = m_internal.vertices[vidx].pt;
 		}
 
@@ -726,7 +726,7 @@ namespace s3d
 		}
 
 		EdgeID edge = m_internal.recentEdge;
-		assert(0 < edge);
+		SIV3D_ASSERT(0 < edge);
 
 		PointLocation location = PointLocation::Error;
 
@@ -859,7 +859,7 @@ namespace s3d
 
 	void Subdivision2D::deleteEdge(EdgeID edge)
 	{
-		assert((size_t)(edge >> 2) < (size_t)m_internal.qEdges.size());
+		SIV3D_ASSERT((size_t)(edge >> 2) < (size_t)m_internal.qEdges.size());
 		splice(edge, getEdge(edge, EdgeType::PreviousAroundOrigin));
 
 		const EdgeID sedge = symEdge(edge);
@@ -900,7 +900,7 @@ namespace s3d
 
 	void Subdivision2D::deletePoint(const VertexID vidx)
 	{
-		assert((size_t)vidx < m_internal.vertices.size());
+		SIV3D_ASSERT((size_t)vidx < m_internal.vertices.size());
 		m_internal.vertices[vidx].firstEdge = m_internal.freePoint;
 		m_internal.vertices[vidx].type = -1;
 		m_internal.freePoint = vidx;

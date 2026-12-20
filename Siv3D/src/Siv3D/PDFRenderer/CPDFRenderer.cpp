@@ -38,7 +38,7 @@ namespace s3d
 
 	void CPDFRenderer::init()
 	{
-		assert(m_state == State::Uninitialized);
+		SIV3D_ASSERT(m_state == State::Uninitialized);
 		LOG_SCOPED_DEBUG("CPDFRenderer::init()");
 
 		// null PDFDocument を管理に登録
@@ -189,8 +189,8 @@ namespace s3d
 
 	void CPDFRenderer::setup()
 	{
-		assert(m_state == State::Uninitialized);
-		assert(not m_library);
+		SIV3D_ASSERT(m_state == State::Uninitialized);
+		SIV3D_ASSERT(not m_library);
 		
 	# if SIV3D_PLATFORM(WINDOWS)
 		const FilePath dllPath = U"engine/dll/pdfium.dll";

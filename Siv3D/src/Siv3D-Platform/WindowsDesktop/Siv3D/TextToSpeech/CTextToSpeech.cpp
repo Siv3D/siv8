@@ -26,7 +26,7 @@ namespace s3d
 	void CTextToSpeech::init()
 	{
 		LOG_SCOPED_DEBUG("CTextToSpeech::init()");
-		assert(m_state == State::Uninitialized);
+		SIV3D_ASSERT(m_state == State::Uninitialized);
 		
 		m_ownerThreadID = std::this_thread::get_id();	
 		m_state = State::Idle;
@@ -49,7 +49,7 @@ namespace s3d
 
 	bool CTextToSpeech::synthesizeToWave(const StringView text, Wave& wave)
 	{
-		assert(m_state != State::Uninitialized);
+		SIV3D_ASSERT(m_state != State::Uninitialized);
 
 		wave.clear();
 
@@ -84,8 +84,8 @@ namespace s3d
 
 	void CTextToSpeech::setup()
 	{
-		assert(m_state == State::Idle);
-		assert(isOwnerThread());
+		SIV3D_ASSERT(m_state == State::Idle);
+		SIV3D_ASSERT(isOwnerThread());
 
 		try
 		{
@@ -107,8 +107,8 @@ namespace s3d
 
 	bool CTextToSpeech::synthesizeToWaveImpl(const StringView text, Wave& wave)
 	{
-		assert(m_state == State::Ready);
-		assert(isOwnerThread());
+		SIV3D_ASSERT(m_state == State::Ready);
+		SIV3D_ASSERT(isOwnerThread());
 
 		try
 		{
@@ -132,7 +132,7 @@ namespace s3d
 
 	bool CTextToSpeech::loadWaveFromSpeechStream(const winrt::Windows::Media::SpeechSynthesis::SpeechSynthesisStream& stream, Wave& wave)
 	{
-		assert(isOwnerThread());
+		SIV3D_ASSERT(isOwnerThread());
 
 		try
 		{

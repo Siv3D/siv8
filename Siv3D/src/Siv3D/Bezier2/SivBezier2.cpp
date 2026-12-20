@@ -324,8 +324,8 @@ namespace s3d
 
 	void Bezier2::toLineStringAdaptive(LineString& destination, const double targetError, const int32 maxSegments) const
 	{
-		assert(0 < targetError);
-		assert(1 <= maxSegments && maxSegments <= 4096);
+		SIV3D_ASSERT(0 < targetError);
+		SIV3D_ASSERT(1 <= maxSegments && maxSegments <= 4096);
 		detail::BezierTessellation::Workspace workspace;
 		const detail::BezierTessellation::Curve curve{ *this };
 		detail::BezierTessellation::Flatten(destination, workspace, curve, curve, targetError, static_cast<uint32>(maxSegments));

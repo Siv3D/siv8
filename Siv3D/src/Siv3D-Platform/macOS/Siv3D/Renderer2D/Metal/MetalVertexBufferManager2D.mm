@@ -11,7 +11,6 @@
 
 # include "MetalVertexBufferManager2D.hpp"
 # include <Siv3D/EngineLog.hpp>
-# include <cassert>
 
 namespace s3d
 {
@@ -43,7 +42,7 @@ namespace s3d
 
 	void MetalVertexBufferManager2D::prepareFrame(const size_t frameIndex)
 	{
-		assert(frameIndex < MaxInflightBuffers);
+		SIV3D_ASSERT(frameIndex < MaxInflightBuffers);
 		m_bufferIndex = frameIndex;
 		
 		m_buffers[m_bufferIndex].vertexBuffer.writePos	= 0;

@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cassert>
 # include <iterator>
 # include <span>
 # include "Common.hpp"

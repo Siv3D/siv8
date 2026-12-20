@@ -23,7 +23,7 @@ namespace s3d
 	constexpr NonNull<Pointer>::NonNull(const Pointer pointer) noexcept
 		: m_pointer{ pointer }
 	{
-		assert(m_pointer != nullptr);
+		SIV3D_ASSERT(m_pointer != nullptr);
 	}
 		
 	////////////////////////////////////////////////////////////////

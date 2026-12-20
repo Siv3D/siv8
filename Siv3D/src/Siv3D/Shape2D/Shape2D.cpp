@@ -743,7 +743,7 @@ namespace s3d
 	{
 		const double majorAxis = Max(Abs(a), Abs(b));
 		const Vertex2D::IndexType quality = (static_cast<Vertex2D::IndexType>(Clamp((majorAxis * curveQuality.value() * 0.044 + 2.5), 2.0, 127.0)) * 2);
-		assert(IsEven(quality));
+		SIV3D_ASSERT(IsEven(quality));
 
 		Array<Float2> vertices(quality * 4);
 		{

@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # include <Siv3D/Graphics2D.hpp>
-# include <cassert>
 # include <limits>
 # include <Siv3D/Graphics.hpp>
 # include <Siv3D/Error.hpp>
@@ -68,7 +67,7 @@ namespace s3d
 				return;
 			}
 
-			assert(triangleCount <= (std::numeric_limits<uint32>::max() / 3));
+			SIV3D_ASSERT(triangleCount <= (std::numeric_limits<uint32>::max() / 3));
 			SIV3D_ENGINE(Renderer2D)->addProceduralVertices(triangleCount * 3);
 		}
 

@@ -237,7 +237,7 @@ namespace s3d
 
 	constexpr Point& Point::operator /=(const int32 s) & noexcept
 	{
-		assert(s != 0);
+		SIV3D_ASSERT(s != 0);
 		x /= s;
 		y /= s;
 		return *this;
@@ -251,7 +251,7 @@ namespace s3d
 
 	constexpr Point& Point::operator %=(const int32 s) & noexcept
 	{
-		assert(s != 0);
+		SIV3D_ASSERT(s != 0);
 		x %= s;
 		y %= s;
 		return *this;

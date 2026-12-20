@@ -10,7 +10,6 @@
 # include <Siv3D/Mat3x2.hpp>
 # include <array>
 # include <algorithm>
-# include <cassert>
 
 // Density integral and inverse: Raph Levien, Flattening quadratic Beziers (2019).
 // See docs/geometry2d/bezier-drawing.md for derivation, measured tradeoffs, and sources.
@@ -234,8 +233,8 @@ namespace s3d::detail::BezierTessellation
 	inline void Append(Output& out, Workspace& work, const Curve& source, const Curve& curve,
 		const double tolerance, const uint32 maxSegments)
 	{
-		assert(0 < tolerance);
-		assert(1 <= maxSegments && maxSegments <= 4096);
+		SIV3D_ASSERT(0 < tolerance);
+		SIV3D_ASSERT(1 <= maxSegments && maxSegments <= 4096);
 		work.pieceCount = 0;
 		work.limited = false;
 		const uint32 startCount = (out.isEmpty() || out.back() != source.p[0]) ? 1 : 0;

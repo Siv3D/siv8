@@ -76,7 +76,7 @@ namespace s3d
 
 	bool FontFace::init(const std::span<const Byte> memory, ::FT_Face face, const FontMethod fontMethod, int32 baseSize, const FontOptions& options)
 	{
-		assert(m_face == nullptr);
+		SIV3D_ASSERT(m_face == nullptr);
 
 		if (not InRange(baseSize, 1, 32767))
 		{
@@ -138,7 +138,7 @@ namespace s3d
 						return false;
 					}
 
-					assert(0 < defaultStyleIndex);
+					SIV3D_ASSERT(0 < defaultStyleIndex);
 					m_info.properties = GetFontFaceProperties(face, mmVar->namedstyle[defaultStyleIndex - 1].coords);
 				}
 			}
@@ -555,8 +555,8 @@ namespace s3d
 
 	bool FontFace::HarfBuzzObjects::init(::FT_Face face)
 	{
-		assert(hbFont == nullptr);
-		assert(hbBuffer == nullptr);
+		SIV3D_ASSERT(hbFont == nullptr);
+		SIV3D_ASSERT(hbBuffer == nullptr);
 
 		hbFont = ::hb_ft_font_create(face, nullptr);
 

@@ -272,6 +272,40 @@
 
 //////////////////////////////////////////////////
 //
+//	Siv3D 内部のアサーション
+//
+//	SIV3D_ASSERT(expression)
+//	Release ライブラリでは式を評価しない。アプリ側の assert には影響しない。
+//
+//////////////////////////////////////////////////
+
+# if SIV3D_LIBRARY_BUILD_DEBUG
+
+	# include <cstdio>
+	# include <cstdlib>
+	# include <source_location>
+
+	namespace s3d::detail
+	{
+		[[noreturn]]
+		inline void AssertionFailed(const char* expression, const std::source_location& location = std::source_location::current()) noexcept
+		{
+			std::fprintf(stderr, "%s(%u) in %s\nSIV3D_ASSERT(%s) failed\n",
+				location.file_name(), static_cast<unsigned>(location.line()), location.function_name(), expression);
+			std::abort();
+		}
+	}
+
+	# define SIV3D_ASSERT(expression) ((expression) ? static_cast<void>(0) : ::s3d::detail::AssertionFailed(#expression))
+
+# else
+
+	# define SIV3D_ASSERT(expression) ((void)0)
+
+# endif
+
+//////////////////////////////////////////////////
+//
 //	既定のアロケータ
 //
 //	SIV3D_USE_MIMALLOC

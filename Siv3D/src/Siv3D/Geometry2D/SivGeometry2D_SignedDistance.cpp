@@ -422,7 +422,7 @@ namespace s3d
 			}
 
 			const ClosestBoundaryCandidate candidate = ComputeClosestBoundaryPoint(shape, point);
-			assert(std::isfinite(candidate.distanceSq));
+			SIV3D_ASSERT(std::isfinite(candidate.distanceSq));
 			return candidate.point;
 		}
 
@@ -436,7 +436,7 @@ namespace s3d
 			}
 
 			const ClosestBoundaryCandidate candidate = ComputeClosestBoundaryPoint(shape, point);
-			assert(std::isfinite(candidate.distanceSq));
+			SIV3D_ASSERT(std::isfinite(candidate.distanceSq));
 			const double distance = std::sqrt(Max(0.0, candidate.distanceSq));
 
 			if (IsNumericallyOnBoundary(point, candidate.point, distance))

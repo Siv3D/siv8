@@ -178,7 +178,7 @@ namespace s3d
 
 	void D3D11BackBuffer::resizeBackBuffer(const Size backBufferSize)
 	{
-		assert((0 < backBufferSize.x) && (0 < backBufferSize.y));
+		SIV3D_ASSERT((0 < backBufferSize.x) && (0 < backBufferSize.y));
 
 		LOG_DEBUG(fmt::format("D3D11BackBuffer::resizeBackBuffer({})", backBufferSize));
 

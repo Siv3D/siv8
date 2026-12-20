@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cassert>
 # include "PointsAndVectors.hpp"
 
 namespace s3d

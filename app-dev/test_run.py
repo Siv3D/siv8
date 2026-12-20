@@ -297,11 +297,21 @@ class RunnerTests(unittest.TestCase):
         self.assertFalse((self.output / APP).exists())
 
     @unittest.skipUnless(sys.platform == "darwin", "macOS SDK uses one Release library")
-    def test_macos_parse_int_with_release_library(self):
+    def test_macos_release_library(self):
         source = """#include <Siv3D.hpp>
+#include <cassert>
 static_assert(SIV3D_LIBRARY_BUILD_DEBUG == 0);
 void Main()
 {
+    int appChecks = 0, engineChecks = 0;
+    assert(++appChecks == 1);
+    SIV3D_ASSERT(++engineChecks == 1);
+    if ((appChecks != SIV3D_BUILD(DEBUG)) || (engineChecks != 0))
+    {
+        System::Exit(2);
+        return;
+    }
+
     const auto throws = [](const auto input)
     {
         const auto caller = std::source_location::current();

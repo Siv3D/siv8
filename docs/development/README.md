@@ -80,12 +80,17 @@ sides of the link. Neither macro changes the application's `NDEBUG` setting.
   `SIV3D_LIBRARY_BUILD` separately identifies compilation of the engine itself
   and suppresses application autolinking.
 
+Use `SIV3D_ASSERT(expression)` for engine checks, including in public headers.
+A Debug library evaluates the expression once and reports a failure to standard
+error before aborting. A Release library omits the expression entirely. Keep
+required work outside the check, including iterator traversal that consumes input.
+
 To check both application configurations against one macOS Release archive,
 run the [standalone integration test](../../app-dev/test_run.py) from the
 repository root outside the sandbox.
 
 ```sh
-python3 app-dev/test_run.py -v RunnerTests.test_macos_parse_int_with_release_library
+python3 app-dev/test_run.py -v RunnerTests.test_macos_release_library
 ```
 
 ### Windows Release test optimization
@@ -226,7 +231,8 @@ Run [run-image-checks.sh](../../tools/testing/run-image-checks.sh) outside the s
 Compiles `Image` sources, [Test_Image.cpp](../../Test/Test_Image.cpp),
 [Test_ImageView.cpp](../../Test/Test_ImageView.cpp), and internal SIMD kernels
 (`SivImage_SIMD.cpp` included directly; `x86_64` uses Rosetta with SSE4.2
-baseline and function-scoped AVX2) with ASan + UBSan and no engine startup.
+baseline and function-scoped AVX2) with ASan, UBSan and Siv3D assertions enabled.
+These checks run without starting the engine.
 `SIV3D_IMAGE_ALLOCATION_TEST` interposes `posix_memalign` at link time to count
 allocations and inject `ENOMEM` rollback checks.
 

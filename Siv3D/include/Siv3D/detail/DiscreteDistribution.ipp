@@ -111,12 +111,12 @@ namespace s3d
 	template <class Iterator>
 	decltype(auto) DiscreteSample(Iterator begin, [[maybe_unused]] Iterator end, DiscreteDistribution& weight, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
-		assert(begin != end);
+		SIV3D_ASSERT(begin != end);
 
 		// 単一走査のイテレータでは、距離の計算が入力を消費してしまう。
 		if constexpr (std::forward_iterator<Iterator>)
 		{
-			assert(std::distance(begin, end) == static_cast<int64>(weight.size()));
+			SIV3D_ASSERT(std::distance(begin, end) == static_cast<int64>(weight.size()));
 		}
 
 		std::advance(begin, weight(urbg));
@@ -132,8 +132,8 @@ namespace s3d
 	template <class Container>
 	decltype(auto) DiscreteSample(const Container& c SIV3D_LIFETIMEBOUND, DiscreteDistribution& weight, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
-		assert(std::size(c) != 0);
-		assert(std::size(c) == weight.size());
+		SIV3D_ASSERT(std::size(c) != 0);
+		SIV3D_ASSERT(std::size(c) == weight.size());
 
 		auto it = std::begin(c);
 		std::advance(it, weight(urbg));
@@ -149,7 +149,7 @@ namespace s3d
 	template <class Type>
 	auto DiscreteSample(std::initializer_list<Type> ilist, DiscreteDistribution& weight, Concept::UniformRandomBitGenerator auto&& urbg)
 	{
-		assert(ilist.size() != 0);
+		SIV3D_ASSERT(ilist.size() != 0);
 		return *(ilist.begin() + weight(urbg));
 	}
 }

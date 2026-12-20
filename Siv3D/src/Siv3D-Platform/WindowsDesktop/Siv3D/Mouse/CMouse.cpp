@@ -106,7 +106,7 @@ namespace s3d
 
 	InputState& CMouse::getInputState(const uint32 index) noexcept
 	{
-		assert(index < Mouse::NumButtons);
+		SIV3D_ASSERT(index < Mouse::NumButtons);
 		return m_mouseButton.states[index];
 	}
 

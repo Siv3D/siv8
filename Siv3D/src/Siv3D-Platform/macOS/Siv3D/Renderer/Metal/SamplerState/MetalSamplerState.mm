@@ -81,7 +81,7 @@ namespace s3d
 
 	void MetalSamplerState::setVS(MTL::RenderCommandEncoder* renderCommandEncoder, const uint32 slot, const SamplerState& state)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		if (state == m_currentVSStates[slot])
 		{
@@ -113,7 +113,7 @@ namespace s3d
 
 	void MetalSamplerState::setPS(MTL::RenderCommandEncoder* renderCommandEncoder, const uint32 slot, const SamplerState& state)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		if (state == m_currentPSStates[slot])
 		{

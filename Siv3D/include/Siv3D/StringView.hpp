@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cassert>
 # include <cstring>
 # include <optional>
 # include <ranges>

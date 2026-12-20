@@ -12,7 +12,6 @@
 # include <Siv3D/Utility.hpp>
 # include <Siv3D/PolynomialSolver.hpp>
 # include <Siv3D/MathConstants.hpp>
-# include <cassert>
 # include <cmath>
 # include <limits>
 
@@ -69,7 +68,7 @@ namespace s3d
 				return false;
 			}
 
-			assert(result.count < 3);
+			SIV3D_ASSERT(result.count < 3);
 
 			if (result.count == 3)
 			{

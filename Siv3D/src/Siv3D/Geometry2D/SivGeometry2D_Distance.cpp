@@ -3024,7 +3024,7 @@ namespace s3d
 			const ShapeDistanceData dataA = MakeShapeDistanceData(a);
 			const ShapeDistanceData dataB = MakeShapeDistanceData(b);
 			const ClosestPairCandidate candidate = ComputeDisjointClosestPair(dataA, dataB);
-			assert(std::isfinite(candidate.distanceSq));
+			SIV3D_ASSERT(std::isfinite(candidate.distanceSq));
 			return ClosestPoints2D{
 				candidate.pointA,
 				candidate.pointB,
@@ -3099,7 +3099,7 @@ namespace s3d
 			const ShapeDistanceData dataA = MakeShapeDistanceData(a);
 			const ShapeDistanceData dataB = MakeShapeDistanceData(b);
 			const ClosestPairCandidate candidate = ComputeDisjointClosestPair(dataA, dataB);
-			assert(std::isfinite(candidate.distanceSq));
+			SIV3D_ASSERT(std::isfinite(candidate.distanceSq));
 			return std::sqrt(Max(0.0, candidate.distanceSq));
 		}
 

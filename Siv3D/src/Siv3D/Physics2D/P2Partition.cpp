@@ -12,7 +12,6 @@
 # include "P2PreparedData.hpp"
 # include <Siv3D/Polygon/Triangulate.hpp>
 # include <algorithm>
-# include <cassert>
 # include <cmath>
 # include <limits>
 
@@ -36,7 +35,7 @@ namespace s3d::detail
 				{
 					++i;
 				}
-				assert(source.vertices[i] == from);
+				SIV3D_ASSERT(source.vertices[i] == from);
 				for (Index j = 1; j < source.count; ++j)
 				{
 					vertices[count++] = source.vertices[(i + j) % source.count];

@@ -26,7 +26,7 @@ namespace s3d
 			const double w = rect.size.x;
 			const double h = rect.size.y;
 
-			assert((0.0 <= w) && (0.0 <= h));
+			SIV3D_ASSERT((0.0 <= w) && (0.0 <= h));
 
 			if ((w == 0.0) && (h == 0.0))
 			{
@@ -48,7 +48,7 @@ namespace s3d
 
 		constexpr Geometry2DSizedShapeKind ClassifyGeometry2DSizedShape(const Circle& circle) noexcept
 		{
-			assert(0.0 <= circle.r);
+			SIV3D_ASSERT(0.0 <= circle.r);
 
 			return (circle.r == 0.0)
 				? Geometry2DSizedShapeKind::Empty
@@ -60,7 +60,7 @@ namespace s3d
 			const double ax = ellipse.axes.x;
 			const double by = ellipse.axes.y;
 
-			assert((0.0 <= ax) && (0.0 <= by));
+			SIV3D_ASSERT((0.0 <= ax) && (0.0 <= by));
 
 			if ((ax == 0.0) && (by == 0.0))
 			{
@@ -85,8 +85,8 @@ namespace s3d
 			const double ax = superEllipse.axes.x;
 			const double by = superEllipse.axes.y;
 
-			assert((0.0 <= ax) && (0.0 <= by));
-			assert(0.0 < superEllipse.n);
+			SIV3D_ASSERT((0.0 <= ax) && (0.0 <= by));
+			SIV3D_ASSERT(0.0 < superEllipse.n);
 
 			if ((ax == 0.0) && (by == 0.0))
 			{
@@ -112,7 +112,7 @@ namespace s3d
 			const double w = rect.size.x;
 			const double h = rect.size.y;
 
-			assert((0.0 <= w) && (0.0 <= h) && (0.0 <= roundRect.r));
+			SIV3D_ASSERT((0.0 <= w) && (0.0 <= h) && (0.0 <= roundRect.r));
 
 			if ((w == 0.0) && (h == 0.0))
 			{
@@ -134,7 +134,7 @@ namespace s3d
 
 		constexpr Line GetGeometry2DDegenerateSegment(const RectF& rect, const Geometry2DSizedShapeKind kind) noexcept
 		{
-			assert(IsGeometry2DSegment(kind));
+			SIV3D_ASSERT(IsGeometry2DSegment(kind));
 
 			const Vec2 topLeft = rect.pos;
 
@@ -148,7 +148,7 @@ namespace s3d
 
 		constexpr Line GetGeometry2DDegenerateSegment(const Ellipse& ellipse, const Geometry2DSizedShapeKind kind) noexcept
 		{
-			assert(IsGeometry2DSegment(kind));
+			SIV3D_ASSERT(IsGeometry2DSegment(kind));
 
 			if (kind == Geometry2DSizedShapeKind::VerticalSegment)
 			{
@@ -166,7 +166,7 @@ namespace s3d
 
 		constexpr Line GetGeometry2DDegenerateSegment(const SuperEllipse& superEllipse, const Geometry2DSizedShapeKind kind) noexcept
 		{
-			assert(IsGeometry2DSegment(kind));
+			SIV3D_ASSERT(IsGeometry2DSegment(kind));
 
 			if (kind == Geometry2DSizedShapeKind::VerticalSegment)
 			{
@@ -189,7 +189,7 @@ namespace s3d
 
 		constexpr double GetGeometry2DEffectiveRadius(const RoundRect& roundRect) noexcept
 		{
-			assert((0.0 < roundRect.rect.size.x)
+			SIV3D_ASSERT((0.0 < roundRect.rect.size.x)
 				&& (0.0 < roundRect.rect.size.y)
 				&& (0.0 <= roundRect.r));
 
@@ -200,7 +200,7 @@ namespace s3d
 		constexpr RectF GetGeometry2DRoundRectCore(const RoundRect& roundRect, const double effectiveRadius) noexcept
 		{
 			const RectF& rect = roundRect.rect;
-			assert((0.0 <= effectiveRadius)
+			SIV3D_ASSERT((0.0 <= effectiveRadius)
 				&& (effectiveRadius <= (rect.size.x * 0.5))
 				&& (effectiveRadius <= (rect.size.y * 0.5)));
 

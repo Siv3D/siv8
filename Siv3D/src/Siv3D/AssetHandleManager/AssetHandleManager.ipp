@@ -85,7 +85,7 @@ namespace s3d
 
 		const auto it = m_data.find(id);
 
-		assert(it != m_data.end());
+		SIV3D_ASSERT(it != m_data.end());
 
 		LOG_DEBUG(fmt::format("♻️ Released {0}[{1}]", m_assetTypeName, id.value()));
 

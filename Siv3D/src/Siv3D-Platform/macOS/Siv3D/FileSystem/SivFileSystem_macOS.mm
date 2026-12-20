@@ -481,7 +481,7 @@ namespace s3d
 	
 		const FilePath& GetFolderPath(const SpecialFolder folder)
 		{
-			assert(FromEnum(folder) < static_cast<int32>(std::size(detail::init::g_filePathCache.specialFolderPaths)));
+			SIV3D_ASSERT(FromEnum(folder) < static_cast<int32>(std::size(detail::init::g_filePathCache.specialFolderPaths)));
 
 			return detail::init::g_filePathCache.specialFolderPaths[FromEnum(folder)];
 		}

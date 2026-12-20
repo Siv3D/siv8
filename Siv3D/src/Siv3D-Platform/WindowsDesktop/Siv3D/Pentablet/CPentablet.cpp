@@ -81,7 +81,7 @@ namespace s3d
 
 	void CPentablet::initLibrary()
 	{
-		assert(not m_initialized);
+		SIV3D_ASSERT(not m_initialized);
 		m_initialized = true;
 
 		m_wintab.library = DLL::LoadSystemLibraryNoThrow(L"Wintab32.dll");

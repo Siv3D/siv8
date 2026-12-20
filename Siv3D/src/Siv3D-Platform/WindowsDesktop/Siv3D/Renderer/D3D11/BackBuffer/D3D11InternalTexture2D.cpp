@@ -56,7 +56,7 @@ namespace s3d
 
 	void D3D11InternalTexture2D::copyTo(ID3D11DeviceContext* context, D3D11InternalTexture2D& dst)
 	{
-		assert(size() == dst.size());
+		SIV3D_ASSERT(size() == dst.size());
 
 		context->CopyResource(dst.m_texture.Get(), m_texture.Get());
 	}
@@ -69,7 +69,7 @@ namespace s3d
 
 	void D3D11InternalTexture2D::resolveTo(ID3D11DeviceContext* context, D3D11InternalTexture2D& dst)
 	{
-		assert(size() == dst.size());
+		SIV3D_ASSERT(size() == dst.size());
 
 		context->ResolveSubresource(dst.m_texture.Get(), 0, m_texture.Get(), 0, DXGI_FORMAT_R8G8B8A8_UNORM);
 	}

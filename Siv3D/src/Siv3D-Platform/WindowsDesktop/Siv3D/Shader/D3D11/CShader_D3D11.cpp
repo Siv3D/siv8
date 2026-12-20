@@ -415,7 +415,7 @@ namespace s3d
 
 	void CShader_D3D11::setConstantBufferVS(const uint32 slot, IConstantBuffer* cb)
 	{
-		assert(slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT);
+		SIV3D_ASSERT(slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT);
 
 		if (auto pCB = static_cast<ConstantBuffer_D3D11*>(cb))
 		{
@@ -432,7 +432,7 @@ namespace s3d
 
 	void CShader_D3D11::setConstantBufferPS(const uint32 slot, IConstantBuffer* cb)
 	{
-		assert(slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT);
+		SIV3D_ASSERT(slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT);
 
 		if (auto pCB = static_cast<ConstantBuffer_D3D11*>(cb))
 		{

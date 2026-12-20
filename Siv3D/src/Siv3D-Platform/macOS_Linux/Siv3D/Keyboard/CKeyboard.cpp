@@ -333,7 +333,7 @@ namespace s3d
 
 	InputState& CKeyboard::getInputState(const uint32 index) noexcept
 	{
-		assert(index < Keyboard::NumKeys);
+		SIV3D_ASSERT(index < Keyboard::NumKeys);
 		return m_states[index];
 	}
 
@@ -345,7 +345,7 @@ namespace s3d
 
 	const String& CKeyboard::getName(const uint32 index) const noexcept
 	{
-		assert(index < Keyboard::NumKeys);
+		SIV3D_ASSERT(index < Keyboard::NumKeys);
 		return m_names[index];
 	}
 

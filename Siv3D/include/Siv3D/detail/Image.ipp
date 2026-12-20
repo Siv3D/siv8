@@ -300,13 +300,13 @@ namespace s3d
 
 	inline std::span<Color> Image::row(const size_t y) & noexcept
 	{
-		assert(y < static_cast<size_t>(m_size.y));
+		SIV3D_ASSERT(y < static_cast<size_t>(m_size.y));
 		return std::span((m_pixels.data() + (y * m_size.x)), m_size.x);
 	}
 
 	inline std::span<const Color> Image::row(const size_t y) const& noexcept
 	{
-		assert(y < static_cast<size_t>(m_size.y));
+		SIV3D_ASSERT(y < static_cast<size_t>(m_size.y));
 		return std::span((m_pixels.data() + (y * m_size.x)), m_size.x);
 	}
 
@@ -320,13 +320,13 @@ namespace s3d
 
 	inline auto Image::column(const size_t x) & noexcept
 	{
-		assert(x < static_cast<size_t>(m_size.x));
+		SIV3D_ASSERT(x < static_cast<size_t>(m_size.x));
 		return (m_pixels | std::views::drop(x) | std::views::stride(m_size.x));
 	}
 
 	inline auto Image::column(const size_t x) const& noexcept
 	{
-		assert(x < static_cast<size_t>(m_size.x));
+		SIV3D_ASSERT(x < static_cast<size_t>(m_size.x));
 		return (m_pixels | std::views::drop(x) | std::views::stride(m_size.x));
 	}
 

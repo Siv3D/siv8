@@ -11,7 +11,6 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
-# include <cassert>
 # include <cmath>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/SamplerState.hpp>
@@ -29,7 +28,7 @@ namespace s3d
 		template <class CommandManager, class EngineShader, class CustomShader>
 		inline void SubmitProcedural(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom, const uint32 vertexCount)
 		{
-			assert(custom.vs && vertexCount && ((vertexCount % 3) == 0));
+			SIV3D_ASSERT(custom.vs && vertexCount && ((vertexCount % 3) == 0));
 			if (not custom.ps)
 			{
 				commands.pushEnginePS(shaders.psShape);

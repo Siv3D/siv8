@@ -14,7 +14,6 @@
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <atomic>
-# include <cassert>
 # include <mutex>
 
 namespace s3d
@@ -58,7 +57,7 @@ namespace s3d
 
 	size_t MetalFrameContext::waitForFrame()
 	{
-		assert(not m_frameAcquired);
+		SIV3D_ASSERT(not m_frameAcquired);
 		dispatch_semaphore_wait(m_completionState->semaphore, DISPATCH_TIME_FOREVER);
 
 		m_frameAcquired = true;
@@ -67,8 +66,8 @@ namespace s3d
 
 	void MetalFrameContext::beginFrame(MTL::CommandQueue* commandQueue)
 	{
-		assert(m_frameAcquired);
-		assert(not m_commandBuffer);
+		SIV3D_ASSERT(m_frameAcquired);
+		SIV3D_ASSERT(not m_commandBuffer);
 		const auto autoreleasePool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
 		m_commandBuffer = NS::RetainPtr(commandQueue->commandBuffer());
 		if (not m_commandBuffer)
@@ -85,8 +84,8 @@ namespace s3d
 
 	void MetalFrameContext::submit()
 	{
-		assert(m_frameAcquired);
-		assert(m_commandBuffer);
+		SIV3D_ASSERT(m_frameAcquired);
+		SIV3D_ASSERT(m_commandBuffer);
 		commit(true);
 		m_lastSubmittedCommandBuffer = std::move(m_commandBuffer);
 		m_lastPartialCommandBuffer.reset();
@@ -96,8 +95,8 @@ namespace s3d
 
 	void MetalFrameContext::submitAndContinue(NS::SharedPtr<MTL::CommandBuffer> next)
 	{
-		assert(m_frameAcquired && m_commandBuffer && next);
-		assert(next.get() != m_commandBuffer.get());
+		SIV3D_ASSERT(m_frameAcquired && m_commandBuffer && next);
+		SIV3D_ASSERT(next.get() != m_commandBuffer.get());
 		commit(false);
 		m_lastPartialCommandBuffer = std::move(m_commandBuffer);
 		m_commandBuffer = std::move(next);
@@ -143,7 +142,7 @@ namespace s3d
 
 	bool MetalFrameContext::flushAndWait(MTL::CommandQueue* commandQueue)
 	{
-		assert(m_frameAcquired && m_commandBuffer);
+		SIV3D_ASSERT(m_frameAcquired && m_commandBuffer);
 		const auto pool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
 		// 次のバッファを確保してから現在の記録を送信する。
 		auto next = NS::RetainPtr(commandQueue->commandBuffer());

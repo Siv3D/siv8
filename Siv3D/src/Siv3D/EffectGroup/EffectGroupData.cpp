@@ -48,7 +48,7 @@ namespace s3d
 
 	void EffectGroupData::add(std::unique_ptr<IEffect> effect, const double initialElapsedTimeSec)
 	{
-		assert(effect != nullptr);
+		SIV3D_ASSERT(effect != nullptr);
 
 		if (m_maxLifeTimeSec <= initialElapsedTimeSec)
 		{

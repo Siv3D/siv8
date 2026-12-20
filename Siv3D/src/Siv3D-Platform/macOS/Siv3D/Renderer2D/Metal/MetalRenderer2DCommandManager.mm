@@ -557,7 +557,7 @@ namespace s3d
 
 	void MetalRenderer2DCommandManager::pushVSSamplerState(const SamplerState& state, const uint32 slot)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		const auto command = ToEnum<MetalRenderer2DCommandType>(FromEnum(MetalRenderer2DCommandType::VSSamplerState0) + slot);
 		UpdateRenderer2DState(m_stateTracker, command, state,
@@ -566,14 +566,14 @@ namespace s3d
 	
 	const SamplerState& MetalRenderer2DCommandManager::getVSSamplerState(const uint32 slot, const uint32 index) const
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		return m_buffer.vsSamplerStates[slot][index];
 	}
 	
 	const SamplerState& MetalRenderer2DCommandManager::getCurrentVSSamplerState(const uint32 slot) const
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		return m_current.vsSamplerStates[slot];
 	}
@@ -586,7 +586,7 @@ namespace s3d
 
 	void MetalRenderer2DCommandManager::pushPSSamplerState(const SamplerState& state, const uint32 slot)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		const auto command = ToEnum<MetalRenderer2DCommandType>(FromEnum(MetalRenderer2DCommandType::PSSamplerState0) + slot);
 		UpdateRenderer2DState(m_stateTracker, command, state,
@@ -595,14 +595,14 @@ namespace s3d
 
 	const SamplerState& MetalRenderer2DCommandManager::getPSSamplerState(const uint32 slot, const uint32 index) const
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		return m_buffer.psSamplerStates[slot][index];
 	}
 
 	const SamplerState& MetalRenderer2DCommandManager::getCurrentPSSamplerState(const uint32 slot) const
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		return m_current.psSamplerStates[slot];
 	}
@@ -847,7 +847,7 @@ namespace s3d
 
 	void MetalRenderer2DCommandManager::pushVSTextureUnbind(const uint32 slot)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		static constexpr auto InvalidID = Texture::IDType::Invalid();
 		const auto command = ToEnum<MetalRenderer2DCommandType>(FromEnum(MetalRenderer2DCommandType::VSTexture0) + slot);
@@ -857,7 +857,7 @@ namespace s3d
 
 	void MetalRenderer2DCommandManager::pushVSTexture(const uint32 slot, const Texture& texture)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		const auto command = ToEnum<MetalRenderer2DCommandType>(FromEnum(MetalRenderer2DCommandType::VSTexture0) + slot);
 		UpdateRenderer2DTextureState(m_stateTracker, command, texture,
@@ -866,7 +866,7 @@ namespace s3d
 	
 	const Texture::IDType& MetalRenderer2DCommandManager::getVSTexture(const uint32 slot, const uint32 index) const
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		return m_buffer.vsTextures[slot][index];
 	}
@@ -884,7 +884,7 @@ namespace s3d
 
 	void MetalRenderer2DCommandManager::pushPSTextureUnbind(const uint32 slot)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		static constexpr auto InvalidID = Texture::IDType::Invalid();
 		const auto command = ToEnum<MetalRenderer2DCommandType>(FromEnum(MetalRenderer2DCommandType::PSTexture0) + slot);
@@ -894,7 +894,7 @@ namespace s3d
 
 	void MetalRenderer2DCommandManager::pushPSTexture(const uint32 slot, const Texture& texture)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		const auto command = ToEnum<MetalRenderer2DCommandType>(FromEnum(MetalRenderer2DCommandType::PSTexture0) + slot);
 		UpdateRenderer2DTextureState(m_stateTracker, command, texture,
@@ -903,7 +903,7 @@ namespace s3d
 
 	const Texture::IDType& MetalRenderer2DCommandManager::getPSTexture(const uint32 slot, const uint32 index) const
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		return m_buffer.psTextures[slot][index];
 	}

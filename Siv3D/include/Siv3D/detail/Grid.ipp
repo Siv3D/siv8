@@ -120,7 +120,7 @@ namespace s3d
 		template <bool IncludeDiagonals, class GridType, class Fty>
 		constexpr void GridEachNeighbor(GridType& grid, const Point pos, Fty& f)
 		{
-			assert(grid.indexInBounds(pos));
+			SIV3D_ASSERT(grid.indexInBounds(pos));
 
 			const int32 xBegin = Max((pos.x - 1), 0);
 			const int32 yBegin = Max((pos.y - 1), 0);
@@ -568,56 +568,56 @@ namespace s3d
 	template <class Type, class Allocator>
 	constexpr typename Grid<Type, Allocator>::pointer Grid<Type, Allocator>::operator [](const size_type y) &
 	{
-		assert(y < static_cast<size_type>(m_size.y));
+		SIV3D_ASSERT(y < static_cast<size_type>(m_size.y));
 		return (m_container.data() + (y * m_size.x));
 	}
 
 	template <class Type, class Allocator>
 	constexpr typename Grid<Type, Allocator>::const_pointer Grid<Type, Allocator>::operator [](const size_type y) const&
 	{
-		assert(y < static_cast<size_type>(m_size.y));
+		SIV3D_ASSERT(y < static_cast<size_type>(m_size.y));
 		return (m_container.data() + (y * m_size.x));
 	}
 
 	template <class Type, class Allocator>
 	constexpr typename Grid<Type, Allocator>::reference Grid<Type, Allocator>::operator [](const Point pos)&
 	{
-		assert(indexInBounds(pos));
+		SIV3D_ASSERT(indexInBounds(pos));
 		return *(m_container.data() + (static_cast<size_type>(pos.y) * m_size.x + pos.x));
 	}
 
 	template <class Type, class Allocator>
 	constexpr typename Grid<Type, Allocator>::const_reference Grid<Type, Allocator>::operator [](const Point pos) const&
 	{
-		assert(indexInBounds(pos));
+		SIV3D_ASSERT(indexInBounds(pos));
 		return *(m_container.data() + (static_cast<size_type>(pos.y) * m_size.x + pos.x));
 	}
 
 	template <class Type, class Allocator>
 	constexpr Grid<Type, Allocator>::value_type Grid<Type, Allocator>::operator [](const Point pos)&&
 	{
-		assert(indexInBounds(pos));
+		SIV3D_ASSERT(indexInBounds(pos));
 		return std::move(*(m_container.data() + (static_cast<size_type>(pos.y) * m_size.x + pos.x)));
 	}
 
 	template <class Type, class Allocator>
 	constexpr typename Grid<Type, Allocator>::reference Grid<Type, Allocator>::operator [](const size_type y, const size_type x)&
 	{
-		assert(indexInBounds(y, x));
+		SIV3D_ASSERT(indexInBounds(y, x));
 		return *(m_container.data() + (y * m_size.x + x));
 	}
 
 	template <class Type, class Allocator>
 	constexpr typename Grid<Type, Allocator>::const_reference Grid<Type, Allocator>::operator [](const size_type y, const size_type x) const&
 	{
-		assert(indexInBounds(y, x));
+		SIV3D_ASSERT(indexInBounds(y, x));
 		return *(m_container.data() + (y * m_size.x + x));
 	}
 
 	template <class Type, class Allocator>
 	constexpr Grid<Type, Allocator>::value_type Grid<Type, Allocator>::operator [](const size_type y, const size_type x)&&
 	{
-		assert(indexInBounds(y, x));
+		SIV3D_ASSERT(indexInBounds(y, x));
 		return std::move(*(m_container.data() + (y * m_size.x + x)));
 	}
 
@@ -1000,14 +1000,14 @@ namespace s3d
 	template <class Type, class Allocator>
 	constexpr std::span<typename Grid<Type, Allocator>::value_type> Grid<Type, Allocator>::row(const size_type y) & noexcept
 	{
-		assert(y < static_cast<size_type>(m_size.y));
+		SIV3D_ASSERT(y < static_cast<size_type>(m_size.y));
 		return std::span((m_container.data() + (y * m_size.x)), m_size.x);
 	}
 
 	template <class Type, class Allocator>
 	constexpr std::span<const typename Grid<Type, Allocator>::value_type> Grid<Type, Allocator>::row(const size_type y) const& noexcept
 	{
-		assert(y < static_cast<size_type>(m_size.y));
+		SIV3D_ASSERT(y < static_cast<size_type>(m_size.y));
 		return std::span((m_container.data() + (y * m_size.x)), m_size.x);
 	}
 
@@ -1042,14 +1042,14 @@ namespace s3d
 	template <class Type, class Allocator>
 	constexpr auto Grid<Type, Allocator>::column(const size_type x) & noexcept
 	{
-		assert(x < static_cast<size_type>(m_size.x));
+		SIV3D_ASSERT(x < static_cast<size_type>(m_size.x));
 		return (m_container | std::views::drop(x) | std::views::stride(m_size.x));
 	}
 
 	template <class Type, class Allocator>
 	constexpr auto Grid<Type, Allocator>::column(const size_type x) const& noexcept
 	{
-		assert(x < static_cast<size_type>(m_size.x));
+		SIV3D_ASSERT(x < static_cast<size_type>(m_size.x));
 		return (m_container | std::views::drop(x) | std::views::stride(m_size.x));
 	}
 

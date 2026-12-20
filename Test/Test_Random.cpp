@@ -13,6 +13,7 @@
 # include <cmath>
 # include <iterator>
 # include <random>
+# include <ranges>
 # include <sstream>
 
 namespace
@@ -74,6 +75,21 @@ TEST_CASE("DiscreteSample.single_pass_iterator")
 
 	CHECK(DiscreteSample(Iterator{ input }, Iterator{}, weights, rng) == 'b');
 	CHECK(input.peek() == 'b');
+}
+
+TEST_CASE("DiscreteSample.forward_iterator_distance_check")
+{
+	std::mt19937_64 rng{ 12345 };
+	DiscreteDistribution weights{ 1.0, 0.0, 0.0 };
+	const int values[] = { 10, 20, 30 };
+	int visits = 0;
+	auto range = values | std::views::filter([&](int) { ++visits; return true; });
+	const auto first = range.begin();
+	visits = 0;
+
+	// Selecting the first element needs no traversal beyond the optional size check.
+	CHECK(DiscreteSample(first, range.end(), weights, rng) == 10);
+	CHECK(visits == (SIV3D_LIBRARY_BUILD_DEBUG ? 2 : 0));
 }
 
 TEST_CASE("RandomVec2.component_ranges")

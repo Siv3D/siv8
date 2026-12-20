@@ -18,7 +18,6 @@
 # include "TextureProcessing.hpp"
 # include <algorithm>
 # include <cmath>
-# include <cassert>
 
 namespace s3d
 {
@@ -38,7 +37,7 @@ namespace s3d
 				table[static_cast<size_t>(Kernel::DualBlend)] = { EnginePS::ProcessingDualBlend, EnginePS::ProcessingDualBlendRegion };
 				return table;
 			}();
-			assert((Kernel::Copy < pass.kernel) && (pass.kernel < Kernel::Count));
+			SIV3D_ASSERT((Kernel::Copy < pass.kernel) && (pass.kernel < Kernel::Count));
 
 			TextureProcessingBinding result{};
 			auto& constants = result.constants;
@@ -212,7 +211,7 @@ namespace s3d
 				Pass& add(const Kernel kernel, const Texture& source, const Rect& sourceRect,
 					const RenderTexture& destination, const Rect& destinationRect, const bool preserve = false)
 				{
-					assert(count < passes.size());
+					SIV3D_ASSERT(count < passes.size());
 					auto& pass = passes[count++];
 					pass.kernel = kernel;
 					pass.source = source.id();
@@ -690,7 +689,7 @@ namespace s3d
 		double Internal::DualKawaseBlurHalf(const Texture& source, const RenderTexture& destination, const double radius, Workspace& work)
 		{
 			const Size size = source.size();
-			assert((destination.size() == Size{ (size.x + 1) / 2, (size.y + 1) / 2 }));
+			SIV3D_ASSERT((destination.size() == Size{ (size.x + 1) / 2, (size.y + 1) / 2 }));
 			// DualUp samples integer texel offsets. Filter on the half-size grid
 			// and let the final draw interpolate it. Below one level the blend
 			// needs the full-size source, so leave that blend to the caller too.

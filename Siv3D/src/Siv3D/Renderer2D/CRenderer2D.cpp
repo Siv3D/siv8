@@ -144,8 +144,8 @@ namespace s3d
 		void Tessellate(Array<Vec2>& destination, const detail::BezierTessellation::Curve& source,
 			ISiv3DRenderer2D& renderer, const double targetError, const int32 maxSegments)
 		{
-			assert(0 < targetError);
-			assert(1 <= maxSegments && maxSegments <= 4096);
+			SIV3D_ASSERT(0 < targetError);
+			SIV3D_ASSERT(1 <= maxSegments && maxSegments <= 4096);
 			const Mat3x2 affine = renderer.getLocalTransform() * renderer.getCameraTransform();
 			const auto metric = detail::BezierTessellation::TransformMetric(source, affine, renderer.getSceneScale());
 			detail::BezierTessellation::Workspace workspace;
@@ -170,8 +170,8 @@ namespace s3d
 			const LineCap startCap, const float thickness, const SizeF& headSize, const Float4& color,
 			const double targetError, const int32 maxSegments)
 		{
-			assert(0 < targetError);
-			assert(1 <= maxSegments && maxSegments <= 4096);
+			SIV3D_ASSERT(0 < targetError);
+			SIV3D_ASSERT(1 <= maxSegments && maxSegments <= 4096);
 			const auto head = detail::FindBezierArrowHead(curve, headSize.y);
 			if (not head) return;
 			if (head->parameter == 0.0)
@@ -205,8 +205,8 @@ namespace s3d
 		void DrawBezierDoubleHeadedArrow(ISiv3DRenderer2D& renderer, Array<Vec2>& points, const Bezier& curve,
 			const float thickness, const SizeF& headSize, const Float4& color, const double targetError, const int32 maxSegments)
 		{
-			assert(0 < targetError);
-			assert(1 <= maxSegments && maxSegments <= 4096);
+			SIV3D_ASSERT(0 < targetError);
+			SIV3D_ASSERT(1 <= maxSegments && maxSegments <= 4096);
 			const auto heads = detail::FindBezierDoubleArrowHeads(curve, headSize.y);
 			if (not heads) return;
 			Tessellate(points, curve.subcurve(heads->start.parameter, heads->end.parameter), renderer, targetError, maxSegments);

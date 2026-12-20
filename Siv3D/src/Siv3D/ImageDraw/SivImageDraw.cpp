@@ -5503,8 +5503,8 @@ namespace s3d
 			const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa,
 			const double error, const int32 budget)
 		{
-			assert(0 < error);
-			assert(1 <= budget && budget <= 4096);
+			SIV3D_ASSERT(0 < error);
+			SIV3D_ASSERT(1 <= budget && budget <= 4096);
 			if (image.isEmpty() || (thickness <= 0) || (size.x <= 0) || (size.y <= 0)) return;
 			Array<Vec2> points;
 			detail::BezierTessellation::Workspace work;

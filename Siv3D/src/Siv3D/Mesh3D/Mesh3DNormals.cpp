@@ -13,7 +13,6 @@
 # include <ThirdParty/DirectXMath/DirectXMath.h>
 # include <cstdlib>
 # include <memory>
-# include <cassert>
 # ifdef _WIN32
 # include <malloc.h>
 # endif
@@ -342,7 +341,7 @@ namespace
         case VertexNormalWeighting::Uniform:
             return ComputeNormalsEqualWeight(indices, nFaces, vertices, nVerts, false);
         default:
-            assert(false);
+            SIV3D_ASSERT(false);
             return ComputeNormalsWeightedByAngle(indices, nFaces, vertices, nVerts, false);
         case VertexNormalWeighting::Angle:
             return ComputeNormalsWeightedByAngle(indices, nFaces, vertices, nVerts, false);

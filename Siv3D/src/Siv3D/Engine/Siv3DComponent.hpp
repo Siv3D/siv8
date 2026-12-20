@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cassert>
+# include <Siv3D/Platform.hpp>
 
 namespace s3d
 {
@@ -22,7 +22,7 @@ namespace s3d
 		~Siv3DComponent()
 		{
 			// must be released prior to the destructor executing
-			assert(pInterface == nullptr);
+			SIV3D_ASSERT(pInterface == nullptr);
 		}
 
 		[[nodiscard]]

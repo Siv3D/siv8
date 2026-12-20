@@ -489,7 +489,7 @@ namespace s3d
 
 	void CRenderer_Metal::resizeBackBuffer(const Size backBufferSize)
 	{
-		assert((0 < backBufferSize.x) && (0 < backBufferSize.y));
+		SIV3D_ASSERT((0 < backBufferSize.x) && (0 < backBufferSize.y));
 	
 		LOG_DEBUG(fmt::format("CRenderer_Metal::resizeBackBuffer({})", backBufferSize));
 

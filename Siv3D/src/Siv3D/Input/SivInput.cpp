@@ -91,7 +91,7 @@ namespace s3d
 		case InputDeviceType::Keyboard:
 			return SIV3D_ENGINE(Keyboard)->getName(m_code);
 		case InputDeviceType::Mouse:
-			assert(m_code < MouseButtonNames.size());
+			SIV3D_ASSERT(m_code < MouseButtonNames.size());
 			return String{ MouseButtonNames[m_code] };
 		case InputDeviceType::Gamepad:
 			{
@@ -105,7 +105,7 @@ namespace s3d
 				}
 			}
 		case InputDeviceType::XInput:
-			assert(m_code < XInputButtonNames.size());
+			SIV3D_ASSERT(m_code < XInputButtonNames.size());
 			return (U"XInput-" + XInputButtonNames[m_code]);
 		default:
 			return{};

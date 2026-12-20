@@ -76,9 +76,9 @@ namespace s3d
 		{
 			using Ret = CommonFloat_t<decltype(a), decltype(b)>;
 
-			assert(a != 0);
+			SIV3D_ASSERT(a != 0);
 			const Ret ratio = (static_cast<Ret>(b) / static_cast<Ret>(a));
-			assert(0 <= ratio);
+			SIV3D_ASSERT(0 <= ratio);
 
 			return (a * std::pow(ratio, t));
 		}

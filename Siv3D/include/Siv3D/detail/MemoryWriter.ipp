@@ -131,7 +131,7 @@ namespace s3d
 			return 0;
 		}
 
-		assert(src);
+		SIV3D_ASSERT(src);
 
 		if (m_writePos == m_blob.ssize()) // append
 		{

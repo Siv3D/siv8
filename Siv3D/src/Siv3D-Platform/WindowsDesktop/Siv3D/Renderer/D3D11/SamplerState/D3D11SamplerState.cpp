@@ -62,7 +62,7 @@ namespace s3d
 
 	void D3D11SamplerState::setVS(const uint32 slot, const SamplerState& state)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		if (state == m_currentVSStates[slot])
 		{
@@ -94,7 +94,7 @@ namespace s3d
 
 	void D3D11SamplerState::setPS(const uint32 slot, const SamplerState& state)
 	{
-		assert(slot < Graphics::TextureSlotCount);
+		SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
 
 		if (state == m_currentPSStates[slot])
 		{

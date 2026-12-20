@@ -11,7 +11,6 @@
 
 # pragma once
 # include <algorithm>
-# include <cassert>
 # include <cstring>
 # include <functional>
 # include <Siv3D/Color.hpp>
@@ -103,7 +102,7 @@ namespace s3d::detail::ImageRegion
 
 		// Views can only be obtained from Image, so overlapping views have the
 		// same row stride. Directional row moves preserve the original pixels.
-		assert(srcStride == dstStride);
+		SIV3D_ASSERT(srcStride == dstStride);
 		if (src == dst)
 		{
 			return;
