@@ -755,6 +755,10 @@
 		CB67180E27104D7D90FB3355 /* ColorGradient.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */; };
 		580941BFF74D4211B675249D /* ImageMask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */; };
 		7562EE82EB334A45B38DEB15 /* ShapeMask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 60E1EAF56A144D3EAF1EE039 /* ShapeMask.hpp */; };
+		131E1DFF9DE0457C9803B1A5 /* ParticleImage.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 72115BBD103240CC88515681 /* ParticleImage.hpp */; };
+		FD18630B2E2B422BB4EB44A5 /* ParticleImageShapes.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0CF9B345C7774A4693516549 /* ParticleImageShapes.hpp */; };
+		58E1B56143424A0682D2A4C2 /* ParticleImageFields.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 32A1A71EE6224D299DA6E749 /* ParticleImageFields.hpp */; };
+		E43E70BD17624B0AA21F2667 /* ParticleImageLight.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 1C1AC510F9B04CEB9C1EBF57 /* ParticleImageLight.hpp */; };
 		F90DA0612D1A92180003E1E8 /* ImageProcessing.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F90DA0602D1A92180003E1E8 /* ImageProcessing.ipp */; };
 		CA7685287DFE4839AA73A348 /* AlphaSampler2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = CE880D06D2C145BE962B8219 /* AlphaSampler2D.ipp */; };
 		E506AB93566347558F0E4E9A /* SpriteSheetLayout.ipp in Headers */ = {isa = PBXBuildFile; fileRef = A5A43FCAED0E4B0B86DB5C09 /* SpriteSheetLayout.ipp */; };
@@ -1223,6 +1227,10 @@
 		5D49104457A742F9A21ABD44 /* Test_ImageContours.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 436479DFF756410689A7685D /* Test_ImageContours.cpp */; };
 		08EDD261959B42D992FC1F02 /* Test_ImageMask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 46FD50410C4B4B67B787DC8F /* Test_ImageMask.cpp */; };
 		4D2D59055CBD4C8DB2F240D9 /* Test_ShapeMask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 12626CF0D2BE4BE782FE52D5 /* Test_ShapeMask.cpp */; };
+		D8560578C96E4B5C9DF025F0 /* Test_ParticleImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 593278D7AB3744599E3D221F /* Test_ParticleImage.cpp */; };
+		CA1C156ED51447EDA270BE0E /* Test_ParticleImageShapes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DB702F6637BB4CEF9D0A4831 /* Test_ParticleImageShapes.cpp */; };
+		E4BCCA7EF97A466ABB90A812 /* Test_ParticleImageFields.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 76912AB9CAAB480F872940C7 /* Test_ParticleImageFields.cpp */; };
+		A0ADB75DCDFF4298B77FCABE /* Test_ParticleImageLight.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 794CD29A7B6445E396E955EF /* Test_ParticleImageLight.cpp */; };
 		909FD68E34AA483F978D3BEA /* Test_AlphaSampler2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 379A91BE85B8486694ECC606 /* Test_AlphaSampler2D.cpp */; };
 		5B37B9ECBB9A45E49BCCECC7 /* Test_ImageColor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4FF73085C45E41D9998FC0C0 /* Test_ImageColor.cpp */; };
 		E42F688938C1492FB7A053B8 /* Test_SpriteSheetLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D91773AE08474393AD870F1E /* Test_SpriteSheetLayout.cpp */; };
@@ -1447,6 +1455,10 @@
 		28B03B6A5F4C4859865E6257 /* SivTrailMotion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA7014557F244536B6BFE139 /* SivTrailMotion.cpp */; };
 		D012E3EE83CB4E858A151A92 /* SivParticleSystem2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ED138E58DA74407EB3FC83C8 /* SivParticleSystem2D.cpp */; };
 		41578162588F417BBB778F0B /* SivSpriteSheet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E7B226EDABE74AFCB46E25C0 /* SivSpriteSheet.cpp */; };
+		BB96E02F431746749CC5DE6D /* SivParticleImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44488086A74E4D6791EEAC96 /* SivParticleImage.cpp */; };
+		163BE3BCB8814E7F95BBE292 /* SivParticleImageShapes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F99A2E570D044222B32A6A23 /* SivParticleImageShapes.cpp */; };
+		F74C8766DE5F4173B1621103 /* SivParticleImageFields.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3F1995326201491F8E5EB2B1 /* SivParticleImageFields.cpp */; };
+		B206629408EA48CEAA3C448B /* SivParticleImageLight.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96E0381A64334D008DCF9D9A /* SivParticleImageLight.cpp */; };
 		328CE5975CE84B1CB0806944 /* Test_TrailMotion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */; };
 		490778424CF14322B2537A3E /* Test_ParticleSystem2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E351CC8C230A4F2DB4BFA548 /* Test_ParticleSystem2D.cpp */; };
 		F9712A472C25B8360049CC26 /* Transformer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9712A462C25B8360049CC26 /* Transformer2D.hpp */; };
@@ -4709,6 +4721,10 @@
 		D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ColorGradient.hpp; sourceTree = "<group>"; };
 		5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageMask.hpp; sourceTree = "<group>"; };
 		60E1EAF56A144D3EAF1EE039 /* ShapeMask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ShapeMask.hpp; sourceTree = "<group>"; };
+		72115BBD103240CC88515681 /* ParticleImage.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ParticleImage.hpp; sourceTree = "<group>"; };
+		0CF9B345C7774A4693516549 /* ParticleImageShapes.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ParticleImageShapes.hpp; sourceTree = "<group>"; };
+		32A1A71EE6224D299DA6E749 /* ParticleImageFields.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ParticleImageFields.hpp; sourceTree = "<group>"; };
+		1C1AC510F9B04CEB9C1EBF57 /* ParticleImageLight.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ParticleImageLight.hpp; sourceTree = "<group>"; };
 		F90DA0602D1A92180003E1E8 /* ImageProcessing.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageProcessing.ipp; sourceTree = "<group>"; };
 		CE880D06D2C145BE962B8219 /* AlphaSampler2D.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AlphaSampler2D.ipp; sourceTree = "<group>"; };
 		A5A43FCAED0E4B0B86DB5C09 /* SpriteSheetLayout.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SpriteSheetLayout.ipp; sourceTree = "<group>"; };
@@ -5239,6 +5255,10 @@
 		436479DFF756410689A7685D /* Test_ImageContours.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImageContours.cpp; sourceTree = "<group>"; };
 		46FD50410C4B4B67B787DC8F /* Test_ImageMask.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImageMask.cpp; sourceTree = "<group>"; };
 		12626CF0D2BE4BE782FE52D5 /* Test_ShapeMask.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ShapeMask.cpp; sourceTree = "<group>"; };
+		593278D7AB3744599E3D221F /* Test_ParticleImage.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ParticleImage.cpp; sourceTree = "<group>"; };
+		DB702F6637BB4CEF9D0A4831 /* Test_ParticleImageShapes.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ParticleImageShapes.cpp; sourceTree = "<group>"; };
+		76912AB9CAAB480F872940C7 /* Test_ParticleImageFields.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ParticleImageFields.cpp; sourceTree = "<group>"; };
+		794CD29A7B6445E396E955EF /* Test_ParticleImageLight.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ParticleImageLight.cpp; sourceTree = "<group>"; };
 		379A91BE85B8486694ECC606 /* Test_AlphaSampler2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AlphaSampler2D.cpp; sourceTree = "<group>"; };
 		4FF73085C45E41D9998FC0C0 /* Test_ImageColor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImageColor.cpp; sourceTree = "<group>"; };
 		D91773AE08474393AD870F1E /* Test_SpriteSheetLayout.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SpriteSheetLayout.cpp; sourceTree = "<group>"; };
@@ -5465,6 +5485,10 @@
 		FA7014557F244536B6BFE139 /* SivTrailMotion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTrailMotion.cpp; sourceTree = "<group>"; };
 		ED138E58DA74407EB3FC83C8 /* SivParticleSystem2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleSystem2D.cpp; sourceTree = "<group>"; };
 		E7B226EDABE74AFCB46E25C0 /* SivSpriteSheet.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivSpriteSheet.cpp; sourceTree = "<group>"; };
+		44488086A74E4D6791EEAC96 /* SivParticleImage.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImage.cpp; sourceTree = "<group>"; };
+		F99A2E570D044222B32A6A23 /* SivParticleImageShapes.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageShapes.cpp; sourceTree = "<group>"; };
+		3F1995326201491F8E5EB2B1 /* SivParticleImageFields.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageFields.cpp; sourceTree = "<group>"; };
+		96E0381A64334D008DCF9D9A /* SivParticleImageLight.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageLight.cpp; sourceTree = "<group>"; };
 		32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TrailMotion.cpp; sourceTree = "<group>"; };
 		E351CC8C230A4F2DB4BFA548 /* Test_ParticleSystem2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ParticleSystem2D.cpp; sourceTree = "<group>"; };
 		F9712A462C25B8360049CC26 /* Transformer2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Transformer2D.hpp; sourceTree = "<group>"; };
@@ -8466,6 +8490,10 @@
 				436479DFF756410689A7685D /* Test_ImageContours.cpp */,
 				46FD50410C4B4B67B787DC8F /* Test_ImageMask.cpp */,
 				12626CF0D2BE4BE782FE52D5 /* Test_ShapeMask.cpp */,
+				593278D7AB3744599E3D221F /* Test_ParticleImage.cpp */,
+				DB702F6637BB4CEF9D0A4831 /* Test_ParticleImageShapes.cpp */,
+				76912AB9CAAB480F872940C7 /* Test_ParticleImageFields.cpp */,
+				794CD29A7B6445E396E955EF /* Test_ParticleImageLight.cpp */,
 				379A91BE85B8486694ECC606 /* Test_AlphaSampler2D.cpp */,
 				4FF73085C45E41D9998FC0C0 /* Test_ImageColor.cpp */,
 				D91773AE08474393AD870F1E /* Test_SpriteSheetLayout.cpp */,
@@ -9513,6 +9541,10 @@
 				D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */,
 				5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */,
 				60E1EAF56A144D3EAF1EE039 /* ShapeMask.hpp */,
+				72115BBD103240CC88515681 /* ParticleImage.hpp */,
+				0CF9B345C7774A4693516549 /* ParticleImageShapes.hpp */,
+				32A1A71EE6224D299DA6E749 /* ParticleImageFields.hpp */,
+				1C1AC510F9B04CEB9C1EBF57 /* ParticleImageLight.hpp */,
 				F9070BF32B9F175000383E4D /* Indexed.hpp */,
 				F986F8292BC7B00A006A4C0F /* INI.hpp */,
 				F90F7A0F2FA9DB510077F398 /* INIDuplicatePolicy.hpp */,
@@ -10622,6 +10654,7 @@
 				9A7D7D2BE0ED413FA5AFCF17 /* Trail */,
 				138DE9E8375A46E99295BB84 /* TrailMotion */,
 				93A1E02E42CF401694203166 /* ParticleSystem2D */,
+				BAC18F1FD67445B2830E5098 /* ParticleImage */,
 				262197811E8A46528DF8EC31 /* SpriteSheet */,
 				F9712A492C25B8500049CC26 /* Transformer2D */,
 				F980C4812C04B3EB00A86B68 /* Triangle */,
@@ -12311,6 +12344,17 @@
 				ED138E58DA74407EB3FC83C8 /* SivParticleSystem2D.cpp */,
 			);
 			path = ParticleSystem2D;
+			sourceTree = "<group>";
+		};
+		BAC18F1FD67445B2830E5098 /* ParticleImage */ = {
+			isa = PBXGroup;
+			children = (
+				44488086A74E4D6791EEAC96 /* SivParticleImage.cpp */,
+				F99A2E570D044222B32A6A23 /* SivParticleImageShapes.cpp */,
+				3F1995326201491F8E5EB2B1 /* SivParticleImageFields.cpp */,
+				96E0381A64334D008DCF9D9A /* SivParticleImageLight.cpp */,
+			);
+			path = ParticleImage;
 			sourceTree = "<group>";
 		};
 		262197811E8A46528DF8EC31 /* SpriteSheet */ = {
@@ -18764,6 +18808,10 @@
 				CB67180E27104D7D90FB3355 /* ColorGradient.hpp in Headers */,
 				580941BFF74D4211B675249D /* ImageMask.hpp in Headers */,
 				7562EE82EB334A45B38DEB15 /* ShapeMask.hpp in Headers */,
+				131E1DFF9DE0457C9803B1A5 /* ParticleImage.hpp in Headers */,
+				FD18630B2E2B422BB4EB44A5 /* ParticleImageShapes.hpp in Headers */,
+				58E1B56143424A0682D2A4C2 /* ParticleImageFields.hpp in Headers */,
+				E43E70BD17624B0AA21F2667 /* ParticleImageLight.hpp in Headers */,
 				F986FA732BCFB53B006A4C0F /* ftadvanc.h in Headers */,
 				F98605872BDA869C006A4C0F /* HighTemporalResolutionCursor.hpp in Headers */,
 				713B107434CD4A6485634E44 /* BC7Preset.hpp in Headers */,
@@ -19377,6 +19425,10 @@
 				5D49104457A742F9A21ABD44 /* Test_ImageContours.cpp in Sources */,
 				08EDD261959B42D992FC1F02 /* Test_ImageMask.cpp in Sources */,
 				4D2D59055CBD4C8DB2F240D9 /* Test_ShapeMask.cpp in Sources */,
+				D8560578C96E4B5C9DF025F0 /* Test_ParticleImage.cpp in Sources */,
+				CA1C156ED51447EDA270BE0E /* Test_ParticleImageShapes.cpp in Sources */,
+				E4BCCA7EF97A466ABB90A812 /* Test_ParticleImageFields.cpp in Sources */,
+				A0ADB75DCDFF4298B77FCABE /* Test_ParticleImageLight.cpp in Sources */,
 				909FD68E34AA483F978D3BEA /* Test_AlphaSampler2D.cpp in Sources */,
 				5B37B9ECBB9A45E49BCCECC7 /* Test_ImageColor.cpp in Sources */,
 				E42F688938C1492FB7A053B8 /* Test_SpriteSheetLayout.cpp in Sources */,
@@ -19860,6 +19912,10 @@
 				28B03B6A5F4C4859865E6257 /* SivTrailMotion.cpp in Sources */,
 				D012E3EE83CB4E858A151A92 /* SivParticleSystem2D.cpp in Sources */,
 				41578162588F417BBB778F0B /* SivSpriteSheet.cpp in Sources */,
+				BB96E02F431746749CC5DE6D /* SivParticleImage.cpp in Sources */,
+				163BE3BCB8814E7F95BBE292 /* SivParticleImageShapes.cpp in Sources */,
+				F74C8766DE5F4173B1621103 /* SivParticleImageFields.cpp in Sources */,
+				B206629408EA48CEAA3C448B /* SivParticleImageLight.cpp in Sources */,
 				F9712A4A2C25B8500049CC26 /* SivTransformer2D.cpp in Sources */,
 				F933ADBC2E54A3F0005624D7 /* SivScopedCustomShader2D.cpp in Sources */,
 				CB2DC0DE0000000000000004 /* SivScopedConstantBuffer2D.cpp in Sources */,

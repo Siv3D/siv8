@@ -1,0 +1,186 @@
+//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include "Image.hpp"
+
+namespace s3d::ParticleImage
+{
+	////////////////////////////////////////////////////////////////
+	//
+	//	Star
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 辺の曲がり方と角の丸みを別々に指定する星の設定
+	/// @anchor particle_image_shapes
+	/// @remark Star, Petal, Leaf, Feather, Ink は透明な背景に白いシルエットを描きます。
+	/// 設定値は各項目の範囲に制限します。浮動小数点数は有限値を指定してください。
+	/// @see @ref particle_image
+	struct StarOptions
+	{
+		/// @brief 先端の数（3～32）。最初の先端が真上を向きます。
+		int32 points = 5;
+
+		/// @brief 角を丸める前の、外半径に対する谷の半径の割合（0.05～1）
+		double innerRadius = 0.5;
+
+		/// @brief 辺のふくらみ（-1～1）。負で内側にくびれ、0 で直線、正で外側にふくらみます。
+		double bulge = 0.45;
+
+		/// @brief 先端の丸み（0～1）。0 で鋭い先端になります。
+		double tipRoundness = 0.32;
+
+		/// @brief 谷の丸み（0～1）
+		double valleyRoundness = 0.35;
+
+		/// @brief 手描き風の輪郭の揺らぎ（0～1）
+		double roughness = 0.0;
+
+		/// @brief 輪郭の揺らぎを決めるシード
+		uint64 seed = 0;
+	};
+
+	/// @brief 白い星を作ります。`.points = 4, .bulge = -1, .tipRoundness = 0` で鋭い四方向の光になります。
+	/// @param size 正方形の一辺（ピクセル）
+	/// @param options 星の設定
+	/// @see @ref particle_image_shapes
+	[[nodiscard]]
+	Image Star(int32 size, const StarOptions& options = {});
+
+	/// @brief 出力先全体に白い星を作ります。
+	/// @see @ref particle_image_shapes
+	bool Star(MutableImageView dst, const StarOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Petal
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 花びらの設定
+	struct PetalOptions
+	{
+		/// @brief 花びらの幅（0～1）。0 で透明
+		double width = 0.7;
+
+		/// @brief 反り（-1～1）。正で先端が右を向きます。
+		double bend = 0.15;
+
+		/// @brief 上端の切れ込みの深さ（0～1）。0 で丸い先端になります。
+		double notch = 0.5;
+
+		/// @brief 手描き風の輪郭の揺らぎ（0～1）
+		double roughness = 0.0;
+
+		/// @brief 輪郭の揺らぎを決めるシード
+		uint64 seed = 0;
+	};
+
+	/// @brief 上がふくらみ、根元に向かって細くなる白い花びらを作ります。
+	/// @see @ref particle_image_shapes
+	[[nodiscard]]
+	Image Petal(int32 size, const PetalOptions& options = {});
+
+	/// @brief 出力先全体に白い花びらを作ります。
+	/// @see @ref particle_image_shapes
+	bool Petal(MutableImageView dst, const PetalOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Leaf
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 葉の設定
+	struct LeafOptions
+	{
+		/// @brief 葉の幅（0～1）。0 で透明
+		double width = 0.52;
+
+		/// @brief 反り（-1～1）。正で先端が右を向きます。
+		double bend = 0.3;
+
+		/// @brief 手描き風の輪郭の揺らぎ（0～1）
+		double roughness = 0.0;
+
+		/// @brief 輪郭の揺らぎを決めるシード
+		uint64 seed = 0;
+	};
+
+	/// @brief 先端が上を向いた、両端のとがった白い葉を作ります。
+	/// @see @ref particle_image_shapes
+	[[nodiscard]]
+	Image Leaf(int32 size, const LeafOptions& options = {});
+
+	/// @brief 出力先全体に白い葉を作ります。
+	/// @see @ref particle_image_shapes
+	bool Leaf(MutableImageView dst, const LeafOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Feather
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 羽根の設定
+	struct FeatherOptions
+	{
+		/// @brief 羽根の幅（0～1）。0 で透明
+		double width = 0.4;
+
+		/// @brief 羽軸の反り（-1～1）。正で先端が右を向きます。
+		double bend = 0.65;
+
+		/// @brief 左右の切れ込みの合計数（0～24）
+		int32 splits = 7;
+
+		/// @brief 切れ込みの位置や深さを決めるシード
+		uint64 seed = 0;
+	};
+
+	/// @brief 羽軸に向かって斜めに裂けた白い羽根を作ります。
+	/// @see @ref particle_image_shapes
+	[[nodiscard]]
+	Image Feather(int32 size, const FeatherOptions& options = {});
+
+	/// @brief 出力先全体に白い羽根を作ります。
+	/// @see @ref particle_image_shapes
+	bool Feather(MutableImageView dst, const FeatherOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Ink
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief インクの飛び散りの設定
+	struct InkOptions
+	{
+		/// @brief 外側に伸びる突起の数（3～32）
+		int32 spikes = 10;
+
+		/// @brief 飛び散る強さ（0～1）。大きいほど中心が小さくなり、突起や周囲の飛沫が目立ちます。
+		double spread = 0.6;
+
+		/// @brief インクの輪郭と飛沫の配置を決めるシード
+		uint64 seed = 0;
+	};
+
+	/// @brief インクが飛び散った形の白いシルエットを作ります。
+	/// @see @ref particle_image_shapes
+	[[nodiscard]]
+	Image Ink(int32 size, const InkOptions& options = {});
+
+	/// @brief 出力先全体にインクの飛び散りを作ります。
+	/// @see @ref particle_image_shapes
+	bool Ink(MutableImageView dst, const InkOptions& options = {});
+}

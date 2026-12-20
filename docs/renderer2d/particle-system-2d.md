@@ -3,6 +3,8 @@
 [粒子群・発生条件](../../Siv3D/include/Siv3D/ParticleSystem2D.hpp)と[描画設定](../../Siv3D/include/Siv3D/ParticleStyle2D.hpp)が公開仕様を持つ。
 [ギャラリー](../../Test/Manual/ParticleSystem2D.md)で 6 種類の演出を比較できる。[Twin Pulsars](../../Test/Manual/ParticleSystem2D.md#twin-pulsars) は同じ時刻で単発の衝突、手で配置した星、画像の連続放出を個別に検証する。
 
+[ParticleImage](../../app-dev/guides/particle-image.md) で素材を生成し、[同じ動きのまま絵柄を比較する](../../Test/Manual/ParticleImage.md)。
+
 ## 演出を分ける単位
 
 - 色や寸法を停止中にも調整できるよう、発生時の値と寿命に沿った描画倍率を分けた。各粒子にスタイルを複製せず、同じ粒子を異なるスタイルで重ね描きできる。白から橙にしたいときは基準色を白にして色曲線を使う。衝突ごとに色を変えるなら発生時に色を決め、描画時の倍率を白にする。画像や色曲線も別ならグループを分ける。

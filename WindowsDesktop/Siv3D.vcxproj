@@ -666,6 +666,10 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ColorGradient.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageMask.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ShapeMask.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImage.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageShapes.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageFields.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageLight.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INI.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INIItem.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INISection.hpp" />
@@ -2470,6 +2474,10 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\TrailMotion\SivTrailMotion.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleSystem2D\SivParticleSystem2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\SpriteSheet\SivSpriteSheet.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImage.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageShapes.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageFields.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLight.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TriangleFillMode\SivTriangleFillMode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TriangleIndex32\SivTriangleIndex32.cpp" />

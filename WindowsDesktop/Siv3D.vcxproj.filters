@@ -898,6 +898,9 @@
     <Filter Include="src\Siv3D\SpriteSheet">
       <UniqueIdentifier>{2ffb283d-8e0c-4aa5-89ef-c5c88044792b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\ParticleImage">
+      <UniqueIdentifier>{9433638b-2721-4a6b-a084-b47799575d14}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\Transformer2D">
       <UniqueIdentifier>{a9dd66ad-2c2a-49b7-9cd1-810b7fb363c2}</UniqueIdentifier>
     </Filter>
@@ -4909,6 +4912,18 @@
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ShapeMask.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImage.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageShapes.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageFields.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageLight.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageProcessing.ipp">
@@ -9436,6 +9451,18 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\SpriteSheet\SivSpriteSheet.cpp">
       <Filter>src\Siv3D\SpriteSheet</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImage.cpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageShapes.cpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageFields.cpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLight.cpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp">
       <Filter>src\Siv3D\Transformer2D</Filter>

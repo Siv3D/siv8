@@ -140,6 +140,10 @@
     <ClCompile Include="..\Test\Test_ImageContours.cpp" />
     <ClCompile Include="..\Test\Test_ImageMask.cpp" />
     <ClCompile Include="..\Test\Test_ShapeMask.cpp" />
+    <ClCompile Include="..\Test\Test_ParticleImage.cpp" />
+    <ClCompile Include="..\Test\Test_ParticleImageShapes.cpp" />
+    <ClCompile Include="..\Test\Test_ParticleImageFields.cpp" />
+    <ClCompile Include="..\Test\Test_ParticleImageLight.cpp" />
     <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp" />
     <ClCompile Include="..\Test\Test_ImageColor.cpp" />
     <ClCompile Include="..\Test\Test_SpriteSheetLayout.cpp" />
