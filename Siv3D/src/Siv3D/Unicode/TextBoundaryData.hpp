@@ -176,6 +176,14 @@ namespace s3d::TextBoundaryData
 			{ LB::RI, GCB::Regional_Indicator, InCB::Other, false, false, false, false, false },
 			{ LB::EM, GCB::Extend, InCB::Extend, false, false, true, false, false },
 			{ LB::AL, GCB::Other, InCB::Other, true, true, false, false, false },
+			{ LB::CM, GCB::Extend, InCB::Extend, false, false, false, false, false },
+		};
+
+		inline constexpr bool Marks[] =
+		{
+			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0,
+			1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
 		};
 
 		inline constexpr std::uint8_t PageIndex[] =
@@ -2072,9 +2080,9 @@ namespace s3d::TextBoundaryData
 			},
 			{
 				57, 0, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
-				25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
-				25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
-				25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+				95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95,
+				95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95,
+				95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95,
 				57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
 				57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
 				57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
@@ -2111,18 +2119,30 @@ namespace s3d::TextBoundaryData
 				8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 27, 27,
 			},
 		};
+
+		// Surrogate slots already contain the properties of U+FFFD.
+		[[nodiscard]]
+		constexpr std::uint8_t RecordIndex(char32_t ch) noexcept
+		{
+			if (0x10FFFF < ch)
+			{
+				ch = 0xFFFD;
+			}
+
+			const auto page = PageIndex[ch >> 8];
+			return Pages[page][ch & 0xFF];
+		}
 	}
 
-	// Surrogate slots already contain the properties of U+FFFD.
 	[[nodiscard]]
-	constexpr Properties Lookup(char32_t ch) noexcept
+	constexpr Properties Lookup(const char32_t ch) noexcept
 	{
-		if (0x10FFFF < ch)
-		{
-			ch = 0xFFFD;
-		}
+		return detail::Records[detail::RecordIndex(ch)];
+	}
 
-		const auto page = detail::PageIndex[ch >> 8];
-		return detail::Records[detail::Pages[page][ch & 0xFF]];
+	[[nodiscard]]
+	constexpr bool IsMark(const char32_t ch) noexcept
+	{
+		return detail::Marks[detail::RecordIndex(ch)];
 	}
 }

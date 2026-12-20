@@ -594,6 +594,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\XMLNode.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\YesNo.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\NamedParameter.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\BudouX.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Byte.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DirectoryWatcher.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DiscreteDistribution.hpp" />
@@ -1327,6 +1328,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\RenderTextureOps\TextureProcessing.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Trail\TrailMeshBuilder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Troubleshooting\Troubleshooting.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\BudouXModel.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextBoundaryData.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\IUserAction.hpp" />
@@ -2488,6 +2490,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Troubleshooting\Troubleshooting.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Twitter\SivTwitter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\UnicodeConverter\SivUnicodeConverter.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Unicode\SivBudouX.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Unicode\SivTextBoundary.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Unicode\SivUnicode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.cpp" />

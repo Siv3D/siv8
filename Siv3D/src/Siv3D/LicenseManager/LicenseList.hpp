@@ -348,6 +348,13 @@ MIT_LICENSE
 },
 
 {
+R"-(BudouX)-",
+R"-(Copyright 2021 Google LLC
+Japanese model (ja.json) converted to C++ tables for Siv3D.)-",
+APACHE_2_LICENSE
+},
+
+{
 R"-(Changa One Italic)-",
 R"-(Copyright (c) 2011, Eduardo Tunni (http://www.tipo.net.ar),
 with Reserved Font Name "Changa")-",

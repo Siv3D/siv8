@@ -8,6 +8,7 @@ Name | Version
 [Basis Universal](https://github.com/BinomialLLC/basis_universal) | v2.50
 [bc7enc](https://github.com/richgel999/bc7enc_rdo) | 
 [Box2D](https://github.com/erincatto/box2d) | v3.2.0 + [selected fixes](docs/development/third-party.md#box2d)
+[BudouX](https://github.com/google/budoux) | 0.11.0 (Japanese model)
 [Changa One Italic](https://fonts.google.com/specimen/Changa+One) | Version 1.003
 [CoreRT](https://github.com/dotnet/corert) | 
 [cpu_features](https://github.com/google/cpu_features) | v0.11.0

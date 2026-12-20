@@ -8,7 +8,7 @@
 
 - CRLF の直後は 1 回の強制改行。原文では CR と LF の 2 要素を消費する。末尾が改行なら `Mandatory`、通常の末尾は `EndOfText` なので、最後の空行の有無を区別できる。
 - [UAX #29](https://www.unicode.org/reports/tr29/tr29-47.html) の拡張書記素、HarfBuzz のクラスタ、出力グリフには別々の役割がある。例えば欧文の合字 1 つに複数の書記素が対応する。[再設計案](proposals/text-rendering.md)では原文上の境界を持ち、字形の配置と対応付ける。
-- 幅に合わせて折り返す側は、`Mandatory` を越えずに `Allowed` から行末を選ぶ。文節境界を優先する場合も、禁則で除外した位置を候補に戻さない。幅、色、フォントを変えても、本文とモードが同じなら境界の解析結果を再利用できる。
+- 幅に合わせて折り返す側は、`Mandatory` を越えずに行末を選ぶ。自動改行が必要な場合は、収まる最後の `Preferred`、なければ最後の `Allowed` を使える。本文・画像の位置・モードが同じなら、幅、色、フォントを変えても候補を再利用できる。
 
 ## 日本語向けの調整
 
@@ -26,22 +26,40 @@
 
 例えば「コーヒー」の候補を `｜` で示すと、`Japanese` は `「コ｜ー｜ヒ｜ー」`、`JapaneseStrict` は `「コー｜ヒー」` になる。どちらも開き括弧の直後と閉じ括弧の直前では折り返さない。
 
+## BudouX で文節を優先する
+
+[BudouX.hpp](../../Siv3D/include/Siv3D/BudouX.hpp) では、原文上の文節境界と、改行に使える候補とを別々に取得できる。いずれも文字列を変更しない。下の例では「扉を｜開くには｜ボタンを｜長押ししてください。」の 3 か所が `Preferred` になる。行幅が狭くても文節内の `Allowed` で折り返せる。
+
+```cpp
+const auto breaks = BudouX::JapaneseLineBreaks(U"扉を開くにはボタンを長押ししてください。", LineBreakMode::JapaneseStrict);
+```
+
+- **台詞の送りや強調**には `JapanesePhraseBoundaries()` で入力全体の文節境界を得る。例えば「（これを）」では 1 と 4 が返り、どちらも日本語禁則では折り返せない。選択範囲を決める場合は書記素境界も確認する。
+- **自動改行**には `JapaneseLineBreaks()` で禁則を満たす文節境界を優先する。既定は `Japanese`。色や太字の境目で文字列を分けず、画像として挿入した U+FFFC の位置だけを `inlineObjects` に渡す。画像と強制改行の前後では文脈を切り、本文中の通常の U+FFFC はそのまま推定に使う。
+- **モデルの有無**は `IsJapaneseModelAvailable()` で調べる。モデルを含めない場合は文節境界が空になり、改行候補は同じモードの `Unicode::LineBreaks()` と一致する。ライブラリのビルドで `SIV3D_DISABLE_BUDOUX` を定義すると、この構成を試せる。
+
 ## 実装と計測
 
 [境界判定](../../Siv3D/src/Siv3D/Unicode/SivTextBoundary.cpp)は文字列を直接走査する。結合文字、地域指示記号の偶奇、数値や空白の並びは状態を保持し、引用符などの先読みは結合記号を除く最大 2 単位に限る。日本語の改行判定も同じ走査中に書記素境界を調べる。時間は入力長に比例し、出力以外に入力長に比例する作業配列を持たない。
 
-[Unicode 17.0.0 のデータ](https://www.unicode.org/Public/17.0.0/ucd/)を共通の表にまとめる。UTF-16 の位置変換や、OS ごとのデータの版への依存がない。表の大きさは 256 符号位置ごとのページと索引で 50,176 バイト、属性 95 組を含めて約 50 KiB。プロパティは [生成データ](../../Siv3D/src/Siv3D/Unicode/TextBoundaryData.hpp)だけで引ける。新たな実行時ライブラリの配布は不要になる一方、Unicode 更新時には表と規則の両方を保守する必要がある。
+[Unicode 17.0.0 のデータ](https://www.unicode.org/Public/17.0.0/ucd/)を共通の表にまとめる。UTF-16 の位置変換や、OS ごとのデータの版への依存がない。表の大きさは 256 符号位置ごとのページと索引で 50,176 バイト、属性 96 組を含めて約 50 KiB。プロパティは [生成データ](../../Siv3D/src/Siv3D/Unicode/TextBoundaryData.hpp)だけで引ける。新たな実行時ライブラリの配布は不要になる一方、Unicode 更新時には表と規則の両方を保守する必要がある。
 
-[境界試験](../../Test/Test_TextBoundary.cpp)のフィルタは `TextBoundary.*`。Unicode の公式データ全件と、日本語の禁則を個別に確認する。[性能測定](../../Test/Test_TextRendering.cpp)のフィルタは `TextRendering.boundary_benchmark`。[ホスト別手順](../development/README.md#build-and-test)で Release を指定する。
+[日本語の文節推定](../../Siv3D/src/Siv3D/Unicode/SivBudouX.cpp)は独立した翻訳単位に [日本語モデル](../../Siv3D/src/Siv3D/Unicode/BudouXModel.hpp)を定数として持つ。キー、重み、索引は合計 18,364 バイト（macOS arm64）。起動時の初期化やファイル読み込みは不要。入力を順に処理し、改行候補に優先度を付ける場合も文節位置の配列を別途作らない。
 
-Apple M2、macOS arm64、Release で[字形形成の基準測定](text-rendering-baseline.md#長文を一度解決する費用)と同じ会話文を繰り返した。出力配列を再利用し、各処理を独立に計測した。表は各プロセスで予熱後 31 標本を採った中央値の、独立起動 3 回の範囲（µs）。日本語の改行判定は書記素内の分割防止を含む。
+文節推定に必要な Unicode の一般カテゴリ M は、既存の 8 バイトの属性を保つために 96 バイトの別表にした。参照実装の Python は処理系付属の Unicode データを使うため、版によって新しい結合記号の直前の判定が異なる。例えば U+0897 を「今日は」と「晴れです。」の間に置くと、Unicode 15.0 の Python では位置 3 が文節境界になり、siv8 では結合記号の直前なので除外される。
 
-| UTF-32 要素数 | 書記素範囲 | Unicode | Japanese | JapaneseStrict |
-|---:|---:|---:|---:|---:|
-| 16 | 0.078〜0.083 | 0.069〜0.073 | 0.133〜0.143 | 0.133〜0.142 |
-| 256 | 1.33〜1.41 | 1.62〜1.73 | 2.81〜2.98 | 2.81〜2.99 |
-| 4,096 | 21.1〜59.5 | 26.0〜27.7 | 45.1〜48.0 | 45.2〜62.0 |
-| 65,536 | 340〜345 | 421〜436 | 729〜746 | 728〜730 |
+[境界試験](../../Test/Test_TextBoundary.cpp)のフィルタは `TextBoundary.*`。Unicode の公式データ全件と、日本語の禁則を個別に確認する。[性能測定](../../Test/Test_TextRendering.cpp)には[ホスト別手順](../development/README.md#build-and-test)で Release と `--test-case=TextRendering.boundary_benchmark,TextRendering.budoux_benchmark` を指定する。
+
+Apple M2、macOS arm64、Release で[字形形成の基準測定](text-rendering-baseline.md#長文を一度解決する費用)と同じ会話文を繰り返した。出力配列を再利用し、各処理を独立に計測した。表は各プロセスで予熱後 31 標本を採った中央値の、独立起動 3 回の範囲（µs）。日本語の改行判定は書記素内の分割防止を含む。「文節のみ」は文節の原文位置を得る時間、「Japanese ＋ 文節」は禁則と優先度の判定を合わせた時間。
+
+| UTF-32 要素数 | 書記素範囲 | Unicode | Japanese | JapaneseStrict | 文節のみ | Japanese ＋ 文節 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 0.076〜0.081 | 0.069〜0.073 | 0.131〜0.134 | 0.131〜0.134 | 0.103〜0.108 | 0.246〜0.248 |
+| 256 | 1.320〜1.323 | 1.612〜1.617 | 2.781〜2.792 | 2.786〜2.794 | 1.591〜1.594 | 4.617〜4.628 |
+| 4,096 | 21.0〜21.1 | 26.1〜26.2 | 44.8〜44.9 | 44.8〜46.0 | 25.4〜26.0 | 73.5〜75.5 |
+| 65,536 | 336〜342 | 422〜429 | 727〜738 | 724〜740 | 406〜409 | 1,187〜1,198 |
+
+65,536 要素の同じプロセス内で中央値を比較すると、文節の優先による追加時間は 458〜460 µs。字形形成、幅に応じた行末の決定、描画は含まない。文章を固定してウィンドウをリサイズする場合は、表の処理を段落の準備時に 1 回実行すればよい。
 
 ## Unicode データの更新
 
@@ -55,3 +73,18 @@ python3 tools/testing/generate_text_boundary_data.py --check /tmp/siv8-p2-ucd
 生成対象は上記の内部ヘッダと [書記素](../../Test/data/unicode/GraphemeBreakTest.txt)・[改行](../../Test/data/unicode/LineBreakTest.txt)の試験入力。個別の解説を除き、全問の符号位置と期待境界を保持する。`--check` は上書きせずに 3 ファイルの一致を調べる。展開先と ZIP は検証後に削除でき、通常のビルドと試験に Python による再生成は不要。
 
 更新時は生成ツールの版と属性名、UAX の規則、公式試験の件数、[依存一覧](../../ThirdParty.md)と[ライセンス表示](../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp)を同時に確認する。
+
+## BudouX モデルの更新
+
+macOS と Windows で Python 3.11 以降を使う。参照結果の生成時に配布物内の Python コードを実行するので、[BudouX 0.11.0 の配布元](https://pypi.org/project/budoux/0.11.0/#files)から取得した `budoux-0.11.0.tar.gz` の SHA-256 が `2bae3f7301860ee64471f6505e2f88267343a599089b0740e95812eba76c459a` と一致することを確認してから、作業ツリー外に展開する。パッケージのインストールは不要。
+
+リポジトリ直下で展開先を指定する。Windows では `python` に読み替える。通常のビルドと試験では生成済みのファイルを使う。
+
+```sh
+python3 tools/testing/generate_budoux_model.py /tmp/siv8-p3/budoux-0.11.0 --check
+python3 tools/testing/generate_budoux_tests.py /tmp/siv8-p3/budoux-0.11.0 --check
+```
+
+[モデル変換](../../tools/testing/generate_budoux_model.py)は内部ヘッダを、[参照結果生成](../../tools/testing/generate_budoux_tests.py)は `load_default_japanese_parser().parse_boundaries()` の結果を[試験データ](../../Test/data/budoux/japanese.json)と照合する。差があれば失敗し、`--check` を外すと更新する。検証が済んだらアーカイブと展開先を削除できる。
+
+版を上げる際は両ツールのハッシュとモデルの形式、不可視文字や結合文字の扱い、[同梱ライセンス](../../Siv3D/src/ThirdParty/budoux/LICENSE)、依存一覧とライセンス表示を確認する。[文節と改行の試験](../../Test/Test_BudouX.cpp)は `BudouX.*` で実行する。

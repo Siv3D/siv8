@@ -149,7 +149,7 @@ def properties(ucd):
         if lb == "SA":
             lb = "CM" if gc in ("Mn", "Mc") else "AL"
         yield (aliases.get(lb, lb), gcb, "Other" if incb == "None" else incb,
-               ep, gc == "Cn", width in ("F", "W", "H"), gc == "Pi", gc == "Pf")
+               ep, gc == "Cn", width in ("F", "W", "H"), gc == "Pi", gc == "Pf", gc.startswith("M"))
 
 
 def intern(items):
@@ -175,7 +175,10 @@ def header(ucd):
           f"{len(pages) * 256 + len(indices)} index bytes")
 
     records = []
-    for lb, gcb, incb, *flags in entries:
+    # Keep the eight-byte records of the grapheme and line break loops intact.
+    # Only BudouX needs the general category M flag.
+    marks_cpp = rows([int(entry[-1]) for entry in entries], "\t\t\t")
+    for lb, gcb, incb, *flags, _ in entries:
         flags_cpp = ", ".join("true" if flag else "false" for flag in flags)
         records.append(f"\t\t\t{{ LB::{lb}, GCB::{gcb}, InCB::{incb}, {flags_cpp} }},")
     records_cpp = "\n".join(records)
@@ -193,6 +196,11 @@ def header(ucd):
 {records_cpp}
 		}};
 
+		inline constexpr bool Marks[] =
+		{{
+{marks_cpp}
+		}};
+
 		inline constexpr std::uint8_t PageIndex[] =
 		{{
 {indices_cpp}
@@ -202,19 +210,31 @@ def header(ucd):
 		{{
 {pages_cpp}
 		}};
+
+		// Surrogate slots already contain the properties of U+FFFD.
+		[[nodiscard]]
+		constexpr std::uint8_t RecordIndex(char32_t ch) noexcept
+		{{
+			if (0x10FFFF < ch)
+			{{
+				ch = 0xFFFD;
+			}}
+
+			const auto page = PageIndex[ch >> 8];
+			return Pages[page][ch & 0xFF];
+		}}
 	}}
 
-	// Surrogate slots already contain the properties of U+FFFD.
 	[[nodiscard]]
-	constexpr Properties Lookup(char32_t ch) noexcept
+	constexpr Properties Lookup(const char32_t ch) noexcept
 	{{
-		if (0x10FFFF < ch)
-		{{
-			ch = 0xFFFD;
-		}}
+		return detail::Records[detail::RecordIndex(ch)];
+	}}
 
-		const auto page = detail::PageIndex[ch >> 8];
-		return detail::Records[detail::Pages[page][ch & 0xFF]];
+	[[nodiscard]]
+	constexpr bool IsMark(const char32_t ch) noexcept
+	{{
+		return detail::Marks[detail::RecordIndex(ch)];
 	}}
 }}
 """

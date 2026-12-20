@@ -309,6 +309,7 @@
 		F902E0E92E9E70B3002C6B92 /* TextFileReader.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0E52E9E70B3002C6B92 /* TextFileReader.ipp */; };
 		F902E0EA2E9E70B3002C6B92 /* BinaryFileWriter.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0E42E9E70B3002C6B92 /* BinaryFileWriter.ipp */; };
 		F902E0F72E9E715C002C6B92 /* TextFileWriterDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0F42E9E715C002C6B92 /* TextFileWriterDetail.hpp */; };
+		3529D5D9DCAB4EF69F8FC3CC /* BudouXModel.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */; };
 		19B3867BBD594BB4A5D55BF8 /* TextBoundaryData.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */; };
 		F902E0F82E9E715C002C6B92 /* TextFileReaderDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0F02E9E715C002C6B92 /* TextFileReaderDetail.hpp */; };
 		F902E0F92E9E715C002C6B92 /* SivBinaryFileReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0EB2E9E715C002C6B92 /* SivBinaryFileReader.cpp */; };
@@ -332,6 +333,7 @@
 		9C52C3FFAE301514F5DDD89C /* Test_Anchor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */; };
 		F90702F62B9DAEB900383E4D /* Test_Array.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B62B9DAEB900383E4D /* Test_Array.cpp */; };
 		F90702F72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp */; };
+		5BB1187A3C1A4B088FCE76AD /* Test_BudouX.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CD83B3D238454D98B9F94111 /* Test_BudouX.cpp */; };
 		F90702F82B9DAEB900383E4D /* Test_Byte.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B82B9DAEB900383E4D /* Test_Byte.cpp */; };
 		F90702F92B9DAEB900383E4D /* Test_Color.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B92B9DAEB900383E4D /* Test_Color.cpp */; };
 		F90702FA2B9DAEB900383E4D /* Test_ColorF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702BA2B9DAEB900383E4D /* Test_ColorF.cpp */; };
@@ -489,6 +491,7 @@
 		F9070C992B9F175000383E4D /* BigInt.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC02B9F175000383E4D /* BigInt.hpp */; };
 		F9070C9C2B9F175000383E4D /* Blob.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC32B9F175000383E4D /* Blob.hpp */; };
 		F9070C9D2B9F175000383E4D /* BoolToString.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC42B9F175000383E4D /* BoolToString.hpp */; };
+		85524A61166541F7B19CC845 /* BudouX.hpp in Headers */ = {isa = PBXBuildFile; fileRef = EDABDB7CA8014F2B93BCD778 /* BudouX.hpp */; };
 		F9070C9E2B9F175000383E4D /* Byte.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC52B9F175000383E4D /* Byte.hpp */; };
 		F9070C9F2B9F175000383E4D /* Char.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC62B9F175000383E4D /* Char.hpp */; };
 		F9070CA02B9F175000383E4D /* Color.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BC72B9F175000383E4D /* Color.hpp */; };
@@ -670,6 +673,7 @@
 		F9070DEC2B9F175E00383E4D /* SivTextEncoding.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D882B9F175E00383E4D /* SivTextEncoding.cpp */; };
 		F9070DF32B9F175E00383E4D /* SivThousandSeparate.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D922B9F175E00383E4D /* SivThousandSeparate.cpp */; };
 		F9070DF42B9F175E00383E4D /* SivThreading.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D942B9F175E00383E4D /* SivThreading.cpp */; };
+		568ABBEDCF124B7AB9E73056 /* SivBudouX.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7307B1B8DBBE4B859FCD34D3 /* SivBudouX.cpp */; };
 		3D06536BBD0745AF806A3EF4 /* SivTextBoundary.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 765FBB5E9F684ED8A3BD387B /* SivTextBoundary.cpp */; };
 		F9070DF52B9F175E00383E4D /* SivUnicode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D962B9F175E00383E4D /* SivUnicode.cpp */; };
 		F9070DF62B9F175E00383E4D /* SivUnicodeConverter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D982B9F175E00383E4D /* SivUnicodeConverter.cpp */; };
@@ -4311,6 +4315,7 @@
 		F902E0EB2E9E715C002C6B92 /* SivBinaryFileReader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivBinaryFileReader.cpp; sourceTree = "<group>"; };
 		F902E0ED2E9E715C002C6B92 /* SivBinaryFileWriter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivBinaryFileWriter.cpp; sourceTree = "<group>"; };
 		F902E0EF2E9E715C002C6B92 /* SivTextFileReader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextFileReader.cpp; sourceTree = "<group>"; };
+		9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BudouXModel.hpp; sourceTree = "<group>"; };
 		13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextBoundaryData.hpp; sourceTree = "<group>"; };
 		F902E0F02E9E715C002C6B92 /* TextFileReaderDetail.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextFileReaderDetail.hpp; sourceTree = "<group>"; };
 		F902E0F12E9E715C002C6B92 /* TextFileReaderDetail.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TextFileReaderDetail.cpp; sourceTree = "<group>"; };
@@ -4335,6 +4340,7 @@
 		2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Anchor.cpp; sourceTree = "<group>"; };
 		F90702B62B9DAEB900383E4D /* Test_Array.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Array.cpp; sourceTree = "<group>"; };
 		F90702B72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BinaryFileWriter.cpp; sourceTree = "<group>"; };
+		CD83B3D238454D98B9F94111 /* Test_BudouX.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BudouX.cpp; sourceTree = "<group>"; };
 		F90702B82B9DAEB900383E4D /* Test_Byte.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Byte.cpp; sourceTree = "<group>"; };
 		F90702B92B9DAEB900383E4D /* Test_Color.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Color.cpp; sourceTree = "<group>"; };
 		F90702BA2B9DAEB900383E4D /* Test_ColorF.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ColorF.cpp; sourceTree = "<group>"; };
@@ -4493,6 +4499,7 @@
 		F9070BC02B9F175000383E4D /* BigInt.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = BigInt.hpp; sourceTree = "<group>"; };
 		F9070BC32B9F175000383E4D /* Blob.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Blob.hpp; sourceTree = "<group>"; };
 		F9070BC42B9F175000383E4D /* BoolToString.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = BoolToString.hpp; sourceTree = "<group>"; };
+		EDABDB7CA8014F2B93BCD778 /* BudouX.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = BudouX.hpp; sourceTree = "<group>"; };
 		F9070BC52B9F175000383E4D /* Byte.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Byte.hpp; sourceTree = "<group>"; };
 		F9070BC62B9F175000383E4D /* Char.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Char.hpp; sourceTree = "<group>"; };
 		F9070BC72B9F175000383E4D /* Color.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Color.hpp; sourceTree = "<group>"; };
@@ -4675,6 +4682,7 @@
 		F9070D882B9F175E00383E4D /* SivTextEncoding.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextEncoding.cpp; sourceTree = "<group>"; };
 		F9070D922B9F175E00383E4D /* SivThousandSeparate.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivThousandSeparate.cpp; sourceTree = "<group>"; };
 		F9070D942B9F175E00383E4D /* SivThreading.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivThreading.cpp; sourceTree = "<group>"; };
+		7307B1B8DBBE4B859FCD34D3 /* SivBudouX.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivBudouX.cpp; sourceTree = "<group>"; };
 		765FBB5E9F684ED8A3BD387B /* SivTextBoundary.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextBoundary.cpp; sourceTree = "<group>"; };
 		F9070D962B9F175E00383E4D /* SivUnicode.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivUnicode.cpp; sourceTree = "<group>"; };
 		F9070D982B9F175E00383E4D /* SivUnicodeConverter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivUnicodeConverter.cpp; sourceTree = "<group>"; };
@@ -8489,6 +8497,7 @@
 				34CC148BB5DE4222A088F612 /* Test_ParseFloat.cpp */,
 				92BD281B1DD44680805B0DA7 /* Test_ParseInt.cpp */,
 				79B95FB7A8D442C99217B6C1 /* Test_Miniaudio.cpp */,
+				CD83B3D238454D98B9F94111 /* Test_BudouX.cpp */,
 				F90702B82B9DAEB900383E4D /* Test_Byte.cpp */,
 				F90702B92B9DAEB900383E4D /* Test_Color.cpp */,
 				F90702BA2B9DAEB900383E4D /* Test_ColorF.cpp */,
@@ -9469,6 +9478,7 @@
 				F9070BC42B9F175000383E4D /* BoolToString.hpp */,
 				F97E6DBA2D7B3BC40066E408 /* BTreeMap.hpp */,
 				F97E6DBC2D7B3BCF0066E408 /* BTreeSet.hpp */,
+				EDABDB7CA8014F2B93BCD778 /* BudouX.hpp */,
 				F9070BC52B9F175000383E4D /* Byte.hpp */,
 				F9766B712C29C75E00DE4107 /* Camera2D.hpp */,
 				F9766B732C29C75E00DE4107 /* Camera2DControl.hpp */,
@@ -10393,8 +10403,10 @@
 		F9070D972B9F175E00383E4D /* Unicode */ = {
 			isa = PBXGroup;
 			children = (
+				7307B1B8DBBE4B859FCD34D3 /* SivBudouX.cpp */,
 				765FBB5E9F684ED8A3BD387B /* SivTextBoundary.cpp */,
 				F9070D962B9F175E00383E4D /* SivUnicode.cpp */,
+				9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */,
 				13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */,
 			);
 			path = Unicode;
@@ -17113,6 +17125,7 @@
 				F97E6DBD2D7B3BCF0066E408 /* BTreeSet.hpp in Headers */,
 				F98600222BCFBB53006A4C0F /* SkMallocPixelRef.h in Headers */,
 				F9070D0C2B9F175100383E4D /* UserAction.hpp in Headers */,
+				85524A61166541F7B19CC845 /* BudouX.hpp in Headers */,
 				F9070C9E2B9F175000383E4D /* Byte.hpp in Headers */,
 				F98600032BCFBB53006A4C0F /* SkCanvasVirtualEnforcer.h in Headers */,
 				F9E5FC3F2BC15B260081A4F7 /* DirectXPackedVector.h in Headers */,
@@ -17512,6 +17525,7 @@
 				F998815C2F40B5C200C8991D /* Bezier3Walker.ipp in Headers */,
 				9C68ACAA8B6BFA4FC3D07BAA /* Spline2DMeasure.ipp in Headers */,
 				84D5715483BD9B0F930277D9 /* Spline2D.ipp in Headers */,
+				3529D5D9DCAB4EF69F8FC3CC /* BudouXModel.hpp in Headers */,
 				19B3867BBD594BB4A5D55BF8 /* TextBoundaryData.hpp in Headers */,
 				F902E0F82E9E715C002C6B92 /* TextFileReaderDetail.hpp in Headers */,
 				F986023F2BCFBB54006A4C0F /* SkRecord.h in Headers */,
@@ -19410,6 +19424,7 @@
 				D79CD8A1F6B442C7B26DA180 /* Test_ParseFloat.cpp in Sources */,
 				FDF81B31133E4B7389CBBAD0 /* Test_ParseInt.cpp in Sources */,
 				46C07A8DCD8D4D33B8AD3796 /* Test_Miniaudio.cpp in Sources */,
+				5BB1187A3C1A4B088FCE76AD /* Test_BudouX.cpp in Sources */,
 				F90702F82B9DAEB900383E4D /* Test_Byte.cpp in Sources */,
 				F9528B162BAC58A300222F45 /* Test_String.cpp in Sources */,
 				F90F2BE02D91749500CC89CA /* Test_BinaryFileReader.cpp in Sources */,
@@ -19713,6 +19728,7 @@
 				F9070DE62B9F175E00383E4D /* Levenshtein.cpp in Sources */,
 				F943AAED2E2A0B05001B4D43 /* TypefaceUtility.cpp in Sources */,
 				F9E794852C2493FF002615BA /* ConstantBuffer_Metal.mm in Sources */,
+				568ABBEDCF124B7AB9E73056 /* SivBudouX.cpp in Sources */,
 				3D06536BBD0745AF806A3EF4 /* SivTextBoundary.cpp in Sources */,
 				F9070DF52B9F175E00383E4D /* SivUnicode.cpp in Sources */,
 				F9070DEA2B9F175E00383E4D /* SivSystem.cpp in Sources */,

@@ -143,6 +143,28 @@ TEST_CASE("TextRendering.boundary_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.budoux_benchmark", "[.benchmark]")
+{
+	REQUIRE(BudouX::IsJapaneseModelAvailable());
+	Array<size_t> positions;
+	Array<LineBreak> breaks;
+	for (const size_t n : Lengths)
+	{
+		const auto text = Repeat(Dialogue, n);
+		const size_t batch = Max<size_t>(1, 4096 / n);
+		Measure("budoux-phrases", n, [&]
+		{
+			BudouX::JapanesePhraseBoundaries(text, positions);
+			return positions.size();
+		}, batch);
+		Measure("budoux-line-japanese", n, [&]
+		{
+			BudouX::JapaneseLineBreaks(text, breaks);
+			return breaks.size();
+		}, batch);
+	}
+}
+
 TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 {
 	const Font font{ FontSize, Typeface::Regular };

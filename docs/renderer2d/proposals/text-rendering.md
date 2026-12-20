@@ -83,7 +83,7 @@ Release で 16、256、4,096、65,536 UTF-32 要素を目安に、反復文と�
 ### P2・P3　文字境界と日本語の改行
 
 - P2 の[文字境界と日本語禁則](../text-boundaries.md)を利用する。選択と文字送りは原文上の拡張書記素境界を最小単位にする。実際の行末と禁則の既定の強さは、本体で幅と字形を使って決める。
-- [BudouX](https://github.com/google/budoux) は日本語の文節候補を返す任意機能にする。日本語モデルと[参照処理](https://github.com/google/budoux/blob/main/budoux/parser.py)の版を固定し、句読点・絵文字・不可視文字を含む入力で比較。色・太字をまたいで文脈を渡し、強制改行と画像で区切る。モデル欠落時は通常の禁則へ戻し、利用できたかを調べられるようにする。
+- P3 の[文節を優先した改行候補](../text-boundaries.md#budoux-で文節を優先する)を任意で利用する。色・太字をまたいで本文を渡し、P4 の画像要素だけを原文位置で指定する。表示幅だけが変わる場合は候補を再利用する。
 - 双方向処理の候補は [SheenBidi](https://github.com/Tehreer/SheenBidi) と [ICU](https://unicode-org.github.io/icu/userguide/transforms/bidi.html)。[双方向試験](https://www.unicode.org/Public/17.0.0/ucd/)とデータの版をそろえ、UTF-32 との変換費、配布サイズ、更新負担から選ぶ。モデル・データを含め、配布条件、[依存一覧](../../../ThirdParty.md)、[ライセンス表示](../../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp)、再生成方法をそろえる。
 
 ### P4　素材と文字の対応
