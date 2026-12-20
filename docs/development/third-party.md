@@ -48,10 +48,9 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
   on case-insensitive filesystems.
 - Keep Box2D's include path private to its C17 sources and the Physics2D
   implementation. Match precision and assert settings across that boundary.
-  The library uses single precision. The Xcode Release configuration sets
-  `NDEBUG` through `SIV3D_BOX2D_ASSERT_FLAGS` for the C sources. In C++, scope
-  it to the Box2D include in [P2WorldDetail.hpp](../../Siv3D/src/Siv3D/Physics2D/P2WorldDetail.hpp)
-  so other inline definitions match the rest of the engine.
+  The library uses single precision. The C sources and C++ callers share the
+  [target's assertion settings](README.md#application-and-library-configurations).
+  A mismatch can leave calls to `b2InternalAssert` unresolved.
 - Keep the initial value of `b2_lengthUnitsPerMeter` at `100.0f` in the bundled
   [core.c](../../Siv3D/src/ThirdParty/box2d/src/core.c). Box2D's length scale
   is process-wide. Hull and chain preparation can read it before any world or

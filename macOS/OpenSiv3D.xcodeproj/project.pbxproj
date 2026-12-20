@@ -3829,7 +3829,7 @@
 		9C5C460FEC41C3FEB5E111D1 /* P2Polygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E5A0C12126B0151F1AFFF2A5 /* P2Polygon.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		1B9062B3E0DAEEED446733C9 /* P2Surface.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4AA88B052DFA19566EEA5FA4 /* P2Surface.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		B34FF8A8BC25932D22CD2C74 /* P2Teleport.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6B6D5F112E9714EC22A2650 /* P2Teleport.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
-		17B256B9661140D01155E6FE /* P2Box2D.c in Sources */ = {isa = PBXBuildFile; fileRef = 6FD5694DDDE7D18DF71B08EB /* P2Box2D.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/src -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		17B256B9661140D01155E6FE /* P2Box2D.c in Sources */ = {isa = PBXBuildFile; fileRef = 6FD5694DDDE7D18DF71B08EB /* P2Box2D.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/src -ffp-contract=off"; }; };
 		BAFAA258C684CCF768930057 /* P2SensorTracker.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EF11CF64647BA4DEC1D6F083 /* P2SensorTracker.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		B21F4B0809D2F745E0F9B6ED /* P2StepClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */; };
 		945DB66C6A8C1E7C0F378D18 /* P2ID.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4FBA50FE1B1D2E83D2DCD371 /* P2ID.cpp */; };
@@ -3875,78 +3875,78 @@
 		1CF1ADF4EF1B447CA7CFB1C5 /* math_functions.h in Headers */ = {isa = PBXBuildFile; fileRef = 27E193C8CAF4E4889F1DFA32 /* math_functions.h */; };
 		358C61939F78791425083F1D /* math_types.h in Headers */ = {isa = PBXBuildFile; fileRef = 2938ACECF8EDB1D495B20BDA /* math_types.h */; };
 		CE82AD4EA65BE8460747FF09 /* types.h in Headers */ = {isa = PBXBuildFile; fileRef = 2950F5B19A075C4DF9BCFA0F /* types.h */; };
-		A9AB947C97C6463C0EE552BD /* aabb.c in Sources */ = {isa = PBXBuildFile; fileRef = 5BBBEAC1A5A33D1F6375F2D5 /* aabb.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		A9AB947C97C6463C0EE552BD /* aabb.c in Sources */ = {isa = PBXBuildFile; fileRef = 5BBBEAC1A5A33D1F6375F2D5 /* aabb.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		E130411CE6546D3B021416C1 /* aabb.h in Headers */ = {isa = PBXBuildFile; fileRef = 01BB26B1A13EE4ACDB0ED0B6 /* aabb.h */; };
-		CC5C58D616C967544EF841A8 /* arena_allocator.c in Sources */ = {isa = PBXBuildFile; fileRef = 518F59D8A70B4EAC75A1BD5B /* arena_allocator.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		CC5C58D616C967544EF841A8 /* arena_allocator.c in Sources */ = {isa = PBXBuildFile; fileRef = 518F59D8A70B4EAC75A1BD5B /* arena_allocator.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		1164F6F22700264350746B0B /* arena_allocator.h in Headers */ = {isa = PBXBuildFile; fileRef = E9E47B174D3DE63613138D72 /* arena_allocator.h */; };
-		007AF47436C76F08F1AB8CA7 /* b2_shape.c in Sources */ = {isa = PBXBuildFile; fileRef = B3FB8E7B2DFB9AA87EA7FB7E /* b2_shape.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		D47861ADA29D70EAE9510DF3 /* bitset.c in Sources */ = {isa = PBXBuildFile; fileRef = 2D4A680B69B8D535FA062BA8 /* bitset.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		007AF47436C76F08F1AB8CA7 /* b2_shape.c in Sources */ = {isa = PBXBuildFile; fileRef = B3FB8E7B2DFB9AA87EA7FB7E /* b2_shape.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		D47861ADA29D70EAE9510DF3 /* bitset.c in Sources */ = {isa = PBXBuildFile; fileRef = 2D4A680B69B8D535FA062BA8 /* bitset.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		86D3E144407925934526A82A /* bitset.h in Headers */ = {isa = PBXBuildFile; fileRef = 220CA30B9C9E8D1FCC760744 /* bitset.h */; };
-		28FC7F1871CB2270C9CAE433 /* body.c in Sources */ = {isa = PBXBuildFile; fileRef = 208451F54235707322E27A19 /* body.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		28FC7F1871CB2270C9CAE433 /* body.c in Sources */ = {isa = PBXBuildFile; fileRef = 208451F54235707322E27A19 /* body.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		54E05EBAF4F112D05B89E9F5 /* body.h in Headers */ = {isa = PBXBuildFile; fileRef = AED6B0766D963B32A9496AEC /* body.h */; };
-		F47564C607BFAFFBC9899824 /* broad_phase.c in Sources */ = {isa = PBXBuildFile; fileRef = 01F5908ECBCA1AF12A70A19F /* broad_phase.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		F47564C607BFAFFBC9899824 /* broad_phase.c in Sources */ = {isa = PBXBuildFile; fileRef = 01F5908ECBCA1AF12A70A19F /* broad_phase.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		524198A998228FAA6AA88E34 /* broad_phase.h in Headers */ = {isa = PBXBuildFile; fileRef = 46BC512B5BBD4F6E8C4EE2B0 /* broad_phase.h */; };
-		E158E984D04363C83F0E184A /* constraint_graph.c in Sources */ = {isa = PBXBuildFile; fileRef = ECB8C1A7F19383DE46B53C3D /* constraint_graph.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		E158E984D04363C83F0E184A /* constraint_graph.c in Sources */ = {isa = PBXBuildFile; fileRef = ECB8C1A7F19383DE46B53C3D /* constraint_graph.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		0DA974ACCB3A9D08493C14E9 /* constraint_graph.h in Headers */ = {isa = PBXBuildFile; fileRef = 167E43D3208A021498ED3BC2 /* constraint_graph.h */; };
-		86C136A80379854977F68ACE /* contact.c in Sources */ = {isa = PBXBuildFile; fileRef = 341F464C0AA3A2FE909F54EA /* contact.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		86C136A80379854977F68ACE /* contact.c in Sources */ = {isa = PBXBuildFile; fileRef = 341F464C0AA3A2FE909F54EA /* contact.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		7E114EA8C38D1D73D758534E /* contact.h in Headers */ = {isa = PBXBuildFile; fileRef = 586A79312ED1AF1CE91B1732 /* contact.h */; };
-		52B4060D6458FA18828C7B18 /* contact_solver.c in Sources */ = {isa = PBXBuildFile; fileRef = 61617FD187BC43A6C503FD8D /* contact_solver.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		52B4060D6458FA18828C7B18 /* contact_solver.c in Sources */ = {isa = PBXBuildFile; fileRef = 61617FD187BC43A6C503FD8D /* contact_solver.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		654646ACBF700AB347DA67BC /* contact_solver.h in Headers */ = {isa = PBXBuildFile; fileRef = 59350116B84148017D5C140F /* contact_solver.h */; };
-		1057836B053D0926FE41D6E6 /* contact_solver_w4.c in Sources */ = {isa = PBXBuildFile; fileRef = E8A55154B90A26AA880F53DD /* contact_solver_w4.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		4377BB7CE71B4A5A02C42BFF /* contact_solver_w8.c in Sources */ = {isa = PBXBuildFile; fileRef = EEFF4B13FBBADEC8457BFF28 /* contact_solver_w8.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		1057836B053D0926FE41D6E6 /* contact_solver_w4.c in Sources */ = {isa = PBXBuildFile; fileRef = E8A55154B90A26AA880F53DD /* contact_solver_w4.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		4377BB7CE71B4A5A02C42BFF /* contact_solver_w8.c in Sources */ = {isa = PBXBuildFile; fileRef = EEFF4B13FBBADEC8457BFF28 /* contact_solver_w8.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		898421765AE3E88803BA2316 /* contact_solver_wide.inl in Headers */ = {isa = PBXBuildFile; fileRef = C946DD6EA31A60A127DF162A /* contact_solver_wide.inl */; };
 		95AF84ADF92AC7A1C0B35B35 /* container.h in Headers */ = {isa = PBXBuildFile; fileRef = 765AF6E95010F9036859A966 /* container.h */; };
-		F14B812D8503893DA2A2E344 /* core.c in Sources */ = {isa = PBXBuildFile; fileRef = 450EBFF3534E3A62DBC5B084 /* core.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		F14B812D8503893DA2A2E344 /* core.c in Sources */ = {isa = PBXBuildFile; fileRef = 450EBFF3534E3A62DBC5B084 /* core.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		B416E0DE6EC4E635324FB2E7 /* core.h in Headers */ = {isa = PBXBuildFile; fileRef = 7376715071AF7657E763D90A /* core.h */; };
-		CC1ABC6158D32833B5449C65 /* distance.c in Sources */ = {isa = PBXBuildFile; fileRef = C491C88E969EBBF79E54D4AC /* distance.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		277336D05A4D2469318AD9F0 /* distance_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 4850F5536A76CA5B94D0E8AE /* distance_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		71E6B92D5499AC465B61D8B8 /* dynamic_tree.c in Sources */ = {isa = PBXBuildFile; fileRef = C3C6529B21CC03C7E557FA13 /* dynamic_tree.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		CC1ABC6158D32833B5449C65 /* distance.c in Sources */ = {isa = PBXBuildFile; fileRef = C491C88E969EBBF79E54D4AC /* distance.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		277336D05A4D2469318AD9F0 /* distance_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 4850F5536A76CA5B94D0E8AE /* distance_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		71E6B92D5499AC465B61D8B8 /* dynamic_tree.c in Sources */ = {isa = PBXBuildFile; fileRef = C3C6529B21CC03C7E557FA13 /* dynamic_tree.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		0EC1CEB4175CF5E7FF69E31A /* dynamic_tree.h in Headers */ = {isa = PBXBuildFile; fileRef = 02178D3F9A544A1E3C703387 /* dynamic_tree.h */; };
-		C498CEBFEEF96CAB243D4EDB /* geometry.c in Sources */ = {isa = PBXBuildFile; fileRef = 7DE48B8F0A83D84F91F3E6AE /* geometry.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		36C16D6D268E9BAB3C705CD4 /* hull.c in Sources */ = {isa = PBXBuildFile; fileRef = 84B4A8FF46A6C153D464E611 /* hull.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		1331EB89380BF52465AA8FB1 /* id_pool.c in Sources */ = {isa = PBXBuildFile; fileRef = B03FD4EB8EA2CC75C15E7F3E /* id_pool.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		C498CEBFEEF96CAB243D4EDB /* geometry.c in Sources */ = {isa = PBXBuildFile; fileRef = 7DE48B8F0A83D84F91F3E6AE /* geometry.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		36C16D6D268E9BAB3C705CD4 /* hull.c in Sources */ = {isa = PBXBuildFile; fileRef = 84B4A8FF46A6C153D464E611 /* hull.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		1331EB89380BF52465AA8FB1 /* id_pool.c in Sources */ = {isa = PBXBuildFile; fileRef = B03FD4EB8EA2CC75C15E7F3E /* id_pool.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		D7345EA78E4F8A2704432725 /* id_pool.h in Headers */ = {isa = PBXBuildFile; fileRef = 494B93F073735D7F95D23DC8 /* id_pool.h */; };
-		F304F7D95EAA84C9C6EB7C68 /* island.c in Sources */ = {isa = PBXBuildFile; fileRef = 1E806601CD271F60C309D2B1 /* island.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		F304F7D95EAA84C9C6EB7C68 /* island.c in Sources */ = {isa = PBXBuildFile; fileRef = 1E806601CD271F60C309D2B1 /* island.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		CD9F4D131DF1504B57DD30AD /* island.h in Headers */ = {isa = PBXBuildFile; fileRef = 30C4E73ACE50B0B0AD42DACC /* island.h */; };
-		643CF1E0D5295B05BC73CAFC /* joint.c in Sources */ = {isa = PBXBuildFile; fileRef = CF06E61A96F05A5C68C55B62 /* joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		643CF1E0D5295B05BC73CAFC /* joint.c in Sources */ = {isa = PBXBuildFile; fileRef = CF06E61A96F05A5C68C55B62 /* joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		DF0904A5EAF42F570E6A2048 /* joint.h in Headers */ = {isa = PBXBuildFile; fileRef = 1C39250CF5B95FE556B6A1A6 /* joint.h */; };
-		BF179C365D321C7C6ADCBE00 /* manifold.c in Sources */ = {isa = PBXBuildFile; fileRef = AFAB883BE0E99B7041AEACE2 /* manifold.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		0052A18E6B9D1558B52C6E09 /* math_functions.c in Sources */ = {isa = PBXBuildFile; fileRef = F988671567C166BC7D9285F3 /* math_functions.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		8152DA6398C7264ECFC68A5A /* motor_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = A6FFD22A561E92EA5DBAF877 /* motor_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		81275EC2C8B2F570A49BB457 /* mover.c in Sources */ = {isa = PBXBuildFile; fileRef = BA846CD751F23F2CA82A4BCF /* mover.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		F2725501960DB5503659E7D8 /* mover_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 49AF920ADE50E59DBD526C15 /* mover_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		EC44A2899EFA8FAC10008493 /* parallel_for.c in Sources */ = {isa = PBXBuildFile; fileRef = F9ECFBF8F3A3ECB1DDCC8A06 /* parallel_for.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		BF179C365D321C7C6ADCBE00 /* manifold.c in Sources */ = {isa = PBXBuildFile; fileRef = AFAB883BE0E99B7041AEACE2 /* manifold.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		0052A18E6B9D1558B52C6E09 /* math_functions.c in Sources */ = {isa = PBXBuildFile; fileRef = F988671567C166BC7D9285F3 /* math_functions.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		8152DA6398C7264ECFC68A5A /* motor_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = A6FFD22A561E92EA5DBAF877 /* motor_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		81275EC2C8B2F570A49BB457 /* mover.c in Sources */ = {isa = PBXBuildFile; fileRef = BA846CD751F23F2CA82A4BCF /* mover.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		F2725501960DB5503659E7D8 /* mover_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 49AF920ADE50E59DBD526C15 /* mover_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		EC44A2899EFA8FAC10008493 /* parallel_for.c in Sources */ = {isa = PBXBuildFile; fileRef = F9ECFBF8F3A3ECB1DDCC8A06 /* parallel_for.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		BC9E13C4C51F9A8E3D982761 /* parallel_for.h in Headers */ = {isa = PBXBuildFile; fileRef = 8342FC5C0815C9C22195AC9C /* parallel_for.h */; };
-		212C29268EC3AA26441C21C5 /* physics_world.c in Sources */ = {isa = PBXBuildFile; fileRef = F6C670032C6381822075B4CA /* physics_world.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		212C29268EC3AA26441C21C5 /* physics_world.c in Sources */ = {isa = PBXBuildFile; fileRef = F6C670032C6381822075B4CA /* physics_world.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		D515F980BC8117E3C6B2100A /* physics_world.h in Headers */ = {isa = PBXBuildFile; fileRef = 06AB756CB570B7814CA11837 /* physics_world.h */; };
 		39BEA26A3CC8F998ECD71E09 /* platform.h in Headers */ = {isa = PBXBuildFile; fileRef = D14DAD686EE36AA5017C0677 /* platform.h */; };
-		DD800A3FCB1B39B6095A592B /* pogo_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = EE16F4C6D4E63725AC5D411D /* pogo_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		C3626D3D872DB7E401EAC673 /* prismatic_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 7F6BA780641794EC79C2A164 /* prismatic_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		B38A78706EA840E4D07D735F /* recording.c in Sources */ = {isa = PBXBuildFile; fileRef = EA188D247B2CFF7B1E8E4E49 /* recording.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		DD800A3FCB1B39B6095A592B /* pogo_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = EE16F4C6D4E63725AC5D411D /* pogo_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		C3626D3D872DB7E401EAC673 /* prismatic_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = 7F6BA780641794EC79C2A164 /* prismatic_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		B38A78706EA840E4D07D735F /* recording.c in Sources */ = {isa = PBXBuildFile; fileRef = EA188D247B2CFF7B1E8E4E49 /* recording.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		114FC01D7A0D925226A63580 /* recording.h in Headers */ = {isa = PBXBuildFile; fileRef = 336D53B906C85FED1A050B6D /* recording.h */; };
 		7D30D0C9F68B1E7DA0236854 /* recording_ops.inl in Headers */ = {isa = PBXBuildFile; fileRef = A9EE89551321778D68634F76 /* recording_ops.inl */; };
-		4E81507A7C8C893DA41521DF /* replay.c in Sources */ = {isa = PBXBuildFile; fileRef = 904A8C2E68B71ED652C3F437 /* replay.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		4E81507A7C8C893DA41521DF /* replay.c in Sources */ = {isa = PBXBuildFile; fileRef = 904A8C2E68B71ED652C3F437 /* replay.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		338F96A0BB99A8317260CAA4 /* replay.h in Headers */ = {isa = PBXBuildFile; fileRef = 45A5C874B3C126553DD0FF2B /* replay.h */; };
-		DA545EC044EC710F92FE0333 /* revolute_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = A446B2516674414EC59354D3 /* revolute_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		F7753036B2A148A18D5696C8 /* scheduler.c in Sources */ = {isa = PBXBuildFile; fileRef = 40482605C55CB198309A3534 /* scheduler.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		DA545EC044EC710F92FE0333 /* revolute_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = A446B2516674414EC59354D3 /* revolute_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		F7753036B2A148A18D5696C8 /* scheduler.c in Sources */ = {isa = PBXBuildFile; fileRef = 40482605C55CB198309A3534 /* scheduler.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		48C0E548D56858274B733D50 /* scheduler.h in Headers */ = {isa = PBXBuildFile; fileRef = AA64CCC438FB098DDCADDDFA /* scheduler.h */; };
-		F5695CB062E16BEE5BC480F1 /* sensor.c in Sources */ = {isa = PBXBuildFile; fileRef = 8F9A259F5E09E41E2649BD8C /* sensor.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		F5695CB062E16BEE5BC480F1 /* sensor.c in Sources */ = {isa = PBXBuildFile; fileRef = 8F9A259F5E09E41E2649BD8C /* sensor.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		53A2BDF3141792972447F40A /* sensor.h in Headers */ = {isa = PBXBuildFile; fileRef = 704842F99D12085ED29937A6 /* sensor.h */; };
 		83F7C5509DBC4510108EEE87 /* shape.h in Headers */ = {isa = PBXBuildFile; fileRef = E38B56E4483594C0CBA86D22 /* shape.h */; };
-		10EF7F81F09BF037664ED7A6 /* simd.c in Sources */ = {isa = PBXBuildFile; fileRef = 3221FB507F4EDE187A5AE922 /* simd.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		10EF7F81F09BF037664ED7A6 /* simd.c in Sources */ = {isa = PBXBuildFile; fileRef = 3221FB507F4EDE187A5AE922 /* simd.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		FE8AA9247D30E67EF0DCFA28 /* simd.h in Headers */ = {isa = PBXBuildFile; fileRef = C7DB89E1C8FA78F5F405CDE8 /* simd.h */; };
-		166D7FD37EF9033072503ADC /* snapshot.c in Sources */ = {isa = PBXBuildFile; fileRef = 0AA15CD48E65ACD31F03BBCF /* snapshot.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		166D7FD37EF9033072503ADC /* snapshot.c in Sources */ = {isa = PBXBuildFile; fileRef = 0AA15CD48E65ACD31F03BBCF /* snapshot.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		7E6A618C39B7DC67186F65DE /* snapshot.h in Headers */ = {isa = PBXBuildFile; fileRef = 9444B00FE3C3B09980872476 /* snapshot.h */; };
-		0A2AF54F480667E25F50F451 /* solver.c in Sources */ = {isa = PBXBuildFile; fileRef = 99AB147E451BBF66F5CB7774 /* solver.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		0A2AF54F480667E25F50F451 /* solver.c in Sources */ = {isa = PBXBuildFile; fileRef = 99AB147E451BBF66F5CB7774 /* solver.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		C978724F35C428272CA2CF84 /* solver.h in Headers */ = {isa = PBXBuildFile; fileRef = FB49EC59A1E18912839FDC35 /* solver.h */; };
-		B09BA3F2A93989670C530C64 /* solver_set.c in Sources */ = {isa = PBXBuildFile; fileRef = C3AA28CE01836BA7D0232309 /* solver_set.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		B09BA3F2A93989670C530C64 /* solver_set.c in Sources */ = {isa = PBXBuildFile; fileRef = C3AA28CE01836BA7D0232309 /* solver_set.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		DF1C47E90791DECBBDBBBC3D /* solver_set.h in Headers */ = {isa = PBXBuildFile; fileRef = B58AEDEBA281A2CA6F37F553 /* solver_set.h */; };
-		78DA20FE269188E101F0894B /* table.c in Sources */ = {isa = PBXBuildFile; fileRef = 5E42E6D0FE64C2EBDF756D6D /* table.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		78DA20FE269188E101F0894B /* table.c in Sources */ = {isa = PBXBuildFile; fileRef = 5E42E6D0FE64C2EBDF756D6D /* table.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		4C1AAC35D46080F8B7256B76 /* table.h in Headers */ = {isa = PBXBuildFile; fileRef = 0312F3960256EB6DFC86C6F6 /* table.h */; };
-		1284E028DCC0CE8423E9EC0D /* timer.c in Sources */ = {isa = PBXBuildFile; fileRef = 5EC63DCB0185C2C6BFE9FC01 /* timer.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		9E31644585130411A6B54DB1 /* types.c in Sources */ = {isa = PBXBuildFile; fileRef = 8CBBEE9DDCD1C8C8A5623692 /* types.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		6C7D9F35BC11C0D425851B40 /* weld_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = E7C980A86DCF0E213EB3ECAB /* weld_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
-		8239B70434B16127814469B8 /* wheel_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = DD6F5EEBEFCADE2D9A60869B /* wheel_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off $(SIV3D_BOX2D_ASSERT_FLAGS)"; }; };
+		1284E028DCC0CE8423E9EC0D /* timer.c in Sources */ = {isa = PBXBuildFile; fileRef = 5EC63DCB0185C2C6BFE9FC01 /* timer.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		9E31644585130411A6B54DB1 /* types.c in Sources */ = {isa = PBXBuildFile; fileRef = 8CBBEE9DDCD1C8C8A5623692 /* types.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		6C7D9F35BC11C0D425851B40 /* weld_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = E7C980A86DCF0E213EB3ECAB /* weld_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
+		8239B70434B16127814469B8 /* wheel_joint.c in Sources */ = {isa = PBXBuildFile; fileRef = DD6F5EEBEFCADE2D9A60869B /* wheel_joint.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		05B286B6FBFA405EBD06F924 /* AsyncHTTPTask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2A339BB6AFA643C9B2F93986 /* AsyncHTTPTask.hpp */; };
 		6539CA41C7B740F1BCF4591B /* HTTPProgress.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4C3CDAD286A34276AD651A1E /* HTTPProgress.hpp */; };
 		27A86B06981741F1B3F97CE6 /* HTTPRequest.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A30A033EF4094D34940BEED5 /* HTTPRequest.hpp */; };
@@ -20945,7 +20945,7 @@
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = ../Test/Siv3DTestPCH.hpp;
-				GCC_PREPROCESSOR_DEFINITIONS = "";
+				GCC_PREPROCESSOR_DEFINITIONS = "NDEBUG=1";
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
 				GCC_WARN_UNDECLARED_SELECTOR = YES;
@@ -21194,6 +21194,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
+					"NDEBUG=1",
 					__MACOSX_CORE__,
 					_UNICODE,
 					_GLFW_COCOA,
@@ -21231,7 +21232,6 @@
 					"-fvisibility-inlines-hidden",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SIV3D_BOX2D_ASSERT_FLAGS = "-DNDEBUG";
 				SIV3D_PPM_OPTIMIZATION = "-O3";
 				SDKROOT = macosx;
 				WARNING_CFLAGS = (
@@ -21360,6 +21360,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
+					"NDEBUG=1",
 					__MACOSX_CORE__,
 					_UNICODE,
 					_GLFW_COCOA,

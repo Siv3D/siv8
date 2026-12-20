@@ -85,6 +85,10 @@ A Debug library evaluates the expression once and reports a failure to standard
 error before aborting. A Release library omits the expression entirely. Keep
 required work outside the check, including iterator traversal that consumes input.
 
+The Xcode and Visual Studio Release targets define `NDEBUG` for the engine and
+its tests. An SDK application controls its own standard `assert` through
+`NDEBUG`. Leave that choice to the application when including public headers.
+
 To check both application configurations against one macOS Release archive,
 run the [standalone integration test](../../app-dev/test_run.py) from the
 repository root outside the sandbox.
