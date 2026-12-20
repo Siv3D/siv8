@@ -15,6 +15,7 @@
 # include "FontUtility.hpp"
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/Unicode/TextBoundaryData.hpp>
 # include "GlyphRenderer/BitmapGlyphRenderer.hpp"
 # include "GlyphRenderer/MSDFGlyphRenderer.hpp"
 
@@ -311,11 +312,11 @@ namespace s3d
 		}
 
 		// 主書体と代替書体のバッファは独立。採用した区間は次の shape で上書きされる前に append で消費する。
-		bool ResolveFallbacks(const HarfBuzzGlyphs primary, const uint32 runEnd, const bool rtl,
+		bool ResolveClusters(const HarfBuzzGlyphs primary, const size_t first, const size_t limit, const uint32 runEnd, const bool rtl,
 			const Array<FontData::FallbackFont>& fallbacks, const auto& shape, const auto& append)
 		{
 			Array<size_t> pending;
-			for (size_t i = 0; i < primary.size();)
+			for (size_t i = first; i < limit;)
 			{
 				size_t last;
 				if (pending.isEmpty())
@@ -323,7 +324,7 @@ namespace s3d
 					// 正常な区間と連続する欠字をそれぞれまとめ、代替先により結果が混在するときだけ分割する。
 					const auto cluster = ReadCluster(primary, i);
 					last = cluster.end;
-					while (last < primary.size())
+					while (last < limit)
 					{
 						const auto next = ReadCluster(primary, last);
 						if (next.missing != cluster.missing)
@@ -389,6 +390,118 @@ namespace s3d
 			}
 			return true;
 		}
+
+		// RTL の出力を左から走査する。原文で先行する文字は右側にあり、左へ接続できる必要がある。
+		// 欠字によって主書体で接続が切れると、HarfBuzz の分割フラグだけでは連結範囲を復元できない。
+		[[nodiscard]]
+		GlyphCluster ReadJoiningGroup(const StringView text, const HarfBuzzGlyphs primary, const size_t first, const uint32 runEnd)
+		{
+			using TextBoundaryData::GetJoiningType;
+			using TextBoundaryData::JoiningType;
+
+			auto group = ReadCluster(primary, first);
+			uint32 begin = primary[first].cluster;
+			uint32 end = (first ? primary[first - 1].cluster : runEnd);
+			while (group.end < primary.size())
+			{
+				// クラスタ内の先頭の基底文字と、原文でその直前の基底文字を調べる。
+				uint32 current = begin;
+				while ((current < end) && (GetJoiningType(text[current]) == JoiningType::Transparent))
+				{
+					++current;
+				}
+				if (current == end)
+				{
+					break;
+				}
+				const auto left = GetJoiningType(text[current]);
+				if ((left != JoiningType::Right) && (left != JoiningType::Dual) && (left != JoiningType::Causing))
+				{
+					break;
+				}
+
+				uint32 previous = begin;
+				while ((primary.back().cluster < previous) && (GetJoiningType(text[previous - 1]) == JoiningType::Transparent))
+				{
+					--previous;
+				}
+				if (previous == primary.back().cluster)
+				{
+					break;
+				}
+				const auto right = GetJoiningType(text[previous - 1]);
+				if ((right != JoiningType::Left) && (right != JoiningType::Dual) && (right != JoiningType::Causing))
+				{
+					break;
+				}
+
+				// 透過文字が独立したクラスタでもまとめて取り込む。合字の途中では切らない。
+				do
+				{
+					end = begin;
+					begin = primary[group.end].cluster;
+					const auto next = ReadCluster(primary, group.end);
+					group.missing |= next.missing;
+					group.end = next.end;
+				} while (previous <= begin);
+			}
+			return group;
+		}
+
+		bool ResolveFallbacks(const StringView text, const HarfBuzzGlyphs primary, const uint32 runEnd, const bool rtl,
+			const Array<FontData::FallbackFont>& fallbacks, const auto& shape, const auto& append)
+		{
+			const auto resolve = [&](const size_t first, const size_t limit)
+			{
+				return ResolveClusters(primary, first, limit, runEnd, rtl, fallbacks, shape, append);
+			};
+			if (not rtl)
+			{
+				return resolve(0, primary.size());
+			}
+
+			const auto missing = [](const auto& glyph) { return (glyph.codepoint == GlyphIndexNotdef); };
+			if (std::none_of(primary.begin(), primary.end(), missing))
+			{
+				append(primary, 0, primary.size(), 0, runEnd);
+				return true;
+			}
+
+			// 連結全体を描ける最初の書体を優先する。候補がなければ通常のクラスタ単位の解決に戻す。
+			size_t pending = 0;
+			for (size_t i = 0; i < primary.size();)
+			{
+				const auto group = ReadJoiningGroup(text, primary, i, runEnd);
+				const uint32 begin = primary[group.end - 1].cluster;
+				if (group.missing && (begin != primary[i].cluster))
+				{
+					if (not resolve(pending, i))
+					{
+						return false;
+					}
+					pending = i;
+					const uint32 end = (i ? primary[i - 1].cluster : runEnd);
+					uint32 fontIndex = 0;
+					for (const auto& fallback : fallbacks)
+					{
+						++fontIndex;
+						HarfBuzzGlyphs glyphs;
+						if (not shape(*fallback.data, begin, end, glyphs))
+						{
+							return false;
+						}
+						if ((not glyphs.empty()) && std::none_of(glyphs.begin(), glyphs.end(), missing))
+						{
+							append(glyphs, 0, glyphs.size(), fontIndex, end);
+							pending = group.end;
+							break;
+						}
+					}
+				}
+				i = group.end;
+			}
+			return resolve(pending, primary.size());
+		}
 	}
 
 	Array<ResolvedGlyph> FontData::getResolvedGlyphs(const StringView s, const ReadingDirection readingDirection, const EnableFontFallback enableFontFallback, const EnableLigatures enableLigatures)
@@ -417,7 +530,7 @@ namespace s3d
 				result.push_back({ fontIndex, glyph.codepoint, glyph.cluster });
 			}
 		};
-		ResolveFallbacks(primary, static_cast<uint32>(s.size()), (readingDirection == ReadingDirection::RightToLeft),
+		ResolveFallbacks(s, primary, static_cast<uint32>(s.size()), (readingDirection == ReadingDirection::RightToLeft),
 			m_fallbackFonts, shape, append);
 		return result;
 	}
@@ -501,7 +614,7 @@ namespace s3d
 		}
 
 		const size_t initialSize = dst.size();
-		if (not ResolveFallbacks(primary, runEnd, rtl, m_fallbackFonts, shape, append))
+		if (not ResolveFallbacks(text, primary, runEnd, rtl, m_fallbackFonts, shape, append))
 		{
 			dst.resize(initialSize);
 			return false;

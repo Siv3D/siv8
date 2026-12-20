@@ -10,7 +10,7 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Font/TypefaceUtility.hpp"
 # include <algorithm>
-# include <cstdio>
+# include <iostream>
 
 namespace
 {
@@ -461,7 +461,7 @@ TEST_CASE("FontGlyph.atlas_growth_and_order", "[.benchmark]")
 			const auto text = controls(input);
 			const auto size = text.region().size;
 			const auto box = text.fits(RectF{ 0, 0, 400, 160 });
-			std::printf("%s controls %s region=%.3fx%.3f box=%.3fx%.3f\n", name, label,
+			std::cout << fmt::format("{} controls {} region={:.3f}x{:.3f} box={:.3f}x{:.3f}\n", name, label,
 				size.x, size.y, box.region.w, box.region.h);
 		}
 		const auto before = controls(U"AV\tB\nC").region();
@@ -490,7 +490,7 @@ TEST_CASE("FontGlyph.atlas_growth_and_order", "[.benchmark]")
 		CheckSameGlyph(glyphs.back(), reordered.getGlyph(extra.back()));
 		const auto after = controls(U"AV\tB\nC").region();
 		const auto reversed = reordered(U"AV\tB\nC").region();
-		std::printf("%s atlas height=%d->%d unchanged(growth,order)=%d,%d\n", name,
+		std::cout << fmt::format("{} atlas height={}->{} unchanged(growth,order)={:d},{:d}\n", name,
 			initial.y, controls.getTexture().height(), before == after, before == reversed);
 		CHECK(before == after);
 		CHECK(before == reversed);

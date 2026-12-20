@@ -12,6 +12,9 @@
 
 namespace s3d::Test
 {
+	inline constexpr FilePathView JoiningPrimary = U"../../Test/data/font/joining-primary.ttf";
+	inline constexpr FilePathView JoiningFallback = U"../../Test/data/font/joining-fallback.ttf";
+
 	// Direct reference with its own face, independent of the engine's buffers and atlas.
 	class ShapingFont
 	{

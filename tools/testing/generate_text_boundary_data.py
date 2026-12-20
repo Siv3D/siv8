@@ -72,6 +72,11 @@ namespace s3d::TextBoundaryData
 		Other, Extend, Linker, Consonant,
 	};
 
+	enum class JoiningType : std::uint8_t
+	{
+		NonJoining, Right, Left, Dual, Causing, Transparent,
+	};
+
 	struct Properties
 	{
 		LB lb;
@@ -141,15 +146,16 @@ def properties(ucd):
     pictographs = property_values(ucd / "emoji/emoji-data.txt", False, "Extended_Pictographic")
     categories = property_values(ucd / "extracted/DerivedGeneralCategory.txt", "Cn")
     widths = property_values(ucd / "EastAsianWidth.txt", "N")
+    joining = property_values(ucd / "extracted/DerivedJoiningType.txt", "U")
 
     # Resolve UAX #14 LB1 except CJ, which remains available for Japanese tailoring.
     # Avoid the Windows IN and X11 None macros in the C++ names.
     aliases = {"AI": "AL", "SG": "AL", "XX": "AL", "IN": "Inseparable"}
-    for lb, gcb, incb, ep, gc, width in zip(lines, graphemes, conjuncts, pictographs, categories, widths):
+    for lb, gcb, incb, ep, gc, width, jt in zip(lines, graphemes, conjuncts, pictographs, categories, widths, joining):
         if lb == "SA":
             lb = "CM" if gc in ("Mn", "Mc") else "AL"
         yield (aliases.get(lb, lb), gcb, "Other" if incb == "None" else incb,
-               ep, gc == "Cn", width in ("F", "W", "H"), gc == "Pi", gc == "Pf", gc.startswith("M"))
+               ep, gc == "Cn", width in ("F", "W", "H"), gc == "Pi", gc == "Pf", gc.startswith("M"), jt)
 
 
 def intern(items):
@@ -176,9 +182,10 @@ def header(ucd):
 
     records = []
     # Keep the eight-byte records of the grapheme and line break loops intact.
-    # Only BudouX needs the general category M flag.
-    marks_cpp = rows([int(entry[-1]) for entry in entries], "\t\t\t")
-    for lb, gcb, incb, *flags, _ in entries:
+    marks_cpp = rows([int(entry[-2]) for entry in entries], "\t\t\t")
+    types = {"U": "NonJoining", "R": "Right", "L": "Left", "D": "Dual", "C": "Causing", "T": "Transparent"}
+    joining_cpp = "\n".join("\t\t\tJoiningType::" + types[entry[-1]] + "," for entry in entries)
+    for lb, gcb, incb, *flags, _, _ in entries:
         flags_cpp = ", ".join("true" if flag else "false" for flag in flags)
         records.append(f"\t\t\t{{ LB::{lb}, GCB::{gcb}, InCB::{incb}, {flags_cpp} }},")
     records_cpp = "\n".join(records)
@@ -199,6 +206,11 @@ def header(ucd):
 		inline constexpr bool Marks[] =
 		{{
 {marks_cpp}
+		}};
+
+		inline constexpr JoiningType Joining[] =
+		{{
+{joining_cpp}
 		}};
 
 		inline constexpr std::uint8_t PageIndex[] =
@@ -229,6 +241,12 @@ def header(ucd):
 	constexpr Properties Lookup(const char32_t ch) noexcept
 	{{
 		return detail::Records[detail::RecordIndex(ch)];
+	}}
+
+	[[nodiscard]]
+	constexpr JoiningType GetJoiningType(const char32_t ch) noexcept
+	{{
+		return detail::Joining[detail::RecordIndex(ch)];
 	}}
 
 	[[nodiscard]]

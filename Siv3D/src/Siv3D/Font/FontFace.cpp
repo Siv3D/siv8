@@ -31,18 +31,12 @@ namespace s3d
 {
 	namespace
 	{
-		static constexpr std::array<hb_feature_t, 5> NoLigatureFeatures{ {
-			{ HB_TAG('l','i','g','a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // 標準合字
-			{ HB_TAG('r','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // 必須合字
-			{ HB_TAG('d','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // 分音記号合字
-			{ HB_TAG('c','a','l','t'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // コンテキスト依存代替字形
-			{ HB_TAG('c','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // コンテキスト
+		// 任意合字を切っても必須合字（rlig）と文脈依存の置換（calt）は残す。
+		static constexpr std::array<hb_feature_t, 3> NoOptionalLigatureFeatures{ {
+			{ HB_TAG('l','i','g','a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
+			{ HB_TAG('d','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
+			{ HB_TAG('c','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
 		} };
-
-		// 新しい配置経路では必須合字（rlig）と文脈依存の置換（calt）を残す。
-		static constexpr std::array<hb_feature_t, 3> NoOptionalLigatureFeatures{
-			NoLigatureFeatures[0], NoLigatureFeatures[4], NoLigatureFeatures[2]
-		};
 
 		// サイズと可変軸が固定されたフェイスごとに、hb-ft の縦送りと縦原点だけを再利用する。
 		// 置換、前後の文字による位置補正、クラスタの決定は引き続き元の区間で行う。
@@ -350,7 +344,7 @@ namespace s3d
 			: (readingDirection == ReadingDirection::RightToLeft) ? HB_SCRIPT_ARABIC : HB_SCRIPT_COMMON);
 		HarfBuzzGlyphs glyphs;
 		m_hbObjects->shape(s, offset, length, script, HB_LANGUAGE_INVALID, readingDirection,
-			(enableLigatures ? std::span<const hb_feature_t>{} : NoLigatureFeatures), glyphs);
+			(enableLigatures ? std::span<const hb_feature_t>{} : NoOptionalLigatureFeatures), glyphs);
 		return glyphs;
 	}
 

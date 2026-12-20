@@ -12,7 +12,7 @@
 # include <algorithm>
 # include <array>
 # include <chrono>
-# include <cstdio>
+# include <iostream>
 
 namespace
 {
@@ -36,7 +36,7 @@ namespace
 	void Report(const char* label, const size_t n, Samples samples)
 	{
 		std::sort(samples.begin(), samples.end());
-		std::printf("text %-22s n=%5zu median_us=%10.3f p95_us=%10.3f us_per_k=%9.3f\n",
+		std::cout << fmt::format("text {:<22} n={:5} median_us={:10.3f} p95_us={:10.3f} us_per_k={:9.3f}\n",
 			label, n, samples[15], samples[29], samples[15] * 1000 / static_cast<double>(n));
 	}
 
@@ -98,7 +98,7 @@ namespace
 		double firstAdd, firstShape, firstCopy;
 		const auto first = run(firstAdd, firstShape, firstCopy);
 		REQUIRE_FALSE(first.isEmpty());
-		std::printf("first %s n=%zu glyphs=%zu add_us=%.3f shape_us=%.3f copy_us=%.3f\n",
+		std::cout << fmt::format("first {} n={} glyphs={} add_us={:.3f} shape_us={:.3f} copy_us={:.3f}\n",
 			label, text.size(), first.size(), firstAdd, firstShape, firstCopy);
 		for (size_t i = 0; i < shape.size(); ++i)
 		{
@@ -201,7 +201,7 @@ TEST_CASE("TextRendering.line_benchmark", "[.benchmark]")
 		Measure("text-line", n, [&] { return TextLine{ font, text }.width(); }, batch);
 		const TextLine retained{ font, text };
 		REQUIRE(retained);
-		std::printf("line n=%zu glyphs=%zu graphemes=%zu runs=%zu width=%.4f\n",
+		std::cout << fmt::format("line n={} glyphs={} graphemes={} runs={} width={:.4f}\n",
 			n, retained.glyphs().size(), retained.graphemes().size(), retained.runs().size(), retained.width());
 		Measure("line-region", n, [&] { return retained.region().w; }, 4096);
 		REQUIRE_FALSE(font.getTexture());
@@ -300,7 +300,7 @@ TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
 		REQUIRE(retained.height() <= heightLimit);
 		REQUIRE(retained.lines().size() <= 3);
 		REQUIRE_FALSE(font.getTexture());
-		std::printf("layout n=%zu lines=%zu limited_lines=%zu height_limit=%.1f\n",
+		std::cout << fmt::format("layout n={} lines={} limited_lines={} height_limit={:.1f}\n",
 			n, fullLines, retained.lines().size(), heightLimit);
 	}
 }
@@ -377,7 +377,7 @@ TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 	const Test::ShapingFont ref{ GetTypefaceInfo(Typeface::Regular, FontMethod::Bitmap).path, FontSize };
 	int major, minor, patch;
 	FT_Library_Version(ref.library, &major, &minor, &patch);
-	std::printf("font=%s base=%d hb=%s ft=%d.%d.%d lang=%s\n", ref.face->family_name, FontSize,
+	std::cout << fmt::format("font={} base={} hb={} ft={}.{}.{} lang={}\n", ref.face->family_name, FontSize,
 		hb_version_string(), major, minor, patch, hb_language_to_string(hb_language_get_default()));
 	for (const size_t n : Lengths)
 	{
@@ -392,7 +392,7 @@ TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 	for (const auto phrase : { U"あ", U"0123456789", U"AV office", U"扉を開くには\n長押ししてください。\n" })
 	{
 		const auto text = Repeat(phrase, n);
-		std::printf("corpus first=U+%04X\n", static_cast<unsigned>(text.front()));
+		std::cout << fmt::format("corpus first=U+{:04X}\n", static_cast<unsigned>(text.front()));
 		Shape("hb-ft", text, false);
 		Measure("resolve", n, [&] { return font.getResolvedGlyphs(text).size(); });
 		Measure("ligatures-off", n, [&] { return font.getResolvedGlyphs(text, ReadingDirection::LeftToRight,
@@ -436,7 +436,7 @@ TEST_CASE("TextRendering.fallback_benchmark", "[.benchmark]")
 	{
 		const auto glyphs = primary.getResolvedGlyphs(text);
 		REQUIRE(glyphs.size() == n);
-		std::printf("fallback %s count=%zu missing=%zu capacity=%zu\n", label,
+		std::cout << fmt::format("fallback {} count={} missing={} capacity={}\n", label,
 			static_cast<size_t>(std::count_if(glyphs.begin(), glyphs.end(), [](const auto& g) { return (g.fontIndex != 0); })),
 			static_cast<size_t>(std::count_if(glyphs.begin(), glyphs.end(), [](const auto& g) { return (g.glyphIndex == 0); })),
 			glyphs.capacity());
@@ -461,9 +461,28 @@ TEST_CASE("TextRendering.fallback_benchmark", "[.benchmark]")
 	{
 		const String text(length, U'あ');
 		const auto rtl = oneFallback.getResolvedGlyphs(text, ReadingDirection::RightToLeft);
-		std::printf("rtl n=%zu glyphs=%zu result_bytes=%zu\n", length, rtl.size(), rtl.capacity() * sizeof(ResolvedGlyph));
+		std::cout << fmt::format("rtl n={} glyphs={} result_bytes={}\n", length, rtl.size(), rtl.capacity() * sizeof(ResolvedGlyph));
 		Measure("missing-ltr", length, [&] { return oneFallback.getResolvedGlyphs(text).size(); });
 		Measure("missing-rtl", length, [&] { return oneFallback.getResolvedGlyphs(text, ReadingDirection::RightToLeft).size(); });
+	}
+}
+
+TEST_CASE("TextRendering.joining_benchmark", "[.benchmark]")
+{
+	const Font primary{ FontMethod::Bitmap, FontSize, Test::JoiningPrimary };
+	const Font fallback{ FontMethod::Bitmap, FontSize, Test::JoiningFallback };
+	REQUIRE(primary.addFallback(fallback));
+	constexpr auto rtl = ReadingDirection::RightToLeft;
+	for (const size_t n : { 4096, 65536 })
+	{
+		const String known(n, U'ب');
+		const String sparse = Repeat(U"بتب ", n);
+		const String joined = Repeat(U"بت", n);
+		const String partial = Repeat(U"نتب ", n);
+		Measure("rtl-covered", n, [&] { return primary(rtl, known).resolvedGlyphs.size(); });
+		Measure("rtl-words", n, [&] { return primary(rtl, sparse).resolvedGlyphs.size(); });
+		Measure("rtl-connected", n, [&] { return primary(rtl, joined).resolvedGlyphs.size(); });
+		Measure("rtl-partial", n, [&] { return primary(rtl, partial).resolvedGlyphs.size(); });
 	}
 }
 
@@ -486,7 +505,7 @@ TEST_CASE("TextRendering.layout_benchmark", "[.benchmark]")
 		const auto elapsed = MicrosecondsF{ Clock::now() - start }.count();
 		REQUIRE(result.region.w > 0);
 		REQUIRE_FALSE(font.getTexture());
-		std::printf("first fits method=%s us=%.3f texture=%d\n",
+		std::cout << fmt::format("first fits method={} us={:.3f} texture={}\n",
 			(method == FontMethod::Bitmap ? "Bitmap" : "MSDF"), elapsed, static_cast<int>(!!font.getTexture()));
 		for (const auto n : { 16, 4096, 65536 })
 		{
@@ -528,7 +547,7 @@ TEST_CASE("TextRendering.vertical_benchmark", "[.benchmark]")
 			const double elapsed = MicrosecondsF{ Clock::now() - start }.count();
 			REQUIRE(result.h > 0);
 			REQUIRE_FALSE(font.getTexture());
-			std::printf("vertical method=%s face=%s first_us=%.3f\n", (method == FontMethod::Bitmap ? "Bitmap" : "MSDF"),
+			std::cout << fmt::format("vertical method={} face={} first_us={:.3f}\n", (method == FontMethod::Bitmap ? "Bitmap" : "MSDF"),
 				(face == Typeface::Regular ? "M+" : "Noto"), elapsed);
 			Measure("vertical-region", text.size(), [&] { return label.region().h; }, 32);
 			// The previous constructor owned a copy and resolved the entire input as one script.

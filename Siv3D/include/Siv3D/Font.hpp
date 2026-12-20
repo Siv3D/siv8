@@ -560,10 +560,11 @@ namespace s3d
 		/// @param s 文字列
 		/// @param readingDirection テキストの方向
 		/// @param enableFontFallback フォントのフォールバックを有効にするか
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		/// @return 表示順のグリフと入力文字列上の位置の配列
 		/// @remark フォールバックを有効にすると、結合文字など同じクラスタのグリフをまとめて代替します。
-		/// どの候補でも解決できないクラスタは、欠字を含む元のフォントのグリフを残します。
+		/// 右から左に読むアラビア文字などで欠字があるときは、連結する範囲全体を描ける最初の候補を優先します。
+		/// そのような候補がなければクラスタ単位で代替し、解決できないクラスタは元のフォントの欠字を残します。
 		[[nodiscard]]
 		Array<ResolvedGlyph> getResolvedGlyphs(StringView s, ReadingDirection readingDirection = ReadingDirection::LeftToRight, EnableFontFallback enableFontFallback = EnableFontFallback::Yes, EnableLigatures enableLigatures = EnableLigatures::Yes) const;
 
@@ -612,7 +613,7 @@ namespace s3d
 		/// @brief 指定した文字列のアウトライングリフの配列を返します。
 		/// @param s 文字列
 		/// @param closeRing 頂点配列の終点を始点と重ねるか
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		/// @param readingDirection テキストの方向
 		/// @return 各グリフを担当するフォントの基本サイズで生成したアウトライングリフの配列
 		[[nodiscard]]
@@ -659,7 +660,7 @@ namespace s3d
 
 		/// @brief 指定した文字列のポリゴングリフの配列を返します。
 		/// @param s 文字列
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		/// @param readingDirection テキストの方向
 		/// @return 各グリフを担当するフォントの基本サイズで生成したポリゴングリフの配列
 		[[nodiscard]]
@@ -769,7 +770,7 @@ namespace s3d
 
 		/// @brief 指定した文字列のグリフをキャッシュします。
 		/// @param chars 文字列
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		/// @param readingDirection テキストの方向
 		/// @return キャッシュに成功した場合 true, それ以外の場合は false
 		/// @remark このフォントで描画する字形を準備します。重複や制御文字は除きます。
@@ -831,7 +832,7 @@ namespace s3d
 
 		/// @brief 指定した文字列の描画用のグリフの配列を返します。
 		/// @param s 文字列
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		/// @param readingDirection テキストの方向
 		/// @return 各グリフを担当するフォントの基本サイズで取得した描画用グリフの配列。準備に失敗した場合は空の配列
 		/// @remark フォールバックしたグリフのテクスチャとインデックスは代替先のフォントのものです。

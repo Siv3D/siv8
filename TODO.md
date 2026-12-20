@@ -18,10 +18,11 @@
 - **入力と再現性**。入力の変化、乱数シード、物理ステップと描画フレームの対応を記録する。長押しなど実時計を使う入力の扱いを決める。[物理ワールドの復元](docs/physics2d/design.md#更新とコールバック)に依存せず、同じ条件での再生時に得点・イベント・座標が最初にずれた箇所を特定する。
 - **比較と性能計測**。同一コマの画像差分、動画の同期再生・コマ送り、イベントへの移動を共通化する。性能は収録と別に測り、[FrameMetrics](Siv3D/include/Siv3D/FrameMetrics.hpp) の描画回数・三角形数・CPU 時間を集計する。GPU 実行時間は CPU 側の待ち時間と区別して取得方法を検討する。
 
-## `Siv3D/include/Siv3D/DrawableText.hpp`
+## テキストレンダリング
 
-- [テキスト本体の第 4 段階](docs/renderer2d/proposals/text-rendering.md#本体の実装順)で、段落内の双方向処理と代替書体の境界での連結形を検証する。Windows で[縦書きの配置](docs/renderer2d/text-layout.md#縦書きの計測と描画)と独自シェーダの復元を比較する。
-- [短い区間の一括形成](docs/renderer2d/text-rendering-baseline.md#短い区間の一括形成)を Windows で比較し、ヒンティング・言語別の照合を行う。長文の一時配列と保持量、頻繁に代替書体を使う場合の再形成コストも測る。
+- [第 4 段階の残り](docs/renderer2d/proposals/text-rendering.md#第-4-段階の残り)として、連結全体を代替できない場合の二重の再試行を減らせるか検証する。必須合字と主書体の優先順位を保つ。
+- [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)の完全対応は初回公開の必須条件にしない。SheenBidi を第一候補に、合字・制御文字を含むキャレット、行内の分離選択、文字送りと保持量を独立して試作する。
+- [第 5 段階の比較](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)で、FreeType の版の差を解消する。Windows で言語・ヒンティング、短い区間の一括形成、縦書き、独自シェーダの復元を確認する。長文の一時配列と保持量、代替書体の再形成コストを測る。
 
 ## Physics2D
 

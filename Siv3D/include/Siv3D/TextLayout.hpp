@@ -131,13 +131,13 @@ namespace s3d
 		bool ellipsis;
 	};
 
-	/// @brief 自動改行で同じ原文位置に対応するキャレットの選択
+	/// @brief 同じ原文位置に複数の表示位置があるとき、どちらの書記素にキャレットを寄せるか
 	enum class TextAffinity : uint8
 	{
-		/// @brief 前の行の末尾
+		/// @brief 直前の書記素の後ろ。自動改行では前の行の末尾
 		Upstream,
 
-		/// @brief 次の行の先頭
+		/// @brief 直後の書記素の前。自動改行では次の行の先頭
 		Downstream,
 	};
 
@@ -147,7 +147,7 @@ namespace s3d
 		/// @brief UTF-32 要素単位の原文位置
 		size_t index = 0;
 
-		/// @brief 折り返し位置で表示する行の選択
+		/// @brief 同じ原文位置でのキャレットの選択
 		TextAffinity affinity = TextAffinity::Downstream;
 
 		[[nodiscard]]
@@ -234,12 +234,12 @@ namespace s3d
 		[[nodiscard]]
 		const Array<TextLayoutLine>& lines() const noexcept;
 
-		/// @brief 表示する区間を行順に返します。各行のペン位置はその行のベースラインが基準です。
+		/// @brief 表示する区間を上の行から、行内では描画順に返します。各行のペン位置はその行のベースラインが基準です。
 		/// @remark 省略記号の原文範囲は表示した本文の直後の空範囲です。
 		[[nodiscard]]
 		const Array<TextLineRun>& runs() const noexcept;
 
-		/// @brief 表示する字形を行順に返します。位置と省略記号の扱いは runs() と同じです。
+		/// @brief 表示する字形を区間の描画順に返します。位置と省略記号の扱いは runs() と同じです。
 		[[nodiscard]]
 		const Array<TextLineGlyph>& glyphs() const noexcept;
 
@@ -299,9 +299,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 選択範囲のうち表示された部分を覆う矩形を上から順に返します。
+		/// @brief 選択範囲のうち表示された部分を覆う矩形を上の行から、行内では左から順に返します。
 		/// @param range 原文上の範囲。逆順も指定できます。
-		/// @return 配置領域の左上を原点とする行ごとの矩形。幅 0 の部分、改行、生成した省略記号は含みません。
+		/// @return 配置領域の左上を原点とする矩形の配列。幅 0 の部分、改行、生成した省略記号は含みません。
 		/// @remark 範囲の両端を原文の長さに収め、空でなければ外側の書記素境界まで広げます。
 		/// リサイズ後も原文上の範囲を保持して矩形を取り直せます。
 		[[nodiscard]]

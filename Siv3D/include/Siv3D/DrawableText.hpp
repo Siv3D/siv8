@@ -117,14 +117,14 @@ namespace s3d
 		/// @brief 文字列をコピーし、左から右への横書きでグリフを解決します。
 		/// @param _font 使用するフォント
 		/// @param _text テキスト
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, const String& _text, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
 		/// @brief 文字列をムーブし、左から右への横書きでグリフを解決します。
 		/// @param _font 使用するフォント
 		/// @param _text テキスト
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, String&& _text, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
@@ -132,7 +132,7 @@ namespace s3d
 		/// @param _font 使用するフォント
 		/// @param _text テキスト
 		/// @param _readingDirection 読み方向
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, const String& _text, ReadingDirection _readingDirection, EnableLigatures enableLigatures = EnableLigatures::Yes);
 
@@ -140,7 +140,7 @@ namespace s3d
 		/// @param _font 使用するフォント
 		/// @param _text テキスト
 		/// @param _readingDirection 読み方向
-		/// @param enableLigatures 合字を有効にするか
+		/// @param enableLigatures 任意合字を有効にするか
 		[[nodiscard]]
 		DrawableText(const Font& _font, String&& _text, ReadingDirection _readingDirection, EnableLigatures enableLigatures = EnableLigatures::Yes);
 

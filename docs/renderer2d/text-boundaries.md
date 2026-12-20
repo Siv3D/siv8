@@ -42,11 +42,11 @@ const auto breaks = BudouX::JapaneseLineBreaks(U"扉を開くにはボタンを�
 
 [境界判定](../../Siv3D/src/Siv3D/Unicode/SivTextBoundary.cpp)は文字列を直接走査する。結合文字、地域指示記号の偶奇、数値や空白の並びは状態を保持し、引用符などの先読みは結合記号を除く最大 2 単位に限る。日本語の改行判定も同じ走査中に書記素境界を調べる。時間は入力長に比例し、出力以外に入力長に比例する作業配列を持たない。
 
-[Unicode 17.0.0 のデータ](https://www.unicode.org/Public/17.0.0/ucd/)を共通の表にまとめる。UTF-16 の位置変換や、OS ごとのデータの版への依存がない。表の大きさは 256 符号位置ごとのページと索引で 50,176 バイト、属性 96 組を含めて約 50 KiB。プロパティは [生成データ](../../Siv3D/src/Siv3D/Unicode/TextBoundaryData.hpp)だけで引ける。新たな実行時ライブラリの配布は不要になる一方、Unicode 更新時には表と規則の両方を保守する必要がある。
+[Unicode 17.0.0 のデータ](https://www.unicode.org/Public/17.0.0/ucd/)を共通の表にまとめる。UTF-16 の位置変換や、OS ごとのデータの版への依存がない。表の大きさは 256 符号位置ごとのページと索引で 50,176 バイト、属性 109 組を含めて約 50 KiB。プロパティは [生成データ](../../Siv3D/src/Siv3D/Unicode/TextBoundaryData.hpp)だけで引ける。新たな実行時ライブラリの配布は不要になる一方、Unicode 更新時には表と規則の両方を保守する必要がある。
 
 [日本語の文節推定](../../Siv3D/src/Siv3D/Unicode/SivBudouX.cpp)は独立した翻訳単位に [日本語モデル](../../Siv3D/src/Siv3D/Unicode/BudouXModel.hpp)を定数として持つ。キー、重み、索引は合計 18,364 バイト（macOS arm64）。起動時の初期化やファイル読み込みは不要。入力を順に処理し、改行候補に優先度を付ける場合も文節位置の配列を別途作らない。
 
-文節推定に必要な Unicode の一般カテゴリ M は、既存の 8 バイトの属性を保つために 96 バイトの別表にした。参照実装の Python は処理系付属の Unicode データを使うため、版によって新しい結合記号の直前の判定が異なる。例えば U+0897 を「今日は」と「晴れです。」の間に置くと、Unicode 15.0 の Python では位置 3 が文節境界になり、siv8 では結合記号の直前なので除外される。
+文節推定に必要な Unicode の一般カテゴリ M は、既存の 8 バイトの属性を保つために 109 バイトの別表にした。参照実装の Python は処理系付属の Unicode データを使うため、版によって新しい結合記号の直前の判定が異なる。例えば U+0897 を「今日は」と「晴れです。」の間に置くと、Unicode 15.0 の Python では位置 3 が文節境界になり、siv8 では結合記号の直前なので除外される。
 
 [境界試験](../../Test/Test_TextBoundary.cpp)のフィルタは `TextBoundary.*`。Unicode の公式データ全件と、日本語の禁則を個別に確認する。[性能測定](../../Test/Test_TextRendering.cpp)には[ホスト別手順](../development/README.md#build-and-test)で Release と `--test-case=TextRendering.boundary_benchmark,TextRendering.budoux_benchmark` を指定する。
 
@@ -69,6 +69,8 @@ Apple M2、macOS arm64、Release で[字形形成の基準測定](text-rendering
 python3 tools/testing/generate_text_boundary_data.py /tmp/siv8-p2-ucd
 python3 tools/testing/generate_text_boundary_data.py --check /tmp/siv8-p2-ucd
 ```
+
+[右から左に読む文字の連結](text-line.md#右から左に読む文字の連結)には同じ UCD の `extracted/DerivedJoiningType.txt` を使う。書記素・改行判定のレコードは 8 バイトのままにし、連結属性は同じ索引で別に引く。
 
 生成対象は上記の内部ヘッダと [書記素](../../Test/data/unicode/GraphemeBreakTest.txt)・[改行](../../Test/data/unicode/LineBreakTest.txt)の試験入力。個別の解説を除き、全問の符号位置と期待境界を保持する。`--check` は上書きせずに 3 ファイルの一致を調べる。展開先と ZIP は検証後に削除でき、通常のビルドと試験に Python による再生成は不要。
 
