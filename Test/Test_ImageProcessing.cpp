@@ -178,3 +178,17 @@ TEST_CASE("ImageProcessing.Resize.concurrent")
 		CHECK(matches[i]);
 	}
 }
+
+TEST_CASE("ImageProcessing.GenerateMipmaps")
+{
+	const Image source{ 13, 7, Color{ 120, 80, 40, 160 } };
+	const auto levels = ImageProcessing::GenerateMipmaps(source);
+	REQUIRE(levels.size() == 3);
+	CHECK(levels[0] == Image{ 6, 3, source[0, 0] });
+	CHECK(levels[1] == Image{ 3, 1, source[0, 0] });
+	CHECK(levels[2] == Image{ 1, 1, source[0, 0] });
+	CHECK(ImageProcessing::GenerateMipmaps(source, 1).size() == 1);
+	CHECK(ImageProcessing::GenerateMipmaps(source, 0).empty());
+	CHECK(ImageProcessing::GenerateMipmaps(source(2, 1, 1)).empty());
+	CHECK(ImageProcessing::GenerateMipmaps(ImageView{}).empty());
+}

@@ -89,9 +89,25 @@
 
 ## `Siv3D/include/Siv3D/Image.hpp`
 
-- [メンバ関数の拡張案](docs/image/proposals/member-functions-and-views.md)を基に、v0.6 の復元と v0.8 の追加を段階的に進める。初期候補は grayscale → mosaic → Gaussian。[view と矩形 copy / fill の共通基盤](docs/image/README.md)へ接続し、各機能で全体画像・ROI・結果画像版を揃える。
-- 複数画素を混ぜる処理と非線形の色調補正の追加前に、既存の `IsAlphaPremultiplied` を用いた straight / premultiplied alpha の指定と既定値を決める。近傍 filter では ROI の外側を読む範囲、border、出力の重複、作業領域の再利用を決める。旧 paint / stamp の合成規則は ImagePixel の Source Over と区別して採否を判断する。
-- 既存の SIMD 処理の aligned 前提を ROI に持ち込まず、scalar / SSE / AVX2 / NEON と自動 vectorize を比較する。拡縮は既存の stb_image_resize2 経路を優先して評価する。
+- [CPU 画像処理](docs/image/README.md#画像の生成と加工)の性能を調べるときは、非整列の view、連続した画像、出力先・作業領域の再利用を分けて測る。SIMD 専用経路は自動ベクトル化と比較し、既存の aligned 前提を view に持ち込まない。
+- 広い半径の Gaussian の高速近似は誤差を比較し、採用する場合は明示的に選べる形にする。
+
+### v0.6 から未移植の画像処理
+
+[移行ガイド](docs/image/README.md#v06-からの移行)の既存機能で満たせる用途を確認し、画質、アルファの扱い、CPU 負荷から個別に採否を決める。
+
+| v0.6.16 の API | 次に検討すること |
+|---|---|
+| `spread` / `spreaded` | [Spread の設計案](docs/image/proposals/spread.md)に沿って矩形・円内の分布と Nearest・Linear を比較する。小数半径、seed、境界の既定値を決め、連続変形用の `Displace` は別途評価する。 |
+| `medianBlur` | 点状ノイズの除去に使う。透明画素を順位に含めるか、成分別に中央値を取るか、実在する色を選ぶかを決める。 |
+| `bilateralFilter` | 輪郭を残す平滑化で、色距離の定義、半透明画素の重み、半径に伴う計算量を比較する。 |
+| `Laplacian` | 二次微分の符号を保持する出力形式と、輪郭の強さを画像に変換する方法を決める。 |
+| `Canny` | `Sobel` で得る勾配の強さに加え、細線化と上下の閾値による輪郭の接続が必要な用途を確認する。 |
+| `EdgePreservingFilter` | 写真の広い範囲を平滑化する際に、`bilateralFilter` と画質・処理時間を比較する。 |
+| `DetailEnhance` | `Sharpen` との比較で、細部の強調と輪郭周辺のハローやノイズの増幅を評価する。 |
+| `Stylization` | 写真をイラスト風にする作例で、平滑化・階調削減・輪郭の合成を専用 API にまとめる利点を確認する。 |
+| `SSIM` | 画像比較で使う色空間、チャンネルごとの集計、透明部分と画像端の扱いを決める。 |
+| `Inpaint` | 局所的な画像修復のマスク指定、探索半径、半透明の境界での RGB とアルファの復元方法を決める。 |
 
 ## 2D 図形の Image 書き込み
 

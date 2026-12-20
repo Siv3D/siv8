@@ -4,9 +4,11 @@ Shape methods delegate rasterization to [ImageDraw.hpp](../../Siv3D/include/Siv3
 and compositing to [ImagePixel.hpp](../../Siv3D/include/Siv3D/ImagePixel.hpp).
 Keep geometry, coverage accumulation, and color compositing separate: multi-part
 strokes, joins, and caps must combine coverage **before** applying color so
-translucent overlaps never composite twice. (`Image::paint()` is a separate
-image-to-image path whose historical alpha behavior is not shape painting's
-contract.)
+translucent overlaps never composite twice. For [image-to-image compositing](../image/README.md#アルファと色空間)
+use `ImageProcessing::SourceOver`. Its default assumes premultiplied pixels.
+`ImageProcessing::ShapeMask` reuses the contour fill and frame paths on a
+strided destination with a local origin. Overwriting transparent black with
+white yields a premultiplied mask, including at partially covered edges.
 
 ## Compositing and coordinates
 

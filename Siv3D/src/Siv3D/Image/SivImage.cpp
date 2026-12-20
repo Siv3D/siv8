@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/Image.hpp>
+# include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Emoji.hpp>
 # include <Siv3D/Icon.hpp>
 # include <Siv3D/ImageDecoder.hpp>
@@ -29,99 +30,31 @@ namespace s3d
 	Image::Image(const Size size, Arg::generator_<FunctionRef<Color()>> generator)
 		: Image{ size }
 	{
-		const auto &f = *generator;
-
-		Color* pDst = m_pixels.data();
-		const Color* const pDstEnd = (pDst + m_pixels.size());
-
-		while (pDst != pDstEnd)
-		{
-			*pDst++ = f();
-		}
+		ImageProcessing::Generate(*this, *generator);
 	}
 
 	Image::Image(const Size size, Arg::generator_<FunctionRef<Color(int32, int32)>> generator)
 		: Image{ size }
 	{
-		const auto& f = *generator;
-
-		Color* pDst = m_pixels.data();
-
-		for (int32 y = 0; y < m_size.y; ++y)
-		{
-			for (int32 x = 0; x < m_size.x; ++x)
-			{
-				*pDst++ = f(x, y);
-			}
-		}
+		ImageProcessing::Generate(*this, *generator);
 	}
 
 	Image::Image(const Size size, Arg::generator_<FunctionRef<Color(Point)>> generator)
 		: Image{ size }
 	{
-		const auto& f = *generator;
-
-		Color* pDst = m_pixels.data();
-
-		for (int32 y = 0; y < m_size.y; ++y)
-		{
-			for (int32 x = 0; x < m_size.x; ++x)
-			{
-				*pDst++ = f(Point{ x, y });
-			}
-		}
+		ImageProcessing::Generate(*this, *generator);
 	}
 
 	Image::Image(const Size size, Arg::generator0_1_<FunctionRef<Color(double, double)>> generator)
 		: Image{ size }
 	{
-		if (isEmpty())
-		{
-			return;
-		}
-
-		const auto& f = *generator;
-
-		Color* pDst = m_pixels.data();
-
-		const double dx = (1.0 / m_size.x);
-		const double dy = (1.0 / m_size.y);
-		const double offsetX = (dx * 0.5);
-		const double offsetY = (dy * 0.5);
-
-		for (int32 y = 0; y < m_size.y; ++y)
-		{
-			for (int32 x = 0; x < m_size.x; ++x)
-			{
-				*pDst++ = f((x * dx + offsetX), (y * dy + offsetY));
-			}
-		}
+		ImageProcessing::Generate0_1(*this, *generator);
 	}
 
 	Image::Image(const Size size, Arg::generator0_1_<FunctionRef<Color(Vec2)>> generator)
 		: Image{ size }
 	{
-		if (isEmpty())
-		{
-			return;
-		}
-
-		const auto& f = *generator;
-
-		Color* pDst = m_pixels.data();
-
-		const double dx = (1.0 / m_size.x);
-		const double dy = (1.0 / m_size.y);
-		const double offsetX = (dx * 0.5);
-		const double offsetY = (dy * 0.5);
-
-		for (int32 y = 0; y < m_size.y; ++y)
-		{
-			for (int32 x = 0; x < m_size.x; ++x)
-			{
-				*pDst++ = f(Vec2{ (x * dx + offsetX), (y * dy + offsetY) });
-			}
-		}
+		ImageProcessing::Generate0_1(*this, *generator);
 	}
 
 	Image::Image(const FilePathView path, const PremultiplyAlpha premultiplyAlpha, const ImageFormat format)

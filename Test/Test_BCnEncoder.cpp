@@ -124,6 +124,16 @@ TEST_CASE("BCnEncoder.buffer_boundary")
 	}
 }
 
+TEST_CASE("BCnEncoder.data_channels_ignore_alpha_in_mips")
+{
+	const BCnEncoder encoder;
+	const Image rgb{ 8, 8, Color{ 213, 81, 0, 255 } };
+	const Image rg{ 8, 8, Color{ 213, 81, 0, 0 } };
+	const Blob reference = encoder.encodeBC5(rgb);
+	REQUIRE(reference);
+	CHECK(encoder.encodeBC5(rg) == reference);
+}
+
 TEST_CASE("BCnEncoder.bc7_presets")
 {
 	const BCnEncoder encoder;
@@ -159,7 +169,7 @@ TEST_CASE("BCnEncoder.bc7_presets")
 		REQUIRE(native.size == source.size());
 		REQUIRE(native.textures.size() == 4); // 12x4 -> 6x2 -> 3x1 -> 1x1.
 		CHECK(native.textures[0] == base.slice(HeaderBytes));
-		const Image mip = ImageProcessing::Resize(source, Size{ 6, 2 });
+		const Image mip = ImageProcessing::ResizeChannels(source, Size{ 6, 2 });
 		const Image padded{ Size{ 8, 4 }, Arg::generator = [&](const int32 x, const int32 y)
 			{
 				return mip[Min(y, 1)][Min(x, 5)];

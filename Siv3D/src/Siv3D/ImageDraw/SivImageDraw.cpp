@@ -11,6 +11,7 @@
 
 # include <Siv3D/Image.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ShapeMask.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/Shape2D.hpp>
@@ -5663,6 +5664,187 @@ namespace s3d
 			return contours;
 		}
 
+		void FillContour(
+			const ImageDrawView view,
+			const Polygon& polygon,
+			const Vec2& offset,
+			const Color color,
+			const ImagePixel::BlendMode blendMode,
+			const EnableAntialiasing enableAntialiasing,
+			const ImageDraw::DstAlpha dstAlpha)
+		{
+			if (polygon.isEmpty())
+			{
+				return;
+			}
+
+			if ((view.data == nullptr) || (view.width <= 0) || (view.height <= 0))
+			{
+				return;
+			}
+
+			std::vector<PolygonContourView<Vec2>> contours = MakePolygonContourViews(polygon);
+
+			if (contours.empty())
+			{
+				return;
+			}
+
+			const RectF baseRect = polygon.boundingRect();
+			const RectF offsetRect{
+				baseRect.x + offset.x,
+				baseRect.y + offset.y,
+				baseRect.w,
+				baseRect.h
+			};
+
+			FillPolygonInternal(view, contours.data(), contours.size(), offset, &offsetRect, blendMode, enableAntialiasing, dstAlpha, color);
+		}
+
+		template <class PointType>
+		void FillContour(
+			const ImageDrawView view,
+			const std::span<const PointType> points,
+			const Vec2& offset,
+			const Color color,
+			const ImagePixel::BlendMode blendMode,
+			const EnableAntialiasing enableAntialiasing,
+			const ImageDraw::DstAlpha dstAlpha)
+		{
+			if ((view.data == nullptr) || (points.size() < 3))
+			{
+				return;
+			}
+
+			const PolygonContourView<PointType> contour{ points.data(), points.size() };
+			FillPolygonInternal(view, &contour, 1, offset, nullptr, blendMode, enableAntialiasing, dstAlpha, color);
+		}
+
+		template <class PointType>
+		void StrokeContour(
+			const ImageDrawView view,
+			const std::span<const PointType> points,
+			const Vec2& offset,
+			const double thickness,
+			const Color color,
+			const ImagePixel::BlendMode blendMode,
+			const EnableAntialiasing enableAntialiasing,
+			const ImageDraw::DstAlpha dstAlpha)
+		{
+			if ((view.data == nullptr) || (points.size() < 3) || !(0.0 < thickness))
+			{
+				return;
+			}
+
+			std::vector<StrokePrimitive> primitives;
+			std::vector<Vec2> effectivePoints;
+			AppendClosedStrokePrimitives(view, points.data(), points.size(), offset, thickness,
+				primitives, effectivePoints);
+			DrawStrokePrimitives(view, primitives, thickness, color, blendMode, enableAntialiasing, dstAlpha);
+		}
+
+		void StrokeContour(
+			const ImageDrawView view,
+			const Polygon& polygon,
+			const Vec2& offset,
+			const double thickness,
+			const Color color,
+			const ImagePixel::BlendMode blendMode,
+			const EnableAntialiasing enableAntialiasing,
+			const ImageDraw::DstAlpha dstAlpha)
+		{
+			if ((view.data == nullptr) || polygon.isEmpty() || !(0.0 < thickness))
+			{
+				return;
+			}
+
+			size_t pointCount = polygon.outer().size();
+			for (const auto& hole : polygon.inners())
+			{
+				pointCount += hole.size();
+			}
+			std::vector<StrokePrimitive> primitives;
+			primitives.reserve(pointCount * 2);
+			std::vector<Vec2> effectivePoints;
+			const auto append = [&](const Array<Vec2>& contour)
+			{
+				AppendClosedStrokePrimitives(view, contour.data(), contour.size(), offset, thickness,
+					primitives, effectivePoints);
+			};
+			append(polygon.outer());
+			for (const auto& hole : polygon.inners())
+			{
+				append(hole);
+			}
+			DrawStrokePrimitives(view, primitives, thickness, color, blendMode, enableAntialiasing, dstAlpha);
+		}
+
+		// Overwrite white on transparent black so every channel receives coverage.
+		template <class Geometry>
+		bool RasterizeMask(const Geometry& geometry, const MutableImageView dst, const ShapeMaskOptions& options)
+		{
+			if (not dst)
+			{
+				return false;
+			}
+
+			const ImageDrawView view{ dst.data(), dst.width(), dst.height(), (dst.bytesPerRow() / sizeof(Color)) };
+			const Vec2 origin = options.origin.value_or(dst.size() * 0.5);
+			if (options.thickness)
+			{
+				StrokeContour(view, geometry, origin, *options.thickness, Color{ 255 },
+					ImagePixel::BlendMode::Overwrite, options.antialiasing, ImageDraw::DstAlpha::UseStored);
+			}
+			else
+			{
+				FillContour(view, geometry, origin, Color{ 255 },
+					ImagePixel::BlendMode::Overwrite, options.antialiasing, ImageDraw::DstAlpha::UseStored);
+			}
+			return true;
+		}
+
+	}
+
+	namespace ImageProcessing
+	{
+		Image ShapeMask(const Shape2D& shape, const Size size, const ShapeMaskOptions& options)
+		{
+			Image result{ size, Color{ 0, 0 } };
+			RasterizeMask(std::span<const Float2>{ shape.vertices() }, result, options);
+			return result;
+		}
+
+		bool ShapeMask(const Shape2D& shape, const MutableImageView dst, const ShapeMaskOptions& options)
+		{
+			dst.fill(Color{ 0, 0 });
+			return RasterizeMask(std::span<const Float2>{ shape.vertices() }, dst, options);
+		}
+
+		Image ShapeMask(const Polygon& polygon, const Size size, const ShapeMaskOptions& options)
+		{
+			Image result{ size, Color{ 0, 0 } };
+			RasterizeMask(polygon, result, options);
+			return result;
+		}
+
+		bool ShapeMask(const Polygon& polygon, const MutableImageView dst, const ShapeMaskOptions& options)
+		{
+			dst.fill(Color{ 0, 0 });
+			return RasterizeMask(polygon, dst, options);
+		}
+
+		Image ShapeMask(const std::span<const Vec2> points, const Size size, const ShapeMaskOptions& options)
+		{
+			Image result{ size, Color{ 0, 0 } };
+			RasterizeMask(points, result, options);
+			return result;
+		}
+
+		bool ShapeMask(const std::span<const Vec2> points, const MutableImageView dst, const ShapeMaskOptions& options)
+		{
+			dst.fill(Color{ 0, 0 });
+			return RasterizeMask(points, dst, options);
+		}
 	}
 
 	namespace detail::ImageShape
@@ -6677,15 +6859,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			const ImageDrawView view = MakeImageDrawView(image);
-
-			if ((view.data == nullptr) || (view.width <= 0) || (view.height <= 0) || (points.size() < 3))
-			{
-				return;
-			}
-
-			const PolygonContourView<Vec2> contour{ points.data(), points.size() };
-			FillPolygonInternal(view, &contour, 1, Vec2{ 0.0, 0.0 }, nullptr, blendMode, enableAntialiasing, dstAlpha, color);
+			FillContour(MakeImageDrawView(image), points, Vec2{ 0, 0 },
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void Fill(
@@ -6708,34 +6883,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			if (polygon.isEmpty())
-			{
-				return;
-			}
-
-			const ImageDrawView view = MakeImageDrawView(image);
-
-			if ((view.data == nullptr) || (view.width <= 0) || (view.height <= 0))
-			{
-				return;
-			}
-
-			std::vector<PolygonContourView<Vec2>> contours = MakePolygonContourViews(polygon);
-
-			if (contours.empty())
-			{
-				return;
-			}
-
-			const RectF baseRect = polygon.boundingRect();
-			const RectF offsetRect{
-				baseRect.x + offset.x,
-				baseRect.y + offset.y,
-				baseRect.w,
-				baseRect.h
-			};
-
-			FillPolygonInternal(view, contours.data(), contours.size(), offset, &offsetRect, blendMode, enableAntialiasing, dstAlpha, color);
+			FillContour(MakeImageDrawView(image), polygon, offset,
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void Fill(
@@ -6758,15 +6907,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			const ImageDrawView view = MakeImageDrawView(image);
-			const auto& points = shape.vertices();
-			if ((view.data == nullptr) || (points.size() < 3))
-			{
-				return;
-			}
-
-			const PolygonContourView<Float2> contour{ points.data(), points.size() };
-			FillPolygonInternal(view, &contour, 1, offset, nullptr, blendMode, enableAntialiasing, dstAlpha, color);
+			FillContour(MakeImageDrawView(image), std::span<const Float2>{ shape.vertices() }, offset,
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void Shape2DFrame(
@@ -6791,18 +6933,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			const ImageDrawView view = MakeImageDrawView(image);
-			const auto& points = shape.vertices();
-			if ((view.data == nullptr) || (points.size() < 3) || !(0.0 < thickness))
-			{
-				return;
-			}
-
-			std::vector<StrokePrimitive> primitives;
-			std::vector<Vec2> effectivePoints;
-			AppendClosedStrokePrimitives(view, points.data(), points.size(), offset, thickness,
-				primitives, effectivePoints);
-			DrawStrokePrimitives(view, primitives, thickness, color, blendMode, enableAntialiasing, dstAlpha);
+			StrokeContour(MakeImageDrawView(image), std::span<const Float2>{ shape.vertices() }, offset, thickness,
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void PolygonFrame(
@@ -6827,31 +6959,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			const ImageDrawView view = MakeImageDrawView(image);
-			if ((view.data == nullptr) || polygon.isEmpty() || !(0.0 < thickness))
-			{
-				return;
-			}
-
-			size_t pointCount = polygon.outer().size();
-			for (const auto& hole : polygon.inners())
-			{
-				pointCount += hole.size();
-			}
-			std::vector<StrokePrimitive> primitives;
-			primitives.reserve(pointCount * 2);
-			std::vector<Vec2> effectivePoints;
-			const auto append = [&](const Array<Vec2>& contour)
-			{
-				AppendClosedStrokePrimitives(view, contour.data(), contour.size(), offset, thickness,
-					primitives, effectivePoints);
-			};
-			append(polygon.outer());
-			for (const auto& hole : polygon.inners())
-			{
-				append(hole);
-			}
-			DrawStrokePrimitives(view, primitives, thickness, color, blendMode, enableAntialiasing, dstAlpha);
+			StrokeContour(MakeImageDrawView(image), polygon, offset, thickness,
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void Line(

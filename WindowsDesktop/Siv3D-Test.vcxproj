@@ -137,6 +137,14 @@
     <ClCompile Include="..\Test\Test_Image.cpp" />
     <ClCompile Include="..\Test\Test_ImageView.cpp" />
     <ClCompile Include="..\Test\Test_ImageProcessing.cpp" />
+    <ClCompile Include="..\Test\Test_ImageContours.cpp" />
+    <ClCompile Include="..\Test\Test_ImageMask.cpp" />
+    <ClCompile Include="..\Test\Test_ShapeMask.cpp" />
+    <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp" />
+    <ClCompile Include="..\Test\Test_ImageColor.cpp" />
+    <ClCompile Include="..\Test\Test_SpriteSheetLayout.cpp" />
+    <ClCompile Include="..\Test\Test_ImageTransform.cpp" />
+    <ClCompile Include="..\Test\Test_ImageFilter.cpp" />
     <ClCompile Include="..\Test\Test_ImageDraw.cpp" />
     <ClCompile Include="..\Test\Test_INI.cpp" />
     <ClCompile Include="..\Test\Test_Interpolation.cpp" />

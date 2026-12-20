@@ -5,15 +5,13 @@
 [ImageView.hpp](../../Siv3D/include/Siv3D/ImageView.hpp)、
 [MutableImageView.hpp](../../Siv3D/include/Siv3D/MutableImageView.hpp) に置く。
 
-- [メンバ関数の棚卸しと矩形領域の処理基盤案](proposals/member-functions-and-views.md):
-  v0.6.16 との対応、v0.8 の追加候補、共通 kernel と SIMD の検討。
-  view と矩形 copy / fill の基盤は実装済み。初期案は grayscale → mosaic → Gaussian の順。
-  色調補正・filter などは未採用。
+- [画像の生成と加工](#画像の生成と加工)、[アルファと色空間](#アルファと色空間)、[v0.6 からの移行](#v06-からの移行)。
+- [連番素材の作例](../../Test/Manual/ImageProcessing.md) と [検証と測定](#検証と測定)。
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
 - [stb_image_resize2 の保守](../development/third-party.md#stb_image_resize2):
-  `ImageProcessing::Resize` と mipmap 生成に使う実装。
+  `ImageProcessing::Resize` と `ResizeChannels`、mipmap 生成に使う実装。
 
 現行実装の確認先は [Image.ipp](../../Siv3D/include/Siv3D/detail/Image.ipp)、
 [SivImage.cpp](../../Siv3D/src/Siv3D/Image/SivImage.cpp)、
@@ -61,6 +59,120 @@ source が無効になる前に一時画像へコピーする。
 既存の `image.overwrite(image, pos)` の自己コピー no-op は維持している。
 同じ画像内の移動には上のように view を使う。
 
+## 画像の生成と加工
+
+[ImageProcessing.hpp](../../Siv3D/include/Siv3D/ImageProcessing.hpp) が CPU 処理の入口。
+左辺値の `Image` はそのまま入力・出力に使える。矩形を渡す場合も同じ関数を使い、
+画像全体・読み取り view・書き込み view で処理内容を共有する。
+借用の寿命を守るため一時的な所有画像は view にならない。中間結果に名前を付けるか、
+同じ領域を入出力に指定する。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	namespace IP = ImageProcessing;
+	Image star = IP::ShapeMask(Shape2D::Star(42), { 112, 112 });
+	Image sticker = IP::DilateAlpha(star, 3);
+	IP::Tint(star, star, Color{ 255, 117, 81 });
+	IP::SourceOver(star, sticker);
+	IP::GaussianBlur(sticker, sticker, 1);
+	const Texture texture{ sticker };
+
+	while (System::Update())
+	{
+		texture.rotated(Scene::Time()).drawAt(Scene::Center());
+	}
+}
+```
+
+テクスチャを作る直前までエンジンの起動は不要。
+[共通作例](../../Test/Manual/ImageProcessing.md) では手描き風の星、同じ濃度から作る煙と発光、
+途切れる衝撃波、ループする炎を初期化時に用意し、描画時にはシートの矩形と変換だけを更新する。
+
+| 操作 | 選び方 |
+|---|---|
+| [図形をマスクにする](../../Siv3D/include/Siv3D/ShapeMask.hpp) | 原点中心の塗り、または `{ .thickness = 3 }` で枠。位置を保つには `{ .origin = Vec2{ 0, 0 } }`。複数輪郭は穴付き Polygon、自由曲線は閉じた Spline2D の `toLineStringAdaptive()` を使う。 |
+| [マスク・色付け・合成](../../Siv3D/include/Siv3D/ImageMask.hpp) | 既存の色を保って濃度を掛けるなら MultiplyAlpha、切り抜き直すなら ReplaceAlpha。白い縁を下に敷くには DilateAlpha に本体を合成する。OutlineAlpha は外縁だけを別素材として取り出す用途向き。 |
+| [フィルタ](../../Siv3D/include/Siv3D/ImageFilter.hpp) | 細い光や影の滑らかな減衰には GaussianBlur、広く均等に混ぜるには BoxBlur。正方形の膨張・収縮で角が気になる場合は SignedDistanceField の等距離線で丸みを作る。距離場は二値化を伴い、元の AA は残らない。 |
+| [輪郭の抽出](../../Siv3D/include/Siv3D/ImageContours.hpp) | 色の境目の強さが必要なら Sobel、画素の辺に沿った外周と穴の点列なら FindContours。輪郭が接する場合や自己接触がある場合は、そのまま Polygon に変換できるとは限らない。 |
+| [色調・二値化・塗りつぶし](../../Siv3D/include/Siv3D/ImageColor.hpp) | ガンマ・階調・明るさ・コントラスト・彩度・任意 LUT、局所平均や大津の閾値、モザイク、色置換と連結塗りつぶし。閾値を使い回すなら OtsuThreshold と Threshold を分ける。 |
+| [切り出し・拡縮・変形](../../Siv3D/include/Siv3D/ImageTransform.hpp) | 寸法を保つ切り出しは Clipped、等幅の余白は Padded。FitSize で出力を準備すれば Resize で繰り返し使える。直角回転は Rotate90、固定キャンバスの回転は Rotate。任意の出力範囲には WarpAffine / WarpPerspective を使う。 |
+| [アルファによる画素の抽選](../../Siv3D/include/Siv3D/AlphaSampler2D.hpp) | 密度に沿って点を選ぶときは分布を一度作る。一般の重み列には DiscreteDistribution が使える。AlphaSampler2D は透明な区間を省き、整数の重みと局所座標を保持する。全透明なら抽選結果は none。 |
+
+### アルファと色空間
+
+- ファイル読込の既定と各種の白いマスクはアルファ乗算済み（PMA）。`Image` は状態を記録しない。
+  生成関数・色指定・`Texture{ image }` は値をそのまま使う。PMA の RGB は A 以下で、透明は黒。
+  `ShapeMask` は透明黒に白を上書きして全成分に被覆率を入れる。もう一度乗算すると縁が暗くなる。
+- [図形の paint](../geometry2d/image-writing.md) は straight alpha。
+  この表現で合成する場合は前景と背景の両方を揃え、`IsAlphaPremultiplied::No` を指定する。
+  Texture へ移すときは最後に一度だけ `premultiplyAlpha()` を呼ぶ。
+  異なる表現を混ぜたり、画素値から状態を推測したりしない。
+- 参照チャンネルは格納値。例えば半透明の乗算済み赤から Red を読むと、すでに被覆率が掛かっている。
+  `WhiteMask` の既定は Alpha、`Colorize` は Grayscale。Colorize のアルファは配色で指定する。
+  `Tint` に渡す色と [ColorGradient](../../Siv3D/include/Siv3D/ColorGradient.hpp) の補間値は straight。
+  透明に向かう過程で色相を保つには透明側の stop にも同じ RGB を入れる。
+- PMA と sRGB 符号化は別の操作。格納値の空間で混ぜるので、線形光で処理したい場合は
+  straight の RGB を線形化してから乗算・加工する。sRGB テクスチャ向けには最後に
+  線形 PMA の RGB を符号化し、A はそのまま渡す。符号化後の値を PMA の処理へ戻さない。
+  [Texture の図形コンストラクタ](../../Siv3D/src/Siv3D/Texture/SivTexture.cpp) も同じ順序を使う。
+- 配色の共有には任意の位置に色を指定する ColorGradient を使う。名前付きの標準配色は Colormap、
+  粒子の寿命に沿う少数キーは ParticleCurve、秒単位の時間と区間ごとのイージングは KeyframeTrack に任せる。
+
+### 座標・境界と再利用
+
+正規化座標はビュー内の画素中心 `((x + 0.5) / w, (y + 0.5) / h)`。
+`Generate0_1` は画像にも既存の `Grid<float>` にも直接書ける。格納前に濃度を 8 ビットへ丸めずに
+配色を試せる。ノイズの座標変形は、別の位置から得たノイズで入力座標をずらす。
+時間方向の周期は作例のように円上を移動するオフセットで作り、最終コマには先頭を重ねない。
+`ImageBorder::Repeat` は生成済み画素を繰り返す指定であり、元のノイズの継ぎ目を消す処理は行わない。
+
+`GetPixel` は整数の添字、`SamplePixel` と逆写像の入力は左上画素の中心が (0.5, 0.5)。
+画素のない場所は既定で透明な黒。ぼかしで画面端を暗くしたくない場合は
+[ImageBorder](../../Siv3D/include/Siv3D/ImageBorder.hpp) の Clamp や Mirror を選ぶ。
+ROI の周辺を参照したいときは必要な余白を含めて切り出してから処理する。
+
+[SpriteSheetLayout](../../Siv3D/include/Siv3D/SpriteSheetLayout.hpp) の `region(i)` は
+書き込みと TextureRegion の取り出しに共通。余白は各セルの四辺に付く。
+原点が共通の連番では固定サイズを保つ。透明域を切る場合は `AlphaBounds` の位置を保存し、
+局所原点を `旧原点 - bounds.pos` とする。異寸の詰め合わせは RectanglePack が使える。
+
+シート全体の自動ミップ生成では小さな段で隣のコマが混ざる場合がある。
+`Texture{ atlas, ImageProcessing::GenerateMipmaps(atlas, layout) }` はコマごとに縮小し、
+余白を保てるレベルで打ち切る。余白 4、縦横とも 4 の倍数なら 1/4 の段まで作れる。
+それより小さい描画では細部がちらつく場合がある。縮小幅が大きい場合は余白を増やすか
+別テクスチャにする。描画サイズが一定なら各セルに Resize で直接縮小しておく方法もある。
+
+[共通処理](../../Siv3D/src/Siv3D/ImageProcessing/ImageProcessingCommon.hpp) は列の違いも含めて
+重複を調べる。同じシートの別セルを誤って退避しない。単一入力の点処理と合成は走査方向で重複に対応する。
+二入力のマスクでは両方の入力が逆向きの走査を必要とするときだけマスクを退避する。
+近傍処理や変形では、書き込みで未使用の入力が壊れるときに退避する。
+ガウスぼかしは横・縦の分離処理で中間の丸めを避け、最後に RGBA8 に戻す。
+`BlurWorkspace` は係数と中間画像を保持するので、同寸の連番では出力先とともに使い回す。
+大きな素材の全体に使うと中間画像だけで 16 バイト/画素を要する。
+
+### v0.6 からの移行
+
+比較対象は v0.6.16 の [Image](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/include/Siv3D/Image.hpp)、
+[ImageROI](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/ImageROI/SivImageROI.cpp)、
+[ImageProcessing](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/ImageProcessing/SivImageProcessing.cpp)。
+旧メンバと ROI ごとの別実装を、入力と出力を選べる同じ関数にまとめた。
+
+| 旧版での用途 | 現行の選択と差異 |
+|---|---|
+| 寸法、行、作成 | stride → bytesPerRow、num_pixels → pixelCount、inBounds → indexInBounds、resizeRows → resizeHeight、RGBAtoBGRA → bgraToRGBA。生成はコンストラクタまたは既存領域への Generate。resize は格納寸法の変更。 |
+| ROI、コピー、重ね合わせ | ROI は `image(rect)`。コピーは overwrite / copyTo。旧 paint の背景アルファ保持や stamp の最大値合成は継承せず SourceOver でアルファも更新する。At 版に相当する配置は左上座標を計算して渡す。 |
+| ぼかしと閾値 | 親の画素が混ざり得た旧 OpenCV の部分行列から、独立したビューへ変更。Gaussian の指定は半径。膨張・収縮はアルファのマスクを返す。Threshold は閾値を超えると白、輪郭と距離場の前景判定は閾値以上。FloodFill は格納 RGBA の許容差で選んだ領域を置換する。 |
+| 変形、切り出し | 旧 samplePixel の整数中心から半画素ずらす。warp は出力寸法を明示し、平行移動を保つ。正方形の切り出しは Clipped に正方形の Rect を渡す。PMA の Resize は補間後に RGB を A 以下に収める。独立した 4 成分のデータは ResizeChannels を使う。 |
+| マスクと輪郭 | applyAlphaFromRChannel → ReplaceAlpha と Red。旧 grayscaleToPolygons の R 判定には Red、本来の濃淡には Grayscale を選ぶ。FindContours は全輪郭を維持する。必要な場合にだけ有効なリングを Geometry2D::ComposePolygons で多角形化する。 |
+| 生成と出力 | GenerateMips → GenerateMipmaps。標準的な保存は Image::save、エンコードは ImageEncoder や個別コーデックを使う。旧 forEach は range-for、asArray は行や span に置き換える。 |
+| 画素をランダムに散らす | 旧 `spread` の効果は、`Generate` の中で座標を乱数でずらし、別画像を `GetPixel` と `ImageBorder::Mirror` で参照して作れる。小数座標を補間する場合は `SamplePixel` を使う。 |
+
+[未移植の画像処理と検討事項](../../TODO.md#v06-から未移植の画像処理)は旧 API 名で参照できる。
+[Spread と Displace の設計案](proposals/spread.md)は未採用。これらの処理のために OpenCV は追加していない。
+
 ## 共通基盤と性能
 
 [ImageRegion.hpp](../../Siv3D/src/Siv3D/Image/ImageRegion.hpp) が clipping、fill、
@@ -91,11 +203,14 @@ macOS ではリポジトリルートから、Xcode の build を sandbox 外で�
 
 ```sh
 ./macOS/run-tests.sh '--test-case=~[benchmark]Image.*,~[benchmark]ImageView.*'
-CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageView.benchmark.copy_fill'
+./macOS/run-tests.sh '--test-case=~[benchmark]Image*,ShapeMask.*,TextureShape2D.*,AlphaSampler2D.*,SpriteSheetLayout.*'
+CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageView.benchmark.copy_fill,ImageColor.benchmark.views,ImageFilter.benchmark.blur'
 ./macOS/run-tests.sh
 ```
 
-opt-in benchmark は以前の全体 fill / 行コピーを比較用に残し、小画像・中画像・大画像と
+[画像処理のベンチマーク](../../Test/Test_ImageFilter.cpp) は Gaussian の都度確保と再利用、Box の再利用を比較する。
+[色処理](../../Test/Test_ImageColor.cpp) も同じ方法で測れる。
+view の opt-in benchmark は以前の全体 fill / 行コピーを比較用に残し、小画像・中画像・大画像と
 非整列 ROI で呼び出し全体を測る。画像の確保は計測外。出力はテストの標準出力で、
 保存する場合は `/tmp/siv8-image-view-benchmark.log` などを明示してリダイレクトする。
 ハードウェア依存の時間を correctness の合否条件にしない。

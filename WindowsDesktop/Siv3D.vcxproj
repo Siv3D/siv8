@@ -146,6 +146,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IEffect.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImagePixel.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageProcessing.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\AlphaSampler2D.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\SpriteSheetLayout.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Interpolation.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IPv4Address.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IPv4Endpoint.ipp" />
@@ -652,6 +654,16 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImagePixelFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageProcessing.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageContours.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AlphaSampler2D.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\SpriteSheetLayout.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageBorder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageTransform.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageColor.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFilter.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ColorGradient.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageMask.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ShapeMask.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INI.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INIItem.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INISection.hpp" />
@@ -1212,6 +1224,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImagePixel\SolidColorWriter.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImagePainting.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageRegion.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageProcessing\ImageProcessingCommon.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\JSON\JSONValidation.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Keyboard\FallbackNameList.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Keyboard\IKeyboard.hpp" />
@@ -2121,6 +2134,12 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImagePixelFormat\SivImagePixelFormat.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImagePixel\SivImagePixel.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageProcessing.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageContours.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageMask.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivAlphaSampler2D.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageTransform.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageColor.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageFilter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\ImagePainting.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImage.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImageView.cpp" />

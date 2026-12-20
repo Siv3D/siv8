@@ -13,6 +13,7 @@
 # include <Siv3D/BinaryFileWriter.hpp>
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/ImageProcessing.hpp>
+# include <Siv3D/ImageTransform.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <ThirdParty/bc7enc_rdo/rdo_bc_encoder.h>
 # include <ThirdParty/bc7f/bc7f.h>
@@ -186,9 +187,10 @@ namespace s3d
 			for (uint32 mip = 1; mip < mipCount; ++mip)
 			{
 				const Size size = ImageProcessing::CalculateMipmapSize(image.size(), mip);
-				mipImage = ImageProcessing::Resize(((mip == 1) ? image : mipImage), size);
+				// DDS also stores independent data channels, e.g. R and RG in BC4/5.
+				mipImage = ImageProcessing::ResizeChannels(((mip == 1) ? image : mipImage), size);
 
-				if (not EncodeBlocks<BlockBytes>(writer, mipImage, compressBlock))
+				if (not mipImage || not EncodeBlocks<BlockBytes>(writer, mipImage, compressBlock))
 				{
 					return false;
 				}

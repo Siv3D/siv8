@@ -806,20 +806,23 @@
 # include <Siv3D/Image.hpp> // CPU 上の画像の生成・読み込み・画素編集・保存 [ToDo]
 # include <Siv3D/ImageView.hpp> // Image の矩形領域を参照する読み取り専用ビュー
 # include <Siv3D/MutableImageView.hpp> // Image の矩形領域を直接編集できるビュー
-//# include <Siv3D/ImageROI.hpp>
 
 // 画素の合成と画像への描画
 # include <Siv3D/ImagePixel.hpp> // 画素の上書きとアルファ合成
 # include <Siv3D/ImageDraw.hpp> // Image への図形の描画と塗りつぶし
 
 // 画像処理
-# include <Siv3D/ImageProcessing.hpp> // 画像の拡大縮小とミップマップの段数・サイズの計算
-//# include <Siv3D/ImageAddressMode.hpp>
-//# include <Siv3D/BorderType.hpp>
-//# include <Siv3D/AdaptiveThresholdMethod.hpp>
-//# include <Siv3D/FloodFillConnectivity.hpp>
-//# include <Siv3D/InterpolationAlgorithm.hpp>
-//# include <Siv3D/EdgePreservingFilterType.hpp>
+# include <Siv3D/ImageProcessing.hpp> // 画素の生成、拡大縮小、ミップマップの段数とサイズ
+# include <Siv3D/ImageBorder.hpp> // 画像外の画素の扱い
+# include <Siv3D/ImageTransform.hpp> // 切り出し・反転・回転・補間・アフィン変換・射影変換
+# include <Siv3D/ImageColor.hpp> // 色調補正・二値化・モザイク・塗りつぶし
+# include <Siv3D/ImageFilter.hpp> // ぼかし・鮮鋭化・膨張・収縮・輪郭・距離場
+# include <Siv3D/ColorGradient.hpp> // 任意の位置と色で作るグラデーション
+# include <Siv3D/ImageContours.hpp> // 二値化した画像から外周と穴の輪郭を抽出
+# include <Siv3D/ImageMask.hpp> // アルファマスク・色付け・重ね合わせ・透明余白の切り詰め
+# include <Siv3D/AlphaSampler2D.hpp> // 画像のアルファを重みにした画素の抽選
+# include <Siv3D/SpriteSheetLayout.hpp> // 等寸のコマと余白を持つスプライトシートの配置
+# include <Siv3D/ShapeMask.hpp> // 図形の塗りや枠から白いマスク画像を生成
 //# include <Siv3D/BoxFilterSize.hpp>
 
 // 物体検出と領域抽出

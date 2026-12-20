@@ -18,7 +18,7 @@ For engine changes, choose a task or open the relevant subject below.
 | [Array](array/README.md) | Sequence operations, Array-like owners and views, allocators, and migration |
 | [FileSystem](filesystem/README.md) | Filesystem behavior, diagnostics, file I/O, and memory mapping |
 | [Geometry2D](geometry2d/README.md) | Boundary queries, continued rays, spline paths, tessellation, and trails |
-| [Image](image/README.md) | CPU image operations, member functions, and rectangular views |
+| [Image](image/README.md) | CPU image processing, masks, color gradients, sprite sheets and rectangular views |
 | [JSON](json/README.md) | Data handling, ownership, representation limits, and validation |
 | [Mesh3D](mesh3d/README.md) | CPU modeling, assembly, export, and geometric validation |
 | [Network](network/README.md) | Connectivity, HTTP/1.1 with libcurl, asynchronous transfers, file downloads and release checks |

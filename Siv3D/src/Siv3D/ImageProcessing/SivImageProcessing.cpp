@@ -9,29 +9,160 @@
 //
 //-----------------------------------------------
 
+# include <algorithm>
 # include <Siv3D/ImageProcessing.hpp>
-# include <Siv3D/Image.hpp>
+# include <Siv3D/ImageTransform.hpp>
+# include "ImageProcessingCommon.hpp"
 
 # define STB_IMAGE_RESIZE_IMPLEMENTATION
 # include <ThirdParty/stb/stb_image_resize2.h>
 
-namespace s3d
+namespace s3d::ImageProcessing
 {
-	namespace ImageProcessing
+	namespace
 	{
-		[[nodiscard]]
-		Image Resize(const Image& src, const Size& size)
+		enum class ResizeMode
 		{
+			Premultiplied,
+			Straight,
+			Independent,
+		};
+
+		// Cubic filters have negative lobes. An opaque black-to-white edge
+		// beside transparency can otherwise produce RGB > alpha. Clamp each
+		// output span as it is written, without another pass over the image.
+		void WritePremultiplied(const void* data, const int count, const int x, const int y, void* context) noexcept
+		{
+			const auto* in = static_cast<const uint8*>(data);
+			Color* out = ((*static_cast<const MutableImageView*>(context))[y] + x);
+			for (int i = 0; i < count; ++i, in += 4)
+			{
+				const uint8 a = in[3];
+				out[i] = Color{ std::min(in[0], a), std::min(in[1], a), std::min(in[2], a), a };
+			}
+		}
+
+		bool ResizeImpl(ImageView src, MutableImageView dst, const ResizeMode mode)
+		{
+			if (not src || not dst)
+			{
+				return false;
+			}
+			if (src.size() == dst.size())
+			{
+				src.overwrite(dst);
+				return true;
+			}
+
+			Image snapshot;
+			if (detail::ImageProcessing::Overlaps(src, dst))
+			{
+				src.copyTo(snapshot);
+				src = snapshot;
+			}
+
+			STBIR_RESIZE resize;
+			stbir_resize_init(&resize, src.data(), src.width(), src.height(), src.bytesPerRow(),
+				dst.data(), dst.width(), dst.height(), dst.bytesPerRow(),
+				((mode == ResizeMode::Straight) ? STBIR_RGBA : STBIR_RGBA_PM), STBIR_TYPE_UINT8);
+
+			if (mode == ResizeMode::Premultiplied)
+			{
+				stbir_set_user_data(&resize, &dst);
+				stbir_set_pixel_callbacks(&resize, nullptr, WritePremultiplied);
+			}
+			return (stbir_resize_extended(&resize) != 0);
+		}
+
+		[[nodiscard]]
+		Image ResizeImpl(const ImageView src, const Size size, const ResizeMode mode)
+		{
+			if (not src)
+			{
+				return {};
+			}
+
 			Image dst{ size };
-
-			stbir_resize(
-				static_cast<const void*>(src.data()),
-				src.width(), src.height(), 0,
-				static_cast<void*>(dst.data()),
-				dst.width(), dst.height(), 0,
-				STBIR_RGBA_PM, STBIR_TYPE_UINT8, STBIR_EDGE_CLAMP, STBIR_FILTER_DEFAULT);
-
+			if (not ResizeImpl(src, dst, mode))
+			{
+				return {};
+			}
 			return dst;
 		}
+	}
+
+	Image Resize(const Image& src, const Size& size)
+	{
+		return ResizeImpl(src, size, ResizeMode::Premultiplied);
+	}
+
+	Image Resize(const ImageView src, const Size size, const IsAlphaPremultiplied premultiplied)
+	{
+		return ResizeImpl(src, size, (premultiplied ? ResizeMode::Premultiplied : ResizeMode::Straight));
+	}
+
+	bool Resize(const ImageView src, const MutableImageView dst, const IsAlphaPremultiplied premultiplied)
+	{
+		return ResizeImpl(src, dst, (premultiplied ? ResizeMode::Premultiplied : ResizeMode::Straight));
+	}
+
+	Image ResizeChannels(const ImageView src, const Size size)
+	{
+		return ResizeImpl(src, size, ResizeMode::Independent);
+	}
+
+	bool ResizeChannels(const ImageView src, const MutableImageView dst)
+	{
+		return ResizeImpl(src, dst, ResizeMode::Independent);
+	}
+
+	Array<Image> GenerateMipmaps(ImageView src, const uint32 maxLevels)
+	{
+		Array<Image> result;
+		const uint32 levels = CalculateMipmapLevel(src.width(), src.height());
+		if (levels <= 1)
+		{
+			return result;
+		}
+
+		const uint32 count = std::min(maxLevels, (levels - 1));
+		result.reserve(count);
+		for (uint32 i = 0; i < count; ++i)
+		{
+			Image& next = result.emplace_back(CalculateMipmapSize(src.size(), 1));
+			if (not Resize(src, next))
+			{
+				return {};
+			}
+			src = next;
+		}
+		return result;
+	}
+
+	Array<Image> GenerateMipmaps(ImageView src, SpriteSheetLayout layout, const uint32 maxLevels)
+	{
+		Array<Image> result;
+		if (not src || (src.size() != layout.size()))
+		{
+			return result;
+		}
+
+		const int32 cells = (layout.columns * layout.rows);
+		while ((result.size() < maxLevels) && (2 <= layout.padding)
+			&& (((layout.cellSize.x | layout.cellSize.y | layout.padding) & 1) == 0))
+		{
+			const SpriteSheetLayout half{ (layout.cellSize / 2), layout.columns, layout.rows, (layout.padding / 2) };
+			Image next{ half.size(), Color{ 0, 0 } };
+			for (int32 i = 0; i < cells; ++i)
+			{
+				if (not Resize(src.subview(layout.region(i)), next(half.region(i))))
+				{
+					return {};
+				}
+			}
+			src = result.emplace_back(std::move(next));
+			layout = half;
+		}
+		return result;
 	}
 }

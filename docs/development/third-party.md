@@ -416,11 +416,13 @@ and the standalone runner passes `-lcurl`. Check the linked system path with
   [nothings/stb_image_resize](https://github.com/nothings/stb_image_resize) (not
   `nothings/stb/deprecated/`; record the exact commit hash when untagged).
   [SivImageProcessing.cpp](../../Siv3D/src/Siv3D/ImageProcessing/SivImageProcessing.cpp)
-  defines `STB_IMAGE_RESIZE_IMPLEMENTATION` once (`STBIR_RGBA_PM`,
-  `STBIR_TYPE_UINT8`, `STBIR_EDGE_CLAMP`, `STBIR_FILTER_DEFAULT` = Catmull-Rom
-  enlarge / Mitchell reduce), also used by
-  [BCnEncoder.cpp](../../Siv3D/src/Siv3D/ImageFormat/BCn/BCnEncoder.cpp) for
-  mipmaps.
+  defines `STB_IMAGE_RESIZE_IMPLEMENTATION` once. Both strides are in bytes.
+  Keep the defaults of the extended API (clamp, Catmull-Rom for enlargement,
+  Mitchell for reduction). Straight inputs use `STBIR_RGBA`. For premultiplied
+  inputs `STBIR_RGBA_PM` filters the four bytes independently and the output
+  callback limits RGB to alpha after cubic overshoot. `ResizeChannels` skips
+  this limit for packed data. [BCnEncoder.cpp](../../Siv3D/src/Siv3D/ImageFormat/BCn/BCnEncoder.cpp)
+  relies on that independent path for its mipmaps, including BC4/5.
 - **Local data-race patch**: Until upstream resolves
   [issue #3](https://github.com/nothings/stb_image_resize/issues/3), remove the
   unused file-scope `stbir__chose_vertical_first` definition and its assignment
@@ -430,7 +432,7 @@ and the standalone runner passes `-lcurl`. Check the linked system path with
   compare old vs. new outputs across odd/1px/PMA/mipmap inputs before updating
   goldens, and verify concurrent resizes under ThreadSanitizer (`-O0`) in an
   external harness.
-- **Focused tests**: `--test-case=ImageProcessing.*,BCnEncoder.*,BCnDecoder.*`.
+- **Focused tests**: `--test-case=ImageProcessing.*,ImageTransform.*,SpriteSheetLayout.*,~[benchmark]BCnEncoder.*,BCnDecoder.*`.
 
 ## Wuffs
 
