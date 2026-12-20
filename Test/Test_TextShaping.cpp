@@ -474,6 +474,202 @@ TEST_CASE("TextShaping.arabic_fallback_boundaries")
 	CHECK(resized.runs()[2].font == primary);
 }
 
+TEST_CASE("TextShaping.arabic_partial_joining_cluster")
+{
+	const Font primary{ FontMethod::Bitmap, 40, Test::JoiningPrimary };
+	const Font fallback{ FontMethod::Bitmap, 40, Test::JoiningFallback };
+	REQUIRE(primary.addFallback(fallback));
+	constexpr auto rtl = ReadingDirection::RightToLeft;
+	const Test::ShapingFont reference{ Test::JoiningFallback, 40 };
+	const TextLineOptions options{ .direction = rtl, .ligatures = EnableLigatures::No, .language = U"ar" };
+
+	// The fallback lacks noon. Its lam-alef and any mark attached to it still form
+	// a single cluster. Shaping just the suffix would lose the unsafe boundary.
+	for (const StringView text : { U"نلا", U"نلا\u064E" })
+	{
+		CAPTURE(text.toUTF8());
+		const auto ref = Shape(reference, text, HB_DIRECTION_RTL,
+			{ { static_cast<uint32>(text.size()), HB_SCRIPT_ARABIC, "ar" } }, EnableLigatures::No, false);
+		REQUIRE(ref.size() == (text.size() - 1));
+		REQUIRE(ref.back().id == GlyphIndexNotdef);
+		const TextLine line{ primary, text, options };
+		const DrawableText label{ primary, String{ text }, rtl, EnableLigatures::No };
+		const auto ids = primary.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+		REQUIRE(line.glyphs().size() == ref.size());
+		REQUIRE(ids.size() == ref.size());
+		REQUIRE(label.resolvedGlyphs.size() == ref.size());
+		REQUIRE(line.runs().size() == 2);
+		CHECK(line.runs()[0].font == fallback);
+		CHECK(line.runs()[1].font == primary);
+		Vec2 pen{ 0, 0 };
+		for (size_t i = 0; i < (ref.size() - 1); ++i)
+		{
+			const auto& glyph = line.glyphs()[i];
+			CHECK(glyph.source == TextRange{ 1, text.size() });
+			CHECK(glyph.glyphIndex == ref[i].id);
+			CHECK(glyph.advance == ref[i].advance);
+			CHECK(glyph.offset == ref[i].offset);
+			CHECK(glyph.unsafeToBreak);
+			CHECK(glyph.pen == pen);
+			pen += glyph.advance;
+			for (const auto& g : { ids[i], label.resolvedGlyphs[i] })
+			{
+				CHECK(g.fontIndex == 1);
+				CHECK(g.glyphIndex == ref[i].id);
+				CHECK(g.pos == 1);
+			}
+		}
+		const auto& noon = line.glyphs().back();
+		CHECK(noon.source == TextRange{ 0, 1 });
+		CHECK(noon.pen == pen);
+		CHECK(primary.getGlyphNameByGlyphIndex(noon.glyphIndex) == U"noon.init");
+		CHECK(line.width() == (pen.x + noon.advance.x));
+	}
+
+	// With one fallback the two faces together cover the full group. Preserve
+	// the positioning and break flags on the ordinary missing letters as well.
+	constexpr StringView connected = U"نتبتلا";
+	const TextLine chain{ primary, connected, options };
+	const auto shapes = Shape(reference, connected, HB_DIRECTION_RTL,
+		{ { static_cast<uint32>(connected.size()), HB_SCRIPT_ARABIC, "ar" } }, EnableLigatures::No, false);
+	REQUIRE(chain.glyphs().size() == 5);
+	REQUIRE(chain.glyphs().size() == shapes.size());
+	REQUIRE(chain.runs().size() == 4);
+	CHECK(chain.runs()[0].font == fallback);
+	CHECK(chain.runs()[1].font == primary);
+	CHECK(chain.runs()[2].font == fallback);
+	CHECK(chain.runs()[3].font == primary);
+	for (const size_t i : { 0, 1, 3 })
+	{
+		const auto& glyph = chain.glyphs()[i];
+		CHECK(glyph.source.begin == shapes[i].cluster);
+		CHECK(glyph.glyphIndex == shapes[i].id);
+		CHECK(glyph.advance == shapes[i].advance);
+		CHECK(glyph.offset == shapes[i].offset);
+		CHECK(glyph.unsafeToBreak == shapes[i].unsafeToBreak);
+	}
+
+	// Earlier candidates can draw individual letters. Prefer the intact cluster.
+	const Font latin{ FontMethod::Bitmap, 40, Typeface::ChangaOne_Italic };
+	REQUIRE(latin.addFallback(primary));
+	REQUIRE(latin.addFallback(fallback));
+	const auto ordered = latin.getResolvedGlyphs(U"نلا", rtl);
+	REQUIRE(ordered.size() == 2);
+	CHECK(ordered[0].fontIndex == 2);
+	CHECK(ordered[0].pos == 1);
+	CHECK(fallback.getGlyphNameByGlyphIndex(ordered[0].glyphIndex) == U"lam_alef.fina");
+	CHECK(ordered[1].fontIndex == 1);
+	CHECK(ordered[1].pos == 0);
+
+	// Retain an unresolved missing letter and the following independent group.
+	const TextLine mixed{ primary, U"نتثلاب", options };
+	REQUIRE(mixed.glyphs().size() == 5);
+	CHECK(mixed.glyphs()[0].source == TextRange{ 5, 6 });
+	CHECK(mixed.glyphs()[1].source == TextRange{ 3, 5 });
+	CHECK(mixed.glyphs()[2].glyphIndex == GlyphIndexNotdef);
+	CHECK(mixed.glyphs()[3].source == TextRange{ 1, 2 });
+	CHECK(mixed.glyphs()[3].glyphIndex != GlyphIndexNotdef);
+	CHECK(mixed.glyphs()[4].source == TextRange{ 0, 1 });
+
+	RichText colored;
+	colored.append(U"ن").append(U"ل", { .color = Palette::Orange }).append(U"ا");
+	const TextLine joined{ primary, colored, options };
+	REQUIRE(joined.glyphs().size() == 2);
+	CHECK(joined.runs().front().color == ColorF{ Palette::Orange });
+	RichText sized;
+	sized.append(U"نل").append(U"ا", { .size = 28 });
+	CHECK(TextLine{ primary, sized, options }.glyphs().size() == 3);
+	CHECK(primary.getResolvedGlyphs(U"نل\u200Cا", rtl).size() == 4);
+	CHECK(primary.getResolvedGlyphs(U"نلا", rtl, EnableFontFallback::No).size() == 3);
+
+	// The joining boundary falls inside a stretch of missing primary glyphs.
+	// The mark still needs the base on the other side of that boundary.
+	constexpr StringView controls = U"ت\u200C\u064E\u200Dن";
+	const TextLine accents{ primary, controls, options };
+	const auto marks = Shape(reference, controls, HB_DIRECTION_RTL,
+		{ { static_cast<uint32>(controls.size()), HB_SCRIPT_ARABIC, "ar" } }, EnableLigatures::No, false);
+	REQUIRE(marks.size() == 5);
+	REQUIRE(accents.glyphs().size() == marks.size());
+	REQUIRE_FALSE(marks[2].offset.isZero());
+	CHECK(accents.glyphs()[2].source == TextRange{ 1, 4 });
+	CHECK(accents.glyphs()[2].offset == marks[2].offset);
+	CHECK(accents.glyphs()[2].unsafeToBreak);
+}
+
+TEST_CASE("TextShaping.arabic_partial_joining_order")
+{
+	const Font fallback{ FontMethod::Bitmap, 40, Test::JoiningFallback };
+	const Font alternate{ FontMethod::Bitmap, 40, Test::JoiningAlternate };
+	constexpr auto rtl = ReadingDirection::RightToLeft;
+	for (const bool alternateFirst : { false, true })
+	{
+		CAPTURE(alternateFirst);
+		const Font latin{ FontMethod::Bitmap, 40, Typeface::ChangaOne_Italic };
+		const Font& first = (alternateFirst ? alternate : fallback);
+		REQUIRE(latin.addFallback(first));
+		REQUIRE(latin.addFallback(alternateFirst ? fallback : alternate));
+
+		// Full coverage wins even if an earlier face already formed a lam-alef.
+		const TextLine whole{ latin, U"نلا", { .direction = rtl } };
+		REQUIRE(whole.runs().size() == 1);
+		CHECK(whole.runs()[0].font == alternate);
+		REQUIRE(whole.glyphs().size() == 2);
+
+		// Both faces join lam-alef. Only the alternate joins noon-noon, and only
+		// the fallback has teh. Resolving teh reuses the fallback's shaping buffer.
+		constexpr StringView text = U"ننتلا";
+		const TextLine line{ latin, text, { .direction = rtl } };
+		const auto ids = latin.getResolvedGlyphs(text, rtl);
+		REQUIRE(line.glyphs().size() == 3);
+		REQUIRE(ids.size() == 3);
+		CHECK(line.glyphs()[0].source == TextRange{ 3, 5 });
+		CHECK(line.glyphs()[1].source == TextRange{ 2, 3 });
+		CHECK(line.glyphs()[2].source == TextRange{ 0, 2 });
+		CHECK(ids[0].fontIndex == 1);
+		CHECK(ids[1].fontIndex == (alternateFirst ? 2u : 1u));
+		CHECK(ids[2].fontIndex == (alternateFirst ? 1u : 2u));
+		CHECK(first.getGlyphNameByGlyphIndex(ids[0].glyphIndex) == U"lam_alef.fina");
+		CHECK(fallback.getGlyphNameByGlyphIndex(ids[1].glyphIndex) == U"teh.medi");
+		CHECK(alternate.getGlyphNameByGlyphIndex(ids[2].glyphIndex) == U"noon_noon");
+		CHECK(line.glyphs()[0].advance.x == (alternateFirst ? 28 : 24));
+		CHECK(line.glyphs()[1].advance.x == 24);
+		CHECK(line.glyphs()[2].advance.x == 28);
+
+		const auto required = latin.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+		REQUIRE(required.size() == 4);
+		CHECK(required[0].pos == 3);
+		CHECK(required[0].fontIndex == 1);
+
+		// A missing mark disqualifies the alternate's entire lam-alef cluster.
+		// With that face first, the later candidate must precede noon-noon on screen.
+		const TextLine marked{ latin, U"ننتلا\u064E", { .direction = rtl } };
+		REQUIRE(marked.glyphs().size() == 4);
+		REQUIRE(marked.runs().size() == 2);
+		CHECK(marked.runs()[0].font == fallback);
+		CHECK(marked.runs()[1].font == alternate);
+		CHECK(marked.glyphs()[0].source == TextRange{ 3, 6 });
+		CHECK(marked.glyphs()[1].source == TextRange{ 3, 6 });
+		CHECK(marked.glyphs()[2].source == TextRange{ 2, 3 });
+		CHECK(marked.glyphs()[3].source == TextRange{ 0, 2 });
+		CHECK(marked.glyphs()[0].glyphIndex != GlyphIndexNotdef);
+		CHECK(marked.width() == 76);
+
+		const TextLine afterJoiner{ latin, U"نلا\u200Dت", { .direction = rtl } };
+		REQUIRE(afterJoiner.glyphs().size() == 4);
+		CHECK(afterJoiner.glyphs().front().source == TextRange{ 4, 5 });
+		CHECK(afterJoiner.glyphs().front().unsafeToBreak);
+	}
+
+	// The alternate's optional ligature must not replace two healthy primary letters.
+	const Font primary{ FontMethod::Bitmap, 40, Test::JoiningPrimary };
+	REQUIRE(primary.addFallback(fallback));
+	REQUIRE(primary.addFallback(alternate));
+	const auto retained = primary.getResolvedGlyphs(U"ننتلا", rtl);
+	REQUIRE(retained.size() == 4);
+	CHECK(retained[2].fontIndex == 0);
+	CHECK(retained[3].fontIndex == 0);
+}
+
 TEST_CASE("TextShaping.arabic_repeated_fallback_context")
 {
 	const Font primary{ FontMethod::Bitmap, 40, Test::JoiningPrimary };
@@ -488,7 +684,7 @@ TEST_CASE("TextShaping.arabic_repeated_fallback_context")
 	// ligatures, missing letters, and the same missing cluster in different joining forms.
 	constexpr StringView words[]{ U" بَتَب ", U" بلا ", U" بَتَب ", U" بلا ", U" نتب ", U" نت ",
 		U" تن ", U" نتب ", U" نت ", U" تن ", U" ب\u200Cتب ", U" ب\u200Dتب ", U" بتبتبتبت ", U" بتبتبتبتب ",
-		U" تنبت ", U" تنبت ", U" تنبت " };
+		U" تنبت ", U" تنبت ", U" تنبت ", U" نلا ", U" نلا\u064E ", U" نلا ", U" نلا\u064E " };
 	String text;
 	for (const auto word : words)
 	{

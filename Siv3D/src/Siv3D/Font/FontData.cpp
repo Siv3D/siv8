@@ -314,7 +314,7 @@ namespace s3d
 
 		// 主書体と代替書体のバッファは独立。採用した区間は次の shape で上書きされる前に append で消費する。
 		bool ResolveClusters(const HarfBuzzGlyphs primary, const size_t first, const size_t limit, const uint32 runEnd, const bool rtl,
-			const Array<FontData::FallbackFont>& fallbacks, const auto& shape, const auto& append)
+			const Array<FontData::FallbackFont>& fallbacks, const auto& shape, const auto& append, const bool followsPart = false)
 		{
 			Array<size_t> pending;
 			for (size_t i = first; i < limit;)
@@ -367,7 +367,10 @@ namespace s3d
 					const auto missing = [](const auto& glyph) { return (glyph.codepoint == GlyphIndexNotdef); };
 					if (std::none_of(glyphs.begin(), glyphs.end(), missing))
 					{
-						append(glyphs, 0, glyphs.size(), fontIndex, end);
+						// 合字の直後から形成し直した場合も、元の境界での分割フラグを維持する。
+						const bool unsafeBegin = (followsPart && (last == limit)
+							&& ((hb_glyph_info_get_glyph_flags(&primary[last - 1]) & HB_GLYPH_FLAG_UNSAFE_TO_BREAK) != 0));
+						append(glyphs, 0, glyphs.size(), fontIndex, end, unsafeBegin);
 						i = last;
 						usePrimary = false;
 						break;
@@ -548,6 +551,138 @@ namespace s3d
 			size_t m_next = 0;
 		};
 
+		// RTL の代替クラスタに収まる主書体の字形を調べる。両書体のクラスタ数は異なることがある。
+		[[nodiscard]]
+		GlyphCluster ReadPrimaryRange(const HarfBuzzGlyphs primary, const size_t first, const size_t last, const uint32 begin)
+		{
+			size_t p = first;
+			bool missing = false;
+			while ((p < last) && (begin <= primary[p].cluster))
+			{
+				missing |= (primary[p++].codepoint == GlyphIndexNotdef);
+			}
+			return{ p, missing };
+		}
+
+		// 代替先が 1 書体で、主書体のクラスタを分断せずにすべての欠字を補える場合。
+		// 先に両端と欠字を確認してから同じ順に出力し、字形列の退避や部分ごとの再形成を省く。
+		bool ResolveJoiningPair(const HarfBuzzGlyphs primary, const size_t first, const size_t last, const uint32 runEnd,
+			const HarfBuzzGlyphs candidate, const uint32 end, const auto& append)
+		{
+			const auto walk = [&](const bool emit)
+			{
+				size_t p = first;
+				for (size_t i = 0; i < candidate.size();)
+				{
+					const auto cluster = ReadCluster(candidate, i);
+					const uint32 begin = candidate[i].cluster;
+					const auto source = ReadPrimaryRange(primary, p, last, begin);
+					if ((p == source.end) || (primary[source.end - 1].cluster != begin) || (source.missing && cluster.missing))
+					{
+						return false;
+					}
+					// 連結の手前まで欠字が続くときは、外側の基底文字と結合記号を一緒に再形成する。
+					if (source.missing && (source.end == last) && (last < primary.size()) && ReadCluster(primary, last).missing)
+					{
+						return false;
+					}
+					if (emit)
+					{
+						if (source.missing)
+						{
+							append(candidate, i, cluster.end, 1, end);
+						}
+						else
+						{
+							append(primary, p, source.end, 0, runEnd);
+						}
+					}
+					p = source.end;
+					i = cluster.end;
+				}
+				return (p == last);
+			};
+			return (walk(false) && walk(true));
+		}
+
+		// 連結全体には欠字が残っても、代替先では複数の主クラスタが 1 つになることがある。
+		// その部分だけを再形成すると直前との接続や分割フラグが変わるので、全体の形成結果から残す。
+		struct JoiningParts
+		{
+			struct Part
+			{
+				size_t first, last;
+				size_t offset, count;
+				uint32 fontIndex;
+			};
+
+			Array<Part> parts;
+			Array<hb_glyph_info_t> glyphs;
+			Array<hb_glyph_position_t> positions;
+
+			void clear()
+			{
+				parts.clear();
+				glyphs.clear();
+				positions.clear();
+			}
+
+			void collect(const HarfBuzzGlyphs primary, const size_t first, const size_t last, const uint32 runEnd,
+				const HarfBuzzGlyphs candidate, const HarfBuzzPositions* pos, const uint32 fontIndex)
+			{
+				const size_t previous = parts.size();
+				size_t p = first, part = 0;
+				for (size_t i = 0; i < candidate.size(); ++i)
+				{
+					const uint32 begin = candidate[i].cluster;
+					const uint32 end = (i ? candidate[i - 1].cluster : runEnd);
+					if (end <= (begin + 1))
+					{
+						continue;
+					}
+
+					// RTL の両方の字形列を同じ向きにたどる。主クラスタを途中で切らない。
+					while ((p < last) && (end <= primary[p].cluster))
+					{
+						++p;
+					}
+					if ((p == last) || (primary[p].cluster <= begin) || ((p == first ? runEnd : primary[p - 1].cluster) != end))
+					{
+						continue;
+					}
+					const size_t start = p;
+					const auto source = ReadPrimaryRange(primary, p, last, begin);
+					p = source.end;
+					if ((not source.missing) || (primary[p - 1].cluster != begin))
+					{
+						continue;
+					}
+
+					// 先に登録した書体で既に確保したクラスタと重なる候補は採用しない。
+					while ((part < previous) && (parts[part].last <= start))
+					{
+						++part;
+					}
+					const auto cluster = ReadCluster(candidate, i);
+					if (cluster.missing || ((part < previous) && (parts[part].first < p)))
+					{
+						continue;
+					}
+					parts.push_back({ start, p, glyphs.size(), (cluster.end - i), fontIndex });
+					glyphs.append(candidate.begin() + i, candidate.begin() + cluster.end);
+					if (pos)
+					{
+						positions.append(pos->begin() + i, pos->begin() + cluster.end);
+					}
+				}
+				if (previous && (previous < parts.size()))
+				{
+					std::inplace_merge(parts.begin(), (parts.begin() + previous), parts.end(),
+						[](const Part& a, const Part& b) { return (a.first < b.first); });
+				}
+			}
+		};
+
 		bool ResolveFallbacks(const StringView text, const HarfBuzzGlyphs primary, const uint32 runEnd, const bool rtl,
 			const Array<FontData::FallbackFont>& fallbacks, const auto& form, const auto& append,
 			const hb_script_t script, HarfBuzzPositions* positions)
@@ -570,12 +705,13 @@ namespace s3d
 				return ((script == HB_SCRIPT_ARABIC) ? cache.shape(text, font, begin, end, form, glyphs, positions)
 					: form(font, begin, end, glyphs));
 			};
-			const auto resolve = [&](const size_t first, const size_t limit)
+			const auto resolve = [&](const size_t first, const size_t limit, const bool followsPart = false)
 			{
-				return ResolveClusters(primary, first, limit, runEnd, true, fallbacks, shape, append);
+				return ResolveClusters(primary, first, limit, runEnd, true, fallbacks, shape, append, followsPart);
 			};
 
-			// 連結全体を描ける最初の書体を優先する。候補がなければ通常のクラスタ単位の解決に戻す。
+			// 連結全体を描ける最初の書体を優先する。見つからない場合だけ部分的な合字を使う。
+			JoiningParts joined;
 			size_t pending = 0;
 			for (size_t i = 0; i < primary.size();)
 			{
@@ -589,6 +725,7 @@ namespace s3d
 					}
 					pending = i;
 					const uint32 end = (i ? primary[i - 1].cluster : runEnd);
+					joined.clear();
 					uint32 fontIndex = 0;
 					for (const auto& fallback : fallbacks)
 					{
@@ -603,6 +740,29 @@ namespace s3d
 							append(glyphs, 0, glyphs.size(), fontIndex, end);
 							pending = group.end;
 							break;
+						}
+						if ((fallbacks.size() == 1) && ResolveJoiningPair(primary, i, group.end, runEnd, glyphs, end, append))
+						{
+							pending = group.end;
+							break;
+						}
+						joined.collect(primary, i, group.end, end, glyphs, positions, fontIndex);
+					}
+					if (pending == i)
+					{
+						for (const auto& part : joined.parts)
+						{
+							if (not resolve(pending, part.first, true))
+							{
+								return false;
+							}
+							if (positions)
+							{
+								*positions = joined.positions.subspan(part.offset, part.count);
+							}
+							const uint32 partEnd = (part.first ? primary[part.first - 1].cluster : runEnd);
+							append(joined.glyphs.subspan(part.offset, part.count), 0, part.count, part.fontIndex, partEnd);
+							pending = part.last;
 						}
 					}
 				}
@@ -631,7 +791,7 @@ namespace s3d
 			glyphs = fallback.m_face->getHarfBuzzGlyphInfo(s, enableLigatures, readingDirection, begin, static_cast<int32>(end - begin));
 			return true;
 		};
-		const auto append = [&](const HarfBuzzGlyphs glyphs, const size_t first, const size_t last, const uint32 fontIndex, uint32)
+		const auto append = [&](const HarfBuzzGlyphs glyphs, const size_t first, const size_t last, const uint32 fontIndex, uint32, bool = false)
 		{
 			for (const auto& glyph : glyphs.subspan(first, last - first))
 			{
@@ -677,7 +837,7 @@ namespace s3d
 		};
 
 		const auto append = [&](const HarfBuzzGlyphs glyphs, const size_t first, const size_t last,
-			const uint32 fontIndex, const uint32 end)
+			const uint32 fontIndex, const uint32 end, const bool unsafeBegin = false)
 		{
 			const auto positions = (fontIndex ? fallbackPositions : primaryPositions);
 			auto& face = *(fontIndex ? m_fallbackFonts[fontIndex - 1].data->m_face : m_face);
@@ -697,6 +857,7 @@ namespace s3d
 					++next;
 				} while ((next < last) && (glyphs[next].cluster == glyphs[i].cluster));
 
+				unsafe |= (unsafeBegin && (next == last));
 				const TextRange source{ glyphs[i].cluster, ClusterRangeEnd(glyphs, i, next, rtl, end) };
 				for (; i < next; ++i)
 				{

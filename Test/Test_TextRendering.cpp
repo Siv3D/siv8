@@ -479,23 +479,33 @@ TEST_CASE("TextRendering.joining_benchmark", "[.benchmark]")
 		const String sparse = Repeat(U"بتب ", n);
 		const String joined = Repeat(U"بت", n);
 		const String partial = Repeat(U"نتب ", n);
+		const String ligature = Repeat(U"نلا ", n);
+		const String chain = (U"ن" + Repeat(U"بت", (n - 3)) + U"لا");
 		// 1,024 different joining groups. Neither face covers the entire group.
-		String varied;
+		String varied, variedLigature;
 		varied.reserve(n);
+		variedLigature.reserve(n);
 		for (size_t i = 0; i < (n / 8); ++i)
 		{
 			varied += U"نت";
+			variedLigature.push_back(U'ن');
 			for (size_t j = 0; j < 5; ++j)
 			{
-				varied.push_back(U"بلتن"[(i >> (2 * j)) & 3]);
+				const char32 ch = U"بلتن"[(i >> (2 * j)) & 3];
+				varied.push_back(ch);
+				variedLigature.push_back(ch);
 			}
 			varied.push_back(U' ');
+			variedLigature += U"لا";
 		}
 		Measure("rtl-covered", n, [&] { return primary(rtl, known).resolvedGlyphs.size(); });
 		Measure("rtl-words", n, [&] { return primary(rtl, sparse).resolvedGlyphs.size(); });
 		Measure("rtl-connected", n, [&] { return primary(rtl, joined).resolvedGlyphs.size(); });
 		Measure("rtl-partial", n, [&] { return primary(rtl, partial).resolvedGlyphs.size(); });
+		Measure("rtl-partial-ligature", n, [&] { return primary(rtl, ligature).resolvedGlyphs.size(); });
+		Measure("rtl-chain-ligature", n, [&] { return primary(rtl, chain).resolvedGlyphs.size(); });
 		Measure("rtl-varied", n, [&] { return primary(rtl, varied).resolvedGlyphs.size(); });
+		Measure("rtl-varied-ligature", n, [&] { return primary(rtl, variedLigature).resolvedGlyphs.size(); });
 	}
 }
 

@@ -564,7 +564,8 @@ namespace s3d
 		/// @return 表示順のグリフと入力文字列上の位置の配列
 		/// @remark フォールバックを有効にすると、結合文字など同じクラスタのグリフをまとめて代替します。
 		/// 右から左に読むアラビア文字などで欠字があるときは、連結する範囲全体を描ける最初の候補を優先します。
-		/// そのような候補がなければクラスタ単位で代替し、解決できないクラスタは元のフォントの欠字を残します。
+		/// 全体を描ける候補がない場合も、欠字を含む複数のクラスタを代替先で 1 つの合字などにまとめられるときは、そのまとまりを優先します。
+		/// 残りはクラスタ単位で代替し、解決できないクラスタは元のフォントの欠字を残します。
 		[[nodiscard]]
 		Array<ResolvedGlyph> getResolvedGlyphs(StringView s, ReadingDirection readingDirection = ReadingDirection::LeftToRight, EnableFontFallback enableFontFallback = EnableFontFallback::Yes, EnableLigatures enableLigatures = EnableLigatures::Yes) const;
 
