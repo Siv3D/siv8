@@ -1,6 +1,6 @@
 # ParticleSystem2D
 
-## Six particle studies
+## Particle studies
 
 Compare timed bursts, continuous emission and hand-placed particles. Each
 study uses its own particle systems. The background, shapes and textures
@@ -11,7 +11,7 @@ below isolates layer visibility, restyling and replay at an exact tick.
 
 1. Copy the first complete program into a Siv3D application's `Main.cpp`.
    Watch a full tour at 1280 × 720. The study changes every six seconds.
-2. Select a study with **1** through **6** to stay on it. **Tab** toggles
+2. Select a study with **1** through **7** to stay on it. **Tab** toggles
    the tour. The window title shows the active study and playback mode.
 3. Press **Space** to pause, **R** to restart the current study and
    **Right** to advance one tick (1/120 s) while paused.
@@ -27,10 +27,11 @@ below isolates layer visibility, restyling and replay at an exact tick.
 | --- | --- | --- | --- |
 | Flash | 1 | Hanabi | Sparks leave fine trails. Ripples catch the color of each burst below the skyline. |
 | Flash | 2 | Prism | Rays shrink and fade while triangular shards tumble through expanding rings. |
-| Atmosphere | 3 | Ember | Smoke is already rising at the start. The bright cores and halos of the embers stay together. |
+| Atmosphere | 3 | Ember | One bright flame stays rooted between the logs. Two smoke loops begin at different phases. Only sparks and smoke drift away. |
 | Atmosphere | 4 | Petals | Petals drift and turn at different rates. Changing the rotation range above turns the petals without moving their centers. |
 | Arcana | 5 | Sigil | Dots spiral inward along eight arms. A highlight travels clockwise through the outward bursts, one source every 100 ms. |
 | Arcana | 6 | Current | Rows of dots form a continuous undulating sheet with glints that travel with the dots. |
+| Fantasy | 7 | Sweet Comet | Stars, hearts and bubbles drift across the rainbow. Each keeps its own artwork. The glints rotate and shrink once over their individual lifetimes. |
 
 While paused the entire image stays still, including the backdrop and glow.
 Restarting recreates the opening composition without particles from the
@@ -237,18 +238,37 @@ struct Prism
 struct Ember
 {
 	const Texture soft = MakeSoftDot();
-	ParticleSystem2D smoke, fire, coals;
+	static constexpr SpriteSheetLayout strip{ { 160, 208 }, 6, 5 };
+	const SpriteSheet fire{ ParticleImage::FlameSheet(strip, {
+		.seed = 57, .width = 0.84, .bend = 0.12, .turbulence = 0.69,
+		.gradient = ColorGradient{ { 0, Color{ 238, 37, 38, 0 } }, { 0.05, Color{ 255, 73, 20 } },
+			{ 0.22, Color{ 255, 110, 16 } }, { 0.24, Color{ 255, 155, 19 } },
+			{ 0.47, Color{ 255, 187, 28 } }, { 0.50, Color{ 255, 225, 67 } },
+			{ 0.78, Color{ 255, 235, 97 } }, { 0.81, Color{ 255, 252, 198 } } }
+	}), strip };
+	const SpriteSheet wisps = MakeSmoke();
+	ParticleSystem2D smoke, coals;
+
+	static SpriteSheet MakeSmoke()
+	{
+		constexpr SpriteSheetLayout layout{ { 96, 96 }, 6, 4, 8 };
+		Image atlas{ layout.size(), Color{ 0, 0 } };
+		for (int i : step(12))
+		{
+			const double phase = i / 12.0;
+			ParticleImage::Smoke(atlas(layout.region(i)), { .phase = phase, .roughness = 0.36 });
+			ParticleImage::Smoke(atlas(layout.region(12 + i)), { .seed = 17, .phase = phase, .softness = 0.74 });
+		}
+		return { atlas, layout };
+	}
 
 	Ember()
 	{
-		smoke.restart(81).setEmitter(32_Hz, { .speed = { 95, 145 }, .direction = { -9_deg, 12_deg },
+		smoke.restart(81).setEmitter(15_Hz, { .speed = { 95, 145 }, .direction = { -9_deg, 12_deg },
 			.lifeTime = { 2.5, 4.2 }, .acceleration = { 32, -7 }, .size = { 88, 148 },
-			.angularVelocity = { -1.6, 1.6 }, .source = Circle{ 35 } });
-		fire.restart(82).setEmitter(245_Hz, { .speed = { 130, 275 }, .direction = { -13_deg, 13_deg },
-			.lifeTime = { 0.29, 0.92 }, .acceleration = { 0, -65 }, .size = { 26, 66 },
-			.source = Line{ -55, 0, 55, 0 } });
-		coals.restart(83).setEmitter(88_Hz, { .speed = { 155, 430 }, .direction = { -35_deg, 40_deg },
-			.lifeTime = { 0.55, 2.6 }, .acceleration = { 68, 86 }, .size = { 1.2, 4 },
+			.angularVelocity = { -1.6, 1.6 }, .source = Circle{ 35 }, .tag = { 0, 23 } });
+		coals.restart(83).setEmitter(18_Hz, { .speed = { 120, 316 }, .direction = { -20_deg, 32_deg },
+			.lifeTime = { 0.65, 2.1 }, .acceleration = { 43, 42 }, .size = { 0.85, 2.1 },
 			.source = Line{ -85, 0, 85, 0 } });
 		for (int i = -504; i <= 0; ++i) { update(i); }
 	}
@@ -258,13 +278,12 @@ struct Ember
 		const double t = tick / 120.0;
 		const double breeze = 17 * Math::Sin(6 * t) + 12 * Math::Cos(12 * t);
 		smoke.update({ 640 + breeze, 386 }, 1.0 / 120);
-		fire.update({ 640 + breeze, 544 }, 1.0 / 120);
 		coals.update({ 640, 528 }, 1.0 / 120);
 	}
 
 	void draw(double t)
 	{
-		Sky(ColorF{ U"#0A1028" }, ColorF{ U"#527BA1" });
+		Sky(ColorF{ U"#080E20" }, ColorF{ U"#364F76" });
 		for (int i : step(130))
 		{
 			Circle{ (i * 139) % 1280, (i * 271) % 380, 0.6 + (i % 3) * 0.4 }.draw(ColorF{ 1, 0.54 + 0.28 * Math::Sin(i + t) });
@@ -273,7 +292,7 @@ struct Ember
 		Circle{ 338, 156, 42 }.draw(ColorF{ U"#FFEBD0" });
 		for (int layer : step(3))
 		{
-			const ColorF ink = ColorF{ U"#243453" }.lerp(ColorF{ U"#090C1A" }, layer * 0.5);
+			const ColorF ink = ColorF{ U"#192642" }.lerp(ColorF{ U"#090C1A" }, layer * 0.5);
 			for (int i : step(36))
 			{
 				const double x = 38 * i + 11 * Math::Sin(i * 11 + layer);
@@ -287,31 +306,37 @@ struct Ember
 			}
 		}
 		RectF{ 0, 560, 1280, 160 }.draw(ColorF{ U"#090C1A" });
-		smoke.draw(soft, { .scale = { 0.6, 2.6 }, .scaleY = 1.32,
-			.alpha = { { 0, 0 }, { 0.2, 0.29 }, { 0.7, 0.12 }, { 1, 0 } },
+		smoke.draw(wisps, ParticleFrame2D::Loop(6_Hz, { .variants = 2, .phaseByTag = true }),
+			{ .scale = { 0.6, 2.6 }, .scaleY = 1.42, .alpha = { { 0, 0 }, { 0.2, 0.059 }, { 0.7, 0.031 }, { 1, 0 } },
 			.tint = { ColorF{ U"#CE7958" }, ColorF{ U"#8F92AA" } } });
 		const ColorF hot{ U"#FF5517" };
 		const double flicker = 0.86 + 0.07 * Math::Sin(16 * t) + 0.06 * Math::Sin(25 * t);
-		Ellipse{ 640, 568, 480, 105 }.draw(hot.withAlpha(0.55 * flicker), ColorF{ 0, 0 });
-		Circle{ 640, 495, 345 * flicker }.draw(hot.withAlpha(0.53), ColorF{ 0, 0 });
-		fire.draw(soft, { .scale = { 1.85, 0.2 }, .scaleY = 1.85, .alpha = { 0.9, 0, EaseInQuad },
-			.tint = { { 0, Palette::White }, { 0.32, ColorF{ U"#FFCE32" } }, { 0.7, hot }, { 1, ColorF{ U"#D32120" } } } });
+		Ellipse{ 640, 568, 480, 105 }.draw(hot.withAlpha(0.39 * flicker), ColorF{ 0, 0 });
+		Circle{ 640, 495, 345 * flicker }.draw(hot.withAlpha(0.43), ColorF{ 0, 0 });
+
+		// One shared core. Hide the rounded base behind the logs as the height changes.
+		const double height = 398 + 23 * Math::Sin(t * 9) + 17 * Math::Sin(t * 15);
+		fire.loopedAt(t, 30_Hz).resized(276, height)
+			.drawAtClipped(640, 547 - height * 0.24, Rect{ 0, 0, 1280, 547 });
+		Ellipse{ 640, 534, 137, 63 }.draw(ColorF{ 1, 0.76, 0.19, 0.78 }, ColorF{ 1, 0.26, 0, 0 });
+		for (int i : step(42))
 		{
-			const ScopedRenderStates2D add{ BlendState::Additive };
-			fire.draw(soft, { .scale = { 0.86, 0 }, .scaleY = 1.9, .alpha = { 0.3, 0, EaseOutQuad }, .tint = hot });
+			const Vec2 p{ 539 + (i * 37) % 202, 575 + 10 * Math::Cos(i * 5) };
+			Circle{ p, 3 + i % 7 }.draw(hot.lerp(ColorF{ U"#481524" }, 0.54 + 0.4 * Math::Sin(i + t * 5)));
 		}
 		for (int side : { -1, 1 })
 		{
 			const Vec2 end{ 640 + side * 104, 572 };
 			const Vec2 start{ 640 - side * 97, 536 };
 			Line{ start, end }.draw(LineCap::Round, LineCap::Round, 38, ColorF{ U"#391722" });
-			Line{ start.movedBy(0, -11), end.movedBy(0, -11) }.draw(5, ColorF{ U"#9C4224" });
+			Line{ start.movedBy(0, -13), end.movedBy(0, -13) }.draw(5, ColorF{ U"#9C4224" });
+			Line{ start.movedBy(0, -16), end.movedBy(0, -16) }.draw(3, ColorF{ U"#FFAD43" }, hot.withAlpha(0.2));
 			Circle{ end, 19 }.draw(ColorF{ U"#A13B24" }).drawFrame(3, ColorF{ U"#4C1F22" });
 			Circle{ end, 9 }.drawFrame(2, hot.withAlpha(0.65));
 		}
 		const ScopedRenderStates2D add{ BlendState::Additive };
-		coals.draw(soft, { .scale = 6, .alpha = { 0.56, 0 }, .tint = hot });
-		coals.draw({ .scaleY = { 6, 1 }, .tint = { ColorF{ U"#FFE782" }, hot }, .alignToVelocity = true });
+		coals.draw(soft, { .scale = 6, .alpha = { 0.65, 0 }, .tint = hot });
+		coals.draw({ .scaleY = { 3, 1 }, .tint = { ColorF{ U"#FFE782" }, hot }, .alignToVelocity = true });
 	}
 };
 
@@ -543,15 +568,122 @@ struct Current
 	}
 };
 
+struct SweetComet
+{
+	static SpriteSheet MakeCharms()
+	{
+		constexpr SpriteSheetLayout layout{ { 96, 96 }, 4, 1, 8 };
+		Image atlas{ layout.size(), Color{ 0, 0 } };
+		const auto cell = [&](int i) { return atlas(layout.region(i)); };
+		auto jelly = ParticleImage::PaintOptions::Sticker();
+		ParticleImage::Star(cell(0), { .bulge = 0.75, .tipRoundness = 0.56 });
+		ParticleImage::Paint(cell(0), jelly);
+		ImageProcessing::ShapeMask(Shape2D::Heart(33), cell(1));
+		jelly.gradient = { { 0.14, Color{ 255, 176, 220 } }, { 0.8, Color{ 234, 31, 96 } } };
+		ParticleImage::Paint(cell(1), jelly);
+		ParticleImage::Star(cell(2), { .points = 4, .bulge = -0.35 });
+		jelly.gradient = { { 0.25, Color{ 144, 255, 247 } }, { 0.85, Color{ 63, 86, 240 } } };
+		ParticleImage::Paint(cell(2), jelly);
+		ParticleImage::Bubble(cell(3));
+		return { atlas, layout };
+	}
+
+	static SpriteSheet MakeGlints()
+	{
+		constexpr SpriteSheetLayout layout{ { 64, 64 }, 8, 2, 8 };
+		Image atlas{ layout.size(), Color{ 0, 0 } };
+		for (int i : step(16))
+		{
+			const double u = (i % 8) / 7.0;
+			ParticleImage::Sparkle(atlas(layout.region(i)), { .color = ColorF{ 1, 0.94, 0.82 },
+				.rayPairs = (i < 8 ? 2 : 3), .width = 2.4 - 1.5 * u, .angle = u * 40_deg });
+		}
+		return { atlas, layout };
+	}
+
+	const SpriteSheet charms = MakeCharms(), glints = MakeGlints();
+	const Texture star{ ParticleImage::Painted(ParticleImage::Star(320, { .innerRadius = 0.54,
+		.bulge = 0.74, .tipRoundness = 0.55 }), ParticleImage::PaintOptions::Sticker()) };
+	ParticleSystem2D sweets, glitter;
+	LineString arc;
+
+	static Vec2 head(double t)
+	{
+		return { 947 + 72 * Math::Sin(t * 1.4), 317 + 112 * Math::Cos(t * 2.6) };
+	}
+
+	SweetComet()
+	{
+		sweets.restart(19).setEmitter(23_Hz, { .speed = { 335, 466 }, .direction = { -113_deg, -66_deg },
+			.lifeTime = { 1.85, 2.9 }, .acceleration = { 0, 44 }, .size = { 46, 124 },
+			.rotation = { -0.65, 0.65 }, .angularVelocity = { -2.4, 2.4 }, .tag = { 0, 3 } });
+		glitter.restart(57).setEmitter(86_Hz, { .speed = { 340, 510 }, .direction = { -118_deg, -60_deg },
+			.lifeTime = { 0.6, 1.9 }, .size = { 32, 98 }, .source = Circle{ 104 }, .tag = { 0, 1 } });
+		arc.reserve(101);
+		for (int tick = -350; tick <= 0; ++tick) { update(tick); }
+	}
+
+	void update(int tick)
+	{
+		const Vec2 pos = head(tick / 120.0);
+		sweets.update(pos, 1.0 / 120);
+		glitter.update(pos, 1.0 / 120);
+	}
+
+	void draw(double t)
+	{
+		Sky(ColorF{ U"#433489" }, ColorF{ U"#FA9DC7" });
+		for (int i : step(126))
+		{
+			const double glow = 0.5 + 0.4 * Math::Sin(i + t * 3);
+			Circle{ (i * 131) % 1280, (i * 379) % 660, 0.8 + i % 3 }.draw(ColorF{ 1, glow });
+		}
+		for (int layer : step(3))
+		{
+			const ColorF cloud = ColorF{ U"#EBADDE" }.lerp(ColorF{ U"#FFF4EB" }, layer * 0.5);
+			for (int i : step(19))
+			{
+				const double x = i * 88 - std::fmod(t * (30 + 15 * layer), 1672.0);
+				const double y = 678 + layer * 48 + 48 * Math::Sin(i * 1.6 + layer);
+				Circle{ (x < -150 ? x + 1672 : x), y, 105 + 25 * Math::Sin(i * 5) }.draw(cloud);
+			}
+		}
+		constexpr Color bands[]{ Color{ 255, 79, 145 }, Color{ 255, 173, 91 }, Color{ 255, 237, 139 },
+			Color{ 77, 240, 221 }, Color{ 135, 161, 255 } };
+		for (int i : step(5))
+		{
+			arc.clear();
+			for (int k : step(101))
+			{
+				arc << head(t - k * 0.025).movedBy(-k * 10.5, (i - 2) * 26.0);
+			}
+			arc.draw(28, ColorF{ bands[i], 0.98 }, ColorF{ bands[i], 0.04 });
+		}
+		sweets.draw(charms, { .scale = { 1, 0.44 }, .alpha = { 1, 0, EaseInQuart } });
+		glitter.draw(glints, ParticleFrame2D::OverLife(2), { .scale = { 1, 0.16 }, .alpha = { 1, 0, EaseInQuad } });
+		const Transformer2D tilt{ Mat3x2::Rotate(0.17 * Math::Sin(t * 2.6)).translated(head(t)) };
+		star.drawAt(0, 0);
+		const ColorF ink{ U"#562858" };
+		for (int side : { -1, 1 })
+		{
+			Ellipse{ side * 43, 22, 14, 7 }.draw(ColorF{ 1, 0.31, 0.5, 0.68 });
+			const double blink = Math::Saturate(26 * (1 + Math::Cos(t * 2.8)));
+			Ellipse{ side * 28, 2, 6.5, 1.5 + 10 * blink }.draw(ink);
+			Circle{ side * 28 - 1, -2, 2.7 * blink }.draw();
+		}
+		Circle{ 0, 13, 9 }.drawArc(108_deg, 144_deg, 2, 2, ink);
+	}
+};
+
 void Main()
 {
 	Window::Resize(1280, 720);
 	Scene::Configure(SceneConfig::Fixed({ 1280, 720 }));
 
-	constexpr StringView names[]{ U"Hanabi", U"Prism", U"Ember", U"Petals", U"Sigil", U"Current" };
-	constexpr Input keys[]{ Key1, Key2, Key3, Key4, Key5, Key6 };
+	constexpr StringView names[]{ U"Hanabi", U"Prism", U"Ember", U"Petals", U"Sigil", U"Current", U"Sweet Comet" };
+	constexpr Input keys[]{ Key1, Key2, Key3, Key4, Key5, Key6, Key7 };
 	constexpr int count = static_cast<int>(std::size(names));
-	std::variant<Hanabi, Prism, Ember, Petals, Sigil, Current> scene;
+	std::variant<Hanabi, Prism, Ember, Petals, Sigil, Current, SweetComet> scene;
 	P2StepClock clock{ 120_Hz };
 	int index = 0, tick = 0;
 	bool paused = false, tour = true;
@@ -579,6 +711,7 @@ void Main()
 			case 3: scene.emplace<Petals>(); break;
 			case 4: scene.emplace<Sigil>(); break;
 			case 5: scene.emplace<Current>(); break;
+			case 6: scene.emplace<SweetComet>(); break;
 			}
 		}
 		Window::SetTitle(U"ParticleSystem2D  /  ", names[index], tour ? U"   ·   Tour" : U"", paused ? U"   ·   Paused" : U"");
@@ -601,12 +734,12 @@ diamonds along the ball's path. The three layers share a single glow pass.
 ### Run
 
 1. Use the complete program below as `Main.cpp` in a separate Siv3D application.
-   The program creates the diamond and both star textures from `Shape2D` at startup.
+   The program builds a diamond texture and one sheet with outlined and solid stars at startup.
 2. Watch both impacts. Press **Space** to pause, then **R** to replay from
    the left bumper. Tap **Right** to advance one tick at a time.
 3. At tick 12, hold **Shift** to stretch the sparks. Turn off the glow (**G**),
    sparks (**1**) and wake (**3**). Step to tick 36 and toggle the stars (**2**)
-   to inspect the filled and outlined textures. Turn all layers and glow back on.
+   to inspect the two star shapes. Turn all layers and glow back on.
 4. Repeat **R** and advance to the same tick. Then try **N** for a new seed.
    Press **Space** to resume.
 
@@ -641,8 +774,11 @@ void Main()
 	GlowLayer2D glow{ Scene::Size(), GlowQuality::High };
 
 	const Texture diamond{ Shape2D::Rhombus(22, 38), Size{ 24, 40 } };
-	const auto star = Shape2D::NStar(4, 27, 9);
-	const Texture solid{ star, 64 }, outline{ star, 64, Arg::thickness = 4.5 };
+	constexpr SpriteSheetLayout layout{ { 64, 64 }, 2, 1, 8 };
+	Image atlas{ layout.size(), Color{ 0, 0 } };
+	ImageProcessing::ShapeMask(Shape2D::NStar(4, 27, 9), atlas(layout.region(0)), { .thickness = 4.5 });
+	ParticleImage::Star(atlas(layout.region(1)), { .bulge = 0.62 });
+	const SpriteSheet starSheet{ atlas, layout };
 	ParticleSystem2D sparks{ 96 }, stars{ 16 }, wake{ 384 };
 	wake.setEmitter(480_Hz, { .speed = { 15, 90 }, .lifeTime = 730ms, .size = { 3, 9 },
 		.rotation = { 0_deg, 180_deg }, .angularVelocity = { -6, 6 }, .source = Circle{ 7 } });
@@ -662,15 +798,13 @@ void Main()
 		sparks.restart(seed + tick / 120).emit(96, pos, {
 			.speed = { 250, 850 }, .lifeTime = { 320ms, 620ms }, .acceleration = { 0, 360 }, .size = { 2, 5 } });
 		stars.clear();
-		// Add one ring at a time to keep the stars grouped by texture.
-		for (uint32 ring = 0; ring < 2; ++ring)
+		for (uint32 j = 0; j < 16; ++j)
 		{
-			for (uint32 j = ring; j < 16; j += 2)
-			{
-				const Vec2 v = Vec2{ 0, ring ? -380 : -520 }.rotated(j * 22.5_deg);
-				stars.add({ .pos = pos, .velocity = v, .acceleration = -v / 0.9, .lifeTime = 900ms,
-					.size = ring ? 21.0 : 36.0, .angularVelocity = ring ? 5.0 : -5.0, .tag = ring });
-			}
+			const uint32 ring = j % 2;
+			const Vec2 v = Vec2{ 0, ring ? -380 : -520 }.rotated(j * 22.5_deg);
+			stars.add({ .pos = pos, .velocity = v, .acceleration = -v / 0.9, .lifeTime = 900ms,
+				.size = ring ? 27.0 : 36.0, .color = ring ? lamps[(tick / 120) % 2] : ice,
+				.angularVelocity = ring ? 5.0 : -5.0, .tag = ring });
 		}
 	};
 	bool paused = false, halo = true, burst = true, spokes = true, tail = true;
@@ -738,12 +872,7 @@ void Main()
 			}
 			if (spokes)
 			{
-				for (const auto& p : stars.particles())
-				{
-					const double fade = 1 - p.progress();
-					const Texture& texture = p.tag ? solid : outline;
-					texture.resized(p.size * fade).rotated(p.rotation).drawAt(p.pos, (p.tag ? light : ice).withAlpha(fade));
-				}
+				stars.draw(starSheet, { .scale = { 1, 0 } });
 			}
 			Circle{ ball(tick), 16 }.draw(Palette::White, ice).drawFrame(2);
 		}).draw(15, halo ? 1.15 : 0.0);

@@ -133,27 +133,6 @@ Image MakeSheet()
 	return atlas;
 }
 
-void DrawParticles(const ParticleSystem2D& particles, const SpriteSheet& sheet, const SpriteSheet& flame)
-{
-	auto sprite = sheet[0];
-	const double ratio = sprite.size.y / sprite.size.x;
-	for (const auto& p : particles.particles())
-	{
-		const double life = p.progress();
-		if (p.tag < 4)
-		{
-			sprite.uvRect = sheet.uvRect(p.tag);
-		}
-		else
-		{
-			const int frame = (p.tag == 4) ? flame.loopedIndexAt(p.age, 12_Hz) : flame.indexAtProgress(life);
-			sprite.uvRect = flame.uvRect(frame);
-		}
-		sprite.size = Float2{ p.size, p.size * ratio };
-		sprite.drawAt(p.pos, ColorF{ 1.0, Math::Sin(life * 180_deg) });
-	}
-}
-
 void Main()
 {
 	Window::Resize(1280, 820);
@@ -228,7 +207,11 @@ void Main()
 		title(U"Particles").draw(24, 742, accent);
 		label(U"64 / 8    Linear").draw(24, 774, cream);
 		particles.update();
-		DrawParticles(particles, small, smallFlame);
+		particles.draw(small, [&](const Particle2D& p)
+		{
+			if (p.tag < 4) { return static_cast<int32>(p.tag); }
+			return 4 + ((p.tag == 4) ? smallFlame.loopedIndexAt(p.age, 12_Hz) : smallFlame.indexAtProgress(p.progress()));
+		}, { .alpha = { 0, 1, [](double u) { return Math::Sin(u * 180_deg); } } });
 	}
 }
 ```

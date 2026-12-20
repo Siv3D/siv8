@@ -1136,7 +1136,7 @@
 # include <Siv3D/TrailMotion.hpp> // 時刻の関数から一定周期で点を生成して軌跡を描画
 
 // 2D パーティクル
-# include <Siv3D/ParticleSystem2D.hpp> // 粒子の発生・更新・描画と発生源（ParticleEmitter2D）
+# include <Siv3D/ParticleSystem2D.hpp> // 粒子の発生・更新・描画、発生源（ParticleEmitter2D）、絵柄と連番の選択（ParticleFrame2D）
 # include <Siv3D/ParticleStyle2D.hpp> // 寿命に沿った粒子の色や大きさの変化（ParticleCurve）
 
 ////////////////////////////////////////////////////////////////

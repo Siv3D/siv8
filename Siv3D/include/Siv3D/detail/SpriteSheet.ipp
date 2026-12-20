@@ -80,15 +80,30 @@ namespace s3d
 		return uvRectUnchecked(index);
 	}
 
-	inline int32 SpriteSheet::loopedIndexAt(const Duration elapsed, const Hertz frameRate) const noexcept
+	namespace detail
 	{
-		if (m_count <= 1)
+		[[nodiscard]]
+		inline int32 LoopedSpriteIndex(const int32 count, const Duration elapsed, const Hertz frameRate) noexcept
 		{
-			return (m_count - 1);
+			if (count <= 1)
+			{
+				return (count - 1);
+			}
+
+			const double frame = (std::max(0.0, elapsed.count()) * std::max(0.0, frameRate.count()));
+			return static_cast<int32>((frame < count) ? frame : std::fmod(frame, count));
 		}
 
-		const double frame = (std::max(0.0, elapsed.count()) * std::max(0.0, frameRate.count()));
-		return static_cast<int32>((frame < m_count) ? frame : std::fmod(frame, m_count));
+		[[nodiscard]]
+		inline int32 SpriteIndexAtProgress(const int32 count, const double progress) noexcept
+		{
+			return std::min(static_cast<int32>(std::clamp(progress, 0.0, 1.0) * count), (count - 1));
+		}
+	}
+
+	inline int32 SpriteSheet::loopedIndexAt(const Duration elapsed, const Hertz frameRate) const noexcept
+	{
+		return detail::LoopedSpriteIndex(m_count, elapsed, frameRate);
 	}
 
 	inline int32 SpriteSheet::loopedIndexAt(const Concept::FloatingPoint auto elapsedSec, const Hertz frameRate) const noexcept
@@ -98,7 +113,7 @@ namespace s3d
 
 	inline int32 SpriteSheet::indexAtProgress(const double progress) const noexcept
 	{
-		return std::min(static_cast<int32>(std::clamp(progress, 0.0, 1.0) * m_count), (m_count - 1));
+		return detail::SpriteIndexAtProgress(m_count, progress);
 	}
 
 	inline FloatRect SpriteSheet::uvRectUnchecked(const int32 index) const noexcept

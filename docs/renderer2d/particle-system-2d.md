@@ -1,13 +1,13 @@
 # ParticleSystem2D の設計と評価
 
 [粒子群・発生条件](../../Siv3D/include/Siv3D/ParticleSystem2D.hpp)と[描画設定](../../Siv3D/include/Siv3D/ParticleStyle2D.hpp)が公開仕様を持つ。
-[ギャラリー](../../Test/Manual/ParticleSystem2D.md)で 6 種類の演出を比較できる。[Twin Pulsars](../../Test/Manual/ParticleSystem2D.md#twin-pulsars) は同じ時刻で単発の衝突、手で配置した星、画像の連続放出を個別に検証する。
+[ギャラリー](../../Test/Manual/ParticleSystem2D.md)で 7 種類の演出を比較できる。[Twin Pulsars](../../Test/Manual/ParticleSystem2D.md#twin-pulsars) は同じ時刻で単発の衝突、手で配置した星、画像の連続放出を個別に検証する。
 
 [ParticleImage](../../app-dev/guides/particle-image.md) で素材を生成し、[同じ動きのまま絵柄を比較する](../../Test/Manual/ParticleImage.md)。
 
 ## 演出を分ける単位
 
-- 色や寸法を停止中にも調整できるよう、発生時の値と寿命に沿った描画倍率を分けた。各粒子にスタイルを複製せず、同じ粒子を異なるスタイルで重ね描きできる。白から橙にしたいときは基準色を白にして色曲線を使う。衝突ごとに色を変えるなら発生時に色を決め、描画時の倍率を白にする。画像や色曲線も別ならグループを分ける。
+- 色や寸法を停止中にも調整できるよう、発生時の値と寿命に沿った描画倍率を分けた。各粒子にスタイルを複製せず、同じ粒子を異なるスタイルで重ね描きできる。白から橙にしたいときは基準色を白にして色曲線を使う。衝突ごとに色を変えるなら発生時に色を決め、描画時の倍率を白にする。絵柄だけ違う場合は 1 枚のシートにまとめ、色曲線やブレンド設定も違う場合はグループを分ける。
 - 乱数の範囲と曲線の始点・終点はどちらも 2 値で書ける。範囲は発生時、曲線は描画時に評価する。曲線のキーとイージングはすべて誕生 0 → 寿命 1 の向き。[TrailStyle](../../Siv3D/include/Siv3D/Trail.hpp) の残り寿命に対する `EaseInQuad` と同じ減衰は `.alpha = { 1, 0, EaseOutQuad }` で得られる。初版はキー 4 個までを設定内で所有する。
 - 規則配置や相関のある初期値は C++ で組み立てる。例えばピンボールの火花が T 秒で単位方向 d に距離 R だけ減速しながら飛び、鉛直に `235 * t²` 落ちる場合、初速 `v = d * (2 * R / T)`、加速度 `Vec2{ 0, 470 } - v / T` で表せる。線の両端の色や、一部の粒子だけの先端光には読み取り専用ビューを使う。消滅で詰め直される配列の添字を装飾の識別に使わず、必要なら `tag` を付ける。
 - ジャックポットの 174 個の星は全て発生時から見えていて、11 群の運動開始だけが 19 ms ずつずれる。遅延放出に置き換えると冒頭の重なりが変わる。全体で時刻を共有する演出は [EffectGroup](../time/README.md#effectgroup-の時間と描画) に 1 件のエフェクトを登録し、その中で全ての星を描くと簡潔に書ける。帯は [Trail](../geometry2d/trail.md)、発光は [GlowLayer2D](render-texture-ops.md#glowlayer2d) に任せる。
@@ -31,21 +31,30 @@ Apple M2 / Metal での初版の参考値。上の条件で画像付き 10,000 �
 
 ### 同じシートから粒子ごとに選ぶ
 
-[素材の作例](../../Test/Manual/ImageProcessing.md) の最下段は `particles()` を追加順にたどり、
-[SpriteSheet](../../Siv3D/include/Siv3D/SpriteSheet.hpp) の静止画、年齢でループする炎、寿命を通して一度再生する炎を重ねる。
-`tag` の意味は発生側が決める。同じ長さの連番が複数ある場合は、各絵柄の `clip(first, count)` を先に用意しておくか、
-先頭の連番から求めた相対番号を `first + variant * count + frame` に使う。絵柄で並べ替えると半透明の合成結果が変わる。
-[原点・PMA・縮小](../image/README.md#スプライトシートの縮小と余白) の条件を共通にし、色倍率は通常の draw と同じく乗算前の値で渡す。
+[粒子ごとの絵柄の選び方](../../app-dev/guides/particle-image.md#粒子ごとに絵柄を選ぶ)を描画側に置くと、
+同じ運動を保ったままシートや再生方法を交換できる。年齢と寿命はシミュレーションの時計に従い、
+停止、途中の年齢での追加、再演に別の再生状態を持ち込まない。乱数を使うのは発生側で、タグの意味も発生側で決める。
+固定画像で使っていた識別番号をそのまま維持したいときは、絵柄や開始コマをタグで選ばない再生方法を使える。
 
-[コマ取得](../../Siv3D/include/Siv3D/detail/SpriteSheet.ipp) は全コマ分の表を持たない。
-[構築時](../../Siv3D/src/Siv3D/SpriteSheet/SivSpriteSheet.cpp) に配置とテクスチャの寸法を照合し、
-切り出した連番でも同じ逆寸法を使う。大量描画では `loopedIndexAt(p.age, rate)` または
-`indexAtProgress(t)` で得た相対番号から `uvRect(i)` だけを取り出せば、粒子ごとの所有ハンドルのコピーも省ける。
-無効な番号のゼロ UV はテクスチャの隅を指すので、空の連番や無効な絵柄の描画は呼び出し側で省く。
-[標準描画](../../Siv3D/src/Siv3D/ParticleSystem2D/SivParticleSystem2D.cpp) の幅基準に合わせるには、
-高さを `p.size * (double(cell.y) / cell.x)` とする。`TextureRegion::resized(s)` は長辺基準で、縦長の素材では幅が変わる。
+- [標準描画](../../Siv3D/src/Siv3D/ParticleSystem2D/SivParticleSystem2D.cpp) は無地、固定画像、シートで寸法・向き・色の計算を共有する。シートの再生方法は粒子の走査前に選び、寿命再生にはスタイルと同じ進行度を使う。単体の [SpriteSheet](../../Siv3D/include/Siv3D/detail/SpriteSheet.ipp) とコマ境界の計算を共有し、複数の連番でも粒子ごとの切り出しを省く。
+- [描画順とコマの検証](../../Test/Test_ParticleSprite2D.cpp) では半透明の粒子を重ねている。絵柄で並べ替えず、同じテクスチャの UV だけを替える。無効な番号のゼロ UV は左上の画素を指すため、選択関数が範囲外を返したときは描画登録を省く。[素材の作例](../../Test/Manual/ImageProcessing.md) の最下段は静止画と 2 種類の炎の再生を同じ列に混ぜる。
+- [原点・PMA・縮小](../image/README.md#スプライトシートの縮小と余白) の条件を共通にし、色倍率は乗算前の値で渡す。独自の座標変換で `particles()` をたどるときも、高さを `p.size * (double(cell.y) / cell.x)` とすると標準描画に合う。`TextureRegion::resized(s)` は長辺基準で、縦長の素材では幅が変わる。
 
-[描画登録の比較](../../Test/Test_SpriteSheetRendering.cpp) は
+### シートの描画登録を測る
+
+[粒子の比較](../../Test/Test_ParticleSprite2DBenchmark.cpp) は
+`CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ParticleSprite2D.submission_benchmark'` で単独実行する。
+上の火花と同じ寸法・速度追従・色曲線を使い、年齢 0～3 秒、連番は各 12 コマ、ループは 12 Hz とする。
+描画回数は方式ごとに単独のフレームで確認する。時間の比較ではフレーム間の負荷の違いを抑えるため、
+同一フレーム内で 6 方式の順をずらし、予熱後の各 30 回の中央値を取る。スタイルとコマ選択は計測に含め、生成・更新、クリア、Flush、GPU 実行は除く。
+
+Apple M2 / Metal で単独実行 3 回の参考値。1 万個の CPU 描画登録は固定領域 0.60～0.62 ms、
+タグで静止画を選ぶ場合 0.62～0.64 ms、寿命再生 0.66～0.69 ms、年齢ループ 0.73 ms 前後、
+4 種類のループと開始コマをタグで選ぶ場合 0.73～0.74 ms、関数で年齢ループを選ぶ場合 0.72～0.73 ms。
+各方式の単独描画では 1,000 個、10,000 個ともに 1 ドローだった。
+絶対時間はフレーム内の仕事量や実行間隔でも変わるため、同じ計測内の固定領域と比べる。
+
+[粒子のスタイルを含まない比較](../../Test/Test_SpriteSheetRendering.cpp) は
 `CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=SpriteSheet.benchmark.submission'` で実行する。
 16 px 四方の 1 万枚を同一テクスチャで描き、4 条件の順を毎フレームずらして 3 回の予熱後に 21 回の中央値を取る。
 1 枚ごとの選択と描画登録を含み、粒子更新、スタイル、回転、クリア、Flush、GPU 実行は除く。

@@ -32,7 +32,7 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
   [Shadow and glow gallery](../../Test/Manual/Renderer2DShadow.md)
 - **Text layout** [Anchors, wrapping and glyph geometry](text-layout.md)
 - **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers)
-- **Manual galleries** [Six particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
+- **Manual galleries** [Particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
   [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
   [TextStyle](../../Test/Manual/TextStyle.md) |
   [PatternCollection](../../Test/Manual/PatternCollection.md) |

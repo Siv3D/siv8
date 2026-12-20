@@ -13,7 +13,7 @@
 # include <Siv3D/RandomDuration.hpp>
 # include <Siv3D/RandomVec2.hpp>
 # include <Siv3D/FloatQuad.hpp>
-# include <Siv3D/TextureRegion.hpp>
+# include <Siv3D/SpriteSheet.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
@@ -158,8 +158,25 @@ namespace s3d
 
 				ColorF color = (p.color * style.tint(t));
 				color.a = std::clamp((color.a * style.alpha(t)), 0.0, 1.0);
-				submit(ParticleQuad(p, w, h, style.alignToVelocity), color.toFloat4());
+				submit(p, t, ParticleQuad(p, w, h, style.alignToVelocity), color.toFloat4());
 			}
+		}
+
+		void DrawSprites(const std::span<const Particle2D> particles, const ParticleStyle2D& style,
+			const SpriteSheet& sheet, const auto& selectFrame)
+		{
+			const Size cell = sheet.cellSize();
+			const double ratio = (static_cast<double>(cell.y) / cell.x);
+			const Texture& texture = sheet.texture();
+			auto* renderer = SIV3D_ENGINE(Renderer2D);
+			DrawParticles(particles, style, ratio, [&](const Particle2D& p, const double t, const FloatQuad& quad, const Float4& color)
+			{
+				const int32 index = selectFrame(p, t);
+				if ((0 <= index) && (index < sheet.frameCount()))
+				{
+					renderer->addTexturedQuad(texture, quad, sheet.uvRect(index), color);
+				}
+			});
 		}
 	}
 
@@ -301,7 +318,7 @@ namespace s3d
 		if (not isEmpty())
 		{
 			auto* renderer = SIV3D_ENGINE(Renderer2D);
-			DrawParticles(particles(), style, 1.0, [renderer](const FloatQuad& quad, const Float4& color)
+			DrawParticles(particles(), style, 1.0, [renderer](const Particle2D&, double, const FloatQuad& quad, const Float4& color)
 			{
 				renderer->addQuad(quad, color);
 			});
@@ -333,10 +350,75 @@ namespace s3d
 		const double ratio = std::abs(static_cast<double>(region.size.y) / region.size.x);
 
 		auto* renderer = SIV3D_ENGINE(Renderer2D);
-		DrawParticles(particles(), style, ratio, [&](const FloatQuad& quad, const Float4& color)
+		DrawParticles(particles(), style, ratio, [&](const Particle2D&, double, const FloatQuad& quad, const Float4& color)
 		{
 			renderer->addTexturedQuad(region.texture, quad, uv, color);
 		});
+		return *this;
+	}
+
+	const ParticleSystem2D& ParticleSystem2D::draw(const SpriteSheet& sheet, const ParticleFrame2D& frame, const ParticleStyle2D& style) const
+	{
+		if (isEmpty() || sheet.isEmpty() || sheet.texture().isEmpty())
+		{
+			return *this;
+		}
+
+		const int32 count = sheet.frameCount();
+		if (frame.m_mode == ParticleFrame2D::Mode::ByTag)
+		{
+			DrawSprites(particles(), style, sheet, [count](const Particle2D& p, double)
+			{
+				return static_cast<int32>(p.tag % static_cast<uint32>(count));
+			});
+			return *this;
+		}
+
+		if ((frame.m_variants <= 0) || ((count % frame.m_variants) != 0))
+		{
+			return *this;
+		}
+
+		const uint32 variants = static_cast<uint32>(frame.m_variants);
+		const int32 length = (count / frame.m_variants);
+		const auto firstFrame = [=](const uint32 tag)
+		{
+			return ((variants == 1) ? 0 : (static_cast<int32>(tag % variants) * length));
+		};
+		if (frame.m_mode == ParticleFrame2D::Mode::OverLife)
+		{
+			DrawSprites(particles(), style, sheet, [=](const Particle2D& p, const double t)
+			{
+				return (firstFrame(p.tag) + detail::SpriteIndexAtProgress(length, t));
+			});
+		}
+		else
+		{
+			DrawSprites(particles(), style, sheet, [=](const Particle2D& p, double)
+			{
+				const int32 first = firstFrame(p.tag);
+				const int32 index = detail::LoopedSpriteIndex(length, p.age, frame.m_frameRate);
+				if (not frame.m_phaseByTag)
+				{
+					return (first + index);
+				}
+
+				const uint32 n = static_cast<uint32>(length);
+				// Reduce the tag before adding the offset, even for the largest uint32 tag.
+				const uint32 shifted = (((p.tag / variants) % n) + static_cast<uint32>(index));
+				return (first + static_cast<int32>((shifted < n) ? shifted : (shifted - n)));
+			});
+		}
+		return *this;
+	}
+
+	const ParticleSystem2D& ParticleSystem2D::draw(const SpriteSheet& sheet, const FunctionRef<int32(const Particle2D&)> selectFrame,
+		const ParticleStyle2D& style) const
+	{
+		if (not (isEmpty() || sheet.isEmpty() || sheet.texture().isEmpty()))
+		{
+			DrawSprites(particles(), style, sheet, [&](const Particle2D& p, double) { return selectFrame(p); });
+		}
 		return *this;
 	}
 }

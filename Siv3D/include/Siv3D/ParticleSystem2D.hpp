@@ -13,6 +13,7 @@
 # include <span>
 # include <variant>
 # include "2DShapes.hpp"
+# include "FunctionRef.hpp"
 # include "Hertz.hpp"
 # include "ParticleStyle2D.hpp"
 # include "Random.hpp"
@@ -22,6 +23,7 @@ namespace s3d
 {
 	class Texture;
 	struct TextureRegion;
+	class SpriteSheet;
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -142,7 +144,7 @@ namespace s3d
 		/// @brief 角速度（rad/s）
 		double angularVelocity = 0.0;
 
-		/// @brief 発生時に決まり、粒子が消えるまで変わらない任意の番号。標準の描画には影響しません。
+		/// @brief 発生時に決まり、粒子が消えるまで変わらない任意の番号。シートの絵柄や再生開始位置の選択に使えます。
 		/// @see ParticleEmitter2D::tag
 		uint32 tag = 0;
 
@@ -153,6 +155,63 @@ namespace s3d
 		/// @return 発生時は 0、寿命に達すると 1。寿命が 0 の場合は 1
 		[[nodiscard]]
 		constexpr double progress() const noexcept;
+	};
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	ParticleFrame2D
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 粒子の連番を繰り返すときの設定
+	struct ParticleLoopOptions2D
+	{
+		/// @brief 同じ長さの連番の本数。例えば 24 コマを 2 本に分けると、各 12 コマです。
+		int32 variants = 1;
+
+		/// @brief true なら、各連番の中で `tag / variants` コマ進めた位置から再生します（整数除算、末尾の次は先頭）。
+		bool phaseByTag = false;
+	};
+
+	/// @brief スプライトシートから粒子ごとにコマを選ぶ方法
+	/// @remark 連番を複数使う場合は、絵柄ごとに全コマを続けて並べます。先頭から `tag % variants` 番目の連番を選びます。
+	/// variants が 0 以下、またはコマ数を割り切れない場合は描画しません。
+	/// @code
+	/// petals.draw(flowers, ParticleFrame2D::ByTag());
+	/// flames.draw(fire, ParticleFrame2D::Loop(12_Hz, { .phaseByTag = true }));
+	/// impacts.draw(rings, ParticleFrame2D::OverLife());
+	/// @endcode
+	class ParticleFrame2D
+	{
+	public:
+
+		/// @brief `tag % コマ数` の静止画を選びます。全 4 種類から抽選するには発生時に `.tag = { 0, 3 }` とします。
+		[[nodiscard]]
+		static constexpr ParticleFrame2D ByTag() noexcept;
+
+		/// @brief 粒子の寿命に合わせて先頭から末尾まで一度だけ再生します。
+		/// @param variants 同じ長さの連番の本数
+		[[nodiscard]]
+		static constexpr ParticleFrame2D OverLife(int32 variants = 1) noexcept;
+
+		/// @brief 各粒子の発生からの経過時間に合わせて繰り返し再生します。
+		/// @param frameRate 1 秒あたりのコマ数。0 以下なら開始位置で停止します。経過秒数との積は有限とします。
+		/// @param options 絵柄の数と開始位置の設定
+		[[nodiscard]]
+		static constexpr ParticleFrame2D Loop(Hertz frameRate, ParticleLoopOptions2D options = {}) noexcept;
+
+	private:
+
+		friend class ParticleSystem2D;
+
+		enum class Mode : uint8 { ByTag, OverLife, Loop };
+
+		Mode m_mode;
+		bool m_phaseByTag;
+		int32 m_variants;
+		Hertz m_frameRate;
+
+		constexpr ParticleFrame2D(Mode mode, int32 variants, Hertz frameRate, bool phaseByTag) noexcept;
 	};
 
 	////////////////////////////////////////////////////////////////
@@ -295,6 +354,33 @@ namespace s3d
 		/// @param style 描画設定
 		/// @return `*this`
 		const ParticleSystem2D& draw(const TextureRegion& region, const ParticleStyle2D& style = {}) const SIV3D_LIFETIMEBOUND;
+
+		/// @brief 粒子の tag で静止画を選びます。ParticleFrame2D::ByTag() を指定するのと同じです。
+		/// @param sheet シート全体または clip() で切り出した範囲
+		/// @param style 描画設定
+		/// @return `*this`
+		/// @remark 全粒子で同じコマを描くなら、`draw(sheet[i], style)` でコマ選択を 1 回にまとめられます。
+		/// @see @ref particle_draw_sheet
+		const ParticleSystem2D& draw(const SpriteSheet& sheet, const ParticleStyle2D& style = {}) const SIV3D_LIFETIMEBOUND;
+
+		/// @brief 粒子ごとにコマを選び、追加順に描きます。幅を size として、コマの縦横比を保った画像にスタイルを適用します。
+		/// @anchor particle_draw_sheet
+		/// @param sheet シート全体または clip() で切り出した範囲。空なら描画しません。
+		/// @param frame コマの選び方
+		/// @param style 描画設定
+		/// @return `*this`
+		const ParticleSystem2D& draw(const SpriteSheet& sheet, const ParticleFrame2D& frame,
+			const ParticleStyle2D& style = {}) const SIV3D_LIFETIMEBOUND;
+
+		/// @brief 粒子ごとのコマ番号を関数で指定して描きます。静止画と長さの異なる連番などを混在させられます。
+		/// @param sheet シート全体または clip() で切り出した範囲。空なら描画しません。
+		/// @param selectFrame 範囲の先頭を 0 としたコマ番号を返す関数。範囲外ならその粒子を描きません。
+		/// @param style 描画設定
+		/// @return `*this`
+		/// @remark 関数はこの呼び出しの間だけ使用します。関数内で描画中のグループやシートを変更しないでください。
+		/// @see @ref particle_draw_sheet
+		const ParticleSystem2D& draw(const SpriteSheet& sheet, FunctionRef<int32(const Particle2D&)> selectFrame,
+			const ParticleStyle2D& style = {}) const SIV3D_LIFETIMEBOUND;
 
 		////////////////////////////////////////////////////////////////
 		//

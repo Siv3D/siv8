@@ -174,18 +174,19 @@ void Main()
 		}
 		else
 		{
-			auto sprite = sheet[0];
+			const ParticleStyle2D fade{ .alpha = { 0, 1, [](double u) { return Math::Sin(u * 180_deg); } } };
 			for (int i : step(6))
 			{
 				const Vec2 center{ 200 + i % 3 * 400, 188 + i / 3 * 420 };
-				for (const auto& p : particles.particles())
+				const Transformer2D move{ Mat3x2::Translate(center) };
+				particles.draw(sheet, [&](const Particle2D& p)
 				{
 					const int id = picks[i][p.tag];
-					sprite.uvRect = (id < 18) ? sheet.uvRect(id) : loops[id - 18].uvRect(loops[id - 18].loopedIndexAt(p.age, 12_Hz));
-					sprite.size = Float2{ p.size, p.size };
-					sprite.rotated(p.rotation).drawAt(center + p.pos, ColorF{ 1, Math::Sin(p.progress() * 180_deg) });
-				}
-				label(groups[i]).drawAt(center + Vec2{ 0, 189 }, (i < 3) ? bottom : top);
+					if (id < 18) { return id; }
+					const int group = id - 18;
+					return 18 + group * Frames + loops[group].loopedIndexAt(p.age, 12_Hz);
+				}, fade);
+				label(groups[i]).drawAt(0, 189, (i < 3) ? bottom : top);
 			}
 		}
 	}
