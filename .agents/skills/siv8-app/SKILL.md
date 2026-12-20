@@ -37,6 +37,11 @@ description: >-
    For [particle effects](../../../app-dev/guides/particle-image.md#作例をゲームに組み込む),
    adapt one self-contained effect to the game's events and clock. Check the
    result at gameplay size over both light and dark backgrounds.
+   When Latin lettering or numbers carry the look of a game, open the relevant
+   image in the [game font guide](../../../app-dev/guides/game-fonts.md).
+   Start with a display face for titles, hits, scores, and timers. Keep M+ for
+   body text, Japanese labels, and mixed text that should read as a unit.
+   Check whether the chosen face is bundled and preview it at gameplay size.
    For [shadows and glows](../../../app-dev/guides/shadow-and-glow.md),
    choose between drawing each shape and recording a layer based on how
    overlaps should blend and whether the glow should retain source colors.

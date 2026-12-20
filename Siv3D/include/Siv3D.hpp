@@ -1058,7 +1058,7 @@
 
 // フォントの読み込みと書体
 # include <Siv3D/Font.hpp> // フォントの読み込み・フォールバックの追加・文字列の描画
-# include <Siv3D/Typeface.hpp> // 日本語・絵文字・アイコンなどの組み込み書体
+# include <Siv3D/Typeface.hpp> // 日本語・ゲーム向け英数字・絵文字・アイコンなどの組み込み書体
 # include <Siv3D/FontMethod.hpp> // ビットマップと MSDF の描画方式の選択
 # include <Siv3D/FontOptions.hpp> // 書体のインデックス・太字・斜体などの設定
 # include <Siv3D/FontFaceProperties.hpp> // 書体名・収録グリフ数・対応機能などの情報

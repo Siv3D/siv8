@@ -68,7 +68,7 @@ namespace s3d
 		};
 
 		/// @brief エンジンで使用するリソースの一覧
-		static constexpr std::array<EngineResourceDetail, 12> EngineResources
+		static constexpr std::array<EngineResourceDetail, 14> EngineResources
 		{{
 			{ U"font/", U"min/siv3d-min.otf", true, true },
 			{ U"font/", U"noto-cjk/NotoSansCJK-Medium.ttc", false, true },
@@ -81,6 +81,8 @@ namespace s3d
 			{ U"font/", U"mplus/mplus-1p-bold.ttf", false, true },
 			{ U"font/", U"mplus/mplus-1p-heavy.ttf", false, true },
 			{ U"font/", U"mplus/mplus-1p-black.ttf", false, true },
+			{ U"font/", U"changaone/ChangaOne-Italic.ttf", false, true },
+			{ U"font/", U"oxanium/Oxanium-ExtraBold.ttf", false, true },
 			{ U"font/", U"materialdesignicons/materialdesignicons-webfont.ttf", false, true },
 		}};
 	}

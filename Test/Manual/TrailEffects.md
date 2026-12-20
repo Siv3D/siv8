@@ -24,8 +24,8 @@ alignment and low sampling rates, use [Infinity Rally](Trail.md).
 - Six white stars trace identical petals around the central star. Each
   petal has a tail from the first frame.
 - Two rounded tips stay opposite each other as the loading ring changes
-  speed, color and thickness. The outer arc reaches a full circle before
-  the percentage resets.
+  speed, color and thickness. The percentage stays centered inside the ring
+  through 100%. The outer arc reaches a full circle before the counter resets.
 - Pausing freezes all four panels, including the fading bolts and progress
   counter. Toggling glow changes the halo while the paths stay in place.
 
@@ -40,7 +40,8 @@ void Main()
 	Scene::Configure(SceneConfig::Fixed({ 1600, 900 }));
 	Scene::SetBackground(ColorF{ U"#06091A" });
 	Window::SetTitle(U"Siv3D  /  Trail      Space   Pause      Shift   Slow motion      G   Glow");
-	const Font label{ 23, Typeface::Heavy }, number{ 18, Typeface::Medium }, percent{ 45, Typeface::Bold };
+	const Font label{ 23, Typeface::Heavy }, number{ 18, Typeface::Medium };
+	const Font percent{ 45, Typeface::Oxanium_ExtraBold };
 	const ColorF orange{ U"#FF7544" }, blue{ U"#328CFF" }, violet{ U"#BF64FF" }, mint{ U"#38FFCB" };
 	const ColorF colors[]{ orange, blue, violet, mint };
 	GlowLayer2D glow{ Scene::Size(), GlowQuality::High };

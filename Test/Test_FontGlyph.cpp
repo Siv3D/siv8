@@ -84,6 +84,54 @@ namespace
 	}
 }
 
+TEST_CASE("Font.game_typefaces")
+{
+	struct GameFont
+	{
+		Typeface typeface;
+		StringView postscriptName;
+		FilePathView resourcePath;
+	};
+
+	constexpr GameFont fonts[]{
+		{ Typeface::ChangaOne_Italic, U"ChangaOne-Italic", U"engine/font/changaone/ChangaOne-Italic.ttf.zstdcmp" },
+		{ Typeface::Oxanium_ExtraBold, U"Oxanium-ExtraBold", U"engine/font/oxanium/Oxanium-ExtraBold.ttf.zstdcmp" },
+	};
+
+	for (const auto& [typeface, postscriptName, resourcePath] : fonts)
+	{
+		CAPTURE(typeface);
+		// A previously populated engine cache can hide a missing resource.
+		CHECK(FileSystem::Exists(Resource(resourcePath)));
+		REQUIRE(Font::IsAvailable(typeface));
+
+		for (const FontMethod method : { FontMethod::Bitmap, FontMethod::MSDF })
+		{
+			CAPTURE(method);
+			const Font font{ method, 64, typeface };
+			REQUIRE(font);
+			CHECK(font.method() == method);
+			CHECK(font.postscriptName() == postscriptName);
+
+			for (const char32 ch : StringView{ U"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 +-−±×÷/:.,%!" })
+			{
+				INFO("character = " << static_cast<uint32>(ch));
+				CHECK(font.hasGlyph(ch));
+			}
+
+			// Compare the drawing advances. The last glyph's bounds can change region().w.
+			const auto advances = font(U"0123456789").getXAdvances(32);
+			REQUIRE(advances.size() == 10);
+			REQUIRE(advances.front() > 0);
+			for (size_t i = 1; i < advances.size(); ++i)
+			{
+				CAPTURE(i);
+				CHECK(advances[i] == Test::Approx(advances.front()));
+			}
+		}
+	}
+}
+
 TEST_CASE("Font.glyph_after_reader_source_closed")
 {
 	const auto path = GetTypefaceInfo(Typeface::Regular, FontMethod::Bitmap).path;

@@ -37,6 +37,7 @@ void Main()
 	Scene::Configure(SceneConfig::Fixed({ 1080, 680 }));
 	Scene::SetBackground(ColorF{ U"#0B1121" });
 	const Font text{ 24, Typeface::Medium }, bold{ 34, Typeface::Bold };
+	const Font visits{ 26, Typeface::Oxanium_ExtraBold };
 	const ColorF mint{ U"#65E7C5" }, blue{ U"#75BFFF" }, gold{ U"#FFD086" }, muted{ U"#A6B5CF" };
 
 	const auto notice = [](int frame)
@@ -92,7 +93,7 @@ void Main()
 			RoundRect{ x, 286 - 1.3 * values[i], 38, 1.3 * values[i], 5 }.draw(mint.withAlpha(0.1));
 			RoundRect{ x, 286 - h, 38, h, 5 }.draw(Arg::top = mint, Arg::bottom = blue);
 		}
-		bold(int(total + 0.5)).draw(26, Anchor::MiddleRight, 506, 118);
+		visits(int(total + 0.5)).draw(Anchor::MiddleRight, 506, 118);
 
 		// Staggered ripples
 		text(U"03    Echo").draw(18, 52, 350, blue);

@@ -56,12 +56,19 @@ namespace
 		StringView type = code.substr(0, code.find(U'{')).substr(StringView{ U"Pattern::" }.size());
 	};
 
+	struct ArtworkFonts
+	{
+		Font title{ FontMethod::MSDF, 48, Typeface::Heavy };
+		Font hud{ FontMethod::MSDF, 48, Typeface::Oxanium_ExtraBold };
+		Font display{ FontMethod::MSDF, 48, Typeface::ChangaOne_Italic };
+	};
+
 	struct Preset
 	{
 		StringView name;
 		Paint base;
 		Optional<Paint> overlay = none;
-		void (*artwork)(const Font&) = nullptr;
+		void (*artwork)(const ArtworkFonts&) = nullptr;
 	};
 
 	// Capture the expression for copying without reverse-engineering packed parameters.
@@ -411,9 +418,9 @@ namespace
 	// Foregrounds are independent of the patterns. All coordinates are local to the swatch.
 	constexpr ColorF C(StringView hex) { return ColorF{ hex }; }
 
-	void Gem(const Font& font)
+	void Gem(const ArtworkFonts& fonts)
 	{
-		font(U"Rare crystal").draw(29, 26, 14);
+		fonts.hud(U"Rare crystal").draw(31, 26, 20);
 		for (int i = 0; i < 3; ++i)
 			Shape2D::Star(10, { 38.0 + 25 * i, 73 }).draw(C(U"#FFDE6C"));
 		for (auto p : { Vec2{ 267, 24 }, Vec2{ 375, 66 }, Vec2{ 367, 15 } })
@@ -429,7 +436,7 @@ namespace
 		Triangle{ { 345, 40 }, d, c }.draw(C(U"#83EDFF"));
 	}
 
-	void Sunset(const Font& font)
+	void Sunset(const ArtworkFonts& fonts)
 	{
 		Circle{ 305, 53, 30 }.draw(C(U"#FFE59C"));
 		Triangle{ { 90, 89 }, { 204, 37 }, { 340, 89 } }.draw(C(U"#BC5360"));
@@ -438,34 +445,33 @@ namespace
 		Quad{ { 0, 67 }, { 66, 54 }, { 239, 91 }, { 0, 91 } }.draw(C(U"#66304E"));
 		RectF{ 0, 79, 420, 25 }.rounded(12).draw(C(U"#3D2B47"));
 		RectF{ 0, 79, 420, 13 }.draw(C(U"#3D2B47"));
-		font(U"STAGE   03").draw(18, 22, 15, C(U"#632943"));
-		font(U"SUNSET   PASS").drawAt(13, 210, 91, C(U"#FFE5D0"));
+		fonts.hud(U"STAGE   03").draw(18, 22, 15, C(U"#632943"));
+		fonts.title(U"SUNSET   PASS").drawAt(13, 210, 91, C(U"#FFE5D0"));
 	}
 
-	void TimeTrial(const Font& font)
+	void TimeTrial(const ArtworkFonts& fonts)
 	{
 		Quad{ { 29, 12 }, { 305, 12 }, { 259, 92 }, { 12, 92 } }.draw(C(U"#FDD949"));
 		for (int x : { 316, 341 })
 			Quad{ { x, 12 }, { x + 14, 12 }, { x - 32, 92 }, { x - 46, 92 } }.draw(C(U"#FC514B"));
-		const Transformer2D tilt{ Mat3x2::ShearX(0.2f) };
-		font(U"TIME TRIAL").drawAt(33, 166, 50, C(U"#141930"));
+		fonts.display(U"TIME TRIAL").drawAt(33, 151, 52, C(U"#141930"));
 	}
 
-	void Radar(const Font& font)
+	void Radar(const ArtworkFonts& fonts)
 	{
 		const Vec2 center{ 302, 52 };
 		Circle{ center, 48 }.drawPie(24_deg, 53_deg, C(U"#58E3B05E"));
 		Line{ center, center.movedBy(46, -11) }.draw(2, C(U"#70F6C3"));
 		for (auto p : { Vec2{ 333, 32 }, Vec2{ 277, 65 }, Vec2{ 296, 18 } })
 			Circle{ p, 3.5 }.draw(C(U"#D7FF8E"));
-		font(U"03").draw(40, 23, 9, C(U"#AAFFDE"));
-		font(U"SIGNALS").draw(13, 26, 65, C(U"#AAFFDE"));
+		fonts.hud(U"03").draw(40, 23, 9, C(U"#AAFFDE"));
+		fonts.title(U"SIGNALS").draw(13, 26, 65, C(U"#AAFFDE"));
 	}
 
-	void Honey(const Font& font)
+	void Honey(const ArtworkFonts& fonts)
 	{
 		const auto dark = C(U"#502736");
-		font(U"Honey Rush").drawAt(30, 125, 52, dark);
+		fonts.display(U"Honey Rush").drawAt(36, 125, 52, dark);
 		for (int x : { 307, 335 })
 			Circle{ x, 32, 15 }.draw(C(U"#FFF9D8")).drawFrame(3, dark);
 		Ellipse{ 323, 59, 37, 24 }.draw(C(U"#FFB723")).drawFrame(4, dark);
@@ -474,29 +480,30 @@ namespace
 		Circle{ 343, 55, 4 }.draw(dark);
 	}
 
-	void Record(const Font& font)
+	void Record(const ArtworkFonts& fonts)
 	{
 		Circle{ 334, 52, 30 }.draw(C(U"#F6726B"));
 		Circle{ 334, 52, 24 }.drawFrame(1, C(U"#FFCFA9"));
 		Circle{ 334, 52, 5 }.draw(C(U"#19192E"));
-		font(U"NOW PLAYING").draw(12, 26, 20, C(U"#FFA099"));
-		font(U"Night Drive").draw(29, 24, 37);
+		fonts.title(U"NOW PLAYING").draw(12, 26, 20, C(U"#FFA099"));
+		fonts.hud(U"Night Drive").draw(31, 24, 43);
 	}
 
-	void Combo(const Font& font)
+	void Combo(const ArtworkFonts& fonts)
 	{
 		const Transformer2D tilt{ Mat3x2::Rotate(-5_deg, { 210, 52 }) };
-		font(U"PERFECT!").drawAt(48, 213, 55, C(U"#FA5488"));
-		font(U"PERFECT!").drawAt(48, 210, 51, C(U"#1B1948"));
+		const auto text = fonts.display(U"PERFECT!");
+		text.drawAt(48, 213, 55, C(U"#FA5488"));
+		text.drawAt(48, 210, 51, C(U"#1B1948"));
 	}
 
-	void Regatta(const Font& font)
+	void Regatta(const ArtworkFonts& fonts)
 	{
 		Circle{ 340, 39, 26 }.draw(C(U"#FFCA62"));
 		Triangle{ { 318, 11 }, { 318, 65 }, { 277, 65 } }.draw();
 		Triangle{ { 323, 28 }, { 351, 65 }, { 323, 65 } }.draw(C(U"#FC6E5E"));
 		Quad{ { 272, 70 }, { 358, 70 }, { 342, 83 }, { 288, 83 } }.draw(C(U"#19364C"));
-		font(U"Island Hop").draw(30, 24, 29, C(U"#153453"));
+		fonts.display(U"Island Hop").draw(36, 24, 27, C(U"#153453"));
 	}
 
 	const Preset ShowcasePresets[] =
@@ -638,7 +645,7 @@ void Main()
 	Window::SetTitle(U"Pattern collection");
 	Scene::Configure(SceneConfig::Fixed({ 1112, 700 }));
 	Scene::SetBackground(C(U"#11141D"));
-	const Font title{ FontMethod::MSDF, 48, Typeface::Heavy };
+	const ArtworkFonts fonts;
 	const Font ui{ FontMethod::MSDF, 28, Typeface::Medium };
 	const auto& args = System::GetCommandLineArgs();
 	const bool captureAll = args.contains(U"--capture-all");
@@ -678,9 +685,9 @@ void Main()
 
 		if (!capture && KeyLeft.down()) { index = (index + Count - 1) % Count; page = 0; }
 		if (!capture && KeyRight.down()) { index = (index + 1) % Count; page = 0; }
-		Sidebar(ui, title, index, page, capture);
+		Sidebar(ui, fonts.title, index, page, capture);
 		const auto& collection = Collections[index];
-		title(collection.name).draw(27, 218, 15, Light);
+		fonts.title(collection.name).draw(27, 218, 15, Light);
 		const size_t pages = (collection.presets.size() + CardsPerPage - 1) / CardsPerPage;
 		if (pages > 1)
 		{
@@ -712,7 +719,7 @@ void Main()
 			const RoundRect panel{ 0, 0, 420, 104, 12 };
 			panel.draw(Animate(preset.base.pattern, time, scroll));
 			if (preset.overlay) { panel.draw(Animate(preset.overlay->pattern, time, scroll)); }
-			if (artwork && preset.artwork) { preset.artwork(title); }
+			if (artwork && preset.artwork) { preset.artwork(fonts); }
 			if (!capture && panel.mouseOver())
 			{
 				Cursor::RequestStyle(CursorStyle::Hand);

@@ -8,6 +8,7 @@ Name | Version
 [Basis Universal](https://github.com/BinomialLLC/basis_universal) | v2.50
 [bc7enc](https://github.com/richgel999/bc7enc_rdo) | 
 [Box2D](https://github.com/erincatto/box2d) | v3.2.0 + [selected fixes](docs/development/third-party.md#box2d)
+[Changa One Italic](https://fonts.google.com/specimen/Changa+One) | Version 1.003
 [CoreRT](https://github.com/dotnet/corert) | 
 [cpu_features](https://github.com/google/cpu_features) | v0.11.0
 [DirectXMath](https://github.com/microsoft/DirectXMath) | June 2026
@@ -51,6 +52,7 @@ Name | Version
 [Oniguruma](https://github.com/kkos/oniguruma) | v6.9.9
 [OpenCV](https://github.com/opencv/opencv) | 4.10.0
 [oscpack](http://www.rossbencina.com/code/oscpack) | 1.1.0
+[Oxanium ExtraBold](https://fonts.google.com/specimen/Oxanium) | Version 2.000
 [pcg-cpp](https://github.com/imneme/pcg-cpp) | 
 [PDFium](https://pdfium.googlesource.com/pdfium/) | 
 [PFFFT](https://bitbucket.org/jpommier/pffft/src/master/) | 

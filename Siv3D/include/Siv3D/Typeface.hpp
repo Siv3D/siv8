@@ -55,8 +55,14 @@ namespace s3d
 		/// @brief 最も太いサイズの M+ 1p フォント	
 		Mplus_Black,
 
-		///// @brief マテリアルデザイン・アイコンフォント
+		/// @brief マテリアルデザイン・アイコンフォント
 		Icon_MaterialDesign,
+
+		/// @brief Changa One Italic。ダメージやコンボの表示に適した太い斜体の英数字フォントです。数字は等幅です。
+		ChangaOne_Italic,
+
+		/// @brief Oxanium ExtraBold。スコアやタイマーの表示に適した角張った英数字フォントです。数字は等幅です。
+		Oxanium_ExtraBold,
 
 		/// @brief 非常に細いサイズの M+ 1p フォント
 		Thin		= Mplus_Thin,

@@ -38,6 +38,7 @@ void Main()
 	const ColorF mint{ U"#50E2CD" }, gold{ U"#FFC567" }, rose{ U"#FF7694" }, blue{ U"#7EACFF" };
 	Scene::SetBackground(ink);
 	const Font label{ 24, Typeface::Medium }, title{ 36, Typeface::Bold };
+	const Font hpFont{ 21, Typeface::Oxanium_ExtraBold };
 	const Texture icons[] = { Texture{ Shape2D::Star(46), 100 }, Texture{ Shape2D::Heart(42), 100 },
 		Texture{ Shape2D::Hexagon(42), 100, Arg::thickness = 10.0 } };
 	const ColorF colors[] = { gold, rose, mint };
@@ -141,7 +142,7 @@ void Main()
 		const auto gauge = [&](int y, StringView name, double value, ColorF color)
 		{
 			label(name).draw(17, Anchor::MiddleLeft, 602, y - 30, muted);
-			title(int(Math::Round(value))).draw(21, Anchor::MiddleRight, 1056, y - 30, color);
+			hpFont(int(Math::Round(value))).draw(Anchor::MiddleRight, 1056, y - 30, color);
 			RoundRect{ 602, y - 9, 454, 18, 9 }.draw(ink);
 			RoundRect{ 602, y - 9, 4.54 * value, 18, 9 }.draw(color);
 			const double x = 602 + 4.54 * hp;

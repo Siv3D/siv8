@@ -38,7 +38,7 @@ visibility, restyling and replay at an exact tick.
 | Arcade | P | Pixel Burst | The blast, smoke and sparks share a crisp pixel grid. The smoke keeps its dark outline over light backgrounds. |
 | Action | I | Ink Slash | Ink scatters from the advancing tip of each brush stroke. The dry streaks remain as the spray falls. |
 | Water | S | Splash | Water jets break into drops. The larger drops kick up foam and rings when they land. |
-| UI | D | Combat Text | Numbers pop up over each hit and keep their value as they fade. Healing uses a green plus sign. |
+| UI | D | Combat Text | Outlined numbers pop up over each hit and keep their value as they shrink and fade. The green plus sign stays legible beside the healing amount. |
 
 While paused the entire image stays still, including the flame and glow.
 Restarting recreates the opening composition without particles from the
@@ -1062,7 +1062,7 @@ struct Splash
 
 struct CombatText
 {
-	const Font font{ FontMethod::MSDF, 64, 12, Typeface::Black };
+	const Font font{ FontMethod::MSDF, 64, 12, Typeface::ChangaOne_Italic };
 	const Texture impact{ ParticleImage::Star(512, { .points = 13, .innerRadius = 0.57,
 		.bulge = 0.12, .tipRoundness = 0, .valleyRoundness = 0, .roughness = 0.58 }) };
 	const Texture glint{ ParticleImage::Star(48, { .points = 4, .bulge = -0.83, .tipRoundness = 0 }) };

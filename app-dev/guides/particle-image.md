@@ -31,7 +31,7 @@ while (System::Update())
 | ドット絵の爆発 | `PixelBurst` | `fx.burst(pos);` シーン上の位置を渡します。内部で低解像度の座標に変換します。 |
 | 墨の斬撃 | `InkSlash` | `fx.slash(pos, -26_deg, fx.ink);` 筆の中心、角度、色を指定します。 |
 | 水柱と着水の波紋 | `Splash` | `fx.burst(pos);` 水面の位置から水滴を飛ばします。 |
-| ダメージ・回復量 | `CombatText` | `fx.show(pos, 350);` でダメージ、`fx.show(pos, 80, true);` で回復を表示します。 |
+| [ダメージ・回復量の数字](game-fonts.md) | `CombatText` | `fx.show(pos, 350);` でダメージ、`fx.show(pos, 80, true);` で回復を表示します。 |
 
 各作例は 1 回の `update()` で 1/120 秒進みます。ゲームに同じ刻みの更新ループがあればそこに入れます。
 上の例では 1 フレームに更新が何回あっても、クリック 1 回で爆発は 1 回です。物理の衝突で発生させる場合は、

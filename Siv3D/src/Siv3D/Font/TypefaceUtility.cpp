@@ -63,6 +63,10 @@ namespace s3d
 			return{ (fontFilePath + U"mplus/mplus-1p-black.ttf"), 0, U"", fontMethod };
 		case Typeface::Icon_MaterialDesign:
 			return{ (fontFilePath + U"materialdesignicons/materialdesignicons-webfont.ttf"), 0, U"", fontMethod };
+		case Typeface::ChangaOne_Italic:
+			return{ (fontFilePath + U"changaone/ChangaOne-Italic.ttf"), 0, U"", fontMethod };
+		case Typeface::Oxanium_ExtraBold:
+			return{ (fontFilePath + U"oxanium/Oxanium-ExtraBold.ttf"), 0, U"", fontMethod };
 		}
 
 		return{ U"", 0, U"", FontMethod::Bitmap };
