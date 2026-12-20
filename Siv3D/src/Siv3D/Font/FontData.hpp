@@ -200,6 +200,9 @@ namespace s3d
 		bool shapeRun(StringView text, TextRange range, hb_script_t script, hb_language_t language,
 			ReadingDirection direction, EnableLigatures ligatures, double size, Array<ShapedGlyph>& dst);
 
+		[[nodiscard]]
+		bool getLigatureCarets(GlyphIndex glyphIndex, double size, std::span<double> positions) const;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	getGlyphCache

@@ -193,6 +193,9 @@ namespace s3d
 		[[nodiscard]]
 		bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options, bool multiline) override;
 
+		[[nodiscard]]
+		bool getLigatureCarets(Font::IDType handleID, GlyphIndex glyphIndex, double size, std::span<double> positions) override;
+
 		bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
 			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color) override;
 

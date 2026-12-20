@@ -25,6 +25,7 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
   [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
   [Procedural patterns](patterns.md)
 - **Text** [Rich text, single lines and paragraph layout](text-line.md) |
+  [Hit testing, selection and text reveal](text-line.md#位置照会と文字送り) |
   [Unicode boundaries, Japanese line breaking and BudouX](text-boundaries.md) |
   [Inline icons and font weights](text-icons.md)
 - **Particle effects** [ParticleSystem2D](particle-system-2d.md)

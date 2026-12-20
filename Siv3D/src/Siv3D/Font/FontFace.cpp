@@ -15,7 +15,15 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/GlyphIndex.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <Siv3D/Utility.hpp>
+# include <array>
 # include <cmath>
+
+# if SIV3D_PLATFORM(WINDOWS) | SIV3D_PLATFORM(MACOS)
+#	include <ThirdParty-prebuilt/harfbuzz/hb-ot.h>
+# else
+#	include <harfbuzz/hb-ot.h>
+# endif
 
 # include <ThirdParty/skia/include/core/SkStream.h>
 
@@ -322,6 +330,35 @@ namespace s3d
 			return false;
 		}
 		positions = { pos, count };
+		return true;
+	}
+
+	bool FontFace::getLigatureCarets(const GlyphIndex glyphIndex, const double size, const std::span<double> positions) const
+	{
+		if ((not m_face) || positions.empty())
+		{
+			return false;
+		}
+
+		// 長い合字でも一時領域を確保し直さず、GDEF の総数と各回の取得数を照合する。
+		std::array<hb_position_t, 8> carets;
+		const double scale = (size / m_info.baseSize);
+		for (uint32 first = 0; first < positions.size();)
+		{
+			const uint32 requested = static_cast<uint32>(Min(carets.size(), (positions.size() - first)));
+			uint32 count = requested;
+			const uint32 total = ::hb_ot_layout_get_ligature_carets(m_hbObjects->hbFont, HB_DIRECTION_LTR,
+				glyphIndex, first, &count, carets.data());
+			if ((total != positions.size()) || (count != requested))
+			{
+				return false;
+			}
+			for (uint32 i = 0; i < count; ++i)
+			{
+				positions[first + i] = ((carets[i] / 64.0) * scale);
+			}
+			first += count;
+		}
 		return true;
 	}
 

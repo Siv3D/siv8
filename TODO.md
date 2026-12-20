@@ -20,7 +20,7 @@
 
 ## `Siv3D/include/Siv3D/DrawableText.hpp`
 
-- [テキスト本体の第 3 段階](docs/renderer2d/proposals/text-rendering.md#本体の実装順)で、[段落の原文と配置の対応](docs/renderer2d/text-line.md#原文から拡張するための情報)を使って位置照会、ドラッグ選択、コピー、文字送りを実装する。画像・合字・省略記号・空行を含む文章で幅変更後も選択範囲を保つ。
+- [テキスト本体の第 4 段階](docs/renderer2d/proposals/text-rendering.md#本体の実装順)で、`DrawableText`、図形化、`Print`、SimpleGUI を順に[共通の配置](docs/renderer2d/text-line.md)へ移す。短文の負荷、アンカー、縦書き、双方向、シェーダと効果を検証しながら旧処理を整理する。
 - [基準測定](docs/renderer2d/text-rendering-baseline.md)を Windows でも実施する。HarfBuzz の送り・位置補正を取り込む際に、文字体系と方向が混在する区間の分割、代替書体の境界の連結形、ヒンティング・言語別の差を比較する。段落単位の再利用と画像生成を伴わない計測を検証する。
 - [テキストレンダリングの集中検証](docs/renderer2d/text-layout.md)で、末尾空行の高さが Bitmap と MSDF で異なる問題と省略後の幅超過を解消し、回帰テストを追加する。矩形の高さが 1 行に満たない場合や省略記号だけでも収まらない場合の契約も確認する。
 

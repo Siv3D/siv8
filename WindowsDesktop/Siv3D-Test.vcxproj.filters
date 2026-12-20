@@ -574,6 +574,9 @@
     <ClCompile Include="..\Test\Test_TextLayout.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_TextLayoutSelection.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_TextLine.cpp">
       <Filter>Test</Filter>
     </ClCompile>

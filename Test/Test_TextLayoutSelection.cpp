@@ -1,0 +1,326 @@
+//-----------------------------------------------
+// This file is part of the Siv3D Engine.
+// Copyright (c) 2008-2026 Ryo Suzuki
+// Copyright (c) 2016-2026 OpenSiv3D Project
+// Licensed under the MIT License.
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+# include <algorithm>
+# if SIV3D_PLATFORM(MACOS)
+#	include "TextShapingFont.hpp"
+#	include <ThirdParty-prebuilt/harfbuzz/hb-ot.h>
+# endif
+
+namespace
+{
+	TextHit CheckHit(const TextLayout& layout, const Vec2 point, const size_t line, const size_t caret,
+		const TextRange source, const size_t span = 0)
+	{
+		CAPTURE(point);
+		const auto hit = layout.hitTest(point);
+		REQUIRE(hit);
+		CHECK(hit->inside);
+		CHECK_FALSE(hit->ellipsis);
+		CHECK(hit->lineIndex == line);
+		CHECK(hit->position.index == caret);
+		CHECK(hit->source == source);
+		CHECK(hit->spanIndex == span);
+		return *hit;
+	}
+
+	void CheckOutside(const TextLayout& layout, const Vec2 point, const size_t line, const size_t caret)
+	{
+		CAPTURE(point);
+		const auto hit = layout.hitTest(point);
+		REQUIRE(hit);
+		CHECK_FALSE(hit->inside);
+		CHECK_FALSE(hit->ellipsis);
+		CHECK(hit->lineIndex == line);
+		CHECK(hit->position.index == caret);
+		CHECK(hit->source == TextRange{ caret, caret });
+		CHECK_FALSE(hit->spanIndex);
+	}
+}
+
+TEST_CASE("TextLayoutSelection.wrap_affinity_and_reflow")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	const double h = font.height();
+	const double next = (h + 6);
+	TextLayout layout{ font, U"あいうえ", { .width = 2 * em, .lineSpacing = 6 } };
+	REQUIRE(layout.lines().size() == 2);
+	CheckHit(layout, { 0, 0 }, 0, 0, { 0, 1 });
+	CheckHit(layout, { 0.5 * em, 1 }, 0, 1, { 0, 1 });
+	CheckHit(layout, { em, 1 }, 0, 1, { 1, 2 });
+	const auto left = CheckHit(layout, { 1.75 * em, 1 }, 0, 2, { 1, 2 });
+	const auto right = CheckHit(layout, { 0.25 * em, next }, 1, 2, { 2, 3 });
+	CHECK(left.position.affinity == TextAffinity::Upstream);
+	CHECK(right.position.affinity == TextAffinity::Downstream);
+	CHECK(layout.caretRect(left.position, 2.5) == RectF{ 2 * em, 0, 2.5, h });
+	CHECK(layout.caretRect(right.position) == RectF{ 0, next, 1, h });
+	CHECK(layout.caretRect({ 2 }) == layout.caretRect(right.position));
+	CheckOutside(layout, { 2 * em, 1 }, 0, 2);
+	CheckOutside(layout, { -1, -1 }, 0, 0);
+	CheckOutside(layout, { em, h }, 0, 1);
+	CheckOutside(layout, { em, next - 1 }, 1, 3);
+	CheckOutside(layout, { em, layout.height() }, 1, 3);
+
+	const Array<RectF> expected{ { em, 0, em, h }, { 0, next, em, h } };
+	CHECK(layout.selectionRects({ 1, 3 }) == expected);
+	Array<RectF> dst(8);
+	layout.selectionRects({ 3, 1 }, dst);
+	CHECK(dst == expected);
+	CHECK(layout.selectedText({ 3, 1 }) == U"いう");
+	REQUIRE(layout.reflow(3 * em));
+	CHECK(layout.caretRect(left.position) == RectF{ 2 * em, 0, 1, h });
+	CHECK(layout.caretRect(right.position) == layout.caretRect(left.position));
+	CheckHit(layout, { 0, next }, 1, 3, { 3, 4 });
+	layout.selectionRects({ 1, 3 }, dst);
+	CHECK(dst == Array<RectF>{ { em, 0, 2 * em, h } });
+	layout.selectionRects({ 2, 2 }, dst);
+	CHECK(dst.empty());
+	CHECK_FALSE(font.getTexture());
+}
+
+TEST_CASE("TextLayoutSelection.mandatory_breaks_and_empty_lines")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	const double h = font.height();
+	const TextLayout layout{ font, U"あ\r\n\nい\n" };
+	REQUIRE(layout.lines().size() == 4);
+	CHECK(layout.caretRect({ 1 }) == RectF{ em, 0, 1, h });
+	CHECK_FALSE(layout.caretRect({ 2 }));
+	CHECK(layout.caretRect({ 3 }) == RectF{ 0, h, 1, h });
+	CHECK(layout.caretRect({ 4, TextAffinity::Upstream }) == RectF{ 0, 2 * h, 1, h });
+	CHECK(layout.caretRect({ 6 }) == RectF{ 0, 3 * h, 1, h });
+	CheckOutside(layout, { 0, h }, 1, 3);
+	CheckOutside(layout, { 10, 5 * h }, 3, 6);
+	CHECK(layout.selectedText({ 2, 3 }) == U"\r\n");
+	CHECK(layout.selectedText({ 99, 0 }) == layout.text());
+	CHECK(layout.selectionRects({ 1, 4 }).empty());
+	CHECK(layout.selectionRects({ 0, 99 }) == Array<RectF>{ { 0, 0, em, h }, { 0, 2 * h, em, h } });
+
+	const TextLayout empty{ font, U"" };
+	CheckOutside(empty, { 0, 0 }, 0, 0);
+	CHECK(empty.caretRect({ 0 }) == RectF{ 0, 0, 1, h });
+	CHECK_FALSE(empty.caretRect({ 0 }, 0));
+	CHECK_FALSE(empty.caretRect({ 0 }, -1));
+	CHECK_FALSE(empty.caretRect({ 1 }));
+	const TextLayout hidden{ font, U"A", { .maxLines = 0 } };
+	CHECK(hidden.selectedText({ 0, 1 }) == U"A");
+	for (const auto& noLines : { hidden, TextLayout{} })
+	{
+		CHECK_FALSE(noLines.hitTest({ 0, 0 }));
+		CHECK_FALSE(noLines.caretRect({ 0 }));
+		CHECK(noLines.selectionRects({ 0, 1 }).empty());
+	}
+}
+
+TEST_CASE("TextLayoutSelection.combining_mark_and_emoji")
+{
+	const Font primary{ FontMethod::Bitmap, 40, Typeface::Oxanium_ExtraBold };
+	const Font emoji{ FontMethod::Bitmap, 32, Typeface::ColorEmoji };
+	REQUIRE(primary.addFallback(emoji));
+	RichText text;
+	text.append(U"t").append(U"\u0301\U0001F469\u200D\U0001F680", { .color = Palette::Orange });
+	const TextLayout layout{ primary, text, { .language = U"en" } };
+	REQUIRE(layout.glyphs().size() == 3);
+	const double x = layout.glyphs().back().pen.x;
+	const double w = (layout.width() - x);
+	const double h = layout.height();
+	CheckHit(layout, { 0.75 * x, 1 }, 0, 2, { 0, 2 });
+	CheckHit(layout, { x + 0.25 * w, 1 }, 0, 2, { 2, 5 }, 1);
+	CheckHit(layout, { x + 0.75 * w, 1 }, 0, 5, { 2, 5 }, 1);
+	CHECK(layout.caretRect({ 2 }) == RectF{ x, 0, 1, h });
+	CHECK_FALSE(layout.caretRect({ 1 }));
+	CHECK_FALSE(layout.caretRect({ 3 }));
+	CHECK_FALSE(layout.caretRect({ 4 }));
+	CHECK(layout.selectionRects({ 1, 2 }) == Array<RectF>{ { 0, 0, x, h } });
+	CHECK(layout.selectionRects({ 3, 4 }) == Array<RectF>{ { x, 0, w, h } });
+	CHECK(layout.selectionRects({ 3, 3 }).empty());
+	CHECK(layout.selectedText({ 3, 3 }).empty());
+	CHECK(layout.selectedText({ 4, 3 }) == U"\U0001F469\u200D\U0001F680");
+	CHECK(layout.selectedText({ 1, 3 }) == layout.text());
+	CHECK_FALSE(emoji.getTexture());
+}
+
+TEST_CASE("TextLayoutSelection.ligature_across_color_change")
+{
+	const Font font{ FontMethod::Bitmap, 40, Typeface::CJK_Regular_JP };
+	RichText word;
+	word.append(U"of").append(U"fice", { .color = Palette::Blue });
+	const TextLayout layout{ font, word, { .language = U"en" } };
+	REQUIRE(layout.glyphs().size() == 4);
+	const auto& ffi = layout.glyphs()[1];
+	REQUIRE(ffi.source == TextRange{ 1, 4 });
+	// The bundled face does not supply ligature caret positions.
+	const double part = (ffi.advance.x / 3);
+	const double x = (ffi.pen.x + part);
+	const auto caret = layout.caretRect({ 2 });
+	REQUIRE(caret);
+	CHECK(caret->x == Test::Approx(x));
+	CheckHit(layout, { x + 0.25 * part, 1 }, 0, 2, { 2, 3 }, 1);
+	CheckHit(layout, { x + 0.75 * part, 1 }, 0, 3, { 2, 3 }, 1);
+	const auto rects = layout.selectionRects({ 2, 3 });
+	REQUIRE(rects.size() == 1);
+	CHECK(rects[0].x == Test::Approx(x));
+	CHECK(rects[0].w == Test::Approx(part));
+	CHECK(layout.selectedText({ 2, 3 }) == U"f");
+}
+
+TEST_CASE("TextLayoutSelection.icons_and_tabs")
+{
+	const Font font{ 32 };
+	const Image image{ 4, 4, Palette::Blue };
+	const TextIcon icon{ image, U"決定", { .height = 2, .baseline = 0.5, .advance = 1.5 } };
+	REQUIRE(icon);
+	RichText text;
+	text.append(U"A").append(icon).append(U"B\uFFFC");
+	const TextLayout layout{ font, text };
+	const double x = TextLine{ font, U"A" }.width();
+	const double w = icon.advance(32);
+	CHECK(layout.text() == U"A\uFFFCB\uFFFC");
+	CHECK(layout.selectedText({ 0, 99 }) == U"A決定B\uFFFC");
+	CHECK(layout.selectedText({ 1, 2 }) == icon.altText());
+	CHECK(layout.selectionRects({ 1, 2 }) == Array<RectF>{ { x, 0, w, layout.height() } });
+	CheckHit(layout, { x, 1 }, 0, 1, { 1, 2 }, 1);
+	CheckHit(layout, { x + 0.75 * w, 1 }, 0, 2, { 1, 2 }, 1);
+	CheckHit(layout, { x + w, 1 }, 0, 2, { 2, 3 }, 2);
+
+	const TextLayout tab{ font, U"\t" };
+	CheckHit(tab, { tab.width() * 0.75, 1 }, 0, 1, { 0, 1 });
+	CHECK(tab.selectionRects({ 0, 1 }) == Array<RectF>{ tab.region() });
+	font.setTabSize(0);
+	const TextLayout zero{ font, U"\t" };
+	CHECK(zero.selectionRects({ 0, 1 }).empty());
+	CHECK(zero.selectedText({ 0, 1 }) == U"\t");
+}
+
+TEST_CASE("TextLayoutSelection.ellipsis_and_hidden_source")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	const double h = font.height();
+	const double marker = TextLine{ font, U"…" }.width();
+	TextLayout layout{ font, U"あいうえ", { .width = em + marker, .maxLines = 1 } };
+	REQUIRE(layout.hiddenRange() == TextRange{ 1, 4 });
+	const auto hit = layout.hitTest({ em + 0.75 * marker, 1 });
+	REQUIRE(hit);
+	CHECK(hit->inside);
+	CHECK(hit->ellipsis);
+	CHECK_FALSE(hit->spanIndex);
+	CHECK(hit->source == TextRange{ 1, 1 });
+	CHECK(hit->position.index == 1);
+	CHECK(layout.caretRect(hit->position) == RectF{ em, 0, 1, h });
+	CHECK_FALSE(layout.caretRect({ 2 }));
+	CHECK(layout.selectionRects({ 0, 4 }) == Array<RectF>{ { 0, 0, em, h } });
+	CHECK(layout.selectionRects({ 1, 4 }).empty());
+	CHECK(layout.selectedText({ 0, 4 }) == U"あいうえ");
+	REQUIRE(layout.reflow(4 * em));
+	CheckHit(layout, { 1.75 * em, 1 }, 0, 2, { 1, 2 });
+	CHECK(layout.caretRect({ 4 }) == RectF{ 4 * em, 0, 1, h });
+}
+
+# if SIV3D_PLATFORM(MACOS)
+
+TEST_CASE("TextLayoutSelection.font_ligature_carets")
+{
+	// The bundled faces lack GDEF caret records. Compare to an independent
+	// HarfBuzz face when this supplementary collection is installed.
+	const auto path = FileSystem::GetFolderPath(SpecialFolder::SystemFonts) + U"Supplemental/Iowan Old Style.ttc";
+	if (not FileSystem::Exists(path))
+	{
+		SKIP("Iowan Old Style is not installed");
+	}
+
+	const Font font{ 32, path };
+	REQUIRE(font);
+	const TextLayout layout{ font, U"ffi", { .size = 48, .language = U"en" } };
+	REQUIRE(layout);
+	REQUIRE(layout.glyphs().size() == 1);
+	const auto& glyph = layout.glyphs().front();
+	const Test::ShapingFont reference{ path, 32 };
+	hb_position_t carets[2]{};
+	unsigned int count = 2;
+	REQUIRE(hb_ot_layout_get_ligature_carets(reference.font, HB_DIRECTION_LTR, glyph.glyphIndex, 0, &count, carets) == 2);
+	REQUIRE(count == 2);
+	const double first = (glyph.offset.x + carets[0] * 1.5 / 64);
+	const double second = (glyph.offset.x + carets[1] * 1.5 / 64);
+	CHECK(first != Test::Approx(glyph.advance.x / 3));
+	REQUIRE(layout.caretRect({ 1 }));
+	REQUIRE(layout.caretRect({ 2 }));
+	CHECK(layout.caretRect({ 1 })->x == Test::Approx(first));
+	CHECK(layout.caretRect({ 2 })->x == Test::Approx(second));
+	CheckHit(layout, { first + 0.25 * (second - first), 1 }, 0, 1, { 1, 2 });
+	const auto rects = layout.selectionRects({ 1, 2 });
+	REQUIRE(rects.size() == 1);
+	CHECK(rects[0].w == Test::Approx(second - first));
+	CHECK_FALSE(font.getTexture());
+}
+
+# endif
+
+TEST_CASE("TextLayoutSelection.reveal_graphemes")
+{
+	CHECK_FALSE(TextLayout{}.drawPrefix(0));
+	const Font font{ FontMethod::Bitmap, 32, Typeface::CJK_Regular_JP };
+	const Font bold{ FontMethod::MSDF, 32, Typeface::Bold };
+	const Image square{ 16, 16, Palette::Blue };
+	const TextIcon button{ square, U"key" };
+	RichText text;
+	text.append(U"office\r\n").append(button).append(U"か\u3099！", { .font = bold });
+	const TextLayout layout{ font, text };
+	REQUIRE(layout);
+	REQUIRE(layout.lines().size() == 2);
+	REQUIRE(layout.graphemes().size() == 10);
+	REQUIRE(layout.glyphs()[1].source == TextRange{ 1, 4 });
+
+	REQUIRE(System::Update());
+	const auto render = [](const TextLayout& input, const Optional<size_t> length)
+	{
+		const RenderTexture canvas{ Size{ 200, 160 }, Palette::Black };
+		REQUIRE(canvas);
+		const ScopedRenderTarget2D target{ canvas };
+		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+		const ScopedScissorRect2D scissor{ none };
+		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
+		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
+		const Vec2 origin{ 8, 8 };
+		REQUIRE((length ? input.drawPrefix(*length, origin) : input.draw(origin)));
+		Image pixels;
+		REQUIRE(canvas.readAsImage(pixels));
+		return pixels;
+	};
+
+	const Image empty = render(layout, 0);
+	CHECK(std::all_of(empty.begin(), empty.end(), [](Color c) { return c == Palette::Black; }));
+	CHECK_FALSE(font.getTexture());
+	const Image o = render(layout, 1);
+	CHECK(o != empty);
+	CHECK(o == render(layout, 2));
+	CHECK(o == render(layout, 3));
+	CHECK(o != render(layout, 4));
+	const Image first = render(layout, 6);
+	CHECK(first == render(layout, 7));
+	const Image withButton = render(layout, 8);
+	CHECK(first != withButton);
+	CHECK_FALSE(bold.getTexture());
+	const Image mark = render(layout, 9);
+	CHECK(mark != withButton);
+	CHECK(bold.getTexture());
+	const Image all = render(layout, none);
+	CHECK(all != mark);
+	CHECK(all == render(layout, 10));
+	CHECK(all == render(layout, 11));
+
+	const TextLayout truncated{ font, U"あいうえ", { .width = 64, .maxLines = 1 } };
+	REQUIRE(truncated.hiddenRange() == TextRange{ 1, 4 });
+	CHECK(render(truncated, 1) != render(truncated, none));
+	CHECK(render(truncated, 2) == render(truncated, none));
+}

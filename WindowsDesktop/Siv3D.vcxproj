@@ -2078,6 +2078,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivRichText.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLayout.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLine.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLayoutSelection.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLineDrawing.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TypefaceUtility.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Formatter\SivFormatter.cpp" />

@@ -252,6 +252,71 @@ TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
+{
+	REQUIRE(BudouX::IsJapaneseModelAvailable());
+	const Font font{ FontMethod::MSDF, FontSize, Typeface::Regular };
+	REQUIRE(font);
+	REQUIRE_FALSE(font.getTexture());
+	const TextLayoutOptions options{ .width = 400, .wrap = TextWrap::BudouX };
+	struct Query
+	{
+		Vec2 point;
+		TextPosition position;
+		TextRange range;
+	};
+
+	for (const size_t n : Lengths)
+	{
+		CAPTURE(n);
+		const auto text = Repeat(Dialogue, n);
+		const TextLayout layout{ font, text, options };
+		REQUIRE(layout.fits());
+		REQUIRE(layout.lines().size() > 1);
+
+		// Probe the end of each paragraph. Check all inputs and warm the output storage before timing.
+		std::array<Query, 8> queries;
+		Array<RectF> rects;
+		for (size_t i = 0; i < queries.size(); ++i)
+		{
+			const size_t end = (n - i);
+			auto& query = queries[i];
+			query.position = { (end - 1) };
+			const auto caret = layout.caretRect(query.position);
+			REQUIRE(caret);
+			query.point = caret->center();
+			const auto hit = layout.hitTest(query.point);
+			REQUIRE(hit);
+			REQUIRE(hit->inside);
+			REQUIRE(hit->position.index == query.position.index);
+			query.range = { (end - 8), end };
+			layout.selectionRects(query.range, rects);
+			REQUIRE_FALSE(rects.isEmpty());
+		}
+		REQUIRE_FALSE(font.getTexture());
+
+		constexpr size_t Batch = 1024;
+		size_t index = 0;
+		Measure("hit-test", n, [&]
+		{
+			const auto& query = queries[index++ % queries.size()];
+			return layout.hitTest(query.point)->position.index;
+		}, Batch);
+		Measure("caret-rect", n, [&]
+		{
+			const auto& query = queries[index++ % queries.size()];
+			return layout.caretRect(query.position)->y;
+		}, Batch);
+		Measure("selection-rects", n, [&]
+		{
+			const auto& query = queries[index++ % queries.size()];
+			layout.selectionRects(query.range, rects);
+			return rects.size();
+		}, Batch);
+		REQUIRE_FALSE(font.getTexture());
+	}
+}
+
 TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 {
 	const Font font{ FontSize, Typeface::Regular };

@@ -9833,6 +9833,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLine.cpp">
       <Filter>src\Siv3D\Font</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLayoutSelection.cpp">
+      <Filter>src\Siv3D\Font</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLineDrawing.cpp">
       <Filter>src\Siv3D\Font</Filter>
     </ClCompile>

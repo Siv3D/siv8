@@ -2,7 +2,7 @@
 
 [再設計案](proposals/text-rendering.md)の比較基準。初期測定（P0）で **原文の重複、字形の取り違え、配置の差** を再現した。特に右から左へ読む文の代替処理では、長さ 512 の入力が 131,328 グリフになった。通常の日本語長文は入力長にほぼ比例する。[書体とグリフ取得の修正後（P1）](#p1-の再測定)は同じ入力が 512 グリフに戻った。初回表示では、計測だけでも生じる MSDF 生成が別の大きな負荷になる。
 
-[原文と書体](#原文と書体)・[HarfBuzz の照合](#harfbuzz-の照合)・[長文](#長文を一度解決する費用)・[代替書体](#代替書体の再試行)・[初回と反復](#計測と描画)・[1 行](#textline-の構築と再利用)・[段落の幅変更](#textlayout-の初回配置と幅変更)・[再現手順](#再現手順) ｜ [改行・省略・タブの画面比較](text-layout.md)
+[原文と書体](#原文と書体)・[HarfBuzz の照合](#harfbuzz-の照合)・[長文](#長文を一度解決する費用)・[代替書体](#代替書体の再試行)・[初回と反復](#計測と描画)・[1 行](#textline-の構築と再利用)・[段落の幅変更](#textlayout-の初回配置と幅変更)・[選択と位置照会](#選択と位置照会の測定)・[再現手順](#再現手順) ｜ [改行・省略・タブの画面比較](text-layout.md)
 
 ## 原文と書体
 
@@ -177,6 +177,21 @@ P1 で「全て第 2 候補」の中央 1 要素をどの書体にもない U+10
 - 幅変更は同じオブジェクトで 400 px と 640 px を交互に指定した 1 回分。全文では表示する字形と行の数に応じて増え、65,536 要素の p95 は 695–717 µs。高さを 3 行分に制限した場合は先頭部分だけを組み直し、同じ長さで p95 は 0.42–0.58 µs。初回は高さ制限があっても本文全体の解析・字形形成が必要。これらは描画を含まない。
 - 別実行で 65,536 要素の初回の `hb_shape_full` は省略記号の準備 1 回を含めて 22,865 回。640 px への拡幅、400 × 150 px への変更ではいずれも 0 回。字形画像生成も 0 回。英単語の合字やカーニングの内部で折り返す入力では必要な行を再形成するため、回数は本文と幅によって変わる。
 
+## 選択と位置照会の測定
+
+[位置照会](text-line.md#位置照会と文字送り)は上と同じ Apple M2 の Release、M+ MSDF 40 px、幅 400 px、BudouX の会話文で測定した。`TextRendering.selection_benchmark` は配置済みの段落の末尾 8 か所を順に調べる。各標本は 1,024 回の平均。3 プロセスでそれぞれ 31 標本を取り、中央値の範囲を 1 回あたりの µs で示す。
+
+| UTF-32 要素数 | 点から位置 | キャレット矩形 | 8 要素の選択矩形 |
+|---:|---:|---:|---:|
+| 16 | 0.087–0.090 | 0.014 | 0.044–0.046 |
+| 256 | 0.122–0.125 | 0.023–0.024 | 0.069–0.071 |
+| 4,096 | 0.159–0.162 | 0.038 | 0.090–0.091 |
+| 16,384 | 0.179–0.185 | 0.044–0.046 | 0.106–0.109 |
+| 32,768 | 0.195–0.197 | 0.057 | 0.109–0.113 |
+| 65,536 | 0.203–0.211 | 0.053–0.055 | 0.113–0.117 |
+
+65,536 要素の p95 は順に 0.215–0.218、0.055–0.059、0.118–0.123 µs。点は各文字の直前のキャレット矩形の中心を使い、選択矩形は出力配列を再利用した。初回配置、入力の準備、コピー用文字列の構築、描画は含まない。照会の前後でフォントのテクスチャが未生成であることも確認する。長い範囲を選択すると、矩形を返す行数に応じて処理が増える。
+
 ## 再現手順
 
 リポジトリ直下で [ホストのテスト手順](../development/README.md#build-and-test) に従う。診断とベンチマークは通常実行から外している。計測対象は [長文と描画](../../Test/Test_TextRendering.cpp)、[参照出力](../../Test/Test_TextShaping.cpp)、[書体とグリフ](../../Test/Test_FontGlyph.cpp)。不一致を出力する診断の成功は、既知の問題が解消したことを意味しない。
@@ -184,13 +199,13 @@ P1 で「全て第 2 候補」の中央 1 要素をどの書体にもない U+10
 macOS では次の条件で実行する。
 
 ```sh
-CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=FontGlyph.*,TextLine.*,TextRendering.*,TextShaping.*' --order lex
+CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=FontGlyph.*,TextLayout.*,TextLayoutSelection.*,TextLine.*,TextRendering.*,TextShaping.*' --order lex
 ```
 
 Windows での比較には次の引数を使う。
 
 ```powershell
-./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=FontGlyph.*,TextLine.*,TextRendering.*,TextShaping.*','--order','lex'
+./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=FontGlyph.*,TextLayout.*,TextLayoutSelection.*,TextLine.*,TextRendering.*,TextShaping.*','--order','lex'
 ```
 
 - `font=` と `source file=` で実際のライブラリ版、既定言語、ファイル、フェイス番号、スケール、読み込み設定を確認する。今回の実行時は HarfBuzz 12.3.2、FreeType 2.13.2。[依存一覧](../../ThirdParty.md)の FreeType 2.13.3 と差がある。絵文字、OS のアラビア文字書体、TTC は環境によって `skipped` を出す。

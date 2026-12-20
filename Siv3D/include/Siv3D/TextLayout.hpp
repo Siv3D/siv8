@@ -9,7 +9,6 @@
 //
 //-----------------------------------------------
 
-
 # pragma once
 # include <memory>
 # include "TextLine.hpp"
@@ -132,6 +131,51 @@ namespace s3d
 		bool ellipsis;
 	};
 
+	/// @brief 自動改行で同じ原文位置に対応するキャレットの選択
+	enum class TextAffinity : uint8
+	{
+		/// @brief 前の行の末尾
+		Upstream,
+
+		/// @brief 次の行の先頭
+		Downstream,
+	};
+
+	/// @brief 原文の書記素境界に置くキャレットの位置
+	struct TextPosition
+	{
+		/// @brief UTF-32 要素単位の原文位置
+		size_t index = 0;
+
+		/// @brief 折り返し位置で表示する行の選択
+		TextAffinity affinity = TextAffinity::Downstream;
+
+		[[nodiscard]]
+		friend constexpr bool operator ==(const TextPosition&, const TextPosition&) = default;
+	};
+
+	/// @brief テキスト上の点に対応する位置と要素
+	struct TextHit
+	{
+		/// @brief 最も近いキャレット位置。省略記号上では本文の切断位置
+		TextPosition position;
+
+		/// @brief TextLayout::lines() 内の行番号
+		size_t lineIndex = 0;
+
+		/// @brief 点が行の送り幅と行高の内側にあるか。空白と省略記号を含み、行間は含みません。
+		bool inside = false;
+
+		/// @brief 点にある書記素または画像の原文範囲。行外や省略記号上ではキャレット位置の空範囲
+		TextRange source;
+
+		/// @brief 書記素の先頭または画像に対応する TextLayout::spans() の添字。行外や省略記号上では none
+		Optional<size_t> spanIndex;
+
+		/// @brief 点が生成された省略記号の上にあるか
+		bool ellipsis = false;
+	};
+
 	/// @brief 書式や画像を含む左から右への横書きテキストを、折り返して配置します。
 	/// @remark 原文、書式、書体を保持します。幅や高さだけが変わる場合は reflow() で字形と改行候補を再利用できます。
 	/// 同じ配置を繰り返し描く場合は、作成したオブジェクトの draw() を呼びます。
@@ -224,11 +268,71 @@ namespace s3d
 		[[nodiscard]]
 		RectF region(Vec2 pos = Vec2{ 0, 0 }) const noexcept;
 
+		////////////////////////////////////////////////////////////////
+		//
+		//	hitTest / caretRect
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 点に近いキャレット位置と、点にある書記素や画像を調べます。
+		/// @param pos 配置領域の左上を原点とする点
+		/// @return 表示行がある場合は枠外でも最寄りの行の結果。それ以外は none
+		/// @remark 行間では近い行を選びます。文字の左右の境界まで等距離なら右を選びます。
+		/// 合字内の書記素境界は書体のキャレット位置を使い、利用できない場合は送り幅を等分します。
+		/// @code
+		/// const auto hit = layout.hitTest(Cursor::PosF() - origin);
+		/// @endcode
+		[[nodiscard]]
+		Optional<TextHit> hitTest(Vec2 pos) const;
+
+		/// @brief 書記素境界に置くキャレットの矩形を返します。
+		/// @param position 原文上の位置。自動改行の前後は TextPosition::affinity で選びます。
+		/// @param width 境界から右に伸ばす幅（ピクセル）
+		/// @return 配置領域の左上を原点とした行の高さの矩形。表示中の境界に対応しない場合または幅が 0 以下なら none
+		/// @remark 省略された本文の先頭には省略記号の手前の位置が対応します。
+		[[nodiscard]]
+		Optional<RectF> caretRect(TextPosition position, double width = 1.0) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	selectionRects / selectedText
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 選択範囲のうち表示された部分を覆う矩形を上から順に返します。
+		/// @param range 原文上の範囲。逆順も指定できます。
+		/// @return 配置領域の左上を原点とする行ごとの矩形。幅 0 の部分、改行、生成した省略記号は含みません。
+		/// @remark 範囲の両端を原文の長さに収め、空でなければ外側の書記素境界まで広げます。
+		/// リサイズ後も原文上の範囲を保持して矩形を取り直せます。
+		[[nodiscard]]
+		Array<RectF> selectionRects(TextRange range) const;
+
+		/// @brief 選択範囲の矩形で出力先を上書きします。
+		/// @param range 原文上の範囲
+		/// @param dst 矩形の格納先
+		/// @see selectionRects(TextRange)
+		void selectionRects(TextRange range, Array<RectF>& dst) const;
+
+		/// @brief 選択した原文をコピー用の文字列に変換します。挿入した画像は代替文に置き換えます。
+		/// @param range 原文上の範囲。selectionRects() と同じ規則で書記素境界にそろえます。
+		/// @return 明示的な改行と非表示部分を含む原文上の文字列。自動改行と生成した省略記号は含みません。
+		[[nodiscard]]
+		String selectedText(TextRange range) const;
+
 		/// @brief 配置した行を描画します。枠外の画素の切り抜きは行いません。
 		/// @param pos 配置領域の左上
 		/// @param color 各区間の色に乗算する色
 		/// @return 描画できた場合は true。無効な配置や字形画像の準備に失敗した場合は false
 		bool draw(Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+
+		/// @brief 配置と行末を保ったまま先頭から指定した書記素数までを描画します。
+		/// @param graphemeCount 原文の先頭から数える書記素数。挿入画像と CRLF もそれぞれ 1 個です。
+		/// @param pos 配置領域の左上
+		/// @param color 各区間の色に乗算する色
+		/// @return draw() と同じ成否
+		/// @remark 合字は対応する最後の書記素に達したときにまとめて描きます。省略記号は省略部分に入ったときに描きます。
+		/// 0 なら何も描かず、graphemes().size() 以上なら draw() と同じ表示になります。
+		bool drawPrefix(size_t graphemeCount, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
 	private:
 

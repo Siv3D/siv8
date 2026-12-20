@@ -73,6 +73,11 @@ namespace s3d
 		fonts.reserve(runs.size());
 		const Font* currentFont = nullptr;
 		FontData* data = nullptr;
+		// 文字送りでは最後の区間の途中までが渡される。準備と描画に同じ字形列を使う。
+		const auto visibleGlyphs = [glyphs](const TextLineRun& run)
+		{
+			return glyphs.subspan(run.firstGlyph, Min(run.glyphCount, (glyphs.size() - run.firstGlyph)));
+		};
 
 		// 同じ書体が離れた区間にも現れる。全区間の字形を揃えてからアトラスを転送する。
 		for (const auto& run : runs)
@@ -92,7 +97,7 @@ namespace s3d
 			auto& atlas = data->getGlyphCache().getManager();
 			fonts.push_back({ &info, &atlas });
 			const bool bitmap = (info.renderingMethod == FontMethod::Bitmap);
-			for (const auto& glyph : glyphs.subspan(run.firstGlyph, run.glyphCount))
+			for (const auto& glyph : visibleGlyphs(run))
 			{
 				const bool cached = (bitmap ? atlas.cacheBitmapGlyph(*data, glyph.glyphIndex, Horizontal)
 					: atlas.cacheMSDFGlyph(*data, glyph.glyphIndex, Horizontal));
@@ -145,7 +150,7 @@ namespace s3d
 			}
 			else
 			{
-				DrawGlyphs(*font.info, *font.atlas, glyphs.subspan(run.firstGlyph, run.glyphCount), baseline, run.size, runColor);
+				DrawGlyphs(*font.info, *font.atlas, visibleGlyphs(run), baseline, run.size, runColor);
 			}
 		}
 
