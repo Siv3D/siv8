@@ -141,6 +141,25 @@ P1 で「全て第 2 候補」の中央 1 要素をどの書体にもない U+10
 - 本文を保持して幅を 320 と 400 で交互に変えた計測は 292 µs、色だけを変えた描画は 294 µs。[Print](../../Siv3D/src/Siv3D/Print/CPrint.cpp) に 24 要素を 8 回書いた後の反復描画は 42.2 µs。表示候補のメッセージを毎回組み直す。
 - 1,024 要素を 1 つずつ追加し、各時点の全文を解決すると計 524,800 要素で 18.55 ms、冒頭で全文を一度解決すると 35.2 µs。前者は表示終了までの累計。描画は含まない。最終の行と連結形を維持したい文字送りでは、段落を保持して表示範囲だけを変える価値が高い。
 
+## TextLine の構築と再利用
+
+[横書き 1 行](text-line.md)の経路を Apple M2、macOS 26.6.2 arm64、Metal、Release で測定した。M+ の MSDF 40 px、上の会話文を各長さまで反復。フォントは作成済み。`TextRendering.line_benchmark` を別プロセスで 3 回実行し、各 31 標本の中央値と p95 の範囲を示す。単位は µs。
+
+| UTF-32 要素数 | 構築・幅取得・破棄の中央値 | p95 |
+|---:|---:|---:|
+| 16 | 2.39–2.40 | 2.41–2.62 |
+| 256 | 32.85–33.24 | 33.77–35.68 |
+| 4,096 | 515–523 | 554–608 |
+| 16,384 | 2,014–2,082 | 2,103–2,181 |
+| 32,768 | 4,022–4,053 | 4,097–4,143 |
+| 65,536 | 7,911–8,062 | 8,001–8,427 |
+
+- `text-line` には原文の保持、書記素と文字体系の判定、字形形成、原文との対応と位置の保存が含まれる。折り返しや描画を含まない。P0 の一括 hb-ft は字形形成だけを測り、従来の `fits()` は矩形への収まりと画像の準備を含む。各値の差をそのまま速度向上率には使えない。
+- 保持した行の `line-region` は各長さで約 0.001 µs。4,096 回ずつの平均で計時ループの影響が大きく、長さによる増加が見えないことを確認するための値。テストでは毎回テクスチャが未作成であることも確認する。
+- 別実行で `hb_shape_full` の回数を計数した。65,536 要素で、ひらがな・カタカナを分けると 25,912 回、共通の kana にまとめると 22,864 回。合計入力はどちらも 65,536、幅は 2,449,942.375 px。同一書体の連続検索も省いた。漢字とかなの切り替えが多い本文は小区間が多く、段落の幅変更時に再利用する効果が大きい。
+- `AV` の途中で色を変え、結合濁点・太字・絵文字を含む行でも別途計数した。作成時の字形形成は代替先を含めて 7 回、画像生成 0 回。`region()` 1,000 回では両方 0 回。最初の描画で Bitmap 8 回、MSDF 7 回の画像生成があり、同じ行の 2 回目の描画では字形形成と画像生成が両方 0 回だった。
+- [HarfBuzz の参照試験](../../Test/Test_TextShaping.cpp)は横書きの各入力で `TextLine` の字形番号、クラスタ先頭、ペン位置、二軸の送りと位置補正を明示した区間の結果と照合する。macOS では Geeza Pro のアラビア語も任意合字の有効・無効の両方で一致した。方向は行全体で指定している。
+
 ## 再現手順
 
 リポジトリ直下で [ホストのテスト手順](../development/README.md#build-and-test) に従う。診断とベンチマークは通常実行から外している。計測対象は [長文と描画](../../Test/Test_TextRendering.cpp)、[参照出力](../../Test/Test_TextShaping.cpp)、[書体とグリフ](../../Test/Test_FontGlyph.cpp)。不一致を出力する診断の成功は、既知の問題が解消したことを意味しない。
@@ -148,13 +167,13 @@ P1 で「全て第 2 候補」の中央 1 要素をどの書体にもない U+10
 macOS では次の条件で実行する。
 
 ```sh
-CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=FontGlyph.*,TextRendering.*,TextShaping.*' --order lex
+CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=FontGlyph.*,TextLine.*,TextRendering.*,TextShaping.*' --order lex
 ```
 
 Windows での比較には次の引数を使う。
 
 ```powershell
-./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=FontGlyph.*,TextRendering.*,TextShaping.*','--order','lex'
+./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=FontGlyph.*,TextLine.*,TextRendering.*,TextShaping.*','--order','lex'
 ```
 
 - `font=` と `source file=` で実際のライブラリ版、既定言語、ファイル、フェイス番号、スケール、読み込み設定を確認する。今回の実行時は HarfBuzz 12.3.2、FreeType 2.13.2。[依存一覧](../../ThirdParty.md)の FreeType 2.13.3 と差がある。絵文字、OS のアラビア文字書体、TTC は環境によって `skipped` を出す。

@@ -19,6 +19,8 @@
 
 namespace s3d
 {
+	class GlyphCacheManager;
+
 	struct ITextEffect;
 
 	class IGlyphCache
@@ -44,6 +46,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		virtual ~IGlyphCache() = default;
+
+		[[nodiscard]]
+		virtual GlyphCacheManager& getManager() noexcept = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

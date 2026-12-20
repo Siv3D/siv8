@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Font.hpp>
@@ -25,6 +26,9 @@ namespace s3d
 	struct FontFaceInfo;
 	struct ITextEffect;
 	struct TextLayoutResult;
+	struct TextSpan;
+	struct TextLineOptions;
+	class TextLine;
 	class PixelShader;
 
 	class SIV3D_NOVTABLE ISiv3DFont
@@ -189,6 +193,11 @@ namespace s3d
 
 		[[nodiscard]]
 		virtual Array<ResolvedGlyph> getResolvedGlyphs(Font::IDType handleID, StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures) = 0;
+
+		[[nodiscard]]
+		virtual bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options) = 0;
+
+		virtual bool drawTextLine(const TextLine& line, Vec2 baseline, const ColorF& color) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -19,6 +19,7 @@
 # include <Siv3D/GlyphIndex.hpp>
 # include <Siv3D/FontFaceProperties.hpp>
 # include <Siv3D/MappedMemoryView.hpp>
+# include <Siv3D/TextBoundary.hpp>
 # include "FontUtility.hpp"
 # include "FontCommon.hpp"
 
@@ -31,6 +32,7 @@ namespace s3d
 {
 	// 同じ FontFace のバッファを次に使用するまで有効。
 	using HarfBuzzGlyphs = std::span<const hb_glyph_info_t>;
+	using HarfBuzzPositions = std::span<const hb_glyph_position_t>;
 
 	class FontFace
 	{
@@ -51,6 +53,13 @@ namespace s3d
 
 		[[nodiscard]]
 		HarfBuzzGlyphs getHarfBuzzGlyphInfo(StringView s, EnableLigatures enableLigatures, ReadingDirection readingDirection, uint32 offset = 0, int32 length = -1) const;
+
+		[[nodiscard]]
+		bool shapeRun(StringView text, TextRange range, hb_script_t script, hb_language_t language,
+			ReadingDirection direction, EnableLigatures ligatures, HarfBuzzGlyphs& glyphs, HarfBuzzPositions& positions) const;
+
+		[[nodiscard]]
+		double getXAdvanceAdjustment(GlyphIndex glyphIndex);
 
 		[[nodiscard]]
 		Optional<float> getXAdvanceByGlyphIndex(GlyphIndex glyphIndex, EnableHinting enableHinting);
@@ -87,6 +96,9 @@ namespace s3d
 			~HarfBuzzObjects();
 
 			bool init(::FT_Face face);
+
+			bool shape(StringView text, uint32 offset, int32 length, hb_script_t script, hb_language_t language,
+				ReadingDirection direction, std::span<const hb_feature_t> features, HarfBuzzGlyphs& glyphs) const;
 		};
 
 		struct COLRv1

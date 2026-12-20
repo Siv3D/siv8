@@ -28,6 +28,12 @@ namespace s3d
 
 		BitmapGlyphCache() = default;
 
+		[[nodiscard]]
+		GlyphCacheManager& getManager() noexcept override
+		{
+			return m_glyphCacheManager;
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	preload

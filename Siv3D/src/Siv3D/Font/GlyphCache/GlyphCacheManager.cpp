@@ -286,53 +286,49 @@ namespace s3d
 		const int32 glyphWidth	= glyphImage.width();
 		const int32 glyphHeight	= glyphImage.height();
 
-		// キャッシュ画像の更新
+		// 収まらないグリフで次の書き込み位置が変わらないよう、配置を先に決める。
+		Point pos{ (m_penPos.x + m_padding), m_penPos.y };
+		int32 rowHeight = m_currentMaxHeight;
+		if (m_image.width() < (pos.x + glyphWidth + m_padding))
 		{
-			m_penPos.x += m_padding;
-
-			// 右に余白が足りない場合、次の行へ進む
-			if (m_image.width() < (m_penPos.x + (glyphWidth + m_padding)))
+			if (m_image.width() < (glyphWidth + m_padding * 2))
 			{
-				m_penPos.x = m_padding;
-				m_penPos.y += (m_currentMaxHeight + (m_padding * 2));
-				m_currentMaxHeight = 0;
+				return false;
 			}
 
-			// 下に余白が足りない場合、バッファ画像の高さを拡張する
-			if (m_image.height() < (m_penPos.y + (glyphHeight + m_padding)))
-			{
-				const int32 newBitmapHeight = (((m_penPos.y + (glyphHeight + m_padding)) + 255) / 256 * 256);
-
-				if (MaxHeight < newBitmapHeight)
-				{
-					return false;
-				}
-
-				m_image.resizeHeight(newBitmapHeight, BackgroundColor);
-				m_isDirty = true;
-			}
-
-			// キャッシュ画像にグリフ画像を書き込む
-			{
-				glyphImage.overwrite(m_image, m_penPos);
-				m_isDirty = true;
-			}
-
-			m_currentMaxHeight = Max(m_currentMaxHeight, glyphHeight);
+			pos.x = m_padding;
+			pos.y += (rowHeight + m_padding * 2);
+			rowHeight = 0;
 		}
+
+		const int32 requiredHeight = (pos.y + glyphHeight + m_padding);
+		if (m_image.height() < requiredHeight)
+		{
+			const int32 newBitmapHeight = ((requiredHeight + 255) / 256 * 256);
+			if (MaxHeight < newBitmapHeight)
+			{
+				return false;
+			}
+
+			m_image.resizeHeight(newBitmapHeight, BackgroundColor);
+		}
+
+		glyphImage.overwrite(m_image, pos);
+		m_isDirty = true;
 
 		// キャッシュテーブルの更新
 		{
 			GlyphCache cache;
 			cache.info = glyphInfo;
-			cache.textureRegionLeft		= static_cast<int16>(m_penPos.x);
-			cache.textureRegionTop		= static_cast<int16>(m_penPos.y);
+			cache.textureRegionLeft		= static_cast<int16>(pos.x);
+			cache.textureRegionTop		= static_cast<int16>(pos.y);
 			cache.textureRegionWidth	= static_cast<int16>(glyphWidth);
 			cache.textureRegionHeight	= static_cast<int16>(glyphHeight);
 			m_glyphTable.emplace(internalGlyphIndex, cache);
 		}
 
-		m_penPos.x += (glyphWidth + m_padding);
+		m_penPos = { (pos.x + glyphWidth + m_padding), pos.y };
+		m_currentMaxHeight = Max(rowHeight, glyphHeight);
 
 		return true;
 	}

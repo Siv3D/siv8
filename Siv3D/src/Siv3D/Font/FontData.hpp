@@ -15,12 +15,24 @@
 # include <Siv3D/Blob.hpp>
 # include <Siv3D/FontMethod.hpp>
 # include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
+# include <Siv3D/TextBoundary.hpp>
 # include "IFont.hpp"
 # include "FontFace.hpp"
 
 namespace s3d
 {
 	class IGlyphCache;
+
+	// source は原文上のクラスタ範囲。送りと位置補正は表示サイズでのピクセル単位（下向きが正）。
+	struct ShapedGlyph
+	{
+		TextRange source;
+		uint32 fontIndex;
+		GlyphIndex glyphIndex;
+		Vec2 advance;
+		Vec2 offset;
+		bool unsafeToBreak;
+	};
 
 	class FontData
 	{
@@ -182,6 +194,11 @@ namespace s3d
 
 		[[nodiscard]]
 		Array<ResolvedGlyph> getResolvedGlyphs(StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures);
+
+		// 原文の前後の文脈を保って字形を表示順に追加する。欠字は残し、処理失敗時は dst を元に戻す。
+		[[nodiscard]]
+		bool shapeRun(StringView text, TextRange range, hb_script_t script, hb_language_t language,
+			ReadingDirection direction, EnableLigatures ligatures, double size, Array<ShapedGlyph>& dst);
 
 		////////////////////////////////////////////////////////////////
 		//

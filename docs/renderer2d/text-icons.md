@@ -1,6 +1,6 @@
 # 文字と並べるアイコンと太字の書体
 
-[TextIcon](../../Siv3D/include/Siv3D/TextIcon.hpp) は、キーの絵やアイテムを文字サイズに合わせて配置するための画像。フォントや文字コードに登録する必要はない。[会話文の作例](../../Test/Manual/TextIcon.md)では、画像と文字列を同じベースラインに沿って個別に描く。段落内の折り返しや選択は[テキスト本体の計画](proposals/text-rendering.md#本体の実装順)で扱う。
+[TextIcon](../../Siv3D/include/Siv3D/TextIcon.hpp) は、キーの絵やアイテムを文字サイズに合わせて配置するための画像。フォントや文字コードに登録する必要はない。会話文には `RichText::append()` で挿入して [TextLine](text-line.md) で行全体を配置できる。[素材と書体の比較](../../Test/Manual/TextIcon.md)では、画像と文字列を同じベースラインに沿って個別に描く。
 
 ## 素材の保持と差し替え
 

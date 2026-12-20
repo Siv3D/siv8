@@ -28,6 +28,12 @@ namespace s3d
 
 		MSDFGlyphCache() = default;
 
+		[[nodiscard]]
+		GlyphCacheManager& getManager() noexcept override
+		{
+			return m_glyphCacheManager;
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	preload

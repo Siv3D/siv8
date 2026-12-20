@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <algorithm>
+# include <limits>
 # include "FontData.hpp"
 # include "FontUtility.hpp"
 # include <Siv3D/Font/IFont.hpp>
@@ -310,6 +311,94 @@ namespace s3d
 			std::reverse(pending.begin() + base, pending.end());
 			return true;
 		}
+
+		// HarfBuzz の既定のクラスタ順は RTL のときだけ降順。上限は原文順で次のクラスタの先頭。
+		[[nodiscard]]
+		uint32 ClusterRangeEnd(const HarfBuzzGlyphs glyphs, const size_t first, const size_t last, const bool rtl, const uint32 runEnd)
+		{
+			return rtl ? (first ? glyphs[first - 1].cluster : runEnd)
+				: ((last < glyphs.size()) ? glyphs[last].cluster : runEnd);
+		}
+
+		// 主書体と代替書体のバッファは独立。採用した区間は次の shape で上書きされる前に append で消費する。
+		bool ResolveFallbacks(const HarfBuzzGlyphs primary, const uint32 runEnd, const bool rtl,
+			const Array<FontData::FallbackFont>& fallbacks, const auto& shape, const auto& append)
+		{
+			Array<size_t> pending;
+			for (size_t i = 0; i < primary.size();)
+			{
+				size_t last;
+				if (pending.isEmpty())
+				{
+					// 正常な区間と連続する欠字をそれぞれまとめ、代替先により結果が混在するときだけ分割する。
+					const auto cluster = ReadCluster(primary, i);
+					last = cluster.end;
+					while (last < primary.size())
+					{
+						const auto next = ReadCluster(primary, last);
+						if (next.missing != cluster.missing)
+						{
+							break;
+						}
+						last = next.end;
+					}
+					if (not cluster.missing)
+					{
+						append(primary, i, last, 0, runEnd);
+						i = last;
+						continue;
+					}
+				}
+				else
+				{
+					last = pending.back();
+					pending.pop_back();
+				}
+
+				const uint32 begin = primary[rtl ? (last - 1) : i].cluster;
+				const uint32 end = ClusterRangeEnd(primary, i, last, rtl, runEnd);
+				uint32 fontIndex = 0;
+				bool usePrimary = true;
+				for (const auto& fallback : fallbacks)
+				{
+					++fontIndex;
+					HarfBuzzGlyphs glyphs;
+					if (not shape(*fallback.data, begin, end, glyphs))
+					{
+						return false;
+					}
+					if (glyphs.empty())
+					{
+						continue;
+					}
+
+					const auto missing = [](const auto& glyph) { return (glyph.codepoint == GlyphIndexNotdef); };
+					if (std::none_of(glyphs.begin(), glyphs.end(), missing))
+					{
+						append(glyphs, 0, glyphs.size(), fontIndex, end);
+						i = last;
+						usePrimary = false;
+						break;
+					}
+
+					// 一部だけ描ける候補を後続の書体で上書きせず、範囲ごとに登録順を再評価する。
+					if ((primary[i].cluster != primary[last - 1].cluster)
+						&& (not std::all_of(glyphs.begin(), glyphs.end(), missing))
+						&& SplitFallbackRun(primary, i, last, glyphs, rtl, pending))
+					{
+						usePrimary = false;
+						break;
+					}
+				}
+
+				if (usePrimary)
+				{
+					append(primary, i, last, 0, runEnd);
+					i = last;
+				}
+			}
+			return true;
+		}
 	}
 
 	Array<ResolvedGlyph> FontData::getResolvedGlyphs(const StringView s, const ReadingDirection readingDirection, const EnableFontFallback enableFontFallback, const EnableLigatures enableLigatures)
@@ -326,93 +415,106 @@ namespace s3d
 		}
 
 		Array<ResolvedGlyph> result(Arg::reserve = primary.size());
-		const auto append = [&](const HarfBuzzGlyphs glyphs, const uint32 fontIndex)
+		const auto shape = [&](FontData& fallback, const uint32 begin, const uint32 end, HarfBuzzGlyphs& glyphs)
 		{
-			for (const auto& glyph : glyphs)
+			glyphs = fallback.m_face->getHarfBuzzGlyphInfo(s, enableLigatures, readingDirection, begin, static_cast<int32>(end - begin));
+			return true;
+		};
+		const auto append = [&](const HarfBuzzGlyphs glyphs, const size_t first, const size_t last, const uint32 fontIndex, uint32)
+		{
+			for (const auto& glyph : glyphs.subspan(first, last - first))
 			{
 				result.push_back({ fontIndex, glyph.codepoint, glyph.cluster });
 			}
 		};
+		ResolveFallbacks(primary, static_cast<uint32>(s.size()), (readingDirection == ReadingDirection::RightToLeft),
+			m_fallbackFonts, shape, append);
+		return result;
+	}
 
-		// HarfBuzz の既定のクラスタ順は RTL のときだけ降順。上限は原文順で次のクラスタの先頭。
-		const bool rtl = (readingDirection == ReadingDirection::RightToLeft);
-		Array<size_t> pending;
-		const auto resolve = [&](const size_t first, const size_t last)
+	////////////////////////////////////////////////////////////////
+	//
+	//	shapeRun
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool FontData::shapeRun(const StringView text, const TextRange range, const hb_script_t script, const hb_language_t language,
+		const ReadingDirection direction, const EnableLigatures ligatures, const double size, Array<ShapedGlyph>& dst)
+	{
+		if ((range.end < range.begin) || (text.size() < range.end) || (static_cast<size_t>(std::numeric_limits<int32>::max()) < text.size()))
 		{
-			const uint32 begin = primary[rtl ? (last - 1) : first].cluster;
-			const uint32 end = rtl
-				? (first ? primary[first - 1].cluster : static_cast<uint32>(s.size()))
-				: ((last < primary.size()) ? primary[last].cluster : static_cast<uint32>(s.size()));
-
-			uint32 fontIndex = 0;
-			for (const auto& fallback : m_fallbackFonts)
-			{
-				++fontIndex;
-				// 原文全体と範囲を渡して前後の文脈と原文上のクラスタ番号を保つ。
-				const auto glyphs = fallback.data->m_face->getHarfBuzzGlyphInfo(s, enableLigatures, readingDirection,
-					begin, static_cast<int32>(end - begin));
-				if (glyphs.empty())
-				{
-					continue;
-				}
-
-				const auto missing = [](const auto& glyph) { return (glyph.codepoint == GlyphIndexNotdef); };
-				if (std::none_of(glyphs.begin(), glyphs.end(), missing))
-				{
-					append(glyphs, fontIndex);
-					return true;
-				}
-
-				// 一部だけ描ける候補を後続の書体で上書きせず、範囲ごとに登録順を再評価する。
-				if ((primary[first].cluster != primary[last - 1].cluster)
-					&& (not std::all_of(glyphs.begin(), glyphs.end(), missing))
-					&& SplitFallbackRun(primary, first, last, glyphs, rtl, pending))
-				{
-					return false;
-				}
-			}
-
-			append(primary.subspan(first, (last - first)), 0);
+			return false;
+		}
+		if (range.begin == range.end)
+		{
 			return true;
+		}
+
+		HarfBuzzGlyphs primary;
+		HarfBuzzPositions primaryPositions, fallbackPositions;
+		if ((not m_face) || (not m_face->shapeRun(text, range, script, language, direction, ligatures, primary, primaryPositions)))
+		{
+			return false;
+		}
+
+		const bool rtl = (direction == ReadingDirection::RightToLeft);
+		const uint32 runEnd = static_cast<uint32>(range.end);
+		const auto shape = [&](FontData& fallback, const uint32 begin, const uint32 end, HarfBuzzGlyphs& glyphs)
+		{
+			return fallback.m_face->shapeRun(text, { begin, end }, script, language, direction, ligatures, glyphs, fallbackPositions);
 		};
 
-		for (size_t i = 0; i < primary.size();)
+		const auto append = [&](const HarfBuzzGlyphs glyphs, const size_t first, const size_t last,
+			const uint32 fontIndex, const uint32 end)
 		{
-			const auto cluster = ReadCluster(primary, i);
-			if (not cluster.missing)
-			{
-				append(primary.subspan(i, (cluster.end - i)), 0);
-				i = cluster.end;
-				continue;
-			}
+			const auto positions = (fontIndex ? fallbackPositions : primaryPositions);
+			auto& face = *(fontIndex ? m_fallbackFonts[fontIndex - 1].data->m_face : m_face);
+			const auto& info = face.getInfo();
+			const double scale = (size / info.baseSize);
+			const bool adjust = (not info.properties.hasColor) && (info.options.bold || info.properties.availableBitmapSizes);
 
-			// 連続する欠字はまとめて試し、候補が混在するときだけ分割する。
-			size_t last = cluster.end;
-			while (last < primary.size())
+			for (size_t i = first; i < last;)
 			{
-				const auto next = ReadCluster(primary, last);
-				if (not next.missing)
+				// 1 クラスタが複数の字形になっても原文の範囲と分割時の再形成の要否を共有する。
+				size_t next = i;
+				bool unsafe = false;
+				do
 				{
-					break;
-				}
-				last = next.end;
-			}
+					unsafe |= ((hb_glyph_info_get_glyph_flags(&glyphs[next]) & HB_GLYPH_FLAG_UNSAFE_TO_BREAK) != 0);
+					++next;
+				} while ((next < last) && (glyphs[next].cluster == glyphs[i].cluster));
 
-			for (;;)
-			{
-				if (resolve(i, last))
+				const TextRange source{ glyphs[i].cluster, ClusterRangeEnd(glyphs, i, next, rtl, end) };
+				for (; i < next; ++i)
 				{
-					i = last;
-					if (pending.isEmpty())
+					const auto id = glyphs[i].codepoint;
+					const auto& pos = positions[i];
+					double xAdvance = (pos.x_advance / 64.0);
+					// 結合記号や不可視文字のゼロ送りを維持する。
+					if (adjust && pos.x_advance)
 					{
-						break;
+						xAdvance += face.getXAdvanceAdjustment(id);
 					}
+					dst.push_back({ source, fontIndex, id,
+						{ xAdvance * scale, (pos.y_advance / -64.0) * scale },
+						{ (pos.x_offset / 64.0) * scale, (pos.y_offset / -64.0) * scale }, unsafe });
 				}
-				last = pending.back();
-				pending.pop_back();
 			}
+		};
+
+		if (m_fallbackFonts.isEmpty())
+		{
+			append(primary, 0, primary.size(), 0, runEnd);
+			return true;
 		}
-		return result;
+
+		const size_t initialSize = dst.size();
+		if (not ResolveFallbacks(primary, runEnd, rtl, m_fallbackFonts, shape, append))
+		{
+			dst.resize(initialSize);
+			return false;
+		}
+		return true;
 	}
 
 	////////////////////////////////////////////////////////////////

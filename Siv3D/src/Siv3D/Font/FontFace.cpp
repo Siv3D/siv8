@@ -31,6 +31,11 @@ namespace s3d
 			{ HB_TAG('c','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // コンテキスト
 		} };
 
+		// 新しい配置経路では必須合字（rlig）と文脈依存の置換（calt）を残す。
+		static constexpr std::array<hb_feature_t, 3> NoOptionalLigatureFeatures{
+			NoLigatureFeatures[0], NoLigatureFeatures[4], NoLigatureFeatures[2]
+		};
+
 		[[nodiscard]]
 		static ::FT_Int SelectBestSize(const ::FT_Face face, const int32 size)
 		{
@@ -267,43 +272,67 @@ namespace s3d
 			return{};
 		}
 
-		const auto& hbObjects = *m_hbObjects;
+		const auto script = ((readingDirection == ReadingDirection::TopToBottom) ? HB_SCRIPT_HAN
+			: (readingDirection == ReadingDirection::RightToLeft) ? HB_SCRIPT_ARABIC : HB_SCRIPT_COMMON);
+		HarfBuzzGlyphs glyphs;
+		m_hbObjects->shape(s, offset, length, script, HB_LANGUAGE_INVALID, readingDirection,
+			(enableLigatures ? std::span<const hb_feature_t>{} : NoLigatureFeatures), glyphs);
+		return glyphs;
+	}
 
-		::hb_buffer_clear_contents(hbObjects.hbBuffer);
-
-		if (readingDirection == ReadingDirection::LeftToRight)
+	bool FontFace::HarfBuzzObjects::shape(const StringView text, const uint32 offset, const int32 length,
+		const hb_script_t script, const hb_language_t language, const ReadingDirection direction,
+		const std::span<const hb_feature_t> features, HarfBuzzGlyphs& glyphs) const
+	{
+		::hb_buffer_clear_contents(hbBuffer);
+		::hb_buffer_set_direction(hbBuffer, ((direction == ReadingDirection::TopToBottom) ? HB_DIRECTION_TTB
+			: (direction == ReadingDirection::RightToLeft) ? HB_DIRECTION_RTL : HB_DIRECTION_LTR));
+		::hb_buffer_set_script(hbBuffer, script);
+		if (language)
 		{
-			::hb_buffer_set_direction(hbObjects.hbBuffer, HB_DIRECTION_LTR);
-			::hb_buffer_set_script(hbObjects.hbBuffer, HB_SCRIPT_COMMON);
-		}
-		else if (readingDirection == ReadingDirection::TopToBottom)
-		{
-			::hb_buffer_set_direction(hbObjects.hbBuffer, HB_DIRECTION_TTB);
-			::hb_buffer_set_script(hbObjects.hbBuffer, HB_SCRIPT_HAN);
-		}
-		else if (readingDirection == ReadingDirection::RightToLeft)
-		{
-			::hb_buffer_set_direction(hbObjects.hbBuffer, HB_DIRECTION_RTL);
-			::hb_buffer_set_script(hbObjects.hbBuffer, HB_SCRIPT_ARABIC);
-		}
-
-		const int32 textLength = static_cast<int32>(s.length());
-		::hb_buffer_add_utf32(hbObjects.hbBuffer, reinterpret_cast<const uint32_t*>(s.data()), textLength, offset, length);
-		::hb_buffer_guess_segment_properties(hbObjects.hbBuffer);
-
-		if (enableLigatures) // リガチャあり
-		{
-			::hb_shape(hbObjects.hbFont, hbObjects.hbBuffer, nullptr, 0);
-		}
-		else // リガチャ無し
-		{
-			::hb_shape(hbObjects.hbFont, hbObjects.hbBuffer, NoLigatureFeatures.data(), static_cast<uint32_t>(NoLigatureFeatures.size()));
+			::hb_buffer_set_language(hbBuffer, language);
 		}
 
-		uint32 glyphCount = 0;
-		const hb_glyph_info_t* glyphInfo = ::hb_buffer_get_glyph_infos(hbObjects.hbBuffer, &glyphCount);
+		::hb_buffer_add_utf32(hbBuffer, reinterpret_cast<const uint32_t*>(text.data()), static_cast<int32>(text.size()), offset, length);
+		::hb_buffer_guess_segment_properties(hbBuffer);
+		if (not ::hb_shape_full(hbFont, hbBuffer, features.data(), static_cast<uint32>(features.size()), nullptr))
+		{
+			return false;
+		}
 
-		return{ glyphInfo, glyphCount };
+		uint32 count = 0;
+		const auto* info = ::hb_buffer_get_glyph_infos(hbBuffer, &count);
+		glyphs = { info, count };
+		return true;
+	}
+
+	bool FontFace::shapeRun(const StringView text, const TextRange range, const hb_script_t script, const hb_language_t language,
+		const ReadingDirection direction, const EnableLigatures ligatures, HarfBuzzGlyphs& glyphs, HarfBuzzPositions& positions) const
+	{
+		if ((not m_face) || (not m_hbObjects->shape(text, static_cast<uint32>(range.begin), static_cast<int32>(range.end - range.begin),
+			script, language, direction, (ligatures ? std::span<const hb_feature_t>{} : NoOptionalLigatureFeatures), glyphs)))
+		{
+			return false;
+		}
+
+		uint32 count = 0;
+		const auto* pos = ::hb_buffer_get_glyph_positions(m_hbObjects->hbBuffer, &count);
+		if ((count != glyphs.size()) || (not ::hb_buffer_allocation_successful(m_hbObjects->hbBuffer)))
+		{
+			return false;
+		}
+		positions = { pos, count };
+		return true;
+	}
+
+	double FontFace::getXAdvanceAdjustment(const GlyphIndex glyphIndex)
+	{
+		// 合成太字や埋め込み画像によって変わる単体の送りの差だけを加え、ペアの位置調整を残す。
+		if (const auto advance = getXAdvanceByGlyphIndex(glyphIndex, m_info.hinting))
+		{
+			return (*advance - ::hb_font_get_glyph_h_advance(m_hbObjects->hbFont, glyphIndex) / 64.0);
+		}
+		return 0.0;
 	}
 
 	////////////////////////////////////////////////////////////////

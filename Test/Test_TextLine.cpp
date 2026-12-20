@@ -1,0 +1,414 @@
+//-----------------------------------------------
+// This file is part of the Siv3D Engine.
+// Copyright (c) 2008-2026 Ryo Suzuki
+// Copyright (c) 2016-2026 OpenSiv3D Project
+// Licensed under the MIT License.
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+# include "TextShapingFont.hpp"
+# include <algorithm>
+
+namespace
+{
+	struct ScriptRun
+	{
+		uint32 end;
+		hb_script_t script;
+	};
+
+	// Shape explicit script ranges on a separate FreeType face. Keep the full input
+	// so HarfBuzz returns absolute clusters even for a run after the first one.
+	void CheckShaping(const TextLine& line, const Typeface typeface, const std::initializer_list<ScriptRun> runs,
+		const double size = 40, const EnableLigatures ligatures = EnableLigatures::Yes)
+	{
+		REQUIRE(line);
+		const auto source = GetTypefaceInfo(typeface, FontMethod::Bitmap);
+		const Test::ShapingFont reference{ source.path, 40, source.faceIndex };
+		const Array<uint32> input(line.text().begin(), line.text().end());
+		constexpr hb_feature_t disabled[]{
+			{ HB_TAG('l', 'i', 'g', 'a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
+			{ HB_TAG('d', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
+			{ HB_TAG('c', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
+		};
+		const double scale = (size / 40 / 64);
+		Vec2 pen{ 0, 0 };
+		uint32 begin = 0;
+		size_t index = 0;
+		for (const auto& [end, script] : runs)
+		{
+			REQUIRE(end <= input.size());
+			auto* buffer = reference.buffer;
+			hb_buffer_clear_contents(buffer);
+			hb_buffer_set_direction(buffer, HB_DIRECTION_LTR);
+			hb_buffer_set_script(buffer, script);
+			hb_buffer_set_language(buffer, hb_language_from_string("en", -1));
+			hb_buffer_add_utf32(buffer, input.data(), static_cast<int>(input.size()), begin, static_cast<int>(end - begin));
+			hb_shape(reference.font, buffer, disabled, ligatures ? 0u : 3u);
+			REQUIRE(hb_buffer_allocation_successful(buffer));
+			uint32 count = 0;
+			const auto* info = hb_buffer_get_glyph_infos(buffer, &count);
+			const auto* positions = hb_buffer_get_glyph_positions(buffer, nullptr);
+			REQUIRE((index + count) <= line.glyphs().size());
+			for (uint32 i = 0; i < count; ++i)
+			{
+				CAPTURE(index);
+				const auto& glyph = line.glyphs()[index++];
+				const auto& pos = positions[i];
+				const Vec2 advance{ pos.x_advance * scale, -pos.y_advance * scale };
+				CHECK(glyph.glyphIndex == info[i].codepoint);
+				CHECK(glyph.source.begin == info[i].cluster);
+				CHECK(glyph.pen == pen);
+				CHECK(glyph.offset == Vec2{ pos.x_offset * scale, -pos.y_offset * scale });
+				CHECK(glyph.advance == advance);
+				CHECK(glyph.unsafeToBreak == ((hb_glyph_info_get_glyph_flags(&info[i]) & HB_GLYPH_FLAG_UNSAFE_TO_BREAK) != 0));
+				pen += advance;
+			}
+			begin = end;
+		}
+		CHECK(begin == input.size());
+		CHECK(index == line.glyphs().size());
+		CHECK(line.width() == pen.x);
+	}
+}
+
+TEST_CASE("TextLine.kerning_across_color_change")
+{
+	const Font font{ FontMethod::Bitmap, 40, Typeface::ChangaOne_Italic };
+	RichText text;
+	text.append(U"A").append(U"V", { .color = Palette::Orange });
+	const TextLine line{ font, text, { .size = 60.0, .language = U"en" } };
+	text.append(U"!");
+	REQUIRE(line.text() == U"AV");
+	CheckShaping(line, Typeface::ChangaOne_Italic, { { 2, HB_SCRIPT_LATIN } }, 60);
+	REQUIRE(line.glyphs().size() == 2);
+	REQUIRE(line.runs().size() == 2);
+	const auto& second = line.runs()[1];
+	CHECK(second.source == TextRange{ 1, 2 });
+	CHECK(second.color == ColorF{ Palette::Orange });
+	CHECK(second.firstGlyph == 1);
+	CHECK(second.glyphCount == 1);
+	CHECK(second.pen == line.glyphs()[1].pen);
+	CHECK(second.advance == line.glyphs()[1].advance);
+	CHECK(line.width() < (TextLine{ font, U"A", { .size = 60.0 } }.width()
+		+ TextLine{ font, U"V", { .size = 60.0 } }.width()));
+}
+
+TEST_CASE("TextLine.positioned_mark_in_one_grapheme")
+{
+	const Font font{ FontMethod::Bitmap, 40, Typeface::Oxanium_ExtraBold };
+	RichText text;
+	text.append(U"t", { .color = Palette::Orange }).append(U"\u0301", { .color = Palette::Blue });
+	const TextLine line{ font, text, { .language = U"en" } };
+	CheckShaping(line, Typeface::Oxanium_ExtraBold, { { 2, HB_SCRIPT_LATIN } });
+	REQUIRE(line.glyphs().size() == 2);
+	CHECK(line.graphemes() == Array<TextRange>{ { 0, 2 } });
+	REQUIRE(line.runs().size() == 1);
+	CHECK(line.runs().front().color == ColorF{ Palette::Orange });
+	CHECK(line.glyphs()[0].source == TextRange{ 0, 2 });
+	const auto& mark = line.glyphs()[1];
+	CHECK(mark.source == TextRange{ 0, 2 });
+	CHECK(mark.advance == Vec2{ 0, 0 });
+	CHECK(mark.offset.x != 0);
+	CHECK(mark.offset.y != 0);
+}
+
+TEST_CASE("TextLine.ligature_and_script_ranges")
+{
+	constexpr auto face = Typeface::CJK_Regular_JP;
+	const Font font{ FontMethod::Bitmap, 40, face };
+	RichText word;
+	word.append(U"of").append(U"fice", { .color = Palette::Blue });
+	for (const auto ligatures : { EnableLigatures::Yes, EnableLigatures::No })
+	{
+		const TextLine line{ font, word, { .ligatures = ligatures, .language = U"en" } };
+		CheckShaping(line, face, { { 6, HB_SCRIPT_LATIN } }, 40, ligatures);
+		CHECK(line.graphemes().size() == 6);
+		REQUIRE(line.glyphs().size() == (ligatures ? 4u : 6u));
+		const size_t end = (ligatures ? 4 : 2);
+		CHECK(line.glyphs()[1].source == TextRange{ 1, end });
+		REQUIRE(line.runs().size() == 2);
+		CHECK(line.runs()[0].source == TextRange{ 0, end });
+		CHECK(line.runs()[0].color == ColorF{ Palette::White });
+		CHECK(line.runs()[0].glyphCount == 2);
+		CHECK(line.runs()[1].source == TextRange{ end, 6 });
+		CHECK(line.runs()[1].firstGlyph == 2);
+		CHECK(line.runs()[1].color == ColorF{ Palette::Blue });
+	}
+	const TextLine mixed{ font, U"日本AV", { .language = U"en" } };
+	CheckShaping(mixed, face, { { 2, HB_SCRIPT_HAN }, { 4, HB_SCRIPT_LATIN } });
+	CHECK(mixed.glyphs().back().source == TextRange{ 3, 4 });
+
+	const TextLine kana{ font, U"にはボタンを", { .language = U"en" } };
+	CheckShaping(kana, face, { { 2, HB_SCRIPT_HIRAGANA }, { 5, HB_SCRIPT_KATAKANA }, { 6, HB_SCRIPT_HIRAGANA } });
+}
+
+TEST_CASE("TextLine.emoji_zwj_fallback")
+{
+	const Font primary{ FontMethod::MSDF, 40, Typeface::ChangaOne_Italic };
+	const Font emoji{ FontMethod::Bitmap, 32, Typeface::ColorEmoji };
+	REQUIRE(primary.addFallback(emoji));
+	const GlyphIndex astronaut = emoji.getGlyphIndex(U"\U0001F469\u200D\U0001F680");
+	REQUIRE(astronaut != GlyphIndexNotdef);
+	const GlyphIndex expected[]{ primary.getGlyphIndex(U'A'), astronaut, primary.getGlyphIndex(U'B') };
+	RichText text;
+	text.append(U"A\U0001F469", { .color = Palette::Orange })
+		.append(U"\u200D\U0001F680B", { .color = Palette::Blue });
+
+	// The bundled emoji face composes this sequence even when optional ligatures are off.
+	for (const auto ligatures : { EnableLigatures::Yes, EnableLigatures::No })
+	{
+		CAPTURE(ligatures.getBool());
+		const TextLine line{ primary, text, { .ligatures = ligatures } };
+		REQUIRE(line);
+		REQUIRE(line.graphemes() == Array<TextRange>{ { 0, 1 }, { 1, 4 }, { 4, 5 } });
+		REQUIRE(line.glyphs().size() == 3);
+		REQUIRE(line.runs().size() == 3);
+		for (size_t i = 0; i < 3; ++i)
+		{
+			CAPTURE(i);
+			const auto& run = line.runs()[i];
+			CHECK(run.font == (i == 1 ? emoji : primary));
+			CHECK(run.color == ColorF{ i == 2 ? Palette::Blue : Palette::Orange });
+			CHECK(run.source == line.graphemes()[i]);
+			CHECK(run.firstGlyph == i);
+			CHECK(run.glyphCount == 1);
+			CHECK(line.glyphs()[i].source == run.source);
+			CHECK(line.glyphs()[i].glyphIndex == expected[i]);
+		}
+	}
+}
+
+TEST_CASE("TextLine.measure_without_atlas")
+{
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font primary{ method, 40, Typeface::ChangaOne_Italic };
+		const Font fallback{ method, 32, Typeface::CJK_Regular_JP };
+		REQUIRE(primary.addFallback(fallback));
+		REQUIRE_FALSE(primary.getTexture());
+		REQUIRE_FALSE(fallback.getTexture());
+		const TextLine line{ primary, U"AあV" };
+		REQUIRE(line);
+		REQUIRE(line.runs().size() == 3);
+		REQUIRE(line.glyphs().size() == 3);
+		CHECK(line.runs()[0].font == primary);
+		CHECK(line.runs()[1].font == fallback);
+		CHECK(line.runs()[1].size == 40);
+		CHECK(line.runs()[2].font == primary);
+		CHECK(line.glyphs()[1].source == TextRange{ 1, 2 });
+		CHECK(line.glyphs()[1].glyphIndex == fallback.getGlyphIndex(U'あ'));
+		CHECK(line.glyphs()[1].advance.x == TextLine{ fallback, U"あ", { .size = 40.0 } }.width());
+		CHECK(line.height() == (line.ascender() + line.descender()));
+		CHECK(line.region({ 10, 20 }) == RectF{ 10, 20, line.width(), line.height() });
+		CHECK(line.regionBase({ 10, 20 + line.ascender() }) == line.region({ 10, 20 }));
+		CHECK_FALSE(primary.getTexture());
+		CHECK_FALSE(fallback.getTexture());
+
+		// Cached MSDF images keep their original padding even after this change.
+		if (method == FontMethod::MSDF)
+		{
+			const int32 padding = (primary.getBufferThickness() + 1);
+			primary.setBufferThickness(padding);
+			fallback.setBufferThickness(padding);
+			CHECK(primary.getGlyph(U'A').bufferThickness == padding);
+			CHECK(fallback.getGlyph(U'あ').bufferThickness == padding);
+		}
+	}
+}
+
+TEST_CASE("TextLine.retained_mixed_drawing")
+{
+	const TextLine line = []
+	{
+		const Font regular{ FontMethod::Bitmap, 32, Typeface::Regular };
+		const Font bold{ FontMethod::MSDF, 40, Typeface::Bold };
+		const Font emoji{ FontMethod::Bitmap, 32, Typeface::ColorEmoji };
+		const Image blue{ 4, 4, Color{ 0, 0, 255 } };
+		RichText text;
+		text.append(U"A", { .color = ColorF{ 1, 0, 0 } })
+			.append(U"B", { .font = bold, .size = 36.0, .color = ColorF{ 0, 1, 0 } })
+			.append(TextIcon{ blue, U"button" }, { .size = 24.0, .color = Palette::Black })
+			.append(U"\U0001F600", { .font = emoji, .color = Palette::Black });
+		return TextLine{ regular, text };
+	}();
+	REQUIRE(line);
+	REQUIRE(line.text() == U"AB\uFFFC\U0001F600");
+	REQUIRE(line.runs().size() == 4);
+	REQUIRE(line.glyphs().size() == 3);
+	CHECK(line.runs()[1].size == 36);
+	const auto& button = line.runs()[2];
+	REQUIRE(button.icon);
+	CHECK(button.icon.altText() == U"button");
+	CHECK(button.source == TextRange{ 2, 3 });
+	CHECK(button.glyphCount == 0);
+	CHECK(button.advance == Vec2{ 24, 0 });
+	CHECK(line.glyphs()[2].source == TextRange{ 3, 4 });
+	CHECK(line.glyphs()[2].pen == (button.pen + button.advance));
+
+	REQUIRE(System::Update());
+	const Vec2 origin{ 12, 12 };
+	const Vec2 baseline{ origin.x, (origin.y + line.ascender()) };
+	const auto render = [&](const bool useBaseline)
+	{
+		const RenderTexture canvas{ Size{ 200, 96 }, Palette::Black };
+		REQUIRE(canvas);
+		const ScopedRenderTarget2D target{ canvas };
+		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+		const ScopedScissorRect2D scissor{ none };
+		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
+		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
+		REQUIRE((useBaseline ? line.drawBase(baseline) : line.draw(origin)));
+		Image result;
+		REQUIRE(canvas.readAsImage(result));
+		return result;
+	};
+	const Image pixels = render(false);
+	CHECK(render(true) == pixels);
+	const Point center = button.icon.regionBase(button.size, (baseline + button.pen)).center().asPoint();
+	REQUIRE(((0 <= center.x) && (center.x < pixels.width()) && (0 <= center.y) && (center.y < pixels.height())));
+	CHECK(pixels[center] == Color{ 0, 0, 255 });
+	CHECK(std::ranges::any_of(pixels, [](Color c) { return (c.r > 200) && (c.g == 0) && (c.b == 0); }));
+	CHECK(std::ranges::any_of(pixels, [](Color c) { return (c.g > 200) && (c.r == 0) && (c.b == 0); }));
+	// The color emoji stays multicolored even with black as the span's text color.
+	CHECK(std::ranges::any_of(pixels, [](Color c) { return (c.r > 180) && (c.g > 100) && (c.b < 100); }));
+}
+
+TEST_CASE("TextLine.atlas_failure_and_retry")
+{
+	const Font font{ FontMethod::MSDF, 16, Typeface::Regular };
+	REQUIRE(font);
+	REQUIRE(font.preload(U"A"));
+	const TextLine line{ font, U"AB" };
+	REQUIRE(line);
+	const RenderTexture canvas{ Size{ 80, 48 }, Palette::Black };
+	REQUIRE(canvas);
+	const ScopedRenderTarget2D target{ canvas };
+	// B with this padding cannot fit even on an empty row of the 512 px atlas.
+	font.setBufferThickness(256);
+	CHECK_FALSE(line.draw({ 4, 4 }));
+	Image result;
+	REQUIRE(canvas.readAsImage(result));
+	CHECK(std::all_of(result.begin(), result.end(), [](Color pixel) { return pixel == Palette::Black; }));
+
+	font.setBufferThickness(2);
+	REQUIRE(line.draw({ 4, 4 }));
+	const auto b = font.getGlyph(U'B');
+	REQUIRE(b.texture.texture);
+	CHECK(b.bufferThickness == 2);
+	CHECK(b.texture.uvRect.right <= 1);
+}
+
+TEST_CASE("TextLine.boundaries")
+{
+	const Font font{ 30 };
+	const TextLine empty{ font, U"" };
+	REQUIRE(empty);
+	CHECK(empty.text().isEmpty());
+	CHECK(empty.glyphs().isEmpty());
+	CHECK(empty.runs().isEmpty());
+	CHECK(empty.width() == 0);
+	CHECK(empty.height() == font.height());
+	CHECK(empty.regionBase({ 1, 2 }) == RectF{ 1, 2 - font.ascender(), 0, font.height() });
+	CHECK_FALSE(TextLine{});
+	CHECK_FALSE(TextLine{ Font{}, U"A" });
+	CHECK_FALSE(TextLine{ font, U"A", { .size = 0.0 } });
+	CHECK_FALSE(TextLine{ font, U"A", { .direction = ReadingDirection::TopToBottom } });
+	for (StringView text : { U"\r", U"\n", U"\r\n", U"\v", U"\f", U"\x85", U"\u2028", U"\u2029" })
+	{
+		const TextLine invalid{ font, text };
+		CHECK_FALSE(invalid);
+		CHECK_FALSE(invalid.draw());
+		CHECK(invalid.height() == 0);
+	}
+
+	RichText message;
+	message.append(U"").append(TextIcon{}).append(U"A").append(U"B", { .size = -1.0 });
+	REQUIRE(message.spans().size() == 2);
+	CHECK_FALSE(TextLine{ font, message });
+	const TextLine missing{ font, U"\U0010FFFF" };
+	REQUIRE(missing);
+	REQUIRE(missing.glyphs().size() == 1);
+	CHECK(missing.glyphs()[0].glyphIndex == GlyphIndexNotdef);
+	CHECK(missing.glyphs()[0].source == TextRange{ 0, 1 });
+}
+
+TEST_CASE("TextLine.stored_tabs_and_signed_icon")
+{
+	const Font font{ 32 };
+	font.setTabSize(4);
+	const TextLine tab{ font, U"\t" };
+	REQUIRE(tab);
+	REQUIRE(tab.runs().size() == 1);
+	CHECK(tab.glyphs().isEmpty());
+	CHECK(tab.width() > 0);
+	const TextLine line{ font, U"A\tV" };
+	REQUIRE(line.runs().size() == 3);
+	REQUIRE(line.glyphs().size() == 2);
+	CHECK(line.glyphs()[1].pen.x == tab.width());
+	const double width = line.width();
+	font.setTabSize(0);
+	CHECK(TextLine{ font, U"\t" }.width() == 0);
+	CHECK(line.width() == width);
+
+	const Texture texture{ Image{ 4, 2, Palette::White } };
+	const TextIcon icon{ texture.scaled(-1, 1), U"key", { .height = 2, .baseline = 0.5 } };
+	RichText text;
+	text.append(U"\uFFFC").append(icon, { .size = 48.0 }).append(U"\u0301");
+	REQUIRE(text.spans().size() == 3);
+	CHECK_FALSE(text.spans()[0].icon);
+	CHECK(text.spans()[1].icon);
+	const TextLine objects{ font, text };
+	REQUIRE(objects);
+	CHECK(objects.text() == U"\uFFFC\uFFFC\u0301");
+	CHECK(objects.graphemes() == Array<TextRange>{ { 0, 1 }, { 1, 2 }, { 2, 3 } });
+	REQUIRE(objects.runs().size() == 3);
+	CHECK_FALSE(objects.runs()[0].icon);
+	CHECK(objects.runs()[1].icon);
+	CHECK(objects.runs()[1].advance == Vec2{ 192, 0 });
+	CHECK(objects.ascender() == 48);
+	CHECK(objects.descender() == 48);
+}
+
+TEST_CASE("TextLine.rtl_absolute_ranges_and_fallback")
+{
+	const Font primary{ 32, Typeface::ChangaOne_Italic };
+	const Font fallback{ 32, Typeface::Regular };
+	REQUIRE(primary.addFallback(fallback));
+	RichText message;
+	message.append(U"Aあ", { .color = Palette::Orange }).append(U"いB", { .color = Palette::Blue });
+	const TextLine line{ primary, message, { .direction = ReadingDirection::RightToLeft } };
+	REQUIRE(line);
+	REQUIRE(line.glyphs().size() == 4);
+	REQUIRE(line.runs().size() == 4);
+	for (size_t i = 0; i < 4; ++i)
+	{
+		const auto& run = line.runs()[i];
+		CHECK(run.font == ((i == 0 || i == 3) ? primary : fallback));
+		CHECK(run.color == ColorF{ i < 2 ? Palette::Blue : Palette::Orange });
+		CHECK(line.glyphs()[i].source == TextRange{ 3 - i, 4 - i });
+		CHECK(line.glyphs()[i].glyphIndex == run.font.getGlyphIndex(message.text()[3 - i]));
+	}
+}
+
+TEST_CASE("TextLine.styled_grapheme_and_synthetic_weight")
+{
+	const Font regular{ 40 };
+	const Font bold{ 40, Typeface::Regular, FontOptions{ .bold = true } };
+	RichText message;
+	message.append(U"か").append(U"\u3099A", { .font = bold, .size = 60, .color = Palette::Orange });
+	const TextLine line{ regular, message };
+	REQUIRE(line);
+	REQUIRE(line.runs().size() == 2);
+	CHECK(line.runs()[0].font == regular);
+	CHECK(line.runs()[0].source == TextRange{ 0, 2 });
+	CHECK(line.runs()[1].font == bold);
+	CHECK(line.runs()[1].source == TextRange{ 2, 3 });
+	CHECK(line.runs()[1].advance.x == Test::Approx(bold.getXAdvance(U'A') * 1.5));
+	CHECK(line.ascender() == bold.ascender() * 1.5);
+	CHECK_FALSE(bold.getTexture());
+}

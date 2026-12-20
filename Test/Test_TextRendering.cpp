@@ -190,6 +190,24 @@ TEST_CASE("TextRendering.icon_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.line_benchmark", "[.benchmark]")
+{
+	const Font font{ FontMethod::MSDF, FontSize, Typeface::Regular };
+	REQUIRE(font);
+	for (const size_t n : Lengths)
+	{
+		const auto text = Repeat(Dialogue, n);
+		const size_t batch = Max<size_t>(1, 1024 / n);
+		Measure("text-line", n, [&] { return TextLine{ font, text }.width(); }, batch);
+		const TextLine retained{ font, text };
+		REQUIRE(retained);
+		std::printf("line n=%zu glyphs=%zu graphemes=%zu runs=%zu width=%.4f\n",
+			n, retained.glyphs().size(), retained.graphemes().size(), retained.runs().size(), retained.width());
+		Measure("line-region", n, [&] { return retained.region().w; }, 4096);
+		REQUIRE_FALSE(font.getTexture());
+	}
+}
+
 TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 {
 	const Font font{ FontSize, Typeface::Regular };

@@ -20,6 +20,8 @@
 
 namespace s3d
 {
+	class GlyphCacheManager;
+
 	class CFont final : public ISiv3DFont
 	{
 	public:
@@ -187,6 +189,11 @@ namespace s3d
 
 		[[nodiscard]]
 		Array<ResolvedGlyph> getResolvedGlyphs(Font::IDType handleID, StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures) override;
+
+		[[nodiscard]]
+		bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options) override;
+
+		bool drawTextLine(const TextLine& line, Vec2 baseline, const ColorF& color) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -402,5 +409,14 @@ namespace s3d
 		HashMap<Font::IDType, Array<Font>> m_fallbackFonts;
 
 		std::unique_ptr<FontShader> m_shader;
+
+		struct RunFont
+		{
+			const FontFaceInfo* info;
+			GlyphCacheManager* atlas;
+		};
+
+		// 1 行の描画中だけ有効な参照。色や書体の切り替えが多い行でも作業領域を再利用する。
+		Array<RunFont> m_runFonts;
 	};
 }

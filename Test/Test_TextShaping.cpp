@@ -36,7 +36,7 @@ namespace
 			{ HB_TAG('l', 'i', 'g', 'a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
 			{ HB_TAG('d', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
 			{ HB_TAG('c', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
-			// EnableLigatures::No also disables required ligatures and contextual alternates today.
+			// The legacy Font path also disables required ligatures and contextual alternates.
 			{ HB_TAG('r', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
 			{ HB_TAG('c', 'a', 'l', 't'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
 		};
@@ -99,6 +99,34 @@ namespace
 		const std::initializer_list<Run> whole{ { static_cast<uint32>(text.size()), script, nullptr } };
 		const auto baseline = Shape(reference, text, hbDirection, whole, ligatures, true);
 		const auto explicitRuns = Shape(reference, text, hbDirection, runs, ligatures, false);
+		if (not ttb)
+		{
+			// Supply only the languages. TextLine must find the script boundaries itself.
+			RichText input;
+			size_t begin = 0;
+			for (const auto& run : runs)
+			{
+				input.append(text.substr(begin, run.length), { .language = Unicode::FromUTF8(run.language) });
+				begin += run.length;
+			}
+			const TextLine line{ font, input, { .direction = direction, .ligatures = ligatures } };
+			REQUIRE(line);
+			REQUIRE(line.glyphs().size() == explicitRuns.size());
+			Vec2 pen{ 0, 0 };
+			for (size_t i = 0; i < explicitRuns.size(); ++i)
+			{
+				CAPTURE(i);
+				const auto& glyph = line.glyphs()[i];
+				const auto& expected = explicitRuns[i];
+				CHECK(glyph.glyphIndex == expected.id);
+				CHECK(glyph.source.begin == expected.cluster);
+				CHECK(glyph.pen == pen);
+				CHECK(glyph.advance == expected.advance);
+				CHECK(glyph.offset == expected.offset);
+				pen += expected.advance;
+			}
+			CHECK(line.width() == pen.x);
+		}
 		if (not ligatures)
 		{
 			const auto optionalOnly = Shape(reference, text, hbDirection, whole, ligatures, false);

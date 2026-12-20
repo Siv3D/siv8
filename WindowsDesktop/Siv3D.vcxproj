@@ -832,6 +832,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Platform.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PredefinedNamedParameter.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\PredefinedYesNo.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\RichText.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\RoundRect.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Sample.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SamplerBorderColor.hpp" />
@@ -919,6 +920,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TextFileReader.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextIcon.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextLayoutResult.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextLine.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextStyle.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextToSpeech.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Texture.hpp" />
@@ -2071,6 +2073,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\GlyphRenderer\OutlineGlyphRenderer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\GlyphRenderer\PolygonGlyphRenderer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivFont.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivRichText.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLine.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLineDrawing.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TypefaceUtility.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Formatter\SivFormatter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FormatUtility\SivFormatUtility.cpp" />

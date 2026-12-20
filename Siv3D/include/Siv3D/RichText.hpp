@@ -1,0 +1,104 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include "Font.hpp"
+# include "TextBoundary.hpp"
+# include "TextIcon.hpp"
+
+namespace s3d
+{
+	/// @brief 文字列や画像を追加する区間の書式
+	struct TextSpanStyle
+	{
+		/// @brief 使用する書体。省略すると行の主書体を使用します。
+		Optional<Font> font;
+
+		/// @brief 文字サイズ（ピクセル）。省略すると行の指定サイズを使用します。
+		Optional<double> size;
+
+		/// @brief 文字色。画像の着色は TextIconOptions::tint に従います。
+		ColorF color = Palette::White;
+
+		/// @brief 字形の選択に使う BCP 47 言語タグ（例 `U"ja"`）。空なら行の指定に従います。
+		String language;
+	};
+
+	/// @brief 原文と書式を対応付ける区間
+	struct TextSpan
+	{
+		/// @brief 原文上の範囲
+		TextRange source;
+
+		/// @brief 区間の書式
+		TextSpanStyle style;
+
+		/// @brief 挿入した画像。文字列の区間では空です。
+		TextIcon icon;
+	};
+
+	/// @brief 書式の異なる文字列や画像を順に連結したテキスト
+	/// @remark 既定の書式は追加のたびに適用されます。直前の区間の書式は引き継ぎません。
+	/// @code
+	/// RichText text;
+	/// text.append(U"扉を").append(U"開く", { .font = bold, .color = Palette::Orange });
+	/// const TextLine line{ font, text };
+	/// @endcode
+	class RichText
+	{
+	public:
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	append
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 文字列を末尾に追加します。空の文字列は無視します。
+		/// @param text 追加する文字列。内容をコピーします。
+		/// @param style 区間の書式
+		/// @return *this
+		RichText& append(StringView text, const TextSpanStyle& style = {});
+
+		/// @brief 画像を末尾に追加します。空の画像は無視します。
+		/// @param icon 追加する画像。素材を共有します。
+		/// @param style 画像に適用する文字サイズと色
+		/// @return *this
+		RichText& append(const TextIcon& icon, const TextSpanStyle& style = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	text
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 原文を返します。挿入した画像は 1 個の U+FFFC で表します。
+		/// @remark 本文中の U+FFFC は通常の文字です。画像かどうかは spans() で判別できます。
+		[[nodiscard]]
+		const String& text() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	spans
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 原文順の書式区間を返します。
+		[[nodiscard]]
+		const Array<TextSpan>& spans() const noexcept;
+
+	private:
+
+		String m_text;
+
+		Array<TextSpan> m_spans;
+	};
+}
