@@ -919,6 +919,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TextEncoding.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextFileReader.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextIcon.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextLayout.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextLayoutResult.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextLine.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TextStyle.hpp" />
@@ -1333,6 +1334,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Troubleshooting\Troubleshooting.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\BudouXModel.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextBoundaryData.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextEmergencyBreak.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\IUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Window\IWindow.hpp" />
@@ -2074,6 +2076,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\GlyphRenderer\PolygonGlyphRenderer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivFont.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivRichText.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLayout.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLine.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLineDrawing.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TypefaceUtility.cpp" />

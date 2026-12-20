@@ -1,0 +1,252 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+
+# pragma once
+# include <memory>
+# include "TextLine.hpp"
+
+namespace s3d
+{
+	/// @brief 自動改行で使う規則
+	enum class TextWrap : uint8
+	{
+		/// @brief Unicode の改行規則。書記素内では区切りません。
+		Unicode,
+
+		/// @brief 日本語の禁則処理
+		Japanese,
+
+		/// @brief 小書き仮名と長音符にも行頭禁則を適用します。
+		JapaneseStrict,
+
+		/// @brief Japanese の候補のうち、BudouX の文節境界を優先します。
+		BudouX,
+
+		/// @brief JapaneseStrict の候補のうち、BudouX の文節境界を優先します。
+		BudouXStrict,
+	};
+
+	/// @brief 指定幅で折り返せない場合や、高さ・行数が不足した場合の扱い
+	enum class TextOverflow : uint8
+	{
+		/// @brief 表示できる最終行に主書体の「…」を付けます。記号自体が収まらないときは付けません。
+		Ellipsis,
+
+		/// @brief 収まるところまで表示します。
+		Stop,
+
+		/// @brief 分割できない部分の幅超過を許します。高さと行数の上限では表示を止めます。
+		Allow,
+	};
+
+	/// @brief 行末を決定した理由
+	enum class TextLineBreak : uint8
+	{
+		/// @brief 原文の末尾
+		EndOfText,
+
+		/// @brief 明示的な改行
+		Mandatory,
+
+		/// @brief 通常の改行候補
+		Allowed,
+
+		/// @brief 優先された文節境界
+		Preferred,
+
+		/// @brief 長い単語内の書記素境界
+		Emergency,
+
+		/// @brief 以降を省略した最終行
+		Truncated,
+	};
+
+	/// @brief 横書きのテキストを配置する条件
+	struct TextLayoutOptions
+	{
+		/// @brief 既定の文字サイズ（ピクセル）。省略すると主書体の基本サイズを使用します。
+		Optional<double> size;
+
+		/// @brief 行幅の上限（ピクセル）。省略すると明示的な改行だけで区切ります。
+		Optional<double> width;
+
+		/// @brief 全体の高さの上限（ピクセル）。省略すると高さを制限しません。
+		Optional<double> height;
+
+		/// @brief 行数の上限。省略すると行数を制限しません。
+		Optional<size_t> maxLines;
+
+		/// @brief 折り返し位置の選び方。BudouX のモデルがない環境では対応する日本語の規則を使用します。
+		TextWrap wrap = TextWrap::Japanese;
+
+		/// @brief 枠に収まらない場合の扱い
+		TextOverflow overflow = TextOverflow::Ellipsis;
+
+		/// @brief 行と行の間に加える空き（ピクセル）。0 以上を指定します。
+		double lineSpacing = 0.0;
+
+		/// @brief 欧文の fi などの任意合字を有効にするか
+		EnableLigatures ligatures = EnableLigatures::Yes;
+
+		/// @brief 既定の BCP 47 言語タグ。空なら描画環境の既定言語を使用します。
+		String language;
+	};
+
+	/// @brief 配置された 1 行の情報
+	struct TextLayoutLine
+	{
+		/// @brief 表示する原文の範囲。改行文字と生成した省略記号を含みません。
+		TextRange source;
+
+		/// @brief 行末を決定した理由
+		TextLineBreak lineBreak;
+
+		/// @brief 全体の左上を原点とした行の左端のベースライン位置
+		Vec2 baseline;
+
+		/// @brief 末尾の空白や省略記号を含む送り幅（ピクセル）
+		double width;
+
+		/// @brief ベースラインから行の上端までの距離（ピクセル）
+		double ascender;
+
+		/// @brief ベースラインから行の下端までの距離（ピクセル）
+		double descender;
+
+		/// @brief TextLayout::runs() 内の最初の区間の位置
+		size_t firstRun;
+
+		/// @brief 区間の数
+		size_t runCount;
+
+		/// @brief 末尾に省略記号を付けたか
+		bool ellipsis;
+	};
+
+	/// @brief 書式や画像を含む左から右への横書きテキストを、折り返して配置します。
+	/// @remark 原文、書式、書体を保持します。幅や高さだけが変わる場合は reflow() で字形と改行候補を再利用できます。
+	/// 同じ配置を繰り返し描く場合は、作成したオブジェクトの draw() を呼びます。
+	/// @code
+	/// TextLayout layout{ font, message, { .width = 360, .maxLines = 3, .wrap = TextWrap::BudouX } };
+	/// layout.draw({ 40, 60 });
+	/// @endcode
+	class TextLayout
+	{
+	public:
+
+		[[nodiscard]]
+		TextLayout() = default;
+
+		/// @brief 文字列を配置します。空文字列と末尾改行の後にも 1 行分の高さが必要です。
+		/// @param font 主書体
+		/// @param text 原文
+		/// @param options 配置の条件
+		/// @remark 空の書体、0 以下の文字サイズ、負の幅・高さ・行間、字形形成の失敗時は無効です。
+		/// 高さや行数の上限で 1 行も入らないときは有効な 0 行の配置になります。
+		[[nodiscard]]
+		TextLayout(const Font& font, StringView text, const TextLayoutOptions& options = {});
+
+		/// @brief 書式と画像を含むテキストを配置します。
+		/// @param font 主書体
+		/// @param text 原文と書式
+		/// @param options 配置の条件
+		/// @see TextLayout(const Font&, StringView, const TextLayoutOptions&)
+		[[nodiscard]]
+		TextLayout(const Font& font, const RichText& text, const TextLayoutOptions& options = {});
+
+		/// @brief 配置が有効かを返します。全文の表示は fits() で確認できます。
+		[[nodiscard]]
+		explicit operator bool() const noexcept;
+
+		/// @brief 幅と高さの条件を置き換え、同じ原文を再配置します。
+		/// @param width 行幅の上限（ピクセル）
+		/// @param height 全体の高さの上限（ピクセル）。省略すると高さを制限しません。
+		/// @return 再配置できた場合は true。無効な配置、負の幅や高さの場合は変更せず false
+		/// @remark 再配置後に行や字形を参照する場合は、配列の要素を取得し直してください。
+		bool reflow(double width, Optional<double> height = none);
+
+		/// @brief 非表示部分を含む原文を返します。
+		[[nodiscard]]
+		const String& text() const noexcept;
+
+		/// @brief 非表示部分を含む元の書式区間を原文順で返します。
+		[[nodiscard]]
+		const Array<TextSpan>& spans() const noexcept;
+
+		/// @brief 原文全体の拡張書記素の範囲を返します。挿入画像は独立した 1 要素です。
+		[[nodiscard]]
+		const Array<TextRange>& graphemes() const noexcept;
+
+		/// @brief 表示する行を上から順に返します。
+		[[nodiscard]]
+		const Array<TextLayoutLine>& lines() const noexcept;
+
+		/// @brief 表示する区間を行順に返します。各行のペン位置はその行のベースラインが基準です。
+		/// @remark 省略記号の原文範囲は表示した本文の直後の空範囲です。
+		[[nodiscard]]
+		const Array<TextLineRun>& runs() const noexcept;
+
+		/// @brief 表示する字形を行順に返します。位置と省略記号の扱いは runs() と同じです。
+		[[nodiscard]]
+		const Array<TextLineGlyph>& glyphs() const noexcept;
+
+		/// @brief 本文や空行が省略されたかを返します。
+		[[nodiscard]]
+		bool isTruncated() const noexcept;
+
+		/// @brief 有効な配置で、全文が幅・高さ・行数の上限内に収まったかを返します。
+		[[nodiscard]]
+		bool fits() const noexcept;
+
+		/// @brief 省略した原文の範囲を返します。全文を表示した場合は原文末尾の空範囲です。
+		[[nodiscard]]
+		TextRange hiddenRange() const noexcept;
+
+		/// @brief 表示する行の最大の送り幅（ピクセル）を返します。
+		[[nodiscard]]
+		double width() const noexcept;
+
+		/// @brief 表示する行の行間を含む高さ（ピクセル）を返します。
+		[[nodiscard]]
+		double height() const noexcept;
+
+		/// @brief 配置領域を返します。字形のはみ出しは含みません。
+		/// @param pos 配置領域の左上
+		[[nodiscard]]
+		RectF region(Vec2 pos = Vec2{ 0, 0 }) const noexcept;
+
+		/// @brief 配置した行を描画します。枠外の画素の切り抜きは行いません。
+		/// @param pos 配置領域の左上
+		/// @param color 各区間の色に乗算する色
+		/// @return 描画できた場合は true。無効な配置や字形画像の準備に失敗した場合は false
+		bool draw(Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+
+	private:
+
+		struct Prepared;
+
+		std::shared_ptr<const Prepared> m_prepared;
+
+		Array<TextLayoutLine> m_lines;
+		Array<TextLineRun> m_runs;
+		Array<TextLineGlyph> m_glyphs;
+		Optional<double> m_limit;
+		Optional<double> m_heightLimit;
+		double m_width = 0;
+		double m_height = 0;
+		bool m_truncated = false;
+
+		void init(const Font& font, StringView text, Array<TextSpan> spans, const TextLayoutOptions& options);
+
+		bool arrange(Optional<double> width, Optional<double> height);
+	};
+}

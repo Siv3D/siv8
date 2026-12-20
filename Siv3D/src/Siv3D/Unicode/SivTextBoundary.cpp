@@ -9,8 +9,10 @@
 //
 //-----------------------------------------------
 
+# include <Siv3D/Char.hpp>
 # include <Siv3D/TextBoundary.hpp>
 # include "TextBoundaryData.hpp"
+# include "TextEmergencyBreak.hpp"
 
 namespace s3d::Unicode
 {
@@ -331,6 +333,38 @@ namespace s3d::Unicode
 			return Is(right.lb, LB::CL, LB::CP, LB::EX, LB::NS, LB::Inseparable)
 				|| ((right.lb == LB::QU) && right.finalQuote);
 		}
+
+		[[nodiscard]]
+		bool IsWordBase(const char32 ch, const LineBreakMode mode) noexcept
+		{
+			if (IsAscii(ch))
+			{
+				return IsAlnum(ch);
+			}
+
+			const Properties p = LineProperties(Lookup(ch), ch, mode);
+			if (p.lb == LB::NU)
+			{
+				// 数字に付く書式制御文字とアラビア語の小数点・桁区切りは除く。
+				return ((p.gcb == GCB::Other) && (not Is(ch, U'\u066B', U'\u066C')));
+			}
+
+			// AL は記号も含むため、Latin-1 とラテン拡張 A・B・追加の文字に限る。
+			return (p.lb == LB::HL) || ((p.lb == LB::AL)
+				&& (((U'\u00C0' <= ch) && (ch <= U'\u024F') && (not Is(ch, U'×', U'÷')))
+					|| ((U'\u1E00' <= ch) && (ch <= U'\u1EFF'))));
+		}
+	}
+
+	bool CanBreakWord(const StringView text, const size_t pos, const LineBreakMode mode) noexcept
+	{
+		// 左側の結合記号だけを飛ばし、ZWJ や GL・WJ をまたいで基底文字を探さない。
+		size_t left = pos;
+		while (left && IsMark(text[left - 1]) && (Lookup(text[left - 1]).lb == LB::CM))
+		{
+			--left;
+		}
+		return (left && IsWordBase(text[left - 1], mode) && IsWordBase(text[pos], mode));
 	}
 
 	////////////////////////////////////////////////////////////////

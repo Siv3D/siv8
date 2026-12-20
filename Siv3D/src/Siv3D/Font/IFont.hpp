@@ -28,6 +28,9 @@ namespace s3d
 	struct TextLayoutResult;
 	struct TextSpan;
 	struct TextLineOptions;
+	struct TextLayoutLine;
+	struct TextLineRun;
+	struct TextLineGlyph;
 	class TextLine;
 	class PixelShader;
 
@@ -195,9 +198,10 @@ namespace s3d
 		virtual Array<ResolvedGlyph> getResolvedGlyphs(Font::IDType handleID, StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures) = 0;
 
 		[[nodiscard]]
-		virtual bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options) = 0;
+		virtual bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options, bool multiline) = 0;
 
-		virtual bool drawTextLine(const TextLine& line, Vec2 baseline, const ColorF& color) = 0;
+		virtual bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

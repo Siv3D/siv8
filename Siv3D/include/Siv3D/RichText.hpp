@@ -30,6 +30,9 @@ namespace s3d
 
 		/// @brief 字形の選択に使う BCP 47 言語タグ（例 `U"ja"`）。空なら行の指定に従います。
 		String language;
+
+		/// @brief この区間内では自動改行しません。隣り合う true の区間はまとめて扱い、明示的な改行は維持します。
+		bool noBreak = false;
 	};
 
 	/// @brief 原文と書式を対応付ける区間

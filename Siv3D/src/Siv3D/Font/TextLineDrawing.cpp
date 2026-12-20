@@ -15,7 +15,7 @@
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp>
-# include <Siv3D/TextLine.hpp>
+# include <Siv3D/TextLayout.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include "CFont.hpp"
@@ -65,10 +65,9 @@ namespace s3d
 		}
 	}
 
-	bool CFont::drawTextLine(const TextLine& line, const Vec2 baseline, const ColorF& color)
+	bool CFont::drawTextLines(const std::span<const TextLineRun> runs, const std::span<const TextLineGlyph> glyphs,
+		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color)
 	{
-		const auto& runs = line.runs();
-		const auto& glyphs = line.glyphs();
 		auto& fonts = m_runFonts;
 		fonts.clear();
 		fonts.reserve(runs.size());
@@ -115,8 +114,15 @@ namespace s3d
 
 		Optional<ScopedCustomShader2D> shader;
 		const PixelShader* active = nullptr;
+		Vec2 baseline = pos;
+		size_t nextLine = 0;
 		for (size_t i = 0; i < runs.size(); ++i)
 		{
+			// 空行が続く場合は同じ firstRun の最後の行が描画対象。
+			while ((nextLine < lines.size()) && (lines[nextLine].firstRun == i))
+			{
+				baseline = (pos + lines[nextLine++].baseline);
+			}
 			const auto& run = runs[i];
 			const auto& font = fonts[i];
 			if ((not font.info) && (not run.icon))

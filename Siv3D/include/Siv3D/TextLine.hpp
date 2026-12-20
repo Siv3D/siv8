@@ -197,6 +197,7 @@ namespace s3d
 	private:
 
 		friend class CFont;
+		friend class TextLayout;
 
 		String m_text;
 		Array<TextRange> m_graphemes;

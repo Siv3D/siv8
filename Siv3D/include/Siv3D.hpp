@@ -1071,6 +1071,7 @@
 # include <Siv3D/TextIcon.hpp> // 文字に合わせて配置するアイコン画像・素材の差し替え
 # include <Siv3D/RichText.hpp> // 書体・サイズ・色の異なる文字列とアイコンの連結
 # include <Siv3D/TextLine.hpp> // 横書き 1 行の字形と位置の取得・計測・描画
+# include <Siv3D/TextLayout.hpp> // 複数行のテキストの折り返し・配置・計測・描画
 # include <Siv3D/TextLayoutResult.hpp> // 矩形内に配置したテキストの領域や省略の有無
 # include <Siv3D/ReadingDirection.hpp> // テキストを読む方向（横書き・縦書き・右から左）
 # include <Siv3D/TextStyle.hpp> // MSDF 文字の輪郭・影・発光（Outline・Shadow・Glow）

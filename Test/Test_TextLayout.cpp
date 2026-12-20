@@ -1,0 +1,471 @@
+//-----------------------------------------------
+// This file is part of the Siv3D Engine.
+// Copyright (c) 2008-2026 Ryo Suzuki
+// Copyright (c) 2016-2026 OpenSiv3D Project
+// Licensed under the MIT License.
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+
+namespace
+{
+	struct ExpectedLine
+	{
+		size_t begin, end;
+		TextLineBreak reason;
+	};
+
+	void CheckLines(const TextLayout& layout, const std::initializer_list<ExpectedLine> expected)
+	{
+		REQUIRE(layout);
+		REQUIRE(layout.lines().size() == expected.size());
+		size_t row = 0, runIndex = 0, glyphIndex = 0;
+		double width = 0;
+		for (const auto& [begin, end, reason] : expected)
+		{
+			CAPTURE(row);
+			const auto& line = layout.lines()[row++];
+			CHECK(line.source == TextRange{ begin, end });
+			CHECK(line.lineBreak == reason);
+			CHECK(line.firstRun == runIndex);
+			REQUIRE((runIndex + line.runCount) <= layout.runs().size());
+			Vec2 pen{ 0, 0 };
+			for (size_t i = 0; i < line.runCount; ++i)
+			{
+				const auto& run = layout.runs()[runIndex++];
+				CHECK(begin <= run.source.begin);
+				CHECK(run.source.end <= end);
+				CHECK(run.pen == pen);
+				CHECK(run.firstGlyph == glyphIndex);
+				REQUIRE((glyphIndex + run.glyphCount) <= layout.glyphs().size());
+				for (size_t j = 0; j < run.glyphCount; ++j)
+				{
+					const auto& glyph = layout.glyphs()[glyphIndex++];
+					CHECK(run.source.begin <= glyph.source.begin);
+					CHECK(glyph.source.end <= run.source.end);
+				}
+				pen += run.advance;
+			}
+			CHECK(line.width == Test::Approx(pen.x));
+			width = Max(width, line.width);
+		}
+		CHECK(runIndex == layout.runs().size());
+		CHECK(glyphIndex == layout.glyphs().size());
+		CHECK(layout.width() == width);
+	}
+}
+
+TEST_CASE("TextLayout.explicit_breaks_and_empty_lines")
+{
+	using enum TextLineBreak;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const TextLayout empty{ font, U"" };
+	CheckLines(empty, { { 0, 0, EndOfText } });
+	CHECK(empty.fits());
+	CHECK(empty.height() == font.height());
+
+	constexpr StringView text = U"A\r\n\nか\u3099\n";
+	const TextLayout layout{ font, text, { .lineSpacing = 3.5 } };
+	CheckLines(layout, { { 0, 1, Mandatory }, { 3, 3, Mandatory }, { 4, 6, Mandatory }, { 7, 7, EndOfText } });
+	CHECK(layout.text() == text);
+	CHECK(layout.graphemes() == Array<TextRange>{ { 0, 1 }, { 1, 3 }, { 3, 4 }, { 4, 6 }, { 6, 7 } });
+	REQUIRE(layout.glyphs().size() == 2);
+	CHECK(layout.glyphs()[1].source == TextRange{ 4, 6 });
+	CHECK(layout.glyphs()[1].pen == Vec2{ 0, 0 });
+	CHECK(layout.hiddenRange() == TextRange{ 7, 7 });
+	CHECK(layout.height() == (4 * font.height() + 3 * 3.5));
+	for (size_t i = 0; i < layout.lines().size(); ++i)
+	{
+		const double y = (font.ascender() + static_cast<double>(i) * (font.height() + 3.5));
+		CHECK(layout.lines()[i].baseline == Vec2{ 0, y });
+	}
+
+	const TextLayout clipped{ font, U"A\r\n", { .maxLines = 1, .overflow = TextOverflow::Stop } };
+	CheckLines(clipped, { { 0, 1, Truncated } });
+	CHECK(clipped.hiddenRange() == TextRange{ 1, 3 });
+	CHECK(clipped.isTruncated());
+}
+
+TEST_CASE("TextLayout.reflow_width_and_height")
+{
+	using enum TextLineBreak;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double width = TextLine{ font, U"あい" }.width();
+	const double height = (2 * font.height() + 2);
+	constexpr double step = (1.0 / 64);
+	TextLayout layout{ font, U"あいうえ", { .width = width, .height = height, .overflow = TextOverflow::Stop, .lineSpacing = 2 } };
+	CheckLines(layout, { { 0, 2, Allowed }, { 2, 4, EndOfText } });
+	CHECK(layout.fits());
+	CHECK(layout.region({ 7, 9 }) == RectF{ 7, 9, width, height });
+	REQUIRE(layout.reflow(width, height - step));
+	CheckLines(layout, { { 0, 2, Truncated } });
+	CHECK(layout.hiddenRange() == TextRange{ 2, 4 });
+	CHECK_FALSE(layout.fits());
+	CHECK(layout.height() == font.height());
+	REQUIRE(layout.reflow(width - step));
+	CheckLines(layout, { { 0, 1, Allowed }, { 1, 2, Allowed }, { 2, 3, Allowed }, { 3, 4, EndOfText } });
+	CHECK(layout.fits());
+	REQUIRE(layout.reflow(width + step, height + step));
+	CheckLines(layout, { { 0, 2, Allowed }, { 2, 4, EndOfText } });
+	CHECK(layout.hiddenRange() == TextRange{ 4, 4 });
+	CHECK_FALSE(layout.isTruncated());
+	CHECK_FALSE(layout.reflow(-1));
+	CHECK_FALSE(layout.reflow(width, -1));
+	CHECK(layout.region() == RectF{ 0, 0, width, height });
+	REQUIRE(layout.reflow(2 * width));
+	CheckLines(layout, { { 0, 4, EndOfText } });
+	CHECK_FALSE(font.getTexture());
+}
+
+TEST_CASE("TextLayout.retained_tab_stops_and_fallback")
+{
+	using enum TextLineBreak;
+	const Font primary{ 32, Typeface::ChangaOne_Italic };
+	const Font fallback{ 40, Typeface::CJK_Regular_JP };
+	REQUIRE(primary.addFallback(fallback));
+	primary.setTabSize(16);
+	const double tab = TextLine{ primary, U"\t" }.width();
+	TextLayout layout{ primary, U"あい\r\nA\tV" };
+	CheckLines(layout, { { 0, 2, Mandatory }, { 4, 7, EndOfText } });
+	REQUIRE(layout.glyphs().size() == 4);
+	CHECK(layout.glyphs().back().pen == Vec2{ tab, 0 });
+	primary.setTabSize(0);
+	REQUIRE(layout.reflow(tab));
+	CheckLines(layout, { { 0, 2, Mandatory }, { 4, 6, Allowed }, { 6, 7, EndOfText } });
+	REQUIRE(layout.runs().size() == 4);
+	CHECK(layout.runs()[0].font == fallback);
+	CHECK(layout.runs()[0].size == 32);
+	CHECK(layout.runs()[2].source == TextRange{ 5, 6 });
+	CHECK(layout.runs()[2].glyphCount == 0);
+	CHECK(layout.lines()[1].width == tab);
+	REQUIRE(layout.glyphs().size() == 4);
+	CHECK(layout.glyphs().back().source == TextRange{ 6, 7 });
+	CHECK(layout.glyphs().back().pen == Vec2{ 0, 0 });
+	CHECK_FALSE(fallback.getTexture());
+}
+
+TEST_CASE("TextLayout.empty_bounds")
+{
+	const Font font{ 32 };
+	CHECK_FALSE(TextLayout{});
+	CHECK_FALSE(TextLayout{ Font{}, U"A" });
+	CHECK_FALSE(TextLayout{ font, U"A", { .size = 0 } });
+	CHECK_FALSE(TextLayout{ font, U"A", { .width = -1 } });
+	CHECK_FALSE(TextLayout{ font, U"A", { .height = -1 } });
+	CHECK_FALSE(TextLayout{ font, U"A", { .lineSpacing = -1 } });
+	for (const auto& layout : { TextLayout{ font, U"A", { .width = 0 } },
+		TextLayout{ font, U"A", { .height = font.height() - 0.25 } },
+		TextLayout{ font, U"A", { .maxLines = 0 } } })
+	{
+		CheckLines(layout, {});
+		CHECK(layout.isTruncated());
+		CHECK_FALSE(layout.fits());
+		CHECK(layout.hiddenRange() == TextRange{ 0, 1 });
+		CHECK(layout.height() == 0);
+	}
+}
+
+TEST_CASE("TextLayout.japanese_and_phrase_breaks")
+{
+	using enum TextLineBreak;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	const auto two = [&](const StringView text, const TextWrap wrap = TextWrap::Japanese)
+	{
+		return TextLayout{ font, text, { .width = 2 * em, .wrap = wrap } };
+	};
+	CheckLines(two(U"あい、う"), { { 0, 1, Allowed }, { 1, 3, Allowed }, { 3, 4, EndOfText } });
+	CheckLines(two(U"あ「いう"), { { 0, 1, Allowed }, { 1, 3, Allowed }, { 3, 4, EndOfText } });
+	CheckLines(two(U"あきゃ"), { { 0, 2, Allowed }, { 2, 3, EndOfText } });
+	CheckLines(two(U"あきゃ", TextWrap::JapaneseStrict), { { 0, 1, Allowed }, { 1, 3, EndOfText } });
+	CheckLines(two(U"あきゃ", TextWrap::Unicode), { { 0, 1, Allowed }, { 1, 3, EndOfText } });
+
+	// The model prefers the break before ッ, which is illegal in strict mode.
+	CheckLines(TextLayout{ font, U"どうもッ", { .width = 3 * em, .wrap = TextWrap::BudouX } },
+		{ { 0, 3, Preferred }, { 3, 4, EndOfText } });
+	CheckLines(TextLayout{ font, U"どうもッ", { .width = 3 * em, .wrap = TextWrap::BudouXStrict } },
+		{ { 0, 2, Allowed }, { 2, 4, EndOfText } });
+
+	RichText sentence;
+	sentence.append(U"今日").append(U"はいい天気ですね。", { .color = Palette::Orange });
+	TextLayout phrases{ font, sentence, { .width = 4 * em, .wrap = TextWrap::BudouX } };
+	CheckLines(phrases, { { 0, 3, Preferred }, { 3, 5, Preferred }, { 5, 9, Allowed }, { 9, 11, EndOfText } });
+	REQUIRE(phrases.reflow(6 * em));
+	CheckLines(phrases, { { 0, 5, Preferred }, { 5, 11, EndOfText } });
+	REQUIRE(phrases.reflow(11 * em));
+	CheckLines(phrases, { { 0, 11, EndOfText } });
+}
+
+TEST_CASE("TextLayout.no_break_and_overflow")
+{
+	using enum TextLineBreak;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	RichText text;
+	text.append(U"あ").append(U"いう", { .noBreak = true })
+		.append(U"え", { .color = Palette::Orange, .noBreak = true }).append(U"お");
+	const TextLayout grouped{ font, text, { .width = 3 * em } };
+	CheckLines(grouped, { { 0, 1, Allowed }, { 1, 4, Allowed }, { 4, 5, EndOfText } });
+	CHECK(grouped.fits());
+	CHECK(grouped.lines()[1].runCount == 2);
+	const TextLayout stopped{ font, text, { .width = 2 * em, .overflow = TextOverflow::Stop } };
+	CheckLines(stopped, { { 0, 1, Truncated } });
+	CHECK(stopped.hiddenRange() == TextRange{ 1, 5 });
+	const TextLayout allowed{ font, text, { .width = 2 * em, .overflow = TextOverflow::Allow } };
+	CheckLines(allowed, { { 0, 1, Allowed }, { 1, 4, Allowed }, { 4, 5, EndOfText } });
+	CHECK(allowed.width() == (3 * em));
+	CHECK_FALSE(allowed.fits());
+	CHECK_FALSE(allowed.isTruncated());
+	CHECK(allowed.hiddenRange() == TextRange{ 5, 5 });
+
+	RichText forced;
+	forced.append(U"あ\nい", { .noBreak = true });
+	CheckLines(TextLayout{ font, forced }, { { 0, 1, Mandatory }, { 2, 3, EndOfText } });
+	const TextLayout one{ font, forced, { .maxLines = 1, .overflow = TextOverflow::Allow } };
+	CheckLines(one, { { 0, 1, Truncated } });
+	CHECK(one.hiddenRange() == TextRange{ 1, 3 });
+}
+
+TEST_CASE("TextLayout.emergency_break_reshapes_word")
+{
+	using enum TextLineBreak;
+	const Font font{ 40, Typeface::ChangaOne_Italic };
+	const TextLine pair{ font, U"AV" };
+	const TextLine a{ font, U"A" };
+	const TextLine v{ font, U"V" };
+	REQUIRE(pair.glyphs().size() == 2);
+	const double kerned = pair.glyphs().front().advance.x;
+	REQUIRE(kerned < a.width());
+	TextLayout word{ font, U"AV", { .width = Max(a.width(), v.width()), .overflow = TextOverflow::Stop } };
+	CheckLines(word, { { 0, 1, Emergency }, { 1, 2, EndOfText } });
+	REQUIRE(word.glyphs().size() == 2);
+	CHECK(word.lines()[0].width == a.width());
+	CHECK(word.lines()[1].width == v.width());
+	CHECK(word.glyphs()[1].pen == Vec2{ 0, 0 });
+	// The first letter would fit with the pair adjustment, but not on its own.
+	REQUIRE(word.reflow((kerned + a.width()) / 2));
+	CheckLines(word, {});
+	CHECK(word.hiddenRange() == TextRange{ 0, 2 });
+	REQUIRE(word.reflow(pair.width()));
+	CheckLines(word, { { 0, 2, EndOfText } });
+	CHECK(word.width() == pair.width());
+
+	const Font marks{ 40, Typeface::Oxanium_ExtraBold };
+	const double width = TextLine{ marks, U"t\u0301" }.width();
+	const TextLayout combined{ marks, U"t\u0301t\u0301", { .width = width } };
+	CheckLines(combined, { { 0, 2, Emergency }, { 2, 4, EndOfText } });
+	REQUIRE(combined.glyphs().size() == 4);
+	CHECK(combined.glyphs()[2].source == TextRange{ 2, 4 });
+	CHECK(combined.glyphs()[3].source == TextRange{ 2, 4 });
+	CHECK(combined.glyphs()[3].offset == combined.glyphs()[1].offset);
+}
+
+TEST_CASE("TextLayout.generated_ellipsis")
+{
+	using enum TextLineBreak;
+	const Font primary{ 32, Typeface::CJK_Regular_JP };
+	const Font emphasis{ 32, Typeface::Bold };
+	const double symbol = TextLine{ primary, U"…" }.width();
+	const double first = TextLine{ emphasis, U"あ" }.width();
+	RichText text;
+	text.append(U"あいうえ", { .font = emphasis, .color = Palette::Orange });
+	TextLayout layout{ primary, text, { .width = (first + symbol), .maxLines = 1 } };
+	CheckLines(layout, { { 0, 1, Truncated } });
+	CHECK(layout.isTruncated());
+	CHECK_FALSE(layout.fits());
+	CHECK(layout.lines().front().ellipsis);
+	CHECK(layout.width() == (first + symbol));
+	CHECK(layout.text() == U"あいうえ");
+	CHECK(layout.hiddenRange() == TextRange{ 1, 4 });
+	REQUIRE(layout.spans().size() == 1);
+	CHECK(layout.spans().front().source == TextRange{ 0, 4 });
+	REQUIRE(layout.runs().size() == 2);
+	CHECK(layout.runs()[0].font == emphasis);
+	CHECK(layout.runs()[1].font == primary);
+	CHECK(layout.runs()[1].source == TextRange{ 1, 1 });
+	REQUIRE(layout.glyphs().size() == 2);
+	CHECK(layout.glyphs().back().source == TextRange{ 1, 1 });
+	CHECK(layout.glyphs().back().glyphIndex == primary.getGlyphIndex(U'…'));
+	CHECK(layout.glyphs().back().pen == Vec2{ first, 0 });
+	REQUIRE(layout.reflow(symbol));
+	CheckLines(layout, { { 0, 0, Truncated } });
+	CHECK(layout.lines().front().ellipsis);
+	CHECK(layout.hiddenRange() == TextRange{ 0, 4 });
+	REQUIRE(layout.reflow(4 * first));
+	CheckLines(layout, { { 0, 4, EndOfText } });
+	CHECK_FALSE(layout.lines().front().ellipsis);
+	CHECK(layout.fits());
+	CHECK_FALSE(primary.getTexture());
+	CHECK_FALSE(emphasis.getTexture());
+
+	// Even when the marker cannot fit, the narrow leading glyph is still visible.
+	const double narrow = TextLine{ primary, U"i" }.width();
+	REQUIRE(narrow < symbol);
+	const TextLayout small{ primary, U"iあ", { .width = narrow, .maxLines = 1 } };
+	CheckLines(small, { { 0, 1, Truncated } });
+	CHECK_FALSE(small.lines().front().ellipsis);
+	CHECK(small.hiddenRange() == TextRange{ 1, 2 });
+}
+
+TEST_CASE("TextLayout.inline_object_and_drawing")
+{
+	using enum TextLineBreak;
+	const Font font{ FontMethod::Bitmap, 32, Typeface::CJK_Regular_JP };
+	const Font bold{ FontMethod::MSDF, 40, Typeface::Bold };
+	const Image image{ 4, 8, Palette::Blue };
+	TextIcon button{ image, U"key", { .height = 2, .baseline = 0.5 } };
+	const TextSpanStyle style{ .font = bold, .size = 48, .color = Palette::Orange };
+	RichText message;
+	message.append(U"あ").append(button);
+	const TextLine first{ font, message };
+	message.append(U"い", style);
+	const TextLine second{ font, RichText{}.append(U"い", style) };
+	constexpr double spacing = 5;
+	TextLayout layout{ font, message, { .width = first.width(), .lineSpacing = spacing } };
+	CheckLines(layout, { { 0, 2, Allowed }, { 2, 3, EndOfText } });
+	CHECK(layout.text() == U"あ\uFFFCい");
+	CHECK(layout.graphemes() == Array<TextRange>{ { 0, 1 }, { 1, 2 }, { 2, 3 } });
+	REQUIRE(layout.runs().size() == 3);
+	CHECK(layout.runs()[1].icon.altText() == U"key");
+	CHECK(layout.runs()[1].glyphCount == 0);
+	CHECK(layout.runs()[1].advance.x == button.advance(32));
+	CHECK(layout.runs()[2].font == bold);
+	REQUIRE(layout.glyphs().size() == 2);
+	CHECK(layout.glyphs()[1].source == TextRange{ 2, 3 });
+	CHECK(layout.glyphs()[1].pen == Vec2{ 0, 0 });
+	CHECK(layout.lines()[0].descender == Max(32.0, font.descender()));
+	CHECK(layout.lines()[1].baseline.y == Test::Approx(first.height() + spacing + second.ascender()));
+	CHECK(layout.height() == Test::Approx(first.height() + spacing + second.height()));
+	CHECK_FALSE(font.getTexture());
+	CHECK_FALSE(bold.getTexture());
+
+	REQUIRE(System::Update());
+	const Vec2 pos{ 14, 12 };
+	const auto render = [&](const bool reference)
+	{
+		const RenderTexture canvas{ Size{ 128, 192 }, Palette::Black };
+		REQUIRE(canvas);
+		const ScopedRenderTarget2D target{ canvas };
+		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+		const ScopedScissorRect2D scissor{ none };
+		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
+		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
+		if (reference)
+		{
+			REQUIRE(first.draw(pos));
+			REQUIRE(second.draw({ pos.x, pos.y + first.height() + spacing }));
+		}
+		else
+		{
+			REQUIRE(layout.draw(pos));
+		}
+		Image result;
+		REQUIRE(canvas.readAsImage(result));
+		return result;
+	};
+	const Image pixels = render(false);
+	CHECK(pixels == render(true));
+	const Point center = button.regionBase(32, pos + layout.lines()[0].baseline + layout.runs()[1].pen).center().asPoint();
+	REQUIRE(((0 <= center.x) && (center.x < pixels.width()) && (0 <= center.y) && (center.y < pixels.height())));
+	CHECK(pixels[center] == Palette::Blue);
+	const Image replacement{ 8, 16, Palette::Red };
+	REQUIRE(button.replace(replacement));
+	const Image updated = render(false);
+	CHECK(updated[center] == Palette::Red);
+
+	// A placeholder inserted as an icon starts a fresh BudouX inference window.
+	RichText phrase;
+	phrase.append(U"明日だ").append(button).append(U"はい、行こう。");
+	const TextLayout split{ font, phrase, { .width = 5 * button.advance(32), .wrap = TextWrap::BudouX } };
+	REQUIRE(split.lines().size() >= 2);
+	CHECK(split.lines()[0].source == TextRange{ 0, 5 });
+	CHECK(split.lines()[0].lineBreak == Preferred);
+}
+
+TEST_CASE("TextLayout.truncation_before_tall_content")
+{
+	using enum TextLineBreak;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	RichText message;
+	message.append(U"本文").append(U"大", { .size = 128 }).append(U"続き");
+	const TextLayout clipped{ font, message, { .width = 400, .height = font.height() } };
+	CheckLines(clipped, { { 0, 2, Truncated } });
+	CHECK(clipped.lines()[0].ellipsis);
+	CHECK(clipped.hiddenRange() == TextRange{ 2, 5 });
+	CHECK(clipped.height() == font.height());
+	CHECK(clipped.spans().size() == 3);
+	CHECK(clipped.graphemes().size() == 5);
+	const TextLayout stopped{ font, message, { .height = font.height(), .overflow = TextOverflow::Stop } };
+	CheckLines(stopped, { { 0, 2, Truncated } });
+	CHECK_FALSE(stopped.lines()[0].ellipsis);
+
+	const Image pixel{ 1, 1, Palette::White };
+	const TextIcon overlay{ pixel, U"overlay", { .advance = 0.0 } };
+	RichText many;
+	many.append(U"ああ");
+	for (int32 i = 0; i < 512; ++i)
+	{
+		many.append(overlay);
+	}
+	many.append(U"\nあ");
+	const TextLayout limited{ font, many, { .width = 64, .maxLines = 1 } };
+	CheckLines(limited, { { 0, 1, Truncated } });
+	CHECK(limited.lines()[0].ellipsis);
+	CHECK(limited.width() == 64);
+}
+
+TEST_CASE("TextLayout.emergency_preserves_prohibitions")
+{
+	using enum TextLineBreak;
+	const Font font{ 40, Typeface::ChangaOne_Italic };
+	const TextLine word{ font, U"XAV" };
+	REQUIRE(word.glyphs().size() == 3);
+	const double limit = word.glyphs()[2].pen.x;
+	REQUIRE(TextLine{ font, U"XA" }.width() > limit);
+	const TextLayout allowed{ font, word.text(), { .width = limit, .overflow = TextOverflow::Allow } };
+	REQUIRE(allowed.lines().size() >= 2);
+	CHECK(allowed.lines()[0].source == TextRange{ 0, 1 });
+	CHECK(allowed.fits());
+	const double single = TextLine{ font, U"A" }.width();
+	for (const StringView sample : { U"A\u2060B", U"A\u200DB", U"A\u00A0B", U"A\u202FB" })
+	{
+		const TextLayout grouped{ font, sample, { .width = single, .overflow = TextOverflow::Stop } };
+		CheckLines(grouped, {});
+		CHECK(grouped.hiddenRange() == TextRange{ 0, sample.size() });
+	}
+}
+
+TEST_CASE("TextLayout.reflow_across_ligatures_and_styles")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	RichText text;
+	text.append(U"of").append(U"fice", { .color = Palette::Orange });
+	TextLayout layout{ font, text, { .overflow = TextOverflow::Stop } };
+	REQUIRE(layout.glyphs().size() == 4);
+	REQUIRE(layout.spans().size() == 2);
+	CHECK(layout.glyphs()[1].source == TextRange{ 1, 4 });
+	const TextLayout copy = layout;
+	for (int32 width = 32; width <= 126; ++width)
+	{
+		CAPTURE(width);
+		REQUIRE(layout.reflow(width));
+		REQUIRE(layout.fits());
+		CHECK(layout.width() <= width);
+		size_t pos = 0;
+		for (const auto& line : layout.lines())
+		{
+			REQUIRE(line.source.begin == pos);
+			REQUIRE(pos < line.source.end);
+			const TextLine expected{ font, StringView{ layout.text() }.substr(pos, (line.source.end - pos)) };
+			CHECK(line.width == expected.width());
+			pos = line.source.end;
+		}
+		CHECK(pos == layout.text().size());
+	}
+	CHECK(copy.lines().size() == 1);
+	CHECK(copy.glyphs().size() == 4);
+	CHECK(copy.spans()[1].source == TextRange{ 2, 6 });
+}

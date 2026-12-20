@@ -214,6 +214,7 @@
 		0D455678BCD2E874B297311B /* Test_TextureRegion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D2F96CAC9E9736C5EEAA14F5 /* Test_TextureRegion.cpp */; };
 		3121ACF1D8934017B88C4F43 /* Test_TextureCover.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E56C598830384BC7A3AD202E /* Test_TextureCover.cpp */; };
 		470A78936ED44F79A9557E6C /* Test_TextIcon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 411A4AFF63034FCDB1A7715B /* Test_TextIcon.cpp */; };
+		E3DA6A00625F4E0C8517FD08 /* Test_TextLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1A98DC33B7154154B839F4F7 /* Test_TextLayout.cpp */; };
 		A9026693E4C44BA2941E0964 /* Test_TextLine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 39EB57EAF64B4FFBA65909AA /* Test_TextLine.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/freetype"; }; };
 		45889BCAEEE3400C82F740C3 /* Test_NinePatch.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8B1FEC5CC58745B3841E4C82 /* Test_NinePatch.cpp */; };
 		F24B2635F319499CA2D1A001 /* Test_Renderer2DTexturedCircle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F24B2635F319499CA2D1A002 /* Test_Renderer2DTexturedCircle.cpp */; };
@@ -313,6 +314,7 @@
 		F902E0F72E9E715C002C6B92 /* TextFileWriterDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0F42E9E715C002C6B92 /* TextFileWriterDetail.hpp */; };
 		3529D5D9DCAB4EF69F8FC3CC /* BudouXModel.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */; };
 		19B3867BBD594BB4A5D55BF8 /* TextBoundaryData.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */; };
+		C088352CBBF540E3B474AB7C /* TextEmergencyBreak.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A65E2551C6454121B48624DB /* TextEmergencyBreak.hpp */; };
 		F902E0F82E9E715C002C6B92 /* TextFileReaderDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0F02E9E715C002C6B92 /* TextFileReaderDetail.hpp */; };
 		F902E0F92E9E715C002C6B92 /* SivBinaryFileReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0EB2E9E715C002C6B92 /* SivBinaryFileReader.cpp */; };
 		F902E0FA2E9E715C002C6B92 /* TextFileWriterDetail.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0F52E9E715C002C6B92 /* TextFileWriterDetail.cpp */; };
@@ -1115,6 +1117,7 @@
 		C1B340C25CBA4DC39F6E6C7D /* SceneConfig.ipp in Headers */ = {isa = PBXBuildFile; fileRef = B3F60D9574A844F08D6F4F06 /* SceneConfig.ipp */; };
 		F943AAEA2E2A0AB1001B4D43 /* Typeface.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAE92E2A0AB1001B4D43 /* Typeface.hpp */; };
 		DF8CC4925BA3417E91F43065 /* SivRichText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 867B238862E24C2CA9831C0D /* SivRichText.cpp */; };
+		9F654C2DB21E44EAA4F7075D /* SivTextLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B043F42760124812A24C1DA8 /* SivTextLayout.cpp */; };
 		D36201031C82464BB87E507A /* SivTextLine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 949BC682E43B4D228EEC4EFA /* SivTextLine.cpp */; };
 		B7FA0F6C83DF440DACEF6F8A /* TextLineDrawing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BEB33D01620C4E9BBCB35885 /* TextLineDrawing.cpp */; };
 		F943AAED2E2A0B05001B4D43 /* TypefaceUtility.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAEC2E2A0B05001B4D43 /* TypefaceUtility.cpp */; };
@@ -1656,6 +1659,7 @@
 		F9797EF02F6E60C200518D26 /* SivDragDropItemType.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797EEE2F6E60C200518D26 /* SivDragDropItemType.cpp */; };
 		F9797EF22F6EB6C700518D26 /* Icon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF12F6EB6C700518D26 /* Icon.hpp */; };
 		DFA5E7AF51C94F73B2D29D37 /* TextIcon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = DF89C63FEF7640D4BE9FAF8D /* TextIcon.hpp */; };
+		36AC0A57B7E440B1B5B81301 /* TextLayout.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C0C03403D8F44F89ACCC3723 /* TextLayout.hpp */; };
 		F9797EF42F6EB6CD00518D26 /* TextLayoutResult.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF32F6EB6CD00518D26 /* TextLayoutResult.hpp */; };
 		428DC837F8C34F99A0F26FD0 /* TextLine.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A0CFF21C0D3A42D5ADB2F28E /* TextLine.hpp */; };
 		F9797EF72F6EB6E800518D26 /* Icon.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF52F6EB6E800518D26 /* Icon.ipp */; };
@@ -4232,6 +4236,7 @@
 		D2F96CAC9E9736C5EEAA14F5 /* Test_TextureRegion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureRegion.cpp; sourceTree = "<group>"; };
 		E56C598830384BC7A3AD202E /* Test_TextureCover.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureCover.cpp; sourceTree = "<group>"; };
 		411A4AFF63034FCDB1A7715B /* Test_TextIcon.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextIcon.cpp; sourceTree = "<group>"; };
+		1A98DC33B7154154B839F4F7 /* Test_TextLayout.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextLayout.cpp; sourceTree = "<group>"; };
 		39EB57EAF64B4FFBA65909AA /* Test_TextLine.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextLine.cpp; sourceTree = "<group>"; };
 		8B1FEC5CC58745B3841E4C82 /* Test_NinePatch.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_NinePatch.cpp; sourceTree = "<group>"; };
 		F24B2635F319499CA2D1A002 /* Test_Renderer2DTexturedCircle.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DTexturedCircle.cpp; sourceTree = "<group>"; };
@@ -4328,6 +4333,7 @@
 		F902E0EF2E9E715C002C6B92 /* SivTextFileReader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextFileReader.cpp; sourceTree = "<group>"; };
 		9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BudouXModel.hpp; sourceTree = "<group>"; };
 		13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextBoundaryData.hpp; sourceTree = "<group>"; };
+		A65E2551C6454121B48624DB /* TextEmergencyBreak.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextEmergencyBreak.hpp; sourceTree = "<group>"; };
 		F902E0F02E9E715C002C6B92 /* TextFileReaderDetail.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextFileReaderDetail.hpp; sourceTree = "<group>"; };
 		F902E0F12E9E715C002C6B92 /* TextFileReaderDetail.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TextFileReaderDetail.cpp; sourceTree = "<group>"; };
 		F902E0F32E9E715C002C6B92 /* SivTextFileWriter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextFileWriter.cpp; sourceTree = "<group>"; };
@@ -5202,6 +5208,7 @@
 		F943AAE92E2A0AB1001B4D43 /* Typeface.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Typeface.hpp; sourceTree = "<group>"; };
 		F943AAEB2E2A0B05001B4D43 /* TypefaceUtility.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TypefaceUtility.hpp; sourceTree = "<group>"; };
 		867B238862E24C2CA9831C0D /* SivRichText.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivRichText.cpp; sourceTree = "<group>"; };
+		B043F42760124812A24C1DA8 /* SivTextLayout.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextLayout.cpp; sourceTree = "<group>"; };
 		949BC682E43B4D228EEC4EFA /* SivTextLine.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextLine.cpp; sourceTree = "<group>"; };
 		BEB33D01620C4E9BBCB35885 /* TextLineDrawing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TextLineDrawing.cpp; sourceTree = "<group>"; };
 		F943AAEC2E2A0B05001B4D43 /* TypefaceUtility.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TypefaceUtility.cpp; sourceTree = "<group>"; };
@@ -5773,6 +5780,7 @@
 		F9797EEE2F6E60C200518D26 /* SivDragDropItemType.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivDragDropItemType.cpp; sourceTree = "<group>"; };
 		F9797EF12F6EB6C700518D26 /* Icon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Icon.hpp; sourceTree = "<group>"; };
 		DF89C63FEF7640D4BE9FAF8D /* TextIcon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextIcon.hpp; sourceTree = "<group>"; };
+		C0C03403D8F44F89ACCC3723 /* TextLayout.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayout.hpp; sourceTree = "<group>"; };
 		F9797EF32F6EB6CD00518D26 /* TextLayoutResult.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayoutResult.hpp; sourceTree = "<group>"; };
 		A0CFF21C0D3A42D5ADB2F28E /* TextLine.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLine.hpp; sourceTree = "<group>"; };
 		F9797EF52F6EB6E800518D26 /* Icon.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Icon.ipp; sourceTree = "<group>"; };
@@ -8742,6 +8750,7 @@
 				70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */,
 				B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */,
 				411A4AFF63034FCDB1A7715B /* Test_TextIcon.cpp */,
+				1A98DC33B7154154B839F4F7 /* Test_TextLayout.cpp */,
 				39EB57EAF64B4FFBA65909AA /* Test_TextLine.cpp */,
 				649AACB6D3004D339EF77C4C /* Test_TextShaping.cpp */,
 				C1431CF866FC49CB866C284D /* Test_TextRendering.cpp */,
@@ -9918,6 +9927,7 @@
 				F902E0DD2E9E707F002C6B92 /* TextFileReader.hpp */,
 				F902E0DE2E9E707F002C6B92 /* TextFileWriter.hpp */,
 				DF89C63FEF7640D4BE9FAF8D /* TextIcon.hpp */,
+				C0C03403D8F44F89ACCC3723 /* TextLayout.hpp */,
 				F9797EF32F6EB6CD00518D26 /* TextLayoutResult.hpp */,
 				A0CFF21C0D3A42D5ADB2F28E /* TextLine.hpp */,
 				F943AAE52E2A0A5F001B4D43 /* TextStyle.hpp */,
@@ -10431,6 +10441,7 @@
 				F9070D962B9F175E00383E4D /* SivUnicode.cpp */,
 				9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */,
 				13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */,
+				A65E2551C6454121B48624DB /* TextEmergencyBreak.hpp */,
 			);
 			path = Unicode;
 			sourceTree = "<group>";
@@ -11312,6 +11323,7 @@
 				F91171092DCBBF0B000A22E6 /* FontUtility.cpp */,
 				F911710B2DCBBF0B000A22E6 /* SivFont.cpp */,
 				867B238862E24C2CA9831C0D /* SivRichText.cpp */,
+				B043F42760124812A24C1DA8 /* SivTextLayout.cpp */,
 				949BC682E43B4D228EEC4EFA /* SivTextLine.cpp */,
 				BEB33D01620C4E9BBCB35885 /* TextLineDrawing.cpp */,
 				F943AAEC2E2A0B05001B4D43 /* TypefaceUtility.cpp */,
@@ -16997,6 +17009,7 @@
 				F98602482BCFBB54006A4C0F /* SkRecordPattern.h in Headers */,
 				F9070DFA2B9F175E00383E4D /* CUserAction.hpp in Headers */,
 				DFA5E7AF51C94F73B2D29D37 /* TextIcon.hpp in Headers */,
+				36AC0A57B7E440B1B5B81301 /* TextLayout.hpp in Headers */,
 				F9797EF42F6EB6CD00518D26 /* TextLayoutResult.hpp in Headers */,
 				428DC837F8C34F99A0F26FD0 /* TextLine.hpp in Headers */,
 				F98602812BCFBB54006A4C0F /* SkSwizzlePriv.h in Headers */,
@@ -17565,6 +17578,7 @@
 				84D5715483BD9B0F930277D9 /* Spline2D.ipp in Headers */,
 				3529D5D9DCAB4EF69F8FC3CC /* BudouXModel.hpp in Headers */,
 				19B3867BBD594BB4A5D55BF8 /* TextBoundaryData.hpp in Headers */,
+				C088352CBBF540E3B474AB7C /* TextEmergencyBreak.hpp in Headers */,
 				F902E0F82E9E715C002C6B92 /* TextFileReaderDetail.hpp in Headers */,
 				F986023F2BCFBB54006A4C0F /* SkRecord.h in Headers */,
 				F99881462F40B53300C8991D /* BezierCurves.hpp in Headers */,
@@ -19437,6 +19451,7 @@
 				0D455678BCD2E874B297311B /* Test_TextureRegion.cpp in Sources */,
 				3121ACF1D8934017B88C4F43 /* Test_TextureCover.cpp in Sources */,
 				470A78936ED44F79A9557E6C /* Test_TextIcon.cpp in Sources */,
+				E3DA6A00625F4E0C8517FD08 /* Test_TextLayout.cpp in Sources */,
 				A9026693E4C44BA2941E0964 /* Test_TextLine.cpp in Sources */,
 				45889BCAEEE3400C82F740C3 /* Test_NinePatch.cpp in Sources */,
 				F24B2635F319499CA2D1A001 /* Test_Renderer2DTexturedCircle.cpp in Sources */,
@@ -19767,6 +19782,7 @@
 				F98605E52BE50038006A4C0F /* SivInputGroup.cpp in Sources */,
 				F9070DE62B9F175E00383E4D /* Levenshtein.cpp in Sources */,
 				DF8CC4925BA3417E91F43065 /* SivRichText.cpp in Sources */,
+				9F654C2DB21E44EAA4F7075D /* SivTextLayout.cpp in Sources */,
 				D36201031C82464BB87E507A /* SivTextLine.cpp in Sources */,
 				B7FA0F6C83DF440DACEF6F8A /* TextLineDrawing.cpp in Sources */,
 				F943AAED2E2A0B05001B4D43 /* TypefaceUtility.cpp in Sources */,

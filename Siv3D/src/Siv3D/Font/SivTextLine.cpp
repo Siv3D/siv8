@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/TextLine.hpp>
+# include <Siv3D/TextLayout.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include "CFont.hpp"
 # include "GlyphCache/GlyphCacheCommon.hpp"
@@ -92,7 +92,7 @@ namespace s3d
 
 		[[nodiscard]]
 		bool SplitLine(const StringView text, const Array<TextRange>& graphemes, const std::span<const TextSpan> spans,
-			const Font& primary, const double size, const hb_language_t language, Array<Segment>& segments, Array<Paint>& paints)
+			const Font& primary, const double size, const hb_language_t language, const bool multiline, Array<Segment>& segments, Array<Paint>& paints)
 		{
 			auto* unicode = ::hb_unicode_funcs_get_default();
 			const TextSpan* current = nullptr;
@@ -123,12 +123,13 @@ namespace s3d
 				}
 
 				const char32 ch = text[range.begin];
-				if (IsHardBreak(ch))
+				const bool hardBreak = IsHardBreak(ch);
+				if (hardBreak && (not multiline))
 				{
 					return false;
 				}
 
-				const bool control = ((ch < U' ') || ((U'\x7F' <= ch) && (ch < U'\xA0')));
+				const bool control = (hardBreak || (ch < U' ') || ((U'\x7F' <= ch) && (ch < U'\xA0')));
 				if (current->icon || control)
 				{
 					segments.push_back({ range, font, fontSize, lang, HB_SCRIPT_COMMON,
@@ -167,7 +168,7 @@ namespace s3d
 		}
 	}
 
-	bool CFont::layoutTextLine(TextLine& line, const Font& font, const std::span<const TextSpan> spans, const TextLineOptions& options)
+	bool CFont::layoutTextLine(TextLine& line, const Font& font, const std::span<const TextSpan> spans, const TextLineOptions& options, const bool multiline)
 	{
 		const Font* currentFont = &font;
 		auto* data = m_fonts[font.id()];
@@ -181,7 +182,7 @@ namespace s3d
 		GetGraphemes(line.m_text, spans, line.m_graphemes);
 		Array<Segment> segments;
 		Array<Paint> paints;
-		if (not SplitLine(line.m_text, line.m_graphemes, spans, font, size, Language(options.language), segments, paints))
+		if (not SplitLine(line.m_text, line.m_graphemes, spans, font, size, Language(options.language), multiline, segments, paints))
 		{
 			return false;
 		}
@@ -308,7 +309,7 @@ namespace s3d
 		: m_text{ text }
 	{
 		const TextSpan span{ { 0, text.size() }, {}, {} };
-		if (font && SIV3D_ENGINE(Font)->layoutTextLine(*this, font, { &span, 1 }, options))
+		if (font && SIV3D_ENGINE(Font)->layoutTextLine(*this, font, { &span, 1 }, options, false))
 		{
 			m_valid = true;
 		}
@@ -321,7 +322,7 @@ namespace s3d
 	TextLine::TextLine(const Font& font, const RichText& text, const TextLineOptions& options)
 		: m_text{ text.text() }
 	{
-		if (font && SIV3D_ENGINE(Font)->layoutTextLine(*this, font, text.spans(), options))
+		if (font && SIV3D_ENGINE(Font)->layoutTextLine(*this, font, text.spans(), options, false))
 		{
 			m_valid = true;
 		}
@@ -411,6 +412,6 @@ namespace s3d
 
 	bool TextLine::drawBase(const Vec2 pos, const ColorF& color) const
 	{
-		return (m_valid && SIV3D_ENGINE(Font)->drawTextLine(*this, pos, color));
+		return (m_valid && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, {}, pos, color));
 	}
 }

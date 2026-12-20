@@ -191,9 +191,10 @@ namespace s3d
 		Array<ResolvedGlyph> getResolvedGlyphs(Font::IDType handleID, StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures) override;
 
 		[[nodiscard]]
-		bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options) override;
+		bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options, bool multiline) override;
 
-		bool drawTextLine(const TextLine& line, Vec2 baseline, const ColorF& color) override;
+		bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color) override;
 
 		////////////////////////////////////////////////////////////////
 		//

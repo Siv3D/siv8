@@ -208,6 +208,50 @@ TEST_CASE("TextRendering.line_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
+{
+	REQUIRE(BudouX::IsJapaneseModelAvailable());
+	const Font font{ FontMethod::MSDF, FontSize, Typeface::Regular };
+	REQUIRE(font);
+	REQUIRE_FALSE(font.getTexture());
+	constexpr double Narrow = 400, Wide = 640;
+	const TextLayoutOptions options{ .width = Narrow, .wrap = TextWrap::BudouX };
+	const double heightLimit = (3 * font.height());
+	for (const size_t n : Lengths)
+	{
+		CAPTURE(n);
+		const auto text = Repeat(Dialogue, n);
+		const size_t batch = Max<size_t>(1, 1024 / n);
+		Measure("layout-budoux", n, [&] { return TextLayout{ font, text, options }.lines().size(); }, batch);
+		REQUIRE_FALSE(font.getTexture());
+
+		TextLayout retained{ font, text, options };
+		REQUIRE(retained.fits());
+		const size_t fullLines = retained.lines().size();
+		double width = Narrow;
+		bool success = true;
+		const auto reflow = [&](const Optional<double> height)
+		{
+			width = ((width == Narrow) ? Wide : Narrow);
+			success &= retained.reflow(width, height);
+			return retained.lines().size();
+		};
+
+		// Each timed sample covers both widths equally, after one untimed warm-up.
+		Measure("layout-reflow", n, [&] { return reflow(none); }, (2 * batch));
+		REQUIRE(success);
+		REQUIRE(retained.fits());
+		REQUIRE_FALSE(font.getTexture());
+		Measure("layout-reflow-height", n, [&] { return reflow(heightLimit); }, 16);
+		REQUIRE(success);
+		REQUIRE(retained.height() <= heightLimit);
+		REQUIRE(retained.lines().size() <= 3);
+		REQUIRE_FALSE(font.getTexture());
+		std::printf("layout n=%zu lines=%zu limited_lines=%zu height_limit=%.1f\n",
+			n, fullLines, retained.lines().size(), heightLimit);
+	}
+}
+
 TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 {
 	const Font font{ FontSize, Typeface::Regular };

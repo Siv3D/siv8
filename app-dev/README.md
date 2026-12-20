@@ -132,6 +132,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | ゲームにパーティクル演出を加える | [ドット絵の爆発・墨の斬撃・水しぶき・ダメージ表示](guides/particle-image.md#作例をゲームに組み込む) | [花火・焚き火・花吹雪・クラゲ](guides/particle-image.md#時間に合わせて動かす) |
 | ダメージ・スコア・タイマー・英字タイトルの書体を選ぶ | [ゲームの英数字と書体見本](guides/game-fonts.md) | [コンボとステージ番号](../Test/Manual/PatternCollection.md)・[残り HP](../Test/Manual/TransitionAndSmooth.md) |
 | 会話文の途中で太字や色を変え、キー画像を挿入する | [RichText](../Siv3D/include/Siv3D/RichText.hpp)・[TextLine](../Siv3D/include/Siv3D/TextLine.hpp) | [1 行の会話文と合字の色分け](../Test/Manual/TextLine.md) |
+| 会話文を枠に合わせて折り返す、3 行まで表示して省略する | [TextLayout](../Siv3D/include/Siv3D/TextLayout.hpp)・[禁則と文節の優先](../docs/renderer2d/text-line.md#禁則と省略の境界) | [可変幅の会話文で禁則と BudouX を比較](../Test/Manual/RichTextLayout.md) |
 | アイコンを差し替える、太字の書体を選ぶ | [TextIcon](../Siv3D/include/Siv3D/TextIcon.hpp)・[アイコンと書体の選び方](../docs/renderer2d/text-icons.md) | [操作キーの切り替えと太字の比較](../Test/Manual/TextIcon.md) |
 | 文字に輪郭や発光を付ける | [TextStyle](../Siv3D/include/Siv3D/TextStyle.hpp) | [フォントの基本サイズと描画サイズを変えて比較](../Test/Manual/TextStyle.md) |
 | 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp)・[PNG の圧縮設定](../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |

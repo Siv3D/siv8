@@ -1,6 +1,6 @@
 # テキストレンダリングの再設計計画
 
-**[横書き 1 行の配置と描画](../text-line.md)まで実装済み。** 以降の段落や選択の仕様は提案段階。siv8（v0.8 系）の最初の目標は、日本語の会話文で太字・色・画像・禁則を使い、必要に応じて BudouX を併用でき、クリックした位置から原文の文字を特定できること。編集 GUI とルビは後続候補とする。
+**[段落の折り返しと再配置](../text-line.md#段落の折り返しと再配置)まで実装済み。** 位置照会と選択の仕様は提案段階。siv8（v0.8 系）の最初の目標は、日本語の会話文で太字・色・画像・禁則を使い、必要に応じて BudouX を併用でき、クリックした位置から原文の文字を特定できること。編集 GUI とルビは後続候補とする。
 
 **新しい基準は、一度決めた文字の配置を計測・描画・選択・図形化で共有すること。** カーニングやベースラインの修正に伴う小さな位置差は許容し、旧座標を再現する別実装は残さない。改行数、表示できる文字数、クリッピング、公開 API の変更は影響が大きいので、位置差とは分けて判断する。
 
@@ -8,33 +8,20 @@
 
 ## 使う側から決める
 
-短いスコア表示には今の `font(U"SCORE ", score).drawAt(center)` を残す。会話文では、内容や枠が変わった時だけ配置し、描画中は色や表示範囲、選択を変えられるようにする。以下は設計用の擬似コード。
+短いスコア表示には今の `font(U"SCORE ", score).drawAt(center)` を残す。[会話文の作例](../../../Test/Manual/RichTextLayout.md)では `RichText` にボタン画像や強調したい文字列を追加し、`TextLayout` に配置する。枠が変わったら `reflow()`、毎フレームの描画には `draw()` を使う。
+
+次は、同じ配置から原文の位置を得られるようにする。以下は設計用の擬似コード。
 
 ```text
-HashMap<String, TextIcon> icons;
-icons.try_emplace(U"jump", buttonRegion, U"ジャンプキー");  // TextureRegion
-icons.try_emplace(U"coin", coinView, U"コイン");           // ImageView
-
-RichText message;
-message.append(U"扉を開くには ")
-       .append(icons.at(U"jump"))
-       .append(U" を")
-       .append(U"長押し", { .font = bold, .color = Palette::Orange })
-       .append(U"してください。");
-
-const auto layout = font.layout(message, { .size = 28, .width = 320, .wrap = TextWrap::BudouX });
-
-// 毎フレーム、同じ配置を利用
-layout.draw(origin);
 const auto hit = layout.hitTest(Cursor::PosF() - origin);
 const auto caret = layout.caretRect(hit.position);
 ```
 
-単純な色分けは今も `ITextEffect` で書ける。複数の書体を使う文を `drawBase()` で順に描くと、折り返し、行高、選択範囲をアプリが再計算することになる。ここを共通化する。装飾なしの文字列にも同じ配置 API を用意し、タグ解析や選択用の配列を短い描画の必須コストにしない。
+将来の装飾やリンクは原文範囲に関連付ける。書式区間と表示区間は一対一にならないため、幅変更や省略をまたいで保持する情報には[原文の位置](../text-line.md#原文から拡張するための情報)を使う。タグ解析や選択用の配列を短い描画の必須コストにしない。
 
 ## 現行実装から引き継ぐ課題
 
-[P0 の実測結果](../text-rendering-baseline.md)と[配置の集中検証](../text-layout.md)を比較の起点にする。RTL と結合列での文字の重複、書体の取り違え、取得失敗時の参照は [P1 で修正・再測定](../text-rendering-baseline.md#p1-の再測定)した。字形の送り・位置補正の採用、計測と画像生成の分離は本体で扱う。最低 1 行を確保する挙動のような明示仕様の変更は別に決める。
+[P0 の実測結果](../text-rendering-baseline.md)と[配置の集中検証](../text-layout.md)を比較の起点にする。RTL と結合列での文字の重複、書体の取り違え、取得失敗時の参照は [P1 で修正・再測定](../text-rendering-baseline.md#p1-の再測定)した。[横書きの新しい経路](../text-line.md)では字形の送り・位置補正を採用し、計測と画像生成を分離した。最低 1 行を確保する挙動のような明示仕様の変更は別に決める。
 
 ## 本体に入る前の実装
 
@@ -99,7 +86,7 @@ Release で 16、256、4,096、65,536 UTF-32 要素を目安に、反復文と�
 | 段階 | 実装と完了条件 |
 |---|---|
 | 1. 原文と字形 | [RichText と TextLine](../text-line.md) で原文と配置を対応付けた。[混在行の作例](../../../Test/Manual/TextLine.md)と[計測結果](../text-rendering-baseline.md#textline-の構築と再利用)を参照。方向は行単位で明示し、段落の双方向処理は後続とする。 |
-| 2. 行組みと描画 | 禁則、BudouX、折り返し、省略、画像を統合し、冒頭の会話文を可変幅で描く。Bitmap・MSDF が同じ行組みを通り、領域と描画の行末が一致する。ここを最初の利用者向けデモとする。 |
+| 2. 行組みと描画 | [TextLayout](../../../Siv3D/include/Siv3D/TextLayout.hpp) で禁則、BudouX、分割禁止区間、画像と省略を統合した。Bitmap・MSDF は行組みを共有する。[可変幅の作例](../../../Test/Manual/RichTextLayout.md)と[初回配置・幅変更の測定](../text-rendering-baseline.md#textlayout-の初回配置と幅変更)を参照。 |
 | 3. 位置照会 | 同じ段落をクリック、ドラッグ選択、コピー、文字送りできる。リサイズ後も原文上の選択を保つ。選択に必要な対応表の設計と試験は段階 1 から行う。 |
 | 4. 既存機能の移行 | `DrawableText`、図形化、`Print`、SimpleGUI を順に移す。縦書きの列とアンカー、RTL と混在文、独自シェーダ・効果を検証し、旧配置処理を撤去する。 |
 | 5. 実測と公開 | 各段階の性能と画質の差を解消し、公開 API・移行例・回帰試験を確定する。残る制約と後続候補を整理する。 |

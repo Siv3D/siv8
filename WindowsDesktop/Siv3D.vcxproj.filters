@@ -2550,6 +2550,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextBoundaryData.hpp">
       <Filter>src\Siv3D\Unicode</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextEmergencyBreak.hpp">
+      <Filter>src\Siv3D\Unicode</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp">
       <Filter>src\Siv3D\UserAction</Filter>
     </ClInclude>
@@ -6330,6 +6333,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TextIcon.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextLayout.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\TextLayoutResult.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -9819,6 +9825,9 @@
       <Filter>src\Siv3D\Font\GlyphCache</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivRichText.cpp">
+      <Filter>src\Siv3D\Font</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLayout.cpp">
       <Filter>src\Siv3D\Font</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLine.cpp">
