@@ -49,7 +49,7 @@ namespace s3d
 
 		/// @brief 作成可能な最大の画像の高さ（ピクセル）
 		static constexpr int32 MaxHeight	= 16384;
-		
+
 		/// @brief 画像データのアライメント（バイト）
 		/// @remark メモリはこの値の倍数で確保されます。
 		static constexpr int32 DataAlignment	= 32;
@@ -367,7 +367,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 画像の幅と高さ（ピクセル）を返します。
-		/// @return 画像の幅と高さ（ピクセル）		
+		/// @return 画像の幅と高さ（ピクセル）
 		[[nodiscard]]
 		Size size() const noexcept;
 
@@ -964,21 +964,6 @@ namespace s3d
 		/// @throws std::bad_alloc メモリ確保に失敗した場合。画像は変更されません。
 		void resizeHeight(size_t height, Color fillColor);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 		////////////////////////////////////////////////////////////////
 		//
 		//	premultiplyAlpha
@@ -1071,8 +1056,6 @@ namespace s3d
 		/// @return 保存に成功した場合 true, それ以外の場合は false
 		bool save(FilePathView path, ImageFormat format = ImageFormat::Unspecified) const;
 
-
-
 		////////////////////////////////////////////////////////////////
 		//
 		//	overwrite
@@ -1087,7 +1070,6 @@ namespace s3d
 		/// @remark 範囲・重複の扱いは ImageView::overwrite() と同じです。
 		void overwrite(MutableImageView dst, Point pos = Point{ 0, 0 }) const noexcept;
 
-
 		////////////////////////////////////////////////////////////////
 		//
 		//	swap
@@ -1101,7 +1083,6 @@ namespace s3d
 		{
 			lhs.swap(rhs);
 		}
-
 
 		////////////////////////////////////////////////////////////////
 		//
