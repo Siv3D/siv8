@@ -187,6 +187,45 @@ namespace s3d::ParticleImage
 				ImageProcessing::SourceOver(tile, dst, origin);
 			}
 		}
+
+		// Integrate a soft grain profile (1 - t²) on each axis. Pixel centers
+		// alone would miss grains smaller than a pixel or crossing a corner.
+		[[nodiscard]]
+		constexpr double GrainIntegral(const double position) noexcept
+		{
+			const double t = std::clamp(position, -1.0, 1.0);
+			return (t * (1 - t * t / 3));
+		}
+
+		void AddGrain(const MutableImageView dst, const Vec2 pos, const Vec2 axes, const double opacity, double& carry)
+		{
+			const Point start = (pos - axes).asPoint();
+			const Vec2 end = (pos + axes);
+			const Vec2 inv{ 1 / axes.x, 1 / axes.y };
+			const double weight = (opacity * axes.x * axes.y);
+			double top = GrainIntegral(-1);
+			for (int32 y = start.y; y < end.y; ++y)
+			{
+				const double bottom = GrainIntegral((y + 1 - pos.y) * inv.y);
+				const double rowWeight = (weight * (bottom - top));
+				top = bottom;
+				Color* row = dst[y];
+				double left = GrainIntegral(-1);
+				for (int32 x = start.x; x < end.x; ++x)
+				{
+					const double right = GrainIntegral((x + 1 - pos.x) * inv.x);
+					const double alpha = (rowWeight * (right - left));
+					left = right;
+					// Carry fractional coverage across grains instead of rounding
+					// each faint contribution to zero or allocating a float image.
+					const double added = ((255 - row[x].a) * alpha + carry);
+					const int32 whole = static_cast<int32>(added);
+					carry = (added - whole);
+					const auto a = static_cast<uint8>(row[x].a + whole);
+					row[x] = Color{ a, a };
+				}
+			}
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -396,6 +435,101 @@ namespace s3d::ParticleImage
 		if (0 < spread)
 		{
 			AddDrops(dst, spikes, start, spread, rng);
+		}
+		return true;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Blob
+	//
+	////////////////////////////////////////////////////////////////
+
+	Image Blob(const int32 size, const BlobOptions& options)
+	{
+		Image result{ size };
+		Blob(result, options);
+		return result;
+	}
+
+	bool Blob(const MutableImageView dst, const BlobOptions& options)
+	{
+		if (not dst)
+		{
+			return false;
+		}
+
+		DefaultRNG rng{ options.seed };
+		const int32 lobes = std::clamp(options.lobes, 2, 12);
+		const double strength = std::clamp(options.irregularity, 0.0, 1.0);
+		const double depth = std::min(0.35, (1.7 / lobes));
+		const double oval = Random(Math::TwoPi, rng);
+		const double skew = Random(Math::TwoPi, rng);
+		const double start = Random(Math::TwoPi, rng);
+		const double bias = Random(Math::TwoPi, rng);
+
+		// Low harmonics reshape the body and vary both spacing and depth of
+		// the smaller lobes. A positive periodic radius keeps a single smooth outline.
+		const int32 samples = (16 * Detail(dst));
+		LineString outline;
+		outline.reserve(samples);
+		for (int32 i = 0; i < samples; ++i)
+		{
+			const double angle = (Math::TwoPi * i / samples);
+			const double wave = std::sin(2 * angle + oval);
+			const double body = (0.14 + 0.09 * wave + 0.05 * std::cos(3 * angle + skew));
+			const double valley = (0.5 + 0.5 * std::sin(lobes * angle + 0.68 * wave + start));
+			const double inset = (depth * (0.7 + 0.3 * std::cos(angle + bias)) * valley * (0.6 + 0.4 * valley));
+			const double radius = (1 - strength * (body + inset));
+			outline << Vec2{ 0, -radius }.rotated(angle);
+		}
+		return Mask(dst, outline);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Dust
+	//
+	////////////////////////////////////////////////////////////////
+
+	Image Dust(const int32 size, const DustOptions& options)
+	{
+		Image result{ size };
+		Dust(result, options);
+		return result;
+	}
+
+	bool Dust(const MutableImageView dst, const DustOptions& options)
+	{
+		if (not dst)
+		{
+			return false;
+		}
+
+		dst.fill(Color{ 0, 0 });
+		const int32 count = std::clamp(options.count, 0, 2048);
+		if ((count == 0) || (options.grainSize <= 0))
+		{
+			return true;
+		}
+
+		DefaultRNG rng{ options.seed };
+		const Vec2 center = (dst.size() * 0.5);
+		// The entire footprint of every grain must be inside the view.
+		constexpr double MaxGrainSize = 0.12;
+		static_assert((ShapeRadius + MaxGrainSize * 0.5) < 0.5);
+		const Vec2 extent = (dst.size() * (ShapeRadius * std::clamp(options.spread, 0.0, 1.0)));
+		const Vec2 maxAxes = (center * std::min(options.grainSize, MaxGrainSize));
+		double carry = 0.5;
+		for (int32 i = 0; i < count; ++i)
+		{
+			// Smoothly taper the number of grains per unit area as (1 - r²)².
+			const double radius = std::sqrt(1 - std::cbrt(rng.generateReal()));
+			const double angle = Random(Math::TwoPi, rng);
+			const Vec2 pos = (center + Vec2{ 0, -radius }.rotated(angle) * extent);
+			const Vec2 axes = (maxAxes * Random(0.35, 1.0, rng));
+			const double opacity = Random(0.4, 1.0, rng);
+			AddGrain(dst, pos, axes, opacity, carry);
 		}
 		return true;
 	}

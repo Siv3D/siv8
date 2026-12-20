@@ -16,6 +16,7 @@
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/PerlinNoise.hpp>
+# include <Siv3D/Random.hpp>
 # include <Siv3D/Utility.hpp>
 
 namespace s3d::ParticleImage
@@ -41,6 +42,22 @@ namespace s3d::ParticleImage
 			ColorF color = gradient(intensity);
 			color.a *= opacity;
 			return color.premultiplied().toColor();
+		}
+
+		// 細い筋は画素の幅まで広げ、その分だけ濃度を下げて縮小時のちらつきを抑える。
+		void AddWispStroke(Array<double>& row, const double center, const double radius, const double blurSq, const double opacity)
+		{
+			const double extent = std::sqrt(radius * radius + blurSq);
+			const double invExtent = (1.0 / extent);
+			const double peak = (opacity * radius * invExtent);
+			const int32 first = Max(0, static_cast<int32>(std::ceil(center - extent)));
+			const int32 end = Min(static_cast<int32>(row.size()), static_cast<int32>(center + extent + 1.0));
+			for (int32 x = first; x < end; ++x)
+			{
+				const double d = ((x - center) * invExtent);
+				const double f = (1.0 - d * d);
+				row[x] += ((1.0 - row[x]) * peak * f * f);
+			}
 		}
 	}
 
@@ -121,6 +138,96 @@ namespace s3d::ParticleImage
 			const double alpha = (density * shape * depth * (1.0 - Math::Smoothstep(0.78, 0.99, r)));
 			return (options.gradient ? Shade(*options.gradient, alpha, alpha) : ColorF{ alpha, alpha }.toColor());
 		});
+		return true;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Wisp
+	//
+	////////////////////////////////////////////////////////////////
+
+	Image Wisp(const int32 size, const WispOptions& options)
+	{
+		Image image{ size };
+		Wisp(image, options);
+		return image;
+	}
+
+	bool Wisp(const MutableImageView dst, const WispOptions& options)
+	{
+		if (not dst)
+		{
+			return false;
+		}
+		if (options.width <= 0.0)
+		{
+			dst.fill(Clear);
+			return true;
+		}
+
+		const double width = Min(options.width, 1.0);
+		const double curl = Clamp(options.curl, 0.0, 1.0);
+		const double angle = (Math::TwoPi * (options.phase - std::floor(options.phase)));
+		DefaultRNG rng{ options.seed };
+		const double flow = (Math::TwoPi * rng.generateReal() - angle);
+		const double twist = (Math::TwoPi * rng.generateReal() - angle);
+		const double ripple = (Math::TwoPi * rng.generateReal() - 2.0 * angle);
+
+		// 束の左右に筋を分散させ、それぞれの明るい部分とうねりを少しずつずらす。
+		struct Strand
+		{
+			double offset, wave, pulse, opacity, radius;
+			double previous = 0;
+		};
+		std::array<Strand, 24> strands;
+		for (size_t i = 0; i < strands.size(); ++i)
+		{
+			const double offset = (2.0 * (static_cast<double>(i) + 0.1 + 0.8 * rng.generateReal()) / strands.size() - 1.0);
+			const double phase = (Math::TwoPi * rng.generateReal());
+			strands[i] = { offset, (0.32 * std::sin(phase) - 1.7 * offset), (phase + 1.8 * offset),
+				(0.16 + 0.54 * rng.generateReal()), (0.009 + 0.018 * rng.generateReal()) };
+		}
+
+		const int32 w = dst.width(), h = dst.height();
+		Array<double> alpha(w);
+		for (int32 y = 0; y < h; ++y)
+		{
+			alpha.fill(0.0);
+			const double t = (1.0 - (y + 0.5) / h);
+			const double swell = std::sin(Math::Pi * t);
+			const double fade = (Math::Smoothstep(0.015, 0.35, t) * (1.0 - Math::Smoothstep(0.58, 0.985, t)));
+			const double eddy = (twist + 1.21 * Math::TwoPi * t);
+			const double wave = (ripple + 2.11 * Math::TwoPi * t);
+			const double drift = ((0.065 + 0.19 * t) * std::sin(flow + 0.97 * Math::TwoPi * t));
+			const double center = (0.5 + curl * (drift + 0.047 * std::sin(wave)));
+			const double spread = (width * (0.15 + 0.90 * swell));
+			const double thickness = (w * width * (0.25 + 0.75 * swell));
+			for (auto& strand : strands)
+			{
+				const double u = (center + spread * (strand.offset * (0.26 - 0.15 * curl)
+					+ curl * (0.22 * std::sin(eddy + 3.4 * strand.offset) + 0.065 * std::sin(wave + strand.wave))));
+				const double opacity = (fade * strand.opacity * (0.555 + 0.445 * std::cos(wave + strand.pulse)));
+
+				// 行間の移動量から傾きを見積もり、斜めの筋に隙間ができないようにする。
+				const double du = (y ? (u - strand.previous) : 0.0);
+				strand.previous = u;
+				const double slope = (du * h);
+				const double blurSq = (0.82 * 0.82 * (1.0 + (du * w) * (du * w)));
+				const double radius = (thickness * strand.radius * std::sqrt(1.0 + 0.25 * slope * slope));
+				const double x = (u * w - 0.5);
+				AddWispStroke(alpha, x, radius, blurSq, opacity);
+				AddWispStroke(alpha, x, radius * 6.0, blurSq, opacity * 0.19);
+			}
+
+			Color* row = dst[y];
+			for (int32 x = 0; x < w; ++x)
+			{
+				const double edge = ((Min(x, w - 1 - x) + 0.5) / w);
+				const double a = (alpha[x] * Math::Smoothstep(0.015, 0.1, edge));
+				row[x] = (options.gradient ? Shade(*options.gradient, a, a) : ColorF{ a, a }.toColor());
+			}
+		}
 		return true;
 	}
 

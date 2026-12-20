@@ -16,7 +16,7 @@ namespace PI = s3d::ParticleImage;
 
 TEST_CASE("ParticleImage.light_views_and_alpha")
 {
-	const auto check = [](const auto generate)
+	const auto check = [](const auto generate, const bool whiteMask = false)
 	{
 		CHECK_FALSE(generate(-1));
 		CHECK_FALSE(generate(0));
@@ -33,8 +33,12 @@ TEST_CASE("ParticleImage.light_views_and_alpha")
 		CHECK(image[0, 0] == Color{ 0, 0 });
 		CHECK(std::ranges::any_of(image, [](Color c) { return (120 < c.a); }));
 		CHECK(std::ranges::any_of(image, [](Color c) { return (0 < c.a) && (c.a < 120); }));
-		CHECK(std::ranges::all_of(image, [](Color c)
+		CHECK(std::ranges::all_of(image, [=](Color c)
 		{
+			if (whiteMask)
+			{
+				return (c == Color{ c.a, c.a });
+			}
 			return (c.r <= c.a) && (c.g <= c.a) && (c.b <= c.a) && (c.a <= 128);
 		}));
 		cell.fill(marker);
@@ -47,10 +51,72 @@ TEST_CASE("ParticleImage.light_views_and_alpha")
 		CHECK(rectangle.cloned() == expected);
 	};
 
+	check([](auto dst) { return PI::SoftDot(dst); }, true);
+	check([](auto dst) { return PI::Streak(dst); }, true);
+	check([](auto dst) { return PI::SoftRing(dst); }, true);
 	check([](auto dst) { return PI::Sparkle(dst, { .color = ColorF{ 1.0, 0.5 } }); });
 	check([](auto dst) { return PI::Lightning(dst, { .color = ColorF{ 1.0, 0.5 }, .width = 3 }); });
 	check([](auto dst) { return PI::Bubble(dst, { .color = ColorF{ 1.0, 0.5 } }); });
 	check([](auto dst) { return PI::Shard(dst, { .color = ColorF{ 1.0, 0.5 } }); });
+}
+
+TEST_CASE("ParticleImage.soft_dot_falloff")
+{
+	Image expected{ 96, Arg::generator0_1 = [](const Vec2 uv)
+	{
+		const double v = Max(0.0, 1 - (uv * 2 - Vec2{ 1, 1 }).lengthSq());
+		return ColorF{ 1.0, v * v * v }.toColor();
+	} };
+	expected.premultiplyAlpha();
+	CHECK(PI::SoftDot(96) == expected);
+	const Image concentrated = PI::SoftDot(96, { .falloff = 6.0 });
+	CHECK(concentrated[48, 72].a < expected[48, 72].a);
+	CHECK(concentrated[48, 72].a > 0);
+	const Image broad = PI::SoftDot(9, { .falloff = 1.0 });
+	CHECK(broad[4, 4] == Palette::White);
+	CHECK(broad[4, 7].a == Color::ToUint8(5.0 / 9.0));
+	CHECK(PI::SoftDot(9, { .falloff = 0 }) == PI::SoftDot(9, { .falloff = 0.25 }));
+}
+
+TEST_CASE("ParticleImage.streak_direction_and_subpixel_width")
+{
+	const Image streak = PI::Streak(101);
+	CHECK(streak[20, 50].a > 250);
+	CHECK(streak[0, 50].a < streak[20, 50].a);
+	CHECK(streak[20, 50].a > streak[50, 50].a);
+	CHECK(streak[50, 50].a > streak[80, 50].a);
+	CHECK(streak[100, 50] == Color{ 0, 0 });
+	CHECK(streak[60, 62].a < PI::Streak(101, { .taper = 0 })[60, 62].a);
+	CHECK(streak[60, 50].a > PI::Streak(101, { .falloff = 4 })[60, 50].a);
+
+	const Image thin = PI::Streak(16, { .width = 0.03 });
+	CHECK(thin[3, 7].a > 0);
+	CHECK(thin[3, 7] == thin[3, 8]);
+	CHECK(thin[3, 6] == Color{ 0, 0 });
+	CHECK(PI::Streak(16, { .width = 0 }) == Image{ 16, Color{ 0, 0 } });
+}
+
+TEST_CASE("ParticleImage.soft_ring_rim_and_bokeh")
+{
+	const Image ring = PI::SoftRing(101);
+	CHECK(ring[50, 50] == Color{ 0, 0 });
+	CHECK(ring[50, 88].a > 210);
+	CHECK(ring[50, 88] == ring[12, 50]);
+	CHECK(ring[50, 83].a > PI::SoftRing(101, { .softness = 0 })[50, 83].a);
+	const auto bokeh = PI::SoftRingOptions::Bokeh();
+	const Image disk = PI::SoftRing(101, bokeh);
+	CHECK(disk[50, 50].a == Color::ToUint8(bokeh.fill));
+	CHECK(disk[50, 50] == disk[50, 75]);
+	CHECK(disk[50, 90].a > disk[50, 50].a);
+	CHECK(disk[50, 100] == Color{ 0, 0 });
+
+	const Image clear{ 9, Color{ 0, 0 } };
+	CHECK(PI::SoftRing(9, { .radius = 0, .fill = 1 }) == clear);
+	CHECK(PI::SoftRing(9, { .thickness = 0 }) == clear);
+	CHECK(PI::SoftRing(9, { .thickness = 0, .fill = 1 })[4, 4] == Palette::White);
+	const Image thin = PI::SoftRing(9, { .thickness = 0.03 });
+	CHECK(thin[4, 7].a > 0);
+	CHECK(thin[4, 7].a < PI::SoftRing(9)[4, 7].a);
 }
 
 TEST_CASE("ParticleImage.sparkle_rays")

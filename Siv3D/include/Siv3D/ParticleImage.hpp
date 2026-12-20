@@ -14,7 +14,9 @@
 # include "ParticleImageFields.hpp"
 # include "ParticleImageLight.hpp"
 # include "ColorGradient.hpp"
+# include "FunctionRef.hpp"
 # include "Image.hpp"
+# include "Optional.hpp"
 # include "SpriteSheetLayout.hpp"
 
 namespace s3d
@@ -22,7 +24,7 @@ namespace s3d
 	/// @brief 粒子や装飾に使う透明な画像を CPU で生成します。
 	/// @anchor particle_image
 	/// @remark 各素材の size は正方形の一辺（ピクセル）です。無効な寸法では空の Image を返します。
-	/// 出力先指定版は長方形にも合わせて伸縮し、ビュー全体を上書きします。空のビューなら false、それ以外は true を返します。
+	/// 単体の素材の出力先指定版は長方形にも合わせて伸縮し、ビュー全体を上書きします。空のビューなら false、それ以外は true を返します。
 	/// @remark 浮動小数点数は有限値、色の各成分は 0～1 を指定します。
 	/// 色指定はアルファ非乗算、出力は乗算済みです。そのまま Texture や SpriteSheet に渡せます。
 	/// seed は素材ごとの局所的な乱数に使い、ゲームの乱数列を進めません。
@@ -127,7 +129,64 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	SmokeSheet, FlameSheet, ShockwaveSheet, LightningSheet
+		//	GenerateSheet
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief シートに生成するコマの範囲と絵柄の数
+		struct SheetRange
+		{
+			/// @brief 書き込みを始めるコマ番号（左上が 0）
+			int32 first = 0;
+
+			/// @brief 全絵柄を合わせたコマ数。省略時は first からシートの末尾まで
+			Optional<int32> count = none;
+
+			/// @brief 同じコマ数の連番を作る本数。ParticleFrame2D の variants に対応します。
+			int32 variants = 1;
+		};
+
+		/// @brief 生成中のコマの位置。1 本の連番が N コマの場合、絵柄ごとに位相と進行度が 0 から始まります。
+		struct SheetFrame
+		{
+			/// @brief 先頭の絵柄を 0 とする連番の番号
+			int32 variant;
+
+			/// @brief その連番の先頭を 0 とするコマ番号
+			int32 index;
+
+			/// @brief ループ用の位相（index / N）。末尾で先頭と同じ絵を繰り返しません。
+			double phase;
+
+			/// @brief 寿命に沿う 1 回の再生用の進行度（index / (N - 1)）。1 コマだけなら 0
+			double progress;
+		};
+
+		/// @brief 透明な黒で初期化したシートに、指定した関数で絵柄や連番を生成します。
+		/// @param layout 全コマの配置
+		/// @param generate 各コマにアルファ乗算済みの画像を描く関数
+		/// @param range 生成範囲。省略時は全コマを 1 本の連番として扱います。
+		/// @return 余白と範囲外が透明なシート。配置や範囲が無効なら空の画像
+		/// @see @ref particle_image_generate_sheet
+		[[nodiscard]]
+		Image GenerateSheet(const SpriteSheetLayout& layout, FunctionRef<void(MutableImageView, const SheetFrame&)> generate,
+			const SheetRange& range = {});
+
+		/// @brief 用意したシートの指定範囲に絵柄や連番を生成します。余白やほかのコマは変更しません。
+		/// @anchor particle_image_generate_sheet
+		/// @param dst layout.size() と同じ寸法の出力先
+		/// @param layout 全コマの配置
+		/// @param generate コマのビューと位置を受け取る関数。絵柄ごとに全コマを続けて、左上から行順に 1 回ずつ呼びます。
+		/// @param range シート内に収まる正のコマ数と、それを割り切る正の連番の本数
+		/// @return 配置、寸法、範囲が無効なら関数を呼ばず false、それ以外は true
+		/// @remark 出力先を消去しません。別の素材と混ぜるときは各コマに直接描くと中間画像のコピーを省けます。
+		/// 関数には呼び出し時点の配置と範囲を使います。コマの情報は関数内で参照し、生成中に出力先の画像を再確保しないでください。
+		bool GenerateSheet(MutableImageView dst, const SpriteSheetLayout& layout, FunctionRef<void(MutableImageView, const SheetFrame&)> generate,
+			const SheetRange& range = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	SmokeSheet, WispSheet, FlameSheet, ShockwaveSheet, LightningSheet
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -137,9 +196,14 @@ namespace s3d
 		/// @param options 先頭コマの設定。seed は固定し、phase を 1 周分の等間隔で進めます。
 		/// @return 左上から行順に並べた乗算済み画像。配置が無効なら空の画像
 		/// @remark 例えば 4 列 3 行なら 12 コマで、先頭と同じ位相の末尾コマを重ねません。
-		/// 複数の素材を混ぜる場合は各コマを Smoke() などで直接生成できます。
+		/// 複数の素材を混ぜる場合は GenerateSheet() で各コマに直接描けます。
 		[[nodiscard]]
 		Image SmokeSheet(const SpriteSheetLayout& layout, SmokeOptions options = {});
+
+		/// @brief たなびく筋のループ 1 周分を画像にまとめます。
+		/// @see @ref particle_image_sheet
+		[[nodiscard]]
+		Image WispSheet(const SpriteSheetLayout& layout, WispOptions options = {});
 
 		/// @brief 炎のループ 1 周分を画像にまとめます。
 		/// @remark 例: `SpriteSheet fire{ ParticleImage::FlameSheet(layout), layout };`

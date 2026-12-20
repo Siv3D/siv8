@@ -16,6 +16,96 @@ namespace s3d::ParticleImage
 {
 	////////////////////////////////////////////////////////////////
 	//
+	//	SoftDot
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 光点の濃淡の設定
+	/// @anchor particle_image_masks
+	/// @remark SoftDot, Streak, SoftRing は描画時に着色できる白い素材です。各設定値は記載した範囲に制限します。
+	/// @see @ref particle_image
+	struct SoftDotOptions
+	{
+		/// @brief 中心からの減衰の指数（0.25～32）。大きいほど光が中心に集まります。
+		double falloff = 3.0;
+	};
+
+	/// @brief 中心が白く、外側へなめらかに消える光点を作ります。
+	/// @remark 中心から辺までを 1 とした距離 r が 1 未満のとき、不透明度は `(1 - r²)` の falloff 乗です。
+	/// @see @ref particle_image_masks
+	[[nodiscard]]
+	Image SoftDot(int32 size, const SoftDotOptions& options = {});
+
+	/// @brief ビュー全体に光点を作ります。
+	/// @see @ref particle_image_masks
+	bool SoftDot(MutableImageView dst, const SoftDotOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Streak
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 先端が明るく、下に向かって細くなる光跡の設定
+	struct StreakOptions
+	{
+		/// @brief 画像の幅に対する光跡の最大幅の割合（0～1）。0 で透明
+		double width = 0.58;
+
+		/// @brief 尾を細くする強さ（0～1）。0 で幅を保ち、1 で先細りにします。
+		double taper = 0.8;
+
+		/// @brief 尾の減衰の指数（0.25～32）。大きいほど短い光跡になります。
+		double falloff = 1.5;
+	};
+
+	/// @brief 上向きの光跡を作ります。最も明るい部分は上端から高さの約 20% の位置です。
+	/// @remark ParticleStyle2D の `.scaleY = 3, .alignToVelocity = true` で進行方向に伸びた火花になります。
+	/// @see @ref particle_image_masks
+	[[nodiscard]]
+	Image Streak(int32 size, const StreakOptions& options = {});
+
+	/// @brief ビュー全体に上向きの光跡を作ります。
+	/// @see @ref particle_image_masks
+	bool Streak(MutableImageView dst, const StreakOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	SoftRing
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 光の輪の設定。画像の中心から辺までの距離を 1 とします。
+	struct SoftRingOptions
+	{
+		/// @brief 輪の中心線の半径（0～1）。0 で透明
+		double radius = 0.76;
+
+		/// @brief 輪の太さ（0～1、直径まで）。0 で内側の塗りだけを残します。
+		double thickness = 0.15;
+
+		/// @brief 輪の内外の縁をぼかす強さ（0～1）。0 でくっきりした輪になります。
+		double softness = 0.65;
+
+		/// @brief 輪の内側の不透明度（0～1）。0 で中空、1 で塗りつぶした円になります。
+		double fill = 0.0;
+
+		/// @brief 縁が明るく、内側が半透明の玉ボケの設定を返します。
+		[[nodiscard]]
+		static SoftRingOptions Bokeh() noexcept;
+	};
+
+	/// @brief 光の輪を作ります。`SoftRing(96, SoftRingOptions::Bokeh())` で玉ボケを作れます。
+	/// @see @ref particle_image_masks
+	[[nodiscard]]
+	Image SoftRing(int32 size, const SoftRingOptions& options = {});
+
+	/// @brief ビュー全体に光の輪を作ります。
+	/// @see @ref particle_image_masks
+	bool SoftRing(MutableImageView dst, const SoftRingOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	Sparkle
 	//
 	////////////////////////////////////////////////////////////////

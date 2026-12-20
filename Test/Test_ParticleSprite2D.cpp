@@ -17,11 +17,14 @@
 TEST_CASE("ParticleSprite2D::clipped_variants_preserve_order_and_aspect")
 {
 	constexpr SpriteSheetLayout layout{ { 8, 12 }, 3, 2, 2 };
-	Image atlas{ layout.size(), Color{ 0, 0 } };
-	atlas(layout.region(1)).fill(Color{ 0, 128, 0, 128 });
-	atlas(layout.region(2)).fill(Color{ 0, 0, 128, 128 });
-	atlas(layout.region(3)).fill(Color{ 128, 0, 0, 128 });
-	atlas(layout.region(4)).fill(Color{ 128, 128, 0, 128 });
+	const Image atlas = ParticleImage::GenerateSheet(layout, [](MutableImageView cell, const ParticleImage::SheetFrame& f)
+	{
+		constexpr Color frames[][2]{
+			{ Color{ 0, 128, 0, 128 }, Color{ 0, 0, 128, 128 } },
+			{ Color{ 128, 0, 0, 128 }, Color{ 128, 128, 0, 128 } }
+		};
+		cell.fill(frames[f.variant][f.index]);
+	}, { .first = 1, .count = 4, .variants = 2 });
 	const auto clip = SpriteSheet{ atlas, layout }.clip(1, 4);
 	REQUIRE(clip);
 

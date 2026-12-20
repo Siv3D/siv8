@@ -75,22 +75,48 @@ namespace s3d::ParticleImage
 			return{ front.r + k * back.r, front.g + k * back.g, front.b + k * back.b, front.a + k * back.a };
 		}
 
+		[[nodiscard]]
+		int32 FramesPerVariant(const SpriteSheetLayout& layout, const SheetRange& range) noexcept
+		{
+			if ((layout.size().x == 0) || (range.first < 0) || (range.variants <= 0))
+			{
+				return 0;
+			}
+			const int32 remaining = (layout.columns * layout.rows - range.first);
+			const int32 count = range.count.value_or(remaining);
+			if ((count <= 0) || (remaining < count) || (count % range.variants != 0))
+			{
+				return 0;
+			}
+			return (count / range.variants);
+		}
+
+		// Keep the validated placement independent of settings captured by the callback.
+		void WriteFrames(const MutableImageView dst, const SpriteSheetLayout layout, const SheetRange range,
+			const int32 length, const FunctionRef<void(MutableImageView, const SheetFrame&)> generate)
+		{
+			int32 cell = range.first;
+			for (int32 variant = 0; variant < range.variants; ++variant)
+			{
+				for (int32 i = 0; i < length; ++i)
+				{
+					const double phase = (static_cast<double>(i) / length);
+					const double progress = ((length == 1) ? 0.0 : (static_cast<double>(i) / (length - 1)));
+					generate(dst.subview(layout.region(cell++)), SheetFrame{ variant, i, phase, progress });
+				}
+			}
+		}
+
 		template <class Options>
 		[[nodiscard]]
 		Image MakeSheet(const SpriteSheetLayout& layout, Options& options, bool (*draw)(MutableImageView, const Options&))
 		{
-			Image atlas{ layout.size(), Color{ 0, 0 } };
-			if (atlas)
+			const double start = (options.phase - std::floor(options.phase));
+			return GenerateSheet(layout, [&](const MutableImageView cell, const SheetFrame& frame)
 			{
-				const double start = (options.phase - std::floor(options.phase));
-				const int32 count = (layout.columns * layout.rows);
-				for (int32 i = 0; i < count; ++i)
-				{
-					options.phase = (start + static_cast<double>(i) / count);
-					draw(atlas(layout.region(i)), options);
-				}
-			}
-			return atlas;
+				options.phase = (start + frame.phase);
+				draw(cell, options);
+			});
 		}
 	}
 
@@ -267,13 +293,49 @@ namespace s3d::ParticleImage
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	SmokeSheet, FlameSheet, ShockwaveSheet, LightningSheet
+	//	GenerateSheet
+	//
+	////////////////////////////////////////////////////////////////
+
+	Image GenerateSheet(const SpriteSheetLayout& layout, const FunctionRef<void(MutableImageView, const SheetFrame&)> generate,
+		const SheetRange& range)
+	{
+		const int32 length = FramesPerVariant(layout, range);
+		if (length == 0)
+		{
+			return{};
+		}
+		Image atlas{ layout.size(), Color{ 0, 0 } };
+		WriteFrames(atlas, layout, range, length, generate);
+		return atlas;
+	}
+
+	bool GenerateSheet(const MutableImageView dst, const SpriteSheetLayout& layout,
+		const FunctionRef<void(MutableImageView, const SheetFrame&)> generate, const SheetRange& range)
+	{
+		const int32 length = FramesPerVariant(layout, range);
+		if ((length == 0) || (dst.size() != layout.size()))
+		{
+			return false;
+		}
+		WriteFrames(dst, layout, range, length, generate);
+		return true;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	SmokeSheet, WispSheet, FlameSheet, ShockwaveSheet, LightningSheet
 	//
 	////////////////////////////////////////////////////////////////
 
 	Image SmokeSheet(const SpriteSheetLayout& layout, SmokeOptions options)
 	{
 		return MakeSheet(layout, options, Smoke);
+	}
+
+	Image WispSheet(const SpriteSheetLayout& layout, WispOptions options)
+	{
+		return MakeSheet(layout, options, Wisp);
 	}
 
 	Image FlameSheet(const SpriteSheetLayout& layout, FlameOptions options)

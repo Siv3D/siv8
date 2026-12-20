@@ -4,6 +4,86 @@
 透明な画像を作ります。初期化時に生成して、描画中はテクスチャを共有します。
 [素材ギャラリー](../../Test/Manual/ParticleImage.md) では同じ位置と動きの粒子で見た目を比較できます。
 
+## 作例をゲームに組み込む
+
+[パーティクル作例集](../../Test/Manual/ParticleSystem2D.md#reuse-one-effect) から必要な `struct` を一つ選び、
+`# include <Siv3D.hpp>` の下にコピーします。各作例は 1280×720 を想定しています。背景はゲーム側で描きます。
+
+### ゲーム中のイベントから出す
+
+例えばドット絵の爆発は、`PixelBurst` をコピーすると次のように使えます。プレビュー用の `Trigger` と `Repeating` は不要です。
+
+```cpp
+// Main() の中で、ループの外に用意する
+PixelBurst fx;
+P2StepClock clock{ 120_Hz };
+
+while (System::Update())
+{
+	for (auto i : clock.advance()) { fx.update(); }
+	if (MouseL.down()) { fx.burst(Cursor::PosF()); }
+	// ゲーム画面の上に重ねる
+	fx.draw();
+}
+```
+
+| 演出 | 構造体 | 発生させる呼び出し |
+|---|---|---|
+| ドット絵の爆発 | `PixelBurst` | `fx.burst(pos);` シーン上の位置を渡します。内部で低解像度の座標に変換します。 |
+| 墨の斬撃 | `InkSlash` | `fx.slash(pos, -26_deg, fx.ink);` 筆の中心、角度、色を指定します。 |
+| 水柱と着水の波紋 | `Splash` | `fx.burst(pos);` 水面の位置から水滴を飛ばします。 |
+| ダメージ・回復量 | `CombatText` | `fx.show(pos, 350);` でダメージ、`fx.show(pos, 80, true);` で回復を表示します。 |
+
+どの作例も 1 回の `update()` で 1/120 秒進みます。ゲームに同じ刻みの更新ループがあればそこに入れます。
+ヒットごとに同じ `fx` に追加でき、発生済みの粒子は寿命まで残ります。
+
+### 時間に合わせて動かす
+
+花火 `Hanabi`、結晶 `Prism`、焚き火 `Ember`、花吹雪 `Petals`、魔法陣 `Sigil`、波面 `Current`、
+虹の彗星 `SweetComet`、クラゲ `MoonJellies` は時刻を使います。
+上の例で `fx` の型を置き換え、ループの外で `int tick = 0;` を用意します。
+固定更新で `fx.update(++tick);`、描画で `fx.draw(tick / 120.0);` を呼びます。クリック処理は省きます。
+
+- `Prism` の破片と光跡だけを重ねるときは `fx.drawBurst();` を使います。
+- `Ember` は `fx.draw(tick / 120.0, pos);` で薪の位置を指定できます。炎だけなら `Ember::FlameField fire;` と `int frame = 0;` を用意し、
+  60 Hz で `fire.advance(++frame);` を呼び、`fire.draw(pos);` で根元を合わせます。熱を進めた後の最初の描画で画像を更新します。
+  多数の火元に同じ絵を使うときは、[炎の連番](#炎のループを作る) を一度生成して共有できます。
+
+## 光点と光跡を重ねる
+
+[`SoftDot` と `Streak`](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は白い画像なので、
+同じテクスチャを使い回しながら描画時に色を変えられます。次の例では、一つの粒子群に淡い光と短くなっていく尾を重ねます。
+クリックで別の位置にも火花が出ます。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	const Texture dot{ ParticleImage::SoftDot(96) };
+	const Texture streak{ ParticleImage::Streak(96) };
+	ParticleSystem2D sparks;
+	const auto burst = [&](Vec2 pos)
+	{
+		sparks.emit(72, pos, { .speed = { 50, 310 }, .lifeTime = { 0.5, 1.4 }, .size = { 4, 11 } });
+	};
+	burst(Scene::Center());
+	while (System::Update())
+	{
+		Scene::Rect().draw(Color{ 10, 9, 37 });
+		sparks.update();
+		if (MouseL.down()) { burst(Cursor::PosF()); }
+		const ScopedRenderStates2D add{ BlendState::Additive };
+		sparks.draw(dot, { .scale = 4, .alpha = { 0.35, 0 }, .tint = Palette::Orange });
+		sparks.draw(streak, { .scaleY = { 6, 1 }, .tint = { Palette::White, Palette::Orange }, .alignToVelocity = true });
+	}
+}
+```
+
+- `SoftDot(96, { .falloff = 6 })` のように指数を上げると中心に光が集まります。細い光条や強い芯も欲しいときは `Sparkle` を使います。
+- `Streak` は上に明るい先端、下に尾があります。移動方向を向くように描くと、明るい部分は粒子の中心より前に来ます。
+- 波紋には `SoftRing(96)`、玉ボケには `SoftRing(96, SoftRingOptions::Bokeh())` を使います。内側の濃さは `fill` で調整できます。
+
 ## 星の輪郭と質感を選ぶ
 
 白いシルエットなら描画時に色を変えられます。質感を焼き込むときは、同じマスクに別の配色を試せる
@@ -64,9 +144,47 @@ void Main()
 }
 ```
 
-`SmokeSheet`、`FlameSheet`、`ShockwaveSheet`、`LightningSheet` は先頭の `phase` から 1 周を等分します。
-手でコマを作るときは `i / double(count)` を使えばループの境目で同じ絵が 2 回続きません。
+`SmokeSheet`、`WispSheet`、`FlameSheet`、`ShockwaveSheet`、`LightningSheet` は先頭の `phase` から 1 周を等分します。
 同じ連番では `seed` を固定し、別の絵柄を用意するときに変えます。配色のアルファは素材の不透明度に掛かります。
+
+## 複数の連番をまとめて作る
+
+[GenerateSheet](../../Siv3D/include/Siv3D/ParticleImage.hpp) に描画関数を渡すと、絵柄ごとにコマを順に生成できます。
+例えば 16 コマを 2 本に分け、光条が 4 本と 6 本のきらめきをそれぞれ 8 コマで回します。
+
+```cpp
+# include <Siv3D.hpp>
+
+namespace PI = ParticleImage;
+
+void Main()
+{
+	constexpr SpriteSheetLayout layout{ { 96, 96 }, 8, 2, 8 };
+	const SpriteSheet glints{ PI::GenerateSheet(layout, [](MutableImageView cell, const PI::SheetFrame& f)
+	{
+		PI::Sparkle(cell, { .rayPairs = 2 + f.variant, .width = 2.4 - 1.5 * f.progress, .angle = 40_deg * f.progress });
+	}, { .variants = 2 }), layout };
+	ParticleSystem2D glitter;
+	glitter.setEmitter(45_Hz, { .speed = { 50, 160 }, .lifeTime = { 1.0, 1.8 }, .size = { 40, 120 }, .tag = { 0, 1 } });
+	while (System::Update())
+	{
+		Scene::Rect().draw(Color{ 35, 12, 60 });
+		glitter.update(Scene::Center(), Scene::DeltaTime());
+		glitter.draw(glints, ParticleFrame2D::OverLife(2));
+	}
+}
+```
+
+| 目的 | 関数に渡される値 | 8 コマの場合 |
+|---|---|---|
+| 絵柄ごとに形や配色を選ぶ | `f.variant` | 先頭の連番で 0、次の連番で 1 |
+| コマごとに別のシードを使う | `f.index` | 各連番で 0～7 |
+| ループする煙や風を作る | `f.phase` | 0～7/8。次の先頭で 0 に戻る |
+| 寿命に沿って 1 回だけ変化させる | `f.progress` | 0～1。末尾で目標に達する |
+
+手持ちの画像に書くときは `PI::GenerateSheet(atlas, layout, generate, { .first = 4, .count = 16, .variants = 2 })`
+のように範囲を指定します。各コマは余白を除いたビューです。生成後は `sheet.clip(4, 16)` を初期化時に切り出して使えます。
+[素材ギャラリー](../../Test/Manual/ParticleImage.md) では先頭に静止画を並べ、残りに連番を生成しています。
 
 ## 粒子ごとに絵柄を選ぶ
 
@@ -113,8 +231,8 @@ void Main()
 }
 ```
 
-- 焚き火のように火元が一つなら、芯のある `FlameSheet` は薪の位置で 1 枚だけ再生し、煙と火の粉を粒子で飛ばすと、明るい芯が空中に散るのを防げます。
-  [Ember](../../Test/Manual/ParticleSystem2D.md#particle-studies) は煙を 12 コマずつ 2 種類並べ、
+- 焚き火のように火元が一つなら、炎の芯を根元に保ち、煙と火の粉を別の粒子群で飛ばします。
+  [Ember](../../Test/Manual/ParticleSystem2D.md#particle-studies) は燃料の粒子からひとつの炎を作ります。煙は 12 コマずつ 2 種類並べ、
   `.tag = { 0, 23 }` と `ParticleFrame2D::Loop(6_Hz, { .variants = 2, .phaseByTag = true })` を使います。
   偶数なら前半、奇数なら後半、整数の `tag / 2` が各連番の開始コマです。寿命再生でも `OverLife(2)` で絵柄を選べます。
 - 静止画と異なる長さの連番を重ねるときは、[素材ギャラリー](../../Test/Manual/ParticleImage.md)のように
@@ -127,6 +245,9 @@ void Main()
 
 | 表現 | 作り方 |
 |---|---|
+| 風、霊気、クラゲの触手 | [WispSheet](../../Siv3D/include/Siv3D/ParticleImage.hpp) は下から上へ流れます。[Moon Jellies](../../Test/Manual/ParticleSystem2D.md#particle-studies) では上下反転した連番の位相をずらして重ねています。 |
+| 水滴、絵の具の塊 | [Blob](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) の丸い輪郭を `seed` で変え、`Paint` で光沢を付けます。 |
+| 砂埃、花粉 | [Dust](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) は細かな粒がまとまって動きます。個別に飛ばす光点には `SoftDot` が使えます。 |
 | 紙吹雪、花吹雪 | [Petal・Leaf・Feather](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) の幅や反りを変えて数コマ作り、粒子の発生時に選びます。 |
 | 墨、絵の具、斬撃 | [Ink](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) を飛沫に、[Brush](../../Siv3D/include/Siv3D/ParticleImage.hpp) を払いに使います。横長の領域に生成すると筋の長い筆跡になります。 |
 | 漫画の煙、星雲 | [Smoke](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の roughness と softness を両方低くすると輪郭のはっきりした雲になります。両方を高くし、濃度ごとに色を変えると渦が際立ちます。 |

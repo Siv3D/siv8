@@ -22,7 +22,7 @@ namespace s3d::ParticleImage
 
 	/// @brief 辺の曲がり方と角の丸みを別々に指定する星の設定
 	/// @anchor particle_image_shapes
-	/// @remark Star, Petal, Leaf, Feather, Ink は透明な背景に白いシルエットを描きます。
+	/// @remark Star, Petal, Leaf, Feather, Ink, Blob, Dust は透明な背景に白い素材を描きます。
 	/// 設定値は各項目の範囲に制限します。浮動小数点数は有限値を指定してください。
 	/// @see @ref particle_image
 	struct StarOptions
@@ -183,4 +183,64 @@ namespace s3d::ParticleImage
 	/// @brief 出力先全体にインクの飛び散りを作ります。
 	/// @see @ref particle_image_shapes
 	bool Ink(MutableImageView dst, const InkOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Blob
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 丸みのある不規則な形の設定
+	struct BlobOptions
+	{
+		/// @brief 輪郭のふくらみの数の目安（2～12）。大きいほど細かく波打ちます。
+		int32 lobes = 5;
+
+		/// @brief 輪郭の変形の強さ（0～1）。0 で円になります。
+		double irregularity = 0.68;
+
+		/// @brief ふくらみの位置や深さを決めるシード
+		uint64 seed = 0;
+	};
+
+	/// @brief なめらかな輪郭の白い塊を作ります。`.lobes = 3, .irregularity = 0.35` で丸い水滴のような形になります。
+	/// @see @ref particle_image_shapes
+	[[nodiscard]]
+	Image Blob(int32 size, const BlobOptions& options = {});
+
+	/// @brief 出力先全体になめらかな輪郭の白い塊を作ります。
+	/// @see @ref particle_image_shapes
+	bool Blob(MutableImageView dst, const BlobOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Dust
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 粉や砂のような細かい粒の設定
+	struct DustOptions
+	{
+		/// @brief 粒の数（0～2048）。0 で透明
+		int32 count = 96;
+
+		/// @brief 画像の一辺に対する粒の直径の上限（0～0.12）。0 で透明
+		double grainSize = 0.036;
+
+		/// @brief 中心からの広がり（0～1）。0 ですべての粒が中央に重なります。
+		double spread = 1.0;
+
+		/// @brief 粒の位置、大きさ、濃淡を決めるシード
+		uint64 seed = 0;
+	};
+
+	/// @brief 中心ほど密になる白い粒の集まりを作ります。`.count = 180, .grainSize = 0.024` で細かい砂埃になります。
+	/// @remark 粒をまとめて 1 枚の画像として動かせます。個々の粒は独立して動きません。
+	/// @see @ref particle_image_shapes
+	[[nodiscard]]
+	Image Dust(int32 size, const DustOptions& options = {});
+
+	/// @brief 出力先全体に白い粒の集まりを作ります。
+	/// @see @ref particle_image_shapes
+	bool Dust(MutableImageView dst, const DustOptions& options = {});
 }

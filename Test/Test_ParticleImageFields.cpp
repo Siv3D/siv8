@@ -58,6 +58,7 @@ TEST_CASE("ParticleImage.repeatable_frames_and_palette")
 {
 	using namespace ParticleImage;
 	SECTION("Smoke") { CheckField<SmokeOptions>(Smoke, Smoke); }
+	SECTION("Wisp") { CheckField<WispOptions>(Wisp, Wisp); }
 	SECTION("Flame") { CheckField<FlameOptions>(Flame, Flame); }
 	SECTION("Shockwave") { CheckField<ShockwaveOptions>(Shockwave, Shockwave); }
 }
@@ -69,6 +70,9 @@ TEST_CASE("ParticleImage.zero_size_controls_clear_the_destination")
 	REQUIRE(ParticleImage::Smoke(image, { .density = 0 }));
 	CHECK(image == clear);
 	image.fill(Color{ 255 });
+	REQUIRE(ParticleImage::Wisp(image, { .width = 0 }));
+	CHECK(image == clear);
+	image.fill(Color{ 255 });
 	REQUIRE(ParticleImage::Flame(image, { .width = 0 }));
 	CHECK(image == clear);
 	image.fill(Color{ 255 });
@@ -77,6 +81,30 @@ TEST_CASE("ParticleImage.zero_size_controls_clear_the_destination")
 	image.fill(Color{ 255 });
 	REQUIRE(ParticleImage::Shockwave(image, { .thickness = 0 }));
 	CHECK(image == clear);
+}
+
+TEST_CASE("ParticleImage.wisp_tapers_and_keeps_fine_strands_visible")
+{
+	using namespace ParticleImage;
+	const DefaultRNG saved = GetDefaultRNG();
+	Image veil{ 43, 97, Color{ 255, 0, 255 } };
+	REQUIRE(Wisp(veil));
+	CHECK(GetDefaultRNG() == saved);
+	CHECK(std::ranges::all_of(veil, [](Color c) { return (c == Color{ c.a, c.a }); }));
+	CHECK(std::ranges::any_of(veil, [](Color c) { return (c.a > 64); }));
+	for (const int32 y : { 0, veil.height() - 1 })
+	{
+		CHECK(std::all_of(veil[y], veil[y] + veil.width(), [](Color c) { return (c == Color{ 0, 0 }); }));
+	}
+
+	// A narrow, sharply bending bundle must still cross the middle rows at icon sizes.
+	const Image small = Wisp(8, { .width = 0.25, .curl = 1 });
+	REQUIRE(small.size() == Size{ 8, 8 });
+	for (int32 y = 2; y < 6; ++y)
+	{
+		CHECK(std::any_of(small[y], small[y] + small.width(), [](Color c) { return (c.a > 0); }));
+	}
+	CHECK(Wisp(32, { .width = 2, .curl = -1 }) == Wisp(32, { .width = 1, .curl = 0 }));
 }
 
 TEST_CASE("ParticleImage.white_smoke_and_bent_flame")

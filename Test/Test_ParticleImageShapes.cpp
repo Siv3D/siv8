@@ -62,6 +62,8 @@ TEST_CASE("ParticleImage.shape_masks_and_views")
 	check([](auto dst) { return PI::Leaf(dst, { .roughness = 0.55 }); });
 	check([](auto dst) { return PI::Feather(dst); });
 	check([](auto dst) { return PI::Ink(dst); });
+	check([](auto dst) { return PI::Blob(dst); });
+	check([](auto dst) { return PI::Dust(dst, { .count = 1024, .grainSize = 0.1, .spread = 0.85 }); });
 	CHECK(saved == GetDefaultRNG());
 }
 
@@ -114,4 +116,45 @@ TEST_CASE("ParticleImage.ink_spread")
 	CHECK(ink == PI::Ink(128, { .spikes = 8, .spread = 3, .seed = 123 }));
 	CHECK(ink != PI::Ink(128, { .spikes = 8, .spread = 1, .seed = 124 }));
 	CHECK(Coverage(ink) < Coverage(PI::Ink(128, { .spikes = 8, .spread = 0, .seed = 123 })));
+}
+
+TEST_CASE("ParticleImage.blob_contour")
+{
+	const Image circle = PI::Blob(128, { .irregularity = 0 });
+	CHECK(circle == PI::Blob(128, { .lobes = 2, .irregularity = -1, .seed = 13 }));
+	CHECK(PI::Blob(128, { .lobes = 1 }) == PI::Blob(128, { .lobes = 2 }));
+	CHECK(PI::Blob(128, { .seed = 7 }) != PI::Blob(128, { .seed = 8 }));
+	const Image blob = PI::Blob(128, { .lobes = 12, .irregularity = 1 });
+	CHECK(blob == PI::Blob(128, { .lobes = 13, .irregularity = 2 }));
+	CHECK(blob != PI::Blob(128, { .lobes = 3, .irregularity = 1 }));
+	CHECK(Coverage(blob) < Coverage(circle));
+	CHECK(blob[64, 64] == Palette::White);
+	CHECK(ImageProcessing::FindContours(blob).size() == 1);
+}
+
+TEST_CASE("ParticleImage.dust_density_and_small_grains")
+{
+	const Image empty{ 48, Color{ 0, 0 } };
+	CHECK(PI::Dust(48, { .count = 0 }) == empty);
+	CHECK(PI::Dust(48, { .grainSize = 0 }) == empty);
+	CHECK(PI::Dust(48, { .count = 2049, .grainSize = 0.2, .spread = 2 })
+		== PI::Dust(48, { .count = 2048, .grainSize = 0.12 }));
+
+	const Image dust = PI::Dust(128);
+	CHECK(dust != PI::Dust(128, { .seed = 1 }));
+	CHECK(Coverage(dust) > Coverage(PI::Dust(128, { .count = 32 })));
+	CHECK(Coverage(dust) > Coverage(PI::Dust(128, { .grainSize = 0.018 })));
+	CHECK(Coverage(dust(32, 32, 64).cloned()) * 2 > Coverage(dust));
+	const Image centered = PI::Dust(128, { .spread = 0 });
+	const auto bounds = ImageProcessing::AlphaBounds(centered);
+	REQUIRE(bounds);
+	CHECK(bounds->w <= 6);
+	CHECK(bounds->h <= 6);
+
+	// Even a grain split over four pixels retains its integrated opacity to one alpha unit.
+	const PI::DustOptions one{ .count = 1, .grainSize = 0.05, .spread = 0 };
+	const Image small = PI::Dust(16, one);
+	CHECK(Coverage(small) > 0);
+	CHECK(std::abs(Coverage(small) * 64 - Coverage(PI::Dust(128, one))) <= 64);
+	CHECK(Coverage(PI::Dust(1)) > 0);
 }

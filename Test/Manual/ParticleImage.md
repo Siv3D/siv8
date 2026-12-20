@@ -1,6 +1,6 @@
 # Particle materials
 
-A sheet of 24 procedural designs, including six loops. The second view draws
+A sheet of 32 procedural designs, including eight loops. The second view draws
 one simulation six times to isolate the effect of changing the artwork.
 
 ## Run
@@ -19,13 +19,16 @@ on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
   shape mask with the same finish. Grain stays attached to the painted shapes.
 - The brush has broken strands along the sweep. Look for the cuts in the feather,
   colored facets inside the crystals and the background through the soap film.
+- The third row includes a rounded blob, a cloud of dust, and four white masks.
+  Compare the diffuse dot, tapered streak, hollow ring and bright-edged bokeh.
 - The bottom row moves through twelve frames per loop. The two flames share an
   outline. Watch the transition from the last frame to the first. The turbulent
   ring changes while its center stays fixed. The bolt keeps both endpoints.
+  The last two wisps flow upward and wrap without a sudden jump.
 - In motion, the same particles appear at the same relative positions across
   the six panels. Pause and switch backgrounds to check the translucent edges.
 - The small view shows a 64 px cell and rotating copies at 8, 16, 24 and
-  32 px. Check the white rim, narrow strokes and foam at each size. In the
+  32 px. Check the white rim, narrow strokes and wisps at each size. In the
   tour, the backgrounds swap halfway through this view.
 
 ## Complete Main.cpp
@@ -36,8 +39,8 @@ on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
 namespace PI = ParticleImage;
 namespace IP = ImageProcessing;
 
-constexpr SpriteSheetLayout Layout{ { 160, 160 }, 6, 15, 16 };
-constexpr int Frames = 12;
+constexpr int Columns = 8, Stills = 24, Loops = 8, Frames = 12;
+constexpr SpriteSheetLayout Layout{ { 128, 128 }, Columns, (Stills + Loops * Frames) / Columns, 16 };
 
 Image MakeMaterials()
 {
@@ -56,7 +59,7 @@ Image MakeMaterials()
 	PI::Paint(cell(3), { .gradient = { { 0, Color{ 0, 212, 217 } }, { 1, Color{ 21, 43, 159 } } }, .gloss = 1 });
 	PI::Star(cell(4), { .points = 9, .innerRadius = 0.69, .roughness = 0.94, .seed = 72 });
 	PI::Paint(cell(4), { .gradient = { { 0, Color{ 248, 49, 77 } } }, .grain = 0.59 });
-	IP::ShapeMask(Shape2D::Heart(57), cell(5));
+	IP::ShapeMask(Shape2D::Heart(45), cell(5));
 	auto berry = sticker;
 	berry.gradient = { { 0.1, Color{ 255, 161, 208 } }, { 0.85, Color{ 196, 9, 71 } } };
 	PI::Paint(cell(5), berry);
@@ -85,23 +88,34 @@ Image MakeMaterials()
 	PI::Shard(cell(16));
 	PI::Shard(cell(17), { .color = ColorF{ 1, 0.32, 0.66 }, .width = 0.80, .seed = 81 });
 
+	PI::Blob(cell(18), { .lobes = 6, .irregularity = 0.97, .seed = 48 });
+	PI::Paint(cell(18), { .gradient = { { 0.1, Color{ 178, 255, 137 } }, { 0.89, Color{ 11, 164, 161 } } },
+		.gloss = 0.9, .outline = 0.019, .outlineColor = ColorF{ 0.36, 0.93, 0.87 } });
+	PI::Dust(cell(19), { .count = 140, .grainSize = 0.045 });
+	PI::SoftDot(cell(20));
+	PI::Streak(cell(21));
+	PI::SoftRing(cell(22));
+	PI::SoftRing(cell(23), PI::SoftRingOptions::Bokeh());
+
 	PI::SmokeOptions cloud{ .roughness = 0.1, .softness = 0.05 };
 	PI::SmokeOptions nebula{ .density = 1, .roughness = 0.89, .softness = 0.86,
 		.gradient = ColorGradient{ { 0, Color{ 68, 3, 136 } }, { 0.52, Color{ 216, 74, 248 } }, { 1, Color{ 234, 213, 255 } } } };
 	PI::FlameOptions blue{ .gradient = ColorGradient{ { 0, Color{ 37, 18, 195 } },
 		{ 0.46, Color{ 6, 210, 232 } }, { 1, Color{ 225, 255, 246 } } } };
-	for (int i : step(Frames))
+	PI::GenerateSheet(atlas, Layout, [&](MutableImageView dst, const PI::SheetFrame& f)
 	{
-		const double phase = (i / double(Frames));
-		cloud.phase = nebula.phase = blue.phase = phase;
-		const auto frame = [&](int group) { return cell(18 + group * Frames + i); };
-		PI::Smoke(frame(0), cloud);
-		PI::Smoke(frame(1), nebula);
-		PI::Flame(frame(2), { .phase = phase });
-		PI::Flame(frame(3), blue);
-		PI::Shockwave(frame(4), { .phase = phase });
-		PI::Lightning(frame(5), { .phase = phase });
-	}
+		switch (f.variant)
+		{
+		case 0: cloud.phase = f.phase; PI::Smoke(dst, cloud); break;
+		case 1: nebula.phase = f.phase; PI::Smoke(dst, nebula); break;
+		case 2: PI::Flame(dst, { .phase = f.phase }); break;
+		case 3: blue.phase = f.phase; PI::Flame(dst, blue); break;
+		case 4: PI::Shockwave(dst, { .phase = f.phase }); break;
+		case 5: PI::Lightning(dst, { .phase = f.phase }); break;
+		case 6: PI::Wisp(dst, { .phase = f.phase }); break;
+		case 7: PI::Wisp(dst, { .seed = 9, .phase = f.phase, .width = 0.80, .curl = 0.92, .gradient = nebula.gradient }); break;
+		}
+	}, { .first = Stills, .variants = Loops });
 	return atlas;
 }
 
@@ -118,19 +132,20 @@ void Main()
 	const SpriteSheet small{ IP::ResizeSpriteSheet(atlas, Layout, smallLayout), smallLayout };
 	atlas.release();
 	Array<SpriteSheet> loops;
-	for (int i : step(6)) { loops << sheet.clip(18 + i * Frames, Frames); }
+	for (int i : step(Loops)) { loops << sheet.clip(Stills + i * Frames, Frames); }
 	constexpr StringView names[]{
 		U"Straight", U"Sticker", U"Gold leaf", U"Four points", U"Crayon", U"Heart mask",
 		U"Petal", U"Leaf", U"Feather", U"Ink", U"Dry brush", U"Vermilion",
 		U"Sparkle", U"Diffraction", U"Soap film", U"Rose glass", U"Ice", U"Tourmaline",
-		U"Cloud", U"Nebula", U"Flame", U"Cold flame", U"Shockwave", U"Lightning"
+		U"Blob", U"Dust", U"Soft dot", U"Streak", U"Soft ring", U"Bokeh",
+		U"Cloud", U"Nebula", U"Flame", U"Cold flame", U"Shockwave", U"Lightning", U"Wisp", U"Aura"
 	};
 
 	ParticleSystem2D particles{ 96 };
 	particles.restart(17).setEmitter(18_Hz, { .speed = { 52, 86 }, .lifeTime = { 1.2, 1.72 },
 		.size = { 24, 76 }, .rotation = { -0.8, 0.8 }, .angularVelocity = { -1.5, 1.5 }, .tag = { 0, 2 } }).update(2s);
-	constexpr StringView groups[]{ U"Candy", U"Garden", U"Print", U"Prism", U"Fire", U"Afterglow" };
-	constexpr int picks[][3]{ { 1, 5, 2 }, { 6, 7, 8 }, { 9, 10, 4 }, { 16, 17, 13 }, { 20, 12, 20 }, { 19, 14, 21 } };
+	constexpr StringView groups[]{ U"Candy", U"Garden", U"Print", U"Prism", U"Drift", U"Afterglow" };
+	constexpr int picks[][3]{ { 1, 5, 2 }, { 6, 7, 8 }, { 9, 10, 4 }, { 16, 17, 13 }, { 19, 30, 23 }, { 25, 14, 31 } };
 	bool paused = false, invert = false;
 	double t = 0;
 	int page = 0;
@@ -152,10 +167,10 @@ void Main()
 		Rect{ 0, 420, 1200, 420 }.draw(bottom);
 		if (view != 2)
 		{
-			for (int i : step(24))
+			for (int i : step(Stills + Loops))
 			{
-				const int x = 100 + i % 6 * 200, y = 91 + i / 6 * 210;
-				const int frame = (i < 18) ? i : (18 + (i - 18) * Frames + loops[i - 18].loopedIndexAt(t, 12_Hz));
+				const int x = 75 + i % Columns * 150, y = 91 + i / Columns * 210;
+				const int frame = (i < Stills) ? i : (Stills + (i - Stills) * Frames + loops[i - Stills].loopedIndexAt(t, 12_Hz));
 				if (view == 1)
 				{
 					sheet[frame].drawAt(x, y);
@@ -166,10 +181,10 @@ void Main()
 					sprite.drawAt(x, y - 30);
 					for (int k : step(4))
 					{
-						sprite.resized(8 + k * 8).rotated(t * 0.5).drawAt(x - 60 + k * 40, y + 42);
+						sprite.resized(8 + k * 8).rotated(t * 0.5).drawAt(x - 54 + k * 36, y + 42);
 					}
 				}
-				label(names[i]).drawAt(x, y + 92, (i < 12) ? bottom : top);
+				label(names[i]).drawAt(x, y + 85, (i < 2 * Columns) ? bottom : top);
 			}
 		}
 		else
@@ -182,9 +197,9 @@ void Main()
 				particles.draw(sheet, [&](const Particle2D& p)
 				{
 					const int id = picks[i][p.tag];
-					if (id < 18) { return id; }
-					const int group = id - 18;
-					return 18 + group * Frames + loops[group].loopedIndexAt(p.age, 12_Hz);
+					if (id < Stills) { return id; }
+					const int group = id - Stills;
+					return Stills + group * Frames + loops[group].loopedIndexAt(p.age, 12_Hz);
 				}, fade);
 				label(groups[i]).drawAt(0, 189, (i < 3) ? bottom : top);
 			}

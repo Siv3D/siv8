@@ -823,7 +823,7 @@
 # include <Siv3D/AlphaSampler2D.hpp> // 画像のアルファを重みにした画素の抽選
 # include <Siv3D/SpriteSheetLayout.hpp> // 等寸のコマと余白を持つスプライトシートの配置
 # include <Siv3D/ShapeMask.hpp> // 図形の塗りや枠から白いマスク画像を生成
-# include <Siv3D/ParticleImage.hpp> // 粒子の素材画像を生成（星、花びら、筆跡、煙、炎、光、結晶など）・着色・縁取り
+# include <Siv3D/ParticleImage.hpp> // 粒子の素材・連番を生成（光点、光跡、玉ボケ、星、花びら、筆跡、粉、風、煙、炎、結晶など）・着色・縁取り
 //# include <Siv3D/BoxFilterSize.hpp>
 
 // 物体検出と領域抽出

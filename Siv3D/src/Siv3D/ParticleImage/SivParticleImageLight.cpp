@@ -35,6 +35,13 @@ namespace s3d::ParticleImage
 		}
 
 		[[nodiscard]]
+		Color WhiteMaskPixel(const double opacity) noexcept
+		{
+			const uint8 alpha = Color::ToUint8(opacity);
+			return { alpha, alpha };
+		}
+
+		[[nodiscard]]
 		Color Pixel(const Vec3 rgb, const double opacity) noexcept
 		{
 			return ColorF{ rgb, opacity }.premultiplied().toColor();
@@ -107,6 +114,159 @@ namespace s3d::ParticleImage
 				}
 			}
 		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	SoftDot
+	//
+	////////////////////////////////////////////////////////////////
+
+	Image SoftDot(const int32 size, const SoftDotOptions& options)
+	{
+		Image image{ size };
+		SoftDot(image, options);
+		return image;
+	}
+
+	bool SoftDot(const MutableImageView dst, const SoftDotOptions& options)
+	{
+		if (not dst)
+		{
+			return false;
+		}
+
+		const auto generate = [&](const auto& power)
+		{
+			ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
+			{
+				const double v = std::max(0.0, 1.0 - Centered(uv).lengthSq());
+				return WhiteMaskPixel(power(v));
+			});
+		};
+		const double falloff = std::clamp(options.falloff, 0.25, 32.0);
+		if (falloff == 3.0)
+		{
+			generate([](const double v) { return (v * v * v); });
+		}
+		else if (falloff == 6.0)
+		{
+			generate([](const double v) { return Square(v * v * v); });
+		}
+		else
+		{
+			generate([falloff](const double v) { return std::pow(v, falloff); });
+		}
+		return true;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Streak
+	//
+	////////////////////////////////////////////////////////////////
+
+	Image Streak(const int32 size, const StreakOptions& options)
+	{
+		Image image{ size };
+		Streak(image, options);
+		return image;
+	}
+
+	bool Streak(const MutableImageView dst, const StreakOptions& options)
+	{
+		if (not dst)
+		{
+			return false;
+		}
+
+		const double center = (dst.width() * 0.5);
+		const double halfWidth = (center * Math::Saturate(options.width));
+		const double taper = Math::Saturate(options.taper);
+		const double falloff = std::clamp(options.falloff, 0.25, 32.0);
+		const double dy = (1.0 / dst.height());
+		for (int32 y = 0; y < dst.height(); ++y)
+		{
+			Color* row = dst[y];
+			const double v = ((y + 0.5) * dy);
+			const double tail = std::max(0.0, (v - 0.2) / 0.8);
+			const double cap = (1.0 - Square(std::max(0.0, 1.0 - v * 5.0)));
+			const double radius = (halfWidth * std::sqrt(cap) * (1.0 - taper * tail));
+			const double opacity = (Square(cap) * std::pow(1.0 - tail, falloff));
+
+			// Integrate (1 - x²)² across each pixel. A narrowing tail can lie
+			// between two columns even when neither center hits the streak.
+			const double gain = (radius * opacity);
+			if ((gain * (16.0 / 15.0)) < (0.5 / 255.0))
+			{
+				std::fill_n(row, dst.width(), Color{ 0, 0 });
+				continue;
+			}
+			const double invRadius = (1.0 / radius);
+			double left = (-8.0 / 15.0);
+			for (int32 x = 0; x < dst.width(); ++x)
+			{
+				const double u = std::clamp((x + 1.0 - center) * invRadius, -1.0, 1.0);
+				const double u2 = Square(u);
+				const double right = (u * (1.0 + u2 * (u2 * 0.2 - (2.0 / 3.0))));
+				row[x] = WhiteMaskPixel(gain * (right - left));
+				left = right;
+			}
+		}
+		return true;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	SoftRing
+	//
+	////////////////////////////////////////////////////////////////
+
+	SoftRingOptions SoftRingOptions::Bokeh() noexcept
+	{
+		return { .radius = 0.80, .thickness = 0.10, .softness = 0.85, .fill = 0.46 };
+	}
+
+	Image SoftRing(const int32 size, const SoftRingOptions& options)
+	{
+		Image image{ size };
+		SoftRing(image, options);
+		return image;
+	}
+
+	bool SoftRing(const MutableImageView dst, const SoftRingOptions& options)
+	{
+		if (not dst)
+		{
+			return false;
+		}
+
+		const double radius = Math::Saturate(options.radius);
+		const double thickness = Math::Saturate(options.thickness);
+		const double fill = Math::Saturate(options.fill);
+		if ((radius == 0.0) || ((thickness == 0.0) && (fill == 0.0)))
+		{
+			dst.fill(Color{ 0, 0 });
+			return true;
+		}
+
+		// Subtract two softened disks. The opacity difference also covers
+		// subpixel rings, and a vanishing inner disk leaves no central pinhole.
+		const double halfWidth = std::min(radius, thickness * 0.5);
+		const double outer = (radius + halfWidth);
+		const double inner = (radius - halfWidth);
+		const double pixelRadius = (1.0 / std::min(dst.width(), dst.height()));
+		const double feather = std::max(pixelRadius, thickness * Math::Saturate(options.softness));
+		const double outerWeight = std::min(1.0, outer / feather);
+		const double innerWeight = ((1.0 - fill) * std::min(1.0, inner / feather));
+		ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
+		{
+			const double r = Centered(uv).length();
+			const double disk = (outerWeight * Math::Smoothstep(-feather, feather, outer - r));
+			const double hole = (innerWeight * Math::Smoothstep(-feather, feather, inner - r));
+			return WhiteMaskPixel(disk - hole);
+		});
+		return true;
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -24,7 +24,7 @@ namespace s3d::ParticleImage
 
 	/// @brief 煙のふくらみと濃淡の設定
 	/// @anchor particle_image_fields
-	/// @remark Smoke, Flame, Shockwave の phase は 1 周を 1 とし、小数部分を使います。
+	/// @remark Smoke, Wisp, Flame, Shockwave の phase は 1 周を 1 とし、小数部分を使います。
 	/// N コマをループさせる場合は seed を固定し、0 番から順に phase を `i / double(N)` とします。
 	/// 設定値は各項目の範囲に制限します。浮動小数点数は有限値を指定してください。
 	/// @remark gradient は薄い部分を 0、濃い部分や明るい芯を 1 として色を選びます。
@@ -61,6 +61,43 @@ namespace s3d::ParticleImage
 	/// @brief 出力先全体に煙の粒を作ります。
 	/// @see @ref particle_image_fields
 	bool Smoke(MutableImageView dst, const SmokeOptions& options = {});
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Wisp
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 風や霊気のようにたなびく半透明の筋の設定
+	/// @see @ref particle_image_fields
+	struct WispOptions
+	{
+		/// @brief 筋の並びや流れの形を決めるシード
+		uint64 seed = 42;
+
+		/// @brief 下から上へ流れる模様の位相
+		double phase = 0.0;
+
+		/// @brief 筋の束の幅（0～1）。0 なら透明
+		double width = 0.55;
+
+		/// @brief うねりの強さ（0～1）。大きいほど筋が互いに絡み合います。
+		double curl = 0.6;
+
+		/// @brief 筋の濃淡に沿った配色。省略時は描画色で着色できる白
+		Optional<ColorGradient> gradient = none;
+	};
+
+	/// @brief 上へたなびく細い筋を重ねた画像を作ります。`.width = 0.32, .curl = 0.25` で細く穏やかな流れになります。
+	/// @param size 正方形の一辺（ピクセル）
+	/// @param options 流れの設定
+	/// @see @ref particle_image_fields
+	[[nodiscard]]
+	Image Wisp(int32 size, const WispOptions& options = {});
+
+	/// @brief 出力先全体に流れを作ります。縦長の領域を使うと筋が長く伸びます。
+	/// @see @ref particle_image_fields
+	bool Wisp(MutableImageView dst, const WispOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
 	//

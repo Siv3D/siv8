@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <limits>
 
 namespace PI = s3d::ParticleImage;
 
@@ -121,9 +122,98 @@ TEST_CASE("ParticleImage.loop_sheets")
 	};
 
 	check(PI::SmokeOptions{ .seed = 5, .phase = 0.25 }, PI::SmokeSheet, PI::Smoke);
+	check(PI::WispOptions{ .seed = 4, .phase = 1.25 }, PI::WispSheet, PI::Wisp);
 	check(PI::FlameOptions{ .phase = -0.75, .gradient = PI::PaintOptions::Gold().gradient }, PI::FlameSheet, PI::Flame);
 	check(PI::ShockwaveOptions{ .phase = 0.25 }, PI::ShockwaveSheet, PI::Shockwave);
 	check(PI::LightningOptions{ .phase = 0.25 }, PI::LightningSheet, PI::Lightning);
 	CHECK(PI::FlameSheet({ { 64, 64 } }) == PI::Flame(64));
 	CHECK(saved == GetDefaultRNG());
+}
+
+TEST_CASE("ParticleImage.generate_sheet_variants_and_subviews")
+{
+	constexpr SpriteSheetLayout layout{ { 9, 5 }, 4, 3, 2 };
+	const PI::SheetRange range{ .first = 2, .count = 8, .variants = 2 };
+	int32 calls = 0;
+	const auto fill = [&](const MutableImageView cell, const PI::SheetFrame& frame)
+	{
+		CHECK(cell.size() == layout.cellSize);
+		CHECK(frame.variant == (calls / 4));
+		CHECK(frame.index == (calls % 4));
+		CHECK(frame.phase == ((calls % 4) / 4.0));
+		CHECK(frame.progress == ((calls % 4) / 3.0));
+		cell.fill(Color{ ++calls });
+	};
+
+	const Image sheet = PI::GenerateSheet(layout, fill, range);
+	CHECK(calls == 8);
+	Image expected{ layout.size(), Color{ 0, 0 } };
+	for (int32 i = 0; i < 8; ++i)
+	{
+		expected(layout.region(2 + i)).fill(Color{ i + 1 });
+	}
+	CHECK(sheet == expected);
+
+	calls = 0;
+	Image atlas{ 100, 80, Palette::Pink };
+	const Rect area{ 12, 14, layout.size() };
+	REQUIRE(PI::GenerateSheet(atlas(area), layout, fill, range));
+	CHECK(calls == 8);
+	Image reference{ atlas.size(), Palette::Pink };
+	for (int32 i = 0; i < 8; ++i)
+	{
+		reference(layout.region(2 + i).movedBy(area.pos)).fill(Color{ i + 1 });
+	}
+	CHECK(atlas == reference);
+}
+
+TEST_CASE("ParticleImage.generate_sheet_keeps_initial_layout_and_range")
+{
+	SpriteSheetLayout layout{ { 4, 2 }, 2, 1 };
+	PI::SheetRange range{ .variants = 2 };
+	const Image sheet = PI::GenerateSheet(layout, [&](MutableImageView cell, const PI::SheetFrame& frame)
+	{
+		layout.cellSize = { 1, 1 };
+		range.variants = 1;
+		cell.fill(frame.variant ? Palette::Blue : Palette::Red);
+	}, range);
+	REQUIRE(sheet.size() == Size{ 8, 2 });
+	CHECK(sheet[1, 0] == Palette::Red);
+	CHECK(sheet[1, 7] == Palette::Blue);
+}
+
+TEST_CASE("ParticleImage.generate_sheet_single_frames_and_invalid_ranges")
+{
+	constexpr SpriteSheetLayout layout{ { 13, 13 }, 3, 2, 1 };
+	int32 calls = 0;
+	const auto fill = [&](const MutableImageView cell, const PI::SheetFrame& frame)
+	{
+		CHECK(frame.variant == calls);
+		CHECK(frame.index == 0);
+		CHECK(frame.phase == 0.0);
+		CHECK(frame.progress == 0.0);
+		++calls;
+		cell.fill(Palette::Blue);
+	};
+	Image atlas{ layout.size(), Palette::Red };
+	REQUIRE(PI::GenerateSheet(atlas, layout, fill, { .first = 4, .variants = 2 }));
+	CHECK(calls == 2);
+	CHECK(atlas(layout.region(3)).cloned() == Image{ 13, Palette::Red });
+	CHECK(atlas(layout.region(5)).cloned() == Image{ 13, Palette::Blue });
+	const Image saved = atlas;
+	calls = 0;
+	const PI::SheetRange invalid[]{
+		{ .first = -1 }, { .first = 6 }, { .first = 4, .count = 3 }, { .count = 0 }, { .count = -1 },
+		{ .first = 1, .count = std::numeric_limits<int32>::max() }, { .variants = 0 }, { .variants = -2 }, { .variants = 4 }
+	};
+	for (const auto& range : invalid)
+	{
+		CHECK_FALSE(PI::GenerateSheet(atlas, layout, fill, range));
+		CHECK_FALSE(PI::GenerateSheet(layout, fill, range));
+	}
+	CHECK_FALSE(PI::GenerateSheet(atlas, { { 13, 13 }, 2, 3, 1 }, fill));
+	CHECK_FALSE(PI::GenerateSheet(MutableImageView{}, layout, fill));
+	CHECK_FALSE(PI::GenerateSheet({}, fill));
+	CHECK(calls == 0);
+	CHECK(atlas == saved);
 }
