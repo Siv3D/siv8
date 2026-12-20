@@ -198,7 +198,11 @@ namespace s3d
 		// 原文の前後の文脈を保って字形を表示順に追加する。欠字は残し、処理失敗時は dst を元に戻す。
 		[[nodiscard]]
 		bool shapeRun(StringView text, TextRange range, hb_script_t script, hb_language_t language,
-			ReadingDirection direction, EnableLigatures ligatures, double size, Array<ShapedGlyph>& dst);
+			ReadingDirection direction, EnableLigatures ligatures, double size, Array<ShapedGlyph>& dst,
+			EnableFontFallback enableFontFallback = EnableFontFallback::Yes);
+
+		[[nodiscard]]
+		const ShapedGlyph* getPeriod();
 
 		[[nodiscard]]
 		bool getLigatureCarets(GlyphIndex glyphIndex, double size, std::span<double> positions) const;
@@ -238,6 +242,8 @@ namespace s3d
 		std::unique_ptr<FontFace> m_face;
 
 		Array<FallbackFont> m_fallbackFonts;
+
+		Optional<ShapedGlyph> m_period;
 
 		FontMethod m_renderingMethod = FontMethod::Bitmap;
 

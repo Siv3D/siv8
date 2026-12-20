@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <mutex>
+# include <Siv3D/TextLayout.hpp>
 # include "IPrint.hpp"
 # include "PrintFont.hpp"
 
@@ -37,22 +39,25 @@ namespace s3d
 
 	private:
 
-		static constexpr Point TextStartPos{ TextPadding , TextPadding };
+		struct Message
+		{
+			String text;
+			TextLayout layout;
+			bool dirty = true;
+		};
 
 		std::unique_ptr<PrintFont> m_font;
 
-		////////////////////////////////////////////////////////////////
-		//
 		std::mutex m_mutex;
 
-		Array<String> m_lines;
+		Array<Message> m_messages;
 
 		bool m_newLine = true;
 
-		int32 m_overflowLevel = 0;
+		int32 m_width = 0;
 
 		double m_overflowAnimation = 0.0;
-		//
-		////////////////////////////////////////////////////////////////
+
+		void append(StringView s, bool newLine);
 	};
 }

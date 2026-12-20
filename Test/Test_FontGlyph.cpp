@@ -558,9 +558,10 @@ TEST_CASE("FontGlyph.shape_controls")
 	CHECK(polygons[3].boundingRect() == polygons[0].boundingRect().movedBy(line));
 
 	font.setTabSize(0);
-	const auto noTabs = font(U"AA").renderOutlines();
+	// A disabled tab has no advance but is still a shaping boundary. Adjacent AA may kern.
 	const auto disabled = text.renderOutlines();
-	REQUIRE(noTabs.size() == 2);
 	REQUIRE(disabled.size() == 4);
-	CHECK(disabled[2] == noTabs[1]);
+	const Vec2 single{ TextLine{ font, U"A" }.width(), 0 };
+	CHECK(disabled[2] == disabled[0].map([&](const LineString& ring) { return ring.movedBy(single); }));
+	CHECK(text.getXAdvances() == Array<double>{ single.x, 0, single.x, 0, single.x });
 }

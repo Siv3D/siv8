@@ -11,7 +11,7 @@
 
 # include <Siv3D/DrawableText.hpp>
 # include <Siv3D/Char.hpp>
-# include <Siv3D/Font/GlyphCache/GlyphCacheCommon.hpp>
+# include <Siv3D/Font/DrawableTextLayout.hpp>
 # include <Siv3D/TextStyle.hpp>
 # include <Siv3D/TextLayoutResult.hpp>
 # include <Siv3D/TextEffect/BasicTextEffect.hpp>
@@ -32,8 +32,18 @@ namespace s3d
 	DrawableText::DrawableText(const Font& _font, String&& _text, const ReadingDirection _readingDirection, const EnableLigatures enableLigatures)
 		: font{ _font }
 		, text{ std::move(_text) }
-		, resolvedGlyphs{ font.getResolvedGlyphs(text, _readingDirection, EnableFontFallback::Yes, enableLigatures) }
-		, readingDirection{ _readingDirection } {}
+		, readingDirection{ _readingDirection }
+		, m_ligatures{ enableLigatures }
+	{
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			resolvedGlyphs = font.getResolvedGlyphs(text, readingDirection, EnableFontFallback::Yes, enableLigatures);
+		}
+		else
+		{
+			SIV3D_ENGINE(Font)->resolveDrawableText(*this, enableLigatures);
+		}
+	}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -48,7 +58,11 @@ namespace s3d
 
 	Array<double> DrawableText::getXAdvances(const double fontSize) const
 	{
-		return SIV3D_ENGINE(Font)->getXAdvances(font.id(), text, resolvedGlyphs, fontSize);
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			return SIV3D_ENGINE(Font)->getXAdvances(font.id(), text, resolvedGlyphs, fontSize);
+		}
+		return DrawableTextLayout{ *this, SIV3D_ENGINE(Font)->getInfo(font.id()), fontSize, TextStyle::Default() }.advances();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -104,7 +118,7 @@ namespace s3d
 
 	RectF DrawableText::region(const TextStyle& textStyle, const double size, const Vec2 pos) const
 	{
-		return SIV3D_ENGINE(Font)->region(font.id(), text, resolvedGlyphs, pos, size, textStyle, readingDirection);
+		return SIV3D_ENGINE(Font)->processDrawableText(*this, pos, size, textStyle, nullptr, false, nullptr).region;
 	}
 
 	RectF DrawableText::region(const TextStyle& textStyle, const double size, const Anchor anchor, const double x, const double y) const
@@ -180,7 +194,7 @@ namespace s3d
 
 	RectF DrawableText::regionBase(const TextStyle& textStyle, const double size, const Vec2 pos) const
 	{
-		return SIV3D_ENGINE(Font)->regionBase(font.id(), text, resolvedGlyphs, pos, size, textStyle, readingDirection);
+		return SIV3D_ENGINE(Font)->processDrawableText(*this, pos, size, textStyle, nullptr, true, nullptr).region;
 	}
 
 	RectF DrawableText::regionBase(const TextStyle& textStyle, const double size, const Arg::left_<Vec2> left) const
@@ -362,7 +376,7 @@ namespace s3d
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const Vec2& pos, const ColorF& color) const
 	{
-		return SIV3D_ENGINE(Font)->draw(font.id(), text, resolvedGlyphs, pos, size, textStyle, TextEffect::BasicTextEffect{ color }, readingDirection);
+		return draw(textStyle, size, pos, TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const Anchor anchor, const double x, const double y, const ColorF& color) const
@@ -377,7 +391,7 @@ namespace s3d
 
 	TextLayoutResult DrawableText::draw(const TextStyle& textStyle, const double size, const RectF& area, const ColorF& color) const
 	{
-		return SIV3D_ENGINE(Font)->drawRect(font.id(), text, resolvedGlyphs, area, size, textStyle, TextEffect::BasicTextEffect{ color }, readingDirection);
+		return draw(textStyle, size, area, TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::draw(const double x, const double y, const ITextEffect& textEffect) const
@@ -462,7 +476,7 @@ namespace s3d
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return SIV3D_ENGINE(Font)->draw(font.id(), text, resolvedGlyphs, pos, size, textStyle, textEffect, readingDirection);
+		return SIV3D_ENGINE(Font)->processDrawableText(*this, pos, size, textStyle, &textEffect, false, nullptr).region;
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const Anchor anchor, const double x, const double y, const ITextEffect& textEffect) const
@@ -485,7 +499,7 @@ namespace s3d
 
 	TextLayoutResult DrawableText::draw(const TextStyle& textStyle, const double size, const RectF& area, const ITextEffect& textEffect) const
 	{
-		return SIV3D_ENGINE(Font)->drawRect(font.id(), text, resolvedGlyphs, area, size, textStyle, textEffect, readingDirection);
+		return SIV3D_ENGINE(Font)->processDrawableText(*this, area.pos, size, textStyle, &textEffect, false, &area.size);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -576,7 +590,7 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Vec2& pos, const ColorF& color) const
 	{
-		return SIV3D_ENGINE(Font)->drawBase(font.id(), text, resolvedGlyphs, pos, size, textStyle, TextEffect::BasicTextEffect{ color }, readingDirection);
+		return drawBase(textStyle, size, pos, TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::left_<Vec2> left, const ColorF& color) const
@@ -676,7 +690,7 @@ namespace s3d
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Vec2& pos, const ITextEffect& textEffect) const
 	{
-		return SIV3D_ENGINE(Font)->drawBase(font.id(), text, resolvedGlyphs, pos, size, textStyle, textEffect, readingDirection);
+		return SIV3D_ENGINE(Font)->processDrawableText(*this, pos, size, textStyle, &textEffect, true, nullptr).region;
 	}
 
 	RectF DrawableText::drawBase(const TextStyle& textStyle, const double size, const Arg::left_<Vec2> left, const ITextEffect& textEffect) const
@@ -739,7 +753,7 @@ namespace s3d
 	{
 		const RectF textRegion = region(textStyle, size);
 
-		return SIV3D_ENGINE(Font)->draw(font.id(), text, resolvedGlyphs, (pos - textRegion.center()), size, textStyle, TextEffect::BasicTextEffect{ color }, readingDirection);
+		return draw(textStyle, size, (pos - textRegion.center()), TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::drawAt(const double x, const double y, const ITextEffect& textEffect) const
@@ -781,7 +795,7 @@ namespace s3d
 	{
 		const RectF textRegion = region(textStyle, size);
 
-		return SIV3D_ENGINE(Font)->draw(font.id(), text, resolvedGlyphs, (pos - textRegion.center()), size, textStyle, textEffect, readingDirection);
+		return draw(textStyle, size, (pos - textRegion.center()), textEffect);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -829,7 +843,7 @@ namespace s3d
 	{
 		const RectF textRegion = regionBase(textStyle, size);
 
-		return SIV3D_ENGINE(Font)->drawBase(font.id(), text, resolvedGlyphs, Vec2{ (pos.x - (textRegion.w * 0.5)), pos.y }, size, textStyle, TextEffect::BasicTextEffect{ color }, readingDirection);
+		return drawBase(textStyle, size, Vec2{ (pos.x - (textRegion.w * 0.5)), pos.y }, TextEffect::BasicTextEffect{ color });
 	}
 
 	RectF DrawableText::drawBaseAt(const double x, const double y, const ITextEffect& textEffect) const
@@ -871,7 +885,7 @@ namespace s3d
 	{
 		const RectF textRegion = regionBase(textStyle, size);
 
-		return SIV3D_ENGINE(Font)->drawBase(font.id(), text, resolvedGlyphs, Vec2{ (pos.x - (textRegion.w * 0.5)), pos.y }, size, textStyle, textEffect, readingDirection);
+		return drawBase(textStyle, size, Vec2{ (pos.x - (textRegion.w * 0.5)), pos.y }, textEffect);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -897,7 +911,7 @@ namespace s3d
 
 	TextLayoutResult DrawableText::fits(const TextStyle& textStyle, const double size, const RectF& area) const
 	{
-		return SIV3D_ENGINE(Font)->fitsRect(font.id(), text, resolvedGlyphs, area, size, textStyle, readingDirection);
+		return SIV3D_ENGINE(Font)->processDrawableText(*this, area.pos, size, textStyle, nullptr, false, &area.size);
 	}
 
 	namespace
@@ -906,33 +920,18 @@ namespace s3d
 		Array<Shape> RenderGlyphShapes(const DrawableText& label, const double size, const Vec2& pos, Generate generate)
 		{
 			const auto& main = label.font;
-			const double scale = (size / main.baseSize());
-			const double lineHeight = (main.height() * scale);
-			Vec2 baseline{ pos.x, (pos.y + main.ascender() * scale) };
+			const DrawableTextLayout layout{ label, SIV3D_ENGINE(Font)->getInfo(main.id()), size, TextStyle::Default() };
 			Array<Shape> shapes(Arg::reserve = label.resolvedGlyphs.size());
-
-			for (const auto& resolved : label.resolvedGlyphs)
+			layout.visit(pos, [&](const size_t, const ResolvedGlyph& resolved, const Vec2 baseline, double)
 			{
-				if (const char32 ch = label.text[resolved.pos]; IsControl(ch))
+				if (IsControl(label.text[resolved.pos]))
 				{
-					if (ch == U'\n')
-					{
-						baseline.x = pos.x;
-						baseline.y += lineHeight;
-						continue;
-					}
-
-					if (ch == U'\t')
-					{
-						baseline.x += GetTabAdvance(main.spaceXAdvance(), scale, pos.x, baseline.x, main.tabSize());
-					}
-
 					shapes.emplace_back();
-					continue;
+					return;
 				}
 
 				const Font& source = (resolved.fontIndex ? SIV3D_ENGINE(Font)->getFallbackFont(main.id(), resolved.fontIndex) : main);
-				const double glyphScale = (resolved.fontIndex ? (size / source.baseSize()) : scale);
+				const double glyphScale = (resolved.fontIndex ? (size / source.baseSize()) : layout.scale());
 				auto glyph = generate(source, resolved.glyphIndex);
 				const Vec2 origin = (baseline + glyph.getBase(glyphScale));
 				if constexpr (std::is_same_v<Shape, MultiPolygon>)
@@ -948,9 +947,7 @@ namespace s3d
 					}
 					shapes.push_back(std::move(glyph.rings));
 				}
-
-				baseline.x += (glyph.advance * glyphScale);
-			}
+			});
 
 			return shapes;
 		}
@@ -969,6 +966,10 @@ namespace s3d
 
 	Array<Array<LineString>> DrawableText::renderOutlines(const double fontSize, const Vec2& pos, const CloseRing closeRing) const
 	{
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			return DrawableText{ font, text, m_ligatures }.renderOutlines(fontSize, pos, closeRing);
+		}
 		return RenderGlyphShapes<Array<LineString>>(*this, fontSize, pos, [&](const Font& source, const GlyphIndex index)
 		{
 			return source.generateOutlineGlyphByGlyphIndex(index, closeRing, readingDirection);
@@ -988,6 +989,10 @@ namespace s3d
 
 	Array<Array<LineString>> DrawableText::renderOutlinesAt(const double fontSize, const Vec2& center, const CloseRing closeRing) const
 	{
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			return DrawableText{ font, text, m_ligatures }.renderOutlinesAt(fontSize, center, closeRing);
+		}
 		const RectF textRegion = region(fontSize);
 		return renderOutlines(fontSize, (center - textRegion.center()), closeRing);
 	}
@@ -1005,6 +1010,10 @@ namespace s3d
 
 	Array<MultiPolygon> DrawableText::renderPolygons(const double fontSize, const Vec2& pos) const
 	{
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			return DrawableText{ font, text, m_ligatures }.renderPolygons(fontSize, pos);
+		}
 		return RenderGlyphShapes<MultiPolygon>(*this, fontSize, pos, [&](const Font& source, const GlyphIndex index)
 		{
 			return source.generatePolygonGlyphByGlyphIndex(index, readingDirection);
@@ -1024,6 +1033,10 @@ namespace s3d
 
 	Array<MultiPolygon> DrawableText::renderPolygonsAt(const double fontSize, const Vec2& center) const
 	{
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			return DrawableText{ font, text, m_ligatures }.renderPolygonsAt(fontSize, center);
+		}
 		const RectF textRegion = region(fontSize);
 		return renderPolygons(fontSize, (center - textRegion.center()));
 	}

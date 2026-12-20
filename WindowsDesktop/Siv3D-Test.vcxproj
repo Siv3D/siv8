@@ -327,12 +327,16 @@
     <ClCompile Include="..\Test\Test_MSDFFont.cpp" />
     <ClCompile Include="..\Test\Test_DrawableText.cpp" />
     <ClCompile Include="..\Test\Test_TextIcon.cpp" />
+    <ClCompile Include="..\Test\Test_SimpleTooltip.cpp" />
     <ClCompile Include="..\Test\Test_TextLayout.cpp" />
     <ClCompile Include="..\Test\Test_TextLayoutSelection.cpp" />
     <ClCompile Include="..\Test\Test_TextLine.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_TextShaping.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Print.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_TextRendering.cpp">

@@ -1196,6 +1196,8 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ExtensionFilter\ExtensionFilter.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\CFont.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\FontCommon.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Font\DrawableTextDrawing.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Font\DrawableTextLayout.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\FontData.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\FontFace.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\FontShader.hpp" />
@@ -2079,6 +2081,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLayout.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\SivTextLine.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLayoutSelection.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\DrawableTextLayout.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLineDrawing.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TypefaceUtility.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Formatter\SivFormatter.cpp" />

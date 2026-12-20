@@ -19,10 +19,10 @@ face at size 40. The two columns use Bitmap and MSDF rendering.
 
 - The orange points stay at the centers of the horizontal and vertical
   layouts. The second Japanese column sits to the left of the first.
-- The trailing newline leaves a blank line. Compare the unconstrained height
-  with the two heights from `fits(area)` and `draw(area)`.
-- Both narrow boxes truncate the text. Compare the reported widths against
-  125 and 22, respectively. In the second case the dots alone exceed the box.
+- The trailing newline leaves a blank line. Both renderers report the same height
+  for the unconstrained text, `fits(area)` and `draw(area)`.
+- Both narrow boxes truncate the text. The layout fits within 125 and 22 px,
+  respectively. The narrower box omits the three dots because they cannot fit.
   A height of 1 still allows one full line under the current contract.
 - The last two rows compare the sum of advances before B (orange line)
   with its observed start, including Bitmap pixel rounding. Increasing

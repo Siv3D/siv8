@@ -69,30 +69,12 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	processHorizontal
-		//
-		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		virtual RectF processHorizontal(TextOperation textOperation, FontData& font, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, bool useBasePos, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, bool isColorGlyph, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	processHorizontalFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		virtual std::pair<double, double> processHorizontalFallback(TextOperation textOperation, FontData& font, const ResolvedGlyph& resolvedGlyph, bool useBasePos, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, int32 index, int32 totalGlyphCount, bool isColorGlyph, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
 		//	processVertical
 		//
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual RectF processVertical(TextOperation textOperation, FontData& font, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, bool useBasePos, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, bool isColorGlyph, ReadingDirection readingDirection) = 0;
+		virtual RectF processVertical(TextOperation textOperation, FontData& font, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, bool isColorGlyph, ReadingDirection readingDirection) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -101,16 +83,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual std::pair<double, double> processVerticalFallback(TextOperation textOperation, FontData& font, const ResolvedGlyph& resolvedGlyph, bool useBasePos, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, int32 index, int32 totalGlyphCount, bool isColorGlyph, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	processHorizontalRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		virtual TextLayoutResult processHorizontalRect(TextOperation textOperation, FontData& font, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& area, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, bool isColorGlyph, ReadingDirection readingDirection) = 0;
+		virtual std::pair<double, double> processVerticalFallback(TextOperation textOperation, FontData& font, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, int32 index, int32 totalGlyphCount, bool isColorGlyph, ReadingDirection readingDirection) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

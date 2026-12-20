@@ -197,7 +197,7 @@ namespace s3d
 		bool getLigatureCarets(Font::IDType handleID, GlyphIndex glyphIndex, double size, std::span<double> positions) override;
 
 		bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
-			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color) override;
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -308,35 +308,15 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	region
+		//	DrawableText
 		//
 		////////////////////////////////////////////////////////////////
 
-		RectF region(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) override;
+		void resolveDrawableText(DrawableText& label, EnableLigatures ligatures) override;
 
-		////////////////////////////////////////////////////////////////
-		//
-		//	draw
-		//
-		////////////////////////////////////////////////////////////////
-
-		RectF draw(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	region
-		//
-		////////////////////////////////////////////////////////////////
-
-		RectF regionBase(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawBase
-		//
-		////////////////////////////////////////////////////////////////
-
-		RectF drawBase(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) override;
+		[[nodiscard]]
+		TextLayoutResult processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
+			const ITextEffect* effect, bool useBasePos, const SizeF* area) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -353,23 +333,6 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		std::pair<double, double> drawBaseFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, int32 index, int32 totalGlyphCount, ReadingDirection readingDirection, int32 mainMSDFBaseSize) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	fitsRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		TextLayoutResult fitsRect(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		TextLayoutResult drawRect(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) override;
 
 		////////////////////////////////////////////////////////////////
 		//

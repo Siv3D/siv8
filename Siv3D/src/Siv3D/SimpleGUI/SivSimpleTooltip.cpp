@@ -16,25 +16,11 @@
 # include <Siv3D/CursorStyle.hpp>
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/Math.hpp>
+# include <Siv3D/Number.hpp>
 # include <Siv3D/SimpleGUI/SimpleTooltip.hpp>
 
 namespace s3d
 {
-	namespace
-	{
-		static Array<DrawableText> CreateDrawableTexts(const StringView text, const Font& font)
-		{
-			Array<DrawableText> drawableTexts;
-
-			for (const auto& line : text.splitLines())
-			{
-				drawableTexts.emplace_back(font(line));
-			}
-
-			return drawableTexts;
-		}
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
@@ -58,7 +44,7 @@ namespace s3d
 
 	SimpleTooltip::SimpleTooltip(const StringView text, const Vec2& pos, const Anchor anchor, const Optional<double>& width, const bool enabled, const Theme theme)
 		: ISimpleGUIElement{ pos, anchor, enabled, theme }
-		, m_drawableTexts{ CreateDrawableTexts(text, SimpleGUI::GetFont()) }
+		, m_text{ text }
 		, m_width{ width } {}
 
 	////////////////////////////////////////////////////////////////
@@ -74,8 +60,8 @@ namespace s3d
 			return *this;
 		}
 
-		m_drawableTexts = CreateDrawableTexts(text, SimpleGUI::GetFont());
 		m_text = text;
+		m_cache.layout = {};
 		setDirty();
 		return *this;
 	}
@@ -118,26 +104,38 @@ namespace s3d
 		return{ getAnchor(), getPos(), 0 };
 	}
 
+	void SimpleTooltip::updateLayout(const GUIShapeStyle& shapeStyle) const
+	{
+		if (not isDirty())
+		{
+			return;
+		}
+
+		const double fontSize = shapeStyle[Theme::Constant::TooltipFontSize];
+		const double padding = (shapeStyle[Theme::Constant::TooltipTextHorizontalPadding] * 2);
+		const double innerWidth = (m_width ? Max(0.0, (*m_width - padding)) : Largest<double>);
+		if (m_cache.layout && (m_cache.fontSize == fontSize))
+		{
+			m_cache.layout.reflow(innerWidth);
+		}
+		else
+		{
+			m_cache.layout = TextLayout{ SimpleGUI::GetFont(), m_text,
+				{ .size = fontSize, .width = innerWidth, .overflow = TextOverflow::Allow } };
+			m_cache.fontSize = fontSize;
+		}
+		m_cache.textWidth = m_cache.layout.width();
+		clearDirty();
+	}
+
 	RectF SimpleTooltip::regionOverlay() const
 	{
 		const GUIShapeStyle& shapeStyle = getTheme().getShapeStyle();
-		const double fontSize = shapeStyle[Theme::Constant::TooltipFontSize];
-
-		if (isDirty())
-		{
-			double maxWidth = 0.0;
-			for (const auto& drawableText : m_drawableTexts)
-			{
-				maxWidth = Max(maxWidth, drawableText.region(fontSize).w);
-			}
-
-			m_cache.textWidth = maxWidth;
-			clearDirty();
-		}
+		updateLayout(shapeStyle);
 
 		const Anchor anchor = getAnchor();
 		const double baseWidth = m_width.value_or(m_cache.textWidth + (shapeStyle[Theme::Constant::TooltipTextHorizontalPadding] * 2));
-		const double baseHeight = Math::Ceil(SimpleGUI::GetFont().height(fontSize) * Max<size_t>(1, m_drawableTexts.size())) + (shapeStyle[Theme::Constant::TooltipTextVerticalPadding] * 2);
+		const double baseHeight = Math::Ceil(m_cache.layout.height()) + (shapeStyle[Theme::Constant::TooltipTextVerticalPadding] * 2);
 		RectF baseRect{ anchor, getPos(), baseWidth, baseHeight };
 
 		const double offset = Min(shapeStyle[Theme::Constant::TooltipArrowOffset], (baseWidth * 0.4));
@@ -215,6 +213,7 @@ namespace s3d
 
 		const GUIColorStyle& colorStyle = getTheme().getColorStyle();
 		const GUIShapeStyle& shapeStyle = getTheme().getShapeStyle();
+		updateLayout(shapeStyle);
 		const RectF rect = regionOverlay();
 
 		// 吹き出し描画
@@ -261,22 +260,11 @@ namespace s3d
 
 		// テキスト描画
 		{
-			const Font& font = SimpleGUI::GetFont();
-			const double fontSize = shapeStyle[Theme::Constant::TooltipFontSize];
-			const double scale = (fontSize / SimpleGUI::DefaultFontSize);
-			const double fontYOffset = scale;
-
+			const double fontYOffset = (m_cache.fontSize / SimpleGUI::DefaultFontSize);
 			const Vec2 textBasePos{ (rect.x + shapeStyle[Theme::Constant::TooltipTextHorizontalPadding]),
 				(rect.y + shapeStyle[Theme::Constant::TooltipTextVerticalPadding] - fontYOffset) };
-			{
-				const ColorF textColor = colorStyle.getTooltipTextColor(isEnabled(), isHovered(), isPressed());
-
-				for (size_t i = 0; i < m_drawableTexts.size(); ++i)
-				{
-					const Vec2 textPos = textBasePos.withOffsetY(font.height(fontSize) * i);
-					m_drawableTexts[i].draw(fontSize, textPos, textColor);
-				}
-			}
+			const ColorF textColor = colorStyle.getTooltipTextColor(isEnabled(), isHovered(), isPressed());
+			m_cache.layout.draw(textBasePos, textColor);
 		}
 	}
 }

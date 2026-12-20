@@ -9,6 +9,9 @@
 //
 //-----------------------------------------------
 
+# include <array>
+# include <Siv3D/Char.hpp>
+# include <Siv3D/DrawableText.hpp>
 # include <Siv3D/TextLayout.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include "CFont.hpp"
@@ -90,6 +93,235 @@ namespace s3d
 			ColorF color;
 		};
 
+		// 長い行でも文字体系を混ぜず、同じ書体、サイズ、言語の短い区間をまとめて形成する。
+		// 原文とは異なる隣接関係になるため、切り離せると確認できた区間だけを採用する。
+		class LineShaper
+		{
+		public:
+
+			LineShaper(const StringView text, const std::span<const Segment> segments,
+				const ReadingDirection direction, const EnableLigatures ligatures)
+				: m_text{ text }
+				, m_segments{ segments }
+				, m_direction{ direction }
+				, m_ligatures{ ligatures } {}
+
+			// 描画順に呼び出す。返した字形は次の shape() まで有効。失敗時は none。
+			[[nodiscard]]
+			Optional<std::span<const ShapedGlyph>> shape(FontData& font, const size_t index)
+			{
+				const auto& segment = m_segments[index];
+				const size_t length = (segment.source.end - segment.source.begin);
+				if ((MinSegments <= m_segments.size()) && (m_direction == ReadingDirection::LeftToRight))
+				{
+					if (m_end <= index)
+					{
+						prepare(font, index);
+					}
+					const size_t offset = m_offsets[index - m_begin];
+					if (offset != Unused)
+					{
+						if (const auto result = group(segment.script).extract(offset, segment.source, m_hasFallback))
+						{
+							return result;
+						}
+					}
+				}
+
+				m_buffer.clear();
+				m_buffer.reserve(length);
+				if (not font.shapeRun(m_text, segment.source, segment.script, segment.language, m_direction, m_ligatures, segment.size, m_buffer))
+				{
+					return none;
+				}
+				return std::span<const ShapedGlyph>{ m_buffer };
+			}
+
+		private:
+
+			static constexpr size_t MinSegments = 16;
+			static constexpr size_t MaxSegments = 256;
+			static constexpr size_t MaxLength = 12;
+			static constexpr uint16 Unused = 0xFFFF;
+			static_assert(MaxSegments * MaxLength < Unused);
+
+			// 結合記号、異体字セレクタ、接合子などを含む区間は前後の文脈ごと個別に形成する。
+			[[nodiscard]]
+			static bool IsSimple(const char32 ch) noexcept
+			{
+				return (InRange(ch, U'一', U'\u9FFF') || InRange(ch, U'ぁ', U'ゖ') || InRange(ch, U'ァ', U'ヺ')
+					|| (ch == U'ー') || InRange(ch, U' ', U'~') || InRange(ch, U'\u3000', U'\u301F') || InRange(ch, U'！', U'～'));
+			}
+
+			struct Group
+			{
+				struct Entry
+				{
+					uint16 offset, length;
+				};
+
+				String input;
+				Array<ShapedGlyph> glyphs;
+				std::array<Entry, 128> entries;
+				size_t count;
+
+				void clear()
+				{
+					input.clear();
+					glyphs.clear();
+					entries.fill({});
+					count = 0;
+				}
+
+				// 同じ区間の再出現は同じ位置を参照する。衝突時は文字列を照合し、古い位置も有効に保つ。
+				[[nodiscard]]
+				uint16 append(const StringView part)
+				{
+					++count;
+					auto& entry = entries[part.hash() % entries.size()];
+					if ((entry.length != part.size()) || (StringView{ input }.substr(entry.offset, entry.length) != part))
+					{
+						entry = { static_cast<uint16>(input.size()), static_cast<uint16>(part.size()) };
+						input.append(part);
+					}
+					return entry.offset;
+				}
+
+				void shape(FontData& font, const Segment& first, const hb_script_t script, const EnableLigatures ligatures)
+				{
+					// 代替書体の解決は欠字を含む元の区間に対して行う。
+					if ((count < 4) || (not font.shapeRun(input, { 0, input.size() }, script, first.language,
+						ReadingDirection::LeftToRight, ligatures, first.size, glyphs, EnableFontFallback::No)))
+					{
+						return;
+					}
+
+					// 合字や分解で 1 対 1 の対応が崩れた場合はこの組を採用しない。
+					if (glyphs.size() != input.size())
+					{
+						glyphs.clear();
+						return;
+					}
+					for (size_t i = 0; i < glyphs.size(); ++i)
+					{
+						if (glyphs[i].source != TextRange{ i, i + 1 })
+						{
+							glyphs.clear();
+							return;
+						}
+					}
+				}
+
+				[[nodiscard]]
+				Optional<std::span<const ShapedGlyph>> extract(const size_t offset, const TextRange range, const bool hasFallback)
+				{
+					const size_t end = (offset + (range.end - range.begin));
+					// 連結によるカーニングなどが両端のどちらかにあれば、元の区間を再形成する。
+					// 区間内の位置調整と unsafeToBreak はそのまま残す。
+					if (glyphs.isEmpty() || glyphs[offset].unsafeToBreak || ((end < glyphs.size()) && glyphs[end].unsafeToBreak))
+					{
+						return none;
+					}
+					for (size_t i = offset; i < end; ++i)
+					{
+						if (hasFallback && (glyphs[i].glyphIndex == GlyphIndexNotdef))
+						{
+							return none;
+						}
+						const size_t pos = (range.begin + (i - offset));
+						glyphs[i].source = { pos, pos + 1 };
+					}
+					return std::span<const ShapedGlyph>{ glyphs.data() + offset, end - offset };
+				}
+			};
+
+			[[nodiscard]]
+			Group& group(const hb_script_t script) noexcept
+			{
+				return ((script == HB_SCRIPT_HAN) ? m_han : ((script == HB_SCRIPT_HIRAGANA) ? m_kana : m_latin));
+			}
+
+			void prepare(FontData& font, const size_t begin)
+			{
+				m_begin = begin;
+				m_end = Min((begin + MaxSegments), m_segments.size());
+				m_hasFallback = (not font.getFallbackFonts().isEmpty());
+				const auto& first = m_segments[begin];
+				m_han.clear();
+				m_kana.clear();
+				m_latin.clear();
+				for (size_t i = begin; i < m_end; ++i)
+				{
+					const auto& s = m_segments[i];
+					auto& offset = m_offsets[i - begin];
+					offset = Unused;
+					const size_t length = (s.source.end - s.source.begin);
+					if (((s.script != HB_SCRIPT_HAN) && (s.script != HB_SCRIPT_HIRAGANA) && (s.script != HB_SCRIPT_LATIN))
+						|| (MaxLength < length) || (s.font->id() != first.font->id())
+						|| (s.size != first.size) || (s.language != first.language))
+					{
+						continue;
+					}
+					const auto part = m_text.substr(s.source.begin, length);
+					if (std::all_of(part.begin(), part.end(), IsSimple))
+					{
+						offset = group(s.script).append(part);
+					}
+				}
+				m_han.shape(font, first, HB_SCRIPT_HAN, m_ligatures);
+				m_kana.shape(font, first, HB_SCRIPT_HIRAGANA, m_ligatures);
+				m_latin.shape(font, first, HB_SCRIPT_LATIN, m_ligatures);
+			}
+
+			StringView m_text;
+			std::span<const Segment> m_segments;
+			ReadingDirection m_direction;
+			EnableLigatures m_ligatures;
+			bool m_hasFallback = false;
+			size_t m_begin = 0, m_end = 0;
+			std::array<uint16, MaxSegments> m_offsets;
+			Group m_han, m_kana, m_latin;
+			Array<ShapedGlyph> m_buffer;
+		};
+
+		// 書記素の先頭の文字体系を使い、同じ条件で形成できる区間をまとめる。
+		void AppendGrapheme(Array<Segment>& segments, hb_unicode_funcs_t* unicode, const char32 ch, Segment segment)
+		{
+			if (segment.icon || segment.control)
+			{
+				segments.push_back(segment);
+				return;
+			}
+
+			auto& script = segment.script;
+			script = ::hb_unicode_script(unicode, ch);
+			// OpenType ではひらがなとカタカナの両方に kana を使用する。
+			if (script == HB_SCRIPT_KATAKANA)
+			{
+				script = HB_SCRIPT_HIRAGANA;
+			}
+			else if ((script == HB_SCRIPT_INHERITED) || (script == HB_SCRIPT_UNKNOWN))
+			{
+				script = HB_SCRIPT_COMMON;
+			}
+			if (segments)
+			{
+				auto& previous = segments.back();
+				if ((not previous.icon) && (not previous.control) && (previous.font->id() == segment.font->id())
+					&& (previous.size == segment.size) && (previous.language == segment.language)
+					&& ((previous.script == script) || (previous.script == HB_SCRIPT_COMMON) || (script == HB_SCRIPT_COMMON)))
+				{
+					previous.source.end = segment.source.end;
+					if (previous.script == HB_SCRIPT_COMMON)
+					{
+						previous.script = script;
+					}
+					return;
+				}
+			}
+			segments.push_back(segment);
+		}
+
 		[[nodiscard]]
 		bool SplitLine(const StringView text, const Array<TextRange>& graphemes, const std::span<const TextSpan> spans,
 			const Font& primary, const double size, const hb_language_t language, const bool multiline, Array<Segment>& segments, Array<Paint>& paints)
@@ -129,42 +361,99 @@ namespace s3d
 					return false;
 				}
 
-				const bool control = (hardBreak || (ch < U' ') || ((U'\x7F' <= ch) && (ch < U'\xA0')));
-				if (current->icon || control)
-				{
-					segments.push_back({ range, font, fontSize, lang, HB_SCRIPT_COMMON,
-						(current->icon ? &current->icon : nullptr), control });
-					continue;
-				}
-
-				hb_script_t script = ::hb_unicode_script(unicode, ch);
-				// OpenType ではひらがなとカタカナの両方に kana を使用する。
-				if (script == HB_SCRIPT_KATAKANA)
-				{
-					script = HB_SCRIPT_HIRAGANA;
-				}
-				else if ((script == HB_SCRIPT_INHERITED) || (script == HB_SCRIPT_UNKNOWN))
-				{
-					script = HB_SCRIPT_COMMON;
-				}
-				if (segments)
-				{
-					auto& previous = segments.back();
-					if ((not previous.icon) && (not previous.control) && (previous.font->id() == font->id())
-						&& (previous.size == fontSize) && (previous.language == lang)
-						&& ((previous.script == script) || (previous.script == HB_SCRIPT_COMMON) || (script == HB_SCRIPT_COMMON)))
-					{
-						previous.source.end = range.end;
-						if (previous.script == HB_SCRIPT_COMMON)
-						{
-							previous.script = script;
-						}
-						continue;
-					}
-				}
-				segments.push_back({ range, font, fontSize, lang, script, nullptr, false });
+				AppendGrapheme(segments, unicode, ch, { range, font, fontSize, lang, HB_SCRIPT_COMMON,
+					(current->icon ? &current->icon : nullptr), (hardBreak || IsControl(ch)) });
 			}
 			return true;
+		}
+	}
+
+	void CFont::resolveDrawableText(DrawableText& label, const EnableLigatures ligatures)
+	{
+		const StringView text = label.text;
+		if ((not label.font) || text.isEmpty())
+		{
+			return;
+		}
+
+		auto* data = m_fonts[label.font.id()];
+		const double size = data->getInfo().baseSize;
+		const auto direction = label.readingDirection;
+		const bool rtl = (direction == ReadingDirection::RightToLeft);
+		label.resolvedGlyphs.reserve(text.size());
+		label.m_positions.reserve(text.size());
+
+		// 印字可能な ASCII だけなら常に 1 区間。書記素と区間の一時配列を作らずに形成できる。
+		hb_script_t script = HB_SCRIPT_COMMON;
+		for (const char32 ch : text)
+		{
+			if ((ch < U' ') || (U'~' < ch))
+			{
+				script = HB_SCRIPT_INVALID;
+				break;
+			}
+			if (IsAlpha(ch))
+			{
+				script = HB_SCRIPT_LATIN;
+			}
+		}
+
+		Array<Segment> parts;
+		const Segment ascii{ { 0, text.size() }, &label.font, size, HB_LANGUAGE_INVALID, script, nullptr, false };
+		std::span<const Segment> segments{ &ascii, 1 };
+		if (script == HB_SCRIPT_INVALID)
+		{
+			auto* unicode = ::hb_unicode_funcs_get_default();
+			for (const auto range : Unicode::GraphemeRanges(text))
+			{
+				const char32 ch = text[range.begin];
+				AppendGrapheme(parts, unicode, ch, { range, &label.font, size, HB_LANGUAGE_INVALID,
+					HB_SCRIPT_COMMON, nullptr, IsControl(ch) });
+			}
+			if (rtl)
+			{
+				// 行の順序と CRLF は保ち、明示改行で区切った行の中だけを右から読む。
+				auto begin = parts.begin();
+				for (auto it = begin; it != parts.end(); ++it)
+				{
+					if (text[it->source.end - 1] == U'\n')
+					{
+						std::reverse(begin, it);
+						begin = (it + 1);
+					}
+				}
+				std::reverse(begin, parts.end());
+			}
+			segments = parts;
+		}
+
+		LineShaper shaper{ text, segments, direction, ligatures };
+		for (size_t i = 0; i < segments.size(); ++i)
+		{
+			const auto& segment = segments[i];
+			const TextRange range = segment.source;
+			if (segment.control)
+			{
+				// CRLF も原文の 2 要素に対応させる。タブの送りは配置時の主書体の設定で決まる。
+				for (size_t pos = range.begin; pos < range.end; ++pos)
+				{
+					label.resolvedGlyphs.push_back({ 0, 0, static_cast<uint32>(pos) });
+					label.m_positions.push_back({ { 0, 0 }, { 0, 0 } });
+				}
+				continue;
+			}
+			const auto shaped = shaper.shape(*data, i);
+			if (not shaped)
+			{
+				label.resolvedGlyphs.clear();
+				label.m_positions.clear();
+				return;
+			}
+			for (const auto& glyph : *shaped)
+			{
+				label.resolvedGlyphs.push_back({ glyph.fontIndex, glyph.glyphIndex, static_cast<uint32>(glyph.source.begin) });
+				label.m_positions.push_back({ glyph.advance, glyph.offset });
+			}
 		}
 	}
 
@@ -222,16 +511,13 @@ namespace s3d
 		};
 		includeFont(primary, size);
 
-		Array<ShapedGlyph> shaped;
-		if (segments.size() == 1)
-		{
-			shaped.reserve(line.m_text.size());
-		}
+		LineShaper shaper{ line.m_text, segments, options.direction, options.ligatures };
 		auto& runs = line.m_runs;
 		auto& glyphs = line.m_glyphs;
 		glyphs.reserve(line.m_text.size());
-		for (const auto& segment : segments)
+		for (size_t i = 0; i < segments.size(); ++i)
 		{
+			const auto& segment = segments[i];
 			const TextRange range = segment.source;
 			const double fontSize = segment.size;
 			if (segment.icon || segment.control)
@@ -260,16 +546,15 @@ namespace s3d
 				currentFont = segment.font;
 				data = m_fonts[currentFont->id()];
 			}
-			shaped.clear();
-			if (not data->shapeRun(line.m_text, range, segment.script, segment.language, options.direction,
-				options.ligatures, fontSize, shaped))
+			const auto shaped = shaper.shape(*data, i);
+			if (not shaped)
 			{
 				return false;
 			}
 
 			const Font* face = segment.font;
 			uint32 fontIndex = 0;
-			for (const auto& glyph : shaped)
+			for (const auto& glyph : *shaped)
 			{
 				if (fontIndex != glyph.fontIndex)
 				{

@@ -32,6 +32,7 @@ namespace s3d
 	/// @brief `font(U"文字列")` などで作成し、配置領域の計算や描画に使うテキストです。
 	/// @remark 固定のラベルはループの外で `const auto label = font(U"SCORE");` のように作成すると、
 	/// 位置やサイズ、色を変えてもグリフの解決結果を再利用できます。
+	/// 長文は最初に全文の字形を決めます。折り返し位置も再利用するには `TextLayout` が適しています。
 	/// @remark 作成時には必要に応じてフォールバックフォントも使ってグリフを解決します。
 	/// メンバを直接変更してもグリフは再解決されません。文字列やフォント、読み方向を変えるときは作り直してください。
 	///
@@ -48,8 +49,10 @@ namespace s3d
 	/// @remark `size` は描画時のフォントサイズです。省略すると `font.baseSize()` を使います。
 	/// 例えば `label.draw(40, 60)` は基本サイズで座標 (40, 60) に、`label.draw(32, 40, 60)` はサイズ 32 で同じ位置に描画します。
 	/// @remark 配置領域には `TextStyle` の `lineSpacing` と `characterSpacing` が反映されます。
+	/// 横書きの字間はクラスタの間に加えます。同じクラスタ内のグリフや行末には加えません。
 	/// 輪郭や影、`ITextEffect` による移動・変形は反映されないため、描画が領域からはみ出すことがあります。
-	/// @remark 横書きでは空の文字列にも 1 行分の高さがあります。主フォントのグリフの準備に失敗した場合は描画せず、幅と高さが 0 の領域を返します。
+	/// @remark 横書きの幅は末尾の空白を含む送り幅です。空の文字列と末尾の改行に続く空行にも 1 行分の高さがあります。
+	/// 横書きの計測だけではグリフ画像を生成しません。描画時に画像を準備できなかった場合、幅と高さが 0 の領域を返します。
 	/// @remark `color` は文字色です。カラーグリフにはアルファ値だけを適用します。
 	/// `color` の代わりに `ITextEffect` を渡すと、グリフごとに描画を制御できます。
 	/// @remark 縦書きでは先頭列の上端から下に進み、改行すると左の列に移ります。
@@ -92,7 +95,7 @@ namespace s3d
 		/// @brief テキスト
 		String text;
 
-		/// @brief グリフの解決結果
+		/// @brief グリフの解決結果。テキストと一緒に保持し、直接変更せずに使用してください。
 		Array<ResolvedGlyph> resolvedGlyphs;
 
 		/// @brief 読み方向
@@ -145,17 +148,17 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 基本サイズで各グリフの横方向の送り幅を取得します。
-		/// @return `resolvedGlyphs` の順に並ぶ送り幅。主フォントのグリフの準備に失敗した場合は空の配列
+		/// @return `resolvedGlyphs` の順に並ぶ送り幅。縦書きで主フォントのグリフの準備に失敗した場合は空の配列
 		/// @remark 合字などにより、要素数は文字列の長さと異なることがあります。
 		/// タブの幅は次のタブ位置まで、その他の制御文字の幅は 0 です。改行 (`\n`) で行頭に戻ります。
-		/// フォールバック先で準備できなかったグリフの送り幅は 0 です。
+		/// 横書きではカーニングを反映します。タブ幅を 0 にしてもタブの前後は別々に字形を決めます。
 		/// @remark 送り幅の合計と配置領域の幅は異なることがあります。全体の幅を調べるには `region().w` を使ってください。
 		[[nodiscard]]
 		Array<double> getXAdvances() const;
 
 		/// @brief 指定サイズで各グリフの横方向の送り幅を取得します。
 		/// @param fontSize フォントサイズ
-		/// @return `resolvedGlyphs` の順に並ぶ送り幅。主フォントのグリフの準備に失敗した場合は空の配列
+		/// @return `resolvedGlyphs` の順に並ぶ送り幅。縦書きで主フォントのグリフの準備に失敗した場合は空の配列
 		/// @see getXAdvances()
 		[[nodiscard]]
 		Array<double> getXAdvances(double fontSize) const;
@@ -417,8 +420,9 @@ namespace s3d
 		/// @param area テキストを配置する矩形
 		/// @param color 文字色
 		/// @return 全文を省略せずに配置できたかを示す `fits` と、省略記号を含む配置領域 `region`
-		/// @remark 幅に合わせてグリフ単位で折り返し、全文を配置できない場合も末尾を `...` にして描画します。
-		/// このとき `fits` は `false` です。主フォントのグリフの準備に失敗した場合は描画せず、`{ false, {} }` を返します。
+		/// @remark 同じクラスタのグリフはまとめて折り返します。全文を配置できないときは、末尾にピリオド 3 個を付けます。
+		/// ピリオドが書体にない場合や、3 個が幅に収まらない場合は、収まる本文だけを表示します。
+		/// 省略した場合は `fits` が `false` になります。グリフ画像を準備できない場合は描画せず、`{ false, {} }` を返します。
 		/// @remark 高さが 1 行分に満たない場合も 1 行分を確保します。`area` によるクリッピングは行いません。
 		/// @remark 描画後に結果を調べる場合は、`fits()` を別に呼ばずにこの戻り値を使うと、配置の再計算を省けます。
 		/// @code
@@ -993,6 +997,21 @@ namespace s3d
 		/// @return 改行を除くグリフごとの `MultiPolygon`
 		/// @see @ref drawable_text_shapes "図形の配置とグリフの対応"
 		Array<MultiPolygon> renderPolygonsAt(double size, const Vec2& pos = Vec2{ 0, 0 }) const;
+	private:
+
+		friend class CFont;
+		friend class DrawableTextLayout;
+
+		// 横書きの字形形成結果。主書体の基本サイズにそろえて保持する。
+		struct GlyphPosition
+		{
+			Vec2 advance;
+			Vec2 offset;
+		};
+
+		Array<GlyphPosition> m_positions;
+
+		EnableLigatures m_ligatures = EnableLigatures::Yes;
 	};
 }
 

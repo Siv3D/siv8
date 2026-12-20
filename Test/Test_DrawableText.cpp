@@ -10,15 +10,218 @@
 
 namespace
 {
-	struct TabGlyphPositions final : ITextEffect
+	struct GlyphPositions final : ITextEffect
 	{
 		mutable Array<Vec2> positions;
+		mutable Array<Point> indices;
+		mutable Array<Vec2> lineBounds;
 
 		void draw(const TextureRegion&, const GlyphContext& context) const override
 		{
 			positions.push_back(context.pos);
+			indices.emplace_back(context.index, context.totalGlyphCount);
+			lineBounds.emplace_back(context.top, context.bottom);
 		}
 	};
+}
+
+TEST_CASE("DrawableText.measurement_and_visible_glyphs")
+{
+	constexpr Vec2 pos{ 17, 13 };
+	constexpr double size = 60;
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font font{ method, 40, Typeface::ChangaOne_Italic };
+		const Font fallback{ method, 32, Typeface::CJK_Regular_JP };
+		REQUIRE(font.addFallback(fallback));
+		const auto text = font(U"AV\tあ ");
+		const TextLine line{ font, text.text, { .size = size } };
+		const auto& glyphs = line.glyphs();
+		REQUIRE(glyphs.size() == 4);
+		REQUIRE(line.runs().size() == 4);
+		REQUIRE(line.runs()[2].font == fallback);
+		const auto advances = text.getXAdvances(size);
+		CHECK(advances == Array<double>{ glyphs[0].advance.x, glyphs[1].advance.x,
+			line.runs()[1].advance.x, glyphs[2].advance.x, glyphs[3].advance.x });
+		CHECK(text.region(size, pos).w == line.width());
+		CHECK(text.regionBase(size, pos).w == line.width());
+		const RectF area{ pos, line.width(), 200 };
+		const auto measured = text.fits(size, area);
+		CHECK(measured.fits);
+		CHECK(measured.region == text.region(size, pos));
+		CHECK_FALSE(font.getTexture());
+		CHECK_FALSE(fallback.getTexture());
+
+		const RenderTexture output{ Size{ 384, 192 }, Palette::Black };
+		const ScopedRenderTarget2D target{ output };
+		const auto clipped = font(U"AV\nあ").draw(RectF{ pos, 300, font.height() });
+		CHECK_FALSE(clipped.fits);
+		CHECK(clipped.region.w == (TextLine{ font, U"AV" }.width() + 3 * TextLine{ font, U"." }.width()));
+		CHECK(font.getTexture());
+		CHECK_FALSE(fallback.getTexture());
+		CHECK(text.draw(size, area).region == measured.region);
+		CHECK(fallback.getTexture());
+	}
+}
+
+TEST_CASE("DrawableText.positioned_marks_and_spacing")
+{
+	constexpr Vec2 pos{ 13, 15 };
+	constexpr double size = 60;
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font font{ method, 40, Typeface::Oxanium_ExtraBold };
+		const auto text = font(U"t\u0301t");
+		const TextLine line{ font, text.text, { .size = size } };
+		REQUIRE(line.glyphs().size() == 3);
+		CHECK(text.region(size, pos) == line.region(pos));
+		CHECK(text.regionBase(size, pos) == line.regionBase(pos));
+		const auto& mark = line.glyphs()[1];
+		REQUIRE(mark.offset != Vec2{ 0, 0 });
+		GlyphPositions direct;
+		CHECK(text.drawBase(size, pos, direct) == line.regionBase(pos));
+		REQUIRE(direct.positions.size() == 3);
+		CHECK(direct.lineBounds[1] == direct.lineBounds[0]);
+		const auto glyph = font.getGlyphByGlyphIndex(mark.glyphIndex);
+		CHECK(direct.positions[1] == (pos + mark.pen + mark.offset + glyph.getBase(1.5)));
+
+		TextStyle style;
+		style.characterSpacing = 4.5;
+		const double width = (line.width() + style.characterSpacing);
+		CHECK(text.region(style, size).w == width);
+		const RectF area{ pos, width, line.height() };
+		REQUIRE(text.fits(style, size, area).fits);
+		GlyphPositions spaced;
+		CHECK(text.draw(style, size, area, spaced).region == area);
+		REQUIRE(spaced.positions.size() == 3);
+		for (size_t i = 0; i < 3; ++i)
+		{
+			const double dx = ((i == 2) ? style.characterSpacing : 0.0);
+			CHECK(spaced.positions[i] == direct.positions[i].movedBy(dx, line.ascender()));
+		}
+		const double single = Max(mark.pen.x, line.glyphs().back().advance.x);
+		const RectF twoRows{ pos, single, 2 * line.height() };
+		GlyphPositions wrapped;
+		REQUIRE(text.draw(style, size, twoRows, wrapped).fits);
+		REQUIRE(wrapped.positions.size() == 3);
+		CHECK(wrapped.positions[1] == spaced.positions[1]);
+		CHECK(wrapped.positions[2] == spaced.positions[0].movedBy(0, line.height()));
+		style.characterSpacing = -1000;
+		CHECK(text.region(style, size).w == line.glyphs().back().advance.x);
+
+		const RenderTexture output{ Size{ 192, 128 }, Palette::Black };
+		const ScopedRenderTarget2D target{ output };
+		Image reference, actual;
+		REQUIRE(line.draw(pos));
+		REQUIRE(output.readAsImage(reference));
+		output.clear(Palette::Black);
+		CHECK(text.draw(size, pos) == line.region(pos));
+		REQUIRE(output.readAsImage(actual));
+		CHECK(actual == reference);
+	}
+}
+
+TEST_CASE("DrawableText.area_boundaries_and_indices")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double h = font.height();
+	const double em = TextLine{ font, U"あ" }.width();
+	const auto text = font(U"あ\tい\nう\rえ\n");
+	const double width = Max(TextLine{ font, U"あ\tい" }.width(), 2 * em);
+	const RectF area{ 11, 17, width, 3 * h };
+	CHECK(text.region(area.pos) == area);
+	CHECK(text.fits(area).fits);
+	GlyphPositions direct, wrapped;
+	CHECK(text.draw(area.pos, direct) == area);
+	CHECK(text.draw(area, wrapped).region == area);
+	CHECK(direct.indices == Array<Point>{ { 0, 8 }, { 2, 8 }, { 4, 8 }, { 6, 8 } });
+	CHECK(wrapped.indices == direct.indices);
+	CHECK(wrapped.positions == direct.positions);
+	CHECK_FALSE(text.fits(RectF{ area.pos, width, 2 * h }).fits);
+	CHECK(font(U"あ\r\n").fits(RectF{ area.pos, em, 2 * h }).region.h == (2 * h));
+
+	// The legacy area API wraps by glyph and always reserves the first row.
+	CHECK(font(U"あ").fits(RectF{ area.pos, em, 0 }).fits);
+	const RectF twoRows{ area.pos, 2 * em, 2 * h };
+	CHECK(font(U"あいう").fits(twoRows).region == twoRows);
+	const double dot = TextLine{ font, U"." }.width();
+	const RectF narrow{ area.pos, dot, h };
+	const auto prefix = font(U".あ");
+	CHECK_FALSE(prefix.fits(narrow).fits);
+	CHECK(prefix.fits(narrow).region == narrow);
+	CHECK(prefix.fits(RectF{ area.pos, dot, 2 * h }).region == narrow);
+	GlyphPositions visible;
+	CHECK(prefix.draw(narrow, visible).region == narrow);
+	CHECK(visible.positions.size() == 1);
+	CHECK(font(U"あ").fits(RectF{ area.pos, dot * 0.5, h }).region.w == 0);
+}
+
+TEST_CASE("DrawableText.spacing_and_unavailable_marker")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const auto text = font(U"あ.");
+	const double em = font(U"あ").region().w;
+	TextStyle style;
+	style.characterSpacing = -em;
+	const RectF bounds = text.region(style, 32);
+	CHECK(bounds.w == em);
+	CHECK(text.fits(style, 32, bounds).fits);
+
+	font.setTabSize(0);
+	style.characterSpacing = 3;
+	CHECK(font(U"あ\tい").region(style, 32) == font(U"あい").region(style, 32));
+
+	// The fixture has no period. Do not replace visible text with three .notdef glyphs.
+	const Font sparse{ 40, U"../../Test/data/font/strikes.ttf" };
+	REQUIRE(sparse);
+	const RectF box = sparse(U"AAAA").region();
+	const auto prefix = sparse(U"AAAAA");
+	CHECK_FALSE(prefix.fits(box).fits);
+	GlyphPositions positions;
+	CHECK(prefix.draw(box, positions).region == box);
+	CHECK(positions.positions.size() == 4);
+	REQUIRE(sparse.addFallback(font));
+	CHECK_FALSE(font.getTexture());
+	const auto measured = prefix.fits(box);
+	CHECK_FALSE(font.getTexture());
+	CHECK(prefix.draw(box).region == measured.region);
+	CHECK(font.getTexture());
+}
+
+TEST_CASE("DrawableText.shaped_outlines_and_polygons")
+{
+	for (const auto face : { Typeface::ChangaOne_Italic, Typeface::Oxanium_ExtraBold })
+	{
+		CAPTURE(face);
+		const Font font{ 40, face };
+		const auto text = font((face == Typeface::ChangaOne_Italic) ? U"AV V" : U"t\u0301");
+		const TextLine line{ font, text.text };
+		const auto outlines = text.renderOutlines();
+		const auto polygons = text.renderPolygons();
+		REQUIRE(outlines.size() == line.glyphs().size());
+		REQUIRE(polygons.size() == line.glyphs().size());
+		for (size_t i = 0; i < line.glyphs().size(); ++i)
+		{
+			CAPTURE(i);
+			const auto& glyph = line.glyphs()[i];
+			if (text.text[glyph.source.begin] == U' ')
+			{
+				CHECK(outlines[i].empty());
+				CHECK(polygons[i].isEmpty());
+				continue;
+			}
+			const Vec2 origin = (Vec2{ 0, line.ascender() } + glyph.pen + glyph.offset);
+			const auto outline = font.generateOutlineGlyphByGlyphIndex(glyph.glyphIndex);
+			const auto polygon = font.generatePolygonGlyphByGlyphIndex(glyph.glyphIndex);
+			REQUIRE_FALSE(outlines[i].empty());
+			REQUIRE_FALSE(outline.rings.empty());
+			CHECK(outlines[i].front() == outline.rings.front().movedBy(origin + outline.getBase()));
+			CHECK(polygons[i].boundingRect() == polygon.polygons.boundingRect().movedBy(origin + polygon.getBase()));
+		}
+		CHECK_FALSE(font.getTexture());
+	}
 }
 
 TEST_CASE("DrawableText.disabled_tabs")
@@ -39,7 +242,7 @@ TEST_CASE("DrawableText.disabled_tabs")
 			const auto plain = font(direction, U"AB");
 			const auto tabs = font(direction, U"\tA\t\tB\t");
 			constexpr Vec2 origin{ 17, 23 };
-			TabGlyphPositions expected, actual;
+			GlyphPositions expected, actual;
 			const RectF region = plain.draw(40, origin, expected);
 			REQUIRE(expected.positions.size() == 2);
 			CHECK(tabs.region(origin) == region);
@@ -51,7 +254,7 @@ TEST_CASE("DrawableText.disabled_tabs")
 				const auto advances = plain.getXAdvances();
 				REQUIRE(advances.size() == 2);
 				CHECK(tabs.getXAdvances() == Array<double>{ 0, advances[0], 0, 0, advances[1], 0 });
-				TabGlyphPositions inBox;
+				GlyphPositions inBox;
 				const auto result = tabs.draw(region, inBox);
 				CHECK(result.fits);
 				CHECK(result.region == region);
@@ -80,7 +283,7 @@ TEST_CASE("DrawableText.tab_stops_use_advances")
 		const double stop = (advances[0] + advances[1] + advances[2]);
 		CHECK(stop == Test::Approx(font.spaceXAdvance() * 5 * 2));
 
-		TabGlyphPositions single, direct, wrapped;
+		GlyphPositions single, direct, wrapped;
 		font(U"B").draw(size, box.pos, single);
 		REQUIRE(single.positions.size() == 1);
 		const auto region = text.draw(size, box.pos, direct);
@@ -97,7 +300,7 @@ TEST_CASE("DrawableText.tab_stops_use_advances")
 		const double step = (font.spaceYAdvance() * 2);
 		REQUIRE(step > 0);
 		const double advance = (font.getGlyph(U'文', vertical).advance * 2);
-		TabGlyphPositions column;
+		GlyphPositions column;
 		font(vertical, U"文\t文").draw(size, box.pos, column);
 		REQUIRE(column.positions.size() == 2);
 		const double nextStop = ((static_cast<int32>(advance / step) + 1) * step);

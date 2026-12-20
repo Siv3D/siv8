@@ -22,6 +22,7 @@ struct FT_MM_Var_;
 
 namespace s3d
 {
+	struct DrawableText;
 	struct FontOptions;
 	struct FontFaceInfo;
 	struct ITextEffect;
@@ -201,7 +202,7 @@ namespace s3d
 		virtual bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options, bool multiline) = 0;
 
 		virtual bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
-			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color) = 0;
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader = nullptr) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -307,35 +308,15 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	region
+		//	DrawableText
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual RectF region(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) = 0;
+		virtual void resolveDrawableText(DrawableText& label, EnableLigatures ligatures) = 0;
 
-		////////////////////////////////////////////////////////////////
-		//
-		//	draw
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual RectF draw(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	regionBase
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual RectF regionBase(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawBase
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual RectF drawBase(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) = 0;
+		[[nodiscard]]
+		virtual TextLayoutResult processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
+			const ITextEffect* effect, bool useBasePos, const SizeF* area) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -352,22 +333,6 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		virtual std::pair<double, double> drawBaseFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, int32 index, int32 totalGlyphCount, ReadingDirection readingDirection, int32 mainMSDFBaseSize = 0) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	fitsRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual TextLayoutResult fitsRect(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) = 0;
-		
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual TextLayoutResult drawRect(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

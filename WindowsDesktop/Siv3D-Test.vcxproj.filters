@@ -571,6 +571,9 @@
     <ClCompile Include="..\Test\Test_TextIcon.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_SimpleTooltip.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_TextLayout.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -581,6 +584,9 @@
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_TextShaping.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Print.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_TextRendering.cpp">

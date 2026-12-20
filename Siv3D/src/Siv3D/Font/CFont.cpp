@@ -11,6 +11,7 @@
 
 # include "CFont.hpp"
 # include <Siv3D/TextStyle.hpp>
+# include "DrawableTextLayout.hpp"
 # include <Siv3D/TextLayoutResult.hpp>
 # include <Siv3D/Graphics2D.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp>
@@ -650,134 +651,49 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	region
+	//	processDrawableText
 	//
 	////////////////////////////////////////////////////////////////
 
-	RectF CFont::region(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ReadingDirection readingDirection)
+	TextLayoutResult CFont::processDrawableText(const DrawableText& label, const Vec2 pos, const double size, const TextStyle& style,
+		const ITextEffect* effect, const bool useBasePos, const SizeF* area)
 	{
-		const auto& font = m_fonts[handleID];
-
-		if (readingDirection == ReadingDirection::TopToBottom)
+		if (not label.font)
 		{
-			return m_fonts[handleID]->getGlyphCache().processVertical(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		}
-		else
-		{
-			return m_fonts[handleID]->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	draw
-	//
-	////////////////////////////////////////////////////////////////
-
-	RectF CFont::draw(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-		const auto& fontInfo = font->getInfo();
-		const bool isColorFont = fontInfo.properties.hasColor;
-
-		if ((textStyle.type != TextStyle::Type::Default) && (not isColorFont))
-		{
-			if (fontInfo.renderingMethod == FontMethod::MSDF)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-			}
+			return{};
 		}
 
-		if (UseCustomShader(textStyle, isColorFont))
+		auto& font = *m_fonts[label.font.id()];
+		const auto& info = font.getInfo();
+		if (label.readingDirection != ReadingDirection::TopToBottom)
 		{
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-		}
-		else
-		{
-			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
-
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	regionBase
-	//
-	////////////////////////////////////////////////////////////////
-
-	RectF CFont::regionBase(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-
-		if (readingDirection == ReadingDirection::TopToBottom)
-		{
-			return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		}
-		else
-		{
-			return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	drawBase
-	//
-	////////////////////////////////////////////////////////////////
-
-	RectF CFont::drawBase(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-		const auto& fontInfo = font->getInfo();
-		const bool isColorFont = fontInfo.properties.hasColor;
-
-		if ((textStyle.type != TextStyle::Type::Default) && (not isColorFont))
-		{
-			if (fontInfo.renderingMethod == FontMethod::MSDF)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-			}
+			return DrawableTextLayout{ label, info, size, style }.process(font, pos, size, style, effect, useBasePos, area);
 		}
 
-		if (UseCustomShader(textStyle, isColorFont))
+		// 矩形版は常に横書き。縦書き用の字形を横に並べない。
+		if (area)
 		{
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
+			const DrawableText horizontal{ label.font, label.text, label.m_ligatures };
+			return DrawableTextLayout{ horizontal, info, size, style }.process(font, pos, size, style, effect, false, area);
 		}
-		else
-		{
-			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
 
-			if (readingDirection == ReadingDirection::TopToBottom)
+		const bool color = info.properties.hasColor;
+		Optional<ScopedCustomShader2D> shader;
+		if (effect)
+		{
+			if ((style.type != TextStyle::Type::Default) && (not color) && (info.renderingMethod == FontMethod::MSDF))
 			{
-				return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
+				Graphics2D::SetMSDFParameters(style, info.baseSize);
 			}
-			else
+			if (not UseCustomShader(style, color))
 			{
-				return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
+				shader.emplace(m_shader->getFontShader(info.renderingMethod, style.type));
 			}
 		}
+		const TextEffect::NoDraw noDraw;
+		const auto operation = (effect ? IGlyphCache::TextOperation::Draw : IGlyphCache::TextOperation::Region);
+		return{ true, font.getGlyphCache().processVertical(operation, font, label.text, label.resolvedGlyphs,
+			pos, size, style, (effect ? *effect : noDraw), color, label.readingDirection) };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -790,14 +706,7 @@ namespace s3d
 	{
 		const auto& font = m_fonts[handleID];
 
-		if (readingDirection == ReadingDirection::TopToBottom)
-		{
-			return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, -1, -1, false, readingDirection);
-		}
-		else
-		{
-			return font->getGlyphCache().processHorizontalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, -1, -1, false, readingDirection);
-		}
+		return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, pos, fontSize, textStyle, TextEffect::NoDraw{}, -1, -1, false, readingDirection);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -830,93 +739,13 @@ namespace s3d
 
 		if (UseCustomShader(textStyle, isColorFont))
 		{
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, true, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, true, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-			}
+			return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
 		}
 		else
 		{
 			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
 
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, true, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, true, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-			}
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	fitsRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	TextLayoutResult CFont::fitsRect(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, const double fontSize, const TextStyle& textStyle, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-
-		//if (readingDirection == ReadingDirection::TopToBottom)
-		//{
-		//	return font->getGlyphCache().processVerticalRect(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, rect, fontSize, textStyle, ColorF{}, readingDirection);
-		//}
-		//else
-		//{
-			return font->getGlyphCache().processHorizontalRect(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, rect, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		//}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	drawRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	TextLayoutResult CFont::drawRect(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-		const auto& fontInfo = font->getInfo();
-		const bool isColorFont = fontInfo.properties.hasColor;
-
-		if ((textStyle.type != TextStyle::Type::Default) && (not isColorFont))
-		{
-			if (fontInfo.renderingMethod == FontMethod::MSDF)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-			}
-		}
-
-		if (UseCustomShader(textStyle, isColorFont))
-		{
-			//if (readingDirection == ReadingDirection::TopToBottom)
-			//{
-			//	return font->getGlyphCache().processVerticalRect(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, rect, fontSize, textStyle, drawColor, readingDirection);
-			//}
-			//else
-			//{
-				return font->getGlyphCache().processHorizontalRect(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, rect, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			//}
-		}
-		else
-		{
-			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
-
-			//if (readingDirection == ReadingDirection::TopToBottom)
-			//{
-			//	return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, rect, fontSize, textStyle, drawColor, readingDirection);
-			//}
-			//else
-			//{
-				return font->getGlyphCache().processHorizontalRect(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, rect, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			//}
+			return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
 		}
 	}
 

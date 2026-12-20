@@ -12,6 +12,9 @@
 # include <span>
 # include <Siv3D/FloatQuad.hpp>
 # include <Siv3D/FloatRect.hpp>
+# include <Siv3D/GlyphContext.hpp>
+# include <Siv3D/Graphics2D.hpp>
+# include <Siv3D/ITextEffect.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp>
@@ -19,6 +22,7 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include "CFont.hpp"
+# include "DrawableTextDrawing.hpp"
 # include "GlyphCache/GlyphCacheManager.hpp"
 # include "GlyphCache/IGlyphCache.hpp"
 
@@ -29,6 +33,30 @@ namespace s3d
 		// 左右どちらの横書きでも同じキャッシュを使う。字形の順序と位置は配置時に決定済み。
 		constexpr ReadingDirection Horizontal = ReadingDirection::LeftToRight;
 
+		[[nodiscard]]
+		bool CacheGlyph(FontData& font, GlyphCacheManager& atlas, const bool bitmap, const GlyphIndex index)
+		{
+			return (bitmap ? atlas.cacheBitmapGlyph(font, index, Horizontal) : atlas.cacheMSDFGlyph(font, index, Horizontal));
+		}
+
+		[[nodiscard]]
+		Vec2 GlyphPosition(const GlyphCache& glyph, const Vec2 baseline, const double scale, const bool snap)
+		{
+			const Vec2 pos = (baseline + glyph.info.getBase(scale));
+			return (snap ? Math::Round(pos) : pos);
+		}
+
+		[[nodiscard]]
+		FloatRect GlyphUV(const GlyphCache& glyph, const Vec2 invSize)
+		{
+			const int32 x = glyph.textureRegionLeft;
+			const int32 y = glyph.textureRegionTop;
+			return{ (x * invSize.x), (y * invSize.y), ((x + glyph.textureRegionWidth) * invSize.x), ((y + glyph.textureRegionHeight) * invSize.y) };
+		}
+
+		// エフェクトから別の DrawableText を描く場合、シェーダの復元だけでは外側の定数は戻らない。
+		thread_local const DrawableTextDrawing* ActiveMSDFDrawing = nullptr;
+
 		void DrawGlyphs(const FontFaceInfo& info, const GlyphCacheManager& atlas, const std::span<const TextLineGlyph> glyphs,
 			const Vec2 baseline, const double size, const ColorF& color)
 		{
@@ -37,8 +65,7 @@ namespace s3d
 			const Float4 diffuse = (info.properties.hasColor ? ColorF{ 1.0, color.a } : color).toFloat4();
 			const Texture& texture = atlas.getTexture();
 			const Size atlasSize = texture.size();
-			const double invWidth = (1.0 / atlasSize.x);
-			const double invHeight = (1.0 / atlasSize.y);
+			const Vec2 invSize{ (1.0 / atlasSize.x), (1.0 / atlasSize.y) };
 			auto* renderer = SIV3D_ENGINE(Renderer2D);
 
 			for (const auto& glyph : glyphs)
@@ -51,23 +78,150 @@ namespace s3d
 					continue;
 				}
 
-				Vec2 pos = (baseline + glyph.pen + glyph.offset + cached.info.getBase(scale));
-				if (snap)
-				{
-					pos = Math::Round(pos);
-				}
-
-				const int32 x = cached.textureRegionLeft;
-				const int32 y = cached.textureRegionTop;
-				const FloatRect uv{ (x * invWidth), (y * invHeight), ((x + w) * invWidth), ((y + h) * invHeight) };
-				renderer->addTexturedQuad(texture, FloatQuad::FromRect(pos.x, pos.y, (w * scale), (h * scale)), uv, diffuse);
+				const Vec2 pos = GlyphPosition(cached, (baseline + glyph.pen + glyph.offset), scale, snap);
+				renderer->addTexturedQuad(texture, FloatQuad::FromRect(pos.x, pos.y, (w * scale), (h * scale)), GlyphUV(cached, invSize), diffuse);
 			}
 		}
 	}
 
-	bool CFont::drawTextLines(const std::span<const TextLineRun> runs, const std::span<const TextLineGlyph> glyphs,
-		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color)
+	DrawableTextDrawing::DrawableTextDrawing(FontData& primary, const TextStyle& style, const double size, const ITextEffect& effect,
+		const ReadingDirection direction, const int32 totalGlyphCount)
+		: m_style{ style }
+		, m_effect{ effect }
+		, m_size{ size }
+		, m_direction{ direction }
+		, m_totalGlyphCount{ totalGlyphCount }
 	{
+		m_primary.data = &primary;
+	}
+
+	DrawableTextDrawing::~DrawableTextDrawing()
+	{
+		if (m_msdfBaseSize)
+		{
+			ActiveMSDFDrawing = m_previousMSDF;
+			if (m_previousMSDF)
+			{
+				Graphics2D::SetMSDFParameters(m_previousMSDF->m_style, m_previousMSDF->m_msdfBaseSize);
+			}
+		}
+	}
+
+	bool DrawableTextDrawing::cache(const ResolvedGlyph& glyph)
+	{
+		// 主書体のみで描ける場合、フォールバック登録数によらず配列の確保は不要。
+		if (m_fallbacks.size() < glyph.fontIndex)
+		{
+			const auto& fallbacks = m_primary.data->getFallbackFonts();
+			if (fallbacks.size() < glyph.fontIndex)
+			{
+				return false;
+			}
+			m_fallbacks.resize(fallbacks.size());
+		}
+
+		auto& face = (glyph.fontIndex ? m_fallbacks[glyph.fontIndex - 1] : m_primary);
+		if (not face.atlas)
+		{
+			if (glyph.fontIndex)
+			{
+				face.data = m_primary.data->getFallbackFonts()[glyph.fontIndex - 1].data;
+			}
+			face.atlas = &face.data->getGlyphCache().getManager();
+			face.bitmap = (face.data->getInfo().renderingMethod == FontMethod::Bitmap);
+		}
+		return CacheGlyph(*face.data, *face.atlas, face.bitmap, glyph.glyphIndex);
+	}
+
+	bool DrawableTextDrawing::upload()
+	{
+		const auto prepare = [this](Face& face)
+		{
+			if (not face.atlas)
+			{
+				return true;
+			}
+			if (not face.atlas->updateTexture())
+			{
+				return false;
+			}
+
+			// エフェクト内で同じ書体のアトラスが拡張されても、今回の UV と対になる画像を使う。
+			auto& region = face.region.emplace(face.atlas->getTexture());
+			face.invSize = Vec2{ (1.0 / region.size.x), (1.0 / region.size.y) };
+			const auto& info = face.data->getInfo();
+			face.scale = (m_size / info.baseSize);
+			face.height = (info.height() * face.scale);
+			face.snap = (face.bitmap && (m_size == info.baseSize));
+			face.color = info.properties.hasColor;
+			const auto custom = (face.color ? TextStyle::Type::CustomColorFontShader : TextStyle::Type::CustomTextFontShader);
+			if (m_style.type != custom)
+			{
+				face.shader = &SIV3D_ENGINE(Font)->getFontShader(info.renderingMethod, m_style.type);
+			}
+			if ((info.renderingMethod == FontMethod::MSDF) && (not face.color) && (m_style.type != TextStyle::Type::Default))
+			{
+				face.msdfBaseSize = info.baseSize;
+			}
+			return true;
+		};
+
+		if (not prepare(m_primary))
+		{
+			return false;
+		}
+		for (auto& face : m_fallbacks)
+		{
+			if (not prepare(face))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	void DrawableTextDrawing::draw(const ResolvedGlyph& glyph, const int32 index, const Vec2 origin, const double baselineY)
+	{
+		auto& face = (glyph.fontIndex ? m_fallbacks[glyph.fontIndex - 1] : m_primary);
+		if (face.shader != m_activeShader)
+		{
+			if (face.shader)
+			{
+				m_shader.emplace(*face.shader);
+			}
+			else
+			{
+				m_shader.reset(); // 呼び出し側のカスタムシェーダに戻す
+			}
+			m_activeShader = face.shader;
+		}
+		if (face.msdfBaseSize && (face.msdfBaseSize != m_msdfBaseSize))
+		{
+			if (not m_msdfBaseSize)
+			{
+				m_previousMSDF = ActiveMSDFDrawing;
+				ActiveMSDFDrawing = this;
+			}
+			m_msdfBaseSize = face.msdfBaseSize;
+			Graphics2D::SetMSDFParameters(m_style, m_msdfBaseSize);
+		}
+
+		const auto& cached = face.atlas->get(glyph.glyphIndex, Horizontal);
+		auto& region = *face.region;
+		region.uvRect = GlyphUV(cached, face.invSize);
+		region.size = Float2{ (cached.textureRegionWidth * face.scale), (cached.textureRegionHeight * face.scale) };
+		const Vec2 pos = GlyphPosition(cached, origin, face.scale, face.snap);
+		const double top = (baselineY - cached.info.ascender * face.scale);
+		// 空白のように画像が空の字形もエフェクトに渡す。
+		m_effect.draw(region, GlyphContext{ pos, index, m_totalGlyphCount, top, (top + face.height), m_direction, face.color });
+	}
+
+	bool CFont::drawTextLines(const std::span<const TextLineRun> allRuns, const std::span<const TextLineGlyph> glyphs,
+		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const PixelShader* msdfShader)
+	{
+		// Print は画面に残った行だけを渡す。区間と字形の添字は元の段落のまま参照する。
+		const size_t firstRun = (lines.empty() ? 0 : lines.front().firstRun);
+		const auto runs = allRuns.subspan(firstRun);
 		auto& fonts = m_runFonts;
 		fonts.clear();
 		fonts.reserve(runs.size());
@@ -99,9 +253,7 @@ namespace s3d
 			const bool bitmap = (info.renderingMethod == FontMethod::Bitmap);
 			for (const auto& glyph : visibleGlyphs(run))
 			{
-				const bool cached = (bitmap ? atlas.cacheBitmapGlyph(*data, glyph.glyphIndex, Horizontal)
-					: atlas.cacheMSDFGlyph(*data, glyph.glyphIndex, Horizontal));
-				if (not cached)
+				if (not CacheGlyph(*data, atlas, bitmap, glyph.glyphIndex))
 				{
 					return false;
 				}
@@ -124,7 +276,7 @@ namespace s3d
 		for (size_t i = 0; i < runs.size(); ++i)
 		{
 			// 空行が続く場合は同じ firstRun の最後の行が描画対象。
-			while ((nextLine < lines.size()) && (lines[nextLine].firstRun == i))
+			while ((nextLine < lines.size()) && (lines[nextLine].firstRun == (firstRun + i)))
 			{
 				baseline = (pos + lines[nextLine++].baseline);
 			}
@@ -136,7 +288,8 @@ namespace s3d
 			}
 
 			const FontMethod method = (font.info ? font.info->renderingMethod : FontMethod::Bitmap);
-			const auto& ps = m_shader->getFontShader(method, TextStyle::Type::Default);
+			const auto& ps = ((msdfShader && (method == FontMethod::MSDF)) ? *msdfShader
+				: m_shader->getFontShader(method, TextStyle::Type::Default));
 			if (active != &ps)
 			{
 				shader.emplace(ps);

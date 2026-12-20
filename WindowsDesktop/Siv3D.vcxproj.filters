@@ -5286,6 +5286,12 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\IFont.hpp">
       <Filter>src\Siv3D\Font</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Font\DrawableTextDrawing.hpp">
+      <Filter>src\Siv3D\Font</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Font\DrawableTextLayout.hpp">
+      <Filter>src\Siv3D\Font</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\FontData.hpp">
       <Filter>src\Siv3D\Font</Filter>
     </ClInclude>
@@ -9834,6 +9840,9 @@
       <Filter>src\Siv3D\Font</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLayoutSelection.cpp">
+      <Filter>src\Siv3D\Font</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Font\DrawableTextLayout.cpp">
       <Filter>src\Siv3D\Font</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\TextLineDrawing.cpp">

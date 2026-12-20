@@ -131,6 +131,7 @@ namespace s3d
 	void FontData::addFallbackFont(const Font::IDType handleID, FontData& font)
 	{
 		m_fallbackFonts.push_back({ handleID, &font });
+		m_period.reset();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -439,7 +440,8 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	bool FontData::shapeRun(const StringView text, const TextRange range, const hb_script_t script, const hb_language_t language,
-		const ReadingDirection direction, const EnableLigatures ligatures, const double size, Array<ShapedGlyph>& dst)
+		const ReadingDirection direction, const EnableLigatures ligatures, const double size, Array<ShapedGlyph>& dst,
+		const EnableFontFallback enableFontFallback)
 	{
 		if ((range.end < range.begin) || (text.size() < range.end) || (static_cast<size_t>(std::numeric_limits<int32>::max()) < text.size()))
 		{
@@ -502,7 +504,7 @@ namespace s3d
 			}
 		};
 
-		if (m_fallbackFonts.isEmpty())
+		if ((not enableFontFallback) || m_fallbackFonts.isEmpty())
 		{
 			append(primary, 0, primary.size(), 0, runEnd);
 			return true;
@@ -515,6 +517,21 @@ namespace s3d
 			return false;
 		}
 		return true;
+	}
+
+	const ShapedGlyph* FontData::getPeriod()
+	{
+		if (not m_period)
+		{
+			Array<ShapedGlyph> result;
+			if (not shapeRun(U".", { 0, 1 }, HB_SCRIPT_COMMON, HB_LANGUAGE_INVALID, ReadingDirection::LeftToRight,
+				EnableLigatures::Yes, getInfo().baseSize, result) || (result.size() != 1) || (result.front().glyphIndex == 0))
+			{
+				return nullptr;
+			}
+			m_period = result.front();
+		}
+		return &*m_period;
 	}
 
 	////////////////////////////////////////////////////////////////

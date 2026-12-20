@@ -208,6 +208,59 @@ TEST_CASE("TextRendering.line_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.construction_benchmark", "[.benchmark]")
+{
+	const Font font{ FontMethod::MSDF, FontSize, Typeface::Regular };
+	REQUIRE(font);
+	constexpr size_t Length = 65536;
+	const auto measure = [&](const char* name, const Font& face, const String& text)
+	{
+		REQUIRE(text.size() == Length);
+		Measure(name, Length, [&] { return face(text).resolvedGlyphs.size(); });
+		REQUIRE_FALSE(face.getTexture());
+	};
+	measure("label-dialogue", font, Repeat(Dialogue, Length));
+
+	// Vary the surrounding text, including the numbers in each message.
+	String log;
+	for (size_t i = 0; log.size() < Length; ++i)
+	{
+		log += U"第{}隊が{}から{}へ移動しました。残り{}秒。\n"_fmt(i, U"東西南北"[i % 4], U"街森港村山"[(i / 4) % 5], (i * 31 % 997));
+	}
+	log.resize(Length);
+	measure("label-log", font, log);
+
+	// All 16,384 two-kanji runs are different. Exclude missing glyphs from this comparison.
+	String kanji;
+	for (char32 ch = U'一'; (kanji.size() < 128) && (ch <= U'\u9FFF'); ++ch)
+	{
+		if (font.getGlyphIndex(ch))
+		{
+			kanji.push_back(ch);
+		}
+	}
+	REQUIRE(kanji.size() == 128);
+	String varied;
+	varied.reserve(Length);
+	for (size_t i = 0; i < (Length / 4); ++i)
+	{
+		varied.push_back(kanji[i / 128]);
+		varied.push_back(kanji[i % 128]);
+		varied.push_back(static_cast<char32>(U'あ' + (i % 80)));
+		varied.push_back(static_cast<char32>(U'あ' + (i / 80 % 80)));
+	}
+	measure("label-varied", font, varied);
+	measure("label-han", font, String(Length, U'駅'));
+	measure("label-ascii", font, Repeat(U"office AV ", Length));
+
+	const Font cjk{ FontMethod::MSDF, FontSize, Typeface::CJK_Regular_JP };
+	REQUIRE(cjk);
+	measure("label-log-cjk", cjk, log);
+	measure("label-varied-cjk", cjk, varied);
+	REQUIRE(font.addFallback(cjk));
+	measure("label-log-fallback", font, log);
+}
+
 TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
 {
 	REQUIRE(BudouX::IsJapaneseModelAvailable());
@@ -432,9 +485,9 @@ TEST_CASE("TextRendering.layout_benchmark", "[.benchmark]")
 		const auto result = retained.fits(box);
 		const auto elapsed = MicrosecondsF{ Clock::now() - start }.count();
 		REQUIRE(result.region.w > 0);
-		const auto atlas = font.getTexture().size();
-		std::printf("first fits method=%s us=%.3f atlas=%dx%d\n",
-			(method == FontMethod::Bitmap ? "Bitmap" : "MSDF"), elapsed, atlas.x, atlas.y);
+		REQUIRE_FALSE(font.getTexture());
+		std::printf("first fits method=%s us=%.3f texture=%d\n",
+			(method == FontMethod::Bitmap ? "Bitmap" : "MSDF"), elapsed, static_cast<int>(!!font.getTexture()));
 		for (const auto n : { 16, 4096, 65536 })
 		{
 			const auto text = Repeat(Dialogue, n);

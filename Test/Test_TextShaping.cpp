@@ -25,8 +25,13 @@ namespace
 		uint32 cluster;
 		Vec2 advance;
 		Vec2 offset;
+		bool unsafeToBreak;
 
-		bool operator ==(const ShapedGlyph&) const = default;
+		// The benchmark compares glyphs and positions independently of line break metadata.
+		bool operator ==(const ShapedGlyph& other) const
+		{
+			return ((id == other.id) && (cluster == other.cluster) && (advance == other.advance) && (offset == other.offset));
+		}
 	};
 
 	Array<ShapedGlyph> Shape(const Test::ShapingFont& reference, const StringView text, const hb_direction_t direction,
@@ -43,9 +48,16 @@ namespace
 		const uint32 count = ligatures ? 0u : (engineFeatures ? 5u : 3u);
 		const Array<uint32> utf32(text.begin(), text.end());
 		Array<ShapedGlyph> result;
-		uint32 begin = 0;
-		for (const auto& [length, script, language] : runs)
+		const bool rtl = (direction == HB_DIRECTION_RTL);
+		uint32 begin = (rtl ? static_cast<uint32>(text.size()) : 0);
+		for (size_t r = 0; r < runs.size(); ++r)
 		{
+			const auto& [length, script, language] = runs.begin()[rtl ? (runs.size() - 1 - r) : r];
+			if (rtl)
+			{
+				REQUIRE(length <= begin);
+				begin -= length;
+			}
 			REQUIRE((begin + length) <= text.size());
 			auto* buffer = reference.buffer;
 			hb_buffer_clear_contents(buffer);
@@ -65,11 +77,15 @@ namespace
 				REQUIRE(info[i].cluster < (begin + length));
 				result.push_back({ info[i].codepoint, info[i].cluster,
 					{ pos[i].x_advance / 64.0, -pos[i].y_advance / 64.0 },
-					{ pos[i].x_offset / 64.0, -pos[i].y_offset / 64.0 } });
+					{ pos[i].x_offset / 64.0, -pos[i].y_offset / 64.0 },
+					((hb_glyph_info_get_glyph_flags(&info[i]) & HB_GLYPH_FLAG_UNSAFE_TO_BREAK) != 0) });
 			}
-			begin += length;
+			if (not rtl)
+			{
+				begin += length;
+			}
 		}
-		REQUIRE(begin == text.size());
+		REQUIRE(begin == (rtl ? 0 : text.size()));
 		REQUIRE_FALSE(result.isEmpty());
 		return result;
 	}
@@ -146,37 +162,58 @@ namespace
 		hb_ot_font_set_funcs(reference.font);
 		const auto openType = Shape(reference, text, hbDirection, whole, ligatures, true);
 
-		// DrawableText resolves once through Font::getResolvedGlyphs(). Capture texture origins without pixel snapping.
+		// Horizontal labels share TextLine's script itemization and default language.
+		Array<ShapedGlyph> horizontal;
+		if (not ttb)
+		{
+			const TextLine line{ font, text, { .direction = direction, .ligatures = ligatures } };
+			REQUIRE(line);
+			horizontal.reserve(line.glyphs().size());
+			for (const auto& glyph : line.glyphs())
+			{
+				horizontal.push_back({ glyph.glyphIndex, static_cast<uint32>(glyph.source.begin), glyph.advance, glyph.offset, glyph.unsafeToBreak });
+			}
+		}
+		const auto& rendered = (ttb ? baseline : horizontal);
 		const DrawableText label{ font, String{ text }, direction, ligatures };
-		REQUIRE(label.resolvedGlyphs.size() == baseline.size());
-		// A following call reuses the same font buffer with a different direction and feature set.
+		REQUIRE(label.resolvedGlyphs.size() == rendered.size());
+
+		// The independent Font query retains the legacy script and feature settings.
+		// Reuse the font buffer with a different direction before checking the retained label.
 		const auto other = font.getResolvedGlyphs(U"AV", rtl ? ReadingDirection::LeftToRight : ReadingDirection::RightToLeft);
 		REQUIRE_FALSE(other.isEmpty());
 		const auto repeated = font.getResolvedGlyphs(text, direction, EnableFontFallback::No, ligatures);
 		REQUIRE(repeated.size() == baseline.size());
+		for (size_t i = 0; i < baseline.size(); ++i)
+		{
+			CAPTURE(i);
+			CHECK(repeated[i].fontIndex == 0);
+			CHECK(repeated[i].glyphIndex == baseline[i].id);
+			CHECK(repeated[i].pos == baseline[i].cluster);
+		}
+
 		const auto xAdvances = ttb ? Array<double>{} : label.getXAdvances();
 		if (not ttb)
 		{
-			REQUIRE(xAdvances.size() == baseline.size());
+			REQUIRE(xAdvances.size() == rendered.size());
 		}
+		// Capture texture origins at twice the base size to avoid pixel snapping.
 		CapturePositions capture;
 		label.drawBase(SizePx * 2.0, Vec2{ 0, 0 }, capture);
-		REQUIRE(capture.positions.size() == baseline.size());
+		REQUIRE(capture.positions.size() == rendered.size());
 
 		Vec2 pen{ 0, 0 };
 		double maxOriginError = 0;
 		double maxAdvanceError = 0;
 		size_t missing = 0;
-		for (size_t i = 0; i < baseline.size(); ++i)
+		for (size_t i = 0; i < rendered.size(); ++i)
 		{
 			CAPTURE(i);
-			const auto& expected = baseline[i];
+			const auto& expected = rendered[i];
 			const auto& actual = label.resolvedGlyphs[i];
 			CHECK(actual.fontIndex == 0);
 			REQUIRE(actual.glyphIndex == expected.id);
 			CHECK(actual.pos == expected.cluster);
-			CHECK(repeated[i].glyphIndex == expected.id);
-			CHECK(repeated[i].pos == expected.cluster);
 			missing += (expected.id == 0);
 
 			// HB positions use the horizontal glyph origin even when the vertical offset is nonzero.
@@ -187,16 +224,18 @@ namespace
 			maxAdvanceError = Max(maxAdvanceError, Abs(advance - (ttb ? expected.advance.y : expected.advance.x)));
 			pen += expected.advance;
 		}
-		// The isolated Latin control has no pair positioning, marks or vertical origin shift.
 		if (text == U"A")
 		{
 			CHECK(missing == 0);
+		}
+		if (not ttb)
+		{
 			CHECK(maxOriginError == Test::Approx(0.0));
 			CHECK(maxAdvanceError == Test::Approx(0.0));
 		}
 		std::cout << "shaping sample=" << name << " font=" << font.postscriptName().toUTF8()
 			<< " direction=" << hb_direction_to_string(hbDirection) << " ligatures=" << ligatures.getBool()
-			<< " missing=" << missing << " glyphs=" << baseline.size()
+			<< " missing=" << missing << " glyphs=" << rendered.size() << " legacy_glyphs=" << baseline.size()
 			<< " max_advance_delta_px=" << maxAdvanceError << " max_origin_delta_px=" << maxOriginError
 			<< " explicit_run_glyphs=" << explicitRuns.size() << " explicit_runs_differ=" << (baseline != explicitRuns)
 			<< " ot_differs=" << (baseline != openType) << '\n';
@@ -214,6 +253,195 @@ namespace
 			}
 		}
 	}
+
+	void CheckRepeated(const Font& font, const Test::ShapingFont& reference, const StringView unit,
+		const std::initializer_list<Run> runs, const size_t copies, const bool rtl = false,
+		const EnableLigatures ligatures = EnableLigatures::Yes)
+	{
+		CAPTURE(rtl, ligatures.getBool());
+		const auto expected = Shape(reference, unit, rtl ? HB_DIRECTION_RTL : HB_DIRECTION_LTR, runs, ligatures, false);
+		const String text = unit.repeat(copies);
+		const auto direction = (rtl ? ReadingDirection::RightToLeft : ReadingDirection::LeftToRight);
+		const TextLine line{ font, text, { .direction = direction, .ligatures = ligatures } };
+		const DrawableText label{ font, text, direction, ligatures };
+		const auto advances = label.getXAdvances();
+		REQUIRE(line.glyphs().size() == (expected.size() * copies));
+		REQUIRE(label.resolvedGlyphs.size() == line.glyphs().size());
+		REQUIRE(advances.size() == line.glyphs().size());
+		Vec2 pen{ 0, 0 };
+		for (size_t i = 0; i < line.glyphs().size(); ++i)
+		{
+			CAPTURE(i);
+			const size_t copy = (i / expected.size());
+			const size_t base = ((rtl ? (copies - 1 - copy) : copy) * unit.size());
+			const auto& ref = expected[i % expected.size()];
+			size_t end = unit.size();
+			bool unsafe = false;
+			for (const auto& other : expected)
+			{
+				if (ref.cluster < other.cluster)
+				{
+					end = Min(end, static_cast<size_t>(other.cluster));
+				}
+				unsafe |= ((ref.cluster == other.cluster) && other.unsafeToBreak);
+			}
+			const auto& glyph = line.glyphs()[i];
+			CHECK(glyph.source == TextRange{ base + ref.cluster, base + end });
+			CHECK(glyph.glyphIndex == ref.id);
+			CHECK(glyph.unsafeToBreak == unsafe);
+			CHECK(glyph.pen == pen);
+			CHECK(glyph.advance == ref.advance);
+			CHECK(glyph.offset == ref.offset);
+			CHECK(label.resolvedGlyphs[i].pos == (base + ref.cluster));
+			CHECK(label.resolvedGlyphs[i].glyphIndex == ref.id);
+			CHECK(advances[i] == ref.advance.x);
+			pen += ref.advance;
+		}
+		CHECK(line.width() == pen.x);
+	}
+}
+
+TEST_CASE("TextShaping.repeated_script_runs")
+{
+	const auto source = GetTypefaceInfo(Typeface::Regular, FontMethod::Bitmap);
+	const Test::ShapingFont reference{ source.path, 40, source.faceIndex };
+	const Font font{ FontMethod::Bitmap, 40, Typeface::Regular };
+	// M+ uses a kana-specific substitution for KA + combining handakuten.
+	for (const bool rtl : { false, true })
+	{
+		for (const auto ligatures : { EnableLigatures::Yes, EnableLigatures::No })
+		{
+			CheckRepeated(font, reference, U"漢か\u309A骨かな駅AVoffice",
+				{ { 1, HB_SCRIPT_HAN, nullptr }, { 2, HB_SCRIPT_HIRAGANA, nullptr },
+				  { 1, HB_SCRIPT_HAN, nullptr }, { 2, HB_SCRIPT_HIRAGANA, nullptr },
+				  { 1, HB_SCRIPT_HAN, nullptr }, { 8, HB_SCRIPT_LATIN, nullptr } }, 8, rtl, ligatures);
+		}
+	}
+}
+
+TEST_CASE("TextShaping.kerning_and_ligatures_respect_original_neighbors")
+{
+	const auto source = GetTypefaceInfo(Typeface::CJK_Regular_JP, FontMethod::Bitmap);
+	const Test::ShapingFont reference{ source.path, 40, source.faceIndex };
+	const Font font{ FontMethod::Bitmap, 40, Typeface::CJK_Regular_JP };
+	constexpr Run han{ 1, HB_SCRIPT_HAN, nullptr };
+	constexpr Run kana{ 1, HB_SCRIPT_HIRAGANA, nullptr };
+	constexpr Run pair{ 2, HB_SCRIPT_HIRAGANA, nullptr };
+
+	// Noto kerns アノ within a run. Isolated ア and ノ must remain unkerned even
+	// when their runs are temporarily adjacent during shaping.
+	CheckRepeated(font, reference, U"ア骨ノ駅", { kana, han, kana, han }, 70);
+	CheckRepeated(font, reference, U"アノ骨す。駅", { pair, han, pair, han }, 8);
+
+	// Concatenating the Latin segments must not turn the separate f and i into a ligature.
+	constexpr Run latin{ 1, HB_SCRIPT_LATIN, nullptr };
+	CheckRepeated(font, reference, U"f骨i駅", { latin, han, latin, han }, 8);
+}
+
+TEST_CASE("TextShaping.repeated_spans_keep_face_language_and_size")
+{
+	const Font primary{ FontMethod::Bitmap, 40, Typeface::CJK_Regular_JP };
+	const Font latin{ FontMethod::Bitmap, 40, Typeface::ChangaOne_Italic };
+	const Font mplus{ FontMethod::Bitmap, 40, Typeface::Regular };
+	REQUIRE(latin.addFallback(mplus));
+	REQUIRE(latin.addFallback(primary));
+	const auto source = GetTypefaceInfo(Typeface::CJK_Regular_JP, FontMethod::Bitmap);
+	const Test::ShapingFont reference{ source.path, 40, source.faceIndex };
+	constexpr StringView unit = U"骨あ你い";
+	const auto shape = [&](const char* language)
+	{
+		const Run han{ 1, HB_SCRIPT_HAN, language };
+		const Run kana{ 1, HB_SCRIPT_HIRAGANA, language };
+		return Shape(reference, unit, HB_DIRECTION_LTR, { han, kana, han, kana }, EnableLigatures::Yes, false);
+	};
+	const auto ja = shape("ja");
+	const auto zh = shape("zh-Hans");
+	REQUIRE(ja.size() == unit.size());
+	REQUIRE(zh.size() == unit.size());
+
+	RichText text;
+	for (size_t i = 0; i < 8; ++i)
+	{
+		text.append(unit).append(unit, { .language = U"zh-Hans" })
+			.append(unit, { .size = 20.0 }).append(unit, { .font = latin });
+	}
+	const TextLine line{ primary, text, { .language = U"ja" } };
+	REQUIRE(line.glyphs().size() == text.text().size());
+	size_t i = 0;
+	for (const auto& run : line.runs())
+	{
+		REQUIRE(run.firstGlyph == i);
+		REQUIRE(run.glyphCount <= (line.glyphs().size() - i));
+		for (size_t j = 0; j < run.glyphCount; ++j, ++i)
+		{
+			CAPTURE(i);
+			const size_t variant = ((i / unit.size()) % 4);
+			const size_t pos = (i % unit.size());
+			const auto& glyph = line.glyphs()[i];
+			CHECK(glyph.source == TextRange{ i, i + 1 });
+			// The Latin face lacks all four. M+ covers all except 你, which needs Noto.
+			if ((variant == 3) && (unit[pos] != U'你'))
+			{
+				CHECK(run.font == mplus);
+				CHECK(glyph.glyphIndex == mplus.getGlyphIndex(unit[pos]));
+			}
+			else
+			{
+				const auto& expected = ((variant == 1) ? zh : ja)[pos];
+				CHECK(run.font == primary);
+				CHECK(glyph.glyphIndex == expected.id);
+				CHECK(glyph.advance == (expected.advance * ((variant == 2) ? 0.5 : 1.0)));
+			}
+		}
+	}
+	CHECK(i == line.glyphs().size());
+
+	// A missing glyph amidst batched runs must be retried in the original font order.
+	REQUIRE(mplus.addFallback(primary));
+	const auto label = mplus(unit.repeat(8));
+	REQUIRE(label.resolvedGlyphs.size() == (unit.size() * 8));
+	for (size_t index = 0; index < label.resolvedGlyphs.size(); ++index)
+	{
+		const auto& glyph = label.resolvedGlyphs[index];
+		CHECK(glyph.pos == index);
+		const char32 ch = label.text[index];
+		CHECK(glyph.fontIndex == ((ch == U'你') ? 1u : 0u));
+		CHECK(glyph.glyphIndex == ((ch == U'你') ? primary : mplus).getGlyphIndex(ch));
+	}
+}
+
+TEST_CASE("TextShaping.drawable_control_indices")
+{
+	const Font font{ 40, Typeface::ChangaOne_Italic };
+	const Font japanese{ 32, Typeface::Regular };
+	REQUIRE(font.addFallback(japanese));
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::RightToLeft })
+	{
+		CAPTURE(direction);
+		const auto label = font(direction, U"Aあ\r\n\x85\tB");
+		const auto advances = label.getXAdvances();
+		REQUIRE(label.resolvedGlyphs.size() == label.text.size());
+		REQUIRE(advances.size() == label.text.size());
+		for (size_t i = 0; i < label.text.size(); ++i)
+		{
+			CAPTURE(i);
+			constexpr size_t RTLPositions[]{ 1, 0, 2, 3, 6, 5, 4 };
+			const size_t pos = ((direction == ReadingDirection::RightToLeft) ? RTLPositions[i] : i);
+			const auto& glyph = label.resolvedGlyphs[i];
+			CHECK(glyph.pos == pos);
+			CHECK(glyph.fontIndex == ((pos == 1) ? 1u : 0u));
+			if (IsControl(label.text[pos]))
+			{
+				CHECK(glyph.glyphIndex == 0);
+				if (label.text[pos] != U'\t')
+				{
+					CHECK(advances[i] == 0);
+				}
+			}
+		}
+	}
+	CHECK_FALSE(font.getTexture());
+	CHECK_FALSE(japanese.getTexture());
 }
 
 TEST_CASE("TextShaping.reference", "[.benchmark]")
@@ -224,6 +452,8 @@ TEST_CASE("TextShaping.reference", "[.benchmark]")
 	constexpr auto RTL = ReadingDirection::RightToLeft;
 	Compare(latin, "control", U"A", LTR, { { 1, HB_SCRIPT_LATIN, "en" } });
 	Compare(latin, "kerning", U"AV", LTR, { { 2, HB_SCRIPT_LATIN, "en" } });
+	Compare(GetTypefaceInfo(Typeface::Oxanium_ExtraBold, FontMethod::Bitmap), "positioned-mark", U"t\u0301", LTR,
+		{ { 2, HB_SCRIPT_LATIN, "en" } });
 	Compare(GetTypefaceInfo(Typeface::Regular, FontMethod::Bitmap), "dialogue", U"扉を開くにはボタンを長押し", LTR,
 		{ { 1, HB_SCRIPT_HAN, "ja" }, { 1, HB_SCRIPT_HIRAGANA, "ja" }, { 1, HB_SCRIPT_HAN, "ja" },
 		  { 3, HB_SCRIPT_HIRAGANA, "ja" }, { 3, HB_SCRIPT_KATAKANA, "ja" }, { 1, HB_SCRIPT_HIRAGANA, "ja" },
@@ -264,6 +494,19 @@ TEST_CASE("TextShaping.reference", "[.benchmark]")
 		REQUIRE(word.size() == 3);
 		std::cout << "arabic context isolated=" << isolated.front().id << " pieces=" << pieces[1].id
 			<< " whole=" << word[1].id << '\n';
+
+		// Only the neighbors distinguish the initial and final forms at the same size.
+		RichText text;
+		for (size_t i = 0; i < 64; ++i)
+		{
+			text.append(U"ب").append(U"ب", { .size = 20.0 }).append(U"ب\t");
+		}
+		const TextLine line{ Font{ FontMethod::Bitmap, 40, path }, text, { .direction = RTL, .language = U"ar" } };
+		REQUIRE(line.glyphs().size() == (64 * pieces.size()));
+		for (size_t i = 0; i < line.glyphs().size(); ++i)
+		{
+			CHECK(line.glyphs()[i].glyphIndex == pieces[i % pieces.size()].id);
+		}
 		for (const EnableLigatures ligatures : { EnableLigatures::Yes, EnableLigatures::No })
 		{
 			Compare(TypefaceInfo{ .path = path }, "arabic", U"سَلَام", RTL, { { 6, HB_SCRIPT_ARABIC, "ar" } }, ligatures);

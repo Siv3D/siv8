@@ -394,6 +394,38 @@ TEST_CASE("MSDFFont.fallback_style_parameters")
 	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
 }
 
+TEST_CASE("MSDFFont.nested_effect_restores_style")
+{
+	const Font outer{ FontMethod::MSDF, 48, 8, Typeface::Regular };
+	const Font inner{ FontMethod::MSDF, 32, 8, Typeface::Bold };
+	const auto outerStyle = TextStyle::Outline(2.5, Palette::Red);
+	const auto innerStyle = TextStyle::Shadow({ 2, 3 }, Palette::Blue);
+
+	struct Nested final : ITextEffect
+	{
+		DrawableText other;
+		TextStyle style;
+
+		void draw(const TextureRegion& region, const GlyphContext& context) const override
+		{
+			other.draw(style, 96, 12);
+			region.draw(context.pos);
+		}
+	};
+	Nested effect;
+	effect.other = inner(U"B");
+	effect.style = innerStyle;
+	const auto label = outer(U"A");
+	constexpr Size size{ 160, 96 };
+	const Image reference = RenderMSDF(size, [&]
+	{
+		effect.other.draw(innerStyle, 96, 12);
+		label.draw(outerStyle, 12, 12);
+	});
+	const Image actual = RenderMSDF(size, [&] { label.draw(outerStyle, 12, 12, effect); });
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+}
+
 TEST_CASE("MSDFFont.atlas_dimensions")
 {
 	const Font font{ FontMethod::MSDF, 24, 8 };

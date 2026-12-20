@@ -1,0 +1,74 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include <Siv3D/Array.hpp>
+# include <Siv3D/Optional.hpp>
+# include <Siv3D/ReadingDirection.hpp>
+# include <Siv3D/ScopedCustomShader2D.hpp>
+# include <Siv3D/TextureRegion.hpp>
+
+namespace s3d
+{
+	class FontData;
+	class GlyphCacheManager;
+	struct ITextEffect;
+	struct ResolvedGlyph;
+	struct TextStyle;
+
+	// 横書き 1 回分の状態。表示する字形を cache し、upload に成功してから順に draw する。
+	class DrawableTextDrawing
+	{
+	public:
+
+		DrawableTextDrawing(FontData& primary, const TextStyle& style, double size, const ITextEffect& effect,
+			ReadingDirection direction, int32 totalGlyphCount);
+
+		~DrawableTextDrawing();
+
+		[[nodiscard]]
+		bool cache(const ResolvedGlyph& glyph);
+
+		[[nodiscard]]
+		bool upload();
+
+		void draw(const ResolvedGlyph& glyph, int32 index, Vec2 origin, double baselineY);
+
+	private:
+
+		struct Face
+		{
+			FontData* data = nullptr;
+			GlyphCacheManager* atlas = nullptr;
+			const PixelShader* shader = nullptr;
+			Optional<TextureRegion> region;
+			Vec2 invSize{};
+			double scale = 1.0;
+			double height = 0.0;
+			int32 msdfBaseSize = 0;
+			bool bitmap = false;
+			bool snap = false;
+			bool color = false;
+		};
+
+		Face m_primary;
+		Array<Face> m_fallbacks;
+		const TextStyle& m_style;
+		const ITextEffect& m_effect;
+		double m_size;
+		ReadingDirection m_direction;
+		int32 m_totalGlyphCount;
+		Optional<ScopedCustomShader2D> m_shader;
+		const PixelShader* m_activeShader = nullptr;
+		const DrawableTextDrawing* m_previousMSDF = nullptr;
+		int32 m_msdfBaseSize = 0;
+	};
+}

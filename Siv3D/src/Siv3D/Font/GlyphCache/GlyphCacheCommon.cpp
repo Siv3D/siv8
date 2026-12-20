@@ -43,35 +43,6 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	ConsumeControlCharacterHorizontal
-	//
-	////////////////////////////////////////////////////////////////
-
-	void ConsumeControlCharacterHorizontal(const char32 ch, Vec2& penPos, double& advance, int32& lineCount, const Vec2& basePos, const double scale, const double lineHeightScale, const FontFaceInfo& info)
-	{
-		if (ch == U'\t')
-		{
-			if (info.tabSize == 0)
-			{
-				return;
-			}
-
-			// 字形画像の右端ではなく、次のグリフの起点からタブ位置を求める
-			penPos.x += advance;
-			penPos.x += GetTabAdvance(info.spaceXAdvance, scale, basePos.x, penPos.x, info.tabSize);
-		}
-		else if (ch == U'\n')
-		{
-			penPos.x = basePos.x;
-			penPos.y += (info.height() * scale * lineHeightScale);
-			++lineCount;
-		}
-
-		advance = 0.0;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	ConsumeControlCharacterVertical
 	//
 	////////////////////////////////////////////////////////////////

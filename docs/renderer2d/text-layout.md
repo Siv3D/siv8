@@ -4,39 +4,42 @@
 
 縦書きでは、先頭列の上端と全列の配置領域の左上が異なる。[アンカー指定の処理](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)では、原点で計測した配置領域の左上を使って描画起点を求める。これにより、列数や行間によって変わる先頭列の位置を反映できる。[配置と描画の回帰テスト](../../Test/Test_DrawableText.cpp)を参照。
 
+## 横書きの計測と描画
+
+[DrawableText の横書き](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は [TextLine と共通の文字体系判定](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)と字形形成を使う。`Font::getResolvedGlyphs()` は低水準の従来の設定を保つため、字形番号や個数が違うことがある。エフェクトの添字には実際に描くラベルの `resolvedGlyphs` を使う。解決結果と対応する送り・位置補正は主書体の基本サイズで保持する。制御文字の分も含めて 1 要素あたり 32 バイト追加で使う。
+
+同じラベルを異なるサイズや字間で使う場合、位置や色を変える場合も字形形成を繰り返さない。行の高さと基線は主書体が基準。代替書体、カーニング、結合記号の位置補正を[効果付き描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)と[輪郭・多角形](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で共有する。画像の余白は幅に含めない。描画時に表示する字形を担当書体ごとに準備するので、計測後も `font.getTexture()` は空のことがある。
+
+矩形版では、既存ラベルの折り返しを変更する範囲を抑えるため、隣り合うグリフのクラスタが違うところで折り返す。同一クラスタの中には字間を入れない。行末での字形の再形成、単語や日本語禁則を考慮した改行、枠の変更後も保持する選択には [TextLayout](text-line.md#段落の折り返しと再配置) を使う。
+
 ## 再現した配置の差
 
-[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。文字の位置と幅に関する比較条件は [HarfBuzz と長文の測定](text-rendering-baseline.md)も参照。
+[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。次の表は M+ 1p Regular、基本サイズ 40、macOS での配置の比較。単位は px。移行後の `fits()` と `draw()` は両方式で一致した。
 
-M+ 1p Regular、基本サイズ 40、macOS での観測値。回帰テストでは同じ入力に対する計測と描画の一致や、指定幅との関係を調べる。
+| 入力と比較する値 | 移行前 Bitmap | 移行前 MSDF | 移行後の両方式 |
+|---|---:|---:|---:|
+| `U"Ag\n"` を 160 × 120 に配置した高さ | 112 | 56 | 112 |
+| `U"Too long to fit"` を幅 125 で省略した幅 | 126.219 | 128.219 | 114.063 |
+| 同じ文を幅 22 で省略した幅 | 30.625 | 32.625 | 0 |
+| `U"Ag"` を高さ 1 に配置した高さ | 56 | 56 | 56 |
 
-| 入力と比較する値 | Bitmap | MSDF |
-|---|---|---|
-| `U"Ag\n"` の高さ。制約なし、160 × 120 の `fits()`、同じ枠への `draw()` | 112、112、112 | 112、56、56 |
-| `U"Too long to fit"`、幅 125 の省略後の幅。計測と描画は一致 | 126.219 | 128.219 |
-| 同じ文を幅 22 で省略。ピリオド 3 個だけを配置 | 30.625 | 32.625 |
-| `U"Ag"`、高さ 1 の枠 | 56、全文あり | 56、全文あり |
-
-- 末尾空行を含む例では双方とも `fits == true`。省略した 2 例はいずれも `false`。配置領域の幅が上限を超えるため、輪郭のはみ出しだけでは説明できない。省略開始点を決めた時の幅とピリオドの配置後に返す幅を比べる。
-- 最低 1 行を確保する挙動は [TextLayoutResult の契約](../../Siv3D/include/Siv3D/TextLayoutResult.hpp)に沿う。全文を省略しなかったことと、指定矩形に完全に収まったことを区別する。
-- [Bitmap](../../Siv3D/src/Siv3D/Font/GlyphCache/BitmapGlyphCache.cpp) と [MSDF](../../Siv3D/src/Siv3D/Font/GlyphCache/MSDFGlyphCache.cpp) の `processHorizontalRect()` で、改行のみ、複数の末尾改行、最終空行がちょうど入らない高さも比較する。
+幅 22 では先頭の T もピリオド 3 個も入らない。記号を置けない場合でも、先頭に入る文字があればその分は表示する。最低 1 行を確保し、全文を表示できたら高さ 1 でも `fits` は真になる。[TextLayoutResult の契約](../../Siv3D/include/Siv3D/TextLayoutResult.hpp)と[計測条件](text-rendering-baseline.md)を参照。
 
 ## タブと制御文字
 
-`U"AV\tB"`、タブ幅 5 で、B より前の [送り](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheManager.cpp)の合計と B の描画位置を比較する。P0 の MSDF は、余白を 2 から 12 にすると描画位置が 60 から 120 に跳ねた。P1 では直前の字形の論理的な送りを反映してから次のタブ位置を決める。送りの合計は両方式とも 57.97、描画位置は Bitmap が画素に丸めて 58、MSDF がどちらの余白でも 57.97。
+`U"AV\tB"`、タブ幅 5 で、B より前の [送り](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.hpp)の合計と B の描画位置を比較する。P0 の MSDF は、余白を 2 から 12 にすると描画位置が 60 から 120 に跳ねた。P1 では直前の字形の論理的な送りを反映してから次のタブ位置を決める。送りの合計は両方式とも 57.97、描画位置は Bitmap が画素に丸めて 58、MSDF がどちらの余白でも 57.97。
 
-[`setTabSize(0)`](../../Siv3D/include/Siv3D/Font.hpp) は前の文字の送りを維持し、タブ自身の送りを 0 にする。横書き、縦書き、矩形内の配置、[図形化](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で [GetTabAdvance](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheCommon.cpp) を共有する。
+[`setTabSize(0)`](../../Siv3D/include/Siv3D/Font.hpp) は前の文字の送りを維持し、タブ自身の送りを 0 にする。タブの前後は字形形成の区切りなので、タブを削除した場合とカーニングが異なることがある。横書き、縦書き、矩形内の配置、[図形化](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で [GetTabAdvance](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheCommon.cpp) を共有する。
 
 [制御文字の比較](../../Test/Test_FontGlyph.cpp)では `U"AV\tB\r\nC"` と LF 版は高さ 112、単独 CR 版は 56。連続タブと末尾空白を含む例でも制約なしと十分広い矩形の計測値は一致した。漢字 300 種の追加でアトラス高が 256 から Bitmap で 512、MSDF で 768 になった前後と、先に漢字を追加した場合で、`U"AV\tB\nC"` の計測領域に差はなかった。
 
-## 追加の検証観点
+## Print と SimpleGUI
 
-以下は実装から選んだ検証候補。再現済みの不具合とは区別する。
+[Print](../../Siv3D/src/Siv3D/Print/CPrint.cpp) は追記されたメッセージの段落を描画時に作り、シーン幅が変わったときは再配置する。画面を超える長いメッセージは末尾の行を見せる。先頭の非表示行を除いた行情報を渡し、段落全体の区間・字形の添字を使う。通常の文字には Print のシェーダ、カラー絵文字には Bitmap のシェーダを使う。[描画の比較](../../Test/Test_Print.cpp)を参照。
 
-| 対象 | 入力と比較方法 |
-|---|---|
-| 読み方向 | [矩形版の経路](../../Siv3D/src/Siv3D/Font/CFont.cpp)は横書き用。縦書きや右から左の文字列で、グリフの並び、改行方向、折り返しの対応範囲を切り分ける。 |
-| 図形化 | 空白、タブ、合字を含む行の輪郭と多角形を通常描画に重ねる。インクのない文字の前後でも起点と原文位置の対応を保てるか調べる。 |
-| 装飾と変形 | [TextStyle の作例](../../Test/Manual/TextStyle.md)を基に基本サイズと描画サイズを変える。カラーグリフ混在時の色、行間・字間、`ITextEffect` に渡る位置やインデックス、省略記号への適用を調べる。 |
+[SimpleTooltip](../../Siv3D/include/Siv3D/SimpleGUI/SimpleTooltip.hpp) の指定幅は左右の余白を含む。本文の折り返しは内幅で決める。`Print` と吹き出しは日本語禁則を守り、分割できない部分は枠外への描画を許す。[幅とテーマの変更](../../Test/Test_SimpleTooltip.cpp)を参照。派生クラスで旧 `m_drawableTexts` を直接参照していた場合は、原文の取得には `getText()`、配置情報には `regionOverlay()` で更新した `m_cache.layout` を使う。ボタンとチェックボックスは従来どおりラベルの `DrawableText` を保持する。
 
-視覚的な差は指定点と返却矩形を重ね、[同じフレームを取得](../../app-dev/README.md#指定したコマを撮影して終了する)して比較する。輪郭の太さや影の切れは [MSDF の距離範囲と余白](msdf-font.md)も確認する。
+## 読み方向と効果
+
+- 明示した RTL では行ごとに字形を並べ、明示改行の前後で行順を入れ替えない。方向が混在する段落の並べ替えは未対応。縦書きの位置指定では従来の列送りを保ち、矩形版と図形化には横書きの字形を使う。
+- [TextStyle の作例](../../Test/Manual/TextStyle.md)と [MSDF の試験](../../Test/Test_MSDFFont.cpp)では、書体ごとの基本サイズや入れ子の効果によるシェーダと定数の切り替えを調べる。[MSDF の距離範囲と余白](msdf-font.md)は字形の画質に影響する。
