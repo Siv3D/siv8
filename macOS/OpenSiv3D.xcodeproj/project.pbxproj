@@ -120,6 +120,7 @@
 		E450BA1048C14C68926AE6A1 /* Test_WindowSceneSync.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E450BA1048C14C68926AE6A2 /* Test_WindowSceneSync.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		ADB35F6511EE4BCCAA931321 /* Test_WindowStateSync.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ADB35F6511EE4BCCAA931322 /* Test_WindowStateSync.cpp */; };
 		66C55B0F7F87E34B2274DEE9 /* Test_MultiPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B75E5C435CF097C983467FC2 /* Test_MultiPolygon.cpp */; };
+		0805E9D58F574C3DBBFBB98D /* Test_Subdivision2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9CB2FD1FD9BD4F1FB502EC07 /* Test_Subdivision2D.cpp */; };
 		69BE70F1E9AA49D2A2E15E03 /* Test_MemoryReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1E0B8510EEB4E829EA47A55 /* Test_MemoryReader.cpp */; };
 		60D385EA96CD44DAA995E661 /* Test_MemoryWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 115D567387754927B5605CDA /* Test_MemoryWriter.cpp */; };
 		69FDB39386D048DDB82BA935 /* Test_ReaderLoad.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1D944C1CB1214AE4858985C0 /* Test_ReaderLoad.cpp */; };
@@ -4193,6 +4194,7 @@
 		B369622B957860456E509653 /* Test_BigInt.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BigInt.cpp; sourceTree = "<group>"; };
 		B5EACFA140224D61B0CA57D3 /* SimdFloat4.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SimdFloat4.hpp; sourceTree = "<group>"; };
 		B75E5C435CF097C983467FC2 /* Test_MultiPolygon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MultiPolygon.cpp; sourceTree = "<group>"; };
+		9CB2FD1FD9BD4F1FB502EC07 /* Test_Subdivision2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Subdivision2D.cpp; sourceTree = "<group>"; };
 		BABDF702AED04FE58DFEA5F0 /* Geometry2DConcepts.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Geometry2DConcepts.hpp; sourceTree = "<group>"; };
 		BE294983A7514B508DCCB002 /* Truchet.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Truchet.hpp; sourceTree = "<group>"; };
 		72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = DashedGrid.hpp; sourceTree = "<group>"; };
@@ -8589,6 +8591,7 @@
 				427183128F20406C94B67D32 /* Test_Geometry2D_Polygon.cpp */,
 				7049E7E4F7F14E7196743E3C /* Test_LineBufferPolygon.cpp */,
 				B75E5C435CF097C983467FC2 /* Test_MultiPolygon.cpp */,
+				9CB2FD1FD9BD4F1FB502EC07 /* Test_Subdivision2D.cpp */,
 				F64B962D0EE7CADB5F129E38 /* Test_Blob.cpp */,
 				927C51C0C4914367BB10A3E9 /* Test_MutableMappedMemoryView.cpp */,
 				A1E0B8510EEB4E829EA47A55 /* Test_MemoryReader.cpp */,
@@ -19436,6 +19439,7 @@
 				920E5794B6C44B628B9F7904 /* Test_Geometry2D_Polygon.cpp in Sources */,
 				20DCB0E4E3634E269B8D9992 /* Test_LineBufferPolygon.cpp in Sources */,
 				66C55B0F7F87E34B2274DEE9 /* Test_MultiPolygon.cpp in Sources */,
+				0805E9D58F574C3DBBFBB98D /* Test_Subdivision2D.cpp in Sources */,
 				3231D844BE176C480D164263 /* Test_Blob.cpp in Sources */,
 				A5CA1E9EBCFD4A949D025DA1 /* Test_MutableMappedMemoryView.cpp in Sources */,
 				69BE70F1E9AA49D2A2E15E03 /* Test_MemoryReader.cpp in Sources */,

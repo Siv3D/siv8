@@ -164,6 +164,7 @@
     <ClCompile Include="..\Test\Test_Geometry2D_Polygon.cpp" />
     <ClCompile Include="..\Test\Test_LineBufferPolygon.cpp" />
     <ClCompile Include="..\Test\Test_MultiPolygon.cpp" />
+    <ClCompile Include="..\Test\Test_Subdivision2D.cpp" />
     <ClCompile Include="..\Test\Test_Blob.cpp" />
     <ClCompile Include="..\Test\Test_MutableMappedMemoryView.cpp" />
     <ClCompile Include="..\Test\Test_MemoryReader.cpp" />

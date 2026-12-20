@@ -341,7 +341,8 @@ namespace s3d
 
 			for (;;)
 			{
-				assert(0 < edgeEnd(edge, &t));
+				[[maybe_unused]] const VertexID endID = edgeEnd(edge, &t);
+				assert(0 < endID);
 
 				if (0 <= IsRightOf2(t, start, diff))
 				{
@@ -353,7 +354,8 @@ namespace s3d
 
 			for (;;)
 			{
-				assert(0 < edgeBegin(edge, &t));
+				[[maybe_unused]] const VertexID beginID = edgeBegin(edge, &t);
+				assert(0 < beginID);
 
 				if (IsRightOf2(t, start, diff) < 0)
 				{
