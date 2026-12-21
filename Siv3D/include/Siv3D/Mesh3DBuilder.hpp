@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <concepts>
 # include "Mesh3D.hpp"
 # include "Mesh3DPlacement.hpp"
 
@@ -1028,6 +1029,64 @@ namespace s3d
 			const Mesh3DPlacement& placement,
 			const HeightFieldOptions& options = {});
 
+		/// @brief 各格子点の高さと勾配から地形を追加します。
+		/// @param samples 高さと勾配の格子
+		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
+		/// @param options UV 座標の生成設定
+		/// @return 成功時は追加された範囲、失敗時はエラー
+		/// @see @ref mesh3d_height_field_gradient
+		template <std::same_as<HeightFieldSample> Sample>
+		[[nodiscard]]
+		Mesh3DAddResult addHeightField(
+			const Grid<Sample>& samples,
+			SizeF sizeXZ,
+			const HeightFieldOptions& options = {});
+
+		/// @brief 各格子点の高さと勾配から地形を作成し、配置変換を適用して追加します。
+		/// @param samples 高さと勾配の格子
+		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
+		/// @param placement 適用する配置変換
+		/// @param options UV 座標の生成設定
+		/// @return 成功時は追加された範囲、失敗時はエラー
+		/// @see @ref mesh3d_height_field_gradient
+		template <std::same_as<HeightFieldSample> Sample>
+		[[nodiscard]]
+		Mesh3DAddResult addHeightField(
+			const Grid<Sample>& samples,
+			SizeF sizeXZ,
+			const Mesh3DPlacement& placement,
+			const HeightFieldOptions& options = {});
+
+		/// @brief callable で各格子点の高さと勾配を生成し、地形を追加します。
+		/// @param gridSize X 方向および Z 方向の頂点数
+		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
+		/// @param sampleFunction 格子点の列と行を表す `Point` を受け取り、`HeightFieldSample` を返す callable
+		/// @param options UV 座標の生成設定
+		/// @return 成功時は追加された範囲、失敗時はエラー
+		/// @see @ref mesh3d_height_field_gradient
+		[[nodiscard]]
+		Mesh3DAddResult addHeightField(
+			Size gridSize,
+			SizeF sizeXZ,
+			FunctionRef<HeightFieldSample(Point)> sampleFunction,
+			const HeightFieldOptions& options = {});
+
+		/// @brief callable で各格子点の高さと勾配を生成し、配置変換を適用して地形を追加します。
+		/// @param gridSize X 方向および Z 方向の頂点数
+		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
+		/// @param sampleFunction 格子点の列と行を表す `Point` を受け取り、`HeightFieldSample` を返す callable
+		/// @param placement 適用する配置変換
+		/// @param options UV 座標の生成設定
+		/// @return 成功時は追加された範囲、失敗時はエラー
+		/// @see @ref mesh3d_height_field_gradient
+		[[nodiscard]]
+		Mesh3DAddResult addHeightField(
+			Size gridSize,
+			SizeF sizeXZ,
+			FunctionRef<HeightFieldSample(Point)> sampleFunction,
+			const Mesh3DPlacement& placement,
+			const HeightFieldOptions& options = {});
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	addLoft
@@ -1315,6 +1374,17 @@ namespace s3d
 	private:
 
 		Mesh3D m_mesh;
+
+		Mesh3DAddResult addHeightFieldFromSamples(
+			const Grid<HeightFieldSample>& samples,
+			SizeF sizeXZ,
+			const HeightFieldOptions& options);
+
+		Mesh3DAddResult addHeightFieldFromSamples(
+			const Grid<HeightFieldSample>& samples,
+			SizeF sizeXZ,
+			const Mesh3DPlacement& placement,
+			const HeightFieldOptions& options);
 	};
 }
 

@@ -20,6 +20,11 @@ namespace
 	{
 		static_cast<Mesh3D (*)(const Grid<float>&, SizeF, const HeightFieldOptions&)>(&Mesh3D::HeightField);
 		static_cast<Mesh3D (*)(Size, SizeF, FunctionRef<double(Point)>, const HeightFieldOptions&)>(&Mesh3D::HeightField);
+		static_cast<Mesh3D (*)(const Grid<HeightFieldSample>&, SizeF, const HeightFieldOptions&)>(&Mesh3D::HeightField);
+		static_cast<Mesh3D (*)(Size, SizeF, FunctionRef<HeightFieldSample(Point)>, const HeightFieldOptions&)>(&Mesh3D::HeightField);
+		// Untyped grid initializers still select Grid<float>.
+		Mesh3D::HeightField({ 2, 2 }, SizeF{ 1, 1 });
+		Mesh3D::HeightField({}, SizeF{ 1, 1 });
 	});
 
 }
@@ -101,6 +106,65 @@ TEST_CASE("Mesh3D::HeightField irregular heights")
 	CHECK((mesh.vertices[5].pos) == (Float3{ -1.0f, 0.8f, 0.0f }));
 }
 
+TEST_CASE("Mesh3D::HeightField supplied gradients follow column and row spacing")
+{
+	// h(c, r) = c^2 + 3r^2. One column spans +2 in X, one row spans -6 in Z.
+	const Grid<HeightFieldSample> samples{
+		{ { 0, { 0, 0 } }, { 1, { 2, 0 } }, { 4, { 4, 0 } } },
+		{ { 3, { 0, 6 } }, { 4, { 2, 6 } }, { 7, { 4, 6 } } }
+	};
+	const SizeF sizeXZ{ 4, 6 };
+	const HeightFieldOptions options{ .uvScale = Vec2{ -2, 0 }, .uvOffset = Vec2{ 0.5, 1 } };
+	const Mesh3D mesh = Mesh3D::HeightField(samples, sizeXZ, options);
+	Mesh3DTest::CheckMeshGeometry(mesh);
+	REQUIRE(mesh.vertexCount() == 6);
+	CHECK(mesh.triangleCount() == 4);
+	CHECK(mesh.vertices.front().normal == Float3::UnitY());
+	const auto& corner = mesh.vertices.back();
+	CHECK((corner.pos == Float3{ 2, 7, -3 }));
+	CHECK((corner.tex == Float2{ -1.5f, 1 }));
+	CHECK(corner.normal.epsilonEquals(Float3{ -2, 1, 1 }.normalized(), FrameEpsilon));
+	CHECK(corner.tangent.xyz().epsilonEquals(Float3{ -1, -2, 0 }.normalized(), FrameEpsilon));
+	CHECK(corner.tangent.w == -1);
+
+	Array<Point> calls;
+	const Mesh3D generated = Mesh3D::HeightField(samples.size(), sizeXZ, [&](Point p)
+	{
+		calls.push_back(p);
+		return samples[p];
+	}, options);
+	Mesh3DTest::CheckMeshDataEqual(generated, mesh);
+	CHECK((calls == Array<Point>{ { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } }));
+}
+
+TEST_CASE("Mesh3D::HeightField Perlin gradients match across tiles of different resolutions")
+{
+	const PerlinNoiseF noise{ 42 };
+	const auto tile = [&](const int32 n, const float baseX, const float step)
+	{
+		Grid<HeightFieldSample> samples{ Size{ n, n } };
+		noise.batchOctaveMean0_1WithGradient(samples.begin(), samples.size(),
+			baseX, 0.25f, step, -step, { 3 }, [step](const auto& s)
+			{
+				return HeightFieldSample{ s.value, s.gradient * Float2{ step, -step } };
+			});
+		return Mesh3D::HeightField(samples, SizeF{ 2, 2 });
+	};
+
+	const Mesh3D left = tile(3, 0.125f, 0.125f);
+	const Mesh3D right = tile(5, 0.375f, 0.0625f);
+	REQUIRE(left.vertexCount() == 9);
+	REQUIRE(right.vertexCount() == 25);
+	for (size_t y = 0; y < 3; ++y)
+	{
+		const auto& a = left.vertices[y * 3 + 2];
+		const auto& b = right.vertices[y * 2 * 5];
+		CHECK(a.pos.epsilonEquals(b.pos + Float3{ 2, 0, 0 }, FrameEpsilon));
+		CHECK(a.normal.epsilonEquals(b.normal, FrameEpsilon));
+		CHECK(a.tangent.epsilonEquals(b.tangent, FrameEpsilon));
+	}
+}
+
 TEST_CASE("Mesh3D::HeightField boundary values")
 {
 	const Grid<float> minimum{
@@ -146,6 +210,12 @@ TEST_CASE("Mesh3D::HeightField invalid arguments")
 	CHECK(Mesh3D::HeightField(nonFinite, SizeF{ 1.0, 1.0 }).isEmpty());
 	nonFinite[0][0] = std::numeric_limits<float>::infinity();
 	CHECK(Mesh3D::HeightField(nonFinite, SizeF{ 1.0, 1.0 }).isEmpty());
+
+	Grid<HeightFieldSample> samples(2, 2, HeightFieldSample{});
+	samples[1][1].gradient.x = std::numeric_limits<float>::quiet_NaN();
+	CHECK(Mesh3D::HeightField(samples, SizeF{ 1, 1 }).isEmpty());
+	samples[1][1] = HeightFieldSample{ std::numeric_limits<float>::infinity(), { 0, 0 } };
+	CHECK(Mesh3D::HeightField(samples, SizeF{ 1, 1 }).isEmpty());
 
 	CHECK(Mesh3D::HeightField(valid, SizeF{ 1.0, 1.0 },
 		HeightFieldOptions{ .uvScale = Vec2{

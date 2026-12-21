@@ -11,6 +11,7 @@
 
 # pragma once
 # include <array>
+# include <concepts>
 # include <initializer_list>
 # include <span>
 # include "Common.hpp"
@@ -275,6 +276,24 @@ namespace s3d
 
 		/// @brief 生成する端面。未指定の場合、開路では両端面を生成し、閉路では端面を生成しません。
 		Optional<Mesh3DEndCaps> endCaps;
+	};
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	HeightFieldSample
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 高さフィールドの 1 つの格子点における高さと勾配
+	/// @remark 列が増える向きが +X、行が増える向きが −Z です。格子間隔は `Mesh3D::HeightField()` が地形の大きさから求めます。
+	struct HeightFieldSample
+	{
+		/// @brief 頂点の Y 座標
+		float height = 0.0f;
+
+		/// @brief 高さを列番号、行番号でそれぞれ偏微分した値
+		/// @remark ノイズ値を H 倍して高さにするときは、ノイズの勾配に `Float2{ H * xStep, H * yStep }` を成分ごとに掛けます。
+		Float2 gradient = Float2::Zero();
 	};
 
 	////////////////////////////////////////////////////////////////
@@ -1015,6 +1034,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 格子状の高さデータから地形の 3D メッシュを作成します。
+		/// @anchor mesh3d_height_field
 		/// @param heights 各頂点の Y 座標を格納した高さデータ。幅と高さがそれぞれ 2 以上である必要があります。
 		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
 		/// @param options UV 座標の生成設定
@@ -1043,6 +1063,38 @@ namespace s3d
 			Size gridSize,
 			SizeF sizeXZ,
 			FunctionRef<double(Point)> heightFunction,
+			const HeightFieldOptions& options = {});
+
+		/// @brief 各格子点の高さと勾配から地形の 3D メッシュを作成します。
+		/// @anchor mesh3d_height_field_gradient
+		/// @param samples 高さと勾配を格納した `Grid<HeightFieldSample>`。幅と高さがそれぞれ 2 以上で、すべての成分が有限である必要があります。
+		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
+		/// @param options UV 座標の生成設定
+		/// @return 生成した 3D メッシュ。引数が不正な場合、または頂点数が上限を超える場合は空の 3D メッシュ
+		/// @remark 各点の勾配と格子間隔から法線と接線を求めます。同じ間隔の地形を並べる場合、境界で高さと勾配をそろえると陰影もつながります。
+		/// @remark 頂点位置、三角形の接続、UV 座標は高さだけを指定する場合と同じです。
+		/// @remark callable 版は呼び出しごとに一時的な格子を作ります。生成済みの格子を渡せば、その確保と再評価を省けます。
+		/// @see HeightFieldSample, @ref mesh3d_height_field
+		template <std::same_as<HeightFieldSample> Sample>
+		[[nodiscard]]
+		static Mesh3D HeightField(
+			const s3d::Grid<Sample>& samples,
+			SizeF sizeXZ,
+			const HeightFieldOptions& options = {});
+
+		/// @brief callable で各格子点の高さと勾配を生成し、地形の 3D メッシュを作成します。
+		/// @param gridSize X 方向および Z 方向の頂点数
+		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
+		/// @param sampleFunction 格子点の列と行を表す `Point` を受け取り、`HeightFieldSample` を返す callable
+		/// @param options UV 座標の生成設定
+		/// @return 生成した 3D メッシュ。引数や戻り値が不正な場合、または頂点数が上限を超える場合は空の 3D メッシュ
+		/// @remark 各格子点で行優先に 1 回ずつ評価し、非有限値があればその時点で終了します。
+		/// @see @ref mesh3d_height_field_gradient
+		[[nodiscard]]
+		static Mesh3D HeightField(
+			Size gridSize,
+			SizeF sizeXZ,
+			FunctionRef<HeightFieldSample(Point)> sampleFunction,
 			const HeightFieldOptions& options = {});
 
 		////////////////////////////////////////////////////////////////
@@ -1742,6 +1794,13 @@ namespace s3d
 		/// @remark UV 座標は変更されません。
 		/// @remark 拡大率の積が負の場合、接線の `w` 成分と三角形の巻き順を反転し、表裏を維持します。
 		Mesh3D& scale(Vec3 scale) noexcept;
+
+	private:
+
+		static Mesh3D HeightFieldFromSamples(
+			const s3d::Grid<HeightFieldSample>& samples,
+			SizeF sizeXZ,
+			const HeightFieldOptions& options);
 
 	};
 }

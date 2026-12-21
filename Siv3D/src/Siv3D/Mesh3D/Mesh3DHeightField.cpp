@@ -12,6 +12,7 @@
 # include <Siv3D/Mesh3D.hpp>
 # include "Mesh3DCommon.hpp"
 # include <cmath>
+# include <type_traits>
 
 namespace s3d
 {
@@ -126,10 +127,18 @@ namespace s3d
 		}
 
 		[[nodiscard]]
+		static bool IsValidSample(const HeightFieldSample& sample) noexcept
+		{
+			return (std::isfinite(sample.height) && sample.gradient.isFinite());
+		}
+
+		template <class Sample>
+		[[nodiscard]]
 		static Mesh3DAddResult AppendPreparedHeightField(
 			Mesh3D& mesh,
-			const Grid<float>& heights,
-			const HeightFieldLayout& layout)
+			const Grid<Sample>& heights,
+			const HeightFieldLayout& layout,
+			const SizeF sizeXZ)
 		{
 			size_t vertexBase;
 			size_t triangleBase;
@@ -139,6 +148,14 @@ namespace s3d
 				return OperationFailed(Mesh3DErrorCode::SizeLimit,
 					U"Mesh3D::HeightField(): The generated mesh exceeds the supported size");
 			}
+
+			Vec2 gradientScale;
+			if constexpr (std::is_same_v<Sample, HeightFieldSample>)
+			{
+				// Use nominal spacing so rounding of the stored positions cannot tilt a shared edge.
+				gradientScale = Vec2{ (layout.segmentsX / sizeXZ.x), (layout.segmentsZ / sizeXZ.y) };
+			}
+
 			for (size_t z = 0; z < layout.rowCount; ++z)
 			{
 				const size_t upperZ = ((z == 0) ? 0 : (z - 1));
@@ -147,25 +164,41 @@ namespace s3d
 
 				for (size_t x = 0; x < layout.columnCount; ++x)
 				{
-					const size_t leftX = ((x == 0) ? 0 : (x - 1));
-					const size_t rightX = (((x + 1) == layout.columnCount) ? x : (x + 1));
-					const Vec3 xDerivative{
-						(static_cast<double>(layout.xPositions[rightX]) - layout.xPositions[leftX]),
-						(static_cast<double>(heights[z][rightX]) - heights[z][leftX]),
-						0.0
-					};
-					const Vec3 vDerivative{
-						0.0,
-						(static_cast<double>(heights[lowerZ][x]) - heights[upperZ][x]),
-						(static_cast<double>(layout.zPositions[lowerZ]) - layout.zPositions[upperZ])
-					};
-					const Vec3 normal = xDerivative.cross(vDerivative).normalized();
-					const Vec3 tangent = xDerivative.normalized();
+					float height;
+					Vec3 normal, tangent;
+					if constexpr (std::is_same_v<Sample, HeightFieldSample>)
+					{
+						const auto& sample = heights[z][x];
+						const Vec2 slope = (Vec2{ sample.gradient } * gradientScale);
+						height = sample.height;
+						// Columns run along +X and rows along -Z.
+						normal = Vec3{ -slope.x, 1.0, slope.y }.normalized();
+						tangent = Vec3{ 1.0, slope.x, 0.0 }.normalized();
+					}
+					else
+					{
+						height = heights[z][x];
+						const size_t leftX = ((x == 0) ? 0 : (x - 1));
+						const size_t rightX = (((x + 1) == layout.columnCount) ? x : (x + 1));
+						const Vec3 xDerivative{
+							(static_cast<double>(layout.xPositions[rightX]) - layout.xPositions[leftX]),
+							(static_cast<double>(heights[z][rightX]) - heights[z][leftX]),
+							0.0
+						};
+						const Vec3 vDerivative{
+							0.0,
+							(static_cast<double>(heights[lowerZ][x]) - heights[upperZ][x]),
+							(static_cast<double>(layout.zPositions[lowerZ]) - layout.zPositions[upperZ])
+						};
+						normal = xDerivative.cross(vDerivative).normalized();
+						tangent = xDerivative.normalized();
+					}
+
 					const float u = static_cast<float>(static_cast<double>(x) / layout.segmentsX);
 					const size_t vertexIndex = (vertexBase + z * layout.columnCount + x);
 
 					mesh.vertices[vertexIndex] = Vertex3D{
-						.pos = Float3{ layout.xPositions[x], heights[z][x], layout.zPositions[z] },
+						.pos = Float3{ layout.xPositions[x], height, layout.zPositions[z] },
 						.normal = normal,
 						.tex = Float2{
 							(layout.uvOffset.x + (layout.uvScale.x * u)),
@@ -198,6 +231,59 @@ namespace s3d
 
 			return AddedRange(mesh, vertexBase, triangleBase);
 		}
+
+		template <class Sample, class Function>
+		[[nodiscard]]
+		static Mesh3DAddResult AppendGeneratedHeightField(
+			Mesh3D& mesh,
+			const Size gridSize,
+			const SizeF sizeXZ,
+			const Function function,
+			const HeightFieldOptions& options)
+		{
+			if ((gridSize.x < 2)
+				|| (gridSize.y < 2))
+			{
+				return OperationFailed(Mesh3DErrorCode::InvalidArgument,
+					U"Mesh3D::HeightField(): The grid dimensions are invalid");
+			}
+
+			HeightFieldLayout layout;
+			if (const auto error = PrepareHeightFieldLayout(
+				static_cast<size_t>(gridSize.x), static_cast<size_t>(gridSize.y),
+				sizeXZ, options, layout))
+			{
+				return OperationFailed(error->code, error->message);
+			}
+
+			// Finish sampling before modifying the builder, including when a callback throws.
+			Grid<Sample> heights{ gridSize };
+			for (int32 y = 0; y < gridSize.y; ++y)
+			{
+				for (int32 x = 0; x < gridSize.x; ++x)
+				{
+					const Point point{ x, y };
+					const auto sample = function(point);
+					if constexpr (std::is_same_v<Sample, HeightFieldSample>)
+					{
+						if (not IsValidSample(sample))
+						{
+							return OperationFailed(Mesh3DErrorCode::NumericRange,
+								U"Mesh3D::HeightField(): Every height and gradient must be finite");
+						}
+					}
+					else if (not IsFloatRepresentable(sample))
+					{
+						return OperationFailed(Mesh3DErrorCode::NumericRange,
+							U"Mesh3D::HeightField(): Every generated height must be finite and representable as float");
+					}
+
+					heights[y][x] = static_cast<Sample>(sample);
+				}
+			}
+
+			return AppendPreparedHeightField(mesh, heights, layout, sizeXZ);
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -228,7 +314,7 @@ namespace s3d
 			}
 		}
 
-		return AppendPreparedHeightField(mesh, heights, layout);
+		return AppendPreparedHeightField(mesh, heights, layout, sizeXZ);
 	}
 
 	Mesh3DAddResult Mesh3DDetail::AppendHeightField(
@@ -238,39 +324,42 @@ namespace s3d
 		const FunctionRef<double(Point)> heightFunction,
 		const HeightFieldOptions& options)
 	{
-		if ((gridSize.x < 2)
-			|| (gridSize.y < 2))
-		{
-			return OperationFailed(Mesh3DErrorCode::InvalidArgument,
-				U"Mesh3D::HeightField(): The grid dimensions are invalid");
-		}
+		return AppendGeneratedHeightField<float>(mesh, gridSize, sizeXZ, heightFunction, options);
+	}
 
+	Mesh3DAddResult Mesh3DDetail::AppendHeightField(
+		Mesh3D& mesh,
+		const Grid<HeightFieldSample>& samples,
+		const SizeF sizeXZ,
+		const HeightFieldOptions& options)
+	{
 		HeightFieldLayout layout;
 		if (const auto error = PrepareHeightFieldLayout(
-			static_cast<size_t>(gridSize.x), static_cast<size_t>(gridSize.y),
-			sizeXZ, options, layout))
+			samples.width(), samples.height(), sizeXZ, options, layout))
 		{
 			return OperationFailed(error->code, error->message);
 		}
 
-		Grid<float> heights{ gridSize };
-		for (int32 y = 0; y < gridSize.y; ++y)
+		for (const auto& sample : samples)
 		{
-			for (int32 x = 0; x < gridSize.x; ++x)
+			if (not IsValidSample(sample))
 			{
-				const Point point{ x, y };
-				const double height = heightFunction(point);
-				if (not IsFloatRepresentable(height))
-				{
-					return OperationFailed(Mesh3DErrorCode::NumericRange,
-						U"Mesh3D::HeightField(): Every generated height must be finite and representable as float");
-				}
-
-				heights[y][x] = static_cast<float>(height);
+				return OperationFailed(Mesh3DErrorCode::NumericRange,
+					U"Mesh3D::HeightField(): Every height and gradient must be finite");
 			}
 		}
 
-		return AppendPreparedHeightField(mesh, heights, layout);
+		return AppendPreparedHeightField(mesh, samples, layout, sizeXZ);
+	}
+
+	Mesh3DAddResult Mesh3DDetail::AppendHeightField(
+		Mesh3D& mesh,
+		const Size gridSize,
+		const SizeF sizeXZ,
+		const FunctionRef<HeightFieldSample(Point)> sampleFunction,
+		const HeightFieldOptions& options)
+	{
+		return AppendGeneratedHeightField<HeightFieldSample>(mesh, gridSize, sizeXZ, sampleFunction, options);
 	}
 
 	Mesh3D Mesh3D::HeightField(
@@ -291,6 +380,27 @@ namespace s3d
 	{
 		Mesh3D mesh;
 		(void)Mesh3DDetail::AppendHeightField(mesh, gridSize, sizeXZ, heightFunction, options);
+		return mesh;
+	}
+
+	Mesh3D Mesh3D::HeightFieldFromSamples(
+		const s3d::Grid<HeightFieldSample>& samples,
+		const SizeF sizeXZ,
+		const HeightFieldOptions& options)
+	{
+		Mesh3D mesh;
+		(void)Mesh3DDetail::AppendHeightField(mesh, samples, sizeXZ, options);
+		return mesh;
+	}
+
+	Mesh3D Mesh3D::HeightField(
+		const Size gridSize,
+		const SizeF sizeXZ,
+		const FunctionRef<HeightFieldSample(Point)> sampleFunction,
+		const HeightFieldOptions& options)
+	{
+		Mesh3D mesh;
+		(void)Mesh3DDetail::AppendHeightField(mesh, gridSize, sizeXZ, sampleFunction, options);
 		return mesh;
 	}
 

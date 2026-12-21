@@ -25,6 +25,7 @@ and [Loft](../../app-dev/guides/mesh3d-loft.md) for section frames and migration
 
 - [Assembly](../../Test/Manual/Mesh3DAssemblyExamples.md)
 - [Loft](../../Test/Manual/Mesh3DLoftExamples.md)
+- [Lighting across height field tiles](../../Test/Manual/Mesh3DHeightField.md)
 - [Attachment frames and open grids](../../Test/Manual/Mesh3DModelingStudies.md)
 
 These documents own execution steps, expected results, and complete test programs.
