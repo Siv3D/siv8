@@ -12,6 +12,7 @@
 # include <Siv3D/ParticleSystem2D.hpp>
 # include <Siv3D/RandomDuration.hpp>
 # include <Siv3D/RandomVec2.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/FloatQuad.hpp>
 # include <Siv3D/SpriteSheet.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
@@ -76,16 +77,26 @@ namespace s3d
 		}
 
 		// Fixed steps such as 120 * (1 / 120) can fall just short of the lifetime.
+		template <class Velocity>
 		[[nodiscard]]
-		bool AdvanceParticle(Particle2D& p, const double dt)
+		bool AdvanceParticle(Particle2D& p, const double dt, const Velocity& velocity)
 		{
-			p.age += Duration{ dt };
+			const Duration age = (p.age + Duration{ dt });
 			const double life = p.lifeTime.count();
-			if ((life - std::min(0.5e-9, (life * 1e-6))) <= p.age.count())
+			if ((life - std::min(0.5e-9, (life * 1e-6))) <= age.count())
 			{
 				return false;
 			}
 
+			if constexpr (not std::same_as<Velocity, std::nullptr_t>)
+			{
+				if (0.0 < dt)
+				{
+					p.velocity = velocity(p, dt);
+				}
+			}
+
+			p.age = age;
 			const Vec2 dv = (p.acceleration * dt);
 			p.pos += ((p.velocity + (dv * 0.5)) * dt);
 			p.velocity += dv;
@@ -93,11 +104,14 @@ namespace s3d
 			return true;
 		}
 
-		void AdvanceParticles(Array<Particle2D>& particles, const double deltaSec)
+		template <class Velocity>
+		void AdvanceParticles(Array<Particle2D>& particles, const double deltaSec, const Velocity& velocity)
 		{
 			if (deltaSec < 0.0)
 			{
-				throw Error{ "ParticleSystem2D::update(): Elapsed time must be non-negative." };
+				throw Error{ std::same_as<Velocity, std::nullptr_t>
+					? "ParticleSystem2D::update(): Elapsed time must be non-negative."
+					: "ParticleSystem2D::updateWithVelocity(): Elapsed time must be non-negative." };
 			}
 
 			if (deltaSec == 0.0)
@@ -107,9 +121,13 @@ namespace s3d
 
 			// Compact in place without changing the order of translucent particles.
 			auto out = particles.begin();
-			for (auto it = particles.begin(); it != particles.end(); ++it)
+			auto it = out;
+
+			// If velocity throws, keep the current particle and the unprocessed tail.
+			const ScopeExit compact{ [&]() noexcept { particles.erase(out, it); } };
+			for (; it != particles.end(); ++it)
 			{
-				if (AdvanceParticle(*it, deltaSec))
+				if (AdvanceParticle(*it, deltaSec, velocity))
 				{
 					if (out != it)
 					{
@@ -118,7 +136,6 @@ namespace s3d
 					++out;
 				}
 			}
-			particles.erase(out, particles.end());
 		}
 
 		[[nodiscard]]
@@ -264,25 +281,53 @@ namespace s3d
 
 	ParticleSystem2D& ParticleSystem2D::update(const double deltaSec)
 	{
-		// Updating bursts alone must not anchor a future moving emitter at the origin.
-		if ((m_rate == 0.0) || (deltaSec == 0.0))
-		{
-			AdvanceParticles(m_particles, deltaSec);
-			return *this;
-		}
-
-		return update(m_emitterPos.value_or(Vec2{ 0, 0 }), deltaSec);
+		return updateImpl(none, deltaSec, nullptr);
 	}
 
 	ParticleSystem2D& ParticleSystem2D::update(const Vec2 pos, const double deltaSec)
 	{
-		AdvanceParticles(m_particles, deltaSec);
-		const Vec2 from = m_emitterPos.value_or(pos);
-		m_emitterPos = pos;
+		return updateImpl(pos, deltaSec, nullptr);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	updateWithVelocity
+	//
+	////////////////////////////////////////////////////////////////
+
+	ParticleSystem2D& ParticleSystem2D::updateWithVelocity(const VelocityFunction velocity, const double deltaSec)
+	{
+		return updateImpl(none, deltaSec, velocity);
+	}
+
+	ParticleSystem2D& ParticleSystem2D::updateWithVelocity(const Vec2 pos, const VelocityFunction velocity, const double deltaSec)
+	{
+		return updateImpl(pos, deltaSec, velocity);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	updateImpl
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Velocity>
+	ParticleSystem2D& ParticleSystem2D::updateImpl(const Optional<Vec2> pos, const double deltaSec, const Velocity velocity)
+	{
+		AdvanceParticles(m_particles, deltaSec, velocity);
 		if ((m_rate == 0.0) || (deltaSec == 0.0))
 		{
+			// Updating bursts alone must not anchor a future moving emitter at the origin.
+			if (pos)
+			{
+				m_emitterPos = *pos;
+			}
 			return *this;
 		}
+
+		const Vec2 to = pos.value_or(m_emitterPos.value_or(Vec2{ 0, 0 }));
+		const Vec2 from = m_emitterPos.value_or(to);
+		m_emitterPos = to;
 
 		// Keep a fraction of a cycle, so a rate change preserves progress.
 		const double cycles = (m_phase + (deltaSec * m_rate));
@@ -296,9 +341,9 @@ namespace s3d
 		for (size_t i = count; i && (size() < m_maxParticles); --i)
 		{
 			const double age = ((static_cast<double>(i - 1) + m_phase) / m_rate);
-			const Vec2 origin = pos.lerp(from, (age / deltaSec));
+			const Vec2 origin = to.lerp(from, (age / deltaSec));
 			Particle2D p = MakeParticle(origin, m_emitter, m_rng);
-			if (AdvanceParticle(p, age))
+			if (AdvanceParticle(p, age, velocity))
 			{
 				m_particles.push_back(p);
 			}

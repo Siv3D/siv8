@@ -1,8 +1,9 @@
 # Perlin gradients
 
-Use a height and its gradient together to shade terrain, turn a 2D gradient
-through 90 degrees to move particles along contours, and light a changing
-slice of 3D noise. The [PerlinNoise API](../../Siv3D/include/Siv3D/PerlinNoise.hpp)
+Use a height and its gradient together to shade terrain, follow contours
+with `curl2D()`, and light a changing slice of 3D noise. For live advection
+through a moving field, see [Particle flow fields](ParticleSystem2D.md#particle-flow-fields).
+The [PerlinNoise API](../../Siv3D/include/Siv3D/PerlinNoise.hpp)
 returns derivatives in noise coordinates. Multiply each component by that
 axis's sampling step to get the change per pixel, or by its speed for the
 change per second.
@@ -78,8 +79,7 @@ Array<FlowPath> MakePaths(const PerlinNoiseF& noise)
 	// The field is stationary. Integrate each path once using the midpoint rule.
 	const auto step = [&](Float2 p)
 	{
-		const auto s = noise.octaveMeanWithGradient(p / 96.0f, { 3, 0.36f });
-		return s.gradient.rotated90() * 2.2f;
+		return noise.octaveMeanWithGradient(p / 96.0f, { 3, 0.36f }).curl2D() * 2.2f;
 	};
 	DefaultRNG rng{ 23 };
 	Array<FlowPath> paths(1400);

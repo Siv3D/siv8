@@ -15,6 +15,24 @@ namespace s3d
 {
 	////////////////////////////////////////////////////////////////
 	//
+	//	curl2D
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <Concept::FloatingPoint Float>
+	constexpr Vector2D<Float> BasicPerlinNoise<Float>::Sample2D::curl2D() const noexcept
+	{
+		return gradient.rotated90();
+	}
+
+	template <Concept::FloatingPoint Float>
+	constexpr Vector2D<Float> BasicPerlinNoise<Float>::Sample3D::curl2D() const noexcept
+	{
+		return gradient.xy().rotated90();
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	(constructor)
 	//
 	////////////////////////////////////////////////////////////////

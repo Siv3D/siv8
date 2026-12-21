@@ -117,6 +117,25 @@ TEMPLATE_TEST_CASE("PerlinNoise.slices_and_period", "", float, double)
 	}
 }
 
+TEMPLATE_TEST_CASE("PerlinNoise.curl2D", "", float, double)
+{
+	using Noise = BasicPerlinNoise<TestType>;
+	using Vector = Vector2D<TestType>;
+	constexpr typename Noise::Sample2D flat{ 0, { 3, 4 } };
+	constexpr typename Noise::Sample3D slice{ 0, { 3, 4, 7 } };
+	static_assert(flat.curl2D() == Vector{ -4, 3 });
+	static_assert(slice.curl2D() == flat.curl2D());
+	static_assert(typename Noise::Sample3D{ 0, { 0, 0, 5 } }.curl2D().isZero());
+
+	const Noise noise{ 42 };
+	const auto flow = [](const auto& s) { return s.curl2D(); };
+	Vector v;
+	noise.batchNoiseWithGradient(&v, 1, 1, 0.25, 0.5, 1, 1, flow);
+	CHECK(v == noise.noiseWithGradient(0.25, 0.5).gradient.rotated90());
+	noise.batchNoiseWithGradient(&v, 1, 1, 0.25, 0.5, 1, 1, 0.75, flow);
+	CHECK(v == noise.noiseWithGradient(0.25, 0.5, 0.75).gradient.xy().rotated90());
+}
+
 TEMPLATE_TEST_CASE("PerlinNoise.gradients_match_central_differences", "", float, double)
 {
 	using Float = TestType;

@@ -5,7 +5,8 @@
 Each study is a self-contained struct that draws over the caller's scene.
 The gallery supplies the background gradient and the playback controls.
 The separate [Twin Pulsars](#twin-pulsars) program below isolates layer
-visibility, restyling and replay at an exact tick.
+visibility, restyling and replay at an exact tick. [Particle flow fields](#particle-flow-fields)
+compares four ways of changing a particle's velocity during its lifetime.
 
 ### Run
 
@@ -1395,6 +1396,190 @@ void Main()
 		label(U"1     SPARKS     ", sparks.size(), U" / ", sparks.maxParticles()).drawAt(240, 672, light.withAlpha(burst ? 1 : 0.35));
 		label(U"2     STARS     ", stars.size(), U" / ", stars.maxParticles()).drawAt(640, 672, ice.withAlpha(spokes ? 1 : 0.35));
 		label(U"3     WAKE     ", wake.size(), U" / ", wake.maxParticles()).drawAt(1040, 672, violet.withAlpha(tail ? 1 : 0.35));
+	}
+}
+```
+
+## Particle flow fields
+
+Compare four motion rules at the same fixed time step. Each callback in
+`Fields::step()` receives the particle before it moves and the time `h` it
+will actually travel. Here `time` is the end of the tick, so `time - h`
+also gives the correct start time for a particle born partway through it.
+
+### Run
+
+1. Run this third program on its own. The four panels start after six seconds
+   of simulated motion. Watch the source of the sparks move back and forth.
+2. Press **Space** to pause. Tap **Right** to advance by 1/120 s per press.
+   Press **Space** again to resume.
+3. To compare wind with constant acceleration, replace the entire
+   `sparks.updateWithVelocity(...)` call with `sparks.update(sparkSource(), Dt);`
+   and run again. Keep the emitter, seed and drawing settings unchanged.
+
+### Expected results
+
+- **Water** follows the background contours. The midpoint sample helps the
+  dots turn through tight bends. The short lines show their current velocity.
+- **Luminous mist** rises through changing eddies. Nearby particles share the
+  same wind even when they were born at different times.
+- **Embers** keep some of their launch speed as they bend toward the wind.
+  The strokes follow their direction of travel. With ordinary `update()`
+  the sparks fan out on ballistic paths.
+- **Attraction** curves a gold stream around the moving ring using a damped
+  spring. It uses no noise.
+- Pausing freezes the emitters, the moving ring and the particles together.
+
+### Complete Main.cpp
+
+```cpp
+# include <Siv3D.hpp>
+
+constexpr Size Panel{ 298, 440 };
+constexpr double Dt = (1.0 / 120);
+
+Texture MakeContours(const PerlinNoise& noise)
+{
+	Image image{ Panel };
+	noise.batchOctaveMean(image.begin(), Panel, 0, 0, 1.0 / 110, 1.0 / 110, { 3, 0.35 }, [](double n)
+	{
+		const double line = Math::Saturate(1 - 16 * std::abs(std::remainder(12 * n, 1.0)));
+		return ColorF{ 0.018, 0.10 + 0.085 * line + 0.05 * n, 0.16 + 0.08 * line + 0.1 * n }.toColor();
+	});
+	return Texture{ image };
+}
+
+struct Fields
+{
+	const PerlinNoise current{ 42 }, plume{ 19 }, wind{ 54 };
+	ParticleSystem2D water, mist, sparks, orbit;
+	double time = 0;
+
+	Fields()
+	{
+		water.restart(11).setEmitter(360_Hz, { .speed = 0, .lifeTime = { 2.0, 3.6 }, .size = { 0.8, 1.6 },
+			.source = RectF{ -30, -30, Panel.x + 60, Panel.y + 60 } });
+		mist.restart(12).setEmitter(440_Hz, { .speed = 0, .lifeTime = { 4.0, 5.8 }, .size = { 0.6, 1.6 },
+			.source = RectF{ 0, 0, 86, 46 } }).setEmitterPos({ 106, 430 });
+		sparks.restart(13).setEmitter(230_Hz, { .speed = { 290, 820 }, .direction = { -20_deg, 20_deg },
+			.lifeTime = { 1.6, 4.6 }, .acceleration = { 0, 148 }, .size = { 0.8, 2.6 }, .source = Circle{ 14 } });
+		orbit.restart(14).setEmitter(360_Hz, { .speed = { 190, 255 }, .direction = { 75_deg, 105_deg },
+			.lifeTime = { 2.4, 3.3 }, .size = { 0.7, 1.8 }, .source = Circle{ 9 } }).setEmitterPos({ 94, 42 });
+		for (int i = 0; i < 720; ++i) { step(); }
+	}
+
+	Vec2 sparkSource() const { return { 86 + 46 * std::sin(1.6 * time), 399 }; }
+	Vec2 center() const { return { 149 + 52 * std::sin(time * 1.6), 224 + 57 * std::cos(time * 1.1) }; }
+
+	void step()
+	{
+		time += Dt;
+
+		// Sample halfway along the predicted step to follow tight bends.
+		const auto flow = [&](Vec2 pos)
+		{
+			return current.octaveMeanWithGradient(pos / 110, { 3, 0.35 }).curl2D() * 108;
+		};
+		water.updateWithVelocity([&](const Particle2D& p, double h)
+		{
+			return flow(p.pos + flow(p.pos) * (h * 0.5));
+		}, Dt);
+
+		// A particle born during this tick starts at time - h.
+		mist.updateWithVelocity([&](const Particle2D& p, double h)
+		{
+			const Vec2 q = p.pos / 128;
+			const auto s = plume.octaveMeanWithGradient(q.x, q.y, (time - h) * 0.28, { 3, 0.34 });
+			return Vec2{ 0, -106 } + s.curl2D() * 104;
+		}, Dt);
+
+		// Preserve some incoming velocity. The emitter's gravity acts after this.
+		sparks.updateWithVelocity(sparkSource(), [&](const Particle2D& p, double h)
+		{
+			const Vec2 q = p.pos / 128;
+			const auto s = wind.octaveMeanWithGradient(q.x, q.y, (time - h) * 0.28, { 3, 0.34 });
+			const Vec2 target = Vec2{ 83, -86 } + s.curl2D() * 104;
+			return p.velocity.lerp(target, 1 - std::exp(-2.1 * h));
+		}, Dt);
+
+		// A moving spring with damping needs no noise.
+		const Vec2 attractor = center();
+		orbit.updateWithVelocity([&](const Particle2D& p, double h)
+		{
+			return (p.velocity + (attractor - p.pos) * (12 * h)) * std::exp(-1.3 * h);
+		}, Dt);
+	}
+};
+
+void Main()
+{
+	Window::Resize(1280, 610);
+	Scene::Configure(SceneConfig::Fixed({ 1280, 610 }));
+	Scene::SetBackground(Color{ 13, 22, 34 });
+	const Font title{ 29, Typeface::Heavy }, label{ 20, Typeface::Bold }, note{ 16, Typeface::Medium };
+	Fields f;
+	const Texture contours = MakeContours(f.current), dot{ ParticleImage::SoftDot(64) };
+	const ParticleCurve<ColorF> mistTint{ { 0, ColorF{ 0.12, 0.74, 1 } }, { 0.57, ColorF{ 0.95, 0.24, 0.94 } } };
+	P2StepClock clock{ 120_Hz };
+	bool paused = false;
+
+	while (System::Update())
+	{
+		if (KeySpace.down()) { paused = !paused; }
+		const int steps = paused ? int(KeyRight.down()) : clock.advance().count;
+		for (int i = 0; i < steps; ++i) { f.step(); }
+
+		title(U"Particle flow fields").draw(20, 13);
+		note(U"120 Hz     /     Space   ", paused ? U"Resume     /     Right   Step" : U"Pause")
+			.draw(Anchor::TopRight, 1260, 25, ColorF{ 0.71, 0.78, 0.86 });
+		const auto caption = [&](int x, StringView name, StringView rule, ColorF color)
+		{
+			label(name).draw(x, 66);
+			Circle{ x + 6, 576, 4 }.draw(color);
+			note(rule).draw(x + 20, 564, color);
+		};
+		caption(20, U"Water", U"Steady flow along contours", ColorF{ U"#76E7DA" });
+		caption(334, U"Luminous mist", U"Rising through moving eddies", ColorF{ U"#DDB1FB" });
+		caption(648, U"Embers", U"Wind, drag and gravity", ColorF{ U"#FFB16B" });
+		caption(962, U"Attraction", U"Moving center and damping", ColorF{ U"#FFE992" });
+		{
+			const ScopedViewport2D view{ 20, 106, Panel };
+			contours.draw();
+			for (const auto& p : f.water.particles())
+			{
+				const double a = Math::Saturate(7 * Min(p.progress(), 1 - p.progress()));
+				Line{ p.pos - p.velocity * 0.12, p.pos }.draw(p.size, ColorF{ 0.1, 0.7, 1, 0 }, ColorF{ 0.32, 1, 0.86, a });
+				Circle{ p.pos, p.size }.draw(ColorF{ 0.8, 1, 1, a });
+			}
+		}
+		{
+			const ScopedViewport2D view{ 334, 106, Panel };
+			Rect{ Panel }.draw(Arg::top = ColorF{ U"#12102B" }, Arg::bottom = ColorF{ U"#081B38" });
+			const ScopedRenderStates2D blend{ BlendState::Additive };
+			f.mist.draw(dot, { .scale = 28, .alpha = { 0.088, 0 }, .tint = mistTint });
+			f.mist.draw(dot, { .scale = 4.8, .alpha = { 0.81, 0, EaseInQuad }, .tint = mistTint });
+		}
+		{
+			const ScopedViewport2D view{ 648, 106, Panel };
+			Rect{ Panel }.draw(Arg::top = ColorF{ U"#100E20" }, Arg::bottom = ColorF{ U"#390F1A" });
+			const ScopedRenderStates2D blend{ BlendState::Additive };
+			dot.resized(440, 270).drawAt(f.sparkSource(), ColorF{ 1, 0.29, 0.04, 0.47 });
+			dot.resized(150, 21).drawAt(f.sparkSource(), ColorF{ 1, 0.76, 0.23 });
+			f.sparks.draw(dot, { .scale = 12, .alpha = { 0.35, 0 }, .tint = ColorF{ 1, 0.22, 0.02 } });
+			f.sparks.draw({ .scaleY = { 7, 1 }, .tint = { ColorF{ 1, 0.82, 0.32 }, ColorF{ 1, 0.12, 0.02 } },
+				.alignToVelocity = true });
+		}
+		{
+			const ScopedViewport2D view{ 962, 106, Panel };
+			Rect{ Panel }.draw(Arg::top = ColorF{ U"#0E1626" }, Arg::bottom = ColorF{ U"#1E1927" });
+			const ScopedRenderStates2D blend{ BlendState::Additive };
+			const ColorF gold{ 1, 0.74, 0.17 };
+			f.orbit.draw(dot, { .scale = 14, .alpha = { 0.1, 0 }, .tint = gold });
+			f.orbit.draw({ .scaleY = { 9, 1 }, .tint = { gold, ColorF{ 1, 0.32, 0.1 } }, .alignToVelocity = true });
+			dot.resized(95).drawAt(f.center(), gold);
+			Circle{ f.center(), 6 }.draw();
+			Circle{ f.center(), 15 }.drawFrame(1.5, gold);
+		}
 	}
 }
 ```

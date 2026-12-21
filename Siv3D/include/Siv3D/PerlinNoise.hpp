@@ -80,6 +80,13 @@ namespace s3d
 
 			/// @brief X, Y による偏微分
 			Vector2D<value_type> gradient;
+
+			/// @brief ノイズの等高線に沿う 2 次元の流れ（カールノイズ）を返します。
+			/// @anchor perlin_noise_curl_2d
+			/// @return 入力座標での勾配を時計回りに 90° 回転した `{ -gradient.y, gradient.x }`。正規化はしません。
+			/// @remark 例えば `noise.noiseWithGradient(pos / 128).curl2D() * 90` で渦の大きさと流速を調整できます。
+			[[nodiscard]]
+			constexpr Vector2D<value_type> curl2D() const noexcept;
 		};
 
 		/// @brief 3 次元のノイズ値と勾配
@@ -90,6 +97,13 @@ namespace s3d
 
 			/// @brief X, Y, Z による偏微分
 			Vector3D<value_type> gradient;
+
+			/// @brief Z を固定した XY 断面で、ノイズの等高線に沿う 2 次元の流れ（カールノイズ）を返します。
+			/// @return `{ -gradient.y, gradient.x }`
+			/// @remark Z に時間を指定すると、時間とともに変わる流れを作れます。
+			/// @see @ref perlin_noise_curl_2d
+			[[nodiscard]]
+			constexpr Vector2D<value_type> curl2D() const noexcept;
 		};
 
 		////////////////////////////////////////////////////////////////

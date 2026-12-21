@@ -83,6 +83,16 @@ namespace s3d
 		return update(pos, deltaTime.count());
 	}
 
+	inline ParticleSystem2D& ParticleSystem2D::updateWithVelocity(const VelocityFunction velocity, const Duration& deltaTime)
+	{
+		return updateWithVelocity(velocity, deltaTime.count());
+	}
+
+	inline ParticleSystem2D& ParticleSystem2D::updateWithVelocity(const Vec2 pos, const VelocityFunction velocity, const Duration& deltaTime)
+	{
+		return updateWithVelocity(pos, velocity, deltaTime.count());
+	}
+
 	inline const ParticleSystem2D& ParticleSystem2D::draw(const SpriteSheet& sheet, const ParticleStyle2D& style) const
 	{
 		return draw(sheet, ParticleFrame2D::ByTag(), style);

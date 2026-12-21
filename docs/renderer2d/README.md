@@ -42,6 +42,7 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
   [Bidirectional paragraph proposal](proposals/text-rendering.md#段落内の双方向処理)
 - **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers)
 - **Manual galleries** [Particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
+  [Particle flow fields](../../Test/Manual/ParticleSystem2D.md#particle-flow-fields) |
   [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
   [TextStyle](../../Test/Manual/TextStyle.md) |
   [PatternCollection](../../Test/Manual/PatternCollection.md) |

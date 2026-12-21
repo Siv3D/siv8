@@ -162,6 +162,106 @@ TEST_CASE("ParticleSystem2D::moving_source_and_partial_step")
 	}
 }
 
+TEST_CASE("ParticleSystem2D::updateWithVelocity_motion")
+{
+	ParticleSystem2D particles;
+	REQUIRE(particles.add({ .lifeTime = 250ms }));
+	REQUIRE(particles.add({ .pos = { 1, 2 }, .velocity = { 4, 0 }, .acceleration = { 0, 16 },
+		.rotation = 1, .angularVelocity = -2, .age = 250ms }));
+	int calls = 0;
+	const auto steer = [&](const Particle2D& p, double dt)
+	{
+		++calls;
+		CHECK(dt == 0.25);
+		CHECK(p.pos == Vec2(1, 2));
+		CHECK(p.velocity == Vec2(4, 0));
+		CHECK(p.rotation == 1);
+		CHECK(p.age == 250ms);
+		return (p.velocity + Vec2{ 4, -8 });
+	};
+	particles.updateWithVelocity(steer, 0.0).updateWithVelocity(steer, 250ms);
+	CHECK(calls == 1);
+	REQUIRE(particles.size() == 1);
+	const auto& p = particles.particles().front();
+	CHECK(p.pos == Vec2(3, 0.5));
+	CHECK(p.velocity == Vec2(8, -4));
+	CHECK(p.rotation == 0.5);
+	CHECK(p.age == 500ms);
+}
+
+TEST_CASE("ParticleSystem2D::updateWithVelocity_moving_source")
+{
+	ParticleSystem2D particles;
+	particles.setEmitter(4_Hz, { .speed = 4, .direction = 0, .lifeTime = 750ms });
+	int calls = 0;
+	const auto flow = [&](const Particle2D& p, double dt)
+	{
+		++calls;
+		CHECK(p.age == 0s);
+		CHECK(p.pos == Vec2(80 * (1 - dt), 0));
+		return Vec2{ 0, 16 * dt };
+	};
+	// The first birth expires and the last has no time to move.
+	particles.updateWithVelocity({ 0, 0 }, flow, 0s).updateWithVelocity({ 80, 0 }, flow, 1.0);
+	CHECK(calls == 2);
+	REQUIRE(particles.size() == 3);
+	const auto ps = particles.particles();
+	CHECK(ps[0].pos == Vec2(40, 4));
+	CHECK(ps[1].pos == Vec2(60, 1));
+	CHECK(ps[2].pos == Vec2(80, 0));
+	CHECK(ps[2].velocity == Vec2(0, -4));
+	CHECK(ps[2].age == 0s);
+}
+
+TEST_CASE("ParticleSystem2D::updateWithVelocity_interrupted_compaction")
+{
+	ParticleSystem2D particles;
+	REQUIRE(particles.add({ .lifeTime = 100ms }));
+	for (uint32 tag = 1; tag <= 3; ++tag)
+	{
+		REQUIRE(particles.add({ .tag = tag }));
+	}
+	const auto steer = [](const Particle2D& p, double)
+	{
+		if (p.tag == 2)
+		{
+			throw Error{ "Interrupted" };
+		}
+		return Vec2{ 8, 0 };
+	};
+	CHECK_THROWS_AS(particles.updateWithVelocity(steer, 250ms), Error);
+	REQUIRE(particles.size() == 3);
+	const auto ps = particles.particles();
+	CHECK(ps[0].tag == 1);
+	CHECK(ps[0].pos == Vec2(2, 0));
+	CHECK(ps[1].tag == 2);
+	CHECK(ps[1].age == 0s);
+	CHECK(ps[2].tag == 3);
+	CHECK(ps[2].age == 0s);
+	CHECK(particles.update(750ms).size() == 2);
+}
+
+TEST_CASE("ParticleSystem2D::updateWithVelocity_replay")
+{
+	ParticleSystem2D particles{ 3 };
+	particles.restart(42).setEmitter(4_Hz, { .speed = { 20, 40 }, .lifeTime = 1s,
+		.acceleration = { 0, 16 }, .source = Circle{ 6 }, .tag = { 0, 7 } });
+	particles.update(375ms).update({ 30, 0 }, 375ms).update(375ms);
+	const Array<Particle2D> expected{ std::from_range, particles.particles() };
+	const auto keep = [](const Particle2D& p, double) { return p.velocity; };
+	particles.restart().updateWithVelocity(keep, 375ms)
+		.updateWithVelocity({ 30, 0 }, keep, 375ms).updateWithVelocity(keep, 375ms);
+	REQUIRE(particles.size() == expected.size());
+	for (size_t i = 0; i < expected.size(); ++i)
+	{
+		const auto& p = particles.particles()[i];
+		CHECK(p.pos.distanceFrom(expected[i].pos) == Test::Approx(0.0));
+		CHECK(p.velocity == expected[i].velocity);
+		CHECK(p.age == expected[i].age);
+		CHECK(p.tag == expected[i].tag);
+	}
+}
+
 TEST_CASE("ParticleSystem2D::phase_warp_and_resume")
 {
 	ParticleSystem2D particles;
@@ -232,6 +332,7 @@ TEST_CASE("ParticleSystem2D::invalid_emission_and_time")
 	CHECK_THROWS_AS(particles.setEmitter(1_Hz, { .size = -1 }), Error);
 	CHECK_THROWS_AS(particles.setEmitter(Hertz{ -1 }), Error);
 	CHECK_THROWS_AS(particles.update(-0.1), Error);
+	CHECK_THROWS_AS(particles.updateWithVelocity([](const Particle2D& p, double) { return p.velocity; }, -1ms), Error);
 	CHECK_THROWS_AS(particles.add({ .age = -1ms }), Error);
 	CHECK(particles.isEmpty());
 }

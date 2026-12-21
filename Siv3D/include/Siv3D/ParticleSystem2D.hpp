@@ -220,7 +220,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 等加速度で動く 2D 粒子のグループ
+	/// @brief 2D 粒子の放出・運動・描画を管理するグループ
+	/// @remark 等加速度運動には `update()`、風や引力に応じて粒子の速度を変えるには `updateWithVelocity()` を使います。
 	/// @remark 発生済みの粒子は発生位置を動かしても追従しません。更新を休むと停止し、描画を繰り返しても時間や乱数は進みません。
 	/// 数値は有限で、演算結果が表現可能な範囲で指定してください。
 	/// @code
@@ -328,6 +329,58 @@ namespace s3d
 		/// @return `*this`
 		/// @see update(Vec2, double)
 		ParticleSystem2D& update(Vec2 pos, const Duration& deltaTime) SIV3D_LIFETIMEBOUND;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	updateWithVelocity
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 更新前の粒子とその粒子を進める秒数から、区間の初速（px/s）を返す関数
+		using VelocityFunction = FunctionRef<Vec2(const Particle2D&, double)>;
+
+		/// @brief 粒子ごとに速度を決めてから、`update()` と同様に時間を進めます。
+		/// @anchor particle_update_with_velocity
+		/// @param velocity 区間の初速を返す関数。この呼び出しの間だけ使用します。
+		/// @param deltaSec 経過時間（秒、0 以上）
+		/// @return `*this`
+		/// @remark 関数の第 1 引数は更新直前の粒子、第 2 引数はその粒子を進める秒数です。
+		/// 途中で発生した粒子には発生後の秒数を渡し、進める時間が 0 の粒子と今回寿命に達する粒子には呼び出しません。
+		/// 戻り値を初速として粒子の加速度を適用します。流れの速度だけで動かす場合は加速度を 0 にします。
+		/// @pre 関数内で更新中のグループを変更したり、その粒子を列挙したりしないでください。粒子への参照は関数内でのみ有効です。
+		/// @throws Error 経過時間が負の場合
+		/// @exception ... 関数が送出した例外を伝播します。処理済みの変更は残ります。
+		/// @see update(double)
+		/// @code
+		/// smoke.updateWithVelocity([&](const Particle2D& p, double)
+		/// {
+		///     return noise.noiseWithGradient(p.pos / 128).curl2D() * 90 + Vec2{ 0, -60 };
+		/// });
+		/// @endcode
+		ParticleSystem2D& updateWithVelocity(VelocityFunction velocity, double deltaSec = Scene::DeltaTime()) SIV3D_LIFETIMEBOUND;
+
+		/// @brief 粒子ごとに速度を決めて時間を進めます。
+		/// @param velocity 区間の初速を返す関数
+		/// @param deltaTime 経過時間（0 以上）
+		/// @return `*this`
+		/// @see @ref particle_update_with_velocity
+		ParticleSystem2D& updateWithVelocity(VelocityFunction velocity, const Duration& deltaTime) SIV3D_LIFETIMEBOUND;
+
+		/// @brief 発生位置を移動しながら粒子ごとに速度を決めて時間を進めます。
+		/// @param pos 今回の発生位置
+		/// @param velocity 区間の初速を返す関数
+		/// @param deltaSec 経過時間（秒、0 以上）。0 なら起点だけを置き直します。
+		/// @return `*this`
+		/// @see @ref particle_update_with_velocity, update(Vec2, double)
+		ParticleSystem2D& updateWithVelocity(Vec2 pos, VelocityFunction velocity, double deltaSec = Scene::DeltaTime()) SIV3D_LIFETIMEBOUND;
+
+		/// @brief 発生位置を移動しながら粒子ごとに速度を決めて時間を進めます。
+		/// @param pos 今回の発生位置
+		/// @param velocity 区間の初速を返す関数
+		/// @param deltaTime 経過時間（0 以上）
+		/// @return `*this`
+		/// @see @ref particle_update_with_velocity, update(Vec2, double)
+		ParticleSystem2D& updateWithVelocity(Vec2 pos, VelocityFunction velocity, const Duration& deltaTime) SIV3D_LIFETIMEBOUND;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -443,6 +496,9 @@ namespace s3d
 		Optional<Vec2> m_emitterPos;
 		double m_rate = 0.0;
 		double m_phase = 0.0;
+
+		template <class Velocity>
+		ParticleSystem2D& updateImpl(Optional<Vec2> pos, double deltaSec, Velocity velocity);
 	};
 }
 

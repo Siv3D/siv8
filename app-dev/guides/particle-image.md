@@ -66,6 +66,18 @@ while (System::Update())
 透明黒から始めるとアルファが 0 のまま残り、背景に重ねたときに色が加算されます。
 煙が明るい背景でも手前に見えるよう、作例ではレイヤー内でアルファも合成しています。
 
+## 流れ場と粒子の速度
+
+[水流・霧・火の粉・引力の作例](../../Test/Manual/ParticleSystem2D.md#particle-flow-fields)では、
+[`updateWithVelocity()`](../../Siv3D/include/Siv3D/ParticleSystem2D.hpp) で発生後の粒子の軌道を変えています。
+水や煙を流れに乗せるには流速をそのまま返し、勢いを残す火の粉では `p.velocity.lerp(wind, 1 - std::exp(-k * h))` で風速 `wind` に近づけます。
+`k` が大きいほど速く風になじみます。重力は発生時の `acceleration` で設定できます。
+
+[`curl2D()`](../../Siv3D/include/Siv3D/PerlinNoise.hpp) はノイズの勾配を 90° 回転し、等高線に沿う流れを作ります。
+例えば `noise.noiseWithGradient(p.pos / 128).curl2D() * 90` では、128 を増やすと渦が大きくなり、90 を増やすと流れが速くなります。
+流れを時間で変えるには Z に時刻を渡します。更新終了時刻が `t` なら、関数が受け取る秒数 `h` を使って
+`t - h` で各粒子の移動開始時刻を求めます。粒子の年齢を使うと、同じ場所でも発生時刻によって風が変わります。
+
 ## 光点と光跡を重ねる
 
 [`SoftDot` と `Streak`](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は白い画像なので、
