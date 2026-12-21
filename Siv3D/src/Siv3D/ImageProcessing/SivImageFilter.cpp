@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <algorithm>
+# include <array>
 # include <cmath>
 # include <Siv3D/ImageFilter.hpp>
 # include "ImageProcessingCommon.hpp"
@@ -410,6 +411,80 @@ namespace s3d::ImageProcessing
 			Outline,
 		};
 
+		// Fixed, short windows can reduce contiguous rows without a queue.
+		template <AlphaOp Op, int32 Radius>
+		void SmallAlphaFilter(const ImageView src, const MutableImageView dst)
+		{
+			constexpr int32 Diameter = (2 * Radius + 1);
+			const auto combine = [](const uint8 a, const uint8 b)
+			{
+				return ((Op == AlphaOp::Erode) ? std::min(a, b) : std::max(a, b));
+			};
+
+			// Overlapping views share a stride. Walk away from unread input and
+			// retain whole alpha rows, including the original center for outlines.
+			const bool reverse = (std::less<const Color*>{}(src.data(), dst.data()) && Overlaps(src, dst));
+			const int32 width = src.width(), height = src.height();
+			const auto index = [=](const int32 y) { return (reverse ? (height - 1 - y) : y); };
+			const auto storage = std::make_unique_for_overwrite<uint8[]>(width * (Diameter + 1) + 2 * Radius);
+			std::array<uint8*, Diameter> rows;
+			for (int32 i = 0; i < Diameter; ++i)
+			{
+				rows[i] = (storage.get() + i * width);
+			}
+			uint8* const vertical = (storage.get() + Diameter * width + Radius);
+			std::fill_n((vertical - Radius), Radius, uint8{ 0 });
+			std::fill_n((vertical + width), Radius, uint8{ 0 });
+
+			for (int32 y = -2 * Radius; y < height; ++y)
+			{
+				std::rotate(rows.begin(), (rows.begin() + 1), rows.end());
+				uint8* const next = rows.back();
+				const int32 input = (y + Radius);
+				if ((input < 0) || (height <= input))
+				{
+					std::fill_n(next, width, uint8{ 0 });
+				}
+				else
+				{
+					const Color* const in = src[index(input)];
+					for (int32 x = 0; x < width; ++x)
+					{
+						next[x] = in[x].a;
+					}
+				}
+				if (y < 0)
+				{
+					continue;
+				}
+
+				for (int32 x = 0; x < width; ++x)
+				{
+					uint8 value = rows[0][x];
+					for (int32 i = 1; i < Diameter; ++i)
+					{
+						value = combine(value, rows[i][x]);
+					}
+					vertical[x] = value;
+				}
+
+				Color* const out = dst[index(y)];
+				for (int32 x = 0; x < width; ++x)
+				{
+					uint8 value = vertical[x];
+					for (int32 i = 1; i <= Radius; ++i)
+					{
+						value = combine(value, combine(vertical[x - i], vertical[x + i]));
+					}
+					if constexpr (Op == AlphaOp::Outline)
+					{
+						value -= rows[Radius][x];
+					}
+					out[x] = Color{ value, value };
+				}
+			}
+		}
+
 		// Monotone queue. Each real sample enters once and leaves at most once.
 		template <bool Erode, class Read, class Write>
 		void Extremum(const int32 length, const int32 radius, int32* queue, Read read, Write write)
@@ -456,6 +531,16 @@ namespace s3d::ImageProcessing
 					{
 						return ((Op == AlphaOp::Outline) ? Color{ 0, 0 } : Color{ c.a, c.a });
 					});
+			}
+			if (radius == 1)
+			{
+				SmallAlphaFilter<Op, 1>(src, dst);
+				return true;
+			}
+			if (radius == 2)
+			{
+				SmallAlphaFilter<Op, 2>(src, dst);
+				return true;
 			}
 			if constexpr (Op == AlphaOp::Outline)
 			{

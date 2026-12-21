@@ -10,7 +10,9 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <ThirdParty/nanobench/nanobench.h>
 # include <limits>
+# include <sstream>
 
 namespace
 {
@@ -121,6 +123,56 @@ TEST_CASE("ImageTransform.orientation")
 	}
 }
 
+TEST_CASE("ImageTransform.quarter_turn_views")
+{
+	Image original = Numbered({ 75, 72 });
+	for (auto& c : original)
+	{
+		c.a = static_cast<uint8>(255 - c.b);
+	}
+	for (const int32 turns : { 1, -1 })
+	{
+		const auto check = [turns](const ImageView src, Image& target, const Point pos)
+		{
+			CAPTURE(turns, src.size(), pos);
+			Image expected = target;
+			for (int32 y = 0; y < src.height(); ++y)
+			{
+				for (int32 x = 0; x < src.width(); ++x)
+				{
+					const Point p = ((turns == 1)
+						? Point{ (src.height() - 1 - y), x }
+						: Point{ y, (src.width() - 1 - x) });
+					expected[pos + p] = src[y, x];
+				}
+			}
+
+			REQUIRE(IP::Rotate90(src, target(pos, src.height(), src.width()), turns));
+			CHECK(target == expected);
+		};
+
+		Image square = Numbered({ 64, 64 });
+		check(square, square, { 0, 0 });
+		for (const int32 n : { 1, 2, 3, 4, 7, 8, 9, 10, 11, 31, 32, 33, 63, 64, 65, 66 })
+		{
+			Image atlas = original;
+			check(atlas(1, 2, n), atlas, { 1, 2 });
+		}
+
+		Image other{ 43, 38, Color{ 9, 19, 29, 39 } };
+		check(original(1, 2, 33, 37), other, { 3, 1 });
+		Image shifted = original;
+		check(shifted(1, 2, 33), shifted, { 2, 3 });
+
+		// The same start address does not imply the same region for a rectangle.
+		for (const Point pos : { Point{ 3, 1 }, Point{ 1, 2 } })
+		{
+			Image atlas = original;
+			check(atlas(1, 2, 33, 37), atlas, pos);
+		}
+	}
+}
+
 TEST_CASE("ImageTransform.overlapping_views")
 {
 	const Image original = Numbered({ 13, 9 });
@@ -139,11 +191,6 @@ TEST_CASE("ImageTransform.overlapping_views")
 	{
 		REQUIRE(IP::Mirror(src, shifted));
 		IP::Mirror(input).overwrite(expected, { 3, 1 });
-	}
-	SECTION("quarter turn")
-	{
-		REQUIRE(IP::Rotate90(src, atlas(2, 3, 4, 5)));
-		IP::Rotate90(input).overwrite(expected, { 2, 3 });
 	}
 	SECTION("resize")
 	{
@@ -234,4 +281,37 @@ TEST_CASE("ImageTransform.warp")
 	edge[0, 0] = Color{ 0, 255, 0 };
 	REQUIRE(IP::WarpAffine(edge, edge, Mat3x2::Translate(0.5, 0), ImageBorder::Transparent, IsAlphaPremultiplied::No));
 	CHECK(edge == Image{ 2, 1, Color{ 0, 255, 0, 128 } });
+}
+
+TEST_CASE("ImageTransform.benchmark.rotate90", "[.benchmark]")
+{
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
+	for (const Size size : { Size{ 64, 64 }, Size{ 1024, 1024 }, Size{ 1920, 1080 }, Size{ 2048, 2048 } })
+	{
+		const Image src = Numbered(size);
+		Image dst{ size.y, size.x };
+		std::ostringstream report;
+		Bench bench;
+		bench.title(std::to_string(size.x) + "x" + std::to_string(size.y))
+			.unit("pixel").batch(src.pixelCount()).epochs(9)
+			.minEpochTime(std::chrono::milliseconds(2)).warmup(1)
+			.performanceCounters(false).output(&report);
+		bench.run("90/new", [&] { doNotOptimizeAway(IP::Rotate90(src)); });
+		bench.run("90/reuse", [&] { doNotOptimizeAway(IP::Rotate90(src, dst)); });
+		if (size.x == size.y)
+		{
+			bench.run("90/in place", [&] { doNotOptimizeAway(IP::Rotate90(dst, dst)); });
+		}
+
+		const auto input = src(1, 1, size.x - 3, size.y - 3);
+		const auto output = dst(1, 1, input.height(), input.width());
+		bench.batch(input.pixelCount());
+		bench.run("270/ROI", [&] { doNotOptimizeAway(IP::Rotate90(input, output, -1)); });
+		if (size.x == size.y)
+		{
+			bench.run("270/ROI in place", [&] { doNotOptimizeAway(IP::Rotate90(output, output, -1)); });
+		}
+		std::cout << report.str();
+	}
 }

@@ -78,6 +78,27 @@ TEST_CASE("ImageMask.channels_tint_and_replacement")
 	CHECK(raw[0, 1] == straight.withA(255));
 }
 
+TEST_CASE("ImageMask.replace_alpha_single_rounding")
+{
+	// Vary both alphas independently. In particular, scaling 3 from 4 to 2
+	// must yield 2, whereas going through 8-bit straight RGB would yield 1.
+	const Image src{ 256, Arg::generator = [](const int32 a, int32)
+	{
+		return Color{ a, (a / 2), Max(0, (a - 1)), a };
+	} };
+	const Image mask{ 256, Arg::generator = [](int32, const int32 a) { return Color{ 0, a }; } };
+	const Image expected{ 256, Arg::generator = [&](const int32 oldAlpha, const int32 newAlpha)
+	{
+		const Color c = src[newAlpha, oldAlpha];
+		const auto scale = [=](const uint8 v)
+		{
+			return (oldAlpha ? ((v * newAlpha + oldAlpha / 2) / oldAlpha) : 0);
+		};
+		return Color{ scale(c.r), scale(c.g), scale(c.b), newAlpha };
+	} };
+	CHECK(IP::ReplaceAlpha(src, mask) == expected);
+}
+
 TEST_CASE("ImageMask.aliasing_clipping_and_compositing")
 {
 	Image atlas{ 9, 6, Arg::generator = [](const int32 x, const int32 y)

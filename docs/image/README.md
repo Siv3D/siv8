@@ -287,11 +287,17 @@ Apple M2 / Metal での例。細部の消失はこの値だけでは判別でき
   `memmove` を使う。view を Image 由来に限定しているため、同じ storage では stride が一致する。
 - fill / overwrite は一時画像を確保しない。`cloned()` は `copyTo()` に委譲する。
   alpha / R-B の SIMD kernel は引き続き全体 Image 専用で、非整列の view へは転用していない。
-- `unpremultiplyAlpha()` の表には、`A > 0` なら `255 / A` を小数部 16 ビットの
-  固定小数点数に切り上げた値を、`A == 0` なら 0 を格納する。
-  これにより、乗算結果の小数部がちょうど 0.5 のときも四捨五入できる。
-  画素ごとの除算は不要で、8 ビットの色成分とアルファ値の全 65,536 通りについて
-  `Color::unpremultiplied()` との一致をテストする。
+- [直角回転](../../Siv3D/src/Siv3D/ImageProcessing/SivImageTransform.cpp)は、正方形の同一領域なら
+  元画像の退避が不要。先頭が一致しても幅と高さが異なるビューは部分重複として扱う。
+  4×4 画素の転置には行頭の整列を仮定せず、端数をビュー内で処理する。
+- [アルファの膨張・収縮と外縁](../../Siv3D/src/Siv3D/ImageProcessing/SivImageFilter.cpp)は
+  半径 1・2 なら数行分のアルファだけを保持する。外縁の差を取るまで中央の行も元の値を保つ。
+  広い範囲では半径に比例して比較回数が増えない単調キューを使う。
+- `unpremultiplyAlpha()` と [色処理](../../Siv3D/src/Siv3D/ImageProcessing/SivImageColor.cpp)は
+  [逆数表](../../Siv3D/src/Siv3D/Image/ImageAlpha.hpp)を共有する。アルファが 0 の項は 0、
+  それ以外は `255 / A` を小数部 16 ビットに切り上げ、ちょうど 0.5 の端数も四捨五入する。
+  [ReplaceAlpha](../../Siv3D/src/Siv3D/ImageProcessing/SivImageMask.cpp) は元の色成分に
+  新旧アルファの比を掛けて一度だけ丸める。途中で 8 ビットの非乗算色を経由すると値が変わる。
 
 ## 検証と測定
 
@@ -306,8 +312,20 @@ macOS ではリポジトリルートから、Xcode の build を sandbox 外で�
 ./macOS/run-tests.sh '--test-case=~[benchmark]Image.*,~[benchmark]ImageView.*'
 ./macOS/run-tests.sh '--test-case=~[benchmark]Image*,ShapeMask.*,TextureShape2D.*,AlphaSampler2D.*,~[benchmark]SpriteSheet*'
 CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageView.benchmark.copy_fill,ImageColor.benchmark.views,ImageFilter.benchmark.blur'
+CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageTransform.benchmark.rotate90,ImageFilter.benchmark.alpha_extrema,ImageColor.benchmark.alpha'
 ./macOS/run-tests.sh
 ```
+
+Windows で直角回転とアルファ処理を測る場合は次のコマンドを使う。
+
+```powershell
+./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=ImageTransform.benchmark.rotate90,ImageFilter.benchmark.alpha_extrema,ImageColor.benchmark.alpha'
+```
+
+[直角回転](../../Test/Test_ImageTransform.cpp) は出力の新規確保と再利用、同一領域への書き戻しを分ける。
+非整列 ROI は各辺を 3 画素短くした反時計回りの処理で、端数も含む。
+アルファの極値は半径 1・2 と 3、色処理は不透明とアルファが変化する画像を同じ条件で比較する。
+いずれも出力先指定版は出力画像の確保を除き、関数内部の作業領域の確保を含める。
 
 [画像処理のベンチマーク](../../Test/Test_ImageFilter.cpp) は Gaussian の都度確保と再利用、Box の再利用を比較する。
 [色処理](../../Test/Test_ImageColor.cpp) も同じ方法で測れる。

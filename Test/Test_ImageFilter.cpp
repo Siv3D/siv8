@@ -153,8 +153,8 @@ TEST_CASE("ImageFilter.alpha_representations")
 TEST_CASE("ImageFilter.isolated_views_and_overlap")
 {
 	using namespace ImageProcessing;
-	const Image atlas = FilterPattern(Size{ 16, 11 });
-	const Rect cell{ 2, 1, 9, 7 };
+	const Image atlas = FilterPattern(Size{ 16, 13 });
+	const Rect cell{ 2, 3, 9, 7 };
 	const Image isolated = atlas(cell).cloned();
 
 	const auto check = [&](const Image& expected, auto filter)
@@ -166,8 +166,9 @@ TEST_CASE("ImageFilter.isolated_views_and_overlap")
 		REQUIRE(filter(atlas(cell), separate(output)));
 		CHECK(separate == reference);
 
-		for (const Point shift : { Point{ 0, 0 }, Point{ 1, 2 }, Point{ -1, -1 } })
+		for (const Point shift : { Point{ 0, 0 }, Point{ 1, 0 }, Point{ 1, 2 }, Point{ -1, -1 }, Point{ 1, 3 }, Point{ -1, -3 } })
 		{
+			CAPTURE(shift);
 			Image actual = atlas;
 			reference = atlas;
 			expected.overwrite(reference(cell.movedBy(shift)));
@@ -178,9 +179,13 @@ TEST_CASE("ImageFilter.isolated_views_and_overlap")
 	check(GaussianBlur(isolated, 3), [](ImageView src, MutableImageView dst) { return GaussianBlur(src, dst, 3); });
 	check(BoxBlur(isolated, 3), [](ImageView src, MutableImageView dst) { return BoxBlur(src, dst, 3); });
 	check(Sharpen(isolated, 3), [](ImageView src, MutableImageView dst) { return Sharpen(src, dst, 3); });
-	check(DilateAlpha(isolated, 1), [](ImageView src, MutableImageView dst) { return DilateAlpha(src, dst, 1); });
-	check(ErodeAlpha(isolated, 1), [](ImageView src, MutableImageView dst) { return ErodeAlpha(src, dst, 1); });
-	check(OutlineAlpha(isolated, 2), [](ImageView src, MutableImageView dst) { return OutlineAlpha(src, dst, 2); });
+	for (const int32 radius : { 1, 2, 3 })
+	{
+		CAPTURE(radius);
+		check(DilateAlpha(isolated, radius), [=](ImageView src, MutableImageView dst) { return DilateAlpha(src, dst, radius); });
+		check(ErodeAlpha(isolated, radius), [=](ImageView src, MutableImageView dst) { return ErodeAlpha(src, dst, radius); });
+		check(OutlineAlpha(isolated, radius), [=](ImageView src, MutableImageView dst) { return OutlineAlpha(src, dst, radius); });
+	}
 	check(Sobel(isolated), [](ImageView src, MutableImageView dst) { return Sobel(src, dst); });
 	CHECK(SignedDistanceField(atlas(cell)) == SignedDistanceField(isolated));
 }
@@ -212,31 +217,36 @@ TEST_CASE("ImageFilter.sobel")
 TEST_CASE("ImageFilter.alpha_extrema_and_outline")
 {
 	using namespace ImageProcessing;
-	const Image src = FilterPattern(Size{ 9, 6 });
-	for (const int32 radius : { 0, 1, 2, 10 })
+	for (const Size size : { Size{ 1, 1 }, Size{ 1, 7 }, Size{ 6, 1 }, Size{ 2, 3 }, Size{ 9, 6 }, Size{ 67, 9 } })
 	{
-		const Image dilated = DilateAlpha(src, radius);
-		const Image eroded = ErodeAlpha(src, radius);
-		const Image outline = OutlineAlpha(src, radius);
-		for (int32 y = 0; y < src.height(); ++y)
+		Image src = FilterPattern(size);
+		src[0][0] = Color{ 51, 136 };
+		for (const int32 radius : { 0, 1, 2, 3, 10 })
 		{
-			for (int32 x = 0; x < src.width(); ++x)
+			CAPTURE(size, radius);
+			const Image dilated = DilateAlpha(src, radius);
+			const Image eroded = ErodeAlpha(src, radius);
+			const Image outline = OutlineAlpha(src, radius);
+			for (int32 y = 0; y < src.height(); ++y)
 			{
-				int32 lo = 255, hi = 0;
-				for (int32 j = (y - radius); j <= (y + radius); ++j)
+				for (int32 x = 0; x < src.width(); ++x)
 				{
-					for (int32 i = (x - radius); i <= (x + radius); ++i)
+					int32 lo = 255, hi = 0;
+					for (int32 j = (y - radius); j <= (y + radius); ++j)
 					{
-						const int32 a = (src.indexInBounds(Point{ i, j }) ? src[j][i].a : 0);
-						lo = std::min(lo, a);
-						hi = std::max(hi, a);
+						for (int32 i = (x - radius); i <= (x + radius); ++i)
+						{
+							const int32 a = (src.indexInBounds(Point{ i, j }) ? src[j][i].a : 0);
+							lo = std::min(lo, a);
+							hi = std::max(hi, a);
+						}
 					}
-				}
 
-				CHECK(dilated[y][x] == Color(hi, hi));
-				CHECK(eroded[y][x] == Color(lo, lo));
-				const int32 edge = (hi - src[y][x].a);
-				CHECK(outline[y][x] == Color(edge, edge));
+					CHECK(dilated[y][x] == Color(hi, hi));
+					CHECK(eroded[y][x] == Color(lo, lo));
+					const int32 edge = (hi - src[y][x].a);
+					CHECK(outline[y][x] == Color(edge, edge));
+				}
 			}
 		}
 	}
@@ -319,6 +329,36 @@ TEST_CASE("ImageFilter.benchmark.blur", "[.benchmark]")
 		{
 			doNotOptimizeAway(BoxBlur(src, dst, 16, ImageBorder::Transparent, IsAlphaPremultiplied::Yes, &workspace));
 		});
+		std::cout << report.str();
+	}
+}
+
+TEST_CASE("ImageFilter.benchmark.alpha_extrema", "[.benchmark]")
+{
+	using namespace ImageProcessing;
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
+	for (const Size size : { Size{ 64, 64 }, Size{ 513, 512 }, Size{ 1920, 1080 } })
+	{
+		std::ostringstream report;
+		Bench bench;
+		bench.title(std::to_string(size.x) + "x" + std::to_string(size.y))
+			.unit("pixel").batch(size.area()).epochs(7).minEpochTime(std::chrono::milliseconds(2))
+			.warmup(1).performanceCounters(false).output(&report);
+		for (const int32 inset : { 0, 1 })
+		{
+			const Image src = FilterPattern(Size{ (size.x + 2 * inset), size.y });
+			Image dst{ (size.x + 4 * inset), size.y };
+			const auto input = src(inset, 0, size);
+			const auto output = dst((3 * inset), 0, size);
+			for (const int32 radius : { 1, 2, 3 })
+			{
+				const auto suffix = (" r=" + std::to_string(radius) + (inset ? " / ROI" : " / image"));
+				bench.run("Dilate" + suffix, [&] { doNotOptimizeAway(DilateAlpha(input, output, radius)); });
+				bench.run("Erode" + suffix, [&] { doNotOptimizeAway(ErodeAlpha(input, output, radius)); });
+				bench.run("Outline" + suffix, [&] { doNotOptimizeAway(OutlineAlpha(input, output, radius)); });
+			}
+		}
 		std::cout << report.str();
 	}
 }

@@ -12,6 +12,7 @@
 # include <algorithm>
 # include <cmath>
 # include <Siv3D/ImageTransform.hpp>
+# include <Siv3D/SIMD.hpp>
 # include "ImageProcessingCommon.hpp"
 
 namespace s3d::ImageProcessing
@@ -166,25 +167,146 @@ namespace s3d::ImageProcessing
 			return true;
 		}
 
-		template <bool Clockwise>
-		void QuarterTurn(const ImageView src, const MutableImageView dst) noexcept
+	# if SIV3D_INTRINSIC(SSE)
+
+		// Each lane holds one RGBA8 pixel. Neither the origin nor the stride
+		// of a subview has to be aligned to a vector boundary.
+		struct Block4
 		{
-			// Keep a tile of source rows hot while writing contiguous spans.
-			constexpr int32 TileSize = 32;
-			for (int32 left = 0; left < dst.width(); left += TileSize)
+			__m128 row0, row1, row2, row3;
+		};
+
+		void StoreBlock(Color* const dst, const size_t stride, const Block4& block) noexcept
+		{
+			const auto store = [&](const size_t i, const __m128 row)
 			{
-				const int32 right = std::min((left + TileSize), dst.width());
-				for (int32 y = 0; y < dst.height(); ++y)
+				_mm_storeu_si128(reinterpret_cast<__m128i*>(dst + i * stride), _mm_castps_si128(row));
+			};
+			store(0, block.row0);
+			store(1, block.row1);
+			store(2, block.row2);
+			store(3, block.row3);
+		}
+
+	# endif
+
+		void StoreBlock(Color* const dst, size_t, const Color pixel) noexcept
+		{
+			*dst = pixel;
+		}
+
+		template <bool Clockwise, int32 Side>
+		[[nodiscard]]
+		auto LoadTurned(const Color* const src, [[maybe_unused]] const size_t stride) noexcept
+		{
+			if constexpr (Side == 1)
+			{
+				return *src;
+			}
+		# if SIV3D_INTRINSIC(SSE)
+			else
+			{
+				// Reverse the rows before transposing for CW, afterwards for CCW.
+				const auto load = [&](const size_t i)
 				{
-					Color* out = dst[y];
-					const int32 sx = (Clockwise ? y : (src.width() - 1 - y));
+					const Color* row = (src + (Clockwise ? (3 - i) : i) * stride);
+					return _mm_castsi128_ps(_mm_loadu_si128(reinterpret_cast<const __m128i*>(row)));
+				};
+				Block4 b{ load(0), load(1), load(2), load(3) };
+				_MM_TRANSPOSE4_PS(b.row0, b.row1, b.row2, b.row3);
+				return Clockwise ? b : Block4{ b.row3, b.row2, b.row1, b.row0 };
+			}
+		# endif
+		}
+
+		// Work in strips so adjacent writes reuse the same set of source rows.
+		template <int32 Strip>
+		void VisitTurnBlocks(const Size size, auto turn) noexcept
+		{
+			for (int32 left = 0; left < size.x; left += Strip)
+			{
+				const int32 right = std::min((left + Strip), size.x);
+				int32 y = 0;
+			# if SIV3D_INTRINSIC(SSE)
+				for (; (y + 4) <= size.y; y += 4)
+				{
+					int32 x = left;
+					for (; (x + 4) <= right; x += 4)
+					{
+						turn.template operator()<4>(x, y);
+					}
+					for (; x < right; ++x)
+					{
+						for (int32 i = 0; i < 4; ++i)
+						{
+							turn.template operator()<1>(x, (y + i));
+						}
+					}
+				}
+			# endif
+				for (; y < size.y; ++y)
+				{
 					for (int32 x = left; x < right; ++x)
 					{
-						const int32 sy = (Clockwise ? (src.height() - 1 - x) : x);
-						out[x] = src[sy, sx];
+						turn.template operator()<1>(x, y);
 					}
 				}
 			}
+		}
+
+		template <bool Clockwise>
+		void QuarterTurnInPlace(const MutableImageView image) noexcept
+		{
+			// For odd sizes include the middle column in the first quadrant.
+			// Its three rotations cover the other arms, leaving the center fixed.
+			const int32 n = image.width();
+			const size_t stride = (image.bytesPerRow() / sizeof(Color));
+			// Four quadrants compete for cache lines, especially at power-of-two strides.
+			constexpr int32 Strip = (SIV3D_INTRINSIC(SSE) ? 16 : 8);
+			VisitTurnBlocks<Strip>({ ((n + 1) / 2), (n / 2) }, [=]<int32 Side>(const int32 x, const int32 y)
+			{
+				const int32 u = (n - Side - x), v = (n - Side - y);
+				Color* const a = (image[y] + x);
+				Color* b = (image[u] + y);
+				Color* const c = (image[v] + u);
+				Color* d = (image[x] + v);
+				if constexpr (not Clockwise)
+				{
+					std::swap(b, d);
+				}
+				const auto read = [stride](const Color* p) { return LoadTurned<Clockwise, Side>(p, stride); };
+				const auto saved = read(a);
+				StoreBlock(a, stride, read(b));
+				StoreBlock(b, stride, read(c));
+				StoreBlock(c, stride, read(d));
+				StoreBlock(d, stride, saved);
+			});
+		}
+
+		template <bool Clockwise>
+		void QuarterTurn(ImageView src, const MutableImageView dst)
+		{
+			if ((src.data() == dst.data()) && (src.size() == dst.size()))
+			{
+				QuarterTurnInPlace<Clockwise>(dst);
+				return;
+			}
+
+			Image snapshot;
+			if (Overlaps(src, dst))
+			{
+				src.copyTo(snapshot);
+				src = snapshot;
+			}
+
+			const size_t srcStride = (src.bytesPerRow() / sizeof(Color));
+			const size_t dstStride = (dst.bytesPerRow() / sizeof(Color));
+			VisitTurnBlocks<32>(dst.size(), [=]<int32 Side>(const int32 x, const int32 y)
+			{
+				const int32 sx = (Clockwise ? y : (src.width() - Side - y));
+				const int32 sy = (Clockwise ? (src.height() - Side - x) : x);
+				StoreBlock((dst[y] + x), dstStride, LoadTurned<Clockwise, Side>((src[sy] + sx), srcStride));
+			});
 		}
 
 		template <bool Premultiplied, class Matrix>
@@ -351,7 +473,7 @@ namespace s3d::ImageProcessing
 		return MakeImage(src, size, [&](const MutableImageView dst) { return Rotate90(src, dst, turns); });
 	}
 
-	bool Rotate90(ImageView src, const MutableImageView dst, const int32 turns)
+	bool Rotate90(const ImageView src, const MutableImageView dst, const int32 turns)
 	{
 		const int32 count = ((turns % 4 + 4) % 4);
 		if (not src || ((count % 2) ? Size{ src.height(), src.width() } : src.size()) != dst.size())
@@ -368,12 +490,6 @@ namespace s3d::ImageProcessing
 			return Reflect<true, true>(src, dst);
 		}
 
-		Image snapshot;
-		if (Overlaps(src, dst))
-		{
-			src.copyTo(snapshot);
-			src = snapshot;
-		}
 		if (count == 1)
 		{
 			QuarterTurn<true>(src, dst);

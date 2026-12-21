@@ -1115,6 +1115,7 @@
 		F943AADD2E2A0A14001B4D43 /* GlyphCacheCommon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAD12E2A0A14001B4D43 /* GlyphCacheCommon.cpp */; };
 		F943AADE2E2A0A14001B4D43 /* GlyphCacheManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAD32E2A0A14001B4D43 /* GlyphCacheManager.cpp */; };
 		F943AAE32E2A0A3F001B4D43 /* ImagePainting.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAE22E2A0A3F001B4D43 /* ImagePainting.cpp */; };
+		9479AF6BBE0745FF89FFF480 /* ImageAlpha.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C00D7EC460024C06AAE66AB5 /* ImageAlpha.hpp */; };
 		F943AAE42E2A0A3F001B4D43 /* ImagePainting.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAE12E2A0A3F001B4D43 /* ImagePainting.hpp */; };
 		F9B800013034000000000006 /* ImageRegion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B800013034000000000005 /* ImageRegion.hpp */; };
 		21ED438F362248BA83D45AE2 /* ImageProcessingCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */; };
@@ -5218,6 +5219,7 @@
 		F943AAD12E2A0A14001B4D43 /* GlyphCacheCommon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GlyphCacheCommon.cpp; sourceTree = "<group>"; };
 		F943AAD22E2A0A14001B4D43 /* GlyphCacheManager.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlyphCacheManager.hpp; sourceTree = "<group>"; };
 		F943AAD32E2A0A14001B4D43 /* GlyphCacheManager.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GlyphCacheManager.cpp; sourceTree = "<group>"; };
+		C00D7EC460024C06AAE66AB5 /* ImageAlpha.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageAlpha.hpp; sourceTree = "<group>"; };
 		F943AAE12E2A0A3F001B4D43 /* ImagePainting.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImagePainting.hpp; sourceTree = "<group>"; };
 		F9B800013034000000000005 /* ImageRegion.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageRegion.hpp; sourceTree = "<group>"; };
 		E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageProcessingCommon.hpp; sourceTree = "<group>"; };
@@ -12094,6 +12096,7 @@
 		F9528B402BB69C8200222F45 /* Image */ = {
 			isa = PBXGroup;
 			children = (
+				C00D7EC460024C06AAE66AB5 /* ImageAlpha.hpp */,
 				F943AAE12E2A0A3F001B4D43 /* ImagePainting.hpp */,
 				F9B800013034000000000005 /* ImageRegion.hpp */,
 				F943AAE22E2A0A3F001B4D43 /* ImagePainting.cpp */,
@@ -17981,6 +17984,7 @@
 				F98604532BCFBB54006A4C0F /* SkSLTraceHook.h in Headers */,
 				F9070CBC2B9F175000383E4D /* FloatFormatter.hpp in Headers */,
 				F98600882BCFBB53006A4C0F /* SkThreadAnnotations.h in Headers */,
+				9479AF6BBE0745FF89FFF480 /* ImageAlpha.hpp in Headers */,
 				F943AAE42E2A0A3F001B4D43 /* ImagePainting.hpp in Headers */,
 				F9B800013034000000000006 /* ImageRegion.hpp in Headers */,
 				21ED438F362248BA83D45AE2 /* ImageProcessingCommon.hpp in Headers */,

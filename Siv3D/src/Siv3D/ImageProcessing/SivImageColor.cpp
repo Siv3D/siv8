@@ -13,11 +13,13 @@
 # include <cmath>
 # include <Siv3D/ImageColor.hpp>
 # include "ImageProcessingCommon.hpp"
+# include "../Image/ImageAlpha.hpp"
 
 namespace s3d::ImageProcessing
 {
 	namespace
 	{
+		using detail::ImageAlpha::Unpremultiply;
 		using detail::ImageProcessing::Overlaps;
 		using detail::ImageProcessing::Transform;
 
@@ -30,7 +32,7 @@ namespace s3d::ImageProcessing
 		[[nodiscard]]
 		Color Straight(const Color c, const IsAlphaPremultiplied premultiplied) noexcept
 		{
-			return ((premultiplied && (c.a != 255)) ? c.unpremultiplied() : c);
+			return ((premultiplied && (c.a != 255)) ? Unpremultiply(c) : c);
 		}
 
 		template <class F>
@@ -107,7 +109,7 @@ namespace s3d::ImageProcessing
 
 		return Transform(src, dst, [lookup](const Color c)
 		{
-			return ((c.a == 255) ? lookup(c) : lookup(c.unpremultiplied()).premultiplied());
+			return ((c.a == 255) ? lookup(c) : lookup(Unpremultiply(c)).premultiplied());
 		});
 	}
 

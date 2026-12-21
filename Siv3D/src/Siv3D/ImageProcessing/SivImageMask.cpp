@@ -15,6 +15,7 @@
 # include <Siv3D/ImagePixel.hpp>
 # include <Siv3D/Error.hpp>
 # include "ImageProcessingCommon.hpp"
+# include "../Image/ImageAlpha.hpp"
 # include "../Image/ImageRegion.hpp"
 
 namespace s3d
@@ -92,11 +93,13 @@ namespace s3d::ImageProcessing
 			{
 				return c.withA(a);
 			}
-			if (not c.a)
-			{
-				return Color{ 0, a };
-			}
-			const auto scale = [=](const uint8 v) { return ((v * a + c.a / 2) / c.a); };
+
+			// Round once, without an intermediate 8-bit straight color.
+			// The numerator is below 2^16, so the Q24 error is less than
+			// 1/256 and cannot reach the next integer (distance >= 1/c.a).
+			static constexpr auto table = detail::ImageAlpha::MakeReciprocalTable(1u << 24);
+			const uint64 invQ24 = table[c.a];
+			const auto scale = [=](const uint8 v) { return (((v * a + c.a / 2) * invQ24) >> 24); };
 			return Color{ scale(c.r), scale(c.g), scale(c.b), a };
 		}
 

@@ -1241,6 +1241,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TGA\TGAHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImagePixel\SolidColorWriter.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageAlpha.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImagePainting.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageRegion.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageProcessing\ImageProcessingCommon.hpp" />

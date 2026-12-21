@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-# include <Siv3D/ImageColor.hpp>
+# include <Siv3D/ImageProcessing.hpp>
 # include <ThirdParty/nanobench/nanobench.h>
 # include <sstream>
 
@@ -66,6 +66,34 @@ TEST_CASE("ImageColor.points")
 	}
 	CHECK(ApplyLUT(pma, lut) == Negate(pma));
 	CHECK(ApplyLUT(src, lut, StraightAlpha) == Negate(src, StraightAlpha));
+}
+
+TEST_CASE("ImageColor.premultiplied_rounding")
+{
+	using namespace ImageProcessing;
+	const Image src{ 256, Arg::generator = [](const int32 alpha, const int32 value)
+	{
+		return Color{ value, (255 - value), ((value + 1) % 256), alpha };
+	} };
+	Image straight = src;
+	for (auto& c : straight)
+	{
+		c = c.unpremultiplied();
+	}
+
+	// Scramble adjacent entries so a one-step rounding difference is visible.
+	std::array<uint8, 256> lut;
+	for (size_t i = 0; i < lut.size(); ++i)
+	{
+		lut[i] = static_cast<uint8>(i * 137);
+	}
+	Image expected = ApplyLUT(straight, lut, StraightAlpha);
+	expected.premultiplyAlpha();
+	CHECK(ApplyLUT(src, lut) == expected);
+	CHECK(GrayscaleHistogram(src) == GrayscaleHistogram(straight, StraightAlpha));
+	expected = AdaptiveThreshold(straight, 3, -2, StraightAlpha);
+	expected.premultiplyAlpha();
+	CHECK(AdaptiveThreshold(src, 3, -2) == expected);
 }
 
 TEST_CASE("ImageColor.otsu_and_adaptive")
@@ -243,5 +271,46 @@ TEST_CASE("ImageColor.benchmark.views", "[.benchmark]")
 		bench.run("Mosaic/view", [&] { Mosaic(src, view, 8, StraightAlpha); doNotOptimizeAway(view.data()); });
 		bench.run("AdaptiveThreshold/view", [&] { AdaptiveThreshold(src, view, 8, 0, StraightAlpha); doNotOptimizeAway(view.data()); });
 		std::cout << report.str();
+	}
+}
+
+TEST_CASE("ImageColor.benchmark.alpha", "[.benchmark]")
+{
+	using namespace ImageProcessing;
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
+	std::array<uint8, 256> lut;
+	for (size_t i = 0; i < lut.size(); ++i)
+	{
+		lut[i] = static_cast<uint8>((i * i + 127) / 255);
+	}
+	for (const Size size : { Size{ 127, 63 }, Size{ 1920, 1080 } })
+	{
+		const Image mask = ColorPattern(size);
+		for (const int32 offset : { 0, 1 })
+		{
+			Image source{ size.x + offset, size.y }, output{ size.x + 3 * offset, size.y };
+			const auto src = source(offset, 0, size);
+			const auto dst = output(3 * offset, 0, size);
+			for (const bool opaque : { false, true })
+			{
+				Generate(src, [&](const int32 x, const int32 y)
+				{
+					const int32 alpha = (opaque ? 255 : ((37 * x + 13 * y) % 256));
+					return mask[y, x].withA(alpha).premultiplied();
+				});
+				std::ostringstream report;
+				Bench bench;
+				bench.title(std::to_string(size.x) + "x" + std::to_string(size.y)
+					+ (offset ? " ROI" : " contiguous") + (opaque ? " opaque" : " varying alpha"))
+					.unit("pixel").batch(src.pixelCount()).epochs(9)
+					.minEpochTime(std::chrono::milliseconds(2)).warmup(1)
+					.performanceCounters(false).output(&report);
+				bench.run("ApplyLUT", [&] { doNotOptimizeAway(ApplyLUT(src, dst, lut)); });
+				bench.run("ReplaceAlpha", [&] { doNotOptimizeAway(ReplaceAlpha(src, dst, mask)); });
+				bench.run("AdaptiveThreshold", [&] { doNotOptimizeAway(AdaptiveThreshold(src, dst, 8)); });
+				std::cout << report.str();
+			}
+		}
 	}
 }

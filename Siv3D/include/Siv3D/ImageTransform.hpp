@@ -101,6 +101,8 @@ namespace s3d::ImageProcessing
 
 	/// @brief 90° 単位で回転して書き込みます。
 	/// @return 入力が空、または dst の寸法が回転後の寸法と異なる場合は書き込まず false、それ以外は true。重複可
+	/// @remark 正方形は `Rotate90(image, image)` でその場で回転できます。
+	/// 90°・270° の回転では、入出力が一部だけ重なると元の画素を退避します。領域を分けるとこのコピーを省けます。
 	/// @see Rotate90
 	bool Rotate90(ImageView src, MutableImageView dst, int32 turns = 1);
 

@@ -12,7 +12,7 @@
 # include <Siv3D/Image.hpp>
 # include <Siv3D/CPUInfo.hpp>
 # include <Siv3D/SIMD.hpp>
-# include <array>
+# include "ImageAlpha.hpp"
 
 // Keep ISA selection local to this implementation file.
 # if SIV3D_INTRINSIC(SSE) && (defined(__clang__) || defined(__GNUC__))
@@ -198,17 +198,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		// Round the Q16 reciprocal up so exact half-integers still round up
-		// after multiplication, as in Color::unpremultiplied().
-		static constexpr auto g_unpremultiplyAlphaTable = []
-		{
-			std::array<uint32, 256> table{};
-			for (uint32 a = 1; a < table.size(); ++a)
-			{
-				table[a] = (((255u << 16) + (a - 1)) / a);
-			}
-			return table;
-		}();
+		using detail::ImageAlpha::UnpremultiplyTable;
 
 		static void UnpremultiplyAlpha_plain(Color* pixels, const size_t pixelCount)
 		{
@@ -225,17 +215,7 @@ namespace s3d
 				}
 				else if (a != 255)
 				{
-					const uint32 invQ16 = g_unpremultiplyAlphaTable[a];
-
-					auto Unpremul = [invQ16](uint8 c) -> uint8
-						{
-							const uint32 v = (static_cast<uint32>(c) * invQ16 + 0x8000u) >> 16;
-							return static_cast<uint8>(v > 255u ? 255u : v);
-						};
-
-					p->r = Unpremul(p->r);
-					p->g = Unpremul(p->g);
-					p->b = Unpremul(p->b);
+					*p = detail::ImageAlpha::Unpremultiply(*p);
 				}
 
 				++p;
@@ -276,10 +256,10 @@ namespace s3d
 				const uint32_t a3 = static_cast<uint32_t>(_mm_extract_epi32(color, 3)) >> 24;
 
 				const __m128i invQ16 = _mm_setr_epi32(
-					static_cast<int>(g_unpremultiplyAlphaTable[a0]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a1]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a2]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a3])
+					static_cast<int>(UnpremultiplyTable[a0]),
+					static_cast<int>(UnpremultiplyTable[a1]),
+					static_cast<int>(UnpremultiplyTable[a2]),
+					static_cast<int>(UnpremultiplyTable[a3])
 				);
 
 				__m128i r = _mm_and_si128(color, mask_00ff);
@@ -356,14 +336,14 @@ namespace s3d
 				const uint32_t a7 = static_cast<uint32_t>(_mm256_extract_epi32(color, 7)) >> 24;
 
 				const __m256i invQ16 = _mm256_setr_epi32(
-					static_cast<int>(g_unpremultiplyAlphaTable[a0]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a1]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a2]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a3]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a4]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a5]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a6]),
-					static_cast<int>(g_unpremultiplyAlphaTable[a7])
+					static_cast<int>(UnpremultiplyTable[a0]),
+					static_cast<int>(UnpremultiplyTable[a1]),
+					static_cast<int>(UnpremultiplyTable[a2]),
+					static_cast<int>(UnpremultiplyTable[a3]),
+					static_cast<int>(UnpremultiplyTable[a4]),
+					static_cast<int>(UnpremultiplyTable[a5]),
+					static_cast<int>(UnpremultiplyTable[a6]),
+					static_cast<int>(UnpremultiplyTable[a7])
 				);
 
 				__m256i r = _mm256_and_si256(color, mask_00ff);
