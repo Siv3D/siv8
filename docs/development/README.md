@@ -27,6 +27,11 @@ registration, builds the x64 solution (default `Release`), and runs the app with
 pass requires exit code 0, a complete Catch2 XML report with zero failures, and
 at least one executed non-skipped test.
 
+The runner prefers 64-bit MSBuild and falls back to `Bin/MSBuild.exe` when
+the `amd64` executable is absent. Both projects set
+`PreferredToolArchitecture=x64` so IDE and command-line builds prefer the
+64-bit MSVC tools. The output target remains x64 with either host.
+
 - Options: `-Configuration Debug`, `-Jobs 4`, `-SkipBuild` (binary must already
   match current sources/config), `-TimeoutSeconds 600` (excludes build time;
   kills app and child processes on timeout).
@@ -99,18 +104,41 @@ python3 app-dev/test_run.py -v RunnerTests.test_macos_release_library
 
 ### Windows Release test optimization
 
-[Siv3D-Test.vcxproj](../../WindowsDesktop/Siv3D-Test.vcxproj) uses `/O2` with
-`WholeProgramOptimization=false` in Release x64 because MSVC 14.52 (`v145`) can
-crash during LTCG when linking the full test binary (`Siv3D.vcxproj` already
-compiles without `/GL`).
+Both x64 projects use `/O2` with `WholeProgramOptimization=false` in Release.
+Keep `/GL` off for the distributed [static library](../../WindowsDesktop/Siv3D.vcxproj)
+so consumers can link it across compatible MSVC toolsets. Only the library
+uses `/Gw`, allowing the application's `/OPT:REF` to discard unused global
+data even without LTCG. The [test executable](../../WindowsDesktop/Siv3D-Test.vcxproj)
+explicitly enables `/OPT:REF` and `/OPT:ICF` with `/DEBUG`. Keep LTCG off for
+routine builds because MSVC 14.52 (`v145`) can crash linking the full suite.
 
-Keep toolset and LTCG settings identical on both sides of performance
-comparisons. Repeat close comparisons or shipping-app LTCG claims with
+Keep the toolset, host architecture and LTCG settings identical on both sides
+of performance comparisons. Repeat close comparisons or shipping-app LTCG claims with
 `/p:WholeProgramOptimization=true` appended to the
 [application-only rebuild command](#windows-incremental-build-failures), and
 record compiler/linker versions and flags alongside timings. Reassess LTCG on
 new VS 2026 Stable MSVC releases by comparing clean/incremental link times and
 `-SkipBuild` full-suite XML reports.
+
+### Windows Debug engine symbols
+
+The SDK Debug library uses `/MTd` and `/O2` with assertions enabled. Omitting
+compiler debug information keeps the archive small and avoids a compiler PDB
+dependency at application link time. For local engine debugging, run the
+following command from the repository root in a VS Developer PowerShell.
+
+```powershell
+MSBuild.exe WindowsDesktop/OpenSiv3D.slnx /m:4 /p:CL_MPCount=4 /p:Configuration=Debug /p:Platform=x64 /p:Siv3DEngineSymbols=true
+```
+
+This adds `/Zi` to the engine and isolates both projects' outputs under
+`WindowsDesktop/Intermediate/EngineSymbols/`. Keep `siv3d/Siv3D_d.pdb` with
+its matching library to avoid LNK4099. Debug the copied `Siv3D-Test(symbols).exe`
+in Visual Studio with `WindowsDesktop/App/` as the working directory.
+`run-tests.ps1 -Configuration Debug -SkipBuild` still runs the ordinary Debug
+executable. Optimized code can hide locals. For a focused investigation,
+temporarily use `/Od` on the affected file or `/Z7` to embed its symbols in
+the object, then restore the file settings before building the SDK.
 
 ### Draw submission benchmark
 
@@ -289,7 +317,10 @@ at the repository root:
 $siv3dVswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
 $siv3dVs = & $siv3dVswhere -latest -products '*' -requires Microsoft.Component.MSBuild Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if ($LASTEXITCODE -ne 0 -or -not $siv3dVs) { throw 'Visual Studio C++ tools were not found.' }
-$siv3dMSBuild = Join-Path $siv3dVs 'MSBuild/Current/Bin/MSBuild.exe'
+$siv3dMSBuild = Join-Path $siv3dVs 'MSBuild/Current/Bin/amd64/MSBuild.exe'
+if (-not (Test-Path -LiteralPath $siv3dMSBuild -PathType Leaf)) {
+    $siv3dMSBuild = Join-Path $siv3dVs 'MSBuild/Current/Bin/MSBuild.exe'
+}
 $siv3dWindowsDir = (Resolve-Path 'WindowsDesktop').Path + [IO.Path]::DirectorySeparatorChar
 & $siv3dMSBuild (Join-Path $siv3dWindowsDir 'OpenSiv3D.slnx') /t:Rebuild /nologo /v:minimal /m:4 /p:CL_MPCount=4 /p:Configuration=Release /p:Platform=x64
 if ($LASTEXITCODE -ne 0) { throw 'Clean rebuild failed.' }
@@ -303,14 +334,13 @@ rebuild only the test application by replacing the `OpenSiv3D.slnx` call with:
 & $siv3dMSBuild (Join-Path $siv3dWindowsDir 'Siv3D-Test.vcxproj') /t:Rebuild /nologo /v:minimal /m:4 /p:CL_MPCount=4 /p:Configuration=Release /p:Platform=x64 /p:BuildProjectReferences=false "/p:SolutionDir=$siv3dWindowsDir"
 ```
 
-- **`C1001` under `HostX86/x64/`**: Retry the clean rebuild with
-  `/p:PreferredToolArchitecture=x64` and keep `-SkipBuild` on subsequent runner
-  calls (`run-tests.ps1` does not forward `PreferredToolArchitecture`). If
-  `C1001` occurs under `HostX64/x64/` (including PCH), preserve the failed PCH
-  and command line before rebuilding.
-- **MSBuild access violation**: Explicitly invoke 64-bit MSBuild
-  (`Join-Path $siv3dVs 'MSBuild/Current/Bin/amd64/MSBuild.exe'`) alongside
-  `/p:PreferredToolArchitecture=x64`.
+- For **`C1001`**, preserve the compiler command line and any failing PCH before
+  rebuilding. Use `/v:normal` to check the path to `cl.exe`. If it contains
+  `HostX86/x64`, check that the x64-hosted tools are installed and that no
+  build override selects x86. Confirm `HostX64/x64` on the clean rebuild.
+- For an **MSBuild access violation**, check the path to MSBuild itself. If it
+  fell back to the 32-bit executable, check the Visual Studio installation for
+  `MSBuild/Current/Bin/amd64/MSBuild.exe`.
 
 ## Performance experiments
 

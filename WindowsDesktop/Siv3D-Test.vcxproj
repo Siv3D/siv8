@@ -475,6 +475,9 @@
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
@@ -508,6 +511,12 @@
     <TargetName>$(ProjectName)(debug)</TargetName>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)App</LocalDebuggerWorkingDirectory>
     <LocalDebuggerEnvironment>SIV3D_APP_LAUNCHED_FROM_IDE=1</LocalDebuggerEnvironment>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64' and '$(Siv3DEngineSymbols)'=='true'">
+    <OutDir>$(SolutionDir)Intermediate\EngineSymbols\$(ProjectName)\</OutDir>
+    <IntDir>$(SolutionDir)Intermediate\EngineSymbols\obj\$(ProjectName)\</IntDir>
+    <LibraryPath>$(SolutionDir)Intermediate\EngineSymbols;$(LibraryPath)</LibraryPath>
+    <TargetName>$(ProjectName)(symbols)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>$(SolutionDir)Intermediate\$(ProjectName)\Release\</OutDir>
@@ -548,6 +557,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <WarningLevel>Level4</WarningLevel>
+      <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
