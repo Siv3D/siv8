@@ -16,6 +16,7 @@
 # include "FontUtility.hpp"
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/HashSet.hpp>
 # include <Siv3D/Unicode/TextBoundaryData.hpp>
 # include "GlyphRenderer/BitmapGlyphRenderer.hpp"
 # include "GlyphRenderer/MSDFGlyphRenderer.hpp"
@@ -119,9 +120,38 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void FontData::addFallbackFont(const Font::IDType handleID, FontData& font)
+	bool FontData::addFallbackFont(const Font& font, FontData& data)
 	{
-		m_fallbackFonts.push_back({ handleID, &font });
+		if ((this == &data) || m_fallbackFonts.any([&data](const FallbackFont& f) { return (f.data == &data); }))
+		{
+			return false;
+		}
+
+		// 字形検索は直接の候補だけを使う。所有の循環を防ぐため、登録時だけ間接的な参照もたどる。
+		if (data.m_fallbackFonts)
+		{
+			Array<const FontData*> pending{ &data };
+			HashSet<const FontData*> visited;
+			while (pending)
+			{
+				const auto* current = pending.back();
+				pending.pop_back();
+				for (const auto& fallback : current->m_fallbackFonts)
+				{
+					if (fallback.data == this)
+					{
+						return false;
+					}
+					if (fallback.data->m_fallbackFonts && visited.insert(fallback.data).second)
+					{
+						pending.push_back(fallback.data);
+					}
+				}
+			}
+		}
+
+		m_fallbackFonts.emplace_back(font, &data);
+		return true;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -133,17 +163,6 @@ namespace s3d
 	const Array<FontData::FallbackFont>& FontData::getFallbackFonts() const noexcept
 	{
 		return m_fallbackFonts;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getFallbackFontID
-	//
-	////////////////////////////////////////////////////////////////
-
-	Font::IDType FontData::getFallbackFontID(const size_t index) const noexcept
-	{
-		return m_fallbackFonts[index].id;
 	}
 
 	////////////////////////////////////////////////////////////////

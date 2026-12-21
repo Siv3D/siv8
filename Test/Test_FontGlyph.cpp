@@ -299,6 +299,47 @@ TEST_CASE("FontGlyph.regional_typefaces")
 	}
 }
 
+TEST_CASE("FontGlyph.fallback_ownership")
+{
+	struct ObservedFont : Font
+	{
+		using Font::Font;
+		auto lifetime() const { return std::weak_ptr<AssetIDWrapperType>{ m_handle }; }
+	};
+
+	ObservedFont icons{ 40, Typeface::Icon_MaterialDesign };
+	ObservedFont japanese{ 40, Typeface::Regular };
+	const auto iconsLife = icons.lifetime();
+	const auto japaneseLife = japanese.lifetime();
+	{
+		const Font latin{ 40, Typeface::ChangaOne_Italic };
+		const Font copy = latin;
+		CHECK_FALSE(latin.addFallback(Font{}));
+		CHECK_FALSE(latin.addFallback(copy));
+		REQUIRE(copy.addFallback(icons));
+		CHECK_FALSE(latin.addFallback(icons));
+		CHECK_FALSE(icons.addFallback(latin));
+		REQUIRE(icons.addFallback(japanese));
+		CHECK_FALSE(japanese.addFallback(copy));
+
+		// Only direct candidates participate in lookup, even when the same face is retained indirectly.
+		const auto missing = latin.getResolvedGlyphs(U"あ");
+		REQUIRE(missing.size() == 1);
+		CHECK(missing.front().glyphIndex == GlyphIndexNotdef);
+		REQUIRE(latin.addFallback(japanese));
+		icons.release();
+		japanese.release();
+		REQUIRE_FALSE(iconsLife.expired());
+		REQUIRE_FALSE(japaneseLife.expired());
+		const auto glyphs = copy.getResolvedGlyphs(U"\U000F02DCあ");
+		REQUIRE(glyphs.size() == 2);
+		CHECK(glyphs[0].fontIndex == 1);
+		CHECK(glyphs[1].fontIndex == 2);
+	}
+	CHECK(iconsLife.expired());
+	CHECK(japaneseLife.expired());
+}
+
 TEST_CASE("FontGlyph.fallback_clusters")
 {
 	const Font latin{ 48, Typeface::ChangaOne_Italic };

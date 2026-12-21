@@ -8,6 +8,14 @@
 
 作成後は原文と使用書体を行が所有する。本文、書式、代替書体、タブ幅などを変えた時は作り直す。移動、行全体の色や透明度の変更、同じ縦横比の [TextIcon の差し替え](text-icons.md#素材の保持と差し替え)だけなら行を再利用する。配置時の原文走査と字形形成は長文ほど高く付く。[構築時間と再利用の実測](text-rendering-baseline.md#textline-の構築と再利用)を参照。
 
+## 原文と配置の寿命
+
+`RichText`、`TextLine`、`TextLayout` の原文や配列を参照する場合は変数に保持する。例えば `const TextLayout layout{ font, message };` を作ってから `const auto& rows = layout.lines();` とする。一時オブジェクトからの参照取得はコンパイル時に拒否する。共有された原文を意図せず移動したり全文を複製したりせずに済む。区間の要素は `append()` 後、行・描画区間・字形の要素は `reflow()` 後に取得し直す。
+
+`message.append(...)` は同じオブジェクトを参照で返す。`RichText{}.append(...)` は連結した結果を値で返すので、続けて画像を追加したり、`font(RichText{}.append(U"警告", { .color = Palette::Orange }))` としてラベルに渡したりできる。
+
+[代替書体の登録](../../Siv3D/include/Siv3D/Font.hpp)では、直接の代替先を登録順に保持する。主書体に B、B に C を登録しても、主書体の欠字を C から補うには C も主書体へ登録する。所有関係は C までつながるため、C から主書体への登録は拒否する。重複と循環の検査は[追加時だけ](../../Siv3D/src/Siv3D/Font/FontData.cpp)行う。
+
 ## 原文の位置を保持する
 
 添字は原文の UTF-32 要素単位で、範囲は半開区間。次の三つは数も順序も異なり得る。
@@ -66,7 +74,9 @@ RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unico
 | [DrawableText](../../Siv3D/include/Siv3D/DrawableText.hpp) | 基本サイズの字形と位置補正を保持。サイズや色を変えて再利用できる。 | 位置用の字形とは独立に段落を配置。両方の呼び出しを使ったときだけ両方を保持する。 |
 | [DrawableRichText](../../Siv3D/include/Siv3D/DrawableRichText.hpp) | 明示改行のみで段落を配置。原文と書式はラベル作成時の内容、画像は共有する。 | 位置指定とは独立に直近の矩形の配置を保持。両方を使う場合だけ両方の段落を保持する。 |
 
-矩形版は左から右への横書き。通常文とリッチテキストが同じ [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) を受け取り、段落の折り返しと省略を共有する。計測の `label.fits(area, options)` と描画の `label.draw(area, options, color)` は、同じ寸法と設定なら同じ配置を使う。位置と乗算色は配置に影響しない。枠の寸法だけが変われば、単独で保持する配置を `reflow()` で更新する。ラベルのコピーが同じ配置を参照しているとき、条件の変更はそのラベルだけに反映する。書体設定やアイコンの縦横比が変わったらラベルを作り直す。選択や文字送りも使う場合は、最初から `TextLayout` を保持すると配置と原文をそのまま照会に使える。
+矩形版は左から右への横書き。通常文とリッチテキストが同じ [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) を受け取り、段落の折り返しと省略を共有する。計測の `label.fits(area, options)` と描画の `label.draw(area, options, color)` は、同じ寸法と設定なら同じ配置を使う。位置と乗算色は配置に影響しない。枠の寸法だけが変われば、単独で保持する配置を `reflow()` で更新する。ラベルのコピーが同じ配置を参照しているとき、条件の変更はそのラベルだけに反映する。書体設定を変えたり、新しいアイコンに組み替えたりしたらラベルを作り直す。選択や文字送りも使う場合は、最初から `TextLayout` を保持すると配置と原文をそのまま照会に使える。
+
+`DrawableText` のコピーは原文と位置用の字形を共有する。右辺値から `text()` や `resolvedGlyphs()` で内容を取り出すときは、ほかのラベルや進行中の描画が参照していれば必要な分だけ複製する。
 
 `DrawableText` の原文・書体・読み方向・字形は `label.text()`、`label.font()`、`label.readingDirection()`、`label.resolvedGlyphs()` で取得する。原文と配置を別々に書き換えると保持した字形や原文の添字が無効になるため、変更時は `label = font(newText)` とラベル全体を入れ替える。`resolvedGlyphs()` が返すのは位置指定用の字形列。矩形での行末の再形成や省略記号を含む字形列は `TextLayout::glyphs()` で得られる。
 

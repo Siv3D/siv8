@@ -87,7 +87,7 @@ namespace s3d
 	/// @remark 原文と書体を保持します。作成と計測だけではグリフ画像を生成しません。
 	/// 色の変更は字形形成を分断しません。書記素内の書式は先頭のものを、合字の色は先頭文字の色を使います。
 	/// 両方向の文字が混在する場合の自動並べ替えや、折り返しは行いません。
-	/// @remark 同じ行を繰り返し描くときは作成した行を保持してください。画像の縦横比を変更した場合は再配置が必要です。
+	/// @remark 繰り返し描くときや、原文・書記素・区間・字形を参照するときは行を変数に保持してください。
 	class TextLine
 	{
 	public:
@@ -130,19 +130,27 @@ namespace s3d
 
 		/// @brief 原文を返します。
 		[[nodiscard]]
-		const String& text() const noexcept;
+		const String& text() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const String& text() const&& = delete;
 
 		/// @brief 原文順の拡張書記素の範囲を返します。挿入した画像は独立した 1 要素です。
 		[[nodiscard]]
-		const Array<TextRange>& graphemes() const noexcept;
+		const Array<TextRange>& graphemes() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextRange>& graphemes() const&& = delete;
 
 		/// @brief 左から右への描画順に並んだ区間を返します。
 		[[nodiscard]]
-		const Array<TextLineRun>& runs() const noexcept;
+		const Array<TextLineRun>& runs() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextLineRun>& runs() const&& = delete;
 
 		/// @brief 描画順に並んだ字形と位置を返します。各字形の担当書体は runs() を参照してください。
 		[[nodiscard]]
-		const Array<TextLineGlyph>& glyphs() const noexcept;
+		const Array<TextLineGlyph>& glyphs() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextLineGlyph>& glyphs() const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//

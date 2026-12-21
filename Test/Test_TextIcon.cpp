@@ -9,6 +9,17 @@
 
 namespace
 {
+	template <class T>
+	concept CanBorrowAltText = requires(T&& icon)
+	{
+		{ std::forward<T>(icon).altText() } -> std::same_as<StringView>;
+	};
+
+	static_assert(CanBorrowAltText<TextIcon&>);
+	static_assert(CanBorrowAltText<const TextIcon&>);
+	static_assert(not CanBorrowAltText<TextIcon>);
+	static_assert(not CanBorrowAltText<const TextIcon>);
+
 	Image RenderIcons(const Size size, auto draw)
 	{
 		REQUIRE(System::Update());
@@ -85,31 +96,63 @@ TEST_CASE("TextIcon.shared_replacement_and_lifetime")
 		retained = it->second;
 	}
 	const TextIcon copy = retained;
-	const auto check = [&](const int32 width, const Color color)
+	const auto altText = retained.altText();
+	const auto check = [&](const Color color)
 	{
 		REQUIRE(copy);
 		CHECK(copy.altText() == U"Jump");
-		CHECK(copy.advance(2) == width);
+		CHECK(altText == U"Jump");
+		CHECK(copy.advance(2) == 2);
 		const Vec2 pos{ 0, 2 };
-		CHECK(copy.regionBase(2, pos) == RectF{ 0, 0, width, 2 });
-		const Image pixels = RenderIcons({ width, 2 }, [&]
+		CHECK(copy.regionBase(2, pos) == RectF{ 0, 0, 2, 2 });
+		const Image pixels = RenderIcons({ 2, 2 }, [&]
 		{
 			CHECK(copy.drawBase(2, pos) == copy.regionBase(2, pos));
 		});
-		CHECK(pixels == Image{ width, 2, color });
+		CHECK(pixels == Image{ 2, 2, color });
 	};
-	check(2, Palette::Red);
 
-	const Image straight{ 4, 2, Color{ 255, 128, 64, 128 } };
+	const Image straight{ 4, 4, Color{ 255, 128, 64, 128 } };
+	CHECK_FALSE(retained.replace(straight(0, 0, 4, 2)));
+	check(Palette::Red);
 	REQUIRE(retained.replace(straight, PremultiplyAlpha::Yes));
 	CHECK_FALSE(retained.replace(TextureRegion{}));
 	CHECK_FALSE(retained.replace(ImageView{}));
-	check(4, Color{ 128, 64, 32, 128 });
 
 	const Texture texture{ Image{ 2, 2, Palette::Blue } };
-	REQUIRE(retained.replace(texture(0, 0, 1, 2)));
+	CHECK_FALSE(retained.replace(texture(0, 0, 1, 2)));
 	CHECK_FALSE(retained.replace(texture.scaled(0, 1)));
-	check(1, Palette::Blue);
+	check(Color{ 128, 64, 32, 128 });
+	REQUIRE(retained.replace(texture(0, 0, 1, 1)));
+	check(Palette::Blue);
+}
+
+TEST_CASE("TextIcon.replacement_preserves_layout")
+{
+	const Font font{ 40, Typeface::Regular };
+	const Texture texture{ Image{ 6, 4, Palette::White } };
+	TextIcon icon{ texture.scaled(-1, 1) };
+	RichText text;
+	text.append(icon).append(U"X");
+	const TextLine line{ font, text };
+	TextLayout layout{ font, text };
+	const auto check = [](const auto& placed)
+	{
+		REQUIRE(placed.runs().size() == 2);
+		const auto& first = placed.runs()[0];
+		CHECK(first.icon.regionBase(40).w == 60);
+		CHECK(first.advance.x == 60);
+		CHECK(placed.runs()[1].pen.x == 60);
+	};
+	CHECK_FALSE(icon.replace(texture.resized(8, 4)));
+	check(line);
+	check(layout);
+	REQUIRE(icon.replace(texture.scaled(0.1)));
+	CHECK_FALSE(icon.replace(texture.scaled(0.1, 0.1001)));
+	REQUIRE(icon.replace(texture.resized(3, -2)));
+	REQUIRE(layout.reflow(120));
+	check(line);
+	check(layout);
 }
 
 TEST_CASE("TextIcon.cropped_uv_and_signed_size")
@@ -159,6 +202,7 @@ TEST_CASE("TextIcon.replacement_between_runs")
 	{
 		copy.drawBase(16, { 0, 32 });
 		letter.drawBase(30, 32);
+		CHECK_FALSE(key.replace(second.scaled(2, 1)));
 		REQUIRE(key.replace(TextureRegion{ second }));
 		CHECK(copy.regionBase(16, { 0, 32 }) == box);
 		CHECK(copy.advance(16) == 24);

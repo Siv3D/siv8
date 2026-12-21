@@ -895,35 +895,35 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const String& TextLayout::text() const noexcept
+	const String& TextLayout::text() const& noexcept
 	{
 		static const String empty;
 		return (m_prepared ? m_prepared->source.text() : empty);
 	}
 
-	const Array<TextSpan>& TextLayout::spans() const noexcept
+	const Array<TextSpan>& TextLayout::spans() const& noexcept
 	{
 		static const Array<TextSpan> empty;
 		return (m_prepared ? m_prepared->spans : empty);
 	}
 
-	const Array<TextRange>& TextLayout::graphemes() const noexcept
+	const Array<TextRange>& TextLayout::graphemes() const& noexcept
 	{
 		static const Array<TextRange> empty;
 		return (m_prepared ? m_prepared->source.graphemes() : empty);
 	}
 
-	const Array<TextLayoutLine>& TextLayout::lines() const noexcept
+	const Array<TextLayoutLine>& TextLayout::lines() const& noexcept
 	{
 		return m_lines;
 	}
 
-	const Array<TextLineRun>& TextLayout::runs() const noexcept
+	const Array<TextLineRun>& TextLayout::runs() const& noexcept
 	{
 		return m_runs;
 	}
 
-	const Array<TextLineGlyph>& TextLayout::glyphs() const noexcept
+	const Array<TextLineGlyph>& TextLayout::glyphs() const& noexcept
 	{
 		return m_glyphs;
 	}

@@ -9,6 +9,24 @@
 
 namespace
 {
+	template <class T>
+	concept BorrowsFromTemporary = requires(T&& value) { std::move(value).text(); }
+		|| requires(T&& value) { std::move(value).spans(); }
+		|| requires(T&& value) { std::move(value).graphemes(); }
+		|| requires(T&& value) { std::move(value).lines(); }
+		|| requires(T&& value) { std::move(value).runs(); }
+		|| requires(T&& value) { std::move(value).glyphs(); };
+
+	static_assert(not BorrowsFromTemporary<RichText> && not BorrowsFromTemporary<const RichText>);
+	static_assert(not BorrowsFromTemporary<TextLine> && not BorrowsFromTemporary<const TextLine>);
+	static_assert(not BorrowsFromTemporary<TextLayout> && not BorrowsFromTemporary<const TextLayout>);
+	static_assert(std::same_as<decltype(std::declval<const RichText&>().spans()), const Array<TextSpan>&>);
+	static_assert(std::same_as<decltype(std::declval<const TextLine&>().glyphs()), const Array<TextLineGlyph>&>);
+	static_assert(std::same_as<decltype(std::declval<const TextLayout&>().lines()), const Array<TextLayoutLine>&>);
+	static_assert(std::same_as<decltype(std::declval<RichText&>().append(U"A").append(TextIcon{})), RichText&>);
+	static_assert(std::same_as<decltype(RichText{}.append(U"A")), RichText>);
+	static_assert(std::same_as<decltype(RichText{}.append(TextIcon{})), RichText>);
+
 	struct ExpectedLine
 	{
 		size_t begin, end;
@@ -496,6 +514,32 @@ TEST_CASE("TextLayout.retained_plain_and_rich_labels")
 	}
 }
 
+TEST_CASE("TextLayout.source_lifetime")
+{
+	const Font font{ 32, Typeface::Regular };
+	const auto& message = RichText{}.append(U"冒頭").append(U"末尾", { .color = Palette::Orange });
+	REQUIRE(message.spans().size() == 2);
+	CHECK(message.spans()[1].style.color == ColorF{ Palette::Orange });
+
+	TextLayout layout{ font, message };
+	const TextLayout copy = layout;
+	const auto& source = layout.text();
+	const auto& spans = layout.spans();
+	const auto& graphemes = layout.graphemes();
+	REQUIRE(layout.reflow(TextLine{ font, U"冒頭" }.width()));
+	REQUIRE(layout.lines().size() == 2);
+	CHECK(copy.lines().size() == 1);
+	CHECK(&source == &copy.text());
+	CHECK(&spans == &copy.spans());
+	CHECK(&graphemes == &copy.graphemes());
+	CHECK(&source == &layout.text());
+	CHECK(&spans == &layout.spans());
+	CHECK(&graphemes == &layout.graphemes());
+	CHECK(source == U"冒頭末尾");
+	CHECK(spans[1].source == TextRange{ 2, 4 });
+	CHECK(graphemes.size() == 4);
+}
+
 TEST_CASE("TextLayout.inline_object_and_drawing")
 {
 	using enum TextLineBreak;
@@ -504,8 +548,7 @@ TEST_CASE("TextLayout.inline_object_and_drawing")
 	const Image image{ 4, 8, Palette::Blue };
 	TextIcon button{ image, U"key", { .height = 2, .baseline = 0.5 } };
 	const TextSpanStyle style{ .font = bold, .size = 48, .color = Palette::Orange };
-	RichText message;
-	message.append(U"あ").append(button);
+	auto message = RichText{}.append(U"あ").append(button);
 	const TextLine first{ font, message };
 	message.append(U"い", style);
 	const TextLine second{ font, RichText{}.append(U"い", style) };

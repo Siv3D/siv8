@@ -130,13 +130,11 @@ namespace s3d
 			return false;
 		}
 
-		if (font.id() == id())
+		if (not SIV3D_ENGINE(Font)->addFallback(id(), font))
 		{
-			LOG_FAIL("Font::addFallback(): Cannot add self as fallback");
+			LOG_FAIL("Font::addFallback(): Duplicate or cyclic fallback");
 			return false;
 		}
-
-		SIV3D_ENGINE(Font)->addFallback(m_handle->id(), font);
 
 		return true;
 	}

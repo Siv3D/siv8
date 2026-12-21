@@ -12,7 +12,6 @@
 # pragma once
 # include <mutex>
 # include "IFont.hpp"
-# include <Siv3D/HashMap.hpp>
 # include <Siv3D/Font.hpp>
 # include <Siv3D/AssetHandleManager/AssetHandleManager.hpp>
 # include "FontData.hpp"
@@ -88,7 +87,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void addFallback(Font::IDType handleID, const Font& font) override;
+		[[nodiscard]]
+		bool addFallback(Font::IDType handleID, const Font& font) override;
 
 		[[nodiscard]]
 		const Font& getFallbackFont(Font::IDType handleID, uint32 fontIndex) override;
@@ -350,8 +350,6 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		AssetHandleManager<Font::IDType, FontData> m_fonts{ "Font" };
-
-		HashMap<Font::IDType, Array<Font>> m_fallbackFonts;
 
 		std::unique_ptr<FontShader> m_shader;
 

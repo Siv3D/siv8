@@ -74,6 +74,7 @@ namespace s3d
 		};
 
 		const DrawableText& m_label;
+		const DrawableText::Source& m_source;
 		const double m_scale;
 		const double m_ascender;
 		const double m_height;
@@ -93,7 +94,7 @@ namespace s3d
 			for (size_t i = 0; i < m_count; ++i)
 			{
 				const char32 ch = character(i);
-				const double dx = ((ch == U'\t') ? tab(x) : (m_label.m_positions[i].advance.x * m_scale));
+				const double dx = ((ch == U'\t') ? tab(x) : (m_source.positions[i].advance.x * m_scale));
 				emit(dx);
 				if (ch == U'\n')
 				{
@@ -112,7 +113,7 @@ namespace s3d
 		[[nodiscard]]
 		char32 character(const size_t index) const noexcept
 		{
-			return m_label.m_text[m_label.m_resolvedGlyphs[index].pos];
+			return m_source.text[m_source.glyphs[index].pos];
 		}
 
 		[[nodiscard]]
@@ -124,7 +125,7 @@ namespace s3d
 		[[nodiscard]]
 		size_t advance(Pen& pen, size_t index, const Vec2 baseline, const auto& emit) const
 		{
-			const auto& glyphs = m_label.m_resolvedGlyphs;
+			const auto& glyphs = m_source.glyphs;
 			const auto ch = character(index);
 			if (IsControl(ch))
 			{
@@ -143,7 +144,7 @@ namespace s3d
 			const double left = pen.pos.x;
 			do
 			{
-				const auto& position = m_label.m_positions[index];
+				const auto& position = m_source.positions[index];
 				emit(index, glyphs[index], (baseline + pen.pos + position.offset * m_scale), baseline.y);
 				pen.pos += (position.advance * m_scale);
 				++index;

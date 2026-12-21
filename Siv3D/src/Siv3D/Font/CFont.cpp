@@ -73,7 +73,6 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CFont::~CFont()");
 
-		m_fallbackFonts.clear();
 		m_fonts.destroy();
 		m_freeType = nullptr;
 	}
@@ -244,15 +243,6 @@ namespace s3d
 
 	void CFont::release(const Font::IDType handleID)
 	{
-		for (const auto& fallback : m_fonts[handleID]->getFallbackFonts())
-		{
-			if (auto& fallbackFontEntry = m_fallbackFonts[fallback.id];
-				fallbackFontEntry)
-			{
-				fallbackFontEntry.pop_back();
-			}
-		}
-
 		m_fonts.erase(handleID);
 	}
 
@@ -262,18 +252,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CFont::addFallback(const Font::IDType handleID, const Font& font)
+	bool CFont::addFallback(const Font::IDType handleID, const Font& font)
 	{
-		const Font::IDType fallbackFontID = font.id();
-		
-		m_fallbackFonts[fallbackFontID].push_back(font);
-		
-		m_fonts[handleID]->addFallbackFont(fallbackFontID, *m_fonts[fallbackFontID]);
+		return m_fonts[handleID]->addFallbackFont(font, *m_fonts[font.id()]);
 	}
 
 	const Font& CFont::getFallbackFont(const Font::IDType handleID, const uint32 fontIndex)
 	{
-		return m_fallbackFonts.at(m_fonts[handleID]->getFallbackFontID(fontIndex - 1)).back();
+		return m_fonts[handleID]->getFallbackFonts()[fontIndex - 1].font;
 	}
 
 	////////////////////////////////////////////////////////////////

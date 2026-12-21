@@ -50,6 +50,7 @@ namespace s3d
 
 	/// @brief 書式の異なる文字列や画像を順に連結したテキスト
 	/// @remark 既定の書式は追加のたびに適用されます。直前の区間の書式は引き継ぎません。
+	/// @remark 原文や区間を参照するときは変数に保持してください。追加後は文字や区間の要素への参照を取得し直してください。
 	/// @code
 	/// RichText text;
 	/// text.append(U"扉を").append(U"開く", { .font = bold, .color = Palette::Orange });
@@ -69,13 +70,21 @@ namespace s3d
 		/// @param text 追加する文字列。内容をコピーします。
 		/// @param style 区間の書式
 		/// @return *this
-		RichText& append(StringView text, const TextSpanStyle& style = {});
+		RichText& append(StringView text, const TextSpanStyle& style = {}) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 一時オブジェクトに文字列を追加し、連結結果を値で返します。
+		[[nodiscard]]
+		RichText append(StringView text, const TextSpanStyle& style = {}) &&;
 
 		/// @brief 画像を末尾に追加します。空の画像は無視します。
 		/// @param icon 追加する画像。素材を共有します。
 		/// @param style 画像に適用する文字サイズと色
 		/// @return *this
-		RichText& append(const TextIcon& icon, const TextSpanStyle& style = {});
+		RichText& append(const TextIcon& icon, const TextSpanStyle& style = {}) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 一時オブジェクトに画像を追加し、連結結果を値で返します。
+		[[nodiscard]]
+		RichText append(const TextIcon& icon, const TextSpanStyle& style = {}) &&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -86,7 +95,9 @@ namespace s3d
 		/// @brief 原文を返します。挿入した画像は 1 個の U+FFFC で表します。
 		/// @remark 本文中の U+FFFC は通常の文字です。画像かどうかは spans() で判別できます。
 		[[nodiscard]]
-		const String& text() const noexcept;
+		const String& text() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const String& text() const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -96,7 +107,9 @@ namespace s3d
 
 		/// @brief 原文順の書式区間を返します。
 		[[nodiscard]]
-		const Array<TextSpan>& spans() const noexcept;
+		const Array<TextSpan>& spans() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextSpan>& spans() const&& = delete;
 
 	private:
 

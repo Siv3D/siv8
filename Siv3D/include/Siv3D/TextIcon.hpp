@@ -101,7 +101,9 @@ namespace s3d
 		/// @brief 代替文を返します。空のアイコンでは空の文字列です。
 		/// @return 素材を共有するアイコンが残っている間有効なビュー
 		[[nodiscard]]
-		StringView altText() const noexcept;
+		StringView altText() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		StringView altText() const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -109,14 +111,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 代替文と設定を保って画像を差し替えます。
-		/// @param source 新しい素材
-		/// @return 差し替えに成功した場合は true。アイコンが空、または素材が無効なら変更せず false
-		/// @remark 縦横比が同じなら配置を再利用できます。縦横比が変わる場合は領域と送り幅を取得し直してください。
+		/// @brief 代替文と配置を保って画像を差し替えます。
+		/// @param source 描画サイズの縦横比が元の素材と同じ画像。解像度や反転の有無は変更できます。
+		/// @return 成功した場合は true。アイコンが空、素材が無効、または縦横比が異なる場合は変更せず false
+		/// @remark 送り幅を指定した場合も、縦横比を変えるには新しい TextIcon で文章を組み直してください。
 		bool replace(const TextureRegion& source);
 
 		/// @brief 画像の指定範囲を取り込んで差し替えます。
-		/// @param source 新しい素材
+		/// @param source 元の素材と同じ縦横比の画像
 		/// @param premultiplyAlpha 未乗算の画素を取り込む場合は PremultiplyAlpha::Yes
 		/// @return 差し替えに成功した場合は true。失敗した場合は画像を維持します。
 		/// @see replace(const TextureRegion&)

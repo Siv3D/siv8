@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <limits>
 # include <Siv3D/TextIcon.hpp>
 # include <Siv3D/FloatQuad.hpp>
 # include <Siv3D/Image.hpp>
@@ -50,19 +51,34 @@ namespace s3d
 		Texture texture;
 		FloatRect uv;
 		String altText;
-		TextIconOptions options;
+		Float2 sourceSize;
 		RectF region;
 		double advance;
+		bool tint;
 
 		Data(const TextureRegion& source, const StringView text, const TextIconOptions& settings)
 			: texture{ source.texture }
 			, altText{ text }
-			, options{ settings }
+			, sourceSize{ source.size }
+			, tint{ settings.tint }
 		{
-			setRegion(source);
+			setUV(source);
+
+			const double width = (settings.height * std::abs(static_cast<double>(sourceSize.x) / sourceSize.y));
+			advance = settings.advance.value_or(width);
+			region = RectF{ ((advance - width) * 0.5), (-settings.baseline * settings.height), width, settings.height };
 		}
 
-		void setRegion(const TextureRegion& source) noexcept
+		[[nodiscard]]
+		bool hasSameAspectRatio(const double width, const double height) const noexcept
+		{
+			// 一様に拡縮しても Float2 の各軸は別々に丸められる。常に作成時の寸法と比較する。
+			const double a = std::abs(sourceSize.x * height);
+			const double b = std::abs(sourceSize.y * width);
+			return (std::abs(a - b) <= (2 * std::numeric_limits<float>::epsilon() * Max(a, b)));
+		}
+
+		void setUV(const TextureRegion& source) noexcept
 		{
 			// 描画サイズによる反転も UV に含め、幅と高さを正にそろえる。
 			uv = source.uvRect;
@@ -74,10 +90,6 @@ namespace s3d
 			{
 				std::swap(uv.top, uv.bottom);
 			}
-
-			const double width = (options.height * std::abs(static_cast<double>(source.size.x) / source.size.y));
-			advance = options.advance.value_or(width);
-			region = RectF{ ((advance - width) * 0.5), (-options.baseline * options.height), width, options.height };
 		}
 	};
 
@@ -129,7 +141,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	StringView TextIcon::altText() const noexcept
+	StringView TextIcon::altText() const& noexcept
 	{
 		return (m_data ? StringView{ m_data->altText } : StringView{});
 	}
@@ -142,19 +154,21 @@ namespace s3d
 
 	bool TextIcon::replace(const TextureRegion& source)
 	{
-		if ((not m_data) || (not IsValid(source)))
+		if ((not m_data) || (not IsValid(source)) || (not m_data->hasSameAspectRatio(source.size.x, source.size.y)))
 		{
 			return false;
 		}
 
 		m_data->texture = source.texture;
-		m_data->setRegion(source);
+		m_data->setUV(source);
 		return true;
 	}
 
 	bool TextIcon::replace(const ImageView source, const PremultiplyAlpha premultiplyAlpha)
 	{
-		return (m_data && source && replace(MakeSource(source, premultiplyAlpha)));
+		// 縦横比が異なるときは画素の複製とテクスチャ作成を省く。
+		return (m_data && source && m_data->hasSameAspectRatio(source.width(), source.height())
+			&& replace(MakeSource(source, premultiplyAlpha)));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -196,7 +210,7 @@ namespace s3d
 		const RectF rect = regionBase(size, pos);
 		if (0 < rect.h)
 		{
-			const ColorF diffuse = (m_data->options.tint ? color : ColorF{ 1.0, color.a });
+			const ColorF diffuse = (m_data->tint ? color : ColorF{ 1.0, color.a });
 			SIV3D_ENGINE(Renderer2D)->addTexturedQuad(
 				m_data->texture, FloatQuad::FromRect(rect.x, rect.y, rect.w, rect.h), m_data->uv, diffuse.toFloat4());
 		}

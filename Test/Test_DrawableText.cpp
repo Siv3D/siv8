@@ -50,14 +50,81 @@ TEST_CASE("DrawableText.owned_source_and_glyphs")
 	CHECK(label.fits(box).region == area);
 
 	const auto copy = label;
+	const auto& shared = copy.resolvedGlyphs();
+	const auto extracted = std::move(label).resolvedGlyphs();
+	REQUIRE(extracted.size() == glyphs.size());
+	REQUIRE(shared.size() == extracted.size());
+	CHECK(shared.back().glyphIndex == extracted.back().glyphIndex);
 	const String source = std::move(label).text();
 	CHECK(source == U"春夏秋冬");
 	CHECK(label.resolvedGlyphs().isEmpty());
 	CHECK(label.region().w == 0);
 	CHECK(label.fits(box).region.w == 0);
 	CHECK(copy.text() == source);
+	CHECK(copy.region(box.pos) == area);
 	CHECK(copy.fits(box).region == area);
 	CHECK_FALSE(font.getTexture());
+}
+
+TEST_CASE("DrawableText.effect_replaces_active_label")
+{
+	struct Replace final : ITextEffect
+	{
+		DrawableText& label;
+		GlyphPositions trace;
+
+		explicit Replace(DrawableText& target) : label{ target } {}
+
+		void draw(const TextureRegion& texture, const GlyphContext& context) const override
+		{
+			if (trace.positions.isEmpty())
+			{
+				label = DrawableText{};
+			}
+			trace.draw(texture, context);
+		}
+	};
+
+	const auto compare = [](const GlyphPositions& actual, const GlyphPositions& expected)
+	{
+		REQUIRE(expected.positions.size() > 1);
+		CHECK(actual.positions == expected.positions);
+		CHECK(actual.indices == expected.indices);
+		CHECK(actual.lineBounds == expected.lineBounds);
+		CHECK(actual.directions == expected.directions);
+	};
+
+	// The label is the only owner of the primary and fallback fonts when drawing starts.
+	constexpr Vec2 pos{ 150, 30 };
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		CAPTURE(direction);
+		DrawableText label;
+		{
+			const Font font{ 32, Typeface::ChangaOne_Italic };
+			REQUIRE(font.addFallback(Font{ 32, Typeface::CJK_Regular_JP }));
+			label = font(direction, U"A文\tB\n文");
+		}
+		GlyphPositions reference;
+		const auto region = label.drawBase(pos, reference);
+		Replace effect{ label };
+		CHECK(label.drawBase(pos, effect) == region);
+		CHECK(label.text().isEmpty());
+		compare(effect.trace, reference);
+	}
+
+	auto label = Font{ 32, Typeface::CJK_Regular_JP }(U"あい\nうえ");
+	const RectF box{ pos, 240, label.font().height() };
+	GlyphPositions reference;
+	const auto expected = label.draw(box, reference);
+	REQUIRE(expected.isTruncated());
+	Replace effect{ label };
+	const auto result = label.draw(box, effect);
+	CHECK(label.text().isEmpty());
+	CHECK(result.status == expected.status);
+	CHECK(result.region == expected.region);
+	CHECK(result.hiddenRange == expected.hiddenRange);
+	compare(effect.trace, reference);
 }
 
 TEST_CASE("DrawableText.measurement_and_visible_glyphs")

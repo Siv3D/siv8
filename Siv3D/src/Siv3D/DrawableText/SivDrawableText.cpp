@@ -193,34 +193,56 @@ namespace s3d
 
 	const String& DrawableText::text() const& noexcept
 	{
-		return m_text;
+		if (m_source)
+		{
+			return m_source->text;
+		}
+		static const String Empty;
+		return Empty;
 	}
 
 	String DrawableText::text() &&
 	{
-		m_resolvedGlyphs.clear();
-		m_positions.clear();
+		if (not m_source)
+		{
+			return{};
+		}
+		String result = ((m_source.use_count() == 1) ? std::move(m_source->text) : String{ m_source->text });
+		m_source.reset();
 		m_layout.reset();
-		m_resolved = false;
-		return std::exchange(m_text, {});
+		return result;
+	}
+
+	const DrawableText::Source& DrawableText::resolvedSource() const
+	{
+		if (not m_source)
+		{
+			static const Source Empty;
+			return Empty;
+		}
+		if (not m_source->resolved)
+		{
+			SIV3D_ENGINE(Font)->resolveDrawableText(*this, m_ligatures);
+			m_source->resolved = true;
+		}
+		return *m_source;
 	}
 
 	const Array<ResolvedGlyph>& DrawableText::resolvedGlyphs() const&
 	{
-		if (not m_resolved)
-		{
-			SIV3D_ENGINE(Font)->resolveDrawableText(*this, m_ligatures);
-			m_resolved = true;
-		}
-		return m_resolvedGlyphs;
+		return resolvedSource().glyphs;
 	}
 
 	Array<ResolvedGlyph> DrawableText::resolvedGlyphs() &&
 	{
+		if (m_source.use_count() != 1)
+		{
+			return resolvedGlyphs();
+		}
 		(void)resolvedGlyphs();
-		m_positions.clear();
-		m_resolved = false;
-		return std::exchange(m_resolvedGlyphs, {});
+		m_source->positions.clear();
+		m_source->resolved = false;
+		return std::exchange(m_source->glyphs, {});
 	}
 
 	ReadingDirection DrawableText::readingDirection() const noexcept
@@ -239,7 +261,7 @@ namespace s3d
 
 	DrawableText::DrawableText(const Font& _font, String&& _text, const ReadingDirection _readingDirection, const EnableLigatures enableLigatures)
 		: m_font{ _font }
-		, m_text{ std::move(_text) }
+		, m_source{ std::make_shared<Source>(std::move(_text)) }
 		, m_readingDirection{ _readingDirection }
 		, m_ligatures{ enableLigatures } {}
 
@@ -258,7 +280,7 @@ namespace s3d
 	{
 		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return SIV3D_ENGINE(Font)->getXAdvances(m_font.id(), m_text, resolvedGlyphs(), fontSize);
+			return SIV3D_ENGINE(Font)->getXAdvances(m_font.id(), text(), resolvedGlyphs(), fontSize);
 		}
 		return DrawableTextLayout{ *this, SIV3D_ENGINE(Font)->getInfo(m_font.id()), fontSize, TextStyle::Default() }.advances();
 	}
@@ -528,7 +550,7 @@ namespace s3d
 		{
 			return{};
 		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options, m_ligatures);
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures);
 		return detail::LabelLayout::Draw(layout, area.pos, color);
 	}
 
@@ -592,7 +614,7 @@ namespace s3d
 		{
 			return{};
 		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options, m_ligatures,
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
 			textStyle.characterSpacing, textStyle.lineSpacing);
 		return detail::LabelLayout::Draw(layout, area.pos, color);
 	}
@@ -708,7 +730,7 @@ namespace s3d
 		{
 			return{};
 		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options, m_ligatures,
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
 			textStyle.characterSpacing, textStyle.lineSpacing);
 		if (not layout)
 		{
@@ -1156,7 +1178,7 @@ namespace s3d
 		{
 			return{};
 		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options, m_ligatures);
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures);
 		return detail::LabelLayout::Measure(layout, area.pos);
 	}
 
@@ -1171,7 +1193,7 @@ namespace s3d
 		{
 			return{};
 		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options, m_ligatures,
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
 			textStyle.characterSpacing, textStyle.lineSpacing);
 		return detail::LabelLayout::Measure(layout, area.pos);
 	}
@@ -1235,7 +1257,7 @@ namespace s3d
 	{
 		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return DrawableText{ m_font, m_text, m_ligatures }.renderOutlines(fontSize, pos, closeRing);
+			return DrawableText{ m_font, text(), m_ligatures }.renderOutlines(fontSize, pos, closeRing);
 		}
 		return RenderGlyphShapes<Array<LineString>>(*this, fontSize, pos, [&](const Font& source, const GlyphIndex index)
 		{
@@ -1258,7 +1280,7 @@ namespace s3d
 	{
 		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return DrawableText{ m_font, m_text, m_ligatures }.renderOutlinesAt(fontSize, center, closeRing);
+			return DrawableText{ m_font, text(), m_ligatures }.renderOutlinesAt(fontSize, center, closeRing);
 		}
 		const RectF textRegion = region(fontSize);
 		return renderOutlines(fontSize, (center - textRegion.center()), closeRing);
@@ -1279,7 +1301,7 @@ namespace s3d
 	{
 		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return DrawableText{ m_font, m_text, m_ligatures }.renderPolygons(fontSize, pos);
+			return DrawableText{ m_font, text(), m_ligatures }.renderPolygons(fontSize, pos);
 		}
 		return RenderGlyphShapes<MultiPolygon>(*this, fontSize, pos, [&](const Font& source, const GlyphIndex index)
 		{
@@ -1302,7 +1324,7 @@ namespace s3d
 	{
 		if (m_readingDirection == ReadingDirection::TopToBottom)
 		{
-			return DrawableText{ m_font, m_text, m_ligatures }.renderPolygonsAt(fontSize, center);
+			return DrawableText{ m_font, text(), m_ligatures }.renderPolygonsAt(fontSize, center);
 		}
 		const RectF textRegion = region(fontSize);
 		return renderPolygons(fontSize, (center - textRegion.center()));

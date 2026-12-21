@@ -41,6 +41,9 @@ namespace s3d
 	/// 位置指定ではサイズや色を変えても、矩形指定では枠の位置や色を変えても、グリフの解決結果を再利用できます。
 	/// 位置指定では初めて計測・描画するときに字形を決め、矩形指定では初めて使う枠に合わせて段落を配置します。
 	/// 両方を使うと両方の結果を保持します。原文や書体の設定を変えた場合はラベルを作り直してください。
+	/// @remark コピーしたラベルは原文と位置指定用のグリフを共有します。
+	/// text() や resolvedGlyphs() の参照は、再代入・移動・内容の取り出し後に取得し直してください。
+	/// `ITextEffect` の中でラベルに別のテキストを代入しても、進行中の描画には開始時の内容を使います。
 	///
 	/// @anchor drawable_text_layout
 	/// @par 配置領域と基準点
@@ -111,6 +114,7 @@ namespace s3d
 		[[nodiscard]]
 		const String& text() const& noexcept SIV3D_LIFETIMEBOUND;
 
+		/// @brief 原文を取り出し、ラベルの文字列を空にします。原文を共有している場合はコピーを返します。
 		[[nodiscard]]
 		String text() &&;
 
@@ -121,6 +125,7 @@ namespace s3d
 		[[nodiscard]]
 		const Array<ResolvedGlyph>& resolvedGlyphs() const& SIV3D_LIFETIMEBOUND;
 
+		/// @brief 位置指定用のグリフを取り出します。原文は残り、グリフを共有している場合はコピーを返します。
 		[[nodiscard]]
 		Array<ResolvedGlyph> resolvedGlyphs() &&;
 
@@ -1068,15 +1073,21 @@ namespace s3d
 			Vec2 offset;
 		};
 
+		struct Source
+		{
+			String text;
+			Array<ResolvedGlyph> glyphs;
+			Array<GlyphPosition> positions;
+			bool resolved = false;
+		};
+
+		[[nodiscard]]
+		const Source& resolvedSource() const;
+
 		Font m_font;
-		String m_text;
-		ReadingDirection m_readingDirection = ReadingDirection::LeftToRight;
-
-		mutable Array<ResolvedGlyph> m_resolvedGlyphs;
-		mutable Array<GlyphPosition> m_positions;
+		std::shared_ptr<Source> m_source;
 		mutable std::shared_ptr<detail::LabelLayout> m_layout;
-		mutable bool m_resolved = false;
-
+		ReadingDirection m_readingDirection = ReadingDirection::LeftToRight;
 		EnableLigatures m_ligatures = EnableLigatures::Yes;
 	};
 }

@@ -471,23 +471,24 @@ namespace s3d
 
 	void CFont::resolveDrawableText(const DrawableText& label, const EnableLigatures ligatures)
 	{
-		if ((not label.m_font) || label.m_text.isEmpty())
+		auto& source = *label.m_source;
+		if ((not label.m_font) || source.text.isEmpty())
 		{
 			return;
 		}
 
-		label.m_resolvedGlyphs.reserve(label.m_text.size());
-		label.m_positions.reserve(label.m_text.size());
+		source.glyphs.reserve(source.text.size());
+		source.positions.reserve(source.text.size());
 		const auto append = [&](const ShapedGlyph& glyph)
 		{
-			label.m_resolvedGlyphs.push_back({ glyph.fontIndex, glyph.glyphIndex, static_cast<uint32>(glyph.source.begin) });
-			label.m_positions.push_back({ glyph.advance, glyph.offset });
+			source.glyphs.push_back({ glyph.fontIndex, glyph.glyphIndex, static_cast<uint32>(glyph.source.begin) });
+			source.positions.push_back({ glyph.advance, glyph.offset });
 			return true;
 		};
-		if (not ShapeLabel(label.m_font, *m_fonts[label.m_font.id()], label.m_text, label.m_readingDirection, ligatures, EnableFontFallback::Yes, append))
+		if (not ShapeLabel(label.m_font, *m_fonts[label.m_font.id()], source.text, label.m_readingDirection, ligatures, EnableFontFallback::Yes, append))
 		{
-			label.m_resolvedGlyphs.clear();
-			label.m_positions.clear();
+			source.glyphs.clear();
+			source.positions.clear();
 		}
 	}
 
@@ -662,22 +663,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const String& TextLine::text() const noexcept
+	const String& TextLine::text() const& noexcept
 	{
 		return m_text;
 	}
 
-	const Array<TextRange>& TextLine::graphemes() const noexcept
+	const Array<TextRange>& TextLine::graphemes() const& noexcept
 	{
 		return m_graphemes;
 	}
 
-	const Array<TextLineRun>& TextLine::runs() const noexcept
+	const Array<TextLineRun>& TextLine::runs() const& noexcept
 	{
 		return m_runs;
 	}
 
-	const Array<TextLineGlyph>& TextLine::glyphs() const noexcept
+	const Array<TextLineGlyph>& TextLine::glyphs() const& noexcept
 	{
 		return m_glyphs;
 	}

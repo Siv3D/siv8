@@ -275,7 +275,11 @@ TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
 		CAPTURE(n);
 		const auto text = Repeat(Dialogue, n);
 		const size_t batch = Max<size_t>(1, 1024 / n);
-		Measure("layout-budoux", n, [&] { return TextLayout{ font, text, options }.lines().size(); }, batch);
+		Measure("layout-budoux", n, [&]
+		{
+			const TextLayout fresh{ font, text, options };
+			return fresh.lines().size();
+		}, batch);
 		REQUIRE_FALSE(font.getTexture());
 
 		TextLayout retained{ font, text, options };
@@ -317,7 +321,11 @@ TEST_CASE("TextRendering.mixed_layout_benchmark", "[.benchmark]")
 		TextLayout layout{ font, text, options };
 		REQUIRE(layout.fits());
 		std::cout << fmt::format("mixed-layout input={} glyphs={} lines={}\n", name, layout.glyphs().size(), layout.lines().size());
-		Measure("mixed-build", n, [&] { return TextLayout{ font, text, options }.lines().size(); });
+		Measure("mixed-build", n, [&]
+		{
+			const TextLayout fresh{ font, text, options };
+			return fresh.lines().size();
+		});
 		bool wide = false;
 		Measure("mixed-reflow", n, [&]
 		{

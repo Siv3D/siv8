@@ -39,10 +39,10 @@ namespace s3d
 
 		struct Null {};
 
-		// CFont が登録中のハンドルを保持する。FontData 本体はハンドル表の再配置で移動しない。
+		// ハンドルで参照先を保持する。FontData 本体はハンドル表の再配置で移動しない。
 		struct FallbackFont
 		{
-			Font::IDType id;
+			Font font;
 			FontData* data;
 		};
 
@@ -92,7 +92,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void addFallbackFont(Font::IDType handleID, FontData& font);
+		[[nodiscard]]
+		bool addFallbackFont(const Font& font, FontData& data);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -102,14 +103,6 @@ namespace s3d
 
 		[[nodiscard]]
 		const Array<FallbackFont>& getFallbackFonts() const noexcept;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	getFallbackFontID
-		//
-		////////////////////////////////////////////////////////////////
-
-		Font::IDType getFallbackFontID(size_t index) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//

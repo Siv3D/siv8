@@ -19,7 +19,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	RichText& RichText::append(const StringView text, const TextSpanStyle& style)
+	RichText& RichText::append(const StringView text, const TextSpanStyle& style) &
 	{
 		if (text)
 		{
@@ -31,7 +31,13 @@ namespace s3d
 		return *this;
 	}
 
-	RichText& RichText::append(const TextIcon& icon, const TextSpanStyle& style)
+	RichText RichText::append(const StringView text, const TextSpanStyle& style) &&
+	{
+		append(text, style);
+		return std::move(*this);
+	}
+
+	RichText& RichText::append(const TextIcon& icon, const TextSpanStyle& style) &
 	{
 		if (icon)
 		{
@@ -43,13 +49,19 @@ namespace s3d
 		return *this;
 	}
 
+	RichText RichText::append(const TextIcon& icon, const TextSpanStyle& style) &&
+	{
+		append(icon, style);
+		return std::move(*this);
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	text
 	//
 	////////////////////////////////////////////////////////////////
 
-	const String& RichText::text() const noexcept
+	const String& RichText::text() const& noexcept
 	{
 		return m_text;
 	}
@@ -60,7 +72,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Array<TextSpan>& RichText::spans() const noexcept
+	const Array<TextSpan>& RichText::spans() const& noexcept
 	{
 		return m_spans;
 	}

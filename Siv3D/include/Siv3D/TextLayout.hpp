@@ -153,7 +153,7 @@ namespace s3d
 
 	/// @brief 書式や画像を含む左から右への横書きテキストを、折り返して配置します。
 	/// @remark 原文、書式、書体を保持します。幅や高さだけが変わる場合は reflow() で字形と改行候補を再利用できます。
-	/// 同じ配置を繰り返し描く場合は、作成したオブジェクトの draw() を呼びます。
+	/// 繰り返し描くときや、原文・書式・書記素・行・区間・字形を参照するときは配置を変数に保持してください。
 	/// @code
 	/// TextLayout layout{ font, message, { .width = 360, .maxLines = 3, .wrap = TextWrap::BudouX } };
 	/// layout.draw({ 40, 60 });
@@ -195,28 +195,40 @@ namespace s3d
 
 		/// @brief 非表示部分を含む原文を返します。
 		[[nodiscard]]
-		const String& text() const noexcept;
+		const String& text() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const String& text() const&& = delete;
 
 		/// @brief 非表示部分を含む元の書式区間を原文順で返します。
 		[[nodiscard]]
-		const Array<TextSpan>& spans() const noexcept;
+		const Array<TextSpan>& spans() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextSpan>& spans() const&& = delete;
 
 		/// @brief 原文全体の拡張書記素の範囲を返します。挿入画像は独立した 1 要素です。
 		[[nodiscard]]
-		const Array<TextRange>& graphemes() const noexcept;
+		const Array<TextRange>& graphemes() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextRange>& graphemes() const&& = delete;
 
 		/// @brief 表示する行を上から順に返します。
 		[[nodiscard]]
-		const Array<TextLayoutLine>& lines() const noexcept;
+		const Array<TextLayoutLine>& lines() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextLayoutLine>& lines() const&& = delete;
 
 		/// @brief 表示する区間を上の行から、行内では描画順に返します。各行のペン位置はその行のベースラインが基準です。
 		/// @remark 省略記号の原文範囲は表示した本文の直後の空範囲です。
 		[[nodiscard]]
-		const Array<TextLineRun>& runs() const noexcept;
+		const Array<TextLineRun>& runs() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextLineRun>& runs() const&& = delete;
 
 		/// @brief 表示する字形を区間の描画順に返します。位置と省略記号の扱いは runs() と同じです。
 		[[nodiscard]]
-		const Array<TextLineGlyph>& glyphs() const noexcept;
+		const Array<TextLineGlyph>& glyphs() const& noexcept SIV3D_LIFETIMEBOUND;
+
+		const Array<TextLineGlyph>& glyphs() const&& = delete;
 
 		/// @brief 本文や空行が省略されたかを返します。
 		[[nodiscard]]

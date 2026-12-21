@@ -594,7 +594,8 @@ TEST_CASE("TextShaping.arabic_partial_joining_cluster")
 	CHECK(joined.runs().front().color == ColorF{ Palette::Orange });
 	RichText sized;
 	sized.append(U"نل").append(U"ا", { .size = 28 });
-	CHECK(TextLine{ primary, sized, options }.glyphs().size() == 3);
+	const TextLine split{ primary, sized, options };
+	CHECK(split.glyphs().size() == 3);
 	CHECK(primary.getResolvedGlyphs(U"نل\u200Cا", rtl).size() == 4);
 	CHECK(primary.getResolvedGlyphs(U"نلا", rtl, EnableFontFallback::No).size() == 3);
 

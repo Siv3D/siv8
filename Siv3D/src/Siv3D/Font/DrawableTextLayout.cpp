@@ -22,13 +22,14 @@ namespace s3d
 
 	DrawableTextLayout::DrawableTextLayout(const DrawableText& label, const FontFaceInfo& info, const double size, const TextStyle& style)
 		: m_label{ label }
+		, m_source{ label.resolvedSource() }
 		, m_scale{ size / info.baseSize }
 		, m_ascender{ info.ascender * m_scale }
 		, m_height{ info.height() * m_scale * style.lineSpacing }
 		, m_spacing{ style.characterSpacing }
 		, m_space{ info.spaceXAdvance }
 		, m_tabSize{ info.tabSize }
-		, m_count{ label.resolvedGlyphs().size() } {}
+		, m_count{ m_source.glyphs.size() } {}
 
 	Array<double> DrawableTextLayout::advances() const
 	{
@@ -39,8 +40,8 @@ namespace s3d
 
 	RectF DrawableTextLayout::columns(const FontFaceInfo& info, const Vec2 origin, DrawableTextDrawing* drawing) const
 	{
-		const auto& glyphs = m_label.m_resolvedGlyphs;
-		const auto& positions = m_label.m_positions;
+		const auto& glyphs = m_source.glyphs;
+		const auto& positions = m_source.positions;
 		size_t column = 0;
 		Vec2 pen{ 0, 0 };
 		double height = 0, gap = 0;
@@ -110,8 +111,12 @@ namespace s3d
 		}
 
 		// 表示対象を全書体で準備してから、原文に対応する添字を保って効果を適用する。
-		const auto& glyphs = m_label.m_resolvedGlyphs;
-		DrawableTextDrawing drawing{ font, style, size, *effect, m_label.m_readingDirection, static_cast<int32>(m_count) };
+		const auto& glyphs = m_source.glyphs;
+		// 効果からラベルを入れ替えても、字形の位置と全書体のアトラスは描画終了まで保持する。
+		const auto source = m_label.m_source;
+		const Font primary = m_label.m_font;
+		const TextStyle drawStyle = style;
+		DrawableTextDrawing drawing{ font, drawStyle, size, *effect, m_label.m_readingDirection, static_cast<int32>(m_count) };
 		for (size_t i = 0; i < m_count; ++i)
 		{
 			if ((not IsControl(character(i))) && (not drawing.cache(glyphs[i])))
