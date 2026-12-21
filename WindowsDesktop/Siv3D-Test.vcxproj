@@ -228,6 +228,7 @@
     <ClCompile Include="..\Test\Test_ScopeExit.cpp" />
     <ClCompile Include="..\Test\Test_UniqueResource.cpp" />
     <ClCompile Include="..\Test\Test_Smooth.cpp" />
+    <ClCompile Include="..\Test\Test_QR.cpp" />
     <ClCompile Include="..\Test\Test_Quaternion.cpp" />
     <ClCompile Include="..\Test\Test_Random.cpp" />
     <ClCompile Include="..\Test\Test_RandomVec3.cpp" />

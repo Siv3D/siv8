@@ -463,12 +463,29 @@ and the standalone runner passes `-lcurl`. Check the linked system path with
   `<ThirdParty/mapbox/geometry/...>` (separately versioned `geometry.hpp`).
   Preserve ISC 2016 Mapbox attribution in `LicenseList.hpp`.
 
+## QR Code generator library
+
+- Update [qrcodegen.c and qrcodegen.h](../../Siv3D/src/ThirdParty/qrcodegen)
+  together from [Nayuki's C release](https://github.com/nayuki/QR-Code-generator/tree/v1.8.0/c).
+  The C implementation covers Model 2 versions 1–40 with caller-owned buffers.
+  It avoids the C++ port's temporary vectors and keeps the error correction,
+  module placement and mask scoring rules in one upstream implementation.
+- [SivQR.cpp](../../Siv3D/src/Siv3D/QR/SivQR.cpp) relies on
+  `qrcodegen_encodeSegmentsAdvanced` allowing segment data to overlap the
+  temporary buffer. Check this contract and the capacity limits before upgrading.
+  Keep the length-aware path for NUL and UTF-8 text. The C string interface alone
+  cannot express either an embedded NUL or an explicit ECI.
+- Run `--test-case=QR.*`. The [reference symbols](../../Test/Test_QR.cpp) use
+  a fixed mask so that a change to automatic scoring does not invalidate them.
+  For migration details see [QR コードの生成](../image/README.md#qr-コードの生成).
+
 ## simdutf
 
 - **Location & callers**: Official `simdutf.h` and `simdutf.cpp` amalgamations in
   [src/ThirdParty/simdutf](../../Siv3D/src/ThirdParty/simdutf), used by
-  [SivUnicode.cpp](../../Siv3D/src/Siv3D/Unicode/SivUnicode.cpp) and
-  [SivBase64Value.cpp](../../Siv3D/src/Siv3D/Base64Value/SivBase64Value.cpp).
+  [SivUnicode.cpp](../../Siv3D/src/Siv3D/Unicode/SivUnicode.cpp),
+  [SivBase64Value.cpp](../../Siv3D/src/Siv3D/Base64Value/SivBase64Value.cpp) and
+  [SivQR.cpp](../../Siv3D/src/Siv3D/QR/SivQR.cpp).
 - **Build & wrapper rules**: No local macros override runtime CPU dispatch;
   Xcode suppresses `-Wunused-function` on `simdutf.cpp` only. Preserve
   conversion failure handling and code-unit error offsets. In
@@ -477,7 +494,7 @@ and the standalone runner passes `-lcurl`. Check the linked system path with
   `getMaxBinarySize()` (catching extra writes on whitespace inputs).
 - **License**: MIT option; retain embedded third-party notices in both files and
   `LicenseList.hpp`.
-- **Focused tests**: `--test-case=Unicode.*,UnicodeConverter.*,Base64Value*`.
+- **Focused tests**: `--test-case=Unicode.*,UnicodeConverter.*,Base64Value*,QR.*`.
 
 ## stb_image_resize2
 

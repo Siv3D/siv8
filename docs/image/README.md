@@ -7,6 +7,7 @@
 
 - [画像の生成と加工](#画像の生成と加工)、[アルファと色空間](#アルファと色空間)、[v0.6 からの移行](#v06-からの移行)。
 - [スプライトシートの縮小と余白](#スプライトシートの縮小と余白)、[連番素材の作例](../../Test/Manual/ImageProcessing.md) と [検証と測定](#検証と測定)。
+- [QR コードの生成](#qr-コードの生成) と v0.6 からの移行。
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
@@ -334,6 +335,23 @@ view の opt-in benchmark は以前の全体 fill / 行コピーを比較用に�
 保存する場合は `/tmp/siv8-image-view-benchmark.log` などを明示してリダイレクトする。
 ハードウェア依存の時間を correctness の合否条件にしない。
 Windows の実行・最適化設定は [開発ガイド](../development/README.md#build-and-test) に従う。
+
+## QR コードの生成
+
+[QR.hpp](../../Siv3D/include/Siv3D/QR.hpp) の `QR::MakeImage(U"https://siv3d.jp/")`
+はセル配列の確保を省いて画像を作る。同じ内容を毎フレーム表示するなら、最初に作った
+`Texture` を描く。複数のサイズや SVG が必要なら `QR::EncodeText` の結果を共有する。
+符号化には [Nayuki の C 版](../development/third-party.md#qr-code-generator-library) を使う。
+
+[v0.6.16](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/QR/SivQR.cpp) からの移行時は次の点に注意する。
+
+- `EncodeNumber` と `EncodeAlnum` は `EncodeText` に統合した。入力を特定の文字種に制限する場合は呼び出し側で検査する。
+  誤り訂正と最小バージョンは `{ .errorCorrection = QRErrorCorrection::Medium, .minVersion = 3 }` のように指定する。
+- 非 ASCII のテキストに UTF-8 の ECI 26 を付けるため、以前と同じ内容でも必要なバージョンが上がる場合がある。
+  Shift_JIS への変換や漢字モードは使わない。ECI を付けずにバイト列をそのまま渡す場合は
+  `QR::EncodeBinary(blob)` または `QR::EncodeBinary(std::as_bytes(std::span{ bytes }))` を使う。
+- 画像の既定のセルサイズは 16 から 8 ピクセルに変更した。従来と同じ倍率には `QR::MakeImage(qr, 16)` を使う。
+  読み取り用の[周囲の余白](https://www.qrcode.com/en/howto/code.html)は引き続き 4 セル分。
 
 ## PPM 画像の読み込みと保存
 

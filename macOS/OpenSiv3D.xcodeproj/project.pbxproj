@@ -149,6 +149,7 @@
 		A0C8D0012026090800000005 /* UnicodeDecodeStatus.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A0C8D0012026090800000006 /* UnicodeDecodeStatus.hpp */; };
 		A5CA1E9EBCFD4A949D025DA1 /* Test_MutableMappedMemoryView.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 927C51C0C4914367BB10A3E9 /* Test_MutableMappedMemoryView.cpp */; };
 		A5D4F40030A5000000000001 /* Test_SimdFloat4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F40030A5000000000002 /* Test_SimdFloat4.cpp */; };
+		A74AC0B835E7469897B31618 /* Test_QR.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 458C12A5A7CD48638578EB82 /* Test_QR.cpp */; };
 		A5D4F41030A5000000000001 /* Test_Quaternion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F41030A5000000000002 /* Test_Quaternion.cpp */; };
 		84550EB9AD974BCD8B0F801A /* Test_Random.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */; };
 		D8F8E9C715334147BBBDCD2B /* Test_RandomVec3.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */; };
@@ -1436,6 +1437,7 @@
 		F9528CA62BC1209900222F45 /* zlib.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528CA32BC1209900222F45 /* zlib.h */; };
 		F96F95E12C2B0F270033353E /* FloatQuad.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F96F95E02C2B0F270033353E /* FloatQuad.hpp */; };
 		F96F95E32C2B0F430033353E /* FloatQuad.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F96F95E22C2B0F420033353E /* FloatQuad.ipp */; };
+		EE886E588DE64519B2A73939 /* SivQR.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 180D3FF4F6A14ED6A0FB7B96 /* SivQR.cpp */; };
 		F96F95E62C2B0F640033353E /* SivQuad.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F96F95E42C2B0F640033353E /* SivQuad.cpp */; };
 		F96F95EA2C359E390033353E /* InputDeviceType.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F96F95E72C359E390033353E /* InputDeviceType.hpp */; };
 		F96F95EB2C359E390033353E /* Morton.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F96F95E82C359E390033353E /* Morton.hpp */; };
@@ -2811,6 +2813,7 @@
 		F98605232BD0E2A3006A4C0F /* EngineResourceFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F986051E2BD0E2A3006A4C0F /* EngineResourceFactory.cpp */; };
 		F98605242BD0E2A3006A4C0F /* IEngineResource.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F986051F2BD0E2A3006A4C0F /* IEngineResource.hpp */; };
 		F98605292BD10459006A4C0F /* Triangle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605252BD10459006A4C0F /* Triangle.hpp */; };
+		E74750BA5A2B47A3AABCA4AC /* QR.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0D5DA56CF4D942ED8ADA2E63 /* QR.hpp */; };
 		F986052A2BD10459006A4C0F /* Quad.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605262BD10459006A4C0F /* Quad.hpp */; };
 		F986052B2BD10459006A4C0F /* Circle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605272BD10459006A4C0F /* Circle.hpp */; };
 		F986052C2BD10459006A4C0F /* Line.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605282BD10459006A4C0F /* Line.hpp */; };
@@ -3585,7 +3588,9 @@
 		F9E794852C2493FF002615BA /* ConstantBuffer_Metal.mm in Sources */ = {isa = PBXBuildFile; fileRef = F9E794802C2493FF002615BA /* ConstantBuffer_Metal.mm */; };
 		F9E794862C2493FF002615BA /* ConstantBuffer_Metal.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794812C2493FF002615BA /* ConstantBuffer_Metal.hpp */; };
 		F9E794872C2493FF002615BA /* ConstantBufferFactory.mm in Sources */ = {isa = PBXBuildFile; fileRef = F9E794832C2493FF002615BA /* ConstantBufferFactory.mm */; };
+		E3516A32E32C41E992EA5216 /* qrcodegen.c in Sources */ = {isa = PBXBuildFile; fileRef = 372E2B136B314645ADC2E21C /* qrcodegen.c */; };
 		F9ECFB563021C41B00D3EB2F /* mikktspace.c in Sources */ = {isa = PBXBuildFile; fileRef = F9ECFB543021C41B00D3EB2F /* mikktspace.c */; };
+		4C301F1376ED45F781F16359 /* qrcodegen.h in Headers */ = {isa = PBXBuildFile; fileRef = B2DF4A47AF7144B991967921 /* qrcodegen.h */; };
 		F9ECFB573021C41B00D3EB2F /* mikktspace.h in Headers */ = {isa = PBXBuildFile; fileRef = F9ECFB533021C41B00D3EB2F /* mikktspace.h */; };
 		F9ECFB5A3021C43800D3EB2F /* Mesh3DMikkTSpace.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9ECFB593021C43800D3EB2F /* Mesh3DMikkTSpace.cpp */; };
 		F9ECFB5B3021C43800D3EB2F /* Mesh3DMikkTSpace.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9ECFB583021C43800D3EB2F /* Mesh3DMikkTSpace.hpp */; };
@@ -4185,6 +4190,7 @@
 		4453E199666F423980C63F30 /* Test_ColorRenderTarget.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.cpp; fileEncoding = 4; path = Test_ColorRenderTarget.cpp; sourceTree = "<group>"; };
 		19CC450F8971456BA993BEF9 /* Test_MRT.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.cpp; fileEncoding = 4; path = Test_MRT.cpp; sourceTree = "<group>"; };
 		A5D4F40030A5000000000002 /* Test_SimdFloat4.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SimdFloat4.cpp; sourceTree = "<group>"; };
+		458C12A5A7CD48638578EB82 /* Test_QR.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_QR.cpp; sourceTree = "<group>"; };
 		A5D4F41030A5000000000002 /* Test_Quaternion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Quaternion.cpp; sourceTree = "<group>"; };
 		4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Random.cpp; sourceTree = "<group>"; };
 		B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RandomVec3.cpp; sourceTree = "<group>"; };
@@ -5542,6 +5548,7 @@
 		F9528CA32BC1209900222F45 /* zlib.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zlib.h; sourceTree = "<group>"; };
 		F96F95E02C2B0F270033353E /* FloatQuad.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FloatQuad.hpp; sourceTree = "<group>"; };
 		F96F95E22C2B0F420033353E /* FloatQuad.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FloatQuad.ipp; sourceTree = "<group>"; };
+		180D3FF4F6A14ED6A0FB7B96 /* SivQR.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivQR.cpp; sourceTree = "<group>"; };
 		F96F95E42C2B0F640033353E /* SivQuad.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivQuad.cpp; sourceTree = "<group>"; };
 		F96F95E72C359E390033353E /* InputDeviceType.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = InputDeviceType.hpp; sourceTree = "<group>"; };
 		F96F95E82C359E390033353E /* Morton.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Morton.hpp; sourceTree = "<group>"; };
@@ -6033,6 +6040,7 @@
 		F986051E2BD0E2A3006A4C0F /* EngineResourceFactory.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = EngineResourceFactory.cpp; sourceTree = "<group>"; };
 		F986051F2BD0E2A3006A4C0F /* IEngineResource.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = IEngineResource.hpp; sourceTree = "<group>"; };
 		F98605252BD10459006A4C0F /* Triangle.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Triangle.hpp; sourceTree = "<group>"; };
+		0D5DA56CF4D942ED8ADA2E63 /* QR.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = QR.hpp; sourceTree = "<group>"; };
 		F98605262BD10459006A4C0F /* Quad.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Quad.hpp; sourceTree = "<group>"; };
 		F98605272BD10459006A4C0F /* Circle.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Circle.hpp; sourceTree = "<group>"; };
 		F98605282BD10459006A4C0F /* Line.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Line.hpp; sourceTree = "<group>"; };
@@ -7748,7 +7756,9 @@
 		F9E794802C2493FF002615BA /* ConstantBuffer_Metal.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = ConstantBuffer_Metal.mm; sourceTree = "<group>"; };
 		F9E794812C2493FF002615BA /* ConstantBuffer_Metal.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ConstantBuffer_Metal.hpp; sourceTree = "<group>"; };
 		F9E794832C2493FF002615BA /* ConstantBufferFactory.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = ConstantBufferFactory.mm; sourceTree = "<group>"; };
+		B2DF4A47AF7144B991967921 /* qrcodegen.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = qrcodegen.h; sourceTree = "<group>"; };
 		F9ECFB533021C41B00D3EB2F /* mikktspace.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mikktspace.h; sourceTree = "<group>"; };
+		372E2B136B314645ADC2E21C /* qrcodegen.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = qrcodegen.c; sourceTree = "<group>"; };
 		F9ECFB543021C41B00D3EB2F /* mikktspace.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mikktspace.c; sourceTree = "<group>"; };
 		F9ECFB583021C43800D3EB2F /* Mesh3DMikkTSpace.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mesh3DMikkTSpace.hpp; sourceTree = "<group>"; };
 		F9ECFB593021C43800D3EB2F /* Mesh3DMikkTSpace.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Mesh3DMikkTSpace.cpp; sourceTree = "<group>"; };
@@ -8715,6 +8725,7 @@
 				F9528B812BBC164800222F45 /* Test_ScopeExit.cpp */,
 				F8CCDFD31FDE4F02BA011251 /* Test_UniqueResource.cpp */,
 				F9A000042FC0000000000001 /* Test_Smooth.cpp */,
+				458C12A5A7CD48638578EB82 /* Test_QR.cpp */,
 				A5D4F41030A5000000000002 /* Test_Quaternion.cpp */,
 				4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */,
 				B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */,
@@ -9152,6 +9163,7 @@
 				F99882232F58093E00C8991D /* oscpack */,
 				F9797E752F667E9900518D26 /* PFFFT */,
 				F9797F692FA73DBB00518D26 /* plutovg */,
+				F807DEC97050415D86DFCB5E /* qrcodegen */,
 				F97204172BF0A25B000E21DD /* QuartzCore */,
 				F9797E832F667E9900518D26 /* r8brain-free-src */,
 				F9D41CEC2C9AB1BB00290998 /* rapidhash */,
@@ -9880,6 +9892,7 @@
 				F9AEA4F72E6B3E27003734E7 /* PrintBuffer.hpp */,
 				F9070C192B9F175000383E4D /* PRNG.hpp */,
 				F9528B7E2BB71F9900222F45 /* Profiler.hpp */,
+				0D5DA56CF4D942ED8ADA2E63 /* QR.hpp */,
 				F98605262BD10459006A4C0F /* Quad.hpp */,
 				F9F00A492CD299120097C165 /* CurveQuality.hpp */,
 				F9ADA8742FE314CE003EB3FA /* QuarterArcTable.hpp */,
@@ -10775,6 +10788,7 @@
 				F9AEA5042E6B3E71003734E7 /* Print */,
 				F9AEA5062E6B3E71003734E7 /* PrintBuffer */,
 				F986062E2BEBBBC7006A4C0F /* Profiler */,
+				5C31570153AA496DB9AAE3B8 /* QR */,
 				F96F95E52C2B0F640033353E /* Quad */,
 				F9F00A512CD2995D0097C165 /* CurveQuality */,
 				F9ADA8722FE314BA003EB3FA /* QuarterArcTable */,
@@ -12421,6 +12435,14 @@
 			path = zlib;
 			sourceTree = "<group>";
 		};
+		5C31570153AA496DB9AAE3B8 /* QR */ = {
+			isa = PBXGroup;
+			children = (
+				180D3FF4F6A14ED6A0FB7B96 /* SivQR.cpp */,
+			);
+			path = QR;
+			sourceTree = "<group>";
+		};
 		F96F95E52C2B0F640033353E /* Quad */ = {
 			isa = PBXGroup;
 			children = (
@@ -12656,6 +12678,15 @@
 				F972031F2BF09E80000E21DD /* RendererFactory.mm */,
 			);
 			path = Renderer;
+			sourceTree = "<group>";
+		};
+		F807DEC97050415D86DFCB5E /* qrcodegen */ = {
+			isa = PBXGroup;
+			children = (
+				B2DF4A47AF7144B991967921 /* qrcodegen.h */,
+				372E2B136B314645ADC2E21C /* qrcodegen.c */,
+			);
+			path = qrcodegen;
 			sourceTree = "<group>";
 		};
 		F97204172BF0A25B000E21DD /* QuartzCore */ = {
@@ -16945,6 +16976,7 @@
 				F99881FF2F58091000C8991D /* OSCMessageDetail.hpp in Headers */,
 				F98602FB2BCFBB54006A4C0F /* SkOpts_SetTarget.h in Headers */,
 				F986037D2BCFBB54006A4C0F /* SkOTTable_hmtx.h in Headers */,
+				E74750BA5A2B47A3AABCA4AC /* QR.hpp in Headers */,
 				F986052A2BD10459006A4C0F /* Quad.hpp in Headers */,
 				F9797E432F643FC500518D26 /* CAudioEncoder.hpp in Headers */,
 				F9797E462F643FC500518D26 /* CAudioDecoder.hpp in Headers */,
@@ -19143,6 +19175,7 @@
 				F9E794522C197418002615BA /* Periodic.ipp in Headers */,
 				34CBD13F82284EF78B905D80 /* Timing.ipp in Headers */,
 				26667932892D4E16878F43E6 /* KeyframeTrack.ipp in Headers */,
+				4C301F1376ED45F781F16359 /* qrcodegen.h in Headers */,
 				F9ECFB573021C41B00D3EB2F /* mikktspace.h in Headers */,
 				F9070C862B9F175000383E4D /* UniqueResource.ipp in Headers */,
 				F9070CB82B9F175000383E4D /* EscapedFormatter.hpp in Headers */,
@@ -19402,6 +19435,7 @@
 				1F13900D16FF4E439715F589 /* Test_Finite.cpp in Sources */,
 				F9A000012FC0000000000001 /* Test_HSV.cpp in Sources */,
 				F9A000032FC0000000000001 /* Test_Smooth.cpp in Sources */,
+				A74AC0B835E7469897B31618 /* Test_QR.cpp in Sources */,
 				A5D4F41030A5000000000001 /* Test_Quaternion.cpp in Sources */,
 				84550EB9AD974BCD8B0F801A /* Test_Random.cpp in Sources */,
 				D8F8E9C715334147BBBDCD2B /* Test_RandomVec3.cpp in Sources */,
@@ -20257,6 +20291,7 @@
 				F9797E472F643FC500518D26 /* CAudioEncoder.cpp in Sources */,
 				F9797E482F643FC500518D26 /* AudioDecoderFactory.cpp in Sources */,
 				F9797E492F643FC500518D26 /* SivAudioDecoder.cpp in Sources */,
+				E3516A32E32C41E992EA5216 /* qrcodegen.c in Sources */,
 				F9ECFB563021C41B00D3EB2F /* mikktspace.c in Sources */,
 				F9797E4A2F643FC500518D26 /* AudioEncoderFactory.cpp in Sources */,
 				F9797E4B2F643FC500518D26 /* SivAudioEncoder.cpp in Sources */,
@@ -20265,6 +20300,7 @@
 				F9528C8A2BC05B5B00222F45 /* SivImageEncoder.cpp in Sources */,
 				F9797EE32F6E574E00518D26 /* SivDragDrop.cpp in Sources */,
 				F9797EE42F6E574E00518D26 /* DragDropFactory.cpp in Sources */,
+				EE886E588DE64519B2A73939 /* SivQR.cpp in Sources */,
 				F96F95E62C2B0F640033353E /* SivQuad.cpp in Sources */,
 				F9528C2C2BBF026F00222F45 /* zstd_fast.c in Sources */,
 				F99881C62F56CAB700C8991D /* SivDriveInfo.mm in Sources */,

@@ -916,6 +916,9 @@
     <Filter Include="src\Siv3D\Camera2D">
       <UniqueIdentifier>{1fe8a1fc-b83f-48d8-9e50-f9def029ec7f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\QR">
+      <UniqueIdentifier>{d2a62f5c-60e8-40b1-81af-91554f345561}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\Quad">
       <UniqueIdentifier>{446e5246-7761-4ce8-8d7a-fc2b22dd42fe}</UniqueIdentifier>
     </Filter>
@@ -1407,6 +1410,9 @@
     </Filter>
     <Filter Include="src\Siv3D\WaveProcessing">
       <UniqueIdentifier>{361ba507-65d9-4739-9066-b116b5210ff7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\qrcodegen">
+      <UniqueIdentifier>{2790eb15-01ac-484f-8502-6a40839d355b}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\ThirdParty\r8brain-free-src">
       <UniqueIdentifier>{e9361196-e2f3-496a-ae45-e44552f330d3}</UniqueIdentifier>
@@ -3717,6 +3723,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Triangle.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\QR.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Quad.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -4604,6 +4613,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Choice.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\qrcodegen\qrcodegen.h">
+      <Filter>src\ThirdParty\qrcodegen</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\rapidhash\rapidhash.h">
       <Filter>src\ThirdParty\rapidhash</Filter>
@@ -9539,6 +9551,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Camera2D\SivCamera2D.cpp">
       <Filter>src\Siv3D\Camera2D</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\QR\SivQR.cpp">
+      <Filter>src\Siv3D\QR</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Quad\SivQuad.cpp">
       <Filter>src\Siv3D\Quad</Filter>
     </ClCompile>
@@ -10639,6 +10654,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\wuffs\WuffsCodecs.cpp">
       <Filter>src\ThirdParty\wuffs</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\qrcodegen\qrcodegen.c">
+      <Filter>src\ThirdParty\qrcodegen</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\MikkTSpace\mikktspace.c">
       <Filter>src\ThirdParty\MikkTSpace</Filter>

@@ -891,6 +891,9 @@
 # include <Siv3D/SVG.hpp> // SVG ファイルや文字列の読み込みと画像化（SVG::render）
 # include <Siv3D/ImageFormat/SVGDecoder.hpp> // SVG を Image に変換するデコーダ
 
+// QR コード
+# include <Siv3D/QR.hpp> // 文字列・バイナリから QR コードを生成し、画像や SVG に変換
+
 // テクスチャ圧縮
 # include <Siv3D/BCnData.hpp> // BCn 圧縮データとテクスチャ形式
 # include <Siv3D/ImageFormat/BCnDecoder.hpp> // BCn 画像の展開と圧縮データの直接取得
