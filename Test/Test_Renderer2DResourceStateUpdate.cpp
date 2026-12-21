@@ -234,6 +234,51 @@ TEST_CASE("Renderer2D.resource_state_shader_commands_and_lifetime")
 		&CommandManager::getPS);
 }
 
+TEST_CASE("Renderer2D.resource_state_pending_shader_ownership")
+{
+	CommandManager manager;
+	const auto* shaders = SIV3D_ENGINE(EngineShader);
+	const ObservedResource<VertexShader> vs{ shaders->getVS(EngineVS::Shape2D) };
+	const ObservedResource<PixelShader> ps{ shaders->getPS(EnginePS::Shape2D) };
+	REQUIRE(vs);
+	REQUIRE(ps);
+	const auto vsLife = vs.lifetime();
+	const auto psLife = ps.lifetime();
+	const auto vsRefs = vsLife.use_count(), psRefs = psLife.use_count();
+	const size_t start = manager.getCommands().size();
+	manager.pushEngineVS(vs.id());
+	manager.pushEnginePS(ps.id());
+	CHECK(vsLife.use_count() == vsRefs);
+	CHECK(psLife.use_count() == psRefs);
+
+	// The pending IDs already match, but only the custom bindings supply owners.
+	manager.pushCustomVS(vs);
+	manager.pushCustomPS(ps);
+	manager.pushEngineVS(VertexShader::IDType::Invalid());
+	manager.pushEnginePS(PixelShader::IDType::Invalid());
+	manager.flush();
+	CHECK(manager.getCommands().size() == start);
+	CHECK(vsLife.use_count() == (vsRefs + 1));
+	CHECK(psLife.use_count() == (psRefs + 1));
+	manager.reset();
+	CHECK(vsLife.use_count() == vsRefs);
+	CHECK(psLife.use_count() == psRefs);
+
+	// A shader scope can outlive replay. The next draw must bind both stages again.
+	manager.reset({ vs, ps });
+	CHECK(vsLife.use_count() == (vsRefs + 1));
+	CHECK(psLife.use_count() == (psRefs + 1));
+	manager.pushDraw(3);
+	manager.flush();
+	const auto& commands = manager.getCommands();
+	REQUIRE(commands.size() == (start + 3));
+	REQUIRE(commands[start].type == CommandType::SetVS);
+	CHECK(manager.getVS(commands[start].index) == vs.id());
+	REQUIRE(commands[start + 1].type == CommandType::SetPS);
+	CHECK(manager.getPS(commands[start + 1].index) == ps.id());
+	CHECK(commands.back().type == CommandType::Draw);
+}
+
 TEST_CASE("Renderer2D.resource_state_texture_commands_and_lifetime")
 {
 	const Texture a{ Image{ 2, 2, Palette::Red } }, b{ Image{ 2, 2, Palette::Blue } };

@@ -139,5 +139,10 @@ namespace s3d
 
 		// 16 ビットの相対インデックスが参照する頂点区間の先頭（頂点単位）
 		uint32 baseVertex = 0;
+
+		void advance() noexcept
+		{
+			indexCount = 0;
+		}
 	};
 }

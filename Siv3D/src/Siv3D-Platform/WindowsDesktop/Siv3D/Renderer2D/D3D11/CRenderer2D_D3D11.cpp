@@ -1181,16 +1181,7 @@ namespace s3d
 			m_context->VSSetShaderResources(0, Graphics::TextureSlotCount, empty.data());
 			m_context->PSSetShaderResources(0, Graphics::TextureSlotCount, empty.data());
 			m_vertexBufferManager2D.reset();
-			m_commandManager.reset();
-			// 次の実行でもカスタムシェーダを適用する。論理設定は変更しない。
-			if (m_currentCustomShader.vs)
-			{
-				m_commandManager.pushCustomVS(*m_currentCustomShader.vs);
-			}
-			if (m_currentCustomShader.ps)
-			{
-				m_commandManager.pushCustomPS(*m_currentCustomShader.ps);
-			}
+			m_commandManager.reset(m_currentCustomShader);
 		};
 
 		struct Stat

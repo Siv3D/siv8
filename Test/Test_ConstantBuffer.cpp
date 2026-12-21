@@ -823,6 +823,71 @@ TEST_CASE("ConstantBuffer.commands_empty_scopes_preserve_batch")
 	}
 }
 
+TEST_CASE("ConstantBuffer.commands_resource_boundaries_and_restore")
+{
+	using Type = ConstantBufferCommandType;
+	ConstantBufferCommandManager manager;
+	const auto& commands = manager.getCommands();
+	const size_t first = commands.size();
+	const Texture texture{ Image{ 2, 2, Palette::White } };
+	REQUIRE(texture);
+	const Float4 red{ 1, 0, 0, 1 }, green{ 0, 1, 0, 1 };
+	std::array<Float4, 4> data{ red };
+	manager.pushConstantBuffer(ShaderStage::Pixel, 2, data.data(), sizeof(Float4), sizeof(data));
+	manager.pushDraw(3);
+
+	// Cancelling a scope must leave the pending texture change intact.
+	manager.pushPSTexture(0, texture);
+	data[0] = green;
+	const uint32 unused = manager.beginConstantBufferScope(ShaderStage::Pixel, 2, data.data(), sizeof(Float4));
+	manager.endConstantBufferScope(ShaderStage::Pixel, 2, unused);
+	manager.pushDraw(6);
+
+	const uint32 previous = manager.beginConstantBufferScope(ShaderStage::Pixel, 2, data.data(), sizeof(Float4));
+	data[0] = Float4{}; // Both draws must use their saved values.
+	manager.pushPSTextureUnbind(0);
+	manager.pushEnginePS(PixelShader::IDType{ 1 });
+	manager.pushProceduralDraw(9);
+	manager.endConstantBufferScope(ShaderStage::Pixel, 2, previous);
+	manager.pushDraw(12);
+	manager.flush();
+
+	constexpr std::array expected{ Type::SetConstantBuffer, Type::Draw, Type::PSTexture0, Type::Draw,
+		Type::SetPS, Type::PSTexture0, Type::SetConstantBuffer, Type::DrawProcedural, Type::SetConstantBuffer, Type::Draw };
+	REQUIRE(commands.size() == (first + expected.size()));
+	for (size_t i = 0; i < expected.size(); ++i)
+	{
+		CAPTURE(i);
+		REQUIRE(commands[first + i].type == expected[i]);
+	}
+	const auto index = [&](size_t i) { return commands[first + i].index; };
+	const auto& buffers = manager.getConstantBuffers();
+	REQUIRE(buffers.size() == 3);
+	const auto checkBuffer = [&](const size_t i, const Float4& color, const size_t capacity)
+	{
+		CAPTURE(i);
+		REQUIRE(index(i) < buffers.size());
+		const auto& cb = buffers.get(index(i));
+		CHECK(cb.stage == ShaderStage::Pixel);
+		CHECK(cb.slot == 2);
+		REQUIRE(cb.size == sizeof(Float4));
+		CHECK(cb.capacity == capacity);
+		Float4 value;
+		std::memcpy(&value, buffers.data(cb), sizeof(value));
+		CHECK(value == color);
+	};
+	checkBuffer(0, red, sizeof(data));
+	CHECK(manager.getDraw(index(1)).indexCount == 3);
+	CHECK(manager.getPSTexture(0, index(2)) == texture.id());
+	CHECK(manager.getDraw(index(3)).indexCount == 6);
+	CHECK(manager.getPS(index(4)) == PixelShader::IDType{ 1 });
+	CHECK(manager.getPSTexture(0, index(5)) == Texture::IDType::Invalid());
+	checkBuffer(6, green, sizeof(Float4));
+	CHECK(manager.getProceduralDraw(index(7)) == 9);
+	checkBuffer(8, red, sizeof(data));
+	CHECK(manager.getDraw(index(9)).indexCount == 12);
+}
+
 TEST_CASE("ConstantBuffer.commands_independent_pending_slots_and_reset")
 {
 	ConstantBufferCommandManager manager;

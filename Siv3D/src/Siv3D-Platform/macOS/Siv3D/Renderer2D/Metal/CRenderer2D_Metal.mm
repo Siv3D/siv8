@@ -1178,16 +1178,7 @@ namespace s3d
 		{
 			// 成否にかかわらず、この実行のコマンドと対応するインデックス区間を消費する。
 			m_indexReadPos = m_vertexBufferManager.indexCount();
-			m_commandManager.reset();
-			// 次の実行でもカスタムシェーダを適用する。論理設定は変更しない。
-			if (m_currentCustomShader.vs)
-			{
-				m_commandManager.pushCustomVS(*m_currentCustomShader.vs);
-			}
-			if (m_currentCustomShader.ps)
-			{
-				m_commandManager.pushCustomPS(*m_currentCustomShader.ps);
-			}
+			m_commandManager.reset(m_currentCustomShader);
 		};
 
 		struct Stat

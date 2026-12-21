@@ -4260,6 +4260,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DEngineShaders.hpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DCommandManager.hpp">
+      <Filter>src\Siv3D\Renderer2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DStateCommands.hpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
     </ClInclude>

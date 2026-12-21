@@ -61,7 +61,7 @@ namespace s3d
 		void pushVSSamplerState(const SamplerState& state, const uint32 slot)
 		{
 			SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
-			update(SamplerCommand(CommandType::VSSamplerState0, slot), m_vsSamplers[slot], state);
+			update(SlotCommand(CommandType::VSSamplerState0, slot), m_vsSamplers[slot], state);
 		}
 
 		const SamplerState& getVSSamplerState(const uint32 slot, const uint32 index) const
@@ -79,7 +79,7 @@ namespace s3d
 		void pushPSSamplerState(const SamplerState& state, const uint32 slot)
 		{
 			SIV3D_ASSERT(slot < Graphics::TextureSlotCount);
-			update(SamplerCommand(CommandType::PSSamplerState0, slot), m_psSamplers[slot], state);
+			update(SlotCommand(CommandType::PSSamplerState0, slot), m_psSamplers[slot], state);
 		}
 
 		const SamplerState& getPSSamplerState(const uint32 slot, const uint32 index) const
@@ -160,6 +160,22 @@ namespace s3d
 
 		BatchStateTracker<CommandType> m_stateTracker;
 
+		[[nodiscard]]
+		static constexpr CommandType SlotCommand(const CommandType first, const uint32 slot) noexcept
+		{
+			return ToEnum<CommandType>(FromEnum(first) + slot);
+		}
+
+		template <class T>
+		void flushState(Array<Command>& commands, const CommandType type, const T& value, Array<T>& values)
+		{
+			if (m_stateTracker.has(type))
+			{
+				commands.emplace_back(type, static_cast<uint32>(values.size()));
+				values.push_back(value);
+			}
+		}
+
 		void resetStates(Array<Command>& commands)
 		{
 			recordStates<true>(commands);
@@ -198,12 +214,6 @@ namespace s3d
 		Renderer2DTransformState m_transform;
 		Array<Mat3x3> m_combinedTransforms = { m_transform.combinedTransform };
 
-		[[nodiscard]]
-		static constexpr CommandType SamplerCommand(const CommandType first, const uint32 slot) noexcept
-		{
-			return ToEnum<CommandType>(FromEnum(first) + slot);
-		}
-
 		template <bool Reset>
 		void recordStates(Array<Command>& commands)
 		{
@@ -227,7 +237,7 @@ namespace s3d
 				{
 					for (uint32 i = 0; i < Graphics::TextureSlotCount; ++i)
 					{
-						record(SamplerCommand(first, i), samplers[i]);
+						record(SlotCommand(first, i), samplers[i]);
 					}
 				}
 			};
@@ -248,16 +258,6 @@ namespace s3d
 		void update(const CommandType type, State<T>& state, const T& value)
 		{
 			UpdateRenderer2DState(m_stateTracker, type, value, state.current, state.values);
-		}
-
-		template <class T>
-		void flushState(Array<Command>& commands, const CommandType type, const T& value, Array<T>& values)
-		{
-			if (m_stateTracker.has(type))
-			{
-				commands.emplace_back(type, static_cast<uint32>(values.size()));
-				values.push_back(value);
-			}
 		}
 
 		void updateAffineTransform()

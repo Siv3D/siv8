@@ -264,7 +264,8 @@ not extended lines across the circle; gallery:
 | Shared `ISiv3DRenderer2D` (`CRenderer2D`) | Prepare reusable contours (Bezier, SuperEllipse) and backend-independent assets (shadow texture) |
 | `Vertex2DBuilder` | Choose bounded detail ([tessellation budgets](../geometry2d/rounded-drawing.md)) and emit directly through backend upload cursors (`outer()` / `asPolygon()` stay independent of draw scale) |
 | Shared [state commands](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateCommands.hpp) | Record drawing state and transforms for the command manager |
-| Backend & command manager | Own GPU resources, buffer growth, retention, batching, and execution |
+| Shared [command manager](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommandManager.hpp) | Order draws and state changes, preserve constant snapshots, and retain resources through replay |
+| Backend | Own GPU resources, buffer growth, indexed batch boundaries, and execution |
 
 Do not merge custom-shader and texture state helpers (their resource retention
 rules differ), and keep `EngineShader` IDs distinct from scoped user shaders.
@@ -343,16 +344,25 @@ copies into `D3D11_MAP_WRITE_*` buffers at submission.
 ## State update coalescing and transforms
 
 - **State coalescing**. The [state recorder](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateCommands.hpp)
-  shares one pending-change mask with the backend's resource commands. Restoring
+  shares one pending-change mask with the resource commands. Restoring
   the last recorded value before the next draw or flush cancels that change.
   Sampler slots are independent for each shader stage. Preserve the same order
   when starting a command list and when flushing changes, with the combined
   transform after the shader bindings. See the
   [batching and pixel tests](../../Test/Test_Renderer2DPipelineState.cpp).
+- **Draw order**. Finish the previous indexed draw before applying pending
+  bindings. Each procedural draw starts its own vertex ID sequence and leaves
+  the next indexed batch intact. D3D11 defers buffer switching until an indexed
+  draw uses the new batch. Metal keeps the batch's base vertex across draws
+  and advances the index read position during replay. See the
+  [mixed draw tests](../../Test/Test_Graphics2DDrawTriangles.cpp).
 - **Resource retention**. The [update helpers](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateUpdate.hpp)
   skip retention for unchanged texture IDs, whereas custom-shader updates retain
   the shader whenever a change is already pending. Command-manager `flush()`
-  keeps retained resource maps and `reset()` clears them.
+  records pending commands and keeps their owners alive. `Graphics2D::Flush()`
+  replays the list. Cleanup calls `reset()` to release those references and
+  rebind active custom shaders and constant snapshots. GPU completion is a
+  separate backend concern. See the [ownership tests](../../Test/Test_Renderer2DResourceStateUpdate.cpp).
 - **State equality** must agree at compile time and runtime, including the
   sign of zero in `minLOD`. Apple Clang cannot evaluate `std::bit_cast` on
   these bit-fields in a constant expression. When adding a blend, sampler or
