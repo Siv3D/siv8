@@ -13,6 +13,8 @@ from BudouX. Both layouts share the same rich text and button artwork.
 2. Watch the boxes narrow and widen. Press **Space** to pause or resume.
 3. Drag the width slider or press **Left** or **Right** to stop the animation
    and adjust the width. Compare the two versions at the same width.
+4. Press **C** to switch the body text between white and pink. Hold **F**
+   to fade the dialogue to half opacity. Try both with the narrow boxes.
 
 ## Expected results
 
@@ -20,6 +22,9 @@ from BudouX. Both layouts share the same rich text and button artwork.
   with an ellipsis. Widening the boxes restores the hidden text.
 - The A button, を and the bold gold 長押し stay together. The cyan phrase
   keeps its colour across line breaks.
+- The ellipsis follows the body colour. The gold and cyan words and the
+  button keep their colours. Fading affects all of them. Neither operation
+  moves the text or changes which characters fit.
 - Neither box leaves 「 at the end of a line or starts one with 」, 、 or 。
   With the bundled model, the lower box sometimes wraps earlier to keep a
   phrase together. The two boxes can also choose the same breaks.
@@ -108,16 +113,18 @@ void Main()
 	const auto heading = title(U"月明かりの扉");
 	const auto upper = label(U"禁則処理"), lower = label(U"禁則処理 ＋ BudouX");
 	const auto full = hint(U"全文表示"), cut = hint(U"省略あり");
-	const auto help = hint(U"Space   自動再生・一時停止　　　　←  →   幅を調整");
+	const auto help = hint(U"Space   再生・停止　　←  →   幅を調整　　C   本文色　　F   半透明");
 	const auto caption = label(U"行幅"), moving = hint(U"自動"), paused = hint(U"停止中");
 
 	bool playing = true;
+	bool pink = false;
 	int32 width = wide;
 	double value = wide, speed = -80;
 	auto readout = number(width, U" px");
 	while (System::Update())
 	{
 		if (KeySpace.down()) { playing = not playing; }
+		if (KeyC.down()) { pink = not pink; }
 		if (MouseL.pressed() && Rect{ 108, 596, 360, 48 }.mouseOver())
 		{
 			playing = false;
@@ -145,6 +152,8 @@ void Main()
 
 		DrawGate(cyan, gold);
 		heading.drawBase(48, 75, gold);
+		const ColorF bodyColor = (pink ? ColorF{ U"#FFAACA" } : ColorF{ 1.0 });
+		const ColorF ink = bodyColor.withAlpha(KeyF.pressed() ? 0.5 : 1.0);
 		const auto drawBox = [&](double y, const DrawableText& name, const TextLayout& layout)
 		{
 			const RoundRect box{ 48, y, width + 52, 216, 18 };
@@ -152,7 +161,7 @@ void Main()
 			name.drawBase(74, y + 36, cyan);
 			(layout.isTruncated() ? cut : full).draw(Anchor::MiddleRight, 74 + width, y + 29, muted);
 			Line{ 74, y + 52, 74 + width, y + 52 }.draw(1, cyan.withAlpha(0.24));
-			layout.draw({ 74, y + 65 });
+			layout.draw({ 74, y + 65 }, ink);
 		};
 		drawBox(108, upper, strict);
 		drawBox(350, lower, phrases);

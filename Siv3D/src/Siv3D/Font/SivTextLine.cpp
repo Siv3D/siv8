@@ -90,7 +90,7 @@ namespace s3d
 		struct Paint
 		{
 			size_t begin;
-			ColorF color;
+			Optional<ColorF> color;
 		};
 
 		// 長い行でも文字体系を混ぜず、同じ書体、サイズ、言語の短い区間をまとめて形成する。
@@ -543,7 +543,7 @@ namespace s3d
 		}
 
 		size_t paint = ((rtl && paints) ? (paints.size() - 1) : 0);
-		const auto colorAt = [&](const size_t index)
+		const auto colorAt = [&](const size_t index) -> const Optional<ColorF>&
 		{
 			if (rtl)
 			{
@@ -623,7 +623,7 @@ namespace s3d
 				}
 
 				// 合字や結合列の全グリフに、原文上の先頭の色を適用する。
-				const auto color = colorAt(glyph.source.begin);
+				const auto& color = colorAt(glyph.source.begin);
 				if (runs.isEmpty() || (runs.back().glyphCount == 0) || (runs.back().font.id() != face->id())
 					|| (runs.back().size != fontSize) || (runs.back().color != color))
 				{

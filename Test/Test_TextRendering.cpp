@@ -643,7 +643,7 @@ TEST_CASE("TextRendering.label_draw_benchmark", "[.benchmark]")
 		measure("rich-area-new", [&] { return font(rich).draw(box).region.w; });
 		measure("rich-area-held", [&] { return styled.draw(box).region.w; });
 		const TextLayout layout{ font, rich, { .width = box.w, .height = box.h } };
-		measure("layout-held", [&] { return layout.draw(pos); });
+		measure("layout-held", [&] { return static_cast<double>(layout.draw(pos)); });
 
 		// Interleave both requests without submitting any more glyphs.
 		Measure("rich-both-measure", n, [&] { return (styled.region().w + styled.fits(box).region.w); }, 128);

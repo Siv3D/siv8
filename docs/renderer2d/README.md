@@ -35,6 +35,7 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
 - **Effect quality** [Comparing 2D effects](#comparing-2d-effects) |
   [Shadow and glow gallery](../../Test/Manual/Renderer2DShadow.md)
 - **Text layout** [Anchors, wrapping and glyph geometry](text-layout.md) |
+  [Text API migration](text-layout.md#テキスト描画-api-の移行) |
   [HarfBuzz and long text measurements](text-rendering-baseline.md) |
   [Text rendering progress and roadmap](proposals/text-rendering.md) |
   [Bidirectional paragraph proposal](proposals/text-rendering.md#段落内の双方向処理)

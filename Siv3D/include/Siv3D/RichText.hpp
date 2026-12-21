@@ -25,8 +25,13 @@ namespace s3d
 		/// @brief 文字サイズ（ピクセル）。省略すると行の指定サイズを使用します。
 		Optional<double> size;
 
-		/// @brief 文字色。画像の着色は TextIconOptions::tint に従います。
-		ColorF color = Palette::White;
+		/// @brief 区間の文字色。省略すると描画時の本文色を使います。
+		/// @anchor text_span_color
+		/// @remark 色を指定した区間は本文色の RGB に影響されません。白を指定した区間も白のままです。
+		/// 描画時のアルファはすべての区間のアルファに乗算します。生成した省略記号には本文色を使います。
+		/// カラー絵文字と TextIconOptions::tint が false の画像にはアルファだけを適用します。
+		/// 画像を含む全体に色を乗算するには ScopedColorMul2D を使います。
+		Optional<ColorF> color;
 
 		/// @brief 字形の選択に使う BCP 47 言語タグ（例 `U"ja"`）。空なら行の指定に従います。
 		String language;

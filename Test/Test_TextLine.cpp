@@ -129,7 +129,7 @@ TEST_CASE("TextLine.ligature_and_script_ranges")
 		CHECK(line.glyphs()[1].source == TextRange{ 1, end });
 		REQUIRE(line.runs().size() == 2);
 		CHECK(line.runs()[0].source == TextRange{ 0, end });
-		CHECK(line.runs()[0].color == ColorF{ Palette::White });
+		CHECK_FALSE(line.runs()[0].color);
 		CHECK(line.runs()[0].glyphCount == 2);
 		CHECK(line.runs()[1].source == TextRange{ end, 6 });
 		CHECK(line.runs()[1].firstGlyph == 2);
@@ -250,7 +250,8 @@ TEST_CASE("TextLine.retained_mixed_drawing")
 	REQUIRE(System::Update());
 	const Vec2 origin{ 12, 12 };
 	const Vec2 baseline{ origin.x, (origin.y + line.ascender()) };
-	const auto render = [&](const bool useBaseline)
+	const auto render = [&](const TextLine& input, const bool useBaseline, const ColorF& body = Palette::White,
+		const ColorF& multiply = Palette::White)
 	{
 		const RenderTexture canvas{ Size{ 200, 96 }, Palette::Black };
 		REQUIRE(canvas);
@@ -259,16 +260,16 @@ TEST_CASE("TextLine.retained_mixed_drawing")
 		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
 		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
 		const ScopedScissorRect2D scissor{ none };
-		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorMul2D mul{ multiply, ScopedColorMul2D::Target::Set };
 		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
 		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
-		REQUIRE((useBaseline ? line.drawBase(baseline) : line.draw(origin)));
+		REQUIRE((useBaseline ? input.drawBase({ origin.x, origin.y + input.ascender() }, body) : input.draw(origin, body)));
 		Image result;
 		REQUIRE(canvas.readAsImage(result));
 		return result;
 	};
-	const Image pixels = render(false);
-	CHECK(render(true) == pixels);
+	const Image pixels = render(line, false);
+	CHECK(render(line, true) == pixels);
 	const Point center = button.icon.regionBase(button.size, (baseline + button.pen)).center().asPoint();
 	REQUIRE(((0 <= center.x) && (center.x < pixels.width()) && (0 <= center.y) && (center.y < pixels.height())));
 	CHECK(pixels[center] == Color{ 0, 0, 255 });
@@ -276,6 +277,39 @@ TEST_CASE("TextLine.retained_mixed_drawing")
 	CHECK(std::ranges::any_of(pixels, [](Color c) { return (c.g > 200) && (c.r == 0) && (c.b == 0); }));
 	// The color emoji stays multicolored even with black as the span's text color.
 	CHECK(std::ranges::any_of(pixels, [](Color c) { return (c.r > 180) && (c.g > 100) && (c.b < 100); }));
+
+	// Every span has an explicit color. Only the draw alpha affects these glyphs and the untinted icon.
+	CHECK(render(line, true, Palette::Black) == pixels);
+	const ColorF fade{ 1.0, 0.4 };
+	const Image faded = render(line, false, ColorF{ 0.0, fade.a });
+	CHECK(faded == render(line, true, Palette::White, fade));
+	CHECK(faded[center] == Color{ 0, 0, 102 });
+	const Image dark = render(line, false, Palette::White, Palette::Black);
+	CHECK(std::ranges::all_of(dark, [](Color c) { return c == Palette::Black; }));
+
+	const Image white{ 4, 4, Palette::White };
+	const TextIcon mask{ white, U"key", { .tint = true } };
+	const auto makeLine = [&](const Optional<ColorF> body)
+	{
+		RichText text;
+		text.append(U"A", { .color = body }).append(U"V", { .color = Palette::White })
+			.append(mask, { .color = body }).append(mask, { .color = ColorF{ 1.0, 0.5 } });
+		return TextLine{ line.runs().front().font, text };
+	};
+	const TextLine inherited = makeLine(none);
+	REQUIRE(inherited.runs().size() == 4);
+	CHECK_FALSE(inherited.runs()[0].color);
+	CHECK(inherited.runs()[1].color == ColorF{ Palette::White });
+	const ColorF ink{ 0, 1, 0 };
+	const Image themed = render(inherited, false, ink.withAlpha(fade.a));
+	CHECK(themed == render(makeLine(ink), true, Palette::White, fade));
+	const Vec2 base{ origin.x, origin.y + inherited.ascender() };
+	const auto maskCenter = [&](const TextLineRun& run)
+	{
+		return mask.regionBase(run.size, (base + run.pen)).center().asPoint();
+	};
+	CHECK(themed[maskCenter(inherited.runs()[2])] == Color{ 0, 102, 0 });
+	CHECK(themed[maskCenter(inherited.runs()[3])] == Color{ 51, 51, 51 });
 }
 
 TEST_CASE("TextLine.atlas_failure_and_retry")

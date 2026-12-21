@@ -27,6 +27,24 @@ namespace
 	static_assert(std::same_as<decltype(RichText{}.append(U"A")), RichText>);
 	static_assert(std::same_as<decltype(RichText{}.append(TextIcon{})), RichText>);
 
+	Image RenderLayout(const auto& draw)
+	{
+		const RenderTexture canvas{ Size{ 192, 192 }, Palette::Black };
+		REQUIRE(canvas);
+		const ScopedRenderTarget2D target{ canvas };
+		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+		const ScopedScissorRect2D scissor{ none };
+		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
+		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
+		draw();
+		Image result;
+		REQUIRE(canvas.readAsImage(result));
+		return result;
+	}
+
 	struct ExpectedLine
 	{
 		size_t begin, end;
@@ -653,6 +671,66 @@ TEST_CASE("TextLayout.source_lifetime")
 	CHECK(graphemes.size() == 4);
 }
 
+TEST_CASE("TextLayout.body_and_span_colors")
+{
+	REQUIRE(System::Update());
+	const Vec2 pos{ 8, 8 };
+	const ColorF accent{ 1, 0, 0, 0.5 };
+	RichText message;
+	message.append(U"あ").append(U"い", { .color = Palette::White }).append(U"うえお", { .color = accent });
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font font{ method, 32, Typeface::CJK_Regular_JP };
+		const double em = TextLine{ font, U"あ" }.width();
+		const double width = (3 * em + TextLine{ font, U"…" }.width());
+		const RectF box{ pos, width, font.height() };
+		const auto label = font(message);
+		TextLayout layout{ font, message, { .width = width, .maxLines = 1 } };
+		REQUIRE(layout.hiddenRange() == TextRange{ 3, 5 });
+		REQUIRE(layout.lines().front().ellipsis);
+		REQUIRE(layout.runs().size() == 4);
+		CHECK_FALSE(layout.runs()[0].color);
+		CHECK(layout.runs()[1].color == ColorF{ Palette::White });
+		CHECK(layout.runs()[2].color == accent);
+		CHECK_FALSE(layout.runs()[3].color);
+		CHECK_FALSE(font.getTexture());
+
+		// Independent draws put the marker in the body color even after a colored run.
+		const TextLine first{ font, U"あ" }, white{ font, U"い" }, red{ font, U"う" };
+		const TextLine marker{ font, U"…" }, rest{ font, U"うえお" };
+		for (const ColorF body : { ColorF{ Palette::Black }, ColorF{ 0, 0, 1, 0.5 }, ColorF{ 1, 0 } })
+		{
+			const auto reference = [&](const bool full, const bool ellipsis)
+			{
+				return RenderLayout([&]
+				{
+					REQUIRE(first.draw(pos, body));
+					REQUIRE(white.draw(pos.movedBy(em, 0), ColorF{ 1.0, body.a }));
+					REQUIRE((full ? rest : red).draw(pos.movedBy(2 * em, 0), ColorF{ accent, (accent.a * body.a) }));
+					if (ellipsis)
+					{
+						REQUIRE(marker.draw(pos.movedBy(3 * em, 0), body));
+					}
+				});
+			};
+			const auto expected = reference(false, true);
+			CHECK(RenderLayout([&] { REQUIRE(layout.draw(pos, body)); }) == expected);
+			CHECK(RenderLayout([&] { REQUIRE(layout.drawGraphemes(3, pos, body)); }) == reference(false, false));
+			CHECK(RenderLayout([&] { REQUIRE(layout.drawUntil({ 4 }, pos, body)); }) == expected);
+			CHECK(RenderLayout([&] { REQUIRE(label.draw(box, body).isTruncated()); }) == expected);
+			CHECK(RenderLayout([&] { CHECK(label.draw(pos, body) == label.region(pos)); }) == reference(true, false));
+		}
+		REQUIRE(layout.setWidthLimit(none));
+		REQUIRE(layout.fits());
+		CHECK(RenderLayout([&] { REQUIRE(layout.draw(pos, Palette::Blue)); })
+			== RenderLayout([&] { label.draw(pos, Palette::Blue); }));
+		REQUIRE(layout.setWidthLimit(width));
+		CHECK(layout.hiddenRange() == TextRange{ 3, 5 });
+		CHECK_FALSE(layout.runs().back().color);
+	}
+}
+
 TEST_CASE("TextLayout.inline_object_and_drawing")
 {
 	using enum TextLineBreak;
@@ -686,58 +764,41 @@ TEST_CASE("TextLayout.inline_object_and_drawing")
 
 	REQUIRE(System::Update());
 	const Vec2 pos{ 14, 12 };
-	const auto render = [&](const auto& draw)
-	{
-		const RenderTexture canvas{ Size{ 128, 192 }, Palette::Black };
-		REQUIRE(canvas);
-		const ScopedRenderTarget2D target{ canvas };
-		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
-		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
-		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
-		const ScopedScissorRect2D scissor{ none };
-		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
-		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
-		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
-		draw();
-		Image result;
-		REQUIRE(canvas.readAsImage(result));
-		return result;
-	};
 	const auto drawLayout = [&] { REQUIRE(layout.draw(pos)); };
-	const Image pixels = render(drawLayout);
-	const Image reference = render([&]
+	const Image pixels = RenderLayout(drawLayout);
+	const Image reference = RenderLayout([&]
 	{
 		REQUIRE(first.draw(pos));
 		REQUIRE(second.draw({ pos.x, pos.y + first.height() + spacing }));
 	});
 	CHECK(pixels == reference);
 	const RectF area{ pos, first.width(), layout.height() };
-	const ColorF tint{ 0.4, 0.8, 1.0, 0.75 };
-	const Image tinted = render([&] { REQUIRE(layout.draw(pos, tint)); });
-	const Image direct = render([&]
+	const ColorF bodyColor{ 0.4, 0.8, 1.0, 0.75 };
+	const Image colored = RenderLayout([&] { REQUIRE(layout.draw(pos, bodyColor)); });
+	const Image direct = RenderLayout([&]
 	{
-		const auto result = font(message).draw(area, { .lineGap = spacing }, tint);
+		const auto result = font(message).draw(area, { .lineGap = spacing }, bodyColor);
 		REQUIRE(result.fits());
 		CHECK(result.region == layout.region(pos));
 		CHECK(result.hiddenRange == layout.hiddenRange());
 	});
-	CHECK(direct == tinted);
+	CHECK(direct == colored);
 	CHECK(direct != pixels);
 
 	const auto richLabel = font(message);
 	const TextLayout freeLayout{ font, message };
-	const Image freeReference = render([&] { REQUIRE(freeLayout.draw(pos, tint)); });
-	const Image freeDrawn = render([&] { CHECK(richLabel.draw(pos, tint) == freeLayout.region(pos)); });
+	const Image freeReference = RenderLayout([&] { REQUIRE(freeLayout.draw(pos, bodyColor)); });
+	const Image freeDrawn = RenderLayout([&] { CHECK(richLabel.draw(pos, bodyColor) == freeLayout.region(pos)); });
 	CHECK(freeDrawn == freeReference);
-	const Image cached = render([&] { REQUIRE(richLabel.draw(area, { .lineGap = spacing }, tint).fits()); });
-	CHECK(cached == tinted);
+	const Image cached = RenderLayout([&] { REQUIRE(richLabel.draw(area, { .lineGap = spacing }, bodyColor).fits()); });
+	CHECK(cached == colored);
 
 	const StringView plain = U"今日はいい天気ですね。";
 	const TextLayout paragraph{ font, plain, { .size = 24, .width = area.w, .height = area.h,
 		.maxLines = 2, .wrap = TextWrap::BudouX, .language = U"ja" } };
 	REQUIRE(paragraph.isTruncated());
-	const Image wrapped = render([&] { REQUIRE(paragraph.draw(pos, Palette::Orange)); });
-	const Image immediate = render([&]
+	const Image wrapped = RenderLayout([&] { REQUIRE(paragraph.draw(pos, Palette::Orange)); });
+	const Image immediate = RenderLayout([&]
 	{
 		const auto result = font(plain).draw(area, { .size = 24, .wrap = TextWrap::BudouX, .maxLines = 2, .language = U"ja" }, Palette::Orange);
 		REQUIRE(result.isTruncated());
@@ -751,9 +812,9 @@ TEST_CASE("TextLayout.inline_object_and_drawing")
 	CHECK(pixels[center] == Palette::Blue);
 	const Image replacement{ 8, 16, Palette::Red };
 	REQUIRE(button.replace(replacement));
-	const Image updated = render(drawLayout);
+	const Image updated = RenderLayout(drawLayout);
 	CHECK(updated[center] == Palette::Red);
-	const Image refreshed = render([&] { REQUIRE(richLabel.draw(area, { .lineGap = spacing }).fits()); });
+	const Image refreshed = RenderLayout([&] { REQUIRE(richLabel.draw(area, { .lineGap = spacing }).fits()); });
 	CHECK(refreshed == updated);
 
 	// A placeholder inserted as an icon starts a fresh BudouX inference window.

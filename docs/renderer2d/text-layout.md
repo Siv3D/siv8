@@ -2,6 +2,31 @@
 
 [DrawableText](../../Siv3D/include/Siv3D/DrawableText.hpp) の検証では、指定した基準点、返ってきた配置領域、実際に色が付いたピクセルを分けて調べる。輪郭や影、グリフごとの変形で、描画が配置領域の外に出ることがある。
 
+## テキスト描画 API の移行
+
+通常文とリッチテキストはどちらも `font(text).draw(pos)` と `font(text).draw(area)` で描ける。位置指定は `RectF`、矩形指定は [TextDrawResult](../../Siv3D/include/Siv3D/TextDrawResult.hpp) を返す。描画前に計測する `label.fits(area)` は引き続き [TextLayoutResult](../../Siv3D/include/Siv3D/TextLayoutResult.hpp) を返し、`if (label.fits(area))` も使える。
+
+### コンパイル時に直す変更
+
+| 以前の呼び出し | 移行先 |
+|---|---|
+| `if (label.draw(area))`、`label.draw(area, effect).fits` | 全文の収まりは `label.draw(area).fits()`、`label.draw(area, effect).fits()`。描画の成否だけなら `succeeded()` を使う。 |
+| `label.text`、`label.resolvedGlyphs` などの直接参照 | [通常文のラベル](text-line.md#ラベルの配置と再利用)は `label.text()`、`label.resolvedGlyphs()` などで読む。原文を変えるときは `label = font(newText)`。 |
+| `TextLayout{ font, text }.lines()` | `const TextLayout layout{ font, text };` としてから `layout.lines()` を参照する。[原文や区間の所有者](text-line.md#原文と配置の寿命)を保持する。 |
+| `style.lineSpacing`、`options.lineSpacing` | `TextStyle` は `lineHeightScale`（倍率）、`TextLayoutOptions` と [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) は `lineGap`（ピクセル）。 |
+| `layout.reflow(w)`、`layout.reflow(w, h)` | 高さと行数の上限を保つなら `layout.setWidthLimit(w)`。従来どおり高さを解除・変更するなら [上限の一括指定](text-line.md#配置の上限を変更する)で残す行数制限も指定する。 |
+| `style.color.a`、`run.color.a` | `TextSpanStyle::color` と `TextLineRun::color` は `Optional<ColorF>`。区間固有のアルファは `style.color ? style.color->a : 1.0`。本文色に戻すには `style.color = none`。 |
+| `layout.drawPrefix(n, pos)` | 書記素数は `layout.drawGraphemes(n, pos)`、[クリックで得た原文位置](text-line.md#文字送りと入力をそろえる)は `layout.drawUntil(hit.position, pos)`。 |
+| `font.getResolvedGlyphs(text, rtl)` | `font.getResolvedGlyphs(text, { .direction = rtl })`。一括取得と事前生成の方向・任意合字は [GlyphOptions](#字形の番号と担当書体) で指定する。 |
+
+### 同じコードで動作が変わる変更
+
+- **リッチテキスト**　`label.draw(pos, Palette::Black)` は[本文色](text-line.md#本文色と区間色)だけを黒にする。明示した区間色は白も含めて残る。描画時のアルファは従来どおり全区間に掛かる。画像も含めた全体の着色には `ScopedColorMul2D` を使う。
+- **矩形描画**　既定で日本語の禁則を適用し、省略記号をピリオド 3 個から「…」に変更した。1 行分の高さがなければ 0 行になる。枠外の画素は従来どおり切り抜かない。[新旧の表示寸法](#再現した配置の差)で幅・高さの境界を確認できる。明示的な RTL と縦書きには位置指定を使う。
+- **字形と効果**　[一括取得](#字形の番号と担当書体)はラベルと同じ行順を保つ。[矩形の効果](#矩形のスタイルと効果)の添字は表示分だけで振り直す。原文と関連付けるには `GlyphContext::source` を使う。
+- **選択**　[クリック位置](text-line.md#位置照会と文字送り)は折り返し前から書記素のどちら側を選んだかを区別する。幅を変えた後も同じ側にキャレットを戻すには `TextPosition` を保持する。
+- **素材の変更**　`font.addFallback()` は [代替書体](text-line.md#原文と配置の寿命)の重複や循環、`icon.replace()` は [縦横比が変わる交換](text-icons.md#素材の保持と差し替え)で、元の設定を保ち `false` を返す。
+
 ## 横書きの計測と描画
 
 [DrawableText の横書き](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は [TextLine と共通の文字体系判定](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)と字形形成を使う。位置指定のエフェクトの添字にはラベルの `resolvedGlyphs()` を使う。解決結果と対応する送り・位置補正は主書体の基本サイズで保持する。制御文字の分も含めて 1 要素あたり 32 バイト追加で使う。
@@ -25,7 +50,7 @@
 ### 矩形のスタイルと効果
 
 - [TextStyle](../../Siv3D/include/Siv3D/TextStyle.hpp) と [TextLayoutOptions](../../Siv3D/include/Siv3D/TextLayout.hpp) は `characterSpacing`（字間のピクセル数）と `lineHeightScale`（行高倍率）を共通に使う。行のベースラインを保ったまま各行の高さに倍率を掛け、行と行の間だけに `lineGap` を加える。輪郭・影・色や効果だけの変更では同じ配置を再利用する。
-- 旧 `lineSpacing` は、`TextStyle` では `lineHeightScale`、`TextLayoutOptions` と [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) では `lineGap` に読み替える。例えば行高 40 px の 3 行に倍率 1.25 と行間 4 px を指定すると、全高は 50 × 3 + 4 × 2 = 158 px。
+- 例えば行高 40 px の 3 行に倍率 1.25 と行間 4 px を指定すると、全高は 50 × 3 + 4 × 2 = 158 px。
 - 字間は同じ行に次のクラスタがあるときにだけ加える。書体・色や画像の境界をまたぐ。合字の内部やタブ位置への移動の前後には加えない。行末の再形成と省略で字形が変わるため、最終的な送りは配置が決まった行のクラスタから求める。選択範囲とキャレットもその送りを使う。
 - [GlyphContext](../../Siv3D/include/Siv3D/GlyphContext.hpp) の `index` と `totalGlyphCount` は段落の表示グリフ列が基準。タブ・改行・非表示部分は数えず、表示する空白と生成した「…」は数える。折り返しで合字が変わることもあるため、位置指定用の字形列をこの番号で参照しない。
 - [描画処理](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は全区間の画像を準備してから効果を呼ぶ。効果内から同じラベルを別の枠で使っても、外側の配置は描画終了まで保持する。別の段落による作業配列の更新や MSDF のパラメーターの変更も考慮する。[入れ子の描画試験](../../Test/Test_MSDFFont.cpp)を参照。
@@ -41,7 +66,7 @@
 
 ## 再現した配置の差
 
-スタイル・効果付きの矩形版を対象に、[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。次の表は M+ 1p Regular、基本サイズ 40、macOS での配置の比較。単位は px。移行後の `fits()` と `draw()` は両方式で一致した。
+スタイル・効果付きの矩形版を対象に、[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。次の表は M+ 1p Regular、基本サイズ 40、macOS での配置の比較。単位は px。移行後の `fits()` と `draw()` は両方式で一致し、[Windows の D3D11 実機](text-rendering-baseline.md#windows-での矩形版統合後の測定)でも同じ結果になった。
 
 | 入力と比較する値 | 移行前 Bitmap | 移行前 MSDF | 移行後の両方式 |
 |---|---:|---:|---:|

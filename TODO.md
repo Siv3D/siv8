@@ -20,8 +20,8 @@
 
 ## テキストレンダリング
 
-- [第 5 段階の計画](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)に沿い、本文色と部分色の指定を整理し、移行例と両 OS での受け入れ試験を整える。
-- 矩形版統合後の D3D11 実機で描画結果とラベル再利用の費用を検証する。公開候補では言語・ヒンティングを変えた場合の差も両 OS で確認する。[Windows でばらついた代替処理](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)は試験条件を揃えて再測定する。
+- [第 5 段階](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)の変更を含む公開候補で、[移行例](docs/renderer2d/text-layout.md#テキスト描画-api-の移行)と描画結果、ラベル再利用の費用を Metal と D3D11 実機で比較する。言語・ヒンティングを変えた場合の差も確認する。
+- [Windows でばらついた代替処理](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)は試験条件を揃えて再測定する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)は初回公開と独立して、SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
 
 ## Physics2D

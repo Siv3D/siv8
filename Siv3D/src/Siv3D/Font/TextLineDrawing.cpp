@@ -371,7 +371,8 @@ namespace s3d
 				active = &ps;
 			}
 
-			const ColorF runColor = (color * run.color);
+			// RGB は区間の指定を優先し、描画時のアルファで本文と強調部分を一緒にフェードする。
+			const ColorF runColor = (run.color ? ColorF{ *run.color, (run.color->a * color.a) } : color);
 			if (run.icon)
 			{
 				run.icon.drawBase(run.size, (baseline + run.pen), runColor);

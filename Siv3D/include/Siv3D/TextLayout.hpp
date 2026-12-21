@@ -379,14 +379,14 @@ namespace s3d
 
 		/// @brief 配置した行を描画します。枠外の画素の切り抜きは行いません。
 		/// @param pos 配置領域の左上
-		/// @param color 各区間の色に乗算する色
+		/// @param color 本文色。アルファは全区間に乗算します。@ref text_span_color "区間の色指定"
 		/// @return 描画できた場合は true。無効な配置や字形画像の準備に失敗した場合は false
 		bool draw(Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
 		/// @brief 配置と行末を保ったまま先頭から指定した書記素数までを描画します。
 		/// @param graphemeCount 原文の先頭から数える書記素数。挿入画像と CRLF もそれぞれ 1 個です。
 		/// @param pos 配置領域の左上
-		/// @param color 各区間の色に乗算する色
+		/// @param color 本文色。アルファは全区間に乗算します。@ref text_span_color "区間の色指定"
 		/// @return draw() と同じ成否
 		/// @remark 合字は対応する最後の書記素に達したときにまとめて描きます。省略記号は省略部分に入ったときに描きます。
 		/// 0 なら何も描かず、graphemes().size() 以上なら draw() と同じ表示になります。
@@ -395,7 +395,7 @@ namespace s3d
 		/// @brief 配置と行末を保ったまま先頭から原文の指定位置の手前までを描画します。
 		/// @param until 原文上の位置。折り返し位置でのキャレットの向きは表示に影響しません。
 		/// @param pos 配置領域の左上
-		/// @param color 各区間の色に乗算する色
+		/// @param color 本文色。アルファは全区間に乗算します。@ref text_span_color "区間の色指定"
 		/// @return draw() と同じ成否
 		/// @remark `drawGraphemes(graphemeCountBefore(until), pos, color)` と同じ表示です。
 		bool drawUntil(TextPosition until, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;

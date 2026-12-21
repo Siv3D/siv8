@@ -32,7 +32,7 @@ namespace s3d
 	/// RichText message;
 	/// message.append(U"扉を").append(U"開く", { .font = bold, .color = Palette::Orange });
 	/// const auto label = font(message);
-	/// label.draw(Vec2{ 40, 60 });
+	/// label.draw(Vec2{ 40, 60 }, Palette::Black); // 本文は黒、「開く」はオレンジ
 	/// label.draw(RectF{ 40, 140, 300, 90 }, { .maxLines = 2 });
 	/// @endcode
 	class DrawableRichText
@@ -69,7 +69,7 @@ namespace s3d
 
 		/// @brief 左上を pos に合わせて描画します。明示的な改行だけで行を区切ります。
 		/// @param pos 配置領域の左上
-		/// @param color 各区間の色に乗算する色
+		/// @param color 本文色。アルファは全区間に乗算します。@ref text_span_color "区間の色指定"
 		/// @return 配置領域。配置または描画に失敗した場合は空の矩形
 		RectF draw(Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
@@ -84,7 +84,7 @@ namespace s3d
 
 		/// @brief 矩形の左上から日本語禁則で折り返して描画します。
 		/// @param area 配置の左上と幅・高さの上限
-		/// @param color 各区間の色に乗算する色
+		/// @param color 本文色。アルファは全区間に乗算します。@ref text_span_color "区間の色指定"
 		/// @return 描画結果と省略した原文の範囲。画像は原文の 1 要素として数えます。
 		/// @see @ref drawable_text_area "矩形内での折り返しと省略"
 		TextDrawResult draw(const RectF& area, const ColorF& color = Palette::White) const;
@@ -92,7 +92,7 @@ namespace s3d
 		/// @brief 文字サイズや折り返しの規則を指定して矩形に描画します。
 		/// @param area 配置する矩形
 		/// @param options 配置の設定
-		/// @param color 各区間の色に乗算する色
+		/// @param color 本文色。アルファは全区間に乗算します。@ref text_span_color "区間の色指定"
 		/// @return 描画結果
 		TextDrawResult draw(const RectF& area, const TextDrawOptions& options, const ColorF& color = Palette::White) const;
 

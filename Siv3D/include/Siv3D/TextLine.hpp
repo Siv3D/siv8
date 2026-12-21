@@ -70,8 +70,9 @@ namespace s3d
 		/// @brief 文字サイズ（ピクセル）
 		double size;
 
-		/// @brief 区間の色
-		ColorF color;
+		/// @brief 区間に指定された色。none なら描画時の本文色を使います。
+		/// @see TextSpanStyle::color
+		Optional<ColorF> color;
 
 		/// @brief 画像の区間でのみ有効なアイコン
 		TextIcon icon;
@@ -192,13 +193,13 @@ namespace s3d
 
 		/// @brief 行を描画します。
 		/// @param pos 行の左上
-		/// @param color 各区間の色に乗算する色
+		/// @param color 本文色。アルファは全区間に乗算します。@ref text_span_color "区間の色指定"
 		/// @return 無効な行、またはグリフの準備に失敗した場合は false
 		bool draw(Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
 		/// @brief ベースラインを指定して行を描画します。
 		/// @param pos 行の左端のベースライン位置
-		/// @param color 各区間の色に乗算する色
+		/// @param color 本文色。アルファは全区間に乗算します。@ref text_span_color "区間の色指定"
 		/// @return draw() と同じ成否
 		bool drawBase(Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 

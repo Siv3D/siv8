@@ -6,7 +6,7 @@
 
 [RichText](../../Siv3D/include/Siv3D/RichText.hpp) で文字列や画像をつなぎ、[TextLine](../../Siv3D/include/Siv3D/TextLine.hpp) で字形と位置を決める。[会話文と合字の作例](../../Test/Manual/TextLine.md)は、1 行の途中で書体・色・サイズを変え、同じ配置でボタン画像を切り替える。書式が要らない行には直接 `StringView` を渡せる。
 
-作成後は原文と使用書体を行が所有する。本文、書式、代替書体、タブ幅などを変えた時は作り直す。移動、行全体の色や透明度の変更、同じ縦横比の [TextIcon の差し替え](text-icons.md#素材の保持と差し替え)だけなら行を再利用する。配置時の原文走査と字形形成は長文ほど高く付く。[構築時間と再利用の実測](text-rendering-baseline.md#textline-の構築と再利用)を参照。
+作成後は原文と使用書体を行が所有する。本文、書式、代替書体、タブ幅などを変えた時は作り直す。移動、[本文色や透明度の変更](#本文色と区間色)、同じ縦横比の [TextIcon の差し替え](text-icons.md#素材の保持と差し替え)だけなら行を再利用する。配置時の原文走査と字形形成は長文ほど高く付く。[構築時間と再利用の実測](text-rendering-baseline.md#textline-の構築と再利用)を参照。
 
 ## 原文と配置の寿命
 
@@ -35,6 +35,22 @@
 色だけが変わる場合は一緒に字形形成する。色の境界をまたぐ合字は先頭の色になる。`EnableLigatures::No` は liga・dlig・clig を無効にする。`Font::getResolvedGlyphs()` などの直接照会でも必須合字 rlig と文脈依存の calt は残すので、文字ごとに別々の字形を得られるとは限らない。
 
 [書体の解決](../../Siv3D/src/Siv3D/Font/FontData.cpp)では、欠字を含むクラスタを代替先で処理する。周辺の原文も HarfBuzz に渡し、RTL でもクラスタの末尾を論理順で復元する。すべての候補に字形がなければ主書体の欠字を残す。主書体に単色の字形がある時に絵文字用の書体を優先する機能はない。確実にカラー絵文字にしたい区間には書体を明示する。
+
+### 本文色と区間色
+
+[区間の色](../../Siv3D/include/Siv3D/RichText.hpp)を省略すると、描画時の本文色を使う。例えば次のラベルでは、数字をオレンジに保ったまま本文を黒にできる。矩形では数字も含めて半透明にする。
+
+```cpp
+RichText message;
+message.append(U"残り ").append(U"10", { .color = Palette::Orange }).append(U" 秒");
+const auto label = font(message);
+label.draw(pos, Palette::Black);
+label.draw(area, ColorF{ Palette::Black, 0.5 });
+```
+
+未指定と明示した白を[描画区間](../../Siv3D/include/Siv3D/TextLine.hpp)まで区別し、[描画時](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)に区間ごとに色を決める。色だけの変更で字形形成や折り返しをやり直す必要はない。自動で付ける「…」は本文色で描く。原文中の「…」には周囲の文字と同様に色を指定できる。
+
+本文色のアルファは全区間に乗算する。カラー絵文字と着色しない画像は元の RGB を保つ。画像も含めて全体に色を乗算する場合は [ScopedColorMul2D](../../Siv3D/include/Siv3D/ScopedColorMul2D.hpp) を使う。[会話枠の作例](../../Test/Manual/RichTextLayout.md)では本文色と透明度を別々に変えられる。
 
 ### 右から左に読む文字の連結
 
@@ -74,13 +90,13 @@ RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unico
 | [DrawableText](../../Siv3D/include/Siv3D/DrawableText.hpp) | 基本サイズの字形と位置補正を保持。サイズや色を変えて再利用できる。 | 位置用の字形とは独立に段落を配置。両方の呼び出しを使ったときだけ両方を保持する。 |
 | [DrawableRichText](../../Siv3D/include/Siv3D/DrawableRichText.hpp) | 明示改行のみで段落を配置。原文と書式はラベル作成時の内容、画像は共有する。 | 位置指定とは独立に直近の矩形の配置を保持。両方を使う場合だけ両方の段落を保持する。 |
 
-矩形版は左から右への横書き。通常文とリッチテキストが同じ [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) を受け取り、段落の折り返しと省略を共有する。計測の `label.fits(area, options)` と描画の `label.draw(area, options, color)` は、同じ寸法と設定なら同じ配置を使う。位置と乗算色は配置に影響しない。幅・高さ・最大行数だけの変更では[配置の上限](#配置の上限を変更する)を更新する。コピー元や独自効果の呼び出し元が前の配置を使っている場合も、字形形成の結果と改行候補を共有し、変更先の行と表示用の字形だけを組み直す。書体設定を変えたり、新しいアイコンに組み替えたりしたらラベルを作り直す。選択や文字送りも使う場合は、最初から `TextLayout` を保持すると配置と原文をそのまま照会に使える。
+矩形版は左から右への横書き。通常文とリッチテキストが同じ [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) を受け取り、段落の折り返しと省略を共有する。計測の `label.fits(area, options)` と描画の `label.draw(area, options, color)` は、同じ寸法と設定なら同じ配置を使う。位置と本文色は配置に影響しない。幅・高さ・最大行数だけの変更では[配置の上限](#配置の上限を変更する)を更新する。コピー元や独自効果の呼び出し元が前の配置を使っている場合も、字形形成の結果と改行候補を共有し、変更先の行と表示用の字形だけを組み直す。書体設定を変えたり、新しいアイコンに組み替えたりしたらラベルを作り直す。選択や文字送りも使う場合は、最初から `TextLayout` を保持すると配置と原文をそのまま照会に使える。
 
 `DrawableText` のコピーは原文と位置用の字形を共有する。右辺値から `text()` や `resolvedGlyphs()` で内容を取り出すときは、ほかのラベルや進行中の描画が参照していれば必要な分だけ複製する。
 
 `DrawableText` の原文・書体・読み方向・字形は `label.text()`、`label.font()`、`label.readingDirection()`、`label.resolvedGlyphs()` で取得する。原文と配置を別々に書き換えると保持した字形や原文の添字が無効になるため、変更時は `label = font(newText)` とラベル全体を入れ替える。`resolvedGlyphs()` が返すのは位置指定用の字形列。矩形での行末の再形成や省略記号を含む字形列は `TextLayout::glyphs()` で得られる。
 
-[TextDrawResult](../../Siv3D/include/Siv3D/TextDrawResult.hpp) から、描画の成否は `succeeded()`、全文が収まったかは `fits()`、省略は `isTruncated()` で調べる。従来の `if (label.draw(area))` は `if (label.draw(area).fits())` に移行する。高さ不足なら 0 行、既定の省略記号は「…」。[TextStyle や ITextEffect を明示する矩形版](text-layout.md#矩形のスタイルと効果)も同じ戻り値を使う。従来の `label.draw(area, effect).fits` は `label.draw(area, effect).fits()` に変わる。計測の `label.fits(area)` は引き続き真偽値として判定できる。
+[TextDrawResult](../../Siv3D/include/Siv3D/TextDrawResult.hpp) から、描画の成否は `succeeded()`、全文が収まったかは `fits()`、省略は `isTruncated()` で調べる。高さ不足なら 0 行、既定の省略記号は「…」。[TextStyle や ITextEffect を明示する矩形版](text-layout.md#矩形のスタイルと効果)も同じ戻り値を使う。旧 API からの変更例は[テキスト描画 API の移行](text-layout.md#テキスト描画-api-の移行)を参照。
 
 ## 段落の折り返しと再配置
 
