@@ -179,7 +179,7 @@ TEST_CASE("ImageFilter.isolated_views_and_overlap")
 	check(GaussianBlur(isolated, 3), [](ImageView src, MutableImageView dst) { return GaussianBlur(src, dst, 3); });
 	check(BoxBlur(isolated, 3), [](ImageView src, MutableImageView dst) { return BoxBlur(src, dst, 3); });
 	check(Sharpen(isolated, 3), [](ImageView src, MutableImageView dst) { return Sharpen(src, dst, 3); });
-	for (const int32 radius : { 1, 2, 3 })
+	for (const int32 radius : { 1, 2, 3, 4, 5 })
 	{
 		CAPTURE(radius);
 		check(DilateAlpha(isolated, radius), [=](ImageView src, MutableImageView dst) { return DilateAlpha(src, dst, radius); });
@@ -217,11 +217,17 @@ TEST_CASE("ImageFilter.sobel")
 TEST_CASE("ImageFilter.alpha_extrema_and_outline")
 {
 	using namespace ImageProcessing;
-	for (const Size size : { Size{ 1, 1 }, Size{ 1, 7 }, Size{ 6, 1 }, Size{ 2, 3 }, Size{ 9, 6 }, Size{ 67, 9 } })
+	constexpr Size ramp{ 35, 38 };
+	for (const Size size : { Size{ 1, 1 }, Size{ 1, 7 }, Size{ 6, 1 }, Size{ 2, 3 }, Size{ 9, 6 }, Size{ 67, 9 }, ramp })
 	{
 		Image src = FilterPattern(size);
+		if (size == ramp)
+		{
+			// Keep extrema distinct across multiple full windows and a short tail.
+			Generate(src, [](const int32 x, const int32 y) { return Color{ 0, (3 * x + 4 * y) }; });
+		}
 		src[0][0] = Color{ 51, 136 };
-		for (const int32 radius : { 0, 1, 2, 3, 10 })
+		for (const int32 radius : { 0, 1, 2, 3, 4, 5, 8, 10 })
 		{
 			CAPTURE(size, radius);
 			const Image dilated = DilateAlpha(src, radius);
@@ -351,7 +357,7 @@ TEST_CASE("ImageFilter.benchmark.alpha_extrema", "[.benchmark]")
 			Image dst{ (size.x + 4 * inset), size.y };
 			const auto input = src(inset, 0, size);
 			const auto output = dst((3 * inset), 0, size);
-			for (const int32 radius : { 1, 2, 3 })
+			for (const int32 radius : { 1, 2, 3, 4, 8, 32 })
 			{
 				const auto suffix = (" r=" + std::to_string(radius) + (inset ? " / ROI" : " / image"));
 				bench.run("Dilate" + suffix, [&] { doNotOptimizeAway(DilateAlpha(input, output, radius)); });

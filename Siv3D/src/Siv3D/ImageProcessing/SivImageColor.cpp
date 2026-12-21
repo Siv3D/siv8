@@ -355,18 +355,11 @@ namespace s3d::ImageProcessing
 		return dst;
 	}
 
-	bool AdaptiveThreshold(ImageView src, const MutableImageView dst, const int32 radius, const int32 bias, const IsAlphaPremultiplied premultiplied)
+	bool AdaptiveThreshold(const ImageView src, const MutableImageView dst, const int32 radius, const int32 bias, const IsAlphaPremultiplied premultiplied)
 	{
 		if (not src || (src.size() != dst.size()) || (radius < 0))
 		{
 			return false;
-		}
-
-		Image snapshot;
-		if (Overlaps(src, dst))
-		{
-			src.copyTo(snapshot);
-			src = snapshot;
 		}
 
 		// Update the vertical spans once per row. The horizontal window sums
@@ -379,16 +372,21 @@ namespace s3d::ImageProcessing
 		const int32 w = src.width(), h = src.height();
 		const int32 r = Min(radius, Max(w, h));
 		Array<Column> columns(w);
+
+		// Store center gray in R and its contribution to the mean in G and B.
+		// Transparent pixels can have hidden RGB but do not enter the mean.
+		Transform(src, dst, [premultiplied](const Color c)
+		{
+			const uint8 gray = Straight(c, premultiplied).grayscale8();
+			return Color{ gray, (c.a ? gray : 0), (c.a ? 1 : 0), c.a };
+		});
 		const auto updateRow = [&](const int32 y, const int32 sign)
 		{
-			const Color* row = src[y];
+			const Color* row = dst[y];
 			for (int32 x = 0; x < w; ++x)
 			{
-				if (row[x].a)
-				{
-					columns[x].sum += (sign * Straight(row[x], premultiplied).grayscale8());
-					columns[x].count += sign;
-				}
+				columns[x].sum += (sign * row[x].g);
+				columns[x].count += (sign * row[x].b);
 			}
 		};
 
@@ -415,7 +413,6 @@ namespace s3d::ImageProcessing
 				count += columns[i].count;
 			}
 
-			const Color* in = src[y];
 			Color* out = dst[y];
 			for (int32 x = 0; x < w; ++x)
 			{
@@ -430,9 +427,18 @@ namespace s3d::ImageProcessing
 					count += columns[x + r].count;
 				}
 
-				const int64 value = (Straight(in[x], premultiplied).grayscale8() + static_cast<int64>(bias));
-				const int32 white = (premultiplied ? in[x].a : 255);
-				out[x] = Color{ ((sum < (value * count)) ? white : 0), in[x].a };
+				const int64 value = (out[x].r + static_cast<int64>(bias));
+				const uint8 white = (premultiplied ? out[x].a : 255);
+				out[x].r = ((sum < (value * count)) ? white : 0);
+			}
+		}
+
+		// The sliding window no longer needs the original gray values.
+		for (int32 y = 0; y < h; ++y)
+		{
+			for (Color& c : dst.row(y))
+			{
+				c = Color{ c.r, c.a };
 			}
 		}
 

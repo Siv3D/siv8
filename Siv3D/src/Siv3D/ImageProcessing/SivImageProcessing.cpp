@@ -12,6 +12,7 @@
 # include <algorithm>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/ImageTransform.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include "ImageProcessingCommon.hpp"
 
 # define STB_IMAGE_RESIZE_IMPLEMENTATION
@@ -42,6 +43,20 @@ namespace s3d::ImageProcessing
 			}
 		}
 
+		// The output callback keeps a reference to the current destination view.
+		void InitResize(STBIR_RESIZE& resize, const ImageView src, MutableImageView& dst, const ResizeMode mode)
+		{
+			stbir_resize_init(&resize, src.data(), src.width(), src.height(), src.bytesPerRow(),
+				dst.data(), dst.width(), dst.height(), dst.bytesPerRow(),
+				((mode == ResizeMode::Straight) ? STBIR_RGBA : STBIR_RGBA_PM), STBIR_TYPE_UINT8);
+
+			if (mode == ResizeMode::Premultiplied)
+			{
+				stbir_set_user_data(&resize, &dst);
+				stbir_set_pixel_callbacks(&resize, nullptr, WritePremultiplied);
+			}
+		}
+
 		bool ResizeImpl(ImageView src, MutableImageView dst, const ResizeMode mode)
 		{
 			if (not src || not dst)
@@ -62,15 +77,7 @@ namespace s3d::ImageProcessing
 			}
 
 			STBIR_RESIZE resize;
-			stbir_resize_init(&resize, src.data(), src.width(), src.height(), src.bytesPerRow(),
-				dst.data(), dst.width(), dst.height(), dst.bytesPerRow(),
-				((mode == ResizeMode::Straight) ? STBIR_RGBA : STBIR_RGBA_PM), STBIR_TYPE_UINT8);
-
-			if (mode == ResizeMode::Premultiplied)
-			{
-				stbir_set_user_data(&resize, &dst);
-				stbir_set_pixel_callbacks(&resize, nullptr, WritePremultiplied);
-			}
+			InitResize(resize, src, dst, mode);
 			return (stbir_resize_extended(&resize) != 0);
 		}
 
@@ -150,9 +157,31 @@ namespace s3d::ImageProcessing
 
 		Image dst{ size, Color{ 0, 0 } };
 		const int32 cells = (srcLayout.columns * srcLayout.rows);
-		for (int32 i = 0; i < cells; ++i)
+		if (srcLayout.cellSize == dstLayout.cellSize)
 		{
-			if (not Resize(src.subview(srcLayout.region(i)), dst(dstLayout.region(i))))
+			for (int32 i = 0; i < cells; ++i)
+			{
+				src.subview(srcLayout.region(i)).overwrite(dst(dstLayout.region(i)));
+			}
+			return dst;
+		}
+
+		// All cells have the same scale. Reuse the filter weights and scratch storage.
+		MutableImageView out = dst(dstLayout.region(0));
+		STBIR_RESIZE resize;
+		InitResize(resize, src.subview(srcLayout.region(0)), out, ResizeMode::Premultiplied);
+		const ScopeExit release{ [&] { stbir_free_samplers(&resize); } };
+		if (not stbir_build_samplers(&resize) || not stbir_resize_extended(&resize))
+		{
+			return {};
+		}
+
+		for (int32 i = 1; i < cells; ++i)
+		{
+			const ImageView in = src.subview(srcLayout.region(i));
+			out = dst(dstLayout.region(i));
+			stbir_set_buffer_ptrs(&resize, in.data(), in.bytesPerRow(), out.data(), out.bytesPerRow());
+			if (not stbir_resize_extended(&resize))
 			{
 				return {};
 			}

@@ -299,17 +299,22 @@ TEST_CASE("ImageTransform.benchmark.rotate90", "[.benchmark]")
 			.performanceCounters(false).output(&report);
 		bench.run("90/new", [&] { doNotOptimizeAway(IP::Rotate90(src)); });
 		bench.run("90/reuse", [&] { doNotOptimizeAway(IP::Rotate90(src, dst)); });
+		bench.run("270/new", [&] { doNotOptimizeAway(IP::Rotate90(src, -1)); });
+		bench.run("270/reuse", [&] { doNotOptimizeAway(IP::Rotate90(src, dst, -1)); });
 		if (size.x == size.y)
 		{
 			bench.run("90/in place", [&] { doNotOptimizeAway(IP::Rotate90(dst, dst)); });
+			bench.run("270/in place", [&] { doNotOptimizeAway(IP::Rotate90(dst, dst, -1)); });
 		}
 
 		const auto input = src(1, 1, size.x - 3, size.y - 3);
 		const auto output = dst(1, 1, input.height(), input.width());
 		bench.batch(input.pixelCount());
+		bench.run("90/ROI", [&] { doNotOptimizeAway(IP::Rotate90(input, output)); });
 		bench.run("270/ROI", [&] { doNotOptimizeAway(IP::Rotate90(input, output, -1)); });
 		if (size.x == size.y)
 		{
+			bench.run("90/ROI in place", [&] { doNotOptimizeAway(IP::Rotate90(output, output)); });
 			bench.run("270/ROI in place", [&] { doNotOptimizeAway(IP::Rotate90(output, output, -1)); });
 		}
 		std::cout << report.str();

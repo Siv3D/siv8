@@ -797,11 +797,12 @@
 		F90F2BE02D91749500CC89CA /* Test_BinaryFileReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90F2BDF2D91749500CC89CA /* Test_BinaryFileReader.cpp */; };
 		F90F2BE32D91861F00CC89CA /* SivImageProcessing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90F2BE12D91861F00CC89CA /* SivImageProcessing.cpp */; };
 		132A4966513E423995F972D9 /* SivImageContours.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23183B0B5C2441C9A4CBD9B0 /* SivImageContours.cpp */; };
-		907A0C814DB5476E86596CBC /* SivImageMask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CF6AB579DCF94921A34C7CFC /* SivImageMask.cpp */; };
+		907A0C814DB5476E86596CBC /* SivImageMask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CF6AB579DCF94921A34C7CFC /* SivImageMask.cpp */; settings = {COMPILER_FLAGS = "$(SIV3D_IMAGE_PROCESSING_OPTIMIZATION)"; }; };
 		EB9A01460FA24A35A17473A8 /* SivAlphaSampler2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D99FB58F4A764C8EB493CB66 /* SivAlphaSampler2D.cpp */; };
 		1898D90C3B7A48EBB4DAB4A9 /* SivImageTransform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CD81FC3AD9DC44B8B20C1E50 /* SivImageTransform.cpp */; };
-		DAFB869B8ABE446492C12BD0 /* SivImageColor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 88CD9E2E4C5B42D4BEC4AE04 /* SivImageColor.cpp */; };
+		DAFB869B8ABE446492C12BD0 /* SivImageColor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 88CD9E2E4C5B42D4BEC4AE04 /* SivImageColor.cpp */; settings = {COMPILER_FLAGS = "$(SIV3D_IMAGE_PROCESSING_OPTIMIZATION)"; }; };
 		EE846B055AFD44E89F0E4613 /* SivImageFilter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6ECE4CA711A7431093F55347 /* SivImageFilter.cpp */; };
+		192DDF3E735945DD80857195 /* SivImageAlphaFilter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 442EBEBC56384EAFA3C9D7B3 /* SivImageAlphaFilter.cpp */; settings = {COMPILER_FLAGS = "$(SIV3D_IMAGE_PROCESSING_OPTIMIZATION)"; }; };
 		F90F2BE52D9278A400CC89CA /* IsPrime.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F90F2BE42D9278A400CC89CA /* IsPrime.hpp */; };
 		F90F2BE72D9278BB00CC89CA /* IsPrime_impl.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F90F2BE62D9278BB00CC89CA /* IsPrime_impl.ipp */; };
 		F90F2BEC2D9278DE00CC89CA /* IsPrimeCompact.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F90F2BEA2D9278DE00CC89CA /* IsPrimeCompact.hpp */; };
@@ -4849,6 +4850,7 @@
 		CD81FC3AD9DC44B8B20C1E50 /* SivImageTransform.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageTransform.cpp; sourceTree = "<group>"; };
 		88CD9E2E4C5B42D4BEC4AE04 /* SivImageColor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageColor.cpp; sourceTree = "<group>"; };
 		6ECE4CA711A7431093F55347 /* SivImageFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageFilter.cpp; sourceTree = "<group>"; };
+		442EBEBC56384EAFA3C9D7B3 /* SivImageAlphaFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageAlphaFilter.cpp; sourceTree = "<group>"; };
 		F90F2BE42D9278A400CC89CA /* IsPrime.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IsPrime.hpp; sourceTree = "<group>"; };
 		F90F2BE62D9278BB00CC89CA /* IsPrime_impl.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IsPrime_impl.ipp; sourceTree = "<group>"; };
 		F90F2BE82D9278DE00CC89CA /* IsPrimeCommon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IsPrimeCommon.hpp; sourceTree = "<group>"; };
@@ -11165,6 +11167,7 @@
 				CD81FC3AD9DC44B8B20C1E50 /* SivImageTransform.cpp */,
 				88CD9E2E4C5B42D4BEC4AE04 /* SivImageColor.cpp */,
 				6ECE4CA711A7431093F55347 /* SivImageFilter.cpp */,
+				442EBEBC56384EAFA3C9D7B3 /* SivImageAlphaFilter.cpp */,
 				E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */,
 			);
 			path = ImageProcessing;
@@ -20554,6 +20557,7 @@
 				1898D90C3B7A48EBB4DAB4A9 /* SivImageTransform.cpp in Sources */,
 				DAFB869B8ABE446492C12BD0 /* SivImageColor.cpp in Sources */,
 				EE846B055AFD44E89F0E4613 /* SivImageFilter.cpp in Sources */,
+				192DDF3E735945DD80857195 /* SivImageAlphaFilter.cpp in Sources */,
 				F9528B302BB0562C00222F45 /* SivReadOnlyMemoryMappedFile.cpp in Sources */,
 				F9712A2F2C252EFE0049CC26 /* SivScopedScissorRect2D.cpp in Sources */,
 				F98606322BEBBBC7006A4C0F /* ProfilerFactory.cpp in Sources */,
@@ -21430,6 +21434,7 @@
 					"-fvisibility-inlines-hidden",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SIV3D_IMAGE_PROCESSING_OPTIMIZATION = "-O3";
 				SIV3D_PPM_OPTIMIZATION = "-O3";
 				SDKROOT = macosx;
 				WARNING_CFLAGS = (

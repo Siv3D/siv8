@@ -29,6 +29,27 @@ namespace s3d::detail::ImageProcessing
 		}
 	}
 
+	[[nodiscard]]
+	constexpr bool ValidRadius(const Size radius) noexcept
+	{
+		return ((0 <= radius.x) && (radius.x <= Image::MaxWidth)
+			&& (0 <= radius.y) && (radius.y <= Image::MaxHeight));
+	}
+
+	template <class F>
+	[[nodiscard]]
+	Image Filtered(const ImageView src, const Size radius, F apply)
+	{
+		if (not src || not ValidRadius(radius))
+		{
+			return{};
+		}
+
+		Image dst{ src.size() };
+		apply(dst);
+		return dst;
+	}
+
 	// size is a positive image dimension.
 	[[nodiscard]]
 	inline int32 BorderIndex(const int32 x, const int32 size, const ImageBorder border) noexcept

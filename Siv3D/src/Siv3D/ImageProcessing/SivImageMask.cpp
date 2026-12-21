@@ -103,6 +103,36 @@ namespace s3d::ImageProcessing
 			return Color{ scale(c.r), scale(c.g), scale(c.b), a };
 		}
 
+		void ApplyMaskRows(const ImageView src, const MutableImageView dst, const ImageView mask,
+			const bool reverse, auto operation)
+		{
+			for (int32 i = 0; i < src.height(); ++i)
+			{
+				const int32 y = (reverse ? (src.height() - 1 - i) : i);
+				const Color* in = src[y];
+				const Color* weights = mask[y];
+				Color* out = dst[y];
+				const auto apply = [&](const int32 x)
+				{
+					out[x] = operation(in[x], weights[x]);
+				};
+				if (reverse)
+				{
+					for (int32 x = src.width(); x-- > 0;)
+					{
+						apply(x);
+					}
+				}
+				else
+				{
+					for (int32 x = 0; x < src.width(); ++x)
+					{
+						apply(x);
+					}
+				}
+			}
+		}
+
 		template <auto Operation>
 		bool ApplyMask(const ImageView src, const MutableImageView dst, ImageView mask,
 			const ImageChannel channel, const IsAlphaPremultiplied premultiplied)
@@ -124,30 +154,20 @@ namespace s3d::ImageProcessing
 				mask.copyTo(savedMask);
 				mask = savedMask;
 			}
-			for (int32 i = 0; i < src.height(); ++i)
+
+			if ((channel == ImageChannel::Alpha) && premultiplied)
 			{
-				const int32 y = (reverse ? (src.height() - 1 - i) : i);
-				const Color* in = src[y];
-				const Color* weights = mask[y];
-				Color* out = dst[y];
-				const auto apply = [&](const int32 x)
+				ApplyMaskRows(src, dst, mask, reverse, [](const Color c, const Color weight)
 				{
-					out[x] = Operation(in[x], ReadChannel(weights[x], channel), premultiplied);
-				};
-				if (reverse)
+					return Operation(c, weight.a, IsAlphaPremultiplied::Yes);
+				});
+			}
+			else
+			{
+				ApplyMaskRows(src, dst, mask, reverse, [=](const Color c, const Color weight)
 				{
-					for (int32 x = src.width(); x-- > 0;)
-					{
-						apply(x);
-					}
-				}
-				else
-				{
-					for (int32 x = 0; x < src.width(); ++x)
-					{
-						apply(x);
-					}
-				}
+					return Operation(c, ReadChannel(weight, channel), premultiplied);
+				});
 			}
 			return true;
 		}

@@ -145,11 +145,11 @@ TEST_CASE("ImageMask.aliasing_clipping_and_compositing")
 
 TEST_CASE("ImageMask.overlap_in_both_inputs")
 {
-	const Image original{ 11, 9, Arg::generator = [](const int32 x, const int32 y)
+	const Image original{ 41, 9, Arg::generator = [](const int32 x, const int32 y)
 	{
 		return Color{ 20 * x, 30 * y, 75, (13 * x + 9 * y) }.premultiplied();
 	} };
-	const Rect dst{ 3, 2, 5, 5 };
+	const Rect dst{ 3, 2, 35, 5 };
 	const Point shifts[] = { { 0, 0 }, { -1, 0 }, { 1, 0 }, { 1, -1 }, { -1, 1 } };
 	for (const Point sourceShift : shifts)
 	{
@@ -162,6 +162,19 @@ TEST_CASE("ImageMask.overlap_in_both_inputs")
 			REQUIRE(IP::ReplaceAlpha(original(src), expected(dst), original(mask), ImageChannel::Red));
 			REQUIRE(IP::ReplaceAlpha(actual(src), actual(dst), actual(mask), ImageChannel::Red));
 			CHECK(actual == expected);
+			for (const bool replace : { false, true })
+			{
+				actual = expected = original;
+				const auto apply = [=](Image& target, const Image& input)
+				{
+					return (replace
+						? IP::ReplaceAlpha(input(src), target(dst), input(mask))
+						: IP::MultiplyAlpha(input(src), target(dst), input(mask)));
+				};
+				REQUIRE(apply(expected, original));
+				REQUIRE(apply(actual, actual));
+				CHECK(actual == expected);
+			}
 		}
 	}
 }

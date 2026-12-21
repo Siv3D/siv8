@@ -219,6 +219,10 @@ TEST_CASE("ImageColor.aliased_views")
 	{
 		return AdaptiveThreshold(src, dst, 2, 5, StraightAlpha);
 	});
+	check(AdaptiveThreshold(input, 1, -2), [](ImageView src, MutableImageView dst)
+	{
+		return AdaptiveThreshold(src, dst, 1, -2);
+	});
 	check(FloodFill(input, Point{ 4, 3 }, Color{ 0 }, 120), [](ImageView src, MutableImageView dst)
 	{
 		return FloodFill(src, dst, Point{ 4, 3 }, Color{ 0 }, 120);
@@ -307,6 +311,7 @@ TEST_CASE("ImageColor.benchmark.alpha", "[.benchmark]")
 					.minEpochTime(std::chrono::milliseconds(2)).warmup(1)
 					.performanceCounters(false).output(&report);
 				bench.run("ApplyLUT", [&] { doNotOptimizeAway(ApplyLUT(src, dst, lut)); });
+				bench.run("MultiplyAlpha", [&] { doNotOptimizeAway(MultiplyAlpha(src, dst, mask)); });
 				bench.run("ReplaceAlpha", [&] { doNotOptimizeAway(ReplaceAlpha(src, dst, mask)); });
 				bench.run("AdaptiveThreshold", [&] { doNotOptimizeAway(AdaptiveThreshold(src, dst, 8)); });
 				std::cout << report.str();

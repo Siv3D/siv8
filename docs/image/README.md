@@ -290,10 +290,18 @@ Apple M2 / Metal での例。細部の消失はこの値だけでは判別でき
   alpha / R-B の SIMD kernel は引き続き全体 Image 専用で、非整列の view へは転用していない。
 - [直角回転](../../Siv3D/src/Siv3D/ImageProcessing/SivImageTransform.cpp)は、正方形の同一領域なら
   元画像の退避が不要。先頭が一致しても幅と高さが異なるビューは部分重複として扱う。
-  4×4 画素の転置には行頭の整列を仮定せず、端数をビュー内で処理する。
-- [アルファの膨張・収縮と外縁](../../Siv3D/src/Siv3D/ImageProcessing/SivImageFilter.cpp)は
-  半径 1・2 なら数行分のアルファだけを保持する。外縁の差を取るまで中央の行も元の値を保つ。
-  広い範囲では半径に比例して比較回数が増えない単調キューを使う。
+  SSE と NEON の 4×4 画素の転置は行頭の整列を仮定せず、端数をビュー内で処理する。
+  その場回転では 4 領域が同時にキャッシュを使う。走査幅を変えるときは行間隔が 2 の累乗の場合も測る。
+- [アルファの膨張・収縮と外縁](../../Siv3D/src/Siv3D/ImageProcessing/SivImageAlphaFilter.cpp)は
+  半径 1～4 なら数行分のアルファだけを保持する。外縁の差を取るまで中央の行も元の値を保つ。
+  大きな半径では窓が共有する区間の極値を再利用し、半径によらず画素数に比例する時間で処理する。
+  中間領域は 1 バイト/画素と 1 行分で、縦方向も行単位で連続アクセスする。
+- `AdaptiveThreshold` は出力先に未乗算の濃度と局所平均への寄与を保持する。完全透明の画素は
+  平均に含めないが、非乗算色では中心画素の判定に透明部分の RGB も使う。入出力が重なっても
+  画像全体の退避は不要で、追加の作業領域は幅に比例する。
+- [ResizeSpriteSheet](../../Siv3D/src/Siv3D/ImageProcessing/SivImageProcessing.cpp) はセル間で
+  補間係数と作業領域を共有する。乗算済み RGB の補正用コールバックは出力ビューを参照するため、
+  参照先の寿命をシート全体の処理が終わるまで保ち、各セルで書き込み先を更新する。
 - `unpremultiplyAlpha()` と [色処理](../../Siv3D/src/Siv3D/ImageProcessing/SivImageColor.cpp)は
   [逆数表](../../Siv3D/src/Siv3D/Image/ImageAlpha.hpp)を共有する。アルファが 0 の項は 0、
   それ以外は `255 / A` を小数部 16 ビットに切り上げ、ちょうど 0.5 の端数も四捨五入する。
@@ -313,20 +321,26 @@ macOS ではリポジトリルートから、Xcode の build を sandbox 外で�
 ./macOS/run-tests.sh '--test-case=~[benchmark]Image.*,~[benchmark]ImageView.*'
 ./macOS/run-tests.sh '--test-case=~[benchmark]Image*,ShapeMask.*,TextureShape2D.*,AlphaSampler2D.*,~[benchmark]SpriteSheet*'
 CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageView.benchmark.copy_fill,ImageColor.benchmark.views,ImageFilter.benchmark.blur'
-CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageTransform.benchmark.rotate90,ImageFilter.benchmark.alpha_extrema,ImageColor.benchmark.alpha'
+CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageTransform.benchmark.rotate90,ImageFilter.benchmark.alpha_extrema,ImageColor.benchmark.alpha,SpriteSheetLayout.benchmark.resize'
 ./macOS/run-tests.sh
 ```
 
-Windows で直角回転とアルファ処理を測る場合は次のコマンドを使う。
+Windows で直角回転、アルファ処理とシートの拡縮を測る場合は次のコマンドを使う。
 
 ```powershell
-./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=ImageTransform.benchmark.rotate90,ImageFilter.benchmark.alpha_extrema,ImageColor.benchmark.alpha'
+./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=ImageTransform.benchmark.rotate90,ImageFilter.benchmark.alpha_extrema,ImageColor.benchmark.alpha,SpriteSheetLayout.benchmark.resize'
 ```
 
-[直角回転](../../Test/Test_ImageTransform.cpp) は出力の新規確保と再利用、同一領域への書き戻しを分ける。
-非整列 ROI は各辺を 3 画素短くした反時計回りの処理で、端数も含む。
-アルファの極値は半径 1・2 と 3、色処理は不透明とアルファが変化する画像を同じ条件で比較する。
-いずれも出力先指定版は出力画像の確保を除き、関数内部の作業領域の確保を含める。
+[直角回転](../../Test/Test_ImageTransform.cpp) は両方向で出力の新規確保と再利用、同一領域への書き戻しを分ける。
+非整列 ROI は各辺を 3 画素短くし、端数も含める。アルファの極値は固定半径と広い窓、
+色処理は不透明とアルファが変化する画像を同じ条件で比較する。出力先指定版は出力画像の確保を除き、
+関数内部の作業領域の確保を含める。[シートの拡縮](../../Test/Test_SpriteSheetLayout.cpp) は
+総画素数をそろえ、セル数による準備コストの差をシート 1 枚あたりの時間で見る。
+
+macOS の Release は色処理・マスク・アルファフィルターにだけ画像処理用の `-O3` を指定する。
+Apple M2 ではこの設定で短い窓の極値計算が行方向にベクトル化された一方、
+同じ設定を[ぼかし](../../Siv3D/src/Siv3D/ImageProcessing/SivImageFilter.cpp)に適用すると
+Gaussian と Box がともに遅くなった。設定を見直すときは両方のベンチマークを実行する。
 
 [画像処理のベンチマーク](../../Test/Test_ImageFilter.cpp) は Gaussian の都度確保と再利用、Box の再利用を比較する。
 [色処理](../../Test/Test_ImageColor.cpp) も同じ方法で測れる。

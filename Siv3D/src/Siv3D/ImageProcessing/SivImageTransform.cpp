@@ -11,6 +11,7 @@
 
 # include <algorithm>
 # include <cmath>
+# include <cstring>
 # include <Siv3D/ImageTransform.hpp>
 # include <Siv3D/SIMD.hpp>
 # include "ImageProcessingCommon.hpp"
@@ -167,20 +168,27 @@ namespace s3d::ImageProcessing
 			return true;
 		}
 
-	# if SIV3D_INTRINSIC(SSE)
+	# if SIV3D_INTRINSIC(SSE) || SIV3D_INTRINSIC(NEON)
 
 		// Each lane holds one RGBA8 pixel. Neither the origin nor the stride
 		// of a subview has to be aligned to a vector boundary.
+	# if SIV3D_INTRINSIC(SSE)
+		using Row4 = __m128;
+	# else
+		using Row4 = uint32x4_t;
+	# endif
+		static_assert(sizeof(Row4) == (4 * sizeof(Color)));
+
 		struct Block4
 		{
-			__m128 row0, row1, row2, row3;
+			Row4 row0, row1, row2, row3;
 		};
 
 		void StoreBlock(Color* const dst, const size_t stride, const Block4& block) noexcept
 		{
-			const auto store = [&](const size_t i, const __m128 row)
+			const auto store = [&](const size_t i, const Row4 row)
 			{
-				_mm_storeu_si128(reinterpret_cast<__m128i*>(dst + i * stride), _mm_castps_si128(row));
+				std::memcpy((dst + i * stride), &row, sizeof(row));
 			};
 			store(0, block.row0);
 			store(1, block.row1);
@@ -203,17 +211,27 @@ namespace s3d::ImageProcessing
 			{
 				return *src;
 			}
-		# if SIV3D_INTRINSIC(SSE)
+		# if SIV3D_INTRINSIC(SSE) || SIV3D_INTRINSIC(NEON)
 			else
 			{
 				// Reverse the rows before transposing for CW, afterwards for CCW.
 				const auto load = [&](const size_t i)
 				{
 					const Color* row = (src + (Clockwise ? (3 - i) : i) * stride);
-					return _mm_castsi128_ps(_mm_loadu_si128(reinterpret_cast<const __m128i*>(row)));
+					Row4 pixels;
+					std::memcpy(&pixels, row, sizeof(pixels));
+					return pixels;
 				};
+			# if SIV3D_INTRINSIC(SSE)
 				Block4 b{ load(0), load(1), load(2), load(3) };
 				_MM_TRANSPOSE4_PS(b.row0, b.row1, b.row2, b.row3);
+			# else
+				const auto even = vzipq_u32(load(0), load(2));
+				const auto odd = vzipq_u32(load(1), load(3));
+				const auto left = vzipq_u32(even.val[0], odd.val[0]);
+				const auto right = vzipq_u32(even.val[1], odd.val[1]);
+				const Block4 b{ left.val[0], left.val[1], right.val[0], right.val[1] };
+			# endif
 				return Clockwise ? b : Block4{ b.row3, b.row2, b.row1, b.row0 };
 			}
 		# endif
@@ -227,7 +245,7 @@ namespace s3d::ImageProcessing
 			{
 				const int32 right = std::min((left + Strip), size.x);
 				int32 y = 0;
-			# if SIV3D_INTRINSIC(SSE)
+			# if SIV3D_INTRINSIC(SSE) || SIV3D_INTRINSIC(NEON)
 				for (; (y + 4) <= size.y; y += 4)
 				{
 					int32 x = left;
@@ -262,7 +280,7 @@ namespace s3d::ImageProcessing
 			const int32 n = image.width();
 			const size_t stride = (image.bytesPerRow() / sizeof(Color));
 			// Four quadrants compete for cache lines, especially at power-of-two strides.
-			constexpr int32 Strip = (SIV3D_INTRINSIC(SSE) ? 16 : 8);
+			constexpr int32 Strip = ((SIV3D_INTRINSIC(SSE) || SIV3D_INTRINSIC(NEON)) ? 16 : 8);
 			VisitTurnBlocks<Strip>({ ((n + 1) / 2), (n / 2) }, [=]<int32 Side>(const int32 x, const int32 y)
 			{
 				const int32 u = (n - Side - x), v = (n - Side - y);

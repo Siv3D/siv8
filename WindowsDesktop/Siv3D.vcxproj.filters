@@ -9815,6 +9815,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageFilter.cpp">
       <Filter>src\Siv3D\ImageProcessing</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageAlphaFilter.cpp">
+      <Filter>src\Siv3D\ImageProcessing</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\FontFactory.cpp">
       <Filter>src\Siv3D\Font</Filter>
     </ClCompile>

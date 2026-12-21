@@ -2169,6 +2169,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageTransform.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageColor.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageFilter.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageAlphaFilter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\ImagePainting.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImage.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImageView.cpp" />

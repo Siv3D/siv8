@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # include <algorithm>
-# include <array>
 # include <cmath>
 # include <Siv3D/ImageFilter.hpp>
 # include "ImageProcessingCommon.hpp"
@@ -20,28 +19,9 @@ namespace s3d::ImageProcessing
 	namespace
 	{
 		using detail::ImageProcessing::BorderIndex;
+		using detail::ImageProcessing::Filtered;
 		using detail::ImageProcessing::Overlaps;
-
-		[[nodiscard]]
-		constexpr bool ValidRadius(const Size radius) noexcept
-		{
-			return ((0 <= radius.x) && (radius.x <= Image::MaxWidth)
-				&& (0 <= radius.y) && (radius.y <= Image::MaxHeight));
-		}
-
-		template <class F>
-		[[nodiscard]]
-		Image Filtered(const ImageView src, const Size radius, F apply)
-		{
-			if (not src || not ValidRadius(radius))
-			{
-				return{};
-			}
-
-			Image dst{ src.size() };
-			apply(dst);
-			return dst;
-		}
+		using detail::ImageProcessing::ValidRadius;
 
 		// Keep straight RGB weighted by byte alpha (0..65025) until the final division.
 		void LoadRow(const Color* src, Float4* row, const int32 width, const int32 radius,
@@ -404,181 +384,6 @@ namespace s3d::ImageProcessing
 
 	namespace
 	{
-		enum class AlphaOp
-		{
-			Dilate,
-			Erode,
-			Outline,
-		};
-
-		// Fixed, short windows can reduce contiguous rows without a queue.
-		template <AlphaOp Op, int32 Radius>
-		void SmallAlphaFilter(const ImageView src, const MutableImageView dst)
-		{
-			constexpr int32 Diameter = (2 * Radius + 1);
-			const auto combine = [](const uint8 a, const uint8 b)
-			{
-				return ((Op == AlphaOp::Erode) ? std::min(a, b) : std::max(a, b));
-			};
-
-			// Overlapping views share a stride. Walk away from unread input and
-			// retain whole alpha rows, including the original center for outlines.
-			const bool reverse = (std::less<const Color*>{}(src.data(), dst.data()) && Overlaps(src, dst));
-			const int32 width = src.width(), height = src.height();
-			const auto index = [=](const int32 y) { return (reverse ? (height - 1 - y) : y); };
-			const auto storage = std::make_unique_for_overwrite<uint8[]>(width * (Diameter + 1) + 2 * Radius);
-			std::array<uint8*, Diameter> rows;
-			for (int32 i = 0; i < Diameter; ++i)
-			{
-				rows[i] = (storage.get() + i * width);
-			}
-			uint8* const vertical = (storage.get() + Diameter * width + Radius);
-			std::fill_n((vertical - Radius), Radius, uint8{ 0 });
-			std::fill_n((vertical + width), Radius, uint8{ 0 });
-
-			for (int32 y = -2 * Radius; y < height; ++y)
-			{
-				std::rotate(rows.begin(), (rows.begin() + 1), rows.end());
-				uint8* const next = rows.back();
-				const int32 input = (y + Radius);
-				if ((input < 0) || (height <= input))
-				{
-					std::fill_n(next, width, uint8{ 0 });
-				}
-				else
-				{
-					const Color* const in = src[index(input)];
-					for (int32 x = 0; x < width; ++x)
-					{
-						next[x] = in[x].a;
-					}
-				}
-				if (y < 0)
-				{
-					continue;
-				}
-
-				for (int32 x = 0; x < width; ++x)
-				{
-					uint8 value = rows[0][x];
-					for (int32 i = 1; i < Diameter; ++i)
-					{
-						value = combine(value, rows[i][x]);
-					}
-					vertical[x] = value;
-				}
-
-				Color* const out = dst[index(y)];
-				for (int32 x = 0; x < width; ++x)
-				{
-					uint8 value = vertical[x];
-					for (int32 i = 1; i <= Radius; ++i)
-					{
-						value = combine(value, combine(vertical[x - i], vertical[x + i]));
-					}
-					if constexpr (Op == AlphaOp::Outline)
-					{
-						value -= rows[Radius][x];
-					}
-					out[x] = Color{ value, value };
-				}
-			}
-		}
-
-		// Monotone queue. Each real sample enters once and leaves at most once.
-		template <bool Erode, class Read, class Write>
-		void Extremum(const int32 length, const int32 radius, int32* queue, Read read, Write write)
-		{
-			int32 first = 0, end = 0, next = 0;
-			for (int32 i = 0; i < length; ++i)
-			{
-				if ((first < end) && (queue[first] < (i - radius)))
-				{
-					++first;
-				}
-
-				for (; (next < length) && (next <= (i + radius)); ++next)
-				{
-					const uint8 value = read(next);
-					while (first < end)
-					{
-						const uint8 back = read(queue[end - 1]);
-						if (Erode ? (back < value) : (value < back))
-						{
-							break;
-						}
-						--end;
-					}
-					queue[end++] = next;
-				}
-
-				const bool outside = ((i < radius) || (length <= (i + radius)));
-				write(i, ((Erode && outside) ? uint8{ 0 } : read(queue[first])));
-			}
-		}
-
-		template <AlphaOp Op>
-		bool AlphaFilter(const ImageView src, const MutableImageView dst, const int32 radius)
-		{
-			if (not src || (src.size() != dst.size()) || not ValidRadius(Size{ radius, radius }))
-			{
-				return false;
-			}
-
-			if (not radius)
-			{
-				return detail::ImageProcessing::Transform(src, dst, [](Color c)
-					{
-						return ((Op == AlphaOp::Outline) ? Color{ 0, 0 } : Color{ c.a, c.a });
-					});
-			}
-			if (radius == 1)
-			{
-				SmallAlphaFilter<Op, 1>(src, dst);
-				return true;
-			}
-			if (radius == 2)
-			{
-				SmallAlphaFilter<Op, 2>(src, dst);
-				return true;
-			}
-			if constexpr (Op == AlphaOp::Outline)
-			{
-				if ((src.data() != dst.data()) && Overlaps(src, dst))
-				{
-					const Image copy = src.cloned();
-					return AlphaFilter<Op>(copy, dst, radius);
-				}
-			}
-
-			const int32 width = src.width(), height = src.height();
-			const auto temp = std::make_unique_for_overwrite<uint8[]>(src.pixelCount());
-			Array<int32> queue(std::max(width, height));
-			for (int32 y = 0; y < height; ++y)
-			{
-				const Color* const row = src[y];
-				uint8* const out = (temp.get() + y * width);
-				Extremum<Op == AlphaOp::Erode>(width, radius, queue.data(),
-					[&](int32 x) { return row[x].a; },
-					[&](int32 x, uint8 value) { out[x] = value; });
-			}
-
-			for (int32 x = 0; x < width; ++x)
-			{
-				Extremum<Op == AlphaOp::Erode>(height, radius, queue.data(),
-					[&](int32 y) { return temp[y * width + x]; },
-					[&](int32 y, uint8 value)
-					{
-						if constexpr (Op == AlphaOp::Outline)
-						{
-							value -= src[y][x].a;
-						}
-						dst[y][x] = Color{ value, value };
-					});
-			}
-			return true;
-		}
-
 		struct DistanceSample
 		{
 			bool inside;
@@ -646,36 +451,6 @@ namespace s3d::ImageProcessing
 				dst[y][x] = (targetInside ? -distance : distance);
 			}
 		}
-	}
-
-	bool DilateAlpha(const ImageView src, const MutableImageView dst, const int32 radius)
-	{
-		return AlphaFilter<AlphaOp::Dilate>(src, dst, radius);
-	}
-
-	Image DilateAlpha(const ImageView src, const int32 radius)
-	{
-		return Filtered(src, Size{ radius, radius }, [&](MutableImageView dst) { DilateAlpha(src, dst, radius); });
-	}
-
-	bool ErodeAlpha(const ImageView src, const MutableImageView dst, const int32 radius)
-	{
-		return AlphaFilter<AlphaOp::Erode>(src, dst, radius);
-	}
-
-	Image ErodeAlpha(const ImageView src, const int32 radius)
-	{
-		return Filtered(src, Size{ radius, radius }, [&](MutableImageView dst) { ErodeAlpha(src, dst, radius); });
-	}
-
-	bool OutlineAlpha(const ImageView src, const MutableImageView dst, const int32 radius)
-	{
-		return AlphaFilter<AlphaOp::Outline>(src, dst, radius);
-	}
-
-	Image OutlineAlpha(const ImageView src, const int32 radius)
-	{
-		return Filtered(src, Size{ radius, radius }, [&](MutableImageView dst) { OutlineAlpha(src, dst, radius); });
 	}
 
 	bool Sobel(const ImageView src, const MutableImageView dst, const ImageChannel channel, const ImageBorder border)

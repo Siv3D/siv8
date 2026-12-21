@@ -10,7 +10,9 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <ThirdParty/nanobench/nanobench.h>
 # include <limits>
+# include <sstream>
 
 namespace
 {
@@ -29,6 +31,15 @@ namespace
 	{
 		{ texture(Layout.region(0)) } -> std::same_as<TextureRegion>;
 	});
+
+	Image SheetPattern(const Size size)
+	{
+		return Image{ size, Arg::generator = [](const int32 x, const int32 y)
+		{
+			return Color{ (13 * x + y) % 256, (x + 29 * y) % 256, (23 * x + 7 * y) % 256,
+				(37 * x + 11 * y) % 256 }.premultiplied();
+		} };
+	}
 }
 
 TEST_CASE("SpriteSheetLayout.invalid")
@@ -119,4 +130,44 @@ TEST_CASE("SpriteSheetLayout.resize_and_repack")
 	CHECK(ResizeSpriteSheet(cells, strip, { { 6, 4 }, 5 }).isEmpty());
 	CHECK(ResizeSpriteSheet(cells, {}, padded).isEmpty());
 	CHECK(ResizeSpriteSheet(cells, strip, {}).isEmpty());
+}
+
+TEST_CASE("SpriteSheetLayout.resize_matches_individual_cells")
+{
+	constexpr SpriteSheetLayout layout{ { 7, 5 }, 3, 2, 2 };
+	const Image source = SheetPattern(layout.size() + Size{ 4, 2 });
+	const auto cells = source(1, 1, layout.size());
+	for (const Size size : { Size{ 4, 3 }, Size{ 11, 9 }, Size{ 1, 8 } })
+	{
+		const SpriteSheetLayout target{ size, 2, 3, 1 };
+		Image expected{ target.size(), Color{ 0, 0 } };
+		for (int32 i = 0; i < (layout.columns * layout.rows); ++i)
+		{
+			REQUIRE(ImageProcessing::Resize(cells.subview(layout.region(i)), expected(target.region(i))));
+		}
+		CHECK(ImageProcessing::ResizeSpriteSheet(cells, layout, target) == expected);
+	}
+}
+
+TEST_CASE("SpriteSheetLayout.benchmark.resize", "[.benchmark]")
+{
+	// Keep both sheet sizes and the total number of filtered pixels fixed.
+	const Image source = SheetPattern({ 640, 640 });
+	std::ostringstream report;
+	ankerl::nanobench::Bench bench;
+	bench.title("ResizeSpriteSheet").unit("sheet").epochs(9)
+		.minEpochTime(std::chrono::milliseconds(2)).warmup(1)
+		.performanceCounters(false).output(&report);
+	for (const int32 side : { 16, 256 })
+	{
+		const int32 count = (512 / side);
+		const SpriteSheetLayout layout{ { side, side }, count, count, (side / 8) };
+		const SpriteSheetLayout target{ (layout.cellSize / 2), count, count, (layout.padding / 2) };
+		bench.run(std::to_string(count * count) + " cells of " + std::to_string(side) + "px", [&]
+			{
+				const auto image = ImageProcessing::ResizeSpriteSheet(source, layout, target);
+				ankerl::nanobench::doNotOptimizeAway(image.data());
+			});
+	}
+	std::cout << report.str();
 }

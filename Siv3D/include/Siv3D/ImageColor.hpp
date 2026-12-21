@@ -165,7 +165,7 @@ namespace s3d::ImageProcessing
 	Image AdaptiveThreshold(ImageView src, int32 radius, int32 bias = 0, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
 	/// @brief 局所的に二値化した画像を dst に書き込みます。
-	/// @remark 入出力が重なる場合は入力を退避します。別領域へ書き込むとそのコピーを省けます。
+	/// @remark `AdaptiveThreshold(image, image, radius)` のように同じ領域を指定しても、入力画像全体の退避は発生しません。
 	/// @see @ref image_color_processing
 	bool AdaptiveThreshold(ImageView src, MutableImageView dst, int32 radius, int32 bias = 0, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
