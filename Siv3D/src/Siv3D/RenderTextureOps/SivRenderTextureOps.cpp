@@ -314,24 +314,24 @@ namespace s3d
 			void CopyOrConvert(const Texture& source, const Rect& sourceRect, const RenderTexture& destination,
 				const Rect& destinationRect, Workspace& work)
 			{
-				Plan plan;
 				const bool same = (source.id() == destination.id());
 				if (same && (sourceRect == destinationRect))
 				{
 					return;
 				}
 
-				const Kernel kernel = ((source.format() == destination.format()) ? Kernel::Copy : Kernel::Resample);
+				Plan plan;
 				if (same)
 				{
 					auto& temp = detail::RenderTextureOpsAccess::Get(work).alias;
 					EnsureRenderTexture(temp, sourceRect.size, destination.format());
-					plan.add(kernel, source, sourceRect, temp, Rect{ sourceRect.size });
+					plan.add(Kernel::Copy, source, sourceRect, temp, Rect{ sourceRect.size });
 					plan.add(Kernel::Copy, temp, Rect{ sourceRect.size }, destination, destinationRect, true);
 				}
 				else
 				{
 					// A same-size format conversion needs one texel, not linear filtering.
+					const Kernel kernel = ((source.format() == destination.format()) ? Kernel::Copy : Kernel::Resample);
 					auto& pass = plan.add(kernel, source, sourceRect, destination, destinationRect, true);
 					pass.filter = TextureFilter::Nearest;
 				}
@@ -414,6 +414,27 @@ namespace s3d
 			Plan plan;
 			plan.add(Kernel::Copy, source, sourceRect, destination, destinationRect, true);
 			plan.submit();
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	CopyWithin
+		//
+		////////////////////////////////////////////////////////////////
+
+		void CopyWithin(const RenderTexture& texture, const Rect& sourceRect, const Point destinationTopLeft, Workspace& work)
+		{
+			ValidateImage(texture);
+			const Size size = texture.size();
+			const Rect destinationRect{ destinationTopLeft, sourceRect.size };
+			ValidateRect(sourceRect, size);
+			ValidateRect(destinationRect, size);
+			if ((sourceRect.w == 0) || (sourceRect.h == 0))
+			{
+				return;
+			}
+
+			CopyOrConvert(texture, sourceRect, texture, destinationRect, work);
 		}
 
 		////////////////////////////////////////////////////////////////

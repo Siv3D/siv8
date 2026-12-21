@@ -214,6 +214,40 @@ TEST_CASE("RenderTexture.drawing_clear_read_order_and_frame_continuation")
 	}
 }
 
+TEST_CASE("RenderTexture.short_lived_sources_across_flush")
+{
+	REQUIRE(System::Update());
+	const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+	const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+	const ScopedRenderStates2D states{ BlendState::Opaque, SamplerState::ClampNearest };
+	constexpr Size tile{ 4, 4 };
+	for (const bool releaseBeforeFlush : { false, true })
+	{
+		CAPTURE(releaseBeforeFlush);
+		Image expected{ 16 * tile.x + 2, tile.y + 2, Palette::Black };
+		const RenderTexture output{ expected.size(), Palette::Black };
+		REQUIRE(output);
+		{
+			const ScopedRenderTarget2D target{ output };
+			for (int32 i = 0; i < 16; ++i)
+			{
+				const Color color{ uint8(i * 17), uint8(255 - i * 17), 127 };
+				const Point pos{ 1 + i * tile.x, 1 };
+				expected(Rect{ pos, tile }).fill(color);
+				RenderTexture source{ tile, color };
+				REQUIRE(source);
+				source.draw(pos);
+				if (releaseBeforeFlush) { source.release(); }
+				Graphics2D::Flush();
+			}
+		}
+		// An earlier readback could hide premature reuse of a submitted resource.
+		Image actual;
+		REQUIRE(output.readAsImage(actual));
+		CHECK(actual == expected);
+	}
+}
+
 TEST_CASE("RenderTexture.creation_preserves_pending_scene_draws")
 {
 	const auto config = Scene::GetConfig();

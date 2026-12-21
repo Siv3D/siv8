@@ -18,6 +18,7 @@ namespace s3d
 	class Texture;
 	class RenderTexture;
 	struct TextureRegion;
+	struct Point;
 	struct Rect;
 
 	namespace detail
@@ -34,7 +35,7 @@ namespace s3d
 	/// Scene の解像度倍率と、通常描画の変換・色・ブレンド・viewport・シザー・シェーダは適用しません。
 	/// 出力矩形内の全成分を上書きし、矩形外と下位 mip の内容を保持します。
 	/// 出力リソースのサイズ・形式は変更しません。矩形を省略した便利形は、入力・出力とも画像全体を対象にします。
-	/// TextureRegion または sourceRect を指定する場合は、destinationRect も指定します。
+	/// 入力領域を指定する場合、CopyWithin では出力先の左上座標を、それ以外では destinationRect を指定します。
 	/// @par 領域と失敗
 	/// 空の画像、負の寸法、画像外の矩形、操作に適合しないサイズ・形式・引数には Error を送出します。
 	/// 出力矩形の幅または高さが 0 の場合は書き込みません。この場合も、各操作の引数の条件は満たす必要があります。
@@ -46,17 +47,17 @@ namespace s3d
 	/// 呼び出し前の描画状態を保持します。resolve とミップマップ生成は行いません。
 	/// MSRenderTexture を入力にすると、最後に resolve した画像を参照します。
 	/// @par 対応形式
-	/// 非圧縮の色形式を入力・出力に使います。Copy は同形式、フィルタは対応する色形式間で変換します。
+	/// 非圧縮の色形式を入力・出力に使います。Copy と CopyWithin は同形式の画素を補間や色変換なしでコピーします。
+	/// フィルタは対応する色形式間で変換します。
 	/// 線形補間には、その形式のフィルタリングを GPU がサポートしている必要があります。非対応の場合は Error を送出します。
-	/// 中間画像は 16-bit float、32-bit float 形式を含む処理では 32-bit float です。チャンネル数は処理に応じて選択します。
+	/// フィルタ計算用の中間画像は 16-bit float、32-bit float 形式を含む処理では 32-bit float です。チャンネル数は処理に応じて選択します。
 	/// @par フィルタの共通規則
-	/// Copy 以外では、入力領域を独立した画像として扱い、境界は端の画素を延長します。
+	/// 入力領域を独立した画像として扱い、境界は端の画素を延長します。
 	/// TextureRegion は反転していない整数画素領域を指定します。size は使用しません。
 	/// UV から復元した境界が整数から 1/512 画素以内なら整数へ丸め、それ以外は Error を送出します。
 	/// 画素の中心を対応させてサンプリングします。計算・補間・保存の精度による丸め誤差があります。
 	/// 色画像は乗算済みアルファとして処理し、アルファ表現の変換は行いません。
 	/// sRGB 形式は読み込み時に復号し、書き込み時に符号化します。
-	/// Copy は補間も色変換も行いません。
 	/// @par 同じ画像への書き込み
 	/// Workspace を使う操作は、入力と出力が同じ GPU 画像でも使用できます。
 	/// 領域が重なる場合も、この操作の書き込み前の入力内容を使います。同一性は共有する GPU 画像で判定します。
@@ -149,10 +150,27 @@ namespace s3d
 		/// @param destination 書き込み先
 		/// @param destinationRect 出力領域（実ピクセル）
 		/// @throws Error 入出力領域のサイズまたは画像の形式が異なる場合。同じ GPU 画像の異なる矩形を指定した場合。
-		/// @remark 同じ GPU 画像の同じ矩形を指定すると何もしません。
+		/// @remark 同じ GPU 画像の同じ矩形を指定すると何もしません。同じ画像内の別の位置へは CopyWithin() を使います。
 		/// @see @ref render_texture_ops_contract
 		void Copy(const Texture& source, const Rect& sourceRect,
 				  const RenderTexture& destination, const Rect& destinationRect);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	CopyWithin
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 同じ画像内で矩形領域を元のサイズのままコピーします。
+		/// @details 領域が重なっても、書き込み前の画素をコピーします。コピー先の外側は変化しません。
+		/// @param texture コピーする画像
+		/// @param sourceRect コピー元の領域（実ピクセル）
+		/// @param destinationTopLeft コピー先の左上座標（実ピクセル）
+		/// @param work 再利用する作業領域
+		/// @throws Error コピー元またはコピー先が画像の範囲を超える場合。
+		/// @remark 同じ位置へのコピーは何もしません。連続してコピーするときは、同じ work を渡すと退避用の画像を再利用できます。
+		/// @see @ref render_texture_ops_contract
+		void CopyWithin(const RenderTexture& texture, const Rect& sourceRect, Point destinationTopLeft, Workspace& work);
 
 		////////////////////////////////////////////////////////////////
 		//

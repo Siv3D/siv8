@@ -11,14 +11,16 @@ their last resolved image; gallery:
 | Operation | Behavior and kernel details |
 | --- | --- |
 | `Copy` | Native blit transfer (`same size` & `same format`), no filtering or color conversion. |
+| `CopyWithin` | Copies a rectangle to another position in the same image. Even overlapping regions read the original texels. |
 | `Resample` | Single Nearest/Linear raster pass (resize and/or color-format conversion; large reductions alias). |
 | `Downsample` | Staged reduction taking `max(dstAxis, ceil(curAxis / 2))` (`<= 2x`/axis/stage). Exact `1x`/`2x` axes use 1 linear tap; other ratios average 4 linear taps at `+-1/4` output footprint along reduced axes (`1`-px and odd sizes valid). |
 | `GaussianBlur` | Two separable passes using normalized discrete weights through `ceil(3 * sigma)` (`sigma <= 32`), bilinear tap pairing, and cached coefficients for unchanged `sigma`. |
 | `DualKawaseBlur` | Down/up pyramid with `log2(radius + 1)` levels (`radius <= 256`, `ceil(axis / 2)` down to `1x1`). Down passes share `Downsample`'s footprint-aware filter to prevent odd-size bright-pixel bias; up passes weight 4 axial (`+-2` texels, weight `1`) + 4 diagonal (`+-1` texel, weight `2`) taps `/ 12`. Fractional levels blend the first up pass with the preserved parent for continuous transitions (note: Kawase `radius = 7` has ~`11`-px RMS width, comparable to Gaussian `sigma ~ 12`, not `sigma = 7`). |
 
 - **Physical regions & clamping**: `Rect` and `TextureRegion` inputs address
-  physical mip-0 pixels (`TextureRegion` display size is ignored; cropped inputs
-  require an explicit `destinationRect`). Filter taps clamp to the active input
+  physical mip-0 pixels. The display size of a `TextureRegion` is ignored.
+  Cropped inputs take a `destinationRect` except for `CopyWithin`, which takes
+  the destination's top-left pixel and derives its size. Filter taps clamp to the active input
   rectangle so atlas tiles never bleed during processing—note that subsequent
   `TextureRegion::draw()` with linear sampling still obeys normal sampler rules
   at tile edges.
@@ -32,12 +34,18 @@ their last resolved image; gallery:
   exact size on extreme aspect-ratio swings) and never auto-shrink; avoid calling
   `release()` per frame, and use separate workspaces for pipelines with
   incompatible formats.
-- **Format & filtering rules**: Intermediates use `16`-bit float, or `32`-bit
+- **In-place copies.** `Copy` rejects distinct rectangles of the same GPU image,
+  including disjoint ones. `CopyWithin` shares the same-image path with equal-size
+  `Downsample` and zero-strength blurs. Both native copies are submitted together
+  through a reusable workspace texture in the original format. This keeps sRGB
+  and floating-point texels intact. Valid empty and same-position copies skip
+  allocation and submission.
+- **Format & filtering rules**: Filter intermediates use `16`-bit float, or `32`-bit
   float if either endpoint `isFloat32()`. Channel count stays `1` or `2` when
   both endpoints share it, otherwise `RGBA` (preserving missing-channel defaults
   while saving bandwidth on masks/fields). Arithmetic is PMA with native sRGB
   decode/encode (so `16`-bit UNORM endpoints experience `16`-bit float
-  intermediate rounding). Non-`Copy` filters require hardware linear filtering on
+  intermediate rounding). Passes that sample linearly require hardware filtering on
   sampled formats (`supports32BitFloatFiltering` on Metal, cached
   `D3D11_FORMAT_SUPPORT_SHADER_SAMPLE` on D3D11), throwing `Error` before
   writing if unsupported.
@@ -134,7 +142,7 @@ Check moving thin strokes across pitch changes as well as static images.
 - Each filter has whole-input and bounded-input shaders selected per pass from
   whether the active input covers the physical input texture (a partial output
   alone still uses hardware clamp without extra shader region clamps).
-- Metal uses blit encoders for `Copy` and render encoders (`Load` on partial
+- Metal uses blit encoders for copies and render encoders (`Load` on partial
   output, `DontCare` on full overwrite/scratch) for filters; D3D11 uses
   `CopySubresourceRegion` or a vertex-ID fullscreen triangle, unbinding RTVs/SRVs
   between passes so the next `Renderer2D` flush replays logical state cleanly.

@@ -1,6 +1,6 @@
 # Texture processing extensions and backend research
 
-**状態: `RenderTextureOps` の初期 5 操作（`Copy`, `Resample`, `Downsample`, `GaussianBlur`, `DualKawaseBlur`）は実装済み。本文書は未採用の拡張候補・代替バックエンド調査・設計判断の根拠を保持する（追加リリースの時期・範囲は未定）。**
+**`RenderTextureOps` の未採用の拡張候補とバックエンド調査。追加リリースの時期・範囲は未定。**
 
 採用済み仕様は [RenderTextureOps ガイド](../render-texture-ops.md) と
 [RenderTextureOps.hpp](../../../Siv3D/include/Siv3D/RenderTextureOps.hpp)、保留課題は
@@ -67,7 +67,7 @@ GPU 側は既存の[カスタム PS と定数バッファ](../../../Test/Manual/
 
 | 分類 | 重要度別の候補と設計上の注意 |
 | --- | --- |
-| **基盤・準備** | **S** (実装済み): `Copy`, `Resample`, `Downsample`, `GaussianBlur` / **A** (実装済み): `DualKawaseBlur` / **A**: custom PS `Blit` / **B**: `GaussianBlurH/V`, `ExtractChannel`/`ExtractAlpha`, `PackChannels`/`Swizzle`, `PremultiplyAlpha`/`UnpremultiplyAlpha` |
+| **基盤・準備** | **S** (実装済み) `Copy`, `CopyWithin`, `Resample`, `Downsample`, `GaussianBlur` / **A** (実装済み) `DualKawaseBlur` / **A** custom PS `Blit` / **B** `GaussianBlurH/V`, `ExtractChannel`/`ExtractAlpha`, `PackChannels`/`Swizzle`, `PremultiplyAlpha`/`UnpremultiplyAlpha` |
 | **色調整**（個別描画 PS 優先） | **A**: `Grayscale`（`ColorF::grayscale()` の `0.299/0.587/0.114` と linear 輝度の選択を明示）, `Saturation`, `Brightness`/`Contrast`/`Exposure`, `ColorMatrix`（affine 色変換の合成基盤；中間 RT 丸めを挟む複数パスとの差を明示） / **B**: `Sepia`, `Invert`, `HueShift`, `Gamma`/`Levels`/`Curves`, `Duotone`/`GradientMap`, `ColorLookup`, `ReplaceColor`, `ToneMap` / **C**: 色温度・色管理全般（単純乗算・加算だけなら既存の [ScopedColorMul2D / Add2D](../color-scopes.md) で十分） |
 | **マスク・合成** | **A**: `ApplyMask`, `Threshold`/`LuminanceToAlpha`, `CrossFade`（2 回の Source Over とは異なる PMA 重み混合）, `Composite`（2 入力明示と dst blend を区別）, `Dissolve` / **B**: `Dilate`/`Erode`, `Accumulate`/`Afterimage`（履歴 RT は呼び出し側所有） / **C**: `ChromaKey` |
 | **輪郭・ぼかし** | **A**: `Outline`（alpha 輪郭；明暗変化の `EdgeDetect` と区別し余白契約を定義）, `Shadow`/`Glow`, `Bloom`（閾値・HDR・明示 pyramid 解像度を設計し暗黙拡大しない） / **B**: `Sharpen`, `EdgeDetect`, `DirectionalBlur`/`ZoomBlur`, 小上限 `Convolution` / **C**: `Emboss`・絵画調 |
