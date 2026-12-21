@@ -201,7 +201,7 @@ TEST_CASE("RenderTextureOps.copy_within_regions")
 	RenderTextureOps::Workspace work;
 	const Rect src{ 2, 2, 4, 3 };
 	for (const Point dst : { Point{ 1, 2 }, Point{ 3, 2 }, Point{ 2, 1 }, Point{ 2, 3 },
-		Point{ 0, 0 }, Point{ 4, 4 }, Point{ 6, 2 }, Point{ 8, 5 }, src.pos })
+		Point{ 0, 0 }, Point{ 4, 4 }, Point{ 5, 4 }, Point{ 6, 2 }, Point{ 2, 5 }, Point{ 6, 5 }, Point{ 8, 5 }, src.pos })
 	{
 		CAPTURE(dst);
 		Image expected = before;
@@ -229,13 +229,15 @@ TEST_CASE("RenderTextureOps.copy_within_active_target_and_mips")
 		RenderTextureOps::CopyWithin(texture, Rect{ 1, 0, 4, 4 }, Point{ 3, 0 }, work);
 		Rect{ 0, 0, 2, 4 }.draw(Palette::Blue);
 		RenderTextureOps::CopyWithin(texture, Rect{ 1, 0, 2, 4 }, Point{ 2, 0 }, work);
+		// Adjacent regions share an edge but no texels. Read the preceding copy's result.
+		RenderTextureOps::CopyWithin(texture, Rect{ 2, 0, 2, 4 }, Point{ 4, 0 }, work);
 		work.release();
 		Rect{ 0, 0, 1, 4 }.draw(Palette::White);
 	}
 	Image expected{ texture.size(), Palette::Black };
 	expected(1, 0, 1, 4).fill(Palette::White);
-	expected(2, 0, 2, 4).fill(Palette::Blue);
-	expected(4, 0, 3, 4).fill(Palette::Red);
+	expected(2, 0, 4, 4).fill(Palette::Blue);
+	expected(6, 0, 1, 4).fill(Palette::Red);
 	Image actual;
 	REQUIRE(texture.readAsImage(actual));
 	CHECK(actual == expected);
@@ -492,7 +494,7 @@ TEST_CASE("RenderTextureOps.downsample_reduces_checkerboard")
 
 TEST_CASE("RenderTextureOps.aliasing_uses_the_original_input")
 {
-	for (int32 op = 0; op < 7; ++op)
+	for (int32 op = 0; op < 8; ++op)
 	{
 		CAPTURE(op);
 		const auto pixels = MakePattern(Size{ 21, 17 });

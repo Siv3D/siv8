@@ -321,7 +321,11 @@ namespace s3d
 				}
 
 				Plan plan;
-				if (same)
+				if (same && SIV3D_ENGINE(Texture)->canCopyWithin(sourceRect.getOverlap(destinationRect).hasArea()))
+				{
+					plan.add(Kernel::Copy, source, sourceRect, destination, destinationRect, true);
+				}
+				else if (same)
 				{
 					auto& temp = detail::RenderTextureOpsAccess::Get(work).alias;
 					EnsureRenderTexture(temp, sourceRect.size, destination.format());

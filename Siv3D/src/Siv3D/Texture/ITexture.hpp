@@ -52,6 +52,13 @@ namespace s3d
 		[[nodiscard]]
 		virtual Texture::IDType createMSRender(const Size& size, const TextureFormat& format, TextureDesc desc, const ColorF& color, uint32 sampleCount) = 0;
 
+		// A single native copy within mip 0. Edge or corner contact shares no texels.
+		[[nodiscard]]
+		virtual bool canCopyWithin(bool /*overlaps*/) const noexcept
+		{
+			return false;
+		}
+
 		virtual void processRenderTextures(std::span<const detail::TextureProcessingPass> passes) = 0;
 
 		virtual void resolveMSRT(Texture::IDType handleID) = 0;

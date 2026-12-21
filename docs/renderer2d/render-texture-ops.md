@@ -36,10 +36,16 @@ their last resolved image; gallery:
   incompatible formats.
 - **In-place copies.** `Copy` rejects distinct rectangles of the same GPU image,
   including disjoint ones. `CopyWithin` shares the same-image path with equal-size
-  `Downsample` and zero-strength blurs. Both native copies are submitted together
-  through a reusable workspace texture in the original format. This keeps sRGB
-  and floating-point texels intact. Valid empty and same-position copies skip
-  allocation and submission.
+  `Downsample` and zero-strength blurs. Valid empty and same-position copies skip
+  allocation and submission. For other regions the backend can allow a single
+  copy before the workspace is touched. Only shared texels count as overlap,
+  so rectangles touching at an edge or corner are disjoint. The fallback submits
+  two copies together through a reusable texture in the original format.
+  Both paths preserve stored texels, including sRGB and floating-point data.
+- **D3D11.1.** A single [`CopySubresourceRegion1`](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11devicecontext1-copysubresourceregion1)
+  within mip 0 requires Context1 and `CopyWithOverlap` even for disjoint regions.
+  Without driver support the runtime drops same-subresource copies. Keep the
+  workspace fallback for both cases on those devices.
 - **Format & filtering rules**: Filter intermediates use `16`-bit float, or `32`-bit
   float if either endpoint `isFloat32()`. Channel count stays `1` or `2` when
   both endpoints share it, otherwise `RGBA` (preserving missing-channel defaults
@@ -144,7 +150,8 @@ Check moving thin strokes across pitch changes as well as static images.
   alone still uses hardware clamp without extra shader region clamps).
 - Metal uses blit encoders for copies and render encoders (`Load` on partial
   output, `DontCare` on full overwrite/scratch) for filters; D3D11 uses
-  `CopySubresourceRegion` or a vertex-ID fullscreen triangle, unbinding RTVs/SRVs
+  `CopySubresourceRegion` between textures, the [in-place path](#workspace-ownership-and-intermediate-precision)
+  within a texture, or a vertex-ID fullscreen triangle, unbinding RTVs/SRVs
   between passes so the next `Renderer2D` flush replays logical state cleanly.
 - **Validation & Release benchmarks**:
   ```sh

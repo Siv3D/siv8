@@ -105,8 +105,10 @@ namespace s3d
 		LOG_SCOPED_DEBUG("CTexture_D3D11::init()");
 
 		m_pRenderer	= static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
-		m_device	= m_pRenderer->getDevice().getDevice();
-		m_context	= m_pRenderer->getDevice().getContext();
+		const auto& device = m_pRenderer->getDevice();
+		m_device	= device.getDevice();
+		m_context	= device.getContext();
+		m_copyWithinContext = (device.getFeatures().copyWithOverlap ? device.getContext1() : nullptr);
 
 		// 4x MSAA サポート状況を取得
 		m_multiSampleSupportTable = CheckMultiSampleSupport(m_device);
@@ -396,8 +398,18 @@ namespace s3d
 			{
 				const D3D11_BOX box{ static_cast<UINT>(pass.sourceRect.x), static_cast<UINT>(pass.sourceRect.y), 0,
 					static_cast<UINT>(pass.sourceRect.x + pass.sourceRect.w), static_cast<UINT>(pass.sourceRect.y + pass.sourceRect.h), 1 };
-				m_context->CopySubresourceRegion(getTexture(pass.destination), 0, pass.destinationRect.x, pass.destinationRect.y, 0,
-					getTexture(pass.source), 0, &box);
+				auto* destination = getTexture(pass.destination);
+				if (pass.source == pass.destination)
+				{
+					SIV3D_ASSERT(m_copyWithinContext);
+					m_copyWithinContext->CopySubresourceRegion1(destination, 0, pass.destinationRect.x, pass.destinationRect.y, 0,
+						destination, 0, &box, 0);
+				}
+				else
+				{
+					m_context->CopySubresourceRegion(destination, 0, pass.destinationRect.x, pass.destinationRect.y, 0,
+						getTexture(pass.source), 0, &box);
+				}
 				continue;
 			}
 			auto* target = getRTV(pass.destination);
