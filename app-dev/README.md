@@ -154,6 +154,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 ## 開発版で迷いやすい点
 
+- `font(text).draw(rect)` と `font(richText).draw(rect)` は [TextDrawResult](../Siv3D/include/Siv3D/TextDrawResult.hpp) を返します。全文が収まったかは `result.fits()` で調べます。高さ不足で 1 行も表示できない場合でも、描画処理が成功すれば `result.succeeded()` は true です。[旧 API からの移行](../docs/renderer2d/text-layout.md#テキスト描画-api-の移行)も参照してください。
 - v0.6 の `Stopwatch` と `Timer` を使ったコードは、そのままコンパイルできても siv8 ではシーン時間で動きます。同一フレーム内の計測には `RealtimeStopwatch` を使います。[時計の移行時の注意](../docs/time/clocks.md#移行時の注意)も確認してください。
 - [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) の取得要求は次の `System::Update()` で結果を受け取ります。最終コマを回収してから終了します。
 - `Audio` による再生と公開の `VideoWriter` は未実装です。音付きの動画にする場合は、[実行ツールで収録した動画](#動画または連番-png-を収録する)と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。

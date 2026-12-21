@@ -205,6 +205,25 @@ before replacing [libfreetype.a](../../Siv3D/lib/macOS/freetype/libfreetype.a).
 Check Windows Debug and Release as well. Run `TextShaping.library_versions`
 on both platforms and repeat the [shaping and rendering checks](../renderer2d/text-rendering-baseline.md#再現手順).
 
+## HarfBuzz
+
+Update the [shared headers](../../Siv3D/src/ThirdParty-prebuilt/harfbuzz/),
+[macOS archive](../../Siv3D/lib/macOS/harfbuzz/) and both [Windows libraries](../../Siv3D/lib/Windows/harfbuzz/)
+together. Keep [FreeType](#freetype), font files, language and load flags fixed
+when comparing releases. The [reference tests](../renderer2d/text-rendering-baseline.md#再現手順)
+use the linked hb-ft, so the reference and engine can change together. Compare
+old and new glyph IDs, source ranges, advances, offsets and break flags as well.
+Check wrap points and caret positions where a ligature just fits. If HarfBuzz
+updates its Unicode data, check newly assigned characters against siv8's
+[separately generated boundary tables](../renderer2d/text-boundaries.md#unicode-データの更新).
+
+Alternate Release builds when comparing [long text](../renderer2d/text-rendering-baseline.md#短い区間の一括形成).
+Measure initial shaping separately from drawing a retained label. For vertical
+text, compare the old build, the new build with [siv8's cache](../../Siv3D/src/Siv3D/Font/FontFace.cpp)
+and the new build using hb-ft directly. Include [repeated and distinct glyphs](../renderer2d/text-rendering-baseline.md#縦書きの移行後)
+and check origins with embedded bitmaps enabled and disabled. [HarfBuzz 15.2.0](https://github.com/harfbuzz/harfbuzz/releases/tag/15.2.0)
+fixed a vertical origin regression in 15.1.0 for off-center bearings.
+
 ## JSON for Modern C++
 
 In C++17 and later, the bundled [json.hpp](../../Siv3D/include/ThirdParty/nlohmann/json.hpp)
