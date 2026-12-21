@@ -8,8 +8,65 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Renderer2DEngineShaders.hpp"
+# if SIV3D_PLATFORM(WINDOWS)
+# include "D3D11TestHelper.hpp"
+# endif
 # include <iterator>
 # include <utility>
+
+TEST_CASE("Renderer2D.engine_shader_inventory")
+{
+	const auto& engine = *SIV3D_ENGINE(EngineShader);
+	HashSet<VertexShader::IDType> vertexIDs;
+	for (int32 i = 0; i < FromEnum(EngineVS::Count); ++i)
+	{
+		CAPTURE(i);
+		const auto& vs = engine.getVS(static_cast<EngineVS>(i));
+		REQUIRE(vs);
+		CHECK(vertexIDs.insert(vs.id()).second);
+	}
+
+	Renderer2DEngineShaders shaders;
+	shaders.init(engine);
+	HashSet<PixelShader::IDType> pixelIDs;
+	for (int32 i = 0; i < FromEnum(EnginePS::Count); ++i)
+	{
+		CAPTURE(i);
+		const auto type = static_cast<EnginePS>(i);
+		const auto& ps = engine.getPS(type);
+		REQUIRE(ps);
+		CHECK(pixelIDs.insert(ps.id()).second);
+		CHECK(shaders.isStandardPS(ps.id()) == (type < EnginePS::ProcessingResample));
+	}
+}
+
+# if SIV3D_PLATFORM(WINDOWS)
+
+TEST_CASE("Renderer2D.engine_shader_d3d11_entry_points")
+{
+	static_cast<void>(Test::RequireD3D11Renderer());
+	const auto& engine = *SIV3D_ENGINE(EngineShader);
+	constexpr FilePathView shape = U"engine/shader/d3d11/2d.hlsl";
+	constexpr FilePathView processing = U"engine/shader/d3d11/texture_processing.hlsl";
+
+	// Compile independently of the registration table to detect swapped entry points.
+	const auto check = [](const Blob& actual, const FilePathView path, const ShaderStage stage, const StringView entry)
+	{
+		CAPTURE(entry);
+		const auto expected = Platform::Windows::CompileHLSLFromFile(path, stage, entry);
+		REQUIRE(expected.has_value());
+		CHECK(actual == *expected);
+	};
+	check(engine.getVS(EngineVS::FittedRoundDot).getBytecode(), shape, ShaderStage::Vertex, U"VS_FittedRoundDot");
+	check(engine.getVS(EngineVS::TextureProcessing).getBytecode(), processing, ShaderStage::Vertex, U"VS_TextureProcessing");
+	check(engine.getPS(EnginePS::FittedRoundDot).getBytecode(), shape, ShaderStage::Pixel, U"PS_FittedRoundDot");
+	check(engine.getPS(EnginePS::PatternPolkaDot).getBytecode(), shape, ShaderStage::Pixel, U"PS_PatternPolkaDot");
+	check(engine.getPS(EnginePS::FontMSDF_Outline).getBytecode(), shape, ShaderStage::Pixel, U"PS_MSDFFont_Outline");
+	check(engine.getPS(EnginePS::ProcessingResample).getBytecode(), processing, ShaderStage::Pixel, U"PS_ProcessingResample");
+	check(engine.getPS(EnginePS::ProcessingDualBlendRegion).getBytecode(), processing, ShaderStage::Pixel, U"PS_ProcessingDualBlendRegion");
+}
+
+# endif
 
 TEST_CASE("Renderer2D.engine_shader_initialization")
 {

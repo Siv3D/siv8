@@ -23,6 +23,8 @@ namespace s3d
 		Pattern2D,
 		FittedRoundDot,
 		TextureProcessing,
+
+		Count,
 	};
 
 	enum class EnginePS
@@ -69,6 +71,8 @@ namespace s3d
 		ProcessingDualUpRegion,
 		ProcessingDualBlend,
 		ProcessingDualBlendRegion,
+
+		Count,
 	};
 
 	class SIV3D_NOVTABLE ISiv3DEngineShader

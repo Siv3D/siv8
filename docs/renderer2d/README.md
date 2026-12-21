@@ -27,7 +27,8 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [ScopedQuadWarp2D](quad-warp.md) |
   [Color scopes](color-scopes.md) |
   [Triangle/Quad GPU joins](gpu-joins.md)
-- **Shaders & patterns** [MSDF font rendering](msdf-font.md) |
+- **Shaders & patterns** [Built-in shader registration](patterns.md#backend-shader-maintenance) |
+  [MSDF font rendering](msdf-font.md) |
   [TextStyle units and migration](msdf-font.md#textstyle-units-and-migration) |
   [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
   [Procedural patterns](patterns.md)

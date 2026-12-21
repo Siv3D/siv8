@@ -199,14 +199,21 @@ render-state equality checks.
 ## Backend shader maintenance
 
 Keep the effect layouts in `2d.metal` and `2d.hlsl` synchronized with
-`PSEffectConstants2D`. Both backend loaders must register their shaders in
-the exact enum order in
-[IEngineShader.hpp](../../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp).
-After HLSL edits, regenerate tracked `.vs`/`.ps` bytecode assets on Windows via
-the startup compilation block in
-[CEngineShader_D3D11.cpp](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/EngineShader/D3D11/CEngineShader_D3D11.cpp)
-(keep shader binaries binary in Git; `fxc /dumpbin` inspects reflected cbuffer
-offsets).
+`PSEffectConstants2D`. When adding a built-in shader, update the
+[engine IDs](../../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp),
+[Windows HLSL tables](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/EngineShader/HLSLEngineShaders.hpp)
+and [Metal registrations](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/EngineShader/Metal/CEngineShader_Metal.cpp)
+in the same enum order. Keep `Count` last. The
+[2D renderer](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DEngineShaders.hpp)
+treats every pixel shader before `ProcessingResample` as a standard shader,
+including fonts and fitted round dots. This boundary affects MRT write masks.
+
+After HLSL edits, run the Windows tests to regenerate tracked `.vs` and `.ps`
+files at [startup](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/EngineShader/D3D11/CEngineShader_D3D11.cpp).
+Review the binary diff alongside the source changes. Use `fxc /dumpbin` to
+inspect reflected cbuffer offsets and
+[the registration tests](../../Test/Test_Renderer2DEngineShaders.cpp) to check
+shader selection.
 
 ## Validation
 

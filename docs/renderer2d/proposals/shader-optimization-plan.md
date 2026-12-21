@@ -24,7 +24,7 @@
 
 - **Windows 通常起動時の HLSL 再コンパイル解除は安定後まで保留**。
   [CEngineShader_D3D11.cpp](../../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/EngineShader/D3D11/CEngineShader_D3D11.cpp)
-  の `init()` では変更の多い開発期間中、全エントリーポイントを起動時に再コンパイルして保存する。安定後にコンパイル済みバイナリへ移行する際は、エントリーポイント一覧の一元化と明示的な再生成・検証手順を同時に整える。
+  の `init()` では開発期間中、[登録表](../patterns.md#backend-shader-maintenance)にある全エントリーポイントを起動時に再コンパイルして保存する。安定後にコンパイル済みバイナリへ移行する際は、起動と独立した再生成・検証手順を整える。
 - **Metal 固有候補**:
   - `VS_Shape` / `VS_Pattern` 頂点配列の `constant VSInput*` -> `const device VSInput*` は予備計測で有意差なし（定数バッファは変更しない）。
   - `half` 限定利用は画面転送の `texture2d<half>`・出力色から検討し、UV・位置・微分・MSDF 距離・Truchet hash 入力は `float` を維持する。
