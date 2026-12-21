@@ -671,6 +671,69 @@ TEST_CASE("TextLayout.source_lifetime")
 	CHECK(graphemes.size() == 4);
 }
 
+TEST_CASE("TextLayout.retained_label_language")
+{
+	REQUIRE(System::Update());
+	const Vec2 pos{ 8, 8 };
+	RichText text;
+	text.append(U"骨").append(U"骨", { .language = U"ja" }).append(U"骨骨");
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font font{ method, 32, Typeface::CJK_Regular_JP };
+		const TextLine ja{ font, U"骨", { .language = U"ja" } };
+		const TextLine zh{ font, U"骨", { .language = U"zh-Hans" } };
+		REQUIRE(ja.glyphs().size() == 1);
+		REQUIRE(zh.glyphs().size() == 1);
+		REQUIRE(ja.glyphs().front().glyphIndex != zh.glyphs().front().glyphIndex);
+		REQUIRE(ja.width() == zh.width());
+		const double em = ja.width();
+		const RectF box{ pos, (4 * em), font.height() };
+
+		// The localized forms have the same advance, so measuring the box cannot detect a stale glyph.
+		const auto reference = [&](const TextLine& body, const TextLine& second)
+		{
+			return RenderLayout([&]
+			{
+				REQUIRE(body.draw(pos));
+				REQUIRE(second.draw(pos.movedBy(em, 0)));
+				REQUIRE(body.draw(pos.movedBy(2 * em, 0)));
+				REQUIRE(body.draw(pos.movedBy(3 * em, 0)));
+			});
+		};
+		const Image japanese = reference(ja, ja);
+		const Image chinese = reference(zh, zh);
+		const Image mixed = reference(zh, ja);
+		REQUIRE(japanese != mixed);
+		REQUIRE(chinese != mixed);
+		const auto check = [&](const auto& label, const Image& expected)
+		{
+			const auto draw = [&](const TextDrawOptions& options)
+			{
+				CHECK(label.fits(box, options).region == box);
+				return RenderLayout([&] { REQUIRE(label.draw(box, options).fits()); });
+			};
+			CHECK(draw({ .language = U"ja" }) == japanese);
+			CHECK(draw({ .language = U"zh-Hans" }) == expected);
+			CHECK(draw({ .language = U"ja" }) == japanese);
+		};
+		check(font(text.text()), chinese);
+		check(font(text), mixed);
+
+		const TextLine marker{ font, U"…", { .language = U"zh-Hans" } };
+		REQUIRE(marker.glyphs().size() == 1);
+		TextLayout layout{ font, text, { .width = (2 * em + marker.width()), .maxLines = 1, .language = U"zh-Hans" } };
+		REQUIRE(layout.hiddenRange() == TextRange{ 2, 4 });
+		REQUIRE(layout.glyphs().size() == 3);
+		CHECK(layout.glyphs()[0].glyphIndex == zh.glyphs().front().glyphIndex);
+		CHECK(layout.glyphs()[1].glyphIndex == ja.glyphs().front().glyphIndex);
+		CHECK(layout.glyphs()[2].glyphIndex == marker.glyphs().front().glyphIndex);
+		REQUIRE(layout.setWidthLimit(none));
+		REQUIRE(layout.fits());
+		CHECK(RenderLayout([&] { REQUIRE(layout.draw(pos)); }) == mixed);
+	}
+}
+
 TEST_CASE("TextLayout.body_and_span_colors")
 {
 	REQUIRE(System::Update());

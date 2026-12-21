@@ -29,6 +29,9 @@ namespace s3d
 
 		EnableHinting hinting = EnableHinting::Yes;
 
+		// 単色の字形をこの描画方式で配置するときに、埋め込み画像を使えるか。
+		bool useBitmapStrikes = false;
+
 		FontOptions options = {};
 
 		int16 tabSize = 8;

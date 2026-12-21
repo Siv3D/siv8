@@ -223,6 +223,8 @@ namespace s3d
 		m_info.renderingMethod	= (m_info.properties.isScalable ? fontMethod : FontMethod::Bitmap);
 		// Bitmap と MSDF のどちらも輪郭をヒンティングせずに描画する。
 		m_info.hinting			= EnableHinting::No;
+		m_info.useBitmapStrikes = ((m_info.renderingMethod == FontMethod::Bitmap)
+			&& (options.preferEmbeddedBitmap || (not m_info.properties.isScalable)) && FT_HAS_FIXED_SIZES(face));
 
 		if (::FT_Set_Pixel_Sizes(face, 0, baseSize))
 		{	
@@ -255,6 +257,11 @@ namespace s3d
 				::FT_Done_Face(face);
 				return false;
 			}
+
+			// 縦原点も hb-ft が読み込む字形に依存する。輪郭で描く場合は埋め込み画像を参照させない。
+			const bool allowBitmap = (m_info.properties.hasColor || m_info.useBitmapStrikes);
+			const int flags = (m_info.hinting ? FT_LOAD_DEFAULT : FT_LOAD_NO_HINTING) | (allowBitmap ? 0 : FT_LOAD_NO_BITMAP);
+			::hb_ft_font_set_load_flags(m_hbObjects->hbFont, flags);
 		}
 
 		if (m_info.properties.isCOLRv1)
@@ -469,10 +476,7 @@ namespace s3d
 		}
 
 		{
-			const bool useBitmap = (m_info.renderingMethod == FontMethod::Bitmap)
-				&& (m_info.options.preferEmbeddedBitmap || (not m_info.properties.isScalable))
-				&& FT_HAS_FIXED_SIZES(m_face);
-			if (not useBitmap)
+			if (not m_info.useBitmapStrikes)
 			{
 				loadFlag |= FT_LOAD_NO_BITMAP;
 			}
@@ -482,7 +486,7 @@ namespace s3d
 			}
 
 			// 合成後の字形や埋め込み画像の送りは、描画時と同じグリフから取得する。
-			if (m_info.options.bold || m_info.options.italic || useBitmap)
+			if (m_info.options.bold || m_info.options.italic || m_info.useBitmapStrikes)
 			{
 				// ロード失敗時は none
 				if (::FT_Load_Glyph(m_face, glyphIndex, loadFlag))

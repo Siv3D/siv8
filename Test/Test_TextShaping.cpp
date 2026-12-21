@@ -804,6 +804,87 @@ TEST_CASE("TextShaping.arabic_repeated_fallback_context")
 	}
 }
 
+TEST_CASE("TextShaping.unhinted_outline_metrics")
+{
+	const auto source = GetTypefaceInfo(Typeface::Regular, FontMethod::Bitmap);
+	bool differs = false;
+	for (const int32 size : { 11, 13, 17, 23, 40 })
+	{
+		CAPTURE(size);
+		// Use separate faces so a cached advance from one load policy cannot mask the other.
+		const Test::ShapingFont outline{ source.path, size, source.faceIndex };
+		const Test::ShapingFont hinted{ source.path, size, source.faceIndex };
+		hb_ft_font_set_load_flags(outline.font, FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING);
+		hb_ft_font_set_load_flags(hinted.font, FT_LOAD_NO_BITMAP);
+		const auto advance = [](const Test::ShapingFont& face)
+		{
+			return Shape(face, U"A", HB_DIRECTION_LTR, { { 1, HB_SCRIPT_LATIN, "en" } },
+				EnableLigatures::Yes, false).front().advance.x;
+		};
+		const double expected = advance(outline);
+		const double hintedAdvance = advance(hinted);
+		differs |= (expected != hintedAdvance);
+		CAPTURE(expected, hintedAdvance);
+		const auto pair = Shape(outline, U"AV", HB_DIRECTION_LTR, { { 2, HB_SCRIPT_LATIN, "en" } },
+			EnableLigatures::Yes, false);
+		for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+		{
+			CAPTURE(method);
+			const Font font{ method, size, Typeface::Regular };
+			REQUIRE(font);
+			CHECK(font.getXAdvance(U'A') == expected);
+			CHECK(TextLine{ font, U"A" }.width() == expected);
+			const TextLine line{ font, U"AV", { .language = U"en" } };
+			REQUIRE(line.glyphs().size() == pair.size());
+			for (size_t i = 0; i < pair.size(); ++i)
+			{
+				CHECK(line.glyphs()[i].advance == pair[i].advance);
+				CHECK(line.glyphs()[i].offset == pair[i].offset);
+			}
+			CHECK_FALSE(font.getTexture());
+			CHECK(font.getGlyph(U'A').advance == expected);
+		}
+	}
+	CHECK(differs);
+}
+
+TEST_CASE("TextShaping.embedded_bitmap_positions")
+{
+	// At 16 px A has an 8 px strike and a 12 px outline. At 17 px only the outline is available.
+	constexpr FilePathView path = U"../../Test/data/font/strikes.ttf";
+	for (const int32 size : { 16, 17 })
+	{
+		for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+		{
+			for (const bool prefer : { false, true })
+			{
+				CAPTURE(size, method, prefer);
+				const bool embedded = (prefer && method == FontMethod::Bitmap);
+				const Font font{ method, size, path, FontOptions{ .preferEmbeddedBitmap = prefer } };
+				REQUIRE(font);
+				const double width = ((embedded && (size == 16)) ? 8.0 : (size * 0.75));
+				CHECK(font.getXAdvance(U'A') == width);
+				CHECK(TextLine{ font, U"A" }.width() == width);
+
+				const Test::ShapingFont reference{ path, size };
+				hb_ft_font_set_load_flags(reference.font, FT_LOAD_NO_HINTING | (embedded ? 0 : FT_LOAD_NO_BITMAP));
+				const auto expected = Shape(reference, U"A", HB_DIRECTION_TTB, { { 1, HB_SCRIPT_LATIN, nullptr } },
+					EnableLigatures::Yes, false).front();
+				const auto label = font(ReadingDirection::TopToBottom, U"A");
+				CHECK(font.getYAdvance(U'A') == expected.advance.y);
+				CHECK_FALSE(font.getTexture());
+				// Recover the HarfBuzz origin without pixel rounding or texture padding.
+				CapturePositions capture;
+				const auto region = label.draw(2.0 * size, Vec2{ 0, 0 }, capture);
+				REQUIRE(capture.positions.size() == 1);
+				const Vec2 origin = (capture.positions.front() / 2 - font.getGlyphByGlyphIndex(expected.id).getBase());
+				CHECK(region.h == (2 * expected.advance.y));
+				CHECK(origin == expected.offset);
+			}
+		}
+	}
+}
+
 TEST_CASE("TextShaping.vertical_origins_and_column_height")
 {
 	constexpr StringView text = U"「縦。」か\u3099A  ";

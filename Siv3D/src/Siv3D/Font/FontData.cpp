@@ -889,7 +889,7 @@ namespace s3d
 			const auto& info = face.getInfo();
 			const double scale = (size / info.baseSize);
 			const bool adjust = (direction != ReadingDirection::TopToBottom) && (not info.properties.hasColor)
-				&& (info.options.bold || info.properties.availableBitmapSizes);
+				&& (info.options.bold || info.useBitmapStrikes);
 
 			for (size_t i = first; i < last;)
 			{
