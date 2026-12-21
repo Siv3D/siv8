@@ -6,6 +6,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <cmath>
 
 namespace
 {
@@ -520,6 +521,54 @@ TEST_CASE("TextLayout.emergency_break_reshapes_word")
 	CHECK(combined.glyphs()[2].source == TextRange{ 2, 4 });
 	CHECK(combined.glyphs()[3].source == TextRange{ 2, 4 });
 	CHECK(combined.glyphs()[3].offset == combined.glyphs()[1].offset);
+}
+
+TEST_CASE("TextLayout.ligature_at_width_limit")
+{
+	using enum TextLineBreak;
+	const Font font{ 40, Typeface::CJK_Regular_JP };
+	const TextLine full{ font, U"あffi" };
+	REQUIRE(full.glyphs().size() == 2);
+	// The full advance must survive wrapping without a round trip through thirds.
+	TextLayout whole{ font, full.text(), { .width = full.width(), .maxLines = 1 } };
+	CHECK(whole.fits());
+	CheckLines(whole, { { 0, 4, EndOfText } });
+	REQUIRE(whole.setWidthLimit(std::nextafter(full.width(), 0.0)));
+	CHECK(whole.isTruncated());
+	REQUIRE(whole.setWidthLimit(full.width()));
+	CHECK(whole.fits());
+
+	const double marker = TextLine{ font, U"…" }.width();
+	TextLayout cut{ font, U"あffi\n末尾", { .width = (full.width() + marker), .maxLines = 1 } };
+	CheckLines(cut, { { 0, 4, Truncated } });
+	CHECK(cut.lines().front().ellipsis);
+	CHECK(cut.width() == (full.width() + marker));
+	const double shortened = (TextLine{ font, U"あf" }.width() + marker);
+	REQUIRE(cut.setWidthLimit(shortened));
+	CheckLines(cut, { { 0, 2, Truncated } });
+	CHECK(cut.lines().front().ellipsis);
+	CHECK(cut.width() == shortened);
+
+	// After breaking ffi, the remaining fi is narrower than two thirds of ffi.
+	const TextLine fi{ font, U"fi" };
+	REQUIRE(fi.glyphs().size() == 1);
+	TextLayout split{ font, U"ffi", { .width = fi.width(), .maxLines = 2, .overflow = TextOverflow::Stop } };
+	CHECK(split.fits());
+	CheckLines(split, { { 0, 1, Emergency }, { 1, 3, EndOfText } });
+	CHECK(split.lines()[1].width == fi.width());
+	REQUIRE(split.setWidthLimit(std::nextafter(fi.width(), 0.0)));
+	CHECK(split.omittedRange() == TextRange{ 2, 3 });
+	REQUIRE(split.setWidthLimit(fi.width()));
+	CHECK(split.fits());
+
+	const TextLayout hard{ font, U"ffi\ni", { .width = fi.width() } };
+	CheckLines(hard, { { 0, 1, Emergency }, { 1, 3, Mandatory }, { 4, 5, EndOfText } });
+
+	const double gap = 2;
+	const double width = (fi.width() + gap + TextLine{ font, U"i" }.width());
+	const TextLayout spaced{ font, U"iffii", { .width = width, .characterSpacing = gap } };
+	CheckLines(spaced, { { 0, 2, Emergency }, { 2, 5, EndOfText } });
+	CHECK(spaced.lines()[1].width == width);
 }
 
 TEST_CASE("TextLayout.generated_ellipsis")

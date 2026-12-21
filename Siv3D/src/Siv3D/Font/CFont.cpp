@@ -74,7 +74,11 @@ namespace s3d
 		LOG_SCOPED_DEBUG("CFont::~CFont()");
 
 		m_fonts.destroy();
-		m_freeType = nullptr;
+
+		if (m_freeType)
+		{
+			::FT_Done_FreeType(m_freeType);
+		}
 	}
 
 	////////////////////////////////////////////////////////////////

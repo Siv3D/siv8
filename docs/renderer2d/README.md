@@ -37,7 +37,8 @@ when converting the descriptor to a `VertexShader` or `PixelShader`.
 - **Text layout** [Anchors, wrapping and glyph geometry](text-layout.md) |
   [Text API migration](text-layout.md#テキスト描画-api-の移行) |
   [HarfBuzz and long text measurements](text-rendering-baseline.md) |
-  [Text rendering progress and roadmap](proposals/text-rendering.md) |
+  [Metal and D3D11 comparison](text-rendering-baseline.md#metal-と-d3d11-の比較) |
+  [Text rendering proposals](proposals/text-rendering.md) |
   [Bidirectional paragraph proposal](proposals/text-rendering.md#段落内の双方向処理)
 - **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers)
 - **Manual galleries** [Particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |

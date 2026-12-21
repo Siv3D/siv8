@@ -269,36 +269,44 @@ namespace s3d
 
 			// 半数を超える字形を複製する場合は、元の配列をそのまま使う。
 			compact &= ((storedCount <= (glyphCount / 2)) && (storedCount <= std::numeric_limits<uint32>::max()));
-			if (compact)
+			if (not compact)
 			{
-				stored.reserve(storedCount);
+				return;
 			}
+			stored.reserve(storedCount);
 			for (size_t i = 0; i < units.size(); ++i)
 			{
 				auto& unit = units[i];
-				if (compact && (unit.kind == UnitKind::Stored))
+				if (unit.kind == UnitKind::Stored)
 				{
 					unit.index = static_cast<uint32>(stored.size());
 					stored.append(glyphs.begin() + unit.glyph, glyphs.begin() + glyphOffset(i + 1));
 				}
-
-				// 合字の中で長い単語を分ける場合の仮の幅。選んだ行は必ず再形成して収まりを判定する。
-				const size_t glyphEnd = units[i].glyph;
-				if (glyphEnd && (graphemes[i].begin < glyphs[glyphEnd - 1].source.end))
-				{
-					const size_t first = (i - 1);
-					while (((i + 1) < units.size()) && (graphemes[i + 1].begin < glyphs[glyphEnd - 1].source.end))
-					{
-						++i;
-					}
-					const double part = (units[first].advance / (i + 1 - first));
-					for (size_t j = (first + 1); j <= i; ++j)
-					{
-						units[j].advance = part;
-						units[first].advance -= part;
-					}
-				}
 			}
+		}
+
+		[[nodiscard]]
+		bool continuesLigature(const size_t index) const noexcept
+		{
+			return ((index < units.size()) && (units[index].kind == UnitKind::Continuation));
+		}
+
+		// 合字の送りは先頭で一度だけ足す。途中から始まる行だけ、残りの部分を形成して幅を求める。
+		[[nodiscard]]
+		double initialAdvance(const size_t begin, double& gap) const
+		{
+			if (not continuesLigature(begin))
+			{
+				return 0;
+			}
+			size_t end = (begin + 1);
+			while (continuesLigature(end))
+			{
+				++end;
+			}
+			const double width = reshape({ offset(begin), offset(end) }).width();
+			gap = Max(characterSpacing, -width);
+			return width;
 		}
 
 		[[nodiscard]]
@@ -315,12 +323,7 @@ namespace s3d
 				x += tabAdvance(x);
 				gap = 0;
 			}
-			else if (unit.kind == UnitKind::Continuation)
-			{
-				x += unit.advance;
-				gap = Max(characterSpacing, (gap - unit.advance));
-			}
-			else if (unit.kind != UnitKind::Control)
+			else if ((unit.kind != UnitKind::Control) && (unit.kind != UnitKind::Continuation))
 			{
 				x += gap;
 				x += unit.advance;
@@ -353,7 +356,8 @@ namespace s3d
 		{
 			Choice best{ begin, TextLineBreak::Truncated };
 			Boundary priority = Boundary::Closed;
-			double x = 0, gap = 0;
+			double gap = 0;
+			double x = initialAdvance(begin, gap);
 			for (size_t i = begin; i < units.size(); ++i)
 			{
 				const auto& unit = units[i];
@@ -381,11 +385,16 @@ namespace s3d
 				}
 				if (limit < x)
 				{
+					// 合字が収まらないときも内部の改行候補を拾い、再形成した行の幅で判定する。
+					if (continuesLigature(i + 1))
+					{
+						continue;
+					}
 					if (begin < best.end)
 					{
 						return best;
 					}
-					// 合字内での分割など、単独で形成すると幅が縮む可能性がある。
+					// 前後の字形との位置調整がなくなると幅が縮む可能性がある。
 					if (((i + 1) < stop) && units[i + 1].unsafe && (units[i + 1].before == Boundary::Emergency))
 					{
 						return{ (i + 1), TextLineBreak::Emergency };
@@ -406,7 +415,8 @@ namespace s3d
 		{
 			const double extra = (ellipsis ? marker.width() : 0.0);
 			Vec2 bounds = (ellipsis ? Vec2{ marker.ascender(), marker.descender() } : primary);
-			double x = 0, gap = 0;
+			double gap = 0;
+			double x = initialAdvance(begin, gap);
 			size_t best = begin;
 			bool fits = true;
 			for (size_t i = begin; i < units.size(); ++i)
@@ -434,7 +444,7 @@ namespace s3d
 					x += ((unit.kind == UnitKind::Tab) ? tabAdvance(x) : unit.advance);
 				}
 				const double right = (ellipsis ? Max(x, (x + gap + extra)) : x);
-				fits = ((right <= width) || (overflow == TextOverflow::Allow));
+				fits = ((right <= width) || (overflow == TextOverflow::Allow) || continuesLigature(i + 1));
 				// タブが来ると保留中の字間が消え、記号が収まる場合がある。
 				if ((height < bottom(top, bounds.x, bounds.y)) || ((not fits) && ((gap <= 0) || (width < (x + extra)))))
 				{

@@ -1,6 +1,6 @@
 # 文字と並べるアイコンと太字の書体
 
-[TextIcon](../../Siv3D/include/Siv3D/TextIcon.hpp) は、キーの絵やアイテムを文字サイズに合わせて配置するための画像。フォントや文字コードに登録する必要はない。会話文には `RichText::append()` で挿入して [TextLine](text-line.md) で行全体を配置できる。[素材と書体の比較](../../Test/Manual/TextIcon.md)では、画像と文字列を同じベースラインに沿って個別に描く。
+[TextIcon](../../Siv3D/include/Siv3D/TextIcon.hpp) は、キーの絵やアイテムを文字サイズに合わせて配置するための画像。フォントや文字コードに登録する必要はない。[素材と書体の比較](../../Test/Manual/TextIcon.md)では、会話文にキー画像を挿入し、[ラベル](text-line.md#ラベルの配置と再利用)を保持したまま画像を切り替える。
 
 ## 素材の保持と差し替え
 
@@ -13,7 +13,7 @@
 
 画像の左右反転や上下反転は向きだけに反映し、計測と描画には正の幅と高さを使う。ベースライン上の原点から `regionBase()` で画像の上下端を求め、主書体の上下端と合わせる。次の文字の位置は `advance()` で進める。例えば送り幅 1.5 em、高さ 1 em の正方形なら両側に 0.25 em ずつ空く。送り幅を 0 にして文字に重ねる場合も画像の領域は残る。
 
-既存の [DrawableText](../../Siv3D/include/Siv3D/DrawableText.hpp) と組み合わせる単一行の作例では、既定の字間で各区間の `getXAdvances().sum()` を準備時に求めている。区間を分けるとその境界をまたぐ字形形成やカーニングは失われる。色を変えるだけで済む時は [ITextEffect](../../Siv3D/include/Siv3D/ITextEffect.hpp) も使える。
+文中では `RichText::append()` で画像を挟み、`font(message).drawBase(pos)` で基線をそろえる。画像の後ろの文字の座標は行の配置から決まる。既定では画像の色を保ち、区間色のアルファだけが掛かる。単色の矢印などに文字色を付けるには `TextIconOptions::tint` を有効にする。
 
 ## 太字の選び方
 

@@ -40,6 +40,16 @@ namespace
 			label, n, samples[15], samples[29], samples[15] * 1000 / static_cast<double>(n));
 	}
 
+	double MeasureBatch(const auto& operation, const size_t batch, double& sum)
+	{
+		const auto start = Clock::now();
+		for (size_t i = 0; i < batch; ++i)
+		{
+			sum += static_cast<double>(operation());
+		}
+		return (MicrosecondsF{ Clock::now() - start }.count() / static_cast<double>(batch));
+	}
+
 	template <typename F>
 	void Measure(const char* label, const size_t n, F operation, const size_t batch = 1)
 	{
@@ -47,15 +57,34 @@ namespace
 		double sum = static_cast<double>(operation());
 		for (auto& time : samples)
 		{
-			const auto start = Clock::now();
-			for (size_t i = 0; i < batch; ++i)
-			{
-				sum += static_cast<double>(operation());
-			}
-			time = MicrosecondsF{ Clock::now() - start }.count() / static_cast<double>(batch);
+			time = MeasureBatch(operation, batch, sum);
 		}
 		REQUIRE(sum > 0);
 		Report(label, n, samples);
+	}
+
+	// Keep each pair close in time and alternate the order to reduce clock and scheduling bias.
+	void MeasurePair(const size_t n, const size_t batch, const char* nameA, const auto& a, const char* nameB, const auto& b)
+	{
+		Samples first, second;
+		double sumA = a(), sumB = b();
+		for (size_t i = 0; i < first.size(); ++i)
+		{
+			if ((i % 2) == 0)
+			{
+				first[i] = MeasureBatch(a, batch, sumA);
+				second[i] = MeasureBatch(b, batch, sumB);
+			}
+			else
+			{
+				second[i] = MeasureBatch(b, batch, sumB);
+				first[i] = MeasureBatch(a, batch, sumA);
+			}
+		}
+		REQUIRE(sumA > 0);
+		REQUIRE(sumB > 0);
+		Report(nameA, n, first);
+		Report(nameB, n, second);
 	}
 
 	// Keep the P0 single-script reference and its three-field copy independent of the current label format.
@@ -396,8 +425,9 @@ TEST_CASE("TextRendering.span_size_benchmark", "[.benchmark]")
 		REQUIRE(reference.region() == scaled.region());
 		REQUIRE(reference.lines().size() == scaled.lines().size());
 		const auto batch = Max<size_t>(1, 1024 / n);
-		Measure("span-px", n, [&] { return TextLayout{ font, absolute, options }.height(); }, batch);
-		Measure("span-em", n, [&] { return TextLayout{ font, relative, options }.height(); }, batch);
+		MeasurePair(n, batch,
+			"span-px", [&] { return TextLayout{ font, absolute, options }.height(); },
+			"span-em", [&] { return TextLayout{ font, relative, options }.height(); });
 	}
 	REQUIRE_FALSE(font.getTexture());
 }
@@ -472,7 +502,7 @@ TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
 		// Compare the same screen-space work, reusing the destination in both cases.
 		const Vec2 origin{ 35.5, 26.25 };
 		for (auto& query : queries) { query.point += origin; }
-		Measure("selection-manual", n, [&]
+		MeasurePair(n, Batch, "selection-manual", [&]
 		{
 			const auto& query = queries[index++ % queries.size()];
 			const auto hit = layout.hitTest(query.point - origin);
@@ -480,8 +510,7 @@ TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
 			layout.selectionRects(query.range, rects);
 			for (auto& rect : rects) { rect.moveBy(origin); }
 			return (caret.x + rects.back().y);
-		}, Batch);
-		Measure("selection-placed", n, [&]
+		}, "selection-placed", [&]
 		{
 			const auto& query = queries[index++ % queries.size()];
 			const auto placed = layout(origin);
@@ -489,7 +518,7 @@ TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
 			const auto caret = placed.caretRect(hit->position);
 			placed.selectionRects(query.range, rects);
 			return (caret->x + rects.back().y);
-		}, Batch);
+		});
 		REQUIRE_FALSE(font.getTexture());
 	}
 }

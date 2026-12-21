@@ -20,9 +20,15 @@
 
 ## テキストレンダリング
 
-- Windows で[第 5 段階の 5E〜5H](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)を照合する。原点指定と行末の選択、可変サイズの文字と画像、言語別字形、改行と省略の移行、保持時の費用を確認する。
-- [Windows でばらついた代替処理](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)は試験条件を揃えて再測定する。
+- **Windows での追加確認**　[合字と行幅の境界](Test/Test_TextLayout.cpp)の修正と FreeType 終了処理を Release で確認する。[実機比較](docs/renderer2d/text-rendering-baseline.md#metal-と-d3d11-の比較)でばらついた相対サイズと描画原点は測定順を交互にして、[長い RTL の連結と LTR の欠字](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)は同じ書体・ビルド条件で旧版と交互に測る。
+- **手動確認**　[手紙の作例](Test/Manual/TextSelection.md)で実際にドラッグして幅を変え、Cmd / Ctrl + C でコピーした本文・画像の代替文を貼り付けて確認する。
+- **台本のマークアップ**は初回公開と切り離して[将来の候補](docs/renderer2d/proposals/text-rendering.md#台本と書式)とする。まず[会話文の作例](Test/Manual/RichTextLayout.md)を題材に、台本の読み込み時に `RichText` を組み立てる方法と `append()` で直接書く方法を比べる。プレイヤー名などの挿入値は文字どおりに扱い、台本上のエラー位置と選択・文字送りに使う本文位置を区別する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)は初回公開と独立して、SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
+- [区間別の効果](docs/renderer2d/proposals/text-rendering.md#台本と書式)、[ルビ・縦組み・編集 GUI](docs/renderer2d/proposals/text-rendering.md#組版と編集) は具体的な作例から個別に検討する。言語は引き続き [BCP 47 タグ](docs/renderer2d/text-line.md#字形を決める境界と色を決める境界)で指定し、`TextLanguage` の定数化は必要な範囲が明確になるまで保留する。
+
+## Windows のテスト実行
+
+- Release の通常試験で XML が途中で途切れることがある。終了コード 0 の場合も[診断手順](docs/development/README.md#windows-incremental-build-failures)に従い、再発時は実行ファイルと PDB、シード、ログ、取得できればダンプを保全する。再ビルド前に同じバイナリとシードで再現性を調べ、XML に最後に記録された試験名だけで原因を判断しない。
 
 ## Physics2D
 

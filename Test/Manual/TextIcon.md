@@ -1,6 +1,6 @@
 # Inline icons and font weights
 
-Use a shared button image inside a single line of dialogue, compare two ways to
+Keep a rich text label while swapping its button image, compare two ways to
 make Japanese text bold, and select Japanese fallback fonts for Latin text.
 
 ## Execution
@@ -89,12 +89,10 @@ void Main()
 	};
 	const TextIcon map = findIcon(U"map");
 
-	const auto before = body(U"扉を開くには"), particle = body(U"を");
-	const auto action = bold(U"長押し"), after = body(U"してください。");
-	const double keyX = (76 + before.getXAdvances().sum());
-	const double particleX = (keyX + key.advance(36));
-	const double actionX = (particleX + particle.getXAdvances().sum());
-	const double afterX = (actionX + action.getXAdvances().sum());
+	const auto prompt = body(RichText{}.append(U"扉を開くには")
+		.append(key, { .color = gold }).append(U"を")
+		.append(U"長押し", { .font = bold, .color = gold })
+		.append(U"してください。"));
 	const auto normalText = body(U"水晶の鍵"), boldText = bold(U"水晶の鍵"), thickText = synthetic(U"水晶の鍵");
 	const auto hp = latin(U"HP +50  回復"), strongHP = strongLatin(U"HP +50  回復");
 	const auto title = heading(U"FIELD GUIDE   /   03"), stage = label(U"遺跡の扉");
@@ -115,11 +113,7 @@ void Main()
 		title.drawBase(52, 56, mint);
 		stage.drawBase(886, 56, muted);
 		RoundRect{ 50, 83, 924, 112, 18 }.draw(ColorF{ U"#21364b" });
-		before.drawBase(76, 151);
-		key.drawBase(36, { keyX, 151 }, gold);
-		particle.drawBase(particleX, 151);
-		action.drawBase(actionX, 151, gold);
-		after.drawBase(afterX, 151);
+		prompt.drawBase({ 76, 151 });
 
 		gem.drawBase(38, { 72, 272 });
 		gem.drawBase(38, { 118, 272 }, ColorF{ 1.0, 0.5 });

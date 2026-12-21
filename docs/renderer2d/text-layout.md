@@ -71,7 +71,7 @@
 
 ## 再現した配置の差
 
-スタイル・効果付きの矩形版を対象に、[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。次の表は M+ 1p Regular、基本サイズ 40、macOS での配置の比較。単位は px。移行後の `fits()` と `draw()` は両方式で一致し、[Windows の D3D11 実機](text-rendering-baseline.md#windows-での矩形版統合後の測定)でも同じ結果になった。
+スタイル・効果付きの矩形版を対象に、[配置の比較プログラム](../../Test/Manual/TextLayout.md)では Bitmap と MSDF を同じフレームに並べる。オレンジが入力、青緑が配置領域、灰色が余白を含む字形テクスチャ。次の表は M+ 1p Regular、基本サイズ 40、macOS での配置の比較。単位は px。移行後の `fits()` と `draw()` は両方式で一致し、[Windows の D3D11 実機](text-rendering-baseline.md#字形と画面の照合)でも同じ結果になった。
 
 | 入力と比較する値 | 移行前 Bitmap | 移行前 MSDF | 移行後の両方式 |
 |---|---:|---:|---:|
