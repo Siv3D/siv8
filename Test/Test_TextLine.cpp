@@ -94,6 +94,39 @@ TEST_CASE("TextLine.kerning_across_color_change")
 		+ TextLine{ font, U"V", { .size = 60.0 } }.width()));
 }
 
+TEST_CASE("TextLine.japanese_language_on_non_japanese_faces")
+{
+	for (const auto face : { Typeface::CJK_Regular_SC, Typeface::CJK_Regular_TC })
+	{
+		CAPTURE(face);
+		const auto source = GetTypefaceInfo(face, FontMethod::Bitmap);
+		if (FileSystem::Extension(source.path) != U"ttc")
+		{
+			SKIP("Regional typefaces require the bundled Noto Sans CJK collection.");
+		}
+		const Font font{ FontMethod::Bitmap, 40, face };
+		const Test::ShapingFont reference{ source.path, 40, source.faceIndex };
+		hb_codepoint_t nominal = 0;
+		REQUIRE(hb_font_get_nominal_glyph(reference.font, U'骨', &nominal));
+		const TextLine ja{ font, U"骨", { .language = U"ja" } };
+		REQUIRE(ja.glyphs().size() == 1);
+		const auto japanese = ja.glyphs().front().glyphIndex;
+		REQUIRE(japanese != nominal);
+		// qaa has no language system in these faces. Omitting the tag would use the host locale.
+		for (const String tag : { U"ja-JP", U"qaa", U"ja-jp", U"ja" })
+		{
+			CAPTURE(tag);
+			const auto expected = ((tag == U"qaa") ? nominal : japanese);
+			const TextLine line{ font, U"骨", { .language = tag } };
+			const TextLayout paragraph{ font, U"骨", { .language = tag } };
+			REQUIRE(line.glyphs().size() == 1);
+			REQUIRE(paragraph.glyphs().size() == 1);
+			CHECK(line.glyphs().front().glyphIndex == expected);
+			CHECK(paragraph.glyphs().front().glyphIndex == expected);
+		}
+	}
+}
+
 TEST_CASE("TextLine.relative_span_size")
 {
 	static_assert(1.5_em == TextSpanSize::Em(1.5));

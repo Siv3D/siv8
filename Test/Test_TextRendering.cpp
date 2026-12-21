@@ -371,6 +371,37 @@ TEST_CASE("TextRendering.mixed_layout_benchmark", "[.benchmark]")
 	measure("frequent", frequent.append(Repeat(U"本日の office は 12 km 先です。次の駅で降りてください。", n)));
 }
 
+TEST_CASE("TextRendering.span_size_benchmark", "[.benchmark]")
+{
+	const Font font{ FontMethod::MSDF, FontSize, Typeface::Regular };
+	REQUIRE(font);
+	const auto build = [](const size_t n, const TextSpanSize size)
+	{
+		RichText text;
+		for (size_t i = 0; i < n; i += 16)
+		{
+			text.append(U"あいうえおかきく").append(U"けこさしすせそた", { .size = size });
+		}
+		return text;
+	};
+	for (const size_t n : { 16, 256, 4096 })
+	{
+		const auto absolute = build(n, (FontSize * 1.5));
+		const auto relative = build(n, 1.5_em);
+		const TextLayoutOptions options{ .width = 480 };
+		const TextLayout reference{ font, absolute, options };
+		const TextLayout scaled{ font, relative, options };
+		REQUIRE(reference);
+		REQUIRE(scaled);
+		REQUIRE(reference.region() == scaled.region());
+		REQUIRE(reference.lines().size() == scaled.lines().size());
+		const auto batch = Max<size_t>(1, 1024 / n);
+		Measure("span-px", n, [&] { return TextLayout{ font, absolute, options }.height(); }, batch);
+		Measure("span-em", n, [&] { return TextLayout{ font, relative, options }.height(); }, batch);
+	}
+	REQUIRE_FALSE(font.getTexture());
+}
+
 TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
 {
 	REQUIRE(BudouX::IsJapaneseModelAvailable());
@@ -437,6 +468,27 @@ TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
 			const auto& query = queries[index++ % queries.size()];
 			layout.selectionRects(query.range, rects);
 			return rects.size();
+		}, Batch);
+		// Compare the same screen-space work, reusing the destination in both cases.
+		const Vec2 origin{ 35.5, 26.25 };
+		for (auto& query : queries) { query.point += origin; }
+		Measure("selection-manual", n, [&]
+		{
+			const auto& query = queries[index++ % queries.size()];
+			const auto hit = layout.hitTest(query.point - origin);
+			const auto caret = layout.caretRect(hit->position)->movedBy(origin);
+			layout.selectionRects(query.range, rects);
+			for (auto& rect : rects) { rect.moveBy(origin); }
+			return (caret.x + rects.back().y);
+		}, Batch);
+		Measure("selection-placed", n, [&]
+		{
+			const auto& query = queries[index++ % queries.size()];
+			const auto placed = layout(origin);
+			const auto hit = placed.hitTest(query.point);
+			const auto caret = placed.caretRect(hit->position);
+			placed.selectionRects(query.range, rects);
+			return (caret->x + rects.back().y);
 		}, Batch);
 		REQUIRE_FALSE(font.getTexture());
 	}

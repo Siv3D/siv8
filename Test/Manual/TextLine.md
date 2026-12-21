@@ -53,18 +53,17 @@ void Main()
 
 	const Texture sheet = MakeButtons();
 	TextIcon button{ sheet(0, 0, 72, 72), U"決定", { .height = 1.2 } };
-	RichText message;
-	message.append(U"👩‍🚀  A").append(U"V", { .color = mint })
+	const TextSpanStyle action{ .font = bold, .size = 1.25_em, .color = gold };
+	const RichText message = RichText{}.append(U"👩‍🚀  A").append(U"V", { .color = mint })
 		.append(U"-t\u0301", { .font = marks })
 		.append(U"  から通信か\u3099届いた。")
 		.append(button).append(U" を ")
-		.append(U"長押し", { .font = bold, .size = 44, .color = gold })
+		.append(U"長押し", action)
 		.append(U" して応答");
 	const TextLine dialogue{ latin, message, { .language = U"ja" } };
 
 	const Font wordFont{ 84, Typeface::CJK_Regular_JP };
-	RichText word;
-	word.append(U"of").append(U"fice", { .color = mint });
+	const RichText word = RichText{}.append(U"of").append(U"fice", { .color = mint });
 	const TextLine words[] = {
 		TextLine{ wordFont, word, { .language = U"en" } },
 		TextLine{ wordFont, word, { .ligatures = EnableLigatures::No, .language = U"en" } }
@@ -89,22 +88,22 @@ void Main()
 			active = next;
 		}
 
-		heading.drawBase(42, 55);
+		heading.drawBase(Vec2{ 42, 55 });
 		Circle{ 870, 48, 5 }.draw(mint);
-		channel.drawBase(886, 54, mint);
+		channel.drawBase(Vec2{ 886, 54 }, mint);
 		RoundRect{ 40, 84, 960, 144, 18 }.draw(panel);
-		caption.drawBase(66, 123, muted);
+		caption.drawBase(Vec2{ 66, 123 }, muted);
 		const Vec2 base{ 66, 188 };
 		Line{ base, base.movedBy(dialogue.width(), 0) }.draw(1, rule);
 		dialogue.drawBase(base);
 
-		samples.drawBase(42, 277, muted);
+		samples.drawBase(Vec2{ 42, 277 }, muted);
 		for (int32 i = 0; i < 2; ++i)
 		{
 			const double x = (40 + 490 * i);
 			const auto& line = words[i];
 			RoundRect{ x, 300, 470, 220, 18 }.draw(panel);
-			(i ? off : on).drawBase(x + 26, 338, (i ? gold : mint));
+			(i ? off : on).drawBase(Vec2{ x + 26, 338 }, (i ? gold : mint));
 			const Vec2 origin{ x + (470 - line.width()) / 2, 438 };
 			line.drawBase(origin);
 			for (const auto& glyph : line.glyphs())
@@ -112,7 +111,7 @@ void Main()
 				const double left = (origin.x + glyph.pen.x);
 				const double width = glyph.advance.x;
 				RectF{ left + 1, 457, width - 2, 3 }.draw((i ? gold : mint));
-				number(glyph.source.begin, U"–", glyph.source.end).drawAt(left + width / 2, 483, muted);
+				number(glyph.source.begin, U"–", glyph.source.end).drawAt(Vec2{ left + width / 2, 483 }, muted);
 			}
 		}
 	}

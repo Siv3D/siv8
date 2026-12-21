@@ -26,7 +26,9 @@ namespace s3d
 		/// @brief 欧文の fi などの任意合字を有効にするか
 		EnableLigatures ligatures = EnableLigatures::Yes;
 
-		/// @brief 字形の選択に使う BCP 47 言語タグ（例 `U"ja"`）。空なら描画環境の既定言語を使用します。
+		/// @brief 字形の選択に使う BCP 47 言語タグ。空なら描画環境の既定言語を使用します。
+		/// @remark 例は日本語 `U"ja"`、簡体字中国語 `U"zh-Hans"`、繁体字中国語 `U"zh-Hant"`、韓国語 `U"ko"`。
+		/// 言語ごとの字形があるかは書体と文字によります。
 		String language;
 	};
 

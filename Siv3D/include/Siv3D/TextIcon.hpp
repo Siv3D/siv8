@@ -22,7 +22,7 @@
 namespace s3d
 {
 	/// @brief 文字と並べる画像の大きさと配置
-	/// @remark 1 em は描画時に指定する文字サイズです。
+	/// @remark 1 em は描画時の文字サイズです。リッチテキストでは画像を置いた区間の文字サイズを使います。
 	struct TextIconOptions
 	{
 		/// @brief 画像の高さ（em）。幅は素材の縦横比から決まります。
@@ -32,6 +32,7 @@ namespace s3d
 		double baseline = 0.875;
 
 		/// @brief 送り幅（em）。省略時は画像の幅。指定すると送り幅の中央に画像を置きます。
+		/// @remark 文字サイズが 32 px のとき、`.advance = 1.3` なら画像を含めて 41.6 px 進みます。
 		Optional<double> advance;
 
 		/// @brief 文字色の RGB も乗算するか。アルファは常に乗算します。

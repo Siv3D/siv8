@@ -46,6 +46,8 @@ label.draw(largeArea, { .size = 40 });
 
 [配置処理](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)は書記素の先頭の書式を採る。書体・サイズ・言語・文字体系で字形形成の区間を分ける。共通文字などは同じ書式の直前の文字体系に寄せ、区間冒頭では後続の体系に寄せる。ひらがなとカタカナは OpenType の `kana` を共有する。言語は行の指定を区間で上書きできる。
 
+言語には BCP 47 のタグを指定する。例えば日本語なら `U"ja"`、地域を明示するなら `U"ja-JP"`。同梱の Noto Sans CJK SC と TC では「骨」に `ja`、`ja-JP`、`ja-jp` のどれを渡しても、その書体の既定字形から日本語の字形に切り替わる。空指定では環境の既定言語を使うため、[書体の既定字形との比較](../../Test/Test_TextLine.cpp)には言語置換前の字形を使う。
+
 色だけが変わる場合は一緒に字形形成する。色の境界をまたぐ合字は先頭の色になる。`EnableLigatures::No` は liga・dlig・clig を無効にする。`Font::getResolvedGlyphs()` などの直接照会でも必須合字 rlig と文脈依存の calt は残すので、文字ごとに別々の字形を得られるとは限らない。
 
 [書体の解決](../../Siv3D/src/Siv3D/Font/FontData.cpp)では、欠字を含むクラスタを代替先で処理する。周辺の原文も HarfBuzz に渡し、RTL でもクラスタの末尾を論理順で復元する。すべての候補に字形がなければ主書体の欠字を残す。主書体に単色の字形がある時に絵文字用の書体を優先する機能はない。確実にカラー絵文字にしたい区間には書体を明示する。
@@ -197,7 +199,20 @@ const bool hover = hit && hit->spanIndex
 
 ### 文字送りと入力をそろえる
 
-台詞を先頭から順に出す場合は `layout.drawGraphemes(count, origin)` を使う。欧文の ffi を順に出したい場合は配置時に `.ligatures = EnableLigatures::No` で任意合字を無効にする。個数には CRLF や画像も 1 個ずつ含める。クリックした位置まで見せる場合は `layout.drawUntil(hit.position, origin)` を使う。例えば `U"か\u3099X"` の「が」までなら書記素数は 1、原文の位置は 2。再生をその位置から再開する場合は `layout.graphemeCountBefore(hit.position)` で個数に戻せる。
+台詞を先頭から順に出す場合は `layout.drawGraphemes(count, origin)` を使う。欧文の ffi を順に出したい場合は配置時に `.ligatures = EnableLigatures::No` で任意合字を無効にする。個数には CRLF や画像も 1 個ずつ含める。
+
+```cpp
+const TextLayout layout{ font, text, { .width = 620, .wrap = TextWrap::Phrase,
+    .ligatures = EnableLigatures::No } };
+Stopwatch watch{ StartImmediately::Yes };
+while (System::Update())
+{
+    const size_t count = static_cast<size_t>(watch.sF() * 10);
+    layout.drawGraphemes(count, Vec2{ 48, 42 });
+}
+```
+
+クリックした位置まで見せる場合は `layout.drawUntil(hit.position, origin)` を使う。例えば `U"か\u3099X"` の「が」までなら書記素数は 1、原文の位置は 2。再生をその位置から再開する場合は `layout.graphemeCountBefore(hit.position)` で個数に戻せる。
 
 文字送り中にリンクや画像を選べるようにする場合は、描画と入力に同じ終端を渡す。
 

@@ -95,11 +95,11 @@ void Main()
 	Scene::Configure(SceneConfig::Fixed({ 1200, 720 }));
 	const ColorF gold{ U"#FFD588" }, cyan{ U"#80E7FF" }, muted{ U"#B6C9DE" };
 	const Font body{ 28 }, bold{ 28, Typeface::Heavy };
-	RichText message;
-	message.append(U"扉を開くには")
+	const TextSpanStyle action{ .font = bold, .color = gold, .noBreak = true };
+	const RichText message = RichText{}.append(U"扉を開くには")
 		.append(MakeButton(), { .noBreak = true })
 		.append(U"を", { .noBreak = true })
-		.append(U"長押し", { .font = bold, .color = gold, .noBreak = true })
+		.append(U"長押し", action)
 		.append(U"してください。「月の石」が光ったら、")
 		.append(U"青い灯りをたどって", { .color = cyan })
 		.append(U"ください。森の奥にある泉で待っています。");
@@ -115,7 +115,7 @@ void Main()
 	const Font title{ 36, Typeface::Bold }, label{ 19, Typeface::Bold }, hint{ 17 };
 	const Font number{ 22, Typeface::Oxanium_ExtraBold };
 	const auto heading = title(U"月明かりの扉");
-	const auto upper = label(U"禁則処理"), lower = label(U"禁則処理 ＋ BudouX");
+	const auto upper = label(U"禁則処理"), lower = label(U"禁則処理 ＋ 文節優先");
 	const auto full = hint(U"全文表示"), cut = hint(U"省略あり");
 	const auto help = hint(U"Space   再生・停止　　←  →   幅を調整　　C   本文色　　F   半透明");
 	const auto caption = label(U"行幅"), moving = hint(U"自動"), paused = hint(U"停止中");
@@ -155,17 +155,17 @@ void Main()
 		}
 
 		DrawGate(cyan, gold);
-		heading.drawBase(48, 75, gold);
+		heading.drawBase(Vec2{ 48, 75 }, gold);
 		const ColorF bodyColor = (pink ? ColorF{ U"#FFAACA" } : ColorF{ 1.0 });
 		const ColorF ink = bodyColor.withAlpha(KeyF.pressed() ? 0.5 : 1.0);
 		const auto drawBox = [&](double y, const DrawableText& name, const TextLayout& layout)
 		{
 			const RoundRect box{ 48, y, width + 52, 216, 18 };
 			box.draw(ColorF{ 0.046, 0.083, 0.16, 0.94 }).drawFrame(1.5, cyan.withAlpha(0.32));
-			name.drawBase(74, y + 36, cyan);
+			name.drawBase(Vec2{ 74, y + 36 }, cyan);
 			(layout.isTruncated() ? cut : full).draw(Anchor::MiddleRight, 74 + width, y + 29, muted);
 			Line{ 74, y + 52, 74 + width, y + 52 }.draw(1, cyan.withAlpha(0.24));
-			layout.draw({ 74, y + 65 }, ink);
+			layout.draw(Vec2{ 74, y + 65 }, ink);
 		};
 		drawBox(108, upper, strict);
 		drawBox(350, lower, phrases);
@@ -177,7 +177,7 @@ void Main()
 		Circle{ thumb, 620, 9 }.draw(cyan);
 		readout.draw(Anchor::MiddleLeft, 480, 620);
 		(playing ? moving : paused).draw(Anchor::MiddleLeft, 594, 620, gold);
-		help.drawBase(52, 679, muted);
+		help.drawBase(Vec2{ 52, 679 }, muted);
 	}
 }
 ```

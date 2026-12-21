@@ -20,6 +20,7 @@
 
 ## テキストレンダリング
 
+- Windows で[第 5 段階の 5E〜5H](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)を照合する。原点指定と行末の選択、可変サイズの文字と画像、言語別字形、改行と省略の移行、保持時の費用を確認する。
 - [Windows でばらついた代替処理](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)は試験条件を揃えて再測定する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)は初回公開と独立して、SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
 
