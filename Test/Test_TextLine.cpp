@@ -94,6 +94,63 @@ TEST_CASE("TextLine.kerning_across_color_change")
 		+ TextLine{ font, U"V", { .size = 60.0 } }.width()));
 }
 
+TEST_CASE("TextLine.relative_span_size")
+{
+	static_assert(1.5_em == TextSpanSize::Em(1.5));
+	static_assert(1_em != TextSpanSize{ 1 });
+	static_assert((2_em).resolve(30) == 60);
+	static_assert(TextSpanSize{ 46 }.resolve(30) == 46);
+
+	const Font font{ 30 };
+	const Font bold{ 46, Typeface::Bold };
+	const Image image{ 4, 4, Palette::White };
+	const TextIcon icon{ image, U"coin", { .height = 0.5, .advance = 1.25 } };
+	const Optional<double> fixed = 46;
+	const RichText text = RichText{}
+		.append(U"A", { .font = bold })
+		.append(U"B", { .font = bold, .size = fixed })
+		.append(U"C", { .font = bold, .size = 1.5_em })
+		.append(icon, { .size = 2_em })
+		.append(U"D", { .size = none });
+
+	for (const auto body : { Optional<double>{}, Optional<double>{ 40 } })
+	{
+		const double size = body.value_or(30);
+		CAPTURE(size);
+		const TextLine line{ font, text, { .size = body } };
+		REQUIRE(line);
+		REQUIRE(line.runs().size() == 5);
+		CHECK(line.runs()[0].size == size);
+		CHECK(line.runs()[1].size == 46);
+		CHECK(line.runs()[2].size == (size * 1.5));
+		CHECK(line.runs()[2].advance.x == Test::Approx(bold.getXAdvance(U'C') * (size * 1.5 / 46)));
+		const auto& coin = line.runs()[3];
+		REQUIRE(coin.icon);
+		CHECK(coin.size == (size * 2));
+		CHECK(coin.advance.x == (size * 2 * 1.25));
+		CHECK(coin.icon.regionBase(coin.size, coin.pen).h == size);
+		CHECK(line.runs()[4].size == size);
+	}
+
+	for (const auto invalid : { 0_em, TextSpanSize::Em(-0.5) })
+	{
+		CHECK_FALSE(TextLine{ font, RichText{}.append(U"A", { .size = invalid }) });
+		CHECK_FALSE(TextLine{ font, RichText{}.append(icon, { .size = invalid }) });
+	}
+}
+
+TEST_CASE("TextLine.ligature_across_equivalent_span_sizes")
+{
+	constexpr auto face = Typeface::CJK_Regular_JP;
+	const Font font{ FontMethod::Bitmap, 40, face };
+	const RichText word = RichText{}.append(U"of", { .size = 1.5_em }).append(U"fice", { .size = 60 });
+	const TextLine line{ font, word, { .language = U"en" } };
+	CheckShaping(line, face, { { 6, HB_SCRIPT_LATIN } }, 60);
+	REQUIRE(line.runs().size() == 1);
+	REQUIRE(line.glyphs().size() == 4);
+	CHECK(line.glyphs()[1].source == TextRange{ 1, 4 });
+}
+
 TEST_CASE("TextLine.positioned_mark_in_one_grapheme")
 {
 	const Font font{ FontMethod::Bitmap, 40, Typeface::Oxanium_ExtraBold };

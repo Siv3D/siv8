@@ -790,6 +790,56 @@ TEST_CASE("TextLayout.retained_plain_and_rich_labels")
 	}
 }
 
+TEST_CASE("TextLayout.retained_relative_span_size")
+{
+	REQUIRE(System::Update());
+	const Font body{ FontMethod::MSDF, 30, Typeface::CJK_Regular_JP };
+	const Font accent{ FontMethod::MSDF, 46, Typeface::Bold };
+	const Image image{ 8, 8, Palette::Orange };
+	const TextIcon icon{ image, U"star", { .advance = 1.25 } };
+	const auto message = [&](const TextSpanSize emphasis, const TextSpanSize badge)
+	{
+		return RichText{}.append(U"あ").append(U"5", { .font = accent, .size = emphasis })
+			.append(icon, { .size = badge }).append(U"い", { .size = 24 });
+	};
+	const auto rich = message(1.5_em, 0.75_em);
+	const auto label = body(rich);
+	const Vec2 pos{ 8, 7 };
+	for (const double size : { 30.0, 40.0, 30.0 })
+	{
+		CAPTURE(size);
+		const auto absolute = message(size * 1.5, size * 0.75);
+		TextLayout retained{ body, rich, { .size = size, .maxLines = 1 } };
+		REQUIRE(retained);
+		REQUIRE(retained.runs().size() == 4);
+		CHECK(retained.runs()[1].size == (size * 1.5));
+		CHECK(retained.runs()[2].size == (size * 0.75));
+		CHECK(retained.runs()[3].size == 24);
+		for (const double width : { 176.0, 72.0, 176.0 })
+		{
+			CAPTURE(width);
+			const RectF area{ pos, width, 176 };
+			const TextDrawOptions options{ .size = size, .maxLines = 1 };
+			const TextLayout reference{ body, absolute, { .size = size, .width = width, .maxLines = 1 } };
+			REQUIRE(reference);
+			REQUIRE(retained.setWidthLimit(width));
+			CHECK(reference.isTruncated() == (width == 72));
+			CHECK(retained.omittedRange() == reference.omittedRange());
+			CHECK(retained.region(pos) == reference.region(pos));
+			CHECK(label.fits(area, options).region == reference.region(pos));
+			const auto expected = RenderLayout([&] { REQUIRE(reference.draw(pos)); });
+			const auto drawn = RenderLayout([&]
+			{
+				const auto result = label.draw(area, options);
+				REQUIRE(result.succeeded());
+				CHECK(result.omittedRange == reference.omittedRange());
+			});
+			CHECK(drawn == expected);
+		}
+	}
+	CHECK(label.region(pos) == TextLayout{ body, message(45, 22.5) }.region(pos));
+}
+
 TEST_CASE("TextLayout.source_lifetime")
 {
 	const Font font{ 32, Typeface::Regular };

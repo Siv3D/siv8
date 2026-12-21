@@ -8,6 +8,20 @@
 
 作成後は原文と使用書体を行が所有する。本文、書式、代替書体、タブ幅などを変えた時は作り直す。移動、[本文色や透明度の変更](#本文色と区間色)、同じ縦横比の [TextIcon の差し替え](text-icons.md#素材の保持と差し替え)だけなら行を再利用する。配置時の原文走査と字形形成は長文ほど高く付く。[構築時間と再利用の実測](text-rendering-baseline.md#textline-の構築と再利用)を参照。
 
+### 区間のサイズを本文に合わせる
+
+本文のサイズは配置や描画で指定し、省略すると主書体の基本サイズになる。区間に別の書体だけを指定しても本文サイズのまま。例えば本文が 30 → 40 px に変わると、`.size = 1.5_em` の区間は 45 → 60 px、`.size = 46` は 46 px のままになる。実行時に倍率を決めるときは `TextSpanSize::Em(scale)` を使う。
+
+```cpp
+const TextSpanStyle emphasis{ .font = bold, .size = 1.5_em, .color = Palette::Gold };
+const RichText text = RichText{}.append(U"報酬は ").append(U"50", emphasis).append(U" G です。");
+const auto label = font(text);
+label.draw(smallArea, { .size = 30 });
+label.draw(largeArea, { .size = 40 });
+```
+
+区間に画像を置くときは、その区間の実寸が [画像の高さと送り幅](text-icons.md) の 1 em になる。サイズを区間の切り替わりで解決し、指定方法が違っても実寸と他の字形形成条件が一致すれば合字やカーニングを保つ。
+
 ## 原文と配置の寿命
 
 `RichText`、`TextLine`、`TextLayout` の原文や配列を参照する場合は変数に保持する。例えば `const TextLayout layout{ font, message };` を作ってから `const auto& rows = layout.lines();` とする。一時オブジェクトからの参照取得はコンパイル時に拒否する。共有された原文を意図せず移動したり全文を複製したりせずに済む。区間の要素は `append()` 後、行・描画区間・字形の要素は `reflow()` 後に取得し直す。

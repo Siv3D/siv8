@@ -343,7 +343,7 @@ namespace s3d
 
 					const auto& style = current->style;
 					font = ((style.font && (not current->icon)) ? &*style.font : &primary);
-					fontSize = style.size.value_or(size);
+					fontSize = (style.size ? style.size->resolve(size) : size);
 					if ((not *font) || (fontSize <= 0))
 					{
 						return false;

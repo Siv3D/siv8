@@ -10,20 +10,65 @@
 //-----------------------------------------------
 
 # pragma once
+# include "Concepts.hpp"
 # include "Font.hpp"
 # include "TextBoundary.hpp"
 # include "TextIcon.hpp"
 
 namespace s3d
 {
+	/// @brief リッチテキストの区間に指定する文字サイズ
+	/// @remark `24` は 24 ピクセル、`1.5_em` は本文の文字サイズの 1.5 倍です。
+	struct TextSpanSize
+	{
+		/// @brief ピクセル数または本文サイズに対する倍率
+		double value;
+
+		/// @brief 倍率（em）で指定した場合は true
+		bool relative = false;
+
+		/// @brief ピクセル数から文字サイズを作成します。
+		[[nodiscard]]
+		constexpr TextSpanSize(Concept::Number auto pixels) noexcept;
+
+		/// @brief 本文の文字サイズに対する倍率から文字サイズを作成します。
+		/// @param scale 倍率。例えば `TextSpanSize::Em(1.5)` は `1.5_em` と同じです。
+		[[nodiscard]]
+		static constexpr TextSpanSize Em(double scale) noexcept;
+
+		/// @brief 本文の文字サイズを基準に、区間の文字サイズをピクセル単位で返します。
+		/// @param bodySize 本文の文字サイズ（ピクセル）
+		[[nodiscard]]
+		constexpr double resolve(double bodySize) const noexcept;
+
+		[[nodiscard]]
+		friend constexpr bool operator ==(TextSpanSize, TextSpanSize) = default;
+	};
+
+	inline namespace Literals
+	{
+		inline namespace TextSpanSizeLiterals
+		{
+			/// @brief 本文の文字サイズに対する倍率を整数で指定します。
+			[[nodiscard]]
+			constexpr TextSpanSize operator ""_em(unsigned long long scale) noexcept;
+
+			/// @brief 本文の文字サイズに対する倍率を浮動小数点数で指定します。
+			[[nodiscard]]
+			constexpr TextSpanSize operator ""_em(long double scale) noexcept;
+		}
+	}
+
 	/// @brief 文字列や画像を追加する区間の書式
 	struct TextSpanStyle
 	{
 		/// @brief 使用する書体。省略すると行の主書体を使用します。
 		Optional<Font> font;
 
-		/// @brief 文字サイズ（ピクセル）。省略すると行の指定サイズを使用します。
-		Optional<double> size;
+		/// @brief 正の文字サイズ。数値はピクセル、`_em` は本文サイズに対する倍率です。省略すると本文と同じサイズになります。
+		/// @remark 本文サイズは描画・配置時に指定した値で、省略時は主書体の基本サイズです。
+		/// 区間に別の書体を指定しても基準は変わりません。挿入画像の高さと送り幅の 1 em は、この区間の文字サイズです。
+		Optional<TextSpanSize> size;
 
 		/// @brief 区間の文字色。省略すると描画時の本文色を使います。
 		/// @anchor text_span_color
@@ -57,8 +102,8 @@ namespace s3d
 	/// @remark 既定の書式は追加のたびに適用されます。直前の区間の書式は引き継ぎません。
 	/// @remark 原文や区間を参照するときは変数に保持してください。追加後は文字や区間の要素への参照を取得し直してください。
 	/// @code
-	/// RichText text;
-	/// text.append(U"扉を").append(U"開く", { .font = bold, .color = Palette::Orange });
+	/// const TextSpanStyle accent{ .font = bold, .size = 1.5_em, .color = Palette::Orange };
+	/// const RichText text = RichText{}.append(U"扉を").append(U"開く", accent);
 	/// const TextLine line{ font, text };
 	/// @endcode
 	class RichText
@@ -123,3 +168,5 @@ namespace s3d
 		Array<TextSpan> m_spans;
 	};
 }
+
+# include "detail/RichText.ipp"

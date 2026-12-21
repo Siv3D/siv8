@@ -6354,6 +6354,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextDrawResult.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\RichText.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextLayoutResult.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>

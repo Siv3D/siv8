@@ -18,6 +18,7 @@
 | `TextLayout{ font, text }.lines()` | `const TextLayout layout{ font, text };` としてから `layout.lines()` を参照する。[原文や区間の所有者](text-line.md#原文と配置の寿命)を保持する。 |
 | `style.lineSpacing`、`options.lineSpacing` | `TextStyle` は `lineHeightScale`（倍率）、`TextLayoutOptions` と [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) は `lineGap`（ピクセル）。 |
 | `layout.reflow(w)`、`layout.reflow(w, h)` | 高さと行数の上限を保つなら `layout.setWidthLimit(w)`。従来どおり高さを解除・変更するなら [上限の一括指定](text-line.md#配置の上限を変更する)で残す行数制限も指定する。 |
+| `style.size.value_or(bodySize)` | `TextSpanStyle::size` は `Optional<TextSpanSize>`。実寸は `style.size ? style.size->resolve(bodySize) : bodySize`。指定時は従来の数値（px）に加えて [倍率](text-line.md#区間のサイズを本文に合わせる)も使える。 |
 | `style.color.a`、`run.color.a` | `TextSpanStyle::color` と `TextLineRun::color` は `Optional<ColorF>`。区間固有のアルファは `style.color ? style.color->a : 1.0`。本文色に戻すには `style.color = none`。 |
 | `layout.drawPrefix(n, pos)` | 書記素数は `layout.drawGraphemes(n, pos)`、[クリックで得た原文位置](text-line.md#文字送りと入力をそろえる)は `layout.drawUntil(hit.position, pos)`。 |
 | `font.getResolvedGlyphs(text, rtl)` | `font.getResolvedGlyphs(text, { .direction = rtl })`。一括取得と事前生成の方向・任意合字は [GlyphOptions](#字形の番号と担当書体) で指定する。 |
