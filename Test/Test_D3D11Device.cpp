@@ -676,6 +676,64 @@ TEST_CASE("D3D11Device.diagnostics_distinguish_software_fallbacks_and_final_fail
 	CHECK(script.logs.back().creationCount == 5);
 }
 
+TEST_CASE("D3D11Device.options_require_context1_and_a_successful_query")
+{
+	D3D11_FEATURE_DATA_D3D11_OPTIONS options{};
+	for (const bool copy : { false, true })
+	{
+		for (const bool offset : { false, true })
+		{
+			CAPTURE(copy, offset);
+			options.CopyWithOverlap = copy;
+			options.ConstantBufferOffsetting = offset;
+			const auto features = D3D11DeviceFeatures::FromOptions(true, S_OK, options);
+			CHECK(features.copyWithOverlap == copy);
+			CHECK(features.constantBufferOffsetting == offset);
+		}
+	}
+
+	// Failed queries must ignore the output even if both bits appear to be set.
+	options.CopyWithOverlap = TRUE;
+	options.ConstantBufferOffsetting = TRUE;
+	const auto noContext = D3D11DeviceFeatures::FromOptions(false, S_OK, options);
+	CHECK_FALSE(noContext.copyWithOverlap);
+	CHECK_FALSE(noContext.constantBufferOffsetting);
+	const auto failed = D3D11DeviceFeatures::FromOptions(true, E_INVALIDARG, options);
+	CHECK_FALSE(failed.copyWithOverlap);
+	CHECK_FALSE(failed.constantBufferOffsetting);
+}
+
+TEST_CASE("D3D11Device.cached_features_match_the_immediate_context")
+{
+	const auto savedDriver = g_engineOptions.d3d11Driver;
+	ScopeExit restore = [savedDriver] { g_engineOptions.d3d11Driver = savedDriver; };
+	for (const auto driver : { EngineOption::D3D11Driver::Hardware, EngineOption::D3D11Driver::Hardware_FavorIntegrated,
+		EngineOption::D3D11Driver::WARP })
+	{
+		CAPTURE(static_cast<int>(driver));
+		g_engineOptions.d3d11Driver = driver;
+		D3D11Device device;
+		device.init();
+		ComPtr<ID3D11DeviceContext1> context1;
+		const HRESULT contextResult = device.getContext()->QueryInterface(IID_PPV_ARGS(&context1));
+		REQUIRE((device.getContext1() != nullptr) == SUCCEEDED(contextResult));
+		if (context1)
+		{
+			ComPtr<IUnknown> expected, actual;
+			REQUIRE(SUCCEEDED(context1.As(&expected)));
+			REQUIRE(SUCCEEDED(device.getContext1()->QueryInterface(IID_PPV_ARGS(&actual))));
+			CHECK(actual.Get() == expected.Get());
+		}
+
+		D3D11_FEATURE_DATA_D3D11_OPTIONS options{};
+		const HRESULT hr = device.getDevice()->CheckFeatureSupport(D3D11_FEATURE_D3D11_OPTIONS, &options, sizeof(options));
+		const bool available = (context1 && SUCCEEDED(hr));
+		const auto features = device.getFeatures();
+		CHECK(features.copyWithOverlap == (available && options.CopyWithOverlap));
+		CHECK(features.constantBufferOffsetting == (available && options.ConstantBufferOffsetting));
+	}
+}
+
 TEST_CASE("D3D11Device.swapchain_factory_belongs_to_the_created_device")
 {
 	const auto savedDriver = g_engineOptions.d3d11Driver;

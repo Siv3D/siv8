@@ -260,6 +260,12 @@ not extended lines across the circle; gallery:
 Do not merge custom-shader and texture state helpers (their resource retention
 rules differ), and keep `EngineShader` IDs distinct from scoped user shaders.
 
+On Windows, [D3D11Device](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/Device/D3D11Device.hpp)
+checks optional D3D11.1 operations once after adapter selection. Gate each use
+of `getContext1()` on the corresponding `getFeatures()` flag. The interface
+alone does not guarantee `copyWithOverlap` or `constantBufferOffsetting`.
+If either query fails, both flags stay off and the selected device remains usable.
+
 ## Draw submission
 
 - **`Vertex2DBuilder` shared writers**: Closed strips

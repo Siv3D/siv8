@@ -105,6 +105,15 @@ namespace s3d
 				}, targetDriverType, hasDebugLayer);
 		}
 
+		// Optional capabilities must never cause a different adapter or driver to be selected.
+		const HRESULT contextResult = m_deviceInfo.context.As(&m_context1);
+		D3D11_FEATURE_DATA_D3D11_OPTIONS options{};
+		const HRESULT optionsResult = m_deviceInfo.device->CheckFeatureSupport(D3D11_FEATURE_D3D11_OPTIONS, &options, sizeof(options));
+		m_features = D3D11DeviceFeatures::FromOptions((m_context1 != nullptr), optionsResult, options);
+		LOG_INFO(fmt::format("ℹ️ D3D11.1: Context1={}, D3D11_OPTIONS={}, CopyWithOverlap={}, ConstantBufferOffsetting={}",
+			D3D11Diagnostics::FormatHRESULT(contextResult), D3D11Diagnostics::FormatHRESULT(optionsResult),
+			m_features.copyWithOverlap, m_features.constantBufferOffsetting));
+
 		// Default-adapter and software devices can belong to a different factory.
 		ComPtr<IDXGIAdapter> adapter;
 		if (const HRESULT hr = m_deviceInfo.dxgiDevice->GetAdapter(&adapter); FAILED(hr))
