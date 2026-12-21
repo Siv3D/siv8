@@ -64,6 +64,63 @@ namespace s3d
 		CHECK(image == Image{ output.size(), Palette::Red });
 	}
 
+	TEST_CASE("RenderTextureOps.Metal.copy_within_workspace")
+	{
+		REQUIRE(System::Update());
+		auto* renderer = static_cast<CRenderer_Metal*>(SIV3D_ENGINE(Renderer));
+		const Image before{ Size{ 10, 7 }, Arg::generator = [](const int32 x, const int32 y)
+			{
+				return Color{ x * 23, y * 37, x + y, 123 };
+			} };
+		const RenderTexture texture{ before };
+		REQUIRE(texture);
+		const Rect src{ 1, 1, 6, 4 };
+		const Point dst{ 3, 2 };
+		RenderTextureOps::Workspace work;
+		{
+			Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
+			RenderTextureOps::CopyWithin(texture, Rect{ 10, 1, 0, 4 }, dst, work);
+			RenderTextureOps::CopyWithin(texture, Rect{ 1, 7, 6, 0 }, dst, work);
+			RenderTextureOps::CopyWithin(texture, src, src.pos, work);
+			CHECK(failure.attempts == 0);
+		}
+		{
+			Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
+			CHECK_THROWS_AS(RenderTextureOps::CopyWithin(texture, src, dst, work), Error);
+			CHECK(failure.attempts == 1);
+		}
+		Image actual;
+		REQUIRE(texture.readAsImage(actual));
+		CHECK(actual == before);
+
+		// Keep both results so no readback submits the retry before reuse and release.
+		const RenderTexture second{ before };
+		REQUIRE(second);
+		const Rect smaller{ 4, 2, 4, 3 };
+		const Point secondDst{ 3, 1 };
+		const auto& frame = renderer->getFrameContext();
+		const auto commands = NS::RetainPtr(frame.getCommandBuffer());
+		REQUIRE(commands.get());
+		RenderTextureOps::CopyWithin(texture, src, dst, work);
+		{
+			Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
+			RenderTextureOps::CopyWithin(second, smaller, secondDst, work);
+			CHECK(failure.attempts == 0);
+		}
+		work.release();
+		CHECK(frame.getCommandBuffer() == commands.get());
+		CHECK(commands->status() == MTL::CommandBufferStatusNotEnqueued);
+
+		Image expected = before;
+		before(src).overwrite(expected, dst);
+		REQUIRE(texture.readAsImage(actual));
+		CHECK(actual == expected);
+		expected = before;
+		before(smaller).overwrite(expected, secondDst);
+		REQUIRE(second.readAsImage(actual));
+		CHECK(actual == expected);
+	}
+
 	TEST_CASE("RenderTextureOps.Metal.benchmark", "[.benchmark]")
 	{
 		// Opt-in: compare the public Workspace path with explicitly prepared RTs using
