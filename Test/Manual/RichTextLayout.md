@@ -20,8 +20,12 @@ from BudouX. Both layouts share the same rich text and button artwork.
 
 - At 690 px both boxes show the full message. At 370 px the third line ends
   with an ellipsis. Widening the boxes restores the hidden text.
-- The A button, を and the bold gold 長押し stay together. The cyan phrase
-  keeps its colour across line breaks.
+- The three adjacent `noBreak` spans keep the A button, を and the bold
+  gold 長押し together. At 370 px with the bundled model, the lower box
+  shows 扉を開くには on the first line and the A button followed by
+  を長押ししてください。 on the second. To compare, remove the three
+  `noBreak` settings. The first line then ends just before 長押し.
+- The cyan phrase keeps its colour across line breaks.
 - The ellipsis follows the body colour. The gold and cyan words and the
   button keep their colours. Fading affects all of them. Neither operation
   moves the text or changes which characters fit.

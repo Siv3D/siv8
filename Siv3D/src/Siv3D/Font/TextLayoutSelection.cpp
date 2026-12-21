@@ -212,7 +212,12 @@ namespace s3d
 			TextHit hit;
 			hit.lineIndex = (row - lines.begin());
 			hit.inside = ((0 <= x) && (x < (limited ? body : row->width)) && (Top(*row) <= pos.y) && (pos.y < Bottom(*row)));
-			hit.ellipsis = (hit.inside && (not limited) && row->ellipsis && (body <= x));
+			if (hit.inside && (not limited) && row->ellipsis && (body <= x))
+			{
+				// 負の字間で直前の文字が記号の右端より先まで伸びることがある。
+				const auto& marker = layout.runs()[row->firstRun + row->runCount - 1];
+				hit.ellipsis = (x < (body + marker.advance.x));
+			}
 
 			if (x < 0)
 			{

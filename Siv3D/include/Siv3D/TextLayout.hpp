@@ -33,7 +33,7 @@ namespace s3d
 		/// @brief 通常の改行候補
 		Allowed,
 
-		/// @brief 優先された文節境界
+		/// @brief 優先された文節境界、またはその境界を含む分割禁止区間の直前
 		Preferred,
 
 		/// @brief 長い単語内の書記素境界
@@ -162,13 +162,14 @@ namespace s3d
 		/// @brief 点が行の送り幅と行高の内側にあるか。空白と省略記号を含み、行間は含みません。
 		bool inside = false;
 
-		/// @brief 点にある書記素または画像の原文範囲。行外や省略記号上ではキャレット位置の空範囲
+		/// @brief 点にある書記素または画像の原文範囲。対応する要素がなければキャレット位置の空範囲
+		/// @remark 行外や省略記号上のほか、負の字間で本文が省略記号の右端を越えて描かれた部分も空範囲です。
 		TextRange source;
 
-		/// @brief 書記素の先頭または画像に対応する TextLayout::spans() の添字。行外や省略記号上では none
+		/// @brief 書記素の先頭または画像に対応する TextLayout::spans() の添字。source が空範囲なら none
 		Optional<size_t> spanIndex;
 
-		/// @brief 点が生成された省略記号の上にあるか
+		/// @brief 点が生成された省略記号の送り幅と行高の内側にあるか
 		bool ellipsis = false;
 	};
 

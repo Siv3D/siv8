@@ -340,6 +340,51 @@ TEST_CASE("TextLayout.japanese_and_phrase_breaks")
 	CheckLines(phrases, { { 0, 11, EndOfText } });
 }
 
+TEST_CASE("TextLayout.phrase_inside_no_break")
+{
+	using enum TextLineBreak;
+	const Font font{ 28 }, bold{ 28, Typeface::Heavy };
+	const Image pixel{ 1, 1, Palette::White };
+	const TextIcon button{ pixel, U"A", { .advance = 1.4 } };
+	RichText message;
+	message.append(U"扉を開くには").append(button, { .noBreak = true })
+		.append(U"を", { .noBreak = true }).append(U"長押し", { .font = bold, .noBreak = true })
+		.append(U"してください。「月の石」が光ったら、");
+	constexpr size_t images[]{ 6 };
+	const auto breaks = BudouX::JapaneseLineBreaks(message.text(), LineBreakMode::JapaneseStrict, images);
+	REQUIRE(breaks[6] == LineBreak::Allowed);
+	REQUIRE(breaks[8] == LineBreak::Preferred);
+
+	for (const auto wrap : { TextWrap::BudouX, TextWrap::BudouXStrict })
+	{
+		TextLayout dialogue{ font, message, { .width = 370, .wrap = wrap, .language = U"ja" } };
+		REQUIRE(dialogue.lines().size() >= 2);
+		CHECK(dialogue.lines()[0].source == TextRange{ 0, 6 });
+		CHECK(dialogue.lines()[0].lineBreak == Preferred);
+		CHECK(dialogue.lines()[1].source == TextRange{ 6, 18 });
+		const double sentence = (dialogue.lines()[0].width + dialogue.lines()[1].width);
+		REQUIRE(dialogue.setWidthLimit(sentence - 0.25));
+		CHECK(dialogue.lines().front().source == TextRange{ 0, 6 });
+		REQUIRE(dialogue.setWidthLimit(sentence));
+		CHECK(dialogue.lines().front().source == TextRange{ 0, 18 });
+	}
+	// A preferred break inside the group must not leave an opening quote at the end of a line.
+	RichText quoted;
+	quoted.append(U"あ「").append(button, { .noBreak = true })
+		.append(U"を長押し", { .noBreak = true }).append(U"してください」");
+	const double em = TextLine{ font, U"あ" }.width();
+	const TextLayout strict{ font, quoted, { .width = 7 * em, .wrap = TextWrap::BudouXStrict } };
+	REQUIRE_FALSE(strict.lines().isEmpty());
+	CHECK(strict.lines().front().source == TextRange{ 0, 1 });
+
+	RichText plain;
+	plain.append(U"今日はい").append(U"い天気", { .noBreak = true }).append(U"ですね。");
+	const TextLayout words{ font, plain, { .width = 5 * em, .wrap = TextWrap::BudouX } };
+	REQUIRE_FALSE(words.lines().isEmpty());
+	CHECK(words.lines().front().source == TextRange{ 0, 4 });
+	CHECK(words.lines().front().lineBreak == Preferred);
+}
+
 TEST_CASE("TextLayout.no_break_and_overflow")
 {
 	using enum TextLineBreak;
@@ -522,6 +567,106 @@ TEST_CASE("TextLayout.generated_ellipsis")
 	CheckLines(small, { { 0, 1, Truncated } });
 	CHECK_FALSE(small.lines().front().ellipsis);
 	CHECK(small.hiddenRange() == TextRange{ 1, 2 });
+}
+
+TEST_CASE("TextLayout.ellipsis_uses_last_visible_line")
+{
+	using enum TextLineBreak;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double h = font.height();
+	const double marker = TextLine{ font, U"…" }.width();
+	const Image pixel{ 1, 1, Palette::White };
+	const TextIcon icon{ pixel, U"key", { .height = 4, .advance = 4 } };
+	for (const bool image : { false, true })
+	{
+		CAPTURE(image);
+		RichText text;
+		if (image)
+		{
+			text.append(icon);
+		}
+		else
+		{
+			text.append(U"大", { .size = 128 });
+		}
+		const double w = TextLine{ font, text }.width();
+		REQUIRE(marker < w);
+		TextLayout layout{ font, text, { .height = h } };
+		for (const double width : { w - 0.25, w, w + 0.25, w - 0.25 })
+		{
+			CAPTURE(width);
+			REQUIRE(layout.setWidthLimit(width));
+			CheckLines(layout, { { 0, 0, Truncated } });
+			CHECK(layout.lines().front().ellipsis);
+			CHECK(layout.hiddenRange() == TextRange{ 0, 1 });
+			CHECK(layout.width() == marker);
+			CHECK(layout.height() == h);
+			const auto hit = layout.hitTest({ marker / 2, h / 2 });
+			REQUIRE(hit);
+			CHECK(hit->ellipsis);
+			CHECK(hit->position.index == 0);
+		}
+		REQUIRE(layout.reflow({ .width = w }));
+		CHECK(layout.fits());
+		REQUIRE(layout.reflow({ .width = w, .height = h - 0.25 }));
+		CheckLines(layout, {});
+		CheckLines(TextLayout{ font, text, { .height = h, .overflow = TextOverflow::Stop } }, {});
+	}
+
+	RichText lines;
+	lines.append(U"上\r\n").append(U"大", { .size = 128 });
+	TextLayout layout{ font, lines, { .width = 128, .height = 2 * h } };
+	CheckLines(layout, { { 0, 1, Mandatory }, { 3, 3, Truncated } });
+	CHECK(layout.hiddenRange() == TextRange{ 3, 4 });
+	CHECK(layout.lines().back().ellipsis);
+	REQUIRE(layout.reflow({ .width = 128, .height = 2 * h - 0.25 }));
+	CheckLines(layout, { { 0, 1, Truncated } });
+	CHECK(layout.hiddenRange() == TextRange{ 1, 4 });
+}
+
+TEST_CASE("TextLayout.ellipsis_beyond_preferred_break")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double marker = TextLine{ font, U"…" }.width();
+	constexpr StringView text = U"A 1234567890";
+	const double width = (TextLine{ font, U"A 123" }.width() + marker);
+	// Wrapping moves the word to the next line. Truncation can keep the digits that fit.
+	TextLayout layout{ font, text, { .width = width } };
+	REQUIRE(layout.fits());
+	REQUIRE(layout.lines().size() > 1);
+	CHECK(layout.lines().front().source == TextRange{ 0, 2 });
+	for (const TextLayoutConstraints limits : { TextLayoutConstraints{ .width = width, .maxLines = 1 },
+		TextLayoutConstraints{ .width = width, .height = font.height() } })
+	{
+		REQUIRE(layout.reflow(limits));
+		REQUIRE(layout.lines().size() == 1);
+		CHECK(layout.lines().front().ellipsis);
+		CHECK(layout.hiddenRange() == TextRange{ 5, text.size() });
+		CHECK(layout.width() == width);
+		CHECK(layout.selectedText(layout.lines().front().source) == U"A 123");
+	}
+	REQUIRE(TextLine{ font, U"A 1234" }.width() <= width);
+	REQUIRE(width < TextLine{ font, U"A 12345" }.width());
+	const TextLayout stopped{ font, text, { .width = width, .maxLines = 1, .overflow = TextOverflow::Stop } };
+	REQUIRE(stopped.lines().size() == 1);
+	CHECK_FALSE(stopped.lines().front().ellipsis);
+	CHECK(stopped.hiddenRange() == TextRange{ 6, text.size() });
+	const TextLayout twoLines{ font, text, { .width = width, .maxLines = 2, .overflow = TextOverflow::Stop } };
+	REQUIRE(twoLines.lines().size() == 2);
+	CHECK(twoLines.lines().front().source == TextRange{ 0, 2 });
+	CHECK(twoLines.lines().back().lineBreak == TextLineBreak::Truncated);
+
+	const TextLayoutOptions options{ .width = width, .maxLines = 1 };
+	RichText grouped;
+	grouped.append(U"A ").append(U"1234567890", { .noBreak = true });
+	CHECK(TextLayout{ font, grouped, options }.hiddenRange().begin == 2);
+	CHECK(TextLayout{ font, grouped, { .width = width, .maxLines = 1, .overflow = TextOverflow::Stop } }.hiddenRange().begin == 2);
+	CHECK(TextLayout{ font, U"A \n1234567890", options }.hiddenRange().begin == 2);
+	const double em = TextLine{ font, U"あ" }.width();
+	const TextLayout phrase{ font, U"今日はいい天気ですね。", { .width = 6 * em + marker, .maxLines = 1, .wrap = TextWrap::BudouX } };
+	CHECK(phrase.hiddenRange().begin == 6);
+	const TextLayout strict{ font, U"今日はいい天、気ですね。", { .width = 6 * em + marker, .maxLines = 1, .wrap = TextWrap::BudouXStrict } };
+	CHECK(strict.hiddenRange().begin == 5);
 }
 
 TEST_CASE("TextLayout.label_draw_bounds_and_status")
@@ -933,6 +1078,15 @@ TEST_CASE("TextLayout.emergency_preserves_prohibitions")
 	REQUIRE(allowed.lines().size() >= 2);
 	CHECK(allowed.lines()[0].source == TextRange{ 0, 1 });
 	CHECK(allowed.fits());
+	// After the space, the provisional A fits only while it is kerned with V.
+	const TextLine spaced{ font, U"X AV" };
+	REQUIRE(spaced.glyphs().size() == 4);
+	const double clipped = spaced.glyphs()[3].pen.x;
+	REQUIRE(TextLine{ font, U"X A" }.width() > clipped);
+	const TextLayout stopped{ font, spaced.text(), { .width = clipped, .maxLines = 1, .overflow = TextOverflow::Stop } };
+	CheckLines(stopped, { { 0, 2, Truncated } });
+	CHECK(stopped.width() <= clipped);
+
 	const double single = TextLine{ font, U"A" }.width();
 	for (const StringView sample : { U"A\u2060B", U"A\u200DB", U"A\u00A0B", U"A\u202FB" })
 	{

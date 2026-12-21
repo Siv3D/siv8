@@ -327,6 +327,28 @@ TEST_CASE("TextLayoutSelection.icons_and_tabs")
 	CHECK(zero.selectedText({ 0, 1 }) == U"\t");
 }
 
+TEST_CASE("TextLayoutSelection.ellipsis_with_negative_spacing")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	RichText text;
+	text.append(U"あ", { .size = 80 }).append(U"\nい");
+	const TextLayout layout{ font, text, { .maxLines = 1, .characterSpacing = -40 } };
+	REQUIRE(layout.runs().size() == 2);
+	const auto& marker = layout.runs().back();
+	const double right = (marker.pen.x + marker.advance.x);
+	REQUIRE(right < layout.width());
+	const auto onMarker = layout.hitTest({ right - 0.25, 1 });
+	REQUIRE(onMarker);
+	CHECK(onMarker->ellipsis);
+	const auto pastMarker = layout.hitTest({ right, 1 });
+	REQUIRE(pastMarker);
+	CHECK(pastMarker->inside);
+	CHECK_FALSE(pastMarker->ellipsis);
+	CHECK(pastMarker->position.index == 1);
+	CHECK(pastMarker->source == TextRange{ 1, 1 });
+	CHECK_FALSE(pastMarker->spanIndex);
+}
+
 TEST_CASE("TextLayoutSelection.ellipsis_and_hidden_source")
 {
 	const Font font{ 32, Typeface::CJK_Regular_JP };

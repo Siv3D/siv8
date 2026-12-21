@@ -170,6 +170,7 @@ namespace s3d
 			units.reserve(graphemes.size());
 			size_t span = 0, run = 0, glyph = 0;
 			size_t storedCount = 0;
+			size_t noBreakBegin = 0;
 			bool previousNoBreak = false;
 			for (const TextRange range : graphemes)
 			{
@@ -179,8 +180,20 @@ namespace s3d
 				}
 				const bool noBreak = spans[span].style.noBreak;
 				Boundary before = Boundary::Closed;
-				if (range.begin && (not (previousNoBreak && noBreak)))
+				if (previousNoBreak && noBreak)
 				{
+					// 文節の切れ目が分割禁止区間の中なら、区間全体を次行に送る。禁則は緩めない。
+					if ((breaks[range.begin] == LineBreak::Preferred) && (units[noBreakBegin].before == Boundary::Allowed))
+					{
+						units[noBreakBegin].before = Boundary::Preferred;
+					}
+				}
+				else if (range.begin)
+				{
+					if (noBreak)
+					{
+						noBreakBegin = units.size();
+					}
 					const auto candidate = breaks[range.begin];
 					if (candidate == LineBreak::Preferred)
 					{
@@ -195,7 +208,6 @@ namespace s3d
 						before = Boundary::Emergency;
 					}
 				}
-				previousNoBreak = noBreak;
 
 				while ((run < runs.size()) && (runs[run].source.end <= range.begin))
 				{
@@ -247,6 +259,7 @@ namespace s3d
 					}
 					compact &= ((run < runs.size()) && (runs[run].glyphCount == 0) && (runs[run].source == range));
 				}
+				previousNoBreak = (noBreak && (kind != UnitKind::HardBreak));
 				units.push_back({ run, firstGlyph, width, index, before, kind, unsafe });
 			}
 			if (storedCount == 0)
@@ -388,7 +401,7 @@ namespace s3d
 
 		// 最終行に残せる範囲を一度走査する。送り 0 の要素が続く場合も 1 個ずつ行を作り直さない。
 		[[nodiscard]]
-		size_t prefix(const size_t begin, const size_t end, const double top,
+		size_t prefix(const size_t begin, const double top,
 			const double width, const double height, const bool ellipsis) const
 		{
 			const double extra = (ellipsis ? marker.width() : 0.0);
@@ -396,9 +409,13 @@ namespace s3d
 			double x = 0, gap = 0;
 			size_t best = begin;
 			bool fits = true;
-			for (size_t i = begin; i < end; ++i)
+			for (size_t i = begin; i < units.size(); ++i)
 			{
 				const auto& unit = units[i];
+				if (unit.kind == UnitKind::HardBreak)
+				{
+					return (fits ? i : best);
+				}
 				if (fits && (unit.before != Boundary::Closed))
 				{
 					best = i;
@@ -424,7 +441,7 @@ namespace s3d
 					return best;
 				}
 			}
-			return (fits ? end : best);
+			return (fits ? units.size() : best);
 		}
 
 		// 分割で字形が変わる行だけ、前後の文脈を行の範囲に限定して再形成する。
@@ -816,15 +833,6 @@ namespace s3d
 
 			if (choice.reason == TextLineBreak::Truncated)
 			{
-				// 行頭に 1 要素も置けない場合。省略記号だけを置けるならこの行を使う。
-				if ((data.overflow == TextOverflow::Ellipsis) && (data.marker.width() <= w)
-					&& (data.bottom(top, data.marker.ascender(), data.marker.descender()) <= h))
-				{
-					if (not data.compose(*this, begin, choice, top, true))
-					{
-						return false;
-					}
-				}
 				break;
 			}
 			const auto& line = m_lines.back();
@@ -832,25 +840,6 @@ namespace s3d
 			if (h < bottom)
 			{
 				removeLast();
-				// 大きな書体や画像の手前に表示できる本文を残す。
-				const size_t end = data.prefix(begin, choice.end, top, w, h, false);
-				if ((begin < end) && (end < choice.end))
-				{
-					if (not data.compose(*this, begin, { end, TextLineBreak::Truncated }, top, false))
-					{
-						return false;
-					}
-					const auto& partial = m_lines.back();
-					if (((partial.width <= w) || (data.overflow == TextOverflow::Allow)) && ((partial.baseline.y + partial.descender) <= h))
-					{
-						previous = begin;
-						begin = end;
-					}
-					else
-					{
-						removeLast();
-					}
-				}
 				break;
 			}
 			if (choice.reason == TextLineBreak::EndOfText)
@@ -863,34 +852,71 @@ namespace s3d
 			top = (bottom + data.lineGap);
 		}
 
-		if (m_truncated && m_lines && (not m_lines.back().ellipsis))
+		if (m_truncated)
 		{
-			auto& last = m_lines.back();
-			last.lineBreak = TextLineBreak::Truncated;
-			const double lineTop = (last.baseline.y - last.ascender);
-			if ((data.overflow == TextOverflow::Ellipsis) && (data.marker.width() <= w)
-				&& (data.bottom(lineTop, data.marker.ascender(), data.marker.descender()) <= h))
+			// 最終行では単語や文節を次行に送る必要がない。禁則・分割禁止・明示改行を守って詰める。
+			const auto finish = [&](const size_t start, const double y, const bool replace)
 			{
-				// 記号の幅を先に確保して最終行だけを組み直す。明示改行自体も省略範囲に含む。
-				const size_t lastEnd = (begin - ((begin && (data.units[begin - 1].kind == UnitKind::HardBreak)) ? 1 : 0));
-				removeLast();
-				size_t end = data.prefix(previous, lastEnd, lineTop, w, h, true);
-				while (true)
+				const bool marker = ((data.overflow == TextOverflow::Ellipsis) && (data.marker.width() <= w)
+					&& (data.bottom(y, data.marker.ascender(), data.marker.descender()) <= h));
+				if (replace)
 				{
-					if (not data.compose(*this, previous, { end, TextLineBreak::Truncated }, lineTop, true))
+					auto& last = m_lines.back();
+					const bool canExtend = ((data.overflow != TextOverflow::Allow)
+						&& ((last.lineBreak == TextLineBreak::Preferred) || (last.lineBreak == TextLineBreak::Allowed)));
+					last.lineBreak = TextLineBreak::Truncated;
+					if ((not marker) && (not canExtend))
+					{
+						return true;
+					}
+				}
+
+				size_t end = data.prefix(start, y, w, h, marker);
+				if (replace)
+				{
+					if ((not marker) && (end <= begin))
+					{
+						return true;
+					}
+					removeLast();
+				}
+				// 分割で連結形やカーニングが変わった場合は、収まる境界まで戻す。
+				while (marker || (start < end))
+				{
+					if (not data.compose(*this, start, { end, TextLineBreak::Truncated }, y, marker))
 					{
 						return false;
 					}
-					const auto& trimmed = m_lines.back();
-					if ((trimmed.width <= w) && ((trimmed.baseline.y + trimmed.descender) <= h))
+					const auto& line = m_lines.back();
+					if (((line.width <= w) || (data.overflow == TextOverflow::Allow)) && ((line.baseline.y + line.descender) <= h))
 					{
 						break;
 					}
 					removeLast();
+					if (end == start)
+					{
+						break;
+					}
 					do
 					{
 						--end;
-					} while ((previous < end) && (data.units[end].before == Boundary::Closed));
+					} while ((start < end) && (data.units[end].before == Boundary::Closed));
+				}
+				return true;
+			};
+
+			// 行頭の文字や画像が幅・高さを超えても、記号だけなら収まることがある。
+			if ((m_lines.size() < maxLines) && (data.bottom(top, data.primary.x, data.primary.y) <= h)
+				&& (not finish(begin, top, false)))
+			{
+				return false;
+			}
+			if (m_lines && (m_lines.back().lineBreak != TextLineBreak::Truncated))
+			{
+				const auto& last = m_lines.back();
+				if (not finish(previous, (last.baseline.y - last.ascender), true))
+				{
+					return false;
 				}
 			}
 		}
