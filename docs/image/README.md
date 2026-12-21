@@ -181,6 +181,12 @@ noise.batchOctaveMean0_1(heights.begin(), heights.size(),
 	step / 2, step / 2, step, step, { 4 }, [](float n) { return n; });
 ```
 
+[地形と水面の作例](../../Test/Manual/PerlinNoise.md) では `batchOctaveMean0_1WithGradient` などで
+高さと勾配を一緒に求め、画像の端まで同じ式で陰影を付ける。画像の右と下を X, Y、手前を Z とし、
+高さ 1 を H 画素とすると、法線は `(-H * xStep * gradient.x, -H * yStep * gradient.y, 1)` を正規化したベクトルになる。
+3 次元の断面を `z = speed * time` で動かすと、固定した画素での毎秒の変化率は `speed * gradient.z`。
+既にある高さの格子に合わせた傾斜で十分なら、隣接する高さの差分を使うと再評価を省ける。
+
 [煙の作例](../../Test/Manual/ImageProcessing.md) のようにノイズで画素ごとに入力座標をずらすときは、
 `Generate0_1` の中で変形後の座標を単点の関数に渡す。
 時間方向の周期は作例のように円上を移動するオフセットで作り、最終コマには先頭を重ねない。

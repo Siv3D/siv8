@@ -15,6 +15,7 @@
 # include <array>
 # include <cmath>
 # include <iterator>
+# include <tuple>
 # include <type_traits>
 # include <utility>
 # include <vector>
@@ -47,6 +48,7 @@ TEST_CASE("PerlinNoise.seed_and_state")
 	CHECK(restored.serialize() == state);
 	// Each axis crosses from the last lattice point to the start of the next period.
 	CHECK(restored.noise(-0.375, 255.875, -0.625) == seeded.noise(-0.375, 255.875, -0.625));
+	CHECK(restored.noiseWithGradient(-0.375, 255.875, -0.625).gradient == seeded.noiseWithGradient(-0.375, 255.875, -0.625).gradient);
 }
 
 TEMPLATE_TEST_CASE("PerlinNoise.reseed_updates_samples", "", float, double)
@@ -65,6 +67,7 @@ TEMPLATE_TEST_CASE("PerlinNoise.reseed_updates_samples", "", float, double)
 	Noise noise{ seedA };
 	const auto stateA = noise.serialize();
 	const Float sampleA = noise.noise(-0.375, 255.875);
+	const auto gradientA = noise.noiseWithGradient(-0.375, 255.875).gradient;
 	const auto gridA = grid(noise);
 
 	noise.reseed(seedB);
@@ -73,12 +76,15 @@ TEMPLATE_TEST_CASE("PerlinNoise.reseed_updates_samples", "", float, double)
 	CHECK(noise.serialize() == freshB.serialize());
 	CHECK(noise.noise(-0.375, 255.875) != sampleA);
 	CHECK(noise.noise(-0.375, 255.875) == freshB.noise(-0.375, 255.875));
+	CHECK(noise.noiseWithGradient(-0.375, 255.875).gradient != gradientA);
+	CHECK(noise.noiseWithGradient(-0.375, 255.875).gradient == freshB.noiseWithGradient(-0.375, 255.875).gradient);
 	CHECK(grid(noise) != gridA);
 	CHECK(grid(noise) == grid(freshB));
 
 	noise.reseed(seedA);
 	CHECK(noise.serialize() == stateA);
 	CHECK(noise.noise(-0.375, 255.875) == sampleA);
+	CHECK(noise.noiseWithGradient(-0.375, 255.875).gradient == gradientA);
 	CHECK(grid(noise) == gridA);
 }
 
@@ -99,12 +105,62 @@ TEMPLATE_TEST_CASE("PerlinNoise.slices_and_period", "", float, double)
 	CHECK(noise.noise(x + 256) == noise.noise(x));
 	CHECK(noise.noise(x, y - 256) == noise.noise(x, y));
 	CHECK(noise.noise(x, y, z + 256) == noise.noise(x, y, z));
+	CHECK(noise.noiseWithGradient(x + 256).gradient == noise.noiseWithGradient(x).gradient);
+	CHECK(noise.noiseWithGradient(x, y - 256).gradient == noise.noiseWithGradient(x, y).gradient);
+	CHECK(noise.noiseWithGradient(x, y, z + 256).gradient == noise.noiseWithGradient(x, y, z).gradient);
 	CHECK(noise.noise(-1, 255, 0) == 0);
+	CHECK(noise.noiseWithGradient(-1, 255, 0).gradient.lengthSq() == 2);
 	CHECK(noise.noise0_1(-1, 255, 0) == 0.5);
 	for (const Float side : { Float{ 0 }, Float{ 2 } })
 	{
 		CHECK(std::abs(noise.noise(std::nextafter(Float{ 1 }, side), y) - noise.noise(1, y)) <= Tolerance<Float>);
 	}
+}
+
+TEMPLATE_TEST_CASE("PerlinNoise.gradients_match_central_differences", "", float, double)
+{
+	using Float = TestType;
+	using Noise = BasicPerlinNoise<Float>;
+	const Noise noise{ 54 };
+	// Use the existing value-only path in double precision even for float samples.
+	const PerlinNoise reference{ 54 };
+	constexpr double h = (1.0 / 1048576);
+	constexpr double tolerance = (std::is_same_v<Float, float> ? 1e-5 : 1e-8);
+	const auto check = [&](const auto... coords)
+	{
+		const std::array<double, sizeof...(coords)> p{ coords... };
+		const auto verify = [&](const char* method, const auto sample, const auto evaluate)
+		{
+			CAPTURE(method, p);
+			CHECK(sample.value == Test::Approx(std::apply(evaluate, p)).epsilon(Tolerance<Float>));
+			for (size_t axis = 0; axis < p.size(); ++axis)
+			{
+				CAPTURE(axis);
+				auto a = p, b = p;
+				a[axis] -= h;
+				b[axis] += h;
+				const double derivative = ((std::apply(evaluate, b) - std::apply(evaluate, a)) / (2 * h));
+				if constexpr (sizeof...(coords) == 1)
+				{
+					CHECK(std::abs(sample.gradient - derivative) < tolerance);
+				}
+				else
+				{
+					CHECK(std::abs(sample.gradient.elem(axis) - derivative) < tolerance);
+				}
+			}
+		};
+		verify("noise", noise.noiseWithGradient(coords...), [&](auto... q) { return reference.noise(q...); });
+		verify("noise0_1", noise.noise0_1WithGradient(coords...), [&](auto... q) { return reference.noise0_1(q...); });
+		verify("octaveSum", noise.octaveSumWithGradient(coords..., { 4, 0.625 }), [&](auto... q) { return reference.octaveSum(q..., { 4, 0.625 }); });
+		verify("octaveMean", noise.octaveMeanWithGradient(coords..., { 4, 0.625 }), [&](auto... q) { return reference.octaveMean(q..., { 4, 0.625 }); });
+		verify("octaveMean0_1", noise.octaveMean0_1WithGradient(coords..., { 4, 0.625 }), [&](auto... q) { return reference.octaveMean0_1(q..., { 4, 0.625 }); });
+	};
+	constexpr Float x = -0.375, y = 255.875, z = -0.625;
+	check(x);
+	check(x, y);
+	check(x, y, z);
+	check(Float{ -1 }, Float{ 255 }, Float{ 0 });
 }
 
 TEMPLATE_TEST_CASE("PerlinNoise.octave_sum_and_mean", "", float, double)
@@ -133,6 +189,16 @@ TEMPLATE_TEST_CASE("PerlinNoise.octave_sum_and_mean", "", float, double)
 			CHECK(noise.octaveMean(coords..., { layers }) == 0);
 			CHECK(noise.octaveSumClamped0_1(coords..., { layers }) == 0.5);
 			CHECK(noise.octaveMean0_1(coords..., { layers }) == 0.5);
+			const auto sumSample = noise.octaveSumWithGradient(coords..., { layers });
+			const auto meanSample = noise.octaveMeanWithGradient(coords..., { layers });
+			const auto scaledSample = noise.octaveMean0_1WithGradient(coords..., { layers });
+			const decltype(sumSample.gradient) zero{};
+			CHECK(sumSample.value == 0);
+			CHECK(sumSample.gradient == zero);
+			CHECK(meanSample.value == 0);
+			CHECK(meanSample.gradient == zero);
+			CHECK(scaledSample.value == 0.5);
+			CHECK(scaledSample.gradient == zero);
 		}
 	};
 	check(x);
@@ -154,6 +220,9 @@ TEMPLATE_TEST_CASE("PerlinNoise.scaled_extrema_and_clamped_sum", "", float, doub
 		CHECK(0 < scaled);
 		CHECK(scaled < 1);
 		CHECK(std::abs(scaled - (1 + raw / 1.04) / 2) <= Tolerance<Float>);
+		const auto peak = noise.noise0_1WithGradient(p);
+		CHECK(peak.value == scaled);
+		CHECK(peak.gradient.distanceFrom(noise.noiseWithGradient(p).gradient * static_cast<Float>(0.5 / 1.04)) <= Tolerance<Float>);
 		CHECK(noise.octaveMean0_1(p, { 4, 0 }) == scaled);
 		const Float endpoint = (raw < 0 ? Float{ 0 } : Float{ 1 });
 		CHECK(noise.octaveSumClamped0_1(p, {}) == endpoint);
@@ -168,9 +237,21 @@ TEMPLATE_TEST_CASE("PerlinNoise.scaled_extrema_and_clamped_sum", "", float, doub
 		constexpr typename BasicPerlinNoise<Float>::Parameters alternating{ 2, -0.875 };
 		REQUIRE(1.04 < std::abs(noise.octaveMean(p, alternating)));
 		CHECK(noise.octaveMean0_1(p, alternating) == endpoint);
+		const auto saturated = noise.octaveMean0_1WithGradient(p, alternating);
+		CHECK(saturated.value == endpoint);
+		CHECK(saturated.gradient.isZero());
+		typename BasicPerlinNoise<Float>::Sample3D sample{};
+		noise.batchOctaveMean0_1WithGradient(&sample, 1, 1, p.x, p.y, 0, 0, p.z, alternating, [](auto s) { return s; });
+		CHECK(sample.value == endpoint);
+		CHECK(sample.gradient.isZero());
 		noise.batchOctaveMean0_1(&value, 1, 1, p.x, p.y, 0, 0, p.z, alternating, [](Float n) { return n + 2; });
 		CHECK(value == endpoint + 2);
 	}
+
+	// Here the layer values are 0.5 and 0.0, so the mean reaches the mapping boundary of 1.04.
+	const auto boundary = noise.octaveMean0_1WithGradient(1.5, 0, 0, { 2, static_cast<Float>(-27.0 / 52.0) });
+	CHECK(boundary.value == 1);
+	CHECK(boundary.gradient.isZero());
 
 	// All three points would map to 1 if the peak were clipped.
 	std::array<Float, 3> ridge{};
@@ -242,6 +323,53 @@ TEMPLATE_TEST_CASE("PerlinNoise.batch_matches_scalar_in_row_order", "", float, d
 	checkSlice(1.25, static_cast<Float>(-0.1), 3, Float{ 1.5 });
 }
 
+TEMPLATE_TEST_CASE("PerlinNoise.batch_gradients_match_scalar_in_input_coordinates", "", float, double)
+{
+	using Float = TestType;
+	using Noise = BasicPerlinNoise<Float>;
+	const Noise noise{ 54 };
+	constexpr Size size{ 7, 2 };
+	constexpr Float x = -0.125, y = 255.875;
+	const auto checkSlice = [&](const Float dx, const Float dy, const int32 layers, const auto... z)
+	{
+		CAPTURE(dx, dy, layers, sizeof...(z));
+		using Sample = std::conditional_t<sizeof...(z) == 0, typename Noise::Sample2D, typename Noise::Sample3D>;
+		using Vec = decltype(Sample::gradient);
+		const typename Noise::Parameters params{ layers, 0.625 };
+		std::vector<std::pair<Float, Vec>> values;
+		const auto out = std::back_inserter(values);
+		const auto convert = [](const Sample& s) { return std::pair{ s.value, s.gradient }; };
+		const auto compare = [&](const char* method, const auto sample)
+		{
+			CAPTURE(method);
+			REQUIRE(values.size() == size.area<size_t>());
+			for (size_t i = 0; i < values.size(); ++i)
+			{
+				CAPTURE(i);
+				const Vec p{ x + static_cast<Float>(i % size.x) * dx, y + static_cast<Float>(i / size.x) * dy, z... };
+				const auto expected = sample(p);
+				REQUIRE(values[i].first == Test::Approx(expected.value).epsilon(Tolerance<Float>));
+				REQUIRE(values[i].second.distanceFrom(expected.gradient) <= Tolerance<Float>);
+			}
+			values.clear();
+		};
+		noise.batchNoiseWithGradient(out, size, x, y, dx, dy, z..., convert);
+		compare("noise", [&](Vec p) { return noise.noiseWithGradient(p); });
+		noise.batchNoise0_1WithGradient(out, size.x, size.y, x, y, dx, dy, z..., convert);
+		compare("noise0_1", [&](Vec p) { return noise.noise0_1WithGradient(p); });
+		noise.batchOctaveSumWithGradient(out, size, x, y, dx, dy, z..., params, convert);
+		compare("octaveSum", [&](Vec p) { return noise.octaveSumWithGradient(p, params); });
+		noise.batchOctaveMeanWithGradient(out, size.x, size.y, x, y, dx, dy, z..., params, convert);
+		compare("octaveMean", [&](Vec p) { return noise.octaveMeanWithGradient(p, params); });
+		noise.batchOctaveMean0_1WithGradient(out, size, x, y, dx, dy, z..., params, convert);
+		compare("octaveMean0_1", [&](Vec p) { return noise.octaveMean0_1WithGradient(p, params); });
+	};
+	checkSlice(0.0625, 0.125, 4);
+	checkSlice(-0.125, -0.25, 4, Float{ -0.625 });
+	checkSlice(0, 0, 3);
+	checkSlice(1.25, 0, 0, Float{ 1.5 });
+}
+
 TEST_CASE("PerlinNoise.empty_batch")
 {
 	const PerlinNoise noise;
@@ -250,6 +378,8 @@ TEST_CASE("PerlinNoise.empty_batch")
 	const auto convert = [&](double x) { ++calls; return x; };
 	noise.batchNoise(std::back_inserter(values), 0, 2, 0, 0, 1, 1, convert);
 	noise.batchOctaveMean0_1(std::back_inserter(values), Size{ 3, -1 }, 0, 0, 1, 1, 1, { 3 }, convert);
+	noise.batchNoiseWithGradient(std::back_inserter(values), 0, 2, 0, 0, 1, 1, [&](auto s) { return convert(s.value); });
+	noise.batchOctaveMean0_1WithGradient(std::back_inserter(values), Size{ 3, -1 }, 0, 0, 1, 1, 1, { 3 }, [&](auto s) { return convert(s.value); });
 	CHECK(calls == 0);
 	CHECK(values.empty());
 }

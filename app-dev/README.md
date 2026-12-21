@@ -126,7 +126,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 図形・文字・テクスチャにまとめて影や光彩を付ける | [ShadowLayer2D と GlowLayer2D の使い分け](guides/shadow-and-glow.md)・[品質の選び方](guides/shadow-and-glow.md#品質の選び方) | [同じアイコンに影と光彩を付ける](guides/shadow-and-glow.md#同じアイコンに影と光彩を付ける) |
 | 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
 | 画像や連番素材をコードで作る | [画像の生成と加工](../docs/image/README.md#画像の生成と加工)・[色付けと合成](../Siv3D/include/Siv3D/ImageMask.hpp) | [星・煙・衝撃波・炎のスプライトシート](../Test/Manual/ImageProcessing.md) |
-| ノイズで高さマップや濃淡を作る | [PerlinNoise](../Siv3D/include/Siv3D/PerlinNoise.hpp)・[格子の一括生成と座標変形](../docs/image/README.md#座標・境界と再利用) | [煙と発光の濃度を共有する](../Test/Manual/ImageProcessing.md) |
+| ノイズで高さマップや流れを作る | [PerlinNoise](../Siv3D/include/Siv3D/PerlinNoise.hpp)・[格子の一括生成と座標変形](../docs/image/README.md#座標・境界と再利用) | [勾配で地形・流れ・水面を描く](../Test/Manual/PerlinNoise.md)・[煙と発光の濃度を共有する](../Test/Manual/ImageProcessing.md) |
 | 等寸のコマを繰り返し、または寿命に沿って再生する | [スプライトシートの連番再生](guides/time.md#スプライトシートの連番再生)・[縮小と余白](../docs/image/README.md#スプライトシートの縮小と余白) | [12 コマの炎と小サイズの比較](../Test/Manual/ImageProcessing.md) |
 | 粒子やアイテムの絵柄を作る | [光点・光跡・星の質感・風・煙・炎](guides/particle-image.md)・[複数の連番を生成](guides/particle-image.md#複数の連番をまとめて作る) | [素材と粒子の比較ギャラリー](../Test/Manual/ParticleImage.md) |
 | 粒子ごとに絵柄を変える・連番を再生する | [タグ・年齢・寿命で選ぶ](guides/particle-image.md#粒子ごとに絵柄を選ぶ) | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#particle-studies)・[塗りと輪郭の星](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |

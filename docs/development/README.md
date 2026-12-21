@@ -339,6 +339,11 @@ include batch setup, and measure single points and whole grids separately.
 Compare fine and coarse X steps (e.g. 1/64 and 1) at one and four octaves.
 Adjacent points share less work as the step doubles at each octave. Check the
 optimized inner loop for per-point calls if performance varies by build mode.
+The fixed-slice coefficient table uses four scalar slots per entry to keep
+paired loads aligned. This costs one extra scalar per entry (256 in total)
+per floating-point type. When changing the layout, check several link layouts
+as well as the instructions. A wide load crossing a page boundary can make
+identical inner loops time differently.
 
 #### Preserving peaks in the unit interval
 
@@ -367,6 +372,23 @@ indexed by `0 <= i <= j < 64`. In each box use the right endpoints for
 `A, B`, the left endpoints for `a, b`, and replace the last parenthesis by
 its maximum with zero. This bounds each term from above by monotonicity.
 The largest of these 2,080 rational bounds is below 1.039.
+
+#### Checking analytic gradients
+
+Differentiate the corner dot products and the interpolation weights. A blend
+along one axis adds `(b - a) * Fade'(t)` to that component of the interpolated
+gradient. For octave `i`, the chain rule contributes a factor of `2^i` on
+each explicit coordinate. Normalize by the sum of amplitudes even when the
+derivative weights grow. This explains why the finer ridges in the
+[gradient example](../../Test/Manual/PerlinNoise.md) remain visible at
+persistence 0.5. Fixed coordinates on implicit slices stay fixed.
+
+Check each component against centered differences of the double-precision
+value API at the same input coordinates. Vary the difference step independently
+of the grid spacing and avoid straddling a clamp threshold. For timing, include
+the center value and both offsets per axis. Also time reusing neighbors on a
+regular grid with a one-sample border. This cheaper approximation depends on
+the grid spacing and needs two extra slices to estimate the Z derivative.
 
 ## Checking application samples
 

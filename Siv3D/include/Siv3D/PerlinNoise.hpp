@@ -14,6 +14,7 @@
 # include <cmath>
 # include <algorithm>
 # include <numeric>
+# include <type_traits>
 # include <utility>
 # include "Common.hpp"
 # include "Concepts.hpp"
@@ -34,8 +35,8 @@ namespace s3d
 	/// @tparam Float 座標と計算結果の型
 	/// @remark 各軸の周期は 256 です。1 次元と 2 次元では、指定しない軸の座標を固定します。
 	/// 同じ模様を繰り返し使うときは、生成器を一度だけ作り、座標を変えて評価できます。
-	/// @remark `noise()` は [−1, 1] を超えることがあります。末尾が `0_1` の関数は [0, 1] の値を返します。
-	/// バッチ版では `convert` に渡す値がこの範囲に収まります。
+	/// @remark `noise()` は [−1, 1] を超えることがあります。`0_1` が付く関数のノイズ値は [0, 1] に収まります。
+	/// これはバッチ版で `convert` に渡すノイズ値や、勾配付きの結果の `value` にも当てはまります。
 	/// @remark 高さマップには `noise0_1()` や `octaveMean0_1()` が適しています。
 	/// 単層の値または加重平均 n を `0.5 + n * (0.5 / 1.04)` で変換し、振幅が非負なら山頂や谷底の形を保ちます。
 	/// `octaveSumClamped0_1()` は振幅の合計で割らずに変換するため、起伏が大きい部分は 0 や 1 で平らになります。
@@ -53,12 +54,42 @@ namespace s3d
 		/// @remark 最初の振幅は 1 です。例えば `{ 3, 0.5 }` では振幅は 1, 0.5, 0.25 になります。
 		struct Parameters
 		{
-			/// @brief 重ねる回数。0 以下の場合は 0、末尾が `0_1` の関数では 0.5 を出力します。
+			/// @brief 重ねる回数。0 以下のときはノイズ値が 0（`0_1` が付く関数では 0.5）、勾配が 0 になります。
 			int32 octaves = 1;
 
 			/// @brief 前の振幅に掛けて次の振幅を求める倍率。通常は 0～1 を指定します。
 			/// @pre 振幅とその和が有限であり、1 層以上の加重平均を求めるときは振幅の和が 0 にならないようにします。
 			value_type persistence = value_type(0.5);
+		};
+
+		/// @brief 1 次元のノイズ値と勾配
+		struct Sample1D
+		{
+			/// @brief ノイズ値
+			value_type value;
+
+			/// @brief X による微分
+			value_type gradient;
+		};
+
+		/// @brief 2 次元のノイズ値と勾配
+		struct Sample2D
+		{
+			/// @brief ノイズ値
+			value_type value;
+
+			/// @brief X, Y による偏微分
+			Vector2D<value_type> gradient;
+		};
+
+		/// @brief 3 次元のノイズ値と勾配
+		struct Sample3D
+		{
+			/// @brief ノイズ値
+			value_type value;
+
+			/// @brief X, Y, Z による偏微分
+			Vector3D<value_type> gradient;
 		};
 
 		////////////////////////////////////////////////////////////////
@@ -442,6 +473,320 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	noiseWithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 1 次元の `noise()` の値と勾配を返します。
+		/// @anchor perlin_noise_gradient
+		/// @remark `WithGradient` が付く関数は、ノイズ値と入力座標に関する一階微分を同時に求めます。
+		/// オクターブごとの周波数と振幅を勾配に反映します。例えば振幅が半分、周波数が 2 倍の層では、勾配の重みは変わりません。
+		/// @pre 各層の振幅と周波数の積、および勾配の加算結果が有限になるようにします。
+		/// @remark `0_1` が付く関数では値の変換に合わせて勾配を縮小します。勾配の範囲に制限はなく、値が 0 または 1 に達した点では勾配を 0 とします。
+		/// @remark 値だけが必要なときは `noise()` などを使うと微分の計算を省けます。
+		[[nodiscard]]
+		Sample1D noiseWithGradient(value_type x) const noexcept;
+
+		/// @brief 2 次元の `noise()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D noiseWithGradient(value_type x, value_type y) const noexcept;
+
+		/// @brief 2 次元の `noise()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D noiseWithGradient(Vector2D<value_type> xy) const noexcept;
+
+		/// @brief 3 次元の `noise()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D noiseWithGradient(value_type x, value_type y, value_type z) const noexcept;
+
+		/// @brief 3 次元の `noise()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D noiseWithGradient(Vector3D<value_type> xyz) const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	batchNoiseWithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 次元の格子で `noiseWithGradient()` を評価し、変換して出力します。
+		/// @anchor perlin_noise_gradient_batch
+		/// @param convert 各点の `Sample2D` または `Sample3D` を受け取り、出力先の要素を返す関数
+		/// @remark 勾配は入力座標に対する変化率です。列・行あたりの変化率は各成分に `xStep`, `yStep` を掛けて求めます。
+		/// 3 次元の断面では `gradient.z` に Z 方向の変化率も入ります。
+		/// @see @ref perlin_noise_batch, @ref perlin_noise_gradient
+		template <class OutputIterator, class Converter>
+		void batchNoiseWithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Converter convert) const;
+
+		/// @brief 2 次元の格子で `noiseWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchNoiseWithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Converter convert) const;
+
+		/// @brief 3 次元の断面で `noiseWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchNoiseWithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Converter convert) const;
+
+		/// @brief 3 次元の断面で `noiseWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchNoiseWithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Converter convert) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	noise0_1WithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 1 次元の `noise0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample1D noise0_1WithGradient(value_type x) const noexcept;
+
+		/// @brief 2 次元の `noise0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D noise0_1WithGradient(value_type x, value_type y) const noexcept;
+
+		/// @brief 2 次元の `noise0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D noise0_1WithGradient(Vector2D<value_type> xy) const noexcept;
+
+		/// @brief 3 次元の `noise0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D noise0_1WithGradient(value_type x, value_type y, value_type z) const noexcept;
+
+		/// @brief 3 次元の `noise0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D noise0_1WithGradient(Vector3D<value_type> xyz) const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	batchNoise0_1WithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 次元の格子で `noise0_1WithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchNoise0_1WithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Converter convert) const;
+
+		/// @brief 2 次元の格子で `noise0_1WithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchNoise0_1WithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Converter convert) const;
+
+		/// @brief 3 次元の断面で `noise0_1WithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchNoise0_1WithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Converter convert) const;
+
+		/// @brief 3 次元の断面で `noise0_1WithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchNoise0_1WithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Converter convert) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	octaveSumWithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 1 次元の `octaveSum()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample1D octaveSumWithGradient(value_type x, Parameters parameters) const noexcept;
+
+		/// @brief 2 次元の `octaveSum()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D octaveSumWithGradient(value_type x, value_type y, Parameters parameters) const noexcept;
+
+		/// @brief 2 次元の `octaveSum()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D octaveSumWithGradient(Vector2D<value_type> xy, Parameters parameters) const noexcept;
+
+		/// @brief 3 次元の `octaveSum()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D octaveSumWithGradient(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
+
+		/// @brief 3 次元の `octaveSum()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D octaveSumWithGradient(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	batchOctaveSumWithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 次元の格子で `octaveSumWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveSumWithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
+
+		/// @brief 2 次元の格子で `octaveSumWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveSumWithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
+
+		/// @brief 3 次元の断面で `octaveSumWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveSumWithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
+
+		/// @brief 3 次元の断面で `octaveSumWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveSumWithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	octaveMeanWithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 1 次元の `octaveMean()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample1D octaveMeanWithGradient(value_type x, Parameters parameters) const noexcept;
+
+		/// @brief 2 次元の `octaveMean()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D octaveMeanWithGradient(value_type x, value_type y, Parameters parameters) const noexcept;
+
+		/// @brief 2 次元の `octaveMean()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D octaveMeanWithGradient(Vector2D<value_type> xy, Parameters parameters) const noexcept;
+
+		/// @brief 3 次元の `octaveMean()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D octaveMeanWithGradient(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
+
+		/// @brief 3 次元の `octaveMean()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D octaveMeanWithGradient(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	batchOctaveMeanWithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 次元の格子で `octaveMeanWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMeanWithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
+
+		/// @brief 2 次元の格子で `octaveMeanWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMeanWithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
+
+		/// @brief 3 次元の断面で `octaveMeanWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMeanWithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
+
+		/// @brief 3 次元の断面で `octaveMeanWithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMeanWithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	octaveMean0_1WithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 1 次元の `octaveMean0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample1D octaveMean0_1WithGradient(value_type x, Parameters parameters) const noexcept;
+
+		/// @brief 2 次元の `octaveMean0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D octaveMean0_1WithGradient(value_type x, value_type y, Parameters parameters) const noexcept;
+
+		/// @brief 2 次元の `octaveMean0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample2D octaveMean0_1WithGradient(Vector2D<value_type> xy, Parameters parameters) const noexcept;
+
+		/// @brief 3 次元の `octaveMean0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D octaveMean0_1WithGradient(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
+
+		/// @brief 3 次元の `octaveMean0_1()` の値と勾配を返します。
+		/// @see @ref perlin_noise_gradient
+		[[nodiscard]]
+		Sample3D octaveMean0_1WithGradient(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	batchOctaveMean0_1WithGradient
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 次元の格子で `octaveMean0_1WithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMean0_1WithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
+
+		/// @brief 2 次元の格子で `octaveMean0_1WithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMean0_1WithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
+
+		/// @brief 3 次元の断面で `octaveMean0_1WithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMean0_1WithGradient(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
+
+		/// @brief 3 次元の断面で `octaveMean0_1WithGradient()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_gradient_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMean0_1WithGradient(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	serialize, deserialize
 		//
 		////////////////////////////////////////////////////////////////
@@ -468,15 +813,22 @@ namespace s3d
 		/// @brief noise(x) と noise(x, y) で用いるエントロピー定数
 		static constexpr value_type EntropyZ = static_cast<value_type>(0.12345678901234567890);
 
+		static constexpr value_type UnitScale = static_cast<value_type>(0.5 / 1.04);
+
 		internal_state_type m_perm;
 
 		static constexpr value_type Fade(value_type t) noexcept;
 
 		static constexpr value_type Lerp(value_type a, value_type b, value_type t) noexcept;
 
-		static constexpr value_type Grad(uint8 hash, value_type x, value_type y, value_type z) noexcept;
+		template <int AxisIndex, class Sample>
+		SIV3D_ALWAYS_INLINE
+		static Sample Interpolate(const Sample& a, const Sample& b, value_type t, value_type fade) noexcept;
 
 		static value_type ScaleTo0_1(value_type x) noexcept;
+
+		template <class Sample>
+		static Sample ScaleTo0_1(Sample sample) noexcept;
 
 		static constexpr value_type ClampSumTo0_1(value_type x) noexcept;
 
@@ -492,7 +844,8 @@ namespace s3d
 			int32 aa, ba, ab, bb;
 		};
 
-		struct Gradient2D
+		// 係数表の各要素を 4 成分境界にそろえ、先頭 2 成分をまとめて読み出せるようにする。
+		struct alignas(4 * sizeof(value_type)) Gradient2D
 		{
 			value_type x, y, offset;
 		};
@@ -511,23 +864,28 @@ namespace s3d
 
 		const Gradient2D& gradient2D(int32 index) const noexcept;
 
+		template <class Sample = value_type>
 		SIV3D_ALWAYS_INLINE
-		value_type sample2D(Cell indices, value_type fx, value_type u, Axis y) const noexcept;
+		Sample sample2D(Cell indices, value_type fx, value_type u, Axis y) const noexcept;
 
+		template <class Sample = value_type>
 		SIV3D_ALWAYS_INLINE
-		value_type sample3D(Cell indices, value_type fx, value_type u, Axis y, Axis z) const noexcept;
+		Sample sample3D(Cell indices, value_type fx, value_type u, Axis y, Axis z) const noexcept;
 
-		template <bool Normalize, class... Coords>
-		value_type octave(Parameters parameters, Coords... coords) const noexcept;
+		template <class Sample>
+		static Sample Scale(Sample sample, value_type scale) noexcept;
+
+		template <bool Normalize, class Sample = value_type, class... Coords>
+		Sample octave(Parameters parameters, Coords... coords) const noexcept;
 
 		void prepareX(XCache* cache, int32 width, value_type baseX, value_type xStep) const noexcept;
 
-		template <bool Is3D>
+		template <bool Is3D, class Sample>
 		SIV3D_ALWAYS_INLINE
 		void generateRow(const XCache* cache, int32 width, Axis y, Axis z,
-			value_type* row, bool firstLayer, value_type amplitude) const noexcept;
+			Sample* row, bool firstLayer, value_type amplitude, value_type gradientAmplitude) const noexcept;
 
-		template <bool Is3D, class OutputIterator, class Converter>
+		template <bool Is3D, class Sample = value_type, class OutputIterator, class Converter>
 		void batch(OutputIterator& first, int32 width, int32 height, value_type baseX, value_type baseY,
 			value_type xStep, value_type yStep, value_type z, Parameters parameters, bool normalize, Converter&& convert) const;
 	};
