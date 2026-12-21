@@ -16,7 +16,7 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/ScopeExit.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # include <Siv3D/Renderer/D3D11/Device/D3D11Misc.hpp>
 # include <wrl/implements.h>
 # include <cwchar>
@@ -67,7 +67,7 @@ namespace
 
 		DeviceCreationScript()
 		{
-			const auto& backing = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice();
+			const auto& backing = Test::RequireD3D11Renderer()->getDevice();
 			m_device = backing.getDevice();
 			m_context = backing.getContext();
 			ComPtr<IDXGIAdapter> adapter;
@@ -485,7 +485,7 @@ TEST_CASE("D3D11Device.invalid_argument_retries_are_bounded")
 
 TEST_CASE("D3D11Device.enumeration_collects_metadata_and_reuses_storage")
 {
-	const auto& backing = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice();
+	const auto& backing = Test::RequireD3D11Renderer()->getDevice();
 	Array<D3D11Adapter> candidates;
 	candidates.reserve(64);
 	const size_t capacity = candidates.capacity();

@@ -19,7 +19,7 @@
 # if SIV3D_PLATFORM(WINDOWS)
 # include "../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/D3D11Renderer2DCommandManager.hpp"
 # include <Siv3D/ConstantBuffer/D3D11/ConstantBuffer_D3D11.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # elif SIV3D_PLATFORM(MACOS)
 # include "../Siv3D/src/Siv3D-Platform/macOS/Siv3D/Renderer2D/Metal/MetalRenderer2DCommandManager.hpp"
 # endif
@@ -953,6 +953,7 @@ namespace
 
 TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 {
+	auto* renderer = Test::RequireD3D11Renderer();
 	const ConstantBufferSceneScope scope;
 	const PixelShader ps = LoadConstantPS(U"PS_TintShape");
 	const VertexShader vs = HLSL{ U"example/shader/hlsl/constant_buffer.hlsl", U"VS_Offset" };
@@ -966,14 +967,16 @@ TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 		Rect{ 20, 80, 100, 50 }.draw(Pattern::PolkaDot{});
 	});
 	Graphics2D::Flush();
-	auto* context = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice().getContext();
+	auto* context = renderer->getDevice().getContext();
 	const D3D11ConstantBufferBindings original{ context };
 	const ScopeExit restoreNative{ [&] { original.restore(context); } };
 
 	ConstantBuffer<std::array<Float4, 4096>> foreign;
 	foreign->fill(Float4{ 17, 19, 23, 29 });
 	REQUIRE(foreign._update_if_dirty());
-	auto* foreignBuffer = static_cast<ConstantBuffer_D3D11*>(foreign._base())->getBuffer();
+	auto* native = dynamic_cast<ConstantBuffer_D3D11*>(foreign._base());
+	REQUIRE(native);
+	auto* foreignBuffer = native->getBuffer();
 	REQUIRE(foreignBuffer);
 	std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> foreignBindings;
 	foreignBindings.fill(foreignBuffer);

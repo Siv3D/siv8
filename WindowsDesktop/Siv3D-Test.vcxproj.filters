@@ -1099,6 +1099,9 @@
     <ClInclude Include="..\Test\TextureMipmapTestHelper.hpp">
       <Filter>Test</Filter>
     </ClInclude>
+    <ClInclude Include="..\Test\D3D11TestHelper.hpp">
+      <Filter>Test</Filter>
+    </ClInclude>
     <ClInclude Include="..\Test\MetalTextureAllocationFailure.hpp">
       <Filter>Test</Filter>
     </ClInclude>

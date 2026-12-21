@@ -20,7 +20,7 @@
 # include <Siv3D/ScreenCapture/CScreenCapture.hpp>
 
 # if SIV3D_PLATFORM(WINDOWS)
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # endif
 
 namespace
@@ -416,7 +416,7 @@ TEST_CASE("ScreenCapture.failed_save_does_not_redirect_or_block_other_requests")
 
 TEST_CASE("ScreenCapture.D3D11.alternating_destinations_share_staging_texture")
 {
-	const auto& device = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice();
+	const auto& device = Test::RequireD3D11Renderer()->getDevice();
 	const Size appSize{ 7, 3 };
 	const Size otherSize{ 13, 5 };
 	auto app = D3D11InternalTexture2D::CreateRenderTexture(device.getDevice(), appSize);
@@ -531,7 +531,7 @@ TEST_CASE("ScreenCapture.D3D11.failed_map_preserves_readback")
 
 TEST_CASE("ScreenCapture.D3D11.failed_staging_resize_preserves_readback")
 {
-	auto* renderer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
+	auto* renderer = Test::RequireD3D11Renderer();
 	const auto& device = renderer->getDevice();
 	const Size size{ 7, 3 };
 	auto source = D3D11InternalTexture2D::CreateRenderTexture(device.getDevice(), size);

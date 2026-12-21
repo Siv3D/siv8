@@ -18,7 +18,7 @@
 # include <Siv3D/Window/WindowStateSync.hpp>
 # include <Siv3D/Window/WindowProc.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # include <dwmapi.h>
 
 namespace s3d
@@ -211,9 +211,11 @@ namespace s3d
 		CHECK(reference.frameBufferSize == Size{ 650, 440 });
 		CHECK(reference.minFrameBufferSize == committed.minFrameBufferSize);
 		CHECK(Scene::Size() == reference.virtualSize);
-		const auto& buffer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getBackBuffer();
-		CHECK(buffer.getBackBufferSize() == reference.frameBufferSize);
-		const auto [scale, area] = buffer.getLetterboxComposition();
+		if (auto* renderer = Test::GetD3D11Renderer())
+		{
+			CHECK(renderer->getBackBuffer().getBackBufferSize() == reference.frameBufferSize);
+		}
+		const auto [scale, area] = SIV3D_ENGINE(Renderer)->getLetterboxComposition();
 		CHECK(Cursor::GetBaseWindowTransform() == Mat3x2::Scale(scale).translated(area.pos));
 		CheckNativeGeometry();
 	}

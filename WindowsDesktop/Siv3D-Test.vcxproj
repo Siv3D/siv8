@@ -461,6 +461,7 @@
     <ClInclude Include="..\Test\WindowFullscreenTestHelper.hpp" />
     <ClInclude Include="..\Test\TextShapingFont.hpp" />
     <ClInclude Include="..\Test\TextureMipmapTestHelper.hpp" />
+    <ClInclude Include="..\Test\D3D11TestHelper.hpp" />
     <ClInclude Include="..\Test\MetalTextureAllocationFailure.hpp" />
     <ClInclude Include="..\Test\Mesh3DAssemblyExamples.hpp" />
     <ClInclude Include="..\Test\Siv3DTest.hpp" />

@@ -519,6 +519,16 @@ programs under `Test/Manual/` as self-contained Markdown (description, steps,
 expected results, complete sample code) rather than leaving temporary code in
 `Main.cpp`.
 
+Keep renderer tests for pixels, state, and ordering usable across backends.
+On Windows, use [GetD3D11Renderer](../../Test/D3D11TestHelper.hpp) to guard
+only the native checks in a mixed test. Use `RequireD3D11Renderer()` before
+changing state when the entire case needs the active D3D11 device. Tests
+using only scripted objects can run independently of the active renderer.
+For optional MSAA combinations, query the device independently of the
+operation under test. Without a probe, exercise the positive case and
+add a probe before exempting unsupported combinations. An empty texture
+or a failed scene change alone cannot establish lack of support.
+
 Run [`Clocks.frame_time`](../../Test/Test_Stopwatch.cpp) alone with
 `--test-case=Clocks.frame_time`. It starts clocks before the first frame and
 advances the engine through several fixed frame rates.

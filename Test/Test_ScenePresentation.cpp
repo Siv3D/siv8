@@ -12,7 +12,7 @@
 # if SIV3D_PLATFORM(WINDOWS)
 
 # include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 
 namespace s3d
 {
@@ -33,21 +33,30 @@ namespace s3d
 				Scene::SetLetterbox(letterbox);
 			}
 		};
+
+		struct PresentationTest
+		{
+			const RestorePresentation restore;
+			const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+			const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+			const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+			const ScopedViewport2D viewport{ none };
+			const ScopedScissorRect2D scissor{ none };
+
+			PresentationTest()
+			{
+				Scene::SetBackground(Palette::Black);
+				REQUIRE(System::Update());
+			}
+		};
 	}
 
 	TEST_CASE("ScenePresentation.D3D11.scaling_filter_and_buffer_reuse")
 	{
-		const RestorePresentation restore;
-		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
-		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
-		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
-		const ScopedViewport2D viewport{ none };
-		const ScopedScissorRect2D scissor{ none };
-		Scene::SetBackground(Palette::Black);
-		REQUIRE(System::Update());
+		auto* renderer = Test::RequireD3D11Renderer();
+		const PresentationTest state;
 		Scene::SetLetterbox(Palette::Green);
 		Scene::Configure(SceneConfig::PixelArt({ 2, 2 }));
-		auto* renderer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
 		auto& buffer = renderer->getBackBuffer();
 		D3D11ScreenCapture readback;
 		readback.init(renderer->getDevice());
@@ -118,17 +127,10 @@ namespace s3d
 
 	TEST_CASE("ScenePresentation.D3D11.capture_reuses_resolve_until_scene_changes")
 	{
-		const RestorePresentation restore;
-		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
-		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
-		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
-		const ScopedViewport2D viewport{ none };
-		const ScopedScissorRect2D scissor{ none };
-		Scene::SetBackground(Palette::Black);
-		REQUIRE(System::Update());
+		auto* renderer = Test::RequireD3D11Renderer();
+		const PresentationTest state;
 		Scene::SetMSAASampleCount(Scene::DefaultMSAASampleCount);
 		Scene::Configure(SceneConfig::Fixed({ 81, 63 }));
-		auto* renderer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
 		auto& buffer = renderer->getBackBuffer();
 		const auto& device = renderer->getDevice();
 		REQUIRE(buffer.getBackBufferSize() != Scene::RenderResolution());
@@ -163,7 +165,12 @@ namespace s3d
 		buffer.clear(D3D11ClearTarget::Scene);
 		REQUIRE(renderer->captureScreenshot());
 		CHECK((renderer->getScreenCapture() == Image{ Scene::RenderResolution(), Palette::Black }));
+	}
 
+	TEST_CASE("ScenePresentation.capture_after_resize_and_msaa_change")
+	{
+		const PresentationTest state;
+		auto* renderer = SIV3D_ENGINE(Renderer);
 		// Reallocation, MSAA changes, and the next frame must not reuse an old resolve.
 		for (const Size size : { Size{ 1, 1 }, Size{ 83, 65 }, Size{ 81, 63 } })
 		{
@@ -187,15 +194,8 @@ namespace s3d
 
 	TEST_CASE("ScenePresentation.D3D11.msaa_direct_resolve")
 	{
-		const RestorePresentation restore;
-		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
-		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
-		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
-		const ScopedViewport2D viewport{ none };
-		const ScopedScissorRect2D scissor{ none };
-		Scene::SetBackground(Palette::Black);
-		REQUIRE(System::Update());
-		auto* renderer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
+		auto* renderer = Test::RequireD3D11Renderer();
+		const PresentationTest state;
 		auto& buffer = renderer->getBackBuffer();
 		const Size size = buffer.getBackBufferSize();
 		Scene::Configure(SceneConfig::Fixed(size));

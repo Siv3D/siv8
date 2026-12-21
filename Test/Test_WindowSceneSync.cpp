@@ -12,7 +12,7 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # if SIV3D_PLATFORM(WINDOWS)
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # elif SIV3D_PLATFORM(MACOS)
 # include <Siv3D/Renderer/Metal/CRenderer_Metal.hpp>
 # include "MetalTextureAllocationFailure.hpp"
@@ -388,8 +388,8 @@ namespace s3d
 		const ScopedViewport2D viewport{ none };
 		const ScopedScissorRect2D scissor{ none };
 # if SIV3D_PLATFORM(WINDOWS)
-		auto& buffer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getBackBuffer();
-		const ComPtr<ID3D11Texture2D> texture{ buffer.getSceneTexture() };
+		auto* renderer = Test::GetD3D11Renderer();
+		const ComPtr<ID3D11Texture2D> texture{ renderer ? renderer->getBackBuffer().getSceneTexture() : nullptr };
 # elif SIV3D_PLATFORM(MACOS)
 		auto* renderer = static_cast<CRenderer_Metal*>(SIV3D_ENGINE(Renderer));
 		const auto texture = renderer->getSceneTextureMSAA();
@@ -413,7 +413,10 @@ namespace s3d
 		REQUIRE_FALSE(Window::GetState().fullscreen);
 		CheckPresentation(config);
 # if SIV3D_PLATFORM(WINDOWS)
-		CHECK(buffer.getSceneTexture() == texture.Get());
+		if (renderer)
+		{
+			CHECK(renderer->getBackBuffer().getSceneTexture() == texture.Get());
+		}
 # elif SIV3D_PLATFORM(MACOS)
 		CHECK(renderer->getSceneTextureMSAA().getTexture() == texture.getTexture());
 		CHECK(renderer->getSceneTextureNonMSAA().getTexture() == resolved.getTexture());

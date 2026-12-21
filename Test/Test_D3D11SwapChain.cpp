@@ -13,9 +13,7 @@
 
 # if SIV3D_PLATFORM(WINDOWS)
 
-# include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
 # include <Siv3D/Renderer/D3D11/D3D11Diagnostics.hpp>
 # include <Siv3D/Renderer/D3D11/SwapChain/D3D11SwapChain.hpp>
 # include <wrl/implements.h>
@@ -292,7 +290,7 @@ namespace
 
 		void init()
 		{
-			auto* device = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice().getDevice();
+			auto* device = factory->swapChain->device.Get();
 			// The fake factory and refresh-rate query use this HWND; the desktop window is never modified.
 			const HWND window = ::GetDesktopWindow();
 			factory->expectedDevice = device;

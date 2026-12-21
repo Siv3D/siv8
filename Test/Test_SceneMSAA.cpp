@@ -10,7 +10,7 @@
 # include "Siv3DTest.hpp"
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # if SIV3D_PLATFORM(WINDOWS)
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # elif SIV3D_PLATFORM(MACOS)
 // Xcode compiles this file as Objective-C++ with NO_S3D_USING.
 # include <Siv3D/Renderer/Metal/CRenderer_Metal.hpp>
@@ -48,10 +48,11 @@ namespace s3d
 			}
 		};
 
-		bool Supports(const MSAASampleCount samples)
+		Optional<bool> QuerySupport(const MSAASampleCount samples)
 		{
 		# if SIV3D_PLATFORM(WINDOWS)
-			auto* renderer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
+			auto* renderer = Test::GetD3D11Renderer();
+			if (not renderer) { return none; }
 			UINT qualityLevels = 0;
 			return (SUCCEEDED(renderer->getDevice().getDevice()->CheckMultisampleQualityLevels(
 				DXGI_FORMAT_R8G8B8A8_UNORM, FromEnum(samples), &qualityLevels)) && (qualityLevels > 0));
@@ -59,6 +60,12 @@ namespace s3d
 			auto* renderer = static_cast<CRenderer_Metal*>(SIV3D_ENGINE(Renderer));
 			return renderer->getDevice()->supportsTextureSampleCount(FromEnum(samples));
 		# endif
+		}
+
+		bool ExpectSupport(const MSAASampleCount samples)
+		{
+			// Only the device query can exempt a valid sample count from the public checks.
+			return QuerySupport(samples).value_or(true);
 		}
 
 		struct SceneResources
@@ -85,18 +92,32 @@ namespace s3d
 		# endif
 		};
 
-		SceneResources GetResources()
+		Optional<SceneResources> GetResources()
 		{
 		# if SIV3D_PLATFORM(WINDOWS)
-			auto& buffer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getBackBuffer();
-			return { ComPtr<ID3D11Texture2D>{ buffer.getSceneTexture() },
+			auto* renderer = Test::GetD3D11Renderer();
+			if (not renderer) { return none; }
+			auto& buffer = renderer->getBackBuffer();
+			SceneResources resources{ ComPtr<ID3D11Texture2D>{ buffer.getSceneTexture() },
 				ComPtr<ID3D11Texture2D>{ buffer.getCaptureTexture().first } };
 		# else
 			auto* renderer = static_cast<CRenderer_Metal*>(SIV3D_ENGINE(Renderer));
-			return { ((Scene::GetMSAASampleCount() == MSAASampleCount::NoMSAA)
+			SceneResources resources{ ((Scene::GetMSAASampleCount() == MSAASampleCount::NoMSAA)
 				? renderer->getSceneTextureNonMSAA() : renderer->getSceneTextureMSAA()),
 				renderer->getSceneTextureNonMSAA() };
 		# endif
+			REQUIRE(resources.sceneAddress());
+			REQUIRE(resources.resolvedAddress());
+			return resources;
+		}
+
+		void CheckResourcesUnchanged(const Optional<SceneResources>& before)
+		{
+			if (not before) { return; }
+			const auto after = GetResources();
+			REQUIRE(after);
+			CHECK(after->sceneAddress() == before->sceneAddress());
+			CHECK(after->resolvedAddress() == before->resolvedAddress());
 		}
 
 		Image CaptureScene()
@@ -113,10 +134,10 @@ namespace s3d
 		const SceneTest restore;
 		for (const auto from : SampleCounts)
 		{
-			if (not Supports(from)) { continue; }
+			if (not ExpectSupport(from)) { continue; }
 			for (const auto to : SampleCounts)
 			{
-				if (not Supports(to)) { continue; }
+				if (not ExpectSupport(to)) { continue; }
 				CAPTURE(from, to);
 				Scene::SetMSAASampleCount(from);
 				// Retain both resources to detect replacement even if an allocator reuses addresses.
@@ -136,10 +157,14 @@ namespace s3d
 				CHECK(Scene::Size() == Size{ 80, 60 });
 				CHECK(Scene::RenderResolution() == Size{ 80, 60 });
 				CHECK(Cursor::GetBaseWindowTransform() == cursorTransform);
-				const auto after = GetResources();
-				CHECK(after.sampleCount() == FromEnum(to));
-				CHECK(after.resolvedAddress() == before.resolvedAddress());
-				CHECK((after.sceneAddress() == before.sceneAddress()) == (from == to));
+				if (before)
+				{
+					const auto after = GetResources();
+					REQUIRE(after);
+					CHECK(after->sampleCount() == FromEnum(to));
+					CHECK(after->resolvedAddress() == before->resolvedAddress());
+					CHECK((after->sceneAddress() == before->sceneAddress()) == (from == to));
+				}
 				Rect{ 40, 30, 10, 10 }.draw(Palette::Blue);
 				const Image image = CaptureScene();
 				CHECK(image.size() == Size{ 80, 60 });
@@ -161,7 +186,7 @@ namespace s3d
 			const Size expectedSize = Scene::RenderResolution();
 			for (const auto samples : SampleCounts)
 			{
-				if (not Supports(samples)) { continue; }
+				if (not ExpectSupport(samples)) { continue; }
 				CAPTURE(samples, expectedSize);
 				Scene::SetMSAASampleCount(samples);
 				CHECK(Scene::RenderResolution() == expectedSize);
@@ -175,7 +200,7 @@ namespace s3d
 		Scene::Configure(SceneConfig::Fixed({ 80, 60 }));
 		for (const auto samples : SampleCounts)
 		{
-			if (not Supports(samples)) { continue; }
+			if (not ExpectSupport(samples)) { continue; }
 			CAPTURE(samples);
 			Scene::SetMSAASampleCount(samples);
 			Triangle{ Vec2{ 5.25, 5.25 }, Vec2{ 73.25, 17.25 }, Vec2{ 19.25, 53.25 } }.draw(Palette::White);
@@ -194,10 +219,10 @@ namespace s3d
 		const SceneTest restore;
 		for (const auto from : SampleCounts)
 		{
-			if (not Supports(from)) { continue; }
+			if (not ExpectSupport(from)) { continue; }
 			for (const auto to : SampleCounts)
 			{
-				if ((from == to) || not Supports(to)) { continue; }
+				if ((from == to) || not ExpectSupport(to)) { continue; }
 				CAPTURE(from, to);
 				Scene::SetMSAASampleCount(from);
 				Scene::Rect().draw(Palette::Red);
@@ -212,7 +237,7 @@ namespace s3d
 		{
 			for (const auto samples : SampleCounts)
 			{
-				if (Supports(samples)) { Scene::SetMSAASampleCount(samples); }
+				if (ExpectSupport(samples)) { Scene::SetMSAASampleCount(samples); }
 			}
 		}
 		Graphics2D::Flush();
@@ -229,7 +254,7 @@ namespace s3d
 		{
 			const auto samples = static_cast<MSAASampleCount>(requested);
 			const bool valid = ((requested == 1) || (requested == 2) || (requested == 4));
-			if (valid && Supports(samples)) { continue; }
+			if (valid && ExpectSupport(samples)) { continue; }
 			CAPTURE(requested);
 			const auto previous = Scene::GetMSAASampleCount();
 			const auto before = GetResources();
@@ -238,9 +263,7 @@ namespace s3d
 			Rect{ 10, 10, 10, 10 }.draw(Palette::Green);
 			CHECK_THROWS_AS(Scene::SetMSAASampleCount(samples), Error);
 			CHECK(Scene::GetMSAASampleCount() == previous);
-			const auto after = GetResources();
-			CHECK(after.sceneAddress() == before.sceneAddress());
-			CHECK(after.resolvedAddress() == before.resolvedAddress());
+			CheckResourcesUnchanged(before);
 			const Image image = CaptureScene();
 			CHECK(image[5][5] == Palette::Red);
 			CHECK(image[15][15] == Palette::Green);
@@ -252,7 +275,7 @@ namespace s3d
 		const SceneTest restore;
 		for (const auto samples : SampleCounts)
 		{
-			if (not Supports(samples)) { continue; }
+			if (not ExpectSupport(samples)) { continue; }
 			CAPTURE(samples);
 			Scene::SetMSAASampleCount(samples);
 			for (const auto config : { SceneConfig::Fixed({ 73, 51 }), SceneConfig::Fixed({ 123, 87 }),
@@ -260,7 +283,10 @@ namespace s3d
 			{
 				Scene::Configure(config);
 				CHECK(Scene::GetMSAASampleCount() == samples);
-				CHECK(GetResources().sampleCount() == FromEnum(samples));
+				if (const auto resources = GetResources())
+				{
+					CHECK(resources->sampleCount() == FromEnum(samples));
+				}
 				const Size expectedSize = Scene::RenderResolution();
 				Scene::Rect().draw(Palette::Blue);
 				const Image image = CaptureScene();
@@ -273,10 +299,12 @@ namespace s3d
 
 	TEST_CASE("SceneMSAA.backend_rejects_unsupported_count")
 	{
-		const SceneTest restore;
 		// Exercise the backend capability check separately from public enum validation.
 		constexpr uint32 unsupported = 3;
-		REQUIRE_FALSE(Supports(static_cast<MSAASampleCount>(unsupported)));
+		const auto support = QuerySupport(static_cast<MSAASampleCount>(unsupported));
+		if (not support) { SKIP("Requires a native scene MSAA capability query"); }
+		REQUIRE_FALSE(*support);
+		const SceneTest restore;
 		const auto previous = Scene::GetMSAASampleCount();
 		const auto before = GetResources();
 		Scene::Rect().draw(Palette::Red);
@@ -284,9 +312,7 @@ namespace s3d
 		Rect{ 10, 10, 10, 10 }.draw(Palette::Green);
 		CHECK_THROWS_AS(SIV3D_ENGINE(Renderer)->setSceneSampleCount(unsupported), Error);
 		CHECK(Scene::GetMSAASampleCount() == previous);
-		const auto after = GetResources();
-		CHECK(after.sceneAddress() == before.sceneAddress());
-		CHECK(after.resolvedAddress() == before.resolvedAddress());
+		CheckResourcesUnchanged(before);
 		const Image image = CaptureScene();
 		CHECK(image[5][5] == Palette::Red);
 		CHECK(image[15][15] == Palette::Green);
@@ -297,10 +323,12 @@ namespace s3d
 		const SceneTest restore;
 		const Size targetSize = Window::GetState().frameBufferSize;
 	# if SIV3D_PLATFORM(WINDOWS)
-		auto* renderer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
-		auto& buffer = renderer->getBackBuffer();
+		auto* renderer = Test::GetD3D11Renderer();
 		D3D11ScreenCapture readback;
-		readback.init(renderer->getDevice());
+		if (renderer)
+		{
+			readback.init(renderer->getDevice());
+		}
 	# else
 		auto* renderer = static_cast<CRenderer_Metal*>(SIV3D_ENGINE(Renderer));
 		auto descriptor = NS::TransferPtr(MTL::TextureDescriptor::alloc()->init());
@@ -317,18 +345,22 @@ namespace s3d
 			Scene::Configure(SceneConfig::Fixed(size));
 			for (const auto samples : SampleCounts)
 			{
-				if (not Supports(samples)) { continue; }
+				if (not ExpectSupport(samples)) { continue; }
 				CAPTURE(size, samples);
 				Scene::SetMSAASampleCount(samples);
 				Scene::Rect().draw(Palette::Red);
 				Graphics2D::Flush();
-				const Point center = renderer->getLetterboxComposition().second.center().asPoint();
 			# if SIV3D_PLATFORM(WINDOWS)
-				// Equal dimensions use CopyResource / direct resolve; smaller scenes use composition.
-				buffer.renderSceneToBackBuffer();
-				REQUIRE(readback.capture(buffer.getBackBufferTexture(), targetSize));
-				CHECK(readback.getImage()[center.y][center.x] == Palette::Red);
+				if (renderer)
+				{
+					const Point center = renderer->getLetterboxComposition().second.center().asPoint();
+					auto& buffer = renderer->getBackBuffer();
+					buffer.renderSceneToBackBuffer();
+					REQUIRE(readback.capture(buffer.getBackBufferTexture(), targetSize));
+					CHECK(readback.getImage()[center.y][center.x] == Palette::Red);
+				}
 			# else
+				const Point center = renderer->getLetterboxComposition().second.center().asPoint();
 				auto command = NS::RetainPtr(renderer->getFrameContext().getCommandBuffer());
 				renderer->renderSceneToBackBuffer(command.get(), target.get());
 			# endif
