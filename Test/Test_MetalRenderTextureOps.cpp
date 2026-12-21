@@ -64,6 +64,38 @@ namespace s3d
 		CHECK(image == Image{ output.size(), Palette::Red });
 	}
 
+	TEST_CASE("RenderTextureOps.Metal.copy_within_disjoint")
+	{
+		REQUIRE(System::Update());
+		auto* renderer = static_cast<CRenderer_Metal*>(SIV3D_ENGINE(Renderer));
+		const Rect src{ 0, 0, 3, 2 };
+		Image before{ 10, 7, Palette::Blue };
+		before(src).fill(Palette::Red);
+		const RenderTexture texture{ before };
+		REQUIRE(texture);
+		Image expected = before;
+		const auto& frame = renderer->getFrameContext();
+		const auto commands = NS::RetainPtr(frame.getCommandBuffer());
+		REQUIRE(commands.get());
+		// Two shared edges, a shared corner, and a gap. Each copy starts with an empty workspace.
+		for (const Point dst : { Point{ 3, 0 }, Point{ 0, 2 }, Point{ 3, 2 }, Point{ 7, 5 } })
+		{
+			CAPTURE(dst);
+			RenderTextureOps::Workspace work;
+			{
+				Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
+				RenderTextureOps::CopyWithin(texture, src, dst, work);
+				CHECK(failure.attempts == 0);
+			}
+			before(src).overwrite(expected, dst);
+		}
+		CHECK(frame.getCommandBuffer() == commands.get());
+		CHECK(commands->status() == MTL::CommandBufferStatusNotEnqueued);
+		Image actual;
+		REQUIRE(texture.readAsImage(actual));
+		CHECK(actual == expected);
+	}
+
 	TEST_CASE("RenderTextureOps.Metal.copy_within_workspace")
 	{
 		REQUIRE(System::Update());
@@ -84,18 +116,28 @@ namespace s3d
 			RenderTextureOps::CopyWithin(texture, src, src.pos, work);
 			CHECK(failure.attempts == 0);
 		}
-		{
-			Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
-			CHECK_THROWS_AS(RenderTextureOps::CopyWithin(texture, src, dst, work), Error);
-			CHECK(failure.attempts == 1);
-		}
 		Image actual;
-		REQUIRE(texture.readAsImage(actual));
-		CHECK(actual == before);
+		const Rect tile{ 0, 0, 4, 3 };
+		// The tile shares exactly one texel with its destination.
+		for (const Rect region : { tile, src })
+		{
+			CAPTURE(region);
+			{
+				Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
+				CHECK_THROWS_AS(RenderTextureOps::CopyWithin(texture, region, dst, work), Error);
+				CHECK(failure.attempts == 1);
+			}
+			REQUIRE(texture.readAsImage(actual));
+			CHECK(actual == before);
+		}
 
-		// Keep both results so no readback submits the retry before reuse and release.
+		// Keep all results so no readback submits the retry before reuse and release.
 		const RenderTexture second{ before };
+		const RenderTexture srgb{ before, TextureDesc::NoMipmapSRGB };
 		REQUIRE(second);
+		REQUIRE(srgb);
+		REQUIRE(srgb.format() != texture.format());
+		const Point srgbDst{ 4, 0 };
 		const Rect smaller{ 4, 2, 4, 3 };
 		const Point secondDst{ 3, 1 };
 		const auto& frame = renderer->getFrameContext();
@@ -104,6 +146,8 @@ namespace s3d
 		RenderTextureOps::CopyWithin(texture, src, dst, work);
 		{
 			Test::TextureAllocationFailure failure{ renderer->getDevice(), 1 };
+			// A disjoint copy in another format must leave the existing workspace texture intact.
+			RenderTextureOps::CopyWithin(srgb, tile, srgbDst, work);
 			RenderTextureOps::CopyWithin(second, smaller, secondDst, work);
 			CHECK(failure.attempts == 0);
 		}
@@ -111,14 +155,17 @@ namespace s3d
 		CHECK(frame.getCommandBuffer() == commands.get());
 		CHECK(commands->status() == MTL::CommandBufferStatusNotEnqueued);
 
-		Image expected = before;
-		before(src).overwrite(expected, dst);
-		REQUIRE(texture.readAsImage(actual));
-		CHECK(actual == expected);
-		expected = before;
-		before(smaller).overwrite(expected, secondDst);
-		REQUIRE(second.readAsImage(actual));
-		CHECK(actual == expected);
+		const auto checkCopy = [&](const RenderTexture& target, const Rect region, const Point pos)
+		{
+			CAPTURE(region, pos);
+			Image expected = before;
+			before(region).overwrite(expected, pos);
+			REQUIRE(target.readAsImage(actual));
+			CHECK(actual == expected);
+		};
+		checkCopy(texture, src, dst);
+		checkCopy(srgb, tile, srgbDst);
+		checkCopy(second, smaller, secondDst);
 	}
 
 	TEST_CASE("RenderTextureOps.Metal.benchmark", "[.benchmark]")

@@ -42,6 +42,9 @@ their last resolved image; gallery:
   so rectangles touching at an edge or corner are disjoint. The fallback submits
   two copies together through a reusable texture in the original format.
   Both paths preserve stored texels, including sRGB and floating-point data.
+- **Metal.** Disjoint regions of mip 0 use a single blit. [Metal does not
+  guarantee the result for overlapping regions](https://developer.apple.com/documentation/metal/mtlblitcommandencoder/copy%28from%3Asourceslice%3Asourcelevel%3Asourceorigin%3Asourcesize%3Ato%3Adestinationslice%3Adestinationlevel%3Adestinationorigin%3A%29),
+  so even a one-texel overlap requires the workspace fallback.
 - **D3D11.1.** A single [`CopySubresourceRegion1`](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11devicecontext1-copysubresourceregion1)
   within mip 0 requires Context1 and `CopyWithOverlap` even for disjoint regions.
   Without driver support the runtime drops same-subresource copies. Keep the

@@ -189,6 +189,16 @@ TEST_CASE("RenderTextureOps.copy_preserves_saved_texels_all_formats")
 		}
 		REQUIRE(output.read(std::span{ actual }));
 		CHECK(actual == expected);
+
+		// The original input still holds the same bytes for a disjoint copy.
+		RenderTextureOps::CopyWithin(input, Rect{ 0, 0, 3, 5 }, Point{ 4, 0 }, work);
+		expected = bytes;
+		for (size_t y = 0; y < 5; ++y)
+		{
+			std::memcpy(expected.data() + y * stride + 4 * format.pixelSize(), bytes.data() + y * stride, 3 * format.pixelSize());
+		}
+		REQUIRE(input.read(std::span{ actual }));
+		CHECK(actual == expected);
 	}
 }
 
