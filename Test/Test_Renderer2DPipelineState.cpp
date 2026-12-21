@@ -96,6 +96,66 @@ TEST_CASE("Renderer2D.pipeline_texture_constants")
 	}
 }
 
+TEST_CASE("Renderer2D.pipeline_state_cancellation")
+{
+	const PipelineSceneScope scope;
+	const auto config = Scene::GetConfig();
+	const ScopeExit restore{ [&] { Scene::Configure(config); } };
+	Scene::Configure(SceneConfig::Fixed({ 32, 8 }));
+	const ScopedRenderStates2D nearest{ SamplerState::ClampNearest };
+	Image pixels{ 2, 1, Palette::Red };
+	pixels[0][1] = Palette::Lime;
+	const Texture texture{ pixels };
+	REQUIRE(texture);
+	const auto tile = texture.resized(8, 8);
+	REQUIRE(System::Update());
+
+	const auto overlay = [&](const bool draw)
+	{
+		const Transformer2D shift{ Mat3x2::Translate(4, 0) };
+		const ScopedColorMul2D mul{ Palette::Cyan };
+		const ScopedColorAdd2D add{ Palette::Blue };
+		const ScopedRenderStates2D states{ BlendState::Additive, SamplerState::ClampLinear };
+		if (draw) { tile.draw(); }
+	};
+	const auto capture = [&](const bool cancel, const bool flush)
+	{
+		return CapturePipelineDraw([&]
+		{
+			tile.draw();
+			if (cancel) { overlay(false); }
+			if (flush) { Graphics2D::Flush(); }
+			tile.draw(8, 0);
+			overlay(true);
+			tile.draw(11, 0); // Overwrite the last column of the additive overlay.
+		});
+	};
+
+	const auto reference = capture(false, false);
+	CHECK(reference.metrics.drawCalls == 3);
+	CHECK(reference.metrics.triangleCount == 8);
+	REQUIRE(reference.image.size() == Size{ 32, 8 });
+	const auto* row = reference.image[4];
+	CHECK(row[3] == Palette::Red);
+	CHECK(row[4] == Palette::Cyan);
+	CHECK(row[8].r == 255);
+	CHECK(InRange(row[8].g, uint8{ 155 }, uint8{ 164 })); // Linear sample at 5/8 between texels.
+	CHECK(row[8].b == 255);
+	CHECK(row[10] == Palette::White);
+	CHECK(row[11] == Palette::Red);
+	CHECK(row[14] == Palette::Red);
+	CHECK(row[15] == Palette::Lime);
+
+	for (const bool flush : { false, true })
+	{
+		CAPTURE(flush);
+		const auto actual = capture(true, flush);
+		CHECK(actual.image == reference.image);
+		CHECK(actual.metrics.drawCalls == (flush ? 4 : 3));
+		CHECK(actual.metrics.triangleCount == 8);
+	}
+}
+
 # if SIV3D_PLATFORM(MACOS)
 
 TEST_CASE("Renderer2D.pipeline_shader_blend_restore")

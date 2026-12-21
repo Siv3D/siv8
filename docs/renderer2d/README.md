@@ -263,7 +263,8 @@ not extended lines across the circle; gallery:
 | Public shape methods | Normalize arguments and preserve documented geometry/color contracts |
 | Shared `ISiv3DRenderer2D` (`CRenderer2D`) | Prepare reusable contours (Bezier, SuperEllipse) and backend-independent assets (shadow texture) |
 | `Vertex2DBuilder` | Choose bounded detail ([tessellation budgets](../geometry2d/rounded-drawing.md)) and emit directly through backend upload cursors (`outer()` / `asPolygon()` stay independent of draw scale) |
-| Backend & command manager | Own GPU resources, buffer growth, retention, state coalescing, batching, and execution |
+| Shared [state commands](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateCommands.hpp) | Record drawing state and transforms for the command manager |
+| Backend & command manager | Own GPU resources, buffer growth, retention, batching, and execution |
 
 Do not merge custom-shader and texture state helpers (their resource retention
 rules differ), and keep `EngineShader` IDs distinct from scoped user shaders.
@@ -341,13 +342,17 @@ copies into `D3D11_MAP_WRITE_*` buffers at submission.
 
 ## State update coalescing and transforms
 
-- **State coalescing**
-  ([Renderer2DStateUpdate.hpp](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateUpdate.hpp)):
-  Cancels a pending state change if restored to the last recorded value before a
-  draw or flush, keeping adjacent draws batched. Texture updates return early on
-  unchanged IDs before retention lookup, whereas custom-shader updates retain
+- **State coalescing**. The [state recorder](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateCommands.hpp)
+  shares one pending-change mask with the backend's resource commands. Restoring
+  the last recorded value before the next draw or flush cancels that change.
+  Sampler slots are independent for each shader stage. Preserve the same order
+  when starting a command list and when flushing changes, with the combined
+  transform after the shader bindings. See the
+  [batching and pixel tests](../../Test/Test_Renderer2DPipelineState.cpp).
+- **Resource retention**. The [update helpers](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateUpdate.hpp)
+  skip retention for unchanged texture IDs, whereas custom-shader updates retain
   the shader whenever a change is already pending. Command-manager `flush()`
-  keeps retained resource maps; `reset()` clears them.
+  keeps retained resource maps and `reset()` clears them.
 - **State equality** must agree at compile time and runtime, including the
   sign of zero in `minLOD`. Apple Clang cannot evaluate `std::bit_cast` on
   these bit-fields in a constant expression. When adding a blend, sampler or
