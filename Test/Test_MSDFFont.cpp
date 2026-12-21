@@ -440,6 +440,14 @@ TEST_CASE("MSDFFont.nested_effect_restores_custom_shader_across_fallback")
 			CHECK(effect.shaders[1] == (customText ? Font::GetPixelShader(FontMethod::Bitmap) : custom));
 			CHECK(effect.shaders[2] == effect.shaders[0]);
 			CHECK(Graphics2D::GetCustomPixelShader() == custom);
+			if (direction == ReadingDirection::LeftToRight)
+			{
+				const auto expected = effect.shaders;
+				effect.shaders.clear();
+				REQUIRE(mixed.draw(style, RectF{ 0, 0, 280, 128 }, effect).fits());
+				CHECK((effect.shaders == expected));
+				CHECK(Graphics2D::GetCustomPixelShader() == custom);
+			}
 		}
 	}
 }
@@ -474,6 +482,72 @@ TEST_CASE("MSDFFont.nested_effect_restores_style")
 	});
 	const Image actual = RenderMSDF(size, [&] { label.draw(outerStyle, 12, 12, effect); });
 	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+}
+
+TEST_CASE("MSDFFont.paragraph_effect_preserves_outer_layout")
+{
+	const Font font{ FontMethod::MSDF, 36, 8, Typeface::Regular };
+	const Font other{ FontMethod::MSDF, 24, 8, Typeface::Bold };
+	const auto outer = font(U"AV\nBC");
+	const auto inner = other(U"Z");
+	const auto style = TextStyle::Outline(3, Palette::Red);
+	const auto shadow = TextStyle::Shadow({ 2, 3 }, Palette::Blue);
+	const RectF area{ 12, 8, 128, 144 };
+	const RectF small{ 144, 8, 72, 64 };
+	const TextDrawOptions options{ .wrap = TextWrap::BudouX, .maxLines = 2, .lineSpacing = 4 };
+	constexpr Size size{ 224, 160 };
+	const Image reference = RenderMSDF(size, [&]
+	{
+		REQUIRE(inner.draw(shadow, small).fits());
+		outer.draw(style, area.pos);
+	});
+	const Image direct = RenderMSDF(size, [&]
+	{
+		REQUIRE(inner.draw(shadow, small).fits());
+		REQUIRE(outer.draw(style, area).fits());
+	});
+	CHECK_THAT(direct, s3d::ImageDrawingTest::ImageEquals(reference));
+
+	struct Nested final : ITextEffect
+	{
+		const DrawableText* label;
+		RectF* outerArea;
+		DrawableText other;
+		TextStyle style;
+		RectF box;
+
+		void draw(const TextureRegion& region, const GlyphContext& context) const override
+		{
+			if (context.index == 0)
+			{
+				outerArea->x += 80;
+				CHECK_FALSE(label->fits(box).fits);
+				REQUIRE(other.draw(style, box).fits());
+			}
+			region.draw(context.pos);
+		}
+	};
+	Nested effect;
+	RectF movingArea = area;
+	effect.outerArea = &movingArea;
+	effect.label = &outer;
+	effect.other = inner;
+	effect.style = shadow;
+	effect.box = small;
+	const auto measured = outer.fits(style, area, options);
+	REQUIRE(measured.fits);
+	const Image expected = RenderMSDF(size, [&]
+	{
+		REQUIRE(inner.draw(shadow, small).fits());
+		REQUIRE(outer.draw(style, area, options).fits());
+	});
+	const Image actual = RenderMSDF(size, [&]
+	{
+		const auto result = outer.draw(style, movingArea, options, effect);
+		REQUIRE(result.fits());
+		CHECK(result.region == measured.region);
+	});
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(expected));
 }
 
 TEST_CASE("MSDFFont.atlas_dimensions")

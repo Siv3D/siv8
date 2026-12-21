@@ -2,7 +2,7 @@
 
 Compare placement, wrapping and glyph positions with the same M+ Regular
 face at size 40. The two columns use Bitmap and MSDF rendering. The box
-examples use the glyph-based layout for custom text styles and effects.
+examples compare ordinary paragraph measurement with a custom drawing effect.
 
 ## Execution
 
@@ -20,12 +20,12 @@ examples use the glyph-based layout for custom text styles and effects.
 
 - The orange points stay at the centers of the horizontal and vertical
   layouts. The second Japanese column sits to the left of the first.
-- The trailing newline leaves a blank line. Both renderers report the same height
-  for the unconstrained text, `fits(TextStyle::Default(), area)` and
-  `draw(area, trace)`.
-- Both narrow boxes truncate the text. The layout fits within 125 and 22 px,
-  respectively. The narrower box omits the three dots because they cannot fit.
-  The effect overload reserves one full line even at a height of 1 px.
+- The trailing newline leaves a blank line. Both renderers report the same
+  height for the unconstrained text, `fits(area)` and `draw(area, trace)`.
+- At 125 px the last visible character is an ellipsis (U+2026). At 22 px
+  neither the first letter nor the ellipsis fits. Both boxes report truncation.
+- The 1 px high box reports truncation and a layout height of zero. No glyph
+  textures appear in that row.
 - The last two rows compare the sum of advances before B (orange line)
   with its observed start, including Bitmap pixel rounding. Increasing
   MSDF padding must leave B at the same tab stop.
@@ -93,7 +93,7 @@ void Main()
 		row(180, U"Center anchor", U"Horizontal / vertical");
 		row(312, U"Trailing newline", U"Ag\\n");
 		row(430, U"Ellipsis", U"Too long to fit");
-		row(520, U"Narrower than ...", U"Too long to fit");
+		row(520, U"Narrower than …", U"Too long to fit");
 		row(610, U"One pixel high", U"Ag");
 		row(700, U"Five-space tab", U"AV\\tB");
 		row(790, U"Extra MSDF padding", U"AV\\tB");
@@ -114,7 +114,7 @@ void Main()
 			const auto box = [&](StringView input, const RectF& area, bool height)
 			{
 				const auto text = font(input);
-				const auto measured = text.fits(TextStyle::Default(), area);
+				const auto measured = text.fits(area);
 				area.drawFrame(0, 2, orange);
 				GlyphTrace trace;
 				const auto drawn = text.draw(area, trace);
@@ -123,9 +123,10 @@ void Main()
 				const double a = (height ? measured.region.h : measured.region.w);
 				const double b = (height ? drawn.region.h : drawn.region.w);
 				const double y = area.y + (Max(area.h, font.height()) / 2);
-				const bool differs = ((measured.fits != drawn.fits) || (measured.region != drawn.region)
-					|| (height ? (b != text.region().h) : (area.w < b)));
-				note(U"Box  ", area.w, U" x ", area.h, U"     fits = ", drawn.fits).draw(x + 196, y - 29, muted);
+				const bool differs = ((not drawn.succeeded()) || (measured.fits != drawn.fits())
+					|| (measured.region != drawn.region) || (area.w < drawn.region.w) || (area.h < drawn.region.h)
+					|| ((input == U"Ag\n") && (b != text.region().h)));
+				note(U"Box  ", area.w, U" x ", area.h, U"     truncated = ", drawn.isTruncated()).draw(x + 196, y - 29, muted);
 				label((height ? U"Height" : U"Width"), U"   ", ToFixed(a, 3), U"  /  ", ToFixed(b, 3))
 					.draw(x + 196, y + 1, differs ? pink : cyan);
 				if (input == U"Ag\n")

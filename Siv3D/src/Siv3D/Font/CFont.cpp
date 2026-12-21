@@ -12,7 +12,6 @@
 # include "CFont.hpp"
 # include <Siv3D/TextStyle.hpp>
 # include "DrawableTextLayout.hpp"
-# include <Siv3D/TextLayoutResult.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
@@ -633,17 +632,17 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	TextLayoutResult CFont::processDrawableText(const DrawableText& label, const Vec2 pos, const double size, const TextStyle& style,
-		const ITextEffect* effect, const bool useBasePos, const SizeF* area)
+	RectF CFont::processDrawableText(const DrawableText& label, const Vec2 pos, const double size, const TextStyle& style,
+		const ITextEffect* effect, const bool useBasePos)
 	{
-		if ((not label.m_font) || (area && (label.m_readingDirection != ReadingDirection::LeftToRight)))
+		if (not label.m_font)
 		{
 			return{};
 		}
 
 		auto& font = *m_fonts[label.m_font.id()];
 		const auto& info = font.getInfo();
-		return DrawableTextLayout{ label, info, size, style }.process(font, pos, size, style, effect, useBasePos, area);
+		return DrawableTextLayout{ label, info, size, style }.process(font, pos, size, style, effect, useBasePos);
 	}
 
 	////////////////////////////////////////////////////////////////

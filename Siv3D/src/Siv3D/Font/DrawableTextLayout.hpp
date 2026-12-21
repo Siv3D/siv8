@@ -21,7 +21,7 @@ namespace s3d
 	class DrawableTextDrawing;
 	struct FontFaceInfo;
 
-	// DrawableText の配置。初回に解決した字形を再利用し、改行位置とタブ幅は配置ごとに決める。
+	// 位置指定と図形化に使う配置。初回に解決した字形を再利用し、明示改行で行や列を区切る。
 	class DrawableTextLayout
 	{
 	public:
@@ -38,29 +38,24 @@ namespace s3d
 		Array<double> advances() const;
 
 		[[nodiscard]]
-		TextLayoutResult process(FontData& font, Vec2 pos, double size, const TextStyle& style, const ITextEffect* effect,
-			bool useBasePos, const SizeF* area);
+		RectF process(FontData& font, Vec2 pos, double size, const TextStyle& style, const ITextEffect* effect,
+			bool useBasePos) const;
 
 		// 描画と図形化には同じ基線と字形の位置補正を渡す。改行以外の制御文字は空の図形にも対応する。
 		SizeF visit(const Vec2 topLeft, const auto& emit) const
 		{
-			size_t row = 0, wrap = 0;
+			size_t row = 0;
 			double width = 0;
 			Pen pen;
-			for (size_t i = 0; i < m_end;)
+			for (size_t i = 0; i < m_count;)
 			{
-				const bool newline = (character(i) == U'\n');
-				if (newline || ((wrap < m_wraps.size()) && (m_wraps[wrap] == i)))
+				if (character(i) == U'\n')
 				{
 					width = Max(width, pen.right);
 					++row;
 					pen = {};
-					if (newline)
-					{
-						++i;
-						continue;
-					}
-					++wrap;
+					++i;
+					continue;
 				}
 				const Vec2 baseline{ topLeft.x, (topLeft.y + m_ascender + row * m_height) };
 				i = advance(pen, i, baseline, emit);
@@ -85,8 +80,7 @@ namespace s3d
 		const double m_spacing;
 		const double m_space;
 		const int32 m_tabSize;
-		size_t m_end;
-		Array<size_t> m_wraps;
+		const size_t m_count;
 
 		[[nodiscard]]
 		RectF columns(const FontFaceInfo& info, Vec2 origin, DrawableTextDrawing* drawing) const;
@@ -96,7 +90,7 @@ namespace s3d
 		{
 			double x = 0, width = 0;
 			size_t lineCount = 1;
-			for (size_t i = 0; i < m_end; ++i)
+			for (size_t i = 0; i < m_count; ++i)
 			{
 				const char32 ch = character(i);
 				const double dx = ((ch == U'\t') ? tab(x) : (m_label.m_positions[i].advance.x * m_scale));
@@ -153,7 +147,7 @@ namespace s3d
 				emit(index, glyphs[index], (baseline + pen.pos + position.offset * m_scale), baseline.y);
 				pen.pos += (position.advance * m_scale);
 				++index;
-			} while ((index < m_end) && (glyphs[index].pos == cluster));
+			} while ((index < m_count) && (glyphs[index].pos == cluster));
 			pen.gap = Max(m_spacing, (left - pen.pos.x));
 			pen.right = Max(pen.right, pen.pos.x);
 			return index;

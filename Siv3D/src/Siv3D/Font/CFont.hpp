@@ -199,6 +199,9 @@ namespace s3d
 		bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
 			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader) override;
 
+		[[nodiscard]]
+		bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) override;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	generateOutlineGlyphByGlyphIndex
@@ -306,8 +309,8 @@ namespace s3d
 		void resolveDrawableText(const DrawableText& label, EnableLigatures ligatures) override;
 
 		[[nodiscard]]
-		TextLayoutResult processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
-			const ITextEffect* effect, bool useBasePos, const SizeF* area) override;
+		RectF processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
+			const ITextEffect* effect, bool useBasePos) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -351,6 +354,9 @@ namespace s3d
 		HashMap<Font::IDType, Array<Font>> m_fallbackFonts;
 
 		std::unique_ptr<FontShader> m_shader;
+
+		[[nodiscard]]
+		bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs);
 
 		struct RunFont
 		{

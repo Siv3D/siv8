@@ -554,10 +554,25 @@ TEST_CASE("TextRendering.label_draw_benchmark", "[.benchmark]")
 	const RenderTexture output{ Size{ 480, 160 }, Palette::Black };
 	REQUIRE(font);
 	REQUIRE(output);
-	const ScopedRenderTarget2D target{ output };
 	const Vec2 pos{ 8, 6 };
 	const RectF box{ pos, 440, 140 };
 	Image pixels;
+	const auto measureDraw = [&](const char* name, const size_t n, const auto& draw, const size_t batch)
+	{
+		// Readback alone does not rewind Metal's per-frame vertex and index buffers.
+		REQUIRE(System::Update());
+		const ScopedRenderTarget2D target{ output };
+		REQUIRE(draw() > 0);
+		REQUIRE(output.readAsImage(pixels));
+		Measure(name, n, draw, batch);
+		REQUIRE(output.readAsImage(pixels));
+
+		// Verify a submission still reaches the target at the end of the batch.
+		output.clear(Palette::Black);
+		REQUIRE(draw() > 0);
+		REQUIRE(output.readAsImage(pixels));
+		REQUIRE(std::ranges::any_of(pixels, [](Color pixel) { return (pixel != Palette::Black); }));
+	};
 	for (const size_t n : { 4, 16, 48, 256, 4096 })
 	{
 		const auto text = Repeat(Dialogue, n);
@@ -567,15 +582,21 @@ TEST_CASE("TextRendering.label_draw_benchmark", "[.benchmark]")
 		const auto batch = std::clamp<size_t>(1024 / n, 1, 128);
 		const auto measure = [&](const char* name, const auto& draw)
 		{
-			REQUIRE(draw() > 0);
-			REQUIRE(output.readAsImage(pixels));
-			Measure(name, n, draw, batch);
-			REQUIRE(output.readAsImage(pixels));
+			measureDraw(name, n, draw, batch);
 		};
 		measure("pos-new", [&] { return font(text).draw(pos).w; });
 		measure("pos-held", [&] { return label.draw(pos).w; });
 		measure("area-new", [&] { return font(text).draw(box).region.w; });
 		measure("area-held", [&] { return label.draw(box).region.w; });
+		const auto outline = TextStyle::Outline(3.0, Palette::Black);
+		measure("outline-new", [&] { return font(text).draw(outline, box).region.w; });
+		measure("outline-held", [&] { return label.draw(outline, box).region.w; });
+		auto spaced = outline;
+		spaced.characterSpacing = 1.5;
+		spaced.lineSpacing = 1.1;
+		const auto tracked = font(text);
+		measure("spaced-new", [&] { return font(text).draw(spaced, box).region.w; });
+		measure("spaced-held", [&] { return tracked.draw(spaced, box).region.w; });
 		const auto styled = font(rich);
 		measure("rich-pos-new", [&] { return font(rich).draw(pos).w; });
 		measure("rich-pos-held", [&] { return styled.draw(pos).w; });
@@ -596,8 +617,7 @@ TEST_CASE("TextRendering.label_draw_benchmark", "[.benchmark]")
 
 	REQUIRE(font.preload(U"SCORE 0123456789"));
 	int32 score = 10000;
-	Measure("score-new", 11, [&] { return font(U"SCORE ", ++score).draw(pos).w; }, 128);
-	REQUIRE(output.readAsImage(pixels));
+	measureDraw("score-new", 11, [&] { return font(U"SCORE ", ++score).draw(pos).w; }, 128);
 }
 
 TEST_CASE("TextRendering.layout_benchmark", "[.benchmark]")

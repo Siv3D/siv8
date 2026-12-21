@@ -4,11 +4,18 @@
 
 ## 横書きの計測と描画
 
-[DrawableText の横書き](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は [TextLine と共通の文字体系判定](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)と字形形成を使う。`Font::getResolvedGlyphs()` は低水準の従来の設定を保つため、字形番号や個数が違うことがある。エフェクトの添字には実際に描くラベルの `resolvedGlyphs()` を使う。解決結果と対応する送り・位置補正は主書体の基本サイズで保持する。制御文字の分も含めて 1 要素あたり 32 バイト追加で使う。
+[DrawableText の横書き](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は [TextLine と共通の文字体系判定](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)と字形形成を使う。`Font::getResolvedGlyphs()` は低水準の従来の設定を保つため、字形番号や個数が違うことがある。位置指定のエフェクトの添字にはラベルの `resolvedGlyphs()` を使う。解決結果と対応する送り・位置補正は主書体の基本サイズで保持する。制御文字の分も含めて 1 要素あたり 32 バイト追加で使う。
 
 位置指定では同じラベルを異なるサイズや字間で使う場合、位置や色を変える場合も字形形成を繰り返さない。行の高さと基線は主書体が基準。代替書体、カーニング、結合記号の位置補正を[効果付き描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)と[輪郭・多角形](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で共有する。画像の余白は幅に含めない。描画時に表示する字形を担当書体ごとに準備するので、計測後も `font.getTexture()` は空のことがある。
 
-通常文の `draw(area)` と `draw(size, area)` は [通常文とリッチテキストの段落配置](text-line.md#ラベルの配置と再利用)を使う。`TextStyle` や `ITextEffect` を渡す矩形版は、位置指定で使う字形のクラスタ単位で折り返す。こちらの事前計測は `fits(style, area)` とし、効果だけを渡すときは `TextStyle::Default()` を指定する。同一クラスタ内には字間を入れない。どの矩形版も左から右の横書き専用で、明示した RTL や縦書きは描画せず失敗を返す。
+矩形版はすべて [TextLayout の段落配置](text-line.md#ラベルの配置と再利用)を使う。明示的な RTL・縦書きは描画せず失敗を返す。通常文の `draw(style, area, options, effect)` でも禁則・文節境界・行数上限・省略を指定できる。同じ `style` と `options` を `fits(style, area, options)` に渡すと描画前に計測できる。位置指定では LF が改行、段落では単独 CR も改行になる。
+
+### 矩形のスタイルと効果
+
+- [TextStyle](../../Siv3D/include/Siv3D/TextStyle.hpp) の `characterSpacing` と `lineSpacing` は段落の `characterSpacing` と `lineHeightScale` に対応する。行のベースラインを保ち、行高に倍率を掛けてから、`TextDrawOptions::lineSpacing` のピクセル数を行の間に加える。輪郭・影・色や効果だけの変更では同じ配置を再利用する。
+- 字間は同じ行に次のクラスタがあるときにだけ加える。書体・色や画像の境界をまたぐ。合字の内部やタブ位置への移動の前後には加えない。行末の再形成と省略で字形が変わるため、最終的な送りは配置が決まった行のクラスタから求める。選択範囲とキャレットもその送りを使う。
+- [GlyphContext](../../Siv3D/include/Siv3D/GlyphContext.hpp) の `index` と `totalGlyphCount` は段落の表示グリフ列が基準。タブ・改行・非表示部分は数えず、表示する空白と生成した「…」は数える。折り返しで合字が変わることもあるため、位置指定用の字形列をこの番号で参照しない。
+- [描画処理](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は全区間の画像を準備してから効果を呼ぶ。効果内から同じラベルを別の枠で使っても、外側の配置は描画終了まで保持する。別の段落による作業配列の更新や MSDF のパラメーターの変更も考慮する。[入れ子の描画試験](../../Test/Test_MSDFFont.cpp)を参照。
 
 ## 縦書きの計測と描画
 
@@ -26,11 +33,11 @@
 | 入力と比較する値 | 移行前 Bitmap | 移行前 MSDF | 移行後の両方式 |
 |---|---:|---:|---:|
 | `U"Ag\n"` を 160 × 120 に配置した高さ | 112 | 56 | 112 |
-| `U"Too long to fit"` を幅 125 で省略した幅 | 126.219 | 128.219 | 114.063 |
+| `U"Too long to fit"` を幅 125 で省略した幅 | 126.219 | 128.219 | 120.125 |
 | 同じ文を幅 22 で省略した幅 | 30.625 | 32.625 | 0 |
-| `U"Ag"` を高さ 1 に配置した高さ | 56 | 56 | 56 |
+| `U"Ag"` を高さ 1 に配置した高さ | 56 | 56 | 0 |
 
-幅 22 では先頭の T もピリオド 3 個も入らない。記号を置けない場合でも、先頭に入る文字があればその分は表示する。最低 1 行を確保し、全文を表示できたら高さ 1 でも `fits` は真になる。[効果付きの配置規則](../../Siv3D/include/Siv3D/DrawableText.hpp)と[計測条件](text-rendering-baseline.md)を参照。
+幅 125 では「Too …」を表示する。幅 22 では先頭の T も省略記号も収まらない。高さ 1 では 0 行になる。どちらも描画は成功し、`isTruncated()` は真になる。[矩形の描画結果](../../Siv3D/include/Siv3D/TextDrawResult.hpp)と[計測条件](text-rendering-baseline.md)を参照。
 
 ## タブと制御文字
 
@@ -38,7 +45,7 @@
 
 [`setTabSize(0)`](../../Siv3D/include/Siv3D/Font.hpp) は前の文字の送りを維持し、タブ自身の送りを 0 にする。タブの前後は字形形成の区切りなので、タブを削除した場合とカーニングが異なることがある。横書き、縦書き、矩形内の配置、[図形化](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で [GetTabAdvance](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheCommon.cpp) を共有する。
 
-[制御文字の比較](../../Test/Test_FontGlyph.cpp)では `U"AV\tB\r\nC"` と LF 版は高さ 112、単独 CR 版は 56。連続タブと末尾空白を含む例でも制約なしと十分広い矩形の計測値は一致した。漢字 300 種の追加でアトラス高が 256 から Bitmap で 512、MSDF で 768 になった前後と、先に漢字を追加した場合で、`U"AV\tB\nC"` の計測領域に差はなかった。
+[制御文字の比較](../../Test/Test_FontGlyph.cpp)では `U"AV\tB\r\nC"` と LF 版は高さ 112。単独 CR 版は位置指定で 56、矩形内では 112。連続タブと末尾空白を含む例でも制約なしと十分広い矩形の計測値は一致した。漢字 300 種の追加でアトラス高が 256 から Bitmap で 512、MSDF で 768 になった前後と、先に漢字を追加した場合で、`U"AV\tB\nC"` の計測領域に差はなかった。
 
 ## Print と SimpleGUI
 

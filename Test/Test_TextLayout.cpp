@@ -491,7 +491,7 @@ TEST_CASE("TextLayout.retained_plain_and_rich_labels")
 		const auto label = font(direction, text);
 		CHECK_FALSE(label.draw(box).succeeded());
 		CHECK_FALSE(label.fits(box).fits);
-		CHECK_FALSE(label.draw(TextStyle::Default(), box).fits);
+		CHECK_FALSE(label.draw(TextStyle::Default(), box).fits());
 		CHECK(label.fits(TextStyle::Default(), box).region == RectF{});
 	}
 }
@@ -692,4 +692,97 @@ TEST_CASE("TextLayout.reflow_across_ligatures_and_styles")
 	CHECK(copy.lines().size() == 1);
 	CHECK(copy.glyphs().size() == 4);
 	CHECK(copy.spans()[1].source == TextRange{ 2, 6 });
+}
+
+TEST_CASE("TextLayout.character_spacing_and_line_height")
+{
+	using enum TextLineBreak;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	constexpr double gap = 3.5;
+	const double width = (2 * em + gap);
+	const double height = (font.height() * 1.25);
+	RichText message;
+	message.append(U"あ").append(U"いう", { .color = Palette::Orange });
+	TextLayout layout{ font, message, { .width = width, .lineSpacing = 4, .characterSpacing = gap, .lineHeightScale = 1.25 } };
+	CheckLines(layout, { { 0, 2, Allowed }, { 2, 3, EndOfText } });
+	CHECK(layout.width() == width);
+	CHECK(layout.height() == (2 * height + 4));
+	CHECK(layout.lines().front().baseline.y == font.ascender());
+	CHECK(layout.lines().back().baseline.y == (font.ascender() + height + 4));
+	REQUIRE(layout.glyphs().size() == 3);
+	CHECK(layout.glyphs()[1].pen.x == (em + gap));
+	CHECK(layout.glyphs()[2].pen.x == 0);
+	const auto caret = layout.caretRect({ 1 });
+	REQUIRE(caret);
+	CHECK(caret->x == (em + gap));
+	CHECK(caret->h == height);
+	CHECK(layout.selectionRects({ 0, 1 }) == Array<RectF>{ RectF{ 0, 0, em + gap, height } });
+	const auto hit = layout.hitTest({ em + gap + 1, 1 });
+	REQUIRE(hit);
+	CHECK(hit->source == TextRange{ 1, 2 });
+
+	const double clipped = (em + gap + TextLine{ font, U"…" }.width());
+	REQUIRE(layout.reflow(clipped, height));
+	REQUIRE(layout.isTruncated());
+	REQUIRE(layout.lines().size() == 1);
+	CHECK(layout.lines().front().ellipsis);
+	CHECK(layout.width() == clipped);
+	CHECK(layout.hiddenRange() == TextRange{ 1, 3 });
+	CHECK(layout.runs().back().pen.x == (em + gap));
+	REQUIRE(layout.reflow(width, height - 1));
+	CHECK(layout.lines().isEmpty());
+	REQUIRE(layout.reflow(width));
+	CHECK(layout.fits());
+	CHECK(layout.height() == (2 * height + 4));
+
+	const TextLayout tight{ font, U"あ\nい", { .lineHeightScale = 0.5 } };
+	REQUIRE(tight.lines().size() == 2);
+	CHECK(tight.height() == font.height());
+	CHECK(tight.lines().back().baseline.y == (font.ascender() + font.height() * 0.5));
+	CHECK_FALSE(TextLayout{ font, U"あ", { .lineHeightScale = 0 } });
+}
+
+TEST_CASE("TextLayout.spacing_across_clusters")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const Font marks{ 40, Typeface::Oxanium_ExtraBold };
+	constexpr double gap = 4;
+	const TextLayout marksPlain{ marks, U"t\u0301t" };
+	const TextLayout marksSpaced{ marks, U"t\u0301t", { .characterSpacing = gap } };
+	REQUIRE(marksPlain.glyphs().size() == 3);
+	REQUIRE(marksSpaced.glyphs().size() == 3);
+	CHECK(marksSpaced.glyphs()[1].pen == marksPlain.glyphs()[1].pen);
+	CHECK(marksSpaced.glyphs()[2].pen.x == (marksPlain.glyphs()[2].pen.x + gap));
+	CHECK(marksSpaced.width() == (marksPlain.width() + gap));
+
+	const Image image{ 8, 8, Palette::Blue };
+	const TextIcon icon{ image, U"key" };
+	RichText message;
+	message.append(U"あ").append(icon).append(U"い");
+	const TextLayout icons{ font, message, { .characterSpacing = gap } };
+	const double em = TextLine{ font, U"あ" }.width();
+	REQUIRE(icons.runs().size() == 3);
+	CHECK(icons.runs()[1].pen.x == (em + gap));
+	CHECK(icons.runs()[2].pen.x == (em + 2 * gap + icon.advance(32)));
+
+	const double tabStop = TextLine{ font, U"あ\t" }.width();
+	const double width = (tabStop + TextLine{ font, U"…" }.width());
+	const TextLayout tab{ font, U"あ\t\nい", { .width = width, .maxLines = 1, .characterSpacing = tabStop } };
+	REQUIRE(tab.isTruncated());
+	CHECK(tab.hiddenRange() == TextRange{ 2, 4 });
+	CHECK(tab.width() == width);
+
+	TextLayout word{ font, U"office", { .overflow = TextOverflow::Stop, .characterSpacing = gap } };
+	REQUIRE(word.glyphs().size() == 4);
+	CHECK(word.width() == (TextLine{ font, U"office" }.width() + 3 * gap));
+	REQUIRE(word.reflow(32));
+	REQUIRE(word.fits());
+	REQUIRE(word.lines().size() > 1);
+	for (const auto& row : word.lines())
+	{
+		const auto part = StringView{ word.text() }.substr(row.source.begin, row.source.end - row.source.begin);
+		const TextLayout expected{ font, part, { .characterSpacing = gap } };
+		CHECK(row.width == expected.width());
+	}
 }

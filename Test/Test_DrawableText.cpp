@@ -84,15 +84,16 @@ TEST_CASE("DrawableText.measurement_and_visible_glyphs")
 		const RectF area{ pos, line.width(), 200 };
 		const auto measured = text.fits(TextStyle::Default(), size, area);
 		CHECK(measured.fits);
-		CHECK(measured.region == text.region(size, pos));
+		CHECK(measured.region == line.region(pos));
 		CHECK_FALSE(font.getTexture());
 		CHECK_FALSE(fallback.getTexture());
 
 		const RenderTexture output{ Size{ 384, 192 }, Palette::Black };
 		const ScopedRenderTarget2D target{ output };
 		const auto clipped = font(U"AV\nあ").draw(TextStyle::Default(), RectF{ pos, 300, font.height() });
-		CHECK_FALSE(clipped.fits);
-		CHECK(clipped.region.w == (TextLine{ font, U"AV" }.width() + 3 * TextLine{ font, U"." }.width()));
+		CHECK(clipped.isTruncated());
+		CHECK(clipped.hiddenRange == TextRange{ 2, 4 });
+		CHECK(clipped.region.w == (TextLine{ font, U"AV" }.width() + TextLine{ font, U"…" }.width()));
 		CHECK(font.getTexture());
 		CHECK_FALSE(fallback.getTexture());
 		CHECK(text.draw(TextStyle::Default(), size, area).region == measured.region);
@@ -139,7 +140,7 @@ TEST_CASE("DrawableText.positioned_marks_and_spacing")
 		const double single = Max(mark.pen.x, line.glyphs().back().advance.x);
 		const RectF twoRows{ pos, single, 2 * line.height() };
 		GlyphPositions wrapped;
-		REQUIRE(text.draw(style, size, twoRows, wrapped).fits);
+		REQUIRE(text.draw(style, size, twoRows, wrapped).fits());
 		REQUIRE(wrapped.positions.size() == 3);
 		CHECK(wrapped.positions[1] == spaced.positions[1]);
 		CHECK(wrapped.positions[2] == spaced.positions[0].movedBy(0, line.height()));
@@ -166,25 +167,38 @@ TEST_CASE("DrawableText.area_boundaries_and_indices")
 	const double em = TextLine{ font, U"あ" }.width();
 	const auto text = font(U"あ\tい\nう\rえ\n");
 	const double width = Max(TextLine{ font, U"あ\tい" }.width(), 2 * em);
-	const RectF area{ 11, 17, width, 3 * h };
-	CHECK(text.region(area.pos) == area);
+	// The paragraph treats the standalone CR as a mandatory break and omits controls from effect indices.
+	const RectF area{ 11, 17, width, 4 * h };
+	const RectF directArea{ area.pos, width, 3 * h };
+	CHECK(text.region(area.pos) == directArea);
 	CHECK(text.fits(style, area).fits);
 	GlyphPositions direct, wrapped;
-	CHECK(text.draw(area.pos, direct) == area);
+	CHECK(text.draw(area.pos, direct) == directArea);
 	CHECK(text.draw(area, wrapped).region == area);
 	CHECK(direct.indices == Array<Point>{ { 0, 8 }, { 2, 8 }, { 4, 8 }, { 6, 8 } });
-	CHECK(wrapped.indices == direct.indices);
-	CHECK(wrapped.positions == direct.positions);
-	CHECK_FALSE(text.fits(style, RectF{ area.pos, width, 2 * h }).fits);
+	REQUIRE(wrapped.indices == Array<Point>{ { 0, 4 }, { 1, 4 }, { 2, 4 }, { 3, 4 } });
+	REQUIRE(direct.positions.size() == 4);
+	CHECK(wrapped.positions[1] == direct.positions[1]);
+	CHECK(wrapped.lineBounds[2].x == (area.y + h));
+	CHECK(wrapped.lineBounds[3].x == (area.y + 2 * h));
+	CHECK_FALSE(text.fits(style, directArea).fits);
 	CHECK(font(U"あ\r\n").fits(style, RectF{ area.pos, em, 2 * h }).region.h == (2 * h));
 
-	// The style and effect overloads wrap by glyph cluster and always reserve the first row.
-	CHECK(font(U"あ").fits(style, RectF{ area.pos, em, 0 }).fits);
+	const RectF tiny{ area.pos, em, 0 };
+	CHECK_FALSE(text.fits(style, tiny).fits);
+	GlyphPositions empty;
+	const auto truncated = text.draw(style, tiny, empty);
+	CHECK(truncated.isTruncated());
+	CHECK(truncated.region == RectF{ area.pos, 0, 0 });
+	CHECK(truncated.hiddenRange == TextRange{ 0, text.text().size() });
+	CHECK(empty.positions.isEmpty());
+	CHECK_FALSE(text.draw(style, RectF{ area.pos, -1, h }, empty).succeeded());
+	CHECK(empty.positions.isEmpty());
 	const RectF twoRows{ area.pos, 2 * em, 2 * h };
 	CHECK(font(U"あいう").fits(style, twoRows).region == twoRows);
 	const double dot = TextLine{ font, U"." }.width();
 	const RectF narrow{ area.pos, dot, h };
-	const auto prefix = font(U".あ");
+	const auto prefix = font(U".\nあ");
 	CHECK_FALSE(prefix.fits(style, narrow).fits);
 	CHECK(prefix.fits(style, narrow).region == narrow);
 	CHECK(prefix.fits(style, RectF{ area.pos, dot, 2 * h }).region == narrow);
@@ -192,6 +206,63 @@ TEST_CASE("DrawableText.area_boundaries_and_indices")
 	CHECK(prefix.draw(narrow, visible).region == narrow);
 	CHECK(visible.positions.size() == 1);
 	CHECK(font(U"あ").fits(style, RectF{ area.pos, dot * 0.5, h }).region.w == 0);
+}
+
+TEST_CASE("DrawableText.paragraph_style_and_effect")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double h = font.height();
+	const double em = TextLine{ font, U"あ" }.width();
+	const Vec2 pos{ 17, 19 };
+	const auto text = font(U"あい、う");
+	const RectF box{ pos, 2 * em, 3 * h };
+	REQUIRE(System::Update());
+	const auto plain = text.draw(box);
+	REQUIRE(plain.fits());
+	CHECK(plain.region == box);
+	GlyphPositions wrapped;
+	const auto withEffect = text.draw(TextStyle::Default(), box, wrapped);
+	CHECK(withEffect.status == plain.status);
+	CHECK(withEffect.region == plain.region);
+	CHECK(withEffect.hiddenRange == plain.hiddenRange);
+	REQUIRE(wrapped.lineBounds.size() == 4);
+	CHECK(wrapped.lineBounds[1].x == (pos.y + h));
+	CHECK(wrapped.lineBounds[1] == wrapped.lineBounds[2]);
+	CHECK(wrapped.lineBounds[3].x == (pos.y + 2 * h));
+
+	TextStyle style;
+	style.lineSpacing = 1.25;
+	style.characterSpacing = 3;
+	const double pitch = (h * style.lineSpacing);
+	const RectF expanded{ pos, (2 * em + style.characterSpacing), 3 * pitch };
+	CHECK(text.fits(style, expanded).region == expanded);
+	GlyphPositions spaced;
+	REQUIRE(text.draw(style, expanded, spaced).fits());
+	REQUIRE(spaced.positions.size() == 4);
+	CHECK(spaced.lineBounds[1].x == (pos.y + pitch));
+	CHECK(spaced.positions[2].x == (wrapped.positions[2].x + style.characterSpacing));
+	CHECK(text.fits(box).region == box);
+
+	// A single generated ellipsis follows the displayed glyphs in the same index space.
+	const auto clipped = font(U"あい\nう\nえお");
+	const double marker = TextLine{ font, U"…" }.width();
+	const RectF twoRows{ pos, (em + Max(em, marker) + style.characterSpacing), 2 * pitch };
+	GlyphPositions visible;
+	const auto result = clipped.draw(style, twoRows, visible);
+	REQUIRE(result.isTruncated());
+	CHECK(result.hiddenRange == TextRange{ 4, 7 });
+	CHECK(result.region == clipped.fits(style, twoRows).region);
+	CHECK(visible.indices == Array<Point>{ { 0, 4 }, { 1, 4 }, { 2, 4 }, { 3, 4 } });
+
+	const TextDrawOptions stop{ .wrap = TextWrap::BudouX, .maxLines = 1, .overflow = TextOverflow::Stop };
+	GlyphPositions first;
+	const auto noMarker = clipped.draw(twoRows, stop, first);
+	REQUIRE(noMarker.isTruncated());
+	CHECK(noMarker.region == clipped.fits(twoRows, stop).region);
+	CHECK(noMarker.hiddenRange == TextRange{ 2, 7 });
+	CHECK(first.indices == Array<Point>{ { 0, 2 }, { 1, 2 } });
+	CHECK_FALSE(clipped.draw(style, twoRows, { .size = 0 }, first).succeeded());
+	CHECK(first.positions.size() == 2);
 }
 
 TEST_CASE("DrawableText.spacing_and_unavailable_marker")
@@ -208,21 +279,30 @@ TEST_CASE("DrawableText.spacing_and_unavailable_marker")
 	font.setTabSize(0);
 	style.characterSpacing = 3;
 	CHECK(font(U"あ\tい").region(style, 32) == font(U"あい").region(style, 32));
+	const auto separated = font(U"あい").region(style, 32);
+	CHECK(font(U"あ\tい").fits(style, separated).region == separated);
 
-	// The fixture has no period. Do not replace visible text with three .notdef glyphs.
+	// This fixture lacks U+2026. Keep all four visible letters until a fallback supplies the marker.
 	const Font sparse{ 40, U"../../Test/data/font/strikes.ttf" };
 	REQUIRE(sparse);
 	const RectF box = sparse(U"AAAA").region();
 	const auto prefix = sparse(U"AAAAA");
 	CHECK_FALSE(prefix.fits(TextStyle::Default(), box).fits);
 	GlyphPositions positions;
-	CHECK(prefix.draw(box, positions).region == box);
+	const auto unmarked = prefix.draw(box, positions);
+	CHECK(unmarked.region == box);
+	CHECK(unmarked.hiddenRange == TextRange{ 4, 5 });
 	CHECK(positions.positions.size() == 4);
 	REQUIRE(sparse.addFallback(font));
 	CHECK_FALSE(font.getTexture());
-	const auto measured = prefix.fits(TextStyle::Default(), box);
+	const auto updated = sparse(prefix.text());
+	const RectF taller{ box.pos, box.w, TextLine{ sparse, U"A…" }.height() };
+	const auto measured = updated.fits(TextStyle::Default(), taller);
 	CHECK_FALSE(font.getTexture());
-	CHECK(prefix.draw(TextStyle::Default(), box).region == measured.region);
+	const auto marked = updated.draw(TextStyle::Default(), taller);
+	CHECK(marked.isTruncated());
+	CHECK(marked.hiddenRange.begin < 4);
+	CHECK(marked.region == measured.region);
 	CHECK(font.getTexture());
 }
 
@@ -292,7 +372,7 @@ TEST_CASE("DrawableText.disabled_tabs")
 				CHECK(tabs.getXAdvances() == Array<double>{ 0, advances[0], 0, 0, advances[1], 0 });
 				GlyphPositions inBox;
 				const auto result = tabs.draw(region, inBox);
-				CHECK(result.fits);
+				CHECK(result.fits());
 				CHECK(result.region == region);
 				CHECK(tabs.fits(TextStyle::Default(), region).region == region);
 				CHECK(inBox.positions == expected.positions);
@@ -326,7 +406,7 @@ TEST_CASE("DrawableText.tab_stops_use_advances")
 		REQUIRE(direct.positions.size() == 3);
 		CHECK((direct.positions.back().x - single.positions.front().x) == Test::Approx(stop));
 		const auto result = text.draw(size, box, wrapped);
-		CHECK(result.fits);
+		CHECK(result.fits());
 		CHECK(result.region == region);
 		CHECK(text.fits(TextStyle::Default(), size, box).region == region);
 		CHECK(wrapped.positions == direct.positions);

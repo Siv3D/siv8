@@ -62,8 +62,10 @@ namespace s3d
 			OuterGlow,
 		} type = Type::Default;
 
+		/// @brief 行の高さに掛ける倍率。矩形内の配置には正の値を指定します。縦書きでは列幅に掛けます。
 		double lineSpacing = 1.0;
 
+		/// @brief 隣接するクラスタの間に加える字間（ピクセル）。行末や同じクラスタの内部には加えません。
 		double characterSpacing = 0.0;
 
 		[[nodiscard]]

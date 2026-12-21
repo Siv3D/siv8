@@ -122,7 +122,6 @@ namespace s3d
 	void FontData::addFallbackFont(const Font::IDType handleID, FontData& font)
 	{
 		m_fallbackFonts.push_back({ handleID, &font });
-		m_period.reset();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -962,21 +961,6 @@ namespace s3d
 			return false;
 		}
 		return true;
-	}
-
-	const ShapedGlyph* FontData::getPeriod()
-	{
-		if (not m_period)
-		{
-			Array<ShapedGlyph> result;
-			if (not shapeRun(U".", { 0, 1 }, HB_SCRIPT_COMMON, HB_LANGUAGE_INVALID, ReadingDirection::LeftToRight,
-				EnableLigatures::Yes, getInfo().baseSize, result) || (result.size() != 1) || (result.front().glyphIndex == 0))
-			{
-				return nullptr;
-			}
-			m_period = result.front();
-		}
-		return &*m_period;
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -10,7 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include <Siv3D/Array.hpp>
+# include <Siv3D/GlyphIndex.hpp>
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/ReadingDirection.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp>
@@ -23,6 +25,7 @@ namespace s3d
 	struct ITextEffect;
 	struct ResolvedGlyph;
 	struct TextStyle;
+	struct TextLineGlyph;
 
 	// 描画 1 回分の状態。表示する字形を cache し、upload に成功してから順に draw する。
 	class DrawableTextDrawing
@@ -41,6 +44,9 @@ namespace s3d
 		bool upload();
 
 		void draw(const ResolvedGlyph& glyph, int32 index, Vec2 origin, double baselineY);
+
+		// 段落の区間は描画前に全書体を準備済み。区間の書体を直接使う。
+		void drawRun(std::span<const TextLineGlyph> glyphs, size_t first, Vec2 baseline);
 
 		void drawVertical(const ResolvedGlyph& glyph, int32 index, Vec2 origin, double top, double bottom);
 
@@ -62,7 +68,9 @@ namespace s3d
 			bool verticalCOLRv1 = false;
 		};
 
-		void drawGlyph(Face& face, const ResolvedGlyph& glyph, int32 index, Vec2 origin, double top, double bottom);
+		void prepareFace(Face& face);
+
+		void drawGlyph(Face& face, GlyphIndex glyphIndex, int32 index, Vec2 origin, double top, double bottom);
 
 		Face m_primary;
 		Array<Face> m_fallbacks;

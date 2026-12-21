@@ -26,13 +26,14 @@ namespace s3d
 	struct FontOptions;
 	struct FontFaceInfo;
 	struct ITextEffect;
-	struct TextLayoutResult;
+	struct RectF;
 	struct TextSpan;
 	struct TextLineOptions;
 	struct TextLayoutLine;
 	struct TextLineRun;
 	struct TextLineGlyph;
 	class TextLine;
+	class TextLayout;
 	class PixelShader;
 
 	class SIV3D_NOVTABLE ISiv3DFont
@@ -204,6 +205,9 @@ namespace s3d
 		virtual bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
 			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader = nullptr) = 0;
 
+		[[nodiscard]]
+		virtual bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) = 0;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	generateOutlineGlyphByGlyphIndex
@@ -307,8 +311,8 @@ namespace s3d
 		virtual void resolveDrawableText(const DrawableText& label, EnableLigatures ligatures) = 0;
 
 		[[nodiscard]]
-		virtual TextLayoutResult processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
-			const ITextEffect* effect, bool useBasePos, const SizeF* area) = 0;
+		virtual RectF processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
+			const ITextEffect* effect, bool useBasePos) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

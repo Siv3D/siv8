@@ -35,6 +35,8 @@ namespace s3d
 		{
 			Normal,
 			Stored,
+			Continuation,
+			Control,
 			Tab,
 			HardBreak,
 		};
@@ -96,6 +98,8 @@ namespace s3d
 		Vec2 primary;
 		double tabWidth;
 		double spacing;
+		double characterSpacing;
+		double lineHeightScale;
 		size_t maxLines;
 		TextOverflow overflow;
 
@@ -116,6 +120,8 @@ namespace s3d
 			primary = Extents(font, *options.size);
 			tabWidth = (font.spaceXAdvance() * font.tabSize() * (*options.size / font.baseSize()));
 			spacing = config.lineSpacing;
+			characterSpacing = config.characterSpacing;
+			lineHeightScale = config.lineHeightScale;
 			maxLines = config.maxLines.value_or(std::numeric_limits<size_t>::max());
 			overflow = config.overflow;
 
@@ -217,15 +223,23 @@ namespace s3d
 						storedCount += (glyph - firstGlyph);
 					}
 				}
-				else if (not unsafe) // 合字の途中の書記素は先頭の字形に含まれる。
+				else if (unsafe)
+				{
+					kind = UnitKind::Continuation; // 合字内部の書記素に字間を加えない。
+				}
+				else
 				{
 					if (breaks[range.end] == LineBreak::Mandatory)
 					{
 						kind = UnitKind::HardBreak;
 					}
-					else if (text[range.begin] == U'\t')
+					else if ((text[range.begin] == U'\t') && (tabWidth != 0))
 					{
 						kind = UnitKind::Tab;
+					}
+					else if ((run < runs.size()) && (not runs[run].icon))
+					{
+						kind = UnitKind::Control;
 					}
 					compact &= ((run < runs.size()) && (runs[run].glyphCount == 0) && (runs[run].source == range));
 				}
@@ -276,13 +290,53 @@ namespace s3d
 			return GetTabAdvance(tabWidth, 1.0, 0.0, x, 1);
 		}
 
+		// 次のクラスタが実際に行に入るときだけ、直前のクラスタの後ろに字間を加える。
+		void advanceSpaced(const Unit& unit, double& x, double& gap) const
+		{
+			if (unit.kind == UnitKind::Tab)
+			{
+				x += tabAdvance(x);
+				gap = 0;
+			}
+			else if (unit.kind == UnitKind::Continuation)
+			{
+				x += unit.advance;
+				gap = Max(characterSpacing, (gap - unit.advance));
+			}
+			else if (unit.kind != UnitKind::Control)
+			{
+				x += gap;
+				x += unit.advance;
+				gap = Max(characterSpacing, -unit.advance);
+			}
+		}
+
+		[[nodiscard]]
+		double scaledDescender(const double ascender, const double descender) const noexcept
+		{
+			return (lineHeightScale == 1.0) ? descender : ((ascender + descender) * lineHeightScale - ascender);
+		}
+
+		[[nodiscard]]
+		double bottom(const double top, const double ascender, const double descender) const noexcept
+		{
+			return (top + ascender + scaledDescender(ascender, descender));
+		}
+
 		// 優先候補は行が実際にあふれたときだけ使う。明示改行と終端は常に優先する。
 		[[nodiscard]]
 		Choice choose(const size_t begin, const double limit, const size_t stop) const
 		{
+			return ((characterSpacing != 0) ? chooseLine<true>(begin, limit, stop) : chooseLine<false>(begin, limit, stop));
+		}
+
+		template <bool Spaced>
+		[[nodiscard]]
+		Choice chooseLine(const size_t begin, const double limit, const size_t stop) const
+		{
 			Choice best{ begin, TextLineBreak::Truncated };
 			Boundary priority = Boundary::Closed;
-			double x = 0;
+			double x = 0, gap = 0;
 			for (size_t i = begin; i < units.size(); ++i)
 			{
 				const auto& unit = units[i];
@@ -300,7 +354,14 @@ namespace s3d
 				{
 					return best;
 				}
-				x += ((unit.kind == UnitKind::Tab) ? tabAdvance(x) : unit.advance);
+				if constexpr (Spaced)
+				{
+					advanceSpaced(unit, x, gap);
+				}
+				else
+				{
+					x += ((unit.kind == UnitKind::Tab) ? tabAdvance(x) : unit.advance);
+				}
 				if (limit < x)
 				{
 					if (begin < best.end)
@@ -328,12 +389,13 @@ namespace s3d
 		{
 			const double extra = (ellipsis ? marker.width() : 0.0);
 			Vec2 bounds = (ellipsis ? Vec2{ marker.ascender(), marker.descender() } : primary);
-			double x = 0;
+			double x = 0, gap = 0;
 			size_t best = begin;
+			bool fits = true;
 			for (size_t i = begin; i < end; ++i)
 			{
 				const auto& unit = units[i];
-				if (unit.before != Boundary::Closed)
+				if (fits && (unit.before != Boundary::Closed))
 				{
 					best = i;
 				}
@@ -342,13 +404,23 @@ namespace s3d
 					bounds.x = Max(bounds.x, extents[unit.run].x);
 					bounds.y = Max(bounds.y, extents[unit.run].y);
 				}
-				x += ((unit.kind == UnitKind::Tab) ? tabAdvance(x) : unit.advance);
-				if (((width < (x + extra)) && (overflow != TextOverflow::Allow)) || (height < (top + bounds.x + bounds.y)))
+				if (characterSpacing != 0)
+				{
+					advanceSpaced(unit, x, gap);
+				}
+				else
+				{
+					x += ((unit.kind == UnitKind::Tab) ? tabAdvance(x) : unit.advance);
+				}
+				const double right = (ellipsis ? Max(x, (x + gap + extra)) : x);
+				fits = ((right <= width) || (overflow == TextOverflow::Allow));
+				// タブが来ると保留中の字間が消え、記号が収まる場合がある。
+				if ((height < bottom(top, bounds.x, bounds.y)) || ((not fits) && ((gap <= 0) || (width < (x + extra)))))
 				{
 					return best;
 				}
 			}
-			return end;
+			return (fits ? end : best);
 		}
 
 		// 分割で字形が変わる行だけ、前後の文脈を行の範囲に限定して再形成する。
@@ -462,6 +534,78 @@ namespace s3d
 			SIV3D_ASSERT((not original) || (not compact) || (unit == endUnit));
 		}
 
+		// 再形成や省略でクラスタが変わるため、字間は行の字形が確定してから反映する。
+		// 書式の境界をまたぐ場合も直前の送りに加え、キャレットと次の字形の起点を一致させる。
+		[[nodiscard]]
+		double applySpacing(TextLayout& dst, const TextLayoutLine& line) const
+		{
+			double x = 0, right = 0, left = 0;
+			size_t previous = dst.m_runs.size();
+			const auto startCluster = [&](const size_t index, const size_t firstGlyph)
+			{
+				if (previous < dst.m_runs.size())
+				{
+					right = Max(right, x);
+					const double gap = Max(characterSpacing, (left - x));
+					auto& run = dst.m_runs[previous];
+					if (run.glyphCount)
+					{
+						dst.m_glyphs[firstGlyph - 1].advance.x += gap;
+					}
+					if (previous != index)
+					{
+						run.advance.x += gap;
+					}
+					x += gap;
+					for (size_t i = previous + 1; i < index; ++i)
+					{
+						dst.m_runs[i].pen.x = x;
+					}
+				}
+				previous = index;
+				left = x;
+			};
+
+			for (size_t i = line.firstRun; i < dst.m_runs.size(); ++i)
+			{
+				auto& run = dst.m_runs[i];
+				if (run.glyphCount)
+				{
+					for (size_t j = run.firstGlyph; j < (run.firstGlyph + run.glyphCount); ++j)
+					{
+						auto& glyph = dst.m_glyphs[j];
+						if ((j == run.firstGlyph) || (dst.m_glyphs[j - 1].source != glyph.source))
+						{
+							startCluster(i, j);
+						}
+						if (j == run.firstGlyph)
+						{
+							run.pen.x = x;
+						}
+						glyph.pen.x = x;
+						x += glyph.advance.x;
+					}
+					run.advance.x = (x - run.pen.x);
+				}
+				else
+				{
+					if (run.icon)
+					{
+						startCluster(i, run.firstGlyph);
+					}
+					else if (run.advance.x != 0)
+					{
+						previous = dst.m_runs.size();
+						run.advance.x = tabAdvance(x);
+					}
+					run.pen.x = x;
+					x += run.advance.x;
+				}
+				right = Max(right, x);
+			}
+			return right;
+		}
+
 		[[nodiscard]]
 		bool compose(TextLayout& dst, const size_t begin, const Choice choice, const double top, const bool ellipsis) const
 		{
@@ -490,7 +634,8 @@ namespace s3d
 			{
 				append(dst, line, pen, marker, range.end);
 			}
-			line.width = pen.x;
+			line.width = ((characterSpacing != 0) ? applySpacing(dst, line) : pen.x);
+			line.descender = scaledDescender(line.ascender, line.descender);
 			line.baseline.y = (top + line.ascender);
 			line.runCount = (dst.m_runs.size() - line.firstRun);
 			dst.m_lines.push_back(line);
@@ -521,7 +666,7 @@ namespace s3d
 
 	void TextLayout::init(const Font& font, const StringView text, Array<TextSpan> spans, const TextLayoutOptions& options)
 	{
-		if ((not font) || (options.lineSpacing < 0) || (options.width && (*options.width < 0))
+		if ((not font) || (options.lineSpacing < 0) || (options.lineHeightScale <= 0) || (options.width && (*options.width < 0))
 			|| (options.height && (*options.height < 0)))
 		{
 			return;
@@ -545,6 +690,11 @@ namespace s3d
 			}
 		}
 		prepared->prepare(options);
+		// 「…」を描ける書体がなければ、欠字のために本文を削らない。
+		if (prepared->marker && (prepared->marker.glyphs().isEmpty() || (prepared->marker.glyphs().front().glyphIndex == GlyphIndexNotdef)))
+		{
+			prepared->overflow = TextOverflow::Stop;
+		}
 		if (prepared->compact)
 		{
 			// 高さや行数に上限があるときは、表示しない部分の容量まで引き継がない。
@@ -624,7 +774,7 @@ namespace s3d
 
 		size_t begin = 0, previous = 0;
 		double top = 0;
-		while ((m_lines.size() < data.maxLines) && ((top + data.primary.x + data.primary.y) <= h))
+		while ((m_lines.size() < data.maxLines) && (data.bottom(top, data.primary.x, data.primary.y) <= h))
 		{
 			Choice choice = data.choose(begin, w, count);
 			while (choice.reason != TextLineBreak::Truncated)
@@ -654,7 +804,7 @@ namespace s3d
 			{
 				// 行頭に 1 要素も置けない場合。省略記号だけを置けるならこの行を使う。
 				if ((data.overflow == TextOverflow::Ellipsis) && (data.marker.width() <= w)
-					&& ((top + data.marker.ascender() + data.marker.descender()) <= h))
+					&& (data.bottom(top, data.marker.ascender(), data.marker.descender()) <= h))
 				{
 					if (not data.compose(*this, begin, choice, top, true))
 					{
@@ -705,7 +855,7 @@ namespace s3d
 			last.lineBreak = TextLineBreak::Truncated;
 			const double lineTop = (last.baseline.y - last.ascender);
 			if ((data.overflow == TextOverflow::Ellipsis) && (data.marker.width() <= w)
-				&& ((lineTop + data.marker.ascender() + data.marker.descender()) <= h))
+				&& (data.bottom(lineTop, data.marker.ascender(), data.marker.descender()) <= h))
 			{
 				// 記号の幅を先に確保して最終行だけを組み直す。明示改行自体も省略範囲に含む。
 				const size_t lastEnd = (begin - ((begin && (data.units[begin - 1].kind == UnitKind::HardBreak)) ? 1 : 0));

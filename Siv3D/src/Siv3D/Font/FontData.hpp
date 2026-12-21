@@ -201,9 +201,6 @@ namespace s3d
 			EnableFontFallback enableFontFallback = EnableFontFallback::Yes);
 
 		[[nodiscard]]
-		const ShapedGlyph* getPeriod();
-
-		[[nodiscard]]
 		bool getLigatureCarets(GlyphIndex glyphIndex, double size, std::span<double> positions) const;
 
 		////////////////////////////////////////////////////////////////
@@ -241,8 +238,6 @@ namespace s3d
 		std::unique_ptr<FontFace> m_face;
 
 		Array<FallbackFont> m_fallbackFonts;
-
-		Optional<ShapedGlyph> m_period;
 
 		GlyphCacheManager m_glyphCache;
 

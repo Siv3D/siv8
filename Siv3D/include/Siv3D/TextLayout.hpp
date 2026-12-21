@@ -67,6 +67,12 @@ namespace s3d
 
 		/// @brief 既定の BCP 47 言語タグ。空なら描画環境の既定言語を使用します。
 		String language;
+
+		/// @brief 隣接するクラスタの間に加える字間（ピクセル）。負の値でも次の開始位置は前の開始位置より左になりません。
+		double characterSpacing = 0.0;
+
+		/// @brief ベースラインの位置を保って各行の高さに掛ける正の倍率。行間の加算はその後に行います。
+		double lineHeightScale = 1.0;
 	};
 
 	/// @brief 配置された 1 行の情報
@@ -87,7 +93,7 @@ namespace s3d
 		/// @brief ベースラインから行の上端までの距離（ピクセル）
 		double ascender;
 
-		/// @brief ベースラインから行の下端までの距離（ピクセル）
+		/// @brief ベースラインから行の下端までの符号付き距離（ピクセル）。行高を縮めると負になることがあります。
 		double descender;
 
 		/// @brief TextLayout::runs() 内の最初の区間の位置
@@ -163,7 +169,7 @@ namespace s3d
 		/// @param font 主書体
 		/// @param text 原文
 		/// @param options 配置の条件
-		/// @remark 空の書体、0 以下の文字サイズ、負の幅・高さ・行間、字形形成の失敗時は無効です。
+		/// @remark 空の書体、0 以下の文字サイズ・行高倍率、負の幅・高さ・行間、字形形成の失敗時は無効です。
 		/// 高さや行数の上限で 1 行も入らないときは有効な 0 行の配置になります。
 		[[nodiscard]]
 		TextLayout(const Font& font, StringView text, const TextLayoutOptions& options = {});

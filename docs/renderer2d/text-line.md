@@ -70,7 +70,7 @@ RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unico
 
 `DrawableText` の原文・書体・読み方向・字形は `label.text()`、`label.font()`、`label.readingDirection()`、`label.resolvedGlyphs()` で取得する。原文と配置を別々に書き換えると保持した字形や原文の添字が無効になるため、変更時は `label = font(newText)` とラベル全体を入れ替える。`resolvedGlyphs()` が返すのは位置指定用の字形列。矩形での行末の再形成や省略記号を含む字形列は `TextLayout::glyphs()` で得られる。
 
-[TextDrawResult](../../Siv3D/include/Siv3D/TextDrawResult.hpp) から、描画の成否は `succeeded()`、全文が収まったかは `fits()`、省略は `isTruncated()` で調べる。従来の `if (label.draw(area))` は `if (label.draw(area).fits())` に移行する。高さ不足なら 0 行、既定の省略記号は「…」。[TextStyle や ITextEffect を明示する矩形版](text-layout.md#横書きの計測と描画)には従来の配置規則と戻り値がある。
+[TextDrawResult](../../Siv3D/include/Siv3D/TextDrawResult.hpp) から、描画の成否は `succeeded()`、全文が収まったかは `fits()`、省略は `isTruncated()` で調べる。従来の `if (label.draw(area))` は `if (label.draw(area).fits())` に移行する。高さ不足なら 0 行、既定の省略記号は「…」。[TextStyle や ITextEffect を明示する矩形版](text-layout.md#矩形のスタイルと効果)も同じ戻り値を使う。従来の `label.draw(area, effect).fits` は `label.draw(area, effect).fits()` に変わる。計測の `label.fits(area)` は引き続き真偽値として判定できる。
 
 ## 段落の折り返しと再配置
 
@@ -93,7 +93,7 @@ RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unico
 - 標準は `TextWrap::Japanese`。小書き仮名と長音符の行頭も避けるなら `JapaneseStrict`。それぞれの候補で文節を優先する指定が `BudouX` と `BudouXStrict`。モデルがなければ対応する日本語の規則を使う。`Unicode` でも拡張書記素の内部では区切らない。
 - `TextSpanStyle::noBreak` を連続して指定した区間は書体・色・画像をまたいでまとめる。明示改行は優先する。長い単語の[緊急分割](../../Siv3D/src/Siv3D/Unicode/SivTextBoundary.cpp)は英数字など判定できる文字の間に限る。空白、句読点、接合子を一律に分割可能にはしない。
 - `TextOverflow::Allow` でも収まる改行位置がある場合はそこで折り返す。分割できない部分が幅を超えると `fits()` は false になり、全文を表示していれば `isTruncated()` は false のまま。高さ・行数の制限はどのモードでも適用する。自動クリッピングは行わない。
-- 省略時は `hiddenRange()` で原文末尾までの非表示部分を得る。生成した「…」の原文範囲は切断位置の空範囲。記号が収まらない場合や `Stop` では記号が付かない。同じ空範囲になる空文字列でも、1 行が表示できたかは `lines()` と `isTruncated()` で判別できる。
+- 省略時は `hiddenRange()` で原文末尾までの非表示部分を得る。生成した「…」の原文範囲は切断位置の空範囲。記号が収まらない場合、代替書体を含めて「…」の字形がない場合、`Stop` では記号が付かない。同じ空範囲になる空文字列でも、1 行が表示できたかは `lines()` と `isTruncated()` で判別できる。
 
 ## 原文から拡張するための情報
 
