@@ -294,8 +294,8 @@ struct Ember
 				const float u = 2.4f * std::cos(a), v = 2.4f * std::sin(a);
 				for (int x : step(W))
 				{
-					flow[y][x] = { noise.octaveNoise(x * 0.033f, u, v, { 4 }),
-						noise.octaveNoise(9 + x * 0.028f, u, v, { 3 }) };
+					flow[y][x] = { noise.octaveSum(x * 0.033f, u, v, { 4 }),
+						noise.octaveSum(9 + x * 0.028f, u, v, { 3 }) };
 				}
 			}
 			const ColorGradient colors{ { 0, Color{ 0, 0 } }, { 0.11, Color{ 217, 57, 10, 18 } },
@@ -391,7 +391,7 @@ struct Ember
 		return Texture{ Image{ 252, 58, Arg::generator0_1 = [&](Vec2 uv)
 		{
 			const double x = uv.x, y = uv.y + 0.025 * bark.noise(uv * 11);
-			const double grain = bark.octaveNoise(x * 5, y * 24, { 4 });
+			const double grain = bark.octaveSum(x * 5, y * 24, { 4 });
 			const double edge = Abs(2 * y - 1) - grain * 0.105;
 			if (edge > 0.82 || x < 0.06 * edge + 0.03 * grain || x > 0.97 - 0.05 * edge) { return Color{ 0, 0 }; }
 			const double cut = Abs(bark.noise(x * 17, y * 3 + grain * 0.44));

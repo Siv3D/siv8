@@ -130,8 +130,8 @@ namespace s3d::ParticleImage
 			if (0.0 < roughness)
 			{
 				const Vec2 q = (p * 2.5 + wind * 0.28);
-				const Vec2 bend{ noise.octaveNoise(q, { 2 }), noise.octaveNoise(q + Vec2{ 3, 8 }, { 2 }) };
-				eddy = noise.octaveNoise(q + bend * 0.94 + wind * 0.12, { 5, 0.56 });
+				const Vec2 bend{ noise.octaveSum(q, { 2 }), noise.octaveSum(q + Vec2{ 3, 8 }, { 2 }) };
+				eddy = noise.octaveSum(q + bend * 0.94 + wind * 0.12, { 5, 0.56 });
 			}
 			const double shape = Math::Smoothstep(outer, inner, distance + roughness * 0.37 * eddy);
 			const double depth = Clamp(1.0 - roughness * (0.36 - 0.92 * eddy), 0.0, 1.0);
@@ -305,8 +305,8 @@ namespace s3d::ParticleImage
 				double n = 0.0;
 				if (0.0 < turbulence)
 				{
-					const double a = noise.octaveNoise(side * 2.3, rise, { 3 });
-					const double b = noise.octaveNoise(side * 2.3, rise + 1.8, { 3 });
+					const double a = noise.octaveSum(side * 2.3, rise, { 3 });
+					const double b = noise.octaveSum(side * 2.3, rise + 1.8, { 3 });
 					n = (gain * (a + (b - a) * blend));
 				}
 				const double streak = (1.13 * side - 0.38 * lift * n);
@@ -376,8 +376,8 @@ namespace s3d::ParticleImage
 			{
 				// 波頭は長いうねりを残し、内側ほど斜めに引き延ばしてちぎる。
 				const Vec2 trail = (dir + Vec2{ -dir.y, dir.x } * (0.11 * offset * roughness));
-				const double shift = noise.octaveNoise(dir * 2.3 + drift * 0.5, { 3, 0.38 });
-				const double split = noise.octaveNoise(trail * 1.75 + drift * 0.72, { 3, 0.36 });
+				const double shift = noise.octaveSum(dir * 2.3 + drift * 0.5, { 3, 0.38 });
+				const double split = noise.octaveSum(trail * 1.75 + drift * 0.72, { 3, 0.36 });
 				width += (roughness * Clamp(1.70 * split - 0.13, -1.0, 0.70));
 				d += (roughness * (0.72 * (width - 0.5) - Clamp(shift, -1.0, 1.0)));
 			}
@@ -388,7 +388,7 @@ namespace s3d::ParticleImage
 			double intensity = (edge * (0.32 + 0.68 * crest));
 			if ((0.0 < spray) && (0.4 < d))
 			{
-				const double ripple = noise.octaveNoise(dir * 4.5 + drift * 0.83, { 2, 0.32 });
+				const double ripple = noise.octaveSum(dir * 4.5 + drift * 0.83, { 2, 0.32 });
 				const double fleck = noise.noise(dir * 16.0 + drift);
 				const double arc = (0.18 - std::abs(d - 1.26 - 0.76 * ripple));
 				const double glint = Math::Smoothstep(-0.10, 0.26, ripple + 0.22 * fleck);

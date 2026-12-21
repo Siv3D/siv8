@@ -34,8 +34,11 @@ namespace s3d
 	/// @tparam Float 座標と計算結果の型
 	/// @remark 各軸の周期は 256 です。1 次元と 2 次元では、指定しない軸の座標を固定します。
 	/// 同じ模様を繰り返し使うときは、生成器を一度だけ作り、座標を変えて評価できます。
-	/// @remark 単層の値も [−1, 1] を超えることがあります。`noise01()` と `octaveNoiseNormalized01()` は
-	/// 値を線形変換します。`octaveNoise01()` は変換後の値を [0, 1] にクランプします。
+	/// @remark `noise()` は [−1, 1] を超えることがあります。末尾が `0_1` の関数は [0, 1] の値を返します。
+	/// バッチ版では `convert` に渡す値がこの範囲に収まります。
+	/// @remark 高さマップには `noise0_1()` や `octaveMean0_1()` が適しています。
+	/// 単層の値または加重平均 n を `0.5 + n * (0.5 / 1.04)` で変換し、振幅が非負なら山頂や谷底の形を保ちます。
+	/// `octaveSumClamped0_1()` は振幅の合計で割らずに変換するため、起伏が大きい部分は 0 や 1 で平らになります。
 	/// @pre 各オクターブで評価する座標は有限で、床関数の結果が int32 に収まる必要があります。
 	template <Concept::FloatingPoint Float>
 	class BasicPerlinNoise
@@ -50,11 +53,11 @@ namespace s3d
 		/// @remark 最初の振幅は 1 です。例えば `{ 3, 0.5 }` では振幅は 1, 0.5, 0.25 になります。
 		struct Parameters
 		{
-			/// @brief 重ねる回数。0 以下の場合は 0、末尾が `01` の関数では 0.5 を出力します。
+			/// @brief 重ねる回数。0 以下の場合は 0、末尾が `0_1` の関数では 0.5 を出力します。
 			int32 octaves = 1;
 
 			/// @brief 前の振幅に掛けて次の振幅を求める倍率。通常は 0～1 を指定します。
-			/// @pre 振幅とその和が有限であり、1 層以上で正規化するときは振幅の和が 0 にならないようにします。
+			/// @pre 振幅とその和が有限であり、1 層以上の加重平均を求めるときは振幅の和が 0 にならないようにします。
 			value_type persistence = value_type(0.5);
 		};
 
@@ -159,282 +162,282 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	noise01
+		//	noise0_1
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 1 次元の `noise()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 1 次元の `noise()` を [0, 1] に線形変換して返します。
 		[[nodiscard]]
-		value_type noise01(value_type x) const noexcept;
+		value_type noise0_1(value_type x) const noexcept;
 
-		/// @brief 2 次元の `noise()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 2 次元の `noise()` を [0, 1] に線形変換して返します。
 		[[nodiscard]]
-		value_type noise01(value_type x, value_type y) const noexcept;
+		value_type noise0_1(value_type x, value_type y) const noexcept;
 
-		/// @brief 2 次元の `noise()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 2 次元の `noise()` を [0, 1] に線形変換して返します。
 		[[nodiscard]]
-		value_type noise01(Vector2D<value_type> xy) const noexcept;
+		value_type noise0_1(Vector2D<value_type> xy) const noexcept;
 
-		/// @brief 3 次元の `noise()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 3 次元の `noise()` を [0, 1] に線形変換して返します。
 		[[nodiscard]]
-		value_type noise01(value_type x, value_type y, value_type z) const noexcept;
+		value_type noise0_1(value_type x, value_type y, value_type z) const noexcept;
 
-		/// @brief 3 次元の `noise()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 3 次元の `noise()` を [0, 1] に線形変換して返します。
 		[[nodiscard]]
-		value_type noise01(Vector3D<value_type> xyz) const noexcept;
+		value_type noise0_1(Vector3D<value_type> xyz) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	batchNoise01
+		//	batchNoise0_1
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 2 次元の格子で `noise01()` を評価し、変換して出力します。
+		/// @brief 2 次元の格子で `noise0_1()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchNoise01(OutputIterator first, int32 width, int32 height,
+		void batchNoise0_1(OutputIterator first, int32 width, int32 height,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Converter convert) const;
 
-		/// @brief 2 次元の格子で `noise01()` を評価し、変換して出力します。
+		/// @brief 2 次元の格子で `noise0_1()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchNoise01(OutputIterator first, Size size,
+		void batchNoise0_1(OutputIterator first, Size size,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Converter convert) const;
 
-		/// @brief 3 次元の断面で `noise01()` を評価し、変換して出力します。
+		/// @brief 3 次元の断面で `noise0_1()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchNoise01(OutputIterator first, int32 width, int32 height,
+		void batchNoise0_1(OutputIterator first, int32 width, int32 height,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Converter convert) const;
 
-		/// @brief 3 次元の断面で `noise01()` を評価し、変換して出力します。
+		/// @brief 3 次元の断面で `noise0_1()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchNoise01(OutputIterator first, Size size,
+		void batchNoise0_1(OutputIterator first, Size size,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Converter convert) const;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	octaveNoise
+		//	octaveSum
 		//
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 1 次元のノイズに振幅を掛けて足し合わせた値を返します。
 		[[nodiscard]]
-		value_type octaveNoise(value_type x, Parameters parameters) const noexcept;
+		value_type octaveSum(value_type x, Parameters parameters) const noexcept;
 
 		/// @brief 2 次元のノイズに振幅を掛けて足し合わせた値を返します。
 		[[nodiscard]]
-		value_type octaveNoise(value_type x, value_type y, Parameters parameters) const noexcept;
+		value_type octaveSum(value_type x, value_type y, Parameters parameters) const noexcept;
 
 		/// @brief 2 次元のノイズに振幅を掛けて足し合わせた値を返します。
 		[[nodiscard]]
-		value_type octaveNoise(Vector2D<value_type> xy, Parameters parameters) const noexcept;
+		value_type octaveSum(Vector2D<value_type> xy, Parameters parameters) const noexcept;
 
 		/// @brief 3 次元のノイズに振幅を掛けて足し合わせた値を返します。
 		[[nodiscard]]
-		value_type octaveNoise(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
+		value_type octaveSum(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
 
 		/// @brief 3 次元のノイズに振幅を掛けて足し合わせた値を返します。
 		[[nodiscard]]
-		value_type octaveNoise(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
+		value_type octaveSum(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	batchOctaveNoise
+		//	batchOctaveSum
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 2 次元の格子で `octaveNoise()` を評価し、変換して出力します。
+		/// @brief 2 次元の格子で `octaveSum()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoise(OutputIterator first, int32 width, int32 height,
+		void batchOctaveSum(OutputIterator first, int32 width, int32 height,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
 
-		/// @brief 2 次元の格子で `octaveNoise()` を評価し、変換して出力します。
+		/// @brief 2 次元の格子で `octaveSum()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoise(OutputIterator first, Size size,
+		void batchOctaveSum(OutputIterator first, Size size,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
 
-		/// @brief 3 次元の断面で `octaveNoise()` を評価し、変換して出力します。
+		/// @brief 3 次元の断面で `octaveSum()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoise(OutputIterator first, int32 width, int32 height,
+		void batchOctaveSum(OutputIterator first, int32 width, int32 height,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
 
-		/// @brief 3 次元の断面で `octaveNoise()` を評価し、変換して出力します。
+		/// @brief 3 次元の断面で `octaveSum()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoise(OutputIterator first, Size size,
-			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	octaveNoise01
-		//
-		////////////////////////////////////////////////////////////////
-
-		/// @brief 1 次元の `octaveNoise()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
-		[[nodiscard]]
-		value_type octaveNoise01(value_type x, Parameters parameters) const noexcept;
-
-		/// @brief 2 次元の `octaveNoise()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
-		[[nodiscard]]
-		value_type octaveNoise01(value_type x, value_type y, Parameters parameters) const noexcept;
-
-		/// @brief 2 次元の `octaveNoise()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
-		[[nodiscard]]
-		value_type octaveNoise01(Vector2D<value_type> xy, Parameters parameters) const noexcept;
-
-		/// @brief 3 次元の `octaveNoise()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
-		[[nodiscard]]
-		value_type octaveNoise01(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
-
-		/// @brief 3 次元の `octaveNoise()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
-		[[nodiscard]]
-		value_type octaveNoise01(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	batchOctaveNoise01
-		//
-		////////////////////////////////////////////////////////////////
-
-		/// @brief 2 次元の格子で `octaveNoise01()` を評価し、変換して出力します。
-		/// @see @ref perlin_noise_batch
-		template <class OutputIterator, class Converter>
-		void batchOctaveNoise01(OutputIterator first, int32 width, int32 height,
-			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
-
-		/// @brief 2 次元の格子で `octaveNoise01()` を評価し、変換して出力します。
-		/// @see @ref perlin_noise_batch
-		template <class OutputIterator, class Converter>
-		void batchOctaveNoise01(OutputIterator first, Size size,
-			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
-
-		/// @brief 3 次元の断面で `octaveNoise01()` を評価し、変換して出力します。
-		/// @see @ref perlin_noise_batch
-		template <class OutputIterator, class Converter>
-		void batchOctaveNoise01(OutputIterator first, int32 width, int32 height,
-			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
-
-		/// @brief 3 次元の断面で `octaveNoise01()` を評価し、変換して出力します。
-		/// @see @ref perlin_noise_batch
-		template <class OutputIterator, class Converter>
-		void batchOctaveNoise01(OutputIterator first, Size size,
+		void batchOctaveSum(OutputIterator first, Size size,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	octaveNoiseNormalized
+		//	octaveSumClamped0_1
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 1 次元の `octaveNoise()` を振幅の合計で正規化して返します。
+		/// @brief 1 次元の `octaveSum()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized(value_type x, Parameters parameters) const noexcept;
+		value_type octaveSumClamped0_1(value_type x, Parameters parameters) const noexcept;
 
-		/// @brief 2 次元の `octaveNoise()` を振幅の合計で正規化して返します。
+		/// @brief 2 次元の `octaveSum()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized(value_type x, value_type y, Parameters parameters) const noexcept;
+		value_type octaveSumClamped0_1(value_type x, value_type y, Parameters parameters) const noexcept;
 
-		/// @brief 2 次元の `octaveNoise()` を振幅の合計で正規化して返します。
+		/// @brief 2 次元の `octaveSum()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized(Vector2D<value_type> xy, Parameters parameters) const noexcept;
+		value_type octaveSumClamped0_1(Vector2D<value_type> xy, Parameters parameters) const noexcept;
 
-		/// @brief 3 次元の `octaveNoise()` を振幅の合計で正規化して返します。
+		/// @brief 3 次元の `octaveSum()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
+		value_type octaveSumClamped0_1(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
 
-		/// @brief 3 次元の `octaveNoise()` を振幅の合計で正規化して返します。
+		/// @brief 3 次元の `octaveSum()` を `(n + 1) / 2` に変換し、[0, 1] にクランプして返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
+		value_type octaveSumClamped0_1(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	batchOctaveNoiseNormalized
+		//	batchOctaveSumClamped0_1
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 2 次元の格子で `octaveNoiseNormalized()` を評価し、変換して出力します。
+		/// @brief 2 次元の格子で `octaveSumClamped0_1()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoiseNormalized(OutputIterator first, int32 width, int32 height,
+		void batchOctaveSumClamped0_1(OutputIterator first, int32 width, int32 height,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
 
-		/// @brief 2 次元の格子で `octaveNoiseNormalized()` を評価し、変換して出力します。
+		/// @brief 2 次元の格子で `octaveSumClamped0_1()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoiseNormalized(OutputIterator first, Size size,
+		void batchOctaveSumClamped0_1(OutputIterator first, Size size,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
 
-		/// @brief 3 次元の断面で `octaveNoiseNormalized()` を評価し、変換して出力します。
+		/// @brief 3 次元の断面で `octaveSumClamped0_1()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoiseNormalized(OutputIterator first, int32 width, int32 height,
+		void batchOctaveSumClamped0_1(OutputIterator first, int32 width, int32 height,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
 
-		/// @brief 3 次元の断面で `octaveNoiseNormalized()` を評価し、変換して出力します。
+		/// @brief 3 次元の断面で `octaveSumClamped0_1()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoiseNormalized(OutputIterator first, Size size,
+		void batchOctaveSumClamped0_1(OutputIterator first, Size size,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	octaveNoiseNormalized01
+		//	octaveMean
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 1 次元の `octaveNoiseNormalized()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 1 次元のノイズの振幅を重みとした加重平均を返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized01(value_type x, Parameters parameters) const noexcept;
+		value_type octaveMean(value_type x, Parameters parameters) const noexcept;
 
-		/// @brief 2 次元の `octaveNoiseNormalized()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 2 次元のノイズの振幅を重みとした加重平均を返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized01(value_type x, value_type y, Parameters parameters) const noexcept;
+		value_type octaveMean(value_type x, value_type y, Parameters parameters) const noexcept;
 
-		/// @brief 2 次元の `octaveNoiseNormalized()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 2 次元のノイズの振幅を重みとした加重平均を返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized01(Vector2D<value_type> xy, Parameters parameters) const noexcept;
+		value_type octaveMean(Vector2D<value_type> xy, Parameters parameters) const noexcept;
 
-		/// @brief 3 次元の `octaveNoiseNormalized()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 3 次元のノイズの振幅を重みとした加重平均を返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized01(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
+		value_type octaveMean(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
 
-		/// @brief 3 次元の `octaveNoiseNormalized()` を `(n + 1) / 2` に変換して返します。[0, 1] を外れることがあります。
+		/// @brief 3 次元のノイズの振幅を重みとした加重平均を返します。
 		[[nodiscard]]
-		value_type octaveNoiseNormalized01(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
+		value_type octaveMean(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	batchOctaveNoiseNormalized01
+		//	batchOctaveMean
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 2 次元の格子で `octaveNoiseNormalized01()` を評価し、変換して出力します。
+		/// @brief 2 次元の格子で `octaveMean()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoiseNormalized01(OutputIterator first, int32 width, int32 height,
+		void batchOctaveMean(OutputIterator first, int32 width, int32 height,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
 
-		/// @brief 2 次元の格子で `octaveNoiseNormalized01()` を評価し、変換して出力します。
+		/// @brief 2 次元の格子で `octaveMean()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoiseNormalized01(OutputIterator first, Size size,
+		void batchOctaveMean(OutputIterator first, Size size,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
 
-		/// @brief 3 次元の断面で `octaveNoiseNormalized01()` を評価し、変換して出力します。
+		/// @brief 3 次元の断面で `octaveMean()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoiseNormalized01(OutputIterator first, int32 width, int32 height,
+		void batchOctaveMean(OutputIterator first, int32 width, int32 height,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
 
-		/// @brief 3 次元の断面で `octaveNoiseNormalized01()` を評価し、変換して出力します。
+		/// @brief 3 次元の断面で `octaveMean()` を評価し、変換して出力します。
 		/// @see @ref perlin_noise_batch
 		template <class OutputIterator, class Converter>
-		void batchOctaveNoiseNormalized01(OutputIterator first, Size size,
+		void batchOctaveMean(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	octaveMean0_1
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 1 次元の加重平均を [0, 1] に変換して返します。
+		[[nodiscard]]
+		value_type octaveMean0_1(value_type x, Parameters parameters) const noexcept;
+
+		/// @brief 2 次元の加重平均を [0, 1] に変換して返します。
+		[[nodiscard]]
+		value_type octaveMean0_1(value_type x, value_type y, Parameters parameters) const noexcept;
+
+		/// @brief 2 次元の加重平均を [0, 1] に変換して返します。
+		[[nodiscard]]
+		value_type octaveMean0_1(Vector2D<value_type> xy, Parameters parameters) const noexcept;
+
+		/// @brief 3 次元の加重平均を [0, 1] に変換して返します。
+		[[nodiscard]]
+		value_type octaveMean0_1(value_type x, value_type y, value_type z, Parameters parameters) const noexcept;
+
+		/// @brief 3 次元の加重平均を [0, 1] に変換して返します。
+		[[nodiscard]]
+		value_type octaveMean0_1(Vector3D<value_type> xyz, Parameters parameters) const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	batchOctaveMean0_1
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 2 次元の格子で `octaveMean0_1()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMean0_1(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
+
+		/// @brief 2 次元の格子で `octaveMean0_1()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMean0_1(OutputIterator first, Size size,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, Parameters parameters, Converter convert) const;
+
+		/// @brief 3 次元の断面で `octaveMean0_1()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMean0_1(OutputIterator first, int32 width, int32 height,
+			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
+
+		/// @brief 3 次元の断面で `octaveMean0_1()` を評価し、変換して出力します。
+		/// @see @ref perlin_noise_batch
+		template <class OutputIterator, class Converter>
+		void batchOctaveMean0_1(OutputIterator first, Size size,
 			value_type baseX, value_type baseY, value_type xStep, value_type yStep, value_type z, Parameters parameters, Converter convert) const;
 
 		////////////////////////////////////////////////////////////////
@@ -473,9 +476,9 @@ namespace s3d
 
 		static constexpr value_type Grad(uint8 hash, value_type x, value_type y, value_type z) noexcept;
 
-		static constexpr value_type To01(value_type x) noexcept;
+		static value_type ScaleTo0_1(value_type x) noexcept;
 
-		static constexpr value_type To01Clamped(value_type x) noexcept;
+		static constexpr value_type ClampSumTo0_1(value_type x) noexcept;
 
 		struct Axis
 		{

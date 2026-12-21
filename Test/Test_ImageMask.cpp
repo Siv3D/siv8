@@ -189,7 +189,7 @@ TEST_CASE("ImageMask.gradient_and_reusable_density")
 	const PerlinNoise noise{ 54 };
 	Image src{ density.size(), Arg::generator0_1 = [&](const Vec2 uv)
 	{
-		return ColorF{ noise.octaveNoiseNormalized01(uv * 3, { 3 }) }.toColor();
+		return ColorF{ noise.octaveMean0_1(uv * 3, { 3 }) }.toColor();
 	} };
 	const auto storage = density.data();
 	IP::Generate0_1(density, [](const Vec2 uv) { return (uv.x - uv.y); });

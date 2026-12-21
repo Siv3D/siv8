@@ -327,6 +327,9 @@ For [PerlinNoise](../../Siv3D/include/Siv3D/detail/PerlinNoise.ipp), keep the
 seed and serialized permutation identical across builds. Interpolating the two
 Z planes first on a fixed slice changes rounding. Compare absolute errors before
 quantization and count changed pixels separately after `Color::ToUint8()`.
+For height maps, inspect a cross section or the slope around a known peak.
+Conversion to 8-bit color already saturates, so identical pixels can hide a
+flat summit. Compare raw noise separately when the output mapping changes.
 Include a warped field such as [Smoke](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageFields.cpp),
 where a sample changes the coordinates of later samples.
 
@@ -336,6 +339,34 @@ include batch setup, and measure single points and whole grids separately.
 Compare fine and coarse X steps (e.g. 1/64 and 1) at one and four octaves.
 Adjacent points share less work as the step doubles at each octave. Check the
 optimized inner loop for per-point calls if performance varies by build mode.
+
+#### Preserving peaks in the unit interval
+
+`noise0_1` and `octaveMean0_1` map the final value using a fixed bound of
+1.04. Clipping at ±1 would flatten real peaks. For example, with the default
+permutation at `(12 + t, 187.5, 5.5)`, the raw value is
+`1 + Fade(t) * (0.5 - t)` for `0 <= t <= 1`. The entire first half of that
+cell would map to 1. A mean with nonnegative weights inherits the single-layer
+bound. Negative weights can exceed it, so the final conversion also clamps.
+`octaveSumClamped0_1` intentionally saturates the unnormalized sum at ±1.
+
+Recheck the bound if the gradients or fade function change. For the current
+gradients, each corner's absolute dot product is at most the sum of the two
+largest absolute displacement components. Sort the distances to the nearest
+grid planes as `0 <= a <= b <= c <= 0.5`. Along each axis the interpolation
+weights select distance `t` or `1 - t` with far-side weight `F(t) = Fade(t)`.
+The weighted distance `D(t) = t + (1 - 2t) F(t)` is at most 0.5.
+
+Write `A = F(a)` and `B = F(b)`. The weighted minimum displacement is
+`(1 - A)a + A(1 - B)b + AB D(c)`. Subtract it from `D(a) + D(b) + D(c)`
+and use `D(c) <= 0.5` to bound the absolute noise by
+`1 + A(0.5 - a) + (0.5 - b)(A(1 - B) - 1 + 2B)`.
+
+To verify the whole domain, cover `a, b` with intervals of width 1/128
+indexed by `0 <= i <= j < 64`. In each box use the right endpoints for
+`A, B`, the left endpoints for `a, b`, and replace the last parenthesis by
+its maximum with zero. This bounds each term from above by monotonicity.
+The largest of these 2,080 rational bounds is below 1.039.
 
 ## Checking application samples
 

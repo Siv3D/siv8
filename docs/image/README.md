@@ -164,9 +164,25 @@ Release で各素材を 1 回予熱し、24 回の平均を 7 組測った中央
 
 ### 座標・境界と再利用
 
-正規化座標はビュー内の画素中心 `((x + 0.5) / w, (y + 0.5) / h)`。
-`Generate0_1` は画像にも既存の `Grid<float>` にも直接書ける。格納前に濃度を 8 ビットへ丸めずに
-配色を試せる。ノイズの座標変形は、別の位置から得たノイズで入力座標をずらす。
+`ImageProcessing::Generate0_1` が正規化するのは入力座標で、ビュー内の画素中心
+`((x + 0.5) / w, (y + 0.5) / h)` を渡す。画像にも既存の `Grid<float>` にも直接書ける。
+グリッドに格納する濃度には範囲制限がなく、8 ビットへ丸める前に配色を試せる。
+
+等間隔の高さマップには [PerlinNoise](../../Siv3D/include/Siv3D/PerlinNoise.hpp) のバッチ版を使う。
+`batchOctaveMean0_1` は振幅を重みとして平均し、変換関数に [0, 1] の値を渡す。
+次の例は各軸 8 単位の範囲を画素中心で評価する。高さから傾斜や陰影を求めるときは
+浮動小数点のまま使うと、8 ビット化による段差を避けられる。
+
+```cpp
+const PerlinNoiseF noise{ 42 };
+Grid<float> heights{ Size{ 512, 512 } };
+constexpr float step = (8.0f / 512);
+noise.batchOctaveMean0_1(heights.begin(), heights.size(),
+	step / 2, step / 2, step, step, { 4 }, [](float n) { return n; });
+```
+
+[煙の作例](../../Test/Manual/ImageProcessing.md) のようにノイズで画素ごとに入力座標をずらすときは、
+`Generate0_1` の中で変形後の座標を単点の関数に渡す。
 時間方向の周期は作例のように円上を移動するオフセットで作り、最終コマには先頭を重ねない。
 `ImageBorder::Repeat` は生成済み画素を繰り返す指定であり、元のノイズの継ぎ目を消す処理は行わない。
 

@@ -90,7 +90,7 @@ Image MakeSheet()
 		const Vec2 p = uv * 2 - Vec2{ 1, 1 };
 		const Vec2 q = p * 2.1;
 		const Vec2 bend{ noise.noise(q), noise.noise(q + Vec2{ 3, 8 }) };
-		const double n = noise.octaveNoiseNormalized(q + bend * 0.75, { 5 });
+		const double n = noise.octaveMean(q + bend * 0.75, { 5 });
 		return (0.88 - p.length() + n * 1.24) * Clamp((0.98 - p.length()) * 5, 0.0, 1.0);
 	});
 	IP::Colorize(density, cell(1), smoke);
@@ -99,7 +99,7 @@ Image MakeSheet()
 	IP::Generate0_1(cell(3), [&](Vec2 uv)
 	{
 		const Vec2 p = uv * 2 - Vec2{ 1, 1 };
-		const double n = noise.octaveNoiseNormalized(p * 4.0, { 3 });
+		const double n = noise.octaveMean(p * 4.0, { 3 });
 		const double r = p.length() + n * 0.13;
 		const double edge = Abs(r - 0.70);
 		const double a = Clamp((0.045 + n * 0.33 - edge) * 40, 0.0, 1.0);
@@ -119,7 +119,7 @@ Image MakeSheet()
 			const Vec2 p = uv * 2 - Vec2{ 1, 1 };
 			const double h = (0.84 - p.y) / 1.74;
 			const double wave = Math::Sin(angle - 7 * h) * h * 0.28;
-			const double n = noise.octaveNoiseNormalized(p * Vec2{ 3.8, 1.6 } + offset, { 4 });
+			const double n = noise.octaveMean(p * Vec2{ 3.8, 1.6 } + offset, { 4 });
 			const double x = (p.x - wave + n * 0.35);
 			const double base = (1 - Vec2{ x * 2.0, (p.y - 0.36) * 2.1 }.length());
 			const double tip = (1.04 - h - Abs(x) * 1.85 + n * 0.56);

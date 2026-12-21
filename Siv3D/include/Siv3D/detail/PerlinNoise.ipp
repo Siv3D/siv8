@@ -153,125 +153,125 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	noise01
+	//	noise0_1
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise01(const value_type x) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise0_1(const value_type x) const noexcept
 	{
-		return To01(noise(x));
+		return ScaleTo0_1(noise(x));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise01(const value_type x, const value_type y) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise0_1(const value_type x, const value_type y) const noexcept
 	{
-		return To01(noise(x, y));
+		return ScaleTo0_1(noise(x, y));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise01(const Vector2D<value_type> xy) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise0_1(const Vector2D<value_type> xy) const noexcept
 	{
-		return noise01(xy.x, xy.y);
+		return noise0_1(xy.x, xy.y);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise01(const value_type x, const value_type y, const value_type z) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise0_1(const value_type x, const value_type y, const value_type z) const noexcept
 	{
-		return To01(noise(x, y, z));
+		return ScaleTo0_1(noise(x, y, z));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise01(const Vector3D<value_type> xyz) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::noise0_1(const Vector3D<value_type> xyz) const noexcept
 	{
-		return noise01(xyz.x, xyz.y, xyz.z);
+		return noise0_1(xyz.x, xyz.y, xyz.z);
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	batchNoise01
+	//	batchNoise0_1
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchNoise01(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchNoise0_1(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, Converter convert) const
 	{
 		batch<false>(first, width, height, baseX, baseY, xStep, yStep, 0, {}, false,
-			[&](const value_type n) { return convert(To01(n)); });
+			[&](const value_type n) { return convert(ScaleTo0_1(n)); });
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchNoise01(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchNoise0_1(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, Converter convert) const
 	{
-		batchNoise01(first, size.x, size.y, baseX, baseY, xStep, yStep, std::move(convert));
+		batchNoise0_1(first, size.x, size.y, baseX, baseY, xStep, yStep, std::move(convert));
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchNoise01(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchNoise0_1(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z, Converter convert) const
 	{
 		batch<true>(first, width, height, baseX, baseY, xStep, yStep, z, {}, false,
-			[&](const value_type n) { return convert(To01(n)); });
+			[&](const value_type n) { return convert(ScaleTo0_1(n)); });
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchNoise01(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchNoise0_1(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z, Converter convert) const
 	{
-		batchNoise01(first, size.x, size.y, baseX, baseY, xStep, yStep, z, std::move(convert));
+		batchNoise0_1(first, size.x, size.y, baseX, baseY, xStep, yStep, z, std::move(convert));
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	octaveNoise
+	//	octaveSum
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise(const value_type x, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSum(const value_type x, const Parameters parameters) const noexcept
 	{
 		return octave<false>(parameters, x);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise(const value_type x, const value_type y, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSum(const value_type x, const value_type y, const Parameters parameters) const noexcept
 	{
 		return octave<false>(parameters, x, y);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise(const Vector2D<value_type> xy, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSum(const Vector2D<value_type> xy, const Parameters parameters) const noexcept
 	{
-		return octaveNoise(xy.x, xy.y, parameters);
+		return octaveSum(xy.x, xy.y, parameters);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise(const value_type x, const value_type y, const value_type z, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSum(const value_type x, const value_type y, const value_type z, const Parameters parameters) const noexcept
 	{
 		return octave<false>(parameters, x, y, z);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise(const Vector3D<value_type> xyz, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSum(const Vector3D<value_type> xyz, const Parameters parameters) const noexcept
 	{
-		return octaveNoise(xyz.x, xyz.y, xyz.z, parameters);
+		return octaveSum(xyz.x, xyz.y, xyz.z, parameters);
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	batchOctaveNoise
+	//	batchOctaveSum
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoise(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchOctaveSum(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep,
 		const Parameters parameters, Converter convert) const
 	{
@@ -280,16 +280,16 @@ namespace s3d
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoise(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchOctaveSum(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep,
 		const Parameters parameters, Converter convert) const
 	{
-		batchOctaveNoise(first, size.x, size.y, baseX, baseY, xStep, yStep, parameters, std::move(convert));
+		batchOctaveSum(first, size.x, size.y, baseX, baseY, xStep, yStep, parameters, std::move(convert));
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoise(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchOctaveSum(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z,
 		const Parameters parameters, Converter convert) const
 	{
@@ -298,138 +298,138 @@ namespace s3d
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoise(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchOctaveSum(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z,
 		const Parameters parameters, Converter convert) const
 	{
-		batchOctaveNoise(first, size.x, size.y, baseX, baseY, xStep, yStep, z, parameters, std::move(convert));
+		batchOctaveSum(first, size.x, size.y, baseX, baseY, xStep, yStep, z, parameters, std::move(convert));
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	octaveNoise01
+	//	octaveSumClamped0_1
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise01(const value_type x, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSumClamped0_1(const value_type x, const Parameters parameters) const noexcept
 	{
-		return To01Clamped(octaveNoise(x, parameters));
+		return ClampSumTo0_1(octaveSum(x, parameters));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise01(const value_type x, const value_type y, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSumClamped0_1(const value_type x, const value_type y, const Parameters parameters) const noexcept
 	{
-		return To01Clamped(octaveNoise(x, y, parameters));
+		return ClampSumTo0_1(octaveSum(x, y, parameters));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise01(const Vector2D<value_type> xy, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSumClamped0_1(const Vector2D<value_type> xy, const Parameters parameters) const noexcept
 	{
-		return To01Clamped(octaveNoise(xy.x, xy.y, parameters));
+		return ClampSumTo0_1(octaveSum(xy.x, xy.y, parameters));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise01(const value_type x, const value_type y, const value_type z, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSumClamped0_1(const value_type x, const value_type y, const value_type z, const Parameters parameters) const noexcept
 	{
-		return To01Clamped(octaveNoise(x, y, z, parameters));
+		return ClampSumTo0_1(octaveSum(x, y, z, parameters));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoise01(const Vector3D<value_type> xyz, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveSumClamped0_1(const Vector3D<value_type> xyz, const Parameters parameters) const noexcept
 	{
-		return To01Clamped(octaveNoise(xyz.x, xyz.y, xyz.z, parameters));
+		return ClampSumTo0_1(octaveSum(xyz.x, xyz.y, xyz.z, parameters));
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	batchOctaveNoise01
+	//	batchOctaveSumClamped0_1
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoise01(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchOctaveSumClamped0_1(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep,
 		const Parameters parameters, Converter convert) const
 	{
 		batch<false>(first, width, height, baseX, baseY, xStep, yStep, 0, parameters, false,
-			[&](const value_type n) { return convert(To01Clamped(n)); });
+			[&](const value_type n) { return convert(ClampSumTo0_1(n)); });
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoise01(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchOctaveSumClamped0_1(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep,
 		const Parameters parameters, Converter convert) const
 	{
-		batchOctaveNoise01(first, size.x, size.y, baseX, baseY, xStep, yStep, parameters, std::move(convert));
+		batchOctaveSumClamped0_1(first, size.x, size.y, baseX, baseY, xStep, yStep, parameters, std::move(convert));
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoise01(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchOctaveSumClamped0_1(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z,
 		const Parameters parameters, Converter convert) const
 	{
 		batch<true>(first, width, height, baseX, baseY, xStep, yStep, z, parameters, false,
-			[&](const value_type n) { return convert(To01Clamped(n)); });
+			[&](const value_type n) { return convert(ClampSumTo0_1(n)); });
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoise01(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchOctaveSumClamped0_1(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z,
 		const Parameters parameters, Converter convert) const
 	{
-		batchOctaveNoise01(first, size.x, size.y, baseX, baseY, xStep, yStep, z, parameters, std::move(convert));
+		batchOctaveSumClamped0_1(first, size.x, size.y, baseX, baseY, xStep, yStep, z, parameters, std::move(convert));
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	octaveNoiseNormalized
+	//	octaveMean
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized(const value_type x, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean(const value_type x, const Parameters parameters) const noexcept
 	{
 		return octave<true>(parameters, x);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized(const value_type x, const value_type y, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean(const value_type x, const value_type y, const Parameters parameters) const noexcept
 	{
 		return octave<true>(parameters, x, y);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized(const Vector2D<value_type> xy, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean(const Vector2D<value_type> xy, const Parameters parameters) const noexcept
 	{
-		return octaveNoiseNormalized(xy.x, xy.y, parameters);
+		return octaveMean(xy.x, xy.y, parameters);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized(const value_type x, const value_type y, const value_type z, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean(const value_type x, const value_type y, const value_type z, const Parameters parameters) const noexcept
 	{
 		return octave<true>(parameters, x, y, z);
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized(const Vector3D<value_type> xyz, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean(const Vector3D<value_type> xyz, const Parameters parameters) const noexcept
 	{
-		return octaveNoiseNormalized(xyz.x, xyz.y, xyz.z, parameters);
+		return octaveMean(xyz.x, xyz.y, xyz.z, parameters);
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	batchOctaveNoiseNormalized
+	//	batchOctaveMean
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoiseNormalized(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchOctaveMean(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep,
 		const Parameters parameters, Converter convert) const
 	{
@@ -438,16 +438,16 @@ namespace s3d
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoiseNormalized(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchOctaveMean(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep,
 		const Parameters parameters, Converter convert) const
 	{
-		batchOctaveNoiseNormalized(first, size.x, size.y, baseX, baseY, xStep, yStep, parameters, std::move(convert));
+		batchOctaveMean(first, size.x, size.y, baseX, baseY, xStep, yStep, parameters, std::move(convert));
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoiseNormalized(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchOctaveMean(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z,
 		const Parameters parameters, Converter convert) const
 	{
@@ -456,91 +456,91 @@ namespace s3d
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoiseNormalized(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchOctaveMean(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z,
 		const Parameters parameters, Converter convert) const
 	{
-		batchOctaveNoiseNormalized(first, size.x, size.y, baseX, baseY, xStep, yStep, z, parameters, std::move(convert));
+		batchOctaveMean(first, size.x, size.y, baseX, baseY, xStep, yStep, z, parameters, std::move(convert));
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	octaveNoiseNormalized01
+	//	octaveMean0_1
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized01(const value_type x, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean0_1(const value_type x, const Parameters parameters) const noexcept
 	{
-		return To01(octaveNoiseNormalized(x, parameters));
+		return ScaleTo0_1(octaveMean(x, parameters));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized01(const value_type x, const value_type y, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean0_1(const value_type x, const value_type y, const Parameters parameters) const noexcept
 	{
-		return To01(octaveNoiseNormalized(x, y, parameters));
+		return ScaleTo0_1(octaveMean(x, y, parameters));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized01(const Vector2D<value_type> xy, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean0_1(const Vector2D<value_type> xy, const Parameters parameters) const noexcept
 	{
-		return To01(octaveNoiseNormalized(xy.x, xy.y, parameters));
+		return ScaleTo0_1(octaveMean(xy.x, xy.y, parameters));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized01(const value_type x, const value_type y, const value_type z, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean0_1(const value_type x, const value_type y, const value_type z, const Parameters parameters) const noexcept
 	{
-		return To01(octaveNoiseNormalized(x, y, z, parameters));
+		return ScaleTo0_1(octaveMean(x, y, z, parameters));
 	}
 
 	template <Concept::FloatingPoint Float>
-	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveNoiseNormalized01(const Vector3D<value_type> xyz, const Parameters parameters) const noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::octaveMean0_1(const Vector3D<value_type> xyz, const Parameters parameters) const noexcept
 	{
-		return To01(octaveNoiseNormalized(xyz.x, xyz.y, xyz.z, parameters));
+		return ScaleTo0_1(octaveMean(xyz.x, xyz.y, xyz.z, parameters));
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	batchOctaveNoiseNormalized01
+	//	batchOctaveMean0_1
 	//
 	////////////////////////////////////////////////////////////////
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoiseNormalized01(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchOctaveMean0_1(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep,
 		const Parameters parameters, Converter convert) const
 	{
 		batch<false>(first, width, height, baseX, baseY, xStep, yStep, 0, parameters, true,
-			[&](const value_type n) { return convert(To01(n)); });
+			[&](const value_type n) { return convert(ScaleTo0_1(n)); });
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoiseNormalized01(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchOctaveMean0_1(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep,
 		const Parameters parameters, Converter convert) const
 	{
-		batchOctaveNoiseNormalized01(first, size.x, size.y, baseX, baseY, xStep, yStep, parameters, std::move(convert));
+		batchOctaveMean0_1(first, size.x, size.y, baseX, baseY, xStep, yStep, parameters, std::move(convert));
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoiseNormalized01(OutputIterator first, const int32 width, const int32 height,
+	void BasicPerlinNoise<Float>::batchOctaveMean0_1(OutputIterator first, const int32 width, const int32 height,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z,
 		const Parameters parameters, Converter convert) const
 	{
 		batch<true>(first, width, height, baseX, baseY, xStep, yStep, z, parameters, true,
-			[&](const value_type n) { return convert(To01(n)); });
+			[&](const value_type n) { return convert(ScaleTo0_1(n)); });
 	}
 
 	template <Concept::FloatingPoint Float>
 	template <class OutputIterator, class Converter>
-	void BasicPerlinNoise<Float>::batchOctaveNoiseNormalized01(OutputIterator first, const Size size,
+	void BasicPerlinNoise<Float>::batchOctaveMean0_1(OutputIterator first, const Size size,
 		const value_type baseX, const value_type baseY, const value_type xStep, const value_type yStep, const value_type z,
 		const Parameters parameters, Converter convert) const
 	{
-		batchOctaveNoiseNormalized01(first, size.x, size.y, baseX, baseY, xStep, yStep, z, parameters, std::move(convert));
+		batchOctaveMean0_1(first, size.x, size.y, baseX, baseY, xStep, yStep, z, parameters, std::move(convert));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -590,13 +590,16 @@ namespace s3d
 	}
 
 	template <Concept::FloatingPoint Float>
-	constexpr BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::To01(const value_type x) noexcept
+	BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::ScaleTo0_1(const value_type x) noexcept
 	{
-		return (x * value_type(0.5) + value_type(0.5));
+		// 単層の絶対値の上界は 1.04。負の振幅を含む加重平均はこの範囲を超え得る。
+		constexpr value_type scale = static_cast<value_type>(0.5 / 1.04);
+		const value_type scaled = (x * scale + value_type(0.5));
+		return std::fmin(std::fmax(scaled, value_type(0)), value_type(1));
 	}
 
 	template <Concept::FloatingPoint Float>
-	constexpr BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::To01Clamped(const value_type x) noexcept
+	constexpr BasicPerlinNoise<Float>::value_type BasicPerlinNoise<Float>::ClampSumTo0_1(const value_type x) noexcept
 	{
 		if (x <= value_type(-1.0))
 		{
@@ -607,7 +610,7 @@ namespace s3d
 			return value_type(1.0);
 		}
 
-		return To01(x);
+		return (x * value_type(0.5) + value_type(0.5));
 	}
 
 	template <Concept::FloatingPoint Float>

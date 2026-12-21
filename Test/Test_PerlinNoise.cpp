@@ -11,6 +11,7 @@
 
 # include <Siv3D/PerlinNoise.hpp>
 # include "Siv3DTestFramework.hpp"
+# include <algorithm>
 # include <array>
 # include <cmath>
 # include <iterator>
@@ -57,7 +58,7 @@ TEMPLATE_TEST_CASE("PerlinNoise.reseed_updates_samples", "", float, double)
 	const auto grid = [](const Noise& noise)
 	{
 		std::array<Float, 8> values{};
-		noise.batchOctaveNoise(values.begin(), 4, 2, -0.125, 255.875, 0.125, 0.25, { 3 }, [](Float n) { return n; });
+		noise.batchOctaveSum(values.begin(), 4, 2, -0.125, 255.875, 0.125, 0.25, { 3 }, [](Float n) { return n; });
 		return values;
 	};
 
@@ -99,13 +100,14 @@ TEMPLATE_TEST_CASE("PerlinNoise.slices_and_period", "", float, double)
 	CHECK(noise.noise(x, y - 256) == noise.noise(x, y));
 	CHECK(noise.noise(x, y, z + 256) == noise.noise(x, y, z));
 	CHECK(noise.noise(-1, 255, 0) == 0);
+	CHECK(noise.noise0_1(-1, 255, 0) == 0.5);
 	for (const Float side : { Float{ 0 }, Float{ 2 } })
 	{
 		CHECK(std::abs(noise.noise(std::nextafter(Float{ 1 }, side), y) - noise.noise(1, y)) <= Tolerance<Float>);
 	}
 }
 
-TEMPLATE_TEST_CASE("PerlinNoise.octaves_and_normalization", "", float, double)
+TEMPLATE_TEST_CASE("PerlinNoise.octave_sum_and_mean", "", float, double)
 {
 	using Float = TestType;
 	const BasicPerlinNoise<Float> noise{ 54 };
@@ -118,16 +120,19 @@ TEMPLATE_TEST_CASE("PerlinNoise.octaves_and_normalization", "", float, double)
 		const Float sum = (noise.noise(coords...)
 			+ Float{ 0.25 } * noise.noise((coords * 2)...)
 			+ Float{ 0.0625 } * noise.noise((coords * 4)...));
-		const Float normalized = (sum / Float{ 1.3125 });
-		CHECK(std::abs(noise.octaveNoise(coords..., params) - sum) <= Tolerance<Float>);
-		CHECK(std::abs(noise.octaveNoiseNormalized(coords..., params) - normalized) <= Tolerance<Float>);
-		CHECK(std::abs(noise.octaveNoiseNormalized01(coords..., params) - (normalized + 1) / 2) <= Tolerance<Float>);
+		const Float mean = (sum / Float{ 1.3125 });
+		const Float clamped = std::clamp((sum + 1) / 2, Float{ 0 }, Float{ 1 });
+		CHECK(std::abs(noise.noise0_1(coords...) - (1 + noise.noise(coords...) / 1.04) / 2) <= Tolerance<Float>);
+		CHECK(std::abs(noise.octaveSum(coords..., params) - sum) <= Tolerance<Float>);
+		CHECK(std::abs(noise.octaveSumClamped0_1(coords..., params) - clamped) <= Tolerance<Float>);
+		CHECK(std::abs(noise.octaveMean(coords..., params) - mean) <= Tolerance<Float>);
+		CHECK(std::abs(noise.octaveMean0_1(coords..., params) - (1 + mean / 1.04) / 2) <= Tolerance<Float>);
 		for (const int32 layers : { 0, -1 })
 		{
-			CHECK(noise.octaveNoise(coords..., { layers }) == 0);
-			CHECK(noise.octaveNoiseNormalized(coords..., { layers }) == 0);
-			CHECK(noise.octaveNoise01(coords..., { layers }) == 0.5);
-			CHECK(noise.octaveNoiseNormalized01(coords..., { layers }) == 0.5);
+			CHECK(noise.octaveSum(coords..., { layers }) == 0);
+			CHECK(noise.octaveMean(coords..., { layers }) == 0);
+			CHECK(noise.octaveSumClamped0_1(coords..., { layers }) == 0.5);
+			CHECK(noise.octaveMean0_1(coords..., { layers }) == 0.5);
 		}
 	};
 	check(x);
@@ -135,26 +140,52 @@ TEMPLATE_TEST_CASE("PerlinNoise.octaves_and_normalization", "", float, double)
 	check(x, y, z);
 }
 
-TEST_CASE("PerlinNoise.clamping")
+TEMPLATE_TEST_CASE("PerlinNoise.scaled_extrema_and_clamped_sum", "", float, double)
 {
-	const PerlinNoise noise;
-	for (const Vec3 p : { Vec3{ 12.375, 187.5, 5.5 }, Vec3{ 162.5, 241.5, 81.375 } })
+	using Float = TestType;
+	using Vec = Vector3D<Float>;
+	const BasicPerlinNoise<Float> noise;
+	const auto identity = [](Float n) { return n; };
+	for (const Vec p : { Vec{ 12.375, 187.5, 5.5 }, Vec{ 162.5, 241.5, 81.375 } })
 	{
-		const double raw = noise.noise(p);
+		const Float raw = noise.noise(p);
 		REQUIRE(1 < std::abs(raw));
-		CHECK(noise.noise01(p) == (raw + 1) / 2);
-		CHECK(noise.octaveNoiseNormalized01(p, {}) == noise.noise01(p));
-		CHECK(noise.octaveNoise01(p, {}) == (raw < 0 ? 0 : 1));
+		const Float scaled = noise.noise0_1(p);
+		CHECK(0 < scaled);
+		CHECK(scaled < 1);
+		CHECK(std::abs(scaled - (1 + raw / 1.04) / 2) <= Tolerance<Float>);
+		CHECK(noise.octaveMean0_1(p, { 4, 0 }) == scaled);
+		const Float endpoint = (raw < 0 ? Float{ 0 } : Float{ 1 });
+		CHECK(noise.octaveSumClamped0_1(p, {}) == endpoint);
 
-		double value = 0;
-		const auto identity = [](double n) { return n; };
-		noise.batchNoise01(&value, 1, 1, p.x, p.y, 0, 0, p.z, identity);
-		CHECK(value == noise.noise01(p));
-		noise.batchOctaveNoise01(&value, 1, 1, p.x, p.y, 0, 0, p.z, {}, identity);
-		CHECK(value == noise.octaveNoise01(p, {}));
-		noise.batchOctaveNoiseNormalized01(&value, 1, 1, p.x, p.y, 0, 0, p.z, {}, identity);
-		CHECK(value == noise.octaveNoiseNormalized01(p, {}));
+		Float value = 0;
+		noise.batchOctaveSumClamped0_1(&value, 1, 1, p.x, p.y, 0, 0, p.z, {}, identity);
+		CHECK(value == endpoint);
+		noise.batchOctaveMean0_1(&value, 1, 1, p.x, p.y, 0, 0, p.z, { 4, 0 }, identity);
+		CHECK(value == scaled);
+
+		// A negative persistence can amplify the mean beyond the single-layer bound.
+		constexpr typename BasicPerlinNoise<Float>::Parameters alternating{ 2, -0.875 };
+		REQUIRE(1.04 < std::abs(noise.octaveMean(p, alternating)));
+		CHECK(noise.octaveMean0_1(p, alternating) == endpoint);
+		noise.batchOctaveMean0_1(&value, 1, 1, p.x, p.y, 0, 0, p.z, alternating, [](Float n) { return n + 2; });
+		CHECK(value == endpoint + 2);
 	}
+
+	// All three points would map to 1 if the peak were clipped.
+	std::array<Float, 3> ridge{};
+	noise.batchNoise0_1(ridge.begin(), Size{ 3, 1 }, 12.125, 187.5, 0.125, 0, 5.5, identity);
+	CHECK(ridge[0] < ridge[1]);
+	CHECK(ridge[1] < ridge[2]);
+	CHECK(ridge[2] == noise.noise0_1(12.375, 187.5, 5.5));
+
+	const BasicPerlinNoise<Float> seeded{ 10 };
+	constexpr Vector2D<Float> point{ 169.5, 49.5 };
+	REQUIRE(1 < seeded.noise(point));
+	CHECK(std::abs(seeded.noise0_1(point) - (1 + seeded.noise(point) / 1.04) / 2) <= Tolerance<Float>);
+	Float height = 0;
+	seeded.batchNoise0_1(&height, 1, 1, point.x, point.y, 0, 0, identity);
+	CHECK(std::abs(height - seeded.noise0_1(point)) <= Tolerance<Float>);
 }
 
 TEMPLATE_TEST_CASE("PerlinNoise.batch_matches_scalar_in_row_order", "", float, double)
@@ -189,16 +220,16 @@ TEMPLATE_TEST_CASE("PerlinNoise.batch_matches_scalar_in_row_order", "", float, d
 
 		noise.batchNoise(out, size, x, y, dx, dy, z..., convert);
 		compare("noise", [&](Float a, Float b) { return noise.noise(a, b, z...); });
-		noise.batchNoise01(out, size.x, size.y, x, y, dx, dy, z..., convert);
-		compare("noise01", [&](Float a, Float b) { return noise.noise01(a, b, z...); });
-		noise.batchOctaveNoise(out, size, x, y, dx, dy, z..., params, convert);
-		compare("octaveNoise", [&](Float a, Float b) { return noise.octaveNoise(a, b, z..., params); });
-		noise.batchOctaveNoise01(out, size.x, size.y, x, y, dx, dy, z..., params, convert);
-		compare("octaveNoise01", [&](Float a, Float b) { return noise.octaveNoise01(a, b, z..., params); });
-		noise.batchOctaveNoiseNormalized(out, size, x, y, dx, dy, z..., params, convert);
-		compare("normalized", [&](Float a, Float b) { return noise.octaveNoiseNormalized(a, b, z..., params); });
-		noise.batchOctaveNoiseNormalized01(out, size.x, size.y, x, y, dx, dy, z..., params, convert);
-		compare("normalized01", [&](Float a, Float b) { return noise.octaveNoiseNormalized01(a, b, z..., params); });
+		noise.batchNoise0_1(out, size.x, size.y, x, y, dx, dy, z..., convert);
+		compare("noise0_1", [&](Float a, Float b) { return noise.noise0_1(a, b, z...); });
+		noise.batchOctaveSum(out, size, x, y, dx, dy, z..., params, convert);
+		compare("octaveSum", [&](Float a, Float b) { return noise.octaveSum(a, b, z..., params); });
+		noise.batchOctaveSumClamped0_1(out, size.x, size.y, x, y, dx, dy, z..., params, convert);
+		compare("octaveSumClamped0_1", [&](Float a, Float b) { return noise.octaveSumClamped0_1(a, b, z..., params); });
+		noise.batchOctaveMean(out, size, x, y, dx, dy, z..., params, convert);
+		compare("octaveMean", [&](Float a, Float b) { return noise.octaveMean(a, b, z..., params); });
+		noise.batchOctaveMean0_1(out, size.x, size.y, x, y, dx, dy, z..., params, convert);
+		compare("octaveMean0_1", [&](Float a, Float b) { return noise.octaveMean0_1(a, b, z..., params); });
 	};
 
 	for (const int32 layers : { -1, 0, 1, 4 })
@@ -218,7 +249,7 @@ TEST_CASE("PerlinNoise.empty_batch")
 	int32 calls = 0;
 	const auto convert = [&](double x) { ++calls; return x; };
 	noise.batchNoise(std::back_inserter(values), 0, 2, 0, 0, 1, 1, convert);
-	noise.batchOctaveNoiseNormalized01(std::back_inserter(values), Size{ 3, -1 }, 0, 0, 1, 1, 1, { 3 }, convert);
+	noise.batchOctaveMean0_1(std::back_inserter(values), Size{ 3, -1 }, 0, 0, 1, 1, 1, { 3 }, convert);
 	CHECK(calls == 0);
 	CHECK(values.empty());
 }
