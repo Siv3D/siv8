@@ -71,11 +71,11 @@ namespace s3d
 		/// @brief 全体の高さの上限（ピクセル）。省略すると高さを制限しません。
 		Optional<double> height;
 
-		/// @brief 行数の上限。省略すると行数を制限しません。
-		Optional<size_t> maxLines;
-
 		/// @brief 折り返し位置の選び方。BudouX のモデルがない環境では対応する日本語の規則を使用します。
 		TextWrap wrap = TextWrap::Japanese;
+
+		/// @brief 行数の上限。省略すると行数を制限しません。
+		Optional<size_t> maxLines;
 
 		/// @brief 枠に収まらない場合の扱い
 		TextOverflow overflow = TextOverflow::Ellipsis;
@@ -177,7 +177,7 @@ namespace s3d
 	/// @remark 原文、書式、書体を保持します。幅・高さ・行数の上限を変える場合は字形と改行候補を再利用できます。
 	/// 繰り返し描くときや、原文・書式・書記素・行・区間・字形を参照するときは配置を変数に保持してください。
 	/// @code
-	/// TextLayout layout{ font, message, { .width = 360, .maxLines = 3, .wrap = TextWrap::BudouX } };
+	/// TextLayout layout{ font, message, { .width = 360, .wrap = TextWrap::Phrase, .maxLines = 3 } };
 	/// layout.draw({ 40, 60 });
 	/// @endcode
 	class TextLayout
@@ -276,7 +276,7 @@ namespace s3d
 
 		/// @brief 省略した原文の範囲を返します。全文を表示した場合は原文末尾の空範囲です。
 		[[nodiscard]]
-		TextRange hiddenRange() const noexcept;
+		TextRange omittedRange() const noexcept;
 
 		/// @brief 表示する行の最大の送り幅（ピクセル）を返します。
 		[[nodiscard]]

@@ -471,7 +471,7 @@ namespace s3d
 		/// @param color 文字色
 		/// @return @ref drawable_text_area "折り返しと省略を考慮した描画結果"
 		/// @code
-		/// font(text).draw(area, { .size = 24, .wrap = TextWrap::BudouX, .maxLines = 3 });
+		/// font(text).draw(area, { .size = 24, .wrap = TextWrap::Phrase, .maxLines = 3 });
 		/// @endcode
 		TextDrawResult draw(const RectF& area, const TextDrawOptions& options, const ColorF& color = Palette::White) const;
 

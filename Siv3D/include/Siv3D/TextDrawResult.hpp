@@ -41,7 +41,7 @@ namespace s3d
 		RectF region{};
 
 		/// @brief 省略した原文の範囲。全文表示時は原文末尾の空範囲、失敗時は空範囲 [0, 0) です。
-		TextRange hiddenRange{};
+		TextRange omittedRange{};
 
 		/// @brief 描画処理に成功したかを返します。高さ不足で 1 行も入らなかった場合も成功です。
 		[[nodiscard]]

@@ -132,7 +132,7 @@ TEST_CASE("DrawableText.effect_replaces_active_label")
 	CHECK(label.text().isEmpty());
 	CHECK(result.status == expected.status);
 	CHECK(result.region == expected.region);
-	CHECK(result.hiddenRange == expected.hiddenRange);
+	CHECK(result.omittedRange == expected.omittedRange);
 	compare(effect.trace, reference);
 }
 
@@ -168,7 +168,7 @@ TEST_CASE("DrawableText.measurement_and_visible_glyphs")
 		const ScopedRenderTarget2D target{ output };
 		const auto clipped = font(U"AV\nあ").draw(TextStyle::Default(), RectF{ pos, 300, font.height() });
 		CHECK(clipped.isTruncated());
-		CHECK(clipped.hiddenRange == TextRange{ 2, 4 });
+		CHECK(clipped.omittedRange == TextRange{ 2, 4 });
 		CHECK(clipped.region.w == (TextLine{ font, U"AV" }.width() + TextLine{ font, U"…" }.width()));
 		CHECK(font.getTexture());
 		CHECK_FALSE(fallback.getTexture());
@@ -250,7 +250,7 @@ TEST_CASE("DrawableText.effect_source_ranges")
 	GlyphPositions clipped;
 	const auto result = label.draw(RectF{ 0, 0, 400, font.height() }, clipped);
 	REQUIRE(result.isTruncated());
-	CHECK(result.hiddenRange == TextRange{ 7, 10 });
+	CHECK(result.omittedRange == TextRange{ 7, 10 });
 	CHECK(clipped.sources == Array<TextRange>{ { 0, 1 }, { 1, 4 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 7 } });
 	CHECK(clipped.ellipsisIndices == Array<int32>{ 5 });
 
@@ -292,7 +292,7 @@ TEST_CASE("DrawableText.area_boundaries_and_indices")
 	const auto truncated = text.draw(style, tiny, empty);
 	CHECK(truncated.isTruncated());
 	CHECK(truncated.region == RectF{ area.pos, 0, 0 });
-	CHECK(truncated.hiddenRange == TextRange{ 0, text.text().size() });
+	CHECK(truncated.omittedRange == TextRange{ 0, text.text().size() });
 	CHECK(empty.positions.isEmpty());
 	CHECK_FALSE(text.draw(style, RectF{ area.pos, -1, h }, empty).succeeded());
 	CHECK(empty.positions.isEmpty());
@@ -326,7 +326,7 @@ TEST_CASE("DrawableText.paragraph_style_and_effect")
 	const auto withEffect = text.draw(TextStyle::Default(), box, wrapped);
 	CHECK(withEffect.status == plain.status);
 	CHECK(withEffect.region == plain.region);
-	CHECK(withEffect.hiddenRange == plain.hiddenRange);
+	CHECK(withEffect.omittedRange == plain.omittedRange);
 	REQUIRE(wrapped.lineBounds.size() == 4);
 	CHECK(wrapped.lineBounds[1].x == (pos.y + h));
 	CHECK(wrapped.lineBounds[1] == wrapped.lineBounds[2]);
@@ -365,16 +365,16 @@ TEST_CASE("DrawableText.paragraph_style_and_effect")
 	GlyphPositions visible;
 	const auto result = clipped.draw(style, twoRows, visible);
 	REQUIRE(result.isTruncated());
-	CHECK(result.hiddenRange == TextRange{ 4, 7 });
+	CHECK(result.omittedRange == TextRange{ 4, 7 });
 	CHECK(result.region == clipped.fits(style, twoRows).region);
 	CHECK(visible.indices == Array<Point>{ { 0, 4 }, { 1, 4 }, { 2, 4 }, { 3, 4 } });
 
-	const TextDrawOptions stop{ .wrap = TextWrap::BudouX, .maxLines = 1, .overflow = TextOverflow::Stop };
+	const TextDrawOptions stop{ .wrap = TextWrap::Phrase, .maxLines = 1, .overflow = TextOverflow::Stop };
 	GlyphPositions first;
 	const auto noMarker = clipped.draw(twoRows, stop, first);
 	REQUIRE(noMarker.isTruncated());
 	CHECK(noMarker.region == clipped.fits(twoRows, stop).region);
-	CHECK(noMarker.hiddenRange == TextRange{ 2, 7 });
+	CHECK(noMarker.omittedRange == TextRange{ 2, 7 });
 	CHECK(first.indices == Array<Point>{ { 0, 2 }, { 1, 2 } });
 	CHECK_FALSE(clipped.draw(style, twoRows, { .size = 0 }, first).succeeded());
 	CHECK(first.positions.size() == 2);
@@ -406,7 +406,7 @@ TEST_CASE("DrawableText.spacing_and_unavailable_marker")
 	GlyphPositions positions;
 	const auto unmarked = prefix.draw(box, positions);
 	CHECK(unmarked.region == box);
-	CHECK(unmarked.hiddenRange == TextRange{ 4, 5 });
+	CHECK(unmarked.omittedRange == TextRange{ 4, 5 });
 	CHECK(positions.positions.size() == 4);
 	REQUIRE(sparse.addFallback(font));
 	CHECK_FALSE(font.getTexture());
@@ -416,7 +416,7 @@ TEST_CASE("DrawableText.spacing_and_unavailable_marker")
 	CHECK_FALSE(font.getTexture());
 	const auto marked = updated.draw(TextStyle::Default(), taller);
 	CHECK(marked.isTruncated());
-	CHECK(marked.hiddenRange.begin < 4);
+	CHECK(marked.omittedRange.begin < 4);
 	CHECK(marked.region == measured.region);
 	CHECK(font.getTexture());
 }

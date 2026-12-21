@@ -108,7 +108,7 @@ TEST_CASE("TextLayout.explicit_breaks_and_empty_lines")
 	REQUIRE(layout.glyphs().size() == 2);
 	CHECK(layout.glyphs()[1].source == TextRange{ 4, 6 });
 	CHECK(layout.glyphs()[1].pen == Vec2{ 0, 0 });
-	CHECK(layout.hiddenRange() == TextRange{ 7, 7 });
+	CHECK(layout.omittedRange() == TextRange{ 7, 7 });
 	CHECK(layout.height() == (4 * font.height() + 3 * 3.5));
 	for (size_t i = 0; i < layout.lines().size(); ++i)
 	{
@@ -118,7 +118,7 @@ TEST_CASE("TextLayout.explicit_breaks_and_empty_lines")
 
 	const TextLayout clipped{ font, U"A\r\n", { .maxLines = 1, .overflow = TextOverflow::Stop } };
 	CheckLines(clipped, { { 0, 1, Truncated } });
-	CHECK(clipped.hiddenRange() == TextRange{ 1, 3 });
+	CHECK(clipped.omittedRange() == TextRange{ 1, 3 });
 	CHECK(clipped.isTruncated());
 }
 
@@ -135,7 +135,7 @@ TEST_CASE("TextLayout.reflow_width_and_height")
 	CHECK(layout.region({ 7, 9 }) == RectF{ 7, 9, width, height });
 	REQUIRE(layout.reflow({ .width = width, .height = height - step }));
 	CheckLines(layout, { { 0, 2, Truncated } });
-	CHECK(layout.hiddenRange() == TextRange{ 2, 4 });
+	CHECK(layout.omittedRange() == TextRange{ 2, 4 });
 	CHECK_FALSE(layout.fits());
 	CHECK(layout.height() == font.height());
 	REQUIRE(layout.reflow({ .width = width - step }));
@@ -143,7 +143,7 @@ TEST_CASE("TextLayout.reflow_width_and_height")
 	CHECK(layout.fits());
 	REQUIRE(layout.reflow({ .width = width + step, .height = height + step }));
 	CheckLines(layout, { { 0, 2, Allowed }, { 2, 4, EndOfText } });
-	CHECK(layout.hiddenRange() == TextRange{ 4, 4 });
+	CHECK(layout.omittedRange() == TextRange{ 4, 4 });
 	CHECK_FALSE(layout.isTruncated());
 	CHECK_FALSE(layout.setWidthLimit(-1));
 	CHECK_FALSE(layout.reflow({ .width = width, .height = -1 }));
@@ -169,7 +169,7 @@ TEST_CASE("TextLayout.replace_constraints")
 	const auto create = [&](const TextLayoutConstraints& limits)
 	{
 		return TextLayout{ font, message, { .width = limits.width, .height = limits.height,
-			.maxLines = limits.maxLines, .wrap = TextWrap::BudouX, .lineGap = gap } };
+			.wrap = TextWrap::Phrase, .maxLines = limits.maxLines, .lineGap = gap } };
 	};
 	const auto original = create(initial);
 	REQUIRE(original);
@@ -184,7 +184,7 @@ TEST_CASE("TextLayout.replace_constraints")
 		CHECK(&layout.text() == &original.text());
 		CHECK(layout.region() == fresh.region());
 		CHECK(layout.fits() == fresh.fits());
-		CHECK(layout.hiddenRange() == fresh.hiddenRange());
+		CHECK(layout.omittedRange() == fresh.omittedRange());
 		CHECK(layout.isTruncated() == fresh.isTruncated());
 		REQUIRE(layout.lines().size() == fresh.lines().size());
 		for (size_t i = 0; i < layout.lines().size(); ++i)
@@ -304,7 +304,7 @@ TEST_CASE("TextLayout.empty_bounds")
 		CheckLines(layout, {});
 		CHECK(layout.isTruncated());
 		CHECK_FALSE(layout.fits());
-		CHECK(layout.hiddenRange() == TextRange{ 0, 1 });
+		CHECK(layout.omittedRange() == TextRange{ 0, 1 });
 		CHECK(layout.height() == 0);
 	}
 }
@@ -325,14 +325,14 @@ TEST_CASE("TextLayout.japanese_and_phrase_breaks")
 	CheckLines(two(U"あきゃ", TextWrap::Unicode), { { 0, 1, Allowed }, { 1, 3, EndOfText } });
 
 	// The model prefers the break before ッ, which is illegal in strict mode.
-	CheckLines(TextLayout{ font, U"どうもッ", { .width = 3 * em, .wrap = TextWrap::BudouX } },
+	CheckLines(TextLayout{ font, U"どうもッ", { .width = 3 * em, .wrap = TextWrap::Phrase } },
 		{ { 0, 3, Preferred }, { 3, 4, EndOfText } });
-	CheckLines(TextLayout{ font, U"どうもッ", { .width = 3 * em, .wrap = TextWrap::BudouXStrict } },
+	CheckLines(TextLayout{ font, U"どうもッ", { .width = 3 * em, .wrap = TextWrap::PhraseStrict } },
 		{ { 0, 2, Allowed }, { 2, 4, EndOfText } });
 
 	RichText sentence;
 	sentence.append(U"今日").append(U"はいい天気ですね。", { .color = Palette::Orange });
-	TextLayout phrases{ font, sentence, { .width = 4 * em, .wrap = TextWrap::BudouX } };
+	TextLayout phrases{ font, sentence, { .width = 4 * em, .wrap = TextWrap::Phrase } };
 	CheckLines(phrases, { { 0, 3, Preferred }, { 3, 5, Preferred }, { 5, 9, Allowed }, { 9, 11, EndOfText } });
 	REQUIRE(phrases.setWidthLimit(6 * em));
 	CheckLines(phrases, { { 0, 5, Preferred }, { 5, 11, EndOfText } });
@@ -355,7 +355,7 @@ TEST_CASE("TextLayout.phrase_inside_no_break")
 	REQUIRE(breaks[6] == LineBreak::Allowed);
 	REQUIRE(breaks[8] == LineBreak::Preferred);
 
-	for (const auto wrap : { TextWrap::BudouX, TextWrap::BudouXStrict })
+	for (const auto wrap : { TextWrap::Phrase, TextWrap::PhraseStrict })
 	{
 		TextLayout dialogue{ font, message, { .width = 370, .wrap = wrap, .language = U"ja" } };
 		REQUIRE(dialogue.lines().size() >= 2);
@@ -373,13 +373,13 @@ TEST_CASE("TextLayout.phrase_inside_no_break")
 	quoted.append(U"あ「").append(button, { .noBreak = true })
 		.append(U"を長押し", { .noBreak = true }).append(U"してください」");
 	const double em = TextLine{ font, U"あ" }.width();
-	const TextLayout strict{ font, quoted, { .width = 7 * em, .wrap = TextWrap::BudouXStrict } };
+	const TextLayout strict{ font, quoted, { .width = 7 * em, .wrap = TextWrap::PhraseStrict } };
 	REQUIRE_FALSE(strict.lines().isEmpty());
 	CHECK(strict.lines().front().source == TextRange{ 0, 1 });
 
 	RichText plain;
 	plain.append(U"今日はい").append(U"い天気", { .noBreak = true }).append(U"ですね。");
-	const TextLayout words{ font, plain, { .width = 5 * em, .wrap = TextWrap::BudouX } };
+	const TextLayout words{ font, plain, { .width = 5 * em, .wrap = TextWrap::Phrase } };
 	REQUIRE_FALSE(words.lines().isEmpty());
 	CHECK(words.lines().front().source == TextRange{ 0, 4 });
 	CHECK(words.lines().front().lineBreak == Preferred);
@@ -399,20 +399,20 @@ TEST_CASE("TextLayout.no_break_and_overflow")
 	CHECK(grouped.lines()[1].runCount == 2);
 	const TextLayout stopped{ font, text, { .width = 2 * em, .overflow = TextOverflow::Stop } };
 	CheckLines(stopped, { { 0, 1, Truncated } });
-	CHECK(stopped.hiddenRange() == TextRange{ 1, 5 });
+	CHECK(stopped.omittedRange() == TextRange{ 1, 5 });
 	const TextLayout allowed{ font, text, { .width = 2 * em, .overflow = TextOverflow::Allow } };
 	CheckLines(allowed, { { 0, 1, Allowed }, { 1, 4, Allowed }, { 4, 5, EndOfText } });
 	CHECK(allowed.width() == (3 * em));
 	CHECK_FALSE(allowed.fits());
 	CHECK_FALSE(allowed.isTruncated());
-	CHECK(allowed.hiddenRange() == TextRange{ 5, 5 });
+	CHECK(allowed.omittedRange() == TextRange{ 5, 5 });
 
 	RichText forced;
 	forced.append(U"あ\nい", { .noBreak = true });
 	CheckLines(TextLayout{ font, forced }, { { 0, 1, Mandatory }, { 2, 3, EndOfText } });
 	const TextLayout one{ font, forced, { .maxLines = 1, .overflow = TextOverflow::Allow } };
 	CheckLines(one, { { 0, 1, Truncated } });
-	CHECK(one.hiddenRange() == TextRange{ 1, 3 });
+	CHECK(one.omittedRange() == TextRange{ 1, 3 });
 }
 
 TEST_CASE("TextLayout.reflow_restores_source_glyphs")
@@ -507,7 +507,7 @@ TEST_CASE("TextLayout.emergency_break_reshapes_word")
 	// The first letter would fit with the pair adjustment, but not on its own.
 	REQUIRE(word.setWidthLimit((kerned + a.width()) / 2));
 	CheckLines(word, {});
-	CHECK(word.hiddenRange() == TextRange{ 0, 2 });
+	CHECK(word.omittedRange() == TextRange{ 0, 2 });
 	REQUIRE(word.setWidthLimit(pair.width()));
 	CheckLines(word, { { 0, 2, EndOfText } });
 	CHECK(word.width() == pair.width());
@@ -538,7 +538,7 @@ TEST_CASE("TextLayout.generated_ellipsis")
 	CHECK(layout.lines().front().ellipsis);
 	CHECK(layout.width() == (first + symbol));
 	CHECK(layout.text() == U"あいうえ");
-	CHECK(layout.hiddenRange() == TextRange{ 1, 4 });
+	CHECK(layout.omittedRange() == TextRange{ 1, 4 });
 	REQUIRE(layout.spans().size() == 1);
 	CHECK(layout.spans().front().source == TextRange{ 0, 4 });
 	REQUIRE(layout.runs().size() == 2);
@@ -552,7 +552,7 @@ TEST_CASE("TextLayout.generated_ellipsis")
 	REQUIRE(layout.setWidthLimit(symbol));
 	CheckLines(layout, { { 0, 0, Truncated } });
 	CHECK(layout.lines().front().ellipsis);
-	CHECK(layout.hiddenRange() == TextRange{ 0, 4 });
+	CHECK(layout.omittedRange() == TextRange{ 0, 4 });
 	REQUIRE(layout.setWidthLimit(4 * first));
 	CheckLines(layout, { { 0, 4, EndOfText } });
 	CHECK_FALSE(layout.lines().front().ellipsis);
@@ -566,7 +566,7 @@ TEST_CASE("TextLayout.generated_ellipsis")
 	const TextLayout small{ primary, U"iあ", { .width = narrow, .maxLines = 1 } };
 	CheckLines(small, { { 0, 1, Truncated } });
 	CHECK_FALSE(small.lines().front().ellipsis);
-	CHECK(small.hiddenRange() == TextRange{ 1, 2 });
+	CHECK(small.omittedRange() == TextRange{ 1, 2 });
 }
 
 TEST_CASE("TextLayout.ellipsis_uses_last_visible_line")
@@ -598,7 +598,7 @@ TEST_CASE("TextLayout.ellipsis_uses_last_visible_line")
 			REQUIRE(layout.setWidthLimit(width));
 			CheckLines(layout, { { 0, 0, Truncated } });
 			CHECK(layout.lines().front().ellipsis);
-			CHECK(layout.hiddenRange() == TextRange{ 0, 1 });
+			CHECK(layout.omittedRange() == TextRange{ 0, 1 });
 			CHECK(layout.width() == marker);
 			CHECK(layout.height() == h);
 			const auto hit = layout.hitTest({ marker / 2, h / 2 });
@@ -617,11 +617,11 @@ TEST_CASE("TextLayout.ellipsis_uses_last_visible_line")
 	lines.append(U"上\r\n").append(U"大", { .size = 128 });
 	TextLayout layout{ font, lines, { .width = 128, .height = 2 * h } };
 	CheckLines(layout, { { 0, 1, Mandatory }, { 3, 3, Truncated } });
-	CHECK(layout.hiddenRange() == TextRange{ 3, 4 });
+	CHECK(layout.omittedRange() == TextRange{ 3, 4 });
 	CHECK(layout.lines().back().ellipsis);
 	REQUIRE(layout.reflow({ .width = 128, .height = 2 * h - 0.25 }));
 	CheckLines(layout, { { 0, 1, Truncated } });
-	CHECK(layout.hiddenRange() == TextRange{ 1, 4 });
+	CHECK(layout.omittedRange() == TextRange{ 1, 4 });
 }
 
 TEST_CASE("TextLayout.ellipsis_beyond_preferred_break")
@@ -641,7 +641,7 @@ TEST_CASE("TextLayout.ellipsis_beyond_preferred_break")
 		REQUIRE(layout.reflow(limits));
 		REQUIRE(layout.lines().size() == 1);
 		CHECK(layout.lines().front().ellipsis);
-		CHECK(layout.hiddenRange() == TextRange{ 5, text.size() });
+		CHECK(layout.omittedRange() == TextRange{ 5, text.size() });
 		CHECK(layout.width() == width);
 		CHECK(layout.selectedText(layout.lines().front().source) == U"A 123");
 	}
@@ -650,7 +650,7 @@ TEST_CASE("TextLayout.ellipsis_beyond_preferred_break")
 	const TextLayout stopped{ font, text, { .width = width, .maxLines = 1, .overflow = TextOverflow::Stop } };
 	REQUIRE(stopped.lines().size() == 1);
 	CHECK_FALSE(stopped.lines().front().ellipsis);
-	CHECK(stopped.hiddenRange() == TextRange{ 6, text.size() });
+	CHECK(stopped.omittedRange() == TextRange{ 6, text.size() });
 	const TextLayout twoLines{ font, text, { .width = width, .maxLines = 2, .overflow = TextOverflow::Stop } };
 	REQUIRE(twoLines.lines().size() == 2);
 	CHECK(twoLines.lines().front().source == TextRange{ 0, 2 });
@@ -659,14 +659,14 @@ TEST_CASE("TextLayout.ellipsis_beyond_preferred_break")
 	const TextLayoutOptions options{ .width = width, .maxLines = 1 };
 	RichText grouped;
 	grouped.append(U"A ").append(U"1234567890", { .noBreak = true });
-	CHECK(TextLayout{ font, grouped, options }.hiddenRange().begin == 2);
-	CHECK(TextLayout{ font, grouped, { .width = width, .maxLines = 1, .overflow = TextOverflow::Stop } }.hiddenRange().begin == 2);
-	CHECK(TextLayout{ font, U"A \n1234567890", options }.hiddenRange().begin == 2);
+	CHECK(TextLayout{ font, grouped, options }.omittedRange().begin == 2);
+	CHECK(TextLayout{ font, grouped, { .width = width, .maxLines = 1, .overflow = TextOverflow::Stop } }.omittedRange().begin == 2);
+	CHECK(TextLayout{ font, U"A \n1234567890", options }.omittedRange().begin == 2);
 	const double em = TextLine{ font, U"あ" }.width();
-	const TextLayout phrase{ font, U"今日はいい天気ですね。", { .width = 6 * em + marker, .maxLines = 1, .wrap = TextWrap::BudouX } };
-	CHECK(phrase.hiddenRange().begin == 6);
-	const TextLayout strict{ font, U"今日はいい天、気ですね。", { .width = 6 * em + marker, .maxLines = 1, .wrap = TextWrap::BudouXStrict } };
-	CHECK(strict.hiddenRange().begin == 5);
+	const TextLayout phrase{ font, U"今日はいい天気ですね。", { .width = 6 * em + marker, .wrap = TextWrap::Phrase, .maxLines = 1 } };
+	CHECK(phrase.omittedRange().begin == 6);
+	const TextLayout strict{ font, U"今日はいい天、気ですね。", { .width = 6 * em + marker, .wrap = TextWrap::PhraseStrict, .maxLines = 1 } };
+	CHECK(strict.omittedRange().begin == 5);
 }
 
 TEST_CASE("TextLayout.label_draw_bounds_and_status")
@@ -682,25 +682,25 @@ TEST_CASE("TextLayout.label_draw_bounds_and_status")
 	CHECK(complete.fits());
 	CHECK_FALSE(complete.isTruncated());
 	CHECK(complete.region == area);
-	CHECK(complete.hiddenRange == TextRange{ 4, 4 });
+	CHECK(complete.omittedRange == TextRange{ 4, 4 });
 
 	const auto clipped = font(U"あきゃ").draw(area, { .wrap = TextWrap::JapaneseStrict, .maxLines = 1, .overflow = TextOverflow::Stop });
 	REQUIRE(clipped.succeeded());
 	CHECK_FALSE(clipped.fits());
 	CHECK(clipped.isTruncated());
 	CHECK(clipped.region == RectF{ area.pos, em, h });
-	CHECK(clipped.hiddenRange == TextRange{ 1, 3 });
+	CHECK(clipped.omittedRange == TextRange{ 1, 3 });
 
 	const auto limited = font(U"あ\nい").draw(RectF{ area.pos, area.w, h });
 	REQUIRE(limited.isTruncated());
 	CHECK(limited.region.w == (em + TextLine{ font, U"…" }.width()));
-	CHECK(limited.hiddenRange == TextRange{ 1, 3 });
+	CHECK(limited.omittedRange == TextRange{ 1, 3 });
 
 	const auto tiny = font(U"か\u3099X").draw(RectF{ area.pos, area.w, 1 });
 	REQUIRE(tiny.succeeded());
 	CHECK(tiny.isTruncated());
 	CHECK(tiny.region == RectF{ area.pos, 0, 0 });
-	CHECK(tiny.hiddenRange == TextRange{ 0, 3 });
+	CHECK(tiny.omittedRange == TextRange{ 0, 3 });
 
 	RichText group;
 	group.append(U"あいう", { .noBreak = true });
@@ -709,7 +709,7 @@ TEST_CASE("TextLayout.label_draw_bounds_and_status")
 	CHECK_FALSE(overflow.fits());
 	CHECK_FALSE(overflow.isTruncated());
 	CHECK(overflow.region.w == (3 * em));
-	CHECK(overflow.hiddenRange == TextRange{ 3, 3 });
+	CHECK(overflow.omittedRange == TextRange{ 3, 3 });
 
 	for (const auto& failed : { Font{}(U"A").draw(area), font(U"A").draw(RectF{ 0, 0, -1, h }),
 		font(group).draw(area, { .size = 0 }), font(U"A").draw(area, { .lineGap = -1 }) })
@@ -718,7 +718,7 @@ TEST_CASE("TextLayout.label_draw_bounds_and_status")
 		CHECK_FALSE(failed.fits());
 		CHECK_FALSE(failed.isTruncated());
 		CHECK(failed.region == RectF{});
-		CHECK(failed.hiddenRange == TextRange{});
+		CHECK(failed.omittedRange == TextRange{});
 	}
 }
 
@@ -772,7 +772,7 @@ TEST_CASE("TextLayout.retained_plain_and_rich_labels")
 		CHECK(label.draw(RectF{ pos, box.size }, Palette::Orange).region == RectF{ pos, box.size });
 		const auto cut = label.draw(box, { .maxLines = 1, .overflow = TextOverflow::Stop });
 		CHECK(cut.isTruncated());
-		CHECK(cut.hiddenRange == TextRange{ 3, text.size() });
+		CHECK(cut.omittedRange == TextRange{ 3, text.size() });
 		CHECK(label.draw(pos) == unbounded.region(pos));
 	};
 	draw(plain);
@@ -868,7 +868,7 @@ TEST_CASE("TextLayout.retained_label_language")
 		const TextLine marker{ font, U"…", { .language = U"zh-Hans" } };
 		REQUIRE(marker.glyphs().size() == 1);
 		TextLayout layout{ font, text, { .width = (2 * em + marker.width()), .maxLines = 1, .language = U"zh-Hans" } };
-		REQUIRE(layout.hiddenRange() == TextRange{ 2, 4 });
+		REQUIRE(layout.omittedRange() == TextRange{ 2, 4 });
 		REQUIRE(layout.glyphs().size() == 3);
 		CHECK(layout.glyphs()[0].glyphIndex == zh.glyphs().front().glyphIndex);
 		CHECK(layout.glyphs()[1].glyphIndex == ja.glyphs().front().glyphIndex);
@@ -895,7 +895,7 @@ TEST_CASE("TextLayout.body_and_span_colors")
 		const RectF box{ pos, width, font.height() };
 		const auto label = font(message);
 		TextLayout layout{ font, message, { .width = width, .maxLines = 1 } };
-		REQUIRE(layout.hiddenRange() == TextRange{ 3, 5 });
+		REQUIRE(layout.omittedRange() == TextRange{ 3, 5 });
 		REQUIRE(layout.lines().front().ellipsis);
 		REQUIRE(layout.runs().size() == 4);
 		CHECK_FALSE(layout.runs()[0].color);
@@ -934,7 +934,7 @@ TEST_CASE("TextLayout.body_and_span_colors")
 		CHECK(RenderLayout([&] { REQUIRE(layout.draw(pos, Palette::Blue)); })
 			== RenderLayout([&] { label.draw(pos, Palette::Blue); }));
 		REQUIRE(layout.setWidthLimit(width));
-		CHECK(layout.hiddenRange() == TextRange{ 3, 5 });
+		CHECK(layout.omittedRange() == TextRange{ 3, 5 });
 		CHECK_FALSE(layout.runs().back().color);
 	}
 }
@@ -988,7 +988,7 @@ TEST_CASE("TextLayout.inline_object_and_drawing")
 		const auto result = font(message).draw(area, { .lineGap = spacing }, bodyColor);
 		REQUIRE(result.fits());
 		CHECK(result.region == layout.region(pos));
-		CHECK(result.hiddenRange == layout.hiddenRange());
+		CHECK(result.omittedRange == layout.omittedRange());
 	});
 	CHECK(direct == colored);
 	CHECK(direct != pixels);
@@ -1003,15 +1003,15 @@ TEST_CASE("TextLayout.inline_object_and_drawing")
 
 	const StringView plain = U"今日はいい天気ですね。";
 	const TextLayout paragraph{ font, plain, { .size = 24, .width = area.w, .height = area.h,
-		.maxLines = 2, .wrap = TextWrap::BudouX, .language = U"ja" } };
+		.wrap = TextWrap::Phrase, .maxLines = 2, .language = U"ja" } };
 	REQUIRE(paragraph.isTruncated());
 	const Image wrapped = RenderLayout([&] { REQUIRE(paragraph.draw(pos, Palette::Orange)); });
 	const Image immediate = RenderLayout([&]
 	{
-		const auto result = font(plain).draw(area, { .size = 24, .wrap = TextWrap::BudouX, .maxLines = 2, .language = U"ja" }, Palette::Orange);
+		const auto result = font(plain).draw(area, { .size = 24, .wrap = TextWrap::Phrase, .maxLines = 2, .language = U"ja" }, Palette::Orange);
 		REQUIRE(result.isTruncated());
 		CHECK(result.region == paragraph.region(pos));
-		CHECK(result.hiddenRange == paragraph.hiddenRange());
+		CHECK(result.omittedRange == paragraph.omittedRange());
 	});
 	CHECK(immediate == wrapped);
 
@@ -1028,7 +1028,7 @@ TEST_CASE("TextLayout.inline_object_and_drawing")
 	// A placeholder inserted as an icon starts a fresh BudouX inference window.
 	RichText phrase;
 	phrase.append(U"明日だ").append(button).append(U"はい、行こう。");
-	const TextLayout split{ font, phrase, { .width = 5 * button.advance(32), .wrap = TextWrap::BudouX } };
+	const TextLayout split{ font, phrase, { .width = 5 * button.advance(32), .wrap = TextWrap::Phrase } };
 	REQUIRE(split.lines().size() >= 2);
 	CHECK(split.lines()[0].source == TextRange{ 0, 5 });
 	CHECK(split.lines()[0].lineBreak == Preferred);
@@ -1043,7 +1043,7 @@ TEST_CASE("TextLayout.truncation_before_tall_content")
 	const TextLayout clipped{ font, message, { .width = 400, .height = font.height() } };
 	CheckLines(clipped, { { 0, 2, Truncated } });
 	CHECK(clipped.lines()[0].ellipsis);
-	CHECK(clipped.hiddenRange() == TextRange{ 2, 5 });
+	CHECK(clipped.omittedRange() == TextRange{ 2, 5 });
 	CHECK(clipped.height() == font.height());
 	CHECK(clipped.spans().size() == 3);
 	CHECK(clipped.graphemes().size() == 5);
@@ -1092,7 +1092,7 @@ TEST_CASE("TextLayout.emergency_preserves_prohibitions")
 	{
 		const TextLayout grouped{ font, sample, { .width = single, .overflow = TextOverflow::Stop } };
 		CheckLines(grouped, {});
-		CHECK(grouped.hiddenRange() == TextRange{ 0, sample.size() });
+		CHECK(grouped.omittedRange() == TextRange{ 0, sample.size() });
 	}
 }
 
@@ -1162,7 +1162,7 @@ TEST_CASE("TextLayout.character_spacing_and_line_height")
 	REQUIRE(layout.lines().size() == 1);
 	CHECK(layout.lines().front().ellipsis);
 	CHECK(layout.width() == clipped);
-	CHECK(layout.hiddenRange() == TextRange{ 1, 3 });
+	CHECK(layout.omittedRange() == TextRange{ 1, 3 });
 	CHECK(layout.runs().back().pen.x == (em + gap));
 	REQUIRE(layout.reflow({ .width = width, .height = height - 1 }));
 	CHECK(layout.lines().isEmpty());
@@ -1204,7 +1204,7 @@ TEST_CASE("TextLayout.spacing_across_clusters")
 	const double width = (tabStop + TextLine{ font, U"…" }.width());
 	const TextLayout tab{ font, U"あ\t\nい", { .width = width, .maxLines = 1, .characterSpacing = tabStop } };
 	REQUIRE(tab.isTruncated());
-	CHECK(tab.hiddenRange() == TextRange{ 2, 4 });
+	CHECK(tab.omittedRange() == TextRange{ 2, 4 });
 	CHECK(tab.width() == width);
 
 	TextLayout word{ font, U"office", { .overflow = TextOverflow::Stop, .characterSpacing = gap } };

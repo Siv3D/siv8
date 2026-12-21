@@ -494,7 +494,7 @@ TEST_CASE("MSDFFont.paragraph_effect_preserves_outer_layout")
 	const auto shadow = TextStyle::Shadow({ 2, 3 }, Palette::Blue);
 	const RectF area{ 12, 8, 128, 144 };
 	const RectF small{ 144, 8, 72, 64 };
-	const TextDrawOptions options{ .wrap = TextWrap::BudouX, .maxLines = 2, .lineGap = 4 };
+	const TextDrawOptions options{ .wrap = TextWrap::Phrase, .maxLines = 2, .lineGap = 4 };
 	constexpr Size size{ 224, 160 };
 	const Image reference = RenderMSDF(size, [&]
 	{

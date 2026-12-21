@@ -87,8 +87,8 @@ namespace s3d
 						.size = options.size,
 						.width = bounds.x,
 						.height = bounds.y,
-						.maxLines = options.maxLines,
 						.wrap = options.wrap,
+						.maxLines = options.maxLines,
 						.overflow = options.overflow,
 						.lineGap = options.lineGap,
 						.ligatures = (ligatures ? options.ligatures : EnableLigatures::No),
@@ -114,7 +114,7 @@ namespace s3d
 			{
 				using Status = TextDrawResult::Status;
 				const auto status = (layout.isTruncated() ? Status::Truncated : (layout.fits() ? Status::Fits : Status::Overflow));
-				return{ status, layout.region(pos), layout.hiddenRange() };
+				return{ status, layout.region(pos), layout.omittedRange() };
 			}
 
 			static TextLayoutResult Measure(const TextLayout& layout, const Vec2 pos)

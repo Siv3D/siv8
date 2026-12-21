@@ -10,6 +10,9 @@
 
 | 以前の呼び出し | 移行先 |
 |---|---|
+| `TextWrap::BudouX`、`TextWrap::BudouXStrict` | 文節を優先する `TextWrap::Phrase`、`TextWrap::PhraseStrict`。禁則と文節推定の動作は同じ。 |
+| `TextLayoutOptions{ .maxLines = 3, .wrap = ... }` | `TextDrawOptions` と同じ順で `{ .wrap = TextWrap::Phrase, .maxLines = 3 }` と指定する。 |
+| `layout.hiddenRange()`、`result.hiddenRange` | `layout.omittedRange()`、`result.omittedRange`。省略した原文の範囲で、生成した「…」を含まない。 |
 | `if (label.draw(area))`、`label.draw(area, effect).fits` | 全文の収まりは `label.draw(area).fits()`、`label.draw(area, effect).fits()`。描画の成否だけなら `succeeded()` を使う。 |
 | `label.text`、`label.resolvedGlyphs` などの直接参照 | [通常文のラベル](text-line.md#ラベルの配置と再利用)は `label.text()`、`label.resolvedGlyphs()` などで読む。原文を変えるときは `label = font(newText)`。 |
 | `TextLayout{ font, text }.lines()` | `const TextLayout layout{ font, text };` としてから `layout.lines()` を参照する。[原文や区間の所有者](text-line.md#原文と配置の寿命)を保持する。 |

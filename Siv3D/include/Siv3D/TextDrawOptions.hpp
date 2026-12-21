@@ -17,7 +17,7 @@
 namespace s3d
 {
 	/// @brief 自動改行で使う規則
-	/// @remark BudouX と BudouXStrict では、文節境界が noBreak 区間の内側にあるとき、
+	/// @remark Phrase と PhraseStrict では、文節境界が noBreak 区間の内側にあるとき、
 	/// 区間の直前で通常の改行ができれば、その位置を優先します。
 	enum class TextWrap : uint8
 	{
@@ -31,10 +31,10 @@ namespace s3d
 		JapaneseStrict,
 
 		/// @brief Japanese の候補のうち、BudouX の文節境界を優先します。
-		BudouX,
+		Phrase,
 
 		/// @brief JapaneseStrict の候補のうち、BudouX の文節境界を優先します。
-		BudouXStrict,
+		PhraseStrict,
 	};
 
 	/// @brief 指定幅で折り返せない場合や、高さ・行数が不足した場合の扱い

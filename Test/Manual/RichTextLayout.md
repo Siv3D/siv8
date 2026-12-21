@@ -105,10 +105,10 @@ void Main()
 		.append(U"ください。森の奥にある泉で待っています。");
 
 	constexpr int32 narrow = 370, wide = 690;
-	TextLayoutOptions options{ .width = wide, .maxLines = 3, .wrap = TextWrap::JapaneseStrict,
+	TextLayoutOptions options{ .width = wide, .wrap = TextWrap::JapaneseStrict, .maxLines = 3,
 		.overflow = TextOverflow::Ellipsis, .lineGap = 4, .language = U"ja" };
 	TextLayout strict{ body, message, options };
-	options.wrap = TextWrap::BudouXStrict;
+	options.wrap = TextWrap::PhraseStrict;
 	TextLayout phrases{ body, message, options };
 	if (not strict || not phrases) { return; }
 

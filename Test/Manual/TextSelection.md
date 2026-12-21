@@ -93,7 +93,7 @@ void Main()
 	const Vec2 origin{ 76, 182 };
 	constexpr int32 narrow = 456, wide = 716;
 	int32 width = 632;
-	TextLayout layout{ body, letter, { .width = width, .wrap = TextWrap::BudouXStrict, .lineGap = 6, .language = U"ja" } };
+	TextLayout layout{ body, letter, { .width = width, .wrap = TextWrap::PhraseStrict, .lineGap = 6, .language = U"ja" } };
 	if (not layout) { return; }
 	const double length = static_cast<double>(layout.graphemes().size());
 

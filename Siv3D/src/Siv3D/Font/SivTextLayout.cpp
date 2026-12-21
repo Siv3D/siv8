@@ -73,7 +73,7 @@ namespace s3d
 			case TextWrap::Unicode:
 				return LineBreakMode::Unicode;
 			case TextWrap::JapaneseStrict:
-			case TextWrap::BudouXStrict:
+			case TextWrap::PhraseStrict:
 				return LineBreakMode::JapaneseStrict;
 			default:
 				return LineBreakMode::Japanese;
@@ -131,7 +131,7 @@ namespace s3d
 
 			const auto mode = BreakMode(config.wrap);
 			Array<LineBreak> breaks;
-			if ((config.wrap == TextWrap::BudouX) || (config.wrap == TextWrap::BudouXStrict))
+			if ((config.wrap == TextWrap::Phrase) || (config.wrap == TextWrap::PhraseStrict))
 			{
 				Array<size_t> images;
 				for (const auto& span : spans)
@@ -978,7 +978,7 @@ namespace s3d
 		return (m_prepared && (not m_truncated) && ((not m_constraints.width) || (m_width <= *m_constraints.width)));
 	}
 
-	TextRange TextLayout::hiddenRange() const noexcept
+	TextRange TextLayout::omittedRange() const noexcept
 	{
 		return{ (m_lines ? m_lines.back().source.end : 0), text().size() };
 	}

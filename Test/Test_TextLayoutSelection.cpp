@@ -387,7 +387,7 @@ TEST_CASE("TextLayoutSelection.link_across_lines_and_ellipsis")
 	const auto original = rects;
 	const double mark = TextLine{ font, U"…" }.width();
 	REQUIRE(layout.reflow({ .width = 4 * em + mark, .maxLines = 1 }));
-	REQUIRE(layout.hiddenRange().begin == 4);
+	REQUIRE(layout.omittedRange().begin == 4);
 	layout.selectionRects(link, rects);
 	REQUIRE(rects.size() == 1);
 	CHECK(rects.front().w == (2 * em));
@@ -473,7 +473,7 @@ TEST_CASE("TextLayoutSelection.ellipsis_and_hidden_source")
 	const double h = font.height();
 	const double marker = TextLine{ font, U"…" }.width();
 	TextLayout layout{ font, U"あいうえ", { .width = em + marker, .maxLines = 1 } };
-	REQUIRE(layout.hiddenRange() == TextRange{ 1, 4 });
+	REQUIRE(layout.omittedRange() == TextRange{ 1, 4 });
 	const auto hit = layout.hitTest({ em + 0.75 * marker, 1 });
 	REQUIRE(hit);
 	CHECK(hit->inside);
@@ -603,7 +603,7 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	CHECK(all == render(layout, 99, true));
 
 	const TextLayout truncated{ font, U"あいうえ", { .width = 64, .maxLines = 1 } };
-	REQUIRE(truncated.hiddenRange() == TextRange{ 1, 4 });
+	REQUIRE(truncated.omittedRange() == TextRange{ 1, 4 });
 	CHECK(render(truncated, 1) != render(truncated, none));
 	CHECK(render(truncated, 2) == render(truncated, none));
 	CHECK(render(truncated, 1, true) == render(truncated, 1));

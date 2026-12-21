@@ -275,7 +275,7 @@ TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
 	REQUIRE(font);
 	REQUIRE_FALSE(font.getTexture());
 	constexpr double Narrow = 400, Wide = 640;
-	const TextLayoutOptions options{ .width = Narrow, .wrap = TextWrap::BudouX };
+	const TextLayoutOptions options{ .width = Narrow, .wrap = TextWrap::Phrase };
 	const double heightLimit = (3 * font.height());
 	for (const size_t n : Lengths)
 	{
@@ -317,7 +317,7 @@ TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
 		// Keep the box fixed, changing only the number of visible lines.
 		const RectF box{ 0, 0, Narrow, heightLimit };
 		const auto label = font(text);
-		TextDrawOptions drawOptions{ .wrap = TextWrap::BudouX, .maxLines = 1 };
+		TextDrawOptions drawOptions{ .wrap = TextWrap::Phrase, .maxLines = 1 };
 		Measure("label-max-lines", n, [&]
 		{
 			drawOptions.maxLines = ((drawOptions.maxLines == 1) ? 2 : 1);
@@ -340,7 +340,7 @@ TEST_CASE("TextRendering.mixed_layout_benchmark", "[.benchmark]")
 	const Font font{ FontMethod::MSDF, FontSize, Typeface::CJK_Regular_JP };
 	const Font marks{ FontMethod::MSDF, FontSize, Typeface::Oxanium_ExtraBold };
 	constexpr size_t n = Lengths.back();
-	const TextLayoutOptions options{ .width = 400, .wrap = TextWrap::BudouX };
+	const TextLayoutOptions options{ .width = 400, .wrap = TextWrap::Phrase };
 	const auto measure = [&](const char* name, const RichText& text)
 	{
 		REQUIRE(text.text().size() == n);
@@ -377,7 +377,7 @@ TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
 	const Font font{ FontMethod::MSDF, FontSize, Typeface::Regular };
 	REQUIRE(font);
 	REQUIRE_FALSE(font.getTexture());
-	const TextLayoutOptions options{ .width = 400, .wrap = TextWrap::BudouX };
+	const TextLayoutOptions options{ .width = 400, .wrap = TextWrap::Phrase };
 	struct Query
 	{
 		Vec2 point;
