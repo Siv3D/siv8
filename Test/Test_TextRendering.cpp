@@ -287,22 +287,41 @@ TEST_CASE("TextRendering.rich_layout_benchmark", "[.benchmark]")
 		const size_t fullLines = retained.lines().size();
 		double width = Narrow;
 		bool success = true;
-		const auto reflow = [&](const Optional<double> height)
+		const auto reflow = [&]
 		{
 			width = ((width == Narrow) ? Wide : Narrow);
-			success &= retained.reflow(width, height);
+			success &= retained.setWidthLimit(width);
 			return retained.lines().size();
 		};
 
 		// Each timed sample covers both widths equally, after one untimed warm-up.
-		Measure("layout-reflow", n, [&] { return reflow(none); }, (2 * batch));
+		Measure("layout-reflow", n, reflow, (2 * batch));
 		REQUIRE(success);
 		REQUIRE(retained.fits());
 		REQUIRE_FALSE(font.getTexture());
-		Measure("layout-reflow-height", n, [&] { return reflow(heightLimit); }, 16);
+		REQUIRE(retained.reflow({ .width = width, .height = heightLimit }));
+		Measure("layout-reflow-height", n, reflow, 16);
 		REQUIRE(success);
 		REQUIRE(retained.height() <= heightLimit);
 		REQUIRE(retained.lines().size() <= 3);
+		const auto current = retained.constraints();
+		Measure("layout-same-limits", n, [&] { return retained.reflow(current); }, 1024);
+
+		// Keep the box fixed, changing only the number of visible lines.
+		const RectF box{ 0, 0, Narrow, heightLimit };
+		const auto label = font(text);
+		TextDrawOptions drawOptions{ .wrap = TextWrap::BudouX, .maxLines = 1 };
+		Measure("label-max-lines", n, [&]
+		{
+			drawOptions.maxLines = ((drawOptions.maxLines == 1) ? 2 : 1);
+			return label.fits(box, drawOptions).region.h;
+		}, 16);
+		drawOptions.maxLines = 3;
+		Measure("label-copy-limits", n, [&]
+		{
+			const auto copy = label;
+			return copy.fits(box, drawOptions).region.h;
+		}, 16);
 		REQUIRE_FALSE(font.getTexture());
 		std::cout << fmt::format("layout n={} lines={} limited_lines={} height_limit={:.1f}\n",
 			n, fullLines, retained.lines().size(), heightLimit);
@@ -330,7 +349,7 @@ TEST_CASE("TextRendering.mixed_layout_benchmark", "[.benchmark]")
 		Measure("mixed-reflow", n, [&]
 		{
 			wide = (not wide);
-			return layout.reflow(wide ? 640 : 400);
+			return layout.setWidthLimit(wide ? 640 : 400);
 		}, 2);
 		REQUIRE(layout.fits());
 		size_t i = 0;
@@ -601,7 +620,7 @@ TEST_CASE("TextRendering.label_draw_benchmark", "[.benchmark]")
 		measure("outline-held", [&] { return label.draw(outline, box).region.w; });
 		auto spaced = outline;
 		spaced.characterSpacing = 1.5;
-		spaced.lineSpacing = 1.1;
+		spaced.lineHeightScale = 1.1;
 		const auto tracked = font(text);
 		measure("spaced-new", [&] { return font(text).draw(spaced, box).region.w; });
 		measure("spaced-held", [&] { return tracked.draw(spaced, box).region.w; });

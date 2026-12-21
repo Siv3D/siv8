@@ -90,7 +90,7 @@ void Main()
 	const Vec2 origin{ 76, 182 };
 	constexpr int32 narrow = 456, wide = 716;
 	int32 width = 632;
-	TextLayout layout{ body, letter, { .width = width, .wrap = TextWrap::BudouXStrict, .lineSpacing = 6, .language = U"ja" } };
+	TextLayout layout{ body, letter, { .width = width, .wrap = TextWrap::BudouXStrict, .lineGap = 6, .language = U"ja" } };
 	if (not layout) { return; }
 	const double length = static_cast<double>(layout.graphemes().size());
 
@@ -141,7 +141,7 @@ void Main()
 		const bool resized = (next != width);
 		if (resized)
 		{
-			if (not layout.reflow(next)) { return; }
+			if (not layout.setWidthLimit(next)) { return; }
 			width = next;
 			readout = number(width, U" px");
 		}
@@ -162,7 +162,7 @@ void Main()
 		{
 			previous = range;
 			selected = layout.selectedText(range);
-			preview = TextLayout{ hint, selected, { .width = 310, .lineSpacing = 2 } };
+			preview = TextLayout{ hint, selected, { .width = 310, .lineGap = 2 } };
 			copiedUntil = 0;
 		}
 		if (not revealing && selected && KeyC.down() && (KeyControl.pressed() || KeyCommand.pressed()))

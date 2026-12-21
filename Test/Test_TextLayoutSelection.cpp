@@ -49,7 +49,7 @@ TEST_CASE("TextLayoutSelection.wrap_affinity_and_reflow")
 	const double em = TextLine{ font, U"あ" }.width();
 	const double h = font.height();
 	const double next = (h + 6);
-	TextLayout layout{ font, U"あいうえ", { .width = 2 * em, .lineSpacing = 6 } };
+	TextLayout layout{ font, U"あいうえ", { .width = 2 * em, .lineGap = 6 } };
 	REQUIRE(layout.lines().size() == 2);
 	CheckHit(layout, { 0, 0 }, 0, 0, { 0, 1 });
 	CheckHit(layout, { 0.5 * em, 1 }, 0, 1, { 0, 1 });
@@ -73,7 +73,7 @@ TEST_CASE("TextLayoutSelection.wrap_affinity_and_reflow")
 	layout.selectionRects({ 3, 1 }, dst);
 	CHECK(dst == expected);
 	CHECK(layout.selectedText({ 3, 1 }) == U"いう");
-	REQUIRE(layout.reflow(3 * em));
+	REQUIRE(layout.setWidthLimit(3 * em));
 	CHECK(layout.caretRect(left.position) == RectF{ 2 * em, 0, 1, h });
 	CHECK(layout.caretRect(right.position) == layout.caretRect(left.position));
 	CheckHit(layout, { 0, next }, 1, 3, { 3, 4 });
@@ -219,7 +219,7 @@ TEST_CASE("TextLayoutSelection.ellipsis_and_hidden_source")
 	CHECK(layout.selectionRects({ 0, 4 }) == Array<RectF>{ { 0, 0, em, h } });
 	CHECK(layout.selectionRects({ 1, 4 }).empty());
 	CHECK(layout.selectedText({ 0, 4 }) == U"あいうえ");
-	REQUIRE(layout.reflow(4 * em));
+	REQUIRE(layout.setWidthLimit(4 * em));
 	CheckHit(layout, { 1.75 * em, 1 }, 0, 2, { 1, 2 });
 	CHECK(layout.caretRect({ 4 }) == RectF{ 4 * em, 0, 1, h });
 }

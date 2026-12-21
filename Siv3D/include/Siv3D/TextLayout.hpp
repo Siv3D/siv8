@@ -16,6 +16,11 @@
 
 namespace s3d
 {
+	namespace detail
+	{
+		struct LabelLayout;
+	}
+
 	/// @brief 行末を決定した理由
 	enum class TextLineBreak : uint8
 	{
@@ -36,6 +41,22 @@ namespace s3d
 
 		/// @brief 以降を省略した最終行
 		Truncated,
+	};
+
+	/// @brief 原文や書式を変えずに変更できる配置の上限。省略した項目は制限しません。
+	struct TextLayoutConstraints
+	{
+		/// @brief 行幅の上限（ピクセル）。省略すると明示的な改行だけで区切ります。
+		Optional<double> width;
+
+		/// @brief 行間を含む全体の高さの上限（ピクセル）
+		Optional<double> height;
+
+		/// @brief 行数の上限。0 のときは 1 行も表示しません。
+		Optional<size_t> maxLines;
+
+		[[nodiscard]]
+		friend bool operator ==(const TextLayoutConstraints&, const TextLayoutConstraints&) = default;
 	};
 
 	/// @brief 横書きのテキストを配置する条件
@@ -60,7 +81,7 @@ namespace s3d
 		TextOverflow overflow = TextOverflow::Ellipsis;
 
 		/// @brief 行と行の間に加える空き（ピクセル）。0 以上を指定します。
-		double lineSpacing = 0.0;
+		double lineGap = 0.0;
 
 		/// @brief 欧文の fi などの任意合字を有効にするか
 		EnableLigatures ligatures = EnableLigatures::Yes;
@@ -152,7 +173,7 @@ namespace s3d
 	};
 
 	/// @brief 書式や画像を含む左から右への横書きテキストを、折り返して配置します。
-	/// @remark 原文、書式、書体を保持します。幅や高さだけが変わる場合は reflow() で字形と改行候補を再利用できます。
+	/// @remark 原文、書式、書体を保持します。幅・高さ・行数の上限を変える場合は字形と改行候補を再利用できます。
 	/// 繰り返し描くときや、原文・書式・書記素・行・区間・字形を参照するときは配置を変数に保持してください。
 	/// @code
 	/// TextLayout layout{ font, message, { .width = 360, .maxLines = 3, .wrap = TextWrap::BudouX } };
@@ -186,12 +207,26 @@ namespace s3d
 		[[nodiscard]]
 		explicit operator bool() const noexcept;
 
-		/// @brief 幅と高さの条件を置き換え、同じ原文を再配置します。
-		/// @param width 行幅の上限（ピクセル）
-		/// @param height 全体の高さの上限（ピクセル）。省略すると高さを制限しません。
-		/// @return 再配置できた場合は true。無効な配置、負の幅や高さの場合は変更せず false
-		/// @remark 再配置後に行や字形を参照する場合は、配列の要素を取得し直してください。
-		bool reflow(double width, Optional<double> height = none);
+		/// @brief 現在指定している上限を返します。配置後の実寸は width() と height() で取得できます。
+		[[nodiscard]]
+		TextLayoutConstraints constraints() const noexcept;
+
+		/// @brief 高さと行数の上限を保ったまま行幅の上限を変更します。
+		/// @param width 行幅の上限（ピクセル）。none で幅の制限を解除します。
+		/// @return reflow() と同じ成否
+		/// @see reflow()
+		bool setWidthLimit(Optional<double> width);
+
+		/// @brief 幅・高さ・行数の上限をまとめて置き換え、同じ原文を再配置します。
+		/// @param limits 省略した上限は解除します。すべて解除するには `reflow({})` を使います。
+		/// @return 有効な配置が得られた場合は true。全文が収まったかは fits() で確認できます。
+		/// @remark 無効な配置や負の幅・高さには変更せず false を返します。字形の再形成に失敗すると配置は無効になり false を返します。
+		/// 同じ上限なら再配置を省きます。上限を変更した後は行・描画区間・字形の要素への参照を取得し直してください。
+		/// @code
+		/// layout.setWidthLimit(320);
+		/// layout.reflow({ .width = 480, .maxLines = 3 });
+		/// @endcode
+		bool reflow(const TextLayoutConstraints& limits);
 
 		/// @brief 非表示部分を含む原文を返します。
 		[[nodiscard]]
@@ -323,6 +358,8 @@ namespace s3d
 
 	private:
 
+		friend struct detail::LabelLayout;
+
 		struct Prepared;
 
 		std::shared_ptr<const Prepared> m_prepared;
@@ -330,14 +367,13 @@ namespace s3d
 		Array<TextLayoutLine> m_lines;
 		Array<TextLineRun> m_runs;
 		Array<TextLineGlyph> m_glyphs;
-		Optional<double> m_limit;
-		Optional<double> m_heightLimit;
+		TextLayoutConstraints m_constraints;
 		double m_width = 0;
 		double m_height = 0;
 		bool m_truncated = false;
 
 		void init(const Font& font, StringView text, Array<TextSpan> spans, const TextLayoutOptions& options);
 
-		bool arrange(Optional<double> width, Optional<double> height);
+		bool arrange(const TextLayoutConstraints& limits);
 	};
 }

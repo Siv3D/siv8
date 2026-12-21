@@ -150,7 +150,7 @@ TEST_CASE("TextIcon.replacement_preserves_layout")
 	REQUIRE(icon.replace(texture.scaled(0.1)));
 	CHECK_FALSE(icon.replace(texture.scaled(0.1, 0.1001)));
 	REQUIRE(icon.replace(texture.resized(3, -2)));
-	REQUIRE(layout.reflow(120));
+	REQUIRE(layout.setWidthLimit(120));
 	check(line);
 	check(layout);
 }

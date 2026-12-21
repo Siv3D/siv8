@@ -63,8 +63,8 @@ namespace s3d
 		/// @brief 枠に収まらない場合の扱い
 		TextOverflow overflow = TextOverflow::Ellipsis;
 
-		/// @brief 行と行の間に加える空き（ピクセル）。0 以上を指定します。
-		double lineSpacing = 0.0;
+		/// @brief 行と行の間に加える空き（ピクセル）。0 以上を指定します。行高倍率を指定した場合も、この値は拡大・縮小されません。
+		double lineGap = 0.0;
 
 		/// @brief 欧文の fi などの任意合字を有効にするか
 		EnableLigatures ligatures = EnableLigatures::Yes;

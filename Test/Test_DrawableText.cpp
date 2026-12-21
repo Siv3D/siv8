@@ -298,9 +298,9 @@ TEST_CASE("DrawableText.paragraph_style_and_effect")
 	CHECK(wrapped.lineBounds[3].x == (pos.y + 2 * h));
 
 	TextStyle style;
-	style.lineSpacing = 1.25;
+	style.lineHeightScale = 1.25;
 	style.characterSpacing = 3;
-	const double pitch = (h * style.lineSpacing);
+	const double pitch = (h * style.lineHeightScale);
 	const RectF expanded{ pos, (2 * em + style.characterSpacing), 3 * pitch };
 	CHECK(text.fits(style, expanded).region == expanded);
 	GlyphPositions spaced;
@@ -308,6 +308,19 @@ TEST_CASE("DrawableText.paragraph_style_and_effect")
 	REQUIRE(spaced.positions.size() == 4);
 	CHECK(spaced.lineBounds[1].x == (pos.y + pitch));
 	CHECK(spaced.positions[2].x == (wrapped.positions[2].x + style.characterSpacing));
+
+	// Three scaled lines have two unscaled gaps, including when the label is reused.
+	const TextDrawOptions gaps{ .lineGap = 3.5 };
+	const RectF taller{ pos, expanded.w, (expanded.h + 2 * gaps.lineGap) };
+	CHECK_FALSE(text.fits(style, expanded, gaps).fits);
+	CHECK(text.fits(style, taller, gaps).region == taller);
+	CHECK(text.draw(style, taller, gaps).region == taller);
+	GlyphPositions separated;
+	REQUIRE(text.draw(style, taller, gaps, separated).fits());
+	REQUIRE(separated.lineBounds.size() == 4);
+	CHECK(separated.lineBounds[1].x == (pos.y + pitch + gaps.lineGap));
+	CHECK(separated.lineBounds[3].x == (pos.y + 2 * (pitch + gaps.lineGap)));
+	CHECK(text.fits(style, taller).region == expanded);
 	CHECK(text.fits(box).region == box);
 
 	// A single generated ellipsis follows the displayed glyphs in the same index space.
@@ -514,9 +527,9 @@ TEST_CASE("DrawableText.vertical_measurement_and_fallback")
 		CHECK(advances == Array<double>{ dx, fallbackDX, 0, 0, dx, fallbackDX, 0 });
 
 		TextStyle style;
-		style.lineSpacing = 1.25;
+		style.lineHeightScale = 1.25;
 		style.characterSpacing = 3.5;
-		const double pitch = (font.height(size) * style.lineSpacing);
+		const double pitch = (font.height(size) * style.lineHeightScale);
 		const double step = (font.getYAdvanceByGlyphIndex(a) * size / font.baseSize() + style.characterSpacing);
 		const double height = (step + fallback.getYAdvanceByGlyphIndex(kanji) * size / fallback.baseSize());
 		const RectF expected{ Anchor::TopRight, pos.movedBy(font.height(size) * 0.5, 0), (3 * pitch), height };
@@ -635,7 +648,7 @@ TEST_CASE("DrawableText.vertical_anchors")
 			CAPTURE(multipleColumns);
 			const auto text = font(ReadingDirection::TopToBottom, multipleColumns ? U"文字\n列" : U"文字");
 			TextStyle style;
-			style.lineSpacing = (multipleColumns ? 1.25 : 1.0);
+			style.lineHeightScale = (multipleColumns ? 1.25 : 1.0);
 			const RectF unanchored = text.region(style, size, pos);
 			REQUIRE(unanchored.x < pos.x);
 			REQUIRE(unanchored.h > 0);

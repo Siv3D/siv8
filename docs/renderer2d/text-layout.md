@@ -12,14 +12,15 @@
 
 ### 矩形のスタイルと効果
 
-- [TextStyle](../../Siv3D/include/Siv3D/TextStyle.hpp) の `characterSpacing` と `lineSpacing` は段落の `characterSpacing` と `lineHeightScale` に対応する。行のベースラインを保ち、行高に倍率を掛けてから、`TextDrawOptions::lineSpacing` のピクセル数を行の間に加える。輪郭・影・色や効果だけの変更では同じ配置を再利用する。
+- [TextStyle](../../Siv3D/include/Siv3D/TextStyle.hpp) と [TextLayoutOptions](../../Siv3D/include/Siv3D/TextLayout.hpp) は `characterSpacing`（字間のピクセル数）と `lineHeightScale`（行高倍率）を共通に使う。行のベースラインを保ったまま各行の高さに倍率を掛け、行と行の間だけに `lineGap` を加える。輪郭・影・色や効果だけの変更では同じ配置を再利用する。
+- 旧 `lineSpacing` は、`TextStyle` では `lineHeightScale`、`TextLayoutOptions` と [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) では `lineGap` に読み替える。例えば行高 40 px の 3 行に倍率 1.25 と行間 4 px を指定すると、全高は 50 × 3 + 4 × 2 = 158 px。
 - 字間は同じ行に次のクラスタがあるときにだけ加える。書体・色や画像の境界をまたぐ。合字の内部やタブ位置への移動の前後には加えない。行末の再形成と省略で字形が変わるため、最終的な送りは配置が決まった行のクラスタから求める。選択範囲とキャレットもその送りを使う。
 - [GlyphContext](../../Siv3D/include/Siv3D/GlyphContext.hpp) の `index` と `totalGlyphCount` は段落の表示グリフ列が基準。タブ・改行・非表示部分は数えず、表示する空白と生成した「…」は数える。折り返しで合字が変わることもあるため、位置指定用の字形列をこの番号で参照しない。
 - [描画処理](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は全区間の画像を準備してから効果を呼ぶ。効果内から同じラベルを別の枠で使っても、外側の配置は描画終了まで保持する。別の段落による作業配列の更新や MSDF のパラメーターの変更も考慮する。[入れ子の描画試験](../../Test/Test_MSDFFont.cpp)を参照。
 
 ## 縦書きの計測と描画
 
-`font(ReadingDirection::TopToBottom, text)` は横書きと同じ手順で文字体系を判定し、区間ごとに HarfBuzz の縦書きの字形、送り、位置補正を保持する。[列の配置](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は計測と描画で共通。上から下に進み、改行で左隣の列へ移る。列の高さは末尾空白を含む送りの合計で、全体の高さは最長列に合わせる。空文字列や末尾改行の後の空列も幅に含める。列のピッチは主書体の高さに `lineSpacing` を掛けた値で、字間はクラスタの間にだけ入る。エフェクトの `top` と `bottom` は同じクラスタで共有する。
+`font(ReadingDirection::TopToBottom, text)` は横書きと同じ手順で文字体系を判定し、区間ごとに HarfBuzz の縦書きの字形、送り、位置補正を保持する。[列の配置](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は計測と描画で共通。上から下に進み、改行で左隣の列へ移る。列の高さは末尾空白を含む送りの合計で、全体の高さは最長列に合わせる。空文字列や末尾改行の後の空列も幅に含める。列のピッチは主書体の高さに `lineHeightScale` を掛けた値で、字間はクラスタの間にだけ入る。エフェクトの `top` と `bottom` は同じクラスタで共有する。
 
 - [アンカーの指定](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)を省くと、指定位置が先頭列の上端になる。`drawBaseAt()` と `drawBase(Arg::center = pos)` は全列を含む上辺の中央、`drawAt()` は領域の中央を指定位置に合わせる。矩形版は縦書き指定を受け付けない。図形化は横書きに戻す。`getXAdvances()` は縦書き用に選んだ各字形の横送りを返す。列の高さは `region().h` で得られる。
 - [字形画像](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は横書きの原点を使う。HarfBuzz の縦書きの位置補正が既にこの原点までの移動を含むため、縦書きのベアリングを重ねない。同梱の Noto COLRv1 のように縦原点の Y が 0 になるカラー字形では、Skia が描いた画像を送りの中央に置く。

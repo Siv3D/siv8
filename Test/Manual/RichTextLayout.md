@@ -97,7 +97,7 @@ void Main()
 
 	constexpr int32 narrow = 370, wide = 690;
 	TextLayoutOptions options{ .width = wide, .maxLines = 3, .wrap = TextWrap::JapaneseStrict,
-		.overflow = TextOverflow::Ellipsis, .lineSpacing = 4, .language = U"ja" };
+		.overflow = TextOverflow::Ellipsis, .lineGap = 4, .language = U"ja" };
 	TextLayout strict{ body, message, options };
 	options.wrap = TextWrap::BudouXStrict;
 	TextLayout phrases{ body, message, options };
@@ -138,7 +138,7 @@ void Main()
 		const int32 next = static_cast<int32>(Math::Round(value));
 		if (width != next)
 		{
-			if (not strict.reflow(next) || not phrases.reflow(next)) { return; }
+			if (not strict.setWidthLimit(next) || not phrases.setWidthLimit(next)) { return; }
 			width = next;
 			readout = number(width, U" px");
 		}

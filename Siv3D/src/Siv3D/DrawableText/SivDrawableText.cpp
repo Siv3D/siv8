@@ -28,54 +28,78 @@ namespace s3d
 		struct LabelLayout
 		{
 			TextDrawOptions options;
-			SizeF bounds;
 			double characterSpacing;
 			double lineHeightScale;
 			TextLayout layout;
+
+			// 行数の上限は幅・高さと同様に、字形形成と改行候補を再利用して変更できる。
+			[[nodiscard]]
+			bool matches(const TextDrawOptions& other, const double spacing, const double scale) const noexcept
+			{
+				return ((characterSpacing == spacing) && (lineHeightScale == scale)
+					&& (options.size == other.size) && (options.wrap == other.wrap) && (options.overflow == other.overflow)
+					&& (options.lineGap == other.lineGap) && (options.ligatures == other.ligatures)
+					&& (options.language == other.language));
+			}
 
 			static const TextLayout& Get(std::shared_ptr<LabelLayout>& cache, const Font& font, const auto& text,
 				const SizeF bounds, const TextDrawOptions& options, const EnableLigatures ligatures = EnableLigatures::Yes,
 				const double characterSpacing = 0, const double lineHeightScale = 1)
 			{
-				if (cache && (cache->options == options)
-					&& (cache->characterSpacing == characterSpacing) && (cache->lineHeightScale == lineHeightScale))
+				static const TextLayout Empty;
+				const TextLayoutConstraints limits{ bounds.x, bounds.y, options.maxLines };
+				const bool reuse = (cache && cache->matches(options, characterSpacing, lineHeightScale));
+				if (reuse && (cache->layout.m_constraints == limits))
 				{
-					if (cache->bounds == bounds)
-					{
-						return cache->layout;
-					}
+					return cache->layout;
+				}
 
-					// コピーしたラベルで別の枠を使っても、元のラベルの配置を変更しない。
-					if ((cache.use_count() == 1) && cache->layout.reflow(bounds.x, bounds.y))
+				if (reuse && (cache.use_count() == 1))
+				{
+					if (cache->layout.reflow(limits))
 					{
-						cache->bounds = bounds;
 						return cache->layout;
 					}
+					// 負の寸法では直前の配置を保ち、再形成に失敗した配置だけを破棄する。
+					if (not cache->layout)
+					{
+						cache.reset();
+					}
+					return Empty;
 				}
 
 				auto next = std::make_shared<LabelLayout>();
 				next->options = options;
-				next->bounds = bounds;
 				next->characterSpacing = characterSpacing;
 				next->lineHeightScale = lineHeightScale;
-				next->layout = TextLayout{ font, text, {
-					.size = options.size,
-					.width = bounds.x,
-					.height = bounds.y,
-					.maxLines = options.maxLines,
-					.wrap = options.wrap,
-					.overflow = options.overflow,
-					.lineSpacing = options.lineSpacing,
-					.ligatures = (ligatures ? options.ligatures : EnableLigatures::No),
-					.language = options.language,
-					.characterSpacing = characterSpacing,
-					.lineHeightScale = lineHeightScale,
-				} };
-				if (not next->layout)
+				if (reuse)
 				{
-					// 無効な寸法・設定で、再利用できる直前の配置を失わない。
-					static const TextLayout Empty;
-					return Empty;
+					// コピー元や効果からの呼び出し元が使っている行・字形の配列は複製しない。
+					next->layout.m_prepared = cache->layout.m_prepared;
+					if (not next->layout.reflow(limits))
+					{
+						return Empty;
+					}
+				}
+				else
+				{
+					next->layout = TextLayout{ font, text, {
+						.size = options.size,
+						.width = bounds.x,
+						.height = bounds.y,
+						.maxLines = options.maxLines,
+						.wrap = options.wrap,
+						.overflow = options.overflow,
+						.lineGap = options.lineGap,
+						.ligatures = (ligatures ? options.ligatures : EnableLigatures::No),
+						.language = options.language,
+						.characterSpacing = characterSpacing,
+						.lineHeightScale = lineHeightScale,
+					} };
+					if (not next->layout)
+					{
+						return Empty;
+					}
 				}
 				cache = std::move(next);
 				return cache->layout;
@@ -615,7 +639,7 @@ namespace s3d
 			return{};
 		}
 		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
-			textStyle.characterSpacing, textStyle.lineSpacing);
+			textStyle.characterSpacing, textStyle.lineHeightScale);
 		return detail::LabelLayout::Draw(layout, area.pos, color);
 	}
 
@@ -731,7 +755,7 @@ namespace s3d
 			return{};
 		}
 		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
-			textStyle.characterSpacing, textStyle.lineSpacing);
+			textStyle.characterSpacing, textStyle.lineHeightScale);
 		if (not layout)
 		{
 			return{};
@@ -1194,7 +1218,7 @@ namespace s3d
 			return{};
 		}
 		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
-			textStyle.characterSpacing, textStyle.lineSpacing);
+			textStyle.characterSpacing, textStyle.lineHeightScale);
 		return detail::LabelLayout::Measure(layout, area.pos);
 	}
 

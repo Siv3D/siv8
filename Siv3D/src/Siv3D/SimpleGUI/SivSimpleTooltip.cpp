@@ -16,7 +16,6 @@
 # include <Siv3D/CursorStyle.hpp>
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/Math.hpp>
-# include <Siv3D/Number.hpp>
 # include <Siv3D/SimpleGUI/SimpleTooltip.hpp>
 
 namespace s3d
@@ -113,10 +112,10 @@ namespace s3d
 
 		const double fontSize = shapeStyle[Theme::Constant::TooltipFontSize];
 		const double padding = (shapeStyle[Theme::Constant::TooltipTextHorizontalPadding] * 2);
-		const double innerWidth = (m_width ? Max(0.0, (*m_width - padding)) : Largest<double>);
+		const Optional<double> innerWidth = (m_width ? Optional<double>{ Max(0.0, (*m_width - padding)) } : none);
 		if (m_cache.layout && (m_cache.fontSize == fontSize))
 		{
-			m_cache.layout.reflow(innerWidth);
+			m_cache.layout.setWidthLimit(innerWidth);
 		}
 		else
 		{

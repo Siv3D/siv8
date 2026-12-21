@@ -23,6 +23,12 @@ namespace s3d
 {
 	namespace
 	{
+		[[nodiscard]]
+		bool ValidLimits(const TextLayoutConstraints& limits) noexcept
+		{
+			return (not ((limits.width && (*limits.width < 0)) || (limits.height && (*limits.height < 0))));
+		}
+
 		enum class Boundary : uint8
 		{
 			Closed,
@@ -97,10 +103,9 @@ namespace s3d
 		bool compact = true;
 		Vec2 primary;
 		double tabWidth;
-		double spacing;
+		double lineGap;
 		double characterSpacing;
 		double lineHeightScale;
-		size_t maxLines;
 		TextOverflow overflow;
 
 		[[nodiscard]]
@@ -119,10 +124,9 @@ namespace s3d
 		{
 			primary = Extents(font, *options.size);
 			tabWidth = (font.spaceXAdvance() * font.tabSize() * (*options.size / font.baseSize()));
-			spacing = config.lineSpacing;
+			lineGap = config.lineGap;
 			characterSpacing = config.characterSpacing;
 			lineHeightScale = config.lineHeightScale;
-			maxLines = config.maxLines.value_or(std::numeric_limits<size_t>::max());
 			overflow = config.overflow;
 
 			const auto mode = BreakMode(config.wrap);
@@ -666,8 +670,8 @@ namespace s3d
 
 	void TextLayout::init(const Font& font, const StringView text, Array<TextSpan> spans, const TextLayoutOptions& options)
 	{
-		if ((not font) || (options.lineSpacing < 0) || (options.lineHeightScale <= 0) || (options.width && (*options.width < 0))
-			|| (options.height && (*options.height < 0)))
+		const TextLayoutConstraints limits{ options.width, options.height, options.maxLines };
+		if ((not font) || (options.lineGap < 0) || (options.lineHeightScale <= 0) || (not ValidLimits(limits)))
 		{
 			return;
 		}
@@ -708,7 +712,7 @@ namespace s3d
 			}
 		}
 		m_prepared = std::move(prepared);
-		if (not arrange(options.width, options.height))
+		if (not arrange(limits))
 		{
 			*this = TextLayout{};
 		}
@@ -721,21 +725,31 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	reflow
+	//	constraints / setWidthLimit / reflow
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool TextLayout::reflow(const double width, const Optional<double> height)
+	TextLayoutConstraints TextLayout::constraints() const noexcept
 	{
-		if ((not m_prepared) || (width < 0) || (height && (*height < 0)))
+		return m_constraints;
+	}
+
+	bool TextLayout::setWidthLimit(const Optional<double> width)
+	{
+		return reflow({ width, m_constraints.height, m_constraints.maxLines });
+	}
+
+	bool TextLayout::reflow(const TextLayoutConstraints& limits)
+	{
+		if ((not m_prepared) || (not ValidLimits(limits)))
 		{
 			return false;
 		}
-		if ((m_limit == width) && (m_heightLimit == height))
+		if (m_constraints == limits)
 		{
 			return true;
 		}
-		if (not arrange(width, height))
+		if (not arrange(limits))
 		{
 			*this = TextLayout{};
 			return false;
@@ -743,18 +757,18 @@ namespace s3d
 		return true;
 	}
 
-	bool TextLayout::arrange(const Optional<double> width, const Optional<double> height)
+	bool TextLayout::arrange(const TextLayoutConstraints& limits)
 	{
 		const auto& data = *m_prepared;
 		const size_t count = data.units.size();
-		const double w = width.value_or(std::numeric_limits<double>::max());
-		const double h = height.value_or(std::numeric_limits<double>::max());
-		m_limit = width;
-		m_heightLimit = height;
+		const double w = limits.width.value_or(std::numeric_limits<double>::max());
+		const double h = limits.height.value_or(std::numeric_limits<double>::max());
+		const size_t maxLines = limits.maxLines.value_or(std::numeric_limits<size_t>::max());
+		m_constraints = limits;
 		m_lines.clear();
 		m_runs.clear();
 		m_glyphs.clear();
-		if ((not height) && (data.maxLines == std::numeric_limits<size_t>::max()))
+		if ((not limits.height) && (not limits.maxLines))
 		{
 			m_glyphs.reserve(data.glyphCount);
 		}
@@ -774,7 +788,7 @@ namespace s3d
 
 		size_t begin = 0, previous = 0;
 		double top = 0;
-		while ((m_lines.size() < data.maxLines) && (data.bottom(top, data.primary.x, data.primary.y) <= h))
+		while ((m_lines.size() < maxLines) && (data.bottom(top, data.primary.x, data.primary.y) <= h))
 		{
 			Choice choice = data.choose(begin, w, count);
 			while (choice.reason != TextLineBreak::Truncated)
@@ -846,7 +860,7 @@ namespace s3d
 			}
 			previous = begin;
 			begin = choice.end + (choice.reason == TextLineBreak::Mandatory);
-			top = (bottom + data.spacing);
+			top = (bottom + data.lineGap);
 		}
 
 		if (m_truncated && m_lines && (not m_lines.back().ellipsis))
@@ -935,7 +949,7 @@ namespace s3d
 
 	bool TextLayout::fits() const noexcept
 	{
-		return (m_prepared && (not m_truncated) && ((not m_limit) || (m_width <= *m_limit)));
+		return (m_prepared && (not m_truncated) && ((not m_constraints.width) || (m_width <= *m_constraints.width)));
 	}
 
 	TextRange TextLayout::hiddenRange() const noexcept

@@ -25,7 +25,7 @@ namespace s3d
 		, m_source{ label.resolvedSource() }
 		, m_scale{ size / info.baseSize }
 		, m_ascender{ info.ascender * m_scale }
-		, m_height{ info.height() * m_scale * style.lineSpacing }
+		, m_height{ info.height() * m_scale * style.lineHeightScale }
 		, m_spacing{ style.characterSpacing }
 		, m_space{ info.spaceXAdvance }
 		, m_tabSize{ info.tabSize }

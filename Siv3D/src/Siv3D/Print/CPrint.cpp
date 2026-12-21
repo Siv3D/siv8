@@ -188,7 +188,7 @@ namespace s3d
 				}
 				message.dirty = false;
 			}
-			else if ((width != m_width) && (not layout.reflow(width)))
+			else if ((width != m_width) && (not layout.setWidthLimit(width)))
 			{
 				message.dirty = true;
 				return;

@@ -57,7 +57,7 @@ namespace s3d
 	///
 	/// @remark `size` は描画時のフォントサイズです。省略すると `font.baseSize()` を使います。
 	/// 例えば `label.draw(40, 60)` は基本サイズで座標 (40, 60) に、`label.draw(32, 40, 60)` はサイズ 32 で同じ位置に描画します。
-	/// @remark 配置領域には `TextStyle` の `lineSpacing` と `characterSpacing` が反映されます。
+	/// @remark 配置領域には `TextStyle` の `lineHeightScale` と `characterSpacing` が反映されます。
 	/// 字間はクラスタの間に加えます。同じクラスタ内のグリフや行末・列末には加えません。
 	/// 輪郭や影、`ITextEffect` による移動・変形は反映されないため、描画が領域からはみ出すことがあります。
 	/// @remark 横書きの幅は末尾の空白を含む送り幅です。空の文字列と末尾の改行に続く空行にも 1 行分の高さがあります。
