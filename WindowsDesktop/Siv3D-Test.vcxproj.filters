@@ -538,6 +538,15 @@
     <ClCompile Include="..\Test\Test_WindowStateSync.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_CursorStyle_Windows.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_DragDrop_Windows.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MouseTouch_Windows.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_CursorTransform.cpp">
       <Filter>Test</Filter>
     </ClCompile>

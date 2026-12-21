@@ -10,9 +10,8 @@
 //-----------------------------------------------
 
 # include "D3D11SwapChain.hpp"
+# include "D3D11DisplayFrequency.hpp"
 # include "../D3D11Diagnostics.hpp"
-# include <Siv3D/Window.hpp>
-# include <Siv3D/WindowState.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineLog.hpp>
 
@@ -55,8 +54,6 @@ namespace s3d
 	void D3D11SwapChain::init(const HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize)
 	{
 		LOG_SCOPED_DEBUG("D3D11SwapChain::init()");
-
-		m_hWnd = hWnd;
 
 		const bool allowTearing = CheckTearingSupport(factory);
 
@@ -130,9 +127,11 @@ namespace s3d
 			throw InternalEngineError{ "IDXGISwapChain2::GetFrameLatencyWaitableObject() failed" };
 		}
 
-		m_displayFrequency.update(m_hWnd);
-
-		m_previousWindowBounds = Window::GetState().bounds;
+		// Flip-model chains do not report DXGI_STATUS_OCCLUDED. Keep the startup
+		// diagnostic and defensive sleep without querying the display on each move.
+		D3D11DisplayFrequency frequency;
+		frequency.update(hWnd);
+		m_occludedSleepMillisec = frequency.getOccludedSleepMillisec();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -143,20 +142,13 @@ namespace s3d
 
 	bool D3D11SwapChain::present()
 	{
-		if (const Rect windowBounds = Window::GetState().bounds;
-			windowBounds != m_previousWindowBounds)
-		{
-			m_displayFrequency.update(m_hWnd);
-			m_previousWindowBounds = windowBounds;
-		}
-
 		const uint32 syncInterval = (m_vSyncEnabled ? 1u : 0u);
 		const uint32 flags = (m_vSyncEnabled ? 0u : m_nonVSyncPresentFlags);
 		const HRESULT hr = m_swapChain1->Present(syncInterval, flags);
 
 		if (hr == DXGI_STATUS_OCCLUDED)
 		{
-			::Sleep(m_displayFrequency.getOccludedSleepMillisec());
+			::Sleep(m_occludedSleepMillisec);
 			return true;
 		}
 

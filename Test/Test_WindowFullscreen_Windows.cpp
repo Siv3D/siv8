@@ -146,6 +146,12 @@ namespace s3d
 		Window::SetToggleFullscreenEnabled(true);
 		Test::UpdateWithPause();
 		CHECK(Window::GetState().fullscreen);
+
+		// The first toggle was consumed by the previous frame. Holding Enter must
+		// not queue another toggle, even if several repeats arrive together.
+		::SendMessageW(MainWindow(), WM_SYSKEYDOWN, VK_RETURN, MAKELPARAM(3, KF_ALTDOWN | KF_REPEAT));
+		Test::UpdateWithPause();
+		CHECK(Window::GetState().fullscreen);
 		Test::SetFullscreenWithPause(false);
 	}
 

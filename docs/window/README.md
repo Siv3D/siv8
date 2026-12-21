@@ -65,7 +65,7 @@ conversion and cross-DPI centering):
   monitor's scale.
 - **Shortcuts**: Windows `Alt+Enter` and macOS `Control+Command+F` / fullscreen
   menu item queue a toggle for the next `System::Update()` (works on fixed and
-  frameless styles too; macOS suppresses key repeats and coalesces multiple
+  frameless styles too; both platforms suppress key repeats and coalesce multiple
   pre-frame requests). `Window::SetToggleFullscreenEnabled(false)` disables
   shortcuts/menu and cancels any pending toggle while leaving explicit
   `SetFullscreen()` active.
@@ -99,9 +99,27 @@ conversion and cross-DPI centering):
   sender-stack storage and executes after scope commit—the HWND thread never
   waits on the engine thread, and neither mutex spans Win32, `Scene`, or GPU
   calls.
+- **Window thread lifetime**: [WinMain](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Siv3DMain.cpp)
+  waits for queue input and an engine lifecycle event. Keep the pump running
+  throughout DXGI startup and teardown. Only the outer loop acknowledges
+  shutdown, after any nested callbacks return. The engine waits for that
+  acknowledgment before releasing input components and keeps the HWND alive
+  until the renderer is gone.
+- **OLE and cursor handles**: Register and revoke the drop target on the
+  OLE-initialized HWND thread. A posted drag request carries no data pointers.
+  Start the modal drag from the outer pump so it cannot hold a geometry
+  update open. Switch away from an active custom cursor on the HWND thread
+  before releasing its handle. Changing a cursor must not publish new window
+  geometry midway through an engine frame.
 
 ## Validation
 
+- [DragDrop](../../Test/Test_DragDrop_Windows.cpp) and
+  [touch](../../Test/Test_MouseTouch_Windows.cpp) use injected OLE calls and
+  synthetic contacts. For native checks, drag text and files in both directions
+  with another application, cancel with Escape, and exit during a drag.
+  On a touchscreen, release the first finger while the second is still moving.
+  The mouse button should release with the first finger.
 - Native fullscreen, maximize/minimize, cross-monitor, and cursor-warp suites
   carry `[.window-ui]` (see [window-ui-tests](../development/README.md#window-ui-tests)
   and [validation evidence](../development/README.md#validation-evidence)); run

@@ -14,6 +14,7 @@
 # include <atomic>
 # include <semaphore>
 # include <thread>
+# include <Siv3D/Window/CWindow.hpp>
 # include <Siv3D/Window/WindowStateSync.hpp>
 # include <Siv3D/Window/WindowProc.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -32,10 +33,7 @@ namespace s3d
 		template <class F>
 		void NativeCommand(F function)
 		{
-			WindowThreadCommand command{ [](void* context) { (*static_cast<F*>(context))(); }, &function, {} };
-			::SendMessageW(MainWindow(), WindowThreadMessage, 0, reinterpret_cast<LPARAM>(&command));
-			command.wait(); // The runner also bounds the entire native test process.
-			if (command.exception) { std::rethrow_exception(command.exception); }
+			static_cast<CWindow*>(SIV3D_ENGINE(Window))->invokeOnWindowThread(function);
 		}
 
 		struct RestoreWindow : Test::WindowSceneSnapshot
@@ -135,6 +133,28 @@ namespace s3d
 		}
 		writer.join();
 		CHECK_FALSE(timedOut.load());
+	}
+
+	TEST_CASE("WindowStateSync.pump_drains_multiple_batches_without_new_input")
+	{
+		const HWND window = MainWindow();
+		DWORD executedOn = 0;
+		auto recordThread = [&] { executedOn = ::GetCurrentThreadId(); };
+		auto sentinel = WindowThreadCommand::Make(recordThread);
+		bool posted = false;
+		NativeCommand([&]
+		{
+			// Queue more than two pump batches before allowing dispatch to resume.
+			for (int i = 0; i < 250; ++i)
+			{
+				if (not ::PostMessageW(window, WM_NULL, 0, 0)) { return; }
+			}
+			posted = (::PostMessageW(window, WindowThreadMessage, 0, reinterpret_cast<LPARAM>(&sentinel)) != FALSE);
+		});
+		REQUIRE(posted);
+		// Keep the command alive without sending further messages to wake the pump.
+		sentinel.wait();
+		CHECK(executedOn == ::GetWindowThreadProcessId(window, nullptr));
 	}
 
 	TEST_CASE("WindowStateSync.native_notifications_then_explicit_api")

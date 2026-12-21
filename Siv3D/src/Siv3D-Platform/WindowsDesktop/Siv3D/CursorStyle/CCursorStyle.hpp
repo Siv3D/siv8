@@ -10,8 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <mutex>
-# include <Siv3D/Array.hpp>
+# include <array>
 # include <Siv3D/HashMap.hpp>
 # include <Siv3D/UniqueResource.hpp>
 # include <Siv3D/CursorStyle/ICursorStyle.hpp>
@@ -45,10 +44,16 @@ namespace s3d
 
 		void onSetCursor() override;
 
+		void shutdownOnWindowThread() noexcept;
+
 	private:
-		
-		std::array<HICON, 11> m_systemCursors;
-		
+
+		// Only the HWND thread reads and writes the handle used by WM_SETCURSOR.
+		HICON m_windowCursor = nullptr;
+
+		// The engine thread owns the handles and remembers the last completed selection.
+		std::array<HICON, 11> m_systemCursors{};
+
 		HICON m_currentCursor = nullptr;
 		
 		HICON m_defaultCursor = nullptr;
@@ -59,12 +64,8 @@ namespace s3d
 
 		HashMap<String, UniqueResource<HICON, decltype(&CursorDeleter)>> m_customCursors;
 
-		//////////////////////////////////////////////////
-		//
-		std::mutex m_mutex;
+		void selectCursor(HICON cursor);
 
-		Array<UniqueResource<HICON, decltype(&CursorDeleter)>> m_garbage;
-		//
-		//////////////////////////////////////////////////
+		void detachCursor(HICON cursor);
 	};
 }

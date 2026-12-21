@@ -14,6 +14,10 @@
 
 namespace s3d
 {
+	class CWindow;
+
+	void RequestWindowDestruction(CWindow& window);
+
 	void SetWorkingDirectory();
 
 	[[nodiscard]]

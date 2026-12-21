@@ -13,7 +13,10 @@
 # include <Siv3D/Time.hpp>
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/Scene.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Window/IWindow.hpp>
+# include <Siv3D/Window/WindowProc.hpp>
+# include <Siv3D/Windows/ComPtr.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <ShlObj_core.h>
@@ -518,6 +521,9 @@ namespace s3d
 			{
 			public:
 
+				explicit DropSource(std::stop_token shutdown) noexcept
+					: m_shutdown{ std::move(shutdown) } {}
+
 				HRESULT __stdcall QueryInterface(REFIID iid, void** ppvObject) override
 				{
 					if ((iid == IID_IUnknown) || (iid == IID_IDropSource))
@@ -550,7 +556,7 @@ namespace s3d
 
 				HRESULT __stdcall QueryContinueDrag(BOOL escapePressed, DWORD keyState) override
 				{
-					if (escapePressed)
+					if (escapePressed || m_shutdown.stop_requested())
 					{
 						return DRAGDROP_S_CANCEL;
 					}
@@ -576,6 +582,7 @@ namespace s3d
 			private:
 
 				std::atomic<ULONG> m_refCount{ 1 };
+				std::stop_token m_shutdown;
 			};
 
 			[[nodiscard]]
@@ -585,8 +592,8 @@ namespace s3d
 
 				for (const auto& path : paths)
 				{
-					const std::wstring fullPath = FileSystem::FullPath(path).toWstr();
-					data.append(fullPath);
+					// The engine already resolved and validated these paths before posting.
+					data.append(path.toWstr());
 					data.push_back(L'\0');
 				}
 
@@ -942,7 +949,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	CDragDrop::CDragDrop() = default;
+	CDragDrop::CDragDrop(const WindowsDragDropFunctions& functions)
+		: m_functions{ functions } {}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -953,15 +961,7 @@ namespace s3d
 	CDragDrop::~CDragDrop()
 	{
 		LOG_SCOPED_DEBUG("CDragDrop::~CDragDrop()");
-
-		if (m_registered)
-		{
-			::RevokeDragDrop(m_hWnd);
-			m_registered = false;
-		}
-
-		m_pDropTarget.Reset();
-		m_pDropTargetState.reset();
+		SIV3D_ASSERT(not m_registered);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -972,28 +972,45 @@ namespace s3d
 
 	void CDragDrop::init()
 	{
-		LOG_SCOPED_DEBUG("CDragDrop::init()");
+		// The window initialization handoff has already published the OLE target.
+		SIV3D_ASSERT(m_pDropTargetState);
+	}
+
+	void CDragDrop::initOnWindowThread()
+	{
+		LOG_SCOPED_DEBUG("CDragDrop::initOnWindowThread()");
 
 		m_hWnd = static_cast<HWND>(SIV3D_ENGINE(Window)->getHandle());
-		
+
 		m_pDropTargetState = std::make_shared<detail::DropTargetState>();
 		m_pDropTargetState->setAcceptFilePaths(m_acceptFilePaths.load(std::memory_order_relaxed));
 		m_pDropTargetState->setAcceptText(m_acceptText.load(std::memory_order_relaxed));
 
-		auto* pDropTarget = new detail::DropTarget{ m_hWnd, m_pDropTargetState };
-		m_pDropTarget.Attach(pDropTarget);
+		// On success, OLE retains its own reference until RevokeDragDrop().
+		ComPtr<IDropTarget> target;
+		target.Attach(new detail::DropTarget{ m_hWnd, m_pDropTargetState });
 
-		LOG_TRACE("RegisterDragDrop()");
-
-		const HRESULT hr = ::RegisterDragDrop(m_hWnd, m_pDropTarget.Get());
-
-		if (FAILED(hr))
+		const HRESULT hr = m_functions.registerDragDrop(m_hWnd, target.Get());
+		m_registered = SUCCEEDED(hr);
+		if (not m_registered)
 		{
-			LOG_WARN("RegisterDragDrop() failed");
+			LOG_WARN(fmt::format("RegisterDragDrop() failed: HRESULT=0x{:08X}", static_cast<uint32>(hr)));
 		}
-		else
+	}
+
+	void CDragDrop::requestShutdown() noexcept
+	{
+		m_shutdown.request_stop();
+
+		std::lock_guard lock{ m_dragRequestMutex };
+		m_dragRequest.reset();
+	}
+
+	void CDragDrop::shutdownOnWindowThread() noexcept
+	{
+		if (std::exchange(m_registered, false))
 		{
-			m_registered = true;
+			m_functions.revokeDragDrop(m_hWnd);
 		}
 	}
 
@@ -1174,27 +1191,16 @@ namespace s3d
 
 	bool CDragDrop::beginDragFile(const FilePathView path)
 	{
-		const FilePath fullPath = FileSystem::FullPath(path);
+		FilePath fullPath = FileSystem::FullPath(path);
 
 		if (fullPath.isEmpty() || (not FileSystem::IsFile(fullPath)))
 		{
 			return false;
 		}
 
-		std::lock_guard lock{ m_dragRequestMutex };
-
-		if (m_dragInProgress.load(std::memory_order_relaxed) || m_dragRequest)
-		{
-			return false;
-		}
-
-		m_dragRequest = DragRequest
-		{
-			.type = DragRequestType::FilePaths,
-			.filePaths = { fullPath },
-		};
-
-		return true;
+		DragRequest request;
+		request.filePaths.push_back(std::move(fullPath));
+		return queueDrag(std::move(request));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1210,35 +1216,22 @@ namespace s3d
 			return false;
 		}
 
-		Array<FilePath> fullPaths;
-		fullPaths.reserve(paths.size());
+		DragRequest request;
+		request.filePaths.reserve(paths.size());
 
 		for (const auto& path : paths)
 		{
-			const FilePath fullPath = FileSystem::FullPath(path);
+			FilePath fullPath = FileSystem::FullPath(path);
 
 			if (fullPath.isEmpty() || (not FileSystem::IsFile(fullPath)))
 			{
 				return false;
 			}
 
-			fullPaths.push_back(fullPath);
+			request.filePaths.push_back(std::move(fullPath));
 		}
 
-		std::lock_guard lock{ m_dragRequestMutex };
-
-		if (m_dragInProgress.load(std::memory_order_relaxed) || m_dragRequest)
-		{
-			return false;
-		}
-
-		m_dragRequest = DragRequest
-		{
-			.type = DragRequestType::FilePaths,
-			.filePaths = std::move(fullPaths),
-		};
-
-		return true;
+		return queueDrag(std::move(request));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1249,25 +1242,31 @@ namespace s3d
 
 	bool CDragDrop::beginDragText(const StringView text)
 	{
-		const String s{ text };
-
-		if (s.isEmpty())
+		if (text.isEmpty())
 		{
 			return false;
 		}
 
+		return queueDrag(DragRequest{ .type = DragRequestType::Text, .text = String{ text } });
+	}
+
+	bool CDragDrop::queueDrag(DragRequest&& request)
+	{
 		std::lock_guard lock{ m_dragRequestMutex };
 
-		if (m_dragInProgress.load(std::memory_order_relaxed) || m_dragRequest)
+		if ((not m_hWnd) || m_shutdown.stop_requested() || m_dragInProgress || m_dragRequest)
 		{
 			return false;
 		}
 
-		m_dragRequest = DragRequest
+		// The posted message owns no pointers. Keep publication and rollback atomic
+		// with respect to the window thread taking the request.
+		m_dragRequest.emplace(std::move(request));
+		if (not m_functions.postMessage(m_hWnd, BeginDragMessage, 0, 0))
 		{
-			.type = DragRequestType::Text,
-			.text = s,
-		};
+			m_dragRequest.reset();
+			return false;
+		}
 
 		return true;
 	}
@@ -1280,73 +1279,40 @@ namespace s3d
 
 	void CDragDrop::process()
 	{
-		if (m_dragInProgress.load(std::memory_order_relaxed))
-		{
-			return;
-		}
-
-		Optional<DragRequest> request;
-
+		DragRequest request;
 		{
 			std::lock_guard lock{ m_dragRequestMutex };
 
-			if (not m_dragRequest)
+			if ((not m_dragRequest) || m_shutdown.stop_requested())
 			{
 				return;
 			}
 
-			request = std::move(m_dragRequest);
+			request = std::move(*m_dragRequest);
 			m_dragRequest.reset();
+			m_dragInProgress = true;
 		}
 
-		if (not request)
+		// DoDragDrop can dispatch arbitrary messages, including another begin request.
+		const ScopeExit finishDrag{ [this]
+		{
+			std::lock_guard lock{ m_dragRequestMutex };
+			m_dragInProgress = false;
+		} };
+
+		const auto pDataObject = ((request.type == DragRequestType::FilePaths)
+			? detail::CreateFileDataObject(request.filePaths)
+			: detail::CreateTextDataObject(request.text));
+		if ((not pDataObject) || m_shutdown.stop_requested())
 		{
 			return;
 		}
 
-		m_dragInProgress.store(true, std::memory_order_relaxed);
-
-		struct ScopeGuard
-		{
-			std::atomic_bool& flag;
-
-			~ScopeGuard()
-			{
-				flag.store(false, std::memory_order_relaxed);
-			}
-		} guard{ m_dragInProgress };
-
-		ComPtr<IDataObject> pDataObject;
 		ComPtr<IDropSource> pDropSource;
-
-		if (request->type == DragRequestType::FilePaths)
-		{
-			if (request->filePaths.isEmpty())
-			{
-				return;
-			}
-
-			pDataObject = detail::CreateFileDataObject(request->filePaths);
-		}
-		else
-		{
-			if (request->text.isEmpty())
-			{
-				return;
-			}
-
-			pDataObject = detail::CreateTextDataObject(request->text);
-		}
-
-		if (not pDataObject)
-		{
-			return;
-		}
-
-		pDropSource.Attach(new detail::DropSource{});
+		pDropSource.Attach(new detail::DropSource{ m_shutdown.get_token() });
 
 		DWORD effect = DROPEFFECT_NONE;
-		const HRESULT hr = ::DoDragDrop(pDataObject.Get(), pDropSource.Get(), DROPEFFECT_COPY, &effect);
+		const HRESULT hr = m_functions.doDragDrop(pDataObject.Get(), pDropSource.Get(), DROPEFFECT_COPY, &effect);
 
 		if ((hr != DRAGDROP_S_DROP) && (hr != DRAGDROP_S_CANCEL))
 		{

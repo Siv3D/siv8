@@ -16,6 +16,8 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/System/CSystem.hpp>
 # include <Siv3D/Window/CWindow.hpp>
+# include <Siv3D/CursorStyle/CCursorStyle.hpp>
+# include <Siv3D/DragDrop/CDragDrop.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Windows/Windows.hpp>
 # include <Siv3D/FreestandingMessageBox/FreestandingMessageBox.hpp>
@@ -27,11 +29,22 @@
 
 namespace s3d
 {
-	std::atomic_flag g_shouldDestroyWindow;
-
 	namespace
 	{
-		std::atomic_flag g_shouldInitWindow;
+		// Only the engine thread submits lifecycle commands, one at a time.
+		// Unlike SendMessage, this handoff cannot reenter a nested Win32/OLE loop.
+		HANDLE g_windowEvent = nullptr;
+		std::atomic<WindowThreadCommand*> g_lifecycleCommand = nullptr;
+
+		template <class F>
+		void RunOnWindowLoop(F function)
+		{
+			auto command = WindowThreadCommand::Make(function);
+			g_lifecycleCommand.store(&command);
+			::SetEvent(g_windowEvent);
+			command.wait();
+			if (command.exception) { std::rethrow_exception(command.exception); }
+		}
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -39,8 +52,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		static bool MainThread(std::future<bool> windowInitialized)
+		static bool MainThread()
 		{
+			// An event with no command means the worker is done, including early failures.
+			const ScopeExit finished{ [] { ::SetEvent(g_windowEvent); } };
+
 			if (FAILED(::CoInitializeEx(nullptr, COINIT_MULTITHREADED)))
 			{
 				::OutputDebugStringW(L"CoInitializeEx() failed\n");
@@ -59,13 +75,32 @@ namespace s3d
 					pCSystem->preInit();
 				}
 
-				g_shouldInitWindow.test_and_set();
-				if (not windowInitialized.get())
+				auto* dragDrop = static_cast<CDragDrop*>(SIV3D_ENGINE(DragDrop));
+				const ScopeExit stopCallbacks{ [dragDrop]
 				{
-					return false;
-				}
+					dragDrop->requestShutdown();
+					// Let a nested move, resize, menu or OLE loop unwind before
+					// waiting for acknowledgment from the outer pump.
+					if (const HWND hWnd = static_cast<HWND>(SIV3D_ENGINE(Window)->getHandle()))
+					{
+						::SendNotifyMessageW(hWnd, WM_CANCELMODE, 0, 0);
+					}
+					RunOnWindowLoop([dragDrop]
+					{
+						SetWindowCallbacksEnabled(false);
+						dragDrop->shutdownOnWindowThread();
+						static_cast<CCursorStyle*>(SIV3D_ENGINE(CursorStyle))->shutdownOnWindowThread();
+					});
+				} };
+
+				RunOnWindowLoop([dragDrop]
+				{
+					SIV3D_ENGINE(Window)->init();
+					dragDrop->initOnWindowThread();
+				});
 
 				SIV3D_ENGINE(System)->init();
+				RunOnWindowLoop([] { SetWindowCallbacksEnabled(true); });
 				MainSEH();
 				return true;
 			}
@@ -76,23 +111,13 @@ namespace s3d
 				return false;
 			}
 		}
+	}
 
-		////////////////////////////////////////////////////////////////
-		//
-		//	DestroyWindow
-		//
-		////////////////////////////////////////////////////////////////
-
-		static void DestroyWindow()
-		{
-			if (auto pCWindow = dynamic_cast<CWindow*>(SIV3D_ENGINE(Window)))
-			{
-				pCWindow->destroy();
-			}
-
-			g_shouldDestroyWindow.clear();
-			g_shouldDestroyWindow.notify_one();
-		}
+	void RequestWindowDestruction(CWindow& window)
+	{
+		// A native menu may have opened while the renderer was shutting down.
+		::SendNotifyMessageW(static_cast<HWND>(window.getHandle()), WM_CANCELMODE, 0, 0);
+		RunOnWindowLoop([&window] { window.destroy(); });
 	}
 
 	namespace detail::init
@@ -123,41 +148,37 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	ScopeExit cleanup = [] { WinMainExit(); };
 
-	std::promise<bool> windowInitialized;
-	AsyncTask<bool> mainThread = Async(MainThread, windowInitialized.get_future());
-
-	// There is no engine window to pump yet. Early worker failures also end this wait.
-	while ((not g_shouldInitWindow.test()) && (not mainThread.isReady()))
+	g_windowEvent = ::CreateEventW(nullptr, FALSE, FALSE, nullptr);
+	if (not g_windowEvent)
 	{
-		::Sleep(1);
+		::OutputDebugStringW(L"CreateEventW() failed\n");
+		return -1;
 	}
+	const ScopeExit closeEvent{ [] { ::CloseHandle(g_windowEvent); } };
+	AsyncTask<bool> mainThread = Async(MainThread);
 
-	if (g_shouldInitWindow.test())
+	// DXGI may send synchronous messages during both initialization and teardown.
+	// MWMO_INPUTAVAILABLE also wakes for the remainder of a bounded pump batch.
+	for (;;)
 	{
-		bool succeeded = false;
-		try
+		DWORD result = ::MsgWaitForMultipleObjectsEx(1, &g_windowEvent, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+		if (result == WAIT_FAILED)
 		{
-			SIV3D_ENGINE(Window)->init();
-			succeeded = true;
+			// Keep servicing the worker even if USER32 cannot wait on the queue.
+			result = ::WaitForSingleObject(g_windowEvent, 1);
 		}
-		catch (const std::exception& error)
+		if (result == WAIT_OBJECT_0)
 		{
-			::OutputDebugStringW((Unicode::ToWstring(error.what()) + L'\n').c_str());
+			auto* command = g_lifecycleCommand.exchange(nullptr);
+			if (not command) { break; }
+			command->execute();
+			command->complete();
 		}
-		windowInitialized.set_value(succeeded);
-	}
-
-	// DXGI initialization and teardown may synchronously send window messages.
-	while (not mainThread.isReady())
-	{
-		PumpMessages();
-
-		if (g_shouldDestroyWindow.test())
+		else
 		{
-			DestroyWindow();
+			PumpMessages();
+			ProcessPendingDrag();
 		}
-
-		::Sleep(1);
 	}
 
 	return (mainThread.get() ? GetExitCode() : -1);

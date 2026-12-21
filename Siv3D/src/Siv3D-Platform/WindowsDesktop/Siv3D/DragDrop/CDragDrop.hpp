@@ -10,10 +10,12 @@
 //-----------------------------------------------
 
 # pragma once
+# include <atomic>
 # include <mutex>
+# include <stop_token>
 # include <Siv3D/DragDrop/IDragDrop.hpp>
 # include <Siv3D/Windows/Windows.hpp>
-# include <Siv3D/Windows/ComPtr.hpp>
+# include <ole2.h>
 
 namespace s3d
 {
@@ -22,11 +24,19 @@ namespace s3d
 		class DropTargetState;
 	}
 
+	struct WindowsDragDropFunctions
+	{
+		decltype(::RegisterDragDrop)* registerDragDrop = ::RegisterDragDrop;
+		decltype(::RevokeDragDrop)* revokeDragDrop = ::RevokeDragDrop;
+		decltype(::PostMessageW)* postMessage = ::PostMessageW;
+		decltype(::DoDragDrop)* doDragDrop = ::DoDragDrop;
+	};
+
 	class CDragDrop final : public ISiv3DDragDrop
 	{
 	public:
 
-		CDragDrop();
+		explicit CDragDrop(const WindowsDragDropFunctions& functions = {});
 
 		~CDragDrop() override;
 
@@ -70,7 +80,14 @@ namespace s3d
 		[[nodiscard]]
 		bool beginDragText(StringView text) override;
 
-		// WindowProc 側（OleInitialize 済み / メッセージループ側）から呼ぶ
+		// The engine requests cancellation before waiting for the window thread.
+		void requestShutdown() noexcept;
+
+		// OLE registration and drag loops belong to the thread that pumps the HWND.
+		void initOnWindowThread();
+
+		void shutdownOnWindowThread() noexcept;
+
 		void process();
 
 	private:
@@ -88,9 +105,11 @@ namespace s3d
 			String text;
 		};
 
-		HWND m_hWnd = nullptr;
+		bool queueDrag(DragRequest&& request);
 
-		ComPtr<IDropTarget> m_pDropTarget;
+		WindowsDragDropFunctions m_functions;
+
+		HWND m_hWnd = nullptr;
 
 		std::shared_ptr<detail::DropTargetState> m_pDropTargetState;
 
@@ -106,10 +125,12 @@ namespace s3d
 
 		Optional<DragStatus> m_dragOver;
 
-		mutable std::mutex m_dragRequestMutex;
+		std::stop_source m_shutdown;
+
+		std::mutex m_dragRequestMutex;
 
 		Optional<DragRequest> m_dragRequest;
 
-		std::atomic_bool m_dragInProgress{ false };
+		bool m_dragInProgress = false;
 	};
 }

@@ -18,6 +18,7 @@ namespace s3d
 		library						= DLL::LoadSystemLibrary(L"user32.dll");
 		pGetSystemMetricsForDpi		= DLL::GetFunctionNoThrow{ library, "GetSystemMetricsForDpi" };
 		pAdjustWindowRectExForDpi	= DLL::GetFunctionNoThrow{ library, "AdjustWindowRectExForDpi" };
+		pSetWindowFeedbackSetting	= DLL::GetFunctionNoThrow{ library, "SetWindowFeedbackSetting" };
 	}
 
 	void User32Lib::unload()

@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "CWindow.hpp"
+# include "../Siv3DMainHelper.hpp"
 # include <Siv3D/ScopeExit.hpp>
 # include "WindowMisc.hpp"
 # include <Siv3D/MonitorInfo.hpp>
@@ -27,8 +28,6 @@
 
 namespace s3d
 {
-	extern std::atomic_flag g_shouldDestroyWindow;
-
 	namespace
 	{
 		[[nodiscard]]
@@ -50,10 +49,7 @@ namespace s3d
 
 		if (m_hWnd)
 		{
-			// DestroyWindow() must be called from the main thread.
-			g_shouldDestroyWindow.test_and_set();
-
-			g_shouldDestroyWindow.wait(true);
+			RequestWindowDestruction(*this);
 		}
 
 		m_user32.unload();
@@ -73,7 +69,7 @@ namespace s3d
 		const ScopeExit finishInitialization{ [this]
 		{
 			endStateUpdate();
-			// The engine is still waiting on windowInitialized.get().
+			// The engine is still waiting for the window initialization command.
 			m_stateSync.synchronize();
 		} };
 
@@ -204,7 +200,7 @@ namespace s3d
 
 	void CWindow::setStyle(const WindowStyle style)
 	{
-		invokeOnWindowThread([&] { setStyleOnWindowThread(style); });
+		applyWindowChange([&] { setStyleOnWindowThread(style); });
 	}
 
 	void CWindow::setStyleOnWindowThread(const WindowStyle style)
@@ -264,7 +260,7 @@ namespace s3d
 
 	void CWindow::setPos(const Point pos)
 	{
-		invokeOnWindowThread([&] { setPosOnWindowThread(pos); });
+		applyWindowChange([&] { setPosOnWindowThread(pos); });
 	}
 
 	void CWindow::setPosOnWindowThread(const Point pos)
@@ -305,7 +301,7 @@ namespace s3d
 
 	void CWindow::show()
 	{
-		invokeOnWindowThread([&] { showOnWindowThread(); });
+		applyWindowChange([&] { showOnWindowThread(); });
 	}
 
 	void CWindow::showOnWindowThread()
@@ -325,7 +321,7 @@ namespace s3d
 	{
 		LOG_DEBUG("CWindow::maximize()");
 
-		invokeOnWindowThread([&]
+		applyWindowChange([&]
 		{
 			if (m_osState.style == WindowStyle::Fixed)
 			{
@@ -345,7 +341,7 @@ namespace s3d
 	void CWindow::restore()
 	{
 		LOG_DEBUG("CWindow::restore()");
-		invokeOnWindowThread([&] { ::ShowWindow(m_hWnd, SW_RESTORE); });
+		applyWindowChange([&] { ::ShowWindow(m_hWnd, SW_RESTORE); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -357,7 +353,7 @@ namespace s3d
 	void CWindow::minimize()
 	{
 		LOG_DEBUG("CWindow::minimize()");
-		invokeOnWindowThread([&] { ::ShowWindow(m_hWnd, SW_MINIMIZE); });
+		applyWindowChange([&] { ::ShowWindow(m_hWnd, SW_MINIMIZE); });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -390,7 +386,7 @@ namespace s3d
 	{
 		// Read the latest native state before testing the size. Fullscreen exit
 		// and restoration must publish the destination DPI before resizing.
-		invokeOnWindowThread([] {});
+		applyWindowChange([] {});
 		if ((virtualSize ? getState().virtualSize : getState().frameBufferSize) == size)
 		{
 			return true;
@@ -407,7 +403,7 @@ namespace s3d
 		if (getState().maximized) { restore(); }
 
 		bool resized = false;
-		invokeOnWindowThread([&] { resized = resizeOnWindowThread(size, virtualSize); });
+		applyWindowChange([&] { resized = resizeOnWindowThread(size, virtualSize); });
 		return resized;
 	}
 
@@ -444,7 +440,7 @@ namespace s3d
 	{
 		LOG_DEBUG(fmt::format("CWindow::setMinimumFrameBufferSize(size = {})", size));
 		
-		invokeOnWindowThread([&] { m_osState.minFrameBufferSize = size; });
+		applyWindowChange([&] { m_osState.minFrameBufferSize = size; });
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -460,7 +456,7 @@ namespace s3d
 
 	void CWindow::setFullscreen(const bool fullscreen, const size_t monitorIndex, const WindowsMonitor::Functions& functions)
 	{
-		invokeOnWindowThread([&] { setFullscreenOnWindowThread(fullscreen, monitorIndex, functions); });
+		applyWindowChange([&] { setFullscreenOnWindowThread(fullscreen, monitorIndex, functions); });
 	}
 
 	bool CWindow::setFullscreenOnWindowThread(const bool fullscreen, const size_t monitorIndex, const WindowsMonitor::Functions& functions)

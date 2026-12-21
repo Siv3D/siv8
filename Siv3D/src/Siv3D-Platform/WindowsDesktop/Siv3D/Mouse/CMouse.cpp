@@ -177,32 +177,28 @@ namespace s3d
 	{
 		std::lock_guard lock{ m_touch.mutex };
 
-		for (size_t i = 0; i < touchInputs.size(); ++i)
+		// WM_TOUCH can contain only other contacts. The system mouse follows the
+		// original primary until release, even when other fingers remain down.
+		for (const auto& touchInput : touchInputs)
 		{
-			if ((not m_touch.currentPrimaryTouchID)
-				&& (not (touchInputs[i].dwFlags & TOUCHEVENTF_UP)))
+			if ((touchInput.dwFlags & TOUCHEVENTF_DOWN) && (touchInput.dwFlags & TOUCHEVENTF_PRIMARY))
 			{
-				m_touch.currentPrimaryTouchID = touchInputs[i].dwID;
-				break;
+				m_touch.currentPrimaryTouchID = touchInput.dwID;
 			}
 
-			if (touchInputs[0].dwFlags & TOUCHEVENTF_UP)
+			if (touchInput.dwID != m_touch.currentPrimaryTouchID)
+			{
+				continue;
+			}
+
+			if (touchInput.dwFlags & TOUCHEVENTF_UP)
 			{
 				m_touch.currentPrimaryTouchID.reset();
+				m_touch.primaryTouchScreenPos.reset();
 			}
-		}
-
-		m_touch.primaryTouchScreenPos.reset();
-
-		if (m_touch.currentPrimaryTouchID)
-		{
-			for (const auto& touchInput : touchInputs)
+			else
 			{
-				if (touchInput.dwID == m_touch.currentPrimaryTouchID)
-				{
-					const POINT screenPos{ (touchInput.x / 100), (touchInput.y / 100) };
-					m_touch.primaryTouchScreenPos.emplace(screenPos.x, screenPos.y);
-				}
+				m_touch.primaryTouchScreenPos.emplace((touchInput.x / 100), (touchInput.y / 100));
 			}
 		}
 	}

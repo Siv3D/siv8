@@ -12,9 +12,7 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
-# include <Siv3D/2DShapes.hpp>
 # include "../D3D11.hpp"
-# include "D3D11DisplayFrequency.hpp"
 
 namespace s3d
 {
@@ -52,13 +50,9 @@ namespace s3d
 
 		HANDLE m_waitableObject = nullptr;
 
-		HWND m_hWnd = nullptr;
+		uint32 m_occludedSleepMillisec = 0;
 
-		D3D11DisplayFrequency m_displayFrequency;
-
-		Rect m_previousWindowBounds		= Rect::Empty();
-
-		bool m_vSyncEnabled				= true;
+		bool m_vSyncEnabled = true;
 
 	};
 }

@@ -11,6 +11,8 @@
 
 # pragma once
 # include <atomic>
+# include <Siv3D/Error/InternalEngineError.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/WindowState.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/Windows/Windows.hpp>
@@ -73,7 +75,19 @@ namespace s3d
 
 		void setTaskbarProgressBar(double progress0_1) override;
 
-
+		// Engine thread only. A cursor change must not publish unrelated OS
+		// geometry halfway through a frame.
+		template <class F>
+		void invokeOnWindowThread(F function)
+		{
+			auto command = WindowThreadCommand::Make(function);
+			if (not ::SendMessageW(m_hWnd, WindowThreadMessage, 0, reinterpret_cast<LPARAM>(&command)))
+			{
+				throw InternalEngineError{ "Window thread did not accept a command" };
+			}
+			command.wait();
+			if (command.exception) { std::rethrow_exception(command.exception); }
+		}
 
 		void destroy();
 
@@ -168,15 +182,11 @@ namespace s3d
 
 		bool resize(Size size, bool virtualSize);
 
-		// No shared mutex is held while Win32 synchronously dispatches/reenters.
 		template <class F>
-		void invokeOnWindowThread(F function)
+		void applyWindowChange(F function)
 		{
-			WindowThreadCommand command{ [](void* context) { (*static_cast<F*>(context))(); }, &function, {} };
-			::SendMessageW(m_hWnd, WindowThreadMessage, 0, reinterpret_cast<LPARAM>(&command));
-			command.wait();
-			m_stateSync.synchronize();
-			if (command.exception) { std::rethrow_exception(command.exception); }
+			const ScopeExit publish{ [this] { m_stateSync.synchronize(); } };
+			invokeOnWindowThread(function);
 		}
 	};
 }
