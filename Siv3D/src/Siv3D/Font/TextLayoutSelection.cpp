@@ -365,6 +365,11 @@ namespace s3d
 
 	void TextLayout::selectionRects(const TextRange range, Array<RectF>& dst) const
 	{
+		selectionRectsAt(range, dst, Vec2{ 0, 0 });
+	}
+
+	void TextLayout::selectionRectsAt(const TextRange range, Array<RectF>& dst, const Vec2 origin) const
+	{
 		dst.clear();
 		const TextRange selected = Normalize(*this, range);
 		if (selected.begin == selected.end)
@@ -380,7 +385,7 @@ namespace s3d
 			const double right = CaretX(*this, *row, Min(selected.end, row->source.end));
 			if (left < right)
 			{
-				dst.emplace_back(left, Top(*row), (right - left), (row->ascender + row->descender));
+				dst.emplace_back((origin.x + left), (origin.y + Top(*row)), (right - left), (row->ascender + row->descender));
 			}
 		}
 	}

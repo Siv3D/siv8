@@ -7,6 +7,7 @@
 
 # include "Siv3DTest.hpp"
 # include <algorithm>
+# include <type_traits>
 # if SIV3D_PLATFORM(MACOS)
 #	include "TextShapingFont.hpp"
 #	include <ThirdParty-prebuilt/harfbuzz/hb-ot.h>
@@ -14,6 +15,12 @@
 
 namespace
 {
+	static_assert(std::is_trivially_copyable_v<PlacedTextLayout>);
+	static_assert(std::is_invocable_r_v<PlacedTextLayout, const TextLayout&, Vec2>);
+	static_assert(not std::is_invocable_v<TextLayout&&, Vec2>);
+	static_assert(not std::is_invocable_v<const TextLayout&&, Vec2>);
+	static_assert(not std::is_constructible_v<PlacedTextLayout, TextLayout&&, Vec2>);
+
 	TextHit CheckHit(const TextLayout& layout, const Vec2 point, const size_t line, const size_t caret,
 		const TextRange source, const size_t span = 0)
 	{
@@ -41,6 +48,61 @@ namespace
 		CHECK(hit->source == TextRange{ caret, caret });
 		CHECK_FALSE(hit->spanIndex);
 	}
+}
+
+TEST_CASE("TextLayoutSelection.placed_layout")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	const double h = font.height();
+	const double next = (h + 6);
+	TextLayout layout{ font, U"あいうえ", { .width = 2 * em, .lineGap = 6 } };
+	REQUIRE(layout.lines().size() == 2);
+	const Vec2 origin{ -27.5, 86.25 };
+	const auto placed = layout(origin);
+	CHECK(placed.region() == layout.region(origin));
+	const Vec2 point = (origin + Vec2{ 0.25 * em, next + 1 });
+	const auto hit = placed.hitTest(point);
+	REQUIRE(hit);
+	CHECK(hit->inside);
+	CHECK(hit->lineIndex == 1);
+	CHECK(hit->position == TextPosition{ 2, TextAffinity::Downstream });
+	CHECK(hit->source == TextRange{ 2, 3 });
+	CHECK(placed.caretRect(hit->position, 2) == RectF{ origin.x, origin.y + next, 2, h });
+	const auto end = layout.positionAfterGraphemes(2);
+	CHECK(placed.caretRect(end) == RectF{ origin.x + 2 * em, origin.y, 1, h });
+	CHECK_FALSE(placed.caretRect(end, 0));
+	const auto hidden = placed.hitTest(point, end);
+	REQUIRE(hidden);
+	CHECK_FALSE(hidden->inside);
+	CHECK_FALSE(hidden->spanIndex);
+	CHECK(hidden->lineIndex == 0);
+	const auto shown = placed.hitTest(point, layout.positionAfterGraphemes(3));
+	REQUIRE(shown);
+	CHECK(shown->spanIndex == 0);
+	CHECK(shown->source == hit->source);
+
+	const Array<RectF> expected{ { origin.x + em, origin.y, em, h }, { origin.x, origin.y + next, em, h } };
+	const TextRange range{ .begin = 1, .end = 3 };
+	CHECK(placed.selectionRects(range) == expected);
+	Array<RectF> dst(4);
+	const auto* storage = dst.data();
+	placed.selectionRects({ 3, 1 }, dst);
+	CHECK(dst == expected);
+	CHECK(dst.data() == storage);
+	const Vec2 other{ 42, 40 };
+	CHECK(layout(other).caretRect(end) == RectF{ other.x + 2 * em, other.y, 1, h });
+	REQUIRE(layout.setWidthLimit(none));
+	CHECK(placed.region() == RectF{ origin, 4 * em, h });
+	CHECK(placed.caretRect(hit->position) == placed.caretRect(end));
+	placed.selectionRects(range, dst);
+	CHECK(dst == Array<RectF>{ { origin.x + em, origin.y, 2 * em, h } });
+	REQUIRE(layout.reflow({ .maxLines = 0 }));
+	CHECK_FALSE(placed.hitTest(point));
+	CHECK_FALSE(placed.caretRect(end));
+	placed.selectionRects(range, dst);
+	CHECK(dst.empty());
+	CHECK_FALSE(font.getTexture());
 }
 
 TEST_CASE("TextLayoutSelection.wrap_affinity_and_reflow")
@@ -550,7 +612,7 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	REQUIRE(layout.glyphs()[1].source == TextRange{ 1, 4 });
 
 	REQUIRE(System::Update());
-	const auto render = [](const TextLayout& input, const Optional<size_t> length, const bool byPosition = false)
+	const auto capture = [](const auto& draw)
 	{
 		const RenderTexture canvas{ Size{ 200, 160 }, Palette::Black };
 		REQUIRE(canvas);
@@ -562,18 +624,22 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
 		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
 		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
-		const Vec2 origin{ 8, 8 };
-		if (byPosition)
-		{
-			REQUIRE(input.drawUntil({ *length }, origin));
-		}
-		else
-		{
-			REQUIRE((length ? input.drawGraphemes(*length, origin) : input.draw(origin)));
-		}
+		REQUIRE(draw());
 		Image pixels;
 		REQUIRE(canvas.readAsImage(pixels));
 		return pixels;
+	};
+	const Vec2 origin{ 8, 8 };
+	const auto render = [&](const TextLayout& input, const Optional<size_t> length, const bool byPosition = false)
+	{
+		return capture([&]
+		{
+			if (byPosition)
+			{
+				return input.drawUntil({ *length }, origin);
+			}
+			return (length ? input.drawGraphemes(*length, origin) : input.draw(origin));
+		});
 	};
 
 	const Image empty = render(layout, 0);
@@ -601,6 +667,14 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	CHECK(withButton == render(layout, 10, true));
 	CHECK(mark == render(layout, 11, true));
 	CHECK(all == render(layout, 99, true));
+
+	const auto placed = layout(origin);
+	CHECK(all == capture([&] { return placed.draw(); }));
+	CHECK(withButton == capture([&] { return placed.drawGraphemes(8); }));
+	CHECK(mark == capture([&] { return placed.drawUntil({ 11 }); }));
+	const ColorF color{ 0.5, 0.7, 0.9 };
+	CHECK(capture([&] { return layout.draw(origin, color); }) == capture([&] { return placed.draw(color); }));
+	CHECK(capture([&] { return layout.drawGraphemes(8, origin, color); }) == capture([&] { return placed.drawUntil({ 10 }, color); }));
 
 	const TextLayout truncated{ font, U"あいうえ", { .width = 64, .maxLines = 1 } };
 	REQUIRE(truncated.omittedRange() == TextRange{ 1, 4 });

@@ -170,7 +170,9 @@ RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unico
 
 ## 位置照会と文字送り
 
-[選択と文字送りの作例](../../Test/Manual/TextSelection.md)では、ドラッグの始点と終点をそれぞれ `TextPosition` で保持し、選択の向きを残す。`setWidthLimit(w)` で幅を変えたら段落から矩形を取り直す。クリック位置は描画原点を引いて渡し、キャレットと選択矩形は同じ原点だけ移動して描く。描画色や位置が変わっても原文と行組みは同じまま使える。
+[選択と文字送りの作例](../../Test/Manual/TextSelection.md)では、ドラッグの始点と終点をそれぞれ `TextPosition` で保持し、選択の向きを残す。`setWidthLimit(w)` で幅を変えたら段落から矩形を取り直す。描画色や位置が変わっても原文と行組みは同じまま使える。
+
+`const auto placed = layout(origin);` で原点を指定すると、`placed.draw()` と同じ座標系でカーソル位置を渡し、キャレットや選択矩形を受け取れる。ビューは元の段落を参照し、原点の値を保持する。段落を再配置しても同じビューを使える。原点を変えたら新しいビューを作り、取得済みの矩形も更新する。段落内の相対座標を使いたい場合は従来どおり `layout.hitTest(point)` などを呼ぶ。
 
 [位置照会の実装](../../Siv3D/src/Siv3D/Font/TextLayoutSelection.cpp)は、段落が保持する行・書記素・区間・字形を二分探索する。選択専用の表を配置時に作らず、照会だけでは字形画像を生成しない。左から右の行で原文順にペンが進むことを利用している。双方向対応時は視覚順の区間を判別し、同じ行内の選択も複数の矩形に分ける必要がある。
 
@@ -180,28 +182,30 @@ RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unico
 
 ### 本文中の語にリンクを付ける
 
-語を追加する前後の `text.text().size()` を `TextRange link` の両端として記録する。両端は書記素の境界にそろえる。画像と地名、色の異なる複数の区間を 1 つのリンクにできる。書式の添字や行番号はリンクの識別に使わない。
+語を追加する前後の `text.text().size()` を `TextRange link{ .begin = start, .end = text.text().size() };` のように記録する。両端は書記素の境界にそろえる。画像と地名、色の異なる複数の区間を 1 つのリンクにできる。書式の添字や行番号はリンクの識別に使わない。
 
 ```cpp
-const auto hit = layout.hitTest(Cursor::PosF() - origin);
+const auto placed = layout(origin);
+const auto hit = placed.hitTest(Cursor::PosF());
 const bool hover = hit && hit->spanIndex
     && (link.begin <= hit->source.begin) && (hit->source.begin < link.end);
 ```
 
 最後の文字の右半分では、キャレットの `position.index` がすでにリンクの末尾を指す。点の下の文字は `source` で判定する。リンクの途中で省略されると「…」の上でも `inside` は true になり、空範囲の先頭はリンクの内側にある。`spanIndex` があることを確かめると、記号や行外を除ける。
 
-下線や背景は `layout.selectionRects(link, boxes)` で得た各矩形を描画原点だけ移動して描く。行をまたぐと矩形が分かれ、省略すると見える部分だけが残る。幅を変更したら矩形を取り直す。
+下線や背景は `placed.selectionRects(link, boxes)` で得た各矩形をそのまま描く。行をまたぐと矩形が分かれ、省略すると見える部分だけが残る。幅を変更したら矩形を取り直す。
 
 ### 文字送りと入力をそろえる
 
-台詞を先頭から順に出す場合は `layout.drawGraphemes(count, origin)` を使う。旧 `drawPrefix()` と同じく、個数には CRLF や画像も 1 個ずつ含める。クリックした位置まで見せる場合は `layout.drawUntil(hit.position, origin)` を使う。例えば `U"か\u3099X"` の「が」までなら書記素数は 1、原文の位置は 2。再生をその位置から再開する場合は `layout.graphemeCountBefore(hit.position)` で個数に戻せる。
+台詞を先頭から順に出す場合は `layout.drawGraphemes(count, origin)` を使う。欧文の ffi を順に出したい場合は配置時に `.ligatures = EnableLigatures::No` で任意合字を無効にする。個数には CRLF や画像も 1 個ずつ含める。クリックした位置まで見せる場合は `layout.drawUntil(hit.position, origin)` を使う。例えば `U"か\u3099X"` の「が」までなら書記素数は 1、原文の位置は 2。再生をその位置から再開する場合は `layout.graphemeCountBefore(hit.position)` で個数に戻せる。
 
 文字送り中にリンクや画像を選べるようにする場合は、描画と入力に同じ終端を渡す。
 
 ```cpp
 const TextPosition until = layout.positionAfterGraphemes(count);
-layout.drawUntil(until, origin);
-const auto hit = layout.hitTest(Cursor::PosF() - origin, until);
+const auto placed = layout(origin);
+placed.drawUntil(until);
+const auto hit = placed.hitTest(Cursor::PosF(), until);
 ```
 
 点にある書記素の `spanIndex` は表示後にだけ得られる。合字は最後の書記素に達した時点でまとめて表示し、生成した「…」は最初の省略対象を数えた時点で表示する。記号自体には書式区間がない。折り返しで合字が解けることがあるので、[表示する終端](../../Siv3D/src/Siv3D/Font/TextLayoutSelection.cpp)は再配置後の字形から決める。非表示の字形は[画像の準備](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)も省く。1 引数の `hitTest()`、選択矩形やコピーの対象は文字送りで変化しない。

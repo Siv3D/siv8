@@ -21,6 +21,8 @@ namespace s3d
 		struct LabelLayout;
 	}
 
+	class PlacedTextLayout;
+
 	/// @brief 行末を決定した理由
 	enum class TextLineBreak : uint8
 	{
@@ -178,7 +180,7 @@ namespace s3d
 	/// 繰り返し描くときや、原文・書式・書記素・行・区間・字形を参照するときは配置を変数に保持してください。
 	/// @code
 	/// TextLayout layout{ font, message, { .width = 360, .wrap = TextWrap::Phrase, .maxLines = 3 } };
-	/// layout.draw({ 40, 60 });
+	/// layout.draw(Vec2{ 40, 60 });
 	/// @endcode
 	class TextLayout
 	{
@@ -291,6 +293,20 @@ namespace s3d
 		[[nodiscard]]
 		RectF region(Vec2 pos = Vec2{ 0, 0 }) const noexcept;
 
+		/// @brief 指定位置での描画と位置判定に使うビューを返します。
+		/// @param origin 配置領域の左上
+		/// @return 元の配置を参照する PlacedTextLayout。配置の複製や再計算は行いません。
+		/// @remark 元の TextLayout が存続する間だけ使えます。再配置後は新しい配置を参照します。
+		/// @code
+		/// const auto placed = layout(Vec2{ 40, 60 });
+		/// const auto hit = placed.hitTest(Cursor::PosF());
+		/// placed.draw();
+		/// @endcode
+		[[nodiscard]]
+		PlacedTextLayout operator ()(Vec2 origin) const& noexcept SIV3D_LIFETIMEBOUND;
+
+		PlacedTextLayout operator ()(Vec2 origin) const&& = delete;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	原文位置と書記素数 / hitTest / caretRect
@@ -315,9 +331,7 @@ namespace s3d
 		/// @remark 行間では近い行を選びます。書記素の先頭側なら Downstream、末尾側なら Upstream を返します。
 		/// 等距離なら末尾側を選びます。折り返し位置が変わっても、選んだ書記素の側にキャレットが残ります。
 		/// 合字内の書記素境界は書体のキャレット位置を使い、利用できない場合は送り幅を等分します。
-		/// @code
-		/// const auto hit = layout.hitTest(Cursor::PosF() - origin);
-		/// @endcode
+		/// 描画位置を反映した点を渡すには `layout(origin).hitTest(Cursor::PosF())` を使います。
 		[[nodiscard]]
 		Optional<TextHit> hitTest(Vec2 pos) const;
 
@@ -327,8 +341,9 @@ namespace s3d
 		/// @return hitTest(pos) と同じ形式の結果。まだ表示していない部分は行外として扱い、spanIndex は none です。
 		/// @code
 		/// const auto end = layout.positionAfterGraphemes(count);
-		/// layout.drawUntil(end, origin);
-		/// const auto hit = layout.hitTest(Cursor::PosF() - origin, end);
+		/// const auto placed = layout(origin);
+		/// placed.drawUntil(end);
+		/// const auto hit = placed.hitTest(Cursor::PosF(), end);
 		/// @endcode
 		[[nodiscard]]
 		Optional<TextHit> hitTest(Vec2 pos, TextPosition until) const;
@@ -404,6 +419,7 @@ namespace s3d
 	private:
 
 		friend struct detail::LabelLayout;
+		friend class PlacedTextLayout;
 
 		struct Prepared;
 
@@ -420,5 +436,68 @@ namespace s3d
 		void init(const Font& font, StringView text, Array<TextSpan> spans, const TextLayoutOptions& options);
 
 		bool arrange(const TextLayoutConstraints& limits);
+
+		void selectionRectsAt(TextRange range, Array<RectF>& dst, Vec2 origin) const;
+	};
+
+	/// @brief TextLayout の描画位置を指定し、同じ座標系で点の判定や矩形の取得を行うビュー
+	/// @remark `layout(origin)` で作成します。描画位置や配置が変わったら、取得済みの矩形は取り直してください。
+	/// 原文の範囲やキャレットの位置は元の TextLayout と共通です。
+	class PlacedTextLayout
+	{
+	public:
+
+		/// @brief 描画位置を反映した配置領域を返します。
+		/// @see TextLayout::region()
+		[[nodiscard]]
+		RectF region() const noexcept;
+
+		/// @brief 描画位置と同じ座標系の点に近いキャレット位置と、点にある要素を調べます。
+		/// @see TextLayout::hitTest(Vec2)
+		[[nodiscard]]
+		Optional<TextHit> hitTest(Vec2 pos) const;
+
+		/// @brief drawUntil() で表示する部分に限って、描画位置と同じ座標系の点を調べます。
+		/// @see TextLayout::hitTest(Vec2, TextPosition)
+		[[nodiscard]]
+		Optional<TextHit> hitTest(Vec2 pos, TextPosition until) const;
+
+		/// @brief 描画位置を反映したキャレットの矩形を返します。
+		/// @see TextLayout::caretRect()
+		[[nodiscard]]
+		Optional<RectF> caretRect(TextPosition position, double width = 1.0) const;
+
+		/// @brief 描画位置を反映した選択範囲の矩形を返します。
+		/// @see TextLayout::selectionRects(TextRange)
+		[[nodiscard]]
+		Array<RectF> selectionRects(TextRange range) const;
+
+		/// @brief 描画位置を反映した選択範囲の矩形で出力先を上書きします。
+		/// @see TextLayout::selectionRects(TextRange, Array<RectF>&)
+		void selectionRects(TextRange range, Array<RectF>& dst) const;
+
+		/// @brief 指定位置に配置した行を描画します。
+		/// @see TextLayout::draw()
+		bool draw(const ColorF& color = Palette::White) const;
+
+		/// @brief 指定位置で先頭から指定した書記素数までを描画します。
+		/// @see TextLayout::drawGraphemes()
+		bool drawGraphemes(size_t graphemeCount, const ColorF& color = Palette::White) const;
+
+		/// @brief 指定位置で先頭から原文上の until の手前までを描画します。
+		/// @see TextLayout::drawUntil()
+		bool drawUntil(TextPosition until, const ColorF& color = Palette::White) const;
+
+	private:
+
+		friend class TextLayout;
+
+		PlacedTextLayout(const TextLayout& layout SIV3D_LIFETIMEBOUND, Vec2 origin) noexcept;
+
+		const TextLayout* m_layout;
+
+		Vec2 m_origin;
 	};
 }
+
+# include "detail/TextLayout.ipp"

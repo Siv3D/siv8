@@ -1670,6 +1670,7 @@
 		428DC837F8C34F99A0F26FD0 /* TextLine.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A0CFF21C0D3A42D5ADB2F28E /* TextLine.hpp */; };
 		F9797EF72F6EB6E800518D26 /* Icon.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF52F6EB6E800518D26 /* Icon.ipp */; };
 		1802BFD5EC094AC69E29FAC8 /* TextDrawResult.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 9427191333EE40E981498D73 /* TextDrawResult.ipp */; };
+		AFF768F5C4AB492A96F148A0 /* TextLayout.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 0BD49D067304453E937A3D6A /* TextLayout.ipp */; };
 		0B858A0815A34FECAA9715C4 /* RichText.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 26951A474BFE494CA48987FF /* RichText.ipp */; };
 		F9797EF82F6EB6E800518D26 /* TextLayoutResult.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF62F6EB6E800518D26 /* TextLayoutResult.ipp */; };
 		F9797EFF2F6EB70D00518D26 /* IIcon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EFC2F6EB70D00518D26 /* IIcon.hpp */; };
@@ -5799,6 +5800,7 @@
 		A0CFF21C0D3A42D5ADB2F28E /* TextLine.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLine.hpp; sourceTree = "<group>"; };
 		F9797EF52F6EB6E800518D26 /* Icon.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Icon.ipp; sourceTree = "<group>"; };
 		9427191333EE40E981498D73 /* TextDrawResult.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextDrawResult.ipp; sourceTree = "<group>"; };
+		0BD49D067304453E937A3D6A /* TextLayout.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayout.ipp; sourceTree = "<group>"; };
 		26951A474BFE494CA48987FF /* RichText.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RichText.ipp; sourceTree = "<group>"; };
 		F9797EF62F6EB6E800518D26 /* TextLayoutResult.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayoutResult.ipp; sourceTree = "<group>"; };
 		F9797EF92F6EB70D00518D26 /* CIcon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CIcon.hpp; sourceTree = "<group>"; };
@@ -9412,6 +9414,7 @@
 				F902E0D12E9E5E5E002C6B92 /* SuperEllipse.ipp */,
 				F986F9C72BCA9D3E006A4C0F /* SVG.ipp */,
 				9427191333EE40E981498D73 /* TextDrawResult.ipp */,
+				0BD49D067304453E937A3D6A /* TextLayout.ipp */,
 				26951A474BFE494CA48987FF /* RichText.ipp */,
 				F9070BA32B9F175000383E4D /* TextEncoding.ipp */,
 				F902E0E52E9E70B3002C6B92 /* TextFileReader.ipp */,
@@ -19082,6 +19085,7 @@
 				F9B7DA1B2D8C72DF002ABACE /* BCnData.hpp in Headers */,
 				F9797EF72F6EB6E800518D26 /* Icon.ipp in Headers */,
 				1802BFD5EC094AC69E29FAC8 /* TextDrawResult.ipp in Headers */,
+				AFF768F5C4AB492A96F148A0 /* TextLayout.ipp in Headers */,
 				0B858A0815A34FECAA9715C4 /* RichText.ipp in Headers */,
 				F9797EF82F6EB6E800518D26 /* TextLayoutResult.ipp in Headers */,
 				F9070C502B9F175000383E4D /* DiscreteDistribution.ipp in Headers */,

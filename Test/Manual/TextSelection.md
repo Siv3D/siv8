@@ -95,6 +95,7 @@ void Main()
 	int32 width = 632;
 	TextLayout layout{ body, letter, { .width = width, .wrap = TextWrap::PhraseStrict, .lineGap = 6, .language = U"ja" } };
 	if (not layout) { return; }
+	const auto placed = layout(origin);
 	const double length = static_cast<double>(layout.graphemes().size());
 
 	const auto heading = title(U"月明かりの扉"), sender = label(U"森の番人からの手紙");
@@ -151,8 +152,8 @@ void Main()
 		const auto until = layout.positionAfterGraphemes(static_cast<size_t>(progress));
 		if (selecting)
 		{
-			const Vec2 point = (Cursor::PosF() - origin);
-			const auto hit = revealing ? layout.hitTest(point, until) : layout.hitTest(point);
+			const Vec2 point = Cursor::PosF();
+			const auto hit = revealing ? placed.hitTest(point, until) : placed.hitTest(point);
 			if (revealing && (not hit || not hit->inside))
 			{
 				selecting = false;
@@ -166,8 +167,8 @@ void Main()
 		}
 
 		// Keep the source positions when the column changes. Only the rectangles move.
-		const TextRange range{ anchor.index, focus.index };
-		if (resized || range != previous) { layout.selectionRects(range, highlights); }
+		const TextRange range{ .begin = anchor.index, .end = focus.index };
+		if (resized || range != previous) { placed.selectionRects(range, highlights); }
 		if (range != previous)
 		{
 			previous = range;
@@ -182,32 +183,32 @@ void Main()
 		}
 
 		DrawNight(cyan, gold);
-		heading.drawBase(48, 75, gold);
+		heading.drawBase(Vec2{ 48, 75 }, gold);
 		RoundRect{ 48, 108, width + 56, 478, 18 }.draw(panel).drawFrame(1.5, cyan.withAlpha(0.35));
-		sender.drawBase(76, 146, cyan);
+		sender.drawBase(Vec2{ 76, 146 }, cyan);
 		dragHint.draw(Anchor::MiddleRight, 76 + width, 139, muted);
 		Line{ 76, 162, 76 + width, 162 }.draw(1, cyan.withAlpha(0.24));
 		RoundRect{ 828, 274, 364, 312, 18 }.draw(panel).drawFrame(1.5, gold.withAlpha(0.45));
 		Line{ 855, 328, 1165, 328 }.draw(1, gold.withAlpha(0.24));
 		if (revealing)
 		{
-			layout.drawUntil(until, origin);
-			playing.drawBase(855, 312, gold);
+			placed.drawUntil(until);
+			playing.drawBase(Vec2{ 855, 312 }, gold);
 			Line{ 855, 447, 1165, 447 }.drawRounded(5, muted.withAlpha(0.25));
 			Line{ 855, 447, 855 + 310 * progress / length, 447 }.drawRounded(5, cyan);
 		}
 		else
 		{
-			for (const auto& rect : highlights) { rect.movedBy(origin).draw(selection); }
-			layout.draw(origin);
-			if (const auto caret = layout.caretRect(focus, 2.5)) { caret->movedBy(origin).draw(gold); }
-			previewTitle.drawBase(855, 312, gold);
+			for (const auto& rect : highlights) { rect.draw(selection); }
+			placed.draw();
+			if (const auto caret = placed.caretRect(focus, 2.5)) { caret->draw(gold); }
+			previewTitle.drawBase(Vec2{ 855, 312 }, gold);
 			if (selected)
 			{
-				preview.draw({ 855, 348 });
-				(Scene::Time() < copiedUntil ? copied : copy).drawBase(855, 562, cyan);
+				preview.draw(Vec2{ 855, 348 });
+				(Scene::Time() < copiedUntil ? copied : copy).drawBase(Vec2{ 855, 562 }, cyan);
 			}
-			else { empty.drawBase(855, 376, muted); }
+			else { empty.drawBase(Vec2{ 855, 376 }, muted); }
 		}
 
 		caption.draw(Anchor::MiddleLeft, 52, 648, muted);
