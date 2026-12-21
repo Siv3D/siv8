@@ -66,7 +66,7 @@ namespace
 	// Keep each pair close in time and alternate the order to reduce clock and scheduling bias.
 	void MeasurePair(const size_t n, const size_t batch, const char* nameA, const auto& a, const char* nameB, const auto& b)
 	{
-		Samples first, second;
+		Samples first{}, second{};
 		double sumA = a(), sumB = b();
 		for (size_t i = 0; i < first.size(); ++i)
 		{

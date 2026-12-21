@@ -20,7 +20,7 @@
 
 ## テキストレンダリング
 
-- **Windows での追加確認**　[合字と行幅の境界](Test/Test_TextLayout.cpp)の修正と FreeType 終了処理を Release で確認する。[実機比較](docs/renderer2d/text-rendering-baseline.md#metal-と-d3d11-の比較)でばらついた相対サイズと描画原点は測定順を交互にして、[長い RTL の連結と LTR の欠字](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)は同じ書体・ビルド条件で旧版と交互に測る。
+- **Windows の代替書体の性能**　[長い RTL の連結と LTR の欠字](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)でばらついた処理時間を、同じ書体・ビルド条件で旧版と交互に測る。
 - **手動確認**　[手紙の作例](Test/Manual/TextSelection.md)で実際にドラッグして幅を変え、Cmd / Ctrl + C でコピーした本文・画像の代替文を貼り付けて確認する。
 - **台本のマークアップ**は初回公開と切り離して[将来の候補](docs/renderer2d/proposals/text-rendering.md#台本と書式)とする。まず[会話文の作例](Test/Manual/RichTextLayout.md)を題材に、台本の読み込み時に `RichText` を組み立てる方法と `append()` で直接書く方法を比べる。プレイヤー名などの挿入値は文字どおりに扱い、台本上のエラー位置と選択・文字送りに使う本文位置を区別する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)は初回公開と独立して、SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
