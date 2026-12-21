@@ -11,6 +11,7 @@
 
 # include <algorithm>
 # include <array>
+# include <limits>
 # include <span>
 # include <Siv3D/TextLayout.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -156,6 +157,124 @@ namespace s3d
 			}
 			return (line.baseline.x + LigatureX(layout, *run, glyphs.subspan(glyph - glyphs.begin()), index));
 		}
+
+		// 表示中の区間と字形から決める。折り返しによって元の合字が解けることがある。
+		struct Prefix
+		{
+			size_t end;
+			size_t runCount;
+			size_t glyphCount;
+		};
+
+		[[nodiscard]]
+		Prefix ResolvePrefix(const TextLayout& layout, const size_t end)
+		{
+			const auto& runs = layout.runs();
+			const auto last = std::lower_bound(runs.begin(), runs.end(), end,
+				[](const TextLineRun& run, const size_t index) { return (run.source.begin < index); });
+			const size_t runCount = (last - runs.begin());
+			if (runCount == 0)
+			{
+				return{ end, 0, 0 };
+			}
+
+			const auto& tail = last[-1];
+			if (tail.source.end <= end)
+			{
+				return{ end, runCount, (tail.firstGlyph + tail.glyphCount) };
+			}
+
+			// 合字の途中ではクラスタの先頭まで戻す。画像の準備、描画、入力の終端をそろえる。
+			const auto glyphs = layout.glyphs().subspan(tail.firstGlyph, tail.glyphCount);
+			const auto stop = std::upper_bound(glyphs.begin(), glyphs.end(), end,
+				[](const size_t index, const TextLineGlyph& glyph) { return (index < glyph.source.end); });
+			const size_t visible = (stop - glyphs.begin());
+			return{ ((stop != glyphs.end()) ? Min(end, stop->source.begin) : end),
+				(runCount - (visible == 0)), (tail.firstGlyph + visible) };
+		}
+
+		[[nodiscard]]
+		Optional<TextHit> HitTest(const TextLayout& layout, const Vec2 pos, const std::span<const TextLayoutLine> lines,
+			const size_t end)
+		{
+			auto row = std::upper_bound(lines.begin(), lines.end(), pos.y,
+				[](const double y, const TextLayoutLine& line) { return (y < Bottom(line)); });
+			if ((row == lines.end()) || ((row != lines.begin()) && ((pos.y - Bottom(row[-1])) < (Top(*row) - pos.y))))
+			{
+				--row;
+			}
+
+			// 省略記号は切断位置の空範囲。最初の省略対象を数えた時点で表示する。
+			const bool limited = (end <= row->source.end);
+			const size_t lastIndex = (limited ? end : row->source.end);
+			const double body = (limited ? (CaretX(layout, *row, end) - row->baseline.x) : BodyWidth(layout, *row));
+			const double x = (pos.x - row->baseline.x);
+			TextHit hit;
+			hit.lineIndex = (row - lines.begin());
+			hit.inside = ((0 <= x) && (x < (limited ? body : row->width)) && (Top(*row) <= pos.y) && (pos.y < Bottom(*row)));
+			hit.ellipsis = (hit.inside && (not limited) && row->ellipsis && (body <= x));
+
+			if (x < 0)
+			{
+				hit.position.index = row->source.begin;
+			}
+			else if (body <= x)
+			{
+				hit.position.index = lastIndex;
+				if ((row->source.begin < lastIndex) && (not hit.ellipsis))
+				{
+					hit.position.affinity = TextAffinity::Upstream;
+				}
+			}
+			else
+			{
+				const auto& ranges = layout.graphemes();
+				const auto first = GraphemeAt(ranges, row->source.begin);
+				const auto last = GraphemeAt(ranges, lastIndex);
+				const auto it = std::upper_bound(first, last, pos.x, [&](const double px, const TextRange range)
+				{
+					return (px < CaretX(layout, *row, range.end));
+				});
+				const double left = CaretX(layout, *row, it->begin);
+				const double right = CaretX(layout, *row, it->end);
+				// 幅を変更する前から、どちらの書記素の辺を選んだかを保持する。
+				hit.position = ((pos.x < (left + (right - left) * 0.5))
+					? TextPosition{ it->begin, TextAffinity::Downstream } : TextPosition{ it->end, TextAffinity::Upstream });
+				if (hit.inside)
+				{
+					hit.source = *it;
+					const auto& styles = layout.spans();
+					const auto span = std::upper_bound(styles.begin(), styles.end(), it->begin,
+						[](const size_t index, const TextSpan& item) { return (index < item.source.end); });
+					hit.spanIndex = static_cast<size_t>(span - styles.begin());
+				}
+			}
+
+			if (not hit.spanIndex)
+			{
+				hit.source = { hit.position.index, hit.position.index };
+			}
+			return hit;
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	positionAfterGraphemes / graphemeCountBefore
+	//
+	////////////////////////////////////////////////////////////////
+
+	TextPosition TextLayout::positionAfterGraphemes(const size_t count) const noexcept
+	{
+		const auto& ranges = graphemes();
+		const size_t n = Min(count, ranges.size());
+		return (n ? TextPosition{ ranges[n - 1].end, TextAffinity::Upstream } : TextPosition{});
+	}
+
+	size_t TextLayout::graphemeCountBefore(const TextPosition position) const noexcept
+	{
+		const auto& ranges = graphemes();
+		return (GraphemeAt(ranges, position.index) - ranges.begin());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -170,60 +289,22 @@ namespace s3d
 		{
 			return none;
 		}
+		return HitTest(*this, pos, m_lines, std::numeric_limits<size_t>::max());
+	}
 
-		auto row = std::upper_bound(m_lines.begin(), m_lines.end(), pos.y,
-			[](const double y, const TextLayoutLine& line) { return (y < Bottom(line)); });
-		if ((row == m_lines.end()) || ((row != m_lines.begin()) && ((pos.y - Bottom(row[-1])) < (Top(*row) - pos.y))))
+	Optional<TextHit> TextLayout::hitTest(const Vec2 pos, const TextPosition until) const
+	{
+		const size_t requested = positionAfterGraphemes(graphemeCountBefore(until)).index;
+		if (m_lines.isEmpty() || (m_lines.back().source.end < requested))
 		{
-			--row;
-		}
-
-		TextHit hit;
-		hit.lineIndex = (row - m_lines.begin());
-		const double x = (pos.x - row->baseline.x);
-		hit.inside = ((0 <= x) && (x < row->width) && (Top(*row) <= pos.y) && (pos.y < Bottom(*row)));
-		hit.ellipsis = (hit.inside && row->ellipsis && (BodyWidth(*this, *row) <= x));
-
-		if (x < 0)
-		{
-			hit.position.index = row->source.begin;
-		}
-		else if (BodyWidth(*this, *row) <= x)
-		{
-			hit.position.index = row->source.end;
-		}
-		else
-		{
-			const auto& ranges = graphemes();
-			const auto first = GraphemeAt(ranges, row->source.begin);
-			const auto last = GraphemeAt(ranges, row->source.end);
-			const auto it = std::upper_bound(first, last, pos.x, [&](const double px, const TextRange range)
-			{
-				return (px < CaretX(*this, *row, range.end));
-			});
-			const double left = CaretX(*this, *row, it->begin);
-			const double right = CaretX(*this, *row, it->end);
-			hit.position.index = ((pos.x < (left + (right - left) * 0.5)) ? it->begin : it->end);
-			if (hit.inside)
-			{
-				hit.source = *it;
-				const auto& styles = spans();
-				const auto span = std::upper_bound(styles.begin(), styles.end(), it->begin,
-					[](const size_t index, const TextSpan& item) { return (index < item.source.end); });
-				hit.spanIndex = static_cast<size_t>(span - styles.begin());
-			}
+			return hitTest(pos);
 		}
 
-		if ((hit.position.index == row->source.end) && ((row + 1) != m_lines.end())
-			&& (row[1].source.begin == hit.position.index))
-		{
-			hit.position.affinity = TextAffinity::Upstream;
-		}
-		if (not hit.spanIndex)
-		{
-			hit.source = { hit.position.index, hit.position.index };
-		}
-		return hit;
+		const size_t end = ResolvePrefix(*this, requested).end;
+		// 自動改行位置までを表示した場合は前行の末尾、明示改行を表示した場合は次行の先頭。
+		const auto last = std::lower_bound(m_lines.begin(), m_lines.end(), end,
+			[](const TextLayoutLine& line, const size_t index) { return (line.source.end < index); });
+		return HitTest(*this, pos, m_lines.subspan(0, (last - m_lines.begin() + 1)), end);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -320,5 +401,37 @@ namespace s3d
 		}
 		result.append(source.substr(start, (selected.end - start)));
 		return result;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	drawGraphemes / drawUntil
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool TextLayout::drawGraphemes(const size_t graphemeCount, const Vec2 pos, const ColorF& color) const
+	{
+		if (not m_prepared)
+		{
+			return false;
+		}
+		if (graphemeCount == 0)
+		{
+			return true;
+		}
+		const auto& ranges = graphemes();
+		if (ranges.size() <= graphemeCount)
+		{
+			return draw(pos, color);
+		}
+
+		const auto prefix = ResolvePrefix(*this, ranges[graphemeCount].begin);
+		return ((prefix.runCount == 0) || SIV3D_ENGINE(Font)->drawTextLines(m_runs.subspan(0, prefix.runCount),
+			m_glyphs.subspan(0, prefix.glyphCount), m_lines, pos, color));
+	}
+
+	bool TextLayout::drawUntil(const TextPosition until, const Vec2 pos, const ColorF& color) const
+	{
+		return drawGraphemes(graphemeCountBefore(until), pos, color);
 	}
 }

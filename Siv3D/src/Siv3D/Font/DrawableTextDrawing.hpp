@@ -26,6 +26,7 @@ namespace s3d
 	struct ResolvedGlyph;
 	struct TextStyle;
 	struct TextLineGlyph;
+	struct TextRange;
 
 	// 描画 1 回分の状態。表示する字形を cache し、upload に成功してから順に draw する。
 	class DrawableTextDrawing
@@ -70,7 +71,7 @@ namespace s3d
 
 		void prepareFace(Face& face);
 
-		void drawGlyph(Face& face, GlyphIndex glyphIndex, int32 index, Vec2 origin, double top, double bottom);
+		void drawGlyph(Face& face, GlyphIndex glyphIndex, int32 index, TextRange source, Vec2 origin, double top, double bottom);
 
 		Face m_primary;
 		Array<Face> m_fallbacks;

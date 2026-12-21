@@ -242,6 +242,34 @@ TEST_CASE("TextLayout.retained_tab_stops_and_fallback")
 	CHECK_FALSE(fallback.getTexture());
 }
 
+TEST_CASE("TextLayout.preload_visible_fonts")
+{
+	CHECK_FALSE(TextLayout{}.preload());
+	const Font primary{ 32, Typeface::ChangaOne_Italic };
+	const Font fallback{ 40, Typeface::CJK_Regular_JP };
+	const Font hidden{ 32, Typeface::Bold };
+	REQUIRE(primary.addFallback(fallback));
+	RichText text;
+	text.append(U"あ\n").append(U"い", { .font = hidden });
+	TextLayout layout{ primary, text, { .maxLines = 0 } };
+	REQUIRE(layout.preload());
+	CHECK_FALSE(primary.getTexture());
+	CHECK_FALSE(fallback.getTexture());
+	REQUIRE(layout.reflow({ .maxLines = 1 }));
+	REQUIRE(layout.lines().back().ellipsis);
+	REQUIRE(layout.runs().front().font == fallback);
+	REQUIRE(layout.runs().back().font == primary);
+	REQUIRE(layout.preload());
+	CHECK(primary.getTexture());
+	CHECK(fallback.getTexture());
+	CHECK_FALSE(hidden.getTexture());
+	REQUIRE(layout.preload());
+	REQUIRE(layout.reflow({}));
+	CHECK_FALSE(hidden.getTexture());
+	REQUIRE(layout.preload());
+	CHECK(hidden.getTexture());
+}
+
 TEST_CASE("TextLayout.empty_bounds")
 {
 	const Font font{ 32 };

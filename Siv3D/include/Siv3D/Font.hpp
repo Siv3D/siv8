@@ -38,6 +38,22 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	GlyphOptions
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 文字列からグリフを取得する際の設定です。
+	struct GlyphOptions
+	{
+		/// @brief テキストの読み方向
+		ReadingDirection direction = ReadingDirection::LeftToRight;
+
+		/// @brief 任意合字を使うか。無効にしても表記に必要な連結は維持します。
+		EnableLigatures ligatures = EnableLigatures::Yes;
+	};
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	Font
 	//
 	////////////////////////////////////////////////////////////////
@@ -430,11 +446,12 @@ namespace s3d
 		[[nodiscard]]
 		bool hasGlyph(char32 codePoint, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
-		/// @brief 指定した文字のグリフを持つかを返します。
-		/// @param ch 文字
+		/// @brief 指定した文字列がこのフォントの単一のグリフになるかを返します。
+		/// @param ch 文字列
 		/// @param readingDirection テキストの方向
-		/// @remark char32 型の要素 1 つでは表現できない文字のための関数です。
-		/// @return グリフを持つ場合 true, それ以外の場合は false
+		/// @return 代替書体を使わず、欠字でない 1 つのグリフになる場合 true
+		/// @remark 画面上で 1 文字に見えても、複数のグリフで描く場合は false になります。
+		/// 代替書体を含めたグリフの対応は getResolvedGlyphs() で調べられます。
 		[[nodiscard]]
 		bool hasGlyph(StringView ch, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
@@ -561,16 +578,31 @@ namespace s3d
 
 		/// @brief 文字列を表示するグリフと、そのグリフを持つフォントを調べます。
 		/// @param s 文字列
-		/// @param readingDirection テキストの方向
+		/// @param options 読み方向と任意合字の設定
 		/// @param enableFontFallback フォントのフォールバックを有効にするか
-		/// @param enableLigatures 任意合字を有効にするか
-		/// @return 表示順のグリフと入力文字列上の位置の配列
+		/// @return 表示順のグリフと原文範囲の配列。空文字列または解決処理に失敗した場合は空の配列
+		/// @remark 同じ設定の DrawableText::resolvedGlyphs() と同じ順です。右から左に読む場合も改行で区切った行の順序を保ちます。
+		/// タブや改行などの制御文字には UTF-32 の要素ごとにグリフインデックス 0 の項目を割り当てます。
+		/// @remark 同じ文字列を描画する場合、ラベルから resolvedGlyphs() を取得すれば解決結果を再利用できます。
 		/// @remark フォールバックを有効にすると、結合文字など同じクラスタのグリフをまとめて代替します。
 		/// 右から左に読むアラビア文字などで欠字があるときは、連結する範囲全体を描ける最初の候補を優先します。
 		/// 全体を描ける候補がない場合も、欠字を含む複数のクラスタを代替先で 1 つの合字などにまとめられるときは、そのまとまりを優先します。
 		/// 残りはクラスタ単位で代替し、解決できないクラスタは元のフォントの欠字を残します。
 		[[nodiscard]]
-		Array<ResolvedGlyph> getResolvedGlyphs(StringView s, ReadingDirection readingDirection = ReadingDirection::LeftToRight, EnableFontFallback enableFontFallback = EnableFontFallback::Yes, EnableLigatures enableLigatures = EnableLigatures::Yes) const;
+		Array<ResolvedGlyph> getResolvedGlyphs(StringView s, GlyphOptions options = {}, EnableFontFallback enableFontFallback = EnableFontFallback::Yes) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	getGlyphFont
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief グリフの担当書体を返します。
+		/// @param glyph このフォントの getResolvedGlyphs() またはこのフォントで作成したラベルの resolvedGlyphs() の要素
+		/// @return `glyph.fontIndex` が 0 ならこのフォント、登録済みの番号ならその代替書体、範囲外なら空のフォント
+		/// @remark グリフの番号は書体ごとに異なります。`font.getGlyphFont(g).getGlyphByGlyphIndex(g.glyphIndex)` のように使います。
+		[[nodiscard]]
+		Font getGlyphFont(const ResolvedGlyph& glyph) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -617,11 +649,11 @@ namespace s3d
 		/// @brief 指定した文字列のアウトライングリフの配列を返します。
 		/// @param s 文字列
 		/// @param closeRing 頂点配列の終点を始点と重ねるか
-		/// @param enableLigatures 任意合字を有効にするか
-		/// @param readingDirection テキストの方向
+		/// @param options 読み方向と任意合字の設定
 		/// @return 各グリフを担当するフォントの基本サイズで生成したアウトライングリフの配列
+		/// @remark getResolvedGlyphs() と同じ順で、制御文字の項目は空になります。
 		[[nodiscard]]
-		Array<OutlineGlyph> generateOutlineGlyphs(StringView s, CloseRing closeRing = CloseRing::No, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
+		Array<OutlineGlyph> generateOutlineGlyphs(StringView s, CloseRing closeRing = CloseRing::No, GlyphOptions options = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -664,11 +696,11 @@ namespace s3d
 
 		/// @brief 指定した文字列のポリゴングリフの配列を返します。
 		/// @param s 文字列
-		/// @param enableLigatures 任意合字を有効にするか
-		/// @param readingDirection テキストの方向
+		/// @param options 読み方向と任意合字の設定
 		/// @return 各グリフを担当するフォントの基本サイズで生成したポリゴングリフの配列
+		/// @remark getResolvedGlyphs() と同じ順で、制御文字の項目は空になります。
 		[[nodiscard]]
-		Array<PolygonGlyph> generatePolygonGlyphs(StringView s, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
+		Array<PolygonGlyph> generatePolygonGlyphs(StringView s, GlyphOptions options = {}) const;
 
 		//////////////////////////////////////////////////////////////////
 		////
@@ -774,14 +806,13 @@ namespace s3d
 
 		/// @brief 指定した文字列のグリフをキャッシュします。
 		/// @param chars 文字列
-		/// @param enableLigatures 任意合字を有効にするか
-		/// @param readingDirection テキストの方向
+		/// @param options 読み方向と任意合字の設定
 		/// @return キャッシュに成功した場合 true, それ以外の場合は false
 		/// @remark このフォントで描画する字形を準備します。重複や制御文字は除きます。
 		/// 代替フォントの字形も準備するには、各フォントで呼び出してください。
 		/// @remark 例えばゲーム開始前に `font.preload(U"0123456789,")` を呼ぶと、
 		/// スコア表示に使う数字とカンマのグリフをあらかじめ生成できます。
-		bool preload(StringView chars, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
+		bool preload(StringView chars, GlyphOptions options = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -836,13 +867,13 @@ namespace s3d
 
 		/// @brief 指定した文字列の描画用のグリフの配列を返します。
 		/// @param s 文字列
-		/// @param enableLigatures 任意合字を有効にするか
-		/// @param readingDirection テキストの方向
+		/// @param options 読み方向と任意合字の設定
 		/// @return 各グリフを担当するフォントの基本サイズで取得した描画用グリフの配列。準備に失敗した場合は空の配列
-		/// @remark フォールバックしたグリフのテクスチャとインデックスは代替先のフォントのものです。
+		/// @remark getResolvedGlyphs() と同じ順で、制御文字の項目は `codePoint` のみを持ちます。
+		/// フォールバックしたグリフのテクスチャとインデックスは代替先のフォントのものです。
 		/// @see getResolvedGlyphs()
 		[[nodiscard]]
-		Array<Glyph> getGlyphs(StringView s, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
+		Array<Glyph> getGlyphs(StringView s, GlyphOptions options = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//

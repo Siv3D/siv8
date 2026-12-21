@@ -468,6 +468,7 @@
 		F9070C742B9F175000383E4D /* Random.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B982B9F175000383E4D /* Random.ipp */; };
 		F9070C752B9F175000383E4D /* RandomDuration.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B992B9F175000383E4D /* RandomDuration.ipp */; };
 		F9070C762B9F175000383E4D /* Rect.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B9A2B9F175000383E4D /* Rect.ipp */; };
+		FD80C324F4BB4AB080FF19C1 /* ResolvedGlyph.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 1D5987656AEF4BE1AE27FB46 /* ResolvedGlyph.ipp */; };
 		F9070C772B9F175000383E4D /* Result.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B9B2B9F175000383E4D /* Result.ipp */; };
 		F9070C782B9F175000383E4D /* ScopeExit.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B9C2B9F175000383E4D /* ScopeExit.ipp */; };
 		F9070C7A2B9F175000383E4D /* Shuffle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B9E2B9F175000383E4D /* Shuffle.ipp */; };
@@ -4495,6 +4496,7 @@
 		F9070B982B9F175000383E4D /* Random.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Random.ipp; sourceTree = "<group>"; };
 		F9070B992B9F175000383E4D /* RandomDuration.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = RandomDuration.ipp; sourceTree = "<group>"; };
 		F9070B9A2B9F175000383E4D /* Rect.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Rect.ipp; sourceTree = "<group>"; };
+		1D5987656AEF4BE1AE27FB46 /* ResolvedGlyph.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ResolvedGlyph.ipp; sourceTree = "<group>"; };
 		F9070B9B2B9F175000383E4D /* Result.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Result.ipp; sourceTree = "<group>"; };
 		F9070B9C2B9F175000383E4D /* ScopeExit.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ScopeExit.ipp; sourceTree = "<group>"; };
 		F9070B9E2B9F175000383E4D /* Shuffle.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Shuffle.ipp; sourceTree = "<group>"; };
@@ -9375,6 +9377,7 @@
 				F9070B9A2B9F175000383E4D /* Rect.ipp */,
 				F95121FC2CB62E0800151291 /* RectanglePack.ipp */,
 				F986F9392BCA7996006A4C0F /* RectF.ipp */,
+				1D5987656AEF4BE1AE27FB46 /* ResolvedGlyph.ipp */,
 				F9070B9B2B9F175000383E4D /* Result.ipp */,
 				F98606112BEB760C006A4C0F /* RoundRect.ipp */,
 				F9DD964F2F0965F50026DFA5 /* Sample.ipp */,
@@ -16896,6 +16899,7 @@
 				F934BD812BF880A10003EAD5 /* IShader.hpp in Headers */,
 				F986FFF02BCFBB53006A4C0F /* SkGifDecoder.h in Headers */,
 				F986FA432BCFB53B006A4C0F /* mac-support.h in Headers */,
+				FD80C324F4BB4AB080FF19C1 /* ResolvedGlyph.ipp in Headers */,
 				F9070C772B9F175000383E4D /* Result.ipp in Headers */,
 				F98600522BCFBB53006A4C0F /* SkYUVAPixmaps.h in Headers */,
 				F98602382BCFBB54006A4C0F /* SkRasterPipelineOpContexts.h in Headers */,

@@ -58,7 +58,14 @@ namespace
 		Report(label, n, samples);
 	}
 
-	// Same input and segment properties as FontFace::getHarfBuzzGlyphInfo() for horizontal text.
+	// Keep the P0 single-script reference and its three-field copy independent of the current label format.
+	struct BaselineGlyph
+	{
+		uint32 fontIndex;
+		GlyphIndex glyphIndex;
+		uint32 pos;
+	};
+
 	void Shape(const char* label, const StringView text, const bool openType, const Typeface typeface = Typeface::Regular)
 	{
 		const auto source = GetTypefaceInfo(typeface, FontMethod::Bitmap);
@@ -83,7 +90,7 @@ namespace
 			const auto shaped = Clock::now();
 			uint32 count = 0;
 			const auto* info = hb_buffer_get_glyph_infos(buffer, &count);
-			Array<ResolvedGlyph> glyphs(count);
+			Array<BaselineGlyph> glyphs(count);
 			for (uint32 i = 0; i < count; ++i)
 			{
 				glyphs[i] = { 0, info[i].codepoint, info[i].cluster };
@@ -414,6 +421,12 @@ TEST_CASE("TextRendering.selection_benchmark", "[.benchmark]")
 			const auto& query = queries[index++ % queries.size()];
 			return layout.hitTest(query.point)->position.index;
 		}, Batch);
+		Measure("hit-test-reveal", n, [&]
+		{
+			const auto& query = queries[index++ % queries.size()];
+			const auto until = layout.positionAfterGraphemes(query.range.end);
+			return layout.hitTest(query.point, until)->position.index;
+		}, Batch);
 		Measure("caret-rect", n, [&]
 		{
 			const auto& query = queries[index++ % queries.size()];
@@ -454,8 +467,8 @@ TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 		std::cout << fmt::format("corpus first=U+{:04X}\n", static_cast<unsigned>(text.front()));
 		Shape("hb-ft", text, false);
 		Measure("resolve", n, [&] { return font.getResolvedGlyphs(text).size(); });
-		Measure("ligatures-off", n, [&] { return font.getResolvedGlyphs(text, ReadingDirection::LeftToRight,
-			EnableFontFallback::No, EnableLigatures::No).size(); });
+		Measure("ligatures-off", n, [&] { return font.getResolvedGlyphs(text,
+			{ .ligatures = EnableLigatures::No }, EnableFontFallback::No).size(); });
 	}
 	// The same volume, with thousands of distinct glyphs instead of a small repeated alphabet.
 	String many;
@@ -519,10 +532,10 @@ TEST_CASE("TextRendering.fallback_benchmark", "[.benchmark]")
 	for (const size_t length : { 32, 64, 128, 256, 512 })
 	{
 		const String text(length, U'あ');
-		const auto rtl = oneFallback.getResolvedGlyphs(text, ReadingDirection::RightToLeft);
+		const auto rtl = oneFallback.getResolvedGlyphs(text, { .direction = ReadingDirection::RightToLeft });
 		std::cout << fmt::format("rtl n={} glyphs={} result_bytes={}\n", length, rtl.size(), rtl.capacity() * sizeof(ResolvedGlyph));
 		Measure("missing-ltr", length, [&] { return oneFallback.getResolvedGlyphs(text).size(); });
-		Measure("missing-rtl", length, [&] { return oneFallback.getResolvedGlyphs(text, ReadingDirection::RightToLeft).size(); });
+		Measure("missing-rtl", length, [&] { return oneFallback.getResolvedGlyphs(text, { .direction = ReadingDirection::RightToLeft }).size(); });
 	}
 }
 
@@ -711,11 +724,9 @@ TEST_CASE("TextRendering.vertical_benchmark", "[.benchmark]")
 			std::cout << fmt::format("vertical method={} face={} first_us={:.3f}\n", (method == FontMethod::Bitmap ? "Bitmap" : "MSDF"),
 				(face == Typeface::Regular ? "M+" : "Noto"), elapsed);
 			Measure("vertical-region", text.size(), [&] { return label.region().h; }, 32);
-			// The previous constructor owned a copy and resolved the entire input as one script.
-			Measure("vertical-single-script", text.size(), [&]
+			Measure("vertical-resolve", text.size(), [&]
 			{
-				const String copy{ text };
-				return font.getResolvedGlyphs(copy, ReadingDirection::TopToBottom).size();
+				return font.getResolvedGlyphs(text, { .direction = ReadingDirection::TopToBottom }).size();
 			});
 			Measure("vertical-construct", text.size(), [&] { return font(ReadingDirection::TopToBottom, text).resolvedGlyphs().size(); });
 		}

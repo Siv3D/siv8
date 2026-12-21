@@ -1824,6 +1824,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\FormatData.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ResolvedGlyph.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Result.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>

@@ -180,12 +180,9 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	getResolvedGlyphs
+		//	shapeRun
 		//
 		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		Array<ResolvedGlyph> getResolvedGlyphs(StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures);
 
 		// 原文の前後の文脈を保って字形を表示順に追加する。欠字は残し、処理失敗時は dst を元に戻す。
 		[[nodiscard]]

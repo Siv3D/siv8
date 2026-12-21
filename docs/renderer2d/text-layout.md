@@ -4,7 +4,19 @@
 
 ## 横書きの計測と描画
 
-[DrawableText の横書き](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は [TextLine と共通の文字体系判定](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)と字形形成を使う。`Font::getResolvedGlyphs()` は低水準の従来の設定を保つため、字形番号や個数が違うことがある。位置指定のエフェクトの添字にはラベルの `resolvedGlyphs()` を使う。解決結果と対応する送り・位置補正は主書体の基本サイズで保持する。制御文字の分も含めて 1 要素あたり 32 バイト追加で使う。
+[DrawableText の横書き](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は [TextLine と共通の文字体系判定](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)と字形形成を使う。位置指定のエフェクトの添字にはラベルの `resolvedGlyphs()` を使う。解決結果と対応する送り・位置補正は主書体の基本サイズで保持する。制御文字の分も含めて 1 要素あたり 32 バイト追加で使う。
+
+### 字形の番号と担当書体
+
+`Font::getResolvedGlyphs()` と位置指定のラベルは、文字体系の区切り、読み方向、任意合字、制御文字の扱いを共有する。以前は RTL の `U"אב\nגד"` で一括取得した原文添字は `4, 3, 2, 1, 0` だった。現在はラベルと同じ `1, 0, 2, 4, 3` で、行の順序を保つ。明示した方向で各行を描く場合の規則であり、段落内の方向の自動解決は[別の開発項目](proposals/text-rendering.md#段落内の双方向処理)。
+
+| 用途 | 参照する情報 |
+|---|---|
+| 位置指定のラベル | `label.resolvedGlyphs()` の各要素 `g` から `g.source()` と `label.font().getGlyphFont(g)` を得る。字形番号 `g.glyphIndex` はその書体で使う。 |
+| 行や段落 | `runs()` の各区間の `font` と `glyphs()` 内の範囲を使う。行末で再形成された字形や生成した記号も配置結果に含まれる。 |
+| 独自効果 | `GlyphContext::source` で原文範囲を調べる。原文の「…」と自動生成の「…」は `isEllipsis` で区別できる。 |
+
+字形だけを取り出すときは `font.getResolvedGlyphs(text, { .direction = rtl, .ligatures = EnableLigatures::No })` のように指定する。`getGlyphs()`、`generatePolygonGlyphs()`、`preload()` も同じ `GlyphOptions` を第 2 引数に取り、`generateOutlineGlyphs()` では `CloseRing` の後に置く。主書体の字形だけを調べるときは `font.getResolvedGlyphs(text, {}, EnableFontFallback::No)` が使える。制御文字は UTF-32 の要素ごとに 1 件あり、画像・輪郭・多角形は空になる。画像生成を伴う取得は描画に必要なときだけ行う。
 
 位置指定では同じラベルを異なるサイズや字間で使う場合、位置や色を変える場合も字形形成を繰り返さない。行の高さと基線は主書体が基準。代替書体、カーニング、結合記号の位置補正を[効果付き描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)と[輪郭・多角形](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で共有する。画像の余白は幅に含めない。描画時に表示する字形を担当書体ごとに準備するので、計測後も `font.getTexture()` は空のことがある。
 
@@ -24,7 +36,7 @@
 
 - [アンカーの指定](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)を省くと、指定位置が先頭列の上端になる。`drawBaseAt()` と `drawBase(Arg::center = pos)` は全列を含む上辺の中央、`drawAt()` は領域の中央を指定位置に合わせる。矩形版は縦書き指定を受け付けない。図形化は横書きに戻す。`getXAdvances()` は縦書き用に選んだ各字形の横送りを返す。列の高さは `region().h` で得られる。
 - [字形画像](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は横書きの原点を使う。HarfBuzz の縦書きの位置補正が既にこの原点までの移動を含むため、縦書きのベアリングを重ねない。同梱の Noto COLRv1 のように縦原点の Y が 0 になるカラー字形では、Skia が描いた画像を送りの中央に置く。
-- [事前生成](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)は同じ方向・合字設定で描画する字形を主書体に準備する。代替書体は別途準備する。単体の `getGlyph()` で縦のメトリクスを要求した場合も、同じ字形の画像領域と生成時の余白を共有できる。
+- [事前生成](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)は同じ方向・合字設定で描画する字形を主書体に準備する。代替書体は別途準備する。横書きの段落は [TextLayout::preload()](text-line.md#文字送りと入力をそろえる) で担当書体ごとに準備できる。単体の `getGlyph()` で縦のメトリクスを要求した場合も、同じ字形の画像領域と生成時の余白を共有できる。
 - [計測とアンカーの試験](../../Test/Test_DrawableText.cpp)、[縦書きの参照出力と性能](text-rendering-baseline.md#縦書きの移行後)を参照。
 
 ## 再現した配置の差

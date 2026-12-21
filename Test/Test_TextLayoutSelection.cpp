@@ -84,6 +84,134 @@ TEST_CASE("TextLayoutSelection.wrap_affinity_and_reflow")
 	CHECK_FALSE(font.getTexture());
 }
 
+TEST_CASE("TextLayoutSelection.affinity_before_wrap")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	TextLayout layout{ font, U"あいう" };
+	const auto end = CheckHit(layout, { 1.75 * em, 1 }, 0, 2, { 1, 2 }).position;
+	const auto start = CheckHit(layout, { 2.25 * em, 1 }, 0, 2, { 2, 3 }).position;
+	CHECK(end == TextPosition{ 2, TextAffinity::Upstream });
+	CHECK(start == TextPosition{ 2, TextAffinity::Downstream });
+	CHECK(layout.caretRect(start) == layout.caretRect(end));
+	CHECK(layout.positionAfterGraphemes(2) == end);
+	REQUIRE(layout.setWidthLimit(2 * em));
+	CHECK(layout.caretRect(end) == RectF{ 2 * em, 0, 1, font.height() });
+	CHECK(layout.caretRect(start) == RectF{ 0, font.height(), 1, font.height() });
+	const auto hidden = layout.hitTest({ 0.25 * em, font.height() + 1 }, start);
+	REQUIRE(hidden);
+	CHECK_FALSE(hidden->inside);
+	CHECK_FALSE(hidden->spanIndex);
+	CHECK(hidden->lineIndex == 0);
+	// As with a full layout, dragging below the text uses the nearest line at the same x.
+	CHECK(hidden->position == TextPosition{});
+	const auto after = layout.hitTest({ 2 * em, font.height() + 1 }, start);
+	REQUIRE(after);
+	CHECK_FALSE(after->inside);
+	CHECK(after->position == end);
+	REQUIRE(layout.setWidthLimit(none));
+	CHECK(layout.caretRect(start) == layout.caretRect(end));
+}
+
+TEST_CASE("TextLayoutSelection.reveal_positions_and_links")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const Image image{ 8, 8, Palette::Blue };
+	const TextIcon button{ image, U"決定" };
+	RichText text;
+	text.append(U"か\u3099").append(button).append(U"X\r\n").append(U"🧑‍🚀");
+	const TextLayout layout{ font, text };
+	REQUIRE(layout);
+	const size_t boundaries[] = { 0, 2, 3, 4, 6, 9 };
+	REQUIRE(layout.graphemes().size() == 5);
+	for (size_t i = 0; i <= layout.graphemes().size(); ++i)
+	{
+		CAPTURE(i);
+		const auto position = layout.positionAfterGraphemes(i);
+		CHECK(position.index == boundaries[i]);
+		CHECK(layout.graphemeCountBefore(position) == i);
+		CHECK(layout.caretRect(position));
+	}
+	CHECK(layout.positionAfterGraphemes(0) == TextPosition{});
+	CHECK(layout.positionAfterGraphemes(99) == TextPosition{ 9, TextAffinity::Upstream });
+	CHECK(layout.graphemeCountBefore({ 1 }) == 0);
+	CHECK(layout.graphemeCountBefore({ 5 }) == 3);
+	CHECK(layout.graphemeCountBefore({ 8 }) == 4);
+	CHECK(layout.graphemeCountBefore({ 99 }) == 5);
+	const auto mark = layout.hitTest({ 1, 1 }, { 1 });
+	REQUIRE(mark);
+	CHECK_FALSE(mark->inside);
+	CHECK_FALSE(mark->spanIndex);
+	const auto rects = layout.selectionRects({ 2, 3 });
+	REQUIRE(rects.size() == 1);
+	const Vec2 point = rects.front().tl() + Vec2{ 1, 1 };
+	const auto end = layout.positionAfterGraphemes(1);
+	const auto hidden = layout.hitTest(point, end);
+	REQUIRE(hidden);
+	CHECK_FALSE(hidden->inside);
+	CHECK_FALSE(hidden->spanIndex);
+	CHECK(hidden->source == TextRange{ 2, 2 });
+	CHECK(hidden->position == end);
+	const auto shown = layout.hitTest(point, layout.positionAfterGraphemes(2));
+	REQUIRE(shown);
+	CHECK(shown->inside);
+	CHECK(shown->spanIndex == 1);
+	CHECK(shown->source == TextRange{ 2, 3 });
+	CHECK(shown->position == TextPosition{ 2, TextAffinity::Downstream });
+	const auto newLine = layout.hitTest({ 1, layout.height() - 1 }, { 6 });
+	REQUIRE(newLine);
+	CHECK_FALSE(newLine->inside);
+	CHECK(newLine->lineIndex == 1);
+	CHECK(newLine->position.index == 6);
+	CHECK(layout.selectedText({ newLine->position.index, shown->position.index }) == U"決定X\r\n");
+	CHECK_FALSE(font.getTexture());
+}
+
+TEST_CASE("TextLayoutSelection.reveal_ligature_and_ellipsis")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	TextLayout word{ font, U"office", { .overflow = TextOverflow::Stop } };
+	REQUIRE(word.glyphs().size() == 4);
+	REQUIRE(word.glyphs()[1].source == TextRange{ 1, 4 });
+	const Vec2 point{ word.glyphs()[1].pen.x + 1, 1 };
+	for (const size_t n : { 1, 2, 3, 4 })
+	{
+		const auto hit = word.hitTest(point, word.positionAfterGraphemes(n));
+		REQUIRE(hit);
+		CHECK(hit->inside == (n == 4));
+		CHECK(hit->spanIndex.has_value() == (n == 4));
+		CHECK(hit->source == (n == 4 ? TextRange{ 1, 2 } : TextRange{ 1, 1 }));
+	}
+	// The first f is no longer part of ffi after line breaking.
+	REQUIRE(word.setWidthLimit(TextLine{ font, U"of" }.width()));
+	REQUIRE(word.lines().front().source == TextRange{ 0, 2 });
+	const auto split = word.hitTest(point, { 2 });
+	REQUIRE(split);
+	CHECK(split->inside);
+	CHECK(split->source == TextRange{ 1, 2 });
+
+	const double em = TextLine{ font, U"あ" }.width();
+	const TextLayout layout{ font, U"あいう", { .width = em, .maxLines = 2 } };
+	REQUIRE(layout.lines().size() == 2);
+	REQUIRE(layout.lines().back().ellipsis);
+	REQUIRE(layout.lines().back().source == TextRange{ 1, 1 });
+	const Vec2 marker{ em * 0.5, font.height() + 1 };
+	const auto hidden = layout.hitTest(marker, { 1 });
+	REQUIRE(hidden);
+	CHECK_FALSE(hidden->inside);
+	CHECK_FALSE(hidden->ellipsis);
+	CHECK(hidden->lineIndex == 0);
+	const auto shown = layout.hitTest(marker, { 2 });
+	REQUIRE(shown);
+	CHECK(shown->inside);
+	CHECK(shown->ellipsis);
+	CHECK_FALSE(shown->spanIndex);
+	CHECK(shown->source == TextRange{ 1, 1 });
+	CHECK(shown->position == TextPosition{ 1, TextAffinity::Downstream });
+	CHECK(layout.caretRect(shown->position) == RectF{ 0, font.height(), 1, font.height() });
+	CHECK(layout.selectedText({ 0, 3 }) == layout.text());
+}
+
 TEST_CASE("TextLayoutSelection.mandatory_breaks_and_empty_lines")
 {
 	const Font font{ 32, Typeface::CJK_Regular_JP };
@@ -265,7 +393,11 @@ TEST_CASE("TextLayoutSelection.font_ligature_carets")
 
 TEST_CASE("TextLayoutSelection.reveal_graphemes")
 {
-	CHECK_FALSE(TextLayout{}.drawPrefix(0));
+	CHECK_FALSE(TextLayout{}.drawGraphemes(0));
+	CHECK_FALSE(TextLayout{}.drawUntil({ 1 }));
+	CHECK_FALSE(TextLayout{}.hitTest({ 1, 1 }, { 1 }));
+	CHECK(TextLayout{}.graphemeCountBefore({ 99 }) == 0);
+	CHECK(TextLayout{}.positionAfterGraphemes(1) == TextPosition{});
 	const Font font{ FontMethod::Bitmap, 32, Typeface::CJK_Regular_JP };
 	const Font bold{ FontMethod::MSDF, 32, Typeface::Bold };
 	const Image square{ 16, 16, Palette::Blue };
@@ -279,7 +411,7 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	REQUIRE(layout.glyphs()[1].source == TextRange{ 1, 4 });
 
 	REQUIRE(System::Update());
-	const auto render = [](const TextLayout& input, const Optional<size_t> length)
+	const auto render = [](const TextLayout& input, const Optional<size_t> length, const bool byPosition = false)
 	{
 		const RenderTexture canvas{ Size{ 200, 160 }, Palette::Black };
 		REQUIRE(canvas);
@@ -292,7 +424,14 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
 		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
 		const Vec2 origin{ 8, 8 };
-		REQUIRE((length ? input.drawPrefix(*length, origin) : input.draw(origin)));
+		if (byPosition)
+		{
+			REQUIRE(input.drawUntil({ *length }, origin));
+		}
+		else
+		{
+			REQUIRE((length ? input.drawGraphemes(*length, origin) : input.draw(origin)));
+		}
 		Image pixels;
 		REQUIRE(canvas.readAsImage(pixels));
 		return pixels;
@@ -318,9 +457,16 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	CHECK(all != mark);
 	CHECK(all == render(layout, 10));
 	CHECK(all == render(layout, 11));
+	CHECK(o == render(layout, 3, true));
+	CHECK(first == render(layout, 7, true));
+	CHECK(withButton == render(layout, 10, true));
+	CHECK(mark == render(layout, 11, true));
+	CHECK(all == render(layout, 99, true));
 
 	const TextLayout truncated{ font, U"あいうえ", { .width = 64, .maxLines = 1 } };
 	REQUIRE(truncated.hiddenRange() == TextRange{ 1, 4 });
 	CHECK(render(truncated, 1) != render(truncated, none));
 	CHECK(render(truncated, 2) == render(truncated, none));
+	CHECK(render(truncated, 1, true) == render(truncated, 1));
+	CHECK(render(truncated, 2, true) == render(truncated, none));
 }

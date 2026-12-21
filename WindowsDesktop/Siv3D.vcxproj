@@ -528,6 +528,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\RasterizerStateBuilder.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Rect.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\RectF.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ResolvedGlyph.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Result.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\FastMath.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\FloatFormatter.ipp" />

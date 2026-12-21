@@ -122,6 +122,8 @@ namespace s3d
 
 		/// @brief 位置指定の描画で使用する、折り返し前のグリフを表示順に返します。
 		/// @remark 初回に全文のグリフを解決します。矩形内の行ごとの字形や位置を調べるには TextLayout を使用してください。
+		/// 各要素 `g` の原文範囲は `g.source()`、担当書体は `label.font().getGlyphFont(g)` で取得できます。
+		/// @see Font::getResolvedGlyphs()
 		[[nodiscard]]
 		const Array<ResolvedGlyph>& resolvedGlyphs() const& SIV3D_LIFETIMEBOUND;
 

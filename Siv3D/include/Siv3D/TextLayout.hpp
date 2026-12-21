@@ -292,20 +292,45 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	hitTest / caretRect
+		//	原文位置と書記素数 / hitTest / caretRect
 		//
 		////////////////////////////////////////////////////////////////
+
+		/// @brief 原文の先頭から指定した個数の書記素を進んだ位置を返します。
+		/// @param count 挿入画像と CRLF をそれぞれ 1 個と数え、非表示部分も含む書記素数
+		/// @return 0 なら原文先頭、それ以外は最後に数えた書記素の直後。原文末尾を超えません。
+		[[nodiscard]]
+		TextPosition positionAfterGraphemes(size_t count) const noexcept;
+
+		/// @brief 指定位置までに終わる書記素の個数を返します。
+		/// @param position 原文上の位置。書記素の途中ならその直前の境界、末尾を超えた場合は末尾として扱います。
+		/// @remark 例えば `U"か\u3099X"` の原文位置 2 では 1 です。
+		[[nodiscard]]
+		size_t graphemeCountBefore(TextPosition position) const noexcept;
 
 		/// @brief 点に近いキャレット位置と、点にある書記素や画像を調べます。
 		/// @param pos 配置領域の左上を原点とする点
 		/// @return 表示行がある場合は枠外でも最寄りの行の結果。それ以外は none
-		/// @remark 行間では近い行を選びます。文字の左右の境界まで等距離なら右を選びます。
+		/// @remark 行間では近い行を選びます。書記素の先頭側なら Downstream、末尾側なら Upstream を返します。
+		/// 等距離なら末尾側を選びます。折り返し位置が変わっても、選んだ書記素の側にキャレットが残ります。
 		/// 合字内の書記素境界は書体のキャレット位置を使い、利用できない場合は送り幅を等分します。
 		/// @code
 		/// const auto hit = layout.hitTest(Cursor::PosF() - origin);
 		/// @endcode
 		[[nodiscard]]
 		Optional<TextHit> hitTest(Vec2 pos) const;
+
+		/// @brief drawUntil() で表示する部分に限って点を調べます。
+		/// @param pos 配置領域の左上を原点とする点
+		/// @param until drawUntil() に渡す原文上の位置
+		/// @return hitTest(pos) と同じ形式の結果。まだ表示していない部分は行外として扱い、spanIndex は none です。
+		/// @code
+		/// const auto end = layout.positionAfterGraphemes(count);
+		/// layout.drawUntil(end, origin);
+		/// const auto hit = layout.hitTest(Cursor::PosF() - origin, end);
+		/// @endcode
+		[[nodiscard]]
+		Optional<TextHit> hitTest(Vec2 pos, TextPosition until) const;
 
 		/// @brief 書記素境界に置くキャレットの矩形を返します。
 		/// @param position 原文上の位置。自動改行の前後は TextPosition::affinity で選びます。
@@ -341,6 +366,17 @@ namespace s3d
 		[[nodiscard]]
 		String selectedText(TextRange range) const;
 
+		////////////////////////////////////////////////////////////////
+		//
+		//	preload / draw / drawGraphemes / drawUntil
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 現在の配置を描くための字形画像を、代替書体と生成した省略記号も含めて準備します。
+		/// @return 準備できた場合は true。無効な配置や画像生成・転送の失敗時は false
+		/// @remark 初回描画の負荷を抑えたいときに使います。再配置で新たに必要になった字形は描画時にも準備されます。
+		bool preload() const;
+
 		/// @brief 配置した行を描画します。枠外の画素の切り抜きは行いません。
 		/// @param pos 配置領域の左上
 		/// @param color 各区間の色に乗算する色
@@ -354,7 +390,15 @@ namespace s3d
 		/// @return draw() と同じ成否
 		/// @remark 合字は対応する最後の書記素に達したときにまとめて描きます。省略記号は省略部分に入ったときに描きます。
 		/// 0 なら何も描かず、graphemes().size() 以上なら draw() と同じ表示になります。
-		bool drawPrefix(size_t graphemeCount, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+		bool drawGraphemes(size_t graphemeCount, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+
+		/// @brief 配置と行末を保ったまま先頭から原文の指定位置の手前までを描画します。
+		/// @param until 原文上の位置。折り返し位置でのキャレットの向きは表示に影響しません。
+		/// @param pos 配置領域の左上
+		/// @param color 各区間の色に乗算する色
+		/// @return draw() と同じ成否
+		/// @remark `drawGraphemes(graphemeCountBefore(until), pos, color)` と同じ表示です。
+		bool drawUntil(TextPosition until, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
 	private:
 

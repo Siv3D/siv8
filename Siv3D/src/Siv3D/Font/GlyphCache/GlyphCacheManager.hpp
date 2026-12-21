@@ -57,7 +57,7 @@ namespace s3d
 		bool cache(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
 
 		[[nodiscard]]
-		bool preload(FontData& font, std::span<const ResolvedGlyph> glyphs, uint32 fontIndex, ReadingDirection readingDirection);
+		bool preload(FontData& font, StringView text, std::span<const ResolvedGlyph> glyphs, uint32 fontIndex, ReadingDirection readingDirection);
 
 		[[nodiscard]]
 		std::pair<GlyphInfo, TextureRegion> getGlyph(GlyphIndex glyphIndex, ReadingDirection readingDirection) const;

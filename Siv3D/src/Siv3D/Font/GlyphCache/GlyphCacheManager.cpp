@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <Siv3D/Char.hpp>
 # include "GlyphCacheManager.hpp"
 # include "../FontData.hpp"
 
@@ -101,12 +102,12 @@ namespace s3d
 		return ((glyph.glyphIndex == glyphIndex) && cacheGlyph(index, glyph.image, glyph, other));
 	}
 
-	bool GlyphCacheManager::preload(FontData& font, const std::span<const ResolvedGlyph> glyphs,
+	bool GlyphCacheManager::preload(FontData& font, const StringView text, const std::span<const ResolvedGlyph> glyphs,
 		const uint32 fontIndex, const ReadingDirection readingDirection)
 	{
 		for (const auto& glyph : glyphs)
 		{
-			if ((glyph.fontIndex == fontIndex) && (not cache(font, glyph.glyphIndex, readingDirection)))
+			if ((glyph.fontIndex == fontIndex) && (not IsControl(text[glyph.pos])) && (not cache(font, glyph.glyphIndex, readingDirection)))
 			{
 				return false;
 			}

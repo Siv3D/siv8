@@ -8,6 +8,7 @@
 # include "Siv3DTest.hpp"
 # include "TextShapingFont.hpp"
 # include <ThirdParty-prebuilt/harfbuzz/hb-ot.h>
+# include <algorithm>
 # include <iostream>
 
 namespace
@@ -35,7 +36,8 @@ namespace
 	};
 
 	Array<ShapedGlyph> Shape(const Test::ShapingFont& reference, const StringView text, const hb_direction_t direction,
-		const std::initializer_list<Run> runs, const EnableLigatures ligatures, const bool legacyFeatures)
+		const std::initializer_list<Run> runs, const EnableLigatures ligatures, const bool legacyFeatures,
+		const bool defaultLanguage = false)
 	{
 		constexpr hb_feature_t disabled[]{
 			{ HB_TAG('l', 'i', 'g', 'a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
@@ -63,7 +65,7 @@ namespace
 			hb_buffer_clear_contents(buffer);
 			hb_buffer_set_direction(buffer, direction);
 			hb_buffer_set_script(buffer, script);
-			hb_buffer_set_language(buffer, language ? hb_language_from_string(language, -1) : hb_language_get_default());
+			hb_buffer_set_language(buffer, (language && (not defaultLanguage)) ? hb_language_from_string(language, -1) : hb_language_get_default());
 			// Supply surrounding context and keep cluster positions relative to the full input.
 			hb_buffer_add_utf32(buffer, utf32.data(), static_cast<int>(utf32.size()), begin, static_cast<int>(length));
 			hb_shape(reference.font, buffer, disabled, count);
@@ -159,37 +161,36 @@ namespace
 		std::cout << "source file=" << FileSystem::FileName(source.path).toUTF8() << " face=" << source.faceIndex
 			<< " scale=" << xScale << ',' << yScale << " ft_flags=" << hb_ft_font_get_load_flags(reference.font)
 			<< " cluster_level=" << hb_buffer_get_cluster_level(reference.buffer) << '\n';
+		// Shape the scripts directly with the default language used by labels and Font queries.
+		// Keep the single-script comparison above independent of this rendering reference.
+		const auto rendered = Shape(reference, text, hbDirection, runs, ligatures, false, true);
 		hb_ot_font_set_funcs(reference.font);
 		const auto openType = Shape(reference, text, hbDirection, whole, ligatures, false);
 
-		// Horizontal labels share TextLine's script itemization and default language.
-		Array<ShapedGlyph> horizontal;
-		if (not ttb)
-		{
-			const TextLine line{ font, text, { .direction = direction, .ligatures = ligatures } };
-			REQUIRE(line);
-			horizontal.reserve(line.glyphs().size());
-			for (const auto& glyph : line.glyphs())
-			{
-				horizontal.push_back({ glyph.glyphIndex, static_cast<uint32>(glyph.source.begin), glyph.advance, glyph.offset, glyph.unsafeToBreak });
-			}
-		}
-		const auto& rendered = (ttb ? explicitRuns : horizontal);
 		const DrawableText label{ font, String{ text }, direction, ligatures };
 		REQUIRE(label.resolvedGlyphs().size() == rendered.size());
 
-		// The independent Font query uses one script for the whole input.
 		// Reuse the font buffer with a different direction before checking the retained label.
-		const auto other = font.getResolvedGlyphs(U"AV", rtl ? ReadingDirection::LeftToRight : ReadingDirection::RightToLeft);
+		const auto other = font.getResolvedGlyphs(U"AV", { .direction = (rtl ? ReadingDirection::LeftToRight : ReadingDirection::RightToLeft) });
 		REQUIRE_FALSE(other.isEmpty());
-		const auto repeated = font.getResolvedGlyphs(text, direction, EnableFontFallback::No, ligatures);
-		REQUIRE(repeated.size() == baseline.size());
-		for (size_t i = 0; i < baseline.size(); ++i)
+		const auto repeated = font.getResolvedGlyphs(text, { .direction = direction, .ligatures = ligatures }, EnableFontFallback::No);
+		REQUIRE(repeated.size() == rendered.size());
+		// The next distinct HarfBuzz start in source order ends this cluster, including in RTL runs.
+		Array<size_t> boundaries(Arg::reserve = (rendered.size() + 1));
+		for (const auto& glyph : rendered)
+		{
+			boundaries.push_back(glyph.cluster);
+		}
+		boundaries.push_back(text.size());
+		std::sort(boundaries.begin(), boundaries.end());
+		for (size_t i = 0; i < rendered.size(); ++i)
 		{
 			CAPTURE(i);
 			CHECK(repeated[i].fontIndex == 0);
-			CHECK(repeated[i].glyphIndex == baseline[i].id);
-			CHECK(repeated[i].pos == baseline[i].cluster);
+			CHECK(repeated[i].glyphIndex == rendered[i].id);
+			const auto end = std::upper_bound(boundaries.begin(), boundaries.end(), rendered[i].cluster);
+			CHECK(repeated[i].source() == TextRange{ rendered[i].cluster, *end });
+			CHECK(repeated[i].source() == label.resolvedGlyphs()[i].source());
 		}
 
 		const auto xAdvances = ttb ? Array<double>{} : label.getXAdvances();
@@ -372,7 +373,7 @@ TEST_CASE("TextShaping.arabic_joined_fallback")
 			{ { static_cast<uint32>(text.size()), HB_SCRIPT_ARABIC, "ar" } }, EnableLigatures::No, false);
 		const TextLine line{ primary, text, { .direction = rtl, .ligatures = EnableLigatures::No, .language = U"ar" } };
 		const DrawableText label{ primary, String{ text }, rtl, EnableLigatures::No };
-		const auto resolved = primary.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+		const auto resolved = primary.getResolvedGlyphs(text, { .direction = rtl, .ligatures = EnableLigatures::No });
 		REQUIRE(line.runs().size() == 1);
 		CHECK(line.runs().front().font == fallback);
 		REQUIRE(line.glyphs().size() == expected.size());
@@ -445,7 +446,7 @@ TEST_CASE("TextShaping.arabic_fallback_boundaries")
 	{
 		CHECK(line.runs()[i].font == ((i % 2) ? fallback : primary));
 	}
-	const auto separated = primary.getResolvedGlyphs(U"ب\u200Cتب", rtl);
+	const auto separated = primary.getResolvedGlyphs(U"ب\u200Cتب", { .direction = rtl });
 	REQUIRE(separated.size() == 4);
 	for (const auto& glyph : separated)
 	{
@@ -454,7 +455,7 @@ TEST_CASE("TextShaping.arabic_fallback_boundaries")
 
 	// Neither face covers the entire sequence. Keep each available cluster, including
 	// both neighbors of the missing theh, without duplicating or dropping any.
-	const auto mixed = primary.getResolvedGlyphs(U"نتثب", rtl);
+	const auto mixed = primary.getResolvedGlyphs(U"نتثب", { .direction = rtl });
 	REQUIRE(mixed.size() == 4);
 	for (size_t i = 0; i < mixed.size(); ++i)
 	{
@@ -462,7 +463,7 @@ TEST_CASE("TextShaping.arabic_fallback_boundaries")
 		CHECK(mixed[i].fontIndex == ((i == 2) ? 1u : 0u));
 		CHECK((mixed[i].glyphIndex == GlyphIndexNotdef) == (i == 1));
 	}
-	const auto disabled = primary.getResolvedGlyphs(U"بتب", rtl, EnableFontFallback::No);
+	const auto disabled = primary.getResolvedGlyphs(U"بتب", { .direction = rtl }, EnableFontFallback::No);
 	REQUIRE(disabled.size() == 3);
 	CHECK(disabled[1].glyphIndex == GlyphIndexNotdef);
 
@@ -471,7 +472,7 @@ TEST_CASE("TextShaping.arabic_fallback_boundaries")
 	const Font latin{ FontMethod::Bitmap, 40, Typeface::ChangaOne_Italic };
 	REQUIRE(latin.addFallback(primary));
 	REQUIRE(latin.addFallback(fallback));
-	const auto ordered = latin.getResolvedGlyphs(U"ب بتب ب", rtl);
+	const auto ordered = latin.getResolvedGlyphs(U"ب بتب ب", { .direction = rtl });
 	REQUIRE(ordered.size() == 7);
 	constexpr uint32 indices[]{ 1, 0, 2, 2, 2, 0, 1 };
 	for (size_t i = 0; i < ordered.size(); ++i)
@@ -510,7 +511,7 @@ TEST_CASE("TextShaping.arabic_partial_joining_cluster")
 		REQUIRE(ref.back().id == GlyphIndexNotdef);
 		const TextLine line{ primary, text, options };
 		const DrawableText label{ primary, String{ text }, rtl, EnableLigatures::No };
-		const auto ids = primary.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+		const auto ids = primary.getResolvedGlyphs(text, { .direction = rtl, .ligatures = EnableLigatures::No });
 		REQUIRE(line.glyphs().size() == ref.size());
 		REQUIRE(ids.size() == ref.size());
 		REQUIRE(label.resolvedGlyphs().size() == ref.size());
@@ -569,7 +570,7 @@ TEST_CASE("TextShaping.arabic_partial_joining_cluster")
 	const Font latin{ FontMethod::Bitmap, 40, Typeface::ChangaOne_Italic };
 	REQUIRE(latin.addFallback(primary));
 	REQUIRE(latin.addFallback(fallback));
-	const auto ordered = latin.getResolvedGlyphs(U"نلا", rtl);
+	const auto ordered = latin.getResolvedGlyphs(U"نلا", { .direction = rtl });
 	REQUIRE(ordered.size() == 2);
 	CHECK(ordered[0].fontIndex == 2);
 	CHECK(ordered[0].pos == 1);
@@ -596,8 +597,8 @@ TEST_CASE("TextShaping.arabic_partial_joining_cluster")
 	sized.append(U"نل").append(U"ا", { .size = 28 });
 	const TextLine split{ primary, sized, options };
 	CHECK(split.glyphs().size() == 3);
-	CHECK(primary.getResolvedGlyphs(U"نل\u200Cا", rtl).size() == 4);
-	CHECK(primary.getResolvedGlyphs(U"نلا", rtl, EnableFontFallback::No).size() == 3);
+	CHECK(primary.getResolvedGlyphs(U"نل\u200Cا", { .direction = rtl }).size() == 4);
+	CHECK(primary.getResolvedGlyphs(U"نلا", { .direction = rtl }, EnableFontFallback::No).size() == 3);
 
 	// The joining boundary falls inside a stretch of missing primary glyphs.
 	// The mark still needs the base on the other side of that boundary.
@@ -640,7 +641,7 @@ TEST_CASE("TextShaping.arabic_partial_joining_order")
 		REQUIRE(ref.size() == 4);
 		REQUIRE(ref[1].advance.x == 22);
 		const TextLine line{ latin, text, { .direction = rtl } };
-		const auto ids = latin.getResolvedGlyphs(text, rtl);
+		const auto ids = latin.getResolvedGlyphs(text, { .direction = rtl });
 		REQUIRE(line.glyphs().size() == 3);
 		REQUIRE(ids.size() == 3);
 		CHECK(line.glyphs()[0].source == TextRange{ 3, 5 });
@@ -657,7 +658,7 @@ TEST_CASE("TextShaping.arabic_partial_joining_order")
 		CHECK(line.glyphs()[2].advance.x == 28);
 		CHECK(line.glyphs()[2].pen.x == (alternateFirst ? 52 : 46));
 
-		const auto required = latin.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+		const auto required = latin.getResolvedGlyphs(text, { .direction = rtl, .ligatures = EnableLigatures::No });
 		REQUIRE(required.size() == 4);
 		CHECK(required[0].pos == 3);
 		CHECK(required[0].fontIndex == 1);
@@ -687,7 +688,7 @@ TEST_CASE("TextShaping.arabic_partial_joining_order")
 	const Font primary{ FontMethod::Bitmap, 40, Test::JoiningPrimary };
 	REQUIRE(primary.addFallback(fallback));
 	REQUIRE(primary.addFallback(alternate));
-	const auto retained = primary.getResolvedGlyphs(U"ننتلا", rtl);
+	const auto retained = primary.getResolvedGlyphs(U"ننتلا", { .direction = rtl });
 	REQUIRE(retained.size() == 4);
 	CHECK(retained[2].fontIndex == 0);
 	CHECK(retained[3].fontIndex == 0);
@@ -709,7 +710,7 @@ TEST_CASE("TextShaping.arabic_joining_buffer_reuse")
 	const auto ref = Shape(reference, text, HB_DIRECTION_RTL,
 		{ { static_cast<uint32>(text.size()), HB_SCRIPT_ARABIC, "ar" } }, EnableLigatures::Yes, false);
 	const TextLine line{ latin, text, { .direction = rtl, .language = U"ar" } };
-	const auto ids = latin.getResolvedGlyphs(text, rtl);
+	const auto ids = latin.getResolvedGlyphs(text, { .direction = rtl });
 	REQUIRE(ref.size() == 11);
 	REQUIRE(line.glyphs().size() == 10);
 	REQUIRE(ids.size() == line.glyphs().size());
@@ -720,7 +721,7 @@ TEST_CASE("TextShaping.arabic_joining_buffer_reuse")
 		CHECK(glyph.source.begin == ref[i].cluster);
 		CHECK(glyph.glyphIndex == ref[i].id);
 		CHECK(ids[i].glyphIndex == glyph.glyphIndex);
-		CHECK(ids[i].pos == glyph.source.begin);
+		CHECK(ids[i].source() == glyph.source);
 		if (i == 2)
 		{
 			CHECK(ids[i].fontIndex == 0);
@@ -763,7 +764,7 @@ TEST_CASE("TextShaping.arabic_repeated_fallback_context")
 		const TextLineOptions options{ .direction = rtl, .ligatures = EnableLigatures::No, .language = U"ar" };
 		const TextLine line{ font, text, options };
 		const DrawableText label{ font, text, rtl, EnableLigatures::No };
-		const auto resolved = font.getResolvedGlyphs(text, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+		const auto resolved = font.getResolvedGlyphs(text, { .direction = rtl, .ligatures = EnableLigatures::No });
 		REQUIRE(line);
 		REQUIRE(line.glyphs().size() == resolved.size());
 		REQUIRE(label.resolvedGlyphs().size() == resolved.size());
@@ -775,7 +776,7 @@ TEST_CASE("TextShaping.arabic_repeated_fallback_context")
 			CAPTURE(word.toUTF8());
 			base -= word.size();
 			const TextLine part{ font, word, options };
-			const auto ids = font.getResolvedGlyphs(word, rtl, EnableFontFallback::Yes, EnableLigatures::No);
+			const auto ids = font.getResolvedGlyphs(word, { .direction = rtl, .ligatures = EnableLigatures::No });
 			REQUIRE(part.glyphs().size() == ids.size());
 			REQUIRE((index + ids.size()) <= resolved.size());
 			for (size_t j = 0; j < ids.size(); ++j, ++index)
@@ -791,7 +792,8 @@ TEST_CASE("TextShaping.arabic_repeated_fallback_context")
 				pen += expected.advance;
 				for (const auto& g : { resolved[index], label.resolvedGlyphs()[index] })
 				{
-					CHECK(g.pos == (base + ids[j].pos));
+					CHECK(g.source() == actual.source);
+					CHECK(g.source() == TextRange{ base + ids[j].pos, base + ids[j].endPos });
 					CHECK(g.fontIndex == ids[j].fontIndex);
 					CHECK(g.glyphIndex == ids[j].glyphIndex);
 				}

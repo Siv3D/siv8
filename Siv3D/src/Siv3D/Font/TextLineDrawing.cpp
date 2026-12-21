@@ -190,7 +190,7 @@ namespace s3d
 	{
 		auto& face = (glyph.fontIndex ? m_fallbacks[glyph.fontIndex - 1] : m_primary);
 		const double top = (baselineY - face.ascender);
-		drawGlyph(face, glyph.glyphIndex, index, origin, top, (top + face.height));
+		drawGlyph(face, glyph.glyphIndex, index, glyph.source(), origin, top, (top + face.height));
 	}
 
 	void DrawableTextDrawing::drawRun(const std::span<const TextLineGlyph> glyphs, const size_t first, const Vec2 baseline)
@@ -201,7 +201,7 @@ namespace s3d
 		for (size_t i = 0; i < glyphs.size(); ++i)
 		{
 			const auto& glyph = glyphs[i];
-			drawGlyph(m_primary, glyph.glyphIndex, static_cast<int32>(first + i),
+			drawGlyph(m_primary, glyph.glyphIndex, static_cast<int32>(first + i), glyph.source,
 				(baseline + glyph.pen + glyph.offset), top, (top + m_primary.height));
 		}
 	}
@@ -210,11 +210,11 @@ namespace s3d
 		const double top, const double bottom)
 	{
 		auto& face = (glyph.fontIndex ? m_fallbacks[glyph.fontIndex - 1] : m_primary);
-		drawGlyph(face, glyph.glyphIndex, index, origin, top, bottom);
+		drawGlyph(face, glyph.glyphIndex, index, glyph.source(), origin, top, bottom);
 	}
 
-	void DrawableTextDrawing::drawGlyph(Face& face, const GlyphIndex glyphIndex, const int32 index, Vec2 origin,
-		const double top, const double bottom)
+	void DrawableTextDrawing::drawGlyph(Face& face, const GlyphIndex glyphIndex, const int32 index, const TextRange source,
+		Vec2 origin, const double top, const double bottom)
 	{
 		if (face.shader != m_activeShader)
 		{
@@ -250,7 +250,16 @@ namespace s3d
 		}
 		const Vec2 pos = GlyphPosition(cached, origin, face.scale, face.snap);
 		// 空白のように画像が空の字形もエフェクトに渡す。
-		m_effect.draw(region, GlyphContext{ pos, index, m_totalGlyphCount, top, bottom, m_direction, face.color });
+		m_effect.draw(region, GlyphContext{
+			.pos = pos,
+			.index = index,
+			.totalGlyphCount = m_totalGlyphCount,
+			.top = top,
+			.bottom = bottom,
+			.readingDirection = m_direction,
+			.isColorGlyph = face.color,
+			.isEllipsis = (source.begin == source.end),
+			.source = source });
 	}
 
 	bool CFont::prepareTextRuns(const std::span<const TextLineRun> runs, const std::span<const TextLineGlyph> glyphs)

@@ -80,7 +80,7 @@ namespace
 		const Glyph repeated = GetSingleGlyph(font, ch, direction, api);
 		CheckSameGlyph(repeated, actual);
 		// This fresh Font has no fallback fonts, including for the notdef case.
-		const auto glyphs = font.getGlyphs(StringView{ &ch, 1 }, EnableLigatures::No, direction);
+		const auto glyphs = font.getGlyphs(StringView{ &ch, 1 }, { .direction = direction, .ligatures = EnableLigatures::No });
 		REQUIRE(glyphs.size() == 1);
 		CheckSameGlyph(actual, glyphs.front());
 	}
@@ -192,10 +192,10 @@ TEST_CASE("FontGlyph.preload_matches_drawing")
 	{
 		CAPTURE(direction);
 		const Font font{ FontMethod::MSDF, 40, 3, Typeface::CJK_Regular_JP };
-		REQUIRE(font.preload(U"\t\r\n", EnableLigatures::Yes, direction));
+		REQUIRE(font.preload(U"\t\r\n", { .direction = direction }));
 		CHECK_FALSE(font.getTexture());
 		const auto text = font(direction, U"「縦。」AVか\u3099");
-		REQUIRE(font.preload(text.text(), EnableLigatures::Yes, direction));
+		REQUIRE(font.preload(text.text(), { .direction = direction }));
 		REQUIRE(font.getTexture());
 		font.setBufferThickness(9);
 		CHECK(text.draw(Vec2{ 0, 0 }, TextEffect::NoDraw{}) == text.region());
@@ -311,6 +311,7 @@ TEST_CASE("FontGlyph.fallback_ownership")
 	ObservedFont japanese{ 40, Typeface::Regular };
 	const auto iconsLife = icons.lifetime();
 	const auto japaneseLife = japanese.lifetime();
+	Font retained;
 	{
 		const Font latin{ 40, Typeface::ChangaOne_Italic };
 		const Font copy = latin;
@@ -335,9 +336,69 @@ TEST_CASE("FontGlyph.fallback_ownership")
 		REQUIRE(glyphs.size() == 2);
 		CHECK(glyphs[0].fontIndex == 1);
 		CHECK(glyphs[1].fontIndex == 2);
+		retained = copy.getGlyphFont(glyphs[1]);
+		REQUIRE(retained);
+		CHECK(retained.getGlyphIndex(U'あ') == glyphs[1].glyphIndex);
 	}
 	CHECK(iconsLife.expired());
+	CHECK_FALSE(japaneseLife.expired());
+	retained.release();
 	CHECK(japaneseLife.expired());
+}
+
+TEST_CASE("FontGlyph.batch_matches_label")
+{
+	const Font latin{ 40, Typeface::ChangaOne_Italic };
+	const Font japanese{ 32, Typeface::Regular };
+	REQUIRE(latin.addFallback(japanese));
+	CHECK_FALSE(latin.hasGlyph(U"あ"));
+	CHECK_FALSE(latin.hasGlyph(U"AB"));
+	CHECK_FALSE(latin.getGlyphFont({ .fontIndex = 2 }));
+	CHECK(Font{}.getResolvedGlyphs(U"A").isEmpty());
+	constexpr GlyphOptions options{ .direction = ReadingDirection::RightToLeft, .ligatures = EnableLigatures::No };
+	constexpr StringView text = U"AB\tC\r\nあい\nXY";
+	constexpr size_t order[]{ 3, 2, 1, 0, 4, 5, 7, 6, 8, 10, 9 };
+	const DrawableText label{ latin, String{ text }, options.direction, options.ligatures };
+	const auto resolved = latin.getResolvedGlyphs(text, options);
+	REQUIRE(resolved.size() == std::size(order));
+	REQUIRE(label.resolvedGlyphs().size() == resolved.size());
+	REQUIRE(latin.getGlyphs(U"\t\r\n", options).size() == 3);
+	CHECK_FALSE(latin.getTexture());
+	CHECK_FALSE(japanese.getTexture());
+
+	const auto glyphs = latin.getGlyphs(text, options);
+	const auto outlines = latin.generateOutlineGlyphs(text, CloseRing::Yes, options);
+	const auto polygons = latin.generatePolygonGlyphs(text, options);
+	REQUIRE(glyphs.size() == resolved.size());
+	REQUIRE(outlines.size() == resolved.size());
+	REQUIRE(polygons.size() == resolved.size());
+	for (size_t i = 0; i < resolved.size(); ++i)
+	{
+		CAPTURE(i);
+		const size_t pos = order[i];
+		const auto ch = text[pos];
+		const auto& glyph = resolved[i];
+		const auto& actual = label.resolvedGlyphs()[i];
+		CHECK(glyph.source() == TextRange{ pos, pos + 1 });
+		CHECK(actual.source() == glyph.source());
+		CHECK(actual.fontIndex == glyph.fontIndex);
+		CHECK(actual.glyphIndex == glyph.glyphIndex);
+		CHECK(glyphs[i].codePoint == ch);
+		CHECK(glyphs[i].glyphIndex == glyph.glyphIndex);
+		CHECK(outlines[i].glyphIndex == glyph.glyphIndex);
+		CHECK(polygons[i].glyphIndex == glyph.glyphIndex);
+		if (IsControl(ch))
+		{
+			CHECK_FALSE(glyphs[i].texture.texture);
+			CHECK(outlines[i].rings.isEmpty());
+			CHECK(polygons[i].polygons.isEmpty());
+			continue;
+		}
+		const auto source = label.font().getGlyphFont(actual);
+		REQUIRE(source == (((ch == U'あ') || (ch == U'い')) ? japanese : latin));
+		REQUIRE(glyph.glyphIndex == source.getGlyphIndex(ch));
+		CheckSameGlyph(glyphs[i], source.getGlyphByGlyphIndex(glyph.glyphIndex, options.direction));
+	}
 }
 
 TEST_CASE("FontGlyph.fallback_clusters")
@@ -359,16 +420,20 @@ TEST_CASE("FontGlyph.fallback_clusters")
 		constexpr StringView combined = U"A\u031A";
 		for (const StringView input : { StringView{ U"あいう" }, combined, StringView{ longText } })
 		{
-			const auto glyphs = latin.getResolvedGlyphs(input, direction);
-			const auto expected = japanese.getResolvedGlyphs(input, direction);
+			const auto glyphs = latin.getResolvedGlyphs(input, { .direction = direction });
+			const auto expected = japanese.getResolvedGlyphs(input, { .direction = direction });
 			REQUIRE(glyphs.size() == expected.size());
 			CHECK(std::equal(glyphs.begin(), glyphs.end(), expected.begin(), [](const auto& a, const auto& b)
 			{
-				return ((a.fontIndex == 1) && (a.glyphIndex == b.glyphIndex) && (a.pos == b.pos));
+				return ((a.fontIndex == 1) && (a.glyphIndex == b.glyphIndex) && (a.source() == b.source()));
 			}));
 		}
 
-		const auto mixed = latin.getResolvedGlyphs(U"AあいBう", direction);
+		for (const auto& glyph : latin.getResolvedGlyphs(combined, { .direction = direction }))
+		{
+			CHECK(glyph.source() == TextRange{ 0, 2 });
+		}
+		const auto mixed = latin.getResolvedGlyphs(U"AあいBう", { .direction = direction });
 		REQUIRE(mixed.size() == 5);
 		for (uint32 i = 0; i < 5; ++i)
 		{
@@ -377,7 +442,7 @@ TEST_CASE("FontGlyph.fallback_clusters")
 			CHECK(mixed[i].fontIndex == (((pos == 0) || (pos == 3)) ? 0u : 1u));
 		}
 
-		const auto unresolved = latin.getResolvedGlyphs(U"あ", direction, EnableFontFallback::No);
+		const auto unresolved = latin.getResolvedGlyphs(U"あ", { .direction = direction }, EnableFontFallback::No);
 		REQUIRE(unresolved.size() == 1);
 		CHECK(unresolved.front().glyphIndex == GlyphIndexNotdef);
 	}
@@ -425,7 +490,7 @@ TEST_CASE("FontGlyph.fallback_priority_and_missing")
 	REQUIRE(icons.hasGlyph(icon));
 	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::RightToLeft })
 	{
-		const auto glyphs = latin.getResolvedGlyphs(U"あ\U000F02DC\U0010FFFFい", direction);
+		const auto glyphs = latin.getResolvedGlyphs(U"あ\U000F02DC\U0010FFFFい", { .direction = direction });
 		constexpr uint32 fonts[]{ 2, 1, 0, 2 };
 		REQUIRE(glyphs.size() == 4);
 		for (uint32 i = 0; i < 4; ++i)
@@ -466,12 +531,12 @@ TEST_CASE("FontGlyph.fallback_ligatures_around_missing_cluster")
 	constexpr StringView text = U"office\U0010FFFFoffice";
 	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::RightToLeft })
 	{
-		const auto expected = reference.getResolvedGlyphs(text, direction);
+		const auto expected = reference.getResolvedGlyphs(text, { .direction = direction });
 		if (direction == ReadingDirection::LeftToRight)
 		{
 			REQUIRE(expected.size() < text.size());
 		}
-		const auto actual = primary.getResolvedGlyphs(text, direction);
+		const auto actual = primary.getResolvedGlyphs(text, { .direction = direction });
 		REQUIRE(actual.size() == expected.size());
 		for (size_t i = 0; i < actual.size(); ++i)
 		{

@@ -93,6 +93,9 @@ namespace s3d
 		[[nodiscard]]
 		const Font& getFallbackFont(Font::IDType handleID, uint32 fontIndex) override;
 
+		[[nodiscard]]
+		Font getGlyphFont(Font::IDType handleID, uint32 fontIndex) override;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	getInfo
@@ -188,13 +191,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		Array<ResolvedGlyph> getResolvedGlyphs(Font::IDType handleID, StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures) override;
+		Array<ResolvedGlyph> getResolvedGlyphs(const Font& font, StringView s, GlyphOptions options, EnableFontFallback enableFontFallback) override;
 
 		[[nodiscard]]
 		bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options, bool multiline) override;
 
 		[[nodiscard]]
 		bool getLigatureCarets(Font::IDType handleID, GlyphIndex glyphIndex, double size, std::span<double> positions) override;
+
+		[[nodiscard]]
+		bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs) override;
 
 		bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
 			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader) override;
@@ -218,7 +224,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		Array<OutlineGlyph> generateOutlineGlyphs(Font::IDType handleID, StringView s, CloseRing closeRing, EnableLigatures enableLigatures, ReadingDirection readingDirection) override;
+		Array<OutlineGlyph> generateOutlineGlyphs(const Font& font, StringView s, CloseRing closeRing, GlyphOptions options) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -236,7 +242,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		Array<PolygonGlyph> generatePolygonGlyphs(Font::IDType handleID, StringView s, EnableLigatures enableLigatures, ReadingDirection readingDirection) override;
+		Array<PolygonGlyph> generatePolygonGlyphs(const Font& font, StringView s, GlyphOptions options) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -262,7 +268,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool preload(const Font& font, StringView text, EnableLigatures ligatures, ReadingDirection direction) override;
+		bool preload(const Font& font, StringView text, GlyphOptions options) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -352,9 +358,6 @@ namespace s3d
 		AssetHandleManager<Font::IDType, FontData> m_fonts{ "Font" };
 
 		std::unique_ptr<FontShader> m_shader;
-
-		[[nodiscard]]
-		bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs);
 
 		struct RunFont
 		{

@@ -262,6 +262,13 @@ namespace s3d
 		return m_fonts[handleID]->getFallbackFonts()[fontIndex - 1].font;
 	}
 
+	Font CFont::getGlyphFont(const Font::IDType handleID, const uint32 fontIndex)
+	{
+		const auto& fallbacks = m_fonts[handleID]->getFallbackFonts();
+		const size_t index = (fontIndex - 1);
+		return ((index < fallbacks.size()) ? fallbacks[index].font : Font{});
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	getInfo
@@ -375,17 +382,6 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	getResolvedGlyphs
-	//
-	////////////////////////////////////////////////////////////////
-
-	Array<ResolvedGlyph> CFont::getResolvedGlyphs(const Font::IDType handleID, const StringView s, const ReadingDirection readingDirection, const EnableFontFallback enableFontFallback, const EnableLigatures enableLigatures)
-	{
-		return m_fonts[handleID]->getResolvedGlyphs(s, readingDirection, enableFontFallback, enableLigatures);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	getLigatureCarets
 	//
 	////////////////////////////////////////////////////////////////
@@ -413,22 +409,23 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<OutlineGlyph> CFont::generateOutlineGlyphs(const Font::IDType handleID, const StringView s, const CloseRing closeRing, const EnableLigatures enableLigatures, const ReadingDirection readingDirection)
+	Array<OutlineGlyph> CFont::generateOutlineGlyphs(const Font& primary, const StringView s, const CloseRing closeRing, const GlyphOptions options)
 	{
-		const auto& font = m_fonts[handleID];
+		const auto& font = m_fonts[primary.id()];
 		const auto& fallbacks = font->getFallbackFonts();
-		const Array<ResolvedGlyph> resolvedGlyphs = font->getResolvedGlyphs(s, readingDirection, EnableFontFallback::Yes, enableLigatures);
-		
-		Array<OutlineGlyph> outlineGlyphs(Arg::reserve = resolvedGlyphs.size());
+		const auto resolved = getResolvedGlyphs(primary, s, options, EnableFontFallback::Yes);
+		Array<OutlineGlyph> result(Arg::reserve = resolved.size());
+		for (const auto& glyph : resolved)
 		{
-			for (const auto& resolvedGlyph : resolvedGlyphs)
+			if (IsControl(s[glyph.pos]))
 			{
-				auto* source = (resolvedGlyph.fontIndex ? fallbacks[resolvedGlyph.fontIndex - 1].data : font);
-				outlineGlyphs.emplace_back(RenderOutlineGlyph(source->getFace(), resolvedGlyph.glyphIndex, closeRing, source->getInfo(), readingDirection));
+				result.emplace_back();
+				continue;
 			}
+			auto* source = (glyph.fontIndex ? fallbacks[glyph.fontIndex - 1].data : font);
+			result.emplace_back(RenderOutlineGlyph(source->getFace(), glyph.glyphIndex, closeRing, source->getInfo(), options.direction));
 		}
-
-		return outlineGlyphs;
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -445,26 +442,27 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	renderPolygons
+	//	generatePolygonGlyphs
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<PolygonGlyph> CFont::generatePolygonGlyphs(const Font::IDType handleID, const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection)
+	Array<PolygonGlyph> CFont::generatePolygonGlyphs(const Font& primary, const StringView s, const GlyphOptions options)
 	{
-		const auto& font = m_fonts[handleID];
+		const auto& font = m_fonts[primary.id()];
 		const auto& fallbacks = font->getFallbackFonts();
-		const Array<ResolvedGlyph> resolvedGlyphs = font->getResolvedGlyphs(s, readingDirection, EnableFontFallback::Yes, enableLigatures);
-		
-		Array<PolygonGlyph> polygonGlyphs(Arg::reserve = resolvedGlyphs.size());
+		const auto resolved = getResolvedGlyphs(primary, s, options, EnableFontFallback::Yes);
+		Array<PolygonGlyph> result(Arg::reserve = resolved.size());
+		for (const auto& glyph : resolved)
 		{
-			for (const auto& resolvedGlyph : resolvedGlyphs)
+			if (IsControl(s[glyph.pos]))
 			{
-				auto* source = (resolvedGlyph.fontIndex ? fallbacks[resolvedGlyph.fontIndex - 1].data : font);
-				polygonGlyphs.emplace_back(RenderPolygonGlyph(source->getFace(), resolvedGlyph.glyphIndex, source->getInfo(), readingDirection));
+				result.emplace_back();
+				continue;
 			}
+			auto* source = (glyph.fontIndex ? fallbacks[glyph.fontIndex - 1].data : font);
+			result.emplace_back(RenderPolygonGlyph(source->getFace(), glyph.glyphIndex, source->getInfo(), options.direction));
 		}
-
-		return polygonGlyphs;
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -532,7 +530,7 @@ namespace s3d
 	{
 		const auto& font = m_fonts[handleID];
 		auto& mainCache = font->getGlyphCache();
-		if (not mainCache.preload(*font, resolvedGlyphs, 0, readingDirection))
+		if (not mainCache.preload(*font, s, resolvedGlyphs, 0, readingDirection))
 		{
 			return{};
 		}
@@ -541,6 +539,12 @@ namespace s3d
 		Array<Glyph> glyphs(Arg::reserve = resolvedGlyphs.size());
 		for (const auto& resolvedGlyph : resolvedGlyphs)
 		{
+			const char32 ch = s[resolvedGlyph.pos];
+			if (IsControl(ch))
+			{
+				glyphs.emplace_back().codePoint = ch;
+				continue;
+			}
 			auto* cache = &mainCache;
 			if (resolvedGlyph.fontIndex != 0)
 			{
@@ -557,7 +561,7 @@ namespace s3d
 				{
 					auto& source = *fallbacks[index].data;
 					fallbackCache = &source.getGlyphCache();
-					if (not fallbackCache->preload(source, resolvedGlyphs, resolvedGlyph.fontIndex, readingDirection))
+					if (not fallbackCache->preload(source, s, resolvedGlyphs, resolvedGlyph.fontIndex, readingDirection))
 					{
 						return{};
 					}
@@ -567,7 +571,7 @@ namespace s3d
 
 			auto [glyphInfo, textureRegion] = cache->getGlyph(resolvedGlyph.glyphIndex, readingDirection);
 			auto& glyph = glyphs.emplace_back(glyphInfo);
-			glyph.codePoint = s[resolvedGlyph.pos];
+			glyph.codePoint = ch;
 			glyph.texture = std::move(textureRegion);
 		}
 

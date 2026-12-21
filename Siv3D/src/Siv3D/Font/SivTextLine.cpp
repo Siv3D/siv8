@@ -368,7 +368,13 @@ namespace s3d
 			return true;
 		}
 
-		// preload と DrawableText は同じ文字体系・方向・合字設定で字形を選ぶ。
+		[[nodiscard]]
+		ResolvedGlyph ToResolvedGlyph(const ShapedGlyph& glyph) noexcept
+		{
+			return{ glyph.fontIndex, glyph.glyphIndex, static_cast<uint32>(glyph.source.begin), static_cast<uint32>(glyph.source.end) };
+		}
+
+		// 文字列一括取得、preload、DrawableText は同じ文字体系・方向・合字設定で字形を選ぶ。
 		[[nodiscard]]
 		bool ShapeLabel(const Font& font, FontData& data, const StringView text, const ReadingDirection direction,
 			const EnableLigatures ligatures, const EnableFontFallback fallback, const auto& emit)
@@ -453,7 +459,26 @@ namespace s3d
 		}
 	}
 
-	bool CFont::preload(const Font& font, const StringView text, const EnableLigatures ligatures, const ReadingDirection direction)
+	Array<ResolvedGlyph> CFont::getResolvedGlyphs(const Font& font, const StringView text, const GlyphOptions options, const EnableFontFallback fallback)
+	{
+		if ((not font) || text.isEmpty())
+		{
+			return{};
+		}
+		Array<ResolvedGlyph> result(Arg::reserve = text.size());
+		const auto append = [&](const ShapedGlyph& glyph)
+		{
+			result.push_back(ToResolvedGlyph(glyph));
+			return true;
+		};
+		if (not ShapeLabel(font, *m_fonts[font.id()], text, options.direction, options.ligatures, fallback, append))
+		{
+			return{};
+		}
+		return result;
+	}
+
+	bool CFont::preload(const Font& font, const StringView text, const GlyphOptions options)
 	{
 		if (not font)
 		{
@@ -466,7 +491,7 @@ namespace s3d
 		{
 			return (IsControl(text[glyph.source.begin]) || cache.cache(data, glyph.glyphIndex, ReadingDirection::LeftToRight));
 		};
-		return (ShapeLabel(font, data, text, direction, ligatures, EnableFontFallback::No, prepare) && cache.updateTexture());
+		return (ShapeLabel(font, data, text, options.direction, options.ligatures, EnableFontFallback::No, prepare) && cache.updateTexture());
 	}
 
 	void CFont::resolveDrawableText(const DrawableText& label, const EnableLigatures ligatures)
@@ -481,7 +506,7 @@ namespace s3d
 		source.positions.reserve(source.text.size());
 		const auto append = [&](const ShapedGlyph& glyph)
 		{
-			source.glyphs.push_back({ glyph.fontIndex, glyph.glyphIndex, static_cast<uint32>(glyph.source.begin) });
+			source.glyphs.push_back(ToResolvedGlyph(glyph));
 			source.positions.push_back({ glyph.advance, glyph.offset });
 			return true;
 		};

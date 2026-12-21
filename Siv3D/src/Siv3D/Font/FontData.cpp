@@ -260,7 +260,7 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	getResolvedGlyphs
+	//	shapeRun
 	//
 	////////////////////////////////////////////////////////////////
 
@@ -479,7 +479,7 @@ namespace s3d
 			static constexpr uint32 MaxLength = 8;
 
 			bool shape(const StringView text, FontData& font, const uint32 begin, const uint32 end,
-				const auto& form, HarfBuzzGlyphs& glyphs, HarfBuzzPositions* positions)
+				const auto& form, HarfBuzzGlyphs& glyphs, HarfBuzzPositions& positions)
 			{
 				// 異なる語が続くときは検索と複製を抑える。途中で反復が始まれば再び利用できる。
 				if ((m_attempts++ % 128) >= 16)
@@ -519,10 +519,7 @@ namespace s3d
 					}
 					item.begin = begin;
 					glyphs = { item.glyphs.data(), item.count };
-					if (positions)
-					{
-						*positions = { item.positions.data(), item.count };
-					}
+					positions = { item.positions.data(), item.count };
 					return true;
 				}
 
@@ -541,10 +538,7 @@ namespace s3d
 					item.begin = begin;
 					item.count = glyphs.size();
 					std::copy(glyphs.begin(), glyphs.end(), item.glyphs.begin());
-					if (positions)
-					{
-						std::copy(positions->begin(), positions->end(), item.positions.begin());
-					}
+					std::copy(positions.begin(), positions.end(), item.positions.begin());
 					m_next = ((m_next + 1) % m_items.size());
 					m_count = Min((m_count + 1), m_items.size());
 				}
@@ -675,7 +669,7 @@ namespace s3d
 			}
 
 			void collect(const HarfBuzzGlyphs primary, const size_t first, const size_t last, const uint32 runEnd,
-				const HarfBuzzGlyphs candidate, const HarfBuzzPositions* pos, const FontData& font)
+				const HarfBuzzGlyphs candidate, const HarfBuzzPositions pos, const FontData& font)
 			{
 				if (count == candidates.size())
 				{
@@ -684,7 +678,7 @@ namespace s3d
 				auto& face = candidates[count++];
 				face.owner = &font;
 				face.glyphs = candidate;
-				face.positions = (pos ? *pos : HarfBuzzPositions{});
+				face.positions = pos;
 				// 短い語のキャッシュは別の書体の形成でも入れ替わる。
 				if (candidate.size() <= JoiningCache::MaxLength)
 				{
@@ -746,7 +740,7 @@ namespace s3d
 
 			// 同じ書体で隣り合う採用区間は、合字とその前後の GPOS を含めてまとめて使う。
 			// 隣の合字だけが別の書体になった場合は、採用しなかった合字との位置調整を持ち込まない。
-			bool emit(const size_t first, const uint32 runEnd, size_t& pending, HarfBuzzPositions* positions,
+			bool emit(const size_t first, const uint32 runEnd, size_t& pending, HarfBuzzPositions& positions,
 				const auto& resolve, const auto& append) const
 			{
 				for (size_t i = 0; i < parts.size();)
@@ -775,10 +769,7 @@ namespace s3d
 						return false;
 					}
 					const auto& face = candidates[part.fontIndex - 1];
-					if (positions)
-					{
-						*positions = face.positions;
-					}
+					positions = face.positions;
 					append(face.glyphs, part.begin, part.end, part.fontIndex, runEnd);
 					pending = (first + i);
 				}
@@ -788,7 +779,7 @@ namespace s3d
 
 		bool ResolveFallbacks(const StringView text, const HarfBuzzGlyphs primary, const uint32 runEnd, const bool rtl,
 			const Array<FontData::FallbackFont>& fallbacks, const auto& form, const auto& append,
-			const hb_script_t script, HarfBuzzPositions* positions)
+			const hb_script_t script, HarfBuzzPositions& positions)
 		{
 			if (not rtl)
 			{
@@ -862,43 +853,6 @@ namespace s3d
 			return resolve(pending, primary.size());
 		}
 	}
-
-	Array<ResolvedGlyph> FontData::getResolvedGlyphs(const StringView s, const ReadingDirection readingDirection, const EnableFontFallback enableFontFallback, const EnableLigatures enableLigatures)
-	{
-		const auto primary = m_face->getHarfBuzzGlyphInfo(s, enableLigatures, readingDirection);
-		if ((not enableFontFallback) || m_fallbackFonts.isEmpty())
-		{
-			Array<ResolvedGlyph> result(primary.size());
-			for (size_t i = 0; i < primary.size(); ++i)
-			{
-				result[i] = { 0, primary[i].codepoint, primary[i].cluster };
-			}
-			return result;
-		}
-
-		Array<ResolvedGlyph> result(Arg::reserve = primary.size());
-		const auto shape = [&](FontData& fallback, const uint32 begin, const uint32 end, HarfBuzzGlyphs& glyphs)
-		{
-			glyphs = fallback.m_face->getHarfBuzzGlyphInfo(s, enableLigatures, readingDirection, begin, static_cast<int32>(end - begin));
-			return true;
-		};
-		const auto append = [&](const HarfBuzzGlyphs glyphs, const size_t first, const size_t last, const uint32 fontIndex, uint32, bool = false)
-		{
-			for (const auto& glyph : glyphs.subspan(first, last - first))
-			{
-				result.push_back({ fontIndex, glyph.codepoint, glyph.cluster });
-			}
-		};
-		ResolveFallbacks(s, primary, static_cast<uint32>(s.size()), (readingDirection == ReadingDirection::RightToLeft),
-			m_fallbackFonts, shape, append, HB_SCRIPT_ARABIC, nullptr);
-		return result;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	shapeRun
-	//
-	////////////////////////////////////////////////////////////////
 
 	bool FontData::shapeRun(const StringView text, const TextRange range, const hb_script_t script, const hb_language_t language,
 		const ReadingDirection direction, const EnableLigatures ligatures, const double size, Array<ShapedGlyph>& dst,
@@ -974,7 +928,7 @@ namespace s3d
 		}
 
 		const size_t initialSize = dst.size();
-		if (not ResolveFallbacks(text, primary, runEnd, rtl, m_fallbackFonts, shape, append, script, &fallbackPositions))
+		if (not ResolveFallbacks(text, primary, runEnd, rtl, m_fallbackFonts, shape, append, script, fallbackPositions))
 		{
 			dst.resize(initialSize);
 			return false;

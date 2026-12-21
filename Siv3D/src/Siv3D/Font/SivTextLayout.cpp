@@ -972,51 +972,13 @@ namespace s3d
 		return{ pos, m_width, m_height };
 	}
 
+	bool TextLayout::preload() const
+	{
+		return (m_prepared && SIV3D_ENGINE(Font)->prepareTextRuns(m_runs, m_glyphs));
+	}
+
 	bool TextLayout::draw(const Vec2 pos, const ColorF& color) const
 	{
 		return (m_prepared && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, m_lines, pos, color));
-	}
-
-	bool TextLayout::drawPrefix(const size_t graphemeCount, const Vec2 pos, const ColorF& color) const
-	{
-		if (not m_prepared)
-		{
-			return false;
-		}
-		if (graphemeCount == 0)
-		{
-			return true;
-		}
-		const auto& ranges = graphemes();
-		if (ranges.size() <= graphemeCount)
-		{
-			return draw(pos, color);
-		}
-
-		// 生成した省略記号は切断位置の空範囲。最初の非表示書記素まで進んだときに含める。
-		const size_t end = ranges[graphemeCount].begin;
-		const auto last = std::lower_bound(m_runs.begin(), m_runs.end(), end,
-			[](const TextLineRun& run, const size_t index) { return (run.source.begin < index); });
-		size_t runCount = (last - m_runs.begin());
-		if (runCount == 0)
-		{
-			return true;
-		}
-
-		// 最後の描画区間だけが途中で終わり得る。合字の一部を描いたり、未表示の字形を準備したりしない。
-		const auto& tail = m_runs[runCount - 1];
-		size_t glyphCount = (tail.firstGlyph + tail.glyphCount);
-		if (end < tail.source.end)
-		{
-			const auto tailGlyphs = m_glyphs.subspan(tail.firstGlyph, tail.glyphCount);
-			const auto stop = std::upper_bound(tailGlyphs.begin(), tailGlyphs.end(), end,
-				[](const size_t index, const TextLineGlyph& glyph) { return (index < glyph.source.end); });
-			glyphCount = tail.firstGlyph + (stop - tailGlyphs.begin());
-			if (stop == tailGlyphs.begin())
-			{
-				--runCount;
-			}
-		}
-		return SIV3D_ENGINE(Font)->drawTextLines(m_runs.subspan(0, runCount), m_glyphs.subspan(0, glyphCount), m_lines, pos, color);
 	}
 }

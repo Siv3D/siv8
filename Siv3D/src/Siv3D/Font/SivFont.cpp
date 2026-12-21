@@ -495,9 +495,20 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	[[nodiscard]]
-	Array<ResolvedGlyph> Font::getResolvedGlyphs(const StringView s, const ReadingDirection readingDirection, const EnableFontFallback enableFontFallback, const EnableLigatures enableLigatures) const
+	Array<ResolvedGlyph> Font::getResolvedGlyphs(const StringView s, const GlyphOptions options, const EnableFontFallback enableFontFallback) const
 	{
-		return SIV3D_ENGINE(Font)->getResolvedGlyphs(m_handle->id(), s, readingDirection, enableFontFallback, enableLigatures);
+		return SIV3D_ENGINE(Font)->getResolvedGlyphs(*this, s, options, enableFontFallback);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getGlyphFont
+	//
+	////////////////////////////////////////////////////////////////
+
+	Font Font::getGlyphFont(const ResolvedGlyph& glyph) const
+	{
+		return (glyph.fontIndex ? SIV3D_ENGINE(Font)->getGlyphFont(id(), glyph.fontIndex) : *this);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -535,9 +546,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<OutlineGlyph> Font::generateOutlineGlyphs(const StringView s, const CloseRing closeRing, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	Array<OutlineGlyph> Font::generateOutlineGlyphs(const StringView s, const CloseRing closeRing, const GlyphOptions options) const
 	{
-		return SIV3D_ENGINE(Font)->generateOutlineGlyphs(m_handle->id(), s, closeRing, enableLigatures, readingDirection);
+		return SIV3D_ENGINE(Font)->generateOutlineGlyphs(*this, s, closeRing, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -575,9 +586,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<PolygonGlyph> Font::generatePolygonGlyphs(const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	Array<PolygonGlyph> Font::generatePolygonGlyphs(const StringView s, const GlyphOptions options) const
 	{
-		return SIV3D_ENGINE(Font)->generatePolygonGlyphs(m_handle->id(), s, enableLigatures, readingDirection);
+		return SIV3D_ENGINE(Font)->generatePolygonGlyphs(*this, s, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -644,9 +655,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool Font::preload(const StringView chars, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	bool Font::preload(const StringView chars, const GlyphOptions options) const
 	{
-		return SIV3D_ENGINE(Font)->preload(*this, chars, enableLigatures, readingDirection);
+		return SIV3D_ENGINE(Font)->preload(*this, chars, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -697,9 +708,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<Glyph> Font::getGlyphs(const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	Array<Glyph> Font::getGlyphs(const StringView s, const GlyphOptions options) const
 	{
-		return SIV3D_ENGINE(Font)->getGlyphs(m_handle->id(), s, getResolvedGlyphs(s, readingDirection, EnableFontFallback::Yes, enableLigatures), readingDirection);
+		return SIV3D_ENGINE(Font)->getGlyphs(m_handle->id(), s, getResolvedGlyphs(s, options), options.direction);
 	}
 
 	////////////////////////////////////////////////////////////////

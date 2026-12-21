@@ -109,6 +109,9 @@ namespace s3d
 		[[nodiscard]]
 		virtual const Font& getFallbackFont(Font::IDType handleID, uint32 fontIndex) = 0;
 
+		[[nodiscard]]
+		virtual Font getGlyphFont(Font::IDType handleID, uint32 fontIndex) = 0;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	getInfo
@@ -198,10 +201,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual Array<ResolvedGlyph> getResolvedGlyphs(Font::IDType handleID, StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures) = 0;
+		virtual Array<ResolvedGlyph> getResolvedGlyphs(const Font& font, StringView s, GlyphOptions options, EnableFontFallback enableFontFallback) = 0;
 
 		[[nodiscard]]
 		virtual bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options, bool multiline) = 0;
+
+		[[nodiscard]]
+		virtual bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs) = 0;
 
 		virtual bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
 			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader = nullptr) = 0;
@@ -225,7 +231,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual Array<OutlineGlyph> generateOutlineGlyphs(Font::IDType handleID, StringView s, CloseRing closeRing, EnableLigatures enableLigatures, ReadingDirection readingDirection) = 0;
+		virtual Array<OutlineGlyph> generateOutlineGlyphs(const Font& font, StringView s, CloseRing closeRing, GlyphOptions options) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -243,7 +249,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual Array<PolygonGlyph> generatePolygonGlyphs(Font::IDType handleID, StringView s, EnableLigatures enableLigatures, ReadingDirection readingDirection) = 0;
+		virtual Array<PolygonGlyph> generatePolygonGlyphs(const Font& font, StringView s, GlyphOptions options) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -269,7 +275,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual bool preload(const Font& font, StringView text, EnableLigatures ligatures, ReadingDirection direction) = 0;
+		virtual bool preload(const Font& font, StringView text, GlyphOptions options) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

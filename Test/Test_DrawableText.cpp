@@ -16,6 +16,8 @@ namespace
 		mutable Array<Point> indices;
 		mutable Array<Vec2> lineBounds;
 		mutable Array<ReadingDirection> directions;
+		mutable Array<TextRange> sources;
+		mutable Array<int32> ellipsisIndices;
 
 		void draw(const TextureRegion&, const GlyphContext& context) const override
 		{
@@ -23,6 +25,11 @@ namespace
 			indices.emplace_back(context.index, context.totalGlyphCount);
 			lineBounds.emplace_back(context.top, context.bottom);
 			directions.push_back(context.readingDirection);
+			sources.push_back(context.source);
+			if (context.isEllipsis)
+			{
+				ellipsisIndices.push_back(context.index);
+			}
 		}
 	};
 }
@@ -92,6 +99,8 @@ TEST_CASE("DrawableText.effect_replaces_active_label")
 		CHECK(actual.indices == expected.indices);
 		CHECK(actual.lineBounds == expected.lineBounds);
 		CHECK(actual.directions == expected.directions);
+		CHECK(actual.sources == expected.sources);
+		CHECK(actual.ellipsisIndices == expected.ellipsisIndices);
 	};
 
 	// The label is the only owner of the primary and fallback fonts when drawing starts.
@@ -186,6 +195,7 @@ TEST_CASE("DrawableText.positioned_marks_and_spacing")
 		GlyphPositions direct;
 		CHECK(text.drawBase(size, pos, direct) == line.regionBase(pos));
 		REQUIRE(direct.positions.size() == 3);
+		CHECK(direct.sources == Array<TextRange>{ { 0, 2 }, { 0, 2 }, { 2, 3 } });
 		CHECK(direct.lineBounds[1] == direct.lineBounds[0]);
 		const auto glyph = font.getGlyphByGlyphIndex(mark.glyphIndex);
 		CHECK(direct.positions[1] == (pos + mark.pen + mark.offset + glyph.getBase(1.5)));
@@ -209,6 +219,7 @@ TEST_CASE("DrawableText.positioned_marks_and_spacing")
 		GlyphPositions wrapped;
 		REQUIRE(text.draw(style, size, twoRows, wrapped).fits());
 		REQUIRE(wrapped.positions.size() == 3);
+		CHECK(wrapped.sources == direct.sources);
 		CHECK(wrapped.positions[1] == spaced.positions[1]);
 		CHECK(wrapped.positions[2] == spaced.positions[0].movedBy(0, line.height()));
 		style.characterSpacing = -1000;
@@ -224,6 +235,28 @@ TEST_CASE("DrawableText.positioned_marks_and_spacing")
 		REQUIRE(output.readAsImage(actual));
 		CHECK(actual == reference);
 	}
+}
+
+TEST_CASE("DrawableText.effect_source_ranges")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const auto label = font(U"office…\nAB");
+	GlyphPositions direct;
+	label.draw(0, 0, direct);
+	CHECK(direct.sources == Array<TextRange>{ { 0, 1 }, { 1, 4 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 8, 9 }, { 9, 10 } });
+	CHECK(direct.ellipsisIndices.isEmpty());
+
+	// The original U+2026 and the generated marker are adjacent.
+	GlyphPositions clipped;
+	const auto result = label.draw(RectF{ 0, 0, 400, font.height() }, clipped);
+	REQUIRE(result.isTruncated());
+	CHECK(result.hiddenRange == TextRange{ 7, 10 });
+	CHECK(clipped.sources == Array<TextRange>{ { 0, 1 }, { 1, 4 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 7 } });
+	CHECK(clipped.ellipsisIndices == Array<int32>{ 5 });
+
+	GlyphPositions rtl;
+	font(ReadingDirection::RightToLeft, U"AB\nCD").draw(0, 0, rtl);
+	CHECK(rtl.sources == Array<TextRange>{ { 1, 2 }, { 0, 1 }, { 4, 5 }, { 3, 4 } });
 }
 
 TEST_CASE("DrawableText.area_boundaries_and_indices")
@@ -244,6 +277,8 @@ TEST_CASE("DrawableText.area_boundaries_and_indices")
 	CHECK(text.draw(area, wrapped).region == area);
 	CHECK(direct.indices == Array<Point>{ { 0, 8 }, { 2, 8 }, { 4, 8 }, { 6, 8 } });
 	REQUIRE(wrapped.indices == Array<Point>{ { 0, 4 }, { 1, 4 }, { 2, 4 }, { 3, 4 } });
+	CHECK(direct.sources == Array<TextRange>{ { 0, 1 }, { 2, 3 }, { 4, 5 }, { 6, 7 } });
+	CHECK(wrapped.sources == direct.sources);
 	REQUIRE(direct.positions.size() == 4);
 	CHECK(wrapped.positions[1] == direct.positions[1]);
 	CHECK(wrapped.lineBounds[2].x == (area.y + h));
@@ -571,6 +606,7 @@ TEST_CASE("DrawableText.vertical_cluster_spacing")
 	GlyphPositions drawn;
 	const RectF spaced = text.draw(style, pos, drawn);
 	CHECK(spaced == text.region(style, font.baseSize(), pos));
+	CHECK(drawn.sources == Array<TextRange>{ { 0, 2 }, { 0, 2 }, { 2, 3 } });
 	CHECK(spaced.h == (normal.h + style.characterSpacing));
 	REQUIRE(drawn.lineBounds.size() == 3);
 	CHECK(drawn.lineBounds[0] == drawn.lineBounds[1]);

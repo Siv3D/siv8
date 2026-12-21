@@ -14,7 +14,8 @@ The preview uses the selected source text. The sample never reads the clipboard.
    after 「月の石」 and the letters in “Office”.
 3. To write the selection to the system clipboard, press **Ctrl+C** or
    **Cmd+C**. Paste into a text editor to check the line breaks.
-4. Press **Space** to replay the letter. Press it again to finish immediately.
+4. Press **Space** to replay the letter. Click ahead of the visible text, then
+   click a letter that has appeared. Press **Space** twice to replay and skip.
 
 ## Expected results
 
@@ -25,6 +26,8 @@ The preview uses the selected source text. The sample never reads the clipboard.
 - The kana and its combining mark select together. You can select a single
   letter of the ffi ligature. During playback the three letters appear together.
   The line breaks stay fixed and the selection returns when playback ends.
+- Clicking unrevealed text does nothing. Clicking a visible letter during
+  playback completes the message and starts a new selection there.
 
 ## Complete program
 
@@ -77,7 +80,7 @@ void Main()
 
 	RichText letter;
 	letter.append(U"扉を開くには");
-	size_t anchor = letter.text().size();
+	TextPosition anchor{ letter.text().size() };
 	letter.append(MakeButton(), { .noBreak = true })
 		.append(U"を", { .noBreak = true })
 		.append(U"長押し", { .font = bold, .color = gold, .noBreak = true })
@@ -145,18 +148,25 @@ void Main()
 			width = next;
 			readout = number(width, U" px");
 		}
+		const auto until = layout.positionAfterGraphemes(static_cast<size_t>(progress));
 		if (selecting)
 		{
-			revealing = false;
-			if (const auto hit = layout.hitTest(Cursor::PosF() - origin))
+			const Vec2 point = (Cursor::PosF() - origin);
+			const auto hit = revealing ? layout.hitTest(point, until) : layout.hitTest(point);
+			if (revealing && (not hit || not hit->inside))
 			{
+				selecting = false;
+			}
+			else if (hit)
+			{
+				revealing = false;
 				focus = hit->position;
-				if (MouseL.down()) { anchor = focus.index; }
+				if (MouseL.down()) { anchor = focus; }
 			}
 		}
 
 		// Keep the source positions when the column changes. Only the rectangles move.
-		const TextRange range{ anchor, focus.index };
+		const TextRange range{ anchor.index, focus.index };
 		if (resized || range != previous) { layout.selectionRects(range, highlights); }
 		if (range != previous)
 		{
@@ -181,7 +191,7 @@ void Main()
 		Line{ 855, 328, 1165, 328 }.draw(1, gold.withAlpha(0.24));
 		if (revealing)
 		{
-			layout.drawPrefix(static_cast<size_t>(progress), origin);
+			layout.drawUntil(until, origin);
 			playing.drawBase(855, 312, gold);
 			Line{ 855, 447, 1165, 447 }.drawRounded(5, muted.withAlpha(0.25));
 			Line{ 855, 447, 855 + 310 * progress / length, 447 }.drawRounded(5, cyan);
