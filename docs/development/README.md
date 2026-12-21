@@ -321,6 +321,22 @@ rebuild only the test application by replacing the `OpenSiv3D.slnx` call with:
 - [TextFileReader benchmark](text-file-reader-benchmark.md): opt-in UTF-8
   whole-file, line, and JSON reading workloads.
 
+### Comparing Perlin noise
+
+For [PerlinNoise](../../Siv3D/include/Siv3D/detail/PerlinNoise.ipp), keep the
+seed and serialized permutation identical across builds. Interpolating the two
+Z planes first on a fixed slice changes rounding. Compare absolute errors before
+quantization and count changed pixels separately after `Color::ToUint8()`.
+Include a warped field such as [Smoke](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageFields.cpp),
+where a sample changes the coordinates of later samples.
+
+Run [the regression tests](../../Test/Test_PerlinNoise.cpp) with
+`--test-case=PerlinNoise.*`. For timing, reuse the generator and output buffer,
+include batch setup, and measure single points and whole grids separately.
+Compare fine and coarse X steps (e.g. 1/64 and 1) at one and four octaves.
+Adjacent points share less work as the step doubles at each octave. Check the
+optimized inner loop for per-point calls if performance varies by build mode.
+
 ## Checking application samples
 
 Use the [app checker](../../app-dev/README.md#maincpp-の構文検査) for a standalone

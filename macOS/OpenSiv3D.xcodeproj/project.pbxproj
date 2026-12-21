@@ -149,6 +149,7 @@
 		A5D4F41030A5000000000001 /* Test_Quaternion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F41030A5000000000002 /* Test_Quaternion.cpp */; };
 		84550EB9AD974BCD8B0F801A /* Test_Random.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */; };
 		D8F8E9C715334147BBBDCD2B /* Test_RandomVec3.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */; };
+		C9F604898C2B4ADA9AA10586 /* Test_PerlinNoise.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9BFC821615244908B340EFE8 /* Test_PerlinNoise.cpp */; };
 		A5D4F42030A5000000000001 /* Test_Mat4x4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F42030A5000000000002 /* Test_Mat4x4.cpp */; };
 		A5D4F43030A5000000000001 /* Test_Mesh3DBoxShell.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F43030A5000000000002 /* Test_Mesh3DBoxShell.cpp */; };
 		A5D4F44030A5000000000001 /* Test_Mesh3DBoxFrame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A5D4F44030A5000000000002 /* Test_Mesh3DBoxFrame.cpp */; };
@@ -4182,6 +4183,7 @@
 		A5D4F41030A5000000000002 /* Test_Quaternion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Quaternion.cpp; sourceTree = "<group>"; };
 		4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Random.cpp; sourceTree = "<group>"; };
 		B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RandomVec3.cpp; sourceTree = "<group>"; };
+		9BFC821615244908B340EFE8 /* Test_PerlinNoise.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_PerlinNoise.cpp; sourceTree = "<group>"; };
 		A5D4F42030A5000000000002 /* Test_Mat4x4.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mat4x4.cpp; sourceTree = "<group>"; };
 		A5D4F43030A5000000000002 /* Test_Mesh3DBoxShell.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mesh3DBoxShell.cpp; sourceTree = "<group>"; };
 		A5D4F44030A5000000000002 /* Test_Mesh3DBoxFrame.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mesh3DBoxFrame.cpp; sourceTree = "<group>"; };
@@ -8706,6 +8708,7 @@
 				A5D4F41030A5000000000002 /* Test_Quaternion.cpp */,
 				4EA180D40FC24DB1A79B75ED /* Test_Random.cpp */,
 				B326556F96D34F0A81DE7B33 /* Test_RandomVec3.cpp */,
+				9BFC821615244908B340EFE8 /* Test_PerlinNoise.cpp */,
 				A5D4F4A030A5000000000002 /* Test_Cylindrical.cpp */,
 				A5D4F4B030A5000000000002 /* Test_Spherical.cpp */,
 				066B5E9EC8BC456E8B326E7B /* Test_Math.cpp */,
@@ -19385,6 +19388,7 @@
 				A5D4F41030A5000000000001 /* Test_Quaternion.cpp in Sources */,
 				84550EB9AD974BCD8B0F801A /* Test_Random.cpp in Sources */,
 				D8F8E9C715334147BBBDCD2B /* Test_RandomVec3.cpp in Sources */,
+				C9F604898C2B4ADA9AA10586 /* Test_PerlinNoise.cpp in Sources */,
 				A5D4F4A030A5000000000001 /* Test_Cylindrical.cpp in Sources */,
 				A5D4F4B030A5000000000001 /* Test_Spherical.cpp in Sources */,
 				97A2B2A25208490F9A1DC0F0 /* Test_Math.cpp in Sources */,
