@@ -4254,6 +4254,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DCommon.hpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DDrawing.hpp">
+      <Filter>src\Siv3D\Renderer2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DDrawSubmission.hpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
     </ClInclude>

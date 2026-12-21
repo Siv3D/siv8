@@ -1811,6 +1811,7 @@
 		F980C4832C04B3EB00A86B68 /* BatchStateTracker.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F980C4792C04B3EA00A86B68 /* BatchStateTracker.hpp */; };
 		F980C4842C04B3EB00A86B68 /* IRenderer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F980C47A2C04B3EA00A86B68 /* IRenderer2D.hpp */; };
 		F980C4852C04B3EB00A86B68 /* Renderer2DCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F980C47B2C04B3EA00A86B68 /* Renderer2DCommon.hpp */; };
+		42F1A49E457C4473B7916404 /* Renderer2DDrawing.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 81289E77D0B344F296C37224 /* Renderer2DDrawing.hpp */; };
 		E80D41942D7045A6B95D0003 /* Renderer2DDrawSubmission.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E80D41942D7045A6B95D0004 /* Renderer2DDrawSubmission.hpp */; };
 		9F32050F7C8D4E7EA70CFB06 /* Renderer2DEngineShaders.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BF6A3F5EC7804A6E80A875A0 /* Renderer2DEngineShaders.hpp */; };
 		32DC2014B1FE473B8E290AE0 /* Renderer2DCommandManager.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 84047F86D39A45489B379904 /* Renderer2DCommandManager.hpp */; };
@@ -5957,6 +5958,7 @@
 		F980C4792C04B3EA00A86B68 /* BatchStateTracker.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = BatchStateTracker.hpp; sourceTree = "<group>"; };
 		F980C47A2C04B3EA00A86B68 /* IRenderer2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = IRenderer2D.hpp; sourceTree = "<group>"; };
 		F980C47B2C04B3EA00A86B68 /* Renderer2DCommon.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Renderer2DCommon.hpp; sourceTree = "<group>"; };
+		81289E77D0B344F296C37224 /* Renderer2DDrawing.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Renderer2DDrawing.hpp; sourceTree = "<group>"; };
 		E80D41942D7045A6B95D0004 /* Renderer2DDrawSubmission.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Renderer2DDrawSubmission.hpp; sourceTree = "<group>"; };
 		BF6A3F5EC7804A6E80A875A0 /* Renderer2DEngineShaders.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Renderer2DEngineShaders.hpp; sourceTree = "<group>"; };
 		84047F86D39A45489B379904 /* Renderer2DCommandManager.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Renderer2DCommandManager.hpp; sourceTree = "<group>"; };
@@ -13457,6 +13459,7 @@
 				FE22558B078441DFAFD7964E /* RoundRectBalloon.hpp */,
 				F980C47A2C04B3EA00A86B68 /* IRenderer2D.hpp */,
 				F980C47B2C04B3EA00A86B68 /* Renderer2DCommon.hpp */,
+				81289E77D0B344F296C37224 /* Renderer2DDrawing.hpp */,
 				E80D41942D7045A6B95D0004 /* Renderer2DDrawSubmission.hpp */,
 				BF6A3F5EC7804A6E80A875A0 /* Renderer2DEngineShaders.hpp */,
 				84047F86D39A45489B379904 /* Renderer2DCommandManager.hpp */,
@@ -17904,6 +17907,7 @@
 				F98601812BCFBB53006A4C0F /* SkClipStack.h in Headers */,
 				F986FA5D2BCFB53B006A4C0F /* ftcalc.h in Headers */,
 				F980C4852C04B3EB00A86B68 /* Renderer2DCommon.hpp in Headers */,
+				42F1A49E457C4473B7916404 /* Renderer2DDrawing.hpp in Headers */,
 				E80D41942D7045A6B95D0003 /* Renderer2DDrawSubmission.hpp in Headers */,
 				9F32050F7C8D4E7EA70CFB06 /* Renderer2DEngineShaders.hpp in Headers */,
 				32DC2014B1FE473B8E290AE0 /* Renderer2DCommandManager.hpp in Headers */,

@@ -96,6 +96,39 @@ TEST_CASE("Renderer2D.pipeline_texture_constants")
 	}
 }
 
+TEST_CASE("Renderer2D.pipeline_rect_and_texture_corner_colors")
+{
+	const PipelineSceneScope scope;
+	const auto config = Scene::GetConfig();
+	const ScopeExit restore{ [&] { Scene::Configure(config); } };
+	Scene::Configure(SceneConfig::Fixed({ 16, 16 }));
+	const Texture white{ Image{ 16, 16, Palette::White } };
+	REQUIRE(white);
+	REQUIRE(System::Update());
+
+	const std::array<ColorF, 4> colors{ Palette::Red, Palette::Lime, Palette::Blue, Palette::White };
+	const auto rect = CapturePipelineDraw([&] { Rect{ 16, 16 }.draw(colors); });
+	const auto textured = CapturePipelineDraw([&] { white.draw(colors[0], colors[1], colors[2], colors[3]); });
+	CHECK(rect.metrics.drawCalls == 1);
+	CHECK(rect.metrics.triangleCount == 2);
+	CHECK(textured.metrics.drawCalls == 1);
+	CHECK(textured.metrics.triangleCount == 2);
+	REQUIRE(rect.image.size() == Size{ 16, 16 });
+	CHECK(textured.image == rect.image);
+
+	// The pixel center is half a pixel from each edge. At most 1/16 of the color comes from other corners.
+	const Point corners[] = { { 0, 0 }, { 15, 0 }, { 15, 15 }, { 0, 15 } };
+	for (size_t i = 0; i < colors.size(); ++i)
+	{
+		CAPTURE(i);
+		const Color actual = rect.image[corners[i]];
+		const Color expected = colors[i].toColor();
+		CHECK(Abs(actual.r - expected.r) <= 16);
+		CHECK(Abs(actual.g - expected.g) <= 16);
+		CHECK(Abs(actual.b - expected.b) <= 16);
+	}
+}
+
 TEST_CASE("Renderer2D.pipeline_state_cancellation")
 {
 	const PipelineSceneScope scope;

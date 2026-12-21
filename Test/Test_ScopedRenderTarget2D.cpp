@@ -241,6 +241,7 @@ TEST_CASE("ScopedRenderTarget2D.invalid_feedback_exception_and_lifetime")
 		CHECK_THROWS_AS(ScopedRenderTarget2D{ RenderTexture{} }, Error);
 		CHECK(SIV3D_ENGINE(Renderer2D)->getRenderTarget()->id() == alias.id());
 		CHECK_THROWS_AS(alias.draw(), Error);
+		CHECK_THROWS_AS(alias.draw(Palette::Red, Palette::Lime, Palette::Blue, Palette::White), Error);
 		CHECK_THROWS_AS(alias(0, 0, 4, 4).draw(), Error);
 		CHECK_THROWS_AS(alias.mapped(8, 8).draw(), Error);
 		CHECK_THROWS_AS((Circle{ 4, 4, 3 }(alias).draw()), Error);

@@ -118,17 +118,6 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	addProceduralVertices
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_Metal::addProceduralVertices(const uint32 vertexCount)
-	{
-		Renderer2DDrawSubmission::SubmitProcedural(m_commandManager, m_engineShader, m_currentCustomShader, vertexCount);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	addLine
 	//
 	////////////////////////////////////////////////////////////////
@@ -200,36 +189,6 @@ namespace s3d
 	void CRenderer2D_Metal::addTriangle(const Float2(&points)[3], const PatternParameters& pattern)
 	{
 		if (const auto indexCount = Vertex2DBuilder::BuildTriangle(std::bind_front(&CRenderer2D_Metal::createBuffer, this), points, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_Metal::addRect(const FloatRect& rect, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRect(std::bind_front(&CRenderer2D_Metal::createBuffer, this), rect, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_Metal::addRect(const FloatRect& rect, const Float4(&colors)[4])
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRect(std::bind_front(&CRenderer2D_Metal::createBuffer, this), rect, colors))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_Metal::addRect(const FloatRect& rect, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRect(std::bind_front(&CRenderer2D_Metal::createBuffer, this), rect, pattern.primaryColor))
 		{
 			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
 		}
@@ -990,30 +949,6 @@ namespace s3d
 		if (not count) return false;
 		if (*count) Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, *count);
 		return true;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTexturedQuad
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_Metal::addTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Float4& color)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedQuad(std::bind_front(&CRenderer2D_Metal::createBuffer, this), quad, uv, color))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	void CRenderer2D_Metal::addTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Float4(&colors)[4])
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedQuad(std::bind_front(&CRenderer2D_Metal::createBuffer, this), quad, uv, colors))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
 	}
 
 	////////////////////////////////////////////////////////////////

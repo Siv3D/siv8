@@ -11,7 +11,7 @@
 
 # pragma once
 # include <Siv3D/ConstantBuffer.hpp>
-# include <Siv3D/Renderer2D/IRenderer2D.hpp>
+# include <Siv3D/Renderer2D/Renderer2DDrawing.hpp>
 # include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
 # include <Siv3D/Shader/D3D11/CShader_D3D11.hpp>
 # include <Siv3D/Renderer2D/Renderer2DCommon.hpp>
@@ -22,8 +22,10 @@
 
 namespace s3d
 {
-	class CRenderer2D_D3D11 final : public ISiv3DRenderer2D
+	class CRenderer2D_D3D11 final : public Renderer2DDrawing<CRenderer2D_D3D11>
 	{
+		friend class Renderer2DDrawing<CRenderer2D_D3D11>;
+
 	public:
 
 		////////////////////////////////////////////////////////////////
@@ -41,14 +43,6 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		void init() override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addProceduralVertices
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addProceduralVertices(uint32 vertexCount) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -87,18 +81,6 @@ namespace s3d
 		void addTriangle(const Float2(&points)[3], const Float4(&colors)[3]) override;
 
 		void addTriangle(const Float2(&points)[3], const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRect(const FloatRect& rect, const Float4& color) override;
-
-		void addRect(const FloatRect& rect, const Float4(&colors)[4]) override;
-
-		void addRect(const FloatRect& rect, const PatternParameters& pattern) override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -435,16 +417,6 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		bool addLineStringDoubleHeadedArrow(std::span<const Vec2> points, const Float2& startTip, const Float2& endTip, float thickness, float startHeadWidth, float endHeadWidth, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addTexturedQuad
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Float4& color) override;
-
-		void addTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Float4(&colors)[4]) override;
 
 		////////////////////////////////////////////////////////////////
 		//

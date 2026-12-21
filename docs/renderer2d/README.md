@@ -262,6 +262,7 @@ not extended lines across the circle; gallery:
 | --- | --- |
 | Public shape methods | Normalize arguments and preserve documented geometry/color contracts |
 | Shared `ISiv3DRenderer2D` (`CRenderer2D`) | Prepare reusable contours (Bezier, SuperEllipse) and backend-independent assets (shadow texture) |
+| Shared [drawing methods](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawing.hpp) | Connect geometry builders and procedural draws to each backend's command manager |
 | `Vertex2DBuilder` | Choose bounded detail ([tessellation budgets](../geometry2d/rounded-drawing.md)) and emit directly through backend upload cursors (`outer()` / `asPolygon()` stay independent of draw scale) |
 | Shared [state commands](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateCommands.hpp) | Record drawing state and transforms for the command manager |
 | Shared [command manager](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommandManager.hpp) | Order draws and state changes, preserve constant snapshots, and retain resources through replay |
@@ -278,6 +279,13 @@ If either query fails, both flags stay off and the selected device remains usabl
 
 ## Draw submission
 
+- **Shared drawing methods**. `Renderer2DDrawing<Renderer>` implements the
+  rectangle, textured quad and procedural overrides. The concrete renderer
+  supplies buffer allocation and owns the command manager and shaders.
+  Check render-target feedback before reserving geometry. Pass the callable
+  from `bufferCreator()` directly to the builder because `BufferCreatorFunc`
+  borrows it only for that call. Procedural draws need no geometry allocation.
+  Compare changes with the [draw submission benchmark](../development/README.md#draw-submission-benchmark).
 - **`Vertex2DBuilder` shared writers**: Closed strips
   emit consecutive indices for body segments and close the final
   segment separately (avoiding per-index modulo arithmetic; indexed copies keep
