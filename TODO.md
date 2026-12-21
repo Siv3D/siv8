@@ -20,7 +20,7 @@
 
 ## テキストレンダリング
 
-- [第 5 段階](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)の変更を含む公開候補で、[移行例](docs/renderer2d/text-layout.md#テキスト描画-api-の移行)と描画結果、ラベル再利用の費用を Metal と D3D11 実機で比較する。Windows では[言語別字形とヒンティングによる送りの差](docs/renderer2d/text-rendering-baseline.md#設定を変えた比較)と、[埋め込み画像付き書体の縦原点](docs/renderer2d/text-rendering-baseline.md#縦書きの移行後)も確認する。
+- [第 5 段階の両 OS 比較](docs/renderer2d/proposals/text-rendering.md#第-5-段階で確定すること)の続きとして、Windows で[ヒンティングの有無による送りの差](docs/renderer2d/text-rendering-baseline.md#設定を変えた比較)、[埋め込み画像付き書体の縦原点](docs/renderer2d/text-rendering-baseline.md#縦書きの移行後)、[会話枠](Test/Manual/RichTextLayout.md)の改行・省略、[拡縮時のタブ位置](docs/renderer2d/text-layout.md#タブと制御文字)、異体字・国旗の選択範囲を確認する。
 - [Windows でばらついた代替処理](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)は試験条件を揃えて再測定する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)は初回公開と独立して、SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
 

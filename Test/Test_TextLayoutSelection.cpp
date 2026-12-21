@@ -275,6 +275,43 @@ TEST_CASE("TextLayoutSelection.combining_mark_and_emoji")
 	CHECK_FALSE(emoji.getTexture());
 }
 
+TEST_CASE("TextLayoutSelection.variation_selector_and_flag")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const Font emoji{ FontMethod::Bitmap, 32, Typeface::ColorEmoji };
+	REQUIRE(font.addFallback(emoji));
+	constexpr StringView text = U"葛\U000E0100\U0001F1EF\U0001F1F5";
+	TextLayout layout{ font, text };
+	REQUIRE(layout.graphemes() == Array<TextRange>{ { 0, 2 }, { 2, 4 } });
+	const auto middle = layout.caretRect({ 2 });
+	REQUIRE(middle);
+	const double width = layout.width();
+	const double narrow = Max(middle->x, (width - middle->x));
+	REQUIRE(narrow < width);
+	for (const double limit : { width, narrow, width })
+	{
+		CAPTURE(limit);
+		REQUIRE(layout.setWidthLimit(limit));
+		REQUIRE(layout.fits());
+		const bool wrapped = (limit < width);
+		REQUIRE(layout.lines().size() == (wrapped ? 2 : 1));
+		for (const auto range : layout.graphemes())
+		{
+			const size_t inside = (range.begin + 1);
+			CHECK_FALSE(layout.caretRect({ inside }));
+			CHECK(layout.selectedText({ inside, range.end }) == text.substr(range.begin, 2));
+			const auto rects = layout.selectionRects({ inside, range.begin });
+			REQUIRE(rects.size() == 1);
+			const auto& rect = rects.front();
+			const size_t line = ((wrapped && range.begin) ? 1 : 0);
+			const auto left = CheckHit(layout, rect.center().movedBy(-rect.w / 4, 0), line, range.begin, range);
+			const auto right = CheckHit(layout, rect.center().movedBy(rect.w / 4, 0), line, range.end, range);
+			CHECK(layout.caretRect(left.position) == RectF{ rect.x, rect.y, 1, rect.h });
+			CHECK(layout.caretRect(right.position) == RectF{ rect.x + rect.w, rect.y, 1, rect.h });
+		}
+	}
+}
+
 TEST_CASE("TextLayoutSelection.ligature_across_color_change")
 {
 	const Font font{ FontMethod::Bitmap, 40, Typeface::CJK_Regular_JP };

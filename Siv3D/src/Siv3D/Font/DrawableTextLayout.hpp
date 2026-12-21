@@ -119,7 +119,7 @@ namespace s3d
 		[[nodiscard]]
 		double tab(const double x) const
 		{
-			return GetTabAdvance(m_space, m_scale, 0, x, m_tabSize);
+			return GetTabAdvance((m_space * m_tabSize * m_scale), x);
 		}
 
 		[[nodiscard]]

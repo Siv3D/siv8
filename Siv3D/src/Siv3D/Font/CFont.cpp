@@ -604,7 +604,7 @@ namespace s3d
 			}
 			else if (ch == U'\t')
 			{
-				dx = GetTabAdvance(info.spaceXAdvance, scale, 0, x, info.tabSize);
+				dx = GetTabAdvance((info.spaceXAdvance * info.tabSize * scale), x);
 			}
 			else if (ch == U'\n')
 			{

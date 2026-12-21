@@ -304,7 +304,7 @@ namespace s3d
 		[[nodiscard]]
 		double tabAdvance(const double x) const
 		{
-			return GetTabAdvance(tabWidth, 1.0, 0.0, x, 1);
+			return GetTabAdvance(tabWidth, x);
 		}
 
 		// 次のクラスタが実際に行に入るときだけ、直前のクラスタの後ろに字間を加える。

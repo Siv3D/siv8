@@ -58,7 +58,7 @@ namespace s3d
 				}
 				else if ((ch == U'\t') && m_tabSize)
 				{
-					pen.y += GetTabAdvance(info.spaceYAdvance, m_scale, 0, pen.y, m_tabSize);
+					pen.y += GetTabAdvance((info.spaceYAdvance * m_tabSize * m_scale), pen.y);
 					height = Max(height, pen.y);
 					gap = 0;
 				}

@@ -592,7 +592,7 @@ namespace s3d
 				}
 				else if (line.m_text[range.begin] == U'\t')
 				{
-					advance.x = GetTabAdvance(primary.spaceXAdvance, (size / primary.baseSize), 0.0, pen.x, primary.tabSize);
+					advance.x = GetTabAdvance((primary.spaceXAdvance * primary.tabSize * (size / primary.baseSize)), pen.x);
 				}
 				runs.push_back({ range, glyphs.size(), 0, *segment.font, fontSize, colorAt(range.begin),
 					(segment.icon ? *segment.icon : TextIcon{}), pen, advance });

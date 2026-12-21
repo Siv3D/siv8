@@ -1,6 +1,6 @@
 # 原文の文字境界と日本語の改行候補
 
-[TextBoundary.hpp](../../Siv3D/include/Siv3D/TextBoundary.hpp) はフォント、描画サイズ、エンジンの初期化に依存しない。書記素ごとの選択や文字送りには `Unicode::GraphemeRanges()`、自動改行の候補には `Unicode::LineBreaks()` を使う。どちらも原文の UTF-32 要素を数える。日本語禁則で段落を折り返すには [TextLayout](text-line.md#禁則と省略の境界) を使う。[DrawableText の矩形配置](text-layout.md)はクラスタの境界で折り返す。
+[TextBoundary.hpp](../../Siv3D/include/Siv3D/TextBoundary.hpp) はフォント、描画サイズ、エンジンの初期化に依存しない。書記素ごとの選択や文字送りには `Unicode::GraphemeRanges()`、自動改行の候補には `Unicode::LineBreaks()` を使う。どちらも原文の UTF-32 要素を数える。[DrawableText の矩形配置](text-layout.md)も [TextLayout](text-line.md#禁則と省略の境界) で書記素の境界を使って折り返す。合字の途中で分ける場合は行ごとに字形を作り直す。
 
 ## 位置の共有
 

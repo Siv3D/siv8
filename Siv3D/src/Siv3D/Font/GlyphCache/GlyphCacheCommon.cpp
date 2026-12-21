@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "GlyphCacheCommon.hpp"
+# include <cmath>
 
 namespace s3d
 {
@@ -19,25 +20,17 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	double GetTabAdvance(const double spaceWidth, const double scale, const double xBegin, const double currentX, const int32 tabSize)
+	double GetTabAdvance(const double tabWidth, const double offset)
 	{
-		// タブの基本幅（ピクセル）
-		const double baseTabWidth = (spaceWidth * tabSize * scale);
-		if (baseTabWidth == 0.0)
+		if (tabWidth == 0.0)
 		{
 			return 0.0;
 		}
 
-		// 現在何番目のタブ位置か
-		const int32 currentIndentLevel = static_cast<int32>((currentX - xBegin) / baseTabWidth);
-
-		// 次のタブ位置は何番目か
-		const int32 nextIndentLevel = (currentIndentLevel + 1);
-
-		// 次のタブ位置の X 座標
-		const double nextX = (xBegin + (nextIndentLevel * baseTabWidth));
-
-		// 次のタブ位置までの距離を返す
-		return (nextX - currentX);
+		// 空白の累積や直前のタブ位置を割り戻したときの丸め誤差を、タブ間隔を単位に吸収する。
+		// 例えば 3 区間進んだ位置が 2.9999999999999996 になっても 4 区間目まで進める。
+		const double nextIndex = (std::floor((offset / tabWidth) + 1e-10) + 1.0);
+		const double nextStop = (nextIndex * tabWidth);
+		return (nextStop - offset);
 	}
 }

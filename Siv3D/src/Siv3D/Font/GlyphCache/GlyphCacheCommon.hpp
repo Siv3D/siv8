@@ -15,5 +15,5 @@
 namespace s3d
 {
 	[[nodiscard]]
-	double GetTabAdvance(double spaceWidth, double scale, double xBegin, double currentX, int32 tabSize);
+	double GetTabAdvance(double tabWidth, double offset);
 }

@@ -539,6 +539,49 @@ TEST_CASE("DrawableText.tab_stops_use_advances")
 	}
 }
 
+TEST_CASE("DrawableText.fractional_tab_stops")
+{
+	const Font font{ FontMethod::MSDF, 40, Typeface::Regular };
+	REQUIRE(font);
+	constexpr StringView tabs = U"\t\t\t\t";
+	for (const double size : { 22.75, 23.0, 23.25, 24.0 })
+	{
+		CAPTURE(size);
+		const double step = (font.spaceXAdvance() * font.tabSize() * (size / font.baseSize()));
+		const auto label = font(tabs);
+		const auto advances = label.getXAdvances(size);
+		REQUIRE(advances.size() == tabs.size());
+		for (const double dx : advances)
+		{
+			CHECK(dx == Test::Approx(step));
+		}
+		const double width = (4 * step);
+		CHECK(label.region(size, Vec2{}).w == Test::Approx(width));
+		CHECK(TextLine{ font, tabs, { .size = size } }.width() == Test::Approx(width));
+		const TextLayout paragraph{ font, U"\t\t\t\tB", { .size = size } };
+		REQUIRE(paragraph.glyphs().size() == 1);
+		CHECK(paragraph.glyphs().front().pen.x == Test::Approx(width));
+		const auto column = font(ReadingDirection::TopToBottom, tabs);
+		CHECK(column.region(size, Vec2{}).h == Test::Approx(4 * font.spaceYAdvance() * font.tabSize() * (size / font.baseSize())));
+
+		// Eight spaces already reach the first stop, even when their scaled advances are added separately.
+		CHECK(font(U"        \t").region(size, Vec2{}).w == Test::Approx(2 * step));
+	}
+
+	// An actual gap before the stop still counts, even when it is smaller than a pixel.
+	constexpr double size = 24;
+	const double step = (font.spaceXAdvance() * font.tabSize() * (size / font.baseSize()));
+	const Image pixel{ 1, 1, Palette::White };
+	for (const double gap : { -0.001, 0.0, 0.001 })
+	{
+		CAPTURE(gap);
+		RichText text;
+		text.append(TextIcon{ pixel, U"key", { .advance = (step - gap) / size } }).append(U"\t");
+		const double expected = ((gap > 0) ? step : (2 * step));
+		CHECK(TextLayout{ font, text, { .size = size } }.width() == Test::Approx(expected));
+	}
+}
+
 TEST_CASE("DrawableText.vertical_measurement_and_fallback")
 {
 	constexpr auto vertical = ReadingDirection::TopToBottom;
