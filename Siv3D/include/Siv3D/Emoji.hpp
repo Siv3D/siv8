@@ -143,6 +143,29 @@ namespace s3d
 		static Image CreateSilhouetteImageByGlyphIndex(GlyphIndex glyphIndex, int32 size = DefaultSize);
 	};
 
+	namespace detail
+	{
+		template <size_t N>
+		struct EmojiLiteral
+		{
+			char32 codePoints[N];
+
+			constexpr EmojiLiteral(const char32 (&s)[N]) noexcept
+			{
+				for (size_t i = 0; i < N; ++i)
+				{
+					codePoints[i] = s[i];
+				}
+			}
+
+			[[nodiscard]]
+			constexpr StringView view() const noexcept
+			{
+				return{ codePoints, (N - 1) };
+			}
+		};
+	}
+
 	inline namespace Literals
 	{
 		inline namespace EmojiLiterals
@@ -153,12 +176,18 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
-			/// @brief 絵文字を表す文字列リテラルから Emoji オブジェクトを作成します。
-			/// @param s 絵文字を表す UTF-32 文字列
-			/// @param length 文字列の長さ
-			/// @return 作成された Emoji オブジェクト
+			/// @brief 絵文字 1 つを表す UTF-32 文字列リテラルから Emoji を作成します。
+			/// @tparam S 絵文字を表す UTF-32 文字列
+			/// @return 元のコードポイント列を保持する Emoji
+			/// @remark 空文字列、前後の空白、`U"🍎🍊"_emoji` のような絵文字の連続はコンパイルエラーになります。
+			/// `U"👩‍🚀"_emoji` のような複数のコードポイントからなる絵文字も指定できます。
+			/// 形式の簡易検査のため、フォントにない組み合わせも通ることがあります。
+			/// @see Emoji::HasGlyph()
+			template <detail::EmojiLiteral S>
 			[[nodiscard]]
-			Emoji operator ""_emoji(const char32 * s, size_t length);
+			Emoji operator ""_emoji();
 		}
 	}
 }
+
+# include "detail/Emoji.ipp"

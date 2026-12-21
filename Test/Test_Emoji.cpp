@@ -9,6 +9,41 @@
 
 # include "Siv3DTest.hpp"
 
+TEST_CASE("Emoji.literal")
+{
+	using s3d::detail::IsValidEmojiLiteral;
+
+	static_assert(std::same_as<decltype(U"🍎"_emoji), Emoji>);
+	static_assert(IsValidEmojiLiteral(U"🍎"));
+	static_assert(IsValidEmojiLiteral(U"*"));
+	static_assert(IsValidEmojiLiteral(U"*\u20E3"));
+	static_assert(IsValidEmojiLiteral(U"1\uFE0F\u20E3"));
+	static_assert(IsValidEmojiLiteral(U"👍🏽"));
+	static_assert(IsValidEmojiLiteral(U"👩🏽‍🚀"));
+	static_assert(IsValidEmojiLiteral(U"🇯🇵"));
+	// England's subdivision flag includes the tag sequence "gbeng" and CANCEL TAG.
+	static_assert(IsValidEmojiLiteral(U"🏴\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F"));
+
+	static_assert(not IsValidEmojiLiteral(U""));
+	static_assert(not IsValidEmojiLiteral(U" "));
+	static_assert(not IsValidEmojiLiteral(U" 🍎"));
+	static_assert(not IsValidEmojiLiteral(U"🍎　"));
+	static_assert(not IsValidEmojiLiteral(U"🍎\0"_sv));
+	static_assert(not IsValidEmojiLiteral(U"A"));
+	static_assert(not IsValidEmojiLiteral(U"あ"));
+	static_assert(not IsValidEmojiLiteral(U"🍎🍊"));
+	static_assert(not IsValidEmojiLiteral(U"🇯🇵🇺🇸"));
+	static_assert(not IsValidEmojiLiteral(U"👩‍🚀👍🏽"));
+	static_assert(not IsValidEmojiLiteral(U"👩\u200D"));
+	static_assert(not IsValidEmojiLiteral(U"❤\uFE0F\uFE0F"));
+	static_assert(not IsValidEmojiLiteral(U"🏴\U000E0067"));
+
+	CHECK(U"❤"_emoji.codePoints == U"❤");
+	CHECK(U"❤\uFE0F"_emoji.codePoints == U"❤\uFE0F");
+	CHECK(U"⛹\uFE0F\u200D♀\uFE0F"_emoji.codePoints == U"⛹\uFE0F\u200D♀\uFE0F");
+	CHECK(Emoji{ U"🍎🍊" }.codePoints == U"🍎🍊");
+}
+
 TEST_CASE("Emoji.render_size")
 {
 	const Emoji emoji{ U"\U0001F600" };

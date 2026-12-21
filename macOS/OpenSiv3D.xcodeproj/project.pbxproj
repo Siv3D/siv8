@@ -2923,6 +2923,7 @@
 		F98606132BEB760D006A4C0F /* Circle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F98606102BEB760C006A4C0F /* Circle.ipp */; };
 		F98606142BEB760D006A4C0F /* RoundRect.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F98606112BEB760C006A4C0F /* RoundRect.ipp */; };
 		F98606152BEB760D006A4C0F /* Ellipse.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F98606122BEB760C006A4C0F /* Ellipse.ipp */; };
+		A834216808E341D9AEB5DBF4 /* Emoji.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 3C776363BABA4B0EAEC2F92F /* Emoji.ipp */; };
 		F98606192BEB7651006A4C0F /* FileChange.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98606162BEB7651006A4C0F /* FileChange.hpp */; };
 		F986061A2BEB7651006A4C0F /* Ellipse.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98606172BEB7651006A4C0F /* Ellipse.hpp */; };
 		701A85ECF1084728993BBFD1 /* RichText.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D66C2EC8D4484C2B899D40B5 /* RichText.hpp */; };
@@ -6143,6 +6144,7 @@
 		F98606102BEB760C006A4C0F /* Circle.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Circle.ipp; sourceTree = "<group>"; };
 		F98606112BEB760C006A4C0F /* RoundRect.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = RoundRect.ipp; sourceTree = "<group>"; };
 		F98606122BEB760C006A4C0F /* Ellipse.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Ellipse.ipp; sourceTree = "<group>"; };
+		3C776363BABA4B0EAEC2F92F /* Emoji.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Emoji.ipp; sourceTree = "<group>"; };
 		F98606162BEB7651006A4C0F /* FileChange.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FileChange.hpp; sourceTree = "<group>"; };
 		F98606172BEB7651006A4C0F /* Ellipse.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Ellipse.hpp; sourceTree = "<group>"; };
 		D66C2EC8D4484C2B899D40B5 /* RichText.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = RichText.hpp; sourceTree = "<group>"; };
@@ -9263,6 +9265,7 @@
 				F9E7942D2C12B87A002615BA /* Easing.ipp */,
 				F9DD964D2F0965EE0026DFA5 /* EffectGroup.ipp */,
 				F98606122BEB760C006A4C0F /* Ellipse.ipp */,
+				3C776363BABA4B0EAEC2F92F /* Emoji.ipp */,
 				F9070B772B9F175000383E4D /* Endian.ipp */,
 				F9070B782B9F175000383E4D /* EscapedFormatter.ipp */,
 				F9070B792B9F175000383E4D /* FastMath.ipp */,
@@ -18852,6 +18855,7 @@
 				F98603D22BCFBB54006A4C0F /* SkSLGLSLCodeGenerator.h in Headers */,
 				F980C44D2C00E29000A86B68 /* SamplerState.ipp in Headers */,
 				F98606152BEB760D006A4C0F /* Ellipse.ipp in Headers */,
+				A834216808E341D9AEB5DBF4 /* Emoji.ipp in Headers */,
 				F9070D0F2B9F175100383E4D /* Vector2D.hpp in Headers */,
 				F9070CD52B9F175100383E4D /* Logger.hpp in Headers */,
 				F98600942BCFBB53006A4C0F /* SkDiscardableMemory.h in Headers */,
