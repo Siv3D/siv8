@@ -288,14 +288,15 @@ TEMPLATE_TEST_CASE("PerlinNoise.scaled_extrema_and_clamped_sum", "", float, doub
 	CHECK(std::abs(height - seeded.noise0_1(point)) <= Tolerance<Float>);
 }
 
-TEMPLATE_TEST_CASE("PerlinNoise.batch_matches_scalar_in_row_order", "", float, double)
+namespace
 {
-	using Float = TestType;
-	const BasicPerlinNoise<Float> noise{ 54 };
-	constexpr Size size{ 19, 3 };
-	constexpr Float x = -0.125, y = 255.875;
-	const auto checkSlice = [&](const Float dx, const Float dy, const int32 layers, const auto... z)
+	// Keep the optional Z coordinate on a function template. MSVC can fail to
+	// compile nested lambdas that capture a generic lambda's parameter pack.
+	template <class Float, class... Z>
+	void CheckBatchSlice(const BasicPerlinNoise<Float>& noise, const Float dx, const Float dy, const int32 layers, const Z... z)
 	{
+		constexpr Size size{ 19, 3 };
+		constexpr Float x = -0.125, y = 255.875;
 		CAPTURE(dx, dy, layers, sizeof...(z));
 		const typename BasicPerlinNoise<Float>::Parameters params{ layers, 0.625 };
 		std::vector<std::pair<size_t, Float>> values;
@@ -330,27 +331,14 @@ TEMPLATE_TEST_CASE("PerlinNoise.batch_matches_scalar_in_row_order", "", float, d
 		compare("octaveMean", [&](Float a, Float b) { return noise.octaveMean(a, b, z..., params); });
 		noise.batchOctaveMean0_1(out, size.x, size.y, x, y, dx, dy, z..., params, convert);
 		compare("octaveMean0_1", [&](Float a, Float b) { return noise.octaveMean0_1(a, b, z..., params); });
-	};
-
-	for (const int32 layers : { -1, 0, 1, 4 })
-	{
-		checkSlice(0.0625, 0.125, layers);
-		checkSlice(-0.125, -0.25, layers, Float{ -0.625 });
 	}
-	checkSlice(static_cast<Float>(-0.033), static_cast<Float>(0.1), 4);
-	checkSlice(0, 0, 3);
-	checkSlice(1.25, static_cast<Float>(-0.1), 3, Float{ 1.5 });
-}
 
-TEMPLATE_TEST_CASE("PerlinNoise.batch_gradients_match_scalar_in_input_coordinates", "", float, double)
-{
-	using Float = TestType;
-	using Noise = BasicPerlinNoise<Float>;
-	const Noise noise{ 54 };
-	constexpr Size size{ 7, 2 };
-	constexpr Float x = -0.125, y = 255.875;
-	const auto checkSlice = [&](const Float dx, const Float dy, const int32 layers, const auto... z)
+	template <class Float, class... Z>
+	void CheckGradientSlice(const BasicPerlinNoise<Float>& noise, const Float dx, const Float dy, const int32 layers, const Z... z)
 	{
+		using Noise = BasicPerlinNoise<Float>;
+		constexpr Size size{ 7, 2 };
+		constexpr Float x = -0.125, y = 255.875;
 		CAPTURE(dx, dy, layers, sizeof...(z));
 		using Sample = std::conditional_t<sizeof...(z) == 0, typename Noise::Sample2D, typename Noise::Sample3D>;
 		using Vec = decltype(Sample::gradient);
@@ -382,11 +370,31 @@ TEMPLATE_TEST_CASE("PerlinNoise.batch_gradients_match_scalar_in_input_coordinate
 		compare("octaveMean", [&](Vec p) { return noise.octaveMeanWithGradient(p, params); });
 		noise.batchOctaveMean0_1WithGradient(out, size, x, y, dx, dy, z..., params, convert);
 		compare("octaveMean0_1", [&](Vec p) { return noise.octaveMean0_1WithGradient(p, params); });
-	};
-	checkSlice(0.0625, 0.125, 4);
-	checkSlice(-0.125, -0.25, 4, Float{ -0.625 });
-	checkSlice(0, 0, 3);
-	checkSlice(1.25, 0, 0, Float{ 1.5 });
+	}
+}
+
+TEMPLATE_TEST_CASE("PerlinNoise.batch_matches_scalar_in_row_order", "", float, double)
+{
+	using Float = TestType;
+	const BasicPerlinNoise<Float> noise{ 54 };
+	for (const int32 layers : { -1, 0, 1, 4 })
+	{
+		CheckBatchSlice<Float>(noise, 0.0625, 0.125, layers);
+		CheckBatchSlice<Float>(noise, -0.125, -0.25, layers, Float{ -0.625 });
+	}
+	CheckBatchSlice<Float>(noise, static_cast<Float>(-0.033), static_cast<Float>(0.1), 4);
+	CheckBatchSlice<Float>(noise, 0, 0, 3);
+	CheckBatchSlice<Float>(noise, 1.25, static_cast<Float>(-0.1), 3, Float{ 1.5 });
+}
+
+TEMPLATE_TEST_CASE("PerlinNoise.batch_gradients_match_scalar_in_input_coordinates", "", float, double)
+{
+	using Float = TestType;
+	const BasicPerlinNoise<Float> noise{ 54 };
+	CheckGradientSlice<Float>(noise, 0.0625, 0.125, 4);
+	CheckGradientSlice<Float>(noise, -0.125, -0.25, 4, Float{ -0.625 });
+	CheckGradientSlice<Float>(noise, 0, 0, 3);
+	CheckGradientSlice<Float>(noise, 1.25, 0, 0, Float{ 1.5 });
 }
 
 TEST_CASE("PerlinNoise.empty_batch")
