@@ -56,10 +56,21 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		double BodyWidth(const TextLayout& layout, const TextLayoutLine& line) noexcept
+		double BodyAdvance(const TextLayout& layout, const TextLayoutLine& line) noexcept
 		{
-			return (line.ellipsis ? layout.runs()[line.firstRun + line.runCount - 1].pen.x
-				: line.width);
+			if (line.runCount == 0)
+			{
+				return 0;
+			}
+			const auto& last = layout.runs()[line.firstRun + line.runCount - 1];
+			if (line.ellipsis)
+			{
+				return last.pen.x;
+			}
+
+			// 負の字間では最後のペン位置より前の文字の右端が行幅を決めることがある。
+			// 通常は区間の送りを求めたときと同じ差で比較し、足し戻しによる丸めを避ける。
+			return ((last.advance.x < (line.width - last.pen.x)) ? (last.pen.x + last.advance.x) : line.width);
 		}
 
 		[[nodiscard]]
@@ -130,14 +141,14 @@ namespace s3d
 			}
 			if (index == line.source.end)
 			{
-				return (line.baseline.x + BodyWidth(layout, line));
+				return (line.baseline.x + BodyAdvance(layout, line));
 			}
 			const auto runs = layout.runs().subspan(line.firstRun, line.runCount);
 			const auto run = std::upper_bound(runs.begin(), runs.end(), index,
 				[](const size_t pos, const TextLineRun& item) { return (pos < item.source.end); });
 			if (run == runs.end())
 			{
-				return (line.baseline.x + BodyWidth(layout, line));
+				return (line.baseline.x + BodyAdvance(layout, line));
 			}
 			if ((index <= run->source.begin) || (run->glyphCount == 0))
 			{
@@ -205,9 +216,9 @@ namespace s3d
 			}
 
 			// 省略記号は切断位置の空範囲。最初の省略対象を数えた時点で表示する。
-			const bool limited = (end <= row->source.end);
+			const bool limited = ((end < row->source.end) || ((end == row->source.end) && row->ellipsis));
 			const size_t lastIndex = (limited ? end : row->source.end);
-			const double body = (limited ? (CaretX(layout, *row, end) - row->baseline.x) : BodyWidth(layout, *row));
+			const double body = (limited ? (CaretX(layout, *row, end) - row->baseline.x) : BodyAdvance(layout, *row));
 			const double x = (pos.x - row->baseline.x);
 			TextHit hit;
 			hit.lineIndex = (row - lines.begin());

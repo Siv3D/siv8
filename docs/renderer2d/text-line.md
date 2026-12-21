@@ -164,6 +164,20 @@ RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unico
 - **合字**　書記素の間に限り、[HarfBuzz 経由の GDEF キャレット](../../Siv3D/src/Siv3D/Font/FontFace.cpp)を字形の位置補正と表示サイズに合わせる。クラスタ内で最大の送りを持つ字形を使い、位置の個数が足りない、余分な位置がある、送りの内側で単調に増えない場合は書記素数で等分する。色の境界をまたぐ合字でも、点に対応する書式を原文から引く。
 - **範囲**　`selectionRects()` と `selectedText()` は逆向きの選択にも同じ書記素境界を使う。矩形は表示された部分だけに作る。コピーは明示した原文範囲を使うので、非表示部分や元の CRLF も取り出せる。画像だけを代替文に置き換え、自動改行と生成した省略記号は加えない。
 
+### 本文中の語にリンクを付ける
+
+語を追加する前後の `text.text().size()` を `TextRange link` の両端として記録する。両端は書記素の境界にそろえる。画像と地名、色の異なる複数の区間を 1 つのリンクにできる。書式の添字や行番号はリンクの識別に使わない。
+
+```cpp
+const auto hit = layout.hitTest(Cursor::PosF() - origin);
+const bool hover = hit && hit->spanIndex
+    && (link.begin <= hit->source.begin) && (hit->source.begin < link.end);
+```
+
+最後の文字の右半分では、キャレットの `position.index` がすでにリンクの末尾を指す。点の下の文字は `source` で判定する。リンクの途中で省略されると「…」の上でも `inside` は true になり、空範囲の先頭はリンクの内側にある。`spanIndex` があることを確かめると、記号や行外を除ける。
+
+下線や背景は `layout.selectionRects(link, boxes)` で得た各矩形を描画原点だけ移動して描く。行をまたぐと矩形が分かれ、省略すると見える部分だけが残る。幅を変更したら矩形を取り直す。
+
 ### 文字送りと入力をそろえる
 
 台詞を先頭から順に出す場合は `layout.drawGraphemes(count, origin)` を使う。旧 `drawPrefix()` と同じく、個数には CRLF や画像も 1 個ずつ含める。クリックした位置まで見せる場合は `layout.drawUntil(hit.position, origin)` を使う。例えば `U"か\u3099X"` の「が」までなら書記素数は 1、原文の位置は 2。再生をその位置から再開する場合は `layout.graphemeCountBefore(hit.position)` で個数に戻せる。

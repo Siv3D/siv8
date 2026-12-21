@@ -364,6 +364,82 @@ TEST_CASE("TextLayoutSelection.icons_and_tabs")
 	CHECK(zero.selectedText({ 0, 1 }) == U"\t");
 }
 
+TEST_CASE("TextLayoutSelection.link_across_lines_and_ellipsis")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"月" }.width();
+	RichText text;
+	text.append(U"次は");
+	const size_t begin = text.text().size();
+	const Image image{ 8, 8, Palette::Gold };
+	text.append(TextIcon{ image, U"月" }).append(U"影の港", { .color = Palette::Skyblue });
+	const TextRange link{ begin, text.text().size() };
+	text.append(U"へ");
+
+	TextLayout layout{ font, text, { .width = 3 * em } };
+	Array<RectF> rects;
+	layout.selectionRects(link, rects);
+	REQUIRE(rects.size() == 2);
+	CheckHit(layout, rects[0].tl() + Vec2{ 1, 1 }, 0, 2, { 2, 3 }, 1);
+	CheckHit(layout, rects[1].tr() + Vec2{ -1, 1 }, 1, 6, { 5, 6 }, 2);
+	CHECK(layout.selectedText(link) == U"月影の港");
+
+	const auto original = rects;
+	const double mark = TextLine{ font, U"…" }.width();
+	REQUIRE(layout.reflow({ .width = 4 * em + mark, .maxLines = 1 }));
+	REQUIRE(layout.hiddenRange().begin == 4);
+	layout.selectionRects(link, rects);
+	REQUIRE(rects.size() == 1);
+	CHECK(rects.front().w == (2 * em));
+	const auto hit = layout.hitTest(rects.front().tr() + Vec2{ mark / 2, 1 });
+	REQUIRE(hit);
+	CHECK(hit->ellipsis);
+	CHECK_FALSE(hit->spanIndex);
+	CHECK(hit->source == TextRange{ 4, 4 });
+	CHECK(layout.selectedText(link) == U"月影の港");
+	REQUIRE(layout.reflow({ .width = 3 * em }));
+	layout.selectionRects(link, rects);
+	CHECK(rects == original);
+}
+
+TEST_CASE("TextLayoutSelection.end_with_negative_spacing")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = TextLine{ font, U"あ" }.width();
+	const auto checkEnd = [em](const TextLayout& layout, const double end)
+	{
+		CAPTURE(end);
+		REQUIRE(layout.width() == em);
+		const TextPosition last{ 2, TextAffinity::Upstream };
+		CHECK(layout.caretRect(last) == RectF{ end, 0, 1, layout.height() });
+		CHECK(layout.selectionRects({ 0, 2 }) == Array<RectF>{ { 0, 0, end, layout.height() } });
+		// The first character extends past the last caret. This area belongs to neither link.
+		const Vec2 point{ end, 1 };
+		for (const auto& hit : { layout.hitTest(point), layout.hitTest(point, last) })
+		{
+			REQUIRE(hit);
+			CHECK(hit->inside);
+			CHECK_FALSE(hit->ellipsis);
+			CHECK(hit->position == last);
+			CHECK(hit->source == TextRange{ 2, 2 });
+			CHECK_FALSE(hit->spanIndex);
+		}
+		CheckOutside(layout, { em, 1 }, 0, 2);
+	};
+
+	const TextLayout zero{ font, U"あ\u200B", { .characterSpacing = -2 } };
+	checkEnd(zero, (em - 2));
+	CHECK(zero.selectionRects({ 1, 2 }).empty());
+	CheckHit(zero, { em - 2.5, 1 }, 0, 1, { 0, 1 });
+
+	RichText text;
+	text.append(U"あ").append(U"い", { .size = 16 });
+	const TextLayout small{ font, text, { .characterSpacing = -20 } };
+	checkEnd(small, (em - 20 + 16));
+	CHECK(small.selectionRects({ 1, 2 }) == Array<RectF>{ { em - 20, 0, 16, small.height() } });
+	CheckHit(small, { em - 20 + 15, 1 }, 0, 2, { 1, 2 }, 1);
+}
+
 TEST_CASE("TextLayoutSelection.ellipsis_with_negative_spacing")
 {
 	const Font font{ 32, Typeface::CJK_Regular_JP };
@@ -374,6 +450,10 @@ TEST_CASE("TextLayoutSelection.ellipsis_with_negative_spacing")
 	const auto& marker = layout.runs().back();
 	const double right = (marker.pen.x + marker.advance.x);
 	REQUIRE(right < layout.width());
+	const auto hidden = layout.hitTest({ right - 0.25, 1 }, { 1 });
+	REQUIRE(hidden);
+	CHECK_FALSE(hidden->inside);
+	CHECK_FALSE(hidden->ellipsis);
 	const auto onMarker = layout.hitTest({ right - 0.25, 1 });
 	REQUIRE(onMarker);
 	CHECK(onMarker->ellipsis);
