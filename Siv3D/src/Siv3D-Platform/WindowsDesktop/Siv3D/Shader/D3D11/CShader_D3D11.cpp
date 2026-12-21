@@ -10,9 +10,7 @@
 //-----------------------------------------------
 
 # include "CShader_D3D11.hpp"
-# include <Siv3D/ShaderStage.hpp>
-# include <Siv3D/TextFileReader.hpp>
-# include <Siv3D/BinaryFileReader.hpp>
+# include <Siv3D/HLSL/HLSLCompiler.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/ConstantBuffer/D3D11/ConstantBuffer_D3D11.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -20,77 +18,6 @@
 
 namespace s3d
 {
-	namespace
-	{
-		/// @brief Reader オブジェクトがコンパイル済みシェーダであるかを判定します。
-		/// @param reader Reader オブジェクト
-		/// @return Reader オブジェクトがコンパイル済みシェーダである場合 true, それ以外の場合は false
-		[[nodiscard]]
-		static bool IsPrecompiledHLSL(const IReader& reader) noexcept
-		{
-			if (reader.size() < 4)
-			{
-				return false;
-			}
-
-			char fourCC[4]{};
-			
-			if (not reader.lookahead(fourCC))
-			{
-				return false;
-			}
-
-			return ((fourCC[0] == 'D') && (fourCC[1] == 'X') && (fourCC[2] == 'B') && (fourCC[3] == 'C'));
-		}
-
-		static constexpr const char* ToTargetName(const ShaderStage stage) noexcept
-		{
-			switch (stage)
-			{
-			case ShaderStage::Vertex:
-				return "vs_4_0";
-			case ShaderStage::Pixel:
-				return "ps_4_0";
-			default:
-				return "";
-			}
-		}
-
-		[[nodiscard]]
-		static Blob CompileHLSLFromReader(HLSLCompiler& shaderCompiler, std::unique_ptr<IReader> reader, const ShaderStage stage, const StringView entryPoint, const uint32 flags, const FilePathView pathHint)
-		{
-			if (pathHint)
-			{
-				LOG_DEBUG(fmt::format("CompileHLSLFromReader(path = {}, stage = {}, entryPoint = {}, flags = {:#X})", pathHint.toUTF8(), ToTargetName(stage), entryPoint.toUTF8(), flags));
-			}
-			else
-			{
-				LOG_DEBUG(fmt::format("CompileHLSLFromReader(stage = {}, entryPoint = {}, flags = {:#X})", ToTargetName(stage), entryPoint.toUTF8(), flags));
-			}
-			
-			TextFileReader textReader{ std::move(reader) };
-			std::string source;
-
-			if (not textReader.readAll(source))
-			{
-				if (pathHint)
-				{
-					LOG_FAIL(fmt::format("CompileHLSLFromReader(): failed to read `{}`", pathHint.toUTF8()));
-				}
-				else
-				{
-					LOG_FAIL("CompileHLSLFromReader(): failed to read the shader source");
-				}
-
-				return{};
-			}
-
-			const std::string sourceName = (pathHint ? Unicode::ToUTF8(pathHint) : "shader");
-			std::string message;
-			return shaderCompiler.compile(source, sourceName, Unicode::ToUTF8(entryPoint), ToTargetName(stage), flags, message);
-		}
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
@@ -161,51 +88,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	VertexShader::IDType CShader_D3D11::createVSFromReader(std::unique_ptr<IReader> reader, const FilePathView pathHint, StringView entryPoint)
+	VertexShader::IDType CShader_D3D11::createVSFromReader(std::unique_ptr<IReader> reader, const FilePathView pathHint, const StringView entryPoint)
 	{
-		if (not reader)
+		if (Blob bytecode = HLSLCompiler::Load(std::move(reader), pathHint, ShaderStage::Vertex, entryPoint))
 		{
-			return VertexShader::IDType::Null();
+			return createVS(std::move(bytecode));
 		}
 
-		if (not reader->isOpen())
-		{
-			if (pathHint) // ファイルの場合
-			{
-				LOG_FAIL(fmt::format("CShader_D3D11::createVSFromFile(): failed to open `{}`", pathHint.toUTF8()));
-			}
-			else // その他の Reader オブジェクトの場合
-			{
-				LOG_FAIL("CShader_D3D11::createVSFromFile(): failed to read the shader source");
-			}
-
-			return VertexShader::IDType::Null();
-		}
-
-		// コンパイル済みシェーダであれば、そのまま VS を作成して返す
-		if (IsPrecompiledHLSL(*reader))
-		{
-			if (pathHint) // ファイルの場合
-			{
-				LOG_DEBUG(fmt::format("CShader_D3D11::createVSFromFile(): `{}` is a precompiled shader file", pathHint.toUTF8()));
-			}
-			else // その他の Reader オブジェクトの場合
-			{
-				LOG_DEBUG("CShader_D3D11::createVSFromFile(): the shader source is a precompiled shader");
-			}
-
-			return createVS(Blob{ std::move(reader) });
-		}
-		
-		// ソースコードであれば、コンパイルしてから VS を作成して返す
-		if (Blob byteCode = CompileHLSLFromReader(m_shaderCompiler, std::move(reader), ShaderStage::Vertex, entryPoint, (D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCOMPILE_WARNINGS_ARE_ERRORS), pathHint))
-		{
-			return createVS(std::move(byteCode));
-		}
-		else
-		{
-			return VertexShader::IDType::Null();
-		}
+		return VertexShader::IDType::Null();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -243,51 +133,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	PixelShader::IDType CShader_D3D11::createPSFromReader(std::unique_ptr<IReader> reader, const FilePathView pathHint, StringView entryPoint)
+	PixelShader::IDType CShader_D3D11::createPSFromReader(std::unique_ptr<IReader> reader, const FilePathView pathHint, const StringView entryPoint)
 	{
-		if (not reader)
+		if (Blob bytecode = HLSLCompiler::Load(std::move(reader), pathHint, ShaderStage::Pixel, entryPoint))
 		{
-			return PixelShader::IDType::Null();
+			return createPS(std::move(bytecode));
 		}
 
-		if (not reader->isOpen())
-		{
-			if (pathHint) // ファイルの場合
-			{
-				LOG_FAIL(fmt::format("CShader_D3D11::createPSFromFile(): failed to open `{}`", pathHint.toUTF8()));
-			}
-			else // その他の Reader オブジェクトの場合
-			{
-				LOG_FAIL("CShader_D3D11::createPSFromFile(): failed to read the shader source");
-			}
-
-			return PixelShader::IDType::Null();
-		}
-
-		// コンパイル済みシェーダであれば、そのまま PS を作成して返す
-		if (IsPrecompiledHLSL(*reader))
-		{
-			if (pathHint) // ファイルの場合
-			{
-				LOG_DEBUG(fmt::format("CShader_D3D11::createPSFromFile(): `{}` is a precompiled shader file", pathHint.toUTF8()));
-			}
-			else // その他の Reader オブジェクトの場合
-			{
-				LOG_DEBUG("CShader_D3D11::createPSFromFile(): the shader source is a precompiled shader");
-			}
-			
-			return createPS(Blob{ std::move(reader) });
-		}
-
-		// ソースコードであれば、コンパイルしてから PS を作成して返す
-		if (Blob byteCode = CompileHLSLFromReader(m_shaderCompiler, std::move(reader), ShaderStage::Pixel, entryPoint, (D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCOMPILE_WARNINGS_ARE_ERRORS), pathHint))
-		{
-			return createPS(std::move(byteCode));
-		}
-		else
-		{
-			return PixelShader::IDType::Null();
-		}
+		return PixelShader::IDType::Null();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -439,17 +292,6 @@ namespace s3d
 			ID3D11Buffer* buffer = pCB->getBuffer();
 			m_context->PSSetConstantBuffers(slot, 1, &buffer);
 		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	compileHLSL
-	//
-	////////////////////////////////////////////////////////////////
-
-	Blob CShader_D3D11::compileHLSL(const std::string_view source, const std::string& sourceName, const std::string& entryPoint, const ShaderStage shaderStage, const HLSL::CompileOption option, std::string& message)
-	{
-		return m_shaderCompiler.compile(source, sourceName, entryPoint, ToTargetName(shaderStage), FromEnum(option), message);
 	}
 
 	////////////////////////////////////////////////////////////////

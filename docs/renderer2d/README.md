@@ -6,6 +6,13 @@ The 2D renderer backend is fixed per platform: Direct3D 11 on Windows
 HLSL and MSL settings. The build target determines which settings are used
 when converting the descriptor to a `VertexShader` or `PixelShader`.
 
+On Windows, the [HLSL compiler](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/HLSL/HLSLCompiler.cpp)
+produces Shader Model 4.0 bytecode independently of the renderer. The backend
+owns GPU shader creation and lifetime. Keep `CompileHLSLFromFile` specific to
+source text. Shader creation also accepts precompiled DXBC, so loading a
+compiled asset must bypass the compiler and entry point lookup.
+See [HLSL tests](../../Test/Test_HLSL.cpp).
+
 ## Implementation guides
 
 - **Resources & targets** [DynamicTexture](dynamic-texture.md) |

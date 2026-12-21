@@ -423,6 +423,7 @@
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_Hash.cpp" />
+    <ClCompile Include="..\Test\Test_HLSL.cpp" />
     <ClCompile Include="..\Test\Test_KDTree.cpp" />
     <ClCompile Include="..\Test\Test_IsPrime.cpp" />
     <ClCompile Include="..\Test\Test_ParallelHashmap.cpp" />
