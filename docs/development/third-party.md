@@ -208,8 +208,25 @@ on both platforms and repeat the [shaping and rendering checks](../renderer2d/te
 ## HarfBuzz
 
 Update the [shared headers](../../Siv3D/src/ThirdParty-prebuilt/harfbuzz/),
-[macOS archive](../../Siv3D/lib/macOS/harfbuzz/) and both [Windows libraries](../../Siv3D/lib/Windows/harfbuzz/)
-together. Keep [FreeType](#freetype), font files, language and load flags fixed
+[macOS archives](../../Siv3D/lib/macOS/harfbuzz/) and [Windows libraries](../../Siv3D/lib/Windows/harfbuzz/)
+together. Use the installed headers, including the generated `hb-features.h`.
+Build static `harfbuzz` and `harfbuzz-raster` from the same source, with the
+bundled FreeType and zlib. Windows x64 uses the suffix `_d` on both Debug
+libraries. The [15.2.0 distribution](https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz)
+has SHA-256 `e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb`.
+
+On macOS use a fresh CMake Release build for arm64 with deployment target
+13.4. Set `BUILD_SHARED_LIBS=OFF`, `HB_HAVE_FREETYPE=ON`, `HB_BUILD_RASTER=ON`
+and `CMAKE_DISABLE_FIND_PACKAGE_PNG=ON`. Disable `HB_HAVE_CORETEXT` and
+`HB_BUILD_{SUBSET,GPU,VECTOR,UTILS}`. Point both `FREETYPE_INCLUDE_DIR_ft2build`
+and `FREETYPE_INCLUDE_DIR_freetype2` at the vendored FreeType include root,
+`FREETYPE_LIBRARY_RELEASE` at its archive and `CMAKE_REQUIRED_LIBRARIES` at
+the bundled `libz.a`. Check that CMake detects `FT_Get_Transform`,
+`FT_Done_MM_Var` and both `FT_Get_Var_Blend_Coordinates` and
+`FT_Set_Var_Blend_Coordinates` before installing. Missing transitive
+dependencies during these probes can silently disable variable font support.
+
+Keep [FreeType](#freetype), font files, language and load flags fixed
 when comparing releases. The [reference tests](../renderer2d/text-rendering-baseline.md#再現手順)
 use the linked hb-ft, so the reference and engine can change together. Compare
 old and new glyph IDs, source ranges, advances, offsets and break flags as well.

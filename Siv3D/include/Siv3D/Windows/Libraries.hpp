@@ -37,6 +37,7 @@
 	# pragma comment (lib, "wininet")
 	# pragma comment (lib, "ws2_32")
 	# pragma comment (lib, "freetype/freetype" SIV3D_DEBUG_LIB_SUFFIX(_d))
+	# pragma comment (lib, "harfbuzz/harfbuzz-raster" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "harfbuzz/harfbuzz" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libjpeg-turbo/turbojpeg-static" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libpng/libpng16" SIV3D_DEBUG_LIB_SUFFIX(_d))

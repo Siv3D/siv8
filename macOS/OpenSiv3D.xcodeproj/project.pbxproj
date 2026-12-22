@@ -3158,6 +3158,7 @@
 		F986FA9F2BCFB53B006A4C0F /* tttags.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FA392BCFB53B006A4C0F /* tttags.h */; };
 		F986FAA02BCFB53B006A4C0F /* ft2build.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FA3B2BCFB53B006A4C0F /* ft2build.h */; };
 		F986FAA22BCFB875006A4C0F /* libfreetype.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F986FAA12BCFB875006A4C0F /* libfreetype.a */; };
+		1AEDD1DC2A7627F6B612DE53 /* libharfbuzz-raster.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D5A78804FE5BCEB92853ED8F /* libharfbuzz-raster.a */; };
 		F986FAA42BCFBB2E006A4C0F /* libharfbuzz.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F986FAA32BCFBB2E006A4C0F /* libharfbuzz.a */; };
 		F986FFE92BCFBB53006A4C0F /* SkAndroidCodec.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FAA52BCFBB53006A4C0F /* SkAndroidCodec.h */; };
 		F986FFEA2BCFBB53006A4C0F /* SkAvifDecoder.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FAA62BCFBB53006A4C0F /* SkAvifDecoder.h */; };
@@ -6390,6 +6391,7 @@
 		F986FA392BCFB53B006A4C0F /* tttags.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = tttags.h; sourceTree = "<group>"; };
 		F986FA3B2BCFB53B006A4C0F /* ft2build.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ft2build.h; sourceTree = "<group>"; };
 		F986FAA12BCFB875006A4C0F /* libfreetype.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libfreetype.a; path = ../Siv3D/lib/macOS/freetype/libfreetype.a; sourceTree = "<group>"; };
+		D5A78804FE5BCEB92853ED8F /* libharfbuzz-raster.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libharfbuzz-raster.a; path = ../Siv3D/lib/macOS/harfbuzz/libharfbuzz-raster.a; sourceTree = "<group>"; };
 		F986FAA32BCFBB2E006A4C0F /* libharfbuzz.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libharfbuzz.a; path = ../Siv3D/lib/macOS/harfbuzz/libharfbuzz.a; sourceTree = "<group>"; };
 		F986FAA52BCFBB53006A4C0F /* SkAndroidCodec.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkAndroidCodec.h; sourceTree = "<group>"; };
 		F986FAA62BCFBB53006A4C0F /* SkAvifDecoder.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkAvifDecoder.h; sourceTree = "<group>"; };
@@ -8198,6 +8200,41 @@
 		8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_HTTP.cpp; sourceTree = "<group>"; };
 		BC3C7AF9CD0545F0BA5F4A0F /* HTTPServer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPServer.hpp; sourceTree = "<group>"; };
 		79A2CEDFF3F94DDEB6D30400 /* libcurl.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libcurl.tbd; path = usr/lib/libcurl.tbd; sourceTree = SDKROOT; };
+		FC6187AA2500748D48410E78 /* hb-aat-layout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-aat-layout.h"; sourceTree = "<group>"; };
+		1034656E1B52A39AC07D8C1B /* hb-aat.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-aat.h"; sourceTree = "<group>"; };
+		7970B545180C151E16F6BC10 /* hb-blob.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-blob.h"; sourceTree = "<group>"; };
+		A2C8E6E339F8D2BE847912ED /* hb-buffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-buffer.h"; sourceTree = "<group>"; };
+		43E759CB973B31218A107F29 /* hb-common.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-common.h"; sourceTree = "<group>"; };
+		600A93C72E4CA02AFC58079C /* hb-cplusplus.hh */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-cplusplus.hh"; sourceTree = "<group>"; };
+		C6E6C4BE02B83D7857C8A62D /* hb-deprecated.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-deprecated.h"; sourceTree = "<group>"; };
+		DECAD454058A906F40274421 /* hb-draw.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-draw.h"; sourceTree = "<group>"; };
+		1232FB39E1F4997FC9D44C53 /* hb-face.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-face.h"; sourceTree = "<group>"; };
+		4020C8F2B1224F20C3141FE8 /* hb-features.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-features.h"; sourceTree = "<group>"; };
+		D3AA88626872B42BA821E2CE /* hb-font.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-font.h"; sourceTree = "<group>"; };
+		047BE90F62AAA9034A5144BB /* hb-ft.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ft.h"; sourceTree = "<group>"; };
+		903E90F52F3088AAC4E299B4 /* hb-map.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-map.h"; sourceTree = "<group>"; };
+		CBFA001C7D24E7C6B4EB72F9 /* hb-ot-color.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-color.h"; sourceTree = "<group>"; };
+		22B9E6305CD5FFB03EC76FEC /* hb-ot-deprecated.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-deprecated.h"; sourceTree = "<group>"; };
+		229344BF7E1EE5713AB34C61 /* hb-ot-fetch.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-fetch.h"; sourceTree = "<group>"; };
+		078ECD459FA93CD6D9A53398 /* hb-ot-font.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-font.h"; sourceTree = "<group>"; };
+		B024C2DEB6B390F52932DE18 /* hb-ot-layout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-layout.h"; sourceTree = "<group>"; };
+		B32BB27077BF4E7F326A3C29 /* hb-ot-math.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-math.h"; sourceTree = "<group>"; };
+		F1D47C8E3445D45D3C14A298 /* hb-ot-meta.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-meta.h"; sourceTree = "<group>"; };
+		A5B766EFA03FF861DC0E6704 /* hb-ot-metrics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-metrics.h"; sourceTree = "<group>"; };
+		084A6244C2236FDFCBB32F0F /* hb-ot-name.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-name.h"; sourceTree = "<group>"; };
+		B20FAB80B1DF2E3E89D69E1D /* hb-ot-shape.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-shape.h"; sourceTree = "<group>"; };
+		DDB6C2F39AB7814CF5D87CB7 /* hb-ot-var.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot-var.h"; sourceTree = "<group>"; };
+		3A0ADCB93755340071A84D8E /* hb-ot.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-ot.h"; sourceTree = "<group>"; };
+		03BCE0E088A971E1F579F3FF /* hb-paint.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-paint.h"; sourceTree = "<group>"; };
+		B3C9C8B457710D25B80E0B0F /* hb-raster.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-raster.h"; sourceTree = "<group>"; };
+		550B0A72DBBC6F1ADC197749 /* hb-script-list.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-script-list.h"; sourceTree = "<group>"; };
+		453FFC5D631B246E807E4379 /* hb-set.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-set.h"; sourceTree = "<group>"; };
+		07F7F4A447D2F02AC074EFFE /* hb-shape-plan.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-shape-plan.h"; sourceTree = "<group>"; };
+		54A218F5248A0B513AA21D8E /* hb-shape.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-shape.h"; sourceTree = "<group>"; };
+		B9E502A2B3A684A615D8AD83 /* hb-style.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-style.h"; sourceTree = "<group>"; };
+		0518DE5323984EFD67E300FA /* hb-unicode.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-unicode.h"; sourceTree = "<group>"; };
+		453ED1E09A07C9672675CEA6 /* hb-version.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-version.h"; sourceTree = "<group>"; };
+		199749098DB4B71C50CB48C5 /* hb.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb.h"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -8217,6 +8254,7 @@
 				F91D41652F5E9BCE00E7FEEF /* UserNotifications.framework in Frameworks */,
 				F944BABC2CEAF38D00CC4D42 /* libboost_filesystem.a in Frameworks */,
 				F986FAA22BCFB875006A4C0F /* libfreetype.a in Frameworks */,
+				1AEDD1DC2A7627F6B612DE53 /* libharfbuzz-raster.a in Frameworks */,
 				F986FAA42BCFBB2E006A4C0F /* libharfbuzz.a in Frameworks */,
 				F9E5FC292BC13F950081A4F7 /* libturbojpeg.a in Frameworks */,
 				F9FD0D0A2D1DABA000A584CE /* libopencv_core.a in Frameworks */,
@@ -8344,6 +8382,7 @@
 				F9FD0D092D1DABA000A584CE /* libopencv_imgproc.a */,
 				F97204322BF0A31C000E21DD /* QuartzCore.framework */,
 				F97204302BF0A314000E21DD /* Metal.framework */,
+				D5A78804FE5BCEB92853ED8F /* libharfbuzz-raster.a */,
 				F986FAA32BCFBB2E006A4C0F /* libharfbuzz.a */,
 				F986FAA12BCFB875006A4C0F /* libfreetype.a */,
 				F9E5FC282BC13F950081A4F7 /* libturbojpeg.a */,
@@ -9208,6 +9247,7 @@
 			isa = PBXGroup;
 			children = (
 				F986FA3C2BCFB53B006A4C0F /* freetype */,
+				6251FAEA02BEFDF02A9D9832 /* harfbuzz */,
 				F9E5FC262BC13CF00081A4F7 /* libjpeg-turbo */,
 				F9528C9E2BC1208B00222F45 /* libpng */,
 				F9070A812B9DEB5900383E4D /* mimalloc */,
@@ -16909,6 +16949,48 @@
 				DD6F5EEBEFCADE2D9A60869B /* wheel_joint.c */,
 			);
 			path = src;
+			sourceTree = "<group>";
+		};
+		6251FAEA02BEFDF02A9D9832 /* harfbuzz */ = {
+			isa = PBXGroup;
+			children = (
+				FC6187AA2500748D48410E78 /* hb-aat-layout.h */,
+				1034656E1B52A39AC07D8C1B /* hb-aat.h */,
+				7970B545180C151E16F6BC10 /* hb-blob.h */,
+				A2C8E6E339F8D2BE847912ED /* hb-buffer.h */,
+				43E759CB973B31218A107F29 /* hb-common.h */,
+				600A93C72E4CA02AFC58079C /* hb-cplusplus.hh */,
+				C6E6C4BE02B83D7857C8A62D /* hb-deprecated.h */,
+				DECAD454058A906F40274421 /* hb-draw.h */,
+				1232FB39E1F4997FC9D44C53 /* hb-face.h */,
+				4020C8F2B1224F20C3141FE8 /* hb-features.h */,
+				D3AA88626872B42BA821E2CE /* hb-font.h */,
+				047BE90F62AAA9034A5144BB /* hb-ft.h */,
+				903E90F52F3088AAC4E299B4 /* hb-map.h */,
+				CBFA001C7D24E7C6B4EB72F9 /* hb-ot-color.h */,
+				22B9E6305CD5FFB03EC76FEC /* hb-ot-deprecated.h */,
+				229344BF7E1EE5713AB34C61 /* hb-ot-fetch.h */,
+				078ECD459FA93CD6D9A53398 /* hb-ot-font.h */,
+				B024C2DEB6B390F52932DE18 /* hb-ot-layout.h */,
+				B32BB27077BF4E7F326A3C29 /* hb-ot-math.h */,
+				F1D47C8E3445D45D3C14A298 /* hb-ot-meta.h */,
+				A5B766EFA03FF861DC0E6704 /* hb-ot-metrics.h */,
+				084A6244C2236FDFCBB32F0F /* hb-ot-name.h */,
+				B20FAB80B1DF2E3E89D69E1D /* hb-ot-shape.h */,
+				DDB6C2F39AB7814CF5D87CB7 /* hb-ot-var.h */,
+				3A0ADCB93755340071A84D8E /* hb-ot.h */,
+				03BCE0E088A971E1F579F3FF /* hb-paint.h */,
+				B3C9C8B457710D25B80E0B0F /* hb-raster.h */,
+				550B0A72DBBC6F1ADC197749 /* hb-script-list.h */,
+				453FFC5D631B246E807E4379 /* hb-set.h */,
+				07F7F4A447D2F02AC074EFFE /* hb-shape-plan.h */,
+				54A218F5248A0B513AA21D8E /* hb-shape.h */,
+				B9E502A2B3A684A615D8AD83 /* hb-style.h */,
+				0518DE5323984EFD67E300FA /* hb-unicode.h */,
+				453ED1E09A07C9672675CEA6 /* hb-version.h */,
+				199749098DB4B71C50CB48C5 /* hb.h */,
+			);
+			path = harfbuzz;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
