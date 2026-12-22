@@ -141,6 +141,37 @@ TEST_CASE("Renderer2D.pipeline_rect_and_texture_corner_colors")
 	}
 }
 
+TEST_CASE("Renderer2D.pipeline_polygon_and_mesh_offsets")
+{
+	const PipelineSceneScope scope;
+	const auto config = Scene::GetConfig();
+	const ScopeExit restore{ [&] { Scene::Configure(config); } };
+	Scene::Configure(SceneConfig::Fixed({ 48, 32 }));
+	const RectF source{ 0, 0, 16, 8 };
+	const Polygon polygon = source.asPolygon();
+	const Mesh2D mesh = Mesh2D::Grid(source, Size{ 1, 1 });
+	const Texture blue{ Image{ 2, 2, Palette::Blue } };
+	REQUIRE(blue);
+	REQUIRE(System::Update());
+
+	const auto reference = CapturePipelineDraw([]
+	{
+		Rect{ 8, 8, 8, 16 }.draw(Palette::Red);
+		Rect{ 12, 10, 16, 8 }.draw();
+		Rect{ 24, 14, 16, 8 }.draw(Palette::Blue);
+	});
+	const auto actual = CapturePipelineDraw([&]
+	{
+		// Rotate a quarter turn about the origin, then translate. The overlaps check draw order.
+		polygon.drawTransformed(1.0, 0.0, Vec2{ 16, 8 }, Palette::Red);
+		mesh.draw(Vec2{ 12, 10 });
+		mesh.draw(Vec2{ 24, 14 }, blue);
+	});
+	CHECK(actual.image == reference.image);
+	CHECK(actual.metrics.drawCalls == 2);
+	CHECK(actual.metrics.triangleCount == 6);
+}
+
 TEST_CASE("Renderer2D.pipeline_styled_stroke_batches")
 {
 	const PipelineSceneScope scope;

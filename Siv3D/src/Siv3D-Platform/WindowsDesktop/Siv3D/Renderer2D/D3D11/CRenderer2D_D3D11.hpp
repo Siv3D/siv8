@@ -46,58 +46,6 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	addPolygon
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addPolygon(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const Float4& color) override;
-
-		void addPolygon(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const PatternParameters& pattern) override;
-
-		void addPolygon(std::span<const Float2> vertices, std::span<const Vertex2D::IndexType> indices, const Float4& color) override;
-
-		void addPolygon(std::span<const Float2> vertices, std::span<const Vertex2D::IndexType> indices, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addPolygonTransformed
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addPolygonTransformed(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, float s, float c, const Float2& offset, const Float4& color) override;
-
-		void addPolygonTransformed(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, float s, float c, const Float2& offset, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addTexturedCircle
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addTexturedCircle(const Texture& texture, const Circle& circle, const FloatRect& uv, const Float4& color) override;
-
-		void addTexturedCircle(const Texture& texture, const Circle& circle, const FloatRect& uv, const Float4& color0, const Float4& color1, ColorFillDirection colorType) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addTexturedCirclePie
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addTexturedCirclePie(const Texture& texture, const Float2& center, float r, float startAngle, float angle, const FloatRect& uv, const Float4& innerColor, const Float4& outerColor) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addTexturedRoundRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addTexturedRoundRect(const Texture& texture, const FloatRect& rect, float w, float h, float r, const FloatRect& uvRect, const Float4& color) override;
-
-		void addTexturedRoundRect(const Texture& texture, const FloatRect& rect, float w, float h, float r, const FloatRect& uvRect, const Float4& color0, const Float4& color1, ColorFillDirection colorType) override;
-
-		////////////////////////////////////////////////////////////////
-		//
 		//	addShadow
 		//
 		////////////////////////////////////////////////////////////////
@@ -105,16 +53,6 @@ namespace s3d
 		void addShadow(const Float2& center, const Float2& halfSize, float radius, float blur, const Float4& color, bool fill) override;
 
 		void addRotatedShadow(const Float2& center, const Float2& halfSize, const Float2& axis, float radius, float blur, const Float4& color, bool fill) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addMesh2D
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addMesh2D(std::span<const Vertex2D> vertices, std::span<const TriangleIndex> indices, const Optional<Float2>& offset) override;
-
-		void addMesh2D(const Texture& texture, std::span<const Vertex2D> vertices, std::span<const TriangleIndex> indices, const Optional<Float2>& offset) override;
 
 		////////////////////////////////////////////////////////////////
 		//

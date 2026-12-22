@@ -280,15 +280,17 @@ If either query fails, both flags stay off and the selected device remains usabl
 ## Draw submission
 
 - **Shared drawing methods**. `Renderer2DDrawing<Renderer>` handles basic shapes,
-  strokes, arcs, textured quads and procedural draws. The concrete renderer
+  strokes, arcs, polygons, textured shapes, meshes and procedural draws. The concrete renderer
   supplies buffer allocation and owns the command manager and shaders.
-  Pass the current raster scale to curved shape builders. Route their index
-  counts through `submitShape` or `submitPattern` so an empty build leaves
-  shader and pattern state untouched.
-  Check render-target feedback before reserving geometry. Pass the callable
+  Pass the current raster scale to curved shape builders. Pass the callable
   from `bufferCreator()` directly to the builder because `BufferCreatorFunc`
   borrows it only for that call. Procedural draws need no geometry allocation.
   Compare changes with the [draw submission benchmark](../development/README.md#draw-submission-benchmark).
+- **Indexed draws**. Check render-target feedback before reserving geometry
+  for any textured draw, including a textured mesh. Keep polygon and mesh
+  index counts at 32 bits even when individual indices are 16 bits.
+  `submitShape`, `submitPattern` and `submitTexture` skip zero counts so an
+  empty build leaves shaders, pattern parameters and texture bindings untouched.
 - **Stroke submission**. For straight lines, `AddStyledLine` selects fitted
   round-dot UVs and the matching shader pair together. Polyline, arc and
   rounded-frame builders already split dashes into geometry. Only their round

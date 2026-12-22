@@ -244,7 +244,15 @@ TEST_CASE("ScopedRenderTarget2D.invalid_feedback_exception_and_lifetime")
 		CHECK_THROWS_AS(alias.draw(Palette::Red, Palette::Lime, Palette::Blue, Palette::White), Error);
 		CHECK_THROWS_AS(alias(0, 0, 4, 4).draw(), Error);
 		CHECK_THROWS_AS(alias.mapped(8, 8).draw(), Error);
-		CHECK_THROWS_AS((Circle{ 4, 4, 3 }(alias).draw()), Error);
+		const auto circle = Circle{ 4, 4, 3 }(alias);
+		const auto rounded = alias.rounded(2);
+		const auto mesh = Mesh2D::Grid(RectF{ 0, 0, 8, 8 }, Size{ 1, 1 });
+		CHECK_THROWS_AS(circle.draw(), Error);
+		CHECK_THROWS_AS(circle.draw(Palette::Red, Palette::Blue), Error);
+		CHECK_THROWS_AS(circle.drawPie(0, 90_deg), Error);
+		CHECK_THROWS_AS(rounded.draw(), Error);
+		CHECK_THROWS_AS(rounded.draw(Arg::top = ColorF{ Palette::Red }, Arg::bottom = ColorF{ Palette::Blue }), Error);
+		CHECK_THROWS_AS(mesh.draw(alias), Error);
 		Rect{ 4, 0, 4, 8 }.draw(Palette::Blue);
 	}
 	CHECK(ReadPixel(alias, 2, 4) == Palette::Red);

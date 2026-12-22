@@ -472,6 +472,51 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
+		void addPolygon(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices,
+			const Optional<Float2>& offset, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildPolygon(bufferCreator(), vertices, triangleIndices, offset, color);
+			submitShape(indexCount);
+		}
+
+		void addPolygon(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices,
+			const Optional<Float2>& offset, const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildPolygon(bufferCreator(),
+				vertices, triangleIndices, offset, pattern.primaryColor);
+			submitPattern(indexCount, pattern);
+		}
+
+		void addPolygon(const std::span<const Float2> vertices, const std::span<const Vertex2D::IndexType> indices,
+			const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildPolygon(bufferCreator(), vertices, indices, color);
+			submitShape(indexCount);
+		}
+
+		void addPolygon(const std::span<const Float2> vertices, const std::span<const Vertex2D::IndexType> indices,
+			const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildPolygon(bufferCreator(), vertices, indices, pattern.primaryColor);
+			submitPattern(indexCount, pattern);
+		}
+
+		void addPolygonTransformed(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices,
+			const float s, const float c, const Float2& offset, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildPolygonTransformed(bufferCreator(),
+				vertices, triangleIndices, s, c, offset, color);
+			submitShape(indexCount);
+		}
+
+		void addPolygonTransformed(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices,
+			const float s, const float c, const Float2& offset, const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildPolygonTransformed(bufferCreator(),
+				vertices, triangleIndices, s, c, offset, pattern.primaryColor);
+			submitPattern(indexCount, pattern);
+		}
+
 		void addShape2DFrame(const std::span<const Float2> vertices, const Optional<Float2>& offset,
 			const float thickness, const Float4& color) override
 		{
@@ -586,6 +631,64 @@ namespace s3d
 			drawTexturedQuad(texture, quad, uv, colors);
 		}
 
+		void addTexturedCircle(const Texture& texture, const Circle& circle, const FloatRect& uv, const Float4& color) override
+		{
+			checkRenderTargetFeedback(texture);
+			const auto indexCount = Vertex2DBuilder::BuildTexturedCircle(bufferCreator(), circle, uv, color, rasterScaling());
+			submitTexture(indexCount, texture);
+		}
+
+		void addTexturedCircle(const Texture& texture, const Circle& circle, const FloatRect& uv,
+			const Float4& color0, const Float4& color1, const ColorFillDirection colorType) override
+		{
+			checkRenderTargetFeedback(texture);
+			const auto indexCount = Vertex2DBuilder::BuildTexturedCircle(bufferCreator(),
+				circle, uv, colorType, color0, color1, rasterScaling());
+			submitTexture(indexCount, texture);
+		}
+
+		void addTexturedCirclePie(const Texture& texture, const Float2& center, const float r, const float startAngle, const float angle,
+			const FloatRect& uv, const Float4& innerColor, const Float4& outerColor) override
+		{
+			checkRenderTargetFeedback(texture);
+			const auto indexCount = Vertex2DBuilder::BuildTexturedCirclePie(bufferCreator(),
+				center, r, startAngle, angle, uv, innerColor, outerColor, rasterScaling());
+			submitTexture(indexCount, texture);
+		}
+
+		void addTexturedRoundRect(const Texture& texture, const FloatRect& rect, const float w, const float h, const float r,
+			const FloatRect& uvRect, const Float4& color) override
+		{
+			checkRenderTargetFeedback(texture);
+			const auto indexCount = Vertex2DBuilder::BuildTexturedRoundRect(bufferCreator(),
+				rect, w, h, r, uvRect, color, rasterScaling());
+			submitTexture(indexCount, texture);
+		}
+
+		void addTexturedRoundRect(const Texture& texture, const FloatRect& rect, const float w, const float h, const float r,
+			const FloatRect& uvRect, const Float4& color0, const Float4& color1, const ColorFillDirection colorType) override
+		{
+			checkRenderTargetFeedback(texture);
+			const auto indexCount = Vertex2DBuilder::BuildTexturedRoundRect(bufferCreator(),
+				rect, w, h, r, uvRect, colorType, color0, color1, rasterScaling());
+			submitTexture(indexCount, texture);
+		}
+
+		void addMesh2D(const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices,
+			const Optional<Float2>& offset) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildMesh2D(bufferCreator(), vertices, indices, offset);
+			submitShape(indexCount);
+		}
+
+		void addMesh2D(const Texture& texture, const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices,
+			const Optional<Float2>& offset) override
+		{
+			checkRenderTargetFeedback(texture);
+			const auto indexCount = Vertex2DBuilder::BuildMesh2D(bufferCreator(), vertices, indices, offset);
+			submitTexture(indexCount, texture);
+		}
+
 	private:
 
 		[[nodiscard]]
@@ -648,15 +751,21 @@ namespace s3d
 			}
 		}
 
-		template <class Colors>
-		void drawTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Colors& colors)
+		void submitTexture(const uint32 indexCount, const Texture& texture)
 		{
-			checkRenderTargetFeedback(texture);
-			if (const auto indexCount = Vertex2DBuilder::BuildTexturedQuad(bufferCreator(), quad, uv, colors))
+			if (indexCount)
 			{
 				auto& renderer = backend();
 				Renderer2DDrawSubmission::SubmitTexture(renderer.m_commandManager, renderer.m_engineShader, renderer.m_currentCustomShader, indexCount, texture);
 			}
+		}
+
+		template <class Colors>
+		void drawTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Colors& colors)
+		{
+			checkRenderTargetFeedback(texture);
+			const auto indexCount = Vertex2DBuilder::BuildTexturedQuad(bufferCreator(), quad, uv, colors);
+			submitTexture(indexCount, texture);
 		}
 	};
 }

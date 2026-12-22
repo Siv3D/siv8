@@ -14,9 +14,6 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/Mat3x3.hpp>
-# include <Siv3D/FloatQuad.hpp>
-# include <Siv3D/Pattern/PatternParameters.hpp>
-# include <Siv3D/Renderer2D/Vertex2DBuilder.hpp>
 # include <Siv3D/Renderer2D/Renderer2DDrawSubmission.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
@@ -131,129 +128,6 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	addPolygon
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addPolygon(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, triangleIndices, offset, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addPolygon(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, triangleIndices, offset, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	void CRenderer2D_D3D11::addPolygon(const std::span<const Float2> vertices, const std::span<const Vertex2D::IndexType> indices, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, indices, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addPolygon(const std::span<const Float2> vertices, const std::span<const Vertex2D::IndexType> indices, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, indices, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addPolygonTransformed
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addPolygonTransformed(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices, const float s, const float c, const Float2& offset, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygonTransformed(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, triangleIndices, s, c, offset, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addPolygonTransformed(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices, const float s, const float c, const Float2& offset, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygonTransformed(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, triangleIndices, s, c, offset, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTexturedCircle
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addTexturedCircle(const Texture& texture, const Circle& circle, const FloatRect& uv, const Float4& color)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedCircle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), circle, uv, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	void CRenderer2D_D3D11::addTexturedCircle(const Texture& texture, const Circle& circle, const FloatRect& uv, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedCircle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), circle, uv, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTexturedCirclePie
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addTexturedCirclePie(const Texture& texture, const Float2& center, const float r, const float startAngle, const float angle, const FloatRect& uv, const Float4& innerColor, const Float4& outerColor)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedCirclePie(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, r, startAngle, angle, uv, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTexturedRoundRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addTexturedRoundRect(const Texture& texture, const FloatRect& rect, const float w, const float h, const float r, const FloatRect& uvRect, const Float4& color)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedRoundRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, w, h, r, uvRect, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	void CRenderer2D_D3D11::addTexturedRoundRect(const Texture& texture, const FloatRect& rect, const float w, const float h, const float r, const FloatRect& uvRect, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedRoundRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, w, h, r, uvRect, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
 	//	addShadow
 	//
 	////////////////////////////////////////////////////////////////
@@ -272,29 +146,6 @@ namespace s3d
 		Renderer2DDrawSubmission::AddRotatedShadow(m_commandManager, m_engineShader, m_currentCustomShader,
 			std::bind_front(&CRenderer2D_D3D11::createBuffer, this), m_shadowVertices, getShadowTexture(), samples,
 			center, halfSize, axis, radius, blur, color, fill);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addMesh2D
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addMesh2D(const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices, const Optional<Float2>& offset)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildMesh2D(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, indices, offset))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addMesh2D(const Texture& texture, const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices, const Optional<Float2>& offset)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildMesh2D(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, indices, offset))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
 	}
 
 	////////////////////////////////////////////////////////////////
