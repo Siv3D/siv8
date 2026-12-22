@@ -279,9 +279,12 @@ If either query fails, both flags stay off and the selected device remains usabl
 
 ## Draw submission
 
-- **Shared drawing methods**. `Renderer2DDrawing<Renderer>` implements the
-  rectangle, textured quad and procedural overrides. The concrete renderer
+- **Shared drawing methods**. `Renderer2DDrawing<Renderer>` handles basic shape
+  fills and frames, textured quads and procedural draws. The concrete renderer
   supplies buffer allocation and owns the command manager and shaders.
+  Pass the current raster scale to curved shape builders. Route their index
+  counts through `submitShape` or `submitPattern` so an empty build leaves
+  shader and pattern state untouched.
   Check render-target feedback before reserving geometry. Pass the callable
   from `bufferCreator()` directly to the builder because `BufferCreatorFunc`
   borrows it only for that call. Procedural draws need no geometry allocation.

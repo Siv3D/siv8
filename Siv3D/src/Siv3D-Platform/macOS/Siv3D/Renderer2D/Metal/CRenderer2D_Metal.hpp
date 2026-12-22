@@ -75,76 +75,6 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	addTriangle
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addTriangle(const Float2(&points)[3], const Float4& color) override;
-
-		void addTriangle(const Float2(&points)[3], const Float4(&colors)[3]) override;
-
-		void addTriangle(const Float2(&points)[3], const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRectFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRectFrame(const FloatRect& innerRect, float thickness, const Float4& innerColor, const Float4& outerColor, ColorFillDirection colorType) override;
-
-		void addRectFrame(const FloatRect& innerRect, float thickness, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRectDashedFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRectDashedFrame(const FloatRect& innerRect, float offset, float thickness, float dashRatio, uint32 dashCount, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addQuad
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addQuad(const FloatQuad& quad, const Float4& color) override;
-
-		void addQuad(const FloatQuad& quad, const Float4(&colors)[4]) override;
-
-		void addQuad(const FloatQuad& quad, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addCircle
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addCircle(const Float2& center, float r, const Float4& color0, const Float4& color1, ColorFillDirection colorType) override;
-
-		void addCircle(const Float2& center, float r, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addCircleFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addCircleFrame(const Float2& center, float rInner, float thickness, const Float4& innerColor, const Float4& outerColor) override;
-
-		void addCircleFrame(const Float2& center, float rInner, float thickness, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addCircleDashedFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addCircleDashedFrame(const Float2& center, float rInner, float startAngle, float thickness, float dashRatio, uint32 dashCount, const Float4& innerColor, const Float4& outerColor) override;
-
-		////////////////////////////////////////////////////////////////
-		//
 		//	addCirclePie
 		//
 		////////////////////////////////////////////////////////////////
@@ -187,70 +117,6 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	addCircleCrescent
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addCircleCrescent(const Circle& circle, double openingAngle, double width, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addCircleTeardrop
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addCircleTeardrop(const Circle& circle, const Vec2& tip, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addEllipse
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addEllipse(const Float2& center, float a, float b, const Float4& color0, const Float4& color1, ColorFillDirection colorType) override;
-
-		void addEllipse(const Float2& center, float a, float b, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addEllipseFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addEllipseFrame(const Float2& center, float a, float b, float innerThickness, float outerThickness, const Float4& innerColor, const Float4& outerColor) override;
-
-		void addEllipseFrame(const Float2& center, float a, float b, float innerThickness, float outerThickness, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addEllipseDashedFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addEllipseDashedFrame(const Float2& center, float a, float b, float innerThickness, float outerThickness, float offset, float dashRatio, uint32 dashCount, const Float4& innerColor, const Float4& outerColor) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addEllipseRotated
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addEllipseRotated(const Float2& center, float a, float b, float rotation, const Float4& color0, const Float4& color1, ColorFillDirection colorType) override;
-
-		void addEllipseRotated(const Float2& center, float a, float b, float rotation, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addEllipseFrameRotated
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addEllipseFrameRotated(const Float2& center, float a, float b, float rotation, float innerThickness, float outerThickness, const Float4& innerColor, const Float4& outerColor) override;
-
-		void addEllipseFrameRotated(const Float2& center, float a, float b, float rotation, float innerThickness, float outerThickness, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
 		//	addEllipsePie
 		//
 		////////////////////////////////////////////////////////////////
@@ -279,73 +145,11 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	addSuperEllipse
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addSuperEllipse(const Float2& center, float a, float b, float n, const Float4& color0, const Float4& color1, ColorFillDirection colorType) override;
-
-		void addSuperEllipse(const Float2& center, float a, float b, float n, const PatternParameters& pattern) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRoundRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRoundRect(const FloatRect& rect, float r, const Float4& color) override;
-
-		void addRoundRect(const FloatRect& rect, float r, const Float4& color0, const Float4& color1, ColorFillDirection colorType) override;
-
-		void addRoundRect(const FloatRect& rect, float r, const PatternParameters& pattern) override;
-
-		void addRoundRect(const FloatRect& rect, const std::array<float, 4>& radii, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRoundRectFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const Float4& color) override;
-
-		void addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const Float4& color0, const Float4& color1, ColorFillDirection colorType) override;
-
-		void addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const PatternParameters& pattern) override;
-
-		void addRoundRectFrame(const FloatRect& innerRect, const std::array<float, 4>& innerRadii, const FloatRect& outerRect, const std::array<float, 4>& outerRadii, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
 		//	addRoundRectFrameStyled
 		//
 		////////////////////////////////////////////////////////////////
 
 		void addRoundRectFrameStyled(const LineStyle& style, const FloatRect& innerRect, float innerR, const FloatRect& outerRect, float outerR, float thickness, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRoundRectDashedFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRoundRectDashedFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, float offset, float dashRatio, uint32 dashCount, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRoundRectBalloon
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRoundRectBalloon(const detail::RoundRectBalloon::Placement& balloon, const Float4& color) override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addRoundRectBalloonFrame
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addRoundRectBalloonFrame(const detail::RoundRectBalloon::Placement& balloon, float thickness, const Float4& color) override;
 
 		////////////////////////////////////////////////////////////////
 		//

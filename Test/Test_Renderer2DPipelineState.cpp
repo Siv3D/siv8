@@ -107,13 +107,25 @@ TEST_CASE("Renderer2D.pipeline_rect_and_texture_corner_colors")
 	REQUIRE(System::Update());
 
 	const std::array<ColorF, 4> colors{ Palette::Red, Palette::Lime, Palette::Blue, Palette::White };
-	const auto rect = CapturePipelineDraw([&] { Rect{ 16, 16 }.draw(colors); });
+	const Rect bounds{ 16, 16 };
+	const Quad quad = bounds.asQuad();
+	const auto rect = CapturePipelineDraw([&] { bounds.draw(colors); });
+	const auto quadDraw = CapturePipelineDraw([&] { quad.draw(colors[0], colors[1], colors[2], colors[3]); });
+	const auto triangles = CapturePipelineDraw([&]
+	{
+		// Match the top-right to bottom-left diagonal used for rectangle interpolation.
+		Triangle{ quad.p0, quad.p1, quad.p3 }.draw(colors[0], colors[1], colors[3]);
+		Triangle{ quad.p3, quad.p1, quad.p2 }.draw(colors[3], colors[1], colors[2]);
+	});
 	const auto textured = CapturePipelineDraw([&] { white.draw(colors[0], colors[1], colors[2], colors[3]); });
-	CHECK(rect.metrics.drawCalls == 1);
-	CHECK(rect.metrics.triangleCount == 2);
-	CHECK(textured.metrics.drawCalls == 1);
-	CHECK(textured.metrics.triangleCount == 2);
 	REQUIRE(rect.image.size() == Size{ 16, 16 });
+	for (const auto* draw : { &rect, &quadDraw, &triangles, &textured })
+	{
+		CHECK(draw->metrics.drawCalls == 1);
+		CHECK(draw->metrics.triangleCount == 2);
+	}
+	CHECK(quadDraw.image == rect.image);
+	CHECK(triangles.image == rect.image);
 	CHECK(textured.image == rect.image);
 
 	// The pixel center is half a pixel from each edge. At most 1/16 of the color comes from other corners.
