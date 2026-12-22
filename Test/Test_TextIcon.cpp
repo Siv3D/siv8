@@ -49,13 +49,16 @@ TEST_CASE("TextIcon.baseline_and_advance")
 	REQUIRE(icon);
 	const Vec2 pos{ 10, 20 };
 	CHECK(icon.advance(8) == 16);
+	CHECK(icon.verticalAdvance(8) == 8);
 	CHECK(icon.regionBase(8, pos) == RectF{ 10, 13, 16, 8 });
 	CHECK(TextIcon{ source.scaled(-1, 2) }.advance(8) == 8);
 	const TextIcon centered{ source, U"button", { .height = 0.5, .baseline = 0.25, .advance = 1.5 } };
 	CHECK(centered.advance(8) == 12);
+	CHECK(centered.verticalAdvance(8) == 12);
 	CHECK(centered.regionBase(8, pos) == RectF{ 12, 19, 8, 4 });
 	const TextIcon overlay{ source, U"", { .advance = 0.0 } };
 	CHECK(overlay.advance(8) == 0);
+	CHECK(overlay.verticalAdvance(8) == 0);
 	CHECK(overlay.regionBase(8, pos) == RectF{ 2, 13, 16, 8 });
 
 	const RectF empty{ pos, 0, 0 };
@@ -70,12 +73,14 @@ TEST_CASE("TextIcon.baseline_and_advance")
 		CHECK_FALSE(invalid);
 		CHECK(invalid.altText().isEmpty());
 		CHECK(invalid.advance(8) == 0);
+		CHECK(invalid.verticalAdvance(8) == 0);
 		CHECK(invalid.regionBase(8, pos) == empty);
 		CHECK(invalid.drawBase(8, pos) == empty);
 	}
 	for (const double size : { 0.0, -8.0 })
 	{
 		CHECK(icon.advance(size) == 0);
+		CHECK(icon.verticalAdvance(size) == 0);
 		CHECK(icon.regionBase(size, pos) == empty);
 		CHECK(icon.drawBase(size, pos) == empty);
 	}
@@ -237,4 +242,28 @@ TEST_CASE("TextIcon.strided_image_alpha_and_tint")
 	CHECK(pixels[1][1] == Palette::Blue);
 	CHECK(pixels[0][2] == Color{ 64, 32, 16, 64 });
 	CHECK(pixels[0][4] == Color{ 32, 0, 16, 64 });
+}
+
+TEST_CASE("TextIcon.vertical_layout")
+{
+	const Font font{ 16, Typeface::Regular };
+	Image image{ 32, 16, Palette::Blue };
+	image[0][0] = Palette::Red;
+	image[15][31] = Palette::Green;
+	RichText text;
+	text.append(TextIcon{ image, U"key", { .baseline = 2, .advance = 1.5 } })
+		.append(TextIcon{ image, U"key" });
+	const TextLayout layout{ font, text, { .characterSpacing = 6, .direction = ReadingDirection::TopToBottom } };
+	REQUIRE(layout.fits());
+	CHECK(layout.width() == 32);
+	CHECK(layout.height() == 46);
+	const auto placed = layout({ 8, 4 });
+	Image expected{ 48, 56, Color{ 0, 0 } };
+	// Center the first icon in its 24 px advance, excluding the following 6 px gap.
+	image.overwrite(expected, Point{ 8, 8 });
+	const Image first = RenderIcons(expected.size(), [&] { REQUIRE(placed.drawUntil({ 1 })); });
+	CHECK(first == expected);
+	image.overwrite(expected, Point{ 8, 34 });
+	const Image both = RenderIcons(expected.size(), [&] { REQUIRE(placed.draw()); });
+	CHECK(both == expected);
 }

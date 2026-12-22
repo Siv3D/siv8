@@ -485,13 +485,13 @@ TEST_CASE("DrawableText.disabled_tabs")
 				const auto advances = plain.getXAdvances();
 				REQUIRE(advances.size() == 2);
 				CHECK(tabs.getXAdvances() == Array<double>{ 0, advances[0], 0, 0, advances[1], 0 });
-				GlyphPositions inBox;
-				const auto result = tabs.draw(region, inBox);
-				CHECK(result.fits());
-				CHECK(result.region == region);
-				CHECK(tabs.fits(TextStyle::Default(), region).region == region);
-				CHECK(inBox.positions == expected.positions);
 			}
+			GlyphPositions inBox;
+			const auto result = tabs.draw(region, inBox);
+			CHECK(result.fits());
+			CHECK(result.region == region);
+			CHECK(tabs.fits(TextStyle::Default(), region).region == region);
+			CHECK(inBox.positions == expected.positions);
 		}
 	}
 }
@@ -614,6 +614,9 @@ TEST_CASE("DrawableText.vertical_measurement_and_fallback")
 		CHECK(text.region(style, size, pos) == expected);
 		CHECK(text.regionBase(style, size, pos) == expected);
 		CHECK(text.regionAt(style, size, pos) == RectF{ Anchor::Center, pos, expected.size });
+		const RectF area{ Anchor::TopRight, expected.tr(), expected.w + 20, expected.h + 20 };
+		REQUIRE(text.fits(style, size, area).fits);
+		CHECK(text.fits(style, size, area).region == expected);
 		CHECK_FALSE(font.getTexture());
 		CHECK_FALSE(fallback.getTexture());
 
@@ -623,6 +626,13 @@ TEST_CASE("DrawableText.vertical_measurement_and_fallback")
 		CHECK(fallback.getTexture());
 		CHECK(drawn.indices == Array<Point>{ { 0, 7 }, { 1, 7 }, { 4, 7 }, { 5, 7 } });
 		CHECK(drawn.directions == Array<ReadingDirection>{ vertical, vertical, vertical, vertical });
+		GlyphPositions wrapped;
+		REQUIRE(text.draw(style, size, area, wrapped).region == expected);
+		CHECK(wrapped.indices == Array<Point>{ { 0, 4 }, { 1, 4 }, { 2, 4 }, { 3, 4 } });
+		CHECK(wrapped.positions == drawn.positions);
+		CHECK(wrapped.directions == drawn.directions);
+		CHECK(wrapped.lineBounds == drawn.lineBounds);
+		CHECK(wrapped.sources == drawn.sources);
 
 		// Compare with each face drawn independently at the same display size.
 		GlyphPositions single;
@@ -656,8 +666,82 @@ TEST_CASE("DrawableText.vertical_cluster_spacing")
 	CHECK(drawn.lineBounds[0].x == pos.y);
 	CHECK(drawn.lineBounds[2].x == (drawn.lineBounds[0].y + style.characterSpacing));
 	CHECK(drawn.lineBounds[2].y == (pos.y + spaced.h));
+	GlyphPositions wrapped;
+	REQUIRE(text.draw(style, spaced, wrapped).region == spaced);
+	CHECK(wrapped.lineBounds == drawn.lineBounds);
+	CHECK(wrapped.positions == drawn.positions);
 	style.characterSpacing = -1000;
 	CHECK(text.region(style, font.baseSize(), pos).h == (drawn.lineBounds[0].y - pos.y));
+}
+
+TEST_CASE("DrawableText.vertical_area_reflow_and_marker")
+{
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const auto label = font(vertical, U"あいうえお");
+	TextStyle style;
+	style.characterSpacing = 2;
+	style.lineHeightScale = 1.25;
+	const double pitch = (font.height() * style.lineHeightScale);
+	const double height = font(vertical, U"あいう").region(style, 32).h;
+	const RectF area{ 18, 10, 3 * pitch, height };
+	const TextDrawOptions gaps{ .lineGap = 5 };
+	const auto measured = label.fits(style, area, gaps);
+	REQUIRE(measured.fits);
+	CHECK(measured.region == RectF{ Anchor::TopRight, area.tr(), 2 * pitch + gaps.lineGap, height });
+	CHECK_FALSE(font.getTexture());
+
+	const auto copy = label;
+	const TextDrawOptions clipped{ .maxLines = 1, .lineGap = gaps.lineGap };
+	GlyphPositions visible, reference;
+	const auto result = label.draw(style, area, clipped, visible);
+	REQUIRE(result.isTruncated());
+	CHECK(result.omittedRange == TextRange{ 2, 5 });
+	CHECK(result.region == label.fits(style, area, clipped).region);
+	CHECK(result.region == font(vertical, U"あい…").draw(style, Anchor::TopRight, area.tr(), reference));
+	CHECK(visible.sources == Array<TextRange>{ { 0, 1 }, { 1, 2 }, { 2, 2 } });
+	CHECK(visible.ellipsisIndices == Array<int32>{ 2 });
+	CHECK(visible.positions == reference.positions);
+	CHECK(visible.lineBounds == reference.lineBounds);
+	CHECK(visible.directions == reference.directions);
+
+	const RectF moved = area.movedBy(11, 20);
+	CHECK(copy.fits(style, moved, gaps).region == measured.region.movedBy(11, 20));
+	GlyphPositions empty;
+	const auto noneVisible = label.draw(style, moved, { .maxLines = 0, .lineGap = gaps.lineGap }, empty);
+	CHECK(noneVisible.isTruncated());
+	CHECK(noneVisible.region == RectF{ moved.tr(), 0, 0 });
+	CHECK(empty.positions.isEmpty());
+	CHECK_FALSE(label.draw(style, RectF{ 0, 0, -1, height }, gaps, empty).succeeded());
+	CHECK(label.draw(style, area, gaps, empty).region == measured.region);
+}
+
+TEST_CASE("DrawableText.vertical_area_pixels")
+{
+	constexpr RectF area{ 12, 10, 210, 254 };
+	for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		CAPTURE(method);
+		const Font font{ method, 32, Typeface::CJK_Regular_JP };
+		const auto label = font(ReadingDirection::TopToBottom, U"「コーヒー」\nか\u3099。 ");
+		TextStyle style;
+		style.lineHeightScale = 1.25;
+		style.characterSpacing = 3;
+		const auto measured = label.fits(style, area);
+		REQUIRE(measured.fits);
+		CHECK_FALSE(font.getTexture());
+
+		const RenderTexture output{ Size{ 240, 280 }, Palette::Black };
+		const ScopedRenderTarget2D target{ output };
+		Image reference, actual;
+		CHECK(label.draw(style, Anchor::TopRight, area.tr()) == measured.region);
+		REQUIRE(output.readAsImage(reference));
+		REQUIRE(std::any_of(reference.begin(), reference.end(), [](const Color pixel) { return (pixel.r != 0); }));
+		output.clear(Palette::Black);
+		CHECK(label.draw(style, area).region == measured.region);
+		REQUIRE(output.readAsImage(actual));
+		CHECK(actual == reference);
+	}
 }
 
 TEST_CASE("DrawableText.vertical_color_fallback")
@@ -683,6 +767,40 @@ TEST_CASE("DrawableText.vertical_color_fallback")
 		const auto bounds = drawn.lineBounds[i];
 		CHECK(drawn.positions[i].y >= bounds.x);
 		CHECK((drawn.positions[i].y + height) <= bounds.y);
+	}
+
+	// The space after each emoji must not affect its vertical centering, even at a reveal boundary.
+	constexpr RectF area{ 8, 8, 100, 256 };
+	const RenderTexture output{ Size{ 128, 280 }, Palette::Black };
+	const ScopedRenderTarget2D target{ output };
+	for (const double spacing : { 6.0, -6.0 })
+	{
+		CAPTURE(spacing);
+		TextStyle style;
+		style.characterSpacing = spacing;
+		GlyphPositions direct, wrapped;
+		const auto expected = text.draw(style, 42, Anchor::TopRight, area.tr(), direct);
+		CHECK(text.draw(style, 42, area, wrapped).region == expected);
+		CHECK(wrapped.positions == direct.positions);
+		CHECK(wrapped.lineBounds == direct.lineBounds);
+
+		Image reference, actual;
+		output.clear(Palette::Black);
+		text.draw(style, 42, Anchor::TopRight, area.tr());
+		REQUIRE(output.readAsImage(reference));
+		output.clear(Palette::Black);
+		REQUIRE(text.draw(style, 42, area).fits());
+		REQUIRE(output.readAsImage(actual));
+		CHECK(actual == reference);
+
+		const TextLayout layout{ font, text.text(), { .size = 42, .characterSpacing = spacing, .direction = ReadingDirection::TopToBottom } };
+		output.clear(Palette::Black);
+		font(ReadingDirection::TopToBottom, U"ー🌙").draw(style, 42, Anchor::TopRight, area.tr());
+		REQUIRE(output.readAsImage(reference));
+		output.clear(Palette::Black);
+		REQUIRE(layout.drawUntil({ 2 }, expected.pos));
+		REQUIRE(output.readAsImage(actual));
+		CHECK(actual == reference);
 	}
 }
 

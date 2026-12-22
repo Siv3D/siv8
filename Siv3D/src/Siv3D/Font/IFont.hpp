@@ -204,13 +204,15 @@ namespace s3d
 		virtual Array<ResolvedGlyph> getResolvedGlyphs(const Font& font, StringView s, GlyphOptions options, EnableFontFallback enableFontFallback) = 0;
 
 		[[nodiscard]]
-		virtual bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options, bool multiline) = 0;
+		virtual bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options,
+			bool multiline, Array<Vec2>* runExtents = nullptr) = 0;
 
 		[[nodiscard]]
 		virtual bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs) = 0;
 
 		virtual bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
-			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader = nullptr) = 0;
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader = nullptr,
+			ReadingDirection direction = ReadingDirection::LeftToRight) = 0;
 
 		[[nodiscard]]
 		virtual bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) = 0;
@@ -356,8 +358,9 @@ namespace s3d
 
 		virtual void done_MM_Var(FT_MM_Var_* amaster) = 0;
 
-		// 合字を形成した書体から、字形原点を基準とする表示サイズでのキャレット位置を取得する。
+		// 合字を形成した書体から、字形原点を基準とする進行方向のキャレット位置を表示サイズで取得する。
 		[[nodiscard]]
-		virtual bool getLigatureCarets(Font::IDType handleID, GlyphIndex glyphIndex, double size, std::span<double> positions) = 0;
+		virtual bool getLigatureCarets(Font::IDType handleID, GlyphIndex glyphIndex, double size, ReadingDirection direction,
+			std::span<double> positions) = 0;
 	};
 }

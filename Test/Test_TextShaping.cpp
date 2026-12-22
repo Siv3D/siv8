@@ -957,6 +957,40 @@ TEST_CASE("TextShaping.repeated_script_runs")
 	}
 }
 
+TEST_CASE("TextShaping.vertical_repeated_script_runs")
+{
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	const auto source = GetTypefaceInfo(Typeface::CJK_Regular_JP, FontMethod::Bitmap);
+	const Test::ShapingFont reference{ source.path, 40, source.faceIndex };
+	const Font font{ FontMethod::Bitmap, 40, Typeface::CJK_Regular_JP };
+	constexpr StringView unit = U"駅コー骨か\u3099。街AV";
+	const auto expected = Shape(reference, unit, HB_DIRECTION_TTB,
+		{ { 1, HB_SCRIPT_HAN, nullptr }, { 2, HB_SCRIPT_HIRAGANA, nullptr },
+		  { 1, HB_SCRIPT_HAN, nullptr }, { 3, HB_SCRIPT_HIRAGANA, nullptr },
+		  { 1, HB_SCRIPT_HAN, nullptr }, { 2, HB_SCRIPT_LATIN, nullptr } }, EnableLigatures::Yes, false);
+	const auto text = unit.repeat(64);
+	const auto label = font(vertical, text);
+	const TextLayout layout{ font, text, { .direction = vertical } };
+	REQUIRE(layout.glyphs().size() == (expected.size() * 64));
+	REQUIRE(label.resolvedGlyphs().size() == layout.glyphs().size());
+	Vec2 pen{ 0, 0 };
+	for (size_t i = 0; i < layout.glyphs().size(); ++i)
+	{
+		CAPTURE(i);
+		const auto& ref = expected[i % expected.size()];
+		const auto& glyph = layout.glyphs()[i];
+		CHECK(glyph.source.begin == ((i / expected.size()) * unit.size() + ref.cluster));
+		CHECK(glyph.source == label.resolvedGlyphs()[i].source());
+		CHECK(glyph.glyphIndex == ref.id);
+		CHECK(glyph.pen == pen);
+		CHECK(glyph.advance == ref.advance);
+		CHECK(glyph.offset == ref.offset);
+		pen += ref.advance;
+	}
+	CHECK(layout.height() == pen.y);
+	CHECK(label.region().size == layout.region().size);
+}
+
 TEST_CASE("TextShaping.kerning_and_ligatures_respect_original_neighbors")
 {
 	const auto source = GetTypefaceInfo(Typeface::CJK_Regular_JP, FontMethod::Bitmap);

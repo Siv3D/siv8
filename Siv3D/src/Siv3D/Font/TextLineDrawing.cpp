@@ -49,8 +49,39 @@ namespace s3d
 			return glyphs.subspan(run.firstGlyph, Min(run.glyphCount, (glyphs.size() - run.firstGlyph)));
 		}
 
+		// 結合記号も同じ上下端を使う。次のクラスタのペン位置には字間が入るので、末尾の字形の送りから下端を求める。
+		void VisitVerticalGlyphs(const std::span<const TextLineGlyph> glyphs, const double y, const auto& draw)
+		{
+			for (size_t i = 0; i < glyphs.size();)
+			{
+				const size_t first = i++;
+				while ((i < glyphs.size()) && (glyphs[i].source == glyphs[first].source))
+				{
+					++i;
+				}
+				const auto& last = glyphs[i - 1];
+				const double top = (y + glyphs[first].pen.y);
+				const double bottom = (y + (last.pen.y + last.advance.y));
+				for (size_t j = first; j < i; ++j)
+				{
+					draw(j, top, bottom);
+				}
+			}
+		}
+
+		// Noto COLRv1 は縦原点の Y が 0。グリフ画像を送りの中央に置き、明示された位置補正は保つ。
+		[[nodiscard]]
+		Vec2 VerticalColorOrigin(const GlyphCache& cached, Vec2 origin, const double scale, const double top, const double bottom)
+		{
+			if ((origin.y == top) && (top < bottom))
+			{
+				origin.y += ((bottom - top) * 0.5 + (cached.info.top - cached.info.height * 0.5) * scale);
+			}
+			return origin;
+		}
+
 		void DrawGlyphs(const FontFaceInfo& info, const GlyphCacheManager& atlas, const std::span<const TextLineGlyph> glyphs,
-			const Vec2 baseline, const double size, const ColorF& color)
+			const Vec2 baseline, const double size, const ColorF& color, const bool vertical)
 		{
 			const double scale = (size / info.baseSize);
 			const bool snap = ((info.renderingMethod == FontMethod::Bitmap) && (size == info.baseSize));
@@ -60,18 +91,32 @@ namespace s3d
 			const Vec2 invSize{ (1.0 / atlasSize.x), (1.0 / atlasSize.y) };
 			auto* renderer = SIV3D_ENGINE(Renderer2D);
 
-			for (const auto& glyph : glyphs)
+			const auto draw = [&](const GlyphCache& cached, const Vec2 origin)
 			{
-				const auto& cached = atlas.get(glyph.glyphIndex, Horizontal);
 				const int32 w = cached.textureRegionWidth;
 				const int32 h = cached.textureRegionHeight;
 				if ((w == 0) || (h == 0))
 				{
-					continue;
+					return;
 				}
 
-				const Vec2 pos = GlyphPosition(cached, (baseline + glyph.pen + glyph.offset), scale, snap);
+				const Vec2 pos = GlyphPosition(cached, origin, scale, snap);
 				renderer->addTexturedQuad(texture, FloatQuad::FromRect(pos.x, pos.y, (w * scale), (h * scale)), cached.uvRect(invSize), diffuse);
+			};
+
+			if (vertical && info.properties.isCOLRv1)
+			{
+				VisitVerticalGlyphs(glyphs, baseline.y, [&](const size_t i, const double top, const double bottom)
+				{
+					const auto& glyph = glyphs[i];
+					const auto& cached = atlas.get(glyph.glyphIndex, Horizontal);
+					draw(cached, VerticalColorOrigin(cached, (baseline + glyph.pen + glyph.offset), scale, top, bottom));
+				});
+				return;
+			}
+			for (const auto& glyph : glyphs)
+			{
+				draw(atlas.get(glyph.glyphIndex, Horizontal), (baseline + glyph.pen + glyph.offset));
 			}
 		}
 	}
@@ -189,12 +234,22 @@ namespace s3d
 	{
 		m_primary.atlas = &m_primary.data->getGlyphCache();
 		prepareFace(m_primary);
-		const double top = (baseline.y - m_primary.ascender);
-		for (size_t i = 0; i < glyphs.size(); ++i)
+		const auto draw = [&](const size_t i, const double top, const double bottom)
 		{
 			const auto& glyph = glyphs[i];
 			drawGlyph(m_primary, glyph.glyphIndex, static_cast<int32>(first + i), glyph.source,
-				(baseline + glyph.pen + glyph.offset), top, (top + m_primary.height));
+				(baseline + glyph.pen + glyph.offset), top, bottom);
+		};
+		if (m_direction == ReadingDirection::TopToBottom)
+		{
+			VisitVerticalGlyphs(glyphs, baseline.y, draw);
+			return;
+		}
+
+		const double top = (baseline.y - m_primary.ascender);
+		for (size_t i = 0; i < glyphs.size(); ++i)
+		{
+			draw(i, top, (top + m_primary.height));
 		}
 	}
 
@@ -235,10 +290,9 @@ namespace s3d
 		auto& region = *face.region;
 		region.uvRect = cached.uvRect(face.invSize);
 		region.size = Float2{ (cached.textureRegionWidth * face.scale), (cached.textureRegionHeight * face.scale) };
-		// Noto COLRv1 は縦原点の Y が 0。グリフ画像を送りの中央に置き、明示された位置補正は保つ。
-		if (face.verticalCOLRv1 && (origin.y == top) && (top < bottom))
+		if (face.verticalCOLRv1)
 		{
-			origin.y += ((bottom - top) * 0.5 + (cached.info.top - cached.info.height * 0.5) * face.scale);
+			origin = VerticalColorOrigin(cached, origin, face.scale, top, bottom);
 		}
 		const Vec2 pos = GlyphPosition(cached, origin, face.scale, face.snap);
 		// 空白のように画像が空の字形もエフェクトに渡す。
@@ -309,6 +363,7 @@ namespace s3d
 		}
 
 		// エフェクトから別の段落を描くと m_runFonts が更新される。各区間の書体は保持した配置から取得する。
+		const auto direction = layout.readingDirection();
 		for (const auto& line : layout.lines())
 		{
 			const Vec2 baseline = (pos + line.baseline);
@@ -318,7 +373,7 @@ namespace s3d
 				{
 					continue;
 				}
-				DrawableTextDrawing drawing{ *m_fonts[run.font.id()], style, run.size, effect, Horizontal, static_cast<int32>(glyphs.size()) };
+				DrawableTextDrawing drawing{ *m_fonts[run.font.id()], style, run.size, effect, direction, static_cast<int32>(glyphs.size()) };
 				drawing.drawRun(glyphs.subspan(run.firstGlyph, run.glyphCount), run.firstGlyph, baseline);
 			}
 		}
@@ -326,7 +381,8 @@ namespace s3d
 	}
 
 	bool CFont::drawTextLines(const std::span<const TextLineRun> allRuns, const std::span<const TextLineGlyph> glyphs,
-		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const PixelShader* msdfShader)
+		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const PixelShader* msdfShader,
+		const ReadingDirection direction)
 	{
 		// Print は画面に残った行だけを渡す。区間と字形の添字は元の段落のまま参照する。
 		const size_t firstRun = (lines.empty() ? 0 : lines.front().firstRun);
@@ -338,6 +394,7 @@ namespace s3d
 
 		Optional<ScopedCustomShader2D> shader;
 		const PixelShader* active = nullptr;
+		const bool vertical = (direction == ReadingDirection::TopToBottom);
 		Vec2 baseline = pos;
 		size_t nextLine = 0;
 		for (size_t i = 0; i < runs.size(); ++i)
@@ -367,11 +424,18 @@ namespace s3d
 			const ColorF runColor = (run.color ? ColorF{ *run.color, (run.color->a * color.a) } : color);
 			if (run.icon)
 			{
-				run.icon.drawBase(run.size, (baseline + run.pen), runColor);
+				Vec2 origin = (baseline + run.pen);
+				if (vertical)
+				{
+					// 字間を除いた送りの中央に、横書き用のベースライン設定によらず置く。
+					origin.y += (run.icon.verticalAdvance(run.size) * 0.5);
+					origin -= run.icon.regionBase(run.size).center();
+				}
+				run.icon.drawBase(run.size, origin, runColor);
 			}
 			else
 			{
-				DrawGlyphs(*font.info, *font.atlas, VisibleGlyphs(glyphs, run), baseline, run.size, runColor);
+				DrawGlyphs(*font.info, *font.atlas, VisibleGlyphs(glyphs, run), baseline, run.size, runColor, vertical);
 			}
 		}
 

@@ -313,21 +313,24 @@ namespace s3d
 		return true;
 	}
 
-	bool FontFace::getLigatureCarets(const GlyphIndex glyphIndex, const double size, const std::span<double> positions) const
+	bool FontFace::getLigatureCarets(const GlyphIndex glyphIndex, const double size, const ReadingDirection direction,
+		const std::span<double> positions) const
 	{
 		if ((not m_face) || positions.empty())
 		{
 			return false;
 		}
 
+		// 形成時の位置補正と同じ座標系に合わせ、縦書きの Y は下向きを正にする。
+		const bool vertical = (direction == ReadingDirection::TopToBottom);
+		const double scale = ((vertical ? -size : size) / m_info.baseSize);
 		// 長い合字でも一時領域を確保し直さず、GDEF の総数と各回の取得数を照合する。
 		std::array<hb_position_t, 8> carets;
-		const double scale = (size / m_info.baseSize);
 		for (uint32 first = 0; first < positions.size();)
 		{
 			const uint32 requested = static_cast<uint32>(Min(carets.size(), (positions.size() - first)));
 			uint32 count = requested;
-			const uint32 total = ::hb_ot_layout_get_ligature_carets(m_hbObjects->hbFont, HB_DIRECTION_LTR,
+			const uint32 total = ::hb_ot_layout_get_ligature_carets(m_hbObjects->hbFont, (vertical ? HB_DIRECTION_TTB : HB_DIRECTION_LTR),
 				glyphIndex, first, &count, carets.data());
 			if ((total != positions.size()) || (count != requested))
 			{

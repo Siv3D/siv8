@@ -37,7 +37,7 @@ namespace s3d
 		PhraseStrict,
 	};
 
-	/// @brief 指定幅で折り返せない場合や、高さ・行数が不足した場合の扱い
+	/// @brief 折り返しても枠や行数の上限に収まらない場合の扱い
 	/// @remark Ellipsis と Stop は、最終行で禁則と分割禁止の指定を守りながら単語や文節の途中まで表示することがあります。
 	enum class TextOverflow : uint8
 	{
@@ -48,7 +48,7 @@ namespace s3d
 		/// @brief 省略記号を付けずに収まるところまで表示します。
 		Stop,
 
-		/// @brief 分割できない部分の幅超過を許します。高さと行数の上限では表示を止めます。
+		/// @brief 分割できない部分が行の幅（縦書きでは列の高さ）を超えることを許します。行数や列数の上限では表示を止めます。
 		Allow,
 	};
 
@@ -61,13 +61,13 @@ namespace s3d
 		/// @brief 折り返し位置の選び方。BudouX のモデルがない環境では対応する日本語の規則を使用します。
 		TextWrap wrap = TextWrap::Japanese;
 
-		/// @brief 行数の上限。省略すると矩形の高さだけで行数を制限します。
+		/// @brief 行数（縦書きでは列数）の上限。省略すると枠の高さ（縦書きでは幅）だけで制限します。
 		Optional<size_t> maxLines;
 
 		/// @brief 枠に収まらない場合の扱い
 		TextOverflow overflow = TextOverflow::Ellipsis;
 
-		/// @brief 行と行の間に加える空き（ピクセル）。0 以上を指定します。行高倍率を指定した場合も、この値は拡大・縮小されません。
+		/// @brief 行間（縦書きでは列間）に加える空き（ピクセル）。0 以上を指定します。行高倍率はこの値に影響しません。
 		double lineGap = 0.0;
 
 		/// @brief 欧文の fi などの任意合字を有効にするか

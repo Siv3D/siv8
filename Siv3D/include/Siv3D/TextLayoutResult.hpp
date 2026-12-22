@@ -25,7 +25,7 @@ namespace s3d
 	struct TextLayoutResult
 	{
 		/// @brief 全文を省略せずに配置できたか
-		/// @remark 幅超過を許して全文を表示したときも、幅が足りなければ false です。
+		/// @remark 全文を表示しても、行の幅や縦書きの列の高さが枠を超えた場合は false です。
 		bool fits = false;
 
 		/// @brief 折り返しや末尾の省略を反映した配置領域。省略した場合は省略記号も含みます。

@@ -15,6 +15,7 @@
 | `layout.hiddenRange()`、`result.hiddenRange` | `layout.omittedRange()`、`result.omittedRange`。省略した原文の範囲で、生成した「…」を含まない。 |
 | `if (label.draw(area))`、`label.draw(area, effect).fits` | 全文の収まりは `label.draw(area).fits()`、`label.draw(area, effect).fits()`。描画の成否だけなら `succeeded()` を使う。 |
 | `label.text`、`label.resolvedGlyphs` などの直接参照 | [通常文のラベル](text-line.md#ラベルの配置と再利用)は `label.text()`、`label.resolvedGlyphs()` などで読む。原文を変えるときは `label = font(newText)`。 |
+| `TextLayoutLine` の 9 要素の構造化束縛 | 末尾に物理高の `height` が加わった。使うフィールドを名前で参照するか、束縛に 10 番目の要素を加える。 |
 | `TextLayout{ font, text }.lines()` | `const TextLayout layout{ font, text };` としてから `layout.lines()` を参照する。[原文や区間の所有者](text-line.md#原文と配置の寿命)を保持する。 |
 | `style.lineSpacing`、`options.lineSpacing` | `TextStyle` は `lineHeightScale`（倍率）、`TextLayoutOptions` と [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) は `lineGap`（ピクセル）。 |
 | `layout.reflow(w)`、`layout.reflow(w, h)` | 高さと行数の上限を保つなら `layout.setWidthLimit(w)`。従来どおり高さを解除・変更するなら [上限の一括指定](text-line.md#配置の上限を変更する)で残す行数制限も指定する。 |
@@ -26,7 +27,7 @@
 ### 同じコードで動作が変わる変更
 
 - **リッチテキスト**　`label.draw(pos, Palette::Black)` は[本文色](text-line.md#本文色と区間色)だけを黒にする。明示した区間色は白も含めて残る。描画時のアルファは従来どおり全区間に掛かる。画像も含めた全体の着色には `ScopedColorMul2D` を使う。
-- **矩形描画**　既定で日本語の禁則を適用し、省略記号をピリオド 3 個から「…」に変更した。[最終行の省略位置](text-line.md#禁則と省略の境界)は単語や文節の途中になることがある。1 行分の高さがなければ 0 行になる。枠外の画素は従来どおり切り抜かない。[新旧の表示寸法](#再現した配置の差)で幅・高さの境界を確認できる。明示的な RTL と縦書きには位置指定を使う。
+- **矩形描画**　既定で日本語の禁則を適用し、省略記号をピリオド 3 個から「…」に変更した。[最終行の省略位置](text-line.md#禁則と省略の境界)は単語や文節の途中になることがある。1 行分の高さがなければ 0 行、縦書きでは 1 列分の幅がなければ 0 列になる。枠外の画素は従来どおり切り抜かない。[新旧の表示寸法](#再現した配置の差)で幅・高さの境界を確認できる。明示的な RTL には位置指定を使う。
 - **字形と効果**　[一括取得](#字形の番号と担当書体)はラベルと同じ行順を保つ。[矩形の効果](#矩形のスタイルと効果)の添字は表示分だけで振り直す。原文と関連付けるには `GlyphContext::source` を使う。
 - **選択**　[クリック位置](text-line.md#位置照会と文字送り)は折り返し前から書記素のどちら側を選んだかを区別する。幅を変えた後も同じ側にキャレットを戻すには `TextPosition` を保持する。
 - **素材の変更**　`font.addFallback()` は [代替書体](text-line.md#原文と配置の寿命)の重複や循環、`icon.replace()` は [縦横比が変わる交換](text-icons.md#素材の保持と差し替え)で、元の設定を保ち `false` を返す。
@@ -49,7 +50,7 @@
 
 位置指定では同じラベルを異なるサイズや字間で使う場合、位置や色を変える場合も字形形成を繰り返さない。行の高さと基線は主書体が基準。代替書体、カーニング、結合記号の位置補正を[効果付き描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)と[輪郭・多角形](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で共有する。画像の余白は幅に含めない。描画時に表示する字形を担当書体ごとに準備するので、計測後も `font.getTexture()` は空のことがある。
 
-矩形版はすべて [TextLayout の段落配置](text-line.md#ラベルの配置と再利用)を使う。明示的な RTL・縦書きは描画せず失敗を返す。通常文の `draw(style, area, options, effect)` でも禁則・文節境界・行数上限・省略を指定できる。同じ `style` と `options` を `fits(style, area, options)` に渡すと描画前に計測できる。位置指定では LF が改行、段落では単独 CR も改行になる。
+矩形版はすべて [TextLayout の段落配置](text-line.md#ラベルの配置と再利用)を使う。明示的な RTL は描画せず失敗を返す。通常文の `draw(style, area, options, effect)` でも禁則・文節境界・行数上限・省略を指定できる。同じ `style` と `options` を `fits(style, area, options)` に渡すと描画前に計測できる。位置指定では LF が改行、段落では単独 CR も改行になる。
 
 ### グリフの生成と再利用
 
@@ -78,7 +79,7 @@
 
 ### 矩形のスタイルと効果
 
-- [TextStyle](../../Siv3D/include/Siv3D/TextStyle.hpp) と [TextLayoutOptions](../../Siv3D/include/Siv3D/TextLayout.hpp) は `characterSpacing`（字間のピクセル数）と `lineHeightScale`（行高倍率）を共通に使う。行のベースラインを保ったまま各行の高さに倍率を掛け、行と行の間だけに `lineGap` を加える。輪郭・影・色や効果だけの変更では同じ配置を再利用する。
+- [TextStyle](../../Siv3D/include/Siv3D/TextStyle.hpp) と [TextLayoutOptions](../../Siv3D/include/Siv3D/TextLayout.hpp) は `characterSpacing`（字間のピクセル数）と `lineHeightScale`（行高倍率）を共通に使う。基線の位置を保ったまま行高または列幅に倍率を掛け、行間または列間だけに `lineGap` を加える。輪郭・影・色や効果だけの変更では同じ配置を再利用する。
 - 例えば行高 40 px の 3 行に倍率 1.25 と行間 4 px を指定すると、全高は 50 × 3 + 4 × 2 = 158 px。
 - 字間は同じ行に次のクラスタがあるときにだけ加える。書体・色や画像の境界をまたぐ。合字の内部やタブ位置への移動の前後には加えない。行末の再形成と省略で字形が変わるため、最終的な送りは配置が決まった行のクラスタから求める。選択範囲とキャレットもその送りを使う。
 - [GlyphContext](../../Siv3D/include/Siv3D/GlyphContext.hpp) の `index` と `totalGlyphCount` は段落の表示グリフ列が基準。タブ・改行・非表示部分は数えず、表示する空白と生成した「…」は数える。折り返しで合字が変わることもあるため、位置指定用の字形列をこの番号で参照しない。
@@ -96,10 +97,12 @@
 
 `font(ReadingDirection::TopToBottom, text)` は横書きと同じ手順で文字体系を判定し、区間ごとに HarfBuzz の縦書きの字形、送り、位置補正を保持する。[列の配置](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は計測と描画で共通。上から下に進み、改行で左隣の列へ移る。列の高さは末尾空白を含む送りの合計で、全体の高さは最長列に合わせる。空文字列や末尾改行の後の空列も幅に含める。列のピッチは主書体の高さに `lineHeightScale` を掛けた値で、字間はクラスタの間にだけ入る。エフェクトの `top` と `bottom` は同じクラスタで共有する。
 
-- [アンカーの指定](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)を省くと、指定位置が先頭列の上端になる。`drawBaseAt()` と `drawBase(Arg::center = pos)` は全列を含む上辺の中央、`drawAt()` は領域の中央を指定位置に合わせる。矩形版は縦書き指定を受け付けない。図形化は横書きに戻す。`getXAdvances()` は縦書き用に選んだ各字形の横送りを返す。列の高さは `region().h` で得られる。
+- [アンカーの指定](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)を省くと、指定位置が先頭列の上端になる。`drawBaseAt()` と `drawBase(Arg::center = pos)` は全列を含む上辺の中央、`drawAt()` は領域の中央を指定位置に合わせる。[矩形版](text-line.md#縦書きの段落)は枠の右上を起点にする。図形化は横書きに戻す。`getXAdvances()` は縦書き用に選んだ各字形の横送りを返す。列の高さは `region().h` で得られる。
 - [字形画像](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は横書きの原点を使う。HarfBuzz の縦書きの位置補正が既にこの原点までの移動を含むため、縦書きのベアリングを重ねない。同梱の Noto COLRv1 のように縦原点の Y が 0 になるカラー字形では、[カラー字形の画像](#colrv1-の描画)を送りの中央に置く。
 - [hb-ft の読み込み設定](../../Siv3D/src/Siv3D/Font/FontFace.cpp)は書体の作成時に決める。単色の輪郭で描く場合は `FT_LOAD_NO_BITMAP` を指定し、埋め込み画像の縦原点が混ざるのを防ぐ。Bitmap で画像を優先する設定、画像専用の書体、カラー書体では画像を許可する。[原点と送りの実測](text-rendering-baseline.md#縦書きの移行後)を参照。
-- [事前生成](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)は同じ方向・合字設定で描画する字形を主書体に準備する。代替書体は別途準備する。横書きの段落は [TextLayout::preload()](text-line.md#文字送りと入力をそろえる) で担当書体ごとに準備できる。単体の `getGlyph()` で縦のメトリクスを要求した場合も、同じ字形の画像領域と生成時の余白を共有できる。
+- [事前生成](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)は同じ方向・合字設定で描画する字形を主書体に準備する。代替書体は別途準備する。縦横どちらの段落も [TextLayout::preload()](text-line.md#文字送りと入力をそろえる) で担当書体ごとに準備できる。単体の `getGlyph()` で縦のメトリクスを要求した場合も、同じ字形の画像領域と生成時の余白を共有できる。
+- [矩形内の描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)では列内の字間を次のペン位置と区間の送りに反映する。字形自体には元の送りを残す。カラー絵文字の中央補正と `GlyphContext` の上下端に次の字形のペン位置を使うと、字間や部分表示で描画位置が変わる。
+- [配置の比較作例](../../Test/Manual/TextLayout.md)では、明示改行の位置指定版と矩形版を並べて、同じ列幅、縦用の字形、結合濁点の位置を照合する。自動折り返しの例は「今日は｜雨、明…」になる。
 - [計測とアンカーの試験](../../Test/Test_DrawableText.cpp)、[縦書きの参照出力と性能](text-rendering-baseline.md#縦書きの移行後)を参照。
 
 ## 再現した配置の差

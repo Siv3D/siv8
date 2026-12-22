@@ -54,6 +54,7 @@ namespace s3d
 		Float2 sourceSize;
 		RectF region;
 		double advance;
+		double verticalAdvance;
 		bool tint;
 
 		Data(const TextureRegion& source, const StringView text, const TextIconOptions& settings)
@@ -66,6 +67,7 @@ namespace s3d
 
 			const double width = (settings.height * std::abs(static_cast<double>(sourceSize.x) / sourceSize.y));
 			advance = settings.advance.value_or(width);
+			verticalAdvance = settings.advance.value_or(settings.height);
 			region = RectF{ ((advance - width) * 0.5), (-settings.baseline * settings.height), width, settings.height };
 		}
 
@@ -180,6 +182,11 @@ namespace s3d
 	double TextIcon::advance(const double size) const noexcept
 	{
 		return ((m_data && (0 < size)) ? (m_data->advance * size) : 0.0);
+	}
+
+	double TextIcon::verticalAdvance(const double size) const noexcept
+	{
+		return ((m_data && (0 < size)) ? (m_data->verticalAdvance * size) : 0.0);
 	}
 
 	////////////////////////////////////////////////////////////////

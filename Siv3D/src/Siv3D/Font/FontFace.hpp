@@ -54,7 +54,7 @@ namespace s3d
 			ReadingDirection direction, EnableLigatures ligatures, HarfBuzzGlyphs& glyphs, HarfBuzzPositions& positions) const;
 
 		[[nodiscard]]
-		bool getLigatureCarets(GlyphIndex glyphIndex, double size, std::span<double> positions) const;
+		bool getLigatureCarets(GlyphIndex glyphIndex, double size, ReadingDirection direction, std::span<double> positions) const;
 
 		[[nodiscard]]
 		double getXAdvanceAdjustment(GlyphIndex glyphIndex);

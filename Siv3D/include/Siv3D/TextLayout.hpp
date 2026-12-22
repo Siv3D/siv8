@@ -48,41 +48,41 @@ namespace s3d
 	/// @brief 原文や書式を変えずに変更できる配置の上限。省略した項目は制限しません。
 	struct TextLayoutConstraints
 	{
-		/// @brief 行幅の上限（ピクセル）。省略すると明示的な改行だけで区切ります。
+		/// @brief 幅の上限（ピクセル）。横書きではこの幅で折り返し、縦書きでは列間を含めてこの幅に収めます。
 		Optional<double> width;
 
-		/// @brief 行間を含む全体の高さの上限（ピクセル）
+		/// @brief 高さの上限（ピクセル）。縦書きではこの高さで折り返し、横書きでは行間を含めてこの高さに収めます。
 		Optional<double> height;
 
-		/// @brief 行数の上限。0 のときは 1 行も表示しません。
+		/// @brief 行数（縦書きでは列数）の上限。0 のときは何も表示しません。
 		Optional<size_t> maxLines;
 
 		[[nodiscard]]
 		friend bool operator ==(const TextLayoutConstraints&, const TextLayoutConstraints&) = default;
 	};
 
-	/// @brief 横書きのテキストを配置する条件
+	/// @brief テキストを配置する条件。折り返し方向の上限を省略すると明示的な改行だけで区切ります。
 	struct TextLayoutOptions
 	{
 		/// @brief 既定の文字サイズ（ピクセル）。省略すると主書体の基本サイズを使用します。
 		Optional<double> size;
 
-		/// @brief 行幅の上限（ピクセル）。省略すると明示的な改行だけで区切ります。
+		/// @brief 幅の上限（ピクセル）。横書きではこの幅で折り返し、縦書きでは列間を含めてこの幅に収めます。
 		Optional<double> width;
 
-		/// @brief 全体の高さの上限（ピクセル）。省略すると高さを制限しません。
+		/// @brief 高さの上限（ピクセル）。縦書きではこの高さで折り返し、横書きでは行間を含めてこの高さに収めます。
 		Optional<double> height;
 
 		/// @brief 折り返し位置の選び方。BudouX のモデルがない環境では対応する日本語の規則を使用します。
 		TextWrap wrap = TextWrap::Japanese;
 
-		/// @brief 行数の上限。省略すると行数を制限しません。
+		/// @brief 行数（縦書きでは列数）の上限。省略すると行数を制限しません。
 		Optional<size_t> maxLines;
 
 		/// @brief 枠に収まらない場合の扱い
 		TextOverflow overflow = TextOverflow::Ellipsis;
 
-		/// @brief 行と行の間に加える空き（ピクセル）。0 以上を指定します。
+		/// @brief 行間または列間に加える空き（ピクセル）。0 以上を指定します。
 		double lineGap = 0.0;
 
 		/// @brief 欧文の fi などの任意合字を有効にするか
@@ -91,14 +91,17 @@ namespace s3d
 		/// @brief 既定の BCP 47 言語タグ。空なら描画環境の既定言語を使用します。
 		String language;
 
-		/// @brief 隣接するクラスタの間に加える字間（ピクセル）。負の値でも次の開始位置は前の開始位置より左になりません。
+		/// @brief 隣接するクラスタの間に加える字間（ピクセル）。負の値でも次の開始位置は前の開始位置より手前になりません。
 		double characterSpacing = 0.0;
 
-		/// @brief ベースラインの位置を保って各行の高さに掛ける正の倍率。行間の加算はその後に行います。
+		/// @brief ベースラインの位置を保って行高または列幅に掛ける正の倍率。行間の加算はその後に行います。
 		double lineHeightScale = 1.0;
+
+		/// @brief LeftToRight で左から右への横書き、TopToBottom で上から下へ、右の列から左の列への縦書き。RightToLeft は指定できません。
+		ReadingDirection direction = ReadingDirection::LeftToRight;
 	};
 
-	/// @brief 配置された 1 行の情報
+	/// @brief 配置された 1 行（縦書きでは 1 列）の情報
 	struct TextLayoutLine
 	{
 		/// @brief 表示する原文の範囲。改行文字と生成した省略記号を含みません。
@@ -107,16 +110,16 @@ namespace s3d
 		/// @brief 行末を決定した理由
 		TextLineBreak lineBreak;
 
-		/// @brief 全体の左上を原点とした行の左端のベースライン位置
+		/// @brief 配置領域の左上を原点としたベースラインの始点。横書きでは行の左端、縦書きでは列の上端です。
 		Vec2 baseline;
 
-		/// @brief 末尾の空白や省略記号を含む送り幅（ピクセル）
+		/// @brief 行の幅（ピクセル）。横書きでは末尾空白や省略記号を含む送り幅、縦書きでは列幅です。
 		double width;
 
-		/// @brief ベースラインから行の上端までの距離（ピクセル）
+		/// @brief ベースラインから行の上端（縦書きでは列の右端）までの距離（ピクセル）
 		double ascender;
 
-		/// @brief ベースラインから行の下端までの符号付き距離（ピクセル）。行高を縮めると負になることがあります。
+		/// @brief ベースラインから行の下端（縦書きでは列の左端）までの符号付き距離（ピクセル）。倍率を小さくすると負になることがあります。
 		double descender;
 
 		/// @brief TextLayout::runs() 内の最初の区間の位置
@@ -127,6 +130,9 @@ namespace s3d
 
 		/// @brief 末尾に省略記号を付けたか
 		bool ellipsis;
+
+		/// @brief 行の高さ（ピクセル）。縦書きでは末尾空白や省略記号を含む送りの長さです。
+		double height = 0.0;
 	};
 
 	/// @brief 同じ原文位置に複数の表示位置があるとき、どちらの書記素にキャレットを寄せるか
@@ -161,26 +167,28 @@ namespace s3d
 		/// @brief TextLayout::lines() 内の行番号
 		size_t lineIndex = 0;
 
-		/// @brief 点が行の送り幅と行高の内側にあるか。空白と省略記号を含み、行間は含みません。
+		/// @brief 点が行または列の内側にあるか。空白と省略記号を含み、行間は含みません。
 		bool inside = false;
 
 		/// @brief 点にある書記素または画像の原文範囲。対応する要素がなければキャレット位置の空範囲
-		/// @remark 行外や省略記号上では空範囲です。負の字間で前の文字が最後の文字や省略記号の送りの右端を越えた部分も空範囲です。
+		/// @remark 行外や省略記号上では空範囲です。負の字間で前の文字が最後の文字や省略記号の送りの終端を越えた部分も空範囲です。
 		TextRange source;
 
 		/// @brief 書記素の先頭または画像に対応する TextLayout::spans() の添字。source が空範囲なら none
 		Optional<size_t> spanIndex;
 
-		/// @brief 点が生成された省略記号の送り幅と行高の内側にあるか
+		/// @brief 点が生成された省略記号の配置領域内にあるか
 		bool ellipsis = false;
 	};
 
-	/// @brief 書式や画像を含む左から右への横書きテキストを、折り返して配置します。
+	/// @brief 書式や画像を含む横書きまたは縦書きのテキストを、折り返して配置します。
 	/// @remark 原文、書式、書体を保持します。幅・高さ・行数の上限を変える場合は字形と改行候補を再利用できます。
 	/// 繰り返し描くときや、原文・書式・書記素・行・区間・字形を参照するときは配置を変数に保持してください。
 	/// @code
 	/// TextLayout layout{ font, message, { .width = 360, .wrap = TextWrap::Phrase, .maxLines = 3 } };
 	/// layout.draw(Vec2{ 40, 60 });
+	/// TextLayout vertical{ font, message, { .height = 360, .maxLines = 3, .direction = ReadingDirection::TopToBottom } };
+	/// vertical.draw(Vec2{ 600 - vertical.width(), 60 });
 	/// @endcode
 	class TextLayout
 	{
@@ -189,12 +197,12 @@ namespace s3d
 		[[nodiscard]]
 		TextLayout() = default;
 
-		/// @brief 文字列を配置します。空文字列と末尾改行の後にも 1 行分の高さが必要です。
+		/// @brief 文字列を配置します。空文字列と末尾改行の後にも 1 行分の高さ（縦書きでは 1 列分の幅）が必要です。
 		/// @param font 主書体
 		/// @param text 原文
 		/// @param options 配置の条件
-		/// @remark 空の書体、0 以下の文字サイズ・行高倍率、負の幅・高さ・行間、字形形成の失敗時は無効です。
-		/// 高さや行数の上限で 1 行も入らないときは有効な 0 行の配置になります。
+		/// @remark 空の書体、0 以下の文字サイズ・行高倍率、負の幅・高さ・行間、未対応の読み方向、字形形成の失敗時は無効です。
+		/// 枠や行数の上限で 1 行も入らないときは有効な 0 行の配置になります。
 		[[nodiscard]]
 		TextLayout(const Font& font, StringView text, const TextLayoutOptions& options = {});
 
@@ -210,12 +218,16 @@ namespace s3d
 		[[nodiscard]]
 		explicit operator bool() const noexcept;
 
+		/// @brief 構築時の読み方向を返します。無効な配置では LeftToRight を返します。
+		[[nodiscard]]
+		ReadingDirection readingDirection() const noexcept;
+
 		/// @brief 現在指定している上限を返します。配置後の実寸は width() と height() で取得できます。
 		[[nodiscard]]
 		TextLayoutConstraints constraints() const noexcept;
 
-		/// @brief 高さと行数の上限を保ったまま行幅の上限を変更します。
-		/// @param width 行幅の上限（ピクセル）。none で幅の制限を解除します。
+		/// @brief 高さと行数の上限を保ったまま幅の上限を変更します。
+		/// @param width 幅の上限（ピクセル）。none で幅の制限を解除します。
 		/// @return reflow() と同じ成否
 		/// @see reflow()
 		bool setWidthLimit(Optional<double> width);
@@ -249,13 +261,13 @@ namespace s3d
 
 		const Array<TextRange>& graphemes() const&& = delete;
 
-		/// @brief 表示する行を上から順に返します。
+		/// @brief 表示する行を読み順に返します。横書きでは上から下、縦書きでは右から左の順です。
 		[[nodiscard]]
 		const Array<TextLayoutLine>& lines() const& noexcept SIV3D_LIFETIMEBOUND;
 
 		const Array<TextLayoutLine>& lines() const&& = delete;
 
-		/// @brief 表示する区間を上の行から、行内では描画順に返します。各行のペン位置はその行のベースラインが基準です。
+		/// @brief 表示する区間を行の読み順、行内では描画順に返します。各行のペン位置はその行のベースラインが基準です。
 		/// @remark 省略記号の原文範囲は表示した本文の直後の空範囲です。
 		[[nodiscard]]
 		const Array<TextLineRun>& runs() const& noexcept SIV3D_LIFETIMEBOUND;
@@ -280,11 +292,11 @@ namespace s3d
 		[[nodiscard]]
 		TextRange omittedRange() const noexcept;
 
-		/// @brief 表示する行の最大の送り幅（ピクセル）を返します。
+		/// @brief 配置領域の幅（ピクセル）を返します。縦書きでは列間を含みます。
 		[[nodiscard]]
 		double width() const noexcept;
 
-		/// @brief 表示する行の行間を含む高さ（ピクセル）を返します。
+		/// @brief 配置領域の高さ（ピクセル）を返します。横書きでは行間を含みます。
 		[[nodiscard]]
 		double height() const noexcept;
 
@@ -350,8 +362,8 @@ namespace s3d
 
 		/// @brief 書記素境界に置くキャレットの矩形を返します。
 		/// @param position 原文上の位置。自動改行の前後は TextPosition::affinity で選びます。
-		/// @param width 境界から右に伸ばす幅（ピクセル）
-		/// @return 配置領域の左上を原点とした行の高さの矩形。表示中の境界に対応しない場合または幅が 0 以下なら none
+		/// @param width 境界から右（縦書きでは下）に伸ばす太さ（ピクセル）
+		/// @return 配置領域の左上を原点とした行高（縦書きでは列幅）にわたる矩形。表示中の境界に対応しない場合または幅が 0 以下なら none
 		/// @remark 省略された本文の先頭には省略記号の手前の位置が対応します。
 		[[nodiscard]]
 		Optional<RectF> caretRect(TextPosition position, double width = 1.0) const;
@@ -362,9 +374,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 選択範囲のうち表示された部分を覆う矩形を上の行から、行内では左から順に返します。
+		/// @brief 選択範囲のうち表示された部分を覆う矩形を読み順に返します。
 		/// @param range 原文上の範囲。逆順も指定できます。
-		/// @return 配置領域の左上を原点とする矩形の配列。幅 0 の部分、改行、生成した省略記号は含みません。
+		/// @return 配置領域の左上を原点とする矩形の配列。送りが 0 の部分、改行、生成した省略記号は含みません。
 		/// @remark 範囲の両端を原文の長さに収め、空でなければ外側の書記素境界まで広げます。
 		/// リサイズ後も原文上の範囲を保持して矩形を取り直せます。
 		[[nodiscard]]

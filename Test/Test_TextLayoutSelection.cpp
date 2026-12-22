@@ -10,6 +10,8 @@
 # include <type_traits>
 # if SIV3D_PLATFORM(MACOS)
 #	include "TextShapingFont.hpp"
+#	include <Siv3D/Engine/Siv3DEngine.hpp>
+#	include <Siv3D/Font/IFont.hpp>
 #	include <ThirdParty-prebuilt/harfbuzz/hb-ot.h>
 # endif
 
@@ -173,6 +175,109 @@ TEST_CASE("TextLayoutSelection.affinity_before_wrap")
 	CHECK(after->position == end);
 	REQUIRE(layout.setWidthLimit(none));
 	CHECK(layout.caretRect(start) == layout.caretRect(end));
+}
+
+TEST_CASE("TextLayoutSelection.vertical_wrap_and_reflow")
+{
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const double em = font(vertical, U"あ").region().h;
+	const double pitch = (em + 2);
+	const double width = (font.height() * 0.25);
+	const double right = (width + 6);
+	TextLayout layout{ font, U"あいうえ", { .height = pitch + em, .lineGap = 6, .characterSpacing = 2,
+		.lineHeightScale = 0.25, .direction = vertical } };
+	REQUIRE(layout.lines().size() == 2);
+	REQUIRE(layout.lines().front().descender < 0);
+	CheckHit(layout, { right, 0 }, 0, 0, { 0, 1 });
+	CheckHit(layout, { right, pitch * 0.5 }, 0, 1, { 0, 1 });
+	CheckOutside(layout, { layout.width(), 0 }, 0, 0);
+	CheckOutside(layout, { right, pitch + em }, 0, 2);
+	CheckOutside(layout, { right - 1, pitch }, 0, 1);
+	CheckOutside(layout, { width + 1, pitch }, 1, 3);
+	CheckOutside(layout, { width, pitch }, 1, 3);
+	CheckOutside(layout, { -1, -1 }, 1, 2);
+	const auto end = CheckHit(layout, { right, pitch + em - 1 }, 0, 2, { 1, 2 }).position;
+	const auto start = CheckHit(layout, { 0, 1 }, 1, 2, { 2, 3 }).position;
+	CHECK(end.affinity == TextAffinity::Upstream);
+	CHECK(start.affinity == TextAffinity::Downstream);
+	CHECK(layout.caretRect(end, 2.5) == RectF{ right, pitch + em, width, 2.5 });
+	CHECK(layout.caretRect(start) == RectF{ 0, 0, width, 1 });
+	const Vec2 origin{ -12.5, 36.25 };
+	const auto placed = layout(origin);
+	const auto hidden = placed.hitTest(origin, end);
+	REQUIRE(hidden);
+	CHECK_FALSE(hidden->inside);
+	CHECK(hidden->lineIndex == 0);
+	const auto shown = placed.hitTest(origin, { 3 });
+	REQUIRE(shown);
+	CHECK(shown->inside);
+	CHECK(shown->position == start);
+	CHECK(placed.caretRect(start) == RectF{ origin, width, 1 });
+	Array<RectF> rects;
+	placed.selectionRects({ 3, 1 }, rects);
+	CHECK(rects == Array<RectF>{ { origin.x + right, origin.y + pitch, width, em }, { origin, width, pitch } });
+	REQUIRE(layout.reflow({}));
+	CHECK(layout.caretRect(end) == RectF{ 0, 2 * pitch, width, 1 });
+	CHECK(layout.caretRect(start) == layout.caretRect(end));
+	placed.selectionRects({ 1, 3 }, rects);
+	CHECK(rects == Array<RectF>{ { origin.x, origin.y + pitch, width, 2 * pitch } });
+	CHECK_FALSE(font.getTexture());
+}
+
+TEST_CASE("TextLayoutSelection.vertical_links_and_reveal")
+{
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const Image image{ 16, 8, Palette::Blue };
+	const TextIcon icon{ image, U"決定", { .height = 1.5, .advance = 0.75 } };
+	RichText text;
+	text.append(U"か\u3099").append(icon).append(U"い\r\nうえ", { .color = Palette::Skyblue });
+	const TextLayout layout{ font, text, { .direction = ReadingDirection::TopToBottom } };
+	REQUIRE(layout.lines().size() == 2);
+	CHECK_FALSE(layout.caretRect({ 1 }));
+	CHECK_FALSE(layout.caretRect({ 5 }));
+	const TextRange link{ 2, 7 };
+	CHECK(layout.selectedText(link) == U"決定い\r\nう");
+	const auto rects = layout.selectionRects(link);
+	REQUIRE(rects.size() == 2);
+	CHECK(rects.front().w == layout.lines().front().width);
+	CHECK(rects.back().w == layout.lines().back().width);
+	const auto button = layout.selectionRects({ 2, 3 });
+	REQUIRE(button.size() == 1);
+	CHECK(button.front().h == icon.verticalAdvance(32));
+	const Vec2 point = rects.front().tl() + Vec2{ 1, 1 };
+	const auto hidden = layout.hitTest(point, { 2 });
+	REQUIRE(hidden);
+	CHECK_FALSE(hidden->spanIndex);
+	CHECK_FALSE(hidden->inside);
+	const auto shown = layout.hitTest(point, layout.positionAfterGraphemes(2));
+	REQUIRE(shown);
+	CHECK(shown->spanIndex == 1);
+	CHECK(shown->source == TextRange{ 2, 3 });
+	CheckHit(layout, rects.back().bl() + Vec2{ 1, -1 }, 1, 7, { 6, 7 }, 2);
+	const auto next = layout.hitTest(rects.back().center(), { 6 });
+	REQUIRE(next);
+	CHECK_FALSE(next->inside);
+	CHECK(next->lineIndex == 1);
+	CHECK(next->position.index == 6);
+	CHECK_FALSE(font.getTexture());
+}
+
+TEST_CASE("TextLayoutSelection.vertical_ligature_spacing")
+{
+	// The two horizontal bars form a single vertical glyph without GDEF carets.
+	const Font font{ 32, Typeface::CJK_Regular_JP };
+	const TextLayout layout{ font, U"――あ", { .characterSpacing = -8, .direction = ReadingDirection::TopToBottom } };
+	REQUIRE(layout.glyphs().size() == 2);
+	REQUIRE(layout.glyphs()[0].source == TextRange{ 0, 2 });
+	const double half = (layout.glyphs()[1].pen.y * 0.5);
+	CHECK(layout.caretRect({ 1 }) == RectF{ 0, half, layout.width(), 1 });
+	CHECK(layout.selectionRects({ 1, 2 }) == Array<RectF>{ { 0, half, layout.width(), half } });
+	CheckHit(layout, { 1, half + 1 }, 0, 1, { 1, 2 });
+	const auto hidden = layout.hitTest({ 1, 1 }, { 1 });
+	REQUIRE(hidden);
+	CHECK_FALSE(hidden->inside);
+	CHECK(hidden->position == TextPosition{});
 }
 
 TEST_CASE("TextLayoutSelection.reveal_positions_and_links")
@@ -507,25 +612,31 @@ TEST_CASE("TextLayoutSelection.ellipsis_with_negative_spacing")
 	const Font font{ 32, Typeface::CJK_Regular_JP };
 	RichText text;
 	text.append(U"あ", { .size = 80 }).append(U"\nい");
-	const TextLayout layout{ font, text, { .maxLines = 1, .characterSpacing = -40 } };
-	REQUIRE(layout.runs().size() == 2);
-	const auto& marker = layout.runs().back();
-	const double right = (marker.pen.x + marker.advance.x);
-	REQUIRE(right < layout.width());
-	const auto hidden = layout.hitTest({ right - 0.25, 1 }, { 1 });
-	REQUIRE(hidden);
-	CHECK_FALSE(hidden->inside);
-	CHECK_FALSE(hidden->ellipsis);
-	const auto onMarker = layout.hitTest({ right - 0.25, 1 });
-	REQUIRE(onMarker);
-	CHECK(onMarker->ellipsis);
-	const auto pastMarker = layout.hitTest({ right, 1 });
-	REQUIRE(pastMarker);
-	CHECK(pastMarker->inside);
-	CHECK_FALSE(pastMarker->ellipsis);
-	CHECK(pastMarker->position.index == 1);
-	CHECK(pastMarker->source == TextRange{ 1, 1 });
-	CHECK_FALSE(pastMarker->spanIndex);
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		const bool vertical = (direction == ReadingDirection::TopToBottom);
+		CAPTURE(vertical);
+		const TextLayout layout{ font, text, { .maxLines = 1, .characterSpacing = -40, .direction = direction } };
+		REQUIRE(layout.runs().size() == 2);
+		const auto& marker = layout.runs().back();
+		const Vec2 end = (marker.pen + marker.advance);
+		REQUIRE((vertical ? (end.y < layout.height()) : (end.x < layout.width())));
+		const Vec2 point = (end + (vertical ? Vec2{ 1, -0.25 } : Vec2{ -0.25, 1 }));
+		const auto hidden = layout.hitTest(point, { 1 });
+		REQUIRE(hidden);
+		CHECK_FALSE(hidden->inside);
+		CHECK_FALSE(hidden->ellipsis);
+		const auto onMarker = layout.hitTest(point);
+		REQUIRE(onMarker);
+		CHECK(onMarker->ellipsis);
+		const auto pastMarker = layout.hitTest(end);
+		REQUIRE(pastMarker);
+		CHECK(pastMarker->inside);
+		CHECK_FALSE(pastMarker->ellipsis);
+		CHECK(pastMarker->position.index == 1);
+		CHECK(pastMarker->source == TextRange{ 1, 1 });
+		CHECK_FALSE(pastMarker->spanIndex);
+	}
 }
 
 TEST_CASE("TextLayoutSelection.ellipsis_and_hidden_source")
@@ -587,6 +698,16 @@ TEST_CASE("TextLayoutSelection.font_ligature_carets")
 	const auto rects = layout.selectionRects({ 1, 2 });
 	REQUIRE(rects.size() == 1);
 	CHECK(rects[0].w == Test::Approx(second - first));
+
+	// Query the same GDEF record on the vertical axis, independent of whether
+	// the font enables optional Latin ligatures in vertical text.
+	count = 2;
+	REQUIRE(hb_ot_layout_get_ligature_carets(reference.font, HB_DIRECTION_TTB, glyph.glyphIndex, 0, &count, carets) == 2);
+	REQUIRE(count == 2);
+	double vertical[2]{};
+	REQUIRE(SIV3D_ENGINE(Font)->getLigatureCarets(font.id(), glyph.glyphIndex, 48, ReadingDirection::TopToBottom, vertical));
+	CHECK(vertical[0] == Test::Approx(-carets[0] * 1.5 / 64));
+	CHECK(vertical[1] == Test::Approx(-carets[1] * 1.5 / 64));
 	CHECK_FALSE(font.getTexture());
 }
 
@@ -682,4 +803,27 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	CHECK(render(truncated, 2) == render(truncated, none));
 	CHECK(render(truncated, 1, true) == render(truncated, 1));
 	CHECK(render(truncated, 2, true) == render(truncated, none));
+
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	const TextLayout columns{ font, U"あい\nか\u3099き", { .direction = vertical } };
+	const TextLayout firstColumn{ font, U"あい", { .direction = vertical } };
+	const TextLayout partial{ font, U"あい\nか\u3099", { .direction = vertical } };
+	REQUIRE(columns.lines().size() == 2);
+	CHECK(render(columns, 2) == capture([&] { return firstColumn.draw(origin.movedBy(firstColumn.width(), 0)); }));
+	CHECK(render(columns, 2) == render(columns, 4, true));
+	CHECK(render(columns, 5, true) == render(partial, none));
+	CHECK(render(columns, 4) == render(partial, none));
+	CHECK(render(columns, 4) != render(columns, none));
+
+	const TextLayout shortened{ font, U"あいうえ", { .height = 64, .maxLines = 1, .direction = vertical } };
+	REQUIRE(shortened.omittedRange() == TextRange{ 1, 4 });
+	CHECK(render(shortened, 1, true) != render(shortened, none));
+	CHECK(render(shortened, 2, true) == render(shortened, none));
+	const auto marker = shortened.hitTest({ 1, 48 }, { 2 });
+	REQUIRE(marker);
+	CHECK(marker->ellipsis);
+	CHECK_FALSE(marker->spanIndex);
+	CHECK(shortened.caretRect(marker->position) == RectF{ 0, 32, shortened.width(), 1 });
+	CHECK(shortened.selectionRects({ 0, 4 }) == Array<RectF>{ { 0, 0, shortened.width(), 32 } });
+	CHECK(shortened.selectedText({ 0, 4 }) == shortened.text());
 }

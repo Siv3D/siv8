@@ -44,7 +44,8 @@ namespace s3d
 
 			static const TextLayout& Get(std::shared_ptr<LabelLayout>& cache, const Font& font, const auto& text,
 				const SizeF bounds, const TextDrawOptions& options, const EnableLigatures ligatures = EnableLigatures::Yes,
-				const double characterSpacing = 0, const double lineHeightScale = 1)
+				const double characterSpacing = 0, const double lineHeightScale = 1,
+				const ReadingDirection direction = ReadingDirection::LeftToRight)
 			{
 				static const TextLayout Empty;
 				const TextLayoutConstraints limits{ bounds.x, bounds.y, options.maxLines };
@@ -95,6 +96,7 @@ namespace s3d
 						.language = options.language,
 						.characterSpacing = characterSpacing,
 						.lineHeightScale = lineHeightScale,
+						.direction = direction,
 					} };
 					if (not next->layout)
 					{
@@ -103,6 +105,22 @@ namespace s3d
 				}
 				cache = std::move(next);
 				return cache->layout;
+			}
+
+			struct Placement
+			{
+				const TextLayout& layout;
+				Vec2 pos;
+			};
+
+			// 読み方向はラベルごとに固定。縦書きは再配置後の実幅で枠の右端にそろえる。
+			static Placement Place(const DrawableText& label, const RectF& area, const TextDrawOptions& options,
+				const TextStyle& style = TextStyle::Default())
+			{
+				const auto direction = label.readingDirection();
+				const auto& layout = Get(label.m_layout, label.font(), label.text(), area.size, options, label.m_ligatures,
+					style.characterSpacing, style.lineHeightScale, direction);
+				return{ layout, ((direction == ReadingDirection::TopToBottom) ? area.tr().movedBy(-layout.width(), 0) : area.pos) };
 			}
 
 			static TextDrawResult Draw(const TextLayout& layout, const Vec2 pos, const ColorF& color)
@@ -570,12 +588,8 @@ namespace s3d
 
 	TextDrawResult DrawableText::draw(const RectF& area, const TextDrawOptions& options, const ColorF& color) const
 	{
-		if (m_readingDirection != ReadingDirection::LeftToRight)
-		{
-			return{};
-		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures);
-		return detail::LabelLayout::Draw(layout, area.pos, color);
+		const auto [layout, pos] = detail::LabelLayout::Place(*this, area, options);
+		return detail::LabelLayout::Draw(layout, pos, color);
 	}
 
 	RectF DrawableText::draw(const double size, const double x, const double y, const ColorF& color) const
@@ -634,13 +648,8 @@ namespace s3d
 		{
 			return draw(textStyle, area, options, TextEffect::BasicTextEffect{ color });
 		}
-		if (m_readingDirection != ReadingDirection::LeftToRight)
-		{
-			return{};
-		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
-			textStyle.characterSpacing, textStyle.lineHeightScale);
-		return detail::LabelLayout::Draw(layout, area.pos, color);
+		const auto [layout, pos] = detail::LabelLayout::Place(*this, area, options, textStyle);
+		return detail::LabelLayout::Draw(layout, pos, color);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const double x, const double y, const ColorF& color) const
@@ -750,12 +759,7 @@ namespace s3d
 
 	TextDrawResult DrawableText::draw(const TextStyle& textStyle, const RectF& area, const TextDrawOptions& options, const ITextEffect& textEffect) const
 	{
-		if (m_readingDirection != ReadingDirection::LeftToRight)
-		{
-			return{};
-		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
-			textStyle.characterSpacing, textStyle.lineHeightScale);
+		const auto [layout, pos] = detail::LabelLayout::Place(*this, area, options, textStyle);
 		if (not layout)
 		{
 			return{};
@@ -763,7 +767,6 @@ namespace s3d
 
 		// 効果内で同じラベルを別の枠に再配置しても、描画中の区間と字形を保持する。
 		const auto keepAlive = m_layout;
-		const Vec2 pos = area.pos;
 		const TextStyle style = textStyle;
 		return (SIV3D_ENGINE(Font)->drawStyledText(layout, pos, style, textEffect)
 			? detail::LabelLayout::Result(layout, pos) : TextDrawResult{});
@@ -1198,12 +1201,8 @@ namespace s3d
 
 	TextLayoutResult DrawableText::fits(const RectF& area, const TextDrawOptions& options) const
 	{
-		if (m_readingDirection != ReadingDirection::LeftToRight)
-		{
-			return{};
-		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures);
-		return detail::LabelLayout::Measure(layout, area.pos);
+		const auto [layout, pos] = detail::LabelLayout::Place(*this, area, options);
+		return detail::LabelLayout::Measure(layout, pos);
 	}
 
 	TextLayoutResult DrawableText::fits(const double size, const RectF& area) const
@@ -1213,13 +1212,8 @@ namespace s3d
 
 	TextLayoutResult DrawableText::fits(const TextStyle& textStyle, const RectF& area, const TextDrawOptions& options) const
 	{
-		if (m_readingDirection != ReadingDirection::LeftToRight)
-		{
-			return{};
-		}
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, text(), area.size, options, m_ligatures,
-			textStyle.characterSpacing, textStyle.lineHeightScale);
-		return detail::LabelLayout::Measure(layout, area.pos);
+		const auto [layout, pos] = detail::LabelLayout::Place(*this, area, options, textStyle);
+		return detail::LabelLayout::Measure(layout, pos);
 	}
 
 	TextLayoutResult DrawableText::fits(const TextStyle& textStyle, const double size, const RectF& area) const

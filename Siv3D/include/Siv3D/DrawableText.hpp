@@ -453,12 +453,13 @@ namespace s3d
 		RectF draw(Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
 		/// @anchor drawable_text_area
-		/// @brief 矩形の左上から横書きで折り返して描きます。既定では日本語の禁則処理を使い、収まらない末尾を省略します。
-		/// @param area 配置の左上と幅・高さの上限
+		/// @brief 矩形内で折り返して描きます。既定では日本語の禁則処理を使い、収まらない末尾を省略します。
+		/// @param area 配置する矩形。横書きは左上から右へ、縦書きは右上から下へ進みます。
 		/// @param color 文字色
-		/// @return 描画結果、配置領域、省略した原文の範囲。負の幅・高さ、無効な書体、左から右以外の読み方向、配置・描画の失敗時は Status::Failed
-		/// @remark TextLayout と同じ規則で配置します。高さ不足なら 0 行になり、枠外の画素は切り抜きません。
-		/// 同じラベルの直近の配置を再利用し、枠の大きさだけが変わったときは行を組み直します。
+		/// @return 描画結果、配置領域、省略した原文の範囲。負の幅・高さ、無効な書体、RightToLeft、配置・描画の失敗時は Status::Failed
+		/// @remark 横書きは幅で折り返して下の行へ、縦書きは高さで折り返して左の列へ移ります。
+		/// 1 行分の高さや 1 列分の幅がなければ何も描かず、起点に大きさ 0 の配置領域を返します。枠外の画素は切り抜きません。
+		/// 同じラベルの直近の配置を再利用し、枠の大きさだけが変わったときは行や列を組み直します。
 		/// @code
 		/// const auto result = font(U"扉の向こうに灯りが見える。").draw(area, Palette::Black);
 		/// result.region.drawFrame(1, result.fits() ? Palette::Skyblue : Palette::Orange);
@@ -472,6 +473,7 @@ namespace s3d
 		/// @return @ref drawable_text_area "折り返しと省略を考慮した描画結果"
 		/// @code
 		/// font(text).draw(area, { .size = 24, .wrap = TextWrap::Phrase, .maxLines = 3 });
+		/// font(ReadingDirection::TopToBottom, text).draw(area, { .wrap = TextWrap::JapaneseStrict });
 		/// @endcode
 		TextDrawResult draw(const RectF& area, const TextDrawOptions& options, const ColorF& color = Palette::White) const;
 
@@ -491,7 +493,7 @@ namespace s3d
 		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
-		/// @brief 指定のサイズで、矩形の幅に合わせて折り返し描画します。
+		/// @brief 指定のサイズで矩形内に折り返して描画します。
 		/// @return @ref drawable_text_area "折り返しと省略を考慮した配置結果"
 		TextDrawResult draw(double size, const RectF& area, const ColorF& color = Palette::White) const;
 
@@ -514,17 +516,17 @@ namespace s3d
 		/// @anchor drawable_text_effect_area
 		/// @par スタイルや文字効果を指定する矩形版
 		/// @ref drawable_text_area "矩形内での折り返しと省略" と同じ規則で配置します。
-		/// TextStyle の字間と行高倍率は配置に反映されます。輪郭や影、文字効果による移動は配置領域に含みません。
+		/// TextStyle の字間と行高倍率（縦書きでは列幅の倍率）は配置に反映されます。輪郭や影、文字効果による移動は配置領域に含みません。
 		/// 事前の計測には同じスタイルと配置条件で fits() を呼びます。
 		/// 文字効果には配置したグリフを順に渡し、添字と個数は省略記号を含む表示分のグリフ列を基準にします。
-		/// @brief 指定のスタイルで、矩形の幅に合わせて折り返し描画します。
+		/// @brief 指定のスタイルで矩形内に折り返して描画します。
 		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextDrawResult draw(const TextStyle& textStyle, const RectF& area, const ColorF& color = Palette::White) const;
 
 		/// @brief スタイルと矩形内の配置条件を指定して描画します。
 		/// @param textStyle 文字の装飾、字間、行高倍率
 		/// @param area 配置する矩形
-		/// @param options 配置の設定。行間は行高倍率を適用した後に加えます。
+		/// @param options 配置の設定。行間や列間は倍率を適用した後に加えます。
 		/// @param color 文字色
 		/// @return @ref drawable_text_effect_area "描画結果"
 		TextDrawResult draw(const TextStyle& textStyle, const RectF& area, const TextDrawOptions& options, const ColorF& color = Palette::White) const;
@@ -549,7 +551,7 @@ namespace s3d
 		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, Anchor anchor, const Vec2& pos, const ColorF& color = Palette::White) const;
 
-		/// @brief 指定のスタイルとサイズで、矩形の幅に合わせて折り返し描画します。
+		/// @brief 指定のスタイルとサイズで矩形内に折り返して描画します。
 		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextDrawResult draw(const TextStyle& textStyle, double size, const RectF& area, const ColorF& color = Palette::White) const;
 
@@ -569,7 +571,7 @@ namespace s3d
 		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
-		/// @brief 矩形の幅で折り返し、グリフごとに効果を付けて描画します。
+		/// @brief 矩形内で折り返し、グリフごとに効果を付けて描画します。
 		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextDrawResult draw(const RectF& area, const ITextEffect& textEffect) const;
 
@@ -593,7 +595,7 @@ namespace s3d
 		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(double size, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
-		/// @brief 指定のサイズで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
+		/// @brief 指定のサイズで矩形内に折り返し、グリフごとに効果を付けて描画します。
 		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextDrawResult draw(double size, const RectF& area, const ITextEffect& textEffect) const;
 
@@ -613,7 +615,7 @@ namespace s3d
 		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
-		/// @brief 指定のスタイルで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
+		/// @brief 指定のスタイルで矩形内に折り返し、グリフごとに効果を付けて描画します。
 		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextDrawResult draw(const TextStyle& textStyle, const RectF& area, const ITextEffect& textEffect) const;
 
@@ -641,7 +643,7 @@ namespace s3d
 		/// @return @ref drawable_text_layout "テキストの配置領域"
 		RectF draw(const TextStyle& textStyle, double size, Anchor anchor, const Vec2& pos, const ITextEffect& textEffect) const;
 
-		/// @brief 指定のスタイルとサイズで、矩形の幅で折り返し、グリフごとに効果を付けて描画します。
+		/// @brief 指定のスタイルとサイズで矩形内に折り返し、グリフごとに効果を付けて描画します。
 		/// @return @ref drawable_text_effect_area "折り返しと省略を考慮した配置結果"
 		TextDrawResult draw(const TextStyle& textStyle, double size, const RectF& area, const ITextEffect& textEffect) const;
 
@@ -961,8 +963,9 @@ namespace s3d
 		/// @brief 描画せずに、矩形に全文を配置できるかを調べます。
 		/// @param area テキストを配置する矩形
 		/// @param options 配置の設定
-		/// @return 全文の収まりと配置領域。左から右以外の読み方向や配置失敗時は空の結果
-		/// @remark 末尾を省略せずに描画したいときは、`if (label.fits(area))` のように事前に判定できます。
+		/// @return 全文の収まりと配置領域。RightToLeft や配置失敗時は空の結果
+		/// @remark @ref drawable_text_area "矩形内での折り返しと省略" と同じ規則で配置します。
+		/// 末尾を省略せずに描画したいときは、`if (label.fits(area))` のように事前に判定できます。
 		TextLayoutResult fits(const RectF& area, const TextDrawOptions& options = {}) const;
 
 		/// @brief 指定のサイズで、描画せずに矩形に全文を配置できるかを調べます。
@@ -1067,6 +1070,7 @@ namespace s3d
 
 		friend class CFont;
 		friend class DrawableTextLayout;
+		friend struct detail::LabelLayout;
 
 		// 字形形成結果。主書体の基本サイズにそろえて保持する。
 		struct GlyphPosition

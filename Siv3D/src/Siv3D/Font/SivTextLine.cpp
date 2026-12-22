@@ -113,7 +113,7 @@ namespace s3d
 			{
 				const auto& segment = m_segments[index];
 				const size_t length = (segment.source.end - segment.source.begin);
-				if ((MinSegments <= m_segments.size()) && (m_direction == ReadingDirection::LeftToRight))
+				if ((MinSegments <= m_segments.size()) && (m_direction != ReadingDirection::RightToLeft))
 				{
 					if (m_end <= index)
 					{
@@ -188,11 +188,12 @@ namespace s3d
 					return entry.offset;
 				}
 
-				void shape(FontData& font, const Segment& first, const hb_script_t script, const EnableLigatures ligatures)
+				void shape(FontData& font, const Segment& first, const hb_script_t script,
+					const ReadingDirection direction, const EnableLigatures ligatures)
 				{
 					// 代替書体の解決は欠字を含む元の区間に対して行う。
 					if ((count < 4) || (not font.shapeRun(input, { 0, input.size() }, script, first.language,
-						ReadingDirection::LeftToRight, ligatures, first.size, glyphs, EnableFontFallback::No)))
+						direction, ligatures, first.size, glyphs, EnableFontFallback::No)))
 					{
 						return;
 					}
@@ -269,9 +270,9 @@ namespace s3d
 						offset = group(s.script).append(part);
 					}
 				}
-				m_han.shape(font, first, HB_SCRIPT_HAN, m_ligatures);
-				m_kana.shape(font, first, HB_SCRIPT_HIRAGANA, m_ligatures);
-				m_latin.shape(font, first, HB_SCRIPT_LATIN, m_ligatures);
+				m_han.shape(font, first, HB_SCRIPT_HAN, m_direction, m_ligatures);
+				m_kana.shape(font, first, HB_SCRIPT_HIRAGANA, m_direction, m_ligatures);
+				m_latin.shape(font, first, HB_SCRIPT_LATIN, m_direction, m_ligatures);
 			}
 
 			StringView m_text;
@@ -517,13 +518,15 @@ namespace s3d
 		}
 	}
 
-	bool CFont::layoutTextLine(TextLine& line, const Font& font, const std::span<const TextSpan> spans, const TextLineOptions& options, const bool multiline)
+	bool CFont::layoutTextLine(TextLine& line, const Font& font, const std::span<const TextSpan> spans, const TextLineOptions& options,
+		const bool multiline, Array<Vec2>* const runExtents)
 	{
 		const Font* currentFont = &font;
 		auto* data = m_fonts[font.id()];
 		const auto& primary = data->getInfo();
 		const double size = options.size.value_or(primary.baseSize);
-		if ((size <= 0) || (options.direction == ReadingDirection::TopToBottom))
+		const bool vertical = (options.direction == ReadingDirection::TopToBottom);
+		if ((size <= 0) || (vertical && (not multiline)))
 		{
 			return false;
 		}
@@ -563,13 +566,24 @@ namespace s3d
 		};
 
 		Vec2 pen{ 0, 0 };
-		const auto includeFont = [&](const FontFaceInfo& info, const double fontSize)
+		// 段落では、折り返した後に各行・列の寸法を決めるために区間ごとの寸法も残す。
+		const auto fontExtents = [vertical](const FontFaceInfo& info, const double fontSize)
 		{
 			const double scale = (fontSize / info.baseSize);
-			line.m_ascender = Max(line.m_ascender, (info.ascender * scale - pen.y));
-			line.m_descender = Max(line.m_descender, (info.descender * scale + pen.y));
+			if (vertical)
+			{
+				const double half = (info.height() * scale * 0.5);
+				return Vec2{ half, half };
+			}
+			return Vec2{ info.ascender * scale, info.descender * scale };
 		};
-		includeFont(primary, size);
+		const auto include = [&](const Vec2 extents)
+		{
+			const double offset = (vertical ? -pen.x : pen.y);
+			line.m_ascender = Max(line.m_ascender, (extents.x - offset));
+			line.m_descender = Max(line.m_descender, (extents.y + offset));
+		};
+		include(fontExtents(primary, size));
 
 		LineShaper shaper{ line.m_text, segments, options.direction, options.ligatures };
 		auto& runs = line.m_runs;
@@ -583,16 +597,30 @@ namespace s3d
 			if (segment.icon || segment.control)
 			{
 				Vec2 advance{ 0, 0 };
+				Vec2 extents{ 0, 0 };
 				if (segment.icon)
 				{
-					const auto rect = segment.icon->regionBase(fontSize, pen);
-					line.m_ascender = Max(line.m_ascender, -rect.y);
-					line.m_descender = Max(line.m_descender, (rect.y + rect.h));
-					advance.x = segment.icon->advance(fontSize);
+					const auto rect = segment.icon->regionBase(fontSize);
+					if (vertical)
+					{
+						extents = { (rect.w * 0.5), (rect.w * 0.5) };
+						advance.y = segment.icon->verticalAdvance(fontSize);
+					}
+					else
+					{
+						extents = { -rect.y, (rect.y + rect.h) };
+						advance.x = segment.icon->advance(fontSize);
+					}
+					include(extents);
 				}
 				else if (line.m_text[range.begin] == U'\t')
 				{
-					advance.x = GetTabAdvance((primary.spaceXAdvance * primary.tabSize * (size / primary.baseSize)), pen.x);
+					const double space = (vertical ? primary.spaceYAdvance : primary.spaceXAdvance);
+					(vertical ? advance.y : advance.x) = GetTabAdvance((space * primary.tabSize * (size / primary.baseSize)), (vertical ? pen.y : pen.x));
+				}
+				if (runExtents)
+				{
+					runExtents->push_back(extents);
 				}
 				runs.push_back({ range, glyphs.size(), 0, *segment.font, fontSize, colorAt(range.begin),
 					(segment.icon ? *segment.icon : TextIcon{}), pen, advance });
@@ -601,7 +629,8 @@ namespace s3d
 			}
 
 			// 同じ書体で文字体系だけが頻繁に変わる行では、書体の検索とロックを繰り返さない。
-			if (currentFont->id() != segment.font->id())
+			const bool changedFont = (currentFont->id() != segment.font->id());
+			if (changedFont)
 			{
 				currentFont = segment.font;
 				data = m_fonts[currentFont->id()];
@@ -612,6 +641,7 @@ namespace s3d
 				return false;
 			}
 
+			bool splitRun = (vertical && changedFont);
 			const Font* face = segment.font;
 			uint32 fontIndex = 0;
 			for (const auto& glyph : *shaped)
@@ -625,9 +655,16 @@ namespace s3d
 				// 合字や結合列の全グリフに、原文上の先頭の色を適用する。
 				const auto& color = colorAt(glyph.source.begin);
 				if (runs.isEmpty() || (runs.back().glyphCount == 0) || (runs.back().font.id() != face->id())
-					|| (runs.back().size != fontSize) || (runs.back().color != color))
+					|| (runs.back().size != fontSize) || (runs.back().color != color) || splitRun)
 				{
-					includeFont((fontIndex ? getInfo(face->id()) : data->getInfo()), fontSize);
+					// 代替書体に切り替わっても、位置指定の縦書きと同じく列の中心を動かさない。
+					const auto extents = fontExtents(((fontIndex && (not vertical)) ? getInfo(face->id()) : data->getInfo()), fontSize);
+					include(extents);
+					if (runExtents)
+					{
+						runExtents->push_back(extents);
+					}
+					splitRun = false;
 					runs.push_back({ glyph.source, glyphs.size(), 0, *face, fontSize, color, {}, pen, { 0, 0 } });
 				}
 
@@ -640,7 +677,8 @@ namespace s3d
 				run.advance = (pen - run.pen);
 			}
 		}
-		line.m_width = pen.x;
+		// 内部で縦書きの断片を扱うときも、ここには行内の送りを保持する。
+		line.m_width = (vertical ? pen.y : pen.x);
 		return true;
 	}
 

@@ -192,7 +192,7 @@ namespace s3d
 			EnableFontFallback enableFontFallback = EnableFontFallback::Yes);
 
 		[[nodiscard]]
-		bool getLigatureCarets(GlyphIndex glyphIndex, double size, std::span<double> positions) const;
+		bool getLigatureCarets(GlyphIndex glyphIndex, double size, ReadingDirection direction, std::span<double> positions) const;
 
 		////////////////////////////////////////////////////////////////
 		//

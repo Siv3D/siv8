@@ -787,6 +787,59 @@ TEST_CASE("TextRendering.layout_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("TextRendering.vertical_layout_benchmark", "[.benchmark]")
+{
+	REQUIRE(BudouX::IsJapaneseModelAvailable());
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	const Font font{ FontMethod::MSDF, FontSize, Typeface::Regular };
+	REQUIRE(font);
+	const RectF area{ 0, 0, 3 * font.height(), 400 };
+	const TextDrawOptions drawOptions{ .wrap = TextWrap::Phrase };
+	for (const size_t n : { 16, 4096, 65536 })
+	{
+		const auto text = Repeat(Dialogue, n);
+		const TextLayoutOptions options{ .height = area.h, .wrap = TextWrap::Phrase, .direction = vertical };
+		Measure("vertical-layout", n, [&] { return TextLayout{ font, text, options }.width(); }, Max<size_t>(1, 1024 / n));
+		TextLayout layout{ font, text, options };
+		REQUIRE(layout.fits());
+		const auto caret = layout.caretRect({ n - 1 });
+		REQUIRE(caret);
+		const auto point = caret->center();
+		const auto hit = layout.hitTest(point);
+		REQUIRE(hit);
+		REQUIRE(hit->position.index == (n - 1));
+		Measure("vertical-hit", n, [&] { return layout.hitTest(point)->position.index; }, 1024);
+		auto limits = layout.constraints();
+		const auto resize = [&]
+		{
+			limits.height = ((*limits.height == area.h) ? 640.0 : area.h);
+			return (layout.reflow(limits) ? layout.width() : 0.0);
+		};
+		Measure("vertical-reflow", n, resize, 2);
+		limits.width = area.w;
+		Measure("vertical-reflow-3", n, resize, 16);
+		REQUIRE(layout.width() <= area.w);
+		REQUIRE_FALSE(font.getTexture());
+	}
+
+	const RenderTexture output{ Size{ 256, 400 }, Palette::Black };
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	const auto label = font(vertical, Repeat(Dialogue, 4096));
+	const auto measured = label.fits(area, drawOptions);
+	REQUIRE_FALSE(font.getTexture());
+	const auto drawn = label.draw(area, drawOptions);
+	REQUIRE(drawn.isTruncated());
+	REQUIRE(measured.region == drawn.region);
+	Measure("vertical-fits", 4096, [&] { return label.fits(area, drawOptions).region.w; }, 256);
+	Measure("vertical-fits+draw", 4096, [&]
+	{
+		return (label.fits(area, drawOptions).region.w + label.draw(area, drawOptions).region.w);
+	}, 16);
+	Image pixels;
+	REQUIRE(output.readAsImage(pixels));
+}
+
 TEST_CASE("TextRendering.vertical_benchmark", "[.benchmark]")
 {
 	const String text = StringView{ U"「縦書き。」\n続きです！\nか\u3099ぁー🌙\n空白　" }.repeat(200);

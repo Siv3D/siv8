@@ -32,7 +32,7 @@ namespace s3d
 		String language;
 	};
 
-	/// @brief 横書き 1 行の字形と位置。座標はピクセル単位で右と下が正です。
+	/// @brief 行または列の字形と位置。座標はピクセル単位で右と下が正です。
 	struct TextLineGlyph
 	{
 		/// @brief この字形に対応する原文の範囲。合字が複数の書記素にまたがる場合や、複数の字形が同じ範囲に対応する場合があります。
@@ -41,10 +41,10 @@ namespace s3d
 		/// @brief 担当書体でのグリフインデックス。欠字は 0 です。
 		GlyphIndex glyphIndex;
 
-		/// @brief 行の左端のベースラインを原点とした、字形を置く前のペン位置
+		/// @brief 行の左端または列の上端のベースラインを原点とした、字形を置く前のペン位置
 		Vec2 pen;
 
-		/// @brief 次のペン位置までの送り
+		/// @brief 字形の送り。縦書きでは字間を含まず、次の字形の pen に字間が反映されます。
 		Vec2 advance;
 
 		/// @brief 字形の配置補正。字形の原点は pen + offset です。
@@ -60,7 +60,7 @@ namespace s3d
 		/// @brief 原文上の範囲
 		TextRange source;
 
-		/// @brief TextLine::glyphs() 内の先頭インデックス
+		/// @brief TextLine::glyphs() または TextLayout::glyphs() 内の先頭インデックス
 		size_t firstGlyph;
 
 		/// @brief 字形数。画像とタブは 0 です。
@@ -79,10 +79,10 @@ namespace s3d
 		/// @brief 画像の区間でのみ有効なアイコン
 		TextIcon icon;
 
-		/// @brief 行の左端のベースラインからのペン位置（ピクセル）
+		/// @brief 行の左端または列の上端のベースラインからのペン位置（ピクセル）
 		Vec2 pen;
 
-		/// @brief 区間全体の送り（ピクセル）
+		/// @brief 後続の区間との字間を含む区間全体の送り（ピクセル）
 		Vec2 advance;
 	};
 

@@ -427,9 +427,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool CFont::getLigatureCarets(const Font::IDType handleID, const GlyphIndex glyphIndex, const double size, const std::span<double> positions)
+	bool CFont::getLigatureCarets(const Font::IDType handleID, const GlyphIndex glyphIndex, const double size,
+		const ReadingDirection direction, const std::span<double> positions)
 	{
-		return m_fonts[handleID]->getLigatureCarets(glyphIndex, size, positions);
+		return m_fonts[handleID]->getLigatureCarets(glyphIndex, size, direction, positions);
 	}
 
 	////////////////////////////////////////////////////////////////

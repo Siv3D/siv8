@@ -15,6 +15,8 @@ examples compare ordinary paragraph measurement with a custom drawing effect.
    Texture rectangles include any padding. They can extend outside the layout.
 3. Compare the readouts with [the investigation notes](../../docs/renderer2d/text-layout.md).
    Pink numbers flag a discrepancy in the reported layout or tab position.
+4. In the bottom row, compare the same vertical text at a top-right anchor
+   and inside a rectangle. Read the wrapped example from right to left.
 
 ## Expected results
 
@@ -26,9 +28,13 @@ examples compare ordinary paragraph measurement with a custom drawing effect.
   neither the first letter nor the ellipsis fits. Both boxes report truncation.
 - The 1 px high box reports truncation and a layout height of zero. No glyph
   textures appear in that row.
-- The last two rows compare the sum of advances before B (orange line)
+- The two tab rows compare the sum of advances before B (orange line)
   with its observed start, including Bitmap pixel rounding. Increasing
   MSDF padding must leave B at the same tab stop.
+- The first two vertical samples in each group agree in size and glyph
+  placement, including the long vowel marks and combined dakuten. The
+  rectangle leaves unused space on its left. The final sample wraps before
+  雨 so that 、 stays with it. The second column ends with a vertical ellipsis.
 
 ## Complete code
 
@@ -56,8 +62,8 @@ struct GlyphTrace final : ITextEffect
 
 void Main()
 {
-	Window::Resize(1320, 850);
-	Scene::Configure(SceneConfig::Fixed({ 1320, 850 }));
+	Window::Resize(1320, 1080);
+	Scene::Configure(SceneConfig::Fixed({ 1320, 1080 }));
 	Scene::SetBackground(ColorF{ U"#111C29" });
 
 	const Font bitmap{ FontMethod::Bitmap, 40 };
@@ -80,7 +86,7 @@ void Main()
 		label(U"Difference").draw(1140, 23, pink);
 		RectF{ 0, 72, 1320, 48 }.draw(ColorF{ U"#1B3043" });
 		label(U"Input").draw(32, 83, muted);
-		for (const int32 y : { 240, 385, 475, 565, 655, 745 })
+		for (const int32 y : { 240, 385, 475, 565, 655, 745, 835 })
 		{
 			Line{ 32, y, 1288, y }.draw(1, divider);
 		}
@@ -97,6 +103,9 @@ void Main()
 		row(610, U"One pixel high", U"Ag");
 		row(700, U"Five-space tab", U"AV\\tB");
 		row(790, U"Extra MSDF padding", U"AV\\tB");
+
+		row(958, U"Vertical text", U"Top right  /  two columns");
+		note(U"Height  4 characters").draw(32, 990, muted);
 
 		const auto column = [&](int32 x, const Font& font, const Font& alternate)
 		{
@@ -158,6 +167,32 @@ void Main()
 			};
 			tab(700, font);
 			tab(790, alternate);
+
+			constexpr auto vertical = ReadingDirection::TopToBottom;
+			const auto fixed = font(vertical, U"コーヒー\nか\u3099、月。");
+			const auto paragraph = font(vertical, U"今日は雨、明日は晴れ。");
+			const RectF bounds{ x, 894, 140, 160 };
+			note(U"Anchor").draw(x, 852, muted);
+			GlyphTrace direct;
+			const auto reference = fixed.draw(Anchor::TopRight, bounds.tr(), direct);
+			direct.show(reference);
+			Circle{ bounds.tr(), 4 }.draw(orange);
+			const auto verticalBox = [&](const DrawableText& text, int32 offset, bool wrap)
+			{
+				const RectF area = bounds.movedBy(offset, 0);
+				const TextDrawOptions options{ .wrap = TextWrap::JapaneseStrict, .maxLines = 2 };
+				const auto measured = text.fits(area, options);
+				area.drawFrame(0, 2, orange);
+				GlyphTrace trace;
+				const auto drawn = text.draw(area, options, trace);
+				trace.show(drawn.region);
+				const bool match = (drawn.succeeded() && (measured.region == drawn.region)
+					&& (measured.fits == drawn.fits()) && (drawn.isTruncated() == wrap)
+					&& (wrap || (drawn.region == reference.movedBy(offset, 0))));
+				note(wrap ? U"Wrap + ellipsis" : U"Explicit break").draw(area.x, 852, match ? cyan : pink);
+			};
+			verticalBox(fixed, 166, false);
+			verticalBox(paragraph, 332, true);
 		};
 
 		column(270, bitmap, bitmap);

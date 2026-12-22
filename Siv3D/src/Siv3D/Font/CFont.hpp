@@ -194,16 +194,19 @@ namespace s3d
 		Array<ResolvedGlyph> getResolvedGlyphs(const Font& font, StringView s, GlyphOptions options, EnableFontFallback enableFontFallback) override;
 
 		[[nodiscard]]
-		bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options, bool multiline) override;
+		bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options,
+			bool multiline, Array<Vec2>* runExtents = nullptr) override;
 
 		[[nodiscard]]
-		bool getLigatureCarets(Font::IDType handleID, GlyphIndex glyphIndex, double size, std::span<double> positions) override;
+		bool getLigatureCarets(Font::IDType handleID, GlyphIndex glyphIndex, double size, ReadingDirection direction,
+			std::span<double> positions) override;
 
 		[[nodiscard]]
 		bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs) override;
 
 		bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
-			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader) override;
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader,
+			ReadingDirection direction) override;
 
 		[[nodiscard]]
 		bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) override;

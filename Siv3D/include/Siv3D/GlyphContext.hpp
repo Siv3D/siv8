@@ -29,8 +29,10 @@ namespace s3d
 		/// @remark 位置指定ではタブや改行も数えますが、制御文字に対して効果は呼ばれません。
 		int32 totalGlyphCount = 0;
 
+		/// @brief 横書きでは担当書体の行の上端、縦書きではクラスタの送りの始点の Y 座標
 		double top = 0.0;
 
+		/// @brief 横書きでは担当書体の行の下端、縦書きでは字間を加える前のクラスタの送りの終点の Y 座標
 		double bottom = 0.0;
 
 		ReadingDirection readingDirection = ReadingDirection::LeftToRight;

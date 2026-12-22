@@ -30,7 +30,7 @@ namespace s3d
 			/// @brief 本文の一部または全部を省略しました。省略記号がない場合も含みます。
 			Truncated,
 
-			/// @brief 全文を表示し、行の幅が枠を超えました。
+			/// @brief 全文を表示し、行の幅または縦書きの列の高さが枠を超えました。
 			Overflow,
 		};
 
@@ -43,7 +43,7 @@ namespace s3d
 		/// @brief 省略した原文の範囲。全文表示時は原文末尾の空範囲、失敗時は空範囲 [0, 0) です。
 		TextRange omittedRange{};
 
-		/// @brief 描画処理に成功したかを返します。高さ不足で 1 行も入らなかった場合も成功です。
+		/// @brief 描画処理に成功したかを返します。枠に 1 行または 1 列も入らなかった場合も成功です。
 		[[nodiscard]]
 		constexpr bool succeeded() const noexcept;
 

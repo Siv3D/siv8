@@ -79,13 +79,6 @@ namespace s3d
 				return LineBreakMode::Japanese;
 			}
 		}
-
-		[[nodiscard]]
-		Vec2 Extents(const Font& font, const double size)
-		{
-			const double scale = (size / font.baseSize());
-			return{ font.ascender() * scale, font.descender() * scale };
-		}
 	}
 
 	// 再配置で変化しないもの。原文上の書式区間は、描画時に一つにまとまった後も保持する。
@@ -98,6 +91,7 @@ namespace s3d
 		Array<TextSpan> spans;
 		Array<Unit> units;
 		Array<TextLineGlyph> stored;
+		Array<Vec2> verticalOffsets;
 		Array<Vec2> extents;
 		size_t glyphCount;
 		bool compact = true;
@@ -107,6 +101,22 @@ namespace s3d
 		double characterSpacing;
 		double lineHeightScale;
 		TextOverflow overflow;
+
+		[[nodiscard]]
+		bool vertical() const noexcept
+		{
+			return (options.direction == ReadingDirection::TopToBottom);
+		}
+
+		// 全文、行末で切り直す断片、省略記号は同じ設定で形成する。公開の TextLine は横書き専用。
+		[[nodiscard]]
+		TextLine shape(const StringView text, const std::span<const TextSpan> styles, Array<Vec2>* const bounds = nullptr) const
+		{
+			TextLine result;
+			result.m_text = text;
+			result.m_valid = SIV3D_ENGINE(Font)->layoutTextLine(result, font, styles, options, true, bounds);
+			return result;
+		}
 
 		[[nodiscard]]
 		size_t offset(const size_t index) const noexcept
@@ -122,8 +132,18 @@ namespace s3d
 
 		void prepare(const TextLayoutOptions& config)
 		{
-			primary = Extents(font, *options.size);
-			tabWidth = (font.spaceXAdvance() * font.tabSize() * (*options.size / font.baseSize()));
+			const double scale = (*options.size / font.baseSize());
+			const bool columns = vertical();
+			if (columns)
+			{
+				const double half = (font.height() * scale * 0.5);
+				primary = { half, half };
+			}
+			else
+			{
+				primary = { font.ascender() * scale, font.descender() * scale };
+			}
+			tabWidth = ((columns ? font.spaceYAdvance() : font.spaceXAdvance()) * font.tabSize() * scale);
 			lineGap = config.lineGap;
 			characterSpacing = config.characterSpacing;
 			lineHeightScale = config.lineHeightScale;
@@ -151,19 +171,8 @@ namespace s3d
 			const auto& runs = source.runs();
 			const auto& glyphs = source.glyphs();
 			glyphCount = glyphs.size();
-			extents.reserve(runs.size());
-			for (const auto& run : runs)
-			{
-				if (run.icon)
-				{
-					const auto bounds = run.icon.regionBase(run.size, { 0, 0 });
-					extents.push_back({ -bounds.y, (bounds.y + bounds.h) });
-				}
-				else
-				{
-					extents.push_back(run.glyphCount ? Extents(run.font, run.size) : Vec2{ 0, 0 });
-				}
-			}
+			SIV3D_ASSERT(extents.size() == runs.size());
+			const auto axis = (columns ? &Vec2::y : &Vec2::x);
 
 			const auto& text = source.text();
 			const auto& graphemes = source.graphemes();
@@ -216,20 +225,21 @@ namespace s3d
 				UnitKind kind = UnitKind::Normal;
 				const size_t firstGlyph = glyph;
 				bool unsafe = (glyph && (range.begin < glyphs[glyph - 1].source.end));
-				double width = (((run < runs.size()) && runs[run].icon) ? runs[run].advance.x : 0.0);
+				double advance = (((run < runs.size()) && runs[run].icon) ? (runs[run].advance.*axis) : 0.0);
 				while ((glyph < glyphs.size()) && (glyphs[glyph].source.begin < range.end))
 				{
 					const auto& g = glyphs[glyph++];
-					width += g.advance.x;
+					advance += (g.advance.*axis);
 					unsafe |= ((g.source.begin == range.begin) && g.unsafeToBreak);
 				}
-				// 書記素と字形が 1 対 1 で位置補正もなければ、再配置には字形番号を残せば足りる。
+				// 1 対 1 の字形では、原文範囲と送りを再配置にも使う。縦書きの原点補正は別に保持する。
 				// 画像と制御文字はそれ自体が 1 書記素の区間で、字形を持たない。
 				uint32 index = GlyphIndexNotdef;
 				if (firstGlyph < glyph)
 				{
 					const auto& g = glyphs[firstGlyph];
-					if ((glyph == (firstGlyph + 1)) && (g.source == range) && (g.advance.y == 0) && g.offset.isZero())
+					if ((glyph == (firstGlyph + 1)) && (g.source == range)
+						&& (columns ? (g.advance.x == 0) : ((g.advance.y == 0) && g.offset.isZero())))
 					{
 						index = g.glyphIndex;
 					}
@@ -260,16 +270,23 @@ namespace s3d
 					compact &= ((run < runs.size()) && (runs[run].glyphCount == 0) && (runs[run].source == range));
 				}
 				previousNoBreak = (noBreak && (kind != UnitKind::HardBreak));
-				units.push_back({ run, firstGlyph, width, index, before, kind, unsafe });
+				units.push_back({ run, firstGlyph, advance, index, before, kind, unsafe });
 			}
-			if (storedCount == 0)
-			{
-				return;
-			}
-
 			// 半数を超える字形を複製する場合は、元の配列をそのまま使う。
 			compact &= ((storedCount <= (glyphCount / 2)) && (storedCount <= std::numeric_limits<uint32>::max()));
 			if (not compact)
+			{
+				return;
+			}
+			if (columns)
+			{
+				verticalOffsets.reserve(glyphCount);
+				for (const auto& g : glyphs)
+				{
+					verticalOffsets.push_back(g.offset);
+				}
+			}
+			if (storedCount == 0)
 			{
 				return;
 			}
@@ -337,10 +354,24 @@ namespace s3d
 			return (lineHeightScale == 1.0) ? descender : ((ascender + descender) * lineHeightScale - ascender);
 		}
 
+		// 等幅の列は位置指定版と同じ積で測る。加算の丸めで、測った幅に最後の列が入らなくなるのを避ける。
 		[[nodiscard]]
-		double bottom(const double top, const double ascender, const double descender) const noexcept
+		static double columnEnd(const size_t index, const double start, const double width) noexcept
 		{
-			return (top + ascender + scaledDescender(ascender, descender));
+			return ((index * width == start) ? ((index + 1) * width) : (start + width));
+		}
+
+		[[nodiscard]]
+		double crossEnd(const size_t index, const double start, const double ascender, const double descender) const noexcept
+		{
+			return (vertical() ? columnEnd(index, start, ((ascender + descender) * lineHeightScale))
+				: (start + ascender + scaledDescender(ascender, descender)));
+		}
+
+		[[nodiscard]]
+		double crossEnd(const size_t index, const TextLayoutLine& line) const noexcept
+		{
+			return (vertical() ? columnEnd(index, line.baseline.x, line.width) : (line.baseline.y + line.descender));
 		}
 
 		// 優先候補は行が実際にあふれたときだけ使う。明示改行と終端は常に優先する。
@@ -410,7 +441,7 @@ namespace s3d
 
 		// 最終行に残せる範囲を一度走査する。送り 0 の要素が続く場合も 1 個ずつ行を作り直さない。
 		[[nodiscard]]
-		size_t prefix(const size_t begin, const double top,
+		size_t prefix(const size_t begin, const size_t index, const double top,
 			const double width, const double height, const bool ellipsis) const
 		{
 			const double extra = (ellipsis ? marker.width() : 0.0);
@@ -446,7 +477,7 @@ namespace s3d
 				const double right = (ellipsis ? Max(x, (x + gap + extra)) : x);
 				fits = ((right <= width) || (overflow == TextOverflow::Allow) || continuesLigature(i + 1));
 				// タブが来ると保留中の字間が消え、記号が収まる場合がある。
-				if ((height < bottom(top, bounds.x, bounds.y)) || ((not fits) && ((gap <= 0) || (width < (x + extra)))))
+				if ((height < crossEnd(index, top, bounds.x, bounds.y)) || ((not fits) && ((gap <= 0) || (width < (x + extra)))))
 				{
 					return best;
 				}
@@ -474,7 +505,7 @@ namespace s3d
 					fragment.append(StringView{ source.text() }.substr(start, (end - start)), it->style);
 				}
 			}
-			return TextLine{ font, fragment, options };
+			return shape(fragment.text(), fragment.spans());
 		}
 
 		// 元の区間を行に合わせて切り出し、ペンを行頭から積み直す。画像は位置だけを決める。
@@ -501,8 +532,9 @@ namespace s3d
 				}
 				if (original)
 				{
-					line.ascender = Max(line.ascender, (extents[i].x - pen.y));
-					line.descender = Max(line.descender, (extents[i].y + pen.y));
+					const double shift = (vertical() ? -pen.x : pen.y);
+					line.ascender = Max(line.ascender, (extents[i].x - shift));
+					line.descender = Max(line.descender, (extents[i].y + shift));
 				}
 				const TextRange range = (generated ? TextRange{ base, base } : TextRange{
 					Max(line.source.begin, (base + src.source.begin)), Min(line.source.end, (base + src.source.end)) });
@@ -518,7 +550,8 @@ namespace s3d
 					}
 					else if (input.text()[src.source.begin] == U'\t')
 					{
-						pen.x += tabAdvance(pen.x);
+						double& position = (vertical() ? pen.y : pen.x);
+						position += tabAdvance(position);
 					}
 					++unit;
 				}
@@ -541,6 +574,11 @@ namespace s3d
 							{
 								++unit;
 							}
+						}
+						else if (vertical())
+						{
+							dst.m_glyphs.push_back({ source.graphemes()[unit], u.index, pen, { 0, u.advance }, verticalOffsets[j], u.unsafe });
+							pen.y += u.advance;
 						}
 						else
 						{
@@ -566,10 +604,12 @@ namespace s3d
 		}
 
 		// 再形成や省略でクラスタが変わるため、字間は行の字形が確定してから反映する。
-		// 書式の境界をまたぐ場合も直前の送りに加え、キャレットと次の字形の起点を一致させる。
+		// 縦書きの字形は効果と絵文字の中央揃えに元の送りを使う。字間は次のペン位置と区間の送りに反映する。
+		template <bool Vertical>
 		[[nodiscard]]
 		double applySpacing(TextLayout& dst, const TextLayoutLine& line) const
 		{
+			constexpr auto axis = (Vertical ? &Vec2::y : &Vec2::x);
 			double x = 0, right = 0, left = 0;
 			size_t previous = dst.m_runs.size();
 			const auto startCluster = [&](const size_t index, const size_t firstGlyph)
@@ -579,18 +619,18 @@ namespace s3d
 					right = Max(right, x);
 					const double gap = Max(characterSpacing, (left - x));
 					auto& run = dst.m_runs[previous];
-					if (run.glyphCount)
+					if ((not Vertical) && run.glyphCount)
 					{
 						dst.m_glyphs[firstGlyph - 1].advance.x += gap;
 					}
 					if (previous != index)
 					{
-						run.advance.x += gap;
+						run.advance.*axis += gap;
 					}
 					x += gap;
 					for (size_t i = previous + 1; i < index; ++i)
 					{
-						dst.m_runs[i].pen.x = x;
+						dst.m_runs[i].pen.*axis = x;
 					}
 				}
 				previous = index;
@@ -611,12 +651,12 @@ namespace s3d
 						}
 						if (j == run.firstGlyph)
 						{
-							run.pen.x = x;
+							run.pen.*axis = x;
 						}
-						glyph.pen.x = x;
-						x += glyph.advance.x;
+						glyph.pen.*axis = x;
+						x += glyph.advance.*axis;
 					}
-					run.advance.x = (x - run.pen.x);
+					run.advance.*axis = (x - run.pen.*axis);
 				}
 				else
 				{
@@ -624,13 +664,13 @@ namespace s3d
 					{
 						startCluster(i, run.firstGlyph);
 					}
-					else if (run.advance.x != 0)
+					else if (run.advance.*axis != 0)
 					{
 						previous = dst.m_runs.size();
-						run.advance.x = tabAdvance(x);
+						run.advance.*axis = tabAdvance(x);
 					}
-					run.pen.x = x;
-					x += run.advance.x;
+					run.pen.*axis = x;
+					x += run.advance.*axis;
 				}
 				right = Max(right, x);
 			}
@@ -665,9 +705,21 @@ namespace s3d
 			{
 				append(dst, line, pen, marker, range.end);
 			}
-			line.width = ((characterSpacing != 0) ? applySpacing(dst, line) : pen.x);
-			line.descender = scaledDescender(line.ascender, line.descender);
-			line.baseline.y = (top + line.ascender);
+			if (vertical())
+			{
+				line.width = ((line.ascender + line.descender) * lineHeightScale);
+				line.height = ((characterSpacing != 0) ? applySpacing<true>(dst, line) : pen.y);
+				line.descender = (line.width - line.ascender);
+				// 全体の幅が決まるまでは、右端からこの列の右端までの距離を保持する。
+				line.baseline.x = top;
+			}
+			else
+			{
+				line.width = ((characterSpacing != 0) ? applySpacing<false>(dst, line) : pen.x);
+				line.descender = scaledDescender(line.ascender, line.descender);
+				line.height = (line.ascender + line.descender);
+				line.baseline.y = (top + line.ascender);
+			}
 			line.runCount = (dst.m_runs.size() - line.firstRun);
 			dst.m_lines.push_back(line);
 			return true;
@@ -698,23 +750,26 @@ namespace s3d
 	void TextLayout::init(const Font& font, const StringView text, Array<TextSpan> spans, const TextLayoutOptions& options)
 	{
 		const TextLayoutConstraints limits{ options.width, options.height, options.maxLines };
-		if ((not font) || (options.lineGap < 0) || (options.lineHeightScale <= 0) || (not ValidLimits(limits)))
+		if ((not font) || (options.direction == ReadingDirection::RightToLeft)
+			|| (options.lineGap < 0) || (options.lineHeightScale <= 0) || (not ValidLimits(limits)))
 		{
 			return;
 		}
 
 		auto prepared = std::make_shared<Prepared>();
 		prepared->font = font;
-		prepared->options = { .size = options.size.value_or(font.baseSize()), .ligatures = options.ligatures, .language = options.language };
+		prepared->options = { .size = options.size.value_or(font.baseSize()), .direction = options.direction,
+			.ligatures = options.ligatures, .language = options.language };
 		prepared->spans = std::move(spans);
-		prepared->source.m_text = text;
-		if (not SIV3D_ENGINE(Font)->layoutTextLine(prepared->source, font, prepared->spans, prepared->options, true))
+		prepared->source = prepared->shape(text, prepared->spans, &prepared->extents);
+		if (not prepared->source)
 		{
 			return;
 		}
 		if (options.overflow == TextOverflow::Ellipsis)
 		{
-			prepared->marker = TextLine{ font, U"…", prepared->options };
+			const TextSpan span{ { 0, 1 }, {}, {} };
+			prepared->marker = prepared->shape(U"…", { &span, 1 });
 			if (not prepared->marker)
 			{
 				return;
@@ -728,8 +783,8 @@ namespace s3d
 		}
 		if (prepared->compact)
 		{
-			// 高さや行数に上限があるときは、表示しない部分の容量まで引き継がない。
-			if (options.height || options.maxLines)
+			// 行・列の数が制限されるときは、非表示部分の容量まで引き継がない。
+			if ((prepared->vertical() ? options.width : options.height) || options.maxLines)
 			{
 				prepared->source.m_glyphs.release();
 			}
@@ -755,6 +810,11 @@ namespace s3d
 	//	constraints / setWidthLimit / reflow
 	//
 	////////////////////////////////////////////////////////////////
+
+	ReadingDirection TextLayout::readingDirection() const noexcept
+	{
+		return (m_prepared ? m_prepared->options.direction : ReadingDirection::LeftToRight);
+	}
 
 	TextLayoutConstraints TextLayout::constraints() const noexcept
 	{
@@ -788,14 +848,16 @@ namespace s3d
 	{
 		const auto& data = *m_prepared;
 		const size_t count = data.units.size();
-		const double w = limits.width.value_or(std::numeric_limits<double>::max());
-		const double h = limits.height.value_or(std::numeric_limits<double>::max());
+		const bool columns = data.vertical();
+		const auto& crossLimit = (columns ? limits.width : limits.height);
+		const double w = (columns ? limits.height : limits.width).value_or(std::numeric_limits<double>::max());
+		const double h = crossLimit.value_or(std::numeric_limits<double>::max());
 		const size_t maxLines = limits.maxLines.value_or(std::numeric_limits<size_t>::max());
 		m_constraints = limits;
 		m_lines.clear();
 		m_runs.clear();
 		m_glyphs.clear();
-		if ((not limits.height) && (not limits.maxLines))
+		if ((not crossLimit) && (not limits.maxLines))
 		{
 			m_glyphs.reserve(data.glyphCount);
 		}
@@ -814,8 +876,12 @@ namespace s3d
 		};
 
 		size_t begin = 0, previous = 0;
-		double top = 0;
-		while ((m_lines.size() < maxLines) && (data.bottom(top, data.primary.x, data.primary.y) <= h))
+		double top = 0, previousTop = 0;
+		const auto canStart = [&]()
+		{
+			return ((m_lines.size() < maxLines) && (data.crossEnd(m_lines.size(), top, data.primary.x, data.primary.y) <= h));
+		};
+		while (canStart())
 		{
 			Choice choice = data.choose(begin, w, count);
 			while (choice.reason != TextLineBreak::Truncated)
@@ -826,7 +892,7 @@ namespace s3d
 				}
 
 				const auto& line = m_lines.back();
-				if (line.width <= w)
+				if ((columns ? line.height : line.width) <= w)
 				{
 					break;
 				}
@@ -846,7 +912,7 @@ namespace s3d
 				break;
 			}
 			const auto& line = m_lines.back();
-			const double bottom = (line.baseline.y + line.descender);
+			const double bottom = data.crossEnd((m_lines.size() - 1), line);
 			if (h < bottom)
 			{
 				removeLast();
@@ -858,6 +924,7 @@ namespace s3d
 				break;
 			}
 			previous = begin;
+			previousTop = top;
 			begin = choice.end + (choice.reason == TextLineBreak::Mandatory);
 			top = (bottom + data.lineGap);
 		}
@@ -867,8 +934,9 @@ namespace s3d
 			// 最終行では単語や文節を次行に送る必要がない。禁則・分割禁止・明示改行を守って詰める。
 			const auto finish = [&](const size_t start, const double y, const bool replace)
 			{
+				const size_t index = (m_lines.size() - replace);
 				const bool marker = ((data.overflow == TextOverflow::Ellipsis) && (data.marker.width() <= w)
-					&& (data.bottom(y, data.marker.ascender(), data.marker.descender()) <= h));
+					&& (data.crossEnd(index, y, data.marker.ascender(), data.marker.descender()) <= h));
 				if (replace)
 				{
 					auto& last = m_lines.back();
@@ -881,7 +949,7 @@ namespace s3d
 					}
 				}
 
-				size_t end = data.prefix(start, y, w, h, marker);
+				size_t end = data.prefix(start, index, y, w, h, marker);
 				if (replace)
 				{
 					if ((not marker) && (end <= begin))
@@ -898,7 +966,8 @@ namespace s3d
 						return false;
 					}
 					const auto& line = m_lines.back();
-					if (((line.width <= w) || (data.overflow == TextOverflow::Allow)) && ((line.baseline.y + line.descender) <= h))
+					if ((((columns ? line.height : line.width) <= w) || (data.overflow == TextOverflow::Allow))
+						&& (data.crossEnd(index, line) <= h))
 					{
 						break;
 					}
@@ -916,25 +985,40 @@ namespace s3d
 			};
 
 			// 行頭の文字や画像が幅・高さを超えても、記号だけなら収まることがある。
-			if ((m_lines.size() < maxLines) && (data.bottom(top, data.primary.x, data.primary.y) <= h)
-				&& (not finish(begin, top, false)))
+			if (canStart() && (not finish(begin, top, false)))
 			{
 				return false;
 			}
 			if (m_lines && (m_lines.back().lineBreak != TextLineBreak::Truncated))
 			{
-				const auto& last = m_lines.back();
-				if (not finish(previous, (last.baseline.y - last.ascender), true))
+				if (not finish(previous, previousTop, true))
 				{
 					return false;
 				}
 			}
 		}
 
-		for (const auto& line : m_lines)
+		if (m_lines)
 		{
-			m_width = Max(m_width, line.width);
-			m_height = (line.baseline.y + line.descender);
+			const double extent = data.crossEnd((m_lines.size() - 1), m_lines.back());
+			if (columns)
+			{
+				// 実幅の確定後に基線だけを左上基準に直す。字形と区間は最初から画面座標系。
+				m_width = extent;
+				for (auto& line : m_lines)
+				{
+					line.baseline.x = ((m_width - line.ascender) - line.baseline.x);
+					m_height = Max(m_height, line.height);
+				}
+			}
+			else
+			{
+				m_height = extent;
+				for (const auto& line : m_lines)
+				{
+					m_width = Max(m_width, line.width);
+				}
+			}
 		}
 		return true;
 	}
@@ -985,7 +1069,9 @@ namespace s3d
 
 	bool TextLayout::fits() const noexcept
 	{
-		return (m_prepared && (not m_truncated) && ((not m_constraints.width) || (m_width <= *m_constraints.width)));
+		return (m_prepared && (not m_truncated)
+			&& ((not m_constraints.width) || (m_width <= *m_constraints.width))
+			&& ((not m_constraints.height) || (m_height <= *m_constraints.height)));
 	}
 
 	TextRange TextLayout::omittedRange() const noexcept
@@ -1015,6 +1101,6 @@ namespace s3d
 
 	bool TextLayout::draw(const Vec2 pos, const ColorF& color) const
 	{
-		return (m_prepared && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, m_lines, pos, color));
+		return (m_prepared && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, m_lines, pos, color, nullptr, readingDirection()));
 	}
 }
