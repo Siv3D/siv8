@@ -1380,6 +1380,92 @@ TEST_CASE("ConstantBuffer.D3D11.page_boundaries_and_nested_ranges")
 	CHECK(actual[0][Width - 1] == Palette::Magenta);
 }
 
+TEST_CASE("ConstantBuffer.D3D11.standard_pages_and_custom_scopes")
+{
+	auto* context = Test::RequireD3D11Renderer()->getDevice().getContext();
+	const ConstantBufferSceneScope scope;
+	REQUIRE(System::Update());
+	const VertexShader vs = HLSL{ U"example/shader/hlsl/constant_buffer.hlsl", U"VS_Offset" };
+	const VertexShader triangle = VertexShader::HLSL(std::string{ R"(
+cbuffer Transform : register(b0) { row_major float3x4 transform; }
+float4 VS(uint id : SV_VertexID) : SV_POSITION
+{
+    return mul(float3(id == 1 ? 1.25 : 0, id == 2 ? 1.25 : 0, 1), transform);
+}
+)" }, U"VS");
+	const PixelShader ps = PixelShader::HLSL(std::string{ R"(
+cbuffer ColorState : register(b0) { float4 patternMul; float4 colorAdd; }
+cbuffer PatternState : register(b1) { float4 uv[2]; float4 background; }
+cbuffer Tint : register(b2) { float4 tint; }
+float4 PS() : SV_TARGET { return float4(background.r, colorAdd.g, tint.b, 1); }
+)" }, U"PS");
+	REQUIRE(vs);
+	REQUIRE(triangle);
+	REQUIRE(ps);
+	const ScopedCustomShader2D shaders{ vs, ps };
+	const ScopedScissorRect2D scissor{ none };
+	const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D };
+	constexpr int32 Width = 513; // More than two 64 KiB pages of 256-byte ranges.
+	const RenderTexture output{ Size{ Width, 4 }, Color{ 0, 0 } };
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	const PatternParameters red = Pattern::PolkaDot{ .background = Palette::Red };
+	const PatternParameters black = Pattern::PolkaDot{ .background = Palette::Black };
+	ConstantBuffer<Parameters> cb;
+	cb->value = Float4{ 1, 0, 0, 0 };
+	const ScopedVSConstantBuffer2D offset{ 2, cb };
+	cb->value = Float4{ 0, 0, 1, 1 };
+	const ScopedPSConstantBuffer2D outer{ 2, cb };
+
+	// VS b0 and b2 select the pixel. Its RGB channels read PS b1, b0 and b2 independently.
+	for (int32 x = 0; x < Width; ++x)
+	{
+		const Transformer2D transform{ Mat3x2::Translate(static_cast<float>(x), 0.0f), Transformer2D::Target::SetLocal };
+		const ScopedColorAdd2D add{ 0.0, ((x % 2) ? 1.0 : 0.0), 0.0 };
+		cb->value = Float4{ 0, 0, ((x % 5) ? 1.0f : 0.0f), 1 };
+		const ScopedPSConstantBuffer2D inner{ 2, cb };
+		Rect{ -1, 0, 1, 1 }.draw((x % 3) ? red : black);
+	}
+
+	// Keep VS and pattern ranges live through page changes driven only by PS b0.
+	for (int32 x = 0; x < Width; ++x)
+	{
+		const ScopedColorAdd2D add{ 0.0, ((x % 2) ? 0.0 : 1.0), 0.0 };
+		Rect{ (x - 1), 1, 1, 1 }.draw(red);
+	}
+
+	// Alternate procedural and indexed draws. Each must cover just the first pixel of its viewport.
+	for (int32 x = 0; x < Width; x += 3)
+	{
+		{
+			const ScopedViewport2D viewport{ Rect{ x, 2, 1, 1 } };
+			const ScopedCustomShader2D shader{ triangle };
+			const ScopedColorAdd2D add{ 0.0, 1.0, 0.0 };
+			Graphics2D::DrawTriangles(1);
+		}
+		const ScopedViewport2D viewport{ Rect{ (x + 1), 2, 2, 1 } };
+		Rect{ -1, 0, 1, 1 }.draw(red);
+	}
+	Graphics2D::Flush();
+	const D3D11ConstantBufferBindings restored{ context };
+	CHECK(restored.vsCount[2] == 16);
+	CHECK(restored.psCount[2] == 16);
+
+	// A small flush must still see the outer scopes and the restored additive color.
+	Rect{ -1, 3, Width, 1 }.draw(black);
+	Image actual;
+	REQUIRE(output.readAsImage(actual));
+	for (int32 x = 0; x < Width; ++x)
+	{
+		CAPTURE(x);
+		REQUIRE(actual[0][x] == Color{ ((x % 3) ? 255 : 0), ((x % 2) ? 255 : 0), ((x % 5) ? 255 : 0) });
+		REQUIRE(actual[1][x] == ((x % 2) ? Palette::Magenta : Palette::White));
+		constexpr Color viewportPixels[] = { Palette::White, Palette::Magenta, Color{ 0, 0 } };
+		REQUIRE(actual[2][x] == viewportPixels[x % 3]);
+		REQUIRE(actual[3][x] == Palette::Blue);
+	}
+}
+
 TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 {
 	auto* renderer = Test::RequireD3D11Renderer();

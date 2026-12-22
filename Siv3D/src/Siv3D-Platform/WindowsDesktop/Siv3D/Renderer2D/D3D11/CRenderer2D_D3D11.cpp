@@ -16,7 +16,7 @@
 # include <Siv3D/Mat3x3.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
-# include <Siv3D/ConstantBuffer/D3D11/ConstantBuffer_D3D11.hpp>
+# include <Siv3D/Renderer2D/Renderer2DCommon.hpp>
 # include <Siv3D/Renderer/D3D11/D3D11Diagnostics.hpp>
 # include <Siv3D/Texture/D3D11/CTexture_D3D11.hpp>
 # include <Siv3D/Profiler/IProfiler.hpp>
@@ -50,13 +50,51 @@ namespace s3d
 			};
 		}
 
+		constexpr uint32 ConstantSize = 16;
+		constexpr uint32 ConstantRange = 16; // SetConstantBuffers1 offsets and sizes count 16-byte constants.
+		constexpr uint32 ConstantAlignment = (ConstantRange * ConstantSize);
+		constexpr uint32 ConstantPageSize = (D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * ConstantSize);
+		constexpr uint32 StandardSetSize = (3 * ConstantAlignment);
+
+		[[nodiscard]]
+		static ComPtr<ID3D11Buffer> CreateConstantPage(ID3D11Device* device, const uint32 size)
+		{
+			const D3D11_BUFFER_DESC desc{
+				.ByteWidth = size,
+				.Usage = D3D11_USAGE_DYNAMIC,
+				.BindFlags = D3D11_BIND_CONSTANT_BUFFER,
+				.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+			};
+			ComPtr<ID3D11Buffer> buffer;
+			if (const HRESULT hr = device->CreateBuffer(&desc, nullptr, &buffer); FAILED(hr))
+			{
+				throw InternalEngineError{ fmt::format("CreateBuffer() failed for 2D constants: HRESULT={}",
+					D3D11Diagnostics::FormatHRESULT(hr)) };
+			}
+			return buffer;
+		}
+
+		[[nodiscard]]
+		static std::byte* MapConstantPage(ID3D11DeviceContext1* context, ID3D11Buffer* page)
+		{
+			D3D11_MAPPED_SUBRESOURCE mapped{};
+			if (const HRESULT hr = context->Map(page, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped); FAILED(hr))
+			{
+				throw InternalEngineError{ fmt::format("Map() failed for 2D constants: HRESULT={}",
+					D3D11Diagnostics::FormatHRESULT(hr)) };
+			}
+			if (not mapped.pData)
+			{
+				context->Unmap(page, 0);
+				throw InternalEngineError{ "Map() returned no storage for 2D constants" };
+			}
+
+			return static_cast<std::byte*>(mapped.pData);
+		}
+
 		// One replay owns the bindings. The renderer keeps the native pages for subsequent flushes.
 		struct CustomConstantBatch
 		{
-			static constexpr uint32 ConstantSize = 16;
-			static constexpr uint32 Alignment = (16 * ConstantSize);
-			static constexpr uint32 PageSize = (D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * ConstantSize);
-
 			ID3D11Device* device;
 			ID3D11DeviceContext1* context;
 			std::span<ComPtr<ID3D11Buffer>> pages;
@@ -65,12 +103,12 @@ namespace s3d
 			std::array<std::array<uint32, Graphics::ConstantBufferSlotCount>, 2> boundPages{};
 			ID3D11Buffer* page = nullptr;
 			uint32 pageBit = 0;
-			uint32 offset = PageSize;
+			uint32 offset = ConstantPageSize;
 
 			[[nodiscard]]
 			static constexpr uint32 AlignedSize(const size_t size) noexcept
 			{
-				return ((static_cast<uint32>(size) + Alignment - 1) & ~(Alignment - 1));
+				return ((static_cast<uint32>(size) + ConstantAlignment - 1) & ~(ConstantAlignment - 1));
 			}
 
 			void uploadPage(const uint32 first)
@@ -90,35 +128,13 @@ namespace s3d
 				auto& buffer = pages[index];
 				if (not buffer)
 				{
-					const D3D11_BUFFER_DESC desc{
-						.ByteWidth = PageSize,
-						.Usage = D3D11_USAGE_DYNAMIC,
-						.BindFlags = D3D11_BIND_CONSTANT_BUFFER,
-						.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
-					};
-					if (const HRESULT hr = device->CreateBuffer(&desc, nullptr, &buffer); FAILED(hr))
-					{
-						throw InternalEngineError{ fmt::format("CreateBuffer() failed for custom 2D constants: HRESULT={}",
-							D3D11Diagnostics::FormatHRESULT(hr)) };
-					}
+					buffer = CreateConstantPage(device, ConstantPageSize);
 				}
-
 				page = buffer.Get();
+				std::byte* destination = MapConstantPage(context, page);
 				pageBit = (1u << index);
 				offset = 0;
-				D3D11_MAPPED_SUBRESOURCE mapped{};
-				if (const HRESULT hr = context->Map(page, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped); FAILED(hr))
-				{
-					throw InternalEngineError{ fmt::format("Map() failed for custom 2D constants: HRESULT={}",
-						D3D11Diagnostics::FormatHRESULT(hr)) };
-				}
-				if (not mapped.pData)
-				{
-					context->Unmap(page, 0);
-					throw InternalEngineError{ "Map() returned no storage for custom 2D constants" };
-				}
-
-				writePage(static_cast<std::byte*>(mapped.pData), first);
+				writePage(destination, first);
 				context->Unmap(page, 0);
 			}
 
@@ -134,7 +150,7 @@ namespace s3d
 						continue;
 					}
 					const uint32 size = AlignedSize(cb.size);
-					if (PageSize < (written + size))
+					if (ConstantPageSize < (written + size))
 					{
 						break;
 					}
@@ -152,7 +168,7 @@ namespace s3d
 				if (cb.size)
 				{
 					const uint32 size = AlignedSize(cb.size);
-					if (PageSize < (offset + size))
+					if (ConstantPageSize < (offset + size))
 					{
 						uploadPage(index);
 					}
@@ -177,6 +193,185 @@ namespace s3d
 				}
 			}
 		};
+
+		struct StandardConstantBatch
+		{
+			using Command = D3D11Renderer2DCommand;
+			using Type = D3D11Renderer2DCommandType;
+
+			static constexpr uint8 VS = 1, PS = 2, Effect = 4;
+			static constexpr uint8 All = (VS | PS | Effect);
+			static constexpr uint32 Capacity = (ConstantPageSize / ConstantAlignment);
+			static constexpr uint32 DirectUpdateLimit = 16;
+
+			ID3D11Device* device;
+			ID3D11DeviceContext1* context;
+			ID3D11Buffer* initial;
+			ComPtr<ID3D11Buffer>& page;
+			const D3D11Renderer2DCommandManager& commands;
+			const Size targetSize;
+			const Float2 sceneScale;
+
+			VSConstants2D vs;
+			PSConstants2D ps;
+			PSEffectConstants2D effect;
+
+			Mat3x3 transform = Mat3x3::Identity();
+			Mat3x2 screen = Mat3x2::Screen(targetSize);
+
+			bool pending = false;
+			uint32 directUpdates = 0;
+			uint32 nextMask = 0, maskCount = 0;
+			uint32 firstConstant = 0;
+			std::array<uint8, Capacity> masks;
+
+			// Both direct replay and lookahead resolve state against this execution's render target.
+			uint8 apply(const Command& command) noexcept
+			{
+				switch (command.type)
+				{
+				case Type::ColorMul:
+					{
+						const Float4 color = commands.getColorMul(command.index);
+						vs.colorMul = color;
+						ps.patternBackgroundColorMul = color;
+						return (VS | PS);
+					}
+				case Type::ColorAdd:
+					ps.colorAdd.set(commands.getColorAdd(command.index), 0.0f);
+					return PS;
+				case Type::PatternParameters:
+					effect.setPattern(commands.getPatternParameter(command.index));
+					return Effect;
+				case Type::SDFParams:
+					ps.setSDFParameters(commands.getSDFParameters(command.index));
+					return PS;
+				case Type::Viewport:
+					{
+						const auto& viewport = commands.getViewport(command.index);
+						screen = Mat3x2::Screen(viewport ? viewport->size : targetSize);
+						vs.setTransform(transform * Mat3x3{ screen });
+						return VS;
+					}
+				case Type::Transform:
+					transform = commands.getCombinedTransform(command.index);
+					// Use the scene scale at execution, including for pending draws.
+					if (sceneScale != Float2{ 1.0f, 1.0f })
+					{
+						transform = (transform * Mat3x3{ Mat3x2::Scale(sceneScale) });
+					}
+					vs.setTransform(transform * Mat3x3{ screen });
+					return VS;
+				default:
+					return 0;
+				}
+			}
+
+			void change(const Command& command) noexcept
+			{
+				// While masks remain, the CPU state already contains the lookahead changes.
+				pending = true;
+				if (nextMask == maskCount)
+				{
+					apply(command);
+				}
+			}
+
+			void write(std::byte*& destination, const uint8 dirty) const noexcept
+			{
+				static_assert((sizeof(VSConstants2D) <= ConstantAlignment) && (sizeof(PSConstants2D) <= ConstantAlignment)
+					&& (sizeof(PSEffectConstants2D) <= ConstantAlignment));
+				if (dirty & VS)
+				{
+					std::memcpy(destination, &vs, sizeof(VSConstants2D));
+					destination += ConstantAlignment;
+				}
+				if (dirty & PS)
+				{
+					std::memcpy(destination, &ps, sizeof(PSConstants2D));
+					destination += ConstantAlignment;
+				}
+				if (dirty & Effect)
+				{
+					std::memcpy(destination, &effect, sizeof(PSEffectConstants2D));
+					destination += ConstantAlignment;
+				}
+			}
+
+			// One mask per draw with changes. Never split a draw across two discards.
+			void writePage(std::byte* destination, const Command* draw, const Command* end) noexcept
+			{
+				const auto* lastStart = (destination + (ConstantPageSize - StandardSetSize));
+				nextMask = maskCount = firstConstant = 0;
+				// DISCARD also invalidates unchanged slots. Restore all three at each page boundary.
+				uint8 dirty = All;
+				for (auto* it = draw; it != end; ++it)
+				{
+					if ((it->type != Type::Draw) && (it->type != Type::DrawProcedural))
+					{
+						dirty |= apply(*it);
+						continue;
+					}
+					if (not dirty)
+					{
+						continue;
+					}
+
+					masks[maskCount++] = dirty;
+					write(destination, dirty);
+					if (lastStart < destination)
+					{
+						break;
+					}
+					dirty = 0;
+				}
+			}
+
+			void bind(const Command& draw)
+			{
+				pending = false;
+
+				// Short runs reuse the three ranges bound at flush entry, without lookahead or rebinding.
+				if (directUpdates < DirectUpdateLimit)
+				{
+					++directUpdates;
+					std::byte* destination = MapConstantPage(context, initial);
+					write(destination, All);
+					context->Unmap(initial, 0);
+					return;
+				}
+
+				if (nextMask == maskCount)
+				{
+					if (not page)
+					{
+						page = CreateConstantPage(device, ConstantPageSize);
+					}
+					const auto& list = commands.getCommands();
+					std::byte* destination = MapConstantPage(context, page.Get());
+					writePage(destination, &draw, (list.data() + list.size()));
+					context->Unmap(page.Get(), 0);
+				}
+
+				const uint8 mask = masks[nextMask++];
+				ID3D11Buffer* buffers[] = { page.Get(), page.Get() };
+				constexpr uint32 sizes[] = { ConstantRange, ConstantRange };
+				if (mask & VS)
+				{
+					context->VSSetConstantBuffers1(0, 1, buffers, &firstConstant, sizes);
+					firstConstant += ConstantRange;
+				}
+				if (mask & (PS | Effect))
+				{
+					// PS b0 and b1 are contiguous when both change.
+					const uint32 slot = ((mask & PS) ? 0 : 1);
+					const uint32 ranges = (((mask & (PS | Effect)) == (PS | Effect)) ? 2 : 1);
+					const uint32 offsets[] = { firstConstant, (firstConstant + ConstantRange) };
+					context->PSSetConstantBuffers1(slot, ranges, buffers, offsets, sizes);
+					firstConstant += (ranges * ConstantRange);
+				}
+			}
+		};
 	}
 
 	struct CommandState
@@ -186,10 +381,6 @@ namespace s3d
 		RasterizerState rasterizerState = RasterizerState::Default2D;
 		
 		Optional<Rect> scissorRect;
-
-		Mat3x3 transform = Mat3x3::Identity();
-
-		Mat3x2 screenMat = Mat3x2::Identity();
 	};
 
 	////////////////////////////////////////////////////////////////
@@ -252,6 +443,7 @@ namespace s3d
 			}
 		}
 
+		m_initialConstants = CreateConstantPage(m_device, StandardSetSize);
 		m_engineShader.init(*SIV3D_ENGINE(EngineShader));
 
 		initShadowTexture();
@@ -313,18 +505,13 @@ namespace s3d
 		m_context->IASetInputLayout(m_inputLayout.Get());
 		// 他のレンダラーによる変更を持ち込まないよう、未設定スロットも含めて確立する。
 		// 独自定数は、この後に実行するコマンド列の先頭で保存値を再適用する。
-		const auto getBuffer = [](IConstantBuffer* buffer) noexcept -> ID3D11Buffer*
-		{
-			return (buffer ? static_cast<ConstantBuffer_D3D11*>(buffer)->getBuffer() : nullptr);
-		};
-		const std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> vsBuffers{
-			getBuffer(m_vsConstants._base())
-		};
-		const std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> psBuffers{
-			getBuffer(m_psConstants._base()), getBuffer(m_psEffectConstants._base())
-		};
-		m_context->VSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, vsBuffers.data());
-		m_context->PSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, psBuffers.data());
+		constexpr uint32 Slots = Graphics::ConstantBufferSlotCount;
+		const std::array<ID3D11Buffer*, Slots> vsBuffers{ m_initialConstants.Get() };
+		const std::array<ID3D11Buffer*, Slots> psBuffers{ m_initialConstants.Get(), m_initialConstants.Get() };
+		constexpr std::array<uint32, Slots> vsFirst{}, vsCount{ ConstantRange };
+		constexpr std::array<uint32, Slots> psFirst{ ConstantRange, (2 * ConstantRange) }, psCount{ ConstantRange, ConstantRange };
+		m_context->VSSetConstantBuffers1(0, Slots, vsBuffers.data(), vsFirst.data(), vsCount.data());
+		m_context->PSSetConstantBuffers1(0, Slots, psBuffers.data(), psFirst.data(), psCount.data());
 
 		const Size currentRenderTargetSize = m_renderTargets ? m_renderTargets.size() : m_pRenderer->getSceneBufferSize();
 		const Float2 sceneScale = m_commandManager.getSceneScale();
@@ -355,9 +542,10 @@ namespace s3d
 
 		LOG_COMMAND("----");
 
-		CustomConstantBatch constants{ m_device, m_context, m_customConstantPages, m_commandManager.getConstantBuffers() };
+		CustomConstantBatch custom{ m_device, m_context, m_customConstantPages, m_commandManager.getConstantBuffers() };
+		StandardConstantBatch standard{ m_device, m_context, m_initialConstants.Get(), m_standardConstantPage,
+			m_commandManager, currentRenderTargetSize, sceneScale };
 		CommandState commandState;
-		commandState.screenMat = Mat3x2::Screen(currentRenderTargetSize);
 		BlendState currentBlend = BlendState::Default2D;
 		uint8 colorWriteMask = 1;
 		const uint32 colorCount = m_renderTargets ? m_renderTargets.count : 1;
@@ -386,9 +574,10 @@ namespace s3d
 				}
 			case D3D11Renderer2DCommandType::Draw:
 				{
-					m_vsConstants._update_if_dirty();
-					m_psConstants._update_if_dirty();
-					m_psEffectConstants._update_if_dirty();
+					if (standard.pending)
+					{
+						standard.bind(command);
+					}
 
 					const D3D11DrawCommand& draw = m_commandManager.getDraw(command.index);
 					const uint32 indexCount = draw.indexCount;
@@ -404,9 +593,10 @@ namespace s3d
 				}
 			case D3D11Renderer2DCommandType::DrawProcedural:
 				{
-					m_vsConstants._update_if_dirty();
-					m_psConstants._update_if_dirty();
-					m_psEffectConstants._update_if_dirty();
+					if (standard.pending)
+					{
+						standard.bind(command);
+					}
 
 					const uint32 vertexCount = m_commandManager.getProceduralDraw(command.index);
 					m_context->IASetInputLayout(nullptr);
@@ -420,29 +610,17 @@ namespace s3d
 				}
 			case D3D11Renderer2DCommandType::SetConstantBuffer:
 				{
-					constants.bind(command.index);
+					custom.bind(command.index);
 					break;
 				}
 			case D3D11Renderer2DCommandType::ColorMul:
-				{
-					const Float4 colorMul = m_commandManager.getColorMul(command.index);
-					m_vsConstants->colorMul = colorMul;
-					m_psConstants->patternBackgroundColorMul = colorMul;
-					LOG_COMMAND(fmt::format("ColorMul[{}] {}", command.index, colorMul));
-					break;
-				}
 			case D3D11Renderer2DCommandType::ColorAdd:
-				{
-					const Float3 colorAdd = m_commandManager.getColorAdd(command.index);
-					m_psConstants->colorAdd.set(colorAdd, 0.0f);
-					LOG_COMMAND(fmt::format("ColorAdd[{}] {}", command.index, colorAdd));
-					break;
-				}
 			case D3D11Renderer2DCommandType::PatternParameters:
+			case D3D11Renderer2DCommandType::SDFParams:
+			case D3D11Renderer2DCommandType::Transform:
 				{
-					const auto& patternParameter = m_commandManager.getPatternParameter(command.index);
-					m_psEffectConstants->setPattern(patternParameter);
-					LOG_COMMAND(fmt::format("PatternParameters[{}]", command.index));
+					standard.change(command);
+					LOG_COMMAND(fmt::format("StandardConstant({}, {})", FromEnum(command.type), command.index));
 					break;
 				}
 			case D3D11Renderer2DCommandType::BlendState:
@@ -524,17 +702,8 @@ namespace s3d
 					const D3D11_VIEWPORT vp = (viewport ? MakeViewport(viewport->pos, viewport->size) : MakeViewport(Point{ 0, 0 }, currentRenderTargetSize));
 					m_context->RSSetViewports(1, &vp);
 
-					commandState.screenMat = Mat3x2::Screen(vp.Width, vp.Height);
-					m_vsConstants->setTransform(commandState.transform * Mat3x3{ commandState.screenMat });
-
+					standard.change(command);
 					LOG_COMMAND(fmt::format("Viewport[{}] ({}, {}, {}, {})", command.index, vp.TopLeftX, vp.TopLeftY, vp.Width, vp.Height));
-					break;
-				}
-			case D3D11Renderer2DCommandType::SDFParams:
-				{
-					const auto& sdfParameter = m_commandManager.getSDFParameters(command.index);
-					m_psConstants->setSDFParameters(sdfParameter);
-					LOG_COMMAND(fmt::format("SDFParams[{}]", command.index));
 					break;
 				}
 			case D3D11Renderer2DCommandType::SetVS:
@@ -574,19 +743,6 @@ namespace s3d
 						LOG_COMMAND(fmt::format("SetPS[{}]: {}", command.index, psID.value()));
 					}
 
-					break;
-				}
-			case D3D11Renderer2DCommandType::Transform:
-				{
-					commandState.transform = m_commandManager.getCombinedTransform(command.index);
-					// Resolve scene scaling with the target used by this execution, including pending draws.
-					if (sceneScale != Float2{ 1.0f, 1.0f })
-					{
-						commandState.transform = (commandState.transform * Mat3x3{ Mat3x2::Scale(sceneScale) });
-					}
-					m_vsConstants->setTransform(commandState.transform * Mat3x3{ commandState.screenMat });
-
-					LOG_COMMAND(fmt::format("Transform[{}] {}", command.index, commandState.transform));
 					break;
 				}
 			case D3D11Renderer2DCommandType::VSTexture0:
@@ -644,6 +800,7 @@ namespace s3d
 			}
 		}
 
+		SIV3D_ASSERT(standard.nextMask == standard.maskCount);
 		SIV3D_ENGINE(Profiler)->reportStat(ProfilerStat::Renderer2D_DrawCalls, stat.drawCalls);
 		SIV3D_ENGINE(Profiler)->reportStat(ProfilerStat::Renderer2D_TriangleCount, stat.triangleCount);
 	}

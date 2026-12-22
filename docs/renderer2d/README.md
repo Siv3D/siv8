@@ -471,14 +471,30 @@ two scissor widths that both cover the 2 × 1 target keeps the rectangles
 in separate draws. Only `batched` leaves the scissor unchanged and merges
 the rectangles into one draw. All modes use the same pattern shader.
 
-In [D3D11 replay](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/CRenderer2D_D3D11.cpp),
-the first draw after a reset uploads all three [standard buffers](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommon.hpp).
-Translation changes VS b0, additive color changes PS b0, and multiplicative
-color changes both. Pattern background color changes PS b1. `mixed8` and
-`mixed` change all four states every eight draws and every draw respectively.
-Multiple changes to one buffer before a draw share an upload. Differences
-in replay time include state commands and transform calculations as well
-as the uploads.
+The [standard constants](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommon.hpp)
+occupy VS b0 (transform and color multiplier), PS b0 (color multiplier,
+additive color and SDF parameters) and PS b1 (pattern). `mixed8` and `mixed`
+change translation, multiplication, addition and pattern every eight draws
+and every draw respectively. Replay time includes transform calculations,
+state commands and range bindings.
+
+[D3D11 replay](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/CRenderer2D_D3D11.cpp)
+counts draws that consume changed constants, including the first draw of each
+flush. Indexed and procedural draws share the count. Unchanged draws reuse
+the bindings. Several changes before a draw count once.
+
+- The first 16 updates each use one `WRITE_DISCARD` on a 768 B buffer.
+  All three values fit in three prebound 256 B ranges. This keeps short runs
+  free of lookahead and range changes.
+- For longer runs, scan ahead through the finalized commands into a separate
+  64 KiB page. Resolve transforms with the current target, viewport and scene
+  scale. Emit one mask per updated draw and bind the corresponding ranges in
+  draw order. Bind adjacent PS ranges together when both change.
+- Start each page with all three values because discarding it invalidates
+  even unchanged slots. Subsequently copy only changed values. Stop when
+  fewer than three ranges remain so one draw never straddles two pages.
+  Each full page fits 85 updates of all three slots. For 4,096 such draws
+  this gives 16 small maps plus 48 page maps. The custom pages are independent.
 
 ### Measuring D3D11 custom constants
 

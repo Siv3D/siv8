@@ -10,11 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/ConstantBuffer.hpp>
 # include <Siv3D/Renderer2D/Renderer2DDrawing.hpp>
 # include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
 # include <Siv3D/Shader/D3D11/CShader_D3D11.hpp>
-# include <Siv3D/Renderer2D/Renderer2DCommon.hpp>
 # include <Siv3D/Renderer2D/Renderer2DEngineShaders.hpp>
 # include <Siv3D/Renderer2D/Renderer2DCustomShaders.hpp>
 # include "D3D11VertexBufferManager2D.hpp"
@@ -259,15 +257,13 @@ namespace s3d
 		// 各スロットが別のページを使用中でも、次の転送に使えるページを 1 枚確保できる。
 		std::array<ComPtr<ID3D11Buffer>, (2 * Graphics::ConstantBufferSlotCount + 1)> m_customConstantPages;
 
+		ComPtr<ID3D11Buffer> m_initialConstants;
+
+		ComPtr<ID3D11Buffer> m_standardConstantPage;
+
 		Renderer2DEngineShaders m_engineShader;
 
 		Renderer2DCustomShaders m_currentCustomShader;
-
-		ConstantBuffer<VSConstants2D> m_vsConstants;
-
-		ConstantBuffer<PSConstants2D> m_psConstants;
-
-		ConstantBuffer<PSEffectConstants2D> m_psEffectConstants;
 
 		////////////////////////////////////////////////////////////////
 		//

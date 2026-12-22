@@ -215,6 +215,7 @@ dumpbin /disasm:nobytes ('/range:0x{0:X},0x{1:X}' -f $start, ($start + 0x7FF)) $
 | --- | --- |
 | `D3D11VertexBufferManager2D::commitBuffers` | Vertex/index `WRITE_DISCARD` and `WRITE_NO_OVERWRITE`: CPU arrays -> mapped buffer + write offset. |
 | `ConstantBuffer_D3D11::_internal_update` | Caller data (`activeSize`) -> mapped constant buffer. |
+| `StandardConstantBatch::bind` | [Standard constants](../renderer2d/README.md#standard-constants) -> prebound ranges or a 64 KiB page. Follow both `MapConstantPage` calls and check the 64, 80 and 64 B copies at 256 B strides. |
 | `CustomConstantBatch::uploadPage` | [Custom constant snapshots](../renderer2d/README.md#custom-constant-buffers) -> mapped page + aligned byte offset. For an unnamed local function, follow the call after the 64 KiB capacity check in `CRenderer2D_D3D11::flush`. |
 | `D3D11Texture::fill` / `fillRegion` (image) | `FillWithImage` contiguous copy and pitched row loop: input span -> mapped rows. |
 | `D3D11Texture::fill` / `fillRegion` (color) | `FillWithColor` byte fill, repeated blocks, and tails: all color bytes from registers or CPU block (seeding mapped memory then reading it back, or `and dword ptr [dst], 0`, is a readback bug). |
