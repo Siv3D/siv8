@@ -248,7 +248,7 @@ namespace s3d
 
 		ID3D11Device* m_device			= nullptr;
 
-		ID3D11DeviceContext* m_context	= nullptr;
+		ID3D11DeviceContext1* m_context	= nullptr;
 
 		ComPtr<ID3D11InputLayout> m_inputLayout;
 
@@ -256,14 +256,8 @@ namespace s3d
 
 		D3D11Renderer2DCommandManager m_commandManager;
 
-		struct CustomConstantBuffer
-		{
-			std::unique_ptr<IConstantBuffer> buffer;
-			size_t capacity = 0;
-		};
-
-		// 各スロットが独立した値を保持し、転送先はフレームをまたいで再利用する。
-		std::array<std::array<CustomConstantBuffer, Graphics::ConstantBufferSlotCount>, 2> m_customConstantBuffers;
+		// 各スロットが別のページを使用中でも、次の転送に使えるページを 1 枚確保できる。
+		std::array<ComPtr<ID3D11Buffer>, (2 * Graphics::ConstantBufferSlotCount + 1)> m_customConstantPages;
 
 		Renderer2DEngineShaders m_engineShader;
 

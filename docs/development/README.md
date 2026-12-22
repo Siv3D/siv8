@@ -200,7 +200,7 @@ $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
 if ($hash -ne (Get-FileHash 'WindowsDesktop/App/Siv3D-Test.exe').Hash) { throw 'Test executable differs from linked image.' }
 $hash | Add-Content "$out/build.txt"
 dumpbin /pdbpath:verbose $exe
-$symbols = '^\?(commitBuffers@D3D11VertexBufferManager2D|_internal_update@ConstantBuffer_D3D11|fill(Region)?@D3D11Texture|FillWith(Color|Image)@s3d)|^(memcpy|memset)\w*:'
+$symbols = '^\?(commitBuffers@D3D11VertexBufferManager2D|flush@CRenderer2D_D3D11|_internal_update@ConstantBuffer_D3D11|fill(Region)?@D3D11Texture|FillWith(Color|Image)@s3d)|^(memcpy|memset)\w*:'
 dumpbin /disasm:nobytes $exe | rg -A 1 $symbols | Tee-Object "$out/entries.txt"
 ```
 
@@ -215,6 +215,7 @@ dumpbin /disasm:nobytes ('/range:0x{0:X},0x{1:X}' -f $start, ($start + 0x7FF)) $
 | --- | --- |
 | `D3D11VertexBufferManager2D::commitBuffers` | Vertex/index `WRITE_DISCARD` and `WRITE_NO_OVERWRITE`: CPU arrays -> mapped buffer + write offset. |
 | `ConstantBuffer_D3D11::_internal_update` | Caller data (`activeSize`) -> mapped constant buffer. |
+| `CustomConstantBatch::uploadPage` | [Custom constant snapshots](../renderer2d/README.md#custom-constant-buffers) -> mapped page + aligned byte offset. For an unnamed local function, follow the call after the 64 KiB capacity check in `CRenderer2D_D3D11::flush`. |
 | `D3D11Texture::fill` / `fillRegion` (image) | `FillWithImage` contiguous copy and pitched row loop: input span -> mapped rows. |
 | `D3D11Texture::fill` / `fillRegion` (color) | `FillWithColor` byte fill, repeated blocks, and tails: all color bytes from registers or CPU block (seeding mapped memory then reading it back, or `and dword ptr [dst], 0`, is a readback bug). |
 

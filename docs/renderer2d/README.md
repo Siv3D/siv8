@@ -425,24 +425,33 @@ structures explicitly with `Float4` members/arrays.
   while their scope lives, and nested scopes for the same stage/slot unwind in
   reverse order via ref-count + change-mask restoration (zero API calls if
   overridden or returned to the recorded snapshot before a draw).
-- **Backend upload & shader matching**: For variable-length prefixes on Metal,
+- **D3D11.1 upload**. [Replay](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/CRenderer2D_D3D11.cpp)
+  packs finalized VS and PS snapshots in command order into reusable 64 KiB
+  pages. Each snapshot copies only its active bytes. Round the binding up to
+  256 B, regardless of the CPU type's capacity. The offset and count passed to
+  [`VSSetConstantBuffers1`](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11devicecontext1-vssetconstantbuffers1)
+  and its PS counterpart use units of 16 B and require multiples of 16 units.
+  Shaders must stay within the active prefix even when padding is visible.
+  Clearing a slot consumes no page space.
+- **Page lifetime**. One `WRITE_DISCARD` supplies a page of consecutive bindings.
+  Consume those bindings before uploading the next page. A discard affects
+  the entire buffer, so every page still bound to any VS or PS slot must
+  survive a page change. At most one page per live slot plus one new page is
+  needed, regardless of the number of draws.
+- **Metal upload**. For variable-length prefixes on Metal,
   declare `constant float4*` plus an explicit count (a fixed-array struct
-  reference requires the full struct size); D3D11 retains full typed capacity on
-  the native `ID3D11Buffer` while uploading only `activeSize()` bytes into a
-  growing dynamic buffer. Metal uses `setBytes` up to `4096` active bytes and
+  reference requires the full struct size). Metal uses `setBytes` up to `4096` active bytes and
   `256`-byte-aligned `64 KiB` frame-slot upload pages above `4096` bytes
   (`CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ConstantBuffer.Metal.active_size_benchmark'`).
-- **Renderer isolation**: Each `Renderer2D` execution establishes all VS/PS
-  constant-buffer bindings from scratch (D3D11 bulk-sets slots including `null`s;
-  Metal creates a fresh render command encoder), so external renderers executing
-  *between* `Renderer2D` flushes can freely rebind native slots without leaking
-  state into or out of `Renderer2D`.
+- **Renderer isolation**. Each `Renderer2D` execution establishes all VS/PS
+  constant-buffer bindings from scratch. D3D11 bulk-sets slots including
+  `null`s and replays active ranges. Metal creates a fresh render command
+  encoder. External renderers should establish their own bindings on return.
+  Saving a D3D11 binding requires the buffer, first constant and count.
 
 ### Measuring D3D11 custom constants
 
 Run the [benchmark](../../Test/Test_ConstantBuffer.cpp) alone in a fresh process.
-The native buffer grows per stage and slot and keeps its largest allocation.
-Measuring small types first prevents a previous large binding from biasing them.
 
 ```powershell
 ./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=ConstantBuffer.D3D11.submission_benchmark'
@@ -450,10 +459,11 @@ Measuring small types first prevents a previous large binding from biasing them.
 
 One PS scope per batch and one per draw issue the same number of procedural
 draws to a 1 × 1 target. The shader reads only the first vector. `capacity` is
-the CPU type size and `active` is the copied prefix. `updates` and `payload`
-describe the workload. In the [current replay path](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/CRenderer2D_D3D11.cpp),
-each nonempty custom binding causes one discard map and a copy of the active
-bytes. The payload measures neither driver allocation nor physical GPU traffic.
+the CPU type size and `active` is the copied prefix. For this uniform workload,
+divide 64 KiB by the aligned range size and round down to get updates per map.
+For example, 4,096 updates of 16 B each require 16 maps and occupy 1 MiB
+of aligned ranges across those maps. The 64 KiB `payload` measures bytes
+copied by the CPU. Driver allocation and physical GPU traffic can differ.
 
 Times are medians in microseconds per batch. `record_us` covers drawing and
 snapshot creation, `replay_us` covers `Graphics2D::Flush()`, and `total_us`

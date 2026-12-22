@@ -1156,7 +1156,7 @@ float4 PS() : SV_TARGET { return color; }
 			}
 		}
 	};
-	// Run alone, smallest type first. Native buffers grow per slot and never shrink.
+	// Keep the workload order stable for comparisons with the original per-slot uploads.
 	ConstantBuffer<std::array<Float4, 1>> smallCB;
 	ConstantBuffer<std::array<Float4, 256>> mediumCB;
 	ConstantBuffer<std::array<Float4, 4096>> largeCB;
@@ -1171,11 +1171,12 @@ namespace
 	struct D3D11ConstantBufferBindings
 	{
 		std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> vs{}, ps{};
+		std::array<UINT, Graphics::ConstantBufferSlotCount> vsFirst{}, vsCount{}, psFirst{}, psCount{};
 
-		explicit D3D11ConstantBufferBindings(ID3D11DeviceContext* context)
+		explicit D3D11ConstantBufferBindings(ID3D11DeviceContext1* context)
 		{
-			context->VSGetConstantBuffers(0, Graphics::ConstantBufferSlotCount, vs.data());
-			context->PSGetConstantBuffers(0, Graphics::ConstantBufferSlotCount, ps.data());
+			context->VSGetConstantBuffers1(0, Graphics::ConstantBufferSlotCount, vs.data(), vsFirst.data(), vsCount.data());
+			context->PSGetConstantBuffers1(0, Graphics::ConstantBufferSlotCount, ps.data(), psFirst.data(), psCount.data());
 		}
 
 		~D3D11ConstantBufferBindings()
@@ -1187,12 +1188,80 @@ namespace
 		D3D11ConstantBufferBindings(const D3D11ConstantBufferBindings&) = delete;
 		D3D11ConstantBufferBindings& operator =(const D3D11ConstantBufferBindings&) = delete;
 
-		void restore(ID3D11DeviceContext* context) const
+		void restore(ID3D11DeviceContext1* context) const
 		{
-			context->VSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, vs.data());
-			context->PSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, ps.data());
+			for (UINT slot = 0; slot < Graphics::ConstantBufferSlotCount; ++slot)
+			{
+				context->VSSetConstantBuffers1(slot, 1, &vs[slot],
+					(vsCount[slot] ? &vsFirst[slot] : nullptr), (vsCount[slot] ? &vsCount[slot] : nullptr));
+				context->PSSetConstantBuffers1(slot, 1, &ps[slot],
+					(psCount[slot] ? &psFirst[slot] : nullptr), (psCount[slot] ? &psCount[slot] : nullptr));
+			}
 		}
 	};
+}
+
+TEST_CASE("ConstantBuffer.D3D11.page_boundaries_and_nested_ranges")
+{
+	auto* context = Test::RequireD3D11Renderer()->getDevice().getContext();
+	const ConstantBufferSceneScope scope;
+	REQUIRE(System::Update());
+	const auto [vs, ps] = ActiveSizeShaders();
+	REQUIRE(vs);
+	REQUIRE(ps);
+	const ScopedCustomShader2D shaders{ vs, ps };
+	const ScopedScissorRect2D scissor{ none };
+	const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D };
+
+	// The outer ranges and the first four inner ranges occupy 2048 B after 256 B alignment.
+	// Fill that page exactly, then force a page change with a whole 64 KiB range.
+	constexpr std::array<size_t, 8> Sizes{ 16, 240, 256, 272, (65536 - 2048), 256, 65536, 16 };
+	constexpr int32 Width = (static_cast<int32>(Sizes.size()) + 2);
+	const RenderTexture output{ Size{ Width, 1 }, Palette::Black };
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	ConstantBuffer<std::array<Float4, 4096>> cb;
+	const auto set = [&](const size_t bytes, const Float4& value)
+	{
+		cb.setActiveSize(bytes);
+		const size_t last = (bytes / sizeof(Float4) - 1);
+		(*cb)[0] = Float4{ static_cast<float>(last), 0, 0, 0 };
+		(*cb)[last] = value;
+	};
+	const auto draw = [](const int32 x)
+	{
+		const ScopedViewport2D viewport{ Rect{ x, 0, 1, 1 } };
+		Graphics2D::DrawTriangles(1);
+	};
+
+	// The shader averages the two last active vectors. Keep VS red live throughout PS page changes.
+	set(272, Float4{ 2, 0, 0, 1 });
+	const ScopedVSConstantBuffer2D outerVS{ 2, cb };
+	set(16, Float4{ 0, 0, 2, 1 });
+	const ScopedPSConstantBuffer2D outerPS{ 3, cb };
+	draw(0);
+	for (size_t i = 0; i < Sizes.size(); ++i)
+	{
+		set(Sizes[i], Float4{ 0, static_cast<float>((i + 1) * 48) / 255.0f, 0, 1 });
+		const ScopedPSConstantBuffer2D inner{ 3, cb };
+		draw(static_cast<int32>(i + 1));
+	}
+	draw(Width - 1);
+	Graphics2D::Flush();
+	const D3D11ConstantBufferBindings restored{ context };
+	CHECK(restored.vsCount[2] == 32);
+	CHECK(restored.psFirst[3] != 0);
+	CHECK(restored.psCount[3] == 16);
+
+	Image actual;
+	REQUIRE(output.readAsImage(actual));
+	CHECK(actual[0][0] == Palette::Magenta);
+	for (size_t i = 0; i < Sizes.size(); ++i)
+	{
+		CAPTURE(i, Sizes[i]);
+		CHECK(actual[0][i + 1] == Color{ 255, ((i + 1) * 24), 0 });
+	}
+	CHECK(actual[0][Width - 1] == Palette::Magenta);
 }
 
 TEST_CASE("ConstantBuffer.external_D3D11_bindings")
@@ -1224,6 +1293,9 @@ TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 	REQUIRE(foreignBuffer);
 	std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> foreignBindings;
 	foreignBindings.fill(foreignBuffer);
+	std::array<UINT, Graphics::ConstantBufferSlotCount> foreignFirst, foreignCount;
+	foreignFirst.fill(32);
+	foreignCount.fill(48);
 
 	std::array<std::optional<ScopedVSConstantBuffer2D>, Graphics::ConstantBufferSlotCount> vsConstants;
 	std::array<std::optional<ScopedPSConstantBuffer2D>, Graphics::ConstantBufferSlotCount> psConstants;
@@ -1263,8 +1335,10 @@ TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 			{
 				INFO("phase=" << phase << ", frame=" << frame << ", pass=" << pass);
 				// Simulate another renderer without informing Renderer2D or its state tracker.
-				context->VSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, foreignBindings.data());
-				context->PSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, foreignBindings.data());
+				const UINT* first = (pass ? foreignFirst.data() : nullptr);
+				const UINT* count = (pass ? foreignCount.data() : nullptr);
+				context->VSSetConstantBuffers1(0, Graphics::ConstantBufferSlotCount, foreignBindings.data(), first, count);
+				context->PSSetConstantBuffers1(0, Graphics::ConstantBufferSlotCount, foreignBindings.data(), first, count);
 				// No scope owns slot 5; the execution boundary must clear its foreign binding.
 
 				if (phase < 2)
@@ -1280,12 +1354,32 @@ TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 				Graphics2D::Flush();
 
 				const D3D11ConstantBufferBindings actual{ context };
-				for (uint32 slot = 0; slot < Graphics::ConstantBufferSlotCount; ++slot)
+				for (uint32 slot = 0; slot < 2; ++slot)
 				{
 					INFO("slot=" << slot);
 					CHECK(actual.vs[slot] == expected.vs[slot]);
 					CHECK(actual.ps[slot] == expected.ps[slot]);
-					if ((slot >= 2) && ((slot == 5) || (phase == 2) || ((phase == 1) && (slot % 2))))
+					CHECK(actual.vsFirst[slot] == expected.vsFirst[slot]);
+					CHECK(actual.psFirst[slot] == expected.psFirst[slot]);
+					CHECK(actual.vsCount[slot] == expected.vsCount[slot]);
+					CHECK(actual.psCount[slot] == expected.psCount[slot]);
+				}
+				// User bindings can move between pages. Check the active windows and rendered values.
+				for (uint32 slot = 2; slot < Graphics::ConstantBufferSlotCount; ++slot)
+				{
+					INFO("slot=" << slot);
+					if (vsConstants[slot])
+					{
+						CHECK(actual.vs[slot] != nullptr);
+						CHECK(actual.ps[slot] != nullptr);
+						CHECK(actual.vs[slot] != foreignBuffer);
+						CHECK(actual.ps[slot] != foreignBuffer);
+						CHECK((actual.vsFirst[slot] % 16) == 0);
+						CHECK((actual.psFirst[slot] % 16) == 0);
+						CHECK(actual.vsCount[slot] == 16);
+						CHECK(actual.psCount[slot] == 16);
+					}
+					else
 					{
 						CHECK(actual.vs[slot] == nullptr);
 						CHECK(actual.ps[slot] == nullptr);

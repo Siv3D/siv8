@@ -17,11 +17,15 @@
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
 # include <Siv3D/ConstantBuffer/D3D11/ConstantBuffer_D3D11.hpp>
+# include <Siv3D/Renderer/D3D11/D3D11Diagnostics.hpp>
 # include <Siv3D/Texture/D3D11/CTexture_D3D11.hpp>
 # include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/FmtOptional.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <bit>
+# include <cstring>
+# include <span>
 
 /*
 #	define LOG_COMMAND(...) LOG_TRACE(__VA_ARGS__)
@@ -45,6 +49,134 @@ namespace s3d
 				.MaxDepth	= D3D11_MAX_DEPTH,
 			};
 		}
+
+		// One replay owns the bindings. The renderer keeps the native pages for subsequent flushes.
+		struct CustomConstantBatch
+		{
+			static constexpr uint32 ConstantSize = 16;
+			static constexpr uint32 Alignment = (16 * ConstantSize);
+			static constexpr uint32 PageSize = (D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * ConstantSize);
+
+			ID3D11Device* device;
+			ID3D11DeviceContext1* context;
+			std::span<ComPtr<ID3D11Buffer>> pages;
+			const ConstantBuffer2DCommands& commands;
+
+			std::array<std::array<uint32, Graphics::ConstantBufferSlotCount>, 2> boundPages{};
+			ID3D11Buffer* page = nullptr;
+			uint32 pageBit = 0;
+			uint32 offset = PageSize;
+
+			[[nodiscard]]
+			static constexpr uint32 AlignedSize(const size_t size) noexcept
+			{
+				return ((static_cast<uint32>(size) + Alignment - 1) & ~(Alignment - 1));
+			}
+
+			void uploadPage(const uint32 first)
+			{
+				// DISCARD invalidates the entire buffer, including values still used by other slots.
+				static_assert((2 * Graphics::ConstantBufferSlotCount) < 32);
+				uint32 used = 0;
+				for (const auto& stage : boundPages)
+				{
+					for (const uint32 bit : stage)
+					{
+						used |= bit;
+					}
+				}
+
+				const uint32 index = std::countr_one(used);
+				auto& buffer = pages[index];
+				if (not buffer)
+				{
+					const D3D11_BUFFER_DESC desc{
+						.ByteWidth = PageSize,
+						.Usage = D3D11_USAGE_DYNAMIC,
+						.BindFlags = D3D11_BIND_CONSTANT_BUFFER,
+						.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+					};
+					if (const HRESULT hr = device->CreateBuffer(&desc, nullptr, &buffer); FAILED(hr))
+					{
+						throw InternalEngineError{ fmt::format("CreateBuffer() failed for custom 2D constants: HRESULT={}",
+							D3D11Diagnostics::FormatHRESULT(hr)) };
+					}
+				}
+
+				page = buffer.Get();
+				pageBit = (1u << index);
+				offset = 0;
+				D3D11_MAPPED_SUBRESOURCE mapped{};
+				if (const HRESULT hr = context->Map(page, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped); FAILED(hr))
+				{
+					throw InternalEngineError{ fmt::format("Map() failed for custom 2D constants: HRESULT={}",
+						D3D11Diagnostics::FormatHRESULT(hr)) };
+				}
+				if (not mapped.pData)
+				{
+					context->Unmap(page, 0);
+					throw InternalEngineError{ "Map() returned no storage for custom 2D constants" };
+				}
+
+				writePage(static_cast<std::byte*>(mapped.pData), first);
+				context->Unmap(page, 0);
+			}
+
+			// SetConstantBuffer indices follow the finalized snapshots in order. A clear consumes no space.
+			void writePage(std::byte* destination, const uint32 first) const noexcept
+			{
+				uint32 written = 0;
+				for (uint32 i = first; i < commands.size(); ++i)
+				{
+					const auto& cb = commands.get(i);
+					if (not cb.size)
+					{
+						continue;
+					}
+					const uint32 size = AlignedSize(cb.size);
+					if (PageSize < (written + size))
+					{
+						break;
+					}
+					std::memcpy((destination + written), commands.data(cb), cb.size);
+					written += size;
+				}
+			}
+
+			void bind(const uint32 index)
+			{
+				const auto& cb = commands.get(index);
+				auto& binding = boundPages[FromEnum(cb.stage)][cb.slot];
+				ID3D11Buffer* buffer = nullptr;
+				uint32 first = 0, count = 0;
+				if (cb.size)
+				{
+					const uint32 size = AlignedSize(cb.size);
+					if (PageSize < (offset + size))
+					{
+						uploadPage(index);
+					}
+					buffer = page;
+					binding = pageBit;
+					first = (offset / ConstantSize);
+					count = (size / ConstantSize);
+					offset += size;
+				}
+				else
+				{
+					binding = 0;
+				}
+
+				if (cb.stage == ShaderStage::Vertex)
+				{
+					context->VSSetConstantBuffers1(cb.slot, 1, &buffer, &first, &count);
+				}
+				else
+				{
+					context->PSSetConstantBuffers1(cb.slot, 1, &buffer, &first, &count);
+				}
+			}
+		};
 	}
 
 	struct CommandState
@@ -223,6 +355,7 @@ namespace s3d
 
 		LOG_COMMAND("----");
 
+		CustomConstantBatch constants{ m_device, m_context, m_customConstantPages, m_commandManager.getConstantBuffers() };
 		CommandState commandState;
 		commandState.screenMat = Mat3x2::Screen(currentRenderTargetSize);
 		BlendState currentBlend = BlendState::Default2D;
@@ -287,42 +420,7 @@ namespace s3d
 				}
 			case D3D11Renderer2DCommandType::SetConstantBuffer:
 				{
-					const auto& buffers = m_commandManager.getConstantBuffers();
-					const auto& cb = buffers.get(command.index);
-					if (cb.size == 0)
-					{
-						ID3D11Buffer* empty = nullptr;
-						if (cb.stage == ShaderStage::Vertex)
-						{
-							m_context->VSSetConstantBuffers(cb.slot, 1, &empty);
-						}
-						else
-						{
-							m_context->PSSetConstantBuffers(cb.slot, 1, &empty);
-						}
-						break;
-					}
-					auto& destination = m_customConstantBuffers[FromEnum(cb.stage)][cb.slot];
-					if (destination.capacity < cb.capacity)
-					{
-						const size_t capacity = std::bit_ceil(cb.capacity);
-						destination.buffer = IConstantBuffer::Create(capacity);
-						destination.capacity = capacity;
-					}
-
-					if (not destination.buffer->_internal_update(buffers.data(cb), cb.size))
-					{
-						throw InternalEngineError{ "Failed to upload a custom 2D constant buffer" };
-					}
-
-					if (cb.stage == ShaderStage::Vertex)
-					{
-						m_pShader->setConstantBufferVS(cb.slot, destination.buffer.get());
-					}
-					else
-					{
-						m_pShader->setConstantBufferPS(cb.slot, destination.buffer.get());
-					}
+					constants.bind(command.index);
 					break;
 				}
 			case D3D11Renderer2DCommandType::ColorMul:
