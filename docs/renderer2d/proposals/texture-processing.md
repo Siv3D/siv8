@@ -10,7 +10,7 @@
 
 - **転送・単パス変換・多段フィルタの分離**: Unity (`CopyTexture` vs. `Blit`)・URP・Godot・bgfx・Filament と同様、無変換転送 (`Copy`)、単パス補間/形式変換 (`Resample`)、段階縮小 (`Downsample`)、汎用 `GaussianBlur`、近似広域ぼかし (`DualKawaseBlur` / 将来の `Bloom`) は契約を分ける（`GaussianBlur` を大半径で暗黙に縮小近似へ切り替えない；Bloom 向け RGB 縮小の alpha 規則を汎用 RGBA 処理へ流用しない）。
 - **ネイティブ API の境界**:
-  - D3D11 `CopySubresourceRegion` / Metal blit copy は同サイズ・同形式の mip 0 転送専用（全 mip 対象の `CopyResource` や、source 下位 mip を書き換える `generateMips`、空間縮小でない MSAA `resolve` と混同しない）。
+  - D3D11.1 `CopySubresourceRegion1` / Metal blit copy は同サイズ・同形式の mip 0 転送専用（全 mip 対象の `CopyResource` や、source 下位 mip を書き換える `generateMips`、空間縮小でない MSAA `resolve` と混同しない）。
   - **MPS (`MPSImageGaussianBlur` / `LanczosScale`) と Direct2D Gaussian**: 独自近似・打ち切り・境界規則や in-place fallback のテクスチャ差し替えを伴うため、共通 HLSL/MSL の離散 Gaussian 契約の代替にはしない。
 
 ## Compute 経路を初期実装から外した根拠（Metal 予備計測）
@@ -29,7 +29,7 @@ MTL_DEBUG_LAYER=1 /tmp/siv8-tp-bench 64 48 4 1.6 1 3
 
 1. **dispatch 削減だけでは速くならない**: Apple M2 (1080p) で 2-pass raster (`R=4`: ~`0.56` ms, `R=12`: ~`0.89` ms) に対し、2-pass Compute (~`0.72` / `0.96` ms) や小タイル融合 Compute (`8x8`, `R=12`: ~`12.2` ms)、一時 UAV から通常 RT への書き戻し付き `8x32` Compute (~`0.98` / `1.85` ms)、MPS (~`0.72` / `1.0` ms) はいずれも GPU 時間で優位にならなかった（256x256 小画像や CPU encode 時間では Compute が短い場合もあるが、面積閾値での自動切替を正当化する差ではない）。
 2. **`ShaderWrite` / UAV 付与のコスト**: 同じ 2-pass raster でも出力 RT に `MTLTextureUsageShaderWrite` を付けるだけで `0.556 -> 0.710` ms へ悪化した。全 `RenderTexture` への一律 UAV/ShaderWrite 付与は行わない。
-3. **Compute 再検討の条件**: ①小画像での pass 準備費用の支配、②多段処理の単一 dispatch 融合（FidelityFX Blur 型 ring buffer や SPD 型多段 mip 生成・histogram/min-max reduction）で最終コピー込みの利益が実証された場合に限る。その際も SM5/MSL の group shared memory を基本とし、[D3D11Misc.cpp](../../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/Device/D3D11Misc.cpp) の software driver (`FL10_1`) fallback を考慮する。
+3. **Compute 再検討の条件**: ①小画像での pass 準備費用の支配、②多段処理の単一 dispatch 融合（FidelityFX Blur 型 ring buffer や SPD 型多段 mip 生成・histogram/min-max reduction）で最終コピー込みの利益が実証された場合に限る。その際も SM5/MSL の group shared memory を基本とする。
 
 ## 効果の提供形
 

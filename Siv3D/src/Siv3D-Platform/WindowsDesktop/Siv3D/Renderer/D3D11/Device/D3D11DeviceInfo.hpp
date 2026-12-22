@@ -22,7 +22,7 @@ namespace s3d
 
 		ComPtr<IDXGIDevice1> dxgiDevice;
 
-		ComPtr<ID3D11DeviceContext> context;
+		ComPtr<ID3D11DeviceContext1> context;
 
 		Optional<uint32> adapterIndex;
 

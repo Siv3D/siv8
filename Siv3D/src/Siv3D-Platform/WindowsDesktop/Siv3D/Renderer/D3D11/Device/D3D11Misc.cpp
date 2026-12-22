@@ -27,12 +27,8 @@ namespace s3d
 			D3D_FEATURE_LEVEL_12_0,
 			D3D_FEATURE_LEVEL_11_1,
 			D3D_FEATURE_LEVEL_11_0,
-			D3D_FEATURE_LEVEL_10_1,
 		};
 
-		// Hardware requires 11_0; keep the existing software-driver feature-level ranges.
-		inline constexpr auto HardwareFeatureLevels = std::span{ FeatureLevels }.first<4>();
-		inline constexpr auto WARPFeatureLevels = std::span{ FeatureLevels };
 		inline constexpr auto ReferenceFeatureLevels = std::span{ FeatureLevels }.subspan<2>();
 
 		[[nodiscard]]
@@ -50,16 +46,6 @@ namespace s3d
 		{
 			switch (featureLevel)
 			{
-			case D3D_FEATURE_LEVEL_9_1:
-				return "9_1";
-			case D3D_FEATURE_LEVEL_9_2:
-				return "9_2";
-			case D3D_FEATURE_LEVEL_9_3:
-				return "9_3";
-			case D3D_FEATURE_LEVEL_10_0:
-				return "10_0";
-			case D3D_FEATURE_LEVEL_10_1:
-				return "10_1";
 			case D3D_FEATURE_LEVEL_11_0:
 				return "11_0";
 			case D3D_FEATURE_LEVEL_11_1:
@@ -112,73 +98,64 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static ComPtr<IDXGIDevice1> GetDXGIDevice1(ID3D11Device* pDevice)
-		{
-			ComPtr<IDXGIDevice1> dxgiDevice;
-			if (const HRESULT hr = pDevice->QueryInterface(IID_PPV_ARGS(&dxgiDevice)); FAILED(hr))
-			{
-				throw InternalEngineError{ fmt::format(
-					"ID3D11Device::QueryInterface(IDXGIDevice1) failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)) };
-			}
-			return dxgiDevice;
-		}
-
-		[[nodiscard]]
-		static Optional<D3D11DeviceInfo> TryCreateDevice(PFN_D3D11_CREATE_DEVICE pD3D11CreateDevice,
+		static Optional<D3D11DeviceInfo> TryCreateDevice(const D3D11Misc::DeviceFunctions& functions,
 			const D3D11Adapter* adapter, const D3D_DRIVER_TYPE driverType,
-			std::span<const D3D_FEATURE_LEVEL> featureLevels, const uint32 createDeviceFlag,
+			const std::span<const D3D_FEATURE_LEVEL> featureLevels, const uint32 createDeviceFlag,
 			FunctionRef<void(LogLevel, std::string_view)> writeLog)
 		{
-			IDXGIAdapter1* pAdapter = (adapter ? adapter->pAdapter.Get() : nullptr);
-			for (;;)
+			const auto adapterName = [&]() -> std::string
 			{
-				D3D11DeviceInfo deviceInfo;
-				LOG_TRACE("D3D11CreateDevice()");
-				const HRESULT hr = pD3D11CreateDevice(pAdapter, driverType, nullptr, createDeviceFlag,
-					featureLevels.data(), static_cast<UINT>(featureLevels.size()), D3D11_SDK_VERSION,
-					&deviceInfo.device, &deviceInfo.featureLevel, &deviceInfo.context);
-
-				if (SUCCEEDED(hr))
-				{
-					deviceInfo.dxgiDevice = GetDXGIDevice1(deviceInfo.device.Get());
-					deviceInfo.deviceType = (pAdapter ? D3D_DRIVER_TYPE_HARDWARE : driverType);
-					return deviceInfo;
-				}
-
-				// Use the existing candidate metadata, and record this call's list before shortening it.
-				const std::string adapterName = (adapter
+				return (adapter
 					? fmt::format("[{}] \"{}\"", adapter->adapterIndex, Unicode::FromWstring(adapter->desc.Description))
 					: ((driverType == D3D_DRIVER_TYPE_HARDWARE) ? "default (nullptr)" : "none (nullptr)"));
+			};
+
+			D3D11DeviceInfo deviceInfo;
+			ComPtr<ID3D11DeviceContext> context;
+			LOG_TRACE("D3D11CreateDevice()");
+			if (const HRESULT hr = functions.createDevice((adapter ? adapter->pAdapter.Get() : nullptr), driverType,
+				nullptr, createDeviceFlag, featureLevels.data(), static_cast<UINT>(featureLevels.size()), D3D11_SDK_VERSION,
+				&deviceInfo.device, &deviceInfo.featureLevel, &context); FAILED(hr))
+			{
 				writeLog(LogLevel::Info, fmt::format(
 					"D3D11CreateDevice failed: adapter={}, driver={}, flags=0x{:08X} (debug={}), featureLevels={}, HRESULT={}",
-					adapterName, ToString(driverType), createDeviceFlag, !!(createDeviceFlag & D3D11_CREATE_DEVICE_DEBUG),
+					adapterName(), ToString(driverType), createDeviceFlag, !!(createDeviceFlag & D3D11_CREATE_DEVICE_DEBUG),
 					ToString(featureLevels), D3D11Diagnostics::FormatHRESULT(hr)));
-
-				if (hr != E_INVALIDARG)
-				{
-					return none;
-				}
-
-				// Older runtimes reject unrecognized feature levels instead of trying the next one.
-				if (D3D_FEATURE_LEVEL_12_0 <= featureLevels.front())
-				{
-					while (D3D_FEATURE_LEVEL_11_1 < featureLevels.front())
-					{
-						featureLevels = featureLevels.subspan(1);
-					}
-				}
-				else if (featureLevels.front() == D3D_FEATURE_LEVEL_11_1)
-				{
-					featureLevels = featureLevels.subspan(1);
-				}
-				else
-				{
-					return none;
-				}
-
-				writeLog(LogLevel::Info, fmt::format(
-					"Retrying D3D11CreateDevice after E_INVALIDARG with featureLevels={}", ToString(featureLevels)));
+				return none;
 			}
+
+			const auto reject = [&](const std::string_view reason)
+			{
+				writeLog(LogLevel::Info, fmt::format(
+					"D3D11 device rejected: adapter={}, driver={}, flags=0x{:08X}, featureLevel={}, {}",
+					adapterName(), ToString(driverType), createDeviceFlag, ToString(deviceInfo.featureLevel), reason));
+				return none;
+			};
+
+			if (const HRESULT hr = functions.queryContext1(context.Get(), &deviceInfo.context); FAILED(hr))
+			{
+				return reject(fmt::format("QueryInterface(ID3D11DeviceContext1) failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)));
+			}
+
+			D3D11_FEATURE_DATA_D3D11_OPTIONS options{};
+			if (const HRESULT hr = functions.queryOptions(deviceInfo.device.Get(), options); FAILED(hr))
+			{
+				return reject(fmt::format("CheckFeatureSupport(D3D11_FEATURE_D3D11_OPTIONS) failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)));
+			}
+
+			// The runtime sets CopyWithOverlap and ConstantBufferOffsetting together.
+			if (not options.ConstantBufferOffsetting)
+			{
+				return reject("ConstantBufferOffsetting is unavailable");
+			}
+
+			if (const HRESULT hr = deviceInfo.device.As(&deviceInfo.dxgiDevice); FAILED(hr))
+			{
+				return reject(fmt::format("QueryInterface(IDXGIDevice1) failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)));
+			}
+
+			deviceInfo.deviceType = (adapter ? D3D_DRIVER_TYPE_HARDWARE : driverType);
+			return deviceInfo;
 		}
 
 		[[nodiscard]]
@@ -299,14 +276,25 @@ namespace s3d
 			FunctionRef<void(Array<D3D11Adapter>&)> enumHardwareAdapters,
 			const EngineOption::D3D11Driver targetDriverType, const bool useDebugLayer)
 		{
-			return CreateDevice(pD3D11CreateDevice, enumHardwareAdapters, targetDriverType, useDebugLayer,
+			const DeviceFunctions functions{
+				.createDevice = pD3D11CreateDevice,
+				.queryContext1 = [](ID3D11DeviceContext* context, ID3D11DeviceContext1** result)
+				{
+					return context->QueryInterface(IID_PPV_ARGS(result));
+				},
+				.queryOptions = [](ID3D11Device* device, D3D11_FEATURE_DATA_D3D11_OPTIONS& options)
+				{
+					return device->CheckFeatureSupport(D3D11_FEATURE_D3D11_OPTIONS, &options, sizeof(options));
+				},
+			};
+			return CreateDevice(functions, enumHardwareAdapters, targetDriverType, useDebugLayer,
 				[](const LogLevel level, const std::string_view message)
 				{
 					Internal::OutputEngineLog(level, message);
 				});
 		}
 
-		D3D11DeviceInfo CreateDevice(PFN_D3D11_CREATE_DEVICE pD3D11CreateDevice,
+		D3D11DeviceInfo CreateDevice(const DeviceFunctions& functions,
 			FunctionRef<void(Array<D3D11Adapter>&)> enumHardwareAdapters,
 			EngineOption::D3D11Driver targetDriverType, const bool useDebugLayer,
 			FunctionRef<void(LogLevel, std::string_view)> writeLog)
@@ -328,8 +316,8 @@ namespace s3d
 				{
 					for (const auto& adapter : hardwareAdapters)
 					{
-						if (auto deviceInfo = TryCreateDevice(pD3D11CreateDevice, &adapter,
-							D3D_DRIVER_TYPE_UNKNOWN, HardwareFeatureLevels, flags, writeLog))
+						if (auto deviceInfo = TryCreateDevice(functions, &adapter,
+							D3D_DRIVER_TYPE_UNKNOWN, FeatureLevels, flags, writeLog))
 						{
 							return FinishHardwareDevice(std::move(*deviceInfo), hardwareAdapters, flags, false, writeLog);
 						}
@@ -340,7 +328,7 @@ namespace s3d
 				writeLog(LogLevel::Info, "ℹ️ Explicit hardware adapters failed. Trying the default adapter (nullptr + HARDWARE)");
 				for (const uint32 flags : attempts)
 				{
-					if (auto deviceInfo = TryCreateDevice(pD3D11CreateDevice, nullptr, D3D_DRIVER_TYPE_HARDWARE, HardwareFeatureLevels, flags, writeLog))
+					if (auto deviceInfo = TryCreateDevice(functions, nullptr, D3D_DRIVER_TYPE_HARDWARE, FeatureLevels, flags, writeLog))
 					{
 						return FinishHardwareDevice(std::move(*deviceInfo), hardwareAdapters, flags, true, writeLog);
 					}
@@ -352,7 +340,7 @@ namespace s3d
 
 			if (targetDriverType == EngineOption::D3D11Driver::WARP)
 			{
-				if (auto deviceInfo = TryCreateDevice(pD3D11CreateDevice, nullptr, D3D_DRIVER_TYPE_WARP, WARPFeatureLevels, BaseCreateDeviceFlag, writeLog))
+				if (auto deviceInfo = TryCreateDevice(functions, nullptr, D3D_DRIVER_TYPE_WARP, FeatureLevels, BaseCreateDeviceFlag, writeLog))
 				{
 					writeLog(LogLevel::Info, fmt::format("✅ D3D11 device created. Driver type: WARP (feature level: {})", ToString(deviceInfo->featureLevel)));
 					return std::move(*deviceInfo);
@@ -364,7 +352,7 @@ namespace s3d
 
 			if (targetDriverType == EngineOption::D3D11Driver::Reference)
 			{
-				if (auto deviceInfo = TryCreateDevice(pD3D11CreateDevice, nullptr, D3D_DRIVER_TYPE_REFERENCE, ReferenceFeatureLevels, BaseCreateDeviceFlag, writeLog))
+				if (auto deviceInfo = TryCreateDevice(functions, nullptr, D3D_DRIVER_TYPE_REFERENCE, ReferenceFeatureLevels, BaseCreateDeviceFlag, writeLog))
 				{
 					writeLog(LogLevel::Info, fmt::format("✅ D3D11 device created. Driver type: Reference (feature level: {})", ToString(deviceInfo->featureLevel)));
 					return std::move(*deviceInfo);
@@ -373,7 +361,7 @@ namespace s3d
 				writeLog(LogLevel::Fail, "❌ Failed to create D3D11 device with Reference driver");
 			}
 
-			throw InternalEngineError{ "D3D11Misc::CreateDevice() failed" };
+			throw InternalEngineError{ "No suitable D3D11 device. Requires feature level 11_0 or higher, ID3D11DeviceContext1 and ConstantBufferOffsetting." };
 		}
 	}
 }

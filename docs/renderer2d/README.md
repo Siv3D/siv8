@@ -276,11 +276,20 @@ not extended lines across the circle; gallery:
 Do not merge custom-shader and texture state helpers (their resource retention
 rules differ), and keep `EngineShader` IDs distinct from scoped user shaders.
 
-On Windows, [D3D11Device](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/Device/D3D11Device.hpp)
-checks optional D3D11.1 operations once after adapter selection. Gate each use
-of `getContext1()` on the corresponding `getFeatures()` flag. The interface
-alone does not guarantee `copyWithOverlap` or `constantBufferOffsetting`.
-If either query fails, both flags stay off and the selected device remains usable.
+## Windows device requirements
+
+[Device selection](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/Device/D3D11Misc.cpp)
+requests feature level 11_0 or higher and checks each candidate for
+`ID3D11DeviceContext1` and `D3D11_FEATURE_DATA_D3D11_OPTIONS::ConstantBufferOffsetting`.
+This keeps compatible 11_0 devices eligible. A failed query or a missing
+capability rules out that candidate. The default adapter, WARP and Reference
+must meet the same requirements.
+
+After initialization, `D3D11Device::getContext()` exposes the immediate
+`ID3D11DeviceContext1` directly. The [D3D11 runtime](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ns-d3d11-d3d11_feature_data_d3d11_options#remarks)
+sets `CopyWithOverlap` and `ConstantBufferOffsetting` together, so
+[same-image copies](render-texture-ops.md#workspace-ownership-and-intermediate-precision)
+can use that context without a separate capability check.
 
 ## Draw submission
 

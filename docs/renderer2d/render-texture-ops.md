@@ -45,10 +45,10 @@ their last resolved image; gallery:
 - **Metal.** Disjoint regions of mip 0 use a single blit. [Metal does not
   guarantee the result for overlapping regions](https://developer.apple.com/documentation/metal/mtlblitcommandencoder/copy%28from%3Asourceslice%3Asourcelevel%3Asourceorigin%3Asourcesize%3Ato%3Adestinationslice%3Adestinationlevel%3Adestinationorigin%3A%29),
   so even a one-texel overlap requires the workspace fallback.
-- **D3D11.1.** A single [`CopySubresourceRegion1`](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11devicecontext1-copysubresourceregion1)
-  within mip 0 requires Context1 and `CopyWithOverlap` even for disjoint regions.
-  Without driver support the runtime drops same-subresource copies. Keep the
-  workspace fallback for both cases on those devices.
+- **D3D11.1.** The [Windows device requirements](README.md#windows-device-requirements)
+  guarantee `CopyWithOverlap`, which is required even for disjoint regions of
+  one subresource. A single [`CopySubresourceRegion1`](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11devicecontext1-copysubresourceregion1#remarks)
+  handles both cases without workspace storage.
 - **Format & filtering rules**: Filter intermediates use `16`-bit float, or `32`-bit
   float if either endpoint `isFloat32()`. Channel count stays `1` or `2` when
   both endpoints share it, otherwise `RGBA` (preserving missing-channel defaults

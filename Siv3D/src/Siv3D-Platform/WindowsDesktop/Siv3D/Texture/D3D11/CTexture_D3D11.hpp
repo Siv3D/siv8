@@ -58,8 +58,8 @@ namespace s3d
 		[[nodiscard]]
 		bool canCopyWithin(bool /*overlaps*/) const noexcept override
 		{
-			// CopyWithOverlap is required even for disjoint regions of one subresource.
-			return (m_copyWithinContext != nullptr);
+			// Device selection guarantees CopyWithOverlap.
+			return true;
 		}
 
 		void processRenderTextures(std::span<const detail::TextureProcessingPass> passes) override;
@@ -121,9 +121,7 @@ namespace s3d
 		ID3D11Device* m_device = nullptr;
 
 		// context のコピー
-		ID3D11DeviceContext* m_context = nullptr;
-
-		ID3D11DeviceContext1* m_copyWithinContext = nullptr;
+		ID3D11DeviceContext1* m_context = nullptr;
 
 		// Texture の管理
 		AssetHandleManager<Texture::IDType, D3D11Texture> m_textures{ "Texture" };

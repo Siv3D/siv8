@@ -1096,7 +1096,7 @@ float4 PS() : SV_TARGET { return color; }
 	DXGI_ADAPTER_DESC desc{};
 	REQUIRE(SUCCEEDED(adapter->GetDesc(&desc)));
 	std::cout << "D3D11 adapter=" << Unicode::ToUTF8(Unicode::FromWstring(desc.Description))
-		<< " constantBufferOffsetting=" << device.getFeatures().constantBufferOffsetting << '\n';
+		<< " featureLevel=0x" << std::hex << device.getDevice()->GetFeatureLevel() << std::dec << '\n';
 
 	const auto measure = [&](auto& cb, const size_t active)
 	{

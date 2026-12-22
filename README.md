@@ -9,6 +9,10 @@ Siv3D v0.8 の開発リポジトリ | Development repository for Siv3D v0.8
 | macOS (Apple silicon) | macOS 26.6+ | Xcode 27.0+ with Metal Toolchain | macOS 14.6+ |
 | Linux | TBA | TBA | TBA |
 
+The [Windows renderer](docs/renderer2d/README.md#windows-device-requirements)
+requires Direct3D feature level 11_0 or higher and the Direct3D 11.1
+`ID3D11DeviceContext1` interface with `ConstantBufferOffsetting` support.
+
 ## Set up Boost
 
 The Windows and macOS builds require the [Boost 1.88.0](https://www.boost.org/releases/1.88.0/) headers.
