@@ -59,12 +59,20 @@
 - [GlyphContext](../../Siv3D/include/Siv3D/GlyphContext.hpp) の `index` と `totalGlyphCount` は段落の表示グリフ列が基準。タブ・改行・非表示部分は数えず、表示する空白と生成した「…」は数える。折り返しで合字が変わることもあるため、位置指定用の字形列をこの番号で参照しない。
 - [描画処理](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は全区間の画像を準備してから効果を呼ぶ。効果内から同じラベルを別の枠で使っても、外側の配置は描画終了まで保持する。別の段落による作業配列の更新や MSDF のパラメーターの変更も考慮する。[入れ子の描画試験](../../Test/Test_MSDFFont.cpp)を参照。
 
+## COLRv1 の描画
+
+[Emoji](../../Siv3D/src/Siv3D/Emoji/CEmoji.cpp) と [Font](../../Siv3D/src/Siv3D/Font/FontFace.cpp) は [同じ描画処理](../../Siv3D/src/Siv3D/Font/GlyphRenderer/BitmapGlyphRenderer.cpp)を使う。字形形成用の hb-ft とフェイスと可変軸を共有し、描画用の OpenType フォントは設計単位のまま使う。画像ごとの倍率と上下反転は [harfbuzz-raster](../development/third-party.md#harfbuzz) の変換に指定する。
+
+- 単体の絵文字は正方形の中で送りを中央に置き、ディセンダーからベースラインを決め、原点を整数画素に丸める。乗算済み BGRA を RGBA に変換し、白いシルエットでは全成分に同じアルファ値を入れる。
+- フォントの字形は左右非対称でも欠けないよう、字形の範囲を外側の整数画素に広げて左端と上端を求める。送りは FreeType の値を使う。空白には画像がなくても送りがある。
+- HarfBuzz 15.2.0 は内部マスクの一辺が 4,096 px を超えると塗りが欠ける。出力を最大 1,024 px 四方に分け、同じ変換のまま出力原点を変える。再利用する BGRA 画像 1 枚は最大 4 MiB になる。[絵文字の色と合成](../../Test/Test_Emoji.cpp)、[縦横の送りと大きな字形](../../Test/Test_FontGlyph.cpp)で確認する。
+
 ## 縦書きの計測と描画
 
 `font(ReadingDirection::TopToBottom, text)` は横書きと同じ手順で文字体系を判定し、区間ごとに HarfBuzz の縦書きの字形、送り、位置補正を保持する。[列の配置](../../Siv3D/src/Siv3D/Font/DrawableTextLayout.cpp)は計測と描画で共通。上から下に進み、改行で左隣の列へ移る。列の高さは末尾空白を含む送りの合計で、全体の高さは最長列に合わせる。空文字列や末尾改行の後の空列も幅に含める。列のピッチは主書体の高さに `lineHeightScale` を掛けた値で、字間はクラスタの間にだけ入る。エフェクトの `top` と `bottom` は同じクラスタで共有する。
 
 - [アンカーの指定](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)を省くと、指定位置が先頭列の上端になる。`drawBaseAt()` と `drawBase(Arg::center = pos)` は全列を含む上辺の中央、`drawAt()` は領域の中央を指定位置に合わせる。矩形版は縦書き指定を受け付けない。図形化は横書きに戻す。`getXAdvances()` は縦書き用に選んだ各字形の横送りを返す。列の高さは `region().h` で得られる。
-- [字形画像](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は横書きの原点を使う。HarfBuzz の縦書きの位置補正が既にこの原点までの移動を含むため、縦書きのベアリングを重ねない。同梱の Noto COLRv1 のように縦原点の Y が 0 になるカラー字形では、Skia が描いた画像を送りの中央に置く。
+- [字形画像](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は横書きの原点を使う。HarfBuzz の縦書きの位置補正が既にこの原点までの移動を含むため、縦書きのベアリングを重ねない。同梱の Noto COLRv1 のように縦原点の Y が 0 になるカラー字形では、[カラー字形の画像](#colrv1-の描画)を送りの中央に置く。
 - [hb-ft の読み込み設定](../../Siv3D/src/Siv3D/Font/FontFace.cpp)は書体の作成時に決める。単色の輪郭で描く場合は `FT_LOAD_NO_BITMAP` を指定し、埋め込み画像の縦原点が混ざるのを防ぐ。Bitmap で画像を優先する設定、画像専用の書体、カラー書体では画像を許可する。[原点と送りの実測](text-rendering-baseline.md#縦書きの移行後)を参照。
 - [事前生成](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)は同じ方向・合字設定で描画する字形を主書体に準備する。代替書体は別途準備する。横書きの段落は [TextLayout::preload()](text-line.md#文字送りと入力をそろえる) で担当書体ごとに準備できる。単体の `getGlyph()` で縦のメトリクスを要求した場合も、同じ字形の画像領域と生成時の余白を共有できる。
 - [計測とアンカーの試験](../../Test/Test_DrawableText.cpp)、[縦書きの参照出力と性能](text-rendering-baseline.md#縦書きの移行後)を参照。

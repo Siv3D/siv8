@@ -10,14 +10,17 @@
 //-----------------------------------------------
 
 # include "BitmapGlyphRenderer.hpp"
+# include <algorithm>
+# include <cmath>
 # include <cstdlib>
 
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4244)
-# include <ThirdParty/skia/include/core/SkBitmap.h>
-# include <ThirdParty/skia/include/core/SkCanvas.h>
-# include <ThirdParty/skia/include/core/SkTextBlob.h>
-# include <ThirdParty/skia/include/core/SkFontMetrics.h>
-SIV3D_DISABLE_MSVC_WARNINGS_POP()
+# if SIV3D_PLATFORM(WINDOWS) | SIV3D_PLATFORM(MACOS)
+#	include <ThirdParty-prebuilt/harfbuzz/hb-ot.h>
+#	include <ThirdParty-prebuilt/harfbuzz/hb-raster.h>
+# else
+#	include <harfbuzz/hb-ot.h>
+#	include <harfbuzz/hb-raster.h>
+# endif
 
 namespace s3d
 {
@@ -50,81 +53,192 @@ namespace s3d
 			}
 		}
 
-		static BitmapGlyph RenderBitmapGlyphCOLRv1(const ::FT_Face face, const GlyphIndex glyphIndex, const int32 baseSize, const FontFaceInfo& info, const ReadingDirection readingDirection, SkFont* skFont)
+		void CopyBGRAPixels(const uint8* src, Color* dst, const size_t count)
 		{
-			skFont->setSize(static_cast<SkScalar>(baseSize));
-
-			SkFontMetrics metrics;
-			skFont->getMetrics(&metrics);
-			
-			const SkGlyphID skGlyphIndex = static_cast<SkGlyphID>(glyphIndex);
-			SkRect bounds{};
-			const SkScalar textWidth = skFont->measureText(&skGlyphIndex, sizeof(skGlyphIndex), SkTextEncoding::kGlyphID, &bounds);
-			const auto blob = SkTextBlob::MakeFromText(&skGlyphIndex, sizeof(skGlyphIndex), *skFont, SkTextEncoding::kGlyphID);
-
-			const Size imageSize{ static_cast<int32>(bounds.width()), static_cast<int32>(bounds.height()) };
-			Image image;
-			
-			if ((0 < imageSize.x) && (0 < imageSize.y))
+			for (size_t i = 0; i < count; ++i)
 			{
-				image.resize(imageSize, Color{ 0, 0, 0, 0 });
-
-				const SkScalar offsetX = ((imageSize.x - textWidth) / 2);
-				auto canvas = SkCanvas::MakeRasterDirectN32(imageSize.x, imageSize.y, (uint32*)image.data(), static_cast<int32>(image.bytesPerRow()));
-				canvas->drawTextBlob(blob.get(), offsetX, -bounds.top(), SkPaint{});
-
-				SkPixmap map;
-				canvas->peekPixels(&map);
-
-			#if SK_PMCOLOR_BYTE_ORDER(B,G,R,A)
-
-				image.bgraToRGBA();
-
-			# endif
+				dst[i].set(src[2], src[1], src[0], src[3]);
+				src += 4;
 			}
+		}
 
-			BitmapGlyph glyph;
-			glyph.glyphIndex	= glyphIndex;
-			glyph.width			= static_cast<float>(image.width());
-			glyph.height		= static_cast<float>(image.height());
-			glyph.ascender		= info.ascender;
-			glyph.descender		= info.descender;
-		
-			if (readingDirection == ReadingDirection::TopToBottom)
+		void CopyRasterTile(const hb_raster_image_t* raster, Image& image, const bool silhouette)
+		{
+			hb_raster_extents_t rect{};
+			::hb_raster_image_get_extents(raster, &rect);
+			const uint8* src = ::hb_raster_image_get_buffer(raster);
+			for (uint32 row = 0; row < rect.height; ++row)
 			{
-				if (::FT_Load_Glyph(face, glyphIndex, FT_LOAD_VERTICAL_LAYOUT))
+				// HarfBuzz の BGRA は乗算済み。シルエットの RGB もアルファ値にそろえる。
+				Color* dst = (image[rect.y_origin + row] + rect.x_origin);
+				if (silhouette)
 				{
-					return{};
+					for (uint32 i = 0; i < rect.width; ++i)
+					{
+						const uint8 a = src[i * 4 + 3];
+						dst[i] = Color{ a, a };
+					}
 				}
-
-				glyph.left		= (face->glyph->metrics.vertBearingX / 64.0f);
-				glyph.top		= (face->glyph->metrics.vertBearingY / 64.0f);
-				glyph.advance	= (face->glyph->metrics.vertAdvance / 64.0f);
-
-				if (glyph.top == 0.0f)
+				else
 				{
-					glyph.top = ((glyph.advance - glyph.height) / 2.0f);
+					CopyBGRAPixels(src, dst, rect.width);
 				}
+				src += rect.stride;
 			}
-			else
-			{
-				glyph.left		= ((textWidth - bounds.width()) / 2);
-				glyph.top		= -bounds.top();
-				glyph.advance	= textWidth;
-			}
-
-			glyph.image			= std::move(image);
-			return glyph;
 		}
 	}
 
-	BitmapGlyph RenderBitmapGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, const ReadingDirection readingDirection, SkFont* skFont)
+	std::unique_ptr<COLRv1Renderer> COLRv1Renderer::Create(hb_font_t* shapingFont)
+	{
+		std::unique_ptr<COLRv1Renderer> renderer{ new COLRv1Renderer };
+		renderer->m_font = ::hb_font_create_without_funcs_or_fail(::hb_font_get_face(shapingFont));
+		renderer->m_paint = ::hb_raster_paint_create_or_fail();
+		if ((not renderer->m_font) || (not renderer->m_paint))
+		{
+			return{};
+		}
+
+		// hb-ft で選択済みの可変軸だけを引き継ぎ、描画用の OpenType フォントは設計単位で使う。
+		::hb_ot_font_set_funcs(renderer->m_font);
+		unsigned count = 0;
+		const int* coords = ::hb_font_get_var_coords_normalized(shapingFont, &count);
+		if (count)
+		{
+			::hb_font_set_var_coords_normalized(renderer->m_font, coords, count);
+		}
+
+		return renderer;
+	}
+
+	COLRv1Renderer::~COLRv1Renderer()
+	{
+		::hb_raster_paint_destroy(m_paint);
+		::hb_font_destroy(m_font);
+	}
+
+	Image COLRv1Renderer::renderEmoji(const GlyphIndex glyphIndex, const int32 size, const bool silhouette)
+	{
+		hb_font_extents_t metrics{};
+		if ((glyphIndex == GlyphIndexNotdef) || (not ::hb_font_get_h_extents(m_font, &metrics)))
+		{
+			return{};
+		}
+
+		// Noto Emoji の送りを正方形の中央に置き、下端をディセンダーに合わせる。
+		constexpr float ScalingFactor = (436.90667f / 512);
+		const float scale = (size * ScalingFactor / ::hb_face_get_upem(::hb_font_get_face(m_font)));
+		const float advance = (scale * ::hb_font_get_glyph_h_advance(m_font, glyphIndex));
+		const float x = std::floor((size - advance) * 0.5f + 0.5f);
+		const float y = std::floor(size + metrics.descender * scale + 0.5f);
+		return render(glyphIndex, Size{ size, size }, scale, x, y, (silhouette ? Output::Silhouette : Output::Emoji));
+	}
+
+	BitmapGlyph COLRv1Renderer::renderGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, const ReadingDirection readingDirection)
+	{
+		const bool vertical = (readingDirection == ReadingDirection::TopToBottom);
+		if (::FT_Load_Glyph(face, glyphIndex, (vertical ? FT_LOAD_VERTICAL_LAYOUT : FT_LOAD_NO_BITMAP)))
+		{
+			return{};
+		}
+
+		BitmapGlyph glyph;
+		glyph.glyphIndex	= glyphIndex;
+		glyph.ascender		= info.ascender;
+		glyph.descender		= info.descender;
+
+		// 空白は画像がなくても送りを保つ。COLRv1 の範囲は ClipBox がなければ描画命令から求まる。
+		hb_glyph_extents_t bounds{};
+		if (::hb_font_get_glyph_extents(m_font, glyphIndex, &bounds) && (0 < bounds.width) && (bounds.height < 0))
+		{
+			const float scale = (static_cast<float>(info.baseSize) / ::hb_face_get_upem(::hb_font_get_face(m_font)));
+			const float left = std::floor(bounds.x_bearing * scale);
+			const float top = std::ceil(bounds.y_bearing * scale);
+			const float width = (std::ceil((static_cast<float>(bounds.x_bearing) + bounds.width) * scale) - left);
+			const float height = (top - std::floor((static_cast<float>(bounds.y_bearing) + bounds.height) * scale));
+			if ((Image::MaxWidth < width) || (Image::MaxHeight < height))
+			{
+				return{};
+			}
+
+			const Size size{ static_cast<int32>(width), static_cast<int32>(height) };
+			glyph.image = render(glyphIndex, size, scale, -left, top, Output::Glyph);
+			if (not glyph.image)
+			{
+				return{};
+			}
+			glyph.left		= left;
+			glyph.top		= top;
+			glyph.width		= width;
+			glyph.height	= height;
+		}
+
+		if (vertical)
+		{
+			glyph.left		= (face->glyph->metrics.vertBearingX / 64.0f);
+			glyph.top		= (face->glyph->metrics.vertBearingY / 64.0f);
+			glyph.advance	= (face->glyph->metrics.vertAdvance / 64.0f);
+
+			if (glyph.top == 0.0f)
+			{
+				glyph.top = ((glyph.advance - glyph.height) / 2.0f);
+			}
+		}
+		else
+		{
+			glyph.advance = (face->glyph->metrics.horiAdvance / 64.0f);
+		}
+		return glyph;
+	}
+
+	Image COLRv1Renderer::render(const GlyphIndex glyphIndex, const Size size, const float scale, const float x, const float y, const Output output)
+	{
+		Image image{ size };
+		if (not image)
+		{
+			return{};
+		}
+
+		// 内部マスクの一辺の上限は 4096。再利用する BGRA バッファを 1 枚 4 MiB 以内に抑える。
+		constexpr int32 TileSize = 1024;
+		::hb_raster_paint_set_transform(m_paint, scale, 0, 0, -scale, x, y);
+		for (int32 top = 0; top < size.y; top += TileSize)
+		{
+			const uint32 height = static_cast<uint32>(std::min(TileSize, (size.y - top)));
+			for (int32 left = 0; left < size.x; left += TileSize)
+			{
+				const uint32 width = static_cast<uint32>(std::min(TileSize, (size.x - left)));
+				const hb_raster_extents_t rect{ left, top, width, height, 0 };
+				::hb_raster_paint_set_extents(m_paint, &rect);
+				if (output == Output::Glyph)
+				{
+					// カラー書体には単色の輪郭しか持たないグリフも含まれる。
+					::hb_raster_paint_glyph(m_paint, m_font, glyphIndex);
+				}
+				else if (not ::hb_raster_paint_glyph_or_fail(m_paint, m_font, glyphIndex))
+				{
+					::hb_raster_paint_clear(m_paint);
+					return{};
+				}
+
+				hb_raster_image_t* raster = ::hb_raster_paint_render(m_paint);
+				if (not raster)
+				{
+					return{};
+				}
+				CopyRasterTile(raster, image, (output == Output::Silhouette));
+				::hb_raster_paint_recycle_image(m_paint, raster);
+			}
+		}
+		return image;
+	}
+
+	BitmapGlyph RenderBitmapGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, const ReadingDirection readingDirection, COLRv1Renderer* colr)
 	{
 		if (info.properties.hasColor)
 		{
-			if (info.properties.isCOLRv1)
+			if (colr)
 			{
-				return RenderBitmapGlyphCOLRv1(face, glyphIndex, info.baseSize, info, readingDirection, skFont);
+				return colr->renderGlyph(face, glyphIndex, info, readingDirection);
 			}
 
 			if (::FT_Load_Glyph(face, glyphIndex, FT_LOAD_COLOR))
@@ -201,13 +315,7 @@ namespace s3d
 			case FT_PIXEL_MODE_BGRA:
 				for (uint32 y = 0; y < bitmap.rows; ++y)
 				{
-					const uint8* src = BitmapRow(bitmap, y);
-					Color* dst = image[y];
-					for (uint32 x = 0; x < bitmap.width; ++x)
-					{
-						dst[x].set(src[2], src[1], src[0], src[3]);
-						src += 4;
-					}
+					CopyBGRAPixels(BitmapRow(bitmap, y), image[y], bitmap.width);
 				}
 				break;
 			default:

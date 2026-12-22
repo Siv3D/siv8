@@ -25,8 +25,6 @@
 #	include <harfbuzz/hb-ot.h>
 # endif
 
-# include <ThirdParty/skia/include/core/SkStream.h>
-
 namespace s3d
 {
 	namespace
@@ -67,6 +65,7 @@ namespace s3d
 
 	FontFace::~FontFace()
 	{
+		m_colrv1.reset();
 		m_hbObjects.reset();
 
 		if (m_face)
@@ -82,7 +81,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool FontFace::init(const std::span<const Byte> memory, ::FT_Face face, const FontMethod fontMethod, int32 baseSize, const FontOptions& options)
+	bool FontFace::init(::FT_Face face, const FontMethod fontMethod, int32 baseSize, const FontOptions& options)
 	{
 		SIV3D_ASSERT(m_face == nullptr);
 
@@ -202,33 +201,13 @@ namespace s3d
 		{
 			m_info.renderingMethod = FontMethod::Bitmap;
 
-			m_colrv1 = std::make_unique<COLRv1>();
-			std::unique_ptr<SkStreamAsset> stream = SkMemoryStream::MakeDirect(memory.data(), memory.size_bytes());
-
-			for (const auto& axes : m_info.properties.variationAxes)
+			m_colrv1 = COLRv1Renderer::Create(m_hbObjects->hbFont);
+			if (not m_colrv1)
 			{
-				const std::string tag = axes.tag.toUTF8();
-				const float value = static_cast<float>(axes.value);
-
-				if (tag.size() == 4)
-				{
-					const uint32 tagValue = SkSetFourByteTag(tag[0], tag[1], tag[2], tag[3]);
-					m_colrv1->variationCoordinates.emplace_back(tagValue, value);
-				}
+				m_hbObjects.reset();
+				::FT_Done_Face(face);
+				return false;
 			}
-
-			SkFontArguments fontArgs{};
-
-			if (m_colrv1->variationCoordinates)
-			{
-				SkFontArguments::VariationPosition variationPosition{};
-				variationPosition.coordinates = m_colrv1->variationCoordinates.data();
-				variationPosition.coordinateCount = static_cast<uint32_t>(m_colrv1->variationCoordinates.size());
-				fontArgs.setVariationDesignPosition(variationPosition);
-			}
-
-			m_colrv1->skTypeface = SkTypeface_FreeType::MakeFromStream(std::move(stream), fontArgs);		
-			m_colrv1->skFont.setTypeface(m_colrv1->skTypeface);
 		}
 
 		m_face					= face;
@@ -559,20 +538,13 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	getSkFont
+	//	getCOLRv1Renderer
 	//
 	////////////////////////////////////////////////////////////////
 
-	SkFont* FontFace::getSkFont() const noexcept
+	COLRv1Renderer* FontFace::getCOLRv1Renderer() const noexcept
 	{
-		if (m_colrv1)
-		{
-			return &m_colrv1->skFont;
-		}
-		else
-		{
-			return nullptr;
-		}
+		return m_colrv1.get();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -609,7 +581,7 @@ namespace s3d
 
 		hbFont = ::hb_ft_font_create(face, nullptr);
 
-		if (hbFont == nullptr)
+		if (hbFont == ::hb_font_get_empty())
 		{
 			return false;
 		}

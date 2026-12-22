@@ -18,15 +18,10 @@
 # include <Siv3D/FontMethod.hpp>
 # include <Siv3D/GlyphIndex.hpp>
 # include <Siv3D/FontFaceProperties.hpp>
-# include <Siv3D/MappedMemoryView.hpp>
 # include <Siv3D/TextBoundary.hpp>
 # include "FontUtility.hpp"
 # include "FontCommon.hpp"
-
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4244)
-# include <ThirdParty/skia/include/core/SkFont.h>
-# include <ThirdParty/skia/src/ports/SkTypeface_FreeType.h>
-SIV3D_DISABLE_MSVC_WARNINGS_POP()
+# include "GlyphRenderer/BitmapGlyphRenderer.hpp"
 
 namespace s3d
 {
@@ -44,7 +39,7 @@ namespace s3d
 		~FontFace();
 
 		[[nodiscard]]
-		bool init(std::span<const Byte> memory, ::FT_Face face, FontMethod fontMethod, int32 baseSize, const FontOptions& options);
+		bool init(::FT_Face face, FontMethod fontMethod, int32 baseSize, const FontOptions& options);
 
 		[[nodiscard]]
 		const FontFaceInfo& getInfo() const noexcept;
@@ -86,7 +81,7 @@ namespace s3d
 		::FT_Face getFace() const noexcept;
 
 		[[nodiscard]]
-		SkFont* getSkFont() const noexcept;
+		COLRv1Renderer* getCOLRv1Renderer() const noexcept;
 
 	private:
 
@@ -104,20 +99,11 @@ namespace s3d
 				ReadingDirection direction, std::span<const hb_feature_t> features, HarfBuzzGlyphs& glyphs);
 		};
 
-		struct COLRv1
-		{
-			Array<SkFontArguments::VariationPosition::Coordinate> variationCoordinates;
-
-			sk_sp<SkTypeface> skTypeface;
-
-			SkFont skFont;
-		};
-
 		::FT_Face m_face = nullptr;
 
 		std::unique_ptr<HarfBuzzObjects> m_hbObjects;
 
-		std::unique_ptr<COLRv1> m_colrv1;
+		std::unique_ptr<COLRv1Renderer> m_colrv1;
 
 		FontFaceInfo m_info;
 	};

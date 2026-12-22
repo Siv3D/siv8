@@ -71,7 +71,7 @@ namespace s3d
 
 		m_face = std::make_unique<FontFace>();
 
-		if (not m_face->init(memory, baseFace, fontMethod, baseSize, options))
+		if (not m_face->init(baseFace, fontMethod, baseSize, options))
 		{
 			return;
 		}
@@ -966,7 +966,7 @@ namespace s3d
 
 	BitmapGlyph FontData::generateBitmapGlyphByGlyphIndex(const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
-		return RenderBitmapGlyph(m_face->getFace(), glyphIndex, m_face->getInfo(), readingDirection, m_face->getSkFont());
+		return RenderBitmapGlyph(m_face->getFace(), glyphIndex, m_face->getInfo(), readingDirection, m_face->getCOLRv1Renderer());
 	}
 
 	////////////////////////////////////////////////////////////////

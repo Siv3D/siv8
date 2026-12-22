@@ -53,11 +53,13 @@ TEST_CASE("Emoji.render_size")
 	constexpr int32 side = 64;
 	const Image color = Emoji::CreateImage(emoji.codePoints, side);
 	const Image silhouette = Emoji::CreateSilhouetteImage(emoji.codePoints, side);
-	for (const Image* image : { &color, &silhouette })
-	{
-		REQUIRE(image->size() == Size{ side, side });
-		REQUIRE(std::ranges::any_of(*image, [](Color c) { return (c.a != 0); }));
-	}
+	REQUIRE(color.size() == Size{ side, side });
+	REQUIRE(silhouette.size() == color.size());
+	CHECK(color[0][0] == Color{ 0, 0 });
+	CHECK(std::ranges::any_of(color, [](Color c) { return (c.a == 255) && (c.r > 220) && (c.g > 150) && (c.b < 80); }));
+	CHECK(std::ranges::any_of(color, [](Color c) { return (0 < c.a) && (c.a < 255); }));
+	CHECK(std::ranges::all_of(color, [](Color c) { return (c.r <= c.a) && (c.g <= c.a) && (c.b <= c.a); }));
+	CHECK(std::ranges::equal(color, silhouette, [](Color c, Color mask) { return mask == Color{ c.a, c.a }; }));
 	CHECK(Emoji::CreateImageByGlyphIndex(glyph, side) == color);
 	CHECK(Emoji::CreateSilhouetteImageByGlyphIndex(glyph, side) == silhouette);
 	CHECK(Image{ emoji, side } == color);
@@ -75,4 +77,28 @@ TEST_CASE("Emoji.render_size")
 		CHECK(Image{ emoji, size }.isEmpty());
 		CHECK(Texture{ emoji, size }.isEmpty());
 	}
+}
+
+TEST_CASE("Emoji.composed_glyphs")
+{
+	// The two bands exercise layer compositing and distinguish both Y direction and R/B order.
+	constexpr StringView flag = U"🇺🇦";
+	constexpr int32 side = 93;
+	const Image image = Emoji::CreateImage(flag, side);
+	REQUIRE(image.size() == Size{ side, side });
+	const Color blue = image[side / 3][side / 2];
+	const Color yellow = image[2 * side / 3][side / 2];
+	CAPTURE(blue, yellow);
+	CHECK(((blue.a == 255) && (blue.b > 140) && (blue.r < 60)));
+	CHECK(((yellow.a == 255) && (yellow.r > 180) && (yellow.g > 140) && (yellow.b < 60)));
+
+	// Vary the glyph and target size before using the same flag again.
+	const Image astronaut = Emoji::CreateImage(U"👩🏽‍🚀", 31);
+	REQUIRE(astronaut.size() == Size{ 31, 31 });
+	CHECK(std::ranges::any_of(astronaut, [](Color c) { return (c.a == 255); }));
+	CHECK(Emoji::CreateImage(U"🍎🍊", 31).isEmpty());
+	const GlyphIndex space = Emoji::GetGlyphIndex(U" ");
+	REQUIRE(space != GlyphIndexNotdef);
+	CHECK(Emoji::CreateImageByGlyphIndex(space, 31).isEmpty());
+	CHECK(Emoji::CreateImageByGlyphIndex(Emoji::GetGlyphIndex(flag), side) == image);
 }

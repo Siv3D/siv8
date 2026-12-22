@@ -243,7 +243,7 @@ namespace s3d
 		auto& region = *face.region;
 		region.uvRect = GlyphUV(cached, face.invSize);
 		region.size = Float2{ (cached.textureRegionWidth * face.scale), (cached.textureRegionHeight * face.scale) };
-		// Noto COLRv1 は縦原点の Y が 0。Skia の画像を送りの中央に置き、明示された位置補正は保つ。
+		// Noto COLRv1 は縦原点の Y が 0。グリフ画像を送りの中央に置き、明示された位置補正は保つ。
 		if (face.verticalCOLRv1 && (origin.y == top) && (top < bottom))
 		{
 			origin.y += ((bottom - top) * 0.5 + (cached.info.top - cached.info.height * 0.5) * face.scale);

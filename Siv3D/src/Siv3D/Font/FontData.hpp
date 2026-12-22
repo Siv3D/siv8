@@ -222,7 +222,7 @@ namespace s3d
 
 	private:
 
-		// FreeType と Skia がデータを参照するため、m_face の破棄後まで保持する。
+		// FreeType と HarfBuzz がデータを参照するため、m_face の破棄後まで保持する。
 		std::variant<Blob, ReadOnlyMemoryMappedFile> m_source;
 
 		std::unique_ptr<FontFace> m_face;

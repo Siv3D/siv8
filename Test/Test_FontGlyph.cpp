@@ -215,6 +215,49 @@ TEST_CASE("FontGlyph.preload_matches_drawing")
 	}
 }
 
+TEST_CASE("FontGlyph.colrv1")
+{
+	const Font font{ FontMethod::Bitmap, 48, Typeface::ColorEmoji };
+	REQUIRE(font);
+	REQUIRE(font.properties().isCOLRv1);
+
+	const auto apple = font.generateBitmapGlyph(U'🍎');
+	REQUIRE(apple.glyphIndex != GlyphIndexNotdef);
+	REQUIRE(apple.image);
+	CHECK(apple.width == static_cast<float>(apple.image.width()));
+	CHECK(apple.height == static_cast<float>(apple.image.height()));
+	CHECK(apple.ascender == font.ascender());
+	CHECK(apple.descender == font.descender());
+	CHECK(Abs(apple.advance - font.getXAdvanceByGlyphIndex(apple.glyphIndex)) < 1.0);
+	CHECK(Abs(apple.left + apple.width / 2 - apple.advance / 2) < 2.0);
+	const Color center = apple.image[apple.image.height() / 2][apple.image.width() / 2];
+	CAPTURE(center);
+	CHECK(((center.a == 255) && (center.r > 180) && (center.b < 90)));
+
+	// A space in the same face has an advance but no color layers or outline.
+	const auto space = font.generateBitmapGlyph(U' ');
+	CHECK(space.image.isEmpty());
+	CHECK(space.advance > 0);
+
+	const auto vertical = font.generateBitmapGlyphByGlyphIndex(apple.glyphIndex, ReadingDirection::TopToBottom);
+	CHECK(vertical.image == apple.image);
+	CHECK(Abs(vertical.advance - font.getYAdvanceByGlyphIndex(apple.glyphIndex)) < 1.0);
+	CHECK(Abs(vertical.top + vertical.height / 2 - vertical.advance / 2) < 1.0);
+}
+
+TEST_CASE("FontGlyph.colrv1_wide_layer")
+{
+	// A single horizontal stroke extends beyond the 4096 px mask limit in harfbuzz-raster.
+	const Font font{ FontMethod::Bitmap, 4096, Typeface::ColorEmoji };
+	REQUIRE(font);
+	const auto minus = font.generateBitmapGlyph(U'➖');
+	REQUIRE(minus.image);
+	const int32 width = minus.image.width();
+	REQUIRE(width > 4096);
+	const auto* row = minus.image[minus.image.height() / 2];
+	CHECK(std::ranges::all_of(row + width / 20, row + width * 19 / 20, [](Color c) { return (c.a == 255); }));
+}
+
 TEST_CASE("FontGlyph.embedded_bitmaps")
 {
 	// Original test face. A has a triangular outline and a 5x7 cross at 1, 2, 4 and 8 bits.

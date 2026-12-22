@@ -11,16 +11,11 @@
 
 # include "CEmoji.hpp"
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/Emoji.hpp>
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/CacheDirectory/CacheDirectory.hpp>
-
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4244)
-# include <ThirdParty/skia/include/core/SkCanvas.h>
-# include <ThirdParty/skia/include/core/SkTextBlob.h>
-# include <ThirdParty/skia/include/core/SkFontMetrics.h>
-SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 namespace s3d
 {
@@ -46,48 +41,6 @@ namespace s3d
 
 			return static_cast<GlyphIndex>(glyphInfo[0].codepoint);
 		}
-
-		[[nodiscard]]
-		static Image RenderEmoji(const GlyphIndex glyphIndex, const int32 size, SkFont& font)
-		{
-			if (glyphIndex == GlyphIndexNotdef)
-			{
-				return{};
-			}
-
-			const SkGlyphID glyphID = static_cast<SkGlyphID>(glyphIndex);
-
-			Image image{ size, Color{ 0, 0, 0, 0 } };
-			if (not image)
-			{
-				return{};
-			}
-
-			{
-				auto canvas = SkCanvas::MakeRasterDirectN32(size, size, (uint32*)image.data(), static_cast<int32>(image.bytesPerRow()));
-				if (not canvas)
-				{
-					return{};
-				}
-
-				constexpr float ScalingFactor = (436.90667f / 512);
-				font.setSize(ScalingFactor * size);
-
-				SkFontMetrics metrics;
-				font.getMetrics(&metrics);
-				const SkScalar textWidth = font.measureText(&glyphID, sizeof(glyphID), SkTextEncoding::kGlyphID);
-				const auto blob = SkTextBlob::MakeFromText(&glyphID, sizeof(glyphID), font, SkTextEncoding::kGlyphID);
-				const SkScalar offsetX = ((size - textWidth) / 2);
-				const SkScalar offsetY = (size - metrics.fDescent);
-
-				canvas->drawTextBlob(blob.get(), offsetX, offsetY, SkPaint{});
-
-				SkPixmap map;
-				canvas->peekPixels(&map);
-			}
-
-			return image;
-		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -100,7 +53,7 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CEmoji::~CEmoji()");
 
-		m_typeface.reset();
+		m_renderer.reset();
 
 		if (m_hbBuffer)
 		{
@@ -145,9 +98,16 @@ namespace s3d
 			return;
 		}
 
+		// hb-ft はフェイスのサイズを参照する。画像ごとの倍率は描画用フォントにだけ適用する。
+		if (::FT_Set_Pixel_Sizes(m_face, 0, Emoji::DefaultSize))
+		{
+			LOG_FAIL("FT_Set_Pixel_Sizes (): failed");
+			return;
+		}
+
 		m_hbFont = ::hb_ft_font_create_referenced(m_face);
 
-		if (not m_hbFont)
+		if (m_hbFont == ::hb_font_get_empty())
 		{
 			LOG_FAIL("hb_ft_font_create_referenced (): failed");
 			return;
@@ -155,11 +115,17 @@ namespace s3d
 
 		m_hbBuffer = ::hb_buffer_create();
 
-		std::unique_ptr<SkStreamAsset> fileStream = SkFILEStream::Make(Unicode::ToUTF8(emojiFilePath).c_str());
-		m_typeface = SkTypeface_FreeType::MakeFromStream(std::move(fileStream), SkFontArguments{});
-		m_font.setTypeface(m_typeface);
+		if (not ::hb_buffer_allocation_successful(m_hbBuffer))
+		{
+			LOG_FAIL("hb_buffer_create (): failed");
+			return;
+		}
 
-		m_available = true;
+		m_renderer = COLRv1Renderer::Create(m_hbFont);
+		if (not m_renderer)
+		{
+			LOG_FAIL("Failed to initialize the emoji renderer");
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -170,12 +136,7 @@ namespace s3d
 
 	bool CEmoji::hasGlyph(StringView emoji) const
 	{
-		if (not m_available)
-		{
-			return false;
-		}
-
-		return (GetSingleGlyphIndex(m_hbFont, m_hbBuffer, emoji) != GlyphIndexNotdef);
+		return (getGlyphIndex(emoji) != GlyphIndexNotdef);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -186,7 +147,7 @@ namespace s3d
 
 	GlyphIndex CEmoji::getGlyphIndex(const StringView emoji) const
 	{
-		if (not m_available)
+		if (not m_renderer)
 		{
 			return GlyphIndexNotdef;
 		}
@@ -202,21 +163,12 @@ namespace s3d
 
 	Image CEmoji::render(const GlyphIndex glyphIndex, const int32 size)
 	{
-		if (not m_available)
+		if (not m_renderer)
 		{
 			return{};
 		}
 
-		Image image = RenderEmoji(glyphIndex, size, m_font);
-		{
-		#if SK_PMCOLOR_BYTE_ORDER(B,G,R,A)
-
-			image.bgraToRGBA();
-
-		# endif
-		}
-
-		return image;
+		return m_renderer->renderEmoji(glyphIndex, size, false);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -227,19 +179,11 @@ namespace s3d
 
 	Image CEmoji::renderSilhouette(const GlyphIndex glyphIndex, const int32 size)
 	{
-		if (not m_available)
+		if (not m_renderer)
 		{
 			return{};
 		}
 
-		Image image = RenderEmoji(glyphIndex, size, m_font);
-		{
-			for (auto& pixel : image)
-			{
-				pixel.r = pixel.g = pixel.b = pixel.a;
-			}
-		}
-
-		return image;
+		return m_renderer->renderEmoji(glyphIndex, size, true);
 	}
 }

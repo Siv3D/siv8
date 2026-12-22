@@ -45,7 +45,7 @@ if (const auto mapped = file.mapAll())
 範囲の `bool` はアドレスの有無、所有者の `isMapped()` は現在のマップの有無を表す。
 どちらも再マップ前に取得した範囲の有効性を判定する用途には使えない。
 
-[FontData](../../Siv3D/src/Siv3D/Font/FontData.hpp) は FreeType と Skia がフォントを後から
+[FontData](../../Siv3D/src/Siv3D/Font/FontData.hpp) は FreeType と HarfBuzz がフォントを後から
 参照するため、パスから作る場合はマップの所有者、Reader から作る場合は読み込んだ `Blob` を保持する。
 メンバは `FontFace` の破棄後までデータが生存する順に宣言する。
 
