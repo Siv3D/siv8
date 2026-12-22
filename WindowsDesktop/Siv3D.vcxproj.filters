@@ -535,6 +535,24 @@
     <Filter Include="src\ThirdParty\skia">
       <UniqueIdentifier>{d16b16e1-b65f-4d12-90c0-eb8edb619645}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\ThirdParty\skia\include">
+      <UniqueIdentifier>{2a277d85-9bc0-586a-92ce-25a74d4d9e0a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\skia\include\config">
+      <UniqueIdentifier>{3d4c3b34-94f7-5862-9b89-e2d4ac75614f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\skia\include\core">
+      <UniqueIdentifier>{f4585385-97b0-5811-b959-d736a1d871f2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\skia\include\pathops">
+      <UniqueIdentifier>{3a1230c1-04f7-51f9-bd02-62f981905c52}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\skia\include\private">
+      <UniqueIdentifier>{ad635d22-7452-51a0-b62e-6a57aac14de4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\skia\include\private\base">
+      <UniqueIdentifier>{b812cb03-e0ce-5a12-b038-b452962744a0}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\ThirdParty\skia\src">
       <UniqueIdentifier>{559d2de2-8df8-41f6-a145-307667d3c474}</UniqueIdentifier>
     </Filter>
@@ -547,68 +565,8 @@
     <Filter Include="src\ThirdParty\skia\src\ports">
       <UniqueIdentifier>{a129601e-0a7f-44b6-b677-0ea74ba57a6a}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\ThirdParty\skia\src\opts">
-      <UniqueIdentifier>{b7a1ed1d-9b96-44e2-8930-aff18fe06abb}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\effects">
-      <UniqueIdentifier>{5cab05ea-c0a2-4328-b79e-d7033a322aea}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\shaders">
-      <UniqueIdentifier>{518fff47-c2a8-41ef-aa58-a41cb1e27cce}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\image">
-      <UniqueIdentifier>{df8d3702-2fc9-4799-98ab-7da0c7404402}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\sksl">
-      <UniqueIdentifier>{f51520cb-8282-4bce-bfac-9d337aac0d4e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\modules">
-      <UniqueIdentifier>{a1ddeece-ace4-49ed-84cd-56131307fae8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\modules\skcms">
-      <UniqueIdentifier>{6624adde-39f2-4319-92e1-6dcdbda6c108}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\shaders\gradients">
-      <UniqueIdentifier>{5d223ab8-7b35-448f-82b3-ff9fd97556c3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\sksl\ir">
-      <UniqueIdentifier>{541bafce-b5c7-4e57-ad26-140a2dc4f0b7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\sksl\transform">
-      <UniqueIdentifier>{6e1a1853-05e2-47f7-8247-81fd15e03792}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\sksl\analysis">
-      <UniqueIdentifier>{4a5b622c-0229-4736-8026-69ec5a7f75bf}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\sksl\tracing">
-      <UniqueIdentifier>{98267aca-694d-46e3-a53a-e697cd3e46fd}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\text">
-      <UniqueIdentifier>{46e98332-676c-4f59-9aca-fb18827a485d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\effects\colorfilters">
-      <UniqueIdentifier>{cdfe51db-b80c-4500-8a52-4c9501c03107}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\ThirdParty\skia\src\pathops">
       <UniqueIdentifier>{5882a543-028f-4b22-a698-3cfb0f9eab49}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\utils">
-      <UniqueIdentifier>{137eb3d9-0034-4a38-ba28-131806dce969}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\codec">
-      <UniqueIdentifier>{290a47a3-b57a-4a44-badf-829564f2520e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\sksl\codegen">
-      <UniqueIdentifier>{493c322d-d959-4731-8627-db59efb91b8e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\effects\imagefilters">
-      <UniqueIdentifier>{a8718545-ced0-4eb5-af3d-e6e528b123b3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\modules\skcms\src">
-      <UniqueIdentifier>{7d839dbd-0a2e-4ef7-a011-648d79574246}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\skia\src\sfnt">
-      <UniqueIdentifier>{e46d707d-caac-4c62-99ee-0bb0d1de08e7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\EngineResource">
       <UniqueIdentifier>{547d980e-5de8-4fb4-930f-777b1ca436dd}</UniqueIdentifier>
@@ -3573,131 +3531,329 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\freetype\freetype\config\ftoption.h">
       <Filter>src\ThirdParty-prebuilt\freetype\freetype\config</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkFontHost_FreeType_common.h">
-      <Filter>src\ThirdParty\skia\src\ports</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\config\SkUserConfig.h">
+      <Filter>src\ThirdParty\skia\include\config</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkOpts_RestoreTarget.h">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkData.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkOpts_SetTarget.h">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkM44.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkRasterPipeline_opts.h">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkMatrix.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkBitmapProcState_opts.h">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPath.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkBlitMask_opts.h">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPathBuilder.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkBlitRow_opts.h">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPathTypes.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkMemset_opts.h">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPoint.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\skcms.h">
-      <Filter>src\ThirdParty\skia\modules\skcms</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPoint3.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\src\skcms_public.h">
-      <Filter>src\ThirdParty\skia\modules\skcms\src</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkRRect.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\src\skcms_Transform.h">
-      <Filter>src\ThirdParty\skia\modules\skcms\src</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkRSXform.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\src\Transform_inl.h">
-      <Filter>src\ThirdParty\skia\modules\skcms\src</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkRect.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\src\skcms_internals.h">
-      <Filter>src\ThirdParty\skia\modules\skcms\src</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkRefCnt.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkIBMFamilyClass.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkSamplingOptions.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_EBDT.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkScalar.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_EBLC.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkSize.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_EBSC.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkStream.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_fvar.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkString.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_gasp.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkTypes.h">
+      <Filter>src\ThirdParty\skia\include\core</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_glyf.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\pathops\SkPathOps.h">
+      <Filter>src\ThirdParty\skia\include\pathops</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_head.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkIDChangeListener.h">
+      <Filter>src\ThirdParty\skia\include\private</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_hhea.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkPathRef.h">
+      <Filter>src\ThirdParty\skia\include\private</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_hmtx.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAPI.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_loca.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAlign.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_maxp.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAlignedStorage.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_maxp_CFF.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAssert.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_maxp_TT.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAttributes.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_name.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkCPUTypes.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_OS_2.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkContainers.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_OS_2_V0.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkDebug.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_OS_2_V1.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkFeatures.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_OS_2_V2.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkFloatBits.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_OS_2_V3.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkFloatingPoint.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_OS_2_V4.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkLoadUserConfig.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_OS_2_VA.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkMacros.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_post.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkMalloc.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTableTypes.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkMath.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTUtils.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkMutex.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkPanose.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkNoncopyable.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkSFNTHeader.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkOnce.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkTTCFHeader.h">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkPoint_impl.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkTypeface_FreeType.h">
-      <Filter>src\ThirdParty\skia\src\ports</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkSafe32.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkSemaphore.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkSpan_impl.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTArray.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTDArray.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTFitsIn.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTLogic.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTPin.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTemplates.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkThreadAnnotations.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkThreadID.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTo.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTypeTraits.h">
+      <Filter>src\ThirdParty\skia\include\private\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkASAN.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkArenaAlloc.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBezierCurves.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBuffer.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkCubics.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkLeanWindows.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkMathPriv.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkQuads.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkSafeMath.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkTLazy.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkTSort.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkUTF.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkUtils.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkVx.h">
+      <Filter>src\ThirdParty\skia\src\base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCubicClipper.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkEdgeClipper.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkGeometry.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkLineClipper.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMatrixPriv.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMatrixUtils.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathEnums.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathMakers.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathPriv.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPointPriv.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRRectPriv.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRectPriv.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSamplingPriv.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScaleToSides.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStringUtils.h">
+      <Filter>src\ThirdParty\skia\src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkAddIntersections.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkIntersectionHelper.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkIntersections.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkLineParameters.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpAngle.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpCoincidence.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpContour.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpEdgeBuilder.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpSegment.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpSpan.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsBounds.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsCommon.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsConic.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsCubic.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsCurve.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsDebug.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsLine.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsPoint.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsQuad.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsRect.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsTCurve.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsTSect.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsTypes.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathWriter.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkReduceOrder.h">
+      <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Emoji.hpp">
       <Filter>include\Siv3D</Filter>
@@ -7871,238 +8027,22 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Emoji\CEmoji.cpp">
       <Filter>src\Siv3D\Emoji</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkFontHost_FreeType.cpp">
-      <Filter>src\ThirdParty\skia\src\ports</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkFontHost_FreeType_common.cpp">
-      <Filter>src\ThirdParty\skia\src\ports</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkAAClip.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkAlphaRuns.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkAnalyticEdge.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBitmap.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBitmapCache.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBitmapDevice.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBitmapProcState_matrixProcs.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBitmapProcState_opts.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBitmapProcState_opts_ssse3.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlendMode.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlendModeBlender.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitMask_opts.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitMask_opts_ssse3.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitRow_D32.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitRow_opts.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitRow_opts_hsw.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitter_A8.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitter_ARGB32.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlitter_Sprite.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlurMaskFilterImpl.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCachedData.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCanvas.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCanvasPriv.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCanvas_Raster.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCapabilities.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkClipStack.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkColor.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkColorSpace.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkColorSpaceXformSteps.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkColorTable.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkConvertPixels.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCpu.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCubicClipper.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCubicMap.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkData.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDescriptor.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDevice.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDrawBase.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkEdge.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkEdgeBuilder.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkEdgeClipper.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkFlattenable.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkFont.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkFontMetricsPriv.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkFontMgr.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkGeometry.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkGlyph.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkGlyphRunPainter.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkIDChangeListener.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkImageFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkImageFilterCache.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkImageFilterTypes.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkImageGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkImageInfo.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkLineClipper.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkM44.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMallocPixelRef.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMask.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMaskCache.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMaskFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMaskGamma.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMasks.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMatrix.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMatrixInvert.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMemset_opts.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMemset_opts_avx.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMemset_opts_erms.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMipmap.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMipmapAccessor.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMipmapBuilder.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMipmapDrawDownSampler.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMipmapHQDownSampler.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkOpts.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPaint.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPaintPriv.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPath.cpp">
@@ -8111,118 +8051,16 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathBuilder.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathEffect.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathMeasure.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathRef.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathUtils.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPath_serial.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPictureData.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPictureFlat.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPicturePlayback.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPictureRecorder.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPixelRef.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPixmap.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPixmapDraw.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPoint.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPoint3.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkQuadClipper.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRasterClip.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRasterPipeline.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRasterPipelineBlitter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkReadBuffer.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkReadPixelsRec.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRecordedDrawable.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRecorder.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRecordOpts.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRecords.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRect.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRegion.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRegion_path.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRRect.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRTree.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRuntimeBlender.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRuntimeEffect.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScalar.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScalerContext.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScan.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStream.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStrike.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStrikeCache.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStrikeSpec.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkString.cpp">
@@ -8231,64 +8069,10 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStringUtils.cpp">
       <Filter>src\ThirdParty\skia\src\core</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStroke.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStrokeRec.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStrokerPriv.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSwizzle.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSwizzler_opts.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSwizzler_opts_hsw.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSwizzler_opts_ssse3.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkTaskGroup.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkTextBlob.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkTypeface.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkTypefaceCache.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkUnPreMultiply.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkVertState.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkWriteBuffer.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkWriter32.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkYUVAInfo.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkYUVAPixmaps.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkArenaAlloc.cpp">
       <Filter>src\ThirdParty\skia\src\base</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBezierCurves.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBlockAllocator.cpp">
       <Filter>src\ThirdParty\skia\src\base</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBuffer.cpp">
@@ -8300,22 +8084,10 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkCubics.cpp">
       <Filter>src\ThirdParty\skia\src\base</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkDebug.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkDeque.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkFloatingPoint.cpp">
       <Filter>src\ThirdParty\skia\src\base</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkHalf.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkMalloc.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkMathPriv.cpp">
       <Filter>src\ThirdParty\skia\src\base</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkQuads.cpp">
@@ -8330,290 +8102,17 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkTDArray.cpp">
       <Filter>src\ThirdParty\skia\src\base</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkThreadID.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkUTF.cpp">
       <Filter>src\ThirdParty\skia\src\base</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkUtils.cpp">
       <Filter>src\ThirdParty\skia\src\base</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkOpts_hsw.cpp">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkOpts_skx.cpp">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkDebug_win.cpp">
       <Filter>src\ThirdParty\skia\src\ports</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkMemory_malloc.cpp">
       <Filter>src\ThirdParty\skia\src\ports</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkBlendShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkRuntimeShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkTransformShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkWorkingColorSpaceShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkImage_Base.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkSurface.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkSurface_Base.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkImage.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\skcms.cc">
-      <Filter>src\ThirdParty\skia\modules\skcms</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\gradients\SkGradientBaseShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders\gradients</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\gradients\SkLinearGradient.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders\gradients</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLChildCall.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructor.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorArray.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorArrayCast.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorCompound.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorCompoundCast.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorDiagonalMatrix.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorMatrixResize.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorScalarCast.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorSplat.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLConstructorStruct.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLDiscardStatement.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLDoStatement.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLExpressionStatement.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLExtension.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLFieldAccess.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLForStatement.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLFunctionCall.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLFunctionDeclaration.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLFunctionDefinition.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLIfStatement.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLIndexExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLInterfaceBlock.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLLayout.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLLiteral.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLModifierFlags.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLModifiersDeclaration.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLPostfixExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLPrefixExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLProgram.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLSetting.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLStructDefinition.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLSwitchCase.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLSwitchStatement.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLSwizzle.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLSymbol.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLSymbolTable.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLTernaryExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLType.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLTypeReference.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLVarDeclarations.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLVariable.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLVariableReference.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLBinaryExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\ir\SkSLBlock.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\ir</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLEliminateUnreachableCode.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLFindAndDeclareBuiltinFunctions.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLFindAndDeclareBuiltinStructs.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLFindAndDeclareBuiltinVariables.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLHoistSwitchVarDeclarationsAtTopLevel.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLRenamePrivateSymbols.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLReplaceConstVarsWithLiterals.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLRewriteIndexedSwizzle.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLAddConstToVarModifiers.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLEliminateDeadFunctions.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLEliminateDeadGlobalVariables.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLEliminateDeadLocalVariables.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLEliminateEmptyStatements.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\transform\SkSLEliminateUnnecessaryBraces.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\transform</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLGetLoopControlFlowInfo.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLGetLoopUnrollInfo.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLGetReturnComplexity.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLHasSideEffects.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLIsConstantExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLIsDynamicallyUniformExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLIsSameExpressionTree.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLIsTrivialExpression.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLProgramUsage.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLReturnsInputAlpha.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLSwitchCaseContainsExit.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLSymbolTableStackBuilder.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLCanExitWithoutReturningValue.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLCheckProgramStructure.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLCheckSymbolTableCorrectness.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\analysis\SkSLFinalizationChecks.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\analysis</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkAddIntersections.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
@@ -8622,9 +8121,6 @@
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkDCubicLineIntersection.cpp">
-      <Filter>src\ThirdParty\skia\src\pathops</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkDCubicToQuads.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkDLineIntersection.cpp">
@@ -8637,9 +8133,6 @@
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpAngle.cpp">
-      <Filter>src\ThirdParty\skia\src\pathops</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpBuilder.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpCoincidence.cpp">
@@ -8660,9 +8153,6 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkOpSpan.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsAsWinding.cpp">
-      <Filter>src\ThirdParty\skia\src\pathops</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsCommon.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
@@ -8681,9 +8171,6 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsLine.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsOp.cpp">
-      <Filter>src\ThirdParty\skia\src\pathops</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsQuad.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
@@ -8691,9 +8178,6 @@
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsSimplify.cpp">
-      <Filter>src\ThirdParty\skia\src\pathops</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsTightBounds.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkPathOpsTSect.cpp">
@@ -8710,390 +8194,6 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkReduceOrder.cpp">
       <Filter>src\ThirdParty\skia\src\pathops</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkTextUtils.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkOSFile_win.cpp">
-      <Filter>src\ThirdParty\skia\src\ports</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkOSFile_stdio.cpp">
-      <Filter>src\ThirdParty\skia\src\ports</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLHLSLCodeGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLMetalCodeGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLPipelineStageCodeGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLRasterPipelineBuilder.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLRasterPipelineCodeGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLSPIRVCodeGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLSPIRVtoHLSL.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLWGSLCodeGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\codegen\SkSLGLSLCodeGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\codegen</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkGlobalInitialization_default.cpp">
-      <Filter>src\ThirdParty\skia\src\ports</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\src\skcms_TransformBaseline.cc">
-      <Filter>src\ThirdParty\skia\modules\skcms\src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\src\skcms_TransformHsw.cc">
-      <Filter>src\ThirdParty\skia\modules\skcms\src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\modules\skcms\src\skcms_TransformSkx.cc">
-      <Filter>src\ThirdParty\skia\modules\skcms\src</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTTable_name.cpp">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sfnt\SkOTUtils.cpp">
-      <Filter>src\ThirdParty\skia\src\sfnt</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\tracing\SkSLDebugTracePriv.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\tracing</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\tracing\SkSLTraceHook.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\tracing</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\tracing\SkSLDebugTracePlayer.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl\tracing</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLUtil.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLAnalysis.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLBuiltinTypes.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLCompiler.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLConstantFolder.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLContext.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLErrorReporter.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLInliner.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLIntrinsicList.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLLexer.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLMangler.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLModuleLoader.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLOperator.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLOutputStream.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLParser.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLPool.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLPosition.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\codec\SkImageGenerator_FromEncoded.cpp">
-      <Filter>src\ThirdParty\skia\src\codec</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\codec\SkPixmapUtils.cpp">
-      <Filter>src\ThirdParty\skia\src\codec</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\codec\SkSampler.cpp">
-      <Filter>src\ThirdParty\skia\src\codec</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\codec\SkCodec.cpp">
-      <Filter>src\ThirdParty\skia\src\codec</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\codec\SkCodecImageGenerator.cpp">
-      <Filter>src\ThirdParty\skia\src\codec</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\text\GlyphRun.cpp">
-      <Filter>src\ThirdParty\skia\src\text</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\text\SlugFromBuffer.cpp">
-      <Filter>src\ThirdParty\skia\src\text</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\text\StrikeForGPU.cpp">
-      <Filter>src\ThirdParty\skia\src\text</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkCharToGlyphCache.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkCustomTypeface.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkDashPath.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkJSON.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkJSONWriter.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkMatrix22.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkParse.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkPatchUtils.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkShadowUtils.cpp">
-      <Filter>src\ThirdParty\skia\src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLSampleUsage.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\sksl\SkSLString.cpp">
-      <Filter>src\ThirdParty\skia\src\sksl</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkTSearch.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkSpinlock.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkSharedMutex.cpp">
-      <Filter>src\ThirdParty\skia\src\base</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkAutoPixmapStorage.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBigPicture.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBitmapProcState.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBlurMask.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkChecksum.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCompressedDataUtils.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkContourMeasure.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDraw.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDraw_text.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDraw_vertices.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDrawable.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDrawShadowInfo.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkExecutor.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkFontDescriptor.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDraw_atlas.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkFont_serial.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkGaussFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkGlobalInitialization_core.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkGraphics.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkKnownRuntimeEffects.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkLocalMatrixImageFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkLatticeIter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMaskBlurFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMesh.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPicture.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPictureRecord.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPtrRecorder.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRecord.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRecordDraw.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkResourceCache.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRSXform.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScan_Antihair.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScan_AntiPath.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScan_Hairline.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScan_Path.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScan_AAAPath.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSpecialImage.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSpriteBlitter_ARGB32.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkVertices.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkWritePixelsRec.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkYUVPlanesCache.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkSurface_Raster.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkRescaleAndReadPixels.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkImage_RasterFactories.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkImage_Raster.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\image\SkImage_Lazy.cpp">
-      <Filter>src\ThirdParty\skia\src\image</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\SkBlenders.cpp">
-      <Filter>src\ThirdParty\skia\src\effects</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkShaderBase.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkBitmapProcShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkImageShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkColorFilterShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBBHFactory.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkColorFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\core</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\imagefilters\SkBlurImageFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\effects\imagefilters</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\imagefilters\SkBlendImageFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\effects\imagefilters</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\imagefilters\SkCropImageFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\effects\imagefilters</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\colorfilters\SkBlendModeColorFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\effects\colorfilters</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\colorfilters\SkColorFilterBase.cpp">
-      <Filter>src\ThirdParty\skia\src\effects\colorfilters</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\colorfilters\SkComposeColorFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\effects\colorfilters</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\colorfilters\SkRuntimeColorFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\effects\colorfilters</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\effects\colorfilters\SkWorkingFormatColorFilter.cpp">
-      <Filter>src\ThirdParty\skia\src\effects\colorfilters</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\gradients\SkConicalGradient.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders\gradients</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\gradients\SkRadialGradient.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders\gradients</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\gradients\SkSweepGradient.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders\gradients</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkEmptyShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkTriColorShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkLocalMatrixShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\shaders\SkColorShader.cpp">
-      <Filter>src\ThirdParty\skia\src\shaders</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Emoji\SivEmoji.cpp">
       <Filter>src\Siv3D\Emoji</Filter>
@@ -10770,9 +9870,6 @@
     </None>
     <None Include="..\Siv3D\include\ThirdParty\DirectXMath\DirectXMathConvert.inl">
       <Filter>include\ThirdParty\DirectXMath</Filter>
-    </None>
-    <None Include="..\Siv3D\src\ThirdParty\skia\src\opts\SkSwizzler_opts.inc">
-      <Filter>src\ThirdParty\skia\src\opts</Filter>
     </None>
     <None Include="..\Siv3D\src\ThirdParty\expat\xmltok_impl.c">
       <Filter>src\ThirdParty\expat</Filter>

@@ -140,7 +140,9 @@ large widths. Check character spacing separately.
 
 - [src/ThirdParty/msdfgen](../../Siv3D/src/ThirdParty/msdfgen) bundles upstream
   `core/`, `msdfgen.h`, and `ext/resolve-shape-geometry.{h,cpp}` (`SkPathBuilder`
-  adapter registered in both platform projects; FreeType owns outline loading).
+  adapter registered in both platform projects). FreeType loads the outline.
+  The [Skia PathOps subset](../development/third-party.md#skia) resolves
+  intersecting contours before MSDF generation.
   On updates, preserve local Skia include paths, `[[maybe_unused]]` attributes
   in `MSDFErrorCorrection.cpp`, `edge-segments.cpp`, and `edge-selectors.cpp`,
   and static/C++11/Skia settings in `msdfgen-config.h`, updating `ThirdParty.md`
