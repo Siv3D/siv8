@@ -877,3 +877,49 @@ TEST_CASE("FontGlyph.shape_controls")
 	CHECK(disabled[2] == disabled[0].map([&](const LineString& ring) { return ring.movedBy(single); }));
 	CHECK(text.getXAdvances() == Array<double>{ single.x, 0, single.x, 0, single.x });
 }
+
+TEST_CASE("FontGlyph.contours_and_batch_ownership")
+{
+	for (const auto typeface : { Typeface::Mplus_Regular, Typeface::CJK_Regular_JP })
+	{
+		const Font font{ 96, typeface };
+		for (const char32 ch : StringView{ U"B8@i田語" })
+		{
+			const auto open = font.generateOutlineGlyph(ch);
+			const auto closed = font.generateOutlineGlyph(ch, CloseRing::Yes);
+			REQUIRE_FALSE(open.rings.isEmpty());
+			REQUIRE(open.rings.size() == closed.rings.size());
+			CHECK(open.width == closed.width);
+			CHECK(open.height == closed.height);
+			double area = 0;
+			for (size_t i = 0; i < open.rings.size(); ++i)
+			{
+				const auto& ring = open.rings[i];
+				REQUIRE(ring.size() >= 3);
+				REQUIRE(closed.rings[i].size() == (ring.size() + 1));
+				CHECK(std::equal(ring.begin(), ring.end(), closed.rings[i].begin()));
+				CHECK(closed.rings[i].back() == ring.front());
+				CHECK(ring.front() != ring.back());
+				CHECK(std::adjacent_find(ring.begin(), ring.end()) == ring.end());
+				for (size_t j = 0; j < ring.size(); ++j)
+				{
+					area += (ring[j].cross(ring[(j + 1) % ring.size()]) * 0.5);
+				}
+			}
+			const auto polygon = font.generatePolygonGlyph(ch);
+			CHECK(area > 0);
+			CHECK(polygon.polygons.area() == Test::Approx(area));
+		}
+
+		auto outlines = font.generateOutlineGlyphs(U"B\t8BB");
+		auto polygons = font.generatePolygonGlyphs(U"B\t8BB");
+		REQUIRE(outlines.size() == 5);
+		REQUIRE(polygons.size() == 5);
+		CHECK(outlines[1].rings.isEmpty());
+		CHECK(polygons[1].polygons.isEmpty());
+		outlines[0].rings.clear();
+		polygons[0].polygons.clear();
+		CHECK(outlines[3].rings == font.generateOutlineGlyph(U'B').rings);
+		CHECK(polygons[3].polygons.area() == font.generatePolygonGlyph(U'B').polygons.area());
+	}
+}

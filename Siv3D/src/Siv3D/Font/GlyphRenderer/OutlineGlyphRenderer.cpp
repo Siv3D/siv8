@@ -21,108 +21,75 @@ namespace s3d
 	{
 		struct OutlineData
 		{
-			Array<LineString> rings;
-
-			LineString ring;
+			const FT_Outline& outline;
+			Array<LineString>& rings;
+			agg_fontnik::curve3_div conic;
+			agg_fontnik::curve4_div cubic;
 		};
-
-		struct GlyphBBox
-		{
-			double xMin = Math::Inf;
-			double yMin = Math::Inf;
-			double xMax = -Math::Inf;
-			double yMax = -Math::Inf;
-		};
-
-		static void FinishRing(LineString& ring)
-		{
-			const Vec2& first = ring.front();
-			const Vec2& last = ring.back();
-
-			if (first != last)
-			{
-				ring.push_back(first);
-			}
-		}
 
 		static int MoveTo(const FT_Vector* to, void* ptr)
 		{
-			OutlineData* user = static_cast<OutlineData*>(ptr);
-
-			if (user->ring)
-			{
-				FinishRing(user->ring);
-				user->rings.push_back(user->ring);
-				user->ring.clear();
-			}
-
-			user->ring.emplace_back((to->x / 64.0), (to->y / 64.0));
+			auto& data = *static_cast<OutlineData*>(ptr);
+			const size_t index = data.rings.size();
+			const auto* ends = data.outline.contours;
+			const size_t start = (index ? (ends[index - 1] + 1) : 0);
+			auto& ring = data.rings.emplace_back(Arg::reserve = (ends[index] + 2 - start));
+			ring.emplace_back((to->x / 64.0), (to->y / 64.0));
 			return 0;
 		}
 
 		static int LineTo(const FT_Vector* to, void* ptr)
 		{
-			OutlineData* user = static_cast<OutlineData*>(ptr);
-			user->ring.emplace_back((to->x / 64.0), (to->y / 64.0));
+			auto& ring = static_cast<OutlineData*>(ptr)->rings.back();
+			ring.emplace_back((to->x / 64.0), (to->y / 64.0));
 			return 0;
+		}
+
+		static void AppendCurve(LineString& ring, auto& curve)
+		{
+			// 分割結果の始点はすでに輪郭の末尾にある。
+			double x, y;
+			curve.vertex(&x, &y);
+			while (curve.vertex(&x, &y) != agg_fontnik::path_cmd_stop)
+			{
+				ring.emplace_back(x, y);
+			}
 		}
 
 		static int ConicTo(const FT_Vector* control, const FT_Vector* to, void* ptr)
 		{
-			OutlineData* user = static_cast<OutlineData*>(ptr);
-
-			if (user->ring)
-			{
-				const Vec2 prev = user->ring.back();
-				user->ring.pop_back();
-
-				agg_fontnik::curve3_div curve{ prev.x, prev.y,
-					(control->x / 64.0), (control->y / 64.0),
-					(to->x / 64.0), (to->y / 64.0) };
-				curve.rewind(0);
-
-				double x, y;
-				unsigned cmd;
-
-				while (agg_fontnik::path_cmd_stop != (cmd = curve.vertex(&x, &y)))
-				{
-					user->ring.emplace_back(x, y);
-				}
-			}
-
+			auto& data = *static_cast<OutlineData*>(ptr);
+			auto& ring = data.rings.back();
+			const auto& prev = ring.back();
+			data.conic.init(prev.x, prev.y,
+				(control->x / 64.0), (control->y / 64.0),
+				(to->x / 64.0), (to->y / 64.0));
+			AppendCurve(ring, data.conic);
 			return 0;
 		}
 
 		static int CubicTo(const FT_Vector* c1, const FT_Vector* c2, const FT_Vector* to, void* ptr)
 		{
-			OutlineData* user = static_cast<OutlineData*>(ptr);
-
-			if (user->ring)
-			{
-				const Vec2 prev = user->ring.back();
-				user->ring.pop_back();
-
-				agg_fontnik::curve4_div curve{ prev.x, prev.y,
-					(c1->x / 64.0), (c1->y / 64.0),
-					(c2->x / 64.0), (c2->y / 64.0),
-					(to->x / 64.0), (to->y / 64.0) };
-				curve.rewind(0);
-
-				double x, y;
-				unsigned cmd;
-
-				while (agg_fontnik::path_cmd_stop != (cmd = curve.vertex(&x, &y)))
-				{
-					user->ring.emplace_back(x, y);
-				}
-			}
-
+			auto& data = *static_cast<OutlineData*>(ptr);
+			auto& ring = data.rings.back();
+			const auto& prev = ring.back();
+			data.cubic.init(prev.x, prev.y,
+				(c1->x / 64.0), (c1->y / 64.0),
+				(c2->x / 64.0), (c2->y / 64.0),
+				(to->x / 64.0), (to->y / 64.0));
+			AppendCurve(ring, data.cubic);
 			return 0;
 		}
 
-		static void SetOutline(OutlineGlyph& glyph, FT_Face face, const s3d::CloseRing closeRing)
+		static void SetOutline(OutlineGlyph& glyph, FT_Face face, const CloseRing closeRing)
 		{
-			const FT_Outline_Funcs outlineFuncs = {
+			auto& outline = face->glyph->outline;
+			if ((face->glyph->format != FT_GLYPH_FORMAT_OUTLINE) || (outline.n_contours == 0))
+			{
+				return;
+			}
+
+			static constexpr FT_Outline_Funcs funcs = {
 				.move_to = &MoveTo,
 				.line_to = &LineTo,
 				.conic_to = &ConicTo,
@@ -130,95 +97,64 @@ namespace s3d
 				.shift = 0,
 				.delta = 0
 			};
-
-			OutlineData userData;
-
-			if ((face->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
-				|| (::FT_Outline_Decompose(&face->glyph->outline, &outlineFuncs, &userData) != 0))
+			auto& rings = glyph.rings;
+			rings.reserve(outline.n_contours);
+			OutlineData data{ outline, rings, {}, {} };
+			if (::FT_Outline_Decompose(&outline, &funcs, &data) != 0)
 			{
+				rings.clear();
 				return;
 			}
 
-			if (userData.ring)
-			{
-				FinishRing(userData.ring);
-				userData.rings.push_back(userData.ring);
-			}
-
-			for (auto& ring : userData.rings)
+			const bool reverse = (::FT_Outline_Get_Orientation(&outline) == FT_ORIENTATION_POSTSCRIPT);
+			Vec2 min{ Math::Inf, Math::Inf };
+			Vec2 max{ -Math::Inf, -Math::Inf };
+			for (auto& ring : rings)
 			{
 				ring.unique_consecutive();
-			}
+				if (ring.size() < 2)
+				{
+					continue;
+				}
 
-			// 単一点に縮退した輪郭は、終点の除去後に空になるため除外する。
-			userData.rings.erase_all_if([](const LineString& ring) { return (ring.size() < 2); });
-			if (not userData.rings)
-			{
-				return;
-			}
-
-			const auto orientation = ::FT_Outline_Get_Orientation(&face->glyph->outline);
-			if (orientation == ::FT_ORIENTATION_POSTSCRIPT)
-			{
-				for (auto& ring : userData.rings)
+				// 閉じた状態で反転し、どちらの向きでも元の始点を保つ。
+				if (ring.front() != ring.back())
+				{
+					ring.push_back(ring.front());
+				}
+				if (reverse)
 				{
 					ring.reverse();
 				}
-			}
-
-			if (not closeRing)
-			{
-				for (auto& ring : userData.rings)
+				if (not closeRing)
 				{
-					if (ring.front() == ring.back())
-					{
-						ring.pop_back();
-					}
+					ring.pop_back();
+				}
+
+				for (const auto& point : ring)
+				{
+					min.x = Min(min.x, point.x);
+					min.y = Min(min.y, point.y);
+					max.x = Max(max.x, point.x);
+					max.y = Max(max.y, point.y);
 				}
 			}
-
-			GlyphBBox t;
+			rings.erase_all_if([](const LineString& ring) { return (ring.size() < 2); });
+			if (rings.isEmpty())
 			{
-				for (const auto& ring : userData.rings)
-				{
-					for (const auto& point : ring)
-					{
-						if (t.xMax < point.x)
-						{
-							t.xMax = point.x;
-						}
-
-						if (point.x < t.xMin)
-						{
-							t.xMin = point.x;
-						}
-
-						if (t.yMax < point.y)
-						{
-							t.yMax = point.y;
-						}
-
-						if (point.y < t.yMin)
-						{
-							t.yMin = point.y;
-						}
-					}
-				}
+				return;
 			}
 
-			for (auto& ring : userData.rings)
+			for (auto& ring : rings)
 			{
 				for (auto& point : ring)
 				{
-					point.x -= t.xMin;
-					point.y = -point.y;
-					point.y += t.yMax;
+					point.x -= min.x;
+					point.y = (max.y - point.y);
 				}
 			}
-
-			glyph.width = static_cast<float>(t.xMax - t.xMin);
-			glyph.height = static_cast<float>(t.yMax - t.yMin);
-			glyph.rings = std::move(userData.rings);
+			glyph.width = static_cast<float>(max.x - min.x);
+			glyph.height = static_cast<float>(max.y - min.y);
 		}
 	}
 
