@@ -39,14 +39,6 @@ namespace s3d
 			return (snap ? Math::Round(pos) : pos);
 		}
 
-		[[nodiscard]]
-		FloatRect GlyphUV(const GlyphCache& glyph, const Vec2 invSize)
-		{
-			const int32 x = glyph.textureRegionLeft;
-			const int32 y = glyph.textureRegionTop;
-			return{ (x * invSize.x), (y * invSize.y), ((x + glyph.textureRegionWidth) * invSize.x), ((y + glyph.textureRegionHeight) * invSize.y) };
-		}
-
 		// エフェクトから別の DrawableText を描く場合、シェーダの復元だけでは外側の定数は戻らない。
 		thread_local const DrawableTextDrawing* ActiveMSDFDrawing = nullptr;
 
@@ -79,7 +71,7 @@ namespace s3d
 				}
 
 				const Vec2 pos = GlyphPosition(cached, (baseline + glyph.pen + glyph.offset), scale, snap);
-				renderer->addTexturedQuad(texture, FloatQuad::FromRect(pos.x, pos.y, (w * scale), (h * scale)), GlyphUV(cached, invSize), diffuse);
+				renderer->addTexturedQuad(texture, FloatQuad::FromRect(pos.x, pos.y, (w * scale), (h * scale)), cached.uvRect(invSize), diffuse);
 			}
 		}
 	}
@@ -241,7 +233,7 @@ namespace s3d
 
 		const auto& cached = face.atlas->get(glyphIndex, Horizontal);
 		auto& region = *face.region;
-		region.uvRect = GlyphUV(cached, face.invSize);
+		region.uvRect = cached.uvRect(face.invSize);
 		region.size = Float2{ (cached.textureRegionWidth * face.scale), (cached.textureRegionHeight * face.scale) };
 		// Noto COLRv1 は縦原点の Y が 0。グリフ画像を送りの中央に置き、明示された位置補正は保つ。
 		if (face.verticalCOLRv1 && (origin.y == top) && (top < bottom))

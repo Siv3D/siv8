@@ -47,6 +47,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
 - **Effect quality** [Comparing 2D effects](#comparing-2d-effects) |
   [Shadow and glow gallery](../../Test/Manual/Renderer2DShadow.md)
 - **Text layout** [Anchors, wrapping and glyph geometry](text-layout.md) |
+  [Glyph generation and extrusion](text-layout.md#グリフの生成と再利用) |
   [Text API migration](text-layout.md#テキスト描画-api-の移行) |
   [HarfBuzz and long text measurements](text-rendering-baseline.md) |
   [Metal and D3D11 comparison](text-rendering-baseline.md#metal-と-d3d11-の比較) |

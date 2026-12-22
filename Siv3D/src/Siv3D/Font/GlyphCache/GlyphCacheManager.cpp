@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/Char.hpp>
+# include <span>
 # include "GlyphCacheManager.hpp"
 # include "../FontData.hpp"
 
@@ -74,63 +74,70 @@ namespace s3d
 		return m_texture;
 	}
 
-	bool GlyphCacheManager::cache(FontData& font, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
+	const GlyphCache* GlyphCacheManager::cache(FontData& font, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
-		if (m_image.isEmpty())
-		{
-			m_image.resize(CalculateInitialBitmapSize(font.getInfo().baseSize), BackgroundColor);
-			m_isDirty = true;
-			(void)cache(font, GlyphIndexNotdef, ReadingDirection::LeftToRight);
-			(void)cache(font, GlyphIndexNotdef, ReadingDirection::TopToBottom);
-		}
-
 		const InternalGlyphIndex index = AsInternalGlyphIndex(glyphIndex, readingDirection);
-		if (m_glyphTable.contains(index))
+		if (const auto it = m_glyphTable.find(index); it != m_glyphTable.end())
 		{
-			return true;
+			return &it->second;
 		}
 
-		// 同じ字形の縦・横のメトリクスを別々に要求されても画像と既存の余白を共有する。
-		const auto it = m_glyphTable.find(index ^ VerticalGlyphFlag);
-		const GlyphCache* other = ((it != m_glyphTable.end()) ? &it->second : nullptr);
-		if (font.getInfo().renderingMethod == FontMethod::Bitmap)
+		const auto& info = font.getInfo();
+		if (readingDirection == ReadingDirection::TopToBottom)
+		{
+			// 縦用の置換は字形番号の解決時に済んでいる。同じ番号の画像と生成時の余白を共有する。
+			const auto* horizontal = cache(font, glyphIndex, ReadingDirection::LeftToRight);
+			if (not horizontal)
+			{
+				return nullptr;
+			}
+
+			// CFF などは縦書き指定でのみ縦位置を合成する。画像の再生成は不要。
+			const auto face = font.getFace();
+			if (not LoadGlyphForImage(face, glyphIndex, info, info.renderingMethod, readingDirection))
+			{
+				return nullptr;
+			}
+
+			GlyphCache vertical = *horizontal;
+			if ((info.renderingMethod == FontMethod::MSDF) && (vertical.textureRegionWidth == 0))
+			{
+				// 輪郭のない MSDF は原点を動かさず、縦送りだけを持つ。
+				vertical.info.advance = (face->glyph->metrics.vertAdvance / 64.0f);
+			}
+			else
+			{
+				SetVerticalGlyphMetrics(vertical.info, face->glyph->metrics, info.properties.isCOLRv1);
+			}
+			return &m_glyphTable.emplace(index, vertical).first->second;
+		}
+
+		if (info.renderingMethod == FontMethod::Bitmap)
 		{
 			const auto glyph = font.generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection);
-			return ((glyph.glyphIndex == glyphIndex) && cacheGlyph(index, glyph.image, glyph, other));
+			return (glyph ? cacheGlyph(info.baseSize, glyph->image, *glyph) : nullptr);
 		}
-		const auto glyph = font.generateMSDFGlyphByGlyphIndex(glyphIndex, (other ? other->info.bufferThickness : m_bufferThickness), readingDirection);
-		return ((glyph.glyphIndex == glyphIndex) && cacheGlyph(index, glyph.image, glyph, other));
+		const auto glyph = font.generateMSDFGlyphByGlyphIndex(glyphIndex, m_bufferThickness, readingDirection);
+		return (glyph ? cacheGlyph(info.baseSize, glyph->image, *glyph) : nullptr);
 	}
 
-	bool GlyphCacheManager::preload(FontData& font, const StringView text, const std::span<const ResolvedGlyph> glyphs,
-		const uint32 fontIndex, const ReadingDirection readingDirection)
+	Glyph GlyphCacheManager::getGlyph(const GlyphCache& glyph, const char32 codePoint) const
 	{
-		for (const auto& glyph : glyphs)
-		{
-			if ((glyph.fontIndex == fontIndex) && (not IsControl(text[glyph.pos])) && (not cache(font, glyph.glyphIndex, readingDirection)))
-			{
-				return false;
-			}
-		}
-		return updateTexture();
-	}
-
-	std::pair<GlyphInfo, TextureRegion> GlyphCacheManager::getGlyph(const GlyphIndex glyphIndex, const ReadingDirection readingDirection) const
-	{
-		const auto& glyph = get(glyphIndex, readingDirection);
-		return{ glyph.info, m_texture(glyph.textureRegionLeft, glyph.textureRegionTop, glyph.textureRegionWidth, glyph.textureRegionHeight) };
+		return Glyph{ glyph.info, m_texture, glyph.uvRect(m_invSize), Size{ glyph.textureRegionWidth, glyph.textureRegionHeight }, codePoint };
 	}
 
 	bool GlyphCacheManager::updateTexture()
 	{
-		if (not m_isDirty)
+		if (not m_dirty)
 		{
 			return true;
 		}
 
 		if (m_texture.size() == m_image.size())
 		{
-			if (not m_texture.fill(m_image))
+			// アトラス内の先頭画素と元の行間隔をそのまま使い、転送用の切り出しを省く。
+			const auto pixels = std::span{ m_image }.subspan(m_dirty.y * m_image.width() + m_dirty.x);
+			if (not m_texture.fillRegion(std::as_bytes(pixels), m_image.bytesPerRow(), m_dirty))
 			{
 				return false;
 			}
@@ -144,70 +151,84 @@ namespace s3d
 			}
 
 			m_texture = std::move(texture);
+			m_invSize = Vec2{ (1.0 / m_image.width()), (1.0 / m_image.height()) };
 		}
 
-		m_isDirty = false;
+		// 失敗時は次回の更新でも未転送分を含める。
+		m_dirty = Rect{ 0, 0 };
 		return true;
 	}
 
-	bool GlyphCacheManager::cacheGlyph(const InternalGlyphIndex internalGlyphIndex, const Image& glyphImage,
-		const GlyphInfo& glyphInfo, const GlyphCache* other)
+	const GlyphCache* GlyphCacheManager::cacheGlyph(const int32 baseSize, const Image& glyphImage, const GlyphInfo& glyphInfo)
 	{
-		if (other && (Size{ other->textureRegionWidth, other->textureRegionHeight } == glyphImage.size()))
+		GlyphCache glyph;
+		glyph.info = glyphInfo;
+		const Size size = (m_image ? m_image.size() : CalculateInitialBitmapSize(baseSize));
+		if (not glyphImage)
 		{
-			GlyphCache cache = *other;
-			cache.info = glyphInfo;
-			m_glyphTable.emplace(internalGlyphIndex, cache);
-			return true;
+			// 空白にも描画用のテクスチャを返すが、配置領域を消費せず、既存の画像は再転送しない。
+			if (not m_image)
+			{
+				m_image.resize(size, BackgroundColor);
+				m_dirty = Rect{ size };
+			}
+			return &m_glyphTable.emplace(glyphInfo.glyphIndex, glyph).first->second;
 		}
 
 		const int32 glyphWidth	= glyphImage.width();
 		const int32 glyphHeight	= glyphImage.height();
 
 		// 収まらないグリフで次の書き込み位置が変わらないよう、配置を先に決める。
-		Point pos{ (m_penPos.x + m_padding), m_penPos.y };
+		Point pos{ (m_penPos.x + Padding), m_penPos.y };
 		int32 rowHeight = m_currentMaxHeight;
-		if (m_image.width() < (pos.x + glyphWidth + m_padding))
+		if (size.x < (pos.x + glyphWidth + Padding))
 		{
-			if (m_image.width() < (glyphWidth + m_padding * 2))
+			if (size.x < (glyphWidth + Padding * 2))
 			{
-				return false;
+				return nullptr;
 			}
 
-			pos.x = m_padding;
-			pos.y += (rowHeight + m_padding * 2);
+			pos.x = Padding;
+			pos.y += (rowHeight + Padding * 2);
 			rowHeight = 0;
 		}
 
-		const int32 requiredHeight = (pos.y + glyphHeight + m_padding);
-		if (m_image.height() < requiredHeight)
+		const int32 requiredHeight = (pos.y + glyphHeight + Padding);
+		if (MaxHeight < requiredHeight)
 		{
-			const int32 newBitmapHeight = ((requiredHeight + 255) / 256 * 256);
-			if (MaxHeight < newBitmapHeight)
-			{
-				return false;
-			}
+			return nullptr;
+		}
 
-			m_image.resizeHeight(newBitmapHeight, BackgroundColor);
+		const int32 newHeight = Max(size.y, ((requiredHeight + 255) / 256 * 256));
+		if (not m_image)
+		{
+			m_image.resize(size.x, newHeight, BackgroundColor);
+		}
+		else if (size.y < newHeight)
+		{
+			m_image.resizeHeight(newHeight, BackgroundColor);
 		}
 
 		glyphImage.overwrite(m_image, pos);
-		m_isDirty = true;
-
-		// キャッシュテーブルの更新
+		const Rect added{ pos, glyphImage.size() };
+		if (m_dirty)
 		{
-			GlyphCache cache;
-			cache.info = glyphInfo;
-			cache.textureRegionLeft		= static_cast<int16>(pos.x);
-			cache.textureRegionTop		= static_cast<int16>(pos.y);
-			cache.textureRegionWidth	= static_cast<int16>(glyphWidth);
-			cache.textureRegionHeight	= static_cast<int16>(glyphHeight);
-			m_glyphTable.emplace(internalGlyphIndex, cache);
+			m_dirty = Rect::FromPoints(
+				{ Min(m_dirty.x, added.x), Min(m_dirty.y, added.y) },
+				{ Max(m_dirty.rightX(), added.rightX()), Max(m_dirty.bottomY(), added.bottomY()) });
+		}
+		else
+		{
+			m_dirty = added;
 		}
 
-		m_penPos = { (pos.x + glyphWidth + m_padding), pos.y };
+		m_penPos = { (pos.x + glyphWidth + Padding), pos.y };
 		m_currentMaxHeight = Max(rowHeight, glyphHeight);
 
-		return true;
+		glyph.textureRegionLeft		= static_cast<int16>(pos.x);
+		glyph.textureRegionTop		= static_cast<int16>(pos.y);
+		glyph.textureRegionWidth	= static_cast<int16>(glyphWidth);
+		glyph.textureRegionHeight	= static_cast<int16>(glyphHeight);
+		return &m_glyphTable.emplace(glyphInfo.glyphIndex, glyph).first->second;
 	}
 }

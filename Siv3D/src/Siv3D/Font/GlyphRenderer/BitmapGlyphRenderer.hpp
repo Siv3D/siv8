@@ -12,6 +12,7 @@
 # pragma once
 # include <memory>
 # include <Siv3D/BitmapGlyph.hpp>
+# include <Siv3D/Optional.hpp>
 # include "../FontUtility.hpp"
 
 struct hb_raster_paint_t;
@@ -36,7 +37,7 @@ namespace s3d
 		Image renderEmoji(GlyphIndex glyphIndex, int32 size, bool silhouette);
 
 		[[nodiscard]]
-		BitmapGlyph renderGlyph(::FT_Face face, GlyphIndex glyphIndex, const FontFaceInfo& info, ReadingDirection readingDirection);
+		Optional<BitmapGlyph> renderGlyph(::FT_Face face, GlyphIndex glyphIndex, const FontFaceInfo& info, ReadingDirection readingDirection);
 
 	private:
 
@@ -53,5 +54,5 @@ namespace s3d
 	};
 
 	[[nodiscard]]
-	BitmapGlyph RenderBitmapGlyph(::FT_Face face, GlyphIndex glyphIndex, const FontFaceInfo& info, ReadingDirection readingDirection, COLRv1Renderer* colr);
+	Optional<BitmapGlyph> RenderBitmapGlyph(::FT_Face face, GlyphIndex glyphIndex, const FontFaceInfo& info, ReadingDirection readingDirection, COLRv1Renderer* colr);
 }

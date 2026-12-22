@@ -59,4 +59,10 @@ namespace s3d
 
 	[[nodiscard]]
 	FontFaceProperties GetFontFaceProperties(::FT_Face face, const ::FT_MM_Var* mmVar, ::FT_UInt instanceIndex = 0);
+
+	// 画像を描画するときと、その縦メトリクスだけを補うときで同じ読み込み条件を使う。
+	[[nodiscard]]
+	bool LoadGlyphForImage(::FT_Face face, GlyphIndex glyphIndex, const FontFaceInfo& info, FontMethod method, ReadingDirection direction);
+
+	void SetVerticalGlyphMetrics(GlyphInfo& glyph, const ::FT_Glyph_Metrics& metrics, bool colrv1 = false);
 }

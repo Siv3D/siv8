@@ -11,6 +11,7 @@
 
 # if SIV3D_PLATFORM(MACOS)
 # include "MetalTextureAllocationFailure.hpp"
+# include <cmath>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer/Metal/CRenderer_Metal.hpp>
 # include <objc/runtime.h>
@@ -110,6 +111,28 @@ namespace s3d
 		REQUIRE(glyphs.size() == 2);
 		CHECK(glyphs[0].texture.texture == main.getTexture());
 		CHECK(glyphs[1].texture.texture == fallback.getTexture());
+
+		// A failed regional upload must be retried even on a cache hit.
+		id<MTLCommandQueue> queue = (__bridge id<MTLCommandQueue>)renderer->getCommandQueue();
+		{
+			const auto use = UseCommandBuffer(queue, nil);
+			CHECK(main.getGlyph(U'A').texture.texture);
+			CHECK_FALSE(main.getGlyph(U'B').texture.texture);
+			CHECK_FALSE(main.getGlyph(U'B').texture.texture);
+		}
+		REQUIRE(main.getGlyph(U'C').texture.texture);
+		const auto recovered = main.getGlyph(U'B');
+		REQUIRE(recovered.texture.texture == glyphs[0].texture.texture);
+		const auto expected = main.generateBitmapGlyph(U'B').image;
+		REQUIRE(expected);
+		const auto& atlas = main.getTexture();
+		const Point pos{ static_cast<int32>(std::round(recovered.texture.uvRect.left * atlas.width())),
+			static_cast<int32>(std::round(recovered.texture.uvRect.top * atlas.height())) };
+		const RenderTexture target{ expected.size(), atlas.format() };
+		RenderTextureOps::Copy(atlas, Rect{ pos, expected.size() }, target, Rect{ expected.size() });
+		Image pixels;
+		REQUIRE(target.readAsImage(pixels));
+		CHECK(pixels == expected);
 	}
 
 	TEST_CASE("Texture.Metal.initial_upload_buffer_failure_and_retry")

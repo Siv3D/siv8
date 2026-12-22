@@ -522,7 +522,11 @@ namespace s3d
 		{
 			return{};
 		}
-		return font->generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection);
+		if (auto glyph = font->generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection))
+		{
+			return std::move(*glyph);
+		}
+		return{};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -538,7 +542,11 @@ namespace s3d
 		{
 			return{};
 		}
-		return font->generateMSDFGlyphByGlyphIndex(glyphIndex, getBufferThickness(handleID), readingDirection);
+		if (auto glyph = font->generateMSDFGlyphByGlyphIndex(glyphIndex, font->getGlyphCache().getBufferThickness(), readingDirection))
+		{
+			return std::move(*glyph);
+		}
+		return{};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -561,18 +569,19 @@ namespace s3d
 	Glyph CFont::getGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection, const char32 codePoint)
 	{
 		const auto& font = m_fonts[handleID];
-		auto& cache = font->getGlyphCache();
-		if ((font->getInfo().properties.numGlyphs <= glyphIndex)
-			|| (not cache.cache(*font, glyphIndex, readingDirection)) || (not cache.updateTexture()))
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
 		{
 			return{};
 		}
 
-		auto [glyphInfo, textureRegion] = cache.getGlyph(glyphIndex, readingDirection);
-		Glyph glyph{ glyphInfo };
-		glyph.texture = std::move(textureRegion);
-		glyph.codePoint = codePoint;
-		return glyph;
+		auto& cache = font->getGlyphCache();
+		const auto* glyph = cache.cache(*font, glyphIndex, readingDirection);
+		if ((not glyph) || (not cache.updateTexture()))
+		{
+			return{};
+		}
+
+		return cache.getGlyph(*glyph, codePoint);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -585,49 +594,66 @@ namespace s3d
 	{
 		const auto& font = m_fonts[handleID];
 		auto& mainCache = font->getGlyphCache();
-		if (not mainCache.preload(*font, s, resolvedGlyphs, 0, readingDirection))
-		{
-			return{};
-		}
-
+		const auto& fallbacks = font->getFallbackFonts();
 		Array<GlyphCacheManager*> fallbackCaches;
-		Array<Glyph> glyphs(Arg::reserve = resolvedGlyphs.size());
-		for (const auto& resolvedGlyph : resolvedGlyphs)
+
+		// 代替書体ごとの再走査を避け、すべてのアトラスの寸法を確定してから UV を返す。
+		for (const auto& glyph : resolvedGlyphs)
 		{
-			const char32 ch = s[resolvedGlyph.pos];
-			if (IsControl(ch))
+			if (IsControl(s[glyph.pos]))
 			{
-				glyphs.emplace_back().codePoint = ch;
 				continue;
 			}
+
+			auto* source = font;
 			auto* cache = &mainCache;
-			if (resolvedGlyph.fontIndex != 0)
+			if (glyph.fontIndex)
 			{
-				const auto& fallbacks = font->getFallbackFonts();
 				if (fallbackCaches.isEmpty())
 				{
 					fallbackCaches.resize(fallbacks.size(), nullptr);
 				}
 
-				// アトラスの拡張で UV が変わるため、最初の取得前に同じ書体の全グリフを準備する。
-				const size_t index = (resolvedGlyph.fontIndex - 1);
-				auto*& fallbackCache = fallbackCaches[index];
-				if (not fallbackCache)
+				const size_t index = (glyph.fontIndex - 1);
+				source = fallbacks[index].data;
+				auto*& fallback = fallbackCaches[index];
+				if (not fallback)
 				{
-					auto& source = *fallbacks[index].data;
-					fallbackCache = &source.getGlyphCache();
-					if (not fallbackCache->preload(source, s, resolvedGlyphs, resolvedGlyph.fontIndex, readingDirection))
-					{
-						return{};
-					}
+					fallback = &source->getGlyphCache();
 				}
-				cache = fallbackCache;
+				cache = fallback;
 			}
 
-			auto [glyphInfo, textureRegion] = cache->getGlyph(resolvedGlyph.glyphIndex, readingDirection);
-			auto& glyph = glyphs.emplace_back(glyphInfo);
-			glyph.codePoint = ch;
-			glyph.texture = std::move(textureRegion);
+			if (not cache->cache(*source, glyph.glyphIndex, readingDirection))
+			{
+				return{};
+			}
+		}
+
+		if (not mainCache.updateTexture())
+		{
+			return{};
+		}
+		for (auto* cache : fallbackCaches)
+		{
+			if (cache && (not cache->updateTexture()))
+			{
+				return{};
+			}
+		}
+
+		Array<Glyph> glyphs(Arg::reserve = resolvedGlyphs.size());
+		for (const auto& glyph : resolvedGlyphs)
+		{
+			const char32 ch = s[glyph.pos];
+			if (IsControl(ch))
+			{
+				glyphs.emplace_back().codePoint = ch;
+				continue;
+			}
+
+			const auto& cache = (glyph.fontIndex ? *fallbackCaches[glyph.fontIndex - 1] : mainCache);
+			glyphs.push_back(cache.getGlyph(cache.get(glyph.glyphIndex, readingDirection), ch));
 		}
 
 		return glyphs;

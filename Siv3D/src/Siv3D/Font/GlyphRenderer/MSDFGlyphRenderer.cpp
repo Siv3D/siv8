@@ -20,6 +20,7 @@ namespace s3d
 		struct FtContext
 		{
 			msdfgen::Point2 position{};
+			const FT_Outline* outline = nullptr;
 			msdfgen::Shape* shape = nullptr;
 			msdfgen::Contour* contour = nullptr;
 		};
@@ -41,7 +42,12 @@ namespace s3d
 		static int ftMoveTo(const FT_Vector* to, void* user)
 		{
 			FtContext* context = reinterpret_cast<FtContext*>(user);
+			const auto* ends = context->outline->contours;
+			const size_t i = context->shape->contours.size();
+			const int start = (i ? (ends[i - 1] + 1) : 0);
 			context->contour = &context->shape->addContour();
+			// 制御点を含む点数を辺数の上限とし、配列の拡張に伴う各辺の複製を避ける。
+			context->contour->edges.reserve(static_cast<size_t>(ends[i] - start + 1));
 			context->position = ftPoint2(*to);
 			return 0;
 		}
@@ -82,10 +88,18 @@ namespace s3d
 				.delta = 0
 			};
 
+			auto& outline = face->glyph->outline;
+			if (outline.n_contours == 0)
+			{
+				return true;
+			}
+
+			shape.contours.reserve(outline.n_contours);
 			FtContext context;
+			context.outline = &outline;
 			context.shape = &shape;
 
-			if (::FT_Outline_Decompose(&face->glyph->outline, &func_interface, &context))
+			if (::FT_Outline_Decompose(&outline, &func_interface, &context))
 			{
 				return false;
 			}
@@ -125,12 +139,9 @@ namespace s3d
 			Image image{ Size{ imageWidth, imageHeight } };
 			Color* pDst = image.data();
 
-			const float* pLine = bitmap(0, (imageHeight - 1));
-			const int32 stride = (4 * imageWidth);
-
 			for (int32 y = (imageHeight - 1); 0 <= y; --y)
 			{
-				const float* pSrc = pLine;
+				const float* pSrc = bitmap(0, y);
 
 				for (int32 x = 0; x < imageWidth; ++x)
 				{
@@ -142,38 +153,17 @@ namespace s3d
 					pDst->a = static_cast<uint8>(Clamp((*pSrc++ * 170.0f + 85.5f), 0.0f, 255.0f));
 					++pDst;
 				}
-
-				pLine -= stride;
 			}
 
 			return image;
 		}
 	}
 
-	MSDFGlyph RenderMSDFGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, int32 bufferThickness, const ReadingDirection readingDirection)
+	Optional<MSDFGlyph> RenderMSDFGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, int32 bufferThickness, const ReadingDirection readingDirection)
 	{
+		if (not LoadGlyphForImage(face, glyphIndex, info, FontMethod::MSDF, readingDirection))
 		{
-			uint32 loadFlags = (FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP);
-
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				loadFlags |= FT_LOAD_VERTICAL_LAYOUT;
-			}
-
-			if (::FT_Load_Glyph(face, glyphIndex, loadFlags))
-			{
-				return{};
-			}
-
-			if (info.options.bold)
-			{
-				::FT_GlyphSlot_Embolden(face->glyph);
-			}
-
-			if (info.options.italic)
-			{
-				::FT_GlyphSlot_Oblique(face->glyph);
-			}
+			return{};
 		}
 
 		bufferThickness = Max(0, bufferThickness);
@@ -185,38 +175,31 @@ namespace s3d
 		}
 
 		const GlyphBBox bbox = GetBound(shape);
-		
-		if (std::isinf(bbox.xMin) || std::isinf(bbox.xMax) || std::isinf(bbox.yMin) || std::isinf(bbox.yMax))
+		const bool empty = (std::isinf(bbox.xMin) || std::isinf(bbox.xMax) || std::isinf(bbox.yMin) || std::isinf(bbox.yMax));
+		const int64 width = (empty ? 0 : static_cast<int64>(bbox.xMax - bbox.xMin));
+		const int64 height = (empty ? 0 : static_cast<int64>(bbox.yMax - bbox.yMin));
+		const int64 padding = (static_cast<int64>(bufferThickness) * 2);
+		const int64 imageWidth = (width + padding);
+		const int64 imageHeight = (height + padding);
+		if ((Image::MaxWidth < imageWidth) || (Image::MaxHeight < imageHeight))
 		{
-			MSDFGlyph glyph;
-			glyph.glyphIndex		= glyphIndex;
-			glyph.bufferThickness	= static_cast<int16>(bufferThickness);
-			glyph.left				= 0.0f;
-			glyph.top				= 0.0f;
-			glyph.width				= 0.0f;
-			glyph.height			= 0.0f;
-			glyph.ascender			= info.ascender;
-			glyph.descender			= info.descender;
+			return none;
+		}
 
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				glyph.advance = (face->glyph->metrics.vertAdvance / 64.0f);
+		MSDFGlyph glyph;
+		glyph.glyphIndex		= glyphIndex;
+		glyph.bufferThickness	= static_cast<int16>(bufferThickness);
+		glyph.ascender			= info.ascender;
+		glyph.descender			= info.descender;
 
-				if (glyph.advance == 0.0f)
-				{
-					glyph.advance = glyph.height;
-				}
-			}
-			else
-			{
-				glyph.advance = (face->glyph->metrics.horiAdvance / 64.0f);
-			}
-
+		// 空白や余白 0 で画素に満たない線も、字形番号と送りを保つ。
+		if (empty || (imageWidth == 0) || (imageHeight == 0))
+		{
+			const auto& metrics = face->glyph->metrics;
+			glyph.advance = ((readingDirection == ReadingDirection::TopToBottom) ? metrics.vertAdvance : metrics.horiAdvance) / 64.0f;
 			return glyph;
 		}
 
-		const int32 width	= static_cast<int32>(bbox.xMax - bbox.xMin);
-		const int32 height	= static_cast<int32>(bbox.yMax - bbox.yMin);
 		const Vec2 offset{ (-bbox.xMin + bufferThickness), (-bbox.yMin + bufferThickness) };
 		const msdfgen::Projection projection{ 1.0, msdfgen::Vector2{ offset.x, offset.y } };
 		
@@ -225,28 +208,15 @@ namespace s3d
 		generatorConfig.errorCorrection.mode = msdfgen::ErrorCorrectionConfig::EDGE_PRIORITY;
 		generatorConfig.errorCorrection.distanceCheckMode = msdfgen::ErrorCorrectionConfig::ALWAYS_CHECK_DISTANCE;
 
-		msdfgen::Bitmap<float, 4> bitmap{ (width + (2 * bufferThickness)), (height + (2 * bufferThickness)) };
+		msdfgen::Bitmap<float, 4> bitmap{ static_cast<int32>(imageWidth), static_cast<int32>(imageHeight) };
 		msdfgen::generateMTSDF(bitmap, shape, projection, 16.0, generatorConfig);
 
-		MSDFGlyph glyph;
-		glyph.glyphIndex		= glyphIndex;
-		glyph.bufferThickness	= static_cast<int16>(bufferThickness);
-		glyph.width				= static_cast<float>(width);
-		glyph.height			= static_cast<float>(height);
-		glyph.ascender			= info.ascender;
-		glyph.descender			= info.descender;
-		
+		glyph.width		= static_cast<float>(width);
+		glyph.height	= static_cast<float>(height);
+
 		if (readingDirection == ReadingDirection::TopToBottom)
 		{
-			glyph.left		= (face->glyph->metrics.vertBearingX / 64.0f);
-			glyph.top		= (face->glyph->metrics.vertBearingY / 64.0f);
-			glyph.advance	= (face->glyph->metrics.vertAdvance / 64.0f);
-
-			if ((glyph.left == 0.0f) && (glyph.top == 0.0f) && (glyph.advance == 0.0f))
-			{
-				glyph.left		= -(glyph.width / 2.0f);
-				glyph.advance	= glyph.height;
-			}
+			SetVerticalGlyphMetrics(glyph, face->glyph->metrics);
 		}
 		else
 		{

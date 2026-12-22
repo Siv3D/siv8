@@ -10,6 +10,7 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Font/TypefaceUtility.hpp"
 # include <algorithm>
+# include <cmath>
 # include <iostream>
 
 namespace
@@ -27,7 +28,7 @@ namespace
 		}
 	}
 
-	void CheckSameGlyph(const Glyph& actual, const Glyph& expected)
+	void CheckSameMetrics(const GlyphInfo& actual, const GlyphInfo& expected)
 	{
 		CHECK(actual.glyphIndex == expected.glyphIndex);
 		CHECK(actual.bufferThickness == expected.bufferThickness);
@@ -38,12 +39,32 @@ namespace
 		CHECK(actual.ascender == expected.ascender);
 		CHECK(actual.descender == expected.descender);
 		CHECK(actual.advance == expected.advance);
+	}
+
+	void CheckSameGlyph(const Glyph& actual, const Glyph& expected)
+	{
+		CheckSameMetrics(actual, expected);
 		CHECK(actual.texture.texture == expected.texture.texture);
 		CHECK(actual.texture.size == expected.texture.size);
 		CHECK(actual.texture.uvRect.left == expected.texture.uvRect.left);
 		CHECK(actual.texture.uvRect.top == expected.texture.uvRect.top);
 		CHECK(actual.texture.uvRect.right == expected.texture.uvRect.right);
 		CHECK(actual.texture.uvRect.bottom == expected.texture.uvRect.bottom);
+	}
+
+	void CheckAtlasPixels(const Glyph& glyph, const Image& expected)
+	{
+		const auto& atlas = glyph.texture.texture;
+		REQUIRE(atlas);
+		REQUIRE(expected);
+		REQUIRE(glyph.texture.size == Float2{ expected.size() });
+		const Point pos{ static_cast<int32>(std::round(glyph.texture.uvRect.left * atlas.width())),
+			static_cast<int32>(std::round(glyph.texture.uvRect.top * atlas.height())) };
+		const RenderTexture target{ expected.size(), atlas.format() };
+		RenderTextureOps::Copy(atlas, Rect{ pos, expected.size() }, target, Rect{ expected.size() });
+		Image pixels;
+		REQUIRE(target.readAsImage(pixels));
+		CHECK(pixels == expected);
 	}
 
 	void CheckSingleGlyph(const FontMethod method, const ReadingDirection direction, const char32 ch, const int32 api)
@@ -254,6 +275,99 @@ TEST_CASE("FontGlyph.preload_matches_drawing")
 	}
 }
 
+TEST_CASE("FontGlyph.directional_cache")
+{
+	constexpr auto horizontal = ReadingDirection::LeftToRight;
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	for (const auto first : { horizontal, vertical })
+	{
+		CAPTURE(first);
+		const auto check = [first](const Font& font, const char32 ch)
+		{
+			INFO("character = " << static_cast<uint32>(ch));
+			const auto id = font.getGlyphIndex(ch);
+			REQUIRE(id != GlyphIndexNotdef);
+			const auto compare = [&](const auto& h, const auto& v)
+			{
+				REQUIRE(h.image == v.image);
+				CHECK_FALSE(font.getTexture());
+				const auto initial = font.getGlyphByGlyphIndex(id, first);
+				REQUIRE(initial.texture.texture);
+				font.setBufferThickness(9);
+				const auto a = font.getGlyphByGlyphIndex(id, horizontal);
+				const auto b = font.getGlyphByGlyphIndex(id, vertical);
+				CheckSameGlyph(initial, (first == horizontal ? a : b));
+				CheckSameMetrics(a, h);
+				CheckSameMetrics(b, v);
+				CHECK(a.texture.texture == b.texture.texture);
+				CHECK(a.texture.uvRect.left == b.texture.uvRect.left);
+				CHECK(a.texture.uvRect.top == b.texture.uvRect.top);
+				CHECK(a.texture.size == b.texture.size);
+				CheckAtlasPixels(b, v.image);
+			};
+
+			if (font.method() == FontMethod::Bitmap)
+			{
+				compare(font.generateBitmapGlyphByGlyphIndex(id, horizontal), font.generateBitmapGlyphByGlyphIndex(id, vertical));
+			}
+			else
+			{
+				compare(font.generateMSDFGlyphByGlyphIndex(id, horizontal), font.generateMSDFGlyphByGlyphIndex(id, vertical));
+				// The first unrelated glyph must not commit the padding of .notdef.
+				CHECK(font.getGlyphByGlyphIndex(GlyphIndexNotdef).bufferThickness == 9);
+			}
+
+			const auto space = font.getGlyphIndex(U' ');
+			REQUIRE(space != GlyphIndexNotdef);
+			const auto blank = font.getGlyphByGlyphIndex(space, vertical);
+			if (font.method() == FontMethod::Bitmap)
+			{
+				CheckSameMetrics(blank, font.generateBitmapGlyphByGlyphIndex(space, vertical));
+			}
+			else
+			{
+				CheckSameMetrics(blank, font.generateMSDFGlyphByGlyphIndex(space, vertical));
+			}
+		};
+
+		for (const auto method : { FontMethod::Bitmap, FontMethod::MSDF })
+		{
+			CAPTURE(method);
+			check(Font{ method, 28, 3, Typeface::CJK_Regular_JP, FontOptions{ .bold = true, .italic = true } }, U'語');
+		}
+		check(Font{ 18, U"../../Test/data/font/strikes.ttf", FontOptions{ .bold = true, .preferEmbeddedBitmap = true } }, U'A');
+		check(Font{ 32, Typeface::ColorEmoji }, U'🍎');
+	}
+}
+
+TEST_CASE("FontGlyph.atlas_updates_and_growth")
+{
+	const Font latin{ 24, Typeface::ChangaOne_Italic };
+	const Font japanese{ 128, Typeface::CJK_Regular_JP };
+	const Font emoji{ 32, Typeface::ColorEmoji };
+	REQUIRE(latin.addFallback(japanese));
+	REQUIRE(latin.addFallback(emoji));
+	const auto first = latin.getGlyphs(U"A日🍎");
+	REQUIRE(first.size() == 3);
+	const auto more = latin.getGlyphs(U"B月🍊C火");
+	REQUIRE(more.size() == 5);
+	CHECK(first[1].texture.texture == more[1].texture.texture);
+	CHECK(first[2].texture.texture == more[2].texture.texture);
+	CheckAtlasPixels(first[1], japanese.generateBitmapGlyph(U'日').image);
+	CheckAtlasPixels(more[1], japanese.generateBitmapGlyph(U'月').image);
+	CheckAtlasPixels(more[4], japanese.generateBitmapGlyph(U'火').image);
+	CheckAtlasPixels(more[2], emoji.generateBitmapGlyph(U'🍊').image);
+
+	// Force a taller fallback atlas. Both the original handle and the new UVs must still sample the same pixels.
+	const auto grown = latin.getGlyphs(U"日春夏秋冬東西南北山川草木花鳥風雪星空海水森林晴雨雲空天地銀河金土青緑白黒朝昼夜光道橋池公園");
+	REQUIRE_FALSE(grown.isEmpty());
+	CHECK(grown.front().texture.texture.height() > first[1].texture.texture.height());
+	CheckSameGlyph(grown.front(), japanese.getGlyph(U'日'));
+	CheckAtlasPixels(first[1], japanese.generateBitmapGlyph(U'日').image);
+	CheckAtlasPixels(grown.front(), japanese.generateBitmapGlyph(U'日').image);
+	CheckAtlasPixels(grown.back(), japanese.generateBitmapGlyph(U'園').image);
+}
+
 TEST_CASE("FontGlyph.colrv1")
 {
 	const Font font{ FontMethod::Bitmap, 48, Typeface::ColorEmoji };
@@ -295,6 +409,23 @@ TEST_CASE("FontGlyph.colrv1_wide_layer")
 	REQUIRE(width > 4096);
 	const auto* row = minus.image[minus.image.height() / 2];
 	CHECK(std::ranges::all_of(row + width / 20, row + width * 19 / 20, [](Color c) { return (c.a == 255); }));
+}
+
+TEST_CASE("FontGlyph.bitmap_image_limit")
+{
+	// A narrow vertical line exceeds the image height limit with only a small FreeType bitmap.
+	const Font font{ FontMethod::Bitmap, 18000, Typeface::Mplus_Regular };
+	REQUIRE(font);
+	constexpr char32 ch = U'│';
+	REQUIRE(font.hasGlyph(ch));
+	REQUIRE(font.generateOutlineGlyph(ch).height > Image::MaxHeight);
+	const auto glyph = font.generateBitmapGlyph(ch);
+	CHECK(glyph.image.isEmpty());
+	CHECK(glyph.glyphIndex == 0);
+	CHECK(glyph.advance == 0);
+	CHECK_FALSE(font.getGlyph(ch).texture.texture);
+	CHECK_FALSE(font.getTexture());
+	CHECK(font.generateBitmapGlyph(U' ').advance > 0);
 }
 
 TEST_CASE("FontGlyph.bitmap_only")

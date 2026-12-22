@@ -12,13 +12,11 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <Siv3D/HashMap.hpp>
-# include <Siv3D/GlyphInfo.hpp>
+# include <Siv3D/Glyph.hpp>
 # include <Siv3D/Image.hpp>
 # include <Siv3D/DynamicTexture.hpp>
 # include <Siv3D/ReadingDirection.hpp>
-# include <Siv3D/ResolvedGlyph.hpp>
-# include <Siv3D/TextureRegion.hpp>
-# include <span>
+# include <Siv3D/Rect.hpp>
 
 namespace s3d
 {
@@ -37,6 +35,14 @@ namespace s3d
 		int16 textureRegionWidth = 0;
 
 		int16 textureRegionHeight = 0;
+
+		[[nodiscard]]
+		FloatRect uvRect(Vec2 invSize) const noexcept
+		{
+			const int32 x = textureRegionLeft;
+			const int32 y = textureRegionTop;
+			return{ (x * invSize.x), (y * invSize.y), ((x + textureRegionWidth) * invSize.x), ((y + textureRegionHeight) * invSize.y) };
+		}
 	};
 
 	class GlyphCacheManager
@@ -53,14 +59,12 @@ namespace s3d
 
 		const Texture& getTexture() const noexcept;
 
+		// 返したポインタは、次に同じ書体へ別のグリフを追加するまで有効。
 		[[nodiscard]]
-		bool cache(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
+		const GlyphCache* cache(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
 
 		[[nodiscard]]
-		bool preload(FontData& font, StringView text, std::span<const ResolvedGlyph> glyphs, uint32 fontIndex, ReadingDirection readingDirection);
-
-		[[nodiscard]]
-		std::pair<GlyphInfo, TextureRegion> getGlyph(GlyphIndex glyphIndex, ReadingDirection readingDirection) const;
+		Glyph getGlyph(const GlyphCache& glyph, char32 codePoint = U'\0') const;
 
 		[[nodiscard]]
 		bool updateTexture();
@@ -79,14 +83,17 @@ namespace s3d
 
 		int32 m_bufferThickness = 0;
 
-		int32 m_padding = 1;
+		static constexpr int32 Padding = 1;
 
-		Point m_penPos{ 0, m_padding };
+		Point m_penPos{ 0, Padding };
 
 		int32 m_currentMaxHeight = 0;
 
-		bool m_isDirty = false;
+		Rect m_dirty{ 0, 0 };
 
-		bool cacheGlyph(InternalGlyphIndex internalGlyphIndex, const Image& glyphImage, const GlyphInfo& glyphInfo, const GlyphCache* other);
+		Vec2 m_invSize{ 0, 0 };
+
+		[[nodiscard]]
+		const GlyphCache* cacheGlyph(int32 baseSize, const Image& glyphImage, const GlyphInfo& glyphInfo);
 	};
 }

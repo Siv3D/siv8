@@ -164,7 +164,11 @@ namespace s3d
 			m_faceInfo.descender	= -(m_face->size->metrics.descender / 64.0f);
 		}
 
-		return RenderBitmapGlyph(m_face, glyphIndex, m_faceInfo, ReadingDirection::LeftToRight, nullptr).image;
+		if (auto glyph = RenderBitmapGlyph(m_face, glyphIndex, m_faceInfo, ReadingDirection::LeftToRight, nullptr))
+		{
+			return std::move(glyph->image);
+		}
+		return{};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -191,6 +195,10 @@ namespace s3d
 			m_faceInfo.descender	= -(m_face->size->metrics.descender / 64.0f);
 		}
 
-		return RenderMSDFGlyph(m_face, glyphIndex, m_faceInfo, bufferSize, ReadingDirection::LeftToRight).image;
+		if (auto glyph = RenderMSDFGlyph(m_face, glyphIndex, m_faceInfo, bufferSize, ReadingDirection::LeftToRight))
+		{
+			return std::move(glyph->image);
+		}
+		return{};
 	}
 }

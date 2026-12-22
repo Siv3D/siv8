@@ -968,7 +968,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	BitmapGlyph FontData::generateBitmapGlyphByGlyphIndex(const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
+	Optional<BitmapGlyph> FontData::generateBitmapGlyphByGlyphIndex(const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
 		return RenderBitmapGlyph(m_face->getFace(), glyphIndex, m_face->getInfo(), readingDirection, m_face->getCOLRv1Renderer());
 	}
@@ -979,7 +979,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 	
-	MSDFGlyph FontData::generateMSDFGlyphByGlyphIndex(const GlyphIndex glyphIndex, const int32 bufferThickness, const ReadingDirection readingDirection)
+	Optional<MSDFGlyph> FontData::generateMSDFGlyphByGlyphIndex(const GlyphIndex glyphIndex, const int32 bufferThickness, const ReadingDirection readingDirection)
 	{
 		return RenderMSDFGlyph(m_face->getFace(), glyphIndex, m_face->getInfo(), bufferThickness, readingDirection);
 	}

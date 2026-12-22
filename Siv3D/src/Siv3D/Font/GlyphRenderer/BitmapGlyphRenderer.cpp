@@ -10,7 +10,9 @@
 //-----------------------------------------------
 
 # include "BitmapGlyphRenderer.hpp"
+# include <Siv3D/SIMD.hpp>
 # include <algorithm>
+# include <bit>
 # include <cmath>
 # include <cstdlib>
 
@@ -50,6 +52,26 @@ namespace s3d
 					const uint8 a = static_cast<uint8>(value * (255 / (Levels - 1)));
 					dst[x] = Color{ a, a };
 				}
+			}
+		}
+
+		// 8 ビットの被覆率を乗算済み白の RGBA 各成分に複製する。
+		void CopyCoverage(const uint8* src, Color* dst, const size_t count)
+		{
+			size_t i = 0;
+
+		# if SIV3D_INTRINSIC(NEON)
+			for (; (i + 16) <= count; i += 16)
+			{
+				const uint8x16_t a = vld1q_u8(src + i);
+				const uint8x16x4_t rgba{ { a, a, a, a } };
+				vst4q_u8(reinterpret_cast<uint8*>(dst + i), rgba);
+			}
+		# endif
+
+			for (; i < count; ++i)
+			{
+				dst[i] = std::bit_cast<Color>(0x01010101u * src[i]);
 			}
 		}
 
@@ -133,10 +155,9 @@ namespace s3d
 		return render(glyphIndex, Size{ size, size }, scale, x, y, (silhouette ? Output::Silhouette : Output::Emoji));
 	}
 
-	BitmapGlyph COLRv1Renderer::renderGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, const ReadingDirection readingDirection)
+	Optional<BitmapGlyph> COLRv1Renderer::renderGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, const ReadingDirection readingDirection)
 	{
-		const bool vertical = (readingDirection == ReadingDirection::TopToBottom);
-		if (::FT_Load_Glyph(face, glyphIndex, (vertical ? FT_LOAD_VERTICAL_LAYOUT : FT_LOAD_NO_BITMAP)))
+		if (not LoadGlyphForImage(face, glyphIndex, info, FontMethod::Bitmap, readingDirection))
 		{
 			return{};
 		}
@@ -172,16 +193,9 @@ namespace s3d
 			glyph.height	= height;
 		}
 
-		if (vertical)
+		if (readingDirection == ReadingDirection::TopToBottom)
 		{
-			glyph.left		= (face->glyph->metrics.vertBearingX / 64.0f);
-			glyph.top		= (face->glyph->metrics.vertBearingY / 64.0f);
-			glyph.advance	= (face->glyph->metrics.vertAdvance / 64.0f);
-
-			if (glyph.top == 0.0f)
-			{
-				glyph.top = ((glyph.advance - glyph.height) / 2.0f);
-			}
+			SetVerticalGlyphMetrics(glyph, face->glyph->metrics, true);
 		}
 		else
 		{
@@ -232,48 +246,16 @@ namespace s3d
 		return image;
 	}
 
-	BitmapGlyph RenderBitmapGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, const ReadingDirection readingDirection, COLRv1Renderer* colr)
+	Optional<BitmapGlyph> RenderBitmapGlyph(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info, const ReadingDirection readingDirection, COLRv1Renderer* colr)
 	{
-		if (info.properties.hasColor)
+		if (colr)
 		{
-			if (colr)
-			{
-				return colr->renderGlyph(face, glyphIndex, info, readingDirection);
-			}
-
-			if (::FT_Load_Glyph(face, glyphIndex, FT_LOAD_COLOR))
-			{
-				return{};
-			}
+			return colr->renderGlyph(face, glyphIndex, info, readingDirection);
 		}
-		else
+
+		if (not LoadGlyphForImage(face, glyphIndex, info, FontMethod::Bitmap, readingDirection))
 		{
-			uint32 loadFlags = FT_LOAD_NO_HINTING;
-
-			if (not info.options.preferEmbeddedBitmap)
-			{
-				loadFlags |= FT_LOAD_NO_BITMAP;
-			}
-
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				loadFlags |= FT_LOAD_VERTICAL_LAYOUT;
-			}
-
-			if (::FT_Load_Glyph(face, glyphIndex, loadFlags))
-			{
-				return{};
-			}
-
-			if (info.options.bold)
-			{
-				::FT_GlyphSlot_Embolden(face->glyph);
-			}
-
-			if (info.options.italic)
-			{
-				::FT_GlyphSlot_Oblique(face->glyph);
-			}
+			return{};
 		}
 
 		if ((face->glyph->format != FT_GLYPH_FORMAT_BITMAP)
@@ -307,6 +289,10 @@ namespace s3d
 				{
 					CopyGrayBitmap<8, 16>(bitmap, image);
 				}
+				else if (bitmap.pitch == image.width())
+				{
+					CopyCoverage(bitmap.buffer, image.data(), image.pixelCount());
+				}
 				else
 				{
 					CopyGrayBitmap<8>(bitmap, image);
@@ -322,6 +308,11 @@ namespace s3d
 				return{};
 			}
 		}
+		else if (bitmap.width && bitmap.rows)
+		{
+			// 画素があるのに画像を作れなかった場合は、空白として登録しない。
+			return none;
+		}
 
 		BitmapGlyph glyph;
 		glyph.glyphIndex	= glyphIndex;
@@ -332,15 +323,7 @@ namespace s3d
 		
 		if (readingDirection == ReadingDirection::TopToBottom)
 		{
-			glyph.left		= (face->glyph->metrics.vertBearingX / 64.0f);
-			glyph.top		= (face->glyph->metrics.vertBearingY / 64.0f);
-			glyph.advance	= (face->glyph->metrics.vertAdvance / 64.0f);
-
-			if ((glyph.left == 0.0f) && (glyph.top == 0.0f) && (glyph.advance == 0.0f))
-			{
-				glyph.left		= -(glyph.width / 2.0f);
-				glyph.advance	= glyph.height;
-			}
+			SetVerticalGlyphMetrics(glyph, face->glyph->metrics);
 		}
 		else
 		{

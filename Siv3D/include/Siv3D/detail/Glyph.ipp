@@ -15,4 +15,9 @@ namespace s3d
 {
 	inline Glyph::Glyph(const GlyphInfo& glyphInfo)
 		: GlyphInfo{ glyphInfo } {}
+
+	inline Glyph::Glyph(const GlyphInfo& glyphInfo, const Texture& atlas, const FloatRect& uv, const Size size, const char32 ch)
+		: GlyphInfo{ glyphInfo }
+		, texture{ atlas, uv, SizeF{ size } }
+		, codePoint{ ch } {}
 }

@@ -140,6 +140,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | ドラッグ選択とコピー、台詞の文字送り、文中のリンクを実装する | [`layout(origin)` で描画と入力の座標をそろえる](../docs/renderer2d/text-line.md#位置照会と文字送り)・[リンクと省略記号の判定](../docs/renderer2d/text-line.md#本文中の語にリンクを付ける) | [選択範囲を保った幅変更と文字送り](../Test/Manual/TextSelection.md) |
 | アイコンを差し替える、太字の書体を選ぶ | [TextIcon](../Siv3D/include/Siv3D/TextIcon.hpp)・[アイコンと書体の選び方](../docs/renderer2d/text-icons.md) | [操作キーの切り替えと太字の比較](../Test/Manual/TextIcon.md) |
 | 文字に輪郭や発光を付ける | [TextStyle](../Siv3D/include/Siv3D/TextStyle.hpp) | [フォントの基本サイズと描画サイズを変えて比較](../Test/Manual/TextStyle.md) |
+| 文字に厚みを付けて立体にする | [字形と文字列の押し出し](guides/mesh3d.md#extruded-text)・[MeshGlyph](../Siv3D/include/Siv3D/MeshGlyph.hpp) | [5 形式の比較と回転表示](../Test/Manual/Glyph.md) |
 | 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp)・[PNG の圧縮設定](../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |
 | 立体を組み立てて OBJ を出力する | [Mesh3D のモデリング](guides/mesh3d.md)・[組み立てと出力](guides/mesh3d-assembly.md) | [組み立て例](../Test/Manual/Mesh3DAssemblyExamples.md)・[出力した OBJ の確認](../docs/mesh3d/preview.md) |
 | 高さマップから地形を作り、境界の陰影をつなげる | [HeightField の高さと勾配](guides/mesh3d.md#height-fields) | [隣り合う地形の法線と陰影を比較する](../Test/Manual/Mesh3DHeightField.md) |

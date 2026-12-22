@@ -30,6 +30,12 @@ namespace s3d
 		Glyph() = default;
 
 		explicit Glyph(const GlyphInfo& glyphInfo);
+
+	private:
+
+		friend class GlyphCacheManager;
+
+		Glyph(const GlyphInfo& glyphInfo, const Texture& atlas, const FloatRect& uv, Size size, char32 ch);
 	};
 }
 

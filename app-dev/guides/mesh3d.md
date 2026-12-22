@@ -64,6 +64,38 @@ vertices still leaves any gaps from unmatched geometry to the caller.
 See [lighting across terrain tiles](../../Test/Manual/Mesh3DHeightField.md)
 for a comparison using the generated meshes.
 
+## Extruded text
+
+Use [Font](../../Siv3D/include/Siv3D/Font.hpp) for a single glyph. Its origin
+is the pen position on the baseline. Keep the polygon if the depth changes,
+or keep the finished mesh if only its placement changes.
+
+```cpp
+const Font font{ 128, Typeface::Bold };
+const auto glyph = font.generateMeshGlyph(U'海', 20);
+const auto letter = font.generatePolygonGlyph(U'B');
+const auto smooth = letter.toMeshGlyph(22);
+const auto hard = letter.toMeshGlyph(22, { .smoothingAngle = 0.0 });
+```
+
+Use `generateMeshGlyphs(text, depth)` for independent meshes. To keep the
+positions of a horizontal label in one mesh, collect its placed polygons
+before extruding them. The resulting mesh uses the label's top left as its
+origin. Overlapping letters remain separate solids.
+
+```cpp
+PolygonGlyph title;
+for (auto& polygons : font(U"Siv3D 8").renderPolygons())
+{
+    title.polygons.append(std::move(polygons));
+}
+const Mesh3D mesh = title.toMeshGlyph(24).mesh;
+```
+
+The text reads from the −Z side with +Y up. In the [OBJ preview](../../docs/mesh3d/preview.md)
+use `--view back` to look at this side. The [glyph example](../../Test/Manual/Glyph.md)
+compares the front face to the original glyph and shows the side walls.
+
 ## Existing API inventory
 
 - `Circle::outer()` already produces a circular point array.

@@ -11,6 +11,7 @@
 
 # include "Siv3DTest.hpp"
 # include <algorithm>
+# include <limits>
 # include "ImageDrawingTestHelper.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp"
@@ -741,3 +742,45 @@ TEST_CASE("MSDFFont.scoped_color_mul_styles")
 }
 
 # endif
+
+TEST_CASE("MSDFFont.oversized_image")
+{
+	const Font large{ FontMethod::MSDF, 20480, Typeface::Mplus_Regular };
+	REQUIRE(large);
+	const auto tooLarge = large.generateMSDFGlyph(U'田');
+	CHECK(tooLarge.image.isEmpty());
+	CHECK(tooLarge.advance == 0);
+	CHECK(large.generateMSDFGlyph(U' ').advance > 0);
+
+	const Font font{ FontMethod::MSDF, 24, Typeface::CJK_Regular_JP };
+	REQUIRE(font);
+	REQUIRE(font.generateMSDFGlyphByGlyphIndex(GlyphIndexNotdef).image);
+	font.setBufferThickness(std::numeric_limits<int32>::max());
+	CHECK(font.generateMSDFGlyph(U'A').image.isEmpty());
+	CHECK_FALSE(font.getGlyph(U'A').texture.texture);
+	CHECK_FALSE(font.getGlyphByGlyphIndex(GlyphIndexNotdef).texture.texture);
+	CHECK_FALSE(font.getTexture());
+	font.setBufferThickness(2);
+	CHECK(font.getGlyph(U'A').texture.texture);
+	CHECK(font.getGlyphByGlyphIndex(GlyphIndexNotdef).texture.size.x > 0);
+}
+
+TEST_CASE("MSDFFont.zero_pixel_stroke_keeps_advance")
+{
+	const Font font{ FontMethod::MSDF, 10, 0, Typeface::Mplus_Regular };
+	REQUIRE(font);
+	const auto id = font.getGlyphIndex(U'-');
+	REQUIRE(id != GlyphIndexNotdef);
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		const auto dash = font.generateMSDFGlyphByGlyphIndex(id, direction);
+		REQUIRE(dash.image.isEmpty());
+		CHECK(dash.glyphIndex == id);
+		CHECK(dash.advance > 0);
+		const auto glyphs = font.getGlyphs(U"A-B", { .direction = direction });
+		REQUIRE(glyphs.size() == 3);
+		CHECK(glyphs[1].advance == dash.advance);
+		CHECK(glyphs[0].texture.size.x > 0);
+		CHECK(glyphs[2].texture.size.x > 0);
+	}
+}

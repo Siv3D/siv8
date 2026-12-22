@@ -14,6 +14,7 @@
 # include <variant>
 # include <Siv3D/Blob.hpp>
 # include <Siv3D/FontMethod.hpp>
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/TextBoundary.hpp>
 # include "IFont.hpp"
@@ -209,7 +210,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		BitmapGlyph generateBitmapGlyphByGlyphIndex(GlyphIndex glyphIndex, ReadingDirection readingDirection);
+		Optional<BitmapGlyph> generateBitmapGlyphByGlyphIndex(GlyphIndex glyphIndex, ReadingDirection readingDirection);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -218,7 +219,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		MSDFGlyph generateMSDFGlyphByGlyphIndex(GlyphIndex glyphIndex, int32 bufferThickness, ReadingDirection readingDirection);
+		Optional<MSDFGlyph> generateMSDFGlyphByGlyphIndex(GlyphIndex glyphIndex, int32 bufferThickness, ReadingDirection readingDirection);
 
 	private:
 

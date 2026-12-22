@@ -175,4 +175,59 @@ namespace s3d
 
 		return properties;
 	}
+
+	bool LoadGlyphForImage(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info,
+		const FontMethod method, const ReadingDirection direction)
+	{
+		const bool vertical = (direction == ReadingDirection::TopToBottom);
+		if ((method == FontMethod::Bitmap) && info.properties.hasColor)
+		{
+			// COLRv1 の画素は HarfBuzz が描く。FreeType は従来どおり送りと縦位置の取得に使う。
+			const FT_Int32 flags = (info.properties.isCOLRv1 ? (vertical ? FT_LOAD_VERTICAL_LAYOUT : FT_LOAD_NO_BITMAP) : FT_LOAD_COLOR);
+			return (::FT_Load_Glyph(face, glyphIndex, flags) == 0);
+		}
+
+		uint32 flags = FT_LOAD_NO_HINTING;
+		if ((method == FontMethod::MSDF) || (not info.options.preferEmbeddedBitmap))
+		{
+			flags |= FT_LOAD_NO_BITMAP;
+		}
+		if (vertical)
+		{
+			flags |= FT_LOAD_VERTICAL_LAYOUT;
+		}
+		if (::FT_Load_Glyph(face, glyphIndex, flags))
+		{
+			return false;
+		}
+		if (info.options.bold)
+		{
+			::FT_GlyphSlot_Embolden(face->glyph);
+		}
+		if (info.options.italic)
+		{
+			::FT_GlyphSlot_Oblique(face->glyph);
+		}
+		return true;
+	}
+
+	void SetVerticalGlyphMetrics(GlyphInfo& glyph, const ::FT_Glyph_Metrics& metrics, const bool colrv1)
+	{
+		glyph.left		= (metrics.vertBearingX / 64.0f);
+		glyph.top		= (metrics.vertBearingY / 64.0f);
+		glyph.advance	= (metrics.vertAdvance / 64.0f);
+
+		if (colrv1)
+		{
+			if (glyph.top == 0.0f)
+			{
+				glyph.top = ((glyph.advance - glyph.height) / 2.0f);
+			}
+		}
+		else if ((glyph.left == 0.0f) && (glyph.top == 0.0f) && (glyph.advance == 0.0f))
+		{
+			glyph.left		= -(glyph.width / 2.0f);
+			glyph.advance	= glyph.height;
+		}
+	}
 }

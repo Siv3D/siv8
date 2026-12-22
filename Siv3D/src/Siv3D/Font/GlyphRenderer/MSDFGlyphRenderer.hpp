@@ -11,10 +11,11 @@
 
 # pragma once
 # include <Siv3D/MSDFGlyph.hpp>
+# include <Siv3D/Optional.hpp>
 # include "../FontUtility.hpp"
 
 namespace s3d
 {
 	[[nodiscard]]
-	MSDFGlyph RenderMSDFGlyph(::FT_Face face, GlyphIndex glyphIndex, const FontFaceInfo& info, int32 bufferThickness, ReadingDirection readingDirection);
+	Optional<MSDFGlyph> RenderMSDFGlyph(::FT_Face face, GlyphIndex glyphIndex, const FontFaceInfo& info, int32 bufferThickness, ReadingDirection readingDirection);
 }
