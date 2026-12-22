@@ -17,6 +17,7 @@
 # include <optional>
 
 # if SIV3D_PLATFORM(WINDOWS)
+# include <iostream>
 # include "../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/D3D11Renderer2DCommandManager.hpp"
 # include <Siv3D/ConstantBuffer/D3D11/ConstantBuffer_D3D11.hpp>
 # include "D3D11TestHelper.hpp"
@@ -986,6 +987,184 @@ TEST_CASE("ConstantBuffer.repeated_scopes_render_snapshots")
 }
 
 # if SIV3D_PLATFORM(WINDOWS)
+
+namespace
+{
+	// A timestamp interval measures the GPU timeline, including any gaps in command delivery.
+	struct ConstantBufferTimer
+	{
+		ID3D11DeviceContext* context;
+		ComPtr<ID3D11Query> disjoint, first, last;
+
+		explicit ConstantBufferTimer(const D3D11Device& device)
+			: context{ device.getContext() }
+		{
+			const D3D11_QUERY_DESC frequency{ D3D11_QUERY_TIMESTAMP_DISJOINT, 0 };
+			const D3D11_QUERY_DESC timestamp{ D3D11_QUERY_TIMESTAMP, 0 };
+			REQUIRE(SUCCEEDED(device.getDevice()->CreateQuery(&frequency, &disjoint)));
+			REQUIRE(SUCCEEDED(device.getDevice()->CreateQuery(&timestamp, &first)));
+			REQUIRE(SUCCEEDED(device.getDevice()->CreateQuery(&timestamp, &last)));
+		}
+
+		void begin() const
+		{
+			context->Begin(disjoint.Get());
+			context->End(first.Get());
+		}
+
+		Optional<double> finish() const
+		{
+			context->End(last.Get());
+			context->End(disjoint.Get());
+			context->Flush();
+
+			const int64 deadline = (Time::GetMillisec() + 5000);
+			const auto read = [&](ID3D11Query* query, auto& result)
+			{
+				for (;;)
+				{
+					const HRESULT hr = context->GetData(query, &result, sizeof(result), D3D11_ASYNC_GETDATA_DONOTFLUSH);
+					if (hr == S_OK) { return; }
+					REQUIRE(hr == S_FALSE);
+					if (Time::GetMillisec() >= deadline) { FAIL("Timed out reading D3D11 timestamps"); }
+					System::Sleep(1);
+				}
+			};
+
+			D3D11_QUERY_DATA_TIMESTAMP_DISJOINT frequency{};
+			read(disjoint.Get(), frequency);
+			if (frequency.Disjoint) { return none; }
+			REQUIRE(frequency.Frequency != 0);
+			UINT64 a = 0, b = 0;
+			read(first.Get(), a);
+			read(last.Get(), b);
+			REQUIRE(b >= a);
+			return (double(b - a) * 1e6 / double(frequency.Frequency));
+		}
+	};
+
+	// Procedural draws never merge. Only the number of PS snapshots changes.
+	void RecordConstantBufferDraws(auto& cb, const uint32 count, const bool changing)
+	{
+		if (changing)
+		{
+			for (uint32 i = 0; i < count; ++i)
+			{
+				(*cb)[0] = (i % 2) ? Float4{ 0, 1, 0, 1 } : Float4{ 1, 0, 0, 1 };
+				const ScopedPSConstantBuffer2D constants{ 2, cb };
+				Graphics2D::DrawTriangles(1);
+			}
+		}
+		else
+		{
+			(*cb)[0] = Float4{ 1, 0, 0, 1 };
+			const ScopedPSConstantBuffer2D constants{ 2, cb };
+			for (uint32 i = 0; i < count; ++i) { Graphics2D::DrawTriangles(1); }
+		}
+	}
+}
+
+TEST_CASE("ConstantBuffer.D3D11.submission_benchmark", "[.benchmark]")
+{
+	const auto& device = Test::RequireD3D11Renderer()->getDevice();
+	const ConstantBufferTimer timer{ device };
+	const ConstantBufferSceneScope state;
+	const bool vsync = Graphics::IsVSyncEnabled();
+	const ScopeExit restore{ [=] { Graphics::SetVSyncEnabled(vsync); } };
+	Graphics::SetVSyncEnabled(false);
+	const std::string source = R"(
+cbuffer Tint : register(b2) { float4 color; }
+float4 VS(uint id : SV_VertexID) : SV_POSITION
+{
+    return float4(id == 2 ? 3.0 : -1.0, id == 1 ? 3.0 : -1.0, 0, 1);
+}
+float4 PS() : SV_TARGET { return color; }
+)";
+	const VertexShader vs = VertexShader::HLSL(source, U"VS");
+	const PixelShader ps = PixelShader::HLSL(source, U"PS");
+	REQUIRE(vs);
+	REQUIRE(ps);
+	const ScopedCustomShader2D shader{ vs, ps };
+	const ScopedScissorRect2D scissor{ none };
+	const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D };
+	const RenderTexture output{ Size{ 1, 1 } };
+	REQUIRE(output);
+	REQUIRE(System::Update());
+
+	ComPtr<IDXGIAdapter> adapter;
+	REQUIRE(SUCCEEDED(device.getDXGIDevice1()->GetAdapter(&adapter)));
+	DXGI_ADAPTER_DESC desc{};
+	REQUIRE(SUCCEEDED(adapter->GetDesc(&desc)));
+	std::cout << "D3D11 adapter=" << Unicode::ToUTF8(Unicode::FromWstring(desc.Description))
+		<< " constantBufferOffsetting=" << device.getFeatures().constantBufferOffsetting << '\n';
+
+	const auto measure = [&](auto& cb, const size_t active)
+	{
+		cb.setActiveSize(active);
+		for (const uint32 count : { 16u, 256u, 4096u })
+		{
+			struct Results { Array<double> record, replay, total, gpu; };
+			Results samples[2];
+			constexpr int32 Warmup = 4, Samples = 15;
+			for (int32 round = -Warmup; round < Samples; ++round)
+			{
+				for (const bool changing : { (round % 2 != 0), (round % 2 == 0) })
+				{
+					CAPTURE(cb.size(), active, count, round, changing);
+					if (round == -1) { output.clear(Palette::Black); }
+					{
+						const ScopedRenderTarget2D target{ output };
+						const auto start = Time::GetNanosec();
+						RecordConstantBufferDraws(cb, count, changing);
+						const int64 record = (Time::GetNanosec() - start);
+						timer.begin();
+						const auto submitted = Time::GetNanosec();
+						Graphics2D::Flush();
+						const int64 replay = (Time::GetNanosec() - submitted);
+						const auto gpu = timer.finish();
+						if (round >= 0)
+						{
+							auto& s = samples[changing];
+							s.record << (record * 0.001);
+							s.replay << (replay * 0.001);
+							s.total << ((record + replay) * 0.001);
+							if (gpu) { s.gpu << *gpu; }
+						}
+					}
+					if (round == -1)
+					{
+						Image pixels;
+						REQUIRE(output.readAsImage(pixels));
+						CHECK(pixels[0][0] == (changing ? Palette::Lime : Palette::Red));
+					}
+					REQUIRE(System::Update());
+					const auto metrics = Profiler::GetFrameMetrics();
+					REQUIRE(metrics.drawCalls == count);
+					REQUIRE(metrics.triangleCount == count);
+				}
+			}
+			for (const bool changing : { false, true })
+			{
+				auto& s = samples[changing];
+				REQUIRE_FALSE(s.gpu.empty());
+				const uint32 updates = (changing ? count : 1);
+				std::cout << "D3D11 CB capacity=" << cb.size() << " active=" << active
+					<< " draws=" << count << " updates=" << updates << " payload=" << (updates * active)
+					<< " record_us=" << s.record.sort()[Samples / 2] << " replay_us=" << s.replay.sort()[Samples / 2]
+					<< " total_us=" << s.total.sort()[Samples / 2] << " gpu_us=" << s.gpu.sort()[s.gpu.size() / 2]
+					<< " gpu_samples=" << s.gpu.size() << '\n';
+			}
+		}
+	};
+	// Run alone, smallest type first. Native buffers grow per slot and never shrink.
+	ConstantBuffer<std::array<Float4, 1>> smallCB;
+	ConstantBuffer<std::array<Float4, 256>> mediumCB;
+	ConstantBuffer<std::array<Float4, 4096>> largeCB;
+	measure(smallCB, 16);
+	measure(mediumCB, 16);
+	measure(mediumCB, 4096);
+	measure(largeCB, 16);
+}
 
 namespace
 {

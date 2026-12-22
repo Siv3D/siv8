@@ -428,3 +428,27 @@ structures explicitly with `Float4` members/arrays.
   Metal creates a fresh render command encoder), so external renderers executing
   *between* `Renderer2D` flushes can freely rebind native slots without leaking
   state into or out of `Renderer2D`.
+
+### Measuring D3D11 custom constants
+
+Run the [benchmark](../../Test/Test_ConstantBuffer.cpp) alone in a fresh process.
+The native buffer grows per stage and slot and keeps its largest allocation.
+Measuring small types first prevents a previous large binding from biasing them.
+
+```powershell
+./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=ConstantBuffer.D3D11.submission_benchmark'
+```
+
+One PS scope per batch and one per draw issue the same number of procedural
+draws to a 1 × 1 target. The shader reads only the first vector. `capacity` is
+the CPU type size and `active` is the copied prefix. `updates` and `payload`
+describe the workload. In the [current replay path](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/CRenderer2D_D3D11.cpp),
+each nonempty custom binding causes one discard map and a copy of the active
+bytes. The payload measures neither driver allocation nor physical GPU traffic.
+
+Times are medians in microseconds per batch. `record_us` covers drawing and
+snapshot creation, `replay_us` covers `Graphics2D::Flush()`, and `total_us`
+uses their sum per sample. `gpu_us` spans the same replay on the
+[GPU timeline](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_query)
+and can include idle gaps. Disjoint intervals are excluded from `gpu_samples`.
+Query waits, readback and presentation are outside the timers.
