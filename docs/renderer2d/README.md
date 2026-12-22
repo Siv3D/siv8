@@ -48,7 +48,8 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [Metal and D3D11 comparison](text-rendering-baseline.md#metal-と-d3d11-の比較) |
   [Text rendering proposals](proposals/text-rendering.md) |
   [Bidirectional paragraph proposal](proposals/text-rendering.md#段落内の双方向処理)
-- **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers)
+- **Upload performance** [CPU writes to upload buffers](#measuring-cpu-writes-to-upload-buffers) |
+  [D3D11 constant updates](#measuring-d3d11-constant-updates)
 - **Manual galleries** [Particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
   [Particle flow fields](../../Test/Manual/ParticleSystem2D.md#particle-flow-fields) |
   [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
@@ -449,9 +450,37 @@ structures explicitly with `Float4` members/arrays.
   encoder. External renderers should establish their own bindings on return.
   Saving a D3D11 binding requires the buffer, first constant and count.
 
-### Measuring D3D11 custom constants
+## Measuring D3D11 constant updates
 
-Run the [benchmark](../../Test/Test_ConstantBuffer.cpp) alone in a fresh process.
+Run each [benchmark](../../Test/Test_ConstantBuffer.cpp) in a fresh process.
+Both report medians in microseconds per batch. `record_us` covers draw
+registration, `replay_us` covers `Graphics2D::Flush()`, and `total_us` uses
+their sum per sample. `gpu_us` spans the same replay on the
+[GPU timeline](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_query)
+and can include idle gaps. Disjoint intervals are excluded from `gpu_samples`.
+Query waits, readback and presentation are outside the timers.
+
+### Standard constants
+
+```powershell
+./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=ConstantBuffer.D3D11.standard_benchmark'
+```
+
+Compare each state change with `fixed` at the same draw count. Alternating
+two scissor widths that both cover the 2 × 1 target keeps the rectangles
+in separate draws. Only `batched` leaves the scissor unchanged and merges
+the rectangles into one draw. All modes use the same pattern shader.
+
+In [D3D11 replay](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/CRenderer2D_D3D11.cpp),
+the first draw after a reset uploads all three [standard buffers](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommon.hpp).
+Translation changes VS b0, additive color changes PS b0, and multiplicative
+color changes both. Pattern background color changes PS b1. `mixed8` and
+`mixed` change all four states every eight draws and every draw respectively.
+Multiple changes to one buffer before a draw share an upload. Differences
+in replay time include state commands and transform calculations as well
+as the uploads.
+
+### Measuring D3D11 custom constants
 
 ```powershell
 ./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=ConstantBuffer.D3D11.submission_benchmark'
@@ -464,10 +493,4 @@ divide 64 KiB by the aligned range size and round down to get updates per map.
 For example, 4,096 updates of 16 B each require 16 maps and occupy 1 MiB
 of aligned ranges across those maps. The 64 KiB `payload` measures bytes
 copied by the CPU. Driver allocation and physical GPU traffic can differ.
-
-Times are medians in microseconds per batch. `record_us` covers drawing and
-snapshot creation, `replay_us` covers `Graphics2D::Flush()`, and `total_us`
-uses their sum per sample. `gpu_us` spans the same replay on the
-[GPU timeline](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_query)
-and can include idle gaps. Disjoint intervals are excluded from `gpu_samples`.
-Query waits, readback and presentation are outside the timers.
+Registration time includes snapshot creation.

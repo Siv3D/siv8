@@ -1043,6 +1043,49 @@ namespace
 		}
 	};
 
+	struct ConstantBufferTimings
+	{
+		Array<double> record, replay, total, gpu;
+
+		void measure(const ConstantBufferTimer& timer, const bool collect, auto&& draw)
+		{
+			const auto start = Time::GetNanosec();
+			draw();
+			const int64 recording = (Time::GetNanosec() - start);
+			timer.begin();
+			const auto submitted = Time::GetNanosec();
+			Graphics2D::Flush();
+			const int64 execution = (Time::GetNanosec() - submitted);
+			const auto interval = timer.finish();
+			if (collect)
+			{
+				record << (recording * 0.001);
+				replay << (execution * 0.001);
+				total << ((recording + execution) * 0.001);
+				if (interval) { gpu << *interval; }
+			}
+		}
+
+		void print()
+		{
+			REQUIRE_FALSE(gpu.empty());
+			const size_t mid = (total.size() / 2);
+			std::cout << " record_us=" << record.sort()[mid] << " replay_us=" << replay.sort()[mid]
+				<< " total_us=" << total.sort()[mid] << " gpu_us=" << gpu.sort()[gpu.size() / 2]
+				<< " gpu_samples=" << gpu.size() << '\n';
+		}
+	};
+
+	void PrintConstantBufferAdapter(const D3D11Device& device)
+	{
+		ComPtr<IDXGIAdapter> adapter;
+		REQUIRE(SUCCEEDED(device.getDXGIDevice1()->GetAdapter(&adapter)));
+		DXGI_ADAPTER_DESC desc{};
+		REQUIRE(SUCCEEDED(adapter->GetDesc(&desc)));
+		std::cout << "D3D11 adapter=" << Unicode::ToUTF8(Unicode::FromWstring(desc.Description))
+			<< " featureLevel=0x" << std::hex << device.getDevice()->GetFeatureLevel() << std::dec << '\n';
+	}
+
 	// Procedural draws never merge. Only the number of PS snapshots changes.
 	void RecordConstantBufferDraws(auto& cb, const uint32 count, const bool changing)
 	{
@@ -1091,20 +1134,14 @@ float4 PS() : SV_TARGET { return color; }
 	REQUIRE(output);
 	REQUIRE(System::Update());
 
-	ComPtr<IDXGIAdapter> adapter;
-	REQUIRE(SUCCEEDED(device.getDXGIDevice1()->GetAdapter(&adapter)));
-	DXGI_ADAPTER_DESC desc{};
-	REQUIRE(SUCCEEDED(adapter->GetDesc(&desc)));
-	std::cout << "D3D11 adapter=" << Unicode::ToUTF8(Unicode::FromWstring(desc.Description))
-		<< " featureLevel=0x" << std::hex << device.getDevice()->GetFeatureLevel() << std::dec << '\n';
+	PrintConstantBufferAdapter(device);
 
 	const auto measure = [&](auto& cb, const size_t active)
 	{
 		cb.setActiveSize(active);
 		for (const uint32 count : { 16u, 256u, 4096u })
 		{
-			struct Results { Array<double> record, replay, total, gpu; };
-			Results samples[2];
+			ConstantBufferTimings samples[2];
 			constexpr int32 Warmup = 4, Samples = 15;
 			for (int32 round = -Warmup; round < Samples; ++round)
 			{
@@ -1114,22 +1151,10 @@ float4 PS() : SV_TARGET { return color; }
 					if (round == -1) { output.clear(Palette::Black); }
 					{
 						const ScopedRenderTarget2D target{ output };
-						const auto start = Time::GetNanosec();
-						RecordConstantBufferDraws(cb, count, changing);
-						const int64 record = (Time::GetNanosec() - start);
-						timer.begin();
-						const auto submitted = Time::GetNanosec();
-						Graphics2D::Flush();
-						const int64 replay = (Time::GetNanosec() - submitted);
-						const auto gpu = timer.finish();
-						if (round >= 0)
+						samples[changing].measure(timer, (round >= 0), [&]
 						{
-							auto& s = samples[changing];
-							s.record << (record * 0.001);
-							s.replay << (replay * 0.001);
-							s.total << ((record + replay) * 0.001);
-							if (gpu) { s.gpu << *gpu; }
-						}
+							RecordConstantBufferDraws(cb, count, changing);
+						});
 					}
 					if (round == -1)
 					{
@@ -1145,14 +1170,10 @@ float4 PS() : SV_TARGET { return color; }
 			}
 			for (const bool changing : { false, true })
 			{
-				auto& s = samples[changing];
-				REQUIRE_FALSE(s.gpu.empty());
 				const uint32 updates = (changing ? count : 1);
 				std::cout << "D3D11 CB capacity=" << cb.size() << " active=" << active
-					<< " draws=" << count << " updates=" << updates << " payload=" << (updates * active)
-					<< " record_us=" << s.record.sort()[Samples / 2] << " replay_us=" << s.replay.sort()[Samples / 2]
-					<< " total_us=" << s.total.sort()[Samples / 2] << " gpu_us=" << s.gpu.sort()[s.gpu.size() / 2]
-					<< " gpu_samples=" << s.gpu.size() << '\n';
+					<< " draws=" << count << " updates=" << updates << " payload=" << (updates * active);
+				samples[changing].print();
 			}
 		}
 	};
@@ -1164,6 +1185,101 @@ float4 PS() : SV_TARGET { return color; }
 	measure(mediumCB, 16);
 	measure(mediumCB, 4096);
 	measure(largeCB, 16);
+}
+
+TEST_CASE("ConstantBuffer.D3D11.standard_benchmark", "[.benchmark]")
+{
+	const auto& device = Test::RequireD3D11Renderer()->getDevice();
+	const ConstantBufferTimer timer{ device };
+	const ConstantBufferSceneScope state;
+	const bool vsync = Graphics::IsVSyncEnabled();
+	const ScopeExit restore{ [=] { Graphics::SetVSyncEnabled(vsync); } };
+	Graphics::SetVSyncEnabled(false);
+	const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D };
+	const RenderTexture output{ Size{ 2, 1 } };
+	REQUIRE(output);
+	REQUIRE(System::Update());
+	PrintConstantBufferAdapter(device);
+
+	// Both patterns use the same shader. A zero radius makes the PS b1 background observable.
+	const PatternParameters yellow = Pattern::PolkaDot{ .background = Palette::Yellow, .radiusScale = 0 };
+	const PatternParameters cyan = Pattern::PolkaDot{ .background = Palette::Cyan, .radiusScale = 0 };
+	struct Workload
+	{
+		const char* name;
+		bool batched = false;
+		bool translate = false;
+		bool add = false;
+		bool multiply = false;
+		bool pattern = false;
+		uint32 group = 1;
+		Color last = Palette::Yellow;
+	};
+	constexpr Workload workloads[] = {
+		{ .name = "batched", .batched = true },
+		{ .name = "fixed" },
+		{ .name = "translate", .translate = true },
+		{ .name = "add", .add = true, .last = Palette::White },
+		{ .name = "multiply", .multiply = true, .last = Palette::Red },
+		{ .name = "pattern", .pattern = true, .last = Palette::Cyan },
+		{ .name = "mixed8", .translate = true, .add = true, .multiply = true, .pattern = true, .group = 8, .last = Palette::Blue },
+		{ .name = "mixed", .translate = true, .add = true, .multiply = true, .pattern = true, .last = Palette::Blue },
+	};
+
+	for (const uint32 count : { 16u, 256u, 4096u })
+	{
+		ConstantBufferTimings samples[std::size(workloads)];
+		constexpr int32 Warmup = 4, Samples = 15;
+		for (int32 round = -Warmup; round < Samples; ++round)
+		{
+			// Rotate the starting workload across rounds.
+			for (size_t i = 0; i < std::size(workloads); ++i)
+			{
+				const size_t index = ((i + static_cast<size_t>(round + Warmup)) % std::size(workloads));
+				const auto& work = workloads[index];
+				CAPTURE(work.name, count, round);
+				if (round == -1) { output.clear(Palette::Black); }
+				{
+					const ScopedRenderTarget2D target{ output };
+					samples[index].measure(timer, (round >= 0), [&]
+					{
+						for (uint32 j = 0; j < count; ++j)
+						{
+							// Both widths cover the entire target. Alternating them keeps the native draw count fixed.
+							const ScopedScissorRect2D clip{ ((not work.batched && (j % 2)) ? 3 : 2), 1 };
+							const bool change = ((j / work.group) % 2 != 0);
+							const float x = ((change && work.translate) ? 1.0f : 0.0f);
+							const Transformer2D transform{ Mat3x2::Translate(x, 0.0f), Transformer2D::Target::SetLocal };
+							const ScopedColorAdd2D add{ ((change && work.add) ? Palette::Blue : Palette::Black),
+								ScopedColorAdd2D::Target::Set };
+							const ScopedColorMul2D mul{ ((change && work.multiply) ? Palette::Red : Palette::White),
+								ScopedColorMul2D::Target::Set };
+							Rect{ 0, 0, 1, 1 }.draw((change && work.pattern) ? cyan : yellow);
+						}
+					});
+				}
+				if (round == -1)
+				{
+					Image pixels;
+					REQUIRE(output.readAsImage(pixels));
+					CHECK(pixels[0][0] == (work.translate ? Palette::Yellow : work.last));
+					CHECK(pixels[0][1] == (work.translate ? work.last : Palette::Black));
+				}
+				REQUIRE(System::Update());
+				const auto metrics = Profiler::GetFrameMetrics();
+				REQUIRE(metrics.drawCalls == (work.batched ? 1u : count));
+				REQUIRE(metrics.triangleCount == (2 * count));
+			}
+		}
+
+		for (size_t i = 0; i < std::size(workloads); ++i)
+		{
+			const auto& work = workloads[i];
+			std::cout << "D3D11 standard mode=" << work.name << " rects=" << count
+				<< " draws=" << (work.batched ? 1u : count);
+			samples[i].print();
+		}
+	}
 }
 
 namespace
