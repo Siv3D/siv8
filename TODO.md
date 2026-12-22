@@ -20,7 +20,6 @@
 
 ## テキストレンダリング
 
-- **HarfBuzz の更新**　[15.2.0](https://github.com/harfbuzz/harfbuzz/releases/tag/15.2.0) 以降を候補に、[更新時の照合手順](docs/development/third-party.md#harfbuzz)で長文の字形形成と縦書きを比較する。hb-ft の縦送り・縦原点のキャッシュで siv8 側のキャッシュを省けるか確認する。
 - **harfbuzz-gpu の調査**　[輪郭を直接描く方式](https://github.com/harfbuzz/harfbuzz/releases/tag/14.0.0)を Metal と D3D11 で試作する。字形と配置をそろえて、小さな和文や拡大・回転した文字の画質を [Bitmap・MSDF](docs/renderer2d/text-layout.md#横書きの計測と描画) と比べる。初回の準備時間、再描画時の GPU 時間、メモリ使用量を測り、[輪郭・影](docs/renderer2d/msdf-font.md#textstyle-units-and-migration)や[独自シェーダ](docs/renderer2d/msdf-font.md#mtsdf-alpha-and-custom-shaders)との両立を調べる。
 - **Windows の代替書体の性能**　[長い RTL の連結と LTR の欠字](docs/renderer2d/text-rendering-baseline.md#windows-での追加測定)でばらついた処理時間を、同じ書体・ビルド条件で旧版と交互に測る。
 - **手動確認**　[手紙の作例](Test/Manual/TextSelection.md)で実際にドラッグして幅を変え、Cmd / Ctrl + C でコピーした本文・画像の代替文を貼り付けて確認する。

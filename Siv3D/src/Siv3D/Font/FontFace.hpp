@@ -94,8 +94,6 @@ namespace s3d
 		{
 			::hb_font_t* hbFont = nullptr;
 
-			::hb_font_t* hbVerticalFont = nullptr;
-
 			::hb_buffer_t* hbBuffer = nullptr;
 
 			~HarfBuzzObjects();
