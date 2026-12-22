@@ -211,17 +211,27 @@ Update the [shared headers](../../Siv3D/src/ThirdParty-prebuilt/harfbuzz/),
 [macOS archives](../../Siv3D/lib/macOS/harfbuzz/) and [Windows libraries](../../Siv3D/lib/Windows/harfbuzz/)
 together. Use the installed headers, including the generated `hb-features.h`.
 Build static `harfbuzz` and `harfbuzz-raster` from the same source, with the
-bundled FreeType and zlib. Windows x64 uses the suffix `_d` on both Debug
-libraries. The [15.2.0 distribution](https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz)
+bundled FreeType and zlib. The [15.2.0 distribution](https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz)
 has SHA-256 `e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb`.
 
-On macOS use a fresh CMake Release build for arm64 with deployment target
-13.4. Set `BUILD_SHARED_LIBS=OFF`, `HB_HAVE_FREETYPE=ON`, `HB_BUILD_RASTER=ON`
-and `CMAKE_DISABLE_FIND_PACKAGE_PNG=ON`. Disable `HB_HAVE_CORETEXT` and
+Use a fresh CMake build with `BUILD_SHARED_LIBS=OFF`, `HB_HAVE_FREETYPE=ON`,
+`HB_BUILD_RASTER=ON` and `CMAKE_DISABLE_FIND_PACKAGE_PNG=ON`. Disable
 `HB_BUILD_{SUBSET,GPU,VECTOR,UTILS}`. Point both `FREETYPE_INCLUDE_DIR_ft2build`
-and `FREETYPE_INCLUDE_DIR_freetype2` at the vendored FreeType include root,
-`FREETYPE_LIBRARY_RELEASE` at its archive and `CMAKE_REQUIRED_LIBRARIES` at
-the bundled `libz.a`. Check that CMake detects `FT_Get_Transform`,
+and `FREETYPE_INCLUDE_DIR_freetype2` at the vendored FreeType include root.
+
+- **macOS arm64** uses Release with deployment target 13.4. Disable
+  `HB_HAVE_CORETEXT`, set `FREETYPE_LIBRARY_RELEASE` to the FreeType archive
+  and set `CMAKE_REQUIRED_LIBRARIES` to the bundled `libz.a`.
+- **Windows x64** uses `/MT /O2 /Ob2 /DNDEBUG` for Release and `/MTd /O2 /Ob0`
+  for Debug, both without PDBs or LTCG. Set `CMAKE_DEBUG_POSTFIX=_d` for both
+  targets. Keep CMake's separate translation units. Point `FREETYPE_LIBRARY_RELEASE`
+  and `FREETYPE_LIBRARY_DEBUG` at `freetype.lib` and `freetype_d.lib`.
+  Set `CMAKE_TRY_COMPILE_CONFIGURATION=Release` and supply the bundled
+  `libpng16.lib` and `zlib.lib` in `CMAKE_REQUIRED_LIBRARIES`. FreeType's link
+  probes need these even with PNG decoding disabled in HarfBuzz.
+
+Check that `hb-features.h` enables only `HB_HAS_FREETYPE` and `HB_HAS_RASTER`.
+Check that CMake detects `FT_Get_Transform`,
 `FT_Done_MM_Var` and both `FT_Get_Var_Blend_Coordinates` and
 `FT_Set_Var_Blend_Coordinates` before installing. Missing transitive
 dependencies during these probes can silently disable variable font support.
