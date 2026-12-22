@@ -291,7 +291,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual Glyph getGlyphByGlyphIndex(Font::IDType handleID, GlyphIndex glyphIndex, ReadingDirection readingDirection) = 0;
+		virtual Glyph getGlyphByGlyphIndex(Font::IDType handleID, GlyphIndex glyphIndex, ReadingDirection readingDirection, char32 codePoint = U'\0') = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

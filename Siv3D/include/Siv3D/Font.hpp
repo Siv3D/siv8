@@ -59,6 +59,10 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief フォント
+	/// @remark 単体のグリフを取得・生成するときは代替書体を使いません。横書きの左から右への char32 指定は
+	/// 文字に直接対応する字形を使います。合字や異体字セレクタを含む文字は StringView で指定します。
+	/// @remark 欠字や単一のグリフにならない文字列はインデックス 0 の欠字用グリフになります。
+	/// 空のフォントや範囲外のインデックスでは空のグリフを返します。描く部分のない空白でも送りは保持されます。
 	/// @remark MSDF フォントの `bufferThickness` は、基本サイズで各グリフの周囲に確保する余白です（既定は各辺 2 ピクセル）。
 	/// 太い輪郭や影、外光を描く場合は、外側の輪郭、影の移動量、ぼかしや外光の半径が収まる余白を作成時に指定します。
 	/// 例えば基本サイズ 60、外側の輪郭 4%、下向きの影 5% なら、`Font{ FontMethod::MSDF, 60, 8 }` が目安です。
@@ -471,8 +475,7 @@ namespace s3d
 		/// @brief 指定した文字の、このフォント内でのグリフインデックスを返します。
 		/// @param ch 文字
 		/// @param readingDirection テキストの方向
-		/// @remark char32 型の要素 1 つでは表現できない文字のための関数です。
-		/// @return このフォント内でのグリフインデックス
+		/// @return このフォント内でのグリフインデックス。欠字、空文字列、複数のグリフになる場合は 0
 		[[nodiscard]]
 		GlyphIndex getGlyphIndex(StringView ch, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
@@ -524,7 +527,7 @@ namespace s3d
 		/// @brief 指定した文字のグリフの水平方向のアドバンス幅を返します。
 		/// @param ch 文字
 		/// @param readingDirection テキストの方向
-		/// @return 水平方向のアドバンス幅
+		/// @return 水平方向のアドバンス幅。空文字列は 0、複数のグリフになる場合は欠字の送り
 		[[nodiscard]]
 		double getXAdvance(StringView ch, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
@@ -554,7 +557,7 @@ namespace s3d
 
 		/// @brief 指定した文字のグリフの垂直方向のアドバンス幅を返します。
 		/// @param ch 文字
-		/// @return 垂直方向のアドバンス幅
+		/// @return 垂直方向のアドバンス幅。空文字列は 0、複数のグリフになる場合は欠字の送り
 		[[nodiscard]]
 		double getYAdvance(StringView ch) const;
 

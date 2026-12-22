@@ -434,7 +434,7 @@ namespace s3d
 
 	Optional<float> FontFace::getYAdvanceByGlyphIndex(const GlyphIndex glyphIndex)
 	{
-		if (not m_face)
+		if (m_info.properties.numGlyphs <= glyphIndex)
 		{
 			return none;
 		}
@@ -456,6 +456,10 @@ namespace s3d
 		if (shapeRun(ch, { 0, ch.size() }, HB_SCRIPT_HAN, HB_LANGUAGE_INVALID, ReadingDirection::TopToBottom,
 			EnableLigatures::Yes, glyphs, positions) && (not positions.empty()))
 		{
+			if (positions.size() != 1)
+			{
+				return getYAdvanceByGlyphIndex(GlyphIndexNotdef).value_or(0.0f);
+			}
 			return (-positions.front().y_advance / 64.0f);
 		}
 		return 0.0f;
@@ -510,7 +514,7 @@ namespace s3d
 
 	String FontFace::getGlyphNameByGlyphIndex(const GlyphIndex glyphIndex)
 	{
-		if (not m_face)
+		if (m_info.properties.numGlyphs <= glyphIndex)
 		{
 			return{};
 		}

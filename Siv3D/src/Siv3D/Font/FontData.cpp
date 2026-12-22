@@ -233,6 +233,10 @@ namespace s3d
 
 	double FontData::getXAdvanceByGlyphIndex(const GlyphIndex glyphIndex)
 	{
+		if (getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return 0.0;
+		}
 		return m_face->getXAdvanceByGlyphIndex(glyphIndex, getInfo().hinting).value_or(0.0);
 	}
 

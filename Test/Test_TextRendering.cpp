@@ -898,3 +898,83 @@ TEST_CASE("TextRendering.updates_benchmark", "[.benchmark]")
 	Measure("print-8-lines", line.size() * 8, [&] { log.draw(); return 1; });
 	Graphics2D::Flush();
 }
+
+TEST_CASE("TextRendering.glyph_generation_benchmark", "[.benchmark]")
+{
+	const Font font{ FontMethod::Bitmap, FontSize, Typeface::CJK_Regular_JP };
+	const GlyphIndex index = font.getGlyphIndex(U'語');
+	REQUIRE(index != 0);
+	Measure("index-char", 1, [&] { return font.getGlyphIndex(U'語'); }, 512);
+	Measure("index-string", 1, [&] { return font.getGlyphIndex(U"語"); }, 128);
+	Measure("bitmap-char", 1, [&] { return font.generateBitmapGlyph(U'語').image.width(); }, 32);
+	Measure("bitmap-string", 1, [&] { return font.generateBitmapGlyph(U"語").image.width(); }, 32);
+	Measure("bitmap-index", 1, [&] { return font.generateBitmapGlyphByGlyphIndex(index).image.width(); }, 32);
+	Measure("outline-index", 1, [&] { return font.generateOutlineGlyphByGlyphIndex(index).rings.size(); }, 32);
+	Measure("polygon-index", 1, [&] { return font.generatePolygonGlyphByGlyphIndex(index).polygons.size(); }, 16);
+	const Font bold{ FontMethod::Bitmap, FontSize, Typeface::CJK_Regular_JP, FontOptions{ .bold = true } };
+	const Font emoji{ FontMethod::Bitmap, FontSize, Typeface::ColorEmoji };
+	Measure("bitmap-bold", 1, [&] { return bold.generateBitmapGlyph(U'語').image.width(); }, 16);
+	Measure("bitmap-color", 1, [&] { return emoji.generateBitmapGlyph(U'😀').image.width(); }, 8);
+	for (const int32 size : { 16, 40, 96, 256 })
+	{
+		const Font msdf{ FontMethod::MSDF, size, 2, Typeface::CJK_Regular_JP };
+		std::cout << "glyph baseSize=" << size << '\n';
+		Measure("msdf-simple", 1, [&] { return msdf.generateMSDFGlyph(U'A').image.width(); });
+		Measure("msdf-complex", 1, [&] { return msdf.generateMSDFGlyph(U'語').image.width(); });
+		msdf.setBufferThickness(8);
+		Measure("msdf-padded", 1, [&] { return msdf.generateMSDFGlyph(U'語').image.width(); });
+	}
+	for (const StringView s : { U"AB8i@oMgjW01田語日本", U"語語語語語語語語語語語語語語語語", U"B8@i田語 B8@i田語 B8" })
+	{
+		std::cout << "glyph text=" << Unicode::ToUTF8(s) << '\n';
+		Measure("outline-batch", s.size(), [&] { return font.generateOutlineGlyphs(s).size(); }, 8);
+		Measure("polygon-batch", s.size(), [&] { return font.generatePolygonGlyphs(s).size(); }, 4);
+	}
+}
+
+TEST_CASE("TextRendering.glyph_cache_benchmark", "[.benchmark]")
+{
+	constexpr StringView text = U"AB8i@oMgjW01田語日本";
+	for (const FontMethod method : { FontMethod::Bitmap, FontMethod::MSDF })
+	{
+		std::cout << "glyph cache=" << ((method == FontMethod::Bitmap) ? "Bitmap" : "MSDF") << '\n';
+		Samples first{}, separate{}, together{}, vertical{};
+		double sum = 0;
+		for (size_t i = 0; i < first.size(); ++i)
+		{
+			const Font a{ method, FontSize, Typeface::CJK_Regular_JP };
+			const Font b{ method, FontSize, Typeface::CJK_Regular_JP };
+			first[i] = MeasureBatch([&] { return a.getGlyph(U'A').width; }, 1, sum);
+			separate[i] = MeasureBatch([&]
+			{
+				double width = 0;
+				for (const auto ch : text.substr(1))
+				{
+					width += a.getGlyph(ch).width;
+				}
+				return width;
+			}, 1, sum);
+			together[i] = MeasureBatch([&] { return b.getGlyphs(text).size(); }, 1, sum);
+			const auto glyphs = b.getGlyphs(text);
+			vertical[i] = MeasureBatch([&]
+			{
+				double height = 0;
+				for (const auto& glyph : glyphs)
+				{
+					height += b.getGlyphByGlyphIndex(glyph.glyphIndex, ReadingDirection::TopToBottom).height;
+				}
+				return height;
+			}, 1, sum);
+		}
+		REQUIRE(sum > 0);
+		Report("cache-first", 1, first);
+		Report("cache-incremental", (text.size() - 1), separate);
+		Report("cache-batch", text.size(), together);
+		Report("cache-to-vertical", text.size(), vertical);
+
+		const Font font{ method, FontSize, Typeface::CJK_Regular_JP };
+		const auto index = font.getGlyphIndex(U'語');
+		Measure("cache-hit-index", 1, [&] { return font.getGlyphByGlyphIndex(index).width; }, 512);
+		Measure("cache-hit-batch", text.size(), [&] { return font.getGlyphs(text).size(); }, 64);
+	}
+}

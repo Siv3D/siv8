@@ -404,6 +404,10 @@ namespace s3d
 	OutlineGlyph CFont::generateOutlineGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const CloseRing closeRing, const ReadingDirection readingDirection)
 	{
 		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return{};
+		}
 		return RenderOutlineGlyph(font->getFace(), glyphIndex, closeRing, font->getInfo(), readingDirection);
 	}
 
@@ -441,6 +445,10 @@ namespace s3d
 	PolygonGlyph CFont::generatePolygonGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
 		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return{};
+		}
 		return RenderPolygonGlyph(font->getFace(), glyphIndex, font->getInfo(), readingDirection);
 	}
 
@@ -477,7 +485,12 @@ namespace s3d
 
 	BitmapGlyph CFont::generateBitmapGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
-		return m_fonts[handleID]->generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection);
+		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return{};
+		}
+		return font->generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -488,7 +501,12 @@ namespace s3d
 
 	MSDFGlyph CFont::generateMSDFGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
-		return m_fonts[handleID]->generateMSDFGlyphByGlyphIndex(glyphIndex, getBufferThickness(handleID), readingDirection);
+		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return{};
+		}
+		return font->generateMSDFGlyphByGlyphIndex(glyphIndex, getBufferThickness(handleID), readingDirection);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -508,7 +526,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Glyph CFont::getGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
+	Glyph CFont::getGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection, const char32 codePoint)
 	{
 		const auto& font = m_fonts[handleID];
 		auto& cache = font->getGlyphCache();
@@ -521,6 +539,7 @@ namespace s3d
 		auto [glyphInfo, textureRegion] = cache.getGlyph(glyphIndex, readingDirection);
 		Glyph glyph{ glyphInfo };
 		glyph.texture = std::move(textureRegion);
+		glyph.codePoint = codePoint;
 		return glyph;
 	}
 

@@ -446,6 +446,10 @@ namespace s3d
 
 	double Font::getXAdvance(const StringView ch, const ReadingDirection readingDirection) const
 	{
+		if (ch.isEmpty())
+		{
+			return 0.0;
+		}
 		const GlyphIndex glyphIndex = SIV3D_ENGINE(Font)->getGlyphIndex(m_handle->id(), ch, readingDirection);
 		return getXAdvanceByGlyphIndex(glyphIndex);
 	}
@@ -681,14 +685,14 @@ namespace s3d
 	{
 		const auto handleID = m_handle->id();
 		const GlyphIndex glyphIndex = SIV3D_ENGINE(Font)->getGlyphIndex(handleID, codePoint, readingDirection);
-		return SIV3D_ENGINE(Font)->getGlyphByGlyphIndex(handleID, glyphIndex, readingDirection);
+		return SIV3D_ENGINE(Font)->getGlyphByGlyphIndex(handleID, glyphIndex, readingDirection, codePoint);
 	}
 
 	Glyph Font::getGlyph(const StringView ch, const ReadingDirection readingDirection) const
 	{
 		const auto handleID = m_handle->id();
 		const GlyphIndex glyphIndex = SIV3D_ENGINE(Font)->getGlyphIndex(handleID, ch, readingDirection);
-		return SIV3D_ENGINE(Font)->getGlyphByGlyphIndex(handleID, glyphIndex, readingDirection);
+		return SIV3D_ENGINE(Font)->getGlyphByGlyphIndex(handleID, glyphIndex, readingDirection, (ch.isEmpty() ? U'\0' : ch.front()));
 	}
 
 	////////////////////////////////////////////////////////////////

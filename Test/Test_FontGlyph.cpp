@@ -58,6 +58,7 @@ namespace
 		CHECK((index == 0) == (ch == U'\U0010FFFF'));
 		const Glyph actual = GetSingleGlyph(font, ch, direction, api);
 		REQUIRE(actual.glyphIndex == index);
+		CHECK(actual.codePoint == ((api == 2) ? U'\0' : ch));
 		REQUIRE(actual.texture.texture);
 		CHECK(actual.texture.size.x >= 0);
 		CHECK(actual.texture.size.y >= 0);
@@ -770,6 +771,60 @@ TEST_CASE("FontGlyph.fallback_assets")
 	}
 }
 
+TEST_CASE("FontGlyph.single_glyph_contract")
+{
+	const Font font{ FontMethod::Bitmap, 48, Typeface::Regular };
+	REQUIRE(font);
+	const Glyph notdef = font.getGlyphByGlyphIndex(GlyphIndexNotdef);
+	REQUIRE(notdef.texture.texture);
+	CHECK(notdef.codePoint == U'\0');
+	CHECK_FALSE(font.hasGlyph(U"AB"));
+	CHECK(font.getGlyphIndex(U"AB") == GlyphIndexNotdef);
+	const Glyph multiple = font.getGlyph(U"AB");
+	CheckSameGlyph(multiple, notdef);
+	CHECK(multiple.codePoint == U'A');
+	CHECK(font.getXAdvance(U"AB") == font.getXAdvanceByGlyphIndex(GlyphIndexNotdef));
+	CHECK(font.getYAdvance(U"AB") == font.getYAdvanceByGlyphIndex(GlyphIndexNotdef));
+	CHECK(font.getXAdvance(U"") == 0);
+	CHECK(font.getYAdvance(U"") == 0);
+	CHECK(font.getGlyph(U"").codePoint == U'\0');
+	CHECK(font.getGlyph(U"\U0010FFFF").codePoint == U'\U0010FFFF');
+	CHECK(font.generateOutlineGlyph(U"AB").rings == font.generateOutlineGlyphByGlyphIndex(0).rings);
+
+	const Font empty;
+	CHECK_FALSE(empty.getGlyph(U'A').texture.texture);
+	CHECK(empty.getGlyph(U'A').codePoint == U'\0');
+	CHECK(empty.getYAdvance(U'A') == 0);
+	CHECK(empty.generateOutlineGlyph(U'A').rings.isEmpty());
+	CHECK(empty.generatePolygonGlyph(U'A').polygons.isEmpty());
+	CHECK(empty.generateBitmapGlyph(U'A').image.isEmpty());
+	CHECK(empty.generateMSDFGlyph(U'A').image.isEmpty());
+}
+
+TEST_CASE("FontGlyph.bearings_and_padding")
+{
+	const Font font{ FontMethod::MSDF, 64, 5, Typeface::Mplus_Regular, FontOptions{ .italic = true } };
+	REQUIRE(font);
+	const auto outline = font.generateOutlineGlyph(U'j');
+	const auto bitmap = font.generateBitmapGlyph(U'j');
+	const auto msdf = font.generateMSDFGlyph(U'j');
+	REQUIRE(bitmap.left < 0);
+	CHECK(bitmap.bufferThickness == 0);
+	CHECK(outline.bufferThickness == 0);
+	CHECK(msdf.bufferThickness == 5);
+	CHECK(msdf.image.width() == (msdf.width + 10));
+	CHECK(msdf.image.height() == (msdf.height + 10));
+	CHECK(msdf.getBase(2) == Vec2{ 2 * (msdf.left - 5), 2 * (-msdf.top - 5) });
+	CHECK(msdf.getOffset() == (msdf.getBase() + Vec2{ 0, msdf.ascender }));
+	CHECK(Abs(bitmap.left - msdf.left) <= 1);
+	CHECK(Abs(bitmap.top - msdf.top) <= 1);
+	CHECK(bitmap.descender > 0);
+	CHECK(bitmap.ascender == outline.ascender);
+	CHECK(bitmap.descender == outline.descender);
+	CHECK(bitmap.advance == outline.advance);
+	CHECK(msdf.advance == outline.advance);
+}
+
 TEST_CASE("FontGlyph.invalid_index")
 {
 	for (const FontMethod method : { FontMethod::Bitmap, FontMethod::MSDF })
@@ -777,8 +832,16 @@ TEST_CASE("FontGlyph.invalid_index")
 		const Font font{ method, 32, Typeface::Regular };
 		REQUIRE(font);
 		CHECK_FALSE(font.getGlyphByGlyphIndex(font.glyphCount()).texture.texture);
+		const GlyphIndex invalid = font.glyphCount();
+		CHECK(font.getGlyphNameByGlyphIndex(invalid).isEmpty());
+		CHECK(font.getXAdvanceByGlyphIndex(invalid) == 0);
+		CHECK(font.getYAdvanceByGlyphIndex(invalid) == 0);
+		CHECK(font.generateOutlineGlyphByGlyphIndex(invalid).rings.isEmpty());
+		CHECK(font.generatePolygonGlyphByGlyphIndex(invalid).polygons.isEmpty());
+		CHECK(font.generateBitmapGlyphByGlyphIndex(invalid).image.isEmpty());
+		CHECK(font.generateMSDFGlyphByGlyphIndex(invalid).image.isEmpty());
 		CHECK(font.getGlyph(U'A').texture.texture);
-		CHECK_FALSE(font.getGlyphByGlyphIndex(font.glyphCount()).texture.texture);
+		CHECK_FALSE(font.getGlyphByGlyphIndex(invalid).texture.texture);
 	}
 }
 
