@@ -186,6 +186,44 @@ TEST_CASE("Font.glyph_space_and_notdef")
 	}
 }
 
+TEST_CASE("FontGlyph.empty_outline_metrics")
+{
+	const Font font{ FontMethod::Bitmap, 16, U"../../Test/data/font/strikes.ttf" };
+	REQUIRE(font);
+	const auto space = font.getGlyphIndex(U' ');
+	REQUIRE(space != GlyphIndexNotdef);
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		CAPTURE(direction);
+		const auto bitmap = font.generateBitmapGlyphByGlyphIndex(space, direction);
+		REQUIRE(bitmap.advance > 0);
+		for (const auto close : { CloseRing::No, CloseRing::Yes })
+		{
+			const auto outline = font.generateOutlineGlyphByGlyphIndex(space, close, direction);
+			CHECK(outline.glyphIndex == space);
+			CHECK(outline.rings.isEmpty());
+			CHECK(outline.width == 0);
+			CHECK(outline.height == 0);
+			CHECK(outline.advance == bitmap.advance);
+		}
+
+		const auto polygon = font.generatePolygonGlyph(U' ', direction);
+		CHECK(polygon.glyphIndex == space);
+		CHECK(polygon.polygons.isEmpty());
+		CHECK(polygon.width == 0);
+		CHECK(polygon.height == 0);
+		CHECK(polygon.advance == bitmap.advance);
+	}
+
+	const auto glyphs = font.generateOutlineGlyphs(U"A A");
+	REQUIRE(glyphs.size() == 3);
+	CHECK(glyphs[0].width > 0);
+	CHECK(glyphs[1].width == 0);
+	CHECK(glyphs[1].height == 0);
+	CHECK(glyphs[1].advance == 6);
+	CHECK(glyphs[2].rings == glyphs[0].rings);
+}
+
 TEST_CASE("FontGlyph.preload_matches_drawing")
 {
 	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })

@@ -120,8 +120,7 @@ namespace s3d
 			return 0;
 		}
 
-		[[nodiscard]]
-		static Array<LineString> GetOutlineGlyph(FT_Face face, GlyphBBox& bbox, const s3d::CloseRing closeRing)
+		static void SetOutline(OutlineGlyph& glyph, FT_Face face, const s3d::CloseRing closeRing)
 		{
 			const FT_Outline_Funcs outlineFuncs = {
 				.move_to = &MoveTo,
@@ -134,9 +133,10 @@ namespace s3d
 
 			OutlineData userData;
 
-			if (::FT_Outline_Decompose(&face->glyph->outline, &outlineFuncs, &userData) != 0)
+			if ((face->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
+				|| (::FT_Outline_Decompose(&face->glyph->outline, &outlineFuncs, &userData) != 0))
 			{
-				return{};
+				return;
 			}
 
 			if (userData.ring)
@@ -145,14 +145,16 @@ namespace s3d
 				userData.rings.push_back(userData.ring);
 			}
 
-			if (not userData.rings)
-			{
-				return{};
-			}
-
 			for (auto& ring : userData.rings)
 			{
 				ring.unique_consecutive();
+			}
+
+			// 単一点に縮退した輪郭は、終点の除去後に空になるため除外する。
+			userData.rings.erase_all_if([](const LineString& ring) { return (ring.size() < 2); });
+			if (not userData.rings)
+			{
+				return;
 			}
 
 			const auto orientation = ::FT_Outline_Get_Orientation(&face->glyph->outline);
@@ -214,16 +216,9 @@ namespace s3d
 				}
 			}
 
-			bbox.xMin = t.xMin;
-			bbox.yMin = t.yMin;
-			bbox.xMax = t.xMax;
-			bbox.yMax = t.yMax;
-			//bbox.xMin = std::round(t.xMin);
-			//bbox.yMin = std::round(t.yMin);
-			//bbox.xMax = std::round(t.xMax);
-			//bbox.yMax = std::round(t.yMax);
-
-			return userData.rings;
+			glyph.width = static_cast<float>(t.xMax - t.xMin);
+			glyph.height = static_cast<float>(t.yMax - t.yMin);
+			glyph.rings = std::move(userData.rings);
 		}
 	}
 
@@ -251,13 +246,8 @@ namespace s3d
 			::FT_GlyphSlot_Oblique(face->glyph);
 		}
 		
-		GlyphBBox bbox;
-		Array<LineString> rings = GetOutlineGlyph(face, bbox, closeRing);
-
 		OutlineGlyph glyph;
 		glyph.glyphIndex	= glyphIndex;
-		glyph.width			= static_cast<float>(bbox.xMax - bbox.xMin);
-		glyph.height		= static_cast<float>(bbox.yMax - bbox.yMin);
 		glyph.ascender		= info.ascender;
 		glyph.descender		= info.descender;
 		
@@ -274,7 +264,7 @@ namespace s3d
 			glyph.advance	= (face->glyph->metrics.horiAdvance / 64.0f);
 		}
 		
-		glyph.rings			= std::move(rings);
+		SetOutline(glyph, face, closeRing);
 		return glyph;
 	}
 }
