@@ -3495,6 +3495,9 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\freetype\freetype\internal\services\svttglyf.h">
       <Filter>src\ThirdParty-prebuilt\freetype\freetype\internal\services</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\freetype\freetype\internal\services\svvarc.h">
+      <Filter>src\ThirdParty-prebuilt\freetype\freetype\internal\services</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\freetype\freetype\internal\services\svwinfnt.h">
       <Filter>src\ThirdParty-prebuilt\freetype\freetype\internal\services</Filter>
     </ClInclude>

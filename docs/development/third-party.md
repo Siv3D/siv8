@@ -175,9 +175,9 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
 ## FreeType
 
 Use the [release tarball](https://freetype.org/download.html) for the version in
-[ThirdParty.md](../../ThirdParty.md). For 2.13.3 the SHA-256 of
-`freetype-2.13.3.tar.xz` is
-`0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289`.
+[ThirdParty.md](../../ThirdParty.md). For 2.15.0 the SHA-256 of
+`freetype-2.15.0.tar.xz` is
+`93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5`.
 Copy the upstream `include/freetype/` and `include/ft2build.h` to
 [the shared headers](../../Siv3D/src/ThirdParty-prebuilt/freetype). Omit
 `include/dlg/` and keep the platform-specific generated configuration in the
@@ -196,14 +196,26 @@ cmake -S "$src" -B "$build" -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DBUILD_SHARED_LIBS=OFF \
   -DFT_REQUIRE_ZLIB=ON -DZLIB_INCLUDE_DIR="$PWD/Siv3D/src/ThirdParty-prebuilt/zlib" \
   -DZLIB_LIBRARY="$PWD/Siv3D/lib/macOS/zlib/libz.a" \
-  -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON
+  -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON -DFT_DISABLE_HVF=ON
 ZERO_AR_DATE=1 cmake --build "$build" --target freetype
 ```
 
 Compare the archive members and external references with `ar -t` and `nm`
 before replacing [libfreetype.a](../../Siv3D/lib/macOS/freetype/libfreetype.a).
-Check Windows Debug and Release as well. Run `TextShaping.library_versions`
-on both platforms and repeat the [shaping and rendering checks](../renderer2d/text-rendering-baseline.md#再現手順).
+On Windows x64, keep PNG support for embedded glyphs. The existing archives
+use the bundled libpng and FreeType's internal gzip implementation. Keep
+`/MT` for Release and `/MTd` for Debug. Check both archive configurations
+and the [hb-ft link probes](#harfbuzz) when rebuilding HarfBuzz.
+
+Run `TextShaping.library_versions`, `FontGlyph.embedded_bitmaps` and
+`FontGlyph.bitmap_only` on both platforms and repeat the
+[shaping and rendering checks](../renderer2d/text-rendering-baseline.md#再現手順).
+FreeType 2.14 and later can load bitmap-only TrueType glyphs even with
+`FT_LOAD_NO_BITMAP`. An empty outline must preserve the advance and have
+zero dimensions. The [bitmap-only fixture](../../Test/data/font/bitmap-only.ttf)
+was made from [strikes.ttf](../../Test/data/font/strikes.ttf) with fontTools
+`TTFont`, removing `glyf` and `loca` with timestamp and bounds recalculation
+disabled.
 
 ## HarfBuzz
 

@@ -296,6 +296,39 @@ TEST_CASE("FontGlyph.colrv1_wide_layer")
 	CHECK(std::ranges::all_of(row + width / 20, row + width * 19 / 20, [](Color c) { return (c.a == 255); }));
 }
 
+TEST_CASE("FontGlyph.bitmap_only")
+{
+	// Derived from strikes.ttf by removing the glyf and loca tables.
+	for (const bool prefer : { false, true })
+	{
+		CAPTURE(prefer);
+		const Font font{ 16, U"../../Test/data/font/bitmap-only.ttf", FontOptions{ .preferEmbeddedBitmap = prefer } };
+		REQUIRE(font);
+		REQUIRE_FALSE(font.properties().isScalable);
+		const auto index = font.getGlyphIndex(U'A');
+		REQUIRE(index != GlyphIndexNotdef);
+
+		const auto bitmap = font.generateBitmapGlyph(U'A');
+		REQUIRE(bitmap.image.size() == Size{ 5, 7 });
+		CHECK(bitmap.image[3][2].a == 255);
+		CHECK(bitmap.image[0][0].a == 0);
+		CHECK(bitmap.advance == 8);
+		CHECK(font.getXAdvance(U'A') == bitmap.advance);
+
+		const auto outline = font.generateOutlineGlyph(U'A');
+		const auto polygon = font.generatePolygonGlyphByGlyphIndex(index);
+		CHECK(outline.rings.isEmpty());
+		CHECK(polygon.polygons.isEmpty());
+		for (const GlyphInfo& info : { static_cast<const GlyphInfo&>(outline), static_cast<const GlyphInfo&>(polygon) })
+		{
+			CHECK(info.glyphIndex == index);
+			CHECK(info.width == 0);
+			CHECK(info.height == 0);
+			CHECK(info.advance == bitmap.advance);
+		}
+	}
+}
+
 TEST_CASE("FontGlyph.embedded_bitmaps")
 {
 	// Original test face. A has a triangular outline and a 5x7 cross at 1, 2, 4 and 8 bits.

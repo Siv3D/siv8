@@ -446,7 +446,7 @@ MIT_LICENSE
 
 {
 R"-(FreeType)-",
-R"-(Portions of this software are copyright © 2024 The FreeType Project (www.freetype.org).  All rights reserved.)-",
+R"-(Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org).  All rights reserved.)-",
 R"-(The FreeType Project LICENSE
 ----------------------------
 
@@ -496,7 +496,7 @@ Introduction
 
    """
     Portions of this software are copyright © <year> The FreeType
-    Project (www.freetype.org).  All rights reserved.
+    Project (https://freetype.org).  All rights reserved.
    """
 
   Please replace <year> with the value from the FreeType version you
@@ -610,7 +610,7 @@ Legal Terms
 
   Our home page can be found at
 
-    https://www.freetype.org)-"
+    https://freetype.org)-"
 },
 
 {

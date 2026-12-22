@@ -2303,6 +2303,7 @@
 		F986FA552BCFB53B006A4C0F /* svttcmap.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F9ED2BCFB53B006A4C0F /* svttcmap.h */; };
 		F986FA562BCFB53B006A4C0F /* svtteng.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F9EE2BCFB53B006A4C0F /* svtteng.h */; };
 		F986FA572BCFB53B006A4C0F /* svttglyf.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F9EF2BCFB53B006A4C0F /* svttglyf.h */; };
+		128EEDEC7E025BE9B353547F /* svvarc.h in Headers */ = {isa = PBXBuildFile; fileRef = 5317206AD5BA50759C2D60F7 /* svvarc.h */; };
 		F986FA582BCFB53B006A4C0F /* svwinfnt.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F9F02BCFB53B006A4C0F /* svwinfnt.h */; };
 		F986FA592BCFB53B006A4C0F /* autohint.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F9F22BCFB53B006A4C0F /* autohint.h */; };
 		F986FA5A2BCFB53B006A4C0F /* cffotypes.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F9F32BCFB53B006A4C0F /* cffotypes.h */; };
@@ -5515,6 +5516,7 @@
 		F986F9ED2BCFB53B006A4C0F /* svttcmap.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = svttcmap.h; sourceTree = "<group>"; };
 		F986F9EE2BCFB53B006A4C0F /* svtteng.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = svtteng.h; sourceTree = "<group>"; };
 		F986F9EF2BCFB53B006A4C0F /* svttglyf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = svttglyf.h; sourceTree = "<group>"; };
+		5317206AD5BA50759C2D60F7 /* svvarc.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = svvarc.h; sourceTree = "<group>"; };
 		F986F9F02BCFB53B006A4C0F /* svwinfnt.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = svwinfnt.h; sourceTree = "<group>"; };
 		F986F9F22BCFB53B006A4C0F /* autohint.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = autohint.h; sourceTree = "<group>"; };
 		F986F9F32BCFB53B006A4C0F /* cffotypes.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = cffotypes.h; sourceTree = "<group>"; };
@@ -12568,6 +12570,7 @@
 				F986F9ED2BCFB53B006A4C0F /* svttcmap.h */,
 				F986F9EE2BCFB53B006A4C0F /* svtteng.h */,
 				F986F9EF2BCFB53B006A4C0F /* svttglyf.h */,
+				5317206AD5BA50759C2D60F7 /* svvarc.h */,
 				F986F9F02BCFB53B006A4C0F /* svwinfnt.h */,
 			);
 			path = services;
@@ -16047,6 +16050,7 @@
 				F90F79E92FA868F30077F398 /* Glyph.ipp in Headers */,
 				F98111912EC8C5E900C50DD1 /* Anchor.ipp in Headers */,
 				F98605C52BE4B680006A4C0F /* InputCombination.ipp in Headers */,
+				128EEDEC7E025BE9B353547F /* svvarc.h in Headers */,
 				F986FA582BCFB53B006A4C0F /* svwinfnt.h in Headers */,
 				F9070CC82B9F175000383E4D /* HashSet.hpp in Headers */,
 				F911711C2DCBBF0B000A22E6 /* FontUtility.hpp in Headers */,

@@ -23,7 +23,7 @@ Name | Version
 [Expat](https://github.com/libexpat/libexpat) | 2.11.0
 [fast_float](https://github.com/fastfloat/fast_float) | Version 8.4.0
 [fmt](https://github.com/fmtlib/fmt) | 12.2.1
-[FreeType](https://www.freetype.org/) | 2.13.3
+[FreeType](https://freetype.org/) | 2.15.0
 [geometry.hpp](https://github.com/mapbox/geometry.hpp) | v2.0.3
 [GLFW](https://github.com/glfw/glfw) | 3.5.1
 [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | 15.2.0 (including harfbuzz-raster)
