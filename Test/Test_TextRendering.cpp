@@ -978,3 +978,20 @@ TEST_CASE("TextRendering.glyph_cache_benchmark", "[.benchmark]")
 		Measure("cache-hit-batch", text.size(), [&] { return font.getGlyphs(text).size(); }, 64);
 	}
 }
+
+TEST_CASE("TextRendering.glyph_mesh_benchmark", "[.benchmark]")
+{
+	const Font font{ FontMethod::Bitmap, FontSize, Typeface::CJK_Regular_JP };
+	const auto index = font.getGlyphIndex(U'語');
+	const auto source = font.generatePolygonGlyphByGlyphIndex(index);
+	const auto mesh = source.toMeshGlyph(8);
+	REQUIRE_FALSE(mesh.mesh.isEmpty());
+	std::cout << "glyph mesh vertices=" << mesh.mesh.vertices.size() << " triangles=" << mesh.mesh.indices.size() << '\n';
+	Measure("mesh-index", 1, [&] { return font.generateMeshGlyphByGlyphIndex(index, 8).mesh.vertices.size(); }, 16);
+	Measure("mesh-from-polygon", 1, [&] { return source.toMeshGlyph(8).mesh.vertices.size(); }, 16);
+	for (const StringView s : { U"AB8i@oMgjW01田語日本", U"語語語語語語語語語語語語語語語語", U"B8@i田語 B8@i田語 B8" })
+	{
+		std::cout << "glyph text=" << Unicode::ToUTF8(s) << '\n';
+		Measure("mesh-batch", s.size(), [&] { return font.generateMeshGlyphs(s, 8).size(); }, 4);
+	}
+}

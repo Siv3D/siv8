@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <array>
 # include "CFont.hpp"
 # include <Siv3D/TextStyle.hpp>
 # include "DrawableTextLayout.hpp"
@@ -26,6 +27,42 @@ namespace s3d
 {
 	namespace
 	{
+		template <class GlyphType, class Render>
+		[[nodiscard]]
+		static Array<GlyphType> GenerateGlyphs(FontData& primary, const StringView text,
+			const Array<ResolvedGlyph>& resolved, const Render& render)
+		{
+			const auto& fallbacks = primary.getFallbackFonts();
+			Array<GlyphType> result(Arg::reserve = resolved.size());
+
+			// 同じ書体・字形が再登場したら、今回の出力から複製する。番号は 1 から数え、0 は未登録。
+			std::array<size_t, 64> recent{};
+			for (const auto& glyph : resolved)
+			{
+				if (IsControl(text[glyph.pos]))
+				{
+					result.emplace_back();
+					continue;
+				}
+
+				auto& slot = recent[glyph.glyphIndex % recent.size()];
+				if (slot)
+				{
+					const auto& previous = resolved[slot - 1];
+					if ((previous.glyphIndex == glyph.glyphIndex) && (previous.fontIndex == glyph.fontIndex))
+					{
+						result.push_back(result[slot - 1]);
+						continue;
+					}
+				}
+
+				auto& source = (glyph.fontIndex ? *fallbacks[glyph.fontIndex - 1].data : primary);
+				result.emplace_back(render(source, glyph.glyphIndex));
+				slot = result.size();
+			}
+			return result;
+		}
+
 		[[nodiscard]]
 		static Array<FontFaceProperties> GetFontFaces(const ::FT_Face face)
 		{
@@ -419,21 +456,11 @@ namespace s3d
 
 	Array<OutlineGlyph> CFont::generateOutlineGlyphs(const Font& primary, const StringView s, const CloseRing closeRing, const GlyphOptions options)
 	{
-		const auto& font = m_fonts[primary.id()];
-		const auto& fallbacks = font->getFallbackFonts();
 		const auto resolved = getResolvedGlyphs(primary, s, options, EnableFontFallback::Yes);
-		Array<OutlineGlyph> result(Arg::reserve = resolved.size());
-		for (const auto& glyph : resolved)
+		return GenerateGlyphs<OutlineGlyph>(*m_fonts[primary.id()], s, resolved, [&](FontData& source, const GlyphIndex index)
 		{
-			if (IsControl(s[glyph.pos]))
-			{
-				result.emplace_back();
-				continue;
-			}
-			auto* source = (glyph.fontIndex ? fallbacks[glyph.fontIndex - 1].data : font);
-			result.emplace_back(RenderOutlineGlyph(source->getFace(), glyph.glyphIndex, closeRing, source->getInfo(), options.direction));
-		}
-		return result;
+			return RenderOutlineGlyph(source.getFace(), index, closeRing, source.getInfo(), options.direction);
+		});
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -460,21 +487,26 @@ namespace s3d
 
 	Array<PolygonGlyph> CFont::generatePolygonGlyphs(const Font& primary, const StringView s, const GlyphOptions options)
 	{
-		const auto& font = m_fonts[primary.id()];
-		const auto& fallbacks = font->getFallbackFonts();
 		const auto resolved = getResolvedGlyphs(primary, s, options, EnableFontFallback::Yes);
-		Array<PolygonGlyph> result(Arg::reserve = resolved.size());
-		for (const auto& glyph : resolved)
+		return GenerateGlyphs<PolygonGlyph>(*m_fonts[primary.id()], s, resolved, [&](FontData& source, const GlyphIndex index)
 		{
-			if (IsControl(s[glyph.pos]))
-			{
-				result.emplace_back();
-				continue;
-			}
-			auto* source = (glyph.fontIndex ? fallbacks[glyph.fontIndex - 1].data : font);
-			result.emplace_back(RenderPolygonGlyph(source->getFace(), glyph.glyphIndex, source->getInfo(), options.direction));
-		}
-		return result;
+			return RenderPolygonGlyph(source.getFace(), index, source.getInfo(), options.direction);
+		});
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	generateMeshGlyphs
+	//
+	////////////////////////////////////////////////////////////////
+
+	Array<MeshGlyph> CFont::generateMeshGlyphs(const Font& primary, const StringView s, const double depth, const GlyphOptions options)
+	{
+		const auto resolved = getResolvedGlyphs(primary, s, options, EnableFontFallback::Yes);
+		return GenerateGlyphs<MeshGlyph>(*m_fonts[primary.id()], s, resolved, [&](FontData& source, const GlyphIndex index)
+		{
+			return RenderPolygonGlyph(source.getFace(), index, source.getInfo(), options.direction).toMeshGlyph(depth);
+		});
 	}
 
 	////////////////////////////////////////////////////////////////

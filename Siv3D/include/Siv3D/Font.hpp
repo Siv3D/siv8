@@ -21,6 +21,7 @@
 # include "Glyph.hpp"
 # include "OutlineGlyph.hpp"
 # include "PolygonGlyph.hpp"
+# include "MeshGlyph.hpp"
 # include "BitmapGlyph.hpp"
 # include "MSDFGlyph.hpp"
 # include "ResolvedGlyph.hpp"
@@ -705,35 +706,61 @@ namespace s3d
 		[[nodiscard]]
 		Array<PolygonGlyph> generatePolygonGlyphs(StringView s, GlyphOptions options = {}) const;
 
-		//////////////////////////////////////////////////////////////////
-		////
-		////	generateMeshGlyph
-		////
-		//////////////////////////////////////////////////////////////////
+		////////////////////////////////////////////////////////////////
+		//
+		//	generateMeshGlyph
+		//
+		////////////////////////////////////////////////////////////////
 
-		//[[nodiscard]]
-		//MeshGlyph generateMeshGlyph(char32 codePoint, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
+		/// @brief 指定した文字の立体グリフを作成します。
+		/// @param codePoint 文字
+		/// @param depth フォントの基本サイズと同じ単位で指定する厚み
+		/// @param readingDirection テキストの方向
+		/// @return 立体グリフ。輪郭がない場合や厚みが 0 以下の場合も、取得できた寸法と送りを保持し、メッシュは空になります。
+		/// @remark 同じ字形で厚みを変えたり側面の平滑化を調整したりする場合、generatePolygonGlyph() の結果を保持して PolygonGlyph::toMeshGlyph() を使うと、輪郭の生成と三角形分割を再利用できます。
+		/// @see PolygonGlyph::toMeshGlyph()
+		[[nodiscard]]
+		MeshGlyph generateMeshGlyph(char32 codePoint, double depth, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
-		//[[nodiscard]]
-		//MeshGlyph generateMeshGlyph(StringView ch, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
+		/// @brief 指定した文字の立体グリフを作成します。
+		/// @param ch 文字
+		/// @param depth フォントの基本サイズと同じ単位で指定する厚み
+		/// @param readingDirection テキストの方向
+		/// @return 立体グリフ。押し出せない場合はメッシュが空になります。
+		/// @see PolygonGlyph::toMeshGlyph()
+		[[nodiscard]]
+		MeshGlyph generateMeshGlyph(StringView ch, double depth, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
-		//////////////////////////////////////////////////////////////////
-		////
-		////	generateMeshGlyphByGlyphIndex
-		////
-		//////////////////////////////////////////////////////////////////
+		////////////////////////////////////////////////////////////////
+		//
+		//	generateMeshGlyphByGlyphIndex
+		//
+		////////////////////////////////////////////////////////////////
 
-		//[[nodiscard]]
-		//MeshGlyph generateMeshGlyphByGlyphIndex(GlyphIndex glyphIndex, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
+		/// @brief 指定したグリフインデックスから立体グリフを作成します。
+		/// @param glyphIndex グリフインデックス
+		/// @param depth フォントの基本サイズと同じ単位で指定する厚み
+		/// @param readingDirection テキストの方向
+		/// @return 立体グリフ。押し出せない場合はメッシュが空になります。
+		/// @see PolygonGlyph::toMeshGlyph()
+		[[nodiscard]]
+		MeshGlyph generateMeshGlyphByGlyphIndex(GlyphIndex glyphIndex, double depth, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
 
-		//////////////////////////////////////////////////////////////////
-		////
-		////	generateMesheGlyphs
-		////
-		//////////////////////////////////////////////////////////////////
+		////////////////////////////////////////////////////////////////
+		//
+		//	generateMeshGlyphs
+		//
+		////////////////////////////////////////////////////////////////
 
-		//[[nodiscard]]
-		//Array<MeshGlyph> generateMesheGlyphs(StringView s, EnableLigatures enableLigatures = EnableLigatures::Yes, ReadingDirection readingDirection = ReadingDirection::LeftToRight) const;
+		/// @brief 文字列から 1 グリフずつ独立した立体グリフを作成します。
+		/// @param s 文字列
+		/// @param depth 全グリフに共通の厚み
+		/// @param options 読み方向と任意合字の設定
+		/// @return 各グリフを担当するフォントの基本サイズで生成した立体グリフの配列
+		/// @remark getResolvedGlyphs() と同じ順で、制御文字の項目は空になります。文字列内の配置は反映しません。
+		/// @see PolygonGlyph::toMeshGlyph()
+		[[nodiscard]]
+		Array<MeshGlyph> generateMeshGlyphs(StringView s, double depth, GlyphOptions options = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//

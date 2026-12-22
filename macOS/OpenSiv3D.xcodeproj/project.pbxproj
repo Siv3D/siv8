@@ -201,6 +201,7 @@
 		1CF2F947C60F4CA89E6086DB /* Test_Print.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 15EB000DFBC34CCE91CA7A81 /* Test_Print.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/freetype"; }; };
 		3CF8DDB55F5D40A9A53CCD12 /* Test_TextRendering.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C1431CF866FC49CB866C284D /* Test_TextRendering.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/freetype"; }; };
 		BDED970258CDCB36956064F8 /* Test_FontGlyph.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */; };
+		65843B80D837B70FECC79160 /* Test_MeshGlyph.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 719EFA242A91B70FCC341C0F /* Test_MeshGlyph.cpp */; };
 		BE294983A7514B508DCCB001 /* Truchet.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BE294983A7514B508DCCB002 /* Truchet.hpp */; };
 		5F45F449939C4DA0AEF8A7B3 /* DashedGrid.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */; };
 		44E9D42C6E4B4C4C93624DAA /* Burst.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5AC7744F370E40E8BA780D83 /* Burst.hpp */; };
@@ -2682,6 +2683,7 @@
 		F9D41CF92C9FD7F200290998 /* OffsetCircular.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41CF82C9FD7F200290998 /* OffsetCircular.hpp */; };
 		F9D41CFB2C9FD81F00290998 /* OffsetCircular.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41CFA2C9FD81F00290998 /* OffsetCircular.ipp */; };
 		F9DD96272F03C2100026DFA5 /* PolygonGlyph.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96262F03C2100026DFA5 /* PolygonGlyph.hpp */; };
+		4EAF425659AADF5C66944D02 /* MeshGlyph.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FCCF4DB4EEB08D7885FA04AF /* MeshGlyph.hpp */; };
 		F9DD96292F03C2280026DFA5 /* MultiPolygon.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96282F03C2280026DFA5 /* MultiPolygon.ipp */; };
 		F9DD962C2F03C2590026DFA5 /* PolygonGlyphRenderer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD962A2F03C2590026DFA5 /* PolygonGlyphRenderer.hpp */; };
 		F9DD962D2F03C2590026DFA5 /* PolygonGlyphRenderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD962B2F03C2590026DFA5 /* PolygonGlyphRenderer.cpp */; };
@@ -3370,6 +3372,7 @@
 		15EB000DFBC34CCE91CA7A81 /* Test_Print.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Print.cpp; sourceTree = "<group>"; };
 		C1431CF866FC49CB866C284D /* Test_TextRendering.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextRendering.cpp; sourceTree = "<group>"; };
 		49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_FontGlyph.cpp; sourceTree = "<group>"; };
+		719EFA242A91B70FCC341C0F /* Test_MeshGlyph.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MeshGlyph.cpp; sourceTree = "<group>"; };
 		4D604008E420486985B6EF7F /* Test_GLFW.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_GLFW.cpp; sourceTree = "<group>"; };
 		58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_ScreenCoordinates.cpp; sourceTree = "<group>"; };
 		066B5E9EC8BC456E8B326E7B /* Test_Math.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Math.cpp; sourceTree = "<group>"; };
@@ -6050,6 +6053,7 @@
 		F9D41CF82C9FD7F200290998 /* OffsetCircular.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OffsetCircular.hpp; sourceTree = "<group>"; };
 		F9D41CFA2C9FD81F00290998 /* OffsetCircular.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OffsetCircular.ipp; sourceTree = "<group>"; };
 		F9DD96262F03C2100026DFA5 /* PolygonGlyph.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PolygonGlyph.hpp; sourceTree = "<group>"; };
+		FCCF4DB4EEB08D7885FA04AF /* MeshGlyph.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MeshGlyph.hpp; sourceTree = "<group>"; };
 		F9DD96282F03C2280026DFA5 /* MultiPolygon.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MultiPolygon.ipp; sourceTree = "<group>"; };
 		F9DD962A2F03C2590026DFA5 /* PolygonGlyphRenderer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PolygonGlyphRenderer.hpp; sourceTree = "<group>"; };
 		F9DD962B2F03C2590026DFA5 /* PolygonGlyphRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PolygonGlyphRenderer.cpp; sourceTree = "<group>"; };
@@ -7266,6 +7270,7 @@
 				15EB000DFBC34CCE91CA7A81 /* Test_Print.cpp */,
 				C1431CF866FC49CB866C284D /* Test_TextRendering.cpp */,
 				49B271520CBD0A5ACF08FF2B /* Test_FontGlyph.cpp */,
+				719EFA242A91B70FCC341C0F /* Test_MeshGlyph.cpp */,
 				D311D311D311D31100000002 /* Test_D3D11Device.cpp */,
 				D311D311D311D31100000004 /* Test_D3D11SwapChain.cpp */,
 				D311D311D311D31100000006 /* Test_D3D11DisplayFrequency.cpp */,
@@ -8348,6 +8353,7 @@
 				F95122122CB62E6B00151291 /* Polygon.hpp */,
 				F951221C2CB8227E00151291 /* PolygonFailureType.hpp */,
 				F9DD96262F03C2100026DFA5 /* PolygonGlyph.hpp */,
+				FCCF4DB4EEB08D7885FA04AF /* MeshGlyph.hpp */,
 				F93BD79B300FB16300B3542E /* PolynomialRoots.hpp */,
 				F99881472F40B54A00C8991D /* PolynomialSolver.hpp */,
 				F998818B2F487FCE00C8991D /* PowerStatus.hpp */,
@@ -16304,6 +16310,7 @@
 				F9070CD32B9F175100383E4D /* KahanSummation.hpp in Headers */,
 				F9070D092B9F175100383E4D /* Unicode.hpp in Headers */,
 				F9DD96272F03C2100026DFA5 /* PolygonGlyph.hpp in Headers */,
+				4EAF425659AADF5C66944D02 /* MeshGlyph.hpp in Headers */,
 				F9070CF62B9F175100383E4D /* Result.hpp in Headers */,
 				2A59579C1C7357B4B2428E49 /* SkASAN.h in Headers */,
 				81FC66D4FA0D52B194B09000 /* SkArenaAlloc.h in Headers */,
@@ -16574,6 +16581,7 @@
 				1CF2F947C60F4CA89E6086DB /* Test_Print.cpp in Sources */,
 				3CF8DDB55F5D40A9A53CCD12 /* Test_TextRendering.cpp in Sources */,
 				BDED970258CDCB36956064F8 /* Test_FontGlyph.cpp in Sources */,
+				65843B80D837B70FECC79160 /* Test_MeshGlyph.cpp in Sources */,
 				D311D311D311D31100000001 /* Test_D3D11Device.cpp in Sources */,
 				D311D311D311D31100000003 /* Test_D3D11SwapChain.cpp in Sources */,
 				D311D311D311D31100000005 /* Test_D3D11DisplayFrequency.cpp in Sources */,

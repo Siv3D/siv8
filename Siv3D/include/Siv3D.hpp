@@ -1093,6 +1093,7 @@
 # include <Siv3D/ResolvedGlyph.hpp> // フォールバックを考慮したフォントとグリフのインデックス
 # include <Siv3D/OutlineGlyph.hpp> // 字形の輪郭を表す点列
 # include <Siv3D/PolygonGlyph.hpp> // 字形を表す多角形
+# include <Siv3D/MeshGlyph.hpp> // 字形を押し出した立体メッシュ
 # include <Siv3D/BitmapGlyph.hpp> // グリフのビットマップ画像
 # include <Siv3D/MSDFGlyph.hpp> // 字形の輪郭までの符号付き距離を格納した MSDF 画像
 

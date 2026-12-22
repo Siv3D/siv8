@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/Font.hpp>
+# include <Siv3D/Mesh3DBuilder.hpp>
 # include <Siv3D/DrawableText.hpp>
 # include <Siv3D/DrawableRichText.hpp>
 # include <Siv3D/TextureRegion.hpp>
@@ -593,6 +594,90 @@ namespace s3d
 	Array<PolygonGlyph> Font::generatePolygonGlyphs(const StringView s, const GlyphOptions options) const
 	{
 		return SIV3D_ENGINE(Font)->generatePolygonGlyphs(*this, s, options);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	toMeshGlyph
+	//
+	////////////////////////////////////////////////////////////////
+
+	MeshGlyph PolygonGlyph::toMeshGlyph(const double depth, const ExtrudeOptions& options) const
+	{
+		MeshGlyph glyph{ *this, {} };
+		if (polygons.isEmpty() || (depth <= 0.0))
+		{
+			return glyph;
+		}
+
+		Mesh3DBuilder builder;
+		for (const auto& polygon : polygons)
+		{
+			if (not builder.addExtrude(polygon, depth, options))
+			{
+				return glyph;
+			}
+		}
+
+		glyph.mesh = builder.obtainMesh();
+		const Float2 base = getBase();
+		const RectF bounds = polygons.boundingRect();
+		const bool multiple = (1 < polygons.size());
+		for (auto& vertex : glyph.mesh.vertices)
+		{
+			// 離れた部品の端面でも字形全体で 1 枚のテクスチャを使う。
+			if (multiple && (vertex.normal.y != 0.0f))
+			{
+				const float u = static_cast<float>((vertex.pos.x - bounds.x) / bounds.w);
+				const float v = static_cast<float>((-vertex.pos.z - bounds.y) / bounds.h);
+				vertex.tex = Float2{ u, ((0.0f < vertex.normal.y) ? v : (1.0f - v)) };
+			}
+
+			// 押し出しの上面 (+Y) を正面 (−Z) に向け、字形の原点をペン位置に合わせる。
+			vertex.pos = Float3{ (vertex.pos.x + base.x), (vertex.pos.z - base.y), -vertex.pos.y };
+			vertex.normal = Float3{ vertex.normal.x, vertex.normal.z, -vertex.normal.y };
+			vertex.tangent = Float4{ vertex.tangent.x, vertex.tangent.z, -vertex.tangent.y, vertex.tangent.w };
+		}
+
+		return glyph;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	generateMeshGlyph
+	//
+	////////////////////////////////////////////////////////////////
+
+	MeshGlyph Font::generateMeshGlyph(const char32 codePoint, const double depth, const ReadingDirection readingDirection) const
+	{
+		return generatePolygonGlyph(codePoint, readingDirection).toMeshGlyph(depth);
+	}
+
+	MeshGlyph Font::generateMeshGlyph(const StringView ch, const double depth, const ReadingDirection readingDirection) const
+	{
+		return generatePolygonGlyph(ch, readingDirection).toMeshGlyph(depth);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	generateMeshGlyphByGlyphIndex
+	//
+	////////////////////////////////////////////////////////////////
+
+	MeshGlyph Font::generateMeshGlyphByGlyphIndex(const GlyphIndex glyphIndex, const double depth, const ReadingDirection readingDirection) const
+	{
+		return generatePolygonGlyphByGlyphIndex(glyphIndex, readingDirection).toMeshGlyph(depth);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	generateMeshGlyphs
+	//
+	////////////////////////////////////////////////////////////////
+
+	Array<MeshGlyph> Font::generateMeshGlyphs(const StringView s, const double depth, const GlyphOptions options) const
+	{
+		return SIV3D_ENGINE(Font)->generateMeshGlyphs(*this, s, depth, options);
 	}
 
 	////////////////////////////////////////////////////////////////
