@@ -279,8 +279,8 @@ If either query fails, both flags stay off and the selected device remains usabl
 
 ## Draw submission
 
-- **Shared drawing methods**. `Renderer2DDrawing<Renderer>` handles basic shape
-  fills and frames, textured quads and procedural draws. The concrete renderer
+- **Shared drawing methods**. `Renderer2DDrawing<Renderer>` handles basic shapes,
+  strokes, arcs, textured quads and procedural draws. The concrete renderer
   supplies buffer allocation and owns the command manager and shaders.
   Pass the current raster scale to curved shape builders. Route their index
   counts through `submitShape` or `submitPattern` so an empty build leaves
@@ -289,6 +289,13 @@ If either query fails, both flags stay off and the selected device remains usabl
   from `bufferCreator()` directly to the builder because `BufferCreatorFunc`
   borrows it only for that call. Procedural draws need no geometry allocation.
   Compare changes with the [draw submission benchmark](../development/README.md#draw-submission-benchmark).
+- **Stroke submission**. For straight lines, `AddStyledLine` selects fitted
+  round-dot UVs and the matching shader pair together. Polyline, arc and
+  rounded-frame builders already split dashes into geometry. Only their round
+  dots need the round-dot shader. The [pipeline tests](../../Test/Test_Renderer2DPipelineState.cpp)
+  compare mixed strokes with and without intermediate flushes.
+  For arrows and small polygon frames, only `none` requests fallback.
+  A present index count of zero consumes the request without drawing.
 - **`Vertex2DBuilder` shared writers**: Closed strips
   emit consecutive indices for body segments and close the final
   segment separately (avoiding per-index modulo arithmetic; indexed copies keep

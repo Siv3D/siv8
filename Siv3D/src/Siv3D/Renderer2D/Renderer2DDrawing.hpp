@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <Siv3D/LineStyle.hpp>
 # include "IRenderer2D.hpp"
 # include "Renderer2DDrawSubmission.hpp"
 
@@ -29,6 +30,35 @@ namespace s3d
 		{
 			auto& renderer = backend();
 			Renderer2DDrawSubmission::SubmitProcedural(renderer.m_commandManager, renderer.m_engineShader, renderer.m_currentCustomShader, vertexCount);
+		}
+
+		void addLine(const LineCap startCap, const LineCap endCap, const Float2& start, const Float2& end,
+			const float thickness, const Float4(&colors)[2]) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildLine(bufferCreator(),
+				startCap, endCap, start, end, thickness, colors, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addLine(const LineStyle& style, const Float2& start, const Float2& end, const float thickness, const Float4(&colors)[2]) override
+		{
+			auto& renderer = backend();
+			Renderer2DDrawSubmission::AddStyledLine(renderer.m_commandManager, renderer.m_engineShader, renderer.m_currentCustomShader,
+				bufferCreator(), style, start, end, thickness, colors);
+		}
+
+		void addRoundDot(const Float2& start, const Float2& end, const float thickness, const Float2& uRange, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildRoundDot(bufferCreator(), start, end, thickness, uRange, color);
+			submitStyledPath(indexCount, LinePattern::RoundDot);
+		}
+
+		void addArrow(const LineCap startCap, const Float2& start, const Float2& end,
+			const float thickness, const Float2& headSize, const Float4(&colors)[2]) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildArrow(bufferCreator(),
+				startCap, start, end, thickness, headSize, colors, rasterScaling());
+			submitShape(indexCount);
 		}
 
 		void addTriangle(const Float2(&points)[3], const Float4& color) override
@@ -143,6 +173,81 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
+		void addCirclePie(const Float2& center, const float r, const float startAngle, const float angle,
+			const Float4& innerColor, const Float4& outerColor) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCirclePie(bufferCreator(),
+				center, r, startAngle, angle, innerColor, outerColor, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addCirclePie(const Float2& center, const float r, const float startAngle, const float angle,
+			const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCirclePie(bufferCreator(),
+				center, r, startAngle, angle, pattern.primaryColor, pattern.primaryColor, rasterScaling());
+			submitPattern(indexCount, pattern);
+		}
+
+		void addCircleArc(const LineCap lineCap, const Float2& center, const float rInner,
+			const float startAngle, const float angle, const float thickness,
+			const Float4& color0, const Float4& color1, const ColorFillDirection colorType) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCircleArc(bufferCreator(),
+				lineCap, center, rInner, startAngle, angle, thickness, colorType, color0, color1, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addCircleArc(const LineCap lineCap, const Float2& center, const float rInner,
+			const float startAngle, const float angle, const float thickness, const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCircleArc(bufferCreator(),
+				lineCap, center, rInner, startAngle, angle, thickness,
+				ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
+			submitPattern(indexCount, pattern);
+		}
+
+		void addCircleArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float rInner,
+			const float startAngle, const float angle, const float thickness,
+			const Float4& color0, const Float4& color1, const ColorFillDirection colorType) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCircleArc(bufferCreator(),
+				startCap, endCap, center, rInner, startAngle, angle, thickness, colorType, color0, color1, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addCircleArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float rInner,
+			const float startAngle, const float angle, const float thickness, const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCircleArc(bufferCreator(),
+				startCap, endCap, center, rInner, startAngle, angle, thickness,
+				ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
+			submitPattern(indexCount, pattern);
+		}
+
+		void addCircleTrimmedArc(const Float2& center, const float rInner, const float rOuter,
+			const double startAngle, const double angle, const double trim, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCircleTrimmedArc(bufferCreator(),
+				center, rInner, rOuter, startAngle, angle, trim, color, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addCircleSegment(const Float2& center, const float r, const float startAngle, const float angle, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCircleSegment(bufferCreator(),
+				center, r, startAngle, angle, color, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addCircleSegment(const Float2& center, const float r, const float startAngle, const float angle,
+			const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildCircleSegment(bufferCreator(),
+				center, r, startAngle, angle, pattern.primaryColor, rasterScaling());
+			submitPattern(indexCount, pattern);
+		}
+
 		void addCircleCrescent(const Circle& circle, const double openingAngle, const double width, const Float4& color) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildCircleCrescent(bufferCreator(), circle, openingAngle, width, color, rasterScaling());
@@ -224,6 +329,49 @@ namespace s3d
 			submitPattern(indexCount, pattern);
 		}
 
+		void addEllipsePie(const Float2& center, const float a, const float b,
+			const float startAngle, const float angle, const Float4& innerColor, const Float4& outerColor) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildEllipsePie(bufferCreator(),
+				center, a, b, startAngle, angle, innerColor, outerColor, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addEllipsePie(const Float2& center, const float a, const float b,
+			const float startAngle, const float angle, const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildEllipsePie(bufferCreator(),
+				center, a, b, startAngle, angle, pattern.primaryColor, pattern.primaryColor, rasterScaling());
+			submitPattern(indexCount, pattern);
+		}
+
+		void addEllipseArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float a, const float b,
+			const float startAngle, const float angle, const float innerThickness, const float outerThickness,
+			const Float4& color0, const Float4& color1, const ColorFillDirection colorType) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildEllipseArc(bufferCreator(),
+				startCap, endCap, center, a, b, startAngle, angle, innerThickness, outerThickness, colorType, color0, color1, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addEllipseArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float a, const float b,
+			const float startAngle, const float angle, const float innerThickness, const float outerThickness,
+			const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildEllipseArc(bufferCreator(),
+				startCap, endCap, center, a, b, startAngle, angle, innerThickness, outerThickness,
+				ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
+			submitPattern(indexCount, pattern);
+		}
+
+		void addArcStyled(const LineStyle& style, const Float2& center, const float a, const float b,
+			const float startAngle, const float angle, const float innerThickness, const float outerThickness, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildArcStyled(bufferCreator(),
+				style, center, a, b, startAngle, angle, innerThickness, outerThickness, color, rasterScaling());
+			submitStyledPath(indexCount, style.type);
+		}
+
 		void addSuperEllipse(const Float2& center, const float a, const float b, const float n,
 			const Float4& color0, const Float4& color1, const ColorFillDirection colorType) override
 		{
@@ -296,6 +444,14 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
+		void addRoundRectFrameStyled(const LineStyle& style, const FloatRect& innerRect, const float innerR,
+			const FloatRect& outerRect, const float outerR, const float thickness, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildRoundRectFrameStyled(bufferCreator(),
+				style, innerRect, innerR, outerRect, outerR, thickness, color, rasterScaling());
+			submitStyledPath(indexCount, style.type);
+		}
+
 		void addRoundRectDashedFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR,
 			const float offset, const float dashRatio, const uint32 dashCount, const Float4& color) override
 		{
@@ -314,6 +470,110 @@ namespace s3d
 		{
 			const auto indexCount = Vertex2DBuilder::BuildRoundRectBalloonFrame(bufferCreator(), balloon, thickness, color, rasterScaling());
 			submitShape(indexCount);
+		}
+
+		void addShape2DFrame(const std::span<const Float2> vertices, const Optional<Float2>& offset,
+			const float thickness, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildShape2DFrame(bufferCreator(),
+				vertices, offset, thickness, color, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addShape2DFrame(const std::span<const Float2> vertices, const Optional<Float2>& offset,
+			const float thickness, const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildShape2DFrame(bufferCreator(),
+				vertices, offset, thickness, pattern.primaryColor, rasterScaling());
+			submitPattern(indexCount, pattern);
+		}
+
+		bool tryAddSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
+			const double innerThickness, const double outerThickness, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::TryBuildSmallPolygonFrame(bufferCreator(),
+				points, joinStyle, innerThickness, outerThickness, color, rasterScaling());
+			if (not indexCount)
+			{
+				return false;
+			}
+
+			submitShape(*indexCount);
+			return true;
+		}
+
+		bool tryAddSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
+			const double innerThickness, const double outerThickness, const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::TryBuildSmallPolygonFrame(bufferCreator(),
+				points, joinStyle, innerThickness, outerThickness, pattern.primaryColor, rasterScaling());
+			if (not indexCount)
+			{
+				return false;
+			}
+
+			submitPattern(*indexCount, pattern);
+			return true;
+		}
+
+		void addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset,
+			const float thickness, const bool inner, const CloseRing closeRing, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildLineString(bufferCreator(),
+				startCap, endCap, points, offset, thickness, inner, closeRing, color, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset,
+			const float thickness, const bool inner, const Float4& colorStart, const Float4& colorEnd) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildLineString(bufferCreator(),
+				startCap, endCap, points, offset, thickness, inner, colorStart, colorEnd, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		void addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset,
+			const float thickness, const bool inner, const CloseRing closeRing, const PatternParameters& pattern) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildLineString(bufferCreator(),
+				startCap, endCap, points, offset, thickness, inner, closeRing, pattern.primaryColor, rasterScaling());
+			submitPattern(indexCount, pattern);
+		}
+
+		void addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset,
+			const float thickness, const bool inner, const CloseRing closeRing, const std::span<const ColorF> colors) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildLineString(bufferCreator(),
+				startCap, endCap, points, offset, thickness, inner, closeRing, colors, rasterScaling());
+			submitShape(indexCount);
+		}
+
+		bool addLineStringArrow(const LineCap startCap, const std::span<const Vec2> points,
+			const Float2& tip, const float thickness, const float headWidth, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildLineStringArrow(bufferCreator(),
+				startCap, points, tip, thickness, headWidth, color, rasterScaling());
+			if (not indexCount)
+			{
+				return false;
+			}
+
+			submitShape(*indexCount);
+			return true;
+		}
+
+		bool addLineStringDoubleHeadedArrow(const std::span<const Vec2> points, const Float2& startTip,
+			const Float2& endTip, const float thickness, const float startHeadWidth, const float endHeadWidth, const Float4& color) override
+		{
+			const auto indexCount = Vertex2DBuilder::BuildLineStringDoubleHeadedArrow(bufferCreator(),
+				points, startTip, endTip, thickness, startHeadWidth, endHeadWidth, color, rasterScaling());
+			if (not indexCount)
+			{
+				return false;
+			}
+
+			submitShape(*indexCount);
+			return true;
 		}
 
 		void addTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Float4& color) override
@@ -365,6 +625,26 @@ namespace s3d
 			{
 				auto& renderer = backend();
 				Renderer2DDrawSubmission::SubmitPattern(renderer.m_commandManager, renderer.m_engineShader, renderer.m_currentCustomShader, indexCount, pattern);
+			}
+		}
+
+		// 分割済みのパスでは破線の隙間はジオメトリに含まれ、丸点だけが専用のシェーダーを使う。
+		void submitStyledPath(const uint32 indexCount, const LinePattern type)
+		{
+			if (not indexCount)
+			{
+				return;
+			}
+
+			auto& renderer = backend();
+			if (type == LinePattern::RoundDot)
+			{
+				Renderer2DDrawSubmission::SubmitStyledLine(renderer.m_commandManager, renderer.m_engineShader,
+					renderer.m_currentCustomShader, indexCount, LineStyle::RoundDotFlat);
+			}
+			else
+			{
+				Renderer2DDrawSubmission::SubmitShape(renderer.m_commandManager, renderer.m_engineShader, renderer.m_currentCustomShader, indexCount);
 			}
 		}
 

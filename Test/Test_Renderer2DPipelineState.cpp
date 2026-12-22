@@ -141,6 +141,44 @@ TEST_CASE("Renderer2D.pipeline_rect_and_texture_corner_colors")
 	}
 }
 
+TEST_CASE("Renderer2D.pipeline_styled_stroke_batches")
+{
+	const PipelineSceneScope scope;
+	const auto config = Scene::GetConfig();
+	const ScopeExit restore{ [&] { Scene::Configure(config); } };
+	Scene::Configure(SceneConfig::Fixed({ 160, 96 }));
+	REQUIRE(System::Update());
+
+	const auto draw = [](const bool flush)
+	{
+		// A fitted line uses its own shader pair.
+		Line{ 8, 8, 151, 8 }.draw(LineStyle::RoundDot, 6);
+		if (flush) Graphics2D::Flush();
+
+		// The clipped line and the dots generated along each contour share the round-dot shader.
+		Line{ 8, 20, 151, 20 }.draw(LineStyle::RoundDotFlat, 6);
+		if (flush) Graphics2D::Flush();
+		LineString{ { 8, 32 }, { 80, 40 }, { 151, 32 } }.draw(LineStyle::RoundDot, 6);
+		if (flush) Graphics2D::Flush();
+		Circle{ 22, 68, 16 }.drawArc(LineStyle::RoundDot, 0, 270_deg, 3, 3);
+		if (flush) Graphics2D::Flush();
+		RoundRect{ 46, 52, 28, 32, 8 }.drawFrame(LineStyle::RoundDot, 6);
+		if (flush) Graphics2D::Flush();
+
+		// Dashed arcs and frames already contain the gaps in their geometry.
+		Circle{ 98, 68, 16 }.drawArc(LineStyle::Dashed, 0, 270_deg, 3, 3);
+		if (flush) Graphics2D::Flush();
+		RoundRect{ 122, 52, 28, 32, 8 }.drawFrame(LineStyle::Dashed, 6);
+	};
+
+	const auto separate = CapturePipelineDraw([&] { draw(true); });
+	const auto batched = CapturePipelineDraw([&] { draw(false); });
+	CHECK(separate.metrics.drawCalls == 7);
+	CHECK(batched.metrics.drawCalls == 3);
+	CHECK(batched.metrics.triangleCount == separate.metrics.triangleCount);
+	CHECK(batched.image == separate.image);
+}
+
 TEST_CASE("Renderer2D.pipeline_state_cancellation")
 {
 	const PipelineSceneScope scope;
