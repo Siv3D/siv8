@@ -15,6 +15,10 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
 
 ## Implementation guides
 
+- **Draw path** [Shared and backend responsibilities](#development-boundaries) |
+  [Windows device requirements](#windows-device-requirements) |
+  [Draw submission](#draw-submission) |
+  [State changes and resource lifetime](#state-update-coalescing-and-transforms)
 - **Resources & targets** [DynamicTexture](dynamic-texture.md) |
   [RenderTexture, MSRenderTexture & MRT](render-texture.md) |
   [RenderTextureOps](render-texture-ops.md) |
@@ -52,6 +56,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [D3D11 constant updates](#measuring-d3d11-constant-updates)
 - **Manual galleries** [Particle studies and Twin Pulsars](../../Test/Manual/ParticleSystem2D.md) |
   [Particle flow fields](../../Test/Manual/ParticleSystem2D.md#particle-flow-fields) |
+  [RenderTextureOps](../../Test/Manual/RenderTextureOps.md) |
   [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
   [TextStyle](../../Test/Manual/TextStyle.md) |
   [PatternCollection](../../Test/Manual/PatternCollection.md) |
@@ -288,9 +293,12 @@ must meet the same requirements.
 
 After initialization, `D3D11Device::getContext()` exposes the immediate
 `ID3D11DeviceContext1` directly. The [D3D11 runtime](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ns-d3d11-d3d11_feature_data_d3d11_options#remarks)
-sets `CopyWithOverlap` and `ConstantBufferOffsetting` together, so
-[same-image copies](render-texture-ops.md#workspace-ownership-and-intermediate-precision)
-can use that context without a separate capability check.
+sets `ConstantBufferOffsetting`, `CopyWithOverlap`, `ClearView`,
+`ConstantBufferPartialUpdate` and `MapNoOverwriteOnDynamicConstantBuffer`
+together. This lets [same-image copies](render-texture-ops.md#workspace-ownership-and-intermediate-precision)
+use the context without a separate capability check. Driver support for
+discard and update/copy flags belongs to a separate group. Measure their
+effect on the target hardware.
 
 ## Draw submission
 
@@ -398,8 +406,13 @@ copies into `D3D11_MAP_WRITE_*` buffers at submission.
   the shader whenever a change is already pending. Command-manager `flush()`
   records pending commands and keeps their owners alive. `Graphics2D::Flush()`
   replays the list. Cleanup calls `reset()` to release those references and
-  rebind active custom shaders and constant snapshots. GPU completion is a
-  separate backend concern. See the [ownership tests](../../Test/Test_Renderer2DResourceStateUpdate.cpp).
+  rebind active custom shaders and constant snapshots. See the
+  [ownership tests](../../Test/Test_Renderer2DResourceStateUpdate.cpp).
+- **GPU lifetime**. Each backend must keep submitted resources valid until
+  the GPU finishes using them. A flush alone does not establish completion.
+  When testing [short-lived textures](../../Test/Test_RenderTexture.cpp),
+  submit several draws and release their sources before the first readback.
+  An intermediate readback can introduce a wait that hides premature reuse.
 - **State equality** must agree at compile time and runtime, including the
   sign of zero in `minLOD`. Apple Clang cannot evaluate `std::bit_cast` on
   these bit-fields in a constant expression. When adding a blend, sampler or
@@ -481,7 +494,11 @@ state commands and range bindings.
 [D3D11 replay](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/CRenderer2D_D3D11.cpp)
 counts draws that consume changed constants, including the first draw of each
 flush. Indexed and procedural draws share the count. Unchanged draws reuse
-the bindings. Several changes before a draw count once.
+the bindings. Several changes before a draw count once. Keep the pending
+check at both draw sites. Moving it into the binding routine can add a
+function call and register saves to every unchanged draw. Use `fixed` and
+[Release disassembly](../development/README.md#inspecting-d3d11-upload-code-generation)
+to check this path.
 
 - The first 16 updates each use one `WRITE_DISCARD` on a 768 B buffer.
   All three values fit in three prebound 256 B ranges. This keeps short runs

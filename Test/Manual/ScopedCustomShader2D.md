@@ -50,6 +50,18 @@ atlas-mirroring shader. Patterns, dashed lines, MSDF fonts, and quad-warp drawin
 have different shader requirements. Draw labels and other such content outside
 these custom shader scopes. The default template's `PS_Shape` is for solid shapes.
 
+## Sharing constants across draws
+
+Group draws that use the same values under one [constant-buffer scope](../../Siv3D/include/Siv3D/ScopedConstantBuffer2D.hpp).
+Each scope copies the active bytes when it starts. Editing the CPU buffer
+later leaves the current scope unchanged. Page 4 shows how to bind a new
+tint temporarily, then return to the previous tint.
+
+For a large buffer with a short payload, call [`setActiveSize()`](../../Siv3D/include/Siv3D/ConstantBuffer.hpp)
+before creating the scope to limit the copy to the bytes the shader needs.
+The shader declaration must fit that prefix. In particular, a fixed-size
+Metal struct requires its full size. See [variable-length arrays on Metal](../../docs/renderer2d/README.md#custom-constant-buffers).
+
 ## Execution
 
 1. Use a separate Siv3D v0.8 application built against this revision, with its
@@ -104,10 +116,8 @@ below. Capture mode records images; it does not automatically judge them.
   outer red tint. Flushes inside these scopes must not affect the images.
   Changing the original buffer must not change an existing scope's green tint.
   Opacity preserves the checkerboard and transparent diagnostic strip.
-  ScopedCustomShader2D restores shaders; constant-buffer scopes independently
-  restore their specified slots. The automated tests also cover shader scopes
-  across frame boundaries, initially unset slots, moved scopes, slots 2/13,
-  integer payloads, and 4096/4112/65536-byte buffers.
+  `ScopedCustomShader2D` restores shaders. Constant-buffer scopes independently
+  restore their specified slots.
 - **Page 5 — procedural triangles:** Compare a moving triangle with
   standard/custom PS, CPU-built and vertex-ID-generated rows, and two calls with
   one triangle each against one call with two triangles. Repeated calls overlap

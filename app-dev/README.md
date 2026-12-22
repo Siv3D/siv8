@@ -125,6 +125,8 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 円・長方形・角丸長方形・線分を光らせる | [`drawGlow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[光の強さと広がり](guides/shadow-and-glow.md#図形の光彩)・[重なりと描画順](guides/shadow-and-glow.md#重なりと描画順) | [弾・レーザー・ボタンの光彩](../Test/Manual/Renderer2DShadow.md) |
 | 図形・文字・テクスチャにまとめて影や光彩を付ける | [ShadowLayer2D と GlowLayer2D の使い分け](guides/shadow-and-glow.md)・[品質の選び方](guides/shadow-and-glow.md#品質の選び方) | [同じアイコンに影と光彩を付ける](guides/shadow-and-glow.md#同じアイコンに影と光彩を付ける) |
 | 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
+| 描画結果の一部をぼかす、同じ画像内でスクロールする | [RenderTextureOps の領域指定と Workspace](../Siv3D/include/Siv3D/RenderTextureOps.hpp) | [ぼかしの比較と CopyWithin で流す履歴](../Test/Manual/RenderTextureOps.md) |
+| 独自シェーダーに描画ごとの値を渡す | [HLSL と MSL の対応例](../Test/Manual/ScopedCustomShader2D.md#shader-files)・[定数の共有と転送量の削減](../Test/Manual/ScopedCustomShader2D.md#sharing-constants-across-draws) | [頂点の移動と着色、頂点 ID からの三角形描画](../Test/Manual/ScopedCustomShader2D.md#complete-code) |
 | 画像や連番素材をコードで作る | [画像の生成と加工](../docs/image/README.md#画像の生成と加工)・[色付けと合成](../Siv3D/include/Siv3D/ImageMask.hpp) | [星・煙・衝撃波・炎のスプライトシート](../Test/Manual/ImageProcessing.md) |
 | ノイズで高さマップや流れを作る | [PerlinNoise](../Siv3D/include/Siv3D/PerlinNoise.hpp)・[格子の一括生成と座標変形](../docs/image/README.md#座標・境界と再利用) | [勾配で地形・流れ・水面を描く](../Test/Manual/PerlinNoise.md)・[煙と発光の濃度を共有する](../Test/Manual/ImageProcessing.md) |
 | 等寸のコマを繰り返し、または寿命に沿って再生する | [スプライトシートの連番再生](guides/time.md#スプライトシートの連番再生)・[縮小と余白](../docs/image/README.md#スプライトシートの縮小と余白) | [12 コマの炎と小サイズの比較](../Test/Manual/ImageProcessing.md) |

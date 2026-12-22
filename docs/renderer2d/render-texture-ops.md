@@ -1,10 +1,11 @@
 # RenderTextureOps
 
-[RenderTextureOps.hpp](../../Siv3D/include/Siv3D/RenderTextureOps.hpp) runs GPU
-image operations into an explicit `RenderTexture` (`MSRenderTexture` inputs read
-their last resolved image; gallery:
-[RenderTextureOps.md](../../Test/Manual/RenderTextureOps.md); backend research:
-[texture-processing.md](proposals/texture-processing.md)).
+[RenderTextureOps](../../Siv3D/include/Siv3D/RenderTextureOps.hpp) processes images
+on the GPU and writes the results to a caller-supplied `RenderTexture`.
+An `MSRenderTexture` input provides its last resolved image.
+The [gallery](../../Test/Manual/RenderTextureOps.md) compares blur methods,
+scrolls the history with `CopyWithin` and appends a new strip with `Copy`.
+See the [backend research](proposals/texture-processing.md) for alternatives.
 
 ## Operations and kernel semantics
 
@@ -152,9 +153,10 @@ Check moving thin strokes across pitch changes as well as static images.
   whether the active input covers the physical input texture (a partial output
   alone still uses hardware clamp without extra shader region clamps).
 - Metal uses blit encoders for copies and render encoders (`Load` on partial
-  output, `DontCare` on full overwrite/scratch) for filters; D3D11 uses
-  `CopySubresourceRegion` between textures, the [in-place path](#workspace-ownership-and-intermediate-precision)
-  within a texture, or a vertex-ID fullscreen triangle, unbinding RTVs/SRVs
+  output, `DontCare` on full overwrite/scratch) for filters.
+  [D3D11.1](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Texture/D3D11/CTexture_D3D11.cpp)
+  uses `CopySubresourceRegion1` both between textures and [within a texture](#workspace-ownership-and-intermediate-precision).
+  Filters draw a fullscreen triangle using vertex IDs. Unbind RTVs and SRVs
   between passes so the next `Renderer2D` flush replays logical state cleanly.
 - **Validation & Release benchmarks**:
   ```sh
@@ -162,5 +164,9 @@ Check moving thin strokes across pitch changes as well as static images.
   CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=RenderTextureOps.Metal.benchmark'
   CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=RenderTextureOps.Metal.processing_cost_benchmark'
   ```
-  On Windows, run `--test-case=RenderTextureOps.*,ConstantBuffer.*` to verify
-  both filter output and `Renderer2D` constant-buffer restoration.
+  On Windows, check filter output and constant-buffer restoration separately
+  from the [upload benchmarks](README.md#measuring-d3d11-constant-updates).
+
+  ```powershell
+  ./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=~[benchmark]RenderTextureOps.*,~[benchmark]ConstantBuffer.*'
+  ```

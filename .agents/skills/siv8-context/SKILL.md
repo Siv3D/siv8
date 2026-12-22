@@ -27,9 +27,14 @@ description: >-
    [Siv3DEngine](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp) owns the component tuple.
    Check initialization dependencies and reverse destruction order when adding a service.
    Internally, `SIV3D_ENGINE(Renderer2D)` retrieves its interface.
-4. Keep value operations such as geometry, image processing, and CPU mesh construction
-   usable without engine startup. For a renderer change, inspect both Metal on Apple
-   Silicon and D3D11 on Windows x64. Keep shared interfaces portable for Linux,
+4. For renderer changes, inspect both D3D11 on Windows x64 and Metal on Apple
+   Silicon. Trace [2D draws](../../../docs/renderer2d/README.md#development-boundaries)
+   from shared drawing methods through state recording to backend replay.
+   Review [Windows device requirements](../../../docs/renderer2d/README.md#windows-device-requirements)
+   before adding a capability check or fallback. Keep [public behavior tests](../../../docs/development/README.md#test-authoring)
+   independent of native resource checks.
+5. Keep value operations such as geometry, image processing, and CPU mesh construction
+   usable without engine startup. Keep shared interfaces portable for Linux,
    especially around GLFW, input, IME, and filesystem boundaries.
    Plan bottom-up, keeping Image and its views aligned, controller support behind
    shared interfaces, and text input and IME ready before dependent GUI widgets.
