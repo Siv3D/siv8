@@ -13,6 +13,7 @@
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/ConstantBuffer.hpp>
 # include <Siv3D/Renderer2D/Renderer2DDrawing.hpp>
+# include <Siv3D/Renderer/Metal/CRenderer_Metal.hpp>
 # include <Siv3D/Renderer2D/Renderer2DCommon.hpp>
 # include <Siv3D/Renderer2D/Renderer2DEngineShaders.hpp>
 # include <Siv3D/Renderer2D/Renderer2DCustomShaders.hpp>
@@ -21,7 +22,6 @@
 
 namespace s3d
 {
-	class CRenderer_Metal;
 	class CShader_Metal;
 	class CTexture_Metal;
 
@@ -46,16 +46,6 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		void init() override;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	addShadow
-		//
-		////////////////////////////////////////////////////////////////
-
-		void addShadow(const Float2& center, const Float2& halfSize, float radius, float blur, const Float4& color, bool fill) override;
-
-		void addRotatedShadow(const Float2& center, const Float2& halfSize, const Float2& axis, float radius, float blur, const Float4& color, bool fill) override;
 
 		////////////////////////////////////////////////////////////////
 		//

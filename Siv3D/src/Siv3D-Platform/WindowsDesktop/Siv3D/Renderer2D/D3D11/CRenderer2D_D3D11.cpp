@@ -14,7 +14,6 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/Mat3x3.hpp>
-# include <Siv3D/Renderer2D/Renderer2DDrawSubmission.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
 # include <Siv3D/ConstantBuffer/D3D11/ConstantBuffer_D3D11.hpp>
@@ -124,28 +123,6 @@ namespace s3d
 		m_engineShader.init(*SIV3D_ENGINE(EngineShader));
 
 		initShadowTexture();
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addShadow
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addShadow(const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill)
-	{
-		const auto samples = m_renderTargets ? m_targetSampleCount : static_cast<MSAASampleCount>(m_pRenderer->getSceneSampleCount());
-		Renderer2DDrawSubmission::AddShadow(m_commandManager, m_engineShader, m_currentCustomShader,
-			std::bind_front(&CRenderer2D_D3D11::createBuffer, this), getShadowTexture(), samples, center, halfSize, radius, blur, color, fill);
-	}
-
-	void CRenderer2D_D3D11::addRotatedShadow(const Float2& center, const Float2& halfSize, const Float2& axis,
-		const float radius, const float blur, const Float4& color, const bool fill)
-	{
-		const auto samples = m_renderTargets ? m_targetSampleCount : static_cast<MSAASampleCount>(m_pRenderer->getSceneSampleCount());
-		Renderer2DDrawSubmission::AddRotatedShadow(m_commandManager, m_engineShader, m_currentCustomShader,
-			std::bind_front(&CRenderer2D_D3D11::createBuffer, this), m_shadowVertices, getShadowTexture(), samples,
-			center, halfSize, axis, radius, blur, color, fill);
 	}
 
 	////////////////////////////////////////////////////////////////

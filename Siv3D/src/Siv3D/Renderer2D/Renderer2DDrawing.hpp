@@ -689,6 +689,21 @@ namespace s3d
 			submitTexture(indexCount, texture);
 		}
 
+		void addShadow(const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill) override
+		{
+			auto& renderer = backend();
+			Renderer2DDrawSubmission::AddShadow(renderer.m_commandManager, renderer.m_engineShader, renderer.m_currentCustomShader,
+				bufferCreator(), getShadowTexture(), activeSampleCount(), center, halfSize, radius, blur, color, fill);
+		}
+
+		void addRotatedShadow(const Float2& center, const Float2& halfSize, const Float2& axis,
+			const float radius, const float blur, const Float4& color, const bool fill) override
+		{
+			auto& renderer = backend();
+			Renderer2DDrawSubmission::AddRotatedShadow(renderer.m_commandManager, renderer.m_engineShader, renderer.m_currentCustomShader,
+				bufferCreator(), m_shadowVertices, getShadowTexture(), activeSampleCount(), center, halfSize, axis, radius, blur, color, fill);
+		}
+
 	private:
 
 		[[nodiscard]]
@@ -711,6 +726,12 @@ namespace s3d
 		float rasterScaling() noexcept
 		{
 			return backend().m_commandManager.getCurrentRasterScaling();
+		}
+
+		[[nodiscard]]
+		MSAASampleCount activeSampleCount() noexcept
+		{
+			return m_renderTargets ? m_targetSampleCount : static_cast<MSAASampleCount>(backend().m_pRenderer->getSceneSampleCount());
 		}
 
 		void submitShape(const uint32 indexCount)

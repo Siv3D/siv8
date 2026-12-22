@@ -14,10 +14,8 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/Vertex2D.hpp>
-# include <Siv3D/Renderer2D/Renderer2DDrawSubmission.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
-# include <Siv3D/Renderer/Metal/CRenderer_Metal.hpp>
 # include <Siv3D/Shader/Metal/CShader_Metal.hpp>
 # include <Siv3D/Texture/Metal/CTexture_Metal.hpp>
 # include <Siv3D/Profiler/IProfiler.hpp>
@@ -110,28 +108,6 @@ namespace s3d
 		m_vertexBufferManager.init(m_device);
 
 		initShadowTexture();
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addShadow
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_Metal::addShadow(const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill)
-	{
-		const auto samples = m_renderTargets ? m_targetSampleCount : static_cast<MSAASampleCount>(m_pRenderer->getSceneSampleCount());
-		Renderer2DDrawSubmission::AddShadow(m_commandManager, m_engineShader, m_currentCustomShader,
-			std::bind_front(&CRenderer2D_Metal::createBuffer, this), getShadowTexture(), samples, center, halfSize, radius, blur, color, fill);
-	}
-
-	void CRenderer2D_Metal::addRotatedShadow(const Float2& center, const Float2& halfSize, const Float2& axis,
-		const float radius, const float blur, const Float4& color, const bool fill)
-	{
-		const auto samples = m_renderTargets ? m_targetSampleCount : static_cast<MSAASampleCount>(m_pRenderer->getSceneSampleCount());
-		Renderer2DDrawSubmission::AddRotatedShadow(m_commandManager, m_engineShader, m_currentCustomShader,
-			std::bind_front(&CRenderer2D_Metal::createBuffer, this), m_shadowVertices, getShadowTexture(), samples,
-			center, halfSize, axis, radius, blur, color, fill);
 	}
 
 	////////////////////////////////////////////////////////////////

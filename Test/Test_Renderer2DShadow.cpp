@@ -731,18 +731,25 @@ TEST_CASE("Renderer2DShadow.scene_sampling")
 	} };
 	Scene::Configure(SceneConfig::Fixed({ 128, 64 }, SceneResolutionMode::SceneSize));
 	const RenderTexture single{ Size{ 128, 64 } };
-	const Rect panel{ 8, 8, 64, 48 };
+	const auto draw = []
+	{
+		Rect{ 8, 8, 64, 48 }.drawShadow({}, 2);
+		Line{ 80, 20, 112, 44 }.drawShadow(LineCap::Flat, 12, {}, 2);
+	};
 	for (const auto count : { Samples::X4MSAA, Samples::NoMSAA })
 	{
 		Scene::SetMSAASampleCount(count);
 		REQUIRE(System::Update());
 		{
 			const ScopedRenderTarget2D target{ single };
-			panel.drawShadow({}, 2);
+			draw();
 		}
-		panel.drawShadow({}, 2);
+		draw();
 		REQUIRE(System::Update());
-		CHECK(Profiler::GetFrameMetrics().triangleCount == (18 + ((count == Samples::X4MSAA) ? 42 : 18)));
+		// Both boxes use the same profile, including the rotated one after returning to the scene.
+		const int64 sceneTriangles = ((count == Samples::X4MSAA) ? 42 : 18);
+		CHECK(Profiler::GetFrameMetrics().triangleCount == (2 * 18 + 2 * sceneTriangles));
+		CHECK(Profiler::GetFrameMetrics().drawCalls == 2);
 	}
 }
 

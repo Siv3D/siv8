@@ -185,10 +185,11 @@ short half-side, capped at 1. This preserves both square corners and capsules.
   selects corner patches, arcs or radial profiles by radius relative to σ.
   Small disks and thin rectangles account for overlapping edges. For very
   narrow blurs the mesh transitions from the solid outline to the soft
-  profile. Use the bound target's sample count, falling back to the scene's
-  count for scene draws. At 4× MSAA the transition ends between 1.625 and
-  3 raster pixels according to shape size and anisotropy. The 2× and 1×
-  thresholds are 1.625 and 0.625 pixels, respectively.
+  profile. Both axis-aligned and rotated shadows use the bound target's
+  sample count. Query the scene count when drawing to the scene because it
+  can change independently of target bindings. At 4× MSAA the transition ends
+  between 1.625 and 3 raster pixels according to shape size and anisotropy.
+  The 2× and 1× thresholds are 1.625 and 0.625 pixels, respectively.
 - [Renderer2DTransformState.hpp](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DTransformState.hpp)
   uses RMS scale for contour detail and the narrowest projected scale for
   the MSAA transition. Cache the minimum singular value for affine transforms.
@@ -237,7 +238,11 @@ long axis under nonuniform scaling and can consume a small disk's interior.
 Run [Renderer2DShadow tests](../../Test/Test_Renderer2DShadow.cpp) with
 `--test-case=Renderer2DShadow.*`. Use the [shadow gallery](../../Test/Manual/Renderer2DShadow.md)
 to compare the isolated mask and its visible edge through zero blur.
-For CPU measurements, the [upload benchmark](#measuring-cpu-writes-to-upload-buffers)
+For public draw costs, run the [preparation benchmarks](../../Test/Test_Renderer2DPreparation.cpp)
+`Renderer2DPreparation.closed_frames_benchmark` (circle shadows) and
+`Renderer2DPreparation.line_shadows_benchmark` (equal-length horizontal and
+diagonal lines) separately in Release.
+The [upload benchmark](#measuring-cpu-writes-to-upload-buffers)
 prints `Shadow_` rows for the current builder. Compare the same shape, blur
 and fill setting on RAM and the backend's upload memory.
 
@@ -279,15 +284,17 @@ If either query fails, both flags stay off and the selected device remains usabl
 
 ## Draw submission
 
-- **Shared drawing methods**. `Renderer2DDrawing<Renderer>` handles basic shapes,
-  strokes, arcs, polygons, textured shapes, meshes and procedural draws. The concrete renderer
-  supplies buffer allocation and owns the command manager and shaders.
+- **Shared drawing methods**. `Renderer2DDrawing<Renderer>` implements the virtual
+  `add*` methods, including [shadows](#shape-shadows) and procedural draws.
+  The concrete renderer supplies buffer allocation and access to the scene
+  sample count, and owns the command manager and shaders.
   Pass the current raster scale to curved shape builders. Pass the callable
   from `bufferCreator()` directly to the builder because `BufferCreatorFunc`
   borrows it only for that call. Procedural draws need no geometry allocation.
   Compare changes with the [draw submission benchmark](../development/README.md#draw-submission-benchmark).
 - **Indexed draws**. Check render-target feedback before reserving geometry
-  for any textured draw, including a textured mesh. Keep polygon and mesh
+  for a caller-supplied texture, including a textured mesh. The internal
+  shadow atlas cannot be a render target. Keep polygon and mesh
   index counts at 32 bits even when individual indices are 16 bits.
   `submitShape`, `submitPattern` and `submitTexture` skip zero counts so an
   empty build leaves shaders, pattern parameters and texture bindings untouched.
