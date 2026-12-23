@@ -16,6 +16,7 @@ For engine changes, choose a task or open the relevant subject below.
 |---|---|
 | [Development](development/README.md) | Repository workflow, documentation ownership, and validation |
 | [Array](array/README.md) | Sequence operations, Array-like owners and views, allocators, and migration |
+| [Audio](audio/README.md) | Wave ownership, time boundaries, offline processing, codec I/O and device buffer tests |
 | [FileSystem](filesystem/README.md) | Filesystem behavior, diagnostics, file I/O, and memory mapping |
 | [Geometry2D](geometry2d/README.md) | Boundary queries, continued rays, spline paths, tessellation, and trails |
 | [Image](image/README.md) | CPU image processing, masks, color gradients, sprite sheets and rectangular views |
