@@ -39,12 +39,13 @@ namespace s3d
 				if not consteval
 				{
 					std::memset(s, static_cast<unsigned char>(a), n);
-					return s;
 				}
-
-				for (size_t i = 0; i < n; ++i)
+				else
 				{
-					s[i] = a;
+					for (size_t i = 0; i < n; ++i)
+					{
+						s[i] = a;
+					}
 				}
 
 				return s;
@@ -70,21 +71,22 @@ namespace s3d
 				if not consteval
 				{
 					std::memmove(dst, src, n);
-					return dst;
-				}
-
-				if (dst < src)
-				{
-					for (size_t i = 0; i < n; ++i)
-					{
-						dst[i] = src[i];
-					}
 				}
 				else
 				{
-					for (size_t i = n; i > 0; --i)
+					if (dst < src)
 					{
-						dst[i - 1] = src[i - 1];
+						for (size_t i = 0; i < n; ++i)
+						{
+							dst[i] = src[i];
+						}
+					}
+					else
+					{
+						for (size_t i = n; i > 0; --i)
+						{
+							dst[i - 1] = src[i - 1];
+						}
 					}
 				}
 
@@ -101,12 +103,13 @@ namespace s3d
 				if not consteval
 				{
 					std::memcpy(dst, src, n);
-					return dst;
 				}
-
-				for (size_t i = 0; i < n; ++i)
+				else
 				{
-					dst[i] = src[i];
+					for (size_t i = 0; i < n; ++i)
+					{
+						dst[i] = src[i];
+					}
 				}
 
 				return dst;
@@ -123,20 +126,22 @@ namespace s3d
 				{
 					return std::memcmp(s1, s2, n);
 				}
-
-				for (size_t i = 0; i < n; ++i)
+				else
 				{
-					if (s1[i] < s2[i])
+					for (size_t i = 0; i < n; ++i)
 					{
-						return -1;
+						if (s1[i] < s2[i])
+						{
+							return -1;
+						}
+						else if (s1[i] > s2[i])
+						{
+							return 1;
+						}
 					}
-					else if (s1[i] > s2[i])
-					{
-						return 1;
-					}
-				}
 
-				return 0;
+					return 0;
+				}
 			}
 
 			static constexpr size_t length(const char_type* s) noexcept
@@ -162,16 +167,18 @@ namespace s3d
 				{
 					return static_cast<const char_type*>(std::memchr(s, static_cast<unsigned char>(a), n));
 				}
-
-				for (size_t i = 0; i < n; ++i)
+				else
 				{
-					if (s[i] == a)
+					for (size_t i = 0; i < n; ++i)
 					{
-						return (s + i);
+						if (s[i] == a)
+						{
+							return (s + i);
+						}
 					}
-				}
 
-				return nullptr;
+					return nullptr;
+				}
 			}
 
 			static constexpr char_type to_char_type(const int_type& c) noexcept

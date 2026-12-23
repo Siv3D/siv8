@@ -2409,6 +2409,12 @@ namespace s3d
 		template <bool HasStraightSides>
 		static void WriteFrameRingIndices(Index2DWritePointer dst, const uint16 base, const uint16 outerQ, const uint16 innerQ)
 		{
+			const auto triangle = [&](const int32 a, const int32 b, const int32 c)
+			{
+				*dst++ = static_cast<uint16>(a);
+				*dst++ = static_cast<uint16>(b);
+				*dst++ = static_cast<uint16>(c);
+			};
 			const int32 outerStride = (outerQ + HasStraightSides);
 			const int32 innerStride = (innerQ + HasStraightSides);
 			const int32 extra = (outerQ - innerQ);
@@ -2427,28 +2433,18 @@ namespace s3d
 					while (outer < stop)
 					{
 						const int32 end = ((not HasStraightSides && j == extra && outer + 1 == stop) ? nextInner : (inner + 1));
-						*dst++ = outer;
-						*dst++ = (outer + 1);
-						*dst++ = inner;
-						*dst++ = inner;
-						*dst++ = (outer + 1);
-						*dst++ = end;
+						triangle(outer, outer + 1, inner);
+						triangle(inner, outer + 1, end);
 						++outer;
 						inner = end;
 					}
-					*dst++ = outer;
-					*dst++ = ((not HasStraightSides && j == extra) ? nextOuter : (outer + 1));
-					*dst++ = inner;
+					triangle(outer, (not HasStraightSides && j == extra) ? nextOuter : (outer + 1), inner);
 					++outer;
 				}
 				if constexpr (HasStraightSides)
 				{
-					*dst++ = outer;
-					*dst++ = nextOuter;
-					*dst++ = inner;
-					*dst++ = inner;
-					*dst++ = nextOuter;
-					*dst++ = nextInner;
+					triangle(outer, nextOuter, inner);
+					triangle(inner, nextOuter, nextInner);
 				}
 			}
 		}

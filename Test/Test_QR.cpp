@@ -24,7 +24,7 @@ namespace
 			uint32 row = 0;
 			for (size_t x = 0; x < 21; ++x)
 			{
-				row = ((row << 1) | grid[y][x]);
+				row = ((row << 1) | static_cast<uint32>(grid[y][x]));
 			}
 			CHECK(row == rows[y]);
 		}

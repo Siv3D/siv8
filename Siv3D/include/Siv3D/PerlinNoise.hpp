@@ -858,11 +858,15 @@ namespace s3d
 			int32 aa, ba, ab, bb;
 		};
 
+	SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4324)
+
 		// 係数表の各要素を 4 成分境界にそろえ、先頭 2 成分をまとめて読み出せるようにする。
 		struct alignas(4 * sizeof(value_type)) Gradient2D
 		{
 			value_type x, y, offset;
 		};
+
+	SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 		struct XCache
 		{

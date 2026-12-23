@@ -263,7 +263,7 @@ TEST_CASE("ImageFilter.signed_distance")
 	using namespace ImageProcessing;
 	const Image src = FilterPattern(Size{ 11, 8 });
 	Grid<float> field;
-	for (const uint8 threshold : { 0, 128, 237, 255 })
+	for (const uint8 threshold : { uint8{ 0 }, uint8{ 128 }, uint8{ 237 }, uint8{ 255 } })
 	{
 		REQUIRE(SignedDistanceField(src, field, threshold));
 		REQUIRE(field.size() == src.size());

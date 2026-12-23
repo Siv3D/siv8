@@ -1209,8 +1209,10 @@ namespace s3d
 		{
 			return ((parameters.octaves <= 0) ? Sample{} : Scale(result, (value_type(1) / sum)));
 		}
-
-		return result;
+		else
+		{
+			return result;
+		}
 	}
 
 	template <Concept::FloatingPoint Float>

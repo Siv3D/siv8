@@ -297,7 +297,7 @@ TEST_CASE("Physics2DParts.surface_and_contact_subset")
 	{
 		const auto& side = ((contact.a.body == floor.id()) ? contact.a : contact.b);
 		CHECK(side.shape == part.id());
-		CHECK(side.child == (contact.isPair(floor.id(), left.id()) ? 0 : 1));
+		CHECK(side.child == (contact.isPair(floor.id(), left.id()) ? 0u : 1u));
 	}
 	CHECK(floor.shape(center).numChildren() == 1);
 	REQUIRE_FALSE(left.isAwake());

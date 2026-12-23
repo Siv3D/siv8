@@ -371,8 +371,8 @@ namespace s3d::Vertex2DBuilder
 			const int32 n = (q + (circle ? 0 : 1)) * 4;
 			const bool band = inner > 0;
 			const bool fan = s.fill || not band;
-			const Index count = (n * (6 * band + 3 * fan));
-			auto [v, i, base] = allocate(n * (1 + band) + fan, count);
+			const auto count = static_cast<Index>(n * (6 * band + 3 * fan));
+			auto [v, i, base] = allocate(static_cast<uint16>(n * (1 + band) + fan), count);
 			if (not v)
 			{
 				return 0;
@@ -429,7 +429,8 @@ namespace s3d::Vertex2DBuilder
 			{
 				for (int32 j = 0; j < n; ++j)
 				{
-					const Index a = start + j * 2, b = (j + 1 == n) ? start : a + 2;
+					const auto a = static_cast<Index>(start + j * 2);
+					const Index b = (j + 1 == n) ? start : a + 2;
 					WriteQuad(i, a, b, a + 1, b + 1);
 				}
 			}
@@ -438,7 +439,7 @@ namespace s3d::Vertex2DBuilder
 				const Index first = start + band;
 				for (int32 j = 0; j < n; ++j)
 				{
-					const Index a = first + j * (1 + band);
+					const auto a = static_cast<Index>(first + j * (1 + band));
 					*i++ = base;
 					*i++ = a;
 					*i++ = (j + 1 == n) ? first : a + 1 + band;
@@ -460,8 +461,8 @@ namespace s3d::Vertex2DBuilder
 			const auto directions = Octagon ? std::span<const Float2>{} : QuarterArcTable::GetUnitVectors(2 * q);
 			const float c = Octagon ? 0.923879533f : -directions[1].y;
 			const float sn = Octagon ? 0.382683432f : directions[1].x;
-			const Index count = (s.fill ? 9 * n : 6 * n);
-			auto [v, i, base] = allocate(2 * n + s.fill, count);
+			const auto count = static_cast<Index>(s.fill ? 9 * n : 6 * n);
+			auto [v, i, base] = allocate(static_cast<uint16>(2 * n + s.fill), count);
 			if (not v)
 			{
 				return 0;
@@ -481,7 +482,8 @@ namespace s3d::Vertex2DBuilder
 				const float sign = (j & 1) ? 1.0f : -1.0f;
 				(v++)->set(s.center + dir * outer, uOuter, ArcMiddle + sign * vOuter, s.color);
 				(v++)->set(s.center + dir * inner, uInner, ArcMiddle + sign * vInner, s.color);
-				const Index a = base + 2 * j, b = (j + 1 == n) ? base : a + 2;
+				const auto a = static_cast<Index>(base + 2 * j);
+				const Index b = (j + 1 == n) ? base : a + 2;
 				WriteQuad(i, a, b, a + 1, b + 1);
 			};
 			if constexpr (Octagon)
@@ -515,11 +517,12 @@ namespace s3d::Vertex2DBuilder
 			if (s.fill)
 			{
 				v->set(s.center, ArcStart, ArcMiddle, s.color);
+				const auto hub = static_cast<Index>(base + 2 * n);
 				for (int32 j = 0; j < n; ++j)
 				{
-					*i++ = base + 2 * n;
-					*i++ = base + 2 * j + 1;
-					*i++ = (j + 1 == n) ? base + 1 : base + 2 * j + 3;
+					*i++ = hub;
+					*i++ = static_cast<Index>(base + 2 * j + 1);
+					*i++ = static_cast<Index>((j + 1 == n) ? base + 1 : base + 2 * j + 3);
 				}
 			}
 
@@ -533,11 +536,11 @@ namespace s3d::Vertex2DBuilder
 		{
 			static_assert((Stride == 2) || (Stride == 3));
 			constexpr Index inner = Stride - 1;
-			const Index hubs = base + Stride * 4 * (q + 1);
+			const auto hubs = static_cast<Index>(base + Stride * 4 * (q + 1));
 			Index p = base;
 			for (int32 j = 0; j < 4; ++j)
 			{
-				const Index hub = hubs + j;
+				const auto hub = static_cast<Index>(hubs + j);
 				for (int32 k = 0; k < q; ++k, p += Stride)
 				{
 					WriteQuad(i, p, p + Stride, p + 1, p + Stride + 1);
@@ -568,8 +571,8 @@ namespace s3d::Vertex2DBuilder
 		{
 			// The half-angle entry uses a table of order 2q, at most 63.
 			const int32 q = Clamp(static_cast<int32>(std::ceil(std::sqrt(ratio))), 4, MaxHalfAngleQuality), n = 4 * (q + 1);
-			const Index count = (6 * n + s.fill * (3 * n + 18));
-			auto [v, i, base] = allocate(2 * n + 4 * s.fill, count);
+			const auto count = static_cast<Index>(6 * n + s.fill * (3 * n + 18));
+			auto [v, i, base] = allocate(static_cast<uint16>(2 * n + 4 * s.fill), count);
 			if (not v)
 			{
 				return 0;
@@ -793,26 +796,28 @@ namespace s3d::Vertex2DBuilder
 					quad(a0 + 7, a0 + 6, a0 + 8, a0 + 9);
 					quad(a0 + 2, a1, a1 + 3, a0 + 5);
 					quad(a0 + 8, a1 + 7, a1 + 9, a0 + 9);
-					continue;
-				}
-				else if constexpr (rounded)
-				{
-					quad(a0, a0 + 1, a0 + 12, a0 + 5);
-					quad(a0 + 1, a0 + 2, a0 + 6, a0 + 12);
-					quad(a0 + 2, a0 + 3, a0 + 13, a0 + 6);
-					quad(a0 + 13, a0 + 3, a0 + 4, a0 + 7);
-					quad(a0 + 9, a0 + 14, a0 + 8, a0 + 11);
-					quad(a0 + 8, a0 + 15, a0 + 10, a0 + 11);
 				}
 				else
 				{
-					quad(a0, a0 + 1, a0 + 6, a0 + 5);
-					quad(a0 + 1, a0 + 2, a0 + 3, a0 + 6);
-					quad(a0 + 6, a0 + 3, a0 + 4, a0 + 7);
-					quad(a0 + 9, a0 + 8, a0 + 10, a0 + 11);
+					if constexpr (rounded)
+					{
+						quad(a0, a0 + 1, a0 + 12, a0 + 5);
+						quad(a0 + 1, a0 + 2, a0 + 6, a0 + 12);
+						quad(a0 + 2, a0 + 3, a0 + 13, a0 + 6);
+						quad(a0 + 13, a0 + 3, a0 + 4, a0 + 7);
+						quad(a0 + 9, a0 + 14, a0 + 8, a0 + 11);
+						quad(a0 + 8, a0 + 15, a0 + 10, a0 + 11);
+					}
+					else
+					{
+						quad(a0, a0 + 1, a0 + 6, a0 + 5);
+						quad(a0 + 1, a0 + 2, a0 + 3, a0 + 6);
+						quad(a0 + 6, a0 + 3, a0 + 4, a0 + 7);
+						quad(a0 + 9, a0 + 8, a0 + 10, a0 + 11);
+					}
+					quad(a0 + 4, a1, a1 + 5, a0 + 7);
+					quad(a0 + 10, a1 + 9, a1 + 11, a0 + 11);
 				}
-				quad(a0 + 4, a1, a1 + 5, a0 + 7);
-				quad(a0 + 10, a1 + 9, a1 + 11, a0 + 11);
 			}
 			const Index core = base + (compact ? 9 : 11);
 			*i++ = core;
@@ -831,8 +836,8 @@ namespace s3d::Vertex2DBuilder
 		Index MicroRoundEdges(const Shadow& s, int32 q, float blur, float t, const BufferCreatorFunc& allocate)
 		{
 			const int32 n = 4 * (q + 1);
-			const Index count = 15 * n;
-			auto [v, i, base] = allocate(4 * n + 1, count);
+			const auto count = static_cast<Index>(15 * n);
+			auto [v, i, base] = allocate(static_cast<uint16>(4 * n + 1), count);
 			if (not v)
 			{
 				return 0;
@@ -866,12 +871,14 @@ namespace s3d::Vertex2DBuilder
 			}
 			v->set(s.center, uIn, EdgeMiddle + EdgeSpan, s.color);
 
+			const auto hub = static_cast<Index>(base + 4 * n);
 			for (int32 k = 0; k < n; ++k)
 			{
-				const Index a = base + 4 * k, b = (k + 1 == n) ? base : a + 4;
+				const auto a = static_cast<Index>(base + 4 * k);
+				const Index b = (k + 1 == n) ? base : a + 4;
 				WriteQuad(i, a, b, a + 1, b + 1);
 				WriteQuad(i, a + 2, b + 2, a + 3, b + 3);
-				*i++ = base + 4 * n;
+				*i++ = hub;
 				*i++ = a + 3;
 				*i++ = b + 3;
 			}
@@ -891,8 +898,8 @@ namespace s3d::Vertex2DBuilder
 			}
 
 			const int32 n = 4 * (q + (Disk ? 0 : 1));
-			const Index count = 9 * n + (Disk ? 0 : 18);
-			auto [v, i, base] = allocate(3 * n + (Disk ? 1 : 4), count);
+			const auto count = static_cast<Index>(9 * n + (Disk ? 0 : 18));
+			auto [v, i, base] = allocate(static_cast<uint16>(3 * n + (Disk ? 1 : 4)), count);
 			if (not v)
 			{
 				return 0;
@@ -971,7 +978,7 @@ namespace s3d::Vertex2DBuilder
 				quadrant(3, s.center);
 				v->set(s.center, center, s.color);
 
-				const Index hub = base + 3 * n;
+				const auto hub = static_cast<Index>(base + 3 * n);
 				auto sector = [&](Index k, Index next)
 				{
 					WriteQuad(i, k, next, k + 1, next + 1);
@@ -981,7 +988,7 @@ namespace s3d::Vertex2DBuilder
 				};
 				for (int32 k = base; k < hub - 3; k += 3)
 				{
-					sector(k, k + 3);
+					sector(static_cast<Index>(k), static_cast<Index>(k + 3));
 				}
 				sector(hub - 3, base);
 			}

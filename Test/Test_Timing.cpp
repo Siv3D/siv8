@@ -67,10 +67,16 @@ TEST_CASE("Timing.fade_instant_edges_and_overlap")
 	using Timing::FadeInOut;
 	CHECK(FadeInOut(0, 0, 0, 0) == 0.0);
 	CHECK(FadeInOut(-1, 8, 0, 0) == 0.0);
-	CHECK(FadeInOut(0, 8, 0, 2) == 1.0);
-	CHECK(FadeInOut(std::nextafter(8.0, 0.0), 8, 0, 0) == 1.0);
 	CHECK(FadeInOut(300ms, 300ms, 100ms, 0ms) == 0.0);
 	CHECK(FadeInOut(9, 8, 0, 0) == 0.0);
-	CHECK(FadeInOut(3, 8, 3, 5) == 1.0);
+
+	struct Sample { double elapsed, fadeIn, fadeOut; };
+	for (const auto [elapsed, fadeIn, fadeOut] : {
+		Sample{ 0, 0, 2 }, Sample{ std::nextafter(8.0, 0.0), 0, 0 }, Sample{ 3, 3, 5 } })
+	{
+		CAPTURE(elapsed, fadeIn, fadeOut);
+		CHECK(FadeInOut(elapsed, 8, fadeIn, fadeOut) == 1.0);
+	}
+
 	CHECK(FadeInOut(4, 8, 6, 6) == Test::Approx(2.0 / 3));
 }

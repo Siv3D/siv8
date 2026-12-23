@@ -616,7 +616,7 @@ namespace s3d::ImageProcessing
 				std::fill_n((dst[y] + left), (right - left), replacement);
 				if (not visited.empty())
 				{
-					std::fill_n((visited.data() + y * w + left), (right - left), 1);
+					std::fill_n((visited.data() + y * w + left), (right - left), uint8{ 1 });
 				}
 				return right;
 			};
