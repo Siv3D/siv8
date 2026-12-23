@@ -135,6 +135,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 風や引力で粒子の軌道を変える | [流れ場と粒子の速度](guides/particle-image.md#流れ場と粒子の速度) | [水流・霧・火の粉・引力](../Test/Manual/ParticleSystem2D.md#particle-flow-fields) |
 | ゲームにパーティクル演出を加える | [ドット絵の爆発・墨の斬撃・水しぶき・ダメージ表示](guides/particle-image.md#作例をゲームに組み込む) | [花火・焚き火・花吹雪・クラゲ](guides/particle-image.md#時間に合わせて動かす) |
 | ダメージ・スコア・タイマー・英字タイトルの書体を選ぶ | [ゲームの英数字と書体見本](guides/game-fonts.md) | [コンボとステージ番号](../Test/Manual/PatternCollection.md)・[残り HP](../Test/Manual/TransitionAndSmooth.md) |
+| ゲーム UI の短いコードを探す | [ゲーム UI の作例メモ](guides/game-ui.md) | [見出しの番号を指定して実行](#単独作例をビルドして実行) |
 | 会話文の途中で太字・サイズ・色を変え、キー画像を挿入する | [RichText](../Siv3D/include/Siv3D/RichText.hpp)・[DrawableRichText](../Siv3D/include/Siv3D/DrawableRichText.hpp)・[TextLine](../Siv3D/include/Siv3D/TextLine.hpp) | [1 行の会話文と合字の色分け](../Test/Manual/TextLine.md)・[相対サイズと px](../docs/renderer2d/text-line.md#区間のサイズを本文に合わせる)・[本文色と区間色](../docs/renderer2d/text-line.md#本文色と区間色) |
 | 手紙を右上から縦書きにして、左の列へ折り返す | [矩形での計測・描画と書式付きの段落](../docs/renderer2d/text-line.md#縦書きの段落) | [Bitmap と MSDF で位置指定・改列・省略を比較](../Test/Manual/TextLayout.md) |
 | 会話文を枠に合わせて折り返す、3 行まで表示して省略する | [`font(text).draw(area)`](../docs/renderer2d/text-line.md#ラベルの配置と再利用)・[配置を再利用する TextLayout](../Siv3D/include/Siv3D/TextLayout.hpp)・[禁則と文節の優先](../docs/renderer2d/text-line.md#禁則と省略の境界) | [可変幅の会話文で禁則と文節優先を比較](../Test/Manual/RichTextLayout.md) |
