@@ -398,6 +398,47 @@ TEST_CASE("Vertex2DBuilder.indices_open_fan_and_strip_order")
 	}
 }
 
+TEST_CASE("Vertex2DBuilder.indices_rect_dashes_across_corners")
+{
+	// Start halfway through the last corner. Each dash continues four units
+	// along the following side, with its full thickness through the corner.
+	const auto mesh = Capture([](const BufferCreatorFunc& allocate)
+	{
+		return Vertex2DBuilder::BuildRectDashedFrame(allocate, { 0, 0, 8, 8 }, -1, 2, 0.5f, 4, Red);
+	}, true);
+	const FloatRect expected[]{
+		{ -1, -2, 0, 0 }, { 0, -2, 4, 0 },
+		{ 8, -1, 10, 0 }, { 8, 0, 10, 4 },
+		{ 8, 8, 9, 10 }, { 4, 8, 8, 10 },
+		{ -2, 8, 0, 9 }, { -2, 4, 0, 8 },
+	};
+	REQUIRE(mesh.vertices.size() == (4 * std::size(expected) + 2));
+	Array<Index> indices;
+	for (size_t i = 0; i < std::size(expected); ++i)
+	{
+		const auto& rect = expected[i];
+		CHECK(mesh.vertices[1 + 4 * i].pos == Float2{ rect.left, rect.top });
+		CHECK(mesh.vertices[4 + 4 * i].pos == Float2{ rect.right, rect.bottom });
+		for (const auto index : { 0, 1, 2, 2, 1, 3 }) indices << static_cast<Index>(4 * i + index);
+	}
+	CheckIndices(mesh, indices);
+	CHECK(CheckWindingAndArea(mesh) == 40);
+
+	// Exactly one quad per dash, both at and above the scratch capacity.
+	for (const uint32 count : { 96u, 100u })
+	{
+		const float side = (static_cast<float>(count) - 2);
+		const auto frame = Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return Vertex2DBuilder::BuildRectDashedFrame(allocate, { 0, 0, side, side }, 0, 2, 0.5f, count, Blue);
+		}, true);
+		REQUIRE(frame.count == (count * 6));
+		CHECK(CheckWindingAndArea(frame) == (count * 4));
+		CHECK(frame.vertices[1].pos == Float2{ 0, -2 });
+		CHECK(frame.vertices[4 * count].pos == Float2{ 0, 2 });
+	}
+}
+
 TEST_CASE("Vertex2DBuilder.indices_closed_strip_order")
 {
 	constexpr Index Ring[]{ 0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 4, 6, 5, 5, 6, 7,
@@ -479,6 +520,15 @@ TEST_CASE("Vertex2DBuilder.indices_closed_strip_all_qualities")
 			const Index outer = static_cast<Index>(i * 2);
 			const Index next = static_cast<Index>(((i + 1) % pairs) * 2);
 			expected << outer << next << Index(outer + 1) << Index(outer + 1) << next << Index(next + 1);
+			if (shape == RoundedShape::CircleFrame)
+			{
+				const auto& outerVertex = mesh.vertices[1 + outer];
+				const auto& innerVertex = mesh.vertices[2 + outer];
+				CHECK(outerVertex.color == Blue);
+				CHECK(innerVertex.color == Red);
+				CHECK(outerVertex.pos.distanceFrom({ 3, 5 }) == Test::Approx(1.25));
+				CHECK(innerVertex.pos.distanceFrom({ 3, 5 }) == Test::Approx(0.75));
+			}
 		}
 		CheckIndices(mesh, expected);
 	}

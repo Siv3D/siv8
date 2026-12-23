@@ -1666,9 +1666,8 @@ namespace s3d
 		/// @param prepared PreparePolyline 済みの点列と方向。open は 2 点以上、closed は 3 点以上であること。
 		/// @param colorAt pts[i] に対応する頂点ペアの色を返す関数。
 		///        i の昇順に、各 i につきちょうど 1 回呼び出される（状態を持つラムダを許容するための契約）。
-		/// @param pStartAngle, pEndAngle open のとき、始端・終端の法線角度を返す（キャップ描画用）。
 		template <class ColorFn>
-		static void EmitLineStringStrip(const Vertex2DBufferPointer buffer, const PreparedPolyline& prepared, const float halfThickness, const bool closed, ColorFn&& colorAt, float* pStartAngle = nullptr, float* pEndAngle = nullptr)
+		static void EmitLineStringStrip(const Vertex2DBufferPointer buffer, const PreparedPolyline& prepared, const float halfThickness, const bool closed, ColorFn&& colorAt)
 		{
 			auto [pVertex, pIndex, indexOffset] = buffer;
 			const auto pts = prepared.points;
@@ -1693,11 +1692,6 @@ namespace s3d
 			else
 			{
 				const Float2 vNormalBegin{ (-inDir.y * halfThickness), (inDir.x * halfThickness) };
-
-				if (pStartAngle)
-				{
-					*pStartAngle = std::atan2(vNormalBegin.x, -vNormalBegin.y);
-				}
 
 				const Float4 color = colorAt(size_t{ 0 });
 				pVertex[0].set((pBuf[0] + vNormalBegin), color);
@@ -1726,11 +1720,6 @@ namespace s3d
 			else
 			{
 				const Float2 vNormalEnd{ (-inDir.y * halfThickness), (inDir.x * halfThickness) };
-
-				if (pEndAngle)
-				{
-					*pEndAngle = std::atan2(vNormalEnd.x, -vNormalEnd.y);
-				}
 
 				const Float4 color = colorAt(n - 1);
 				pVertex[(n - 1) * 2].set((pBuf[n - 1] + vNormalEnd), color);
@@ -1767,7 +1756,7 @@ namespace s3d
 
 		template <class ColorFn>
 		[[nodiscard]]
-		static Vertex2D::IndexType BuildLineStringStrip(const BufferCreatorFunc& bufferCreator, const PreparedPolyline& prepared, const float halfThickness, const bool closed, ColorFn&& colorAt, float* pStartAngle = nullptr, float* pEndAngle = nullptr)
+		static Vertex2D::IndexType BuildLineStringStrip(const BufferCreatorFunc& bufferCreator, const PreparedPolyline& prepared, const float halfThickness, const bool closed, ColorFn&& colorAt)
 		{
 			const size_t n = prepared.points.size();
 
@@ -1786,7 +1775,7 @@ namespace s3d
 				return 0;
 			}
 
-			EmitLineStringStrip({ pVertex, pIndex, indexOffset }, prepared, halfThickness, closed, colorAt, pStartAngle, pEndAngle);
+			EmitLineStringStrip({ pVertex, pIndex, indexOffset }, prepared, halfThickness, closed, colorAt);
 
 			return indexCount;
 		}
@@ -1890,80 +1879,56 @@ namespace s3d
 			return buffer.indexCount;
 		}
 
-		static void EmitLineStringCaps(const LineStringBuffer& buffer, const LineCap startCap, const LineCap endCap, Float2 start, const float startAngle, Float2 end, const float endAngle, const Optional<Float2>& offset, const float thickness, const Float4& colorStart, const Float4& colorEnd)
+		template <bool Start>
+		static void EmitLineStringCap(const LineStringBuffer& buffer, const PreparedPolyline& prepared, const LineCap cap,
+			const float halfThickness, const Float4& stripColor, const Float4* capColor = nullptr)
 		{
-			const float halfThickness = (thickness * 0.5f);
-
-			if (offset)
+			if (cap == LineCap::Flat)
 			{
-				start += *offset;
-				end += *offset;
+				return;
 			}
 
-			// draw startCap
-			{
-				if (startCap == LineCap::Square)
-				{
-					const Quad quad = RectF{ Anchor::MiddleLeft, start, halfThickness, thickness }.rotatedAt(start, startAngle);
+			const auto& destination = (Start ? buffer.startCap : buffer.endCap);
+			const Float2 center = (Start ? prepared.points.front() : prepared.points.back());
+			const Float2 direction = (Start ? prepared.directions.front() : prepared.directions.back());
+			const Float2 tangent = (direction * halfThickness);
+			const Float2 normal{ -tangent.y, tangent.x };
 
-					EmitSquareCap(buffer.startCap, FloatQuad{ quad }, colorStart);
-				}
-				else if (startCap == LineCap::Round)
+			if (cap == LineCap::Square)
+			{
+				// 本体と同じ法線を使い、接合部の 2 頂点を一致させる。
+				FloatQuad quad;
+				if (direction.isZero())
 				{
-					EmitRoundCap(buffer.startCap, start, halfThickness, startAngle, colorStart, buffer.capQuality);
+					// Float2 への変換やオフセットで端の 2 点が重なった場合は従来の向きを保つ。
+					const RectF rect{ (Start ? Anchor::MiddleLeft : Anchor::MiddleRight), center, halfThickness, (halfThickness * 2) };
+					quad = FloatQuad{ rect.rotatedAt(center, std::atan2(normal.x, -normal.y)) };
 				}
+				else if constexpr (Start)
+				{
+					const Float2 tip = (center - tangent);
+					quad = FloatQuad{ center + normal, tip + normal, tip - normal, center - normal };
+				}
+				else
+				{
+					const Float2 tip = (center + tangent);
+					quad = FloatQuad{ tip + normal, center + normal, center - normal, tip - normal };
+				}
+
+				const Float4& color = (capColor ? *capColor : stripColor);
+				EmitSquareCap(destination, quad, { stripColor, color, color, stripColor });
 			}
-
-			// draw endCap
+			else if (cap == LineCap::Round)
 			{
-				if (endCap == LineCap::Square)
+				const float angle = std::atan2(normal.x, -normal.y);
+				const float startAngle = (Start ? angle : (angle + Math::PiF));
+				if (capColor)
 				{
-					const Quad quad = RectF{ Anchor::MiddleRight, end, halfThickness, thickness }.rotatedAt(end, endAngle);
-
-					EmitSquareCap(buffer.endCap, FloatQuad{ quad }, colorEnd);
+					EmitRoundCap(destination, center, halfThickness, startAngle, ColorFillDirection::LeftRight, stripColor, *capColor, buffer.capQuality);
 				}
-				else if (endCap == LineCap::Round)
+				else
 				{
-					EmitRoundCap(buffer.endCap, end, halfThickness, (endAngle + Math::PiF), colorEnd, buffer.capQuality);
-				}
-			}
-		}
-
-		static void EmitLineStringCaps(const LineStringBuffer& buffer, const LineCap startCap, const LineCap endCap, Float2 start, const float startAngle, Float2 end, const float endAngle, const Optional<Float2>& offset, const float thickness, const Float4& c0, const Float4& c1, const Float4& c2, const Float4& c3)
-		{
-			const float halfThickness = (thickness * 0.5f);
-
-			if (offset)
-			{
-				start += *offset;
-				end += *offset;
-			}
-
-			// draw startCap
-			{
-				if (startCap == LineCap::Square)
-				{
-					const Quad quad = RectF{ Anchor::MiddleLeft, start, halfThickness, thickness }.rotatedAt(start, startAngle);
-
-					EmitSquareCap(buffer.startCap, FloatQuad{ quad }, { c1, c0, c0, c1 });
-				}
-				else if (startCap == LineCap::Round)
-				{
-					EmitRoundCap(buffer.startCap, start, halfThickness, startAngle, ColorFillDirection::LeftRight, c1, c0, buffer.capQuality);
-				}
-			}
-
-			// draw endCap
-			{
-				if (endCap == LineCap::Square)
-				{
-					const Quad quad = RectF{ Anchor::MiddleRight, end, halfThickness, thickness }.rotatedAt(end, endAngle);
-
-					EmitSquareCap(buffer.endCap, FloatQuad{ quad }, { c2, c3, c3, c2 });
-				}
-				else if (endCap == LineCap::Round)
-				{
-					EmitRoundCap(buffer.endCap, end, halfThickness, (endAngle + Math::PiF), ColorFillDirection::LeftRight, c2, c3, buffer.capQuality);
+					EmitRoundCap(destination, center, halfThickness, startAngle, stripColor, buffer.capQuality);
 				}
 			}
 		}
@@ -2458,23 +2423,17 @@ namespace s3d
 				const float oy = (cs.y * rOuter);
 				const float iy = (cs.y * rInner);
 
-				(pDst0++)->setPosition((centerX + ox), (centerY + oy));
-				(pDst0++)->setPosition((centerX + ix), (centerY + iy));
+				(pDst0++)->set((centerX + ox), (centerY + oy), outerColor);
+				(pDst0++)->set((centerX + ix), (centerY + iy), innerColor);
 
-				(pDst1++)->setPosition((centerX - oy), (centerY + ox));
-				(pDst1++)->setPosition((centerX - iy), (centerY + ix));
+				(pDst1++)->set((centerX - oy), (centerY + ox), outerColor);
+				(pDst1++)->set((centerX - iy), (centerY + ix), innerColor);
 
-				(pDst2++)->setPosition((centerX - ox), (centerY - oy));
-				(pDst2++)->setPosition((centerX - ix), (centerY - iy));
+				(pDst2++)->set((centerX - ox), (centerY - oy), outerColor);
+				(pDst2++)->set((centerX - ix), (centerY - iy), innerColor);
 
-				(pDst3++)->setPosition((centerX + oy), (centerY - ox));
-				(pDst3++)->setPosition((centerX + iy), (centerY - ix));
-			}
-
-			for (Vertex2D::IndexType i = 0; i < FullQuality; ++i)
-			{
-				(pVertex++)->setColor(outerColor);
-				(pVertex++)->setColor(innerColor);
+				(pDst3++)->set((centerX + oy), (centerY - ox), outerColor);
+				(pDst3++)->set((centerX + iy), (centerY - ix), innerColor);
 			}
 
 			WriteClosedStripIndices(pIndex, indexOffset, FullQuality);
@@ -4588,6 +4547,18 @@ namespace s3d
 				return 0;
 			}
 
+			if ((num_points == 2) && (not closeRing))
+			{
+				const Float2 translation = offset.value_or(Float2{ 0, 0 });
+				const Float2 start = (Float2{ points.front() } + translation);
+				const Float2 end = (Float2{ points.back() } + translation);
+				// Preserve polyline cap handling if the endpoints coincide after translation.
+				if (start != end)
+				{
+					return BuildLine(bufferCreator, startCap, endCap, start, end, thickness, { color, color }, scale);
+				}
+			}
+
 			PolylineBuffer& buffer = GetPolylineBuffer();
 			const bool closed = (closeRing && (3 <= num_points));
 			const PreparedPolyline prepared = PreparePolyline<Vec2>(points, offset, scale, closed, (not inner), false, buffer);
@@ -4613,17 +4584,15 @@ namespace s3d
 			}
 			else
 			{
-				float startAngle = 0.0f, endAngle = 0.0f;
-
 				const auto drawBuffer = CreateLineStringBuffer(bufferCreator, prepared.points.size(), startCap, endCap, halfThickness, scale);
 				if (not drawBuffer.strip.pVertex)
 				{
 					return 0;
 				}
 
-				EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt, &startAngle, &endAngle);
-
-				EmitLineStringCaps(drawBuffer, startCap, endCap, points.front(), startAngle, points.back(), endAngle, offset, thickness, color, color);
+				EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt);
+				EmitLineStringCap<true>(drawBuffer, prepared, startCap, halfThickness, color);
+				EmitLineStringCap<false>(drawBuffer, prepared, endCap, halfThickness, color);
 
 				return drawBuffer.indexCount;
 			}
@@ -4685,17 +4654,15 @@ namespace s3d
 				return (colorStart + colorDiff * (distance * lengthInv));
 			};
 
-			float startAngle = 0.0f, endAngle = 0.0f;
-
 			const auto drawBuffer = CreateLineStringBuffer(bufferCreator, prepared.points.size(), startCap, endCap, halfThickness, scale);
 			if (not drawBuffer.strip.pVertex)
 			{
 				return 0;
 			}
 
-			EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt, &startAngle, &endAngle);
-
-			EmitLineStringCaps(drawBuffer, startCap, endCap, points.front(), startAngle, points.back(), endAngle, offset, thickness, colorStart, stripStartColor, stripEndColor, colorEnd);
+			EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt);
+			EmitLineStringCap<true>(drawBuffer, prepared, startCap, halfThickness, stripStartColor, &colorStart);
+			EmitLineStringCap<false>(drawBuffer, prepared, endCap, halfThickness, stripEndColor, &colorEnd);
 
 			return drawBuffer.indexCount;
 		}
@@ -4751,17 +4718,15 @@ namespace s3d
 			}
 			else
 			{
-				float startAngle = 0.0f, endAngle = 0.0f;
-
 				const auto drawBuffer = CreateLineStringBuffer(bufferCreator, prepared.points.size(), startCap, endCap, halfThickness, scale);
 				if (not drawBuffer.strip.pVertex)
 				{
 					return 0;
 				}
 
-				EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt, &startAngle, &endAngle);
-
-				EmitLineStringCaps(drawBuffer, startCap, endCap, points.front(), startAngle, points.back(), endAngle, offset, thickness, colorStart, colorEnd);
+				EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt);
+				EmitLineStringCap<true>(drawBuffer, prepared, startCap, halfThickness, colorStart);
+				EmitLineStringCap<false>(drawBuffer, prepared, endCap, halfThickness, colorEnd);
 
 				return drawBuffer.indexCount;
 			}
@@ -4802,12 +4767,11 @@ namespace s3d
 			const uint32 indexCount = (stripIndices + capIndices + 3 + (terminal->project ? 0 : 6));
 			const auto buffer = bufferCreator(vertexCount, indexCount);
 			if (not buffer.pVertex) return uint32{ 0 };
-			float startAngle = 0.0f;
-			EmitLineStringStrip(buffer, prepared, halfThickness, false, [&](size_t) { return color; }, &startAngle);
+			EmitLineStringStrip(buffer, prepared, halfThickness, false, [&](size_t) { return color; });
 			const Vertex2DBufferPointer capBuffer{ buffer.pVertex + stripVertices, buffer.pIndex + stripIndices,
 				static_cast<uint16>(buffer.indexOffset + stripVertices) };
 			const LineStringBuffer caps{ buffer, capBuffer, {}, quality, indexCount };
-			EmitLineStringCaps(caps, startCap, LineCap::Flat, pts.front(), startAngle, pts.back(), 0.0f, none, thickness, color, color);
+			EmitLineStringCap<true>(caps, prepared, startCap, halfThickness, color);
 			auto indices = (buffer.pIndex + stripIndices + capIndices);
 			EmitArrowTerminal(buffer, indices, *terminal, headOffset, (stripVertices - 2), (stripVertices - 1), color);
 			return indexCount;
