@@ -154,16 +154,16 @@ TEST_CASE("Renderer2DShadow.mesh_paths")
 		{ { rect, 36.01f, 24, false }, 40 },
 		{ { { 1, 34 }, 0, 24 }, 20 },
 		{ { { 3, 1 }, 0, 24 }, 25 },
-		{ { { 3, 1 }, 1, 24 }, 11 * 11 },
-		{ { { 12, 4 }, 4, 24 }, 4 * 11 },
-		{ { { 4, 12 }, 4, 24 }, 11 * 4 },
+		{ { { 3, 1 }, 1, 24 }, 9 * 9 },
+		{ { { 12, 4 }, 4, 24 }, 4 * 9 },
+		{ { { 4, 12 }, 4, 24 }, 9 * 4 },
 		{ { { 12, 12 }, 12, 8 }, 17 },
 		{ { { 12, 12 }, 12, 8, false }, 16 },
 		{ { { 29, 29 }, 29, 4 }, 41 },
 		{ { { 12, 12 }, 12, 2 }, 61 },
 		{ { rect, 12, 2 }, 76 },
 		{ { rect, 0.5f, 2 }, 64 },
-		{ { { 760, 560 }, 512, 2 }, 1025 }, // Maximum contour quality
+		{ { { 2304, 2200 }, 2048, 2 }, 772 }, // Maximum contour quality
 		{ { { 1200, 1000 }, 901, 3 }, 513 }, // Beyond the arc's tangential span
 		{ { { 1250, 1250 }, 1250, 3 }, 505 },
 		{ { rect, 0, 1, true, Samples::NoMSAA }, 16 },
@@ -173,7 +173,7 @@ TEST_CASE("Renderer2DShadow.mesh_paths")
 		{ { rect, 0, 3 }, 16 },
 		{ { rect, 0, 3, true, Samples::X4MSAA, 0.25f }, 40 },
 		{ { { 12, 0.5f }, 0, 0.01f }, 48 },
-		{ { { 12, 0.5f }, 0.5f, 0.01f }, 16 + 4 * 11 },
+		{ { { 12, 0.5f }, 0.5f, 0.01f }, 16 + 4 * 9 },
 		{ { { 0.5f, 0.5f }, 0.5f, 0.01f }, 26 },
 	};
 	for (const auto& [s, expected] : fixtures)
@@ -254,6 +254,46 @@ TEST_CASE("Renderer2DShadow.micro_blur")
 	CHECK(tiny[0].color.w > (Tint.w * 0.999f));
 	CHECK(tiny[9].color.w < (Tint.w * 0.001f));
 	CHECK((tiny[0].color.w + tiny[9].color.w) == Test::Approx(Tint.w));
+}
+
+TEST_CASE("Renderer2DShadow.large_rounded_corners")
+{
+	// Cross from the ordinary quarter-arc table to the extra half angles.
+	float boundary = 1;
+	while (boundary < 2048 && Vertex2DBuilder::CalculateCircleQuality(boundary) < 32) ++boundary;
+	REQUIRE(Vertex2DBuilder::CalculateCircleQuality(boundary) == 32);
+	for (const float radius : { boundary - 1, boundary, 2048.0f })
+	{
+		const auto q = Vertex2DBuilder::CalculateCircleQuality(radius);
+		CAPTURE(radius, q);
+		const Float2 half{ radius + 16, radius + 8 };
+		const auto mesh = Capture({ half, radius, 1 });
+		const size_t n = 4 * (q + 1);
+		REQUIRE(mesh.vertices.size() == (3 * n + 4));
+		CHECK(mesh.indices.size() == (9 * n + 18));
+		// The two sides of the UV seam share the exact hard contour.
+		for (size_t k = 0; k < 3 * n; k += 3)
+		{
+			CHECK(mesh.vertices[k + 1].pos == mesh.vertices[k + 2].pos);
+		}
+		// Tangential UVs mirror across each sector at the 4x transition width (3 px).
+		const double span = std::sqrt(2 * radius) * std::sin(Math::HalfPi / (2 * q));
+		const double dv = (Atlas::Arc::Height - 1) / (Atlas::Arc::MaxV * Atlas::Height);
+		CHECK((mesh.vertices[4].tex.y - mesh.vertices[1].tex.y) == Test::Approx(span * dv));
+	}
+
+	// Hollow shadows fade in the same band that the regular blur uses at the join.
+	const Float2 half{ boundary + 16, boundary + 8 };
+	const auto below = Capture({ half, boundary, std::nextafter(3.0f, 0.0f), false });
+	const auto at = Capture({ half, boundary, 3, false });
+	REQUIRE(below.indices == at.indices);
+	REQUIRE(below.vertices.size() == at.vertices.size());
+	for (size_t i = 0; i < at.vertices.size(); ++i)
+	{
+		CHECK(below.vertices[i].pos == at.vertices[i].pos);
+		CHECK(below.vertices[i].tex == at.vertices[i].tex);
+		CHECK(below.vertices[i].color.w == Test::Approx(at.vertices[i].color.w));
+	}
 }
 
 TEST_CASE("Renderer2DShadow.empty")
@@ -382,6 +422,52 @@ TEST_CASE("Renderer2DShadow.round_rect_transitions")
 	CHECK_THAT(adjacent, ImageDrawingTest::ImageEquals(exact, 5));
 }
 
+TEST_CASE("Renderer2DShadow.overlapping_capsules")
+{
+	const ShadowDrawState state;
+	const MSRenderTexture output{ Size{ 256, 48 }, Samples::X4MSAA };
+	struct Capsule { int32 x; double halfLength, radius; };
+	// Two overlapping axes, a subpixel radius, then just one overlapping axis.
+	constexpr Capsule shapes[]{ { 24, 8, 6 }, { 72, 0.625, 0.5 }, { 168, 60, 6 } };
+	const Image shadows = RenderShadows(output, [&]
+	{
+		for (const auto [x, half, r] : shapes)
+		{
+			// There is no solid interior to skip even with fill disabled.
+			RoundRect{ x + 0.5 - half, 24.5 - r, 2 * half, 2 * r, r }.drawShadow({}, 24, 0, Palette::White, false);
+		}
+	});
+	for (const auto [x, half, r] : shapes)
+	{
+		// Check the profile across the short axis by integrating horizontal
+		// chords of the capsule against a Gaussian of sigma = 4.
+		for (const int32 offset : { 0, static_cast<int32>(std::ceil(r)) })
+		{
+			CAPTURE(x, offset);
+			constexpr int32 steps = 128;
+			const double dy = 2 * r / steps;
+			double coverage = 0;
+			for (int32 i = 0; i < steps; ++i)
+			{
+				const double y = (i + 0.5) * dy - r;
+				const double w = half - r + std::sqrt(r * r - y * y);
+				const double z = (y - offset) / 4;
+				coverage += std::erf(w / (4 * Math::Sqrt2)) * std::exp(-0.5 * z * z) * dy / (4 * std::sqrt(Math::TwoPi));
+			}
+			CHECK(std::abs(shadows[24 + offset][x].r - 255 * coverage) <= (r < 1 ? 1 : 4));
+		}
+	}
+	const Image glows = RenderShadows(output, [&]
+	{
+		for (const auto [x, half, r] : shapes)
+		{
+			const Line line{ x + 0.5 - (half - r), 24.5, x + 0.5 + (half - r), 24.5 };
+			for (int32 i = 0; i < 4; ++i) line.drawGlow(LineCap::Round, 2 * r, 24, Palette::White, 0.25);
+		}
+	});
+	CHECK_THAT(glows, ImageDrawingTest::ImageEquals(shadows, 4));
+}
+
 TEST_CASE("Renderer2DShadow.spread_and_zero_blur")
 {
 	const ShadowDrawState state;
@@ -410,6 +496,42 @@ TEST_CASE("Renderer2DShadow.spread_and_zero_blur")
 			Rect{ 64, 52, 12, 20 }.drawShadow({}, blur, 0, Palette::White, false);
 		});
 		CHECK_THAT(shadow, ImageDrawingTest::ImageEquals(solid, 1));
+	}
+}
+
+TEST_CASE("Renderer2DShadow.large_contours_match_fills_and_frames")
+{
+	const ShadowDrawState state;
+	const MSRenderTexture output{ Size{ 544, 272 }, Samples::X4MSAA };
+	// Clip to one quadrant per shape. Both radii cross a subdivision threshold
+	// on expansion. Translucent paint exposes overlaps as well as gaps.
+	const ColorF paint{ 1.0, 0.5 };
+	for (const double r : { 160.0, 252.0 })
+	{
+		CAPTURE(r);
+		const Circle circle{ 8.25, 264.375, r };
+		const RoundRect rounded{ 535.75 - r, 264.375 - r, 2 * r + 32, 2 * r + 16, r };
+		const Image expanded = RenderShadows(output, [&]
+		{
+			circle.stretched(4).draw(paint);
+			RoundRect{ rounded.rect.stretched(4), r + 4 }.draw(paint);
+		});
+		const Image framed = RenderShadows(output, [&]
+		{
+			circle.draw(paint).drawFrame(0, 4, paint);
+			rounded.draw(paint).drawFrame(0, 4, paint);
+		});
+		CHECK_THAT(framed, ImageDrawingTest::ImageEquals(expanded));
+		for (const double blur : { 0.0, 0.0001 })
+		{
+			CAPTURE(blur);
+			const Image shadow = RenderShadows(output, [&]
+			{
+				circle.drawShadow({}, blur, 4, paint);
+				rounded.drawShadow({}, blur, 4, paint);
+			});
+			CHECK_THAT(shadow, ImageDrawingTest::ImageEquals(expanded, 1));
+		}
 	}
 }
 

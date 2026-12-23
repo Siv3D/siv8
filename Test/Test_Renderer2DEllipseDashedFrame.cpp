@@ -277,8 +277,10 @@ TEST_CASE("Renderer2D.ellipse_dashed_frame_limits")
 		const auto mesh = BuildMesh({ 80, 80 }, { 2, 2 }, 0, 0.5f, count);
 		CHECK(mesh.indices.size() == ((count == 10922) ? (10922 * 6) : 0));
 	}
-	// Mixed short/refined dashes must also respect the total index limit.
-	CHECK(BuildMesh({ 160, 8 }, { 2, 2 }, 0, 0.5f, 10922).indices.isEmpty());
+	// At Q = 20 the normals at the tips of the 160 x 8 ellipse still fit
+	// one segment. The narrower ellipse needs extra indices at its tips.
+	CHECK(BuildMesh({ 160, 8 }, { 2, 2 }, 0, 0.5f, 10922).indices.size() == (10922 * 6));
+	CHECK(BuildMesh({ 160, 6 }, { 2, 2 }, 0, 0.5f, 10922).indices.isEmpty());
 	CHECK(BuildMesh({ 80, 40 }, { 2, 2 }, 0, 0, 12).indices.isEmpty());
 	CHECK(BuildMesh({ 80, 40 }, { 2, 2 }, 0, -1, 12).indices.isEmpty());
 	CHECK(BuildMesh({ 80, 40 }, { 2, 2 }, 0, 1, 0xFFFFFFFFu).indices.size() == (56 * 6));

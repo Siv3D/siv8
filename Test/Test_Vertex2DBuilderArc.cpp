@@ -123,14 +123,19 @@ TEST_CASE("Vertex2DBuilder.arc_vertices_pies_and_segments")
 TEST_CASE("Vertex2DBuilder.arc_vertices_solid_caps")
 {
 	const Float2 end = (Center + Float2{ 4, 3 });
-	for (const float scale : { 0.0f, 1.0f, 2.0f, 2.001f, 4.0f, 4.001f, 8.0f, 512.0f })
+	for (const float scale : { 0.0f, 1.0f, 2.0f, 2.001f, 4.0f, 4.001f, 8.0f, 472.0f, 512.0f, 2048.0f })
 	{
 		CAPTURE(scale);
 		const auto mesh = Capture([&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildLine(allocate, LineCap::Round, LineCap::Round, Center, end, 2, { Color0, Color1 }, scale);
 		});
+		const auto circle = Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return Vertex2DBuilder::BuildCircle(allocate, { 0, 0 }, 1, ColorFillDirection::InOut, Color0, Color0, scale);
+		});
 		const size_t quarter = Vertex2DBuilder::CalculateCircleQuality(scale);
+		REQUIRE(circle.vertices.size() == (4 * quarter + 1));
 		const size_t capVertices = (2 * quarter - 1);
 		REQUIRE(mesh.vertices.size() == (4 + 2 * capVertices));
 		REQUIRE(mesh.indices.size() == (6 + 6 * capVertices));
@@ -148,7 +153,10 @@ TEST_CASE("Vertex2DBuilder.arc_vertices_solid_caps")
 			{
 				const double delta = ((i / 2 + 1) * Math::HalfPi / quarter);
 				const auto& v = mesh.vertices[first + i];
-				CheckPosition(v.pos, center + Unit(angle + ((i % 2) ? (Math::Pi - delta) : delta)));
+				// The cap follows the same radial correction as the circle, up to its axial tip.
+				const float radius = circle.vertices[2 + i / 2].pos.length();
+				CheckPosition(v.pos, center + Unit(angle + ((i % 2) ? (Math::Pi - delta) : delta)) * radius);
+				CHECK(std::abs(center.distanceFrom(v.pos) - radius) < 0.000005);
 				CHECK(v.color == (cap ? Color1 : Color0));
 			}
 		}
@@ -191,7 +199,7 @@ TEST_CASE("Vertex2DBuilder.arc_vertices_shared_round_start")
 
 TEST_CASE("Vertex2DBuilder.arc_vertices_gradient_caps")
 {
-	for (const float scale : { 0.0f, 1.0f, 8.0f, 512.0f })
+	for (const float scale : { 0.0f, 1.0f, 8.0f, 512.0f, 2048.0f })
 	for (const float start : { -0.37f, 7.4f })
 	for (const auto direction : { ColorFillDirection::InOut, ColorFillDirection::LeftRight })
 	{
