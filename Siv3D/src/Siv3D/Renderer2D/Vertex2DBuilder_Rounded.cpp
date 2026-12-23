@@ -18,6 +18,7 @@
 # include "../Geometry2D/DashPattern.hpp"
 # include "../Polygon/ClosedLineString.hpp"
 # include <Siv3D/Geometry2D/CircularShapes.hpp>
+# include <Siv3D/CurveQuality.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/JoinStyle.hpp>
 # include <Siv3D/FloatQuad.hpp>
@@ -2960,7 +2961,9 @@ namespace s3d
 				return BuildCircle(bufferCreator, placement.circle.center, static_cast<float>(placement.circle.r),
 					ColorFillDirection::InOut, color, color, scale);
 			}
-			const uint16 quality = (CalculateCircleQuality(static_cast<float>(placement.circle.r) * scale) * 4);
+			// Keep the paired crescent rays and the teardrop tangent fan identical
+			// to the stored Shape2D mesh at the same scale.
+			const uint16 quality = static_cast<uint16>(CurveQuality{ scale }.toPointsPerCircle(placement.circle.r).value());
 			const uint16 count = detail::CircularShapes::VertexCount(placement, quality);
 			const uint32 indexCount = ((count - 2) * 3);
 			auto [vertices, indices, offset] = bufferCreator(count, indexCount);
