@@ -206,7 +206,8 @@ namespace
 
 TEST_CASE("Renderer2D.ellipse_dashed_frame_short_counts")
 {
-	for (const uint32 count : { 32u, 64u, 256u })
+	// Include the transition from retained endpoints to freshly evaluated ones.
+	for (const uint32 count : { 32u, 64u, 256u, 257u })
 	for (const float offset : { 0.0f, -1.3f, 503.0f })
 	{
 		CAPTURE(count, offset);

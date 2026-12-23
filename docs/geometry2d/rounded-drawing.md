@@ -110,7 +110,11 @@ delegates to `RoundRect`):
 `min(2016, max(64, 8 * fullQuality))` intervals (keep this angular density so
 equal-distance dashes do not drift near elongated tips). Only the first quadrant
 (`<= 504` trig/sqrt evaluations) is integrated in `double` before reflecting into
-`float` entries for binary search. Four tables (~32 KiB fixed renderer-thread
+`float` entries. Ordered samples advance from the previous interval, using
+binary search at wraparound or across gaps longer than 16 intervals.
+Keep both endpoints of short dashes among the first 256 dashes during
+the count pass. Recompute any later endpoints when writing the mesh.
+Four tables (~32 KiB fixed renderer-thread
 storage, zero heap allocations) are cached by `(a, b, intervalCount)` with
 cyclic replacement (`CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=Renderer2D.ellipse_dashed_frame_vertices_benchmark'`).
 

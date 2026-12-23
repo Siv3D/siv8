@@ -763,44 +763,11 @@ namespace s3d
 			return{ (nx * lengthInv), (ny * lengthInv) };
 		}
 
-		template <bool Rotated = false>
-		static void SetEllipseFrameVertexPair(
-			Vertex2DWritePointer& pDst,
-			const float centerX,
-			const float centerY,
-			const float a,
-			const float b,
-			const float ux,
-			const float uy,
-			const float innerThickness,
-			const float outerThickness, const float rotationCos = 1.0f, const float rotationSin = 0.0f) noexcept
+		struct EllipseDashPoint
 		{
-			if constexpr (Rotated)
-			{
-				const Float2 normal = CalculateEllipseNormal(a, b, ux, uy);
-				const Float2 outer{ a * ux + normal.x * outerThickness, b * uy + normal.y * outerThickness };
-				const Float2 inner{ a * ux - normal.x * innerThickness, b * uy - normal.y * innerThickness };
-				(pDst++)->setPosition((centerX + rotationCos * outer.x - rotationSin * outer.y), (centerY + rotationSin * outer.x + rotationCos * outer.y));
-				(pDst++)->setPosition((centerX + rotationCos * inner.x - rotationSin * inner.y), (centerY + rotationSin * inner.x + rotationCos * inner.y));
-			}
-			else
-			{
-				const float baseX = (centerX + a * ux);
-				const float baseY = (centerY + b * uy);
-
-				const Float2 normal = CalculateEllipseNormal(a, b, ux, uy);
-
-				// outer vertex
-				(pDst++)->setPosition(
-					(baseX + normal.x * outerThickness),
-					(baseY + normal.y * outerThickness));
-
-				// inner vertex
-				(pDst++)->setPosition(
-					(baseX - normal.x * innerThickness),
-					(baseY - normal.y * innerThickness));
-			}
-		}
+			Float2 unit;
+			Float2 normal;
+		};
 
 		template <class VertexWriter>
 		SIV3D_ALWAYS_INLINE
@@ -2046,7 +2013,8 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static float CalculateEllipseParameterAtLength(const std::span<const float> cumulativeLengths, const float length, const float perimeter) noexcept
+		static float CalculateEllipseParameterAtLength(const std::span<const float> cumulativeLengths, const float length,
+			const float perimeter, size_t* const cursor = nullptr) noexcept
 		{
 			if ((perimeter <= 0.0f) || (cumulativeLengths.size() < 2))
 			{
@@ -2067,21 +2035,25 @@ namespace s3d
 				cycle += 1.0f;
 			}
 
-			size_t first = 0;
-			size_t last = (cumulativeLengths.size() - 1);
-
-			while (first < last)
+			// Dash endpoints advance around the ellipse. Restart at the seam, or
+			// use binary search across a long unsampled gap (e.g. very few dashes).
+			size_t first = (cursor ? *cursor : 0);
+			const size_t last = (cumulativeLengths.size() - 1);
+			if (first && (cumulativeLengths[first - 1] < wrappedLength)
+				&& (wrappedLength <= cumulativeLengths[Min(first + 16, last)]))
 			{
-				const size_t mid = ((first + last) / 2);
-
-				if (cumulativeLengths[mid] < wrappedLength)
+				while (cumulativeLengths[first] < wrappedLength)
 				{
-					first = (mid + 1);
+					++first;
 				}
-				else
-				{
-					last = mid;
-				}
+			}
+			else
+			{
+				first = (std::lower_bound(cumulativeLengths.begin(), cumulativeLengths.end() - 1, wrappedLength) - cumulativeLengths.begin());
+			}
+			if (cursor)
+			{
+				*cursor = first;
 			}
 
 			if (first == 0)
@@ -2961,71 +2933,49 @@ namespace s3d
 				return 0;
 			}
 
-			const float centerX = center.x;
-			const float centerY = center.y;
+			const auto directions = QuarterArcTable::GetUnitVectors(Quality);
+			Vertex2DWritePointer pDst0 = pVertex;
+			Vertex2DWritePointer pDst1 = (pVertex + Quality * 2);
+			Vertex2DWritePointer pDst2 = (pVertex + Quality * 4);
+			Vertex2DWritePointer pDst3 = (pVertex + Quality * 6);
 
-			const std::span<const Float2> pCS = QuarterArcTable::GetUnitVectors(Quality);
-
-			Vertex2DWritePointer pDst0 = (pVertex + 0);
-			Vertex2DWritePointer pDst1 = (pDst0 + Quality * 2);
-			Vertex2DWritePointer pDst2 = (pDst0 + Quality * 4);
-			Vertex2DWritePointer pDst3 = (pDst0 + Quality * 6);
-
-			for (Vertex2D::IndexType i = 0; i < Quality; ++i)
+			// Opposite points also have opposite unit normals. Compute both
+			// offsets once and write the finished vertices in each quadrant.
+			const auto writeOpposite = [&](Vertex2DWritePointer& dst, Vertex2DWritePointer& opposite, const float x, const float y)
 			{
-				const Float2& cs = pCS[i];
-				const float ux = cs.x;
-				const float uy = cs.y;
-
-				SetEllipseFrameVertexPair<Rotated>(
-					pDst0,
-					centerX,
-					centerY,
-					a,
-					b,
-					ux,
-					uy,
-					innerThickness,
-					outerThickness, rotationCos, rotationSin);
-
-				SetEllipseFrameVertexPair<Rotated>(
-					pDst1,
-					centerX,
-					centerY,
-					a,
-					b,
-					-uy,
-					ux,
-					innerThickness,
-					outerThickness, rotationCos, rotationSin);
-
-				SetEllipseFrameVertexPair<Rotated>(
-					pDst2,
-					centerX,
-					centerY,
-					a,
-					b,
-					-ux,
-					-uy,
-					innerThickness,
-					outerThickness, rotationCos, rotationSin);
-
-				SetEllipseFrameVertexPair<Rotated>(
-					pDst3,
-					centerX,
-					centerY,
-					a,
-					b,
-					uy,
-					-ux,
-					innerThickness,
-					outerThickness, rotationCos, rotationSin);
-			}
-
-			for (Vertex2D::IndexType i = 0; i < FullQuality; ++i)
+				const Float2 normal = CalculateEllipseNormal(a, b, x, y);
+				const Float2 base{ (a * x), (b * y) };
+				const Float2 outer = (normal * outerThickness);
+				const Float2 inner = (normal * innerThickness);
+				if constexpr (Rotated)
+				{
+					// Match the operation order in the rotated fill at the shared edge.
+					const auto position = [=](const Float2 p)
+					{
+						return Float2{ (center.x + rotationCos * p.x - rotationSin * p.y),
+							(center.y + rotationSin * p.x + rotationCos * p.y) };
+					};
+					const Float2 out = (base + outer);
+					const Float2 in = (base - inner);
+					(dst++)->set(position(out), outerColor);
+					(dst++)->set(position(in), innerColor);
+					(opposite++)->set(position(-out), outerColor);
+					(opposite++)->set(position(-in), innerColor);
+				}
+				else
+				{
+					const Float2 positive = (center + base);
+					const Float2 negative = (center - base);
+					(dst++)->set((positive + outer), outerColor);
+					(dst++)->set((positive - inner), innerColor);
+					(opposite++)->set((negative - outer), outerColor);
+					(opposite++)->set((negative + inner), innerColor);
+				}
+			};
+			for (const Float2 cs : directions)
 			{
-				(pVertex++)->setColor(outerColor);
-				(pVertex++)->setColor(innerColor);
+				writeOpposite(pDst0, pDst2, cs.x, cs.y);
+				writeOpposite(pDst1, pDst3, -cs.y, cs.x);
 			}
 
 			WriteClosedStripIndices(pIndex, indexOffset, FullQuality);
@@ -3099,34 +3049,45 @@ namespace s3d
 
 			std::array<uint8, ((MaxDashCount + 7) / 8)> shortDashes{};
 			size_t shortDashCount = 0;
+			// Keep the first 256 dashes in bounded scratch storage. Longer
+			// patterns still share the same reservation and endpoint tests.
+			std::array<std::array<EllipseDashPoint, 2>, 256> endpoints;
+			const auto sample = [=](const float angle)
+			{
+				const auto [s, c] = FastMath::SinCos(angle);
+				return EllipseDashPoint{ { s, -c }, CalculateEllipseNormal(a, b, s, -c) };
+			};
 
 			if (dashLength <= segmentLength)
 			{
 				const float angleDelta = (Math::TwoPiF / fullQuality);
 				const float halfAngleSin = std::sin(angleDelta * 0.5f);
 				const float maxNormalDistanceSq = (4.0f * halfAngleSin * halfAngleSin);
+				size_t cursor = 0;
 
 				for (uint32 dashIndex = 0; dashIndex < dashCount; ++dashIndex)
 				{
 					const float startLength = (wrappedOffset + periodLength * dashIndex);
-					const float start = CalculateEllipseParameterAtLength(arcLengthTable, startLength, perimeter);
-					const float end = CalculateEllipseParameterAtLength(arcLengthTable, (startLength + dashLength), perimeter);
+					const float start = CalculateEllipseParameterAtLength(arcLengthTable, startLength, perimeter, &cursor);
+					const float end = CalculateEllipseParameterAtLength(arcLengthTable, (startLength + dashLength), perimeter, &cursor);
 
 					if (angleDelta < (end - start))
 					{
 						continue;
 					}
 
-					const auto [s0, c0] = FastMath::SinCos(start);
-					const auto [s1, c1] = FastMath::SinCos(end);
-					const Float2 normal0 = CalculateEllipseNormal(a, b, s0, -c0);
-					const Float2 normal1 = CalculateEllipseNormal(a, b, s1, -c1);
+					const EllipseDashPoint first = sample(start);
+					const EllipseDashPoint last = sample(end);
 
 					// 中心線と法線の両方を通常の円の 1 区間以内に制限し、扁平な楕円の先端を保護する。
-					if (normal0.distanceFromSq(normal1) <= maxNormalDistanceSq)
+					if (first.normal.distanceFromSq(last.normal) <= maxNormalDistanceSq)
 					{
 						shortDashes[dashIndex / 8] |= static_cast<uint8>(1u << (dashIndex % 8));
 						++shortDashCount;
+						if (dashIndex < endpoints.size())
+						{
+							endpoints[dashIndex] = { first, last };
+						}
 					}
 				}
 			}
@@ -3150,9 +3111,14 @@ namespace s3d
 			}
 
 			{
-				const float centerX = center.x;
-				const float centerY = center.y;
+				size_t cursor = 0;
 				Vertex2DWritePointer pDst = pVertex;
+				const auto write = [&](const EllipseDashPoint& point)
+				{
+					const Float2 base{ (center.x + a * point.unit.x), (center.y + b * point.unit.y) };
+					(pDst++)->set((base + point.normal * outerThickness), outerColor);
+					(pDst++)->set((base - point.normal * innerThickness), innerColor);
+				};
 
 				for (uint32 dashIndex = 0; dashIndex < dashCount; ++dashIndex)
 				{
@@ -3161,27 +3127,18 @@ namespace s3d
 					const Vertex2D::IndexType dashPointCount = (shortDash ? 2 : pointCountPerDash);
 					const Vertex2D::IndexType vertexOffset = (indexOffset + static_cast<Vertex2D::IndexType>(pDst - pVertex));
 
-					for (Vertex2D::IndexType i = 0; i < dashPointCount; ++i)
+					if (shortDash && (dashIndex < endpoints.size()))
 					{
-						const float f = (static_cast<float>(i) / (dashPointCount - 1));
-						const float rad = CalculateEllipseParameterAtLength(arcLengthTable, (dashStartLength + dashLength * f), perimeter);
-						const auto [s, c] = FastMath::SinCos(rad);
-						const float ux = s;
-						const float uy = -c;
-
-						SetEllipseFrameVertexPair(
-							pDst,
-							centerX,
-							centerY,
-							a,
-							b,
-							ux,
-							uy,
-							innerThickness,
-							outerThickness);
-
-						pDst[-2].setColor(outerColor);
-						pDst[-1].setColor(innerColor);
+						write(endpoints[dashIndex][0]);
+						write(endpoints[dashIndex][1]);
+					}
+					else
+					{
+						for (Vertex2D::IndexType i = 0; i < dashPointCount; ++i)
+						{
+							const float f = (static_cast<float>(i) / (dashPointCount - 1));
+							write(sample(CalculateEllipseParameterAtLength(arcLengthTable, (dashStartLength + dashLength * f), perimeter, &cursor)));
+						}
 					}
 
 					WriteOpenStripIndices(pIndex, vertexOffset, dashPointCount);
