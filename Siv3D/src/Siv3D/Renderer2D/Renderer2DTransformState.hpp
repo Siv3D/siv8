@@ -10,10 +10,10 @@
 //-----------------------------------------------
 
 # pragma once
-# include <algorithm>
 # include <cmath>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/Mat3x3.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d
 {
@@ -106,7 +106,7 @@ namespace s3d
 			{
 				for (const float y : { (center.y - halfSize.y), (center.y + halfSize.y) })
 				{
-					largest = std::max(largest, MaxScaling(ax + p * y, ay + q * y, bx - p * x, by - q * x));
+					largest = Max(largest, MaxScaling(ax + p * y, ay + q * y, bx - p * x, by - q * x));
 				}
 			}
 			const float divisor = (w * largest);

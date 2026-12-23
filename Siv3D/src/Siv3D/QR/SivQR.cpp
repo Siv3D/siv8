@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/QR.hpp>
+# include <Siv3D/Utility.hpp>
 # include <ThirdParty/qrcodegen/qrcodegen.h>
 # include <ThirdParty/simdutf/simdutf.h>
 # include "../FileSystem/AtomicFileWriter.hpp"
@@ -124,7 +125,7 @@ namespace s3d::QR
 			}
 
 			const int64 cells = (side + 2LL * borderCells);
-			if (cells > (std::min(Image::MaxWidth, Image::MaxHeight) / cellSize))
+			if (cells > (Min(Image::MaxWidth, Image::MaxHeight) / cellSize))
 			{
 				return 0;
 			}

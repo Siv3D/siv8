@@ -13,6 +13,7 @@
 
 # include "IHTTP.hpp"
 # include "CurlRequest.hpp"
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <list>
 # include <thread>
@@ -339,12 +340,12 @@ namespace s3d
 				{
 					if (request.easy)
 					{
-						until = std::min(until, request.job.deadline);
+						until = Min(until, request.job.deadline);
 					}
 				}
 				for (const auto& request : m_pending)
 				{
-					until = std::min(until, request.job.deadline);
+					until = Min(until, request.job.deadline);
 				}
 				const auto wait = std::chrono::ceil<Milliseconds>(until - Clock::now()).count();
 				return (wait <= 0) || (curl_multi_poll(m_multi, nullptr, 0, static_cast<int>(wait), nullptr) == CURLM_OK);

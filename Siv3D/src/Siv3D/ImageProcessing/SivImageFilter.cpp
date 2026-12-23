@@ -12,6 +12,7 @@
 # include <algorithm>
 # include <cmath>
 # include <Siv3D/ImageFilter.hpp>
+# include <Siv3D/Utility.hpp>
 # include "ImageProcessingCommon.hpp"
 
 namespace s3d::ImageProcessing
@@ -192,7 +193,7 @@ namespace s3d::ImageProcessing
 				}
 				else if ((a >= 0) || (b >= 0))
 				{
-					const Float4* edge = (temp + std::max(a, b) * width);
+					const Float4* edge = (temp + Max(a, b) * width);
 					for (int32 x = 0; x < width; ++x)
 					{
 						row[x] += (edge[x] * wy[i]);
@@ -444,8 +445,8 @@ namespace s3d::ImageProcessing
 				if (not targetInside)
 				{
 					// The first rows above and below the image are also outside.
-					const int32 border = std::min((y + 1), (height - y));
-					squared = std::min(squared, (border * border));
+					const int32 border = Min((y + 1), (height - y));
+					squared = Min(squared, (border * border));
 				}
 				const float distance = (std::sqrt(static_cast<float>(squared)) - 0.5f);
 				dst[y][x] = (targetInside ? -distance : distance);
@@ -509,7 +510,7 @@ namespace s3d::ImageProcessing
 				const int32 dx = (a + b + 2 * (mid[x + 1] - mid[x - 1]));
 				const int32 dy = (a - b + 2 * (bottom[x] - top[x]));
 				const float magnitude = (std::sqrt(static_cast<float>(dx * dx + dy * dy)) * 0.25f);
-				const uint8 alpha = static_cast<uint8>(std::min(255.0f, (magnitude + 0.5f)));
+				const uint8 alpha = static_cast<uint8>(Min(255.0f, (magnitude + 0.5f)));
 				out[x] = Color{ alpha, alpha };
 			}
 		}
@@ -560,7 +561,7 @@ namespace s3d::ImageProcessing
 				const bool inside = (threshold <= row[x].a);
 				(inside ? lastInside : lastOutside) = x;
 				const int32 distance = ((inside ? lastOutside : lastInside) - x);
-				distances[x] = std::min(distances[x], static_cast<float>(distance));
+				distances[x] = Min(distances[x], static_cast<float>(distance));
 			}
 		}
 		if (not hasInside)

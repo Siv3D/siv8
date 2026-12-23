@@ -13,7 +13,7 @@
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Graphics.hpp>
 # include <Siv3D/ShaderStage.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <array>
 # include <bit>
 # include <cstddef>
@@ -172,7 +172,7 @@ namespace s3d
 			}
 			auto& value = m_snapshots[snapshot];
 			value.bytes.resize(size);
-			value.capacity = std::max(size, capacity);
+			value.capacity = Max(size, capacity);
 			std::memcpy(value.bytes.data(), data, size);
 			value.references = 1;
 			return snapshot;

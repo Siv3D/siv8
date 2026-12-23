@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Mesh3DCommon.hpp"
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <array>
 # include <cmath>
@@ -763,9 +764,9 @@ namespace s3d::Mesh3DDetail
 
 		const Float3 halfSize = (size * 0.5f);
 		const Float3 innerHalfSize{
-			std::max((halfSize.x - radius), 0.0f),
-			std::max((halfSize.y - radius), 0.0f),
-			std::max((halfSize.z - radius), 0.0f)
+			Max((halfSize.x - radius), 0.0f),
+			Max((halfSize.y - radius), 0.0f),
+			Max((halfSize.z - radius), 0.0f)
 		};
 		size_t twiceSubdivisions;
 		if (not CheckedMultiply(static_cast<size_t>(subdivisions), 2, twiceSubdivisions))
@@ -1727,8 +1728,8 @@ namespace s3d::Mesh3DDetail
 		const Float2 bottomHalf = (bottomSizeXZ * 0.5f);
 		const Float2 topHalf = (topSizeXZ * 0.5f);
 		const Float2 boundsHalf{
-			std::max(bottomHalf.x, topHalf.x),
-			std::max(bottomHalf.y, topHalf.y)
+			Max(bottomHalf.x, topHalf.x),
+			Max(bottomHalf.y, topHalf.y)
 		};
 		const float halfHeight = (height * 0.5f);
 		const float xDelta = (bottomHalf.x - topHalf.x);

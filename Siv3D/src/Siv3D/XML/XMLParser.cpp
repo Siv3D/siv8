@@ -17,6 +17,7 @@
 # include <Siv3D/Char.hpp>
 # include <Siv3D/TextEncoding.hpp>
 # include <Siv3D/Unicode.hpp>
+# include <Siv3D/Utility.hpp>
 # ifndef XML_STATIC
 #	define XML_STATIC
 # endif
@@ -365,9 +366,9 @@ namespace s3d::detail
 
 			auto doc = std::make_shared<XMLDocument>();
 			constexpr size_t ChunkSize = (64 * 1024);
-			const size_t hint = std::min(size, ChunkSize);
+			const size_t hint = Min(size, ChunkSize);
 			doc->bytes.reserve(hint);
-			doc->nodes.reserve(2 + std::min((hint / 32), (options.maxNodes ? options.maxNodes : hint)));
+			doc->nodes.reserve(2 + Min((hint / 32), (options.maxNodes ? options.maxNodes : hint)));
 			doc->attributes.reserve(1 + (hint / 32));
 
 			const auto p = parser.get();
@@ -375,7 +376,7 @@ namespace s3d::detail
 			std::array<char, 8> boundary{};
 			for (size_t offset = 0; offset < size;)
 			{
-				const size_t length = std::min(ChunkSize, (size - offset));
+				const size_t length = Min(ChunkSize, (size - offset));
 				const char* data;
 				if (reader)
 				{

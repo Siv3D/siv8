@@ -10,8 +10,8 @@
 //-----------------------------------------------
 
 # include <Siv3D/Mat3x3.hpp>
+# include <Siv3D/Utility.hpp>
 
-# include <algorithm>
 # include <cmath>
 # include <limits>
 
@@ -35,7 +35,7 @@ namespace s3d
 			for (auto& point : result.points)
 			{
 				point -= result.origin;
-				result.scale = std::max({ result.scale, std::abs(point.x), std::abs(point.y) });
+				result.scale = Max(result.scale, std::abs(point.x), std::abs(point.y));
 			}
 			for (auto& point : result.points)
 			{
@@ -125,7 +125,7 @@ namespace s3d
 			{
 				for (const double value : row)
 				{
-					magnitude = std::max(magnitude, std::abs(value));
+					magnitude = Max(magnitude, std::abs(value));
 				}
 			}
 			// A projective matrix is defined up to a nonzero scalar. Do not assume _33 != 0.
@@ -167,7 +167,7 @@ namespace s3d
 				const Vec2 mapped = ((matrix.transformPoint(p) - to.origin) / to.scale);
 				const Vec2 error = (mapped - to.points[i]);
 				if ((w <= 0.0) || (not std::isfinite(error.x)) || (not std::isfinite(error.y))
-					|| (std::max(std::abs(error.x), std::abs(error.y)) > 1e-4))
+					|| (Max(std::abs(error.x), std::abs(error.y)) > 1e-4))
 				{
 					return false;
 				}

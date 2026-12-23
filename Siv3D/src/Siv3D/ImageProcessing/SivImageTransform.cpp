@@ -14,6 +14,7 @@
 # include <cstring>
 # include <Siv3D/ImageTransform.hpp>
 # include <Siv3D/SIMD.hpp>
+# include <Siv3D/Utility.hpp>
 # include "ImageProcessingCommon.hpp"
 
 namespace s3d::ImageProcessing
@@ -243,7 +244,7 @@ namespace s3d::ImageProcessing
 		{
 			for (int32 left = 0; left < size.x; left += Strip)
 			{
-				const int32 right = std::min((left + Strip), size.x);
+				const int32 right = Min((left + Strip), size.x);
 				int32 y = 0;
 			# if SIV3D_INTRINSIC(SSE) || SIV3D_INTRINSIC(NEON)
 				for (; (y + 4) <= size.y; y += 4)
@@ -435,7 +436,7 @@ namespace s3d::ImageProcessing
 		}
 
 		// A nonempty intersection ensures that negating each offset is safe.
-		const int32 x = std::max(0, -origin.x), y = std::max(0, -origin.y);
+		const int32 x = Max(0, -origin.x), y = Max(0, -origin.y);
 		part.overwrite(dst, { x, y });
 		if (part.size() != dst.size())
 		{
@@ -536,9 +537,9 @@ namespace s3d::ImageProcessing
 		const int64 scaledWidth = (static_cast<int64>(bounds.y) * original.x);
 		if (scaledHeight <= scaledWidth)
 		{
-			return { bounds.x, std::max(1, static_cast<int32>((scaledHeight + original.x / 2) / original.x)) };
+			return { bounds.x, Max(1, static_cast<int32>((scaledHeight + original.x / 2) / original.x)) };
 		}
-		return { std::max(1, static_cast<int32>((scaledWidth + original.y / 2) / original.y)), bounds.y };
+		return { Max(1, static_cast<int32>((scaledWidth + original.y / 2) / original.y)), bounds.y };
 	}
 
 	Image Fit(const ImageView src, const Size bounds, const IsAlphaPremultiplied premultiplied)

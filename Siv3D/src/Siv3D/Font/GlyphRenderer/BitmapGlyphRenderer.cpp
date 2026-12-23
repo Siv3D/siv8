@@ -11,7 +11,7 @@
 
 # include "BitmapGlyphRenderer.hpp"
 # include <Siv3D/SIMD.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <bit>
 # include <cmath>
 # include <cstdlib>
@@ -217,10 +217,10 @@ namespace s3d
 		::hb_raster_paint_set_transform(m_paint, scale, 0, 0, -scale, x, y);
 		for (int32 top = 0; top < size.y; top += TileSize)
 		{
-			const uint32 height = static_cast<uint32>(std::min(TileSize, (size.y - top)));
+			const uint32 height = static_cast<uint32>(Min(TileSize, (size.y - top)));
 			for (int32 left = 0; left < size.x; left += TileSize)
 			{
-				const uint32 width = static_cast<uint32>(std::min(TileSize, (size.x - left)));
+				const uint32 width = static_cast<uint32>(Min(TileSize, (size.x - left)));
 				const hb_raster_extents_t rect{ left, top, width, height, 0 };
 				::hb_raster_paint_set_extents(m_paint, &rect);
 				if (output == Output::Glyph)

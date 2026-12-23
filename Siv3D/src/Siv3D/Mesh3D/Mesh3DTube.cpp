@@ -12,6 +12,7 @@
 # include <Siv3D/Mesh3D.hpp>
 # include <Siv3D/MathConstants.hpp>
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Utility.hpp>
 # include "Mesh3DCommon.hpp"
 # include <algorithm>
 # include <cmath>
@@ -457,7 +458,7 @@ namespace s3d
 							U"Mesh3D::Tube(): Every radius must be positive after conversion to float");
 					}
 
-					maxRadius = std::max(maxRadius, radius);
+					maxRadius = Max(maxRadius, radius);
 				}
 			}
 			else
@@ -917,13 +918,13 @@ namespace s3d
 			double maxDistanceFromPath = 0.0;
 			for (const Float2 vertex : capVertices)
 			{
-				minX = std::min(minX, vertex.x);
-				maxX = std::max(maxX, vertex.x);
-				minY = std::min(minY, vertex.y);
-				maxY = std::max(maxY, vertex.y);
+				minX = Min(minX, vertex.x);
+				maxX = Max(maxX, vertex.x);
+				minY = Min(minY, vertex.y);
+				maxY = Max(maxY, vertex.y);
 				if constexpr (not SectionTransforms::PerPoint)
 				{
-					maxDistanceFromPath = std::max(maxDistanceFromPath,
+					maxDistanceFromPath = Max(maxDistanceFromPath,
 						std::hypot(static_cast<double>(vertex.x), static_cast<double>(vertex.y)));
 				}
 			}
@@ -935,7 +936,7 @@ namespace s3d
 					const Float2 scale = transform.scale;
 					for (const Float2 vertex : capVertices)
 					{
-						maxDistanceFromPath = std::max(maxDistanceFromPath,
+						maxDistanceFromPath = Max(maxDistanceFromPath,
 							std::hypot(
 								(static_cast<double>(vertex.x) * scale.x),
 								(static_cast<double>(vertex.y) * scale.y)));
@@ -1199,7 +1200,7 @@ namespace s3d
 								: ((sourceIndex == 0) ? 0 : (sourceIndex - 1)));
 							const size_t followingIndex = (isClosed
 								? ((sourceIndex + 1) % path.size())
-								: std::min((sourceIndex + 1), (path.size() - 1)));
+								: Min((sourceIndex + 1), (path.size() - 1)));
 							const Vec3 edge = (Vec3{ nextPosition } - Vec3{ currentPosition });
 							const Vec3 currentLongitudinal =
 								(Vec3{ currentPositions[followingIndex] }

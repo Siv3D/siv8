@@ -14,6 +14,7 @@
 # include <Siv3D/BinaryFileReader.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/ZIPTypes.hpp>
+# include <Siv3D/Utility.hpp>
 # include "../FileSystem/AtomicFileWriter.hpp"
 # include "../../ThirdParty/minizip-ng/mz.h"
 # include "../../ThirdParty/minizip-ng/mz_strm.h"
@@ -92,7 +93,7 @@ namespace s3d::detail
 			try
 			{
 				const int64 remaining = ((s.start + s.length) - s.input->getPos());
-				const int32 size = static_cast<int32>(std::min<int64>(remaining, count));
+				const int32 size = static_cast<int32>(Min<int64>(remaining, count));
 				if ((size == 0) || ((size > 0) && s.input->readFully(dst, size)))
 				{
 					return size;

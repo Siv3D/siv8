@@ -13,6 +13,7 @@
 # include <Siv3D/IReader.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/Utility.hpp>
 # include <setjmp.h>
 # if SIV3D_PLATFORM(WINDOWS) | SIV3D_PLATFORM(MACOS) | SIV3D_PLATFORM(WEB)
 #	include <ThirdParty-prebuilt/libpng/png.h>
@@ -34,7 +35,7 @@ namespace s3d
 				{
 					if (m_signatureBytesRead < m_signature.size())
 					{
-						const size_t count = std::min(
+						const size_t count = Min(
 							(m_signature.size() - m_signatureBytesRead),
 							size);
 						std::memcpy(
@@ -56,7 +57,7 @@ namespace s3d
 
 					if (m_chunkHeaderBytesRead < m_chunkHeader.size())
 					{
-						const size_t count = std::min(
+						const size_t count = Min(
 							(m_chunkHeader.size() - m_chunkHeaderBytesRead),
 							size);
 						std::memcpy(
@@ -78,7 +79,7 @@ namespace s3d
 					if (m_chunkDataRemaining != 0)
 					{
 						const size_t count = static_cast<size_t>(
-							std::min<uint64>(m_chunkDataRemaining, size));
+							Min<uint64>(m_chunkDataRemaining, size));
 
 						if (m_isAnimationControl)
 						{
@@ -107,7 +108,7 @@ namespace s3d
 						continue;
 					}
 
-					const size_t count = std::min(m_crcBytesRemaining, size);
+					const size_t count = Min(m_crcBytesRemaining, size);
 					m_crcBytesRemaining -= count;
 					data += count;
 					size -= count;

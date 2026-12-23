@@ -14,7 +14,7 @@
 # include "P2StepFrequency.hpp"
 # include <boost/container/small_vector.hpp>
 # include <Siv3D/ScopeExit.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <mutex>
 
 namespace s3d
@@ -576,15 +576,15 @@ namespace s3d
 		hint.m_dynamicShapes = peak.dynamicShapeCount;
 		hint.m_staticBodies = peak.staticBodyCount;
 		hint.m_dynamicBodies = peak.dynamicBodyCount;
-		hint.m_contacts = std::max(peak.contactCount, current.contactCount);
+		hint.m_contacts = Max(peak.contactCount, current.contactCount);
 		hint.m_arenaBytes = peak.arenaByteCount;
 
 		// The slot pools retain their high-water marks. A part may have several children,
 		// including kinematic shapes not counted in Box2D's dynamic tree.
 		hint.m_bodies = w.bodies.data.size();
 		hint.m_parts = w.shapes.data.size();
-		hint.m_children = std::max({ hint.m_parts, w.shapeIndices.size(),
-			(static_cast<size_t>(peak.staticShapeCount) + peak.dynamicShapeCount) });
+		hint.m_children = Max(hint.m_parts, w.shapeIndices.size(),
+			(static_cast<size_t>(peak.staticShapeCount) + peak.dynamicShapeCount));
 		hint.m_composites = w.composites.size();
 		hint.m_joints = w.joints.data.size();
 		hint.m_targets = w.targets.capacity();

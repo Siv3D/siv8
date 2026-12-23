@@ -12,7 +12,7 @@
 
 # include "P2WorldDetail.hpp"
 # include <Siv3D/LineCap.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d
 {
@@ -334,7 +334,7 @@ namespace s3d
 			const double radius = (2 * thickness);
 			auto wire = style;
 			// A slanted cap would overlap the pin when the lead is shorter than its radius.
-			wire.leadLength = std::max((0.5 * thickness), (style.leadLength - radius));
+			wire.leadLength = Max((0.5 * thickness), (style.leadLength - radius));
 			Line{ a, b }.stretched(-radius).drawSpring(wire, thickness, color, joinStyle);
 		}
 		return *this;

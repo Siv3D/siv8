@@ -12,7 +12,7 @@
 # include "P2PreparedData.hpp"
 # include "P2ChainData.hpp"
 # include <box2d/constants.h>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d
 {
@@ -65,7 +65,7 @@ namespace s3d
 		[[nodiscard]]
 		P2Geometry::Value RoundedBox(const RoundRect& rect)
 		{
-			const double limit = (std::min(rect.w, rect.h) * 0.5);
+			const double limit = (Min(rect.w, rect.h) * 0.5);
 			if (!(0 < limit) || (rect.r < 0))
 			{
 				throw Error{ "Physics2D: expected positive dimensions and a non-negative corner radius." };

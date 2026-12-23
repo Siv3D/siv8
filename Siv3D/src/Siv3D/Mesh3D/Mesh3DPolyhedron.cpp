@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Mesh3DCommon.hpp"
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <array>
 # include <cmath>
@@ -51,8 +52,8 @@ namespace s3d::Mesh3DDetail
 		[[nodiscard]]
 		static constexpr uint64 MakeEdgeKey(const uint32 a, const uint32 b) noexcept
 		{
-			const uint32 low = std::min(a, b);
-			const uint32 high = std::max(a, b);
+			const uint32 low = Min(a, b);
+			const uint32 high = Max(a, b);
 			return ((static_cast<uint64>(low) << 32) | high);
 		}
 

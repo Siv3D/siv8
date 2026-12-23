@@ -12,8 +12,8 @@
 # include <Siv3D/Mesh3D.hpp>
 # include <Siv3D/MathConstants.hpp>
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Utility.hpp>
 # include "Mesh3DCommon.hpp"
-# include <algorithm>
 # include <cmath>
 
 namespace s3d
@@ -194,10 +194,10 @@ namespace s3d::Mesh3DDetail
 		float maxY = minY;
 		for (const Float2 vertex : capVertices)
 		{
-			minX = std::min(minX, vertex.x);
-			maxX = std::max(maxX, vertex.x);
-			minY = std::min(minY, vertex.y);
-			maxY = std::max(maxY, vertex.y);
+			minX = Min(minX, vertex.x);
+			maxX = Max(maxX, vertex.x);
+			minY = Min(minY, vertex.y);
+			maxY = Max(maxY, vertex.y);
 		}
 
 		const double width = (static_cast<double>(maxX) - minX);

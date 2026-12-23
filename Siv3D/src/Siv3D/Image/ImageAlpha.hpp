@@ -10,9 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
-# include <algorithm>
 # include <array>
 # include <Siv3D/Color.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::detail::ImageAlpha
 {
@@ -36,7 +36,7 @@ namespace s3d::detail::ImageAlpha
 		const uint32 invQ16 = UnpremultiplyTable[c.a];
 		const auto convert = [invQ16](const uint8 v)
 		{
-			return std::min(((v * invQ16 + 0x8000u) >> 16), 255u);
+			return Min(((v * invQ16 + 0x8000u) >> 16), 255u);
 		};
 		return Color{ convert(c.r), convert(c.g), convert(c.b), c.a };
 	}

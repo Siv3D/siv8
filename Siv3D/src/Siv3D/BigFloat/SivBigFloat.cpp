@@ -22,6 +22,7 @@
 # include <ThirdParty/fast_float/fast_float.h>
 # include <Siv3D/BigFloat.hpp>
 # include <Siv3D/Unicode.hpp>
+# include <Siv3D/Utility.hpp>
 # include "BigFloatDetail.hpp"
 
 # if SIV3D_PLATFORM(MACOS)
@@ -121,7 +122,7 @@ namespace s3d
 			*output++ = '-';
 		}
 
-		const size_t kept = std::min(count, RetainedBlocks);
+		const size_t kept = Min(count, RetainedBlocks);
 		for (size_t index = 0; index < kept; ++index)
 		{
 			const uint64 block = blocks[(count - 1 - index) % RetainedBlocks];

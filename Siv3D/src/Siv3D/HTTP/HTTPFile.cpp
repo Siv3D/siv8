@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "HTTPFile.hpp"
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <cstring>
 
@@ -43,7 +44,7 @@ namespace s3d::detail
 		}
 
 		const size_t tail = ((m_head + m_size) % Capacity);
-		const size_t first = std::min(bytes, (Capacity - tail));
+		const size_t first = Min(bytes, (Capacity - tail));
 		std::memcpy((m_buffer + tail), data, first);
 		if (first < bytes)
 		{
@@ -182,7 +183,7 @@ namespace s3d::detail
 
 			// 同時に保存する他の要求にも、連続領域ごとに順番を回す。
 			m_files.splice(m_files.end(), m_files, it);
-			const size_t bytes = std::min(file.m_size, (HTTPFile::Capacity - file.m_head));
+			const size_t bytes = Min(file.m_size, (HTTPFile::Capacity - file.m_head));
 			lock.unlock();
 			bool written = false;
 			try

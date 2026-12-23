@@ -12,6 +12,7 @@
 # pragma once
 # include <algorithm>
 # include <cmath>
+# include "../Utility.hpp"
 
 namespace s3d
 {
@@ -90,14 +91,14 @@ namespace s3d
 				return (count - 1);
 			}
 
-			const double frame = (std::max(0.0, elapsed.count()) * std::max(0.0, frameRate.count()));
+			const double frame = (Max(0.0, elapsed.count()) * Max(0.0, frameRate.count()));
 			return static_cast<int32>((frame < count) ? frame : std::fmod(frame, count));
 		}
 
 		[[nodiscard]]
 		inline int32 SpriteIndexAtProgress(const int32 count, const double progress) noexcept
 		{
-			return std::min(static_cast<int32>(std::clamp(progress, 0.0, 1.0) * count), (count - 1));
+			return Min(static_cast<int32>(std::clamp(progress, 0.0, 1.0) * count), (count - 1));
 		}
 	}
 

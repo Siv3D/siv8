@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/Mesh3DAssembly.hpp>
+# include <Siv3D/Utility.hpp>
 # include "../Mesh3D/Mesh3DCommon.hpp"
 # include <algorithm>
 
@@ -244,7 +245,7 @@ namespace s3d
 	{
 		size_t vertexCount = 0;
 		size_t triangleCount = 0;
-		const size_t vertexLimit = std::min(options.maxVertexCount, Mesh3D::MaxVertexCount);
+		const size_t vertexLimit = Min(options.maxVertexCount, Mesh3D::MaxVertexCount);
 		for (const Part& part : m_parts)
 		{
 			if (not part.mesh)

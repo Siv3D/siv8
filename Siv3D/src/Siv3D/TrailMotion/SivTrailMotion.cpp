@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/TrailMotion.hpp>
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <cmath>
 
@@ -64,11 +65,11 @@ namespace s3d
 		}
 
 		double previous = before;
-		const int32 samples = static_cast<int32>(std::min<double>(count, MaxSamplesPerUpdate));
+		const int32 samples = static_cast<int32>(Min<double>(count, MaxSamplesPerUpdate));
 		for (int32 i = samples; 0 < i; --i)
 		{
 			const double time = ((last - (i - 1)) / hz);
-			const double at = std::min(time, m_elapsed);
+			const double at = Min(time, m_elapsed);
 			m_trail.update(at - previous);
 			previous = at;
 

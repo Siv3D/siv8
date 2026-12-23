@@ -18,6 +18,7 @@
 # include <Siv3D/ImageMask.hpp>
 # include <Siv3D/Random.hpp>
 # include <Siv3D/ShapeMask.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::ParticleImage
 {
@@ -35,7 +36,7 @@ namespace s3d::ParticleImage
 				constexpr double radius = 128;
 				outline.scaleFromOrigin(radius);
 				outline = Geometry2D::JitterClosed(outline, {
-					.seed = seed, .roughness = std::min(roughness, 1.0), .segmentLength = 3,
+					.seed = seed, .roughness = Min(roughness, 1.0), .segmentLength = 3,
 					.noiseFrequency = 0.023, .normalScale = 9, .tangentScale = 1.5
 				}, JitterEndpointSettings::Tapered(0.03));
 				outline.scaleFromOrigin(scale / radius);
@@ -59,7 +60,7 @@ namespace s3d::ParticleImage
 		[[nodiscard]]
 		int32 Detail(const MutableImageView dst)
 		{
-			return std::max(12, static_cast<int32>(std::ceil(std::sqrt(2.0 * std::max(dst.width(), dst.height())))));
+			return Max(12, static_cast<int32>(std::ceil(std::sqrt(2.0 * Max(dst.width(), dst.height())))));
 		}
 
 		// Trim each end of a quadratic independently. Projecting its control point onto
@@ -71,10 +72,10 @@ namespace s3d::ParticleImage
 			const Vec2 tip{ 0, -1 };
 			const Vec2 axis = tip.rotated(angle);
 			const Vec2 valley = (axis * radius);
-			const Vec2 inward{ 0, -std::min(0.95, (radius / -axis.y)) };
+			const Vec2 inward{ 0, -Min(0.95, (radius / -axis.y)) };
 			const Vec2 outward = tip.rotated(angle * 0.62);
 			const Vec2 control = tip.lerp(valley, 0.5).lerp((options.bulge < 0 ? inward : outward),
-				std::min(std::abs(options.bulge), 1.0));
+				Min(std::abs(options.bulge), 1.0));
 			const Bezier2 edge{ tip, control, valley };
 			const double a = (0.48 * std::clamp(options.tipRoundness, 0.0, 1.0));
 			const double b = (0.48 * std::clamp(options.valleyRoundness, 0.0, 1.0));
@@ -101,7 +102,7 @@ namespace s3d::ParticleImage
 		void Bend(LineString& outline, const double width, const double bend)
 		{
 			const double amount = std::clamp(bend, -1.0, 1.0);
-			const double scale = (std::min(width, 1.0) * (1 - 0.13 * std::abs(amount)));
+			const double scale = (Min(width, 1.0) * (1 - 0.13 * std::abs(amount)));
 			for (auto& p : outline)
 			{
 				p.x = (p.x * scale + amount * (0.48 * p.y * p.y - 0.13 * p.y - 0.13));
@@ -121,7 +122,7 @@ namespace s3d::ParticleImage
 		{
 			Bend(outline, options.width, options.bend);
 			// Reduce the normal displacement as the two sides approach each other.
-			const double roughness = (std::clamp(options.roughness, 0.0, 1.0) * std::min(1.0, 4 * options.width));
+			const double roughness = (std::clamp(options.roughness, 0.0, 1.0) * Min(1.0, 4 * options.width));
 			return Mask(dst, outline, roughness, options.seed);
 		}
 
@@ -415,7 +416,7 @@ namespace s3d::ParticleImage
 			const Vec2 right = (last ? first : Vec2{ 0, -base * Random(0.74, 1.23, rng) }.rotated(to));
 			const Vec2 axis = Vec2{ 0, -1 }.rotated(std::lerp(from, to, Random(0.32, 0.68, rng)));
 			const double length = (base + 0.16 + spread * Random(-0.03, 0.50, rng));
-			const double radius = (std::min(0.09, ((to - from) * 0.12)) * Random(0.5, 1.0, rng) * (1 - 0.32 * spread));
+			const double radius = (Min(0.09, ((to - from) * 0.12)) * Random(0.5, 1.0, rng) * (1 - 0.32 * spread));
 			const Vec2 neck = (axis * (length - radius * 1.38));
 			const Vec2 bulb = (axis * radius);
 			const Vec2 tangent = bulb.rotated90();
@@ -462,7 +463,7 @@ namespace s3d::ParticleImage
 		DefaultRNG rng{ options.seed };
 		const int32 lobes = std::clamp(options.lobes, 2, 12);
 		const double strength = std::clamp(options.irregularity, 0.0, 1.0);
-		const double depth = std::min(0.35, (1.7 / lobes));
+		const double depth = Min(0.35, (1.7 / lobes));
 		const double oval = Random(Math::TwoPi, rng);
 		const double skew = Random(Math::TwoPi, rng);
 		const double start = Random(Math::TwoPi, rng);
@@ -519,7 +520,7 @@ namespace s3d::ParticleImage
 		constexpr double MaxGrainSize = 0.12;
 		static_assert((ShapeRadius + MaxGrainSize * 0.5) < 0.5);
 		const Vec2 extent = (dst.size() * (ShapeRadius * std::clamp(options.spread, 0.0, 1.0)));
-		const Vec2 maxAxes = (center * std::min(options.grainSize, MaxGrainSize));
+		const Vec2 maxAxes = (center * Min(options.grainSize, MaxGrainSize));
 		double carry = 0.5;
 		for (int32 i = 0; i < count; ++i)
 		{

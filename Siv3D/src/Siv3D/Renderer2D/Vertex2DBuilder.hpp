@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <algorithm>
 # include <array>
 # include <cmath>
 # include <Siv3D/Common.hpp>
@@ -19,6 +18,7 @@
 # include <Siv3D/FloatRect.hpp>
 # include <Siv3D/TriangleIndex.hpp>
 # include <Siv3D/FunctionRef.hpp>
+# include <Siv3D/Utility.hpp>
 # include "Vertex2DBufferPointer.hpp"
 # include "ColorFillDirection.hpp"
 
@@ -63,7 +63,7 @@ namespace s3d
 				return static_cast<Vertex2D::IndexType>(5 + static_cast<int32>((r - 8.0f) / 8.0f));
 			}
 
-			return static_cast<Vertex2D::IndexType>(std::min(std::ceil(std::sqrt(QuarterQualityFactor * r)), static_cast<float>(MaxCircleQuarterSegments)));
+			return static_cast<Vertex2D::IndexType>(Min(std::ceil(std::sqrt(QuarterQualityFactor * r)), static_cast<float>(MaxCircleQuarterSegments)));
 		}
 
 		// Interior points compensate for the change in mean chord inset.
@@ -72,7 +72,7 @@ namespace s3d
 		constexpr float CircleContourScale(const int32 q) noexcept
 		{
 			const float radius = ((q - 0.5f) * (q - 0.5f) / QuarterQualityFactor);
-			const int32 previous = std::min((4 + static_cast<int32>(radius / 8)), MaxCircleQuarterSegments);
+			const int32 previous = Min((4 + static_cast<int32>(radius / 8)), MaxCircleQuarterSegments);
 			return ((q < previous) && (17 <= q))
 				? (1.0f + (QuarterQualityFactor / 12) * (1.0f / (q * q) - 1.0f / (previous * previous))) : 1.0f;
 		}

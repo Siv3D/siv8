@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/ZIPWriter.hpp>
+# include <Siv3D/Utility.hpp>
 # include <set>
 # include "ZIPCommon.hpp"
 # include "../../ThirdParty/minizip-ng/mz_strm_mem.h"
@@ -128,7 +129,7 @@ namespace s3d
 			int64 pos = 0;
 			while (pos < size)
 			{
-				const int32 count = static_cast<int32>(std::min<int64>(detail::ZIPChunkSize, (size - pos)));
+				const int32 count = static_cast<int32>(Min<int64>(detail::ZIPChunkSize, (size - pos)));
 				if (source && (not source->readExact(buffer.data(), count)))
 				{
 					break;

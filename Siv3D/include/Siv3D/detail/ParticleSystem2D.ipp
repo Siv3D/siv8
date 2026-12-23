@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <algorithm>
+# include "../Utility.hpp"
 
 namespace s3d
 {
@@ -37,7 +37,7 @@ namespace s3d
 
 	constexpr double Particle2D::progress() const noexcept
 	{
-		return ((lifeTime <= age) ? 1.0 : std::max(0.0, (age / lifeTime)));
+		return ((lifeTime <= age) ? 1.0 : Max(0.0, (age / lifeTime)));
 	}
 
 	constexpr ParticleFrame2D::ParticleFrame2D(const Mode mode, const int32 variants, const Hertz frameRate, const bool phaseByTag) noexcept
@@ -120,7 +120,7 @@ namespace s3d
 
 	inline ParticleSystem2D& ParticleSystem2D::reserve(const size_t count)
 	{
-		m_particles.reserve(std::min(count, m_maxParticles));
+		m_particles.reserve(Min(count, m_maxParticles));
 		return *this;
 	}
 

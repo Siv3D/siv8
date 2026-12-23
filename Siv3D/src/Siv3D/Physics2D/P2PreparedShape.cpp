@@ -12,6 +12,7 @@
 # include "P2PreparedData.hpp"
 # include <Siv3D/Geometry2D/BoundingRect.hpp>
 # include <Siv3D/Geometry2D/Overlaps.hpp>
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <limits>
 # include <numeric>
@@ -241,12 +242,12 @@ namespace s3d
 
 					if (Geometry2D::Overlaps(drawing[a], drawing[b]))
 					{
-						return Err{ P2Error{ P2ErrorCode::OverlappingIslands, std::max(a, b) } };
+						return Err{ P2Error{ P2ErrorCode::OverlappingIslands, Max(a, b) } };
 					}
 					if ((rounded[a] || rounded[b]) && Geometry2D::Overlaps(
 						(rounded[a] ? *rounded[a] : drawing[a]), (rounded[b] ? *rounded[b] : drawing[b])))
 					{
-						return Err{ P2Error{ P2ErrorCode::PrecisionLoss, std::max(a, b) } };
+						return Err{ P2Error{ P2ErrorCode::PrecisionLoss, Max(a, b) } };
 					}
 				}
 			}

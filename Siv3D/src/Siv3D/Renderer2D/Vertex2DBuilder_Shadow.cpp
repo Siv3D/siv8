@@ -16,6 +16,7 @@
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/MSAASampleCount.hpp>
 # include <Siv3D/QuarterArcTable.hpp>
+# include <Siv3D/Utility.hpp>
 # include <array>
 # include <cmath>
 # include <type_traits>
@@ -68,7 +69,7 @@ namespace s3d::Vertex2DBuilder
 
 			float halfExtent() const noexcept
 			{
-				return std::min(halfSize.x, halfSize.y);
+				return Min(halfSize.x, halfSize.y);
 			}
 
 			FloatRect bounds() const noexcept
@@ -271,7 +272,7 @@ namespace s3d::Vertex2DBuilder
 				const float du = slope / Atlas::Width, dv = slope / Atlas::Height;
 				const auto wide = [=](float center, float half, float uv, float step)
 				{
-					const float outer = half + pad, inner = std::max(0.0f, outer - patch);
+					const float outer = half + pad, inner = Max(0.0f, outer - patch);
 					const float end = uv + (outer - inner) * step;
 					return std::array<Knot, 4>{ {
 						{ center - outer, uv, 1 }, { center - inner, end, 1 },
@@ -293,7 +294,7 @@ namespace s3d::Vertex2DBuilder
 				// Focus samples near the center. Fade both changes over the last half
 				// sigma before the longer axis switches to four knots.
 				constexpr float cutScale = 0.46325138f; // sqrt(1 - pi / 4)
-				const float fade = std::min(1.0f, 6 * (pad - std::max(s.halfSize.x, s.halfSize.y)) / pad);
+				const float fade = Min(1.0f, 6 * (pad - Max(s.halfSize.x, s.halfSize.y)) / pad);
 				const float cut = (3 * cutScale) * s.radius / pad * fade;
 				return WriteGrid(s, NarrowPatch<PatchKnot>(s.center.x, s.halfSize.x, pad, data.u, du, cut, fade * 0.5f),
 					NarrowPatch<PatchKnot>(s.center.y, s.halfSize.y, pad, data.v, dv, cut, fade * 0.5f), allocate);
@@ -307,10 +308,10 @@ namespace s3d::Vertex2DBuilder
 			}
 
 			const Float2 outer = s.halfSize + Float2{ pad, pad };
-			const float dx = std::min(outer.x, patch), dy = std::min(outer.y, patch);
+			const float dx = Min(outer.x, patch), dy = Min(outer.y, patch);
 			const float u0 = data.u, v0 = data.v;
 			const float u1 = u0 + dx * (slope / Atlas::Width), v1 = v0 + dy * (slope / Atlas::Height);
-			const float adjust = (s.radius - s.blur * data.radius) * data.factor * std::min(s.radius / pad, 1.0f);
+			const float adjust = (s.radius - s.blur * data.radius) * data.factor * Min(s.radius / pad, 1.0f);
 
 			auto row = [&](float y, float t, float shiftX, float shiftY)
 			{
@@ -363,7 +364,7 @@ namespace s3d::Vertex2DBuilder
 		{
 			using namespace Atlas;
 			const float pad = s.blur * 0.5f;
-			const float outer = s.radius + pad, inner = std::max(s.radius - pad, 0.0f);
+			const float outer = s.radius + pad, inner = Max(s.radius - pad, 0.0f);
 			// Cancel the leading mean radial error of the chords (angle² / 12).
 			const int32 q = std::clamp(static_cast<int32>(std::ceil(1.8f * std::sqrt(ratio + 3))), 4, MaxCircleQuarterSegments);
 			const float correction = 1 + ChordError / (q * q);
@@ -378,7 +379,7 @@ namespace s3d::Vertex2DBuilder
 			}
 
 			const float u0 = 0.5f / Width;
-			const float u1 = u0 + ((CircleWidth - 1.0f) / Width) * std::min(1.0f, (ratio + 3) / 6);
+			const float u1 = u0 + ((CircleWidth - 1.0f) / Width) * Min(1.0f, (ratio + 3) / 6);
 			const float row = (ratio <= 3) ? ratio * (16.0f / 3) : (CircleHeight - 1 - 45 / ratio);
 			const float vr = (CircleY + row + 0.5f) / Height, flat = (CircleY + CircleHeight - 0.5f) / Height;
 			if (fan)
@@ -454,7 +455,7 @@ namespace s3d::Vertex2DBuilder
 		Index DiskArc(const Shadow& s, float ratio, const BufferCreatorFunc& allocate)
 		{
 			// Keep the normalized tangential extent bounded as the radius grows.
-			const int32 q = Octagon ? 2 : std::max(3, static_cast<int32>(std::ceil(0.625f * std::sqrt(ratio))));
+			const int32 q = Octagon ? 2 : Max(3, static_cast<int32>(std::ceil(0.625f * std::sqrt(ratio))));
 			const int32 n = 4 * q;
 			const auto directions = Octagon ? std::span<const Float2>{} : QuarterArcTable::GetUnitVectors(2 * q);
 			const float c = Octagon ? 0.923879533f : -directions[1].y;
@@ -581,9 +582,9 @@ namespace s3d::Vertex2DBuilder
 			const float d = sn * ArcDV / std::sqrt(ratio);
 			const Float2 half = s.halfSize - Float2{ s.radius, s.radius };
 			const Float2 origins[]{ { half.x, -half.y }, half, { -half.x, half.y }, -half };
-			const Float2 reach{ std::min(0.375f * sigma, half.x), std::min(0.375f * sigma, half.y) };
+			const Float2 reach{ Min(0.375f * sigma, half.x), Min(0.375f * sigma, half.y) };
 			const float factor = 0.5f * ArcDU / ratio;
-			const float delta[]{ factor * std::min(1.0f, half.x / sigma), factor * std::min(1.0f, half.y / sigma) };
+			const float delta[]{ factor * Min(1.0f, half.x / sigma), factor * Min(1.0f, half.y / sigma) };
 			const float outer = s.radius + s.blur * 0.5f, inner = s.radius - s.blur * 0.5f;
 			const auto arcTable = QuarterArcTable::GetUnitVectors(q);
 			float sign = -1;
@@ -840,7 +841,7 @@ namespace s3d::Vertex2DBuilder
 			const float uOut = (Atlas::EdgeX + 0.5f + t) / Atlas::Width;
 			const float uIn = (Atlas::EdgeX + 2.5f - t) / Atlas::Width;
 			// Suppress the large-radius expansion as the inner arc collapses.
-			const float correction = (s.radius * ChordError / (q * q) - blur * blur / (72 * std::max(s.radius, pad))) / pad;
+			const float correction = (s.radius * ChordError / (q * q) - blur * blur / (72 * Max(s.radius, pad))) / pad;
 			const auto bounds = s.bounds();
 			const Float2 corners[]{ { bounds.right, bounds.top },
 				                    { bounds.right, bounds.bottom },
@@ -916,7 +917,7 @@ namespace s3d::Vertex2DBuilder
 				edgeStep.y = ratio * slope * ArcDV;
 				faded.w *= t;
 
-				const float shift = InsideShift(t), factor = std::max(0.0f, 1 - shift / 3);
+				const float shift = InsideShift(t), factor = Max(0.0f, 1 - shift / 3);
 				auto inward = [=](float normal)
 				{
 					constexpr float u = (Atlas::Width - Atlas::CircleHeight * 0.5f) / Atlas::Width;
@@ -989,7 +990,7 @@ namespace s3d::Vertex2DBuilder
 				// Use the hard fill's rounding order, including coincident centers on capsules.
 				const auto b = s.bounds();
 				const float left = b.left + s.radius, top = b.top + s.radius;
-				const float right = std::max(left, b.right - s.radius), bottom = std::max(top, b.bottom - s.radius);
+				const float right = Max(left, b.right - s.radius), bottom = Max(top, b.bottom - s.radius);
 				const Float2 centers[]{ { right, top }, { right, bottom }, { left, bottom }, { left, top } };
 				quadrant(0, centers[0]);
 				quadrant(1, centers[1]);
@@ -1093,7 +1094,7 @@ namespace s3d::Vertex2DBuilder
 		if (fourSamples)
 		{
 			const float extent = 1.5f * s.halfExtent() * minScaling;
-			join = std::clamp(std::min(3 * minScaling / rasterScaling, extent), 1.625f, 3.0f);
+			join = std::clamp(Min(3 * minScaling / rasterScaling, extent), 1.625f, 3.0f);
 		}
 		const float width = msaa ? projected : (blur * rasterScaling);
 		if (width >= join)

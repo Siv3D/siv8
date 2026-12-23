@@ -19,6 +19,7 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/UUIDValue.hpp>
 # include <Siv3D/Unicode.hpp>
+# include <Siv3D/Utility.hpp>
 # if SIV3D_PLATFORM(WINDOWS)
 # include <io.h>
 # include <share.h>
@@ -349,7 +350,7 @@ namespace s3d::detail
 		}
 		const auto written = static_cast<int64>(std::fwrite(src, 1, static_cast<size_t>(sizeBytes), m_file));
 		m_pos += written;
-		m_size = std::max(m_size, m_pos);
+		m_size = Max(m_size, m_pos);
 		m_failed = (written != sizeBytes);
 		return written;
 	}

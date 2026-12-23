@@ -12,6 +12,7 @@
 # include <algorithm>
 # include <array>
 # include <Siv3D/ImageFilter.hpp>
+# include <Siv3D/Utility.hpp>
 # include "ImageProcessingCommon.hpp"
 
 namespace s3d::ImageProcessing
@@ -36,7 +37,7 @@ namespace s3d::ImageProcessing
 			constexpr int32 Diameter = (2 * Radius + 1);
 			const auto combine = [](const uint8 a, const uint8 b)
 			{
-				return ((Op == AlphaOp::Erode) ? std::min(a, b) : std::max(a, b));
+				return ((Op == AlphaOp::Erode) ? Min(a, b) : Max(a, b));
 			};
 
 			// Overlapping views share a stride. Walk away from unread input and
@@ -112,13 +113,13 @@ namespace s3d::ImageProcessing
 		{
 			const auto combine = [](const uint8 a, const uint8 b)
 			{
-				return (Erode ? std::min(a, b) : std::max(a, b));
+				return (Erode ? Min(a, b) : Max(a, b));
 			};
 			const int32 diameter = (2 * radius + 1);
 			for (int32 start = 0; start < length; start += diameter)
 			{
-				const int32 pivot = std::min((start + radius), (length - 1));
-				const int32 first = std::max((start - radius), 0);
+				const int32 pivot = Min((start + radius), (length - 1));
+				const int32 first = Max((start - radius), 0);
 				for (int32 i = (pivot - 1); first <= i; --i)
 				{
 					uint8* const row = (data + i * lanes);
@@ -129,11 +130,11 @@ namespace s3d::ImageProcessing
 				}
 
 				uint8* const right = (data + pivot * lanes);
-				const int32 end = std::min((start + diameter), length);
+				const int32 end = Min((start + diameter), length);
 				for (int32 i = start; i < end; ++i)
 				{
-					const uint8* const left = (data + std::max((i - radius), 0) * lanes);
-					const uint8* const next = (data + std::min((i + radius), (length - 1)) * lanes);
+					const uint8* const left = (data + Max((i - radius), 0) * lanes);
+					const uint8* const next = (data + Min((i + radius), (length - 1)) * lanes);
 					// Clipping leaves a maximum unchanged. For a minimum any
 					// missing sample makes the whole window transparent.
 					const bool outside = ((i < radius) || (length <= (i + radius)));

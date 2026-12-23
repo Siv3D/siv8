@@ -12,7 +12,7 @@
 # include <Siv3D/Physics2D/P2StepClock.hpp>
 # include "P2StepFrequency.hpp"
 # include <Siv3D/Error.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <cmath>
 
 namespace s3d
@@ -53,13 +53,13 @@ namespace s3d
 
 		// Each whole second adds at least one step. Drop excess whole seconds
 		// before integer conversion so even long pauses fit in the accumulator.
-		const int64 wholeSeconds = static_cast<int64>(std::min(seconds, static_cast<double>(m_maxSteps)));
+		const int64 wholeSeconds = static_cast<int64>(Min(seconds, static_cast<double>(m_maxSteps)));
 		const int64 steps = ((wholeSeconds * m_frequency) + fractionalSteps);
-		const int32 count = static_cast<int32>(std::min<int64>(steps, m_maxSteps));
+		const int32 count = static_cast<int32>(Min<int64>(steps, m_maxSteps));
 		const double droppedTime = ((seconds - static_cast<double>(wholeSeconds))
 			+ static_cast<double>(steps - count) / m_frequency);
 
-		return{ count, std::max(0.0, static_cast<double>(m_phase) / NanosecondsPerSecond), droppedTime };
+		return{ count, Max(0.0, static_cast<double>(m_phase) / NanosecondsPerSecond), droppedTime };
 	}
 
 	void P2StepClock::reset() noexcept

@@ -15,7 +15,7 @@
 # include <Siv3D/BinaryFileWriter.hpp>
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/Blob.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <array>
 # include <charconv>
 # include <cstring>
@@ -104,7 +104,7 @@ namespace s3d
 						dst = buffer;
 					}
 
-					const int32 count = std::min(PixelsPerLine, (image.width() - x));
+					const int32 count = Min(PixelsPerLine, (image.width() - x));
 					for (int32 i = 0; i < count; ++i, ++src)
 					{
 						if constexpr (Format == PPMType::P3)
@@ -145,7 +145,7 @@ namespace s3d
 				for (int32 x = 0; x < width; x += 8)
 				{
 					uint8 bits = 0;
-					const int32 count = std::min(8, (width - x));
+					const int32 count = Min(8, (width - x));
 					for (int32 i = 0; i < count; ++i, ++src)
 					{
 						bits |= static_cast<uint8>((src->grayscale8() < 128) << (7 - i));
@@ -171,7 +171,7 @@ namespace s3d
 
 			while (remaining)
 			{
-				const size_t count = std::min(remaining, BlockPixels);
+				const size_t count = Min(remaining, BlockPixels);
 				for (size_t i = 0; i < count; ++i)
 				{
 					if constexpr (BytesPerPixel == 3)

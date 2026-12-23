@@ -14,6 +14,7 @@
 # include <Siv3D/ParticleImage.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/PerlinNoise.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::ParticleImage
 {
@@ -35,11 +36,11 @@ namespace s3d::ParticleImage
 			for (int32 y = 0; y < mask.height(); ++y)
 			{
 				const float* row = field[y];
-				const float* above = field[std::max(0, y - 1)];
-				const float* below = field[std::min(y + 1, mask.height() - 1)];
+				const float* above = field[Max(0, y - 1)];
+				const float* below = field[Min(y + 1, mask.height() - 1)];
 				for (int32 x = 0; x < mask.width(); ++x)
 				{
-					const double neighbors = (above[x] + below[x] + row[std::max(0, x - 1)] + row[std::min(x + 1, mask.width() - 1)]);
+					const double neighbors = (above[x] + below[x] + row[Max(0, x - 1)] + row[Min(x + 1, mask.width() - 1)]);
 					const double distance = (0.5 * row[x] + 0.125 * neighbors);
 					const auto a = static_cast<uint8>(255 * Unit(distance + radius + 0.5) + 0.5);
 					result[y][x] = Color{ a, a };
@@ -63,8 +64,8 @@ namespace s3d::ParticleImage
 			const double dy = (alpha(x, y + step) - alpha(x, y - step));
 			const double light = (0.6 * dx + 0.8 * dy);
 			const double specular = Unit(1.0 - 14.0 * ((dx - 0.20) * (dx - 0.20) + (dy - 0.28) * (dy - 0.28)));
-			const double white = (strength * Unit(std::max(light, 0.0) * 0.68 + specular * specular * 0.76));
-			return (color * (1.0 + std::min(light, 0.0) * strength * 0.68)).lerp(ColorF{ 1, color.a }, white);
+			const double white = (strength * Unit(Max(light, 0.0) * 0.68 + specular * specular * 0.76));
+			return (color * (1.0 + Min(light, 0.0) * strength * 0.68)).lerp(ColorF{ 1, color.a }, white);
 		}
 
 		// Both layers are premultiplied.
@@ -150,14 +151,14 @@ namespace s3d::ParticleImage
 		const PerlinNoise noise{ options.seed };
 		DefaultRNG paper{ options.seed };
 		const double halfPixel = (0.5 / dst.height());
-		const double fibers = std::min(52.0, 0.22 * dst.height() * width);
+		const double fibers = Min(52.0, 0.22 * dst.height() * width);
 		ImageProcessing::Generate0_1(dst, [&](const double u, const double v)
 		{
 			const double t = ((u - 0.05) / 0.90);
 			const double x = (2 * t - 1);
 			const double y = (v - 0.50 - 0.20 * bend * (2 * x * x - 1));
 			const double radius = (0.26 * width * (1 - taper * t * t));
-			const double half = std::max(halfPixel, radius);
+			const double half = Max(halfPixel, radius);
 			if ((t <= 0) || (1 <= t) || (std::abs(y) > 1.25 * half))
 			{
 				return Color{ 0, 0 };
@@ -169,8 +170,8 @@ namespace s3d::ParticleImage
 			const double strand = noise.noise(2.3 * t, s * fibers);
 			const double lock = noise.noise(1.2 * t, s * 5.5);
 			const double side = (1 - std::abs(s) + dry * (0.13 * strand + 0.19 * lock));
-			const double end = (std::min(t - 0.05 * s * s, (1 - t) * 0.65) - 0.05 + dry * (0.07 * strand + 0.05 * lock));
-			const double edge = Unit(0.5 + std::min(side * half * dst.height(), end * dst.width()));
+			const double end = (Min(t - 0.05 * s * s, (1 - t) * 0.65) - 0.05 + dry * (0.07 * strand + 0.05 * lock));
+			const double edge = Unit(0.5 + Min(side * half * dst.height(), end * dst.width()));
 			const double load = (1.0 - dry * (0.60 + 0.55 * t + 0.22 * s * s
 				- 0.92 * strand - 0.58 * lock + 0.36 * (paper.generateReal() - 0.5)));
 			const auto a = static_cast<uint8>(255 * edge * (radius / half) * Unit(0.48 + load * 2.8) + 0.5);
@@ -221,10 +222,10 @@ namespace s3d::ParticleImage
 		}
 
 		const int32 w = image.width(), h = image.height();
-		const double scale = std::min(w, h);
+		const double scale = Min(w, h);
 		const double outline = (std::clamp(options.outline, 0.0, 0.25) * scale);
 		const double gloss = Unit(options.gloss), grain = Unit(options.grain);
-		const int32 step = std::max(1, static_cast<int32>(scale * 0.018 + 0.5));
+		const int32 step = Max(1, static_cast<int32>(scale * 0.018 + 0.5));
 		const Point offset{
 			static_cast<int32>(std::round(std::clamp(options.shadowOffset.x, -1.0, 1.0) * scale)),
 			static_cast<int32>(std::round(std::clamp(options.shadowOffset.y, -1.0, 1.0) * scale)) };

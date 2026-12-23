@@ -9,10 +9,10 @@
 //
 //-----------------------------------------------
 
-# include <algorithm>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/ImageTransform.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <Siv3D/Utility.hpp>
 # include "ImageProcessingCommon.hpp"
 
 # define STB_IMAGE_RESIZE_IMPLEMENTATION
@@ -39,7 +39,7 @@ namespace s3d::ImageProcessing
 			for (int i = 0; i < count; ++i, in += 4)
 			{
 				const uint8 a = in[3];
-				out[i] = Color{ std::min(in[0], a), std::min(in[1], a), std::min(in[2], a), a };
+				out[i] = Color{ Min(in[0], a), Min(in[1], a), Min(in[2], a), a };
 			}
 		}
 
@@ -132,7 +132,7 @@ namespace s3d::ImageProcessing
 			return result;
 		}
 
-		const uint32 count = std::min(maxLevels, (levels - 1));
+		const uint32 count = Min(maxLevels, (levels - 1));
 		result.reserve(count);
 		for (uint32 i = 0; i < count; ++i)
 		{

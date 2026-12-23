@@ -8,6 +8,7 @@
 # pragma once
 # include <algorithm>
 # include <Siv3D/Image.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::ShadowTexture
 {
@@ -61,7 +62,7 @@ namespace s3d::ShadowTexture
 	[[nodiscard]]
 	constexpr Float Span(const Float radius) noexcept
 	{
-		return std::max(Float{ 6 }, (radius + Float{ 4.5 }));
+		return Max(Float{ 6 }, (radius + Float{ 4.5 }));
 	}
 
 	// The bottom strip stores disk profiles, the hard/soft edge blend,

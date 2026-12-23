@@ -9,6 +9,7 @@
 # include <cmath>
 # include <iterator>
 # include <Siv3D/MathConstants.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::ShadowTexture
 {
@@ -38,7 +39,7 @@ namespace s3d::ShadowTexture
 				int32 largest = 0;
 				for (int32 i = 0; i <= Last; ++i)
 				{
-					largest = std::max(largest, Layout(i).side);
+					largest = Max(largest, Layout(i).side);
 				}
 				return largest;
 			}();
@@ -133,7 +134,7 @@ namespace s3d::ShadowTexture
 		{
 			constexpr int32 Strips = 12;
 			constexpr double AngleStep = (Math::HalfPi / Strips);
-			const double limit = std::min(radius, 8.0);
+			const double limit = Min(radius, 8.0);
 			double values[CircleWidth]{};
 			for (int32 k = 0; k < Strips; ++k)
 			{
@@ -183,7 +184,7 @@ namespace s3d::ShadowTexture
 		[[nodiscard]]
 		float SampleProfile(const Color* profile, const float t) noexcept
 		{
-			const int32 i = std::min(static_cast<int32>(t), (CircleWidth - 2));
+			const int32 i = Min(static_cast<int32>(t), (CircleWidth - 2));
 			const float a = profile[i].a;
 			const float b = profile[i + 1].a;
 			return (a + (b - a) * (t - i));

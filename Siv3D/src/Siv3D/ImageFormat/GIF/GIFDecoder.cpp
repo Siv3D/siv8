@@ -11,6 +11,7 @@
 
 # include <Siv3D/ImageFormat/GIFDecoder.hpp>
 # include <Siv3D/IReader.hpp>
+# include <Siv3D/Utility.hpp>
 # include "../../../ThirdParty/wuffs/WuffsCodecs.hpp"
 
 namespace s3d
@@ -47,7 +48,7 @@ namespace s3d
 					}
 
 					const size_t bufferOffset = static_cast<size_t>(m_pos - m_bufferStartPos);
-					const size_t count = std::min((m_bufferSize - bufferOffset), size);
+					const size_t count = Min((m_bufferSize - bufferOffset), size);
 					std::memcpy(dst, (m_buffer.data() + bufferOffset), count);
 					dst += count;
 					size -= count;
@@ -80,7 +81,7 @@ namespace s3d
 					return false;
 				}
 
-				const int64 requestSize = std::min<int64>(
+				const int64 requestSize = Min<int64>(
 					static_cast<int64>(m_buffer.size()),
 					(m_endPos - m_pos));
 				const int64 readSize = m_reader.lookahead(

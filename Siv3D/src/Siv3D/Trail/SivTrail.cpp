@@ -16,6 +16,7 @@
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Renderer2D/Vertex2DBuilder.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <cmath>
 
@@ -123,7 +124,7 @@ namespace s3d
 		const double before = m_time;
 		m_time += delta;
 		m_rounding = ((m_time - before) - delta);
-		const double cutoff = ((m_time - m_lifeTime) + std::min(0.5e-9, m_lifeTime * 1e-6));
+		const double cutoff = ((m_time - m_lifeTime) + Min(0.5e-9, m_lifeTime * 1e-6));
 		while (m_buffer[m_first].time <= cutoff)
 		{
 			if (--m_size == 0)
@@ -146,7 +147,7 @@ namespace s3d
 			else
 			{
 				// Extending the lifetime must not rewind an already clipped edge.
-				*m_tailTime = std::max(*m_tailTime, (m_time - m_lifeTime));
+				*m_tailTime = Max(*m_tailTime, (m_time - m_lifeTime));
 			}
 		}
 
@@ -186,7 +187,7 @@ namespace s3d
 				, m_submit{ submit }
 			{
 				// Reuse live elements. A continuous strip normally needs one pair per point.
-				const size_t count = (2 * std::min(pointCount, (Mesh2D::MaxVertexCount / 2)));
+				const size_t count = (2 * Min(pointCount, (Mesh2D::MaxVertexCount / 2)));
 				EnsureSize(mesh.vertices, count);
 				EnsureSize(mesh.indices, (count - 2));
 			}
@@ -332,7 +333,7 @@ namespace s3d
 				const bool sharp = (dot < -0.5);
 				const double extension = (sharp ? 0.0 : limit);
 				const double inside = (limit / std::abs(turn));
-				const Vec2 inner = ((a + b) * (sharp ? std::min(radius / std::sqrt(2.0 * (1.0 + dot)), inside) : inside));
+				const Vec2 inner = ((a + b) * (sharp ? Min(radius / std::sqrt(2.0 * (1.0 + dot)), inside) : inside));
 				if (0.0 < turn)
 				{
 					append((p + a * radius + in * extension), (p - inner), section);
@@ -415,9 +416,9 @@ namespace s3d
 			{
 				const auto& sample = entry(i);
 				const auto& point = sample.point;
-				const double t = (i < extra) ? std::max(0.0, (sample.time - (trail.m_time - trail.m_lifeTime)) * invLife)
+				const double t = (i < extra) ? Max(0.0, (sample.time - (trail.m_time - trail.m_lifeTime)) * invLife)
 					: (1.0 - (trail.m_time - sample.time) * invLife);
-				const double radius = (0.5 * width * point.width * std::max(0.0, Curve(style.scale, t)));
+				const double radius = (0.5 * width * point.width * Max(0.0, Curve(style.scale, t)));
 				const double fraction = (normalized ? ((sample.distance - start) * invLength) : 0.0);
 				const ColorF tint = (style.endColor ? color.lerp(*style.endColor, fraction) : color);
 				const ColorF base = (point.color * tint);
@@ -436,7 +437,7 @@ namespace s3d
 				else
 				{
 					const auto& next = entry(i + 1);
-					const double shorter = std::min((sample.distance - entry(i - 1).distance), (next.distance - sample.distance));
+					const double shorter = Min((sample.distance - entry(i - 1).distance), (next.distance - sample.distance));
 					ribbon.join(point.pos, sample.direction, next.direction, shorter, radius, section);
 				}
 			}

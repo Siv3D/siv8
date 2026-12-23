@@ -13,8 +13,8 @@
 
 # include <Siv3D/ImageFormat/PPMDecoder.hpp>
 # include <Siv3D/PPMType.hpp>
+# include <Siv3D/Utility.hpp>
 # include "PPMHeader.hpp"
-# include <algorithm>
 # include <array>
 # include <cstring>
 # include <type_traits>
@@ -201,7 +201,7 @@ namespace s3d
 						}
 
 						const uint8 bits = *m_current++;
-						const int32 count = std::min(8, (image.width() - x));
+						const int32 count = Min(8, (image.width() - x));
 						for (int32 i = 0; i < count; ++i)
 						{
 							*dst++ = Color{ ((bits & (0x80u >> i)) ? 0 : 255) };
@@ -220,7 +220,7 @@ namespace s3d
 					return{};
 				}
 
-				const size_t count = std::min(pixels, (static_cast<size_t>(m_end - m_current) / pixelBytes));
+				const size_t count = Min(pixels, (static_cast<size_t>(m_end - m_current) / pixelBytes));
 				const std::span<const uint8> block{ m_current, (count * pixelBytes) };
 				m_current += block.size();
 				return block;
@@ -254,7 +254,7 @@ namespace s3d
 						return false;
 					}
 
-					const int64 request = std::min<int64>((m_size - m_pos), (m_buffer.data() + m_buffer.size() - m_end));
+					const int64 request = Min<int64>((m_size - m_pos), (m_buffer.data() + m_buffer.size() - m_end));
 					int64 count;
 					if constexpr (std::is_const_v<Reader>)
 					{

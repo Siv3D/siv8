@@ -12,6 +12,7 @@
 # include <Siv3D/AudioFormat/MP3Decoder.hpp>
 # include <Siv3D/IReader.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/Utility.hpp>
 
 #define DR_MP3_NO_STDIO
 #define DR_MP3_IMPLEMENTATION
@@ -306,7 +307,7 @@ namespace s3d
 					return 0;
 				}
 
-				const uint32 channels = std::max<uint32>(1, m_info.channels);
+				const uint32 channels = Max<uint32>(1, m_info.channels);
 				const size_t requiredFloatCount = static_cast<size_t>(framesToRead) * channels;
 				if (m_floatBuffer.size() < requiredFloatCount)
 				{
@@ -357,7 +358,7 @@ namespace s3d
 
 					while (written < m_info.pcmFrameCount)
 					{
-						const uint64 requestFrames = std::min<uint64>(ChunkFrames, (m_info.pcmFrameCount - written));
+						const uint64 requestFrames = Min<uint64>(ChunkFrames, (m_info.pcmFrameCount - written));
 						const uint64 framesRead = readFrames((wave.data() + written), requestFrames);
 						if (framesRead == 0)
 						{

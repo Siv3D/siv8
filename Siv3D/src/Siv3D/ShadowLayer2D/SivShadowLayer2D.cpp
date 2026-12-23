@@ -18,7 +18,7 @@
 # include <Siv3D/ScopedViewport2D.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/TextureRegion.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <cmath>
 
 namespace s3d
@@ -62,7 +62,7 @@ namespace s3d
 				// Two opposing fractional translations give a centered 3-tap kernel
 				// with side weights t*(1-t) at integer placement.
 				const double w = std::exp(-18.0 / (blur * blur));
-				const double side = std::min(0.25, w / (1 + 2 * w));
+				const double side = Min(0.25, w / (1 + 2 * w));
 				return{ Filter::Shift, 1, 1, (0.5 - std::sqrt(0.25 - side)) };
 			}
 
@@ -123,7 +123,7 @@ namespace s3d
 					return old;
 				}
 				const int32 extra = (fast ? needed : (needed / 4));
-				return std::min((needed + extra), std::max(needed, limit));
+				return Min((needed + extra), Max(needed, limit));
 			};
 			return{ axis(capacity.x, required.x, logical.x), axis(capacity.y, required.y, logical.y) };
 		}

@@ -11,6 +11,7 @@
 
 # include <Siv3D/ZIPReader.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <Siv3D/Utility.hpp>
 # include <unordered_map>
 # include "ZIPCommon.hpp"
 # include "ZIPOutput.hpp"
@@ -321,7 +322,7 @@ namespace s3d
 			{
 				const uint64 left = (entry.uncompressedSize - pos);
 				// Even a zero-byte file must reach end of stream and pass authentication.
-				const int32 count = static_cast<int32>(left ? std::min<uint64>(left, buffer.size()) : 1);
+				const int32 count = static_cast<int32>(left ? Min<uint64>(left, buffer.size()) : 1);
 				Byte* data = ((dst && left) ? (dst->data() + pos) : buffer.data());
 				const int32 n = mz_zip_entry_read(zip, data, count);
 				if ((n < 0) || (static_cast<uint64>(n) > left) || stream.failed)

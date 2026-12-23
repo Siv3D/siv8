@@ -11,8 +11,8 @@
 
 # include <Siv3D/Mesh3D.hpp>
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Utility.hpp>
 # include "Mesh3DCommon.hpp"
-# include <algorithm>
 # include <cmath>
 
 namespace s3d
@@ -207,10 +207,10 @@ namespace s3d
 					for (size_t j = 0; j < cap.positions.size(); ++j)
 					{
 						const Float2 p = cap.polygon.vertices()[j];
-						cap.minPoint.x = std::min(cap.minPoint.x, p.x);
-						cap.maxPoint.x = std::max(cap.maxPoint.x, p.x);
-						cap.minPoint.y = std::min(cap.minPoint.y, p.y);
-						cap.maxPoint.y = std::max(cap.maxPoint.y, p.y);
+						cap.minPoint.x = Min(cap.minPoint.x, p.x);
+						cap.maxPoint.x = Max(cap.maxPoint.x, p.x);
+						cap.minPoint.y = Min(cap.minPoint.y, p.y);
+						cap.maxPoint.y = Max(cap.maxPoint.y, p.y);
 						if (not frame.transformPoint(p, cap.positions[j]))
 						{
 							return OperationFailed(Mesh3DErrorCode::NumericRange, U"Mesh3D::Loft(): Unrepresentable cap point");
@@ -262,7 +262,7 @@ namespace s3d
 				for (size_t sectionIndex = 0; sectionIndex < data.sectionCount; ++sectionIndex)
 				{
 					const size_t before = (sectionIndex == 0 ? sectionIndex : sectionIndex - 1);
-					const size_t after = std::min(sectionIndex + 1, data.sectionCount - 1);
+					const size_t after = Min(sectionIndex + 1, data.sectionCount - 1);
 					const Vec3 edge = Vec3{ data.positions[sectionIndex * data.contourVertexCount + next] } - Vec3{ data.positions[sectionIndex * data.contourVertexCount + edgeIndex] };
 					for (size_t side = 0; side < 2; ++side)
 					{

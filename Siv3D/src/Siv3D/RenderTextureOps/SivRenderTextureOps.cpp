@@ -13,10 +13,10 @@
 # include <Siv3D/RenderTexture.hpp>
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/Error.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Texture/ITexture.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include "TextureProcessing.hpp"
-# include <algorithm>
 # include <cmath>
 
 namespace s3d
@@ -186,10 +186,10 @@ namespace s3d
 					{
 						return;
 					}
-					capacity = Size{ (required.x <= old.x) ? old.x : std::min(16384, required.x + required.x / 4),
-						(required.y <= old.y) ? old.y : std::min(16384, required.y + required.y / 4) };
+					capacity = Size{ (required.x <= old.x) ? old.x : Min(16384, required.x + required.x / 4),
+						(required.y <= old.y) ? old.y : Min(16384, required.y + required.y / 4) };
 					// Do not combine a previous very wide texture with a new very tall one.
-					if ((int64{ capacity.x } * capacity.y) > 2 * std::max(int64{ old.x } * old.y, int64{ required.x } * required.y))
+					if ((int64{ capacity.x } * capacity.y) > 2 * Max(int64{ old.x } * old.y, int64{ required.x } * required.y))
 					{
 						capacity = required;
 					}
@@ -532,7 +532,7 @@ namespace s3d
 			size_t level = 0;
 			while ((region.w > 2 * destinationRect.w) || (region.h > 2 * destinationRect.h))
 			{
-				const Size size{ std::max(destinationRect.w, (region.w + 1) / 2), std::max(destinationRect.h, (region.h + 1) / 2) };
+				const Size size{ Max(destinationRect.w, (region.w + 1) / 2), Max(destinationRect.h, (region.h + 1) / 2) };
 				auto& next = state.downsample[level++];
 				EnsureRenderTexture(next, size, format);
 				AddDownsample(plan, *current, region, next, Rect{ size }, false);
@@ -638,7 +638,7 @@ namespace s3d
 			const int32 whole = static_cast<int32>(std::floor(strength));
 			const float fraction = static_cast<float>(strength - whole);
 			const bool transition = ((fraction > 0) && (whole < maximum));
-			const int32 depth = std::min(maximum, whole + static_cast<int32>(transition));
+			const int32 depth = Min(maximum, whole + static_cast<int32>(transition));
 			if (depth == 0)
 			{
 				CopyOrConvert(source, sourceRect, destination, destinationRect, work);
@@ -719,8 +719,8 @@ namespace s3d
 			// and let the final draw interpolate it. Below one level the blend
 			// needs the full-size source, so leave that blend to the caller too.
 			const double strength = std::log2(radius + 1);
-			ApplyDualKawaseBlur(source, Rect{ size }, destination, Rect{ destination.size() }, std::max(1.0, strength), work);
-			return std::min(strength, 1.0);
+			ApplyDualKawaseBlur(source, Rect{ size }, destination, Rect{ destination.size() }, Max(1.0, strength), work);
+			return Min(strength, 1.0);
 		}
 	}
 }

@@ -15,6 +15,7 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/FloatQuad.hpp>
 # include <Siv3D/SpriteSheet.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
@@ -83,7 +84,7 @@ namespace s3d
 		{
 			const Duration age = (p.age + Duration{ dt });
 			const double life = p.lifeTime.count();
-			if ((life - std::min(0.5e-9, (life * 1e-6))) <= age.count())
+			if ((life - Min(0.5e-9, (life * 1e-6))) <= age.count())
 			{
 				return false;
 			}
@@ -218,11 +219,11 @@ namespace s3d
 	{
 		ValidateEmitter(emitter);
 
-		const size_t n = std::min(count, (m_maxParticles - size()));
+		const size_t n = Min(count, (m_maxParticles - size()));
 		const size_t required = (size() + n);
 		if (m_particles.capacity() < required)
 		{
-			reserve(std::max(required, (m_particles.capacity() * 2)));
+			reserve(Max(required, (m_particles.capacity() * 2)));
 		}
 
 		for (size_t i = 0; i < n; ++i)

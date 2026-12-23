@@ -12,6 +12,7 @@
 # include "P2ChainData.hpp"
 # include <Siv3D/Format.hpp>
 # include <Siv3D/Geometry2D/Intersects.hpp>
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <limits>
 
@@ -61,7 +62,7 @@ namespace s3d
 
 				const double a = project(points[i]);
 				const double b = ((i < count) ? project(points[end(i)]) : a);
-				intervals.push_back({ std::min(a, b), std::max(a, b), i });
+				intervals.push_back({ Min(a, b), Max(a, b), i });
 			}
 
 			std::sort(intervals.begin(), intervals.end(), [](const Interval& a, const Interval& b)

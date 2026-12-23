@@ -12,6 +12,7 @@
 # include <Siv3D/Math.hpp>
 # include <Siv3D/BigInt.hpp>
 # include <Siv3D/BigFloat.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/BigInt/BigIntDetail.hpp>
 # include <Siv3D/BigFloat/BigFloatDetail.hpp>
 
@@ -384,12 +385,12 @@ namespace s3d
 
 			const BigInt& Max_impl::operator ()(const BigInt& x, const BigInt& y)
 			{
-				return std::max(x, y);
+				return s3d::Max(x, y);
 			}
 
 			const BigFloat& Max_impl::operator ()(const BigFloat& x, const BigFloat& y)
 			{
-				return std::max(x, y);
+				return s3d::Max(x, y);
 			}
 
 			//////////////////////////////////////////////////
@@ -400,12 +401,12 @@ namespace s3d
 
 			const BigInt& Min_impl::operator ()(const BigInt& x, const BigInt& y)
 			{
-				return std::min(x, y);
+				return s3d::Min(x, y);
 			}
 
 			const BigFloat& Min_impl::operator ()(const BigFloat& x, const BigFloat& y)
 			{
-				return std::min(x, y);
+				return s3d::Min(x, y);
 			}
 
 			//////////////////////////////////////////////////

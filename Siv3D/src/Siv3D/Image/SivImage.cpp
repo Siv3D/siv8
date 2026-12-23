@@ -16,7 +16,7 @@
 # include <Siv3D/ImageDecoder.hpp>
 # include <Siv3D/ImageEncoder.hpp>
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include "ImageRegion.hpp"
 
 namespace s3d
@@ -239,8 +239,8 @@ namespace s3d
 		{
 			// 高さを少しずつ増やす場合も、毎回の再確保と全画素のコピーを避ける。
 			constexpr size_t MaxPixels = (static_cast<size_t>(MaxWidth) * MaxHeight);
-			const size_t grown = std::min((capacity + (capacity / 2)), MaxPixels);
-			m_pixels.reserve(PaddedCapacity(std::max(count, grown)));
+			const size_t grown = Min((capacity + (capacity / 2)), MaxPixels);
+			m_pixels.reserve(PaddedCapacity(Max(count, grown)));
 		}
 	}
 

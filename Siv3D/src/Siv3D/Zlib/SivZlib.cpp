@@ -12,6 +12,7 @@
 # include <Siv3D/Zlib.hpp>
 # include <Siv3D/BinaryFileReader.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <Siv3D/Utility.hpp>
 # include <ThirdParty-prebuilt/zlib/zlib.h>
 # include "../FileSystem/AtomicFileWriter.hpp"
 
@@ -64,7 +65,7 @@ namespace s3d
 			{
 				if ((stream.avail_in == 0) && remainingInput)
 				{
-					const uInt size = static_cast<uInt>(std::min<uint64>(ChunkSize, remainingInput));
+					const uInt size = static_cast<uInt>(Min<uint64>(ChunkSize, remainingInput));
 					stream.next_in = read(size);
 					if (not stream.next_in)
 					{
@@ -230,7 +231,7 @@ namespace s3d
 				dst.append(buffer, count);
 				return true;
 			};
-			const uint64 limit = std::min<uint64>(options.maxOutputBytes, dst.asArray().max_size());
+			const uint64 limit = Min<uint64>(options.maxOutputBytes, dst.asArray().max_size());
 			if (not ProcessStream(none, size, limit, read, write))
 			{
 				dst.clear();

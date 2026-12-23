@@ -15,6 +15,7 @@
 # include <algorithm>
 # include <charconv>
 # include <Siv3D/Unicode.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d
 {
@@ -327,7 +328,7 @@ namespace s3d
 			m_limit = options.maxResponseBytes.value_or(16ull * 1024 * 1024);
 			if (options.saveTo)
 			{
-				m_limit = std::min<uint64>(m_limit, (256 * 1024));
+				m_limit = Min<uint64>(m_limit, (256 * 1024));
 			}
 			easy.reset(curl_easy_init());
 			if (not easy)
@@ -352,7 +353,7 @@ namespace s3d
 				&& set(CURLOPT_SSLVERSION, static_cast<long>(CURL_SSLVERSION_TLSv1_2))
 				&& set(CURLOPT_FOLLOWLOCATION, 0L)
 				&& set(CURLOPT_HTTP_CONTENT_DECODING, 0L)
-				&& set(CURLOPT_TIMEOUT_MS, static_cast<long>(std::max<int64>(1, timeout)))
+				&& set(CURLOPT_TIMEOUT_MS, static_cast<long>(Max<int64>(1, timeout)))
 				&& set(CURLOPT_CONNECTTIMEOUT_MS, static_cast<long>(connect))
 				&& set(CURLOPT_HTTPHEADER, m_requestHeaders)
 				&& set(CURLOPT_HEADERFUNCTION, &Header)

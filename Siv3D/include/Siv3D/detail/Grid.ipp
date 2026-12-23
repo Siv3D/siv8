@@ -2289,10 +2289,10 @@ namespace s3d
 			detail::ThrowGridRegionInvalidSize();
 		}
 
-		const int64 xBegin = std::max<int64>(pos.x, 0);
-		const int64 yBegin = std::max<int64>(pos.y, 0);
-		const int64 xEnd = std::min<int64>((static_cast<int64>(pos.x) + size.x), m_size.x);
-		const int64 yEnd = std::min<int64>((static_cast<int64>(pos.y) + size.y), m_size.y);
+		const int64 xBegin = Max<int64>(pos.x, 0);
+		const int64 yBegin = Max<int64>(pos.y, 0);
+		const int64 xEnd = Min<int64>((static_cast<int64>(pos.x) + size.x), m_size.x);
+		const int64 yEnd = Min<int64>((static_cast<int64>(pos.y) + size.y), m_size.y);
 
 		if ((xEnd <= xBegin) || (yEnd <= yBegin))
 		{
@@ -2524,10 +2524,10 @@ namespace s3d
 			return *this;
 		}
 
-		const int64 dstXBegin = std::max<int64>(pos.x, 0);
-		const int64 dstYBegin = std::max<int64>(pos.y, 0);
-		const int64 dstXEnd = std::min<int64>((static_cast<int64>(pos.x) + source.m_size.x), m_size.x);
-		const int64 dstYEnd = std::min<int64>((static_cast<int64>(pos.y) + source.m_size.y), m_size.y);
+		const int64 dstXBegin = Max<int64>(pos.x, 0);
+		const int64 dstYBegin = Max<int64>(pos.y, 0);
+		const int64 dstXEnd = Min<int64>((static_cast<int64>(pos.x) + source.m_size.x), m_size.x);
+		const int64 dstYEnd = Min<int64>((static_cast<int64>(pos.y) + source.m_size.y), m_size.y);
 
 		if ((dstXEnd <= dstXBegin) || (dstYEnd <= dstYBegin))
 		{

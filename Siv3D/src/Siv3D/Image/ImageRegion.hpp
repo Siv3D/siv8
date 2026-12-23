@@ -15,6 +15,7 @@
 # include <functional>
 # include <Siv3D/Color.hpp>
 # include <Siv3D/2DShapes.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::detail::ImageRegion
 {
@@ -34,7 +35,7 @@ namespace s3d::detail::ImageRegion
 			offset = 0;
 		}
 
-		length = std::min(length, (limit - offset));
+		length = Min(length, (limit - offset));
 		return (0 < length);
 	}
 

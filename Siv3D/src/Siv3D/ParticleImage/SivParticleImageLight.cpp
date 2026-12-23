@@ -16,6 +16,7 @@
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Random.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::ParticleImage
 {
@@ -84,7 +85,7 @@ namespace s3d::ParticleImage
 			[[nodiscard]]
 			double distance(const Vec2 p) const noexcept
 			{
-				return std::min({ ab.distance(p), bc.distance(p), ca.distance(p) });
+				return Min(ab.distance(p), bc.distance(p), ca.distance(p));
 			}
 		};
 
@@ -95,10 +96,10 @@ namespace s3d::ParticleImage
 			const Vec2 projection = (axis / axis.lengthSq());
 			const double core = std::sqrt(Square(width) + 0.25);
 			const double range = (core * 10);
-			const auto x0 = std::max(0, static_cast<int32>(std::min(start.x, end.x) - range));
-			const auto x1 = std::min(light.size().x, static_cast<int32>(std::max(start.x, end.x) + range + 1));
-			const auto y0 = std::max(0, static_cast<int32>(std::min(start.y, end.y) - range));
-			const auto y1 = std::min(light.size().y, static_cast<int32>(std::max(start.y, end.y) + range + 1));
+			const auto x0 = Max(0, static_cast<int32>(Min(start.x, end.x) - range));
+			const auto x1 = Min(light.size().x, static_cast<int32>(Max(start.x, end.x) + range + 1));
+			const auto y0 = Max(0, static_cast<int32>(Min(start.y, end.y) - range));
+			const auto y1 = Min(light.size().y, static_cast<int32>(Max(start.y, end.y) + range + 1));
 
 			for (int32 y = y0; y < y1; ++y)
 			{
@@ -109,8 +110,8 @@ namespace s3d::ParticleImage
 					const Vec2 delta = (p - axis * Math::Saturate(p.dot(projection)));
 					const double d = (delta.lengthSq() / Square(core));
 					const double peak = (1.08 / (1.0 + d) + 0.37 / (1.0 + 0.065 * d));
-					const double intensity = (width / core * peak * std::max(0.0, 1.0 - d * 0.01));
-					row[x] = std::max(row[x], static_cast<float>(intensity));
+					const double intensity = (width / core * peak * Max(0.0, 1.0 - d * 0.01));
+					row[x] = Max(row[x], static_cast<float>(intensity));
 				}
 			}
 		}
@@ -140,7 +141,7 @@ namespace s3d::ParticleImage
 		{
 			ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
 			{
-				const double v = std::max(0.0, 1.0 - Centered(uv).lengthSq());
+				const double v = Max(0.0, 1.0 - Centered(uv).lengthSq());
 				return WhiteMaskPixel(power(v));
 			});
 		};
@@ -189,8 +190,8 @@ namespace s3d::ParticleImage
 		{
 			Color* row = dst[y];
 			const double v = ((y + 0.5) * dy);
-			const double tail = std::max(0.0, (v - 0.2) / 0.8);
-			const double cap = (1.0 - Square(std::max(0.0, 1.0 - v * 5.0)));
+			const double tail = Max(0.0, (v - 0.2) / 0.8);
+			const double cap = (1.0 - Square(Max(0.0, 1.0 - v * 5.0)));
 			const double radius = (halfWidth * std::sqrt(cap) * (1.0 - taper * tail));
 			const double opacity = (Square(cap) * std::pow(1.0 - tail, falloff));
 
@@ -252,13 +253,13 @@ namespace s3d::ParticleImage
 
 		// Subtract two softened disks. The opacity difference also covers
 		// subpixel rings, and a vanishing inner disk leaves no central pinhole.
-		const double halfWidth = std::min(radius, thickness * 0.5);
+		const double halfWidth = Min(radius, thickness * 0.5);
 		const double outer = (radius + halfWidth);
 		const double inner = (radius - halfWidth);
-		const double pixelRadius = (1.0 / std::min(dst.width(), dst.height()));
-		const double feather = std::max(pixelRadius, thickness * Math::Saturate(options.softness));
-		const double outerWeight = std::min(1.0, outer / feather);
-		const double innerWeight = ((1.0 - fill) * std::min(1.0, inner / feather));
+		const double pixelRadius = (1.0 / Min(dst.width(), dst.height()));
+		const double feather = Max(pixelRadius, thickness * Math::Saturate(options.softness));
+		const double outerWeight = Min(1.0, outer / feather);
+		const double innerWeight = ((1.0 - fill) * Min(1.0, inner / feather));
 		ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
 		{
 			const double r = Centered(uv).length();
@@ -294,7 +295,7 @@ namespace s3d::ParticleImage
 		const double glow = Math::Saturate(options.glow);
 		const Vec3 color = Math::Saturate(options.color.rgb());
 		const double opacity = Math::Saturate(options.color.a);
-		const double pixelRadius = (0.8 / std::min(dst.width(), dst.height()));
+		const double pixelRadius = (0.8 / Min(dst.width(), dst.height()));
 		std::array<Vec2, 8> mainNormals, sideNormals;
 		for (int32 i = 0; i < pairs; ++i)
 		{
@@ -314,15 +315,15 @@ namespace s3d::ParticleImage
 			double main = 1.0, side = 1.0;
 			for (int32 i = 0; i < pairs; ++i)
 			{
-				main = std::min(main, std::abs(p.dot(mainNormals[i])));
-				side = std::min(side, std::abs(p.dot(sideNormals[i])));
+				main = Min(main, std::abs(p.dot(mainNormals[i])));
+				side = Min(side, std::abs(p.dot(sideNormals[i])));
 			}
 
 			const double core = std::exp(-72.0 * r2);
 			const double halo = (glow * Square(1.0 - r2) / (1.0 + 9.0 * r2));
 			const double taper = (width * (0.008 + 0.12 / (1.0 + 65.0 * r2)));
 			const double rays = ((1.0 - r2) * Spike(main, taper, pixelRadius)
-				+ (pairs == 1 ? 0.0 : 0.74 * Square(std::max(0.0, 1.0 - 3.0 * r2)) * Spike(side, taper * 0.5, pixelRadius)));
+				+ (pairs == 1 ? 0.0 : 0.74 * Square(Max(0.0, 1.0 - 3.0 * r2)) * Spike(side, taper * 0.5, pixelRadius)));
 			const double white = Math::Saturate(1.8 * core + 0.67 * rays);
 			return Pixel(color.lerp(Vec3::One(), white), opacity * Math::Saturate(core + halo + rays));
 		});
@@ -353,7 +354,7 @@ namespace s3d::ParticleImage
 		const double opacity = Math::Saturate(options.color.a);
 		const double iridescence = Math::Saturate(options.iridescence);
 		const Vec2 light = Vec2{ -Math::InvSqrt2, -Math::InvSqrt2 }.rotated(options.angle);
-		const double rimWidth = std::max(0.018, 1.0 / std::min(dst.width(), dst.height()));
+		const double rimWidth = Max(0.018, 1.0 / Min(dst.width(), dst.height()));
 		ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
 		{
 			const Vec2 p = Centered(uv);
@@ -436,7 +437,7 @@ namespace s3d::ParticleImage
 		const Vec3 color = Math::Saturate(options.color.rgb());
 		const Vec3 light = color.lerp(Vec3::One(), 0.64);
 		const Vec3 prism = color.lerp(Vec3{ color.z, color.x, color.y }, 0.65);
-		const double opacity = (Math::Saturate(options.color.a) * std::min(1.0, width * dst.width()));
+		const double opacity = (Math::Saturate(options.color.a) * Min(1.0, width * dst.width()));
 		const Facet facets[]{
 			{ top, right, crown, color },
 			{ top, crown, left, light },
@@ -448,7 +449,7 @@ namespace s3d::ParticleImage
 			{ keel, left, crown, color.lerp(light, 0.57) },
 		};
 
-		const double bevel = std::max(0.85, std::min(halfSize.x * width, halfSize.y) * 0.035);
+		const double bevel = Max(0.85, Min(halfSize.x * width, halfSize.y) * 0.035);
 		ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
 		{
 			const Vec2 local = Centered(uv);
@@ -469,7 +470,7 @@ namespace s3d::ParticleImage
 				{
 					continue;
 				}
-				const double weight = std::min(1.0, d + 0.5);
+				const double weight = Min(1.0, d + 0.5);
 				const double shine = (1.0 - Math::Smoothstep(0.0, bevel, d));
 				sum += (facet.color.lerp(Vec3::One(), 0.63 * shine) * weight);
 				coverage += weight;
@@ -483,7 +484,7 @@ namespace s3d::ParticleImage
 				return Color{ 0, 0 };
 			}
 			const double reflection = (0.45 / (1.0 + Square(12.0 * (local.y + 0.7 * local.x + 0.25))));
-			return Pixel((sum / coverage).lerp(Vec3::One(), reflection), opacity * std::min(coverage, 1.0));
+			return Pixel((sum / coverage).lerp(Vec3::One(), reflection), opacity * Min(coverage, 1.0));
 		});
 		return true;
 	}
@@ -507,7 +508,7 @@ namespace s3d::ParticleImage
 		{
 			return false;
 		}
-		const double width = (0.0065 * std::min(dst.width(), dst.height()) * std::clamp(options.width, 0.0, 3.0));
+		const double width = (0.0065 * Min(dst.width(), dst.height()) * std::clamp(options.width, 0.0, 3.0));
 		if (width == 0.0)
 		{
 			dst.fill(Color{ 0, 0 });
@@ -552,7 +553,7 @@ namespace s3d::ParticleImage
 		{
 			const Vec2 start = trunk[4 + (19 * i / branches) + Random(0, 2, rng)];
 			const double dx = ((i % 2 ? 1 : -1) * Random(0.16, 0.32, rng));
-			const Vec2 end{ std::clamp(start.x + dx, 0.07, 0.93), std::min(0.93, start.y + Random(0.09, 0.28, rng)) };
+			const Vec2 end{ std::clamp(start.x + dx, 0.07, 0.93), Min(0.93, start.y + Random(0.09, 0.28, rng)) };
 			bolt(start, end, true);
 		}
 

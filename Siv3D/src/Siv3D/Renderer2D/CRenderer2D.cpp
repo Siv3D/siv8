@@ -13,6 +13,7 @@
 # include "ShadowTexture.hpp"
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/LineCap.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Geometry2D/BezierTessellation.hpp>
 # include <Siv3D/Geometry2D/PathArrowGeometry.hpp>
@@ -41,7 +42,7 @@ namespace s3d::detail::SuperEllipseTessellation
 				const Vec2 root{ dx * inverseSum, dy * inverseSum };
 				return (root * root);
 			}
-			const double ratio = (std::min(dx, dy) / std::max(dx, dy));
+			const double ratio = (Min(dx, dy) / Max(dx, dy));
 			const double power = std::pow(ratio, ((1.0 < n) ? inverseGradientExponent : (n * inverseGradientExponent)));
 			const double smaller = ((1.0 < n) ? power : (power * ratio));
 			const double sum = (1.0 + ((1.0 < n) ? (power * ratio) : power));
@@ -87,7 +88,7 @@ namespace s3d::detail::SuperEllipseTessellation
 			const Vec2 d = (output.points[to] - output.points[from]), m = (middle - output.points[from]);
 			const double cross = (d.cross(m) * metricA * metricB);
 			// Both this octant and its diagonal reflection must meet the target.
-			const double lengthSq = std::min((d.x * d.x * aa + d.y * d.y * bb), (d.x * d.x * bb + d.y * d.y * aa));
+			const double lengthSq = Min((d.x * d.x * aa + d.y * d.y * bb), (d.x * d.x * bb + d.y * d.y * aa));
 			if (not ((cross * cross) > (TargetError * TargetError * lengthSq))) return;
 			if (depth == MaxDepth)
 			{
