@@ -1,6 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Precompiled Headers">
+      <UniqueIdentifier>{cda3e127-8888-4ed2-929e-347d6d159068}</UniqueIdentifier>
+    </Filter>
     <Filter Include="include">
       <UniqueIdentifier>{a546af7c-9291-449b-80d4-7b25b2e38761}</UniqueIdentifier>
     </Filter>
@@ -9987,6 +9990,14 @@
   <ItemGroup>
     <ClCompile Include="..\Siv3D\src\Siv3D\Renderer2D\CRenderer2D.cpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="EnginePCH.hpp">
+      <Filter>Precompiled Headers</Filter>
+    </ClInclude>
+    <ClCompile Include="EnginePCH.cpp">
+      <Filter>Precompiled Headers</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

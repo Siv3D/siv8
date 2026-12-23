@@ -11,6 +11,12 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="EnginePCH.hpp" />
+    <ClCompile Include="EnginePCH.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+      <PrecompiledHeaderFile>EnginePCH.hpp</PrecompiledHeaderFile>
+      <MultiProcessorCompilation>false</MultiProcessorCompilation>
+    </ClCompile>
     <ClInclude Include="..\Siv3D\include\ThirdParty\absl\random\mocking_access.h" />
     <ClInclude Include="..\Siv3D\include\Siv3D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\2DShapes.hpp" />
@@ -3406,9 +3412,6 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_LIB;_ENABLE_EXTENDED_ALIGNED_STORAGE;SIV3D_LIBRARY_BUILD;_CRT_SECURE_NO_WARNINGS;_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING;_SILENCE_CXX23_DENORM_DEPRECATION_WARNING;ZSTD_MULTITHREAD;ONIG_STATIC;MUPARSER_STATIC;SK_RELEASE;LUNASVG_BUILD_STATIC;OSC_HOST_LITTLE_ENDIAN;R8B_PFFFT_DOUBLE;TOML11_COMPILE_SOURCES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <PrecompiledHeaderFile>
-      </PrecompiledHeaderFile>
       <LanguageStandard>stdcpplatest</LanguageStandard>
       <DebugInformationFormat Condition="'$(Siv3DEngineSymbols)'!='true'">None</DebugInformationFormat>
       <DebugInformationFormat Condition="'$(Siv3DEngineSymbols)'=='true'">ProgramDatabase</DebugInformationFormat>
@@ -3429,9 +3432,6 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_LIB;_ENABLE_EXTENDED_ALIGNED_STORAGE;SIV3D_LIBRARY_BUILD;_CRT_SECURE_NO_WARNINGS;_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING;_SILENCE_CXX23_DENORM_DEPRECATION_WARNING;ZSTD_MULTITHREAD;ONIG_STATIC;MUPARSER_STATIC;SK_RELEASE;LUNASVG_BUILD_STATIC;OSC_HOST_LITTLE_ENDIAN;R8B_PFFFT_DOUBLE;TOML11_COMPILE_SOURCES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <PrecompiledHeaderFile>
-      </PrecompiledHeaderFile>
       <LanguageStandard>stdcpplatest</LanguageStandard>
       <DebugInformationFormat>None</DebugInformationFormat>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -3468,4 +3468,19 @@
   <ItemGroup>
     <ClCompile Include="..\Siv3D\src\Siv3D\Renderer2D\CRenderer2D.cpp" />
   </ItemGroup>
+  <!-- Apply after all source groups. Only use the PCH with the same macros that created it. -->
+  <Target Name="SetEnginePCH" BeforeTargets="FixupCLCompileOptions">
+    <PropertyGroup>
+      <_EnginePCHDefines>@(ClCompile->WithMetadataValue('PrecompiledHeader', 'Create')->'%(PreprocessorDefinitions)')</_EnginePCHDefines>
+    </PropertyGroup>
+    <ItemGroup>
+      <ClCompile Condition="'%(ClCompile.Extension)' == '.cpp' and '%(ClCompile.PreprocessorDefinitions)' == '$(_EnginePCHDefines)' and
+          ($([System.String]::Copy('%(ClCompile.RelativeDir)').StartsWith('..\Siv3D\src\Siv3D\')) or
+           $([System.String]::Copy('%(ClCompile.RelativeDir)').StartsWith('..\Siv3D\src\Siv3D-Platform\WindowsDesktop\')))">
+        <PrecompiledHeader>Use</PrecompiledHeader>
+        <PrecompiledHeaderFile>EnginePCH.hpp</PrecompiledHeaderFile>
+        <ForcedIncludeFiles>EnginePCH.hpp;%(ClCompile.ForcedIncludeFiles)</ForcedIncludeFiles>
+      </ClCompile>
+    </ItemGroup>
+  </Target>
 </Project>
