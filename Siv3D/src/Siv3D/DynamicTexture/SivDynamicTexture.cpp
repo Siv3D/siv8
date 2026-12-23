@@ -12,6 +12,7 @@
 # include <Siv3D/DynamicTexture.hpp>
 # include <Siv3D/Anchor.hpp>
 # include <Siv3D/Rect.hpp>
+# include <Siv3D/Image.hpp>
 # include <Siv3D/Texture/ITexture.hpp>
 # include <Siv3D/Texture/TextureUtility.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
