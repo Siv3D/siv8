@@ -25,7 +25,7 @@
 - **手動確認**　[手紙の作例](Test/Manual/TextSelection.md)で実際にドラッグして幅を変え、Cmd / Ctrl + C でコピーした本文・画像の代替文を貼り付けて確認する。
 - **台本のマークアップ**は初回公開と切り離して[将来の候補](docs/renderer2d/proposals/text-rendering.md#台本と書式)とする。まず[会話文の作例](Test/Manual/RichTextLayout.md)を題材に、台本の読み込み時に `RichText` を組み立てる方法と `append()` で直接書く方法を比べる。プレイヤー名などの挿入値は文字どおりに扱い、台本上のエラー位置と選択・文字送りに使う本文位置を区別する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)は初回公開と独立して、SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
-- **[矩形内の縦書き](docs/renderer2d/text-line.md#縦書きの段落)**　Windows の D3D11 で[配置の比較作例](Test/Manual/TextLayout.md)と全試験を実行し、[Metal の結果](docs/renderer2d/text-rendering-baseline.md#矩形内の縦書き)と照合する。[書式付きラベルや縦中横](docs/renderer2d/proposals/vertical-text-layout.md)は別途検討する。
+- **[縦書きの拡張](docs/renderer2d/proposals/vertical-text-layout.md)**　書式付きラベルの読み方向、可変枠の高さ指定、縦中横と欧文の自動回転を検討する。
 - [区間別の効果](docs/renderer2d/proposals/text-rendering.md#台本と書式)、[ルビ・編集 GUI](docs/renderer2d/proposals/text-rendering.md#組版と編集) は具体的な作例から個別に検討する。言語は引き続き [BCP 47 タグ](docs/renderer2d/text-line.md#字形を決める境界と色を決める境界)で指定し、`TextLanguage` の定数化は必要な範囲が明確になるまで保留する。
 
 ## Windows のテスト実行
