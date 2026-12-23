@@ -428,6 +428,47 @@ cmake -P WindowsDesktop/build-curl.cmake
 and the standalone runner passes `-lcurl`. Check the linked system path with
 `otool -L`, then verify TLS and asynchronous DNS on the minimum supported OS.
 
+## libtiff
+
+Use the [4.7.2 release archive](https://download.osgeo.org/libtiff/tiff-4.7.2.tar.gz)
+(SHA-256 `672bd7d10aee4606171afb864f3570b83340f6a33e2c186dc0512f7145ffdf6a`).
+For the [TIFF codecs](../image/README.md#tiff-画像の読み込みと保存), keep only
+CCITT, PackBits, LZW and Deflate. Explicitly disable optional libraries, since
+CMake can otherwise enable codecs based on the build host. Use the repository's
+[zlib](#zlib) for Deflate. For macOS, from the checkout with the extracted
+source in a fresh `$work` directory:
+
+```sh
+cmake -S "$work/tiff-4.7.2" -B "$work/build" -G "Unix Makefiles" \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=14.6 \
+  -DZLIB_INCLUDE_DIR="$PWD/Siv3D/src/ThirdParty-prebuilt/zlib" \
+  -DZLIB_LIBRARY="$PWD/Siv3D/lib/macOS/zlib/libz.a" \
+  -DBUILD_SHARED_LIBS=OFF -Dtiff-static=ON -Dtiff-cxx=OFF -Dtiff-tools=OFF \
+  -Dtiff-tests=OFF -Dtiff-contrib=OFF -Dtiff-docs=OFF -Dtiff-install=OFF \
+  -Dtiff-opengl=OFF -Dccitt=ON -Dpackbits=ON -Dlzw=ON -Dzlib=ON \
+  -Dlibdeflate=OFF -Dpixarlog=OFF -Djpeg=OFF -Dold-jpeg=OFF -Djbig=OFF \
+  -Dlerc=OFF -Dlzma=OFF -Dzstd=OFF -Dwebp=OFF -Dthunder=OFF -Dnext=OFF \
+  -Dlogluv=OFF -Dmdi=OFF
+ZERO_AR_DATE=1 cmake --build "$work/build" --target tiff --parallel 4
+```
+
+Check CMake's codec summary and the archive's target and imports. Package
+`build/libtiff/libtiff.a` and the upstream `LICENSE.md` (including the Berkeley
+LZW notice) under [libtiff](../../Siv3D/lib/macOS/libtiff/).
+Keep `libtiff/tiff.h` and `libtiff/tiffio.h` from the source and
+`libtiff/tiffconf.h` and `libtiff/tiffvers.h` from the build in the
+[private headers](../../Siv3D/src/ThirdParty-prebuilt/libtiff/).
+Compare the generated headers across platforms before sharing them. Both
+targets are little-endian with 64-bit signed TIFF buffer sizes.
+
+On Windows x64 use the same codec switches, `-Dwin32-io=OFF` for the
+`void*` client handle, and the matching static CRT and zlib for each
+configuration. Set `CMAKE_POLICY_DEFAULT_CMP0091=NEW` when using
+`CMAKE_MSVC_RUNTIME_LIBRARY` with this release. Package the archives as
+`libtiff/tiff.lib` and `libtiff/tiff_d.lib` under `Siv3D/lib/Windows`
+for the [link directives](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
+
 ## metal-cpp
 
 - Update `Foundation/`, `Metal/` and `QuartzCore/` together under
