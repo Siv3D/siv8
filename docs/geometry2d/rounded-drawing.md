@@ -147,3 +147,8 @@ emits an exact 4-point diamond). Max-heap scheduling prevents spending the
 budget on one end of an octant, though error evaluation costs more CPU than a
 fixed angle table on small shapes—benchmark both ordinary and budget-saturated
 sizes when modifying it.
+
+The renderer keeps four first-quadrant results per thread with cyclic
+replacement. The key includes both axes, exponent, raster scale and stroke
+margin. Moving or recoloring the shape can reuse the subdivision. Frame joins
+and final vertices are still computed for each draw.
