@@ -38,10 +38,17 @@ namespace s3d
 			}
 
 			uint8 header[IAudioDecoder::RequiredHeaderBytes]{};
-
-			if (not reader.lookaheadFully(header, sizeof(header)))
+			const int64 pos = reader.getPos();
+			const int64 available = Min<int64>((reader.size() - pos), sizeof(header));
+			if ((available < 44) || (not reader.lookaheadFully(header, pos, available)))
 			{
 				return decoders.end();
+			}
+
+			if (available < static_cast<int64>(sizeof(header)))
+			{
+				// A one-frame mono PCM16 WAV is only 46 bytes. Other decoders expect a full header.
+				return WAVDecoder{}.isHeader(header) ? FindDecoderByName(decoders, U"WAV"_sv) : decoders.end();
 			}
 
 			for (auto it = decoders.begin(); it != decoders.end(); ++it)
@@ -73,10 +80,7 @@ namespace s3d
 		{
 			if (decoderName)
 			{
-				if (const auto it = FindDecoderByName(decoders, decoderName); it != decoders.end())
-				{
-					return it;
-				}
+				return FindDecoderByName(decoders, decoderName);
 			}
 
 			return FindDecoderWithReader(decoders, reader, pathHint);
@@ -190,6 +194,28 @@ namespace s3d
 		LOG_TRACE(fmt::format("Audio decoder name: {}", (*it)->name().toUTF8()));
 
 		return (*it)->audioFormat();
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getAudioInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<AudioInfo> CAudioDecoder::getAudioInfo(const IReader& reader, const FilePathView pathHint, const StringView decoderName)
+	{
+		if ((not reader) || (not reader.supportsLookahead()))
+		{
+			return none;
+		}
+
+		const auto it = FindDecoder(m_decoders, decoderName, reader, pathHint);
+		if (it == m_decoders.end())
+		{
+			return none;
+		}
+
+		return (*it)->getAudioInfo(reader, pathHint);
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -32,7 +32,9 @@ namespace s3d
 
 		AudioFormat getAudioFormat(const IReader& reader, FilePathView pathHint, StringView decoderName) override;
 
-		Wave decode(std::unique_ptr<IReader> reader, FilePathView pathHint,  StringView decoderName) override;
+		Optional<AudioInfo> getAudioInfo(const IReader& reader, FilePathView pathHint, StringView decoderName) override;
+
+		Wave decode(std::unique_ptr<IReader> reader, FilePathView pathHint, StringView decoderName) override;
 
 	private:
 

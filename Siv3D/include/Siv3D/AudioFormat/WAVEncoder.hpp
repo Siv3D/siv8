@@ -15,6 +15,7 @@
 namespace s3d
 {
 	/// @brief WAV 形式音声データのエンコーダ
+	/// @remark 波形が空の場合や、ヘッダとパディングを含む RIFF チャンクのサイズが 32 ビットに収まらない場合は、書き込みを開始せずに失敗します。
 	class WAVEncoder : public IAudioEncoder
 	{
 	public:

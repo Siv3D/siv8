@@ -46,54 +46,11 @@ namespace s3d
 	};
 	static_assert(sizeof(FormatHeader) == 16);
 
-	struct MonoSampleUint8
-	{
-		uint8 value = 128;
-	};
-
-	struct StereoSampleUint8
-	{
-		uint8 left = 128;
-		uint8 right = 128;
-	};
-
-	struct MonoSampleInt16
-	{
-		int16 value = 0;
-	};
-
 	struct PCMInt24
 	{
 		uint8 b[3];
 	};
-
-	struct MonoSampleInt24
-	{
-		PCMInt24 value;
-	};
-
-	struct StereoSampleInt24
-	{
-		PCMInt24 left;
-		PCMInt24 right;
-	};
-
-	struct MonoSampleInt32
-	{
-		int32 value = 0;
-	};
-	
-	struct StereoSampleInt32
-	{
-		int32 left = 0;
-		int32 right = 0;
-	};
-
-	struct StereoSampleFloat64
-	{
-		double left = 0.0;
-		double right = 0.0;
-	};
+	static_assert(sizeof(PCMInt24) == 3);
 
 	inline constexpr uint16 WAVE_FORMAT_PCM = 0x0001;
 	inline constexpr uint16 WAVE_FORMAT_IEEE_FLOAT = 0x0003;

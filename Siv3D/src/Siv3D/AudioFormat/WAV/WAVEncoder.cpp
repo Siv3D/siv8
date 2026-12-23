@@ -45,9 +45,8 @@ namespace s3d
 		[[nodiscard]]
 		static constexpr uint8 Float32ToPCMUint8(const float value) noexcept
 		{
-			const float x = ClampSample(value);
-			const float scaled = ((x * 127.5f) + 128.0f);
-			return static_cast<uint8>((scaled <= 0.0f) ? 0 : ((255.0f <= scaled) ? 255 : static_cast<int32>(scaled)));
+			const float scaled = ((ClampSample(value) * 128.0f) + 128.5f);
+			return static_cast<uint8>(Min(scaled, 255.0f));
 		}
 
 		[[nodiscard]]
@@ -57,17 +56,12 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static constexpr int32 Float32ToPCMInt24(const float value) noexcept
+		static constexpr PCMInt24 Float32ToPCMInt24(const float value) noexcept
 		{
 			const float x = ClampSample(value);
-			if (x < 0.0f)
-			{
-				return static_cast<int32>(x * 8388608.0f);
-			}
-			else
-			{
-				return static_cast<int32>(x * 8388607.0f);
-			}
+			const int32 sample = static_cast<int32>(x * ((x < 0.0f) ? 8388608.0f : 8388607.0f));
+			const uint32 u = static_cast<uint32>(sample);
+			return{ { static_cast<uint8>(u & 0xFF), static_cast<uint8>((u >> 8) & 0xFF), static_cast<uint8>((u >> 16) & 0xFF) } };
 		}
 
 		[[nodiscard]]
@@ -84,11 +78,44 @@ namespace s3d
 			}
 		}
 
+		template <auto Convert>
 		[[nodiscard]]
-		static constexpr PCMInt24 Int32ToPCMInt24(const int32 value) noexcept
+		static bool WriteFrames(const Wave& wave, IWriter& writer, const uint16 channels)
 		{
-			const uint32 u = static_cast<uint32>(value);
-			return{ { static_cast<uint8>(u & 0xFF), static_cast<uint8>((u >> 8) & 0xFF), static_cast<uint8>((u >> 16) & 0xFF) } };
+			using Sample = decltype(Convert(0.0f));
+			constexpr size_t BufferFrameCount = 4096;
+			auto buffer = std::make_unique_for_overwrite<Sample[]>(Min(wave.samples(), BufferFrameCount) * channels);
+
+			for (size_t offset = 0; offset < wave.samples();)
+			{
+				const size_t frames = Min((wave.samples() - offset), BufferFrameCount);
+				const StereoSampleFloat32* const src = (wave.data() + offset);
+				if (channels == 1)
+				{
+					for (size_t i = 0; i < frames; ++i)
+					{
+						buffer[i] = Convert(src[i].toMono());
+					}
+				}
+				else
+				{
+					for (size_t i = 0; i < frames; ++i)
+					{
+						buffer[i * 2] = Convert(src[i].left);
+						buffer[i * 2 + 1] = Convert(src[i].right);
+					}
+				}
+
+				const int64 bytes = static_cast<int64>(frames * channels * sizeof(Sample));
+				if (writer.write(buffer.get(), bytes) != bytes)
+				{
+					return false;
+				}
+
+				offset += frames;
+			}
+
+			return true;
 		}
 
 		[[nodiscard]]
@@ -115,7 +142,7 @@ namespace s3d
 				return 32;
 
 			default:
-				return 16;
+				return 0;
 			}
 		}
 
@@ -142,10 +169,23 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static constexpr float ToMono(const StereoSampleFloat32& s) noexcept
+		static constexpr size_t GetFileSize(const size_t frames, const WAVSaveFormat format) noexcept
 		{
-			return ((s.left + s.right) * 0.5f);
+			// RIFF のサイズには先頭の 8 バイトを含めず、data チャンクの末尾のパディングを含める。
+			constexpr size_t MaxDataSize = ((UINT32_MAX - (WAVHeaderSize - 8)) & ~size_t{ 1 });
+			const uint16 blockAlign = GetBlockAlign(format);
+			if ((frames == 0) || (blockAlign == 0) || ((MaxDataSize / blockAlign) < frames))
+			{
+				return 0;
+			}
+
+			const size_t dataSize = (frames * blockAlign);
+			return (WAVHeaderSize + dataSize + (dataSize & 1u));
 		}
+
+		static_assert(GetFileSize(UINT32_MAX - 37, WAVSaveFormat::PCM8Mono) == (size_t{ UINT32_MAX } + 7));
+		static_assert(GetFileSize(UINT32_MAX - 36, WAVSaveFormat::PCM8Mono) == 0);
+		static_assert(GetFileSize(SIZE_MAX, WAVSaveFormat::Float32Stereo) == 0);
 
 		[[nodiscard]]
 		static constexpr uint16 GetFormatID(const WAVSaveFormat format) noexcept
@@ -202,9 +242,9 @@ namespace s3d
 
 	bool WAVEncoder::save(const Wave& wave, const FilePathView path, const WAVSaveFormat format) const
 	{
-		if (not wave)
+		if (GetFileSize(wave.samples(), format) == 0)
 		{
-			LOG_FAIL("❌ WAVEncoder::save(): wave is empty");
+			LOG_FAIL("❌ WAVEncoder::save(): Invalid WAV size or format");
 			return false;
 		}
 
@@ -233,7 +273,8 @@ namespace s3d
 
 	bool WAVEncoder::encode(const Wave& wave, IWriter& writer, const WAVSaveFormat format) const
 	{
-		if ((not wave) || (not writer.isOpen()))
+		const size_t fileSize = GetFileSize(wave.samples(), format);
+		if ((fileSize == 0) || (not writer.isOpen()))
 		{
 			return false;
 		}
@@ -243,7 +284,7 @@ namespace s3d
 		const uint16 blockAlign = GetBlockAlign(format);
 		const uint32 bytePerSec = (wave.sampleRate() * blockAlign);
 		const uint32 dataChunkSize = static_cast<uint32>(wave.samples() * blockAlign);
-		const uint32 riffFileSize = static_cast<uint32>(WAVHeaderSize - 8 + dataChunkSize);
+		const uint32 riffFileSize = static_cast<uint32>(fileSize - 8);
 
 		const RIFFHeader riffHeader
 		{
@@ -282,266 +323,34 @@ namespace s3d
 			return false;
 		}
 
-		const StereoSampleFloat32* pSrc = wave.data();
-		const StereoSampleFloat32* const pSrcEnd = (pSrc + wave.samples());
-		constexpr size_t FramesPerChunk = 4096;
-
+		bool written = false;
 		switch (format)
 		{
 		case WAVSaveFormat::PCM8Mono:
-			{
-				auto buffer = std::make_unique_for_overwrite<MonoSampleUint8[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = MonoSampleUint8{ Float32ToPCMUint8(ToMono(pSrc[i])) };
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(MonoSampleUint8));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
 		case WAVSaveFormat::PCM8Stereo:
-			{
-				auto buffer = std::make_unique_for_overwrite<StereoSampleUint8[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = StereoSampleUint8{ Float32ToPCMUint8(pSrc[i].left), Float32ToPCMUint8(pSrc[i].right) };
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(StereoSampleUint8));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
+			written = WriteFrames<Float32ToPCMUint8>(wave, writer, channels);
+			break;
 		case WAVSaveFormat::PCM16Mono:
-			{
-				auto buffer = std::make_unique_for_overwrite<MonoSampleInt16[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = MonoSampleInt16{ Float32ToPCMInt16(ToMono(pSrc[i])) };
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(MonoSampleInt16));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
 		case WAVSaveFormat::PCM16Stereo:
-			{
-				auto buffer = std::make_unique_for_overwrite<StereoSampleInt16[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = StereoSampleInt16{ Float32ToPCMInt16(pSrc[i].left), Float32ToPCMInt16(pSrc[i].right) };
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(StereoSampleInt16));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
+			written = WriteFrames<Float32ToPCMInt16>(wave, writer, channels);
+			break;
 		case WAVSaveFormat::PCM24Mono:
-			{
-				auto buffer = std::make_unique_for_overwrite<MonoSampleInt24[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = MonoSampleInt24
-						{
-							.value = Int32ToPCMInt24(Float32ToPCMInt24(ToMono(pSrc[i]))),
-						};
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(MonoSampleInt24));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
 		case WAVSaveFormat::PCM24Stereo:
-			{
-				auto buffer = std::make_unique_for_overwrite<StereoSampleInt24[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = StereoSampleInt24
-						{
-							.left	= Int32ToPCMInt24(Float32ToPCMInt24(pSrc[i].left)),
-							.right	= Int32ToPCMInt24(Float32ToPCMInt24(pSrc[i].right)),
-						};
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(StereoSampleInt24));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
+			written = WriteFrames<Float32ToPCMInt24>(wave, writer, channels);
+			break;
 		case WAVSaveFormat::PCM32Mono:
-			{
-				auto buffer = std::make_unique_for_overwrite<MonoSampleInt32[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = MonoSampleInt32{ Float32ToPCMInt32(ToMono(pSrc[i])) };
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(MonoSampleInt32));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
 		case WAVSaveFormat::PCM32Stereo:
-			{
-				auto buffer = std::make_unique_for_overwrite<StereoSampleInt32[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = StereoSampleInt32{ Float32ToPCMInt32(pSrc[i].left), Float32ToPCMInt32(pSrc[i].right) };
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(StereoSampleInt32));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
+			written = WriteFrames<Float32ToPCMInt32>(wave, writer, channels);
+			break;
 		case WAVSaveFormat::Float32Mono:
-			{
-				auto buffer = std::make_unique_for_overwrite<float[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = ClampSample(ToMono(pSrc[i]));
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(float));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
 		case WAVSaveFormat::Float32Stereo:
-			{
-				auto buffer = std::make_unique_for_overwrite<StereoSampleFloat32[]>(FramesPerChunk);
-
-				while (pSrc < pSrcEnd)
-				{
-					const size_t framesToWrite = Min<size_t>(FramesPerChunk, static_cast<size_t>(pSrcEnd - pSrc));
-
-					for (size_t i = 0; i < framesToWrite; ++i)
-					{
-						buffer[i] = StereoSampleFloat32{ ClampSample(pSrc[i].left), ClampSample(pSrc[i].right) };
-					}
-
-					if (const size_t bytesToWrite = (framesToWrite * sizeof(StereoSampleFloat32));
-						writer.write(buffer.get(), bytesToWrite) != static_cast<int64>(bytesToWrite))
-					{
-						return false;
-					}
-
-					pSrc += framesToWrite;
-				}
-
-				break;
-			}
+			written = WriteFrames<ClampSample>(wave, writer, channels);
+			break;
 		default:
-			{
-				return false;
-			}
+			return false;
 		}
 
-		return true;
+		return (written && (((dataChunkSize & 1u) == 0) || writer.write(uint8{ 0 })));
 	}
 
 	Blob WAVEncoder::encode(const Wave& wave) const
@@ -551,12 +360,13 @@ namespace s3d
 
 	Blob WAVEncoder::encode(const Wave& wave, const WAVSaveFormat format) const
 	{
-		if (not wave)
+		const size_t fileSize = GetFileSize(wave.samples(), format);
+		if (fileSize == 0)
 		{
 			return{};
 		}
 
-		MemoryWriter writer{ Arg::reserve = (WAVHeaderSize + wave.samples() * GetBlockAlign(format)) };
+		MemoryWriter writer{ Arg::reserve = fileSize };
 		if (not encode(wave, writer, format))
 		{
 			return{};

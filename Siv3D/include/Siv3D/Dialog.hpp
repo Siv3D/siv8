@@ -95,6 +95,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 		
+		/// @brief ダイアログで選択した音声ファイルを読み込みます。
+		/// @param options フィルタが空の場合、登録済みのデコーダに対応する拡張子を使います。
+		/// @return 読み込んだ波形。キャンセル時や読み込み失敗時は空の波形
 		[[nodiscard]]
 		Wave OpenWave(const OpenFileDialogOptions& options = {});
 
@@ -119,6 +122,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 音声の保存先をダイアログで選択します。ファイルへの書き込みは呼び出し側で行います。
+		/// @param options フィルタが空の場合、登録済みのエンコーダに対応する拡張子を使います。
+		/// @return 選択したパス。キャンセル時は none
 		[[nodiscard]]
 		Optional<FilePath> SaveWave(const SaveFileDialogOptions& options = {});
 	}

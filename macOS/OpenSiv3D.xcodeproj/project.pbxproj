@@ -1594,9 +1594,11 @@
 		F9797E292F631E6500518D26 /* AudioEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E242F631E6500518D26 /* AudioEncoder.hpp */; };
 		F9797E2A2F631E6500518D26 /* AudioDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E232F631E6500518D26 /* AudioDecoder.hpp */; };
 		F9797E2B2F631E6500518D26 /* AudioFormat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E252F631E6500518D26 /* AudioFormat.hpp */; };
+		48C7775A3BB2405A90AF4BA9 /* AudioInfo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 433F930004754E1FB66191EA /* AudioInfo.hpp */; };
 		F9797E2C2F631E6500518D26 /* IAudioDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E262F631E6500518D26 /* IAudioDecoder.hpp */; };
 		F9797E2F2F631E9600518D26 /* SivHTTPStatusCode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E2D2F631E9600518D26 /* SivHTTPStatusCode.cpp */; };
 		F9797E322F63314300518D26 /* SivAudioFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E302F63314300518D26 /* SivAudioFormat.cpp */; };
+		7A4C126B4415453E9D9CF8DE /* AudioReaderCursor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4CB34E6F809C437DB9DFDEA0 /* AudioReaderCursor.hpp */; };
 		F9797E352F643F7F00518D26 /* AudioDecoder.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E332F643F7F00518D26 /* AudioDecoder.ipp */; };
 		F9797E362F643F7F00518D26 /* AudioEncoder.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E342F643F7F00518D26 /* AudioEncoder.ipp */; };
 		F9797E432F643FC500518D26 /* CAudioEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E3E2F643FC500518D26 /* CAudioEncoder.hpp */; };
@@ -4939,10 +4941,12 @@
 		F9797E232F631E6500518D26 /* AudioDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioDecoder.hpp; sourceTree = "<group>"; };
 		F9797E242F631E6500518D26 /* AudioEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioEncoder.hpp; sourceTree = "<group>"; };
 		F9797E252F631E6500518D26 /* AudioFormat.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioFormat.hpp; sourceTree = "<group>"; };
+		433F930004754E1FB66191EA /* AudioInfo.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioInfo.hpp; sourceTree = "<group>"; };
 		F9797E262F631E6500518D26 /* IAudioDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IAudioDecoder.hpp; sourceTree = "<group>"; };
 		F9797E272F631E6500518D26 /* IAudioEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IAudioEncoder.hpp; sourceTree = "<group>"; };
 		F9797E2D2F631E9600518D26 /* SivHTTPStatusCode.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivHTTPStatusCode.cpp; sourceTree = "<group>"; };
 		F9797E302F63314300518D26 /* SivAudioFormat.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivAudioFormat.cpp; sourceTree = "<group>"; };
+		4CB34E6F809C437DB9DFDEA0 /* AudioReaderCursor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioReaderCursor.hpp; sourceTree = "<group>"; };
 		F9797E332F643F7F00518D26 /* AudioDecoder.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioDecoder.ipp; sourceTree = "<group>"; };
 		F9797E342F643F7F00518D26 /* AudioEncoder.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioEncoder.ipp; sourceTree = "<group>"; };
 		F9797E372F643FC500518D26 /* AudioDecoderFactory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = AudioDecoderFactory.cpp; sourceTree = "<group>"; };
@@ -7988,6 +7992,7 @@
 				F9797E232F631E6500518D26 /* AudioDecoder.hpp */,
 				F9797E242F631E6500518D26 /* AudioEncoder.hpp */,
 				F9797E252F631E6500518D26 /* AudioFormat.hpp */,
+				433F930004754E1FB66191EA /* AudioInfo.hpp */,
 				F9528B1F2BAFB66200222F45 /* Base64Value.hpp */,
 				F9766B742C29C75F00DE4107 /* BasicCamera2D.hpp */,
 				F99881892F487FCE00C8991D /* BatteryChargeStatus.hpp */,
@@ -11309,6 +11314,7 @@
 				F9797EBA2F6DA46100518D26 /* MP3 */,
 				F9797E582F667DEF00518D26 /* WAV */,
 				F9797E302F63314300518D26 /* SivAudioFormat.cpp */,
+				4CB34E6F809C437DB9DFDEA0 /* AudioReaderCursor.hpp */,
 			);
 			path = AudioFormat;
 			sourceTree = "<group>";
@@ -15239,6 +15245,7 @@
 				F9797E292F631E6500518D26 /* AudioEncoder.hpp in Headers */,
 				F9797E2A2F631E6500518D26 /* AudioDecoder.hpp in Headers */,
 				F9797E2B2F631E6500518D26 /* AudioFormat.hpp in Headers */,
+				48C7775A3BB2405A90AF4BA9 /* AudioInfo.hpp in Headers */,
 				F9797E2C2F631E6500518D26 /* IAudioDecoder.hpp in Headers */,
 				F9070CCF2B9F175100383E4D /* IntToString.hpp in Headers */,
 				F98600802BCFBB53006A4C0F /* SkPoint_impl.h in Headers */,
@@ -15971,6 +15978,7 @@
 				F911711F2DCBBF0B000A22E6 /* IFont.hpp in Headers */,
 				F91171202DCBBF0B000A22E6 /* CFont.hpp in Headers */,
 				F91171212DCBBF0B000A22E6 /* FontFace.hpp in Headers */,
+				7A4C126B4415453E9D9CF8DE /* AudioReaderCursor.hpp in Headers */,
 				F9797F0E2F6ED8CE00518D26 /* CAudio.hpp in Headers */,
 				F9797F0F2F6ED8CE00518D26 /* IAudio.hpp in Headers */,
 				F90706C12B9DAEC900383E4D /* phmap.h in Headers */,

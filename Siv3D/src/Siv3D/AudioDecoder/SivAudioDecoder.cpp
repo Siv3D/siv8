@@ -50,13 +50,39 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	GetAudioInfo
+		//
+		////////////////////////////////////////////////////////////////
+
+		Optional<AudioInfo> GetAudioInfo(const FilePathView path, const AudioFormat audioFormat)
+		{
+			return GetAudioInfo(path, GetDecoderName(audioFormat));
+		}
+
+		Optional<AudioInfo> GetAudioInfo(const FilePathView path, const StringView decoderName)
+		{
+			return SIV3D_ENGINE(AudioDecoder)->getAudioInfo(BinaryFileReader{ path }, path, decoderName);
+		}
+
+		Optional<AudioInfo> GetAudioInfo(const IReader& reader, const AudioFormat audioFormat)
+		{
+			return GetAudioInfo(reader, GetDecoderName(audioFormat));
+		}
+
+		Optional<AudioInfo> GetAudioInfo(const IReader& reader, const StringView decoderName)
+		{
+			return SIV3D_ENGINE(AudioDecoder)->getAudioInfo(reader, {}, decoderName);
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	Decode
 		//
 		////////////////////////////////////////////////////////////////
 
-		Wave Decode(const FilePathView path, const AudioFormat imageFormat)
+		Wave Decode(const FilePathView path, const AudioFormat audioFormat)
 		{
-			return Decode(path, GetDecoderName(imageFormat));
+			return Decode(path, GetDecoderName(audioFormat));
 		}
 
 		Wave Decode(const FilePathView path, const StringView decoderName)
@@ -71,9 +97,9 @@ namespace s3d
 			return SIV3D_ENGINE(AudioDecoder)->decode(std::move(reader), path, decoderName);
 		}
 
-		Wave Decode(std::unique_ptr<IReader> reader, const AudioFormat imageFormat)
+		Wave Decode(std::unique_ptr<IReader> reader, const AudioFormat audioFormat)
 		{
-			return Decode(std::move(reader), GetDecoderName(imageFormat));
+			return Decode(std::move(reader), GetDecoderName(audioFormat));
 		}
 
 		Wave Decode(std::unique_ptr<IReader> reader, const StringView decoderName)

@@ -177,10 +177,12 @@ namespace s3d
 		explicit constexpr Wave(Arg::reserve_<size_type> size, Arg::sampleRate_<uint32> sampleRate = DefaultSampleRate);
 
 		/// @brief 音声ファイルを読み込みます。読み込めなければ空の波形になります。
+		/// @remark 形式を省略すると自動判定します。未登録の形式を指定すると読み込みに失敗します。
 		[[nodiscard]]
 		explicit Wave(FilePathView path, AudioFormat format = AudioFormat::Unspecified);
 
 		/// @brief リーダーの所有権を受け取って音声を読み込みます。読み込めなければ空の波形になります。
+		/// @remark 形式を省略すると自動判定します。未登録の形式を指定すると読み込みに失敗します。
 		[[nodiscard]]
 		explicit Wave(std::unique_ptr<IReader> reader, AudioFormat format = AudioFormat::Unspecified);
 

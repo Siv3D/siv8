@@ -66,6 +66,19 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	getAudioInfo
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 読み込み位置を変えずに WAV 形式の音声情報を取得します。
+		/// @param reader 先読み可能な Reader
+		/// @param pathHint ファイルパス（わかる場合）
+		/// @return 音声の情報。取得できない場合は none
+		[[nodiscard]]
+		Optional<AudioInfo> getAudioInfo(const IReader& reader, FilePathView pathHint = {}) const override;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	decode
 		//
 		////////////////////////////////////////////////////////////////
@@ -76,7 +89,7 @@ namespace s3d
 		[[nodiscard]]
 		Wave decode(FilePathView path) const override;
 
-		/// @brief WAVE 形式の音声データをデコードして Wave を作成します。
+		/// @brief WAV 形式の音声データをデコードして Wave を作成します。
 		/// @param reader Reader オブジェクト
 		/// @param pathHint ファイルパス（オプション）
 		/// @return 作成した Wave

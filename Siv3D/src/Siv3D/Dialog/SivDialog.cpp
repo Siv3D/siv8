@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include <Siv3D/Dialog.hpp>
+# include <Siv3D/AudioDecoder.hpp>
+# include <Siv3D/AudioEncoder.hpp>
 
 namespace s3d
 {
@@ -29,26 +31,38 @@ namespace s3d
 			FileDialogFilter::PPM(),
 		};
 
-		static const Array<FileDialogFilter> DefaultOpenAudioFileFilters =
+		[[nodiscard]]
+		static Array<FileDialogFilter> AudioFileFilters(const auto& codecs, const bool includeAll)
 		{
-			FileDialogFilter::AllAudioFiles(),
-			FileDialogFilter::WAV(),
-			FileDialogFilter::MP3(),
-			FileDialogFilter::AAC(),
-			FileDialogFilter::OggVorbis(),
-			FileDialogFilter::Opus(),
-			FileDialogFilter::MIDI(),
-		# if SIV3D_PLATFORM(WINDOWS)
-			FileDialogFilter::WMA(),
-			FileDialogFilter::FLAC(),
-		# elif SIV3D_PLATFORM(MACOS)
-			FileDialogFilter::FLAC(),
-		# elif SIV3D_PLATFORM(LINUX)
+			Array<FileDialogFilter> filters;
+			if (includeAll)
+			{
+				filters.push_back({ U"All Audio Files", {} });
+			}
 
-		# elif SIV3D_PLATFORM(WEB)
+			for (const auto& codec : codecs)
+			{
+				const auto extensions = codec->possibleExtensions();
+				if (extensions.empty())
+				{
+					continue;
+				}
 
-		# endif
-		};
+				FileDialogFilter filter{ String{ codec->name() }, {} };
+				for (const auto extension : extensions)
+				{
+					filter.extensions.emplace_back(extension);
+					if (includeAll && (not filters.front().extensions.contains(filter.extensions.back())))
+					{
+						filters.front().extensions.push_back(filter.extensions.back());
+					}
+				}
+
+				filters.push_back(std::move(filter));
+			}
+
+			return filters;
+		}
 
 		static const Array<FileDialogFilter> DefaultSaveImageFileFilters =
 		{
@@ -60,23 +74,6 @@ namespace s3d
 			FileDialogFilter::WebP(),
 			FileDialogFilter::TIFF(),
 			FileDialogFilter::PPM(),
-		};
-
-		static const Array<FileDialogFilter> DefaultSaveAudioFileFilters =
-		{
-			FileDialogFilter::WAV(),
-		# if SIV3D_PLATFORM(WINDOWS)
-			FileDialogFilter::AAC(),
-			FileDialogFilter::MP3(),
-		# elif SIV3D_PLATFORM(MACOS)
-			FileDialogFilter::AAC(),
-		# elif SIV3D_PLATFORM(LINUX)
-
-		# elif SIV3D_PLATFORM(WEB)
-
-		# endif
-			FileDialogFilter::OggVorbis(),
-			//FileFilter::Opus(),
 		};
 	}
 
@@ -139,7 +136,10 @@ namespace s3d
 		Wave OpenWave(const OpenFileDialogOptions& options)
 		{
 			OpenFileDialogOptions optionsOverride = options;
-			optionsOverride.filters = DefaultOpenAudioFileFilters;
+			if (optionsOverride.filters.empty())
+			{
+				optionsOverride.filters = AudioFileFilters(AudioDecoder::Enum(), true);
+			}
 			
 			if (const auto path = OpenFile(optionsOverride))
 			{
@@ -177,7 +177,10 @@ namespace s3d
 		Optional<FilePath> SaveWave(const SaveFileDialogOptions& options)
 		{
 			SaveFileDialogOptions optionsOverride = options;
-			optionsOverride.filters = DefaultSaveAudioFileFilters;
+			if (optionsOverride.filters.empty())
+			{
+				optionsOverride.filters = AudioFileFilters(AudioEncoder::Enum(), false);
+			}
 			return SaveFile(optionsOverride);
 		}
 	}
