@@ -14,7 +14,11 @@
 # include <Siv3D/Polygon/GeometryCommon.hpp>
 
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
-# include <boost/geometry.hpp>
+# include <boost/geometry/algorithms/difference.hpp>
+# include <boost/geometry/algorithms/intersection.hpp>
+# include <boost/geometry/algorithms/sym_difference.hpp>
+# include <boost/geometry/algorithms/union.hpp>
+# include <boost/geometry/geometries/box.hpp>
 SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 namespace s3d

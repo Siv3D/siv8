@@ -73,6 +73,14 @@ that will be triangulated. Only the line buffer also removes consecutive
 duplicates and discards holes with fewer than three vertices. Applying that
 cleanup to union results could turn a rejected component into an accepted one.
 
+Keep [GeometryCommon.hpp](../../Siv3D/src/Siv3D/Polygon/GeometryCommon.hpp)
+limited to the Boost.Geometry models and registrations shared by these paths.
+Including the full library there makes even `ComposePolygons` parse the overlay
+and buffer algorithms. Include algorithms at their call sites and use
+[BoostGeometryBuffer.hpp](../../Siv3D/src/Siv3D/Polygon/BoostGeometryBuffer.hpp)
+for the buffer strategies. The [join benchmark](../development/renderer2d-join-benchmark.md)
+also compiles the closed-stroke implementation and needs its own validation headers.
+
 ## Polygon triangulation
 
 [`Triangulate`](../../Siv3D/src/Siv3D/Polygon/Triangulate.cpp) accepts native

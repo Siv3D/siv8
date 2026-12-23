@@ -1220,6 +1220,7 @@
 		F95122492CB8237900151291 /* SivJoinStyle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F95122472CB8237900151291 /* SivJoinStyle.cpp */; };
 		F95122532CB8239800151291 /* ClosedLineString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F951224A2CB8239800151291 /* ClosedLineString.cpp */; };
 		F95122542CB8239800151291 /* ClosedLineString.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F951224B2CB8239800151291 /* ClosedLineString.hpp */; };
+		69EBC2D1B21C4DCFAEDD494D /* BoostGeometryBuffer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 745386872AB24696BE4F23E9 /* BoostGeometryBuffer.hpp */; };
 		F95122552CB8239800151291 /* GeometryCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F951224C2CB8239800151291 /* GeometryCommon.hpp */; };
 		F95122562CB8239800151291 /* PolygonDetail.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F951224D2CB8239800151291 /* PolygonDetail.cpp */; };
 		F95122572CB8239800151291 /* PolygonDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F951224E2CB8239800151291 /* PolygonDetail.hpp */; };
@@ -4549,6 +4550,7 @@
 		F95122472CB8237900151291 /* SivJoinStyle.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivJoinStyle.cpp; sourceTree = "<group>"; };
 		F951224A2CB8239800151291 /* ClosedLineString.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ClosedLineString.cpp; sourceTree = "<group>"; };
 		F951224B2CB8239800151291 /* ClosedLineString.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ClosedLineString.hpp; sourceTree = "<group>"; };
+		745386872AB24696BE4F23E9 /* BoostGeometryBuffer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = BoostGeometryBuffer.hpp; sourceTree = "<group>"; };
 		F951224C2CB8239800151291 /* GeometryCommon.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GeometryCommon.hpp; sourceTree = "<group>"; };
 		F951224D2CB8239800151291 /* PolygonDetail.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = PolygonDetail.cpp; sourceTree = "<group>"; };
 		F951224E2CB8239800151291 /* PolygonDetail.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolygonDetail.hpp; sourceTree = "<group>"; };
@@ -10539,6 +10541,7 @@
 				F951224F2CB8239800151291 /* SivPolygon.cpp */,
 				F95122502CB8239800151291 /* Triangulate.cpp */,
 				F951224B2CB8239800151291 /* ClosedLineString.hpp */,
+				745386872AB24696BE4F23E9 /* BoostGeometryBuffer.hpp */,
 				F951224C2CB8239800151291 /* GeometryCommon.hpp */,
 				F9F00A3D2CC7F5FB0097C165 /* PolygonBuffer.hpp */,
 				F951224E2CB8239800151291 /* PolygonDetail.hpp */,
@@ -16001,6 +16004,7 @@
 				D209FDDE84374BA4BBABDD64 /* AtomicFileWriter.hpp in Headers */,
 				F902E1062E9E71B7002C6B92 /* BinaryFileWriterDetail.hpp in Headers */,
 				F9E7946E2C19B6F2002615BA /* ArrayAlgorithm.ipp in Headers */,
+				69EBC2D1B21C4DCFAEDD494D /* BoostGeometryBuffer.hpp in Headers */,
 				F95122552CB8239800151291 /* GeometryCommon.hpp in Headers */,
 				F986F9C82BCA9D3E006A4C0F /* SVG.ipp in Headers */,
 				F9070C972B9F175000383E4D /* Array.hpp in Headers */,

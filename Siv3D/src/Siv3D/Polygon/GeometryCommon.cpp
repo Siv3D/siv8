@@ -10,12 +10,21 @@
 //-----------------------------------------------
 
 # include "GeometryCommon.hpp"
-
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
-# include <boost/geometry.hpp>
-SIV3D_DISABLE_MSVC_WARNINGS_POP()
 # include <Siv3D/HashSet.hpp>
 # include <algorithm>
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/geometry/algorithms/correct.hpp>
+# include <boost/geometry/algorithms/is_valid.hpp>
+# include <boost/geometry/algorithms/validity_failure_type.hpp>
+
+// Operations used by the dissolve extension.
+# include <boost/geometry/algorithms/area.hpp>
+# include <boost/geometry/algorithms/disjoint.hpp>
+# include <boost/geometry/algorithms/envelope.hpp>
+# include <boost/geometry/algorithms/intersection.hpp>
+# include <boost/geometry/algorithms/sym_difference.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4127)
 # include <ThirdParty/boost/geometry/extensions/algorithms/dissolve.hpp>

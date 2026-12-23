@@ -11,13 +11,15 @@
 
 # include "LineStringBuffer.hpp"
 # include "GeometryCommon.hpp"
-
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
-# include <boost/geometry.hpp>
-SIV3D_DISABLE_MSVC_WARNINGS_POP()
+# include "BoostGeometryBuffer.hpp"
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/LineString/SimplifyLineString.hpp>
 # include <algorithm>
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/geometry/algorithms/correct.hpp>
+# include <boost/geometry/algorithms/is_valid.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 namespace s3d
 {

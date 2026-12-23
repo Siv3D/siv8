@@ -32,6 +32,7 @@ void operator delete[](void* p) noexcept { ::operator delete(p); }
 
 # include "Siv3D/Polygon/ClosedLineString.cpp"
 # include "Siv3D/Renderer2D/Vertex2DBuilder.hpp"
+# include <boost/geometry/algorithms/is_valid.hpp>
 
 namespace
 {

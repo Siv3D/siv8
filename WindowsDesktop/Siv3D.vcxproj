@@ -1280,6 +1280,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\PDFiumAPI.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Pentablet\IPentablet.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\ClosedLineString.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\BoostGeometryBuffer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\GeometryCommon.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\LineStringBuffer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\PolygonBuffer.hpp" />

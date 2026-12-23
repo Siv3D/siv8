@@ -16,15 +16,22 @@
 # include "ClosedLineString.hpp"
 # include "EarcutIndices.hpp"
 # include "GeometryCommon.hpp"
-
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
-# include <boost/geometry.hpp>
-SIV3D_DISABLE_MSVC_WARNINGS_POP()
+# include "BoostGeometryBuffer.hpp"
 # include <boost/geometry/geometries/register/ring.hpp>
 # include "../Geometry2D/PolygonGeometry.hpp"
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Renderer2D/Vertex2DBuilder.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/core/ignore_unused.hpp>
+# include <boost/geometry/algorithms/difference.hpp>
+# include <boost/geometry/algorithms/intersection.hpp>
+# include <boost/geometry/algorithms/union.hpp>
+# include <boost/geometry/policies/compare.hpp>
+# include <boost/geometry/strategy/cartesian/side_robust.hpp>
+# include <boost/geometry/util/math.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 // Local types opt only this GPU fallback into exact orientation predicates.
 // Epsilon-collinearity is not transitive and can invalidate Boost's angular sort

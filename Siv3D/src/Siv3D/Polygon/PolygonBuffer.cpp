@@ -11,10 +11,7 @@
 
 # include "PolygonBuffer.hpp"
 # include "GeometryCommon.hpp"
-
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
-# include <boost/geometry.hpp>
-SIV3D_DISABLE_MSVC_WARNINGS_POP()
+# include "BoostGeometryBuffer.hpp"
 
 namespace s3d
 {
