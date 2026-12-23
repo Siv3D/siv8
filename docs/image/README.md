@@ -9,6 +9,7 @@
 - [スプライトシートの縮小と余白](#スプライトシートの縮小と余白)、[連番素材の作例](../../Test/Manual/ImageProcessing.md) と [検証と測定](#検証と測定)。
 - [QR コードの生成](#qr-コードの生成) と v0.6 からの移行。
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
+- [TIFF](#tiff-画像の読み込みと保存) の可逆圧縮、アルファ、16 ビットの画素値。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
 - [stb_image_resize2 の保守](../development/third-party.md#stb_image_resize2):
@@ -414,6 +415,33 @@ Apple M2 で 1920×1080 の P3 をメモリから読み込む時間は、`-Os` �
 この P3 をコーデックに直接渡した場合、要求量を毎回処理する Reader の `read` は 1,356 回、
 Writer の `write` はヘッダ込みで 680 回。画素の成分ごとに I/O を呼び出さずに済む。
 ファイル保存時間はストレージとキャッシュの影響が大きいため、変換処理の比較にはメモリの結果を使う。
+
+## TIFF 画像の読み込みと保存
+
+[TIFFDecoder](../../Siv3D/include/Siv3D/ImageFormat/TIFFDecoder.hpp) は TIFF・BigTIFF の先頭ページを読み込む。
+複数ページをアニメーションとして扱わない。画像情報のサイズと画素の並びはどちらも Orientation 適用後のもの。
+非圧縮、LZW、Deflate、PackBits、白黒の CCITT に対応する。
+JPEG 圧縮、CMYK、浮動小数点画像は対象外。[libtiff のビルド設定](../development/third-party.md#libtiff)
+
+- 描画には通常の `Image{ U"sprite.tif" }` を使う。未乗算の透明画素の RGB も保持して再保存する場合は
+  `PremultiplyAlpha::No` で読み込む。[アルファの扱い](#アルファと色空間) は PNG と共通。
+  libtiff の RGBA 変換は未乗算の RGB にもアルファを乗算し、90 度回転を処理しないため、
+  [読み込み実装](../../Siv3D/src/Siv3D/ImageFormat/TIFF/TIFFDecoder.cpp) で元のサンプルから変換する。
+- 高さマップなどの符号なし 16 ビットグレースケールは `ImageDecoder::DecodeGray16(path)` で
+  `Grid<uint16>` に読み、`TIFFEncoder{}.save(grid, path)` で保存する。
+  黒が 0、白が 65535 になるよう白黒の向きを揃える。`Image` を経由すると各成分が 8 ビットになる。
+- `image.save(U"out.tiff")` は LZW で 1 ページの Classic TIFF を保存する。
+  [TIFFEncoder](../../Siv3D/include/Siv3D/ImageFormat/TIFFEncoder.hpp) では
+  `TIFFEncoder{}.save(image, path, TIFFCompression::Deflate)` のように圧縮方式を選べる。
+  出力は未乗算の RGBA または不透明な RGB。LZW と Deflate では横方向の差分を取る。
+  圧縮器が作業中に画素を書き換えるため、元画像を保持するにはストリップ単位のコピーが必要。
+
+Reader の現在位置をオフセットの基準とし、先読みで入出力位置を変えずに各領域を参照する。
+ストリップ形式のインターリーブ画像は 1 行ずつ展開する。
+タイルと分離平面は全成分を合わせた 1 ブロックの作業領域を 256 MiB までとする。
+libtiff 内部の割り当てにもハンドルごとに 1 回 256 MiB、合計 512 MiB の上限を設けている。
+
+[TIFF のテスト](../../Test/Test_TIFF.cpp) は `TIFF.*` で実行できる。
 
 ## PNG の圧縮設定
 

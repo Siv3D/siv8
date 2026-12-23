@@ -32,6 +32,7 @@ Name | Version
 [libcurl](https://curl.se/libcurl/) | 8.24.0 on Windows, system library on macOS
 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 3.1.4.1
 [libpng](http://www.libpng.org/pub/png/libpng.html) | 1.6.58
+[libtiff](https://libtiff.gitlab.io/libtiff/) | 4.7.2
 [lunasvg](https://github.com/sammycage/lunasvg) | v3.5.0
 [Material Design Icons](https://github.com/Templarian/MaterialDesign) | v7.4.47
 [metal-cpp](https://developer.apple.com/metal/cpp/) | macOS27.0.1_iOS27.0.1

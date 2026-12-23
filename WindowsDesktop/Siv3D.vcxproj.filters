@@ -427,6 +427,9 @@
     <Filter Include="src\ThirdParty-prebuilt\libpng">
       <UniqueIdentifier>{a74c5ef8-4e45-493d-9d90-afb593116f4d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\ThirdParty-prebuilt\libtiff">
+      <UniqueIdentifier>{7e14b9a6-e753-4100-9a82-c3b0a6fb3219}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\ImageFormat\PNG">
       <UniqueIdentifier>{04a1644e-69c4-4565-b9b6-3e89a74eeed7}</UniqueIdentifier>
     </Filter>
@@ -576,6 +579,9 @@
     </Filter>
     <Filter Include="src\Siv3D\ImageFormat\PPM">
       <UniqueIdentifier>{86484ab9-23cb-45c3-8c66-16b951beffca}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\ImageFormat\TIFF">
+      <UniqueIdentifier>{341720fb-cc39-418d-bcfd-89dceeb0d57e}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\ImagePixelFormat">
       <UniqueIdentifier>{51e62a79-1e0c-4551-b908-19614a92ea8b}</UniqueIdentifier>
@@ -3036,6 +3042,18 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libpng\pngconf.h">
       <Filter>src\ThirdParty-prebuilt\libpng</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiff.h">
+      <Filter>src\ThirdParty-prebuilt\libtiff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffconf.h">
+      <Filter>src\ThirdParty-prebuilt\libtiff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffio.h">
+      <Filter>src\ThirdParty-prebuilt\libtiff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffvers.h">
+      <Filter>src\ThirdParty-prebuilt\libtiff</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libpng\pnglibconf.h">
       <Filter>src\ThirdParty-prebuilt\libpng</Filter>
     </ClInclude>
@@ -3052,6 +3070,9 @@
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\PPMType.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\TIFFCompression.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\JPEGDecoder.hpp">
@@ -3882,7 +3903,13 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\PPMEncoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\TIFFEncoder.hpp">
+      <Filter>include\Siv3D\ImageFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\PPMDecoder.hpp">
+      <Filter>include\Siv3D\ImageFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\TIFFDecoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TGA\TGAHeader.hpp">
@@ -3890,6 +3917,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMHeader.hpp">
       <Filter>src\Siv3D\ImageFormat\PPM</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFCommon.hpp">
+      <Filter>src\Siv3D\ImageFormat\TIFF</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\muparser\muParserBase.h">
       <Filter>src\ThirdParty\muparser</Filter>
@@ -8147,8 +8177,14 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMDecoder.cpp">
       <Filter>src\Siv3D\ImageFormat\PPM</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFDecoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\TIFF</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMEncoder.cpp">
       <Filter>src\Siv3D\ImageFormat\PPM</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFEncoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\TIFF</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SivImageFormat.cpp">
       <Filter>src\Siv3D\ImageFormat</Filter>

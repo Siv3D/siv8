@@ -866,11 +866,12 @@
 # include <Siv3D/PPMType.hpp> // PPM・PGM・PBM のテキスト形式とバイナリ形式
 # include <Siv3D/ImageFormat/PPMDecoder.hpp> // PPM・PGM・PBM 画像の読み込み
 # include <Siv3D/ImageFormat/PPMEncoder.hpp> // PPM・PGM・PBM 画像の書き出し
+# include <Siv3D/TIFFCompression.hpp> // TIFF の可逆圧縮方式
+# include <Siv3D/ImageFormat/TIFFDecoder.hpp> // TIFF 画像の読み込み（16 ビットグレースケールにも対応）
+# include <Siv3D/ImageFormat/TIFFEncoder.hpp> // TIFF 画像の書き出しと圧縮方式の指定
 //# include <Siv3D/WebPMethod.hpp>
 //# include <Siv3D/ImageFormat/WebPDecoder.hpp>
 //# include <Siv3D/ImageFormat/WebPEncoder.hpp>
-//# include <Siv3D/ImageFormat/TIFFDecoder.hpp>
-//# include <Siv3D/ImageFormat/TIFFEncoder.hpp>
 //# include <Siv3D/ImageFormat/JPEG2000Decoder.hpp>
 //# include <Siv3D/ImageFormat/JPEG2000Encoder.hpp>
 
