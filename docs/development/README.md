@@ -180,8 +180,10 @@ UI cases stay excluded; avoid bare `*` (which selects all hidden groups). Run
 ### Validation evidence
 
 Record host, backend, configuration, filter, report outcome, and skipped
-conditions. Distinguish synthetic/injected input, native API calls, physical
-device input, and OS display/monitor hotplug changes.
+conditions. For cross-host reports, include the tested commit and any local
+changes that affected the build or tests. Distinguish synthetic/injected
+input, native API calls, physical device input, and OS display/monitor hotplug
+changes.
 
 ### Inspecting D3D11 upload code generation
 

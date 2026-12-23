@@ -18,7 +18,7 @@
 | `TextLayoutLine` の 9 要素の構造化束縛 | 末尾に物理高の `height` が加わった。使うフィールドを名前で参照するか、束縛に 10 番目の要素を加える。 |
 | `TextLayout{ font, text }.lines()` | `const TextLayout layout{ font, text };` としてから `layout.lines()` を参照する。[原文や区間の所有者](text-line.md#原文と配置の寿命)を保持する。 |
 | `style.lineSpacing`、`options.lineSpacing` | `TextStyle` は `lineHeightScale`（倍率）、`TextLayoutOptions` と [TextDrawOptions](../../Siv3D/include/Siv3D/TextDrawOptions.hpp) は `lineGap`（ピクセル）。 |
-| `layout.reflow(w)`、`layout.reflow(w, h)` | 高さと行数の上限を保つなら `layout.setWidthLimit(w)`。従来どおり高さを解除・変更するなら [上限の一括指定](text-line.md#配置の上限を変更する)で残す行数制限も指定する。 |
+| `layout.reflow(w)`、`layout.reflow(w, h)` | 幅だけを変えるなら `layout.setWidthLimit(w)`。旧 `reflow(w)` と同様に高さ制限を外すには `layout.reflow({ .width = w, .maxLines = layout.constraints().maxLines })`。高さも指定する場合は[上限の一括指定](text-line.md#配置の上限を変更する)で `.width` の次に `.height = h` を加える。 |
 | `style.size.value_or(bodySize)` | `TextSpanStyle::size` は `Optional<TextSpanSize>`。実寸は `style.size ? style.size->resolve(bodySize) : bodySize`。指定時は従来の数値（px）に加えて [倍率](text-line.md#区間のサイズを本文に合わせる)も使える。 |
 | `style.color.a`、`run.color.a` | `TextSpanStyle::color` と `TextLineRun::color` は `Optional<ColorF>`。区間固有のアルファは `style.color ? style.color->a : 1.0`。本文色に戻すには `style.color = none`。 |
 | `layout.drawPrefix(n, pos)` | 書記素数は `layout.drawGraphemes(n, pos)`、[クリックで得た原文位置](text-line.md#文字送りと入力をそろえる)は `layout.drawUntil(hit.position, pos)`。 |
@@ -101,8 +101,8 @@
 - [字形画像](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は横書きの原点を使う。HarfBuzz の縦書きの位置補正が既にこの原点までの移動を含むため、縦書きのベアリングを重ねない。同梱の Noto COLRv1 のように縦原点の Y が 0 になるカラー字形では、[カラー字形の画像](#colrv1-の描画)を送りの中央に置く。
 - [hb-ft の読み込み設定](../../Siv3D/src/Siv3D/Font/FontFace.cpp)は書体の作成時に決める。単色の輪郭で描く場合は `FT_LOAD_NO_BITMAP` を指定し、埋め込み画像の縦原点が混ざるのを防ぐ。Bitmap で画像を優先する設定、画像専用の書体、カラー書体では画像を許可する。[原点と送りの実測](text-rendering-baseline.md#縦書きの移行後)を参照。
 - [事前生成](../../Siv3D/src/Siv3D/Font/SivTextLine.cpp)は同じ方向・合字設定で描画する字形を主書体に準備する。代替書体は別途準備する。縦横どちらの段落も [TextLayout::preload()](text-line.md#文字送りと入力をそろえる) で担当書体ごとに準備できる。単体の `getGlyph()` で縦のメトリクスを要求した場合も、同じ字形の画像領域と生成時の余白を共有できる。
-- [矩形内の描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)では列内の字間を次のペン位置と区間の送りに反映する。字形自体には元の送りを残す。カラー絵文字の中央補正と `GlyphContext` の上下端に次の字形のペン位置を使うと、字間や部分表示で描画位置が変わる。
-- [配置の比較作例](../../Test/Manual/TextLayout.md)では、明示改行の位置指定版と矩形版を並べて、同じ列幅、縦用の字形、結合濁点の位置を照合する。自動折り返しの例は「今日は｜雨、明…」になる。
+- [矩形内の縦書き](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)では、列内の字間を次の `pen.y` と `TextLineRun::advance.y` に反映し、`TextLineGlyph::advance.y` には元の送りを残す。カラー絵文字の中央補正と `GlyphContext` の上下端にはクラスタ自身の送りを使う。次のクラスタの位置に依存すると、字間や部分表示で描画位置が変わる。
+- [配置の比較作例](../../Test/Manual/TextLayout.md)では、明示改行を使い、右上アンカーと矩形を指定したときの列幅、縦用の字形、結合濁点の位置を照合する。[Metal と D3D11 の比較](text-rendering-baseline.md#縦書き段落の画面比較)では、改列位置と省略範囲を確認してから、枠や目印を除いた文字領域の画素を比べる。
 - [計測とアンカーの試験](../../Test/Test_DrawableText.cpp)、[縦書きの参照出力と性能](text-rendering-baseline.md#縦書きの移行後)を参照。
 
 ## 再現した配置の差

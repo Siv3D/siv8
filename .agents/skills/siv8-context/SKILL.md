@@ -63,8 +63,11 @@ Use the [host workflow](../../../docs/development/README.md#build-and-test).
 Group related boundary cases, use `static_assert` for compile-time contracts,
 and keep meaningful regression coverage when consolidating tests.
 For text changes, trace [source ranges, graphemes and glyphs](../../../docs/renderer2d/text-line.md#原文の位置を保持する)
-through wrapping and hit testing. Compare a reflowed paragraph with a fresh
-layout at the same width. Use the [shaping checks and benchmarks](../../../docs/renderer2d/text-rendering-baseline.md#再現手順)
+through wrapping, truncation and hit testing. Compare reflow with a fresh
+layout at the same width, height and line limit. For [vertical paragraphs](../../../docs/renderer2d/text-line.md#縦書きの段落),
+vary height to test wrapping and width to test how many columns fit.
+Compare source ranges and glyph positions before [comparing pixels](../../../docs/renderer2d/text-rendering-baseline.md#縦書き段落の画面比較).
+Use the [shaping checks and benchmarks](../../../docs/renderer2d/text-rendering-baseline.md#再現手順)
 to separate initial construction from reuse.
 For [2D effects](../../../docs/renderer2d/README.md#comparing-2d-effects),
 compare source coverage and the final composite separately. Vary position

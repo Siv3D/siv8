@@ -37,6 +37,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
   [Procedural patterns](patterns.md)
 - **Text** [Rich text, single lines and paragraph layout](text-line.md) |
+  [Vertical paragraphs](text-line.md#縦書きの段落) |
   [Hit testing, selection and text reveal](text-line.md#位置照会と文字送り) |
   [Unicode boundaries, Japanese line breaking and BudouX](text-boundaries.md) |
   [Inline icons and font weights](text-icons.md)

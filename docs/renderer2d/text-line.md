@@ -127,15 +127,14 @@ const auto measured = letter.fits(area, options);
 const auto drawn = letter.draw(area, options, Palette::Black);
 ```
 
-書式や画像を含む `RichText` を縦書きにする場合や、文字送りや選択が必要な場合は `TextLayout` を使う。読み方向は構築時に指定する。縦横とも配置の原点は**実寸の左上**なので、右端をそろえるときは再配置した後の幅を引く。
+書式や画像を含む `RichText` を縦書きにする場合や、文字送りや選択が必要な場合は `TextLayout` を使う。読み方向は構築時に指定する。縦横とも配置の原点は**実寸の左上**。右端を枠にそろえるには、枠の右上から配置の実幅を引く。枠の高さが変わるだけでも列数が変わるため、[再配置](#配置の上限を変更する)の後に原点を求め直し、描画と位置照会に同じビューを使う。
 
 ```cpp
 TextLayout layout{ font, text, {
     .width = area.w, .height = area.h, .wrap = TextWrap::JapaneseStrict,
     .maxLines = 4, .direction = ReadingDirection::TopToBottom
 } };
-layout.reflow({ .width = area.w, .height = area.h, .maxLines = 4 });
-const auto placed = layout(area.tr().movedBy(-layout.width(), 0));
+const auto placed = layout(area.tr() - Vec2{ layout.width(), 0 });
 const auto hit = placed.hitTest(Cursor::PosF());
 placed.draw(Palette::Black);
 ```
@@ -161,16 +160,23 @@ placed.draw(Palette::Black);
 
 ### 配置の上限を変更する
 
-[TextLayout](../../Siv3D/include/Siv3D/TextLayout.hpp) の構築時は `{ .width = 480, .height = 160, .maxLines = 3 }` のように書式と一緒に設定する。`constraints()` は指定した上限を値で返し、`width()` と `height()` は表示する部分の実寸を返す。
+[TextLayout](../../Siv3D/include/Siv3D/TextLayout.hpp) の `constraints()` は指定した上限を値で返し、`width()` と `height()` は表示する部分の実寸を返す。幅と高さは常に画面上の寸法を指す。`setWidthLimit()` で変わるのは横書きでは折り返す位置、[縦書き](#縦書きの段落)では枠に入る列数。
 
 | やりたいこと | 呼び出し |
 |---|---|
-| 高さと行数の上限を保って枠を広げる | `layout.setWidthLimit(640)` |
-| 幅の上限だけを外し、明示改行で区切る | `layout.setWidthLimit(none)` |
+| 高さと行数・列数の上限を保って幅を変える | `layout.setWidthLimit(640)` |
+| 横書きの自動折り返しを解除する | `layout.setWidthLimit(none)` |
+| 縦書きの自動折り返しを解除し、幅と列数の上限を保つ | 下の例で `limits.height = none;` |
 | 高さ制限を外し、幅 320 px で最大 2 行にする | `layout.reflow({ .width = 320, .maxLines = 2 })` |
 | 幅・高さ・行数の上限をすべて外す | `layout.reflow({})` |
 
-`reflow()` では省略した上限がすべて外れる。以前の `reflow(w)` は高さ制限を解除して行数制限を保っていた。幅だけを変えたい場合は `setWidthLimit(w)` に移行する。高さ解除も必要なら `layout.reflow({ .width = w, .maxLines = layout.constraints().maxLines })` とする。旧 `reflow(w, h)` から移行するときも、維持する行数制限を明示する。
+`reflow()` では省略した上限がすべて外れる。高さだけを変える場合は次のように現在の上限を使う。幅も同時に変えるときは `limits.width` も更新して一度だけ再配置する。
+
+```cpp
+auto limits = layout.constraints();
+limits.height = area.h;
+layout.reflow(limits);
+```
 
 枠の寸法や行数が 0 で表示できなくても、再配置は成功し得る。全文が収まったかは `fits()`、省略された範囲は `omittedRange()` で調べる。同じ上限を指定すれば行組みを省略する。コピー元の配置は変わらない。書式・書体・文字サイズ・画像の縦横比を変える場合は全体を作り直す。[実測と再現条件](text-rendering-baseline.md#textlayout-の初回配置と幅変更)を参照。
 

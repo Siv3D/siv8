@@ -46,6 +46,10 @@ description: >-
    fixed text. For [text reveal and selection](../../../Test/Manual/TextSelection.md),
    lay out the whole message once to keep line breaks stable. Use the same
    origin and reveal endpoint for drawing and hit testing.
+   For [vertical text](../../../docs/renderer2d/text-line.md#縦書きの段落),
+   `font(ReadingDirection::TopToBottom, text).draw(area)` starts at the top right.
+   Use `TextLayout` for vertical rich text. To keep its right edge fixed,
+   recompute the top-left origin from the actual width after reflow.
    For [shadows and glows](../../../app-dev/guides/shadow-and-glow.md),
    choose between drawing each shape and recording a layer based on how
    overlaps should blend and whether the glow should retain source colors.

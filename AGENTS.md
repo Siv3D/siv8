@@ -40,7 +40,7 @@ Use this map to locate existing work and choose where new files belong.
 
 - Preserve the user's uncommitted changes; do not revert unrelated diffs.
 - For ZIP handoffs between Windows and macOS in either direction, commit the relevant changes first. Give the full commit hash in the instructions as the starting point for the receiving side. Include a Git bundle if the recipient cannot fetch the commit from the remote.
-- When handing off shared engine changes for verification, group related commits into one full run on the receiving host. Include any required checks and reserve further measurements for specific risks or failures.
+- When handing off shared engine changes for verification, group related commits into one full run on the receiving host. Include any required checks and reserve further measurements for specific risks or failures. Before relying on the [results](docs/development/README.md#validation-evidence), check the tested revision and whether subsequent changes affect them.
 - Use and verify LF in every modified source file. Byte-exact fixtures are exempt: mark them binary in the nearest `.gitattributes`, do not normalize them, and verify their bytes.
 - In public classes, keep declarations and Doxygen in `.hpp`, ordinary inline bodies in the corresponding `.ipp` files. Keep non-public class implementations, internal helpers, and hidden friends in `.hpp`; keep `= default` / `= delete` on their declarations.
 - Treat `Siv3D/src/ThirdParty/` as vendored. Edit it only when the task requires it; suppress third-party warnings through target- or file-scoped build settings.

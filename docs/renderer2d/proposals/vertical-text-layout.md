@@ -10,22 +10,14 @@
 const TextLayout layout{ font, richText, {
     .width = area.w, .height = area.h, .direction = ReadingDirection::TopToBottom
 } };
-layout.draw(area.tr().movedBy(-layout.width(), 0));
+layout.draw(area.tr() - Vec2{ layout.width(), 0 });
 ```
 
 選択や部分表示を使わない場合には、通常文と同じ `font(ReadingDirection::TopToBottom, richText).draw(area)` も候補になる。[DrawableRichText](../../../Siv3D/include/Siv3D/DrawableRichText.hpp) に読み方向を持たせる前に、位置指定の `draw(pos)` と `drawBase(pos)` の起点を決める。通常文では先頭列上端、配置を保持する `TextLayout` では実寸の左上を使う。[アンカー](../text-layout.md#縦書きの計測と描画)を省略した場合と指定した場合を並べて比べる。
 
 ## 枠の高さだけを変える場合
 
-`setWidthLimit()` は縦書きでも物理幅を変更する。上下に伸縮する枠で高さだけを変える場合、現在は次のように他の制限を保てる。
-
-```cpp
-auto limits = layout.constraints();
-limits.height = area.h;
-layout.reflow(limits);
-```
-
-`layout.setHeightLimit(area.h)` を追加するかは、幅と高さを一緒に更新する `layout.reflow({ .width = area.w, .height = area.h })` も含めて可変枠で比較する。幅と高さを個別に設定すると再配置が 2 回になる点に注意する。
+上下に伸縮する枠で `layout.setHeightLimit(area.h)` を追加する利点を、[現在の上限を使った再配置](../text-line.md#配置の上限を変更する)と比較する。幅と高さが同時に変わる場合は、個別に設定すると再配置が 2 回になる。
 
 ## 数字と欧文の向き
 
