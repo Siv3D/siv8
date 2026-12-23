@@ -505,6 +505,14 @@ the same notices under `Siv3D/lib/Windows/libwebp/`. Verify the pair against
 the shared headers using both exact RGBA and lossy RGB with lossless alpha.
 This dependency is independent of libtiff's disabled WebP compression.
 
+With libwebp 1.6.0 and MSVC x64, append `/DWEBP_MSC_SSE2 /DWEBP_MSC_SSE41 /DWEBP_MSC_AVX2`
+to both `CMAKE_C_FLAGS_RELEASE` and `CMAKE_C_FLAGS_DEBUG`. CMake defines
+`HAVE_CONFIG_H`, which skips MSVC detection in `src/dsp/cpu.h`. Without
+these definitions the SIMD probes pass but the initialization functions
+are empty. Keep the default x64 `/arch` so libwebp can select AVX2 at runtime.
+Use `dumpbin /disasm` on the SSE2, SSE4.1 and AVX2 objects to verify that
+the initializers install optimized functions, including SharpYUV's SSE2 path.
+
 ## metal-cpp
 
 - Update `Foundation/`, `Metal/` and `QuartzCore/` together under

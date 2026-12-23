@@ -155,8 +155,13 @@ namespace s3d
 
 	Image WebPDecoder::decode(std::unique_ptr<IReader> reader, const FilePathView, const PremultiplyAlpha premultiplyAlpha) const
 	{
+		if (not reader)
+		{
+			return{};
+		}
+
 		WebPBitstreamFeatures features;
-		const int64 fileSize = (reader ? ReadHeader(*reader, features) : 0);
+		const int64 fileSize = ReadHeader(*reader, features);
 		if (not fileSize)
 		{
 			return{};
