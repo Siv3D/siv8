@@ -121,6 +121,7 @@
 		ADB35F6511EE4BCCAA931321 /* Test_WindowStateSync.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ADB35F6511EE4BCCAA931322 /* Test_WindowStateSync.cpp */; };
 		FA5F9459BD8E4F04B8B420FC /* Test_CursorStyle_Windows.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6ECB041FFA054194BD85C921 /* Test_CursorStyle_Windows.cpp */; };
 		6F5E33F910C44F2284FC5EB2 /* Test_DragDrop_Windows.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B4C4A72163A04F02BA5EA523 /* Test_DragDrop_Windows.cpp */; };
+		A6F328BCEB6940F5AADC8356 /* Test_Notifications_Windows.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB009D63672F42FCB12BBF70 /* Test_Notifications_Windows.cpp */; };
 		78D7C186F666450D9B8198F6 /* Test_MouseTouch_Windows.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A08AB606AA2A47FBA8A1CF72 /* Test_MouseTouch_Windows.cpp */; };
 		66C55B0F7F87E34B2274DEE9 /* Test_MultiPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B75E5C435CF097C983467FC2 /* Test_MultiPolygon.cpp */; };
 		0805E9D58F574C3DBBFBB98D /* Test_Subdivision2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9CB2FD1FD9BD4F1FB502EC07 /* Test_Subdivision2D.cpp */; };
@@ -3546,6 +3547,7 @@
 		ADB35F6511EE4BCCAA931322 /* Test_WindowStateSync.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; fileEncoding = 4; path = Test_WindowStateSync.cpp; sourceTree = "<group>"; };
 		6ECB041FFA054194BD85C921 /* Test_CursorStyle_Windows.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; fileEncoding = 4; path = Test_CursorStyle_Windows.cpp; sourceTree = "<group>"; };
 		B4C4A72163A04F02BA5EA523 /* Test_DragDrop_Windows.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; fileEncoding = 4; path = Test_DragDrop_Windows.cpp; sourceTree = "<group>"; };
+		CB009D63672F42FCB12BBF70 /* Test_Notifications_Windows.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; fileEncoding = 4; path = Test_Notifications_Windows.cpp; sourceTree = "<group>"; };
 		A08AB606AA2A47FBA8A1CF72 /* Test_MouseTouch_Windows.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; fileEncoding = 4; path = Test_MouseTouch_Windows.cpp; sourceTree = "<group>"; };
 		E1920A054F3542BCA1B99FC2 /* SivSimdFloat4.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSimdFloat4.cpp; sourceTree = "<group>"; };
 		E928752BE27A427C911BFA02 /* Ripple.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Ripple.hpp; sourceTree = "<group>"; };
@@ -7249,6 +7251,7 @@
 				ADB35F6511EE4BCCAA931322 /* Test_WindowStateSync.cpp */,
 				6ECB041FFA054194BD85C921 /* Test_CursorStyle_Windows.cpp */,
 				B4C4A72163A04F02BA5EA523 /* Test_DragDrop_Windows.cpp */,
+				CB009D63672F42FCB12BBF70 /* Test_Notifications_Windows.cpp */,
 				A08AB606AA2A47FBA8A1CF72 /* Test_MouseTouch_Windows.cpp */,
 				CDC63B0C93B3443B8EAE67FC /* Test_Trail.cpp */,
 				32DB979C655B4CBBA6A67C7C /* Test_TrailMotion.cpp */,
@@ -16565,6 +16568,7 @@
 				ADB35F6511EE4BCCAA931321 /* Test_WindowStateSync.cpp in Sources */,
 				FA5F9459BD8E4F04B8B420FC /* Test_CursorStyle_Windows.cpp in Sources */,
 				6F5E33F910C44F2284FC5EB2 /* Test_DragDrop_Windows.cpp in Sources */,
+				A6F328BCEB6940F5AADC8356 /* Test_Notifications_Windows.cpp in Sources */,
 				78D7C186F666450D9B8198F6 /* Test_MouseTouch_Windows.cpp in Sources */,
 				7F86B99885AD4A979AA727BB /* Test_Trail.cpp in Sources */,
 				328CE5975CE84B1CB0806944 /* Test_TrailMotion.cpp in Sources */,

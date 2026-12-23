@@ -550,6 +550,9 @@
     <ClCompile Include="..\Test\Test_DragDrop_Windows.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Notifications_Windows.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_MouseTouch_Windows.cpp">
       <Filter>Test</Filter>
     </ClCompile>

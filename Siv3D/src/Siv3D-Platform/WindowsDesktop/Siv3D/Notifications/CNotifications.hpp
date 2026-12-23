@@ -10,12 +10,19 @@
 //-----------------------------------------------
 
 # pragma once
+# include <atomic>
+# include <memory>
 # include <mutex>
 # include <Siv3D/HashMap.hpp>
 # include <Siv3D/Notifications/INotifications.hpp>
 
 namespace s3d
 {
+	namespace detail
+	{
+		class NotificationResponseQueue;
+	}
+
 	class CNotifications final : public ISiv3DNotifications
 	{
 	public:
@@ -38,11 +45,6 @@ namespace s3d
 
 		Array<NotificationResponse> extractResponses() override;
 
-		void enqueueResponse(NotificationID id, NotificationResponseType responseType);
-
-		void enqueueResponse(NotificationID id, NotificationResponseType responseType, const String& actionID);
-
-
 	private:
 
 		struct Entry
@@ -52,16 +54,12 @@ namespace s3d
 
 		Optional<NotificationAvailability> m_availability;
 
-		////////////////////////////////////////////////////////////////
-		//
 		std::mutex m_mutex;
 
 		HashMap<NotificationID, Entry> m_entries;
 
-		Array<NotificationResponse> m_responseQueue;
+		std::shared_ptr<detail::NotificationResponseQueue> m_responseQueue;
 
 		std::atomic<NotificationID> m_nextID{ 1 };
-		//
-		////////////////////////////////////////////////////////////////
 	};
 }
