@@ -85,14 +85,22 @@ namespace s3d
 			return out;
 		}
 	
+		// Cocoa can dispatch these directly on the main thread during glfwTerminate(),
+		// bypassing GLFW's per-window callback table.
 		static void ReportPenEnter(const bool enter, const bool isPen)
 		{
-			SIV3D_ENGINE(Pentablet)->onProximity(enter, isPen);
+			if (Siv3DEngine::isAvailable())
+			{
+				SIV3D_ENGINE(Pentablet)->onProximity(enter, isPen);
+			}
 		}
 
 		static void ReportTabletPoint(const double normalPressure, const double tangentialPressure, const double tiltX, const double tiltY)
 		{
-			SIV3D_ENGINE(Pentablet)->onPenMove(normalPressure, tangentialPressure, tiltX, tiltY);
+			if (Siv3DEngine::isAvailable())
+			{
+				SIV3D_ENGINE(Pentablet)->onPenMove(normalPressure, tangentialPressure, tiltX, tiltY);
+			}
 		}
 	}
 

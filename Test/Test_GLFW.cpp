@@ -15,6 +15,8 @@
 
 // Xcode compiles this file as Objective-C++ with NO_S3D_USING.
 # include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/EngineLog.hpp>
+# include <Siv3D/Mouse/IMouse.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 # include <objc/runtime.h>
@@ -27,6 +29,8 @@ extern "C"
 	void glfwGetMonitorInfo_Siv3D(GLFWmonitor* monitor, uint32_t* displayID, uint32_t* unitNumber,
 		int* x, int* y, int* width, int* height, int* workX, int* workY, int* workWidth, int* workHeight);
 	int glfwIsCurrentMonitor_Siv3D(GLFWwindow* window, GLFWmonitor* monitor);
+	void GLFW_Siv3D_ReportPenEnter(bool enter, bool isPen);
+	void GLFW_Siv3D_ReportTabletPoint(double normalPressure, double tangentialPressure, double tiltX, double tiltY);
 }
 
 namespace s3d
@@ -63,6 +67,75 @@ namespace s3d
 		CHECK(glfwGetKeyScancode(GLFW_KEY_NUM_LOCK) == 0x47);
 		CHECK(glfwGetKeyScancode(GLFW_KEY_BACKSLASH) == 0x2A);
 		CHECK(glfwGetKeyScancode(GLFW_KEY_A) == 0x00);
+	}
+
+	TEST_CASE("GLFW.MouseCallbackLifetime")
+	{
+		GLFWwindow* window = EngineWindow();
+		const auto button = glfwSetMouseButtonCallback(window, nullptr);
+		const auto scroll = glfwSetScrollCallback(window, nullptr);
+		const ScopeExit restore{ [=]
+		{
+			glfwSetMouseButtonCallback(window, button);
+			glfwSetScrollCallback(window, scroll);
+		} };
+		REQUIRE(button);
+		REQUIRE(scroll);
+
+		std::unique_ptr<ISiv3DMouse> mouse{ ISiv3DMouse::Create() };
+		SECTION("The window outlives the input service")
+		{
+			mouse->init();
+			mouse.reset();
+			CHECK(glfwSetMouseButtonCallback(window, nullptr) == nullptr);
+			CHECK(glfwSetScrollCallback(window, nullptr) == nullptr);
+		}
+
+		SECTION("A later registration belongs to another receiver")
+		{
+			mouse->init();
+			const GLFWmousebuttonfun otherButton = [](GLFWwindow*, int, int, int) {};
+			const GLFWscrollfun otherScroll = [](GLFWwindow*, double, double) {};
+			CHECK(glfwSetMouseButtonCallback(window, otherButton) == button);
+			CHECK(glfwSetScrollCallback(window, otherScroll) == scroll);
+			mouse.reset();
+			CHECK(glfwSetMouseButtonCallback(window, nullptr) == otherButton);
+			CHECK(glfwSetScrollCallback(window, nullptr) == otherScroll);
+		}
+
+		SECTION("Initialization stopped before Mouse")
+		{
+			glfwSetMouseButtonCallback(window, button);
+			glfwSetScrollCallback(window, scroll);
+			mouse.reset();
+			CHECK(glfwSetMouseButtonCallback(window, nullptr) == button);
+			CHECK(glfwSetScrollCallback(window, nullptr) == scroll);
+		}
+	}
+
+	TEST_CASE("Shutdown.glfw_pen_events_during_window_close", "[.shutdown]")
+	{
+		System::Exit();
+		GLFW_Siv3D_ReportPenEnter(true, false);
+		GLFW_Siv3D_ReportTabletPoint(0.75, 0.25, 0.5, 0.0);
+		const auto& pen = Pentablet::GetState();
+		CHECK(pen.inProximity);
+		CHECK(pen.isEraser);
+		CHECK(pen.normalPressure == 0.75);
+		CHECK(pen.altitude < 0.0);
+
+		// The same calls must be harmless after Pentablet is gone. Window closes
+		// after Catch returns, so this case also requires a clean process exit.
+		__block __weak id observer = nil;
+		observer = [NSNotificationCenter.defaultCenter addObserverForName:NSWindowWillCloseNotification
+			object:glfwGetCocoaWindow(EngineWindow()) queue:nil usingBlock:^(NSNotification*)
+			{
+				[NSNotificationCenter.defaultCenter removeObserver:observer];
+				GLFW_Siv3D_ReportPenEnter(false, false);
+				GLFW_Siv3D_ReportTabletPoint(0.0, 0.0, 0.0, 0.0);
+				LOG_INFO("GLFW pen callbacks returned during window close");
+			}];
+		REQUIRE(observer != nil);
 	}
 
 	TEST_CASE("GLFW.CocoaGameKeysAndTextInput")

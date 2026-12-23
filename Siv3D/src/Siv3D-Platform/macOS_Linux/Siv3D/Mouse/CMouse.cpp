@@ -27,6 +27,23 @@ namespace s3d
 	CMouse::~CMouse()
 	{
 		LOG_SCOPED_DEBUG("CMouse::~CMouse()");
+
+		if (not m_window)
+		{
+			return;
+		}
+
+		// Window outlives Mouse. GLFW setters return the previous callback,
+		// so preserve any replacement installed since init().
+		const auto detach = [this](auto setCallback, auto ours)
+		{
+			if (const auto current = setCallback(m_window, nullptr); current && (current != ours))
+			{
+				setCallback(m_window, current);
+			}
+		};
+		detach(::glfwSetMouseButtonCallback, OnMouseButtonUpdated);
+		detach(::glfwSetScrollCallback, OnScroll);
 	}
 
 	////////////////////////////////////////////////////////////////

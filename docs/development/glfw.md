@@ -39,6 +39,13 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
   rewrites its key equivalent) and reapply collection behavior after style or
   monitor changes to keep fullscreen Spaces disabled. Title-bar/Zoom controls
   and unconfigured GLFW windows keep native behavior.
+- **Input during shutdown**: Mouse and Pentablet are released before Window.
+  GLFW clears callbacks one window at a time. Closing another window can pump
+  Cocoa events for the still-open engine window. Detach the engine's mouse
+  callbacks while its window is valid. Tablet events bypass GLFW's callback
+  table, so check engine availability at the two pen entry points. This relies
+  on synchronous main-thread dispatch. A worker thread would need separate
+  lifetime synchronization.
 - **Keyboard integration**
   ([CKeyboard.cpp](../../Siv3D/src/Siv3D-Platform/macOS_Linux/Siv3D/Keyboard/CKeyboard.cpp)):
   Backslash and JIS yen share Siv3D input code `0xDC` (states combined once per
@@ -65,10 +72,13 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
    `cocoa_time.c/.h` -> `macos_time.c/.h` and `xkb_unicode.h` was removed;
    `QuartzCore` is linked by the macOS app).
 2. Run `./macOS/validate-projects.sh`,
-   `./macOS/run-tests.sh '--test-case=GLFW.*,Keyboard.*'`, and the full
-   `./macOS/run-tests.sh` outside the sandbox, plus
+   `./macOS/run-tests.sh '--test-case=GLFW.*,Keyboard.*'`,
+   `./macOS/run-tests.sh --test-verbose '--test-case=Shutdown.glfw_pen_events_during_window_close'`,
+   and the full `./macOS/run-tests.sh` outside the sandbox, plus
    [GLFWCompatibility.md](../../Test/Manual/GLFWCompatibility.md) for physical
-   JIS keyboard, mixed-DPI, drag, and tablet checks.
+   JIS keyboard, mixed-DPI, drag, and tablet checks. The window closes after
+   Catch reports its results. Check for `GLFW pen callbacks returned` in the
+   shutdown log and a zero process exit code.
 3. Verify `ThirdParty.md`, `LicenseList.hpp`, LF line endings, `git diff --check`,
    and `python3 tools/check_docs.py`.
 
