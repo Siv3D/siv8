@@ -102,6 +102,28 @@ repository root outside the sandbox.
 python3 app-dev/test_run.py -v RunnerTests.test_macos_release_library
 ```
 
+### Windows precompiled headers and parallel compilation
+
+Keep [EnginePCH.hpp](../../WindowsDesktop/EnginePCH.hpp) limited to stable,
+widely used standard headers. Every change to it rebuilds its consumers.
+Keep each source's own includes so shared code also builds without this PCH.
+
+In [Siv3D.vcxproj](../../WindowsDesktop/Siv3D.vcxproj), `SetEnginePCH` runs
+after all source groups are loaded and before MSBuild resolves PCH dependencies.
+It force-includes the header only for shared and Windows engine C++ sources
+whose preprocessor definitions match the PCH creator's. Keep C sources,
+vendored code and files with custom definitions out of this group.
+
+The [test PCH](../../WindowsDesktop/pch.h) uses the
+[shared test prefix](../../Test/Siv3DTestPCH.hpp) for Siv3D and Catch2.
+Compile the [Catch2 implementation](#catch2) separately without forced includes.
+
+The engine enables `MultiProcCL` so MSBuild can schedule files with different
+compiler options together while respecting the PCH dependency. To compare with
+MSVC's `/MP` batches, pass `/p:MultiProcCL=false` to MSBuild. Keep `/m` and
+`/p:CL_MPCount` fixed across runs and compare elapsed times for both a clean
+build and a one-file edit.
+
 ### Windows Release test optimization
 
 Both x64 projects use `/O2` with `WholeProgramOptimization=false` in Release.
