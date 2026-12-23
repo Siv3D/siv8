@@ -672,6 +672,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\TIFFDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\PPMEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\TIFFEncoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\WebPDecoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\WebPEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImagePixelFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageProcessing.hpp" />
@@ -1514,6 +1516,9 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffconf.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffio.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffvers.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\decode.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\encode.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\types.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libpng\pnglibconf.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\mimalloc\mimalloc-new-delete.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\PDFium\fpdfview.h" />
@@ -2218,6 +2223,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFEncoder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\WebPDecoder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\WebPEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImagePixelFormat\SivImagePixelFormat.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImagePixel\SivImagePixel.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageProcessing.cpp" />

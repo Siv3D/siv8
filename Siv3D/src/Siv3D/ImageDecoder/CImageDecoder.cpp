@@ -22,6 +22,7 @@
 # include <Siv3D/ImageFormat/TGADecoder.hpp>
 # include <Siv3D/ImageFormat/PPMDecoder.hpp>
 # include <Siv3D/ImageFormat/TIFFDecoder.hpp>
+# include <Siv3D/ImageFormat/WebPDecoder.hpp>
 # include <Siv3D/ImageFormat/PPM/PPMHeader.hpp>
 
 namespace s3d
@@ -131,6 +132,7 @@ namespace s3d
 		m_decoders.push_back(std::make_unique<TGADecoder>());
 		m_decoders.push_back(std::make_unique<PPMDecoder>());
 		m_decoders.push_back(std::make_unique<TIFFDecoder>());
+		m_decoders.push_back(std::make_unique<WebPDecoder>());
 	}
 
 	////////////////////////////////////////////////////////////////

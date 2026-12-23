@@ -869,9 +869,8 @@
 # include <Siv3D/TIFFCompression.hpp> // TIFF の可逆圧縮方式
 # include <Siv3D/ImageFormat/TIFFDecoder.hpp> // TIFF 画像の読み込み（16 ビットグレースケールにも対応）
 # include <Siv3D/ImageFormat/TIFFEncoder.hpp> // TIFF 画像の書き出しと圧縮方式の指定
-//# include <Siv3D/WebPMethod.hpp>
-//# include <Siv3D/ImageFormat/WebPDecoder.hpp>
-//# include <Siv3D/ImageFormat/WebPEncoder.hpp>
+# include <Siv3D/ImageFormat/WebPDecoder.hpp> // WebP 静止画の読み込み
+# include <Siv3D/ImageFormat/WebPEncoder.hpp> // WebP 静止画の可逆保存・画質を指定した非可逆保存
 //# include <Siv3D/ImageFormat/JPEG2000Decoder.hpp>
 //# include <Siv3D/ImageFormat/JPEG2000Encoder.hpp>
 

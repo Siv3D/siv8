@@ -18,6 +18,7 @@
 # include <Siv3D/ImageFormat/TGAEncoder.hpp>
 # include <Siv3D/ImageFormat/PPMEncoder.hpp>
 # include <Siv3D/ImageFormat/TIFFEncoder.hpp>
+# include <Siv3D/ImageFormat/WebPEncoder.hpp>
 
 namespace s3d
 {
@@ -60,6 +61,7 @@ namespace s3d
 		m_encoders.push_back(std::make_unique<TGAEncoder>());
 		m_encoders.push_back(std::make_unique<PPMEncoder>());
 		m_encoders.push_back(std::make_unique<TIFFEncoder>());
+		m_encoders.push_back(std::make_unique<WebPEncoder>());
 	}
 
 	////////////////////////////////////////////////////////////////

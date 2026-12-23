@@ -10,6 +10,7 @@
 - [QR コードの生成](#qr-コードの生成) と v0.6 からの移行。
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [TIFF](#tiff-画像の読み込みと保存) の可逆圧縮、アルファ、16 ビットの画素値。
+- [WebP](#webp-静止画の読み込みと保存) の可逆保存と写真向けの画質指定。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
 - [stb_image_resize2 の保守](../development/third-party.md#stb_image_resize2):
@@ -442,6 +443,40 @@ Reader の現在位置をオフセットの基準とし、先読みで入出力�
 libtiff 内部の割り当てにもハンドルごとに 1 回 256 MiB、合計 512 MiB の上限を設けている。
 
 [TIFF のテスト](../../Test/Test_TIFF.cpp) は `TIFF.*` で実行できる。
+
+## WebP 静止画の読み込みと保存
+
+[WebPDecoder](../../Siv3D/include/Siv3D/ImageFormat/WebPDecoder.hpp) は VP8・VP8L と、
+アルファチャンネルなどを含む VP8X の静止画を読み込む。アニメーションは画像情報の取得も含めて対象外。
+Reader の現在位置から最大 30 バイトの先読みで画像情報を取得できる。画像本体の破損はデコード時に判明することがある。
+デコードでは RIFF の宣言範囲だけを読み、RGBA を直接 `Image` に展開する。メタデータは再保存しない。
+
+- ゲーム素材は `image.save(U"sprite.webp")` で可逆保存する。格納値を未乗算として扱うので、
+  再保存する画像は `Image{ path, PremultiplyAlpha::No }` で読み込む。
+  完全透明な画素の RGB を維持するために [libwebp](../development/third-party.md#libwebp) の
+  `exact` を有効にしている。[アルファの扱い](#アルファと色空間) も参照。
+- 写真には `WebPEncoder{}.saveLossy(image, path, 90)` を使う。RGB を非可逆圧縮し、
+  アルファ値は保持する。品質 100 でも RGB が変わり得る。
+  v0.6 の [WebPEncoder](https://github.com/Siv3D/OpenSiv3D/blob/v0.6.16/Siv3D/src/Siv3D/ImageFormat/WebP/WebPEncoder.cpp)
+  での既定の保存方法に相当する。
+- [WebPEncoder](../../Siv3D/include/Siv3D/ImageFormat/WebPEncoder.hpp) の `encode()` と
+  `encodeLossy()` は Blob を返す。Writer を渡すと圧縮結果全体の Blob を作らずに書き出せる。
+  libwebp のエンコード上限は各辺 16,383 px で、`Image` の上限より 1 px 小さい。
+
+[WebP のテスト](../../Test/Test_WebP.cpp) は `WebP.*` で実行できる。
+`WebPBenchmark.photo` は同じ `example/bay.jpg` を一度読み込み、PNG、可逆 WebP、
+品質 90 の JPEG と非可逆 WebP の出力サイズとメモリへのエンコード時間（3 回の中央値）を比較する。
+形式間で同じ品質値を指定しても知覚上の画質は一致しない。
+
+Apple M2、macOS arm64、Debug の実行例（2560×1440、libwebp は Release ビルド）。
+写真では可逆 WebP の圧縮に時間がかかる。連続した書き出しでは処理時間も考慮して方式を選ぶ。
+
+| 出力 | バイト数 | エンコード時間 (ms) |
+|---|---:|---:|
+| PNG（既定） | 6,591,467 | 265 |
+| WebP（可逆） | 3,889,492 | 2,649 |
+| JPEG（品質 90） | 1,300,065 | 122 |
+| WebP（非可逆、品質 90） | 1,178,532 | 459 |
 
 ## PNG の圧縮設定
 

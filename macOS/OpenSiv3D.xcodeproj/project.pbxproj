@@ -133,6 +133,7 @@
 		D54349F420414C198F9478A1 /* Test_PNGEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 56757DCCF69C4082B149181E /* Test_PNGEncoder.cpp */; };
 		82ECD108875046A1A2432DF3 /* Test_PPM.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 74C2376EB4D644A0A3843331 /* Test_PPM.cpp */; };
 		9F5B70821F07478194CBF228 /* Test_TIFF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 17280671A073453BB4F84451 /* Test_TIFF.cpp */; };
+		7004256E6C024F76AECD23C8 /* Test_WebP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A4D02EFE24004F55826C594A /* Test_WebP.cpp */; };
 		AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */; };
 		6AD339A110194FC098CE3360 /* Test_MetalInternalTexture2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1D304A71C72D4F6B85DBAEF6 /* Test_MetalInternalTexture2D.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		6B33913B595F8CB0EDBA09B1 /* Test_BigInt.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B369622B957860456E509653 /* Test_BigInt.cpp */; };
@@ -1452,6 +1453,9 @@
 		97B18CF3B61349958A7BDBA0 /* tiffconf.h in Headers */ = {isa = PBXBuildFile; fileRef = 9CEB327A9E8D48F984672033 /* tiffconf.h */; };
 		6A94A58C931C45B783C5A8E3 /* tiffio.h in Headers */ = {isa = PBXBuildFile; fileRef = F6F077C36C9C452A80443CC5 /* tiffio.h */; };
 		FAA6F968CD4941ADB460AB97 /* tiffvers.h in Headers */ = {isa = PBXBuildFile; fileRef = A3775B44650B4E55AE979AFD /* tiffvers.h */; };
+		5E2CF556E25B449A94E65114 /* decode.h in Headers */ = {isa = PBXBuildFile; fileRef = 2CF438D199CC42D78D952677 /* decode.h */; };
+		F6DCF913937D47F496AE612F /* encode.h in Headers */ = {isa = PBXBuildFile; fileRef = 38958F838332464A8C657481 /* encode.h */; };
+		BF712D616ED74474871F4068 /* types.h in Headers */ = {isa = PBXBuildFile; fileRef = 70806D8C44CC4BF290589A58 /* types.h */; };
 		F9528CA12BC1208B00222F45 /* pnglibconf.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528C9D2BC1208B00222F45 /* pnglibconf.h */; };
 		F9528CA52BC1209900222F45 /* zconf.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528CA22BC1209900222F45 /* zconf.h */; };
 		F9528CA62BC1209900222F45 /* zlib.h in Headers */ = {isa = PBXBuildFile; fileRef = F9528CA32BC1209900222F45 /* zlib.h */; };
@@ -2062,6 +2066,8 @@
 		F98605302BD10478006A4C0F /* TGAEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F986052E2BD10478006A4C0F /* TGAEncoder.hpp */; };
 		2B545DAF4B724B80B88AEEA5 /* PPMEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4105B929EEDD4F5885777564 /* PPMEncoder.hpp */; };
 		ACA6BFB7135D45EC80873E5B /* TIFFEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 03E3FFB2CD5A45938EFECAA3 /* TIFFEncoder.hpp */; };
+		B2678872B4B04D4E80A1351F /* WebPDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B8B9E34F88D54626965E27F1 /* WebPDecoder.hpp */; };
+		F08124920BE6497981275058 /* WebPEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 37231E87B0B64406A3486123 /* WebPEncoder.hpp */; };
 		F98605322BD10495006A4C0F /* SivImageFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F98605312BD10495006A4C0F /* SivImageFormat.cpp */; };
 		F98605372BD1049D006A4C0F /* TGADecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F98605332BD1049D006A4C0F /* TGADecoder.cpp */; };
 		AB988B9AC211448A84D6EB7D /* PPMDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B4A96E16FD664A3CB883EC2A /* PPMDecoder.cpp */; settings = {COMPILER_FLAGS = "$(SIV3D_PPM_OPTIMIZATION)"; }; };
@@ -2069,6 +2075,8 @@
 		F98605382BD1049D006A4C0F /* TGAEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F98605342BD1049D006A4C0F /* TGAEncoder.cpp */; };
 		40298E45583D48D0B489991A /* PPMEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 62AFFDBD6CAB412991B96CE3 /* PPMEncoder.cpp */; settings = {COMPILER_FLAGS = "$(SIV3D_PPM_OPTIMIZATION)"; }; };
 		57FBAC167AAF4D549C24DB35 /* TIFFEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 723F82682AAB47E9A04027F1 /* TIFFEncoder.cpp */; };
+		AAAFDD51640C439A88AD3CBD /* WebPDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0CDEF80658B342ACAFB10842 /* WebPDecoder.cpp */; };
+		20A649085FB249888B1FB4BB /* WebPEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F184E9040C0C4B7692EB1577 /* WebPEncoder.cpp */; };
 		F98605392BD1049D006A4C0F /* TGAHeader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605352BD1049D006A4C0F /* TGAHeader.hpp */; };
 		EFD5C53DA0EF40E8B84A072C /* PPMHeader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = EB0CADEECF8A42D6946A681B /* PPMHeader.hpp */; };
 		6A2A55F73A7946B7940246F2 /* TIFFCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 113E78DD97084C19835CF535 /* TIFFCommon.hpp */; };
@@ -2738,6 +2746,8 @@
 		F9DD966E2F13F0000026DFA5 /* Subdivision2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD966C2F13F0000026DFA5 /* Subdivision2D.cpp */; };
 		F9E5FC1A2BC12C370081A4F7 /* libpng16.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F9E5FC182BC12C340081A4F7 /* libpng16.a */; };
 		9FBC70B9C931476DBC484F0A /* libtiff.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E98A47C4FB0459480729911 /* libtiff.a */; };
+		4DD594D6300445149EAFD591 /* libwebp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = FA6FB8957DBE4752B732D1F7 /* libwebp.a */; };
+		0A0DF961968A4712867049E7 /* libsharpyuv.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 586D3AC7623D47CC85C04ED3 /* libsharpyuv.a */; };
 		F9E5FC1B2BC12C3D0081A4F7 /* libz.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F9E5FC162BC12C340081A4F7 /* libz.a */; };
 		F9E5FC1E2BC13CAB0081A4F7 /* JPEGDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E5FC1C2BC13CAB0081A4F7 /* JPEGDecoder.hpp */; };
 		F9E5FC1F2BC13CAB0081A4F7 /* JPEGEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E5FC1D2BC13CAB0081A4F7 /* JPEGEncoder.hpp */; };
@@ -3407,6 +3417,7 @@
 		56757DCCF69C4082B149181E /* Test_PNGEncoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_PNGEncoder.cpp; sourceTree = "<group>"; };
 		74C2376EB4D644A0A3843331 /* Test_PPM.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_PPM.cpp; sourceTree = "<group>"; };
 		17280671A073453BB4F84451 /* Test_TIFF.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TIFF.cpp; sourceTree = "<group>"; };
+		A4D02EFE24004F55826C594A /* Test_WebP.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_WebP.cpp; sourceTree = "<group>"; };
 		5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AudioCodecIO.cpp; sourceTree = "<group>"; };
 		A403899099D54D8E9C9D0A6C /* Test_MetalFrameErrors.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalFrameErrors.cpp; sourceTree = "<group>"; };
 		790149570411458B9653FABF /* Test_ScenePresentation.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_ScenePresentation.cpp; sourceTree = "<group>"; };
@@ -4784,6 +4795,9 @@
 		9CEB327A9E8D48F984672033 /* tiffconf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = tiffconf.h; sourceTree = "<group>"; };
 		F6F077C36C9C452A80443CC5 /* tiffio.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = tiffio.h; sourceTree = "<group>"; };
 		A3775B44650B4E55AE979AFD /* tiffvers.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = tiffvers.h; sourceTree = "<group>"; };
+		2CF438D199CC42D78D952677 /* decode.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = decode.h; sourceTree = "<group>"; };
+		38958F838332464A8C657481 /* encode.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = encode.h; sourceTree = "<group>"; };
+		70806D8C44CC4BF290589A58 /* types.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = types.h; sourceTree = "<group>"; };
 		F9528C9D2BC1208B00222F45 /* pnglibconf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = pnglibconf.h; sourceTree = "<group>"; };
 		F9528CA22BC1209900222F45 /* zconf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zconf.h; sourceTree = "<group>"; };
 		F9528CA32BC1209900222F45 /* zlib.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = zlib.h; sourceTree = "<group>"; };
@@ -5279,6 +5293,8 @@
 		F986052E2BD10478006A4C0F /* TGAEncoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TGAEncoder.hpp; sourceTree = "<group>"; };
 		4105B929EEDD4F5885777564 /* PPMEncoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PPMEncoder.hpp; sourceTree = "<group>"; };
 		03E3FFB2CD5A45938EFECAA3 /* TIFFEncoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TIFFEncoder.hpp; sourceTree = "<group>"; };
+		B8B9E34F88D54626965E27F1 /* WebPDecoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = WebPDecoder.hpp; sourceTree = "<group>"; };
+		37231E87B0B64406A3486123 /* WebPEncoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = WebPEncoder.hpp; sourceTree = "<group>"; };
 		F98605312BD10495006A4C0F /* SivImageFormat.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageFormat.cpp; sourceTree = "<group>"; };
 		F98605332BD1049D006A4C0F /* TGADecoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = TGADecoder.cpp; sourceTree = "<group>"; };
 		B4A96E16FD664A3CB883EC2A /* PPMDecoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = PPMDecoder.cpp; sourceTree = "<group>"; };
@@ -5286,6 +5302,8 @@
 		F98605342BD1049D006A4C0F /* TGAEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = TGAEncoder.cpp; sourceTree = "<group>"; };
 		62AFFDBD6CAB412991B96CE3 /* PPMEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = PPMEncoder.cpp; sourceTree = "<group>"; };
 		723F82682AAB47E9A04027F1 /* TIFFEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = TIFFEncoder.cpp; sourceTree = "<group>"; };
+		0CDEF80658B342ACAFB10842 /* WebPDecoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = WebPDecoder.cpp; sourceTree = "<group>"; };
+		F184E9040C0C4B7692EB1577 /* WebPEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = WebPEncoder.cpp; sourceTree = "<group>"; };
 		F98605352BD1049D006A4C0F /* TGAHeader.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TGAHeader.hpp; sourceTree = "<group>"; };
 		EB0CADEECF8A42D6946A681B /* PPMHeader.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PPMHeader.hpp; sourceTree = "<group>"; };
 		113E78DD97084C19835CF535 /* TIFFCommon.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TIFFCommon.hpp; sourceTree = "<group>"; };
@@ -6112,6 +6130,8 @@
 		F9E5FC162BC12C340081A4F7 /* libz.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libz.a; sourceTree = "<group>"; };
 		F9E5FC182BC12C340081A4F7 /* libpng16.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libpng16.a; sourceTree = "<group>"; };
 		7E98A47C4FB0459480729911 /* libtiff.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libtiff.a; sourceTree = "<group>"; };
+		FA6FB8957DBE4752B732D1F7 /* libwebp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libwebp.a; sourceTree = "<group>"; };
+		586D3AC7623D47CC85C04ED3 /* libsharpyuv.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libsharpyuv.a; sourceTree = "<group>"; };
 		F9E5FC1C2BC13CAB0081A4F7 /* JPEGDecoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = JPEGDecoder.hpp; sourceTree = "<group>"; };
 		F9E5FC1D2BC13CAB0081A4F7 /* JPEGEncoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = JPEGEncoder.hpp; sourceTree = "<group>"; };
 		F9E5FC202BC13CD00081A4F7 /* JPEGDecoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = JPEGDecoder.cpp; sourceTree = "<group>"; };
@@ -6682,6 +6702,8 @@
 				F9FD0D0B2D1DABA000A584CE /* libopencv_imgproc.a in Frameworks */,
 				F9E5FC1A2BC12C370081A4F7 /* libpng16.a in Frameworks */,
 				9FBC70B9C931476DBC484F0A /* libtiff.a in Frameworks */,
+				4DD594D6300445149EAFD591 /* libwebp.a in Frameworks */,
+				0A0DF961968A4712867049E7 /* libsharpyuv.a in Frameworks */,
 				F9E5FC1B2BC12C3D0081A4F7 /* libz.a in Frameworks */,
 				2CA1A884240BA55100ED4230 /* libSiv3D.a in Frameworks */,
 				F90000013000000000000008 /* libSiv3DSkiaPathOps.a in Frameworks */,
@@ -6810,6 +6832,7 @@
 				F9E5FC282BC13F950081A4F7 /* libturbojpeg.a */,
 				F9E5FC192BC12C340081A4F7 /* libpng */,
 				70EA9FF65E19431BA2E2F3B6 /* libtiff */,
+				0DFAB1B0F13C494F8F0875BC /* libwebp */,
 				F9E5FC172BC12C340081A4F7 /* zlib */,
 				F9ED1F672B931C3F00028F83 /* libboost_filesystem.a */,
 				F9190F272B8EEDFB00667E3B /* Foundation.framework */,
@@ -7167,6 +7190,7 @@
 				56757DCCF69C4082B149181E /* Test_PNGEncoder.cpp */,
 				74C2376EB4D644A0A3843331 /* Test_PPM.cpp */,
 				17280671A073453BB4F84451 /* Test_TIFF.cpp */,
+				A4D02EFE24004F55826C594A /* Test_WebP.cpp */,
 				5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */,
 				F317E375B37CAD38878B805B /* Test_Wave.cpp */,
 				20DCE9C2695B4C3A859FF984 /* Test_WaveProcessing.cpp */,
@@ -7677,6 +7701,7 @@
 				F9E5FC262BC13CF00081A4F7 /* libjpeg-turbo */,
 				F9528C9E2BC1208B00222F45 /* libpng */,
 				E5E81E1663C34C758B73E34E /* libtiff */,
+				ADAA71815714478B9F52F990 /* libwebp */,
 				F9070A812B9DEB5900383E4D /* mimalloc */,
 				F9797E002F62766700518D26 /* PDFium */,
 				F9528CA42BC1209900222F45 /* zlib */,
@@ -10835,6 +10860,8 @@
 				992165D35E2D40A5A8A511A1 /* TIFFDecoder.hpp */,
 				4105B929EEDD4F5885777564 /* PPMEncoder.hpp */,
 				03E3FFB2CD5A45938EFECAA3 /* TIFFEncoder.hpp */,
+				B8B9E34F88D54626965E27F1 /* WebPDecoder.hpp */,
+				37231E87B0B64406A3486123 /* WebPEncoder.hpp */,
 			);
 			path = ImageFormat;
 			sourceTree = "<group>";
@@ -10870,6 +10897,7 @@
 				F98605362BD1049D006A4C0F /* TGA */,
 				04C00D2F2ABC49CE9D71CBD8 /* PPM */,
 				AC7861FFEA5D4073B391758C /* TIFF */,
+				9330A4B011E64B8A9E04B0DD /* WebP */,
 			);
 			path = ImageFormat;
 			sourceTree = "<group>";
@@ -10926,6 +10954,17 @@
 				A3775B44650B4E55AE979AFD /* tiffvers.h */,
 			);
 			path = libtiff;
+			sourceTree = "<group>";
+		};
+		ADAA71815714478B9F52F990 /* libwebp */ = {
+			isa = PBXGroup;
+			children = (
+				2CF438D199CC42D78D952677 /* decode.h */,
+				38958F838332464A8C657481 /* encode.h */,
+				70806D8C44CC4BF290589A58 /* types.h */,
+			);
+			name = libwebp;
+			path = libwebp/webp;
 			sourceTree = "<group>";
 		};
 		F9528CA42BC1209900222F45 /* zlib */ = {
@@ -12100,6 +12139,15 @@
 				723F82682AAB47E9A04027F1 /* TIFFEncoder.cpp */,
 			);
 			path = TIFF;
+			sourceTree = "<group>";
+		};
+		9330A4B011E64B8A9E04B0DD /* WebP */ = {
+			isa = PBXGroup;
+			children = (
+				0CDEF80658B342ACAFB10842 /* WebPDecoder.cpp */,
+				F184E9040C0C4B7692EB1577 /* WebPEncoder.cpp */,
+			);
+			path = WebP;
 			sourceTree = "<group>";
 		};
 		F986053B2BD104B4006A4C0F /* ImagePixelFormat */ = {
@@ -13676,6 +13724,16 @@
 			path = ../Siv3D/lib/macOS/libtiff;
 			sourceTree = "<group>";
 		};
+		0DFAB1B0F13C494F8F0875BC /* libwebp */ = {
+			isa = PBXGroup;
+			children = (
+				FA6FB8957DBE4752B732D1F7 /* libwebp.a */,
+				586D3AC7623D47CC85C04ED3 /* libsharpyuv.a */,
+			);
+			name = libwebp;
+			path = ../Siv3D/lib/macOS/libwebp;
+			sourceTree = "<group>";
+		};
 		F9E5FC222BC13CD00081A4F7 /* JPEG */ = {
 			isa = PBXGroup;
 			children = (
@@ -14739,6 +14797,8 @@
 				F98605302BD10478006A4C0F /* TGAEncoder.hpp in Headers */,
 				2B545DAF4B724B80B88AEEA5 /* PPMEncoder.hpp in Headers */,
 				ACA6BFB7135D45EC80873E5B /* TIFFEncoder.hpp in Headers */,
+				B2678872B4B04D4E80A1351F /* WebPDecoder.hpp in Headers */,
+				F08124920BE6497981275058 /* WebPEncoder.hpp in Headers */,
 				F986FA7B2BCFB53B006A4C0F /* ftcolor.h in Headers */,
 				F9CD6A132DE2270000EFA782 /* GlyphInfo.ipp in Headers */,
 				F9070C5C2B9F175000383E4D /* HardwareRNG.ipp in Headers */,
@@ -15587,6 +15647,9 @@
 				97B18CF3B61349958A7BDBA0 /* tiffconf.h in Headers */,
 				6A94A58C931C45B783C5A8E3 /* tiffio.h in Headers */,
 				FAA6F968CD4941ADB460AB97 /* tiffvers.h in Headers */,
+				5E2CF556E25B449A94E65114 /* decode.h in Headers */,
+				F6DCF913937D47F496AE612F /* encode.h in Headers */,
+				BF712D616ED74474871F4068 /* types.h in Headers */,
 				F9528B7A2BB708A700222F45 /* LicenseList.hpp in Headers */,
 				F986FA5E2BCFB53B006A4C0F /* ftdebug.h in Headers */,
 				F98601DD2BCFBB53006A4C0F /* SkLineClipper.h in Headers */,
@@ -16689,6 +16752,7 @@
 				D54349F420414C198F9478A1 /* Test_PNGEncoder.cpp in Sources */,
 				82ECD108875046A1A2432DF3 /* Test_PPM.cpp in Sources */,
 				9F5B70821F07478194CBF228 /* Test_TIFF.cpp in Sources */,
+				7004256E6C024F76AECD23C8 /* Test_WebP.cpp in Sources */,
 				AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */,
 				BFBDC05B28387ABE5F218BFF /* Test_Wave.cpp in Sources */,
 				0FD6B7C443784EDDB83A81C1 /* Test_WaveProcessing.cpp in Sources */,
@@ -17652,6 +17716,8 @@
 				F98605382BD1049D006A4C0F /* TGAEncoder.cpp in Sources */,
 				40298E45583D48D0B489991A /* PPMEncoder.cpp in Sources */,
 				57FBAC167AAF4D549C24DB35 /* TIFFEncoder.cpp in Sources */,
+				AAAFDD51640C439A88AD3CBD /* WebPDecoder.cpp in Sources */,
+				20A649085FB249888B1FB4BB /* WebPEncoder.cpp in Sources */,
 				F9797EB22F667F3300518D26 /* CMediaTranscoder.cpp in Sources */,
 				F9528C262BBF026F00222F45 /* zstd_compress_superblock.c in Sources */,
 				F98605992BE3314D006A4C0F /* CCursorStyle.cpp in Sources */,
@@ -17799,6 +17865,7 @@
 					"../Siv3D/lib/macOS/libjpeg-turbo",
 					../Siv3D/lib/macOS/libpng,
 					../Siv3D/lib/macOS/libtiff,
+					../Siv3D/lib/macOS/libwebp,
 					../Siv3D/lib/macOS/opencv,
 					../Siv3D/lib/macOS/zlib,
 					../Siv3D/lib/macOS/siv3d,
@@ -17874,6 +17941,7 @@
 					"../Siv3D/lib/macOS/libjpeg-turbo",
 					../Siv3D/lib/macOS/libpng,
 					../Siv3D/lib/macOS/libtiff,
+					../Siv3D/lib/macOS/libwebp,
 					../Siv3D/lib/macOS/opencv,
 					../Siv3D/lib/macOS/zlib,
 					../Siv3D/lib/macOS/siv3d,

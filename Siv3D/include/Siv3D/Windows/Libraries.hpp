@@ -42,6 +42,8 @@
 	# pragma comment (lib, "libjpeg-turbo/turbojpeg-static" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libpng/libpng16" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libtiff/tiff" SIV3D_DEBUG_LIB_SUFFIX(_d))
+	# pragma comment (lib, "libwebp/libwebp" SIV3D_DEBUG_LIB_SUFFIX(_d))
+	# pragma comment (lib, "libwebp/libsharpyuv" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "opencv/opencv_core4100" SIV3D_DEBUG_LIB_SUFFIX(d))
 	# pragma comment (lib, "opencv/opencv_imgproc4100" SIV3D_DEBUG_LIB_SUFFIX(d))
 	# pragma comment (lib, "zlib/zlib" SIV3D_DEBUG_LIB_SUFFIX(d))

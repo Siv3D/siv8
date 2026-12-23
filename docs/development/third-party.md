@@ -469,6 +469,42 @@ configuration. Set `CMAKE_POLICY_DEFAULT_CMP0091=NEW` when using
 `libtiff/tiff.lib` and `libtiff/tiff_d.lib` under `Siv3D/lib/Windows`
 for the [link directives](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
 
+## libwebp
+
+Use the [1.6.0 release archive](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz)
+with SHA-256 `e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564`.
+The [still image codecs](../image/README.md#webp-静止画の読み込みと保存) need the
+combined `webp` target and its `sharpyuv` dependency. Building only this target
+avoids shipping a second decoder, mux/demux libraries or CLI tools. Keep
+SIMD enabled for the target architecture. The wrapper uses neither the worker
+threads nor the near-lossless mode.
+
+On macOS, extract the verified archive under `$work` and use a fresh build tree.
+
+```sh
+cmake -S "$work/libwebp-1.6.0" -B "$work/build" -G "Unix Makefiles" \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=14.6 -DBUILD_SHARED_LIBS=OFF -DWEBP_LINK_STATIC=ON -DWEBP_ENABLE_SIMD=ON \
+  -DWEBP_USE_THREAD=OFF -DWEBP_NEAR_LOSSLESS=OFF -DWEBP_BUILD_LIBWEBPMUX=OFF \
+  -DWEBP_BUILD_CWEBP=OFF -DWEBP_BUILD_DWEBP=OFF -DWEBP_BUILD_VWEBP=OFF \
+  -DWEBP_BUILD_WEBPINFO=OFF -DWEBP_BUILD_WEBPMUX=OFF -DWEBP_BUILD_ANIM_UTILS=OFF \
+  -DWEBP_BUILD_GIF2WEBP=OFF -DWEBP_BUILD_IMG2WEBP=OFF -DWEBP_BUILD_EXTRAS=OFF
+ZERO_AR_DATE=1 cmake --build "$work/build" --target webp --parallel 4
+```
+
+Copy `libwebp.a` and `libsharpyuv.a` from the build directory, plus `COPYING`
+and `PATENTS` from the source root, into [libwebp](../../Siv3D/lib/macOS/libwebp/).
+Keep the release's `src/webp/{decode,encode,types}.h` together in the
+[private headers](../../Siv3D/src/ThirdParty-prebuilt/libwebp/webp/).
+The disclaimer in `COPYING` uses “HOLDER” where the shared BSD macro uses
+“OWNER”, so preserve the original wording in the runtime license list.
+
+For [Windows x64](#windows-x64-static-libraries), use the same WebP switches
+and package `libwebp.lib` and `libsharpyuv.lib` (Debug suffix `_d`) with
+the same notices under `Siv3D/lib/Windows/libwebp/`. Verify the pair against
+the shared headers using both exact RGBA and lossy RGB with lossless alpha.
+This dependency is independent of libtiff's disabled WebP compression.
+
 ## metal-cpp
 
 - Update `Foundation/`, `Metal/` and `QuartzCore/` together under

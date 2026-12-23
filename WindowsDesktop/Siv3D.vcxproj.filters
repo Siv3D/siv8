@@ -430,6 +430,9 @@
     <Filter Include="src\ThirdParty-prebuilt\libtiff">
       <UniqueIdentifier>{7e14b9a6-e753-4100-9a82-c3b0a6fb3219}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\ThirdParty-prebuilt\libwebp">
+      <UniqueIdentifier>{4b6c3abc-56e6-4b13-8113-3fcd559d187f}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\ImageFormat\PNG">
       <UniqueIdentifier>{04a1644e-69c4-4565-b9b6-3e89a74eeed7}</UniqueIdentifier>
     </Filter>
@@ -582,6 +585,9 @@
     </Filter>
     <Filter Include="src\Siv3D\ImageFormat\TIFF">
       <UniqueIdentifier>{341720fb-cc39-418d-bcfd-89dceeb0d57e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\ImageFormat\WebP">
+      <UniqueIdentifier>{7ea76cc9-a4dd-4190-a9f9-335ccdfaae5b}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\ImagePixelFormat">
       <UniqueIdentifier>{51e62a79-1e0c-4551-b908-19614a92ea8b}</UniqueIdentifier>
@@ -3054,6 +3060,15 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffvers.h">
       <Filter>src\ThirdParty-prebuilt\libtiff</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\decode.h">
+      <Filter>src\ThirdParty-prebuilt\libwebp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\encode.h">
+      <Filter>src\ThirdParty-prebuilt\libwebp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\types.h">
+      <Filter>src\ThirdParty-prebuilt\libwebp</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libpng\pnglibconf.h">
       <Filter>src\ThirdParty-prebuilt\libpng</Filter>
     </ClInclude>
@@ -3904,6 +3919,12 @@
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\TIFFEncoder.hpp">
+      <Filter>include\Siv3D\ImageFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\WebPDecoder.hpp">
+      <Filter>include\Siv3D\ImageFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\WebPEncoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\PPMDecoder.hpp">
@@ -8185,6 +8206,12 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFEncoder.cpp">
       <Filter>src\Siv3D\ImageFormat\TIFF</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\WebPDecoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\WebP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\WebPEncoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\WebP</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SivImageFormat.cpp">
       <Filter>src\Siv3D\ImageFormat</Filter>
