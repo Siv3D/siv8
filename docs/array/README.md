@@ -106,15 +106,21 @@ to `bool`.
 
 ## Validation
 
-[Array tests](../../Test/Test_Array.cpp) exercise value results, rejected borrowing
-expressions, generic element types, allocator identity, storage reuse, and
-parallel exceptions. Run the documented macOS workflow from the repository root:
+See the [test guide](testing.md) for the API tests, exception injection,
+deterministic model checks, bool storage boundaries, and isolated ASan/UBSan
+and coverage runs. To run the Array cases and the full suite, use the
+[host workflow](../development/README.md#build-and-test) from the repository root.
+
+### macOS
 
 ```sh
 ./macOS/run-tests.sh '--test-case=Array*'
 ./macOS/run-tests.sh
 ```
 
-The [test strategy and instrumentation guide](testing.md) describes exception
-injection, deterministic model checks, bool storage boundaries, and isolated
-ASan/UBSan and coverage runs.
+### Windows
+
+```powershell
+./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=Array*'
+./WindowsDesktop/run-tests.ps1
+```

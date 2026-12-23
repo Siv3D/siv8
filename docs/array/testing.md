@@ -1,10 +1,12 @@
 # Testing Array
 
-The normal engine suite combines three complementary sources:
+The normal engine suite combines three kinds of tests.
 
-- [API tests](../../Test/Test_Array.cpp) cover values, compile-time acceptance and
-  rejection, reference categories, generic element types, storage reuse, and
-  parallel operations.
+- API tests are split by topic to keep incremental builds small.
+  See [compile-time contracts, construction and allocators](../../Test/Test_Array.cpp),
+  [access, mutation and queries](../../Test/Test_ArrayOperations.cpp),
+  [slicing, ordering and grouping](../../Test/Test_ArrayAlgorithms.cpp), and
+  [random and parallel operations](../../Test/Test_ArrayParallel.cpp).
 - [Exception tests](../../Test/Test_ArrayException.cpp) inject failures at each
   copy, move, or assignment in selected operations and at allocation boundaries.
   They track live objects and allocation ownership, exercise propagating and
@@ -50,10 +52,10 @@ this workflow does not enable LeakSanitizer or ThreadSanitizer.
 is limited to Array source files and code emitted by these two test sources.
 Uninstantiated template members do not contribute to the denominator. Therefore
 this percentage is **not coverage of the whole Array API**; use the annotated
-source to locate untested paths among the operations exercised. The original API
-and parallel tests are not part of this isolated executable.
+source to locate untested paths among the operations exercised. The API tests
+are not part of this isolated executable.
 
 These checks supplement the full macOS suite described in the
-[Array guide](README.md#validation). Both new test sources are also registered in
-the Windows test project; macOS instrumentation does not validate MSVC or the
+[Array guide](README.md#validation). Run the
+[Windows suite](../development/README.md#windows) to exercise MSVC and the
 Windows standard library.

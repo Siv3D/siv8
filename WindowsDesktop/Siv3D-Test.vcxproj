@@ -24,6 +24,9 @@
     <ClCompile Include="..\Test\Test_TestEnvironment.cpp" />
     <ClCompile Include="..\Test\Test_Anchor.cpp" />
     <ClCompile Include="..\Test\Test_Array.cpp" />
+    <ClCompile Include="..\Test\Test_ArrayOperations.cpp" />
+    <ClCompile Include="..\Test\Test_ArrayAlgorithms.cpp" />
+    <ClCompile Include="..\Test\Test_ArrayParallel.cpp" />
     <ClCompile Include="..\Test\Test_ArrayException.cpp" />
     <ClCompile Include="..\Test\Test_ArrayModel.cpp" />
     <ClCompile Include="..\Test\Test_AnimatedImage.cpp" />
@@ -458,6 +461,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Test\ArrayTestHelper.hpp" />
     <ClInclude Include="..\Test\ImageDrawingTestHelper.hpp" />
     <ClInclude Include="..\Test\Mesh3DTestHelper.hpp" />
     <ClInclude Include="..\Test\WindowSceneTestHelper.hpp" />

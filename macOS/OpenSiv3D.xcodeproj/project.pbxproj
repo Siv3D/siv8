@@ -346,6 +346,9 @@
 		82C01CE0A8F141D3A80924F5 /* Test_AppAutomation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		9C52C3FFAE301514F5DDD89C /* Test_Anchor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */; };
 		F90702F62B9DAEB900383E4D /* Test_Array.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B62B9DAEB900383E4D /* Test_Array.cpp */; };
+		85D2F2E6A86653FE9C066BB9 /* Test_ArrayOperations.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DFC94ACC965D520EB2031143 /* Test_ArrayOperations.cpp */; };
+		47669117802E53DBB84591E6 /* Test_ArrayAlgorithms.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E710AF23C774593B90C1447D /* Test_ArrayAlgorithms.cpp */; };
+		2EE28C855A985C1583F806A4 /* Test_ArrayParallel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 736B5A98A50C5269AC7BC611 /* Test_ArrayParallel.cpp */; };
 		F90702F72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp */; };
 		5BB1187A3C1A4B088FCE76AD /* Test_BudouX.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CD83B3D238454D98B9F94111 /* Test_BudouX.cpp */; };
 		F90702F82B9DAEB900383E4D /* Test_Byte.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702B82B9DAEB900383E4D /* Test_Byte.cpp */; };
@@ -3607,6 +3610,9 @@
 		522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AppAutomation.cpp; sourceTree = "<group>"; };
 		2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Anchor.cpp; sourceTree = "<group>"; };
 		F90702B62B9DAEB900383E4D /* Test_Array.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Array.cpp; sourceTree = "<group>"; };
+		DFC94ACC965D520EB2031143 /* Test_ArrayOperations.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ArrayOperations.cpp; sourceTree = "<group>"; };
+		E710AF23C774593B90C1447D /* Test_ArrayAlgorithms.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ArrayAlgorithms.cpp; sourceTree = "<group>"; };
+		736B5A98A50C5269AC7BC611 /* Test_ArrayParallel.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ArrayParallel.cpp; sourceTree = "<group>"; };
 		F90702B72B9DAEB900383E4D /* Test_BinaryFileWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BinaryFileWriter.cpp; sourceTree = "<group>"; };
 		CD83B3D238454D98B9F94111 /* Test_BudouX.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BudouX.cpp; sourceTree = "<group>"; };
 		F90702B82B9DAEB900383E4D /* Test_Byte.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Byte.cpp; sourceTree = "<group>"; };
@@ -5910,6 +5916,7 @@
 		F9A3D31830A1000000C0DE01 /* Mesh3DLoft.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Mesh3DLoft.cpp; sourceTree = "<group>"; };
 		F9A3D31930A1000000C0DE01 /* Test_Mesh3DLoft.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mesh3DLoft.cpp; sourceTree = "<group>"; };
 		F9A3D31A30A1000000C0DE01 /* Test_Mesh3DNormals.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mesh3DNormals.cpp; sourceTree = "<group>"; };
+		2295B3F58A785A43810F9581 /* ArrayTestHelper.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ArrayTestHelper.hpp; sourceTree = "<group>"; };
 		167DC5FEDA7F4F9B8028A6C8 /* ImageDrawingTestHelper.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageDrawingTestHelper.hpp; sourceTree = "<group>"; };
 		F9A3D31B30A1000000C0DE01 /* Mesh3DTestHelper.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mesh3DTestHelper.hpp; sourceTree = "<group>"; };
 		F9A3D31B30A1000000C0DE02 /* WindowSceneTestHelper.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WindowSceneTestHelper.hpp; sourceTree = "<group>"; };
@@ -7020,6 +7027,9 @@
 				522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */,
 				2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */,
 				F90702B62B9DAEB900383E4D /* Test_Array.cpp */,
+				DFC94ACC965D520EB2031143 /* Test_ArrayOperations.cpp */,
+				E710AF23C774593B90C1447D /* Test_ArrayAlgorithms.cpp */,
+				736B5A98A50C5269AC7BC611 /* Test_ArrayParallel.cpp */,
 				9D3A7DCD1591C2DF005A6D60 /* Test_ArrayModel.cpp */,
 				67F13F5FC510165774CCFD0F /* Test_ArrayException.cpp */,
 				F9A8A5C22FC0000000000001 /* Test_AsyncTask.cpp */,
@@ -7360,6 +7370,7 @@
 				F9A3D11830A1000000C0DE01 /* Test_Material.cpp */,
 				F90702CD2B9DAEB900383E4D /* Test_Version.cpp */,
 				F90702CE2B9DAEB900383E4D /* Test_YesNo.cpp */,
+				2295B3F58A785A43810F9581 /* ArrayTestHelper.hpp */,
 				167DC5FEDA7F4F9B8028A6C8 /* ImageDrawingTestHelper.hpp */,
 				F9A3D31B30A1000000C0DE01 /* Mesh3DTestHelper.hpp */,
 				F9A3D31B30A1000000C0DE02 /* WindowSceneTestHelper.hpp */,
@@ -16660,6 +16671,9 @@
 				82C01CE0A8F141D3A80924F5 /* Test_AppAutomation.cpp in Sources */,
 				9C52C3FFAE301514F5DDD89C /* Test_Anchor.cpp in Sources */,
 				F90702F62B9DAEB900383E4D /* Test_Array.cpp in Sources */,
+				85D2F2E6A86653FE9C066BB9 /* Test_ArrayOperations.cpp in Sources */,
+				47669117802E53DBB84591E6 /* Test_ArrayAlgorithms.cpp in Sources */,
+				2EE28C855A985C1583F806A4 /* Test_ArrayParallel.cpp in Sources */,
 				480232B9203337518A6AEE90 /* Test_ArrayModel.cpp in Sources */,
 				E083A35B037003603D798AF8 /* Test_ArrayException.cpp in Sources */,
 				F907030C2B9DAEB900383E4D /* Test_Utility.cpp in Sources */,

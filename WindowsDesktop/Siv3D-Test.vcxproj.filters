@@ -112,6 +112,15 @@
     <ClCompile Include="..\Test\Test_Array.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_ArrayOperations.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_ArrayAlgorithms.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_ArrayParallel.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_ArrayException.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -1084,6 +1093,9 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Test\ArrayTestHelper.hpp">
+      <Filter>Test</Filter>
+    </ClInclude>
     <ClInclude Include="..\Test\ImageDrawingTestHelper.hpp">
       <Filter>Test</Filter>
     </ClInclude>
