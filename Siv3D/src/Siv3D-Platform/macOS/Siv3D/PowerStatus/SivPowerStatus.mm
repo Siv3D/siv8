@@ -11,13 +11,13 @@
 
 # include <Siv3D/Common.hpp>
 # include <Siv3D/PowerStatus.hpp>
+# include <Siv3D/Utility.hpp>
 # import <Foundation/Foundation.h>
 # import <IOKit/ps/IOPowerSources.h>
 # import <IOKit/ps/IOPSKeys.h>
 # include <mutex>
 # include <chrono>
 # include <atomic>
-# include <algorithm>
 
 namespace s3d
 {
@@ -85,12 +85,12 @@ namespace s3d
 
 					if (maxCapacity > 0)
 					{
-						batteryPercentage = std::clamp((currentCapacity * 100) / maxCapacity, 0, 100);
+						batteryPercentage = Clamp((currentCapacity * 100) / maxCapacity, 0, 100);
 						status.batteryLevel = batteryPercentage;
 					}
 					else if (currentCapNum)
 					{
-						batteryPercentage = std::clamp(currentCapacity, 0, 100);
+						batteryPercentage = Clamp(currentCapacity, 0, 100);
 						status.batteryLevel = batteryPercentage;
 					}
 

@@ -14,7 +14,6 @@
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/Utility.hpp>
 # include "Mesh3DCommon.hpp"
-# include <algorithm>
 # include <cmath>
 # include <limits>
 
@@ -106,7 +105,7 @@ namespace s3d
 		{
 			const Vec3 rotationAxis = previousTangent.cross(tangent);
 			const double axisLengthSq = rotationAxis.lengthSq();
-			const double cosine = std::clamp(previousTangent.dot(tangent), -1.0, 1.0);
+			const double cosine = Clamp(previousTangent.dot(tangent), -1.0, 1.0);
 
 			if (axisLengthSq == 0.0)
 			{
@@ -317,7 +316,7 @@ namespace s3d
 				const Vec3& initialTangent = result.frames.front().tangent;
 				const double correctionAngle = std::atan2(
 					initialTangent.dot(closureNormal.cross(initialNormal)),
-					std::clamp(closureNormal.dot(initialNormal), -1.0, 1.0));
+					Clamp(closureNormal.dot(initialNormal), -1.0, 1.0));
 				const double totalLength = result.distances.back();
 
 				// Distribute the inverse holonomy by arc length and keep the seam frame exact.

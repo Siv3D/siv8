@@ -9,7 +9,6 @@
 //
 //-----------------------------------------------
 
-# include <algorithm>
 # include <cmath>
 # include <Siv3D/ParticleImage.hpp>
 # include <Siv3D/ImageProcessing.hpp>
@@ -23,7 +22,7 @@ namespace s3d::ParticleImage
 		[[nodiscard]]
 		constexpr double Unit(const double x) noexcept
 		{
-			return std::clamp(x, 0.0, 1.0);
+			return Clamp(x, 0.0, 1.0);
 		}
 
 		// Smooth only the distance used to expand the backing. Keep the original
@@ -146,7 +145,7 @@ namespace s3d::ParticleImage
 			dst.fill(Color{ 0, 0 });
 			return true;
 		}
-		const double bend = std::clamp(options.bend, -1.0, 1.0);
+		const double bend = Clamp(options.bend, -1.0, 1.0);
 		const double taper = Unit(options.taper), dry = Unit(options.dryness);
 		const PerlinNoise noise{ options.seed };
 		DefaultRNG paper{ options.seed };
@@ -223,19 +222,19 @@ namespace s3d::ParticleImage
 
 		const int32 w = image.width(), h = image.height();
 		const double scale = Min(w, h);
-		const double outline = (std::clamp(options.outline, 0.0, 0.25) * scale);
+		const double outline = (Clamp(options.outline, 0.0, 0.25) * scale);
 		const double gloss = Unit(options.gloss), grain = Unit(options.grain);
 		const int32 step = Max(1, static_cast<int32>(scale * 0.018 + 0.5));
 		const Point offset{
-			static_cast<int32>(std::round(std::clamp(options.shadowOffset.x, -1.0, 1.0) * scale)),
-			static_cast<int32>(std::round(std::clamp(options.shadowOffset.y, -1.0, 1.0) * scale)) };
+			static_cast<int32>(std::round(Clamp(options.shadowOffset.x, -1.0, 1.0) * scale)),
+			static_cast<int32>(std::round(Clamp(options.shadowOffset.y, -1.0, 1.0) * scale)) };
 
 		const Image backing = (outline > 0.0 ? MakeBacking(image, outline) : Image{});
 		const Image surface = (gloss > 0.0 ? ImageProcessing::GaussianBlur(image, step * 6) : Image{});
 		Image shadow;
 		if (options.shadowColor.a > 0.0)
 		{
-			const auto radius = static_cast<int32>(std::clamp(options.shadowBlur, 0.0, 0.5) * scale + 0.5);
+			const auto radius = static_cast<int32>(Clamp(options.shadowBlur, 0.0, 0.5) * scale + 0.5);
 			shadow = ImageProcessing::GaussianBlur((backing ? ImageView{ backing } : ImageView{ image }), radius);
 		}
 

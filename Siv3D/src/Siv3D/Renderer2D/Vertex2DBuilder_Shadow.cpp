@@ -366,7 +366,7 @@ namespace s3d::Vertex2DBuilder
 			const float pad = s.blur * 0.5f;
 			const float outer = s.radius + pad, inner = Max(s.radius - pad, 0.0f);
 			// Cancel the leading mean radial error of the chords (angle² / 12).
-			const int32 q = std::clamp(static_cast<int32>(std::ceil(1.8f * std::sqrt(ratio + 3))), 4, MaxCircleQuarterSegments);
+			const int32 q = Clamp(static_cast<int32>(std::ceil(1.8f * std::sqrt(ratio + 3))), 4, MaxCircleQuarterSegments);
 			const float correction = 1 + ChordError / (q * q);
 			const int32 n = (q + (circle ? 0 : 1)) * 4;
 			const bool band = inner > 0;
@@ -567,7 +567,7 @@ namespace s3d::Vertex2DBuilder
 		Index RoundArc(const Shadow& s, float ratio, const BufferCreatorFunc& allocate)
 		{
 			// The half-angle entry uses a table of order 2q, at most 63.
-			const int32 q = std::clamp(static_cast<int32>(std::ceil(std::sqrt(ratio))), 4, MaxHalfAngleQuality), n = 4 * (q + 1);
+			const int32 q = Clamp(static_cast<int32>(std::ceil(std::sqrt(ratio))), 4, MaxHalfAngleQuality), n = 4 * (q + 1);
 			const Index count = (6 * n + s.fill * (3 * n + 18));
 			auto [v, i, base] = allocate(2 * n + 4 * s.fill, count);
 			if (not v)
@@ -1094,7 +1094,7 @@ namespace s3d::Vertex2DBuilder
 		if (fourSamples)
 		{
 			const float extent = 1.5f * s.halfExtent() * minScaling;
-			join = std::clamp(Min(3 * minScaling / rasterScaling, extent), 1.625f, 3.0f);
+			join = Clamp(Min(3 * minScaling / rasterScaling, extent), 1.625f, 3.0f);
 		}
 		const float width = msaa ? projected : (blur * rasterScaling);
 		if (width >= join)

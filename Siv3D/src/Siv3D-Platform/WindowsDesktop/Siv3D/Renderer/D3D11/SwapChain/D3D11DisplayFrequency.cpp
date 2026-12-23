@@ -11,7 +11,7 @@
 
 # include "D3D11DisplayFrequency.hpp"
 # include <Siv3D/EngineLog.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <cwchar>
 
 namespace s3d
@@ -144,7 +144,7 @@ namespace s3d
 	{
 		m_hz = hz;
 		// Bound the occlusion throttle to 1..1000 ms. The input is a positive, finite integer ratio.
-		m_occludedSleepMillisec = static_cast<uint32>(std::clamp((900.0 / hz), 1.0, 1000.0));
+		m_occludedSleepMillisec = static_cast<uint32>(Clamp((900.0 / hz), 1.0, 1000.0));
 		LOG_INFO(fmt::format("ℹ️ Display refresh rate: {:.2f} Hz ({})", m_hz, source));
 	}
 }

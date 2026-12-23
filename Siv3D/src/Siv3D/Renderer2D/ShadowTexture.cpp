@@ -6,6 +6,7 @@
 //-----------------------------------------------
 
 # include "ShadowTexture.hpp"
+# include <algorithm>
 # include <cmath>
 # include <iterator>
 # include <Siv3D/MathConstants.hpp>
@@ -26,7 +27,7 @@ namespace s3d::ShadowTexture
 		[[nodiscard]]
 		Color White(const double coverage) noexcept
 		{
-			const uint8 alpha = static_cast<uint8>(std::clamp(coverage, 0.0, 1.0) * 255 + 0.5);
+			const uint8 alpha = static_cast<uint8>(Clamp(coverage, 0.0, 1.0) * 255 + 0.5);
 			return Color{ alpha, alpha };
 		}
 
@@ -215,7 +216,7 @@ namespace s3d::ShadowTexture
 		float SampleArc(const Color* profile, const float p, const float v) noexcept
 		{
 			const float d = (Arc::Radius - std::sqrt(p * p + Arc::Radius * v * v));
-			const float t = (std::clamp((d + 3) / 6, 0.0f, 1.0f) * (CircleWidth - 1));
+			const float t = (Clamp((d + 3) / 6, 0.0f, 1.0f) * (CircleWidth - 1));
 			return SampleProfile(profile, t);
 		}
 

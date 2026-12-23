@@ -77,7 +77,7 @@ namespace s3d
 				}
 
 				// 上限ちょうどでは、終端の確認と 1 バイト超過の検出に 1 バイトの空きを渡す。
-				const uInt capacity = static_cast<uInt>(std::clamp<uint64>(remainingOutput, 1, ChunkSize));
+				const uInt capacity = static_cast<uInt>(Clamp<uint64>(remainingOutput, 1, ChunkSize));
 				stream.next_out = output.data();
 				stream.avail_out = capacity;
 				const int result = compress

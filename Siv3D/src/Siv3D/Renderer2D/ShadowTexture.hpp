@@ -6,7 +6,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <algorithm>
 # include <Siv3D/Image.hpp>
 # include <Siv3D/Utility.hpp>
 
@@ -108,7 +107,7 @@ namespace s3d::ShadowTexture
 		[[nodiscard]]
 		double operator ()(const double z) const noexcept
 		{
-			const double t = std::clamp((z * 64 + 512), 0.0, 1024.0);
+			const double t = Clamp((z * 64 + 512), 0.0, 1024.0);
 			const int32 i = static_cast<int32>(t);
 			return (m_table[i] + (t - i) * (m_table[i + 1] - m_table[i]));
 		}

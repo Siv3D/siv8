@@ -175,7 +175,7 @@ namespace s3d
 				}
 
 				ColorF color = (p.color * style.tint(t));
-				color.a = std::clamp((color.a * style.alpha(t)), 0.0, 1.0);
+				color.a = Clamp((color.a * style.alpha(t)), 0.0, 1.0);
 				submit(p, t, ParticleQuad(p, w, h, style.alignToVelocity), color.toFloat4());
 			}
 		}

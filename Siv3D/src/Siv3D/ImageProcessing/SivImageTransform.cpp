@@ -50,7 +50,7 @@ namespace s3d::ImageProcessing
 			}
 			else
 			{
-				p = std::clamp(p, -1.0, static_cast<double>(n));
+				p = Clamp(p, -1.0, static_cast<double>(n));
 			}
 			const int32 i = static_cast<int32>(std::floor(p));
 			return { BorderIndex(i, n, border), BorderIndex((i + 1), n, border), (p - i) };

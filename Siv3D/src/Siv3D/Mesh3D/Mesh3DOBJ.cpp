@@ -9,7 +9,6 @@
 //
 //-----------------------------------------------
 
-# include <algorithm>
 # include <array>
 # include <charconv>
 # include <cmath>
@@ -21,6 +20,7 @@
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/Unicode.hpp>
+# include <Siv3D/Utility.hpp>
 # include "Mesh3DCommon.hpp"
 
 namespace s3d
@@ -451,8 +451,8 @@ namespace s3d
 		{
 			try
 			{
-				const double metallic = std::clamp(material.metallic, 0.0, 1.0);
-				const double roughness = std::clamp(material.roughness, 0.0, 1.0);
+				const double metallic = Clamp(material.metallic, 0.0, 1.0);
+				const double roughness = Clamp(material.roughness, 0.0, 1.0);
 				const double diffuseFactor = (1.0 - metallic);
 				const double specularFactor = (1.0 - metallic);
 				const double specularR = (0.04 * specularFactor + material.baseColor.r * metallic);
@@ -460,10 +460,10 @@ namespace s3d
 				const double specularB = (0.04 * specularFactor + material.baseColor.b * metallic);
 				const double specularExponent = (roughness == 0.0)
 					? 1000.0
-					: std::clamp((2.0 / (roughness * roughness) - 2.0), 0.0, 1000.0);
+					: Clamp((2.0 / (roughness * roughness) - 2.0), 0.0, 1000.0);
 				const double alpha = (material.alphaMode == MaterialAlphaMode::Opaque)
 					? 1.0
-					: std::clamp(material.baseColor.a, 0.0, 1.0);
+					: Clamp(material.baseColor.a, 0.0, 1.0);
 
 				std::string output;
 				output.reserve(512);

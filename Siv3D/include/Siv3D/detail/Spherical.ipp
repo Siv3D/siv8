@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "../Utility.hpp"
 
 namespace s3d
 {
@@ -52,7 +53,7 @@ namespace s3d
 	template <Concept::FloatingPoint Float>
 	SphericalBase<Float>::SphericalBase(const position_type target) noexcept
 		: r{ target.length() }
-		, theta{ (r == 0) ? 0 : std::acos(std::clamp((target.y / r), value_type{ -1 }, value_type{ 1 })) }
+		, theta{ (r == 0) ? 0 : std::acos(Clamp((target.y / r), value_type{ -1 }, value_type{ 1 })) }
 		, phi{ ((target.x == 0) && (target.z == 0)) ? 0 : std::atan2(-target.z, target.x) } {}
 
 	template <Concept::FloatingPoint Float>

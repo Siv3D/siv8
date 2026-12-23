@@ -11,6 +11,7 @@
 
 # include "CPentablet.hpp"
 # include <Siv3D/Math.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Pentablet/IPentablet.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
@@ -38,8 +39,8 @@ namespace s3d
 			constexpr double Eps = 1e-6;
 
 			// 入力想定: tiltX, tiltY ∈ [-1.0, 1.0]
-			tiltX = std::clamp(tiltX, -1.0, 1.0);
-			tiltY = std::clamp(tiltY, -1.0, 1.0);
+			tiltX = Clamp(tiltX, -1.0, 1.0);
+			tiltY = Clamp(tiltY, -1.0, 1.0);
 
 			// 正規化値 -> 傾斜角[deg]
 			const double tiltXDeg = tiltX * 90.0;

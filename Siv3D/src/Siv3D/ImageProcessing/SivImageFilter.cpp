@@ -90,7 +90,7 @@ namespace s3d::ImageProcessing
 			const double scale = ((premultiplied ? pixel.a : 1.0) / blurred.w);
 			const auto channel = [=](const double value, const double average)
 			{
-				return static_cast<uint8>(std::clamp((value + (value - average * scale) * amount), 0.0, limit) + 0.5);
+				return static_cast<uint8>(Clamp((value + (value - average * scale) * amount), 0.0, limit) + 0.5);
 			};
 			return Color{ channel(pixel.r, blurred.x), channel(pixel.g, blurred.y), channel(pixel.b, blurred.z), pixel.a };
 		}

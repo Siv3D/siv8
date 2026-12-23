@@ -145,7 +145,7 @@ namespace s3d::ParticleImage
 				return WhiteMaskPixel(power(v));
 			});
 		};
-		const double falloff = std::clamp(options.falloff, 0.25, 32.0);
+		const double falloff = Clamp(options.falloff, 0.25, 32.0);
 		if (falloff == 3.0)
 		{
 			generate([](const double v) { return (v * v * v); });
@@ -184,7 +184,7 @@ namespace s3d::ParticleImage
 		const double center = (dst.width() * 0.5);
 		const double halfWidth = (center * Math::Saturate(options.width));
 		const double taper = Math::Saturate(options.taper);
-		const double falloff = std::clamp(options.falloff, 0.25, 32.0);
+		const double falloff = Clamp(options.falloff, 0.25, 32.0);
 		const double dy = (1.0 / dst.height());
 		for (int32 y = 0; y < dst.height(); ++y)
 		{
@@ -207,7 +207,7 @@ namespace s3d::ParticleImage
 			double left = (-8.0 / 15.0);
 			for (int32 x = 0; x < dst.width(); ++x)
 			{
-				const double u = std::clamp((x + 1.0 - center) * invRadius, -1.0, 1.0);
+				const double u = Clamp((x + 1.0 - center) * invRadius, -1.0, 1.0);
 				const double u2 = Square(u);
 				const double right = (u * (1.0 + u2 * (u2 * 0.2 - (2.0 / 3.0))));
 				row[x] = WhiteMaskPixel(gain * (right - left));
@@ -290,8 +290,8 @@ namespace s3d::ParticleImage
 			return false;
 		}
 
-		const int32 pairs = std::clamp(options.rayPairs, 1, 8);
-		const double width = std::clamp(options.width, 0.0, 3.0);
+		const int32 pairs = Clamp(options.rayPairs, 1, 8);
+		const double width = Clamp(options.width, 0.0, 3.0);
 		const double glow = Math::Saturate(options.glow);
 		const Vec3 color = Math::Saturate(options.color.rgb());
 		const double opacity = Math::Saturate(options.color.a);
@@ -508,7 +508,7 @@ namespace s3d::ParticleImage
 		{
 			return false;
 		}
-		const double width = (0.0065 * Min(dst.width(), dst.height()) * std::clamp(options.width, 0.0, 3.0));
+		const double width = (0.0065 * Min(dst.width(), dst.height()) * Clamp(options.width, 0.0, 3.0));
 		if (width == 0.0)
 		{
 			dst.fill(Color{ 0, 0 });
@@ -535,7 +535,7 @@ namespace s3d::ParticleImage
 					Vec2 p = (path[i - n / 2] + path[i + n / 2]) * 0.5;
 					const double wave = std::sin(angle * (n < 8 ? 2 : 1) + Random(0.0, Math::TwoPi, rng));
 					p.x += (roughness * std::sqrt(n / 32.0) * (Random(-0.17, 0.17, rng) + 0.066 * wave));
-					p.x = std::clamp(p.x, 0.055, 0.945);
+					p.x = Clamp(p.x, 0.055, 0.945);
 					path[i] = p;
 				}
 			}
@@ -548,12 +548,12 @@ namespace s3d::ParticleImage
 		};
 
 		const auto trunk = bolt({ 0.5, 0.06 }, { 0.5, 0.94 }, false);
-		const int32 branches = std::clamp(options.branches, 0, 8);
+		const int32 branches = Clamp(options.branches, 0, 8);
 		for (int32 i = 0; i < branches; ++i)
 		{
 			const Vec2 start = trunk[4 + (19 * i / branches) + Random(0, 2, rng)];
 			const double dx = ((i % 2 ? 1 : -1) * Random(0.16, 0.32, rng));
-			const Vec2 end{ std::clamp(start.x + dx, 0.07, 0.93), Min(0.93, start.y + Random(0.09, 0.28, rng)) };
+			const Vec2 end{ Clamp(start.x + dx, 0.07, 0.93), Min(0.93, start.y + Random(0.09, 0.28, rng)) };
 			bolt(start, end, true);
 		}
 

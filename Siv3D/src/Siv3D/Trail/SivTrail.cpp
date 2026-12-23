@@ -17,7 +17,6 @@
 # include <Siv3D/Renderer2D/Vertex2DBuilder.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Utility.hpp>
-# include <algorithm>
 # include <cmath>
 
 namespace s3d
@@ -422,7 +421,7 @@ namespace s3d
 				const double fraction = (normalized ? ((sample.distance - start) * invLength) : 0.0);
 				const ColorF tint = (style.endColor ? color.lerp(*style.endColor, fraction) : color);
 				const ColorF base = (point.color * tint);
-				const double alpha = (base.a * std::clamp(Curve(style.alpha, t), 0.0, 1.0));
+				const double alpha = (base.a * Clamp(Curve(style.alpha, t), 0.0, 1.0));
 				const float u = static_cast<float>(tiled ? (sample.distance * invTile + phase) : fraction);
 				const Section section{ u, base.withAlpha(alpha * style.edgeAlpha.x).toFloat4(),
 					base.withAlpha(alpha * style.edgeAlpha.y).toFloat4() };

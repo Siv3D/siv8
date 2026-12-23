@@ -9,7 +9,6 @@
 //
 //-----------------------------------------------
 
-# include <algorithm>
 # include <cmath>
 # include <Siv3D/ParticleImageShapes.hpp>
 # include <Siv3D/BezierCurves.hpp>
@@ -68,7 +67,7 @@ namespace s3d::ParticleImage
 		[[nodiscard]]
 		LineString StarSide(const StarOptions& options, const double angle, const int32 detail)
 		{
-			const double radius = std::clamp(options.innerRadius, 0.05, 1.0);
+			const double radius = Clamp(options.innerRadius, 0.05, 1.0);
 			const Vec2 tip{ 0, -1 };
 			const Vec2 axis = tip.rotated(angle);
 			const Vec2 valley = (axis * radius);
@@ -77,8 +76,8 @@ namespace s3d::ParticleImage
 			const Vec2 control = tip.lerp(valley, 0.5).lerp((options.bulge < 0 ? inward : outward),
 				Min(std::abs(options.bulge), 1.0));
 			const Bezier2 edge{ tip, control, valley };
-			const double a = (0.48 * std::clamp(options.tipRoundness, 0.0, 1.0));
-			const double b = (0.48 * std::clamp(options.valleyRoundness, 0.0, 1.0));
+			const double a = (0.48 * Clamp(options.tipRoundness, 0.0, 1.0));
+			const double b = (0.48 * Clamp(options.valleyRoundness, 0.0, 1.0));
 			const Vec2 top = tip.lerp(control, a);
 			const Vec2 bottom = valley.lerp(control, b);
 			const Vec2 end = (axis * axis.dot(bottom));
@@ -101,7 +100,7 @@ namespace s3d::ParticleImage
 		// Both edges follow the same curved axis, so even a very thin leaf stays closed.
 		void Bend(LineString& outline, const double width, const double bend)
 		{
-			const double amount = std::clamp(bend, -1.0, 1.0);
+			const double amount = Clamp(bend, -1.0, 1.0);
 			const double scale = (Min(width, 1.0) * (1 - 0.13 * std::abs(amount)));
 			for (auto& p : outline)
 			{
@@ -122,7 +121,7 @@ namespace s3d::ParticleImage
 		{
 			Bend(outline, options.width, options.bend);
 			// Reduce the normal displacement as the two sides approach each other.
-			const double roughness = (std::clamp(options.roughness, 0.0, 1.0) * Min(1.0, 4 * options.width));
+			const double roughness = (Clamp(options.roughness, 0.0, 1.0) * Min(1.0, 4 * options.width));
 			return Mask(dst, outline, roughness, options.seed);
 		}
 
@@ -194,7 +193,7 @@ namespace s3d::ParticleImage
 		[[nodiscard]]
 		constexpr double GrainIntegral(const double position) noexcept
 		{
-			const double t = std::clamp(position, -1.0, 1.0);
+			const double t = Clamp(position, -1.0, 1.0);
 			return (t * (1 - t * t / 3));
 		}
 
@@ -249,7 +248,7 @@ namespace s3d::ParticleImage
 			return false;
 		}
 
-		const int32 points = std::clamp(options.points, 3, 32);
+		const int32 points = Clamp(options.points, 3, 32);
 		const double angle = (Math::Pi / points);
 		const auto side = StarSide(options, angle, Detail(dst));
 		const size_t segments = (side.size() - 1);
@@ -294,7 +293,7 @@ namespace s3d::ParticleImage
 		LineString outline;
 		if (0 < options.width)
 		{
-			const double notch = std::clamp(options.notch, 0.0, 1.0);
+			const double notch = Clamp(options.notch, 0.0, 1.0);
 			const int32 detail = Detail(dst);
 			outline.reserve(detail * 4);
 			AppendCurve(outline, Bezier3{ { 0, -1 + 0.42 * notch }, { 0.56 - 0.46 * notch, -1 - 0.23 * notch },
@@ -362,7 +361,7 @@ namespace s3d::ParticleImage
 		if (0 < options.width)
 		{
 			DefaultRNG rng{ options.seed };
-			const int32 splits = std::clamp(options.splits, 0, 24);
+			const int32 splits = Clamp(options.splits, 0, 24);
 			const int32 detail = Detail(dst);
 			LineString other;
 			FeatherSide(outline, (splits / 2), detail, rng);
@@ -398,8 +397,8 @@ namespace s3d::ParticleImage
 		}
 
 		DefaultRNG rng{ options.seed };
-		const int32 spikes = std::clamp(options.spikes, 3, 32);
-		const double spread = std::clamp(options.spread, 0.0, 1.0);
+		const int32 spikes = Clamp(options.spikes, 3, 32);
+		const double spread = Clamp(options.spread, 0.0, 1.0);
 		const double angle = (Math::TwoPi / spikes);
 		const double base = (0.61 - 0.27 * spread);
 		const double start = Random(0.0, angle, rng);
@@ -461,8 +460,8 @@ namespace s3d::ParticleImage
 		}
 
 		DefaultRNG rng{ options.seed };
-		const int32 lobes = std::clamp(options.lobes, 2, 12);
-		const double strength = std::clamp(options.irregularity, 0.0, 1.0);
+		const int32 lobes = Clamp(options.lobes, 2, 12);
+		const double strength = Clamp(options.irregularity, 0.0, 1.0);
 		const double depth = Min(0.35, (1.7 / lobes));
 		const double oval = Random(Math::TwoPi, rng);
 		const double skew = Random(Math::TwoPi, rng);
@@ -508,7 +507,7 @@ namespace s3d::ParticleImage
 		}
 
 		dst.fill(Color{ 0, 0 });
-		const int32 count = std::clamp(options.count, 0, 2048);
+		const int32 count = Clamp(options.count, 0, 2048);
 		if ((count == 0) || (options.grainSize <= 0))
 		{
 			return true;
@@ -519,7 +518,7 @@ namespace s3d::ParticleImage
 		// The entire footprint of every grain must be inside the view.
 		constexpr double MaxGrainSize = 0.12;
 		static_assert((ShapeRadius + MaxGrainSize * 0.5) < 0.5);
-		const Vec2 extent = (dst.size() * (ShapeRadius * std::clamp(options.spread, 0.0, 1.0)));
+		const Vec2 extent = (dst.size() * (ShapeRadius * Clamp(options.spread, 0.0, 1.0)));
 		const Vec2 maxAxes = (center * Min(options.grainSize, MaxGrainSize));
 		double carry = 0.5;
 		for (int32 i = 0; i < count; ++i)

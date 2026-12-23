@@ -480,8 +480,8 @@ namespace s3d::Mesh3DDetail
 					.pos = (positions[i] * radius),
 					.normal = normal,
 					.tex = Float2{
-						std::clamp((0.5f + (0.5f * vertexOffsetFromCenter.dot(tangent) * inverseFaceRadius)), 0.0f, 1.0f),
-						std::clamp((0.5f + (0.5f * vertexOffsetFromCenter.dot(bitangent) * inverseFaceRadius)), 0.0f, 1.0f)
+						Clamp((0.5f + (0.5f * vertexOffsetFromCenter.dot(tangent) * inverseFaceRadius)), 0.0f, 1.0f),
+						Clamp((0.5f + (0.5f * vertexOffsetFromCenter.dot(bitangent) * inverseFaceRadius)), 0.0f, 1.0f)
 					},
 					.tangent = Float4{ tangent, 1.0f }
 				};

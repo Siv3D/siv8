@@ -11,18 +11,17 @@
 
 # include <Siv3D/TrailMotion.hpp>
 # include <Siv3D/Utility.hpp>
-# include <algorithm>
 # include <cmath>
 
 namespace s3d
 {
 	TrailMotion::TrailMotion(const double lifeTimeSec, const Hertz frequency) noexcept
 		: m_trail{ lifeTimeSec }
-		, m_frequency{ std::clamp(frequency, 1_Hz, 512_Hz) } {}
+		, m_frequency{ Clamp(frequency, 1_Hz, 512_Hz) } {}
 
 	TrailMotion& TrailMotion::setFrequency(const Hertz frequency) noexcept
 	{
-		const Hertz next = std::clamp(frequency, 1_Hz, 512_Hz);
+		const Hertz next = Clamp(frequency, 1_Hz, 512_Hz);
 
 		if (m_frequency != next)
 		{

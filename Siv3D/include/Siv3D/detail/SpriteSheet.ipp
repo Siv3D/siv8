@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <algorithm>
 # include <cmath>
 # include "../Utility.hpp"
 
@@ -98,7 +97,7 @@ namespace s3d
 		[[nodiscard]]
 		inline int32 SpriteIndexAtProgress(const int32 count, const double progress) noexcept
 		{
-			return Min(static_cast<int32>(std::clamp(progress, 0.0, 1.0) * count), (count - 1));
+			return Min(static_cast<int32>(Clamp(progress, 0.0, 1.0) * count), (count - 1));
 		}
 	}
 

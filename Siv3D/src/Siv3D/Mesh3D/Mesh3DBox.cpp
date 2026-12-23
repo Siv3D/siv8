@@ -11,10 +11,10 @@
 
 # include "Mesh3DCommon.hpp"
 # include <Siv3D/Utility.hpp>
-# include <algorithm>
 # include <array>
 # include <cmath>
 # include <limits>
+# include <utility>
 
 namespace s3d::Mesh3DDetail
 {
@@ -895,9 +895,9 @@ namespace s3d::Mesh3DDetail
 						+ (uAxis * uSamples[u])
 						+ (vAxis * vSamples[v]));
 					const Float3 innerPoint{
-						std::clamp(cubePoint.x, -innerHalfSize.x, innerHalfSize.x),
-						std::clamp(cubePoint.y, -innerHalfSize.y, innerHalfSize.y),
-						std::clamp(cubePoint.z, -innerHalfSize.z, innerHalfSize.z)
+						Clamp(cubePoint.x, -innerHalfSize.x, innerHalfSize.x),
+						Clamp(cubePoint.y, -innerHalfSize.y, innerHalfSize.y),
+						Clamp(cubePoint.z, -innerHalfSize.z, innerHalfSize.z)
 					};
 					const Float3 normal = (cubePoint - innerPoint).normalized();
 					const Float3 position = (innerPoint + (normal * radius));

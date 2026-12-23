@@ -11,7 +11,7 @@
 
 # include "P2WorldDetail.hpp"
 # include <Siv3D/MathConstants.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <cmath>
 
 namespace s3d
@@ -297,7 +297,7 @@ namespace s3d
 			throw Error{ "Physics2D: pivot limits must satisfy -pi <= lower <= upper <= pi." };
 		}
 		constexpr double Limit = (0.99f * B2_PI);
-		SetLimits<PivotLimits>(world().editable(m_id), std::clamp(lower, -Limit, Limit), std::clamp(upper, -Limit, Limit));
+		SetLimits<PivotLimits>(world().editable(m_id), Clamp(lower, -Limit, Limit), Clamp(upper, -Limit, Limit));
 		return *this;
 	}
 
