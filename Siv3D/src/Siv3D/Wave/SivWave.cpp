@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/Wave.hpp>
+# include <Siv3D/WaveProcessing.hpp>
 # include <Siv3D/AudioDecoder.hpp>
 # include <Siv3D/AudioEncoder.hpp>
 # include <Siv3D/AudioFormat/WAVEncoder.hpp>
@@ -18,6 +19,30 @@
 
 namespace s3d
 {
+	namespace
+	{
+		template <class Iterator>
+		void FadeFromSilence(Iterator it, const size_t count) noexcept
+		{
+			if (not count)
+			{
+				return;
+			}
+
+			it->setZero();
+			if (count <= 2)
+			{
+				return;
+			}
+
+			const float step = (1.0f / static_cast<float>(count - 1));
+			for (size_t i = 1; i < (count - 1); ++i)
+			{
+				*(++it) *= (static_cast<float>(i) * step);
+			}
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
@@ -32,6 +57,68 @@ namespace s3d
 	Wave::Wave(std::unique_ptr<IReader> reader, const AudioFormat format)
 	{
 		*this = AudioDecoder::Decode(std::move(reader), format);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	applyGain, swapChannels, fadeIn, fadeOut
+	//
+	////////////////////////////////////////////////////////////////
+
+	Wave& Wave::applyGain(const float gain) & noexcept
+	{
+		for (auto& frame : m_container)
+		{
+			frame *= gain;
+		}
+		return *this;
+	}
+
+	Wave& Wave::swapChannels() & noexcept
+	{
+		for (auto& frame : m_container)
+		{
+			frame.swapChannels();
+		}
+		return *this;
+	}
+
+	Wave& Wave::fadeIn(const size_type count) & noexcept
+	{
+		FadeFromSilence(begin(), Min(count, size()));
+		return *this;
+	}
+
+	Wave& Wave::fadeOut(const size_type count) & noexcept
+	{
+		FadeFromSilence(rbegin(), Min(count, size()));
+		return *this;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	removeSilenceFromStart, removeSilenceFromEnd
+	//
+	////////////////////////////////////////////////////////////////
+
+	Wave& Wave::removeSilenceFromStart(const double threshold) & noexcept
+	{
+		if (const auto range = WaveProcessing::NonSilentRange(*this, threshold))
+		{
+			m_container.pop_front_N(range->begin);
+		}
+		else
+		{
+			clear();
+		}
+		return *this;
+	}
+
+	Wave& Wave::removeSilenceFromEnd(const double threshold) & noexcept
+	{
+		const auto range = WaveProcessing::NonSilentRange(*this, threshold);
+		resize(range ? range->end : 0);
+		return *this;
 	}
 
 	////////////////////////////////////////////////////////////////

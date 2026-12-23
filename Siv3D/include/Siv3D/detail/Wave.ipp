@@ -806,6 +806,56 @@ namespace s3d
 		return std::move(m_container);
 	}
 
+	inline Wave Wave::applyGain(const float gain) && noexcept
+	{
+		return std::move(applyGain(gain));
+	}
+
+	inline Wave Wave::swapChannels() && noexcept
+	{
+		return std::move(swapChannels());
+	}
+
+	inline Wave Wave::fadeIn(const size_type count) && noexcept
+	{
+		return std::move(fadeIn(count));
+	}
+
+	inline Wave& Wave::fadeIn(const Duration length) & noexcept
+	{
+		return fadeIn(sampleIndex(length));
+	}
+
+	inline Wave Wave::fadeIn(const Duration length) && noexcept
+	{
+		return std::move(fadeIn(length));
+	}
+
+	inline Wave Wave::fadeOut(const size_type count) && noexcept
+	{
+		return std::move(fadeOut(count));
+	}
+
+	inline Wave& Wave::fadeOut(const Duration length) & noexcept
+	{
+		return fadeOut(sampleIndex(length));
+	}
+
+	inline Wave Wave::fadeOut(const Duration length) && noexcept
+	{
+		return std::move(fadeOut(length));
+	}
+
+	inline Wave Wave::removeSilenceFromStart(const double threshold) && noexcept
+	{
+		return std::move(removeSilenceFromStart(threshold));
+	}
+
+	inline Wave Wave::removeSilenceFromEnd(const double threshold) && noexcept
+	{
+		return std::move(removeSilenceFromEnd(threshold));
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	Generate

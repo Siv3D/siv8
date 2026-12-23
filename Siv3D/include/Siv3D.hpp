@@ -915,7 +915,7 @@
 // 波形とサンプリング周波数
 # include <Siv3D/Wave.hpp> // ステレオ音声の波形データの生成・読み込み・編集・保存
 # include <Siv3D/WaveView.hpp> // サンプリング周波数を保って波形の区間をコピーせずに参照
-# include <Siv3D/WaveProcessing.hpp> // 波形のサンプリング周波数を変換（WaveProcessing::Resample） [ToDo]
+# include <Siv3D/WaveProcessing.hpp> // 波形の合成・音量解析・無音除去・波形表示用の集計・リサンプリング
 
 // ステレオサンプル
 # include <Siv3D/StereoSamples.hpp> // 整数と浮動小数点のステレオサンプル型を集約

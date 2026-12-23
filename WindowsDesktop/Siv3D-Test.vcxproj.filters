@@ -853,6 +853,12 @@
     <ClCompile Include="..\Test\Test_Wave.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_WaveProcessing.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_WaveResample.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_StereoSample.cpp">
       <Filter>Test</Filter>
     </ClCompile>

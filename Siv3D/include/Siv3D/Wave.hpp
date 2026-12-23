@@ -1040,6 +1040,82 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	applyGain, swapChannels, fadeIn, fadeOut, removeSilenceFromStart, removeSilenceFromEnd
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 左右の振幅に gain を掛けます。結果は [-1, 1] に制限しません。
+		Wave& applyGain(float gain) & noexcept;
+
+		/// @brief 一時波形を加工した結果を返します。
+		/// @see applyGain(float)
+		[[nodiscard]]
+		Wave applyGain(float gain) && noexcept;
+
+		/// @brief 波形全体の左右を入れ替えます。
+		Wave& swapChannels() & noexcept;
+
+		/// @brief 一時波形を加工した結果を返します。
+		/// @see swapChannels()
+		[[nodiscard]]
+		Wave swapChannels() && noexcept;
+
+		/// @brief 先頭の最大 count フレームに線形のフェードインを適用します。
+		/// @anchor wave_fade
+		/// @remark フェードする部分の外側の端を無音、内側の端を元の振幅にします。0 フレームなら変更せず、1 フレームなら無音にします。
+		/// 重なる区間には呼び出した順に倍率が掛かります。
+		Wave& fadeIn(size_type count) & noexcept;
+
+		/// @brief 一時波形を加工した結果を返します。
+		/// @see fadeIn(size_type)
+		[[nodiscard]]
+		Wave fadeIn(size_type count) && noexcept;
+
+		/// @brief 時間指定でフェードインします。長さは sampleIndex() でフレーム数に変換します。
+		/// @see @ref wave_fade "フェードの境界"
+		Wave& fadeIn(Duration length) & noexcept;
+
+		/// @brief 一時波形を加工した結果を返します。
+		/// @see fadeIn(Duration)
+		[[nodiscard]]
+		Wave fadeIn(Duration length) && noexcept;
+
+		/// @brief 末尾の最大 count フレームに線形のフェードアウトを適用します。
+		/// @see @ref wave_fade "フェードの境界"
+		Wave& fadeOut(size_type count) & noexcept;
+
+		/// @brief 一時波形を加工した結果を返します。
+		/// @see fadeOut(size_type)
+		[[nodiscard]]
+		Wave fadeOut(size_type count) && noexcept;
+
+		/// @brief 時間指定でフェードアウトします。長さは sampleIndex() でフレーム数に変換します。
+		/// @see @ref wave_fade "フェードの境界"
+		Wave& fadeOut(Duration length) & noexcept;
+
+		/// @brief 一時波形を加工した結果を返します。
+		/// @see fadeOut(Duration)
+		[[nodiscard]]
+		Wave fadeOut(Duration length) && noexcept;
+
+		/// @brief 左右とも振幅の絶対値が threshold 以下のフレームを先頭から除去します。負のしきい値は 0 とします。
+		Wave& removeSilenceFromStart(double threshold = 0.0) & noexcept;
+
+		/// @brief 一時波形を加工した結果を返します。
+		/// @see removeSilenceFromStart(double)
+		[[nodiscard]]
+		Wave removeSilenceFromStart(double threshold = 0.0) && noexcept;
+
+		/// @brief 左右とも振幅の絶対値が threshold 以下のフレームを末尾から除去します。負のしきい値は 0 とします。
+		Wave& removeSilenceFromEnd(double threshold = 0.0) & noexcept;
+
+		/// @brief 一時波形を加工した結果を返します。
+		/// @see removeSilenceFromEnd(double)
+		[[nodiscard]]
+		Wave removeSilenceFromEnd(double threshold = 0.0) && noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	Generate
 		//
 		////////////////////////////////////////////////////////////////
