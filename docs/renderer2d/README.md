@@ -322,6 +322,12 @@ effect on the target hardware.
   index counts at 32 bits even when individual indices are 16 bits.
   `submitShape`, `submitPattern` and `submitTexture` skip zero counts so an
   empty build leaves shaders, pattern parameters and texture bindings untouched.
+- **Mesh subsets**. [Mesh2D](../../Siv3D/src/Siv3D/Mesh2D/SivMesh2D.cpp)
+  checks the referenced index range for partial draws of at most 128 triangles
+  on a mesh with at least 256 vertices and at least 16 vertices per requested
+  triangle. If the range covers at most half the vertices, upload that span
+  and rebase the indices in local storage. A custom vertex shader keeps the
+  full vertex range so the optimization cannot change its vertex IDs.
 - **Stroke submission**. For straight lines, `AddStyledLine` selects fitted
   round-dot UVs and the matching shader pair together. Polyline, arc and
   rounded-frame builders already split dashes into geometry. Only their round

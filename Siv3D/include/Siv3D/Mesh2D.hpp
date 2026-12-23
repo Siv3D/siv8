@@ -244,6 +244,8 @@ namespace s3d
 		/// @param triangleCount 描画する三角形の個数
 		/// @remark `startTriangle + triangleCount` が三角形配列の末尾を超える場合、存在する範囲のみ描画されます。
 		/// @remark `startTriangle` が三角形配列の範囲外の場合は何も描画されません。
+		/// @remark どの `drawSubset()` でも、参照する頂点が配列内で離れていると、少数の三角形を描く場合でも全頂点を転送することがあります。
+		/// @remark 同じ部分を繰り返し描くときは、必要な頂点だけを別の `Mesh2D` にまとめておくと、追加のメモリと引き換えに転送量を減らせます。
 		void drawSubset(size_t startTriangle, size_t triangleCount) const;
 
 		/// @brief 移動させた位置に、指定した範囲の三角形を描画します。

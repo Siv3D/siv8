@@ -10,6 +10,9 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
+# include "../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp"
+# include <limits>
 
 namespace
 {
@@ -65,6 +68,92 @@ TEST_CASE("Renderer2D.indexed_grid_draw")
 		CheckGridPixels(CaptureIndexedDraw([&] { mesh.draw(); }, triangleCount), Palette::White);
 		CheckGridPixels(CaptureIndexedDraw([&] { mesh.draw(Vec2{ 0, 0 }, red); }, triangleCount), Palette::Red);
 	}
+}
+
+TEST_CASE("Renderer2D.indexed_mesh_subset")
+{
+	// Each full grid fills one 16-bit vertex range. Two small cells fit
+	// together only when both calls restrict their vertex uploads.
+	Mesh2D grid = Mesh2D::Grid(RectF{ 20, 20, 254 * 40, 256 * 40 }, Size{ 254, 256 });
+	REQUIRE(grid.vertexCount() == Mesh2D::MaxVertexCount);
+	grid.setColor(Palette::Yellow);
+	const size_t last = (grid.triangleCount() - 2);
+	constexpr size_t all = std::numeric_limits<size_t>::max();
+	constexpr Vec2 offset{ 80 - 253 * 40, -255 * 40 };
+	const auto drawCells = [&]
+	{
+		grid.drawSubset(0, 2);
+		grid.drawSubset(last, all, offset);
+		grid.drawSubset(0, 0);
+		grid.drawSubset(grid.triangleCount(), 1);
+		grid.drawSubset(all, all);
+	};
+	const auto solid = CaptureIndexedDraw(drawCells, 4);
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 1);
+	CHECK(solid[40][40] == Palette::Yellow);
+	CHECK(solid[40][120] == Palette::Yellow);
+	CHECK(solid[40][80] == Palette::Black);
+
+	Image pixels{ 2, 2, Palette::Blue };
+	pixels[0][0] = Palette::Red;
+	pixels[1][1] = Palette::Lime;
+	const Texture texture{ pixels };
+	REQUIRE(texture);
+	const auto textured = CaptureIndexedDraw([&]
+	{
+		const ScopedRenderStates2D nearest{ SamplerState::ClampNearest };
+		grid.drawSubset(0, 2, texture);
+		grid.drawSubset(last, 2, offset, texture);
+	}, 4);
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 1);
+	CHECK(textured[40][40] == Palette::Red);
+	CHECK(textured[40][120] == Palette::Lime);
+	CHECK(textured[40][80] == Palette::Black);
+
+	// An explicitly bound VS can observe vertex IDs. Keep the original
+	// ranges even when the selected shader happens to be the built-in one.
+	const auto custom = CaptureIndexedDraw([&]
+	{
+		const ScopedCustomShader2D shader{ SIV3D_ENGINE(EngineShader)->getVS(EngineVS::Shape2D) };
+		drawCells();
+	}, 4);
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 2);
+	CHECK(custom == solid);
+	CHECK(grid.validate());
+}
+
+TEST_CASE("Renderer2D.indexed_mesh_subset_ranges")
+{
+	Mesh2D mesh{ 4096, 130 };
+	mesh.indices.fill(TriangleIndex{ 100, 100, 100 });
+	mesh.indices[0] = { 0, 4095, 1 }; // Sparse references span the whole array.
+	mesh.indices[128] = { 102, 100, 101 };
+	mesh.indices[129] = { 200, 201, 202 };
+	const Float4 white{ 1, 1, 1, 1 };
+	const auto place = [&](const TriangleIndex triangle, const float x)
+	{
+		mesh.vertices[triangle.i0].set({ x, 20 }, { 0, 0 }, white);
+		mesh.vertices[triangle.i1].set({ x + 40, 20 }, { 0, 0 }, white);
+		mesh.vertices[triangle.i2].set({ x, 60 }, { 0, 0 }, white);
+	};
+	place(mesh.indices[0], 20);
+	place(mesh.indices[128], 100);
+	place(mesh.indices[129], 180);
+	REQUIRE(mesh.validate());
+	for (const size_t count : { 127u, 128u, 129u })
+	{
+		CAPTURE(count);
+		const auto image = CaptureIndexedDraw([&] { mesh.drawSubset(1, count); }, count);
+		CHECK(image[28][28] == Palette::Black);
+		CHECK(image[28][108] == (count >= 128 ? Palette::White : Palette::Black));
+		CHECK(image[28][188] == (count >= 129 ? Palette::White : Palette::Black));
+	}
+	const auto sparse = CaptureIndexedDraw([&] { mesh.drawSubset(0, 1); }, 1);
+	CHECK(sparse[28][28] == Palette::White);
+	CHECK(sparse[28][108] == Palette::Black);
+	const auto full = CaptureIndexedDraw([&] { mesh.draw(); }, 130);
+	const auto all = CaptureIndexedDraw([&] { mesh.drawSubset(0, 130); }, 130);
+	CHECK(all == full);
 }
 
 TEST_CASE("Renderer2D.index_count_boundaries")
