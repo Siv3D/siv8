@@ -109,3 +109,86 @@ TEST_CASE("Miniaudio.null_backend_enumeration")
 		CHECK(captureDevices[0].name[0] != '\0');
 	}
 }
+
+TEST_CASE("Miniaudio.wave_interleaved_loop")
+{
+	Wave source{ Array<StereoSampleFloat32>{ { 0.25f, -0.5f }, { 0.75f, 1.0f }, { 0.0f, -1.0f } }, Arg::sampleRate = 44'100 };
+	const auto storage = source.data();
+	const Wave owner = std::move(source);
+	REQUIRE(owner.data() == storage);
+	const auto loop = owner.subview(1);
+
+	ma_audio_buffer_ref buffer{};
+	REQUIRE(ma_audio_buffer_ref_init(ma_format_f32, 2, loop.data(), loop.size(), &buffer) == MA_SUCCESS);
+	const ScopeExit cleanup{ [&] { ma_audio_buffer_ref_uninit(&buffer); } };
+	buffer.sampleRate = loop.sampleRate();
+	std::array<float, 6> output{};
+	REQUIRE(ma_audio_buffer_ref_read_pcm_frames(&buffer, output.data(), 3, MA_TRUE) == 3);
+	CHECK(output == std::array<float, 6>{ 0.75f, 1.0f, 0.0f, -1.0f, 0.75f, 1.0f });
+	CHECK(ma_audio_buffer_ref_read_pcm_frames(&buffer, output.data(), 3, MA_FALSE) == 1);
+	CHECK(output[0] == 0.0f);
+	CHECK(output[1] == -1.0f);
+	CHECK(owner.size() == 3);
+}
+
+TEST_CASE("Miniaudio.wave_capture_blocks")
+{
+	// A five-frame queue and uneven device blocks force both read and write wraparound.
+	ma_pcm_rb ring{};
+	REQUIRE(ma_pcm_rb_init(ma_format_f32, 2, 5, nullptr, nullptr, &ring) == MA_SUCCESS);
+	const ScopeExit cleanup{ [&] { ma_pcm_rb_uninit(&ring); } };
+	ma_pcm_rb_set_sample_rate(&ring, 32'000);
+
+	const auto capture = [&](const float* input, ma_uint32 remaining)
+	{
+		while (remaining)
+		{
+			void* output = nullptr;
+			ma_uint32 count = remaining;
+			REQUIRE(ma_pcm_rb_acquire_write(&ring, &count, &output) == MA_SUCCESS);
+			if (count == 0)
+			{
+				break;
+			}
+			ma_copy_pcm_frames(output, input, count, ma_format_f32, 2);
+			REQUIRE(ma_pcm_rb_commit_write(&ring, count) == MA_SUCCESS);
+			input += (count * 2);
+			remaining -= count;
+		}
+		return remaining;
+	};
+
+	Wave block{ Arg::reserve = 5, Arg::sampleRate = ma_pcm_rb_get_sample_rate(&ring) };
+	const auto read = [&](const ma_uint32 requested)
+	{
+		// The data-source API pads a short read with silence. Request only recorded frames.
+		block.resize(Min(requested, ma_pcm_rb_available_read(&ring)));
+		if (block)
+		{
+			ma_uint64 count = 0;
+			REQUIRE(ma_data_source_read_pcm_frames(&ring, block.data(), block.size(), &count) == MA_SUCCESS);
+			REQUIRE(count == block.size());
+		}
+	};
+	read(5);
+	CHECK(block.empty());
+
+	constexpr float frames[]{ 0.1f, -0.1f, 0.2f, -0.2f, 0.3f, -0.3f, 0.4f, -0.4f,
+		0.5f, -0.5f, 0.6f, -0.6f, 0.7f, -0.7f, 0.8f, -0.8f, 0.9f, -0.9f };
+	CHECK(capture(frames, 4) == 0);
+	read(3);
+	REQUIRE(block.size() == 3);
+	const auto storage = block.data();
+	CHECK(block.back().right == -0.3f);
+	CHECK(capture(frames + 8, 5) == 1);
+	read(8);
+	REQUIRE(block.size() == 5);
+	CHECK(block.data() == storage);
+	CHECK(block.sampleRate() == 32'000);
+	for (size_t i = 0; i < block.size(); ++i)
+	{
+		CHECK(block[i].left == frames[6 + i * 2]);
+		CHECK(block[i].right == frames[7 + i * 2]);
+	}
+	CHECK(ma_pcm_rb_available_read(&ring) == 0);
+}
