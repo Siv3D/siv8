@@ -180,6 +180,8 @@
     <ClCompile Include="..\Test\Test_PPM.cpp" />
     <ClCompile Include="..\Test\Test_AudioCodecIO.cpp" />
     <ClCompile Include="..\Test\Test_Wave.cpp" />
+    <ClCompile Include="..\Test\Test_StereoSample.cpp" />
+    <ClCompile Include="..\Test\Test_WaveView.cpp" />
     <ClCompile Include="..\Test\Test_LineString.cpp" />
     <ClCompile Include="..\Test\Test_MemoryMappedFile.cpp" />
     <ClCompile Include="..\Test\Test_ReadOnlyMemoryMappedFile.cpp" />

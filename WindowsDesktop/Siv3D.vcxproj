@@ -229,6 +229,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TriangleIndex32.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\VertexShader.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Wave.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\WaveTime.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\WaveView.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Zip.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Dialog.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\DragDrop.hpp" />
@@ -995,6 +997,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\VertexShader.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\VoronoiCell.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Wave.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\WaveView.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\WaveProcessing.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\StereoSamples.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\WAVSaveFormat.hpp" />
@@ -2569,6 +2572,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\VertexShader\SivVertexShader.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\WaveProcessing\SivWaveProcessing.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Wave\SivWave.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Wave\SivWaveView.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\WAVSaveFormat\SivWAVSaveFormat.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\BrowserApp\SivBrowserApp.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Window\SivWindow.cpp" />

@@ -6141,6 +6141,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Wave.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\WaveView.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\StereoSampleFloat32.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -6208,6 +6211,12 @@
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Wave.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\WaveTime.hpp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\WaveView.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AsyncHTTPTask.hpp">
@@ -9333,6 +9342,9 @@
       <Filter>src\Siv3D\AudioFormat\WAV</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Wave\SivWave.cpp">
+      <Filter>src\Siv3D\Wave</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Wave\SivWaveView.cpp">
       <Filter>src\Siv3D\Wave</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVEncoder.cpp">

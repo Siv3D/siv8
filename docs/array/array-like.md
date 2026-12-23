@@ -43,7 +43,7 @@ to a variable before borrowing from it.
 | `MultiPolygon` | The same operations work on whole polygons; consuming operations move polygons and preserve their internal storage. |
 | `String` | Searches, `take`, `drop`, `drop_while`, and `filter` operate on UTF-32 code units. Use `substr` for intervals. These operations do not count grapheme clusters. |
 | `Blob` | `get_if`, `take`, `drop`, and `slice` use byte positions and counts. |
-| `Wave` | `get_if`, `take`, `drop`, and `slice` use stereo frames. Derived waves preserve the sample rate, including empty results. |
+| `Wave` | Indices count stereo frames. `take` and `drop` also accept durations. `slice` and `sliceByTime` own their data. `subview` and `subviewByTime` borrow a read-only `WaveView`. All preserve the sample rate, including empty results. |
 | `Grid`, `Image` | `get_if(Point)` and `get_if(y, x)` use two-dimensional coordinates and return `nullptr` outside the bounds. Row, column, and rectangular operations retain their spatial meaning. |
 
 Sequence operations on lvalues return an independent result. Storage reuse on
@@ -116,4 +116,4 @@ and the relevant allocator, dimension, or sample-rate invariants:
 [MultiPolygon](../../Test/Test_MultiPolygon.cpp), [Grid](../../Test/Test_Grid.cpp),
 [Image](../../Test/Test_Image.cpp), [String](../../Test/Test_String.cpp),
 [StringView](../../Test/Test_StringView.cpp), [Blob](../../Test/Test_Blob.cpp),
-and [Wave](../../Test/Test_Wave.cpp).
+[Wave](../../Test/Test_Wave.cpp), and [WaveView](../../Test/Test_WaveView.cpp).

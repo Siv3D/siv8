@@ -212,6 +212,8 @@
 		BF49DC084D6747928DDBC731 /* Test_GLFW.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4D604008E420486985B6EF7F /* Test_GLFW.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		D4604704A5ED4A0483159C45 /* Test_ScreenCoordinates.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		BFBDC05B28387ABE5F218BFF /* Test_Wave.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F317E375B37CAD38878B805B /* Test_Wave.cpp */; };
+		707AB68636524522942FAF88 /* Test_StereoSample.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A33979F77654BA09F8B7953 /* Test_StereoSample.cpp */; };
+		065DC0FCD12443F393B1A331 /* Test_WaveView.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ECE749CD807C4A0D981EC5FF /* Test_WaveView.cpp */; };
 		C562574CE0654E65806F83B9 /* TriangleFan.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6360779D59BA45A4BFE36368 /* TriangleFan.hpp */; };
 		B8B76C6166CE42CA857E876A /* ProgressBarFill.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6C2C07B7C3B64E66A7FA2FF1 /* ProgressBarFill.hpp */; };
 		C6D12DA5498B4E59A4A5C201 /* Test_Renderer2DCircleDashedFrame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C6D12DA5498B4E59A4A5C202 /* Test_Renderer2DCircleDashedFrame.cpp */; };
@@ -1546,6 +1548,7 @@
 		F9797DC52F60272200518D26 /* TextToSpeech.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC02F60272200518D26 /* TextToSpeech.hpp */; };
 		F9797DC62F60272200518D26 /* StereoSamples.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC22F60272200518D26 /* StereoSamples.hpp */; };
 		F9797DC72F60272200518D26 /* Wave.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC12F60272200518D26 /* Wave.hpp */; };
+		1578FFC11E474189904FF628 /* WaveView.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D320AA5CB2E943669DF75D01 /* WaveView.hpp */; };
 		F9797DCA2F60275800518D26 /* StereoSampleInt16.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC92F60275800518D26 /* StereoSampleInt16.ipp */; };
 		F9797DCB2F60275800518D26 /* StereoSampleFloat32.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DC82F60275800518D26 /* StereoSampleFloat32.ipp */; };
 		F9797DD02F60277E00518D26 /* TextToSpeechFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797DCE2F60277E00518D26 /* TextToSpeechFactory.cpp */; };
@@ -1581,6 +1584,8 @@
 		F9797E1A2F62B58700518D26 /* Font.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E192F62B58700518D26 /* Font.ipp */; };
 		F9797E1C2F62C1B200518D26 /* PDFDocument.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E1B2F62C1B200518D26 /* PDFDocument.ipp */; };
 		F9797E1E2F631E2300518D26 /* Wave.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E1D2F631E2300518D26 /* Wave.ipp */; };
+		15E05C63F74D41AB961BC11B /* WaveTime.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7AC063456DD742A9B9EE3244 /* WaveTime.hpp */; };
+		02AD7792DB1A4FD2A96E5900 /* WaveView.ipp in Headers */ = {isa = PBXBuildFile; fileRef = DB0E95940CFA4D2EAEB7C3BF /* WaveView.ipp */; };
 		F9797E202F631E3400518D26 /* HTTPStatusCode.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E1F2F631E3400518D26 /* HTTPStatusCode.ipp */; };
 		F9797E222F631E4800518D26 /* HTTPStatusCode.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E212F631E4800518D26 /* HTTPStatusCode.hpp */; };
 		F9797E282F631E6500518D26 /* IAudioEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E272F631E6500518D26 /* IAudioEncoder.hpp */; };
@@ -1607,6 +1612,7 @@
 		F9797E5A2F667DEF00518D26 /* WAVDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E552F667DEF00518D26 /* WAVDecoder.cpp */; };
 		F9797E5B2F667DEF00518D26 /* WAVEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E562F667DEF00518D26 /* WAVEncoder.cpp */; };
 		F9797E5E2F667E0400518D26 /* SivWave.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E5C2F667E0400518D26 /* SivWave.cpp */; };
+		718CA6BB67734FDB82F36EAC /* SivWaveView.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0003BA7DE794257A6215A55 /* SivWaveView.cpp */; };
 		F9797E602F667E2F00518D26 /* WAVSaveFormat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E5F2F667E2F00518D26 /* WAVSaveFormat.hpp */; };
 		F9797E632F667E4A00518D26 /* SivWAVSaveFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E612F667E4A00518D26 /* SivWAVSaveFormat.cpp */; };
 		F9797E652F667E6100518D26 /* WaveProcessing.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E642F667E6100518D26 /* WaveProcessing.hpp */; };
@@ -3535,6 +3541,8 @@
 		E9EF3FEBDCC677B856F78774 /* Test_Mesh3DTransform.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mesh3DTransform.cpp; sourceTree = "<group>"; };
 		EC645A71830062F593B1B7A2 /* Mesh3DPolyhedron.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Mesh3DPolyhedron.cpp; sourceTree = "<group>"; };
 		F317E375B37CAD38878B805B /* Test_Wave.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Wave.cpp; sourceTree = "<group>"; };
+		7A33979F77654BA09F8B7953 /* Test_StereoSample.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_StereoSample.cpp; sourceTree = "<group>"; };
+		ECE749CD807C4A0D981EC5FF /* Test_WaveView.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_WaveView.cpp; sourceTree = "<group>"; };
 		F64B962D0EE7CADB5F129E38 /* Test_Blob.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Blob.cpp; sourceTree = "<group>"; };
 		F86493DA86254E76B0674624 /* Test_MetalResourceLifetime.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MetalResourceLifetime.cpp; sourceTree = "<group>"; };
 		F90000013000000000000002 /* libSiv3DSkiaPathOps.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libSiv3DSkiaPathOps.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -4883,6 +4891,7 @@
 		F9797DBF2F60272200518D26 /* StereoSampleInt16.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StereoSampleInt16.hpp; sourceTree = "<group>"; };
 		F9797DC02F60272200518D26 /* TextToSpeech.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextToSpeech.hpp; sourceTree = "<group>"; };
 		F9797DC12F60272200518D26 /* Wave.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Wave.hpp; sourceTree = "<group>"; };
+		D320AA5CB2E943669DF75D01 /* WaveView.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WaveView.hpp; sourceTree = "<group>"; };
 		F9797DC22F60272200518D26 /* StereoSamples.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StereoSamples.hpp; sourceTree = "<group>"; };
 		F9797DC82F60275800518D26 /* StereoSampleFloat32.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StereoSampleFloat32.ipp; sourceTree = "<group>"; };
 		F9797DC92F60275800518D26 /* StereoSampleInt16.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StereoSampleInt16.ipp; sourceTree = "<group>"; };
@@ -4919,6 +4928,8 @@
 		F9797E192F62B58700518D26 /* Font.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Font.ipp; sourceTree = "<group>"; };
 		F9797E1B2F62C1B200518D26 /* PDFDocument.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PDFDocument.ipp; sourceTree = "<group>"; };
 		F9797E1D2F631E2300518D26 /* Wave.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Wave.ipp; sourceTree = "<group>"; };
+		7AC063456DD742A9B9EE3244 /* WaveTime.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WaveTime.hpp; sourceTree = "<group>"; };
+		DB0E95940CFA4D2EAEB7C3BF /* WaveView.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WaveView.ipp; sourceTree = "<group>"; };
 		F9797E1F2F631E3400518D26 /* HTTPStatusCode.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPStatusCode.ipp; sourceTree = "<group>"; };
 		F9797E212F631E4800518D26 /* HTTPStatusCode.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPStatusCode.hpp; sourceTree = "<group>"; };
 		F9797E232F631E6500518D26 /* AudioDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioDecoder.hpp; sourceTree = "<group>"; };
@@ -4947,6 +4958,7 @@
 		F9797E562F667DEF00518D26 /* WAVEncoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = WAVEncoder.cpp; sourceTree = "<group>"; };
 		F9797E572F667DEF00518D26 /* WAVFormat.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WAVFormat.hpp; sourceTree = "<group>"; };
 		F9797E5C2F667E0400518D26 /* SivWave.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivWave.cpp; sourceTree = "<group>"; };
+		F0003BA7DE794257A6215A55 /* SivWaveView.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivWaveView.cpp; sourceTree = "<group>"; };
 		F9797E5F2F667E2F00518D26 /* WAVSaveFormat.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WAVSaveFormat.hpp; sourceTree = "<group>"; };
 		F9797E612F667E4A00518D26 /* SivWAVSaveFormat.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivWAVSaveFormat.cpp; sourceTree = "<group>"; };
 		F9797E642F667E6100518D26 /* WaveProcessing.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WaveProcessing.hpp; sourceTree = "<group>"; };
@@ -7122,6 +7134,8 @@
 				74C2376EB4D644A0A3843331 /* Test_PPM.cpp */,
 				5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */,
 				F317E375B37CAD38878B805B /* Test_Wave.cpp */,
+				7A33979F77654BA09F8B7953 /* Test_StereoSample.cpp */,
+				ECE749CD807C4A0D981EC5FF /* Test_WaveView.cpp */,
 				F90F79E42FA7C2F10077F398 /* Test_LineString.cpp */,
 				F90702C12B9DAEB900383E4D /* Test_Memory.cpp */,
 				F9528C512BC029E800222F45 /* Test_MemoryMappedFile.cpp */,
@@ -7915,6 +7929,8 @@
 				F9A3D01230A1000000C0DE01 /* Vertex3D.ipp */,
 				F9797E142F629BD400518D26 /* VertexShader.ipp */,
 				F9797E1D2F631E2300518D26 /* Wave.ipp */,
+				7AC063456DD742A9B9EE3244 /* WaveTime.hpp */,
+				DB0E95940CFA4D2EAEB7C3BF /* WaveView.ipp */,
 				F9528A892BA0251E00222F45 /* Window.ipp */,
 				3EFDDC9964B140238988B0A2 /* XML.ipp */,
 				D0500AFDCE6A4090AE7D3609 /* XMLAttribute.ipp */,
@@ -8473,6 +8489,7 @@
 				F934BD6F2BF880330003EAD5 /* VertexShader.hpp */,
 				F9DD96692F13EFDE0026DFA5 /* VoronoiCell.hpp */,
 				F9797DC12F60272200518D26 /* Wave.hpp */,
+				D320AA5CB2E943669DF75D01 /* WaveView.hpp */,
 				F9797E642F667E6100518D26 /* WaveProcessing.hpp */,
 				F9797DC22F60272200518D26 /* StereoSamples.hpp */,
 				F9797E5F2F667E2F00518D26 /* WAVSaveFormat.hpp */,
@@ -11348,6 +11365,7 @@
 			isa = PBXGroup;
 			children = (
 				F9797E5C2F667E0400518D26 /* SivWave.cpp */,
+				F0003BA7DE794257A6215A55 /* SivWaveView.cpp */,
 			);
 			path = Wave;
 			sourceTree = "<group>";
@@ -14729,6 +14747,8 @@
 				F98605E82BE50394006A4C0F /* FallbackNameList.hpp in Headers */,
 				F9070CC22B9F175000383E4D /* FormatLiteral.hpp in Headers */,
 				F9797E1E2F631E2300518D26 /* Wave.ipp in Headers */,
+				15E05C63F74D41AB961BC11B /* WaveTime.hpp in Headers */,
+				02AD7792DB1A4FD2A96E5900 /* WaveView.ipp in Headers */,
 				F9D41B5F2C4FCE4600290998 /* LineCap.hpp in Headers */,
 				F9070AF62B9DEB5900383E4D /* cached-powers.h in Headers */,
 				F986FA572BCFB53B006A4C0F /* svttglyf.h in Headers */,
@@ -15270,6 +15290,7 @@
 				F9797DC52F60272200518D26 /* TextToSpeech.hpp in Headers */,
 				F9797DC62F60272200518D26 /* StereoSamples.hpp in Headers */,
 				F9797DC72F60272200518D26 /* Wave.hpp in Headers */,
+				1578FFC11E474189904FF628 /* WaveView.hpp in Headers */,
 				F9FD0B942D1D334700A584CE /* MTLTypes.hpp in Headers */,
 				F9FD0B952D1D334700A584CE /* MTLPipeline.hpp in Headers */,
 				F9FD0B962D1D334700A584CE /* MTLCaptureScope.hpp in Headers */,
@@ -16585,6 +16606,8 @@
 				82ECD108875046A1A2432DF3 /* Test_PPM.cpp in Sources */,
 				AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */,
 				BFBDC05B28387ABE5F218BFF /* Test_Wave.cpp in Sources */,
+				707AB68636524522942FAF88 /* Test_StereoSample.cpp in Sources */,
+				065DC0FCD12443F393B1A331 /* Test_WaveView.cpp in Sources */,
 				F90F79E52FA7C2F10077F398 /* Test_LineString.cpp in Sources */,
 				F90F7A1A2FA9DB730077F398 /* Test_INI.cpp in Sources */,
 				8D12B53FF5BA4FBFA76259EE /* Test_TextBoundary.cpp in Sources */,
@@ -17412,6 +17435,7 @@
 				F9A3D20930A1000000C0DE01 /* SivTexturePixelFormat.cpp in Sources */,
 				F986F8A52BC80100006A4C0F /* SivCommandLine.cpp in Sources */,
 				F9797E5E2F667E0400518D26 /* SivWave.cpp in Sources */,
+				718CA6BB67734FDB82F36EAC /* SivWaveView.cpp in Sources */,
 				F9797F142F6ED8DD00518D26 /* SivMicrophoneInfo.cpp in Sources */,
 				F934BD922BF8824B0003EAD5 /* CEngineShader_Metal.cpp in Sources */,
 				F9797F742FA73DBB00518D26 /* plutovg-path.c in Sources */,
