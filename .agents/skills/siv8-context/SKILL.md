@@ -24,8 +24,9 @@ description: >-
 3. Trace the facade through `Siv<Sub>.cpp`. A subsystem interface in `<Sub>/I<Sub>.hpp`
    usually has a `Create()` factory selecting a shared or
    [platform implementation](../../../Siv3D/src/Siv3D-Platform/).
-   [Siv3DEngine](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp) owns the component tuple.
-   Check initialization dependencies and reverse destruction order when adding a service.
+   [Siv3DEngine](../../../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp) owns the components.
+   Keep member declarations, typed getters and explicit reverse release in sync.
+   Check initialization dependencies separately and release the logger last.
    Internally, `SIV3D_ENGINE(Renderer2D)` retrieves its interface.
 4. For renderer changes, inspect both D3D11 on Windows x64 and Metal on Apple
    Silicon. Trace [2D draws](../../../docs/renderer2d/README.md#development-boundaries)
