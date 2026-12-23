@@ -4370,16 +4370,21 @@ namespace s3d
 			};
 			std::array<Vec2, N> directions, normals;
 			std::array<Corner, N> corners;
+			double perimeter = 0.0;
 			for (size_t i = 0; i < n; ++i)
 			{
 				const Vec2 edge = (points[(i + 1) % n] - points[i]);
 				const double length = edge.length();
 				if (not (0.0 < length)) return none;
+				if constexpr (N == 3) perimeter += length;
 				directions[i] = (edge / length);
 				normals[i] = Vec2{ directions[i].y, -directions[i].x } * orientation;
 			}
 
-			uint16 vertexCount = static_cast<uint16>(n);
+			// A triangle's inset shrinks to its incenter. All three edges vanish
+			// together at the inradius, 2 * area / perimeter, for every join style.
+			const bool filled = ((N == 3) && (Abs((points[1] - points[0]).cross(points[2] - points[1])) <= innerThickness * perimeter));
+			uint16 vertexCount = static_cast<uint16>(filled ? 0 : n);
 			for (size_t i = 0; i < n; ++i)
 			{
 				const size_t prev = ((i + n - 1) % n);
@@ -4435,24 +4440,23 @@ namespace s3d
 				vertexCount += corner.count;
 			}
 
-			if constexpr (not Concave)
+			if ((not Concave) && (not filled))
 			{
-				// Convexity alone is insufficient: every inset edge must still run
-				// forward. This rejects a vanished hole or a quad whose short inset
-				// edge has disappeared even though another part of the hole remains.
+				// A quad can lose a short inset edge while part of the hole remains.
+				// Keep this check for rings with nearly reversing turns as well.
 				for (size_t i = 0; i < n; ++i)
 				{
 					if (not (0.0 < (corners[(i + 1) % n].anchor - corners[i].anchor).dot(directions[i]))) return none;
 				}
 			}
 
-			const uint32 indexCount = (3u * vertexCount);
+			const uint32 indexCount = (3u * (filled ? (vertexCount - 2) : vertexCount));
 			const auto [pVertex, pIndex, indexOffset] = bufferCreator(vertexCount, indexCount);
 			if (not pVertex) return 0; // Handled: an allocation failure must not trigger fallback.
 
 			for (size_t i = 0; i < n; ++i)
 			{
-				pVertex[i].setPosition(corners[i].anchor);
+				if (not filled) pVertex[i].setPosition(corners[i].anchor);
 				pVertex[corners[i].start].setPosition(corners[i].first);
 				pVertex[corners[i].start + corners[i].count - 1].setPosition(corners[i].last);
 				if ((1 < corners[i].count) && (joinStyle == JoinStyle::Round))
@@ -4479,6 +4483,12 @@ namespace s3d
 				*dst++ = (indexOffset + ((orientation > 0.0) ? b : c));
 				*dst++ = (indexOffset + ((orientation > 0.0) ? c : b));
 			};
+			if (filled)
+			{
+				// The outer contour is convex, including clipped and rounded joins.
+				for (uint16 i = 1; i + 1 < vertexCount; ++i) triangle(0, i, i + 1);
+				return indexCount;
+			}
 			for (uint16 i = 0; i < n; ++i)
 			{
 				const uint16 next = static_cast<uint16>((i + 1) % n);
