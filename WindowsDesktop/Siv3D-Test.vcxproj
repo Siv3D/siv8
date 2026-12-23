@@ -165,6 +165,7 @@
     <ClCompile Include="..\Test\Test_ArrayLike.cpp" />
     <ClCompile Include="..\Test\Test_DisjointSet.cpp" />
     <ClCompile Include="..\Test\Test_Polygon.cpp" />
+    <ClCompile Include="..\Test\Test_Geometry2D_PoleOfInaccessibility.cpp" />
     <ClCompile Include="..\Test\Test_Geometry2D_Polygon.cpp" />
     <ClCompile Include="..\Test\Test_LineBufferPolygon.cpp" />
     <ClCompile Include="..\Test\Test_MultiPolygon.cpp" />
@@ -236,6 +237,7 @@
     <ClCompile Include="..\Test\Test_Random.cpp" />
     <ClCompile Include="..\Test\Test_RandomVec3.cpp" />
     <ClCompile Include="..\Test\Test_PerlinNoise.cpp" />
+    <ClCompile Include="..\Test\Test_Morton.cpp" />
     <ClCompile Include="..\Test\Test_Math.cpp" />
     <ClCompile Include="..\Test\Test_Mat3x2.cpp" />
     <ClCompile Include="..\Test\Test_Mat3x3.cpp" />
@@ -440,6 +442,7 @@
     <ClCompile Include="..\Test\Test_Step.cpp" />
     <ClCompile Include="..\Test\Test_Step2D.cpp" />
     <ClCompile Include="..\Test\Test_Step3D.cpp" />
+    <ClCompile Include="..\Test\Test_Levenshtein.cpp" />
     <ClCompile Include="..\Test\Test_String.cpp" />
     <ClCompile Include="..\Test\Test_StringView.cpp" />
     <ClCompile Include="..\Test\Test_TextBoundary.cpp" />

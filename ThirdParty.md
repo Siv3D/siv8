@@ -24,16 +24,13 @@ Name | Version
 [fast_float](https://github.com/fastfloat/fast_float) | Version 8.4.0
 [fmt](https://github.com/fmtlib/fmt) | 12.2.1
 [FreeType](https://freetype.org/) | 2.15.0
-[geometry.hpp](https://github.com/mapbox/geometry.hpp) | v2.0.3
 [GLFW](https://github.com/glfw/glfw) | 3.5.1
 [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | 15.2.0 (including harfbuzz-raster)
 [JSON for Modern C++](https://github.com/nlohmann/json) | v3.12.0 + [integer conversion check](docs/development/third-party.md#json-for-modern-c)
 [jsoncons](https://github.com/danielaparker/jsoncons) | v1.10.0 + [JSON Schema fixes](docs/development/third-party.md#jsoncons)
-[levenshtein-sse](https://github.com/addaleax/levenshtein-sse) | 
 [libcpprime](https://github.com/sortA0329/libcpprime) | v1.4.2
 [libcurl](https://curl.se/libcurl/) | 8.24.0 on Windows, system library on macOS
 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 3.1.4.1
-[libmorton](https://github.com/Forceflow/libmorton) | 
 [libpng](http://www.libpng.org/pub/png/libpng.html) | 1.6.58
 [lunasvg](https://github.com/sammycage/lunasvg) | v3.5.0
 [Material Design Icons](https://github.com/Templarian/MaterialDesign) | v7.4.47
@@ -59,7 +56,6 @@ Name | Version
 [PFFFT](https://bitbucket.org/jpommier/pffft/src/master/) | 
 [PFFFT DOUBLE](https://github.com/marton78/pffft) | 
 [plutovg](https://github.com/sammycage/plutovg) | 
-[polylabel](https://github.com/mapbox/polylabel/tree/v2.0.1) | v2.0.1
 [QR Code generator library](https://github.com/nayuki/QR-Code-generator) | v1.8.0
 [r8brain-free-src](https://github.com/avaneev/r8brain-free-src) | 7.1
 [rapidhash](https://github.com/Nicoshev/rapidhash) | v1.0
@@ -73,7 +69,6 @@ Name | Version
 [tinycolormap](https://github.com/yuki-koyama/tinycolormap) | 
 [toml11](https://github.com/ToruNiina/toml11) | 
 [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/) | 17.0.0
-[variant](https://github.com/mapbox/variant) | 
 [WinToast](https://github.com/mohabouje/WinToast) | v1.3.2
 [Wuffs](https://github.com/google/wuffs) | 0.4.0-alpha.12
 [wyhash](https://github.com/wangyi-fudan/wyhash) | 

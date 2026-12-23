@@ -208,9 +208,6 @@
     <Filter Include="src\ThirdParty\stduuid">
       <UniqueIdentifier>{78dc0119-deb8-44e2-b94c-561509a10e0e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\ThirdParty\levenshtein-sse">
-      <UniqueIdentifier>{87d2e73f-cc86-466e-b3ac-534882a3e339}</UniqueIdentifier>
-    </Filter>
     <Filter Include="include\ThirdParty\parallel_hashmap">
       <UniqueIdentifier>{05b61dd6-483a-4505-b980-e3f4403eb28b}</UniqueIdentifier>
     </Filter>
@@ -886,12 +883,6 @@
     <Filter Include="include\ThirdParty\nanoflann">
       <UniqueIdentifier>{fdb12c05-9b85-4a16-82f4-f08d4e071f93}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\Morton">
-      <UniqueIdentifier>{f323d685-a840-4142-93eb-ebe213fb2f59}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\libmorton">
-      <UniqueIdentifier>{a0ce2379-bd43-4456-b23d-e945030e712c}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\Siv3D\InputDeviceType">
       <UniqueIdentifier>{3024c161-ed6b-45bb-b451-15d7108aeae8}</UniqueIdentifier>
     </Filter>
@@ -966,12 +957,6 @@
     </Filter>
     <Filter Include="src\Siv3D\CurveQuality">
       <UniqueIdentifier>{bd355785-ce40-41e2-9027-2e28a6a54f15}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\mapbox">
-      <UniqueIdentifier>{c69ec063-7a02-4042-ab4e-e7924ea57e3d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\ThirdParty\mapbox\geometry">
-      <UniqueIdentifier>{1b07ee94-c312-41b9-bf9b-29f96556e435}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\LineString">
       <UniqueIdentifier>{6c884a3b-7112-4539-9eca-a4c95f218357}</UniqueIdentifier>
@@ -2171,9 +2156,6 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\stduuid\uuid.h">
       <Filter>src\ThirdParty\stduuid</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\levenshtein-sse\levenshtein-sse.hpp">
-      <Filter>src\ThirdParty\levenshtein-sse</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\SIMD.hpp">
       <Filter>include\Siv3D</Filter>
@@ -4662,30 +4644,6 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Morton.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\libmorton\morton_common.h">
-      <Filter>src\ThirdParty\libmorton</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\libmorton\morton2D.h">
-      <Filter>src\ThirdParty\libmorton</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\libmorton\morton2D_LUTs.h">
-      <Filter>src\ThirdParty\libmorton</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\libmorton\morton3D.h">
-      <Filter>src\ThirdParty\libmorton</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\libmorton\morton3D_LUTs.h">
-      <Filter>src\ThirdParty\libmorton</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\libmorton\morton.h">
-      <Filter>src\ThirdParty\libmorton</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\libmorton\morton_AVX512BITALG.h">
-      <Filter>src\ThirdParty\libmorton</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\libmorton\morton_BMI.h">
-      <Filter>src\ThirdParty\libmorton</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\Intersects.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
     </ClInclude>
@@ -4979,63 +4937,6 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\PointsPerCircle.ipp">
       <Filter>include\Siv3D\detail</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\feature.hpp">
-      <Filter>src\ThirdParty\mapbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry.hpp">
-      <Filter>src\ThirdParty\mapbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry_io.hpp">
-      <Filter>src\ThirdParty\mapbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\polylabel.hpp">
-      <Filter>src\ThirdParty\mapbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\envelope.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\for_each_point.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\geometry.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\line_string.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\multi_line_string.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\multi_point.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\multi_polygon.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\point.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\point_arithmetic.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\polygon.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\box.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\geometry\empty.hpp">
-      <Filter>src\ThirdParty\mapbox\geometry</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\variant.hpp">
-      <Filter>src\ThirdParty\mapbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\recursive_wrapper.hpp">
-      <Filter>src\ThirdParty\mapbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\mapbox\variant_visitor.hpp">
-      <Filter>src\ThirdParty\mapbox</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Geometry2D\PoleOfInaccessibility.hpp">
       <Filter>include\Siv3D\Geometry2D</Filter>
@@ -5906,6 +5807,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Font\GlyphRenderer\PolygonGlyphRenderer.hpp">
       <Filter>src\Siv3D\Font\GlyphRenderer</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Morton.ipp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\MultiPolygon.ipp">
       <Filter>include\Siv3D\detail</Filter>
@@ -8653,9 +8557,6 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Quad\SivQuad.cpp">
       <Filter>src\Siv3D\Quad</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Morton\SivMorton.cpp">
-      <Filter>src\Siv3D\Morton</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\InputDeviceType\SivInputDeviceType.cpp">
       <Filter>src\Siv3D\InputDeviceType</Filter>

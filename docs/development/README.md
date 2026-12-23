@@ -397,6 +397,30 @@ rebuild only the test application by replacing the `OpenSiv3D.slnx` call with:
 - [TextFileReader benchmark](text-file-reader-benchmark.md): opt-in UTF-8
   whole-file, line, and JSON reading workloads.
 
+### Morton coding
+
+Compare [Morton](../../Siv3D/include/Siv3D/detail/Morton.ipp) against the
+[bit-by-bit reference](../../Test/Test_Morton.cpp) before timing. The 3D
+encoder interleaves three bytes at a time using one shared table. The last
+group is partial, so check the highest bit of every axis separately. In
+particular, bit 63 of a 3D code belongs to x. Older lookup-table decoders
+could discard that bit even when the encoder had set it. Measure encoding
+and decoding separately with nonconstant inputs.
+
+### Levenshtein distance
+
+The [UTF-32 implementation](../../Siv3D/src/Siv3D/String/Levenshtein.cpp)
+trims equal ends before selecting the shorter input. Up to 64 remaining
+code points fit in one bit vector. For larger inputs the longer string is
+split into blocks. Only the change in distance at each row crosses the
+block boundary, so a signed byte per row suffices. The final block can be
+partial and only its valid bits contribute to the result.
+
+Use the [matrix reference](../../Test/Test_Levenshtein.cpp) around block
+boundaries. When measuring, vary the alphabet and shared prefix and suffix
+lengths independently. Random UTF-32 data alone misses repeated characters
+and the cost of small edits to otherwise identical strings.
+
 ### Comparing Perlin noise
 
 For [PerlinNoise](../../Siv3D/include/Siv3D/detail/PerlinNoise.ipp), keep the

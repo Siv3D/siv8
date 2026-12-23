@@ -489,19 +489,6 @@ and the standalone runner passes `-lcurl`. Check the linked system path with
   capacity before absent-key lookup in rehash regressions so a full-table bug
   cannot hang).
 
-## polylabel
-
-- **Pinned release**:
-  [polylabel.hpp](../../Siv3D/src/ThirdParty/mapbox/polylabel.hpp) from
-  `mapbox/polylabel` **v2.0.1**, called by
-  [SivGeometry2D_PoleOfInaccessibility.cpp](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PoleOfInaccessibility.cpp)
-  (`mapbox::polylabel<double>` on outer ring). Upstream removed the C++ header
-  after v2.0.1 ([PR #124](https://github.com/mapbox/polylabel/pull/124)); v2.1.0+
-  is JavaScript-only, so do not advance `ThirdParty.md` to JS releases.
-- **Local patch**: The four geometry includes use
-  `<ThirdParty/mapbox/geometry/...>` (separately versioned `geometry.hpp`).
-  Preserve ISC 2016 Mapbox attribution in `LicenseList.hpp`.
-
 ## QR Code generator library
 
 - Update [qrcodegen.c and qrcodegen.h](../../Siv3D/src/ThirdParty/qrcodegen)

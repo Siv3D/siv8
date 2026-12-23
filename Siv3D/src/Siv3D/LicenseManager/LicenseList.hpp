@@ -614,12 +614,6 @@ Legal Terms
 },
 
 {
-R"-(geometry.hpp)-",
-R"-(Copyright (c) 2016, Mapbox)-",
-ISC_LICENSE
-},
-
-{
 R"-(GLFW)-",
 R"-(Copyright (c) 2002-2006 Marcus Geelnard
 Copyright (c) 2006-2019 Camilla Löwy)-",
@@ -694,12 +688,6 @@ MIT_LICENSE
 {
 R"-(jsoncons (Grisu3))-",
 R"-(Copyright (c) 2009 Florian Loitsch)-",
-MIT_LICENSE
-},
-
-{
-R"-(levenshtein-sse)-",
-R"-(Copyright (c) 2016 Anna Henningsen <sqrt@entless.org>)-",
 MIT_LICENSE
 },
 
@@ -786,12 +774,6 @@ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
 CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.)-"
-},
-
-{
-R"-(libmorton)-",
-R"-(Copyright (c) 2016 Jeroen Baert)-",
-MIT_LICENSE
 },
 
 {
@@ -1160,12 +1142,6 @@ APACHE_2_LICENSE
 R"-(plutovg)-",
 R"-(Copyright (c) 2020-2025 Samuel Ugochukwu <sammycageagle@gmail.com>)-",
 MIT_LICENSE
-},
-
-{
-R"-(polylabel)-",
-R"-(Copyright (c) 2016 Mapbox)-",
-ISC_LICENSE
 },
 
 {

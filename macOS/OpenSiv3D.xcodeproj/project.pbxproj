@@ -108,6 +108,7 @@
 		5E416ED3BF56463B99B4622C /* Test_LineStringIndexCount.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AFF94ACA4F194DF6A0EF1CA6 /* Test_LineStringIndexCount.cpp */; };
 		16F42E209D5EAFD8DFD1961E /* Test_Spring.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 37C19A70767AF8C9E35CDF51 /* Test_Spring.cpp */; };
 		97A2B2A25208490F9A1DC0F0 /* Test_Math.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 066B5E9EC8BC456E8B326E7B /* Test_Math.cpp */; };
+		1BA3423F68464D51AF8FD46D /* Test_Morton.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C33F731E13D34193947CD83B /* Test_Morton.cpp */; };
 		5F6B30571A8B487F8EDD0E68 /* Test_Mat3x2.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EC317F48291429EB673AEA0 /* Test_Mat3x2.cpp */; };
 		63D0EF0156114F15BD644040 /* Test_Graphics2DScaling.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D9F637C94FFA43FFA52F17B0 /* Test_Graphics2DScaling.cpp */; };
 		9DD55322D39B4792A03CC4B8 /* Test_SceneTime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B683A7DA94394AA296F049B7 /* Test_SceneTime.cpp */; };
@@ -143,6 +144,7 @@
 		8BE058AFFF786F7654F81743 /* Test_QuadWarp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2398C4F19741DF4FC7A7B014 /* Test_QuadWarp.cpp */; };
 		01A4C683BE414672B1289B7A /* Test_ScopedColor2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E3A364612F9B437396E7387A /* Test_ScopedColor2D.cpp */; };
 		920E5794B6C44B628B9F7904 /* Test_Geometry2D_Polygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 427183128F20406C94B67D32 /* Test_Geometry2D_Polygon.cpp */; };
+		F1EB75DD2D85456DA1976DE2 /* Test_Geometry2D_PoleOfInaccessibility.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CFE38549A7334054A4EBBA09 /* Test_Geometry2D_PoleOfInaccessibility.cpp */; };
 		9A31CBA5A521240B7D93A3C8 /* Test_Mesh3DTransform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E9EF3FEBDCC677B856F78774 /* Test_Mesh3DTransform.cpp */; };
 		9FF0D4D197374BE4BF710520 /* Quaternion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0D15A455331848599026324A /* Quaternion.hpp */; };
 		A0C8D0012026090800000001 /* Test_UnicodeConverter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A0C8D0012026090800000002 /* Test_UnicodeConverter.cpp */; };
@@ -418,7 +420,6 @@
 		F9070B002B9DEB5900383E4D /* fast_float.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A6B2B9DEB5900383E4D /* fast_float.h */; };
 		F9070B012B9DEB5900383E4D /* format-inl.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A6D2B9DEB5900383E4D /* format-inl.h */; };
 		F9070B022B9DEB5900383E4D /* format.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A6E2B9DEB5900383E4D /* format.cc */; };
-		F9070B032B9DEB5900383E4D /* levenshtein-sse.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070A702B9DEB5900383E4D /* levenshtein-sse.hpp */; };
 		F9070B052B9DEB5900383E4D /* RFC1321.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070A742B9DEB5900383E4D /* RFC1321.hpp */; };
 		F9070B062B9DEB5900383E4D /* simdutf.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070A762B9DEB5900383E4D /* simdutf.cpp */; settings = {COMPILER_FLAGS = "-Wno-unused-function"; }; };
 		F9070B072B9DEB5900383E4D /* simdutf.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A772B9DEB5900383E4D /* simdutf.h */; };
@@ -1237,6 +1238,7 @@
 		F9528A8A2BA0251E00222F45 /* Window.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9528A892BA0251E00222F45 /* Window.ipp */; };
 		F9528A8C2BA0253700222F45 /* SivWindow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528A8B2BA0253700222F45 /* SivWindow.cpp */; };
 		F9528B162BAC58A300222F45 /* Test_String.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528B152BAC58A300222F45 /* Test_String.cpp */; };
+		E7D68A1764FC49D585761FDB /* Test_Levenshtein.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0CC162C652DD4B39A05E2554 /* Test_Levenshtein.cpp */; };
 		F9528B182BAC58D500222F45 /* SivStringView_SIMD.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528B172BAC58D500222F45 /* SivStringView_SIMD.cpp */; };
 		F9528B1A2BADCC7C00222F45 /* Grid.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528B192BADCC7C00222F45 /* Grid.hpp */; };
 		F9528B1C2BADCC9900222F45 /* Grid.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9528B1B2BADCC9900222F45 /* Grid.ipp */; };
@@ -1453,15 +1455,6 @@
 		F96F95EE2C359E4F0033353E /* KDTree.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F96F95ED2C359E4F0033353E /* KDTree.ipp */; };
 		F96F95F12C359E7D0033353E /* nanoflann.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F96F95EF2C359E7D0033353E /* nanoflann.hpp */; };
 		F96F95F62C359EB80033353E /* SivInputDeviceType.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F96F95F22C359EB80033353E /* SivInputDeviceType.cpp */; };
-		F96F95F72C359EB80033353E /* SivMorton.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F96F95F42C359EB80033353E /* SivMorton.cpp */; };
-		F96F96012C359ED90033353E /* morton_AVX512BITALG.h in Headers */ = {isa = PBXBuildFile; fileRef = F96F95F82C359ED90033353E /* morton_AVX512BITALG.h */; };
-		F96F96022C359ED90033353E /* morton_BMI.h in Headers */ = {isa = PBXBuildFile; fileRef = F96F95F92C359ED90033353E /* morton_BMI.h */; };
-		F96F96032C359ED90033353E /* morton_common.h in Headers */ = {isa = PBXBuildFile; fileRef = F96F95FA2C359ED90033353E /* morton_common.h */; };
-		F96F96042C359ED90033353E /* morton.h in Headers */ = {isa = PBXBuildFile; fileRef = F96F95FB2C359ED90033353E /* morton.h */; };
-		F96F96052C359ED90033353E /* morton2D_LUTs.h in Headers */ = {isa = PBXBuildFile; fileRef = F96F95FC2C359ED90033353E /* morton2D_LUTs.h */; };
-		F96F96062C359ED90033353E /* morton2D.h in Headers */ = {isa = PBXBuildFile; fileRef = F96F95FD2C359ED90033353E /* morton2D.h */; };
-		F96F96072C359ED90033353E /* morton3D_LUTs.h in Headers */ = {isa = PBXBuildFile; fileRef = F96F95FE2C359ED90033353E /* morton3D_LUTs.h */; };
-		F96F96082C359ED90033353E /* morton3D.h in Headers */ = {isa = PBXBuildFile; fileRef = F96F95FF2C359ED90033353E /* morton3D.h */; };
 		F96F96142C3AE6BB0033353E /* ColorFillDirection.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F96F96132C3AE6BB0033353E /* ColorFillDirection.hpp */; };
 		BDA09007095045A1822ECDAC /* SuperEllipseTessellation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 392D433539AC4C3A847ED425 /* SuperEllipseTessellation.hpp */; };
 		8340869F7867464BB8E61260 /* CircleArcArrow.hpp in Headers */ = {isa = PBXBuildFile; fileRef = DE14A9D1333E4CFAB07AFC6A /* CircleArcArrow.hpp */; };
@@ -2689,6 +2682,7 @@
 		F9D41CFB2C9FD81F00290998 /* OffsetCircular.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41CFA2C9FD81F00290998 /* OffsetCircular.ipp */; };
 		F9DD96272F03C2100026DFA5 /* PolygonGlyph.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96262F03C2100026DFA5 /* PolygonGlyph.hpp */; };
 		4EAF425659AADF5C66944D02 /* MeshGlyph.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FCCF4DB4EEB08D7885FA04AF /* MeshGlyph.hpp */; };
+		CEC0C50F29FF4B4898D6C68B /* Morton.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 21139156AA2B4C3BA5868128 /* Morton.ipp */; };
 		F9DD96292F03C2280026DFA5 /* MultiPolygon.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96282F03C2280026DFA5 /* MultiPolygon.ipp */; };
 		F9DD962C2F03C2590026DFA5 /* PolygonGlyphRenderer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD962A2F03C2590026DFA5 /* PolygonGlyphRenderer.hpp */; };
 		F9DD962D2F03C2590026DFA5 /* PolygonGlyphRenderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD962B2F03C2590026DFA5 /* PolygonGlyphRenderer.cpp */; };
@@ -2823,25 +2817,6 @@
 		F9F00A4E2CD2993F0097C165 /* PointsPerCircle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A4C2CD2993F0097C165 /* PointsPerCircle.ipp */; };
 		F9F00A4F2CD2993F0097C165 /* CurveQuality.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A4D2CD2993F0097C165 /* CurveQuality.ipp */; };
 		F9F00A522CD2995D0097C165 /* SivCurveQuality.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9F00A502CD2995D0097C165 /* SivCurveQuality.cpp */; };
-		F9F00A6A2CD299C10097C165 /* polygon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A602CD299C10097C165 /* polygon.hpp */; };
-		F9F00A6B2CD299C10097C165 /* polylabel.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A652CD299C10097C165 /* polylabel.hpp */; };
-		F9F00A6C2CD299C10097C165 /* variant_visitor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A682CD299C10097C165 /* variant_visitor.hpp */; };
-		F9F00A6D2CD299C10097C165 /* geometry.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A592CD299C10097C165 /* geometry.hpp */; };
-		F9F00A6E2CD299C10097C165 /* geometry_io.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A642CD299C10097C165 /* geometry_io.hpp */; };
-		F9F00A6F2CD299C10097C165 /* feature.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A622CD299C10097C165 /* feature.hpp */; };
-		F9F00A702CD299C10097C165 /* multi_polygon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A5D2CD299C10097C165 /* multi_polygon.hpp */; };
-		F9F00A712CD299C10097C165 /* box.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A552CD299C10097C165 /* box.hpp */; };
-		F9F00A722CD299C10097C165 /* multi_point.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A5C2CD299C10097C165 /* multi_point.hpp */; };
-		F9F00A732CD299C10097C165 /* empty.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A562CD299C10097C165 /* empty.hpp */; };
-		F9F00A742CD299C10097C165 /* point_arithmetic.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A5F2CD299C10097C165 /* point_arithmetic.hpp */; };
-		F9F00A752CD299C10097C165 /* multi_line_string.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A5B2CD299C10097C165 /* multi_line_string.hpp */; };
-		F9F00A762CD299C10097C165 /* for_each_point.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A582CD299C10097C165 /* for_each_point.hpp */; };
-		F9F00A772CD299C10097C165 /* recursive_wrapper.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A662CD299C10097C165 /* recursive_wrapper.hpp */; };
-		F9F00A782CD299C10097C165 /* line_string.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A5A2CD299C10097C165 /* line_string.hpp */; };
-		F9F00A792CD299C10097C165 /* point.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A5E2CD299C10097C165 /* point.hpp */; };
-		F9F00A7A2CD299C10097C165 /* envelope.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A572CD299C10097C165 /* envelope.hpp */; };
-		F9F00A7B2CD299C10097C165 /* variant.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A672CD299C10097C165 /* variant.hpp */; };
-		F9F00A7C2CD299C10097C165 /* geometry.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A632CD299C10097C165 /* geometry.hpp */; };
 		F9F00A7F2CE06CA10097C165 /* SivLineString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9F00A7D2CE06CA10097C165 /* SivLineString.cpp */; };
 		F9F00A822CE06CC20097C165 /* SivBrowserApp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9F00A802CE06CC20097C165 /* SivBrowserApp.cpp */; };
 		F9F00A842CE06CD50097C165 /* BrowserApp.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9F00A832CE06CD50097C165 /* BrowserApp.hpp */; };
@@ -3362,6 +3337,7 @@
 		40BAF825BB2E4A0DADB18C01 /* MetalFrameContext.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MetalFrameContext.hpp; sourceTree = "<group>"; };
 		42165A01DA7B4455BD75A0DB /* Test_Renderer2DBatchBoundary.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DBatchBoundary.cpp; sourceTree = "<group>"; };
 		427183128F20406C94B67D32 /* Test_Geometry2D_Polygon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Geometry2D_Polygon.cpp; sourceTree = "<group>"; };
+		CFE38549A7334054A4EBBA09 /* Test_Geometry2D_PoleOfInaccessibility.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Geometry2D_PoleOfInaccessibility.cpp; sourceTree = "<group>"; };
 		46305B1AE1A34B1EAE862643 /* SivMat4x4.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivMat4x4.cpp; sourceTree = "<group>"; };
 		46AC920291AD444937BE6E6B /* ScopedQuadWarp2D.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ScopedQuadWarp2D.hpp; sourceTree = "<group>"; };
 		479234B1CD374876BBCA955C /* Test_Renderer2DIndexCount.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DIndexCount.cpp; sourceTree = "<group>"; };
@@ -3381,6 +3357,7 @@
 		4D604008E420486985B6EF7F /* Test_GLFW.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_GLFW.cpp; sourceTree = "<group>"; };
 		58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_ScreenCoordinates.cpp; sourceTree = "<group>"; };
 		066B5E9EC8BC456E8B326E7B /* Test_Math.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Math.cpp; sourceTree = "<group>"; };
+		C33F731E13D34193947CD83B /* Test_Morton.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Morton.cpp; sourceTree = "<group>"; };
 		4EC317F48291429EB673AEA0 /* Test_Mat3x2.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mat3x2.cpp; sourceTree = "<group>"; };
 		52C1E04CCB2651870953FC0F /* LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
 		6360779D59BA45A4BFE36368 /* TriangleFan.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TriangleFan.hpp; sourceTree = "<group>"; };
@@ -3683,7 +3660,6 @@
 		F9070A6B2B9DEB5900383E4D /* fast_float.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = fast_float.h; sourceTree = "<group>"; };
 		F9070A6D2B9DEB5900383E4D /* format-inl.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "format-inl.h"; sourceTree = "<group>"; };
 		F9070A6E2B9DEB5900383E4D /* format.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = format.cc; sourceTree = "<group>"; };
-		F9070A702B9DEB5900383E4D /* levenshtein-sse.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = "levenshtein-sse.hpp"; sourceTree = "<group>"; };
 		F9070A742B9DEB5900383E4D /* RFC1321.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = RFC1321.hpp; sourceTree = "<group>"; };
 		F9070A762B9DEB5900383E4D /* simdutf.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = simdutf.cpp; sourceTree = "<group>"; };
 		F9070A772B9DEB5900383E4D /* simdutf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = simdutf.h; sourceTree = "<group>"; };
@@ -4570,6 +4546,7 @@
 		F9528A892BA0251E00222F45 /* Window.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Window.ipp; sourceTree = "<group>"; };
 		F9528A8B2BA0253700222F45 /* SivWindow.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivWindow.cpp; sourceTree = "<group>"; };
 		F9528B152BAC58A300222F45 /* Test_String.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_String.cpp; sourceTree = "<group>"; };
+		0CC162C652DD4B39A05E2554 /* Test_Levenshtein.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Levenshtein.cpp; sourceTree = "<group>"; };
 		F9528B172BAC58D500222F45 /* SivStringView_SIMD.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivStringView_SIMD.cpp; sourceTree = "<group>"; };
 		F9528B192BADCC7C00222F45 /* Grid.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Grid.hpp; sourceTree = "<group>"; };
 		F9528B1B2BADCC9900222F45 /* Grid.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Grid.ipp; sourceTree = "<group>"; };
@@ -4788,15 +4765,6 @@
 		F96F95ED2C359E4F0033353E /* KDTree.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = KDTree.ipp; sourceTree = "<group>"; };
 		F96F95EF2C359E7D0033353E /* nanoflann.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = nanoflann.hpp; sourceTree = "<group>"; };
 		F96F95F22C359EB80033353E /* SivInputDeviceType.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivInputDeviceType.cpp; sourceTree = "<group>"; };
-		F96F95F42C359EB80033353E /* SivMorton.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivMorton.cpp; sourceTree = "<group>"; };
-		F96F95F82C359ED90033353E /* morton_AVX512BITALG.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = morton_AVX512BITALG.h; sourceTree = "<group>"; };
-		F96F95F92C359ED90033353E /* morton_BMI.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = morton_BMI.h; sourceTree = "<group>"; };
-		F96F95FA2C359ED90033353E /* morton_common.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = morton_common.h; sourceTree = "<group>"; };
-		F96F95FB2C359ED90033353E /* morton.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = morton.h; sourceTree = "<group>"; };
-		F96F95FC2C359ED90033353E /* morton2D_LUTs.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = morton2D_LUTs.h; sourceTree = "<group>"; };
-		F96F95FD2C359ED90033353E /* morton2D.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = morton2D.h; sourceTree = "<group>"; };
-		F96F95FE2C359ED90033353E /* morton3D_LUTs.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = morton3D_LUTs.h; sourceTree = "<group>"; };
-		F96F95FF2C359ED90033353E /* morton3D.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = morton3D.h; sourceTree = "<group>"; };
 		F96F96132C3AE6BB0033353E /* ColorFillDirection.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ColorFillDirection.hpp; sourceTree = "<group>"; };
 		392D433539AC4C3A847ED425 /* SuperEllipseTessellation.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SuperEllipseTessellation.hpp; sourceTree = "<group>"; };
 		DE14A9D1333E4CFAB07AFC6A /* CircleArcArrow.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = CircleArcArrow.hpp; sourceTree = "<group>"; };
@@ -6065,6 +6033,7 @@
 		F9D41CFA2C9FD81F00290998 /* OffsetCircular.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OffsetCircular.ipp; sourceTree = "<group>"; };
 		F9DD96262F03C2100026DFA5 /* PolygonGlyph.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PolygonGlyph.hpp; sourceTree = "<group>"; };
 		FCCF4DB4EEB08D7885FA04AF /* MeshGlyph.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MeshGlyph.hpp; sourceTree = "<group>"; };
+		21139156AA2B4C3BA5868128 /* Morton.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Morton.ipp; sourceTree = "<group>"; };
 		F9DD96282F03C2280026DFA5 /* MultiPolygon.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MultiPolygon.ipp; sourceTree = "<group>"; };
 		F9DD962A2F03C2590026DFA5 /* PolygonGlyphRenderer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PolygonGlyphRenderer.hpp; sourceTree = "<group>"; };
 		F9DD962B2F03C2590026DFA5 /* PolygonGlyphRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PolygonGlyphRenderer.cpp; sourceTree = "<group>"; };
@@ -6207,25 +6176,6 @@
 		F9F00A4C2CD2993F0097C165 /* PointsPerCircle.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PointsPerCircle.ipp; sourceTree = "<group>"; };
 		F9F00A4D2CD2993F0097C165 /* CurveQuality.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CurveQuality.ipp; sourceTree = "<group>"; };
 		F9F00A502CD2995D0097C165 /* SivCurveQuality.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivCurveQuality.cpp; sourceTree = "<group>"; };
-		F9F00A552CD299C10097C165 /* box.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = box.hpp; sourceTree = "<group>"; };
-		F9F00A562CD299C10097C165 /* empty.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = empty.hpp; sourceTree = "<group>"; };
-		F9F00A572CD299C10097C165 /* envelope.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = envelope.hpp; sourceTree = "<group>"; };
-		F9F00A582CD299C10097C165 /* for_each_point.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = for_each_point.hpp; sourceTree = "<group>"; };
-		F9F00A592CD299C10097C165 /* geometry.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = geometry.hpp; sourceTree = "<group>"; };
-		F9F00A5A2CD299C10097C165 /* line_string.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = line_string.hpp; sourceTree = "<group>"; };
-		F9F00A5B2CD299C10097C165 /* multi_line_string.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = multi_line_string.hpp; sourceTree = "<group>"; };
-		F9F00A5C2CD299C10097C165 /* multi_point.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = multi_point.hpp; sourceTree = "<group>"; };
-		F9F00A5D2CD299C10097C165 /* multi_polygon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = multi_polygon.hpp; sourceTree = "<group>"; };
-		F9F00A5E2CD299C10097C165 /* point.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = point.hpp; sourceTree = "<group>"; };
-		F9F00A5F2CD299C10097C165 /* point_arithmetic.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = point_arithmetic.hpp; sourceTree = "<group>"; };
-		F9F00A602CD299C10097C165 /* polygon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = polygon.hpp; sourceTree = "<group>"; };
-		F9F00A622CD299C10097C165 /* feature.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = feature.hpp; sourceTree = "<group>"; };
-		F9F00A632CD299C10097C165 /* geometry.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = geometry.hpp; sourceTree = "<group>"; };
-		F9F00A642CD299C10097C165 /* geometry_io.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = geometry_io.hpp; sourceTree = "<group>"; };
-		F9F00A652CD299C10097C165 /* polylabel.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = polylabel.hpp; sourceTree = "<group>"; };
-		F9F00A662CD299C10097C165 /* recursive_wrapper.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = recursive_wrapper.hpp; sourceTree = "<group>"; };
-		F9F00A672CD299C10097C165 /* variant.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = variant.hpp; sourceTree = "<group>"; };
-		F9F00A682CD299C10097C165 /* variant_visitor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = variant_visitor.hpp; sourceTree = "<group>"; };
 		F9F00A7D2CE06CA10097C165 /* SivLineString.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivLineString.cpp; sourceTree = "<group>"; };
 		F9F00A802CE06CC20097C165 /* SivBrowserApp.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivBrowserApp.cpp; sourceTree = "<group>"; };
 		F9F00A832CE06CD50097C165 /* BrowserApp.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BrowserApp.hpp; sourceTree = "<group>"; };
@@ -7158,6 +7108,7 @@
 				A313451F7F14915A56D7CF7F /* Test_DisjointSet.cpp */,
 				0D48862E5BEF40D286027DD5 /* Test_Polygon.cpp */,
 				427183128F20406C94B67D32 /* Test_Geometry2D_Polygon.cpp */,
+				CFE38549A7334054A4EBBA09 /* Test_Geometry2D_PoleOfInaccessibility.cpp */,
 				7049E7E4F7F14E7196743E3C /* Test_LineBufferPolygon.cpp */,
 				B75E5C435CF097C983467FC2 /* Test_MultiPolygon.cpp */,
 				9CB2FD1FD9BD4F1FB502EC07 /* Test_Subdivision2D.cpp */,
@@ -7214,6 +7165,7 @@
 				A5D4F4A030A5000000000002 /* Test_Cylindrical.cpp */,
 				A5D4F4B030A5000000000002 /* Test_Spherical.cpp */,
 				066B5E9EC8BC456E8B326E7B /* Test_Math.cpp */,
+				C33F731E13D34193947CD83B /* Test_Morton.cpp */,
 				4EC317F48291429EB673AEA0 /* Test_Mat3x2.cpp */,
 				2398C4F19741DF4FC7A7B014 /* Test_QuadWarp.cpp */,
 				E3A364612F9B437396E7387A /* Test_ScopedColor2D.cpp */,
@@ -7332,6 +7284,7 @@
 				F90F79E62FA85F6E0077F398 /* Test_Step2D.cpp */,
 				B60851A9DCC84B8490358581 /* Test_Step3D.cpp */,
 				F9528B152BAC58A300222F45 /* Test_String.cpp */,
+				0CC162C652DD4B39A05E2554 /* Test_Levenshtein.cpp */,
 				F90702C72B9DAEB900383E4D /* Test_StringView.cpp */,
 				39F162D4238B40D192F82DD0 /* Test_TextBoundary.cpp */,
 				F90702C82B9DAEB900383E4D /* Test_TextFileReader.cpp */,
@@ -7568,14 +7521,6 @@
 			path = fmt;
 			sourceTree = "<group>";
 		};
-		F9070A712B9DEB5900383E4D /* levenshtein-sse */ = {
-			isa = PBXGroup;
-			children = (
-				F9070A702B9DEB5900383E4D /* levenshtein-sse.hpp */,
-			);
-			path = "levenshtein-sse";
-			sourceTree = "<group>";
-		};
 		F9070A752B9DEB5900383E4D /* RFC1321 */ = {
 			isa = PBXGroup;
 			children = (
@@ -7634,10 +7579,7 @@
 				F9070A6F2B9DEB5900383E4D /* fmt */,
 				F972042F2BF0A25B000E21DD /* Foundation */,
 				F9070ED12B9F1C8900383E4D /* GLFW */,
-				F9070A712B9DEB5900383E4D /* levenshtein-sse */,
-				F96F96002C359ED90033353E /* libmorton */,
 				F9797F3E2FA73DB200518D26 /* lunasvg */,
-				F9F00A692CD299C10097C165 /* mapbox */,
 				F9FD0B702D1D334700A584CE /* Metal */,
 				F9ECFB553021C41B00D3EB2F /* MikkTSpace */,
 				F9797F062F6EC1D000518D26 /* miniaudio */,
@@ -7855,6 +7797,7 @@
 				F9528B582BB6DC6800222F45 /* MicrosecClock.ipp */,
 				F9528B592BB6DC6800222F45 /* MillisecClock.ipp */,
 				F9E7946A2C19B6F2002615BA /* MinMax.ipp */,
+				21139156AA2B4C3BA5868128 /* Morton.ipp */,
 				F9DD96282F03C2280026DFA5 /* MultiPolygon.ipp */,
 				F9070B912B9F175000383E4D /* NonNull.ipp */,
 				F9070B922B9F175000383E4D /* Number.ipp */,
@@ -9238,7 +9181,6 @@
 				F9528B5F2BB6DC9200222F45 /* MicrosecClock */,
 				F9528B632BB6DC9200222F45 /* MillisecClock */,
 				F9070D6C2B9F175E00383E4D /* MonitorInfo */,
-				F96F95F52C359EB80033353E /* Morton */,
 				F98605AD2BE49BE0006A4C0F /* Mouse */,
 				F9797EA52F667ED800518D26 /* MP3Quality */,
 				F980C4202C004B5000A86B68 /* MSAASampleCount */,
@@ -10954,29 +10896,6 @@
 				F96F95F22C359EB80033353E /* SivInputDeviceType.cpp */,
 			);
 			path = InputDeviceType;
-			sourceTree = "<group>";
-		};
-		F96F95F52C359EB80033353E /* Morton */ = {
-			isa = PBXGroup;
-			children = (
-				F96F95F42C359EB80033353E /* SivMorton.cpp */,
-			);
-			path = Morton;
-			sourceTree = "<group>";
-		};
-		F96F96002C359ED90033353E /* libmorton */ = {
-			isa = PBXGroup;
-			children = (
-				F96F95F82C359ED90033353E /* morton_AVX512BITALG.h */,
-				F96F95F92C359ED90033353E /* morton_BMI.h */,
-				F96F95FA2C359ED90033353E /* morton_common.h */,
-				F96F95FB2C359ED90033353E /* morton.h */,
-				F96F95FC2C359ED90033353E /* morton2D_LUTs.h */,
-				F96F95FD2C359ED90033353E /* morton2D.h */,
-				F96F95FE2C359ED90033353E /* morton3D_LUTs.h */,
-				F96F95FF2C359ED90033353E /* morton3D.h */,
-			);
-			path = libmorton;
 			sourceTree = "<group>";
 		};
 		F9712A2E2C252EFE0049CC26 /* ScopedScissorRect2D */ = {
@@ -13893,40 +13812,6 @@
 			path = CurveQuality;
 			sourceTree = "<group>";
 		};
-		F9F00A612CD299C10097C165 /* geometry */ = {
-			isa = PBXGroup;
-			children = (
-				F9F00A552CD299C10097C165 /* box.hpp */,
-				F9F00A562CD299C10097C165 /* empty.hpp */,
-				F9F00A572CD299C10097C165 /* envelope.hpp */,
-				F9F00A582CD299C10097C165 /* for_each_point.hpp */,
-				F9F00A592CD299C10097C165 /* geometry.hpp */,
-				F9F00A5A2CD299C10097C165 /* line_string.hpp */,
-				F9F00A5B2CD299C10097C165 /* multi_line_string.hpp */,
-				F9F00A5C2CD299C10097C165 /* multi_point.hpp */,
-				F9F00A5D2CD299C10097C165 /* multi_polygon.hpp */,
-				F9F00A5E2CD299C10097C165 /* point.hpp */,
-				F9F00A5F2CD299C10097C165 /* point_arithmetic.hpp */,
-				F9F00A602CD299C10097C165 /* polygon.hpp */,
-			);
-			path = geometry;
-			sourceTree = "<group>";
-		};
-		F9F00A692CD299C10097C165 /* mapbox */ = {
-			isa = PBXGroup;
-			children = (
-				F9F00A612CD299C10097C165 /* geometry */,
-				F9F00A622CD299C10097C165 /* feature.hpp */,
-				F9F00A632CD299C10097C165 /* geometry.hpp */,
-				F9F00A642CD299C10097C165 /* geometry_io.hpp */,
-				F9F00A652CD299C10097C165 /* polylabel.hpp */,
-				F9F00A662CD299C10097C165 /* recursive_wrapper.hpp */,
-				F9F00A672CD299C10097C165 /* variant.hpp */,
-				F9F00A682CD299C10097C165 /* variant_visitor.hpp */,
-			);
-			path = mapbox;
-			sourceTree = "<group>";
-		};
 		F9F00A7E2CE06CA10097C165 /* LineString */ = {
 			isa = PBXGroup;
 			children = (
@@ -14766,7 +14651,6 @@
 				F9070C5C2B9F175000383E4D /* HardwareRNG.ipp in Headers */,
 				F986056C2BDA329E006A4C0F /* Mat3x2.hpp in Headers */,
 				F9070C622B9F175000383E4D /* IntToString.ipp in Headers */,
-				F96F96012C359ED90033353E /* morton_AVX512BITALG.h in Headers */,
 				F9528B432BB69CA900222F45 /* BigFloat.hpp in Headers */,
 				F9528B5D2BB6DC6800222F45 /* HardwareTickClock.ipp in Headers */,
 				F9528C102BBF026F00222F45 /* mem.h in Headers */,
@@ -14998,7 +14882,6 @@
 				F9E5FC3E2BC15B260081A4F7 /* DirectXMath.h in Headers */,
 				F9DD96332F0965700026DFA5 /* EffectGroup.hpp in Headers */,
 				F986032B2BCFBB54006A4C0F /* SkPathOpsRect.h in Headers */,
-				F9070B032B9DEB5900383E4D /* levenshtein-sse.hpp in Headers */,
 				F986FA642BCFB53B006A4C0F /* ftobjs.h in Headers */,
 				F9070CFA2B9F175100383E4D /* SIMD.hpp in Headers */,
 				F902E0F72E9E715C002C6B92 /* TextFileWriterDetail.hpp in Headers */,
@@ -15150,7 +15033,6 @@
 				F98605DD2BE50013006A4C0F /* InputState.ipp in Headers */,
 				F986FA622BCFB53B006A4C0F /* ftmemory.h in Headers */,
 				F9AAE2CA2EF0748700DE1655 /* PerlinNoise.hpp in Headers */,
-				F96F96032C359ED90033353E /* morton_common.h in Headers */,
 				F9070DFB2B9F175E00383E4D /* IUserAction.hpp in Headers */,
 				F9528C302BBF026F00222F45 /* zstd_ldm_geartab.h in Headers */,
 				F9528B5C2BB6DC6800222F45 /* MillisecClock.ipp in Headers */,
@@ -15205,12 +15087,12 @@
 				F9070CA82B9F175000383E4D /* ConsoleBuffer.hpp in Headers */,
 				F9D41CED2C9AB1BC00290998 /* rapidhash.h in Headers */,
 				F986FA5C2BCFB53B006A4C0F /* compiler-macros.h in Headers */,
-				F96F96042C359ED90033353E /* morton.h in Headers */,
 				F99881562F40B59A00C8991D /* Bezier2Walker.hpp in Headers */,
 				F9070CE02B9F175100383E4D /* Obfuscation.hpp in Headers */,
 				F9070C832B9F175000383E4D /* TupleFormatter.ipp in Headers */,
 				F91D415E2F5E997F00E7FEEF /* INotifications.hpp in Headers */,
 				F986FA762BCFB53B006A4C0F /* ftbitmap.h in Headers */,
+				CEC0C50F29FF4B4898D6C68B /* Morton.ipp in Headers */,
 				F9DD96292F03C2280026DFA5 /* MultiPolygon.ipp in Headers */,
 				F9797E182F62AFEC00518D26 /* FontOptions.hpp in Headers */,
 				F943AACD2E2A09E5001B4D43 /* DrawableText.ipp in Headers */,
@@ -15314,25 +15196,6 @@
 				F9797DF82F62764B00518D26 /* CPDFRenderer.hpp in Headers */,
 				F9797DF92F62764B00518D26 /* PDFiumAPI.hpp in Headers */,
 				F9E794492C1973FD002615BA /* ArrayRandom.hpp in Headers */,
-				F9F00A6A2CD299C10097C165 /* polygon.hpp in Headers */,
-				F9F00A6B2CD299C10097C165 /* polylabel.hpp in Headers */,
-				F9F00A6C2CD299C10097C165 /* variant_visitor.hpp in Headers */,
-				F9F00A6D2CD299C10097C165 /* geometry.hpp in Headers */,
-				F9F00A6E2CD299C10097C165 /* geometry_io.hpp in Headers */,
-				F9F00A6F2CD299C10097C165 /* feature.hpp in Headers */,
-				F9F00A702CD299C10097C165 /* multi_polygon.hpp in Headers */,
-				F9F00A712CD299C10097C165 /* box.hpp in Headers */,
-				F9F00A722CD299C10097C165 /* multi_point.hpp in Headers */,
-				F9F00A732CD299C10097C165 /* empty.hpp in Headers */,
-				F9F00A742CD299C10097C165 /* point_arithmetic.hpp in Headers */,
-				F9F00A752CD299C10097C165 /* multi_line_string.hpp in Headers */,
-				F9F00A762CD299C10097C165 /* for_each_point.hpp in Headers */,
-				F9F00A772CD299C10097C165 /* recursive_wrapper.hpp in Headers */,
-				F9F00A782CD299C10097C165 /* line_string.hpp in Headers */,
-				F9F00A792CD299C10097C165 /* point.hpp in Headers */,
-				F9F00A7A2CD299C10097C165 /* envelope.hpp in Headers */,
-				F9F00A7B2CD299C10097C165 /* variant.hpp in Headers */,
-				F9F00A7C2CD299C10097C165 /* geometry.hpp in Headers */,
 				F986031D2BCFBB54006A4C0F /* SkPathOpsConic.h in Headers */,
 				F93BD762300FB0F100B3542E /* Ray2D.ipp in Headers */,
 				F9712A312C254DBB0049CC26 /* FmtOptional.hpp in Headers */,
@@ -15340,7 +15203,6 @@
 				F9070C4D2B9F175000383E4D /* ConsoleBuffer.ipp in Headers */,
 				F9070CE12B9F175100383E4D /* FileWriteMode.hpp in Headers */,
 				F9070DD72B9F175E00383E4D /* ILogger.hpp in Headers */,
-				F96F96022C359ED90033353E /* morton_BMI.h in Headers */,
 				F986FA952BCFB53B006A4C0F /* ftstroke.h in Headers */,
 				F9528C342BBF026F00222F45 /* zstd_opt.h in Headers */,
 				F90706BF2B9DAEC900383E4D /* phmap_fwd_decl.h in Headers */,
@@ -15628,7 +15490,6 @@
 				F98601DD2BCFBB53006A4C0F /* SkLineClipper.h in Headers */,
 				F9070D112B9F175100383E4D /* Vector4D.hpp in Headers */,
 				F9070C702B9F175000383E4D /* Parse.ipp in Headers */,
-				F96F96062C359ED90033353E /* morton2D.h in Headers */,
 				F9ED45C52CC2B06D006BA10F /* CScreenCapture.hpp in Headers */,
 				F95122262CB8229400151291 /* TriangleIndex.ipp in Headers */,
 				F9797E012F62766700518D26 /* fpdfview.h in Headers */,
@@ -15748,7 +15609,6 @@
 				F986FA782BCFB53B006A4C0F /* ftcache.h in Headers */,
 				F934BD712BF880330003EAD5 /* PixelShader.hpp in Headers */,
 				F95122142CB62E6B00151291 /* LineString.hpp in Headers */,
-				F96F96052C359ED90033353E /* morton2D_LUTs.h in Headers */,
 				F90706BB2B9DAEC900383E4D /* phmap_base.h in Headers */,
 				F98606002BE615B4006A4C0F /* FormatLiteralObject.ipp in Headers */,
 				F9E7943F2C158B8F002615BA /* Circular.hpp in Headers */,
@@ -15785,7 +15645,6 @@
 				F95122192CB62E8400151291 /* LineString.ipp in Headers */,
 				F9797DD22F60277E00518D26 /* ITextToSpeech.hpp in Headers */,
 				F986F9232BC8441F006A4C0F /* regparse.h in Headers */,
-				F96F96082C359ED90033353E /* morton3D.h in Headers */,
 				F9528B3A2BB69C1800222F45 /* Image.hpp in Headers */,
 				F9B800013034000000000002 /* ImageView.hpp in Headers */,
 				F9B80001303400000000000C /* MutableImageView.hpp in Headers */,
@@ -16167,7 +16026,6 @@
 				F99881CA2F57181100C8991D /* IPv4Address.hpp in Headers */,
 				F9766B762C29C75F00DE4107 /* Camera2DControlBuilder.hpp in Headers */,
 				F980C4302C00D2B500A86B68 /* RasterizerState.hpp in Headers */,
-				F96F96072C359ED90033353E /* morton3D_LUTs.h in Headers */,
 				F9797F6A2FA73DBB00518D26 /* plutovg-utils.h in Headers */,
 				F9797F6B2FA73DBB00518D26 /* plutovg-stb-truetype.h in Headers */,
 				F9797F6C2FA73DBB00518D26 /* plutovg-stb-image-write.h in Headers */,
@@ -16524,6 +16382,7 @@
 				A5D4F4A030A5000000000001 /* Test_Cylindrical.cpp in Sources */,
 				A5D4F4B030A5000000000001 /* Test_Spherical.cpp in Sources */,
 				97A2B2A25208490F9A1DC0F0 /* Test_Math.cpp in Sources */,
+				1BA3423F68464D51AF8FD46D /* Test_Morton.cpp in Sources */,
 				5F6B30571A8B487F8EDD0E68 /* Test_Mat3x2.cpp in Sources */,
 				8BE058AFFF786F7654F81743 /* Test_QuadWarp.cpp in Sources */,
 				01A4C683BE414672B1289B7A /* Test_ScopedColor2D.cpp in Sources */,
@@ -16659,6 +16518,7 @@
 				5BB1187A3C1A4B088FCE76AD /* Test_BudouX.cpp in Sources */,
 				F90702F82B9DAEB900383E4D /* Test_Byte.cpp in Sources */,
 				F9528B162BAC58A300222F45 /* Test_String.cpp in Sources */,
+				E7D68A1764FC49D585761FDB /* Test_Levenshtein.cpp in Sources */,
 				F90F2BE02D91749500CC89CA /* Test_BinaryFileReader.cpp in Sources */,
 				2C1778C31CE0D62A00BB8AD0 /* Main.cpp in Sources */,
 				F907030B2B9DAEB900383E4D /* Test_Unicode.cpp in Sources */,
@@ -16711,6 +16571,7 @@
 				184A2FF02587E88823E7452F /* Test_DisjointSet.cpp in Sources */,
 				3D8E6E0EF9D84CBFA3FFFDC8 /* Test_Polygon.cpp in Sources */,
 				920E5794B6C44B628B9F7904 /* Test_Geometry2D_Polygon.cpp in Sources */,
+				F1EB75DD2D85456DA1976DE2 /* Test_Geometry2D_PoleOfInaccessibility.cpp in Sources */,
 				20DCB0E4E3634E269B8D9992 /* Test_LineBufferPolygon.cpp in Sources */,
 				66C55B0F7F87E34B2274DEE9 /* Test_MultiPolygon.cpp in Sources */,
 				0805E9D58F574C3DBBFBB98D /* Test_Subdivision2D.cpp in Sources */,
@@ -17315,7 +17176,6 @@
 				1E803645A1FF5F3963207271 /* mz_strm_wzaes.c in Sources */,
 				2BB89BDDD018A3F250A1952C /* mz_strm_zlib.c in Sources */,
 				00ACC5719F344977E9BB2EFB /* mz_zip.c in Sources */,
-				F96F95F72C359EB80033353E /* SivMorton.cpp in Sources */,
 				F9070DFF2B9F175E00383E4D /* SivVector3D.cpp in Sources */,
 				F902E0F92E9E715C002C6B92 /* SivBinaryFileReader.cpp in Sources */,
 				F902E0FA2E9E715C002C6B92 /* TextFileWriterDetail.cpp in Sources */,

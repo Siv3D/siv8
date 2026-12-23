@@ -54,6 +54,19 @@ Benchmark both directions of traversal on a path moving away from the target.
 Successive new maxima require full searches, while the reverse traversal
 can stop early. Check both against the [exhaustive reference](../../Test/Test_Geometry2D_DiscreteDistance.cpp).
 
+## Pole of inaccessibility
+
+[`PoleOfInaccessibility`](../../Siv3D/include/Siv3D/Geometry2D/PoleOfInaccessibility.hpp)
+maximizes the distance to the boundary of a single ring. The
+[search](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PoleOfInaccessibility.cpp)
+reads the vertices directly. Signed clearance is positive inside and changes
+by at most the distance moved, so a square's center clearance plus its half
+diagonal bounds the whole square. Half the shorter bounding-box side bounds
+the whole ring. A better center is kept even if its square needs no subdivision.
+When comparing implementations, check containment and clearance against
+[known inradii](../../Test/Test_Geometry2D_PoleOfInaccessibility.cpp).
+An elongated rectangle has many equally good centers.
+
 ## Validation of generated polygons
 
 [`ComposePolygons`](../../Siv3D/include/Siv3D/Geometry2D/ComposePolygons.hpp)
