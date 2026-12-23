@@ -61,7 +61,7 @@ namespace s3d
 			return{ (indices.data() + startTriangle), actualTriangleCount };
 		}
 
-		static void DrawTriangles(const Array<Vertex2D>& vertices, const std::span<const TriangleIndex> indices, const Optional<Vec2>& offset, const Texture* texture)
+		static void DrawTriangles(const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices, const Optional<Vec2>& offset, const Texture* texture)
 		{
 			if (vertices.empty() || indices.empty())
 			{
@@ -76,6 +76,58 @@ namespace s3d
 			{
 				SIV3D_ENGINE(Renderer2D)->addMesh2D(vertices, indices, offset);
 			}
+		}
+
+		static void DrawTriangleSubset(const Mesh2D& mesh, const size_t startTriangle, const size_t triangleCount, const Optional<Vec2>& offset, const Texture* texture)
+		{
+			const auto indices = GetTriangleSubset(mesh.indices, startTriangle, triangleCount);
+			if (indices.empty())
+			{
+				return;
+			}
+
+			// 大きなメッシュの小区間だけを調べる。添字の走査と補正は最大 128 三角形に制限する。
+			constexpr size_t MaxSubsetTriangles = 128;
+			const std::span<const Vertex2D> vertices = mesh.vertices;
+			if ((vertices.size() < 256) || (Mesh2D::MaxVertexCount < vertices.size())
+				|| (indices.size() == mesh.indices.size()) || (MaxSubsetTriangles < indices.size())
+				|| ((vertices.size() / 16) < indices.size()))
+			{
+				DrawTriangles(vertices, indices, offset, texture);
+				return;
+			}
+
+			using Index = TriangleIndex::value_type;
+			Index first = indices.front().i0, last = first;
+			for (const auto& triangle : indices)
+			{
+				first = Min(first, Min(triangle.i0, triangle.i1, triangle.i2));
+				last = Max(last, Max(triangle.i0, triangle.i1, triangle.i2));
+			}
+
+			// 転送量が半分以下になる場合だけ切り出す。カスタム VS が参照する頂点 ID は変えない。
+			const size_t vertexCount = (last - first + 1);
+			if ((vertices.size() <= last) || ((vertices.size() / 2) < vertexCount)
+				|| SIV3D_ENGINE(Renderer2D)->getCustomVS())
+			{
+				DrawTriangles(vertices, indices, offset, texture);
+				return;
+			}
+
+			const auto subset = vertices.subspan(first, vertexCount);
+			if (first == 0)
+			{
+				DrawTriangles(subset, indices, offset, texture);
+				return;
+			}
+
+			TriangleIndex rebased[MaxSubsetTriangles];
+			for (size_t i = 0; i < indices.size(); ++i)
+			{
+				const auto& t = indices[i];
+				rebased[i] = { static_cast<Index>(t.i0 - first), static_cast<Index>(t.i1 - first), static_cast<Index>(t.i2 - first) };
+			}
+			DrawTriangles(subset, { rebased, indices.size() }, offset, texture);
 		}
 
 		template <class PositionGenerator>
@@ -692,22 +744,22 @@ namespace s3d
 
 	void Mesh2D::drawSubset(const size_t startTriangle, const size_t triangleCount) const
 	{
-		DrawTriangles(vertices, GetTriangleSubset(indices, startTriangle, triangleCount), none, nullptr);
+		DrawTriangleSubset(*this, startTriangle, triangleCount, none, nullptr);
 	}
 
 	void Mesh2D::drawSubset(const size_t startTriangle, const size_t triangleCount, const Vec2& offset) const
 	{
-		DrawTriangles(vertices, GetTriangleSubset(indices, startTriangle, triangleCount), offset, nullptr);
+		DrawTriangleSubset(*this, startTriangle, triangleCount, offset, nullptr);
 	}
 
 	void Mesh2D::drawSubset(const size_t startTriangle, const size_t triangleCount, const Texture& texture) const
 	{
-		DrawTriangles(vertices, GetTriangleSubset(indices, startTriangle, triangleCount), none, &texture);
+		DrawTriangleSubset(*this, startTriangle, triangleCount, none, &texture);
 	}
 
 	void Mesh2D::drawSubset(const size_t startTriangle, const size_t triangleCount, const Vec2& offset, const Texture& texture) const
 	{
-		DrawTriangles(vertices, GetTriangleSubset(indices, startTriangle, triangleCount), offset, &texture);
+		DrawTriangleSubset(*this, startTriangle, triangleCount, offset, &texture);
 	}
 
 	////////////////////////////////////////////////////////////////

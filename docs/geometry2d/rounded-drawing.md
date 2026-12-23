@@ -11,8 +11,24 @@ samples** separately.
 
 - `CalculateCircleQuality(R)` maps effective radius `R` (under composed
   `Local * Camera * sceneRenderResolution` raster RMS scale) to quadrant quality
-  `Q in [2, 63]`: for `R >= 8`, `Q = min(5 + floor((R - 8) / 8), 63)`, saturating
-  at `R = 472` (`4 * Q = 252` full-circle intervals).
+  `Q in [2, 63]`. Below 8 pixels, use 2, 3 or 4 intervals. For
+  `8 <= R < 112`, use `4 + floor(R / 8)`. From 112 pixels, use
+  `min(ceil(pi * sqrt(R) / 2), 63)`. This targets a chord inset of at most
+  1/8 pixel until the cap takes effect. A radius of 472 uses 35 intervals
+  per quadrant. Above about 1558 pixels, the full circle uses 252 intervals.
+- `GetCircleContour` keeps axis endpoints fixed. Between them, a small radial
+  adjustment compensates for the difference in average chord inset against
+  the previous eight-pixel steps. Use these positions for fills, frames and
+  narrow shadows. Keep `QuarterArcTable` unit vectors for angular calculations.
+- For circles and uniform round rectangles with an inner radius of at least
+  96 raster pixels and a width of at least 0.25 raster pixels, choose the two
+  ring qualities independently. This aligns each edge with its corresponding
+  fill across quality changes. Pair runs of intervals and distribute the extra
+  outer triangles around each quadrant. Thinner bands retain a paired strip
+  to prevent the two contours from crossing.
+- A one-sided ellipse frame up to 4 raster pixels wide on a major semiaxis of
+  at least 100 raster pixels uses the fill's sample angles. Opposite samples
+  share a normal calculation even for rotated frames.
 - `CalculateCircleArcQuality(R, angle)` computes
   `clamp(ceil((angle / (2 * pi)) * (4 * Q)), 1, 4 * Q)` intervals plus `1`
   endpoint (for `angle in [0, 2 * pi]`), keeping partial arcs/pies at ordinary
@@ -36,9 +52,9 @@ samples** separately.
 
 | Drawing path | Detail criterion and limit | Notes |
 | --- | --- | --- |
-| `Circle` fill / frame; `TexturedCircle` | Radius / outer radius; `4 * Q`, `8..252` intervals (`252` fill / `504` frame triangles max) | Reflects quadrant unit-vector table without per-vertex trig |
+| `Circle` fill / frame; `TexturedCircle` | Radius of each contour, up to `4 * Q` intervals per ring (`252` fill / `504` frame triangles max) | Reflects quadrant positions without per-vertex trig |
 | `Circle` crescent / teardrop | Crescent `<= 252` ray pairs (`504` verts); teardrop `<= 252` arc intervals (`254` verts) | Single ordered boundary; see [circular shapes](circular-shapes.md#geometry-and-upload-construction) |
-| `Ellipse` fill / frame (incl. rotated) | Larger axis (+ max inner/outer width); `4 * Q <= 252` | Uniform parameter spacing |
+| `Ellipse` fill / frame (incl. rotated) | Larger semiaxis plus the larger frame width except for aligned frames above; `4 * Q <= 252` | Uniform parameter spacing |
 | `Circle` pie / arc; `Ellipse` pie; `TexturedCircle` pie | Radius or larger axis + sweep; `1..252` intervals | Full `Ellipse` pie delegates to ordinary fill |
 | `Ellipse` arc | Merges parameter-angle and normal-angle samples within `252` body intervals (caps separate) | Preserves smooth offset bands at high-curvature tips |
 | `Circle` segment | Chord-fill quality, `4..252` intervals | Preserves thin chord-to-arc area |
@@ -110,7 +126,11 @@ delegates to `RoundRect`):
 `min(2016, max(64, 8 * fullQuality))` intervals (keep this angular density so
 equal-distance dashes do not drift near elongated tips). Only the first quadrant
 (`<= 504` trig/sqrt evaluations) is integrated in `double` before reflecting into
-`float` entries for binary search. Four tables (~32 KiB fixed renderer-thread
+`float` entries. Ordered samples advance from the previous interval, using
+binary search at wraparound or across gaps longer than 16 intervals.
+Keep both endpoints of short dashes among the first 256 dashes during
+the count pass. Recompute any later endpoints when writing the mesh.
+Four tables (~32 KiB fixed renderer-thread
 storage, zero heap allocations) are cached by `(a, b, intervalCount)` with
 cyclic replacement (`CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=Renderer2D.ellipse_dashed_frame_vertices_benchmark'`).
 
@@ -127,3 +147,8 @@ emits an exact 4-point diamond). Max-heap scheduling prevents spending the
 budget on one end of an octant, though error evaluation costs more CPU than a
 fixed angle table on small shapes—benchmark both ordinary and budget-saturated
 sizes when modifying it.
+
+The renderer keeps four first-quadrant results per thread with cyclic
+replacement. The key includes both axes, exponent, raster scale and stroke
+margin. Moving or recoloring the shape can reuse the subdivision. Frame joins
+and final vertices are still computed for each draw.

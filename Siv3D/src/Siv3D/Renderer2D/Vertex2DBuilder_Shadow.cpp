@@ -11,6 +11,7 @@
 
 # include "Vertex2DBuilder.hpp"
 # include "ShadowTexture.hpp"
+# include <Siv3D/FastMath.hpp>
 # include <Siv3D/FloatQuad.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/MSAASampleCount.hpp>
@@ -29,6 +30,19 @@ namespace s3d::Vertex2DBuilder
 
 		constexpr int32 MaxHalfAngleQuality = (QuarterArcTable::MaxQuality / 2);
 		static_assert(MaxHalfAngleQuality >= 31); // ceil(0.625 * sqrt(2400))
+
+		// A narrow blur follows the hard contour. At high detail only the
+		// first direction of a 2q table is needed for the rounded corner UVs.
+		constexpr auto ExtraHalfAngles = []
+		{
+			std::array<Float2, MaxCircleQuarterSegments - MaxHalfAngleQuality> angles{};
+			for (int32 q = MaxHalfAngleQuality + 1; q <= MaxCircleQuarterSegments; ++q)
+			{
+				const auto [sn, c] = FastMath::SinCos(Math::HalfPiF / (2 * q));
+				angles[q - MaxHalfAngleQuality - 1] = { sn, -c };
+			}
+			return angles;
+		}();
 
 		constexpr float ArcStart = (Arc::Start + Arc::Guard + 0.5f) / Atlas::Width;
 		constexpr float ArcMiddle = (Atlas::CircleY + Arc::Height * 0.5f) / Atlas::Height;
@@ -201,7 +215,7 @@ namespace s3d::Vertex2DBuilder
 		auto NarrowPatch(float center, float half, float pad, float uv, float slope,
 			float cut = 0, float focus = 0)
 		{
-			constexpr int32 HalfIntervals = 5;
+			constexpr int32 HalfIntervals = 4;
 			const float outer = half + pad;
 			const auto& cdf = Atlas::GetGaussian();
 			std::array<Node, 2 * HalfIntervals + 1> knots;
@@ -832,7 +846,7 @@ namespace s3d::Vertex2DBuilder
 				                    { bounds.right, bounds.bottom },
 				                    { bounds.left, bounds.bottom },
 				                    { bounds.left, bounds.top } };
-			const auto table = QuarterArcTable::GetUnitVectors(q);
+			const auto table = GetCircleContour(q);
 			for (int32 j = 0; j < 4; ++j)
 			{
 				const auto origin = corners[j] - Corners[j] * s.radius;
@@ -869,7 +883,7 @@ namespace s3d::Vertex2DBuilder
 		Index MicroArc(const Shadow& s, int32 q, float blur, float t, const BufferCreatorFunc& allocate)
 		{
 			const float ratio = 6 * s.radius / blur;
-			const bool curved = (ratio >= 6 && q <= MaxHalfAngleQuality && ratio < 8.0f * q * q);
+			const bool curved = (ratio >= 6 && ratio < 8.0f * q * q);
 			if ((not Disk) && (not curved))
 			{
 				return MicroRoundEdges(s, q, blur, t, allocate);
@@ -889,11 +903,13 @@ namespace s3d::Vertex2DBuilder
 			auto faded = s.color;
 			if (curved)
 			{
-				const Float2 a = QuarterArcTable::GetUnitVectors(2 * q)[1];
+				const Float2 a = (q <= MaxHalfAngleQuality) ? QuarterArcTable::GetUnitVectors(2 * q)[1]
+					: ExtraHalfAngles[q - MaxHalfAngleQuality - 1];
 				const float sn = a.x, c = -a.y;
 				const float bias = 0.5f * (1 / ratio - 1 / Arc::Radius);
 				const float slope = sn / std::sqrt(ratio);
-				const float x = ratio * c - ratio + bias;
+				// The sampled arc follows the same compensated chord as the fill.
+				const float x = ratio * (c * CircleContourScale(q)) - ratio + bias;
 				edge = { ArcStart + (x - Arc::MinU) * ArcDU, ArcMiddle };
 				outer = { (edge.x + 3 * c * ArcDU), edge.y };
 				outerStep.y = (ratio + 3) * slope * ArcDV;
@@ -930,7 +946,7 @@ namespace s3d::Vertex2DBuilder
 				(v++)->set(p, inside + insideStep * sign, s.color);
 			};
 
-			const auto table = QuarterArcTable::GetUnitVectors(q);
+			const auto table = GetCircleContour(q);
 			// Fold the quadrant into each loop. A runtime lookup would spill all
 			// four rotations to the stack at every vertex. Flip only on curves.
 			auto quadrant = [&] SIV3D_ALWAYS_INLINE (int32 j, Float2 origin)

@@ -51,7 +51,7 @@ namespace s3d::detail::SuperEllipseTessellation
 		}
 	}
 
-	void Tessellate(Quarter& output, const double a, const double b, const double n,
+	static void Subdivide(Quarter& output, const double a, const double b, const double n,
 		const double scale, const double strokeMargin)
 	{
 		output.limited = false;
@@ -127,6 +127,42 @@ namespace s3d::detail::SuperEllipseTessellation
 		{
 			output.points[i] *= Vec2{ a, b };
 		}
+	}
+
+	void Tessellate(Quarter& output, const double a, const double b, const double n,
+		const double scale, const double strokeMargin)
+	{
+		// Translation and paint do not affect the subdivision. Cache only the
+		// first quadrant, keeping each caller's output independent of eviction.
+		struct Entry
+		{
+			std::array<double, 5> key;
+			Quarter quarter;
+		};
+		static thread_local std::array<Entry, 4> entries{};
+		static thread_local size_t next = 0;
+
+		const std::array<double, 5> key{ a, b, n, scale, strokeMargin };
+		const auto copy = [](Quarter& dst, const Quarter& src)
+		{
+			dst.count = src.count;
+			dst.limited = src.limited;
+			std::copy_n(src.points.begin(), src.count, dst.points.begin());
+		};
+		for (const auto& entry : entries)
+		{
+			if (entry.key == key)
+			{
+				copy(output, entry.quarter);
+				return;
+			}
+		}
+
+		Subdivide(output, a, b, n, scale, strokeMargin);
+		auto& entry = entries[next];
+		next = ((next + 1) % entries.size());
+		entry.key = key;
+		copy(entry.quarter, output);
 	}
 
 	void WriteContour(Array<Vec2>& destination, const Quarter& quarter, const Vec2 center)

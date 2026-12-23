@@ -96,6 +96,84 @@ namespace
 	}
 }
 
+TEST_CASE("PolylineMesh.two_point_stroke_matches_line")
+{
+	const Vec2 points[]{ { 1.5, -7 }, { 46, 25.25 } };
+	const Float2 offset{ -10, 13 };
+	for (const LineCap start : { LineCap::Flat, LineCap::Square, LineCap::Round })
+	for (const LineCap end : { LineCap::Flat, LineCap::Square, LineCap::Round })
+	{
+		CAPTURE(static_cast<int>(start), static_cast<int>(end));
+		const auto line = Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return Vertex2DBuilder::BuildLine(allocate, start, end, Float2{ points[0] } + offset,
+				Float2{ points[1] } + offset, 8, { Ink, Ink }, 2);
+		});
+		const auto path = Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return Vertex2DBuilder::BuildLineString(allocate, start, end, points, offset, 8, false, CloseRing::No, Ink, 2);
+		});
+		CHECK(path.indices == line.indices);
+		REQUIRE(path.vertices.size() == line.vertices.size());
+		for (size_t i = 0; i < line.vertices.size(); ++i)
+		{
+			CHECK(path.vertices[i].pos == line.vertices[i].pos);
+			CHECK(path.vertices[i].color == Ink);
+		}
+	}
+
+	// Distinct source points coincide once the offset is added in vertex precision.
+	const auto collapsed = Solid({ { 0, 0 }, { 1, 0 } }, false, false, 1, Float2{ 16777216, 0 });
+	for (const auto& vertex : collapsed.vertices) CHECK(vertex.pos == Float2{ 16777216, 0 });
+}
+
+TEST_CASE("PolylineMesh.square_caps_follow_prepared_edges")
+{
+	const auto draw = [](const Array<Vec2>& points, const Float2 offset)
+	{
+		return Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return Vertex2DBuilder::BuildLineString(allocate, LineCap::Square, LineCap::Square,
+				points, offset, 8, false, CloseRing::No, Ink, 1);
+		});
+	};
+	// The prepared path has two, three or four points after simplification and sharp corner splitting.
+	for (const size_t count : { 2, 3, 4 })
+	{
+		CAPTURE(count);
+		const Array<Vec2> points = (count == 2) ? Array<Vec2>{ { 0, 0 }, { 0.1, 0 }, { 30, 40 } }
+			: (count == 3) ? Array<Vec2>{ { 0, 0 }, { 30, 40 }, { 70, 10 } }
+			: Array<Vec2>{ { 0, 0 }, { 0, 0 }, { 30, 40 }, { 10, 21 } };
+		const auto mesh = draw(points, { 7, -11 });
+		const auto& v = mesh.vertices;
+		const size_t k = (2 * count);
+		REQUIRE(v.size() == (k + 8));
+		REQUIRE(mesh.indices.size() == (6 * (count + 1)));
+		// Both caps share the exact strip edge and extend it by half the stroke width.
+		for (const bool start : { true, false })
+		{
+			const size_t strip = (start ? 0 : (k - 2));
+			const size_t joint = (start ? k : (k + 5));
+			const size_t tip = (start ? (k + 1) : (k + 4));
+			const Float2 normal = ((v[strip].pos - v[strip + 1].pos) * 0.5f);
+			const Float2 extension = (Float2{ normal.y, -normal.x } * (start ? -1.0f : 1.0f));
+			CHECK(extension.length() == Catch::Approx(4).margin(0.00001));
+			for (size_t side = 0; side < 2; ++side)
+			{
+				const Float2 base = v[strip + side].pos;
+				CHECK(v[joint + side * 2].pos == base);
+				CHECK(v[tip + side * 2].pos.distanceFrom(base + extension) < 0.00001f);
+			}
+		}
+	}
+
+	// In vertex precision the distinct points can collapse after translation.
+	const auto collapsed = draw({ { 0, 0 }, { 1, 0 }, { 1, 0 } }, { 16777216, 0 });
+	REQUIRE(collapsed.vertices.size() == 12);
+	CHECK(collapsed.vertices[5].pos.x == (16777216 - 4));
+	CHECK(collapsed.vertices[8].pos.x == (16777216 + 4));
+}
+
 TEST_CASE("PolylineMesh.smooth_simplified_and_reused_scratch")
 {
 	// Deliberately alternate sharp, smooth, open and collapsed paths to check
@@ -202,6 +280,10 @@ TEST_CASE("PolylineMesh.collapsed_and_allocation_failure")
 		CHECK(Vertex2DBuilder::BuildLineString(fail, LineCap::Flat, LineCap::Flat,
 			points, none, 8, false, CloseRing::Yes, Ink, 1) == 0);
 	}
+	CHECK(allocations == 0);
+	const Vec2 pair[]{ { 1, 1 }, { 1, 1 } };
+	CHECK(Vertex2DBuilder::BuildLineString(fail, LineCap::Flat, LineCap::Flat,
+		pair, none, 8, false, CloseRing::No, Ink, 1) == 0);
 	CHECK(allocations == 0);
 	const Array<Vec2> square{ { 0, 0 }, { 40, 0 }, { 40, 40 }, { 0, 40 } };
 	CHECK(Vertex2DBuilder::BuildLineString(fail, LineCap::Flat, LineCap::Flat,

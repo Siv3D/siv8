@@ -170,22 +170,31 @@ TEST_CASE("RectRoundedDrawing.mesh_contours_and_budget")
 		CHECK(mesh.indices.size() == (mesh.vertices.size() - 2) * 3);
 		const double area = CheckTriangles(mesh);
 		CHECK(std::abs(area - ContourArea(mesh, 1, 0)) < 0.01);
-		// Every emitted vertex lies on the intended boundary, not a half-size clamp.
-		for (const auto& vertex : mesh.vertices)
+		// Check each corner in order, including the straight-edge endpoints
+		// and the radial adjustment applied only between them.
+		const Vec2 centers[]{ { rect.left + radii[0], rect.top + radii[0] },
+			{ rect.right - radii[1], rect.top + radii[1] }, { rect.right - radii[2], rect.bottom - radii[2] },
+			{ rect.left + radii[3], rect.bottom - radii[3] } };
+		size_t index = 0;
+		for (int32 corner = 0; corner < 4; ++corner)
 		{
-			const Vec2 p = vertex.pos;
-			double distance = Min({ std::abs(p.x - rect.left), std::abs(p.x - rect.right),
-				std::abs(p.y - rect.top), std::abs(p.y - rect.bottom) });
-			const Vec2 centers[]{ { rect.left + radii[0], rect.top + radii[0] },
-				{ rect.right - radii[1], rect.top + radii[1] }, { rect.right - radii[2], rect.bottom - radii[2] },
-				{ rect.left + radii[3], rect.bottom - radii[3] } };
-			for (size_t i = 0; i < 4; ++i) distance = Min(distance, std::abs(p.distanceFrom(centers[i]) - radii[i]));
-			CHECK(distance < 0.0001);
-			CHECK(p.x >= rect.left - 0.0001);
-			CHECK(p.x <= rect.right + 0.0001);
-			CHECK(p.y >= rect.top - 0.0001);
-			CHECK(p.y <= rect.bottom + 0.0001);
+			const float radius = radii[corner];
+			const int32 q = (radius ? Vertex2DBuilder::CalculateCircleQuality(radius * scale) : 0);
+			REQUIRE(index + q < mesh.vertices.size());
+			for (int32 i = 0; i <= q; ++i)
+			{
+				const Vec2 p = mesh.vertices[index++].pos;
+				const double angle = ((corner - 2 + (q ? static_cast<double>(i) / q : 0.0)) * Math::HalfPi);
+				const double r = ((i == 0 || i == q) ? radius : radius * Vertex2DBuilder::CircleContourScale(q));
+				const Vec2 expected = (centers[corner] + Vec2{ std::cos(angle), std::sin(angle) } * r);
+				CHECK(p.distanceFrom(expected) < 0.0001);
+				CHECK(p.x >= rect.left - 0.0001);
+				CHECK(p.x <= rect.right + 0.0001);
+				CHECK(p.y >= rect.top - 0.0001);
+				CHECK(p.y <= rect.bottom + 0.0001);
+			}
 		}
+		CHECK(index == mesh.vertices.size());
 		if (scale == 512)
 		{
 			double exactArea = 200 * 120;

@@ -12,6 +12,7 @@
 # pragma once
 # include <algorithm>
 # include <array>
+# include <cmath>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Vertex2D.hpp>
@@ -35,6 +36,10 @@ namespace s3d
 	{
 		inline constexpr int32 MaxCircleQuarterSegments = 63;
 
+		// For Q intervals per quadrant the sagitta is at most pi² R / (32 Q²).
+		// Start limiting detail where a 1/8 pixel target first saves an interval.
+		inline constexpr float QuarterQualityFactor = (Math::PiF * Math::PiF / 4);
+
 		/// @brief 円の品質を計算します。
 		/// @param r 円の半径
 		/// @return 円の品質
@@ -53,11 +58,27 @@ namespace s3d
 			{
 				return 4;
 			}
-			else
+			else if (r < 112.0f)
 			{
-				return static_cast<Vertex2D::IndexType>(std::min((5 + static_cast<int32>((r - 8.0f) / 8.0f)), MaxCircleQuarterSegments));
+				return static_cast<Vertex2D::IndexType>(5 + static_cast<int32>((r - 8.0f) / 8.0f));
 			}
+
+			return static_cast<Vertex2D::IndexType>(std::min(std::ceil(std::sqrt(QuarterQualityFactor * r)), static_cast<float>(MaxCircleQuarterSegments)));
 		}
+
+		// Interior points compensate for the change in mean chord inset.
+		// The endpoints stay on the axes so adjoining straight edges do not move.
+		[[nodiscard]]
+		constexpr float CircleContourScale(const int32 q) noexcept
+		{
+			const float radius = ((q - 0.5f) * (q - 0.5f) / QuarterQualityFactor);
+			const int32 previous = std::min((4 + static_cast<int32>(radius / 8)), MaxCircleQuarterSegments);
+			return ((q < previous) && (17 <= q))
+				? (1.0f + (QuarterQualityFactor / 12) * (1.0f / (q * q) - 1.0f / (previous * previous))) : 1.0f;
+		}
+
+		[[nodiscard]]
+		std::span<const Float2> GetCircleContour(uint32 quality) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//

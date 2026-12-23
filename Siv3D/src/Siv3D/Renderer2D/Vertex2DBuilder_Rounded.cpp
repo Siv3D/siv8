@@ -18,6 +18,7 @@
 # include "../Geometry2D/DashPattern.hpp"
 # include "../Polygon/ClosedLineString.hpp"
 # include <Siv3D/Geometry2D/CircularShapes.hpp>
+# include <Siv3D/CurveQuality.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/JoinStyle.hpp>
 # include <Siv3D/FloatQuad.hpp>
@@ -29,6 +30,7 @@ namespace s3d
 	{
 		using Vertex2DBuilder::MaxCircleQuarterSegments;
 		using Vertex2DBuilder::CalculateCircleQuality;
+		using Vertex2DBuilder::GetCircleContour;
 
 		static constexpr uint32 MaxCircleSegments = (MaxCircleQuarterSegments * 4);
 
@@ -290,7 +292,7 @@ namespace s3d
 				colorDiff = (color1 - color0);
 			}
 
-			const std::span<const Float2> pCS = QuarterArcTable::GetUnitVectors(quality);
+			const std::span<const Float2> pCS = GetCircleContour(quality);
 			Vertex2DWritePointer pDst0 = (pVertex + 1);
 			Vertex2DWritePointer pDst1 = (pDst0 + quality);
 			Vertex2DWritePointer pDst2 = (pDst1 + quality);
@@ -383,7 +385,7 @@ namespace s3d
 			}
 		}
 
-		template <bool Gradient, class VertexWriter>
+		template <bool Gradient, bool WithCenters = true, class VertexWriter>
 		SIV3D_ALWAYS_INLINE
 		static inline void WriteRoundRectVertices(Vertex2DWritePointer const& pVertex, const FloatRect& rect, const float r, const Vertex2D::IndexType quality, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const VertexWriter& writeVertex)
 		{
@@ -406,7 +408,7 @@ namespace s3d
 				colorROffset = (1.0f - colorRScale);
 			}
 
-			const std::span<const Float2> pCS = QuarterArcTable::GetUnitVectors(quality);
+			const std::span<const Float2> pCS = GetCircleContour(quality);
 
 			Vertex2DWritePointer pDst0 = pVertex;
 			Vertex2DWritePointer pDst1 = (pDst0 + FanOuterVertexCount);
@@ -502,11 +504,14 @@ namespace s3d
 				++pDst2;
 				++pDst3;
 
-				// Fan の中心の頂点
-				writeVertex(*pDst3++, middleRightX, topCenterY, centerColor0);
-				writeVertex(*pDst3++, middleRightX, bottomCenterY, centerColor1);
-				writeVertex(*pDst3++, middleLeftX, bottomCenterY, centerColor2);
-				writeVertex(*pDst3++, middleLeftX, topCenterY, centerColor3);
+				if constexpr (WithCenters)
+				{
+					// Fan の中心の頂点
+					writeVertex(*pDst3++, middleRightX, topCenterY, centerColor0);
+					writeVertex(*pDst3++, middleRightX, bottomCenterY, centerColor1);
+					writeVertex(*pDst3++, middleLeftX, bottomCenterY, centerColor2);
+					writeVertex(*pDst3++, middleLeftX, topCenterY, centerColor3);
+				}
 			}
 		}
 
@@ -550,7 +555,7 @@ namespace s3d
 				irt = (it2 - it1);
 			}
 
-			const std::span<const Float2> pCS = QuarterArcTable::GetUnitVectors(quality);
+			const std::span<const Float2> pCS = GetCircleContour(quality);
 
 			Vertex2DWritePointer pDst0 = pVertex;
 			Vertex2DWritePointer pDst1 = (pVertex + ArcVertexCount * 1);
@@ -708,7 +713,7 @@ namespace s3d
 					continue;
 				}
 
-				const auto table = QuarterArcTable::GetUnitVectors(quality);
+				const auto table = Vertex2DBuilder::GetCircleContour(quality);
 				for (Vertex2D::IndexType i = 1; i < quality; ++i)
 				{
 					const Float2 position = (center + (startDirection * -table[i].y + endDirection * table[i].x) * r);
@@ -763,44 +768,11 @@ namespace s3d
 			return{ (nx * lengthInv), (ny * lengthInv) };
 		}
 
-		template <bool Rotated = false>
-		static void SetEllipseFrameVertexPair(
-			Vertex2DWritePointer& pDst,
-			const float centerX,
-			const float centerY,
-			const float a,
-			const float b,
-			const float ux,
-			const float uy,
-			const float innerThickness,
-			const float outerThickness, const float rotationCos = 1.0f, const float rotationSin = 0.0f) noexcept
+		struct EllipseDashPoint
 		{
-			if constexpr (Rotated)
-			{
-				const Float2 normal = CalculateEllipseNormal(a, b, ux, uy);
-				const Float2 outer{ a * ux + normal.x * outerThickness, b * uy + normal.y * outerThickness };
-				const Float2 inner{ a * ux - normal.x * innerThickness, b * uy - normal.y * innerThickness };
-				(pDst++)->setPosition((centerX + rotationCos * outer.x - rotationSin * outer.y), (centerY + rotationSin * outer.x + rotationCos * outer.y));
-				(pDst++)->setPosition((centerX + rotationCos * inner.x - rotationSin * inner.y), (centerY + rotationSin * inner.x + rotationCos * inner.y));
-			}
-			else
-			{
-				const float baseX = (centerX + a * ux);
-				const float baseY = (centerY + b * uy);
-
-				const Float2 normal = CalculateEllipseNormal(a, b, ux, uy);
-
-				// outer vertex
-				(pDst++)->setPosition(
-					(baseX + normal.x * outerThickness),
-					(baseY + normal.y * outerThickness));
-
-				// inner vertex
-				(pDst++)->setPosition(
-					(baseX - normal.x * innerThickness),
-					(baseY - normal.y * innerThickness));
-			}
-		}
+			Float2 unit;
+			Float2 normal;
+		};
 
 		template <class VertexWriter>
 		SIV3D_ALWAYS_INLINE
@@ -1666,9 +1638,8 @@ namespace s3d
 		/// @param prepared PreparePolyline 済みの点列と方向。open は 2 点以上、closed は 3 点以上であること。
 		/// @param colorAt pts[i] に対応する頂点ペアの色を返す関数。
 		///        i の昇順に、各 i につきちょうど 1 回呼び出される（状態を持つラムダを許容するための契約）。
-		/// @param pStartAngle, pEndAngle open のとき、始端・終端の法線角度を返す（キャップ描画用）。
 		template <class ColorFn>
-		static void EmitLineStringStrip(const Vertex2DBufferPointer buffer, const PreparedPolyline& prepared, const float halfThickness, const bool closed, ColorFn&& colorAt, float* pStartAngle = nullptr, float* pEndAngle = nullptr)
+		static void EmitLineStringStrip(const Vertex2DBufferPointer buffer, const PreparedPolyline& prepared, const float halfThickness, const bool closed, ColorFn&& colorAt)
 		{
 			auto [pVertex, pIndex, indexOffset] = buffer;
 			const auto pts = prepared.points;
@@ -1693,11 +1664,6 @@ namespace s3d
 			else
 			{
 				const Float2 vNormalBegin{ (-inDir.y * halfThickness), (inDir.x * halfThickness) };
-
-				if (pStartAngle)
-				{
-					*pStartAngle = std::atan2(vNormalBegin.x, -vNormalBegin.y);
-				}
 
 				const Float4 color = colorAt(size_t{ 0 });
 				pVertex[0].set((pBuf[0] + vNormalBegin), color);
@@ -1726,11 +1692,6 @@ namespace s3d
 			else
 			{
 				const Float2 vNormalEnd{ (-inDir.y * halfThickness), (inDir.x * halfThickness) };
-
-				if (pEndAngle)
-				{
-					*pEndAngle = std::atan2(vNormalEnd.x, -vNormalEnd.y);
-				}
 
 				const Float4 color = colorAt(n - 1);
 				pVertex[(n - 1) * 2].set((pBuf[n - 1] + vNormalEnd), color);
@@ -1767,7 +1728,7 @@ namespace s3d
 
 		template <class ColorFn>
 		[[nodiscard]]
-		static Vertex2D::IndexType BuildLineStringStrip(const BufferCreatorFunc& bufferCreator, const PreparedPolyline& prepared, const float halfThickness, const bool closed, ColorFn&& colorAt, float* pStartAngle = nullptr, float* pEndAngle = nullptr)
+		static Vertex2D::IndexType BuildLineStringStrip(const BufferCreatorFunc& bufferCreator, const PreparedPolyline& prepared, const float halfThickness, const bool closed, ColorFn&& colorAt)
 		{
 			const size_t n = prepared.points.size();
 
@@ -1786,7 +1747,7 @@ namespace s3d
 				return 0;
 			}
 
-			EmitLineStringStrip({ pVertex, pIndex, indexOffset }, prepared, halfThickness, closed, colorAt, pStartAngle, pEndAngle);
+			EmitLineStringStrip({ pVertex, pIndex, indexOffset }, prepared, halfThickness, closed, colorAt);
 
 			return indexCount;
 		}
@@ -1890,80 +1851,56 @@ namespace s3d
 			return buffer.indexCount;
 		}
 
-		static void EmitLineStringCaps(const LineStringBuffer& buffer, const LineCap startCap, const LineCap endCap, Float2 start, const float startAngle, Float2 end, const float endAngle, const Optional<Float2>& offset, const float thickness, const Float4& colorStart, const Float4& colorEnd)
+		template <bool Start>
+		static void EmitLineStringCap(const LineStringBuffer& buffer, const PreparedPolyline& prepared, const LineCap cap,
+			const float halfThickness, const Float4& stripColor, const Float4* capColor = nullptr)
 		{
-			const float halfThickness = (thickness * 0.5f);
-
-			if (offset)
+			if (cap == LineCap::Flat)
 			{
-				start += *offset;
-				end += *offset;
+				return;
 			}
 
-			// draw startCap
-			{
-				if (startCap == LineCap::Square)
-				{
-					const Quad quad = RectF{ Anchor::MiddleLeft, start, halfThickness, thickness }.rotatedAt(start, startAngle);
+			const auto& destination = (Start ? buffer.startCap : buffer.endCap);
+			const Float2 center = (Start ? prepared.points.front() : prepared.points.back());
+			const Float2 direction = (Start ? prepared.directions.front() : prepared.directions.back());
+			const Float2 tangent = (direction * halfThickness);
+			const Float2 normal{ -tangent.y, tangent.x };
 
-					EmitSquareCap(buffer.startCap, FloatQuad{ quad }, colorStart);
-				}
-				else if (startCap == LineCap::Round)
+			if (cap == LineCap::Square)
+			{
+				// 本体と同じ法線を使い、接合部の 2 頂点を一致させる。
+				FloatQuad quad;
+				if (direction.isZero())
 				{
-					EmitRoundCap(buffer.startCap, start, halfThickness, startAngle, colorStart, buffer.capQuality);
+					// Float2 への変換やオフセットで端の 2 点が重なった場合は従来の向きを保つ。
+					const RectF rect{ (Start ? Anchor::MiddleLeft : Anchor::MiddleRight), center, halfThickness, (halfThickness * 2) };
+					quad = FloatQuad{ rect.rotatedAt(center, std::atan2(normal.x, -normal.y)) };
 				}
+				else if constexpr (Start)
+				{
+					const Float2 tip = (center - tangent);
+					quad = FloatQuad{ center + normal, tip + normal, tip - normal, center - normal };
+				}
+				else
+				{
+					const Float2 tip = (center + tangent);
+					quad = FloatQuad{ tip + normal, center + normal, center - normal, tip - normal };
+				}
+
+				const Float4& color = (capColor ? *capColor : stripColor);
+				EmitSquareCap(destination, quad, { stripColor, color, color, stripColor });
 			}
-
-			// draw endCap
+			else if (cap == LineCap::Round)
 			{
-				if (endCap == LineCap::Square)
+				const float angle = std::atan2(normal.x, -normal.y);
+				const float startAngle = (Start ? angle : (angle + Math::PiF));
+				if (capColor)
 				{
-					const Quad quad = RectF{ Anchor::MiddleRight, end, halfThickness, thickness }.rotatedAt(end, endAngle);
-
-					EmitSquareCap(buffer.endCap, FloatQuad{ quad }, colorEnd);
+					EmitRoundCap(destination, center, halfThickness, startAngle, ColorFillDirection::LeftRight, stripColor, *capColor, buffer.capQuality);
 				}
-				else if (endCap == LineCap::Round)
+				else
 				{
-					EmitRoundCap(buffer.endCap, end, halfThickness, (endAngle + Math::PiF), colorEnd, buffer.capQuality);
-				}
-			}
-		}
-
-		static void EmitLineStringCaps(const LineStringBuffer& buffer, const LineCap startCap, const LineCap endCap, Float2 start, const float startAngle, Float2 end, const float endAngle, const Optional<Float2>& offset, const float thickness, const Float4& c0, const Float4& c1, const Float4& c2, const Float4& c3)
-		{
-			const float halfThickness = (thickness * 0.5f);
-
-			if (offset)
-			{
-				start += *offset;
-				end += *offset;
-			}
-
-			// draw startCap
-			{
-				if (startCap == LineCap::Square)
-				{
-					const Quad quad = RectF{ Anchor::MiddleLeft, start, halfThickness, thickness }.rotatedAt(start, startAngle);
-
-					EmitSquareCap(buffer.startCap, FloatQuad{ quad }, { c1, c0, c0, c1 });
-				}
-				else if (startCap == LineCap::Round)
-				{
-					EmitRoundCap(buffer.startCap, start, halfThickness, startAngle, ColorFillDirection::LeftRight, c1, c0, buffer.capQuality);
-				}
-			}
-
-			// draw endCap
-			{
-				if (endCap == LineCap::Square)
-				{
-					const Quad quad = RectF{ Anchor::MiddleRight, end, halfThickness, thickness }.rotatedAt(end, endAngle);
-
-					EmitSquareCap(buffer.endCap, FloatQuad{ quad }, { c2, c3, c3, c2 });
-				}
-				else if (endCap == LineCap::Round)
-				{
-					EmitRoundCap(buffer.endCap, end, halfThickness, (endAngle + Math::PiF), ColorFillDirection::LeftRight, c2, c3, buffer.capQuality);
+					EmitRoundCap(destination, center, halfThickness, startAngle, stripColor, buffer.capQuality);
 				}
 			}
 		}
@@ -2081,7 +2018,8 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static float CalculateEllipseParameterAtLength(const std::span<const float> cumulativeLengths, const float length, const float perimeter) noexcept
+		static float CalculateEllipseParameterAtLength(const std::span<const float> cumulativeLengths, const float length,
+			const float perimeter, size_t* const cursor = nullptr) noexcept
 		{
 			if ((perimeter <= 0.0f) || (cumulativeLengths.size() < 2))
 			{
@@ -2102,21 +2040,25 @@ namespace s3d
 				cycle += 1.0f;
 			}
 
-			size_t first = 0;
-			size_t last = (cumulativeLengths.size() - 1);
-
-			while (first < last)
+			// Dash endpoints advance around the ellipse. Restart at the seam, or
+			// use binary search across a long unsampled gap (e.g. very few dashes).
+			size_t first = (cursor ? *cursor : 0);
+			const size_t last = (cumulativeLengths.size() - 1);
+			if (first && (cumulativeLengths[first - 1] < wrappedLength)
+				&& (wrappedLength <= cumulativeLengths[Min(first + 16, last)]))
 			{
-				const size_t mid = ((first + last) / 2);
-
-				if (cumulativeLengths[mid] < wrappedLength)
+				while (cumulativeLengths[first] < wrappedLength)
 				{
-					first = (mid + 1);
+					++first;
 				}
-				else
-				{
-					last = mid;
-				}
+			}
+			else
+			{
+				first = (std::lower_bound(cumulativeLengths.begin(), cumulativeLengths.end() - 1, wrappedLength) - cumulativeLengths.begin());
+			}
+			if (cursor)
+			{
+				*cursor = first;
 			}
 
 			if (first == 0)
@@ -2154,7 +2096,7 @@ namespace s3d
 		const Vec2 starts[]{ { right - r, t }, { right, b - r }, { l + r, b }, { l, t + r } };
 		const Vec2 ends[]{ { right, t + r }, { right - r, b }, { l, b - r }, { l + r, t } };
 		const uint16 quality = (r ? CalculateCircleQuality(static_cast<float>(r) * scale) : 0);
-		const auto table = QuarterArcTable::GetUnitVectors(quality);
+		const auto table = Vertex2DBuilder::GetCircleContour(quality);
 		for (uint8 corner = 0; corner < 4; ++corner)
 		{
 			push(starts[corner]);
@@ -2179,6 +2121,34 @@ namespace s3d
 
 	namespace Vertex2DBuilder
 	{
+		std::span<const Float2> GetCircleContour(const uint32 quality) noexcept
+		{
+			if ((quality < 17) || (MaxCircleQuarterSegments <= quality))
+			{
+				return QuarterArcTable::GetUnitVectors(quality);
+			}
+
+			// Store drawing positions separately. Other users of QuarterArcTable
+			// (notably shadow UV calculations) require unit-length directions.
+			static const auto contours = []()
+			{
+				std::array<Float2, (MaxCircleQuarterSegments * (MaxCircleQuarterSegments - 1) / 2)> result{};
+				for (uint32 q = 17; q < MaxCircleQuarterSegments; ++q)
+				{
+					const auto directions = QuarterArcTable::GetUnitVectors(q);
+					const float scale = CircleContourScale(q);
+					const size_t first = (q * (q - 1) / 2);
+					result[first] = directions[0];
+					for (uint32 i = 1; i < q; ++i)
+					{
+						result[first + i] = (directions[i] * scale);
+					}
+				}
+				return result;
+			}();
+			return{ (contours.data() + (quality * (quality - 1) / 2)), quality };
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	CalculateCircleArcQuality
@@ -2259,7 +2229,7 @@ namespace s3d
 
 			// Share the entire diameter with the body. A fan center on that edge
 			// can snap off the line during rasterization, leaving a gap or overlap.
-			const auto arc = QuarterArcTable::GetUnitVectors(quarter).subspan(1);
+			const auto arc = GetCircleContour(quarter).subspan(1);
 			pVertex += VertexCount;
 			Index next = (indexOffset + VertexCount);
 			const auto writeCap = [&](const Float2 center, const Float2 outward, const Float2 normal,
@@ -2420,6 +2390,86 @@ namespace s3d
 			return IndexCount;
 		}
 
+		// A fill and the inside of its outer frame must use the very same
+		// chords. Keep the paired strip for small corners and subpixel bands
+		// thinner than the possible deviation between independent contours.
+		[[nodiscard]]
+		static uint16 InnerFrameQuality(const float innerRadius, const float thickness, const float scale, const uint16 outerQuality)
+		{
+			if ((innerRadius * scale < 96.0f) || (thickness * scale < 0.25f))
+			{
+				return outerQuality;
+			}
+			return CalculateCircleQuality(innerRadius * scale);
+		}
+
+		// Each outer interval advances the inner ring by either one edge
+		// (two triangles) or zero (one triangle). Group the paired runs so
+		// only the extra outer edges require a decision about angular order.
+		template <bool HasStraightSides>
+		static void WriteFrameRingIndices(Index2DWritePointer dst, const uint16 base, const uint16 outerQ, const uint16 innerQ)
+		{
+			const int32 outerStride = (outerQ + HasStraightSides);
+			const int32 innerStride = (innerQ + HasStraightSides);
+			const int32 extra = (outerQ - innerQ);
+			const int32 innerBase = (base + 4 * outerStride);
+			for (int32 corner = 0; corner < 4; ++corner)
+			{
+				const int32 start = (base + corner * outerStride);
+				const int32 next = ((corner + 1) % 4);
+				const int32 nextOuter = (base + next * outerStride);
+				const int32 nextInner = (innerBase + next * innerStride);
+				int32 outer = start;
+				int32 inner = (innerBase + corner * innerStride);
+				for (int32 j = 1; j <= extra; ++j)
+				{
+					const int32 stop = (start + (j == extra ? outerQ : (j * outerQ / extra)) - 1);
+					while (outer < stop)
+					{
+						const int32 end = ((not HasStraightSides && j == extra && outer + 1 == stop) ? nextInner : (inner + 1));
+						*dst++ = outer;
+						*dst++ = (outer + 1);
+						*dst++ = inner;
+						*dst++ = inner;
+						*dst++ = (outer + 1);
+						*dst++ = end;
+						++outer;
+						inner = end;
+					}
+					*dst++ = outer;
+					*dst++ = ((not HasStraightSides && j == extra) ? nextOuter : (outer + 1));
+					*dst++ = inner;
+					++outer;
+				}
+				if constexpr (HasStraightSides)
+				{
+					*dst++ = outer;
+					*dst++ = nextOuter;
+					*dst++ = inner;
+					*dst++ = inner;
+					*dst++ = nextOuter;
+					*dst++ = nextInner;
+				}
+			}
+		}
+
+		template <bool HasStraightSides, class WriteRing>
+		static uint16 BuildFrameRings(const BufferCreatorFunc& allocate, const uint16 outerQ, const uint16 innerQ, const WriteRing& write)
+		{
+			const uint16 outerCount = (4 * (outerQ + HasStraightSides));
+			const uint16 vertexCount = (outerCount + 4 * (innerQ + HasStraightSides));
+			const uint16 indexCount = (3 * vertexCount);
+			auto [vertices, indices, offset] = allocate(vertexCount, indexCount);
+			if (not vertices)
+			{
+				return 0;
+			}
+			write(vertices, outerQ, true);
+			write((vertices + outerCount), innerQ, false);
+			WriteFrameRingIndices<HasStraightSides>(indices, offset, outerQ, innerQ);
+			return indexCount;
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	BuildCircleFrame
@@ -2430,6 +2480,24 @@ namespace s3d
 		{
 			const float rOuter = (rInner + thickness);
 			const Vertex2D::IndexType Quality = CalculateCircleQuality(rOuter * scale); // 円周の 1/4 に相当する品質
+			const uint16 innerQuality = InnerFrameQuality(rInner, thickness, scale, Quality);
+			if (innerQuality < Quality)
+			{
+				return BuildFrameRings<false>(bufferCreator, Quality, innerQuality, [&](Vertex2DWritePointer dst, const uint16 q, const bool outer)
+				{
+					const float radius = (outer ? rOuter : rInner);
+					const Float4& color = (outer ? outerColor : innerColor);
+					for (const Float2 cs : GetCircleContour(q))
+					{
+						const Float2 v = (cs * radius);
+						dst[0].set((center.x + v.x), (center.y + v.y), color);
+						dst[q].set((center.x - v.y), (center.y + v.x), color);
+						dst[2 * q].set((center.x - v.x), (center.y - v.y), color);
+						dst[3 * q].set((center.x + v.y), (center.y - v.x), color);
+						++dst;
+					}
+				});
+			}
 			const Vertex2D::IndexType FullQuality = (Quality * 4);
 			const Vertex2D::IndexType VertexCount = (FullQuality * 2);
 			const Vertex2D::IndexType IndexCount = (FullQuality * 6);
@@ -2443,7 +2511,7 @@ namespace s3d
 			const float centerX = center.x;
 			const float centerY = center.y;
 
-			const std::span<const Float2> pCS = QuarterArcTable::GetUnitVectors(Quality);
+			const std::span<const Float2> pCS = GetCircleContour(Quality);
 
 			Vertex2DWritePointer pDst0 = (pVertex + 0);
 			Vertex2DWritePointer pDst1 = (pDst0 + Quality * 2);
@@ -2458,23 +2526,17 @@ namespace s3d
 				const float oy = (cs.y * rOuter);
 				const float iy = (cs.y * rInner);
 
-				(pDst0++)->setPosition((centerX + ox), (centerY + oy));
-				(pDst0++)->setPosition((centerX + ix), (centerY + iy));
+				(pDst0++)->set((centerX + ox), (centerY + oy), outerColor);
+				(pDst0++)->set((centerX + ix), (centerY + iy), innerColor);
 
-				(pDst1++)->setPosition((centerX - oy), (centerY + ox));
-				(pDst1++)->setPosition((centerX - iy), (centerY + ix));
+				(pDst1++)->set((centerX - oy), (centerY + ox), outerColor);
+				(pDst1++)->set((centerX - iy), (centerY + ix), innerColor);
 
-				(pDst2++)->setPosition((centerX - ox), (centerY - oy));
-				(pDst2++)->setPosition((centerX - ix), (centerY - iy));
+				(pDst2++)->set((centerX - ox), (centerY - oy), outerColor);
+				(pDst2++)->set((centerX - ix), (centerY - iy), innerColor);
 
-				(pDst3++)->setPosition((centerX + oy), (centerY - ox));
-				(pDst3++)->setPosition((centerX + iy), (centerY - ix));
-			}
-
-			for (Vertex2D::IndexType i = 0; i < FullQuality; ++i)
-			{
-				(pVertex++)->setColor(outerColor);
-				(pVertex++)->setColor(innerColor);
+				(pDst3++)->set((centerX + oy), (centerY - ox), outerColor);
+				(pDst3++)->set((centerX + iy), (centerY - ix), innerColor);
 			}
 
 			WriteClosedStripIndices(pIndex, indexOffset, FullQuality);
@@ -2899,7 +2961,9 @@ namespace s3d
 				return BuildCircle(bufferCreator, placement.circle.center, static_cast<float>(placement.circle.r),
 					ColorFillDirection::InOut, color, color, scale);
 			}
-			const uint16 quality = (CalculateCircleQuality(static_cast<float>(placement.circle.r) * scale) * 4);
+			// Keep the paired crescent rays and the teardrop tangent fan identical
+			// to the stored Shape2D mesh at the same scale.
+			const uint16 quality = static_cast<uint16>(CurveQuality{ scale }.toPointsPerCircle(placement.circle.r).value());
 			const uint16 count = detail::CircularShapes::VertexCount(placement, quality);
 			const uint32 indexCount = ((count - 2) * 3);
 			auto [vertices, indices, offset] = bufferCreator(count, indexCount);
@@ -2990,8 +3054,11 @@ namespace s3d
 				return 0;
 			}
 
-			const float majorAxis = (Max(a, b) + Max(Abs(innerThickness), Abs(outerThickness)));
-			const Vertex2D::IndexType Quality = CalculateCircleQuality(majorAxis * scale); // 円周の 1/4 に相当する品質
+			// A thin one-sided frame shares its nominal edge with the fill.
+			const float majorAxis = Max(a, b);
+			const float margin = Max(Abs(innerThickness), Abs(outerThickness));
+			const bool matchFill = ((innerThickness == 0 || outerThickness == 0) && (100 <= majorAxis * scale) && (margin * scale <= 4));
+			const Vertex2D::IndexType Quality = CalculateCircleQuality((majorAxis + (matchFill ? 0.0f : margin)) * scale); // 円周の 1/4 に相当する品質
 			const Vertex2D::IndexType FullQuality = (Quality * 4);
 			const Vertex2D::IndexType VertexCount = (FullQuality * 2);
 			const Vertex2D::IndexType IndexCount = (FullQuality * 6);
@@ -3002,71 +3069,49 @@ namespace s3d
 				return 0;
 			}
 
-			const float centerX = center.x;
-			const float centerY = center.y;
+			const auto directions = GetCircleContour(Quality);
+			Vertex2DWritePointer pDst0 = pVertex;
+			Vertex2DWritePointer pDst1 = (pVertex + Quality * 2);
+			Vertex2DWritePointer pDst2 = (pVertex + Quality * 4);
+			Vertex2DWritePointer pDst3 = (pVertex + Quality * 6);
 
-			const std::span<const Float2> pCS = QuarterArcTable::GetUnitVectors(Quality);
-
-			Vertex2DWritePointer pDst0 = (pVertex + 0);
-			Vertex2DWritePointer pDst1 = (pDst0 + Quality * 2);
-			Vertex2DWritePointer pDst2 = (pDst0 + Quality * 4);
-			Vertex2DWritePointer pDst3 = (pDst0 + Quality * 6);
-
-			for (Vertex2D::IndexType i = 0; i < Quality; ++i)
+			// Opposite points also have opposite unit normals. Compute both
+			// offsets once and write the finished vertices in each quadrant.
+			const auto writeOpposite = [&](Vertex2DWritePointer& dst, Vertex2DWritePointer& opposite, const float x, const float y)
 			{
-				const Float2& cs = pCS[i];
-				const float ux = cs.x;
-				const float uy = cs.y;
-
-				SetEllipseFrameVertexPair<Rotated>(
-					pDst0,
-					centerX,
-					centerY,
-					a,
-					b,
-					ux,
-					uy,
-					innerThickness,
-					outerThickness, rotationCos, rotationSin);
-
-				SetEllipseFrameVertexPair<Rotated>(
-					pDst1,
-					centerX,
-					centerY,
-					a,
-					b,
-					-uy,
-					ux,
-					innerThickness,
-					outerThickness, rotationCos, rotationSin);
-
-				SetEllipseFrameVertexPair<Rotated>(
-					pDst2,
-					centerX,
-					centerY,
-					a,
-					b,
-					-ux,
-					-uy,
-					innerThickness,
-					outerThickness, rotationCos, rotationSin);
-
-				SetEllipseFrameVertexPair<Rotated>(
-					pDst3,
-					centerX,
-					centerY,
-					a,
-					b,
-					uy,
-					-ux,
-					innerThickness,
-					outerThickness, rotationCos, rotationSin);
-			}
-
-			for (Vertex2D::IndexType i = 0; i < FullQuality; ++i)
+				const Float2 normal = CalculateEllipseNormal(a, b, x, y);
+				const Float2 base{ (a * x), (b * y) };
+				const Float2 outer = (normal * outerThickness);
+				const Float2 inner = (normal * innerThickness);
+				if constexpr (Rotated)
+				{
+					// Match the operation order in the rotated fill at the shared edge.
+					const auto position = [=](const Float2 p)
+					{
+						return Float2{ (center.x + rotationCos * p.x - rotationSin * p.y),
+							(center.y + rotationSin * p.x + rotationCos * p.y) };
+					};
+					const Float2 out = (base + outer);
+					const Float2 in = (base - inner);
+					(dst++)->set(position(out), outerColor);
+					(dst++)->set(position(in), innerColor);
+					(opposite++)->set(position(-out), outerColor);
+					(opposite++)->set(position(-in), innerColor);
+				}
+				else
+				{
+					const Float2 positive = (center + base);
+					const Float2 negative = (center - base);
+					(dst++)->set((positive + outer), outerColor);
+					(dst++)->set((positive - inner), innerColor);
+					(opposite++)->set((negative - outer), outerColor);
+					(opposite++)->set((negative + inner), innerColor);
+				}
+			};
+			for (const Float2 cs : directions)
 			{
-				(pVertex++)->setColor(outerColor);
-				(pVertex++)->setColor(innerColor);
+				writeOpposite(pDst0, pDst2, cs.x, cs.y);
+				writeOpposite(pDst1, pDst3, -cs.y, cs.x);
 			}
 
 			WriteClosedStripIndices(pIndex, indexOffset, FullQuality);
@@ -3140,34 +3185,45 @@ namespace s3d
 
 			std::array<uint8, ((MaxDashCount + 7) / 8)> shortDashes{};
 			size_t shortDashCount = 0;
+			// Keep the first 256 dashes in bounded scratch storage. Longer
+			// patterns still share the same reservation and endpoint tests.
+			std::array<std::array<EllipseDashPoint, 2>, 256> endpoints;
+			const auto sample = [=](const float angle)
+			{
+				const auto [s, c] = FastMath::SinCos(angle);
+				return EllipseDashPoint{ { s, -c }, CalculateEllipseNormal(a, b, s, -c) };
+			};
 
 			if (dashLength <= segmentLength)
 			{
 				const float angleDelta = (Math::TwoPiF / fullQuality);
 				const float halfAngleSin = std::sin(angleDelta * 0.5f);
 				const float maxNormalDistanceSq = (4.0f * halfAngleSin * halfAngleSin);
+				size_t cursor = 0;
 
 				for (uint32 dashIndex = 0; dashIndex < dashCount; ++dashIndex)
 				{
 					const float startLength = (wrappedOffset + periodLength * dashIndex);
-					const float start = CalculateEllipseParameterAtLength(arcLengthTable, startLength, perimeter);
-					const float end = CalculateEllipseParameterAtLength(arcLengthTable, (startLength + dashLength), perimeter);
+					const float start = CalculateEllipseParameterAtLength(arcLengthTable, startLength, perimeter, &cursor);
+					const float end = CalculateEllipseParameterAtLength(arcLengthTable, (startLength + dashLength), perimeter, &cursor);
 
 					if (angleDelta < (end - start))
 					{
 						continue;
 					}
 
-					const auto [s0, c0] = FastMath::SinCos(start);
-					const auto [s1, c1] = FastMath::SinCos(end);
-					const Float2 normal0 = CalculateEllipseNormal(a, b, s0, -c0);
-					const Float2 normal1 = CalculateEllipseNormal(a, b, s1, -c1);
+					const EllipseDashPoint first = sample(start);
+					const EllipseDashPoint last = sample(end);
 
 					// 中心線と法線の両方を通常の円の 1 区間以内に制限し、扁平な楕円の先端を保護する。
-					if (normal0.distanceFromSq(normal1) <= maxNormalDistanceSq)
+					if (first.normal.distanceFromSq(last.normal) <= maxNormalDistanceSq)
 					{
 						shortDashes[dashIndex / 8] |= static_cast<uint8>(1u << (dashIndex % 8));
 						++shortDashCount;
+						if (dashIndex < endpoints.size())
+						{
+							endpoints[dashIndex] = { first, last };
+						}
 					}
 				}
 			}
@@ -3191,9 +3247,14 @@ namespace s3d
 			}
 
 			{
-				const float centerX = center.x;
-				const float centerY = center.y;
+				size_t cursor = 0;
 				Vertex2DWritePointer pDst = pVertex;
+				const auto write = [&](const EllipseDashPoint& point)
+				{
+					const Float2 base{ (center.x + a * point.unit.x), (center.y + b * point.unit.y) };
+					(pDst++)->set((base + point.normal * outerThickness), outerColor);
+					(pDst++)->set((base - point.normal * innerThickness), innerColor);
+				};
 
 				for (uint32 dashIndex = 0; dashIndex < dashCount; ++dashIndex)
 				{
@@ -3202,27 +3263,18 @@ namespace s3d
 					const Vertex2D::IndexType dashPointCount = (shortDash ? 2 : pointCountPerDash);
 					const Vertex2D::IndexType vertexOffset = (indexOffset + static_cast<Vertex2D::IndexType>(pDst - pVertex));
 
-					for (Vertex2D::IndexType i = 0; i < dashPointCount; ++i)
+					if (shortDash && (dashIndex < endpoints.size()))
 					{
-						const float f = (static_cast<float>(i) / (dashPointCount - 1));
-						const float rad = CalculateEllipseParameterAtLength(arcLengthTable, (dashStartLength + dashLength * f), perimeter);
-						const auto [s, c] = FastMath::SinCos(rad);
-						const float ux = s;
-						const float uy = -c;
-
-						SetEllipseFrameVertexPair(
-							pDst,
-							centerX,
-							centerY,
-							a,
-							b,
-							ux,
-							uy,
-							innerThickness,
-							outerThickness);
-
-						pDst[-2].setColor(outerColor);
-						pDst[-1].setColor(innerColor);
+						write(endpoints[dashIndex][0]);
+						write(endpoints[dashIndex][1]);
+					}
+					else
+					{
+						for (Vertex2D::IndexType i = 0; i < dashPointCount; ++i)
+						{
+							const float f = (static_cast<float>(i) / (dashPointCount - 1));
+							write(sample(CalculateEllipseParameterAtLength(arcLengthTable, (dashStartLength + dashLength * f), perimeter, &cursor)));
+						}
 					}
 
 					WriteOpenStripIndices(pIndex, vertexOffset, dashPointCount);
@@ -3733,9 +3785,33 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		Vertex2D::IndexType BuildRoundRectFrame(const BufferCreatorFunc& bufferCreator, const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const Float4& color, const float scale)
+		template <bool Gradient>
+		static Vertex2D::IndexType BuildRoundRectFrame(const BufferCreatorFunc& bufferCreator, const FloatRect& innerRect, float innerR, const FloatRect& outerRect, float outerR, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const float scale)
 		{
 			const Vertex2D::IndexType Quality = CalculateCircleQuality(outerR * scale); // 円周の 1/4 に相当する品質
+			const uint16 innerQuality = InnerFrameQuality(innerR, (outerR - innerR), scale, Quality);
+			if (innerQuality < Quality)
+			{
+				return BuildFrameRings<true>(bufferCreator, Quality, innerQuality, [&](const Vertex2DWritePointer dst, const uint16 q, const bool outer)
+				{
+					// The gradient spans the outer bounds, including on the inner ring.
+					WriteRoundRectVertices<false, false>(dst, (outer ? outerRect : innerRect), (outer ? outerR : innerR), q,
+						colorType, color0, color1, [&](Vertex2DWriteReference vertex, const float x, const float y, const Float4& color)
+						{
+							if constexpr (Gradient)
+							{
+								const float t = ((colorType == ColorFillDirection::TopBottom)
+									? ((y - outerRect.top) / (outerRect.bottom - outerRect.top))
+									: ((x - outerRect.left) / (outerRect.right - outerRect.left)));
+								vertex.set(x, y, color0.lerp(color1, t));
+							}
+							else
+							{
+								vertex.set(x, y, color);
+							}
+						});
+				});
+			}
 			const Vertex2D::IndexType ArcOuterVertexCount = (Quality + 1); // 1 つの弧の外側曲線部分の頂点数
 			const Vertex2D::IndexType ArcInnerVertexCount = (Quality + 1); // 1 つの弧の内側曲線部分の頂点数
 			const Vertex2D::IndexType ArcVertexCount = (ArcOuterVertexCount + ArcInnerVertexCount); // 1 つの弧の頂点数
@@ -3751,36 +3827,21 @@ namespace s3d
 				return 0;
 			}
 
-			WriteRoundRectFrameVertices<false>(pVertex, innerRect, innerR, outerRect, outerR, Quality, ColorFillDirection::TopBottom, color, color);
+			WriteRoundRectFrameVertices<Gradient>(pVertex, innerRect, innerR, outerRect, outerR, Quality, colorType, color0, color1);
 
 			WriteRoundRectFrameIndices(pIndex, indexOffset, Quality);
 
 			return IndexCount;
 		}
 
+		Vertex2D::IndexType BuildRoundRectFrame(const BufferCreatorFunc& bufferCreator, const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const Float4& color, const float scale)
+		{
+			return BuildRoundRectFrame<false>(bufferCreator, innerRect, innerR, outerRect, outerR, ColorFillDirection::TopBottom, color, color, scale);
+		}
+
 		Vertex2D::IndexType BuildRoundRectFrame(const BufferCreatorFunc& bufferCreator, const FloatRect& innerRect, float innerR, const FloatRect& outerRect, float outerR, const ColorFillDirection colorType, const Float4& color0, const Float4& color1, const float scale)
 		{
-			const Vertex2D::IndexType Quality = CalculateCircleQuality(outerR * scale); // 円周の 1/4 に相当する品質
-			const Vertex2D::IndexType ArcOuterVertexCount = (Quality + 1); // 1 つの弧の外側曲線部分の頂点数
-			const Vertex2D::IndexType ArcInnerVertexCount = (Quality + 1); // 1 つの弧の内側曲線部分の頂点数
-			const Vertex2D::IndexType ArcVertexCount = (ArcOuterVertexCount + ArcInnerVertexCount); // 1 つの弧の頂点数
-			const Vertex2D::IndexType ArcTriangleCount = (Quality * 2); // 1 つの弧の三角形の数
-			const Vertex2D::IndexType ArcIndexCount = (ArcTriangleCount * 3); // 1 つの弧のインデックス数
-			const Vertex2D::IndexType VertexCount = (ArcVertexCount * 4); // 頂点数
-			const Vertex2D::IndexType IndexCount = (ArcIndexCount * 4 + (6 * 4)); // インデックス数
-
-			auto [pVertex, pIndex, indexOffset] = bufferCreator(VertexCount, IndexCount);
-
-			if (not pVertex)
-			{
-				return 0;
-			}
-
-			WriteRoundRectFrameVertices<true>(pVertex, innerRect, innerR, outerRect, outerR, Quality, colorType, color0, color1);
-
-			WriteRoundRectFrameIndices(pIndex, indexOffset, Quality);
-
-			return IndexCount;
+			return BuildRoundRectFrame<true>(bufferCreator, innerRect, innerR, outerRect, outerR, colorType, color0, color1, scale);
 		}
 
 		Vertex2D::IndexType BuildRoundRectFrame(const BufferCreatorFunc& bufferCreator, const FloatRect& innerRect, const std::array<float, 4>& innerRadii, const FloatRect& outerRect, const std::array<float, 4>& outerRadii, const Float4& color, const float scale)
@@ -4411,16 +4472,21 @@ namespace s3d
 			};
 			std::array<Vec2, N> directions, normals;
 			std::array<Corner, N> corners;
+			double perimeter = 0.0;
 			for (size_t i = 0; i < n; ++i)
 			{
 				const Vec2 edge = (points[(i + 1) % n] - points[i]);
 				const double length = edge.length();
 				if (not (0.0 < length)) return none;
+				if constexpr (N == 3) perimeter += length;
 				directions[i] = (edge / length);
 				normals[i] = Vec2{ directions[i].y, -directions[i].x } * orientation;
 			}
 
-			uint16 vertexCount = static_cast<uint16>(n);
+			// A triangle's inset shrinks to its incenter. All three edges vanish
+			// together at the inradius, 2 * area / perimeter, for every join style.
+			const bool filled = ((N == 3) && (Abs((points[1] - points[0]).cross(points[2] - points[1])) <= innerThickness * perimeter));
+			uint16 vertexCount = static_cast<uint16>(filled ? 0 : n);
 			for (size_t i = 0; i < n; ++i)
 			{
 				const size_t prev = ((i + n - 1) % n);
@@ -4476,24 +4542,23 @@ namespace s3d
 				vertexCount += corner.count;
 			}
 
-			if constexpr (not Concave)
+			if ((not Concave) && (not filled))
 			{
-				// Convexity alone is insufficient: every inset edge must still run
-				// forward. This rejects a vanished hole or a quad whose short inset
-				// edge has disappeared even though another part of the hole remains.
+				// A quad can lose a short inset edge while part of the hole remains.
+				// Keep this check for rings with nearly reversing turns as well.
 				for (size_t i = 0; i < n; ++i)
 				{
 					if (not (0.0 < (corners[(i + 1) % n].anchor - corners[i].anchor).dot(directions[i]))) return none;
 				}
 			}
 
-			const uint32 indexCount = (3u * vertexCount);
+			const uint32 indexCount = (3u * (filled ? (vertexCount - 2) : vertexCount));
 			const auto [pVertex, pIndex, indexOffset] = bufferCreator(vertexCount, indexCount);
 			if (not pVertex) return 0; // Handled: an allocation failure must not trigger fallback.
 
 			for (size_t i = 0; i < n; ++i)
 			{
-				pVertex[i].setPosition(corners[i].anchor);
+				if (not filled) pVertex[i].setPosition(corners[i].anchor);
 				pVertex[corners[i].start].setPosition(corners[i].first);
 				pVertex[corners[i].start + corners[i].count - 1].setPosition(corners[i].last);
 				if ((1 < corners[i].count) && (joinStyle == JoinStyle::Round))
@@ -4520,6 +4585,12 @@ namespace s3d
 				*dst++ = (indexOffset + ((orientation > 0.0) ? b : c));
 				*dst++ = (indexOffset + ((orientation > 0.0) ? c : b));
 			};
+			if (filled)
+			{
+				// The outer contour is convex, including clipped and rounded joins.
+				for (uint16 i = 1; i + 1 < vertexCount; ++i) triangle(0, i, i + 1);
+				return indexCount;
+			}
 			for (uint16 i = 0; i < n; ++i)
 			{
 				const uint16 next = static_cast<uint16>((i + 1) % n);
@@ -4588,6 +4659,18 @@ namespace s3d
 				return 0;
 			}
 
+			if ((num_points == 2) && (not closeRing))
+			{
+				const Float2 translation = offset.value_or(Float2{ 0, 0 });
+				const Float2 start = (Float2{ points.front() } + translation);
+				const Float2 end = (Float2{ points.back() } + translation);
+				// Preserve polyline cap handling if the endpoints coincide after translation.
+				if (start != end)
+				{
+					return BuildLine(bufferCreator, startCap, endCap, start, end, thickness, { color, color }, scale);
+				}
+			}
+
 			PolylineBuffer& buffer = GetPolylineBuffer();
 			const bool closed = (closeRing && (3 <= num_points));
 			const PreparedPolyline prepared = PreparePolyline<Vec2>(points, offset, scale, closed, (not inner), false, buffer);
@@ -4613,17 +4696,15 @@ namespace s3d
 			}
 			else
 			{
-				float startAngle = 0.0f, endAngle = 0.0f;
-
 				const auto drawBuffer = CreateLineStringBuffer(bufferCreator, prepared.points.size(), startCap, endCap, halfThickness, scale);
 				if (not drawBuffer.strip.pVertex)
 				{
 					return 0;
 				}
 
-				EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt, &startAngle, &endAngle);
-
-				EmitLineStringCaps(drawBuffer, startCap, endCap, points.front(), startAngle, points.back(), endAngle, offset, thickness, color, color);
+				EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt);
+				EmitLineStringCap<true>(drawBuffer, prepared, startCap, halfThickness, color);
+				EmitLineStringCap<false>(drawBuffer, prepared, endCap, halfThickness, color);
 
 				return drawBuffer.indexCount;
 			}
@@ -4685,17 +4766,15 @@ namespace s3d
 				return (colorStart + colorDiff * (distance * lengthInv));
 			};
 
-			float startAngle = 0.0f, endAngle = 0.0f;
-
 			const auto drawBuffer = CreateLineStringBuffer(bufferCreator, prepared.points.size(), startCap, endCap, halfThickness, scale);
 			if (not drawBuffer.strip.pVertex)
 			{
 				return 0;
 			}
 
-			EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt, &startAngle, &endAngle);
-
-			EmitLineStringCaps(drawBuffer, startCap, endCap, points.front(), startAngle, points.back(), endAngle, offset, thickness, colorStart, stripStartColor, stripEndColor, colorEnd);
+			EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt);
+			EmitLineStringCap<true>(drawBuffer, prepared, startCap, halfThickness, stripStartColor, &colorStart);
+			EmitLineStringCap<false>(drawBuffer, prepared, endCap, halfThickness, stripEndColor, &colorEnd);
 
 			return drawBuffer.indexCount;
 		}
@@ -4751,17 +4830,15 @@ namespace s3d
 			}
 			else
 			{
-				float startAngle = 0.0f, endAngle = 0.0f;
-
 				const auto drawBuffer = CreateLineStringBuffer(bufferCreator, prepared.points.size(), startCap, endCap, halfThickness, scale);
 				if (not drawBuffer.strip.pVertex)
 				{
 					return 0;
 				}
 
-				EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt, &startAngle, &endAngle);
-
-				EmitLineStringCaps(drawBuffer, startCap, endCap, points.front(), startAngle, points.back(), endAngle, offset, thickness, colorStart, colorEnd);
+				EmitLineStringStrip(drawBuffer.strip, prepared, halfThickness, false, colorAt);
+				EmitLineStringCap<true>(drawBuffer, prepared, startCap, halfThickness, colorStart);
+				EmitLineStringCap<false>(drawBuffer, prepared, endCap, halfThickness, colorEnd);
 
 				return drawBuffer.indexCount;
 			}
@@ -4802,12 +4879,11 @@ namespace s3d
 			const uint32 indexCount = (stripIndices + capIndices + 3 + (terminal->project ? 0 : 6));
 			const auto buffer = bufferCreator(vertexCount, indexCount);
 			if (not buffer.pVertex) return uint32{ 0 };
-			float startAngle = 0.0f;
-			EmitLineStringStrip(buffer, prepared, halfThickness, false, [&](size_t) { return color; }, &startAngle);
+			EmitLineStringStrip(buffer, prepared, halfThickness, false, [&](size_t) { return color; });
 			const Vertex2DBufferPointer capBuffer{ buffer.pVertex + stripVertices, buffer.pIndex + stripIndices,
 				static_cast<uint16>(buffer.indexOffset + stripVertices) };
 			const LineStringBuffer caps{ buffer, capBuffer, {}, quality, indexCount };
-			EmitLineStringCaps(caps, startCap, LineCap::Flat, pts.front(), startAngle, pts.back(), 0.0f, none, thickness, color, color);
+			EmitLineStringCap<true>(caps, prepared, startCap, halfThickness, color);
 			auto indices = (buffer.pIndex + stripIndices + capIndices);
 			EmitArrowTerminal(buffer, indices, *terminal, headOffset, (stripVertices - 2), (stripVertices - 1), color);
 			return indexCount;

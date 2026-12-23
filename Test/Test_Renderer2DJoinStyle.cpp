@@ -453,9 +453,57 @@ TEST_CASE("Renderer2D.join_style_common_convex_frames")
 				}
 				CHECK(BuildJoin(points, limits[i] * 0.999, JoinStyle::Bevel).count.has_value());
 				const auto collapsed = BuildJoin(points, limits[i] * 1.001, JoinStyle::Bevel);
-				CHECK_FALSE(collapsed.count.has_value());
-				CHECK(collapsed.requests == 0);
+				if (points.size() == 3)
+				{
+					CheckMesh(collapsed);
+					CHECK(collapsed.vertices.size() == 3);
+				}
+				else
+				{
+					CHECK_FALSE(collapsed.count.has_value());
+					CHECK(collapsed.requests == 0);
+				}
 			}
+}
+
+TEST_CASE("Renderer2D.join_style_triangle_inradius")
+{
+	// The 30-40-50 triangle has area 600 and inradius 10. At inner width 9
+	// its hole still has area 6, regardless of the outer join.
+	constexpr Vec2 shape[]{{0,0}, {40,0}, {0,30}};
+	for (size_t start = 0; start < 3; ++start)
+		for (const bool reverse : {false, true})
+			for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
+			{
+				CAPTURE(start, reverse, style);
+				Array<Vec2> points{shape[start], shape[(start + 1) % 3], shape[(start + 2) % 3]};
+				if (reverse) points.reverse();
+				const auto ring = BuildJoin(points, Vec2{9, 5}, style);
+				const auto filled = BuildJoin(points, Vec2{10, 5}, style);
+				const auto wide = BuildJoin(points, Vec2{100, 5}, style);
+				const double ringArea = CheckMesh(ring);
+				const double area = CheckMesh(filled);
+				const double wideArea = CheckMesh(wide);
+				CHECK(ringArea == Catch::Approx(area - 6).margin(0.0001));
+				CHECK(wideArea == Catch::Approx(area).margin(0.0001));
+				CHECK(ring.vertices.size() == filled.vertices.size() + 3);
+				CHECK(filled.indices.size() == (filled.vertices.size() - 2) * 3);
+				if (style == JoinStyle::Miter) CHECK(area == Catch::Approx(1350));
+
+				const auto innerOnly = BuildJoin(points, Vec2{10, 0}, style);
+				const double innerOnlyArea = CheckMesh(innerOnly);
+				CHECK(innerOnlyArea == Catch::Approx(600));
+				CHECK(innerOnly.vertices.size() == 3);
+			}
+
+	const Array<Vec2> points{shape[0], shape[1], shape[2]};
+	for (const double width : {0.0, -12.0})
+		for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
+			CHECK_FALSE(BuildJoin(points, width, style).count.has_value());
+	const auto failed = BuildJoin(points, 20, JoinStyle::Round, 1, true);
+	REQUIRE(failed.count.has_value());
+	CHECK(*failed.count == 0);
+	CHECK(failed.requests == 1);
 }
 
 TEST_CASE("Renderer2D.join_style_equilateral_threshold")
@@ -495,9 +543,18 @@ TEST_CASE("Renderer2D.join_style_deterministic_topologies")
 					const double area = CheckMesh(mesh);
 					if (style == JoinStyle::Miter)
 					{
-						double perimeter = 0;
-						for (size_t k = 0; k < points.size(); ++k) perimeter += points[k].distanceFrom(points[(k + 1) % points.size()]);
-						CHECK(area == Catch::Approx(perimeter * width).epsilon(0.0002));
+						if (points.size() == 3)
+						{
+							const Triangle tri{points[0], points[1], points[2]};
+							const double ratio = (width * 0.5 / tri.inradius());
+							const double outer = (1.0 + ratio), inner = Max(1.0 - ratio, 0.0);
+							CHECK(area == Catch::Approx(tri.area() * (outer * outer - inner * inner)).epsilon(0.0002));
+						}
+						else
+						{
+							const Quad quad{points[0], points[1], points[2], points[3]};
+							CHECK(area == Catch::Approx(quad.perimeter() * width).epsilon(0.0002));
+						}
 					}
 				}
 				else
@@ -519,7 +576,6 @@ TEST_CASE("Renderer2D.join_style_fallback_matches_reference")
 		{{80,100}, {240,100}, {240,100}, {80,200}},
 		{{80,100}, {240,100}, {160,100}},
 		{{80,100}, {80,100}, {80,100}},
-		{{80,60}, {240,80}, {130,210}},
 	};
 	for (const auto& shape : shapes)
 		for (const double width : {-12.0, 0.0, 180.0})
@@ -563,31 +619,30 @@ TEST_CASE("Renderer2D.join_style_crossed_quad_two_holes")
 
 TEST_CASE("Renderer2D.join_style_round_transition")
 {
-	// Both the whole inset and a single short inset edge can terminate the mesh path.
+	// The square loses its entire inset, the trapezoid loses its short edge,
+	// and the triangle switches from a ring to a filled fan at its inradius.
 	// These widths avoid unrelated arc-quality step thresholds.
 	const Array<Array<Vec2>> shapes{
 		{{-10.5,-10.5}, {10.5,-10.5}, {10.5,10.5}, {-10.5,10.5}},
 		{{-30,-20}, {30,-20}, {30,-10}, {-30,20}},
 		{{-16,-12}, {16,-12}, {0,20}},
 	};
+	const double limits[]{21.0, 10.0 * (std::sqrt(5.0) - 1.0), 64.0 / (1.0 + std::sqrt(5.0))};
 	for (size_t i = 0; i < shapes.size(); ++i)
 	{
 		const auto& shape = shapes[i];
-		double low = 0.1, high = 100;
-		for (int k = 0; k < 40; ++k)
-		{
-			const double mid = (low + high) * 0.5;
-			if (BuildJoin(shape, mid, JoinStyle::Round).count) low = mid;
-			else high = mid;
-		}
 		for (const float scale : {1.0f, 4.0f, 8.0f})
 			for (const bool reverse : {false, true})
 			{
-				CAPTURE(i, scale, reverse, low, high);
+				CAPTURE(i, scale, reverse, limits[i]);
 				const auto points = reverse ? shape.reversed() : shape;
-				const double beforeWidth = low - 0.001, afterWidth = high + 0.001;
-				REQUIRE(BuildJoin(points, beforeWidth, JoinStyle::Round, scale).count.has_value());
-				REQUIRE_FALSE(BuildJoin(points, afterWidth, JoinStyle::Round, scale).count.has_value());
+				const double beforeWidth = limits[i] - 0.001, afterWidth = limits[i] + 0.001;
+				const auto ring = BuildJoin(points, beforeWidth, JoinStyle::Round, scale);
+				REQUIRE(ring.count.has_value());
+				CHECK(ring.indices.size() == ring.vertices.size() * 3);
+				const auto collapsed = BuildJoin(points, afterWidth, JoinStyle::Round, scale);
+				REQUIRE(collapsed.count.has_value() == (shape.size() == 3));
+				if (collapsed.count) CHECK(collapsed.indices.size() == (collapsed.vertices.size() - 2) * 3);
 				const auto capture = [&](const double width)
 				{
 					return CaptureJoin([&]
@@ -670,7 +725,7 @@ TEST_CASE("Renderer2D.join_style_wide_bevel_regression")
 		}
 }
 
-TEST_CASE("Renderer2D.join_style_round_fallback_scaling")
+TEST_CASE("Renderer2D.join_style_round_wide_scaling")
 {
 	const Array<Array<Vec2>> shapes{
 		{{80,60}, {240,80}, {150,110}, {100,210}}, // concave
@@ -681,7 +736,7 @@ TEST_CASE("Renderer2D.join_style_round_fallback_scaling")
 		for (const bool reverse : {false, true})
 		{
 			const auto points = reverse ? shape.reversed() : shape;
-			REQUIRE_FALSE(BuildJoin(points, 180, JoinStyle::Round).count.has_value());
+			REQUIRE(BuildJoin(points, 180, JoinStyle::Round).count.has_value() == (points.size() == 3));
 			const auto direct = CaptureJoin([&] { DrawFrame(points, 180, ColorF{1,0.5}, JoinStyle::Round); });
 			const auto scaled = CaptureJoin([&]
 			{

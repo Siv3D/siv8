@@ -193,7 +193,11 @@ short half-side, capped at 1. This preserves both square corners and capsules.
   selects corner patches, arcs or radial profiles by radius relative to σ.
   Small disks and thin rectangles account for overlapping edges. For very
   narrow blurs the mesh transitions from the solid outline to the soft
-  profile. Both axis-aligned and rotated shadows use the bound target's
+  profile. For this transition use the same compensated contour as the
+  [fill](../geometry2d/rounded-drawing.md#shared-quality-rules) and adjust the
+  arc UVs with its radial scale. Above 31 intervals per quadrant, a separate
+  half-angle table supplies the direction needed by the curved profile.
+  Both axis-aligned and rotated shadows use the bound target's
   sample count. Query the scene count when drawing to the scene because it
   can change independently of target bindings. At 4× MSAA the transition ends
   between 1.625 and 3 raster pixels according to shape size and anisotropy.
@@ -216,9 +220,9 @@ give a separable estimate of the missing Gaussian mass at the existing
 vertices. Fade the correction over the last 0.5σ before the longer
 half-side reaches 3σ to meet the one-axis case.
 
-For a rounded corner patch, sample each overlapping axis at five intervals
-per half, sharing the center. This bounds the grid at 11 × 11 vertices for
-two short axes and 11 × 4 for one. Keep the same spacing on the remaining
+For a rounded corner patch, sample each overlapping axis at four intervals
+per half, sharing the center. This bounds the grid at 9 × 9 vertices for
+two short axes and 9 × 4 for one. Keep the same spacing on the remaining
 short axis as the longer side crosses the blur width. When tuning this cost,
 compare the center and the edge at subpixel offsets on both sides of the
 patch transition.
@@ -318,6 +322,12 @@ effect on the target hardware.
   index counts at 32 bits even when individual indices are 16 bits.
   `submitShape`, `submitPattern` and `submitTexture` skip zero counts so an
   empty build leaves shaders, pattern parameters and texture bindings untouched.
+- **Mesh subsets**. [Mesh2D](../../Siv3D/src/Siv3D/Mesh2D/SivMesh2D.cpp)
+  checks the referenced index range for partial draws of at most 128 triangles
+  on a mesh with at least 256 vertices and at least 16 vertices per requested
+  triangle. If the range covers at most half the vertices, upload that span
+  and rebase the indices in local storage. A custom vertex shader keeps the
+  full vertex range so the optimization cannot change its vertex IDs.
 - **Stroke submission**. For straight lines, `AddStyledLine` selects fitted
   round-dot UVs and the matching shader pair together. Polyline, arc and
   rounded-frame builders already split dashes into geometry. Only their round

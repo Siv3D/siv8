@@ -398,6 +398,47 @@ TEST_CASE("Vertex2DBuilder.indices_open_fan_and_strip_order")
 	}
 }
 
+TEST_CASE("Vertex2DBuilder.indices_rect_dashes_across_corners")
+{
+	// Start halfway through the last corner. Each dash continues four units
+	// along the following side, with its full thickness through the corner.
+	const auto mesh = Capture([](const BufferCreatorFunc& allocate)
+	{
+		return Vertex2DBuilder::BuildRectDashedFrame(allocate, { 0, 0, 8, 8 }, -1, 2, 0.5f, 4, Red);
+	}, true);
+	const FloatRect expected[]{
+		{ -1, -2, 0, 0 }, { 0, -2, 4, 0 },
+		{ 8, -1, 10, 0 }, { 8, 0, 10, 4 },
+		{ 8, 8, 9, 10 }, { 4, 8, 8, 10 },
+		{ -2, 8, 0, 9 }, { -2, 4, 0, 8 },
+	};
+	REQUIRE(mesh.vertices.size() == (4 * std::size(expected) + 2));
+	Array<Index> indices;
+	for (size_t i = 0; i < std::size(expected); ++i)
+	{
+		const auto& rect = expected[i];
+		CHECK(mesh.vertices[1 + 4 * i].pos == Float2{ rect.left, rect.top });
+		CHECK(mesh.vertices[4 + 4 * i].pos == Float2{ rect.right, rect.bottom });
+		for (const auto index : { 0, 1, 2, 2, 1, 3 }) indices << static_cast<Index>(4 * i + index);
+	}
+	CheckIndices(mesh, indices);
+	CHECK(CheckWindingAndArea(mesh) == 40);
+
+	// Exactly one quad per dash, both at and above the scratch capacity.
+	for (const uint32 count : { 96u, 100u })
+	{
+		const float side = (static_cast<float>(count) - 2);
+		const auto frame = Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return Vertex2DBuilder::BuildRectDashedFrame(allocate, { 0, 0, side, side }, 0, 2, 0.5f, count, Blue);
+		}, true);
+		REQUIRE(frame.count == (count * 6));
+		CHECK(CheckWindingAndArea(frame) == (count * 4));
+		CHECK(frame.vertices[1].pos == Float2{ 0, -2 });
+		CHECK(frame.vertices[4 * count].pos == Float2{ 0, 2 });
+	}
+}
+
 TEST_CASE("Vertex2DBuilder.indices_closed_strip_order")
 {
 	constexpr Index Ring[]{ 0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 4, 6, 5, 5, 6, 7,
@@ -425,7 +466,7 @@ TEST_CASE("Vertex2DBuilder.indices_rounded_bounds_and_closure")
 {
 	for (const auto shape : RoundedShapes)
 	{
-		for (const float scale : { 1.0f, 8.0f, 512.0f })
+		for (const float scale : { 1.0f, 8.0f, 512.0f, 4096.0f })
 		{
 			CAPTURE(static_cast<int32>(shape), scale);
 			const auto mesh = Capture([&](const BufferCreatorFunc& allocate) { return BuildRoundedShape(allocate, shape, scale); }, true);
@@ -440,10 +481,22 @@ TEST_CASE("Vertex2DBuilder.indices_rounded_bounds_and_closure")
 			{
 				const size_t vertices = (mesh.vertices.size() - 2);
 				CHECK(mesh.count == (vertices * 3));
-				CHECK(mesh.indices[mesh.count - 3] == (mesh.offset + vertices - 1));
-				CHECK(mesh.indices[mesh.count - 2] == (mesh.offset + vertices - 1));
-				CHECK(mesh.indices[mesh.count - 1] == mesh.offset);
-				CHECK(mesh.indices[mesh.count] == (mesh.offset + 1));
+				const size_t outer = (4 * (Vertex2DBuilder::CalculateCircleQuality((roundRect ? 1.0f : 1.25f) * scale) + roundRect));
+				if (vertices < (2 * outer))
+				{
+					CHECK(shape != RoundedShape::EllipseFrame);
+					CHECK(mesh.indices[mesh.count - 2] == (mesh.offset + (roundRect ? vertices : outer) - 1));
+					CHECK(mesh.indices[mesh.count - 1] == mesh.offset);
+					CHECK(mesh.indices[mesh.count] == (mesh.offset + outer));
+				}
+				else
+				{
+					CHECK(vertices == (2 * outer));
+					CHECK(mesh.indices[mesh.count - 3] == (mesh.offset + vertices - 1));
+					CHECK(mesh.indices[mesh.count - 2] == (mesh.offset + vertices - 1));
+					CHECK(mesh.indices[mesh.count - 1] == mesh.offset);
+					CHECK(mesh.indices[mesh.count] == (mesh.offset + 1));
+				}
 				CheckWindingAndArea(mesh);
 			}
 		}
@@ -464,10 +517,44 @@ TEST_CASE("Vertex2DBuilder.indices_rounded_bounds_and_closure")
 	}
 }
 
+TEST_CASE("Vertex2DBuilder.independent_frame_rings")
+{
+	using namespace Vertex2DBuilder;
+	for (const auto [inner, width] : { std::pair{ 103.6f, 16.0f }, { 162.0f, 0.25f }, { 96.0f, 1904.0f }, { 467.0f, 4.0f } })
+	{
+		CAPTURE(inner, width);
+		const float outer = (inner + width);
+		const auto frame = Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return BuildCircleFrame(allocate, { 3, 5 }, inner, width, Red, Blue, 1);
+		}, true);
+		double expectedArea = 0;
+		size_t first = 1;
+		for (const float r : { outer, inner })
+		{
+			const auto fill = Capture([&](const BufferCreatorFunc& allocate)
+			{
+				return BuildCircle(allocate, { 3, 5 }, r, ColorFillDirection::InOut, Red, Blue, 1);
+			});
+			const size_t count = (fill.vertices.size() - 3);
+			REQUIRE((first + count) < frame.vertices.size());
+			for (size_t i = 0; i < count; ++i)
+			{
+				CHECK(frame.vertices[first + i].pos == fill.vertices[2 + i].pos);
+				CHECK(frame.vertices[first + i].color == (r == outer ? Blue : Red));
+			}
+			first += count;
+			expectedArea += (r == outer ? 1 : -1) * CheckWindingAndArea(fill);
+		}
+		CHECK((first + 1) == frame.vertices.size());
+		CHECK(CheckWindingAndArea(frame) == Test::Approx(expectedArea));
+	}
+}
+
 TEST_CASE("Vertex2DBuilder.indices_closed_strip_all_qualities")
 {
 	for (const auto shape : { RoundedShape::CircleFrame, RoundedShape::EllipseFrame })
-	for (const float scale : { 1.0f, 8.0f, 512.0f })
+	for (const float scale : { 1.0f, 8.0f, 4096.0f })
 	for (const bool limit : { false, true })
 	{
 		CAPTURE(static_cast<int32>(shape), scale, limit);
@@ -479,6 +566,15 @@ TEST_CASE("Vertex2DBuilder.indices_closed_strip_all_qualities")
 			const Index outer = static_cast<Index>(i * 2);
 			const Index next = static_cast<Index>(((i + 1) % pairs) * 2);
 			expected << outer << next << Index(outer + 1) << Index(outer + 1) << next << Index(next + 1);
+			if (shape == RoundedShape::CircleFrame)
+			{
+				const auto& outerVertex = mesh.vertices[1 + outer];
+				const auto& innerVertex = mesh.vertices[2 + outer];
+				CHECK(outerVertex.color == Blue);
+				CHECK(innerVertex.color == Red);
+				CHECK(outerVertex.pos.distanceFrom({ 3, 5 }) == Test::Approx(1.25));
+				CHECK(innerVertex.pos.distanceFrom({ 3, 5 }) == Test::Approx(0.75));
+			}
 		}
 		CheckIndices(mesh, expected);
 	}

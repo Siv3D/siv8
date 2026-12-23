@@ -265,7 +265,8 @@ namespace s3d
 				width, thickness, height, thickness, width, thickness, height, thickness,
 			};
 
-			for (int lap = 0; lap < 2; ++lap)
+			const int laps = ((end <= perimeter) ? 1 : 2);
+			for (int lap = 0; lap < laps; ++lap)
 			{
 				float componentBegin = (lap * perimeter);
 
@@ -280,18 +281,27 @@ namespace s3d
 						fn(components[i], (clippedBegin - componentBegin), (clippedEnd - componentBegin));
 					}
 
+					if (end <= componentEnd)
+					{
+						break;
+					}
+
 					componentBegin = componentEnd;
 				}
 			}
 		}
 
 		template <class Fn>
-		static void ForEachRectFrameDashedQuad(const FloatRect& innerRect, const float thickness, const float begin, const float end, Fn&& fn)
+		static void ForEachRectFrameDashedQuad(const FloatRect& innerRect, const float thickness, const float offset, const float dashRatio, const uint32 dashCount, Fn&& fn)
 		{
-			ForEachRectFrameComponentSegment(innerRect, thickness, begin, end,
-				[&](const RectFramePathComponent component, const float localBegin, const float localEnd)
+			ForEachRectFrameDashRange(innerRect, thickness, offset, dashRatio, dashCount,
+				[&](const float begin, const float end)
 				{
-					EmitRectFrameComponentQuad(innerRect, thickness, component, localBegin, localEnd, fn);
+					ForEachRectFrameComponentSegment(innerRect, thickness, begin, end,
+						[&](const RectFramePathComponent component, const float localBegin, const float localEnd)
+						{
+							EmitRectFrameComponentQuad(innerRect, thickness, component, localBegin, localEnd, fn);
+						});
 				});
 		}
 	}
@@ -609,16 +619,19 @@ namespace s3d
 				return BuildRectFrame(bufferCreator, innerRect, thickness, ColorFillDirection::InOut, color, color);
 			}
 
+			// Retain small frames during the count pass. Larger ones repeat the walk
+			// after reservation to keep scratch space independent of the dash count.
+			std::array<RectFrameDashedQuad, 96> quads;
 			size_t quadCount = 0;
 
-			ForEachRectFrameDashRange(innerRect, thickness, offset, clampedDashRatio, dashCount,
-				[&](const float begin, const float end)
+			ForEachRectFrameDashedQuad(innerRect, thickness, offset, clampedDashRatio, dashCount,
+				[&](const RectFrameDashedQuad& rect)
 				{
-					ForEachRectFrameDashedQuad(innerRect, thickness, begin, end,
-						[&](const RectFrameDashedQuad&)
-						{
-							++quadCount;
-						});
+					if (quadCount < quads.size())
+					{
+						quads[quadCount] = rect;
+					}
+					++quadCount;
 				});
 
 			const size_t vertexCount = (quadCount * 4);
@@ -639,30 +652,32 @@ namespace s3d
 				return 0;
 			}
 
-			Vertex2D::IndexType quadIndex = 0;
+			const auto emit = [&](const RectFrameDashedQuad& rect)
+			{
+				pVertex[0].set(rect.left, rect.top, color);
+				pVertex[1].set(rect.right, rect.top, color);
+				pVertex[2].set(rect.left, rect.bottom, color);
+				pVertex[3].set(rect.right, rect.bottom, color);
+				pVertex += 4;
 
-			ForEachRectFrameDashRange(innerRect, thickness, offset, clampedDashRatio, dashCount,
-				[&](const float begin, const float end)
+				for (const auto index : RectIndexTable)
 				{
-					ForEachRectFrameDashedQuad(innerRect, thickness, begin, end,
-						[&](const RectFrameDashedQuad& rect)
-						{
-							pVertex[0].set(rect.left, rect.top, color);
-							pVertex[1].set(rect.right, rect.top, color);
-							pVertex[2].set(rect.left, rect.bottom, color);
-							pVertex[3].set(rect.right, rect.bottom, color);
-							pVertex += 4;
+					*pIndex++ = (indexOffset + index);
+				}
+				indexOffset += 4;
+			};
 
-							const Vertex2D::IndexType vertexOffset = (indexOffset + quadIndex * 4);
-
-							for (Vertex2D::IndexType i = 0; i < 6; ++i)
-							{
-								*pIndex++ = (vertexOffset + RectIndexTable[i]);
-							}
-
-							++quadIndex;
-						});
-				});
+			if (quadCount <= quads.size())
+			{
+				for (size_t i = 0; i < quadCount; ++i)
+				{
+					emit(quads[i]);
+				}
+			}
+			else
+			{
+				ForEachRectFrameDashedQuad(innerRect, thickness, offset, clampedDashRatio, dashCount, emit);
+			}
 
 			return IndexCount;
 		}
