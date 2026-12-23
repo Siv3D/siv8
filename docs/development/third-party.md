@@ -29,6 +29,54 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
    not guarantee ABI compatibility across releases—and run the library's focused
    filter followed by the [host test suite](README.md#build-and-test).
 
+## Windows x64 static libraries
+
+Use these defaults for [prebuilt libraries](../../Siv3D/lib/Windows/) shipped
+with the Siv3D SDK for Windows. Follow the library-specific instructions below
+for exceptions. Verify the official release version and archive SHA-256 before
+extraction. Prepare both configurations outside the checkout, normally under
+`../Lib8/<name>-<version>/` relative to the repository root. Use a Visual
+Studio 2026 x64 developer shell with the x64-hosted v145 toolset.
+
+| Configuration | MSVC options in order | Assertions | MSVC STL `_ITERATOR_DEBUG_LEVEL` | Default output |
+|---|---|---|---:|---|
+| Release | `/MT /O2 /Ob2 /DNDEBUG` | Off | 0 | `name.lib` |
+| Debug | `/MTd /O2 /Ob0` | On (`_DEBUG`, no `NDEBUG`) | 2 | `name_d.lib` |
+
+Keep Debug optimized for interactive use. Match the engine's CRT and C++ ABI
+in each configuration. Preserve existing names in [Libraries.hpp](../../Siv3D/include/Siv3D/Windows/Libraries.hpp),
+including the `d` suffix for zlib and OpenCV.
+
+- Omit `/RTC*`, `/Zi`, `/ZI` and `/Z7` in both configurations. Ship compact
+  archives without embedded debug information or a compiler PDB dependency.
+  Keep `/GL` and LTCG off to limit application link time and retain
+  [MSVC toolset compatibility](README.md#windows-release-test-optimization).
+- With CMake, select the static target and set `CMAKE_MSVC_RUNTIME_LIBRARY` to
+  `MultiThreaded$<$<CONFIG:Debug>:Debug>`. Clear `CMAKE_MSVC_DEBUG_INFORMATION_FORMAT`
+  and `CMAKE_MSVC_RUNTIME_CHECKS` where supported. Check the actual C and C++
+  compiler commands in the build log for upstream overrides.
+- Preserve required features, runtime performance and the SDK's CPU baseline.
+  Use matching bundled dependencies and avoid new DLL requirements. Exclude
+  unused features, tools, examples and test code from the shipped libraries.
+
+### Verification and size
+
+1. Check each archive member with `dumpbin /headers` (x64), `/directives`
+   (Release `LIBCMT`, Debug `LIBCMTD`) and `/symbols` (external references).
+   Verify that the build produced no compiler PDB. Link and run a
+   minimal caller in **both** configurations using the matching headers and
+   dependencies. Exercise a required API and check the executable with
+   `dumpbin /dependents` for unexpected DLLs.
+2. Where practical, compare old and new archive sizes, compressed SDK and Git
+   pack sizes, and the same application's executable size, clean build time
+   and relink time. Hold the toolset, configuration and build parallelism fixed.
+   Investigate large increases. Prefer upstream's build layout. If a unity
+   build saves substantial space, check for duplicate definitions and measure
+   how combining object files affects executable size and link time.
+3. Keep the build script, source and output SHA-256 hashes, effective options,
+   logs, results and reasons for deviations in the external build directory.
+   When integrating the verified pair, follow the [common update checklist](#common-update-checklist).
+
 ## Basis Universal (bc7f)
 
 - **Source**: [bc7f.cpp](../../Siv3D/src/ThirdParty/bc7f/bc7f.cpp) records the upstream revision
@@ -202,10 +250,10 @@ ZERO_AR_DATE=1 cmake --build "$build" --target freetype
 
 Compare the archive members and external references with `ar -t` and `nm`
 before replacing [libfreetype.a](../../Siv3D/lib/macOS/freetype/libfreetype.a).
-On Windows x64, keep PNG support for embedded glyphs. The existing archives
-use the bundled libpng and FreeType's internal gzip implementation. Keep
-`/MT` for Release and `/MTd` for Debug. Check both archive configurations
-and the [hb-ft link probes](#harfbuzz) when rebuilding HarfBuzz.
+Use the [Windows x64 defaults](#windows-x64-static-libraries) with the bundled
+libpng for embedded glyphs and FreeType's internal gzip implementation.
+Check both archive configurations and the [hb-ft link probes](#harfbuzz)
+when rebuilding HarfBuzz.
 
 Run `TextShaping.library_versions`, `FontGlyph.embedded_bitmaps` and
 `FontGlyph.bitmap_only` on both platforms and repeat the
@@ -234,9 +282,9 @@ and `FREETYPE_INCLUDE_DIR_freetype2` at the vendored FreeType include root.
 - **macOS arm64** uses Release with deployment target 13.4. Disable
   `HB_HAVE_CORETEXT`, set `FREETYPE_LIBRARY_RELEASE` to the FreeType archive
   and set `CMAKE_REQUIRED_LIBRARIES` to the bundled `libz.a`.
-- **Windows x64** uses `/MT /O2 /Ob2 /DNDEBUG` for Release and `/MTd /O2 /Ob0`
-  for Debug, both without PDBs or LTCG. Set `CMAKE_DEBUG_POSTFIX=_d` for both
-  targets. Keep CMake's separate translation units. Point `FREETYPE_LIBRARY_RELEASE`
+- **Windows x64** uses the [common defaults](#windows-x64-static-libraries).
+  Set `CMAKE_DEBUG_POSTFIX=_d` for both targets. Keep CMake's separate
+  translation units. Point `FREETYPE_LIBRARY_RELEASE`
   and `FREETYPE_LIBRARY_DEBUG` at `freetype.lib` and `freetype_d.lib`.
   Set `CMAKE_TRY_COMPILE_CONFIGURATION=Release` and supply the bundled
   `libpng16.lib` and `zlib.lib` in `CMAKE_REQUIRED_LIBRARIES`. FreeType's link
@@ -343,10 +391,10 @@ and the [serialization tests](../../Test/Test_JSONSerialization.cpp) after updat
 and the [private Windows include path](../../Siv3D/src/ThirdParty-prebuilt/Windows/curl/)
 only for the two translation units that call libcurl. The test app and
 [standalone runner](../../app-dev/run.py) use the same [library paths](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
-Normal builds do not download or compile curl. Both archives use `/O2 /Ob2`
-without runtime checks (`/RTC`), embedded debug information (`/Z7`) or a PDB.
-Debug retains the static debug CRT for compatibility. Rebuild curl separately
-with symbols to step through its implementation.
+Normal builds do not download or compile curl. The curl script overrides
+the [Windows x64 defaults](#windows-x64-static-libraries) for Debug with
+`/MTd /O2 /Ob2 /DNDEBUG`. Rebuild curl separately with symbols to step
+through its implementation.
 
 **Maintainers** regenerate both libraries on Windows 11 with the v145 x64 toolset
 and CMake 4.2+ for the [VS 2026 generator](https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html).
@@ -619,10 +667,9 @@ A different toolchain can produce different bytes.
   [shared headers](../../Siv3D/src/ThirdParty-prebuilt/zlib/). CMake's installed
   `zconf.h` carries host probes such as `HAVE_UNISTD_H` on macOS.
 - Keep the headers and both platforms' libraries on the same release.
-  The [Windows x64 package](../../Siv3D/lib/Windows/zlib/) uses `libzs.lib`
-  (Release, `/MT /O2 /Ob2 /DNDEBUG`) and `libzsd.lib` (Debug, `/MTd /O2 /Ob0`).
-  Check every member's machine and CRT with `dumpbin /headers` and
-  `dumpbin /directives`. Package these as `zlib.lib` and `zlibd.lib` for the
+  Build and verify `libzs.lib` (Release) and `libzsd.lib` (Debug) with the
+  [Windows x64 defaults](#windows-x64-static-libraries). Name them `zlib.lib`
+  and `zlibd.lib` in the [Windows package](../../Siv3D/lib/Windows/zlib/) to match the
   [current link directives](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
 - From 1.3.2 to 1.4 the default `z_off_t` changes from `long long` to `long` (32 bits on MSVC x64,
   64 on macOS arm64). Review any seek, tell, offset and checksum-combine users,
