@@ -16,6 +16,10 @@
 # include "ClosedLineString.hpp"
 # include "EarcutIndices.hpp"
 # include "GeometryCommon.hpp"
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/geometry.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
 # include <boost/geometry/geometries/register/ring.hpp>
 # include "../Geometry2D/PolygonGeometry.hpp"
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>

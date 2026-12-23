@@ -11,6 +11,10 @@
 
 # include "LineStringBuffer.hpp"
 # include "GeometryCommon.hpp"
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/geometry.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/LineString/SimplifyLineString.hpp>
 # include <algorithm>

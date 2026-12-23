@@ -13,6 +13,10 @@
 # include <Siv3D/Geometry2D/PolygonBoolean.hpp>
 # include <Siv3D/Polygon/GeometryCommon.hpp>
 
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/geometry.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
+
 namespace s3d
 {
 	[[nodiscard]]

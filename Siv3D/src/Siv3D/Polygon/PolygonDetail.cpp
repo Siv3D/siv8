@@ -18,6 +18,10 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include "PolygonDetail.hpp"
 # include "GeometryCommon.hpp"
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/geometry.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
 # include "Triangulate.hpp"
 # include "PolygonParser.hpp"
 # include <Siv3D/LineString/SimplifyLineString.hpp>
