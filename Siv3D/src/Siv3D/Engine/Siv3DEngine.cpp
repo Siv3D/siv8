@@ -74,6 +74,8 @@ namespace s3d
 
 	Siv3DEngine::~Siv3DEngine()
 	{
+		m_available = false;
+
 		m_notifications.release();
 		m_nativeShare.release();
 		m_textToSpeech.release();
@@ -139,6 +141,6 @@ namespace s3d
 
 	bool Siv3DEngine::isAvailable() noexcept
 	{
-		return (pEngine && (pEngine->m_notifications.get() != nullptr));
+		return (pEngine && pEngine->m_available);
 	}
 }

@@ -107,15 +107,20 @@ namespace s3d
 		Siv3DComponent<ISiv3DNativeShare> m_nativeShare;
 		Siv3DComponent<ISiv3DNotifications> m_notifications;
 
+		bool m_available = true;
+
 	public:
 
 		Siv3DEngine() noexcept;
 
 		~Siv3DEngine();
 
+		// The engine stays published for logging until the last component is released.
 		[[nodiscard]]
 		static bool isNull() noexcept;
 
+		// True once all components are constructed, even before init, until teardown begins.
+		// This check does not synchronize component lifetimes across threads.
 		[[nodiscard]]
 		static bool isAvailable() noexcept;
 
