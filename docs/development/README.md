@@ -69,6 +69,26 @@ opt-in benchmarks from the default run; prefix patterns with `~[benchmark]` to
 exclude benchmarks during wildcard runs. For the public Renderer2D CPU pipeline
 benchmark, see [Renderer2DPipelineState.md](../../Test/Manual/Renderer2DPipelineState.md).
 
+### Temporary macOS builds
+
+Xcode's default DerivedData can outlive a temporary checkout or project copy.
+Keep each checkout's cache alongside it in the experiment's working directory.
+From the root of a temporary checkout, pass `--derived-data-path PATH` before
+any test arguments.
+
+```sh
+./macOS/run-tests.sh --derived-data-path "${PWD}.DerivedData"
+```
+
+This gives checkouts `A` and `B` separate sibling directories `A.DerivedData`
+and `B.DerivedData`. For direct `xcodebuild` invocations, use
+`-derivedDataPath "${PWD}.DerivedData"`.
+
+Reuse the same directory when resuming an experiment. Once the build has
+stopped and the cache is no longer needed, you can remove it independently
+of the checkout and results. For normal development, omit the option to
+keep Xcode's default location.
+
 ### Application and library configurations
 
 In [Platform.hpp](../../Siv3D/include/Siv3D/Platform.hpp), `SIV3D_BUILD(DEBUG)`
