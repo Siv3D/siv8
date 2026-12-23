@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/String.hpp>
 # include "IEngineResource.hpp"
 
 namespace s3d

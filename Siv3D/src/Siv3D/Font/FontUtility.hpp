@@ -15,6 +15,7 @@
 # include <Siv3D/FontMethod.hpp>
 # include <Siv3D/FontOptions.hpp>
 # include <Siv3D/ReadingDirection.hpp>
+# include <Siv3D/PredefinedYesNo.hpp>
 # include "FontCommon.hpp"
 
 namespace s3d
