@@ -28,7 +28,8 @@ namespace s3d::detail
 	namespace
 	{
 		namespace WRL = Microsoft::WRL;
-		static constexpr DWORD AudioStream = MF_SOURCE_READER_FIRST_AUDIO_STREAM;
+		static constexpr DWORD AllStreams = static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS);
+		static constexpr DWORD AudioStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
 
 		// 同期 Source Reader でも、バイトストリームは別スレッドから読まれる。
 		class AACStream : public WRL::RuntimeClass<WRL::RuntimeClassFlags<WRL::ClassicCom>,
@@ -187,7 +188,7 @@ namespace s3d::detail
 		{
 			ComPtr<IMFMediaType> native;
 			GUID subtype{};
-			if (FAILED(reader->SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS, FALSE))
+			if (FAILED(reader->SetStreamSelection(AllStreams, FALSE))
 				|| FAILED(reader->SetStreamSelection(AudioStream, TRUE))
 				|| FAILED(reader->GetNativeMediaType(AudioStream, 0, native.GetAddressOf()))
 				|| FAILED(native->GetGUID(MF_MT_SUBTYPE, &subtype)) || (subtype != MFAudioFormat_AAC)

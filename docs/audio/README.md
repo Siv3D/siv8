@@ -84,6 +84,12 @@ ADTS inspection leaves the frame count unknown. During decoding, validate
 frame boundaries because native decoders may silently discard an incomplete
 final frame. ADTS carries no original PCM length, so retain all decoded frames.
 
+On Windows, a valid ADTS header can yield audio information even when the
+stream is too short for Media Foundation to decode. The source resolver can
+reject a stream with only a few packets, or the Source Reader can reach the
+end without producing PCM. Check the decoded Wave separately from the header
+and the encoder's supported sample rates.
+
 An M4A brand can also describe Apple Lossless. Ask the native backend to
 identify the actual audio track before reporting AAC. Use a valid PCM frame
 count when available, and avoid trimming the decoder's output twice.
