@@ -44,6 +44,8 @@
 	# pragma comment (lib, "libtiff/tiff" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libFLAC/FLAC" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libvorbis/vorbis" SIV3D_DEBUG_LIB_SUFFIX(_d))
+	# pragma comment (lib, "libopusenc/opusenc" SIV3D_DEBUG_LIB_SUFFIX(_d))
+	# pragma comment (lib, "libopus/opus" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libogg/ogg" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libwebp/libwebp" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "libwebp/libsharpyuv" SIV3D_DEBUG_LIB_SUFFIX(_d))

@@ -16,6 +16,7 @@
 # include <Siv3D/AudioFormat/WAVEncoder.hpp>
 # include <Siv3D/AudioFormat/FLACEncoder.hpp>
 # include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
+# include <Siv3D/AudioFormat/OpusEncoder.hpp>
 # include <Siv3D/AudioFormat/AACEncoder.hpp>
 # include <Siv3D/AudioFormat/MP3Encoder.hpp>
 
@@ -169,6 +170,17 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	saveOpus
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool Wave::saveOpus(const FilePathView path, const OpusQuality quality) const
+	{
+		return OpusEncoder{}.save(*this, path, quality);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	saveAAC
 	//
 	////////////////////////////////////////////////////////////////
@@ -236,6 +248,17 @@ namespace s3d
 	Blob Wave::encodeOggVorbis(const OggVorbisQuality quality) const
 	{
 		return OggVorbisEncoder{}.encode(*this, quality);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	encodeOpus
+	//
+	////////////////////////////////////////////////////////////////
+
+	Blob Wave::encodeOpus(const OpusQuality quality) const
+	{
+		return OpusEncoder{}.encode(*this, quality);
 	}
 
 	////////////////////////////////////////////////////////////////

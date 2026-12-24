@@ -11,9 +11,7 @@
 
 # include <Siv3D/AudioFormat/OggVorbisDecoder.hpp>
 # include <Siv3D/ScopeExit.hpp>
-# include <Siv3D/Utility.hpp>
-# include "../AudioReaderCursor.hpp"
-# include <ogg/ogg.h>
+# include "../OggReader.hpp"
 # include <vorbis/codec.h>
 # include <cstring>
 
@@ -22,15 +20,15 @@ namespace s3d
 	namespace
 	{
 		// Vorbis の先頭ページには 30 バイトの識別パケットだけが入る。
-		static constexpr long IdentificationPageSize = (27 + 1 + 30);
+		static constexpr uint8 IdentificationPacketSize = 30;
 
 		[[nodiscard]]
 		static bool IsVorbisHeader(const uint8* bytes) noexcept
 		{
-			static_assert(35 <= IAudioDecoder::RequiredHeaderBytes);
-			return ((std::memcmp(bytes, "OggS", 4) == 0) && (bytes[4] == 0) && (bytes[5] == 2)
-				&& (bytes[26] == 1) && (bytes[27] == 30)
-				&& (bytes[28] == 1) && (std::memcmp((bytes + 29), "vorbis", 6) == 0));
+			static_assert((detail::OggReader::IdentificationOffset + 7) <= IAudioDecoder::RequiredHeaderBytes);
+			const uint8* const packet = (bytes + detail::OggReader::IdentificationOffset);
+			return (detail::OggReader::IsIdentificationPage(bytes, IdentificationPacketSize)
+				&& (packet[0] == 1) && (std::memcmp((packet + 1), "vorbis", 6) == 0));
 		}
 
 		class VorbisStreamDecoder
@@ -38,9 +36,8 @@ namespace s3d
 		public:
 
 			explicit VorbisStreamDecoder(detail::AudioReaderCursor& cursor)
-				: m_cursor{ cursor }
+				: m_reader{ cursor }
 			{
-				ogg_sync_init(&m_sync);
 				vorbis_info_init(&m_info);
 				vorbis_comment_init(&m_comment);
 			}
@@ -49,8 +46,6 @@ namespace s3d
 			{
 				vorbis_comment_clear(&m_comment);
 				vorbis_info_clear(&m_info);
-				ogg_stream_clear(&m_stream);
-				ogg_sync_clear(&m_sync);
 			}
 
 			VorbisStreamDecoder(const VorbisStreamDecoder&) = delete;
@@ -59,12 +54,8 @@ namespace s3d
 			[[nodiscard]]
 			Optional<AudioInfo> readInfo()
 			{
-				ogg_page page{};
 				ogg_packet packet{};
-				if ((not fill(IdentificationPageSize)) || (ogg_sync_pageout(&m_sync, &page) != 1)
-					|| (page.header_len != 28) || (page.body_len != 30) || (not IsVorbisHeader(page.header))
-					|| (ogg_page_granulepos(&page) != 0) || (ogg_stream_init(&m_stream, ogg_page_serialno(&page)) != 0)
-					|| (ogg_stream_pagein(&m_stream, &page) != 0) || (ogg_stream_packetout(&m_stream, &packet) != 1)
+				if ((not m_reader.readIdentification(packet, IdentificationPacketSize))
 					|| (vorbis_synthesis_headerin(&m_info, &m_comment, &packet) != 0))
 				{
 					return none;
@@ -92,7 +83,7 @@ namespace s3d
 				ogg_packet packet{};
 				for (int i = 0; i < 2; ++i)
 				{
-					if ((not readPacket(packet)) || (vorbis_synthesis_headerin(&m_info, &m_comment, &packet) != 0))
+					if ((not m_reader.readPacket(packet)) || (vorbis_synthesis_headerin(&m_info, &m_comment, &packet) != 0))
 					{
 						return{};
 					}
@@ -105,7 +96,8 @@ namespace s3d
 					vorbis_block_clear(&block);
 					vorbis_dsp_clear(&dsp);
 				} };
-				if ((packet.granulepos != 0) || (vorbis_synthesis_init(&dsp, &m_info) != 0) || (vorbis_block_init(&dsp, &block) != 0))
+				if ((not m_reader.atPageEnd()) || (packet.granulepos != 0)
+					|| (vorbis_synthesis_init(&dsp, &m_info) != 0) || (vorbis_block_init(&dsp, &block) != 0))
 				{
 					return{};
 				}
@@ -113,7 +105,7 @@ namespace s3d
 				Wave wave{ Arg::sampleRate = info->sampleRate };
 				do
 				{
-					if ((not readPacket(packet)) || (vorbis_synthesis(&block, &packet) != 0) || (vorbis_synthesis_blockin(&dsp, &block) != 0))
+					if ((not m_reader.readPacket(packet)) || (vorbis_synthesis(&block, &packet) != 0) || (vorbis_synthesis_blockin(&dsp, &block) != 0))
 					{
 						return{};
 					}
@@ -144,65 +136,9 @@ namespace s3d
 
 		private:
 
-			detail::AudioReaderCursor& m_cursor;
-			ogg_sync_state m_sync{};
-			ogg_stream_state m_stream{};
+			detail::OggReader m_reader;
 			vorbis_info m_info{};
 			vorbis_comment m_comment{};
-			int64 m_pageEnd = IdentificationPageSize;
-			bool m_continued = false;
-
-			[[nodiscard]]
-			bool fill(const long bytes)
-			{
-				char* const buffer = ogg_sync_buffer(&m_sync, bytes);
-				return (buffer && m_cursor.readFully(buffer, bytes) && (ogg_sync_wrote(&m_sync, bytes) == 0));
-			}
-
-			[[nodiscard]]
-			bool readPage()
-			{
-				ogg_page page{};
-				int result;
-				while ((result = ogg_sync_pageout(&m_sync, &page)) == 0)
-				{
-					const auto bytes = static_cast<long>(Min<int64>(16 * 1024, (m_cursor.size() - m_cursor.pos())));
-					if ((bytes == 0) || (not fill(bytes)))
-					{
-						return false;
-					}
-				}
-
-				if ((result < 0) || ogg_page_bos(&page) || (static_cast<bool>(ogg_page_continued(&page)) != m_continued))
-				{
-					return false;
-				}
-
-				// 最後の区切り値が 255 のパケットは次のページに続く。EOS 後の連結ストリームも受け付けない。
-				m_continued = (page.header[page.header_len - 1] == 255);
-				m_pageEnd += (page.header_len + page.body_len);
-				if (ogg_page_eos(&page) && (m_continued || (ogg_page_granulepos(&page) < 0) || (m_pageEnd != m_cursor.size())))
-				{
-					return false;
-				}
-
-				return (ogg_stream_pagein(&m_stream, &page) == 0);
-			}
-
-			[[nodiscard]]
-			bool readPacket(ogg_packet& packet)
-			{
-				int result;
-				while ((result = ogg_stream_packetout(&m_stream, &packet)) == 0)
-				{
-					if (ogg_stream_eos(&m_stream) || (not readPage()))
-					{
-						return false;
-					}
-				}
-
-				return (result == 1);
-			}
 		};
 	}
 

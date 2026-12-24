@@ -15,6 +15,7 @@
 # include <Siv3D/AudioFormat/WAVEncoder.hpp>
 # include <Siv3D/AudioFormat/FLACEncoder.hpp>
 # include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
+# include <Siv3D/AudioFormat/OpusEncoder.hpp>
 # include <Siv3D/AudioFormat/AACEncoder.hpp>
 # include <Siv3D/AudioFormat/MP3Encoder.hpp>
 
@@ -56,6 +57,7 @@ namespace s3d
 		m_encoders.push_back(std::make_unique<WAVEncoder>());
 		m_encoders.push_back(std::make_unique<FLACEncoder>());
 		m_encoders.push_back(std::make_unique<OggVorbisEncoder>());
+		m_encoders.push_back(std::make_unique<OpusEncoder>());
 
 	# if SIV3D_PLATFORM(WINDOWS)
 		m_encoders.push_back(std::make_unique<AACEncoder>());

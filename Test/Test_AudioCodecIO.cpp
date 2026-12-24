@@ -33,6 +33,23 @@ namespace
 
 		return bytes;
 	}
+
+	// Recompute the Ogg page checksum so decoding reaches the field under test.
+	void UpdateOggChecksum(Byte* const page, const size_t size)
+	{
+		std::memset((page + 22), 0, 4);
+		uint32 crc = 0;
+		for (size_t i = 0; i < size; ++i)
+		{
+			crc ^= (static_cast<uint32>(AsUint8(page[i])) << 24);
+			for (int bit = 0; bit < 8; ++bit)
+			{
+				crc = ((crc << 1) ^ ((crc & 0x80000000u) ? 0x04C11DB7u : 0u));
+			}
+		}
+
+		std::memcpy((page + 22), &crc, sizeof(crc));
+	}
 }
 
 TEST_CASE("AudioCodecIO.WAV.chunked_round_trip")
@@ -533,16 +550,187 @@ TEST_CASE("AudioCodecIO.OggVorbis.identification_and_integrity")
 	CHECK(AudioDecoder::GetAudioFormat(path) == AudioFormat::Unknown);
 }
 
-TEST_CASE("AudioCodecIO.FLAC_and_OggVorbis.file_and_stream")
+TEST_CASE("AudioCodecIO.Opus.mono_and_trimming")
+{
+	// A single 20 ms mono silence packet. The original 44.1 kHz is informational.
+	// Of 960 decoded frames, keep frames [312, 449) at 48 kHz.
+	constexpr uint8 stream[] = {
+		'O','g','g','S', 0,2, 0,0,0,0,0,0,0,0, 1,0,0,0, 0,0,0,0, 0x3C,0xDD,0xA8,0xAE, 1,19,
+		'O','p','u','s','H','e','a','d', 1,1, 0x38,1, 0x44,0xAC,0,0, 0,0, 0,
+		'O','g','g','S', 0,0, 0,0,0,0,0,0,0,0, 1,0,0,0, 1,0,0,0, 0x87,0x58,0x60,0x1A, 1,16,
+		'O','p','u','s','T','a','g','s', 0,0,0,0, 0,0,0,0,
+		'O','g','g','S', 0,4, 0xC1,1,0,0,0,0,0,0, 1,0,0,0, 2,0,0,0, 0xF8,0xFC,0x63,0xBD, 1,3,
+		0xF8,0xFF,0xFE
+	};
+	const MemoryViewReader header{ stream, 47 };
+	CHECK(AudioDecoder::GetAudioFormat(header) == AudioFormat::Opus);
+	const auto info = AudioDecoder::GetAudioInfo(header);
+	REQUIRE(info);
+	CHECK(info->audioFormat == AudioFormat::Opus);
+	CHECK(info->channels == 1);
+	CHECK(info->sampleRate == 48000);
+	CHECK_FALSE(info->frameCount);
+	CHECK(header.getPos() == 0);
+	CHECK_FALSE(AudioDecoder::GetAudioInfo(MemoryViewReader{ stream, 46 }));
+	CHECK_FALSE(AudioDecoder::Decode(MemoryViewReader{ stream, 47 }));
+
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ stream, sizeof(stream) });
+	REQUIRE(decoded.size() == 137);
+	CHECK(decoded.sampleRate() == 48000);
+	CHECK(std::ranges::all_of(decoded, [](const auto& frame)
+	{
+		return ((frame.left == frame.right) && (Abs(frame.left) < 0.0001f));
+	}));
+
+	for (const size_t offset : { 37u, 46u })
+	{
+		CAPTURE(offset);
+		Blob invalid{ stream, sizeof(stream) };
+		invalid.data()[offset] = ((offset == 37) ? Byte{ 3 } : Byte{ 1 }); // Invalid channel count or mapping.
+		UpdateOggChecksum(invalid.data(), 47);
+		CHECK_FALSE(AudioDecoder::GetAudioInfo(MemoryViewReader{ invalid.data(), invalid.size() }, AudioFormat::Opus));
+		CHECK_FALSE(AudioDecoder::Decode(MemoryReader{ std::move(invalid) }, AudioFormat::Opus));
+	}
+
+	for (const size_t offset : { 0u, 8u, 12u }) // OpusTags signature, vendor length and comment count.
+	{
+		CAPTURE(offset);
+		Blob badTags{ stream, sizeof(stream) };
+		badTags.data()[47 + 28 + offset] = Byte{ 1 };
+		UpdateOggChecksum((badTags.data() + 47), 44);
+		CHECK_FALSE(AudioDecoder::Decode(MemoryReader{ std::move(badTags) }));
+	}
+
+	constexpr size_t audioOffset = (47 + 44);
+	constexpr size_t pageBytes = (sizeof(stream) - audioOffset);
+	Blob invalidEnd{ stream, sizeof(stream) };
+	invalidEnd.data()[audioOffset + 7] = Byte{ 0 }; // End position 193 precedes the pre-skip.
+	UpdateOggChecksum((invalidEnd.data() + audioOffset), pageBytes);
+	CHECK_FALSE(AudioDecoder::Decode(MemoryReader{ std::move(invalidEnd) }));
+
+	// A clipped stream can start at a nonzero granule position. The first complete
+	// packet ends at 1,000 + 960. A second packet contributes only 449 frames.
+	Blob shifted{ stream, sizeof(stream) };
+	shifted.append((stream + audioOffset), pageBytes);
+	Byte* const first = (shifted.data() + audioOffset);
+	Byte* const last = (first + pageBytes);
+	constexpr uint64 firstEnd = (1000 + 960);
+	constexpr uint64 lastEnd = (firstEnd + 449);
+	first[5] = Byte{ 0 }; // Clear EOS on the first audio page.
+	std::memcpy((first + 6), &firstEnd, sizeof(firstEnd));
+	UpdateOggChecksum(first, pageBytes);
+	last[18] = Byte{ 3 }; // Next page sequence number.
+	std::memcpy((last + 6), &lastEnd, sizeof(lastEnd));
+	UpdateOggChecksum(last, pageBytes);
+	CHECK(AudioDecoder::Decode(MemoryViewReader{ shifted.data(), shifted.size() }).size() == (960 + 449 - 312));
+
+	// A pre-skip longer than the first audio page consumes part of the next packet.
+	shifted.data()[38] = Byte{ 0xE8 };
+	shifted.data()[39] = Byte{ 0x03 };
+	UpdateOggChecksum(shifted.data(), 47);
+	CHECK(AudioDecoder::Decode(MemoryReader{ std::move(shifted) }).size() == (960 + 449 - 1000));
+}
+
+TEST_CASE("AudioCodecIO.Opus.quality_and_gain")
+{
+	Wave wave{ 8195, Arg::sampleRate = 48000 };
+	for (size_t i = 0; i < wave.size(); ++i)
+	{
+		const float x = (Abs(static_cast<float>(i % 128) / 64 - 1) - 0.5f);
+		const float y = (Abs(static_cast<float>(i % 64) / 32 - 1) - 0.5f);
+		wave[i].set(x, y);
+	}
+
+	for (const auto quality : { OpusQuality::Low, OpusQuality::Medium, OpusQuality::High })
+	{
+		CAPTURE(FromEnum(quality));
+		Blob bytes = wave.encodeOpus(quality);
+		REQUIRE(bytes.size() > 47);
+		CHECK(std::memcmp(bytes.data(), "OggS", 4) == 0);
+		CHECK(std::memcmp(bytes.data() + 28, "OpusHead", 8) == 0);
+		const Wave decoded = AudioDecoder::Decode(Test::ChunkedReader{ bytes, bytes.ssize() });
+		REQUIRE(decoded.size() == wave.size());
+		CHECK(decoded.sampleRate() == 48000);
+		double error = 0;
+		for (size_t i = 0; i < wave.size(); ++i)
+		{
+			error += (Abs(decoded[i].left - wave[i].left) + Abs(decoded[i].right - wave[i].right));
+		}
+		CHECK((error / wave.size()) < 0.1);
+
+		// Apply -6 dB of signed Q8 output gain to the same packets.
+		bytes.data()[45] = Byte{ 0xFA };
+		UpdateOggChecksum(bytes.data(), 47);
+		const Wave quieter = AudioDecoder::Decode(MemoryReader{ std::move(bytes) }, U"Opus");
+		REQUIRE(quieter.size() == wave.size());
+		double gainError = 0;
+		for (size_t i = 0; i < wave.size(); ++i)
+		{
+			gainError += Abs(quieter[i].left - 0.501187f * decoded[i].left);
+			gainError += Abs(quieter[i].right - 0.501187f * decoded[i].right);
+		}
+		CHECK((gainError / wave.size()) < 0.001);
+	}
+
+	MemoryWriter writer;
+	CHECK_FALSE(OpusEncoder{}.encode(wave, writer, static_cast<OpusQuality>(255)));
+	CHECK(writer.size() == 0);
+}
+
+TEST_CASE("AudioCodecIO.Opus.sample_rate_and_integrity")
+{
+	constexpr std::pair<uint32, size_t> inputs[] = {
+		{ Wave::MinSampleRate, 1 }, { Wave::MinSampleRate, 4097 },
+		{ 44100, 1 }, { 44100, 1000 }, { 44100, 4097 },
+		{ 48000, 1 }, { 48000, 959 }, { 48000, 960 }, { 48000, 961 },
+		{ Wave::MaxSampleRate, 1 }, { Wave::MaxSampleRate, 4097 },
+	};
+	for (const auto& [rate, frames] : inputs)
+	{
+		CAPTURE(rate, frames);
+		const Blob bytes = Wave{ frames, Arg::sampleRate = rate }.encodeOpus();
+		REQUIRE(bytes);
+		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		CHECK(decoded.size() == ((frames * 48000 + rate - 1) / rate));
+		CHECK(decoded.sampleRate() == 48000);
+	}
+
+	Blob bytes = Wave{ 48001, Arg::sampleRate = 48000 }.encode(AudioFormat::Opus);
+	REQUIRE(bytes.size() > 47);
+	const auto reader = [&] { return MemoryViewReader{ bytes.data(), bytes.size() }; };
+	CHECK(AudioDecoder::Decode(reader()).size() == 48001);
+	CHECK_FALSE(AudioDecoder::GetAudioInfo(reader(), AudioFormat::OggVorbis));
+	CHECK_FALSE(AudioDecoder::Decode(reader(), AudioFormat::OggVorbis));
+	Blob chained = bytes;
+	chained.append(bytes);
+	CHECK_FALSE(AudioDecoder::Decode(MemoryReader{ std::move(chained) }));
+	bytes.data()[bytes.size() - 1] ^= Byte{ 1 };
+	CHECK_FALSE(AudioDecoder::Decode(reader()));
+	bytes.data()[22] ^= Byte{ 1 }; // Bad checksum on the identification page.
+	CHECK_FALSE(AudioDecoder::GetAudioInfo(reader()));
+}
+
+TEST_CASE("AudioCodecIO.FLAC_OggVorbis_and_Opus.file_and_stream")
 {
 	Wave wave{ 4097, Arg::sampleRate = 48000 };
 	wave[4095].set(1.0f / 8388607, -0.5f);
 	wave.back().set(-1.0f, 1.0f);
-	for (const auto format : { AudioFormat::FLAC, AudioFormat::OggVorbis })
+	struct StreamCase
+	{
+		AudioFormat format;
+		FilePathView file;
+		int64 inspectionBytes;
+	};
+	constexpr StreamCase cases[] = {
+		{ AudioFormat::FLAC, U"audio/roundtrip.flac", 48 },
+		{ AudioFormat::OggVorbis, U"audio/roundtrip.ogg", 58 },
+		{ AudioFormat::Opus, U"audio/roundtrip.opus", 48 },
+	};
+	for (const auto& [format, file, inspectionBytes] : cases)
 	{
 		CAPTURE(FromEnum(format));
 		const bool flac = (format == AudioFormat::FLAC);
-		const auto path = Test::OutputPath(flac ? U"audio/roundtrip.flac" : U"audio/roundtrip.ogg");
+		const auto path = Test::OutputPath(file);
 		REQUIRE(wave.save(path));
 		CHECK(AudioDecoder::GetAudioFormat(path) == format);
 		const Wave fromPath{ path };
@@ -557,7 +745,7 @@ TEST_CASE("AudioCodecIO.FLAC_and_OggVorbis.file_and_stream")
 		REQUIRE(bytes.size() > (7 + 58));
 		CHECK(std::memcmp(bytes.data(), "prefix!", 7) == 0);
 
-		Test::ChunkedReader limited{ bytes, (7 + (flac ? 48 : 58)) };
+		Test::ChunkedReader limited{ bytes, (7 + inspectionBytes) };
 		REQUIRE(limited.setPos(7) == 7);
 		const auto info = AudioDecoder::GetAudioInfo(limited);
 		REQUIRE(info);
@@ -578,6 +766,16 @@ TEST_CASE("AudioCodecIO.FLAC_and_OggVorbis.file_and_stream")
 			const auto mono = AudioDecoder::GetAudioInfo(path);
 			REQUIRE(mono);
 			CHECK(mono->channels == 1);
+		}
+		else if (format == AudioFormat::Opus)
+		{
+			const auto ogg = Test::OutputPath(U"audio/opus.ogg");
+			REQUIRE(wave.saveOpus(ogg, OpusQuality::Medium));
+			CHECK(AudioDecoder::GetAudioFormat(ogg) == AudioFormat::Opus);
+			CHECK(Wave{ ogg }.size() == wave.size());
+			const Blob original{ ogg };
+			CHECK_FALSE(Wave{}.saveOpus(ogg));
+			CHECK(Blob{ ogg } == original);
 		}
 
 		Test::ChunkedReader interrupted{ bytes, (bytes.ssize() - 1) };

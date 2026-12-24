@@ -57,6 +57,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\MP3Encoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\OggVorbisDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\OggVorbisEncoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\OpusDecoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\OpusEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\WAVDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\WAVEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Base64Value.hpp" />
@@ -415,6 +417,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\NotificationResponseType.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Notifications.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\OggVorbisQuality.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\OpusQuality.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\OpenFileDialogOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\OSCArgument.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\OSCMessage.hpp" />
@@ -1212,6 +1215,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVFormat.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\ClampSample.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReaderCursor.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\OggReader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\CAudio.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\IAudio.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\BigFloat\BigFloatDetail.hpp" />
@@ -1541,6 +1545,10 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libogg\ogg\os_types.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libvorbis\vorbis\codec.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libvorbis\vorbis\vorbisenc.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libopus\opus.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libopus\opus_defines.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libopus\opus_types.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libopusenc\opusenc.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\decode.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\encode.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\types.h" />
@@ -2060,6 +2068,12 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\OggVorbis\OggVorbisEncoder.cpp">
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\libogg;..\Siv3D\src\ThirdParty-prebuilt\libvorbis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\Opus\OpusDecoder.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\libogg;..\Siv3D\src\ThirdParty-prebuilt\libopus;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\Opus\OpusEncoder.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\libopus;..\Siv3D\src\ThirdParty-prebuilt\libopusenc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\SivAudioFormat.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVDecoder.cpp" />

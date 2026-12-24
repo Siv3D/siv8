@@ -58,7 +58,7 @@ scans the entire stream. The bundled header widens the Xing/Info packet
 count before multiplication. Check this when upgrading dr_mp3 with the
 [codec tests](../../Test/Test_AudioCodecIO.cpp).
 
-### FLAC and Ogg Vorbis
+### FLAC
 
 [Native FLAC](../../Siv3D/include/Siv3D/AudioFormat/FLACDecoder.hpp) begins with
 `fLaC`. The mandatory STREAMINFO block supplies a 36-bit PCM frame count,
@@ -73,9 +73,28 @@ libFLAC rewrites STREAMINFO at finish. Its offsets are relative to the start
 of this stream. Restore the end of the encoded data before returning so the
 caller can append more data.
 
-An Ogg page marker alone does not identify the codec. Check the Vorbis
-identification packet before selecting [Ogg Vorbis](../../Siv3D/include/Siv3D/AudioFormat/OggVorbisDecoder.hpp).
-The identification page has no duration, so inspecting it never requires
-seeking to the last page. For decoding, keep the logical stream intact across
-page boundaries and use the final granule position to trim codec padding.
 See the [Xiph library build notes](../development/third-party.md#libflac-libogg-and-libvorbis).
+
+### Ogg Vorbis and Opus
+
+Select the decoder by the first packet in the Ogg container. An `.ogg` file
+can carry either codec. Extension-based saving uses `.ogg` for Vorbis and
+`.opus` for Opus. The identification page has no duration, so inspection
+leaves the frame count unknown and never seeks to the last page.
+
+The [shared Ogg reader](../../Siv3D/src/Siv3D/AudioFormat/OggReader.hpp)
+requires a single complete logical stream. Keep CRC, continuity and end-of-stream
+checks for both codecs. A recovering decoder such as libopusfile can return a
+shortened waveform as a successful decode when the final page is truncated.
+
+[Ogg Opus](../../Siv3D/include/Siv3D/AudioFormat/OpusDecoder.hpp) uses a 48 kHz
+clock. The input rate in `OpusHead` describes the source before encoding.
+Apply pre-skip once across packet boundaries. A cropped stream can start at
+a positive granule offset, so derive the amount to retain on the last page
+from the preceding granule position. Handle a single audio page separately
+as specified in [RFC 7845 sections 4.4–4.5](https://www.rfc-editor.org/rfc/rfc7845.html#section-4.4).
+
+Pass the original rate to [libopusenc](../development/third-party.md#libopus-and-libopusenc)
+and feed successive blocks to one encoder. This preserves filter state and
+avoids a second full-sized waveform. The encoder rounds the duration up to
+whole 48 kHz frames, which can differ by one frame from `WaveProcessing::Resample()`.

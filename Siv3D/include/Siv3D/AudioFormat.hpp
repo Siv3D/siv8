@@ -40,7 +40,7 @@ namespace s3d
 		/// @brief Ogg Vorbis
 		OggVorbis,
 
-		/// @brief Opus
+		/// @brief Ogg Opus
 		Opus,
 
 		/// @brief WMA

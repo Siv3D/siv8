@@ -22,6 +22,7 @@
 # include "WAVSaveFormat.hpp"
 # include "FLACSaveFormat.hpp"
 # include "OggVorbisQuality.hpp"
+# include "OpusQuality.hpp"
 # include "AACQuality.hpp"
 # include "MP3Quality.hpp"
 
@@ -749,6 +750,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	saveOpus
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief Ogg Opus 形式（ステレオ、48,000 Hz）で保存します。
+		/// @param path 保存先のファイルパス
+		/// @param quality エンコード品質
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		bool saveOpus(FilePathView path, OpusQuality quality = OpusQuality::High) const;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	saveAAC
 		//
 		////////////////////////////////////////////////////////////////
@@ -833,6 +846,18 @@ namespace s3d
 		/// @return エンコード結果。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encodeOggVorbis(OggVorbisQuality quality = OggVorbisQuality::High) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	encodeOpus
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief Ogg Opus 形式（ステレオ、48,000 Hz）でエンコードします。
+		/// @param quality エンコード品質
+		/// @return エンコード結果。失敗した場合は空の Blob
+		[[nodiscard]]
+		Blob encodeOpus(OpusQuality quality = OpusQuality::High) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -332,6 +332,18 @@ TEST_CASE("EnumFormatter")
 		CheckEnumFormatter(Cases);
 	}
 
+	SECTION("OpusQuality")
+	{
+		static constexpr std::array Cases =
+		{
+			std::pair{ OpusQuality::Low, StringView{ U"Low" } },
+			std::pair{ OpusQuality::Medium, StringView{ U"Medium" } },
+			std::pair{ OpusQuality::High, StringView{ U"High" } },
+		};
+
+		CheckEnumFormatter(Cases);
+	}
+
 	SECTION("ShaderStage")
 	{
 		static constexpr std::array Cases =

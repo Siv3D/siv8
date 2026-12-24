@@ -947,8 +947,9 @@
 # include <Siv3D/AudioFormat/OggVorbisDecoder.hpp> // Ogg Vorbis 音声の読み込み
 # include <Siv3D/AudioFormat/OggVorbisEncoder.hpp> // Ogg Vorbis 音声の書き出し
 # include <Siv3D/OggVorbisQuality.hpp> // Ogg Vorbis のエンコード品質
-//# include <Siv3D/AudioFormat/OpusDecoder.hpp>
-//# include <Siv3D/AudioFormat/OpusEncoder.hpp>
+# include <Siv3D/AudioFormat/OpusDecoder.hpp> // Ogg Opus 音声の読み込み
+# include <Siv3D/AudioFormat/OpusEncoder.hpp> // Ogg Opus 音声の書き出し
+# include <Siv3D/OpusQuality.hpp> // Opus のエンコード品質
 # include <Siv3D/AudioFormat/FLACDecoder.hpp> // FLAC 音声の読み込み
 # include <Siv3D/AudioFormat/FLACEncoder.hpp> // FLAC 音声の書き出し
 # include <Siv3D/FLACSaveFormat.hpp> // FLAC のビット深度とモノラル・ステレオの選択

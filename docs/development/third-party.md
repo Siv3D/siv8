@@ -494,8 +494,8 @@ ZERO_AR_DATE=1 cmake --build vorbis-build --target vorbisenc --parallel 4
 
 Package `flac-build/src/libFLAC/libFLAC.a`, `ogg-install/lib/libogg.a` and
 `vorbis-build/lib/{libvorbisenc,libvorbis}.a` under [macOS](../../Siv3D/lib/macOS/).
-Only Vorbis uses Ogg. The [audio codecs](../audio/README.md#flac-and-ogg-vorbis)
-use the native FLAC stream API and the low-level Vorbis packet API.
+The [audio codecs](../audio/README.md#codec-io) use native FLAC streams.
+Vorbis and Opus share the same libogg build.
 
 For [Windows x64](#windows-x64-static-libraries), use the same codec options
 and a separate Ogg install for each CRT. Point `OGG_LIBRARY` at its `ogg.lib`.
@@ -504,6 +504,46 @@ Set `CMAKE_POLICY_VERSION_MINIMUM=3.15` so the older CMake projects honor
 `vorbisenc.c`. Package just `libFLAC/FLAC.lib`, `libogg/ogg.lib` and
 `libvorbis/vorbis.lib` plus their `_d` counterparts. Keep `FLAC__NO_DLL`
 defined before including the FLAC headers in static library consumers.
+
+## libopus and libopusenc
+
+Verify the [published checksums](https://opus-codec.org/downloads/) for
+[Opus](https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz) and
+[libopusenc](https://downloads.xiph.org/releases/opus/libopusenc-0.3.tar.gz).
+Keep the float API enabled. The [decoder](../audio/README.md#ogg-vorbis-and-opus)
+uses the existing libogg and libopus directly. libopusenc includes its own Ogg
+writer and Speex resampler. Preserve both COPYING files and the separate source
+notices for the encoder and resampler in the runtime license list.
+
+Build in a fresh directory with both archives extracted. On macOS arm64 use
+pkg-config to locate the local static Opus installation.
+
+```sh
+export MACOSX_DEPLOYMENT_TARGET=14.6
+prefix="$PWD/install"
+cmake -S opus-1.6.1 -B opus-build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX="$prefix" \
+  -DOPUS_BUILD_TESTING=OFF -DOPUS_BUILD_PROGRAMS=OFF
+cmake --build opus-build --target install --parallel 6
+(
+  cd libopusenc-0.3
+  PKG_CONFIG_PATH="$prefix/lib/pkgconfig" CFLAGS="-O3 -DNDEBUG -arch arm64" \
+    ./configure --prefix="$prefix" --disable-examples --disable-doc --disable-shared --enable-static
+  make -j5 install
+)
+```
+
+Package `install/lib/libopus.a` and `install/lib/libopusenc.a` under their respective
+[macOS](../../Siv3D/lib/macOS/) directories. Copy `opus.h`, `opus_defines.h` and
+`opus_types.h` to [libopus](../../Siv3D/src/ThirdParty-prebuilt/libopus/) and
+`opusenc.h` to [libopusenc](../../Siv3D/src/ThirdParty-prebuilt/libopusenc/) from
+`install/include/opus/`. Keep the include paths local to the codec sources.
+
+For [Windows x64](#windows-x64-static-libraries) set `OPUS_STATIC_RUNTIME=ON`
+to prevent Opus from selecting the DLL CRT. Use the source list and resampler
+defines in libopusenc's `win32/VS2015` project with the current toolset and SDK
+settings. Link against the matching Opus build. Package `libopus/opus.lib` and
+`libopusenc/opusenc.lib` plus their `_d` counterparts.
 
 ## libtiff
 

@@ -17,6 +17,7 @@
 # include <Siv3D/AudioFormat/WAVDecoder.hpp>
 # include <Siv3D/AudioFormat/FLACDecoder.hpp>
 # include <Siv3D/AudioFormat/OggVorbisDecoder.hpp>
+# include <Siv3D/AudioFormat/OpusDecoder.hpp>
 # include <Siv3D/AudioFormat/MP3Decoder.hpp>
 
 namespace s3d
@@ -50,14 +51,19 @@ namespace s3d
 
 			if (available < static_cast<int64>(sizeof(header)))
 			{
-				// FLAC STREAMINFO ends at byte 42. An empty WAV can be just 44 bytes.
+				// FLAC STREAMINFO, an empty WAV and an Opus identification page can fit in 42, 44 and 47 bytes.
 				// Keep the full-header guarantee for other decoders.
 				if (FLACDecoder{}.isHeader(header))
 				{
 					return FindDecoderByName(decoders, U"FLAC"_sv);
 				}
 
-				return ((44 <= available) && WAVDecoder{}.isHeader(header)) ? FindDecoderByName(decoders, U"WAV"_sv) : decoders.end();
+				if ((44 <= available) && WAVDecoder{}.isHeader(header))
+				{
+					return FindDecoderByName(decoders, U"WAV"_sv);
+				}
+
+				return ((47 <= available) && OpusDecoder{}.isHeader(header)) ? FindDecoderByName(decoders, U"Opus"_sv) : decoders.end();
 			}
 
 			for (auto it = decoders.begin(); it != decoders.end(); ++it)
@@ -68,7 +74,7 @@ namespace s3d
 				}
 			}
 
-			// Ogg can also contain Opus or FLAC. An .ogg suffix alone cannot identify Vorbis.
+			// An Ogg container can carry several different codecs. Require a matching identification packet.
 			if (pathHint && (std::memcmp(header, "OggS", 4) != 0))
 			{
 				const String extension = FileSystem::Extension(pathHint);
@@ -121,6 +127,7 @@ namespace s3d
 		m_decoders.push_back(std::make_unique<WAVDecoder>());
 		m_decoders.push_back(std::make_unique<FLACDecoder>());
 		m_decoders.push_back(std::make_unique<OggVorbisDecoder>());
+		m_decoders.push_back(std::make_unique<OpusDecoder>());
 		m_decoders.push_back(std::make_unique<MP3Decoder>());
 	}
 

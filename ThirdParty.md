@@ -35,6 +35,8 @@ Name | Version
 [libFLAC](https://xiph.org/flac/) | 1.5.0
 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 3.1.4.1
 [libogg](https://xiph.org/ogg/) | 1.3.6
+[libopus](https://opus-codec.org/) | 1.6.1
+[libopusenc](https://github.com/xiph/libopusenc) | 0.3
 [libpng](http://www.libpng.org/pub/png/libpng.html) | 1.6.58
 [libtiff](https://libtiff.gitlab.io/libtiff/) | 4.7.2
 [libvorbis](https://xiph.org/vorbis/) | 1.3.7
