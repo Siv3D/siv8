@@ -31,11 +31,14 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageDecodeOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageDecodeResult.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageDecoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageEncodeError.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageFrame.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageReadStatus.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageReadResult.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageReader.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedPNGOptions.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedPNGWriter.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Array.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ArrayAlgorithm.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ArrayParallel.hpp" />
@@ -1284,8 +1287,10 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageDecoder\IImageDecoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageEncoder\CImageEncoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageEncoder\IImageEncoder.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\AnimatedImageOutput.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\BMP\BMPHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFWriter.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\APNGStream.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TGA\TGAHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFCommon.hpp" />
@@ -2283,8 +2288,10 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\SivAnimatedGIFWriter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\JPEG\JPEGDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\JPEG\JPEGEncoder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\APNGStream.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\PNGDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\PNGEncoder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\SivAnimatedPNGWriter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SivImageFormat.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SVG\SVGDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TGA\TGADecoder.cpp" />

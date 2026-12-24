@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <Siv3D/AnimatedImage.hpp>
+# include <Siv3D/AnimatedPNGOptions.hpp>
 # include <Siv3D/IImageEncoder.hpp>
 # include <Siv3D/PNGFilter.hpp>
 # include <Siv3D/Grid.hpp>
@@ -22,7 +24,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief PNG 形式画像のエンコーダ
+	/// @brief PNG 画像と APNG のエンコーダ
 	/// @remark 圧縮レベルは 0（無圧縮）から 9（圧縮率優先）までです。どの設定でも画素値は変わりません。
 	/// レベルが範囲外の場合は書き込みを行わずに失敗します。
 	/// @remark 連番画像の保存では `save(image, path, PNGFilter::None_, 1)` で処理時間を短縮できる場合があります。
@@ -147,5 +149,33 @@ namespace s3d
 		/// @return PNG データ。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encode(const Grid<uint16>& image, PNGFilter filter = PNGFilter::All, int32 compressionLevel = DefaultGray16CompressionLevel) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	AnimatedImage
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @anchor animated_png_encode
+		/// @brief アニメーション画像を APNG 形式で保存します。先頭のフレームは通常の PNG としても読み込めます。
+		/// @param animation 同じサイズの空でないフレームを 1 枚以上持つアニメーション。総再生回数は 0（無限）または 1～2,147,483,647 です。
+		/// @param path 保存先のファイルパス。使用できるパスと親ディレクトリの扱いは @ref animated_png_open と同じです。
+		/// @param options 保存設定。既定ではアルファ乗算済みの入力を想定します。
+		/// @return 保存に成功した場合 true。失敗した場合は既存ファイルを保持します。
+		/// @remark 1 枚だけでも APNG として保存し、再生回数は 1 回にします。
+		/// フレームを生成しながら保存するときは AnimatedPNGWriter を使います。
+		/// @see @ref animated_png_options
+		bool save(const AnimatedImage& animation, FilePathView path, const AnimatedPNGEncodeOptions& options = {}) const;
+
+		/// @brief APNG を writer の現在位置から書き込みます。シークは不要です。
+		/// @return 終端まで書き込めた場合 true。失敗時は出力の一部が残る場合があります。
+		/// @see @ref animated_png_encode
+		bool encode(const AnimatedImage& animation, IWriter& writer, const AnimatedPNGEncodeOptions& options = {}) const;
+
+		/// @brief アニメーション画像を APNG 形式にエンコードします。
+		/// @return エンコードされたデータ。失敗した場合は空の Blob
+		/// @see @ref animated_png_encode
+		[[nodiscard]]
+		Blob encode(const AnimatedImage& animation, const AnimatedPNGEncodeOptions& options = {}) const;
 	};
 }

@@ -118,6 +118,5 @@ namespace s3d
 		AnimatedGIFEncodeError m_error = AnimatedGIFEncodeError::None_;
 
 		bool openImpl(FilePathView path, IWriter* writer, Size size, const AnimatedGIFWriterOptions& options);
-		bool fail(AnimatedGIFEncodeError error) noexcept;
 	};
 }

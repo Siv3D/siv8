@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "AnimatedImageEncodeError.hpp"
 # include "Array.hpp"
 # include "Color.hpp"
 # include "ImageDither.hpp"
@@ -85,40 +86,6 @@ namespace s3d
 		Optional<Array<Color>> palette;
 	};
 
-	/// @brief アニメーション GIF の逐次出力で発生したエラー
-	enum class AnimatedGIFEncodeError : uint8
-	{
-		/// @brief エラーなし
-		None_,
-
-		/// @brief キャンバスの寸法が範囲外
-		InvalidSize,
-
-		/// @brief 保存設定が無効
-		InvalidOptions,
-
-		/// @brief フレームが空またはキャンバスと寸法が異なる
-		InvalidFrame,
-
-		/// @brief 表示時間が範囲外
-		InvalidDuration,
-
-		/// @brief フレームを 1 枚も書き込んでいない
-		NoFrames,
-
-		/// @brief 出力を開始していない
-		NotOpen,
-
-		/// @brief 出力先を開けない
-		OpenFailed,
-
-		/// @brief 書き込みまたはファイルの確定に失敗
-		WriteFailed,
-
-		/// @brief フレームのエンコードに失敗
-		EncodeFailed,
-
-		/// @brief メモリの確保に失敗
-		OutOfMemory,
-	};
+	/// @brief アニメーション GIF の書き出しエラー
+	using AnimatedGIFEncodeError = AnimatedImageEncodeError;
 }

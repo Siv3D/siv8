@@ -11,7 +11,7 @@
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [TIFF](#tiff-画像の読み込みと保存) の可逆圧縮、アルファ、16 ビットの画素値。
 - [減色と共通パレット](#減色と共通パレット)、[静止 GIF](#gif-静止画の読み込みと保存) の透明色と色数指定、
-  [アニメーション GIF](#アニメーション-gif-の出力) の一括保存と逐次出力。
+  [アニメーション GIF](#アニメーション-gif-の出力) と [APNG](#apng-の出力) の一括保存と逐次出力。
 - [WebP](#webp-静止画の読み込みと保存) の可逆保存と写真向けの画質指定。
 - [DDS の保存と読み込み](#dds-の保存と読み込み)、[BC7 圧縮](#bc7-圧縮) の速度と画質。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
@@ -544,6 +544,56 @@ RGB で比較する。背景復元する場合は前のコマの絵が残らな�
 
 出力を変更したときは不透明から透明への切り替えとループ境界を含め、合成後の画素と表示時間を
 Wuffs と独立したデコーダ（ImageIO や Pillow など）でも比較する。透明画素の RGB は比較から除く。
+
+## APNG の出力
+
+半透明やグラデーションを保つには、同じ寸法の合成済みフレームを
+[PNGEncoder](../../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) に渡す。
+`PNGEncoder{}.save(animation, U"loop.png")` は先頭のコマを通常の PNG としても読める
+RGBA8 の APNG を作る。`encode(animation)` は `Blob` を返し、`encode(animation, writer)` は
+枚数が分かっているのでシークできない出力先にも書き込める。
+
+全コマをメモリに置かない場合は [AnimatedPNGWriter](../../Siv3D/include/Siv3D/AnimatedPNGWriter.hpp) を使う。
+たとえば GIF を読みながら変換するときは、画像と表示時間をまとめて渡して同じバッファを再利用できる。
+ループ指定のない GIF では、開いた直後の `reader.playCount()` はまだ 0 で、2 枚目を読むと 1 になる。
+出力開始前に総再生回数が必要なので、この例では先に `GetAnimatedImageInfo()` でメタデータを走査する。
+
+```cpp
+bool ConvertGIFToAPNG(FilePathView src, FilePathView dst)
+{
+    const auto info = GetAnimatedImageInfo(src);
+    if (not info) { return false; }
+
+    AnimatedImageReader reader{ src, { .premultiplyAlpha = PremultiplyAlpha::No } };
+    if (not reader) { return false; }
+
+    AnimatedPNGWriter png{ dst, info->imageSize,
+        { .premultiplied = IsAlphaPremultiplied::No, .playCount = info->playCount } };
+    if (not png) { return false; }
+
+    AnimatedImageFrame frame;
+    for (;;)
+    {
+        const auto status = reader.readFrame(frame);
+        if (status == AnimatedImageReadStatus::EndOfStream) { return png.close(); }
+        if ((status == AnimatedImageReadStatus::Error) || not png.writeFrame(frame)) { return false; }
+    }
+}
+```
+
+- [保存設定](../../Siv3D/include/Siv3D/AnimatedPNGOptions.hpp) の既定は乗算済み入力と
+  [静止 PNG と同じ圧縮設定](#png-の圧縮設定)。未乗算で読み書きすると、完全に透明な画素の RGB まで保てる。
+- 逐次出力は `close()` で `acTL` の枚数と CRC を更新し、末尾に戻る。ファイルは成功時に確定する。
+  借用する `IWriter` はシークが必要で、途中で失敗した場合も書き込んだデータが残る。
+- `writeFrame(image, (60_Hz).period())` は表示時間を 1/60 秒で記録する。分子・分母が 16 ビットに
+  収まらない場合は近い分数に丸め、誤差を後続のコマで補う。1 枚だけなら再生回数は 1 回になる。
+
+先頭は全面、以降は未乗算 RGBA の変化を囲む矩形を `SOURCE` で上書きし、表示後は `NONE` で保持する。
+透明に戻る画素も上書きするため残像が出ない。変化のないコマも 1×1 で記録する。
+矩形探索・時間の補償加算・ファイル確定処理は [GIF と共通](../../Siv3D/src/Siv3D/ImageFormat/AnimatedImageOutput.hpp)。
+圧縮には既存の libpng を使い、書き込みコールバックで `IDAT` のデータだけを取り出して
+先頭では `IDAT`、以降は連番付きの `fdAT` として出力する。libpng 更新時は `PNG_IO_STATE_SUPPORTED`
+と [チャンクの検証と往復テスト](../../Test/Test_AnimatedPNG.cpp) を確認する。
 
 ## WebP 静止画の読み込みと保存
 

@@ -854,9 +854,9 @@
 # include <Siv3D/IImageDecoder.hpp> // 独自の画像デコーダを実装するインタフェース
 # include <Siv3D/IImageEncoder.hpp> // 独自の画像エンコーダを実装するインタフェース
 
-// 静止画のコーデック
+// 画像のコーデック
 # include <Siv3D/ImageFormat/PNGDecoder.hpp> // PNG 画像の読み込み（16 ビットグレースケールにも対応）
-# include <Siv3D/ImageFormat/PNGEncoder.hpp> // PNG 画像の書き出しと圧縮レベルの指定
+# include <Siv3D/ImageFormat/PNGEncoder.hpp> // PNG 静止画の保存・圧縮レベルの指定と APNG の一括保存
 # include <Siv3D/PNGFilter.hpp> // PNG の圧縮前に使う可逆フィルタの候補
 # include <Siv3D/ImageFormat/JPEGDecoder.hpp> // JPEG 画像の読み込み
 # include <Siv3D/ImageFormat/JPEGEncoder.hpp> // JPEG 画像の書き出しと画質の指定
@@ -888,8 +888,11 @@
 # include <Siv3D/AnimatedImageReadResult.hpp> // 1 フレームの読み込み結果
 # include <Siv3D/AnimatedImageReadStatus.hpp> // フレームの読み込み状態（成功・終端・エラー）
 # include <Siv3D/AnimatedImageDecodeError.hpp> // アニメーション画像のデコード失敗の原因
-# include <Siv3D/AnimatedGIFOptions.hpp> // アニメーション GIF のパレット・減色の設定と書き出しエラー
+# include <Siv3D/AnimatedImageEncodeError.hpp> // アニメーション画像の書き出し失敗の原因
+# include <Siv3D/AnimatedGIFOptions.hpp> // アニメーション GIF のパレット・減色の設定
 # include <Siv3D/AnimatedGIFWriter.hpp> // アニメーション GIF を 1 フレームずつ書き出す
+# include <Siv3D/AnimatedPNGOptions.hpp> // APNG のフィルタ・圧縮レベルなどの設定
+# include <Siv3D/AnimatedPNGWriter.hpp> // APNG を 1 フレームずつ書き出す
 
 // SVG
 # include <Siv3D/SVG.hpp> // SVG ファイルや文字列の読み込みと画像化（SVG::render）

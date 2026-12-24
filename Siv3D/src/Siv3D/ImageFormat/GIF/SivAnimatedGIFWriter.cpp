@@ -12,7 +12,7 @@
 # include <Siv3D/AnimatedGIFWriter.hpp>
 # include <Siv3D/ImageFormat/GIFEncoder.hpp>
 # include <Siv3D/MemoryWriter.hpp>
-# include "../../FileSystem/AtomicFileWriter.hpp"
+# include "../AnimatedImageOutput.hpp"
 # include "../../ImageProcessing/ColorQuantization.hpp"
 # include "GIFWriter.hpp"
 # include <algorithm>
@@ -25,11 +25,7 @@ namespace s3d
 	{
 		using ErrorCode = AnimatedGIFEncodeError;
 
-		[[nodiscard]]
-		bool ValidDuration(const Duration duration) noexcept
-		{
-			return ((0.0 <= duration.count()) && (duration.count() <= 655.35));
-		}
+		constexpr double MaxDelay = 655.35;
 
 		template <class Options>
 		[[nodiscard]]
@@ -91,74 +87,26 @@ namespace s3d
 			return palette;
 		}
 
-		// 上下を確定してから、各行で既知の左右端より外側だけを調べる。
-		template <class Predicate>
-		[[nodiscard]]
-		Rect FrameBounds(const Size size, Predicate include)
-		{
-			const int32 count = (size.x * size.y);
-			int32 first = 0;
-			while ((first < count) && not include(first))
-			{
-				++first;
-			}
-			if (first == count)
-			{
-				// 変化のないコマや全透明のコマも 1 画素を描き、枚数と個別の表示時間を保つ。
-				return Rect{ 1, 1 };
-			}
-
-			int32 last = (count - 1);
-			while (not include(last))
-			{
-				--last;
-			}
-
-			const int32 top = (first / size.x);
-			const int32 bottom = (last / size.x);
-			int32 left = Min((first % size.x), (last % size.x));
-			int32 right = Max((first % size.x), (last % size.x));
-			for (int32 y = top; y <= bottom; ++y)
-			{
-				if ((left == 0) && (right == (size.x - 1)))
-				{
-					break;
-				}
-				const int32 row = (y * size.x);
-				for (int32 x = 0; x < left; ++x)
-				{
-					if (include(row + x))
-					{
-						left = x;
-						break;
-					}
-				}
-				for (int32 x = (size.x - 1); right < x; --x)
-				{
-					if (include(row + x))
-					{
-						right = x;
-						break;
-					}
-				}
-			}
-			return Rect{ left, top, (right - left + 1), (bottom - top + 1) };
-		}
-
 		// 一括と逐次の共通処理。入力画像は保持せず、不透明な場合だけ前のコマの減色結果を残す。
 		class GIFSequence
 		{
 		public:
 
+			ErrorCode open(IWriter& writer, const Size size, const AnimatedGIFWriterOptions& options)
+			{
+				const bool reserveTransparent = (options.alphaThreshold != 0);
+				std::vector<Color> palette;
+				if (options.palette)
+				{
+					palette = FixedPalette(*options.palette, reserveTransparent);
+				}
+				return open(writer, size, options, options.playCount, palette, reserveTransparent);
+			}
+
 			template <class Options>
 			ErrorCode open(IWriter& writer, const Size size, const Options& options, const uint32 playCount,
 				const std::span<const Color> globalPalette, const bool reserveTransparent)
 			{
-				if (not writer.isOpen())
-				{
-					return ErrorCode::OpenFailed;
-				}
-
 				m_size = size;
 				m_maxColors = options.maxColors;
 				m_alphaThreshold = options.alphaThreshold;
@@ -185,7 +133,7 @@ namespace s3d
 				{
 					return ErrorCode::InvalidFrame;
 				}
-				if (not ValidDuration(duration))
+				if (not detail::Animation::ValidDuration(duration, MaxDelay))
 				{
 					return ErrorCode::InvalidDuration;
 				}
@@ -220,8 +168,7 @@ namespace s3d
 
 				// 秒のまま補償加算し、フレームの終了時刻を 10 ms 単位に丸める。
 				// 24 fps の 3 枚目は 0.125 秒、30 fps では 3, 4, 3 センチ秒を繰り返す。
-				const double increment = (duration.count() - m_correction);
-				const double end = (m_elapsed + increment);
+				const double end = m_clock.add(duration.count());
 				const double ticks = (std::round(end * 100.0) - static_cast<double>(m_ticks));
 				const auto delay = static_cast<uint16>(std::clamp(ticks, 0.0, 65'535.0));
 				// ディザの原点や誤差拡散を変えないよう、全面の減色後に切り出す。
@@ -235,8 +182,6 @@ namespace s3d
 					m_previousPalette = std::move(localPalette);
 				}
 
-				m_correction = ((end - m_elapsed) - increment);
-				m_elapsed = end;
 				m_ticks += delay;
 				++m_frameCount;
 				return ErrorCode::None_;
@@ -265,8 +210,7 @@ namespace s3d
 			Size m_size{ 0, 0 };
 			size_t m_frameCount = 0;
 			uint64 m_ticks = 0;
-			double m_elapsed = 0;
-			double m_correction = 0;
+			detail::Animation::FrameClock m_clock;
 			int32 m_maxColors = 0;
 			uint8 m_alphaThreshold = 0;
 			ImageDither m_dither = ImageDither::Ordered;
@@ -283,15 +227,15 @@ namespace s3d
 				if (m_restore)
 				{
 					// 背景復元後には前の絵が残らない。透明色 (0) 以外をすべて描き直す。
-					return FrameBounds(m_size, [&](const int32 i) { return (m_indices[i] != 0); });
+					return detail::Animation::FrameBounds(m_size, [&](const int32 i) { return (m_indices[i] != 0); });
 				}
 				if (localPalette.empty())
 				{
-					return FrameBounds(m_size, [&](const int32 i) { return (m_indices[i] != m_previous[i]); });
+					return detail::Animation::FrameBounds(m_size, [&](const int32 i) { return (m_indices[i] != m_previous[i]); });
 				}
 
 				// コマごとにパレットが異なる場合は、同じ番号でも色が変わり得る。
-				return FrameBounds(m_size, [&](const int32 i)
+				return detail::Animation::FrameBounds(m_size, [&](const int32 i)
 				{
 					return (localPalette[m_indices[i]] != m_previousPalette[m_previous[i]]);
 				});
@@ -321,18 +265,10 @@ namespace s3d
 		bool EncodeAnimation(const AnimatedImage& animation, const FilePathView path, IWriter* writer,
 			const AnimatedGIFEncodeOptions& options)
 		{
-			if (not animation || (writer && not writer->isOpen()) || not ValidOptions(options, animation.playCount))
+			if (not ValidOptions(options, animation.playCount) || (writer && not writer->isOpen())
+				|| not detail::Animation::ValidFrames(animation, MaxDelay))
 			{
 				return false;
-			}
-
-			const Size size = animation.frames.front().image.size();
-			for (const auto& frame : animation.frames)
-			{
-				if (not frame.image || (frame.image.size() != size) || not ValidDuration(frame.duration))
-				{
-					return false;
-				}
 			}
 
 			std::vector<Color> palette;
@@ -351,30 +287,8 @@ namespace s3d
 
 			// 一部のデコーダは、背景復元する側のコマに透明色がないと不透明な背景を残す。
 			const bool reserveTransparent = (palette.empty() && HasTransparency(animation, options.alphaThreshold));
-			detail::AtomicFileWriter file;
-			if (not writer)
-			{
-				if (not file.open(path, true))
-				{
-					return false;
-				}
-				writer = &file;
-			}
-
-			GIFSequence sequence;
 			const uint32 plays = ((animation.size() == 1) ? 1 : animation.playCount);
-			if (sequence.open(*writer, size, options, plays, palette, reserveTransparent) != ErrorCode::None_)
-			{
-				return false;
-			}
-			for (const auto& frame : animation.frames)
-			{
-				if (sequence.write(frame.image, frame.duration) != ErrorCode::None_)
-				{
-					return false;
-				}
-			}
-			return ((sequence.close() == ErrorCode::None_) && (not file.isOpen() || file.commit()));
+			return detail::Animation::Encode<GIFSequence>(animation, path, writer, options, plays, palette, reserveTransparent);
 		}
 	}
 
@@ -424,15 +338,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	class AnimatedGIFWriter::Detail
-	{
-	public:
-
-		// ムーブ時も cgif のコールバック先と借用中のファイルのアドレスを保つ。
-		detail::AtomicFileWriter file;
-		GIFSequence sequence;
-		bool open = false;
-	};
+	class AnimatedGIFWriter::Detail : public detail::Animation::Output<GIFSequence> {};
 
 	AnimatedGIFWriter::AnimatedGIFWriter() noexcept = default;
 
@@ -489,20 +395,7 @@ namespace s3d
 
 	bool AnimatedGIFWriter::writeFrame(const ImageView image, const Duration duration)
 	{
-		if (not isOpen())
-		{
-			return fail(ErrorCode::NotOpen);
-		}
-
-		try
-		{
-			const auto result = pImpl->sequence.write(image, duration);
-			return ((result == ErrorCode::None_) || fail(result));
-		}
-		catch (const std::bad_alloc&)
-		{
-			return fail(ErrorCode::OutOfMemory);
-		}
+		return detail::Animation::Write(pImpl, m_error, image, duration);
 	}
 
 	bool AnimatedGIFWriter::writeFrame(const Image& image, const Duration duration)
@@ -517,30 +410,7 @@ namespace s3d
 
 	bool AnimatedGIFWriter::close()
 	{
-		if (not isOpen())
-		{
-			return fail(ErrorCode::NotOpen);
-		}
-
-		if (const auto result = pImpl->sequence.close(); result != ErrorCode::None_)
-		{
-			return fail(result);
-		}
-
-		try
-		{
-			if (pImpl->file.isOpen() && not pImpl->file.commit())
-			{
-				return fail(ErrorCode::WriteFailed);
-			}
-		}
-		catch (const std::bad_alloc&)
-		{
-			return fail(ErrorCode::OutOfMemory);
-		}
-
-		pImpl->open = false;
-		return true;
+		return detail::Animation::Close(pImpl, m_error);
 	}
 
 	void AnimatedGIFWriter::cancel() noexcept
@@ -556,59 +426,8 @@ namespace s3d
 
 	bool AnimatedGIFWriter::openImpl(const FilePathView path, IWriter* writer, const Size size, const AnimatedGIFWriterOptions& options)
 	{
-		cancel();
-		if ((size.x <= 0) || (Image::MaxWidth < size.x) || (size.y <= 0) || (Image::MaxHeight < size.y))
-		{
-			return fail(ErrorCode::InvalidSize);
-		}
-
-		const bool reserveTransparent = (options.alphaThreshold != 0);
-		if (not ValidOptions(options, options.playCount)
-			|| (options.palette && reserveTransparent && (options.palette->ssize() == options.maxColors)))
-		{
-			return fail(ErrorCode::InvalidOptions);
-		}
-
-		try
-		{
-			pImpl = std::make_unique<Detail>();
-			if (not writer)
-			{
-				if (not pImpl->file.open(path, true))
-				{
-					return fail(ErrorCode::OpenFailed);
-				}
-				writer = &pImpl->file;
-			}
-
-			std::vector<Color> palette;
-			if (options.palette)
-			{
-				palette = FixedPalette(*options.palette, reserveTransparent);
-			}
-
-			const auto result = pImpl->sequence.open(*writer, size, options, options.playCount, palette, reserveTransparent);
-			if (result != ErrorCode::None_)
-			{
-				return fail(result);
-			}
-
-			pImpl->open = true;
-			return true;
-		}
-		catch (const std::bad_alloc&)
-		{
-			return fail(ErrorCode::OutOfMemory);
-		}
-	}
-
-	bool AnimatedGIFWriter::fail(const AnimatedGIFEncodeError error) noexcept
-	{
-		if (m_error == ErrorCode::None_)
-		{
-			m_error = error;
-		}
-		pImpl.reset();
-		return false;
+		const bool valid = (ValidOptions(options, options.playCount)
+			&& not (options.palette && options.alphaThreshold && (options.palette->ssize() == options.maxColors)));
+		return detail::Animation::Open(pImpl, m_error, path, writer, size, options, valid);
 	}
 }

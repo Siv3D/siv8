@@ -3018,11 +3018,17 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\GIFEncoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\AnimatedImageOutput.hpp">
+      <Filter>src\Siv3D\ImageFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\BMP\BMPHeader.hpp">
       <Filter>src\Siv3D\ImageFormat\BMP</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFWriter.hpp">
       <Filter>src\Siv3D\ImageFormat\GIF</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\APNGStream.hpp">
+      <Filter>src\Siv3D\ImageFormat\PNG</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\BMPEncoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
@@ -7374,6 +7380,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageDecoder.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageEncodeError.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageFrame.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -7387,6 +7396,12 @@
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageReader.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedPNGOptions.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedPNGWriter.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\MikkTSpace\mikktspace.h">
@@ -8048,10 +8063,16 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageEncoder\SivImageEncoder.cpp">
       <Filter>src\Siv3D\ImageEncoder</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\APNGStream.cpp">
+      <Filter>src\Siv3D\ImageFormat\PNG</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\PNGDecoder.cpp">
       <Filter>src\Siv3D\ImageFormat\PNG</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\PNGEncoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\PNG</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\SivAnimatedPNGWriter.cpp">
       <Filter>src\Siv3D\ImageFormat\PNG</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\JPEG\JPEGDecoder.cpp">

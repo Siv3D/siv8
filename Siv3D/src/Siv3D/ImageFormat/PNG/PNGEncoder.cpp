@@ -14,6 +14,7 @@
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include "APNGStream.hpp"
 # include <setjmp.h>
 # if SIV3D_PLATFORM(WINDOWS) | SIV3D_PLATFORM(MACOS) | SIV3D_PLATFORM(WEB)
 #	include <ThirdParty-prebuilt/libpng/png.h>
@@ -58,11 +59,18 @@ namespace s3d
 				&& (0 <= compressionLevel) && (compressionLevel <= 9));
 		}
 
+		struct PNGRows
+		{
+			Size size;
+			const void* data;
+			size_t strideBytes;
+			bool gray16;
+		};
+
 		// Keep the libpng jump target separate from the objects that own the output.
-		template <class Source>
 		[[nodiscard]]
-		static bool WritePNG(png_structp png_ptr, png_infop info_ptr, const Source& image, IWriter& writer,
-			const PNGFilter filter, const int32 compressionLevel)
+		static bool WritePNG(png_structp png_ptr, png_infop info_ptr, const PNGRows& image,
+			void* context, png_rw_ptr write, const PNGFilter filter, const int32 compressionLevel)
 		{
 			SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4611)
 
@@ -74,30 +82,27 @@ namespace s3d
 			SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 			SetPNGErrorCallbacks(png_ptr);
-			::png_set_write_fn(png_ptr, &writer, PngWriteCallbackIWriter, nullptr);
+			::png_set_write_fn(png_ptr, context, write, nullptr);
 
-			constexpr bool Gray16 = std::is_same_v<Source, Grid<uint16>>;
-			const auto width = static_cast<png_uint_32>(image.width());
-			const auto height = static_cast<png_uint_32>(image.height());
+			const auto width = static_cast<png_uint_32>(image.size.x);
+			const auto height = static_cast<png_uint_32>(image.size.y);
 			::png_set_IHDR(png_ptr, info_ptr, width, height,
-				(Gray16 ? 16 : 8), (Gray16 ? PNG_COLOR_TYPE_GRAY : PNG_COLOR_TYPE_RGB_ALPHA),
+				(image.gray16 ? 16 : 8), (image.gray16 ? PNG_COLOR_TYPE_GRAY : PNG_COLOR_TYPE_RGB_ALPHA),
 				PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
 			::png_set_filter(png_ptr, 0, FromEnum(filter));
 			::png_set_compression_level(png_ptr, compressionLevel);
 			::png_write_info(png_ptr, info_ptr);
 
-			if constexpr (Gray16)
+			if (image.gray16)
 			{
 				// libpng が IHDR から 16 ビット深度を読み取った後にバイト順の変換を指定する。
 				::png_set_swap(png_ptr);
 			}
 
-			const auto* row = reinterpret_cast<const uint8*>(image.data());
-			const size_t bytesPerRow = image.bytesPerRow();
+			const auto* data = static_cast<const uint8*>(image.data);
 			for (png_uint_32 y = 0; y < height; ++y)
 			{
-				::png_write_row(png_ptr, row);
-				row += bytesPerRow;
+				::png_write_row(png_ptr, (data + y * image.strideBytes));
 			}
 
 			::png_write_end(png_ptr, info_ptr);
@@ -105,22 +110,36 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool EncodePNG(const auto& image, IWriter& writer, const PNGFilter filter, const int32 compressionLevel)
+		static AnimatedImageEncodeError EncodeRows(const PNGRows& image, void* context,
+			png_rw_ptr write, const PNGFilter filter, const int32 compressionLevel)
+		{
+			png_structp png_ptr = ::png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+			if (not png_ptr)
+			{
+				return AnimatedImageEncodeError::OutOfMemory;
+			}
+
+			png_infop info_ptr = ::png_create_info_struct(png_ptr);
+			const ScopeExit cleanup{ [&] { ::png_destroy_write_struct(&png_ptr, &info_ptr); } };
+			if (not info_ptr)
+			{
+				return AnimatedImageEncodeError::OutOfMemory;
+			}
+			return (WritePNG(png_ptr, info_ptr, image, context, write, filter, compressionLevel)
+				? AnimatedImageEncodeError::None_ : AnimatedImageEncodeError::EncodeFailed);
+		}
+
+		template <class Source>
+		[[nodiscard]]
+		static bool EncodePNG(const Source& image, IWriter& writer, const PNGFilter filter, const int32 compressionLevel)
 		{
 			if ((not writer.isOpen()) || (not IsValidInput(image, compressionLevel)))
 			{
 				return false;
 			}
 
-			png_structp png_ptr = ::png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
-			if (not png_ptr)
-			{
-				return false;
-			}
-
-			png_infop info_ptr = ::png_create_info_struct(png_ptr);
-			const ScopeExit cleanup{ [&] { ::png_destroy_write_struct(&png_ptr, &info_ptr); } };
-			return (info_ptr && WritePNG(png_ptr, info_ptr, image, writer, filter, compressionLevel));
+			const PNGRows rows{ image.size(), image.data(), image.bytesPerRow(), std::is_same_v<Source, Grid<uint16>> };
+			return (EncodeRows(rows, &writer, PngWriteCallbackIWriter, filter, compressionLevel) == AnimatedImageEncodeError::None_);
 		}
 
 		[[nodiscard]]
@@ -155,6 +174,35 @@ namespace s3d
 			const bool closed = writer.close();
 			return (encoded && closed);
 		}
+	}
+
+	AnimatedImageEncodeError detail::APNGStream::compressFrame(const Size size,
+		const Color* pixels, const size_t strideBytes) noexcept
+	{
+		struct Output
+		{
+			APNGStream& stream;
+			AnimatedImageEncodeError error = AnimatedImageEncodeError::None_;
+		} output{ *this };
+
+		// IDAT の圧縮データだけを転送する。コールバックの区切りごとに出力チャンクを作れる。
+		const auto write = [](png_structp png_ptr, png_bytep src, png_size_t length) noexcept
+		{
+			constexpr png_uint_32 IDAT = 0x49444154;
+			if ((::png_get_io_state(png_ptr) & PNG_IO_CHUNK_DATA) && (::png_get_io_chunk_type(png_ptr) == IDAT))
+			{
+				auto& dst = *static_cast<Output*>(::png_get_io_ptr(png_ptr));
+				dst.error = dst.stream.writeImageData(src, length);
+				if (dst.error != AnimatedImageEncodeError::None_)
+				{
+					::png_error(png_ptr, "APNG write failed");
+				}
+			}
+		};
+
+		const PNGRows rows{ size, pixels, strideBytes, false };
+		const auto result = EncodeRows(rows, &output, write, m_filter, m_compressionLevel);
+		return ((output.error == AnimatedImageEncodeError::None_) ? result : output.error);
 	}
 
 	////////////////////////////////////////////////////////////////
