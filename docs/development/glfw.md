@@ -14,6 +14,7 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
 | `glfw3.h`, `cocoa_init.m` | JIS yen and underscore key tokens `200`/`201` map to macOS scancodes `0x5D`/`0x5E`. |
 | `input.c` | `glfwGetKeysSiv3D` exposes the internal key-state buffer polled by `CKeyboard`. |
 | `cocoa_platform.h`, `cocoa_window.m` | `glfwSetTextInputEnabled_Siv3D` controls Cocoa text input per window. Siv3D disables it at startup. Unconfigured GLFW windows retain normal text input. |
+| `cocoa_window.m` | With text input disabled, ignore key repeats without a matching press in the game window. Otherwise a key held through a [native dialog](../window/README.md#native-message-boxes) can register as a new press when focus returns. |
 | `cocoa_init.m` | Secure restorable-state support; context-backend termination calls disabled for Metal-only integration. |
 | `cocoa_monitor.m` | Siv3D monitor rectangle, display ID, unit number, work area, and current-monitor queries. |
 | `cocoa_window.m` | Position/size getters use outer-frame backing pixels; size callbacks use client points; cursor positions use client backing pixels. Move callbacks send `(1, 0)` at move start and `(0, 0)` at completion for `CWindow::OnMove`. |

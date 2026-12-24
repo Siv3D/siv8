@@ -66,6 +66,10 @@ namespace s3d
 
 		void setTaskbarProgressBar(double progress0_1) override;
 
+		void beginMessageBox();
+
+		void endMessageBox();
+
 	private:
 
 		GLFWwindow* m_glfwWindow = nullptr;
@@ -79,6 +83,12 @@ namespace s3d
 		Rect m_storedWindowRect = { 0, 0, 0, 0 };
 		
 		DockProgressBar m_dockProgress;
+
+		bool m_showingMessageBox = false;
+
+		int64 m_fullscreenLevelToRestore = 0;
+
+		void restoreFullscreenLevel();
 
 		void updateState();
 

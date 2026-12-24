@@ -124,6 +124,28 @@ namespace s3d
 			m_wheel = std::exchange(m_wheelInternal, Vec2{ 0, 0 });
 		}
 	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	onDialogClosed
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CMouse::onDialogClosed()
+	{
+		for (auto& state : m_mouseButton.states)
+		{
+			state.reset();
+		}
+
+		// A focus-loss release can turn a pending press into a queued tap.
+		// Wait for a new mouse-down event before reporting a button again.
+		const std::scoped_lock lock{ m_mouseButtonMutex, m_wheelMutex };
+		m_internalMouseButtonStates.fill(MouseButtonState::Released);
+		m_wheelInternal = Vec2{ 0, 0 };
+		m_wheel = Vec2{ 0, 0 };
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	getInputState

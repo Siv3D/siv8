@@ -16,7 +16,7 @@
 // Xcode compiles this file as Objective-C++ with NO_S3D_USING.
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
-# include <Siv3D/Mouse/IMouse.hpp>
+# include <Siv3D-Platform/macOS_Linux/Siv3D/Mouse/CMouse.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 # include <objc/runtime.h>
@@ -113,6 +113,36 @@ namespace s3d
 		}
 	}
 
+	TEST_CASE("GLFW.DialogDiscardsMouseButtonAndPendingTap")
+	{
+		// Input::down() reads the engine mouse even for a local mouse. Keep
+		// the injected press from reporting a user action.
+		auto& engineLeft = SIV3D_ENGINE(Mouse)->getInputState(0);
+		const ScopeExit restore{ [&, saved = engineLeft] { engineLeft = saved; } };
+		engineLeft.reset();
+		CMouse mouse{};
+		auto& left = mouse.getInputState(0);
+		mouse.onScroll(1, 2);
+		mouse.update();
+		CHECK(mouse.wheel() == Vec2{ 1, 2 });
+		left.update(true);
+		mouse.onMouseButtonUpdated(0, true);
+		mouse.onMouseButtonUpdated(0, false);
+		mouse.onScroll(3, 4);
+		mouse.onDialogClosed();
+		CHECK_FALSE(left.pressed());
+		CHECK(mouse.wheel() == Vec2{ 0, 0 });
+
+		// A release after focus returns must not generate another click.
+		mouse.onMouseButtonUpdated(0, false);
+		mouse.update();
+		CHECK(mouse.getAllInput().isEmpty());
+		CHECK(mouse.wheel() == Vec2{ 0, 0 });
+		mouse.onMouseButtonUpdated(0, true);
+		mouse.update();
+		CHECK(left.down());
+	}
+
 	TEST_CASE("Shutdown.glfw_pen_events_during_window_close", "[.shutdown]")
 	{
 		System::Exit();
@@ -204,6 +234,11 @@ namespace s3d
 				CHECK(keys[GLFW_KEY_W] == GLFW_RELEASE);
 			};
 
+			// After losing focus to a dialog, the first event arriving in
+			// the game can be a repeat of a key pressed in the dialog.
+			[view keyUp:release];
+			[view keyDown:repeat];
+			CHECK(keys[GLFW_KEY_W] == GLFW_RELEASE);
 			holdW();
 			CHECK(interpreted == 0);
 
@@ -247,15 +282,18 @@ namespace s3d
 			for (const auto& shortcut : shortcuts)
 			{
 				CAPTURE(shortcut.key);
-				NSEvent* press = [NSEvent keyEventWithType:NSEventTypeKeyDown
-					location:NSZeroPoint modifierFlags:shortcut.modifiers timestamp:0
-					windowNumber:view.window.windowNumber context:nil characters:@""
-					charactersIgnoringModifiers:@"" isARepeat:NO keyCode:shortcut.scancode];
-				NSEvent* release = [NSEvent keyEventWithType:NSEventTypeKeyUp
-					location:NSZeroPoint modifierFlags:shortcut.modifiers timestamp:0
-					windowNumber:view.window.windowNumber context:nil characters:@""
-					charactersIgnoringModifiers:@"" isARepeat:NO keyCode:shortcut.scancode];
+				const auto event = [&](NSEventType type, BOOL repeat)
+				{
+					return [NSEvent keyEventWithType:type
+						location:NSZeroPoint modifierFlags:shortcut.modifiers timestamp:0
+						windowNumber:view.window.windowNumber context:nil characters:@""
+						charactersIgnoringModifiers:@"" isARepeat:repeat keyCode:shortcut.scancode];
+				};
+				NSEvent* press = event(NSEventTypeKeyDown, NO);
+				NSEvent* repeat = event(NSEventTypeKeyDown, YES);
+				NSEvent* release = event(NSEventTypeKeyUp, NO);
 				REQUIRE(press != nil);
+				REQUIRE(repeat != nil);
 				REQUIRE(release != nil);
 				const int previousState = keys[shortcut.key];
 				const ScopeExit restoreKey{ [=]
@@ -267,6 +305,9 @@ namespace s3d
 					}
 				} };
 
+				[view keyUp:release];
+				CHECK([view performKeyEquivalent:repeat] == YES);
+				CHECK(keys[shortcut.key] == GLFW_RELEASE);
 				CHECK([view performKeyEquivalent:press] == YES);
 				CHECK(keys[shortcut.key] == GLFW_PRESS);
 				CHECK(glfwGetKey(window, shortcut.key) == GLFW_PRESS);

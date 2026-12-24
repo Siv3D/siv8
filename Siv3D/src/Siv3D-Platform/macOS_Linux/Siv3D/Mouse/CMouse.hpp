@@ -30,6 +30,8 @@ namespace s3d
 
 		void update() override;
 
+		void onDialogClosed();
+
 		InputState& getInputState(uint32 index) noexcept override;
 
 		const Array<Input>& getAllInput() const noexcept override;

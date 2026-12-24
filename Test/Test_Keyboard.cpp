@@ -168,6 +168,7 @@ namespace s3d
 
 # if SIV3D_PLATFORM(MACOS)
 
+# include <Siv3D-Platform/macOS_Linux/Siv3D/Keyboard/CKeyboard.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 
@@ -225,6 +226,27 @@ namespace s3d
 			std::array<char, (GLFW_KEY_LAST + 1)> originalKeys{};
 			std::array<InputState, Keyboard::NumKeys> originalStates;
 		};
+	}
+
+	TEST_CASE("Keyboard.macOS.dialog_discards_the_opening_press")
+	{
+		KeyboardFixture fixture;
+		fixture.keys[GLFW_KEY_ENTER] = GLFW_PRESS;
+		fixture.keyboard->update();
+		fixture.check(KeyEnter, true, true, false);
+
+		// Focus left the game. Keep the current input list valid for a
+		// caller that displayed a dialog while iterating the list.
+		fixture.keys[GLFW_KEY_ENTER] = GLFW_RELEASE;
+		static_cast<CKeyboard&>(*fixture.keyboard).onDialogClosed();
+		CHECK_FALSE(fixture.keyboard->getInputState(KeyEnter.code()).pressed());
+		CHECK(fixture.keyboard->getAllInput() == Array<Input>{ KeyEnter });
+		fixture.keyboard->update();
+		fixture.check(KeyEnter, false, false, false);
+
+		fixture.keys[GLFW_KEY_ENTER] = GLFW_PRESS;
+		fixture.keyboard->update();
+		fixture.check(KeyEnter, true, true, false);
 	}
 
 	TEST_CASE("Keyboard.BackslashAndYenStateTransitions")

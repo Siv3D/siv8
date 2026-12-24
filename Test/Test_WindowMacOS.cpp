@@ -174,6 +174,48 @@ namespace s3d
 		if (not mixedDPI) { Catch::cout() << "No attached mixed-DPI pair; physical scale transition not exercised.\n"; }
 	}
 
+	TEST_CASE("MessageBox.macOS.fullscreen_modal_return", "[.fullscreen][.window-ui]")
+	{
+		REQUIRE(System::Update());
+		REQUIRE_FALSE(Window::GetState().fullscreen);
+		const RestoreWindowAndScene restore;
+		Test::SetFullscreenWithPause(true);
+		REQUIRE(Window::GetState().fullscreen);
+
+		GLFWwindow* window = MainWindow();
+		NSWindow* owner = ::glfwGetCocoaWindow(window);
+		const auto level = owner.level;
+		const int autoIconify = ::glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY);
+		const auto frame = Scene::FrameCount();
+		for (const auto code : { NSModalResponseAbort, NSAlertSecondButtonReturn, NSAlertFirstButtonReturn })
+		{
+			CAPTURE(code);
+			// Supply a modal response without requiring a person to dismiss the alert.
+			__block bool presented = false;
+			NSTimer* timer = [NSTimer timerWithTimeInterval:0.1 repeats:NO block:^(NSTimer*)
+			{
+				presented = (NSApp.modalWindow && (NSApp.modalWindow.screen == owner.screen)
+					&& (not owner.miniaturized) && ::glfwGetWindowMonitor(window)
+					&& (owner.level == NSNormalWindowLevel)
+					&& (not ::glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY)));
+				[NSApp stopModalWithCode:code];
+			}];
+			[NSRunLoop.mainRunLoop addTimer:timer forMode:NSModalPanelRunLoopMode];
+			const auto result = Dialog::ShowMessage(U"Fullscreen alert");
+			[timer invalidate];
+			REQUIRE(presented);
+			CHECK(result == ((code == NSAlertFirstButtonReturn) ? MessageBoxResult::Ok : MessageBoxResult::Failed));
+			CHECK(Scene::FrameCount() == frame);
+			CHECK(::glfwGetWindowMonitor(window) != nullptr);
+			CHECK(::glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY) == autoIconify);
+			CHECK_FALSE(owner.miniaturized);
+			if (owner.keyWindow)
+			{
+				CHECK(owner.level == level);
+			}
+		}
+	}
+
 	TEST_CASE("WindowMacOS.native_fullscreen_detach_updates_state", "[.fullscreen][.window-ui]")
 	{
 		REQUIRE(System::Update());

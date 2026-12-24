@@ -29,6 +29,8 @@ namespace s3d
 
 		void update() override;
 
+		void onDialogClosed() noexcept;
+
 		InputState& getInputState(uint32 index) noexcept override;
 
 		const String& getName(uint32 index) const noexcept override;

@@ -85,27 +85,45 @@ TEST_CASE("MessageBox.invalid_style")
 	CHECK(Dialog::AskYesNo(U"タイトル", U"本文", invalid) == MessageBoxResult::Failed);
 }
 
-# if SIV3D_PLATFORM(WINDOWS)
+# if SIV3D_PLATFORM(WINDOWS) || SIV3D_PLATFORM(MACOS)
 
+# if SIV3D_PLATFORM(WINDOWS)
 TEST_CASE("MessageBox.Windows.minimized", "[.window-ui]")
+# else
+TEST_CASE("MessageBox.macOS.minimized", "[.window-ui]")
+# endif
 {
 	REQUIRE(System::Update());
 	REQUIRE_FALSE(Window::GetState().fullscreen);
 	REQUIRE_FALSE(Window::GetState().minimized);
 
-	const ScopeExit restore{ []
+	const auto waitForMinimize = []([[maybe_unused]] const bool minimized)
 	{
-		Window::Restore();
 		Test::PauseForWindowTransition();
-	} };
+	# if SIV3D_PLATFORM(MACOS)
+		// AppKit finishes the animation asynchronously while processing events.
+		const RealtimeStopwatch wait{ StartImmediately::Yes };
+		do
+		{
+			REQUIRE(System::Update());
+		} while ((Window::GetState().minimized != minimized) && (wait < SecondsF{ 2 }));
+	# endif
+	};
+
+	ScopeExit restore{ [] { Window::Restore(); } };
 	Window::Minimize();
-	Test::PauseForWindowTransition();
+	waitForMinimize(true);
 	REQUIRE(Window::GetState().minimized);
 
 	const auto frame = Scene::FrameCount();
 	CHECK(Dialog::AskYesNo(U"Should not be displayed") == MessageBoxResult::Failed);
 	CHECK(Window::GetState().minimized);
 	CHECK(Scene::FrameCount() == frame);
+
+	Window::Restore();
+	restore.release();
+	waitForMinimize(false);
+	CHECK_FALSE(Window::GetState().minimized);
 }
 
 # endif

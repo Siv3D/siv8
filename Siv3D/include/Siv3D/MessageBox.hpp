@@ -32,8 +32,8 @@ namespace s3d
 		/// @return 正常に閉じた場合は `MessageBoxResult::Ok`。有効な応答を得られなかった場合は `MessageBoxResult::Failed`
 		/// @remark メッセージボックスの各関数は `Main()` の実行スレッドから呼び出してください。
 		/// フルスクリーンを維持したまま OS のダイアログを表示でき、閉じるまで呼び出し元に制御を返しません。
-		/// Windows では、ウィンドウが最小化されていると表示せずに `MessageBoxResult::Failed` を返します。
-		/// Windows では、正常に閉じるとキーボードとマウスの入力状態をリセットし、押したままのキーとボタンは離すまで無視します。
+		/// ウィンドウが最小化されていると表示せずに `MessageBoxResult::Failed` を返します。
+		/// 正常に閉じるとキーボードとマウスの入力状態をリセットし、押したままのキーとボタンは離すまで無視します。
 		MessageBoxResult ShowMessage(StringView text, MessageBoxStyle style = MessageBoxStyle::Default);
 
 		/// @brief 指定したタイトルで、[OK] のメッセージボックスを表示します。

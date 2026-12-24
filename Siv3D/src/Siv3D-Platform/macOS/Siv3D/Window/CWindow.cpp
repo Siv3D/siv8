@@ -630,7 +630,11 @@ namespace s3d
 		{
 			pWindow->m_state.focused = hasFocus;
 			
-			if (not hasFocus) // フォーカスが外れた場合
+			if (hasFocus)
+			{
+				pWindow->restoreFullscreenLevel();
+			}
+			else if (not pWindow->m_showingMessageBox)
 			{
 				SIV3D_ENGINE(UserAction)->reportUserActions(UserAction::WindowDeactivated);
 			}

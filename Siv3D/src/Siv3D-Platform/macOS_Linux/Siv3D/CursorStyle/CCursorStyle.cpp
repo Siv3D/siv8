@@ -65,8 +65,6 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CCursorStyle::init()");
 
-		m_window = static_cast<GLFWwindow*>(SIV3D_ENGINE(Window)->getHandle());
-
 		m_systemCursors[FromEnum(CursorStyle::Arrow)]			= ::glfwCreateStandardCursor(GLFW_ARROW_CURSOR);
 		m_systemCursors[FromEnum(CursorStyle::IBeam)]			= ::glfwCreateStandardCursor(GLFW_IBEAM_CURSOR);
 		m_systemCursors[FromEnum(CursorStyle::Cross)]			= ::glfwCreateStandardCursor(GLFW_CROSSHAIR_CURSOR);
@@ -82,6 +80,7 @@ namespace s3d
 		m_currentCursor		= m_systemCursors[FromEnum(CursorStyle::Arrow)];
 		m_defaultCursor		= m_currentCursor;
 		m_requestedCursor	= m_defaultCursor;
+		m_window			= static_cast<GLFWwindow*>(SIV3D_ENGINE(Window)->getHandle());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -239,7 +238,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CCursorStyle::onSetCursor() {}
+	void CCursorStyle::onSetCursor()
+	{
+		// An initialization error can be reported before cursor setup.
+		if (m_window)
+		{
+			::glfwSetCursor(m_window, m_currentCursor);
+		}
+	}
 
 	////////////////////////////////////////////////////////////////
 	//

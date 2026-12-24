@@ -139,6 +139,28 @@ restore. Common Controls v6 is selected by the application manifest.
   virtual keys (including mouse buttons) until release so dismissing with Esc
   cannot terminate the game. Reapply confinement only to the foreground game.
 
+On macOS the [AppKit implementation](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/MessageBox/SivMessageBox_macOS.mm)
+uses `NSAlert.runModal` on the main thread. A GLFW window already exists
+before the first frame. During startup failure, however, the engine can be
+published before it owns a window. In that case request activation from the
+modal loop so the very first alert can receive input without GLFW or Metal.
+
+- A fullscreen GLFW window normally minimizes when it resigns key status
+  and sits above a modal panel. Temporarily disable auto-iconification and
+  lower the game to the normal window level. Restore the level only when
+  the game is key and still attached to a monitor. AppKit can change screens
+  during the wait, so use the owner's current screen in points and let GLFW
+  handle monitor detachment.
+- The alert takes key status even while the app remains active. Observe
+  application deactivation during the call. Cmd+Q can bypass the disabled
+  Quit menu item in the modal loop. Interrupt the dialog and leave the close
+  request for the normal frame pump alongside any pending fullscreen toggle.
+- Hidden cursors use a transparent GLFW cursor. Show the arrow temporarily
+  without consuming the next requested style. GLFW releases keys on focus
+  loss, but Cocoa can deliver repeats after dismissal. Preserve the
+  [Cocoa input rules](../development/glfw.md#local-siv3d-patches-to-preserve)
+  when updating GLFW.
+
 Exercise the [manual program](../../Test/Manual/MessageBox.md) on mixed-DPI
 displays. Verify the dialog and another application's window can each receive
 input when active. Check the returned result, first resumed frame, rendered

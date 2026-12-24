@@ -245,6 +245,19 @@ static int translateKey(unsigned int key)
     return _glfw.ns.keycodes[key];
 }
 
+// [Siv3D] Losing focus releases all GLFW keys. A key held through a
+// native dialog can then send repeats to the game without a new press.
+static void inputKeyDown(_GLFWwindow* window, NSEvent* event, int key, int mods)
+{
+    if (window->ns.suppressTextInput && key != GLFW_KEY_UNKNOWN &&
+        window->keys[key] == GLFW_RELEASE && [event isARepeat])
+    {
+        return;
+    }
+
+    _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+}
+
 // Translate a GLFW keycode to a Cocoa modifier flag
 //
 static NSUInteger translateKeyToModifierFlag(int key)
@@ -908,7 +921,7 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     const int key = translateKey([event keyCode]);
     const int mods = translateFlags([event modifierFlags]);
 
-    _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+    inputKeyDown(window, event, key, mods);
 
     // [Siv3D] Game keys still update GLFW, but must not start IME composition.
     if (!window->ns.suppressTextInput)
@@ -969,7 +982,7 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     {
         if (key == GLFW_KEY_TAB || key == GLFW_KEY_ESCAPE)
         {
-            _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+            inputKeyDown(window, event, key, mods);
             return YES;
         }
     }
@@ -978,7 +991,7 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     {
         if (key == GLFW_KEY_PERIOD)
         {
-            _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+            inputKeyDown(window, event, key, mods);
             return YES;
         }
     }
