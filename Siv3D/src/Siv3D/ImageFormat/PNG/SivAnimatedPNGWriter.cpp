@@ -12,8 +12,7 @@
 # include <Siv3D/AnimatedPNGWriter.hpp>
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
 # include <Siv3D/MemoryWriter.hpp>
-# include "../AnimatedImageOutput.hpp"
-# include "../../Image/ImageAlpha.hpp"
+# include "../AnimatedImageCanvas.hpp"
 # include "APNGStream.hpp"
 # include <algorithm>
 # include <cmath>
@@ -92,12 +91,7 @@ namespace s3d
 			ErrorCode open(IWriter& writer, const Size size, const Options& options, const uint32 plays, const uint32 frameCount)
 			{
 				m_size = size;
-				m_premultiplied = options.premultiplied;
-				// 一括保存の未乗算画像は次のコマとの比較にも入力を直接使える。
-				if (m_premultiplied || (frameCount == 0))
-				{
-					m_canvas = std::make_unique_for_overwrite<Color[]>(static_cast<size_t>(size.x) * size.y);
-				}
+				m_canvas.init(size, options.premultiplied, detail::Animation::FrameCanvas::Layout::Difference, (frameCount == 0));
 				return m_stream.open(writer, size, options.filter, options.compressionLevel, plays, frameCount);
 			}
 
@@ -112,12 +106,12 @@ namespace s3d
 					return ErrorCode::InvalidDuration;
 				}
 
-				const Rect rect = prepareFrame(image);
+				const auto region = m_canvas.prepare(image);
 				const double seconds = duration.count();
 				const double target = ((seconds == 0) ? 0.0 : std::clamp((seconds + m_remainder), 0.0, MaxDelay));
 				const FrameDelay delay = ToFrameDelay(target);
-				const Color* pixels = (m_previous + rect.y * m_size.x + rect.x);
-				const ErrorCode result = m_stream.writeFrame(rect, pixels, (m_size.x * sizeof(Color)), delay.numerator, delay.denominator);
+				const ErrorCode result = m_stream.writeFrame(region.rect, region.pixels, region.strideBytes,
+					delay.numerator, delay.denominator);
 				if (result == ErrorCode::None_)
 				{
 					const double emitted = (static_cast<double>(delay.numerator) / delay.denominator);
@@ -129,8 +123,7 @@ namespace s3d
 
 			ErrorCode close()
 			{
-				m_canvas.reset();
-				m_previous = nullptr;
+				m_canvas.release();
 				return m_stream.close();
 			}
 
@@ -142,54 +135,9 @@ namespace s3d
 
 			detail::APNGStream m_stream;
 			detail::Animation::FrameClock m_clock;
-			std::unique_ptr<Color[]> m_canvas;
-			const Color* m_previous = nullptr;
+			detail::Animation::FrameCanvas m_canvas;
 			Size m_size{ 0, 0 };
 			double m_remainder = 0;
-			IsAlphaPremultiplied m_premultiplied = IsAlphaPremultiplied::Yes;
-
-			[[nodiscard]]
-			Color straight(const Color c) const noexcept
-			{
-				return ((m_premultiplied && (c.a != 255)) ? detail::ImageAlpha::Unpremultiply(c) : c);
-			}
-
-			[[nodiscard]]
-			Rect prepareFrame(const ImageView image)
-			{
-				Rect rect{ m_size };
-				if (m_previous)
-				{
-					const bool contiguous = (image.bytesPerRow() == (m_size.x * sizeof(Color)));
-					rect = detail::Animation::FrameBounds(m_size, [&](const int32 i)
-					{
-						const Color input = (contiguous ? image.data()[i] : image[i / m_size.x, i % m_size.x]);
-						return (straight(input) != m_previous[i]);
-					});
-				}
-				if (not m_canvas)
-				{
-					m_previous = image.data();
-					return rect;
-				}
-
-				// SOURCE / NONE で矩形を上書きすると、同じ領域を次の比較と出力に使える。
-				for (int32 y = rect.y; y < (rect.y + rect.h); ++y)
-				{
-					const Color* src = (image[y] + rect.x);
-					Color* dst = (m_canvas.get() + y * m_size.x + rect.x);
-					if (m_premultiplied)
-					{
-						std::transform(src, (src + rect.w), dst, [&](const Color c) { return straight(c); });
-					}
-					else
-					{
-						std::copy_n(src, rect.w, dst);
-					}
-				}
-				m_previous = m_canvas.get();
-				return rect;
-			}
 		};
 
 		[[nodiscard]]

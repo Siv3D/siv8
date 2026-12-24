@@ -873,7 +873,7 @@
 # include <Siv3D/ImageFormat/TIFFDecoder.hpp> // TIFF 画像の読み込み（16 ビットグレースケールにも対応）
 # include <Siv3D/ImageFormat/TIFFEncoder.hpp> // TIFF 画像の書き出しと圧縮方式の指定
 # include <Siv3D/ImageFormat/WebPDecoder.hpp> // WebP 静止画の読み込み
-# include <Siv3D/ImageFormat/WebPEncoder.hpp> // WebP 静止画の可逆保存・画質を指定した非可逆保存
+# include <Siv3D/ImageFormat/WebPEncoder.hpp> // WebP 静止画の可逆・非可逆保存とアニメーション WebP の一括保存
 //# include <Siv3D/ImageFormat/JPEG2000Decoder.hpp>
 //# include <Siv3D/ImageFormat/JPEG2000Encoder.hpp>
 
@@ -893,6 +893,8 @@
 # include <Siv3D/AnimatedGIFWriter.hpp> // アニメーション GIF を 1 フレームずつ書き出す
 # include <Siv3D/AnimatedPNGOptions.hpp> // APNG のフィルタ・圧縮レベルなどの設定
 # include <Siv3D/AnimatedPNGWriter.hpp> // APNG を 1 フレームずつ書き出す
+# include <Siv3D/AnimatedWebPOptions.hpp> // アニメーション WebP の圧縮方式・画質などの設定
+# include <Siv3D/AnimatedWebPWriter.hpp> // アニメーション WebP を 1 フレームずつ書き出す
 
 // SVG
 # include <Siv3D/SVG.hpp> // SVG ファイルや文字列の読み込みと画像化（SVG::render）

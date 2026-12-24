@@ -593,11 +593,15 @@ for the [link directives](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
 
 Use the [1.6.0 release archive](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz)
 with SHA-256 `e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564`.
-The [still image codecs](../image/README.md#webp-静止画の読み込みと保存) need the
+The [still image codecs](../image/README.md#webp-静止画の読み込みと保存) and
+[animation encoder](../image/README.md#アニメーション-webp-の出力) share the
 combined `webp` target and its `sharpyuv` dependency. Building only this target
 avoids shipping a second decoder, mux/demux libraries or CLI tools. Keep
 SIMD enabled for the target architecture. The wrapper uses neither the worker
-threads nor the near-lossless mode.
+threads nor the near-lossless mode. When updating libwebp, verify that
+`WebPEncode` still emits a single VP8L or VP8 image, with optional VP8X
+and ALPH chunks. The animation writer reuses the padded image chunks in
+each ANMF and reads the VP8L alpha flag written by this encoder.
 
 On macOS, extract the verified archive under `$work` and use a fresh build tree.
 

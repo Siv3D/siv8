@@ -12,7 +12,7 @@
 - [TIFF](#tiff-画像の読み込みと保存) の可逆圧縮、アルファ、16 ビットの画素値。
 - [減色と共通パレット](#減色と共通パレット)、[静止 GIF](#gif-静止画の読み込みと保存) の透明色と色数指定、
   [アニメーション GIF](#アニメーション-gif-の出力) と [APNG](#apng-の出力) の一括保存と逐次出力。
-- [WebP](#webp-静止画の読み込みと保存) の可逆保存と写真向けの画質指定。
+- [WebP 静止画](#webp-静止画の読み込みと保存) の読み書きと [アニメーション WebP](#アニメーション-webp-の出力) の可逆・非可逆保存。
 - [DDS の保存と読み込み](#dds-の保存と読み込み)、[BC7 圧縮](#bc7-圧縮) の速度と画質。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
@@ -628,6 +628,34 @@ Apple M2、macOS arm64、Debug の実行例（2560×1440、libwebp は Release �
 | WebP（可逆） | 3,889,492 | 2,649 |
 | JPEG（品質 90） | 1,300,065 | 122 |
 | WebP（非可逆、品質 90） | 1,178,532 | 459 |
+
+## アニメーション WebP の出力
+
+同じ大きさのフレームを持つ `AnimatedImage` は [WebPEncoder](../../Siv3D/include/Siv3D/ImageFormat/WebPEncoder.hpp)
+で保存できる。アニメーションの入力は GIF・APNG と同様に既定でアルファ乗算済み。
+未乗算の RGBA をそのまま可逆保存する場合は [保存設定](../../Siv3D/include/Siv3D/AnimatedWebPOptions.hpp)
+に `.premultiplied = IsAlphaPremultiplied::No` を指定する。アニメーション WebP の読み込みは対象外。
+
+| 用途 | 一括保存 | メモリに出力 | 逐次出力の設定 |
+|---|---|---|---|
+| 図やゲーム画面を可逆保存 | `encoder.save(animation, path)` | `encoder.encode(animation)` | 既定 |
+| 写真の RGB を非可逆圧縮 | `encoder.saveLossy(animation, path, 90)` | `encoder.encodeLossy(animation, 90)` | `{ .lossyQuality = 90 }` |
+
+逐次出力は [AnimatedWebPWriter](../../Siv3D/include/Siv3D/AnimatedWebPWriter.hpp) に
+合成済みの画像と表示時間を 1 枚ずつ渡す。[GIF の例](#アニメーション-gif-の出力) と同じく
+`writeFrame()` の直後に画像を再利用でき、ファイルは `close()` の成功で確定する。
+表示時間は累積でミリ秒に丸める。60 fps なら 17、16、17 ms を繰り返し、60 枚で 1 秒になる。
+
+- [WebP のコンテナ](https://developers.google.com/speed/webp/docs/riff_container) には全体のバイト数が必要で、
+  ファイルの上限は 4 GiB − 2 バイト。逐次出力に渡す `IWriter` はヘッダ更新のためにシークできる必要がある。
+  一括出力の `encode(animation, writer)` と `encodeLossy(animation, writer, quality)` は
+  シークできない場合に限って圧縮結果全体を一時的に保持する。
+- 可逆では [APNG と共通の処理](../../Siv3D/src/Siv3D/ImageFormat/AnimatedImageCanvas.hpp) で
+  未乗算 RGBA の差分を調べ、左上を偶数座標に広げて上書きする。同一画像も 1×1 で記録する。
+  非可逆では部分更新による境界の色ずれを避けるため毎回全面を圧縮する。変化が局所的なら可逆の方が小さくなることがある。
+- [出力テスト](../../Test/Test_AnimatedWebP.cpp) に加え、形式や圧縮設定の変更時は
+  `WebPAnimDecoder` などで合成後の画素、各フレームの終了時刻と再生回数を照合する。
+  非可逆では同品質の静止 WebP を画素の比較基準にする。
 
 ## PNG の圧縮設定
 

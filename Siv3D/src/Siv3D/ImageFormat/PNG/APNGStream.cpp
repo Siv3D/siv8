@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "APNGStream.hpp"
-# include <Siv3D/IWriter.hpp>
+# include "../AnimatedImageOutput.hpp"
 # include <cstring>
 # include <utility>
 # if SIV3D_PLATFORM(WINDOWS) | SIV3D_PLATFORM(MACOS) | SIV3D_PLATFORM(WEB)
@@ -26,46 +26,6 @@ namespace s3d::detail
 	namespace
 	{
 		using ErrorCode = AnimatedImageEncodeError;
-
-		// 借用した出力先からの例外を libpng のコールバックに持ち込まない。
-		[[nodiscard]]
-		bool Write(IWriter& writer, const uint8* data, const uint32 length) noexcept
-		{
-			try
-			{
-				return (writer.write(data, length) == length);
-			}
-			catch (...)
-			{
-				return false;
-			}
-		}
-
-		[[nodiscard]]
-		int64 GetPos(const IWriter& writer) noexcept
-		{
-			try
-			{
-				return writer.getPos();
-			}
-			catch (...)
-			{
-				return -1;
-			}
-		}
-
-		[[nodiscard]]
-		bool SetPos(IWriter& writer, const int64 pos) noexcept
-		{
-			try
-			{
-				return writer.setPos(pos);
-			}
-			catch (...)
-			{
-				return false;
-			}
-		}
 
 		[[nodiscard]]
 		bool WriteChunk(IWriter& writer, const char (&type)[5], const uint8* data, const uint32 length,
@@ -89,9 +49,9 @@ namespace s3d::detail
 			uint8 trailer[4];
 			::png_save_uint_32(trailer, static_cast<uint32>(crc));
 
-			return (Write(writer, header, headerSize)
-				&& ((length == 0) || Write(writer, data, length))
-				&& Write(writer, trailer, sizeof(trailer)));
+			return (Animation::Write(writer, header, headerSize)
+				&& ((length == 0) || Animation::Write(writer, data, length))
+				&& Animation::Write(writer, trailer, sizeof(trailer)));
 		}
 
 		[[nodiscard]]
@@ -120,8 +80,8 @@ namespace s3d::detail
 
 		if (frameCount == 0)
 		{
-			const int64 start = GetPos(writer);
-			if ((start < 0) || (not SetPos(writer, start)))
+			const int64 start = Animation::GetPos(writer);
+			if ((start < 0) || (not Animation::SetPos(writer, start)))
 			{
 				return ErrorCode::SeekFailed;
 			}
@@ -133,14 +93,14 @@ namespace s3d::detail
 		::png_save_uint_32((header + 4), static_cast<uint32>(size.y));
 		header[8] = 8;
 		header[9] = PNG_COLOR_TYPE_RGB_ALPHA;
-		if ((not Write(writer, Signature, sizeof(Signature))) || (not WriteChunk(writer, "IHDR", header, sizeof(header))))
+		if ((not Animation::Write(writer, Signature, sizeof(Signature))) || (not WriteChunk(writer, "IHDR", header, sizeof(header))))
 		{
 			return ErrorCode::WriteFailed;
 		}
 
 		if (frameCount == 0)
 		{
-			m_controlPos = GetPos(writer);
+			m_controlPos = Animation::GetPos(writer);
 			if (m_controlPos < 0)
 			{
 				return ErrorCode::SeekFailed;
@@ -240,13 +200,13 @@ namespace s3d::detail
 		}
 		if (m_declaredFrames == 0)
 		{
-			const int64 end = GetPos(*writer);
-			if ((end < 0) || (not SetPos(*writer, m_controlPos)))
+			const int64 end = Animation::GetPos(*writer);
+			if ((end < 0) || (not Animation::SetPos(*writer, m_controlPos)))
 			{
 				return ErrorCode::SeekFailed;
 			}
 			const bool written = WriteAnimationControl(*writer, m_frames, m_playCount);
-			const bool restored = SetPos(*writer, end);
+			const bool restored = Animation::SetPos(*writer, end);
 			if (not written)
 			{
 				return ErrorCode::WriteFailed;

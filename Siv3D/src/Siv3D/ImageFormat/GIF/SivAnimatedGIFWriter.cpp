@@ -16,7 +16,6 @@
 # include "../../ImageProcessing/ColorQuantization.hpp"
 # include "GIFWriter.hpp"
 # include <algorithm>
-# include <cmath>
 # include <cstring>
 
 namespace s3d
@@ -166,11 +165,7 @@ namespace s3d
 					}
 				}
 
-				// 秒のまま補償加算し、フレームの終了時刻を 10 ms 単位に丸める。
-				// 24 fps の 3 枚目は 0.125 秒、30 fps では 3, 4, 3 センチ秒を繰り返す。
-				const double end = m_clock.add(duration.count());
-				const double ticks = (std::round(end * 100.0) - static_cast<double>(m_ticks));
-				const auto delay = static_cast<uint16>(std::clamp(ticks, 0.0, 65'535.0));
+				const auto delay = static_cast<uint16>(m_clock.add(duration));
 				// ディザの原点や誤差拡散を変えないよう、全面の減色後に切り出す。
 				const Rect rect = frameRect(localPalette);
 				if (not m_stream.writeFrame(rect, packedIndices(rect), localPalette, delay, m_restore))
@@ -182,7 +177,6 @@ namespace s3d
 					m_previousPalette = std::move(localPalette);
 				}
 
-				m_ticks += delay;
 				++m_frameCount;
 				return ErrorCode::None_;
 			}
@@ -198,7 +192,7 @@ namespace s3d
 
 			[[nodiscard]] Size size() const noexcept { return m_size; }
 			[[nodiscard]] size_t frameCount() const noexcept { return m_frameCount; }
-			[[nodiscard]] Duration duration() const noexcept { return Duration{ (static_cast<double>(m_ticks) / 100.0) }; }
+			[[nodiscard]] Duration duration() const noexcept { return m_clock.duration(); }
 
 		private:
 
@@ -209,8 +203,7 @@ namespace s3d
 			std::vector<Color> m_previousPalette;
 			Size m_size{ 0, 0 };
 			size_t m_frameCount = 0;
-			uint64 m_ticks = 0;
-			detail::Animation::FrameClock m_clock;
+			detail::Animation::TickClock<100, 65'535> m_clock;
 			int32 m_maxColors = 0;
 			uint8 m_alphaThreshold = 0;
 			ImageDither m_dither = ImageDither::Ordered;

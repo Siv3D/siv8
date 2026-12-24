@@ -10,9 +10,12 @@
 //-----------------------------------------------
 
 # pragma once
+# include <algorithm>
+# include <cmath>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/AnimatedImage.hpp>
 # include <Siv3D/AnimatedImageEncodeError.hpp>
+# include <Siv3D/IWriter.hpp>
 # include "../FileSystem/AtomicFileWriter.hpp"
 
 namespace s3d::detail::Animation
@@ -64,6 +67,34 @@ namespace s3d::detail::Animation
 
 		double m_elapsed = 0;
 		double m_correction = 0;
+	};
+
+	// GIF は 1/100 秒、WebP は 1/1000 秒。各コマではなく終了時刻を丸めてドリフトを防ぐ。
+	template <uint32 UnitsPerSecond, uint32 MaxDelay>
+	class TickClock
+	{
+	public:
+
+		[[nodiscard]]
+		uint32 add(const Duration duration) noexcept
+		{
+			const double end = m_clock.add(duration.count());
+			const double ticks = (std::round(end * UnitsPerSecond) - static_cast<double>(m_ticks));
+			const auto delay = static_cast<uint32>(std::clamp(ticks, 0.0, static_cast<double>(MaxDelay)));
+			m_ticks += delay;
+			return delay;
+		}
+
+		[[nodiscard]]
+		Duration duration() const noexcept
+		{
+			return Duration{ (static_cast<double>(m_ticks) / UnitsPerSecond) };
+		}
+
+	private:
+
+		FrameClock m_clock;
+		uint64 m_ticks = 0;
 	};
 
 	// 上下を確定してから、各行で既知の左右端より外側だけを調べる。
@@ -118,6 +149,46 @@ namespace s3d::detail::Animation
 			}
 		}
 		return Rect{ left, top, (right - left + 1), (bottom - top + 1) };
+	}
+
+	// 借用した出力先からの例外をコーデックのコールバックに持ち込まない。
+	[[nodiscard]]
+	inline bool Write(IWriter& writer, const uint8* data, const uint32 length) noexcept
+	{
+		try
+		{
+			return (writer.write(data, length) == length);
+		}
+		catch (...)
+		{
+			return false;
+		}
+	}
+
+	[[nodiscard]]
+	inline int64 GetPos(const IWriter& writer) noexcept
+	{
+		try
+		{
+			return writer.getPos();
+		}
+		catch (...)
+		{
+			return -1;
+		}
+	}
+
+	[[nodiscard]]
+	inline bool SetPos(IWriter& writer, const int64 pos) noexcept
+	{
+		try
+		{
+			return writer.setPos(pos);
+		}
+		catch (...)
+		{
+			return false;
+		}
 	}
 
 	// ファイルは成功時だけ確定し、借用した IWriter は閉じない。
@@ -221,13 +292,14 @@ namespace s3d::detail::Animation
 	template <class Detail, class Options>
 	[[nodiscard]]
 	bool Open(std::unique_ptr<Detail>& state, Error& error, const FilePathView path, IWriter* writer,
-		const Size size, const Options& options, const bool validOptions)
+		const Size size, const Options& options, const bool validOptions,
+		const Size maxSize = Size{ Image::MaxWidth, Image::MaxHeight })
 	{
 		state.reset();
 		error = Error::None_;
 		return Run(state, error, [&]
 		{
-			if ((size.x <= 0) || (Image::MaxWidth < size.x) || (size.y <= 0) || (Image::MaxHeight < size.y))
+			if ((size.x <= 0) || (maxSize.x < size.x) || (size.y <= 0) || (maxSize.y < size.y))
 			{
 				return Error::InvalidSize;
 			}

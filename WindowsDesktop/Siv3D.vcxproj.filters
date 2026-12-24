@@ -3018,6 +3018,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\GIFEncoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\AnimatedImageCanvas.hpp">
+      <Filter>src\Siv3D\ImageFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\AnimatedImageOutput.hpp">
       <Filter>src\Siv3D\ImageFormat</Filter>
     </ClInclude>
@@ -4031,6 +4034,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFCommon.hpp">
       <Filter>src\Siv3D\ImageFormat\TIFF</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPStream.hpp">
+      <Filter>src\Siv3D\ImageFormat\WebP</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\muparser\muParserBase.h">
       <Filter>src\ThirdParty\muparser</Filter>
@@ -7404,6 +7410,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedPNGWriter.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedWebPOptions.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedWebPWriter.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\MikkTSpace\mikktspace.h">
       <Filter>src\ThirdParty\MikkTSpace</Filter>
     </ClInclude>
@@ -8401,6 +8413,12 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFEncoder.cpp">
       <Filter>src\Siv3D\ImageFormat\TIFF</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPStream.cpp">
+      <Filter>src\Siv3D\ImageFormat\WebP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\SivAnimatedWebPWriter.cpp">
+      <Filter>src\Siv3D\ImageFormat\WebP</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\WebPDecoder.cpp">
       <Filter>src\Siv3D\ImageFormat\WebP</Filter>

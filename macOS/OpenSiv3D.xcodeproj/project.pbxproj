@@ -1145,8 +1145,10 @@
 		F9B800013034000000000006 /* ImageRegion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B800013034000000000005 /* ImageRegion.hpp */; };
 		21ED438F362248BA83D45AE2 /* ImageProcessingCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */; };
 		BDE0AAB38A15427FA5743949 /* ColorQuantization.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 29AD253272B64A889355BA01 /* ColorQuantization.hpp */; };
+		E2A04362A34E407686192A3C /* AnimatedImageCanvas.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 654F2C6F7792497BBF8EB80D /* AnimatedImageCanvas.hpp */; };
 		C025622A1AFF4FDC801E7170 /* AnimatedImageOutput.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B78DA766E8E040A5BC96F6A0 /* AnimatedImageOutput.hpp */; };
 		DFD5F12536FE45CE868B310D /* APNGStream.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 30B039D4771641359CD46610 /* APNGStream.hpp */; };
+		D39C70D3B1E3484699EC830F /* AnimatedWebPStream.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F5D430DFCDE74C3090AF87BE /* AnimatedWebPStream.hpp */; };
 		4630E415E43A47A4AFBFBDED /* GIFWriter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = DAF760CAB1E74F32909448CA /* GIFWriter.hpp */; };
 		F943AAE62E2A0A5F001B4D43 /* TextStyle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAE52E2A0A5F001B4D43 /* TextStyle.hpp */; };
 		F943AAE82E2A0A73001B4D43 /* TextStyle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAE72E2A0A73001B4D43 /* TextStyle.ipp */; };
@@ -2136,6 +2138,8 @@
 		F98605382BD1049D006A4C0F /* TGAEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F98605342BD1049D006A4C0F /* TGAEncoder.cpp */; };
 		40298E45583D48D0B489991A /* PPMEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 62AFFDBD6CAB412991B96CE3 /* PPMEncoder.cpp */; settings = {COMPILER_FLAGS = "$(SIV3D_PPM_OPTIMIZATION)"; }; };
 		57FBAC167AAF4D549C24DB35 /* TIFFEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 723F82682AAB47E9A04027F1 /* TIFFEncoder.cpp */; };
+		3CA67B5BAF954F61B86803B3 /* AnimatedWebPStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 38D7D190EEBC41ACA1FBD75B /* AnimatedWebPStream.cpp */; };
+		2AC62CE67B7C4FEC8DDF0B4C /* SivAnimatedWebPWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D5B6677CAF074268A4871404 /* SivAnimatedWebPWriter.cpp */; };
 		AAAFDD51640C439A88AD3CBD /* WebPDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0CDEF80658B342ACAFB10842 /* WebPDecoder.cpp */; };
 		20A649085FB249888B1FB4BB /* WebPEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F184E9040C0C4B7692EB1577 /* WebPEncoder.cpp */; };
 		F98605392BD1049D006A4C0F /* TGAHeader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605352BD1049D006A4C0F /* TGAHeader.hpp */; };
@@ -2655,6 +2659,7 @@
 		47618D823E5248F9AB09269F /* Test_AnimatedGIF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 21103A42903E4836B399B275 /* Test_AnimatedGIF.cpp */; };
 		F9AB0001302000000000000A /* Test_AnimatedImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AB0001302000000000000B /* Test_AnimatedImage.cpp */; };
 		36D3C84D31E14AACB55D3166 /* Test_AnimatedPNG.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B999FD4A6732472BA8977725 /* Test_AnimatedPNG.cpp */; };
+		F02B014FE5454423A4CD6D2A /* Test_AnimatedWebP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1050F771F49F4004BFC10D55 /* Test_AnimatedWebP.cpp */; };
 		F9AB0001302000000000000C /* AnimatedImageFrame.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB0001302000000000000D /* AnimatedImageFrame.hpp */; };
 		F9AB0001302000000000000E /* AnimatedImageDecodeError.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB0001302000000000000F /* AnimatedImageDecodeError.hpp */; };
 		F9AB00013020000000000010 /* AnimatedImageDecodeOptions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB00013020000000000011 /* AnimatedImageDecodeOptions.hpp */; };
@@ -2669,6 +2674,8 @@
 		F9AB00013020000000000020 /* AnimatedImageReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB00013020000000000021 /* AnimatedImageReader.hpp */; };
 		3DC0FB1CDD9C4325846630E1 /* AnimatedPNGOptions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9F085E5C30284297BE458D9B /* AnimatedPNGOptions.hpp */; };
 		14BAF0B0E964433DAC2EEBD6 /* AnimatedPNGWriter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D770BEA24518499F992F7064 /* AnimatedPNGWriter.hpp */; };
+		63CB0BCA330B43E49543E542 /* AnimatedWebPOptions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 24C30AA70A93478F8445482A /* AnimatedWebPOptions.hpp */; };
+		338217A45ED048C3A1ABA739 /* AnimatedWebPWriter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 583114C5B899438E98D865AA /* AnimatedWebPWriter.hpp */; };
 		F9AB00013020000000000022 /* AnimatedImageReader.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB00013020000000000023 /* AnimatedImageReader.ipp */; };
 		F9AB00013020000000000024 /* AnimatedImageInfo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB00013020000000000025 /* AnimatedImageInfo.hpp */; };
 		F9ADA8732FE314BA003EB3FA /* SivQuarterArcTable.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9ADA8712FE314BA003EB3FA /* SivQuarterArcTable.cpp */; };
@@ -4566,8 +4573,10 @@
 		F9B800013034000000000005 /* ImageRegion.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageRegion.hpp; sourceTree = "<group>"; };
 		E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageProcessingCommon.hpp; sourceTree = "<group>"; };
 		29AD253272B64A889355BA01 /* ColorQuantization.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ColorQuantization.hpp; sourceTree = "<group>"; };
+		654F2C6F7792497BBF8EB80D /* AnimatedImageCanvas.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageCanvas.hpp; sourceTree = "<group>"; };
 		B78DA766E8E040A5BC96F6A0 /* AnimatedImageOutput.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageOutput.hpp; sourceTree = "<group>"; };
 		30B039D4771641359CD46610 /* APNGStream.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = APNGStream.hpp; sourceTree = "<group>"; };
+		F5D430DFCDE74C3090AF87BE /* AnimatedWebPStream.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedWebPStream.hpp; sourceTree = "<group>"; };
 		DAF760CAB1E74F32909448CA /* GIFWriter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GIFWriter.hpp; sourceTree = "<group>"; };
 		F943AAE22E2A0A3F001B4D43 /* ImagePainting.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ImagePainting.cpp; sourceTree = "<group>"; };
 		F943AAE52E2A0A5F001B4D43 /* TextStyle.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextStyle.hpp; sourceTree = "<group>"; };
@@ -5445,6 +5454,8 @@
 		F98605342BD1049D006A4C0F /* TGAEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = TGAEncoder.cpp; sourceTree = "<group>"; };
 		62AFFDBD6CAB412991B96CE3 /* PPMEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = PPMEncoder.cpp; sourceTree = "<group>"; };
 		723F82682AAB47E9A04027F1 /* TIFFEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = TIFFEncoder.cpp; sourceTree = "<group>"; };
+		38D7D190EEBC41ACA1FBD75B /* AnimatedWebPStream.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AnimatedWebPStream.cpp; sourceTree = "<group>"; };
+		D5B6677CAF074268A4871404 /* SivAnimatedWebPWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivAnimatedWebPWriter.cpp; sourceTree = "<group>"; };
 		0CDEF80658B342ACAFB10842 /* WebPDecoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = WebPDecoder.cpp; sourceTree = "<group>"; };
 		F184E9040C0C4B7692EB1577 /* WebPEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = WebPEncoder.cpp; sourceTree = "<group>"; };
 		F98605352BD1049D006A4C0F /* TGAHeader.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = TGAHeader.hpp; sourceTree = "<group>"; };
@@ -6119,6 +6130,7 @@
 		21103A42903E4836B399B275 /* Test_AnimatedGIF.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AnimatedGIF.cpp; sourceTree = "<group>"; };
 		F9AB0001302000000000000B /* Test_AnimatedImage.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AnimatedImage.cpp; sourceTree = "<group>"; };
 		B999FD4A6732472BA8977725 /* Test_AnimatedPNG.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AnimatedPNG.cpp; sourceTree = "<group>"; };
+		1050F771F49F4004BFC10D55 /* Test_AnimatedWebP.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AnimatedWebP.cpp; sourceTree = "<group>"; };
 		F9AB0001302000000000000D /* AnimatedImageFrame.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageFrame.hpp; sourceTree = "<group>"; };
 		F9AB0001302000000000000F /* AnimatedImageDecodeError.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageDecodeError.hpp; sourceTree = "<group>"; };
 		F9AB00013020000000000011 /* AnimatedImageDecodeOptions.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageDecodeOptions.hpp; sourceTree = "<group>"; };
@@ -6133,6 +6145,8 @@
 		F9AB00013020000000000021 /* AnimatedImageReader.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageReader.hpp; sourceTree = "<group>"; };
 		9F085E5C30284297BE458D9B /* AnimatedPNGOptions.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedPNGOptions.hpp; sourceTree = "<group>"; };
 		D770BEA24518499F992F7064 /* AnimatedPNGWriter.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedPNGWriter.hpp; sourceTree = "<group>"; };
+		24C30AA70A93478F8445482A /* AnimatedWebPOptions.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedWebPOptions.hpp; sourceTree = "<group>"; };
+		583114C5B899438E98D865AA /* AnimatedWebPWriter.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedWebPWriter.hpp; sourceTree = "<group>"; };
 		F9AB00013020000000000023 /* AnimatedImageReader.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageReader.ipp; sourceTree = "<group>"; };
 		F9AB00013020000000000025 /* AnimatedImageInfo.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageInfo.hpp; sourceTree = "<group>"; };
 		F9ADA8712FE314BA003EB3FA /* SivQuarterArcTable.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivQuarterArcTable.cpp; sourceTree = "<group>"; };
@@ -7217,6 +7231,7 @@
 				21103A42903E4836B399B275 /* Test_AnimatedGIF.cpp */,
 				F9AB0001302000000000000B /* Test_AnimatedImage.cpp */,
 				B999FD4A6732472BA8977725 /* Test_AnimatedPNG.cpp */,
+				1050F771F49F4004BFC10D55 /* Test_AnimatedWebP.cpp */,
 				522CD432E4D84146AA5A322E /* Test_AppAutomation.cpp */,
 				2DF7CA162206DD52B60F2901 /* Test_Anchor.cpp */,
 				F90702B62B9DAEB900383E4D /* Test_Array.cpp */,
@@ -8235,6 +8250,8 @@
 				F9AB0001302000000000001B /* AnimatedImageReadStatus.hpp */,
 				9F085E5C30284297BE458D9B /* AnimatedPNGOptions.hpp */,
 				D770BEA24518499F992F7064 /* AnimatedPNGWriter.hpp */,
+				24C30AA70A93478F8445482A /* AnimatedWebPOptions.hpp */,
+				583114C5B899438E98D865AA /* AnimatedWebPWriter.hpp */,
 				F9070BBE2B9F175000383E4D /* Array.hpp */,
 				F9E794642C19B6D6002615BA /* ArrayAlgorithm.hpp */,
 				F9E794462C1973FC002615BA /* ArrayParallel.hpp */,
@@ -11100,6 +11117,7 @@
 		F9528C752BC05B5A00222F45 /* ImageFormat */ = {
 			isa = PBXGroup;
 			children = (
+				654F2C6F7792497BBF8EB80D /* AnimatedImageCanvas.hpp */,
 				B78DA766E8E040A5BC96F6A0 /* AnimatedImageOutput.hpp */,
 				F98605312BD10495006A4C0F /* SivImageFormat.cpp */,
 				F9B7D9FA2D8C729A002ABACE /* BCn */,
@@ -12472,6 +12490,9 @@
 		9330A4B011E64B8A9E04B0DD /* WebP */ = {
 			isa = PBXGroup;
 			children = (
+				F5D430DFCDE74C3090AF87BE /* AnimatedWebPStream.hpp */,
+				38D7D190EEBC41ACA1FBD75B /* AnimatedWebPStream.cpp */,
+				D5B6677CAF074268A4871404 /* SivAnimatedWebPWriter.cpp */,
 				0CDEF80658B342ACAFB10842 /* WebPDecoder.cpp */,
 				F184E9040C0C4B7692EB1577 /* WebPEncoder.cpp */,
 			);
@@ -15006,6 +15027,8 @@
 				F9AB00013020000000000020 /* AnimatedImageReader.hpp in Headers */,
 				3DC0FB1CDD9C4325846630E1 /* AnimatedPNGOptions.hpp in Headers */,
 				14BAF0B0E964433DAC2EEBD6 /* AnimatedPNGWriter.hpp in Headers */,
+				63CB0BCA330B43E49543E542 /* AnimatedWebPOptions.hpp in Headers */,
+				338217A45ED048C3A1ABA739 /* AnimatedWebPWriter.hpp in Headers */,
 				F9AB00013020000000000022 /* AnimatedImageReader.ipp in Headers */,
 				B3B3138CF6AE49A4A1268DBA /* Zlib.ipp in Headers */,
 				30836D1CDBEC4AE59188361B /* ZIPReader.ipp in Headers */,
@@ -15705,8 +15728,10 @@
 				F9B800013034000000000006 /* ImageRegion.hpp in Headers */,
 				21ED438F362248BA83D45AE2 /* ImageProcessingCommon.hpp in Headers */,
 				BDE0AAB38A15427FA5743949 /* ColorQuantization.hpp in Headers */,
+				E2A04362A34E407686192A3C /* AnimatedImageCanvas.hpp in Headers */,
 				C025622A1AFF4FDC801E7170 /* AnimatedImageOutput.hpp in Headers */,
 				DFD5F12536FE45CE868B310D /* APNGStream.hpp in Headers */,
+				D39C70D3B1E3484699EC830F /* AnimatedWebPStream.hpp in Headers */,
 				4630E415E43A47A4AFBFBDED /* GIFWriter.hpp in Headers */,
 				F9797DE22F6275F900518D26 /* PDFDocument.hpp in Headers */,
 				F9797DE32F6275F900518D26 /* PDFLinkInfo.hpp in Headers */,
@@ -17125,6 +17150,7 @@
 				47618D823E5248F9AB09269F /* Test_AnimatedGIF.cpp in Sources */,
 				F9AB0001302000000000000A /* Test_AnimatedImage.cpp in Sources */,
 				36D3C84D31E14AACB55D3166 /* Test_AnimatedPNG.cpp in Sources */,
+				F02B014FE5454423A4CD6D2A /* Test_AnimatedWebP.cpp in Sources */,
 				82C01CE0A8F141D3A80924F5 /* Test_AppAutomation.cpp in Sources */,
 				9C52C3FFAE301514F5DDD89C /* Test_Anchor.cpp in Sources */,
 				F90702F62B9DAEB900383E4D /* Test_Array.cpp in Sources */,
@@ -18170,6 +18196,8 @@
 				F98605382BD1049D006A4C0F /* TGAEncoder.cpp in Sources */,
 				40298E45583D48D0B489991A /* PPMEncoder.cpp in Sources */,
 				57FBAC167AAF4D549C24DB35 /* TIFFEncoder.cpp in Sources */,
+				3CA67B5BAF954F61B86803B3 /* AnimatedWebPStream.cpp in Sources */,
+				2AC62CE67B7C4FEC8DDF0B4C /* SivAnimatedWebPWriter.cpp in Sources */,
 				AAAFDD51640C439A88AD3CBD /* WebPDecoder.cpp in Sources */,
 				20A649085FB249888B1FB4BB /* WebPEncoder.cpp in Sources */,
 				F9797EB22F667F3300518D26 /* CMediaTranscoder.cpp in Sources */,

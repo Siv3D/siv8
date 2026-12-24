@@ -15,7 +15,7 @@
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Utility.hpp>
-# include <ThirdParty-prebuilt/libwebp/webp/encode.h>
+# include "AnimatedWebPStream.hpp"
 # include <array>
 
 namespace s3d
@@ -44,13 +44,14 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool WriteWebP(const Image& image, IWriter& writer, const Optional<int32> lossyQuality)
+		static WebPEncodingError EncodePixels(const Size size, const Color* pixels, const size_t strideBytes,
+			const Optional<int32> lossyQuality, WebPWriterFunction write, void* context) noexcept
 		{
 			WebPConfig config;
 			WebPPicture picture;
 			if ((not ::WebPConfigInit(&config)) || (not ::WebPPictureInit(&picture)))
 			{
-				return false;
+				return VP8_ENC_ERROR_INVALID_CONFIGURATION;
 			}
 			const ScopeExit cleanup{ [&] { ::WebPPictureFree(&picture); } };
 
@@ -67,12 +68,22 @@ namespace s3d
 				config.exact = 1;
 			}
 
-			picture.width = image.width();
-			picture.height = image.height();
-			picture.writer = WriteWebPChunk;
-			picture.custom_ptr = &writer;
-			return (::WebPPictureImportRGBA(&picture, image.dataAsUint8(), static_cast<int>(image.bytesPerRow()))
-				&& ::WebPEncode(&config, &picture));
+			picture.width = size.x;
+			picture.height = size.y;
+			picture.writer = write;
+			picture.custom_ptr = context;
+			if (not ::WebPPictureImportRGBA(&picture, reinterpret_cast<const uint8*>(pixels), static_cast<int>(strideBytes)))
+			{
+				return VP8_ENC_ERROR_OUT_OF_MEMORY;
+			}
+			return (::WebPEncode(&config, &picture) ? VP8_ENC_OK : picture.error_code);
+		}
+
+		[[nodiscard]]
+		static bool WriteWebP(const Image& image, IWriter& writer, const Optional<int32> lossyQuality) noexcept
+		{
+			return (EncodePixels(image.size(), image.data(), image.bytesPerRow(),
+				lossyQuality, WriteWebPChunk, &writer) == VP8_ENC_OK);
 		}
 
 		[[nodiscard]]
@@ -105,6 +116,28 @@ namespace s3d
 			}
 
 			return writer.extractBlob();
+		}
+	}
+
+	AnimatedImageEncodeError detail::AnimatedWebPStream::compressFrame(const Size size,
+		const Color* pixels, const size_t strideBytes) noexcept
+	{
+		// 直前の出力の容量を再利用する。libwebp のメモリ出力が失敗するのはバッファを拡張できない場合。
+		m_frame.size = 0;
+		switch (EncodePixels(size, pixels, strideBytes, m_lossyQuality, ::WebPMemoryWrite, &m_frame))
+		{
+		case VP8_ENC_OK:
+			return AnimatedImageEncodeError::None_;
+		case VP8_ENC_ERROR_BAD_WRITE:
+		case VP8_ENC_ERROR_OUT_OF_MEMORY:
+		case VP8_ENC_ERROR_BITSTREAM_OUT_OF_MEMORY:
+			return AnimatedImageEncodeError::OutOfMemory;
+		case VP8_ENC_ERROR_PARTITION0_OVERFLOW:
+		case VP8_ENC_ERROR_PARTITION_OVERFLOW:
+		case VP8_ENC_ERROR_FILE_TOO_BIG:
+			return AnimatedImageEncodeError::OutputTooLarge;
+		default:
+			return AnimatedImageEncodeError::EncodeFailed;
 		}
 	}
 

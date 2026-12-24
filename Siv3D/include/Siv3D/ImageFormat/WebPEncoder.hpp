@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <Siv3D/AnimatedImage.hpp>
+# include <Siv3D/AnimatedWebPOptions.hpp>
 # include <Siv3D/IImageEncoder.hpp>
 
 namespace s3d
@@ -20,9 +22,10 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief WebP 静止画のエンコーダ
-	/// @remark 格納値を未乗算の RGBA として扱います。乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
-	/// @remark save() と encode() は完全に透明な画素の RGB も含めて可逆圧縮します。
+	/// @brief WebP の静止画とアニメーションのエンコーダ
+	/// @remark 静止画では格納値を未乗算の RGBA として扱います。乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
+	/// アニメーションでは既定でアルファ乗算済みの入力を想定します。
+	/// @remark save() と encode() は未乗算の RGBA を完全に透明な画素の RGB も含めて可逆圧縮します。
 	/// 写真などでファイルサイズを抑えたい場合は saveLossy() または encodeLossy() で RGB を非可逆圧縮できます。
 	/// 品質 100 でも RGB の一致は保証されません。アルファ値はどちらの方式でも保持します。
 	/// @remark 空の画像、幅または高さが 16,383 ピクセルを超える画像では書き込みを行いません。
@@ -129,5 +132,58 @@ namespace s3d
 		/// @return WebP データ。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encodeLossy(const Image& image, int32 quality = DefaultQuality) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	AnimatedImage
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @anchor animated_webp_encode
+		/// @brief アニメーション画像を WebP 形式で可逆保存します。
+		/// @param animation 1 枚以上のアニメーション。総再生回数は 0（無限）または 1～65,535。1 枚だけの場合は 1 回です。
+		/// @param path 保存先のパス。使用できるパスと親ディレクトリの扱いは @ref animated_webp_open と同じです。
+		/// @param options 保存設定
+		/// @return 保存に成功した場合 true。失敗した場合は既存ファイルを保持します。
+		/// @remark 可逆圧縮では直前の画像との差分だけを保存します。同じ画像が続いても枚数と各表示時間を保ちます。
+		/// 1 枚ずつ生成しながら保存するときは AnimatedWebPWriter を使います。
+		/// @see @ref animated_webp_options
+		bool save(const AnimatedImage& animation, FilePathView path, const AnimatedWebPEncodeOptions& options = {}) const;
+
+		/// @anchor animated_webp_lossy
+		/// @brief 各フレームの RGB を非可逆圧縮してアニメーション WebP を保存します。
+		/// @param quality 品質（0～100 に制限され、大きいほど高画質）
+		/// @return 保存に成功した場合 true。失敗した場合は既存ファイルを保持します。
+		/// @remark すべてのフレームを全面で保存します。画面の一部だけが変わる場合は可逆圧縮の方が小さくなることがあります。
+		/// @see @ref animated_webp_encode
+		bool saveLossy(const AnimatedImage& animation, FilePathView path, int32 quality = DefaultQuality,
+			const AnimatedWebPEncodeOptions& options = {}) const;
+
+		/// @anchor animated_webp_writer_encode
+		/// @brief アニメーション WebP を可逆圧縮して writer の現在位置から書き込みます。
+		/// @return 書き込みに成功した場合 true。失敗した場合は出力の一部が残ることがあります。
+		/// @remark シークできない出力先では圧縮結果全体をメモリに保持してから書き込みます。
+		/// @see @ref animated_webp_encode
+		bool encode(const AnimatedImage& animation, IWriter& writer, const AnimatedWebPEncodeOptions& options = {}) const;
+
+		/// @brief アニメーション WebP を可逆圧縮します。
+		/// @return WebP データ。失敗した場合は空の Blob
+		/// @see @ref animated_webp_encode
+		[[nodiscard]]
+		Blob encode(const AnimatedImage& animation, const AnimatedWebPEncodeOptions& options = {}) const;
+
+		/// @brief アニメーション WebP を非可逆圧縮して writer の現在位置から書き込みます。
+		/// @return 書き込みに成功した場合 true
+		/// @see @ref animated_webp_lossy
+		/// @see @ref animated_webp_writer_encode
+		bool encodeLossy(const AnimatedImage& animation, IWriter& writer, int32 quality = DefaultQuality,
+			const AnimatedWebPEncodeOptions& options = {}) const;
+
+		/// @brief アニメーション WebP を非可逆圧縮します。
+		/// @return WebP データ。失敗した場合は空の Blob
+		/// @see @ref animated_webp_lossy
+		[[nodiscard]]
+		Blob encodeLossy(const AnimatedImage& animation, int32 quality = DefaultQuality,
+			const AnimatedWebPEncodeOptions& options = {}) const;
 	};
 }
