@@ -13,6 +13,7 @@
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/Utility.hpp>
 # include "../AudioReaderCursor.hpp"
+# include "../PCMReader.hpp"
 # include "WAVFormat.hpp"
 
 namespace s3d
@@ -127,77 +128,6 @@ namespace s3d
 
 			return WAVHeader{ format, chunk.chunkSize };
 		}
-
-		[[nodiscard]]
-		static constexpr float PCMUint8ToFloat32(const uint8 value) noexcept
-		{
-			return ((static_cast<float>(value) - 128.0f) / 128.0f);
-		}
-
-		[[nodiscard]]
-		static constexpr int32 PCMInt24ToInt32(const PCMInt24& value) noexcept
-		{
-			const uint32 u = (static_cast<uint32>(value.b[0]))
-				| (static_cast<uint32>(value.b[1]) << 8)
-				| (static_cast<uint32>(value.b[2]) << 16);
-
-			return ((u & 0x00800000u)
-				? static_cast<int32>(u | 0xFF000000u)
-				: static_cast<int32>(u));
-		}
-
-		[[nodiscard]]
-		static constexpr float PCMInt24ToFloat32(const PCMInt24& value) noexcept
-		{
-			const int32 s = PCMInt24ToInt32(value);
-			return ((s < 0) ? (static_cast<float>(s) / 8388608.0f) : (static_cast<float>(s) / 8388607.0f));
-		}
-
-		[[nodiscard]]
-		static constexpr float PCMInt32ToFloat32(const int32 value) noexcept
-		{
-			return ((value < 0) ? (static_cast<float>(value) / 2147483648.0f) : (static_cast<float>(value) / 2147483647.0f));
-		}
-
-		template <class Sample, auto Convert>
-		[[nodiscard]]
-		static Wave ReadFrames(IReader& reader, const FormatHeader& format, const size_t numFrames)
-		{
-			constexpr size_t BufferFrameCount = 4096;
-			const size_t channels = format.channels;
-			Wave wave{ numFrames, Arg::sampleRate = format.sampleRate };
-			auto buffer = std::make_unique_for_overwrite<Sample[]>(Min(numFrames, BufferFrameCount) * channels);
-
-			for (size_t offset = 0; offset < numFrames;)
-			{
-				const size_t frames = Min((numFrames - offset), BufferFrameCount);
-				if (not reader.readFully(buffer.get(), static_cast<int64>(frames * channels * sizeof(Sample))))
-				{
-					LOG_FAIL("WAVDecoder: Incomplete sample data");
-					return{};
-				}
-
-				StereoSampleFloat32* const dst = (wave.data() + offset);
-				if (channels == 1)
-				{
-					for (size_t i = 0; i < frames; ++i)
-					{
-						dst[i].set(Convert(buffer[i]));
-					}
-				}
-				else
-				{
-					for (size_t i = 0; i < frames; ++i)
-					{
-						dst[i].set(Convert(buffer[i * 2]), Convert(buffer[i * 2 + 1]));
-					}
-				}
-
-				offset += frames;
-			}
-
-			return wave;
-		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -296,48 +226,12 @@ namespace s3d
 		}
 
 		const auto& format = header->format;
-		const size_t numFrames = header->frameCount();
-		if (format.formatID == WAVE_FORMAT_PCM)
+		const detail::PCMReader pcm{ *reader, header->frameCount(), format.sampleRate, format.channels };
+		if (format.formatID == WAVE_FORMAT_IEEE_FLOAT)
 		{
-			switch (format.bitsPerSample)
-			{
-			case 8:
-				return ReadFrames<uint8, PCMUint8ToFloat32>(*reader, format, numFrames);
-			case 16:
-				return ReadFrames<int16, StereoSampleInt16::Int16ToFloat32>(*reader, format, numFrames);
-			case 24:
-				return ReadFrames<PCMInt24, PCMInt24ToFloat32>(*reader, format, numFrames);
-			case 32:
-				return ReadFrames<int32, PCMInt32ToFloat32>(*reader, format, numFrames);
-			}
-		}
-		else if (format.formatID == WAVE_FORMAT_IEEE_FLOAT)
-		{
-			constexpr auto ToFloat = [](const auto x) { return static_cast<float>(x); };
-			if (format.bitsPerSample == 32)
-			{
-				if (format.channels == 2)
-				{
-					Wave wave{ numFrames, Arg::sampleRate = format.sampleRate };
-					if (not reader->readFully(wave.data(), header->dataSize))
-					{
-						LOG_FAIL("WAVDecoder: Incomplete sample data");
-						return{};
-					}
-
-					return wave;
-				}
-
-				return ReadFrames<float, ToFloat>(*reader, format, numFrames);
-			}
-			else if (format.bitsPerSample == 64)
-			{
-				return ReadFrames<double, ToFloat>(*reader, format, numFrames);
-			}
+			return pcm.readFloat<std::endian::little>(format.bitsPerSample);
 		}
 
-		LOG_FAIL(fmt::format("Unsupported WAV format: formatID = {0}, channels = {1}, bitsPerSample = {2}",
-			format.formatID, format.channels, format.bitsPerSample));
-		return{};
+		return ((format.bitsPerSample == 8) ? pcm.readUnsigned8() : pcm.readSigned<std::endian::little>(format.bitsPerSample));
 	}
 }

@@ -96,7 +96,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 		//
 		//	音声ファイル
-		//	AAC, FLAC, MIDI, MP3, Ogg Vorbis, Opus, WAV, WMA, AllAudioFiles
+		//	AAC, AIFF, FLAC, MIDI, MP3, Ogg Vorbis, Opus, WAV, WMA, AllAudioFiles
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -104,6 +104,11 @@ namespace s3d
 		/// @return `FileDialogFilter{ U"AAC",{ U"aac", U"m4a" } }`
 		[[nodiscard]]
 		static constexpr FileDialogFilter AAC();
+
+		/// @brief AIFF・AIFF-C ファイル用の拡張子フィルタを返します。
+		/// @return `FileDialogFilter{ U"AIFF", { U"aif", U"aiff", U"aifc" } }`
+		[[nodiscard]]
+		static constexpr FileDialogFilter AIFF();
 
 		/// @brief FLAC ファイル用の拡張子フィルタを返します。
 		/// @return `FileDialogFilter{ U"FLAC",{ U"flac" } }`
@@ -141,7 +146,7 @@ namespace s3d
 		static constexpr FileDialogFilter WMA();
 
 		/// @brief すべてのオーディオファイル用の拡張子フィルタを返します。
-		/// @return `FileDialogFilter{ U"All Audio Files",{ U"wav", U"mp3", U"aac", U"m4a", U"ogg", U"opus", U"mid", (+プラットフォームに応じた追加のフォーマット) } }`
+		/// @return AIFF・AIFF-C を含む音声ファイル用のフィルタ。拡張子の一覧はプラットフォームによって異なります。
 		[[nodiscard]]
 		static constexpr FileDialogFilter AllAudioFiles();
 

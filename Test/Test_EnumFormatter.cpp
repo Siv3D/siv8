@@ -302,6 +302,7 @@ TEST_CASE("EnumFormatter")
 			std::pair{ AudioFormat::WMA, StringView{ U"WMA" } },
 			std::pair{ AudioFormat::FLAC, StringView{ U"FLAC" } },
 			std::pair{ AudioFormat::MIDI, StringView{ U"MIDI" } },
+			std::pair{ AudioFormat::AIFF, StringView{ U"AIFF" } },
 		};
 
 		CheckEnumFormatter(Cases);

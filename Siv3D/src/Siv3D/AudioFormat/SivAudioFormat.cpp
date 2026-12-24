@@ -32,6 +32,7 @@ namespace s3d
 			U"WMA"_sv,
 			U"FLAC"_sv,
 			U"MIDI"_sv,
+			U"AIFF"_sv,
 		};
 	}
 

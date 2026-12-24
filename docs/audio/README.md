@@ -58,6 +58,23 @@ scans the entire stream. The bundled header widens the Xing/Info packet
 count before multiplication. Check this when upgrading dr_mp3 with the
 [codec tests](../../Test/Test_AudioCodecIO.cpp).
 
+### AIFF and AIFF-C import
+
+The [AIFF decoder](../../Siv3D/include/Siv3D/AudioFormat/AIFFDecoder.hpp) shares
+the [PCM reader](../../Siv3D/src/Siv3D/AudioFormat/PCMReader.hpp) with WAV.
+AIFF integers are big-endian and signed even at 8 bits. AIFF-C `sowt`
+switches the samples to little-endian. Chunk headers stay big-endian.
+Convert the extended 80-bit sample rate directly to integer Hz so rounding
+does not lose the distinction between a half Hz and the value just below it.
+
+Use the frame count in `COMM` and check that the samples fit in `SSND` after
+its offset. The chunks can occur in either order. An empty file can omit
+`SSND`. Count the pad between chunks when locating the next header. Core Audio
+can omit the final pad from the declared `FORM` size. See the
+[format tests](../../Test/Test_AIFFDecoder.cpp) and Apple's
+[AIFF](https://mmsp.ece.mcgill.ca/Documents/AudioFormats/AIFF/Docs/AIFF-1.3.pdf)
+and [AIFF-C](https://nagasm.org/ASL/sound05/aifc.pdf) specifications.
+
 ### AAC and MP3 export
 
 [AAC](../../Siv3D/include/Siv3D/AudioFormat/AACEncoder.hpp) writes ADTS

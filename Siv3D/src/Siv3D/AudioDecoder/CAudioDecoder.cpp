@@ -18,6 +18,7 @@
 # include <Siv3D/AudioFormat/FLACDecoder.hpp>
 # include <Siv3D/AudioFormat/OggVorbisDecoder.hpp>
 # include <Siv3D/AudioFormat/OpusDecoder.hpp>
+# include <Siv3D/AudioFormat/AIFFDecoder.hpp>
 # include <Siv3D/AudioFormat/MP3Decoder.hpp>
 
 namespace s3d
@@ -44,16 +45,21 @@ namespace s3d
 			uint8 header[IAudioDecoder::RequiredHeaderBytes]{};
 			const int64 pos = reader.getPos();
 			const int64 available = Min<int64>((reader.size() - pos), sizeof(header));
-			if ((available < 42) || (not reader.lookaheadFully(header, pos, available)))
+			if ((available < 38) || (not reader.lookaheadFully(header, pos, available)))
 			{
 				return decoders.end();
 			}
 
 			if (available < static_cast<int64>(sizeof(header)))
 			{
-				// FLAC STREAMINFO, an empty WAV and an Opus identification page can fit in 42, 44 and 47 bytes.
-				// Keep the full-header guarantee for other decoders.
-				if (FLACDecoder{}.isHeader(header))
+				// Empty AIFF and WAV, FLAC STREAMINFO and an Opus identification page
+				// can fit in fewer bytes. Keep the full-header guarantee for other decoders.
+				if (AIFFDecoder{}.isHeader(header))
+				{
+					return FindDecoderByName(decoders, U"AIFF"_sv);
+				}
+
+				if ((42 <= available) && FLACDecoder{}.isHeader(header))
 				{
 					return FindDecoderByName(decoders, U"FLAC"_sv);
 				}
@@ -125,6 +131,7 @@ namespace s3d
 		LOG_SCOPED_DEBUG("CAudioDecoder::init()");
 
 		m_decoders.push_back(std::make_unique<WAVDecoder>());
+		m_decoders.push_back(std::make_unique<AIFFDecoder>());
 		m_decoders.push_back(std::make_unique<FLACDecoder>());
 		m_decoders.push_back(std::make_unique<OggVorbisDecoder>());
 		m_decoders.push_back(std::make_unique<OpusDecoder>());

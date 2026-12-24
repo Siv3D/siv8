@@ -87,6 +87,11 @@ namespace s3d
 		return{ U"AAC", { U"aac", U"m4a" } };
 	}
 
+	constexpr FileDialogFilter FileDialogFilter::AIFF()
+	{
+		return{ U"AIFF", { U"aif", U"aiff", U"aifc" } };
+	}
+
 	constexpr FileDialogFilter FileDialogFilter::FLAC()
 	{
 		return{ U"FLAC", { U"flac" } };
@@ -124,7 +129,7 @@ namespace s3d
 
 	constexpr FileDialogFilter FileDialogFilter::AllAudioFiles()
 	{
-		return{ U"All Audio Files",{ U"wav", U"mp3", U"aac", U"m4a", U"ogg", U"opus", U"mid",
+		return{ U"All Audio Files",{ U"wav", U"aif", U"aiff", U"aifc", U"mp3", U"aac", U"m4a", U"ogg", U"opus", U"mid",
 		# if SIV3D_PLATFORM(WINDOWS)
 				U"wma",
 				U"flac"

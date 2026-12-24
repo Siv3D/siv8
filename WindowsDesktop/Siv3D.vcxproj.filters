@@ -1420,6 +1420,9 @@
     <Filter Include="src\Siv3D\AudioFormat\AAC">
       <UniqueIdentifier>{7c669ebd-a4a4-4cbf-a7b6-b03677be4aec}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\AudioFormat\AIFF">
+      <UniqueIdentifier>{afc10a45-0543-4df5-bc48-50ca112e7bb9}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\AudioFormat\FLAC">
       <UniqueIdentifier>{60ee1450-5907-4d6c-9965-04a21f8c116a}</UniqueIdentifier>
     </Filter>
@@ -6543,6 +6546,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACEncoder.hpp">
       <Filter>include\Siv3D\AudioFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AIFFDecoder.hpp">
+      <Filter>include\Siv3D\AudioFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\FLACDecoder.hpp">
       <Filter>include\Siv3D\AudioFormat</Filter>
     </ClInclude>
@@ -6658,6 +6664,9 @@
       <Filter>src\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReaderCursor.hpp">
+      <Filter>src\Siv3D\AudioFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\PCMReader.hpp">
       <Filter>src\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\OggReader.hpp">
@@ -9619,6 +9628,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACEncoder.cpp">
       <Filter>src\Siv3D\AudioFormat\AAC</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AIFF\AIFFDecoder.cpp">
+      <Filter>src\Siv3D\AudioFormat\AIFF</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\FLAC\FLACDecoder.cpp">
       <Filter>src\Siv3D\AudioFormat\FLAC</Filter>
