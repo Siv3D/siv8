@@ -138,6 +138,15 @@ namespace s3d
 
 				return 0;
 			}
+		case WM_ACTIVATEAPP:
+			{
+				if (engineAvailable && (not wParam) && pWindow->isShowingMessageBox() && ::IsWindowVisible(hWnd))
+				{
+					SIV3D_ENGINE(UserAction)->reportUserActions(UserAction::WindowDeactivated);
+				}
+
+				break;
+			}
 		case WM_SETFOCUS:
 			{
 				LOG_DEBUG("WM_SETFOCUS");
@@ -182,7 +191,14 @@ namespace s3d
 				if (const uint32 hitTest = (lParam & 0xFFFF);
 					(hitTest == HTCLIENT))
 				{
-					SIV3D_ENGINE(CursorStyle)->onSetCursor();
+					if (pWindow->isShowingMessageBox())
+					{
+						::SetCursor(::LoadCursorW(nullptr, IDC_ARROW));
+					}
+					else
+					{
+						SIV3D_ENGINE(CursorStyle)->onSetCursor();
+					}
 
 					return 1;
 				}

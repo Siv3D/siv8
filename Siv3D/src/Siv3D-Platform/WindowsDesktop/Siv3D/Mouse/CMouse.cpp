@@ -100,6 +100,27 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	onDialogClosed
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CMouse::onDialogClosed()
+	{
+		for (auto& state : m_mouseButton.states)
+		{
+			state.reset();
+		}
+
+		// A disabled owner may never receive the end of a touch or drag.
+		const std::scoped_lock lock{ m_touch.mutex, m_wheel.mutex };
+		m_touch.currentPrimaryTouchID.reset();
+		m_touch.primaryTouchScreenPos.reset();
+		m_wheel.wheelInternal = Vec2{ 0, 0 };
+		m_wheel.wheel = Vec2{ 0, 0 };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	getInputState
 	//
 	////////////////////////////////////////////////////////////////

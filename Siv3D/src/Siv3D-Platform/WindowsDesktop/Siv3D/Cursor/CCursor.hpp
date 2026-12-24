@@ -14,7 +14,7 @@
 # include <Siv3D/Cursor/ICursor.hpp>
 # include <Siv3D/Cursor/HighTemporalResolutionCursor.hpp>
 # include <Siv3D/Cursor/CursorTransform.hpp>
-# include <Siv3D/Windows/MinWindows.hpp>
+# include <Siv3D/Windows/Windows.hpp>
 
 namespace s3d
 {
@@ -53,6 +53,11 @@ namespace s3d
 		bool isClippedToWindow() const noexcept override;
 
 		void clipToWindow(bool clip) override;
+
+		// Temporarily lift clipping without changing the application's request.
+		void suspendClipping() const noexcept;
+
+		void restoreClipping() const noexcept;
 
 		void setCapture(bool captured) noexcept override;
 

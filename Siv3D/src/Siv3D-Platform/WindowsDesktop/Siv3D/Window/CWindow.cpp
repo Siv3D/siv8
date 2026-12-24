@@ -509,6 +509,7 @@ namespace s3d
 			::ValidateRect(m_hWnd, nullptr);
 		}
 
+		m_restoreTopmost = false;
 		m_osState.fullscreen = fullscreen;
 
 		return true;
@@ -680,13 +681,15 @@ namespace s3d
 	{
 		LOG_DEBUG(fmt::format("CWindow::onFocus(focused = {})", focused));
 
-		if (not focused)
+		// The owned dialog takes focus even when the application stays active.
+		if ((not focused) && (not m_showingMessageBox))
 		{
 			SIV3D_ENGINE(UserAction)->reportUserActions(UserAction::WindowDeactivated);
 		}
 
 		if (focused)
 		{
+			restoreFullscreenTopmost();
 			SIV3D_ENGINE(Console)->clearSelection();
 		}
 

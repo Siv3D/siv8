@@ -123,7 +123,9 @@
     <ClCompile Include="..\Test\Test_MetalScreenCapture.cpp" />
     <ClCompile Include="..\Test\Test_GLFW.cpp" />
     <ClCompile Include="..\Test\Test_ScreenCoordinates.cpp" />
-    <ClCompile Include="..\Test\Test_Keyboard.cpp" />
+    <ClCompile Include="..\Test\Test_Keyboard.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_MetalFrameErrors.cpp" />
     <ClCompile Include="..\Test\Test_ScenePresentation.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -454,6 +456,7 @@
     <ClCompile Include="..\Test\Test_ParallelHashmap.cpp" />
     <ClCompile Include="..\Test\Test_Indexed.cpp" />
     <ClCompile Include="..\Test\Test_Memory.cpp" />
+    <ClCompile Include="..\Test\Test_MessageBox.cpp" />
     <ClCompile Include="..\Test\Test_NamedParameter.cpp" />
     <ClCompile Include="..\Test\Test_Step.cpp" />
     <ClCompile Include="..\Test\Test_Step2D.cpp" />

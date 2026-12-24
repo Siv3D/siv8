@@ -13,6 +13,7 @@
 # include <atomic>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <Siv3D/MessageBox/MessageBoxDetail.hpp>
 # include <Siv3D/WindowState.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/Windows/Windows.hpp>
@@ -105,6 +106,12 @@ namespace s3d
 
 		void onFocus(bool focused);
 
+		[[nodiscard]]
+		bool isShowingMessageBox() const noexcept { return m_showingMessageBox; }
+
+		// HWND thread, outside any state update or nested message loop.
+		MessageBoxResult showMessageBox(StringView title, StringView text, MessageBoxStyle style, detail::MessageBoxButtons buttons);
+
 		void onFrameBufferResize(Size size);
 
 		void onBoundsUpdate();
@@ -146,6 +153,12 @@ namespace s3d
 		RECT m_storedWindowRect{ 0, 0, 0, 0 };
 
 		bool m_fullscreenTransition = false;
+
+		bool m_showingMessageBox = false;
+
+		bool m_restoreTopmost = false;
+
+		void restoreFullscreenTopmost();
 
 		enum class ToggleFullscreenState : uint8
 		{

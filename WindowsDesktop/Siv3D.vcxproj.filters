@@ -715,6 +715,9 @@
     <Filter Include="src\Siv3D\Troubleshooting">
       <UniqueIdentifier>{c7cb5a5b-4bff-4f63-bd32-bdc4a35ba18a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\MessageBox">
+      <UniqueIdentifier>{bf6b9b4f-36fa-4784-9c76-35691268a4b6}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\MessageBox">
       <UniqueIdentifier>{ba5724d4-7c5e-4dda-90be-d377904c6454}</UniqueIdentifier>
     </Filter>
@@ -4220,6 +4223,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\FreestandingMessageBox\FreestandingMessageBox.hpp">
       <Filter>src\Siv3D\FreestandingMessageBox</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\MessageBox\MessageBoxDetail.hpp">
+      <Filter>src\Siv3D\MessageBox</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\UserInfo.hpp">
       <Filter>include\Siv3D</Filter>
@@ -8536,6 +8542,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\FreestandingMessageBox\FreestandingMessageBox.cpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\FreestandingMessageBox</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MessageBox\SivMessageBox_Windows.cpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MessageBox</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\UserInfo\SivUserInfo.cpp">
       <Filter>src\Siv3D\UserInfo</Filter>

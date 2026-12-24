@@ -112,6 +112,38 @@ conversion and cross-DPI centering):
   before releasing its handle. Changing a cursor must not publish new window
   geometry midway through an engine frame.
 
+## Native message boxes
+
+[Dialog functions](../../Siv3D/include/Siv3D/MessageBox.hpp) block the caller
+on the thread running `Main()`. Use the [shared title and response rules](../../Siv3D/src/Siv3D/MessageBox/MessageBoxDetail.hpp).
+An omitted title is independent of the changing game caption. Explicit empty
+titles stay empty. Validate the native response against the requested buttons
+before treating it as a user decision. Keep initialization and fatal-error
+reporting usable without a renderer or a live owner.
+
+On Windows the [task dialog](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/MessageBox/SivMessageBox_Windows.cpp)
+runs from the outer HWND pump. A geometry command would hold a state update
+open for the entire modal loop. Keep the visible game HWND as owner so the
+dialog cannot fall behind it. Before the first frame the hidden HWND stays
+hidden. Reject a minimized owner to avoid covering an unowned dialog on
+restore. Common Controls v6 is selected by the application manifest.
+
+- Drop only the fullscreen owner's topmost flag during the call so other
+  applications can come forward. Restore it on return or focus regain while
+  still fullscreen. Do not leave fullscreen, apply Scene changes or advance
+  an engine frame.
+- The modal focus transfer produces `WM_KILLFOCUS` even if the application
+  stays active. While the owned dialog is open, use `WM_ACTIVATEAPP` to report
+  actual deactivation. Keep pending termination and fullscreen requests intact.
+- Release cursor confinement for the dialog. When it closes, suppress held
+  virtual keys (including mouse buttons) until release so dismissing with Esc
+  cannot terminate the game. Reapply confinement only to the foreground game.
+
+Exercise the [manual program](../../Test/Manual/MessageBox.md) on mixed-DPI
+displays. Verify the dialog and another application's window can each receive
+input when active. Check the returned result, first resumed frame, rendered
+pixels and window placement after leaving fullscreen.
+
 ## Validation
 
 - [DragDrop](../../Test/Test_DragDrop_Windows.cpp) and

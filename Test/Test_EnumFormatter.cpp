@@ -169,6 +169,7 @@ TEST_CASE("EnumFormatter")
 	{
 		static constexpr std::array Cases =
 		{
+			std::pair{ MessageBoxResult::Failed, StringView{ U"Failed" } },
 			std::pair{ MessageBoxResult::Ok, StringView{ U"Ok" } },
 			std::pair{ MessageBoxResult::Cancel, StringView{ U"Cancel" } },
 			std::pair{ MessageBoxResult::Yes, StringView{ U"Yes" } },

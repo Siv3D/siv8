@@ -19,12 +19,12 @@ namespace s3d
 	{
 		void ShowInfo(const std::string_view text)
 		{
-			System::MessageBoxOK(U"Siv3D Engine", Unicode::FromUTF8(text), MessageBoxStyle::Info);
+			Dialog::ShowMessage(U"Siv3D Engine", Unicode::FromUTF8(text), MessageBoxStyle::Info);
 		}
 
 		void ShowError(const std::string_view text)
 		{
-			System::MessageBoxOK(U"Siv3D Engine", Unicode::FromUTF8(text), MessageBoxStyle::Error);
+			Dialog::ShowMessage(U"Siv3D Engine", Unicode::FromUTF8(text), MessageBoxStyle::Error);
 		}
 	}
 }

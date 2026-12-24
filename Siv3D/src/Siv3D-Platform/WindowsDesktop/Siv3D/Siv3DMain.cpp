@@ -31,16 +31,18 @@ namespace s3d
 {
 	namespace
 	{
-		// Only the engine thread submits lifecycle commands, one at a time.
+		thread_local bool g_inMain = false;
+
+		// Only the engine thread submits commands, one at a time.
 		// Unlike SendMessage, this handoff cannot reenter a nested Win32/OLE loop.
 		HANDLE g_windowEvent = nullptr;
-		std::atomic<WindowThreadCommand*> g_lifecycleCommand = nullptr;
+		std::atomic<WindowThreadCommand*> g_windowCommand = nullptr;
 
 		template <class F>
 		void RunOnWindowLoop(F function)
 		{
 			auto command = WindowThreadCommand::Make(function);
-			g_lifecycleCommand.store(&command);
+			g_windowCommand.store(&command);
 			::SetEvent(g_windowEvent);
 			command.wait();
 			if (command.exception) { std::rethrow_exception(command.exception); }
@@ -101,6 +103,8 @@ namespace s3d
 
 				SIV3D_ENGINE(System)->init();
 				RunOnWindowLoop([] { SetWindowCallbacksEnabled(true); });
+				g_inMain = true;
+				const ScopeExit leaveMain{ [] { g_inMain = false; } };
 				MainSEH();
 				return true;
 			}
@@ -111,6 +115,17 @@ namespace s3d
 				return false;
 			}
 		}
+	}
+
+	bool RunModalOnWindowLoop(const FunctionRef<void()> show)
+	{
+		if (not g_inMain)
+		{
+			return false;
+		}
+
+		RunOnWindowLoop(show);
+		return true;
 	}
 
 	void RequestWindowDestruction(CWindow& window)
@@ -169,7 +184,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		if (result == WAIT_OBJECT_0)
 		{
-			auto* command = g_lifecycleCommand.exchange(nullptr);
+			auto* command = g_windowCommand.exchange(nullptr);
 			if (not command) { break; }
 			command->execute();
 			command->complete();

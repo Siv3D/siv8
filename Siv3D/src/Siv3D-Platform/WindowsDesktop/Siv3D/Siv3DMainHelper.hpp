@@ -11,12 +11,17 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/FunctionRef.hpp>
 
 namespace s3d
 {
 	class CWindow;
 
 	void RequestWindowDestruction(CWindow& window);
+
+	// Only the worker running Main() may submit a synchronous modal operation.
+	[[nodiscard]]
+	bool RunModalOnWindowLoop(FunctionRef<void()> show);
 
 	void SetWorkingDirectory();
 

@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "MessageBox.hpp"
 # include "FileDialogFilter.hpp"
 # include "OpenFileDialogOptions.hpp"
 # include "SaveFileDialogOptions.hpp"

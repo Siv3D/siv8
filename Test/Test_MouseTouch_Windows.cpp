@@ -39,6 +39,24 @@ namespace s3d
 		CHECK_FALSE(mouse.getPrimaryTouchPos());
 	}
 
+	TEST_CASE("MouseTouch.Windows.dialog_discards_stale_contact_and_button")
+	{
+		CMouse mouse;
+		auto& left = mouse.getInputState(0);
+		left.update(true);
+		mouse.onTouchInput({ Contact(1, TOUCHEVENTF_DOWN | TOUCHEVENTF_PRIMARY) });
+		mouse.onDialogClosed();
+		CHECK_FALSE(left.pressed());
+		CHECK_FALSE(left.down());
+		left.update(false);
+		CHECK_FALSE(left.up());
+
+		mouse.onTouchInput({ Contact(1, TOUCHEVENTF_MOVE | TOUCHEVENTF_PRIMARY) });
+		CHECK_FALSE(mouse.getPrimaryTouchPos());
+		mouse.onTouchInput({ Contact(1, TOUCHEVENTF_DOWN | TOUCHEVENTF_PRIMARY, 500, 600) });
+		CHECK(mouse.getPrimaryTouchPos() == Point{ 5, 6 });
+	}
+
 	TEST_CASE("MouseTouch.Windows.primary_release_is_independent_of_contact_order")
 	{
 		for (const bool primaryFirst : { false, true })

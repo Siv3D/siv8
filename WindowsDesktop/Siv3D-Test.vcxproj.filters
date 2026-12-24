@@ -103,6 +103,9 @@
     <ClCompile Include="..\Test\Test_Memory.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_MessageBox.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_FunctionRef.cpp">
       <Filter>Test</Filter>
     </ClCompile>

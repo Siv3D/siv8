@@ -21,6 +21,7 @@ namespace s3d
 	{
 		static constexpr std::array MessageBoxResultStrings =
 		{
+			U"Failed"_sv,
 			U"Ok"_sv,
 			U"Cancel"_sv,
 			U"Yes"_sv,

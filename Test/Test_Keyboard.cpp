@@ -126,6 +126,46 @@ namespace s3d
 	}
 }
 
+# if SIV3D_PLATFORM(WINDOWS)
+
+# include <Siv3D/Keyboard/CKeyboard.hpp>
+
+namespace s3d
+{
+	TEST_CASE("Keyboard.Windows.dialog_held_keys_wait_for_release")
+	{
+		detail::DialogKeyFilter filter;
+		detail::DialogKeyFilter::State keys{};
+		keys[VK_ESCAPE] = keys[VK_RETURN] = keys[VK_LBUTTON] = 0x80;
+		keys[VK_CAPITAL] = 1; // Toggled, not held.
+		filter.capture(keys);
+
+		const auto released = [](uint8) { return false; };
+		keys[VK_CAPITAL] = 0x81;
+		filter.filter(keys, released);
+		CHECK(keys[VK_ESCAPE] == 0);
+		CHECK(keys[VK_RETURN] == 0);
+		CHECK(keys[VK_LBUTTON] == 0);
+		CHECK(keys[VK_CAPITAL] == 0x81);
+
+		// The first frame can reset the input queue while Enter remains held.
+		keys.fill(0);
+		filter.filter(keys, [](const uint8 vk) { return (vk == VK_RETURN); });
+		keys[VK_ESCAPE] = keys[VK_RETURN] = keys[VK_LBUTTON] = 0x80;
+		filter.filter(keys, released);
+		CHECK(keys[VK_ESCAPE] == 0x80);
+		CHECK(keys[VK_RETURN] == 0);
+		CHECK(keys[VK_LBUTTON] == 0x80);
+
+		filter.filter(keys, released);
+		keys[VK_RETURN] = 0x80;
+		filter.filter(keys, released);
+		CHECK(keys[VK_RETURN] == 0x80);
+	}
+}
+
+# endif
+
 # if SIV3D_PLATFORM(MACOS)
 
 # include <Siv3D/Window/IWindow.hpp>

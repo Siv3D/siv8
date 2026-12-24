@@ -46,10 +46,11 @@ namespace s3d
 		static void ConfineCursor(const HWND hWnd)
 		{
 			RECT clientRect;
-			::GetClientRect(hWnd, &clientRect);
-
-			POINT leftTop{ clientRect.left, clientRect.top };
-			::ClientToScreen(hWnd, &leftTop);
+			POINT leftTop{};
+			if ((not ::GetClientRect(hWnd, &clientRect)) || (not ::ClientToScreen(hWnd, &leftTop)))
+			{
+				return;
+			}
 
 			RECT clipRect{ leftTop.x, leftTop.y,
 				leftTop.x + Max<int32>(clientRect.right - 1, 0),
@@ -112,10 +113,7 @@ namespace s3d
 
 	void CCursor::update()
 	{
-		if (m_clippedToWindow)
-		{
-			ConfineCursor(m_hWnd);
-		}
+		restoreClipping();
 
 		m_highTemporalResolutionCursor.update();
 
@@ -278,15 +276,39 @@ namespace s3d
 			return;
 		}
 
-		m_clippedToWindow = clip;
-
-		if (m_clippedToWindow)
+		if (clip)
 		{
-			ConfineCursor(m_hWnd);
+			m_clippedToWindow = true;
+			restoreClipping();
 		}
 		else
 		{
+			suspendClipping();
+			m_clippedToWindow = false;
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	suspendClipping, restoreClipping
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CCursor::suspendClipping() const noexcept
+	{
+		if (m_clippedToWindow && (::GetForegroundWindow() == m_hWnd))
+		{
 			::ClipCursor(nullptr);
+		}
+	}
+
+	void CCursor::restoreClipping() const noexcept
+	{
+		// ClipCursor is shared with other applications. If focus moved
+		// elsewhere, the first foreground update will restore the clip.
+		if (m_clippedToWindow && (::GetForegroundWindow() == m_hWnd) && (not ::IsIconic(m_hWnd)))
+		{
+			ConfineCursor(m_hWnd);
 		}
 	}
 

@@ -116,8 +116,12 @@ namespace s3d
 
 		const bool windowFocused = SIV3D_ENGINE(Window)->getState().focused;
 
-		if (uint8 buf[Keyboard::NumKeys] = {}; ::GetKeyboardState(buf))
+		if (detail::DialogKeyFilter::State buf{}; ::GetKeyboardState(buf.data()))
 		{
+			// AttachThreadInput resets the queue state if the dialog was
+			// shown before the first frame. Don't treat that as a release.
+			m_dialogKeys.filter(buf, [](const uint8 vk) { return (::GetAsyncKeyState(vk) < 0); });
+
 			for (size_t i = 0; i < Keyboard::NumKeys; ++i)
 			{
 				const bool pressed = (windowFocused && ((buf[i] >> 7) & 0x1));
@@ -152,6 +156,32 @@ namespace s3d
 					SIV3D_ENGINE(UserAction)->reportUserActions(UserAction::MouseButtonDown);
 				}
 			}
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	onDialogClosed
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CKeyboard::onDialogClosed() noexcept
+	{
+		detail::DialogKeyFilter::State keys{};
+		if (not ::GetKeyboardState(keys.data()))
+		{
+			for (size_t vk = 0; vk < keys.size(); ++vk)
+			{
+				keys[vk] = ((::GetKeyState(static_cast<int>(vk)) < 0) ? 0x80 : 0);
+			}
+		}
+		m_dialogKeys.capture(keys);
+
+		// A key that opened the dialog may have been released inside it.
+		// Leave GetAllInputs() storage intact for callers iterating this frame.
+		for (auto& state : m_states)
+		{
+			state.reset();
 		}
 	}
 

@@ -15,21 +15,19 @@
 namespace s3d
 {
 	/// @brief メッセージボックスのスタイル
+	/// @remark アイコンの外観は OS によって異なります。タイトルを省略すると、次の英語のタイトルが使われます。
 	enum class MessageBoxStyle : uint8
 	{
-		/// @brief 通常のスタイル
+		/// @brief 通常。既定のタイトルは Dialog::ShowMessage では `Message`、確認では `Confirmation`
 		Default,
 
-		/// @brief 情報を伝えるスタイル
+		/// @brief 情報。既定のタイトルは `Information`
 		Info,
 
-		/// @brief 警告を伝えるスタイル
+		/// @brief 警告。既定のタイトルは `Warning`
 		Warning,
 
-		/// @brief エラーを伝えるスタイル
+		/// @brief エラー。既定のタイトルは `Error`
 		Error,
-
-		/// @brief クエスチョンマークのスタイル
-		Question,
 	};
 }

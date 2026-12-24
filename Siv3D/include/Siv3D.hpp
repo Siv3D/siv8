@@ -720,9 +720,9 @@
 # include <Siv3D/DroppedText.hpp> // ドロップされたテキストの内容・位置・時刻
 
 // メッセージボックス
-# include <Siv3D/MessageBox.hpp> // メッセージや確認ダイアログを表示（System::MessageBoxYesNo など） [ToDo]
+# include <Siv3D/MessageBox.hpp> // メッセージを表示・操作を確認（Dialog::ShowMessage, AskOkCancel, AskYesNo）
 # include <Siv3D/MessageBoxStyle.hpp> // 情報・警告・エラーなどの表示スタイル
-# include <Siv3D/MessageBoxResult.hpp> // メッセージボックスで選択したボタン
+# include <Siv3D/MessageBoxResult.hpp> // メッセージボックスで選択したボタンや表示失敗
 
 // 通知
 # include <Siv3D/Notifications.hpp> // OS の通知の許可要求・表示・取り消し・応答の取得

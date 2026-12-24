@@ -9,79 +9,79 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/MessageBox.hpp>
+# include <Siv3D/MessageBox/MessageBoxDetail.hpp>
 # include <Siv3D/Unicode.hpp>
-# import <Cocoa/Cocoa.h>
+# import <AppKit/AppKit.h>
 
-namespace s3d
+namespace s3d::detail
 {
-	namespace
+	MessageBoxResult ShowNativeMessageBox(const StringView title, const StringView text, const MessageBoxStyle style, const MessageBoxButtons buttons)
 	{
-		static MessageBoxResult ShowMessageBox_impl(const StringView title, const StringView text, const MessageBoxStyle style, const int32 type)
+		@autoreleasepool
 		{
-			const std::string titleS = Unicode::ToUTF8(title);
-			const std::string textS = Unicode::ToUTF8(text);
-			
-			NSAlert* alert = [[NSAlert alloc] init];
-			[alert setMessageText:[NSString stringWithCString:titleS.c_str() encoding:NSUTF8StringEncoding]];
-			[alert setInformativeText:[NSString stringWithCString:textS.c_str() encoding:NSUTF8StringEncoding]];
-			
-			const NSAlertStyle styles[] = {
-				NSAlertStyleInformational,
-				NSAlertStyleInformational,
-				NSAlertStyleWarning,
-				NSAlertStyleCritical,
-				NSAlertStyleInformational,
-			};
-			[alert setAlertStyle: styles[FromEnum(style)]];
-			
-			switch (type)
+			if (not [NSThread isMainThread])
 			{
-				case 0:
-					[alert addButtonWithTitle: @"OK"];
-					break;
-				case 1:
-					[alert addButtonWithTitle: @"OK"];
-					[alert addButtonWithTitle: @"Cancel"];
-					break;
-				case 2:
-					[alert addButtonWithTitle: @"Yes"];
-					[alert addButtonWithTitle: @"No"];
-					break;
+				return MessageBoxResult::Failed;
 			}
-			
-			const long resultIndex = [alert runModal];
-			
-			if (type == 0) // [OK]
-			{
-				return MessageBoxResult::Ok;
-			}
-			else if (type == 1) // [OK][Cancel]
-			{
-				return (resultIndex == NSAlertFirstButtonReturn ? MessageBoxResult::Ok : MessageBoxResult::Cancel);
-			}
-			else // [Yes][No]
-			{
-				return (resultIndex == NSAlertFirstButtonReturn ? MessageBoxResult::Yes : MessageBoxResult::No);
-			}
-		}
-	}
 
-	namespace System
-	{
-		MessageBoxResult MessageBoxOK(const StringView title, const StringView text, const MessageBoxStyle style)
-		{
-			return ShowMessageBox_impl(title, text, style, 0);
-		}
+			// This path is also used for errors before the game window exists.
+			[NSApplication sharedApplication];
+			NSAlert* alert = [[[NSAlert alloc] init] autorelease];
+			NSString* heading = [NSString stringWithUTF8String:Unicode::ToUTF8(title).c_str()];
+			NSString* body = [NSString stringWithUTF8String:Unicode::ToUTF8(text).c_str()];
 
-		MessageBoxResult MessageBoxOKCancel(const StringView title, const StringView text, const MessageBoxStyle style)
-		{
-			return ShowMessageBox_impl(title, text, style, 1);
-		}
+			if ((alert == nil) || (heading == nil) || (body == nil))
+			{
+				return MessageBoxResult::Failed;
+			}
 
-		MessageBoxResult MessageBoxYesNo(const StringView title, const StringView text, const MessageBoxStyle style)
-		{
-			return ShowMessageBox_impl(title, text, style, 2);
+			[alert setMessageText:heading];
+			[alert setInformativeText:body];
+
+			switch (style)
+			{
+			case MessageBoxStyle::Default:
+			case MessageBoxStyle::Info:
+				[alert setAlertStyle:NSAlertStyleInformational];
+				break;
+			case MessageBoxStyle::Warning:
+				[alert setAlertStyle:NSAlertStyleWarning];
+				break;
+			case MessageBoxStyle::Error:
+				[alert setAlertStyle:NSAlertStyleCritical];
+				break;
+			}
+
+			MessageBoxResult first = MessageBoxResult::Ok;
+			MessageBoxResult second = MessageBoxResult::Failed;
+
+			switch (buttons)
+			{
+			case MessageBoxButtons::Ok:
+				[alert addButtonWithTitle:@"OK"];
+				break;
+			case MessageBoxButtons::OkCancel:
+				[alert addButtonWithTitle:@"OK"];
+				[alert addButtonWithTitle:@"Cancel"];
+				second = MessageBoxResult::Cancel;
+				break;
+			case MessageBoxButtons::YesNo:
+				[alert addButtonWithTitle:@"Yes"];
+				[alert addButtonWithTitle:@"No"];
+				first = MessageBoxResult::Yes;
+				second = MessageBoxResult::No;
+				break;
+			}
+
+			switch ([alert runModal])
+			{
+			case NSAlertFirstButtonReturn:
+				return first;
+			case NSAlertSecondButtonReturn:
+				return second;
+			default:
+				return MessageBoxResult::Failed;
+			}
 		}
 	}
 }
