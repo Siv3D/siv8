@@ -558,7 +558,6 @@ namespace s3d
 		{
 			const uint32 width = bounds.width();
 			const uint32 height = bounds.height();
-			restorePixels.resize(static_cast<size_t>(width) * height);
 			size_t destinationIndex = 0;
 
 			for (uint32 y = 0; y < height; ++y)
@@ -868,51 +867,13 @@ namespace s3d
 					width,
 					height);
 
-				const wuffs_base__range_ii_u64 workBufferRange =
-					m_decoder->workbuf_len();
-				const uint64 workBufferLength = workBufferRange.min_incl;
+				m_error = prepareWorkBuffer(0);
 
-				if (static_cast<uint64>(std::numeric_limits<size_t>::max())
-					< workBufferLength)
+				if (m_error != AnimatedImageDecodeError::None)
 				{
-					m_error = AnimatedImageDecodeError::OutOfMemory;
 					return;
 				}
 
-				m_baseWorkingMemory = InputBufferSize;
-
-				if (AddExceeds(
-					m_baseWorkingMemory,
-					m_imageBytes,
-					m_options.maxWorkingMemoryBytes))
-				{
-					m_error = AnimatedImageDecodeError::WorkingMemoryLimitExceeded;
-					return;
-				}
-
-				m_baseWorkingMemory += m_imageBytes;
-
-				if (AddExceeds(
-					m_baseWorkingMemory,
-					m_imageBytes,
-					m_options.maxWorkingMemoryBytes))
-				{
-					m_error = AnimatedImageDecodeError::WorkingMemoryLimitExceeded;
-					return;
-				}
-
-				m_baseWorkingMemory += m_imageBytes;
-
-				if (AddExceeds(
-					m_baseWorkingMemory,
-					workBufferLength,
-					m_options.maxWorkingMemoryBytes))
-				{
-					m_error = AnimatedImageDecodeError::WorkingMemoryLimitExceeded;
-					return;
-				}
-
-				m_baseWorkingMemory += workBufferLength;
 				m_canvas = Image{ width, height, Color{ 0, 0 } };
 				const wuffs_base__status pixelBufferStatus =
 					m_pixelBuffer.set_from_slice(
@@ -924,13 +885,41 @@ namespace s3d
 				if (pixelBufferStatus.repr != nullptr)
 				{
 					m_error = AnimatedImageDecodeError::InvalidData;
-					return;
+				}
+			}
+
+			[[nodiscard]]
+			AnimatedImageDecodeError prepareWorkBuffer(const uint64 restoreBytes)
+			{
+				// 入力、合成用キャンバス、出力フレーム、復元用の退避領域を先に計上する。
+				const uint64 fixedBytes = (InputBufferSize + (2 * m_imageBytes) + restoreBytes);
+				const uint64 limit = m_options.maxWorkingMemoryBytes;
+				const auto range = m_decoder->workbuf_len();
+
+				if (AddExceeds(fixedBytes, range.min_incl, limit))
+				{
+					return AnimatedImageDecodeError::WorkingMemoryLimitExceeded;
 				}
 
-				m_workBuffer.resize(static_cast<size_t>(workBufferLength));
-				m_workBufferSlice = wuffs_base__make_slice_u8(
-					m_workBuffer.data(),
-					m_workBuffer.size());
+				// APNG は全行分を確保できる場合に高速な経路を使い、足りない場合だけ行単位で処理する。
+				const uint64 length = (range.max_incl <= (limit - fixedBytes))
+					? range.max_incl
+					: range.min_incl;
+
+				if (std::numeric_limits<size_t>::max() < length)
+				{
+					return AnimatedImageDecodeError::OutOfMemory;
+				}
+
+				if (length != m_workBufferSlice.len)
+				{
+					m_workBuffer.reset();
+					m_workBuffer = std::make_unique_for_overwrite<uint8[]>(static_cast<size_t>(length));
+					m_workBufferSlice = wuffs_base__make_slice_u8(
+						m_workBuffer.get(), static_cast<size_t>(length));
+				}
+
+				return AnimatedImageDecodeError::None;
 			}
 
 			[[nodiscard]]
@@ -1053,24 +1042,23 @@ namespace s3d
 				else if (current.disposal
 					== WUFFS_BASE__ANIMATION_DISPOSAL__RESTORE_PREVIOUS)
 				{
-					const uint64 restoreBytes =
-						(static_cast<uint64>(bounds.width())
-							* static_cast<uint64>(bounds.height())
-							* sizeof(Color));
-					const uint64 peakRestoreBytes =
-						std::max(m_restoreBytes, restoreBytes);
+					const size_t restorePixelCount = (static_cast<size_t>(bounds.width()) * bounds.height());
 
-					if (AddExceeds(
-						m_baseWorkingMemory,
-						peakRestoreBytes,
-						m_options.maxWorkingMemoryBytes))
+					if (m_restorePixels.size() < restorePixelCount)
 					{
-						return fail(
-							AnimatedImageDecodeError::WorkingMemoryLimitExceeded);
+						const auto error = prepareWorkBuffer(restorePixelCount * sizeof(Color));
+
+						if (error != AnimatedImageDecodeError::None)
+						{
+							return fail(error);
+						}
+
+						// 前フレームは復元済みなので、古い領域を解放してから確保する。
+						m_restorePixels.release();
+						m_restorePixels.resize(restorePixelCount);
 					}
 
 					SaveFrameRectangle(m_canvas, bounds, m_restorePixels);
-					m_restoreBytes = peakRestoreBytes;
 				}
 
 				const wuffs_base__pixel_blend blend =
@@ -1150,7 +1138,7 @@ namespace s3d
 			wuffs_base__pixel_buffer m_pixelBuffer =
 				wuffs_base__null_pixel_buffer();
 
-			Array<uint8> m_workBuffer;
+			std::unique_ptr<uint8[]> m_workBuffer;
 
 			wuffs_base__slice_u8 m_workBufferSlice =
 				wuffs_base__empty_slice_u8();
@@ -1160,10 +1148,6 @@ namespace s3d
 			Array<Color> m_restorePixels;
 
 			uint64 m_imageBytes = 0;
-
-			uint64 m_baseWorkingMemory = 0;
-
-			uint64 m_restoreBytes = 0;
 
 			uint64 m_decodedBytes = 0;
 

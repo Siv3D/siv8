@@ -72,7 +72,7 @@ Name | Version
 [toml11](https://github.com/ToruNiina/toml11) | 
 [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/) | 17.0.0
 [WinToast](https://github.com/mohabouje/WinToast) | v1.3.2
-[Wuffs](https://github.com/google/wuffs) | 0.4.0-alpha.12
+[Wuffs](https://github.com/google/wuffs) | 0.4.0-alpha.13
 [wyhash](https://github.com/wangyi-fudan/wyhash) | 
 [Xoshiro-cpp](https://github.com/Reputeless/Xoshiro-cpp) | v1.1
 [xxHash](https://github.com/Cyan4973/xxHash) | v0.8.2

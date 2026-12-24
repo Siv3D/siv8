@@ -713,6 +713,11 @@ bold Japanese text with overlapping strokes when changing the adapter.
   not enabled), and wrapper-owned APNG probing, interlace rejection, input
   refill, memory limits, disposal/compositing, and error mapping. Static PNG
   decoding uses libpng, not Wuffs.
+- **APNG work buffer**: Prefer `workbuf_len().max_incl` for throughput.
+  Since alpha.13, any smaller buffer selects row-by-row decoding, so use
+  `min_incl` when the full buffer would exceed `maxWorkingMemoryBytes`.
+  A later `RESTORE_PREVIOUS` frame can increase the required storage. Resize
+  only between frames, preserving work data across input refills.
 - **License**: MIT option; preserve both the generated file's notice and the
   root license copyright year.
 - **Focused tests**:

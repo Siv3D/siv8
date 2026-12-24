@@ -31,6 +31,7 @@ namespace s3d
 		uint64 maxDecodedBytes = DefaultMaxAnimatedImageDecodedBytes;
 
 		/// @brief デコード中の作業メモリの上限
+		/// @remark APNG では、この上限を低くすると、作業メモリを節約できる代わりにデコードが遅くなる場合があります。
 		uint64 maxWorkingMemoryBytes = DefaultMaxAnimatedImageWorkingMemoryBytes;
 
 		/// @brief 最大フレーム数
