@@ -199,6 +199,15 @@ namespace s3d
 			}
 		}
 
+		// 列挙と選択で同じ形式を要求する。AAC のペイロード属性の省略は raw を表す。
+		[[nodiscard]]
+		static bool MatchesSubtype(const MF::AudioEncoderCodecConfig& codec, const GUID& subtype, IMFMediaType* type)
+		{
+			return ((subtype == codec.outputSubtype)
+				&& ((subtype != MFAudioFormat_AAC)
+					|| (::MFGetAttributeUINT32(type, MF_MT_AAC_PAYLOAD_TYPE, 0) == codec.aacPayloadType)));
+		}
+
 		static ComPtr<IMFMediaType> SelectOutputMediaType(
 			IMFTransform* encoder, const MF::AudioEncoderCodecConfig& codec,
 			const uint32 sampleRate, const uint32 channels, const uint32 targetAvgBytesPerSec)
@@ -228,7 +237,7 @@ namespace s3d
 				if (FAILED(type->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, &avgBytesPerSec))) continue;
 
 				if (major != MFMediaType_Audio) continue;
-				if (subtype != codec.outputSubtype) continue;
+				if (not MatchesSubtype(codec, subtype, type.Get())) continue;
 				if (sr != sampleRate) continue;
 				if (ch != channels) continue;
 				if (avgBytesPerSec != targetAvgBytesPerSec) continue;
@@ -419,15 +428,7 @@ namespace s3d
 				if (FAILED(type->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, &avgBytesPerSec))) continue;
 
 				if (major != MFMediaType_Audio) continue;
-				if (subtype != codec.outputSubtype) continue;
-
-				// AAC エンコーダの場合、ペイロードタイプが 1 (ADTS) のもののみを対象とする
-				if (codec.outputSubtype == MFAudioFormat_AAC)
-				{
-					UINT32 aacPayloadType = 0;
-					if (FAILED(type->GetUINT32(MF_MT_AAC_PAYLOAD_TYPE, &aacPayloadType))) continue;
-					if (aacPayloadType != 1) continue;
-				}
+				if (not MatchesSubtype(codec, subtype, type.Get())) continue;
 
 				capabilities << AudioEncoderCapability{ sr, ch, avgBytesPerSec };
 			}

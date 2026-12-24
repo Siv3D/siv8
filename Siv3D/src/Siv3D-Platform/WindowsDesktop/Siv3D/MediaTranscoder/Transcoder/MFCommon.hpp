@@ -71,6 +71,7 @@ namespace s3d
 			// 各操作の例外処理内で初回の対応形式の列挙を行う。
 			const Array<AudioEncoderCapability>& (*getCapabilities)() = nullptr;
 			void (*configureOutputType)(IMFMediaType*) = nullptr;
+			uint32 aacPayloadType = 0;
 		};
 
 		void ThrowIfFailed(HRESULT hr, const char* what);

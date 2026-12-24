@@ -25,7 +25,11 @@ namespace s3d
 
 		bool encodeAAC(const Wave& wave, IWriter& writer, AACQuality quality) const;
 
+		bool encodeAACPackets(const Wave& wave, IWriter& writer, AACQuality quality, Optional<uint32>& leadingFrames) const override;
+
 		Array<uint32> getAvailableAACSampleRates(uint32 channels = 2) const;
+
+		Array<uint32> getAvailableAACPacketSampleRates(uint32 channels) const override;
 
 		bool encodeMP3(const Wave& wave, IWriter& writer, MP3Quality quality) const;
 

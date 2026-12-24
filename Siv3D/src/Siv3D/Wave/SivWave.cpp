@@ -19,6 +19,7 @@
 # include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
 # include <Siv3D/AudioFormat/OpusEncoder.hpp>
 # include <Siv3D/AudioFormat/AACEncoder.hpp>
+# include <Siv3D/AudioFormat/M4AEncoder.hpp>
 # include <Siv3D/AudioFormat/MP3Encoder.hpp>
 
 namespace s3d
@@ -204,6 +205,17 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	saveM4A
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool Wave::saveM4A(const FilePathView path, const AACQuality quality) const
+	{
+		return M4AEncoder{}.save(*this, path, quality);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	saveMP3
 	//
 	////////////////////////////////////////////////////////////////
@@ -293,6 +305,17 @@ namespace s3d
 	Blob Wave::encodeAAC(const AACQuality quality) const
 	{
 		return AACEncoder{}.encode(*this, quality);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	encodeM4A
+	//
+	////////////////////////////////////////////////////////////////
+
+	Blob Wave::encodeM4A(const AACQuality quality) const
+	{
+		return M4AEncoder{}.encode(*this, quality);
 	}
 
 	////////////////////////////////////////////////////////////////

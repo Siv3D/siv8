@@ -16,7 +16,7 @@
 namespace s3d
 {
 	/// @brief ADTS 形式の AAC 音声のエンコーダ
-	/// @remark 拡張子にかかわらず ADTS で書き出します。M4A コンテナには対応していません。
+	/// @remark 拡張子にかかわらず ADTS で書き出します。M4A での保存には M4AEncoder を使います。
 	/// @remark ステレオで入力のサンプルレートを保ちます。対応するレートは availableSampleRates() で確認できます。
 	/// @remark 空の波形や非対応のレートでは失敗します。品質を省略すると `AACQuality::High` になります。
 	class AACEncoder : public IAudioEncoder

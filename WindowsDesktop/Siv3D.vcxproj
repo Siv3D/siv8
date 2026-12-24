@@ -52,6 +52,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACEncoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\M4AEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AIFFDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AIFFEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\FLACDecoder.hpp" />
@@ -1217,6 +1218,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioEncoder\CAudioEncoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioEncoder\IAudioEncoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACReader.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACSampleRates.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVFormat.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\ClampSample.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReaderCursor.hpp" />
@@ -2064,6 +2066,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioEncoder\SivAudioEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACEncoder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\M4AEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AIFF\AIFFDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AIFF\AIFFEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\FLAC\FLACDecoder.cpp">

@@ -64,6 +64,17 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	encodeAACPackets
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool CMediaTranscoder::encodeAACPackets(const Wave& wave, IWriter& writer, const AACQuality quality, Optional<uint32>& leadingFrames) const
+	{
+		return AACEncoder_MF::EncodeWaveToAACPackets(wave.data(), wave.size(), wave.sampleRate(), writer, quality, leadingFrames);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	getAvailableAACSampleRates
 	//
 	////////////////////////////////////////////////////////////////
@@ -71,6 +82,11 @@ namespace s3d
 	Array<uint32> CMediaTranscoder::getAvailableAACSampleRates(const uint32 channels) const
 	{
 		return AACEncoder_MF::GetAvailableSampleRates(channels);
+	}
+
+	Array<uint32> CMediaTranscoder::getAvailableAACPacketSampleRates(const uint32 channels) const
+	{
+		return AACEncoder_MF::GetAvailablePacketSampleRates(channels);
 	}
 
 	////////////////////////////////////////////////////////////////

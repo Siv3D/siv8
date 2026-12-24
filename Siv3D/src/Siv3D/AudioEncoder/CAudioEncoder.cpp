@@ -18,6 +18,7 @@
 # include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
 # include <Siv3D/AudioFormat/OpusEncoder.hpp>
 # include <Siv3D/AudioFormat/AACEncoder.hpp>
+# include <Siv3D/AudioFormat/M4AEncoder.hpp>
 # include <Siv3D/AudioFormat/MP3Encoder.hpp>
 
 namespace s3d
@@ -61,11 +62,13 @@ namespace s3d
 		m_encoders.push_back(std::make_unique<OggVorbisEncoder>());
 		m_encoders.push_back(std::make_unique<OpusEncoder>());
 
+	# if SIV3D_PLATFORM(WINDOWS) || SIV3D_PLATFORM(MACOS)
+		m_encoders.push_back(std::make_unique<AACEncoder>());
+		m_encoders.push_back(std::make_unique<M4AEncoder>());
+	# endif
+
 	# if SIV3D_PLATFORM(WINDOWS)
-		m_encoders.push_back(std::make_unique<AACEncoder>());
 		m_encoders.push_back(std::make_unique<MP3Encoder>());
-	# elif SIV3D_PLATFORM(MACOS)
-		m_encoders.push_back(std::make_unique<AACEncoder>());
 	# endif
 	}
 

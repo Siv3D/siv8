@@ -109,6 +109,27 @@ from 8,193 frames of signed 16-bit PCM. The mono file uses 44,100 Hz and
 `-f adts -d aac`. The stereo files use 48,000 Hz and `-f m4af` with
 `-d aac` or `-d alac`.
 
+### M4A export
+
+The [M4A encoder](../../Siv3D/include/Siv3D/AudioFormat/M4AEncoder.hpp)
+stores AAC-LC in a single track. Extension-based saving selects it for
+`.m4a`. Preserve the ADTS contract of `AudioFormat::AAC` and `saveAAC()`
+even with a different filename. Use `encodeM4A()` for a Blob or the
+encoder name `U"M4A"` for a seekable writer.
+
+Each native write supplies one raw access unit without ADTS framing.
+The file places the audio before the sample table. Patch the media size
+relative to the writer's initial position and use file-relative chunk
+offsets even when embedding the result. The table needs four bytes per
+packet. A forward-only writer cannot patch the media size.
+
+Use the sample rate as both timescales. Where Core Audio reports priming,
+combine the original frame count with the reported leading frames in an
+[edit list and roll group](https://developer.apple.com/documentation/quicktime-file-format/using_track_structures_to_represent_encode_delay_explictly).
+Keep the full packet timeline when the delay is unknown. Do not apply the
+Core Audio delay to [Media Foundation AAC](https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder).
+See the [M4A tests](../../Test/Test_M4AEncoder.cpp).
+
 ### AAC and MP3 export
 
 [AAC](../../Siv3D/include/Siv3D/AudioFormat/AACEncoder.hpp) writes ADTS

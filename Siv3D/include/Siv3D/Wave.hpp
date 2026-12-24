@@ -712,6 +712,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 指定形式で音声を保存します。形式を省略すると拡張子から判定します。
+		/// @remark 形式を省略すると .m4a には M4A、.aac には ADTS で保存します。AudioFormat::AAC を明示すると常に ADTS です。
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool save(FilePathView path, AudioFormat format = AudioFormat::Unspecified) const;
 
@@ -785,6 +786,19 @@ namespace s3d
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @see AACEncoder
 		bool saveAAC(FilePathView path, AACQuality quality = AACQuality::High) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	saveM4A
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief M4A（AAC-LC）形式で保存します。失敗時は既存のファイルを保持します。
+		/// @param path 保存先のファイルパス
+		/// @param quality エンコード品質
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		/// @see M4AEncoder
+		bool saveM4A(FilePathView path, AACQuality quality = AACQuality::High) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -902,6 +916,19 @@ namespace s3d
 		/// @see AACEncoder
 		[[nodiscard]]
 		Blob encodeAAC(AACQuality quality = AACQuality::High) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	encodeM4A
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief M4A（AAC-LC）形式でエンコードします。
+		/// @param quality エンコード品質
+		/// @return エンコード結果。失敗した場合は空の Blob
+		/// @see M4AEncoder
+		[[nodiscard]]
+		Blob encodeM4A(AACQuality quality = AACQuality::High) const;
 
 		////////////////////////////////////////////////////////////////
 		//

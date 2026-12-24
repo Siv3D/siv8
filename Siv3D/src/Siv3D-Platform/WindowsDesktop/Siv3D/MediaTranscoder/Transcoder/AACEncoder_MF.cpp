@@ -24,9 +24,23 @@ namespace s3d
 		return MF::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, Codec(), ToAudioQuality(quality), inputChunkFrames);
 	}
 
+	bool AACEncoder_MF::EncodeWaveToAACPackets(const StereoSampleFloat32* wave, const size_t frameCount, const uint32 sampleRate, IWriter& writer,
+		const AACQuality quality, Optional<uint32>& leadingFrames) noexcept
+	{
+		leadingFrames = none;
+		const auto& codec = PacketCodec();
+		return MF::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, codec, ToAudioQuality(quality),
+			codec.defaultInputChunkFrames);
+	}
+
 	Array<uint32> AACEncoder_MF::GetAvailableSampleRates(const uint32 channels) noexcept
 	{
 		return MF::GetAvailableSampleRates(Codec(), channels);
+	}
+
+	Array<uint32> AACEncoder_MF::GetAvailablePacketSampleRates(const uint32 channels) noexcept
+	{
+		return MF::GetAvailableSampleRates(PacketCodec(), channels);
 	}
 
 	bool AACEncoder_MF::IsSampleRateSupported(const uint32 sampleRate, const uint32 channels) noexcept
@@ -60,6 +74,7 @@ namespace s3d
 			{
 				MF::ThrowIfFailed(type->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE, 1), "Set AAC payload type");
 			},
+			.aacPayloadType = 1,
 		};
 
 		return codec;
@@ -69,5 +84,25 @@ namespace s3d
 	{
 		static const Array<MF::AudioEncoderCapability> capabilities = MF::EnumerateEncoderCapabilities(Codec());
 		return capabilities;
+	}
+
+	const MF::AudioEncoderCodecConfig& AACEncoder_MF::PacketCodec()
+	{
+		// ADTS 用とは別に、ヘッダのない AAC のプロファイルだけをキャッシュする。
+		static const MF::AudioEncoderCodecConfig codec = []
+		{
+			auto raw = Codec();
+			raw.name = "M4AEncoder";
+			raw.aacPayloadType = 0;
+			raw.configureOutputType = nullptr;
+			raw.getCapabilities = []() -> const Array<MF::AudioEncoderCapability>&
+			{
+				static const auto capabilities = MF::EnumerateEncoderCapabilities(PacketCodec());
+				return capabilities;
+			};
+			return raw;
+		}();
+
+		return codec;
 	}
 }

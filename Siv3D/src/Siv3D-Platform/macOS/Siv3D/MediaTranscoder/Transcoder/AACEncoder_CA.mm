@@ -12,34 +12,13 @@
 # include <Siv3D/StereoSamples.hpp>
 # include <Siv3D/IWriter.hpp>
 # include <Siv3D/AACQuality.hpp>
+# include <Siv3D/AudioFormat/AAC/AACSampleRates.hpp>
 # include "AACEncoder_CA.hpp"
 
 namespace s3d
 {
 	namespace
 	{
-		static uint8 AACSampleRateIndex(const uint32 sampleRate)
-		{
-			switch (sampleRate)
-			{
-			case 96000: return 0;
-			case 88200: return 1;
-			case 64000: return 2;
-			case 48000: return 3;
-			case 44100: return 4;
-			case 32000: return 5;
-			case 24000: return 6;
-			case 22050: return 7;
-			case 16000: return 8;
-			case 12000: return 9;
-			case 11025: return 10;
-			case 8000:  return 11;
-			case 7350:  return 12;
-			default:
-				throw Error{ fmt::format("Unsupported AAC ADTS sample rate: {}", sampleRate) };
-			}
-		}
-
 		static void WriteBytes(IWriter& writer, const void* data, const uint32 sizeBytes)
 		{
 			if (sizeBytes == 0)
@@ -159,7 +138,12 @@ namespace s3d
 				throw Error{ fmt::format("ADTS AAC does not support channels={} in this implementation.", channels) };
 			}
 
-			const uint8 frequencyIndex = AACSampleRateIndex(sampleRate);
+			const uint8 frequencyIndex = detail::AACSampleRateIndex(sampleRate);
+			if (frequencyIndex == 0xFF)
+			{
+				throw Error{ fmt::format("Unsupported AAC ADTS sample rate: {}", sampleRate) };
+			}
+
 			const uint8 channelConfig = static_cast<uint8>(channels);
 			const uint32 frameLength = (7 + sizeBytes);
 			constexpr uint8 profile = 1; // AAC LC (audioObjectType=2, stored as profile-1)
@@ -184,6 +168,16 @@ namespace s3d
 	bool AACEncoder_CA::EncodeWaveToAAC(const StereoSampleFloat32* wave, const size_t frameCount, const uint32 sampleRate, IWriter& writer, const AACQuality quality, const size_t inputChunkFrames) noexcept
 	{
 		return CA::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, Codec(), ToAudioQuality(quality), inputChunkFrames);
+	}
+
+	bool AACEncoder_CA::EncodeWaveToAACPackets(const StereoSampleFloat32* wave, const size_t frameCount, const uint32 sampleRate, IWriter& writer,
+		const AACQuality quality, Optional<uint32>& leadingFrames) noexcept
+	{
+		leadingFrames = none;
+		auto codec = Codec();
+		codec.writePacket = nullptr;
+		return CA::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, codec, ToAudioQuality(quality),
+			codec.defaultInputChunkFrames, &leadingFrames);
 	}
 
 	Array<uint32> AACEncoder_CA::GetAvailableSampleRates(const uint32 channels) noexcept

@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/Array.hpp>
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/FormatLiteral.hpp>
 # include <Siv3D/Error.hpp>
 # include <Siv3D/EngineLog.hpp>
@@ -60,7 +61,7 @@ namespace s3d
 		bool EncodeWaveToCompressedAudio(
 			const StereoSampleFloat32* wave, size_t frameCount, uint32 sampleRate, IWriter& writer,
 			const AudioEncoderCodecConfig& codec,
-			AudioQuality quality, size_t inputChunkFrames) noexcept;
+			AudioQuality quality, size_t inputChunkFrames, Optional<uint32>* leadingFrames = nullptr) noexcept;
 
 		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, uint32 channels) noexcept;
 

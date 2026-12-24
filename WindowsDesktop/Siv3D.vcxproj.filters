@@ -6459,6 +6459,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACReader.hpp">
       <Filter>src\Siv3D\AudioFormat\AAC</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACSampleRates.hpp">
+      <Filter>src\Siv3D\AudioFormat\AAC</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVFormat.hpp">
       <Filter>src\Siv3D\AudioFormat\WAV</Filter>
     </ClInclude>
@@ -6553,6 +6556,9 @@
       <Filter>include\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACEncoder.hpp">
+      <Filter>include\Siv3D\AudioFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\M4AEncoder.hpp">
       <Filter>include\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AIFFDecoder.hpp">
@@ -9648,6 +9654,9 @@
       <Filter>src\Siv3D\AudioFormat\AAC</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACEncoder.cpp">
+      <Filter>src\Siv3D\AudioFormat\AAC</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\M4AEncoder.cpp">
       <Filter>src\Siv3D\AudioFormat\AAC</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AIFF\AIFFDecoder.cpp">

@@ -15,15 +15,12 @@
 # include <Siv3D/AudioFormat/AACDecoder.hpp>
 # include "../MPEGHeader.hpp"
 # include "AACReader.hpp"
+# include "AACSampleRates.hpp"
 
 namespace s3d
 {
 	namespace
 	{
-		constexpr uint32 SampleRates[] = {
-			96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350
-		};
-
 		[[nodiscard]]
 		static constexpr uint32 FrequencyIndex(const uint8* p) noexcept
 		{
@@ -58,7 +55,7 @@ namespace s3d
 		{
 			// MPEG-2 / MPEG-4 AAC-LC。1 フレームに 1 つの raw_data_block を格納する。
 			if ((available < 7) || (p[0] != 0xFF) || ((p[1] & 0xF6) != 0xF0)
-				|| ((p[2] >> 6) != 1) || (std::size(SampleRates) <= FrequencyIndex(p))
+				|| ((p[2] >> 6) != 1) || (std::size(detail::AACSampleRates) <= FrequencyIndex(p))
 				|| ((Channels(p) != 1) && (Channels(p) != 2)) || (p[6] & 3))
 			{
 				return false;
@@ -119,7 +116,7 @@ namespace s3d
 				{
 					const uint8* p = (buffer + offset);
 					if ((not detail::IsADTS(p, (input.size() - pos - offset))) || (Channels(p) != info.channels)
-						|| (SampleRates[FrequencyIndex(p)] != info.sampleRate))
+						|| (detail::AACSampleRates[FrequencyIndex(p)] != info.sampleRate))
 					{
 						return 0;
 					}
@@ -204,7 +201,7 @@ namespace s3d
 			detail::AACInput input{ cursor, *offset, adts };
 			if (adts)
 			{
-				const AudioInfo info{ AudioFormat::AAC, Channels(header), SampleRates[FrequencyIndex(header)], none };
+				const AudioInfo info{ AudioFormat::AAC, Channels(header), detail::AACSampleRates[FrequencyIndex(header)], none };
 				if (not dst)
 				{
 					return info;
@@ -226,7 +223,7 @@ namespace s3d
 
 			const auto result = detail::ReadNativeAAC(input, dst);
 			if ((not result) || input.failed() || (dst && dst->isEmpty())
-				|| (adts && ((result->channels != Channels(header)) || (result->sampleRate != SampleRates[FrequencyIndex(header)]))))
+				|| (adts && ((result->channels != Channels(header)) || (result->sampleRate != detail::AACSampleRates[FrequencyIndex(header)]))))
 			{
 				return none;
 			}

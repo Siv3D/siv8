@@ -527,7 +527,8 @@ namespace s3d
 			IWriter& writer,
 			const AudioEncoderCodecConfig& codec,
 			const AudioQuality quality,
-			const size_t inputChunkFrames) noexcept
+			const size_t inputChunkFrames,
+			Optional<uint32>* const leadingFrames) noexcept
 		{
 			try
 			{
@@ -642,6 +643,17 @@ namespace s3d
 							WriteBytes(writer, packetData, sizeBytes);
 						}
 						written = true;
+					}
+				}
+
+				if (leadingFrames)
+				{
+					AudioConverterPrimeInfo prime{};
+					UInt32 size = sizeof(prime);
+					if ((::AudioConverterGetProperty(converter.get(), kAudioConverterPrimeInfo, &size, &prime) == noErr)
+						&& (size == sizeof(prime)))
+					{
+						*leadingFrames = prime.leadingFrames;
 					}
 				}
 
