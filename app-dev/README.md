@@ -120,7 +120,8 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | ボールを弾く、接触に反応する | [Physics2D の物体・衝突・検索](guides/physics2d.md) | [移動床と振り子](../Test/Manual/Physics2D.md) |
 | 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
-| WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus・AAC（ADTS・M4A）の読み書き、AIFF-C の読み込み、音の合成・編集、波形や音量の表示 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[WaveProcessing](../Siv3D/include/Siv3D/WaveProcessing.hpp)・[音声情報の取得](../Siv3D/include/Siv3D/AudioDecoder.hpp) | [ステレオの波形と音量メーター](../Test/Manual/Wave.md) |
+| WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus・AAC-LC（ADTS・M4A）の読み書き、AIFF-C の非圧縮 PCM と MP3 の読み込み、Windows での MP3 保存 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[音声情報の取得](../Siv3D/include/Siv3D/AudioDecoder.hpp)・[M4A と ADTS の選択](#開発版で迷いやすい点) | [編集した音を WAV で保存](../Test/Manual/Wave.md#run) |
+| 音の合成・編集、波形や音量の表示 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[WaveProcessing](../Siv3D/include/Siv3D/WaveProcessing.hpp) | [ステレオの波形と音量メーター](../Test/Manual/Wave.md) |
 | 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
 | 円・長方形・角丸長方形・線分に影を付ける | [`drawShadow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[線端の選び方](guides/shadow-and-glow.md#線分の影) | [影だけの描画と本体を重ねた結果](../Test/Manual/Renderer2DShadow.md) |
 | 円・長方形・角丸長方形・線分を光らせる | [`drawGlow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[光の強さと広がり](guides/shadow-and-glow.md#図形の光彩)・[重なりと描画順](guides/shadow-and-glow.md#重なりと描画順) | [弾・レーザー・ボタンの光彩](../Test/Manual/Renderer2DShadow.md) |
@@ -166,6 +167,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 - 矩形に全文が収まるかは、描画前なら `if (label.fits(rect))` で調べられます。計測結果は [`measured.fits`](../Siv3D/include/Siv3D/TextLayoutResult.hpp)、描画結果は [`drawn.fits()`](../Siv3D/include/Siv3D/TextDrawResult.hpp) を使います。横書きで 1 行分の高さ、[縦書き](../docs/renderer2d/text-line.md#縦書きの段落)で 1 列分の幅が足りず何も表示されなくても、`drawn.succeeded()` は true になり得ます。[旧 API からの移行](../docs/renderer2d/text-layout.md#テキスト描画-api-の移行)も参照してください。
 - v0.6 の `Stopwatch` と `Timer` を使ったコードは、そのままコンパイルできても siv8 ではシーン時間で動きます。同一フレーム内の計測には `RealtimeStopwatch` を使います。[時計の移行時の注意](../docs/time/clocks.md#移行時の注意)も確認してください。
 - [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) の取得要求は次の `System::Update()` で結果を受け取ります。最終コマを回収してから終了します。
+- AAC-LC を M4A に保存するには `wave.save(U"sound.m4a")` または `wave.saveM4A(U"sound.m4a")` を使います。`Wave::saveAAC()` を使うか `AudioFormat::AAC` を明示すると、拡張子にかかわらず ADTS が書き出されます。
 - `Audio` による再生と公開の `VideoWriter` は未実装です。音付きの動画にする場合は、[実行ツールで収録した動画](#動画または連番-png-を収録する)と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
 - [Mesh3D](../Siv3D/include/Siv3D/Mesh3D.hpp) の用途は CPU 上での形状生成・編集・出力です。画面への 3D 描画は未実装です。
 

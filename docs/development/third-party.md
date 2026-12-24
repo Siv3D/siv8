@@ -18,8 +18,11 @@ update hazards for bundled dependencies other than [GLFW](glfw.md) and
    In that case, link the descriptive note. Keep any release and build links
    needed for maintenance in this guide.
 4. Verify `LicenseList.hpp` against the bundled headers and upstream license
-   files. Use the years in the copyright notices. For `BSD_3_LICENSE`, pass the
-   exact name after “Neither the name of” in clause 3. Use the original text
+   files. For generated tables, trace the input data to its source and check
+   for separate notices. Consider redistribution in both the SDK and the
+   applications linked against it. Use the years in the copyright notices.
+   For `BSD_3_LICENSE`, pass the exact name after “Neither the name of”
+   in clause 3. Use the original text
    if any other wording differs, including the disclaimer (as in
    [libjpeg-turbo](../../Siv3D/lib/Windows/libjpeg-turbo/LICENSE.md) and
    [Zstandard](../../Siv3D/src/ThirdParty/zstd/LICENSE)).

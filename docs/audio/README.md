@@ -58,6 +58,20 @@ scans the entire stream. The bundled header widens the Xing/Info packet
 count before multiplication. Check this when upgrading dr_mp3 with the
 [codec tests](../../Test/Test_AudioCodecIO.cpp).
 
+### Cross-platform codec checks
+
+When a change affects timing or container metadata, save a short sample on
+each host and decode the same bytes on both. Record the source rate, channel
+count and length in PCM frames. Compare header inspection and actual decoding
+separately. A missing `frameCount` means the length is unknown.
+
+Use [opposite-signed impulses in different channels](../../Test/Test_M4AEncoder.cpp)
+at the first and last frames to expose lost audio that silence would hide.
+At the same sample rate, compare peak positions and their separation. A
+common shift with the expected separation suggests leading padding. A
+missing peak warrants checking the same file with another decoder. Try
+lengths just below, at and above a packet boundary to isolate finalization.
+
 ### AIFF and AIFF-C
 
 The [AIFF decoder](../../Siv3D/include/Siv3D/AudioFormat/AIFFDecoder.hpp) shares
@@ -128,7 +142,9 @@ timeline. Use an [edit list and roll group](https://developer.apple.com/document
 to select the original frame count after a known prefix. Core Audio reports
 its priming. On Windows the first packet can lose the start of the signal,
 so feed one silent AAC-LC block before the input for M4A only. Record only
-the silence actually added. Players that ignore edits may retain it.
+the silence actually added. Media Foundation can return the full packet
+timeline, including this prefix and the final padding. Compare the
+[decoded signal](#cross-platform-codec-checks) before trimming either end.
 
 [Media Foundation AAC](https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder)
 can offer HE-AAC and AAC-LC with the same raw payload type. Filter by profile
