@@ -901,7 +901,7 @@
 // テクスチャ圧縮
 # include <Siv3D/BCnData.hpp> // BCn 圧縮データとテクスチャ形式
 # include <Siv3D/ImageFormat/BCnDecoder.hpp> // BCn 画像の展開と圧縮データの直接取得
-# include <Siv3D/ImageFormat/BCnEncoder.hpp> // 画像を BC1・BC3・BC4・BC5・BC7 形式に圧縮
+# include <Siv3D/ImageFormat/BCnEncoder.hpp> // DDS の保存と圧縮（既定の BC7 と BC1・BC3・BC4・BC5）
 # include <Siv3D/BC7Preset.hpp> // BC7 圧縮の速度と品質のプリセット
 
 // PDF

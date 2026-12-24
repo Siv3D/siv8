@@ -21,9 +21,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief BCn 形式画像のエンコーダ
-	/// @remark 入力画像の幅と高さは、ともに 4 の正の倍数である必要があります。
-	/// @remark ヘッダまたは圧縮ブロックを書き切れない場合は、その時点で書き出しを終了します。失敗時は IWriter 版が false、Blob 版が空の Blob を返します。
+	/// @brief 画像を BCn 形式で非可逆圧縮し、DDS として出力します。
+	/// @remark 幅と高さはそれぞれ 4 の正の倍数にしてください。格納済みの画素をアルファ乗算せずに圧縮します。
+	/// @remark 既定では 1×1 までのミップマップを生成します。等倍でのみ描く場合は `GenerateMipmaps::No` で生成時間と容量を節約できます。
+	/// @remark ファイル保存では画像サイズやプリセットが不正な場合、保存先を開きません。書き込み中の失敗では途中までのデータが残ることがあります。
+	/// @remark ヘッダや圧縮データを書き切れない場合はそこで停止します。失敗時は保存・IWriter 版が false、Blob 版が空の Blob を返します。
 	class BCnEncoder : public IImageEncoder
 	{
 	public:
@@ -76,7 +78,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Image を BC3 形式でエンコードしてファイルに保存します。
+		/// @brief 画像を速度優先の BC7 形式でミップマップ付きの DDS に保存します。
+		/// @remark `saveBC7(image, path)` と同じです。BC3 が必要な場合は `saveBC3(image, path)` を使います。
 		/// @param image エンコードする Image
 		/// @param path 保存するファイルのパス
 		/// @return 保存に成功した場合 true, それ以外の場合は false
@@ -88,23 +91,30 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Image を BC3 形式でエンコードして書き出します。
+		/// @brief 画像を速度優先の BC7 形式でミップマップ付きの DDS に圧縮して書き出します。
 		/// @param image エンコードする Image
 		/// @param writer 書き出し先の IWriter インタフェース
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
 		bool encode(const Image& image, IWriter& writer) const override;
 
-		/// @brief Image を BC3 形式でエンコードした結果を Blob で返します。
+		/// @brief 画像を速度優先の BC7 形式でミップマップ付きの DDS に圧縮します。
 		/// @param image エンコードする Image
-		/// @return エンコード結果
+		/// @return DDS データ。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encode(const Image& image) const override;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	encodeBC1
+		//	saveBC1, encodeBC1
 		//
 		////////////////////////////////////////////////////////////////
+
+		/// @brief 不透明な画像を BC1（DXT1） 形式の DDS に保存します。
+		/// @param image 保存する画像
+		/// @param path 保存先のパス
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return 保存に成功した場合は true, それ以外の場合は false
+		bool saveBC1(const Image& image, FilePathView path, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
 		bool encodeBC1(const Image& image, IWriter& writer, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
@@ -113,9 +123,16 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	encodeBC3
+		//	saveBC3, encodeBC3
 		//
 		////////////////////////////////////////////////////////////////
+
+		/// @brief 画像を BC3（DXT5） 形式の DDS に保存します。
+		/// @param image 保存する画像
+		/// @param path 保存先のパス
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return 保存に成功した場合は true, それ以外の場合は false
+		bool saveBC3(const Image& image, FilePathView path, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
 		bool encodeBC3(const Image& image, IWriter& writer, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
@@ -124,9 +141,16 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	encodeBC4
+		//	saveBC4, encodeBC4
 		//
 		////////////////////////////////////////////////////////////////
+
+		/// @brief 画像の R 成分を BC4 形式の DDS に保存します。
+		/// @param image 保存する画像
+		/// @param path 保存先のパス
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return 保存に成功した場合は true, それ以外の場合は false
+		bool saveBC4(const Image& image, FilePathView path, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
 		bool encodeBC4(const Image& image, IWriter& writer, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
@@ -135,9 +159,16 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	encodeBC5
+		//	saveBC5, encodeBC5
 		//
 		////////////////////////////////////////////////////////////////
+
+		/// @brief 画像の R・G 成分を BC5 形式の DDS に保存します。
+		/// @param image 保存する画像
+		/// @param path 保存先のパス
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return 保存に成功した場合は true, それ以外の場合は false
+		bool saveBC5(const Image& image, FilePathView path, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
 		bool encodeBC5(const Image& image, IWriter& writer, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
@@ -146,9 +177,25 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	encodeBC7
+		//	saveBC7, encodeBC7
 		//
 		////////////////////////////////////////////////////////////////
+
+		/// @brief 画像を速度優先で BC7 形式の DDS に保存します。
+		/// @param image 保存する画像
+		/// @param path 保存先のパス
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return 保存に成功した場合は true, それ以外の場合は false
+		bool saveBC7(const Image& image, FilePathView path, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
+
+		/// @brief 指定したプリセットで画像を BC7 形式の DDS に保存します。
+		/// @param image 保存する画像
+		/// @param path 保存先のパス
+		/// @param preset 圧縮のプリセット
+		/// @param generateMipmaps ミップマップを生成するか
+		/// @return 保存に成功した場合は true, それ以外の場合は false
+		/// @remark `PreferQuality` は圧縮に時間をかけて輝度の誤差を抑えます。出力サイズは `PreferSpeed` と同じです。
+		bool saveBC7(const Image& image, FilePathView path, BC7Preset preset, GenerateMipmaps generateMipmaps = GenerateMipmaps::Yes) const;
 
 		/// @brief 速度優先 (`BC7Preset::PreferSpeed`) で画像を BC7 形式の DDS に圧縮して書き出します。
 		/// @param image エンコードする画像

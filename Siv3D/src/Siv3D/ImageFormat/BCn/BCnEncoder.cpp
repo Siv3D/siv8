@@ -14,7 +14,6 @@
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/ImageTransform.hpp>
-# include <Siv3D/EngineLog.hpp>
 # include <ThirdParty/bc7enc_rdo/rdo_bc_encoder.h>
 # include <ThirdParty/bc7f/bc7f.h>
 # include <mutex>
@@ -24,6 +23,27 @@ namespace s3d
 	namespace
 	{
 		constexpr uint32 FourCC_DX10 = PIXEL_FMT_FOURCC('D', 'X', '1', '0');
+		constexpr BC7Preset DefaultBC7Preset = BC7Preset::PreferSpeed;
+
+		[[nodiscard]]
+		static bool IsValidDDSInput(const Image& image) noexcept
+		{
+			return (image && ((image.width() % 4) == 0) && ((image.height() % 4) == 0));
+		}
+
+		static bool SaveDDS(const Image& image, const FilePathView path, const auto& encode)
+		{
+			// Opening the writer truncates an existing file.
+			if (not IsValidDDSInput(image))
+			{
+				return false;
+			}
+
+			BinaryFileWriter writer{ path };
+			const bool encoded = (writer && encode(writer));
+			const bool closed = writer.close();
+			return (encoded && closed);
+		}
 
 		static void InitializeRGBCX()
 		{
@@ -52,6 +72,11 @@ namespace s3d
 			desc.ddpfPixelFormat.dwFlags = DDPF_FOURCC;
 			desc.ddpfPixelFormat.dwFourCC = fourCC;
 			desc.ddsCaps.dwCaps = DDSCAPS_TEXTURE;
+			if (1 < mipCount)
+			{
+				desc.ddsCaps.dwCaps |= (DDSCAPS_COMPLEX | DDSCAPS_MIPMAP);
+			}
+
 			if (not writer.write(desc))
 			{
 				return false;
@@ -73,7 +98,7 @@ namespace s3d
 
 		static size_t DDSSize(const Image& image, const size_t blockBytes, const GenerateMipmaps generateMipmaps, const bool dx10 = false)
 		{
-			if ((not image) || (image.width() % 4) || (image.height() % 4))
+			if (not IsValidDDSInput(image))
 			{
 				return 0;
 			}
@@ -160,18 +185,13 @@ namespace s3d
 		static bool EncodeDDS(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps,
 			const uint32 fourCC, const CompressBlock& compressBlock)
 		{
-			if ((not image) || (not writer.isOpen()))
+			if ((not IsValidDDSInput(image)) || (not writer.isOpen()))
 			{
 				return false;
 			}
 
 			const uint32 width = image.width();
 			const uint32 height = image.height();
-			if (((width % 4) != 0) || ((height % 4) != 0))
-			{
-				return false;
-			}
-
 			const uint32 mipCount = (generateMipmaps ? ImageProcessing::CalculateMipmapLevel(width, height) : 1);
 			if (not WriteDDSHeader(writer, fourCC, width, height, BlockBytes, mipCount))
 			{
@@ -253,22 +273,7 @@ namespace s3d
 
 	bool BCnEncoder::save(const Image& image, const FilePathView path) const
 	{
-		if (not image)
-		{
-			LOG_FAIL("❌ BCnEncoder::save(): image is empty");
-			return false;
-		}
-
-		BinaryFileWriter writer{ path };
-
-		if (not writer)
-		{
-			return false;
-		}
-
-		const bool encoded = encode(image, writer);
-		const bool closed = writer.close();
-		return (encoded && closed);
+		return saveBC7(image, path);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -279,19 +284,24 @@ namespace s3d
 
 	bool BCnEncoder::encode(const Image& image, IWriter& writer) const
 	{
-		return encodeBC3(image, writer);
+		return encodeBC7(image, writer);
 	}
 
 	Blob BCnEncoder::encode(const Image& image) const
 	{
-		return encodeBC3(image);
+		return encodeBC7(image);
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	encodeBC1
+	//	saveBC1, encodeBC1
 	//
 	////////////////////////////////////////////////////////////////
+
+	bool BCnEncoder::saveBC1(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	{
+		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC1(image, writer, generateMipmaps); });
+	}
 
 	bool BCnEncoder::encodeBC1(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
@@ -316,9 +326,14 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	encodeBC3
+	//	saveBC3, encodeBC3
 	//
 	////////////////////////////////////////////////////////////////
+
+	bool BCnEncoder::saveBC3(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	{
+		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC3(image, writer, generateMipmaps); });
+	}
 
 	bool BCnEncoder::encodeBC3(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
@@ -343,9 +358,14 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	encodeBC4
+	//	saveBC4, encodeBC4
 	//
 	////////////////////////////////////////////////////////////////
+
+	bool BCnEncoder::saveBC4(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	{
+		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC4(image, writer, generateMipmaps); });
+	}
 
 	bool BCnEncoder::encodeBC4(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
@@ -370,9 +390,14 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	encodeBC5
+	//	saveBC5, encodeBC5
 	//
 	////////////////////////////////////////////////////////////////
+
+	bool BCnEncoder::saveBC5(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	{
+		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC5(image, writer, generateMipmaps); });
+	}
 
 	bool BCnEncoder::encodeBC5(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
@@ -397,13 +422,28 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	encodeBC7
+	//	saveBC7, encodeBC7
 	//
 	////////////////////////////////////////////////////////////////
 
+	bool BCnEncoder::saveBC7(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	{
+		return saveBC7(image, path, DefaultBC7Preset, generateMipmaps);
+	}
+
+	bool BCnEncoder::saveBC7(const Image& image, const FilePathView path, const BC7Preset preset, const GenerateMipmaps generateMipmaps) const
+	{
+		if ((preset != BC7Preset::PreferSpeed) && (preset != BC7Preset::PreferQuality))
+		{
+			return false;
+		}
+
+		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC7(image, writer, preset, generateMipmaps); });
+	}
+
 	bool BCnEncoder::encodeBC7(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
-		return encodeBC7(image, writer, BC7Preset::PreferSpeed, generateMipmaps);
+		return encodeBC7(image, writer, DefaultBC7Preset, generateMipmaps);
 	}
 
 	bool BCnEncoder::encodeBC7(const Image& image, IWriter& writer, const BC7Preset preset, const GenerateMipmaps generateMipmaps) const
@@ -434,7 +474,7 @@ namespace s3d
 
 	Blob BCnEncoder::encodeBC7(const Image& image, const GenerateMipmaps generateMipmaps) const
 	{
-		return encodeBC7(image, BC7Preset::PreferSpeed, generateMipmaps);
+		return encodeBC7(image, DefaultBC7Preset, generateMipmaps);
 	}
 
 	Blob BCnEncoder::encodeBC7(const Image& image, const BC7Preset preset, const GenerateMipmaps generateMipmaps) const

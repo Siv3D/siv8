@@ -15,13 +15,18 @@ namespace
 {
 	constexpr size_t DDSHeaderBytes = (4 + 124);
 
-	void SetMipCount(Blob& dds, const uint32 count)
+	void SetDDSField(Blob& dds, const size_t offset, const uint32 value)
 	{
-		// dwMipMapCount is a little-endian DWORD at file offset 28.
+		// DDS fields are little-endian DWORDs, including the DX10 extension.
 		for (size_t i = 0; i < 4; ++i)
 		{
-			dds.data()[28 + i] = static_cast<Byte>((count >> (8 * i)) & 0xFF);
+			dds.data()[offset + i] = static_cast<Byte>((value >> (8 * i)) & 0xFF);
 		}
+	}
+
+	Optional<ImageInfo> GetInfo(const Blob& dds)
+	{
+		return BCnDecoder{}.getImageInfo(MemoryViewReader{ dds.data(), dds.size() });
 	}
 
 	Image DecodeImage(const Blob& dds)
@@ -33,21 +38,48 @@ namespace
 	{
 		return BCnDecoder{}.decodeNative(std::make_unique<MemoryViewReader>(dds.data(), dds.size()), sRGB);
 	}
+
+	void CheckInvalidHeader(const Blob& dds)
+	{
+		CHECK_FALSE(GetInfo(dds));
+		CHECK_FALSE(DecodeImage(dds));
+		CHECK_FALSE(DecodeNative(dds));
+	}
 }
 
 TEST_CASE("BCnDecoder.embedded")
 {
 	const Image image{ 8, 4, Palette::White };
-	const Blob dds = BCnEncoder{}.encodeBC1(image, GenerateMipmaps::No);
-	Blob pack{ "PACK", 4 };
-	pack.append(dds);
-	auto reader = std::make_unique<Test::ChunkedReader>(pack, pack.ssize());
-	REQUIRE(reader->setPos(4) == 4);
-	const auto info = BCnDecoder{}.getImageInfo(*reader);
-	REQUIRE(info);
-	CHECK(info->size == image.size());
-	CHECK(reader->getPos() == 4);
-	CHECK(BCnDecoder{}.decodeNative(std::move(reader), false).size == image.size());
+	const BCnEncoder encoder;
+	for (const auto& dds : { encoder.encodeBC1(image), encoder.encodeBC7(image) })
+	{
+		Blob pack{ "PACK", 4 };
+		pack.append(dds);
+		auto reader = std::make_unique<Test::ChunkedReader>(pack, pack.ssize());
+		REQUIRE(reader->setPos(4) == 4);
+		const auto info = BCnDecoder{}.getImageInfo(*reader);
+		REQUIRE(info);
+		CHECK(info->size == image.size());
+		CHECK(info->imageFormat == ImageFormat::BCn);
+		CHECK(reader->getPos() == 4);
+		CHECK(BCnDecoder{}.decodeNative(std::move(reader), false).size == image.size());
+	}
+}
+
+TEST_CASE("BCnDecoder.legacy_mip_caps")
+{
+	const Image image{ 12, 8, Palette::White };
+	const BCnEncoder encoder;
+	for (auto dds : { encoder.encodeBC3(image), encoder.encodeBC7(image) })
+	{
+		const BCnData expected = DecodeNative(dds);
+		REQUIRE(expected.textures.size() == 4);
+		SetDDSField(dds, 24, 1); // Older 2D files wrote 1 in the depth field without DDSD_DEPTH.
+		SetDDSField(dds, 108, 0x1000); // DDSCAPS_TEXTURE only.
+		REQUIRE(GetInfo(dds));
+		CHECK(DecodeImage(dds).size() == image.size());
+		CHECK(DecodeNative(dds).textures == expected.textures);
+	}
 }
 
 TEST_CASE("BCnDecoder.complete_base_required")
@@ -67,6 +99,7 @@ TEST_CASE("BCnDecoder.complete_base_required")
 	{
 		CAPTURE(format.value());
 		REQUIRE(dds);
+		REQUIRE(GetInfo(dds));
 		CHECK(DecodeImage(dds).size() == source.size());
 		const BCnData native = DecodeNative(dds);
 		REQUIRE(native);
@@ -99,7 +132,8 @@ TEST_CASE("BCnDecoder.declared_mip_chain")
 			const uint32 levels = Max(count, 1u);
 			const size_t end = DDSHeaderBytes + std::accumulate(LevelBytes.begin(), LevelBytes.begin() + levels, size_t{ 0 });
 			Blob prefix = dds.slice(0, end);
-			SetMipCount(prefix, count);
+			SetDDSField(prefix, 28, count); // dwMipMapCount
+			REQUIRE(GetInfo(prefix));
 			CHECK(DecodeImage(prefix) == base);
 			const BCnData native = DecodeNative(prefix);
 			REQUIRE(native);
@@ -122,7 +156,8 @@ TEST_CASE("BCnDecoder.declared_mip_chain")
 			CAPTURE(level);
 			end += LevelBytes[level];
 			Blob truncated = dds.slice(0, end - 1);
-			SetMipCount(truncated, level + 1);
+			SetDDSField(truncated, 28, level + 1);
+			CHECK(GetInfo(truncated));
 			CHECK(DecodeImage(truncated) == base);
 			CHECK_FALSE(DecodeNative(truncated));
 		}
@@ -134,17 +169,15 @@ TEST_CASE("BCnDecoder.declared_mip_chain")
 		for (const uint32 count : { 5u, std::numeric_limits<uint32>::max() })
 		{
 			CAPTURE(count);
-			SetMipCount(dds, count);
-			CHECK_FALSE(DecodeImage(dds));
-			CHECK_FALSE(DecodeNative(dds));
+			SetDDSField(dds, 28, count);
+			CheckInvalidHeader(dds);
 		}
 	}
 
 	SECTION("Wrong DDS signature")
 	{
 		dds.data()[0] = Byte{ 0 };
-		CHECK_FALSE(DecodeImage(dds));
-		CHECK_FALSE(DecodeNative(dds));
+		CheckInvalidHeader(dds);
 	}
 
 	SECTION("Partial reads and early end despite an advertised complete file")
@@ -166,6 +199,31 @@ TEST_CASE("BCnDecoder.declared_mip_chain")
 	}
 }
 
+TEST_CASE("BCnDecoder.unsupported_headers")
+{
+	const ScopedLogSilencer silence;
+	const Blob source = BCnEncoder{}.encodeBC7(Image{ 4, 4, Palette::White });
+	REQUIRE(GetInfo(source));
+	const std::pair<size_t, uint32> invalidFields[] = {
+		{ 4, 120 }, // dwSize
+		{ 8, 0x800000 }, // DDSD_DEPTH
+		{ 12, 0 }, { 16, 16385 }, // height, width
+		{ 76, 0 }, { 80, 0 }, { 84, 0 }, // pixel format size, flags, FourCC
+		{ 112, 0x200 }, { 112, 0x200000 }, // cube, volume
+		{ 128, 28 }, // DXGI_FORMAT_R8G8B8A8_UNORM
+		{ 132, 4 }, // 3D resource
+		{ 136, 4 }, // texture cube
+		{ 140, 0 }, { 140, 2 }, // invalid or multiple array slices
+	};
+	for (const auto& [offset, value] : invalidFields)
+	{
+		CAPTURE(offset, value);
+		Blob dds = source;
+		SetDDSField(dds, offset, value);
+		CheckInvalidHeader(dds);
+	}
+}
+
 TEST_CASE("BCnDecoder.dx10_header")
 {
 	const ScopedLogSilencer silence;
@@ -173,11 +231,16 @@ TEST_CASE("BCnDecoder.dx10_header")
 	constexpr size_t DX10HeaderBytes = 20;
 	REQUIRE(dds.size() == (DDSHeaderBytes + DX10HeaderBytes + 16));
 	CHECK(DecodeNative(dds, true).format == TextureFormat::BC7_RGBA_Unorm_SRGB);
+	const Blob header = dds.slice(0, DDSHeaderBytes + DX10HeaderBytes);
+	CHECK(GetInfo(header));
+	CHECK_FALSE(DecodeImage(header));
+	CHECK_FALSE(DecodeNative(header));
 	for (const size_t size : { DDSHeaderBytes - 1, DDSHeaderBytes + DX10HeaderBytes - 1 })
 	{
 		CAPTURE(size);
-		const Blob truncated = dds.slice(0, size);
-		CHECK_FALSE(DecodeImage(truncated));
-		CHECK_FALSE(DecodeNative(truncated));
+		CheckInvalidHeader(dds.slice(0, size));
+		Test::ChunkedReader stopped{ dds, static_cast<int64>(size) };
+		CHECK_FALSE(BCnDecoder{}.getImageInfo(stopped));
+		CHECK(stopped.getPos() == 0);
 	}
 }

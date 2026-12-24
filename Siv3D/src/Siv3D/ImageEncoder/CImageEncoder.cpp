@@ -20,6 +20,7 @@
 # include <Siv3D/ImageFormat/TIFFEncoder.hpp>
 # include <Siv3D/ImageFormat/WebPEncoder.hpp>
 # include <Siv3D/ImageFormat/GIFEncoder.hpp>
+# include <Siv3D/ImageFormat/BCnEncoder.hpp>
 
 namespace s3d
 {
@@ -64,6 +65,7 @@ namespace s3d
 		m_encoders.push_back(std::make_unique<TIFFEncoder>());
 		m_encoders.push_back(std::make_unique<WebPEncoder>());
 		m_encoders.push_back(std::make_unique<GIFEncoder>());
+		m_encoders.push_back(std::make_unique<BCnEncoder>());
 	}
 
 	////////////////////////////////////////////////////////////////

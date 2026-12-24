@@ -1054,6 +1054,7 @@ namespace s3d
 		/// @param path 保存するファイルパス
 		/// @param format 保存時のフォーマット。`ImageFormat::Unspecified` の場合拡張子から判断
 		/// @return 保存に成功した場合 true, それ以外の場合は false
+		/// @remark 標準の `.dds` 保存では幅と高さがともに 4 の倍数の画像を BC7 で圧縮し、ミップマップを生成します。形式や品質の指定には BCnEncoder を使います。
 		bool save(FilePathView path, ImageFormat format = ImageFormat::Unspecified) const;
 
 		////////////////////////////////////////////////////////////////

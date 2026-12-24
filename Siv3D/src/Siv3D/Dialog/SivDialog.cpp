@@ -29,6 +29,7 @@ namespace s3d
 			FileDialogFilter::WebP(),
 			FileDialogFilter::TIFF(),
 			FileDialogFilter::PPM(),
+			FileDialogFilter::DDS(),
 		};
 
 		[[nodiscard]]
@@ -74,6 +75,7 @@ namespace s3d
 			FileDialogFilter::WebP(),
 			FileDialogFilter::TIFF(),
 			FileDialogFilter::PPM(),
+			FileDialogFilter::DDS(),
 		};
 	}
 

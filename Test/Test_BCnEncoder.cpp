@@ -12,6 +12,7 @@
 # include <array>
 # include <chrono>
 # include <cmath>
+# include <cstring>
 # include <iostream>
 # include <limits>
 
@@ -25,17 +26,125 @@ namespace
 		TextureFormat format;
 		int64 headerBytes;
 		int64 blockBytes;
+		bool (BCnEncoder::*save)(const Image&, FilePathView, GenerateMipmaps) const;
 		bool (BCnEncoder::*write)(const Image&, IWriter&, GenerateMipmaps) const;
 		Blob (BCnEncoder::*encode)(const Image&, GenerateMipmaps) const;
 	};
 
 	constexpr EncoderCase Encoders[]{
-		{ TextureFormat::BC1_RGBA_Unorm, DDSHeaderBytes, 8, &BCnEncoder::encodeBC1, &BCnEncoder::encodeBC1 },
-		{ TextureFormat::BC3_RGBA_Unorm, DDSHeaderBytes, 16, &BCnEncoder::encodeBC3, &BCnEncoder::encodeBC3 },
-		{ TextureFormat::BC4_R_Unorm, DDSHeaderBytes, 8, &BCnEncoder::encodeBC4, &BCnEncoder::encodeBC4 },
-		{ TextureFormat::BC5_RG_Unorm, DDSHeaderBytes, 16, &BCnEncoder::encodeBC5, &BCnEncoder::encodeBC5 },
-		{ TextureFormat::BC7_RGBA_Unorm, (DDSHeaderBytes + DX10HeaderBytes), 16, &BCnEncoder::encodeBC7, &BCnEncoder::encodeBC7 },
+		{ TextureFormat::BC1_RGBA_Unorm, DDSHeaderBytes, 8, &BCnEncoder::saveBC1, &BCnEncoder::encodeBC1, &BCnEncoder::encodeBC1 },
+		{ TextureFormat::BC3_RGBA_Unorm, DDSHeaderBytes, 16, &BCnEncoder::saveBC3, &BCnEncoder::encodeBC3, &BCnEncoder::encodeBC3 },
+		{ TextureFormat::BC4_R_Unorm, DDSHeaderBytes, 8, &BCnEncoder::saveBC4, &BCnEncoder::encodeBC4, &BCnEncoder::encodeBC4 },
+		{ TextureFormat::BC5_RG_Unorm, DDSHeaderBytes, 16, &BCnEncoder::saveBC5, &BCnEncoder::encodeBC5, &BCnEncoder::encodeBC5 },
+		{ TextureFormat::BC7_RGBA_Unorm, (DDSHeaderBytes + DX10HeaderBytes), 16, &BCnEncoder::saveBC7, &BCnEncoder::encodeBC7, &BCnEncoder::encodeBC7 },
 	};
+}
+
+TEST_CASE("BCnEncoder.registration_and_defaults")
+{
+	const ScopedLogSilencer silence;
+	REQUIRE(ImageEncoder::IsRegistered(U"BCn"));
+	CHECK_FALSE(ImageEncoder::Add<BCnEncoder>());
+	const auto filter = FileDialogFilter::DDS();
+	CHECK(filter.description == U"DDS");
+	CHECK(filter.extensions == Array<String>{ U"dds" });
+	CHECK(FileDialogFilter::AllImageFiles().extensions.contains(U"dds"));
+
+	const BCnEncoder encoder;
+	const Image image{ 12, 8, Arg::generator = [](const int32 x, const int32 y)
+		{
+			return Color{ (12 + 2 * x + 8 * y) };
+		} };
+	const Blob expected = encoder.encodeBC7(image, BC7Preset::PreferSpeed, GenerateMipmaps::Yes);
+	REQUIRE(expected);
+	CHECK(encoder.encode(image) == expected);
+	CHECK(ImageEncoder::Encode(image, ImageFormat::BCn) == expected);
+	MemoryWriter writer;
+	REQUIRE(encoder.encode(image, writer));
+	CHECK(writer.extractBlob() == expected);
+	REQUIRE(ImageEncoder::Encode(image, ImageFormat::BCn, writer));
+	CHECK(writer.getBlob() == expected);
+
+	const auto path = Test::OutputPath(U"bcn/default.DDS");
+	REQUIRE(image.save(path));
+	CHECK(Blob{ path } == expected);
+	const auto explicitPath = Test::OutputPath(U"bcn/explicit.bin");
+	REQUIRE(image.save(explicitPath, ImageFormat::BCn));
+	CHECK(Blob{ explicitPath } == expected);
+	const auto direct = Test::OutputPath(U"bcn/direct.dds");
+	REQUIRE(encoder.save(image, direct));
+	CHECK(Blob{ direct } == expected);
+	REQUIRE(encoder.saveBC3(image, direct));
+	CHECK(Blob{ direct } == encoder.encodeBC3(image));
+	REQUIRE(encoder.saveBC7(image, direct));
+	CHECK(Blob{ direct } == expected);
+}
+
+TEST_CASE("BCnEncoder.files_and_mipmap_headers")
+{
+	const BCnEncoder encoder;
+	const Image image{ 12, 8, Color{ 33, 64, 95, 128 } };
+	const auto path = Test::OutputPath(U"bcn/levels.dds");
+	for (const auto& bc : Encoders)
+	{
+		CAPTURE(bc.format.value());
+		const Blob base = (encoder.*bc.encode)(image, GenerateMipmaps::No);
+		const Blob chain = (encoder.*bc.encode)(image, GenerateMipmaps::Yes);
+		const size_t header = static_cast<size_t>(bc.headerBytes);
+		REQUIRE(base.size() == (header + bc.format.packedDataSize(image.size())));
+		REQUIRE(chain.size() > base.size());
+		CHECK(chain.slice(header, base.size() - header) == base.slice(header));
+		for (const GenerateMipmaps mips : { GenerateMipmaps::No, GenerateMipmaps::Yes })
+		{
+			CAPTURE(mips.getBool());
+			const Blob& bytes = (mips ? chain : base);
+			// DDS_HEADER.dwCaps is at file offset 108, including the signature.
+			constexpr uint32 TextureCap = 0x1000, ComplexCap = 0x8, MipmapCap = 0x400000;
+			uint32 caps = 0;
+			std::memcpy(&caps, bytes.data() + 108, sizeof(caps));
+			CHECK(caps == (mips ? (TextureCap | ComplexCap | MipmapCap) : TextureCap));
+			MemoryWriter writer;
+			REQUIRE((encoder.*bc.write)(image, writer, mips));
+			CHECK(writer.getBlob() == bytes);
+			REQUIRE((encoder.*bc.save)(image, path, mips));
+			CHECK(Blob{ path } == bytes);
+		}
+	}
+}
+
+TEST_CASE("BCnEncoder.invalid_input_preserves_destination")
+{
+	const ScopedLogSilencer silence;
+	const BCnEncoder encoder;
+	const Image valid{ 4, 4, Palette::White };
+	const auto missing = Test::OutputPath(U"bcn/missing.dds");
+	const auto existing = Test::OutputPath(U"bcn/existing.dds");
+	const Blob original{ "original", 8 };
+	REQUIRE(original.save(existing));
+	const auto invalid = static_cast<BC7Preset>(255);
+	MemoryWriter writer;
+	CHECK_FALSE(encoder.encodeBC7(valid, writer, invalid));
+	CHECK(writer.size() == 0);
+	CHECK_FALSE(encoder.encodeBC7(valid, invalid));
+	for (const auto& path : { missing, existing })
+	{
+		CAPTURE(path);
+		for (const Size size : { Size{ 0, 0 }, Size{ 5, 4 }, Size{ 4, 5 } })
+		{
+			CAPTURE(size);
+			const Image image{ size, Palette::White };
+			CHECK_FALSE(image.save(path));
+			CHECK_FALSE(encoder.save(image, path));
+			for (const auto& bc : Encoders)
+			{
+				CAPTURE(bc.format.value());
+				CHECK_FALSE((encoder.*bc.save)(image, path, GenerateMipmaps::No));
+			}
+		}
+		CHECK_FALSE(encoder.saveBC7(valid, path, invalid));
+	}
+	CHECK_FALSE(FileSystem::Exists(missing));
+	CHECK(Blob{ existing } == original);
 }
 
 TEST_CASE("BCnEncoder.empty_image")
@@ -153,6 +262,7 @@ TEST_CASE("BCnEncoder.bc7_presets")
 		} };
 
 	const Blob defaultBase = encoder.encodeBC7(source, GenerateMipmaps::No);
+	const auto path = Test::OutputPath(U"bcn/presets.dds");
 	constexpr size_t HeaderBytes = (DDSHeaderBytes + DX10HeaderBytes);
 	for (const auto preset : { BC7Preset::PreferSpeed, BC7Preset::PreferQuality })
 	{
@@ -161,8 +271,14 @@ TEST_CASE("BCnEncoder.bc7_presets")
 		REQUIRE(base.size() == (HeaderBytes + 3 * 16));
 		const Blob chain = encoder.encodeBC7(source, preset);
 		MemoryWriter writer;
+		REQUIRE(encoder.encodeBC7(source, writer, preset, GenerateMipmaps::No));
+		CHECK(writer.extractBlob() == base);
+		REQUIRE(encoder.saveBC7(source, path, preset, GenerateMipmaps::No));
+		CHECK(Blob{ path } == base);
 		REQUIRE(encoder.encodeBC7(source, writer, preset));
 		CHECK(writer.getBlob() == chain);
+		REQUIRE(encoder.saveBC7(source, path, preset));
+		CHECK(Blob{ path } == chain);
 
 		const BCnData native = decoder.decodeNative(std::make_unique<MemoryViewReader>(chain.data(), chain.size()), false);
 		REQUIRE(native.format == TextureFormat::BC7_RGBA_Unorm);

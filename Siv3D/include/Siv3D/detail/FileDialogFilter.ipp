@@ -16,13 +16,18 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 	//
 	//	画像ファイル
-	//	BMP, GIF, JPEG, PNG, PPM, SVG, TGA, TIFF, WebP, AllImageFiles
+	//	BMP, DDS, GIF, JPEG, PNG, PPM, SVG, TGA, TIFF, WebP, AllImageFiles
 	//
 	////////////////////////////////////////////////////////////////
 
 	constexpr FileDialogFilter FileDialogFilter::BMP()
 	{
 		return{ U"BMP",{ U"bmp" } };
+	}
+
+	constexpr FileDialogFilter FileDialogFilter::DDS()
+	{
+		return{ U"DDS", { U"dds" } };
 	}
 
 	constexpr FileDialogFilter FileDialogFilter::GIF()
@@ -67,7 +72,7 @@ namespace s3d
 
 	constexpr FileDialogFilter FileDialogFilter::AllImageFiles()
 	{
-		return{ U"All Image Files", { U"png", U"jpg", U"jpeg", U"bmp", U"gif", U"tga", U"svg", U"webp", U"tiff", U"tif", U"ppm", U"pgm", U"pbm", U"pnm" } };
+		return{ U"All Image Files", { U"png", U"jpg", U"jpeg", U"bmp", U"gif", U"tga", U"svg", U"webp", U"tiff", U"tif", U"ppm", U"pgm", U"pbm", U"pnm", U"dds" } };
 	}
 
 	////////////////////////////////////////////////////////////////

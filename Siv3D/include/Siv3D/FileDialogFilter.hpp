@@ -34,7 +34,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 		//
 		//	画像ファイル
-		//	BMP, GIF, JPEG, PNG, PPM, SVG, TGA, TIFF, WebP, AllImageFiles
+		//	BMP, DDS, GIF, JPEG, PNG, PPM, SVG, TGA, TIFF, WebP, AllImageFiles
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,11 @@ namespace s3d
 		/// @return `FileDialogFilter{ U"BMP",{ U"bmp" } }` 
 		[[nodiscard]]
 		static constexpr FileDialogFilter BMP();
+
+		/// @brief DDS ファイル用の拡張子フィルタを返します。
+		/// @return `FileDialogFilter{ U"DDS", { U"dds" } }`
+		[[nodiscard]]
+		static constexpr FileDialogFilter DDS();
 
 		/// @brief GIF ファイル用の拡張子フィルタを返します。
 		/// @return `FileDialogFilter{ U"GIF",{ U"gif" } }` 
@@ -84,7 +89,7 @@ namespace s3d
 		static constexpr FileDialogFilter WebP();
 
 		/// @brief すべての画像ファイル用の拡張子フィルタを返します。
-		/// @return `FileDialogFilter{ U"All Picture Files",{ U"png", U"jpg", U"jpeg", U"bmp", U"gif", U"tga", U"svg", U"webp", U"tiff", U"tif", U"ppm", U"pgm", U"pbm", U"pnm" } }`
+		/// @return `FileDialogFilter{ U"All Image Files", { U"png", U"jpg", U"jpeg", U"bmp", U"gif", U"tga", U"svg", U"webp", U"tiff", U"tif", U"ppm", U"pgm", U"pbm", U"pnm", U"dds" } }`
 		[[nodiscard]]
 		static constexpr FileDialogFilter AllImageFiles();
 

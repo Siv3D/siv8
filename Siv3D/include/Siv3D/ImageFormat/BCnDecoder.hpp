@@ -21,8 +21,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief BCn 形式画像データのデコーダ
-	/// @remark decode() と decodeNative() は途中の段までのミップ列を受け付けます。宣言段数が 0 の場合は 1 段とみなし、画像の寸法から決まる最大段数を超える場合は失敗します。
+	/// @brief BCn 圧縮された 1 枚の 2D 画像とそのミップマップを DDS から読み込むデコーダ
+	/// @remark DXT1・DXT5・BC4U・BC5U と、DX10 ヘッダの BC4_UNORM・BC5_UNORM・BC7_UNORM・BC7_UNORM_SRGB に対応します。
+	/// @remark 途中の段までのミップ列も読み込めます。宣言段数が 0 の場合は 1 段とみなし、画像の寸法から決まる最大段数を超える場合は失敗します。
 	class BCnDecoder : public IImageDecoder
 	{
 	public:
@@ -84,10 +85,11 @@ namespace s3d
 		[[nodiscard]]
 		Optional<ImageInfo> getImageInfo(FilePathView path) const override;
 
-		/// @brief BCn 形式の画像データから画像情報を取得します。
+		/// @brief Reader の現在位置から DDS ヘッダを先読みして画像情報を取得します。
 		/// @param reader Reader オブジェクト
 		/// @param pathHint ファイルパス（オプション）
-		/// @return 画像情報。取得に失敗した場合は none
+		/// @return 画像情報。先読みできない場合やヘッダが未対応または不正な場合は none
+		/// @remark 読み込み位置は変わりません。圧縮データの不足はデコード時に判明します。
 		[[nodiscard]]
 		Optional<ImageInfo> getImageInfo(const IReader& reader, FilePathView pathHint = {}) const override;
 	

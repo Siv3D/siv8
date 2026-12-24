@@ -13,6 +13,7 @@
 - [減色と共通パレット](#減色と共通パレット)、[静止 GIF](#gif-静止画の読み込みと保存) の透明色と色数指定、
   [アニメーション GIF](#アニメーション-gif-の出力) の一括保存と逐次出力。
 - [WebP](#webp-静止画の読み込みと保存) の可逆保存と写真向けの画質指定。
+- [DDS の保存と読み込み](#dds-の保存と読み込み)、[BC7 圧縮](#bc7-圧縮) の速度と画質。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
 - [stb_image_resize2 の保守](../development/third-party.md#stb_image_resize2):
@@ -150,7 +151,8 @@ Release で各素材を 1 回予熱し、24 回の平均を 7 組測った中央
 
 ### アルファと色空間
 
-- ファイル読込の既定と各種の白いマスクはアルファ乗算済み（PMA）。`Image` は状態を記録しない。
+- 通常の画像ファイルは既定でアルファ乗算して読み込む。[DDS](#dds-の保存と読み込み) では乗算しない。
+  各種の白いマスクはアルファ乗算済み（PMA）。`Image` は状態を記録しない。
   生成関数・色指定・`Texture{ image }` は値をそのまま使う。PMA の RGB は A 以下で、透明は黒。
   `ShapeMask` は透明黒に白を上書きして全成分に被覆率を入れる。もう一度乗算すると縁が暗くなる。
 - [図形の paint](../geometry2d/image-writing.md) は straight alpha。
@@ -597,10 +599,31 @@ Apple M2、macOS arm64、Debug の実行例（2560×1440、libwebp は Release �
 画面、写真、透過画像、規則的な模様で、同じ元画像から保存した時間とバイト数を比較する。
 GPU からの取得と復号を計測から外し、合計に加えて画像ごとの容量増加も確認する。
 
-## BC7 圧縮
+## DDS の保存と読み込み
 
-`encodeBC7()` の既定は `BC7Preset::PreferSpeed`。採用時の Apple M2 Release 計測では、8 素材の DDS 出力が
-`PreferQuality` 比でミップなし 7〜27 倍、ミップあり 6〜16 倍速かった。従来の出力を使う場合は `PreferQuality` を指定する。
+ゲーム素材をあらかじめ `image.save(U"sprite.dds")` で保存すると、
+[`Texture{ U"sprite.dds" }`](../../Siv3D/include/Siv3D/Texture.hpp) は圧縮状態のまま読み込める。
+既定は BC7 の速度優先で、縮小描画用に 1×1 までのミップマップを生成する。
+保存する画像の幅と高さはそれぞれ 4 の正の倍数にする。例えば 12×8 は 6×4、3×2、1×1 と続く。
+等倍でしか使わない場合は `BCnEncoder{}.saveBC7(image, path, GenerateMipmaps::No)` で基本画像だけを保存できる。
+
+- **従来の BC3 を使う場合**。[BCnEncoder](../../Siv3D/include/Siv3D/ImageFormat/BCnEncoder.hpp) の
+  `save()` と `encode()` も BC7 が既定。DXT5 が必要な場合は `saveBC3()`、`encodeBC3()` を明示する。
+  `ImageFormat::BCn` のエンコーダは標準登録されているため、アプリ側の `ImageEncoder::Add<BCnEncoder>()` は取り除く。
+- **アルファと色**。BC7 はアルファも非可逆圧縮する。DDS 入出力では追加のアルファ乗算を行わないので、
+  標準の 2D 描画には乗算済みの素材を保存する。BC4 の R、BC5 の R・G などの独立したデータも扱えるよう、
+  ミップ生成では各成分を個別に縮小する。
+- **読み込み**。[BCnDecoder](../../Siv3D/include/Siv3D/ImageFormat/BCnDecoder.hpp) は 1 枚の 2D 画像を扱う。
+  `Image` は基本画像だけを展開する。`Texture` は `desc.hasMipmap` にかかわらずファイルに記録された全段を使う。
+  保存した BC7 は DX10 ヘッダ付きの BC7_UNORM で、sRGB として読むには `TextureDesc::MipmapSRGB` を指定する。
+- **互換性**。複数段の DDS には [DDS_HEADER の仕様](https://learn.microsoft.com/en-us/windows/win32/direct3ddds/dds-header)
+  に従い `DDSCAPS_COMPLEX` と `DDSCAPS_MIPMAP` を設定する。両フラグのない旧ファイルも宣言段数に従って読み込む。
+
+### BC7 圧縮
+
+`saveBC7()` と `encodeBC7()` の既定は `BC7Preset::PreferSpeed`。採用時の Apple M2 Release 計測では、
+8 素材の DDS 出力が `PreferQuality` 比でミップなし 7〜27 倍、ミップあり 6〜16 倍速かった。
+速度優先の導入前と同じ BC7 圧縮方式を使う場合は `BC7Preset::PreferQuality` を指定する。
 
 速度優先では、全画素が不透明な 4×4 ブロックでモード 6 の P-bit を固定して α=255 を保つ。
 α が 255 未満の画素があれば P-bit を最適化し、影や輪郭の階調を保つ。採用時の比較では、速度優先は
