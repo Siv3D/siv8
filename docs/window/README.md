@@ -124,6 +124,12 @@ conversion and cross-DPI centering):
   before releasing its handle. Changing a cursor must not publish new window
   geometry midway through an engine frame.
 
+## Text input
+
+See [Text input and IME placement](text-input.md) for ownership of the
+keyboard, window-thread constraints, composition lifetime and how scene
+coordinates reach native candidate lists.
+
 ## Native message boxes
 
 [Dialog functions](../../Siv3D/include/Siv3D/MessageBox.hpp) block the caller

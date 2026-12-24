@@ -673,6 +673,7 @@
 
 // キーボード・マウス・カーソル
 # include <Siv3D/Keyboard.hpp> // KeySpace などのキー定数と入力のあったキーの一覧
+# include <Siv3D/TextInput.hpp> // 文字入力の開始・停止、確定文字と IME の変換中の文字列、候補の表示位置
 # include <Siv3D/Mouse.hpp> // マウスボタン（MouseL・MouseR など）とホイールの回転量
 # include <Siv3D/Cursor.hpp> // マウスカーソルの位置と移動量（Cursor::Pos・Cursor::Delta）
 # include <Siv3D/CursorStyle.hpp> // マウスカーソルの形状の登録と切り替え

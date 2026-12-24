@@ -586,6 +586,9 @@
     <ClCompile Include="..\Test\Test_Notifications_Windows.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_TextInput_Windows.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_MouseTouch_Windows.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -626,6 +629,9 @@
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_SimpleTooltip.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_TextInput.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_TextLayout.cpp">

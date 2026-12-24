@@ -144,6 +144,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 手紙を右上から縦書きにして、左の列へ折り返す | [矩形での計測・描画と書式付きの段落](../docs/renderer2d/text-line.md#縦書きの段落) | [Bitmap と MSDF で位置指定・改列・省略を比較](../Test/Manual/TextLayout.md) |
 | 会話文を枠に合わせて折り返す、3 行まで表示して省略する | [`font(text).draw(area)`](../docs/renderer2d/text-line.md#ラベルの配置と再利用)・[配置を再利用する TextLayout](../Siv3D/include/Siv3D/TextLayout.hpp)・[禁則と文節の優先](../docs/renderer2d/text-line.md#禁則と省略の境界) | [可変幅の会話文で禁則と文節優先を比較](../Test/Manual/RichTextLayout.md) |
 | ドラッグ選択とコピー、台詞の文字送り、文中のリンクを実装する | [`layout(origin)` で描画と入力の座標をそろえる](../docs/renderer2d/text-line.md#位置照会と文字送り)・[リンクと省略記号の判定](../docs/renderer2d/text-line.md#本文中の語にリンクを付ける) | [選択範囲を保った幅変更と文字送り](../Test/Manual/TextSelection.md) |
+| GUI を使わず日本語のチャットを入力する | [TextInput](../Siv3D/include/Siv3D/TextInput.hpp) で入力区間を開始・停止し、確定した本文と変換中の文字列を分けて描く | [ゲーム操作との切り替え、確定と送信、変換候補の位置](../Test/Manual/TextInput.md) |
 | アイコンを差し替える、太字の書体を選ぶ | [TextIcon](../Siv3D/include/Siv3D/TextIcon.hpp)・[アイコンと書体の選び方](../docs/renderer2d/text-icons.md) | [操作キーの切り替えと太字の比較](../Test/Manual/TextIcon.md) |
 | 文字に輪郭や発光を付ける | [TextStyle](../Siv3D/include/Siv3D/TextStyle.hpp) | [フォントの基本サイズと描画サイズを変えて比較](../Test/Manual/TextStyle.md) |
 | 文字に厚みを付けて立体にする | [字形と文字列の押し出し](guides/mesh3d.md#extruded-text)・[MeshGlyph](../Siv3D/include/Siv3D/MeshGlyph.hpp) | [5 形式の比較と回転表示](../Test/Manual/Glyph.md) |

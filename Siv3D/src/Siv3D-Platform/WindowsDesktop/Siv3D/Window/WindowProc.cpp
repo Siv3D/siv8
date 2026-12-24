@@ -20,6 +20,7 @@
 # include <Siv3D/UserAction/IUserAction.hpp>
 # include <Siv3D/Pentablet/IPentablet.hpp>
 # include <Siv3D/DragDrop/CDragDrop.hpp>
+# include <Siv3D/TextInput/CTextInput.hpp>
 # include "CWindow.hpp"
 # include <windowsx.h>
 # include <ThirdParty/Wintab/WINTAB.H>
@@ -154,6 +155,7 @@ namespace s3d
 				if (engineAvailable)
 				{
 					pWindow->onFocus(true);
+					static_cast<CTextInput*>(SIV3D_ENGINE(TextInput))->onFocus(true);
 				}
 
 				break;
@@ -164,6 +166,7 @@ namespace s3d
 
 				if (engineAvailable)
 				{
+					static_cast<CTextInput*>(SIV3D_ENGINE(TextInput))->onFocus(false);
 					pWindow->onFocus(false);
 				}
 
@@ -236,31 +239,28 @@ namespace s3d
 			{
 				break;
 			}
-		//case WM_KEYDOWN:
-		//	{
-		//		LOG_VERBOSE(U"WM_KEYDOWN");
+		case WM_KEYDOWN:
+		case WM_CHAR:
+		case WM_UNICHAR:
+		case WM_IME_SETCONTEXT:
+		case WM_IME_STARTCOMPOSITION:
+		case WM_IME_COMPOSITION:
+		case WM_IME_ENDCOMPOSITION:
+		case WM_IME_NOTIFY:
+		case WM_IME_REQUEST:
+		case WM_INPUTLANGCHANGE:
+			{
+				if (engineAvailable)
+				{
+					auto* input = static_cast<CTextInput*>(SIV3D_ENGINE(TextInput));
+					if (const auto result = input->handleMessage(message, wParam, lParam))
+					{
+						return *result;
+					}
+				}
 
-				//if (engineAvailable)
-				//{
-				//	const bool repeatFlag = ((HIWORD(lParam) & KF_REPEAT) == KF_REPEAT);
-
-				//	if (not repeatFlag)
-				//	{
-				//		static_cast<CKeyboard*>(SIV3D_ENGINE(Keyboard))->onKeyEvent(static_cast<uint8>(wParam), true, false);
-				//	}
-				//}
-
-		//		break;
-		//	}
-		//case WM_KEYUP:
-		//	{
-				//if (engineAvailable)
-				//{
-				//	static_cast<CKeyboard*>(SIV3D_ENGINE(Keyboard))->onKeyEvent(static_cast<uint8>(wParam), false, true);
-				//}
-
-		//		break;
-		//	}
+				break;
+			}
 		case WM_SYSCOMMAND:
 			{
 				LOG_DEBUG("WM_SYSCOMMAND");
@@ -281,39 +281,6 @@ namespace s3d
 
 				return true;
 			}
-		//case WM_CHAR:
-		//	{
-		//		LOG_DEBUG("WM_CHAR");
-	
-				//if (engineAvailable)
-				//{
-				//	if (auto p = SIV3D_ENGINE(TextInput))
-				//	{
-				//		p->pushChar(static_cast<uint32>(wParam));
-				//	}
-				//}
-
-		//		return 0;
-		//	}
-		//case WM_UNICHAR:
-		//	{
-		//		LOG_DEBUG("WM_UNICHAR");
-
-		//		if (wParam == UNICODE_NOCHAR)
-		//		{
-		//			return true;
-		//		}
-
-				//if (engineAvailable)
-				//{
-				//	if (auto p = SIV3D_ENGINE(TextInput))
-				//	{
-				//		p->pushChar(static_cast<uint32>(wParam));
-				//	}
-				//}
-			
-		//		return 0;
-		//	}
 		case WM_DEVICECHANGE:
 			{
 				LOG_DEBUG(fmt::format("WM_DEVICECHANGE {:#X}", wParam));

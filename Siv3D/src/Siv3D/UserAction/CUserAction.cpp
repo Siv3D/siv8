@@ -95,11 +95,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	TerminationAction CUserAction::pollTermination() noexcept
+	TerminationAction CUserAction::pollTermination(const bool textInputActive) noexcept
 	{
 		m_previousUserActions = m_currentUserActions.exchange(UserAction::NoAction);
 
-		const uint32 triggeredActions = (m_previousUserActions & (UserAction::SystemExitCalled | m_terminationTriggers));
+		const uint32 ignored = (textInputActive ? (UserAction::AnyKeyDown | UserAction::EscapeKeyDown) : 0u);
+		const uint32 triggeredActions = (m_previousUserActions & (UserAction::SystemExitCalled | (m_terminationTriggers & ~ignored)));
 
 		if (not triggeredActions)
 		{

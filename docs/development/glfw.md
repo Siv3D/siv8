@@ -13,7 +13,7 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
 | --- | --- |
 | `glfw3.h`, `cocoa_init.m` | JIS yen and underscore key tokens `200`/`201` map to macOS scancodes `0x5D`/`0x5E`. |
 | `input.c` | `glfwGetKeysSiv3D` exposes the internal key-state buffer polled by `CKeyboard`. |
-| `cocoa_platform.h`, `cocoa_window.m` | `glfwSetTextInputEnabled_Siv3D` controls Cocoa text input per window. Siv3D disables it at startup. Unconfigured GLFW windows retain normal text input. |
+| `cocoa_platform.h`, `cocoa_window.m` | The Siv3D text input callback, enable switch and caret rectangle are per window. Siv3D disables interpretation at startup. Unconfigured GLFW windows retain normal text input. |
 | `cocoa_window.m` | With text input disabled, ignore key repeats without a matching press in the game window. Otherwise a key held through a [native dialog](../window/README.md#native-message-boxes) can register as a new press when focus returns. |
 | `cocoa_init.m` | Secure restorable-state support; context-backend termination calls disabled for Metal-only integration. |
 | `cocoa_monitor.m` | Siv3D monitor rectangle, display ID, unit number, work area, and current-monitor queries. |
@@ -66,10 +66,10 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
   in [TODO.md](../../TODO.md).
 - **Text input** can start IME composition in `interpretKeyEvents:` even when no
   GLFW character callback is installed. Keep physical keys active and leave
-  the user's input source alone. Enable interpretation only while a text field
-  owns editing focus. Disabling cancels any marked text in both the view and
-  its input context. A future editor must also supply the caret's screen
-  rectangle for candidate placement and handle preedit separately from commits.
+  the user's input source alone. A [text input session](../window/text-input.md)
+  can belong to a game without a GUI. Keep its marked text, selection and
+  client rectangle on the view. Detach the receiver before discarding marked
+  text on shutdown because AppKit can call the client again during cleanup.
 
 ## Updating and validation
 
@@ -79,7 +79,7 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
    `cocoa_time.c/.h` -> `macos_time.c/.h` and `xkb_unicode.h` was removed;
    `QuartzCore` is linked by the macOS app).
 2. Run `./macOS/validate-projects.sh`,
-   `./macOS/run-tests.sh '--test-case=GLFW.*,Keyboard.*'`,
+   `./macOS/run-tests.sh '--test-case=GLFW.*,Keyboard.*,TextInput.*'`,
    `./macOS/run-tests.sh --test-verbose '--test-case=Shutdown.glfw_pen_events_during_window_close'`,
    and the full `./macOS/run-tests.sh` outside the sandbox, plus
    [GLFWCompatibility.md](../../Test/Manual/GLFWCompatibility.md) for physical

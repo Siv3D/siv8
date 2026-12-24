@@ -18,6 +18,7 @@
 # include <Siv3D/Window/CWindow.hpp>
 # include <Siv3D/CursorStyle/CCursorStyle.hpp>
 # include <Siv3D/DragDrop/CDragDrop.hpp>
+# include <Siv3D/TextInput/CTextInput.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Windows/Windows.hpp>
 # include <Siv3D/FreestandingMessageBox/FreestandingMessageBox.hpp>
@@ -90,6 +91,7 @@ namespace s3d
 					RunOnWindowLoop([dragDrop]
 					{
 						SetWindowCallbacksEnabled(false);
+						static_cast<CTextInput*>(SIV3D_ENGINE(TextInput))->shutdownOnWindowThread();
 						dragDrop->shutdownOnWindowThread();
 						static_cast<CCursorStyle*>(SIV3D_ENGINE(CursorStyle))->shutdownOnWindowThread();
 					});
@@ -98,6 +100,7 @@ namespace s3d
 				RunOnWindowLoop([dragDrop]
 				{
 					SIV3D_ENGINE(Window)->init();
+					static_cast<CTextInput*>(SIV3D_ENGINE(TextInput))->initOnWindowThread();
 					dragDrop->initOnWindowThread();
 				});
 

@@ -26,6 +26,7 @@
 	# pragma comment (lib, "comctl32")
 	# pragma comment (lib, "crypt32")
 	# pragma comment (lib, "dwmapi")
+	# pragma comment (lib, "imm32")
 	# pragma comment (lib, "iphlpapi")
 	# pragma comment (lib, "mfplat")
 	# pragma comment (lib, "mfreadwrite")

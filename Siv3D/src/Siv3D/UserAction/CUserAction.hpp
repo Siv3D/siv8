@@ -28,7 +28,7 @@ namespace s3d
 
 		void reportUserActions(uint32 userActions) noexcept override;
 
-		TerminationAction pollTermination() noexcept override;
+		TerminationAction pollTermination(bool textInputActive = false) noexcept override;
 
 	private:
 

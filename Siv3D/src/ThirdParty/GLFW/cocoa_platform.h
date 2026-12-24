@@ -155,6 +155,8 @@ typedef struct _GLFWwindowNS
 
     // [Siv3D] Unconfigured GLFW windows retain Cocoa text input.
     GLFWbool        suppressTextInput;
+    void*           textInputReceiver;
+    void            (*onTextInput)(void*, CFStringRef, CFRange);
 
     // [Siv3D] Main-thread UI toggle state; zero retains native GLFW behavior.
     int             fullscreenToggle;

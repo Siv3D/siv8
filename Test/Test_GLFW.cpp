@@ -17,6 +17,7 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D-Platform/macOS_Linux/Siv3D/Mouse/CMouse.hpp>
+# include <Siv3D/TextInput/ITextInput.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 # include <objc/runtime.h>
@@ -252,6 +253,110 @@ namespace s3d
 			CHECK_FALSE([view hasMarkedText]);
 			holdW();
 			CHECK(interpreted == 2);
+		}
+	}
+
+	TEST_CASE("GLFW.CocoaTextInputClient")
+	{
+		@autoreleasepool
+		{
+			// Inject NSTextInputClient calls directly, without changing the user's IME.
+			REQUIRE_FALSE(TextInput::IsActive());
+			GLFWwindow* window = EngineWindow();
+			NSView<NSTextInputClient>* view = glfwGetCocoaView(window);
+			const NSRange current = NSMakeRange(NSNotFound, 0);
+			std::unique_ptr<ISiv3DTextInput> input{ ISiv3DTextInput::Create() };
+			REQUIRE(input->start());
+
+			SECTION("Marked range, selection and replacement use UTF-16 in AppKit")
+			{
+				[view setMarkedText:@"あ😀い" selectedRange:NSMakeRange(1, 2) replacementRange:current];
+				input->update();
+				CHECK(NSEqualRanges([view markedRange], NSMakeRange(0, 4)));
+				CHECK(NSEqualRanges([view selectedRange], NSMakeRange(1, 2)));
+				CHECK(input->getRawInput().isEmpty());
+				CHECK(input->getEditingText() == U"あ😀い");
+				CHECK(input->getEditingSelection() == TextRange{ 1, 2 });
+
+				[view setMarkedText:[[NSAttributedString alloc] initWithString:@"好"]
+					selectedRange:NSMakeRange(1, 0) replacementRange:NSMakeRange(3, 1)];
+				input->update();
+				CHECK(input->getEditingText() == U"あ😀好");
+				CHECK(input->getEditingSelection() == TextRange{ 3, 3 });
+
+				[view insertText:@"文字😀" replacementRange:current];
+				[view unmarkText];
+				input->update();
+				CHECK_FALSE([view hasMarkedText]);
+				CHECK(input->getEditingText().isEmpty());
+				CHECK(input->getRawInput() == U"文字😀");
+
+				[view setMarkedText:@"候補" selectedRange:NSMakeRange(0, 2) replacementRange:current];
+				[view doCommandBySelector:@selector(cancelOperation:)];
+				input->update();
+				CHECK_FALSE([view hasMarkedText]);
+				CHECK(input->getEditingText().isEmpty());
+				CHECK(input->getRawInput().isEmpty());
+			}
+
+			SECTION("A committed prefix leaves the remaining clause marked")
+			{
+				[view setMarkedText:@"東京へ" selectedRange:NSMakeRange(2, 1) replacementRange:current];
+				[view insertText:@"東京" replacementRange:NSMakeRange(0, 2)];
+				input->update();
+				CHECK(input->getRawInput() == U"東京");
+				CHECK(input->getEditingText() == U"へ");
+				CHECK(input->getEditingSelection() == TextRange{ 0, 1 });
+				[view unmarkText];
+				input->update();
+				CHECK(input->getRawInput() == U"へ");
+				CHECK(input->getEditingText().isEmpty());
+			}
+
+			SECTION("Unmark accepts, focus loss and stop discard")
+			{
+				[view setMarkedText:@"字" selectedRange:NSMakeRange(1, 0) replacementRange:current];
+				[view unmarkText];
+				[view doCommandBySelector:@selector(insertNewline:)];
+				[view doCommandBySelector:@selector(deleteBackward:)];
+				[view doCommandBySelector:@selector(deleteForward:)];
+				[view doCommandBySelector:@selector(insertTab:)];
+				[view doCommandBySelector:@selector(cancelOperation:)];
+				input->update();
+				CHECK(input->getRawInput() == U"字\r\b\x7F\t\x1B");
+
+				[view setMarkedText:@"仮" selectedRange:NSMakeRange(1, 0) replacementRange:current];
+				glfwSetTextInputEnabled_Siv3D(window, GLFW_FALSE);
+				[view insertText:@"遅延" replacementRange:current];
+				glfwSetTextInputEnabled_Siv3D(window, GLFW_TRUE);
+				input->update();
+				CHECK(input->getRawInput().isEmpty());
+				CHECK(input->getEditingText().isEmpty());
+
+				[view setMarkedText:@"未確定" selectedRange:NSMakeRange(3, 0) replacementRange:current];
+				REQUIRE(input->stop());
+				CHECK_FALSE([view hasMarkedText]);
+				REQUIRE(input->start());
+				input->update();
+				CHECK(input->getRawInput().isEmpty());
+				CHECK(input->getEditingText().isEmpty());
+			}
+
+			SECTION("The caret uses client backing pixels from the top left")
+			{
+				glfwSetTextInputRect_Siv3D(window, 22, 40, 1, 32);
+				NSRange actual = current;
+				const NSRect screen = [view firstRectForCharacterRange:NSMakeRange(0, 0) actualRange:&actual];
+				const NSRect local = [view convertRect:[view.window convertRectFromScreen:screen] fromView:nil];
+				const NSRect pixels = [view convertRectToBacking:local];
+				const NSRect bounds = [view convertRectToBacking:view.bounds];
+				CHECK(NSEqualRanges(actual, NSMakeRange(0, 0)));
+				CHECK(NSMinX(pixels) - NSMinX(bounds) == 22);
+				CHECK(NSMaxY(bounds) - NSMaxY(pixels) == 40);
+				CHECK(NSWidth(pixels) == 0);
+				CHECK(NSHeight(pixels) == 32);
+				CHECK([view windowLevel] == view.window.level);
+			}
 		}
 	}
 

@@ -32,6 +32,7 @@
 # include <Siv3D/CursorStyle/ICursorStyle.hpp>
 # include <Siv3D/Mouse/IMouse.hpp>
 # include <Siv3D/Keyboard/IKeyboard.hpp>
+# include <Siv3D/TextInput/ITextInput.hpp>
 # include <Siv3D/Pentablet/IPentablet.hpp>
 # include <Siv3D/Clipboard/IClipboard.hpp>
 # include <Siv3D/DragDrop/IDragDrop.hpp>
@@ -97,6 +98,7 @@ namespace s3d
 		m_clipboard.release();
 		m_pentablet.release();
 		m_mouse.release();
+		m_textInput.release();
 		m_keyboard.release();
 		m_cursorStyle.release();
 		m_cursor.release();

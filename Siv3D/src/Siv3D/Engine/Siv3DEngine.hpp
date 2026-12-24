@@ -35,6 +35,7 @@ namespace s3d
 	class ISiv3DCursor;
 	class ISiv3DCursorStyle;
 	class ISiv3DKeyboard;
+	class ISiv3DTextInput;
 	class ISiv3DMouse;
 	class ISiv3DPentablet;
 	class ISiv3DClipboard;
@@ -85,6 +86,7 @@ namespace s3d
 		Siv3DComponent<ISiv3DCursor> m_cursor;
 		Siv3DComponent<ISiv3DCursorStyle> m_cursorStyle;
 		Siv3DComponent<ISiv3DKeyboard> m_keyboard;
+		Siv3DComponent<ISiv3DTextInput> m_textInput;
 		Siv3DComponent<ISiv3DMouse> m_mouse;
 		Siv3DComponent<ISiv3DPentablet> m_pentablet;
 		Siv3DComponent<ISiv3DClipboard> m_clipboard;
@@ -145,6 +147,7 @@ namespace s3d
 		[[nodiscard]] static ISiv3DCursor* GetCursor() noexcept { return pEngine->m_cursor.get(); }
 		[[nodiscard]] static ISiv3DCursorStyle* GetCursorStyle() noexcept { return pEngine->m_cursorStyle.get(); }
 		[[nodiscard]] static ISiv3DKeyboard* GetKeyboard() noexcept { return pEngine->m_keyboard.get(); }
+		[[nodiscard]] static ISiv3DTextInput* GetTextInput() noexcept { return pEngine->m_textInput.get(); }
 		[[nodiscard]] static ISiv3DMouse* GetMouse() noexcept { return pEngine->m_mouse.get(); }
 		[[nodiscard]] static ISiv3DPentablet* GetPentablet() noexcept { return pEngine->m_pentablet.get(); }
 		[[nodiscard]] static ISiv3DClipboard* GetClipboard() noexcept { return pEngine->m_clipboard.get(); }

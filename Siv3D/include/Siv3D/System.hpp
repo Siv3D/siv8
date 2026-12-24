@@ -52,6 +52,7 @@ namespace s3d
 		/// @brief アプリケーション終了トリガーに設定するユーザアクションを設定します。
 		/// @param userActionFlags アプリケーション終了トリガーに設定するユーザアクションのフラグ
 		/// @remark フラグには `UserAction` の値の組み合わせを使います。
+		/// TextInput で文字入力を受け付けたフレームでは、EscapeKeyDown と AnyKeyDown による終了は抑制されます。
 		void SetTerminationTriggers(uint32 userActionFlags) noexcept;
 
 		/// @brief アプリケーション終了トリガーに設定したユーザアクションのフラグの現在の設定を返します。

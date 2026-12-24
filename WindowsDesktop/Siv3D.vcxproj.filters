@@ -1336,6 +1336,12 @@
     <Filter Include="src\Siv3D\TextIcon">
       <UniqueIdentifier>{b617edc4-cdce-4016-8094-94e09b3437fb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\TextInput">
+      <UniqueIdentifier>{6065bc67-b69f-4494-a28c-d812266bd937}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\TextInput">
+      <UniqueIdentifier>{679c7783-3cc8-4d03-8dd3-578f65875ba9}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\TextToSpeech">
       <UniqueIdentifier>{140fde33-4e64-4dc7-8dc2-84a16324ef24}</UniqueIdentifier>
     </Filter>
@@ -6312,6 +6318,15 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\NotificationActionCategory.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\TextInput.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\TextInput\ITextInput.hpp">
+      <Filter>src\Siv3D\TextInput</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\TextInput\CTextInput.hpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\TextInput</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\TextToSpeech.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -9571,6 +9586,15 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\TextIcon\SivTextIcon.cpp">
       <Filter>src\Siv3D\TextIcon</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\TextInput\SivTextInput.cpp">
+      <Filter>src\Siv3D\TextInput</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\TextInput\TextInputFactory.cpp">
+      <Filter>src\Siv3D\TextInput</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\TextInput\CTextInput.cpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\TextInput</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\TextToSpeech\SivTextToSpeech.cpp">
       <Filter>src\Siv3D\TextToSpeech</Filter>
