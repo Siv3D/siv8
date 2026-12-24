@@ -13,6 +13,7 @@
 # include <Siv3D/IWriter.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/AudioFormat/WAVEncoder.hpp>
+# include <Siv3D/AudioFormat/AIFFEncoder.hpp>
 # include <Siv3D/AudioFormat/FLACEncoder.hpp>
 # include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
 # include <Siv3D/AudioFormat/OpusEncoder.hpp>
@@ -55,6 +56,7 @@ namespace s3d
 		LOG_SCOPED_DEBUG("CAudioEncoder::init()");
 
 		m_encoders.push_back(std::make_unique<WAVEncoder>());
+		m_encoders.push_back(std::make_unique<AIFFEncoder>());
 		m_encoders.push_back(std::make_unique<FLACEncoder>());
 		m_encoders.push_back(std::make_unique<OggVorbisEncoder>());
 		m_encoders.push_back(std::make_unique<OpusEncoder>());

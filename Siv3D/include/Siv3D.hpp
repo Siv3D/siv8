@@ -939,6 +939,8 @@
 # include <Siv3D/AudioFormat/WAVEncoder.hpp> // WAV 音声の書き出し
 # include <Siv3D/WAVSaveFormat.hpp> // WAV のサンプル形式とモノラル・ステレオの選択
 # include <Siv3D/AudioFormat/AIFFDecoder.hpp> // AIFF・AIFF-C 音声の読み込み
+# include <Siv3D/AudioFormat/AIFFEncoder.hpp> // AIFF 音声の書き出し
+# include <Siv3D/AIFFSaveFormat.hpp> // AIFF のビット深度とモノラル・ステレオの選択
 # include <Siv3D/AudioFormat/MP3Decoder.hpp> // MP3 音声の読み込み
 # include <Siv3D/AudioFormat/MP3Encoder.hpp> // MP3 音声の書き出し
 # include <Siv3D/MP3Quality.hpp> // MP3 のエンコード品質

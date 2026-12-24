@@ -14,6 +14,7 @@
 # include <Siv3D/AudioDecoder.hpp>
 # include <Siv3D/AudioEncoder.hpp>
 # include <Siv3D/AudioFormat/WAVEncoder.hpp>
+# include <Siv3D/AudioFormat/AIFFEncoder.hpp>
 # include <Siv3D/AudioFormat/FLACEncoder.hpp>
 # include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
 # include <Siv3D/AudioFormat/OpusEncoder.hpp>
@@ -148,6 +149,17 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	saveAIFF
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool Wave::saveAIFF(const FilePathView path, const AIFFSaveFormat format) const
+	{
+		return AIFFEncoder{}.save(*this, path, format);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	saveFLAC
 	//
 	////////////////////////////////////////////////////////////////
@@ -226,6 +238,17 @@ namespace s3d
 	Blob Wave::encodeWAV(const WAVSaveFormat format) const
 	{
 		return WAVEncoder{}.encode(*this, format);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	encodeAIFF
+	//
+	////////////////////////////////////////////////////////////////
+
+	Blob Wave::encodeAIFF(const AIFFSaveFormat format) const
+	{
+		return AIFFEncoder{}.encode(*this, format);
 	}
 
 	////////////////////////////////////////////////////////////////

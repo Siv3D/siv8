@@ -20,6 +20,7 @@
 # include "PredefinedNamedParameter.hpp"
 # include "AudioFormat.hpp"
 # include "WAVSaveFormat.hpp"
+# include "AIFFSaveFormat.hpp"
 # include "FLACSaveFormat.hpp"
 # include "OggVorbisQuality.hpp"
 # include "OpusQuality.hpp"
@@ -726,6 +727,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	saveAIFF
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief AIFF 形式で保存します。失敗時は既存のファイルを保持します。
+		/// @param path 保存先のファイルパス
+		/// @param format 整数 PCM のビット深度とチャンネル数
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		bool saveAIFF(FilePathView path, AIFFSaveFormat format = AIFFSaveFormat::Default) const;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	saveFLAC
 		//
 		////////////////////////////////////////////////////////////////
@@ -828,6 +841,18 @@ namespace s3d
 		/// @return エンコード結果。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encodeWAV(WAVSaveFormat format = WAVSaveFormat::Default) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	encodeAIFF
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief AIFF 形式でエンコードします。
+		/// @param format 整数 PCM のビット深度とチャンネル数
+		/// @return エンコード結果。失敗した場合は空の Blob
+		[[nodiscard]]
+		Blob encodeAIFF(AIFFSaveFormat format = AIFFSaveFormat::Default) const;
 
 		////////////////////////////////////////////////////////////////
 		//

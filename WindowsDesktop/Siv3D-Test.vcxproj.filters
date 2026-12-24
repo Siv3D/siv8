@@ -868,6 +868,9 @@
     <ClCompile Include="..\Test\Test_AIFFDecoder.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AIFFEncoder.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_AudioCodecIO.cpp">
       <Filter>Test</Filter>
     </ClCompile>

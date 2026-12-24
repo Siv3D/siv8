@@ -308,6 +308,23 @@ TEST_CASE("EnumFormatter")
 		CheckEnumFormatter(Cases);
 	}
 
+	SECTION("AIFFSaveFormat")
+	{
+		static constexpr std::array Cases =
+		{
+			std::pair{ AIFFSaveFormat::PCM8Mono, StringView{ U"PCM8Mono" } },
+			std::pair{ AIFFSaveFormat::PCM8Stereo, StringView{ U"PCM8Stereo" } },
+			std::pair{ AIFFSaveFormat::PCM16Mono, StringView{ U"PCM16Mono" } },
+			std::pair{ AIFFSaveFormat::PCM16Stereo, StringView{ U"PCM16Stereo" } },
+			std::pair{ AIFFSaveFormat::PCM24Mono, StringView{ U"PCM24Mono" } },
+			std::pair{ AIFFSaveFormat::PCM24Stereo, StringView{ U"PCM24Stereo" } },
+			std::pair{ AIFFSaveFormat::PCM32Mono, StringView{ U"PCM32Mono" } },
+			std::pair{ AIFFSaveFormat::PCM32Stereo, StringView{ U"PCM32Stereo" } },
+		};
+
+		CheckEnumFormatter(Cases);
+	}
+
 	SECTION("FLACSaveFormat")
 	{
 		static constexpr std::array Cases =

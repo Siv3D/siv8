@@ -58,7 +58,7 @@ scans the entire stream. The bundled header widens the Xing/Info packet
 count before multiplication. Check this when upgrading dr_mp3 with the
 [codec tests](../../Test/Test_AudioCodecIO.cpp).
 
-### AIFF and AIFF-C import
+### AIFF and AIFF-C
 
 The [AIFF decoder](../../Siv3D/include/Siv3D/AudioFormat/AIFFDecoder.hpp) shares
 the [PCM reader](../../Siv3D/src/Siv3D/AudioFormat/PCMReader.hpp) with WAV.
@@ -74,6 +74,12 @@ can omit the final pad from the declared `FORM` size. See the
 [format tests](../../Test/Test_AIFFDecoder.cpp) and Apple's
 [AIFF](https://mmsp.ece.mcgill.ca/Documents/AudioFormats/AIFF/Docs/AIFF-1.3.pdf)
 and [AIFF-C](https://nagasm.org/ASL/sound05/aifc.pdf) specifications.
+
+The [AIFF encoder](../../Siv3D/include/Siv3D/AudioFormat/AIFFEncoder.hpp)
+writes uncompressed integer PCM to `.aif` and `.aiff`. Keep `.aifc` for import.
+For odd-sized 8-bit mono data the final pad byte counts toward the outer
+`FORM` size only. Calculate both sizes before writing, so a forward-only
+writer needs no header rewrite.
 
 ### AAC-LC import
 

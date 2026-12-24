@@ -4764,6 +4764,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\FLACSaveFormat.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AIFFSaveFormat.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\FloatQuad.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -6553,6 +6556,9 @@
       <Filter>include\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AIFFDecoder.hpp">
+      <Filter>include\Siv3D\AudioFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AIFFEncoder.hpp">
       <Filter>include\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\FLACDecoder.hpp">
@@ -9645,6 +9651,9 @@
       <Filter>src\Siv3D\AudioFormat\AAC</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AIFF\AIFFDecoder.cpp">
+      <Filter>src\Siv3D\AudioFormat\AIFF</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AIFF\AIFFEncoder.cpp">
       <Filter>src\Siv3D\AudioFormat\AIFF</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\FLAC\FLACDecoder.cpp">

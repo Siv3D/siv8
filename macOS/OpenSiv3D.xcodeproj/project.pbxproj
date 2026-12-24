@@ -137,6 +137,7 @@
 		ABBA9A7DA8E14BDC901FF407 /* Test_GIF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 91408B0C8A1D420FA5FDC8AB /* Test_GIF.cpp */; };
 		44FD67EF6217441C9CA0AF36 /* Test_AACDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ADF8E4A57CEA4B86B8DF22F9 /* Test_AACDecoder.cpp */; };
 		A896B878CFD84187AA02A848 /* Test_AIFFDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B9F15715C6DC4E4E9130E300 /* Test_AIFFDecoder.cpp */; };
+		056FB9A318AF4D64ACBBA166 /* Test_AIFFEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E991E3324B7D48C98ACD37C4 /* Test_AIFFEncoder.cpp */; };
 		AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */; };
 		6AD339A110194FC098CE3360 /* Test_MetalInternalTexture2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1D304A71C72D4F6B85DBAEF6 /* Test_MetalInternalTexture2D.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		6B33913B595F8CB0EDBA09B1 /* Test_BigInt.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B369622B957860456E509653 /* Test_BigInt.cpp */; };
@@ -1651,9 +1652,11 @@
 		F9797E4F2F643FDC00518D26 /* SivIAudioDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E4D2F643FDC00518D26 /* SivIAudioDecoder.cpp */; };
 		F9797E532F667DC200518D26 /* WAVEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E512F667DC200518D26 /* WAVEncoder.hpp */; };
 		7E7C9E39BC664016A7FBE981 /* FLACSaveFormat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9270BBF7DEDE4366B2BEF1BA /* FLACSaveFormat.hpp */; };
+		53E306B0C54E4B9F96F42EFE /* AIFFSaveFormat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6EC7F9719093400FBEC04941 /* AIFFSaveFormat.hpp */; };
 		EE09BE5077674E79B3E790AB /* OggVorbisQuality.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 46566BB18C9B42AD8280B555 /* OggVorbisQuality.hpp */; };
 		A5EADC8FDCBF46C8AFA6186B /* OpusQuality.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F35855C42D18460F9D13BE63 /* OpusQuality.hpp */; };
 		E43069BB354D46AB8B62658F /* AIFFDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D07CD54C1E4845138057A1CC /* AIFFDecoder.hpp */; };
+		5BDAFFB905CB473CABB4730D /* AIFFEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6181D7BE4E0E41EF9C143C95 /* AIFFEncoder.hpp */; };
 		91284D358B214AAE93F35BEA /* FLACDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 895DE88D746A4AC897E3EAFF /* FLACDecoder.hpp */; };
 		831DF0A939254D22ABAE00C1 /* FLACEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9D2D614A80CB42A690E79650 /* FLACEncoder.hpp */; };
 		9D80AC36AF664240ADDC3855 /* OggVorbisDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 66E3F1C07F6D47D48DF2B080 /* OggVorbisDecoder.hpp */; };
@@ -1663,6 +1666,7 @@
 		F9797E542F667DC200518D26 /* WAVDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E502F667DC200518D26 /* WAVDecoder.hpp */; };
 		F9797E592F667DEF00518D26 /* WAVFormat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E572F667DEF00518D26 /* WAVFormat.hpp */; };
 		47CC9E162A884D39BCEE3748 /* AIFFDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CDB504121EB0442CB5F87950 /* AIFFDecoder.cpp */; };
+		97DA916B1D7C4D68AFB0F242 /* AIFFEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F1E67A9D3ABD49698DC3F7DA /* AIFFEncoder.cpp */; };
 		B9131FFAF2FF49389F232021 /* FLACDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 486F8D75825748348D86B362 /* FLACDecoder.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/libFLAC"; }; };
 		06E63928EB7F4C3E925F3A5C /* FLACEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7618204628E9469BA4A674CF /* FLACEncoder.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/libFLAC"; }; };
 		E68A16EE571D45D38A0D0CA0 /* OggVorbisDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C039ECBD213A4C32AB7B16B5 /* OggVorbisDecoder.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/libogg -I$(SRCROOT)/../Siv3D/src/ThirdParty-prebuilt/libvorbis"; }; };
@@ -3486,6 +3490,7 @@
 		91408B0C8A1D420FA5FDC8AB /* Test_GIF.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_GIF.cpp; sourceTree = "<group>"; };
 		ADF8E4A57CEA4B86B8DF22F9 /* Test_AACDecoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AACDecoder.cpp; sourceTree = "<group>"; };
 		B9F15715C6DC4E4E9130E300 /* Test_AIFFDecoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AIFFDecoder.cpp; sourceTree = "<group>"; };
+		E991E3324B7D48C98ACD37C4 /* Test_AIFFEncoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AIFFEncoder.cpp; sourceTree = "<group>"; };
 		5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AudioCodecIO.cpp; sourceTree = "<group>"; };
 		A403899099D54D8E9C9D0A6C /* Test_MetalFrameErrors.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalFrameErrors.cpp; sourceTree = "<group>"; };
 		790149570411458B9653FABF /* Test_ScenePresentation.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_ScenePresentation.cpp; sourceTree = "<group>"; };
@@ -5088,9 +5093,11 @@
 		F9797E412F643FC500518D26 /* SivAudioEncoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivAudioEncoder.cpp; sourceTree = "<group>"; };
 		F9797E4D2F643FDC00518D26 /* SivIAudioDecoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivIAudioDecoder.cpp; sourceTree = "<group>"; };
 		9270BBF7DEDE4366B2BEF1BA /* FLACSaveFormat.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = FLACSaveFormat.hpp; sourceTree = "<group>"; };
+		6EC7F9719093400FBEC04941 /* AIFFSaveFormat.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AIFFSaveFormat.hpp; sourceTree = "<group>"; };
 		46566BB18C9B42AD8280B555 /* OggVorbisQuality.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = OggVorbisQuality.hpp; sourceTree = "<group>"; };
 		F35855C42D18460F9D13BE63 /* OpusQuality.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = OpusQuality.hpp; sourceTree = "<group>"; };
 		D07CD54C1E4845138057A1CC /* AIFFDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AIFFDecoder.hpp; sourceTree = "<group>"; };
+		6181D7BE4E0E41EF9C143C95 /* AIFFEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AIFFEncoder.hpp; sourceTree = "<group>"; };
 		895DE88D746A4AC897E3EAFF /* FLACDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = FLACDecoder.hpp; sourceTree = "<group>"; };
 		9D2D614A80CB42A690E79650 /* FLACEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = FLACEncoder.hpp; sourceTree = "<group>"; };
 		66E3F1C07F6D47D48DF2B080 /* OggVorbisDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = OggVorbisDecoder.hpp; sourceTree = "<group>"; };
@@ -5100,6 +5107,7 @@
 		F9797E502F667DC200518D26 /* WAVDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WAVDecoder.hpp; sourceTree = "<group>"; };
 		F9797E512F667DC200518D26 /* WAVEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WAVEncoder.hpp; sourceTree = "<group>"; };
 		CDB504121EB0442CB5F87950 /* AIFFDecoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = AIFFDecoder.cpp; sourceTree = "<group>"; };
+		F1E67A9D3ABD49698DC3F7DA /* AIFFEncoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = AIFFEncoder.cpp; sourceTree = "<group>"; };
 		486F8D75825748348D86B362 /* FLACDecoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FLACDecoder.cpp; sourceTree = "<group>"; };
 		7618204628E9469BA4A674CF /* FLACEncoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FLACEncoder.cpp; sourceTree = "<group>"; };
 		C039ECBD213A4C32AB7B16B5 /* OggVorbisDecoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = OggVorbisDecoder.cpp; sourceTree = "<group>"; };
@@ -7336,6 +7344,7 @@
 				91408B0C8A1D420FA5FDC8AB /* Test_GIF.cpp */,
 				ADF8E4A57CEA4B86B8DF22F9 /* Test_AACDecoder.cpp */,
 				B9F15715C6DC4E4E9130E300 /* Test_AIFFDecoder.cpp */,
+				E991E3324B7D48C98ACD37C4 /* Test_AIFFEncoder.cpp */,
 				5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */,
 				F317E375B37CAD38878B805B /* Test_Wave.cpp */,
 				20DCE9C2695B4C3A859FF984 /* Test_WaveProcessing.cpp */,
@@ -8329,6 +8338,7 @@
 				F9070BE22B9F175000383E4D /* FileSystem.hpp */,
 				F9070C082B9F175000383E4D /* FileWriteMode.hpp */,
 				9270BBF7DEDE4366B2BEF1BA /* FLACSaveFormat.hpp */,
+				6EC7F9719093400FBEC04941 /* AIFFSaveFormat.hpp */,
 				F9070BE32B9F175000383E4D /* FloatFormatter.hpp */,
 				F96F95E02C2B0F270033353E /* FloatQuad.hpp */,
 				F980C48B2C04B41300A86B68 /* FloatRect.hpp */,
@@ -11674,6 +11684,7 @@
 				88374EF78B304EEAAF12E92D /* AACDecoder.hpp */,
 				F9797EB32F6DA42700518D26 /* AACEncoder.hpp */,
 				D07CD54C1E4845138057A1CC /* AIFFDecoder.hpp */,
+				6181D7BE4E0E41EF9C143C95 /* AIFFEncoder.hpp */,
 				895DE88D746A4AC897E3EAFF /* FLACDecoder.hpp */,
 				9D2D614A80CB42A690E79650 /* FLACEncoder.hpp */,
 				F9797EB42F6DA42700518D26 /* MP3Encoder.hpp */,
@@ -11843,6 +11854,7 @@
 			isa = PBXGroup;
 			children = (
 				CDB504121EB0442CB5F87950 /* AIFFDecoder.cpp */,
+				F1E67A9D3ABD49698DC3F7DA /* AIFFEncoder.cpp */,
 			);
 			path = AIFF;
 			sourceTree = "<group>";
@@ -16592,9 +16604,11 @@
 				F980C4652C01B22900A86B68 /* BlendStateBuilder.ipp in Headers */,
 				F9797E532F667DC200518D26 /* WAVEncoder.hpp in Headers */,
 				7E7C9E39BC664016A7FBE981 /* FLACSaveFormat.hpp in Headers */,
+				53E306B0C54E4B9F96F42EFE /* AIFFSaveFormat.hpp in Headers */,
 				EE09BE5077674E79B3E790AB /* OggVorbisQuality.hpp in Headers */,
 				A5EADC8FDCBF46C8AFA6186B /* OpusQuality.hpp in Headers */,
 				E43069BB354D46AB8B62658F /* AIFFDecoder.hpp in Headers */,
+				5BDAFFB905CB473CABB4730D /* AIFFEncoder.hpp in Headers */,
 				91284D358B214AAE93F35BEA /* FLACDecoder.hpp in Headers */,
 				831DF0A939254D22ABAE00C1 /* FLACEncoder.hpp in Headers */,
 				9D80AC36AF664240ADDC3855 /* OggVorbisDecoder.hpp in Headers */,
@@ -17127,6 +17141,7 @@
 				ABBA9A7DA8E14BDC901FF407 /* Test_GIF.cpp in Sources */,
 				44FD67EF6217441C9CA0AF36 /* Test_AACDecoder.cpp in Sources */,
 				A896B878CFD84187AA02A848 /* Test_AIFFDecoder.cpp in Sources */,
+				056FB9A318AF4D64ACBBA166 /* Test_AIFFEncoder.cpp in Sources */,
 				AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */,
 				BFBDC05B28387ABE5F218BFF /* Test_Wave.cpp in Sources */,
 				0FD6B7C443784EDDB83A81C1 /* Test_WaveProcessing.cpp in Sources */,
@@ -17404,6 +17419,7 @@
 				F9766B832C29C7A700DE4107 /* SivCamera2DControlBuilder.cpp in Sources */,
 				F9E794332C12B899002615BA /* SivInterpolation.cpp in Sources */,
 				47CC9E162A884D39BCEE3748 /* AIFFDecoder.cpp in Sources */,
+				97DA916B1D7C4D68AFB0F242 /* AIFFEncoder.cpp in Sources */,
 				B9131FFAF2FF49389F232021 /* FLACDecoder.cpp in Sources */,
 				06E63928EB7F4C3E925F3A5C /* FLACEncoder.cpp in Sources */,
 				E68A16EE571D45D38A0D0CA0 /* OggVorbisDecoder.cpp in Sources */,
