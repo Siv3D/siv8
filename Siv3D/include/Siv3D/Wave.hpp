@@ -766,8 +766,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief AAC 形式で保存します。
+		/// @brief AAC（ADTS）形式で保存します。失敗時は既存のファイルを保持します。
+		/// @param path 保存先のファイルパス
+		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
+		/// @see AACEncoder
 		bool saveAAC(FilePathView path, AACQuality quality = AACQuality::High) const;
 
 		////////////////////////////////////////////////////////////////
@@ -778,8 +781,11 @@ namespace s3d
 
 	# if SIV3D_PLATFORM(WINDOWS)
 
-		/// @brief MP3 形式で保存します。
+		/// @brief MP3 形式で保存します。失敗時は既存のファイルを保持します。
+		/// @param path 保存先のファイルパス
+		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
+		/// @see MP3Encoder
 		bool saveMP3(FilePathView path, MP3Quality quality = MP3Quality::High) const;
 
 	# endif
@@ -865,8 +871,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief AAC 形式でエンコードします。
+		/// @brief AAC（ADTS）形式でエンコードします。
+		/// @param quality エンコード品質
 		/// @return エンコード結果。失敗した場合は空の Blob
+		/// @see AACEncoder
 		[[nodiscard]]
 		Blob encodeAAC(AACQuality quality = AACQuality::High) const;
 
@@ -879,7 +887,9 @@ namespace s3d
 	# if SIV3D_PLATFORM(WINDOWS)
 
 		/// @brief MP3 形式でエンコードします。
+		/// @param quality エンコード品質
 		/// @return エンコード結果。失敗した場合は空の Blob
+		/// @see MP3Encoder
 		[[nodiscard]]
 		Blob encodeMP3(MP3Quality quality = MP3Quality::High) const;
 

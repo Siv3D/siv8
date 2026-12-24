@@ -21,17 +21,17 @@ namespace s3d
 {
 	bool MP3Encoder_MF::EncodeWaveToMP3(const StereoSampleFloat32* wave, const size_t frameCount, const uint32 sampleRate, IWriter& writer, const MP3Quality quality, const size_t inputChunkFrames) noexcept
 	{
-		return MF::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, Codec(), GetAllCapabilities(), ToAudioQuality(quality), inputChunkFrames);
+		return MF::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, Codec(), ToAudioQuality(quality), inputChunkFrames);
 	}
 
 	Array<uint32> MP3Encoder_MF::GetAvailableSampleRates(const uint32 channels) noexcept
 	{
-		return MF::GetAvailableSampleRates(Codec(), GetAllCapabilities(), channels);
+		return MF::GetAvailableSampleRates(Codec(), channels);
 	}
 
 	bool MP3Encoder_MF::IsSampleRateSupported(const uint32 sampleRate, const uint32 channels) noexcept
 	{
-		return MF::IsSampleRateSupported(Codec(), GetAllCapabilities(), sampleRate, channels);
+		return MF::IsSampleRateSupported(Codec(), sampleRate, channels);
 	}
 
 	MF::AudioQuality MP3Encoder_MF::ToAudioQuality(const MP3Quality quality) noexcept
@@ -55,6 +55,7 @@ namespace s3d
 			.outputSubtype = MFAudioFormat_MP3,
 			.channels = 2,
 			.defaultInputChunkFrames = 1152 * 4,
+			.getCapabilities = &GetAllCapabilities,
 			.configureOutputType = {},
 		};
 
@@ -63,12 +64,7 @@ namespace s3d
 
 	const Array<MF::AudioEncoderCapability>& MP3Encoder_MF::GetAllCapabilities()
 	{
-		static const Array<MF::AudioEncoderCapability> capabilities = []
-		{
-			AutoComMtaScope autoCom;
-			return MF::EnumerateEncoderCapabilities(Codec());
-		}();
-
+		static const Array<MF::AudioEncoderCapability> capabilities = MF::EnumerateEncoderCapabilities(Codec());
 		return capabilities;
 	}
 }

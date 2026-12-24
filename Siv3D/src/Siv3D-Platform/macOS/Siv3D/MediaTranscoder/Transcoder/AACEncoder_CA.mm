@@ -183,17 +183,17 @@ namespace s3d
 
 	bool AACEncoder_CA::EncodeWaveToAAC(const StereoSampleFloat32* wave, const size_t frameCount, const uint32 sampleRate, IWriter& writer, const AACQuality quality, const size_t inputChunkFrames) noexcept
 	{
-		return CA::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, Codec(), GetAllCapabilities(), ToAudioQuality(quality), inputChunkFrames);
+		return CA::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, Codec(), ToAudioQuality(quality), inputChunkFrames);
 	}
 
 	Array<uint32> AACEncoder_CA::GetAvailableSampleRates(const uint32 channels) noexcept
 	{
-		return CA::GetAvailableSampleRates(Codec(), GetAllCapabilities(), channels);
+		return CA::GetAvailableSampleRates(Codec(), channels);
 	}
 
 	bool AACEncoder_CA::IsSampleRateSupported(const uint32 sampleRate, const uint32 channels) noexcept
 	{
-		return CA::IsSampleRateSupported(Codec(), GetAllCapabilities(), sampleRate, channels);
+		return CA::IsSampleRateSupported(Codec(), sampleRate, channels);
 	}
 
 	CA::AudioQuality AACEncoder_CA::ToAudioQuality(const AACQuality quality) noexcept
@@ -217,6 +217,7 @@ namespace s3d
 			.outputFormatFlags = kMPEG4Object_AAC_LC,
 			.channels = 2,
 			.defaultInputChunkFrames = 1024 * 4,
+			.getCapabilities = &GetAllCapabilities,
 			.configureConverter = &ConfigureAACConverter,
 			.writePacket = &WriteAACPacket,
 		};
@@ -226,28 +227,7 @@ namespace s3d
 
 	const Array<CA::AudioEncoderCapability>& AACEncoder_CA::GetAllCapabilities()
 	{
-		static const Array<CA::AudioEncoderCapability> capabilities = []()
-		{
-			try
-			{
-				return CA::EnumerateEncoderCapabilities(Codec());
-			}
-			catch (const Error& e)
-			{
-				LOG_FAIL(fmt::format("{} GetAllCapabilities(): {}", Codec().name, e.messageUTF8()));
-				return Array<CA::AudioEncoderCapability>{};
-			}
-			catch (const std::exception& e)
-			{
-				LOG_FAIL(fmt::format("{} GetAllCapabilities(): {}", Codec().name, e.what()));
-				return Array<CA::AudioEncoderCapability>{};
-			}
-			catch (...)
-			{
-				LOG_FAIL(fmt::format("{} GetAllCapabilities(): unknown error", Codec().name));
-				return Array<CA::AudioEncoderCapability>{};
-			}
-		}();
+		static const Array<CA::AudioEncoderCapability> capabilities = CA::EnumerateEncoderCapabilities(Codec());
 		return capabilities;
 	}
 }

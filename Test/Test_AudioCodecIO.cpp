@@ -349,6 +349,124 @@ TEST_CASE("AudioCodecIO.MP3.info_does_not_scan_for_length")
 	CHECK(reader.getPos() == 0);
 }
 
+TEST_CASE("AudioCodecIO.AAC_and_MP3.failed_save_preserves_destination")
+{
+	const Blob original{ "unchanged", 9 };
+	const Wave unsupported{ 4097, Arg::sampleRate = 44101 };
+	const auto check = [&](const auto& encoder, const auto invalidQuality, const FilePathView file)
+	{
+		const auto format = encoder.audioFormat();
+		CAPTURE(FromEnum(format));
+		const auto rates = encoder.availableSampleRates();
+		const Wave wave{ 4097, Arg::sampleRate = (rates.isEmpty() ? 44100u : rates.front()) };
+		const auto path = Test::OutputPath(file);
+		for (const bool existing : { false, true })
+		{
+			CAPTURE(existing);
+			if (existing)
+			{
+				REQUIRE(original.save(path));
+			}
+
+			CHECK_FALSE(encoder.save(Wave{}, path));
+			CHECK_FALSE(unsupported.save(path, format));
+			if (format == AudioFormat::AAC)
+			{
+				CHECK_FALSE(unsupported.saveAAC(path));
+			}
+		# if SIV3D_PLATFORM(WINDOWS)
+			else
+			{
+				CHECK_FALSE(unsupported.saveMP3(path));
+			}
+		# endif
+			CHECK_FALSE(encoder.save(wave, path, invalidQuality));
+			if (rates.isEmpty())
+			{
+				// macOS exposes MP3Encoder but does not register an MP3 encoder for Wave::save().
+				CHECK_FALSE(encoder.save(wave, path));
+				CHECK_FALSE(wave.save(path));
+			}
+
+			if (existing)
+			{
+				CHECK(Blob{ path } == original);
+			}
+			else
+			{
+				CHECK_FALSE(FileSystem::Exists(path));
+			}
+		}
+
+		MemoryWriter writer;
+		CHECK_FALSE(encoder.encode(wave, writer, invalidQuality));
+		CHECK_FALSE(encoder.encode(wave, invalidQuality));
+		CHECK_FALSE(encoder.encode(unsupported, writer));
+		CHECK(writer.size() == 0);
+	};
+
+	check(AACEncoder{}, static_cast<AACQuality>(-1), U"audio/rejected.aac");
+	check(MP3Encoder{}, static_cast<MP3Quality>(-1), U"audio/rejected.mp3");
+}
+
+TEST_CASE("AudioCodecIO.AAC_and_MP3.file_and_stream")
+{
+	for (const auto format : { AudioFormat::AAC, AudioFormat::MP3 })
+	{
+		CAPTURE(FromEnum(format));
+		const bool aac = (format == AudioFormat::AAC);
+		const auto rates = (aac ? AACEncoder{}.availableSampleRates() : MP3Encoder{}.availableSampleRates());
+		if (rates.isEmpty())
+		{
+			continue;
+		}
+
+		const uint32 sampleRate = (rates.contains(44100u) ? 44100u : rates.front());
+		Wave wave{ 8193, Arg::sampleRate = sampleRate };
+		wave[4096].set(0.5f, -0.25f);
+		const auto check = [&](const Blob& bytes)
+		{
+			REQUIRE(bytes);
+			if (aac)
+			{
+				// Check the ADTS sync word, layer and frame lengths through the final packet.
+				for (size_t pos = 0; pos < bytes.size();)
+				{
+					REQUIRE((bytes.size() - pos) >= 7);
+					const auto* header = (bytes.data() + pos);
+					REQUIRE(header[0] == Byte{ 0xFF });
+					REQUIRE((AsUint8(header[1]) & 0xF6) == 0xF0);
+					const size_t length = (((AsUint8(header[3]) & 3u) << 11)
+						| (AsUint8(header[4]) << 3) | (AsUint8(header[5]) >> 5));
+					REQUIRE(length > 7);
+					REQUIRE(length <= (bytes.size() - pos));
+					pos += length;
+				}
+			}
+			else
+			{
+				const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+				REQUIRE(decoded);
+				CHECK(decoded.sampleRate() == sampleRate);
+			}
+		};
+
+		const auto path = Test::OutputPath(aac ? U"audio/encoded.aac" : U"audio/encoded.mp3");
+		REQUIRE(Blob{ 65536 }.save(path));
+		REQUIRE(wave.save(path));
+		check(Blob{ path });
+		check(wave.encode(format));
+
+		MemoryWriter writer;
+		REQUIRE(AudioEncoder::Encode(wave, format, writer));
+		check(writer.getBlob());
+		Test::LimitedWriter limited{ 3 };
+		CHECK_FALSE(AudioEncoder::Encode(wave, format, limited));
+		CHECK(limited.shortWrites == 1);
+		CHECK(limited.size() == 3);
+	}
+}
+
 TEST_CASE("AudioCodecIO.FLAC.integer_round_trip")
 {
 	static_assert(FLACSaveFormat::Default == FLACSaveFormat::PCM24Stereo);

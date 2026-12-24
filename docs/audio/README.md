@@ -58,6 +58,19 @@ scans the entire stream. The bundled header widens the Xing/Info packet
 count before multiplication. Check this when upgrading dr_mp3 with the
 [codec tests](../../Test/Test_AudioCodecIO.cpp).
 
+### AAC and MP3 export
+
+[AAC](../../Siv3D/include/Siv3D/AudioFormat/AACEncoder.hpp) writes ADTS
+packets to `.aac` files. [MP3](../../Siv3D/include/Siv3D/AudioFormat/MP3Encoder.hpp)
+encoding is available on Windows. Query `availableSampleRates()` for stereo
+input on the current host. The platform encoders do not resample the input.
+
+Keep initial capability discovery inside the platform error handler. On
+Windows it must also run in an MTA. A failed first query must allow a retry.
+Publish a [staged file](../../Siv3D/src/Siv3D/FileSystem/AtomicFileWriter.hpp)
+only after the encoder has drained and the output has closed successfully.
+A caller-supplied writer can retain a partial stream on failure.
+
 ### FLAC
 
 [Native FLAC](../../Siv3D/include/Siv3D/AudioFormat/FLACDecoder.hpp) begins with
