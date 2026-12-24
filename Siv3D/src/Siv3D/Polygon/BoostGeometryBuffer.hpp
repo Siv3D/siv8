@@ -14,7 +14,7 @@
 # include <Siv3D/Platform.hpp>
 # include "GeometryCommon.hpp"
 
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4100 5311)
 # include <boost/geometry/algorithms/buffer.hpp>
 # include <boost/geometry/strategies/agnostic/buffer_distance_symmetric.hpp>
 # include <boost/geometry/strategies/buffer/cartesian.hpp>

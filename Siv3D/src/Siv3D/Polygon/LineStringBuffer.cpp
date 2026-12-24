@@ -22,6 +22,9 @@
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
 # include <boost/geometry/algorithms/correct.hpp>
 # include <boost/geometry/algorithms/is_valid.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4267 4458)
 # include <boost/polygon/polygon.hpp>
 SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
@@ -167,7 +170,7 @@ namespace s3d
 
 			bp::polygon_set_data<int> bands;
 			bands.reserve(6 * ring.size());
-			Array<bp::point_data<int>> contour{ Arg::reserve = (3 * ring.size()) };
+			Array<bp::point_data<int>> contour(Arg::reserve = (3 * ring.size()));
 			Array<Vec2> corner;
 
 			// どちらの向きでも進行方向の左側を作る。外角の分割数とマイター上限は通常の線と揃える。

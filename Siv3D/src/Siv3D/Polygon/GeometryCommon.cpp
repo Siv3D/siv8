@@ -13,7 +13,7 @@
 # include <Siv3D/HashSet.hpp>
 # include <algorithm>
 
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4100 5311)
 # include <boost/geometry/algorithms/correct.hpp>
 # include <boost/geometry/algorithms/is_valid.hpp>
 # include <boost/geometry/algorithms/validity_failure_type.hpp>

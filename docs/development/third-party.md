@@ -100,6 +100,11 @@ self-intersecting rings. Review that traversal on upgrades and check the
 resulting components and holes. Exercise [closed line buffers](../geometry2d/README.md#closed-linestring-buffers)
 and crossed frame joins with the standard library's Debug checks enabled.
 
+Use parentheses for `Array<boost::polygon::point_data<int>> contour(Arg::reserve = n)`
+in [LineStringBuffer.cpp](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp).
+On MSVC, Boost.Polygon's implicit converting constructor makes the initializer-list
+overload viable with braces, so the compiler tries to convert the reserve tag to a point.
+
 ## Box2D
 
 - Import `LICENSE` and the files in `BOX2D_SOURCE_FILES` and `BOX2D_API_FILES`

@@ -13,7 +13,7 @@
 # include <Siv3D/Geometry2D/PolygonBoolean.hpp>
 # include <Siv3D/Polygon/GeometryCommon.hpp>
 
-SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4100 5311)
 # include <boost/geometry/algorithms/difference.hpp>
 # include <boost/geometry/algorithms/intersection.hpp>
 # include <boost/geometry/algorithms/sym_difference.hpp>
