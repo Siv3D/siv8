@@ -73,6 +73,9 @@ to separate initial construction from reuse.
 For [2D effects](../../../docs/renderer2d/README.md#comparing-2d-effects),
 compare source coverage and the final composite separately. Vary position
 and effect parameters independently to isolate motion artifacts.
+For [quantization and animated image I/O](../../../docs/image/README.md#減色とアニメーション画像の検証),
+check unchanged regions across frames and compare composited output with
+an independent decoder when changing frame handling.
 Check [specialized tools](../../../tools/README.md) for isolated instrumentation,
 fault injection, or benchmarks. Use the [app guide](../../../app-dev/README.md)
 to check the caller experience after changing a public API.

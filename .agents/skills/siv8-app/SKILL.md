@@ -66,6 +66,9 @@ description: >-
    For [offline recording](../../../app-dev/README.md#動画または連番-png-を収録する), use
    `--record 15s` for silent MP4 or `--record 15s --format png` for a PNG sequence.
    Inspect the requested media and `siv8-capture/result.json` before reporting success.
+   For [animated image export or conversion](../../../app-dev/guides/time.md#アニメーション画像の保存と変換),
+   choose the writer by transparency and timing needs. Read back the animation
+   to check frame count and duration. Loading an `Image` shows only the first frame.
    Keep platform test entry points intact.
 5. Report what was compiled, run, and seen. For interactive work check at least
    the requested action and its visible outcome when execution is available.

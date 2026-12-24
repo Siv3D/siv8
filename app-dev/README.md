@@ -130,6 +130,8 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 描画結果の一部をぼかす、同じ画像内でスクロールする | [RenderTextureOps の領域指定と Workspace](../Siv3D/include/Siv3D/RenderTextureOps.hpp) | [ぼかしの比較と CopyWithin で流す履歴](../Test/Manual/RenderTextureOps.md) |
 | 独自シェーダーに描画ごとの値を渡す | [HLSL と MSL の対応例](../Test/Manual/ScopedCustomShader2D.md#shader-files)・[定数の共有と転送量の削減](../Test/Manual/ScopedCustomShader2D.md#sharing-constants-across-draws) | [頂点の移動と着色、頂点 ID からの三角形描画](../Test/Manual/ScopedCustomShader2D.md#complete-code) |
 | 画像や連番素材をコードで作る | [画像の生成と加工](../docs/image/README.md#画像の生成と加工)・[色付けと合成](../Siv3D/include/Siv3D/ImageMask.hpp) | [星・煙・衝撃波・炎のスプライトシート](../Test/Manual/ImageProcessing.md) |
+| 素材の色数を減らす、複数のコマで配色を揃える | [減色と共通パレット](../docs/image/README.md#減色と共通パレット)・[PaletteMapper](../Siv3D/include/Siv3D/PaletteMapper.hpp) | [色数とディザを指定して GIF に保存](../docs/image/README.md#gif-静止画の読み込みと保存) |
+| GIF・APNG・WebP を作る、別の形式に変換する | [アニメーション画像の保存と変換](guides/time.md#アニメーション画像の保存と変換) | [シートから GIF を作る](../docs/image/README.md#アニメーション-gif-の出力)・[GIF を APNG に変換する](../docs/image/README.md#apng-の出力) |
 | ノイズで高さマップや流れを作る | [PerlinNoise](../Siv3D/include/Siv3D/PerlinNoise.hpp)・[格子の一括生成と座標変形](../docs/image/README.md#座標・境界と再利用) | [勾配で地形・流れ・水面を描く](../Test/Manual/PerlinNoise.md)・[煙と発光の濃度を共有する](../Test/Manual/ImageProcessing.md) |
 | 等寸のコマを繰り返し、または寿命に沿って再生する | [スプライトシートの連番再生](guides/time.md#スプライトシートの連番再生)・[縮小と余白](../docs/image/README.md#スプライトシートの縮小と余白) | [12 コマの炎と小サイズの比較](../Test/Manual/ImageProcessing.md) |
 | 粒子やアイテムの絵柄を作る | [光点・光跡・星の質感・風・煙・炎](guides/particle-image.md)・[複数の連番を生成](guides/particle-image.md#複数の連番をまとめて作る) | [素材と粒子の比較ギャラリー](../Test/Manual/ParticleImage.md) |
@@ -147,7 +149,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 文字に厚みを付けて立体にする | [字形と文字列の押し出し](guides/mesh3d.md#extruded-text)・[MeshGlyph](../Siv3D/include/Siv3D/MeshGlyph.hpp) | [5 形式の比較と回転表示](../Test/Manual/Glyph.md) |
 | 描画結果を画像に残す | [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp)・[PNG の圧縮設定](../Siv3D/include/Siv3D/ImageFormat/PNGEncoder.hpp) | [保存先と権限の確認](../Test/Manual/ScreenCapture.md) |
 | 立体を組み立てて OBJ を出力する | [Mesh3D のモデリング](guides/mesh3d.md)・[組み立てと出力](guides/mesh3d-assembly.md) | [組み立て例](../Test/Manual/Mesh3DAssemblyExamples.md)・[出力した OBJ の確認](../docs/mesh3d/preview.md) |
-| 高さマップから地形を作り、境界の陰影をつなげる | [HeightField の高さと勾配](guides/mesh3d.md#height-fields) | [隣り合う地形の法線と陰影を比較する](../Test/Manual/Mesh3DHeightField.md) |
+| 高さマップから地形を作り、境界の陰影をつなげる | [16 ビット TIFF の読み書き](../docs/image/README.md#tiff-画像の読み込みと保存)・[HeightField の高さと勾配](guides/mesh3d.md#height-fields) | [隣り合う地形の法線と陰影を比較する](../Test/Manual/Mesh3DHeightField.md) |
 
 テキストを 1 行ずつ処理するには [TextFileReader::readLine(line)](../Siv3D/include/Siv3D/TextFileReader.hpp) に同じ `String` を繰り返し渡します。
 残りの全行を配列で取得するには `readLines()` を使います。

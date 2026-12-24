@@ -8,6 +8,7 @@
 | 一度だけ広がる波紋、長さが変わる字幕 | [Timing](../../Siv3D/include/Siv3D/Timing.hpp) で進捗やフェードを求める | [波紋・字幕](../../Test/Manual/Timing.md) |
 | 途中で止まる太陽と変わり続ける空 | [KeyframeTrack](../../Siv3D/include/Siv3D/KeyframeTrack.hpp) で位置や色の変化を時刻ごとに指定する | [昼夜](../../Test/Manual/KeyframeTrack.md) |
 | 歩行や爆発の絵を切り替える | [スプライトシートの連番再生](#スプライトシートの連番再生) | [炎のループと寿命に沿った再生](../../Test/Manual/ImageProcessing.md) |
+| 連番画像を 1 つのファイルにまとめる | [アニメーション画像の保存と変換](#アニメーション画像の保存と変換) | [シートから GIF を作る](../../docs/image/README.md#アニメーション-gif-の出力) |
 | ホバーやドアの途中反転 | [Transition](../../Siv3D/include/Siv3D/Transition.hpp) で今の進捗から引き返す | [ドア・ホバー](../../Test/Manual/TransitionAndSmooth.md) |
 | カーソルや HP の追従 | [Smooth](../../Siv3D/include/Siv3D/Smooth.hpp) で速度を引き継いで目標に近づく | [カーソル・HP](../../Test/Manual/TransitionAndSmooth.md) |
 
@@ -151,6 +152,31 @@ if ((Scene::FrameCount() - 1) == 60)
 
 次の `System::Update()` が描画と画像取得を済ませて false を返すまで、`break` や `return` を使わない。
 固定刻みはシーンとアプリの時計の両方に効く。キーの押下時間、乱数、`RealtimeStopwatch` や `RealtimeTimer` の実時間は固定しない。
+
+## アニメーション画像の保存と変換
+
+描いたコマが `Image` や `ImageView` として手元にあれば、生成しながら 1 枚ずつ保存できる。
+例えば 60 fps で 3 秒のループなら、0～179 番の絵を `writer.writeFrame(frame, (60_Hz).period())`
+で渡す。180 番は次の周の先頭なので含めない。書き込みのたびに戻り値を調べ、最後に `close()` の成功を確認する。
+
+| 残したいもの | 逐次出力 | 選び方 |
+|---|---|---|
+| ドット絵や色数の少ないゲーム画面 | [AnimatedGIFWriter](../../docs/image/README.md#アニメーション-gif-の出力) | 透明と不透明の 2 段階。固定背景には共通パレットと Ordered を使う |
+| 半透明の輪郭や 1/60 秒の表示時間 | [AnimatedPNGWriter](../../docs/image/README.md#apng-の出力) | RGBA を可逆で保存し、表示時間を分数で記録する |
+| 部分的に動く UI や写真の連番 | [AnimatedWebPWriter](../../docs/image/README.md#アニメーション-webp-の出力) | 局所的な変化には差分を使う既定の可逆、写真には `{ .lossyQuality = 90 }` を試す |
+
+GIF で全コマを保持せずに背景の色を揃えるには、代表的な数コマの `ImageView` を
+[ImageProcessing::BuildPalette()](../../docs/image/README.md#減色と共通パレット) に渡す。
+得られた配色を [AnimatedGIFWriterOptions](../../Siv3D/include/Siv3D/AnimatedGIFOptions.hpp) の
+`palette` に指定して開く。既定では透明色を 1 色予約するので、代表色は最大 255 色にする。
+
+保存後の枚数と 1 周分の時間は [GetAnimatedImageInfo()](../../Siv3D/include/Siv3D/AnimatedImageDecoder.hpp) で確認できる。
+`Image{ path }` で読むと先頭の絵だけになる。全コマをまとめて編集するなら
+`DecodeAnimatedImage()`、順番に変換するなら [AnimatedImageReader](../../Siv3D/include/Siv3D/AnimatedImageReader.hpp)
+を使う。[GIF から APNG への変換例](../../docs/image/README.md#apng-の出力) のように
+読み取った `AnimatedImageFrame` をそのまま渡すと、コマごとに異なる表示時間も出力に反映できる。
+APNG や可逆 WebP で完全透明な画素の RGB まで残すには、読み込みを `.premultiplyAlpha = PremultiplyAlpha::No`、
+書き込みを `.premultiplied = IsAlphaPremultiplied::No` に揃える。
 
 ## 同じ時刻で複数の動きを合わせる
 

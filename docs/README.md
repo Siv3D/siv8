@@ -19,7 +19,7 @@ For engine changes, choose a task or open the relevant subject below.
 | [Audio](audio/README.md) | Wave ownership, time boundaries, offline processing, codec I/O and device buffer tests |
 | [FileSystem](filesystem/README.md) | Filesystem behavior, diagnostics, file I/O, and memory mapping |
 | [Geometry2D](geometry2d/README.md) | Boundary queries, continued rays, spline paths, tessellation, and trails |
-| [Image](image/README.md) | CPU image processing, masks, color gradients, sprite sheets and rectangular views |
+| [Image](image/README.md) | CPU image processing, masks, gradients, sprite sheets, views, palettes and still or animated image I/O |
 | [JSON](json/README.md) | Data handling, ownership, representation limits, and validation |
 | [Mesh3D](mesh3d/README.md) | CPU modeling, assembly, export, and geometric validation |
 | [Network](network/README.md) | Connectivity, HTTP/1.1 with libcurl, asynchronous transfers, file downloads and release checks |

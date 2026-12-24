@@ -227,6 +227,15 @@ changes that affected the build or tests. Distinguish synthetic/injected
 input, native API calls, physical device input, and OS display/monitor hotplug
 changes.
 
+- For a returned ZIP, match the report's starting commit to the handoff and
+  its tested revision to the changes being integrated. If the receiving host
+  made fixes, verify that the returned bundle's tip descends from the starting
+  commit and matches the revision tested after the fixes.
+- When reusing a focused filter, check that new and renamed cases actually ran.
+  Compare names and skips in the test report (Catch2 XML on Windows) or list
+  the selected cases on macOS and check the run outcome. A passing total can
+  hide an omitted test group.
+
 ### Inspecting D3D11 upload code generation
 
 When changing CPU writes to mapped D3D11 buffers or textures, build Release x64
