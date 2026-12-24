@@ -944,11 +944,14 @@
 //# include <Siv3D/AudioFormat/AACDecoder.hpp>
 # include <Siv3D/AudioFormat/AACEncoder.hpp> // AAC 音声の書き出し
 # include <Siv3D/AACQuality.hpp> // AAC のエンコード品質
-//# include <Siv3D/AudioFormat/OggVorbisDecoder.hpp>
-//# include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
+# include <Siv3D/AudioFormat/OggVorbisDecoder.hpp> // Ogg Vorbis 音声の読み込み
+# include <Siv3D/AudioFormat/OggVorbisEncoder.hpp> // Ogg Vorbis 音声の書き出し
+# include <Siv3D/OggVorbisQuality.hpp> // Ogg Vorbis のエンコード品質
 //# include <Siv3D/AudioFormat/OpusDecoder.hpp>
 //# include <Siv3D/AudioFormat/OpusEncoder.hpp>
-//# include <Siv3D/AudioFormat/FLACDecoder.hpp>
+# include <Siv3D/AudioFormat/FLACDecoder.hpp> // FLAC 音声の読み込み
+# include <Siv3D/AudioFormat/FLACEncoder.hpp> // FLAC 音声の書き出し
+# include <Siv3D/FLACSaveFormat.hpp> // FLAC のビット深度とモノラル・ステレオの選択
 //# include <Siv3D/AudioFormat/MIDIDecoder.hpp>
 //# include <Siv3D/AudioFormat/WMADecoder.hpp>
 

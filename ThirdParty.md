@@ -32,9 +32,12 @@ Name | Version
 [jsoncons](https://github.com/danielaparker/jsoncons) | v1.10.0 + [JSON Schema fixes](docs/development/third-party.md#jsoncons)
 [libcpprime](https://github.com/sortA0329/libcpprime) | v1.4.2
 [libcurl](https://curl.se/libcurl/) | 8.24.0 on Windows, system library on macOS
+[libFLAC](https://xiph.org/flac/) | 1.5.0
 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | 3.1.4.1
+[libogg](https://xiph.org/ogg/) | 1.3.6
 [libpng](http://www.libpng.org/pub/png/libpng.html) | 1.6.58
 [libtiff](https://libtiff.gitlab.io/libtiff/) | 4.7.2
+[libvorbis](https://xiph.org/vorbis/) | 1.3.7
 [libwebp](https://developers.google.com/speed/webp) | 1.6.0
 [lunasvg](https://github.com/sammycage/lunasvg) | v3.5.0
 [Material Design Icons](https://github.com/Templarian/MaterialDesign) | v7.4.47

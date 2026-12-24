@@ -307,6 +307,31 @@ TEST_CASE("EnumFormatter")
 		CheckEnumFormatter(Cases);
 	}
 
+	SECTION("FLACSaveFormat")
+	{
+		static constexpr std::array Cases =
+		{
+			std::pair{ FLACSaveFormat::PCM16Mono, StringView{ U"PCM16Mono" } },
+			std::pair{ FLACSaveFormat::PCM16Stereo, StringView{ U"PCM16Stereo" } },
+			std::pair{ FLACSaveFormat::PCM24Mono, StringView{ U"PCM24Mono" } },
+			std::pair{ FLACSaveFormat::PCM24Stereo, StringView{ U"PCM24Stereo" } },
+		};
+
+		CheckEnumFormatter(Cases);
+	}
+
+	SECTION("OggVorbisQuality")
+	{
+		static constexpr std::array Cases =
+		{
+			std::pair{ OggVorbisQuality::Low, StringView{ U"Low" } },
+			std::pair{ OggVorbisQuality::Medium, StringView{ U"Medium" } },
+			std::pair{ OggVorbisQuality::High, StringView{ U"High" } },
+		};
+
+		CheckEnumFormatter(Cases);
+	}
+
 	SECTION("ShaderStage")
 	{
 		static constexpr std::array Cases =

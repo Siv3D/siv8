@@ -332,6 +332,268 @@ TEST_CASE("AudioCodecIO.MP3.info_does_not_scan_for_length")
 	CHECK(reader.getPos() == 0);
 }
 
+TEST_CASE("AudioCodecIO.FLAC.integer_round_trip")
+{
+	static_assert(FLACSaveFormat::Default == FLACSaveFormat::PCM24Stereo);
+	for (const auto format : { FLACSaveFormat::PCM16Mono, FLACSaveFormat::PCM16Stereo,
+		FLACSaveFormat::PCM24Mono, FLACSaveFormat::PCM24Stereo })
+	{
+		CAPTURE(FromEnum(format));
+		const bool mono = ((format == FLACSaveFormat::PCM16Mono) || (format == FLACSaveFormat::PCM24Mono));
+		const bool pcm16 = ((format == FLACSaveFormat::PCM16Mono) || (format == FLACSaveFormat::PCM16Stereo));
+		const float step = (pcm16 ? (1.0f / 32767) : (1.0f / 8388607));
+		Wave wave{ 8195, Arg::sampleRate = 96001 };
+		wave.front().set(-1.0f);
+		wave[4095].set(1.0f);
+		wave[4096].set(step);
+		wave[4097].set(-0.5f);
+		wave.back().set(1.0f, -1.0f);
+		const Blob encoded = wave.encodeFLAC(format);
+		REQUIRE(encoded.size() > 42);
+		CHECK(std::memcmp(encoded.data(), "fLaC", 4) == 0);
+		const uint32 bits = ((((AsUint8(encoded.data()[20]) & 1u) << 4) | (AsUint8(encoded.data()[21]) >> 4)) + 1);
+		CHECK(bits == (pcm16 ? 16u : 24u));
+
+		// Just the marker, metadata header and STREAMINFO are enough for inspection.
+		MemoryViewReader header{ encoded.data(), 42 };
+		const auto info = AudioDecoder::GetAudioInfo(header);
+		REQUIRE(info);
+		CHECK(info->channels == (mono ? 1u : 2u));
+		CHECK(info->sampleRate == wave.sampleRate());
+		CHECK(info->frameCount == wave.size());
+		CHECK(header.getPos() == 0);
+
+		const Wave decoded = AudioDecoder::Decode(Test::ChunkedReader{ encoded, encoded.ssize() });
+		if (mono)
+		{
+			wave.back().setZero();
+		}
+		CHECK(decoded == wave);
+	}
+}
+
+TEST_CASE("AudioCodecIO.FLAC.unknown_length_and_corruption")
+{
+	Wave wave{ 4097 };
+	wave.back().set(-1.0f, 1.0f);
+	Blob encoded = wave.encode(AudioFormat::FLAC);
+	REQUIRE(encoded.size() > 42);
+	const auto inspect = [&] { return AudioDecoder::GetAudioInfo(MemoryViewReader{ encoded.data(), encoded.size() }); };
+	const auto decode = [&] { return AudioDecoder::Decode(MemoryViewReader{ encoded.data(), encoded.size() }); };
+
+	encoded.data()[21] |= Byte{ 1 }; // More than 2^32 frames declared in a small file.
+	const auto info = inspect();
+	REQUIRE(info);
+	CHECK(info->frameCount == ((uint64{ 1 } << 32) + wave.size()));
+	CHECK_FALSE(decode());
+	encoded.data()[21] &= Byte{ 0xF0 };
+	std::memset(encoded.data() + 22, 0, 4);
+	const auto unknown = inspect();
+	REQUIRE(unknown);
+	CHECK_FALSE(unknown->frameCount);
+	CHECK(decode() == wave);
+
+	encoded.data()[26] ^= Byte{ 1 }; // Incorrect STREAMINFO MD5.
+	CHECK_FALSE(decode());
+	encoded.data()[26] ^= Byte{ 1 };
+	encoded.data()[encoded.size() - 1] ^= Byte{ 1 }; // Incorrect final frame CRC, still no length.
+	CHECK_FALSE(decode());
+	encoded.data()[7] = Byte{ 33 }; // STREAMINFO must contain 34 bytes.
+	CHECK_FALSE(inspect());
+	CHECK_FALSE(decode());
+}
+
+TEST_CASE("AudioCodecIO.FLAC.forward_only_writer")
+{
+	struct ForwardWriter final : MemoryWriter
+	{
+		bool setPos(int64) override { return false; }
+	};
+
+	ForwardWriter writer;
+	Wave wave{ 1, Arg::sampleRate = Wave::MaxSampleRate };
+	wave.front().set(-1.5f, 2.0f);
+	REQUIRE(FLACEncoder{}.encode(wave, writer));
+	Blob bytes = writer.extractBlob();
+	const auto info = AudioDecoder::GetAudioInfo(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(info);
+	CHECK(info->frameCount == 1);
+	const Wave decoded = AudioDecoder::Decode(MemoryReader{ std::move(bytes) });
+	REQUIRE(decoded.size() == 1);
+	CHECK(decoded.sampleRate() == Wave::MaxSampleRate);
+	CHECK(decoded.front() == StereoSampleFloat32(-1.0f, 1.0f));
+
+	MemoryWriter invalid;
+	CHECK_FALSE(FLACEncoder{}.encode(wave, invalid, static_cast<FLACSaveFormat>(255)));
+	CHECK(invalid.size() == 0);
+}
+
+TEST_CASE("AudioCodecIO.FLAC.metadata_rewrite")
+{
+	struct FailingSeekWriter final : MemoryWriter
+	{
+		bool setPos(const int64 pos) override
+		{
+			return ((getPos() <= pos) && MemoryWriter::setPos(pos));
+		}
+	};
+
+	const Wave wave{ 1 };
+	FailingSeekWriter writer;
+	CHECK_FALSE(FLACEncoder{}.encode(wave, writer));
+	CHECK(writer.size() > 42);
+
+	// A caller may overwrite a region inside a larger buffer. The next write belongs
+	// just after the new stream, independent of the size of the entire destination.
+	const Blob expected = wave.encodeFLAC();
+	REQUIRE(expected);
+	MemoryWriter embedded;
+	const Blob storage{ expected.size() + 64 };
+	REQUIRE(embedded.write(storage.data(), storage.ssize()) == storage.ssize());
+	REQUIRE(embedded.setPos(7));
+	REQUIRE(FLACEncoder{}.encode(wave, embedded));
+	CHECK(embedded.getPos() == (7 + expected.ssize()));
+	const Blob result = embedded.extractBlob();
+	CHECK(std::memcmp(result.data() + 7, expected.data(), expected.size()) == 0);
+}
+
+TEST_CASE("AudioCodecIO.OggVorbis.quality_and_sample_rate")
+{
+	Wave wave{ 8195, Arg::sampleRate = 44100 };
+	for (size_t i = 0; i < wave.size(); ++i)
+	{
+		const float x = (static_cast<float>(i) / 8192 - 0.5f);
+		wave[i].set(x, -0.5f * x);
+	}
+
+	for (const auto quality : { OggVorbisQuality::Low, OggVorbisQuality::Medium, OggVorbisQuality::High })
+	{
+		CAPTURE(FromEnum(quality));
+		const Blob bytes = wave.encodeOggVorbis(quality);
+		REQUIRE(bytes.size() > 58);
+		CHECK(std::memcmp(bytes.data(), "OggS", 4) == 0);
+		CHECK(std::memcmp(bytes.data() + 28, "\x01vorbis", 7) == 0);
+		const Wave decoded = AudioDecoder::Decode(Test::ChunkedReader{ bytes, bytes.ssize() });
+		REQUIRE(decoded.size() == wave.size());
+		CHECK(decoded.sampleRate() == wave.sampleRate());
+
+		double error = 0;
+		for (size_t i = 0; i < wave.size(); ++i)
+		{
+			error += (Abs(decoded[i].left - wave[i].left) + Abs(decoded[i].right - wave[i].right));
+		}
+		CHECK((error / wave.size()) < 0.04);
+	}
+
+	for (const uint32 rate : { Wave::MinSampleRate, 48000u, 200000u })
+	{
+		CAPTURE(rate);
+		const Blob bytes = Wave{ 1, Arg::sampleRate = rate }.encodeOggVorbis();
+		REQUIRE(bytes);
+		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(decoded.size() == 1);
+		CHECK(decoded.sampleRate() == rate);
+	}
+
+	const auto path = Test::OutputPath(U"audio/quality.ogg");
+	REQUIRE(wave.saveOggVorbis(path, OggVorbisQuality::Medium));
+	const Blob original{ path };
+	REQUIRE(original);
+	wave.setSampleRate(200001);
+	CHECK_FALSE(wave.saveOggVorbis(path));
+	CHECK(Blob{ path } == original);
+	MemoryWriter writer;
+	CHECK_FALSE(OggVorbisEncoder{}.encode(Wave{ 1 }, writer, static_cast<OggVorbisQuality>(255)));
+	CHECK(writer.size() == 0);
+}
+
+TEST_CASE("AudioCodecIO.OggVorbis.identification_and_integrity")
+{
+	Blob bytes = Wave{ 4097 }.encode(AudioFormat::OggVorbis);
+	REQUIRE(bytes.size() > 58);
+	const auto reader = [&] { return MemoryViewReader{ bytes.data(), bytes.size() }; };
+	CHECK(AudioDecoder::GetAudioFormat(reader()) == AudioFormat::OggVorbis);
+	CHECK_FALSE(AudioDecoder::GetAudioInfo(reader(), AudioFormat::FLAC));
+	CHECK_FALSE(AudioDecoder::Decode(reader(), AudioFormat::FLAC));
+
+	bytes.data()[bytes.size() - 1] ^= Byte{ 1 }; // Corrupt the last page.
+	CHECK_FALSE(AudioDecoder::Decode(reader()));
+	bytes.data()[bytes.size() - 1] ^= Byte{ 1 };
+	Blob chained = bytes;
+	chained.append(bytes);
+	CHECK_FALSE(AudioDecoder::Decode(MemoryReader{ std::move(chained) }));
+
+	// The container signature and extension alone are not proof of Vorbis audio.
+	std::memcpy(bytes.data() + 28, "OpusHead", 8);
+	CHECK(AudioDecoder::GetAudioFormat(reader()) == AudioFormat::Unknown);
+	CHECK_FALSE(AudioDecoder::GetAudioInfo(reader()));
+	CHECK_FALSE(AudioDecoder::Decode(reader(), AudioFormat::OggVorbis));
+	const auto path = Test::OutputPath(U"audio/non-vorbis.ogg");
+	REQUIRE(bytes.save(path));
+	CHECK(AudioDecoder::GetAudioFormat(path) == AudioFormat::Unknown);
+}
+
+TEST_CASE("AudioCodecIO.FLAC_and_OggVorbis.file_and_stream")
+{
+	Wave wave{ 4097, Arg::sampleRate = 48000 };
+	wave[4095].set(1.0f / 8388607, -0.5f);
+	wave.back().set(-1.0f, 1.0f);
+	for (const auto format : { AudioFormat::FLAC, AudioFormat::OggVorbis })
+	{
+		CAPTURE(FromEnum(format));
+		const bool flac = (format == AudioFormat::FLAC);
+		const auto path = Test::OutputPath(flac ? U"audio/roundtrip.flac" : U"audio/roundtrip.ogg");
+		REQUIRE(wave.save(path));
+		CHECK(AudioDecoder::GetAudioFormat(path) == format);
+		const Wave fromPath{ path };
+		REQUIRE(fromPath.size() == wave.size());
+		CHECK(fromPath.sampleRate() == wave.sampleRate());
+
+		MemoryWriter writer;
+		REQUIRE(writer.write("prefix!", 7) == 7);
+		REQUIRE(AudioEncoder::Encode(wave, format, writer));
+		CHECK(writer.getPos() == writer.size());
+		const Blob bytes = writer.extractBlob();
+		REQUIRE(bytes.size() > (7 + 58));
+		CHECK(std::memcmp(bytes.data(), "prefix!", 7) == 0);
+
+		Test::ChunkedReader limited{ bytes, (7 + (flac ? 48 : 58)) };
+		REQUIRE(limited.setPos(7) == 7);
+		const auto info = AudioDecoder::GetAudioInfo(limited);
+		REQUIRE(info);
+		CHECK(info->audioFormat == format);
+		CHECK(info->sampleRate == wave.sampleRate());
+		CHECK(info->channels == 2);
+		CHECK(info->frameCount == (flac ? Optional<uint64>{ wave.size() } : none));
+		CHECK(limited.getPos() == 7);
+
+		Test::ChunkedReader reader{ bytes, bytes.ssize() };
+		REQUIRE(reader.setPos(7) == 7);
+		const Wave decoded = AudioDecoder::Decode(std::move(reader));
+		CHECK(decoded == fromPath);
+		if (flac)
+		{
+			CHECK(decoded == wave);
+			REQUIRE(wave.saveFLAC(path, FLACSaveFormat::PCM16Mono));
+			const auto mono = AudioDecoder::GetAudioInfo(path);
+			REQUIRE(mono);
+			CHECK(mono->channels == 1);
+		}
+
+		Test::ChunkedReader interrupted{ bytes, (bytes.ssize() - 1) };
+		REQUIRE(interrupted.setPos(7) == 7);
+		CHECK_FALSE(AudioDecoder::Decode(std::move(interrupted)));
+		CHECK_FALSE(AudioDecoder::Decode(MemoryViewReader{ bytes.data() + 7, (bytes.size() - 8) }));
+		for (const int64 stop : { int64{ 0 }, int64{ 41 }, static_cast<int64>(bytes.ssize() - 8) })
+		{
+			Test::LimitedWriter output{ stop };
+			CHECK_FALSE(AudioEncoder::Encode(wave, format, output));
+			CHECK(output.shortWrites == 1);
+		}
+		CHECK_FALSE(Wave{}.encode(format));
+	}
+}
+
 TEST_CASE("AudioCodecIO.info_optional_for_custom_decoders")
 {
 	struct DecodeOnly final : IAudioDecoder

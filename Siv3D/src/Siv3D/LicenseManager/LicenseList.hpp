@@ -138,6 +138,39 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.)-"
 
 ////////////////////////////////////////////////////////////////
 //
+//	Xiph.Org Foundation BSD license
+//
+////////////////////////////////////////////////////////////////
+
+# define XIPH_LICENSE(foundation) R"-(Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of the )-" foundation R"-( nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.)-"
+
+////////////////////////////////////////////////////////////////
+//
 //	The 2-Clause BSD License
 //
 ////////////////////////////////////////////////////////////////
@@ -762,6 +795,13 @@ in this Software without prior written authorization of the copyright holder.)-"
 },
 
 {
+R"-(libFLAC)-",
+R"-(Copyright (C) 2000-2009  Josh Coalson
+Copyright (C) 2011-2025  Xiph.Org Foundation)-",
+XIPH_LICENSE("Xiph.Org Foundation")
+},
+
+{
 R"-(libjpeg-turbo)-",
 R"-()-",
 R"-(This software is based in part on the work of the Independent JPEG Group.)-"
@@ -794,6 +834,12 @@ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
 CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.)-"
+},
+
+{
+R"-(libogg)-",
+R"-(Copyright (c) 2002, Xiph.org Foundation)-",
+XIPH_LICENSE("Xiph.org Foundation")
 },
 
 {
@@ -980,6 +1026,12 @@ from this software without specific prior written permission.
 THIS SOFTWARE IS PROVIDED ``AS IS'' AND WITHOUT ANY EXPRESS OR
 IMPLIED WARRANTIES, INCLUDING, WITHOUT LIMITATION, THE IMPLIED
 WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.)-"
+},
+
+{
+R"-(libvorbis)-",
+R"-(Copyright (c) 2002-2020 Xiph.org Foundation)-",
+XIPH_LICENSE("Xiph.org Foundation")
 },
 
 {
@@ -1451,6 +1503,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.)-"
 # undef APACHE_2_LICENSE
 # undef BOOST_LICENSE
 # undef BSD_3_LICENSE
+# undef XIPH_LICENSE
 # undef BSD_2_LICENSE
 # undef SIL_OFL_1_1_LICENSE
 # undef ZLIB_LICENSE

@@ -462,6 +462,49 @@ cmake -P WindowsDesktop/build-curl.cmake
 and the standalone runner passes `-lcurl`. Check the linked system path with
 `otool -L`, then verify TLS and asynchronous DNS on the minimum supported OS.
 
+## libFLAC, libogg and libvorbis
+
+Use the [Xiph release checksums](https://www.xiph.org/downloads/) to verify
+[FLAC](https://downloads.xiph.org/releases/flac/flac-1.5.0.tar.xz),
+[libogg](https://downloads.xiph.org/releases/ogg/libogg-1.3.6.tar.xz) and
+[libvorbis](https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.xz).
+Keep each archive's matching headers under
+[ThirdParty-prebuilt](../../Siv3D/src/ThirdParty-prebuilt/) and limit the
+include paths to the codec sources. Use the generated `ogg/config_types.h`
+from the install tree. Keep `COPYING.Xiph` for libFLAC and `COPYING` for
+each of the other two libraries alongside their archives. The Xiph license
+texts differ from the common BSD macro in the disclaimer.
+
+For macOS arm64, run these commands under zsh in a fresh working directory
+containing the extracted releases.
+
+```sh
+common=(-G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=14.6 -DBUILD_SHARED_LIBS=OFF)
+cmake -S flac-1.5.0 -B flac-build "${common[@]}" -DWITH_OGG=OFF -DENABLE_MULTITHREADING=OFF \
+  -DBUILD_CXXLIBS=OFF -DBUILD_PROGRAMS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DBUILD_DOCS=OFF
+ZERO_AR_DATE=1 cmake --build flac-build --target FLAC --parallel 4
+cmake -S libogg-1.3.6 -B ogg-build "${common[@]}" -DBUILD_TESTING=OFF -DINSTALL_DOCS=OFF \
+  -DCMAKE_INSTALL_PREFIX="$PWD/ogg-install"
+ZERO_AR_DATE=1 cmake --build ogg-build --target install --parallel 4
+cmake -S libvorbis-1.3.7 -B vorbis-build "${common[@]}" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DOGG_INCLUDE_DIR="$PWD/ogg-install/include" -DOGG_LIBRARY="$PWD/ogg-install/lib/libogg.a"
+ZERO_AR_DATE=1 cmake --build vorbis-build --target vorbisenc --parallel 4
+```
+
+Package `flac-build/src/libFLAC/libFLAC.a`, `ogg-install/lib/libogg.a` and
+`vorbis-build/lib/{libvorbisenc,libvorbis}.a` under [macOS](../../Siv3D/lib/macOS/).
+Only Vorbis uses Ogg. The [audio codecs](../audio/README.md#flac-and-ogg-vorbis)
+use the native FLAC stream API and the low-level Vorbis packet API.
+
+For [Windows x64](#windows-x64-static-libraries), use the same codec options
+and a separate Ogg install for each CRT. Point `OGG_LIBRARY` at its `ogg.lib`.
+Set `CMAKE_POLICY_VERSION_MINIMUM=3.15` so the older CMake projects honor
+`CMAKE_MSVC_RUNTIME_LIBRARY`. The Windows `vorbis` target already contains
+`vorbisenc.c`. Package just `libFLAC/FLAC.lib`, `libogg/ogg.lib` and
+`libvorbis/vorbis.lib` plus their `_d` counterparts. Keep `FLAC__NO_DLL`
+defined before including the FLAC headers in static library consumers.
+
 ## libtiff
 
 Use the [4.7.2 release archive](https://download.osgeo.org/libtiff/tiff-4.7.2.tar.gz)

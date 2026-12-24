@@ -57,3 +57,25 @@ dr_mp3 for a length when it already knows the frame count, since its fallback
 scans the entire stream. The bundled header widens the Xing/Info packet
 count before multiplication. Check this when upgrading dr_mp3 with the
 [codec tests](../../Test/Test_AudioCodecIO.cpp).
+
+### FLAC and Ogg Vorbis
+
+[Native FLAC](../../Siv3D/include/Siv3D/AudioFormat/FLACDecoder.hpp) begins with
+`fLaC`. The mandatory STREAMINFO block supplies a 36-bit PCM frame count,
+where zero means unknown. Keep header inspection independent of subsequent
+blocks, including potentially large cover art. Treat decoder errors as
+failures even if libFLAC recovers and delivers more frames.
+
+Match the signed WAV scales when converting integer samples to float. Round
+back to the nearest integer on FLAC export to preserve 16- and 24-bit PCM
+through an unedited round trip at the same depth. On a seekable writer,
+libFLAC rewrites STREAMINFO at finish. Its offsets are relative to the start
+of this stream. Restore the end of the encoded data before returning so the
+caller can append more data.
+
+An Ogg page marker alone does not identify the codec. Check the Vorbis
+identification packet before selecting [Ogg Vorbis](../../Siv3D/include/Siv3D/AudioFormat/OggVorbisDecoder.hpp).
+The identification page has no duration, so inspecting it never requires
+seeking to the last page. For decoding, keep the logical stream intact across
+page boundaries and use the final granule position to trim codec padding.
+See the [Xiph library build notes](../development/third-party.md#libflac-libogg-and-libvorbis).

@@ -14,6 +14,8 @@
 # include <Siv3D/AudioDecoder.hpp>
 # include <Siv3D/AudioEncoder.hpp>
 # include <Siv3D/AudioFormat/WAVEncoder.hpp>
+# include <Siv3D/AudioFormat/FLACEncoder.hpp>
+# include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
 # include <Siv3D/AudioFormat/AACEncoder.hpp>
 # include <Siv3D/AudioFormat/MP3Encoder.hpp>
 
@@ -145,6 +147,28 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	saveFLAC
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool Wave::saveFLAC(const FilePathView path, const FLACSaveFormat format) const
+	{
+		return FLACEncoder{}.save(*this, path, format);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	saveOggVorbis
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool Wave::saveOggVorbis(const FilePathView path, const OggVorbisQuality quality) const
+	{
+		return OggVorbisEncoder{}.save(*this, path, quality);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	saveAAC
 	//
 	////////////////////////////////////////////////////////////////
@@ -190,6 +214,28 @@ namespace s3d
 	Blob Wave::encodeWAV(const WAVSaveFormat format) const
 	{
 		return WAVEncoder{}.encode(*this, format);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	encodeFLAC
+	//
+	////////////////////////////////////////////////////////////////
+
+	Blob Wave::encodeFLAC(const FLACSaveFormat format) const
+	{
+		return FLACEncoder{}.encode(*this, format);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	encodeOggVorbis
+	//
+	////////////////////////////////////////////////////////////////
+
+	Blob Wave::encodeOggVorbis(const OggVorbisQuality quality) const
+	{
+		return OggVorbisEncoder{}.encode(*this, quality);
 	}
 
 	////////////////////////////////////////////////////////////////

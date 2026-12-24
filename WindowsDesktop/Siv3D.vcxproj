@@ -51,8 +51,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACEncoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\FLACDecoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\FLACEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\MP3Decoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\MP3Encoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\OggVorbisDecoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\OggVorbisEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\WAVDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\WAVEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Base64Value.hpp" />
@@ -258,6 +262,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\EffectGroup.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ExternalPowerStatus.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FileDialogFilter.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\FLACSaveFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FloatQuad.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FloatRect.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FmtOptional.hpp" />
@@ -409,6 +414,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\NotificationResponse.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\NotificationResponseType.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Notifications.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\OggVorbisQuality.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\OpenFileDialogOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\OSCArgument.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\OSCMessage.hpp" />
@@ -1204,6 +1210,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioEncoder\CAudioEncoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioEncoder\IAudioEncoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVFormat.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\ClampSample.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReaderCursor.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\CAudio.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\IAudio.hpp" />
@@ -1524,6 +1531,16 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffconf.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffio.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libtiff\tiffvers.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libFLAC\FLAC\export.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libFLAC\FLAC\format.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libFLAC\FLAC\ordinals.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libFLAC\FLAC\stream_decoder.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libFLAC\FLAC\stream_encoder.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libogg\ogg\config_types.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libogg\ogg\ogg.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libogg\ogg\os_types.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libvorbis\vorbis\codec.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libvorbis\vorbis\vorbisenc.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\decode.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\encode.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\libwebp\webp\types.h" />
@@ -2030,8 +2047,20 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioEncoder\CAudioEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioEncoder\SivAudioEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACEncoder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\FLAC\FLACDecoder.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\libFLAC;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\FLAC\FLACEncoder.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\libFLAC;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\MP3\MP3Decoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\MP3\MP3Encoder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\OggVorbis\OggVorbisDecoder.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\libogg;..\Siv3D\src\ThirdParty-prebuilt\libvorbis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\OggVorbis\OggVorbisEncoder.cpp">
+      <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty-prebuilt\libogg;..\Siv3D\src\ThirdParty-prebuilt\libvorbis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\SivAudioFormat.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVEncoder.cpp" />

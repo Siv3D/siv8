@@ -11,6 +11,8 @@
 
 # include <array>
 # include <Siv3D/AudioFormat.hpp>
+# include <Siv3D/FLACSaveFormat.hpp>
+# include <Siv3D/OggVorbisQuality.hpp>
 # include <Siv3D/StringView.hpp>
 # include <Siv3D/FormatData.hpp>
 
@@ -41,5 +43,30 @@ namespace s3d
 	void Formatter(FormatData& formatData, const AudioFormat value)
 	{
 		formatData.string.append(AudioFormatStrings[FromEnum(value)]);
+	}
+
+	void Formatter(FormatData& formatData, const FLACSaveFormat value)
+	{
+		static constexpr std::array Names =
+		{
+			U"PCM16Mono"_sv,
+			U"PCM16Stereo"_sv,
+			U"PCM24Mono"_sv,
+			U"PCM24Stereo"_sv,
+		};
+
+		formatData.string.append(Names[FromEnum(value)]);
+	}
+
+	void Formatter(FormatData& formatData, const OggVorbisQuality value)
+	{
+		static constexpr std::array Names =
+		{
+			U"Low"_sv,
+			U"Medium"_sv,
+			U"High"_sv,
+		};
+
+		formatData.string.append(Names[FromEnum(value)]);
 	}
 }

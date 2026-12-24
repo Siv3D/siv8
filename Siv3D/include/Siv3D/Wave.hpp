@@ -20,6 +20,8 @@
 # include "PredefinedNamedParameter.hpp"
 # include "AudioFormat.hpp"
 # include "WAVSaveFormat.hpp"
+# include "FLACSaveFormat.hpp"
+# include "OggVorbisQuality.hpp"
 # include "AACQuality.hpp"
 # include "MP3Quality.hpp"
 
@@ -723,6 +725,30 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	saveFLAC
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief FLAC 形式で保存します。
+		/// @param path 保存先のファイルパス
+		/// @param format 整数 PCM のビット深度とチャンネル数
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		bool saveFLAC(FilePathView path, FLACSaveFormat format = FLACSaveFormat::Default) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	saveOggVorbis
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief Ogg Vorbis 形式（ステレオ、200,000 Hz 以下）で保存します。
+		/// @param path 保存先のファイルパス
+		/// @param quality エンコード品質
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		bool saveOggVorbis(FilePathView path, OggVorbisQuality quality = OggVorbisQuality::High) const;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	saveAAC
 		//
 		////////////////////////////////////////////////////////////////
@@ -783,6 +809,30 @@ namespace s3d
 		/// @return エンコード結果。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encodeWAV(WAVSaveFormat format = WAVSaveFormat::Default) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	encodeFLAC
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief FLAC 形式でエンコードします。
+		/// @param format 整数 PCM のビット深度とチャンネル数
+		/// @return エンコード結果。失敗した場合は空の Blob
+		[[nodiscard]]
+		Blob encodeFLAC(FLACSaveFormat format = FLACSaveFormat::Default) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	encodeOggVorbis
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief Ogg Vorbis 形式（ステレオ、200,000 Hz 以下）でエンコードします。
+		/// @param quality エンコード品質
+		/// @return エンコード結果。失敗した場合は空の Blob
+		[[nodiscard]]
+		Blob encodeOggVorbis(OggVorbisQuality quality = OggVorbisQuality::High) const;
 
 		////////////////////////////////////////////////////////////////
 		//

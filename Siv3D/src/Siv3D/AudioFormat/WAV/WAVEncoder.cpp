@@ -13,6 +13,7 @@
 # include <Siv3D/BinaryFileWriter.hpp>
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include "../ClampSample.hpp"
 # include "WAVFormat.hpp"
 
 namespace s3d
@@ -21,26 +22,7 @@ namespace s3d
 	{
 		static constexpr size_t WAVHeaderSize = (sizeof(RIFFHeader) + sizeof(ChunkHeader) * 2 + sizeof(FormatHeader));
 
-		[[nodiscard]]
-		static constexpr float ClampSample(const float value) noexcept
-		{
-			if ((-1.0f <= value) && (value <= 1.0f))
-			{
-				return value;
-			}
-	
-			if (value < -1.0f)
-			{
-				return -1.0f;
-			}
-
-			if (1.0f < value)
-			{
-				return 1.0f;
-			}
-			
-			return 0.0f; // NaN の場合は無音
-		}
+		using detail::ClampSample;
 
 		[[nodiscard]]
 		static constexpr uint8 Float32ToPCMUint8(const float value) noexcept
