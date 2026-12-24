@@ -123,12 +123,19 @@ relative to the writer's initial position and use file-relative chunk
 offsets even when embedding the result. The table needs four bytes per
 packet. A forward-only writer cannot patch the media size.
 
-Use the sample rate as both timescales. Where Core Audio reports priming,
-combine the original frame count with the reported leading frames in an
-[edit list and roll group](https://developer.apple.com/documentation/quicktime-file-format/using_track_structures_to_represent_encode_delay_explictly).
-Keep the full packet timeline when the delay is unknown. Do not apply the
-Core Audio delay to [Media Foundation AAC](https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder).
-See the [M4A tests](../../Test/Test_M4AEncoder.cpp).
+Use the sample rate as both timescales. Keep all packets in the media
+timeline. Use an [edit list and roll group](https://developer.apple.com/documentation/quicktime-file-format/using_track_structures_to_represent_encode_delay_explictly)
+to select the original frame count after a known prefix. Core Audio reports
+its priming. On Windows the first packet can lose the start of the signal,
+so feed one silent AAC-LC block before the input for M4A only. Record only
+the silence actually added. Players that ignore edits may retain it.
+
+[Media Foundation AAC](https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder)
+can offer HE-AAC and AAC-LC with the same raw payload type. Filter by profile
+when enumerating and selecting M4A output types to keep the 1,024-frame
+packet duration valid. Request the native sample rate explicitly when
+decoding AAC-LC to float PCM. Otherwise the Source Reader can choose twice
+the rate for low-rate input. See the [M4A tests](../../Test/Test_M4AEncoder.cpp).
 
 ### AAC and MP3 export
 

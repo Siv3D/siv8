@@ -206,10 +206,12 @@ namespace s3d::detail
 				return false;
 			}
 
+			// レートを省略すると、低レートの AAC-LC でも倍のレートの PCM が選ばれることがある。
 			ComPtr<IMFMediaType> output;
 			return (SUCCEEDED(::MFCreateMediaType(output.GetAddressOf()))
 				&& SUCCEEDED(output->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio))
 				&& SUCCEEDED(output->SetGUID(MF_MT_SUBTYPE, MFAudioFormat_Float))
+				&& SUCCEEDED(output->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, info.sampleRate))
 				&& SUCCEEDED(reader->SetCurrentMediaType(AudioStream, nullptr, output.Get()))
 				&& MatchesOutput(reader, info));
 		}

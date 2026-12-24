@@ -81,7 +81,7 @@ namespace s3d
 		bool EncodeWaveToCompressedAudio(
 			const StereoSampleFloat32* wave, size_t frameCount, uint32 sampleRate, IWriter& writer,
 			const AudioEncoderCodecConfig& codec,
-			AudioQuality quality, size_t inputChunkFrames) noexcept;
+			AudioQuality quality, size_t inputChunkFrames, uint32 leadingSilenceFrames = 0) noexcept;
 
 		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, uint32 channels) noexcept;
 

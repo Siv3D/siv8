@@ -29,7 +29,7 @@ namespace
 		}
 	}
 
-	void CheckM4A(const Blob& bytes, const uint32 rate)
+	void CheckM4A(const Blob& bytes, const uint32 rate, const isize impulseDistance = 3072)
 	{
 		REQUIRE(bytes.size() >= 16);
 		CHECK(std::memcmp(bytes.data() + 4, "ftyp", 4) == 0);
@@ -59,7 +59,7 @@ namespace
 		CHECK(right->right < -0.01f);
 		CHECK(Abs(left->right) < left->left);
 		CHECK(Abs(right->left) < -right->right);
-		CHECK(Abs((right - left) - 3072) < 64);
+		CHECK(Abs((right - left) - impulseDistance) < 64);
 	}
 }
 
@@ -107,6 +107,26 @@ TEST_CASE("AudioCodecIO.M4A.packet_boundaries")
 		CHECK(info->frameCount == frames);
 		CHECK(decoded.size() == frames);
 	# endif
+	}
+}
+
+TEST_CASE("AudioCodecIO.M4A.first_and_last_samples")
+{
+	RequireAACEncoder();
+	const auto rates = M4AEncoder{}.availableSampleRates();
+	REQUIRE(rates.contains(48000u));
+	for (const uint32 rate : { 16000u, 48000u })
+	{
+		if (not rates.contains(rate))
+		{
+			continue;
+		}
+
+		CAPTURE(rate);
+		Wave wave{ 8193, Arg::sampleRate = rate };
+		wave.front().left = 0.75f;
+		wave.back().right = -0.75f;
+		CheckM4A(wave.encodeM4A(), rate, (wave.ssize() - 1));
 	}
 }
 

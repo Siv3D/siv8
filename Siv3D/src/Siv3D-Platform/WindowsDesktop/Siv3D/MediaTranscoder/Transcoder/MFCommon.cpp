@@ -203,9 +203,28 @@ namespace s3d
 		[[nodiscard]]
 		static bool MatchesSubtype(const MF::AudioEncoderCodecConfig& codec, const GUID& subtype, IMFMediaType* type)
 		{
-			return ((subtype == codec.outputSubtype)
-				&& ((subtype != MFAudioFormat_AAC)
-					|| (::MFGetAttributeUINT32(type, MF_MT_AAC_PAYLOAD_TYPE, 0) == codec.aacPayloadType)));
+			if (subtype != codec.outputSubtype)
+			{
+				return false;
+			}
+			if (subtype != MFAudioFormat_AAC)
+			{
+				return true;
+			}
+
+			const uint32 payload = ::MFGetAttributeUINT32(type, MF_MT_AAC_PAYLOAD_TYPE, 0);
+			if (payload != codec.aacPayloadType)
+			{
+				return false;
+			}
+			if (payload != 0)
+			{
+				return true;
+			}
+
+			// raw には HE-AAC も列挙される。M4A の 1,024 フレーム単位に合う AAC Profile だけを使う。
+			const uint32 profile = ::MFGetAttributeUINT32(type, MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, 0x29);
+			return ((0x28 <= profile) && (profile <= 0x2B));
 		}
 
 		static ComPtr<IMFMediaType> SelectOutputMediaType(
@@ -458,7 +477,7 @@ namespace s3d
 		}
 
 		bool EncodeWaveToCompressedAudio(const StereoSampleFloat32* wave, const size_t frameCount, const uint32 sampleRate, IWriter& writer,
-			const AudioEncoderCodecConfig& codec, const AudioQuality quality, const size_t inputChunkFrames) noexcept
+			const AudioEncoderCodecConfig& codec, const AudioQuality quality, const size_t inputChunkFrames, const uint32 leadingSilenceFrames) noexcept
 		{
 			try
 			{
@@ -480,11 +499,8 @@ namespace s3d
 				bool written = false;
 				uint64 framePos = 0;
 
-				while (framePos < frameCount)
+				const auto submit = [&](const Array<int16>& pcm, const size_t n)
 				{
-					const size_t n = Min(inputChunkFrames, frameCount - static_cast<size_t>(framePos));
-
-					Array<int16> pcm = InterleavePcm16(wave + framePos, n, codec.channels);
 					const DWORD byteSize = static_cast<DWORD>(pcm.size() * sizeof(int16));
 
 					ComPtr<IMFSample> inSample = CreateSampleFromBytes(pcm.data(), byteSize);
@@ -522,6 +538,17 @@ namespace s3d
 					}
 
 					framePos += n;
+				};
+
+				if (leadingSilenceFrames)
+				{
+					submit(Array<int16>(leadingSilenceFrames * codec.channels, 0), leadingSilenceFrames);
+				}
+				for (size_t pos = 0; pos < frameCount;)
+				{
+					const size_t n = Min(inputChunkFrames, (frameCount - pos));
+					submit(InterleavePcm16(wave + pos, n, codec.channels), n);
+					pos += n;
 				}
 
 				ThrowIfFailed(encoder->ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0), "END_OF_STREAM");

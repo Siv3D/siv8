@@ -27,10 +27,13 @@ namespace s3d
 	bool AACEncoder_MF::EncodeWaveToAACPackets(const StereoSampleFloat32* wave, const size_t frameCount, const uint32 sampleRate, IWriter& writer,
 		const AACQuality quality, Optional<uint32>& leadingFrames) noexcept
 	{
-		leadingFrames = none;
+		// 最初のパケットで波形の先頭が欠けないよう、無音を 1 パケット先に送る。
+		// OS の遅延は推定せず、実際に加えた分だけを M4A の編集リストに渡す。
+		constexpr uint32 PreRollFrames = 1024;
+		leadingFrames = PreRollFrames;
 		const auto& codec = PacketCodec();
 		return MF::EncodeWaveToCompressedAudio(wave, frameCount, sampleRate, writer, codec, ToAudioQuality(quality),
-			codec.defaultInputChunkFrames);
+			codec.defaultInputChunkFrames, PreRollFrames);
 	}
 
 	Array<uint32> AACEncoder_MF::GetAvailableSampleRates(const uint32 channels) noexcept
