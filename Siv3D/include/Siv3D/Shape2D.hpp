@@ -279,9 +279,9 @@ namespace s3d
 		/// @param from 一方の端点
 		/// @param to もう一方の端点
 		/// @param halfWidth 端点を結ぶ軸から輪郭までの中央の距離
-		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
-		/// @pre 入力と計算結果が有限で、double と保存用 float で表現できること。
-		/// @remark halfWidth が端点間距離の半分なら円になります。品質係数の既定値は描画状態に依存しません。
+		/// @param curveQuality 大きいほど細かく分割します。既定では描画時の拡大率に依存しません。拡大率に合わせるには CurveQuality::FromSceneScaling() を指定します。
+		/// @pre 入力は有限で、計算結果が double、頂点座標が float に収まること。
+		/// @remark halfWidth が端点間距離の半分なら円になります。
 		/// @return 作成した形状。同一点、halfWidth が 0 以下、または端点間距離の半分を超える場合は空の形状
 		[[nodiscard]]
 		static Shape2D Lens(const Vec2& from, const Vec2& to, double halfWidth, const CurveQuality& curveQuality = CurveQuality{ 1.0 });

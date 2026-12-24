@@ -58,7 +58,7 @@ namespace s3d
 			EasingFunction easeFromPrevious = EaseInLinear;
 		};
 
-		/// @brief キーをコピーしてトラックを作成します。
+		/// @brief 初期化リストのキーをコピーしてトラックを作成します。
 		/// @param keys 時刻の昇順に並べた 1 個以上のキー
 		/// @throws Error キーが空、時刻が有限でない、時刻が重複または逆順、イージングが `nullptr` のいずれかの場合
 		[[nodiscard]]
@@ -72,9 +72,9 @@ namespace s3d
 
 		/// @brief 指定した時刻の値を返します。
 		/// @param time 有限の時刻
+		/// @pre イージング関数内で評価中のトラックを変更しないでください。
 		/// @return キー時刻ではそのキーの値、範囲外では最寄りの端の値、キー間では補間した値
 		/// @remark キー間でのみ到着側のイージングを適用し、その結果を範囲制限せず `Math::Lerp` に渡します。
-		/// イージング関数内で評価中のトラックを変更しないでください。
 		[[nodiscard]]
 		T operator ()(Duration time) const;
 

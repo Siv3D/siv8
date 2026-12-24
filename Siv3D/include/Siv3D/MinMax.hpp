@@ -102,7 +102,7 @@ namespace s3d
 	/// @tparam Type 明示的に指定する場合の要素型（省略時は引数から推論）
 	/// @param a 比較する値
 	/// @param b 比較する値
-	/// @pre 両方の引数が右辺値の場合、それぞれ異なるオブジェクトを渡してください。
+	/// @pre 両方の引数が右辺値の場合は、異なるオブジェクトを渡してください。
 	/// @return `{ 最小値, 最大値 }` のペア。等しい場合は `{ a, b }` の順で構築されます
 	/// @remark 空の文字列と比較する例は `MinMax(s, String{})` または `MinMax<String>(s, {})` です。
 	template <class Type = void, class TypeA = Type, class TypeB = Type>

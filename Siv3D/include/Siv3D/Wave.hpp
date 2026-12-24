@@ -654,12 +654,13 @@ namespace s3d
 
 		/// @brief 同じサンプリング周波数の波形を末尾に連結します。
 		/// @anchor wave_append
-		/// @param other 連結する波形。自分自身を指定すると同じ波形を 2 回繰り返します。
+		/// @param other 連結する波形
+		/// @remark `wave.append(wave)` では同じ波形を 2 回繰り返します。`wave.append(std::move(wave))` では連結しません。
 		/// @return *this
 		/// @throws Error サンプリング周波数が異なる場合。どちらの波形も変更しません。
 		constexpr Wave& append(const Wave& other) &;
 
-		/// @brief 波形を末尾に連結します。自分自身をムーブした場合は変更しません。
+		/// @brief 波形を末尾に連結します。
 		/// @see @ref wave_append "波形の連結"
 		constexpr Wave& append(Wave&& other) &;
 
@@ -668,7 +669,7 @@ namespace s3d
 		[[nodiscard]]
 		constexpr Wave append(const Wave& other) &&;
 
-		/// @brief 一時波形の末尾に連結し、結果を返します。自己ムーブでは連結しません。
+		/// @brief 一時波形の末尾に連結し、結果を返します。
 		/// @see @ref wave_append "波形の連結"
 		[[nodiscard]]
 		constexpr Wave append(Wave&& other) &&;

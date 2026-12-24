@@ -85,10 +85,10 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ファイルを開きます。
-		/// @param path ファイルパス。NUL を含むパスやリソースパスは受け付けません。
+		/// @param path 出力先のファイルパス。path() の全体や一部も指定できます。
 		/// @param writeMode Trunc は既存の内容を消去し、Append は書き込み位置をファイルの終端に設定します。
-		/// @return ファイルのオープンに成功した場合 true, それ以外の場合は false
-		/// @remark path() やその一部を指定できます。以前のファイルは閉じられるため、終了結果が必要な場合は先に close() の結果を確認してください。
+		/// @return 開けた場合は true。NUL を含むパスやリソースパスを指定した場合、またはオープンに失敗した場合は false
+		/// @remark 以前のファイルは閉じられるため、終了結果が必要な場合は先に close() の結果を確認してください。
 		/// @remark 成功すると、以前の書き込みエラーを解除します。
 		bool open(FilePathView path, FileWriteMode writeMode = FileWriteMode::Trunc);
 

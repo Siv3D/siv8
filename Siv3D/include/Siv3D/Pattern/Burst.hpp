@@ -48,7 +48,6 @@ namespace s3d
 			double angle = 0.0_deg;
 
 			/// @brief 模様の描画パラメータに変換します。
-			/// @pre 各数値は有限で、各メンバに記載された条件を満たす必要があります。
 			/// @return 帯の配置と幅を格納した描画パラメータ。
 			[[nodiscard]]
 			operator PatternParameters() const noexcept;

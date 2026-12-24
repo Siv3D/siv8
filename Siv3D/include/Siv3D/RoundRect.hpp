@@ -25,6 +25,8 @@ namespace s3d
 	struct TexturedRoundRect;
 
 	/// @brief 角丸長方形
+	/// @pre 吹き出しの描画や LineStyle を指定した枠の描画では、座標・寸法・線幅・dotOffset・変換が有限で、
+	/// 計算結果が double、描画座標と線幅が float の範囲に収まること。
 	struct RoundRect
 	{
 		/// @brief 角丸長方形の座標を表現する型
@@ -1291,7 +1293,6 @@ namespace s3d
 		/// @param tailWidth 尾の付け根の全幅。選択した辺の直線部分に収まる幅に縮小します。
 		/// @param color 色
 		/// @return *this
-		/// @pre 引数が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark 本体中心から target へ向かう辺に尾を付けます。対角方向での同点は左右の辺を優先します。
 		/// target が外接矩形の内部・境界、tailWidth が 0 以下、または選択辺に直線部分がない場合は本体だけを描きます。本体の幅・高さが 0 以下なら描画しません。
 		const RoundRect& drawBalloon(const Vec2& target, double tailWidth, const ColorF& color = Palette::White) const;
@@ -1382,7 +1383,6 @@ namespace s3d
 		/// @param outerThickness 基準の角丸長方形から外側への太さ
 		/// @param color 色
 		/// @anchor styled_round_rect_frame
-		/// @pre 座標・寸法・太さ・dotOffset・変換が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark 非実線は内外輪郭の中央の全周長に整数個の周期が収まるよう調整します。位相は調整後の単位で、その輪郭の上辺と左上の角丸の接点から時計回りです。丸点の直径は太さの合計を保ち、狭い角などでは重なる場合があります。
 		/// @remark Solid・角半径の制限・内側が潰れた場合の外形の塗りつぶしは通常の drawFrame() と共通です。寸法が 0 以下、太さが負、または太さの合計が 0 の場合は描画しません。非実線の枠でパターン片が 4,096 個を超える場合も描画せず、継ぎ目の同じ丸点は 1 個と数えます。
 		/// @return *this

@@ -175,7 +175,7 @@ namespace s3d
 
 		/// @brief 時間を進め、寿命に達した点を取り除きます。
 		/// @param deltaSec 経過時間（秒）。0 以上
-		/// @remark 更新の分割による誤差を吸収するため、寿命の判定には最大 0.5 ナノ秒の許容差があります。
+		/// @remark 寿命の判定には最大 0.5 ナノ秒の許容差があります。
 		/// @return `*this`
 		Trail& update(double deltaSec = Scene::DeltaTime()) noexcept;
 

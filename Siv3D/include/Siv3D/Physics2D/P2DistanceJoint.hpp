@@ -263,7 +263,7 @@ namespace s3d
 		/// @param thickness 線の太さ（cm）。0 以下では描きません。
 		/// @param color ばねとピンの色
 		/// @param joinStyle 折れ目の結合方法
-		/// @remark ばねの有効状態にかかわらず描画できます。物理演算の設定は変わりません。
+		/// @remark ばねの有効状態にかかわらず描画できます。
 		/// `spring.drawSpring({ .turns = 8, .width = 24 }, 2, Palette::Skyblue, JoinStyle::Round)` は幅 24 cm、8 巻きで折れ目を丸く描きます。
 		/// @remark 両端の直線はピンの中心から測り、ピンの外に線幅の半分以上を確保します。ピンの半径は線幅の 2 倍で、隙間がないときはピンだけを描きます。
 		/// @return `*this`

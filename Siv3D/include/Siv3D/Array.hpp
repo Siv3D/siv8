@@ -1195,15 +1195,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 配列の末尾に別の配列を追加します。
-		/// @param other 追加する配列
-		/// @remark 自己コピー追記は要素を複製します。自己 move 追記は何もしません。
+		/// @brief 配列の末尾に `other` の要素をコピーします。
+		/// @param other 追加する配列。`a.append(a)` では元の要素をもう一度末尾に追加します。
 		/// @return *this
 		constexpr Array& append(const Array& other) & SIV3D_LIFETIMEBOUND;
 
-		/// @brief 配列の末尾に別の配列を追加します。
-		/// @param other 追加する配列
-		/// @remark 自己コピー追記は要素を複製します。自己 move 追記は何もしません。
+		/// @brief 配列の末尾に `other` の要素をムーブします。
+		/// @param other 追加する配列。`a.append(std::move(a))` では何もしません。
 		/// @return *this
 		constexpr Array& append(Array&& other) & SIV3D_LIFETIMEBOUND;
 

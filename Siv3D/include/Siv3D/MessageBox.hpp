@@ -37,7 +37,7 @@ namespace s3d
 		MessageBoxResult ShowMessage(StringView text, MessageBoxStyle style = MessageBoxStyle::Default);
 
 		/// @brief 指定したタイトルで、[OK] のメッセージボックスを表示します。
-		/// @param title タイトル。空文字列を指定しても既定のタイトルには置き換えません。
+		/// @param title タイトル。空文字列もそのまま使います。
 		/// @param text 本文
 		/// @param style 表示スタイル
 		/// @return 正常に閉じた場合は `MessageBoxResult::Ok`。有効な応答を得られなかった場合は `MessageBoxResult::Failed`
@@ -59,7 +59,7 @@ namespace s3d
 		MessageBoxResult AskOkCancel(StringView text, MessageBoxStyle style = MessageBoxStyle::Default);
 
 		/// @brief 指定したタイトルで、[OK] / [キャンセル] のメッセージボックスを表示します。
-		/// @param title タイトル。空文字列を指定しても既定のタイトルには置き換えません。
+		/// @param title タイトル。空文字列もそのまま使います。
 		/// @param text 本文
 		/// @param style 表示スタイル
 		/// @return `MessageBoxResult::Ok` または `MessageBoxResult::Cancel`。有効な応答を得られなかった場合は `MessageBoxResult::Failed`
@@ -82,7 +82,7 @@ namespace s3d
 		MessageBoxResult AskYesNo(StringView text, MessageBoxStyle style = MessageBoxStyle::Default);
 
 		/// @brief 指定したタイトルで、[はい] / [いいえ] のメッセージボックスを表示します。
-		/// @param title タイトル。空文字列を指定しても既定のタイトルには置き換えません。
+		/// @param title タイトル。空文字列もそのまま使います。
 		/// @param text 本文
 		/// @param style 表示スタイル
 		/// @return `MessageBoxResult::Yes` または `MessageBoxResult::No`。有効な応答を得られなかった場合は `MessageBoxResult::Failed`

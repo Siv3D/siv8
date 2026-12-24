@@ -1894,8 +1894,8 @@ namespace s3d
 		/// @param br 右下の角の半径
 		/// @param bl 左下の角の半径
 		/// @param color 色
+		/// @pre drawRounded() と drawRoundedFrame() では、座標・寸法・半径・太さと調整後の輪郭が有限で、描画座標が float に収まること。
 		/// @remark 負の半径は 0 とし、隣接する半径の和が辺を超える場合は全半径を同じ比率で縮小します。幅または高さが 0 以下なら描きません。
-		/// @pre 座標、寸法、半径と調整後の輪郭は有限で、描画座標は float で表現可能であること。
 		/// @return *this
 		const RectF& drawRounded(double tl, double tr, double br, double bl, const ColorF& color = Palette::White) const;
 
@@ -1925,9 +1925,8 @@ namespace s3d
 		/// @param innerThickness 基準の輪郭から内側方向への枠の太さ
 		/// @param outerThickness 基準の輪郭から外側方向への枠の太さ
 		/// @param color 色
-		/// @remark 半径は drawRounded() の規則で調整し、内外の太さに応じて増減します。内側に面積が残らなければ外形を塗りつぶします。
+		/// @remark 入力条件と半径の調整は drawRounded() と共通です。調整後の半径を内外の太さに応じて増減します。内側に面積が残らなければ外形を塗りつぶします。
 		/// @remark 基準の幅・高さが 0 以下、いずれかの太さが負、または両方の太さが 0 なら描きません。
-		/// @pre 座標、寸法、半径、太さと調整後の輪郭は有限で、描画座標は float で表現可能であること。
 		/// @return *this
 		const RectF& drawRoundedFrame(double tl, double tr, double br, double bl, double innerThickness, double outerThickness, const ColorF& color = Palette::White) const;
 

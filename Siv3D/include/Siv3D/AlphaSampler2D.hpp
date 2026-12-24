@@ -27,6 +27,7 @@ namespace s3d
 	/// @brief 画像のアルファ値に比例する確率で画素を抽選します。
 	/// @remark 作成時に領域全体を走査します。同じ分布から何度も抽選する場合は、このオブジェクトを再利用してください。
 	/// @remark 元画像を参照し続けません。画像の変更を反映するには reset() を呼びます。
+	/// @remark 分布が空なら、どちらの sample() も乱数を消費しません。
 	class AlphaSampler2D
 	{
 	public:
@@ -49,14 +50,14 @@ namespace s3d
 		bool isEmpty() const noexcept;
 
 		/// @brief 現在のスレッドの乱数エンジンで画素を 1 つ抽選します。
-		/// @return 入力領域の左上を (0, 0) とする画素座標。分布が空の場合は乱数を消費せず none
+		/// @return 入力領域の左上を (0, 0) とする画素座標。分布が空の場合は none
 		/// @remark 画素の中心を使うには、結果を Vec2 に変換して Vec2{ 0.5, 0.5 } を足します。
 		[[nodiscard]]
 		Optional<Point> sample() const;
 
 		/// @brief 指定した乱数エンジンで画素を 1 つ抽選します。
 		/// @param urbg 乱数エンジン
-		/// @return sample() と同じ局所座標。分布が空の場合は乱数を消費せず none
+		/// @return sample() と同じ局所座標。分布が空の場合は none
 		[[nodiscard]]
 		Optional<Point> sample(Concept::UniformRandomBitGenerator auto&& urbg) const;
 

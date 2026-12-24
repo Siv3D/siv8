@@ -108,7 +108,8 @@ namespace s3d
 		/// @brief 経過時間に合わせて繰り返し再生したときのコマを返します。
 		/// @anchor sprite_sheet_loop
 		/// @param elapsed 開始からの経過時間
-		/// @param frameRate 1 秒あたりのコマ数。経過秒数との積は有限とします。
+		/// @param frameRate 1 秒あたりのコマ数
+		/// @pre 経過秒数と frameRate の積が有限になるようにしてください。
 		/// @return 経過秒数 × frameRate の整数部分で選んだコマ。末尾の次は先頭に戻ります。時間か速度が 0 以下なら先頭、空のシートなら空の部分テクスチャ
 		[[nodiscard]]
 		TextureRegion loopedAt(Duration elapsed, Hertz frameRate) const;

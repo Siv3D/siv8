@@ -18,6 +18,7 @@
 /// 指定した乱数エンジンはコピーせずに使います。
 ///
 /// 座標、長さ、半径、範囲の端点には有限値を指定してください。
+/// 直方体は各軸の両端と幅、球は各軸の中心座標 ± 半径が `double` の有限値に収まるように指定してください。
 /// 長さや球面上の位置には丸め誤差があります。
 /// 球や球殻の内部を選ぶ場合も、誤差により境界をわずかに越えることがあります。
 
@@ -72,7 +73,7 @@ namespace s3d
 	/// @param xMinMax X 成分の { 最小値, 上限値 }
 	/// @param yMinMax Y 成分の { 最小値, 上限値 }
 	/// @param zMinMax Z 成分の { 最小値, 上限値 }
-	/// @pre 各範囲は最小値 <= 上限値とし、その差が double の有限値に収まるように指定してください。
+	/// @pre 各範囲の幅（上限値 − 最小値）は 0 以上とし、`double` の有限値に収めてください。
 	/// @return 各成分をそれぞれの範囲から独立に、一様に選んだベクトル。
 	/// 最小値を含み、上限値は含みません。両者が等しい成分は、その値に固定されます。
 	/// @par 使用例
@@ -91,7 +92,7 @@ namespace s3d
 	/// @param yMinMax Y 成分の { 最小値, 上限値 }
 	/// @param zMinMax Z 成分の { 最小値, 上限値 }
 	/// @param urbg 使用する乱数エンジン
-	/// @pre 各範囲は最小値 <= 上限値とし、その差が double の有限値に収まるように指定してください。
+	/// @pre 各範囲の幅（上限値 − 最小値）は 0 以上とし、`double` の有限値に収めてください。
 	/// @return 各成分をそれぞれの範囲から独立に、一様に選んだベクトル。
 	/// 最小値を含み、上限値は含みません。両者が等しい成分は、その値に固定されます。
 	[[nodiscard]]
@@ -101,17 +102,17 @@ namespace s3d
 		const std::pair<double, double>& zMinMax, Concept::UniformRandomBitGenerator auto&& urbg);
 
 	/// @brief 各成分の上限を指定して、ランダムなベクトルを返します。
-	/// @param xMax X 成分の上限値（0 以上）
-	/// @param yMax Y 成分の上限値（0 以上）
-	/// @param zMax Z 成分の上限値（0 以上）
+	/// @param xMax X 成分の上限値（0 以上の有限値）
+	/// @param yMax Y 成分の上限値（0 以上の有限値）
+	/// @param zMax Z 成分の上限値（0 以上の有限値）
 	/// @return 各成分を 0 以上、指定した上限未満から独立に、一様に選んだベクトル。上限が 0 の成分は 0
 	[[nodiscard]]
 	Vec3 RandomVec3(double xMax, double yMax, double zMax);
 
 	/// @brief 各成分の上限を指定して、ランダムなベクトルを返します。
-	/// @param xMax X 成分の上限値（0 以上）
-	/// @param yMax Y 成分の上限値（0 以上）
-	/// @param zMax Z 成分の上限値（0 以上）
+	/// @param xMax X 成分の上限値（0 以上の有限値）
+	/// @param yMax Y 成分の上限値（0 以上の有限値）
+	/// @param zMax Z 成分の上限値（0 以上の有限値）
 	/// @param urbg 使用する乱数エンジン
 	/// @return 各成分を 0 以上、指定した上限未満から独立に、一様に選んだベクトル。上限が 0 の成分は 0
 	[[nodiscard]]
@@ -119,7 +120,6 @@ namespace s3d
 
 	/// @brief 直方体の内部から、ランダムな位置を返します。
 	/// @param box 対象の直方体（各寸法は 0 以上）
-	/// @pre 各軸の範囲の端点（center ± size / 2）と幅が double の有限値に収まるように指定してください。
 	/// @return 各成分を独立に選んだ、直方体内に均等に分布する位置。
 	/// 各軸の最小値を含み、最大値は含みません。寸法が 0 の軸は中心座標に固定されます。
 	[[nodiscard]]
@@ -128,7 +128,6 @@ namespace s3d
 	/// @brief 直方体の内部から、ランダムな位置を返します。
 	/// @param box 対象の直方体（各寸法は 0 以上）
 	/// @param urbg 使用する乱数エンジン
-	/// @pre 各軸の範囲の端点（center ± size / 2）と幅が double の有限値に収まるように指定してください。
 	/// @return 各成分を独立に選んだ、直方体内に均等に分布する位置。
 	/// 各軸の最小値を含み、最大値は含みません。寸法が 0 の軸は中心座標に固定されます。
 	[[nodiscard]]
@@ -136,7 +135,6 @@ namespace s3d
 
 	/// @brief 球の内部から、ランダムな位置を返します。
 	/// @param sphere 対象の球（半径は 0 以上）
-	/// @pre 球全体の座標（中心の各成分 ± 半径）が double の有限値に収まるように指定してください。
 	/// @return 球の内部に均等に分布する位置。半径が 0 の場合は中心
 	[[nodiscard]]
 	Vec3 RandomVec3(const Sphere& sphere);
@@ -144,7 +142,6 @@ namespace s3d
 	/// @brief 球の内部から、ランダムな位置を返します。
 	/// @param sphere 対象の球（半径は 0 以上）
 	/// @param urbg 使用する乱数エンジン
-	/// @pre 球全体の座標（中心の各成分 ± 半径）が double の有限値に収まるように指定してください。
 	/// @return 球の内部に均等に分布する位置。半径が 0 の場合は中心
 	[[nodiscard]]
 	Vec3 RandomVec3(const Sphere& sphere, Concept::UniformRandomBitGenerator auto&& urbg);
@@ -174,7 +171,6 @@ namespace s3d
 
 	/// @brief 球の表面から、ランダムな位置を返します。
 	/// @param sphere 対象の球（半径は 0 以上）
-	/// @pre 球全体の座標（中心の各成分 ± 半径）が double の有限値に収まるように指定してください。
 	/// @return 球面上に均等に分布する位置。半径が 0 の場合は中心
 	[[nodiscard]]
 	Vec3 RandomVec3On(const Sphere& sphere);
@@ -182,7 +178,6 @@ namespace s3d
 	/// @brief 球の表面から、ランダムな位置を返します。
 	/// @param sphere 対象の球（半径は 0 以上）
 	/// @param urbg 使用する乱数エンジン
-	/// @pre 球全体の座標（中心の各成分 ± 半径）が double の有限値に収まるように指定してください。
 	/// @return 球面上に均等に分布する位置。半径が 0 の場合は中心
 	[[nodiscard]]
 	Vec3 RandomVec3On(const Sphere& sphere, Concept::UniformRandomBitGenerator auto&& urbg);

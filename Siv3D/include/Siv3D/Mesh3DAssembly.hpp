@@ -31,8 +31,8 @@ namespace s3d
 	/// @remark コピーは形状を含む独立したコピーです。コピー元と同じ ID でコピー先の要素を参照できます。
 	/// @remark clear()、代入、およびムーブ元からの移動で、以前取得した ID・参照は無効になります。ID に所有者や世代の検査はありません。
 	/// @remark 親は子より先に登録します。親の変更も、変更する部品より先に登録した部品に限ります。この規約により循環を作らず登録順で変換を合成できます。
-	/// @remark 配置行列と合成後の行列は有限のアフィン変換で、変換後の頂点属性は float で表現できる必要があります。これらの数値的な事前条件は検査しません。
-	/// @remark Result で報告する失敗は Fail レベルのログにも出力します。失敗した編集操作は既存の組立データを変更しません。メモリ確保の例外は Result では扱いません。
+	/// @pre 配置行列と合成後の行列は有限のアフィン変換とし、変換後の頂点属性は `float` の範囲に収めてください。これらの条件は検査しません。
+	/// @remark 編集が `Result` で失敗した場合、組立データは変わりません。`Result` のエラーは Fail レベルで記録します。メモリ確保の例外はそのまま送出します。
 	/// @code
 	/// Mesh3DAssembly assembly;
 	/// const auto wheel = assembly.addMesh(Mesh3D::Cylinder(0.4, 0.2)).value();
@@ -53,7 +53,7 @@ namespace s3d
 		/// @brief 登録した材質の ID
 		enum class MaterialID : size_t {};
 
-		/// @brief 登録した部品の ID。頂点・三角形のオフセットとは独立しています。
+		/// @brief 登録した部品の ID
 		enum class PartID : size_t {};
 
 		/// @brief 部分階層の複製結果。形状と材質の ID は複製元と共有します。
@@ -63,13 +63,13 @@ namespace s3d
 			PartID root{};
 
 			/// @brief 複製元・複製先の PartID の組。複製元 ID の昇順で、根を含む複製した部品だけを格納します。
-			/// @remark find() を使用する場合は昇順と複製元 ID の一意性を保ってください。Assembly の clear() などによる ID の無効化は検出しません。
 			Array<std::pair<PartID, PartID>> parts;
 
 			/// @brief 元の部品 ID に対応する複製先の部品 ID を取得します。
 			/// @param source 複製元の部品 ID
+			/// @pre `parts` を編集する場合は、複製元 ID の昇順を保ち、重複を避けてください。
 			/// @return 対応する ID。複製対象外の場合 none
-			/// @remark 複製部品数に対して対数時間で検索し、動的メモリを確保しません。
+			/// @remark 動的メモリを確保せず、`parts` を対数時間で検索します。元の Assembly で ID が無効になっても検出しません。
 			[[nodiscard]]
 			Optional<PartID> find(PartID source) const noexcept;
 		};
@@ -117,7 +117,7 @@ namespace s3d
 		};
 
 		/// @brief 焼き込んだメッシュと、それに対応する部品・材質の独立したスナップショット
-		/// @remark Assembly を変更・破棄しても有効です。mesh のトポロジーを直接変更した場合、parts の範囲は自動更新されません。
+		/// @remark `mesh` の頂点や三角形の並びを変更しても、`parts` の範囲は自動更新されません。
 		struct BakedMesh
 		{
 			/// @brief Assembly の座標系へ変換し、部品の登録順に結合したメッシュ
@@ -155,7 +155,7 @@ namespace s3d
 		/// @brief 空の組立データを作成します。
 		Mesh3DAssembly() = default;
 
-		/// @brief 各登録配列の容量を確保します。形状内部の頂点・三角形の容量は変更しません。
+		/// @brief 形状・材質・部品の各登録配列の容量を確保します。
 		/// @param meshCapacity 共有形状の容量
 		/// @param materialCapacity 材質の容量
 		/// @param partCapacity 部品の容量
@@ -165,7 +165,7 @@ namespace s3d
 		void clear() noexcept;
 
 		/// @brief 共有形状を所有ストレージへ登録します。
-		/// @param mesh 登録する形状。右辺値のストレージは移動し、左辺値はコピーします。
+		/// @param mesh 登録する形状。`std::move(mesh)` でコピーせずに所有権を渡せます。
 		/// @return 形状 ID。空の形状や不正な index は InvalidGeometry
 		/// @remark 登録時に isEmpty() と validate() を検査します。非有限値、縮退面、法線、UV などの検査は行いません。
 		[[nodiscard]]
@@ -178,7 +178,7 @@ namespace s3d
 		[[nodiscard]]
 		Result<void, Mesh3DError> setMesh(MeshID id, Mesh3D mesh);
 
-		/// @brief 材質を登録します。材質の値はそのまま保持し、出力形式固有の検査は行いません。
+		/// @brief 材質を登録します。出力形式ごとの制約は登録時には検査しません。
 		/// @param material 登録する材質
 		/// @return 材質 ID
 		[[nodiscard]]
@@ -206,7 +206,7 @@ namespace s3d
 
 		/// @brief 部品のローカル配置だけを変更します。頂点の変換・再生成は行いません。
 		/// @param id 配置を変更する部品 ID
-		/// @param placement 親に対する配置。数値的な事前条件はクラスの説明を参照してください。
+		/// @param placement 親に対する配置
 		/// @return 成功。存在しない ID は InvalidArgument
 		[[nodiscard]]
 		Result<void, Mesh3DError> setPlacement(PartID id, const Mesh3DPlacement& placement);
@@ -217,8 +217,9 @@ namespace s3d
 		/// @param parent 新しい根の親。未指定の場合は Assembly の座標系に直接配置します。
 		/// @return 新しい根と部品 ID の対応。存在しない root / parent は InvalidArgument、部品数の上限超過は SizeLimit
 		/// @remark 名前、MeshID、MaterialID、子孫のローカル配置をコピーし、内部の親参照を複製先へ付け替えます。形状・材質の登録や頂点のコピーは行いません。配置の変更は独立し、setMesh() / setMaterial() による共有データの変更は両方へ反映されます。
-		/// @remark 呼び出し開始時点の子孫だけを複製します。登録順で他の階層が間にあっても対象を選別します。parent は複製元の根や子孫も指定でき、元の部品の子として複製します。
-		/// @remark 新しい部品は元の登録順で末尾へ追加され、既存 ID は変わりません。getPart() で取得したポインタは追加による再確保で無効になる場合があります。world 配置を維持する reparent 操作や、後からの階層編集の同期は行いません。
+		/// @remark `parent` に複製元の根や子孫を指定した場合も、呼び出し時点の根とその子孫だけを 1 回ずつ複製します。
+		/// @remark 新しい部品は元の登録順で末尾へ追加され、既存 ID は変わりません。getPart() で取得したポインタは追加による再確保で無効になる場合があります。
+		/// @remark 根以降の全部品 N 個を調べます。複製する部品が K 個なら、名前のコピーと配列の再確保を除く所要時間は O(N log(K + 1))、作業領域は O(K) です。
 		/// @code
 		/// const auto parent = assembly.addPart({ .placement = Vec3{ 10, 0, 0 } }).value();
 		/// const auto root = assembly.addPart({ .parent = parent, .placement = Vec3{ 2, 0, 0 } }).value();
@@ -226,7 +227,6 @@ namespace s3d
 		/// // 元の根の world 位置は (12, 0, 0)、複製先は (15, 0, 0)。
 		/// // parent を省略すると複製先の world 位置は (5, 0, 0)。
 		/// @endcode
-		/// @remark 複製元の根以降の既存部品数を N、複製する部品数を K とすると、名前のコピーと追加先配列の再確保を除く時間は O(N log(K + 1))、補助ストレージは O(K) です。複製を準備してから一括追加し、失敗時は既存の組立データを変更しません。
 		[[nodiscard]]
 		Result<ClonedSubtree, Mesh3DError> cloneSubtree(PartID root, const Mesh3DPlacement& placement, Optional<PartID> parent = none);
 
@@ -263,7 +263,7 @@ namespace s3d
 		/// @brief 部品のローカル座標から Assembly の座標系への変換を計算します。
 		/// @param id 部品 ID
 		/// @return 合成した変換。存在しない ID は InvalidArgument
-		/// @remark 親の深さに比例した時間で、再帰と動的メモリ確保を使わずに計算します。
+		/// @remark 有効な ID なら、親をたどる回数に比例する時間で、動的メモリを確保せずに計算します。
 		[[nodiscard]]
 		Result<Mat4x4, Mesh3DError> computeWorldTransform(PartID id) const;
 
@@ -271,9 +271,9 @@ namespace s3d
 		/// @param destination 出力先。既存のメッシュ・部品・材質配列の容量を再利用します。
 		/// @param options 出力サイズの上限。未使用の共有形状は出力サイズに含めません。
 		/// @return 成功。サイズ上限を超える場合は SizeLimit で失敗し、destination は変更しません。
-		/// @remark 形状の index は登録時に検査済みのため、部品ごとの再検査を行いません。計算量は全部品数と出力の頂点・三角形数に比例します。
 		/// @remark 法線・接線・巻き順の変換は Mesh3D::append(mesh, matrix) と同じです。鏡映を含む部品も表裏を維持します。
 		/// @remark 特異な変換では法線・接線を変更しません。空の Assembly、または形状なしの部品だけの場合も成功します。
+		/// @remark 同じ形状を共有していても、焼き込み時には部品ごとに頂点と三角形をコピーします。
 		[[nodiscard]]
 		Result<void, Mesh3DError> bake(BakedMesh& destination, const Mesh3DBakeOptions& options = {}) const;
 

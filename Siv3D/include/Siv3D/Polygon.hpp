@@ -1332,9 +1332,8 @@ namespace s3d
 		/// @brief 頂点配列が多角形として有効かを検証します。
 		/// @param outer 外周の頂点配列（時計回り）
 		/// @param holes 多角形の穴の頂点配列（反時計回り）
-		/// @return 多角形として有効であれば `PolygonFailureType::Ok`, それ以外の場合はエラーの種類
+		/// @return 有効なら `PolygonFailureType::Ok`。無効なら、輪郭の向きの誤りや自己交差など、問題の種類を 1 つ返します。
 		/// @remark 輪郭の幾何的な妥当性を検証します。構築時の頂点数の上限は検査しません。
-		/// @remark WrongOrientation は輪郭の向き、SelfIntersections は自己交差を表します。複数の問題がある場合にすべてを列挙する関数ではありません。
 		[[nodiscard]]
 		static PolygonFailureType Validate(std::span<const Vec2> outer, const Array<Array<Vec2>>& holes = {});
 

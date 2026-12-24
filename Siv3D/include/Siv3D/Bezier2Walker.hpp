@@ -45,9 +45,6 @@ namespace s3d
 
 		/// @brief 二次ベジェ曲線からウォーカーを作成します。
 		/// @param bezier 二次ベジェ曲線
-		///
-		/// @remark
-		/// 内部では導関数 `B'(t) = m_d0 * t + m_d1` の係数のみを保持します。
 		[[nodiscard]]
 		explicit constexpr Bezier2Walker(const Bezier2& bezier) noexcept;
 

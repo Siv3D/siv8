@@ -26,7 +26,7 @@ namespace s3d::ParticleImage
 	/// @anchor particle_image_fields
 	/// @remark Smoke, Wisp, Flame, Shockwave の phase は 1 周を 1 とし、小数部分を使います。
 	/// N コマをループさせる場合は seed を固定し、0 番から順に phase を `i / double(N)` とします。
-	/// 設定値は各項目の範囲に制限します。浮動小数点数は有限値を指定してください。
+	/// 設定値は各項目の範囲に制限します。
 	/// @remark gradient は薄い部分を 0、濃い部分や明るい芯を 1 として色を選びます。
 	/// 色のアルファ値は素材の不透明度に掛かります。不透明な色だけでも素材の輪郭を保てます。
 	/// @see @ref particle_image

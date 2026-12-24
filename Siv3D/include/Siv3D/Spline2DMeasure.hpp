@@ -26,7 +26,7 @@ namespace s3d
 		Spline2DMeasure() = default;
 
 		/// @brief 曲線を保存し、距離検索の準備をします。
-		/// @param spline 計測する曲線。左辺値はコピーし、std::move() した曲線は移動して取り込みます。
+		/// @param spline 計測する曲線。元の曲線が不要なら、非 const の変数から `std::move(spline)` で渡すとコピーを省けます。
 		[[nodiscard]]
 		explicit Spline2DMeasure(Spline2D spline);
 

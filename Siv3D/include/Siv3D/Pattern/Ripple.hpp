@@ -48,7 +48,6 @@ namespace s3d
 			double radiusOffset = 0.0;
 
 			/// @brief 模様の描画パラメータに変換します。
-			/// @pre 各数値は有限で、各メンバに記載された条件を満たす必要があります。
 			/// @return 同心円の配置と線幅を格納した描画パラメータ。
 			[[nodiscard]]
 			operator PatternParameters() const noexcept;

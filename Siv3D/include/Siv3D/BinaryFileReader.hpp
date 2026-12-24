@@ -95,9 +95,9 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ファイルを開きます。
-		/// @param path 通常ファイルまたは Resource() のパス。NUL を含むパスは受け付けません。
-		/// @return ファイルのオープンに成功した場合 true, それ以外の場合は false
-		/// @remark path() やその一部を指定できます。オープンの成否にかかわらず、以前のファイルは閉じられます。
+		/// @param path 通常ファイルまたは Resource() のパス。path() の全体や一部も指定できます。
+		/// @return 開けた場合は true。パスに NUL を含む場合やオープンに失敗した場合は false
+		/// @remark オープンの成否にかかわらず、以前のファイルは閉じられます。
 		bool open(FilePathView path);
 
 		////////////////////////////////////////////////////////////////
@@ -220,13 +220,10 @@ namespace s3d
 		/// @brief ファイルの指定した位置から、指定したサイズまでのデータを読み込みます。
 		/// @param dst 読み込み先の先頭ポインタ
 		/// @param pos 読み込み開始位置（バイト）
-		/// @param size 読み込む最大サイズ（バイト）
-		/// @return 実際に読み込んだサイズ（バイト）
-		/// @remark size が 0 以下の場合は 0 を返し、読み込み位置は変更されません。この場合、dst および pos は検証されません。
-		/// @remark size が 0 より大きく、dst が nullptr の場合は Error を投げます。
-		/// @remark size が 0 より大きく、pos が 0 以上ファイルサイズ以下の範囲にない場合は Error を投げます。
-		/// @remark 実際に読み込んだサイズは、ファイル終端や読み込みエラーにより size より小さくなる場合があります。
-		/// @remark 読み込み位置は pos + 実際に読み込んだサイズに移動します。pos への移動に失敗した場合は元の位置に留まります。
+		/// @param size 読み込む最大サイズ（バイト）。0 以下なら他の引数を調べず、読み込み位置も変えません。
+		/// @return 実際に読み込んだサイズ（バイト）。size が 0 以下なら 0。終端や読み込みエラーで指定より少なくなることがあります。
+		/// @throws Error size が正で、dst が nullptr または pos が [0, size()] の範囲外の場合
+		/// @remark size が正なら、読み込み位置は pos + 戻り値になります。pos への移動に失敗した場合は元の位置に留まります。
 		[[nodiscard]]
 		int64 read(void* dst, int64 pos, int64 size) override;
 
@@ -309,12 +306,11 @@ namespace s3d
 
 		/// @brief ファイルの指定した位置から指定したサイズのデータを読み込み、Blob として返します。
 		/// @param pos 先頭から数えた読み込み開始位置（バイト）
-		/// @param size 読み込むサイズ（バイト）
-		/// @return 読み込んだデータ
-		/// @remark 読み込み位置は pos + 戻り値の Blob のサイズに移動します。pos への移動に失敗した場合は元の位置に留まります。
+		/// @param size 読み込むサイズ（バイト）。0 以下なら pos を調べず、読み込み位置も変えません。
+		/// @return 読み込んだデータ。size が 0 以下なら空の Blob
+		/// @throws Error size が正で、pos が [0, size()] の範囲外の場合
+		/// @remark size が正なら、読み込み位置は pos + 戻り値の Blob のサイズになります。pos への移動に失敗した場合は元の位置に留まります。
 		/// @remark 読み込み位置を変更せずに読み込むには lookaheadBytes(pos, size) を使用してください。
-		/// @remark size が 0 以下の場合は空の Blob を返し、読み込み位置は変更されません。この場合、pos は検証されません。
-		/// @remark size が 0 より大きく、pos が 0 以上ファイルサイズ以下の範囲にない場合は Error を投げます。
 		[[nodiscard]]
 		Blob readBytes(int64 pos, int64 size);
 
@@ -350,10 +346,8 @@ namespace s3d
 		/// @brief ファイルからデータを読み込みます。読み込み位置は変更されません。
 		/// @param dst 読み込み先
 		/// @param size 読み込むサイズ（バイト）
-		/// @return 読み込みに成功したら true, それ以外の場合は false
-		/// @remark size が 0 以下の場合は true を返します。この場合、dst は検証されません。
-		/// @remark size が 0 より大きく、dst が nullptr の場合は Error を投げます。
-		/// @remark 読み込み位置は変更されません。
+		/// @return 指定したバイト数をすべて読めた場合は true。size が 0 以下なら dst を調べずに true
+		/// @throws Error size が正で、dst が nullptr の場合
 		[[nodiscard]]
 		bool lookaheadExact(void* dst, int64 size) const;
 
@@ -361,11 +355,8 @@ namespace s3d
 		/// @param dst 読み込み先の先頭ポインタ
 		/// @param pos 読み込み開始位置（バイト）
 		/// @param size 読み込むサイズ（バイト）
-		/// @return 指定したサイズのデータをすべて読み込めた場合 true, それ以外の場合は false
-		/// @remark size が 0 以下の場合は true を返します。この場合、dst および pos は検証されません。
-		/// @remark size が 0 より大きく、dst が nullptr の場合は Error を投げます。
-		/// @remark size が 0 より大きく、pos が 0 以上ファイルサイズ以下の範囲にない場合は Error を投げます。
-		/// @remark 読み込み位置は変更されません。
+		/// @return 指定したバイト数をすべて読めた場合は true。size が 0 以下なら他の引数を調べずに true
+		/// @throws Error size が正で、dst が nullptr または pos が [0, size()] の範囲外の場合
 		[[nodiscard]]
 		bool lookaheadExact(void* dst, int64 pos, int64 size) const;
 
@@ -384,9 +375,8 @@ namespace s3d
 		/// @brief ファイルの指定した位置から指定したサイズのデータを読み込み、Blob として返します。読み込み位置は変更されません。
 		/// @param pos 先頭から数えた読み込み開始位置（バイト）
 		/// @param size 読み込むサイズ（バイト）
-		/// @return 読み込んだデータ
-		/// @remark size が 0 以下の場合は空の Blob を返します。この場合、pos は検証されません。
-		/// @remark size が 0 より大きく、pos が 0 以上ファイルサイズ以下の範囲にない場合は Error を投げます。
+		/// @return 読み込んだデータ。size が 0 以下なら pos を調べずに空の Blob
+		/// @throws Error size が正で、pos が [0, size()] の範囲外の場合
 		[[nodiscard]]
 		Blob lookaheadBytes(int64 pos, int64 size) const;
 

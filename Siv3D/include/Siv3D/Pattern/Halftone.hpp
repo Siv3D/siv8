@@ -61,7 +61,6 @@ namespace s3d
 			Vec2 end{ 0, 400 };
 
 			/// @brief 模様の描画パラメータに変換します。
-			/// @pre 各数値は有限で、各メンバに記載された条件を満たす必要があります。
 			/// @return 水玉の配置、半径、および変化の範囲を格納した描画パラメータ。
 			[[nodiscard]]
 			operator PatternParameters() const noexcept;

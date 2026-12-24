@@ -50,11 +50,11 @@ namespace s3d
 
 		/// @anchor animated_webp_open
 		/// @brief ファイルへの出力を開始します。既存のファイルは close() で確定するまで保持します。
-		/// @param path アプリが管理する通常のファイルのパス。リソース、シンボリックリンクやジャンクションを含むパスは使えません。
+		/// @param path アプリが管理する通常ファイルのパス。リソースパスや、シンボリックリンク・ジャンクションを含むパスは指定できません。
 		/// @param size キャンバスのサイズ。各辺は 1～16,383 ピクセルです。
 		/// @param options 保存設定
 		/// @return 出力を開始できた場合は true
-		/// @remark 必要な親ディレクトリを作成します。取り消しても親ディレクトリは残ります。
+		/// @remark 必要な親ディレクトリは自動で作成し、失敗・取り消し時にも削除しません。
 		bool open(FilePathView path, Size size, const AnimatedWebPWriterOptions& options = {});
 
 		/// @anchor animated_webp_writer_open
@@ -88,7 +88,7 @@ namespace s3d
 
 		/// @anchor animated_webp_frame
 		/// @brief 合成済みの 1 フレームを書き込みます。
-		/// @param image キャンバスと同じサイズの画像または部分領域。戻った後は再利用できます。
+		/// @param image キャンバスと同じサイズの画像または部分領域。書き込み後はすぐに再利用できます。
 		/// @param duration 表示時間（0～16,777.215 秒）。累積時間をミリ秒単位に丸めます。
 		/// @return 書き込めた場合は true。失敗すると出力を中止します。
 		/// @remark 例として 60 fps には (60_Hz).period() を指定します。短い表示時間は再生環境で補正される場合があります。

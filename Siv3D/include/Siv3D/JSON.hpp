@@ -592,11 +592,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を Type 型として取得します。取得できなかった場合は defaultValue を返します。
+		/// @brief 値を Type 型として取得します。
 		/// @tparam Type 値の型
-		/// @tparam U 取得できなかった場合に返す値の型
-		/// @param defaultValue 取得できなかった場合に返す値（変数または一時値）
-		/// @return 値
+		/// @tparam U 既定値の型
+		/// @param defaultValue 既定値（変数または一時値）
+		/// @return 変換した値。変換できない場合は `defaultValue`
 		/// @remark `config[U"mute"].getOr<bool>(false)` では `[]` が先に実行されます。省略可能な項目は `find()` で検索します。
 		/// @code
 		/// const auto mute = config.find(U"/mute"_jsonPointer);
@@ -1291,7 +1291,7 @@ namespace s3d
 	/// @brief JSON 値を指定した型に変換します。
 	/// @tparam Type 変換先の型
 	/// @param json JSON 値
-	/// @param defaultValue 既定値（右辺値）。変換に失敗したときだけムーブされることがあります。
+	/// @param defaultValue 既定値（右辺値）。変換に成功した場合はムーブしません。
 	/// @return 変換した値。変換できない場合は `defaultValue`
 	/// @see JSON::get() 数値変換の規則
 	template <class Type>

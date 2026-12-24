@@ -174,15 +174,15 @@ namespace s3d
 		[[nodiscard]]
 		static Result<JSONSchema, JSONSchemaError> Compile(const JSON& schema);
 
-		/// @brief 入力を変更せずに検証し、最初の診断で停止を要求します。
+		/// @brief 入力を変更せずに JSON データを検証します。
 		/// @param data 検証する JSON データ
-		/// @return 成功時は値なし。失敗時は最初の診断とその内訳
+		/// @return 成功時は値なし。違反があれば最初の診断とその内訳、検証処理が失敗した場合はそのエラー
 		/// @remark 入力全体を検証用に一度変換します。Invalid、バイナリ、非有限数、不正な UTF-8 を含む入力は検証前にエラーになります。
 		/// @remark 複数の違反を調べるときは validateAll() だけを呼ぶと、変換と検証を 1 回で済ませられます。
 		[[nodiscard]]
 		Result<void, JSONValidationError> validate(const JSON& data) const;
 
-		/// @brief 入力を変更せずに検証し、複数の診断を収集します。
+		/// @brief 入力を変更せずに JSON データを検証し、複数の診断を収集します。
 		/// @param data 検証する JSON データ
 		/// @param options 診断の件数制限
 		/// @return 成否と診断をまとめた検証結果

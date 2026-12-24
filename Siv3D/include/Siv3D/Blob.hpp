@@ -75,16 +75,14 @@ namespace s3d
 		explicit Blob(FilePathView path);
 
 		/// @brief Reader の現在位置から終端までのバイナリデータを作成します。
-		/// @param reader 所有権を移す Reader オブジェクト。nullptr の場合は空になります。
-		/// @remark Reader は構築処理の終了時に破棄されます。
+		/// @param reader 所有権を受け取り、読み込み後に破棄する Reader。nullptr の場合は空になります。
 		/// @remark 読み込みを完了できなかった場合は空になります。読み込みの契約は createFromReader() と同じです。
 		[[nodiscard]]
 		explicit Blob(std::unique_ptr<IReader> reader);
 
 		/// @brief Reader の現在位置から終端までのバイナリデータを作成します。
 		/// @tparam Reader Reader オブジェクトの型
-		/// @param reader ムーブ元の Reader オブジェクト
-		/// @remark ムーブ先の Reader は構築処理の終了時に破棄されます。
+		/// @param reader ムーブ元の Reader。ムーブ先は読み込み後に破棄します。
 		/// @remark 読み込みを完了できなかった場合は空になります。読み込みの契約は createFromReader() と同じです。
 		template <ReaderObject Reader>
 		[[nodiscard]]
@@ -196,7 +194,7 @@ namespace s3d
 		/// @param reader 読み込み元。所有権は移動しません。
 		/// @pre reader の読み込み元は、この Blob の記憶領域を参照していないこと。
 		/// @return 開始時の size() - getPos() バイトをすべて読めた場合 true（残量 0 を含む）。Reader が閉じている、開始位置が [0, size()] の範囲外、または全量を読めなかった場合は false。
-		/// @remark 正の短い読み込みでは続きを読みます。Reader の位置は読めた分だけ進み、失敗時も巻き戻しません。
+		/// @remark 1 回で全量を読めなくても、読み取れる限り続けます。Reader の位置は読めた分だけ進み、失敗時も巻き戻しません。
 		/// @remark false を返した場合は空になります。既存の容量を再利用し、失敗時も解放しません。
 		/// @remark メモリ確保や Reader の例外は呼び出し側に伝播します。例外時の内容は保証しません。
 		bool createFromReader(IReader& reader);

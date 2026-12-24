@@ -76,14 +76,15 @@ namespace s3d
 		void resize(Size size);
 
 		/// @brief 以前の光源を消去して描き直します。
-		/// @param paint レイヤーの論理座標で光源を描く関数。その場で 1 回呼び、保存しません。
+		/// @param paint レイヤーの論理座標で光源を描く関数。その場で 1 回だけ呼びます。
+		/// @pre paint の中でこのレイヤーを移動・破棄しないでください。
 		/// @return *this
 		/// @remark 光源が変わらない間は render() を省けます。そのまま同じ半径で光の強度だけを変えると、ぼかした画像も再利用されます。
 		/// @remark 外側の座標変換、色、クリッピング、カスタムシェーダを一時解除して標準の描画状態から始めます。
 		/// 光源を加算して重ねるには関数内で `ScopedRenderStates2D add{ BlendState::Additive };` を使います。
-		/// @remark 関数内の `Graphics2D::GetDrawingSize()` は内部画像のサイズです。レイヤーの移動や破棄は関数の外で行ってください。
+		/// @remark 関数内の `Graphics2D::GetDrawingSize()` は内部画像のサイズです。
 		/// @throws Error 関数内で同じレイヤーを再描画、合成、サイズ変更しようとした場合
-		/// @remark 例外時も描画状態を復元し、例外を呼び出し元に伝えます。次の render() が成功するまで合成は行いません。
+		/// @exception ... 描画状態を復元して paint の例外を呼び出し元に伝えます。次の render() が成功するまで合成は行いません。
 		GlowLayer2D& render(FunctionRef<void()> paint);
 
 		/// @brief 光源とその周囲の光を、原点からレイヤーの論理サイズで加算描画します。

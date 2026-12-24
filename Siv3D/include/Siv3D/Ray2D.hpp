@@ -27,9 +27,9 @@ namespace s3d
 		constexpr Ray2D() noexcept = default;
 
 		/// @brief 指定した向きを正規化したレイを作成します。
-		/// @param _origin 始点
+		/// @param _origin 始点（有限の座標）
 		/// @param _direction 向き
-		/// @pre _origin は有限、_direction の長さの二乗は有限かつ正である必要があります。
+		/// @pre _direction の長さの二乗が正の有限値であること。
 		[[nodiscard]]
 		Ray2D(const Vec2& _origin, const Vec2& _direction) noexcept;
 

@@ -1382,7 +1382,7 @@ namespace s3d
 		/// @brief すべての要素とその位置を順番に引数にして関数を呼び出します。
 		/// @tparam Fty 呼び出す関数の型
 		/// @param f 呼び出す関数
-		/// @remark 関数には `Point{ x, y }` と要素への const 参照を渡します。結果は所有可能な値型である必要があり、void は受け付けません。
+		/// @remark 関数には `Point{ x, y }` と要素への const 参照を渡します。
 		/// @remark `y = 0..height-1` の各行について `x = 0..width-1` の順（行優先）に呼び出します。
 		template <class Fty>
 		constexpr void each_index(Fty f) const
@@ -1636,9 +1636,9 @@ namespace s3d
 
 		/// @brief 各要素とその位置に関数を適用した戻り値からなる新しい二次元配列を返します。
 		/// @tparam Fty 各要素に適用する関数の型
-		/// @param f 各要素に適用する関数
+		/// @param f `Point{ x, y }` と要素への const 参照を受け取り、配列に格納できる値を返す関数
 		/// @return 各要素とその位置に関数を適用した戻り値からなる新しい二次元配列
-		/// @remark 関数には `Point{ x, y }` と要素への const 参照を渡します。結果は所有可能な値型である必要があり、void は受け付けません。
+		/// @remark 戻り値が不要な場合は `each_index()` を使ってください。
 		/// @remark `y = 0..height-1` の各行について `x = 0..width-1` の順（行優先）に適用します。
 		template <class Fty>
 		[[nodiscard]]

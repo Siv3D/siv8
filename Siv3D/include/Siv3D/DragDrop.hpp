@@ -52,7 +52,7 @@ namespace s3d
 
 		/// @brief ドラッグ & ドロップでファイルパスを受け付けるかを設定します。
 		/// @param accept ファイルパスを受け付ける場合は true
-		/// @remark デフォルトでは true を想定します。
+		/// @remark デフォルトでは true です。
 		/// @remark この設定は受け側の挙動にのみ影響します。
 		void AcceptFilePaths(bool accept);
 
@@ -64,7 +64,7 @@ namespace s3d
 
 		/// @brief ドラッグ & ドロップでテキストを受け付けるかを設定します。
 		/// @param accept テキストを受け付ける場合は true
-		/// @remark デフォルトでは false を想定します。
+		/// @remark デフォルトでは false です。
 		/// @remark この設定は受け側の挙動にのみ影響します。
 		void AcceptText(bool accept);
 

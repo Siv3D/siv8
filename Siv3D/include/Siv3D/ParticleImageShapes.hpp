@@ -23,7 +23,7 @@ namespace s3d::ParticleImage
 	/// @brief 辺の曲がり方と角の丸みを別々に指定する星の設定
 	/// @anchor particle_image_shapes
 	/// @remark Star, Petal, Leaf, Feather, Ink, Blob, Dust は透明な背景に白い素材を描きます。
-	/// 設定値は各項目の範囲に制限します。浮動小数点数は有限値を指定してください。
+	/// 設定値は各項目の範囲に制限します。
 	/// @see @ref particle_image
 	struct StarOptions
 	{

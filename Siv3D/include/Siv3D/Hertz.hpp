@@ -25,8 +25,7 @@ namespace s3d
 	/// @brief 1 秒あたりの繰り返し回数を表す周波数（Hz）
 	/// @remark `2_Hz` は 1 秒間に 2 回、`0.5_Hz` は 2 秒間に 1 回を表します。
 	/// `Periodic::Sine0_1(2_Hz)` と `Periodic::Sine0_1(500ms)` は同じ周期です。
-	/// @remark 数値から構築できます。数値を取り出すには count()、周期を求めるには period() を使います。
-	/// 有限の値を使い、演算結果が double で表現できるようにしてください。
+	/// @pre 周波数と演算結果は `double` で表せる有限値にしてください。
 	class Hertz
 	{
 	public:

@@ -50,7 +50,7 @@ namespace s3d
 		Mesh3DPlacement(Vec3 offset) noexcept
 			: m_transform{ Mat4x4::Translate(Float3{ offset }) } {}
 
-		/// @brief 原点を中心とする回転を表す配置変換を作成します。平行移動は行いません。
+		/// @brief 原点を中心とする回転を表す配置変換を作成します。
 		/// @param rotation 単位クォータニオン
 		[[nodiscard]]
 		Mesh3DPlacement(const Quaternion& rotation) noexcept
@@ -91,9 +91,9 @@ namespace s3d
 		/// @param sourceFrame 取り付け座標系から形状・部品のローカル座標系への変換
 		/// @param targetFrame 取り付け座標系から配置先（親）のローカル座標系への変換
 		/// @return 行列として `sourceFrame.inverse() * targetFrame`。浮動小数点の誤差を除き `sourceFrame * 戻り値 == targetFrame` となる変換
-		/// @remark 両入力は有限のアフィン変換で、sourceFrame は逆変換可能、その逆行列と結果も float で表現可能な有限値である必要があります。数値的な事前条件は検査しません。
-		/// @remark 平行移動と回転だけでなく、スケール、せん断、鏡映も含めて座標系を合わせます。面を向かい合わせる回転や隙間は targetFrame に明示してください。
-		/// @remark 一度だけ配置を計算します。入力の変更への自動追従や、親の world 変換の適用は行いません。寸法変更時は形状と取り付け座標系をレシピで再生成してください。
+		/// @pre 両方の座標系に有限のアフィン変換を指定してください。`sourceFrame` は逆変換可能で、逆行列と結果の各成分は `float` の有限値に収まる必要があります。
+		/// @remark 平行移動と回転だけでなく、スケール、せん断、鏡映も含めて座標系を合わせます。面を向かい合わせる回転や隙間は `targetFrame` に明示してください。
+		/// @remark 座標系を変更したときは、もう一度 `Align()` を呼び出してください。
 		/// @code
 		/// // 高さ 2 の箱の底面中央を、親の原点へ合わせる
 		/// const auto placement = Mesh3DPlacement::Align(Vec3{ 0, -1, 0 }, Vec3::Zero());

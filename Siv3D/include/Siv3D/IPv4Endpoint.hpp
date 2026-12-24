@@ -23,8 +23,6 @@ namespace s3d
 
 	/// @brief IPv4 エンドポイント（IPv4Address + ポート番号）を表します。
 	/// @remark 文字列形式は "192.168.0.1:80" のような "A.B.C.D:port" 形式です。
-	/// @remark この型は表現・比較・変換・パースを提供します。
-	/// @remark DNS 解決やソケット接続、到達性判定等の機能は扱いません。
 	class IPv4Endpoint
 	{
 	public:

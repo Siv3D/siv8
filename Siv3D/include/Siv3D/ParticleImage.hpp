@@ -25,8 +25,8 @@ namespace s3d
 	/// @anchor particle_image
 	/// @remark 各素材の size は正方形の一辺（ピクセル）です。無効な寸法では空の Image を返します。
 	/// 単体の素材の出力先指定版は長方形にも合わせて伸縮し、ビュー全体を上書きします。空のビューなら false、それ以外は true を返します。
-	/// @remark 浮動小数点数は有限値、色の各成分は 0～1 を指定します。
-	/// 色指定はアルファ非乗算、出力は乗算済みです。そのまま Texture や SpriteSheet に渡せます。
+	/// @pre 浮動小数点数には有限値を指定してください。色の各成分は、範囲外の扱いが明記されている場合を除き、0～1 で指定してください。
+	/// @remark 色指定はアルファ非乗算、出力は乗算済みです。そのまま Texture や SpriteSheet に渡せます。
 	/// seed は素材ごとの局所的な乱数に使い、ゲームの乱数列を進めません。
 	/// @remark 連番や複数の絵柄は初期化時にシートの各領域へ直接生成すると、中間画像のコピーや毎フレームの再生成を省けます。
 	namespace ParticleImage
@@ -180,7 +180,8 @@ namespace s3d
 		/// @param range シート内に収まる正のコマ数と、それを割り切る正の連番の本数
 		/// @return 配置、寸法、範囲が無効なら関数を呼ばず false、それ以外は true
 		/// @remark 出力先を消去しません。別の素材と混ぜるときは各コマに直接描くと中間画像のコピーを省けます。
-		/// 関数には呼び出し時点の配置と範囲を使います。コマの情報は関数内で参照し、生成中に出力先の画像を再確保しないでください。
+		/// @remark 配置と範囲には呼び出し時の値を使います。SheetFrame への参照は各コマの生成中だけ有効です。
+		/// @pre 生成中は出力先の画像を再確保・破棄しないでください。
 		bool GenerateSheet(MutableImageView dst, const SpriteSheetLayout& layout, FunctionRef<void(MutableImageView, const SheetFrame&)> generate,
 			const SheetRange& range = {});
 

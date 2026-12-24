@@ -85,7 +85,7 @@ namespace s3d
 	/// @remark 接触・衝撃の通知は、いずれかの部品の `P2ShapeDef::events` に `P2EventMask::Contact`、`P2EventMask::Hit` を指定して有効にします。
 	/// センサーの通知には、両側の `P2ShapeDef::enableSensorEvents` を有効にします（既定で有効）。
 	/// @remark ビューと取得した範囲は、次の `step()`、`clear()`、ワールドの移動・破棄まで有効です。
-	/// @remark `forEach` の関数はその場で呼ばれます。物体を追加・破棄しても記録は変わりません。列挙中の再更新と `clear()` はできません。
+	/// @remark `forEach` はその場で関数を呼び出します。関数内で物体を追加・破棄しても記録は変わりません。列挙中の再更新と `clear()` はできません。
 	/// @remark `forEach` の途中でワールドを破棄した場合、進行中の列挙が終わるまで解放を延期します。
 	///
 	/// @par 通知の絞り込み

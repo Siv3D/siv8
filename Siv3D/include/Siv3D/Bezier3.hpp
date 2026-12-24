@@ -19,6 +19,8 @@ namespace s3d
 	/// @brief 三次ベジェ曲線
 	/// 4 点（開始点 p0、制御点 p1, p2、終了点 p3）で定義される三次ベジェ曲線です。
 	/// パラメータ t（0.0～1.0）に対して曲線上の座標・導関数（接線 / 法線 / 曲率）・長さ・分割などを提供します。
+	/// @pre 適応分割や描画に使う制御点、`targetError`、線幅や矢じりの寸法には有限の値を使い、計算途中の値も double の範囲に収めてください。
+	/// draw 系の関数では変換も有限で、描画座標と線幅が float の範囲に収まる必要があります。
 	struct Bezier3
 	{
 		/// @brief 座標型
@@ -362,7 +364,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 指定した長さになる位置のパラメータ t を計算します。
-		/// @param distanceFromStart 始点から曲線に沿って測った距離。有限の値。
+		/// @param distanceFromStart 始点から曲線に沿って測った距離（有限値）
 		/// @return パラメータ t の近似値（0.0 ～ 1.0）。負の距離は 0、全長以上は 1。長さ 0 の曲線では 0。
 		[[nodiscard]]
 		double computeTAtDistance(double distanceFromStart) const noexcept;
@@ -374,7 +376,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 始点から指定した距離にある曲線上の座標を計算します。
-		/// @param distanceFromStart 始点から曲線に沿って測った距離。有限の値。
+		/// @param distanceFromStart 始点から曲線に沿って測った距離（有限値）
 		/// @return 座標の近似値。負の距離は始点、全長以上は終点。長さ 0 の曲線では始点。
 		[[nodiscard]]
 		position_type computePointAtDistance(double distanceFromStart) const noexcept;
@@ -422,17 +424,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 曲線を適応分割した折れ線に変換します。
-		/// @param targetError 中心線と折れ線のずれの目標値。座標と同じ単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。座標と同じ単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @return 始点と終点を含む折れ線。連続する同一点はまとめます。
-		/// @pre 制御点が有限で、計算結果を double で表現できること。
-		/// @remark targetError は厳密な誤差上限ではありません。分割上限に達すると目標より粗くなります。描画の変換状態は反映しません。
+		/// @remark 描画時の拡大・縮小は分割に反映しません。targetError は目安で、分割数の上限に達すると目標より粗くなります。
 		[[nodiscard]]
 		LineString toLineStringAdaptive(double targetError = 0.5, int32 maxSegments = 256) const;
 
 		/// @brief 曲線を適応分割し、既存の折れ線へ書き込みます。
 		/// @param destination 結果で置き換える折れ線。確保済みの領域を再利用します。
-		/// @param targetError 中心線と折れ線のずれの目標値。座標と同じ単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。座標と同じ単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 品質、入力条件、端点と重複点の扱いは、値を返す overload と共通です。
 		void toLineStringAdaptive(LineString& destination, double targetError = 0.5, int32 maxSegments = 256) const;
@@ -637,7 +638,7 @@ namespace s3d
 		/// @param dst 描き込み先の画像
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
@@ -648,7 +649,7 @@ namespace s3d
 		/// @param thickness 太さ
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
@@ -660,7 +661,7 @@ namespace s3d
 		/// @param thickness 太さ
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
@@ -673,7 +674,7 @@ namespace s3d
 		/// @param thickness 太さ
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @remark 制御点がすべて同じ位置の場合は何も描きません。
@@ -691,7 +692,7 @@ namespace s3d
 		/// @param dst 上書き先の画像
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
@@ -702,7 +703,7 @@ namespace s3d
 		/// @param thickness 太さ
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
@@ -714,7 +715,7 @@ namespace s3d
 		/// @param thickness 太さ
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
@@ -727,7 +728,7 @@ namespace s3d
 		/// @param thickness 太さ
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @remark 制御点がすべて同じ位置の場合は何も描きません。
@@ -747,11 +748,10 @@ namespace s3d
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアス設定
-		/// @param targetError 画像のピクセル単位の中心線の目標誤差。有限の正の値
+		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @remark 始端は LineCap::Flat です。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const Bezier3& paintArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		/// @brief 矢印を画像に描き込みます。
@@ -761,11 +761,10 @@ namespace s3d
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアス設定
-		/// @param targetError 画像のピクセル単位の中心線の目標誤差。有限の正の値
+		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const Bezier3& paintArrow(Image& dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		////////////////////////////////////////////////////////////////
@@ -780,7 +779,7 @@ namespace s3d
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアス設定
-		/// @param targetError 画像のピクセル単位の中心線の目標誤差。有限の正の値
+		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @see paintArrow()
@@ -793,7 +792,7 @@ namespace s3d
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアス設定
-		/// @param targetError 画像のピクセル単位の中心線の目標誤差。有限の正の値
+		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @see paintArrow()
@@ -811,11 +810,10 @@ namespace s3d
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアス設定
-		/// @param targetError 画像のピクセル単位の中心線の目標誤差。有限の正の値
+		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawDoubleHeadedArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const Bezier3& paintDoubleHeadedArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		////////////////////////////////////////////////////////////////
@@ -830,7 +828,7 @@ namespace s3d
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアス設定
-		/// @param targetError 画像のピクセル単位の中心線の目標誤差。有限の正の値
+		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @see paintDoubleHeadedArrow()
@@ -844,7 +842,7 @@ namespace s3d
 
 		/// @brief 曲線を適応分割で描画します。
 		/// @param color 色
-		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @see @ref bezier3_draw "適応分割の品質と入力条件"
 		/// @see @ref reuse_curve_polyline "同じ曲線を重ね描きする場合"
@@ -854,7 +852,7 @@ namespace s3d
 		/// @brief 曲線を適応分割で描画します。
 		/// @param thickness 太さ
 		/// @param color 色
-		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @see @ref bezier3_draw "適応分割の品質と入力条件"
 		/// @return *this
@@ -864,7 +862,7 @@ namespace s3d
 		/// @param lineCap 線端の種類
 		/// @param thickness 太さ
 		/// @param color 色
-		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @see @ref bezier3_draw "適応分割の品質と入力条件"
 		/// @return *this
@@ -876,9 +874,8 @@ namespace s3d
 		/// @param endCap 終点側の線端の種類
 		/// @param thickness 太さ
 		/// @param color 色
-		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
-		/// @pre 制御点と適用する変換が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark 品質評価には Local、Camera とシーンの解像度倍率を反映します。QuadWarp とカスタム頂点シェーダは含みません。
 		/// @remark targetError は厳密な誤差上限ではありません。分割上限に達すると目標より粗くなります。線幅と線端形状の誤差は対象外です。
 		/// @remark 太さには絶対値を使用します。すべての制御点が同じ場合は、その点に線端を描画します。
@@ -964,7 +961,7 @@ namespace s3d
 		/// @param style 線のスタイル。パターンと位相の単位は Line と共通です。
 		/// @param thickness 太さ。絶対値を使用します。
 		/// @param color 色
-		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の有限の正の値
+		/// @param targetError 中心線と折れ線のずれの目標値。描画先のピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 破線は適応分割した折れ線の距離で配置します。変換や分割設定により配置が変わることがあります。
 		/// @see draw(), @ref styled_path_drawing "破線描画の入力条件と制約"
@@ -981,7 +978,7 @@ namespace s3d
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と、矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
-		/// @param targetError 描画先のピクセル単位の中心線の目標誤差
+		/// @param targetError 描画先のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 軸の分割数の上限（1～4096）
 		/// @see @ref bezier3_draw_arrow
 		/// @return *this
@@ -993,9 +990,8 @@ namespace s3d
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と、矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
-		/// @param targetError 描画先のピクセル単位の中心線の目標誤差
+		/// @param targetError 描画先のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 軸の分割数の上限（1～4096）
-		/// @pre headSize と thickness は有限であること。幾何・変換・品質の入力条件は draw() と共通です。
 		/// @see @ref bezier2_draw_arrow "矢じりの配置・縮小・省略と半透明描画"
 		/// @remark 全制御点が同じ場合は描画しません。
 		/// @return *this
@@ -1011,9 +1007,8 @@ namespace s3d
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 両端に共通の、軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
-		/// @param targetError 描画先のピクセル単位の中心線の目標誤差
+		/// @param targetError 描画先のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 軸の分割数の上限（1～4096）
-		/// @pre 幾何・変換・品質の入力条件は drawArrow() と共通です。
 		/// @see @ref curve_draw_double_headed_arrow "両端矢印の配置・縮小・省略"
 		/// @return *this
 		const Bezier3& drawDoubleHeadedArrow(double thickness, const SizeF& headSize, const ColorF& color = Palette::White, double targetError = 0.5, int32 maxSegments = 256) const;

@@ -53,8 +53,7 @@ namespace s3d
 		[[nodiscard]]
 		ScopedConstantBuffer2D(ScopedConstantBuffer2D&& other) noexcept;
 
-		/// @brief 指定スロットの以前の設定を復元します。
-		/// @remark 記録済みの描画には影響しません。
+		/// @brief 記録済みの描画に影響を与えずに、指定スロットの以前の設定を復元します。
 		~ScopedConstantBuffer2D();
 
 		ScopedConstantBuffer2D(const ScopedConstantBuffer2D&) = delete;

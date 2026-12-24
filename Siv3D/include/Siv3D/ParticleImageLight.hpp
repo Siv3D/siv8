@@ -113,7 +113,6 @@ namespace s3d::ParticleImage
 	/// @brief 光条のあるきらめきの設定
 	/// @anchor particle_image_light
 	/// @remark Sparkle, Bubble, Shard, Lightning は color の各成分を 0～1 に制限し、アルファ値を光沢を含む全体の不透明度に掛けます。
-	/// 浮動小数点数は有限値を指定してください。
 	/// @see @ref particle_image
 	struct SparkleOptions
 	{

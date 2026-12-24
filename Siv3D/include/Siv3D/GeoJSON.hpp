@@ -74,7 +74,8 @@ namespace s3d
 		TooManyIndices,
 	};
 
-	/// @brief 入力の破棄後も参照できる GeoJSON の診断
+	/// @brief GeoJSON の読み込み・変換時の診断情報
+	/// @remark 入力データを破棄した後も利用できます。
 	struct GeoJSONError
 	{
 		GeoJSONErrorCode code = GeoJSONErrorCode::InvalidObject;

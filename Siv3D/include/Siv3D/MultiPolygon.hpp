@@ -967,7 +967,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 配列の末尾に別の MultiPolygon の要素を追加します。
-		/// @param other 追加する MultiPolygon
+		/// @param other 追加する MultiPolygon。自分自身を指定した場合は、元の要素を複製して追加します。
 		/// @return *this
 		MultiPolygon& append(const MultiPolygon& other) &;
 
@@ -975,7 +975,7 @@ namespace s3d
 		MultiPolygon append(const MultiPolygon& other) &&;
 
 		/// @brief 配列の末尾に別の MultiPolygon の要素をムーブして追加します。
-		/// @param other 追加する MultiPolygon
+		/// @param other 追加する MultiPolygon。自分自身を指定した場合は何も追加しません。
 		/// @return *this
 		MultiPolygon& append(MultiPolygon&& other) &;
 
@@ -1019,11 +1019,11 @@ namespace s3d
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		MultiPolygon append(size_type count, const value_type& value) &&;
 
-		/// @brief 配列をムーブして末尾に追加します。自己ムーブでは変更しません。
+		/// @brief 配列の要素をムーブして末尾に追加します。
 		/// @return *this
 		MultiPolygon& append(container_type&& other) &;
 
-		/// @brief 配列をムーブして末尾に追加します。自己ムーブでは変更しません。
+		/// @brief 配列の要素をムーブして末尾に追加します。
 		/// @return 操作後のオブジェクト
 		MultiPolygon append(container_type&& other) &&;
 
@@ -1135,7 +1135,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 先頭の Min(n, size()) 個を除いた列を返します。
-		/// @remark 個数と位置の単位は要素です。右辺値では元の記憶領域を再利用します。
+		/// @remark 右辺値では元の記憶領域を再利用します。
 		[[nodiscard]]
 		MultiPolygon drop(size_type n) const&;
 
@@ -1151,7 +1151,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 先頭から条件を満たす間の要素を除いた列を返します。
-		/// @remark 個数と位置の単位は要素です。右辺値では元の記憶領域を再利用します。
+		/// @remark 右辺値では元の記憶領域を再利用します。
 		template <class Fty>
 		[[nodiscard]]
 		MultiPolygon drop_while(Fty f) const&
@@ -1346,11 +1346,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @remark 呼び出しは std::invoke に従います。結果は所有可能な値型である必要があり、void は受け付けません。
-		/// @brief 各要素に関数を適用した戻り値からなる新しい配列を返します。
+		/// @brief 各多角形に関数を適用して新しい配列を作成します。
 		/// @tparam Fty 各要素に適用する関数の型
-		/// @param f 各要素に適用する関数
-		/// @return 各要素に関数を適用した戻り値からなる新しい配列
+		/// @param f 各多角形の const 参照を受け取り、配列に格納できる値を返す関数
+		/// @return 適用結果を元の順序で値として格納した配列
+		/// @remark `&Polygon::area` のようなメンバポインタも指定できます。
 		template <class Fty>
 		[[nodiscard]]
 		auto map(Fty f) const
@@ -1378,7 +1378,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief index から末尾までを返します。index > size() は std::out_of_range を送出します。
-		/// @remark 個数と位置の単位は要素です。右辺値では元の記憶領域を再利用します。
+		/// @remark 右辺値では元の記憶領域を再利用します。
 		[[nodiscard]]
 		MultiPolygon slice(size_type index) const&;
 

@@ -108,8 +108,8 @@ namespace s3d
 		/// @brief 時間を進めて各周期の点を記録します。生成関数がない間も時刻と点の寿命は進みます。
 		/// @param deltaSec 経過時間（秒、0 以上）
 		/// @return `*this`
-		/// @remark 生成時刻まで残り 0.5 ナノ秒以内ならその点も生成します。
-		/// 1 回で MaxSamplesPerUpdate を超える場合は直近の分だけを新しい区間として生成します。
+		/// @remark 次の生成時刻まで 0.5 ナノ秒以内なら、その点も今回の更新で生成します。
+		/// @remark 1 回で MaxSamplesPerUpdate を超える場合は直近の分だけを新しい区間として生成します。
 		/// 省略した点では関数を呼ばないため、乱数などを使うと分割して更新した場合と結果が異なります。
 		TrailMotion& update(double deltaSec = Scene::DeltaTime());
 

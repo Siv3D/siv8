@@ -86,6 +86,7 @@ namespace s3d
 		/// @param wave エンコードする波形
 		/// @param writer 書き出し先
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
+		/// @remark writer は閉じません。失敗時も書き込み済みのデータは残ります。
 		bool encode(const Wave& wave, IWriter& writer) const override;
 
 		/// @brief 品質を指定して波形を Ogg Opus 形式で Writer の現在位置に書き出します。
@@ -93,7 +94,7 @@ namespace s3d
 		/// @param writer 書き出し先
 		/// @param quality エンコード品質
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		/// @remark Writer は閉じません。失敗した場合でも書き込み済みのデータは残ります。
+		/// @see encode(const Wave&, IWriter&)
 		bool encode(const Wave& wave, IWriter& writer, OpusQuality quality) const;
 
 		/// @brief 波形を Ogg Opus 形式にエンコードします。

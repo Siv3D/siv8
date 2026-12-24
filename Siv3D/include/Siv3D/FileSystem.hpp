@@ -442,9 +442,8 @@ namespace s3d
 
 		/// @brief 指定したパスの親ディレクトリを作成します。
 		/// @param path パス
-		/// @remark 間のディレクトリが存在しない場合は自動的に作成します。
-		/// @remark 親ディレクトリがすでに存在する場合、書き込み可能かどうかは確認しません。
-		/// @return 作成に成功したか、すでに同名のディレクトリが存在する場合 true, それ以外の場合は false
+		/// @return 親ディレクトリを作成した場合、またはすでに存在する場合は true。それ以外は false
+		/// @remark 途中のディレクトリも必要に応じて作成します。既存の親ディレクトリに書き込めるかどうかは確認しません。
 		bool CreateParentDirectories(FilePathView path);
 
 		////////////////////////////////////////////////////////////////
@@ -483,8 +482,7 @@ namespace s3d
 		/// @param moveToTrash 削除したファイルやディレクトリをゴミ箱に送る場合 `MoveToTrash::Yes`, それ以外の場合は `MoveToTrash::No`
 		/// @remark ディレクトリ本体は削除・再作成しません。
 		/// @remark macOS / Linux では、path がディレクトリへのシンボリックリンクの場合、リンクとリンク先のディレクトリ本体を残して中身を削除します。中にあるシンボリックリンクはリンク自体を削除します。
-		/// @remark 途中で失敗した場合、すでに削除した項目は元に戻しません。
-		/// @return 削除に成功した場合 true, それ以外の場合は false
+		/// @return 削除に成功した場合は true。途中で失敗すると、削除済みの項目は元に戻さずに false を返します。
 		bool RemoveContents(FilePathView path, MoveToTrash moveToTrash = MoveToTrash::No);
 
 		////////////////////////////////////////////////////////////////

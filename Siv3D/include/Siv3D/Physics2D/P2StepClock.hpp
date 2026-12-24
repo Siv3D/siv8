@@ -55,7 +55,7 @@ namespace s3d
 		explicit P2StepClock(Hertz frequency = detail::P2DefaultFrequency, int32 maxSteps = detail::P2DefaultMaxSteps);
 
 		/// @brief 時計を進め、1 回の更新に満たない端数を次回に持ち越します。
-		/// @param elapsed 前回からの経過時間（秒）。0 以上の有限値。省略時は Scene::DeltaTime() を使います。
+		/// @param elapsed 前回からの経過時間（秒、0 以上の有限値）。省略時は Scene::DeltaTime() を使います。
 		/// @return 更新番号を列挙できる P2StepFrame。更新回数、補間係数、上限を超えて破棄した時間を含みます。
 		/// @remark 例えば既定の設定で最初に 0.1 秒進めると、`count` は 8 になり、4 回分の時間を破棄します。
 		/// `clock.advance(Scene::DeltaTime() * 0.5)` で物理更新の刻み幅を保ったまま時間の進みを半分にできます。

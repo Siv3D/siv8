@@ -157,7 +157,8 @@ namespace s3d::ImageProcessing
 
 	/// @brief アフィン変換し、指定した出力範囲をバイリニア補間で描きます。
 	/// @anchor image_warp
-	/// @pre WarpAffine と WarpPerspective では行列の各成分と行列式が有限で、行列式が 0 以外のときは逆行列を float で有限に計算できること。
+	/// @pre WarpAffine と WarpPerspective には、各成分と行列式が有限の行列を指定してください。
+	/// 行列式が 0 でなければ、逆行列の各成分も float で有限値として計算できる必要があります。
 	/// @param src 画像またはビュー
 	/// @param size 出力寸法（ピクセル）
 	/// @param transform 入力座標を出力座標に移す行列。両方の左上の画素中心は (0.5, 0.5) です。

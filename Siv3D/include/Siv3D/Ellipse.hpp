@@ -1040,8 +1040,8 @@ namespace s3d
 		/// @param color 色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
+		/// @pre 座標・角度・太さと計算途中の値が有限であること。
 		/// @remark 半軸が 0 以下、太さが負、または太さの合計が 0 の場合は描きません。全周以上では線端を付けず paintFrame() と一致し、内側は中軸までに制限します。
-		/// @pre 座標・角度・太さと計算途中の値は有限で表現可能であること。
 		const Ellipse& paintArc(Image& dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////

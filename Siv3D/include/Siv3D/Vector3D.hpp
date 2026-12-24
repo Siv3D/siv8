@@ -521,15 +521,14 @@ namespace s3d
 
 		/// @brief 座標を指定した直方体の境界を含む範囲内にクランプします。
 		/// @param box クランプする直方体。各寸法は 0 以上
-		/// @pre 座標は有限値とし、box.center ± box.size / 2 は value_type の有限値に収まるように指定してください。
-		/// @remark 各軸の上下限を value_type に変換してクランプします。寸法が 0 の軸は中心座標に固定されます。
+		/// @pre 座標は有限値とし、各軸の上下限（`box.center ± box.size / 2`）は `value_type` の有限値に収めてください。
+		/// @remark 上下限を `value_type` に変換してからクランプします。寸法が 0 の軸は中心座標に固定されます。
 		/// @return *this
 		Vector3D& clamp(const Box& box) noexcept;
 
 		/// @brief 指定した直方体の範囲内にクランプした座標を返します。
-		/// @param box クランプする直方体
+		/// @param box クランプする直方体。入力条件と境界の扱いは `clamp()` と同じです。
 		/// @return クランプされた座標
-		/// @remark 入力条件と境界の扱いは clamp() と同じです。
 		[[nodiscard]]
 		Vector3D clamped(const Box& box) const noexcept;
 
