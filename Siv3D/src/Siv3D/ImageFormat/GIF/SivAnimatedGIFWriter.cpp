@@ -17,6 +17,7 @@
 # include "GIFWriter.hpp"
 # include <algorithm>
 # include <cmath>
+# include <cstring>
 
 namespace s3d
 {
@@ -90,7 +91,61 @@ namespace s3d
 			return palette;
 		}
 
-		// 一括と逐次の共通処理。入力画像を保持せず、インデックス用の領域は全フレームで共有する。
+		// 上下を確定してから、各行で既知の左右端より外側だけを調べる。
+		template <class Predicate>
+		[[nodiscard]]
+		Rect FrameBounds(const Size size, Predicate include)
+		{
+			const int32 count = (size.x * size.y);
+			int32 first = 0;
+			while ((first < count) && not include(first))
+			{
+				++first;
+			}
+			if (first == count)
+			{
+				// 変化のないコマや全透明のコマも 1 画素を描き、枚数と個別の表示時間を保つ。
+				return Rect{ 1, 1 };
+			}
+
+			int32 last = (count - 1);
+			while (not include(last))
+			{
+				--last;
+			}
+
+			const int32 top = (first / size.x);
+			const int32 bottom = (last / size.x);
+			int32 left = Min((first % size.x), (last % size.x));
+			int32 right = Max((first % size.x), (last % size.x));
+			for (int32 y = top; y <= bottom; ++y)
+			{
+				if ((left == 0) && (right == (size.x - 1)))
+				{
+					break;
+				}
+				const int32 row = (y * size.x);
+				for (int32 x = 0; x < left; ++x)
+				{
+					if (include(row + x))
+					{
+						left = x;
+						break;
+					}
+				}
+				for (int32 x = (size.x - 1); right < x; --x)
+				{
+					if (include(row + x))
+					{
+						right = x;
+						break;
+					}
+				}
+			}
+			return Rect{ left, top, (right - left + 1), (bottom - top + 1) };
+		}
+
+		// 一括と逐次の共通処理。入力画像は保持せず、不透明な場合だけ前のコマの減色結果を残す。
 		class GIFSequence
 		{
 		public:
@@ -135,6 +190,15 @@ namespace s3d
 					return ErrorCode::InvalidDuration;
 				}
 
+				if (not m_restore && m_frameCount)
+				{
+					if (not m_previous)
+					{
+						m_previous = std::make_unique_for_overwrite<uint8[]>(image.pixelCount());
+					}
+					m_indices.swap(m_previous);
+				}
+
 				const std::span<uint8> indices{ m_indices.get(), image.pixelCount() };
 				std::vector<Color> localPalette;
 				if (m_mapper)
@@ -160,9 +224,15 @@ namespace s3d
 				const double end = (m_elapsed + increment);
 				const double ticks = (std::round(end * 100.0) - static_cast<double>(m_ticks));
 				const auto delay = static_cast<uint16>(std::clamp(ticks, 0.0, 65'535.0));
-				if (not m_stream.writeFrame(indices, localPalette, delay, m_restore))
+				// ディザの原点や誤差拡散を変えないよう、全面の減色後に切り出す。
+				const Rect rect = frameRect(localPalette);
+				if (not m_stream.writeFrame(rect, packedIndices(rect), localPalette, delay, m_restore))
 				{
 					return m_stream.error();
+				}
+				if (not m_restore && not localPalette.empty())
+				{
+					m_previousPalette = std::move(localPalette);
 				}
 
 				m_correction = ((end - m_elapsed) - increment);
@@ -175,6 +245,8 @@ namespace s3d
 			ErrorCode close()
 			{
 				m_indices.reset();
+				m_previous.reset();
+				m_previousPalette = std::vector<Color>{};
 				m_mapper.reset();
 				return (m_stream.close() ? ErrorCode::None_ : m_stream.error());
 			}
@@ -188,6 +260,8 @@ namespace s3d
 			detail::GIFStream m_stream;
 			Optional<detail::ImageProcessing::ColorMapper> m_mapper;
 			std::unique_ptr<uint8[]> m_indices;
+			std::unique_ptr<uint8[]> m_previous;
+			std::vector<Color> m_previousPalette;
 			Size m_size{ 0, 0 };
 			size_t m_frameCount = 0;
 			uint64 m_ticks = 0;
@@ -198,6 +272,49 @@ namespace s3d
 			ImageDither m_dither = ImageDither::Ordered;
 			IsAlphaPremultiplied m_premultiplied = IsAlphaPremultiplied::Yes;
 			bool m_restore = false;
+
+			[[nodiscard]]
+			Rect frameRect(const std::span<const Color> localPalette) const
+			{
+				if (m_frameCount == 0)
+				{
+					return Rect{ m_size };
+				}
+				if (m_restore)
+				{
+					// 背景復元後には前の絵が残らない。透明色 (0) 以外をすべて描き直す。
+					return FrameBounds(m_size, [&](const int32 i) { return (m_indices[i] != 0); });
+				}
+				if (localPalette.empty())
+				{
+					return FrameBounds(m_size, [&](const int32 i) { return (m_indices[i] != m_previous[i]); });
+				}
+
+				// コマごとにパレットが異なる場合は、同じ番号でも色が変わり得る。
+				return FrameBounds(m_size, [&](const int32 i)
+				{
+					return (localPalette[m_indices[i]] != m_previousPalette[m_previous[i]]);
+				});
+			}
+
+			[[nodiscard]]
+			std::span<uint8> packedIndices(const Rect rect)
+			{
+				uint8* const start = (m_indices.get() + rect.y * m_size.x + rect.x);
+				const size_t count = (static_cast<size_t>(rect.w) * rect.h);
+				if ((rect.w == m_size.x) || (rect.h == 1))
+				{
+					return { start, count };
+				}
+
+				// 比較を終えた前のコマの領域を再利用する。背景復元時は現在のコマの中で前に詰める。
+				uint8* const dst = (m_restore ? start : m_previous.get());
+				for (int32 y = 0; y < rect.h; ++y)
+				{
+					std::memmove((dst + y * rect.w), (start + y * m_size.x), rect.w);
+				}
+				return { dst, count };
+			}
 		};
 
 		[[nodiscard]]

@@ -12,6 +12,7 @@
 # pragma once
 # include <Siv3D/AnimatedGIFOptions.hpp>
 # include <Siv3D/Image.hpp>
+# include <Siv3D/2DShapes.hpp>
 # include <ThirdParty/cgif/cgif_raw.h>
 # include <array>
 # include <span>
@@ -48,9 +49,10 @@ namespace s3d
 				return openImpl(writer, size, globalPalette, playCount, true);
 			}
 
-			// localPalette が空なら共通パレットを使う。いずれの入力もこの呼び出し中に消費する。
+			// indices は rect 内を行ごとに隙間なく並べる。入力はこの呼び出し中に消費する。
+			// localPalette が空なら共通パレットを使う。
 			[[nodiscard]]
-			bool writeFrame(std::span<uint8> indices, std::span<const Color> localPalette,
+			bool writeFrame(Rect rect, std::span<uint8> indices, std::span<const Color> localPalette,
 				uint16 delay, bool restoreBackground) noexcept;
 
 			[[nodiscard]]

@@ -116,7 +116,7 @@ namespace s3d::detail
 		return true;
 	}
 
-	bool GIFStream::writeFrame(const std::span<uint8> indices, const std::span<const Color> localPalette,
+	bool GIFStream::writeFrame(const Rect rect, const std::span<uint8> indices, const std::span<const Color> localPalette,
 		const uint16 delay, const bool restoreBackground) noexcept
 	{
 		if (not m_gif)
@@ -125,15 +125,19 @@ namespace s3d::detail
 		}
 
 		const auto& config = m_gif->config;
-		if ((indices.size() != (static_cast<size_t>(config.width) * config.height)) || (256 < localPalette.size())
+		if ((rect.x < 0) || (rect.y < 0) || (rect.w <= 0) || (rect.h <= 0)
+			|| ((config.width - rect.x) < rect.w) || ((config.height - rect.y) < rect.h)
+			|| (indices.size() != (static_cast<size_t>(rect.w) * rect.h)) || (256 < localPalette.size())
 			|| (localPalette.empty() && (config.sizeGCT == 0)))
 		{
 			return fail(AnimatedGIFEncodeError::InvalidFrame);
 		}
 
 		CGIFRaw_FrameConfig frame{};
-		frame.width = config.width;
-		frame.height = config.height;
+		frame.left = static_cast<uint16>(rect.x);
+		frame.top = static_cast<uint16>(rect.y);
+		frame.width = static_cast<uint16>(rect.w);
+		frame.height = static_cast<uint16>(rect.h);
 		frame.pImageData = indices.data();
 		frame.delay = delay;
 		if (config.attrFlags & CGIF_RAW_ATTR_IS_ANIMATED)
@@ -213,7 +217,7 @@ namespace s3d::detail
 
 		GIFStream stream;
 		return (stream.openImpl(writer, size, palette, 1, false)
-			&& stream.writeFrame(indices, {}, 0, false)
+			&& stream.writeFrame(Rect{ size }, indices, {}, 0, false)
 			&& stream.close());
 	}
 }

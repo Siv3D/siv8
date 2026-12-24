@@ -56,6 +56,140 @@ namespace
 		}
 		CHECK(info->duration.count() == Test::Approx(duration.count()));
 	}
+
+	// Decoding composites each image onto the canvas and hides its stored rectangle.
+	void CheckGIFRects(const Blob& bytes, const std::span<const Rect> expected, const bool transparent)
+	{
+		REQUIRE(bytes.size() >= 13);
+		const auto byte = [&](const size_t p) { return AsUint8(bytes[p]); };
+		const auto word = [&](const size_t p) { return (byte(p) | (byte(p + 1) << 8)); };
+		const auto tableSize = [](const uint8 flags) { return ((flags & 0x80) ? (6u << (flags & 7)) : 0u); };
+		size_t pos = (13 + tableSize(byte(10)));
+		const auto skipBlocks = [&]
+		{
+			while (true)
+			{
+				REQUIRE(pos < bytes.size());
+				const uint8 length = byte(pos++);
+				if (length == 0)
+				{
+					return;
+				}
+				pos += length;
+			}
+		};
+		REQUIRE((pos + 2) <= bytes.size());
+		if ((byte(pos) == 0x21) && (byte(pos + 1) == 0xFF)) // Loop extension
+		{
+			pos += 2;
+			skipBlocks();
+		}
+		for (const Rect rect : expected)
+		{
+			CAPTURE(pos);
+			REQUIRE((pos + 19) <= bytes.size());
+			REQUIRE(byte(pos) == 0x21);
+			REQUIRE(byte(pos + 1) == 0xF9);
+			REQUIRE(byte(pos + 2) == 4);
+			CHECK((byte(pos + 3) & 0x1D) == (transparent ? 0x09 : 0x04)); // BACKGROUND + transparency or LEAVE
+			if (transparent)
+			{
+				CHECK(byte(pos + 6) == 0);
+			}
+			pos += 8;
+			REQUIRE(byte(pos) == 0x2C);
+			const Rect stored{ word(pos + 1), word(pos + 3), word(pos + 5), word(pos + 7) };
+			CHECK(stored == rect);
+			pos += (11 + tableSize(byte(pos + 9))); // Image descriptor, local table, LZW code size
+			skipBlocks();
+		}
+		REQUIRE((pos + 1) == bytes.size());
+		CHECK(byte(pos) == 0x3B);
+	}
+
+	void CheckFrameEncoding(const AnimatedImage& source, const std::span<const Rect> rects,
+		const Array<Color>& palette, const bool transparent)
+	{
+		const auto check = [&](const Blob& bytes)
+		{
+			CheckGIF(bytes, source);
+			CheckGIFRects(bytes, rects, transparent);
+		};
+		const GIFEncoder encoder;
+		check(encoder.encode(source));
+		check(encoder.encode(source, { .paletteMode = GIFPaletteMode::PerFrame }));
+		check(encoder.encode(source, { .palette = palette }));
+		AnimatedGIFWriterOptions options;
+		options.playCount = source.playCount;
+		options.alphaThreshold = (transparent ? 128 : 0);
+		for (const bool fixed : { false, true })
+		{
+			CAPTURE(fixed);
+			if (fixed)
+			{
+				options.palette = palette;
+			}
+			MemoryWriter output;
+			AnimatedGIFWriter writer{ output, source.frames.front().image.size(), options };
+			REQUIRE(writer);
+			for (const auto& frame : source.frames)
+			{
+				REQUIRE(writer.writeFrame(frame));
+			}
+			REQUIRE(writer.close());
+			check(output.getBlob());
+		}
+	}
+}
+
+TEST_CASE("AnimatedGIF.opaque_rectangles")
+{
+	AnimatedImage source;
+	source.playCount = 0;
+	Image frame{ 9, 5, Color{ 80 } };
+	frame[0, 0] = Color{ 10 };
+	source.frames.push_back({ frame, 30ms });
+	// The unchanged background moves from local index 1 to 0.
+	frame[0, 0] = Color{ 80 };
+	source.frames.push_back({ frame, 40ms });
+	// The patch keeps local index 1 while its color changes.
+	frame(7, 3, 2, 2).fill(Color{ 10 });
+	source.frames.push_back({ frame, 50ms });
+	frame(7, 3, 2, 2).fill(Color{ 140 });
+	source.frames.push_back({ frame, 60ms });
+	source.frames.push_back({ frame, 70ms });
+	frame[4, 8] = Color{ 80 };
+	source.frames.push_back({ frame, 80ms });
+	frame(0, 1, 9, 2).fill(Color{ 10 });
+	source.frames.push_back({ frame, 90ms });
+	const Rect rects[]{
+		{ 0, 0, 9, 5 }, { 0, 0, 1, 1 }, { 7, 3, 2, 2 }, { 7, 3, 2, 2 },
+		{ 0, 0, 1, 1 }, { 8, 4, 1, 1 }, { 0, 1, 9, 2 }
+	};
+	CheckFrameEncoding(source, rects, { Color{ 140 }, Color{ 80 }, Color{ 10 } }, false);
+}
+
+TEST_CASE("AnimatedGIF.transparent_rectangles")
+{
+	AnimatedImage source;
+	source.playCount = 3;
+	Image frame{ 9, 5, Color{ 0, 0 } };
+	frame[0, 0] = Color{ 80 };
+	source.frames.push_back({ frame, 30ms });
+	frame[0, 0] = Color{ 0, 0 };
+	frame[2, 6] = Color{ 140 };
+	frame[3, 5] = Color{ 80 };
+	frame[3, 8] = Color{ 140 };
+	frame[4, 6] = Color{ 80 };
+	source.frames.push_back({ frame, 40ms });
+	// BACKGROUND clears the previous image even when the next one is identical.
+	source.frames.push_back({ frame, 50ms });
+	source.frames.push_back({ Image{ frame.size(), Color{ 0, 0 } }, 60ms });
+	source.frames.push_back({ frame, 70ms });
+	const Rect rects[]{
+		{ 0, 0, 9, 5 }, { 5, 2, 4, 3 }, { 5, 2, 4, 3 }, { 0, 0, 1, 1 }, { 5, 2, 4, 3 }
+	};
+	CheckFrameEncoding(source, rects, { Color{ 80 }, Color{ 140 } }, true);
 }
 
 TEST_CASE("AnimatedGIF.disposal_and_play_count")
@@ -138,13 +272,9 @@ TEST_CASE("AnimatedGIF.local_transparent_slot")
 	source.frames.push_back({ Image{ 2, 1, Color{ 0, 0 } }, 50ms });
 	const auto checkLocal = [&](const Blob& gif)
 	{
-		// One play, no global table or loop extension. GCE follows the 13-byte header.
-		REQUIRE(gif.size() > 21);
+		const Rect rects[]{ { 0, 0, 2, 1 }, { 0, 0, 1, 1 } };
+		CheckGIFRects(gif, rects, true);
 		CHECK((AsUint8(gif[10]) & 0x80) == 0);
-		CHECK(AsUint8(gif[13]) == 0x21);
-		CHECK(AsUint8(gif[14]) == 0xF9);
-		CHECK((AsUint8(gif[16]) & 0x1D) == 0x09);
-		CHECK(AsUint8(gif[19]) == 0);
 	};
 
 	const auto batch = GIFEncoder{}.encode(source, { .maxColors = 3, .paletteMode = GIFPaletteMode::PerFrame });
@@ -180,6 +310,28 @@ TEST_CASE("AnimatedGIF.shared_palette_stability")
 	const auto bytes = GIFEncoder{}.encode(source, { .maxColors = 8 });
 	CheckGIF(bytes, expected);
 	CHECK((AsUint8(bytes[10]) & 0x87) == 0x82);
+
+	// Local palettes may change pixels outside the edited patch.
+	expected = source;
+	for (auto& frame : expected.frames)
+	{
+		frame.image = ImageProcessing::QuantizeColors(frame.image, 8, ImageDither::FloydSteinberg);
+	}
+	const AnimatedGIFEncodeOptions local{ .maxColors = 8, .dither = ImageDither::FloydSteinberg, .paletteMode = GIFPaletteMode::PerFrame };
+	CheckGIF(GIFEncoder{}.encode(source, local), expected);
+
+	// With this fixed palette the extra change in the corner still maps to white.
+	source.frames[1].image[7, 255] = Color{ 254 };
+	const Array<Color> colors{ Color{ 0 }, Color{ 255 }, Color{ 255, 0, 0 } };
+	expected = source;
+	for (auto& frame : expected.frames)
+	{
+		frame.image = ImageProcessing::ApplyPalette(frame.image, colors, ImageDither::None_);
+	}
+	const auto fixed = GIFEncoder{}.encode(source, { .dither = ImageDither::None_, .palette = colors });
+	CheckGIF(fixed, expected);
+	const Rect rects[]{ { 0, 0, 256, 8 }, { 25, 1, 16, 6 } };
+	CheckGIFRects(fixed, rects, false);
 }
 
 TEST_CASE("AnimatedGIF.fixed_palette_dithering")

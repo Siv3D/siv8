@@ -34,6 +34,8 @@ namespace s3d
 	/// ほかの画素は未乗算 RGB を使って不透明にします。乗算済みの入力では 8 ビットの丸め誤差が生じます。
 	/// @remark 透明画素がある場合は、残像を防ぐため不透明なフレームにも透明色を 1 色確保します。
 	/// @remark 共通パレットと Ordered を組み合わせると、同じ座標の同じ色はフレーム間で同じ色になります。
+	/// @remark 不透明な動画では前のフレームとの差分だけを囲む矩形を保存します。比較用に 1 画素あたり 1 バイトを追加で使います。
+	/// 同じ画像が続いても各フレームとその表示時間を保持します。
 	struct AnimatedGIFEncodeOptions
 	{
 		/// @brief 透明色を含むパレットの色数の上限（2～256）
@@ -59,7 +61,7 @@ namespace s3d
 
 	/// @brief アニメーション GIF の逐次出力の設定
 	/// @remark 後のフレームに備えて、alphaThreshold が 0 以外なら常に透明色を 1 色予約します。
-	/// 不透明な動画で全色を使うには alphaThreshold を 0 にしてください。
+	/// 不透明な動画では alphaThreshold を 0 にすると全色を使え、フレーム間の差分も利用できます。
 	/// @see @ref animated_gif_options
 	struct AnimatedGIFWriterOptions
 	{
