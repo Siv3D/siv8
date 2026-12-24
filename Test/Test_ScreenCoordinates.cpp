@@ -214,6 +214,17 @@ namespace s3d
 					const Vec2 expectedScreen = (state.bounds.pos + Point{ 0, state.titleBarHeight }) + expectedRaw / state.scaling;
 					CHECK(Vec2{ Cursor::ScreenPos() }.epsilonEquals(expectedScreen, 1.0));
 					CHECK(Cursor::ScreenDelta() == (Cursor::ScreenPos() - Cursor::ScreenPreviousPos()));
+					if ((mode == SceneSizeMode::Window) && highResolution)
+					{
+						// Target x = 60.75 pt and the last half-point inside the bottom edge.
+						// Truncating x misses by 1.5 backing pixels at 2x.
+						const Transformer2D fractional{ Mat3x2::Translate(0.75, 0.5), TransformCursor::Yes, Transformer2D::Target::SetCamera };
+						Cursor::SetPos(40, (state.virtualSize.y - 11));
+						Test::UpdateWithPause();
+						const Point nearest{ 61, (state.virtualSize.y - 1) };
+						CHECK(Cursor::ScreenPos() == (state.bounds.pos + Point{ 0, state.titleBarHeight } + nearest));
+						CHECK(Cursor::PosRaw() == Math::Round(nearest * state.scaling).asPoint());
+					}
 				}
 			}
 

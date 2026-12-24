@@ -17,7 +17,6 @@
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
-# include "WindowMisc.hpp"
 
 namespace s3d
 {
@@ -73,10 +72,24 @@ namespace s3d
 			}
 		}
 		
-		::glfwPreserveVideoMode_Siv3D(m_glfwWindow);
+		::glfwSetWindowUserPointer(m_glfwWindow, this);
+		::glfwPreserveVideoMode_Siv3D(m_glfwWindow, [](GLFWwindow* window, const int action)
+		{
+			// This can run inside NSAlert. Leave Scene synchronization to the frame pump.
+			const auto& self = *GetWindow(window);
+			if ((action == GLFW_CONNECTED) && (not self.m_state.fullscreen))
+			{
+				// Resize callbacks may have already changed virtualSize. The last
+				// synchronized outer bounds include any edits since disconnection.
+				WindowMisc::WindowedPlacement{ self.m_state.bounds, self.m_state.titleBarHeight }.restore(window, true);
+			}
+			else
+			{
+				self.m_windowedPlacement.restore(window, true);
+			}
+		});
 		::glfwSetTextInputEnabled_Siv3D(m_glfwWindow, GLFW_FALSE);
 		::glfwSetFullscreenToggleEnabled_Siv3D(m_glfwWindow, GLFW_TRUE);
-		::glfwSetWindowUserPointer(m_glfwWindow, this);
 		::glfwSetWindowPosCallback(m_glfwWindow, CWindow::OnMove);
 		::glfwSetWindowSizeCallback(m_glfwWindow, CWindow::OnResize);
 		::glfwSetFramebufferSizeCallback(m_glfwWindow, CWindow::OnFrameBufferSize);
@@ -400,8 +413,7 @@ namespace s3d
 			if (not m_state.fullscreen)
 			{
 				// Save only on entry; monitor changes retain the original windowed geometry.
-				m_storedWindowRect.pos = (m_state.bounds.pos + Point{ 0, m_state.titleBarHeight });
-				m_storedWindowRect.size = m_state.virtualSize;
+				m_windowedPlacement.save(m_glfwWindow, m_state);
 			}
 			
 			// The Cocoa window policy bypasses video-mode selection, including modes
@@ -411,8 +423,7 @@ namespace s3d
 		}
 		else
 		{
-			::glfwSetWindowMonitor(m_glfwWindow, nullptr, m_storedWindowRect.x, m_storedWindowRect.y,
-								   m_storedWindowRect.w, m_storedWindowRect.h, GLFW_DONT_CARE);
+			m_windowedPlacement.restore(m_glfwWindow, false);
 		}
 		
 		updateState();

@@ -16,6 +16,7 @@
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 # include "WindowTitle.hpp"
+# include "WindowMisc.hpp"
 # include "DockProgressBar.hpp"
 
 namespace s3d
@@ -80,7 +81,7 @@ namespace s3d
 		
 		RealtimeStopwatch m_moveResizeStabilizer;
 		
-		Rect m_storedWindowRect = { 0, 0, 0, 0 };
+		WindowMisc::WindowedPlacement m_windowedPlacement;
 		
 		DockProgressBar m_dockProgress;
 

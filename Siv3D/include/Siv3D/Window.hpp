@@ -259,6 +259,7 @@ namespace s3d
 		/// @remark Scene::GetConfig() が返す表示設定を維持します。
 		/// @remark 全画面中も表示先を変更できます。同じモード・表示先の指定、または対象モニターを取得できない場合は切り替えません。
 		/// @remark 全画面を解除すると、最初に全画面へ入る前のウィンドウ位置・サイズに戻ります。
+		/// @remark macOS では全画面のモニターを切断するとウィンドウモードに戻ります。復帰先のモニターがない場合は、主モニターの作業領域に収まるようにサイズと位置を調整します。
 		/// @param fullscreen フルスクリーンモードにする場合 true, ウィンドウモードにする場合 false
 		/// @param monitorIndex 全画面の表示先モニターのインデックス。範囲外の場合は現在のモニターを使用します。fullscreen が false の場合は使用しません。
 		void SetFullscreen(bool fullscreen, size_t monitorIndex = System::GetCurrentMonitorIndex());

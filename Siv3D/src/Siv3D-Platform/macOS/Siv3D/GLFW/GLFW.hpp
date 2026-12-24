@@ -17,8 +17,9 @@
 
 extern "C"
 {
-	// Enable on a windowed engine window before its first fullscreen transition.
-	void glfwPreserveVideoMode_Siv3D(GLFWwindow* window);
+	// The engine owns the windowed placement. Restore it before GLFW drops the monitor.
+	void glfwPreserveVideoMode_Siv3D(GLFWwindow* window, void (*onMonitorChange)(GLFWwindow*, int));
+	void glfwHandleMonitorChange_Siv3D(GLFWmonitor* monitor, int action);
 
 	// Main thread. Disabling cancels composition and leaves physical keys active.
 	void glfwSetTextInputEnabled_Siv3D(GLFWwindow* window, int enabled);

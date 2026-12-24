@@ -1448,13 +1448,19 @@ void _glfwDestroyWindowCocoa(_GLFWwindow* window)
 {
     @autoreleasepool {
 
+    // [Siv3D] Cocoa can deliver screen changes before GLFW unlinks this window.
+    window->ns.onMonitorChange = NULL;
+
     if (_glfw.ns.disabledCursorWindow == window)
         _glfw.ns.disabledCursorWindow = NULL;
 
     [window->ns.object orderOut:nil];
 
     if (window->monitor)
+    {
         releaseMonitor(window);
+        _glfwInputWindowMonitor(window, NULL);
+    }
 
     if (window->context.destroy)
         window->context.destroy(window);
@@ -2277,7 +2283,9 @@ void _glfwSetCursorPosCocoa(_GLFWwindow* window, double x, double y)
 		const float CSX = retinaCSX / scaleFactor;
 		const float CSY = retinaCSY / scaleFactor;
 
-		CGWarpMouseCursorPosition(CGPointMake(CSX, CSY));
+		// [Siv3D] Warp to the nearest desktop point. Break ties toward the
+		// lower coordinate so the last Retina pixel stays inside the right/bottom edge.
+		CGWarpMouseCursorPosition(CGPointMake(ceil(CSX - 0.5), ceil(CSY - 0.5)));
 
 		// HACK: Calling this right after setting the cursor position prevents macOS
 		//       from freezing the cursor for a fraction of a second afterwards
@@ -2677,13 +2685,14 @@ VkResult _glfwCreateWindowSurfaceCocoa(VkInstance instance,
 //////////////////////////////////////////////////////////////////////////
 
 // [Siv3D] Enable once on a newly created, windowed engine window.
-GLFWAPI void glfwPreserveVideoMode_Siv3D(GLFWwindow* handle)
+GLFWAPI void glfwPreserveVideoMode_Siv3D(GLFWwindow* handle, void (*onMonitorChange)(GLFWwindow*, int))
 {
     _GLFW_REQUIRE_INIT();
     _GLFWwindow* window = (_GLFWwindow*) handle;
     assert(window != NULL);
     assert(window->monitor == NULL);
     window->ns.preserveVideoMode = GLFW_TRUE;
+    window->ns.onMonitorChange = onMonitorChange;
 }
 
 // [Siv3D] These entry points, like Cocoa event delivery, run on the main thread.

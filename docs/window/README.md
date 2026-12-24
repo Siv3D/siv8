@@ -59,10 +59,22 @@ conversion and cross-DPI centering):
 - **Monitor transfer & resize exit**: Calling `SetFullscreen(true, monitorIndex)`
   while already fullscreen moves directly to that display (without passing
   through windowed mode) while preserving the original windowed restore
-  rectangle. If macOS disconnects the fullscreen display, GLFW detaches and the
-  next `System::Update()` syncs the restored window. Calling `Resize*()` with a
-  changed size exits fullscreen and sizes the restored window using its target
-  monitor's scale.
+  rectangle. Calling `Resize*()` with a changed size exits fullscreen and
+  sizes the restored window using its target monitor's scale.
+- **macOS display removal**: Restore the saved client size and position in
+  points before [GLFW removes the monitor](../development/glfw.md#behavioral-invariants).
+  Use AppKit's live screens since the GLFW list still includes the disconnected
+  display. Keep a reachable window in place. If its original display is gone,
+  center it on the primary display and fit the outer frame, including the title
+  bar, to the work area. This also applies when the original display disappears
+  while the game remains fullscreen elsewhere. The next `System::Update()`
+  synchronizes Scene and backing resolution, including after a modal dialog.
+  Keep active fullscreen windows aligned with their attached display. On
+  reconnection AppKit can put the old fullscreen frame back on a windowed
+  game. If that frame covers the returning screen's work area, restore the
+  last synchronized windowed bounds, including changes since disconnection.
+  If the dialog is still running and there has been no update, use the
+  original saved placement.
 - **Shortcuts**: Windows `Alt+Enter` and macOS `Control+Command+F` / fullscreen
   menu item queue a toggle for the next `System::Update()` (works on fixed and
   frameless styles too; both platforms suppress key repeats and coalesce multiple

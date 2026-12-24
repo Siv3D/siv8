@@ -17,6 +17,17 @@ struct GLFWmonitor;
 
 namespace s3d::WindowMisc
 {
+	struct WindowedPlacement
+	{
+		Rect bounds = Rect::Empty();
+		int32 titleBarHeight = 0;
+		uint32 displayID = 0;
+
+		void save(GLFWwindow* window, const WindowState& state);
+
+		void restore(GLFWwindow* window, bool fitToScreen) const;
+	};
+
 	// Desktop geometry is in points; the framebuffer remains in backing pixels.
 	void UpdateGeometry(GLFWwindow* glfwWindow, WindowState& state);
 

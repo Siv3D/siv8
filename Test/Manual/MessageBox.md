@@ -44,7 +44,13 @@ indefinitely. From the repository root in a VS x64 developer shell, run
    The first resumed step must respect the
    displayed time limit. Leaving fullscreen should restore the original
    window bounds. If available, repeat with a display disconnected while a
-   dialog is open and check that no invisible dialog blocks further input.
+   dialog is open. The dialog should remain visible and accept input on the
+   remaining display. On macOS, check that the game automatically returns to
+   its saved windowed size and position if they still fit. Repeat with the
+   original window on the removed display. It should fit the remaining work
+   area. Reconnect and check that the window keeps its size, including any
+   resize made after disconnection. Enter and leave fullscreen again and
+   compare with the window bounds immediately before that round trip.
 7. **Q** quits. For a pending exit test, press **X** instead. The final
    notification must be dismissible and the app should then exit.
 

@@ -19,6 +19,7 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
 | `cocoa_monitor.m` | Siv3D monitor rectangle, display ID, unit number, work area, and current-monitor queries. |
 | `cocoa_window.m` | Position/size getters use outer-frame backing pixels; size callbacks use client points; cursor positions use client backing pixels. Move callbacks send `(1, 0)` at move start and `(0, 0)` at completion for `CWindow::OnMove`. |
 | `cocoa_platform.h`, `cocoa_window.m` | Per-window `preserveVideoMode` (`glfwPreserveVideoMode_Siv3D`) bypasses video-mode selection/restoration while keeping fullscreen placement and monitor ownership. |
+| `cocoa_monitor.m` | Before generic monitor removal, detach engine windows through their registered [windowed placement](../window/README.md#fullscreen) callback. Match the window's monitor even if minimization released monitor ownership. Refresh fullscreen frames on surviving displays. Match a returning display by unit number to correct a replayed fullscreen frame once. |
 | `cocoa_platform.h`, `cocoa_window.m` | Engine windows redirect `Control+Command+F` and fullscreen menu actions into a per-window toggle request consumed by `CWindow::update()`; native fullscreen Spaces are disabled. |
 
 ## Behavioral invariants
@@ -27,8 +28,13 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
   origin/size when restoring; `CWindow` saves point-based outer position plus
   title-bar offset without monitor scaling. Never use the customized GLFW size
   getter as virtual client size (`WindowMisc` queries the native content view).
+  The generic GLFW disconnect path mixes these units. Do not let it resize
+  the engine window even temporarily, including while a modal panel is open.
   [Test_GLFW.cpp](../../Test/Test_GLFW.cpp) tests GLFW's customized coordinate
   contract separately from public `Window` tests.
+- **Cursor warps**: Keep fractional coordinates through the client-to-desktop
+  conversion. Pick the nearest desktop point at the final warp, breaking ties
+  toward the lower coordinate to keep the last Retina pixel inside the client.
 - **Desktop-mode preservation**: Passing the current mode to standard GLFW
   fullscreen selection is insufficient because macOS can omit active scaled
   Retina modes from the enumerated mode list; `preserveVideoMode` must bypass

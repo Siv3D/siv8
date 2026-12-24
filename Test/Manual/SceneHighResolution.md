@@ -91,11 +91,15 @@ when injected key presses are shorter than the engine input sampling interval.
    remain 321 × 241 while the point limit adapts.
 9. On macOS, enter fullscreen on an external monitor, then physically disconnect
    it. Rendering and input must continue in a window on a remaining display.
+   Compare the client size in points with the size before entering fullscreen.
+   If the original display is gone, the entire window should fit the primary
+   display's work area. It should shrink only as needed to fit.
    With preset **3** or **4**, the scene size must resume following the window;
    the selected configuration and interpolation must remain unchanged. Check
    **B** placement, border resizing, **7** resizing, and hover/click alignment.
-   Reconnect the monitor, then use the shortcut and **F** for another fullscreen
-   round trip. Record the display layout and scale before and after disconnection.
+   Note the new client size. Reconnect the monitor and check that the size
+   stays the same. Use the shortcut and **F** for another fullscreen round
+   trip. Record the display layout and scale before and after disconnection.
 
 ## Expected results
 
