@@ -10,7 +10,7 @@
 - [QR コードの生成](#qr-コードの生成) と v0.6 からの移行。
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [TIFF](#tiff-画像の読み込みと保存) の可逆圧縮、アルファ、16 ビットの画素値。
-- [GIF](#gif-静止画の読み込みと保存) の透明色、減色、ディザリング。
+- [減色と共通パレット](#減色と共通パレット)、[GIF](#gif-静止画の読み込みと保存) の透明色と色数指定。
 - [WebP](#webp-静止画の読み込みと保存) の可逆保存と写真向けの画質指定。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
@@ -102,6 +102,7 @@ void Main()
 | [フィルタ](../../Siv3D/include/Siv3D/ImageFilter.hpp) | 細い光や影の滑らかな減衰には GaussianBlur、広く均等に混ぜるには BoxBlur。正方形の膨張・収縮で角が気になる場合は SignedDistanceField の等距離線で丸みを作る。距離場は二値化を伴い、元の AA は残らない。 |
 | [輪郭の抽出](../../Siv3D/include/Siv3D/ImageContours.hpp) | 色の境目の強さが必要なら Sobel、画素の辺に沿った外周と穴の点列なら FindContours。輪郭が接する場合や自己接触がある場合は、そのまま Polygon に変換できるとは限らない。 |
 | [色調・二値化・塗りつぶし](../../Siv3D/include/Siv3D/ImageColor.hpp) | ガンマ・階調・明るさ・コントラスト・彩度・任意 LUT、局所平均や大津の閾値、モザイク、色置換と連結塗りつぶし。閾値を使い回すなら OtsuThreshold と Threshold を分ける。 |
+| [減色と共通パレット](#減色と共通パレット) | RGB 各成分を 4 階調にするなら `Posterize(image, 4)`、画像全体で最大 4 色の代表色を選ぶなら `QuantizeColors(image, 4)`。 |
 | [切り出し・拡縮・変形](../../Siv3D/include/Siv3D/ImageTransform.hpp) | 寸法を保つ切り出しは Clipped、等幅の余白は Padded。FitSize で出力を準備すれば Resize で繰り返し使える。直角回転は Rotate90、固定キャンバスの回転は Rotate。任意の出力範囲には WarpAffine / WarpPerspective を使う。 |
 | [アルファによる画素の抽選](../../Siv3D/include/Siv3D/AlphaSampler2D.hpp) | 密度に沿って点を選ぶときは分布を一度作る。一般の重み列には DiscreteDistribution が使える。AlphaSampler2D は透明な区間を省き、整数の重みと局所座標を保持する。全透明なら抽選結果は none。 |
 
@@ -445,6 +446,31 @@ libtiff 内部の割り当てにもハンドルごとに 1 回 256 MiB、合計 
 
 [TIFF のテスト](../../Test/Test_TIFF.cpp) は `TIFF.*` で実行できる。
 
+## 減色と共通パレット
+
+[ImageProcessing::QuantizeColors](../../Siv3D/include/Siv3D/ImageQuantization.hpp) は
+未乗算 RGB で代表色を選び、元のアルファ値と乗算の有無を保つ。完全透明な画素は集計せず、
+色数の上限を超えたときはアルファ値を重みに使う。乗算済み画像では同じ代表色からも
+アルファ値によって異なる格納 RGB が生じる。未乗算の入力には `IsAlphaPremultiplied::No` を指定する。
+
+配色を揃えるときは、複数の `ImageView` をまとめて `BuildPalette` に渡す。
+全画素が完全透明なら代表色は空になる。パレットを編集して `ApplyPalette` に渡すこともできる。
+同じ配色を繰り返し適用するなら [PaletteMapper](../../Siv3D/include/Siv3D/PaletteMapper.hpp)
+で探索表と作業領域を再利用する。表は入力に現れた色域から順に構築する。
+出力先を指定すれば、同じ画像や重なる部分領域でも中間のインデックス画像を必要としない。
+
+[ディザリング](../../Siv3D/include/Siv3D/ImageDither.hpp) は自動減色では Floyd–Steinberg、
+指定パレットではディザなしが既定。同じパレットで同じ座標の同じ色を保ちたい場合は
+ディザなし、またはビューの左上を基準にした Ordered を使う。Floyd–Steinberg は
+フレーム内の周囲の色が変わると結果も変わり得る。輪郭のほぼ透明な画素が隣の不透明な画素に
+与える影響を抑えるため、誤差もアルファ値で重み付けする。誤差は次の画像に持ち越さない。
+
+[共通の減色処理](../../Siv3D/src/Siv3D/ImageProcessing/ColorQuantization.cpp) は、
+色数が上限に収まる場合に元の RGB を維持する。多色画像では RGB の二乗誤差が最も減る位置で
+分割し、最近傍への再割り当てと重心の補正を行う。入力色が多い場合は集計を各成分 5 ビットの
+区画にまとめる。区画の代表色には元の RGB の加重平均を使い、最後の色選択では 8 ビットの
+各成分で距離を比較する。
+
 ## GIF 静止画の読み込みと保存
 
 `Image{ U"input.gif" }` は [GIFDecoder](../../Siv3D/include/Siv3D/ImageFormat/GIFDecoder.hpp)
@@ -455,29 +481,17 @@ libtiff 内部の割り当てにもハンドルごとに 1 回 256 MiB、合計 
 - `image.save(U"output.gif")` と `ImageEncoder::Encode(image, ImageFormat::GIF)` は
   静止画を出力する。アルファ値 0～127 を透明、128～255 を不透明にする。
   半透明を含む素材から色を取り出すときは `Image{ path, PremultiplyAlpha::No }` で読み込む。
-- 不透明な画像は 256 色まで、透明色を含む画像は不透明部分の 255 色まで RGB を維持する。
-  それを超える場合は既定で Floyd–Steinberg 法を使う。透明画素の RGB は保存されない。
-- [GIFEncoder](../../Siv3D/include/Siv3D/ImageFormat/GIFEncoder.hpp) で設定を変えられる。
-  例えば `GIFEncoder{}.save(image, path, GIFEncodeOptions{ .dither = GIFDither::None_, .alphaThreshold = 255 })`
-  は平坦な塗りに模様を加えず、完全に不透明な画素だけを残す。
+- [GIFEncoder](../../Siv3D/include/Siv3D/ImageFormat/GIFEncoder.hpp) では
+  `GIFEncodeOptions::maxColors` で透明色を含む上限を 2～256 色に指定する。既定は 256 色。
+  透明画素の RGB は保存されない。上限を超えると既定で Floyd–Steinberg 法を使う。
+  例えば `GIFEncoder{}.save(image, path, GIFEncodeOptions{ .maxColors = 16, .dither = ImageDither::None_ })`
+  はディザなしで最大 16 色、透明画素があれば不透明部分は最大 15 色になる。
 
-### パレットの生成と再利用
-
-[減色処理](../../Siv3D/src/Siv3D/ImageProcessing/ColorQuantization.hpp) は
-`ImageView` から色を集計し、インデックスを呼び出し側のバッファに書く。
-単一画像がパレットに収まる場合は 1 回の走査で完了する。多色画像では色の出現頻度を使って
-RGB の二乗誤差が最も減る位置で分割し、最近傍への再割り当てと重心の補正を行う。
-入力色が多い場合は集計を各成分 5 ビットの区画にまとめる。各区画の代表色には元の RGB の平均を使い、
-最後の色選択では 8 ビットの各成分で距離を比較する。
-
-連続する画像の色を安定させるには、複数のビューから `BuildPalette` で共通パレットを作り、
-`PaletteMapper` の探索表と作業バッファを再利用する。同じ座標の同じ色は、ディザなしと
-Ordered では同じ色に変換される。Ordered のパターンはビューの左上が基準。
-Floyd–Steinberg はフレーム内の周囲の色が変わると結果も変わり得る。
-
-[cgif](../development/third-party.md#cgif) はパレットとインデックスから GIF と LZW 圧縮を担当する。
-パレットの生成は独立させ、少色画像の完全一致と固定パレットの指定を両立させている。
-検証には `--test-case=*GIF*` で [静止画](../../Test/Test_GIF.cpp) と
+GIF 保存では [共通の減色処理](#減色と共通パレット) からインデックスを直接得る。
+指定色数に収まる場合は 1 回の走査でインデックスを確定する。
+[cgif](../development/third-party.md#cgif) は GIF の構築と LZW 圧縮を担当する。
+検証には `--test-case=ImageQuantization.*,*GIF*` で [減色](../../Test/Test_ImageQuantization.cpp)、
+[静止画](../../Test/Test_GIF.cpp) と
 [アニメーション読み込み](../../Test/Test_AnimatedImage.cpp) を合わせて実行する。
 
 ## WebP 静止画の読み込みと保存

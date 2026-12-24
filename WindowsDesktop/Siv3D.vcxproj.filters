@@ -5085,6 +5085,15 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageColor.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageDither.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageQuantization.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\PaletteMapper.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFilter.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -8901,6 +8910,9 @@
       <Filter>src\Siv3D\ImageProcessing</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\ColorQuantization.cpp">
+      <Filter>src\Siv3D\ImageProcessing</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageQuantization.cpp">
       <Filter>src\Siv3D\ImageProcessing</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageContours.cpp">

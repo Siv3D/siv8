@@ -818,6 +818,9 @@
 # include <Siv3D/ImageBorder.hpp> // 画像外の画素の扱い
 # include <Siv3D/ImageTransform.hpp> // 切り出し・反転・回転・補間・アフィン変換・射影変換
 # include <Siv3D/ImageColor.hpp> // 色調補正・二値化・モザイク・塗りつぶし
+# include <Siv3D/ImageDither.hpp> // 減色時のディザ方式
+# include <Siv3D/ImageQuantization.hpp> // 画像の減色とカラーパレットの生成・適用
+# include <Siv3D/PaletteMapper.hpp> // 複数の画像を同じパレットで減色
 # include <Siv3D/ImageFilter.hpp> // ぼかし・鮮鋭化・膨張・収縮・輪郭・距離場
 # include <Siv3D/ColorGradient.hpp> // 任意の位置と色で作るグラデーション
 # include <Siv3D/ImageContours.hpp> // 二値化した画像から外周と穴の輪郭を抽出

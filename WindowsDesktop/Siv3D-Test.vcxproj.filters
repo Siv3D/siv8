@@ -238,6 +238,9 @@
     <ClCompile Include="..\Test\Test_ImageColor.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_ImageQuantization.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_SpriteSheetLayout.cpp">
       <Filter>Test</Filter>
     </ClCompile>

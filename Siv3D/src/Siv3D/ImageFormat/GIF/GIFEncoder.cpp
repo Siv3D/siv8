@@ -12,7 +12,6 @@
 # include <Siv3D/ImageFormat/GIFEncoder.hpp>
 # include <Siv3D/BinaryFileWriter.hpp>
 # include <Siv3D/MemoryWriter.hpp>
-# include <Siv3D/Optional.hpp>
 # include "../../ImageProcessing/ColorQuantization.hpp"
 # include "GIFWriter.hpp"
 # include <array>
@@ -23,26 +22,19 @@ namespace s3d
 	namespace
 	{
 		[[nodiscard]]
-		static Optional<detail::ImageProcessing::DitherMethod> ToDitherMethod(const GIFDither dither) noexcept
+		static bool IsValid(const GIFEncodeOptions& options) noexcept
 		{
-			using detail::ImageProcessing::DitherMethod;
-
-			switch (dither)
-			{
-			case GIFDither::None_:          return DitherMethod::Nearest;
-			case GIFDither::Ordered:        return DitherMethod::Ordered;
-			case GIFDither::FloydSteinberg: return DitherMethod::FloydSteinberg;
-			default:                        return none;
-			}
+			return ((2 <= options.maxColors) && (options.maxColors <= 256)
+				&& detail::ImageProcessing::IsValidDither(options.dither));
 		}
 
 		[[nodiscard]]
-		static bool WriteImage(const Image& image, IWriter& writer, const uint8 alphaThreshold,
-			const detail::ImageProcessing::DitherMethod dither)
+		static bool WriteImage(const Image& image, IWriter& writer, const GIFEncodeOptions& options)
 		{
 			const auto data = std::make_unique_for_overwrite<uint8[]>(image.pixelCount());
 			const std::span<uint8> indices{ data.get(), image.pixelCount() };
-			const auto palette = detail::ImageProcessing::Quantize(image, indices, 256, alphaThreshold, dither);
+			const auto palette = detail::ImageProcessing::Quantize(image, indices, static_cast<size_t>(options.maxColors),
+				options.alphaThreshold, options.dither);
 			return (not palette.empty() && detail::WriteGIF(writer, image.size(), palette, indices));
 		}
 	}
@@ -94,14 +86,13 @@ namespace s3d
 
 	bool GIFEncoder::save(const Image& image, const FilePathView path, const GIFEncodeOptions& options) const
 	{
-		const auto dither = ToDitherMethod(options.dither);
-		if (not image || not dither)
+		if (not image || not IsValid(options))
 		{
 			return false;
 		}
 
 		BinaryFileWriter writer{ path };
-		const bool encoded = (writer && WriteImage(image, writer, options.alphaThreshold, *dither));
+		const bool encoded = (writer && WriteImage(image, writer, options));
 		const bool closed = writer.close();
 		return (encoded && closed);
 	}
@@ -119,8 +110,7 @@ namespace s3d
 
 	bool GIFEncoder::encode(const Image& image, IWriter& writer, const GIFEncodeOptions& options) const
 	{
-		const auto dither = ToDitherMethod(options.dither);
-		return (image && dither && writer.isOpen() && WriteImage(image, writer, options.alphaThreshold, *dither));
+		return (image && IsValid(options) && writer.isOpen() && WriteImage(image, writer, options));
 	}
 
 	Blob GIFEncoder::encode(const Image& image) const

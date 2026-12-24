@@ -15,6 +15,7 @@
 # include "ImageContours.hpp"
 # include "ImageFilter.hpp"
 # include "ImageMask.hpp"
+# include "ImageQuantization.hpp"
 # include "ImageTransform.hpp"
 # include "ShapeMask.hpp"
 # include "SpriteSheetLayout.hpp"

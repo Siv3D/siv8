@@ -150,6 +150,7 @@
     <ClCompile Include="..\Test\Test_ParticleImageLight.cpp" />
     <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp" />
     <ClCompile Include="..\Test\Test_ImageColor.cpp" />
+    <ClCompile Include="..\Test\Test_ImageQuantization.cpp" />
     <ClCompile Include="..\Test\Test_SpriteSheetLayout.cpp" />
     <ClCompile Include="..\Test\Test_SpriteSheet.cpp" />
     <ClCompile Include="..\Test\Test_SpriteSheetRendering.cpp" />

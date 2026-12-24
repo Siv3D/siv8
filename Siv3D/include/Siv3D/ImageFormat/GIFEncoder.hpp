@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/IImageEncoder.hpp>
+# include <Siv3D/ImageDither.hpp>
 
 namespace s3d
 {
@@ -21,17 +22,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief GIF の減色時に使うディザリング方式
-	enum class GIFDither : uint8
-	{
-		/// @brief 近い色に置き換えます。均一な塗りを保ちたい場合に適しています。
-		None_,
-
-		/// @brief 規則的なパターンで色を混ぜます。
-		Ordered,
-
-		/// @brief 周囲の画素に誤差を分配します。写真やグラデーションに適しています。
-		FloydSteinberg,
-	};
+	using GIFDither = ImageDither;
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -42,8 +33,11 @@ namespace s3d
 	/// @brief GIF 静止画の保存設定
 	struct GIFEncodeOptions
 	{
+		/// @brief 透明色を含む色数の上限（2～256）。透明な画素があるときは透明色に 1 色を使います。
+		int32 maxColors = 256;
+
 		/// @brief 色数がパレットに収まらない場合のディザリング方式
-		GIFDither dither = GIFDither::FloydSteinberg;
+		ImageDither dither = ImageDither::FloydSteinberg;
 
 		/// @brief この値未満のアルファ値を透明、それ以外を不透明にします。0 で全画素を不透明にします。
 		uint8 alphaThreshold = 128;
@@ -56,9 +50,9 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief GIF 静止画のエンコーダ
-	/// @remark 透明と判定された画素の RGB は破棄します。不透明部分が 256 色以内（透明ありでは 255 色以内）なら
-	/// RGB をそのまま保存し、それを超える場合に減色します。乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
-	/// @remark 設定を省略すると GIFEncodeOptions{} を使います。空の画像や無効な方式では書き込みを行いません。
+	/// @remark 透明と判定された画素の RGB は破棄します。透明色を含めて GIFEncodeOptions::maxColors 以内なら
+	/// 不透明部分の RGB をそのまま保存し、それを超える場合に減色します。乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
+	/// @remark 設定を省略すると GIFEncodeOptions{} を使います。空の画像や無効な色数・ディザリング方式では書き込みを行いません。
 	/// 書き込み中に失敗した場合は、出力先にデータの一部が残ることがあります。
 	class GIFEncoder final : public IImageEncoder
 	{

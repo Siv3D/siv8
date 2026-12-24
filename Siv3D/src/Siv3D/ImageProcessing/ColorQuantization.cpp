@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "ColorQuantization.hpp"
+# include "../Image/ImageAlpha.hpp"
 # include <algorithm>
 # include <array>
 # include <cstdlib>
@@ -34,14 +35,45 @@ namespace s3d::detail::ImageProcessing
 			return (r * r + g * g + blue * blue);
 		}
 
+		// GIF では透明色を 1 色確保する。画像処理では透明画素を集計から除き、元のアルファ値を保持する。
+		struct IndexedOutput
+		{
+			static constexpr bool Indexed = true;
+			uint8 alphaThreshold;
+			std::span<uint8> indices;
+
+			[[nodiscard]] uint8 weight(const Color c) const noexcept { return (alphaThreshold <= c.a); }
+			[[nodiscard]] Color straight(const Color c) const noexcept { return c; }
+			[[nodiscard]] uint8* row(const int32 y, const int32 width) const noexcept { return (indices.data() + y * width); }
+		};
+
+		struct ImageOutput
+		{
+			static constexpr bool Indexed = false;
+			IsAlphaPremultiplied premultiplied;
+			MutableImageView dst;
+
+			[[nodiscard]] uint8 weight(const Color c) const noexcept { return c.a; }
+			[[nodiscard]] Color straight(const Color c) const noexcept
+			{
+				return ((premultiplied && (c.a != 255)) ? ImageAlpha::Unpremultiply(c) : c);
+			}
+			[[nodiscard]] Color* row(const int32 y, int32) const noexcept { return dst[y]; }
+		};
+
 		// 元の 24-bit RGB を使う。透明と不透明の黒も区別する。
+		template <class Output>
 		[[nodiscard]]
-		static std::vector<Color> ExactPalette(const std::span<const ImageView> images,
-			const size_t maxColors, const uint8 alphaThreshold, uint8* dst)
+		static bool ExactPalette(const std::span<const ImageView> images, const size_t maxColors,
+			const Output& output, std::vector<Color>& colors)
 		{
 			std::array<uint16, 512> slots{};
-			std::vector<Color> colors;
 			colors.reserve(maxColors);
+			uint8* dst = nullptr;
+			if constexpr (Output::Indexed)
+			{
+				dst = output.indices.data();
+			}
 
 			for (const auto image : images)
 			{
@@ -49,7 +81,20 @@ namespace s3d::detail::ImageProcessing
 				{
 					for (const Color pixel : image.row(y))
 					{
-						const Color c = ((pixel.a < alphaThreshold) ? Color{ 0, 0 } : pixel.withA(255));
+						Color c;
+						if (output.weight(pixel))
+						{
+							c = output.straight(pixel).withA(255);
+						}
+						else if constexpr (Output::Indexed)
+						{
+							c = Color{ 0, 0 };
+						}
+						else
+						{
+							continue;
+						}
+
 						size_t slot = ((c.asUint32() * 0x9E3779B9u) >> 23);
 						while (slots[slot] && (colors[slots[slot] - 1] != c))
 						{
@@ -60,7 +105,7 @@ namespace s3d::detail::ImageProcessing
 						{
 							if (colors.size() == maxColors)
 							{
-								return{};
+								return false;
 							}
 
 							colors.push_back(c);
@@ -75,7 +120,7 @@ namespace s3d::detail::ImageProcessing
 				}
 			}
 
-			return colors;
+			return true;
 		}
 
 		struct Sample
@@ -116,32 +161,36 @@ namespace s3d::detail::ImageProcessing
 
 		// 少数の色や狭い階調は 8 bit のまま集計し、多色の場合だけ各軸 5 bit のビンへ移す。
 		// 画像やフレームを増やしても作業領域の上限は変わらない。
+		template <class Output>
 		[[nodiscard]]
 		static std::vector<Sample> Histogram(const std::span<const ImageView> images,
-			const uint8 alphaThreshold, bool& transparent)
+			const Output& output, bool& transparent)
 		{
 			std::vector<Sample> samples;
 			std::vector<uint16> slots(CellCount);
 			std::vector<Sums> bins;
+			bool opaque = true;
 			for (const auto image : images)
 			{
 				for (int32 y = 0; y < image.height(); ++y)
 				{
-					for (Color c : image.row(y))
+					for (const Color pixel : image.row(y))
 					{
-						if (c.a < alphaThreshold)
+						const uint8 weight = output.weight(pixel);
+						if (not weight)
 						{
-							transparent = true;
+							transparent = Output::Indexed;
 							continue;
 						}
 
+						opaque &= (pixel.a == 255);
+						const Color c = output.straight(pixel).withA(255);
 						if (not bins.empty())
 						{
-							bins[CellIndex(c)].add(c, 1);
+							bins[CellIndex(c)].add(c, weight);
 							continue;
 						}
 
-						c.a = 255;
 						size_t slot = ((c.asUint32() * 0x9E3779B9u) >> 17);
 						while (slots[slot] && (samples[slots[slot] - 1].color != c))
 						{
@@ -150,11 +199,11 @@ namespace s3d::detail::ImageProcessing
 
 						if (slots[slot])
 						{
-							++samples[slots[slot] - 1].weight;
+							samples[slots[slot] - 1].weight += weight;
 							continue;
 						}
 
-						samples.push_back({ c, 1 });
+						samples.push_back({ c, weight });
 						slots[slot] = static_cast<uint16>(samples.size());
 						if (samples.size() == (CellCount / 2))
 						{
@@ -177,6 +226,14 @@ namespace s3d::detail::ImageProcessing
 				}
 			}
 
+			// 不透明な色だけなら GIF と同じ頻度で計算し、分割時の浮動小数点の丸めも揃える。
+			if ((not Output::Indexed) && opaque)
+			{
+				for (auto& sample : samples)
+				{
+					sample.weight /= 255;
+				}
+			}
 			return samples;
 		}
 
@@ -250,11 +307,8 @@ namespace s3d::detail::ImageProcessing
 		}
 
 		[[nodiscard]]
-		static std::vector<Color> Reduce(const std::span<const ImageView> images,
-			const size_t maxColors, const uint8 alphaThreshold)
+		static std::vector<Color> Reduce(std::vector<Sample>& samples, const size_t maxColors, const bool transparent)
 		{
-			bool transparent = false;
-			auto samples = Histogram(images, alphaThreshold, transparent);
 			if (samples.empty())
 			{
 				return{};
@@ -323,6 +377,27 @@ namespace s3d::detail::ImageProcessing
 
 			return palette;
 		}
+
+		template <class Output>
+		[[nodiscard]]
+		static GeneratedPalette MakePalette(const std::span<const ImageView> images, const size_t maxColors, const Output& output)
+		{
+			std::vector<Color> colors;
+			if (ExactPalette(images, maxColors, output, colors))
+			{
+				return{ std::move(colors), true };
+			}
+
+			bool transparent = false;
+			auto samples = Histogram(images, output, transparent);
+			return{ Reduce(samples, maxColors, transparent), false };
+		}
+	}
+
+	GeneratedPalette GeneratePalette(const std::span<const ImageView> images, const size_t maxColors,
+		const IsAlphaPremultiplied premultiplied)
+	{
+		return MakePalette(images, maxColors, ImageOutput{ premultiplied, {} });
 	}
 
 	std::vector<Color> BuildPalette(const std::span<const ImageView> images, const size_t maxColors,
@@ -333,39 +408,39 @@ namespace s3d::detail::ImageProcessing
 			return{};
 		}
 
-		auto palette = ExactPalette(images, maxColors, alphaThreshold, nullptr);
-		if (palette.empty())
-		{
-			return Reduce(images, maxColors, alphaThreshold);
-		}
-
-		return palette;
+		return MakePalette(images, maxColors, IndexedOutput{ alphaThreshold, {} }).colors;
 	}
 
-	PaletteMapper::PaletteMapper(const std::span<const Color> palette)
+	ColorMapper::ColorMapper(const std::span<const Color> palette, const Alpha alpha)
 	{
 		if (palette.empty() || (256 < palette.size()))
 		{
 			return;
 		}
 
-		for (size_t i = 0; i < palette.size(); ++i)
+		m_palette.reserve(palette.size());
+		for (Color c : palette)
 		{
-			if (palette[i].a == 0)
+			if (alpha == Alpha::Ignore)
+			{
+				c.a = 255;
+			}
+			else if (c.a == 0)
 			{
 				if (m_transparent != -1)
 				{
+					m_palette.clear();
 					return;
 				}
-				m_transparent = static_cast<int32>(i);
+				m_transparent = static_cast<int32>(m_palette.size());
 			}
+			m_palette.push_back(c);
 		}
 
-		m_palette.assign(palette.begin(), palette.end());
 		m_cells.resize(CellCount);
 	}
 
-	void PaletteMapper::prepareCell(Cell& cell, const Color color)
+	void ColorMapper::prepareCell(Cell& cell, const Color color)
 	{
 		// セルの中心に最も近い色と比較。距離の二乗の差は入力色の一次式なので、
 		// セル全体で必ず負ける色を除外できる。下位 3 bit も最近傍の判定に使う。
@@ -395,7 +470,8 @@ namespace s3d::detail::ImageProcessing
 		}
 	}
 
-	uint8 PaletteMapper::nearest(const Color color)
+	SIV3D_ALWAYS_INLINE
+	inline uint8 ColorMapper::nearest(const Color color)
 	{
 		Cell& cell = m_cells[CellIndex(color)];
 		if (not cell.count)
@@ -419,7 +495,7 @@ namespace s3d::detail::ImageProcessing
 		return index;
 	}
 
-	uint8 PaletteMapper::ordered(const Color color, const int32 x, const int32 y)
+	uint8 ColorMapper::ordered(const Color color, const int32 x, const int32 y)
 	{
 		static constexpr uint8 Bayer[4][4] = {
 			{ 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 }
@@ -448,15 +524,27 @@ namespace s3d::detail::ImageProcessing
 		return ((projection * 32 > (2 * threshold + 1) * DistanceSq(a, b)) ? second : first);
 	}
 
-	bool PaletteMapper::map(const ImageView image, const std::span<uint8> indices,
-		const uint8 alphaThreshold, const DitherMethod dither)
+	bool ColorMapper::map(const ImageView image, const std::span<uint8> indices,
+		const uint8 alphaThreshold, const ImageDither dither)
 	{
 		if (not image || (image.pixelCount() != indices.size()) || m_palette.empty())
 		{
 			return false;
 		}
 
-		const bool diffuse = (dither == DitherMethod::FloydSteinberg);
+		return mapImpl(image, IndexedOutput{ alphaThreshold, indices }, dither);
+	}
+
+	void ColorMapper::map(const ImageView src, const MutableImageView dst,
+		const IsAlphaPremultiplied premultiplied, const ImageDither dither)
+	{
+		mapImpl(src, ImageOutput{ premultiplied, dst }, dither);
+	}
+
+	template <class Output>
+	bool ColorMapper::mapImpl(const ImageView image, const Output& output, const ImageDither dither)
+	{
+		const bool diffuse = (dither == ImageDither::FloydSteinberg);
 		const bool onlyTransparent = ((m_transparent == 0) && (m_palette.size() == 1));
 		const int32 width = image.width();
 		const int32 stride = (width + 2);
@@ -471,51 +559,85 @@ namespace s3d::detail::ImageProcessing
 
 		for (int32 y = 0; y < image.height(); ++y)
 		{
+			ErrorRGB carry{};
 			const Color* src = image[y];
-			uint8* dst = (indices.data() + y * width);
+			auto* dst = output.row(y, width);
 			const int32 step = ((diffuse && (y & 1)) ? -1 : 1);
 			for (int32 x = ((step == 1) ? 0 : (width - 1)); (0 <= x) && (x < width); x += step)
 			{
-				const Color pixel = src[x];
-				if (pixel.a < alphaThreshold)
+				const Color input = src[x];
+				if (not output.weight(input))
 				{
-					if (m_transparent < 0)
+					carry = {};
+					if constexpr (Output::Indexed)
 					{
-						return false;
+						if (m_transparent < 0)
+						{
+							return false;
+						}
+						dst[x] = static_cast<uint8>(m_transparent);
 					}
-					dst[x] = static_cast<uint8>(m_transparent);
+					else
+					{
+						dst[x] = input;
+					}
 					continue;
 				}
-				if (onlyTransparent)
+
+				if (Output::Indexed && onlyTransparent)
 				{
 					return false;
 				}
 
+				const Color pixel = output.straight(input);
+				uint8 index;
 				if (not diffuse)
 				{
-					dst[x] = ((dither == DitherMethod::Ordered) ? ordered(pixel, x, y) : nearest(pixel));
-					continue;
+					index = ((dither == ImageDither::Ordered) ? ordered(pixel, x, y) : nearest(pixel));
+				}
+				else
+				{
+					// 蛇行走査。同じ行の誤差は直接次の画素へ渡し、次の行だけバッファに足す。
+					// 画像では誤差をアルファ値で重み付けし、受け取る画素の未乗算 RGB に換算する。
+					const int32 opacity = (Output::Indexed ? 1 : input.a);
+					const auto adjust = [&](const int32 value, const int32 error)
+					{
+						if constexpr (Output::Indexed)
+						{
+							return Clamp((value + ((error + 8) >> 4)), 0, 255);
+						}
+						else
+						{
+							const int32 scale = (16 * opacity);
+							return Clamp(((value * scale + error + scale / 2) / scale), 0, 255);
+						}
+					};
+					const Color corrected{ adjust(pixel.r, (current[x].r + carry.r)),
+						adjust(pixel.g, (current[x].g + carry.g)), adjust(pixel.b, (current[x].b + carry.b)) };
+					index = nearest(corrected);
+					const Color c = m_palette[index];
+					const auto distribute = [&](ErrorRGB& e, const int32 weight)
+					{
+						e.r += ((corrected.r - c.r) * opacity * weight);
+						e.g += ((corrected.g - c.g) * opacity * weight);
+						e.b += ((corrected.b - c.b) * opacity * weight);
+					};
+					carry = {};
+					distribute(carry, 7);
+					distribute(next[x - step], 3);
+					distribute(next[x], 5);
+					distribute(next[x + step], 1);
 				}
 
-				// 蛇行走査。左右に番兵を置き、透明画素に届いた誤差は捨てる。
-				const auto adjust = [](const int32 value, const int32 error)
+				if constexpr (Output::Indexed)
 				{
-					return Clamp((value + ((error + 8) >> 4)), 0, 255);
-				};
-				const Color corrected{ adjust(pixel.r, current[x].r), adjust(pixel.g, current[x].g),
-					adjust(pixel.b, current[x].b) };
-				dst[x] = nearest(corrected);
-				const Color c = m_palette[dst[x]];
-				const auto distribute = [&](ErrorRGB& e, const int32 weight)
+					dst[x] = index;
+				}
+				else
 				{
-					e.r += ((corrected.r - c.r) * weight);
-					e.g += ((corrected.g - c.g) * weight);
-					e.b += ((corrected.b - c.b) * weight);
-				};
-				distribute(current[x + step], 7);
-				distribute(next[x - step], 3);
-				distribute(next[x], 5);
-				distribute(next[x + step], 1);
+					const Color color = m_palette[index].withA(input.a);
+					dst[x] = ((output.premultiplied && (input.a != 255)) ? color.premultiplied() : color);
+				}
 			}
 
 			if (diffuse)
@@ -529,24 +651,19 @@ namespace s3d::detail::ImageProcessing
 	}
 
 	std::vector<Color> Quantize(const ImageView image, const std::span<uint8> indices,
-		const size_t maxColors, const uint8 alphaThreshold, const DitherMethod dither)
+		const size_t maxColors, const uint8 alphaThreshold, const ImageDither dither)
 	{
 		if (not image || (indices.size() != image.pixelCount()) || (maxColors < 2) || (256 < maxColors))
 		{
 			return{};
 		}
 
-		const std::span<const ImageView> images{ &image, 1 };
-		auto palette = ExactPalette(images, maxColors, alphaThreshold, indices.data());
-		if (palette.empty())
+		auto palette = MakePalette({ &image, 1 }, maxColors, IndexedOutput{ alphaThreshold, indices });
+		if (not palette.exact && not ColorMapper{ palette.colors }.map(image, indices, alphaThreshold, dither))
 		{
-			palette = Reduce(images, maxColors, alphaThreshold);
-			if (not PaletteMapper{ palette }.map(image, indices, alphaThreshold, dither))
-			{
-				return{};
-			}
+			return{};
 		}
 
-		return palette;
+		return std::move(palette.colors);
 	}
 }

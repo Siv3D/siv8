@@ -111,6 +111,49 @@ TEST_CASE("GIF.binary_alpha")
 	CHECK(DecodeGIF(encoder.encode(hidden)) == Image{ 1, 1, Color{ 0, 0 } });
 }
 
+TEST_CASE("GIF.max_colors")
+{
+	static_assert(std::same_as<GIFDither, ImageDither>);
+	const GIFEncoder encoder;
+	const Image gradient{ 32, 8, Arg::generator = [](const int32 x, const int32 y)
+	{
+		return Color{ (x * 8), (y * 32), (x + y) };
+	} };
+	Image masked = gradient;
+	masked[3][7] = Color{ 0, 0 };
+	for (const auto dither : { ImageDither::None_, ImageDither::Ordered, ImageDither::FloydSteinberg })
+	{
+		CAPTURE(dither);
+		const GIFEncodeOptions options{ .maxColors = 16, .dither = dither };
+		const Blob bytes = encoder.encode(gradient, options);
+		REQUIRE(bytes.size() >= 13);
+		CHECK((AsUint8(bytes[10]) & 0x87) == 0x83); // Global color table with 16 entries.
+		CHECK(DecodeGIF(bytes) == ImageProcessing::QuantizeColors(gradient, 16, dither));
+		CHECK(DecodeGIF(encoder.encode(masked, options)) == ImageProcessing::QuantizeColors(masked, 15, dither));
+	}
+
+	// The threshold leaves one transparent entry and two distinct opaque colors.
+	Image image{ 3, 1 };
+	image[0][0] = Color{ 250, 199 };
+	image[0][1] = Color{ 100, 200 };
+	image[0][2] = Color{ 200 };
+	GIFEncodeOptions options{ .maxColors = 3, .dither = ImageDither::None_, .alphaThreshold = 200 };
+	const Blob exact = encoder.encode(image, options);
+	REQUIRE(exact.size() >= 13);
+	CHECK((AsUint8(exact[10]) & 0x87) == 0x81); // Three entries padded to four.
+	Image expected = image;
+	expected[0][0] = Color{ 0, 0 };
+	expected[0][1].a = 255;
+	CHECK(DecodeGIF(exact) == expected);
+
+	options.maxColors = 2;
+	const Blob reduced = encoder.encode(image, options);
+	REQUIRE(reduced.size() >= 13);
+	CHECK((AsUint8(reduced[10]) & 0x87) == 0x80);
+	expected[0][1] = expected[0][2] = Color{ 150 };
+	CHECK(DecodeGIF(reduced) == expected);
+}
+
 TEST_CASE("GIF.gradient_dithering")
 {
 	// The first transparent row comes after more than 256 distinct opaque colors.
@@ -165,14 +208,18 @@ TEST_CASE("GIF.file_and_write_failures")
 	CHECK(Image{ path } == Image{ 1, 1, Color{ 64, 32, 150 } });
 	const Blob original{ path };
 	REQUIRE(original.size() >= 16);
-	const GIFEncodeOptions invalid{ .dither = static_cast<GIFDither>(255) };
 	MemoryWriter writer;
 	CHECK_FALSE(encoder.encode(Image{}));
 	CHECK_FALSE(encoder.encode(Image{}, writer));
 	CHECK_FALSE(encoder.save(Image{}, path));
-	CHECK_FALSE(encoder.encode(image, invalid));
-	CHECK_FALSE(encoder.encode(image, writer, invalid));
-	CHECK_FALSE(encoder.save(image, path, invalid));
+	for (const auto invalid : { GIFEncodeOptions{ .maxColors = 1 }, GIFEncodeOptions{ .maxColors = 257 },
+		GIFEncodeOptions{ .dither = static_cast<ImageDither>(255) } })
+	{
+		CAPTURE(invalid.maxColors, invalid.dither);
+		CHECK_FALSE(encoder.encode(image, invalid));
+		CHECK_FALSE(encoder.encode(image, writer, invalid));
+		CHECK_FALSE(encoder.save(image, path, invalid));
+	}
 	CHECK(writer.size() == 0);
 	CHECK(Blob{ path } == original);
 
@@ -196,11 +243,11 @@ TEST_CASE("GIF.shared_palette")
 	const std::array<ImageView, 2> frames = { atlas(0, 0, 130, 65), atlas(133, 0, 130, 65) };
 	const auto palette = BuildPalette(frames, 16, 128);
 	REQUIRE(palette.size() == 16);
-	PaletteMapper mapper{ palette };
+	ColorMapper mapper{ palette };
 	std::vector<uint8> indices(frames[0].pixelCount());
 
 	// Compare the lookup table with an exhaustive nearest-color search on a strided source.
-	REQUIRE(mapper.map(frames[1], indices, 128, DitherMethod::Nearest));
+	REQUIRE(mapper.map(frames[1], indices, 128, ImageDither::None_));
 	const auto matches = [&]
 	{
 		size_t i = 0;
@@ -231,7 +278,7 @@ TEST_CASE("GIF.shared_palette")
 	};
 	CHECK(matches());
 
-	for (const auto method : { DitherMethod::Ordered, DitherMethod::FloydSteinberg })
+	for (const auto method : { ImageDither::Ordered, ImageDither::FloydSteinberg })
 	{
 		REQUIRE(mapper.map(frames[0], indices, 128, method));
 		const auto first = indices;

@@ -789,6 +789,9 @@
 		655AB8D361DE4DF7BC7836EA /* ImageBorder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = DEC357203A7D4BD69FF20A12 /* ImageBorder.hpp */; };
 		7B9A1B608A054F3EB91802EA /* ImageTransform.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9AF62FA0292F44C99BFB800D /* ImageTransform.hpp */; };
 		3E3FAAE1F6AA4E40A31C7517 /* ImageColor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D9C6F07438EF4F30B12466EF /* ImageColor.hpp */; };
+		767FE75BBE464DCFAC9A940C /* ImageDither.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C290AA441BB84816A9C4EBD5 /* ImageDither.hpp */; };
+		755A67A148414FAD87C1EE34 /* ImageQuantization.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 189516D3DF4147328E82A906 /* ImageQuantization.hpp */; };
+		D899F0865E704B1180563500 /* PaletteMapper.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 76A830037CF4435CA1D01BD3 /* PaletteMapper.hpp */; };
 		C872DC2E70724F92AFB1A8B2 /* ImageFilter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 80F53454C6F0406E93B18D8C /* ImageFilter.hpp */; };
 		CB67180E27104D7D90FB3355 /* ColorGradient.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */; };
 		580941BFF74D4211B675249D /* ImageMask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */; };
@@ -811,6 +814,7 @@
 		F90F2BE02D91749500CC89CA /* Test_BinaryFileReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90F2BDF2D91749500CC89CA /* Test_BinaryFileReader.cpp */; };
 		F90F2BE32D91861F00CC89CA /* SivImageProcessing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90F2BE12D91861F00CC89CA /* SivImageProcessing.cpp */; };
 		4AD05E1F704B40638944F1CB /* ColorQuantization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0FF1C7C34BFD4F98B80A691C /* ColorQuantization.cpp */; };
+		DBC9C8D994B74E85A9FE7C4D /* SivImageQuantization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8705EB77D02E416CAA2375AD /* SivImageQuantization.cpp */; };
 		132A4966513E423995F972D9 /* SivImageContours.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23183B0B5C2441C9A4CBD9B0 /* SivImageContours.cpp */; };
 		907A0C814DB5476E86596CBC /* SivImageMask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CF6AB579DCF94921A34C7CFC /* SivImageMask.cpp */; settings = {COMPILER_FLAGS = "$(SIV3D_IMAGE_PROCESSING_OPTIMIZATION)"; }; };
 		EB9A01460FA24A35A17473A8 /* SivAlphaSampler2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D99FB58F4A764C8EB493CB66 /* SivAlphaSampler2D.cpp */; };
@@ -1281,6 +1285,7 @@
 		A0ADB75DCDFF4298B77FCABE /* Test_ParticleImageLight.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 794CD29A7B6445E396E955EF /* Test_ParticleImageLight.cpp */; };
 		909FD68E34AA483F978D3BEA /* Test_AlphaSampler2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 379A91BE85B8486694ECC606 /* Test_AlphaSampler2D.cpp */; };
 		5B37B9ECBB9A45E49BCCECC7 /* Test_ImageColor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4FF73085C45E41D9998FC0C0 /* Test_ImageColor.cpp */; };
+		FF0AE9F9A26B4150998442FC /* Test_ImageQuantization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CA2A295FBFBD400AAB9D9B8A /* Test_ImageQuantization.cpp */; };
 		E42F688938C1492FB7A053B8 /* Test_SpriteSheetLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D91773AE08474393AD870F1E /* Test_SpriteSheetLayout.cpp */; };
 		E5CF1B93FCF64DEBBDE292D0 /* Test_SpriteSheet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 48AF7715763F4F4FB8E05BB4 /* Test_SpriteSheet.cpp */; };
 		626833F17589445FA5E3C7AA /* Test_SpriteSheetRendering.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5F7AB965503641D49C254014 /* Test_SpriteSheetRendering.cpp */; };
@@ -4076,6 +4081,9 @@
 		DEC357203A7D4BD69FF20A12 /* ImageBorder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageBorder.hpp; sourceTree = "<group>"; };
 		9AF62FA0292F44C99BFB800D /* ImageTransform.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageTransform.hpp; sourceTree = "<group>"; };
 		D9C6F07438EF4F30B12466EF /* ImageColor.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageColor.hpp; sourceTree = "<group>"; };
+		C290AA441BB84816A9C4EBD5 /* ImageDither.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageDither.hpp; sourceTree = "<group>"; };
+		189516D3DF4147328E82A906 /* ImageQuantization.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageQuantization.hpp; sourceTree = "<group>"; };
+		76A830037CF4435CA1D01BD3 /* PaletteMapper.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PaletteMapper.hpp; sourceTree = "<group>"; };
 		80F53454C6F0406E93B18D8C /* ImageFilter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageFilter.hpp; sourceTree = "<group>"; };
 		D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ColorGradient.hpp; sourceTree = "<group>"; };
 		5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageMask.hpp; sourceTree = "<group>"; };
@@ -4098,6 +4106,7 @@
 		F90F2BDF2D91749500CC89CA /* Test_BinaryFileReader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BinaryFileReader.cpp; sourceTree = "<group>"; };
 		F90F2BE12D91861F00CC89CA /* SivImageProcessing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageProcessing.cpp; sourceTree = "<group>"; };
 		0FF1C7C34BFD4F98B80A691C /* ColorQuantization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ColorQuantization.cpp; sourceTree = "<group>"; };
+		8705EB77D02E416CAA2375AD /* SivImageQuantization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageQuantization.cpp; sourceTree = "<group>"; };
 		23183B0B5C2441C9A4CBD9B0 /* SivImageContours.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageContours.cpp; sourceTree = "<group>"; };
 		CF6AB579DCF94921A34C7CFC /* SivImageMask.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageMask.cpp; sourceTree = "<group>"; };
 		D99FB58F4A764C8EB493CB66 /* SivAlphaSampler2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivAlphaSampler2D.cpp; sourceTree = "<group>"; };
@@ -4631,6 +4640,7 @@
 		794CD29A7B6445E396E955EF /* Test_ParticleImageLight.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ParticleImageLight.cpp; sourceTree = "<group>"; };
 		379A91BE85B8486694ECC606 /* Test_AlphaSampler2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AlphaSampler2D.cpp; sourceTree = "<group>"; };
 		4FF73085C45E41D9998FC0C0 /* Test_ImageColor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImageColor.cpp; sourceTree = "<group>"; };
+		CA2A295FBFBD400AAB9D9B8A /* Test_ImageQuantization.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImageQuantization.cpp; sourceTree = "<group>"; };
 		D91773AE08474393AD870F1E /* Test_SpriteSheetLayout.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SpriteSheetLayout.cpp; sourceTree = "<group>"; };
 		48AF7715763F4F4FB8E05BB4 /* Test_SpriteSheet.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SpriteSheet.cpp; sourceTree = "<group>"; };
 		5F7AB965503641D49C254014 /* Test_SpriteSheetRendering.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SpriteSheetRendering.cpp; sourceTree = "<group>"; };
@@ -7177,6 +7187,7 @@
 				794CD29A7B6445E396E955EF /* Test_ParticleImageLight.cpp */,
 				379A91BE85B8486694ECC606 /* Test_AlphaSampler2D.cpp */,
 				4FF73085C45E41D9998FC0C0 /* Test_ImageColor.cpp */,
+				CA2A295FBFBD400AAB9D9B8A /* Test_ImageQuantization.cpp */,
 				D91773AE08474393AD870F1E /* Test_SpriteSheetLayout.cpp */,
 				48AF7715763F4F4FB8E05BB4 /* Test_SpriteSheet.cpp */,
 				5F7AB965503641D49C254014 /* Test_SpriteSheetRendering.cpp */,
@@ -8266,6 +8277,9 @@
 				DEC357203A7D4BD69FF20A12 /* ImageBorder.hpp */,
 				9AF62FA0292F44C99BFB800D /* ImageTransform.hpp */,
 				D9C6F07438EF4F30B12466EF /* ImageColor.hpp */,
+				C290AA441BB84816A9C4EBD5 /* ImageDither.hpp */,
+				189516D3DF4147328E82A906 /* ImageQuantization.hpp */,
+				76A830037CF4435CA1D01BD3 /* PaletteMapper.hpp */,
 				80F53454C6F0406E93B18D8C /* ImageFilter.hpp */,
 				D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */,
 				5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */,
@@ -9701,6 +9715,7 @@
 			children = (
 				F90F2BE12D91861F00CC89CA /* SivImageProcessing.cpp */,
 				0FF1C7C34BFD4F98B80A691C /* ColorQuantization.cpp */,
+				8705EB77D02E416CAA2375AD /* SivImageQuantization.cpp */,
 				23183B0B5C2441C9A4CBD9B0 /* SivImageContours.cpp */,
 				CF6AB579DCF94921A34C7CFC /* SivImageMask.cpp */,
 				D99FB58F4A764C8EB493CB66 /* SivAlphaSampler2D.cpp */,
@@ -16284,6 +16299,9 @@
 				655AB8D361DE4DF7BC7836EA /* ImageBorder.hpp in Headers */,
 				7B9A1B608A054F3EB91802EA /* ImageTransform.hpp in Headers */,
 				3E3FAAE1F6AA4E40A31C7517 /* ImageColor.hpp in Headers */,
+				767FE75BBE464DCFAC9A940C /* ImageDither.hpp in Headers */,
+				755A67A148414FAD87C1EE34 /* ImageQuantization.hpp in Headers */,
+				D899F0865E704B1180563500 /* PaletteMapper.hpp in Headers */,
 				C872DC2E70724F92AFB1A8B2 /* ImageFilter.hpp in Headers */,
 				CB67180E27104D7D90FB3355 /* ColorGradient.hpp in Headers */,
 				580941BFF74D4211B675249D /* ImageMask.hpp in Headers */,
@@ -16936,6 +16954,7 @@
 				A0ADB75DCDFF4298B77FCABE /* Test_ParticleImageLight.cpp in Sources */,
 				909FD68E34AA483F978D3BEA /* Test_AlphaSampler2D.cpp in Sources */,
 				5B37B9ECBB9A45E49BCCECC7 /* Test_ImageColor.cpp in Sources */,
+				FF0AE9F9A26B4150998442FC /* Test_ImageQuantization.cpp in Sources */,
 				E42F688938C1492FB7A053B8 /* Test_SpriteSheetLayout.cpp in Sources */,
 				E5CF1B93FCF64DEBBDE292D0 /* Test_SpriteSheet.cpp in Sources */,
 				626833F17589445FA5E3C7AA /* Test_SpriteSheetRendering.cpp in Sources */,
@@ -17717,6 +17736,7 @@
 				F9070E002B9F175E00383E4D /* SivVector4D.cpp in Sources */,
 				F90F2BE32D91861F00CC89CA /* SivImageProcessing.cpp in Sources */,
 				4AD05E1F704B40638944F1CB /* ColorQuantization.cpp in Sources */,
+				DBC9C8D994B74E85A9FE7C4D /* SivImageQuantization.cpp in Sources */,
 				132A4966513E423995F972D9 /* SivImageContours.cpp in Sources */,
 				907A0C814DB5476E86596CBC /* SivImageMask.cpp in Sources */,
 				EB9A01460FA24A35A17473A8 /* SivAlphaSampler2D.cpp in Sources */,
