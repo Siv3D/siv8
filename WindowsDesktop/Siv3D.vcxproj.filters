@@ -6453,6 +6453,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\WAVEncoder.hpp">
       <Filter>include\Siv3D\AudioFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACReader.hpp">
+      <Filter>src\Siv3D\AudioFormat\AAC</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\WAV\WAVFormat.hpp">
       <Filter>src\Siv3D\AudioFormat\WAV</Filter>
     </ClInclude>
@@ -6542,6 +6545,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\Transcoder\MFCommon.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\Transcoder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACDecoder.hpp">
+      <Filter>include\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACEncoder.hpp">
       <Filter>include\Siv3D\AudioFormat</Filter>
@@ -6664,6 +6670,9 @@
       <Filter>src\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReaderCursor.hpp">
+      <Filter>src\Siv3D\AudioFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\MPEGHeader.hpp">
       <Filter>src\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\PCMReader.hpp">
@@ -9617,6 +9626,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\AACQuality\SivAACQuality.cpp">
       <Filter>src\Siv3D\AACQuality</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\Transcoder\AACDecoder_MF.cpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\Transcoder</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\Transcoder\AACEncoder_MF.cpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\Transcoder</Filter>
     </ClCompile>
@@ -9625,6 +9637,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\Transcoder\MFCommon.cpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\Transcoder</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACDecoder.cpp">
+      <Filter>src\Siv3D\AudioFormat\AAC</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\AudioFormat\AAC\AACEncoder.cpp">
       <Filter>src\Siv3D\AudioFormat\AAC</Filter>

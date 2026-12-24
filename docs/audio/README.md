@@ -75,6 +75,28 @@ can omit the final pad from the declared `FORM` size. See the
 [AIFF](https://mmsp.ece.mcgill.ca/Documents/AudioFormats/AIFF/Docs/AIFF-1.3.pdf)
 and [AIFF-C](https://nagasm.org/ASL/sound05/aifc.pdf) specifications.
 
+### AAC-LC import
+
+[AACDecoder](../../Siv3D/include/Siv3D/AudioFormat/AACDecoder.hpp) accepts
+ADTS and AAC-LC in M4A. An ID3v2 tag can precede either MP3 or ADTS. Inspect
+the first frame after the tag even when the tag exceeds the header buffer.
+ADTS inspection leaves the frame count unknown. During decoding, validate
+frame boundaries because native decoders may silently discard an incomplete
+final frame. ADTS carries no original PCM length, so retain all decoded frames.
+
+An M4A brand can also describe Apple Lossless. Ask the native backend to
+identify the actual audio track before reporting AAC. Use a valid PCM frame
+count when available, and avoid trimming the decoder's output twice.
+Core Audio can already account for encoder priming and trailing padding.
+Media Foundation can read the stream on a worker thread, so detach the
+borrowed reader before returning even when the Source Reader is synchronous.
+
+The [AAC tests](../../Test/Test_AACDecoder.cpp) use
+[silent fixtures](../../Test/data/audio/) converted with macOS `afconvert`
+from 8,193 frames of signed 16-bit PCM. The mono file uses 44,100 Hz and
+`-f adts -d aac`. The stereo files use 48,000 Hz and `-f m4af` with
+`-d aac` or `-d alac`.
+
 ### AAC and MP3 export
 
 [AAC](../../Siv3D/include/Siv3D/AudioFormat/AACEncoder.hpp) writes ADTS

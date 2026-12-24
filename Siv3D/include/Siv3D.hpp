@@ -942,7 +942,7 @@
 # include <Siv3D/AudioFormat/MP3Decoder.hpp> // MP3 音声の読み込み
 # include <Siv3D/AudioFormat/MP3Encoder.hpp> // MP3 音声の書き出し
 # include <Siv3D/MP3Quality.hpp> // MP3 のエンコード品質
-//# include <Siv3D/AudioFormat/AACDecoder.hpp>
+# include <Siv3D/AudioFormat/AACDecoder.hpp> // AAC-LC 音声（ADTS・M4A）の読み込み
 # include <Siv3D/AudioFormat/AACEncoder.hpp> // AAC 音声の書き出し
 # include <Siv3D/AACQuality.hpp> // AAC のエンコード品質
 # include <Siv3D/AudioFormat/OggVorbisDecoder.hpp> // Ogg Vorbis 音声の読み込み

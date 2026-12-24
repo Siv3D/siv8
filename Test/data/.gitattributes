@@ -1,3 +1,5 @@
 *.csv binary
 toml/invalid_non_utf8_latin1.toml binary
 font/*.ttf binary
+audio/*.aac binary
+audio/*.m4a binary

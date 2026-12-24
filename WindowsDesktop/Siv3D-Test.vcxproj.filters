@@ -862,6 +862,9 @@
     <ClCompile Include="..\Test\Test_GIF.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AACDecoder.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_AIFFDecoder.cpp">
       <Filter>Test</Filter>
     </ClCompile>

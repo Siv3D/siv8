@@ -12,6 +12,7 @@
 # include <Siv3D/AudioFormat/MP3Decoder.hpp>
 # include <Siv3D/Utility.hpp>
 # include "../AudioReaderCursor.hpp"
+# include "../MPEGHeader.hpp"
 
 #define DR_MP3_NO_STDIO
 #define DR_MP3_IMPLEMENTATION
@@ -204,40 +205,9 @@ namespace s3d
 	{
 		static_assert(10 <= RequiredHeaderBytes);
 
-		const auto isFrame = [](const uint8* p) noexcept
-		{
-			// MPEG-1 / 2 / 2.5 Layer III。予約済みの値と自由形式のビットレートは除く。
-			const uint8 version = ((p[1] >> 3) & 0x03);
-			const uint8 layer = ((p[1] >> 1) & 0x03);
-			const uint8 bitrate = (p[2] >> 4);
-			const uint8 rate = ((p[2] >> 2) & 0x03);
-			const uint8 emphasis = (p[3] & 0x03);
-			return ((p[0] == 0xFF) && ((p[1] & 0xE0) == 0xE0)
-				&& (version != 1) && (layer == 1) && (bitrate != 0) && (bitrate != 15)
-				&& (rate != 3) && (emphasis != 2));
-		};
-
-		if ((bytes[0] != 'I') || (bytes[1] != 'D') || (bytes[2] != '3'))
-		{
-			return isFrame(bytes);
-		}
-
-		// ID3v2.3 / v2.4 の未使用フラグと、タグサイズ各バイトの最上位ビットを検査する。
-		const uint8 version = bytes[3];
-		const uint8 flags = bytes[5];
-		if (((version != 3) && (version != 4)) || (bytes[4] == 0xFF)
-			|| (flags & ((version == 3) ? 0x1F : 0x0F))
-			|| ((bytes[6] | bytes[7] | bytes[8] | bytes[9]) & 0x80))
-		{
-			return false;
-		}
-
-		const size_t tagSize = ((bytes[6] << 21) | (bytes[7] << 14) | (bytes[8] << 7) | bytes[9]);
-		const bool hasFooter = ((version == 4) && (flags & 0x10));
-		const size_t firstFrame = (10 + tagSize + (hasFooter ? 10 : 0));
-
-		// タグの直後まで先読みできた場合は、音声フレームのヘッダも確認する。
-		return ((RequiredHeaderBytes < (firstFrame + 4)) || isFrame(bytes + firstFrame));
+		// ID3v2 タグだけでは AAC と区別できない。長いタグの直後は CAudioDecoder が先読みする。
+		const auto offset = detail::ID3v2Size(bytes);
+		return (offset && ((*offset + 4) <= static_cast<int64>(RequiredHeaderBytes)) && detail::IsMP3Frame(bytes + *offset));
 	}
 
 	////////////////////////////////////////////////////////////////

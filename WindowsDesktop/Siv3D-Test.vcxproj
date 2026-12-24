@@ -183,6 +183,7 @@
     <ClCompile Include="..\Test\Test_TIFF.cpp" />
     <ClCompile Include="..\Test\Test_WebP.cpp" />
     <ClCompile Include="..\Test\Test_GIF.cpp" />
+    <ClCompile Include="..\Test\Test_AACDecoder.cpp" />
     <ClCompile Include="..\Test\Test_AIFFDecoder.cpp" />
     <ClCompile Include="..\Test\Test_AudioCodecIO.cpp" />
     <ClCompile Include="..\Test\Test_Wave.cpp" />
