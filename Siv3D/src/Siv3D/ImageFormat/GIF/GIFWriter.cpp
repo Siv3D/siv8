@@ -11,92 +11,209 @@
 
 # include "GIFWriter.hpp"
 # include <Siv3D/IWriter.hpp>
-# include <ThirdParty/cgif/cgif_raw.h>
-# include <array>
+# include <algorithm>
 # include <bit>
 
 namespace s3d::detail
 {
-	namespace
+	int GIFStream::WriteChunk(void* context, const uint8* data, const size_t size) noexcept
 	{
-		struct GIFOutput
+		auto& stream = *static_cast<GIFStream*>(context);
+		// cgif は失敗後も後続のブロックや終端の書き込みを試みる。
+		if (not stream.m_writer)
 		{
-			IWriter& writer;
-			bool failed = false;
-		};
-
-		static int WriteGIFChunk(void* context, const uint8* data, const size_t size) noexcept
-		{
-			auto& output = *static_cast<GIFOutput*>(context);
-			// cgif は失敗後も後続のブロックや終端の書き込みを試みる。
-			if (output.failed)
-			{
-				return -1;
-			}
-
-			try
-			{
-				const int64 bytes = static_cast<int64>(size);
-				if (output.writer.write(data, bytes) == bytes)
-				{
-					return 0;
-				}
-			}
-			catch (...)
-			{
-				// C のコールバックから例外を送出しない。
-			}
-
-			output.failed = true;
 			return -1;
 		}
+
+		try
+		{
+			const int64 bytes = static_cast<int64>(size);
+			if (stream.m_writer->write(data, bytes) == bytes)
+			{
+				return 0;
+			}
+		}
+		catch (...)
+		{
+			// C のコールバックから例外を送出しない。
+		}
+
+		stream.m_writer = nullptr;
+		stream.m_error = AnimatedGIFEncodeError::WriteFailed;
+		return -1;
+	}
+
+	uint16 GIFStream::packPalette(const std::span<const Color> palette, int32& transparent) noexcept
+	{
+		transparent = -1;
+		for (size_t i = 0; i < palette.size(); ++i)
+		{
+			const Color color = palette[i];
+			m_rgb[i * 3] = color.r;
+			m_rgb[i * 3 + 1] = color.g;
+			m_rgb[i * 3 + 2] = color.b;
+			if (color.a == 0)
+			{
+				transparent = static_cast<int32>(i);
+			}
+		}
+
+		// パディングをまとめて渡し、cgif からの 1 バイトごとの書き込みを避ける。
+		const size_t count = std::bit_ceil(Max<size_t>(2, palette.size()));
+		std::fill((m_rgb.data() + palette.size() * 3), (m_rgb.data() + count * 3), uint8{ 0 });
+		return static_cast<uint16>(count);
+	}
+
+	bool GIFStream::openImpl(IWriter& writer, const Size size, const std::span<const Color> globalPalette,
+		const uint32 playCount, const bool animated) noexcept
+	{
+		cancel();
+		m_error = AnimatedGIFEncodeError::None_;
+		m_globalTransparent = -1;
+
+		// cgif の LZW バッファサイズ計算には 32 ビットの中間値がある。
+		static_assert((Image::MaxWidth <= 16384) && (Image::MaxHeight <= 16384));
+		if ((size.x <= 0) || (Image::MaxWidth < size.x) || (size.y <= 0) || (Image::MaxHeight < size.y))
+		{
+			return fail(AnimatedGIFEncodeError::InvalidSize);
+		}
+		if ((256 < globalPalette.size()) || (65'536 < playCount))
+		{
+			return fail(AnimatedGIFEncodeError::InvalidOptions);
+		}
+
+		CGIFRaw_Config config{};
+		config.pWriteFn = WriteChunk;
+		config.pContext = this;
+		config.width = static_cast<uint16>(size.x);
+		config.height = static_cast<uint16>(size.y);
+		if (animated)
+		{
+			// GIF のループ拡張は初回を含まない繰り返し数。1 回だけ再生するときは拡張を省く。
+			config.attrFlags = CGIF_RAW_ATTR_IS_ANIMATED;
+			if (playCount == 1)
+			{
+				config.attrFlags |= CGIF_RAW_ATTR_NO_LOOP;
+			}
+			else if (playCount != 0)
+			{
+				config.numLoops = static_cast<uint16>(playCount - 1);
+			}
+		}
+		if (not globalPalette.empty())
+		{
+			config.pGCT = m_rgb.data();
+			config.sizeGCT = packPalette(globalPalette, m_globalTransparent);
+		}
+
+		m_writer = &writer;
+		m_gif = ::cgif_raw_newgif(&config);
+		if (not m_gif)
+		{
+			// 書き込みの失敗はコールバックで記録済み。設定の検査後に残る失敗要因はメモリ確保。
+			return fail(AnimatedGIFEncodeError::OutOfMemory);
+		}
+		return true;
+	}
+
+	bool GIFStream::writeFrame(const std::span<uint8> indices, const std::span<const Color> localPalette,
+		const uint16 delay, const bool restoreBackground) noexcept
+	{
+		if (not m_gif)
+		{
+			return fail(AnimatedGIFEncodeError::NotOpen);
+		}
+
+		const auto& config = m_gif->config;
+		if ((indices.size() != (static_cast<size_t>(config.width) * config.height)) || (256 < localPalette.size())
+			|| (localPalette.empty() && (config.sizeGCT == 0)))
+		{
+			return fail(AnimatedGIFEncodeError::InvalidFrame);
+		}
+
+		CGIFRaw_FrameConfig frame{};
+		frame.width = config.width;
+		frame.height = config.height;
+		frame.pImageData = indices.data();
+		frame.delay = delay;
+		if (config.attrFlags & CGIF_RAW_ATTR_IS_ANIMATED)
+		{
+			frame.disposalMethod = static_cast<uint8>(restoreBackground ? DISPOSAL_METHOD_BACKGROUND : DISPOSAL_METHOD_LEAVE);
+		}
+
+		int32 transparent = m_globalTransparent;
+		if (not localPalette.empty())
+		{
+			// 共通パレットは open 時に出力済みなので同じ領域を再利用できる。
+			frame.pLCT = m_rgb.data();
+			frame.sizeLCT = packPalette(localPalette, transparent);
+		}
+		if (0 <= transparent)
+		{
+			frame.attrFlags = CGIF_RAW_FRAME_ATTR_HAS_TRANS;
+			frame.transIndex = static_cast<uint8>(transparent);
+		}
+
+		const auto result = ::cgif_raw_addframe(m_gif, &frame);
+		if (result != CGIF_OK)
+		{
+			return fail((result == CGIF_EALLOC) ? AnimatedGIFEncodeError::OutOfMemory : AnimatedGIFEncodeError::EncodeFailed);
+		}
+		return true;
+	}
+
+	bool GIFStream::close() noexcept
+	{
+		if (not m_gif)
+		{
+			return (m_error == AnimatedGIFEncodeError::None_);
+		}
+		if (m_gif->curResult == CGIF_PENDING)
+		{
+			return fail(AnimatedGIFEncodeError::NoFrames);
+		}
+
+		const auto result = ::cgif_raw_close(m_gif);
+		m_gif = nullptr;
+		m_writer = nullptr;
+		if (result != CGIF_OK)
+		{
+			return fail(AnimatedGIFEncodeError::WriteFailed);
+		}
+		return true;
+	}
+
+	void GIFStream::cancel() noexcept
+	{
+		// cgif_raw_close は解放時に必ず終端を書こうとするため、先に出力先を切り離す。
+		m_writer = nullptr;
+		if (m_gif)
+		{
+			::cgif_raw_close(m_gif);
+			m_gif = nullptr;
+		}
+	}
+
+	bool GIFStream::fail(const AnimatedGIFEncodeError error) noexcept
+	{
+		if (m_error == AnimatedGIFEncodeError::None_)
+		{
+			m_error = error;
+		}
+		cancel();
+		return false;
 	}
 
 	bool WriteGIF(IWriter& writer, const Size size, const std::span<const Color> palette, const std::span<uint8> indices)
 	{
-		// cgif の LZW バッファサイズ計算には 32 ビットの中間値がある。
-		static_assert((Image::MaxWidth <= 16384) && (Image::MaxHeight <= 16384));
-		if ((size.x <= 0) || (Image::MaxWidth < size.x) || (size.y <= 0) || (Image::MaxHeight < size.y)
-			|| (indices.size() != static_cast<size_t>(size.x * size.y)) || palette.empty() || (256 < palette.size()))
+		if (palette.empty() || (indices.size() != (static_cast<size_t>(size.x) * static_cast<size_t>(size.y))))
 		{
 			return false;
 		}
 
-		CGIFRaw_FrameConfig frame{};
-		std::array<uint8, 256 * 3> rgb{};
-		for (size_t i = 0; i < palette.size(); ++i)
-		{
-			const Color color = palette[i];
-			rgb[i * 3] = color.r;
-			rgb[i * 3 + 1] = color.g;
-			rgb[i * 3 + 2] = color.b;
-			if (color.a == 0)
-			{
-				frame.attrFlags = CGIF_RAW_FRAME_ATTR_HAS_TRANS;
-				frame.transIndex = static_cast<uint8>(i);
-			}
-		}
-
-		GIFOutput output{ writer };
-		CGIFRaw_Config config{};
-		config.pWriteFn = WriteGIFChunk;
-		config.pContext = &output;
-		config.width = static_cast<uint16>(size.x);
-		config.height = static_cast<uint16>(size.y);
-		config.pGCT = rgb.data();
-		// パディングをまとめて渡し、cgif からの 1 バイトごとの書き込みを避ける。
-		config.sizeGCT = static_cast<uint16>(std::bit_ceil(Max<size_t>(2, palette.size())));
-		CGIFRaw* const gif = ::cgif_raw_newgif(&config);
-		if (not gif)
-		{
-			return false;
-		}
-
-		frame.width = config.width;
-		frame.height = config.height;
-		frame.pImageData = indices.data();
-		const bool added = (::cgif_raw_addframe(gif, &frame) == CGIF_OK);
-		const bool closed = (::cgif_raw_close(gif) == CGIF_OK);
-		return (added && closed);
+		GIFStream stream;
+		return (stream.openImpl(writer, size, palette, 1, false)
+			&& stream.writeFrame(indices, {}, 0, false)
+			&& stream.close());
 	}
 }

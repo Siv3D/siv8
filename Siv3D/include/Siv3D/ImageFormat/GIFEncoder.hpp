@@ -10,8 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
+# include <Siv3D/AnimatedGIFOptions.hpp>
+# include <Siv3D/AnimatedImage.hpp>
 # include <Siv3D/IImageEncoder.hpp>
-# include <Siv3D/ImageDither.hpp>
 
 namespace s3d
 {
@@ -49,10 +50,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief GIF 静止画のエンコーダ
-	/// @remark 透明と判定された画素の RGB は破棄します。透明色を含めて GIFEncodeOptions::maxColors 以内なら
+	/// @brief GIF 静止画とアニメーション GIF のエンコーダ
+	/// @remark 静止画では透明と判定された画素の RGB は破棄します。透明色を含めて GIFEncodeOptions::maxColors 以内なら
 	/// 不透明部分の RGB をそのまま保存し、それを超える場合に減色します。乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
-	/// @remark 設定を省略すると GIFEncodeOptions{} を使います。空の画像や無効な色数・ディザリング方式では書き込みを行いません。
+	/// @remark 静止画の既定は GIFEncodeOptions{}、アニメーションの既定は AnimatedGIFEncodeOptions{} です。
+	/// 空の画像や無効な色数・ディザリング方式では書き込みを行いません。
 	/// 書き込み中に失敗した場合は、出力先にデータの一部が残ることがあります。
 	class GIFEncoder final : public IImageEncoder
 	{
@@ -141,5 +143,33 @@ namespace s3d
 		/// @return エンコードされたデータ。失敗した場合は空の Blob
 		[[nodiscard]]
 		Blob encode(const Image& image, const GIFEncodeOptions& options) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	AnimatedImage
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @anchor animated_gif_encode
+		/// @brief アニメーション GIF を保存します。失敗した場合は既存のファイルを保持します。
+		/// @param animation 同じサイズの空でないフレームを 1 枚以上持つアニメーション。総再生回数は 0（無限）または 1～65,536 です。
+		/// @param path 保存先のファイルパス。使用できるパスと親ディレクトリの扱いは @ref animated_gif_open と同じです。
+		/// @param options 保存設定。既定はアルファ乗算済みの入力、共通パレット、Ordered です。
+		/// @return 保存に成功した場合は true
+		/// @remark 表示時間は各フレーム 0～655.35 秒で、累積時間を 10 ms 単位に丸めます。1 枚だけのときは 1 回再生として保存します。
+		/// @remark 全フレームをメモリに保持できない場合は AnimatedGIFWriter で順次出力できます。
+		/// @see @ref animated_gif_options
+		bool save(const AnimatedImage& animation, FilePathView path, const AnimatedGIFEncodeOptions& options = {}) const;
+
+		/// @brief アニメーション GIF を writer の現在位置から書き込みます。途中で失敗すると書き込んだデータは残ります。
+		/// @return 終端まで書き込めた場合は true
+		/// @see @ref animated_gif_encode
+		bool encode(const AnimatedImage& animation, IWriter& writer, const AnimatedGIFEncodeOptions& options = {}) const;
+
+		/// @brief アニメーション GIF をメモリ上に作成します。
+		/// @return エンコードされたデータ。失敗した場合は空の Blob
+		/// @see @ref animated_gif_encode
+		[[nodiscard]]
+		Blob encode(const AnimatedImage& animation, const AnimatedGIFEncodeOptions& options = {}) const;
 	};
 }

@@ -10,7 +10,8 @@
 - [QR コードの生成](#qr-コードの生成) と v0.6 からの移行。
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [TIFF](#tiff-画像の読み込みと保存) の可逆圧縮、アルファ、16 ビットの画素値。
-- [減色と共通パレット](#減色と共通パレット)、[GIF](#gif-静止画の読み込みと保存) の透明色と色数指定。
+- [減色と共通パレット](#減色と共通パレット)、[静止 GIF](#gif-静止画の読み込みと保存) の透明色と色数指定、
+  [アニメーション GIF](#アニメーション-gif-の出力) の一括保存と逐次出力。
 - [WebP](#webp-静止画の読み込みと保存) の可逆保存と写真向けの画質指定。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
@@ -491,8 +492,51 @@ GIF 保存では [共通の減色処理](#減色と共通パレット) からイ
 指定色数に収まる場合は 1 回の走査でインデックスを確定する。
 [cgif](../development/third-party.md#cgif) は GIF の構築と LZW 圧縮を担当する。
 検証には `--test-case=ImageQuantization.*,*GIF*` で [減色](../../Test/Test_ImageQuantization.cpp)、
-[静止画](../../Test/Test_GIF.cpp) と
-[アニメーション読み込み](../../Test/Test_AnimatedImage.cpp) を合わせて実行する。
+[静止画](../../Test/Test_GIF.cpp)、アニメーションの
+[読み込み](../../Test/Test_AnimatedImage.cpp) と [出力](../../Test/Test_AnimatedGIF.cpp) を合わせて実行する。
+
+## アニメーション GIF の出力
+
+[AnimatedImage](../../Siv3D/include/Siv3D/AnimatedImage.hpp) がある場合は
+`GIFEncoder{}.save(animation, U"output.gif")` で一括保存できる。
+`GIFEncoder{}.encode(animation)` は `Blob` を返し、`encode(animation, writer)` は
+`IWriter` の現在位置から書き込む。各フレームには同じ寸法の合成済み画像を渡す。
+
+生成しながら保存する場合やスプライトシートの一部を順に使う場合は、
+[AnimatedGIFWriter](../../Siv3D/include/Siv3D/AnimatedGIFWriter.hpp) に 1 枚ずつ渡す。
+次の例は横に 8 コマ並べた画像から切り出し用の中間画像を作らずに出力する。
+
+```cpp
+bool SaveSpriteAnimation(const Image& sheet)
+{
+    AnimatedGIFWriter gif{ U"sprite.gif", Size{ 64, 64 } };
+    if (not gif) { return false; }
+
+    for (int32 i = 0; i < 8; ++i)
+    {
+        if (not gif.writeFrame(sheet(i * 64, 0, 64, 64), 100ms)) { return false; }
+    }
+
+    return gif.close();
+}
+```
+
+`writeFrame()` から戻れば入力画像を再利用できる。ファイルは `close()` の成功で確定し、
+失敗・破棄・`cancel()` では既存ファイルを保持する。借用した `IWriter` には出力途中のデータが残り得る。
+
+- [保存設定](../../Siv3D/include/Siv3D/AnimatedGIFOptions.hpp) の既定は乗算済み入力、256 色、Ordered。
+  固定背景のちらつきを抑えるには一括保存の既定の共通パレットを使う。場面ごとに配色が大きく
+  変わる場合は `GIFPaletteMode::PerFrame` を選ぶ。逐次出力は既定でフレーム別に減色する。
+  `palette` に未乗算 RGB を指定すると、パレットの自動生成より優先して全フレームで配色と探索表を共有する。
+- 既定ではアルファ値 128 未満を透明にする。透明な画素を含む場合は、直前の不透明なコマの
+  色が残らないよう、全コマで透明色を 1 色確保し、表示後に背景を復元する。
+  逐次出力では後続のコマが未定なので、不透明な動画で全色を使うには `alphaThreshold = 0` を指定する。
+- 表示時間は累積で 10 ms 単位に丸める。`(30_Hz).period()` なら 30、40、30 ms を繰り返し、
+  30 枚で 1 秒になる。`playCount` は初回を含む総再生回数で、0 は無限再生。
+  一括保存は `animation.playCount`（1 枚なら 1 回）、逐次出力は既定で無限再生になる。
+
+出力を変更したときは不透明から透明への切り替えとループ境界を含め、合成後の画素と表示時間を
+Wuffs と独立したデコーダ（ImageIO や Pillow など）でも比較する。透明画素の RGB は比較から除く。
 
 ## WebP 静止画の読み込みと保存
 

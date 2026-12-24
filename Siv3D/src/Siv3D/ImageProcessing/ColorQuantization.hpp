@@ -38,7 +38,8 @@ namespace s3d::detail::ImageProcessing
 
 	// 透過色を含めて 2～256 色を上限とする。複数のビューから 1 つのパレットを作成できる。
 	[[nodiscard]]
-	std::vector<Color> BuildPalette(std::span<const ImageView> images, size_t maxColors, uint8 alphaThreshold);
+	std::vector<Color> BuildPalette(std::span<const ImageView> images, size_t maxColors, uint8 alphaThreshold,
+		IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No);
 
 	// 指定パレットの探索表と誤差バッファを次の画像にも使う。透過色は最大 1 色。
 	class ColorMapper
@@ -52,7 +53,8 @@ namespace s3d::detail::ImageProcessing
 		void map(ImageView src, MutableImageView dst, IsAlphaPremultiplied premultiplied, ImageDither dither);
 
 		[[nodiscard]]
-		bool map(ImageView image, std::span<uint8> indices, uint8 alphaThreshold, ImageDither dither);
+		bool map(ImageView image, std::span<uint8> indices, uint8 alphaThreshold, ImageDither dither,
+			IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No);
 
 	private:
 
@@ -82,7 +84,9 @@ namespace s3d::detail::ImageProcessing
 	};
 
 	// 単一画像では、全色が収まれば最初の走査だけでインデックスまで確定する。
+	// reserveTransparent は不透明なフレームにも透明色を予約し、背景復元に使う。
 	[[nodiscard]]
 	std::vector<Color> Quantize(ImageView image, std::span<uint8> indices, size_t maxColors,
-		uint8 alphaThreshold, ImageDither dither);
+		uint8 alphaThreshold, ImageDither dither, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No,
+		bool reserveTransparent = false);
 }

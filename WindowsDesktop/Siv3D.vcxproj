@@ -24,6 +24,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AACQuality.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AlignedAllocator.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Anchor.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedGIFOptions.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedGIFWriter.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImage.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageDecodeError.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AnimatedImageDecodeOptions.hpp" />
@@ -2221,6 +2223,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFWriter.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\SivAnimatedGIFWriter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\JPEG\JPEGDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\JPEG\JPEGEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\PNGDecoder.cpp" />

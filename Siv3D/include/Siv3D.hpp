@@ -863,7 +863,7 @@
 # include <Siv3D/ImageFormat/BMPDecoder.hpp> // BMP 画像の読み込み
 # include <Siv3D/ImageFormat/BMPEncoder.hpp> // BMP 画像の書き出し
 # include <Siv3D/ImageFormat/GIFDecoder.hpp> // GIF 画像の読み込み
-# include <Siv3D/ImageFormat/GIFEncoder.hpp> // GIF 静止画の保存、減色と透明度の設定
+# include <Siv3D/ImageFormat/GIFEncoder.hpp> // GIF 静止画の保存とアニメーション GIF の一括保存
 # include <Siv3D/ImageFormat/TGADecoder.hpp> // TGA 画像の読み込み
 # include <Siv3D/ImageFormat/TGAEncoder.hpp> // TGA 画像の書き出し
 # include <Siv3D/PPMType.hpp> // PPM・PGM・PBM のテキスト形式とバイナリ形式
@@ -888,7 +888,8 @@
 # include <Siv3D/AnimatedImageReadResult.hpp> // 1 フレームの読み込み結果
 # include <Siv3D/AnimatedImageReadStatus.hpp> // フレームの読み込み状態（成功・終端・エラー）
 # include <Siv3D/AnimatedImageDecodeError.hpp> // アニメーション画像のデコード失敗の原因
-//# include <Siv3D/AnimatedGIFWriter.hpp>
+# include <Siv3D/AnimatedGIFOptions.hpp> // アニメーション GIF のパレット・減色の設定と書き出しエラー
+# include <Siv3D/AnimatedGIFWriter.hpp> // アニメーション GIF を 1 フレームずつ書き出す
 
 // SVG
 # include <Siv3D/SVG.hpp> // SVG ファイルや文字列の読み込みと画像化（SVG::render）

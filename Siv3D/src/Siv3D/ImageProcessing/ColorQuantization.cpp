@@ -36,6 +36,7 @@ namespace s3d::detail::ImageProcessing
 		}
 
 		// GIF では透明色を 1 色確保する。画像処理では透明画素を集計から除き、元のアルファ値を保持する。
+		template <bool Premultiplied>
 		struct IndexedOutput
 		{
 			static constexpr bool Indexed = true;
@@ -43,7 +44,10 @@ namespace s3d::detail::ImageProcessing
 			std::span<uint8> indices;
 
 			[[nodiscard]] uint8 weight(const Color c) const noexcept { return (alphaThreshold <= c.a); }
-			[[nodiscard]] Color straight(const Color c) const noexcept { return c; }
+			[[nodiscard]] Color straight(const Color c) const noexcept
+			{
+				return ((Premultiplied && (c.a != 255)) ? ImageAlpha::Unpremultiply(c) : c);
+			}
 			[[nodiscard]] uint8* row(const int32 y, const int32 width) const noexcept { return (indices.data() + y * width); }
 		};
 
@@ -65,7 +69,7 @@ namespace s3d::detail::ImageProcessing
 		template <class Output>
 		[[nodiscard]]
 		static bool ExactPalette(const std::span<const ImageView> images, const size_t maxColors,
-			const Output& output, std::vector<Color>& colors)
+			const Output& output, std::vector<Color>& colors, const bool reserveTransparent)
 		{
 			std::array<uint16, 512> slots{};
 			colors.reserve(maxColors);
@@ -73,6 +77,11 @@ namespace s3d::detail::ImageProcessing
 			if constexpr (Output::Indexed)
 			{
 				dst = output.indices.data();
+				if (reserveTransparent)
+				{
+					colors.emplace_back(0, 0);
+					slots[0] = 1; // RGBA = 0 のハッシュ位置
+				}
 			}
 
 			for (const auto image : images)
@@ -380,17 +389,33 @@ namespace s3d::detail::ImageProcessing
 
 		template <class Output>
 		[[nodiscard]]
-		static GeneratedPalette MakePalette(const std::span<const ImageView> images, const size_t maxColors, const Output& output)
+		static GeneratedPalette MakePalette(const std::span<const ImageView> images, const size_t maxColors,
+			const Output& output, const bool reserveTransparent = false)
 		{
 			std::vector<Color> colors;
-			if (ExactPalette(images, maxColors, output, colors))
+			if (ExactPalette(images, maxColors, output, colors, reserveTransparent))
 			{
 				return{ std::move(colors), true };
 			}
 
-			bool transparent = false;
+			bool transparent = reserveTransparent;
 			auto samples = Histogram(images, output, transparent);
-			return{ Reduce(samples, maxColors, transparent), false };
+			auto reduced = Reduce(samples, maxColors, transparent);
+			if (reserveTransparent && not reduced.empty())
+			{
+				std::rotate(reduced.begin(), (reduced.end() - 1), reduced.end());
+			}
+			return{ std::move(reduced), false };
+		}
+
+		[[nodiscard]]
+		static GeneratedPalette MakeIndexedPalette(const std::span<const ImageView> images, const size_t maxColors,
+			const uint8 alphaThreshold, const std::span<uint8> indices, const IsAlphaPremultiplied premultiplied,
+			const bool reserveTransparent = false)
+		{
+			return (premultiplied
+				? MakePalette(images, maxColors, IndexedOutput<true>{ alphaThreshold, indices }, reserveTransparent)
+				: MakePalette(images, maxColors, IndexedOutput<false>{ alphaThreshold, indices }, reserveTransparent));
 		}
 	}
 
@@ -401,14 +426,14 @@ namespace s3d::detail::ImageProcessing
 	}
 
 	std::vector<Color> BuildPalette(const std::span<const ImageView> images, const size_t maxColors,
-		const uint8 alphaThreshold)
+		const uint8 alphaThreshold, const IsAlphaPremultiplied premultiplied)
 	{
 		if (images.empty() || (maxColors < 2) || (256 < maxColors))
 		{
 			return{};
 		}
 
-		return MakePalette(images, maxColors, IndexedOutput{ alphaThreshold, {} }).colors;
+		return MakeIndexedPalette(images, maxColors, alphaThreshold, {}, premultiplied).colors;
 	}
 
 	ColorMapper::ColorMapper(const std::span<const Color> palette, const Alpha alpha)
@@ -525,14 +550,16 @@ namespace s3d::detail::ImageProcessing
 	}
 
 	bool ColorMapper::map(const ImageView image, const std::span<uint8> indices,
-		const uint8 alphaThreshold, const ImageDither dither)
+		const uint8 alphaThreshold, const ImageDither dither, const IsAlphaPremultiplied premultiplied)
 	{
 		if (not image || (image.pixelCount() != indices.size()) || m_palette.empty())
 		{
 			return false;
 		}
 
-		return mapImpl(image, IndexedOutput{ alphaThreshold, indices }, dither);
+		return (premultiplied
+			? mapImpl(image, IndexedOutput<true>{ alphaThreshold, indices }, dither)
+			: mapImpl(image, IndexedOutput<false>{ alphaThreshold, indices }, dither));
 	}
 
 	void ColorMapper::map(const ImageView src, const MutableImageView dst,
@@ -651,15 +678,16 @@ namespace s3d::detail::ImageProcessing
 	}
 
 	std::vector<Color> Quantize(const ImageView image, const std::span<uint8> indices,
-		const size_t maxColors, const uint8 alphaThreshold, const ImageDither dither)
+		const size_t maxColors, const uint8 alphaThreshold, const ImageDither dither,
+		const IsAlphaPremultiplied premultiplied, const bool reserveTransparent)
 	{
 		if (not image || (indices.size() != image.pixelCount()) || (maxColors < 2) || (256 < maxColors))
 		{
 			return{};
 		}
 
-		auto palette = MakePalette({ &image, 1 }, maxColors, IndexedOutput{ alphaThreshold, indices });
-		if (not palette.exact && not ColorMapper{ palette.colors }.map(image, indices, alphaThreshold, dither))
+		auto palette = MakeIndexedPalette({ &image, 1 }, maxColors, alphaThreshold, indices, premultiplied, reserveTransparent);
+		if (not palette.exact && not ColorMapper{ palette.colors }.map(image, indices, alphaThreshold, dither, premultiplied))
 		{
 			return{};
 		}

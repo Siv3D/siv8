@@ -29,6 +29,7 @@
     <ClCompile Include="..\Test\Test_ArrayParallel.cpp" />
     <ClCompile Include="..\Test\Test_ArrayException.cpp" />
     <ClCompile Include="..\Test\Test_ArrayModel.cpp" />
+    <ClCompile Include="..\Test\Test_AnimatedGIF.cpp" />
     <ClCompile Include="..\Test\Test_AnimatedImage.cpp" />
     <ClCompile Include="..\Test\Test_AppAutomation.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
