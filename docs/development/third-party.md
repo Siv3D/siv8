@@ -185,6 +185,22 @@ overload viable with braces, so the compiler tries to convert the reserve tag to
   Preserve the [dispatch checks](../physics2d/performance.md#x64-の配布条件)
   when upgrading and validate on a host without AVX2.
 
+## cgif
+
+Copy `inc/cgif.h`, `inc/cgif_raw.h`, `src/cgif_raw.c` and `LICENSE` from the
+[release](https://github.com/dloebl/cgif/tree/v0.5.3) into
+[`ThirdParty/cgif`](../../Siv3D/src/ThirdParty/cgif/). Compile only the raw C
+encoder. It consumes indexed pixels synchronously, avoiding the high-level
+frame queue's extra copy. Its internal API can change on upgrades.
+
+Keep the local allocation checks in [`LZW_GenerateStream`](../../Siv3D/src/ThirdParty/cgif/cgif_raw.c)
+until upstream handles failures for the state, dictionary, codes and packed
+bytes. All partial allocations must be released before returning `CGIF_EALLOC`.
+The upper bound for the number of codes, including dictionary resets, is
+`pixels + 2 + pixels / (4096 - 256 - 2)`. At 16,384 × 16,384, multiplying this
+by 12 still fits the encoder's 32-bit intermediate. Recheck the bound if the
+image limits change.
+
 ## Expat
 
 - Copy `COPYING` and the required files from the release's `lib/` directory into

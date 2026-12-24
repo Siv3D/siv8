@@ -853,6 +853,9 @@
     <ClCompile Include="..\Test\Test_WebP.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_GIF.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_AudioCodecIO.cpp">
       <Filter>Test</Filter>
     </ClCompile>

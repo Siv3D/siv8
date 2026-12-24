@@ -10,6 +10,7 @@ Name | Version
 [Boost](https://www.boost.org/) | 1.90.0 + [local Geometry extension](docs/development/third-party.md#boost)
 [Box2D](https://github.com/erincatto/box2d) | v3.2.0 + [selected fixes](docs/development/third-party.md#box2d)
 [BudouX](https://github.com/google/budoux) | 0.11.0 (Japanese model)
+[cgif](https://github.com/dloebl/cgif) | v0.5.3 + [allocation checks](docs/development/third-party.md#cgif)
 [Changa One Italic](https://fonts.google.com/specimen/Changa+One) | Version 1.003
 [CoreRT](https://github.com/dotnet/corert) | 
 [cpu_features](https://github.com/google/cpu_features) | v0.11.0

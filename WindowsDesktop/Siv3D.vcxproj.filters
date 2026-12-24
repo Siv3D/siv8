@@ -304,6 +304,9 @@
     <Filter Include="src\Siv3D\CPUInfo">
       <UniqueIdentifier>{f284a74a-e8e9-4b58-a8a3-9620a6095f8b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\ThirdParty\cgif">
+      <UniqueIdentifier>{e07c9c57-49f6-4a5a-bd39-9c736a4305ef}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\ThirdParty\cpu_features">
       <UniqueIdentifier>{399ad904-572f-457a-8eaf-f96f6ce62326}</UniqueIdentifier>
     </Filter>
@@ -2448,6 +2451,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\CPUInfo.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\cgif\cgif.h">
+      <Filter>src\ThirdParty\cgif</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\cgif\cgif_raw.h">
+      <Filter>src\ThirdParty\cgif</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\cpu_features\cpuinfo_x86.h">
       <Filter>src\ThirdParty\cpu_features</Filter>
     </ClInclude>
@@ -2979,8 +2988,14 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\GIFDecoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\GIFEncoder.hpp">
+      <Filter>include\Siv3D\ImageFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\BMP\BMPHeader.hpp">
       <Filter>src\Siv3D\ImageFormat\BMP</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFWriter.hpp">
+      <Filter>src\Siv3D\ImageFormat\GIF</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFormat\BMPEncoder.hpp">
       <Filter>include\Siv3D\ImageFormat</Filter>
@@ -5499,6 +5514,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageProcessing\ImageProcessingCommon.hpp">
       <Filter>src\Siv3D\ImageProcessing</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageProcessing\ColorQuantization.hpp">
+      <Filter>src\Siv3D\ImageProcessing</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\TextStyle.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -7502,6 +7520,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\CPUInfo\SivCPUInfo.cpp">
       <Filter>src\Siv3D\CPUInfo</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\cgif\cgif_raw.c">
+      <Filter>src\ThirdParty\cgif</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\cpu_features\impl_x86_windows.c">
       <Filter>src\ThirdParty\cpu_features</Filter>
     </ClCompile>
@@ -7860,6 +7881,12 @@
       <Filter>src\Siv3D\ImageFormat\BMP</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFDecoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\GIF</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFEncoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\GIF</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFWriter.cpp">
       <Filter>src\Siv3D\ImageFormat\GIF</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageEncoder\ImageEncoderFactory.cpp">
@@ -8871,6 +8898,9 @@
       <Filter>src\Siv3D\ImageFormat\BCn</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageProcessing.cpp">
+      <Filter>src\Siv3D\ImageProcessing</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\ColorQuantization.cpp">
       <Filter>src\Siv3D\ImageProcessing</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageContours.cpp">
@@ -9896,6 +9926,9 @@
     </Text>
     <Text Include="..\Siv3D\src\ThirdParty\box2d\LICENSE">
       <Filter>src\ThirdParty\box2d</Filter>
+    </Text>
+    <Text Include="..\Siv3D\src\ThirdParty\cgif\LICENSE">
+      <Filter>src\ThirdParty\cgif</Filter>
     </Text>
     <Text Include="..\Siv3D\src\ThirdParty\zstd\LICENSE">
       <Filter>src\ThirdParty\zstd</Filter>

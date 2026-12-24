@@ -369,6 +369,12 @@ APACHE_2_LICENSE
 },
 
 {
+R"-(cgif)-",
+R"-(Copyright (c) 2021-2023, Daniel Löbl <dloebl.2000@gmail.com>)-",
+MIT_LICENSE
+},
+
+{
 R"-(Changa One Italic)-",
 R"-(Copyright (c) 2011, Eduardo Tunni (http://www.tipo.net.ar),
 with Reserved Font Name "Changa")-",

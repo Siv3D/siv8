@@ -10,6 +10,7 @@
 - [QR コードの生成](#qr-コードの生成) と v0.6 からの移行。
 - [PPM・PGM・PBM](#ppm-画像の読み込みと保存) の入出力、v0.6 からの移行と性能測定。
 - [TIFF](#tiff-画像の読み込みと保存) の可逆圧縮、アルファ、16 ビットの画素値。
+- [GIF](#gif-静止画の読み込みと保存) の透明色、減色、ディザリング。
 - [WebP](#webp-静止画の読み込みと保存) の可逆保存と写真向けの画質指定。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
@@ -443,6 +444,41 @@ Reader の現在位置をオフセットの基準とし、先読みで入出力�
 libtiff 内部の割り当てにもハンドルごとに 1 回 256 MiB、合計 512 MiB の上限を設けている。
 
 [TIFF のテスト](../../Test/Test_TIFF.cpp) は `TIFF.*` で実行できる。
+
+## GIF 静止画の読み込みと保存
+
+`Image{ U"input.gif" }` は [GIFDecoder](../../Siv3D/include/Siv3D/ImageFormat/GIFDecoder.hpp)
+と Wuffs で GIF87a・GIF89a を読み込む。アニメーションの場合は先頭の合成済みフレームを返す。
+全フレームが必要なら [DecodeAnimatedImage](../../Siv3D/include/Siv3D/AnimatedImageDecoder.hpp)、
+逐次読み込みには [AnimatedImageReader](../../Siv3D/include/Siv3D/AnimatedImageReader.hpp) を使う。
+
+- `image.save(U"output.gif")` と `ImageEncoder::Encode(image, ImageFormat::GIF)` は
+  静止画を出力する。アルファ値 0～127 を透明、128～255 を不透明にする。
+  半透明を含む素材から色を取り出すときは `Image{ path, PremultiplyAlpha::No }` で読み込む。
+- 不透明な画像は 256 色まで、透明色を含む画像は不透明部分の 255 色まで RGB を維持する。
+  それを超える場合は既定で Floyd–Steinberg 法を使う。透明画素の RGB は保存されない。
+- [GIFEncoder](../../Siv3D/include/Siv3D/ImageFormat/GIFEncoder.hpp) で設定を変えられる。
+  例えば `GIFEncoder{}.save(image, path, GIFEncodeOptions{ .dither = GIFDither::None_, .alphaThreshold = 255 })`
+  は平坦な塗りに模様を加えず、完全に不透明な画素だけを残す。
+
+### パレットの生成と再利用
+
+[減色処理](../../Siv3D/src/Siv3D/ImageProcessing/ColorQuantization.hpp) は
+`ImageView` から色を集計し、インデックスを呼び出し側のバッファに書く。
+単一画像がパレットに収まる場合は 1 回の走査で完了する。多色画像では色の出現頻度を使って
+RGB の二乗誤差が最も減る位置で分割し、最近傍への再割り当てと重心の補正を行う。
+入力色が多い場合は集計を各成分 5 ビットの区画にまとめる。各区画の代表色には元の RGB の平均を使い、
+最後の色選択では 8 ビットの各成分で距離を比較する。
+
+連続する画像の色を安定させるには、複数のビューから `BuildPalette` で共通パレットを作り、
+`PaletteMapper` の探索表と作業バッファを再利用する。同じ座標の同じ色は、ディザなしと
+Ordered では同じ色に変換される。Ordered のパターンはビューの左上が基準。
+Floyd–Steinberg はフレーム内の周囲の色が変わると結果も変わり得る。
+
+[cgif](../development/third-party.md#cgif) はパレットとインデックスから GIF と LZW 圧縮を担当する。
+パレットの生成は独立させ、少色画像の完全一致と固定パレットの指定を両立させている。
+検証には `--test-case=*GIF*` で [静止画](../../Test/Test_GIF.cpp) と
+[アニメーション読み込み](../../Test/Test_AnimatedImage.cpp) を合わせて実行する。
 
 ## WebP 静止画の読み込みと保存
 

@@ -860,7 +860,7 @@
 # include <Siv3D/ImageFormat/BMPDecoder.hpp> // BMP 画像の読み込み
 # include <Siv3D/ImageFormat/BMPEncoder.hpp> // BMP 画像の書き出し
 # include <Siv3D/ImageFormat/GIFDecoder.hpp> // GIF 画像の読み込み
-//# include <Siv3D/ImageFormat/GIFEncoder.hpp>
+# include <Siv3D/ImageFormat/GIFEncoder.hpp> // GIF 静止画の保存、減色と透明度の設定
 # include <Siv3D/ImageFormat/TGADecoder.hpp> // TGA 画像の読み込み
 # include <Siv3D/ImageFormat/TGAEncoder.hpp> // TGA 画像の書き出し
 # include <Siv3D/PPMType.hpp> // PPM・PGM・PBM のテキスト形式とバイナリ形式

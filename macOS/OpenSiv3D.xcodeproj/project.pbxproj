@@ -134,6 +134,7 @@
 		82ECD108875046A1A2432DF3 /* Test_PPM.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 74C2376EB4D644A0A3843331 /* Test_PPM.cpp */; };
 		9F5B70821F07478194CBF228 /* Test_TIFF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 17280671A073453BB4F84451 /* Test_TIFF.cpp */; };
 		7004256E6C024F76AECD23C8 /* Test_WebP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A4D02EFE24004F55826C594A /* Test_WebP.cpp */; };
+		ABBA9A7DA8E14BDC901FF407 /* Test_GIF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 91408B0C8A1D420FA5FDC8AB /* Test_GIF.cpp */; };
 		AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */; };
 		6AD339A110194FC098CE3360 /* Test_MetalInternalTexture2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1D304A71C72D4F6B85DBAEF6 /* Test_MetalInternalTexture2D.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		6B33913B595F8CB0EDBA09B1 /* Test_BigInt.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B369622B957860456E509653 /* Test_BigInt.cpp */; };
@@ -809,6 +810,7 @@
 		F90DA0712D1A934E0003E1E8 /* TextureFactory.mm in Sources */ = {isa = PBXBuildFile; fileRef = F90DA0692D1A934E0003E1E8 /* TextureFactory.mm */; };
 		F90F2BE02D91749500CC89CA /* Test_BinaryFileReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90F2BDF2D91749500CC89CA /* Test_BinaryFileReader.cpp */; };
 		F90F2BE32D91861F00CC89CA /* SivImageProcessing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90F2BE12D91861F00CC89CA /* SivImageProcessing.cpp */; };
+		4AD05E1F704B40638944F1CB /* ColorQuantization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0FF1C7C34BFD4F98B80A691C /* ColorQuantization.cpp */; };
 		132A4966513E423995F972D9 /* SivImageContours.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23183B0B5C2441C9A4CBD9B0 /* SivImageContours.cpp */; };
 		907A0C814DB5476E86596CBC /* SivImageMask.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CF6AB579DCF94921A34C7CFC /* SivImageMask.cpp */; settings = {COMPILER_FLAGS = "$(SIV3D_IMAGE_PROCESSING_OPTIMIZATION)"; }; };
 		EB9A01460FA24A35A17473A8 /* SivAlphaSampler2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D99FB58F4A764C8EB493CB66 /* SivAlphaSampler2D.cpp */; };
@@ -1134,6 +1136,8 @@
 		F943AAE42E2A0A3F001B4D43 /* ImagePainting.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAE12E2A0A3F001B4D43 /* ImagePainting.hpp */; };
 		F9B800013034000000000006 /* ImageRegion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B800013034000000000005 /* ImageRegion.hpp */; };
 		21ED438F362248BA83D45AE2 /* ImageProcessingCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */; };
+		BDE0AAB38A15427FA5743949 /* ColorQuantization.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 29AD253272B64A889355BA01 /* ColorQuantization.hpp */; };
+		4630E415E43A47A4AFBFBDED /* GIFWriter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = DAF760CAB1E74F32909448CA /* GIFWriter.hpp */; };
 		F943AAE62E2A0A5F001B4D43 /* TextStyle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAE52E2A0A5F001B4D43 /* TextStyle.hpp */; };
 		F943AAE82E2A0A73001B4D43 /* TextStyle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAE72E2A0A73001B4D43 /* TextStyle.ipp */; };
 		C1B340C25CBA4DC39F6E6C7D /* SceneConfig.ipp in Headers */ = {isa = PBXBuildFile; fileRef = B3F60D9574A844F08D6F4F06 /* SceneConfig.ipp */; };
@@ -2582,7 +2586,10 @@
 		F9AAE2CC2EF0749B00DE1655 /* PerlinNoise.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9AAE2CB2EF0749B00DE1655 /* PerlinNoise.ipp */; };
 		F9AB00013020000000000001 /* AnimatedImage.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB00013020000000000002 /* AnimatedImage.hpp */; };
 		F9AB00013020000000000003 /* GIFDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB00013020000000000004 /* GIFDecoder.hpp */; };
+		0225CEB6DF1A484EAC3258D9 /* GIFEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 035240CDEF1649EDB86EA7E8 /* GIFEncoder.hpp */; };
 		F9AB00013020000000000005 /* GIFDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AB00013020000000000006 /* GIFDecoder.cpp */; };
+		8F1EDDC39ACB43D8A7B6744D /* GIFEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 908E27FB383F4C60A457619B /* GIFEncoder.cpp */; };
+		84CCBF387AB64941A159B6EE /* GIFWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06CC0E9BC5B4EFEA052EE95 /* GIFWriter.cpp */; };
 		F9AB00013020000000000008 /* WuffsCodecs.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB00013020000000000009 /* WuffsCodecs.hpp */; };
 		F9AB0001302000000000000A /* Test_AnimatedImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AB0001302000000000000B /* Test_AnimatedImage.cpp */; };
 		F9AB0001302000000000000C /* AnimatedImageFrame.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9AB0001302000000000000D /* AnimatedImageFrame.hpp */; };
@@ -2825,8 +2832,11 @@
 		F9E794862C2493FF002615BA /* ConstantBuffer_Metal.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9E794812C2493FF002615BA /* ConstantBuffer_Metal.hpp */; };
 		F9E794872C2493FF002615BA /* ConstantBufferFactory.mm in Sources */ = {isa = PBXBuildFile; fileRef = F9E794832C2493FF002615BA /* ConstantBufferFactory.mm */; };
 		E3516A32E32C41E992EA5216 /* qrcodegen.c in Sources */ = {isa = PBXBuildFile; fileRef = 372E2B136B314645ADC2E21C /* qrcodegen.c */; };
+		A541B2FFC8B64713BCDC7FBA /* cgif_raw.c in Sources */ = {isa = PBXBuildFile; fileRef = CEAD305446974A09B2382750 /* cgif_raw.c */; settings = {COMPILER_FLAGS = "-Wno-conditional-uninitialized"; }; };
 		F9ECFB563021C41B00D3EB2F /* mikktspace.c in Sources */ = {isa = PBXBuildFile; fileRef = F9ECFB543021C41B00D3EB2F /* mikktspace.c */; };
 		4C301F1376ED45F781F16359 /* qrcodegen.h in Headers */ = {isa = PBXBuildFile; fileRef = B2DF4A47AF7144B991967921 /* qrcodegen.h */; };
+		BA42363CF4D7455696F44004 /* cgif_raw.h in Headers */ = {isa = PBXBuildFile; fileRef = 7E7DC7F5AF0A43F7B91F1E84 /* cgif_raw.h */; };
+		B05D307798BC430D86A32AE2 /* cgif.h in Headers */ = {isa = PBXBuildFile; fileRef = F3982EC4424B4ADB8CB0F88B /* cgif.h */; };
 		F9ECFB573021C41B00D3EB2F /* mikktspace.h in Headers */ = {isa = PBXBuildFile; fileRef = F9ECFB533021C41B00D3EB2F /* mikktspace.h */; };
 		F9ECFB5A3021C43800D3EB2F /* Mesh3DMikkTSpace.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9ECFB593021C43800D3EB2F /* Mesh3DMikkTSpace.cpp */; };
 		F9ECFB5B3021C43800D3EB2F /* Mesh3DMikkTSpace.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9ECFB583021C43800D3EB2F /* Mesh3DMikkTSpace.hpp */; };
@@ -3417,6 +3427,7 @@
 		74C2376EB4D644A0A3843331 /* Test_PPM.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_PPM.cpp; sourceTree = "<group>"; };
 		17280671A073453BB4F84451 /* Test_TIFF.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TIFF.cpp; sourceTree = "<group>"; };
 		A4D02EFE24004F55826C594A /* Test_WebP.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_WebP.cpp; sourceTree = "<group>"; };
+		91408B0C8A1D420FA5FDC8AB /* Test_GIF.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_GIF.cpp; sourceTree = "<group>"; };
 		5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AudioCodecIO.cpp; sourceTree = "<group>"; };
 		A403899099D54D8E9C9D0A6C /* Test_MetalFrameErrors.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalFrameErrors.cpp; sourceTree = "<group>"; };
 		790149570411458B9653FABF /* Test_ScenePresentation.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_ScenePresentation.cpp; sourceTree = "<group>"; };
@@ -4086,6 +4097,7 @@
 		F90DA0692D1A934E0003E1E8 /* TextureFactory.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = TextureFactory.mm; sourceTree = "<group>"; };
 		F90F2BDF2D91749500CC89CA /* Test_BinaryFileReader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_BinaryFileReader.cpp; sourceTree = "<group>"; };
 		F90F2BE12D91861F00CC89CA /* SivImageProcessing.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageProcessing.cpp; sourceTree = "<group>"; };
+		0FF1C7C34BFD4F98B80A691C /* ColorQuantization.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ColorQuantization.cpp; sourceTree = "<group>"; };
 		23183B0B5C2441C9A4CBD9B0 /* SivImageContours.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageContours.cpp; sourceTree = "<group>"; };
 		CF6AB579DCF94921A34C7CFC /* SivImageMask.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivImageMask.cpp; sourceTree = "<group>"; };
 		D99FB58F4A764C8EB493CB66 /* SivAlphaSampler2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivAlphaSampler2D.cpp; sourceTree = "<group>"; };
@@ -4473,6 +4485,8 @@
 		F943AAE12E2A0A3F001B4D43 /* ImagePainting.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImagePainting.hpp; sourceTree = "<group>"; };
 		F9B800013034000000000005 /* ImageRegion.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageRegion.hpp; sourceTree = "<group>"; };
 		E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageProcessingCommon.hpp; sourceTree = "<group>"; };
+		29AD253272B64A889355BA01 /* ColorQuantization.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ColorQuantization.hpp; sourceTree = "<group>"; };
+		DAF760CAB1E74F32909448CA /* GIFWriter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GIFWriter.hpp; sourceTree = "<group>"; };
 		F943AAE22E2A0A3F001B4D43 /* ImagePainting.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ImagePainting.cpp; sourceTree = "<group>"; };
 		F943AAE52E2A0A5F001B4D43 /* TextStyle.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextStyle.hpp; sourceTree = "<group>"; };
 		F943AAE72E2A0A73001B4D43 /* TextStyle.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextStyle.ipp; sourceTree = "<group>"; };
@@ -5964,7 +5978,10 @@
 		F9AAE2CB2EF0749B00DE1655 /* PerlinNoise.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PerlinNoise.ipp; sourceTree = "<group>"; };
 		F9AB00013020000000000002 /* AnimatedImage.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImage.hpp; sourceTree = "<group>"; };
 		F9AB00013020000000000004 /* GIFDecoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GIFDecoder.hpp; sourceTree = "<group>"; };
+		035240CDEF1649EDB86EA7E8 /* GIFEncoder.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GIFEncoder.hpp; sourceTree = "<group>"; };
 		F9AB00013020000000000006 /* GIFDecoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = GIFDecoder.cpp; sourceTree = "<group>"; };
+		908E27FB383F4C60A457619B /* GIFEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = GIFEncoder.cpp; sourceTree = "<group>"; };
+		D06CC0E9BC5B4EFEA052EE95 /* GIFWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = GIFWriter.cpp; sourceTree = "<group>"; };
 		F9AB00013020000000000009 /* WuffsCodecs.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = WuffsCodecs.hpp; sourceTree = "<group>"; };
 		F9AB0001302000000000000B /* Test_AnimatedImage.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AnimatedImage.cpp; sourceTree = "<group>"; };
 		F9AB0001302000000000000D /* AnimatedImageFrame.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = AnimatedImageFrame.hpp; sourceTree = "<group>"; };
@@ -6215,8 +6232,12 @@
 		F9E794812C2493FF002615BA /* ConstantBuffer_Metal.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ConstantBuffer_Metal.hpp; sourceTree = "<group>"; };
 		F9E794832C2493FF002615BA /* ConstantBufferFactory.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = ConstantBufferFactory.mm; sourceTree = "<group>"; };
 		B2DF4A47AF7144B991967921 /* qrcodegen.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = qrcodegen.h; sourceTree = "<group>"; };
+		7E7DC7F5AF0A43F7B91F1E84 /* cgif_raw.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = cgif_raw.h; sourceTree = "<group>"; };
+		F3982EC4424B4ADB8CB0F88B /* cgif.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = cgif.h; sourceTree = "<group>"; };
 		F9ECFB533021C41B00D3EB2F /* mikktspace.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mikktspace.h; sourceTree = "<group>"; };
 		372E2B136B314645ADC2E21C /* qrcodegen.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = qrcodegen.c; sourceTree = "<group>"; };
+		CEAD305446974A09B2382750 /* cgif_raw.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = cgif_raw.c; sourceTree = "<group>"; };
+		60C87169144F4A21B0E16DD7 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		F9ECFB543021C41B00D3EB2F /* mikktspace.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = mikktspace.c; sourceTree = "<group>"; };
 		F9ECFB583021C43800D3EB2F /* Mesh3DMikkTSpace.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mesh3DMikkTSpace.hpp; sourceTree = "<group>"; };
 		F9ECFB593021C43800D3EB2F /* Mesh3DMikkTSpace.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Mesh3DMikkTSpace.cpp; sourceTree = "<group>"; };
@@ -7187,6 +7208,7 @@
 				74C2376EB4D644A0A3843331 /* Test_PPM.cpp */,
 				17280671A073453BB4F84451 /* Test_TIFF.cpp */,
 				A4D02EFE24004F55826C594A /* Test_WebP.cpp */,
+				91408B0C8A1D420FA5FDC8AB /* Test_GIF.cpp */,
 				5D16C4F38E294F529CDD68A0 /* Test_AudioCodecIO.cpp */,
 				F317E375B37CAD38878B805B /* Test_Wave.cpp */,
 				20DCE9C2695B4C3A859FF984 /* Test_WaveProcessing.cpp */,
@@ -7553,6 +7575,17 @@
 			path = absl;
 			sourceTree = "<group>";
 		};
+		0177ABDFBB9C4D06864E629C /* cgif */ = {
+			isa = PBXGroup;
+			children = (
+				F3982EC4424B4ADB8CB0F88B /* cgif.h */,
+				7E7DC7F5AF0A43F7B91F1E84 /* cgif_raw.h */,
+				CEAD305446974A09B2382750 /* cgif_raw.c */,
+				60C87169144F4A21B0E16DD7 /* LICENSE */,
+			);
+			path = cgif;
+			sourceTree = "<group>";
+		};
 		F9070A6A2B9DEB5900383E4D /* double-conversion */ = {
 			isa = PBXGroup;
 			children = (
@@ -7641,6 +7674,7 @@
 				F9B7DA0B2D8C72C0002ABACE /* bc7enc_rdo */,
 				F9ED45AE2CC156EC006BA10F /* boost */,
 				78D251F6E10C78F640A8E3D8 /* box2d */,
+				0177ABDFBB9C4D06864E629C /* cgif */,
 				F9070A6A2B9DEB5900383E4D /* double-conversion */,
 				F9797ED02F6DCC5D00518D26 /* dr_mp3 */,
 				F951223D2CB822D600151291 /* Earcut */,
@@ -9666,6 +9700,7 @@
 			isa = PBXGroup;
 			children = (
 				F90F2BE12D91861F00CC89CA /* SivImageProcessing.cpp */,
+				0FF1C7C34BFD4F98B80A691C /* ColorQuantization.cpp */,
 				23183B0B5C2441C9A4CBD9B0 /* SivImageContours.cpp */,
 				CF6AB579DCF94921A34C7CFC /* SivImageMask.cpp */,
 				D99FB58F4A764C8EB493CB66 /* SivAlphaSampler2D.cpp */,
@@ -9674,6 +9709,7 @@
 				6ECE4CA711A7431093F55347 /* SivImageFilter.cpp */,
 				442EBEBC56384EAFA3C9D7B3 /* SivImageAlphaFilter.cpp */,
 				E3606793F861471E993C8430 /* ImageProcessingCommon.hpp */,
+				29AD253272B64A889355BA01 /* ColorQuantization.hpp */,
 			);
 			path = ImageProcessing;
 			sourceTree = "<group>";
@@ -10846,6 +10882,7 @@
 				F9528C5C2BC05B0200222F45 /* BMPDecoder.hpp */,
 				F9528C5D2BC05B0200222F45 /* BMPEncoder.hpp */,
 				F9AB00013020000000000004 /* GIFDecoder.hpp */,
+				035240CDEF1649EDB86EA7E8 /* GIFEncoder.hpp */,
 				F9E5FC1C2BC13CAB0081A4F7 /* JPEGDecoder.hpp */,
 				F9E5FC1D2BC13CAB0081A4F7 /* JPEGEncoder.hpp */,
 				F9528C912BC1204200222F45 /* PNGDecoder.hpp */,
@@ -13402,6 +13439,9 @@
 			isa = PBXGroup;
 			children = (
 				F9AB00013020000000000006 /* GIFDecoder.cpp */,
+				908E27FB383F4C60A457619B /* GIFEncoder.cpp */,
+				DAF760CAB1E74F32909448CA /* GIFWriter.hpp */,
+				D06CC0E9BC5B4EFEA052EE95 /* GIFWriter.cpp */,
 			);
 			path = GIF;
 			sourceTree = "<group>";
@@ -14624,6 +14664,7 @@
 				30836D1CDBEC4AE59188361B /* ZIPReader.ipp in Headers */,
 				F9AB00013020000000000024 /* AnimatedImageInfo.hpp in Headers */,
 				F9AB00013020000000000003 /* GIFDecoder.hpp in Headers */,
+				0225CEB6DF1A484EAC3258D9 /* GIFEncoder.hpp in Headers */,
 				F9AB00013020000000000008 /* WuffsCodecs.hpp in Headers */,
 				F95122212CB8227F00151291 /* TriangleIndex32.hpp in Headers */,
 				F9070CD82B9F175100383E4D /* MapFormatter.hpp in Headers */,
@@ -15316,6 +15357,8 @@
 				F943AAE42E2A0A3F001B4D43 /* ImagePainting.hpp in Headers */,
 				F9B800013034000000000006 /* ImageRegion.hpp in Headers */,
 				21ED438F362248BA83D45AE2 /* ImageProcessingCommon.hpp in Headers */,
+				BDE0AAB38A15427FA5743949 /* ColorQuantization.hpp in Headers */,
+				4630E415E43A47A4AFBFBDED /* GIFWriter.hpp in Headers */,
 				F9797DE22F6275F900518D26 /* PDFDocument.hpp in Headers */,
 				F9797DE32F6275F900518D26 /* PDFLinkInfo.hpp in Headers */,
 				F9797DE42F6275F900518D26 /* RenderedPDFPage.hpp in Headers */,
@@ -16286,6 +16329,8 @@
 				34CBD13F82284EF78B905D80 /* Timing.ipp in Headers */,
 				26667932892D4E16878F43E6 /* KeyframeTrack.ipp in Headers */,
 				4C301F1376ED45F781F16359 /* qrcodegen.h in Headers */,
+				BA42363CF4D7455696F44004 /* cgif_raw.h in Headers */,
+				B05D307798BC430D86A32AE2 /* cgif.h in Headers */,
 				F9ECFB573021C41B00D3EB2F /* mikktspace.h in Headers */,
 				F9070C862B9F175000383E4D /* UniqueResource.ipp in Headers */,
 				F9070CB82B9F175000383E4D /* EscapedFormatter.hpp in Headers */,
@@ -16749,6 +16794,7 @@
 				82ECD108875046A1A2432DF3 /* Test_PPM.cpp in Sources */,
 				9F5B70821F07478194CBF228 /* Test_TIFF.cpp in Sources */,
 				7004256E6C024F76AECD23C8 /* Test_WebP.cpp in Sources */,
+				ABBA9A7DA8E14BDC901FF407 /* Test_GIF.cpp in Sources */,
 				AE8C162BBB7E464C8E849A08 /* Test_AudioCodecIO.cpp in Sources */,
 				BFBDC05B28387ABE5F218BFF /* Test_Wave.cpp in Sources */,
 				0FD6B7C443784EDDB83A81C1 /* Test_WaveProcessing.cpp in Sources */,
@@ -17391,6 +17437,8 @@
 				F98605592BD203D4006A4C0F /* muParser.cpp in Sources */,
 				F93BD7FE301B7D1900B3542E /* WuffsCodecs.cpp in Sources */,
 				F9AB00013020000000000005 /* GIFDecoder.cpp in Sources */,
+				8F1EDDC39ACB43D8A7B6744D /* GIFEncoder.cpp in Sources */,
+				84CCBF387AB64941A159B6EE /* GIFWriter.cpp in Sources */,
 				F9070AEF2B9DEB5900383E4D /* discrete_distribution.cc in Sources */,
 				F9070EF32B9F1C8900383E4D /* posix_thread.c in Sources */,
 				F9070DB52B9F175E00383E4D /* SivColor.cpp in Sources */,
@@ -17410,6 +17458,7 @@
 				F9797E482F643FC500518D26 /* AudioDecoderFactory.cpp in Sources */,
 				F9797E492F643FC500518D26 /* SivAudioDecoder.cpp in Sources */,
 				E3516A32E32C41E992EA5216 /* qrcodegen.c in Sources */,
+				A541B2FFC8B64713BCDC7FBA /* cgif_raw.c in Sources */,
 				F9ECFB563021C41B00D3EB2F /* mikktspace.c in Sources */,
 				F9797E4A2F643FC500518D26 /* AudioEncoderFactory.cpp in Sources */,
 				F9797E4B2F643FC500518D26 /* SivAudioEncoder.cpp in Sources */,
@@ -17667,6 +17716,7 @@
 				F90F7A892FACFB9D0077F398 /* SivImagePixel.cpp in Sources */,
 				F9070E002B9F175E00383E4D /* SivVector4D.cpp in Sources */,
 				F90F2BE32D91861F00CC89CA /* SivImageProcessing.cpp in Sources */,
+				4AD05E1F704B40638944F1CB /* ColorQuantization.cpp in Sources */,
 				132A4966513E423995F972D9 /* SivImageContours.cpp in Sources */,
 				907A0C814DB5476E86596CBC /* SivImageMask.cpp in Sources */,
 				EB9A01460FA24A35A17473A8 /* SivAlphaSampler2D.cpp in Sources */,
