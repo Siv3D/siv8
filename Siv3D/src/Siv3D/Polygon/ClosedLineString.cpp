@@ -290,6 +290,16 @@ namespace s3d
 		}
 
 		[[nodiscard]]
+		CwOpenMultiPolygon BufferStroke(std::span<Vec2> stroke, const JoinStyle joinStyle,
+			const double distance, const float scale)
+		{
+			return detail::BufferJoinedStroke(stroke, distance, [&](const std::span<Vec2> path)
+			{
+				return BufferGeometry(detail::ClosedStrokeView{ path.data(), path.size() }, joinStyle, distance, scale);
+			});
+		}
+
+		[[nodiscard]]
 		CwOpenMultiPolygon MakeBuffer(const std::span<const Vec2> input, const JoinStyle joinStyle, const double thickness, const float scale = 1.0f)
 		{
 			if ((input.size() != 3) && (input.size() != 4)) return {};
@@ -300,9 +310,7 @@ namespace s3d
 			}
 			Vec2 points[6];
 			std::copy(input.begin(), input.end(), points);
-			points[input.size()] = input[0];
-			points[input.size() + 1] = input[1];
-			auto polygon = BufferGeometry(detail::ClosedStrokeView{points, input.size() + 2}, joinStyle, half, scale);
+			auto polygon = BufferStroke({ points, (input.size() + 2) }, joinStyle, half, scale);
 			// Preserve the centered line path's single component for degenerate and crossed inputs.
 			if (1 < polygon.size()) polygon.resize(1);
 			return polygon;
@@ -329,18 +337,17 @@ namespace s3d
 			if (count == 0) return {};
 			const auto interior = detail::CorrectPolygonRings(std::span<const Vec2>{points, count});
 			if (interior.empty()) return {};
-			points[count] = points[0]; points[count + 1] = points[1];
-			const detail::ClosedStrokeView stroke{points, count + 2};
-			if (innerThickness == outerThickness) return BufferGeometry(stroke, joinStyle, innerThickness, scale);
+			const std::span<Vec2> stroke{ points, (count + 2) };
+			if (innerThickness == outerThickness) return BufferStroke(stroke, joinStyle, innerThickness, scale);
 			CwOpenMultiPolygon inside, outside, result;
 			if (0.0 < innerThickness)
 			{
-				const auto band = BufferGeometry(stroke, joinStyle, innerThickness, scale);
+				const auto band = BufferStroke(stroke, joinStyle, innerThickness, scale);
 				boost::geometry::intersection(band, interior, inside);
 			}
 			if (0.0 < outerThickness)
 			{
-				const auto band = BufferGeometry(stroke, joinStyle, outerThickness, scale);
+				const auto band = BufferStroke(stroke, joinStyle, outerThickness, scale);
 				boost::geometry::difference(band, interior, outside);
 			}
 			if (inside.empty()) result = std::move(outside);

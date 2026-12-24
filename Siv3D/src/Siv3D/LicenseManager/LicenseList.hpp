@@ -341,6 +341,20 @@ APACHE_2_LICENSE
 },
 
 {
+R"-(Boost)-",
+R"-(See the individual Boost headers for their copyright notices.
+
+Boost.Polygon
+Copyright 2008 Intel Corporation
+
+Boost.Geometry dissolve extension
+Copyright (c) 2007-2012 Barend Gehrels, Amsterdam, the Netherlands.
+Modifications copyright (c) 2019-2022, Oracle and/or its affiliates.
+Modifications copyright (c) 2026, Ryo Suzuki.)-",
+BOOST_LICENSE
+},
+
+{
 R"-(Box2D)-",
 R"-(Copyright (c) 2022 Erin Catto
 Copyright (c) 2023, 2025, 2026 Erin Catto)-",

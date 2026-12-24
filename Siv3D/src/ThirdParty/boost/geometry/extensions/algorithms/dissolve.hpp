@@ -15,19 +15,13 @@
 
 #pragma once
 #include <map>
+#include <utility>
 #include <deque>
 #include <vector>
 #include <algorithm>
 #include <boost/range/size.hpp>
 #include <boost/range/value_type.hpp>
-#include <boost/geometry/algorithms/detail/overlay/get_turns.hpp>
-#include <boost/geometry/algorithms/detail/overlay/turn_info.hpp>
-#include <boost/geometry/algorithms/detail/overlay/enrich_intersection_points.hpp>
-#include <boost/geometry/algorithms/detail/overlay/add_rings.hpp>
-#include <boost/geometry/algorithms/detail/overlay/assign_parents.hpp>
-#include <boost/geometry/algorithms/detail/overlay/ring_properties.hpp>
-#include <boost/geometry/algorithms/detail/overlay/select_rings.hpp>
-#include <boost/geometry/algorithms/detail/overlay/traversal_ring_creator.hpp>
+#include <boost/geometry/algorithms/detail/overlay/overlay.hpp>
 #include <boost/geometry/algorithms/convert.hpp>
 #include <boost/geometry/algorithms/correct.hpp>
 #include <boost/geometry/algorithms/sym_difference.hpp>
@@ -342,98 +336,59 @@ namespace boost
 
 			namespace dissolve
 			{
-				// Traverses through intersection points / geometries. This version for dissolves calls traversal_ring_creator in two phases
-				template <bool Reverse, typename Backtrack>
-				class traverse
-				{
-				public:
-					template <typename Geometry, typename IntersectionStrategy, typename Turns, typename Rings, typename TurnInfoMap, typename Clusters>
-					static void apply(Geometry const& geometry, IntersectionStrategy const& intersection_strategy,
-						Turns& turns, Rings& rings, TurnInfoMap& turn_info_map, Clusters& clusters)
-					{
-						detail::overlay::overlay_null_visitor visitor;
-						detail::overlay::traversal_ring_creator<Reverse, Reverse, overlay_dissolve, Geometry, Geometry,
-							Turns, TurnInfoMap, Clusters, IntersectionStrategy, detail::overlay::overlay_null_visitor, Backtrack>
-							trav(geometry, geometry, turns, turn_info_map, clusters, intersection_strategy, visitor);
-
-						std::size_t finalized_ring_size = boost::size(rings);
-
-						typename Backtrack::state_type state;
-
-						for (std::size_t phase = 0; phase < 2; phase++)
-						{
-							trav.iterate_with_preference(phase, rings, finalized_ring_size, state);
-						}
-					}
-				};
-
-				struct no_interrupt_policy
-				{
-					static bool const enabled = false;
-					static bool const has_intersections = false;
-
-					template <typename Range>
-					static bool apply(Range const&)
-					{
-						return false;
-					}
-				};
-
-				template<typename Geometry>
-				class backtrack_for_dissolve
-				{
-				public :
-					typedef detail::overlay::backtrack_state state_type;
-
-					template <typename Operation, typename Rings, typename Turns, typename IntersectionStrategy, typename Visitor>
-					static void apply(std::size_t size_at_start, Rings& rings, typename boost::range_value<Rings>::type& ring, Turns& turns, typename boost::range_value<Turns>::type const&, Operation& operation,
-								detail::overlay::traverse_error_type, Geometry const&, Geometry const&, IntersectionStrategy const&, state_type& state, Visitor const&)
-					{
-						state.m_good = false;
-
-						// Make bad output clean
-						rings.resize(size_at_start);
-						ring.clear();
-
-						// Reject this as a starting point
-						operation.visited.set_rejected();
-
-						// And clear all visit info
-						clear_visit_info(turns);
-					}
-				};
-
 				template <typename Ring, typename GeometryOut, bool Reverse>
 				struct dissolve_ring
 				{
 					template <typename Turns>
 					static void adapt_turns(Turns& turns)
 					{
-						typedef typename boost::range_value<Turns>::type turn_type;
-						typedef typename turn_type::turn_operation_type turn_operation_type;
-
-						for (typename Turns::iterator it = turns.begin(); it != turns.end(); ++it)
+						for (auto& turn : turns)
 						{
-							turn_type& turn = *it;
-							for (int i = 0; i < 2; i++)
+							// Prefer the exterior exit when both lobes have the same area.
+							if (turn.operations[0].operation == overlay::operation_intersection)
 							{
-								turn_operation_type& op = turn.operations[i];
+								std::swap(turn.operations[0], turn.operations[1]);
+							}
 
-								if (op.operation != detail::overlay::operation_union
-									&& op.operation != detail::overlay::operation_continue)
-								{
-									// Only prefer union and continue turns
-									op.enriched.prefer_start = false;
-								}
-
-								if (op.operation == detail::overlay::operation_intersection)
-								{
-									// Make all ii->uu, iu->uu, etc, basically handle most
-									// as if it is union
-									op.operation = detail::overlay::operation_union;
-								}
+							// Keep touching lobes that the union traversal would discard.
+							if (turn.both(overlay::operation_intersection))
+							{
+								turn.operations[0].operation = overlay::operation_union;
+								turn.operations[1].operation = overlay::operation_union;
 							}
 						}
+					}
+
+					// The first pass follows the exterior of shapes such as stars. Then
+					// allow opposite-winding lobes and any loops exposed by removing
+					// completed cycles. Each exit can be promoted and blocked only once.
+					template <typename Turns>
+					static bool prepare_next_traversal(Turns& turns)
+					{
+						bool changed = false;
+						bool remaining = false;
+						for (auto& turn : turns)
+						{
+							if (turn.discarded)
+							{
+								continue;
+							}
+							for (auto& op : turn.operations)
+							{
+								if (op.enriched.is_traversed && op.operation != overlay::operation_blocked)
+								{
+									op.operation = overlay::operation_blocked;
+									changed = true;
+								}
+								else if (op.operation == overlay::operation_intersection)
+								{
+									op.operation = overlay::operation_union;
+									changed = true;
+								}
+								remaining |= (op.operation == overlay::operation_union);
+							}
+						}
+						return changed && remaining;
 					}
 
 					template <typename OutputIterator, typename Strategy>
@@ -445,30 +400,43 @@ namespace boost
 						using turn_info = detail::overlay::traversal_turn_info<point_type, typename segment_ratio_type<point_type>::type>;
 
 						std::deque<turn_info> turns;
-						detail::dissolve::no_interrupt_policy policy;
+						detail::self_get_turn_points::no_interrupt_policy policy;
 						detail::self_get_turn_points::self_turns<Reverse, detail::overlay::assign_null_policy>(input_ring, strategy, turns, policy, 0, false);
 
-						adapt_turns(turns);
-
-						if (boost::size(turns) == 0)
+						if (turns.empty())
 						{
-							// No self-turns, then add original ring,
-							// possibly reversing the order
+							// Keep the original ring in the dissolve pass below so
+							// coincident adjacent vertices are still merged.
 							GeometryOut g;
 							geometry::convert(input_ring, g);
 							geometry::correct(g);
-							*out++ = g;
+							*out++ = std::move(g);
 						}
 
 						std::map<signed_size_type, detail::overlay::cluster_info> clusters;
 
-						// Enrich/traverse the polygons
+						adapt_turns(turns);
+						overlay::handle_colocations(turns, clusters);
 						enrich_intersection_points<Reverse, Reverse, overlay_dissolve>(turns, clusters, input_ring, input_ring, strategy);
+						overlay::colocate_clusters(clusters, turns);
+
+						overlay::overlay_null_visitor visitor;
+						overlay::assign_side_counts<Reverse, Reverse, overlay_dissolve>(input_ring, input_ring, turns, clusters, strategy, visitor);
+						overlay::get_properties_ahead<Reverse, Reverse>(turns, clusters, input_ring, input_ring, strategy);
 
 						std::deque<Ring> rings;
 						std::map<ring_identifier, overlay::ring_turn_info> turn_info_per_ring;
 
-						detail::dissolve::traverse<Reverse, backtrack_for_dissolve<Ring>>::apply(input_ring, strategy, turns, rings, turn_info_per_ring, clusters);
+						for (;;)
+						{
+							overlay::traverse<Reverse, Reverse, Ring, Ring, overlay_dissolve>::apply(
+								input_ring, input_ring, strategy, turns, rings, turn_info_per_ring, clusters, visitor);
+							if (!prepare_next_traversal(turns))
+							{
+								break;
+							}
+							overlay::assign_unclustered_counts(turns);
+						}
 
 						detail::overlay::get_ring_turn_info<overlay_dissolve>(turn_info_per_ring, turns, clusters);
 

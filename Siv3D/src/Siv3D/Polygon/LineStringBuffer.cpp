@@ -15,10 +15,14 @@
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/LineString/SimplifyLineString.hpp>
 # include <algorithm>
+# include <cmath>
+# include <numeric>
+# include <vector>
 
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
 # include <boost/geometry/algorithms/correct.hpp>
 # include <boost/geometry/algorithms/is_valid.hpp>
+# include <boost/polygon/polygon.hpp>
 SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 namespace s3d
@@ -102,6 +106,142 @@ namespace s3d
 			}
 		}
 
+		[[nodiscard]]
+		bool HasStrokeReversal(const CWOpenRing& ring) noexcept
+		{
+			for (size_t i = 0; i < ring.size(); ++i)
+			{
+				const Vec2 a = (ring[i] - ring[i ? (i - 1) : (ring.size() - 1)]);
+				const Vec2 b = (ring[(i + 1 == ring.size()) ? 0 : (i + 1)] - ring[i]);
+				if (((a.x * b.y) == (a.y * b.x)) && (a.dot(b) < 0.0))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		// 折り返しは面の修復で消えてしまう。線の両側を逆向きにたどって
+		// 各辺の帯と外側の角の境界を作り、重なる部分を一度に合成する。
+		template <class Join>
+		void BufferRetracedStroke(CWOpenRing& ring, CwOpenMultiPolygon& result,
+			const double distance, const Join& join)
+		{
+			namespace bp = boost::polygon;
+			Vec2 lo = ring.front(), hi = lo;
+			for (const Vec2 p : ring)
+			{
+				lo.x = Min(lo.x, p.x);
+				lo.y = Min(lo.y, p.y);
+				hi.x = Max(hi.x, p.x);
+				hi.y = Max(hi.y, p.y);
+			}
+
+			// 局所座標を 2 のべき乗で拡大縮小する。マイターの先端も ±2^29 に収め、
+			// 整数の座標差とその積に余裕を残す。
+			const Vec2 center{ std::midpoint(lo.x, hi.x), std::midpoint(lo.y, hi.y) };
+			const Vec2 low = (center - lo);
+			const Vec2 high = (hi - center);
+			const double extent = (Max(Max(low.x, low.y), Max(high.x, high.y)) + join.max_distance(distance));
+			if (not std::isfinite(extent))
+			{
+				return;
+			}
+			int exponent = 0;
+			std::frexp(extent, &exponent);
+			const double unit = std::ldexp(1.0, (exponent - 29));
+			if (unit == 0.0)
+			{
+				return;
+			}
+
+			for (auto& p : ring)
+			{
+				p = Vec2{ ((p.x - center.x) / unit), ((p.y - center.y) / unit) };
+			}
+			const double radius = (distance / unit);
+			const auto toGrid = [](const Vec2 p)
+			{
+				return bp::point_data<int>{ static_cast<int>(std::round(p.x)), static_cast<int>(std::round(p.y)) };
+			};
+
+			bp::polygon_set_data<int> bands;
+			bands.reserve(6 * ring.size());
+			Array<bp::point_data<int>> contour{ Arg::reserve = (3 * ring.size()) };
+			Array<Vec2> corner;
+
+			// どちらの向きでも進行方向の左側を作る。外角の分割数とマイター上限は通常の線と揃える。
+			const auto addSide = [&](const auto begin, const auto end)
+			{
+				contour.clear();
+				Vec2 previous = (*begin - *(end - 1));
+				const auto normal = [radius](const Vec2 edge) { return Vec2{ -edge.y, edge.x }.withLength(radius); };
+				Vec2 n0 = normal(previous);
+				for (auto it = begin; it != end; ++it)
+				{
+					const Vec2 p = *it;
+					const Vec2 next = (((it + 1 == end) ? *begin : *(it + 1)) - p);
+					const Vec2 n1 = normal(next);
+					corner.clear();
+					if ((previous.x * next.y) < (previous.y * next.x))
+					{
+						const Vec2 bisector = (n0 + n1);
+						const double length = bisector.length();
+						if (length > 0.0)
+						{
+							const double miter = Min(join.max_distance(radius), (2 * radius * radius / length));
+							join.apply((p + bisector * (miter / length)), p, (p + n0), (p + n1), radius, corner);
+						}
+					}
+					if (corner.isEmpty())
+					{
+						// 内角は帯を重ねる。180° の折り返しでは平らな端になる。
+						contour.push_back(toGrid(p + n0));
+						contour.push_back(toGrid(p));
+						contour.push_back(toGrid(p + n1));
+					}
+					else
+					{
+						for (const Vec2 point : corner)
+						{
+							contour.push_back(toGrid(point));
+						}
+					}
+					previous = next;
+					n0 = n1;
+				}
+
+				// 2 周とも同じ符号で加え、逆向きにたどった内周は穴として残す。
+				bands.insert_vertex_sequence(contour.begin(), contour.end(), bp::CLOCKWISE, false);
+			};
+			addSide(ring.begin(), ring.end());
+			addSide(ring.rbegin(), ring.rend());
+
+			std::vector<bp::polygon_with_holes_data<int>> polygons;
+			bands.get(polygons);
+			if (polygons.size() != 1)
+			{
+				return;
+			}
+
+			const auto fromGrid = [center, unit](const auto& points, auto& dst)
+			{
+				dst.reserve(points.size());
+				for (const auto& point : points)
+				{
+					dst.emplace_back((center.x + point.x() * unit), (center.y + point.y() * unit));
+				}
+			};
+			const auto& polygon = polygons.front();
+			auto& dst = result.emplace_back();
+			fromGrid(polygon, dst.outer());
+			dst.inners().reserve(polygon.size_holes());
+			for (auto it = polygon.begin_holes(); it != polygon.end_holes(); ++it)
+			{
+				fromGrid(*it, dst.inners().emplace_back());
+			}
+		}
+
 		template <class Join, class PointStrategy>
 		void BufferClosedStroke(const std::span<const Vec2> points, CwOpenMultiPolygon& result,
 			const double distance, const Join& join, const PointStrategy& point)
@@ -111,13 +251,23 @@ namespace s3d
 			CWOpenRing ring = MakeStrokeRing(points);
 			if (not boost::geometry::is_valid(ring))
 			{
-				// 自己交差や折り返しは線として扱い、継ぎ目にも join を適用する。
+				if (HasStrokeReversal(ring))
+				{
+					BufferRetracedStroke(ring, result, distance, join);
+					return;
+				}
+
+				// 自己交差した経路は線として扱い、継ぎ目にも join を適用する。
 				LineString stroke;
 				stroke.reserve(points.size() + 2);
 				stroke.append_range(points);
-				stroke.push_back(points[0]);
-				stroke.push_back(points[1]);
-				boost::geometry::buffer(stroke, result, BufferDistance{ distance }, side_straight{}, join, end_flat{}, point);
+				stroke.resize(points.size() + 2);
+				result = detail::BufferJoinedStroke(stroke, distance, [&](const LineString& path)
+				{
+					CwOpenMultiPolygon polygon;
+					boost::geometry::buffer(path, polygon, BufferDistance{ distance }, side_straight{}, join, end_flat{}, point);
+					return polygon;
+				});
 				return;
 			}
 

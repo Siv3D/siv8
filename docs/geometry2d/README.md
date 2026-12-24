@@ -126,6 +126,18 @@ lines so that repairing an area cannot erase part of the stroke. The public
 Miter limit and Round quality differ from [GPU frame joins](../renderer2d/gpu-joins.md).
 See [polygon tests](../../Test/Test_Polygon.cpp) for the boundary cases.
 
+For an exact reversal, trace both sides of the line in opposite directions
+and combine their signed edges in one Boost.Polygon set. The two sides share
+a flat end at each reversal. Splitting the line and taking the union of two
+buffers can lose coverage even when the resulting polygon passes validation.
+Check points inside each edge's stroke as well as the area and holes.
+
+Only the reversal path rounds coordinates to a local integer grid. Its origin
+is the center of the input bounds. Choose a power-of-two spacing that keeps
+offsets, including miter tips, within ±2²⁹ grid units. Gaps or strokes near
+that spacing can collapse. For other self-crossing four-point paths,
+overlap a non-crossing edge at the seam to avoid duplicating an intersection.
+
 ## Continuing a ray after contact
 
 `Raycast(ray, shape, minDistance, maxDistance)` continues searching the same

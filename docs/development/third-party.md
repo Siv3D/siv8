@@ -87,6 +87,19 @@ including the `d` suffix for zlib and OpenCV.
   on solid, opaque and mixed-alpha inputs, including small mips.
 - **Performance and quality**: [BC7 preset comparison](../image/README.md#bc7-圧縮).
 
+## Boost
+
+Use the [official headers](../../README.md#set-up-boost) unchanged. The Windows
+engine defines `BOOST_PROCESS_USE_STD_FS` for both configurations so that
+Boost.Process v1 uses `std::filesystem` for executable lookup. Keep this
+setting consistent across translation units. Neither platform links Boost.Filesystem.
+
+Siv3D carries [dissolve.hpp](../../Siv3D/src/ThirdParty/boost/geometry/extensions/algorithms/dissolve.hpp)
+separately. It uses Boost.Geometry's internal overlay traversal to repair
+self-intersecting rings. Review that traversal on upgrades and check the
+resulting components and holes. Exercise [closed line buffers](../geometry2d/README.md#closed-linestring-buffers)
+and crossed frame joins with the standard library's Debug checks enabled.
+
 ## Box2D
 
 - Import `LICENSE` and the files in `BOX2D_SOURCE_FILES` and `BOX2D_API_FILES`

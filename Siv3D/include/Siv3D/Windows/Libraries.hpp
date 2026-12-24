@@ -50,12 +50,6 @@
 	# pragma comment (lib, "curl/libcurl" SIV3D_DEBUG_LIB_SUFFIX(_d))
 	# pragma comment (lib, "siv3d/Siv3D" SIV3D_DEBUG_LIB_SUFFIX(_d))
 
-	# if SIV3D_LIBRARY_BUILD_DEBUG
-	#	pragma comment (lib, "boost/libboost_filesystem-vc143-mt-sgd-x64-1_88")
-	# else
-	#	pragma comment (lib, "boost/libboost_filesystem-vc143-mt-s-x64-1_88")
-	# endif
-
 	# if (SIV3D_USE_MIMALLOC)
 	#	pragma comment (lib, "mimalloc/mimalloc" SIV3D_DEBUG_LIB_SUFFIX(-debug))
 	# endif

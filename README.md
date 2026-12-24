@@ -15,10 +15,11 @@ requires Direct3D feature level 11_0 or higher and the Direct3D 11.1
 
 ## Set up Boost
 
-The Windows and macOS builds require the [Boost 1.88.0](https://www.boost.org/releases/1.88.0/) headers.
+The Windows and macOS builds require the [Boost 1.90.0](https://www.boost.org/releases/1.90.0/) headers.
 Download and extract the source archive, then copy its `boost/` directory into
-`Dependencies/boost_1_88_0/` at the repository root. Verify that
-`Dependencies/boost_1_88_0/boost/version.hpp` exists. You do not need to build Boost.
+`Dependencies/boost_1_90_0/` at the repository root. Verify that
+`Dependencies/boost_1_90_0/boost/version.hpp` exists. Git ignores the local headers.
+Siv3D uses Boost as a header-only dependency on both platforms.
 
 ## Windows static libraries
 

@@ -23,10 +23,11 @@ readonly output_dir
 printf 'Artifacts: %s\n' "${output_dir}"
 xcrun clang++ -std=c++23 "${flags[@]}" \
   -I "${repo_dir}/Siv3D/include" -I "${repo_dir}/Siv3D/include/ThirdParty" \
-  -I "${repo_dir}/Siv3D/src" -isystem "${repo_dir}/Dependencies/boost_1_88_0" \
+  -I "${repo_dir}/Siv3D/src" -isystem "${repo_dir}/Dependencies/boost_1_90_0" \
   "${repo_dir}/tools/benchmarks/renderer2d-join-profile/profile.cpp" \
   "${repo_dir}/Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder_Rounded.cpp" \
   "${repo_dir}/Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder_StraightEdged.cpp" \
+  "${repo_dir}/Siv3D/src/Siv3D/QuarterArcTable/SivQuarterArcTable.cpp" \
   "${repo_dir}/Siv3D/src/Siv3D/Quad/SivQuad.cpp" \
   "${repo_dir}/Siv3D/src/Siv3D/Triangle/SivTriangle.cpp" \
   "${repo_dir}/Siv3D/src/Siv3D/Line/SivLine.cpp" \

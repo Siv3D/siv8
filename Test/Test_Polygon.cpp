@@ -1028,6 +1028,105 @@ TEST_CASE("Polygon.buffer.closed_line_string_linear_paths")
 	}
 }
 
+TEST_CASE("Polygon.buffer.closed_line_string_reversal_seam")
+{
+	for (const Vec2 tip : { Vec2{ 30, 0 }, Vec2{ 10, -10 }, Vec2{ -4, -18 } })
+	{
+		LineString path{ { 0, 0 }, { 20, 0 }, tip, { 20, 0 }, { 20, 20 }, { 0, 20 } };
+		for (const double radius : { 1.0, 2.0, 25.0 })
+		for (const bool round : { false, true })
+		{
+			double area = 0;
+			for (int direction = 0; direction < 2; ++direction)
+			{
+				path.reverse();
+				for (size_t i = 0; i < path.size(); ++i)
+				{
+					CAPTURE(tip, radius, round, direction, i);
+					const Polygon frame = round
+						? path.computeRoundBufferPolygon(radius, CloseRing::Yes)
+						: path.computeMiterBufferPolygon(radius, CloseRing::Yes);
+					REQUIRE(not frame.isEmpty());
+					CHECK(Polygon::Validate(frame.outer(), frame.inners()) == PolygonFailureType::Ok);
+					CHECK(frame.contains((Vec2{ 20, 0 } + tip) * 0.5));
+					// 同じ面積のまま辺が欠ける場合もあるので、各辺の外側を直接検査する。
+					const double d = (radius * 0.5);
+					CHECK(frame.contains(Vec2{ -d, 10 }));
+					CHECK(frame.contains(Vec2{ 10, -d }));
+					CHECK(frame.contains(Vec2{ 20 + d, 10 }));
+					CHECK(frame.contains(Vec2{ 10, 20 + d }));
+					CHECK(frame.contains(Vec2{ 10, 10 }) == (radius >= 10));
+					CheckTriangleArea(frame);
+					if (area == 0) area = frame.area();
+					CHECK(frame.area() == Test::Approx(area).epsilon(1e-9));
+					std::rotate(path.begin(), (path.begin() + 1), path.end());
+				}
+			}
+		}
+	}
+}
+
+TEST_CASE("Polygon.buffer.retraced_sides_and_flat_ends")
+{
+	const LineString spikes{
+		{ 0, 0 }, { 10, 0 }, { 10, -12 }, { 10, 0 }, { 20, 0 }, { 20, 20 }, { 10, 20 }, { 10, 32 }, { 10, 20 }, { 0, 20 }
+	};
+	const LineString flat{ { 0, 0 }, { 9, 12 }, { 3, 4 }, { 6, 8 } };
+	for (const bool round : { false, true })
+	{
+		const auto buffer = [round](const LineString& line)
+		{
+			return round ? line.computeRoundBufferPolygon(2, CloseRing::Yes)
+				: line.computeMiterBufferPolygon(2, CloseRing::Yes);
+		};
+		const auto frame = buffer(spikes);
+		CheckPolygonRings(frame, 1);
+		CheckTriangleArea(frame);
+		CHECK(frame.contains(Vec2{ 10, -11 }));
+		CHECK(frame.contains(Vec2{ 10, 31 }));
+		CHECK_FALSE(frame.contains(Vec2{ 10, -13 }));
+		CHECK_FALSE(frame.contains(Vec2{ 10, 33 }));
+		CHECK_FALSE(frame.contains(Vec2{ 10, 10 }));
+
+		const auto band = buffer(flat);
+		REQUIRE(not band.isEmpty());
+		CHECK(band.area() == Test::Approx(60.0).epsilon(1e-7));
+		CHECK_FALSE(band.contains(Vec2{ 9.3, 12.4 }));
+		CHECK_FALSE(band.contains(Vec2{ -0.3, -0.4 }));
+		CheckTriangleArea(band);
+	}
+	const auto low = spikes.computeRoundBufferPolygon(2, CloseRing::Yes, CurveQuality{ 1.0 });
+	const auto high = spikes.computeRoundBufferPolygon(2, CloseRing::Yes, CurveQuality{ 8.0 });
+	CHECK(low.outer().size() < high.outer().size());
+	CHECK(low.area() < high.area());
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_crossing_seam")
+{
+	LineString path{ { 80, 60 }, { 240, 210 }, { 80, 210 }, { 240, 60 } };
+	for (const bool round : { false, true })
+	{
+		double area = 0;
+		for (int direction = 0; direction < 2; ++direction)
+		{
+			path.reverse();
+			for (size_t i = 0; i < path.size(); ++i)
+			{
+				CAPTURE(round, direction, i);
+				const Polygon frame = round
+					? path.computeRoundBufferPolygon(160, CloseRing::Yes)
+					: path.computeMiterBufferPolygon(160, CloseRing::Yes);
+				REQUIRE(not frame.isEmpty());
+				CHECK(frame.contains(Vec2{ 160, 135 }));
+				CHECK(Polygon::Validate(frame.outer(), frame.inners()) == PolygonFailureType::Ok);
+				if (area == 0) area = frame.area();
+				CHECK(frame.area() == Test::Approx(area).epsilon(1e-9));
+				std::rotate(path.begin(), (path.begin() + 1), path.end());
+			}
+		}
+	}
+}
+
 TEST_CASE("Geometry2D.ComposePolygons.empty_and_short_rings")
 {
 	CHECK(Geometry2D::ComposePolygons({}).isEmpty());

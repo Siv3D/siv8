@@ -7,6 +7,7 @@ Name | Version
 [Abseil](https://github.com/abseil/abseil-cpp) | 20260817.0
 [Basis Universal](https://github.com/BinomialLLC/basis_universal) | v2.50
 [bc7enc](https://github.com/richgel999/bc7enc_rdo) | 
+[Boost](https://www.boost.org/) | 1.90.0 + [local Geometry extension](docs/development/third-party.md#boost)
 [Box2D](https://github.com/erincatto/box2d) | v3.2.0 + [selected fixes](docs/development/third-party.md#box2d)
 [BudouX](https://github.com/google/budoux) | 0.11.0 (Japanese model)
 [Changa One Italic](https://fonts.google.com/specimen/Changa+One) | Version 1.003

@@ -1200,7 +1200,6 @@
 		F944BAB62CEACFAB00CC4D42 /* ChildProcessDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F944BAB22CEACFAB00CC4D42 /* ChildProcessDetail.hpp */; };
 		F944BABA2CEAD93900CC4D42 /* ChildProcessHandle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F944BAB82CEAD93900CC4D42 /* ChildProcessHandle.hpp */; };
 		F944BABB2CEAD93900CC4D42 /* ChildProcessHandle.mm in Sources */ = {isa = PBXBuildFile; fileRef = F944BAB92CEAD93900CC4D42 /* ChildProcessHandle.mm */; };
-		F944BABC2CEAF38D00CC4D42 /* libboost_filesystem.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F9ED1F672B931C3F00028F83 /* libboost_filesystem.a */; };
 		F95121FB2CB62DF400151291 /* RectanglePack.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F95121FA2CB62DF400151291 /* RectanglePack.hpp */; };
 		F95121FD2CB62E0800151291 /* RectanglePack.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F95121FC2CB62E0800151291 /* RectanglePack.ipp */; };
 		F95122002CB62E2300151291 /* SivRectanglePack.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F95121FE2CB62E2300151291 /* SivRectanglePack.cpp */; };
@@ -6223,7 +6222,6 @@
 		F9ECFB593021C43800D3EB2F /* Mesh3DMikkTSpace.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Mesh3DMikkTSpace.cpp; sourceTree = "<group>"; };
 		F9ECFB5C3021C81700D3EB2F /* Mesh3DNormals.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mesh3DNormals.hpp; sourceTree = "<group>"; };
 		F9ECFB5D3021C81700D3EB2F /* Mesh3DNormals.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Mesh3DNormals.cpp; sourceTree = "<group>"; };
-		F9ED1F672B931C3F00028F83 /* libboost_filesystem.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libboost_filesystem.a; path = ../Siv3D/lib/macOS/boost/libboost_filesystem.a; sourceTree = "<group>"; };
 		F9ED45A02CC156EC006BA10F /* dissolve.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = dissolve.hpp; sourceTree = "<group>"; };
 		F9ED45BE2CC2B06D006BA10F /* CScreenCapture.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CScreenCapture.cpp; sourceTree = "<group>"; };
 		F9ED45BF2CC2B06D006BA10F /* CScreenCapture.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = CScreenCapture.hpp; sourceTree = "<group>"; };
@@ -6693,7 +6691,6 @@
 				F99881DB2F573BF700C8991D /* SystemConfiguration.framework in Frameworks */,
 				F99881842F476E8D00C8991D /* UniformTypeIdentifiers.framework in Frameworks */,
 				F91D41652F5E9BCE00E7FEEF /* UserNotifications.framework in Frameworks */,
-				F944BABC2CEAF38D00CC4D42 /* libboost_filesystem.a in Frameworks */,
 				F986FAA22BCFB875006A4C0F /* libfreetype.a in Frameworks */,
 				1AEDD1DC2A7627F6B612DE53 /* libharfbuzz-raster.a in Frameworks */,
 				F986FAA42BCFBB2E006A4C0F /* libharfbuzz.a in Frameworks */,
@@ -6834,7 +6831,6 @@
 				70EA9FF65E19431BA2E2F3B6 /* libtiff */,
 				0DFAB1B0F13C494F8F0875BC /* libwebp */,
 				F9E5FC172BC12C340081A4F7 /* zlib */,
-				F9ED1F672B931C3F00028F83 /* libboost_filesystem.a */,
 				F9190F272B8EEDFB00667E3B /* Foundation.framework */,
 			);
 			name = Frameworks;
@@ -17859,7 +17855,6 @@
 					"@executable_path/../Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = (
-					../Siv3D/lib/macOS/boost,
 					../Siv3D/lib/macOS/freetype,
 					../Siv3D/lib/macOS/harfbuzz,
 					"../Siv3D/lib/macOS/libjpeg-turbo",
@@ -17935,7 +17930,6 @@
 					"@executable_path/../Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = (
-					../Siv3D/lib/macOS/boost,
 					../Siv3D/lib/macOS/freetype,
 					../Siv3D/lib/macOS/harfbuzz,
 					"../Siv3D/lib/macOS/libjpeg-turbo",
@@ -18113,9 +18107,11 @@
 					../Siv3D/src/ThirdParty/skia,
 					"../Siv3D/src/ThirdParty-prebuilt",
 					"../Siv3D/src/ThirdParty-prebuilt/freetype",
-					../Dependencies/boost_1_88_0,
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.6;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					../Dependencies/boost_1_90_0,
+				);
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_CPLUSPLUSFLAGS = (
@@ -18191,9 +18187,11 @@
 					../Siv3D/src/ThirdParty/skia,
 					"../Siv3D/src/ThirdParty-prebuilt",
 					"../Siv3D/src/ThirdParty-prebuilt/freetype",
-					../Dependencies/boost_1_88_0,
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.6;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					../Dependencies/boost_1_90_0,
+				);
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_CPLUSPLUSFLAGS = (

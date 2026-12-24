@@ -915,6 +915,36 @@ TEST_CASE("Renderer2D.join_style_inner_outer_regions")
 			}
 }
 
+TEST_CASE("Renderer2D.join_style_crossed_frame_seam")
+{
+	const Array<Vec2> points{ { 80, 60 }, { 240, 210 }, { 80, 210 }, { 240, 60 } };
+	const ColorF ink{ 1, 0.5 };
+	for (const Vec2 widths : { Vec2{ 160, 8 }, Vec2{ 8, 160 }, Vec2{ 160, 160 } })
+	{
+		const auto capture = [&](const Array<Vec2>& p)
+		{
+			return CaptureJoin([&] { DrawSmallPolygonFrameFallback(p, JoinStyle::Bevel, widths.x, widths.y, ink); });
+		};
+		const auto reference = capture(points);
+		CHECK(reference[135][160].r > 0);
+		auto path = points.reversed();
+		for (int i = 0; i < 4; ++i)
+		{
+			CAPTURE(widths, i);
+			CheckBoundaryPixels(capture(path), reference);
+			std::rotate(path.begin(), (path.begin() + 1), path.end());
+		}
+	}
+
+	// A rotated crossing whose broad stroke used to lose its exterior ring.
+	const Array<Vec2> rotated{
+		{ 80, 60 }, { 130.95492183516336, 147.22126432523226 },
+		{ 58.551561602811482, 122.29078810227469 }, { 152.40336023235187, 84.93047622295758 }
+	};
+	const auto wide = CaptureJoin([&] { DrawClosedLineStringFallback(rotated, JoinStyle::Bevel, 320, ink); });
+	CHECK(wide[104][105].r > 0);
+}
+
 TEST_CASE("Renderer2D.join_style_inner_outer_common_meshes")
 {
 	const double h = (100 * std::sqrt(3.0));
