@@ -52,6 +52,12 @@ namespace
 		CHECK(read(42, 2) == ((straight.size() == 1) ? 1u : straight.playCount));
 		REQUIRE(frames.size() == straight.size());
 
+		const auto animation = DecodeAnimatedImage(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
+			{ .premultiplyAlpha = PremultiplyAlpha::No });
+		REQUIRE(animation);
+		REQUIRE(animation.image.size() == frames.size());
+		CHECK(animation.image.playCount == ((straight.size() == 1) ? 1u : straight.playCount));
+
 		Image canvas{ size, Color{ 0, 0 } };
 		bool hasAlpha = false;
 		size_t pos = 44;
@@ -105,6 +111,8 @@ namespace
 			const Image decoded{ MemoryViewReader{ still.data(), still.size() }, PremultiplyAlpha::No };
 			REQUIRE(decoded.size() == rect.size);
 			decoded.overwrite(canvas, rect.pos);
+			CHECK(animation.image.frames[i].image == canvas);
+			CHECK(animation.image.frames[i].duration == std::chrono::milliseconds{ frames[i].milliseconds });
 			if (lossy)
 			{
 				// The full-frame path should match the same quality in the still encoder.

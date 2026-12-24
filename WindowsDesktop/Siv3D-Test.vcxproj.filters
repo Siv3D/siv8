@@ -139,6 +139,9 @@
     <ClCompile Include="..\Test\Test_AnimatedWebP.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AnimatedWebPDecoder.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_AppAutomation.cpp">
       <Filter>Test</Filter>
     </ClCompile>

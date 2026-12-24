@@ -1291,12 +1291,14 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageEncoder\IImageEncoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\AnimatedImageCanvas.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\AnimatedImageOutput.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\IAnimatedImageDecoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\BMP\BMPHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\GIF\GIFWriter.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\APNGStream.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TGA\TGAHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFCommon.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPDecoder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPStream.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImagePixel\SolidColorWriter.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageAlpha.hpp" />
@@ -2296,6 +2298,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\PNGDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\PNGEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PNG\SivAnimatedPNGWriter.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SivAnimatedImageDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SivImageFormat.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SVG\SVGDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TGA\TGADecoder.cpp" />
@@ -2304,6 +2307,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\PPM\PPMEncoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFEncoder.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPDecoder.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPStream.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\SivAnimatedWebPWriter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\WebPDecoder.cpp" />

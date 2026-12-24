@@ -20,8 +20,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief WebP 静止画のデコーダ
-	/// @remark 可逆・非可逆圧縮とアルファチャンネルに対応します。アニメーションは画像情報の取得も含めて対象外です。
+	/// @brief WebP 画像のデコーダ
+	/// @remark 可逆・非可逆圧縮とアルファチャンネルに対応します。アニメーションでは合成済みの先頭フレームを返します。
+	/// @remark 全フレームを読み込むには DecodeAnimatedImage() または AnimatedImageReader を使います。
 	/// @remark 完全に透明な画素の RGB も保持するには `PremultiplyAlpha::No` を指定します。
 	class WebPDecoder final : public IImageDecoder
 	{

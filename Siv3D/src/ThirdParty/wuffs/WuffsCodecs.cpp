@@ -48,10 +48,7 @@ SIV3D_DISABLE_MSVC_WARNINGS_POP()
 SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 # include "WuffsCodecs.hpp"
-# include <Siv3D/AnimatedImageReader.hpp>
-# include <Siv3D/AnimatedImageDecoder.hpp>
 # include <Siv3D/Array.hpp>
-# include <Siv3D/BinaryFileReader.hpp>
 # include <Siv3D/IReader.hpp>
 # include <algorithm>
 # include <array>
@@ -63,7 +60,6 @@ namespace s3d
 	{
 		enum class WuffsImageFormat
 		{
-			Auto,
 			GIF,
 			APNG,
 		};
@@ -307,7 +303,7 @@ namespace s3d
 				, m_probePNG{ probePNG } {}
 
 			[[nodiscard]]
-			bool initialize()
+			bool initialize(const std::span<const uint8> header)
 			{
 				if ((not m_reader) || (not *m_reader))
 				{
@@ -328,6 +324,15 @@ namespace s3d
 				m_source = wuffs_base__ptr_u8__writer(
 					m_buffer.data(),
 					m_buffer.size());
+				if (not header.empty())
+				{
+					std::memcpy(m_buffer.data(), header.data(), header.size());
+					m_source.meta.wi = header.size();
+					if (m_probePNG)
+					{
+						m_pngProbe.update(header.data(), header.size());
+					}
+				}
 				m_remaining = static_cast<uint64>(size - pos);
 				m_source.meta.closed = (m_remaining == 0);
 				return true;
@@ -573,14 +578,9 @@ namespace s3d
 			}
 		}
 
-		enum class WuffsDecodeMode
-		{
-			AllFrames,
-			Stream,
-			Metadata,
-		};
+		using detail::AnimationDecodeMode;
 
-		class WuffsAnimatedImageDecoder
+		class WuffsAnimatedImageDecoder final : public detail::IAnimatedImageDecoder
 		{
 		public:
 
@@ -588,18 +588,18 @@ namespace s3d
 				std::unique_ptr<IReader> reader,
 				const WuffsImageFormat format,
 				const AnimatedImageDecodeOptions& options,
-				const WuffsDecodeMode mode)
-				: m_format{ format }
-				, m_options{ options }
+				const AnimationDecodeMode mode,
+				const std::span<const uint8> header = {})
+				: IAnimatedImageDecoder{ options, mode }
+				, m_format{ format }
 				, m_input{
 					std::move(reader),
 					(format != WuffsImageFormat::GIF)
 				}
-				, m_mode{ mode }
 			{
 				try
 				{
-					initialize();
+					initialize(header);
 				}
 				catch (const std::bad_alloc&)
 				{
@@ -608,73 +608,12 @@ namespace s3d
 			}
 
 			[[nodiscard]]
-			AnimatedImageReadStatus readFrame(AnimatedImageFrame& frame)
-			{
-				if (m_error != AnimatedImageDecodeError::None)
-				{
-					return AnimatedImageReadStatus::Error;
-				}
-
-				if (m_endOfData)
-				{
-					return AnimatedImageReadStatus::EndOfStream;
-				}
-
-				try
-				{
-					return readFrameImpl(frame);
-				}
-				catch (const std::bad_alloc&)
-				{
-					return fail(AnimatedImageDecodeError::OutOfMemory);
-				}
-			}
+			Duration metadataDuration() const noexcept override { return m_totalDuration; }
 
 			[[nodiscard]]
-			AnimatedImageReadStatus readFrameInfo(Duration& duration)
+			uint32 reserveFrameCount() const noexcept override
 			{
-				if (m_error != AnimatedImageDecodeError::None)
-				{
-					return AnimatedImageReadStatus::Error;
-				}
-
-				if (m_endOfData)
-				{
-					return AnimatedImageReadStatus::EndOfStream;
-				}
-
-				const AnimatedImageReadStatus status = loadFrameConfig();
-
-				if (status != AnimatedImageReadStatus::Frame)
-				{
-					return status;
-				}
-
-				duration = Duration{
-					(static_cast<double>(m_frameConfig.duration())
-						/ static_cast<double>(WUFFS_BASE__FLICKS_PER_SECOND))
-				};
-				++m_frameCount;
-				m_hasFrameConfig = false;
-				return AnimatedImageReadStatus::Frame;
-			}
-
-			[[nodiscard]]
-			AnimatedImageDecodeError error() const noexcept
-			{
-				return m_error;
-			}
-
-			[[nodiscard]]
-			Size imageSize() const noexcept
-			{
-				return m_imageSize;
-			}
-
-			[[nodiscard]]
-			uint32 reserveFrameCount() const noexcept
-			{
-				if ((m_mode != WuffsDecodeMode::AllFrames)
+				if ((m_mode != AnimationDecodeMode::AllFrames)
 					|| (m_format != WuffsImageFormat::APNG)
 					|| (not m_pngProbeValidated))
 				{
@@ -694,7 +633,7 @@ namespace s3d
 			}
 
 			[[nodiscard]]
-			uint32 playCount() const noexcept
+			uint32 playCount() const noexcept override
 			{
 				return m_decoder
 					? m_decoder->num_animation_loops()
@@ -703,7 +642,7 @@ namespace s3d
 
 		private:
 
-			void initialize()
+			void initialize(const std::span<const uint8> header)
 			{
 				if (m_options.maxWorkingMemoryBytes < InputBufferSize)
 				{
@@ -711,48 +650,10 @@ namespace s3d
 					return;
 				}
 
-				if (not m_input.initialize())
+				if (not m_input.initialize(header))
 				{
 					m_error = m_input.error();
 					return;
-				}
-
-				if (m_format == WuffsImageFormat::Auto)
-				{
-					if (not m_input.prepareHeader(6))
-					{
-						m_error = (m_input.error() == AnimatedImageDecodeError::None)
-							? AnimatedImageDecodeError::InvalidFormat
-							: m_input.error();
-						return;
-					}
-
-					const uint8* const header = m_input.source().reader_pointer();
-
-					if ((std::memcmp(header, "GIF87a", 6) == 0)
-						|| (std::memcmp(header, "GIF89a", 6) == 0))
-					{
-						m_format = WuffsImageFormat::GIF;
-					}
-					else
-					{
-						static constexpr std::array<uint8, 8> PNGSignature =
-							{ 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
-
-						if ((not m_input.prepareHeader(PNGSignature.size()))
-							|| (std::memcmp(
-								m_input.source().reader_pointer(),
-								PNGSignature.data(),
-								PNGSignature.size()) != 0))
-						{
-							m_error = (m_input.error() == AnimatedImageDecodeError::None)
-								? AnimatedImageDecodeError::InvalidFormat
-								: m_input.error();
-							return;
-						}
-
-						m_format = WuffsImageFormat::APNG;
-					}
 				}
 
 				const size_t requiredHeaderBytes =
@@ -825,38 +726,17 @@ namespace s3d
 				const uint32 width = imageConfig.pixcfg.width();
 				const uint32 height = imageConfig.pixcfg.height();
 
-				if ((width == 0) || (height == 0)
-					|| (Image::MaxWidth < width) || (Image::MaxHeight < height))
+				if (not setCanvasSize(width, height))
 				{
-					m_error = AnimatedImageDecodeError::InvalidData;
-					return;
-				}
-
-				m_imageSize = Size{
-					static_cast<int32>(width),
-					static_cast<int32>(height)
-				};
-
-				if (m_mode == WuffsDecodeMode::Metadata)
-				{
-					if (loadFrameConfig() != AnimatedImageReadStatus::Frame)
-					{
-						return;
-					}
-
-					return;
-				}
-
-				m_imageBytes = (static_cast<uint64>(width)
-					* static_cast<uint64>(height) * sizeof(Color));
-
-				if (m_options.maxDecodedBytes < m_imageBytes)
-				{
-					m_error = AnimatedImageDecodeError::DecodedBytesLimitExceeded;
 					return;
 				}
 
 				if (loadFrameConfig() != AnimatedImageReadStatus::Frame)
+				{
+					return;
+				}
+
+				if (m_mode == AnimationDecodeMode::Metadata)
 				{
 					return;
 				}
@@ -923,13 +803,8 @@ namespace s3d
 			}
 
 			[[nodiscard]]
-			AnimatedImageReadStatus loadFrameConfig()
+			AnimatedImageReadStatus loadFrameConfig() override
 			{
-				if (m_hasFrameConfig)
-				{
-					return AnimatedImageReadStatus::Frame;
-				}
-
 				m_frameConfig = wuffs_base__null_frame_config();
 				const PumpResult frameConfigResult = Pump(
 					m_input,
@@ -973,36 +848,19 @@ namespace s3d
 					m_pngProbeValidated = true;
 				}
 
+				m_duration = Duration{ static_cast<double>(m_frameConfig.duration()) / WUFFS_BASE__FLICKS_PER_SECOND };
+				if (m_mode == AnimationDecodeMode::Metadata)
+				{
+					m_totalDuration += m_duration;
+				}
 				m_hasFrameConfig = true;
 				return AnimatedImageReadStatus::Frame;
 			}
 
 			[[nodiscard]]
-			AnimatedImageReadStatus readFrameImpl(AnimatedImageFrame& frame)
+			AnimatedImageReadStatus decodeFrame() override
 			{
-				const AnimatedImageReadStatus configStatus = loadFrameConfig();
-
-				if (configStatus != AnimatedImageReadStatus::Frame)
-				{
-					return configStatus;
-				}
-
 				const wuffs_base__frame_config frameConfig = m_frameConfig;
-
-				if (m_options.maxFrames <= m_frameCount)
-				{
-					return fail(AnimatedImageDecodeError::TooManyFrames);
-				}
-
-				if ((m_mode == WuffsDecodeMode::AllFrames)
-					&& AddExceeds(
-						m_decodedBytes,
-						m_imageBytes,
-						m_options.maxDecodedBytes))
-				{
-					return fail(AnimatedImageDecodeError::DecodedBytesLimitExceeded);
-				}
-
 				const wuffs_base__rect_ie_u32 bounds = frameConfig.bounds();
 				const wuffs_base__rect_ie_u32 canvasBounds =
 					m_pixelConfig.bounds();
@@ -1087,39 +945,13 @@ namespace s3d
 					return fail(ToDecodeError(frameResult.status, m_format));
 				}
 
-				frame.image = m_canvas;
-
-				if (m_options.premultiplyAlpha == PremultiplyAlpha::Yes)
-				{
-					frame.image.premultiplyAlpha();
-				}
-
-				frame.duration = Duration{
-					(static_cast<double>(frameConfig.duration())
-						/ static_cast<double>(WUFFS_BASE__FLICKS_PER_SECOND))
-				};
-				if (m_mode == WuffsDecodeMode::AllFrames)
-				{
-					m_decodedBytes += m_imageBytes;
-				}
-
-				++m_frameCount;
-				m_hasFrameConfig = false;
 				m_previous = current;
 				return AnimatedImageReadStatus::Frame;
 			}
 
-			[[nodiscard]]
-			AnimatedImageReadStatus fail(
-				const AnimatedImageDecodeError error) noexcept
-			{
-				m_error = error;
-				return AnimatedImageReadStatus::Error;
-			}
+			Duration m_totalDuration{ 0 };
 
 			WuffsImageFormat m_format;
-
-			AnimatedImageDecodeOptions m_options;
 
 			WuffsInput m_input;
 
@@ -1130,10 +962,6 @@ namespace s3d
 
 			wuffs_base__frame_config m_frameConfig =
 				wuffs_base__null_frame_config();
-
-			Size m_imageSize{ 0, 0 };
-
-			Image m_canvas;
 
 			wuffs_base__pixel_buffer m_pixelBuffer =
 				wuffs_base__null_pixel_buffer();
@@ -1147,370 +975,20 @@ namespace s3d
 
 			Array<Color> m_restorePixels;
 
-			uint64 m_imageBytes = 0;
-
-			uint64 m_decodedBytes = 0;
-
-			size_t m_frameCount = 0;
-
-			AnimatedImageDecodeError m_error = AnimatedImageDecodeError::None;
-
-			bool m_endOfData = false;
-
 			bool m_pngProbeValidated = false;
-
-			WuffsDecodeMode m_mode = WuffsDecodeMode::Stream;
-
-			bool m_hasFrameConfig = false;
 		};
 
-		[[nodiscard]]
-		static AnimatedImageDecodeResult DecodeWuffs(
-			std::unique_ptr<IReader> reader,
-			const AnimatedImageDecodeOptions& options)
-		{
-			AnimatedImageDecodeResult result;
-			WuffsAnimatedImageDecoder decoder{
-				std::move(reader),
-				WuffsImageFormat::Auto,
-				options,
-				WuffsDecodeMode::AllFrames
-			};
-
-			if (decoder.error() != AnimatedImageDecodeError::None)
-			{
-				result.error = decoder.error();
-				return result;
-			}
-
-			if (const uint32 frameCount = decoder.reserveFrameCount())
-			{
-				result.image.frames.reserve(frameCount);
-			}
-
-			for (;;)
-			{
-				result.image.frames.emplace_back();
-				const AnimatedImageReadStatus status =
-					decoder.readFrame(result.image.frames.back());
-
-				if (status == AnimatedImageReadStatus::Frame)
-				{
-					continue;
-				}
-
-				result.image.frames.pop_back();
-
-				if (status == AnimatedImageReadStatus::EndOfStream)
-				{
-					break;
-				}
-
-				result.image = {};
-				result.error = decoder.error();
-				return result;
-			}
-
-			result.image.playCount = (result.image.frames.size() == 1)
-				? 1
-				: decoder.playCount();
-			return result;
-		}
-
-		[[nodiscard]]
-		static AnimatedImageDecodeResult Decode(
-			std::unique_ptr<IReader> reader,
-			const AnimatedImageDecodeOptions& options)
-		{
-			try
-			{
-				return DecodeWuffs(
-					std::move(reader),
-					options);
-			}
-			catch (const std::bad_alloc&)
-			{
-				return{ {}, AnimatedImageDecodeError::OutOfMemory };
-			}
-		}
-
-		[[nodiscard]]
-		static Optional<AnimatedImageInfo> GetInfo(
-			std::unique_ptr<IReader> reader)
-		{
-			try
-			{
-				WuffsAnimatedImageDecoder decoder{
-					std::move(reader),
-					WuffsImageFormat::Auto,
-					{},
-					WuffsDecodeMode::Metadata
-				};
-
-				if (decoder.error() != AnimatedImageDecodeError::None)
-				{
-					return none;
-				}
-
-				AnimatedImageInfo info;
-				info.imageSize = decoder.imageSize();
-
-				for (;;)
-				{
-					Duration frameDuration{ 0 };
-					const AnimatedImageReadStatus status =
-						decoder.readFrameInfo(frameDuration);
-
-					if (status == AnimatedImageReadStatus::Frame)
-					{
-						++info.frameCount;
-						info.duration += frameDuration;
-						continue;
-					}
-
-					if (status == AnimatedImageReadStatus::EndOfStream)
-					{
-						break;
-					}
-
-					return none;
-				}
-
-				info.playCount = (info.frameCount == 1)
-					? 1
-					: decoder.playCount();
-				return info;
-			}
-			catch (const std::bad_alloc&)
-			{
-				return none;
-			}
-		}
-	}
-
-	class AnimatedImageReader::AnimatedImageReaderDetail
-	{
-	public:
-
-		[[nodiscard]]
-		bool open(
-			std::unique_ptr<IReader> reader,
-			const AnimatedImageDecodeOptions& options)
-		{
-			close();
-
-			try
-			{
-				m_decoder = std::make_unique<WuffsAnimatedImageDecoder>(
-					std::move(reader),
-					WuffsImageFormat::Auto,
-					options,
-					WuffsDecodeMode::Stream);
-				m_error = m_decoder->error();
-				m_isOpen = (m_error == AnimatedImageDecodeError::None);
-				return m_isOpen;
-			}
-			catch (const std::bad_alloc&)
-			{
-				m_decoder.reset();
-				m_error = AnimatedImageDecodeError::OutOfMemory;
-				return false;
-			}
-		}
-
-		void close() noexcept
-		{
-			m_decoder.reset();
-			m_error = AnimatedImageDecodeError::None;
-			m_isOpen = false;
-		}
-
-		[[nodiscard]]
-		bool isOpen() const noexcept
-		{
-			return m_isOpen;
-		}
-
-		[[nodiscard]]
-		Size imageSize() const noexcept
-		{
-			return m_decoder ? m_decoder->imageSize() : Size{ 0, 0 };
-		}
-
-		[[nodiscard]]
-		uint32 playCount() const noexcept
-		{
-			return m_decoder ? m_decoder->playCount() : 0;
-		}
-
-		AnimatedImageReadStatus readFrame(AnimatedImageFrame& frame)
-		{
-			if (not m_isOpen)
-			{
-				if (m_error == AnimatedImageDecodeError::None)
-				{
-					m_error = AnimatedImageDecodeError::ReadError;
-				}
-
-				return AnimatedImageReadStatus::Error;
-			}
-
-			const AnimatedImageReadStatus status =
-				m_decoder->readFrame(frame);
-
-			if (status == AnimatedImageReadStatus::Error)
-			{
-				m_error = m_decoder->error();
-				m_isOpen = false;
-			}
-
-			return status;
-		}
-
-		[[nodiscard]]
-		AnimatedImageDecodeError error() const noexcept
-		{
-			return m_error;
-		}
-
-	private:
-
-		std::unique_ptr<WuffsAnimatedImageDecoder> m_decoder;
-
-		AnimatedImageDecodeError m_error = AnimatedImageDecodeError::None;
-
-		bool m_isOpen = false;
-	};
-
-	AnimatedImageReader::AnimatedImageReader()
-		: pImpl{ std::make_unique<AnimatedImageReaderDetail>() } {}
-
-	AnimatedImageReader::AnimatedImageReader(
-		const FilePathView path,
-		const AnimatedImageDecodeOptions& options)
-		: AnimatedImageReader{}
-	{
-		open(path, options);
-	}
-
-	AnimatedImageReader::AnimatedImageReader(
-		std::unique_ptr<IReader> reader,
-		const AnimatedImageDecodeOptions& options)
-		: AnimatedImageReader{}
-	{
-		open(std::move(reader), options);
-	}
-
-	AnimatedImageReader::AnimatedImageReader(AnimatedImageReader&& other) noexcept = default;
-
-	AnimatedImageReader::~AnimatedImageReader() = default;
-
-	AnimatedImageReader& AnimatedImageReader::operator =(AnimatedImageReader&& other) noexcept = default;
-
-	bool AnimatedImageReader::open(
-		const FilePathView path,
-		const AnimatedImageDecodeOptions& options)
-	{
-		return open(std::make_unique<BinaryFileReader>(path), options);
-	}
-
-	bool AnimatedImageReader::open(
-		std::unique_ptr<IReader> reader,
-		const AnimatedImageDecodeOptions& options)
-	{
-		if (not pImpl)
-		{
-			pImpl = std::make_unique<AnimatedImageReaderDetail>();
-		}
-
-		return pImpl->open(
-			std::move(reader),
-			options);
-	}
-
-	void AnimatedImageReader::close()
-	{
-		if (pImpl)
-		{
-			pImpl->close();
-		}
-	}
-
-	bool AnimatedImageReader::isOpen() const noexcept
-	{
-		return (pImpl && pImpl->isOpen());
-	}
-
-	AnimatedImageReader::operator bool() const noexcept
-	{
-		return isOpen();
-	}
-
-	Size AnimatedImageReader::imageSize() const noexcept
-	{
-		return pImpl ? pImpl->imageSize() : Size{ 0, 0 };
-	}
-
-	uint32 AnimatedImageReader::playCount() const noexcept
-	{
-		return pImpl ? pImpl->playCount() : 0;
-	}
-
-	AnimatedImageReadStatus AnimatedImageReader::readFrame(
-		AnimatedImageFrame& frame)
-	{
-		return pImpl
-			? pImpl->readFrame(frame)
-			: AnimatedImageReadStatus::Error;
-	}
-
-	AnimatedImageReadResult AnimatedImageReader::readFrame()
-	{
-		AnimatedImageReadResult result;
-		result.status = readFrame(result.frame);
-		result.error = error();
-		return result;
-	}
-
-	AnimatedImageDecodeError AnimatedImageReader::error() const noexcept
-	{
-		return pImpl
-			? pImpl->error()
-			: AnimatedImageDecodeError::None;
-	}
-
-	Optional<AnimatedImageInfo> GetAnimatedImageInfo(
-		const FilePathView path)
-	{
-		return GetInfo(std::make_unique<BinaryFileReader>(path));
-	}
-
-	Optional<AnimatedImageInfo> GetAnimatedImageInfo(
-		std::unique_ptr<IReader> reader)
-	{
-		return GetInfo(std::move(reader));
-	}
-
-	AnimatedImageDecodeResult DecodeAnimatedImage(
-		const FilePathView path,
-		const AnimatedImageDecodeOptions& options)
-	{
-		return Decode(
-			std::make_unique<BinaryFileReader>(path),
-			options);
-	}
-
-	AnimatedImageDecodeResult DecodeAnimatedImage(
-		std::unique_ptr<IReader> reader,
-		const AnimatedImageDecodeOptions& options)
-	{
-		return Decode(
-			std::move(reader),
-			options);
 	}
 
 	namespace detail
 	{
+		std::unique_ptr<IAnimatedImageDecoder> MakeWuffsAnimatedDecoder(std::unique_ptr<IReader> reader,
+			const std::span<const uint8> header, const AnimatedImageDecodeOptions& options, const AnimationDecodeMode mode)
+		{
+			return std::make_unique<WuffsAnimatedImageDecoder>(std::move(reader),
+				((header.front() == 'G') ? WuffsImageFormat::GIF : WuffsImageFormat::APNG), options, mode, header);
+		}
+
 		Image DecodeFirstGIFFrame(
 			std::unique_ptr<IReader> reader,
 			const PremultiplyAlpha premultiplyAlpha)
@@ -1521,7 +999,7 @@ namespace s3d
 				std::move(reader),
 				WuffsImageFormat::GIF,
 				options,
-				WuffsDecodeMode::Stream
+				AnimationDecodeMode::Stream
 			};
 			AnimatedImageFrame frame;
 

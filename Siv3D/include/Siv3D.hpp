@@ -872,14 +872,14 @@
 # include <Siv3D/TIFFCompression.hpp> // TIFF の可逆圧縮方式
 # include <Siv3D/ImageFormat/TIFFDecoder.hpp> // TIFF 画像の読み込み（16 ビットグレースケールにも対応）
 # include <Siv3D/ImageFormat/TIFFEncoder.hpp> // TIFF 画像の書き出しと圧縮方式の指定
-# include <Siv3D/ImageFormat/WebPDecoder.hpp> // WebP 静止画の読み込み
+# include <Siv3D/ImageFormat/WebPDecoder.hpp> // WebP 静止画とアニメーション WebP の先頭フレームの読み込み
 # include <Siv3D/ImageFormat/WebPEncoder.hpp> // WebP 静止画の可逆・非可逆保存とアニメーション WebP の一括保存
 //# include <Siv3D/ImageFormat/JPEG2000Decoder.hpp>
 //# include <Siv3D/ImageFormat/JPEG2000Encoder.hpp>
 
 // アニメーション画像
-# include <Siv3D/AnimatedImageDecoder.hpp> // GIF・APNG の全フレームを一括で読み込む（DecodeAnimatedImage）
-# include <Siv3D/AnimatedImageReader.hpp> // GIF・APNG を 1 フレームずつ読み込む（readFrame）
+# include <Siv3D/AnimatedImageDecoder.hpp> // GIF・APNG・アニメーション WebP の全フレームを一括で読み込む（DecodeAnimatedImage）
+# include <Siv3D/AnimatedImageReader.hpp> // GIF・APNG・アニメーション WebP を 1 フレームずつ読み込む（readFrame）
 # include <Siv3D/AnimatedImage.hpp> // アニメーション画像の全フレームと再生情報
 # include <Siv3D/AnimatedImageFrame.hpp> // 合成済みの 1 フレームの画像と表示時間
 # include <Siv3D/AnimatedImageInfo.hpp> // フレーム数・再生時間・再生回数などの情報

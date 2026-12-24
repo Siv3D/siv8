@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include <Siv3D/ImageFormat/WebPDecoder.hpp>
+# include "AnimatedWebPDecoder.hpp"
+# include <Siv3D/AnimatedImageReader.hpp>
 # include <ThirdParty-prebuilt/libwebp/webp/decode.h>
 # include <array>
 # include <cstring>
@@ -60,7 +62,6 @@ namespace s3d
 			}
 
 			if ((::WebPGetFeatures(header, static_cast<size_t>(20 + required), &features) != VP8_STATUS_OK)
-				|| features.has_animation
 				|| (Image::MaxWidth < features.width) || (Image::MaxHeight < features.height))
 			{
 				return 0;
@@ -134,6 +135,11 @@ namespace s3d
 			return none;
 		}
 
+		if (features.has_animation)
+		{
+			return detail::GetAnimatedWebPImageInfo(reader);
+		}
+
 		return ImageInfo{
 			Size{ features.width, features.height },
 			ImageFormat::WebP,
@@ -164,6 +170,17 @@ namespace s3d
 		const int64 fileSize = ReadHeader(*reader, features);
 		if (not fileSize)
 		{
+			return{};
+		}
+
+		if (features.has_animation)
+		{
+			AnimatedImageReader animation{ std::move(reader), { .premultiplyAlpha = premultiplyAlpha } };
+			AnimatedImageFrame frame;
+			if (animation && (animation.readFrame(frame) == AnimatedImageReadStatus::Frame))
+			{
+				return std::move(frame.image);
+			}
 			return{};
 		}
 

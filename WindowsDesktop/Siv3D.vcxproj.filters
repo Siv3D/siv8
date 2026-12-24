@@ -3024,6 +3024,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\AnimatedImageOutput.hpp">
       <Filter>src\Siv3D\ImageFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\IAnimatedImageDecoder.hpp">
+      <Filter>src\Siv3D\ImageFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\BMP\BMPHeader.hpp">
       <Filter>src\Siv3D\ImageFormat\BMP</Filter>
     </ClInclude>
@@ -4034,6 +4037,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFCommon.hpp">
       <Filter>src\Siv3D\ImageFormat\TIFF</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPDecoder.hpp">
+      <Filter>src\Siv3D\ImageFormat\WebP</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPStream.hpp">
       <Filter>src\Siv3D\ImageFormat\WebP</Filter>
@@ -8414,6 +8420,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\TIFF\TIFFEncoder.cpp">
       <Filter>src\Siv3D\ImageFormat\TIFF</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPDecoder.cpp">
+      <Filter>src\Siv3D\ImageFormat\WebP</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPStream.cpp">
       <Filter>src\Siv3D\ImageFormat\WebP</Filter>
     </ClCompile>
@@ -8425,6 +8434,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\WebPEncoder.cpp">
       <Filter>src\Siv3D\ImageFormat\WebP</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SivAnimatedImageDecoder.cpp">
+      <Filter>src\Siv3D\ImageFormat</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageFormat\SivImageFormat.cpp">
       <Filter>src\Siv3D\ImageFormat</Filter>

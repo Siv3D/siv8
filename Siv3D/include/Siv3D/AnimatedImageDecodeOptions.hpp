@@ -28,9 +28,11 @@ namespace s3d
 	struct AnimatedImageDecodeOptions
 	{
 		/// @brief デコード結果として保持する画像データのバイト数の上限
+		/// @remark 一括読み込みでは全フレームの合計、AnimatedImageReader では 1 フレーム分に適用します。
 		uint64 maxDecodedBytes = DefaultMaxAnimatedImageDecodedBytes;
 
-		/// @brief デコード中の作業メモリの上限
+		/// @brief デコード中の作業メモリの上限（バイト）
+		/// @remark WebP では合成用と出力用の画像、現在の圧縮フレームと合成時の一時領域を含みます。libwebp 内部の確保は含みません。
 		/// @remark APNG では、この上限を低くすると、作業メモリを節約できる代わりにデコードが遅くなる場合があります。
 		uint64 maxWorkingMemoryBytes = DefaultMaxAnimatedImageWorkingMemoryBytes;
 

@@ -593,7 +593,8 @@ for the [link directives](../../Siv3D/include/Siv3D/Windows/Libraries.hpp).
 
 Use the [1.6.0 release archive](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz)
 with SHA-256 `e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564`.
-The [still image codecs](../image/README.md#webp-静止画の読み込みと保存) and
+The [still image codecs](../image/README.md#webp-静止画の読み込みと保存),
+[animation decoder](../image/README.md#アニメーション-webp-の読み込み) and
 [animation encoder](../image/README.md#アニメーション-webp-の出力) share the
 combined `webp` target and its `sharpyuv` dependency. Building only this target
 avoids shipping a second decoder, mux/demux libraries or CLI tools. Keep
@@ -602,6 +603,11 @@ threads nor the near-lossless mode. When updating libwebp, verify that
 `WebPEncode` still emits a single VP8L or VP8 image, with optional VP8X
 and ALPH chunks. The animation writer reuses the padded image chunks in
 each ANMF and reads the VP8L alpha flag written by this encoder.
+[AnimatedWebPDecoder](../../Siv3D/src/Siv3D/ImageFormat/WebP/AnimatedWebPDecoder.cpp)
+reads one ANMF at a time. Check that `WebPGetFeatures` can still read the VP8
+and VP8L chunk headers and that `WebPDecode` accepts the corresponding fragments
+(including ALPH + VP8) with external RGBA storage. Use libwebpdemux only as
+an independent reference when testing composition.
 
 On macOS, extract the verified archive under `$work` and use a fresh build tree.
 
@@ -836,7 +842,9 @@ bold Japanese text with overlapping strokes when changing the adapter.
   `PNG`), `RGBA_NONPREMUL` destination allowlist, MSVC x64 `V2` setting (`V3` is
   not enabled), and wrapper-owned APNG probing, interlace rejection, input
   refill, memory limits, disposal/compositing, and error mapping. Static PNG
-  decoding uses libpng, not Wuffs.
+  decoding uses libpng. The [shared reader](../../Siv3D/src/Siv3D/ImageFormat/SivAnimatedImageDecoder.cpp)
+  dispatches GIF, APNG and WebP, passes the bytes used for identification
+  to the selected decoder and applies the frame count and decoded byte limits.
 - **APNG work buffer**: Prefer `workbuf_len().max_incl` for throughput.
   Since alpha.13, any smaller buffer selects row-by-row decoding, so use
   `min_incl` when the full buffer would exceed `maxWorkingMemoryBytes`.

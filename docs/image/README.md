@@ -12,7 +12,7 @@
 - [TIFF](#tiff-画像の読み込みと保存) の可逆圧縮、アルファ、16 ビットの画素値。
 - [減色と共通パレット](#減色と共通パレット)、[静止 GIF](#gif-静止画の読み込みと保存) の透明色と色数指定、
   [アニメーション GIF](#アニメーション-gif-の出力) と [APNG](#apng-の出力) の一括保存と逐次出力。
-- [WebP 静止画](#webp-静止画の読み込みと保存) の読み書きと [アニメーション WebP](#アニメーション-webp-の出力) の可逆・非可逆保存。
+- [WebP 静止画](#webp-静止画の読み込みと保存) の読み書きと、アニメーション WebP の [読み込み](#アニメーション-webp-の読み込み) と [可逆・非可逆保存](#アニメーション-webp-の出力)。
 - [DDS の保存と読み込み](#dds-の保存と読み込み)、[BC7 圧縮](#bc7-圧縮) の速度と画質。
 - [所有と借用](../array/array-like.md): 要素・行・列のアクセスと寿命。
 - [2D 図形の Image 書き込み](../geometry2d/image-writing.md): 図形の rasterize と合成。
@@ -598,7 +598,7 @@ bool ConvertGIFToAPNG(FilePathView src, FilePathView dst)
 ## WebP 静止画の読み込みと保存
 
 [WebPDecoder](../../Siv3D/include/Siv3D/ImageFormat/WebPDecoder.hpp) は VP8・VP8L と、
-アルファチャンネルなどを含む VP8X の静止画を読み込む。アニメーションは画像情報の取得も含めて対象外。
+アルファチャンネルなどを含む VP8X の静止画を読み込む。静止画は
 Reader の現在位置から最大 30 バイトの先読みで画像情報を取得できる。画像本体の破損はデコード時に判明することがある。
 デコードでは RIFF の宣言範囲だけを読み、RGBA を直接 `Image` に展開する。メタデータは再保存しない。
 
@@ -629,12 +629,40 @@ Apple M2、macOS arm64、Debug の実行例（2560×1440、libwebp は Release �
 | JPEG（品質 90） | 1,300,065 | 122 |
 | WebP（非可逆、品質 90） | 1,178,532 | 459 |
 
+## アニメーション WebP の読み込み
+
+GIF・APNG と同じ API を使う。各フレームは差分や破棄指定を適用した後のキャンバス全体で、
+可逆、非可逆、アルファ付き非可逆が同じファイルに混在していてもよい。
+
+| 用途 | 呼び出し方 | 読み込む範囲 |
+|---|---|---|
+| サムネイルを作る | `Image{ path }` | 先頭の合成済み画像 |
+| 複数フレームか調べる | `ImageDecoder::GetImageInfo(path)` | 最大 2 フレームのヘッダを調べ、2 枚以上なら `isAnimated` が true |
+| 枚数や再生時間を調べる | `GetAnimatedImageInfo(path)` | 画素を展開せず全フレームを走査 |
+| 短いアニメーションを繰り返し使う | `DecodeAnimatedImage(path)` | 全フレームを保持 |
+| 長いアニメーションを順に処理する | `AnimatedImageReader reader{ path }` と `reader.readFrame(frame)` | 1 枚ずつ。渡した画像の領域を再利用 |
+
+[一括読み込み](../../Siv3D/include/Siv3D/AnimatedImageDecoder.hpp) と
+[逐次読み込み](../../Siv3D/include/Siv3D/AnimatedImageReader.hpp) は既定でアルファ乗算済みの画像を返す。
+変換用に未乗算の RGBA が必要なら `.premultiplyAlpha = PremultiplyAlpha::No` を指定する。
+[APNG への変換例](#apng-の出力) の入力にも使える。
+
+- 静止 WebP の一括・逐次読み込みでは `NotAnimated`、情報取得の `GetAnimatedImageInfo()` では `none` になる。
+  ANMF が 1 枚のファイルは受け付ける。一括読み込みと情報取得は 1 枚なら再生回数を 1 とし、
+  逐次読み込みの `playCount()` は ANIM に記録された総再生回数（0 は無限）を返す。表示時間は 0 ms も保持する。
+- [上限設定](../../Siv3D/include/Siv3D/AnimatedImageDecodeOptions.hpp) の `maxDecodedBytes` は
+  一括なら全画像の合計、逐次なら 1 枚に適用する。`maxWorkingMemoryBytes` はキャンバス、出力 1 枚、
+  圧縮フレームと合成用矩形のバッファを対象とし、libwebp の内部メモリは含めない。
+- [読み込みテスト](../../Test/Test_AnimatedWebPDecoder.cpp) に加え、合成を変更したら
+  外部ツールで作った部分フレームを `WebPAnimDecoder` の `MODE_RGBA` と比較する。
+  初期背景と破棄した領域は透明黒とし、破棄範囲の右端・下端に隣接する画素や透明画素の RGB も確認する。
+
 ## アニメーション WebP の出力
 
 同じ大きさのフレームを持つ `AnimatedImage` は [WebPEncoder](../../Siv3D/include/Siv3D/ImageFormat/WebPEncoder.hpp)
 で保存できる。アニメーションの入力は GIF・APNG と同様に既定でアルファ乗算済み。
 未乗算の RGBA をそのまま可逆保存する場合は [保存設定](../../Siv3D/include/Siv3D/AnimatedWebPOptions.hpp)
-に `.premultiplied = IsAlphaPremultiplied::No` を指定する。アニメーション WebP の読み込みは対象外。
+に `.premultiplied = IsAlphaPremultiplied::No` を指定する。
 
 | 用途 | 一括保存 | メモリに出力 | 逐次出力の設定 |
 |---|---|---|---|

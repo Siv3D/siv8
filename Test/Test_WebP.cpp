@@ -217,7 +217,17 @@ TEST_CASE("WebP.invalid_and_animated")
 		"ANMF\x22\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x64\0\0\x02"
 		"VP8L\x0A\0\0\0/\0\0\0\0\x88\xE8\x7F\xFF\x03"sv;
 	static_assert(animation.size() == 128);
-	reject(Blob{ animation.data(), animation.size() });
+	const Blob bytes{ animation.data(), animation.size() };
+	const auto info = ImageDecoder::GetImageInfo(View(bytes), ImageFormat::WebP);
+	REQUIRE(info);
+	CHECK(info->isAnimated);
+	const Image first{ View(bytes), PremultiplyAlpha::No, ImageFormat::WebP };
+	CHECK(first == Image{ 1, 1, Color{ 255, 0, 0 } });
+	const auto decoded = DecodeAnimatedImage(std::make_unique<MemoryViewReader>(animation.data(), animation.size()));
+	REQUIRE(decoded);
+	REQUIRE(decoded.image.size() == 2);
+	CHECK(decoded.image.frames[0].image == first);
+	CHECK(decoded.image.frames[1].image == Image{ 1, 1, Color{ 0, 0, 255 } });
 }
 
 TEST_CASE("WebPBenchmark.photo", "[.benchmark]")
