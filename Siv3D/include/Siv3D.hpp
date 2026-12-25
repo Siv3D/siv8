@@ -462,8 +462,11 @@
 # include <Siv3D/Pattern/Halftone.hpp> // 水玉の大きさが徐々に変わるハーフトーン
 # include <Siv3D/Pattern/Stripe.hpp> // 等間隔の縞模様（ストライプ）
 # include <Siv3D/Pattern/Wave.hpp> // 正弦波の波線を並べた模様（Pattern::Wave）
+# include <Siv3D/Pattern/Zigzag.hpp> // 山形の折れ線を並べたジグザグ模様
 # include <Siv3D/Pattern/Ripple.hpp> // 同心円を並べた波紋模様
 # include <Siv3D/Pattern/Burst.hpp> // 中心から放射状に広がる縞模様
+# include <Siv3D/Pattern/Spiral.hpp> // 中心から渦を巻く帯の模様
+# include <Siv3D/Pattern/PolarGrid.hpp> // 同心円と放射線による極座標の格子模様
 # include <Siv3D/Pattern/Weave.hpp> // 縦横の帯が交互に重なる平織り模様
 # include <Siv3D/Pattern/Truchet.hpp> // タイルの円弧が隣同士でつながる模様
 # include <Siv3D/Pattern/Grid.hpp> // 縦横の格子模様（Pattern::Grid）
@@ -471,6 +474,10 @@
 # include <Siv3D/Pattern/Checker.hpp> // 2 色を交互に並べた市松模様
 # include <Siv3D/Pattern/Triangle.hpp> // 正三角形を敷き詰めた模様（Pattern::Triangle）
 # include <Siv3D/Pattern/HexGrid.hpp> // 正六角形の格子模様（ハニカム）
+# include <Siv3D/Pattern/Brick.hpp> // れんがや板材を段ごとにずらして積む模様
+# include <Siv3D/Pattern/Scales.hpp> // 青海波やうろこのように円弧を重ねた模様
+# include <Siv3D/Pattern/Motif.hpp> // 星やハートなどの図形を並べた模様
+# include <Siv3D/Pattern/PixelTile.hpp> // 自作の 8×8 ドット絵を敷き詰める模様
 
 ////////////////////////////////////////////////////////////////
 //

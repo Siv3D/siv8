@@ -373,6 +373,74 @@ TEST_CASE("Pattern.wave_packing")
 	}
 }
 
+TEST_CASE("Pattern.tile_and_radial_packing")
+{
+	const Vec2 origin{ -37, 23 };
+	const double angle = -31_deg;
+	const auto pack = [&](auto paint, const PatternType type, const Vec2 period, const double shift = 0.0)
+	{
+		CAPTURE(static_cast<int32>(type));
+		static_assert(noexcept(static_cast<PatternParameters>(paint)));
+		paint.primary = ColorF{ 0.2, 0.4, 0.6, 0.8 };
+		paint.background = ColorF{ 0.9, 0.7, 0.5, 0.3 };
+		const PatternParameters p = paint;
+		CHECK(p.type == type);
+		CHECK(p.primaryColor == paint.primary.toFloat4());
+		CHECK(p.backgroundColor == paint.background.toFloat4());
+		for (const Vec2 cell : { Vec2{ 0, 0 }, Vec2{ -2, 3 }, Vec2{ 1, -4 } })
+		{
+			const Float2 uv = p.uvTransform.transformPoint(origin + (cell * period).rotated(angle));
+			CHECK(uv.x == Catch::Approx(cell.x + shift).margin(0.00001));
+			CHECK(uv.y == Catch::Approx(cell.y + shift).margin(0.00001));
+		}
+		return p;
+	};
+
+	const auto zigzag = pack(Pattern::Zigzag{ .pitch = 24, .thickness = 6, .amplitude = 8,
+		.wavelength = 32, .angle = angle, .origin = origin }, PatternType::Zigzag, { 32, 24 });
+	CHECK(zigzag.param0 == Catch::Approx(std::sqrt(2.0) / 4)); // 45-degree slopes.
+	CHECK(zigzag.param1 == Catch::Approx(1.0 / 3));
+
+	const auto brick = pack(Pattern::Brick{ .size = { 32, 16 }, .thickness = 4, .rowOffset = 0.25,
+		.variation = 0.125, .angle = angle, .origin = origin, .seed = 0xFEDC1234u },
+		PatternType::Brick, { 32, 16 });
+	CHECK(brick.param0 == 0.125f);
+	CHECK(brick.param1 == 0.25f);
+	CHECK(brick.extraParams == Float4{ 0x1234, 0xFEDC, 0.25f, 0.125f });
+
+	const auto tile = pack(Pattern::PixelTile{ .rows = { 0x80, 0x01, 0xFF, 0, 0xAB, 0x35, 0xF0, 0xEA },
+		.pixelSize = 3, .angle = angle, .origin = origin }, PatternType::PixelTile, { 3, 3 });
+	CHECK(tile.param0 == 28.0f / 64);
+	CHECK(tile.extraParams == Float4{ 0x0180, 0x00FF, 0x35AB, 0xEAF0 });
+
+	using Shape = Pattern::Motif::Shape;
+	const auto motif = pack(Pattern::Motif{ .shape = Shape::Diamond, .pitch = 32, .size = 16,
+		.motifAngle = 90_deg, .rowOffset = 0.25, .angle = angle, .origin = origin },
+		PatternType::Motif, { 32, 32 }, 0.5);
+	CHECK(motif.param0 == 0.25f);
+	CHECK(motif.param1 == static_cast<float>(Shape::Diamond));
+	CHECK(Abs(motif.extraParams.x) < 0.00001f);
+	CHECK(motif.extraParams.yzw() == Float3{ 1, 0.25f, 0.125f });
+
+	const auto scales = pack(Pattern::Scales{ .radius = 36, .ringCount = 4, .ringRatio = 0.25,
+		.angle = angle, .origin = origin }, PatternType::Scales, { 36, 36 });
+	CHECK(scales.param0 == 4.0f);
+	CHECK(scales.param1 == 0.25f);
+	CHECK(scales.extraParams.x == 0.296875f);
+
+	const auto spiral = pack(Pattern::Spiral{ .pitch = 12, .bandRatio = 0.25, .armCount = 5,
+		.clockwise = false, .center = origin, .angle = angle }, PatternType::Spiral, { 12, 12 });
+	CHECK(spiral.param0 == 0.25f);
+	CHECK(spiral.param1 == Catch::Approx(-5 / Math::TwoPi));
+
+	const auto polar = pack(Pattern::PolarGrid{ .pitch = 32, .thickness = 4, .rayCount = 7,
+		.center = origin, .angle = angle }, PatternType::PolarGrid, { 32, 32 });
+	CHECK(polar.param0 == 0.125f);
+	CHECK(polar.param1 == 7.0f);
+	CHECK(polar.extraParams.x == Catch::Approx(7 / Math::TwoPi));
+	CHECK(polar.extraParams.y == Catch::Approx(Math::TwoPi / 7));
+}
+
 # if SIV3D_PLATFORM(WINDOWS) || SIV3D_PLATFORM(MACOS)
 
 namespace
@@ -417,6 +485,27 @@ namespace
 		case PatternType::Truchet:
 			return Pattern::Truchet{ .primary = primary, .background = background,
 				.pitch = 24, .thickness = 8, .angle = 17_deg, .origin = offset };
+		case PatternType::Zigzag:
+			return Pattern::Zigzag{ .primary = primary, .background = background, .pitch = 32,
+				.thickness = 8, .amplitude = 8, .wavelength = 32, .angle = 17_deg, .origin = offset };
+		case PatternType::Brick:
+			return Pattern::Brick{ .primary = primary, .background = background, .size = { 32, 20 },
+				.thickness = 6, .rowOffset = 0.25, .angle = 17_deg, .origin = offset };
+		case PatternType::PixelTile:
+			return Pattern::PixelTile{ .primary = primary, .background = background,
+				.pixelSize = 6, .angle = 17_deg, .origin = offset };
+		case PatternType::Motif:
+			return Pattern::Motif{ .primary = primary, .background = background, .shape = Pattern::Motif::Shape::Diamond,
+				.pitch = 32, .size = 24, .motifAngle = 12_deg, .angle = 17_deg, .origin = offset };
+		case PatternType::Scales:
+			return Pattern::Scales{ .primary = primary, .background = background,
+				.radius = 28, .ringCount = 2, .ringRatio = 0.5, .angle = 17_deg, .origin = offset };
+		case PatternType::Spiral:
+			return Pattern::Spiral{ .primary = primary, .background = background,
+				.pitch = 32, .bandRatio = 0.5, .armCount = 2, .center = { 36, 32 }, .angle = 17_deg };
+		case PatternType::PolarGrid:
+			return Pattern::PolarGrid{ .primary = primary, .background = background,
+				.pitch = 24, .thickness = 6, .rayCount = 4, .center = { 36, 32 }, .angle = 17_deg };
 		default:
 			return Pattern::HexGrid{ primary, background, 24, 0.5, 17_deg, offset };
 		}
@@ -579,6 +668,50 @@ namespace
 	}
 }
 
+TEST_CASE("Pattern.hex_grid_coverage")
+{
+	constexpr std::array widths{ 0.0, 0.1, 0.2, 0.4, 2.0 };
+	constexpr int32 size = 96;
+	const auto frame = CapturePatternDraw([&]
+	{
+		for (int32 column = 0; column < 5; ++column)
+		{
+			const double width = widths[column];
+			const Transformer2D local{ Mat3x2::Translate(column * size, 0) };
+			Rect{ 0, 0, size, size }.draw(Pattern::HexGrid{ .scale = 24, .thicknessScale = width });
+			Rect{ 0, size, size, size }.draw(Pattern::HexGrid{ .thicknessScale = width,
+				.angle = 17_deg, .offset = { 0.025, 0.025 } });
+			Rect{ 0, size * 2, size, size }.draw(Pattern::HexGrid{ .scale = 0.75, .thicknessScale = width });
+		}
+	});
+	for (int32 column = 0; column < 5; ++column)
+	{
+		// The interior is a similar hexagon whose apothem shrinks by half the line width.
+		const double inner = (1.0 - widths[column] * 0.5);
+		const double expected = (1.0 - inner * inner);
+		for (int32 row = 0; row < 3; ++row)
+		{
+			CAPTURE(column, row);
+			int32 sum = 0, maxError = 0;
+			for (int32 y = 0; y < size; ++y)
+			{
+				for (int32 x = 0; x < size; ++x)
+				{
+					const int32 value = frame.image[row * size + y][column * size + x].r;
+					sum += value;
+					maxError = Max(maxError, Abs(value - static_cast<int32>(std::lround(expected * 255))));
+				}
+			}
+			if ((row == 2) || (expected == 0) || (expected == 1))
+			{
+				CHECK(maxError <= 1);
+			}
+			// Allow partial cells at the edges of the sample.
+			CHECK(Abs(sum / (255.0 * size * size) - expected) < 0.015);
+		}
+	}
+}
+
 TEST_CASE("Pattern.band_coverage")
 {
 	constexpr std::array widths{ 0.0, 0.5, 1.0, 2.0, 15.5, 16.0 };
@@ -599,6 +732,8 @@ TEST_CASE("Pattern.band_coverage")
 				RectF{ 48, 0, 16, 16 }.draw(Pattern::Weave{ .pitch = 16, .thickness = width, .gap = 0, .origin = origin });
 				RectF{ 64, 0, 16, 16 }.draw(Pattern::Ripple{ .pitch = 16, .thickness = width,
 					.center = { 64, 0.5 }, .radiusOffset = origin.x });
+				RectF{ 80, 0, 16, 16 }.draw(Pattern::Zigzag{ .pitch = 16, .thickness = width,
+					.amplitude = 0, .origin = origin });
 				y += 16;
 			}
 		}
@@ -629,6 +764,7 @@ TEST_CASE("Pattern.band_coverage")
 				compare(frame.image[y][x + 32 + i], grid);
 				compare(frame.image[y][x + 48 + i], grid);
 				compare(frame.image[y][x + 64 + i], BandCoverage(distance, 16, width, std::sqrt(2.0)));
+				compare(frame.image[y + i][x + 80], band);
 				sum += frame.image[y][x + i].r;
 			}
 			CHECK(maxError <= 1);
@@ -730,6 +866,232 @@ TEST_CASE("Pattern.burst_rendering")
 		CHECK(image[Point{ 224, 224 } + offset] == Palette::Red);
 		CHECK(image[Point{ 368, 224 } + offset] == Palette::White);
 	}
+}
+
+TEST_CASE("Pattern.zigzag_brick_and_scales_rendering")
+{
+	const auto frame = CapturePatternDraw([&]
+	{
+		RectF{ 16, 16, 128, 128 }.draw(Pattern::Zigzag{ .pitch = 32, .thickness = 4,
+			.amplitude = 8, .wavelength = 32, .origin = { 64.5, 64.5 } });
+		RectF{ 160, 16, 128, 128 }.draw(Pattern::Brick{ .size = { 32, 16 }, .thickness = 2,
+			.rowOffset = 0.25, .origin = { 224, 80 } });
+		RectF{ 304, 16, 128, 128 }.draw(Pattern::Scales{ .radius = 32, .ringCount = 4,
+			.ringRatio = 0.5, .origin = { 368.5, 80.5 } });
+		RectF{ 160, 160, 128, 128 }.draw(Pattern::Brick{ .size = { 32, 16 }, .thickness = 0,
+			.rowOffset = 0, .variation = 1, .origin = { 224, 224 }, .seed = 0x80000001u });
+		RectF{ 304, 160, 128, 128 }.draw(Pattern::Scales{ .radius = 0.5, .ringCount = 3, .ringRatio = 0.35 });
+	});
+	const Image& image = frame.image;
+	// Probe both slopes and their vertices. A diagonal band projects to sqrt(2) times its normal width.
+	int32 maxError = 0;
+	for (int32 i = 0; i < 64; ++i)
+	{
+		const int32 center = (72 - Abs(i % 32 - 16));
+		for (int32 dy = -8; dy <= 8; ++dy)
+		{
+			const double expected = BandCoverage(dy, 32, 4 * std::sqrt(2.0), 2);
+			const int32 actual = image[center + dy][32 + i].r;
+			maxError = Max(maxError, Abs(actual - static_cast<int32>(std::lround(255 * expected))));
+		}
+	}
+	CHECK(maxError <= 1);
+	for (int32 row = -4; row < 4; ++row)
+	{
+		CAPTURE(row);
+		const int32 x = (224 + 8 * row), y = (80 + 16 * row);
+		CHECK(image[y + 8][x] == Palette::White);
+		CHECK(image[y + 8][x + 8] == Palette::Black);
+		CHECK(image[y][x + 8] == Palette::White);
+		// Seeded tones include the high seed bits and negative rows.
+		const uint32 hash = TruchetReferenceHash(0, row, 0x80000001u);
+		const double tone = ((hash & 0xFFFFu) / 65536.0);
+		CHECK(Abs(int32(image[224 + 16 * row + 8][240].r) - static_cast<int32>(std::lround(tone * 255))) <= 1);
+	}
+	// The next row starts half a radius lower and one radius to the right.
+	for (const Point top : { Point{ 368, 48 }, Point{ 400, 64 } })
+	{
+		for (const int32 offset : { 2, 10, 18 })
+		{
+			CHECK(image[top.y + offset][top.x] == Palette::White);
+			CHECK(image[top.y + offset + 4][top.x] == Palette::Black);
+		}
+	}
+	CHECK(Abs(image[224][368].r / 255.0 - 0.43) < 0.01);
+}
+
+TEST_CASE("Pattern.pixel_tile_rendering")
+{
+	constexpr std::array<uint8, 8> rows{ 0x80, 0x01, 0xFF, 0, 0xAB, 0x35, 0xF0, 0xEA };
+	const auto frame = CapturePatternDraw([&]
+	{
+		for (const int32 size : { 1, 3 })
+		{
+			const Transformer2D transform{ Mat3x2::Translate(64 * size, 64) };
+			RectF{ -48, -48, 96, 96 }.draw(Pattern::PixelTile{ .rows = rows, .pixelSize = static_cast<double>(size) });
+		}
+		RectF{ 320, 16, 64, 64 }.draw(Pattern::PixelTile{ .rows = rows, .pixelSize = 0.125 });
+		// A two-dot footprint centered on a dot covers half of each neighboring dot.
+		RectF{ 16, 128, 64, 64 }.draw(Pattern::PixelTile{ .rows = { 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80 },
+			.pixelSize = 0.5, .origin = { 0.25, 0 } });
+		RectF{ 80, 128, 64, 64 }.draw(Pattern::PixelTile{ .rows = { 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80 },
+			.pixelSize = 0.5, .origin = { -0.25, 0 } });
+	});
+	// Every bit must survive at 1:1, with identical wrapping on either side of the origin.
+	for (const int32 size : { 1, 3 })
+	{
+		CAPTURE(size);
+		int32 errors = 0;
+		for (int32 y = 0; y < 96; ++y)
+		{
+			for (int32 x = 0; x < 96; ++x)
+			{
+				const bool ink = ((rows[(y / size) % 8] & (0x80 >> ((x / size) % 8))) != 0);
+				errors += (frame.image[y + 16][64 * size - 48 + x] != (ink ? Palette::White : Palette::Black));
+			}
+		}
+		CHECK(errors == 0);
+	}
+	CHECK(Abs(int32(frame.image[32][352].r) - 112) <= 1); // 28 of 64 bits.
+	CHECK(Abs(int32(frame.image[128][16].r) - 128) <= 1);
+	CHECK(Abs(int32(frame.image[128][80].r) - 64) <= 1);
+	CHECK(Abs(int32(frame.image[128][83].r) - 64) <= 1); // Wrap from column 7 to column 0.
+}
+
+TEST_CASE("Pattern.motif_rendering")
+{
+	using Shape = Pattern::Motif::Shape;
+	constexpr std::array shapes{ Shape::Plus, Shape::Diamond, Shape::Star, Shape::Sparkle, Shape::Heart, Shape::Flower };
+	const auto frame = CapturePatternDraw([&]
+	{
+		for (size_t i = 0; i < shapes.size(); ++i)
+		{
+			const int32 x = (48 + 80 * static_cast<int32>(i));
+			for (const int32 y : { 48, 128 })
+			{
+				RectF{ x - 32, y - 32, 64, 64 }.draw(Pattern::Motif{ .shape = shapes[i], .pitch = 64,
+					.size = 48, .motifAngle = (y == 48 ? 0_deg : 90_deg), .origin = { x + 0.5, y + 0.5 } });
+			}
+			RectF{ x - 32, 176, 64, 64 }.draw(Pattern::Motif{ .shape = shapes[i], .pitch = 0.5, .size = 0.375 });
+		}
+		RectF{ 16, 256, 128, 96 }.draw(Pattern::Motif{ .shape = Shape::Diamond, .pitch = 32,
+			.size = 8, .rowOffset = 0.25, .origin = { 48.5, 272.5 } });
+	});
+	const Image& image = frame.image;
+	for (size_t i = 0; i < shapes.size(); ++i)
+	{
+		CAPTURE(i);
+		const int32 x = (48 + 80 * static_cast<int32>(i));
+		CHECK(image[48][x] == Palette::White);
+		int32 sum = 0, outside = 0, maxError = 0;
+		for (int32 dy = -31; dy <= 31; ++dy)
+		{
+			for (int32 dx = -31; dx <= 31; ++dx)
+			{
+				const int32 a = image[48 + dy][x + dx].r;
+				const int32 b = image[128 + dx][x - dy].r;
+				sum += a;
+				outside += (((dx * dx + dy * dy) > (25 * 25)) && (a != 0));
+				maxError = Max(maxError, Abs(a - b));
+			}
+		}
+		CHECK(outside == 0);
+		CHECK(maxError <= 1);
+		// A subpixel lattice must reproduce the mean of its resolved counterpart.
+		CHECK(Abs(sum / (64.0 * 64) - image[208][x].r) < 1);
+	}
+	CHECK(image[336][64] == Palette::White); // The row shift accumulates over two rows.
+	CHECK(image[336][48] == Palette::Black);
+}
+
+TEST_CASE("Pattern.spiral_and_polar_grid_rendering")
+{
+	const auto frame = CapturePatternDraw([&]
+	{
+		for (const bool clockwise : { true, false })
+		{
+			const int32 x = (clockwise ? 80 : 224);
+			RectF{ x - 64, 16, 128, 128 }.draw(Pattern::Spiral{ .pitch = 32, .bandRatio = 0.25,
+				.armCount = 1, .clockwise = clockwise, .center = { x + 0.5, 80.5 } });
+		}
+		RectF{ 16, 160, 128, 128 }.draw(Pattern::PolarGrid{ .pitch = 32, .thickness = 4,
+			.rayCount = 4, .center = { 80.5, 224.5 } });
+		RectF{ 160, 160, 128, 128 }.draw(Pattern::PolarGrid{ .pitch = 32, .thickness = 4,
+			.rayCount = 1, .center = { 224.5, 224.5 }, .angle = 90_deg });
+		RectF{ 304, 160, 128, 128 }.draw(Pattern::PolarGrid{ .pitch = 32, .thickness = 0.5,
+			.rayCount = 32, .center = { 368.5, 224.5 } });
+	});
+	const Image& image = frame.image;
+	for (const int32 x : { 80, 224 })
+	{
+		const int32 sign = (x == 80 ? 1 : -1);
+		CHECK(Abs(int32(image[80][x].r) - 64) <= 1);
+		CHECK(image[80][x + sign * 40] == Palette::White);
+		CHECK(image[80][x - sign * 40] == Palette::Black);
+		CHECK(image[128][x - 1] == Palette::White); // Across the atan2 seam.
+		CHECK(image[128][x + 1] == Palette::White);
+	}
+	// The ray width is independent of distance from the center.
+	CHECK(image[224][80] == Palette::White);
+	for (const int32 radius : { 16, 48 })
+	{
+		CHECK(image[224 + radius][81] == Palette::White);
+		CHECK(image[224 + radius][83] == Palette::Black);
+		CHECK(image[224][224 + radius] == Palette::White);
+		CHECK(image[224][224 - radius] == Palette::Black);
+	}
+	CHECK(image[224][192] == Palette::White); // Ring on the side without a ray.
+	CHECK(image[224][368] == Palette::White); // Dense subpixel spokes also cover the exact pole.
+	CHECK(image[224][369] == Palette::White);
+}
+
+TEST_CASE("Pattern.tile_and_radial_limits_and_continuity")
+{
+	const PatternParameters empty[]{
+		Pattern::Zigzag{ .thickness = 0 }, Pattern::Brick{ .thickness = 0, .variation = 0 },
+		Pattern::PixelTile{ .rows = {} }, Pattern::Motif{ .size = 0 },
+		Pattern::Scales{ .ringRatio = 0 }, Pattern::Spiral{ .bandRatio = 0 }, Pattern::PolarGrid{ .thickness = 0 },
+	};
+	const PatternParameters full[]{
+		Pattern::Zigzag{ .pitch = 16, .thickness = 16 }, Pattern::Brick{ .size = { 32, 16 }, .thickness = 16 },
+		Pattern::PixelTile{ .rows = { 255, 255, 255, 255, 255, 255, 255, 255 } },
+		Pattern::Scales{ .ringRatio = 1 }, Pattern::Spiral{ .bandRatio = 1 },
+		Pattern::PolarGrid{ .pitch = 16, .thickness = 16 },
+	};
+	// Compare a continuous paint with split geometry, an empty interval and the restored paint.
+	const auto draw = [&](const bool split)
+	{
+		for (size_t i = 0; i < std::size(empty); ++i)
+		{
+			const Transformer2D transform{ Mat3x2::Translate(16 + 64 * static_cast<int32>(i), 16) };
+			const auto pattern = MakeTestPattern(empty[i].type);
+			if (split)
+			{
+				RectF{ 0, 0, 32, 64 }.draw(pattern);
+				Triangle{ 32, 0, 64, 0, 32, 64 }.draw(pattern);
+				Triangle{ 64, 0, 64, 64, 32, 64 }.draw(pattern);
+				auto other = empty[i];
+				other.backgroundColor = ColorF{ Palette::Red }.toFloat4();
+				RectF{ 0, 64, 64, 64 }.draw(other);
+				RectF{ 0, 128, 64, 128 }.draw(pattern);
+			}
+			else
+			{
+				RectF{ 0, 0, 64, 256 }.draw(pattern);
+			}
+		}
+		for (size_t i = 0; i < std::size(full); ++i)
+		{
+			const RectF rect{ 16 + 64 * static_cast<int32>(i), 288, 64, 64 };
+			if (split) { rect.draw(full[i]); }
+			else { rect.draw(Palette::White); }
+		}
+	};
+	Image expected = CapturePatternDraw([&] { draw(false); }).image;
+	Rect{ 16, 80, 64 * static_cast<int32>(std::size(empty)), 64 }.overwrite(expected, Palette::Red);
+	const auto actual = CapturePatternDraw([&] { draw(true); });
+	CHECK(actual.metrics.drawCalls == static_cast<int64>(3 * std::size(empty) + std::size(full)));
+	CHECK(actual.image == expected);
 }
 
 TEST_CASE("Pattern.checker_and_polka_dot_filtering")
@@ -1563,7 +1925,8 @@ TEST_CASE("Pattern.drawing_coordinates")
 	};
 	for (const PatternType type : { PatternType::PolkaDot, PatternType::Stripe,
 		PatternType::Grid, PatternType::Checker, PatternType::Triangle, PatternType::HexGrid,
-		PatternType::DashedGrid, PatternType::Burst })
+		PatternType::DashedGrid, PatternType::Burst, PatternType::Zigzag, PatternType::Brick,
+		PatternType::PixelTile, PatternType::Motif, PatternType::Scales, PatternType::Spiral, PatternType::PolarGrid })
 	{
 		INFO(static_cast<int32>(type));
 		const auto pattern = MakeTestPattern(type);
@@ -1682,11 +2045,13 @@ TEST_CASE("Pattern.color_composition")
 	constexpr std::array types{
 		PatternType::PolkaDot, PatternType::Stripe, PatternType::Grid, PatternType::Checker,
 		PatternType::Triangle, PatternType::HexGrid, PatternType::Halftone, PatternType::Wave,
-		PatternType::Ripple, PatternType::Weave, PatternType::Truchet, PatternType::DashedGrid, PatternType::Burst };
-	static_assert(types.size() <= 16);
+		PatternType::Ripple, PatternType::Weave, PatternType::Truchet, PatternType::DashedGrid, PatternType::Burst,
+		PatternType::Zigzag, PatternType::Brick, PatternType::PixelTile, PatternType::Motif, PatternType::Scales,
+		PatternType::Spiral, PatternType::PolarGrid };
+	static_assert(types.size() <= 20);
 	const auto origin = [](const size_t i)
 	{
-		return Point{ 30 + 120 * static_cast<int32>(i % 4), 32 + 80 * static_cast<int32>(i / 4) };
+		return Point{ 24 + 96 * static_cast<int32>(i % 5), 32 + 80 * static_cast<int32>(i / 5) };
 	};
 	struct ColorCase
 	{

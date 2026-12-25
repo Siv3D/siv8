@@ -23,9 +23,7 @@ namespace s3d::Pattern
 			.param0 = static_cast<float>(thickness * invPitch),
 			.param1 = 0.0f,
 			.type = PatternType::Truchet,
-			// Keep every seed bit in finite, exactly representable floats.
-			.extraParams = { static_cast<float>(seed & 0xFFFFu), static_cast<float>(seed >> 16),
-				static_cast<float>(layout), 0.0f },
+			.extraParams = { detail::PackPatternSeed(seed), static_cast<float>(layout), 0.0f },
 		};
 	}
 }

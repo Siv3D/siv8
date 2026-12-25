@@ -110,6 +110,13 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::psPatternTruchet, EnginePS::PatternTruchet },
 		{ &Renderer2DEngineShaders::psPatternDashedGrid, EnginePS::PatternDashedGrid },
 		{ &Renderer2DEngineShaders::psPatternBurst, EnginePS::PatternBurst },
+		{ &Renderer2DEngineShaders::psPatternZigzag, EnginePS::PatternZigzag },
+		{ &Renderer2DEngineShaders::psPatternBrick, EnginePS::PatternBrick },
+		{ &Renderer2DEngineShaders::psPatternPixelTile, EnginePS::PatternPixelTile },
+		{ &Renderer2DEngineShaders::psPatternMotif, EnginePS::PatternMotif },
+		{ &Renderer2DEngineShaders::psPatternSpiral, EnginePS::PatternSpiral },
+		{ &Renderer2DEngineShaders::psPatternScales, EnginePS::PatternScales },
+		{ &Renderer2DEngineShaders::psPatternPolarGrid, EnginePS::PatternPolarGrid },
 	};
 	for (const auto& [member, type] : pixelShaders)
 	{
@@ -139,6 +146,13 @@ TEST_CASE("Renderer2D.pattern_shader_selection")
 		{ PatternType::Truchet, &Renderer2DEngineShaders::psPatternTruchet },
 		{ PatternType::DashedGrid, &Renderer2DEngineShaders::psPatternDashedGrid },
 		{ PatternType::Burst, &Renderer2DEngineShaders::psPatternBurst },
+		{ PatternType::Zigzag, &Renderer2DEngineShaders::psPatternZigzag },
+		{ PatternType::Brick, &Renderer2DEngineShaders::psPatternBrick },
+		{ PatternType::PixelTile, &Renderer2DEngineShaders::psPatternPixelTile },
+		{ PatternType::Motif, &Renderer2DEngineShaders::psPatternMotif },
+		{ PatternType::Spiral, &Renderer2DEngineShaders::psPatternSpiral },
+		{ PatternType::Scales, &Renderer2DEngineShaders::psPatternScales },
+		{ PatternType::PolarGrid, &Renderer2DEngineShaders::psPatternPolarGrid },
 	};
 	uint32 id = 1;
 	for (const auto& [pattern, member] : patterns)

@@ -24,15 +24,28 @@ namespace s3d
 	{
 		// Rotate and scale about a drawing-space origin, rounding only the final coefficients.
 		[[nodiscard]]
-		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invPitch) noexcept
+		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invX, const double invY) noexcept
 		{
 			const double c = std::cos(angle);
 			const double s = std::sin(angle);
 			return{
-				static_cast<float>(c * invPitch), static_cast<float>(-s * invPitch),
-				static_cast<float>(s * invPitch), static_cast<float>(c * invPitch),
-				static_cast<float>(-(origin.x * c + origin.y * s) * invPitch),
-				static_cast<float>(-(-origin.x * s + origin.y * c) * invPitch) };
+				static_cast<float>(c * invX), static_cast<float>(-s * invY),
+				static_cast<float>(s * invX), static_cast<float>(c * invY),
+				static_cast<float>(-(origin.x * c + origin.y * s) * invX),
+				static_cast<float>(-(-origin.x * s + origin.y * c) * invY) };
+		}
+
+		[[nodiscard]]
+		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invPitch) noexcept
+		{
+			return MakePatternUVTransform(origin, angle, invPitch, invPitch);
+		}
+
+		// Keep every seed bit in finite, exactly representable floats.
+		[[nodiscard]]
+		inline constexpr Float2 PackPatternSeed(const uint32 seed) noexcept
+		{
+			return{ static_cast<float>(seed & 0xFFFFu), static_cast<float>(seed >> 16) };
 		}
 	}
 
@@ -63,7 +76,7 @@ namespace s3d
 		PatternType type = PatternType::PolkaDot;
 
 		/// @brief 模様固有の追加パラメータです。
-		/// @remark 組み込みの模様では Halftone, Wave, Truchet, DashedGrid が使用します。
+		/// @remark 組み込みの模様では Halftone, Wave, Truchet, DashedGrid, Brick, PixelTile, Motif, Scales, PolarGrid が使用します。
 		Float4 extraParams{ 0.0f, 0.0f, 0.0f, 0.0f };
 
 		/// @brief UV 変換・模様固有のパラメータ・背景色をシェーダ定数用に格納します。

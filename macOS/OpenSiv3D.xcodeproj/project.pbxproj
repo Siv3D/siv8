@@ -216,6 +216,13 @@
 		BE294983A7514B508DCCB001 /* Truchet.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BE294983A7514B508DCCB002 /* Truchet.hpp */; };
 		5F45F449939C4DA0AEF8A7B3 /* DashedGrid.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */; };
 		44E9D42C6E4B4C4C93624DAA /* Burst.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5AC7744F370E40E8BA780D83 /* Burst.hpp */; };
+		072F60C589C249A1B5C97AE7 /* Zigzag.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AE5FCF32CC844645AA8309CF /* Zigzag.hpp */; };
+		895DB884C0774435BB8E852C /* Brick.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 056EF3E5E2DA4264B60B67A8 /* Brick.hpp */; };
+		C3B41C9CBF8947988FFCB142 /* PixelTile.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E75BDD054C674D46BFA7A1DC /* PixelTile.hpp */; };
+		195E11E1357945B5AE101F55 /* Motif.hpp in Headers */ = {isa = PBXBuildFile; fileRef = EA68297FDDD147668DA41AC2 /* Motif.hpp */; };
+		345CDC9A27AF49E99D546A8A /* Spiral.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 8BA573050C6A466992BF4791 /* Spiral.hpp */; };
+		007D8024F4A54073A6159792 /* Scales.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 325A1516A07E4D289F0843EE /* Scales.hpp */; };
+		8E90C5D67BDF4201B80181AC /* PolarGrid.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9BC76D220AF94ABA8F4BB1D1 /* PolarGrid.hpp */; };
 		BF0DBDAAA07441748AE5EEE2 /* Test_Transformer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */; };
 		BF49DC084D6747928DDBC731 /* Test_GLFW.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4D604008E420486985B6EF7F /* Test_GLFW.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		D4604704A5ED4A0483159C45 /* Test_ScreenCoordinates.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
@@ -2784,6 +2791,13 @@
 		5D559BD54F20F3B2A38ADF38 /* Truchet.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 6EE95F9CEE2E99C8C5070B0C /* Truchet.ipp */; };
 		457691DE95CC406BBDDDEFB7 /* DashedGrid.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 6CDA8AF69ED64C768C730101 /* DashedGrid.ipp */; };
 		C39646649B384288A05583F8 /* Burst.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 509DA24756614F11B8C2CB46 /* Burst.ipp */; };
+		EAA21E6F93E14B09BD39F97C /* Zigzag.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 932E642DEF9B4DC992D70475 /* Zigzag.ipp */; };
+		EB972B96F2C74DFDA750B9FF /* Brick.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 64D454253D1F4C9493D33499 /* Brick.ipp */; };
+		D05F9F688CD844DA987C323C /* PixelTile.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 999EF202E9BD4BCA8830C59F /* PixelTile.ipp */; };
+		5E95E2D694A04829957FE6AE /* Motif.ipp in Headers */ = {isa = PBXBuildFile; fileRef = CE4E17B0985D4877B3EE13A6 /* Motif.ipp */; };
+		19E102D15E7A44018829254D /* Spiral.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F1C1FB56A917452AB2FAF626 /* Spiral.ipp */; };
+		C3EBCB220E614CD191706459 /* Scales.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F64B2B01622F49B0BD660160 /* Scales.ipp */; };
+		6DD3BD769A324BB69BD9054B /* PolarGrid.ipp in Headers */ = {isa = PBXBuildFile; fileRef = C1CD75A71B0244658AE34FAA /* PolarGrid.ipp */; };
 		77758E4DC44622392F139D87 /* Ripple.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 46A87A0CC6DE97928624F57E /* Ripple.ipp */; };
 		ACE8B9A060E0D410644D780D /* Halftone.ipp in Headers */ = {isa = PBXBuildFile; fileRef = EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */; };
 		F9D41B872C56057700290998 /* PatternType.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7D2C56057700290998 /* PatternType.hpp */; };
@@ -3591,6 +3605,13 @@
 		BE294983A7514B508DCCB002 /* Truchet.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Truchet.hpp; sourceTree = "<group>"; };
 		72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = DashedGrid.hpp; sourceTree = "<group>"; };
 		5AC7744F370E40E8BA780D83 /* Burst.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Burst.hpp; sourceTree = "<group>"; };
+		AE5FCF32CC844645AA8309CF /* Zigzag.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Zigzag.hpp; sourceTree = "<group>"; };
+		056EF3E5E2DA4264B60B67A8 /* Brick.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Brick.hpp; sourceTree = "<group>"; };
+		E75BDD054C674D46BFA7A1DC /* PixelTile.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PixelTile.hpp; sourceTree = "<group>"; };
+		EA68297FDDD147668DA41AC2 /* Motif.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Motif.hpp; sourceTree = "<group>"; };
+		8BA573050C6A466992BF4791 /* Spiral.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Spiral.hpp; sourceTree = "<group>"; };
+		325A1516A07E4D289F0843EE /* Scales.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Scales.hpp; sourceTree = "<group>"; };
+		9BC76D220AF94ABA8F4BB1D1 /* PolarGrid.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolarGrid.hpp; sourceTree = "<group>"; };
 		BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Transformer2D.cpp; sourceTree = "<group>"; };
 		C224C34DFA94D88428B6C2F2 /* SivScopedQuadWarp2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivScopedQuadWarp2D.cpp; sourceTree = "<group>"; };
 		C6D12DA5498B4E59A4A5C202 /* Test_Renderer2DCircleDashedFrame.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DCircleDashedFrame.cpp; sourceTree = "<group>"; };
@@ -6271,6 +6292,13 @@
 		6EE95F9CEE2E99C8C5070B0C /* Truchet.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Truchet.ipp; sourceTree = "<group>"; };
 		6CDA8AF69ED64C768C730101 /* DashedGrid.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = DashedGrid.ipp; sourceTree = "<group>"; };
 		509DA24756614F11B8C2CB46 /* Burst.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Burst.ipp; sourceTree = "<group>"; };
+		932E642DEF9B4DC992D70475 /* Zigzag.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Zigzag.ipp; sourceTree = "<group>"; };
+		64D454253D1F4C9493D33499 /* Brick.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Brick.ipp; sourceTree = "<group>"; };
+		999EF202E9BD4BCA8830C59F /* PixelTile.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PixelTile.ipp; sourceTree = "<group>"; };
+		CE4E17B0985D4877B3EE13A6 /* Motif.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Motif.ipp; sourceTree = "<group>"; };
+		F1C1FB56A917452AB2FAF626 /* Spiral.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Spiral.ipp; sourceTree = "<group>"; };
+		F64B2B01622F49B0BD660160 /* Scales.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Scales.ipp; sourceTree = "<group>"; };
+		C1CD75A71B0244658AE34FAA /* PolarGrid.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolarGrid.ipp; sourceTree = "<group>"; };
 		46A87A0CC6DE97928624F57E /* Ripple.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Ripple.ipp; sourceTree = "<group>"; };
 		EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Halftone.ipp; sourceTree = "<group>"; };
 		F9D41B7D2C56057700290998 /* PatternType.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PatternType.hpp; sourceTree = "<group>"; };
@@ -14016,6 +14044,13 @@
 				6EE95F9CEE2E99C8C5070B0C /* Truchet.ipp */,
 				6CDA8AF69ED64C768C730101 /* DashedGrid.ipp */,
 				509DA24756614F11B8C2CB46 /* Burst.ipp */,
+				932E642DEF9B4DC992D70475 /* Zigzag.ipp */,
+				64D454253D1F4C9493D33499 /* Brick.ipp */,
+				999EF202E9BD4BCA8830C59F /* PixelTile.ipp */,
+				CE4E17B0985D4877B3EE13A6 /* Motif.ipp */,
+				F1C1FB56A917452AB2FAF626 /* Spiral.ipp */,
+				F64B2B01622F49B0BD660160 /* Scales.ipp */,
+				C1CD75A71B0244658AE34FAA /* PolarGrid.ipp */,
 				46A87A0CC6DE97928624F57E /* Ripple.ipp */,
 				EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */,
 				F9D41B7D2C56057700290998 /* PatternType.hpp */,
@@ -14027,6 +14062,13 @@
 				BE294983A7514B508DCCB002 /* Truchet.hpp */,
 				72BAFD91C8FC4D7BB28CE13F /* DashedGrid.hpp */,
 				5AC7744F370E40E8BA780D83 /* Burst.hpp */,
+				AE5FCF32CC844645AA8309CF /* Zigzag.hpp */,
+				056EF3E5E2DA4264B60B67A8 /* Brick.hpp */,
+				E75BDD054C674D46BFA7A1DC /* PixelTile.hpp */,
+				EA68297FDDD147668DA41AC2 /* Motif.hpp */,
+				8BA573050C6A466992BF4791 /* Spiral.hpp */,
+				325A1516A07E4D289F0843EE /* Scales.hpp */,
+				9BC76D220AF94ABA8F4BB1D1 /* PolarGrid.hpp */,
 				F9D41B7F2C56057700290998 /* Stripe.hpp */,
 				F9D41B802C56057700290998 /* Triangle.hpp */,
 			);
@@ -15110,6 +15152,13 @@
 				5D559BD54F20F3B2A38ADF38 /* Truchet.ipp in Headers */,
 				457691DE95CC406BBDDDEFB7 /* DashedGrid.ipp in Headers */,
 				C39646649B384288A05583F8 /* Burst.ipp in Headers */,
+				EAA21E6F93E14B09BD39F97C /* Zigzag.ipp in Headers */,
+				EB972B96F2C74DFDA750B9FF /* Brick.ipp in Headers */,
+				D05F9F688CD844DA987C323C /* PixelTile.ipp in Headers */,
+				5E95E2D694A04829957FE6AE /* Motif.ipp in Headers */,
+				19E102D15E7A44018829254D /* Spiral.ipp in Headers */,
+				C3EBCB220E614CD191706459 /* Scales.ipp in Headers */,
+				6DD3BD769A324BB69BD9054B /* PolarGrid.ipp in Headers */,
 				77758E4DC44622392F139D87 /* Ripple.ipp in Headers */,
 				ACE8B9A060E0D410644D780D /* Halftone.ipp in Headers */,
 				F9FD0BB02D1DA6B900A584CE /* Mat3x3.hpp in Headers */,
@@ -15812,6 +15861,13 @@
 				BE294983A7514B508DCCB001 /* Truchet.hpp in Headers */,
 				5F45F449939C4DA0AEF8A7B3 /* DashedGrid.hpp in Headers */,
 				44E9D42C6E4B4C4C93624DAA /* Burst.hpp in Headers */,
+				072F60C589C249A1B5C97AE7 /* Zigzag.hpp in Headers */,
+				895DB884C0774435BB8E852C /* Brick.hpp in Headers */,
+				C3B41C9CBF8947988FFCB142 /* PixelTile.hpp in Headers */,
+				195E11E1357945B5AE101F55 /* Motif.hpp in Headers */,
+				345CDC9A27AF49E99D546A8A /* Spiral.hpp in Headers */,
+				007D8024F4A54073A6159792 /* Scales.hpp in Headers */,
+				8E90C5D67BDF4201B80181AC /* PolarGrid.hpp in Headers */,
 				F99881792F45A22000C8991D /* IClipboard.hpp in Headers */,
 				F9070EEF2B9F1C8900383E4D /* platform.h in Headers */,
 				9A203F7CC9CE4292904555FB /* IAppAutomation.hpp in Headers */,

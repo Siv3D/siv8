@@ -58,6 +58,13 @@ default to `0`, and command managers compare/restore all four `Float4`s.
 | `Burst` | `param0 = rayCount / (2*pi)`, `param1 = rayRatio` | Equal angular periods around `center` |
 | `Weave` | `param0 = thickness / P`; `param1 = (thickness + 2*gap) / P` | Band width & gap clearance (`extra = 0`) |
 | `Truchet` | `param0 = thickness / P`; `extra.xy = {lo16, hi16}(seed)`; `extra.z = layout` | Connected quarter-arcs (`Random=0, Uniform=1, Alternating=2`) |
+| `Zigzag` | `param0 = verticalWidth / P`, `param1 = amplitude / P` | Triangle wave with slope compensation |
+| `Brick` | `param0,1 = thickness / size.xy`; `extra = (lo16, hi16, rowOffset, variation)` | Seeded joint and brick colors |
+| `PixelTile` | `param0 = popcount / 64`; `extra.xyzw` each hold two rows | One UV unit per dot, even row in the low byte |
+| `Motif` | `param0 = size / (2 * P)`, `param1 = shape`; `extra = (cos, sin, rowOffset, mean)` | Local rotation within a staggered square lattice |
+| `Spiral` | `param0 = bandRatio`, `param1 = ±armCount / (2*pi)` | Positive sign for clockwise winding |
+| `Scales` | `param0 = ringCount`, `param1 = ringRatio`; `extra.x = mean` | UVs in units of the outer radius |
+| `PolarGrid` | `param0 = thickness / P`, `param1 = rayCount`; `extra.xy = (1 / a, a)` | Angular pitch `a = 2*pi / rayCount` |
 
 ## Color composition
 
@@ -70,8 +77,8 @@ so `mix(A(P), A(B), t) == A(mix(P, B, t))`).
 
 ## Coverage and filtering
 
-`Stripe`, `Grid`, `DashedGrid`, `Wave`, `Weave`, `Ripple`, `Burst`, and `Truchet` share a one-dimensional
-box filter for periodic bands. In units of one period, let `w` be the band width,
+The shared `Pattern_BandCoverage` filter integrates a one-dimensional periodic
+band. In units of one period, let `w` be the band width,
 `d` twice the distance to the nearest centerline, and `f` the pixel footprint.
 For `0 < f <= 1` the overlap fraction is a linear ramp centered at `d = w`.
 Its upper bound is `min(1, w / f)` and its lower bound is
@@ -93,6 +100,16 @@ this norm unchanged. The shared filter fades dots smaller than the footprint
 so that a zero radius gives zero coverage even at a pixel center.
 
 ## Motif-specific math and invariants
+
+### HexGrid
+
+Keep the existing threshold encoding. The distance to the nearest edge is
+`0.5 - Pattern_Hex(uv)`, so the full width in cell units is
+`w = 1 - 2 * param0`. Shifting the threshold to antialias the edge used to
+erase thin lines, especially when centered between pixels. The corrected
+coverage can make existing artwork look bolder. Between four and two pixels
+per cell, fade to the area fraction `1 - (1 - w)^2` from the similar interior
+hexagon. A one-dimensional band alone would converge to `w`.
 
 ### Halftone
 
@@ -118,6 +135,34 @@ Applies the `Stripe` derivative filter to unwrapped phase before wrapping
 (`amplitude == 0` matches `Stripe` filtering; note `Wave` packs `thickness / pitch`
 whereas `Stripe` packs `thicknessScale / 2`).
 
+### Zigzag
+
+The slope magnitude `4 * amplitude / wavelength` is constant, so the CPU can
+project the perpendicular thickness onto Y once. Project the continuous UV
+derivatives onto the current segment's normal in the shader. Differentiating the
+folded wave instead can give a zero slope on a quad straddling a peak.
+
+### Brick and Motif
+
+Compute the footprint before shifting each row by `floor(uv.y) * rowOffset`.
+This also defines the layout for negative rows. Brick multiplies the uncovered
+fractions along both axes, then tints the interior with the same deterministic
+cell hash as Truchet. Motif places the origin at a cell center, rotates the
+sample locally and evaluates only the current cell. All silhouettes fit in a
+unit disk. Folding by reflection keeps star and flower centers well defined.
+When adding a shape, keep its normalized area in [Motif.ipp](../../Siv3D/include/Siv3D/Pattern/Motif.ipp)
+consistent with its shader silhouette for the transition to subpixel cells.
+
+### PixelTile
+
+The upper-left dot is the high bit of row zero. Pack two rows per numeric
+float as for the seed halves below. Wrap in floating point before converting
+to unsigned coordinates so negative positions tile correctly. A box spanning
+up to two dots along either axis can overlap three rows and three columns.
+Integrating these bits with separable weights preserves both colors at aligned
+1:1 scale and keeps the result continuous during subpixel movement. For larger
+footprints, blend toward the population mean to limit aliasing.
+
 ### Ripple
 
 Concentric bands around `center` (`uv = (pos - center) / pitch`). Phase is
@@ -139,6 +184,26 @@ derivatives of continuous `q` before branching and project them onto
 `span / dot(q, q)`, where `span = param0 * (abs(dot(t, ddx(q))) + abs(dot(t, ddy(q))))`.
 Use the mean `rayRatio` when `span >= dot(q, q)`. This also handles the exact
 center without dividing by zero or evaluating `atan2(0, 0)`.
+
+### Spiral and PolarGrid
+
+Spiral adds radial distance to a signed angular phase. Its gradient combines
+the unit radial direction with the angular derivative used by Burst. At the
+center use the mean band ratio. PolarGrid instead measures perpendicular
+distance to the nearest ray and filters relative to the local arc pitch.
+At the pole take the angular mean at half a pixel's radius.
+A single ray has no backward extension. Combine ring and ray coverage before
+mixing the colors so the intersections inherit the same opacity.
+
+### Scales
+
+Each row advances by half a radius vertically and one radius horizontally.
+Evaluate front to back, including a row whose antialiased outer edge can
+reach above its crest. The next three rows cover every point, independently
+of the ring count. At small radii approximate the visible fraction by the
+annular area in a full disk. Summing the areas of `n` rings of relative
+width `d` gives `d * (1 + (1 - d) / n)`. Occlusion by neighboring disks
+makes this an approximation, particularly for a single thick arc.
 
 ### DashedGrid
 

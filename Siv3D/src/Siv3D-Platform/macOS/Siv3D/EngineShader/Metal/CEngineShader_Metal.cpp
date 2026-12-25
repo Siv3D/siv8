@@ -82,6 +82,13 @@ namespace s3d
 			m_pixelShaders << MSL{ U"PS_PatternTruchet" };
 			m_pixelShaders << MSL{ U"PS_PatternDashedGrid" };
 			m_pixelShaders << MSL{ U"PS_PatternBurst" };
+			m_pixelShaders << MSL{ U"PS_PatternZigzag" };
+			m_pixelShaders << MSL{ U"PS_PatternBrick" };
+			m_pixelShaders << MSL{ U"PS_PatternPixelTile" };
+			m_pixelShaders << MSL{ U"PS_PatternMotif" };
+			m_pixelShaders << MSL{ U"PS_PatternSpiral" };
+			m_pixelShaders << MSL{ U"PS_PatternScales" };
+			m_pixelShaders << MSL{ U"PS_PatternPolarGrid" };
 			m_pixelShaders << MSL{ U"PS_FittedRoundDot" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResample" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResampleRegion" };

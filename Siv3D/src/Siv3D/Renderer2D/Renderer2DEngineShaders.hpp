@@ -67,6 +67,20 @@ namespace s3d
 
 		PixelShader::IDType psPatternBurst;
 
+		PixelShader::IDType psPatternZigzag;
+
+		PixelShader::IDType psPatternBrick;
+
+		PixelShader::IDType psPatternPixelTile;
+
+		PixelShader::IDType psPatternMotif;
+
+		PixelShader::IDType psPatternSpiral;
+
+		PixelShader::IDType psPatternScales;
+
+		PixelShader::IDType psPatternPolarGrid;
+
 		void init(const ISiv3DEngineShader& engineShader)
 		{
 			for (size_t i = 0; i < standardPS.size(); ++i)
@@ -97,6 +111,13 @@ namespace s3d
 			psPatternTruchet = engineShader.getPS(EnginePS::PatternTruchet).id();
 			psPatternDashedGrid = engineShader.getPS(EnginePS::PatternDashedGrid).id();
 			psPatternBurst = engineShader.getPS(EnginePS::PatternBurst).id();
+			psPatternZigzag = engineShader.getPS(EnginePS::PatternZigzag).id();
+			psPatternBrick = engineShader.getPS(EnginePS::PatternBrick).id();
+			psPatternPixelTile = engineShader.getPS(EnginePS::PatternPixelTile).id();
+			psPatternMotif = engineShader.getPS(EnginePS::PatternMotif).id();
+			psPatternSpiral = engineShader.getPS(EnginePS::PatternSpiral).id();
+			psPatternScales = engineShader.getPS(EnginePS::PatternScales).id();
+			psPatternPolarGrid = engineShader.getPS(EnginePS::PatternPolarGrid).id();
 		}
 
 		// Includes font shaders, which are submitted through custom-shader scopes.
@@ -139,6 +160,20 @@ namespace s3d
 				return psPatternDashedGrid;
 			case PatternType::Burst:
 				return psPatternBurst;
+			case PatternType::Zigzag:
+				return psPatternZigzag;
+			case PatternType::Brick:
+				return psPatternBrick;
+			case PatternType::PixelTile:
+				return psPatternPixelTile;
+			case PatternType::Motif:
+				return psPatternMotif;
+			case PatternType::Spiral:
+				return psPatternSpiral;
+			case PatternType::Scales:
+				return psPatternScales;
+			case PatternType::PolarGrid:
+				return psPatternPolarGrid;
 			default:
 				return psShape;
 			}

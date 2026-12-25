@@ -69,6 +69,13 @@ namespace s3d::HLSLEngineShaders
 		{ EnginePS::PatternTruchet, U"2d.hlsl", U"PS_PatternTruchet", U"2d_pattern_truchet.ps" },
 		{ EnginePS::PatternDashedGrid, U"2d.hlsl", U"PS_PatternDashedGrid", U"2d_pattern_dashed_grid.ps" },
 		{ EnginePS::PatternBurst, U"2d.hlsl", U"PS_PatternBurst", U"2d_pattern_burst.ps" },
+		{ EnginePS::PatternZigzag, U"2d.hlsl", U"PS_PatternZigzag", U"2d_pattern_zigzag.ps" },
+		{ EnginePS::PatternBrick, U"2d.hlsl", U"PS_PatternBrick", U"2d_pattern_brick.ps" },
+		{ EnginePS::PatternPixelTile, U"2d.hlsl", U"PS_PatternPixelTile", U"2d_pattern_pixel_tile.ps" },
+		{ EnginePS::PatternMotif, U"2d.hlsl", U"PS_PatternMotif", U"2d_pattern_motif.ps" },
+		{ EnginePS::PatternSpiral, U"2d.hlsl", U"PS_PatternSpiral", U"2d_pattern_spiral.ps" },
+		{ EnginePS::PatternScales, U"2d.hlsl", U"PS_PatternScales", U"2d_pattern_scales.ps" },
+		{ EnginePS::PatternPolarGrid, U"2d.hlsl", U"PS_PatternPolarGrid", U"2d_pattern_polar_grid.ps" },
 
 		{ EnginePS::FittedRoundDot, U"2d.hlsl", U"PS_FittedRoundDot", U"2d_fitted_round_dot.ps" },
 
