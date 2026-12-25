@@ -169,9 +169,13 @@ namespace s3d
 		if (m_applied || m_raw.isEmpty()) { return cursorPos; }
 		m_applied = true;
 
+		m_graphemes.clear();
 		const auto graphemeAt = [&](const size_t index)
 		{
-			Unicode::GraphemeRanges(text, m_graphemes);
+			if (m_graphemes.isEmpty())
+			{
+				Unicode::GraphemeRanges(text, m_graphemes);
+			}
 			return *std::partition_point(m_graphemes.begin(), m_graphemes.end(),
 				[index](const TextRange range) { return (range.end <= index); });
 		};
@@ -202,12 +206,18 @@ namespace s3d
 				text.erase(range.begin, (range.end - range.begin));
 				cursorPos = range.begin;
 			}
-		}
+			else
+			{
+				continue;
+			}
 
-		// Mid-string edits can join the two sides into a single grapheme.
-		if (cursorPos && (cursorPos < text.size()))
-		{
-			cursorPos = graphemeAt(cursorPos - 1).end;
+			// An edit can join both sides into one grapheme. Move past it
+			// before the next command, reusing the ranges for deletion.
+			m_graphemes.clear();
+			if (cursorPos && (cursorPos < text.size()))
+			{
+				cursorPos = graphemeAt(cursorPos - 1).end;
+			}
 		}
 		return cursorPos;
 	}

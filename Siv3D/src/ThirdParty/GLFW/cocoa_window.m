@@ -254,16 +254,18 @@ static int translateKey(unsigned int key)
 }
 
 // [Siv3D] Losing focus releases all GLFW keys. A key held through a
-// native dialog can then send repeats to the game without a new press.
-static void inputKeyDown(_GLFWwindow* window, NSEvent* event, int key, int mods)
+// native dialog can then send repeats without a new press. Ignore them
+// for both physical keys and text interpretation in Siv3D windows.
+static GLFWbool inputKeyDown(_GLFWwindow* window, NSEvent* event, int key, int mods)
 {
-    if (window->ns.suppressTextInput && key != GLFW_KEY_UNKNOWN &&
+    if ((window->ns.suppressTextInput || window->ns.onTextInput) && key != GLFW_KEY_UNKNOWN &&
         window->keys[key] == GLFW_RELEASE && [event isARepeat])
     {
-        return;
+        return GLFW_FALSE;
     }
 
     _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+    return GLFW_TRUE;
 }
 
 // Translate a GLFW keycode to a Cocoa modifier flag
@@ -948,7 +950,8 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     const int key = translateKey([event keyCode]);
     const int mods = translateFlags([event modifierFlags]);
 
-    inputKeyDown(window, event, key, mods);
+    if (!inputKeyDown(window, event, key, mods))
+        return;
 
     // [Siv3D] Game keys still update GLFW, but must not start IME composition.
     if (!window->ns.suppressTextInput)
@@ -1097,6 +1100,15 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 //
 //-----------------------------------------------
 
+// [Siv3D] Dead keys can be pending in AppKit without any marked text.
+// Let AppKit end the input context while the view handles only game keys.
+- (NSTextInputContext*)inputContext
+{
+    if (window && window->ns.suppressTextInput)
+        return nil;
+    return [super inputContext];
+}
+
 - (BOOL)hasMarkedText
 {
     return [markedText length] > 0;
@@ -1137,7 +1149,7 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
         window->ns.onTextInput(window->ns.textInputReceiver, CFSTR(""), CFRangeMake(0, 0));
     const GLFWbool wasSuppressed = window->ns.suppressTextInput;
     window->ns.suppressTextInput = GLFW_TRUE;
-    [[self inputContext] discardMarkedText];
+    [[super inputContext] discardMarkedText];
     window->ns.suppressTextInput = wasSuppressed;
 }
 
@@ -2916,6 +2928,11 @@ GLFWAPI void glfwSetTextInputEnabled_Siv3D(GLFWwindow* handle, int enabled)
         [view s3d_discardMarkedText];
     if (enabled)
         invalidateTextInputRect(window);
+    else if ([window->ns.object isKeyWindow])
+    {
+        // Resolve the change even if the next session starts in this frame.
+        (void) [NSTextInputContext currentInputContext];
+    }
     } // autoreleasepool
 }
 
@@ -2929,7 +2946,8 @@ GLFWAPI void glfwSetTextInputCallback_Siv3D(GLFWwindow* handle, void* receiver,
     assert(window != NULL);
     window->ns.textInputReceiver = receiver;
     window->ns.onTextInput = callback;
-    glfwSetTextInputEnabled_Siv3D(handle, callback != NULL);
+    // A session started in the background waits for windowDidBecomeKey:.
+    glfwSetTextInputEnabled_Siv3D(handle, callback && [window->ns.object isKeyWindow]);
 }
 
 GLFWAPI void glfwSetTextInputRect_Siv3D(GLFWwindow* handle, int x, int y, int width, int height)

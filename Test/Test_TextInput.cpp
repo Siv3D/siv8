@@ -151,6 +151,23 @@ namespace s3d
 		CHECK(text == U"👩‍🚀!");
 	}
 
+	TEST_CASE("TextInput.joined_grapheme_before_next_command")
+	{
+		TestTextInput input;
+		REQUIRE(input.start());
+		String text = U"👩🚀!";
+		input.pushText(U"\u200D\x7F");
+		input.update();
+		CHECK(input.updateText(text, 1, TextInputMode::Default) == 3);
+		CHECK(text == U"👩‍🚀");
+
+		text = U"か\t\u3099X";
+		input.pushText(U"\b!");
+		input.update();
+		CHECK(input.updateText(text, 2, TextInputMode::Default) == 3);
+		CHECK(text == U"か\u3099!X");
+	}
+
 	TEST_CASE("TextInput.public_api_without_gui")
 	{
 		REQUIRE_FALSE(TextInput::IsActive());

@@ -179,6 +179,7 @@ namespace s3d
 			REQUIRE(keys != nullptr);
 			REQUIRE(glfwGetInputMode(window, GLFW_STICKY_KEYS) == GLFW_FALSE);
 			REQUIRE_FALSE([view hasMarkedText]);
+			CHECK(view.inputContext == nil);
 
 			// Observe dispatch without sending synthetic input to the user's IME.
 			const SEL selector = @selector(interpretKeyEvents:);
@@ -244,15 +245,66 @@ namespace s3d
 			CHECK(interpreted == 0);
 
 			glfwSetTextInputEnabled_Siv3D(window, GLFW_TRUE);
+			CHECK(view.inputContext != nil);
 			holdW();
 			CHECK(interpreted == 2);
 			[view setMarkedText:@"かな" selectedRange:NSMakeRange(2, 0) replacementRange:NSMakeRange(NSNotFound, 0)];
 			REQUIRE([view hasMarkedText]);
 
 			glfwSetTextInputEnabled_Siv3D(window, GLFW_FALSE);
+			CHECK(view.inputContext == nil);
 			CHECK_FALSE([view hasMarkedText]);
 			holdW();
 			CHECK(interpreted == 2);
+
+			// Returning from a dialog while editing must not turn an orphan
+			// repeat into either a new physical press or a text edit.
+			std::unique_ptr<ISiv3DTextInput> input{ ISiv3DTextInput::Create() };
+			REQUIRE(input->start());
+			glfwSetTextInputEnabled_Siv3D(window, GLFW_TRUE);
+			[view keyDown:repeat];
+			CHECK(keys[GLFW_KEY_W] == GLFW_RELEASE);
+			CHECK(interpreted == 2);
+			holdW();
+			CHECK(interpreted == 4);
+		}
+	}
+
+	TEST_CASE("GLFW.CocoaTextInputStartsUnfocused")
+	{
+		@autoreleasepool
+		{
+			// Use a non-key window without moving focus away from the game.
+			glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+			GLFWwindow* window = glfwCreateWindow(64, 64, "Text input", nullptr, nullptr);
+			glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
+			REQUIRE(window);
+			const ScopeExit destroy{ [=] { glfwDestroyWindow(window); } };
+			NSView<NSTextInputClient>* view = glfwGetCocoaView(window);
+			REQUIRE_FALSE(view.window.isKeyWindow);
+
+			int calls = 0;
+			glfwSetTextInputCallback_Siv3D(window, &calls, [](void* receiver, CFStringRef, CFRange)
+			{
+				++*static_cast<int*>(receiver);
+			});
+			const NSRange current = NSMakeRange(NSNotFound, 0);
+			[view insertText:@"遅延" replacementRange:current];
+			[view setMarkedText:@"仮" selectedRange:NSMakeRange(1, 0) replacementRange:current];
+			CHECK_FALSE([view hasMarkedText]);
+			CHECK(calls == 0);
+
+			[view.window.delegate windowDidBecomeKey:
+				[NSNotification notificationWithName:NSWindowDidBecomeKeyNotification object:view.window]];
+			[view insertText:@"初" replacementRange:current];
+			CHECK(calls == 1);
+
+			// Detaching a receiver must precede any callbacks from cancellation.
+			[view setMarkedText:@"仮" selectedRange:NSMakeRange(1, 0) replacementRange:current];
+			CHECK(calls == 2);
+			glfwSetTextInputCallback_Siv3D(window, nullptr, nullptr);
+			CHECK_FALSE([view hasMarkedText]);
+			CHECK(calls == 2);
 		}
 	}
 
@@ -267,6 +319,8 @@ namespace s3d
 			const NSRange current = NSMakeRange(NSNotFound, 0);
 			std::unique_ptr<ISiv3DTextInput> input{ ISiv3DTextInput::Create() };
 			REQUIRE(input->start());
+			// Exercise direct client calls even if the test process is in the background.
+			if (not view.window.isKeyWindow) { glfwSetTextInputEnabled_Siv3D(window, GLFW_TRUE); }
 
 			SECTION("Marked range, selection and replacement use UTF-16 in AppKit")
 			{
@@ -336,6 +390,7 @@ namespace s3d
 				[view setMarkedText:@"未確定" selectedRange:NSMakeRange(3, 0) replacementRange:current];
 				REQUIRE(input->stop());
 				CHECK_FALSE([view hasMarkedText]);
+				CHECK(view.inputContext == nil);
 				REQUIRE(input->start());
 				input->update();
 				CHECK(input->getRawInput().isEmpty());

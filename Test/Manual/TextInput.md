@@ -15,6 +15,8 @@ the text and caret itself. Messages stay in the window.
 4. Repeat after clicking the fullscreen button. Move the window to another
    display if available. Switch applications while composing, then return.
    Close with the window close button while editing.
+5. On macOS with an input source that supports dead keys, try Option+E
+   followed by E. Repeat with a focus change between the two keystrokes.
 
 ## Expected results
 
@@ -29,6 +31,8 @@ the text and caret itself. Messages stay in the window.
 - Esc used by the IME leaves chat open. An unconsumed Esc cancels chat.
   Switching away clears the marked text and preserves the committed draft.
   Returning to game mode stops text input. The close button still works.
+- With an acute-accent dead key, E produces é in the same session. After
+  switching away and back it produces e without the pending accent.
 
 Record the OS, IME and version, display scale, fullscreen state and exact
 keystrokes for any difference, including a missing or obscured candidate list.
@@ -113,9 +117,11 @@ void Main()
 			display.append(editing);
 			if (not layout || layout.text() != display) { layout = TextLayout{ body, display }; }
 			const TextRange target = TextInput::GetEditingSelection();
-			const TextPosition cursor{ draft.size() + target.begin };
-			const double x = layout.caretRect(cursor).value_or(RectF{ 0, 0, 2, 32 }).x;
-			const Vec2 origin{ 62 - Max(0.0, x - 750), 354 };
+			// An IME selection can start inside a grapheme.
+			const size_t before = layout.graphemeCountBefore({ draft.size() + target.begin });
+			const TextPosition cursor = layout.positionAfterGraphemes(before);
+			const RectF localCaret = layout.caretRect(cursor, 2).value_or(RectF{ 0, 0, 2, 36 });
+			const Vec2 origin{ 62 - Max(0.0, localCaret.x - 750), 354 };
 			const auto placed = layout(origin);
 			const ScopedScissorRect2D clip{ 56, 346, 768, 58 };
 			placed.selectionRects({ draft.size() + target.begin, draft.size() + target.end }, spans);
@@ -123,7 +129,7 @@ void Main()
 			placed.draw(ink);
 			placed.selectionRects({ draft.size(), display.size() }, spans);
 			for (const RectF& r : spans) { Line{ r.bl(), r.br() }.draw(2, gold); }
-			const RectF caret = placed.caretRect(cursor, 2).value_or(RectF{ origin, 2, 36 });
+			const RectF caret = localCaret.movedBy(origin);
 			TextInput::SetCaretRect(caret);
 			caret.draw(gold);
 		}

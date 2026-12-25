@@ -24,8 +24,10 @@ must survive alongside that commit. The frame snapshot separates the ordered
 committed stream from the latest preedit and its selection. Keep UTF-16
 offsets local to the native integrations. Only UTF-32 indices cross into
 [shared editing](../../Siv3D/src/Siv3D/TextInput/SivTextInput.cpp).
-Grapheme boundaries matter for deletion and when newly joined text would
-leave the cursor inside a cluster.
+An edit can join the graphemes on either side of the cursor. Move to the
+end of the joined grapheme before the next command, even within one frame.
+Native selection offsets can also fall inside a grapheme. Snap the display
+position to a boundary before asking `TextLayout` for a caret rectangle.
 
 ## Window and candidate ownership
 

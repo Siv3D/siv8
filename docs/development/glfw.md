@@ -14,7 +14,7 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
 | `glfw3.h`, `cocoa_init.m` | JIS yen and underscore key tokens `200`/`201` map to macOS scancodes `0x5D`/`0x5E`. |
 | `input.c` | `glfwGetKeysSiv3D` exposes the internal key-state buffer polled by `CKeyboard`. |
 | `cocoa_platform.h`, `cocoa_window.m` | The Siv3D text input callback, enable switch and caret rectangle are per window. Siv3D disables interpretation at startup. Unconfigured GLFW windows retain normal text input. |
-| `cocoa_window.m` | With text input disabled, ignore key repeats without a matching press in the game window. Otherwise a key held through a [native dialog](../window/README.md#native-message-boxes) can register as a new press when focus returns. |
+| `cocoa_window.m` | In Siv3D windows, ignore key repeats without a matching press before updating key state or interpreting text. Otherwise a key held through a [native dialog](../window/README.md#native-message-boxes) can start an action or edit the draft when focus returns. |
 | `cocoa_init.m` | Secure restorable-state support; context-backend termination calls disabled for Metal-only integration. |
 | `cocoa_monitor.m` | Siv3D monitor rectangle, display ID, unit number, work area, and current-monitor queries. |
 | `cocoa_window.m` | Position/size getters use outer-frame backing pixels; size callbacks use client points; cursor positions use client backing pixels. Move callbacks send `(1, 0)` at move start and `(0, 0)` at completion for `CWindow::OnMove`. |
@@ -68,8 +68,12 @@ scripts, examples, or generated Wayland protocol files. Currently built on macOS
   GLFW character callback is installed. Keep physical keys active and leave
   the user's input source alone. A [text input session](../window/text-input.md)
   can belong to a game without a GUI. Keep its marked text, selection and
-  client rectangle on the view. Detach the receiver before discarding marked
-  text on shutdown because AppKit can call the client again during cleanup.
+  client rectangle on the view. A session started while the window is in the
+  background must wait for key-window status before accepting input.
+  Dead keys can be pending without marked text. Let AppKit see a nil input
+  context between sessions, even if the game restarts input in the same
+  frame. Detach the receiver before discarding marked text on shutdown
+  because AppKit can call the client again during cleanup.
 
 ## Updating and validation
 
