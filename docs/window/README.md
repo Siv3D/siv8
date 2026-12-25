@@ -129,6 +129,8 @@ conversion and cross-DPI centering):
 See [Text input and IME placement](text-input.md) for ownership of the
 keyboard, window-thread constraints, composition lifetime and how scene
 coordinates reach native candidate lists.
+The [text editing proposal](proposals/text-editing.md) compares GUI-free
+editing with a single-line SimpleGUI field and defines their responsibilities.
 
 ## Native message boxes
 

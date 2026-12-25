@@ -26,7 +26,7 @@
 - **台本のマークアップ**は初回公開と切り離して[将来の候補](docs/renderer2d/proposals/text-rendering.md#台本と書式)とする。まず[会話文の作例](Test/Manual/RichTextLayout.md)を題材に、台本の読み込み時に `RichText` を組み立てる方法と `append()` で直接書く方法を比べる。プレイヤー名などの挿入値は文字どおりに扱い、台本上のエラー位置と選択・文字送りに使う本文位置を区別する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)は初回公開と独立して、SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
 - **[縦書きの拡張](docs/renderer2d/proposals/vertical-text-layout.md)**　書式付きラベルの読み方向、可変枠の高さ指定、縦中横と欧文の自動回転を検討する。
-- [区間別の効果](docs/renderer2d/proposals/text-rendering.md#台本と書式)、[ルビ・編集 GUI](docs/renderer2d/proposals/text-rendering.md#組版と編集) は具体的な作例から個別に検討する。言語は引き続き [BCP 47 タグ](docs/renderer2d/text-line.md#字形を決める境界と色を決める境界)で指定し、`TextLanguage` の定数化は必要な範囲が明確になるまで保留する。
+- [区間別の効果](docs/renderer2d/proposals/text-rendering.md#台本と書式)、[ルビ](docs/renderer2d/proposals/text-rendering.md#組版と編集) は具体的な作例から個別に検討する。言語は引き続き [BCP 47 タグ](docs/renderer2d/text-line.md#字形を決める境界と色を決める境界)で指定し、`TextLanguage` の定数化は必要な範囲が明確になるまで保留する。
 
 ## Windows のテスト実行
 
@@ -214,9 +214,11 @@
 
 ## [TextInput](Siv3D/include/Siv3D/TextInput.hpp)
 
-- [ゲームとチャットの切り替え](Test/Manual/TextInput.md) を Microsoft IME、Google 日本語入力、ATOK、macOS 日本語入力で検証する。部分確定、入力ソース変更、全画面時の候補の重なりと表示位置、IME が消費したキーの扱いを確認し、中国語・韓国語と欧文のデッドキーでも試す。
-- Windows で TSF のテキストストアと候補 UI の取得を試作する。自前描画が可能な IME でのみ候補の表示を引き受け、非対応時に OS の候補表示を維持できることを確認する。
-- 再変換と選択範囲の置換に対応する編集セッションを設計する。本文、選択範囲、文節ごとの矩形を OS と同期する責務を [単純な入力](docs/window/text-input.md) から分離する。
+- GUI 基盤の見直しとテキスト入力以外の GUI 部品の整備を進めた後、[テキスト編集の設計案](docs/window/proposals/text-editing.md) を単行の自作入力欄と SimpleGUI の両方で試す。書記素単位の移動、範囲選択、選択の置換、コピー・切り取り・貼り付け、入力先の切り替えを優先する。
+- [Clipboard::SetText](Siv3D/include/Siv3D/Clipboard.hpp) で書き込みの成否を `bool` で返す。切り取り時の削除と作例のコピー完了表示は成功時だけ行う。
+- [ゲームとチャットの切り替え](Test/Manual/TextInput.md) では、Windows 11 の Microsoft IME と macOS 標準の日本語入力（ライブ変換 OFF）で全画面の候補表示を確認済み。Windows は部分確定と変換中のフォーカス復帰、macOS はライブ変換 ON での全画面の候補表示と Cmd+Tab 後の復帰を確認する。
+- 変換中の入力ソース変更、異なる表示倍率の画面間の移動、Google 日本語入力・ATOK・中国語・韓国語での候補表示とキー処理、欧文のデッドキーを使った手入力を確認する。
+- 再変換に必要な本文・選択・文節位置の OS との同期を、アプリ内の選択置換とは別に検討する。Windows では TSF のテキストストアを候補とする。候補一覧の自前描画は標準表示で解決できない用途が出たときに再検討する。
 
 ## `Siv3D/include/Siv3D/Window.hpp` / macOS のスクリーン座標
 
