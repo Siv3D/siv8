@@ -383,7 +383,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2DebugDrawOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2Geometry.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2PreparedShape.hpp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2StepClock.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\FixedStepClock.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Body.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2BodyRef.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SensorTracker.ipp" />
@@ -398,7 +398,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2JointBase.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2PivotJoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SliderJoint.ipp" />
-    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2StepClock.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\FixedStepClock.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WheelJoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2DistanceJoint.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2DragJoint.ipp" />
@@ -409,7 +409,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Box2D.h" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2WorldDetail.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Slots.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2StepFrequency.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\FixedStepClock\FixedStepFrequency.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2ChainData.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2PreparedData.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Mesh3DAssembly.hpp" />
@@ -2501,7 +2501,7 @@
       <AdditionalIncludeDirectories>..\Siv3D\src\ThirdParty\box2d\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2StepClock.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\FixedStepClock\SivFixedStepClock.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2ID.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Mesh3DAssembly\Mesh3DAssembly.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\MessageBox\SivMessageBox.cpp" />

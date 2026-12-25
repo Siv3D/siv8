@@ -7323,8 +7323,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2PreparedShape.hpp">
       <Filter>include\Siv3D\Physics2D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\P2StepClock.hpp">
-      <Filter>include\Siv3D\Physics2D</Filter>
+    <ClInclude Include="..\Siv3D\include\Siv3D\FixedStepClock.hpp">
+      <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2Body.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
@@ -7368,8 +7368,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2SliderJoint.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2StepClock.ipp">
-      <Filter>include\Siv3D\Physics2D\detail</Filter>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\FixedStepClock.ipp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Physics2D\detail\P2WheelJoint.ipp">
       <Filter>include\Siv3D\Physics2D\detail</Filter>
@@ -7401,8 +7401,8 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2Slots.hpp">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2StepFrequency.hpp">
-      <Filter>src\Siv3D\Physics2D</Filter>
+    <ClInclude Include="..\Siv3D\src\Siv3D\FixedStepClock\FixedStepFrequency.hpp">
+      <Filter>src\Siv3D\FixedStepClock</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Physics2D\P2ChainData.hpp">
       <Filter>src\Siv3D\Physics2D</Filter>
@@ -10160,8 +10160,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2SensorTracker.cpp">
       <Filter>src\Siv3D\Physics2D</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2StepClock.cpp">
-      <Filter>src\Siv3D\Physics2D</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\FixedStepClock\SivFixedStepClock.cpp">
+      <Filter>src\Siv3D\FixedStepClock</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Physics2D\P2ID.cpp">
       <Filter>src\Siv3D\Physics2D</Filter>
@@ -10281,6 +10281,9 @@
   <ItemGroup>
     <Filter Include="src\Siv3D\Spline2D">
       <UniqueIdentifier>{65574824-711a-530d-9859-87979ac7a7af}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\FixedStepClock">
+      <UniqueIdentifier>{d18bdf2e-fa34-4dee-885b-82d981629a86}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Spline2DMeasure">
       <UniqueIdentifier>{6fa47cb9-e72e-5b09-a4d2-3a47d2428e7e}</UniqueIdentifier>

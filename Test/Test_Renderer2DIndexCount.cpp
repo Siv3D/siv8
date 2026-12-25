@@ -55,6 +55,21 @@ namespace
 	}
 }
 
+TEST_CASE("Mesh2D.grid_cross_sections")
+{
+	const Mesh2D grid = Mesh2D::Grid(SizeF{ 6, 8 }, Size{ 1, 2 });
+	REQUIRE(grid.vertices.size() == 6);
+	CHECK(grid.indices.size() == 4);
+	for (size_t i = 0; i < 3; ++i)
+	{
+		const float t = static_cast<float>(i) * 0.5f;
+		CHECK(grid.vertices[2 * i].pos == Float2{ 0, 8 * t });
+		CHECK(grid.vertices[2 * i + 1].pos == Float2{ 6, 8 * t });
+		CHECK(grid.vertices[2 * i].tex == Float2{ 0, t });
+		CHECK(grid.vertices[2 * i + 1].tex == Float2{ 1, t });
+	}
+}
+
 TEST_CASE("Renderer2D.indexed_grid_draw")
 {
 	const Texture red{ Image{ 2, 2, Palette::Red } };

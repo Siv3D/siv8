@@ -132,6 +132,24 @@ namespace
 	}
 }
 
+TEST_CASE("Polygon.EnsureClockwise")
+{
+	Array<Vec2> ring{ { 1, 2 }, { 1, 8 }, { 5, 8 }, { 5, 2 } };
+	CHECK(Geometry2D::EnsureClockwise(ring));
+	CHECK(ring == Array<Vec2>{ { 1, 2 }, { 5, 2 }, { 5, 8 }, { 1, 8 } });
+	CHECK_FALSE(Geometry2D::EnsureClockwise(ring));
+	CHECK(Polygon::Validate(ring) == PolygonFailureType::Ok);
+
+	Array<Point> closed{ { 0, 0 }, { 0, 100000 }, { 100000, 0 }, { 0, 0 } };
+	CHECK(Geometry2D::EnsureClockwise(closed));
+	CHECK(Geometry2D::IsClockwise(closed));
+	CHECK(closed.front() == closed.back());
+	Array<Float2> line{ { 0, 0 }, { 1, 0 }, { 2, 0 } };
+	CHECK_FALSE(Geometry2D::EnsureClockwise(line));
+	CHECK(line.back() == Float2{ 2, 0 });
+	CHECK_FALSE(Geometry2D::EnsureClockwise(std::span<Vec2>{}));
+}
+
 TEST_CASE("Polygon.points_per_circle.circle_and_ellipse")
 {
 	const Circle circle{ 100 };

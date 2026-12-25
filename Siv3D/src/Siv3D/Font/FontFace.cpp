@@ -29,6 +29,25 @@ namespace s3d
 {
 	namespace
 	{
+		static float GetCapHeight(::hb_font_t* font)
+		{
+			::hb_position_t height = 0;
+			if (::hb_ot_metrics_get_position(font, HB_OT_METRICS_TAG_CAP_HEIGHT, &height) && (0 < height))
+			{
+				return (height / 64.0f);
+			}
+
+			::hb_codepoint_t glyph = 0;
+			::hb_glyph_extents_t extents{};
+			if (::hb_font_get_nominal_glyph(font, U'H', &glyph)
+				&& ::hb_font_get_glyph_extents(font, glyph, &extents) && (0 < extents.y_bearing))
+			{
+				return (extents.y_bearing / 64.0f);
+			}
+
+			return 0.0f;
+		}
+
 		// 任意合字を切っても必須合字（rlig）と文脈依存の置換（calt）は残す。
 		static constexpr std::array<hb_feature_t, 3> NoOptionalLigatureFeatures{ {
 			{ HB_TAG('l','i','g','a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
@@ -213,6 +232,7 @@ namespace s3d
 		m_face					= face;
 		m_info.baseSize			= static_cast<int16>(baseSize);
 		m_info.options			= options;
+		m_info.capHeight		= GetCapHeight(m_hbObjects->hbFont);
 		m_info.ascender			= (m_face->size->metrics.ascender / 64.0f);
 		m_info.descender		= -(m_face->size->metrics.descender / 64.0f);
 

@@ -472,7 +472,7 @@ TEST_CASE("Clocks.frame_time", "[.startup]")
 	Stopwatch animation{ StartImmediately::Yes };
 	animation.setSpeed(2.0);
 	const Timer cooldown{ 1s, StartImmediately::Yes };
-	P2StepClock physics;
+	FixedStepClock physics;
 	int32 ticks = 0;
 	REQUIRE(System::Update());
 	CHECK(scene.elapsed() == 0s);

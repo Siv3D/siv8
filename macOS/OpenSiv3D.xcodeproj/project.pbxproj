@@ -3159,7 +3159,7 @@
 		C99F1A239003229412A3C0D2 /* P2DebugDrawOptions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BEE6D776ADB5C1DF2CCD806C /* P2DebugDrawOptions.hpp */; };
 		31545A5FCC2A55D0D2FE9E21 /* P2Geometry.hpp in Headers */ = {isa = PBXBuildFile; fileRef = ADABC07945B97240351EEAB5 /* P2Geometry.hpp */; };
 		C64D061EE31BCF0BA5116B52 /* P2PreparedShape.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 718B23B24EA0730895E31830 /* P2PreparedShape.hpp */; };
-		0B5BE29D6DE75A6407EC3765 /* P2StepClock.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4207F6E4E2217CC06EDFF071 /* P2StepClock.hpp */; };
+		0B5BE29D6DE75A6407EC3765 /* FixedStepClock.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4207F6E4E2217CC06EDFF071 /* FixedStepClock.hpp */; };
 		3131CB22F47F3EE94A3E4B79 /* P2Body.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 2F5C680E1E2CAF7DC26A2CAB /* P2Body.ipp */; };
 		9F3071202E8DD6F0F44F70EB /* P2BodyRef.ipp in Headers */ = {isa = PBXBuildFile; fileRef = E2E2499D0C0EB6674DCAA428 /* P2BodyRef.ipp */; };
 		03849634EDE73A0DAE1C5A8F /* P2SensorTracker.ipp in Headers */ = {isa = PBXBuildFile; fileRef = BEEACB4C67D92469A5426F9F /* P2SensorTracker.ipp */; };
@@ -3174,7 +3174,7 @@
 		35B4914710652D2B4ED543BD /* P2JointBase.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 8C9EAF6D3DC3D78345A31EE2 /* P2JointBase.ipp */; };
 		823C88FA1EDC5F5ADB6614DB /* P2PivotJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 6531178E31A3214C4AACF461 /* P2PivotJoint.ipp */; };
 		5505A8E38035B1D371075259 /* P2SliderJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = D90B99DDDBD6DABA2510AD59 /* P2SliderJoint.ipp */; };
-		89BA34F37752477088F48709 /* P2StepClock.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 80C4EC38C44A46E3A303D6DB /* P2StepClock.ipp */; };
+		89BA34F37752477088F48709 /* FixedStepClock.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 80C4EC38C44A46E3A303D6DB /* FixedStepClock.ipp */; };
 		F6068873FE524FD1E7806E22 /* P2WheelJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = EB8C91664874BCFF44CFA1AD /* P2WheelJoint.ipp */; };
 		4A4EA271F2258D9259685F77 /* P2DistanceJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 8956CA7884C46EC115256096 /* P2DistanceJoint.ipp */; };
 		35EC843EE0EEF60EAE2A1258 /* P2DragJoint.ipp in Headers */ = {isa = PBXBuildFile; fileRef = CB312057DC209E9635EAB4EB /* P2DragJoint.ipp */; };
@@ -3185,7 +3185,7 @@
 		3E263D2E0EBAF679917CF42E /* P2Box2D.h in Headers */ = {isa = PBXBuildFile; fileRef = FEFBE448ACF93EDF6A8D2D11 /* P2Box2D.h */; };
 		AE1B21FA0EF49D886E40E126 /* P2WorldDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */; };
 		640D175AD12B1E26CA25155C /* P2Slots.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B60B0A430672F3F68CC51CDD /* P2Slots.hpp */; };
-		34367967A3374C589AF813C3 /* P2StepFrequency.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E6346432205046F289117301 /* P2StepFrequency.hpp */; };
+		34367967A3374C589AF813C3 /* FixedStepFrequency.hpp in Headers */ = {isa = PBXBuildFile; fileRef = E6346432205046F289117301 /* FixedStepFrequency.hpp */; };
 		905054BFD72DF05043A42E44 /* P2ChainData.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A0820B547E3BBAD67BA845E7 /* P2ChainData.hpp */; };
 		0F0D799A86506262F331648E /* P2PreparedData.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44375D748A5C5CFD505DF652 /* P2PreparedData.hpp */; };
 		4CBE8DA82992D6D3A62C39B1 /* P2World.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4770946161EE5363B8FB02F8 /* P2World.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
@@ -3209,7 +3209,7 @@
 		B34FF8A8BC25932D22CD2C74 /* P2Teleport.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6B6D5F112E9714EC22A2650 /* P2Teleport.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
 		17B256B9661140D01155E6FE /* P2Box2D.c in Sources */ = {isa = PBXBuildFile; fileRef = 6FD5694DDDE7D18DF71B08EB /* P2Box2D.c */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/src -ffp-contract=off"; }; };
 		BAFAA258C684CCF768930057 /* P2SensorTracker.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EF11CF64647BA4DEC1D6F083 /* P2SensorTracker.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src/ThirdParty/box2d/include -ffp-contract=off"; }; };
-		B21F4B0809D2F745E0F9B6ED /* P2StepClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */; };
+		B21F4B0809D2F745E0F9B6ED /* SivFixedStepClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E47B16AB086EB82EC15D5305 /* SivFixedStepClock.cpp */; };
 		945DB66C6A8C1E7C0F378D18 /* P2ID.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4FBA50FE1B1D2E83D2DCD371 /* P2ID.cpp */; };
 		123BB096D9A04AC786E07FB4 /* Test_Hertz.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B178F007E80A479AAB4F008A /* Test_Hertz.cpp */; };
 		7B0694BDDFAE11ED04C2E6FA /* Test_Profiler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4E631A5B7D33BEAEF09E6939 /* Test_Profiler.cpp */; };
@@ -6676,7 +6676,7 @@
 		BEE6D776ADB5C1DF2CCD806C /* P2DebugDrawOptions.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2DebugDrawOptions.hpp; sourceTree = "<group>"; };
 		ADABC07945B97240351EEAB5 /* P2Geometry.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Geometry.hpp; sourceTree = "<group>"; };
 		718B23B24EA0730895E31830 /* P2PreparedShape.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2PreparedShape.hpp; sourceTree = "<group>"; };
-		4207F6E4E2217CC06EDFF071 /* P2StepClock.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2StepClock.hpp; sourceTree = "<group>"; };
+		4207F6E4E2217CC06EDFF071 /* FixedStepClock.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = FixedStepClock.hpp; sourceTree = "<group>"; };
 		2F5C680E1E2CAF7DC26A2CAB /* P2Body.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Body.ipp; sourceTree = "<group>"; };
 		E2E2499D0C0EB6674DCAA428 /* P2BodyRef.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2BodyRef.ipp; sourceTree = "<group>"; };
 		BEEACB4C67D92469A5426F9F /* P2SensorTracker.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2SensorTracker.ipp; sourceTree = "<group>"; };
@@ -6691,7 +6691,7 @@
 		8C9EAF6D3DC3D78345A31EE2 /* P2JointBase.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2JointBase.ipp; sourceTree = "<group>"; };
 		6531178E31A3214C4AACF461 /* P2PivotJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2PivotJoint.ipp; sourceTree = "<group>"; };
 		D90B99DDDBD6DABA2510AD59 /* P2SliderJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2SliderJoint.ipp; sourceTree = "<group>"; };
-		80C4EC38C44A46E3A303D6DB /* P2StepClock.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2StepClock.ipp; sourceTree = "<group>"; };
+		80C4EC38C44A46E3A303D6DB /* FixedStepClock.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = FixedStepClock.ipp; sourceTree = "<group>"; };
 		EB8C91664874BCFF44CFA1AD /* P2WheelJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2WheelJoint.ipp; sourceTree = "<group>"; };
 		8956CA7884C46EC115256096 /* P2DistanceJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2DistanceJoint.ipp; sourceTree = "<group>"; };
 		CB312057DC209E9635EAB4EB /* P2DragJoint.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2DragJoint.ipp; sourceTree = "<group>"; };
@@ -6702,7 +6702,7 @@
 		FEFBE448ACF93EDF6A8D2D11 /* P2Box2D.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = P2Box2D.h; sourceTree = "<group>"; };
 		3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2WorldDetail.hpp; sourceTree = "<group>"; };
 		B60B0A430672F3F68CC51CDD /* P2Slots.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2Slots.hpp; sourceTree = "<group>"; };
-		E6346432205046F289117301 /* P2StepFrequency.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2StepFrequency.hpp; sourceTree = "<group>"; };
+		E6346432205046F289117301 /* FixedStepFrequency.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = FixedStepFrequency.hpp; sourceTree = "<group>"; };
 		A0820B547E3BBAD67BA845E7 /* P2ChainData.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2ChainData.hpp; sourceTree = "<group>"; };
 		44375D748A5C5CFD505DF652 /* P2PreparedData.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = P2PreparedData.hpp; sourceTree = "<group>"; };
 		4770946161EE5363B8FB02F8 /* P2World.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2World.cpp; sourceTree = "<group>"; };
@@ -6726,7 +6726,7 @@
 		A6B6D5F112E9714EC22A2650 /* P2Teleport.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2Teleport.cpp; sourceTree = "<group>"; };
 		6FD5694DDDE7D18DF71B08EB /* P2Box2D.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = P2Box2D.c; sourceTree = "<group>"; };
 		EF11CF64647BA4DEC1D6F083 /* P2SensorTracker.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2SensorTracker.cpp; sourceTree = "<group>"; };
-		E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2StepClock.cpp; sourceTree = "<group>"; };
+		E47B16AB086EB82EC15D5305 /* SivFixedStepClock.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivFixedStepClock.cpp; sourceTree = "<group>"; };
 		4FBA50FE1B1D2E83D2DCD371 /* P2ID.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = P2ID.cpp; sourceTree = "<group>"; };
 		B178F007E80A479AAB4F008A /* Test_Hertz.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Hertz.cpp; sourceTree = "<group>"; };
 		4E631A5B7D33BEAEF09E6939 /* Test_Profiler.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Profiler.cpp; sourceTree = "<group>"; };
@@ -8212,6 +8212,7 @@
 				F9797DC82F60275800518D26 /* StereoSampleFloat32.ipp */,
 				F9797DC92F60275800518D26 /* StereoSampleInt16.ipp */,
 				74D13BC5AE0B41EF9CF979A2 /* ClockSource.hpp */,
+				80C4EC38C44A46E3A303D6DB /* FixedStepClock.ipp */,
 				F9070BA02B9F175000383E4D /* Stopwatch.ipp */,
 				F9070BA12B9F175000383E4D /* String.ipp */,
 				F9E7946C2C19B6F2002615BA /* StringAlgorithm.ipp */,
@@ -8766,6 +8767,7 @@
 				F9528B932BBC76D300222F45 /* Step3D.hpp */,
 				F9797DBE2F60272200518D26 /* StereoSampleFloat32.hpp */,
 				F9797DBF2F60272200518D26 /* StereoSampleInt16.hpp */,
+				4207F6E4E2217CC06EDFF071 /* FixedStepClock.hpp */,
 				F9070C242B9F175000383E4D /* Stopwatch.hpp */,
 				F9070C252B9F175000383E4D /* String.hpp */,
 				F9E794662C19B6D7002615BA /* StringAlgorithm.hpp */,
@@ -9387,6 +9389,7 @@
 				F99881402F40B51200C8991D /* Bezier2 */,
 				F99881502F40B57800C8991D /* Bezier2Walker */,
 				F99881432F40B51A00C8991D /* Bezier3 */,
+				DBCB1403701B4D2B8D2F3195 /* FixedStepClock */,
 				8DFE8130A9A85A54AF7C822F /* Spline2DMeasure */,
 				BDD0300C0DBA55D4989EBB45 /* Spline2D */,
 				F99881532F40B57F00C8991D /* Bezier3Walker */,
@@ -14673,6 +14676,15 @@
 			path = Spline2D;
 			sourceTree = "<group>";
 		};
+		DBCB1403701B4D2B8D2F3195 /* FixedStepClock */ = {
+			isa = PBXGroup;
+			children = (
+				E6346432205046F289117301 /* FixedStepFrequency.hpp */,
+				E47B16AB086EB82EC15D5305 /* SivFixedStepClock.cpp */,
+			);
+			path = FixedStepClock;
+			sourceTree = "<group>";
+		};
 		8DFE8130A9A85A54AF7C822F /* Spline2DMeasure */ = {
 			isa = PBXGroup;
 			children = (
@@ -14711,7 +14723,6 @@
 				BEE6D776ADB5C1DF2CCD806C /* P2DebugDrawOptions.hpp */,
 				ADABC07945B97240351EEAB5 /* P2Geometry.hpp */,
 				718B23B24EA0730895E31830 /* P2PreparedShape.hpp */,
-				4207F6E4E2217CC06EDFF071 /* P2StepClock.hpp */,
 				4F4E372C025FF2FF3E3443BF /* P2Types.hpp */,
 				782C0A26859199AD0FC1A105 /* P2ID.hpp */,
 				06BC2864D1EBC640B07456AC /* P2BodyDef.hpp */,
@@ -14739,7 +14750,6 @@
 				8C9EAF6D3DC3D78345A31EE2 /* P2JointBase.ipp */,
 				6531178E31A3214C4AACF461 /* P2PivotJoint.ipp */,
 				D90B99DDDBD6DABA2510AD59 /* P2SliderJoint.ipp */,
-				80C4EC38C44A46E3A303D6DB /* P2StepClock.ipp */,
 				EB8C91664874BCFF44CFA1AD /* P2WheelJoint.ipp */,
 				8956CA7884C46EC115256096 /* P2DistanceJoint.ipp */,
 				CB312057DC209E9635EAB4EB /* P2DragJoint.ipp */,
@@ -14774,13 +14784,11 @@
 				A6B6D5F112E9714EC22A2650 /* P2Teleport.cpp */,
 				6FD5694DDDE7D18DF71B08EB /* P2Box2D.c */,
 				EF11CF64647BA4DEC1D6F083 /* P2SensorTracker.cpp */,
-				E47B16AB086EB82EC15D5305 /* P2StepClock.cpp */,
 				4FBA50FE1B1D2E83D2DCD371 /* P2ID.cpp */,
 				4770946161EE5363B8FB02F8 /* P2World.cpp */,
 				FEFBE448ACF93EDF6A8D2D11 /* P2Box2D.h */,
 				3ECA45093CC9BED50B9274BF /* P2WorldDetail.hpp */,
 				B60B0A430672F3F68CC51CDD /* P2Slots.hpp */,
-				E6346432205046F289117301 /* P2StepFrequency.hpp */,
 				A0820B547E3BBAD67BA845E7 /* P2ChainData.hpp */,
 				44375D748A5C5CFD505DF652 /* P2PreparedData.hpp */,
 			);
@@ -16418,7 +16426,7 @@
 				C99F1A239003229412A3C0D2 /* P2DebugDrawOptions.hpp in Headers */,
 				31545A5FCC2A55D0D2FE9E21 /* P2Geometry.hpp in Headers */,
 				C64D061EE31BCF0BA5116B52 /* P2PreparedShape.hpp in Headers */,
-				0B5BE29D6DE75A6407EC3765 /* P2StepClock.hpp in Headers */,
+				0B5BE29D6DE75A6407EC3765 /* FixedStepClock.hpp in Headers */,
 				3131CB22F47F3EE94A3E4B79 /* P2Body.ipp in Headers */,
 				9F3071202E8DD6F0F44F70EB /* P2BodyRef.ipp in Headers */,
 				03849634EDE73A0DAE1C5A8F /* P2SensorTracker.ipp in Headers */,
@@ -16433,7 +16441,7 @@
 				35B4914710652D2B4ED543BD /* P2JointBase.ipp in Headers */,
 				823C88FA1EDC5F5ADB6614DB /* P2PivotJoint.ipp in Headers */,
 				5505A8E38035B1D371075259 /* P2SliderJoint.ipp in Headers */,
-				89BA34F37752477088F48709 /* P2StepClock.ipp in Headers */,
+				89BA34F37752477088F48709 /* FixedStepClock.ipp in Headers */,
 				F6068873FE524FD1E7806E22 /* P2WheelJoint.ipp in Headers */,
 				4A4EA271F2258D9259685F77 /* P2DistanceJoint.ipp in Headers */,
 				35EC843EE0EEF60EAE2A1258 /* P2DragJoint.ipp in Headers */,
@@ -16444,7 +16452,7 @@
 				3E263D2E0EBAF679917CF42E /* P2Box2D.h in Headers */,
 				AE1B21FA0EF49D886E40E126 /* P2WorldDetail.hpp in Headers */,
 				640D175AD12B1E26CA25155C /* P2Slots.hpp in Headers */,
-				34367967A3374C589AF813C3 /* P2StepFrequency.hpp in Headers */,
+				34367967A3374C589AF813C3 /* FixedStepFrequency.hpp in Headers */,
 				905054BFD72DF05043A42E44 /* P2ChainData.hpp in Headers */,
 				0F0D799A86506262F331648E /* P2PreparedData.hpp in Headers */,
 				F5FCC32B225F0D7594527FFA /* base.h in Headers */,
@@ -17678,7 +17686,7 @@
 				B34FF8A8BC25932D22CD2C74 /* P2Teleport.cpp in Sources */,
 				17B256B9661140D01155E6FE /* P2Box2D.c in Sources */,
 				BAFAA258C684CCF768930057 /* P2SensorTracker.cpp in Sources */,
-				B21F4B0809D2F745E0F9B6ED /* P2StepClock.cpp in Sources */,
+				B21F4B0809D2F745E0F9B6ED /* SivFixedStepClock.cpp in Sources */,
 				945DB66C6A8C1E7C0F378D18 /* P2ID.cpp in Sources */,
 				A9AB947C97C6463C0EE552BD /* aabb.c in Sources */,
 				CC5C58D616C967544EF841A8 /* arena_allocator.c in Sources */,

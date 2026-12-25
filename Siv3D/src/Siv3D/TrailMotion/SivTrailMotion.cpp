@@ -54,7 +54,7 @@ namespace s3d
 		}
 
 		const double hz = m_frequency.count();
-		// As in P2StepClock, accept frame timestamps rounded to the nearest ns.
+		// As in FixedStepClock, accept frame timestamps rounded to the nearest ns.
 		const auto indexAt = [hz](const double time) { return std::floor((time + 0.5e-9) * hz); };
 		const double last = indexAt(m_elapsed);
 		const double count = (last - indexAt(before));

@@ -1,0 +1,66 @@
+# 経路に沿って動かす
+
+曲線上の**位置だけ**なら `pointAtDistance()`、車や船の**向きも**必要なら
+[`sampleAtDistance()`](../../Siv3D/include/Siv3D/Spline2DMeasure.hpp) を使います。
+[経路の編集](../../Test/Manual/Spline2D.md)と[島を周回する船](../../Test/Manual/CoastalRoute.md)で試せます。
+
+## 距離から位置と接線を求める
+
+`Spline2DMeasure` は経路を所有します。経路を作ったときと編集したときに準備し、移動中は使い回します。
+例えば時計回りの周回路に標識を立てるなら、進行方向の右が内側です。
+
+```cpp
+const auto s = route.sampleAtDistance(distance, DistanceMode::Wrap);
+const Vec2 inside = s.point + s.tangent.getPerpendicularCW() * 20;
+```
+
+`distance` に `speed * Scene::DeltaTime()` を足すと、曲がり方によらずほぼ一定の速さで進みます。
+距離の単位は座標と同じです。`CloseRing::Yes` は終点と始点を曲線でつなぎ、
+`DistanceMode::Wrap` は全長で距離を折り返します。開いた経路に Wrap を使うと終点から始点に飛びます。
+区間の接続点では[距離検索の規則](../../Siv3D/include/Siv3D/Spline2DMeasure.hpp)で接線が決まります。
+`s.tangent.isZero()` のときは前の向きを保つと、静止した区間で急に上を向きません。
+
+## 向きを合わせる
+
+画面の右が +X、下が +Y です。角度はラジアンで、次の 2 通りはどちらも時計回りに増えます。
+
+| 素材の正面 | 方向 `v` から角度へ | 角度 `a` から単位ベクトルへ |
+|---|---|---|
+| 上 | `v.getAngle()` | `Circular{ 1.0, a }.toVec2()` |
+| 右 | `std::atan2(v.y, v.x)` | `Circular3{ 1.0, a }.toVec2()` |
+
+角度を指定した割合だけ近づけるなら `Math::LerpAngle(from, to, t)`。
+1 秒あたりの旋回角を制限するなら、[`Math::DeltaAngle`](../../Siv3D/include/Siv3D/Interpolation.hpp) で回転方向を選びます。
+
+```cpp
+const double limit = 90_deg * dt;
+heading += Clamp(Math::DeltaAngle(heading, target), -limit, limit);
+```
+
+350° から 10° への差は +20°。真後ろはどちらから回っても同じ距離です。
+`DeltaAngle(0, π)` は −π、`DeltaAngle(0, −π)` は +π を選びます。
+常に半開区間 [−π, π) に収める目的には `Math::NormalizeAngle(angle, 0.0)` を使います。
+
+## 輪郭が消えるとき
+
+[Polygon](../../Siv3D/include/Siv3D/Polygon.hpp) の外周は時計回り、穴は反時計回りで、始点を末尾に重ねません。
+左右対称の部品を同じ順序で作ると、片方だけ向きが逆になります。
+外周の生成後に [`Geometry2D::EnsureClockwise(points)`](../../Siv3D/include/Siv3D/Geometry2D/IsClockwise.hpp)
+を呼ぶと、先頭を固定して必要な場合だけ反転できます。色や UV を別の配列で持つ場合は、
+戻り値が true のときに同じ範囲を反転します。
+
+まだ空になる場合は `Polygon::Validate(points)` で原因を調べます。
+`SelfIntersections` は、例えば急カーブで各点を法線方向に大きく動かし、隣の断面と交差した場合に発生します。
+移動量を減らすか、[船の作例](../../Test/Manual/CoastalRoute.md)のように中心から輪郭までを結ぶ線が互いに交差しない形なら、
+中心に向かって同じ割合で縮める方法もあります。
+
+## 帯の両縁を動かす
+
+水際やリボンの両端の点を対にして並べるなら、横 1 分割の [`Mesh2D::Grid`](../../Siv3D/include/Siv3D/Mesh2D.hpp)
+を一度作ります。`Size{ 1, n }` なら縦に n 区間、頂点は 2 列 × (n + 1) 行です。
+各行の `vertices[2 * i].pos` と `vertices[2 * i + 1].pos` に両縁の座標を入れます。
+この方法なら三角形の接続や色を作り直さずに波を動かせます。
+
+閉じるときは最終行の座標を先頭行からコピーします。UV は先頭の v = 0、末尾の v = 1 を保てます。
+点数が可変の場合は分割数と頂点数の上限を確認し、空のメッシュの頂点には書き込まないでください。
+両縁が入れ替わると三角形が重なるため、[断面を表示](../../Test/Manual/CoastalRoute.md)して確認します。

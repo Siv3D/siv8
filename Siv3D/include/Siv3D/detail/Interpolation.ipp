@@ -51,11 +51,11 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	LerpAngle
+		//	DeltaAngle
 		//
 		////////////////////////////////////////////////////////////////
 
-		auto LerpAngle(const Concept::Arithmetic auto from, const Concept::Arithmetic auto to, const Concept::FloatingPoint auto t) noexcept
+		auto DeltaAngle(const Concept::Arithmetic auto from, const Concept::Arithmetic auto to) noexcept
 		{
 			using Ret = CommonFloat_t<decltype(from), decltype(to)>;
 
@@ -63,7 +63,19 @@ namespace s3d
 			const Ret toF = static_cast<Ret>(to);
 			const Ret diff = std::fmod((toF - fromF), Math::TwoPi_v<Ret>);
 
-			return (fromF + (std::fmod((2 * diff), Math::TwoPi_v<Ret>) - diff) * t);
+			return (std::fmod((2 * diff), Math::TwoPi_v<Ret>) - diff);
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	LerpAngle
+		//
+		////////////////////////////////////////////////////////////////
+
+		auto LerpAngle(const Concept::Arithmetic auto from, const Concept::Arithmetic auto to, const Concept::FloatingPoint auto t) noexcept
+		{
+			using Ret = CommonFloat_t<decltype(from), decltype(to)>;
+			return (static_cast<Ret>(from) + DeltaAngle(from, to) * t);
 		}
 
 		////////////////////////////////////////////////////////////////

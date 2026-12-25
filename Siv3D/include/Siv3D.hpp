@@ -259,6 +259,7 @@
 # include <Siv3D/Hertz.hpp> // 周波数と周期の変換（_Hz）
 
 // 経過時間とカウントダウン
+# include <Siv3D/FixedStepClock.hpp> // 固定刻みの更新回数と描画補間、更新上限を超えた時間
 # include <Siv3D/Stopwatch.hpp> // シーンの経過時間、ポーズ中も進む AppStopwatch、フレーム内の処理時間を測る RealtimeStopwatch
 # include <Siv3D/Timer.hpp> // シーン・アプリ・実時間でのカウントダウン（Timer・AppTimer・RealtimeTimer）
 # include <Siv3D/ISteadyClock.hpp> // 独自の時計から時刻を取得するためのインタフェース
@@ -277,7 +278,7 @@
 ////////////////////////////////////////////////////////////////
 
 // 補間と追従
-# include <Siv3D/Interpolation.hpp> // 線形補間・範囲変換・目標への移動（Math::Lerp・Map・MoveTowards など）
+# include <Siv3D/Interpolation.hpp> // 角度差・補間・追従（Math::DeltaAngle・Lerp・Map・MoveTowards・Damp など）
 # include <Siv3D/Smooth.hpp> // 現在値と速度を更新しながら目標に滑らかに追従（SmoothVec2 など）
 
 // 進捗と時間変化
@@ -523,7 +524,7 @@
 // スプライン補間と経路
 # include <Siv3D/Spline.hpp> // スプライン補間（Spline::Hermite・Spline::CatmullRom）
 # include <Siv3D/Spline2D.hpp> // 通過点の列または 3 次ベジェ曲線の列から作る経路
-# include <Siv3D/Spline2DMeasure.hpp> // 経路の始点からの距離で位置を繰り返し検索（等速移動など）
+# include <Siv3D/Spline2DMeasure.hpp> // 経路上の距離から位置・接線を繰り返し検索（等速移動など）
 # include <Siv3D/SplineLocation.hpp> // 区間番号と区間内のパラメータで表す経路上の位置
 # include <Siv3D/SplineClosestPoint2D.hpp> // 経路上で指定した点に最も近い位置と座標
 # include <Siv3D/CatmullRomParameterization.hpp> // Catmull–Rom 曲線の通過点間の曲がり方
@@ -568,7 +569,7 @@
 // 多角形の処理
 # include <Siv3D/Geometry2D/PolygonBoolean.hpp> // 多角形の集合演算（And・Or・Xor）とくり抜き（差集合の Subtract）
 # include <Siv3D/Geometry2D/ComposePolygons.hpp> // 外周と穴のリングから多角形を組み立てる
-# include <Siv3D/Geometry2D/IsClockwise.hpp> // 画面上で点列が時計回りかを判定
+# include <Siv3D/Geometry2D/IsClockwise.hpp> // 点列の向きの判定・時計回りへの反転
 # include <Siv3D/Geometry2D/PoleOfInaccessibility.hpp> // 多角形の内部で境界から最も遠い点（到達不能極）を近似
 
 // 点群を囲む図形

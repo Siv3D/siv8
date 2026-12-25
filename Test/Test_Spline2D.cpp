@@ -263,6 +263,25 @@ TEST_CASE("Spline2DMeasure.DistanceModesAndZeroLengthSegments")
 	CHECK_THROWS_AS(empty.distanceAt({ 0, 0 }), std::out_of_range);
 }
 
+TEST_CASE("Spline2DMeasure.SampleAtDistance")
+{
+	const Array<Bezier3> curves{
+		Straight({ 0, 0 }, { 10, 0 }), Straight({ 10, 0 }, { 10, 0 }), Straight({ 10, 0 }, { 10, 20 })
+	};
+	const Spline2DMeasure path{ Spline2D::FromBezierSegments(curves) };
+	const auto corner = path.sampleAtDistance(path.distanceAt({ 0, 1 }));
+	CheckPoint(corner.point, { 10, 0 });
+	CheckPoint(corner.tangent, { 0, 1 });
+	CheckPoint(path.sampleAtDistance(-5).point, { 0, 0 });
+	CheckPoint(path.sampleAtDistance(-5, DistanceMode::Wrap).point, { 10, 15 });
+	CheckPoint(path.sampleAtDistance(path.length(), DistanceMode::Wrap).tangent, { 1, 0 });
+
+	const Array<Bezier3> constant{ Straight({ 7, 9 }, { 7, 9 }) };
+	const Spline2DMeasure zero{ Spline2D::FromBezierSegments(constant) };
+	CHECK(zero.sampleAtDistance(1).tangent.isZero());
+	CHECK_THROWS_AS(Spline2DMeasure{}.sampleAtDistance(0), std::out_of_range);
+}
+
 TEST_CASE("Spline2DMeasure.NonlinearStraightAndRetracingCurve")
 {
 	const Array<Bezier3> nonlinear{ Bezier3{ { 0, 0 }, { 0, 0 }, { 0, 0 }, { 100, 0 } } };

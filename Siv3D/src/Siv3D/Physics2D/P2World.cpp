@@ -11,7 +11,7 @@
 
 # include "P2PreparedData.hpp"
 # include "P2ChainData.hpp"
-# include "P2StepFrequency.hpp"
+# include "../FixedStepClock/FixedStepFrequency.hpp"
 # include <boost/container/small_vector.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Utility.hpp>
@@ -153,7 +153,7 @@ namespace s3d
 
 		P2WorldDetail::P2WorldDetail(const P2WorldSettings& config, P2WorldDetail* const replacing)
 			: settings{ config }
-			, timeStep{ 1.0f / CheckedP2StepFrequency(config.frequency) }
+			, timeStep{ 1.0f / CheckedFixedStepFrequency(config.frequency) }
 		{
 			auto def = MakeWorldDef(settings);
 			const auto& hint = settings.capacity;
@@ -636,9 +636,9 @@ namespace s3d
 		w.settings.gravity = gravity;
 	}
 
-	P2StepClock P2World::makeClock(const int32 maxSteps) const
+	FixedStepClock P2World::makeClock(const int32 maxSteps) const
 	{
-		return P2StepClock{ world().settings.frequency, maxSteps };
+		return FixedStepClock{ world().settings.frequency, maxSteps };
 	}
 
 	P2StepEvents P2World::step()

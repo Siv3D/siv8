@@ -12,6 +12,16 @@
 
 namespace s3d
 {
+	/// @brief 経路上の座標と進行方向
+	struct SplineSample2D
+	{
+		/// @brief 曲線上の座標
+		Vec2 point{ 0, 0 };
+
+		/// @brief 区間のパラメータが増える方向の単位接線。微分がゼロのときはゼロベクトル。
+		Vec2 tangent{ 0, 0 };
+	};
+
 	/// @brief Spline2D 上の位置を、始点からの距離で繰り返し求めるためのクラスです。
 	/// 例えば速度が毎秒 120 なら、距離に 120 * Scene::DeltaTime() を加えて pointAtDistance() を呼びます。
 	/// @remark 曲線を所有するため、元の Spline2D を変更・破棄しても使い続けられます。形を変えた場合は作り直してください。
@@ -72,6 +82,15 @@ namespace s3d
 		/// @throws std::out_of_range 経路が空の場合
 		[[nodiscard]]
 		Vec2 pointAtDistance(double distanceFromStart, DistanceMode mode = DistanceMode::Clamp) const;
+
+		/// @brief 始点から指定した距離で、座標と進行方向をまとめて求めます。
+		/// @param distanceFromStart 始点から曲線に沿って測った距離。有限の値。
+		/// @param mode 始点より前、または終点より先の距離の扱い
+		/// @return locationAtDistance() が選ぶ区間上の座標と接線
+		/// @throws std::out_of_range 経路が空の場合
+		/// @remark 座標だけが必要な場合は pointAtDistance() で接線の計算を省けます。
+		[[nodiscard]]
+		SplineSample2D sampleAtDistance(double distanceFromStart, DistanceMode mode = DistanceMode::Clamp) const;
 
 		/// @brief 区間とパラメータで指定した位置までの距離を求めます。
 		/// @param location 有効な区間番号と、0～1 の有限のパラメータ

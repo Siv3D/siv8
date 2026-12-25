@@ -41,6 +41,8 @@ namespace s3d
 
 		float descender = 0.0f;
 
+		float capHeight = 0.0f;
+
 		float spaceXAdvance = 0.0f;
 
 		float spaceYAdvance = 0.0f;

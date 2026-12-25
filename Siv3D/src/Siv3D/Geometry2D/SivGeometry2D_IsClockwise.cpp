@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/Geometry2D/IsClockwise.hpp>
+# include <algorithm>
 
 namespace s3d
 {
@@ -17,36 +18,36 @@ namespace s3d
 	{
 		template <class PointType>
 		[[nodiscard]]
-		static bool IsClockwise_impl(const std::span<const PointType> points)
+		static double ClockwiseArea2(const std::span<const PointType> points) noexcept
 		{
-			const size_t size = points.size();
+			if (points.size() < 3)
+			{
+				return 0.0;
+			}
 
-			// 頂点数が 2 以下の場合は判定できないため false を返す
-			if (size <= 2)
+			double sum = 0.0;
+			const auto addEdge = [&](const PointType& a, const PointType& b)
+			{
+				sum += ((static_cast<double>(a.x) - b.x) * (static_cast<double>(b.y) + a.y));
+			};
+			for (size_t i = 1; i < points.size(); ++i)
+			{
+				addEdge(points[i - 1], points[i]);
+			}
+			addEdge(points.back(), points.front());
+			return sum;
+		}
+
+		template <class PointType>
+		static bool EnsureClockwiseImpl(const std::span<PointType> points) noexcept
+		{
+			if (ClockwiseArea2<PointType>(points) >= 0.0)
 			{
 				return false;
 			}
-
-			const auto* const pSrcBegin = points.data();
-			const auto* const pSrcEnd = (pSrcBegin + size);
-			double sum = 0.0;
-
-			// 最初の頂点 -> ... -> 最後の頂点
-			for (const auto* pSrc = pSrcBegin; pSrc != (pSrcEnd - 1); ++pSrc)
-			{
-				const auto* p0 = pSrc;
-				const auto* p1 = (pSrc + 1);
-				sum += ((p1->x - p0->x) * (p1->y + p0->y));
-			}
-
-			// 最後の頂点 -> 最初の頂点
-			{
-				const auto* p0 = (pSrcEnd - 1);
-				const auto* p1 = pSrcBegin;
-				sum += ((p1->x - p0->x) * (p1->y + p0->y));
-			}
-
-			return (sum < 0.0);
+			const auto end = ((points.front() == points.back()) ? (points.end() - 1) : points.end());
+			std::reverse(points.begin() + 1, end);
+			return true;
 		}
 	}
 
@@ -60,17 +61,38 @@ namespace s3d
 		
 		bool IsClockwise(const std::span<const Point> points) noexcept
 		{
-			return IsClockwise_impl(points);
+			return (ClockwiseArea2(points) > 0.0);
 		}
 
 		bool IsClockwise(const std::span<const Float2> points) noexcept
 		{
-			return IsClockwise_impl(points);
+			return (ClockwiseArea2(points) > 0.0);
 		}
 
 		bool IsClockwise(const std::span<const Vec2> points) noexcept
 		{
-			return IsClockwise_impl(points);
+			return (ClockwiseArea2(points) > 0.0);
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	EnsureClockwise
+		//
+		////////////////////////////////////////////////////////////////
+
+		bool EnsureClockwise(const std::span<Vec2> points) noexcept
+		{
+			return EnsureClockwiseImpl(points);
+		}
+
+		bool EnsureClockwise(const std::span<Float2> points) noexcept
+		{
+			return EnsureClockwiseImpl(points);
+		}
+
+		bool EnsureClockwise(const std::span<Point> points) noexcept
+		{
+			return EnsureClockwiseImpl(points);
 		}
 	}
 }

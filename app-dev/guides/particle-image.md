@@ -15,7 +15,7 @@
 ```cpp
 // Main() の中で、ループの外に用意する
 PixelBurst fx;
-P2StepClock clock{ 120_Hz };
+FixedStepClock clock{ 120_Hz };
 
 while (System::Update())
 {

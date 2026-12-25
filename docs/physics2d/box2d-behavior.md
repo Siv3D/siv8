@@ -152,7 +152,7 @@ xcrun clang -std=c17 -O2 -ffp-contract=off -DNDEBUG -I "$box2d/include" \
 
 ## 固定更新の回数
 
-[固定更新時計](../../Siv3D/src/Siv3D/Physics2D/P2StepClock.cpp)では、入力秒を ns に戻す丸め残しを次回に渡し、整数の ns × 周波数を積算する。
+[固定更新時計](../../Siv3D/src/Siv3D/FixedStepClock/SivFixedStepClock.cpp)では、入力秒を ns に戻す丸め残しを次回に渡し、整数の ns × 周波数を積算する。
 `1.0f / 60` や 16,666,667 ns を刻みにすると、60 秒の境界で 3,600 回目が次の描画まで持ち越される。
 60 fps・60 Hz では時刻 16,666,667 → 33,333,333 → 50,000,000 ns の単純な切り捨てでも 1 → 0 → 2 回になる。
 回数判定だけ 0.5 ns の丸め幅を認め、先に進めた端数も符号付きで持ち越す。[固定更新のテスト](../../Test/Test_Physics2DClock.cpp)では追い付き制限なしで各描画 n の累計を `floor(n × 物理 Hz / 描画 fps)` と比較する。

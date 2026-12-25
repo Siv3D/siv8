@@ -9,16 +9,16 @@
 //
 //-----------------------------------------------
 
-# include "../../Step.hpp"
+# include "../Step.hpp"
 
 namespace s3d
 {
-	constexpr auto P2StepFrame::begin() const noexcept
+	constexpr auto FixedStepFrame::begin() const noexcept
 	{
 		return step(count).begin();
 	}
 
-	constexpr auto P2StepFrame::end() const noexcept
+	constexpr auto FixedStepFrame::end() const noexcept
 	{
 		return step(count).end();
 	}

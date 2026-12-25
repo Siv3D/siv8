@@ -1191,7 +1191,7 @@ void Main()
 	constexpr int count = static_cast<int>(std::size(previews));
 	std::variant<Hanabi, Prism, Ember, Petals, Sigil, Current, SweetComet, MoonJellies,
 		Repeating<PixelBurst>, Repeating<InkSlash>, Repeating<Splash>, Repeating<CombatText>> scene;
-	P2StepClock clock{ 120_Hz };
+	FixedStepClock clock{ 120_Hz };
 	int index = 0, tick = 0;
 	bool paused = false, tour = true;
 
@@ -1302,7 +1302,7 @@ void Main()
 		return Vec2{ 936 - 592 * Abs(1 - t), 360 - 155 * Math::Sin(Math::Pi * t) };
 	};
 
-	P2StepClock clock{ 120_Hz };
+	FixedStepClock clock{ 120_Hz };
 	uint64 seed = 7;
 	int tick = -1;
 	const auto impact = [&]
@@ -1520,7 +1520,7 @@ void Main()
 	Fields f;
 	const Texture contours = MakeContours(f.current), dot{ ParticleImage::SoftDot(64) };
 	const ParticleCurve<ColorF> mistTint{ { 0, ColorF{ 0.12, 0.74, 1 } }, { 0.57, ColorF{ 0.95, 0.24, 0.94 } } };
-	P2StepClock clock{ 120_Hz };
+	FixedStepClock clock{ 120_Hz };
 	bool paused = false;
 
 	while (System::Update())

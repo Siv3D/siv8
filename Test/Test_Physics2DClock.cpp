@@ -14,7 +14,7 @@ TEST_CASE("Physics2DClock.default_and_custom_world_rates")
 	static_assert(P2WorldSettings{}.frequency == 120_Hz);
 	static_assert(P2WorldSettings{}.subSteps == 2);
 	static_assert(not std::is_invocable_v<decltype(&P2World::makeClock), P2World&, Hertz>);
-	static_assert(not std::is_constructible_v<P2StepClock, Hertz, Hertz>);
+	static_assert(not std::is_constructible_v<FixedStepClock, Hertz, Hertz>);
 	P2World world;
 	CHECK(world.makeClock().advance(1.0 / 24).count == 5);
 	CHECK(world.makeClock().advance(0.1).count == 8);
@@ -41,11 +41,24 @@ TEST_CASE("Physics2DClock.frequency_and_gravity_constructors")
 	CHECK(gravity.makeClock().advance(1.0 / 30).count == 4);
 }
 
+TEST_CASE("FixedStepClock.scaled_animation_without_world")
+{
+	FixedStepClock clock{ 120_Hz, 12 };
+	for (const int32 count : { 2, 2, 3, 2, 3 })
+	{
+		CHECK(clock.advance(1.2 / 60).count == count);
+	}
+	CHECK(clock.advance(0).alpha == 0.0);
+	const auto frame = clock.advance(0.125);
+	CHECK(frame.count == 12);
+	CHECK(frame.droppedTime == Test::Approx(0.025));
+}
+
 TEST_CASE("Physics2DClock.iterates_only_scheduled_steps")
 {
-	static_assert(std::same_as<std::ranges::range_value_t<const P2StepFrame>, int32>);
-	static_assert(std::ranges::empty(P2StepFrame{}));
-	P2StepClock clock;
+	static_assert(std::same_as<std::ranges::range_value_t<const FixedStepFrame>, int32>);
+	static_assert(std::ranges::empty(FixedStepFrame{}));
+	FixedStepClock clock;
 	CHECK(std::ranges::empty(clock.advance(1.0 / 240)));
 	CHECK(std::ranges::equal(clock.advance(1.0 / 240), std::array{ 0 }));
 
@@ -60,7 +73,7 @@ TEST_CASE("Physics2DClock.iterates_only_scheduled_steps")
 
 TEST_CASE("Physics2DClock.uses_scene_delta_time_when_omitted")
 {
-	P2StepClock clock, explicitClock;
+	FixedStepClock clock, explicitClock;
 	const auto expected = explicitClock.advance(Scene::DeltaTime());
 	const auto frame = clock.advance();
 	CHECK(frame.count == expected.count);
@@ -70,7 +83,7 @@ TEST_CASE("Physics2DClock.uses_scene_delta_time_when_omitted")
 
 TEST_CASE("Physics2DClock.caps_steps_and_keeps_fraction")
 {
-	P2StepClock clock;
+	FixedStepClock clock;
 	const auto frame = clock.advance(0.1);
 	CHECK(std::ranges::equal(frame, std::array{ 0, 1, 2, 3, 4, 5, 6, 7 }));
 	CHECK(frame.count == 8);
@@ -78,7 +91,7 @@ TEST_CASE("Physics2DClock.caps_steps_and_keeps_fraction")
 	CHECK(frame.droppedTime == (4.0 / 120));
 	CHECK(clock.advance(0.0).count == 0);
 
-	P2StepClock slow{ 4, 2 };
+	FixedStepClock slow{ 4, 2 };
 	const auto capped = slow.advance(0.875);
 	CHECK(std::ranges::equal(capped, std::array{ 0, 1 }));
 	CHECK(capped.count == 2);
@@ -104,7 +117,7 @@ TEST_CASE("Physics2DClock.caps_steps_and_keeps_fraction")
 
 TEST_CASE("Physics2DClock.carries_subnanosecond_rounding_until_reset")
 {
-	P2StepClock clock{ 1'000'000'000_Hz };
+	FixedStepClock clock{ 1'000'000'000_Hz };
 	CHECK(clock.advance(0.4e-9).count == 0);
 	CHECK(clock.advance(0.4e-9).count == 1);
 	clock.reset();
@@ -121,7 +134,7 @@ TEST_CASE("Physics2DClock.matches_each_frame_at_common_rates")
 			for (const bool roundedTimestamps : { false, true })
 			{
 				CAPTURE(hz, fps, roundedTimestamps);
-				P2StepClock clock{ hz, 8 };
+				FixedStepClock clock{ hz, 8 };
 				int64 previous = 0;
 				int32 total = 0;
 
@@ -156,12 +169,12 @@ TEST_CASE("Physics2DClock.rejects_invalid_input_without_advancing")
 	{
 		CAPTURE(rate.count());
 		CHECK_THROWS_AS((void)P2World{ rate }, Error);
-		CHECK_THROWS_AS((void)P2StepClock{ rate }, Error);
+		CHECK_THROWS_AS((void)FixedStepClock{ rate }, Error);
 	}
 	CHECK_THROWS_AS((void)P2World{ { .frequency = 59.94 } }, Error);
-	CHECK_THROWS_AS((void)(P2StepClock{ 60, 0 }), Error);
+	CHECK_THROWS_AS((void)(FixedStepClock{ 60, 0 }), Error);
 
-	P2StepClock clock{ 4 };
+	FixedStepClock clock{ 4 };
 	CHECK(clock.advance(0.125).alpha == 0.5);
 	CHECK_THROWS_AS((void)clock.advance(-0.25), Error);
 	CHECK(clock.advance(0.125).count == 1);

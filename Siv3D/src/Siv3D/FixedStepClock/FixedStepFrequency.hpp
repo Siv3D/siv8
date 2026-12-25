@@ -15,15 +15,15 @@
 
 namespace s3d::detail
 {
-	inline constexpr int64 P2NanosecondsPerSecond = 1'000'000'000;
+	inline constexpr int64 FixedStepNanosecondsPerSecond = 1'000'000'000;
 
 	[[nodiscard]]
-	inline int32 CheckedP2StepFrequency(const Hertz frequency)
+	inline int32 CheckedFixedStepFrequency(const Hertz frequency)
 	{
 		const double hz = frequency.count();
 
 		// Check the clock's representable range before converting to an integer.
-		if ((1.0 <= hz) && (hz <= P2NanosecondsPerSecond))
+		if ((1.0 <= hz) && (hz <= FixedStepNanosecondsPerSecond))
 		{
 			const int32 steps = static_cast<int32>(hz);
 			if (hz == steps)
@@ -32,6 +32,6 @@ namespace s3d::detail
 			}
 		}
 
-		throw Error{ "Physics2D: the fixed step frequency must be a whole number from 1 to 1000000000 Hz." };
+		throw Error{ "The fixed step frequency must be a whole number from 1 to 1000000000 Hz." };
 	}
 }

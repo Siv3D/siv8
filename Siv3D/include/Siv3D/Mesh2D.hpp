@@ -288,6 +288,7 @@ namespace s3d
 		/// @param divisions 横方向および縦方向の分割数
 		/// @return 作成した Mesh2D
 		/// @remark `divisions` が `{ x, y }` の場合、頂点数は `(x + 1) * (y + 1)`、三角形数は `2 * x * y` になります。
+		/// @remark 頂点は上の行から順に、各行では左から右に並びます。横 1 分割なら `vertices[2 * i]` と `vertices[2 * i + 1]` を両端とする帯を作れます。
 		/// @remark 長方形の左上から右下にかけて、UV 座標 `(0, 0)` から `(1, 1)` が割り当てられます。
 		/// @remark 各頂点の色は白に設定されます。
 		/// @remark 分割数が正でない場合、または必要な頂点数が `MaxVertexCount` を超える場合は空の Mesh2D を返します。

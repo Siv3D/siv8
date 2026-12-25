@@ -9,8 +9,8 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/Physics2D/P2StepClock.hpp>
-# include "P2StepFrequency.hpp"
+# include <Siv3D/FixedStepClock.hpp>
+# include "FixedStepFrequency.hpp"
 # include <Siv3D/Error.hpp>
 # include <Siv3D/Utility.hpp>
 # include <cmath>
@@ -19,24 +19,24 @@ namespace s3d
 {
 	namespace
 	{
-		constexpr int64 NanosecondsPerSecond = detail::P2NanosecondsPerSecond;
+		constexpr int64 NanosecondsPerSecond = detail::FixedStepNanosecondsPerSecond;
 	}
 
-	P2StepClock::P2StepClock(const Hertz frequency, const int32 maxSteps)
-		: m_frequency{ detail::CheckedP2StepFrequency(frequency) }
+	FixedStepClock::FixedStepClock(const Hertz frequency, const int32 maxSteps)
+		: m_frequency{ detail::CheckedFixedStepFrequency(frequency) }
 		, m_maxSteps{ maxSteps }
 	{
 		if (maxSteps < 1)
 		{
-			throw Error{ "P2StepClock maxSteps must be positive." };
+			throw Error{ "FixedStepClock maxSteps must be positive." };
 		}
 	}
 
-	P2StepFrame P2StepClock::advance(const double elapsed)
+	FixedStepFrame FixedStepClock::advance(const double elapsed)
 	{
 		if (not (0.0 <= elapsed))
 		{
-			throw Error{ "P2StepClock::advance() requires non-negative elapsed time." };
+			throw Error{ "FixedStepClock::advance() requires non-negative elapsed time." };
 		}
 
 		double seconds;
@@ -62,7 +62,7 @@ namespace s3d
 		return{ count, Max(0.0, static_cast<double>(m_phase) / NanosecondsPerSecond), droppedTime };
 	}
 
-	void P2StepClock::reset() noexcept
+	void FixedStepClock::reset() noexcept
 	{
 		m_phase = 0;
 		m_fractionalNanoseconds = 0.0;

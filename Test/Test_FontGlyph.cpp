@@ -108,6 +108,20 @@ namespace
 	}
 }
 
+TEST_CASE("Font.cap_height")
+{
+	for (const auto typeface : { Typeface::Oxanium_ExtraBold, Typeface::ChangaOne_Italic })
+	{
+		const Font font{ FontMethod::MSDF, 64, typeface };
+		REQUIRE(font);
+		CHECK(font.capHeight() > 0);
+		CHECK(Abs(font.capHeight() - font.generateOutlineGlyph(U'H').height) < 2.0);
+		CHECK(font.capHeight(32) == Test::Approx(font.capHeight() * 0.5));
+		CHECK(font.capHeight(0) == 0);
+	}
+	CHECK(Font{}.capHeight() == 0);
+}
+
 TEST_CASE("Font.game_typefaces")
 {
 	struct GameFont

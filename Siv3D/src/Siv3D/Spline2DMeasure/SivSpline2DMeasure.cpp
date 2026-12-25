@@ -64,6 +64,13 @@ namespace s3d
 		return m_spline.segments()[location.segment].pointAt(location.t);
 	}
 
+	SplineSample2D Spline2DMeasure::sampleAtDistance(const double distanceFromStart, const DistanceMode mode) const
+	{
+		const auto [index, t] = locationAtDistance(distanceFromStart, mode);
+		const Bezier3& curve = m_spline.segments()[index];
+		return{ curve.pointAt(t), curve.tangentAt(t) };
+	}
+
 	double Spline2DMeasure::distanceAt(const SplineLocation location) const
 	{
 		const Bezier3& curve = m_spline.segment(location.segment);

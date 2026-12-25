@@ -70,11 +70,25 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	DeltaAngle
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief from から to への最短の符号付き回転角を返します。
+		/// @param from 開始角度（ラジアン）
+		/// @param to 目標角度（ラジアン）
+		/// @return −π 以上 π 以下の角度差（ラジアン）。例えば 350° から 10° への差は +20°。
+		/// @remark ちょうど半回転の場合、to - from が正なら −π、負なら +π を返します。
+		[[nodiscard]]
+		auto DeltaAngle(Concept::Arithmetic auto from, Concept::Arithmetic auto to) noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	LerpAngle
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 2 つの角度を線形補間します。
+		/// @brief 2 つの角度（ラジアン）を DeltaAngle() の方向に線形補間します。
 		/// @param from 一方の角度
 		/// @param to もう一方の角度
 		/// @param t 補間係数
@@ -229,12 +243,20 @@ namespace s3d
 		[[nodiscard]]
 		float Damp(float current, float target, float r, float dt);
 
+		/// @brief 目標との差を時間に応じて指数的に減らします。
+		/// @param current 現在の値
+		/// @param target 目標の値
+		/// @param r 減衰率。差を半分にする時間を h 秒とすると `Math::Ln2 / h`
+		/// @param dt 前回からの経過時間（秒）
+		/// @return 目標との差が `exp(-r * dt)` 倍になるように補間した値
 		[[nodiscard]]
 		double Damp(double current, double target, double r, double dt);
 
 		[[nodiscard]]
 		Float2 Damp(const Float2& current, const Float2& target, float r, float dt);
 
+		/// @brief 目標との差を時間に応じて指数的に減らし、新しい位置を返します。
+		/// @see Damp(double, double, double, double)
 		[[nodiscard]]
 		Vec2 Damp(const Vec2& current, const Vec2& target, double r, double dt);
 

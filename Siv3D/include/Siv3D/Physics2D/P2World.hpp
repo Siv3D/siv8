@@ -18,7 +18,7 @@
 # include "P2Joint.hpp"
 # include "P2Query.hpp"
 # include "P2SensorTracker.hpp"
-# include "P2StepClock.hpp"
+# include "../FixedStepClock.hpp"
 # include "../Concepts.hpp"
 # include <concepts>
 # include <functional>
@@ -202,7 +202,7 @@ namespace s3d
 		/// @return 経過時間から `step()` の呼び出し回数を求める、ワールドから独立した時計
 		/// @throws Error maxSteps が 1 未満の場合
 		[[nodiscard]]
-		P2StepClock makeClock(int32 maxSteps = detail::P2DefaultMaxSteps) const;
+		FixedStepClock makeClock(int32 maxSteps = detail::DefaultMaxStepsPerFrame) const;
 
 		/// @brief 物理演算を固定時間（既定で 1/120 秒）だけ進めます。
 		/// @return 今回の通知のビュー。次の `step()`、`clear()`、ワールドの移動・破棄まで有効です。

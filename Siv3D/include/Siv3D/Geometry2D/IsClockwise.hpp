@@ -64,6 +64,26 @@ namespace s3d
 		/// @return 一連の点が時計回りの順序で並んでいる場合 true, それ以外の場合は false
 		[[nodiscard]]
 		bool IsClockwise(std::span<const Vec2> points) noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	EnsureClockwise
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 画面座標で反時計回りの輪郭を、先頭頂点を保って時計回りに反転します。
+		/// @param points 輪郭の頂点列。末尾に始点を重ねている場合はその終点も保ちます。
+		/// @return 頂点順を変更した場合は true。時計回り、3 点未満、符号付き面積が 0 の場合は変更せず false。
+		/// @remark 自己交差や重複点は修復しません。多角形の入力の検査には Polygon::Validate() を使います。
+		bool EnsureClockwise(std::span<Vec2> points) noexcept;
+
+		/// @brief 先頭頂点を保って輪郭を時計回りにそろえます。
+		/// @see EnsureClockwise(std::span<Vec2>)
+		bool EnsureClockwise(std::span<Float2> points) noexcept;
+
+		/// @brief 先頭頂点を保って輪郭を時計回りにそろえます。
+		/// @see EnsureClockwise(std::span<Vec2>)
+		bool EnsureClockwise(std::span<Point> points) noexcept;
 	}
 }
 

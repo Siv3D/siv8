@@ -217,7 +217,7 @@ TEST_CASE("SceneTime.fixed_app_and_paused_scene_drive_separate_updates")
 	scene.setFixedDeltaTime(60_Hz);
 	scene.setTimeScale(0.5);
 	scene.update(0);
-	P2StepClock physics;
+	FixedStepClock physics;
 	int32 ticks = 0;
 
 	for (int32 frame = 1; frame <= 180; ++frame)

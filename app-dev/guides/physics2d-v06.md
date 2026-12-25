@@ -28,7 +28,7 @@
 
 旧 `world.update(dt, ...)` の刻みは `P2WorldSettings::frequency` で指定する。既定は 120 Hz。
 1 回の `step()` を分割する `subSteps`（既定 2）に旧版の速度・位置の反復回数を引き継ぐ必要はない。
-旧例の 200 Hz を 30 fps で保つには 1 フレームに 6～7 回の更新が必要で、[時計](../../Siv3D/include/Siv3D/Physics2D/P2StepClock.hpp)の既定上限 8 に収まる。
+旧例の 200 Hz を 30 fps で保つには 1 フレームに 6～7 回の更新が必要で、[時計](../../Siv3D/include/Siv3D/FixedStepClock.hpp)の既定上限 8 に収まる。
 24 fps でも保つ場合は `world.makeClock(9)` などで上限を引き上げる。
 
 ```cpp

@@ -118,16 +118,22 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | ステージを検証して問題の箇所を直す | [JSON Schema](guides/json.md#json-schema-でステージを検証する) | [JSON Pointer による編集](guides/json.md#json-pointer-で位置を指定する) |
 | XML の要素や属性から値を取り出す | [XML の読み取りと再読み込み](guides/xml.md) | [同名の要素を順番に読む](guides/xml.md#同名の要素を順番に読む)・[設定を再読み込みする](guides/xml.md#設定を再読み込みする) |
 | ボールを弾く、接触に反応する | [Physics2D の物体・衝突・検索](guides/physics2d.md) | [移動床と振り子](../Test/Manual/Physics2D.md) |
+| 描画と独立した固定刻みで更新し、滑らかに描く | [FixedStepClock と補間](guides/time.md#固定刻みで更新する) | [船を減速して補間を確認する](../Test/Manual/CoastalRoute.md) |
+| カメラを追従させる、向きを最短方向に回す | [一定速と減衰の使い分け](guides/time.md#入力で目標が変わるとき)・[角度差と旋回](guides/paths.md#向きを合わせる) | [旋回速度を制限した船](../Test/Manual/CoastalRoute.md) |
+| 曲線に沿って移動する、経路の脇に物を置く | [距離から位置と接線を求める](guides/paths.md) | [経路の編集と等速移動](../Test/Manual/Spline2D.md) |
+| 輪郭から多角形を作る、波打ち際やリボンを描く | [輪郭が消えるとき](guides/paths.md#輪郭が消えるとき)・[帯の両縁を動かす](guides/paths.md#帯の両縁を動かす) | [海岸線と断面の表示](../Test/Manual/CoastalRoute.md) |
 | 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
 | WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus・AAC-LC（ADTS・M4A）の読み書き、AIFF-C の非圧縮 PCM と MP3 の読み込み、Windows での MP3 保存 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[音声情報の取得](../Siv3D/include/Siv3D/AudioDecoder.hpp)・[M4A と ADTS の選択](#開発版で迷いやすい点) | [編集した音を WAV で保存](../Test/Manual/Wave.md#run) |
 | 音の合成・編集、波形や音量の表示 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[WaveProcessing](../Siv3D/include/Siv3D/WaveProcessing.hpp) | [ステレオの波形と音量メーター](../Test/Manual/Wave.md) |
 | 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
+| 回転した四角形の角に市松模様のマス目を合わせる | [Pattern::Checker](../Siv3D/include/Siv3D/Pattern/Checker.hpp) の `angle` を四角形の回転角にそろえ、`offset = quad.p0.rotated(-angle) / scale` で角の位置を模様の軸とマス単位に変換する | [図形の移動と描画変換の違い](../Test/Manual/PatternTransforms.md) |
 | 円・長方形・角丸長方形・線分に影を付ける | [`drawShadow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[線端の選び方](guides/shadow-and-glow.md#線分の影) | [影だけの描画と本体を重ねた結果](../Test/Manual/Renderer2DShadow.md) |
 | 円・長方形・角丸長方形・線分を光らせる | [`drawGlow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[光の強さと広がり](guides/shadow-and-glow.md#図形の光彩)・[重なりと描画順](guides/shadow-and-glow.md#重なりと描画順) | [弾・レーザー・ボタンの光彩](../Test/Manual/Renderer2DShadow.md) |
 | 図形・文字・テクスチャにまとめて影や光彩を付ける | [ShadowLayer2D と GlowLayer2D の使い分け](guides/shadow-and-glow.md)・[品質の選び方](guides/shadow-and-glow.md#品質の選び方) | [同じアイコンに影と光彩を付ける](guides/shadow-and-glow.md#同じアイコンに影と光彩を付ける) |
 | 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
 | 描画結果の一部をぼかす、同じ画像内でスクロールする | [RenderTextureOps の領域指定と Workspace](../Siv3D/include/Siv3D/RenderTextureOps.hpp) | [ぼかしの比較と CopyWithin で流す履歴](../Test/Manual/RenderTextureOps.md) |
+| 透明な RenderTexture に図形のアルファも残す | [BlendState](../Siv3D/include/Siv3D/BlendState.hpp) の `Default2D` は描画先のアルファを保つ。描画中は `ScopedRenderStates2D blend{ BlendState::Default2D.sourceAlpha(BlendFactor::One).destinationAlpha(BlendFactor::OneMinusSourceAlpha) };` を使う | [煙を透明な描画先に記録する](../Test/Manual/ParticleSystem2D.md#particle-studies) |
 | 独自シェーダーに描画ごとの値を渡す | [HLSL と MSL の対応例](../Test/Manual/ScopedCustomShader2D.md#shader-files)・[定数の共有と転送量の削減](../Test/Manual/ScopedCustomShader2D.md#sharing-constants-across-draws) | [頂点の移動と着色、頂点 ID からの三角形描画](../Test/Manual/ScopedCustomShader2D.md#complete-code) |
 | 画像や連番素材をコードで作る | [画像の生成と加工](../docs/image/README.md#画像の生成と加工)・[色付けと合成](../Siv3D/include/Siv3D/ImageMask.hpp) | [星・煙・衝撃波・炎のスプライトシート](../Test/Manual/ImageProcessing.md) |
 | 素材の色数を減らす、複数のコマで配色を揃える | [減色と共通パレット](../docs/image/README.md#減色と共通パレット)・[PaletteMapper](../Siv3D/include/Siv3D/PaletteMapper.hpp) | [色数とディザを指定して GIF に保存](../docs/image/README.md#gif-静止画の読み込みと保存) |
@@ -139,6 +145,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 風や引力で粒子の軌道を変える | [流れ場と粒子の速度](guides/particle-image.md#流れ場と粒子の速度) | [水流・霧・火の粉・引力](../Test/Manual/ParticleSystem2D.md#particle-flow-fields) |
 | ゲームにパーティクル演出を加える | [ドット絵の爆発・墨の斬撃・水しぶき・ダメージ表示](guides/particle-image.md#作例をゲームに組み込む) | [花火・焚き火・花吹雪・クラゲ](guides/particle-image.md#時間に合わせて動かす) |
 | ダメージ・スコア・タイマー・英字タイトルの書体を選ぶ | [ゲームの英数字と書体見本](guides/game-fonts.md) | [コンボとステージ番号](../Test/Manual/PatternCollection.md)・[残り HP](../Test/Manual/TransitionAndSmooth.md) |
+| 英大文字や数字を見た目の中央に置く | [大文字の高さとベースライン](guides/game-fonts.md#大文字の高さで中央に置く) | [中央線を重ねる](../Test/Manual/CoastalRoute.md) |
 | ゲーム UI の短いコードを探す | [ゲーム UI の作例メモ](guides/game-ui.md) | [見出しの番号を指定して実行](#単独作例をビルドして実行) |
 | 会話文の途中で太字・サイズ・色を変え、キー画像を挿入する | [RichText](../Siv3D/include/Siv3D/RichText.hpp)・[DrawableRichText](../Siv3D/include/Siv3D/DrawableRichText.hpp)・[TextLine](../Siv3D/include/Siv3D/TextLine.hpp) | [1 行の会話文と合字の色分け](../Test/Manual/TextLine.md)・[相対サイズと px](../docs/renderer2d/text-line.md#区間のサイズを本文に合わせる)・[本文色と区間色](../docs/renderer2d/text-line.md#本文色と区間色) |
 | 手紙を右上から縦書きにして、左の列へ折り返す | [矩形での計測・描画と書式付きの段落](../docs/renderer2d/text-line.md#縦書きの段落) | [Bitmap と MSDF で位置指定・改列・省略を比較](../Test/Manual/TextLayout.md) |

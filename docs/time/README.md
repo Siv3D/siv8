@@ -97,7 +97,7 @@
 ## 物理演算での制約
 
 ばねは小数 Hz を受け取り、Box2D との境界で単精度になる。取得値を入力の `double` と厳密比較すると丸めの影響を受ける。
-一方、[固定更新](../../app-dev/guides/physics2d.md#入力と固定更新を合わせる)ではワールドと時計を作るときに[整数 Hz へ変換](../../Siv3D/src/Siv3D/Physics2D/P2StepFrequency.hpp)する。
+一方、[固定更新](../../app-dev/guides/physics2d.md#入力と固定更新を合わせる)ではワールドと時計を作るときに[整数 Hz へ変換](../../Siv3D/src/Siv3D/FixedStepClock/FixedStepFrequency.hpp)する。
 小数を切り捨てず、[整数での位相積算と丸め](../physics2d/box2d-behavior.md#固定更新の回数)を保つ。
 Box2D の刻みは従来の `1.0f / 整数Hz` と同じ単精度で生成時に決め、移動目標と更新に同じ値を使う。
 大きな整数では `double` の逆数を後で単精度に変換する経路と丸めが異なる。

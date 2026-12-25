@@ -16,6 +16,18 @@ M+ 1p は、日本語の本文や操作説明、和文と英数字をなじま�
 一方、**英数字そのものを演出の主役にするときは、本文の延長で M+ の太字を選ぶのを避けます**。
 `Typeface::Bold`・`Heavy`・`Black` も M+ 1p です。「残り時間」と数字を別々に描くと、日本語の読みやすさを保ちながら数字に個性を出せます。
 
+## 大文字の高さで中央に置く
+
+英大文字だけのボタンや数字の高さが大文字に近いタイマーには、行の上下の余白を含めずに
+[`capHeight(size)`](../../Siv3D/include/Siv3D/Font.hpp) でベースラインを決めます。
+例えば `const double y = center.y + font.capHeight(size) / 2;` を求め、
+`font(U"START").drawBaseAt(size, Vec2{ center.x, y });` と描きます。
+[船の作例](../../Test/Manual/CoastalRoute.md)では Tab キーで中央線を重ねられます。
+
+高さが 0 の書体や、和文や g・p などの小文字を含むラベルでは、行を基準にした `drawAt()` から試します。
+太い縁取りで文字がつぶれるときは、`TextStyle::characterSpacing` を広げ、計測にも同じスタイルを渡します。
+タイム表示の `FormatTime(elapsed, U"M:ss.xx")` は通算分、秒、百分秒の順です。
+
 ## 数字の位置を安定させる
 
 両書体とも `0`～`9` の送り幅が等しく、`+ - − ± × ÷ / : . , % !` を収録しています。
