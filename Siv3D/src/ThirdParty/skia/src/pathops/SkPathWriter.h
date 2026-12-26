@@ -8,10 +8,11 @@
 #define SkPathWriter_DEFINED
 
 #include "include/core/SkPath.h"
+#include "include/core/SkPathBuilder.h"
 #include "include/core/SkPoint.h"
 #include "include/core/SkScalar.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTDArray.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTArray.h"
 
 class SkOpPtT;
 
@@ -21,7 +22,9 @@ class SkOpPtT;
 
 class SkPathWriter {
 public:
-    SkPathWriter(SkPath& path);
+    SK_ONLY_STACK_ALLOCATABLE;
+
+    SkPathWriter(SkPathFillType);
     void assemble();
     void conicTo(const SkPoint& pt1, const SkOpPtT* pt2, SkScalar weight);
     void cubicTo(const SkPoint& pt1, const SkPoint& pt2, const SkOpPtT* pt3);
@@ -31,24 +34,22 @@ public:
     bool hasMove() const { return !fFirstPtT; }
     void init();
     bool isClosed() const;
-    const SkPath* nativePath() const { return fPathPtr; }
+    SkPath nativePath() { return fBuilder.detach(); }
     void quadTo(const SkPoint& pt1, const SkOpPtT* pt2);
 
 private:
     bool changedSlopes(const SkOpPtT* pt) const;
     void close();
-    const SkTDArray<const SkOpPtT*>& endPtTs() const { return fEndPtTs; }
     void lineTo();
     bool matchedLast(const SkOpPtT*) const;
     void moveTo();
-    const skia_private::TArray<SkPath>& partials() const { return fPartials; }
     bool someAssemblyRequired();
     SkPoint update(const SkOpPtT* pt);
 
-    SkPath fCurrent;  // contour under construction
-    skia_private::TArray<SkPath> fPartials;   // contours with mismatched starts and ends
-    SkTDArray<const SkOpPtT*> fEndPtTs;  // possible pt values for partial starts and ends
-    SkPath* fPathPtr;  // closed contours are written here
+    SkPathBuilder fBuilder;
+    SkPathBuilder fCurrent;  // contour under construction
+    skia_private::TArray<SkPathBuilder> fPartials;   // contours with mismatched starts and ends
+    skia_private::TArray<const SkOpPtT*> fEndPtTs;  // possible pt values for partial starts and ends
     const SkOpPtT* fDefer[2];  // [0] deferred move, [1] deferred line
     const SkOpPtT* fFirstPtT;  // first in current contour
 };

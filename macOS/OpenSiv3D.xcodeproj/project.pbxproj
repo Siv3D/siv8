@@ -84,7 +84,7 @@
 		1F287AC7063E47A9861C8AF4 /* Test_MonitorInfo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2555DB1F071C4B7AA73723B3 /* Test_MonitorInfo.cpp */; };
 		1FA97E5DF1DA4C8AA4714B11 /* Test_Renderer2DBatchBoundary.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 42165A01DA7B4455BD75A0DB /* Test_Renderer2DBatchBoundary.cpp */; };
 		20DCB0E4E3634E269B8D9992 /* Test_LineBufferPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7049E7E4F7F14E7196743E3C /* Test_LineBufferPolygon.cpp */; };
-		274DAAE4D4F84549B306E8E5 /* Test_MSDFFont.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */; };
+		274DAAE4D4F84549B306E8E5 /* Test_MSDFFont.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */; settings = {COMPILER_FLAGS = "-isystem $(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		2C1778C31CE0D62A00BB8AD0 /* Main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2CA7F74E1CA7F43D00495647 /* Main.cpp */; };
 		2C8588EC1F929277000DA815 /* icon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 2C8588EB1F929277000DA815 /* icon.icns */; };
 		2CA1A884240BA55100ED4230 /* libSiv3D.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CA7F73D1CA7F3B100495647 /* libSiv3D.a */; };
@@ -2029,10 +2029,8 @@
 		F986007D2BCFBB53006A4C0F /* SkMutex.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB412BCFBB53006A4C0F /* SkMutex.h */; };
 		F986007E2BCFBB53006A4C0F /* SkNoncopyable.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB422BCFBB53006A4C0F /* SkNoncopyable.h */; };
 		F986007F2BCFBB53006A4C0F /* SkOnce.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB432BCFBB53006A4C0F /* SkOnce.h */; };
-		F98600802BCFBB53006A4C0F /* SkPoint_impl.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB442BCFBB53006A4C0F /* SkPoint_impl.h */; };
 		F98600812BCFBB53006A4C0F /* SkSafe32.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB452BCFBB53006A4C0F /* SkSafe32.h */; };
 		F98600822BCFBB53006A4C0F /* SkSemaphore.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB462BCFBB53006A4C0F /* SkSemaphore.h */; };
-		F98600832BCFBB53006A4C0F /* SkSpan_impl.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB472BCFBB53006A4C0F /* SkSpan_impl.h */; };
 		F98600842BCFBB53006A4C0F /* SkTArray.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB482BCFBB53006A4C0F /* SkTArray.h */; };
 		F98600852BCFBB53006A4C0F /* SkTDArray.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB492BCFBB53006A4C0F /* SkTDArray.h */; };
 		F98600862BCFBB53006A4C0F /* SkTemplates.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FB4A2BCFBB53006A4C0F /* SkTemplates.h */; };
@@ -2075,7 +2073,6 @@
 		F98602142BCFBB54006A4C0F /* SkPathEnums.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FCE52BCFBB53006A4C0F /* SkPathEnums.h */; };
 		F98602152BCFBB54006A4C0F /* SkPathMakers.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FCE62BCFBB53006A4C0F /* SkPathMakers.h */; };
 		F98602182BCFBB54006A4C0F /* SkPathPriv.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FCE92BCFBB53006A4C0F /* SkPathPriv.h */; };
-		F98602192BCFBB54006A4C0F /* SkPathRef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F986FCEA2BCFBB53006A4C0F /* SkPathRef.cpp */; };
 		F986022A2BCFBB54006A4C0F /* SkPoint.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F986FCFB2BCFBB53006A4C0F /* SkPoint.cpp */; };
 		F986022C2BCFBB54006A4C0F /* SkPointPriv.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FCFD2BCFBB53006A4C0F /* SkPointPriv.h */; };
 		F986024B2BCFBB54006A4C0F /* SkRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F986FD1C2BCFBB53006A4C0F /* SkRect.cpp */; };
@@ -2140,7 +2137,6 @@
 		F98603362BCFBB54006A4C0F /* SkReduceOrder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F986FE0D2BCFBB53006A4C0F /* SkReduceOrder.cpp */; };
 		F98603372BCFBB54006A4C0F /* SkReduceOrder.h in Headers */ = {isa = PBXBuildFile; fileRef = F986FE0E2BCFBB53006A4C0F /* SkReduceOrder.h */; };
 		F98605092BCFBE11006A4C0F /* SkMemory_malloc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F98605082BCFBE11006A4C0F /* SkMemory_malloc.cpp */; };
-		F986050B2BCFBE2D006A4C0F /* SkDebug_stdio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F986050A2BCFBE2D006A4C0F /* SkDebug_stdio.cpp */; };
 		F98605172BCFF7C2006A4C0F /* Emoji.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F98605162BCFF7C2006A4C0F /* Emoji.hpp */; };
 		F98605192BCFF7DF006A4C0F /* SivEmoji.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F98605182BCFF7DE006A4C0F /* SivEmoji.cpp */; };
 		F986051B2BD0AC0E006A4C0F /* GlyphIndex.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F986051A2BD0AC0E006A4C0F /* GlyphIndex.hpp */; };
@@ -3366,11 +3362,37 @@
 		144D9E9B962E5945B2C08678 /* SkMathPriv.h in Headers */ = {isa = PBXBuildFile; fileRef = A3A2C9A43D055421AB031EA2 /* SkMathPriv.h */; };
 		43E91F2E729A5F0CA586D227 /* SkQuads.h in Headers */ = {isa = PBXBuildFile; fileRef = 9C104031D5EC55489587100F /* SkQuads.h */; };
 		704CD2C6E1035A5B9EF9926F /* SkSafeMath.h in Headers */ = {isa = PBXBuildFile; fileRef = ECB9C0627A805FECB6D00F42 /* SkSafeMath.h */; };
-		5C63384A8BE2586AB7FD2F98 /* SkTLazy.h in Headers */ = {isa = PBXBuildFile; fileRef = 4FD7C4ADEE025F209A6610FC /* SkTLazy.h */; };
 		D3C7A38620BF5ADCBF75D25A /* SkTSort.h in Headers */ = {isa = PBXBuildFile; fileRef = E13FA5CD1C265F6A98C96D87 /* SkTSort.h */; };
 		56EA606AD7245BE49A5D224B /* SkUTF.h in Headers */ = {isa = PBXBuildFile; fileRef = 2D4841C14D945A409F2F9DA1 /* SkUTF.h */; };
 		8AA089B94AAD5026B02E80BD /* SkUtils.h in Headers */ = {isa = PBXBuildFile; fileRef = E883B7CAD8E85D4F82F26121 /* SkUtils.h */; };
 		E571FD39615F52078820C647 /* SkVx.h in Headers */ = {isa = PBXBuildFile; fileRef = 06B24AFB911D5004AE586C86 /* SkVx.h */; };
+		B2DDBD995B85592CA49795D9 /* SkArc.h in Headers */ = {isa = PBXBuildFile; fileRef = 1CF299E0CD51594B8FB12BE0 /* SkArc.h */; };
+		F81C65C1BBB75D8D880B819E /* SkPathIter.h in Headers */ = {isa = PBXBuildFile; fileRef = 2E4E7E5FA4085BAB93A450FB /* SkPathIter.h */; };
+		7D4F007960A957F5B3ADDFF6 /* SkSpan.h in Headers */ = {isa = PBXBuildFile; fileRef = 5BE2F7161536599B8EEAD32E /* SkSpan.h */; };
+		E92E6474DA6B508D8E1D7113 /* SkLog.h in Headers */ = {isa = PBXBuildFile; fileRef = 95B804D9F41E53218D68D77C /* SkLog.h */; };
+		B5F8C31B23225AC1B59DB37C /* SkLogPriority.h in Headers */ = {isa = PBXBuildFile; fileRef = 9DE354DDCF155626AE935F72 /* SkLogPriority.h */; };
+		A702A1C298C455C2B99EDD68 /* SkOnlyStackAllocatable.h in Headers */ = {isa = PBXBuildFile; fileRef = 621893544F0157F3BCD569B8 /* SkOnlyStackAllocatable.h */; };
+		638EB558C5A65E0390DB3373 /* SkLogHandler.h in Headers */ = {isa = PBXBuildFile; fileRef = 262A0A4AD9AE5167BD077848 /* SkLogHandler.h */; };
+		0952B14F9F53537F94C0F542 /* SkDebug.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 009D2706AB5D563D8BF0DAD1 /* SkDebug.cpp */; };
+		823EAFBEAE915D3B80E7A611 /* SkLog.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5D0D94BC104956DB8A2A753F /* SkLog.cpp */; };
+		3A292C6293F95B14B460CEAD /* SkPathData.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4223C2F5994E5440B19535BE /* SkPathData.cpp */; };
+		D9F5C7533BE95C61B605BA01 /* SkPathData.h in Headers */ = {isa = PBXBuildFile; fileRef = FD33FF22778750E29B8DBB7A /* SkPathData.h */; };
+		FD7A2B4D14745EC9BB18FA04 /* SkPathDump.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D73192A90F5B5F78856A1C14 /* SkPathDump.cpp */; };
+		0B9BB731BECA5F8C89A081FE /* SkPathIter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 94F20CFE6BD75F7D9234105A /* SkPathIter.cpp */; };
+		47DF26ACB9B358A79368FD73 /* SkPathPriv.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FEFD12866CC155A7BF88F723 /* SkPathPriv.cpp */; };
+		57F38D16A4D85C2397A27585 /* SkPathRaw.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA713EFBC02A54B88E8F8CAE /* SkPathRaw.cpp */; };
+		D71F29F03C3A5B1082C2A271 /* SkPathRaw.h in Headers */ = {isa = PBXBuildFile; fileRef = 090D44D5DF4E5904A990CA1F /* SkPathRaw.h */; };
+		A0A3BEFA957E5FB19A6E6C41 /* SkPathRawShapes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5B10D3DAAE565812BA3E681A /* SkPathRawShapes.cpp */; };
+		F08A3CF21C9F5140BD3D9A81 /* SkPathRawShapes.h in Headers */ = {isa = PBXBuildFile; fileRef = D8054A11BE9A5E6B82BF9E68 /* SkPathRawShapes.h */; };
+		DD4B0FC1843E5FB3B08AE254 /* SkSafetyChecks.h in Headers */ = {isa = PBXBuildFile; fileRef = 89FF95B0459D54BCBD23B978 /* SkSafetyChecks.h */; };
+		EADC607922A05661B34BEA86 /* SkSpanPriv.h in Headers */ = {isa = PBXBuildFile; fileRef = CFA9F9E121475A5ABF679702 /* SkSpanPriv.h */; };
+		D82F074317FF5C00A3EFA7D1 /* raw_ptr.h in Headers */ = {isa = PBXBuildFile; fileRef = 9B90084715CE55F2981CE5D6 /* raw_ptr.h */; };
+		8777C97A93D95DF0A32E0EA0 /* raw_ptr_exclusion.h in Headers */ = {isa = PBXBuildFile; fileRef = 2C9C3A57EB535F5995B14D2F /* raw_ptr_exclusion.h */; };
+		5741829C09E95200B2DA0789 /* raw_ptr.h in Headers */ = {isa = PBXBuildFile; fileRef = 233B18E3DB8B507E915C9A82 /* raw_ptr.h */; };
+		246A1994FF7858CFA55B25BA /* raw_ptr_exclusion.h in Headers */ = {isa = PBXBuildFile; fileRef = 4C9AA0D6A61655B29E2254A8 /* raw_ptr_exclusion.h */; };
+		DAE850C05D5E5180AF51CFDD /* safety_checks.h in Headers */ = {isa = PBXBuildFile; fileRef = 8CB7A7CB28D159E08C69826B /* safety_checks.h */; };
+		16297AB1D2675329ABA49B0C /* SkLog_stdio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F8A78C478FE35AC79158A37F /* SkLog_stdio.cpp */; };
+		63AE07ABE3235ACC93A8D885 /* SkLogHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AB9778BF25C45B979BB02A70 /* SkLogHandler.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -5500,7 +5522,6 @@
 		F9838AD32BFF793C001EB6C5 /* SceneUtility.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SceneUtility.hpp; sourceTree = "<group>"; };
 		F9838AD42BFF793C001EB6C5 /* SceneUtility.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SceneUtility.cpp; sourceTree = "<group>"; };
 		F98605082BCFBE11006A4C0F /* SkMemory_malloc.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkMemory_malloc.cpp; sourceTree = "<group>"; };
-		F986050A2BCFBE2D006A4C0F /* SkDebug_stdio.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkDebug_stdio.cpp; sourceTree = "<group>"; };
 		F98605162BCFF7C2006A4C0F /* Emoji.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Emoji.hpp; sourceTree = "<group>"; };
 		F98605182BCFF7DE006A4C0F /* SivEmoji.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivEmoji.cpp; sourceTree = "<group>"; };
 		F986051A2BD0AC0E006A4C0F /* GlyphIndex.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GlyphIndex.hpp; sourceTree = "<group>"; };
@@ -5904,10 +5925,8 @@
 		F986FB412BCFBB53006A4C0F /* SkMutex.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkMutex.h; sourceTree = "<group>"; };
 		F986FB422BCFBB53006A4C0F /* SkNoncopyable.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkNoncopyable.h; sourceTree = "<group>"; };
 		F986FB432BCFBB53006A4C0F /* SkOnce.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkOnce.h; sourceTree = "<group>"; };
-		F986FB442BCFBB53006A4C0F /* SkPoint_impl.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPoint_impl.h; sourceTree = "<group>"; };
 		F986FB452BCFBB53006A4C0F /* SkSafe32.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkSafe32.h; sourceTree = "<group>"; };
 		F986FB462BCFBB53006A4C0F /* SkSemaphore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkSemaphore.h; sourceTree = "<group>"; };
-		F986FB472BCFBB53006A4C0F /* SkSpan_impl.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkSpan_impl.h; sourceTree = "<group>"; };
 		F986FB482BCFBB53006A4C0F /* SkTArray.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkTArray.h; sourceTree = "<group>"; };
 		F986FB492BCFBB53006A4C0F /* SkTDArray.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkTDArray.h; sourceTree = "<group>"; };
 		F986FB4A2BCFBB53006A4C0F /* SkTemplates.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkTemplates.h; sourceTree = "<group>"; };
@@ -5950,7 +5969,6 @@
 		F986FCE52BCFBB53006A4C0F /* SkPathEnums.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPathEnums.h; sourceTree = "<group>"; };
 		F986FCE62BCFBB53006A4C0F /* SkPathMakers.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPathMakers.h; sourceTree = "<group>"; };
 		F986FCE92BCFBB53006A4C0F /* SkPathPriv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPathPriv.h; sourceTree = "<group>"; };
-		F986FCEA2BCFBB53006A4C0F /* SkPathRef.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkPathRef.cpp; sourceTree = "<group>"; };
 		F986FCFB2BCFBB53006A4C0F /* SkPoint.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkPoint.cpp; sourceTree = "<group>"; };
 		F986FCFD2BCFBB53006A4C0F /* SkPointPriv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPointPriv.h; sourceTree = "<group>"; };
 		F986FD1C2BCFBB53006A4C0F /* SkRect.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkRect.cpp; sourceTree = "<group>"; };
@@ -6935,11 +6953,37 @@
 		A3A2C9A43D055421AB031EA2 /* SkMathPriv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkMathPriv.h; sourceTree = "<group>"; };
 		9C104031D5EC55489587100F /* SkQuads.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkQuads.h; sourceTree = "<group>"; };
 		ECB9C0627A805FECB6D00F42 /* SkSafeMath.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkSafeMath.h; sourceTree = "<group>"; };
-		4FD7C4ADEE025F209A6610FC /* SkTLazy.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkTLazy.h; sourceTree = "<group>"; };
 		E13FA5CD1C265F6A98C96D87 /* SkTSort.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkTSort.h; sourceTree = "<group>"; };
 		2D4841C14D945A409F2F9DA1 /* SkUTF.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkUTF.h; sourceTree = "<group>"; };
 		E883B7CAD8E85D4F82F26121 /* SkUtils.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkUtils.h; sourceTree = "<group>"; };
 		06B24AFB911D5004AE586C86 /* SkVx.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkVx.h; sourceTree = "<group>"; };
+		1CF299E0CD51594B8FB12BE0 /* SkArc.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkArc.h; sourceTree = "<group>"; };
+		2E4E7E5FA4085BAB93A450FB /* SkPathIter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPathIter.h; sourceTree = "<group>"; };
+		5BE2F7161536599B8EEAD32E /* SkSpan.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkSpan.h; sourceTree = "<group>"; };
+		95B804D9F41E53218D68D77C /* SkLog.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkLog.h; sourceTree = "<group>"; };
+		9DE354DDCF155626AE935F72 /* SkLogPriority.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkLogPriority.h; sourceTree = "<group>"; };
+		621893544F0157F3BCD569B8 /* SkOnlyStackAllocatable.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkOnlyStackAllocatable.h; sourceTree = "<group>"; };
+		262A0A4AD9AE5167BD077848 /* SkLogHandler.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkLogHandler.h; sourceTree = "<group>"; };
+		009D2706AB5D563D8BF0DAD1 /* SkDebug.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkDebug.cpp; sourceTree = "<group>"; };
+		5D0D94BC104956DB8A2A753F /* SkLog.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkLog.cpp; sourceTree = "<group>"; };
+		4223C2F5994E5440B19535BE /* SkPathData.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkPathData.cpp; sourceTree = "<group>"; };
+		FD33FF22778750E29B8DBB7A /* SkPathData.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPathData.h; sourceTree = "<group>"; };
+		D73192A90F5B5F78856A1C14 /* SkPathDump.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkPathDump.cpp; sourceTree = "<group>"; };
+		94F20CFE6BD75F7D9234105A /* SkPathIter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkPathIter.cpp; sourceTree = "<group>"; };
+		FEFD12866CC155A7BF88F723 /* SkPathPriv.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkPathPriv.cpp; sourceTree = "<group>"; };
+		AA713EFBC02A54B88E8F8CAE /* SkPathRaw.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkPathRaw.cpp; sourceTree = "<group>"; };
+		090D44D5DF4E5904A990CA1F /* SkPathRaw.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPathRaw.h; sourceTree = "<group>"; };
+		5B10D3DAAE565812BA3E681A /* SkPathRawShapes.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkPathRawShapes.cpp; sourceTree = "<group>"; };
+		D8054A11BE9A5E6B82BF9E68 /* SkPathRawShapes.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkPathRawShapes.h; sourceTree = "<group>"; };
+		89FF95B0459D54BCBD23B978 /* SkSafetyChecks.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkSafetyChecks.h; sourceTree = "<group>"; };
+		CFA9F9E121475A5ABF679702 /* SkSpanPriv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SkSpanPriv.h; sourceTree = "<group>"; };
+		9B90084715CE55F2981CE5D6 /* raw_ptr.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = raw_ptr.h; sourceTree = "<group>"; };
+		2C9C3A57EB535F5995B14D2F /* raw_ptr_exclusion.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = raw_ptr_exclusion.h; sourceTree = "<group>"; };
+		233B18E3DB8B507E915C9A82 /* raw_ptr.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = raw_ptr.h; sourceTree = "<group>"; };
+		4C9AA0D6A61655B29E2254A8 /* raw_ptr_exclusion.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = raw_ptr_exclusion.h; sourceTree = "<group>"; };
+		8CB7A7CB28D159E08C69826B /* safety_checks.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = safety_checks.h; sourceTree = "<group>"; };
+		F8A78C478FE35AC79158A37F /* SkLog_stdio.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkLog_stdio.cpp; sourceTree = "<group>"; };
+		AB9778BF25C45B979BB02A70 /* SkLogHandler.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkLogHandler.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -13251,11 +13295,13 @@
 		F986FB112BCFBB53006A4C0F /* core */ = {
 			isa = PBXGroup;
 			children = (
+				1CF299E0CD51594B8FB12BE0 /* SkArc.h */,
 				F986FACD2BCFBB53006A4C0F /* SkData.h */,
 				F986FADF2BCFBB53006A4C0F /* SkM44.h */,
 				F986FAE22BCFBB53006A4C0F /* SkMatrix.h */,
 				F986FAE82BCFBB53006A4C0F /* SkPath.h */,
 				F986FAE92BCFBB53006A4C0F /* SkPathBuilder.h */,
+				2E4E7E5FA4085BAB93A450FB /* SkPathIter.h */,
 				F986FAEC2BCFBB53006A4C0F /* SkPathTypes.h */,
 				F986FAF22BCFBB53006A4C0F /* SkPoint.h */,
 				F986FAF32BCFBB53006A4C0F /* SkPoint3.h */,
@@ -13266,6 +13312,7 @@
 				F986FAFA2BCFBB53006A4C0F /* SkSamplingOptions.h */,
 				F986FAFB2BCFBB53006A4C0F /* SkScalar.h */,
 				F986FAFE2BCFBB53006A4C0F /* SkSize.h */,
+				5BE2F7161536599B8EEAD32E /* SkSpan.h */,
 				F986FB002BCFBB53006A4C0F /* SkStream.h */,
 				F986FB012BCFBB53006A4C0F /* SkString.h */,
 				F986FB0C2BCFBB53006A4C0F /* SkTypes.h */,
@@ -13281,31 +13328,34 @@
 			path = pathops;
 			sourceTree = "<group>";
 		};
-		F986FB522BCFBB53006A4C0F /* base */ = {
+		F986FB692BCFBB53006A4C0F /* private */ = {
 			isa = PBXGroup;
 			children = (
 				F986FB2F2BCFBB53006A4C0F /* SkAlign.h */,
 				F986FB302BCFBB53006A4C0F /* SkAlignedStorage.h */,
 				F986FB322BCFBB53006A4C0F /* SkAPI.h */,
+				7750CE3024E253DC9807234F /* SkASAN.h */,
 				F986FB332BCFBB53006A4C0F /* SkAssert.h */,
 				F986FB342BCFBB53006A4C0F /* SkAttributes.h */,
 				F986FB352BCFBB53006A4C0F /* SkContainers.h */,
 				F986FB362BCFBB53006A4C0F /* SkCPUTypes.h */,
 				F986FB372BCFBB53006A4C0F /* SkDebug.h */,
 				F986FB392BCFBB53006A4C0F /* SkFeatures.h */,
-				F986FB3B2BCFBB53006A4C0F /* SkFloatBits.h */,
 				F986FB3C2BCFBB53006A4C0F /* SkFloatingPoint.h */,
+				F986FB622BCFBB53006A4C0F /* SkIDChangeListener.h */,
 				F986FB3D2BCFBB53006A4C0F /* SkLoadUserConfig.h */,
+				95B804D9F41E53218D68D77C /* SkLog.h */,
+				9DE354DDCF155626AE935F72 /* SkLogPriority.h */,
 				F986FB3E2BCFBB53006A4C0F /* SkMacros.h */,
 				F986FB3F2BCFBB53006A4C0F /* SkMalloc.h */,
 				F986FB402BCFBB53006A4C0F /* SkMath.h */,
 				F986FB412BCFBB53006A4C0F /* SkMutex.h */,
 				F986FB422BCFBB53006A4C0F /* SkNoncopyable.h */,
 				F986FB432BCFBB53006A4C0F /* SkOnce.h */,
-				F986FB442BCFBB53006A4C0F /* SkPoint_impl.h */,
+				621893544F0157F3BCD569B8 /* SkOnlyStackAllocatable.h */,
+				F986FB652BCFBB53006A4C0F /* SkPathRef.h */,
 				F986FB452BCFBB53006A4C0F /* SkSafe32.h */,
 				F986FB462BCFBB53006A4C0F /* SkSemaphore.h */,
-				F986FB472BCFBB53006A4C0F /* SkSpan_impl.h */,
 				F986FB482BCFBB53006A4C0F /* SkTArray.h */,
 				F986FB492BCFBB53006A4C0F /* SkTDArray.h */,
 				F986FB4A2BCFBB53006A4C0F /* SkTemplates.h */,
@@ -13317,16 +13367,6 @@
 				F986FB502BCFBB53006A4C0F /* SkTPin.h */,
 				F986FB512BCFBB53006A4C0F /* SkTypeTraits.h */,
 			);
-			path = base;
-			sourceTree = "<group>";
-		};
-		F986FB692BCFBB53006A4C0F /* private */ = {
-			isa = PBXGroup;
-			children = (
-				F986FB522BCFBB53006A4C0F /* base */,
-				F986FB622BCFBB53006A4C0F /* SkIDChangeListener.h */,
-				F986FB652BCFBB53006A4C0F /* SkPathRef.h */,
-			);
 			path = private;
 			sourceTree = "<group>";
 		};
@@ -13337,75 +13377,80 @@
 				F986FB112BCFBB53006A4C0F /* core */,
 				F986FB2B2BCFBB53006A4C0F /* pathops */,
 				F986FB692BCFBB53006A4C0F /* private */,
+				B6F52950D3E85FF28F9513B1 /* utils */,
 			);
 			path = include;
 			sourceTree = "<group>";
 		};
-		F986FBC82BCFBB53006A4C0F /* base */ = {
+		F986FD782BCFBB53006A4C0F /* core */ = {
 			isa = PBXGroup;
 			children = (
 				F986FB8C2BCFBB53006A4C0F /* SkArenaAlloc.cpp */,
 				50B2990164FF59FEB8EC0972 /* SkArenaAlloc.h */,
-				7750CE3024E253DC9807234F /* SkASAN.h */,
 				F986FB932BCFBB53006A4C0F /* SkBezierCurves.cpp */,
 				05348790F6B0510794C3BB2E /* SkBezierCurves.h */,
 				F986FB982BCFBB53006A4C0F /* SkBuffer.cpp */,
 				FFA21606AF275BEC83833090 /* SkBuffer.h */,
 				F986FB9A2BCFBB53006A4C0F /* SkContainers.cpp */,
+				F986FC652BCFBB53006A4C0F /* SkCubicClipper.cpp */,
+				F986FC662BCFBB53006A4C0F /* SkCubicClipper.h */,
 				F986FB9B2BCFBB53006A4C0F /* SkCubics.cpp */,
 				CAE39E10E4FD568E9088F795 /* SkCubics.h */,
+				009D2706AB5D563D8BF0DAD1 /* SkDebug.cpp */,
+				F986FC812BCFBB53006A4C0F /* SkEdgeClipper.cpp */,
+				F986FC822BCFBB53006A4C0F /* SkEdgeClipper.h */,
+				F986FB3B2BCFBB53006A4C0F /* SkFloatBits.h */,
 				F986FBA12BCFBB53006A4C0F /* SkFloatingPoint.cpp */,
+				F986FC952BCFBB53006A4C0F /* SkGeometry.cpp */,
+				F986FC962BCFBB53006A4C0F /* SkGeometry.h */,
+				F986FC9D2BCFBB53006A4C0F /* SkIDChangeListener.cpp */,
+				F986FCAD2BCFBB53006A4C0F /* SkLineClipper.cpp */,
+				F986FCAE2BCFBB53006A4C0F /* SkLineClipper.h */,
+				5D0D94BC104956DB8A2A753F /* SkLog.cpp */,
 				F986FBA52BCFBB53006A4C0F /* SkMalloc.cpp */,
 				A3A2C9A43D055421AB031EA2 /* SkMathPriv.h */,
+				F986FCC02BCFBB53006A4C0F /* SkMatrix.cpp */,
+				F986FCC32BCFBB53006A4C0F /* SkMatrixPriv.h */,
+				F986FCC42BCFBB53006A4C0F /* SkMatrixUtils.h */,
+				F986FCE12BCFBB53006A4C0F /* SkPath.cpp */,
+				F986FCE22BCFBB53006A4C0F /* SkPathBuilder.cpp */,
+				4223C2F5994E5440B19535BE /* SkPathData.cpp */,
+				FD33FF22778750E29B8DBB7A /* SkPathData.h */,
+				D73192A90F5B5F78856A1C14 /* SkPathDump.cpp */,
+				F986FCE52BCFBB53006A4C0F /* SkPathEnums.h */,
+				94F20CFE6BD75F7D9234105A /* SkPathIter.cpp */,
+				F986FCE62BCFBB53006A4C0F /* SkPathMakers.h */,
+				FEFD12866CC155A7BF88F723 /* SkPathPriv.cpp */,
+				F986FCE92BCFBB53006A4C0F /* SkPathPriv.h */,
+				AA713EFBC02A54B88E8F8CAE /* SkPathRaw.cpp */,
+				090D44D5DF4E5904A990CA1F /* SkPathRaw.h */,
+				5B10D3DAAE565812BA3E681A /* SkPathRawShapes.cpp */,
+				D8054A11BE9A5E6B82BF9E68 /* SkPathRawShapes.h */,
+				F986FCFB2BCFBB53006A4C0F /* SkPoint.cpp */,
+				F986FCFD2BCFBB53006A4C0F /* SkPointPriv.h */,
 				F986FBAA2BCFBB53006A4C0F /* SkQuads.cpp */,
 				9C104031D5EC55489587100F /* SkQuads.h */,
+				F986FD1C2BCFBB53006A4C0F /* SkRect.cpp */,
+				F986FD1D2BCFBB53006A4C0F /* SkRectPriv.h */,
+				F986FD232BCFBB53006A4C0F /* SkRRect.cpp */,
+				F986FD242BCFBB53006A4C0F /* SkRRectPriv.h */,
 				F986FBAE2BCFBB53006A4C0F /* SkSafeMath.cpp */,
 				ECB9C0627A805FECB6D00F42 /* SkSafeMath.h */,
+				89FF95B0459D54BCBD23B978 /* SkSafetyChecks.h */,
+				F986FD2D2BCFBB53006A4C0F /* SkSamplingPriv.h */,
+				F986FD312BCFBB53006A4C0F /* SkScaleToSides.h */,
 				F986FBB12BCFBB53006A4C0F /* SkSemaphore.cpp */,
+				CFA9F9E121475A5ABF679702 /* SkSpanPriv.h */,
+				F986FD482BCFBB53006A4C0F /* SkString.cpp */,
+				F986FD492BCFBB53006A4C0F /* SkStringUtils.cpp */,
+				F986FD4A2BCFBB53006A4C0F /* SkStringUtils.h */,
 				F986FBB82BCFBB53006A4C0F /* SkTDArray.cpp */,
-				4FD7C4ADEE025F209A6610FC /* SkTLazy.h */,
 				E13FA5CD1C265F6A98C96D87 /* SkTSort.h */,
 				F986FBC22BCFBB53006A4C0F /* SkUTF.cpp */,
 				2D4841C14D945A409F2F9DA1 /* SkUTF.h */,
 				F986FBC42BCFBB53006A4C0F /* SkUtils.cpp */,
 				E883B7CAD8E85D4F82F26121 /* SkUtils.h */,
 				06B24AFB911D5004AE586C86 /* SkVx.h */,
-			);
-			path = base;
-			sourceTree = "<group>";
-		};
-		F986FD782BCFBB53006A4C0F /* core */ = {
-			isa = PBXGroup;
-			children = (
-				F986FC652BCFBB53006A4C0F /* SkCubicClipper.cpp */,
-				F986FC662BCFBB53006A4C0F /* SkCubicClipper.h */,
-				F986FC812BCFBB53006A4C0F /* SkEdgeClipper.cpp */,
-				F986FC822BCFBB53006A4C0F /* SkEdgeClipper.h */,
-				F986FC952BCFBB53006A4C0F /* SkGeometry.cpp */,
-				F986FC962BCFBB53006A4C0F /* SkGeometry.h */,
-				F986FC9D2BCFBB53006A4C0F /* SkIDChangeListener.cpp */,
-				F986FCAD2BCFBB53006A4C0F /* SkLineClipper.cpp */,
-				F986FCAE2BCFBB53006A4C0F /* SkLineClipper.h */,
-				F986FCC02BCFBB53006A4C0F /* SkMatrix.cpp */,
-				F986FCC32BCFBB53006A4C0F /* SkMatrixPriv.h */,
-				F986FCC42BCFBB53006A4C0F /* SkMatrixUtils.h */,
-				F986FCE12BCFBB53006A4C0F /* SkPath.cpp */,
-				F986FCE22BCFBB53006A4C0F /* SkPathBuilder.cpp */,
-				F986FCE52BCFBB53006A4C0F /* SkPathEnums.h */,
-				F986FCE62BCFBB53006A4C0F /* SkPathMakers.h */,
-				F986FCE92BCFBB53006A4C0F /* SkPathPriv.h */,
-				F986FCEA2BCFBB53006A4C0F /* SkPathRef.cpp */,
-				F986FCFB2BCFBB53006A4C0F /* SkPoint.cpp */,
-				F986FCFD2BCFBB53006A4C0F /* SkPointPriv.h */,
-				F986FD1C2BCFBB53006A4C0F /* SkRect.cpp */,
-				F986FD1D2BCFBB53006A4C0F /* SkRectPriv.h */,
-				F986FD232BCFBB53006A4C0F /* SkRRect.cpp */,
-				F986FD242BCFBB53006A4C0F /* SkRRectPriv.h */,
-				F986FD2D2BCFBB53006A4C0F /* SkSamplingPriv.h */,
-				F986FD312BCFBB53006A4C0F /* SkScaleToSides.h */,
-				F986FD482BCFBB53006A4C0F /* SkString.cpp */,
-				F986FD492BCFBB53006A4C0F /* SkStringUtils.cpp */,
-				F986FD4A2BCFBB53006A4C0F /* SkStringUtils.h */,
 			);
 			path = core;
 			sourceTree = "<group>";
@@ -13472,7 +13517,7 @@
 		F986FE4C2BCFBB53006A4C0F /* ports */ = {
 			isa = PBXGroup;
 			children = (
-				F986050A2BCFBE2D006A4C0F /* SkDebug_stdio.cpp */,
+				F8A78C478FE35AC79158A37F /* SkLog_stdio.cpp */,
 				F98605082BCFBE11006A4C0F /* SkMemory_malloc.cpp */,
 			);
 			path = ports;
@@ -13481,12 +13526,49 @@
 		F986FFE72BCFBB53006A4C0F /* src */ = {
 			isa = PBXGroup;
 			children = (
-				F986FBC82BCFBB53006A4C0F /* base */,
 				F986FD782BCFBB53006A4C0F /* core */,
+				4BAA580F75AD58848CAC0842 /* partition_alloc */,
 				F986FE0F2BCFBB53006A4C0F /* pathops */,
 				F986FE4C2BCFBB53006A4C0F /* ports */,
+				CD5EFA35DD505DA0AAC48FD7 /* utils */,
 			);
 			path = src;
+			sourceTree = "<group>";
+		};
+		B6F52950D3E85FF28F9513B1 /* utils */ = {
+			isa = PBXGroup;
+			children = (
+				262A0A4AD9AE5167BD077848 /* SkLogHandler.h */,
+			);
+			path = utils;
+			sourceTree = "<group>";
+		};
+		4BAA580F75AD58848CAC0842 /* partition_alloc */ = {
+			isa = PBXGroup;
+			children = (
+				B9A12FF4E23B5668AF856661 /* noop */,
+				233B18E3DB8B507E915C9A82 /* raw_ptr.h */,
+				4C9AA0D6A61655B29E2254A8 /* raw_ptr_exclusion.h */,
+				8CB7A7CB28D159E08C69826B /* safety_checks.h */,
+			);
+			path = partition_alloc;
+			sourceTree = "<group>";
+		};
+		B9A12FF4E23B5668AF856661 /* noop */ = {
+			isa = PBXGroup;
+			children = (
+				9B90084715CE55F2981CE5D6 /* raw_ptr.h */,
+				2C9C3A57EB535F5995B14D2F /* raw_ptr_exclusion.h */,
+			);
+			path = noop;
+			sourceTree = "<group>";
+		};
+		CD5EFA35DD505DA0AAC48FD7 /* utils */ = {
+			isa = PBXGroup;
+			children = (
+				AB9778BF25C45B979BB02A70 /* SkLogHandler.cpp */,
+			);
+			path = utils;
 			sourceTree = "<group>";
 		};
 		F986FFE82BCFBB53006A4C0F /* skia */ = {
@@ -15587,7 +15669,6 @@
 				F9E5FC3C2BC15B260081A4F7 /* DirectXCollision.h in Headers */,
 				F902E0D02E9E5E49002C6B92 /* SuperEllipse.hpp in Headers */,
 				F9070CC72B9F175000383E4D /* Hash.hpp in Headers */,
-				F98600832BCFBB53006A4C0F /* SkSpan_impl.h in Headers */,
 				F9797E592F667DEF00518D26 /* WAVFormat.hpp in Headers */,
 				F90DA05B2D1A91D90003E1E8 /* ITexture.hpp in Headers */,
 				F97203222BF09E80000E21DD /* CRenderer_Metal.hpp in Headers */,
@@ -15969,7 +16050,6 @@
 				48C7775A3BB2405A90AF4BA9 /* AudioInfo.hpp in Headers */,
 				F9797E2C2F631E6500518D26 /* IAudioDecoder.hpp in Headers */,
 				F9070CCF2B9F175100383E4D /* IntToString.hpp in Headers */,
-				F98600802BCFBB53006A4C0F /* SkPoint_impl.h in Headers */,
 				F9E5FC272BC13CF00081A4F7 /* turbojpeg.h in Headers */,
 				F9FD0B712D1D334700A584CE /* MTLResourceStatePass.hpp in Headers */,
 				F9FD0B722D1D334700A584CE /* MTLVertexDescriptor.hpp in Headers */,
@@ -17005,11 +17085,27 @@
 				144D9E9B962E5945B2C08678 /* SkMathPriv.h in Headers */,
 				43E91F2E729A5F0CA586D227 /* SkQuads.h in Headers */,
 				704CD2C6E1035A5B9EF9926F /* SkSafeMath.h in Headers */,
-				5C63384A8BE2586AB7FD2F98 /* SkTLazy.h in Headers */,
 				D3C7A38620BF5ADCBF75D25A /* SkTSort.h in Headers */,
 				56EA606AD7245BE49A5D224B /* SkUTF.h in Headers */,
 				8AA089B94AAD5026B02E80BD /* SkUtils.h in Headers */,
 				E571FD39615F52078820C647 /* SkVx.h in Headers */,
+				B2DDBD995B85592CA49795D9 /* SkArc.h in Headers */,
+				F81C65C1BBB75D8D880B819E /* SkPathIter.h in Headers */,
+				7D4F007960A957F5B3ADDFF6 /* SkSpan.h in Headers */,
+				E92E6474DA6B508D8E1D7113 /* SkLog.h in Headers */,
+				B5F8C31B23225AC1B59DB37C /* SkLogPriority.h in Headers */,
+				A702A1C298C455C2B99EDD68 /* SkOnlyStackAllocatable.h in Headers */,
+				638EB558C5A65E0390DB3373 /* SkLogHandler.h in Headers */,
+				D9F5C7533BE95C61B605BA01 /* SkPathData.h in Headers */,
+				D71F29F03C3A5B1082C2A271 /* SkPathRaw.h in Headers */,
+				F08A3CF21C9F5140BD3D9A81 /* SkPathRawShapes.h in Headers */,
+				DD4B0FC1843E5FB3B08AE254 /* SkSafetyChecks.h in Headers */,
+				EADC607922A05661B34BEA86 /* SkSpanPriv.h in Headers */,
+				D82F074317FF5C00A3EFA7D1 /* raw_ptr.h in Headers */,
+				8777C97A93D95DF0A32E0EA0 /* raw_ptr_exclusion.h in Headers */,
+				5741829C09E95200B2DA0789 /* raw_ptr.h in Headers */,
+				246A1994FF7858CFA55B25BA /* raw_ptr_exclusion.h in Headers */,
+				DAE850C05D5E5180AF51CFDD /* safety_checks.h in Headers */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -18424,7 +18520,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				F98603342BCFBB54006A4C0F /* SkPathWriter.cpp in Sources */,
-				F986050B2BCFBE2D006A4C0F /* SkDebug_stdio.cpp in Sources */,
 				F986032F2BCFBB54006A4C0F /* SkPathOpsTSect.cpp in Sources */,
 				F98603202BCFBB54006A4C0F /* SkPathOpsCurve.cpp in Sources */,
 				F98601942BCFBB53006A4C0F /* SkCubicClipper.cpp in Sources */,
@@ -18455,7 +18550,6 @@
 				F98603142BCFBB54006A4C0F /* SkOpSegment.cpp in Sources */,
 				F98600C42BCFBB53006A4C0F /* SkBezierCurves.cpp in Sources */,
 				F98600BD2BCFBB53006A4C0F /* SkArenaAlloc.cpp in Sources */,
-				F98602192BCFBB54006A4C0F /* SkPathRef.cpp in Sources */,
 				F98602112BCFBB54006A4C0F /* SkPathBuilder.cpp in Sources */,
 				F98603022BCFBB54006A4C0F /* SkDCubicLineIntersection.cpp in Sources */,
 				F98603162BCFBB54006A4C0F /* SkOpSpan.cpp in Sources */,
@@ -18479,6 +18573,16 @@
 				F98600DF2BCFBB53006A4C0F /* SkSafeMath.cpp in Sources */,
 				F986024B2BCFBB54006A4C0F /* SkRect.cpp in Sources */,
 				F98603312BCFBB54006A4C0F /* SkPathOpsTypes.cpp in Sources */,
+				0952B14F9F53537F94C0F542 /* SkDebug.cpp in Sources */,
+				823EAFBEAE915D3B80E7A611 /* SkLog.cpp in Sources */,
+				3A292C6293F95B14B460CEAD /* SkPathData.cpp in Sources */,
+				FD7A2B4D14745EC9BB18FA04 /* SkPathDump.cpp in Sources */,
+				0B9BB731BECA5F8C89A081FE /* SkPathIter.cpp in Sources */,
+				47DF26ACB9B358A79368FD73 /* SkPathPriv.cpp in Sources */,
+				57F38D16A4D85C2397A27585 /* SkPathRaw.cpp in Sources */,
+				A0A3BEFA957E5FB19A6E6C41 /* SkPathRawShapes.cpp in Sources */,
+				16297AB1D2675329ABA49B0C /* SkLog_stdio.cpp in Sources */,
+				63AE07ABE3235ACC93A8D885 /* SkLogHandler.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

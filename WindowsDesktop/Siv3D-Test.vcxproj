@@ -369,7 +369,9 @@
     <ClCompile Include="..\Test\Test_Transformer2D.cpp" />
     <ClCompile Include="..\Test\Test_Pattern.cpp" />
     <ClCompile Include="..\Test\Test_Pentablet.cpp" />
-    <ClCompile Include="..\Test\Test_MSDFFont.cpp" />
+    <ClCompile Include="..\Test\Test_MSDFFont.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src\ThirdParty;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_DrawableText.cpp" />
     <ClCompile Include="..\Test\Test_TextIcon.cpp" />
     <ClCompile Include="..\Test\Test_SimpleTooltip.cpp" />

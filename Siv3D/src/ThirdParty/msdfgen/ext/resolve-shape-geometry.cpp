@@ -21,7 +21,7 @@ Point2 pointFromSkiaPoint(const SkPoint p) {
     return Point2((double) p.x(), (double) p.y());
 }
 
-void shapeToSkiaPath(SkPath &skPath, const Shape &shape) {
+static SkPath shapeToSkiaPath(const Shape &shape) {
     SkPathBuilder pathBuilder;
     for (std::vector<Contour>::const_iterator contour = shape.contours.begin(); contour != shape.contours.end(); ++contour) {
         if (!contour->edges.empty()) {
@@ -43,7 +43,7 @@ void shapeToSkiaPath(SkPath &skPath, const Shape &shape) {
             }
         }
     }
-    skPath = pathBuilder.detach();
+    return pathBuilder.detach();
 }
 
 void shapeFromSkiaPath(Shape &shape, const SkPath &skPath) {
@@ -115,13 +115,12 @@ static void pruneCrossedQuadrilaterals(Shape &shape) {
 }
 
 bool resolveShapeGeometry(Shape &shape) {
-    SkPath skPath;
     shape.normalize();
-    shapeToSkiaPath(skPath, shape);
-    if (!Simplify(skPath, &skPath))
+    const auto simplified = Simplify(shapeToSkiaPath(shape));
+    if (!simplified)
         return false;
     // Skia's AsWinding doesn't seem to work for unknown reasons
-    shapeFromSkiaPath(shape, skPath);
+    shapeFromSkiaPath(shape, *simplified);
     // In some rare cases, Skia produces tiny residual crossed quadrilateral contours, which are not valid geometry, so they must be removed.
     pruneCrossedQuadrilaterals(shape);
     shape.orientContours();

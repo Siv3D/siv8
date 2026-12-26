@@ -19,6 +19,8 @@
 
 # if SIV3D_PLATFORM(WINDOWS) || SIV3D_PLATFORM(MACOS)
 
+# include <msdfgen/ext/resolve-shape-geometry.h>
+
 namespace
 {
 	constexpr std::array MSDFShaders{ EnginePS::FontMSDF, EnginePS::FontMSDF_Outline,
@@ -86,6 +88,34 @@ namespace
 		REQUIRE(canvas.readAsImage(image));
 		return image;
 	}
+}
+
+TEST_CASE("MSDFFont.resolve_overlapping_strokes")
+{
+	msdfgen::Shape shape;
+	const auto addStroke = [&](double left, double top, double right, double bottom)
+	{
+		auto& contour = shape.addContour();
+		contour.addEdge(msdfgen::EdgeHolder{ { left, top }, { right, top } });
+		contour.addEdge(msdfgen::EdgeHolder{ { right, top }, { right, bottom } });
+		contour.addEdge(msdfgen::EdgeHolder{ { right, bottom }, { left, bottom } });
+		contour.addEdge(msdfgen::EdgeHolder{ { left, bottom }, { left, top } });
+	};
+	addStroke(0, 4, 10, 6);
+	addStroke(4, 0, 6, 10);
+
+	REQUIRE(msdfgen::resolveShapeGeometry(shape));
+	REQUIRE(shape.validate());
+	REQUIRE(shape.contours.size() == 1);
+
+	// The crossing must stay filled without interior edges in the distance field.
+	msdfgen::Scanline line;
+	shape.scanline(line, 5);
+	CHECK(line.countIntersections(11) == 2);
+	CHECK(line.filled(5, msdfgen::FILL_NONZERO));
+	shape.scanline(line, 2);
+	CHECK_FALSE(line.filled(2, msdfgen::FILL_NONZERO));
+	CHECK(line.filled(5, msdfgen::FILL_NONZERO));
 }
 
 TEST_CASE("MSDFFont.bitmap_preference_and_advances")

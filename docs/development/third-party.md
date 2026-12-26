@@ -820,18 +820,21 @@ change iteration counts or keep a case running indefinitely.
 
 ## Skia
 
-The [m125 subset](../../Siv3D/src/ThirdParty/skia/) supplies PathOps and its
+The [Skia subset](../../Siv3D/src/ThirdParty/skia/) supplies PathOps and its
 dependencies for [MSDF outline repair](../renderer2d/msdf-font.md#vendored-msdfgen-and-validation).
 The [msdfgen adapter](../../Siv3D/src/ThirdParty/msdfgen/ext/resolve-shape-geometry.cpp)
-calls `Simplify` to resolve overlapping contours before distance field
-generation. Keep the runtime attribution. [COLRv1](../renderer2d/text-layout.md#colrv1-の描画)
+uses the optional result of `Simplify(path)` to replace overlapping contours
+only on success. Keep the [license](../../Siv3D/src/ThirdParty/skia/LICENSE)
+and runtime attribution. [COLRv1](../renderer2d/text-layout.md#colrv1-の描画)
 uses HarfBuzz.
 
-When updating, trace the adapter's undefined Skia symbols through the archive
-in both Debug and Release. Use the link maps to select object files and
-compiler dependency files to select headers. Check platform branches separately.
-The current build compiles 56 C++ files on each host, with `SkDebug_win.cpp`
-and `SkLeanWindows.h` for Windows and `SkDebug_stdio.cpp` for macOS.
+Pin the [stable milestone](https://skia.org/docs/user/release/) revision in
+[ThirdParty.md](../../ThirdParty.md). Trace the adapter's undefined Skia symbols
+through the archive in both Debug and Release. Use the link maps to select
+object files and compiler dependency files to select headers. Check platform
+branches separately. Use `SkLog_win.cpp` and `SkLeanWindows.h` for Windows
+and `SkLog_stdio.cpp` for macOS. Keep the bundled `src/partition_alloc/noop`
+headers for builds without Chromium's PartitionAlloc.
 Keep `SK_RELEASE` consistent between the adapter and Skia. Check the
 `Siv3DSkiaPathOps` target and archive link in Xcode, the per-file settings
 in Visual Studio, and the projects' header lists. Run `MSDFFont*` and compare

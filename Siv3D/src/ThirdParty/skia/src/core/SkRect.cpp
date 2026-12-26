@@ -8,9 +8,12 @@
 #include "include/core/SkRect.h"
 
 #include "include/core/SkM44.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkTPin.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkTPin.h"
 #include "src/core/SkRectPriv.h"
+
+#include <cmath>
 
 class SkMatrix;
 
@@ -47,58 +50,91 @@ void SkIRect::join(const SkIRect& r) {
 
 /////////////////////////////////////////////////////////////////////////////
 
-void SkRect::toQuad(SkPoint quad[4]) const {
-    SkASSERT(quad);
+std::optional<SkRect> SkRect::Bounds(SkSpan<const SkPoint> points) {
+    if (points.empty()) {
+        return SkRect::MakeEmpty();
+    }
 
-    quad[0].set(fLeft, fTop);
-    quad[1].set(fRight, fTop);
-    quad[2].set(fRight, fBottom);
-    quad[3].set(fLeft, fBottom);
+    /*
+     *  Both of these variants compute the same numerics.
+     *
+     *  But, the "simple" one (no explicit skvx) runs faster (most of the time) on 64bit
+     *  machines, and the tricky skvx version runs faster (most of the time) on 32bit machines.
+     *
+     *  Hence the if/else
+     */
+
+    if constexpr (sizeof(void*) == 8) {
+        float L = points[0].fX, T = points[0].fY, R = points[0].fX, B = points[0].fY;
+        float nx = 0, ny = 0;
+        for (auto p : points) {
+            L = std::fminf(p.fX, L);
+            T = std::fminf(p.fY, T);
+            R = std::fmaxf(p.fX, R);
+            B = std::fmaxf(p.fY, B);
+
+            // we do this to look for infinities or nans
+            nx *= p.fX;
+            ny *= p.fY;
+        }
+
+        // if this is true, all our values were finite
+        if (nx == 0 && ny == 0) {
+            return {{L, T, R, B}};
+        }
+    } else {
+        auto count = points.size();
+        auto pts = points.data();
+
+        skvx::float4 min, max;
+        if (count & 1) {
+            min = max = skvx::float2::Load(pts).xyxy();
+            pts   += 1;
+            count -= 1;
+        } else {
+            min = max = skvx::float4::Load(pts);
+            pts   += 2;
+            count -= 2;
+        }
+
+        skvx::float4 accum = min * 0;
+        while (count) {
+            skvx::float4 xy = skvx::float4::Load(pts);
+            accum = accum * xy;
+            min = skvx::min(min, xy);
+            max = skvx::max(max, xy);
+            pts   += 2;
+            count -= 2;
+        }
+
+        const bool all_finite = all(accum * 0 == 0);
+        if (all_finite) {
+            return MakeLTRB(std::min(min[0], min[2]), std::min(min[1], min[3]),
+                            std::max(max[0], max[2]), std::max(max[1], max[3]));
+        }
+    }
+
+    /*
+     *  If we got here, we were not empty, and at least one of the span values was
+     *  either an Infinity or NaN -- so we return failure (no finite bounds)
+     */
+    return {};
 }
 
-#include "src/base/SkVx.h"
-
-bool SkRect::setBoundsCheck(const SkPoint pts[], int count) {
-    SkASSERT((pts && count > 0) || count == 0);
-
-    if (count <= 0) {
-        this->setEmpty();
+bool SkRect::setBoundsCheck(SkSpan<const SkPoint> pts) {
+    if (auto bounds = Bounds(pts)) {
+        *this = bounds.value();
         return true;
-    }
-
-    skvx::float4 min, max;
-    if (count & 1) {
-        min = max = skvx::float2::Load(pts).xyxy();
-        pts   += 1;
-        count -= 1;
     } else {
-        min = max = skvx::float4::Load(pts);
-        pts   += 2;
-        count -= 2;
+        *this = MakeEmpty();
+        return false;
     }
-
-    skvx::float4 accum = min * 0;
-    while (count) {
-        skvx::float4 xy = skvx::float4::Load(pts);
-        accum = accum * xy;
-        min = skvx::min(min, xy);
-        max = skvx::max(max, xy);
-        pts   += 2;
-        count -= 2;
-    }
-
-    const bool all_finite = all(accum * 0 == 0);
-    if (all_finite) {
-        this->setLTRB(std::min(min[0], min[2]), std::min(min[1], min[3]),
-                      std::max(max[0], max[2]), std::max(max[1], max[3]));
-    } else {
-        this->setEmpty();
-    }
-    return all_finite;
 }
 
-void SkRect::setBoundsNoCheck(const SkPoint pts[], int count) {
-    if (!this->setBoundsCheck(pts, count)) {
+void SkRect::setBoundsNoCheck(SkSpan<const SkPoint> pts) {
+    if (auto bounds = Bounds(pts)) {
+        *this = bounds.value();
+    } else {
         this->setLTRB(SK_FloatNaN, SK_FloatNaN, SK_FloatNaN, SK_FloatNaN);
     }
 }
@@ -149,7 +185,7 @@ static const char* set_scalar(SkString* storage, float value, SkScalarAsStringTy
     return storage->c_str();
 }
 
-void SkRect::dump(bool asHex) const {
+SkString SkRect::dumpToString(bool asHex) const {
     SkScalarAsStringType asType = asHex ? kHex_SkScalarAsStringType : kDec_SkScalarAsStringType;
 
     SkString line;
@@ -168,7 +204,11 @@ void SkRect::dump(bool asHex) const {
         line.printf("SkRect::MakeLTRB(%s, %s, %s, %s);",
                     strL.c_str(), strT.c_str(), strR.c_str(), strB.c_str());
     }
-    SkDebugf("%s\n", line.c_str());
+    return line;
+}
+
+void SkRect::dump(bool asHex) const {
+    SkDebugf("%s\n", this->dumpToString(asHex).c_str());
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -283,14 +323,17 @@ skvx::int4 SkRectPriv::QuadContainsRectMask(const SkM44& m,
         return skvx::int4(0); // all "false"
     }
     // However, 'b' is only used to define its 4 corners to check against the transformed edges.
-    // This is valid regardless of b's emptiness or sortedness.
+    // This is valid regardless of b's emptiness or sortedness. A 'b' with non-finite edges can't be
+    // contained by the bounded mapped 'a', and would otherwise produce a mix of results depending
+    // on how infinities and NaNs propagate through the edge equations, so report it as outside of
+    // every edge.
+    if (!b.isFinite()) {
+        return skvx::int4(0); // all "false"
+    }
 
     // Calculate the 4 homogenous coordinates of 'a' transformed by 'm' where Z=0 and W=1.
     auto ax = skvx::float4{a.fLeft, a.fRight, a.fRight, a.fLeft};
     auto ay = skvx::float4{a.fTop, a.fTop, a.fBottom, a.fBottom};
-
-    auto max = m.rc(0,0)*ax + m.rc(0,1)*ay + m.rc(0,3);
-    auto may = m.rc(1,0)*ax + m.rc(1,1)*ay + m.rc(1,3);
     auto maw = m.rc(3,0)*ax + m.rc(3,1)*ay + m.rc(3,3);
 
     if (all(maw < 0.f)) {
@@ -298,6 +341,38 @@ skvx::int4 SkRectPriv::QuadContainsRectMask(const SkM44& m,
         // convex hull of projected points when A should in fact be considered empty.
         return skvx::int4(0); // all "false"
     }
+
+    // The edge equations below are formed from products of the mapped coordinates, which loses
+    // sub-pixel precision long before the coordinates themselves become inexact (e.g. once both x
+    // and y are larger than ~2^13). Only the position of 'b' relative to the mapped 'a' matters, so
+    // recenter both on an integer origin near the center of 'b' to keep those products small and
+    // symmetric across all four edges (and avoid shifting origin-centered large rects away from 0).
+    // When all corners of 'a' have w > 0 (so the projected quad is bounded), clamp the origin into
+    // mapped 'a''s bounding box so a distant or huge one-sided 'b' cannot shift 'a' so far that its
+    // corners collapse to a single float. The recentering is folded into the rows of 'm'
+    // (equivalent to post-translating it) so that no large intermediate mapped coordinates are
+    // rounded. For integer-valued inputs with magnitudes less than 2^24 (and affine 'm'), the
+    // recentering is exact. Callers should apply any sub-pixel inset of 'b' via 'tol' rather than
+    // beforehand, so that it is also applied to the recentered values.
+    float cx = b.centerX();
+    float cy = b.centerY();
+    if (all(maw > 0.f)) {
+        auto px = (m.rc(0,0)*ax + m.rc(0,1)*ay + m.rc(0,3)) / maw;
+        auto py = (m.rc(1,0)*ax + m.rc(1,1)*ay + m.rc(1,3)) / maw;
+        if (skvx::isfinite(px)) {
+            cx = SkTPin(cx, min(px), max(px));
+        }
+        if (skvx::isfinite(py)) {
+            cy = SkTPin(cy, min(py), max(py));
+        }
+    }
+    const float ox = std::round(cx);
+    const float oy = std::round(cy);
+
+    auto max = (m.rc(0,0) - ox*m.rc(3,0))*ax + (m.rc(0,1) - ox*m.rc(3,1))*ay +
+               (m.rc(0,3) - ox*m.rc(3,3));
+    auto may = (m.rc(1,0) - oy*m.rc(3,0))*ax + (m.rc(1,1) - oy*m.rc(3,1))*ay +
+               (m.rc(1,3) - oy*m.rc(3,3));
 
     // Cross product of adjacent vertices provides homogenous lines for the 4 sides of the quad
     auto lA = may*skvx::shuffle<1,2,3,0>(maw) - maw*skvx::shuffle<1,2,3,0>(may);
@@ -309,8 +384,8 @@ skvx::int4 SkRectPriv::QuadContainsRectMask(const SkM44& m,
     float sign = (lA[0]*lB[1] - lB[0]*lA[1]) < 0 ? -1.f : 1.f;
 
     // Calculate distance from 'b' to each edge. Since 'b' has presumably been transformed by 'm'
-    // *and* projected, this assumes W = 1.
-    SkRect bInset = b.makeInset(tol, tol);
+    // *and* projected, this assumes W = 1. 'b' is recentered to match the edge equations.
+    SkRect bInset = b.makeOffset(-ox, -oy).makeInset(tol, tol);
     auto d0 = sign * (lA*bInset.fLeft  + lB*bInset.fTop    + lC);
     auto d1 = sign * (lA*bInset.fRight + lB*bInset.fTop    + lC);
     auto d2 = sign * (lA*bInset.fRight + lB*bInset.fBottom + lC);

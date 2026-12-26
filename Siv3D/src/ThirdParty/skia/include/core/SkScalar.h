@@ -8,8 +8,10 @@
 #ifndef SkScalar_DEFINED
 #define SkScalar_DEFINED
 
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkFloatingPoint.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkFloatingPoint.h"
+
+#include <cmath>
 
 typedef float SkScalar;
 
@@ -25,30 +27,30 @@ typedef float SkScalar;
 #define SK_ScalarNegativeInfinity   SK_FloatNegativeInfinity
 #define SK_ScalarNaN                SK_FloatNaN
 
-#define SkScalarFloorToScalar(x)    sk_float_floor(x)
-#define SkScalarCeilToScalar(x)     sk_float_ceil(x)
+#define SkScalarFloorToScalar(x)    std::floor(x)
+#define SkScalarCeilToScalar(x)     std::ceil(x)
 #define SkScalarRoundToScalar(x)    sk_float_round(x)
-#define SkScalarTruncToScalar(x)    sk_float_trunc(x)
+#define SkScalarTruncToScalar(x)    std::trunc(x)
 
 #define SkScalarFloorToInt(x)       sk_float_floor2int(x)
 #define SkScalarCeilToInt(x)        sk_float_ceil2int(x)
 #define SkScalarRoundToInt(x)       sk_float_round2int(x)
 
-#define SkScalarAbs(x)              sk_float_abs(x)
-#define SkScalarCopySign(x, y)      sk_float_copysign(x, y)
-#define SkScalarMod(x, y)           sk_float_mod(x,y)
-#define SkScalarSqrt(x)             sk_float_sqrt(x)
-#define SkScalarPow(b, e)           sk_float_pow(b, e)
+#define SkScalarAbs(x)              std::fabs(x)
+#define SkScalarCopySign(x, y)      std::copysign(x, y)
+#define SkScalarMod(x, y)           std::fmod(x,y)
+#define SkScalarSqrt(x)             std::sqrt(x)
+#define SkScalarPow(b, e)           std::pow(b, e)
 
-#define SkScalarSin(radians)        (float)sk_float_sin(radians)
-#define SkScalarCos(radians)        (float)sk_float_cos(radians)
-#define SkScalarTan(radians)        (float)sk_float_tan(radians)
-#define SkScalarASin(val)           (float)sk_float_asin(val)
-#define SkScalarACos(val)           (float)sk_float_acos(val)
-#define SkScalarATan2(y, x)         (float)sk_float_atan2(y,x)
-#define SkScalarExp(x)              (float)sk_float_exp(x)
-#define SkScalarLog(x)              (float)sk_float_log(x)
-#define SkScalarLog2(x)             (float)sk_float_log2(x)
+#define SkScalarSin(radians)        ((float)std::sin(radians))
+#define SkScalarCos(radians)        ((float)std::cos(radians))
+#define SkScalarTan(radians)        ((float)std::tan(radians))
+#define SkScalarASin(val)           ((float)std::asin(val))
+#define SkScalarACos(val)           ((float)std::acos(val))
+#define SkScalarATan2(y, x)         ((float)std::atan2(y,x))
+#define SkScalarExp(x)              ((float)std::exp(x))
+#define SkScalarLog(x)              ((float)std::log(x))
+#define SkScalarLog2(x)             ((float)std::log2(x))
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -61,20 +63,6 @@ typedef float SkScalar;
 #define SkScalarToDouble(x)     static_cast<double>(x)
 #define SkDoubleToScalar(x)     sk_double_to_float(x)
 
-static inline bool SkScalarIsNaN(SkScalar x) { return x != x; }
-
-/** Returns true if x is not NaN and not infinite
- */
-static inline bool SkScalarIsFinite(SkScalar x) { return sk_float_isfinite(x); }
-
-static inline bool SkScalarsAreFinite(SkScalar a, SkScalar b) {
-    return sk_floats_are_finite(a, b);
-}
-
-static inline bool SkScalarsAreFinite(const SkScalar array[], int count) {
-    return sk_floats_are_finite(array, count);
-}
-
 /** Returns the fractional part of the scalar. */
 static inline SkScalar SkScalarFraction(SkScalar x) {
     return x - SkScalarTruncToScalar(x);
@@ -83,8 +71,7 @@ static inline SkScalar SkScalarFraction(SkScalar x) {
 static inline SkScalar SkScalarSquare(SkScalar x) { return x * x; }
 
 #define SkScalarInvert(x)           (SK_Scalar1 / (x))
-#define SkScalarAve(a, b)           (((a) + (b)) * SK_ScalarHalf)
-#define SkScalarHalf(a)             ((a) * SK_ScalarHalf)
+#define SkScalarAve(a, b)           sk_float_midpoint(a, b)
 
 #define SkDegreesToRadians(degrees) ((degrees) * (SK_ScalarPI / 180))
 #define SkRadiansToDegrees(radians) ((radians) * (180 / SK_ScalarPI))
@@ -144,18 +131,6 @@ static inline SkScalar SkScalarInterp(SkScalar A, SkScalar B, SkScalar t) {
     SkASSERT(t >= 0 && t <= SK_Scalar1);
     return A + (B - A) * t;
 }
-
-/** Interpolate along the function described by (keys[length], values[length])
-    for the passed searchKey. SearchKeys outside the range keys[0]-keys[Length]
-    clamp to the min or max value. This function assumes the number of pairs
-    (length) will be small and a linear search is used.
-
-    Repeated keys are allowed for discontinuous functions (so long as keys is
-    monotonically increasing). If key is the value of a repeated scalar in
-    keys the first one will be used.
-*/
-SkScalar SkScalarInterpFunc(SkScalar searchKey, const SkScalar keys[],
-                            const SkScalar values[], int length);
 
 /*
  *  Helper to compare an array of scalars.

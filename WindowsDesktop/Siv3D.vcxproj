@@ -1798,11 +1798,13 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\serial_cpp\v8stdint.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\simdutf\simdutf.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\config\SkUserConfig.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkArc.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkData.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkM44.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkMatrix.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPath.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPathBuilder.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPathIter.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPathTypes.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPoint.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkPoint3.h" />
@@ -1813,73 +1815,85 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkSamplingOptions.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkScalar.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkSize.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkSpan.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkStream.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkString.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\core\SkTypes.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\pathops\SkPathOps.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkAPI.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkASAN.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkAlign.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkAlignedStorage.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkAssert.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkAttributes.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkCPUTypes.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkContainers.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkDebug.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkFeatures.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkFloatingPoint.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkIDChangeListener.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkLoadUserConfig.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkLog.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkLogPriority.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkMacros.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkMalloc.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkMath.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkMutex.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkNoncopyable.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkOnce.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkOnlyStackAllocatable.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkPathRef.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAPI.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAlign.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAlignedStorage.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAssert.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkAttributes.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkCPUTypes.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkContainers.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkDebug.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkFeatures.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkFloatBits.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkFloatingPoint.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkLoadUserConfig.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkMacros.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkMalloc.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkMath.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkMutex.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkNoncopyable.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkOnce.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkPoint_impl.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkSafe32.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkSemaphore.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkSpan_impl.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTArray.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTDArray.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTFitsIn.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTLogic.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTPin.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTemplates.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkThreadAnnotations.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkThreadID.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTo.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\base\SkTypeTraits.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkASAN.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkArenaAlloc.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBezierCurves.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBuffer.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkCubics.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkLeanWindows.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkMathPriv.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkQuads.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkSafeMath.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkTLazy.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkTSort.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkUTF.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkUtils.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\base\SkVx.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkSafe32.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkSemaphore.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkTArray.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkTDArray.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkTFitsIn.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkTLogic.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkTPin.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkTemplates.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkThreadAnnotations.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkThreadID.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkTo.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\private\SkTypeTraits.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\include\utils\SkLogHandler.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkArenaAlloc.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBezierCurves.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBuffer.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCubicClipper.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCubics.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkEdgeClipper.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkFloatBits.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkGeometry.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkLeanWindows.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkLineClipper.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMathPriv.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMatrixPriv.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMatrixUtils.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathData.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathEnums.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathMakers.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathPriv.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathRaw.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathRawShapes.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPointPriv.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkQuads.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRRectPriv.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkRectPriv.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSafeMath.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSafetyChecks.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSamplingPriv.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkScaleToSides.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSpanPriv.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStringUtils.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkTSort.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkUTF.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkUtils.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\core\SkVx.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\partition_alloc\noop\raw_ptr.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\partition_alloc\noop\raw_ptr_exclusion.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\partition_alloc\raw_ptr.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\partition_alloc\raw_ptr_exclusion.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\partition_alloc\safety_checks.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkAddIntersections.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkIntersectionHelper.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\skia\src\pathops\SkIntersections.h" />
@@ -2953,55 +2967,19 @@
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">4127; 4310; 4505</DisableSpecificWarnings>
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Release|x64'">4127; 4310; 4505</DisableSpecificWarnings>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkArenaAlloc.cpp">
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkArenaAlloc.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBezierCurves.cpp">
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBezierCurves.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkBuffer.cpp">
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkBuffer.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkContainers.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkCubics.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkFloatingPoint.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkMalloc.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkQuads.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkSafeMath.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkSemaphore.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkTDArray.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkUTF.cpp">
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
-      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\base\SkUtils.cpp">
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkContainers.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
@@ -3009,7 +2987,19 @@
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkCubics.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkDebug.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkEdgeClipper.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkFloatingPoint.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
@@ -3025,6 +3015,14 @@
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkLog.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMalloc.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkMatrix.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
@@ -3037,11 +3035,35 @@
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathRef.cpp">
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathData.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathDump.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathIter.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathPriv.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathRaw.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPathRawShapes.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkPoint.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkQuads.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
@@ -3053,6 +3075,14 @@
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSafeMath.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkSemaphore.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkString.cpp">
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|x64'">_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -3060,6 +3090,18 @@
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkStringUtils.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkTDArray.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkUTF.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\core\SkUtils.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
@@ -3171,11 +3213,15 @@
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkDebug_win.cpp">
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkLog_win.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\ports\SkMemory_malloc.cpp">
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\skia\src\utils\SkLogHandler.cpp">
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Level1</WarningLevel>
       <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Level1</WarningLevel>
     </ClCompile>

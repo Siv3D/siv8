@@ -11,10 +11,13 @@
 #include "include/core/SkPoint.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkScalar.h"
+#include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
+#include "include/private/SkMacros.h"
 
 #include <cstdint>
 #include <cstring>
+#include <optional>
 
 class SkMatrix;
 class SkString;
@@ -32,6 +35,7 @@ class SkString;
     If either axis radii is zero or less: radii are stored as zero; corner is square.
     If corner curves overlap, radii are proportionally reduced to fit within bounds.
 */
+SK_BEGIN_REQUIRE_DENSE
 class SK_API SkRRect {
 public:
 
@@ -152,7 +156,7 @@ public:
         return rr;
     }
 
-    /** Sets bounds to oval, x-axis radii to half oval.width(), and all y-axis radii
+    /** Initializes to oval, x-axis radii to half oval.width(), and all y-axis radii
         to half oval.height(). If oval bounds is empty, sets to kEmpty_Type.
         Otherwise, sets to kOval_Type.
 
@@ -165,7 +169,7 @@ public:
         return rr;
     }
 
-    /** Sets to rounded rectangle with the same radii for all four corners.
+    /** Initializes to rounded rectangle with the same radii for all four corners.
         If rect is empty, sets to kEmpty_Type.
         Otherwise, if xRad and yRad are zero, sets to kRect_Type.
         Otherwise, if xRad is at least half rect.width() and yRad is at least half
@@ -180,6 +184,27 @@ public:
     static SkRRect MakeRectXY(const SkRect& rect, SkScalar xRad, SkScalar yRad) {
         SkRRect rr;
         rr.setRectXY(rect, xRad, yRad);
+        return rr;
+    }
+
+    /** Initializes to rounded rectangle with a radii array for individual control
+        of all four corners.
+
+        If rect is empty, sets to kEmpty_Type.
+        Otherwise, if one of each corner radii are zero, sets to kRect_Type.
+        Otherwise, if all x-axis radii are equal and at least half rect.width(), and
+        all y-axis radii are equal at least half rect.height(), sets to kOval_Type.
+        Otherwise, if all x-axis radii are equal, and all y-axis radii are equal,
+        sets to kSimple_Type. Otherwise, sets to kNinePatch_Type.
+
+        @param rect   bounds of rounded rectangle
+        @param radii  corner x-axis and y-axis radii
+
+        example: https://fiddle.skia.org/c/@RRect_setRectRadii
+    */
+    static SkRRect MakeRectRadii(const SkRect& rect, const SkVector radii[4]) {
+        SkRRect rr;
+        rr.setRectRadii(rect, radii);
         return rr;
     }
 
@@ -229,7 +254,7 @@ public:
     void setNinePatch(const SkRect& rect, SkScalar leftRad, SkScalar topRad,
                       SkScalar rightRad, SkScalar bottomRad);
 
-    /** Sets bounds to rect. Sets radii array for individual control of all for corners.
+    /** Sets bounds to rect. Sets radii array for individual control of all four corners.
 
         If rect is empty, sets to kEmpty_Type.
         Otherwise, if one of each corner radii are zero, sets to kRect_Type.
@@ -269,6 +294,10 @@ public:
         @return        x-axis and y-axis radii for one corner
     */
     SkVector radii(Corner corner) const { return fRadii[corner]; }
+    /**
+     * Returns the corner radii for all four corners, in the same order as `Corner`.
+     */
+    SkSpan<const SkVector> radii() const { return SkSpan(fRadii, 4); }
 
     /** Returns bounds. Bounds may have zero width or zero height. Bounds right is
         greater than or equal to left; bounds bottom is greater than or equal to top.
@@ -384,9 +413,7 @@ public:
         @param dx  offset added to rect().fLeft and rect().fRight
         @param dy  offset added to rect().fTop and rect().fBottom
     */
-    void offset(SkScalar dx, SkScalar dy) {
-        fRect.offset(dx, dy);
-    }
+    void offset(SkScalar dx, SkScalar dy);
 
     /** Returns SkRRect translated by (dx, dy).
 
@@ -395,8 +422,18 @@ public:
         @return    SkRRect bounds offset by (dx, dy), with unchanged corner radii
     */
     [[nodiscard]] SkRRect makeOffset(SkScalar dx, SkScalar dy) const {
-        return SkRRect(fRect.makeOffset(dx, dy), fRadii, fType);
+        SkRRect rr = *this;
+        rr.offset(dx, dy);
+        return rr;
     }
+
+    /** Returns true if point is inside the bounds and corner radii, and if
+        SkRRect is not empty.
+
+        @param point  position tested for containment
+        @return       true if SkRRect contains point
+    */
+    bool contains(const SkPoint& point) const;
 
     /** Returns true if rect is inside the bounds and corner radii, and if
         SkRRect and rect are not empty.
@@ -443,18 +480,13 @@ public:
     */
     size_t readFromMemory(const void* buffer, size_t length);
 
-    /** Transforms by SkRRect by matrix, storing result in dst.
-        Returns true if SkRRect transformed can be represented by another SkRRect.
-        Returns false if matrix contains transformations that are not axis aligned.
+    /** Transforms by SkRRect by matrix and return it if possible.
+     *  If the matrix does not preserve axis-alignment (e.g. rotates, skews, etc.)
+     *  then this returns {}.
+     */
+    std::optional<SkRRect> transform(const SkMatrix&) const;
 
-        Asserts in debug builds if SkRRect equals dst.
-
-        @param matrix  SkMatrix specifying the transform
-        @param dst     SkRRect to store the result
-        @return        true if transformation succeeded.
-
-        example: https://fiddle.skia.org/c/@RRect_transform
-    */
+    // Deprecated: use optional form
     bool transform(const SkMatrix& matrix, SkRRect* dst) const;
 
     /** Writes text representation of SkRRect to standard output.
@@ -483,8 +515,6 @@ public:
     void dumpHex() const { this->dump(true); }
 
 private:
-    static bool AreRectAndRadiiValid(const SkRect&, const SkVector[4]);
-
     SkRRect(const SkRect& rect, const SkVector radii[4], int32_t type)
         : fRect(rect)
         , fRadii{radii[0], radii[1], radii[2], radii[3]}
@@ -506,11 +536,11 @@ private:
     SkVector fRadii[4] = {{0, 0}, {0, 0}, {0,0}, {0,0}};
     // use an explicitly sized type so we're sure the class is dense (no uninitialized bytes)
     int32_t fType = kEmpty_Type;
-    // TODO: add padding so we can use memcpy for flattening and not copy uninitialized data
 
     // to access fRadii directly
     friend class SkPath;
     friend class SkRRectPriv;
 };
+SK_END_REQUIRE_DENSE
 
 #endif
