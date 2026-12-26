@@ -11,8 +11,8 @@
 
 # pragma once
 # include <concepts>
+# include <cstddef>
 # include <memory>
-# include <tuple>
 # include <type_traits>
 # include <utility>
 # include "Platform.hpp"
@@ -21,6 +21,39 @@ namespace s3d
 {
 	template <class Tag>
 	struct NamedParameterHelper;
+
+	namespace detail
+	{
+		// The index distinguishes arguments of the same type, as in Arg::center(x, y).
+		template <std::size_t I, class Type>
+		struct NamedArgSlot
+		{
+			Type value;
+		};
+
+		template <class Indices, class... Args>
+		struct NamedArgsStorage;
+
+		template <std::size_t... I, class... Args>
+		struct NamedArgsStorage<std::index_sequence<I...>, Args...> : NamedArgSlot<I, Args>...
+		{
+			constexpr NamedArgsStorage() = default;
+
+			template <class... U>
+			explicit constexpr NamedArgsStorage(std::in_place_t, U&&... args)
+				: NamedArgSlot<I, Args>{ Args(std::forward<U>(args)) }... {}
+
+			template <class Type, class Self>
+			[[nodiscard]]
+			constexpr Type make(this Self&& self)
+			{
+				return Type(std::forward<Self>(self).NamedArgSlot<I, Args>::value...);
+			}
+		};
+
+		template <class... Args>
+		using NamedArgs = NamedArgsStorage<std::index_sequence_for<Args...>, Args...>;
+	}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -86,23 +119,23 @@ namespace s3d
 		/// @brief 同じタグの引数に保存された各要素を `const` 参照で渡して `Type` を直接構築します。
 		/// @param other 構築に使う引数列を保持した名前付き引数
 		template <class... Args>
-			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, const Args&...>)
+			requires (not std::same_as<Type, detail::NamedArgs<Args...>> && std::constructible_from<Type, const Args&...>)
 		[[nodiscard]]
-		constexpr NamedParameter(const NamedParameter<Tag, std::tuple<Args...>>& other);
+		constexpr NamedParameter(const NamedParameter<Tag, detail::NamedArgs<Args...>>& other);
 
 		/// @brief 同じタグの引数に保存された各要素を左辺値として渡して `Type` を直接構築します。
 		/// @param other 構築に使う引数列を保持した名前付き引数
 		template <class... Args>
-			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, Args&...>)
+			requires (not std::same_as<Type, detail::NamedArgs<Args...>> && std::constructible_from<Type, Args&...>)
 		[[nodiscard]]
-		constexpr NamedParameter(NamedParameter<Tag, std::tuple<Args...>>& other);
+		constexpr NamedParameter(NamedParameter<Tag, detail::NamedArgs<Args...>>& other);
 
 		/// @brief 同じタグの引数に保存された各要素を右辺値として渡して `Type` を直接構築します。
 		/// @param other 構築に使う引数列を保持した名前付き引数。各要素はムーブされることがあります。
 		template <class... Args>
-			requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, Args&&...>)
+			requires (not std::same_as<Type, detail::NamedArgs<Args...>> && std::constructible_from<Type, Args&&...>)
 		[[nodiscard]]
-		constexpr NamedParameter(NamedParameter<Tag, std::tuple<Args...>>&& other);
+		constexpr NamedParameter(NamedParameter<Tag, detail::NamedArgs<Args...>>&& other);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -182,12 +215,12 @@ namespace s3d
 
 		/// @brief `Arg::center(x, y)` のように渡した引数を保存し、受け取り側で値を直接構築できるようにします。
 		/// @param args 値の構築に使う引数
-		/// @return 引数が 1 つの場合もタプルで保持する名前付き引数
+		/// @return 各引数をコピーまたはムーブして保持する名前付き引数
 		/// @remark `explicit` コンストラクタも使えます。例えば `Arg::top(0.5)` を `Arg::top_<ColorF>` で受け取ると、明るさ 0.5 のグレーになります。
 		template <class... Args>
 			requires (std::constructible_from<std::decay_t<Args>, Args> && ...)
 		[[nodiscard]]
-		constexpr named_argument_type<std::tuple<std::decay_t<Args>...>> operator ()(Args&&... args) const;
+		constexpr named_argument_type<detail::NamedArgs<std::decay_t<Args>...>> operator ()(Args&&... args) const;
 	};
 }
 

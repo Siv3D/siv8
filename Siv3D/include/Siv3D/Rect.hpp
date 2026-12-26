@@ -894,7 +894,7 @@ namespace s3d
 			requires (std::same_as<Tag, Arg::top_tag> || std::same_as<Tag, Arg::right_tag>
 				|| std::same_as<Tag, Arg::bottom_tag> || std::same_as<Tag, Arg::left_tag>)
 		[[nodiscard]]
-		constexpr auto stretched(NamedParameter<Tag, std::tuple<T>> side) const noexcept;
+		constexpr auto stretched(NamedParameter<Tag, detail::NamedArgs<T>> side) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//

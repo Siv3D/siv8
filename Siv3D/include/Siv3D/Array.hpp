@@ -14,7 +14,6 @@
 # include <cstring>
 # include <functional>
 # include <ranges>
-# include <tuple>
 # include <vector>
 # include "String.hpp"
 # include "Optional.hpp"
@@ -2779,7 +2778,7 @@ namespace s3d
 		struct FillOrGenerate<Arg::generator_<F>, Result> : Result<F> {};
 
 		template <class F, template <class> class Result>
-		struct FillOrGenerate<Arg::generator_<std::tuple<F>>, Result> : Result<F> {};
+		struct FillOrGenerate<Arg::generator_<NamedArgs<F>>, Result> : Result<F> {};
 
 		template <class F>
 		using ArrayGeneratorResult = std::conditional_t<std::invocable<F&>,
