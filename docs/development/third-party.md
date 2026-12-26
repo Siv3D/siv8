@@ -716,6 +716,10 @@ the initializers install optimized functions, including SharpYUV's SSE2 path.
   [KDTree.ipp](../../Siv3D/include/Siv3D/detail/KDTree.ipp)
   (`KDTreeSingleIndexAdaptor` + `L2_Simple_Adaptor`, with MSVC warning
   suppression in the wrapper).
+- **License**: The runtime notice follows the release's
+  [COPYING](https://github.com/jlblancoc/nanoflann/blob/2.1.1/COPYING)
+  (`BSD_2_LICENSE`). Keep the header's own notice intact. It spells out
+  Jose Luis Blanco's name and uses “THE AUTHOR” in the disclaimer.
 - **Adapter contract**: Custom Siv3D result adapters depend on `DistanceType`,
   `IndexType`, `worstDist()`, `sort()`, and upstream's search loop filtering by
   `dist < worstDist()` before calling `addPoint()`. Keep squared-distance

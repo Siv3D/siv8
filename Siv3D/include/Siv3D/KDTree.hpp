@@ -12,6 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "Array.hpp"
+# include "2DShapesFwd.hpp"
 # include "PredefinedYesNo.hpp"
 
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4324 26495)
