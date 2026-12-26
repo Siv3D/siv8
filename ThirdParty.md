@@ -23,7 +23,7 @@ Name | Version
 [Earcut](https://github.com/mapbox/earcut.hpp) | 
 [EnumBitmask](https://github.com/Reputeless/EnumBitmask) | v1.0
 [Expat](https://github.com/libexpat/libexpat) | 2.11.0
-[fast_float](https://github.com/fastfloat/fast_float) | Version 8.4.0
+[fast_float](https://github.com/fastfloat/fast_float) | Version 9.0.2
 [fmt](https://github.com/fmtlib/fmt) | 12.2.1
 [FreeType](https://freetype.org/) | 2.15.0
 [GLFW](https://github.com/glfw/glfw) | 3.5.1

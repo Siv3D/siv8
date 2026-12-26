@@ -236,9 +236,10 @@ image limits change.
 - **Verification**: Compare the release asset against
   `python3 script/amalgamate.py > fast_float.h` from an upstream tag checkout
   (retains all three upstream license notices; `LicenseList.hpp` uses MIT).
-- **Macro invariant**: Leave `FASTFLOAT_ROUNDS_TO_NEAREST` **undefined**. Siv3D
-  does not require the process to keep nearest-even rounding active, and
-  defining the macro removes upstream's runtime rounding-mode check.
+- Keep the **rounding-mode check** enabled by omitting
+  `fast_float::performance_hints::assume_round_to_nearest`. Siv3D callers may
+  change the rounding mode, and parsing must still round to nearest with ties
+  to even.
 - **Focused tests**: `--test-case=ParseFloat*,BigFloat*,XML.scalarConversions`
   ([Test_ParseFloat.cpp](../../Test/Test_ParseFloat.cpp) tests all four standard
   rounding modes and restores the FP environment).

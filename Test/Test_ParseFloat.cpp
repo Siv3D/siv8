@@ -60,26 +60,33 @@ namespace
 	template <class Float>
 	void CheckFormsAndErrors()
 	{
-		for (const std::string_view text : { "12.5", "1.25e1", "125E-1", "00012.5" })
+		for (const std::string_view text : { "12.5", "1.25e1", "125E-1", "00012.5", "12.5px" })
 		{
 			CheckBothEncodings(text, Float{ 12.5 });
 		}
 		CheckBothEncodings(".5", Float{ 0.5 });
 		CheckBothEncodings("1.", Float{ 1 });
 		CheckBothEncodings("-0", -Float{ 0 });
+		CheckBothEncodings("-0e18446744073709551616", -Float{ 0 });
 		CheckBothEncodings("1234567890123456.25", static_cast<Float>(1234567890123456.25));
 		CheckBothEncodings("iNf", std::numeric_limits<Float>::infinity());
 		CheckBothEncodings("-INFINITY", -std::numeric_limits<Float>::infinity());
 		CheckBothEncodings("NaN", std::numeric_limits<Float>::quiet_NaN());
-		for (const std::string_view text : { "", "invalid", "+1", " 1", ".", "1e10000", "-1e-10000" })
+		const auto reject = [](const std::string_view text, const ParseErrorReason reason)
 		{
 			CAPTURE(text, sizeof(Float));
-			const auto reason = text.empty() ? ParseErrorReason::EmptyInput
-				: ((text == "1e10000" || text == "-1e-10000")
-					? ParseErrorReason::NumericOverflow : ParseErrorReason::InvalidFormat);
 			CheckRejected<Float>(text, reason);
 			const String wide = Unicode::FromUTF8(text);
 			CheckRejected<Float>(StringView{ wide }, reason);
+		};
+		reject("", ParseErrorReason::EmptyInput);
+		for (const std::string_view text : { "invalid", "+1", " 1", "." })
+		{
+			reject(text, ParseErrorReason::InvalidFormat);
+		}
+		for (const std::string_view text : { "1e10000", "-1e-10000", "1e4294967296", "-1e-18446744073709551616" })
+		{
+			reject(text, ParseErrorReason::NumericOverflow);
 		}
 		const char32 nonDigit[] = { char32{ 0xFFFFFFFFu }, U'1' };
 		CheckRejected<Float>(StringView{ nonDigit, 2 }, ParseErrorReason::InvalidFormat);
