@@ -58,6 +58,9 @@ namespace s3d
 		// getCommandBuffer() の借用はこの呼び出しでも終了する。
 		bool flushAndWait(MTL::CommandQueue* commandQueue);
 
+		// 途中送信や同期読み戻しがあると、最後のバッファだけでは負荷を計れない。
+		[[nodiscard]]
+		bool hasIntermediateSubmission() const noexcept;
 
 		// 未送信部分を破棄し、途中送信した部分の完了を待って枠を返す。
 		// 取得した枠がなければ何もしない。
@@ -101,5 +104,7 @@ namespace s3d
 		uint64 m_submissionCount = 0;
 
 		bool m_frameAcquired = false;
+
+		bool m_hasIntermediateSubmission = false;
 	};
 }

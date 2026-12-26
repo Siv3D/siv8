@@ -408,7 +408,9 @@ namespace s3d
 		context.beginFrame(queue);
 		const auto submitted = NS::RetainPtr(context.getCommandBuffer());
 		submitted->encodeWait(event.get(), 1);
+		CHECK_FALSE(context.hasIntermediateSubmission());
 		context.submitAndContinue(NS::RetainPtr(queue->commandBuffer()));
+		CHECK(context.hasIntermediateSubmission());
 		const auto discarded = NS::RetainPtr(context.getCommandBuffer());
 		CHECK(discarded.get() != submitted.get());
 		CHECK(AvailableFrameSlots(context.getSemaphore()) == (FrameSlots - 1));
@@ -429,14 +431,20 @@ namespace s3d
 		CHECK(AvailableFrameSlots(context.getSemaphore()) == FrameSlots);
 		CHECK(context.waitForFrame() == index);
 		context.beginFrame(queue);
+		CHECK_FALSE(context.hasIntermediateSubmission());
 		context.submitAndContinue(NS::RetainPtr(queue->commandBuffer()));
 		context.submitAndContinue(NS::RetainPtr(queue->commandBuffer()));
 		REQUIRE(context.flushAndWait(queue));
+		CHECK(context.hasIntermediateSubmission());
 		CHECK(AvailableFrameSlots(context.getSemaphore()) == (FrameSlots - 1));
 		context.submit();
 		REQUIRE(context.waitForLastSubmittedFrame());
 		CHECK(AvailableFrameSlots(context.getSemaphore()) == FrameSlots);
 		CHECK(context.waitForFrame() == ((index + 1) % FrameSlots));
+		context.beginFrame(queue);
+		CHECK_FALSE(context.hasIntermediateSubmission());
+		REQUIRE(context.flushAndWait(queue));
+		CHECK(context.hasIntermediateSubmission());
 		context.cancel();
 	}
 

@@ -19,6 +19,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [Windows device requirements](#windows-device-requirements) |
   [Draw submission](#draw-submission) |
   [Profiling](#profiling) |
+  [Metal input latency and frame pacing](metal-frame-pacing.md) |
   [State changes and resource lifetime](#state-update-coalescing-and-transforms)
 - **Resources & targets** [DynamicTexture](dynamic-texture.md) |
   [RenderTexture, MSRenderTexture & MRT](render-texture.md) |

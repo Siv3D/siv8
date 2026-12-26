@@ -90,6 +90,7 @@
 		2CA1A884240BA55100ED4230 /* libSiv3D.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 2CA7F73D1CA7F3B100495647 /* libSiv3D.a */; };
 		2D2E4D0545A04EAAABA02DA2 /* Mat4x4.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 8BEBAF62E4CC42858F2DB08E /* Mat4x4.ipp */; };
 		2E2DA8614DB64F7B9A6C76AE /* Test_MetalPresentation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6ADAA78CF4134669B14B4FA5 /* Test_MetalPresentation.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
+		E9E88A6DB384EBDAAEDE4FD7 /* Test_MetalFramePacing.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A9062B2DEC724F9F3023B8AC /* Test_MetalFramePacing.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		3F61E875DDEE4710A8E29A15 /* Test_MetalScreenCapture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 92CD289F5A06488B90531350 /* Test_MetalScreenCapture.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		3231D844BE176C480D164263 /* Test_Blob.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F64B962D0EE7CADB5F129E38 /* Test_Blob.cpp */; };
 		37C087F1A38D0BB48EB7A454 /* ScopedQuadWarp2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 46AC920291AD444937BE6E6B /* ScopedQuadWarp2D.hpp */; };
@@ -101,8 +102,12 @@
 		40FCEB7BAE3F41DCA87D5C72 /* SivMat4x4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 46305B1AE1A34B1EAE862643 /* SivMat4x4.cpp */; };
 		422B87D666EA4B6F831E31FF /* Test_MetalShader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */; };
 		42D32438FF254CFB91AEC911 /* MetalFrameContext.mm in Sources */ = {isa = PBXBuildFile; fileRef = 288B73B82D6A4999946C5A71 /* MetalFrameContext.mm */; };
+		B43038C59208AD1868A5DB59 /* MetalFramePacingPolicy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8230A5DE5D3A120034820C1D /* MetalFramePacingPolicy.cpp */; };
+		3C4F883D55783F2A9FBDEF6C /* MetalPresentationTracker.mm in Sources */ = {isa = PBXBuildFile; fileRef = D5DF72346B11F9481F8211CE /* MetalPresentationTracker.mm */; };
 		480232B9203337518A6AEE90 /* Test_ArrayModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9D3A7DCD1591C2DF005A6D60 /* Test_ArrayModel.cpp */; };
 		49EAF2E1C42C4EC5906EA830 /* MetalFrameContext.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 40BAF825BB2E4A0DADB18C01 /* MetalFrameContext.hpp */; };
+		858E0D5D4534E2013C9DBCDE /* MetalFramePacingPolicy.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 60CC6E60269B9E0202CFEA7A /* MetalFramePacingPolicy.hpp */; };
+		B298ED15C7AA12F10F7A565B /* MetalPresentationTracker.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D83E0AAAAA109B5776FF914F /* MetalPresentationTracker.hpp */; };
 		5935A2DC86CB4A5290598C0E /* EllipseGeometry.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 70D30F6EBB2948D3BC0CCF16 /* EllipseGeometry.hpp */; };
 		5D3C73CCA8DC9C9997D36362 /* SivScopedQuadWarp2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C224C34DFA94D88428B6C2F2 /* SivScopedQuadWarp2D.cpp */; };
 		5E416ED3BF56463B99B4622C /* Test_LineStringIndexCount.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AFF94ACA4F194DF6A0EF1CA6 /* Test_LineStringIndexCount.cpp */; };
@@ -205,6 +210,7 @@
 		AC39F10246D748B290BDF001 /* Weave.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AC39F10246D748B290BDF002 /* Weave.hpp */; };
 		B26BDF0C4E985B554301C746 /* Mesh3DGenerators.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0A9E90C38E2B9E965CA76FA /* Mesh3DGenerators.hpp */; };
 		B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */; };
+		C7A9EF2CE2A6DA58638A8E2D /* Test_EngineOption.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */; };
 		B4A8FD182A415BDCA508BBDA /* Test_Mesh3DUV.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D5B0EAB9AC15900C4E381717 /* Test_Mesh3DUV.cpp */; };
 		B9E12327D2D6400894431833 /* SivSimdFloat4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E1920A054F3542BCA1B99FC2 /* SivSimdFloat4.cpp */; };
 		75ABFFAA8FF72060F953EEFF /* Test_DrawableText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */; };
@@ -3475,6 +3481,8 @@
 		E3A364612F9B437396E7387A /* Test_ScopedColor2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedColor2D.cpp; sourceTree = "<group>"; };
 		2555DB1F071C4B7AA73723B3 /* Test_MonitorInfo.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MonitorInfo.cpp; sourceTree = "<group>"; };
 		288B73B82D6A4999946C5A71 /* MetalFrameContext.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = MetalFrameContext.mm; sourceTree = "<group>"; };
+		8230A5DE5D3A120034820C1D /* MetalFramePacingPolicy.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = MetalFramePacingPolicy.cpp; sourceTree = "<group>"; };
+		D5DF72346B11F9481F8211CE /* MetalPresentationTracker.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = MetalPresentationTracker.mm; sourceTree = "<group>"; };
 		2C1778B21CE0D5DB00BB8AD0 /* Siv3D-Test.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Siv3D-Test.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		2C1778BF1CE0D5DB00BB8AD0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2C22E2C11FD5BAF0002735AB /* Siv3D-Test.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Siv3D-Test.entitlements"; sourceTree = SOURCE_ROOT; };
@@ -3490,6 +3498,8 @@
 		A313451F7F14915A56D7CF7F /* Test_DisjointSet.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_DisjointSet.cpp; sourceTree = "<group>"; };
 		3F16F8203ECC4E2F856C7F44 /* SivQuaternion.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivQuaternion.cpp; sourceTree = "<group>"; };
 		40BAF825BB2E4A0DADB18C01 /* MetalFrameContext.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MetalFrameContext.hpp; sourceTree = "<group>"; };
+		60CC6E60269B9E0202CFEA7A /* MetalFramePacingPolicy.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MetalFramePacingPolicy.hpp; sourceTree = "<group>"; };
+		D83E0AAAAA109B5776FF914F /* MetalPresentationTracker.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MetalPresentationTracker.hpp; sourceTree = "<group>"; };
 		42165A01DA7B4455BD75A0DB /* Test_Renderer2DBatchBoundary.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Renderer2DBatchBoundary.cpp; sourceTree = "<group>"; };
 		427183128F20406C94B67D32 /* Test_Geometry2D_Polygon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Geometry2D_Polygon.cpp; sourceTree = "<group>"; };
 		CFE38549A7334054A4EBBA09 /* Test_Geometry2D_PoleOfInaccessibility.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Geometry2D_PoleOfInaccessibility.cpp; sourceTree = "<group>"; };
@@ -3519,6 +3529,7 @@
 		63D90B4A33ED4AC68FAFC5EB /* Test_Keyboard.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Keyboard.cpp; sourceTree = "<group>"; };
 		67F13F5FC510165774CCFD0F /* Test_ArrayException.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ArrayException.cpp; sourceTree = "<group>"; };
 		6ADAA78CF4134669B14B4FA5 /* Test_MetalPresentation.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalPresentation.cpp; sourceTree = "<group>"; };
+		A9062B2DEC724F9F3023B8AC /* Test_MetalFramePacing.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalFramePacing.cpp; sourceTree = "<group>"; };
 		92CD289F5A06488B90531350 /* Test_MetalScreenCapture.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalScreenCapture.cpp; sourceTree = "<group>"; };
 		7049E7E4F7F14E7196743E3C /* Test_LineBufferPolygon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_LineBufferPolygon.cpp; sourceTree = "<group>"; };
 		70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MSDFFont.cpp; sourceTree = "<group>"; };
@@ -3600,6 +3611,7 @@
 		AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MetalShader.cpp; sourceTree = "<group>"; };
 		AC39F10246D748B290BDF002 /* Weave.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Weave.hpp; sourceTree = "<group>"; };
 		AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_CursorTransform.cpp; sourceTree = "<group>"; };
+		F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_EngineOption.cpp; sourceTree = "<group>"; };
 		AFF94ACA4F194DF6A0EF1CA6 /* Test_LineStringIndexCount.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_LineStringIndexCount.cpp; sourceTree = "<group>"; };
 		37C19A70767AF8C9E35CDF51 /* Test_Spring.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Spring.cpp; sourceTree = "<group>"; };
 		B0A9E90C38E2B9E965CA76FA /* Mesh3DGenerators.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mesh3DGenerators.hpp; sourceTree = "<group>"; };
@@ -7396,6 +7408,7 @@
 				AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */,
 				1580820B5B10419BAE5DC108 /* Test_MetalFrameSynchronization.cpp */,
 				6ADAA78CF4134669B14B4FA5 /* Test_MetalPresentation.cpp */,
+				A9062B2DEC724F9F3023B8AC /* Test_MetalFramePacing.cpp */,
 				92CD289F5A06488B90531350 /* Test_MetalScreenCapture.cpp */,
 				4D604008E420486985B6EF7F /* Test_GLFW.cpp */,
 				58E7A5266E884B548FBB528C /* Test_ScreenCoordinates.cpp */,
@@ -7568,6 +7581,7 @@
 				E351CC8C230A4F2DB4BFA548 /* Test_ParticleSystem2D.cpp */,
 				BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */,
 				AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */,
+				F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */,
 				1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */,
 				DD3C57FD104D431BA2C7F104 /* Test_Pentablet.cpp */,
 				70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */,
@@ -11565,8 +11579,12 @@
 				F97204342BF0A39F000E21DD /* Metal.cpp */,
 				F972031B2BF09E80000E21DD /* CRenderer_Metal.mm */,
 				288B73B82D6A4999946C5A71 /* MetalFrameContext.mm */,
+				8230A5DE5D3A120034820C1D /* MetalFramePacingPolicy.cpp */,
+				D5DF72346B11F9481F8211CE /* MetalPresentationTracker.mm */,
 				F972031C2BF09E80000E21DD /* CRenderer_Metal.hpp */,
 				40BAF825BB2E4A0DADB18C01 /* MetalFrameContext.hpp */,
+				60CC6E60269B9E0202CFEA7A /* MetalFramePacingPolicy.hpp */,
+				D83E0AAAAA109B5776FF914F /* MetalPresentationTracker.hpp */,
 				F972031D2BF09E80000E21DD /* Metal.hpp */,
 			);
 			path = Metal;
@@ -15566,6 +15584,8 @@
 				F90DA05B2D1A91D90003E1E8 /* ITexture.hpp in Headers */,
 				F97203222BF09E80000E21DD /* CRenderer_Metal.hpp in Headers */,
 				49EAF2E1C42C4EC5906EA830 /* MetalFrameContext.hpp in Headers */,
+				858E0D5D4534E2013C9DBCDE /* MetalFramePacingPolicy.hpp in Headers */,
+				B298ED15C7AA12F10F7A565B /* MetalPresentationTracker.hpp in Headers */,
 				F97202F82BEDF2D9000E21DD /* Scene.hpp in Headers */,
 				F9070C4A2B9F175000383E4D /* Color.ipp in Headers */,
 				F902E0E72E9E70B3002C6B92 /* TextFileWriter.ipp in Headers */,
@@ -17233,6 +17253,7 @@
 				490778424CF14322B2537A3E /* Test_ParticleSystem2D.cpp in Sources */,
 				BF0DBDAAA07441748AE5EEE2 /* Test_Transformer2D.cpp in Sources */,
 				B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */,
+				C7A9EF2CE2A6DA58638A8E2D /* Test_EngineOption.cpp in Sources */,
 				7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */,
 				0D87084D31984361935C21EF /* Test_Pentablet.cpp in Sources */,
 				274DAAE4D4F84549B306E8E5 /* Test_MSDFFont.cpp in Sources */,
@@ -17496,6 +17517,7 @@
 				422B87D666EA4B6F831E31FF /* Test_MetalShader.cpp in Sources */,
 				8A12BB00428A4B67B8808E23 /* Test_MetalFrameSynchronization.cpp in Sources */,
 				2E2DA8614DB64F7B9A6C76AE /* Test_MetalPresentation.cpp in Sources */,
+				E9E88A6DB384EBDAAEDE4FD7 /* Test_MetalFramePacing.cpp in Sources */,
 				3F61E875DDEE4710A8E29A15 /* Test_MetalScreenCapture.cpp in Sources */,
 				BF49DC084D6747928DDBC731 /* Test_GLFW.cpp in Sources */,
 				D4604704A5ED4A0483159C45 /* Test_ScreenCoordinates.cpp in Sources */,
@@ -17859,6 +17881,8 @@
 				F9528B662BB6DC9200222F45 /* SivMillisecClock.cpp in Sources */,
 				F97203212BF09E80000E21DD /* CRenderer_Metal.mm in Sources */,
 				42D32438FF254CFB91AEC911 /* MetalFrameContext.mm in Sources */,
+				B43038C59208AD1868A5DB59 /* MetalFramePacingPolicy.cpp in Sources */,
+				3C4F883D55783F2A9FBDEF6C /* MetalPresentationTracker.mm in Sources */,
 				F986F89B2BC7FB4D006A4C0F /* SivColormap.cpp in Sources */,
 				F9797EA72F667ED800518D26 /* SivMP3Quality.cpp in Sources */,
 				F9797EA82F667ED800518D26 /* MediaTranscoderFactory.cpp in Sources */,

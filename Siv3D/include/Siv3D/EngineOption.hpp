@@ -14,7 +14,8 @@
 
 namespace s3d
 {
-	/// @brief エンジンの設定
+	/// @brief エンジンの起動時の設定
+	/// @remark `Main()` の外で `SIV3D_SET()` に渡して指定します。実行中には変更できません。
 	struct EngineOption
 	{
 		/// @brief Direct3D 11 ドライバーの種類 (Windows 版)
@@ -33,16 +34,33 @@ namespace s3d
 			/// @brief リファレンスドライバーを使用
 			Reference
 		};
+
+		/// @brief 入力への反応とフレームの表示間隔の安定のどちらを優先するか
+		/// @remark macOS 版で VSync が有効なときだけ適用されます。
+		/// @remark 表示間隔を安定させたい場合は `SIV3D_SET(EngineOption::FramePacing::Smooth);` と指定します。
+		enum class FramePacing : uint8
+		{
+			/// @brief 入力をすばやく画面に反映することを優先します（デフォルト）。
+			LowLatency,
+
+			/// @brief 処理が一時的に重くなったときも、表示間隔を一定に保つことを優先します。
+			/// @remark 入力が画面に反映されるまでの時間が長くなることがあります。
+			Smooth
+		};
 	};
 
 	struct EngineOptions
 	{
 		EngineOption::D3D11Driver d3d11Driver	= EngineOption::D3D11Driver::Hardware;
+
+		EngineOption::FramePacing framePacing	= EngineOption::FramePacing::LowLatency;
 	};
 
 	namespace Internal
 	{
 		int32 SetEngineOption(EngineOption::D3D11Driver) noexcept;
+
+		int32 SetEngineOption(EngineOption::FramePacing) noexcept;
 	}
 
 	extern EngineOptions g_engineOptions;
