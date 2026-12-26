@@ -8,6 +8,7 @@
 # include "Siv3DTest.hpp"
 # include <chrono>
 # include <cstdio>
+# include <limits>
 
 namespace
 {
@@ -243,6 +244,7 @@ TEST_CASE("Spline2DMeasure.DistanceModesAndZeroLengthSegments")
 	CheckPoint(measure.pointAtDistance(-335, DistanceMode::Wrap), { 105, 0 });
 	CHECK(measure.locationAtDistance(measure.length(), DistanceMode::Wrap) == SplineLocation{ 0, 0 });
 	CHECK(measure.locationAtDistance(-measure.length(), DistanceMode::Wrap) == SplineLocation{ 0, 0 });
+	CHECK(measure.locationAtDistance(-std::numeric_limits<double>::epsilon(), DistanceMode::Wrap) == SplineLocation{ 0, 0 });
 	CHECK_THROWS_AS(measure.distanceAt({ 5, 0 }), std::out_of_range);
 
 	const Array<Bezier3> constant{ Straight({ 7, 9 }, { 7, 9 }) };

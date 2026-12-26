@@ -130,6 +130,8 @@ TEMPLATE_TEST_CASE("Math::scalar signs and bounds", "", float, double)
 TEMPLATE_TEST_CASE("Math::Smoothstep.scalar", "", float, double)
 {
 	using T = TestType;
+	static_assert(Math::Smoothstep(T{ 2 }, T{ 2 }, T{ 2 }) == 0);
+	static_assert(Math::Smoothstep(T{ 2 }, T{ 2 }, T{ 3 }) == 1);
 	static_assert(Math::Smoothstep(T{ 0.25 }) == T{ 0.15625 });
 	static_assert(Math::Smoothstep(T{ 2 }, T{ 6 }, T{ 5 }) == T{ 0.84375 });
 	for (const T x : { T{ -1 }, T{ 0 }, T{ 0.25 }, T{ 0.5 }, T{ 1 }, T{ 2 } })
@@ -208,7 +210,85 @@ TEST_CASE("Math::integer arithmetic and function objects")
 	static_assert(std::same_as<decltype(Math::LCM(int32{}, int64{})), int64>);
 
 	const Array<int32> values{ -3, 0, 4 };
-	CHECK((values.map(Math::Square) == Array<int32>{ 9, 0, 16 }));
+	CHECK((values.map(Math::Square) == Array<int64>{ 9, 0, 16 }));
+}
+
+TEMPLATE_TEST_CASE("Math::Min Max Clamp.same integer type", "", int8, uint8, int16, uint16, int32, uint32, int64, uint64)
+{
+	using T = TestType;
+	constexpr T lo = std::numeric_limits<T>::min();
+	constexpr T hi = std::numeric_limits<T>::max();
+	static_assert(std::same_as<decltype(Math::Min(lo, hi)), T>);
+	static_assert(std::same_as<decltype(Math::Max(lo, hi)), T>);
+	static_assert(std::same_as<decltype(Math::Clamp(lo, lo, hi)), T>);
+	static_assert(Math::Min(hi, lo) == lo);
+	static_assert(Math::Max(lo, hi) == hi);
+	static_assert(Math::Clamp(lo, T{ 1 }, hi) == 1);
+	static_assert(Math::Clamp(hi, lo, T{ 1 }) == 1);
+	static_assert(Math::Clamp(T{ 1 }, lo, hi) == 1);
+	CHECK(Math::Clamp(hi, lo, hi) == hi);
+}
+
+TEST_CASE("Math::integer selection requires one type")
+{
+	static_assert(not std::is_invocable_v<decltype(Math::Min), int32, uint32>);
+	static_assert(not std::is_invocable_v<decltype(Math::Max), int32, int64>);
+	static_assert(not std::is_invocable_v<decltype(Math::Clamp), int16, int32, int32>);
+	static_assert(not std::is_invocable_v<decltype(Math::Min), bool, bool>);
+	static_assert(not std::is_invocable_v<decltype(Math::Max), bool, bool>);
+	static_assert(not std::is_invocable_v<decltype(Math::Clamp), bool, bool, bool>);
+	constexpr uint64 value = ((uint64{ 1 } << 53) + 1);
+	CHECK(Math::Max(value, uint64{ 0 }) == value);
+}
+
+TEST_CASE("Math::Square.integer boundaries")
+{
+	static_assert(std::same_as<decltype(Math::Square(HalfFloat{})), float>);
+	CHECK(Math::Square(HalfFloat{ -1.5f }) == 2.25f);
+	static_assert(Math::Square(int8{ -128 }) == 16'384);
+	static_assert(Math::Square(uint8{ 255 }) == 65'025);
+	static_assert(Math::Square(std::numeric_limits<int16>::min()) == 1'073'741'824);
+	static_assert(std::same_as<decltype(Math::Square(uint16{})), uint32>);
+	static_assert(Math::Square(uint16{ 65535 }) == 4'294'836'225u);
+	static_assert(std::same_as<decltype(Math::Square(int32{})), int64>);
+	static_assert(Math::Square(std::numeric_limits<int32>::min()) == (int64{ 1 } << 62));
+	static_assert(Math::Square(std::numeric_limits<uint32>::max()) == 18'446'744'065'119'617'025ULL);
+	static_assert(std::same_as<decltype(Math::Square(int64{})), uint64>);
+	static_assert(Math::Square(int64{ -4'000'000'000 }) == 16'000'000'000'000'000'000ULL);
+	static_assert(Math::Square(std::numeric_limits<int64>::min()) == 0);
+	static_assert(Math::Square(std::numeric_limits<uint64>::max()) == 1);
+	CHECK(Math::Square(BigInt{ std::numeric_limits<int64>::min() }) == (BigInt{ 1 } << 126));
+}
+
+TEST_CASE("Math::GCD and LCM.integer domains")
+{
+	const auto check = []<class F>(F)
+	{
+		static_assert(not std::is_invocable_v<F, bool, int>);
+		static_assert(not std::is_invocable_v<F, int, bool>);
+		static_assert(not std::is_invocable_v<F, bool, bool>);
+		static_assert(not std::is_invocable_v<F, BigInt, bool>);
+		static_assert(not std::is_invocable_v<F, bool, BigInt>);
+		static_assert(not std::is_invocable_v<F, double, int>);
+		static_assert(not std::is_invocable_v<F, BigInt, double>);
+		static_assert(std::is_nothrow_invocable_v<F, int32, int64>);
+		static_assert(std::same_as<std::invoke_result_t<F, int32, BigInt>, BigInt>);
+	};
+	check(Math::GCD);
+	check(Math::LCM);
+
+	constexpr int32 min = std::numeric_limits<int32>::min();
+	static_assert(Math::GCD(min, int64{ 0 }) == 2'147'483'648LL);
+	static_assert(Math::LCM(min, int64{ 3 }) == 6'442'450'944LL);
+	static_assert(Math::GCD(-6, 9u) == 3u);
+	static_assert(Math::LCM(-6, 9u) == 18u);
+	static_assert(Math::LCM(0, 0) == 0);
+
+	const BigInt n{ std::numeric_limits<int64>::min() };
+	CHECK(Math::GCD(n, 0) == -n);
+	CHECK(Math::GCD(6, n) == 2);
+	CHECK(Math::LCM(3, n) == (-3 * n));
+	CHECK(Math::LCM(n, 0) == 0);
 }
 
 TEMPLATE_TEST_CASE("Math::Frexp and Ldexp.scalar", "", float, double, long double)
@@ -381,6 +461,91 @@ TEST_CASE("Math::Min Max Clamp.mixed precision")
 	CHECK(Math::Clamp(BigInt{ 5 }, BigFloat{ 0.5 }, 2.5) == fraction);
 }
 
+TEST_CASE("Math::Wrap.integers")
+{
+	static_assert(std::same_as<decltype(Math::Wrap(int8{}, int8{ 3 })), int8>);
+	static_assert(not std::is_invocable_v<decltype(Math::Wrap), int32, uint32>);
+	static_assert(not std::is_invocable_v<decltype(Math::Wrap), float, double>);
+	static_assert(not std::is_invocable_v<decltype(Math::Wrap), bool, bool>);
+	static_assert(Math::Wrap(-1, 5) == 4);
+	static_assert(Math::Wrap(-10, 5) == 0);
+	static_assert(Math::Wrap(int8{ -128 }, int8{ 3 }) == 1);
+	static_assert(Math::Wrap(std::numeric_limits<int64>::min(), int64{ 3 }) == 1);
+	static_assert(Math::Wrap(std::numeric_limits<uint64>::max(), uint64{ 2 }) == 1);
+	CHECK(Math::Wrap((int64{ 1 } << 53) + 1, int64{ 2 }) == 1);
+}
+
+TEMPLATE_TEST_CASE("Math::Wrap.half-open intervals", "", float, double, long double)
+{
+	using T = TestType;
+	constexpr T period{ 3.5 };
+	static_assert(std::same_as<decltype(Math::Wrap(T{}, period)), T>);
+	static_assert(noexcept(Math::Wrap(T{}, period)));
+	CHECK(Math::Wrap(T{ -0.25 }, period) == T{ 3.25 });
+	CHECK(Math::Wrap(T{ 7.5 }, period) == T{ 0.5 });
+	CHECK(Math::Wrap(-2 * period, period) == 0);
+	CHECK(Math::Wrap(period, period) == 0);
+	CHECK(Math::Wrap(-std::numeric_limits<T>::epsilon() / 2, period) == 0);
+	for (const T x : { T{ 0 }, T{ 0.25 }, std::nextafter(period, T{ 0 }) })
+	{
+		CHECK(Math::Wrap(x, period) == x);
+	}
+}
+
+TEMPLATE_TEST_CASE("Math::ClampAngle.turn boundaries", "", float, double)
+{
+	using T = TestType;
+	constexpr T pi = Math::Pi_v<T>;
+	constexpr T turn = Math::TwoPi_v<T>;
+	const auto clamp = [](T x) { return Math::ClampAngle(x, T{ -1 }, T{ 1 }); };
+	CHECK(clamp(std::nextafter(pi, T{ 0 })) == 1);
+	CHECK(clamp(pi) == (turn - 1));
+	CHECK(clamp(std::nextafter(pi, turn)) == (turn - 1));
+	CHECK(clamp(std::nextafter(-pi, T{ 0 })) == -1);
+	CHECK(clamp(-pi) == -1);
+	CHECK(clamp(std::nextafter(-pi, -turn)) == (1 - turn));
+
+	for (const T n : { T{ 1 }, T{ 2 }, T{ 3 }, T{ 4 } })
+	{
+		const T boundary = (pi + n * turn);
+		const T before = std::nextafter(boundary, T{ 0 });
+		const T after = std::nextafter(boundary, boundary + 1);
+		CAPTURE(n);
+		CHECK(clamp(before) == (n * turn + 1));
+		CHECK(clamp(boundary) == ((n + 1) * turn - 1));
+		CHECK(clamp(after) == ((n + 1) * turn - 1));
+		CHECK(clamp(-before) == (-n * turn - 1));
+		CHECK(clamp(-boundary) == (-n * turn - 1));
+		CHECK(clamp(-after) == (1 - (n + 1) * turn));
+	}
+
+	// The two rounded endpoints can be less than a full turn apart.
+	for (const T center : { T{ -20 }, T{ -1.25 }, T{ 2.5 }, T{ 20 } })
+	{
+		const T lo = (center - 1), hi = (center + 1);
+		const T start = (center - pi), end = (center + pi);
+		CAPTURE(center);
+		CHECK(Math::ClampAngle(std::nextafter(start, start - 1), lo, hi) == (hi - turn));
+		CHECK(Math::ClampAngle(start, lo, hi) == lo);
+		CHECK(Math::ClampAngle(std::nextafter(end, center), lo, hi) == hi);
+		CHECK(Math::ClampAngle(end, lo, hi) == (lo + turn));
+	}
+}
+
+TEMPLATE_TEST_CASE("Math::SinCos", "", int32, float, double, long double)
+{
+	using T = TestType;
+	using Float = std::conditional_t<Concept::Integral<T>, double, T>;
+	static_assert(std::same_as<decltype(Math::SinCos(T{})), std::pair<Float, Float>>);
+	static_assert(noexcept(Math::SinCos(T{})));
+	for (const T angle : { T{ -2 }, T{ 0 }, T{ 1 }, T{ 5 } })
+	{
+		const auto [s, c] = Math::SinCos(angle);
+		CHECK(s == std::sin(angle));
+		CHECK(c == std::cos(angle));
+	}
+}
+
 TEMPLATE_TEST_CASE("Math::NormalizeAngle.half-open intervals", "", float, double)
 {
 	using T = TestType;
@@ -440,6 +605,8 @@ TEMPLATE_TEST_CASE("Math::vector_components", "", Float2, Vec2, Float3, Vec3, Fl
 	constexpr V hi = make(0, 1, 3, 9.25);
 	constexpr V t = make(-0.875, 0.375, 0.75, -0.125);
 
+	static_assert(Math::Smoothstep(t) == make(0, 0.31640625, 0.84375, 0));
+	static_assert(Math::Smoothstep(V::Zero(), V::One(), t) == Math::Smoothstep(t));
 	static_assert(Math::Sign(make(-3, 0, 5, -7)) == make(-1, 0, 1, -1));
 	static_assert(Math::Abs(a) == make(2.25, 1.5, 3.875, 4.375));
 	static_assert(Math::AbsDiff(a, b) == make(4.25, 0.875, 5.125, 0.625));

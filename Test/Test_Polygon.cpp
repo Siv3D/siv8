@@ -641,6 +641,18 @@ TEST_CASE("Polygon.outline.segment")
 	CHECK(polygon.outline(35.0, 10.0) == closingCorner);
 	CHECK(polygon.outline(-5.0, 10.0) == closingCorner);
 	CHECK(polygon.outline(5.0, 0.0) == LineString{ { 5, 0 }, { 5, 0 } });
+
+	const LineString firstHalfEdge{ { 0, 0 }, { 5, 0 } };
+	for (const double start : { -80.0, -40.0, 0.0, 40.0 })
+	{
+		CAPTURE(start);
+		CHECK(polygon.outline(start, 5.0) == firstHalfEdge);
+		CHECK(polygon.outline(start + 5.0, -5.0) == firstHalfEdge);
+	}
+	CHECK(polygon.outline(10.0, 5.0) == LineString{ { 10, 0 }, { 10, 5 } });
+	CHECK(polygon.outline(-30.0, 0.0) == LineString{ { 10, 0 }, { 10, 0 } });
+	CHECK(polygon.outline(-40.0, 45.0) == polygon.outline(CloseRing::Yes));
+	CHECK(polygon.scaledFromOrigin(0.0).outline(0.0, 5.0).isEmpty());
 }
 
 TEST_CASE("Polygon.construction.moves_owned_holes")

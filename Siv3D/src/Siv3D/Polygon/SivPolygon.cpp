@@ -942,7 +942,12 @@ namespace s3d
 		}
 		const double perim = lens.sum();
 
-		distanceFromOrigin = Math::Fmod(distanceFromOrigin, perim) + (distanceFromOrigin < 0 ? perim : 0);
+		if (perim <= 0.0)
+		{
+			return{};
+		}
+
+		distanceFromOrigin = Math::Wrap(distanceFromOrigin, perim);
 		length = Min(length, perim);
 		const double distanceToTarget = (distanceFromOrigin + length);
 
@@ -958,7 +963,8 @@ namespace s3d
 
 			if (not points)
 			{
-				if ((distanceFromOrigin <= (currentLength + len)))
+				// Start exactly at a vertex on its outgoing edge.
+				if (distanceFromOrigin < (currentLength + len))
 				{
 					const Vec2 origin = (pFrom + (pTo - pFrom).setLength(distanceFromOrigin - currentLength));
 					points << origin;

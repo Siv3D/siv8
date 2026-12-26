@@ -641,28 +641,6 @@ namespace s3d
 
 				return (x * x * (3 - 2 * x));
 			}
-
-			//////////////////////////////////////////////////
-			//
-			//	GCD_impl
-			//
-			//////////////////////////////////////////////////
-			
-			BigInt GCD_impl::operator ()(const BigInt& a, const BigInt& b)
-			{
-				return a.gcd(b);
-			}
-
-			//////////////////////////////////////////////////
-			//
-			//	LCM_impl
-			//
-			//////////////////////////////////////////////////
-			
-			BigInt LCM_impl::operator ()(const BigInt& a, const BigInt& b)
-			{
-				return a.lcm(b);
-			}
 		}
 	}
 }

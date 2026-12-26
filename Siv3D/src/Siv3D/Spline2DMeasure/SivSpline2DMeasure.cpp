@@ -7,6 +7,7 @@
 
 # include <algorithm>
 # include <stdexcept>
+# include <Siv3D/Math.hpp>
 # include <Siv3D/Spline2DMeasure.hpp>
 # include <Siv3D/Bezier3/Bezier3ArcLength.hpp>
 
@@ -38,11 +39,7 @@ namespace s3d
 		}
 		if (mode == DistanceMode::Wrap)
 		{
-			distanceFromStart = std::fmod(distanceFromStart, total);
-			if (distanceFromStart < 0.0)
-			{
-				distanceFromStart += total;
-			}
+			distanceFromStart = Math::Wrap(distanceFromStart, total);
 		}
 		if (distanceFromStart <= 0.0)
 		{

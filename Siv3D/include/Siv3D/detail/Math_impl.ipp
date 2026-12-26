@@ -1369,13 +1369,25 @@ namespace s3d
 
 			struct Square_impl
 			{
-				/// @brief 二乗を返します。
-				/// @param x 入力値
-				/// @return x²
+				/// @brief 二乗を返します。32 ビットまでの整数は、二乗が収まる幅に拡張してから乗算します。
+				template <Concept::Arithmetic T>
 				[[nodiscard]]
-				static constexpr auto operator ()(const Concept::Arithmetic auto x) noexcept
+				static constexpr auto operator ()(const T x) noexcept
 				{
-					return (x * x);
+					if constexpr (Concept::FloatingPoint<T> || (sizeof(T) < 2))
+					{
+						return (x * x);
+					}
+					else if constexpr (sizeof(T) == 2)
+					{
+						using Result = std::conditional_t<Concept::SignedIntegral<T>, int32, uint32>;
+						return (static_cast<Result>(x) * static_cast<Result>(x));
+					}
+					else
+					{
+						using Result = std::conditional_t<Concept::SignedIntegral<T> && (sizeof(T) == 4), int64, uint64>;
+						return (static_cast<Result>(x) * static_cast<Result>(x));
+					}
 				}
 
 				/// @brief 二乗を返します。
@@ -2244,6 +2256,15 @@ namespace s3d
 
 			struct Max_impl
 			{
+				/// @brief 同じ整数型で大きい方を返します。
+				template <Concept::Integral T>
+					requires (not Concept::ExactlyBool<T>)
+				[[nodiscard]]
+				static constexpr T operator ()(const T a, const T b) noexcept
+				{
+					return s3d::Max(a, b);
+				}
+
 				/// @brief 値の最大値を返します。
 				/// @param a 一方の値
 				/// @param b もう一方の値
@@ -2357,6 +2378,15 @@ namespace s3d
 
 			struct Min_impl
 			{
+				/// @brief 同じ整数型で小さい方を返します。
+				template <Concept::Integral T>
+					requires (not Concept::ExactlyBool<T>)
+				[[nodiscard]]
+				static constexpr T operator ()(const T a, const T b) noexcept
+				{
+					return s3d::Min(a, b);
+				}
+
 				/// @brief 値の最小値を返します。
 				/// @param a 一方の値
 				/// @param b もう一方の値
@@ -2470,6 +2500,15 @@ namespace s3d
 
 			struct Clamp_impl
 			{
+				/// @brief 同じ整数型で範囲内に収めた値を返します。
+				template <Concept::Integral T>
+					requires (not Concept::ExactlyBool<T>)
+				[[nodiscard]]
+				static constexpr T operator ()(const T value, const T min, const T max) noexcept
+				{
+					return s3d::Clamp(value, min, max);
+				}
+
 				/// @brief 値をクランプします。
 				/// @param value 値
 				/// @param min 最小値
@@ -3503,6 +3542,22 @@ namespace s3d
 
 			////////////////////////////////////////////////////////////////
 			//
+			//	SinCos_impl
+			//
+			////////////////////////////////////////////////////////////////
+
+			struct SinCos_impl
+			{
+				/// @brief ラジアン角の正弦と余弦をこの順で返します。
+				[[nodiscard]]
+				static auto operator ()(const Concept::Number auto angle) noexcept
+				{
+					return std::pair{ std::sin(angle), std::cos(angle) };
+				}
+			};
+
+			////////////////////////////////////////////////////////////////
+			//
 			//	Sinh_impl
 			//
 			////////////////////////////////////////////////////////////////
@@ -3822,7 +3877,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr float operator ()(const Float2 a, const Float2 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3832,7 +3887,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Float2 a, const Vec2 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y));
+					return a.dot(b);
 				}
 				
 				/// @brief ベクトルの内積を返します。
@@ -3842,7 +3897,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Vec2 a, const Float2 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3852,7 +3907,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Vec2 a, const Vec2 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3862,7 +3917,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr float operator ()(const Float3 a, const Float3 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3872,7 +3927,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Float3 a, const Vec3 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3882,7 +3937,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Vec3 a, const Float3 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3892,7 +3947,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Vec3 a, const Vec3 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3902,7 +3957,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr float operator ()(const Float4 a, const Float4 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3912,7 +3967,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Float4 a, const Vec4 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3922,7 +3977,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Vec4 a, const Float4 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+					return a.dot(b);
 				}
 
 				/// @brief ベクトルの内積を返します。
@@ -3932,7 +3987,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Vec4 a, const Vec4 b) noexcept
 				{
-					return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+					return a.dot(b);
 				}
 			};
 
@@ -3951,7 +4006,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr float operator ()(const Float2 a, const Float2 b) noexcept
 				{
-					return ((a.x * b.y) - (a.y * b.x));
+					return a.cross(b);
 				}
 
 				/// @brief 2 次元ベクトルの外積（スカラー）を返します。
@@ -3961,7 +4016,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Float2 a, const Vec2 b) noexcept
 				{
-					return ((a.x * b.y) - (a.y * b.x));
+					return a.cross(b);
 				}
 
 				/// @brief ベクトルの外積（スカラー）を返します。
@@ -3971,7 +4026,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Vec2 a, const Float2 b) noexcept
 				{
-					return ((a.x * b.y) - (a.y * b.x));
+					return a.cross(b);
 				}
 
 				/// @brief ベクトルの外積（スカラー）を返します。
@@ -3981,7 +4036,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr double operator ()(const Vec2 a, const Vec2 b) noexcept
 				{
-					return ((a.x * b.y) - (a.y * b.x));
+					return a.cross(b);
 				}
 
 				/// @brief 3 次元ベクトルの外積を返します。
@@ -3991,7 +4046,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr Float3 operator ()(const Float3 a, const Float3 b) noexcept
 				{
-					return{ ((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)) };
+					return a.cross(b);
 				}
 
 				/// @brief 3 次元ベクトルの外積を返します。
@@ -4001,7 +4056,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr Vec3 operator ()(const Float3 a, const Vec3 b) noexcept
 				{
-					return{ ((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)) };
+					return a.cross(b);
 				}
 
 				/// @brief ベクトルの外積を返します。
@@ -4011,7 +4066,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr Vec3 operator ()(const Vec3 a, const Float3 b) noexcept
 				{
-					return{ ((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)) };
+					return a.cross(b);
 				}
 
 				/// @brief ベクトルの外積を返します。
@@ -4021,7 +4076,7 @@ namespace s3d
 				[[nodiscard]]
 				static constexpr Vec3 operator ()(const Vec3 a, const Vec3 b) noexcept
 				{
-					return{ ((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)) };
+					return a.cross(b);
 				}
 			};
 
@@ -4240,7 +4295,7 @@ namespace s3d
 				/// @param t 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Float2 operator ()(const Float2 min, const Float2 max, const Float2 t) noexcept
+				static constexpr Float2 operator ()(const Float2 min, const Float2 max, const Float2 t) noexcept
 				{
 					return{ operator ()(min.x, max.x, t.x), operator ()(min.y, max.y, t.y) };
 				}
@@ -4251,7 +4306,7 @@ namespace s3d
 				/// @param t 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Vec2 operator ()(const Vec2 min, const Vec2 max, const Vec2 t) noexcept
+				static constexpr Vec2 operator ()(const Vec2 min, const Vec2 max, const Vec2 t) noexcept
 				{
 					return{ operator ()(min.x, max.x, t.x), operator ()(min.y, max.y, t.y) };
 				}
@@ -4260,7 +4315,7 @@ namespace s3d
 				/// @param v 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Float2 operator ()(const Float2 v) noexcept
+				static constexpr Float2 operator ()(const Float2 v) noexcept
 				{
 					return{ operator ()(v.x), operator ()(v.y) };
 				}
@@ -4269,7 +4324,7 @@ namespace s3d
 				/// @param v 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Vec2 operator ()(const Vec2 v) noexcept
+				static constexpr Vec2 operator ()(const Vec2 v) noexcept
 				{
 					return{ operator ()(v.x), operator ()(v.y) };
 				}
@@ -4280,7 +4335,7 @@ namespace s3d
 				/// @param t 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Float3 operator ()(const Float3 min, const Float3 max, const Float3 t) noexcept
+				static constexpr Float3 operator ()(const Float3 min, const Float3 max, const Float3 t) noexcept
 				{
 					return{ operator ()(min.x, max.x, t.x), operator ()(min.y, max.y, t.y), operator ()(min.z, max.z, t.z) };
 				}
@@ -4291,7 +4346,7 @@ namespace s3d
 				/// @param t 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Vec3 operator ()(const Vec3 min, const Vec3 max, const Vec3 t) noexcept
+				static constexpr Vec3 operator ()(const Vec3 min, const Vec3 max, const Vec3 t) noexcept
 				{
 					return{ operator ()(min.x, max.x, t.x), operator ()(min.y, max.y, t.y), operator ()(min.z, max.z, t.z) };
 				}
@@ -4300,7 +4355,7 @@ namespace s3d
 				/// @param v 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Float3 operator ()(const Float3 v) noexcept
+				static constexpr Float3 operator ()(const Float3 v) noexcept
 				{
 					return{ operator ()(v.x), operator ()(v.y), operator ()(v.z) };
 				}
@@ -4309,7 +4364,7 @@ namespace s3d
 				/// @param v 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Vec3 operator ()(const Vec3 v) noexcept
+				static constexpr Vec3 operator ()(const Vec3 v) noexcept
 				{
 					return{ operator ()(v.x), operator ()(v.y), operator ()(v.z) };
 				}
@@ -4320,7 +4375,7 @@ namespace s3d
 				/// @param t 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Float4 operator ()(const Float4 min, const Float4 max, const Float4 t) noexcept
+				static constexpr Float4 operator ()(const Float4 min, const Float4 max, const Float4 t) noexcept
 				{
 					return{ operator ()(min.x, max.x, t.x), operator ()(min.y, max.y, t.y), operator ()(min.z, max.z, t.z), operator ()(min.w, max.w, t.w) };
 				}
@@ -4331,7 +4386,7 @@ namespace s3d
 				/// @param t 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Vec4 operator ()(const Vec4 min, const Vec4 max, const Vec4 t) noexcept
+				static constexpr Vec4 operator ()(const Vec4 min, const Vec4 max, const Vec4 t) noexcept
 				{
 					return{ operator ()(min.x, max.x, t.x), operator ()(min.y, max.y, t.y), operator ()(min.z, max.z, t.z), operator ()(min.w, max.w, t.w) };
 				}
@@ -4340,7 +4395,7 @@ namespace s3d
 				/// @param v 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Float4 operator ()(const Float4 v) noexcept
+				static constexpr Float4 operator ()(const Float4 v) noexcept
 				{
 					return{ operator ()(v.x), operator ()(v.y), operator ()(v.z), operator ()(v.w) };
 				}
@@ -4349,7 +4404,7 @@ namespace s3d
 				/// @param v 補間パラメータ
 				/// @return 補間ベクトル
 				[[nodiscard]]
-				static Vec4 operator ()(const Vec4 v) noexcept
+				static constexpr Vec4 operator ()(const Vec4 v) noexcept
 				{
 					return{ operator ()(v.x), operator ()(v.y), operator ()(v.z), operator ()(v.w) };
 				}
@@ -4371,53 +4426,119 @@ namespace s3d
 
 			////////////////////////////////////////////////////////////////
 			//
+			//	Wrap_impl
+			//
+			////////////////////////////////////////////////////////////////
+
+			// The rounded endpoints need not be exactly one period apart.
+			template <Concept::FloatingPoint T>
+			[[nodiscard]]
+			constexpr T WrapInRange(const T x, const T lower, const T upper, const T period) noexcept
+			{
+				if ((lower <= x) && (x < upper))
+				{
+					return x;
+				}
+
+				if (x == upper)
+				{
+					return lower;
+				}
+
+				T offset = std::fmod((x - lower), period);
+				if (offset < 0)
+				{
+					offset += period;
+				}
+
+				const T result = (lower + offset);
+				return ((upper <= result) ? lower : result);
+			}
+
+			struct Wrap_impl
+			{
+				/// @brief 正の周期で値を折り返します。
+				template <Concept::Number T>
+				[[nodiscard]]
+				static constexpr T operator ()(const T x, const T period) noexcept
+				{
+					if constexpr (Concept::Integral<T>)
+					{
+						const T remainder = static_cast<T>(x % period);
+						if constexpr (Concept::SignedIntegral<T>)
+						{
+							if (remainder < 0)
+							{
+								return static_cast<T>(remainder + period);
+							}
+						}
+
+						return remainder;
+					}
+					else
+					{
+						return WrapInRange(x, T{ 0 }, period, period);
+					}
+				}
+			};
+
+			////////////////////////////////////////////////////////////////
+			//
 			//	ClampAngle_impl
 			//
 			////////////////////////////////////////////////////////////////
 
 			struct ClampAngle_impl
 			{
-				/// @brief 角度を 2π 周期で正規化し、[min, max] の範囲にクランプした角度を返します。
-				/// @param angle 角度（ラジアン）
-				/// @param min 最小角度（ラジアン）
-				/// @param max 最大角度（ラジアン）
-				/// @return 正規化・クランプ後の角度
+				/// @brief 角度と同じ周回にある指定範囲にクランプします。
 				template <Concept::Arithmetic Angle, Concept::Arithmetic Min, Concept::Arithmetic Max>
 					requires (Concept::FloatingPoint<Angle> || (Concept::Number<Angle> && Concept::Number<Min> && Concept::Number<Max>))
 				[[nodiscard]]
 				static double operator ()(const Angle angle, const Min min, const Max max) noexcept
 				{
-					return operator ()(static_cast<double>(angle), static_cast<double>(min), static_cast<double>(max));
+					return ClampOnTurn(static_cast<double>(angle), static_cast<double>(min), static_cast<double>(max));
 				}
-				
-				/// @brief 角度を 2π 周期で正規化し、[min, max] の範囲にクランプした角度を返します。
-				/// @param angle 角度（ラジアン）
-				/// @param min 最小角度（ラジアン）
-				/// @param max 最大角度（ラジアン）
-				/// @return 正規化・クランプ後の角度
+
 				[[nodiscard]]
 				static float operator ()(const float angle, const float min, const float max) noexcept
 				{
-					const float start = ((min + max) * 0.5f - PiF);
-					
-					const float floor = (std::floor((angle - start) / TwoPiF) * TwoPiF);
-					
-					return Clamp(angle, (min + floor), (max + floor));
+					return ClampOnTurn(angle, min, max);
 				}
 
-				/// @brief 角度を 2π 周期で正規化し、[min, max] の範囲にクランプした角度を返します。
-				/// @param angle 角度（ラジアン）
-				/// @param min 最小角度（ラジアン）
-				/// @param max 最大角度（ラジアン）
-				/// @return 正規化・クランプ後の角度
 				[[nodiscard]]
 				static double operator ()(const double angle, const double min, const double max) noexcept
 				{
-					const double start = ((min + max) * 0.5 - Pi);
-					
-					const double floor = (std::floor((angle - start) / TwoPi) * TwoPi);
-					
-					return Clamp(angle, (min + floor), (max + floor));
+					return ClampOnTurn(angle, min, max);
+				}
+
+			private:
+
+				template <Concept::FloatingPoint T>
+				[[nodiscard]]
+				static T ClampOnTurn(const T angle, const T min, const T max) noexcept
+				{
+					const T center = ((min + max) * T{ 0.5 });
+					const T start = (center - Pi_v<T>);
+					const T end = (center + Pi_v<T>);
+
+					if ((start <= angle) && (angle < end))
+					{
+						return s3d::Clamp(angle, min, max);
+					}
+
+					// Compare with the translated endpoints. Dividing at a half-turn can round to the wrong side.
+					const T turns = std::trunc((angle - center) / TwoPi_v<T>);
+					T offset = (turns * TwoPi_v<T>);
+					if (angle < (start + offset))
+					{
+						offset = ((turns - 1) * TwoPi_v<T>);
+					}
+					else if ((end + offset) <= angle)
+					{
+						offset = ((turns + 1) * TwoPi_v<T>);
+					}
+
+					return s3d::Clamp(angle, (min + offset), (max + offset));
 				}
 			};
 
@@ -4448,29 +4569,7 @@ namespace s3d
 				[[nodiscard]]
 				static Float Normalize(const Float radian, const Float center) noexcept
 				{
-					const Float lower = (center - Pi_v<Float>);
-					const Float upper = (center + Pi_v<Float>);
-
-					if ((lower <= radian) && (radian < upper))
-					{
-						return radian;
-					}
-
-					// The computed interval width can differ from TwoPi by a rounding error.
-					if (radian == upper)
-					{
-						return lower;
-					}
-
-					Float offset = std::fmod((radian - lower), TwoPi_v<Float>);
-
-					if (offset < 0)
-					{
-						offset += TwoPi_v<Float>;
-					}
-
-					const Float angle = (lower + offset);
-					return ((upper <= angle) ? lower : angle);
+					return WrapInRange(radian, (center - Pi_v<Float>), (center + Pi_v<Float>), TwoPi_v<Float>);
 				}
 			};
 
@@ -4480,24 +4579,29 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
+			template <class T>
+			concept IntegerOperand = (Concept::Integral<T> && (not Concept::ExactlyBool<T>)) || std::same_as<T, BigInt>;
+
 			struct GCD_impl
 			{
-				/// @brief 最大公約数を返します。
-				/// @param a 一方の整数
-				/// @param b もう一方の整数
-				/// @return 最大公約数
+				/// @brief 2 つの整数の最大公約数を返します。
+				template <IntegerOperand A, IntegerOperand B>
 				[[nodiscard]]
-				static constexpr auto operator ()(const Concept::Integral auto a, const Concept::Integral auto b) noexcept
+				static constexpr auto operator ()(const A& a, const B& b) noexcept(Concept::Integral<A> && Concept::Integral<B>)
 				{
-					return std::gcd(a, b);
+					if constexpr (std::same_as<A, BigInt>)
+					{
+						return a.gcd(b);
+					}
+					else if constexpr (std::same_as<B, BigInt>)
+					{
+						return b.gcd(a);
+					}
+					else
+					{
+						return std::gcd(a, b);
+					}
 				}
-
-				/// @brief 最大公約数を返します。
-				/// @param a 一方の整数
-				/// @param b もう一方の整数
-				/// @return 最大公約数
-				[[nodiscard]]
-				static BigInt operator ()(const BigInt& a, const BigInt& b);
 			};
 
 			////////////////////////////////////////////////////////////////
@@ -4508,22 +4612,24 @@ namespace s3d
 
 			struct LCM_impl
 			{
-				/// @brief 最小公倍数を返します。
-				/// @param a 一方の整数
-				/// @param b もう一方の整数
-				/// @return 最小公倍数
+				/// @brief 2 つの整数の最小公倍数を返します。
+				template <IntegerOperand A, IntegerOperand B>
 				[[nodiscard]]
-				static constexpr auto operator ()(const Concept::Integral auto a, const Concept::Integral auto b) noexcept
+				static constexpr auto operator ()(const A& a, const B& b) noexcept(Concept::Integral<A> && Concept::Integral<B>)
 				{
-					return std::lcm(a, b);
+					if constexpr (std::same_as<A, BigInt>)
+					{
+						return a.lcm(b);
+					}
+					else if constexpr (std::same_as<B, BigInt>)
+					{
+						return b.lcm(a);
+					}
+					else
+					{
+						return std::lcm(a, b);
+					}
 				}
-
-				/// @brief 最小公倍数を返します。
-				/// @param a 一方の整数
-				/// @param b もう一方の整数
-				/// @return 最小公倍数
-				[[nodiscard]]
-				static BigInt operator ()(const BigInt& a, const BigInt& b);
 			};
 		}
 	}

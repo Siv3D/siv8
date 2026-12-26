@@ -11,6 +11,7 @@
 
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/LineCap.hpp>
+# include <Siv3D/Math.hpp>
 # include <Siv3D/Spline.hpp>
 # include <Siv3D/Spline2D.hpp>
 # include <Siv3D/RangeFormatter.hpp>
@@ -96,19 +97,6 @@ namespace s3d
 			}
 
 			return (from + ((to - from) * (distance / segmentLength)));
-		}
-
-		[[nodiscard]]
-		static double WrapDistance(const double distance, const double length)
-		{
-			double result = std::fmod(distance, length);
-
-			if (result < 0.0)
-			{
-				result += length;
-			}
-
-			return result;
 		}
 	}
 
@@ -599,7 +587,7 @@ namespace s3d
 				return{};
 			}
 
-			const double distanceBegin = WrapDistance(distanceFromStart, lineStringLength);
+			const double distanceBegin = Math::Wrap(distanceFromStart, lineStringLength);
 			const double distanceEnd = (distanceBegin + lineStringLength);
 			double accumulatedLength = 0.0;
 
@@ -724,8 +712,8 @@ namespace s3d
 				return{};
 			}
 
-			const double distanceBegin = WrapDistance(from, lineStringLength);
-			double distanceEnd = WrapDistance(to, lineStringLength);
+			const double distanceBegin = Math::Wrap(from, lineStringLength);
+			double distanceEnd = Math::Wrap(to, lineStringLength);
 
 			if (distanceEnd < distanceBegin)
 			{
