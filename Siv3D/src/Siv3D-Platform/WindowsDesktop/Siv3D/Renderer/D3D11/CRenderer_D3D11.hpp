@@ -34,6 +34,9 @@ namespace s3d
 		[[nodiscard]]
 		StringView getName() const override;
 
+		[[nodiscard]]
+		Optional<GPUMemoryInfo> getGPUMemoryInfo() const noexcept override;
+
 		void init() override;
 
 		void waitForFrame() override;

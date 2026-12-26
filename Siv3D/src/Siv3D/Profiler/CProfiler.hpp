@@ -36,7 +36,7 @@ namespace s3d
 
 		void reportEvent(ProfilerEvent event) override;
 
-		void reportStat(ProfilerStat stat, int64 delta) override;
+		void reportStat(const ProfilerStat& stat) noexcept override;
 
 	private:
 
@@ -54,6 +54,6 @@ namespace s3d
 
 		std::array<uint64, 8> m_timestamps{};
 
-		std::array<int64, 2> m_stats{};
+		ProfilerStat m_stats;
 	};
 }

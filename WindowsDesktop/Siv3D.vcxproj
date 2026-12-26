@@ -835,6 +835,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\PRNG.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Profiler.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\FrameMetrics.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\GPUMemoryInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\QR.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Quad.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\CurveQuality.hpp" />

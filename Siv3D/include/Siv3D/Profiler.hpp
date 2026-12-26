@@ -11,6 +11,8 @@
 
 # pragma once
 # include "Common.hpp"
+# include "GPUMemoryInfo.hpp"
+# include "Optional.hpp"
 
 namespace s3d
 {
@@ -81,5 +83,23 @@ namespace s3d
 		/// @endcode
 		[[nodiscard]]
 		const FrameMetrics& GetFrameMetrics();
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	GetGPUMemoryInfo
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief アプリケーションの現在の GPU メモリ使用状況を取得します。
+		/// @return GPU メモリの使用量と予算の目安。非対応の環境や取得できない場合は none
+		/// @remark 呼び出すたびに描画デバイスに問い合わせます。同じ時点の値を複数箇所で使う場合は取得結果を再利用します。
+		/// @code
+		/// if (const auto memory = Profiler::GetGPUMemoryInfo())
+		/// {
+		/// 	Print << U"GPU: " << FormatDataSize(memory->usageBytes) << U" / " << FormatDataSize(memory->budgetBytes);
+		/// }
+		/// @endcode
+		[[nodiscard]]
+		Optional<GPUMemoryInfo> GetGPUMemoryInfo() noexcept;
 	}
 }

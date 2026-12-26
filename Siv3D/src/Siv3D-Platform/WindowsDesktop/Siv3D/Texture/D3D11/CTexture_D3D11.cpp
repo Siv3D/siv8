@@ -16,6 +16,7 @@
 # include <Siv3D/ImageFormat/BCnDecoder.hpp>
 # include <Siv3D/Texture/TextureUtility.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
+# include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/RenderTextureOps/TextureProcessing.hpp>
 # include <Siv3D/Shader/IShader.hpp>
 # include <Siv3D/ScopeExit.hpp>
@@ -363,11 +364,16 @@ namespace s3d
 		}
 		// flush() ends output and SRV bindings; logical Renderer2D settings stay untouched.
 		SIV3D_ENGINE(Renderer2D)->flush();
-		const ScopeExit unbind{ [&]
+		ProfilerStat stat{};
+		const ScopeExit cleanUp{ [&]
 		{
 			m_context->OMSetRenderTargets(0, nullptr, nullptr);
 			const std::array<ID3D11ShaderResourceView*, 2> empty{};
 			m_context->PSSetShaderResources(0, 2, empty.data());
+			if (stat.drawCalls)
+			{
+				SIV3D_ENGINE(Profiler)->reportStat(stat);
+			}
 		} };
 		auto* shaders = SIV3D_ENGINE(EngineShader);
 		auto* shader = SIV3D_ENGINE(Shader);
@@ -427,6 +433,7 @@ namespace s3d
 			}
 			m_pRenderer->getSamplerState().setPS(0, (pass.filter == TextureFilter::Nearest) ? SamplerState::ClampNearest : SamplerState::ClampLinear);
 			m_context->Draw(3, 0);
+			stat.addDraw(3);
 		}
 	}
 

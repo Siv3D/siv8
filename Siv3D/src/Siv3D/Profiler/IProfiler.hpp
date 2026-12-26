@@ -42,6 +42,6 @@ namespace s3d
 
 		virtual void reportEvent(ProfilerEvent event) = 0;
 
-		virtual void reportStat(ProfilerStat stat, int64 delta) = 0;
+		virtual void reportStat(const ProfilerStat& stat) noexcept = 0;
 	};
 }

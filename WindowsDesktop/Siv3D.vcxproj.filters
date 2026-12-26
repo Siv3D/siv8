@@ -2682,6 +2682,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\FrameMetrics.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\GPUMemoryInfo.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Step2D.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>

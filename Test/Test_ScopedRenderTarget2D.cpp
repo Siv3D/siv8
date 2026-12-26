@@ -348,6 +348,10 @@ TEST_CASE("ScopedRenderTarget2D.scene_msaa_resolution_and_frame_continuation")
 			ScreenCapture::RequestCurrentFrame();
 			REQUIRE(System::Update());
 			REQUIRE(ScreenCapture::HasNewFrame());
+			// Scene, one batched draw into the texture, then two Scene draws flushed by Read().
+			const auto metrics = Profiler::GetFrameMetrics();
+			CHECK(metrics.drawCalls == 4);
+			CHECK(metrics.triangleCount == 10);
 			const auto& captured = ScreenCapture::GetFrame();
 			const auto pixel = [&](int32 x) { return captured[captured.height() / 2][x * captured.width() / 48]; };
 			CHECK(pixel(8) == Palette::Red);
@@ -362,6 +366,9 @@ TEST_CASE("ScopedRenderTarget2D.scene_msaa_resolution_and_frame_continuation")
 				REQUIRE(System::Update());
 				CHECK(SIV3D_ENGINE(Renderer2D)->getRenderTarget()->id() == texture.id());
 				REQUIRE(ScreenCapture::HasNewFrame());
+				const auto& offscreen = Profiler::GetFrameMetrics();
+				CHECK(offscreen.drawCalls == 1);
+				CHECK(offscreen.triangleCount == 2);
 				const auto& blank = ScreenCapture::GetFrame();
 				CHECK(blank[blank.height() / 2][blank.width() / 2] == Palette::Black);
 				Rect{ 8, 16 }.draw(Palette::Blue);

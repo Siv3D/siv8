@@ -265,8 +265,9 @@
 # include <Siv3D/ISteadyClock.hpp> // 独自の時計から時刻を取得するためのインタフェース
 
 // フレーム統計と処理時間の計測
-# include <Siv3D/Profiler.hpp> // フレームレートの取得（Profiler::FPS）
+# include <Siv3D/Profiler.hpp> // フレームレート・描画統計・GPU メモリ使用状況の取得
 # include <Siv3D/FrameMetrics.hpp> // フレームごとの描画回数・三角形数・CPU 時間
+# include <Siv3D/GPUMemoryInfo.hpp> // GPU メモリの使用量と予算の目安
 # include <Siv3D/MillisecClock.hpp> // 経過ミリ秒の計測と出力
 # include <Siv3D/MicrosecClock.hpp> // 経過マイクロ秒の計測と出力
 # include <Siv3D/HardwareTickClock.hpp> // ハードウェアカウンターの経過ティック数を計測（ticks）

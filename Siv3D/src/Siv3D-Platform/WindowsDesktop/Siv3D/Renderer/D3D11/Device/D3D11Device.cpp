@@ -115,5 +115,28 @@ namespace s3d
 		{
 			throw InternalEngineError{ fmt::format("IDXGIAdapter::GetParent(IDXGIFactory2) failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)) };
 		}
+
+		// メモリ情報の取得にのみ使うため、未対応でもデバイスの初期化を続ける。
+		if (m_deviceInfo.deviceType == D3D_DRIVER_TYPE_HARDWARE)
+		{
+			(void)adapter.As(&m_DXGIAdapter3);
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getGPUMemoryInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<GPUMemoryInfo> D3D11Device::getGPUMemoryInfo() const noexcept
+	{
+		DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+		if (not m_DXGIAdapter3 || FAILED(m_DXGIAdapter3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
+		{
+			return none;
+		}
+
+		return GPUMemoryInfo{ info.CurrentUsage, info.Budget };
 	}
 }

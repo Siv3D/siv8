@@ -484,8 +484,14 @@ namespace s3d
 
 	void CRenderer2D_D3D11::flush()
 	{
-		ScopeExit cleanUp = [this]()
+		ProfilerStat stat{};
+		const ScopeExit cleanUp{ [this, &stat]
 		{
+			if (stat.drawCalls)
+			{
+				SIV3D_ENGINE(Profiler)->reportStat(stat);
+			}
+
 			// End the native pass before clear/readback/mip generation or a new target.
 			m_context->OMSetRenderTargets(0, nullptr, nullptr);
 			const std::array<ID3D11ShaderResourceView*, Graphics::TextureSlotCount> empty{};
@@ -493,13 +499,7 @@ namespace s3d
 			m_context->PSSetShaderResources(0, Graphics::TextureSlotCount, empty.data());
 			m_vertexBufferManager2D.reset();
 			m_commandManager.reset(m_currentCustomShader);
-		};
-
-		struct Stat
-		{
-			uint32 drawCalls = 0;
-			uint32 triangleCount = 0;
-		} stat;
+		} };
 
 		m_commandManager.flush();
 		m_context->IASetInputLayout(m_inputLayout.Get());
@@ -585,9 +585,7 @@ namespace s3d
 					const uint32 baseVertexLocation = commandState.batchInfo.baseVertexLocation;
 
 					m_context->DrawIndexed(indexCount, startIndexLocation, baseVertexLocation);
-					
-					++stat.drawCalls;
-					stat.triangleCount += (indexCount / 3);
+					stat.addDraw(indexCount);
 					LOG_COMMAND(fmt::format("Draw[{}] indexCount = {}, startIndexLocation = {}", command.index, indexCount, startIndexLocation));
 					break;
 				}
@@ -601,10 +599,9 @@ namespace s3d
 					const uint32 vertexCount = m_commandManager.getProceduralDraw(command.index);
 					m_context->IASetInputLayout(nullptr);
 					m_context->Draw(vertexCount, 0);
+					stat.addDraw(vertexCount);
 					m_context->IASetInputLayout(m_inputLayout.Get());
 
-					++stat.drawCalls;
-					stat.triangleCount += (vertexCount / 3);
 					LOG_COMMAND(fmt::format("DrawProcedural[{}] vertexCount = {}", command.index, vertexCount));
 					break;
 				}
@@ -801,8 +798,6 @@ namespace s3d
 		}
 
 		SIV3D_ASSERT(standard.nextMask == standard.maskCount);
-		SIV3D_ENGINE(Profiler)->reportStat(ProfilerStat::Renderer2D_DrawCalls, stat.drawCalls);
-		SIV3D_ENGINE(Profiler)->reportStat(ProfilerStat::Renderer2D_TriangleCount, stat.triangleCount);
 	}
 
 	////////////////////////////////////////////////////////////////

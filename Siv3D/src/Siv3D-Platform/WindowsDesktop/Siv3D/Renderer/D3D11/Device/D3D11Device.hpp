@@ -11,6 +11,8 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/GPUMemoryInfo.hpp>
+# include <Siv3D/Optional.hpp>
 # include "D3D11DeviceInfo.hpp"
 
 namespace s3d
@@ -20,6 +22,9 @@ namespace s3d
 	public:
 
 		void init();
+
+		[[nodiscard]]
+		Optional<GPUMemoryInfo> getGPUMemoryInfo() const noexcept;
 
 		[[nodiscard]]
 		IDXGIFactory2* getDXGIFactory2() const noexcept
@@ -48,6 +53,8 @@ namespace s3d
 	private:
 
 		ComPtr<IDXGIFactory2> m_DXGIFactory2;
+
+		ComPtr<IDXGIAdapter3> m_DXGIAdapter3;
 
 		D3D11DeviceInfo m_deviceInfo;
 	};

@@ -662,6 +662,43 @@ TEST_CASE("D3D11Device.selected_immediate_context_supports_required_operations")
 	}
 }
 
+TEST_CASE("D3D11Device.gpu_memory_info")
+{
+	const auto& device = Test::RequireD3D11Renderer()->getDevice();
+	ComPtr<IDXGIAdapter> adapter;
+	REQUIRE(SUCCEEDED(device.getDXGIDevice1()->GetAdapter(&adapter)));
+	ComPtr<IDXGIAdapter3> adapter3;
+	if (FAILED(adapter.As(&adapter3)))
+	{
+		CHECK_FALSE(Profiler::GetGPUMemoryInfo());
+		return;
+	}
+
+	DXGI_ADAPTER_DESC1 desc{};
+	REQUIRE(SUCCEEDED(adapter3->GetDesc1(&desc)));
+	if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
+	{
+		CHECK_FALSE(Profiler::GetGPUMemoryInfo());
+		return;
+	}
+
+	DXGI_QUERY_VIDEO_MEMORY_INFO native{};
+	if (SUCCEEDED(adapter3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &native)))
+	{
+		const auto memory = Profiler::GetGPUMemoryInfo();
+		REQUIRE(memory);
+		// The OS can change both counters between queries.
+		if (native.Budget)
+		{
+			CHECK(memory->budgetBytes > 0);
+		}
+		if (native.CurrentUsage)
+		{
+			CHECK(memory->usageBytes > 0);
+		}
+	}
+}
+
 TEST_CASE("D3D11Device.swapchain_factory_belongs_to_the_created_device")
 {
 	const auto savedDriver = g_engineOptions.d3d11Driver;
@@ -672,6 +709,10 @@ TEST_CASE("D3D11Device.swapchain_factory_belongs_to_the_created_device")
 		g_engineOptions.d3d11Driver = driver;
 		D3D11Device device;
 		device.init();
+		if (driver == EngineOption::D3D11Driver::WARP)
+		{
+			CHECK_FALSE(device.getGPUMemoryInfo());
+		}
 		ComPtr<IDXGIAdapter> adapter;
 		REQUIRE(SUCCEEDED(device.getDXGIDevice1()->GetAdapter(&adapter)));
 		ComPtr<IDXGIFactory2> parent;

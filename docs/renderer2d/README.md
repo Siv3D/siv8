@@ -18,6 +18,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
 - **Draw path** [Shared and backend responsibilities](#development-boundaries) |
   [Windows device requirements](#windows-device-requirements) |
   [Draw submission](#draw-submission) |
+  [Profiling](#profiling) |
   [State changes and resource lifetime](#state-update-coalescing-and-transforms)
 - **Resources & targets** [DynamicTexture](dynamic-texture.md) |
   [RenderTexture, MSRenderTexture & MRT](render-texture.md) |
@@ -359,6 +360,23 @@ effect on the target hardware.
   CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=Renderer2DPreparation.gradient_lines_benchmark'
   ```
   See also [draw submission benchmark](../development/README.md#draw-submission-benchmark).
+
+### Profiling
+
+Count draws at issue time in both Renderer2D and [RenderTextureOps](render-texture-ops.md).
+One operation can expand into several passes, and an exception can interrupt
+replay after earlier draws have taken effect. Publish each partial or complete
+total once during cleanup. Keep presentation outside
+[FrameMetrics](../../Siv3D/include/Siv3D/FrameMetrics.hpp) so changing the
+window size cannot add a draw just because D3D11 switches from copying to scaling.
+An on-screen counter drawn with `Print` contributes to the next reported totals.
+
+For [GPU memory](../../Siv3D/include/Siv3D/GPUMemoryInfo.hpp), retain the
+optional DXGI interface from the device's actual adapter. Query usage and
+budget together on demand. Neither value is synchronized to the previous
+frame. Run `Profiler.gpu_memory_benchmark` in Release to measure the CPU
+cost of one query per frame on the target device. Compare the median and
+upper tail without using hardware timings as test thresholds.
 
 ### Measuring CPU writes to upload buffers
 

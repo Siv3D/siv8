@@ -11,6 +11,8 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/GPUMemoryInfo.hpp>
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
 
 namespace s3d
@@ -28,6 +30,9 @@ namespace s3d
 		virtual ~ISiv3DRenderer() = default;
 
 		virtual StringView getName() const = 0;
+
+		[[nodiscard]]
+		virtual Optional<GPUMemoryInfo> getGPUMemoryInfo() const noexcept { return none; }
 
 		virtual void init() = 0;
 

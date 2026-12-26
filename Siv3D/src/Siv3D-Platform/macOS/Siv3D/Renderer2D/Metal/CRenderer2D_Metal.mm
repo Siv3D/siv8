@@ -160,19 +160,20 @@ namespace s3d
 			flush(true);
 			return;
 		}
-		ScopeExit cleanUp = [this]()
+
+		ProfilerStat stat{};
+		const ScopeExit cleanUp{ [this, &stat]
 		{
+			if (stat.drawCalls)
+			{
+				SIV3D_ENGINE(Profiler)->reportStat(stat);
+			}
+
 			// 成否にかかわらず、この実行のコマンドと対応するインデックス区間を消費する。
 			m_indexReadPos = m_vertexBufferManager.indexCount();
 			m_commandManager.reset(m_currentCustomShader);
-		};
+		} };
 
-		struct Stat
-		{
-			uint32 drawCalls = 0;
-			uint32 triangleCount = 0;
-		} stat;
-		
 		m_commandManager.flush();
 
 		// 描画がなくても、そのシーンの最初のパスでは背景をクリアする。
@@ -312,10 +313,8 @@ namespace s3d
 						// インデックスバッファ内のバイト位置と、頂点区間の基準位置を別々に指定する
 						renderCommandEncoder->drawIndexedPrimitives(MTL::PrimitiveType::PrimitiveTypeTriangle, indexCount, MTL::IndexTypeUInt16, m_vertexBufferManager.getIndexBuffer(),
 							(sizeof(Vertex2D::IndexType) * commandState.startIndexLocation), 1, draw.baseVertex, 0);
+						stat.addDraw(indexCount);
 						commandState.startIndexLocation += indexCount;
-						
-						++stat.drawCalls;
-						stat.triangleCount += (indexCount / 3);
 
 						break;
 					}
@@ -324,9 +323,7 @@ namespace s3d
 						prepareDraw();
 						const uint32 vertexCount = m_commandManager.getProceduralDraw(command.index);
 						renderCommandEncoder->drawPrimitives(MTL::PrimitiveTypeTriangle, NS::UInteger{ 0 }, vertexCount);
-
-						++stat.drawCalls;
-						stat.triangleCount += (vertexCount / 3);
+						stat.addDraw(vertexCount);
 						LOG_COMMAND(fmt::format("DrawProcedural[{}] vertexCount = {}", command.index, vertexCount));
 						break;
 					}
@@ -560,9 +557,6 @@ namespace s3d
 				}
 			}
 		}
-
-		SIV3D_ENGINE(Profiler)->reportStat(ProfilerStat::Renderer2D_DrawCalls, stat.drawCalls);
-		SIV3D_ENGINE(Profiler)->reportStat(ProfilerStat::Renderer2D_TriangleCount, stat.triangleCount);
 	}
 
 	////////////////////////////////////////////////////////////////

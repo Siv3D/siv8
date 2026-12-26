@@ -2848,6 +2848,7 @@
 		F9DD96562F09662C0026DFA5 /* URL.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96542F09662C0026DFA5 /* URL.hpp */; };
 		F9DD96582F0966400026DFA5 /* Sample.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96572F0966400026DFA5 /* Sample.hpp */; };
 		F9DD965A2F1238B70026DFA5 /* FrameMetrics.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96592F1238B70026DFA5 /* FrameMetrics.hpp */; };
+		FBF833DE3080286A001ADA30 /* GPUMemoryInfo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FBF833DD3080286A001ADA30 /* GPUMemoryInfo.hpp */; };
 		F9DD965D2F1238D70026DFA5 /* SivFrameMetrics.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD965B2F1238D70026DFA5 /* SivFrameMetrics.cpp */; };
 		F9DD965F2F1239000026DFA5 /* ProfilerEvent.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD965E2F1239000026DFA5 /* ProfilerEvent.hpp */; };
 		F9DD96612F13EF860026DFA5 /* ProfilerStat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96602F13EF860026DFA5 /* ProfilerStat.hpp */; };
@@ -6354,6 +6355,7 @@
 		F9DD96542F09662C0026DFA5 /* URL.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = URL.hpp; sourceTree = "<group>"; };
 		F9DD96572F0966400026DFA5 /* Sample.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Sample.hpp; sourceTree = "<group>"; };
 		F9DD96592F1238B70026DFA5 /* FrameMetrics.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = FrameMetrics.hpp; sourceTree = "<group>"; };
+		FBF833DD3080286A001ADA30 /* GPUMemoryInfo.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GPUMemoryInfo.hpp; sourceTree = "<group>"; };
 		F9DD965B2F1238D70026DFA5 /* SivFrameMetrics.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivFrameMetrics.cpp; sourceTree = "<group>"; };
 		F9DD965E2F1239000026DFA5 /* ProfilerEvent.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ProfilerEvent.hpp; sourceTree = "<group>"; };
 		F9DD96602F13EF860026DFA5 /* ProfilerStat.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ProfilerStat.hpp; sourceTree = "<group>"; };
@@ -8485,6 +8487,7 @@
 				F933AD2F2E54A345005624D7 /* GlyphContext.hpp */,
 				F986051A2BD0AC0E006A4C0F /* GlyphIndex.hpp */,
 				F91171272DCBBF67000A22E6 /* GlyphInfo.hpp */,
+				FBF833DD3080286A001ADA30 /* GPUMemoryInfo.hpp */,
 				F97203132BF09DD9000E21DD /* Graphics.hpp */,
 				F9E794792C248AEE002615BA /* Graphics2D.hpp */,
 				F9528B192BADCC7C00222F45 /* Grid.hpp */,
@@ -15099,6 +15102,7 @@
 				F9797DD62F60279A00518D26 /* CTextToSpeech.hpp in Headers */,
 				F9E794632C198147002615BA /* ListUtility.ipp in Headers */,
 				F9DD965A2F1238B70026DFA5 /* FrameMetrics.hpp in Headers */,
+				FBF833DE3080286A001ADA30 /* GPUMemoryInfo.hpp in Headers */,
 				F93BD7F93016AE7100B3542E /* PolygonParser.hpp in Headers */,
 				F9C0D00230A0000100000001 /* LineStringParser.hpp in Headers */,
 				73E1247D696D44C786AAE6BB /* SimplifyLineString.hpp in Headers */,

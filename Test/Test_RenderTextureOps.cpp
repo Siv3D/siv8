@@ -363,6 +363,7 @@ TEST_CASE("RenderTextureOps.narrow_channels_and_format_changes")
 
 TEST_CASE("RenderTextureOps.single_pass_downsample_preserves_output_region")
 {
+	REQUIRE(System::Update());
 	const auto pixels = MakePattern(Size{ 17, 13 });
 	const RenderTexture source{ pixels };
 	const Rect sourceRect{ 2, 1, 11, 9 };
@@ -386,6 +387,10 @@ TEST_CASE("RenderTextureOps.single_pass_downsample_preserves_output_region")
 	Grid<float> actual;
 	REQUIRE(reference.read(expected));
 	REQUIRE(output.read(actual));
+	REQUIRE(System::Update());
+	const auto& metrics = Profiler::GetFrameMetrics();
+	CHECK(metrics.drawCalls == 2);
+	CHECK(metrics.triangleCount == 2);
 	for (int32 y = 0; y < actual.height(); ++y)
 	{
 		for (int32 x = 0; x < actual.width(); ++x)
@@ -737,10 +742,16 @@ TEST_CASE("RenderTextureOps.multisample_input_uses_last_resolve")
 	Image actual;
 	REQUIRE(output.readAsImage(actual));
 	CHECK(actual == Image{ 8, 8, Palette::Red });
+	REQUIRE(System::Update());
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 0);
+	CHECK(Profiler::GetFrameMetrics().triangleCount == 0);
 	source.resolve();
 	RenderTextureOps::Resample(source, output);
 	REQUIRE(output.readAsImage(actual));
 	CHECK(actual == Image{ 8, 8, Palette::Blue });
+	REQUIRE(System::Update());
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 1);
+	CHECK(Profiler::GetFrameMetrics().triangleCount == 1);
 }
 
 TEST_CASE("RenderTextureOps.custom_shaders_constants_and_mrt_survive")
@@ -800,6 +811,11 @@ Output TestPS() { Output o; o.a = color; o.b = color.bgra; return o; }
 	CHECK(image == Image{ 8, 8, Palette::Red });
 	REQUIRE(filtered.readAsImage(image));
 	CHECK(image == Image{ 8, 8, Palette::Red });
+	REQUIRE(System::Update());
+	// Two MRT draws and two blur passes. The copy and clears issue no draws.
+	const auto& metrics = Profiler::GetFrameMetrics();
+	CHECK(metrics.drawCalls == 4);
+	CHECK(metrics.triangleCount == 4);
 }
 
 TEST_CASE("RenderTextureOps.linear_resample_clamps_cropped_edges")
