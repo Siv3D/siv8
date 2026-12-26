@@ -1237,7 +1237,8 @@ ZLIB_LICENSE
 
 {
 R"-(mimalloc)-",
-R"-(Copyright (c) 2018-2025 Microsoft Corporation, Daan Leijen)-",
+R"-(Copyright (c) 2018-2025 Microsoft Corporation, Daan Leijen
+Copyright (c) 2018-2026, Microsoft Research, Daan Leijen)-",
 MIT_LICENSE
 },
 

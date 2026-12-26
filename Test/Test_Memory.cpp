@@ -12,9 +12,32 @@
 # include "Siv3DTest.hpp"
 # include "ThirdParty/nanobench/nanobench.h"
 # include <limits>
+# include <thread>
 
 static_assert(PointerSize == sizeof(void*));
 static_assert(MinAlignment == __STDCPP_DEFAULT_NEW_ALIGNMENT__);
+
+# if SIV3D_USE_MIMALLOC
+
+TEST_CASE("Memory.mimalloc_new_on_fresh_thread")
+{
+	CHECK(::mi_version() == MI_MALLOC_VERSION);
+
+	// A small throwing new must work before any other allocation on this thread.
+	void* p = nullptr;
+	std::thread worker{ [&] { p = ::operator new(32); } };
+	worker.join();
+	CHECK(::mi_any_heap_contains(p));
+	::operator delete(p, 32);
+
+	constexpr std::align_val_t alignment{ 64 };
+	void* aligned = ::operator new(128, alignment);
+	CHECK(::mi_any_heap_contains(aligned));
+	CHECK(IsAligned(aligned, 64));
+	::operator delete(aligned, 128, alignment);
+}
+
+# endif
 
 TEST_CASE("Memory.allocate_resize_and_free")
 {

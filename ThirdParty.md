@@ -45,7 +45,7 @@ Name | Version
 [Material Design Icons](https://github.com/Templarian/MaterialDesign) | v7.4.47
 [metal-cpp](https://developer.apple.com/metal/cpp/) | macOS27.0.1_iOS27.0.1
 [MikkTSpace](https://github.com/mmikk/MikkTSpace) | 
-[mimalloc](https://github.com/microsoft/mimalloc) | v3.4.5
+[mimalloc](https://github.com/microsoft/mimalloc) | v3.7.3
 [miniaudio](https://github.com/mackron/miniaudio) | Version 0.11.26
 [minizip-ng](https://github.com/zlib-ng/minizip-ng) | 4.2.2 + [local changes](docs/development/third-party.md#minizip-ng)
 [M PLUS 2](https://github.com/coz-m/MPLUS_FONTS) |

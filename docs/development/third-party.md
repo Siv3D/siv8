@@ -659,6 +659,41 @@ the initializers install optimized functions, including SharpYUV's SSE2 path.
 - Run `./macOS/run-tests.sh '--test-case=~[benchmark]*Metal*,Renderer2DUpload.*,TextureFormat.*'`
   for focused validation.
 
+## mimalloc
+
+Windows x64 uses [mimalloc](https://github.com/microsoft/mimalloc#usage) for
+[Siv3D allocation functions](../../Siv3D/include/Siv3D/detail/Memory.ipp)
+and global C++ allocation in the linked executable. Include
+[`mimalloc-new-delete.h`](../../Siv3D/src/ThirdParty-prebuilt/mimalloc/mimalloc-new-delete.h)
+only in [SivMemory.cpp](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Memory/SivMemory.cpp).
+Keep its local include path to [`mimalloc.h`](../../Siv3D/include/ThirdParty/mimalloc/mimalloc.h).
+CRT `malloc` and `free` remain paired. For memory returned by another library
+or DLL, follow that library's deallocation contract.
+
+- Build `mimalloc-static` from the [official source release](https://github.com/microsoft/mimalloc/releases/tag/v3.7.3)
+  using the [Windows x64 defaults](#windows-x64-static-libraries) in separate
+  Ninja build directories. Keep C++ exceptions enabled (`MI_USE_CXX=ON`,
+  upstream MSVC `/EHs`) so throwing `new` can propagate `std::bad_alloc`.
+  Disable `MI_OVERRIDE`, `MI_OVERRIDE_CXX` and `MI_WIN_REDIRECT` to keep a
+  single set of C++ operators without a redirect DLL.
+- For mimalloc only, override the Debug default with
+  `CMAKE_CXX_FLAGS_DEBUG=/O2 /Ob2`. Keep `/MTd` and `MI_DEBUG=ON` (level 1).
+  Inlining the allocator's small helpers reduces allocation and deallocation
+  costs while retaining its assertions and padding checks. Keep the standard
+  Release flags and `MI_DEBUG=OFF`.
+- Set `MI_BUILD_SHARED`, `MI_BUILD_OBJECT`, `MI_BUILD_TESTS`, `MI_OPT_ARCH`,
+  `MI_PROFILE` and `MI_GUARDED` to `OFF`. Use `MI_STATS=ON` in both builds. Ship
+  [`mimalloc.lib` and `mimalloc-debug.lib`](../../Siv3D/lib/Windows/mimalloc/)
+  with both matching headers. Check the notices in both the source and LICENSE.
+- Run `--test-case=~[benchmark]Memory.*,AlignedAllocator.*` in both configurations.
+  [Windows startup](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Siv3DMain.cpp)
+  launches the engine through [`std::async`](../../Siv3D/include/Siv3D/detail/AsyncTask.ipp).
+  MSVC's task scheduler can call throwing `new` on a fresh worker before
+  entering the engine's thread function. Initializing mimalloc there would
+  already be too late for [the first-allocation bug fixed in v3.5.3](https://github.com/microsoft/mimalloc/blob/v3.7.3/readme.md#releases).
+  The [memory tests](../../Test/Test_Memory.cpp) also check that the linked
+  executable picked up the global overrides from the engine archive.
+
 ## miniaudio
 
 - **Location & callers**:
