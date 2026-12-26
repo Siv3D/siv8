@@ -708,6 +708,31 @@ the initializers install optimized functions, including SharpYUV's SSE2 path.
   only the last AES authentication byte to isolate authentication from CRC.
   Inject short writes separately at entry and archive close.
 
+## nanobench
+
+Update [nanobench.h](../../Siv3D/include/ThirdParty/nanobench/nanobench.h)
+with the release's unmodified `src/include/nanobench.h`.
+Only [Siv3DTest.cpp](../../Test/Siv3DTest.cpp) defines `ANKERL_NANOBENCH_IMPLEMENT`.
+Include the header directly in test files that use it. Register new cases with
+Catch2's `[.benchmark]` tag. The older `SIV3D_RUN_BENCHMARK` switch only controls
+cases behind that preprocessor guard.
+
+Use `batch()` for CPU work reported per pixel, byte or shape. For alternatives
+in the same executable, `compare()` interleaves measurements and reports a
+confidence interval for the ratio. The alternatives share cache and branch
+predictor state. Use `run()` to measure one workload in isolation. For
+operations that consume their input, `setup()` restores it outside the timer
+once per epoch and defaults to one timed call per epoch.
+Keep [GPU upload measurements](../renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)
+on the actual backend.
+
+After an update, run `ImageFilter.benchmark.blur` and the
+[TextFileReader benchmark](text-file-reader-benchmark.md) in Release. Check
+the per-pixel table and the CSV time per complete read. Compare revisions
+with the same nanobench version and explicit settings. Leave
+`NANOBENCH_CONFIG` and `NANOBENCH_ENDLESS` unset so inherited settings cannot
+change iteration counts or keep a case running indefinitely.
+
 ## nanoflann
 
 - **Location & wrapper**: Unmodified single header at

@@ -399,6 +399,7 @@ rebuild only the test application by replacing the `OpenSiv3D.slnx` call with:
 
 ## Performance experiments
 
+- [nanobench](third-party.md#nanobench) for CPU microbenchmarks and paired comparisons.
 - [Renderer2D JoinStyle benchmark](renderer2d-join-benchmark.md): polygon
   buffering, triangulation, vertex conversion, and direct mesh emission.
 - [Windows BinaryFileReader benchmark](binary-file-reader-benchmark.md): Win32
