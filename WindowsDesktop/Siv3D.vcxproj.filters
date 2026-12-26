@@ -5079,6 +5079,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\Triangulate.hpp">
       <Filter>src\Siv3D\Polygon</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Polygon\PolygonValidation.hpp">
+      <Filter>src\Siv3D\Polygon</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\SimpleGUI\ProgressBarFill.hpp">
       <Filter>src\Siv3D\SimpleGUI</Filter>
     </ClInclude>
@@ -8988,6 +8991,9 @@
       <Filter>src\Siv3D\PolygonFailureType</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Polygon\Triangulate.cpp">
+      <Filter>src\Siv3D\Polygon</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Polygon\PolygonValidation.cpp">
       <Filter>src\Siv3D\Polygon</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\GeoJSON\GeoJSONParser.cpp">

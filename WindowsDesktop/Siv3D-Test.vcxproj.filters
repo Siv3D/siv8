@@ -841,6 +841,9 @@
     <ClCompile Include="..\Test\Test_Polygon.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_PolygonValidation.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Geometry2D_PoleOfInaccessibility.cpp">
       <Filter>Test</Filter>
     </ClCompile>

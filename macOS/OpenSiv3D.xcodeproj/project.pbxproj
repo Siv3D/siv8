@@ -99,6 +99,7 @@
 		FDF81B31133E4B7389CBBAD0 /* Test_ParseInt.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 92BD281B1DD44680805B0DA7 /* Test_ParseInt.cpp */; };
 		46C07A8DCD8D4D33B8AD3796 /* Test_Miniaudio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 79B95FB7A8D442C99217B6C1 /* Test_Miniaudio.cpp */; };
 		3D8E6E0EF9D84CBFA3FFFDC8 /* Test_Polygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0D48862E5BEF40D286027DD5 /* Test_Polygon.cpp */; };
+		438B16690EAE2076A8465BA1 /* Test_PolygonValidation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 41C58936978B335955F9043A /* Test_PolygonValidation.cpp */; };
 		40FCEB7BAE3F41DCA87D5C72 /* SivMat4x4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 46305B1AE1A34B1EAE862643 /* SivMat4x4.cpp */; };
 		422B87D666EA4B6F831E31FF /* Test_MetalShader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */; };
 		42D32438FF254CFB91AEC911 /* MetalFrameContext.mm in Sources */ = {isa = PBXBuildFile; fileRef = 288B73B82D6A4999946C5A71 /* MetalFrameContext.mm */; };
@@ -1269,8 +1270,10 @@
 		F95122572CB8239800151291 /* PolygonDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F951224E2CB8239800151291 /* PolygonDetail.hpp */; };
 		F95122582CB8239800151291 /* SivPolygon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F951224F2CB8239800151291 /* SivPolygon.cpp */; };
 		F95122592CB8239800151291 /* Triangulate.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F95122502CB8239800151291 /* Triangulate.cpp */; };
+		BC1C4DAEFBA2CC626988D150 /* PolygonValidation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BA6FDB393B6CA0DAA460983A /* PolygonValidation.cpp */; };
 		4DD1F39BDF124D218F676F22 /* EarcutIndices.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7C428B0915A847E790AA5D4F /* EarcutIndices.hpp */; };
 		F951225A2CB8239800151291 /* Triangulate.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F95122512CB8239800151291 /* Triangulate.hpp */; };
+		39B3AD1C55BA5177BC9C80F6 /* PolygonValidation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 78AB702F38D2FDB641B36BB1 /* PolygonValidation.hpp */; };
 		F95289C72B9FEA0D00222F45 /* GLFW.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F95289C42B9FEA0D00222F45 /* GLFW.hpp */; };
 		F9528A872BA018CF00222F45 /* WindowTitle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9528A852BA018CE00222F45 /* WindowTitle.hpp */; };
 		F9528A882BA018CF00222F45 /* WindowTitle.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9528A862BA018CF00222F45 /* WindowTitle.cpp */; };
@@ -3468,6 +3471,7 @@
 		0AD900A8EA1C43CFBF25D254 /* BoundaryGeometry.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = BoundaryGeometry.hpp; sourceTree = "<group>"; };
 		0D15A455331848599026324A /* Quaternion.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Quaternion.hpp; sourceTree = "<group>"; };
 		0D48862E5BEF40D286027DD5 /* Test_Polygon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Polygon.cpp; sourceTree = "<group>"; };
+		41C58936978B335955F9043A /* Test_PolygonValidation.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_PolygonValidation.cpp; sourceTree = "<group>"; };
 		0F487CCABD204C60AF81A919 /* SimplifyLineString.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SimplifyLineString.hpp; sourceTree = "<group>"; };
 		0FD5A99A48BD46F9B3ADA741 /* Test_Geometry2D_ContainsOverlaps_MemberAvailability.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Geometry2D_ContainsOverlaps_MemberAvailability.cpp; sourceTree = "<group>"; };
 		10054A3EC0A44694AD05344E /* Siv3DTestFramework.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Siv3DTestFramework.hpp; sourceTree = "<group>"; };
@@ -4739,8 +4743,10 @@
 		F951224E2CB8239800151291 /* PolygonDetail.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolygonDetail.hpp; sourceTree = "<group>"; };
 		F951224F2CB8239800151291 /* SivPolygon.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivPolygon.cpp; sourceTree = "<group>"; };
 		F95122502CB8239800151291 /* Triangulate.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Triangulate.cpp; sourceTree = "<group>"; };
+		BA6FDB393B6CA0DAA460983A /* PolygonValidation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = PolygonValidation.cpp; sourceTree = "<group>"; };
 		7C428B0915A847E790AA5D4F /* EarcutIndices.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = EarcutIndices.hpp; sourceTree = "<group>"; };
 		F95122512CB8239800151291 /* Triangulate.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Triangulate.hpp; sourceTree = "<group>"; };
+		78AB702F38D2FDB641B36BB1 /* PolygonValidation.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolygonValidation.hpp; sourceTree = "<group>"; };
 		F95289C42B9FEA0D00222F45 /* GLFW.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GLFW.hpp; sourceTree = "<group>"; };
 		F9528A852BA018CE00222F45 /* WindowTitle.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = WindowTitle.hpp; sourceTree = "<group>"; };
 		F9528A862BA018CF00222F45 /* WindowTitle.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = WindowTitle.cpp; sourceTree = "<group>"; };
@@ -7450,6 +7456,7 @@
 				37B19946552E772146018900 /* Test_ArrayLike.cpp */,
 				A313451F7F14915A56D7CF7F /* Test_DisjointSet.cpp */,
 				0D48862E5BEF40D286027DD5 /* Test_Polygon.cpp */,
+				41C58936978B335955F9043A /* Test_PolygonValidation.cpp */,
 				427183128F20406C94B67D32 /* Test_Geometry2D_Polygon.cpp */,
 				CFE38549A7334054A4EBBA09 /* Test_Geometry2D_PoleOfInaccessibility.cpp */,
 				7049E7E4F7F14E7196743E3C /* Test_LineBufferPolygon.cpp */,
@@ -10903,6 +10910,7 @@
 				F951224D2CB8239800151291 /* PolygonDetail.cpp */,
 				F951224F2CB8239800151291 /* SivPolygon.cpp */,
 				F95122502CB8239800151291 /* Triangulate.cpp */,
+				BA6FDB393B6CA0DAA460983A /* PolygonValidation.cpp */,
 				F951224B2CB8239800151291 /* ClosedLineString.hpp */,
 				745386872AB24696BE4F23E9 /* BoostGeometryBuffer.hpp */,
 				F951224C2CB8239800151291 /* GeometryCommon.hpp */,
@@ -10910,6 +10918,7 @@
 				F951224E2CB8239800151291 /* PolygonDetail.hpp */,
 				7C428B0915A847E790AA5D4F /* EarcutIndices.hpp */,
 				F95122512CB8239800151291 /* Triangulate.hpp */,
+				78AB702F38D2FDB641B36BB1 /* PolygonValidation.hpp */,
 				6360779D59BA45A4BFE36368 /* TriangleFan.hpp */,
 			);
 			path = Polygon;
@@ -16563,6 +16572,7 @@
 				F9D41B892C56057700290998 /* Stripe.hpp in Headers */,
 				4DD1F39BDF124D218F676F22 /* EarcutIndices.hpp in Headers */,
 				F951225A2CB8239800151291 /* Triangulate.hpp in Headers */,
+				39B3AD1C55BA5177BC9C80F6 /* PolygonValidation.hpp in Headers */,
 				C562574CE0654E65806F83B9 /* TriangleFan.hpp in Headers */,
 				B8B76C6166CE42CA857E876A /* ProgressBarFill.hpp in Headers */,
 				5935A2DC86CB4A5290598C0E /* EllipseGeometry.hpp in Headers */,
@@ -17379,6 +17389,7 @@
 				DA189FA09D6408CF59D62202 /* Test_ArrayLike.cpp in Sources */,
 				184A2FF02587E88823E7452F /* Test_DisjointSet.cpp in Sources */,
 				3D8E6E0EF9D84CBFA3FFFDC8 /* Test_Polygon.cpp in Sources */,
+				438B16690EAE2076A8465BA1 /* Test_PolygonValidation.cpp in Sources */,
 				920E5794B6C44B628B9F7904 /* Test_Geometry2D_Polygon.cpp in Sources */,
 				F1EB75DD2D85456DA1976DE2 /* Test_Geometry2D_PoleOfInaccessibility.cpp in Sources */,
 				20DCB0E4E3634E269B8D9992 /* Test_LineBufferPolygon.cpp in Sources */,
@@ -17977,6 +17988,7 @@
 				F96F95F62C359EB80033353E /* SivInputDeviceType.cpp in Sources */,
 				F9070DBC2B9F175E00383E4D /* SivDate.cpp in Sources */,
 				F95122592CB8239800151291 /* Triangulate.cpp in Sources */,
+				BC1C4DAEFBA2CC626988D150 /* PolygonValidation.cpp in Sources */,
 				F934BD892BF881110003EAD5 /* ShaderFactory.mm in Sources */,
 				F9B7D9FB2D8C729A002ABACE /* BCnDecoder.cpp in Sources */,
 				F9B7D9FC2D8C729A002ABACE /* BCnEncoder.cpp in Sources */,

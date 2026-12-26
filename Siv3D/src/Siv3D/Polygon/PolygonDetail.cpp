@@ -901,17 +901,14 @@ namespace s3d
 			return none;
 		}
 
-		// Reuse one converted geometry for all topology checks. Swapping a batch
-		// back restores the accepted geometry.
-		auto polygon = detail::ToCwOpenPolygon(outer, holes);
+		// Reuse the output rings for validation. Swapping a batch back restores the accepted geometry.
+		auto polygon = MakePolygonData(outer, holes);
 		auto SwapChanges = [&](const size_t begin, const size_t end)
 		{
 			for (size_t i = begin; i < end; ++i)
 			{
 				auto& change = changes[i];
-				Array<Vec2>& ring = ((change.index == 0)
-					? static_cast<Array<Vec2>&>(polygon.outer())
-					: static_cast<Array<Vec2>&>(polygon.inners()[change.index - 1]));
+				Array<Vec2>& ring = ((change.index == 0) ? polygon.outer : polygon.inners[change.index - 1]);
 				ring.swap(change.vertices);
 			}
 		};
@@ -923,7 +920,7 @@ namespace s3d
 			const auto [begin, end] = batches.back();
 			batches.pop_back();
 			SwapChanges(begin, end);
-			if (detail::ValidatePolygon(polygon) == PolygonFailureType::Ok)
+			if (detail::ValidatePolygon(polygon.outer, polygon.inners) == PolygonFailureType::Ok)
 			{
 				changed = true;
 				continue;
@@ -944,14 +941,7 @@ namespace s3d
 			return none;
 		}
 
-		PolygonData result;
-		result.outer = std::move(polygon.outer());
-		result.inners.reserve(polygon.inners().size());
-		for (auto& hole : polygon.inners())
-		{
-			result.inners.emplace_back(std::move(hole));
-		}
-		return result;
+		return polygon;
 	}
 
 	////////////////////////////////////////////////////////////////

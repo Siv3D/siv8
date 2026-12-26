@@ -10,13 +10,12 @@
 //-----------------------------------------------
 
 # include "GeometryCommon.hpp"
+# include "PolygonValidation.hpp"
 # include <Siv3D/HashSet.hpp>
 # include <algorithm>
 
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4100 5311)
 # include <boost/geometry/algorithms/correct.hpp>
-# include <boost/geometry/algorithms/is_valid.hpp>
-# include <boost/geometry/algorithms/validity_failure_type.hpp>
 
 // Operations used by the dissolve extension.
 # include <boost/geometry/algorithms/area.hpp>
@@ -40,50 +39,10 @@ namespace s3d
 			return (HashSet<Vec2>{ points.begin(), points.end() }.size() != points.size());
 		}
 
-		[[nodiscard]]
-		static constexpr PolygonFailureType ToPolygonFailureType(const boost::geometry::validity_failure_type failure) noexcept
-		{
-			// https://www.boost.org/doc/libs/1_84_0/libs/geometry/doc/html/geometry/reference/enumerations/validity_failure_type.html
-			switch (failure)
-			{
-			case boost::geometry::no_failure:
-				return PolygonFailureType::Ok;
-			case boost::geometry::failure_few_points:
-				return PolygonFailureType::FewPoints;
-			case boost::geometry::failure_wrong_topological_dimension:
-				return PolygonFailureType::WrongTopologicalDimension;
-			case boost::geometry::failure_spikes:
-				return PolygonFailureType::Spikes;
-			case boost::geometry::failure_duplicate_points:
-				return PolygonFailureType::DuplicatePoints;
-			case boost::geometry::failure_not_closed:
-				return PolygonFailureType::NotClosed;
-			case boost::geometry::failure_self_intersections:
-				return PolygonFailureType::SelfIntersections;
-			case boost::geometry::failure_wrong_orientation:
-				return PolygonFailureType::WrongOrientation;
-			case boost::geometry::failure_interior_rings_outside:
-				return PolygonFailureType::InteriorRingsOutside;
-			case boost::geometry::failure_nested_interior_rings:
-				return PolygonFailureType::NestedInteriorRings;
-			case boost::geometry::failure_disconnected_interior:
-				return PolygonFailureType::DisconnectedInterior;
-			case boost::geometry::failure_intersecting_interiors:
-				return PolygonFailureType::IntersectingInteriors;
-			case boost::geometry::failure_wrong_corner_order:
-				return PolygonFailureType::WrongCornerOrder;
-			case boost::geometry::failure_invalid_coordinate:
-				return PolygonFailureType::InvalidCoordinate;
-			default:
-				return PolygonFailureType::Unknown;
-			}
-		}
-
 		template <class InnerRing>
 		[[nodiscard]]
 		PolygonFailureType ValidateRings(const std::span<const Vec2> outer, const Array<InnerRing>& holes)
 		{
-			// boost::geometry::is_valid() が検出しない、非連続な頂点の重複も検査する。
 			if (HasDuplicatePoints(outer))
 			{
 				return PolygonFailureType::DuplicatePoints;
@@ -105,12 +64,27 @@ namespace s3d
 			return PolygonFailureType::Ok;
 		}
 
+		template <class InnerRing>
 		[[nodiscard]]
-		PolygonFailureType ValidateTopology(const CwOpenPolygon& polygon)
+		PolygonFailureType ValidatePolygonRings(const std::span<const Vec2> outer, const Array<InnerRing>& holes)
 		{
-			boost::geometry::validity_failure_type failure = boost::geometry::no_failure;
-			boost::geometry::is_valid(polygon, failure);
-			return ToPolygonFailureType(failure);
+			if (const auto failure = ValidateRings(outer, holes); failure != PolygonFailureType::Ok)
+			{
+				return failure;
+			}
+
+			if (holes.isEmpty())
+			{
+				return detail::ValidateRingTopology({ &outer, 1 });
+			}
+
+			Array<std::span<const Vec2>> rings{ Arg::reserve = (holes.size() + 1) };
+			rings.push_back(outer);
+			for (const auto& hole : holes)
+			{
+				rings.emplace_back(hole);
+			}
+			return detail::ValidateRingTopology(rings);
 		}
 	}
 
@@ -182,22 +156,12 @@ namespace s3d
 
 		PolygonFailureType ValidatePolygon(const std::span<const Vec2> outer, const Array<Array<Vec2>>& holes)
 		{
-			if (const auto failure = ValidateRings(outer, holes); failure != PolygonFailureType::Ok)
-			{
-				return failure;
-			}
-
-			return ValidateTopology(ToCwOpenPolygon(outer, holes));
+			return ValidatePolygonRings(outer, holes);
 		}
 
 		PolygonFailureType ValidatePolygon(const CwOpenPolygon& polygon)
 		{
-			if (const auto failure = ValidateRings(polygon.outer(), polygon.inners()); failure != PolygonFailureType::Ok)
-			{
-				return failure;
-			}
-
-			return ValidateTopology(polygon);
+			return ValidatePolygonRings(std::span<const Vec2>{ polygon.outer() }, polygon.inners());
 		}
 
 		CwOpenMultiPolygon CorrectPolygonRings(const std::span<const Vec2> outer, const Array<Array<Vec2>>& holes)

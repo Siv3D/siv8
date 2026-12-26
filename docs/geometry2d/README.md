@@ -132,11 +132,27 @@ uses this path to build polygons from font outlines.
 [Boolean operations](../../Siv3D/include/Siv3D/Geometry2D/PolygonBoolean.hpp)
 combine regions of existing polygons and rectangles.
 
+[Polygon validation](../../Siv3D/src/Siv3D/Polygon/PolygonValidation.cpp)
+borrows the outer ring and holes. This also lets [simplification](../../Siv3D/src/Siv3D/Polygon/PolygonDetail.cpp)
+check tentative edits directly on its output rings. Near collinearity, allow
+for the rounding of each coordinate independently. For example, translating
+a thin triangle along its horizontal base should not change the precision
+of its height. Rotation can move a contact slightly off an edge, and gaps
+within rounding error may be classified as contacts.
+
+After excluding crossings, overlaps and nested holes, a cycle of rings
+and distinct contact points separates the interior. Several rings meeting
+at one point contribute only one contact node. Connecting every pair of
+rings directly would spuriously reject this case. When measuring
+[validation](../../Test/Test_PolygonValidation.cpp), include dense smooth
+contours as well as shapes with many holes or long overlapping edge bounds.
+The former benefit from merging ordered runs, while the latter can spend
+most of their time in pairwise checks.
+
 [LineString buffers](../../Siv3D/src/Siv3D/Polygon/LineStringBuffer.cpp)
 and [`Or(MultiPolygon, Polygon)`](../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PolygonBoolean.cpp)
 validate the [temporary output rings](../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)
-before building a `Polygon`. This avoids copying the vertices back into a
-second Boost.Geometry polygon for validation. Remove one repeated closing
+before building a `Polygon`. Remove one repeated closing
 point before checking each ring, so validation sees exactly the vertices
 that will be triangulated. Only the line buffer also removes consecutive
 duplicates and discards holes with fewer than three vertices. Applying that
