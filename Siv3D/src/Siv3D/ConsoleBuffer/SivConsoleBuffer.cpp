@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <utility>
 # include <Siv3D/ConsoleBuffer.hpp>
 # include <Siv3D/Console.hpp>
 
@@ -22,23 +23,21 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		ConsoleBuffer::ConsoleBuffer()
-			: formatData{ std::make_unique<FormatData>() } {}
-
 		ConsoleBuffer::ConsoleBuffer(ConsoleBuffer&& other) noexcept
-			: formatData{ std::move(other.formatData) } {}
+			: m_formatData{ std::move(other.m_formatData) }
+			, m_active{ std::exchange(other.m_active, false) } {}
 
 		ConsoleBuffer::ConsoleBuffer(const char32* s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		ConsoleBuffer::ConsoleBuffer(const StringView s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		ConsoleBuffer::ConsoleBuffer(const String& s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		ConsoleBuffer::ConsoleBuffer(String&& s)
-			: formatData{ std::make_unique<FormatData>(std::move(s)) } {}
+			: m_formatData{ std::move(s) } {}
 			
 		////////////////////////////////////////////////////////////////
 		//
@@ -48,9 +47,9 @@ namespace s3d
 
 		ConsoleBuffer::~ConsoleBuffer()
 		{
-			if (formatData)
+			if (m_active)
 			{
-				Console.writeln(formatData->string);
+				Console.writeln(m_formatData.string);
 			}
 		}
 			
@@ -62,19 +61,19 @@ namespace s3d
 
 		ConsoleBuffer& ConsoleBuffer::operator <<(const char32* s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 
 		ConsoleBuffer& ConsoleBuffer::operator <<(const StringView s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 
 		ConsoleBuffer& ConsoleBuffer::operator <<(const String& s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 	}

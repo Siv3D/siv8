@@ -23,7 +23,7 @@ namespace s3d
 
 		ConsoleBuffer& ConsoleBuffer::operator <<(const Concept::Formattable auto& value)
 		{
-			Formatter(*formatData, value);
+			Formatter(m_formatData, value);
 			return *this;
 		}
 	}

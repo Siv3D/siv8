@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <memory>
 # include "FormatData.hpp"
 # include "Formatter.hpp"
 
@@ -20,15 +19,13 @@ namespace s3d
 	{
 		struct LoggerBuffer
 		{
-			std::unique_ptr<FormatData> formatData;
-
 			////////////////////////////////////////////////////////////////
 			//
 			//	(constructor)
 			//
 			////////////////////////////////////////////////////////////////
 
-			LoggerBuffer();
+			LoggerBuffer() = default;
 
 			LoggerBuffer(LoggerBuffer&& other) noexcept;
 
@@ -64,6 +61,12 @@ namespace s3d
 
 			template <class Type>
 			LoggerBuffer& operator <<(const Type& value) = delete;
+
+		private:
+
+			FormatData m_formatData;
+
+			bool m_active = true;
 		};
 	}
 }

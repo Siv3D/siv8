@@ -15,6 +15,16 @@
 
 namespace
 {
+	struct CaptureFormattedText
+	{
+		String& text;
+
+		friend void Formatter(FormatData& data, const CaptureFormattedText& capture)
+		{
+			capture.text = data.string;
+		}
+	};
+
 	Image RenderPrint()
 	{
 		const RenderTexture canvas{ Size{ 160, 96 }, Palette::Black };
@@ -35,7 +45,10 @@ namespace
 			auto owner = std::move(source);
 			owner << U" + " << 1;
 		}
-		output << U"";
+		{
+			auto source = (output << U"");
+			auto owner = std::move(source);
+		}
 		return capture.str();
 	}
 }
@@ -82,7 +95,17 @@ TEST_CASE("ConsoleBuffer.move_and_chain")
 
 TEST_CASE("LoggerBuffer.move_and_chain")
 {
+	// Windows sends logs directly to the debugger, so inspect the text before output.
+	String text;
+	auto source = (Logger << 42);
+	auto owner = std::move(source);
+	owner << U" + " << 1 << CaptureFormattedText{ text };
+	CHECK(text == U"42 + 1");
+}
+
 # if SIV3D_PLATFORM(MACOS) || SIV3D_PLATFORM(LINUX)
+TEST_CASE("LoggerBuffer.output")
+{
 	const auto level = Logger.getOutputLevel();
 	const ScopeExit restore{ [level] { Logger.setOutputLevel(level); } };
 	Logger.setOutputLevel(LogLevel::App);
@@ -90,13 +113,5 @@ TEST_CASE("LoggerBuffer.move_and_chain")
 	CHECK(std::ranges::count(output, '\n') == 2);
 	CHECK(output.contains("[log] 42 + 1\n"));
 	CHECK(output.ends_with("[log] \n"));
-# else
-	// Windows sends logs directly to the debugger.
-	auto source = (Logger << 42);
-	auto owner = std::move(source);
-	owner << U" + " << 1;
-	CHECK_FALSE(source.formatData);
-	REQUIRE(owner.formatData);
-	CHECK(owner.formatData->string == U"42 + 1");
-# endif
 }
+# endif
