@@ -9,15 +9,23 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/EngineOption.hpp>
+# include "EngineOptions.hpp"
 
 namespace s3d
 {
-	// 他の翻訳単位で SIV3D_SET() が実行される前に既定値を確定する。
-	constinit EngineOptions g_engineOptions;
+	namespace
+	{
+		// 他の翻訳単位で SIV3D_SET() が実行される前に既定値を確定する。
+		constinit EngineOptions g_engineOptions;
+	}
 
 	namespace Internal
 	{
+		EngineOptions GetEngineOptions() noexcept
+		{
+			return g_engineOptions;
+		}
+
 		int32 SetEngineOption(const EngineOption::D3D11Driver value) noexcept
 		{
 			g_engineOptions.d3d11Driver = value;

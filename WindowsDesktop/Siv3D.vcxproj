@@ -1265,6 +1265,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\IEffectGroup.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Emoji\CEmoji.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Emoji\IEmoji.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\EngineOption\EngineOptions.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\EngineResource\CEngineResource.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\EngineResource\IEngineResource.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\EngineShader\IEngineShader.hpp" />

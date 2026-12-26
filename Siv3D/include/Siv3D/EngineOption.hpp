@@ -15,13 +15,14 @@
 namespace s3d
 {
 	/// @brief エンジンの起動時の設定
-	/// @remark `Main()` の外で `SIV3D_SET()` に渡して指定します。実行中には変更できません。
+	/// @remark `Main.cpp` の名前空間スコープ（`Main()` の外）で、変更する項目ごとに 1 回だけ `SIV3D_SET()` で指定します。
+	/// @remark 実行中には変更できません。
 	struct EngineOption
 	{
 		/// @brief Direct3D 11 ドライバーの種類 (Windows 版)
 		enum class D3D11Driver : uint8
 		{
-			/// @brief ハードウェア
+			/// @brief ハードウェア（デフォルト）
 			Hardware,
 
 			/// @brief ハードウェア (iGPU 優先)
@@ -51,23 +52,19 @@ namespace s3d
 		};
 	};
 
-	struct EngineOptions
-	{
-		EngineOption::D3D11Driver d3d11Driver	= EngineOption::D3D11Driver::Hardware;
-
-		EngineOption::FramePacing framePacing	= EngineOption::FramePacing::Smooth;
-	};
-
 	namespace Internal
 	{
 		int32 SetEngineOption(EngineOption::D3D11Driver) noexcept;
 
 		int32 SetEngineOption(EngineOption::FramePacing) noexcept;
 	}
-
-	extern EngineOptions g_engineOptions;
 }
 
-# define SIV3D_COMBINE_(X,Y) X##Y
-# define SIV3D_COMBINE(X,Y) SIV3D_COMBINE_(X,Y)
-# define SIV3D_SET(value) const s3d::int32 SIV3D_COMBINE(siv3d_engine_otpion_,__LINE__) = s3d::Internal::SetEngineOption(value);
+# define SIV3D_COMBINE_(X, Y) X##Y
+# define SIV3D_COMBINE(X, Y) SIV3D_COMBINE_(X, Y)
+
+// 空の名前空間定義で関数内・クラス内での使用を禁止し、変数宣言は呼び出し側の ; で終える。
+# define SIV3D_SET(value) \
+	namespace {} \
+	[[maybe_unused]] const ::s3d::int32 SIV3D_COMBINE(siv3d_engine_option_, __COUNTER__) \
+		= ::s3d::Internal::SetEngineOption(value)

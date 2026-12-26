@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "CRenderer_D3D11.hpp"
-# include <Siv3D/EngineOption.hpp>
+# include <Siv3D/EngineOption/EngineOptions.hpp>
 # include <Siv3D/WindowState.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/Texture/D3D11/CTexture_D3D11.hpp>
@@ -87,12 +87,13 @@ namespace s3d
 		m_pTexture		= static_cast<CTexture_D3D11*>(SIV3D_ENGINE(Texture));
 		m_pRenderer2D	= static_cast<CRenderer2D_D3D11*>(SIV3D_ENGINE(Renderer2D));
 
-		m_device.init();
+		const EngineOptions options = Internal::GetEngineOptions();
+		m_device.init(options.d3d11Driver);
 
 		const HWND hWnd = static_cast<HWND>(SIV3D_ENGINE(Window)->getHandle());
 		const Size windowFrameBufferSize = SIV3D_ENGINE(Window)->getState().frameBufferSize;
 
-		m_swapChain.init(hWnd, m_device.getDXGIFactory2(), m_device.getDevice(), windowFrameBufferSize, g_engineOptions.framePacing);
+		m_swapChain.init(hWnd, m_device.getDXGIFactory2(), m_device.getDevice(), windowFrameBufferSize, options.framePacing);
 		m_backBuffer.init(m_device, m_swapChain.getSwapChain1(), this);
 		m_blendState.init(m_device);
 		m_rasterizerState.init(m_device);

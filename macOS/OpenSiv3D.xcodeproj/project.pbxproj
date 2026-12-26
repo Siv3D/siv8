@@ -211,7 +211,7 @@
 		AC39F10246D748B290BDF001 /* Weave.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AC39F10246D748B290BDF002 /* Weave.hpp */; };
 		B26BDF0C4E985B554301C746 /* Mesh3DGenerators.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0A9E90C38E2B9E965CA76FA /* Mesh3DGenerators.hpp */; };
 		B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */; };
-		C7A9EF2CE2A6DA58638A8E2D /* Test_EngineOption.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */; };
+		C7A9EF2CE2A6DA58638A8E2D /* Test_EngineOption.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		B4A8FD182A415BDCA508BBDA /* Test_Mesh3DUV.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D5B0EAB9AC15900C4E381717 /* Test_Mesh3DUV.cpp */; };
 		B9E12327D2D6400894431833 /* SivSimdFloat4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E1920A054F3542BCA1B99FC2 /* SivSimdFloat4.cpp */; };
 		75ABFFAA8FF72060F953EEFF /* Test_DrawableText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */; };
@@ -1058,6 +1058,7 @@
 		F934BD932BF8824B0003EAD5 /* CEngineShader_Metal.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F934BD8E2BF8824B0003EAD5 /* CEngineShader_Metal.hpp */; };
 		F934BD942BF8824B0003EAD5 /* EngineShaderFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F934BD902BF8824B0003EAD5 /* EngineShaderFactory.cpp */; };
 		F934BD9B2BFA59000003EAD5 /* SivGraphics.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F934BD952BFA59000003EAD5 /* SivGraphics.cpp */; };
+		A0FAC0A70BD34F47A74F4BBC /* EngineOptions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BA7EFAAB58384EE1AA76F817 /* EngineOptions.hpp */; };
 		F934BD9C2BFA59000003EAD5 /* SivEngineOption.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F934BD972BFA59000003EAD5 /* SivEngineOption.cpp */; };
 		F934BD9D2BFA59000003EAD5 /* SivHLSL.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F934BD992BFA59000003EAD5 /* SivHLSL.cpp */; };
 		F934BD9F2BFA59320003EAD5 /* HLSL.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F934BD9E2BFA59320003EAD5 /* HLSL.hpp */; };
@@ -4552,6 +4553,7 @@
 		F934BD8E2BF8824B0003EAD5 /* CEngineShader_Metal.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = CEngineShader_Metal.hpp; sourceTree = "<group>"; };
 		F934BD902BF8824B0003EAD5 /* EngineShaderFactory.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = EngineShaderFactory.cpp; sourceTree = "<group>"; };
 		F934BD952BFA59000003EAD5 /* SivGraphics.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivGraphics.cpp; sourceTree = "<group>"; };
+		BA7EFAAB58384EE1AA76F817 /* EngineOptions.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = EngineOptions.hpp; sourceTree = "<group>"; };
 		F934BD972BFA59000003EAD5 /* SivEngineOption.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivEngineOption.cpp; sourceTree = "<group>"; };
 		F934BD992BFA59000003EAD5 /* SivHLSL.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivHLSL.cpp; sourceTree = "<group>"; };
 		F934BD9E2BFA59320003EAD5 /* HLSL.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = HLSL.hpp; sourceTree = "<group>"; };
@@ -10572,6 +10574,7 @@
 		F934BD982BFA59000003EAD5 /* EngineOption */ = {
 			isa = PBXGroup;
 			children = (
+				BA7EFAAB58384EE1AA76F817 /* EngineOptions.hpp */,
 				F934BD972BFA59000003EAD5 /* SivEngineOption.cpp */,
 			);
 			path = EngineOption;
@@ -15103,6 +15106,7 @@
 				F9528C632BC05B0200222F45 /* ImagePixelFormat.hpp in Headers */,
 				F9E5FCE72BC59EA00081A4F7 /* JSONIterator.hpp in Headers */,
 				F97203162BF09DD9000E21DD /* EngineOption.hpp in Headers */,
+				A0FAC0A70BD34F47A74F4BBC /* EngineOptions.hpp in Headers */,
 				F980C42D2C00D2B500A86B68 /* TriangleFillMode.hpp in Headers */,
 				F986059A2BE3314D006A4C0F /* CCursorStyle.hpp in Headers */,
 				F986FA6E2BCFB53B006A4C0F /* svginterface.h in Headers */,

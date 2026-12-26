@@ -15,7 +15,6 @@
 
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
-# include <Siv3D/ScopeExit.hpp>
 # include "D3D11TestHelper.hpp"
 # include <Siv3D/Renderer/D3D11/Device/D3D11Misc.hpp>
 # include <wrl/implements.h>
@@ -637,15 +636,12 @@ TEST_CASE("D3D11Device.no_driver_bypasses_the_minimum_requirements")
 
 TEST_CASE("D3D11Device.selected_immediate_context_supports_required_operations")
 {
-	const auto savedDriver = g_engineOptions.d3d11Driver;
-	ScopeExit restore = [savedDriver] { g_engineOptions.d3d11Driver = savedDriver; };
 	for (const auto driver : { EngineOption::D3D11Driver::Hardware, EngineOption::D3D11Driver::Hardware_FavorIntegrated,
 		EngineOption::D3D11Driver::WARP })
 	{
 		CAPTURE(static_cast<int32>(driver));
-		g_engineOptions.d3d11Driver = driver;
 		D3D11Device device;
-		device.init();
+		device.init(driver);
 		CHECK(device.getDevice()->GetFeatureLevel() >= D3D_FEATURE_LEVEL_11_0);
 		REQUIRE(device.getContext() != nullptr);
 		ComPtr<ID3D11DeviceContext> immediate;
@@ -701,14 +697,11 @@ TEST_CASE("D3D11Device.gpu_memory_info")
 
 TEST_CASE("D3D11Device.swapchain_factory_belongs_to_the_created_device")
 {
-	const auto savedDriver = g_engineOptions.d3d11Driver;
-	ScopeExit restore = [savedDriver] { g_engineOptions.d3d11Driver = savedDriver; };
 	for (const auto driver : { EngineOption::D3D11Driver::Hardware, EngineOption::D3D11Driver::WARP })
 	{
 		CAPTURE(static_cast<int32>(driver));
-		g_engineOptions.d3d11Driver = driver;
 		D3D11Device device;
-		device.init();
+		device.init(driver);
 		if (driver == EngineOption::D3D11Driver::WARP)
 		{
 			CHECK_FALSE(device.getGPUMemoryInfo());

@@ -11,7 +11,6 @@
 
 # include "D3D11Device.hpp"
 # include <Siv3D/DLL.hpp>
-# include <Siv3D/EngineOption.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include "D3D11Misc.hpp"
@@ -69,7 +68,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void D3D11Device::init()
+	void D3D11Device::init(const EngineOption::D3D11Driver targetDriverType)
 	{
 		LOG_SCOPED_DEBUG("D3D11Device::init()");
 
@@ -92,8 +91,6 @@ namespace s3d
 		CreateDXGIFactories(pCreateDXGIFactory1, factory2, factory6);
 
 		{
-			const EngineOption::D3D11Driver targetDriverType = g_engineOptions.d3d11Driver;
-
 			const DXGI_GPU_PREFERENCE preference = ((targetDriverType == EngineOption::D3D11Driver::Hardware_FavorIntegrated)
 				? DXGI_GPU_PREFERENCE_MINIMUM_POWER : DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE);
 

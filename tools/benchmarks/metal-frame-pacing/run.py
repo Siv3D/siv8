@@ -35,8 +35,8 @@ def build(work, log, modes, long_cooldown):
         raise ValueError("Build the current Release engine first with CONFIGURATION=Release ./macOS/run-tests.sh")
 
     libraries, shaders = app.project_inputs(products)
-    flags = [*check.compiler_command("macos"), "-Os", "-DNDEBUG"]
     src = ROOT / "Siv3D/src"
+    flags = [*check.compiler_command("macos"), "-Os", "-DNDEBUG", "-I", src]
     mac = src / "Siv3D-Platform/macOS"
     # Override only the two instrumented translation units before linking the archive.
     objects = []
@@ -45,7 +45,7 @@ def build(work, log, modes, long_cooldown):
         obj = work / (source.stem + ".o")
         app.build_step(log, source.name, [
             *flags, "-DSIV3D_METAL_PACING_BENCHMARK", "-D_GLFW_COCOA",
-            "-I", HERE, "-I", src, "-I", mac, "-I", src / "Siv3D-Platform/macOS_Linux",
+            "-I", HERE, "-I", mac, "-I", src / "Siv3D-Platform/macOS_Linux",
             "-I", src / "ThirdParty", "-c", source, "-o", obj])
         objects.append(obj)
 

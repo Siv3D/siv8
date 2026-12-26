@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/EngineOption.hpp>
 # include <Siv3D/GPUMemoryInfo.hpp>
 # include <Siv3D/Optional.hpp>
 # include "D3D11DeviceInfo.hpp"
@@ -21,7 +22,7 @@ namespace s3d
 	{
 	public:
 
-		void init();
+		void init(EngineOption::D3D11Driver targetDriverType);
 
 		[[nodiscard]]
 		Optional<GPUMemoryInfo> getGPUMemoryInfo() const noexcept;

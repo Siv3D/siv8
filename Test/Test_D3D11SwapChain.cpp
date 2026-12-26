@@ -13,6 +13,7 @@
 
 # if SIV3D_PLATFORM(WINDOWS)
 
+# include <Siv3D/EngineOption/EngineOptions.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Renderer/D3D11/D3D11Diagnostics.hpp>
 # include <Siv3D/Renderer/D3D11/SwapChain/D3D11SwapChain.hpp>

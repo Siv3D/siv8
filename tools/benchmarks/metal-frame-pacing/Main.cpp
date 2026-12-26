@@ -1,4 +1,5 @@
 # include <Siv3D.hpp>
+# include <Siv3D/EngineOption/EngineOptions.hpp>
 # include "MetalPacingBenchmark.hpp"
 # include <chrono>
 # include <cmath>
@@ -73,7 +74,8 @@ void Main()
 		constexpr auto ExpectedDriver = EngineOption::D3D11Driver::Hardware;
 		constexpr auto ExpectedPacing = EngineOption::FramePacing::Smooth;
 	# endif
-	if ((g_engineOptions.d3d11Driver != ExpectedDriver) || (g_engineOptions.framePacing != ExpectedPacing))
+	const auto options = Internal::GetEngineOptions();
+	if ((options.d3d11Driver != ExpectedDriver) || (options.framePacing != ExpectedPacing))
 	{
 		std::fputs("Unexpected engine options at startup\n", stderr);
 		return;

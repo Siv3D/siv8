@@ -4374,6 +4374,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\EngineOption.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\EngineOption\EngineOptions.hpp">
+      <Filter>src\Siv3D\EngineOption</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Renderer\D3D11\SwapChain\D3D11SwapChain.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\Renderer\D3D11\SwapChain</Filter>
     </ClInclude>

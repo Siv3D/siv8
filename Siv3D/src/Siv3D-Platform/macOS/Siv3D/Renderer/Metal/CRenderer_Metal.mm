@@ -11,7 +11,7 @@
 
 # include "CRenderer_Metal.hpp"
 # include "MetalFramePacingPolicy.hpp"
-# include <Siv3D/EngineOption.hpp>
+# include <Siv3D/EngineOption/EngineOptions.hpp>
 # if defined(SIV3D_METAL_PACING_BENCHMARK)
 # include <MetalPacingBenchmark.hpp>
 # endif
@@ -132,7 +132,7 @@ namespace s3d
 		GLFWwindow* glfwWindow = static_cast<GLFWwindow*>(SIV3D_ENGINE(Window)->getHandle());
 		m_metalWindow = ::glfwGetCocoaWindow(glfwWindow);
 
-		if (g_engineOptions.framePacing == EngineOption::FramePacing::Smooth)
+		if (Internal::GetEngineOptions().framePacing == EngineOption::FramePacing::Smooth)
 		{
 			m_fixedLimit = MetalFramePacingPolicy::RelaxedLimit;
 		}

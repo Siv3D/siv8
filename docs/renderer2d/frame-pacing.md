@@ -12,7 +12,10 @@ Windows と macOS は [FramePacing](../../Siv3D/include/Siv3D/EngineOption.hpp) 
 `LowLatency` では、負荷を検出するまでに表示が遅れることがある。軽負荷が続くと元の上限に戻すが、
 復帰直後に再び負荷がかかると、次の復帰までの時間を延ばす。
 両 API が数える対象は異なる。枚数は内部の調整値で、追加遅延やフレームレートを保証しない。
-`EngineOptions` のレイアウト変更を含むため、配布時にはヘッダとライブラリを揃えてアプリを再ビルドする。
+
+両レンダラーは `Main()` を呼ぶ前に[起動設定](../../Siv3D/src/Siv3D/EngineOption/SivEngineOption.cpp)を読み取る。
+設定の既定値には `constinit` を使い、別の翻訳単位の `SIV3D_SET` より先に初期化する。
+同じ項目を複数の翻訳単位で指定した場合、どの値が残るかは保証されない。
 
 ## Windows の初回待機と表示キュー
 

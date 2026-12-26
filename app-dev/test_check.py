@@ -118,6 +118,19 @@ class CompilerTests(unittest.TestCase):
         path.write_bytes(b"void Main() { s3d::Circle{}; }\n")
         self.invoke(path, expected=1)
 
+    def test_engine_option_scope(self):
+        path = self.root / "Main.cpp"
+        header = b"#include <Siv3D/EngineOption.hpp>\n"
+        driver = b"SIV3D_SET(s3d::EngineOption::D3D11Driver::WARP);"
+        pacing = b"SIV3D_SET(s3d::EngineOption::FramePacing::LowLatency);"
+        # Keep the declarations on one line to catch generated name collisions.
+        path.write_bytes(header + driver + b" " + pacing + b"\nvoid Main() {}\n")
+        self.invoke(path)
+        path.write_bytes(header + b"void Main() { " + pacing + b" }\n")
+        self.invoke(path, expected=1)
+        path.write_bytes(header + b"struct Settings { " + pacing + b" };\n")
+        self.invoke(path, expected=1)
+
     def test_cache_hit_rejection_and_fallback(self):
         path = self.root / "Main.cpp"
         code = b"#include <Siv3D.hpp>\nvoid Main() { Circle{ 20 }.draw(); }\n"
