@@ -15,7 +15,7 @@ TEST_CASE("EngineOption.defaults")
 {
 	const EngineOptions options;
 	CHECK(options.d3d11Driver == EngineOption::D3D11Driver::Hardware);
-	CHECK(options.framePacing == EngineOption::FramePacing::LowLatency);
+	CHECK(options.framePacing == EngineOption::FramePacing::Smooth);
 }
 
 TEST_CASE("EngineOption.each_setting_is_independent")
@@ -24,15 +24,15 @@ TEST_CASE("EngineOption.each_setting_is_independent")
 	const ScopeExit restore{ [&] { g_engineOptions = previous; } };
 
 	g_engineOptions = {};
-	Internal::SetEngineOption(EngineOption::FramePacing::Smooth);
-	CHECK(g_engineOptions.framePacing == EngineOption::FramePacing::Smooth);
+	Internal::SetEngineOption(EngineOption::FramePacing::LowLatency);
+	CHECK(g_engineOptions.framePacing == EngineOption::FramePacing::LowLatency);
 	CHECK(g_engineOptions.d3d11Driver == EngineOption::D3D11Driver::Hardware);
 
 	Internal::SetEngineOption(EngineOption::D3D11Driver::WARP);
-	CHECK(g_engineOptions.framePacing == EngineOption::FramePacing::Smooth);
+	CHECK(g_engineOptions.framePacing == EngineOption::FramePacing::LowLatency);
 	CHECK(g_engineOptions.d3d11Driver == EngineOption::D3D11Driver::WARP);
 
-	Internal::SetEngineOption(EngineOption::FramePacing::LowLatency);
-	CHECK(g_engineOptions.framePacing == EngineOption::FramePacing::LowLatency);
+	Internal::SetEngineOption(EngineOption::FramePacing::Smooth);
+	CHECK(g_engineOptions.framePacing == EngineOption::FramePacing::Smooth);
 	CHECK(g_engineOptions.d3d11Driver == EngineOption::D3D11Driver::WARP);
 }

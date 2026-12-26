@@ -67,13 +67,17 @@ namespace
 void Main()
 {
 	# if defined(SIV3D_BENCH_LOW_LATENCY)
-		if ((g_engineOptions.d3d11Driver != EngineOption::D3D11Driver::WARP)
-			|| (g_engineOptions.framePacing != EngineOption::FramePacing::LowLatency))
-		{
-			std::fputs("Startup options did not survive initialization\n", stderr);
-			return;
-		}
+		constexpr auto ExpectedDriver = EngineOption::D3D11Driver::WARP;
+		constexpr auto ExpectedPacing = EngineOption::FramePacing::LowLatency;
+	# else
+		constexpr auto ExpectedDriver = EngineOption::D3D11Driver::Hardware;
+		constexpr auto ExpectedPacing = EngineOption::FramePacing::Smooth;
 	# endif
+	if ((g_engineOptions.d3d11Driver != ExpectedDriver) || (g_engineOptions.framePacing != ExpectedPacing))
+	{
+		std::fputs("Unexpected engine options at startup\n", stderr);
+		return;
+	}
 
 	const auto& args = System::GetCommandLineArgs();
 	const int32 divisor = (args.contains(U"quick") ? 4 : 1);

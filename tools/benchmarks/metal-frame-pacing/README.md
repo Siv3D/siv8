@@ -16,11 +16,12 @@ and the test window visible on one display. Specify `--hz` only for a known fixe
 refresh rate. Omit it for ProMotion or other variable refresh rates.
 
 Each mode starts in a fresh process. The default order is `baseline` (bypass the extra
-presentation wait), `fixed2` (two pending drawables), `interval` (adapt without work
-timings), `default` (no startup option), and `smooth` (set `Smooth` at startup).
-Even rounds reverse the order. `--modes default explicit smooth --quick` checks
-startup including an explicit `LowLatency` selection alongside the independent
-`D3D11Driver` option (which has no effect on Metal). Short runs do not give
+presentation wait), `fixed2` (two pending drawables), `interval` (`LowLatency` without
+work timings), `explicit` (`LowLatency` with work timings), and `default` (no startup
+option, so `Smooth`). Even rounds reverse the order. Use
+`--modes default explicit smooth --quick` to check startup with no selection and
+both explicit settings. The `LowLatency` binary also sets the independent
+`D3D11Driver` option, which has no effect on Metal. Short runs do not give
 recovery enough time to settle. Use `--long-cooldown` to extend the
 light phase after mixed load from 180 to 600 frames without changing the spacing
 between the two heavy sections. Inspect the final `limit` before the next phase begins.

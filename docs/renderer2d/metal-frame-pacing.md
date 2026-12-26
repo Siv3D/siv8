@@ -1,13 +1,16 @@
 # D3D11 と Metal の入力遅延と表示間隔
 
-[起動設定](../../Siv3D/include/Siv3D/EngineOption.hpp)は `Main()` の外で選ぶ。通常の描画ループに変更は要らない。
+Windows と macOS の既定値は、表示間隔の安定を優先する `Smooth`。
+入力の反映を早めたい場合は、`Main()` の外で[起動設定](../../Siv3D/include/Siv3D/EngineOption.hpp)に `LowLatency` を指定する。
 
-| 用途 | 起動時の指定 | Windows の DXGI キュー上限 | macOS の表示待ち上限（VSync 有効時） |
+| 用途 | 起動時の指定 | Windows の実効上限（VSync 有効時） | macOS の表示待ち上限（VSync 有効時） |
 | --- | --- | --- | --- |
-| ポインタに追従する描画やアクションゲーム | 省略、または `SIV3D_SET(EngineOption::FramePacing::LowLatency);` | 1 枚 | 通常 2 枚、負荷時は 3 枚 |
-| 突発的に重い処理があるアニメーション | `SIV3D_SET(EngineOption::FramePacing::Smooth);` | 2 枚 | 最初から 3 枚 |
+| 突発的に重い処理があるアニメーション | 省略、または `SIV3D_SET(EngineOption::FramePacing::Smooth);` | 2 枚 | 3 枚 |
+| ポインタに追従する描画やアクションゲーム | `SIV3D_SET(EngineOption::FramePacing::LowLatency);` | 通常 1 枚、負荷時は 2 枚 | 通常 2 枚、負荷時は 3 枚 |
 
-`Smooth` は入力の反映が遅くなる場合がある。各 API が数える対象は異なる。
+`LowLatency` は負荷を検出するまでの遅れを防げない。軽負荷が続くと元の上限に戻すが、
+復帰直後に再び負荷がかかると、次の復帰までの時間を延ばす。
+`Smooth` は最初から処理を重ねやすく、入力の反映が遅くなる場合がある。各 API が数える対象は異なる。
 枚数は内部の調整値で、追加遅延やフレームレートを保証しない。
 `EngineOptions` のレイアウト変更を含むため、配布時にはヘッダとライブラリを揃えてアプリを再ビルドする。
 
@@ -18,21 +21,32 @@
 [スワップチェーンの初期化時](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/SwapChain/D3D11SwapChain.cpp)
 に行う。省くと初回のシグナルが残り、上限 1 でも余分に先行できる場合がある。
 
-[DXGI のキュー上限](https://learn.microsoft.com/en-us/windows/uwp/gaming/reduce-latency-with-dxgi-1-3-swap-chains)
-を 2 にすると CPU と GPU の処理を重ねやすい。それぞれが 1 周期に収まり、合計では超える場合も `Smooth` が役立つ。
-両設定ともバックバッファは 3 枚で、起動時に選んだ上限は VSync の切替や
-[リサイズ](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer/D3D11/BackBuffer/D3D11BackBuffer.cpp)で変えない。
+両設定ともバックバッファは 3 枚で、[DXGI のキュー上限](https://learn.microsoft.com/en-us/windows/uwp/gaming/reduce-latency-with-dxgi-1-3-swap-chains)
+は初期化時に 2 に固定する。実行中に 2 から 1 へ下げると、設定の読み戻しが 1 でも先行分が残り、
+再び 2 に上げるたびに遅延が増える環境がある。
 
-[設定と失敗時のテスト](../../Test/Test_D3D11SwapChain.cpp)とは別に、実機では軽負荷と、時々 1 周期を超える負荷を比較する。
+`LowLatency` は初回に次の 1 枚分も待機できた場合、その枠を取っておく。負荷が続いたら
+確保済みの枠を使って CPU と GPU の処理を重ねる。復帰時はもう一度余分に待つため、
+その更新間隔は一時的に長くなりうる。[待機オブジェクト](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_3/nf-dxgi1_3-idxgiswapchain2-getframelatencywaitableobject)
+の型は仮定せず、追加の待機に成功しなければ通常の 1 回ずつの待機を続ける。
+
+VSync 有効時に、待機を含む更新間隔と待機を除いた処理時間から負荷を判断する。
+GPU 時間を直接測らないため、処理の重なりで隠れる負荷は復帰後に初めて検出することがある。
+周期は起動時の画面情報から求め、表示先の変更に備えて DXGI の同期時刻とリフレッシュ回数の差で補正する。
+アプリの FPS を基準にすると、2 周期に 1 回しか更新できない状態を軽負荷と誤認しうる。
+
+[自動調整と待機のテスト](../../Test/Test_D3D11SwapChain.cpp)とは別に、実機では同じスワップチェーンで
+軽負荷と高負荷を往復させる。突発的な遅れに加え、CPU と GPU の処理が個々には 1 周期に収まり
+合計では超える条件を含める。負荷を除いた後に遅延が元に戻ることを繰り返し確認する。
 VSync 有効時に `System::Update()` が返った時刻と、そのフレームを次の更新で提示した後の `GetLastPresentCount()` を記録し、
 [表示統計](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model)の `PresentCount` と照合する。
 連続する ID 間の `PresentRefreshCount` の差で表示間隔を調べる。`SyncRefreshCount` と `PresentRefreshCount` が
 同じ標本では、更新直後から `SyncQPCTime` までの時間を表示遅延の目安にできる。物理入力やパネルの応答時間は含まれない。
+複数画面では実際の同期周期も確認し、統計の欠測を表示落ちと区別する。
 
 ## macOS の入力と GPU 資源の寿命
 
 macOS 版は VSync 有効時、次の入力を取得する前に表示待ちの枚数を制限する。
-`LowLatency` で負荷を検出した時点では、その原因になった最初の遅れを防げない。
 
 [フレーム更新](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/System/CSystem.cpp)は、
 前フレームの表示要求とキャプチャを済ませ、次のフレームを開始できてからイベント処理と入力取得に進む。

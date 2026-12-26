@@ -18,8 +18,15 @@ sys.path.insert(0, str(ROOT / "app-dev"))
 import check
 import run as app
 
-MODES = ("baseline", "fixed2", "interval", "default", "smooth", "explicit")
+DEFAULT_MODES = ("baseline", "fixed2", "interval", "explicit", "default")
 OPTIONS = {"smooth": "-DSIV3D_BENCH_SMOOTH", "explicit": "-DSIV3D_BENCH_LOW_LATENCY"}
+
+
+def variant_for(mode):
+    # The interval-only experiment needs LowLatency's adaptive limit.
+    if mode == "interval":
+        return "explicit"
+    return mode if mode in OPTIONS else "default"
 
 
 def build(work, log, modes, long_cooldown):
@@ -44,7 +51,7 @@ def build(work, log, modes, long_cooldown):
 
     binaries = {}
     for mode in modes:
-        variant = mode if mode in OPTIONS else "default"
+        variant = variant_for(mode)
         if variant in binaries:
             continue
         directory = work / variant
@@ -127,7 +134,7 @@ def write(file, mode, trial, records):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="new or empty directory outside the checkout")
-    parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES[:-1])
+    parser.add_argument("--modes", nargs="+", choices=(*DEFAULT_MODES, "smooth"), default=DEFAULT_MODES)
     parser.add_argument("--hz", type=float, help="known fixed refresh rate for counting gaps longer than 1.5 periods")
     parser.add_argument("--rounds", type=int, default=1, help="reverse order on alternate rounds")
     duration = parser.add_mutually_exclusive_group()
@@ -148,7 +155,7 @@ def main():
         with (out / "frames.csv").open("w", newline="") as data, (out / "summary.csv").open("w", newline="") as stats:
             for trial in range(1, args.rounds + 1):
                 for mode in args.modes if trial % 2 else reversed(args.modes):
-                    binary, directory = binaries[mode if mode in OPTIONS else "default"]
+                    binary, directory = binaries[variant_for(mode)]
                     print(f"Run {trial}/{args.rounds} {mode}", flush=True)
                     command = [binary, mode] + (["quick"] if args.quick else [])
                     with (out / "run.log").open("ab") as log:

@@ -113,7 +113,8 @@ namespace s3d
 
 	void CRenderer_D3D11::waitForFrame()
 	{
-		m_swapChain.waitForFrame();
+		const auto& state = SIV3D_ENGINE(Window)->getState();
+		m_swapChain.waitForFrame(not (state.minimized || state.sizeMove));
 	}
 
 	////////////////////////////////////////////////////////////////

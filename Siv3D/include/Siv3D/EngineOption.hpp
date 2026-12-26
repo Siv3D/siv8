@@ -36,15 +36,16 @@ namespace s3d
 		};
 
 		/// @brief 入力への反応とフレームの表示間隔の安定のどちらを優先するか
-		/// @remark Windows 版では起動時に表示待ちのフレーム数の上限を設定し、VSync を無効にしてもその上限を維持します。
 		/// @remark macOS 版では VSync が有効なときに適用されます。
-		/// @remark 表示間隔を安定させたい場合は `SIV3D_SET(EngineOption::FramePacing::Smooth);` と指定します。
+		/// @remark 入力の反映を早めたい場合は `SIV3D_SET(EngineOption::FramePacing::LowLatency);` と指定します。
 		enum class FramePacing : uint8
 		{
-			/// @brief 入力をすばやく画面に反映することを優先します（デフォルト）。
+			/// @brief 入力をすばやく画面に反映することを優先します。
+			/// @remark 処理が急に重くなると、フレームの表示間隔が不均一になることがあります。
+			/// @remark VSync が有効なときは、負荷が続くと表示間隔の安定を優先し、余裕が戻ると再び遅延を抑えます。
 			LowLatency,
 
-			/// @brief 処理が一時的に重くなったときも、表示間隔を一定に保つことを優先します。
+			/// @brief 処理が一時的に重くなったときも、表示間隔を一定に保つことを優先します（デフォルト）。
 			/// @remark 入力が画面に反映されるまでの時間が長くなることがあります。
 			Smooth
 		};
@@ -54,7 +55,7 @@ namespace s3d
 	{
 		EngineOption::D3D11Driver d3d11Driver	= EngineOption::D3D11Driver::Hardware;
 
-		EngineOption::FramePacing framePacing	= EngineOption::FramePacing::LowLatency;
+		EngineOption::FramePacing framePacing	= EngineOption::FramePacing::Smooth;
 	};
 
 	namespace Internal
