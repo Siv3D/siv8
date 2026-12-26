@@ -216,100 +216,67 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
+			template <class V>
+			concept ExponentVector = (std::same_as<V, Float2> || std::same_as<V, Vec2>
+				|| std::same_as<V, Float3> || std::same_as<V, Vec3>
+				|| std::same_as<V, Float4> || std::same_as<V, Vec4>);
+
 			struct Frexp_impl
 			{
-				/// @brief 値を仮数と指数部に分解します。
-				/// @param x 入力値
-				/// @param exp 指数部を格納する参照
-				/// @return 仮数部 (0.5 以上 1.0 未満)
+				/// @brief 指数を exp に格納し、仮数を返します。整数の入力は double として扱います。
 				[[nodiscard]]
-				static float operator ()(const float x, float& exp) noexcept
+				static auto operator ()(const Concept::Arithmetic auto x, int32& exp) noexcept
 				{
-					int32 e;
-					const auto t = std::frexp(x, &e);
-					exp = static_cast<float>(e);
-					return t;
+					return std::frexp(x, &exp);
 				}
 
-				/// @brief 値を仮数と指数部に分解します。
-				/// @param x 入力値
-				/// @param exp 指数部を格納する参照
-				/// @return 仮数部 (0.5 以上 1.0 未満)
+				/// @brief 各成分の指数を exp に格納し、仮数のベクトルを返します。
+				template <ExponentVector V>
 				[[nodiscard]]
-				static double operator ()(const double x, double& exp) noexcept
+				static V operator ()(const V v, std::array<int32, V::Dimension>& exp) noexcept
 				{
-					int32 e;
-					const auto t = std::frexp(x, &e);
-					exp = static_cast<double>(e);
-					return t;
+					if constexpr (V::Dimension == 2)
+					{
+						return{ std::frexp(v.x, &exp[0]), std::frexp(v.y, &exp[1]) };
+					}
+					else if constexpr (V::Dimension == 3)
+					{
+						return{ std::frexp(v.x, &exp[0]), std::frexp(v.y, &exp[1]), std::frexp(v.z, &exp[2]) };
+					}
+					else
+					{
+						return{ std::frexp(v.x, &exp[0]), std::frexp(v.y, &exp[1]), std::frexp(v.z, &exp[2]), std::frexp(v.w, &exp[3]) };
+					}
 				}
 
-				/// @brief ベクトルの各成分を仮数と指数部に分解します。
-				/// @param v 入力ベクトル
-				/// @param exp 指数部を格納するベクトルの参照
-				/// @return 仮数部ベクトル
-				[[nodiscard]]
-				static Float2 operator ()(const Float2 v, Float2& exp) noexcept
-				{
-					return{ operator ()(v.x, exp.x), operator ()(v.y, exp.y) };
-				}
-
-				/// @brief ベクトルの各成分を仮数と指数部に分解します。
-				/// @param v 入力ベクトル
-				/// @param exp 指数部を格納するベクトルの参照
-				/// @return 仮数部ベクトル
-				[[nodiscard]]
-				static Vec2 operator ()(const Vec2 v, Vec2& exp) noexcept
-				{
-					return{ operator ()(v.x, exp.x), operator ()(v.y, exp.y) };
-				}
-
-				/// @brief ベクトルの各成分を仮数と指数部に分解します。
-				/// @param v 入力ベクトル
-				/// @param exp 指数部を格納するベクトルの参照
-				/// @return 仮数部ベクトル
-				[[nodiscard]]
-				static Float3 operator ()(const Float3 v, Float3& exp) noexcept
-				{
-					return{ operator ()(v.x, exp.x), operator ()(v.y, exp.y), operator ()(v.z, exp.z) };
-				}
-
-				/// @brief ベクトルの各成分を仮数と指数部に分解します。
-				/// @param v 入力ベクトル
-				/// @param exp 指数部を格納するベクトルの参照
-				/// @return 仮数部ベクトル
-				[[nodiscard]]
-				static Vec3 operator ()(const Vec3 v, Vec3& exp) noexcept
-				{
-					return{ operator ()(v.x, exp.x), operator ()(v.y, exp.y), operator ()(v.z, exp.z) };
-				}
-
-				/// @brief ベクトルの各成分を仮数と指数部に分解します。
-				/// @param v 入力ベクトル
-				/// @param exp 指数部を格納するベクトルの参照
-				/// @return 仮数部ベクトル
-				[[nodiscard]]
-				static Float4 operator ()(const Float4 v, Float4& exp) noexcept
-				{
-					return{ operator ()(v.x, exp.x), operator ()(v.y, exp.y), operator ()(v.z, exp.z), operator ()(v.w, exp.w) };
-				}
-
-				/// @brief ベクトルの各成分を仮数と指数部に分解します。
-				/// @param v 入力ベクトル
-				/// @param exp 指数部を格納するベクトルの参照
-				/// @return 仮数部ベクトル
-				[[nodiscard]]
-				static Vec4 operator ()(const Vec4 v, Vec4& exp) noexcept
-				{
-					return{ operator ()(v.x, exp.x), operator ()(v.y, exp.y), operator ()(v.z, exp.z), operator ()(v.w, exp.w) };
-				}
-
-				/// @brief 値を仮数と指数部に分解します。
-				/// @param x 入力値
-				/// @param exp 指数部を格納する参照
-				/// @return 仮数部
+				/// @brief 多倍長数の指数を exp に格納し、仮数を返します。
 				[[nodiscard]]
 				static BigFloat operator ()(const BigFloat& x, int32& exp);
+
+				/// @brief 仮数と指数のペアを返します。
+				[[nodiscard]]
+				static auto operator ()(const Concept::Arithmetic auto x) noexcept
+				{
+					int32 exp{};
+					return std::pair{ operator ()(x, exp), exp };
+				}
+
+				/// @brief 仮数のベクトルと成分ごとの指数のペアを返します。
+				template <ExponentVector V>
+				[[nodiscard]]
+				static auto operator ()(const V v) noexcept
+				{
+					std::array<int32, V::Dimension> exp{};
+					return std::pair{ operator ()(v, exp), exp };
+				}
+
+				/// @brief 多倍長数の仮数と指数のペアを返します。
+				[[nodiscard]]
+				static std::pair<BigFloat, int32> operator ()(const BigFloat& x)
+				{
+					int32 exp{};
+					return{ operator ()(x, exp), exp };
+				}
 			};
 
 			////////////////////////////////////////////////////////////////
@@ -320,92 +287,40 @@ namespace s3d
 
 			struct Ldexp_impl
 			{
-				/// @brief 仮数と指数から値を構成します。
-				/// @param x 仮数
-				/// @param exp 指数
-				/// @return x * 2^exp
+				/// @brief x に 2 の exp 乗を掛けます。整数の入力は double として扱います。
 				[[nodiscard]]
-				static float operator ()(const float x, const float exp) noexcept
+				static auto operator ()(const Concept::Arithmetic auto x, const int32 exp) noexcept
 				{
-					return (x * std::exp2(exp));
+					return std::ldexp(x, exp);
 				}
 
-				/// @brief 仮数と指数から値を構成します。
-				/// @param x 仮数
-				/// @param exp 指数
-				/// @return x * 2^exp
+				/// @brief 各成分に 2 の対応する指数乗を掛けます。
+				template <ExponentVector V>
 				[[nodiscard]]
-				static double operator ()(const double x, const double exp) noexcept
+				static V operator ()(const V v, const std::array<int32, V::Dimension>& exp) noexcept
 				{
-					return (x * std::exp2(exp));
+					if constexpr (V::Dimension == 2)
+					{
+						return{ std::ldexp(v.x, exp[0]), std::ldexp(v.y, exp[1]) };
+					}
+					else if constexpr (V::Dimension == 3)
+					{
+						return{ std::ldexp(v.x, exp[0]), std::ldexp(v.y, exp[1]), std::ldexp(v.z, exp[2]) };
+					}
+					else
+					{
+						return{ std::ldexp(v.x, exp[0]), std::ldexp(v.y, exp[1]), std::ldexp(v.z, exp[2]), std::ldexp(v.w, exp[3]) };
+					}
 				}
 
-				/// @brief ベクトルの各成分に対して仮数と指数から値を構成します。
-				/// @param v 仮数ベクトル
-				/// @param exp 指数ベクトル
-				/// @return 各成分に対して v * 2^exp を適用したベクトル
+				/// @brief 多倍長数 x に 2 の exp 乗を掛けます。
 				[[nodiscard]]
-				static Float2 operator ()(const Float2 v, const Float2 exp) noexcept
-				{
-					return{ (v.x * std::exp2(exp.x)), (v.y * std::exp2(exp.y)) };
-				}
+				static BigFloat operator ()(const BigFloat& x, int32 exp);
 
-				/// @brief ベクトルの各成分に対して仮数と指数から値を構成します。
-				/// @param v 仮数ベクトル
-				/// @param exp 指数ベクトル
-				/// @return 各成分に対して v * 2^exp を適用したベクトル
-				[[nodiscard]]
-				static Vec2 operator ()(const Vec2 v, const Vec2 exp) noexcept
-				{
-					return{ (v.x * std::exp2(exp.x)), (v.y * std::exp2(exp.y)) };
-				}
-
-				/// @brief ベクトルの各成分に対して仮数と指数から値を構成します。
-				/// @param v 仮数ベクトル
-				/// @param exp 指数ベクトル
-				/// @return 各成分に対して v * 2^exp を適用したベクトル
-				[[nodiscard]]
-				static Float3 operator ()(const Float3 v, const Float3 exp) noexcept
-				{
-					return{ (v.x * std::exp2(exp.x)), (v.y * std::exp2(exp.y)), (v.z * std::exp2(exp.z)) };
-				}
-
-				/// @brief ベクトルの各成分に対して仮数と指数から値を構成します。
-				/// @param v 仮数ベクトル
-				/// @param exp 指数ベクトル
-				/// @return 各成分に対して v * 2^exp を適用したベクトル
-				[[nodiscard]]
-				static Vec3 operator ()(const Vec3 v, const Vec3 exp) noexcept
-				{
-					return{ (v.x * std::exp2(exp.x)), (v.y * std::exp2(exp.y)), (v.z * std::exp2(exp.z)) };
-				}
-
-				/// @brief ベクトルの各成分に対して仮数と指数から値を構成します。
-				/// @param v 仮数ベクトル
-				/// @param exp 指数ベクトル
-				/// @return 各成分に対して v * 2^exp を適用したベクトル
-				[[nodiscard]]
-				static Float4 operator ()(const Float4 v, const Float4 exp) noexcept
-				{
-					return{ (v.x * std::exp2(exp.x)), (v.y * std::exp2(exp.y)), (v.z * std::exp2(exp.z)), (v.w * std::exp2(exp.w)) };
-				}
-
-				/// @brief ベクトルの各成分に対して仮数と指数から値を構成します。
-				/// @param v 仮数ベクトル
-				/// @param exp 指数ベクトル
-				/// @return 各成分に対して v * 2^exp を適用したベクトル
-				[[nodiscard]]
-				static Vec4 operator ()(const Vec4 v, const Vec4 exp) noexcept
-				{
-					return{ (v.x * std::exp2(exp.x)), (v.y * std::exp2(exp.y)), (v.z * std::exp2(exp.z)), (v.w * std::exp2(exp.w)) };
-				}
-
-				/// @brief 仮数と指数から値を構成します。
-				/// @param x 仮数
-				/// @param exp 指数
-				/// @return x * 2^exp
-				[[nodiscard]]
-				static BigFloat operator ()(const BigFloat& x, const BigFloat& exp);
+				// Reject implicit truncation of real or wider exponents.
+				template <class T, Concept::Arithmetic E>
+					requires (not std::same_as<E, int32>)
+				static void operator ()(const T&, E) = delete;
 			};
 
 			////////////////////////////////////////////////////////////////
@@ -870,12 +785,32 @@ namespace s3d
 					return{ std::pow(v.x, exp), std::pow(v.y, exp), std::pow(v.z, exp), std::pow(v.w, exp) };
 				}
 
-				/// @brief べき乗を返します。
-				/// @param x 底
-				/// @param exp 指数
-				/// @return x^exp
+				/// @brief 多倍長整数の整数乗を返します。
+				/// @throw Error 指数が uint32 の範囲外である場合
 				[[nodiscard]]
-				static BigInt operator ()(const BigInt& x, uint32 exp);
+				static BigInt operator ()(const BigInt& x, const Concept::Integral auto exp)
+				{
+					if (not std::in_range<uint32>(+exp))
+					{
+						throw Error{ "Math::Pow(): BigInt exponent must fit in uint32" };
+					}
+
+					return x.pow(static_cast<uint32>(exp));
+				}
+
+				/// @brief 多倍長整数の整数乗を返します。
+				/// @throw Error 指数が uint32 の範囲外である場合
+				template <std::same_as<BigInt> T>
+				[[nodiscard]]
+				static BigInt operator ()(const T& x, const T& exp)
+				{
+					if (const auto e = exp.template convertTo<uint32>())
+					{
+						return x.pow(*e);
+					}
+
+					throw Error{ "Math::Pow(): BigInt exponent must fit in uint32" };
+				}
 
 				/// @brief べき乗を返します。
 				/// @param x 底
@@ -2284,6 +2219,23 @@ namespace s3d
 				static BigFloat operator ()(const BigFloat& x);
 			};
 
+			template <class T>
+			concept BigNumber = (std::same_as<std::remove_cvref_t<T>, BigInt> || std::same_as<std::remove_cvref_t<T>, BigFloat>);
+
+			template <class... Args>
+			concept BigNumberArguments = (BigNumber<Args> || ...)
+				&& ((BigNumber<Args> || Concept::Arithmetic<std::remove_cvref_t<Args>>) && ...);
+
+			// A temporary or a conversion must never escape through a reference.
+			template <class... Args>
+			using BigValue = std::conditional_t<((std::same_as<std::remove_cvref_t<Args>, BigInt>
+				|| Concept::Integral<std::remove_cvref_t<Args>>) && ...), BigInt, BigFloat>;
+
+			template <class... Args>
+			using BigSelection = std::conditional_t<((std::is_lvalue_reference_v<Args>
+				&& std::same_as<std::remove_cvref_t<Args>, BigValue<Args...>>) && ...),
+				const BigValue<Args...>&, BigValue<Args...>>;
+
 			////////////////////////////////////////////////////////////////
 			//
 			//	Max_impl
@@ -2382,19 +2334,19 @@ namespace s3d
 					return{ s3d::Max(a.x, b.x), s3d::Max(a.y, b.y), s3d::Max(a.z, b.z), s3d::Max(a.w, b.w) };
 				}
 
-				/// @brief 値の最大値を返します。
-				/// @param x 一方の値
-				/// @param y もう一方の値
-				/// @return x と y のうち大きい方の値
+				/// @brief 多倍長数を含む 2 つの値のうち大きい方を返します。
+				template <class X, class Y>
+					requires BigNumberArguments<X, Y>
 				[[nodiscard]]
-				static const BigInt& operator ()(const BigInt& x, const BigInt& y);
+				static BigSelection<X, Y> operator ()(X&& x, Y&& y)
+				{
+					if (x < y)
+					{
+						return std::forward<Y>(y);
+					}
 
-				/// @brief 値の最大値を返します。
-				/// @param x 一方の値
-				/// @param y もう一方の値
-				/// @return x と y のうち大きい方の値
-				[[nodiscard]]
-				static const BigFloat& operator ()(const BigFloat& x, const BigFloat& y);
+					return std::forward<X>(x);
+				}
 			};
 
 			////////////////////////////////////////////////////////////////
@@ -2495,19 +2447,19 @@ namespace s3d
 					return{ s3d::Min(a.x, b.x), s3d::Min(a.y, b.y), s3d::Min(a.z, b.z), s3d::Min(a.w, b.w) };
 				}
 
-				/// @brief 値の最小値を返します。
-				/// @param x 一方の値
-				/// @param y もう一方の値
-				/// @return x と y のうち小さい方の値
+				/// @brief 多倍長数を含む 2 つの値のうち小さい方を返します。
+				template <class X, class Y>
+					requires BigNumberArguments<X, Y>
 				[[nodiscard]]
-				static const BigInt& operator ()(const BigInt& x, const BigInt& y);
+				static BigSelection<X, Y> operator ()(X&& x, Y&& y)
+				{
+					if (y < x)
+					{
+						return std::forward<Y>(y);
+					}
 
-				/// @brief 値の最小値を返します。
-				/// @param x 一方の値
-				/// @param y もう一方の値
-				/// @return x と y のうち小さい方の値
-				[[nodiscard]]
-				static const BigFloat& operator ()(const BigFloat& x, const BigFloat& y);
+					return std::forward<X>(x);
+				}
 			};
 
 			////////////////////////////////////////////////////////////////
@@ -2694,21 +2646,32 @@ namespace s3d
 					return{ s3d::Clamp(value.x, min.x, max.x), s3d::Clamp(value.y, min.y, max.y), s3d::Clamp(value.z, min.z, max.z), s3d::Clamp(value.w, min.w, max.w) };
 				}
 
-				/// @brief 値をクランプします。
-				/// @param x 入力値
-				/// @param min 最小値
-				/// @param max 最大値
-				/// @return min 以上 max 以下にクランプされた値
+				/// @brief 多倍長数を含む範囲制限を行います。
+				template <class X, class Min, class Max>
+					requires BigNumberArguments<X, Min, Max>
 				[[nodiscard]]
-				static const BigInt& operator ()(const BigInt& x, const BigInt& min, const BigInt& max);
+				static BigSelection<X, Min, Max> operator ()(X&& x, Min&& min, Max&& max)
+				{
+					if constexpr (not BigNumber<X>)
+					{
+						// Compare through a big number even if one bound is a built-in integer.
+						return operator ()(BigValue<X, Min, Max>{ x }, std::forward<Min>(min), std::forward<Max>(max));
+					}
+					else
+					{
+						if (max < x)
+						{
+							return std::forward<Max>(max);
+						}
 
-				/// @brief 値をクランプします。
-				/// @param x 入力値
-				/// @param min 最小値
-				/// @param max 最大値
-				/// @return min 以上 max 以下にクランプされた値
-				[[nodiscard]]
-				static const BigFloat& operator ()(const BigFloat& x, const BigFloat& min, const BigFloat& max);
+						if (x < min)
+						{
+							return std::forward<Min>(min);
+						}
+
+						return std::forward<X>(x);
+					}
+				}
 			};
 
 			////////////////////////////////////////////////////////////////
@@ -4169,9 +4132,16 @@ namespace s3d
 					return v.normalized();
 				}
 
+				/// @brief 多倍長整数の符号に応じて -1, 0, 1 のいずれかを返します。
+				[[nodiscard]]
+				static BigFloat operator ()(const BigInt& x)
+				{
+					return x.sign();
+				}
+
 				/// @brief 正規化した値を返します。
 				/// @param x 入力値
-				/// @return 正規化値（0 の場合は 0, それ以外は 1）
+				/// @return 入力の符号に応じて -1, 0, 1 のいずれか
 				[[nodiscard]]
 				static BigFloat operator ()(const BigFloat& x);
 			};
@@ -4459,55 +4429,48 @@ namespace s3d
 
 			struct NormalizeAngle_impl
 			{
-				/// @brief 指定した中心角度から ±π の範囲に収まるように角度を正規化して返します。
-				/// @param radian_ 角度（ラジアン）
-				/// @param center 中心角度（ラジアン）
-				/// @return 正規化後の角度（ラジアン）
+				/// @brief ラジアン角を中心角から半回転ずつの半開区間に収めます。
 				[[nodiscard]]
-				static double operator ()(const Concept::Arithmetic auto radian_, double center = Pi) noexcept
+				static double operator ()(const Concept::Arithmetic auto radian, const double center = Pi) noexcept
 				{
-					double radian = std::fmod(radian_ + (Pi - center), TwoPi);
-
-					if (radian < 0.0)
-					{
-						radian += TwoPi;
-					}
-
-					return (radian - (Pi - center));
-				}
-				
-				/// @brief 指定した中心角度から ±π の範囲に収まるように角度を正規化して返します。
-				/// @param radian_ 角度（ラジアン）
-				/// @param center 中心角度（ラジアン）
-				/// @return 正規化後の角度（ラジアン）
-				[[nodiscard]]
-				static float operator ()(const float radian_, float center = PiF) noexcept
-				{
-					float radian = std::fmod(radian_ + (PiF - center), TwoPiF);
-
-					if (radian < 0.0f)
-					{
-						radian += TwoPiF;
-					}
-
-					return (radian - (PiF - center));
+					return Normalize(static_cast<double>(radian), center);
 				}
 
-				/// @brief 指定した中心角度から ±π の範囲に収まるように角度を正規化して返します。
-				/// @param radian_ 角度（ラジアン）
-				/// @param center 中心角度（ラジアン）
-				/// @return 正規化後の角度（ラジアン）
 				[[nodiscard]]
-				static double operator ()(const double radian_, double center = Pi) noexcept
+				static float operator ()(const float radian, const float center = PiF) noexcept
 				{
-					double radian = std::fmod(radian_ + (Pi - center), TwoPi);
+					return Normalize(radian, center);
+				}
 
-					if (radian < 0.0)
+			private:
+
+				template <class Float>
+				[[nodiscard]]
+				static Float Normalize(const Float radian, const Float center) noexcept
+				{
+					const Float lower = (center - Pi_v<Float>);
+					const Float upper = (center + Pi_v<Float>);
+
+					if ((lower <= radian) && (radian < upper))
 					{
-						radian += TwoPi;
+						return radian;
 					}
 
-					return (radian - (Pi - center));
+					// The computed interval width can differ from TwoPi by a rounding error.
+					if (radian == upper)
+					{
+						return lower;
+					}
+
+					Float offset = std::fmod((radian - lower), TwoPi_v<Float>);
+
+					if (offset < 0)
+					{
+						offset += TwoPi_v<Float>;
+					}
+
+					const Float angle = (lower + offset);
+					return ((upper <= angle) ? lower : angle);
 				}
 			};
 

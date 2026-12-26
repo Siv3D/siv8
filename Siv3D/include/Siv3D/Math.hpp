@@ -10,10 +10,14 @@
 //-----------------------------------------------
 
 # pragma once
+# include <array>
 # include <cmath>
 # include <numeric>
 # include <utility>
 # include "Common.hpp"
+# include "Error.hpp"
+# include "MathConstants.hpp"
+# include "Utility.hpp"
 # include "BigInt.hpp"
 # include "BigFloat.hpp"
 # include "PointsAndVectors.hpp"
@@ -29,7 +33,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 剰余を返します。
+		/// @brief 剰余を返します。0 でない剰余の符号は被除数と同じです。
 		inline constexpr auto Fmod = detail::Fmod_impl{};
 
 		////////////////////////////////////////////////////////////////
@@ -47,7 +51,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を仮数部と指数部に分解します。
+		/// @brief 値を仮数と 2 の指数に分解します。 `auto [m, e] = Math::Frexp(x);` と書けます。
+		/// @remark 有限の非ゼロ値では仮数の絶対値は [0.5, 1) で、符号は入力と同じです。0 は仮数と指数がともに 0 です。
+		/// @remark 指数はスカラーでは `int32`、N 次元ベクトルでは各成分に対応する `std::array<int32, N>` です。
+		/// @remark `Math::Frexp(x, e)` は指数を e に格納して仮数を返します。
 		inline constexpr auto Frexp = detail::Frexp_impl{};
 
 		////////////////////////////////////////////////////////////////
@@ -56,7 +63,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を 2 のべき乗でスケーリングします。
+		/// @brief 値に 2 の整数乗を掛けます。 `Math::Ldexp(0.5, 4)` は 8.0 です。
+		/// @remark 指数の型は Math::Frexp と同じです。実数の指数には `x * Math::Exp2(e)` を使います。
 		inline constexpr auto Ldexp = detail::Ldexp_impl{};
 
 		////////////////////////////////////////////////////////////////
@@ -102,6 +110,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief べき乗演算の結果を返します。
+		/// @remark BigInt の整数乗は BigInt、浮動小数点数乗は BigFloat です。例えば `Math::Pow(BigInt{ 4 }, 0.5)` は 2 です。
+		/// @throw Error BigInt の整数乗で、指数が uint32 の範囲外である場合
 		inline constexpr auto Pow = detail::Pow_impl{};
 
 		////////////////////////////////////////////////////////////////
@@ -238,6 +248,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 2 つの値のうち大きい方を返します。
+		/// @anchor math_big_number_selection
+		/// @remark 多倍長数の Max, Min, Clamp は、全引数が同じ型の左辺値のときだけ const 参照を返し、それ以外は値を返します。
 		inline constexpr auto Max = detail::Max_impl{};
 
 		////////////////////////////////////////////////////////////////
@@ -247,6 +259,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 2 つの値のうち小さい方を返します。
+		/// @see @ref math_big_number_selection "多倍長数の戻り値"
 		inline constexpr auto Min = detail::Min_impl{};
 
 		////////////////////////////////////////////////////////////////
@@ -256,6 +269,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 値を範囲内にクランプします。
+		/// @see @ref math_big_number_selection "多倍長数の戻り値"
 		inline constexpr auto Clamp = detail::Clamp_impl{};
 
 		////////////////////////////////////////////////////////////////
@@ -410,7 +424,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 角度を正規化します。
+		/// @brief ラジアン角を [center − π, center + π) に正規化します。
+		/// @remark 既定の中心角は π で、結果は [0, 2π) です。`Math::NormalizeAngle(angle, 0.0)` は [−π, π) に収めます。
 		inline constexpr auto NormalizeAngle = detail::NormalizeAngle_impl{};
 
 		////////////////////////////////////////////////////////////////
