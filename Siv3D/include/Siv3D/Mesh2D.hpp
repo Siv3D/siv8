@@ -12,6 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "Array.hpp"
+# include "PredefinedYesNo.hpp"
 # include "Vertex2D.hpp"
 # include "TriangleIndex.hpp"
 
@@ -25,6 +26,32 @@ namespace s3d
 	struct RectF;
 	struct Quad;
 	struct Circle;
+	struct Line;
+
+	/// @brief 帯の隣り合う断面 A→B, C→D を結ぶ四角形の分割方法
+	/// @remark Adaptive と WeightedFan は両対角線で三角形の向きが食い違う交差区間だけを退化させ、区間番号を保ちます。
+	/// 離れた区間同士の重なりは補正しません。
+	enum class BandSplit : uint8
+	{
+		/// @brief Grid と同じ対角線 AD に固定します。判定を省くため、凹みや交差で重複して塗ることがあります。
+		Fixed,
+
+		/// @brief AD で分けた三角形の向きが異なる場合は BC に切り替えます。切り替わる瞬間に模様や色が跳ねることがあります。
+		Adaptive,
+
+		/// @brief 凹みに応じて動く頂点を各区間に 1 つ追加し、4 三角形で結びます。変形時に対角線の切り替えによる模様の跳ねを抑えます。
+		WeightedFan,
+	};
+
+	/// @brief Mesh2D の帯の生成設定
+	struct BandOptions
+	{
+		/// @brief 最後の断面と最初の断面を結ぶか
+		CloseRing closeRing = CloseRing::No;
+
+		/// @brief 各区間の分割方法
+		BandSplit split = BandSplit::Adaptive;
+	};
 
 	/// @brief 2D 描画用のメッシュ
 	/// @remark 頂点配列と三角形インデックス配列を保持し、低いオーバーヘッドで 2D 描画を行います。
@@ -276,6 +303,64 @@ namespace s3d
 		/// @remark 各頂点の UV 座標がテクスチャ座標として使用されます。
 		/// @remark 各頂点の色がテクスチャの色に乗算されます。
 		void drawSubset(size_t startTriangle, size_t triangleCount, const Vec2& offset, const Texture& texture) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	Band
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @anchor mesh2d_band
+		/// @brief 対応する 2 点を結ぶ断面を順に並べて帯を作成します。
+		/// @param sections 断面の列。閉じる場合も先頭の断面を末尾に重ねません。
+		/// @param options 閉路と分割方法の設定
+		/// @return 作成した帯。断面が 2 本未満（閉路では 3 本未満）、または頂点数が MaxVertexCount を超える場合は空の Mesh2D
+		/// @remark 閉路では末尾に先頭の座標を複製します。複製を含む行数を R とすると、行 i の始点と終点は
+		/// vertices[2*i] と vertices[2*i+1] です。幅 0 でも両方を残し、U は順に 0, 1、V は i / (R - 1) です。
+		/// @remark 三角形は区間順に 2 個ずつ並びます。WeightedFan では 4 個ずつになり、区間 i の中央頂点は
+		/// vertices[2*R+i]、UV は四隅の平均です。すべての頂点色は白です。
+		/// @remark 繰り返し生成するときは setBand() で配列を再利用できます。
+		/// @code
+		/// const Mesh2D shore = Mesh2D::Band(sections, { .closeRing = CloseRing::Yes });
+		/// @endcode
+		[[nodiscard]]
+		static Mesh2D Band(std::span<const Line> sections, const BandOptions& options = {});
+
+		/// @brief 2 本の縁の同じ添字の点を断面の始点と終点にして帯を作成します。
+		/// @param first 断面の始点の列
+		/// @param second 断面の終点の列
+		/// @param options 閉路と分割方法の設定
+		/// @return 点数が異なる場合は空の Mesh2D。それ以外は断面列から作成する場合と同じです。
+		/// @see @ref mesh2d_band
+		[[nodiscard]]
+		static Mesh2D Band(std::span<const Vec2> first, std::span<const Vec2> second, const BandOptions& options = {});
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	setBand
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @anchor mesh2d_set_band
+		/// @brief 配列を再利用して Band() と同じ帯に置き換えます。Band() が空を返す入力では両配列を空にします。
+		/// @param sections 断面の列
+		/// @param options 閉路と分割方法の設定
+		/// @return *this
+		/// @remark 毎回、色・UV・インデックスも作り直します。凸性を保ち、位置だけを変える場合は、
+		/// 横 1 分割の Grid() を一度作り、頂点座標と閉じ目を自分で更新すると再生成を省けます。
+		/// @code
+		/// ribbon.setBand(sections, { .split = BandSplit::WeightedFan }).draw(texture);
+		/// @endcode
+		/// @see @ref mesh2d_band
+		Mesh2D& setBand(std::span<const Line> sections, const BandOptions& options = {});
+
+		/// @brief 2 本の縁から帯を作成し、断面列を渡す setBand() と同様に置き換えます。
+		/// @param first 断面の始点の列
+		/// @param second 断面の終点の列。始点と点数が異なる場合は両配列を空にします。
+		/// @param options 閉路と分割方法の設定
+		/// @return *this
+		/// @see @ref mesh2d_set_band
+		Mesh2D& setBand(std::span<const Vec2> first, std::span<const Vec2> second, const BandOptions& options = {});
 
 		////////////////////////////////////////////////////////////////
 		//

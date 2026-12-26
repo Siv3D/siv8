@@ -40,7 +40,7 @@
 
 ## `Siv3D/include/Siv3D/Mesh2D.hpp`
 
-- **2 本の縁を結ぶ帯**。[海岸線の作例](Test/Manual/CoastalRoute.md)は横 1 分割の `Grid` を使う。開いた帯、閉じた帯、幅 0 の端、途中で折り返す帯で、点列を渡す操作と既存の頂点更新を比べる。頂点の再利用、閉じ目の UV、半透明の重なりを保ち、単発と連続描画の両方で準備が簡単になるかを確認する。
+- 帯の色・UV を保つ位置更新が必要になったら、[動く海岸線](Test/Manual/CoastalRoute.md)のように `Grid` を直接更新できる場合と [分割の再判定が必要な場合](docs/geometry2d/README.md#band-triangulation) で費用を比較する。断面数・閉路・分割方式が変わったときに古い属性を別の頂点へ引き継がない契約を検討する。
 
 ## `Siv3D/include/Siv3D/Trail.hpp`
 

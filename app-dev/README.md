@@ -121,7 +121,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 描画と独立した固定刻みで更新し、滑らかに描く | [FixedStepClock と補間](guides/time.md#固定刻みで更新する) | [船を減速して補間を確認する](../Test/Manual/CoastalRoute.md) |
 | カメラを追従させる、向きを最短方向に回す | [一定速と減衰の使い分け](guides/time.md#入力で目標が変わるとき)・[角度差と旋回](guides/paths.md#向きを合わせる) | [旋回速度を制限した船](../Test/Manual/CoastalRoute.md) |
 | 曲線に沿って移動する、経路の脇に物を置く | [距離から位置と接線を求める](guides/paths.md) | [経路の編集と等速移動](../Test/Manual/Spline2D.md) |
-| 輪郭から多角形を作る、波打ち際やリボンを描く | [輪郭が消えるとき](guides/paths.md#輪郭が消えるとき)・[帯の両縁を動かす](guides/paths.md#帯の両縁を動かす) | [海岸線と断面の表示](../Test/Manual/CoastalRoute.md) |
+| 輪郭から多角形を作る、波打ち際やリボンを描く | [輪郭が消えるとき](guides/paths.md#輪郭が消えるとき)・[帯の両縁を動かす](guides/paths.md#帯の両縁を動かす) | [帯の分割と模様の比較](../Test/Manual/Mesh2DBand.md)・[海岸線と断面の表示](../Test/Manual/CoastalRoute.md) |
 | 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
 | WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus・AAC-LC（ADTS・M4A）の読み書き、AIFF-C の非圧縮 PCM と MP3 の読み込み、Windows での MP3 保存 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[音声情報の取得](../Siv3D/include/Siv3D/AudioDecoder.hpp)・[M4A と ADTS の選択](#開発版で迷いやすい点) | [編集した音を WAV で保存](../Test/Manual/Wave.md#run) |

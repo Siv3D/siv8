@@ -56,7 +56,35 @@ heading += Clamp(Math::DeltaAngle(heading, target), -limit, limit);
 
 ## 帯の両縁を動かす
 
-水際やリボンの両端の点を対にして並べるなら、横 1 分割の [`Mesh2D::Grid`](../../Siv3D/include/Siv3D/Mesh2D.hpp)
+水際やリボンの両縁を結ぶには [`Mesh2D::Band`](../../Siv3D/include/Siv3D/Mesh2D.hpp) を使います。
+面グラフなら同じ時刻の下限と上限を同じ添字に置き、点数をそろえます。
+
+```cpp
+// lower と upper は LineString。形が固定ならループの外で作っておく
+Mesh2D graph = Mesh2D::Band(lower, upper);
+graph.setColor(ColorF{ 0.2, 0.8, 0.7, 0.5 });
+graph.draw();
+```
+
+幅方向の断面を `Array<Line>` で渡すこともできます。始点が U = 0、終点が U = 1、V は区間番号に比例します。
+閉じるときは `Mesh2D::Band(sections, { .closeRing = CloseRing::Yes })` とし、末尾に先頭の断面を追加しません。
+
+既定では凹みに応じて対角線を切り替えます。変形の途中で模様が跳ねるときは、
+各区間を [4 三角形で結ぶ方法](../../Test/Manual/Mesh2DBand.md) を試してください。
+
+```cpp
+Mesh2D ribbon;
+while (System::Update())
+{
+    // sections の各断面を動かす
+    ribbon.setBand(sections, { .split = BandSplit::WeightedFan }).draw(texture);
+}
+```
+
+`setBand()` は配列を再利用し、色と UV も毎回初期化します。色の設定や UV の変換はその後に行います。
+両縁が交差すると、その区間は既定の自動分割と 4 分割のどちらでも描画されません。
+
+全区間が凸なら `BandSplit::Fixed` で判定を省けます。さらに点数や色が変わらず、両縁を毎フレーム計算するなら、横 1 分割の `Mesh2D::Grid`
 を一度作ります。`Size{ 1, n }` なら縦に n 区間、頂点は 2 列 × (n + 1) 行です。
 各行の `vertices[2 * i].pos` と `vertices[2 * i + 1].pos` に両縁の座標を入れます。
 この方法なら三角形の接続や色を作り直さずに波を動かせます。

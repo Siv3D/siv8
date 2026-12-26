@@ -202,6 +202,7 @@
     <ClCompile Include="..\Test\Test_MemoryMappedFile.cpp" />
     <ClCompile Include="..\Test\Test_ReadOnlyMemoryMappedFile.cpp" />
     <ClCompile Include="..\Test\Test_Material.cpp" />
+    <ClCompile Include="..\Test\Test_Mesh2DBand.cpp" />
     <ClCompile Include="..\Test\Test_Mesh3D.cpp" />
     <ClCompile Include="..\Test\Test_Mesh3DBounds.cpp" />
     <ClCompile Include="..\Test\Test_Mesh3DBuilder.cpp" />

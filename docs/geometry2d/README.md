@@ -28,6 +28,35 @@ Public contracts live in the headers, including
 - [Boost.Geometry dependencies](proposals/boost-geometry.md) identifies the
   remaining uses and when to revisit the long-term alternatives.
 
+## Band triangulation
+
+[Mesh2D::Band and setBand](../../Siv3D/include/Siv3D/Mesh2D.hpp) take paired
+points. Callers supply the correspondence, so two edges sampled independently
+by arc length may fold even when the outer boundary looks simple. A local
+crossing keeps its triangle slots for `drawSubset()`. There is no global
+overlap removal. The interleaved vertices are not a polygon boundary.
+
+For consecutive sections A→B and C→D, the boundary is A→B→D→C. A valid
+diagonal fixes coverage but switching between AD and BC can abruptly change
+the interpolation inside the cell. Compare the gold stripe and translucent
+fill in [the split comparison](../../Test/Manual/Mesh2DBand.md) and the UV
+probe in [the tests](../../Test/Test_Mesh2DBand.cpp).
+
+The mean of the corners can leave the region from which all four edges
+are visible. Instead, `WeightedFan` blends the two diagonal midpoints.
+Each diagonal's weight comes from the product of its two signed triangle
+areas, clamped below at zero. Reversing winding leaves these products
+unchanged. Both midpoints are usable in a convex cell. As a cell becomes
+concave the invalid diagonal's contribution reaches zero continuously.
+The remaining midpoint sees all edges. At a pinched end both products
+vanish, so the center falls back to the corner mean.
+
+For the default UVs both diagonal midpoints map to the same value, so a fan
+centered on one diagonal reproduces that diagonal's affine interpolation on
+each side. Arbitrary vertex attributes need not share this property. Strong
+deformation can still stretch the texture. If the original curves are
+available, sampling more corresponding sections can improve the result.
+
 ## Discrete Fréchet distance
 
 Exchanging the paths in [`DiscreteFrechetDistance`](../../Siv3D/include/Siv3D/Geometry2D/DiscreteDistance.hpp)
