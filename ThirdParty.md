@@ -69,7 +69,7 @@ Name | Version
 [rapidhash](https://github.com/Nicoshev/rapidhash) | v1.0
 [rectpack2D](https://github.com/TeamHypersomnia/rectpack2D) | 
 [serial_cpp](https://github.com/gbionics/serial_cpp) | 
-[simdutf](https://github.com/simdutf/simdutf) | Version 9.4.0
+[simdutf](https://github.com/simdutf/simdutf) | Version 9.6.0
 [Skia](https://github.com/google/skia) | [m159](https://github.com/google/skia/tree/f8a878386208ba3d41be6cdcdef9d9b34e3b2d31) (PathOps)
 [stb_image_resize2.h](https://github.com/nothings/stb_image_resize/blob/main/stb_image_resize2.h) | 2.51
 [stduuid](https://github.com/mariusbancila/stduuid) | 

@@ -172,6 +172,10 @@ TEST_CASE("UnicodeConverter.allScalars")
 	// Independent bulk implementations also verify the encoded bytes and code units.
 	CHECK(bytes == Unicode::ToUTF8(scalars));
 	CHECK(units == Unicode::ToUTF16(scalars));
+	CHECK(Unicode::FromUTF8(bytes) == scalars);
+	CHECK(Unicode::FromUTF16(units) == scalars);
+	CHECK(Unicode::UTF8ToUTF16(bytes) == units);
+	CHECK(Unicode::UTF16ToUTF8(units) == bytes);
 }
 
 TEST_CASE("UnicodeConverter.UTF8.maximalSubparts")

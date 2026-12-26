@@ -814,9 +814,13 @@ change iteration counts or keep a case running indefinitely.
   [Test_Base64Value.cpp](../../Test/Test_Base64Value.cpp), output write guards
   start at the actual decoded length while allocation satisfies
   `getMaxBinarySize()` (catching extra writes on whitespace inputs).
-- **License**: MIT option; retain embedded third-party notices in both files and
-  `LicenseList.hpp`.
-- **Focused tests**: `--test-case=Unicode.*,UnicodeConverter.*,Base64Value*,QR.*`.
+- **License**: Keep the upstream notices in both files. In
+  [LicenseList.hpp](../../Siv3D/src/Siv3D/LicenseManager/LicenseList.hpp), retain
+  the MIT notices for simdutf and [ffutf](https://github.com/vtlmks/ffutf/blob/master/LICENSE)
+  (AVX-512 UTF-8 validation) and the BSD notice from `internal/isadetection.h`
+  in the amalgamated header.
+- Run `'--test-case=Unicode.*,UnicodeConverter.*,~[benchmark]Base64Value*,QR.*'`
+  to check conversion, validation and decoding without running benchmarks.
 
 ## Skia
 

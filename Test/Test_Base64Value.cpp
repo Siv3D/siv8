@@ -97,6 +97,51 @@ TEST_CASE("Base64Value.decodeToMemory.OutputBoundary")
 	checkOutput(std::string(64, 'A') + std::string(1000, ' ') + "AAAA", 51);
 }
 
+TEST_CASE("Base64Value.decodeToMemory.FixedWidthLines")
+{
+	std::string text(4097, '\0');
+	for (size_t i = 0; i < text.size(); ++i)
+	{
+		text[i] = static_cast<char>('A' + (i % 26));
+	}
+	const auto encoded = Base64Value::EncodeFromUTF8(text);
+	const auto& base64 = encoded.getBase64();
+
+	for (const size_t width : { 64, 76 })
+	{
+		CAPTURE(width);
+		const std::string_view newline = ((width == 64) ? "\n" : "\r\n");
+		std::string input;
+		for (size_t i = 0; i < base64.size(); i += width)
+		{
+			input.append(base64, i, width);
+			input.append(newline);
+		}
+
+		const Base64Value wrapped{ input };
+		std::string output(wrapped.getMaxBinarySize(), '!');
+		REQUIRE(text.size() <= output.size());
+		const auto decoded = wrapped.decodeToMemory(output.data());
+		REQUIRE(decoded);
+		REQUIRE(*decoded == text.size());
+		CHECK(std::string_view{ output }.substr(0, *decoded) == text);
+		CHECK(output.find_first_not_of('!', *decoded) == std::string::npos);
+
+		// Report the original byte offset, including all preceding line breaks.
+		const size_t position = (40 * (width + newline.size()) + 7);
+		input[position] = '!';
+		const Base64Value invalid{ input };
+		const auto memoryResult = invalid.decodeToMemory(output.data());
+		REQUIRE_FALSE(memoryResult);
+		CHECK(memoryResult.error() == position);
+
+		const auto stringResult = invalid.decodeToUTF8(output);
+		REQUIRE_FALSE(stringResult);
+		CHECK(stringResult.error() == position);
+		CHECK(output.empty());
+	}
+}
+
 TEST_CASE("Base64Value.encodeSelfReference")
 {
 	for (const size_t length : { 1, 2, 3, 7, 15, 16, 22, 23, 24, 31, 32, 63, 64, 65, 127, 128, 129, 255, 256, 257, 1024 })

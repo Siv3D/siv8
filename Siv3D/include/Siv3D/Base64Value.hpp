@@ -200,7 +200,8 @@ namespace s3d
 		/// @brief Base64 値をデコードした結果をメモリに書き込みます。
 		/// @param dst 格納先のメモリの先頭ポインタ
 		/// @return デコードに成功した場合は書き込んだデータのサイズ、それ以外の場合は Base64 上のエラーの位置を示すエラー値
-		/// @remark dst には少なくとも `.getBinarySize()` バイトの書き込み可能なメモリが確保されている必要があります。
+		/// @remark dst には少なくとも `getMaxBinarySize()` バイトの書き込み可能なメモリが必要です。
+		/// @remark デコードに失敗した場合も、dst に途中まで書き込まれることがあります。
 		[[nodiscard]]
 		Result<size_t, size_t> decodeToMemory(void* dst) const;
 
