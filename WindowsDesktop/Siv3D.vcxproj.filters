@@ -877,6 +877,9 @@
     <Filter Include="src\Siv3D\ScopedRenderStates2D">
       <UniqueIdentifier>{67c0e484-5527-4c20-a050-6c756a601e9b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\Stroke">
+      <UniqueIdentifier>{1fa7c3bf-f9b7-49f6-8c53-81578f66cc39}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\Trail">
       <UniqueIdentifier>{62efe7a0-fabc-445d-80f2-25eaaaaf0e78}</UniqueIdentifier>
     </Filter>
@@ -4734,6 +4737,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ScopedRenderStates2D.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Stroke.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Trail.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -4757,6 +4763,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ParticleStyle2D.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Stroke\StrokeMeshBuilder.hpp">
+      <Filter>src\Siv3D\Stroke</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Trail\TrailMeshBuilder.hpp">
       <Filter>src\Siv3D\Trail</Filter>
@@ -8881,6 +8890,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ScopedRenderStates2D\SivScopedRenderStates2D.cpp">
       <Filter>src\Siv3D\ScopedRenderStates2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Stroke\SivStroke.cpp">
+      <Filter>src\Siv3D\Stroke</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Trail\SivTrail.cpp">
       <Filter>src\Siv3D\Trail</Filter>

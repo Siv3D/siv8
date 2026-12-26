@@ -595,6 +595,9 @@
     <ClCompile Include="..\Test\Test_CursorTransform.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Stroke.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Trail.cpp">
       <Filter>Test</Filter>
     </ClCompile>

@@ -13,6 +13,9 @@ Public contracts live in the headers, including
   arc-length inversion, and outline caching.
 - [Bezier and Spline drawing](bezier-drawing.md): density tessellation, curved
   and double-headed arrows, algorithm tradeoffs, and spline integration costs.
+- [Variable-width strokes](#variable-width-strokes) on open polylines and
+  Bézier curves. The [animated comparison](../../Test/Manual/VariableStroke.md)
+  shows pressure, tapering, edge colors and the join shared with Trail.
 - [Rounded drawing tessellation](rounded-drawing.md): `252`-interval reference
   budgets, [independent-corner rectangles](rounded-drawing.md#independent-corner-rectangles),
   [rounded speech balloons](rounded-drawing.md#rounded-speech-balloons), ellipse
@@ -24,9 +27,33 @@ Public contracts live in the headers, including
   [effect gallery](../../Test/Manual/TrailEffects.md) for layered trails and
   [Infinity Rally](../../Test/Manual/Trail.md) for interactive checks.
 - [Drawing extension proposals](proposals/drawing-extensions.md) covers unadopted
-  style, arrow, shape-generation, variable-width stroke, and compound-path designs.
+  style, arrow, shape-generation and compound-path designs.
 - [Boost.Geometry dependencies](proposals/boost-geometry.md) identifies the
   remaining uses and when to revisit the long-term alternatives.
+
+## Variable-width strokes
+
+[`drawStroke()`](../../Siv3D/src/Siv3D/Stroke/SivStroke.cpp) keeps width sampling
+out of the fixed-width drawing path. A pressure trace can stream its original
+points directly. A distance taper first measures the open path so it can emit
+each section without storing an auxiliary array of positions and widths.
+[Trail](trail.md#帯の接合と描画費用) retains its own history, timing and UV phase.
+All three use the same [CPU mesh builder](../../Siv3D/src/Siv3D/Stroke/StrokeMeshBuilder.hpp)
+for corners, caps and batch boundaries.
+
+The [sample contract](../../Siv3D/include/Siv3D/Stroke.hpp) for Bézier curves
+uses a fixed number of intervals in parameter space. A straight centerline can
+have zero width at both ends and a wide middle, so centerline error alone
+cannot guide tessellation. The [Splash jets](../../Test/Manual/ParticleSystem2D.md#particle-studies)
+use this parameter to trace the time before each drop reached its current
+position. At a stationary sample, the first nonzero derivative gives the
+tangent direction. An even order reverses it across the sample, requiring a
+break with the same attributes on both sides. An odd order keeps it continuous.
+
+The maximum subdivision count must leave room for both caps and any breaks in
+one batch. This lets the builder write the mesh as it samples without drawing
+before all callbacks have returned. Nested calls need independent working storage.
+The [render tests](../../Test/Test_Stroke.cpp) exercise this order.
 
 ## Band triangulation
 

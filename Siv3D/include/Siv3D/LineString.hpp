@@ -12,6 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "LineStyle.hpp"
+# include "Stroke.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
 # include "Array.hpp"
@@ -3050,6 +3051,33 @@ namespace s3d
 		/// @remark 非実線の cap は経路全体の端に適用し、Round は Square と同じ扱いです。各破線の切り口は Flat、RoundDot は経路上の丸い点です。角や急な曲がりでは輪郭が歪み、重なる部分は複数回合成されます。
 		/// @return *this
 		const LineString& draw(const LineStyle& style, double thickness, const ColorF& color = Palette::White) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drawStroke
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @anchor linestring_draw_stroke
+		/// @brief 各点に全幅を指定して開いた折れ線を描きます。
+		/// @param widths 元の点と同じ順に並べた全幅。点数と一致しない場合は描画しません。
+		/// @param color 線の色
+		/// @param options 線端の設定
+		/// @remark 同じ位置が連続するときは最後の幅を使います。幅の配列は保持しません。
+		/// @remark 異なる位置が 2 点未満なら描画しません。鋭角や短い辺では角を面取りし、ほぼ反転する位置では接続を切ります。
+		/// @see StrokeOptions
+		/// @return *this
+		const LineString& drawStroke(std::span<const double> widths, const ColorF& color = Palette::White, const StrokeOptions& options = {}) const;
+
+		/// @brief 折れ線に沿った距離に比例して全幅を変えながら、開いた折れ線を描きます。
+		/// @param startWidth 始点の全幅
+		/// @param endWidth 終点の全幅
+		/// @param color 線の色
+		/// @param options 線端の設定
+		/// @remark 線端の張り出しは距離に含めません。`path.drawStroke(18, 0, ink, { .startCap = LineCap::Round })` では道のりの中点で全幅が 9 になります。
+		/// @see StrokeOptions, @ref linestring_draw_stroke "折れ線の接合と描画条件"
+		/// @return *this
+		const LineString& drawStroke(double startWidth, double endWidth, const ColorF& color = Palette::White, const StrokeOptions& options = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//

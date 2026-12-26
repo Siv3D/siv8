@@ -47,11 +47,10 @@
 - 多層描画の負荷が問題になったら、[帯の構築と転送の費用](docs/geometry2d/trail.md#帯の接合と描画費用)を分けて測る。構築が支配的な場合、幅で変わる接合やユーザー関数の評価回数を保ちながら、層間で共有できる計算を検討する。
 - 転送が支配的な場合、Renderer2D の[書き込み専用バッファ](docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers)へ直接生成する効果を検証する。可変の出力数とバッチ境界を扱う複雑さに見合うかで採否を決める。
 
-## `Siv3D/include/Siv3D/LineString.hpp`
+## `Siv3D/include/Siv3D/Stroke.hpp`
 
-### 可変幅・先細りの GPU 描画
-
-- [可変幅ストロークの比較条件](docs/geometry2d/proposals/drawing-extensions.md#可変幅ストローク)に沿い、水柱・筆線・レーザーで点列と曲線に共通する要件を確かめる。幅配列と点の対応、時間と弧長の使い分け、接合部と線端の契約を決める。一定幅描画の費用を保ち、直接頂点生成と作業領域の再利用を評価する。
+- [可変幅ストローク](docs/geometry2d/README.md#variable-width-strokes)の閉路を扱う場合は、点ごとの幅で末尾と先頭の接合を決める。テクスチャを扱う場合は、幅を評価する時刻と模様を置く距離を分け、[Trail の UV](docs/geometry2d/trail.md#生成時刻残り寿命道のり)と揃える。
+- ベジェの自動分割は中心線が直線でも途中で太くなる場合を含め、幅の節を保持しながら両縁の誤差と関数の評価回数を制御できるか検討する。
 
 ## アニメーションの記述支援
 

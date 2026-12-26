@@ -54,6 +54,24 @@ heading += Clamp(Math::DeltaAngle(heading, target), -limit, limit);
 移動量を減らすか、[船の作例](../../Test/Manual/CoastalRoute.md)のように中心から輪郭までを結ぶ線が互いに交差しない形なら、
 中心に向かって同じ割合で縮める方法もあります。
 
+## 中心線に沿って幅を変える
+
+手描きの線は [`LineString`](../../Siv3D/include/Siv3D/LineString.hpp) に点を加えるたびに、同じ添字に全幅を記録します。
+離れた場所から描き直すときは線を分けます。幅 0 の点はくびれとしてつながります。
+
+```cpp
+path.drawStroke(widths, ink); // widths は点数と同じ長さの Array<double>
+path.drawStroke(18, 0, ink, { .startCap = LineCap::Round }); // 道のりの中点で幅 9
+```
+
+始終幅を使うと、点が偏っていても一定の割合で細くなります。形を変えない開いたスプラインなら、
+あらかじめ `spline.toLineStringAdaptive(path)` で点列を作り、毎フレーム幅だけを指定できます。
+
+[水柱の作例](../../Test/Manual/ParticleSystem2D.md#particle-studies)のように時刻と幅を対応させるには、
+二次・三次ベジェの `drawStroke(分割数, 関数)` で媒介変数 t を使います。関数から
+[`StrokeSample{ 幅, 左の色, 右の色 }`](../../Siv3D/include/Siv3D/Stroke.hpp) を返すと、
+進行方向に対する左右の縁も塗り分けられます。[動く作例](../../Test/Manual/VariableStroke.md)では白い点が評価位置です。
+
 ## 帯の両縁を動かす
 
 水際やリボンの両縁を結ぶには [`Mesh2D::Band`](../../Siv3D/include/Siv3D/Mesh2D.hpp) を使います。

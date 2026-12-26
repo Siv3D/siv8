@@ -260,6 +260,34 @@ TEST_CASE("Trail.CornersAndReversals")
 	}
 }
 
+TEST_CASE("Trail.BevelOpensContinuouslyAtTheMiterLimit")
+{
+	const TrailStyle solid{ .scale = nullptr, .alpha = nullptr };
+	for (const int side : { -1, 1 })
+	{
+		const auto bend = [&](const double degrees)
+		{
+			const double angle = Math::ToRadians(degrees * side);
+			Trail trail;
+			trail.add({ -100, 0 }).add({ 0, 0 }).add({ 100 * std::cos(angle), 100 * std::sin(angle) });
+			return MakeRibbon(trail, 40, solid);
+		};
+
+		const auto before = bend(119.99);
+		const auto after = bend(120.01);
+		REQUIRE(before.vertices.size() == 6);
+		REQUIRE(after.vertices.size() == 8);
+		for (const size_t i : { 2, 3, 4, 5 })
+		{
+			const auto& vertex = after.vertices[i];
+			CHECK(vertex.pos.distanceFrom(before.vertices[2 + (i % 2)].pos) < 0.05f);
+			CHECK(vertex.tex.x == 0.5f);
+		}
+		CheckWinding(before);
+		CheckWinding(after);
+	}
+}
+
 TEST_CASE("Trail.ShorteningTailTrimsTheCornerContinuously")
 {
 	Trail trail{ 1s };

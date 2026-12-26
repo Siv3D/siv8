@@ -11,8 +11,10 @@
 
 # pragma once
 # include "Common.hpp"
+# include "FunctionRef.hpp"
 # include "LineStyle.hpp"
 # include "PointsAndVectors.hpp"
+# include "Stroke.hpp"
 
 namespace s3d
 {
@@ -967,6 +969,20 @@ namespace s3d
 		/// @see draw(), @ref styled_path_drawing "破線描画の入力条件と制約"
 		/// @return *this
 		const Bezier3& draw(const LineStyle& style, double thickness, const ColorF& color = Palette::White, double targetError = 0.5, int32 maxSegments = 256) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drawStroke
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 曲線の媒介変数 t に応じて全幅と左右の色を変えながら描きます。
+		/// @param segments t の区間 [0, 1] の分割数。1～4096
+		/// @param sample 各分割点の t を受け取り、StrokeSample を返す関数
+		/// @param options 線端の設定
+		/// @see StrokeOptions, @ref bezier_stroke_sampling "関数の評価順序と描画条件"
+		/// @return *this
+		const Bezier3& drawStroke(int32 segments, FunctionRef<StrokeSample(double)> sample, const StrokeOptions& options = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//

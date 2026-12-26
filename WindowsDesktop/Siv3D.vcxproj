@@ -1010,6 +1010,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\TOML.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TOMLParseErrorReason.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TOMLValueType.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Stroke.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Trail.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\TrailMotion.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ParticleSystem2D.hpp" />
@@ -1421,6 +1422,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\NinePatch\NinePatchGeometry.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Texture\TextureUtility.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\RenderTextureOps\TextureProcessing.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Stroke\StrokeMeshBuilder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Trail\TrailMeshBuilder.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Troubleshooting\Troubleshooting.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\BudouXModel.hpp" />
@@ -2672,6 +2674,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\TOMLParseErrorReason\SivTOMLParseErrorReason.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TOMLValueType\SivTOMLValueType.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TOML\SivTOML.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Stroke\SivStroke.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Trail\SivTrail.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TrailMotion\SivTrailMotion.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleSystem2D\SivParticleSystem2D.cpp" />

@@ -1041,18 +1041,14 @@ struct Splash
 			if (p.tag && p.progress() < 0.72 && p.age.count() > 0)
 			{
 				const double strength = 1 - p.progress() / 0.72, span = Min(p.age.count(), strength * 0.99);
-				Vec2 a = p.pos, b = p.pos;
-				ColorF tint = ice;
-				for (int j = 0; j <= 16; ++j)
+				const Bezier2 jet{ p.pos, p.pos - p.velocity * (span * 0.5),
+					p.pos - p.velocity * span + p.acceleration * (0.5 * span * span) };
+				jet.drawStroke(16, [&](double u)
 				{
-					const double u = j / 16.0, back = span * u;
-					const Vec2 pos = p.pos - p.velocity * back + p.acceleration * (0.5 * back * back);
-					const double width = r * (0.82 * (1 - u) + (4 * u * u - 0.38 * Math::Sin(7 * u)) * strength);
-					const Vec2 d = (p.velocity - p.acceleration * back).normalized().rotated90() * width;
+					const double width = 2 * r * (0.82 * (1 - u) + (4 * u * u - 0.38 * Math::Sin(7 * u)) * strength);
 					const ColorF blue = aqua.lerp(sea, u).withAlpha(1 - u * u);
-					if (j) { Quad{ a, b, pos - d, pos + d }.draw(tint, ice.withAlpha(0.48 * tint.a), ice.withAlpha(0.48 * blue.a), blue); }
-					a = pos + d; b = pos - d; tint = blue;
-				}
+					return StrokeSample{ width, blue, ice.withAlpha(0.48 * blue.a) };
+				});
 			}
 			Circle{ p.pos, r }.draw(Arg::top = ColorF{ 1 }, Arg::bottom = aqua);
 			if (r > 9) { Circle{ p.pos.movedBy(-0.32 * r, -0.24 * r), r * 0.48 }.draw(); }

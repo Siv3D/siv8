@@ -357,6 +357,7 @@
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_CursorTransform.cpp" />
+    <ClCompile Include="..\Test\Test_Stroke.cpp" />
     <ClCompile Include="..\Test\Test_Trail.cpp" />
     <ClCompile Include="..\Test\Test_TrailMotion.cpp" />
     <ClCompile Include="..\Test\Test_ParticleSprite2D.cpp" />

@@ -510,6 +510,7 @@
 # include <Siv3D/LinePattern.hpp> // 実線・点線・破線などの種類
 # include <Siv3D/LineCap.hpp> // 線端の形状（平ら・四角・丸）
 # include <Siv3D/JoinStyle.hpp> // 線のつなぎ目の形状
+# include <Siv3D/Stroke.hpp> // 折れ線やベジェ曲線の可変幅描画・先細り・左右の色
 # include <Siv3D/CircularDashStyle.hpp> // 円周に沿って並べる破線の設定
 # include <Siv3D/RectangularDashStyle.hpp> // 長方形の枠に沿って並べる破線の設定
 # include <Siv3D/SpringStyle.hpp> // 線分や距離ジョイントに描くばねの形状
