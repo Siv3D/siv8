@@ -507,16 +507,19 @@ TEMPLATE_TEST_CASE("Math::ClampAngle.turn boundaries", "", float, double)
 
 	for (const T n : { T{ 1 }, T{ 2 }, T{ 3 }, T{ 4 } })
 	{
-		const T boundary = (pi + n * turn);
+		// Round each turn offset before adding pi. A fused multiply-add can move the boundary by one ULP.
+		const T offset = (n * turn);
+		const T nextOffset = ((n + 1) * turn);
+		const T boundary = (pi + offset);
 		const T before = std::nextafter(boundary, T{ 0 });
 		const T after = std::nextafter(boundary, boundary + 1);
 		CAPTURE(n);
-		CHECK(clamp(before) == (n * turn + 1));
-		CHECK(clamp(boundary) == ((n + 1) * turn - 1));
-		CHECK(clamp(after) == ((n + 1) * turn - 1));
-		CHECK(clamp(-before) == (-n * turn - 1));
-		CHECK(clamp(-boundary) == (-n * turn - 1));
-		CHECK(clamp(-after) == (1 - (n + 1) * turn));
+		CHECK(clamp(before) == (offset + 1));
+		CHECK(clamp(boundary) == (nextOffset - 1));
+		CHECK(clamp(after) == (nextOffset - 1));
+		CHECK(clamp(-before) == (-offset - 1));
+		CHECK(clamp(-boundary) == (-offset - 1));
+		CHECK(clamp(-after) == (1 - nextOffset));
 	}
 
 	// The two rounded endpoints can be less than a full turn apart.
