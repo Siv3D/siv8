@@ -51,7 +51,6 @@ Name | Version
 [M PLUS 2](https://github.com/coz-m/MPLUS_FONTS) |
 [msdfgen](https://github.com/Chlumsky/msdfgen) | Version 1.13.1
 [muparser](https://github.com/beltoforion/muparser) | 
-[nanobench](https://github.com/martinus/nanobench) | v4.7.0
 [nanoflann](https://github.com/jlblancoc/nanoflann) | 2.1.1
 [Noto Emoji](https://github.com/googlefonts/noto-emoji) | v2.057
 [Noto Sans CJK](https://github.com/notofonts/noto-cjk) | Version 2.004
@@ -93,3 +92,4 @@ These dependencies are used by the test executable only.
 Name | Version
 --- | ---
 [Catch2](https://github.com/catchorg/Catch2) | v3.16.1
+[nanobench](https://github.com/martinus/nanobench) | v4.7.0

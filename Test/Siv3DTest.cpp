@@ -12,7 +12,7 @@
 # include <Siv3D.hpp>
 
 # define ANKERL_NANOBENCH_IMPLEMENT
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 
 # include "Siv3DTest.hpp"
 

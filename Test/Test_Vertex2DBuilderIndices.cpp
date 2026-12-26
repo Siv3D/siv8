@@ -11,7 +11,7 @@
 # include <limits>
 
 # if SIV3D_PLATFORM(MACOS)
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 # include <iostream>
 # include <time.h>
 # include <pthread.h>

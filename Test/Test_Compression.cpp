@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <iostream>
 
 # if SIV3D_PLATFORM(WINDOWS)
 # include <Siv3D/Windows/Windows.hpp>
@@ -115,20 +116,20 @@ TEST_CASE("Compression.LockedInput")
 
 # endif
 
-# if SIV3D_RUN_HEAVY_TEST
-
 [[nodiscard]]
-static Blob MakeRandomBlob(size_t size)
+static Blob MakeRandomBlob(const size_t size)
 {
-	Array<Byte> bytes(size);
-
-	for (auto& byte : bytes)
+	DefaultRNG rng{ uint64{ 12345 } };
+	Blob blob(size);
+	for (auto& byte : blob)
 	{
-		byte = Byte(Random('A', 'Z'));
+		byte = static_cast<Byte>(Random('A', 'Z', rng));
 	}
 
-	return Blob{ bytes };
+	return blob;
 }
+
+# if SIV3D_RUN_HEAVY_TEST
 
 TEST_CASE("Compression")
 {
@@ -427,36 +428,20 @@ TEST_CASE("Compression")
 
 # endif
 
-# if SIV3D_RUN_BENCHMARK && SIV3D_RUN_HEAVY_TEST
-
-TEST_CASE("Compression.Benchmark")
+TEST_CASE("Compression.Benchmark", "[.benchmark]")
 {
-	const Blob original = MakeRandomBlob(1024 * 1024 * 64); // 64 MB
 	const ScopedLogSilencer logSilencer;
-	const FilePath outputPath = Test::OutputPath(U"compression/original_large.out");
+	const Blob original = MakeRandomBlob(64 * 1024 * 1024);
+	const FilePath outputPath = Test::OutputPath(U"compression/benchmark.zstd");
 
-	Console << U"\n----------------";
+	for (const int32 nThreads : { 0, 2, 4 })
 	{
-		Console << U"Compression::CompressToFile(nThreads = 0)";
-		MillisecClock clock;
-		Compression::CompressToFile(original, outputPath);
-		Console << U"| {} ms"_fmt(clock.ms());
+		CAPTURE(nThreads);
+		const MillisecClock clock;
+		const bool success = Compression::CompressToFile(original, outputPath, Compression::DefaultLevel, nThreads);
+		const auto elapsed = clock.ms();
+		REQUIRE(success);
+		CHECK(Compression::DecompressFile(outputPath) == original);
+		std::cout << "Compression::CompressToFile(nThreads = " << nThreads << ") " << elapsed << " ms\n";
 	}
-
-	{
-		Console << U"Compression::CompressToFile(nThreads = 2)";
-		MillisecClock clock;
-		Compression::CompressToFile(original, outputPath, Compression::DefaultLevel, 2);
-		Console << U"| {} ms"_fmt(clock.ms());
-	}
-
-	{
-		Console << U"Compression::CompressToFile(nThreads = 4)";
-		MillisecClock clock;
-		Compression::CompressToFile(original, outputPath, Compression::DefaultLevel, 4);
-		Console << U"| {} ms"_fmt(clock.ms());
-	}
-	Console << U"----------------\n";
 }
-
-# endif

@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "ThirdParty/nanobench/nanobench.h"
 # include <random>
 
 TEST_CASE("PRNG.PCG64.integer_seed")
@@ -58,12 +59,14 @@ TEST_CASE("PRNG.PCG64.seed_sequence")
 	CHECK(rng == reseeded);
 }
 
-# if SIV3D_RUN_BENCHMARK
-
-TEST_CASE("PRNG.Benchmark")
+TEST_CASE("PRNG.Benchmark", "[.benchmark]")
 {
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
 	const ScopedLogSilencer logSilencer;
-	
+	const DefaultRNG savedDefault = GetDefaultRNG();
+	const ScopeExit restore = [&]() { GetDefaultRNG() = savedDefault; };
+
 	{
 		HardwareRNG hardwareRNG{};
 		std::mt19937_64 stdMT;
@@ -108,5 +111,3 @@ TEST_CASE("PRNG.Benchmark")
 			});
 	}
 }
-
-# endif

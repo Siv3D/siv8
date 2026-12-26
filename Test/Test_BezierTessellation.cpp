@@ -8,7 +8,7 @@
 # include "Siv3DTest.hpp"
 # include "BezierTessellationStudy.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder.hpp"
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 # include <chrono>
 # include <iostream>
 # include <random>

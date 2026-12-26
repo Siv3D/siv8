@@ -1088,7 +1088,6 @@
     <ClInclude Include="..\Siv3D\include\ThirdParty\libcpprime\internal\Utils.hpp" />
     <ClInclude Include="..\Siv3D\include\ThirdParty\libcpprime\IsPrimeCompact.hpp" />
     <ClInclude Include="..\Siv3D\include\ThirdParty\mimalloc\mimalloc.h" />
-    <ClInclude Include="..\Siv3D\include\ThirdParty\nanobench\nanobench.h" />
     <ClInclude Include="..\Siv3D\include\ThirdParty\nanoflann\nanoflann.hpp" />
     <ClInclude Include="..\Siv3D\include\ThirdParty\nlohmann\json.hpp" />
     <ClInclude Include="..\Siv3D\include\ThirdParty\Obfuscate\obfuscate.h" />

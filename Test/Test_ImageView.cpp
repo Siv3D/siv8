@@ -16,7 +16,7 @@
 using namespace s3d;
 # else
 # include "Siv3DTest.hpp"
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 # include <sstream>
 # endif
 # include <limits>

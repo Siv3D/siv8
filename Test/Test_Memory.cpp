@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-
+# include "ThirdParty/nanobench/nanobench.h"
 # include <limits>
 
 static_assert(PointerSize == sizeof(void*));
@@ -152,10 +152,10 @@ TEST_CASE("AlignedAllocator.array_growth_and_move")
 	}
 }
 
-# if SIV3D_RUN_BENCHMARK
-
-TEST_CASE("Memory.Benchmark")
+TEST_CASE("Memory.Benchmark", "[.benchmark]")
 {
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
 	const ScopedLogSilencer logSilencer;
 
 	{
@@ -266,5 +266,3 @@ TEST_CASE("Memory.Benchmark")
 			});
 	}
 }
-
-# endif

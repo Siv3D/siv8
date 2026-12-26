@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "ThirdParty/nanobench/nanobench.h"
 
 TEST_CASE("Base64Value")
 {
@@ -312,16 +313,20 @@ TEST_CASE("Base64Value.decodeToString.ReuseAfterError")
 	}
 }
 
-# if SIV3D_RUN_BENCHMARK
-
-TEST_CASE("Base64Value.Benchmark")
+TEST_CASE("Base64Value.Benchmark", "[.benchmark]")
 {
-	const ScopedLogSilencer logSilencer;
-	
-	{
-		Bench{}.title("Base64 encode - windmill.png").run("Base64Value::EncodeFromFile", [&]() { doNotOptimizeAway(Base64Value::EncodeFromFile(U"example/windmill.png")); });
-		Bench{}.title("Base64 encode - windmill.png").run("Base64Value::EncodeFromBlob", [&]() { doNotOptimizeAway(Base64Value::EncodeFromBlob(Blob{ U"example/windmill.png" })); });
-	}
-}
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
 
-# endif
+	const ScopedLogSilencer logSilencer;
+	constexpr FilePathView path = U"example/windmill.png";
+	const Blob blob{ path };
+	REQUIRE_FALSE(blob.isEmpty());
+	REQUIRE(Base64Value::EncodeFromFile(path).decodeToBlob() == blob);
+
+	Bench bench;
+	bench.title("Base64 encode - windmill.png");
+	bench.run("EncodeFromFile", [&]() { doNotOptimizeAway(Base64Value::EncodeFromFile(path)); });
+	bench.run("Load Blob + EncodeFromBlob", [&]() { doNotOptimizeAway(Base64Value::EncodeFromBlob(Blob{ path })); });
+	bench.run("EncodeFromBlob (in memory)", [&]() { doNotOptimizeAway(Base64Value::EncodeFromBlob(blob)); });
+}

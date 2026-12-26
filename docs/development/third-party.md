@@ -710,12 +710,15 @@ the initializers install optimized functions, including SharpYUV's SSE2 path.
 
 ## nanobench
 
-Update [nanobench.h](../../Siv3D/include/ThirdParty/nanobench/nanobench.h)
+Update [nanobench.h](../../Test/ThirdParty/nanobench/nanobench.h)
 with the release's unmodified `src/include/nanobench.h`.
 Only [Siv3DTest.cpp](../../Test/Siv3DTest.cpp) defines `ANKERL_NANOBENCH_IMPLEMENT`.
-Include the header directly in test files that use it. Register new cases with
-Catch2's `[.benchmark]` tag. The older `SIV3D_RUN_BENCHMARK` switch only controls
-cases behind that preprocessor guard.
+Include `"ThirdParty/nanobench/nanobench.h"` directly in test files that use it.
+Register benchmarks with Catch2's `[.benchmark]` tag to keep them out of the
+default run. Select a case by name, for example
+`--test-case=Image.premultiplyAlpha.Benchmark`. To list benchmarks, pass
+`'--test-case=[benchmark]' --list-tests` to the macOS runner or directly to
+the test executable.
 
 Use `batch()` for CPU work reported per pixel, byte or shape. For alternatives
 in the same executable, `compare()` interleaves measurements and reports a

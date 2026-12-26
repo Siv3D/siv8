@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "ImageDrawingTestHelper.hpp"
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 # include <functional>
 
 using namespace s3d::ImageDrawingTest;

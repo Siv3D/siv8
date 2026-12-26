@@ -17,10 +17,10 @@
 // White-box checks share a translation unit with the unmodified implementation.
 // The normal test application links the engine and uses only the public API.
 # include "../Siv3D/src/Siv3D/Image/SivImage_SIMD.cpp"
-# define SIV3D_RUN_BENCHMARK 0
 using namespace s3d;
 # else
 # include "Siv3DTest.hpp"
+# include "ThirdParty/nanobench/nanobench.h"
 # endif
 # include <array>
 
@@ -616,52 +616,40 @@ TEST_CASE("Image.allocation.view_operations")
 	}
 }
 
-# endif
+# else
 
-# if SIV3D_RUN_BENCHMARK
-
-TEST_CASE("Image.premultiplyAlpha.Benchmark")
+static void BenchmarkImageConversion(const char* title, const Image& source, void (Image::*convert)(bool))
 {
 	const ScopedLogSilencer logSilencer;
+	Image image;
+	ankerl::nanobench::Bench bench;
+	bench.title(title).unit("pixel").batch(source.pixelCount()).epochIterations(1);
 
-	const Image testImage = MakeTestImage(512);
-	Image image1 = testImage;
-	Image image2 = testImage;
-
+	for (const bool useSIMD : { false, true })
 	{
-		Bench{}.title("Image::premultiplyAlpha").run("SIMD off", [&]() { image1.premultiplyAlpha(false); });
-		Bench{}.title("Image::premultiplyAlpha").run("SIMD on", [&]() { image2.premultiplyAlpha(true); });
+		bench.setup([&] { image = source; }).run((useSIMD ? "SIMD on" : "SIMD off"), [&]
+		{
+			(image.*convert)(useSIMD);
+			ankerl::nanobench::doNotOptimizeAway(image.data());
+		});
 	}
 }
 
-TEST_CASE("Image.unpremultiplyAlpha.Benchmark")
+TEST_CASE("Image.premultiplyAlpha.Benchmark", "[.benchmark]")
 {
-	const ScopedLogSilencer logSilencer;
-
-	const Image testImage = MakeTestImage(512);
-	Image image1 = testImage;
-	Image image2 = testImage;
-	image1.premultiplyAlpha();
-	image2.premultiplyAlpha();
-
-	{
-		Bench{}.title("Image::unpremultiplyAlpha").run("SIMD off", [&]() { image1.unpremultiplyAlpha(false); });
-		Bench{}.title("Image::unpremultiplyAlpha").run("SIMD on", [&]() { image2.unpremultiplyAlpha(true); });
-	}
+	BenchmarkImageConversion("Image::premultiplyAlpha", MakeTestImage(512), &Image::premultiplyAlpha);
 }
 
-TEST_CASE("Image.bgraToRGBA.Benchmark")
+TEST_CASE("Image.unpremultiplyAlpha.Benchmark", "[.benchmark]")
 {
-	const ScopedLogSilencer logSilencer;
+	Image source = MakeTestImage(512);
+	source.premultiplyAlpha();
+	BenchmarkImageConversion("Image::unpremultiplyAlpha", source, &Image::unpremultiplyAlpha);
+}
 
-	const Image testImage = MakeTestImage(512);
-	Image image1 = testImage;
-	Image image2 = testImage;
-
-	{
-		Bench{}.title("Image::bgraToRGBA").run("SIMD off", [&]() { image1.bgraToRGBA(false); });
-		Bench{}.title("Image::bgraToRGBA").run("SIMD on", [&]() { image2.bgraToRGBA(true); });
-	}
+TEST_CASE("Image.bgraToRGBA.Benchmark", "[.benchmark]")
+{
+	BenchmarkImageConversion("Image::bgraToRGBA", MakeTestImage(512), &Image::bgraToRGBA);
 }
 
 # endif

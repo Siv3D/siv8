@@ -11,7 +11,7 @@
 
 # include "Siv3DTest.hpp"
 # include <Siv3D/ImageFilter.hpp>
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 # include <sstream>
 
 namespace

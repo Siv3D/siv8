@@ -1275,12 +1275,6 @@ MIT_LICENSE
 },
 
 {
-R"-(nanobench)-",
-R"-(Copyright (c) 2019-2023 Martin Leitner-Ankerl)-",
-MIT_LICENSE
-},
-
-{
 R"-(nanoflann)-",
 R"-(Copyright 2008-2009  Marius Muja (mariusm@cs.ubc.ca). All rights reserved.
 Copyright 2008-2009  David G. Lowe (lowe@cs.ubc.ca). All rights reserved.

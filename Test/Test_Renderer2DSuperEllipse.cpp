@@ -10,7 +10,7 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/SuperEllipseTessellation.hpp"
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 
 namespace
 {

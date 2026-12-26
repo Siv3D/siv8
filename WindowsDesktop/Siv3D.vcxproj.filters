@@ -58,9 +58,6 @@
     <Filter Include="src\ThirdParty\xxHash">
       <UniqueIdentifier>{4148813b-a787-466a-a218-dbbb5e7e8c5b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="include\ThirdParty\nanobench">
-      <UniqueIdentifier>{b714f3f5-dca6-4742-8cb0-446e81b9aea7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="include\ThirdParty\mimalloc">
       <UniqueIdentifier>{71e3467e-7e6f-48af-a829-ac1c70908755}</UniqueIdentifier>
     </Filter>
@@ -1727,9 +1724,6 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\xxHash\xxhash.h">
       <Filter>src\ThirdParty\xxHash</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\include\ThirdParty\nanobench\nanobench.h">
-      <Filter>include\ThirdParty\nanobench</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Step.hpp">
       <Filter>include\Siv3D</Filter>

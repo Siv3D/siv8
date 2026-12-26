@@ -12,22 +12,8 @@
 # pragma once
 # include <Siv3D.hpp>
 
-// ベンチマークを実行する場合 1, 実行しない場合 0
-# define SIV3D_RUN_BENCHMARK 0
-
 // 所用時間の長いテストを実行する場合 1, 実行しない場合 0
 # define SIV3D_RUN_HEAVY_TEST 0
-
-# if SIV3D_RUN_BENCHMARK
-
-	//
-	// nanobench
-	//
-	# include <ThirdParty/nanobench/nanobench.h>
-	using ankerl::nanobench::Bench;
-	using ankerl::nanobench::doNotOptimizeAway;
-
-# endif
 
 # include "Siv3DTestFramework.hpp"
 

@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "ThirdParty/nanobench/nanobench.h"
 
 TEST_CASE("Hash.rapidhash")
 {
@@ -62,10 +63,10 @@ TEST_CASE("MixHash")
 	CHECK((MixHash(a, b)) != (MixHash(b, a)));
 }
 
-# if SIV3D_RUN_BENCHMARK
-
-TEST_CASE("Hash.Benchmark")
+TEST_CASE("Hash.Benchmark", "[.benchmark]")
 {
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
 	const ScopedLogSilencer logSilencer;
 	
 	{
@@ -133,5 +134,3 @@ TEST_CASE("Hash.Benchmark")
 		Bench{}.title("Hash std::vector<uint8>(16K)").run("xxHash3::BitwiseHash", [&]() { doNotOptimizeAway(xxHash3::BitwiseHash(v16K.data(), v16K.size())); });
 	}
 }
-
-# endif
