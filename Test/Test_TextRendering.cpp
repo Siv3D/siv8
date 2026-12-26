@@ -952,6 +952,66 @@ TEST_CASE("TextRendering.updates_benchmark", "[.benchmark]")
 	Graphics2D::Flush();
 }
 
+TEST_CASE("TextRendering.print_benchmark", "[.benchmark]")
+{
+	const auto config = Scene::GetConfig();
+	const ScopeExit restore{ [&] { Scene::Configure(config); } };
+	Scene::Configure(SceneConfig::Fixed({ 800, 600 }));
+	const RenderTexture output{ Scene::Size(), Palette::Black };
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	CPrint log;
+	log.init();
+
+	// Keep formatting outside the timed clear, writes and draw submission.
+	const auto measure = [&](const char* name, const String& line, const size_t changed, const size_t count = 8)
+	{
+		String alternate = line;
+		alternate.back() = U'い';
+		bool toggle = false;
+		Measure(name, line.size() * count, [&]
+		{
+			toggle = (not toggle);
+			log.clear();
+			for (size_t i = 0; i < count; ++i)
+			{
+				log.writeln(((i < changed) && toggle) ? alternate : line);
+			}
+			log.draw();
+			return count;
+		});
+		Graphics2D::Flush();
+	};
+	const String shortLine = Repeat(Dialogue, 24);
+	measure("print-clear-same", shortLine, 0);
+	Measure("print-redraw", shortLine.size() * 8, [&] { log.draw(); return 1; });
+	measure("print-clear-one", shortLine, 1);
+	measure("print-clear-all", shortLine, 8);
+	measure("print-clear-wrapped", String(60, U'あ'), 8);
+	measure("print-burst", U"received a message", 0, 10000);
+
+	// Restore the same long, open message before each timed append.
+	const String prefix(65536, U'あ');
+	Samples samples;
+	for (auto& time : samples)
+	{
+		log.clear();
+		log.write(prefix);
+		log.draw();
+		const auto start = Clock::now();
+		log.write(U"い");
+		log.draw();
+		time = MicrosecondsF{ Clock::now() - start }.count();
+	}
+	Report("print-append", prefix.size(), samples);
+
+	output.clear(Palette::Black);
+	log.draw();
+	Image pixels;
+	REQUIRE(output.readAsImage(pixels));
+	REQUIRE(std::ranges::any_of(pixels, [](Color pixel) { return (pixel != Palette::Black); }));
+}
+
 TEST_CASE("TextRendering.glyph_generation_benchmark", "[.benchmark]")
 {
 	const Font font{ FontMethod::Bitmap, FontSize, Typeface::CJK_Regular_JP };

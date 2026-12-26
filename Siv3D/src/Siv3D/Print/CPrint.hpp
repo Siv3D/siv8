@@ -11,6 +11,7 @@
 
 # pragma once
 # include <mutex>
+# include <variant>
 # include <Siv3D/TextLayout.hpp>
 # include "IPrint.hpp"
 # include "PrintFont.hpp"
@@ -39,25 +40,44 @@ namespace s3d
 
 	private:
 
+		struct Pending
+		{
+			String text;
+			bool newLine = false;
+			bool cleared = false;
+		};
+
 		struct Message
 		{
 			String text;
-			TextLayout layout;
-			bool dirty = true;
+			std::variant<TextLine, TextLayout> layout;
+			int32 preparedWidth = 0;
+
+			[[nodiscard]]
+			bool prepare(const Font& font, int32 width);
 		};
+
+		// 書き込み側と共有するのは未処理の入力だけ。
+		std::mutex m_mutex;
+
+		Pending m_pending;
 
 		std::unique_ptr<PrintFont> m_font;
 
-		std::mutex m_mutex;
+		String m_input;
+
+		Array<size_t> m_lineStarts;
 
 		Array<Message> m_messages;
 
 		bool m_newLine = true;
 
-		int32 m_width = 0;
+		size_t m_trimOnAppend = 0;
 
 		double m_overflowAnimation = 0.0;
 
 		void append(StringView s, bool newLine);
+
+		void updateMessages(size_t maxLines, bool cleared);
 	};
 }

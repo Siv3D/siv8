@@ -59,12 +59,19 @@ TEST_CASE("PrintBuffer.move_and_chain")
 
 TEST_CASE("PrintBuffer.empty_string")
 {
+	ClearPrint();
 	const ScopeExit clear{ [] { ClearPrint(); } };
-	auto source = (Print << U"");
-	auto owner = std::move(source);
-	CHECK_FALSE(source.formatData);
-	REQUIRE(owner.formatData);
-	CHECK(owner.formatData->string.isEmpty());
+	Print.writeln(U"AB");
+	const Image expected = RenderPrint();
+
+	ClearPrint();
+	Print.write(U"A");
+	{
+		auto source = (Print << U"");
+		auto owner = std::move(source);
+	}
+	Print << String{ U"B" };
+	CHECK(RenderPrint() == expected);
 }
 
 TEST_CASE("ConsoleBuffer.move_and_chain")
