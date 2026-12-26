@@ -51,7 +51,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void D3D11SwapChain::init(const HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize)
+	void D3D11SwapChain::init(const HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize,
+		const EngineOption::FramePacing framePacing)
 	{
 		LOG_SCOPED_DEBUG("D3D11SwapChain::init()");
 
@@ -103,8 +104,9 @@ namespace s3d
 			throw InternalEngineError{ fmt::format("IDXGISwapChain1::QueryInterface(IDXGISwapChain2) failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)) };
 		}
 
-		LOG_TRACE(fmt::format("IDXGISwapChain2::SetMaximumFrameLatency({})", DefaultMaximumFrameLatency));
-		if (const HRESULT hr = swapChain2->SetMaximumFrameLatency(DefaultMaximumFrameLatency); FAILED(hr))
+		const uint32 maximumFrameLatency = ((framePacing == EngineOption::FramePacing::Smooth) ? 2u : 1u);
+		LOG_TRACE(fmt::format("IDXGISwapChain2::SetMaximumFrameLatency({})", maximumFrameLatency));
+		if (const HRESULT hr = swapChain2->SetMaximumFrameLatency(maximumFrameLatency); FAILED(hr))
 		{
 			throw InternalEngineError{ fmt::format("IDXGISwapChain2::SetMaximumFrameLatency() failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)) };
 		}
@@ -132,6 +134,9 @@ namespace s3d
 		D3D11DisplayFrequency frequency;
 		frequency.update(hWnd);
 		m_occludedSleepMillisec = frequency.getOccludedSleepMillisec();
+
+		// The first System::Update() presents before it waits. Acquire the first frame before the initial clear.
+		waitForFrame();
 	}
 
 	////////////////////////////////////////////////////////////////

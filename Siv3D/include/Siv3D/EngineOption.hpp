@@ -36,7 +36,8 @@ namespace s3d
 		};
 
 		/// @brief 入力への反応とフレームの表示間隔の安定のどちらを優先するか
-		/// @remark macOS 版で VSync が有効なときだけ適用されます。
+		/// @remark Windows 版では起動時に表示待ちのフレーム数の上限を設定し、VSync を無効にしてもその上限を維持します。
+		/// @remark macOS 版では VSync が有効なときに適用されます。
 		/// @remark 表示間隔を安定させたい場合は `SIV3D_SET(EngineOption::FramePacing::Smooth);` と指定します。
 		enum class FramePacing : uint8
 		{

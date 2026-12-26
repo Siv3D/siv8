@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/EngineOption.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
 # include "../D3D11.hpp"
 
@@ -22,7 +23,8 @@ namespace s3d
 
 		~D3D11SwapChain();
 
-		void init(HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize);
+		void init(HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize,
+			EngineOption::FramePacing framePacing);
 
 		[[nodiscard]]
 		bool present();
@@ -42,8 +44,6 @@ namespace s3d
 
 	private:
 
-		static constexpr uint32 DefaultMaximumFrameLatency = 1;
-		
 		uint32 m_nonVSyncPresentFlags = 0;
 
 		ComPtr<IDXGISwapChain1> m_swapChain1;
