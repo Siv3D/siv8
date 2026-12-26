@@ -822,7 +822,8 @@ float4 PS_PatternSpiral(PSInput input [[stage_in]],
 		// Differentiate the unwrapped phase analytically across the atan2 seam.
 		const float2 gradient = (q * invRadius - (turns * invRadius * invRadius) * float2(-q.y, q.x));
 		const float fw = (abs(dot(gradient, dx)) + abs(dot(gradient, dy)));
-		const float phase = (radiusSq * invRadius - turns * atan2(q.x, -q.y));
+		// Metal fast atan2 can reverse the angle on the horizontal axis when its second argument is -0.
+		const float phase = (radiusSq * invRadius - turns * atan2(q.x, 1e-30f - q.y));
 		const float value = abs(2.0f * fract(phase + 0.5f) - 1.0f);
 		coverage = Pattern_BandCoverage(ratio, value, fw);
 	}

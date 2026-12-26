@@ -1014,6 +1014,11 @@ TEST_CASE("Pattern.spiral_and_polar_grid_rendering")
 			RectF{ x - 64, 16, 128, 128 }.draw(Pattern::Spiral{ .pitch = 32, .bandRatio = 0.25,
 				.armCount = 1, .clockwise = clockwise, .center = { x + 0.5, 80.5 } });
 		}
+		for (const int32 x : { 336, 416 })
+		{
+			RectF{ x - 32, 16, 64, 128 }.draw(Pattern::Spiral{ .pitch = 32, .bandRatio = 0.25,
+				.armCount = 1, .clockwise = true, .center = { x + 0.5, 80.5 }, .angle = (x == 336 ? 90_deg : 270_deg) });
+		}
 		RectF{ 16, 160, 128, 128 }.draw(Pattern::PolarGrid{ .pitch = 32, .thickness = 4,
 			.rayCount = 4, .center = { 80.5, 224.5 } });
 		RectF{ 160, 160, 128, 128 }.draw(Pattern::PolarGrid{ .pitch = 32, .thickness = 4,
@@ -1031,6 +1036,11 @@ TEST_CASE("Pattern.spiral_and_polar_grid_rendering")
 		CHECK(image[128][x - 1] == Palette::White); // Across the atan2 seam.
 		CHECK(image[128][x + 1] == Palette::White);
 	}
+	// The clockwise arm 40 pixels to the right rotates down at 90 degrees and up at 270.
+	CHECK(image[120][336] == Palette::White);
+	CHECK(image[40][336] == Palette::Black);
+	CHECK(image[40][416] == Palette::White);
+	CHECK(image[120][416] == Palette::Black);
 	// The ray width is independent of distance from the center.
 	CHECK(image[224][80] == Palette::White);
 	for (const int32 radius : { 16, 48 })
