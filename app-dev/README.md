@@ -118,6 +118,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | ステージを検証して問題の箇所を直す | [JSON Schema](guides/json.md#json-schema-でステージを検証する) | [JSON Pointer による編集](guides/json.md#json-pointer-で位置を指定する) |
 | XML の要素や属性から値を取り出す | [XML の読み取りと再読み込み](guides/xml.md) | [同名の要素を順番に読む](guides/xml.md#同名の要素を順番に読む)・[設定を再読み込みする](guides/xml.md#設定を再読み込みする) |
 | ボールを弾く、接触に反応する | [Physics2D の物体・衝突・検索](guides/physics2d.md) | [移動床と振り子](../Test/Manual/Physics2D.md) |
+| 入力を画面に早く反映する、表示間隔の安定を優先する | [EngineOption::FramePacing](../Siv3D/include/Siv3D/EngineOption.hpp) | [カーソルに追従する円で比べる](guides/time.md#入力の反応と表示間隔) |
 | 描画と独立した固定刻みで更新し、滑らかに描く | [FixedStepClock と補間](guides/time.md#固定刻みで更新する) | [船を減速して補間を確認する](../Test/Manual/CoastalRoute.md) |
 | カメラを追従させる、向きを最短方向に回す | [一定速と減衰の使い分け](guides/time.md#入力で目標が変わるとき)・[角度差と旋回](guides/paths.md#向きを合わせる) | [旋回速度を制限した船](../Test/Manual/CoastalRoute.md) |
 | 曲線に沿って移動する、経路の脇に物を置く | [距離から位置と接線を求める](guides/paths.md) | [経路の編集と等速移動](../Test/Manual/Spline2D.md) |

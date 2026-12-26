@@ -18,8 +18,12 @@ refresh rate. Omit it for ProMotion or other variable refresh rates.
 Each mode starts in a fresh process. The default order is `baseline` (bypass the extra
 presentation wait), `fixed2` (two pending drawables), `interval` (`LowLatency` without
 work timings), `explicit` (`LowLatency` with work timings), and `default` (no startup
-option, so `Smooth`). Even rounds reverse the order. Use
-`--modes default explicit smooth --quick` to check startup with no selection and
+option, so `Smooth`). Even rounds reverse the order. All modes use the current
+engine. To compare against an earlier release, build the same application at
+that revision separately. Use `baseline` to isolate the effect of the
+[presentation wait](../../../docs/renderer2d/frame-pacing.md#macos-の入力と-gpu-資源の寿命).
+
+Use `--modes default explicit smooth --quick` to check startup with no selection and
 both explicit settings. The `LowLatency` binary also sets the independent
 `D3D11Driver` option, which has no effect on Metal. Short runs do not give
 recovery enough time to settle. Use `--long-cooldown` to extend the

@@ -4,6 +4,7 @@
 |---|---|---|
 | ゲームを止めてメニューだけ動かす | [Scene](../../Siv3D/include/Siv3D/Scene.hpp) | [ポーズとスロー](#ポーズとスロー) |
 | ゲームを一瞬止めて自動で再開する | [時計の選び方](#時計の選び方) | [ヒットストップ](#ヒットストップを自動で解除する) |
+| 入力を画面に早く反映する | [EngineOption::FramePacing](../../Siv3D/include/Siv3D/EngineOption.hpp) | [入力の反応と表示間隔](#入力の反応と表示間隔) |
 | 描画より細かい刻みでゲームを進める | [FixedStepClock](#固定刻みで更新する) | [航路とスロー再生](../../Test/Manual/CoastalRoute.md) |
 | 同じフレーム内で処理時間を測る | [RealtimeStopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp) | [ソートの所要時間](#処理時間を測る) |
 | 一度だけ広がる波紋、長さが変わる字幕 | [Timing](../../Siv3D/include/Siv3D/Timing.hpp) で進捗やフェードを求める | [波紋・字幕](../../Test/Manual/Timing.md) |
@@ -129,6 +130,30 @@ void Main()
 同様に、`System::Update()` を呼ばずに `Timer` や `AppTimer` の満了を待つループは終了しない。
 ゲームでは毎フレーム満了を確認する。通信などで実時間の期限を設ける場合は `RealtimeTimer` を使う。
 v0.6 の計測コードを移すときは[時計の移行時の注意](../../docs/time/clocks.md#移行時の注意)を参照。
+
+## 入力の反応と表示間隔
+
+Windows 版と macOS 版では、指定を省くと `Smooth` になり、一時的に処理が重くなっても表示間隔の安定を優先する。
+照準やペン先の動きを画面に早く反映したいときは、`Main()` の外で `LowLatency` を指定する。
+
+```cpp
+# include <Siv3D.hpp>
+
+SIV3D_SET(EngineOption::FramePacing::LowLatency);
+
+void Main()
+{
+	while (System::Update())
+	{
+		Circle{ Cursor::PosF(), 24 }.drawFrame(2);
+	}
+}
+```
+
+VSync を有効にしたままカーソルを左右に動かし、カーソルの先端と円の中心のずれを見る。
+`SIV3D_SET` の行を外すか、`SIV3D_SET(EngineOption::FramePacing::Smooth);` に変えて再ビルドし、同じ動きで比べる。
+`LowLatency` では急な負荷で表示間隔が乱れることがある。VSync が有効なときは、負荷が続くと表示の安定を優先し、余裕が戻ると再び遅延を抑える。
+ゲームの更新間隔を一定にするには、次の `FixedStepClock` を使う。
 
 ## 固定刻みで更新する
 
