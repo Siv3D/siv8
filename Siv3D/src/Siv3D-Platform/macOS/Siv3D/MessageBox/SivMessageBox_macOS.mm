@@ -86,7 +86,7 @@ namespace s3d
 				return NSModalResponseAbort;
 			}
 
-			const int autoIconify = ::glfwGetWindowAttrib(handle, GLFW_AUTO_ICONIFY);
+			const int32 autoIconify = ::glfwGetWindowAttrib(handle, GLFW_AUTO_ICONIFY);
 			::glfwSetWindowAttrib(handle, GLFW_AUTO_ICONIFY, GLFW_FALSE);
 			window->beginMessageBox();
 			::glfwSetCursor(handle, nullptr);

@@ -25,7 +25,7 @@ namespace s3d
 		struct OpusHeader
 		{
 			uint8 channels;
-			int preSkip;
+			int32 preSkip;
 			int16 gain;
 		};
 
@@ -47,7 +47,7 @@ namespace s3d
 			}
 
 			const uint8* const data = packet.packet;
-			const int preSkip = (data[10] | (data[11] << 8));
+			const int32 preSkip = (data[10] | (data[11] << 8));
 			const int16 gain = static_cast<int16>(data[16] | (data[17] << 8));
 			return OpusHeader{ data[9], preSkip, gain };
 		}
@@ -143,10 +143,10 @@ namespace s3d
 			}
 
 			constexpr long MaxPacketBytes = 61'440; // RFC 7845 §6
-			constexpr int MaxPacketFrames = 5'760; // 48 kHz で 120 ms
+			constexpr int32 MaxPacketFrames = 5'760; // 48 kHz で 120 ms
 			auto samples = std::make_unique_for_overwrite<float[]>(MaxPacketFrames * header.channels);
 			Wave wave{ Arg::sampleRate = SampleRate };
-			int remainingSkip = header.preSkip;
+			int32 remainingSkip = header.preSkip;
 			int64 previousGranule = -1;
 			int64 pageFrames = 0;
 			ogg_packet packet{};
@@ -157,13 +157,13 @@ namespace s3d
 					return{};
 				}
 
-				const int frames = opus_decode_float(decoder, packet.packet, static_cast<opus_int32>(packet.bytes), samples.get(), MaxPacketFrames, 0);
+				const int32 frames = opus_decode_float(decoder, packet.packet, static_cast<opus_int32>(packet.bytes), samples.get(), MaxPacketFrames, 0);
 				if (frames <= 0)
 				{
 					return{};
 				}
 
-				const int skip = Min(remainingSkip, frames);
+				const int32 skip = Min(remainingSkip, frames);
 				remainingSkip -= skip;
 				if (skip < frames)
 				{

@@ -147,7 +147,7 @@ namespace s3d
 			bool initialize()
 			{
 				const auto* info = curl_version_info(CURLVERSION_NOW);
-				constexpr int Required = (CURL_VERSION_SSL | CURL_VERSION_ASYNCHDNS | CURL_VERSION_THREADSAFE);
+				constexpr int32 Required = (CURL_VERSION_SSL | CURL_VERSION_ASYNCHDNS | CURL_VERSION_THREADSAFE);
 				if ((not info) || ((info->features & Required) != Required))
 				{
 					return false;
@@ -348,7 +348,7 @@ namespace s3d
 					until = Min(until, request.job.deadline);
 				}
 				const auto wait = std::chrono::ceil<Milliseconds>(until - Clock::now()).count();
-				return (wait <= 0) || (curl_multi_poll(m_multi, nullptr, 0, static_cast<int>(wait), nullptr) == CURLM_OK);
+				return (wait <= 0) || (curl_multi_poll(m_multi, nullptr, 0, static_cast<int32>(wait), nullptr) == CURLM_OK);
 			}
 		};
 

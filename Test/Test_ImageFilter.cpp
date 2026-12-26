@@ -86,7 +86,7 @@ TEST_CASE("ImageFilter.blur.border_and_workspace")
 			{
 				for (const bool gaussian : { false, true })
 				{
-					CAPTURE(size, radius, static_cast<int>(border), gaussian);
+					CAPTURE(size, radius, static_cast<int32>(border), gaussian);
 					REQUIRE((gaussian
 						? GaussianBlur(src, dst, radius, border, IsAlphaPremultiplied::Yes, &work)
 						: BoxBlur(src, dst, radius, border, IsAlphaPremultiplied::Yes, &work)));

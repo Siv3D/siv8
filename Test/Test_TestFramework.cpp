@@ -37,10 +37,10 @@ TEST_CASE("Test::CatchArguments keeps filters and UTF-8 argument boundaries")
 	const std::array arguments{ "tests", "--test-only", "--test-verbose", "--test-case=*spaces 日本語 \"quoted\"*",
 		"--durations", "yes", "--test-case", "Array*" };
 	const std::vector<std::string> expected{ "tests", "*spaces 日本語 \"quoted\"*", "--durations", "yes", "Array*" };
-	CHECK(Test::CatchArguments(static_cast<int>(arguments.size()), arguments.data()) == expected);
+	CHECK(Test::CatchArguments(static_cast<int32>(arguments.size()), arguments.data()) == expected);
 	const std::array positional{ "tests", "--", "--test-only", "--test-case=name" };
 	const std::vector<std::string> expectedPositional{ positional.begin(), positional.end() };
-	CHECK(Test::CatchArguments(static_cast<int>(positional.size()), positional.data()) == expectedPositional);
+	CHECK(Test::CatchArguments(static_cast<int32>(positional.size()), positional.data()) == expectedPositional);
 }
 
 TEST_CASE("Test::CatchArguments rejects missing or empty legacy filters")
@@ -48,10 +48,10 @@ TEST_CASE("Test::CatchArguments rejects missing or empty legacy filters")
 	for (const auto* filter : { "--test-case", "--test-case=", "--test-case=--help" })
 	{
 		const std::array arguments{ "tests", filter };
-		CHECK_THROWS_AS(Test::CatchArguments(static_cast<int>(arguments.size()), arguments.data()), std::invalid_argument);
+		CHECK_THROWS_AS(Test::CatchArguments(static_cast<int32>(arguments.size()), arguments.data()), std::invalid_argument);
 	}
 	const std::array arguments{ "tests", "--test-case", "--test-only" };
-	CHECK_THROWS_AS(Test::CatchArguments(static_cast<int>(arguments.size()), arguments.data()), std::invalid_argument);
+	CHECK_THROWS_AS(Test::CatchArguments(static_cast<int32>(arguments.size()), arguments.data()), std::invalid_argument);
 }
 
 # if defined(__APPLE__)
@@ -61,11 +61,11 @@ TEST_CASE("Test::CatchArguments removes Xcode's document revision preference")
 	for (const auto* value : { "YES", "NO" })
 	{
 		const std::array arguments{ "tests", "-NSDocumentRevisionsDebugMode", value };
-		CHECK(Test::CatchArguments(static_cast<int>(arguments.size()), arguments.data()) == std::vector<std::string>{ "tests" });
+		CHECK(Test::CatchArguments(static_cast<int32>(arguments.size()), arguments.data()) == std::vector<std::string>{ "tests" });
 		const std::array filtered{ "tests", "-NSDocumentRevisionsDebugMode", value,
 			"--test-only", "--test-case=Array*", "-NSDocumentRevisionsDebugMode", value };
 		const std::vector<std::string> expected{ "tests", "Array*" };
-		CHECK(Test::CatchArguments(static_cast<int>(filtered.size()), filtered.data()) == expected);
+		CHECK(Test::CatchArguments(static_cast<int32>(filtered.size()), filtered.data()) == expected);
 	}
 }
 
@@ -82,7 +82,7 @@ TEST_CASE("Test::CatchArguments preserves malformed, unknown and positional Coco
 	for (const auto& arguments : cases)
 	{
 		const std::vector<std::string> expected{ arguments.begin(), arguments.end() };
-		CHECK(Test::CatchArguments(static_cast<int>(arguments.size()), arguments.data()) == expected);
+		CHECK(Test::CatchArguments(static_cast<int32>(arguments.size()), arguments.data()) == expected);
 	}
 }
 

@@ -33,7 +33,7 @@ namespace
 
 	struct ArrayConstIdRecord
 	{
-		const int id;
+		const int32 id;
 
 		friend bool operator ==(const ArrayConstIdRecord&, const ArrayConstIdRecord&) = default;
 
@@ -193,16 +193,16 @@ TEST_CASE("Array.SlicingFilteringAndStorageReuse")
 			return (useTail ? std::move(rows).tail(1) : std::move(rows).slice(1, 1));
 		};
 
-		int x = 1, y = 2;
-		Array<std::tuple<int&>> rows{ std::tie(x), std::tie(y) };
+		int32 x = 1, y = 2;
+		Array<std::tuple<int32&>> rows{ std::tie(x), std::tie(y) };
 		const auto result = keepSecond(rows);
 		CHECK((x) == (1));
 		CHECK((y) == (2));
 		REQUIRE((result.size()) == (size_t{ 1 }));
 		CHECK((std::addressof(std::get<0>(result[0]))) == (std::addressof(y)));
 
-		int first = 3, second = 7;
-		Array<std::optional<std::tuple<int&>>> wrapped{ std::tie(first), std::tie(second) };
+		int32 first = 3, second = 7;
+		Array<std::optional<std::tuple<int32&>>> wrapped{ std::tie(first), std::tie(second) };
 		const auto selected = keepSecond(wrapped);
 		REQUIRE((selected.size()) == (size_t{ 1 }));
 		REQUIRE(selected[0].has_value());
@@ -210,8 +210,8 @@ TEST_CASE("Array.SlicingFilteringAndStorageReuse")
 		CHECK((first) == (3));
 		CHECK((second) == (7));
 
-		std::default_delete<int> firstDeleter, secondDeleter;
-		Array<std::unique_ptr<int, std::default_delete<int>&>> owners;
+		std::default_delete<int32> firstDeleter, secondDeleter;
+		Array<std::unique_ptr<int32, std::default_delete<int32>&>> owners;
 		owners.emplace_back(nullptr, firstDeleter);
 		owners.emplace_back(nullptr, secondDeleter);
 		const auto keptOwner = keepSecond(owners);
@@ -242,8 +242,8 @@ TEST_CASE("Array.SlicingFilteringAndStorageReuse")
 		CHECK((state.intConstructions) == (size_t{ 1 }));
 	}
 	{
-		int x = 1, y = 2;
-		Array<std::pair<int&, int>> rows;
+		int32 x = 1, y = 2;
+		Array<std::pair<int32&, int32>> rows;
 		rows.emplace_back(x, 10);
 		rows.emplace_back(y, 20);
 		const auto result = std::move(rows).slice(1, 1);

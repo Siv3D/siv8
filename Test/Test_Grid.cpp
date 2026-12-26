@@ -1958,9 +1958,9 @@ namespace
 	struct GridStateAllocator
 	{
 		using value_type = T;
-		int id = 0;
+		int32 id = 0;
 		GridStateAllocator() = default;
-		explicit GridStateAllocator(int value) : id(value) {}
+		explicit GridStateAllocator(int32 value) : id(value) {}
 		template <class U> GridStateAllocator(const GridStateAllocator<U>& other) : id(other.id) {}
 		T* allocate(size_t n) { return std::allocator<T>{}.allocate(n); }
 		void deallocate(T* p, size_t n) { std::allocator<T>{}.deallocate(p, n); }
@@ -1969,8 +1969,8 @@ namespace
 	};
 	struct GridConstructOnlyResult
 	{
-		int value;
-		explicit GridConstructOnlyResult(int v) : value(v) {}
+		int32 value;
+		explicit GridConstructOnlyResult(int32 v) : value(v) {}
 		GridConstructOnlyResult(GridConstructOnlyResult&&) = default;
 		GridConstructOnlyResult& operator =(GridConstructOnlyResult&&) = delete;
 	};

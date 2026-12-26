@@ -47,10 +47,10 @@ namespace
 
     using ScopedAlignedArray = std::unique_ptr<XMVECTOR[], AlignedDeleter>;
 
-    ScopedAlignedArray MakeAlignedArray(const uint64_t count)
+    ScopedAlignedArray MakeAlignedArray(const uint64 count)
     {
-        const uint64_t size = sizeof(XMVECTOR) * count;
-        if (size > static_cast<uint64_t>(UINT32_MAX))
+        const uint64 size = sizeof(XMVECTOR) * count;
+        if (size > static_cast<uint64>(UINT32_MAX))
             return nullptr;
 #ifdef _WIN32
         auto* ptr = _aligned_malloc(static_cast<size_t>(size), 16);
@@ -60,7 +60,7 @@ namespace
         return ScopedAlignedArray{ static_cast<XMVECTOR*>(ptr) };
     }
 
-    inline XMVECTOR LoadPosition(const Vertex3D* vertices, const uint32_t index) noexcept
+    inline XMVECTOR LoadPosition(const Vertex3D* vertices, const uint32 index) noexcept
     {
         const Float3& position = vertices[index].pos;
         return XMVectorSet(position.x, position.y, position.z, 0.0f);
@@ -91,13 +91,13 @@ namespace
         for (size_t face = 0; face < nFaces; ++face)
         {
             const TriangleIndex32& triangle = indices[face];
-            const uint32_t i0 = triangle.i0;
-            const uint32_t i1 = triangle.i1;
-            const uint32_t i2 = triangle.i2;
+            const uint32 i0 = triangle.i0;
+            const uint32 i1 = triangle.i1;
+            const uint32 i2 = triangle.i2;
 
-            if (i0 == uint32_t(-1)
-                || i1 == uint32_t(-1)
-                || i2 == uint32_t(-1))
+            if (i0 == uint32(-1)
+                || i1 == uint32(-1)
+                || i2 == uint32(-1))
                 continue;
 
             if (i0 >= nVerts
@@ -160,13 +160,13 @@ namespace
         for (size_t face = 0; face < nFaces; ++face)
         {
             const TriangleIndex32& triangle = indices[face];
-            const uint32_t i0 = triangle.i0;
-            const uint32_t i1 = triangle.i1;
-            const uint32_t i2 = triangle.i2;
+            const uint32 i0 = triangle.i0;
+            const uint32 i1 = triangle.i1;
+            const uint32 i2 = triangle.i2;
 
-            if (i0 == uint32_t(-1)
-                || i1 == uint32_t(-1)
-                || i2 == uint32_t(-1))
+            if (i0 == uint32(-1)
+                || i1 == uint32(-1)
+                || i2 == uint32(-1))
                 continue;
 
             if (i0 >= nVerts
@@ -250,13 +250,13 @@ namespace
         for (size_t face = 0; face < nFaces; ++face)
         {
             const TriangleIndex32& triangle = indices[face];
-            const uint32_t i0 = triangle.i0;
-            const uint32_t i1 = triangle.i1;
-            const uint32_t i2 = triangle.i2;
+            const uint32 i0 = triangle.i0;
+            const uint32 i1 = triangle.i1;
+            const uint32 i2 = triangle.i2;
 
-            if (i0 == uint32_t(-1)
-                || i1 == uint32_t(-1)
-                || i2 == uint32_t(-1))
+            if (i0 == uint32(-1)
+                || i1 == uint32(-1)
+                || i2 == uint32(-1))
                 continue;
 
             if (i0 >= nVerts
@@ -331,7 +331,7 @@ namespace
         if (nVerts >= UINT32_MAX)
             return false;
 
-        if ((uint64_t(nFaces) * 3) >= UINT32_MAX)
+        if ((uint64(nFaces) * 3) >= UINT32_MAX)
             return false;
 
         switch (weighting)

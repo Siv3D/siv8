@@ -31,8 +31,8 @@ namespace s3d
 		{
 		# if SIV3D_PLATFORM(WINDOWS)
 			std::wstring decoded(bytes.size(), L'\0');
-			const int length = ::MultiByteToWideChar(932, MB_ERR_INVALID_CHARS, bytes.data(),
-				static_cast<int>(bytes.size()), decoded.data(), static_cast<int>(decoded.size()));
+			const int32 length = ::MultiByteToWideChar(932, MB_ERR_INVALID_CHARS, bytes.data(),
+				static_cast<int32>(bytes.size()), decoded.data(), static_cast<int32>(decoded.size()));
 			decoded.resize(length);
 			return Unicode::FromWstring(decoded);
 		# elif SIV3D_PLATFORM(MACOS)

@@ -224,7 +224,7 @@ APNG や可逆 WebP で完全透明な画素の RGB まで残すには、読み�
 ```cpp
 void DrawRipples(Duration t)
 {
-	for (int i : step(3))
+	for (int32 i : step(3))
 	{
 		const auto elapsed = t - i * 100ms;
 		const double alpha = Timing::FadeInOut(elapsed, 800ms, 50ms, 600ms);

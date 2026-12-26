@@ -37,7 +37,7 @@ namespace s3d
 
 			constexpr Days operator ""_d(const unsigned long long days)
 			{
-				return Days{ static_cast<int>(days) };
+				return Days{ static_cast<int32>(days) };
 			}
 
 			constexpr DaysF operator ""_d(const long double days)

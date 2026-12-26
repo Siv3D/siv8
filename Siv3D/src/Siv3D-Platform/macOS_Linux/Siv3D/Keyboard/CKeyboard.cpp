@@ -188,7 +188,7 @@ namespace s3d
 				// The custom JIS underscore token is outside GLFW's printable-token ranges.
 				if (glfwKey == SIV3D_KEY_JIS_UNDERSCORE)
 				{
-					if (const int scancode = ::glfwGetKeyScancode(glfwKey); scancode >= 0)
+					if (const int32 scancode = ::glfwGetKeyScancode(glfwKey); scancode >= 0)
 					{
 						name = ::glfwGetKeyName(GLFW_KEY_UNKNOWN, scancode);
 					}

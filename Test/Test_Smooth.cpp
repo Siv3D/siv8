@@ -163,7 +163,7 @@ TEST_CASE("Smooth.update.lowering maxSpeed")
 	SmoothDouble moving{ 0.0 };
 	moving.setTarget(1000.0);
 
-	for (int i = 0; i < 60; ++i)
+	for (int32 i = 0; i < 60; ++i)
 	{
 		moving.update(smoothTime, 100.0, deltaTime);
 	}

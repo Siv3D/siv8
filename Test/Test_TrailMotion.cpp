@@ -71,7 +71,7 @@ TEST_CASE("TrailMotion.sample_times_are_independent_of_frame_rate")
 		single.setPositionFunction([](double t) { return Vec2{ t, 0 }; });
 		TrailMotion split = single;
 		single.update(1.5);
-		for (int i = 0; i < 216; ++i)
+		for (int32 i = 0; i < 216; ++i)
 		{
 			split.update(1.0 / 144);
 		}
@@ -99,7 +99,7 @@ TEST_CASE("TrailMotion.expires_the_sample_at_the_lifetime_boundary")
 	single.setPositionFunction([](double t) { return Vec2{ t, 0 }; });
 	TrailMotion split = single;
 	single.update(1s);
-	for (int i = 0; i < 60; ++i)
+	for (int32 i = 0; i < 60; ++i)
 	{
 		split.update(1.0 / 60);
 	}

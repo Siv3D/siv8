@@ -160,7 +160,7 @@ void Main()
 		title(U"Perlin gradients").draw(28, 12);
 		note(U"N   Switch view       A   Auto       Space   ", Scene::IsPaused() ? U"Resume" : U"Pause")
 			.draw(Anchor::TopRight, 1172, 24, accent);
-		for (const int x : { 28, 612 })
+		for (const int32 x : { 28, 612 })
 		{
 			const Terrain& terrain = (x == 28 ? low : high);
 			label(normals ? U"Normal map" : U"Shaded relief").draw(x, 68);

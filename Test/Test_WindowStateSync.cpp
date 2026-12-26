@@ -145,7 +145,7 @@ namespace s3d
 		NativeCommand([&]
 		{
 			// Queue more than two pump batches before allowing dispatch to resume.
-			for (int i = 0; i < 250; ++i)
+			for (int32 i = 0; i < 250; ++i)
 			{
 				if (not ::PostMessageW(window, WM_NULL, 0, 0)) { return; }
 			}

@@ -39,13 +39,13 @@ on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
 namespace PI = ParticleImage;
 namespace IP = ImageProcessing;
 
-constexpr int Columns = 8, Stills = 24, Loops = 8, Frames = 12;
+constexpr int32 Columns = 8, Stills = 24, Loops = 8, Frames = 12;
 constexpr SpriteSheetLayout Layout{ { 128, 128 }, Columns, (Stills + Loops * Frames) / Columns, 16 };
 
 Image MakeMaterials()
 {
 	Image atlas{ Layout.size(), Color{ 0, 0 } };
-	const auto cell = [&](int i) { return atlas(Layout.region(i)); };
+	const auto cell = [&](int32 i) { return atlas(Layout.region(i)); };
 	const auto sticker = PI::PaintOptions::Sticker();
 	const auto gold = PI::PaintOptions::Gold();
 
@@ -132,7 +132,7 @@ void Main()
 	const SpriteSheet small{ IP::ResizeSpriteSheet(atlas, Layout, smallLayout), smallLayout };
 	atlas.release();
 	Array<SpriteSheet> loops;
-	for (int i : step(Loops)) { loops << sheet.clip(Stills + i * Frames, Frames); }
+	for (int32 i : step(Loops)) { loops << sheet.clip(Stills + i * Frames, Frames); }
 	constexpr StringView names[]{
 		U"Straight", U"Sticker", U"Gold leaf", U"Four points", U"Crayon", U"Heart mask",
 		U"Petal", U"Leaf", U"Feather", U"Ink", U"Dry brush", U"Vermilion",
@@ -145,10 +145,10 @@ void Main()
 	particles.restart(17).setEmitter(18_Hz, { .speed = { 52, 86 }, .lifeTime = { 1.2, 1.72 },
 		.size = { 24, 76 }, .rotation = { -0.8, 0.8 }, .angularVelocity = { -1.5, 1.5 }, .tag = { 0, 2 } }).update(2s);
 	constexpr StringView groups[]{ U"Candy", U"Garden", U"Print", U"Prism", U"Drift", U"Afterglow" };
-	constexpr int picks[][3]{ { 1, 5, 2 }, { 6, 7, 8 }, { 9, 10, 4 }, { 16, 17, 13 }, { 19, 30, 23 }, { 25, 14, 31 } };
+	constexpr int32 picks[][3]{ { 1, 5, 2 }, { 6, 7, 8 }, { 9, 10, 4 }, { 16, 17, 13 }, { 19, 30, 23 }, { 25, 14, 31 } };
 	bool paused = false, invert = false;
 	double t = 0;
-	int page = 0;
+	int32 page = 0;
 	while (System::Update())
 	{
 		if (Key0.down()) { page = 0; }
@@ -160,17 +160,17 @@ void Main()
 		const double dt = paused ? (KeyRight.down() ? 1.0 / 60 : 0) : Scene::DeltaTime();
 		t += dt;
 		particles.update(dt);
-		const int view = page ? page : (1 + static_cast<int>(t / 4) % 3);
-		const bool reverse = (invert != (page == 0 && static_cast<int>(t / 2) % 6 == 5));
+		const int32 view = page ? page : (1 + static_cast<int32>(t / 4) % 3);
+		const bool reverse = (invert != (page == 0 && static_cast<int32>(t / 2) % 6 == 5));
 		const Color top = reverse ? dusk : paper, bottom = reverse ? paper : dusk;
 		Rect{ 0, 0, 1200, 420 }.draw(top);
 		Rect{ 0, 420, 1200, 420 }.draw(bottom);
 		if (view != 2)
 		{
-			for (int i : step(Stills + Loops))
+			for (int32 i : step(Stills + Loops))
 			{
-				const int x = 75 + i % Columns * 150, y = 91 + i / Columns * 210;
-				const int frame = (i < Stills) ? i : (Stills + (i - Stills) * Frames + loops[i - Stills].loopedIndexAt(t, 12_Hz));
+				const int32 x = 75 + i % Columns * 150, y = 91 + i / Columns * 210;
+				const int32 frame = (i < Stills) ? i : (Stills + (i - Stills) * Frames + loops[i - Stills].loopedIndexAt(t, 12_Hz));
 				if (view == 1)
 				{
 					sheet[frame].drawAt(x, y);
@@ -179,7 +179,7 @@ void Main()
 				{
 					const auto sprite = small[frame];
 					sprite.drawAt(x, y - 30);
-					for (int k : step(4))
+					for (int32 k : step(4))
 					{
 						sprite.resized(8 + k * 8).rotated(t * 0.5).drawAt(x - 54 + k * 36, y + 42);
 					}
@@ -190,15 +190,15 @@ void Main()
 		else
 		{
 			const ParticleStyle2D fade{ .alpha = { 0, 1, [](double u) { return Math::Sin(u * 180_deg); } } };
-			for (int i : step(6))
+			for (int32 i : step(6))
 			{
 				const Vec2 center{ 200 + i % 3 * 400, 188 + i / 3 * 420 };
 				const Transformer2D move{ Mat3x2::Translate(center) };
 				particles.draw(sheet, [&](const Particle2D& p)
 				{
-					const int id = picks[i][p.tag];
+					const int32 id = picks[i][p.tag];
 					if (id < Stills) { return id; }
-					const int group = id - Stills;
+					const int32 group = id - Stills;
 					return Stills + group * Frames + loops[group].loopedIndexAt(p.age, 12_Hz);
 				}, fade);
 				label(groups[i]).drawAt(0, 189, (i < 3) ? bottom : top);

@@ -179,7 +179,7 @@ namespace s3d
 				pcm[i * 2 + 1] = detail::ClampSample(src[i].right);
 			}
 
-			if (::ope_encoder_write_float(encoder, pcm.get(), static_cast<int>(frames)) != OPE_OK)
+			if (::ope_encoder_write_float(encoder, pcm.get(), static_cast<int32>(frames)) != OPE_OK)
 			{
 				return false;
 			}

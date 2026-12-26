@@ -126,7 +126,7 @@ class CompilerTests(unittest.TestCase):
         self.assertIn("PCH reused", self.invoke(path))
         cache, = self.root.glob("siv8-check-*/siv3d-*.pch")
         self.assertIn("PCH off", self.invoke("--no-pch", path))
-        path.write_bytes(code + b"int error = missing_PCH_name;\n")
+        path.write_bytes(code + b"int32 error = missing_PCH_name;\n")
         output = self.invoke(path, expected=1)
         self.assertRegex(output, r"Main\.cpp(?::3:|\(3[,)]).*missing_PCH_name")
         self.assertTrue(cache.is_file())
@@ -140,7 +140,7 @@ class CompilerTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "MSVC PCH")
     def test_concurrent_creation_and_markdown_locations(self):
         source = self.root / "two examples.md"
-        (self.root / "local.hpp").write_bytes(b"constexpr int n = 42;\n")
+        (self.root / "local.hpp").write_bytes(b"constexpr int32 n = 42;\n")
         source.write_bytes(codecs.BOM_UTF8 + (
             "```cpp\r\n# include <Siv3D.hpp>\r\n#include \"local.hpp\"\r\n"
             "void Main() { static_assert(n == 42); }\r\n```\r\n"

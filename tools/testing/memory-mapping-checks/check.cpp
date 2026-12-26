@@ -86,7 +86,7 @@ namespace
 		constexpr size_t offset = 5;
 		size_t count = 7;
 		// Consecutive failures must each release their handle and keep the slot free.
-		for (int attempt = 0; attempt < 3; ++attempt)
+		for (s3d::int32 attempt = 0; attempt < 3; ++attempt)
 		{
 			count = extend ? (expectedSize + 17) : 7;
 			if (extend)
@@ -161,7 +161,7 @@ namespace
 		std::ifstream stream{ nativePath, std::ios::binary };
 		for (size_t i = 0; i < expectedSize; ++i)
 		{
-			const int expected = (writable && (offset <= i) && (i < (offset + count))) ? 0x5A : original.at(i);
+			const s3d::int32 expected = (writable && (offset <= i) && (i < (offset + count))) ? 0x5A : original.at(i);
 			Require(stream.get() == expected, "Persisted file bytes differ after retry");
 		}
 		Require(stream.get() == std::char_traits<char>::eof(), "Unexpected trailing bytes");

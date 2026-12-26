@@ -53,7 +53,7 @@ TEST_CASE("ParticleSystem2D::motion_and_stable_expiration")
 	CHECK(particles.particles().back().tag == 0);
 	CHECK(particles.update(1s).isEmpty());
 	REQUIRE(particles.add({ .lifeTime = 1s }));
-	for (int i = 0; i < 120; ++i) { particles.update((120_Hz).period()); }
+	for (int32 i = 0; i < 120; ++i) { particles.update((120_Hz).period()); }
 	CHECK(particles.isEmpty());
 }
 
@@ -150,13 +150,13 @@ TEST_CASE("ParticleSystem2D::moving_source_and_partial_step")
 	REQUIRE(particles.size() == 1);
 	CHECK(particles.particles().front().pos == Vec2(20, 50));
 
-	for (const int fps : { 60, 120 })
+	for (const int32 fps : { 60, 120 })
 	{
-		for (const int rate : { 60, 120 })
+		for (const int32 rate : { 60, 120 })
 		{
 			CAPTURE(fps, rate);
 			particles.restart().setEmitter(Hertz{ rate }, { .lifeTime = 2s });
-			for (int i = 0; i < fps; ++i) { particles.update(1.0 / fps); }
+			for (int32 i = 0; i < fps; ++i) { particles.update(1.0 / fps); }
 			CHECK(particles.size() == static_cast<size_t>(rate));
 		}
 	}
@@ -168,7 +168,7 @@ TEST_CASE("ParticleSystem2D::updateWithVelocity_motion")
 	REQUIRE(particles.add({ .lifeTime = 250ms }));
 	REQUIRE(particles.add({ .pos = { 1, 2 }, .velocity = { 4, 0 }, .acceleration = { 0, 16 },
 		.rotation = 1, .angularVelocity = -2, .age = 250ms }));
-	int calls = 0;
+	int32 calls = 0;
 	const auto steer = [&](const Particle2D& p, double dt)
 	{
 		++calls;
@@ -193,7 +193,7 @@ TEST_CASE("ParticleSystem2D::updateWithVelocity_moving_source")
 {
 	ParticleSystem2D particles;
 	particles.setEmitter(4_Hz, { .speed = 4, .direction = 0, .lifeTime = 750ms });
-	int calls = 0;
+	int32 calls = 0;
 	const auto flow = [&](const Particle2D& p, double dt)
 	{
 		++calls;

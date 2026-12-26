@@ -106,7 +106,7 @@ namespace s3d
 		[[nodiscard]]
 		bool updateStatus(bool block);
 
-		void storeExitStatus(int status);
+		void storeExitStatus(int32 status);
 
 		InputPipeStreamBuffer m_inputBuffer;
 

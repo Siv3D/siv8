@@ -458,7 +458,7 @@ TEST_CASE("DashedPath.submission_benchmark", "[.benchmark]")
 		{
 			if (method < 2) { CHECK(triangles[method] == triangles[0]); CHECK(draws[method] == draws[0]); }
 			wall[method].sort();
-			std::cout << "DashedPath " << c.name << " pattern=" << int(preset.type) << (changing ? " changing " : " fixed ")
+			std::cout << "DashedPath " << c.name << " pattern=" << int32(preset.type) << (changing ? " changing " : " fixed ")
 				<< methods[method] << " ns/call=" << wall[method][10] << " p10=" << wall[method][2] << " p90=" << wall[method][18]
 				<< " triangles/call=" << double(triangles[method]) / Batch << " draws/batch=" << draws[method];
 # if SIV3D_PLATFORM(MACOS)

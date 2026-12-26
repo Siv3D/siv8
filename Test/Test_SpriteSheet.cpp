@@ -30,7 +30,7 @@ namespace
 
 	static_assert(std::same_as<decltype(std::declval<const SpriteSheet&>().texture()), const Texture&>);
 	static_assert(std::same_as<decltype(SpriteSheet{}.texture()), Texture>);
-	static_assert(LoopTime<Duration> && LoopTime<double> && (not LoopTime<int>));
+	static_assert(LoopTime<Duration> && LoopTime<double> && (not LoopTime<int32>));
 }
 
 TEST_CASE("SpriteSheet.clip_and_ownership")

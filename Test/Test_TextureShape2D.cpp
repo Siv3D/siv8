@@ -9,7 +9,7 @@
 
 # include "Siv3DTest.hpp"
 
-static_assert(not std::is_constructible_v<Texture, const Shape2D&, int, int>);
+static_assert(not std::is_constructible_v<Texture, const Shape2D&, int32, int32>);
 static_assert(not std::is_constructible_v<Texture, const Shape2D&, Size, double>);
 
 namespace

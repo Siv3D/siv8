@@ -107,7 +107,7 @@ namespace s3d
 			HGLOBAL hMem = ::GlobalAlloc(GMEM_MOVEABLE, totalBytes);
 			if (!hMem) return nullptr;
 
-			uint8_t* p = static_cast<uint8_t*>(::GlobalLock(hMem));
+			uint8* p = static_cast<uint8*>(::GlobalLock(hMem));
 			if (!p)
 			{
 				::GlobalFree(hMem);
@@ -124,7 +124,7 @@ namespace s3d
 			bih->biCompression	= BI_RGB;
 			bih->biSizeImage	= static_cast<DWORD>(pixelBytes);
 
-			uint8_t* dstBase = p + sizeof(BITMAPINFOHEADER);
+			uint8* dstBase = p + sizeof(BITMAPINFOHEADER);
 
 			// Image: RGBA -> DIB（白背景合成）
 			const Color* src = image.data();
@@ -198,10 +198,10 @@ namespace s3d
 				}
 
 				// RTF の \u は 16-bit signed 値（UTF-16 code unit）を想定する実装が多い
-				const int16_t s = static_cast<int16_t>(wc);
+				const int16 s = static_cast<int16>(wc);
 
 				char buf[32];
-				const int n = std::snprintf(buf, sizeof(buf), "\\u%d?", static_cast<int>(s));
+				const int32 n = std::snprintf(buf, sizeof(buf), "\\u%d?", static_cast<int>(s));
 				out.append(buf, buf + n);
 			}
 
@@ -254,7 +254,7 @@ namespace s3d
 				const size_t wpos = colon + 1;
 				if (wpos + 8 <= header.size())
 				{
-					for (int i = 0; i < 8; ++i)
+					for (int32 i = 0; i < 8; ++i)
 					{
 						header[wpos + i] = buf[i];
 					}
@@ -821,7 +821,7 @@ namespace s3d
 				return;
 			}
 
-			auto* pMem = static_cast<uint8_t*>(::GlobalLock(hMem));
+			auto* pMem = static_cast<uint8*>(::GlobalLock(hMem));
 			if (not pMem)
 			{
 				::GlobalFree(hMem);
@@ -1272,7 +1272,7 @@ namespace s3d
 			// フォーマット名を取得（登録済みフォーマットのみ名前が取れる）
 			wchar_t nameW[256] = {};
 			
-			if (const int nameLen = ::GetClipboardFormatNameW(format, nameW, static_cast<int>(std::size(nameW))); 
+			if (const int32 nameLen = ::GetClipboardFormatNameW(format, nameW, static_cast<int32>(std::size(nameW)));
 				0 < nameLen)
 			{
 				const String name = Unicode::FromWstring(std::wstring_view(nameW, nameLen));

@@ -16,7 +16,7 @@
 
 namespace s3d
 {
-	constexpr int FormatFlags = (double_conversion::DoubleToStringConverter::UNIQUE_ZERO |
+	constexpr int32 FormatFlags = (double_conversion::DoubleToStringConverter::UNIQUE_ZERO |
 		double_conversion::DoubleToStringConverter::EMIT_POSITIVE_EXPONENT_SIGN);
 
 	////////////////////////////////////////////////////////////////
@@ -42,7 +42,7 @@ namespace s3d
 
 		if (conv.ToFixed(value, decimalPlace, &builder))
 		{
-			const int length = builder.position();
+			const int32 length = builder.position();
 			const char* p = builder.Finalize();
 			const char* end = (p + length);
 

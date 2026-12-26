@@ -103,11 +103,11 @@ namespace
 			&& !HasMemberContains<A, MutableCircleProxy> && !HasMemberOverlaps<A, MutableCircleProxy>
 			&& !HasMemberContains<A, AmbiguousShapeProxy> && !HasMemberOverlaps<A, AmbiguousShapeProxy>
 			&& !HasMemberContains<A, Unrelated> && !HasMemberOverlaps<A, Unrelated>
-			&& !HasMemberContains<A, int> && !HasMemberOverlaps<A, int>
+			&& !HasMemberContains<A, int32> && !HasMemberOverlaps<A, int32>
 			&& MatchesFreeFunctions<A>(AreaShapes{})
 			&& MatchesFreeFunctions<A>(NonAreaShapes{})
 			&& MatchesFreeFunctions<A>(TypeList<Float2, CircleProxy, ExplicitCircleProxy,
-				MutableCircleProxy, AmbiguousShapeProxy, Unrelated, int>{});
+				MutableCircleProxy, AmbiguousShapeProxy, Unrelated, int32>{});
 	}
 
 	template <class... As>

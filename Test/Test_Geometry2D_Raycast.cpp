@@ -793,7 +793,7 @@ TEST_CASE("Geometry2D.Raycast.Range.ReflectInsideHole")
 	};
 	Vec2 position{ 5, 5 }, direction{ -1, 0 };
 	double remaining = 10;
-	int calls = 0;
+	int32 calls = 0;
 	while ((0 < remaining) && (calls < 8))
 	{
 		const auto hit = Geometry2D::Raycast(Ray2D{ position, direction }, hole,

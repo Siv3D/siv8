@@ -4103,7 +4103,7 @@ namespace s3d
 
 			float cumulativeLengths[9];
 			cumulativeLengths[0] = 0.0f;
-			for (int i = 0; i < 8; ++i)
+			for (int32 i = 0; i < 8; ++i)
 			{
 				cumulativeLengths[i + 1] = (cumulativeLengths[i] + componentLengths[i]);
 			}
@@ -4128,7 +4128,7 @@ namespace s3d
 			}
 
 			// 累積長 L（中間線）から (要素 k, 要素内パラメータ f) を求め、内側・外側頂点を返す。
-			const auto EvalPoint = [&](const int k, const float f, float& ix, float& iy, float& ox, float& oy)
+			const auto EvalPoint = [&](const int32 k, const float f, float& ix, float& iy, float& ox, float& oy)
 				{
 					switch (k)
 					{
@@ -4169,7 +4169,7 @@ namespace s3d
 					}
 				};
 
-			const auto LengthToComponent = [&](const float length, int& kOut, float& fOut)
+			const auto LengthToComponent = [&](const float length, int32& kOut, float& fOut)
 				{
 					float reduced = ((length >= perimeter) ? (length - perimeter) : length);
 
@@ -4183,9 +4183,9 @@ namespace s3d
 						reduced = 0.0f;
 					}
 
-					int k = 7;
+					int32 k = 7;
 
-					for (int i = 0; i < 8; ++i)
+					for (int32 i = 0; i < 8; ++i)
 					{
 						if (reduced <= cumulativeLengths[i + 1])
 						{
@@ -4208,11 +4208,11 @@ namespace s3d
 				{
 					bool first = true;
 
-					for (int lap = 0; lap < 2; ++lap)
+					for (int32 lap = 0; lap < 2; ++lap)
 					{
 						float componentBegin = (lap * perimeter);
 
-						for (int i = 0; i < 8; ++i)
+						for (int32 i = 0; i < 8; ++i)
 						{
 							const float length = componentLengths[i];
 							const float componentEnd = (componentBegin + length);
@@ -4230,14 +4230,14 @@ namespace s3d
 								if ((i & 1) == 1) // 弧
 								{
 									const float span = (((hi - lo) / length) * HalfPi);
-									int steps = static_cast<int>(std::ceil(span / angleStep));
+									int32 steps = static_cast<int32>(std::ceil(span / angleStep));
 
 									if (steps < 1)
 									{
 										steps = 1;
 									}
 
-									for (int sIndex = 1; sIndex <= steps; ++sIndex)
+									for (int32 sIndex = 1; sIndex <= steps; ++sIndex)
 									{
 										fn(lo + ((hi - lo) * (static_cast<float>(sIndex) / steps)));
 									}
@@ -4316,7 +4316,7 @@ namespace s3d
 				Vertex2D::IndexType pointCount = 0;
 				ForEachSample(begin, end, [&](const float length)
 					{
-						int k;
+						int32 k;
 						float f;
 						LengthToComponent(length, k, f);
 

@@ -410,7 +410,7 @@ namespace s3d
 		{
 			if (FAILED(hr))
 			{
-				throw Error{ fmt::format("{} (HRESULT=0x{:08X})", what, static_cast<unsigned>(hr)) };
+				throw Error{ fmt::format("{} (HRESULT=0x{:08X})", what, static_cast<uint32>(hr)) };
 			}
 		}
 

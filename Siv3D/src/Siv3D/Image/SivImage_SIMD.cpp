@@ -77,7 +77,7 @@ namespace s3d
 			const size_t loopCount = (pixelCount / 8);
 			uint32* p = reinterpret_cast<uint32*>(pixels);
 
-			const __m128i mask_ff00 = _mm_set1_epi16(static_cast<short>(0xFF00));
+			const __m128i mask_ff00 = _mm_set1_epi16(static_cast<int16>(0xFF00));
 			const __m128i div255_bias = _mm_set1_epi16(128);
 			const __m128i div255_mul = _mm_set1_epi16(257);
 
@@ -134,7 +134,7 @@ namespace s3d
 			const size_t loopCount = (pixelCount / 8);
 			uint32* p = reinterpret_cast<uint32*>(pixels);
 
-			const __m256i mask_alpha_color_odd_255 = _mm256_set1_epi32(static_cast<int>(0xff000000));
+			const __m256i mask_alpha_color_odd_255 = _mm256_set1_epi32(static_cast<int32>(0xff000000));
 
 			const __m256i div255_bias = _mm256_set1_epi16(128);
 			const __m256i div255_mul = _mm256_set1_epi16(257);
@@ -145,14 +145,14 @@ namespace s3d
 			);
 
 			const __m256i mask_shuffle_color_odd = _mm256_set_epi32(
-				static_cast<int>(0x80800d80),
-				static_cast<int>(0x80800980),
-				static_cast<int>(0x80800580),
-				static_cast<int>(0x80800180),
-				static_cast<int>(0x80800d80),
-				static_cast<int>(0x80800980),
-				static_cast<int>(0x80800580),
-				static_cast<int>(0x80800180)
+				static_cast<int32>(0x80800d80),
+				static_cast<int32>(0x80800980),
+				static_cast<int32>(0x80800580),
+				static_cast<int32>(0x80800180),
+				static_cast<int32>(0x80800d80),
+				static_cast<int32>(0x80800980),
+				static_cast<int32>(0x80800580),
+				static_cast<int32>(0x80800180)
 			);
 
 			__m256i color, alpha, color_even, color_odd;
@@ -228,10 +228,10 @@ namespace s3d
 		{
 			const size_t loopCount = (pixelCount / 4);
 
-			uint32_t* p = reinterpret_cast<uint32_t*>(pixels);
+			uint32* p = reinterpret_cast<uint32*>(pixels);
 
 			const __m128i mask_00ff = _mm_set1_epi32(0x000000FF);
-			const __m128i mask_alpha = _mm_set1_epi32(static_cast<int>(0xFF000000));
+			const __m128i mask_alpha = _mm_set1_epi32(static_cast<int32>(0xFF000000));
 			const __m128i bias = _mm_set1_epi32(0x00008000);
 			const __m128i max_255 = _mm_set1_epi32(255);
 
@@ -250,16 +250,16 @@ namespace s3d
 
 				const __m128i alpha = _mm_and_si128(color, mask_alpha);
 
-				const uint32_t a0 = static_cast<uint32_t>(_mm_extract_epi32(color, 0)) >> 24;
-				const uint32_t a1 = static_cast<uint32_t>(_mm_extract_epi32(color, 1)) >> 24;
-				const uint32_t a2 = static_cast<uint32_t>(_mm_extract_epi32(color, 2)) >> 24;
-				const uint32_t a3 = static_cast<uint32_t>(_mm_extract_epi32(color, 3)) >> 24;
+				const uint32 a0 = static_cast<uint32>(_mm_extract_epi32(color, 0)) >> 24;
+				const uint32 a1 = static_cast<uint32>(_mm_extract_epi32(color, 1)) >> 24;
+				const uint32 a2 = static_cast<uint32>(_mm_extract_epi32(color, 2)) >> 24;
+				const uint32 a3 = static_cast<uint32>(_mm_extract_epi32(color, 3)) >> 24;
 
 				const __m128i invQ16 = _mm_setr_epi32(
-					static_cast<int>(UnpremultiplyTable[a0]),
-					static_cast<int>(UnpremultiplyTable[a1]),
-					static_cast<int>(UnpremultiplyTable[a2]),
-					static_cast<int>(UnpremultiplyTable[a3])
+					static_cast<int32>(UnpremultiplyTable[a0]),
+					static_cast<int32>(UnpremultiplyTable[a1]),
+					static_cast<int32>(UnpremultiplyTable[a2]),
+					static_cast<int32>(UnpremultiplyTable[a3])
 				);
 
 				__m128i r = _mm_and_si128(color, mask_00ff);
@@ -289,10 +289,10 @@ namespace s3d
 		{
 			const size_t loopCount = (pixelCount / 8);
 
-			uint32_t* p = reinterpret_cast<uint32_t*>(pixels);
+			uint32* p = reinterpret_cast<uint32*>(pixels);
 
 			const __m256i mask_00ff = _mm256_set1_epi32(0x000000FF);
-			const __m256i mask_alpha = _mm256_set1_epi32(static_cast<int>(0xFF000000));
+			const __m256i mask_alpha = _mm256_set1_epi32(static_cast<int32>(0xFF000000));
 			const __m256i bias = _mm256_set1_epi32(0x00008000);
 			const __m256i max_255 = _mm256_set1_epi32(255);
 
@@ -311,7 +311,7 @@ namespace s3d
 				//
 				// The maximum product is:
 				//   255 * 16711680 + 0x8000 = 4261511168
-				// which still fits in uint32_t.
+				// which still fits in uint32.
 				__m256i v = _mm256_mullo_epi32(c, invQ16);
 				v = _mm256_add_epi32(v, bias);
 				v = _mm256_srli_epi32(v, 16);
@@ -326,24 +326,24 @@ namespace s3d
 				const __m256i alpha = _mm256_and_si256(color, mask_alpha);
 
 				// Extract alpha byte from each pixel.
-				const uint32_t a0 = static_cast<uint32_t>(_mm256_extract_epi32(color, 0)) >> 24;
-				const uint32_t a1 = static_cast<uint32_t>(_mm256_extract_epi32(color, 1)) >> 24;
-				const uint32_t a2 = static_cast<uint32_t>(_mm256_extract_epi32(color, 2)) >> 24;
-				const uint32_t a3 = static_cast<uint32_t>(_mm256_extract_epi32(color, 3)) >> 24;
-				const uint32_t a4 = static_cast<uint32_t>(_mm256_extract_epi32(color, 4)) >> 24;
-				const uint32_t a5 = static_cast<uint32_t>(_mm256_extract_epi32(color, 5)) >> 24;
-				const uint32_t a6 = static_cast<uint32_t>(_mm256_extract_epi32(color, 6)) >> 24;
-				const uint32_t a7 = static_cast<uint32_t>(_mm256_extract_epi32(color, 7)) >> 24;
+				const uint32 a0 = static_cast<uint32>(_mm256_extract_epi32(color, 0)) >> 24;
+				const uint32 a1 = static_cast<uint32>(_mm256_extract_epi32(color, 1)) >> 24;
+				const uint32 a2 = static_cast<uint32>(_mm256_extract_epi32(color, 2)) >> 24;
+				const uint32 a3 = static_cast<uint32>(_mm256_extract_epi32(color, 3)) >> 24;
+				const uint32 a4 = static_cast<uint32>(_mm256_extract_epi32(color, 4)) >> 24;
+				const uint32 a5 = static_cast<uint32>(_mm256_extract_epi32(color, 5)) >> 24;
+				const uint32 a6 = static_cast<uint32>(_mm256_extract_epi32(color, 6)) >> 24;
+				const uint32 a7 = static_cast<uint32>(_mm256_extract_epi32(color, 7)) >> 24;
 
 				const __m256i invQ16 = _mm256_setr_epi32(
-					static_cast<int>(UnpremultiplyTable[a0]),
-					static_cast<int>(UnpremultiplyTable[a1]),
-					static_cast<int>(UnpremultiplyTable[a2]),
-					static_cast<int>(UnpremultiplyTable[a3]),
-					static_cast<int>(UnpremultiplyTable[a4]),
-					static_cast<int>(UnpremultiplyTable[a5]),
-					static_cast<int>(UnpremultiplyTable[a6]),
-					static_cast<int>(UnpremultiplyTable[a7])
+					static_cast<int32>(UnpremultiplyTable[a0]),
+					static_cast<int32>(UnpremultiplyTable[a1]),
+					static_cast<int32>(UnpremultiplyTable[a2]),
+					static_cast<int32>(UnpremultiplyTable[a3]),
+					static_cast<int32>(UnpremultiplyTable[a4]),
+					static_cast<int32>(UnpremultiplyTable[a5]),
+					static_cast<int32>(UnpremultiplyTable[a6]),
+					static_cast<int32>(UnpremultiplyTable[a7])
 				);
 
 				__m256i r = _mm256_and_si256(color, mask_00ff);
@@ -401,7 +401,7 @@ namespace s3d
 			
 			for (; ptr != end; ptr += (8 * 4))
 			{
-				uint8x8x4_t bgra = vld4_u8(reinterpret_cast<const uint8_t*>(ptr));
+				uint8x8x4_t bgra = vld4_u8(reinterpret_cast<const uint8*>(ptr));
 
 				uint8x8x4_t rgba;
 				rgba.val[0] = bgra.val[2];
@@ -409,7 +409,7 @@ namespace s3d
 				rgba.val[2] = bgra.val[0];
 				rgba.val[3] = bgra.val[3];
 
-				vst4_u8(reinterpret_cast<uint8_t*>(ptr), rgba);
+				vst4_u8(reinterpret_cast<uint8*>(ptr), rgba);
 			}
 
 			BGRAtoRGBA_plain((pixels + loopCount * 8), (pixelCount % 8));

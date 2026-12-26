@@ -642,7 +642,7 @@ TEST_CASE("D3D11Device.selected_immediate_context_supports_required_operations")
 	for (const auto driver : { EngineOption::D3D11Driver::Hardware, EngineOption::D3D11Driver::Hardware_FavorIntegrated,
 		EngineOption::D3D11Driver::WARP })
 	{
-		CAPTURE(static_cast<int>(driver));
+		CAPTURE(static_cast<int32>(driver));
 		g_engineOptions.d3d11Driver = driver;
 		D3D11Device device;
 		device.init();
@@ -705,7 +705,7 @@ TEST_CASE("D3D11Device.swapchain_factory_belongs_to_the_created_device")
 	ScopeExit restore = [savedDriver] { g_engineOptions.d3d11Driver = savedDriver; };
 	for (const auto driver : { EngineOption::D3D11Driver::Hardware, EngineOption::D3D11Driver::WARP })
 	{
-		CAPTURE(static_cast<int>(driver));
+		CAPTURE(static_cast<int32>(driver));
 		g_engineOptions.d3d11Driver = driver;
 		D3D11Device device;
 		device.init();

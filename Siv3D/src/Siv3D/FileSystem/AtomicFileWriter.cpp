@@ -74,7 +74,7 @@ namespace s3d::detail
 		# else
 			// Open the existing prefix without following links. Only the remaining suffix may be created.
 		# if SIV3D_PLATFORM(MACOS)
-			constexpr int Flags = (O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC);
+			constexpr int32 Flags = (O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC);
 			int fd = ::open(parent.c_str(), Flags);
 			if (fd >= 0)
 			{
@@ -100,7 +100,7 @@ namespace s3d::detail
 			} while ((fd < 0) && (errno == ENOENT));
 		# else
 			// Without O_NOFOLLOW_ANY, check each component starting at the root.
-			constexpr int Flags = (O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+			constexpr int32 Flags = (O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
 			int fd = ::open(parent.root_path().c_str(), Flags);
 			auto part = std::next(parent.begin());
 		# endif

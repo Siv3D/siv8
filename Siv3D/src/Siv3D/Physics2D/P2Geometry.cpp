@@ -83,8 +83,8 @@ namespace s3d
 		[[nodiscard]]
 		b2Polygon Convex(const std::span<const b2Vec2> points)
 		{
-			const auto hull = b2ComputeHull(points.data(), static_cast<int>(points.size()));
-			if ((hull.count != static_cast<int>(points.size())) || !b2ValidateHull(&hull))
+			const auto hull = b2ComputeHull(points.data(), static_cast<int32>(points.size()));
+			if ((hull.count != static_cast<int32>(points.size())) || !b2ValidateHull(&hull))
 			{
 				throw Error{ "Physics2D: the convex shape is degenerate or too thin." };
 			}

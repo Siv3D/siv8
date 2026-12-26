@@ -193,9 +193,9 @@ namespace s3d
 		const Color expected = ColorF{ linear }.linearToSRGB().toColor();
 		for (const Color c : Read(srgb))
 		{
-			CHECK(Abs(int(c.r) - expected.r) <= 1);
-			CHECK(Abs(int(c.g) - expected.g) <= 1);
-			CHECK(Abs(int(c.b) - expected.b) <= 1);
+			CHECK(Abs(int32(c.r) - expected.r) <= 1);
+			CHECK(Abs(int32(c.g) - expected.g) <= 1);
+			CHECK(Abs(int32(c.b) - expected.b) <= 1);
 		}
 		Grid<Float4> pixels;
 		REQUIRE(hdr.read(pixels));
@@ -305,7 +305,7 @@ namespace s3d
 		Array<ColorRenderTarget> tooMany;
 		for (size_t i = 0; i < 9; ++i) { tooMany.emplace_back(RenderTexture{ a.size() }); }
 		CHECK_THROWS_AS(ScopedRenderTarget2D{ tooMany }, Error);
-		for (int i = 0; i < 3; ++i)
+		for (int32 i = 0; i < 3; ++i)
 		{
 			CHECK_THROWS_AS(a.draw(), Error);
 			CHECK_THROWS_AS(ColorRenderTarget{ b }.getTexture().draw(), Error);
@@ -361,10 +361,10 @@ namespace s3d
 			const ScopedRenderStates2D blend{ BlendState::Default2D };
 			{ const ScopedCustomShader2D shader{ ps }; Rect{ a.size() }.draw(); }
 			const Color left = Pixel(a), right = Pixel(b);
-			CHECK(Abs(int(left.r) - 128) <= 1);
+			CHECK(Abs(int32(left.r) - 128) <= 1);
 			CHECK(left.g == 0);
-			CHECK(Abs(int(right.g) - 128) <= 1);
-			CHECK(Abs(int(right.b) - 128) <= 1);
+			CHECK(Abs(int32(right.g) - 128) <= 1);
+			CHECK(Abs(int32(right.b) - 128) <= 1);
 			CHECK(Read(a, 1) == Image{ Size{ 4, 4 }, Palette::Black });
 			a.clear(Palette::White); // Keeps B intact and restores the whole set.
 			CHECK(Pixel(b) == right);
@@ -380,8 +380,8 @@ namespace s3d
 			{ const ScopedCustomShader2D shader{ ps }; Rect{ 4, 0, 4, 8 }.draw(); }
 			const Image finalA = Read(a), finalB = Read(b);
 			CHECK(finalA[0][0] == Palette::Red);
-			CHECK(Abs(int(finalA[0][6].g) - 128) <= 1);
-			CHECK(Abs(int(finalB[0][6].g) - 191) <= 1);
+			CHECK(Abs(int32(finalA[0][6].g) - 128) <= 1);
+			CHECK(Abs(int32(finalB[0][6].g) - 191) <= 1);
 		}
 	}
 
@@ -562,7 +562,7 @@ namespace s3d
 				CHECK(Read(b) == Image{ b.size(), Palette::Lime });
 				a.resolve();
 				CHECK(Read(a) == Image{ a.size(), Palette::Blue });
-				for (int frame = 0; frame < 2; ++frame)
+				for (int32 frame = 0; frame < 2; ++frame)
 				{
 					{ const ScopedCustomShader2D shader{ ps }; Rect{ 4, 0, 4, 8 }.draw(); }
 					REQUIRE(System::Update());
@@ -640,9 +640,9 @@ namespace s3d
 			const Color expected = ColorF{ linear }.linearToSRGB().toColor();
 			for (const auto pixel : Read(srgb))
 			{
-				CHECK(Abs(int(pixel.r) - expected.r) <= 1);
-				CHECK(Abs(int(pixel.g) - expected.g) <= 1);
-				CHECK(Abs(int(pixel.b) - expected.b) <= 1);
+				CHECK(Abs(int32(pixel.r) - expected.r) <= 1);
+				CHECK(Abs(int32(pixel.g) - expected.g) <= 1);
+				CHECK(Abs(int32(pixel.b) - expected.b) <= 1);
 			}
 			Grid<std::array<HalfFloat, 4>> pixels;
 			REQUIRE(hdr.read(pixels));
@@ -662,9 +662,9 @@ namespace s3d
 			const Color blended = ColorF{ 0.375, 0.5, 0.625, 1 }.linearToSRGB().toColor();
 			for (const auto pixel : Read(srgb))
 			{
-				CHECK(Abs(int(pixel.r) - blended.r) <= 2);
-				CHECK(Abs(int(pixel.g) - blended.g) <= 2);
-				CHECK(Abs(int(pixel.b) - blended.b) <= 2);
+				CHECK(Abs(int32(pixel.r) - blended.r) <= 2);
+				CHECK(Abs(int32(pixel.g) - blended.g) <= 2);
+				CHECK(Abs(int32(pixel.b) - blended.b) <= 2);
 			}
 			REQUIRE(hdr.read(pixels));
 			for (const auto pixel : pixels)

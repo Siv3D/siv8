@@ -119,7 +119,7 @@ TEST_CASE("AudioCodecIO.AIFF.final_sound_padding")
 	bytes.data()[21] = Byte{ 1 };
 	bytes.data()[25] = Byte{ 3 };
 	bytes.append("\0", 1);
-	for (const int formSize : { 55, 56 })
+	for (const int32 formSize : { 55, 56 })
 	{
 		bytes.data()[7] = static_cast<Byte>(formSize);
 		const Wave wave = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });

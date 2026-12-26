@@ -50,7 +50,7 @@ namespace s3d
 
 			wchar_t buffer[128]{};
 
-			if (const int length = ::GetKeyNameTextW(static_cast<LONG>(scanCode << 16), buffer, _countof(buffer)))
+			if (const int32 length = ::GetKeyNameTextW(static_cast<LONG>(scanCode << 16), buffer, _countof(buffer)))
 			{
 				return Unicode::FromWstring(std::wstring_view{ buffer, static_cast<size_t>(length) });
 			}
@@ -172,7 +172,7 @@ namespace s3d
 		{
 			for (size_t vk = 0; vk < keys.size(); ++vk)
 			{
-				keys[vk] = ((::GetKeyState(static_cast<int>(vk)) < 0) ? 0x80 : 0);
+				keys[vk] = ((::GetKeyState(static_cast<int32>(vk)) < 0) ? 0x80 : 0);
 			}
 		}
 		m_dialogKeys.capture(keys);

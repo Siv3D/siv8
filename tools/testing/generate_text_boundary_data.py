@@ -51,28 +51,28 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder."""
 
 DECLARATIONS = """# pragma once
-# include <cstdint>
+# include <Siv3D/Types.hpp>
 
 namespace s3d::TextBoundaryData
 {
-	enum class LB : std::uint8_t
+	enum class LB : uint8
 	{
 		AI, AK, AL, AP, AS, B2, BA, BB, BK, CB, CJ, CL, CM, CP, CR, EB, EM,
 		EX, GL, H2, H3, HH, HL, HY, ID, Inseparable, IS, JL, JT, JV, LF, NL,
 		NS, NU, OP, PO, PR, QU, RI, SA, SG, SP, SY, VF, VI, WJ, XX, ZW, ZWJ,
 	};
 
-	enum class GCB : std::uint8_t
+	enum class GCB : uint8
 	{
 		Other, CR, LF, Control, Extend, SpacingMark, Prepend, ZWJ, Regional_Indicator, L, V, T, LV, LVT,
 	};
 
-	enum class InCB : std::uint8_t
+	enum class InCB : uint8
 	{
 		Other, Extend, Linker, Consonant,
 	};
 
-	enum class JoiningType : std::uint8_t
+	enum class JoiningType : uint8
 	{
 		NonJoining, Right, Left, Dual, Causing, Transparent,
 	};
@@ -213,19 +213,19 @@ def header(ucd):
 {joining_cpp}
 		}};
 
-		inline constexpr std::uint8_t PageIndex[] =
+		inline constexpr uint8 PageIndex[] =
 		{{
 {indices_cpp}
 		}};
 
-		inline constexpr std::uint8_t Pages[][256] =
+		inline constexpr uint8 Pages[][256] =
 		{{
 {pages_cpp}
 		}};
 
 		// Surrogate slots already contain the properties of U+FFFD.
 		[[nodiscard]]
-		constexpr std::uint8_t RecordIndex(char32_t ch) noexcept
+		constexpr uint8 RecordIndex(char32_t ch) noexcept
 		{{
 			if (0x10FFFF < ch)
 			{{

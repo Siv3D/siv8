@@ -39,7 +39,7 @@ namespace s3d::Mesh3DDetail
 		[[nodiscard]]
 		constexpr uint32 GetVertexIndex(
 			const TriangleIndex32& triangle,
-			const int cornerIndex) noexcept
+			const int32 cornerIndex) noexcept
 		{
 			switch (cornerIndex)
 			{
@@ -54,7 +54,7 @@ namespace s3d::Mesh3DDetail
 
 		void SetVertexIndex(
 			TriangleIndex32& triangle,
-			const int cornerIndex,
+			const int32 cornerIndex,
 			const uint32 vertexIndex) noexcept
 		{
 			switch (cornerIndex)
@@ -74,8 +74,8 @@ namespace s3d::Mesh3DDetail
 		[[nodiscard]]
 		const Vertex3D& GetVertex(
 			const MikkTSpaceUserData& data,
-			const int faceIndex,
-			const int cornerIndex) noexcept
+			const int32 faceIndex,
+			const int32 cornerIndex) noexcept
 		{
 			const TriangleIndex32& triangle
 				= (*data.indices)[static_cast<size_t>(faceIndex)];
@@ -187,7 +187,7 @@ namespace s3d::Mesh3DDetail
 
 			for (const TriangleIndex32& triangle : indices)
 			{
-				for (int cornerIndex = 0; cornerIndex < 3; ++cornerIndex)
+				for (int32 cornerIndex = 0; cornerIndex < 3; ++cornerIndex)
 				{
 					const uint32 vertexIndex = GetVertexIndex(triangle, cornerIndex);
 
@@ -282,7 +282,7 @@ namespace s3d::Mesh3DDetail
 				const TriangleIndex32& sourceTriangle = sourceIndices[faceIndex];
 				TriangleIndex32& destinationTriangle = newIndices[faceIndex];
 
-				for (int cornerIndex = 0; cornerIndex < 3; ++cornerIndex)
+				for (int32 cornerIndex = 0; cornerIndex < 3; ++cornerIndex)
 				{
 					const uint32 sourceVertexIndex
 						= GetVertexIndex(sourceTriangle, cornerIndex);

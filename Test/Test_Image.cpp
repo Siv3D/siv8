@@ -234,7 +234,7 @@ TEST_CASE("Image.bgraToRGBA")
 
 namespace
 {
-	Color ExpectedPixel(Color pixel, const int operation)
+	Color ExpectedPixel(Color pixel, const int32 operation)
 	{
 		if (operation == 0)
 		{
@@ -263,7 +263,7 @@ namespace
 # if defined(SIV3D_IMAGE_ALLOCATION_TEST)
 	using PixelKernel = void (*)(Color*, size_t);
 
-	void CheckPixelKernel(const PixelKernel kernel, const int operation)
+	void CheckPixelKernel(const PixelKernel kernel, const int32 operation)
 	{
 		constexpr Color sentinel{ 231, 157, 83, 127 };
 		// A whole initialized suffix catches writes into padding even without ASan.
@@ -318,7 +318,7 @@ TEST_CASE("Image.pixel_operations.boundaries")
 				source[0][i] = Color{ static_cast<uint8>(i * 73 + alpha),
 					static_cast<uint8>(i * 37 + 255 - alpha), static_cast<uint8>(i * 11), alpha };
 			}
-			for (int operation = 0; operation < 3; ++operation)
+			for (int32 operation = 0; operation < 3; ++operation)
 			{
 				expected = source;
 				for (auto& pixel : expected)
@@ -369,7 +369,7 @@ TEST_CASE("Image.SIMD.after_shrink")
 	for (int32 count = 0; count <= 65; ++count)
 	{
 		CAPTURE(count);
-		for (int operation = 0; operation < 3; ++operation)
+		for (int32 operation = 0; operation < 3; ++operation)
 		{
 			const Color color{ 231, 157, 83, 127 };
 			Image actual{ 80, 1, color };
@@ -542,7 +542,7 @@ TEST_CASE("Image.allocation.failure_preserves_image")
 	const Color original{ 231, 157, 83, 127 };
 	const Color added{ 19, 31, 53, 71 };
 	const Image source{ 65, 7, added };
-	for (int operation = 0; operation < 5; ++operation)
+	for (int32 operation = 0; operation < 5; ++operation)
 	{
 		CAPTURE(operation);
 		Image image{ 3, 2, original };

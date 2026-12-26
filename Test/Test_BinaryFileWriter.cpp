@@ -23,7 +23,7 @@ TEST_CASE("BinaryFileWriter.injected_write_and_flush_errors", "[.writer-errors]"
 	const auto path = Test::OutputPath(U"binarywriter/injected-write.bin");
 	const auto utf8Path = path.toUTF8();
 	const Blob large{ size_t{ 16384 } };
-	for (const int kind : { 1, 2, 3 }) // failed write, short write, failed stdio flush
+	for (const int32 kind : { 1, 2, 3 }) // failed write, short write, failed stdio flush
 	{
 		for (const bool automatic : { false, true })
 		{
@@ -57,7 +57,7 @@ TEST_CASE("BinaryFileWriter.injected_write_and_flush_errors", "[.writer-errors]"
 			CHECK((Blob{ path } == Blob{ "ok", 2 }));
 		}
 	}
-	for (const int kind : { 1, 2 })
+	for (const int32 kind : { 1, 2 })
 	{
 		CAPTURE(kind);
 		BinaryFileWriter writer{ path };
@@ -95,7 +95,7 @@ TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 	CHECK_FALSE(writer.flush());
 	REQUIRE(writer.open(path));
 	CHECK(writer.close());
-	for (const int kind : { 1, 2, 3, 4 })
+	for (const int32 kind : { 1, 2, 3, 4 })
 	{
 		for (const size_t size : { 1, 16, 16384 })
 		{
@@ -153,7 +153,7 @@ TEST_CASE("BinaryFileWriter.injected_text_and_json_errors", "[.writer-errors]")
 	const auto utf8Path = path.toUTF8();
 	const JSON json = JSON::Parse(U"{\"value\":123}");
 	REQUIRE(json.isObject());
-	for (const int kind : { 1, 2, 3, 4 }) // failed write, short write, flush, close
+	for (const int32 kind : { 1, 2, 3, 4 }) // failed write, short write, flush, close
 	{
 		CAPTURE(kind);
 		TextFileWriter writer{ path, TextEncoding::UTF8_NO_BOM };

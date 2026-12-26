@@ -76,13 +76,14 @@ namespace s3d
 				{
 					foundBattery = true;
 
-					int currentCapacity = 0, maxCapacity = 0, batteryPercentage = 0;
+					int currentCapacity = 0, maxCapacity = 0;
 					CFNumberRef currentCapNum = (CFNumberRef)CFDictionaryGetValue(dict, CFSTR(kIOPSCurrentCapacityKey));
 					if (currentCapNum) CFNumberGetValue(currentCapNum, kCFNumberIntType, &currentCapacity);
 
 					CFNumberRef maxCapNum = (CFNumberRef)CFDictionaryGetValue(dict, CFSTR(kIOPSMaxCapacityKey));
 					if (maxCapNum) CFNumberGetValue(maxCapNum, kCFNumberIntType, &maxCapacity);
 
+					int32 batteryPercentage = 0;
 					if (maxCapacity > 0)
 					{
 						batteryPercentage = Clamp((currentCapacity * 100) / maxCapacity, 0, 100);

@@ -51,9 +51,9 @@ namespace s3d
 					continue;
 				}
 
-				const int16_t s = static_cast<int16_t>(wc);
+				const int16 s = static_cast<int16>(wc);
 				char buf[32];
-				const int n = std::snprintf(buf, sizeof(buf), "\\u%d?", static_cast<int>(s));
+				const int32 n = std::snprintf(buf, sizeof(buf), "\\u%d?", static_cast<int>(s));
 				out.append(buf, buf + n);
 			}
 
@@ -79,7 +79,7 @@ namespace s3d
 			std::string s = "org.siv3d.mime.";
 			s.reserve(s.size() + mimeUtf8.size());
 
-			for (unsigned char c : mimeUtf8)
+			for (uint8 c : mimeUtf8)
 			{
 				if (('A' <= c && c <= 'Z') || ('a' <= c && c <= 'z') || ('0' <= c && c <= '9') || c == '.' || c == '-')
 				{

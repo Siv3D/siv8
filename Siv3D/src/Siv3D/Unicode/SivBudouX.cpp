@@ -55,10 +55,10 @@ namespace s3d::BudouX
 			uint64 history = 0;
 
 			// 現在の文字の位置を k とすると、k-2 ～ k+3 の各境界の得点を保持する。
-			int scores[6]{};
+			int32 scores[6]{};
 
 			[[nodiscard]]
-			int push(const char32 ch) noexcept
+			int32 push(const char32 ch) noexcept
 			{
 				// モデルの全キーは U+0001 ～ U+FFFF の文字だけで構成される。
 				// 対象外の文字も 1 位置分進め、前後の文字が誤って隣り合うのを防ぐ。
@@ -68,28 +68,28 @@ namespace s3d::BudouX
 				// 今の文字で終わる各特徴を 1 回だけ引き、対応するすべての境界に配る。
 				if (const auto* uw = BudouXModel::Lookup1(key))
 				{
-					for (int j = 0; j < 6; ++j)
+					for (int32 j = 0; j < 6; ++j)
 					{
 						scores[5 - j] += uw[j];
 					}
 				}
 				if (const auto* bw = BudouXModel::Lookup2(history & 0xFFFFFFFFull))
 				{
-					for (int j = 0; j < 3; ++j)
+					for (int32 j = 0; j < 3; ++j)
 					{
 						scores[3 - j] += bw[j];
 					}
 				}
 				if (const auto* tw = BudouXModel::Lookup3(history & 0xFFFFFFFFFFFFull))
 				{
-					for (int j = 0; j < 4; ++j)
+					for (int32 j = 0; j < 4; ++j)
 					{
 						scores[3 - j] += tw[j];
 					}
 				}
 
-				const int completed = scores[0];
-				for (int j = 0; j < 5; ++j)
+				const int32 completed = scores[0];
+				for (int32 j = 0; j < 5; ++j)
 				{
 					scores[j] = scores[j + 1];
 				}
@@ -107,7 +107,7 @@ namespace s3d::BudouX
 			}
 
 			// 2 文字先を読んだ時点で判定が確定する。先頭は候補に含まれないので 0 を候補なしに使う。
-			const auto check = [&](const size_t pos, const int score)
+			const auto check = [&](const size_t pos, const int32 score)
 			{
 				if (pos && (BudouXModel::TotalScore < (2 * score)) && (not ContinuesCluster(text, pos)))
 				{

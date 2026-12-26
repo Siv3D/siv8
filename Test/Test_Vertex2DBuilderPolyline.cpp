@@ -103,7 +103,7 @@ TEST_CASE("PolylineMesh.two_point_stroke_matches_line")
 	for (const LineCap start : { LineCap::Flat, LineCap::Square, LineCap::Round })
 	for (const LineCap end : { LineCap::Flat, LineCap::Square, LineCap::Round })
 	{
-		CAPTURE(static_cast<int>(start), static_cast<int>(end));
+		CAPTURE(static_cast<int32>(start), static_cast<int32>(end));
 		const auto line = Capture([&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildLine(allocate, start, end, Float2{ points[0] } + offset,
@@ -301,7 +301,7 @@ TEST_CASE("PolylineMesh.gradient_distances_and_caps")
 	for (const LineCap start : { LineCap::Flat, LineCap::Square, LineCap::Round })
 	for (const LineCap end : { LineCap::Flat, LineCap::Square, LineCap::Round })
 	{
-		CAPTURE(sharp, inner, scale, static_cast<int>(start), static_cast<int>(end));
+		CAPTURE(sharp, inner, scale, static_cast<int32>(start), static_cast<int32>(end));
 		const Array<Vec2> source = sharp ? Array<Vec2>{ { 0, 0 }, { 40, 0 }, { 20, 20 } }
 			: Array<Vec2>{ { 0, 0 }, { 0, 0 }, { 0.02, 0 }, { 40, 0 }, { 40, 30 } };
 		Array<Float2> contour{ { 0, 0 }, { 40, 0 } };

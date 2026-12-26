@@ -66,7 +66,7 @@ namespace s3d
 				return HB_LANGUAGE_INVALID;
 			}
 			const auto utf8 = tag.toUTF8();
-			return ::hb_language_from_string(utf8.c_str(), static_cast<int>(utf8.size()));
+			return ::hb_language_from_string(utf8.c_str(), static_cast<int32>(utf8.size()));
 		}
 
 		[[nodiscard]]

@@ -23,8 +23,8 @@ namespace
 
 	struct ReaderProbe
 	{
-		int moves = 0;
-		int readCalls = 0;
+		int32 moves = 0;
+		int32 readCalls = 0;
 		int64 requestedSize = 0;
 		int64 finalPosition = 0;
 		bool destroyed = false;
@@ -243,8 +243,8 @@ TEST_CASE("Blob.assign_range")
 	blob.assign_range(BlobBytes);
 	CHECK(std::ranges::equal(blob, BlobBytes));
 	std::istringstream input{ "0 1 127 128 254 255" };
-	auto bytes = (std::views::istream<unsigned int>(input)
-		| std::views::transform([](const unsigned int value) { return static_cast<Byte>(value); }));
+	auto bytes = (std::views::istream<uint32>(input)
+		| std::views::transform([](const uint32 value) { return static_cast<Byte>(value); }));
 	static_assert(std::ranges::input_range<decltype(bytes)>);
 	static_assert(not std::ranges::forward_range<decltype(bytes)>);
 	blob.assign_range(bytes);

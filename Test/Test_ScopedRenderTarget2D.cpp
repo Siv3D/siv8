@@ -123,9 +123,9 @@ TEST_CASE("ScopedRenderTarget2D.draw_all_color_formats")
 		const Color expected = (TextureFormat{ format }.isSRGB() ? color.linearToSRGB() : color).toColor();
 		for (const Color pixel : Read(texture))
 		{
-			CHECK(std::abs(int(pixel.r) - expected.r) <= 1);
-			CHECK(std::abs(int(pixel.g) - expected.g) <= 1);
-			CHECK(std::abs(int(pixel.b) - expected.b) <= 1);
+			CHECK(std::abs(int32(pixel.r) - expected.r) <= 1);
+			CHECK(std::abs(int32(pixel.g) - expected.g) <= 1);
+			CHECK(std::abs(int32(pixel.b) - expected.b) <= 1);
 		}
 	}
 	const RenderTexture hdr{ Size{ 5, 3 }, TextureFormat::R32G32B32A32_Float };
@@ -226,7 +226,7 @@ TEST_CASE("ScopedRenderTarget2D.viewport_scissor_transform_and_blend")
 		const ScopedRenderStates2D blend{ BlendState::Default2D };
 		Rect{ 0, 0, 4, 4 }.draw(ColorF{ 0, 1, 0, 0.5 });
 	}
-	CHECK(std::abs(int(ReadPixel(texture, 1, 1).g) - 128) <= 1);
+	CHECK(std::abs(int32(ReadPixel(texture, 1, 1).g) - 128) <= 1);
 }
 
 TEST_CASE("ScopedRenderTarget2D.invalid_feedback_exception_and_lifetime")

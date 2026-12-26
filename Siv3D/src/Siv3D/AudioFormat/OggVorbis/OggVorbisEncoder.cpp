@@ -181,7 +181,7 @@ namespace s3d
 		constexpr size_t ChunkFrames = 4096;
 		for (size_t offset = 0;;)
 		{
-			const int frames = static_cast<int>(Min(ChunkFrames, (wave.size() - offset)));
+			const int32 frames = static_cast<int32>(Min(ChunkFrames, (wave.size() - offset)));
 			if (frames > 0)
 			{
 				float** const pcm = vorbis_analysis_buffer(&dsp, frames);
@@ -191,7 +191,7 @@ namespace s3d
 				}
 
 				const StereoSampleFloat32* const src = (wave.data() + offset);
-				for (int i = 0; i < frames; ++i)
+				for (int32 i = 0; i < frames; ++i)
 				{
 					pcm[0][i] = detail::ClampSample(src[i].left);
 					pcm[1][i] = detail::ClampSample(src[i].right);
@@ -205,7 +205,7 @@ namespace s3d
 				return false;
 			}
 
-			int result;
+			int32 result;
 			while ((result = vorbis_analysis_blockout(&dsp, &block)) == 1)
 			{
 				ogg_packet packet{};

@@ -18,10 +18,10 @@ namespace
 
 	struct FailureGate
 	{
-		int failAt = -1;
-		int calls = 0;
+		int32 failAt = -1;
+		int32 calls = 0;
 
-		void arm(int position) { failAt = position; calls = 0; }
+		void arm(int32 position) { failAt = position; calls = 0; }
 		void hit()
 		{
 			if (calls++ == failAt) { throw InjectedArrayFailure{}; }
@@ -39,10 +39,10 @@ namespace
 	struct TrackedArrayValue
 	{
 		ArrayFaultState* state;
-		std::unique_ptr<int> resource;
+		std::unique_ptr<int32> resource;
 
-		TrackedArrayValue(ArrayFaultState& s, int value)
-			: state(&s), resource(std::make_unique<int>(value))
+		TrackedArrayValue(ArrayFaultState& s, int32 value)
+			: state(&s), resource(std::make_unique<int32>(value))
 		{
 			CHECK(state->live.insert(this).second);
 		}
@@ -51,7 +51,7 @@ namespace
 			: state(other.state)
 		{
 			state->copies.hit();
-			resource = std::make_unique<int>(other.value());
+			resource = std::make_unique<int32>(other.value());
 			CHECK(state->live.insert(this).second);
 		}
 
@@ -66,7 +66,7 @@ namespace
 		TrackedArrayValue& operator =(const TrackedArrayValue& other) requires Copyable
 		{
 			state->assignments.hit();
-			resource = std::make_unique<int>(other.value());
+			resource = std::make_unique<int32>(other.value());
 			return *this;
 		}
 
@@ -78,7 +78,7 @@ namespace
 		}
 
 		~TrackedArrayValue() { CHECK((state->live.erase(this)) == (size_t{ 1 })); }
-		int value() const { return resource ? *resource : -1; }
+		int32 value() const { return resource ? *resource : -1; }
 	};
 
 	template <class T, bool Propagate = false, class Element = T>
@@ -139,23 +139,23 @@ namespace
 	{
 		FaultArray result{ FaultArrayAllocator<CopyValue>{ state } };
 		result.reserve(8);
-		for (int i = 0; i < 8; ++i) { result.emplace_back(state, i); }
+		for (int32 i = 0; i < 8; ++i) { result.emplace_back(state, i); }
 		return result;
 	}
 
 	void CheckOriginal(const FaultArray& source)
 	{
 		REQUIRE((source.size()) == (size_t{ 8 }));
-		for (size_t i = 0; i < source.size(); ++i) { CHECK((source[i].value()) == (static_cast<int>(i))); }
+		for (size_t i = 0; i < source.size(); ++i) { CHECK((source[i].value()) == (static_cast<int32>(i))); }
 	}
 }
 
 TEST_CASE("Array.exception.copy_construction_and_derived_results")
 {
 	// Sweep every copy construction, including successful completion after the last fault point.
-	for (int operation = 0; operation < 4; ++operation)
+	for (int32 operation = 0; operation < 4; ++operation)
 	{
-		for (int failAt = 0; failAt <= 8; ++failAt)
+		for (int32 failAt = 0; failAt <= 8; ++failAt)
 		{
 			CAPTURE(operation); CAPTURE(failAt);
 			ArrayFaultState state;
@@ -192,7 +192,7 @@ TEST_CASE("Array.exception.copy_construction_and_derived_results")
 
 TEST_CASE("Array.exception.reserve_relocation")
 {
-	for (int failAt = 0; failAt < 8; ++failAt)
+	for (int32 failAt = 0; failAt < 8; ++failAt)
 	{
 		CAPTURE(failAt);
 		ArrayFaultState state;
@@ -220,7 +220,7 @@ TEST_CASE("Array.exception.reserve_relocation")
 
 TEST_CASE("Array.exception.consuming_filter_assignment")
 {
-	for (int failAt = 0; failAt <= 4; ++failAt)
+	for (int32 failAt = 0; failAt <= 4; ++failAt)
 	{
 		CAPTURE(failAt);
 		ArrayFaultState state;
@@ -232,7 +232,7 @@ TEST_CASE("Array.exception.consuming_filter_assignment")
 			{
 				const auto result = std::move(source).filter([](const CopyValue& v) { return (v.value() % 2) != 0; });
 				REQUIRE((result.size()) == (size_t{ 4 }));
-				for (size_t i = 0; i < result.size(); ++i) { CHECK((result[i].value()) == (static_cast<int>(i * 2 + 1))); }
+				for (size_t i = 0; i < result.size(); ++i) { CHECK((result[i].value()) == (static_cast<int32>(i * 2 + 1))); }
 			}
 			catch (const InjectedArrayFailure&) { failed = true; }
 			CHECK((failed) == (failAt < 4));
@@ -253,17 +253,17 @@ TEST_CASE("Array.exception.flatten_move_construction")
 {
 	using Value = TrackedArrayValue<false>;
 	static_assert(not std::copy_constructible<Value>);
-	for (int failAt = 0; failAt <= 6; ++failAt)
+	for (int32 failAt = 0; failAt <= 6; ++failAt)
 	{
 		CAPTURE(failAt);
 		ArrayFaultState state;
 		{
 			Array<Array<Value>> source;
-			for (int row = 0; row < 2; ++row)
+			for (int32 row = 0; row < 2; ++row)
 			{
 				Array<Value> inner;
 				inner.reserve(3);
-				for (int col = 0; col < 3; ++col) { inner.emplace_back(state, row * 3 + col); }
+				for (int32 col = 0; col < 3; ++col) { inner.emplace_back(state, row * 3 + col); }
 				source.push_back(std::move(inner));
 			}
 			state.moves.arm(failAt);
@@ -272,7 +272,7 @@ TEST_CASE("Array.exception.flatten_move_construction")
 			{
 				const auto result = std::move(source).flatten();
 				REQUIRE((result.size()) == (size_t{ 6 }));
-				for (size_t i = 0; i < result.size(); ++i) { CHECK((result[i].value()) == (static_cast<int>(i))); }
+				for (size_t i = 0; i < result.size(); ++i) { CHECK((result[i].value()) == (static_cast<int32>(i))); }
 			}
 			catch (const InjectedArrayFailure&) { failed = true; }
 			CHECK((failed) == (failAt < 6));
@@ -294,7 +294,7 @@ namespace
 	void CheckArrayAllocationFailure()
 	{
 		using A = Array<T, FaultArrayAllocator<T>>;
-		for (int operation = 0; operation < 5; ++operation)
+		for (int32 operation = 0; operation < 5; ++operation)
 		{
 			CAPTURE(operation);
 			ArrayFaultState state;
@@ -372,14 +372,14 @@ namespace
 
 TEST_CASE("Array.exception.allocation_failure")
 {
-	CheckArrayAllocationFailure<int>();
+	CheckArrayAllocationFailure<int32>();
 	CheckArrayAllocationFailure<bool>();
 }
 
 TEST_CASE("Array.exception.allocator_propagation")
 {
-	CheckArrayAllocatorPropagation<int, false>();
-	CheckArrayAllocatorPropagation<int, true>();
+	CheckArrayAllocatorPropagation<int32, false>();
+	CheckArrayAllocatorPropagation<int32, true>();
 	CheckArrayAllocatorPropagation<bool, false>();
 	CheckArrayAllocatorPropagation<bool, true>();
 }

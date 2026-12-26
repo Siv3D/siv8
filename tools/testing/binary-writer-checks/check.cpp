@@ -17,7 +17,7 @@ namespace
 	enum class Fault { None, Write, ShortWrite, Close, Transient, Denied, SharingViolation, CompetingCreator };
 
 	Fault pending = Fault::None;
-	int renameCalls = 0;
+	s3d::int32 renameCalls = 0;
 
 	void Require(const bool condition, const char* message)
 	{
@@ -36,7 +36,7 @@ namespace
 		Require((pending == Fault::None) && (not result), message);
 	}
 
-	void CheckRename(const s3d::FilePath& root, const Fault fault, const int expectedCalls)
+	void CheckRename(const s3d::FilePath& root, const Fault fault, const s3d::int32 expectedCalls)
 	{
 		using namespace s3d;
 		const FilePath path = (root + U"target.bin");

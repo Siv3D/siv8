@@ -216,7 +216,7 @@ namespace s3d
 			REQUIRE(press != nil);
 			REQUIRE(repeat != nil);
 			REQUIRE(release != nil);
-			const int previousState = keys[GLFW_KEY_W];
+			const int32 previousState = keys[GLFW_KEY_W];
 			const GLFWkeyfun previousCallback = glfwSetKeyCallback(window, nullptr);
 			const ScopeExit restore{ [=]
 			{
@@ -283,10 +283,10 @@ namespace s3d
 			NSView<NSTextInputClient>* view = glfwGetCocoaView(window);
 			REQUIRE_FALSE(view.window.isKeyWindow);
 
-			int calls = 0;
+			int32 calls = 0;
 			glfwSetTextInputCallback_Siv3D(window, &calls, [](void* receiver, CFStringRef, CFRange)
 			{
-				++*static_cast<int*>(receiver);
+				++*static_cast<int32*>(receiver);
 			});
 			const NSRange current = NSMakeRange(NSNotFound, 0);
 			[view insertText:@"遅延" replacementRange:current];
@@ -429,8 +429,8 @@ namespace s3d
 
 			struct Shortcut
 			{
-				int key;
-				unsigned short scancode;
+				int32 key;
+				uint16 scancode;
 				NSEventModifierFlags modifiers;
 			};
 			const Shortcut shortcuts[] = {
@@ -455,7 +455,7 @@ namespace s3d
 				REQUIRE(press != nil);
 				REQUIRE(repeat != nil);
 				REQUIRE(release != nil);
-				const int previousState = keys[shortcut.key];
+				const int32 previousState = keys[shortcut.key];
 				const ScopeExit restoreKey{ [=]
 				{
 					[view keyUp:release];
@@ -526,7 +526,7 @@ namespace s3d
 			CHECK([view performKeyEquivalent:shortcut(true, modifiers)]);
 			CHECK_FALSE(glfwTakeFullscreenToggleRequest_Siv3D(window));
 			const char* keys = glfwGetKeysSiv3D(window);
-			const int previousF = keys[GLFW_KEY_F];
+			const int32 previousF = keys[GLFW_KEY_F];
 			CHECK([view performKeyEquivalent:shortcut(false, modifiers)]);
 			CHECK(keys[GLFW_KEY_F] == previousF);
 			Window::SetToggleFullscreenEnabled(false);
@@ -581,9 +581,9 @@ namespace s3d
 		REQUIRE(monitors != nullptr);
 		REQUIRE(count > 0);
 		bool foundCurrentMonitor = false;
-		for (int i = 0; i < count; ++i)
+		for (int32 i = 0; i < count; ++i)
 		{
-			uint32_t displayID = 0, unitNumber = 0;
+			uint32 displayID = 0, unitNumber = 0;
 			int x = 0, y = 0, width = 0, height = 0, workWidth = 0, workHeight = 0;
 			glfwGetMonitorInfo_Siv3D(monitors[i], &displayID, &unitNumber,
 				&x, &y, &width, &height, nullptr, nullptr, &workWidth, &workHeight);
@@ -599,7 +599,7 @@ namespace s3d
 			CHECK(Rect(rectX, rectY, rectWidth, rectHeight) == Rect(x, y, width, height));
 			glfwGetMonitorInfo_Siv3D(monitors[i], nullptr, nullptr,
 				nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
-			const uint32_t currentDisplay = [nativeWindow.screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue];
+			const uint32 currentDisplay = [nativeWindow.screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue];
 			const bool isCurrent = (glfwIsCurrentMonitor_Siv3D(window, monitors[i]) != 0);
 			CHECK(isCurrent == (displayID == currentDisplay));
 			foundCurrentMonitor |= isCurrent;
@@ -612,8 +612,8 @@ namespace s3d
 		const double top = NSScreen.screens[0].frame.size.height * nativeWindow.backingScaleFactor;
 		int x = 0, y = 0;
 		glfwGetWindowPos(window, &x, &y);
-		CHECK(x == static_cast<int>(std::round(frame.origin.x)));
-		CHECK(y == static_cast<int>(std::round(top - NSMaxY(frame))));
+		CHECK(x == static_cast<int32>(std::round(frame.origin.x)));
+		CHECK(y == static_cast<int32>(std::round(top - NSMaxY(frame))));
 		CHECK(glfwGetWindowAttrib(window, GLFW_CLIENT_API) == GLFW_NO_API);
 		CHECK([nativeWindow.contentView.layer isKindOfClass:[CAMetalLayer class]]);
 	}

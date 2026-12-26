@@ -186,7 +186,7 @@ namespace s3d
 		GLFWwindow* window = MainWindow();
 		NSWindow* owner = ::glfwGetCocoaWindow(window);
 		const auto level = owner.level;
-		const int autoIconify = ::glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY);
+		const int32 autoIconify = ::glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY);
 		const auto frame = Scene::FrameCount();
 		for (const auto code : { NSModalResponseAbort, NSAlertSecondButtonReturn, NSAlertFirstButtonReturn })
 		{

@@ -85,7 +85,7 @@ void Main()
             Scene::Configure(SceneConfig::Fixed({ 1000, 700 },
                 display ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
         }
-        zoom = Clamp(zoom + (int(KeyUp.pressed()) - int(KeyDown.pressed())) * Scene::DeltaTime(), 0.5, 2.0);
+        zoom = Clamp(zoom + (int32(KeyUp.pressed()) - int32(KeyDown.pressed())) * Scene::DeltaTime(), 0.5, 2.0);
         {
             const Transformer2D transform{ Mat3x2::Scale(zoom, Vec2{ 500, 350 }), TransformCursor::Yes };
             const Vec2 cursor = Cursor::PosF();

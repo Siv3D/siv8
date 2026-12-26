@@ -57,7 +57,7 @@ indefinitely. From the repository root in a VS x64 developer shell, run
 ```cpp
 # include <Siv3D.hpp>
 
-MessageBoxResult OpenDialog(int command, int titleMode, MessageBoxStyle style)
+MessageBoxResult OpenDialog(int32 command, int32 titleMode, MessageBoxStyle style)
 {
 	const StringView title = (titleMode == 1) ? U"Editor" : U"";
 	const bool automatic = (titleMode == 0);
@@ -95,9 +95,9 @@ void Main()
 	bool pixelsOK = false;
 	constexpr StringView titles[]{ U"Automatic", U"Editor", U"Empty" };
 	constexpr StringView styles[]{ U"Default", U"Info", U"Warning", U"Error" };
-	int titleMode = 0;
+	int32 titleMode = 0;
 	auto style = MessageBoxStyle::Default;
-	int remaining = 6, inputFrames = 0, deactivations = 0;
+	int32 remaining = 6, inputFrames = 0, deactivations = 0;
 	double resumedStep = 0;
 
 	while (System::Update())
@@ -130,7 +130,7 @@ void Main()
 		if (KeyE.down()) { style = MessageBoxStyle::Error; }
 		if (KeyT.down()) { titleMode = ((titleMode + 1) % 3); }
 
-		const int command = Key1.down() ? 1 : Key2.down() ? 2 : Key3.down() ? 3 : 0;
+		const int32 command = Key1.down() ? 1 : Key2.down() ? 2 : Key3.down() ? 3 : 0;
 		if (command)
 		{
 			{

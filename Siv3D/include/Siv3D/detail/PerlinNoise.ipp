@@ -995,7 +995,7 @@ namespace s3d
 	}
 
 	template <Concept::FloatingPoint Float>
-	template <int AxisIndex, class Sample>
+	template <int32 AxisIndex, class Sample>
 	Sample BasicPerlinNoise<Float>::Interpolate(const Sample& a, const Sample& b, const value_type t, const value_type fade) noexcept
 	{
 		if constexpr (std::is_same_v<Sample, value_type>)

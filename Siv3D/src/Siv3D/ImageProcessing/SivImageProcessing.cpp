@@ -36,7 +36,7 @@ namespace s3d::ImageProcessing
 		{
 			const auto* in = static_cast<const uint8*>(data);
 			Color* out = ((*static_cast<const MutableImageView*>(context))[y] + x);
-			for (int i = 0; i < count; ++i, in += 4)
+			for (int32 i = 0; i < count; ++i, in += 4)
 			{
 				const uint8 a = in[3];
 				out[i] = Color{ Min(in[0], a), Min(in[1], a), Min(in[2], a), a };

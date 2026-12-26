@@ -42,7 +42,7 @@ TEST_CASE("ShadowLayer2D.coverage_tint_and_cached_placement")
 		const ScopedRenderTarget2D target{ output };
 		ShadowLayer2D layer{ Size{ 7, 3 }, quality };
 		CHECK(layer.quality() == quality);
-		int calls = 0;
+		int32 calls = 0;
 		layer.render(0, [&]
 		{
 			++calls;
@@ -77,7 +77,7 @@ TEST_CASE("ShadowLayer2D.glow_reuses_shadow_alpha_and_adds_tint")
 		for (const double blur : { 0.0, 4.0, 24.0 })
 		{
 			CAPTURE(quality, blur);
-			int calls = 0;
+			int32 calls = 0;
 			layer.render(blur, [&]
 			{
 				++calls;

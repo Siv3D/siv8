@@ -263,11 +263,11 @@ namespace s3d::Test
 		static bool sendReply(Client& client, const Socket socket)
 		{
 			# if defined(MSG_NOSIGNAL)
-				constexpr int flags = MSG_NOSIGNAL;
+				constexpr int32 flags = MSG_NOSIGNAL;
 			# else
-				constexpr int flags = 0;
+				constexpr int32 flags = 0;
 			# endif
-			const auto n = ::send(socket, client.output.data(), static_cast<int>(client.output.size()), flags);
+			const auto n = ::send(socket, client.output.data(), static_cast<int32>(client.output.size()), flags);
 			if (n <= 0)
 			{
 				return ((n < 0) && WouldBlock());

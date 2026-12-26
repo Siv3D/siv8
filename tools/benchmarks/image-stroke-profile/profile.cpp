@@ -55,7 +55,7 @@ namespace
 			iterations *= 2;
 		}
 		std::vector<double> samples;
-		for (int round = 0; round < 9; ++round)
+		for (int32 round = 0; round < 9; ++round)
 		{
 			const auto start = Clock::now();
 			for (size_t i = 0; i < iterations; ++i) function();
@@ -77,8 +77,8 @@ int main(int argc, char** argv)
 # endif
 	if (argc > 1 && std::string{argv[1]} == "frames")
 	{
-		for (const int size : {32, 256, 1024})
-			for (const int shape : {0, 1, 2, 3})
+		for (const int32 size : {32, 256, 1024})
+			for (const int32 shape : {0, 1, 2, 3})
 				for (const double width : {1.0, 8.0, 32.0})
 				{
 					const Vec2 fixtures[][4]{
@@ -94,9 +94,9 @@ int main(int argc, char** argv)
 					std::vector<Color> pixels(size * size, Color{40,70,100,255});
 					const ImageDrawView view{pixels.data(), size, size, static_cast<size_t>(size)};
 					for (const auto style : {JoinStyle::Bevel, JoinStyle::Miter})
-						for (const int mode : {0, 1, 2, 3})
+						for (const int32 mode : {0, 1, 2, 3})
 						{
-							const std::string id = std::to_string(size) + "/" + std::to_string(shape) + "/" + std::to_string(int(width))
+							const std::string id = std::to_string(size) + "/" + std::to_string(shape) + "/" + std::to_string(int32(width))
 								+ (style == JoinStyle::Bevel ? "/Bevel" : "/Miter") + (mode == 0 ? "/center" : mode == 1 ? "/inner" : mode == 2 ? "/outer" : "/mixed");
 							const auto prepare = [&](ConvexStrokePiece* output, BoundsD& box)
 							{
@@ -134,15 +134,15 @@ int main(int argc, char** argv)
 				}
 		return 0;
 	}
-	for (const int count : { 4, 32, 128 })
-		for (const int clip : { 0, 128, 240 })
+	for (const int32 count : { 4, 32, 128 })
+		for (const int32 clip : { 0, 128, 240 })
 			for (const double width : { 1.5, 12.0 })
 			{
-				constexpr int Size = 256;
+				constexpr int32 Size = 256;
 				std::vector<Color> pixels(Size * Size, Color{ 40, 70, 100, 255 });
 				const ImageDrawView view{ pixels.data(), Size, Size, Size };
 				std::vector<Vec2> points;
-				for (int i = 0; i <= count; ++i)
+				for (int32 i = 0; i <= count; ++i)
 					points.emplace_back(Size * (0.1 + 0.8 * i / count) - clip, Size * (0.5 + 0.3 * std::sin(i * 0.7)));
 				const std::string id = std::to_string(count) + (clip == 0 ? "/inside" : (clip == 128 ? "/partial" : "/outside")) + (width == 1.5 ? "/thin" : "/wide");
 				std::vector<Vec2> effective;
@@ -163,11 +163,11 @@ int main(int argc, char** argv)
 				Measure(id + "/events-reuse", [&] { eventList(events); });
 
 				// Cache row spans to measure distance coverage without event/sort/compositing work.
-				struct Row { int y; StrokeRowSpan span; };
+				struct Row { int32 y; StrokeRowSpan span; };
 				std::vector<Row> spans;
 				std::vector<size_t> active;
 				size_t eventIndex = 0;
-				for (int y = y0; y < y1; ++y)
+				for (int32 y = y0; y < y1; ++y)
 				{
 					ApplyStrokeRowEvents(events, eventIndex, y, active);
 					const size_t first = spans.size();

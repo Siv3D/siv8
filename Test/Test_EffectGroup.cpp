@@ -28,7 +28,7 @@ TEST_CASE("EffectGroup.fixed_steps_count_only_time_since_addition")
 	Array<double> ages;
 	const auto first = [&](double t) { ages << t; return true; };
 	effects.advance(10ms).add(first);
-	shared.advance(0.01).add([&, count = std::make_unique<int>(0)](double t)
+	shared.advance(0.01).add([&, count = std::make_unique<int32>(0)](double t)
 	{
 		ages << t;
 		return (++*count < 2);
@@ -147,7 +147,7 @@ TEST_CASE("EffectGroup.update_keeps_group_alive_after_release")
 
 TEST_CASE("EffectGroup.callback_can_own_another_group")
 {
-	const auto calls = std::make_shared<int>(0);
+	const auto calls = std::make_shared<int32>(0);
 	EffectGroup outer;
 	{
 		EffectGroup inner;

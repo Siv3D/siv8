@@ -208,7 +208,7 @@ TEST_CASE("Spline2D.FlatteningAndStorageReuse")
 	CHECK(output.back() == curves.back().p3);
 	for (const Bezier3& curve : curves)
 	{
-		for (int i = 0; i <= 1000; ++i)
+		for (int32 i = 0; i <= 1000; ++i)
 		{
 			CHECK(PolylineDistance(output, curve.pointAt(i / 1000.0)) <= 0.100001);
 		}
@@ -347,14 +347,14 @@ TEST_CASE("Spline2DMeasure.Benchmark", "[.benchmark]")
 	const Bezier3& first = spline.segment(0);
 	const double length = first.computeLength();
 	Vec2 reference{ 0, 0 }, cached{ 0, 0 };
-	constexpr int count = 10000;
+	constexpr int32 count = 10000;
 	const auto start = std::chrono::steady_clock::now();
-	for (int i = 0; i < count; ++i)
+	for (int32 i = 0; i < count; ++i)
 	{
 		reference += first.computePointAtDistance(length * ((i % 997) + 0.5) / 997.0);
 	}
 	const auto middle = std::chrono::steady_clock::now();
-	for (int i = 0; i < count; ++i)
+	for (int32 i = 0; i < count; ++i)
 	{
 		cached += measure.pointAtDistance(length * ((i % 997) + 0.5) / 997.0);
 	}

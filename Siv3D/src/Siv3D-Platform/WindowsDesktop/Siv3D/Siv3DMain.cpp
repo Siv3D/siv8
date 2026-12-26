@@ -140,7 +140,7 @@ namespace s3d
 
 	namespace detail::init
 	{
-		void InitCommandLines(int argc, char** argv);
+		void InitCommandLines(int32 argc, char** argv);
 	}
 }
 

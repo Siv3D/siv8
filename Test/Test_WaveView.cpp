@@ -91,7 +91,7 @@ TEST_CASE("WaveView.time_intervals")
 	}
 
 	size_t offset = 0;
-	for (int i = 0; i < 10; ++i)
+	for (int32 i = 0; i < 10; ++i)
 	{
 		const auto part = wave.subviewByTime(i * 1ms, 1ms);
 		CHECK(part.data() == (wave.data() + offset));
@@ -101,7 +101,7 @@ TEST_CASE("WaveView.time_intervals")
 	const Wave longer{ 200ms, Arg::sampleRate = 44'100 };
 	CHECK(Wave{ 175ms, Arg::sampleRate = 44'100 }.size() == 7718);
 	offset = 0;
-	for (int i = 0; i < 40; ++i)
+	for (int32 i = 0; i < 40; ++i)
 	{
 		const auto part = longer.subviewByTime(i * 5ms, 5ms);
 		CHECK(part.data() == (longer.data() + offset));

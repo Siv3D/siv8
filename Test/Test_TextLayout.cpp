@@ -432,7 +432,7 @@ TEST_CASE("TextLayout.reflow_restores_source_glyphs")
 	const Font cjk{ 40, Typeface::CJK_Regular_JP };
 	const Image image{ 8, 8, Palette::Blue };
 	const TextIcon icon{ image, U"button" };
-	for (const int marksCount : { 0, 1, 2 })
+	for (const int32 marksCount : { 0, 1, 2 })
 	{
 		CAPTURE(marksCount);
 		RichText text;

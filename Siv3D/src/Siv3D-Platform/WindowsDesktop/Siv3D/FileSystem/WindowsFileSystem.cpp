@@ -62,7 +62,7 @@ namespace s3d
 
 			specialFolderPaths = []()
 			{
-				static constexpr int ids[] = {
+				static constexpr int32 ids[] = {
 					CSIDL_DESKTOP,
 					CSIDL_MYDOCUMENTS,
 					CSIDL_LOCAL_APPDATA,

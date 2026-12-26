@@ -315,7 +315,7 @@ TEST_CASE("StyledRoundRect.submission_benchmark", "[.benchmark]")
 		{
 			times[method].sort();
 			constexpr const char* names[]{ "public", "heap-builder", "solid-context" };
-			std::cout << "StyledRoundRect " << shape << " pattern=" << int(preset.type) << ' ' << names[method]
+			std::cout << "StyledRoundRect " << shape << " pattern=" << int32(preset.type) << ' ' << names[method]
 				<< " ns/call=" << times[method][10] << " p10=" << times[method][2] << " p90=" << times[method][18]
 				<< " triangles/call=" << double(counts[method]) / Batch << '\n';
 		}

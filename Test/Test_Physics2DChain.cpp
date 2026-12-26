@@ -36,7 +36,7 @@ TEST_CASE("Physics2DChain.front_face_and_open_endpoints")
 	CHECK_FALSE(world.raycast(Ray2D{ { 250, -100 }, { 0, 1 } }, 200));
 
 	const auto wall = world.createBody({ .type = P2Kinematic, .pos = { 0, 300 } }, both);
-	for (const int sign : { -1, 1 })
+	for (const int32 sign : { -1, 1 })
 	{
 		const auto cast = world.shapeCast(Circle{ -100, (300.0 + 100 * sign), 10 }, Vec2{ 0, (-150.0 * sign) });
 		REQUIRE(cast);
@@ -71,7 +71,7 @@ TEST_CASE("Physics2DChain.closure_preserves_winding")
 TEST_CASE("Physics2DChain.slides_across_segment_and_chain_joints")
 {
 	LineString left, right;
-	for (int i = 0; i <= 6; ++i)
+	for (int32 i = 0; i <= 6; ++i)
 	{
 		left.emplace_back(100 * i, 0);
 		right.emplace_back(100 * (i + 6), 0);

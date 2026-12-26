@@ -80,7 +80,7 @@ namespace s3d
 				const uInt capacity = static_cast<uInt>(Clamp<uint64>(remainingOutput, 1, ChunkSize));
 				stream.next_out = output.data();
 				stream.avail_out = capacity;
-				const int result = compress
+				const int32 result = compress
 					? ::deflate(&stream, (remainingInput ? Z_NO_FLUSH : Z_FINISH))
 					: ::inflate(&stream, Z_NO_FLUSH);
 

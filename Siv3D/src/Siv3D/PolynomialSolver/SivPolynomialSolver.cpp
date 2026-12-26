@@ -487,9 +487,9 @@ namespace s3d
 				// 残差が改善する場合のみ採用する。
 				{
 					double* ys[3] = { &y0, &y1, &y2 };
-					int minIndex = 0;
+					int32 minIndex = 0;
 
-					for (int i = 1; i < 3; ++i)
+					for (int32 i = 1; i < 3; ++i)
 					{
 						if (Abs(*ys[i]) < Abs(*ys[minIndex]))
 						{

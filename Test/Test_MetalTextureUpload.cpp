@@ -52,9 +52,9 @@ namespace s3d
 			});
 		}
 
-		auto FailUploadBuffer(id<MTLDevice> device, const int failAt, int& attempts)
+		auto FailUploadBuffer(id<MTLDevice> device, const int32 failAt, int32& attempts)
 		{
-			int* count = &attempts;
+			int32* count = &attempts;
 			NSThread* thread = [NSThread currentThread];
 			Method method = GetMethod(device, @selector(newBufferWithBytes:length:options:));
 			typedef id<MTLBuffer> (*NewBuffer)(id, SEL, const void*, NSUInteger, MTLResourceOptions) NS_RETURNS_RETAINED;
@@ -67,12 +67,12 @@ namespace s3d
 		}
 
 		template <class Create>
-		void CheckBufferFailureAndRetry(CRenderer_Metal& renderer, const int failAt, Create create, const std::span<const Color> expected)
+		void CheckBufferFailureAndRetry(CRenderer_Metal& renderer, const int32 failAt, Create create, const std::span<const Color> expected)
 		{
 			id<MTLCommandQueue> queue = (__bridge id<MTLCommandQueue>)renderer.getCommandQueue();
 			id<MTLCommandBuffer> commands = [queue commandBuffer];
 			REQUIRE(commands);
-			int attempts = 0;
+			int32 attempts = 0;
 			{
 				const auto use = UseCommandBuffer(queue, commands);
 				const auto fail = FailUploadBuffer((__bridge id<MTLDevice>)renderer.getDevice(), failAt, attempts);

@@ -25,7 +25,7 @@ TEST_CASE("Math::AbsDiff")
 	static_assert(Math::AbsDiff(-1, U'A') == 66);
 	static_assert(Math::AbsDiff(L'A', -1) == 66);
 	static_assert(Math::AbsDiff(u8'0', u8'9') == 9);
-	static_assert(not std::is_invocable_v<decltype(Math::AbsDiff), int, bool>);
+	static_assert(not std::is_invocable_v<decltype(Math::AbsDiff), int32, bool>);
 	static_assert(not std::is_invocable_v<decltype(Math::AbsDiff), bool, bool>);
 
 	static_assert(std::same_as<decltype(Math::AbsDiff(int8{}, int8{})), int>);
@@ -52,7 +52,7 @@ TEST_CASE("Math::ClampAngle")
 	static_assert(std::same_as<decltype(Math::ClampAngle(1, 0, 2)), double>);
 	static_assert(std::same_as<decltype(Math::ClampAngle(1.0f, 0, 2)), double>);
 	static_assert(std::same_as<decltype(Math::ClampAngle(1.0f, 0.0f, 2.0f)), float>);
-	static_assert(not std::is_invocable_v<decltype(Math::ClampAngle), bool, int, int>);
+	static_assert(not std::is_invocable_v<decltype(Math::ClampAngle), bool, int32, int32>);
 	static_assert(noexcept(Math::ClampAngle(1, 0, 2)));
 
 	CHECK(Math::ClampAngle(1, 0, 2) == 1.0);
@@ -264,12 +264,12 @@ TEST_CASE("Math::GCD and LCM.integer domains")
 {
 	const auto check = []<class F>(F)
 	{
-		static_assert(not std::is_invocable_v<F, bool, int>);
-		static_assert(not std::is_invocable_v<F, int, bool>);
+		static_assert(not std::is_invocable_v<F, bool, int32>);
+		static_assert(not std::is_invocable_v<F, int32, bool>);
 		static_assert(not std::is_invocable_v<F, bool, bool>);
 		static_assert(not std::is_invocable_v<F, BigInt, bool>);
 		static_assert(not std::is_invocable_v<F, bool, BigInt>);
-		static_assert(not std::is_invocable_v<F, double, int>);
+		static_assert(not std::is_invocable_v<F, double, int32>);
 		static_assert(not std::is_invocable_v<F, BigInt, double>);
 		static_assert(std::is_nothrow_invocable_v<F, int32, int64>);
 		static_assert(std::same_as<std::invoke_result_t<F, int32, BigInt>, BigInt>);
@@ -731,7 +731,7 @@ TEST_CASE("Math::multiprecision.sign_and_magnitude")
 {
 	static_assert(std::same_as<decltype(Math::Normalize(BigInt{})), BigFloat>);
 	static_assert(std::same_as<decltype(Math::Normalize(BigFloat{})), BigFloat>);
-	for (const int sign : { -1, 0, 1 })
+	for (const int32 sign : { -1, 0, 1 })
 	{
 		const BigInt integer = (BigInt{ 1 } << 128) * sign;
 		const BigFloat fraction = BigFloat{ "1e-1000" } * sign;
@@ -763,7 +763,7 @@ TEST_CASE("Math::multiprecision.fractions_and_ranges")
 	CHECK(Math::Modf(x, integer) == -0.75);
 	CHECK(integer == -2);
 	CHECK(Math::Fraction(x) == 0.25);
-	for (const int divisor : { -2, 2 })
+	for (const int32 divisor : { -2, 2 })
 	{
 		CHECK(Math::Fmod(x, BigFloat{ divisor }) == -0.75);
 		CHECK(Math::Fmod(-x, BigFloat{ divisor }) == 0.75);

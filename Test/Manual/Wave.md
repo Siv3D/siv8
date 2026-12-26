@@ -109,7 +109,7 @@ void Main()
 		{
 			RectF{ plot.x + plot.w * x / duration, plot.y, 1, plot.h }.draw(ColorF{ 1, 0.055 });
 		}
-		for (int x : step(960))
+		for (int32 x : step(960))
 		{
 			const auto& p = peaks[x];
 			RectF{ 50 + x, 194 - p.max.left * 62, 1, 1 + (p.max.left - p.min.left) * 62 }.draw(teal);

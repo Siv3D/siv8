@@ -61,7 +61,7 @@ void Main()
     };
     double width = 12, zoom = 1;
     bool patterned = false;
-    int transition = 0, frameMode = 0;
+    int32 transition = 0, frameMode = 0;
     while (System::Update())
     {
         if (KeyF.down()) frameMode = (frameMode + 1) % 4;

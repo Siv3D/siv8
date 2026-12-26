@@ -81,7 +81,7 @@ namespace s3d
 
 				// コメントとセットアップは複数ページにまたがることがある。
 				ogg_packet packet{};
-				for (int i = 0; i < 2; ++i)
+				for (int32 i = 0; i < 2; ++i)
 				{
 					if ((not m_reader.readPacket(packet)) || (vorbis_synthesis_headerin(&m_info, &m_comment, &packet) != 0))
 					{
@@ -111,7 +111,7 @@ namespace s3d
 					}
 
 					float** pcm = nullptr;
-					const int frames = vorbis_synthesis_pcmout(&dsp, &pcm);
+					const int32 frames = vorbis_synthesis_pcmout(&dsp, &pcm);
 					if (frames > 0)
 					{
 						const float* const left = pcm[0];
@@ -119,7 +119,7 @@ namespace s3d
 						const size_t offset = wave.size();
 						wave.resize(offset + static_cast<size_t>(frames));
 						StereoSampleFloat32* const dst = (wave.data() + offset);
-						for (int i = 0; i < frames; ++i)
+						for (int32 i = 0; i < frames; ++i)
 						{
 							dst[i].set(left[i], right[i]);
 						}

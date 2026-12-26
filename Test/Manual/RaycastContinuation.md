@@ -185,11 +185,11 @@ namespace RaycastContinuation
 		Record("tangent direction offset", circle, { { 1e-8, -5 }, { 1, 0 } });
 		Record("tangent normal offset", circle, { { 0, -5 - 1e-8 }, { 1, 0 } });
 
-		for (int strategy = 0; strategy < 4; ++strategy)
+		for (int32 strategy = 0; strategy < 4; ++strategy)
 		{
 			Vec2 position{ 5, 5 }, direction{ -1, 0 };
 			double remaining = 10;
-			int calls = 0;
+			int32 calls = 0;
 			while ((calls < 8) && (0 < remaining))
 			{
 				++calls;
@@ -245,11 +245,11 @@ namespace RaycastContinuation
 		for (double scale : { 1e-6, 1.0, 1e6 })
 		for (Vec2 center : { Vec2{ 0, 0 }, Vec2{ 1e4, -2e4 }, Vec2{ 1e8, -2e8 } })
 		for (const auto& target : Shapes(scale, center))
-		for (int mode = 0; mode < 3; ++mode)
-		for (int strategy = 0; strategy < 6; ++strategy)
+		for (int32 mode = 0; mode < 3; ++mode)
+		for (int32 strategy = 0; strategy < 6; ++strategy)
 		{
-			std::array<int, 5> counts{};
-			for (int i = 0; i < 64; ++i)
+			std::array<int32, 5> counts{};
+			for (int32 i = 0; i < 64; ++i)
 			for (double shift : { -2.0, 0.0, 2.0 })
 			{
 				const double angle = Math::TwoPi * (i + 0.137) / 64;

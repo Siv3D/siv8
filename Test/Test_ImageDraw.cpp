@@ -2625,7 +2625,7 @@ TEST_CASE("ImageDraw.arrow_caps_geometry")
 				for (const LineCap cap : { LineCap::Round, LineCap::Square })
 					for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 					{
-						CAPTURE(line, width, head, static_cast<int>(cap), static_cast<bool>(aa));
+						CAPTURE(line, width, head, static_cast<int32>(cap), static_cast<bool>(aa));
 						Image actual{ 37, 31, Color{ 0, 0 } };
 						line.overwriteArrow(actual, cap, width, head, Palette::White, aa);
 						CHECK_THAT(actual, ImageEquals(ArrowMask(actual.size(), line, width, head, cap, static_cast<bool>(aa))));

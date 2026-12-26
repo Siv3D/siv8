@@ -23,8 +23,8 @@ namespace s3d
 		public:
 
 			bool accept = true;
-			int transitions = 0;
-			int placements = 0;
+			int32 transitions = 0;
+			int32 placements = 0;
 
 			bool setEnabled(bool) override
 			{
@@ -55,7 +55,7 @@ namespace s3d
 		CHECK(input.isActive());
 		CHECK(input.transitions == 2);
 		input.setSceneCaretRect({ 42, 90, 1, 24 });
-		const int placements = input.placements;
+		const int32 placements = input.placements;
 		input.setSceneCaretRect({ 42, 90, 1, 24 });
 		input.update();
 		CHECK(input.placements == placements);

@@ -57,7 +57,7 @@ void Main()
 		time += dt.count();
 		const double t = std::fmod(time, 3.0);
 		const Vec2 mouse = Cursor::PosF();
-		const auto card = [&](int x, int y, StringView name, StringView kind, ColorF color)
+		const auto card = [&](int32 x, int32 y, StringView name, StringView kind, ColorF color)
 		{
 			RoundRect{ x, y, 518, 272, 22 }.draw(panel);
 			title(name).draw(23, Anchor::MiddleLeft, x + 28, y + 34);
@@ -74,11 +74,11 @@ void Main()
 		const bool open = automatic ? ((t < 0.4) || (0.54 <= t && t < 2.1)) : (gate.mouseOver() && MouseL.pressed());
 		door.update(open, dt);
 		gate.draw(Arg::top = ColorF{ U"#392764" }, Arg::bottom = rose);
-		for (int i : step(65)) { Circle{ 70 + i * 107 % 440, 162 + i * i * 13 % 95, 1 }.draw(); }
+		for (int32 i : step(65)) { Circle{ 70 + i * 107 % 440, 162 + i * i * 13 % 95, 1 }.draw(); }
 		Circle{ 291, 231, 51 }.draw(Arg::top = ColorF{ U"#FFF0AB" }, Arg::bottom = gold);
-		for (int i : step(8))
+		for (int32 i : step(8))
 		{
-			const int x = 96 + i * 56;
+			const int32 x = 96 + i * 56;
 			Triangle{ Max(64, x - 78), 302, x, 238 + i * 17 % 38, Min(518, x + 78), 302 }.draw(ink);
 		}
 		const double w = 18 + 209 * (1 - door.easeInOut(Easing::Quad));
@@ -93,10 +93,10 @@ void Main()
 
 		// Keep the hit areas fixed as each tile rises.
 		card(570, 92, U"Hover tiles", U"Transition", gold);
-		for (int i : step(3))
+		for (int32 i : step(3))
 		{
-			const int x = 679 + 150 * i;
-			const bool hot = automatic ? (i == int(t * 2) % 3) : Rect{ x - 68, 156, 136, 150 }.mouseOver();
+			const int32 x = 679 + 150 * i;
+			const bool hot = automatic ? (i == int32(t * 2) % 3) : Rect{ x - 68, 156, 136, 150 }.mouseOver();
 			hover[i].update(hot, dt);
 			const double a = hover[i].easeOut(Easing::Cubic);
 			const double y = 238 - 16 * a;
@@ -139,10 +139,10 @@ void Main()
 			coast.update(400ms, dt);
 			brake.update(400ms, dt);
 		}
-		const auto gauge = [&](int y, StringView name, double value, ColorF color)
+		const auto gauge = [&](int32 y, StringView name, double value, ColorF color)
 		{
 			label(name).draw(17, Anchor::MiddleLeft, 602, y - 30, muted);
-			hpFont(int(Math::Round(value))).draw(Anchor::MiddleRight, 1056, y - 30, color);
+			hpFont(int32(Math::Round(value))).draw(Anchor::MiddleRight, 1056, y - 30, color);
 			RoundRect{ 602, y - 9, 454, 18, 9 }.draw(ink);
 			RoundRect{ 602, y - 9, 4.54 * value, 18, 9 }.draw(color);
 			const double x = 602 + 4.54 * hp;

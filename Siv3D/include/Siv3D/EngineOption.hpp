@@ -42,7 +42,7 @@ namespace s3d
 
 	namespace Internal
 	{
-		int SetEngineOption(EngineOption::D3D11Driver) noexcept;
+		int32 SetEngineOption(EngineOption::D3D11Driver) noexcept;
 	}
 
 	extern EngineOptions g_engineOptions;
@@ -50,4 +50,4 @@ namespace s3d
 
 # define SIV3D_COMBINE_(X,Y) X##Y
 # define SIV3D_COMBINE(X,Y) SIV3D_COMBINE_(X,Y)
-# define SIV3D_SET(value) const int SIV3D_COMBINE(siv3d_engine_otpion_,__LINE__) = s3d::Internal::SetEngineOption(value);
+# define SIV3D_SET(value) const s3d::int32 SIV3D_COMBINE(siv3d_engine_otpion_,__LINE__) = s3d::Internal::SetEngineOption(value);

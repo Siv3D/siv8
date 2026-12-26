@@ -38,8 +38,8 @@ constexpr SpriteSheetLayout Sheet{ { 160, 160 }, 4, 4, 16 };
 void MakeStar(MutableImageView dst)
 {
 	LineString knots;
-	const auto corner = [](int k) { return Vec2{ 0, (k % 2 ? -33.0 : -62.0) }.rotated(k * 36_deg); };
-	for (int i = 0; i < 10; ++i)
+	const auto corner = [](int32 k) { return Vec2{ 0, (k % 2 ? -33.0 : -62.0) }.rotated(k * 36_deg); };
+	for (int32 i = 0; i < 10; ++i)
 	{
 		const Vec2 a = corner(i), b = corner(i + 1);
 		const Vec2 edge = b - a;
@@ -72,7 +72,7 @@ void MakeStar(MutableImageView dst)
 Image MakeSheet()
 {
 	Image atlas{ Sheet.size(), Color{ 0, 0 } };
-	const auto cell = [&](int i) { return atlas(Sheet.region(i)); };
+	const auto cell = [&](int32 i) { return atlas(Sheet.region(i)); };
 	MakeStar(cell(0));
 
 	const PerlinNoise noise{ 851 };
@@ -109,7 +109,7 @@ Image MakeSheet()
 	});
 
 	IP::BlurWorkspace work;
-	for (int i = 0; i < 12; ++i)
+	for (int32 i = 0; i < 12; ++i)
 	{
 		const double angle = (i * 30_deg);
 		// A circular offset makes the noise continuous across the loop seam.
@@ -151,8 +151,8 @@ void Main()
 	const SpriteSheet loops[]{ narrow.clip(4, 12), flame, smallFlame, narrow.clip(4, 12) };
 	constexpr StringView methods[]{ U"160 / 4", U"160 / 16", U"64 / 8", U"160 / 4" };
 	constexpr StringView names[]{ U"Star", U"Smoke", U"Embers", U"Shock wave", U"Flame" };
-	constexpr int widths[]{ 8, 12, 16, 24, 32, 64 };
-	constexpr int offsets[]{ -95, -71, -45, -15, 21, 75 };
+	constexpr int32 widths[]{ 8, 12, 16, 24, 32, 64 };
+	constexpr int32 offsets[]{ -95, -71, -45, -15, 21, 75 };
 
 	ParticleSystem2D particles{ 128 };
 	particles.restart(42).setEmitter(32_Hz, { .speed = 16, .direction = 0, .lifeTime = { 1.4, 2.6 },
@@ -167,38 +167,38 @@ void Main()
 		label(U"160 px").draw(24, 112, cream);
 		label(U"160 px").draw(24, 272, navy);
 		const auto fire = flame.loopedAt(t, 12_Hz);
-		for (int i : step(5))
+		for (int32 i : step(5))
 		{
-			const int x = 290 + 218 * i;
+			const int32 x = 290 + 218 * i;
 			label(names[i]).drawAt(x, 26, cream);
 			const auto sprite = (i == 4) ? fire : sheet[i];
 			sprite.drawAt(x, 122);
 			sprite.drawAt(x, 282);
 		}
 
-		const bool light = (static_cast<int>(t / 2) % 2 != 0);
+		const bool light = (static_cast<int32>(t / 2) % 2 != 0);
 		const Color ink = light ? navy : cream;
 		Rect{ 0, 362, 1280, 354 }.draw(light ? cream : navy);
 		label(U"Cell / padding").draw(24, 376, ink);
-		for (int i : step(5))
+		for (int32 i : step(5))
 		{
-			for (int k : step(6))
+			for (int32 k : step(6))
 			{
 				label(widths[k]).drawAt(290 + 218 * i + offsets[k], 386, ink);
 			}
 		}
-		for (int row : step(4))
+		for (int32 row : step(4))
 		{
-			const int y = 445 + row * 76;
+			const int32 y = 445 + row * 76;
 			label(methods[row]).draw(24, y - 10, ink);
 			label(row == 3 ? U"Nearest" : U"Linear").draw(109, y - 10, ink);
 			const ScopedRenderStates2D sampler{ row == 3 ? SamplerState::ClampNearest : SamplerState::ClampLinear };
-			for (int i : step(5))
+			for (int32 i : step(5))
 			{
 				const auto sprite = (i == 4) ? loops[row].loopedAt(t, 12_Hz) : rows[row][i];
-				for (int k : step(6))
+				for (int32 k : step(6))
 				{
-					const int x = 290 + 218 * i + offsets[k];
+					const int32 x = 290 + 218 * i + offsets[k];
 					sprite.resized(widths[k]).rotated(0.55 * t).drawAt(x + 3.5 * Math::Sin(1.5 * t), y + 0.375);
 				}
 			}

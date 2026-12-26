@@ -55,7 +55,7 @@ namespace s3d
 		}
 
 		{
-			int openMode = (O_RDWR | O_NONBLOCK | O_CLOEXEC);
+			int32 openMode = (O_RDWR | O_NONBLOCK | O_CLOEXEC);
 
 			switch (ifExists)
 			{

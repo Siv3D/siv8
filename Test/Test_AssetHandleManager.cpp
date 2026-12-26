@@ -43,8 +43,8 @@ namespace
 
 	struct Asset
 	{
-		int value = 0;
-		std::shared_ptr<int> lifetime;
+		int32 value = 0;
+		std::shared_ptr<int32> lifetime;
 	};
 
 	struct MonitorState
@@ -70,11 +70,11 @@ TEMPLATE_TEST_CASE("AssetHandleManager.exhaustion_and_last_free_id", "", SmallID
 			REQUIRE(id.value() == i);
 			originals.push_back(manager[id]);
 		}
-		for (int attempt = 0; attempt < 3; ++attempt)
+		for (int32 attempt = 0; attempt < 3; ++attempt)
 		{
 			auto rejected = std::make_unique<Asset>();
-			rejected->lifetime = std::make_shared<int>(42);
-			const std::weak_ptr<int> lifetime = rejected->lifetime;
+			rejected->lifetime = std::make_shared<int32>(42);
+			const std::weak_ptr<int32> lifetime = rejected->lifetime;
 			CHECK(manager.add(std::move(rejected)).isNull());
 			CHECK(lifetime.expired());
 		}
@@ -106,22 +106,22 @@ TEMPLATE_TEST_CASE("AssetHandleManager.exhaustion_and_last_free_id", "", SmallID
 TEST_CASE("AssetHandleManager.reuse_wraps_to_free_ids_before_cursor")
 {
 	const MonitorState restore;
-	AssetHandleManager<SmallID, int> manager{ "TestAsset" };
-	manager.setNullData(std::make_unique<int>(-1));
+	AssetHandleManager<SmallID, int32> manager{ "TestAsset" };
+	manager.setNullData(std::make_unique<int32>(-1));
 	for (uint8 i = 1; i < SmallID::InvalidID; ++i)
 	{
-		REQUIRE(manager.add(std::make_unique<int>(i)).value() == i);
+		REQUIRE(manager.add(std::make_unique<int32>(i)).value() == i);
 	}
 	manager.erase(SmallID{ 1 });
 	manager.erase(SmallID{ 6 });
-	CHECK(manager.add(std::make_unique<int>(10)).value() == 1);
-	CHECK(manager.add(std::make_unique<int>(60)).value() == 6);
+	CHECK(manager.add(std::make_unique<int32>(10)).value() == 1);
+	CHECK(manager.add(std::make_unique<int32>(60)).value() == 6);
 	// The only free slot repeatedly moves both ahead of and behind the cursor.
-	for (int cycle = 0; cycle < 24; ++cycle)
+	for (int32 cycle = 0; cycle < 24; ++cycle)
 	{
 		const uint8 freeID = static_cast<uint8>(1 + ((cycle * 5) % 6));
 		manager.erase(SmallID{ freeID });
-		REQUIRE(manager.add(std::make_unique<int>(cycle)).value() == freeID);
+		REQUIRE(manager.add(std::make_unique<int32>(cycle)).value() == freeID);
 		CHECK(*manager[SmallID{ freeID }] == cycle);
 	}
 	CHECK(*manager[SmallID::Null()] == -1);
@@ -131,13 +131,13 @@ TEST_CASE("AssetHandleManager.reuse_wraps_to_free_ids_before_cursor")
 TEST_CASE("AssetHandleManager.uses_monotonic_ids_until_first_wrap")
 {
 	const MonitorState restore;
-	AssetHandleManager<SmallID, int> manager{ "TestAsset" };
-	REQUIRE(manager.add(std::make_unique<int>(1)).value() == 1);
+	AssetHandleManager<SmallID, int32> manager{ "TestAsset" };
+	REQUIRE(manager.add(std::make_unique<int32>(1)).value() == 1);
 	manager.erase(SmallID{ 1 });
 	for (uint8 i = 2; i < SmallID::InvalidID; ++i)
 	{
-		REQUIRE(manager.add(std::make_unique<int>(i)).value() == i);
+		REQUIRE(manager.add(std::make_unique<int32>(i)).value() == i);
 	}
-	CHECK(manager.add(std::make_unique<int>(11)).value() == 1);
+	CHECK(manager.add(std::make_unique<int32>(11)).value() == 1);
 	CHECK(*manager[SmallID{ 1 }] == 11);
 }

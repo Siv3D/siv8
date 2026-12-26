@@ -212,7 +212,7 @@ namespace s3d
 
 			// 縦原点も hb-ft が読み込む字形に依存する。輪郭で描く場合は埋め込み画像を参照させない。
 			const bool allowBitmap = (m_info.properties.hasColor || m_info.useBitmapStrikes);
-			const int flags = (m_info.hinting ? FT_LOAD_DEFAULT : FT_LOAD_NO_HINTING) | (allowBitmap ? 0 : FT_LOAD_NO_BITMAP);
+			const int32 flags = (m_info.hinting ? FT_LOAD_DEFAULT : FT_LOAD_NO_HINTING) | (allowBitmap ? 0 : FT_LOAD_NO_BITMAP);
 			::hb_ft_font_set_load_flags(m_hbObjects->hbFont, flags);
 		}
 
@@ -301,7 +301,7 @@ namespace s3d
 			::hb_buffer_set_language(hbBuffer, language);
 		}
 
-		::hb_buffer_add_utf32(hbBuffer, reinterpret_cast<const uint32_t*>(text.data()), static_cast<int32>(text.size()), offset, length);
+		::hb_buffer_add_utf32(hbBuffer, reinterpret_cast<const uint32*>(text.data()), static_cast<int32>(text.size()), offset, length);
 		::hb_buffer_guess_segment_properties(hbBuffer);
 		if (not ::hb_shape_full(hbFont, hbBuffer, features.data(), static_cast<uint32>(features.size()), nullptr))
 		{

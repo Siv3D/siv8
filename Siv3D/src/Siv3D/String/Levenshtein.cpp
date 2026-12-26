@@ -93,7 +93,7 @@ namespace s3d
 			{
 				// The preceding block supplies the vertical difference on the
 				// left. Save the right edge in its place for the next block.
-				const int incoming = (MultiBlock ? *boundary : 1);
+				const int32 incoming = (MultiBlock ? *boundary : 1);
 				const uint64 matches = masks[ch];
 				const uint64 vertical = (matches | negative);
 				const uint64 equal = (matches | (incoming < 0));
@@ -102,7 +102,7 @@ namespace s3d
 				uint64 down = (positive & horizontal);
 				if constexpr (MultiBlock)
 				{
-					*boundary++ = static_cast<int8>(static_cast<int>(up >> 63) - static_cast<int>(down >> 63));
+					*boundary++ = static_cast<int8>(static_cast<int32>(up >> 63) - static_cast<int32>(down >> 63));
 				}
 
 				up = ((up << 1) | (incoming > 0));

@@ -251,7 +251,7 @@ TEST_CASE("ImageShapeExtensions.arc_caps_and_reversal", "[Image][Geometry2D]")
 			for (const LineCap endCap : {LineCap::Flat, LineCap::Round, LineCap::Square})
 				for (const double angle : { 0.0, 0.4, 4.7, -3.6, Math::TwoPi, -9.0 })
 				{
-					INFO("sweep=" << angle << " caps=" << static_cast<int>(startCap) << "," << static_cast<int>(endCap));
+					INFO("sweep=" << angle << " caps=" << static_cast<int32>(startCap) << "," << static_cast<int32>(endCap));
 					Image a = Background({83,67}), b = a, c = a;
 					circle.paintArc(a, startCap, endCap, 0.63, angle, 4, 3, ink, aa);
 					circular.paintArc(b, startCap, endCap, 0.63, angle, 4, 3, ink, aa);

@@ -67,7 +67,7 @@ namespace
 			hb_buffer_set_script(buffer, script);
 			hb_buffer_set_language(buffer, (language && (not defaultLanguage)) ? hb_language_from_string(language, -1) : hb_language_get_default());
 			// Supply surrounding context and keep cluster positions relative to the full input.
-			hb_buffer_add_utf32(buffer, utf32.data(), static_cast<int>(utf32.size()), begin, static_cast<int>(length));
+			hb_buffer_add_utf32(buffer, utf32.data(), static_cast<int32>(utf32.size()), begin, static_cast<int32>(length));
 			hb_shape(reference.font, buffer, disabled, count);
 			REQUIRE(hb_buffer_allocation_successful(buffer));
 			uint32 size = 0;

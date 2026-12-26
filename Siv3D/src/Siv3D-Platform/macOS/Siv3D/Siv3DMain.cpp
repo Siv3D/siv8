@@ -22,7 +22,7 @@ void Main();
 
 namespace s3d::detail::init
 {
-	void InitCommandLines(int argc, char** argv);
+	void InitCommandLines(int32 argc, char** argv);
 }
 
 int main(int argc, char* argv[])

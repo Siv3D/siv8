@@ -68,7 +68,7 @@ namespace s3d
 				if (significantDigitsLeft > 0)
 				{
 					// 桁数が同じなら、数字部分を文字列として比較
-					const int numericCompareResult = std::char_traits<char32>::compare(
+					const int32 numericCompareResult = std::char_traits<char32>::compare(
 						(left.data() + leftNonZeroIndex),
 						(right.data() + rightNonZeroIndex),
 						significantDigitsLeft

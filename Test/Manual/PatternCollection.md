@@ -584,7 +584,7 @@ namespace
 	void Gem(const ArtworkFonts& fonts)
 	{
 		fonts.hud(U"Rare crystal").draw(31, 26, 20);
-		for (int i = 0; i < 3; ++i)
+		for (int32 i = 0; i < 3; ++i)
 			Shape2D::Star(10, { 38.0 + 25 * i, 73 }).draw(C(U"#FFDE6C"));
 		for (auto p : { Vec2{ 267, 24 }, Vec2{ 375, 66 }, Vec2{ 367, 15 } })
 			Shape2D::NStar(4, 8, 2, p).draw(C(U"#FFF3B5"));
@@ -615,7 +615,7 @@ namespace
 	void TimeTrial(const ArtworkFonts& fonts)
 	{
 		Quad{ { 29, 12 }, { 305, 12 }, { 259, 92 }, { 12, 92 } }.draw(C(U"#FDD949"));
-		for (int x : { 316, 341 })
+		for (int32 x : { 316, 341 })
 			Quad{ { x, 12 }, { x + 14, 12 }, { x - 32, 92 }, { x - 46, 92 } }.draw(C(U"#FC514B"));
 		fonts.display(U"TIME TRIAL").drawAt(33, 151, 52, C(U"#141930"));
 	}
@@ -635,7 +635,7 @@ namespace
 	{
 		const auto dark = C(U"#502736");
 		fonts.display(U"Honey Rush").drawAt(36, 125, 52, dark);
-		for (int x : { 307, 335 })
+		for (int32 x : { 307, 335 })
 			Circle{ x, 32, 15 }.draw(C(U"#FFF9D8")).drawFrame(3, dark);
 		Ellipse{ 323, 59, 37, 24 }.draw(C(U"#FFB723")).drawFrame(4, dark);
 		Line{ 304, 39, 304, 79 }.draw(8, dark);
@@ -813,7 +813,7 @@ namespace
 	{
 		const Rect sidebar{ 0, 0, 190, 700 };
 		sidebar.draw(C(U"#1A1E29"));
-		for (int i = 0; i < 3; ++i)
+		for (int32 i = 0; i < 3; ++i)
 			Line{ 24 + 8 * i, 43, 32 + 8 * i, 25 }.draw(5, i == 1 ? Light : Mint);
 		title(U"Patterns").draw(23, 61, 16, Light);
 		if (!capture && sidebar.mouseOver()) { topRow += Mouse::Wheel(); }

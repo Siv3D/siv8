@@ -63,19 +63,19 @@ def table(model, length, prefix, count):
           f"{len(buckets)} buckets, at most {max(map(len, buckets))} comparisons")
     data = f"""
 		// {prefix}1 through {prefix}{count}
-		inline constexpr std::uint16_t {prefix}Offsets[] =
+		inline constexpr uint16 {prefix}Offsets[] =
 		{{
 {offsets_cpp}
 		}};
 
-		inline constexpr Entry<std::uint{key_bits}_t, {count}> {prefix}Rows[] =
+		inline constexpr Entry<uint{key_bits}, {count}> {prefix}Rows[] =
 		{{
 {rows_cpp}
 		}};
 """
     lookup = f"""
 	[[nodiscard]]
-	constexpr const std::int16_t* Lookup{length}(const std::uint64_t key) noexcept
+	constexpr const int16* Lookup{length}(const uint64 key) noexcept
 	{{
 		return detail::Find<{bits}>(key, detail::{prefix}Offsets, detail::{prefix}Rows);
 	}}
@@ -102,26 +102,26 @@ def header(source):
 // See Siv3D/src/ThirdParty/budoux/LICENSE.
 
 # pragma once
-# include <cstdint>
+# include <Siv3D/Types.hpp>
 
 namespace s3d::BudouXModel
 {{
-	inline constexpr int TotalScore = {total};
+	inline constexpr int32 TotalScore = {total};
 	inline constexpr char32_t Invisible = U'\\u200B';
 
 	namespace detail
 	{{
-		template <class Key, int Columns>
+		template <class Key, int32 Columns>
 		struct Entry
 		{{
 			Key key;
-			std::int16_t scores[Columns];
+			int16 scores[Columns];
 		}};
 
 		// Characters occupy 16 bits each, with the first in the most significant position.
-		template <int Bits, class Row>
+		template <int32 Bits, class Row>
 		[[nodiscard]]
-		constexpr const std::int16_t* Find(const std::uint64_t key, const std::uint16_t* offsets, const Row* rows) noexcept
+		constexpr const int16* Find(const uint64 key, const uint16* offsets, const Row* rows) noexcept
 		{{
 			const auto bucket = ((key * 0x{MULTIPLIER:X}ull) >> (64 - Bits));
 			const auto end = offsets[bucket + 1];

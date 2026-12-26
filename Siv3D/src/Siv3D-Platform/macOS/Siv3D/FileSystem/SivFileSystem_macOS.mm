@@ -205,7 +205,7 @@ namespace s3d
 			launchDirectory = []() -> FilePath
 			{
 				char path_str[4096];
-				uint32_t bufferSize = sizeof(path_str);
+				uint32 bufferSize = sizeof(path_str);
 
 				if (_NSGetExecutablePath(path_str, &bufferSize) != 0)
 				{
@@ -231,7 +231,7 @@ namespace s3d
 			executablePath = []() -> FilePath
 			{
 				char path_str[4096];
-				uint32_t bufferSize = sizeof(path_str);
+				uint32 bufferSize = sizeof(path_str);
 
 				if (_NSGetExecutablePath(path_str, &bufferSize) != 0)
 				{

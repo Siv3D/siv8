@@ -315,7 +315,7 @@ namespace s3d::WaveProcessing
 		// アップサンプリングのときは出力側の作業バッファも小さく保つ。
 		constexpr size_t MaxBlock = 8192;
 		const size_t block = Min(MaxBlock, ((MaxBlock * src.sampleRate()) / newSampleRate));
-		const int blockSize = static_cast<int>(block);
+		const int32 blockSize = static_cast<int32>(block);
 		r8b::CDSPResampler24 left(src.sampleRate(), newSampleRate, blockSize);
 		r8b::CDSPResampler24 right(src.sampleRate(), newSampleRate, blockSize);
 		const auto input = std::make_unique_for_overwrite<double[]>(block * 2);
@@ -341,7 +341,7 @@ namespace s3d::WaveProcessing
 			std::fill(rightIn + count, rightIn + block, 0.0);
 			double* leftOut = nullptr;
 			double* rightOut = nullptr;
-			const int produced = left.process(leftIn, blockSize, leftOut);
+			const int32 produced = left.process(leftIn, blockSize, leftOut);
 			if (right.process(rightIn, blockSize, rightOut) != produced)
 			{
 				throw Error{ U"WaveProcessing::Resample(): channel output length mismatch." };

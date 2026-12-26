@@ -30,13 +30,13 @@ namespace
 	void RunArrayModel()
 	{
 		// Use raw mt19937 output so the sequence does not depend on distribution implementations.
-		for (const uint32_t seed : { 0u, 1u, 0xC0FFEEu, 0xFFFFFFFFu })
+		for (const uint32 seed : { 0u, 1u, 0xC0FFEEu, 0xFFFFFFFFu })
 		{
 			CAPTURE(seed);
 			std::mt19937 random(seed);
 			Array<T> actual;
 			std::vector<T> expected;
-			for (int step = 0; step < 1000; ++step)
+			for (int32 step = 0; step < 1000; ++step)
 			{
 				const auto operation = random() % 20;
 				const T value = static_cast<T>(random() % 7);
@@ -151,11 +151,11 @@ namespace
 	}
 }
 
-TEST_CASE("Array.model.int") { RunArrayModel<int>(); }
+TEST_CASE("Array.model.int") { RunArrayModel<int32>(); }
 TEST_CASE("Array.model.bool") { RunArrayModel<bool>(); }
 TEST_CASE("Array.model.identities")
 {
-	CheckArrayIdentities<int>();
+	CheckArrayIdentities<int32>();
 	CheckArrayIdentities<bool>();
 }
 

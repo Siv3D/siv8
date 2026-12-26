@@ -186,7 +186,7 @@ TEST_CASE("HTTP.json")
 	REQUIRE(null);
 	CHECK(null->isNull());
 
-	for (const int code : { 503, 200, 204 })
+	for (const int32 code : { 503, 200, 204 })
 	{
 		auto response = SimpleHTTP::Get(server.url(), Local);
 		REQUIRE(response);
@@ -300,7 +300,7 @@ TEST_CASE("HTTP.transfer_limits")
 	REQUIRE(exact);
 	CHECK(exact->body().size() == 4);
 
-	for (int i = 0; i < 2; ++i)
+	for (int32 i = 0; i < 2; ++i)
 	{
 		const auto excess = get();
 		CheckError(excess, HTTPErrorCode::TooLarge);
@@ -409,7 +409,7 @@ TEST_CASE("HTTP.save_skips_partial_and_non_200_responses")
 		Reply(std::string((256 * 1024 + 1), 'x'), "404 Not Found"),
 		Reply("abc", "404 Not Found"),
 	};
-	for (const int code : { 204, 304, 206, 200 })
+	for (const int32 code : { 204, 304, 206, 200 })
 	{
 		CAPTURE(code);
 		const auto result = SimpleHTTP::Save(server.url(), path, Local);
@@ -667,7 +667,7 @@ TEST_CASE("WriterFaults.HTTPSave", "[.writer-errors]")
 	REQUIRE(original.save(path));
 	Test::StagedWriterFaultInjection fault;
 	REQUIRE(fault.available());
-	for (const int kind : { 1, 2, 3, 4 }) // Failed write, short write, flush, close.
+	for (const int32 kind : { 1, 2, 3, 4 }) // Failed write, short write, flush, close.
 	{
 		CAPTURE(kind);
 		HTTPServer server{ Reply("content") };
@@ -695,7 +695,7 @@ TEST_CASE("WriterFaults.HTTPSlowDisk", "[.writer-errors]")
 	{
 		body[i] = static_cast<char>(i % 251);
 	}
-	for (const int kind : { 5, 6 }) // First write, then final close before commit.
+	for (const int32 kind : { 5, 6 }) // First write, then final close before commit.
 	{
 		CAPTURE(kind);
 		REQUIRE(original.save(path));

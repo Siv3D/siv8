@@ -90,8 +90,8 @@ TEST_CASE("ImageJoinStyle.InnerOuterReferenceAndCompositing")
 						CAPTURE(shape, style, widths, aa, paint);
 						const auto& points = Contours[shape];
 						Image expected{32, 32, background};
-						for (int y = 0; y < 32; ++y)
-							for (int x = 0; x < 32; ++x)
+						for (int32 y = 0; y < 32; ++y)
+							for (int32 x = 0; x < 32; ++x)
 							{
 								const uint8 coverage = SampleCoverage({ x, y }, aa, [&](Vec2 q)
 								{
@@ -292,7 +292,7 @@ TEST_CASE("ImageJoinStyle.EquilateralRotation")
 {
 	const double h = (10 * std::sqrt(3.0));
 	const Array<Vec2> triangle{{-10,-h/3}, {10,-h/3}, {0,2*h/3}};
-	for (int degrees = 0; degrees < 360; degrees += 15)
+	for (int32 degrees = 0; degrees < 360; degrees += 15)
 		for (const double width : {0.5, 4.0, 40.0})
 			for (const bool aa : {false, true})
 			{

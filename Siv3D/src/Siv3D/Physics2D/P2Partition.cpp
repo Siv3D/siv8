@@ -60,8 +60,8 @@ namespace s3d::detail
 
 			// QuickHull can weld points or drop a nearly straight corner. Accept only
 			// a cyclic shift of this boundary, never its approximation or convex envelope.
-			const b2Hull hull = b2ComputeHull(input, static_cast<int>(face.count));
-			if (hull.count != static_cast<int>(face.count))
+			const b2Hull hull = b2ComputeHull(input, static_cast<int32>(face.count));
+			if (hull.count != static_cast<int32>(face.count))
 			{
 				return false;
 			}

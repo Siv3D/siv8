@@ -43,7 +43,7 @@ namespace
 			hb_buffer_set_direction(buffer, HB_DIRECTION_LTR);
 			hb_buffer_set_script(buffer, script);
 			hb_buffer_set_language(buffer, hb_language_from_string("en", -1));
-			hb_buffer_add_utf32(buffer, input.data(), static_cast<int>(input.size()), begin, static_cast<int>(end - begin));
+			hb_buffer_add_utf32(buffer, input.data(), static_cast<int32>(input.size()), begin, static_cast<int32>(end - begin));
 			hb_shape(reference.font, buffer, disabled, ligatures ? 0u : 3u);
 			REQUIRE(hb_buffer_allocation_successful(buffer));
 			uint32 count = 0;

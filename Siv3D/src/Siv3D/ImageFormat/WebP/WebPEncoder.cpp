@@ -72,7 +72,7 @@ namespace s3d
 			picture.height = size.y;
 			picture.writer = write;
 			picture.custom_ptr = context;
-			if (not ::WebPPictureImportRGBA(&picture, reinterpret_cast<const uint8*>(pixels), static_cast<int>(strideBytes)))
+			if (not ::WebPPictureImportRGBA(&picture, reinterpret_cast<const uint8*>(pixels), static_cast<int32>(strideBytes)))
 			{
 				return VP8_ENC_ERROR_OUT_OF_MEMORY;
 			}

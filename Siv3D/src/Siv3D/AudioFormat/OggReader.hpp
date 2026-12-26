@@ -68,7 +68,7 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool readPacket(ogg_packet& packet, const long maxBytes = LONG_MAX)
 		{
-			int result;
+			int32 result;
 			while ((result = ogg_stream_packetout(&m_stream, &packet)) == 0)
 			{
 				// パケットが複数ページにまたがる場合も、組み立て中のサイズを制限する。
@@ -106,7 +106,7 @@ namespace s3d::detail
 		bool readPage()
 		{
 			ogg_page page{};
-			int result;
+			int32 result;
 			while ((result = ogg_sync_pageout(&m_sync, &page)) == 0)
 			{
 				const auto bytes = static_cast<long>(Min<int64>(16 * 1024, (m_cursor.size() - m_cursor.pos())));

@@ -6,26 +6,26 @@
 // See Siv3D/src/ThirdParty/budoux/LICENSE.
 
 # pragma once
-# include <cstdint>
+# include <Siv3D/Types.hpp>
 
 namespace s3d::BudouXModel
 {
-	inline constexpr int TotalScore = 1426;
+	inline constexpr int32 TotalScore = 1426;
 	inline constexpr char32_t Invisible = U'\u200B';
 
 	namespace detail
 	{
-		template <class Key, int Columns>
+		template <class Key, int32 Columns>
 		struct Entry
 		{
 			Key key;
-			std::int16_t scores[Columns];
+			int16 scores[Columns];
 		};
 
 		// Characters occupy 16 bits each, with the first in the most significant position.
-		template <int Bits, class Row>
+		template <int32 Bits, class Row>
 		[[nodiscard]]
-		constexpr const std::int16_t* Find(const std::uint64_t key, const std::uint16_t* offsets, const Row* rows) noexcept
+		constexpr const int16* Find(const uint64 key, const uint16* offsets, const Row* rows) noexcept
 		{
 			const auto bucket = ((key * 0x9E3779B97F4A7C15ull) >> (64 - Bits));
 			const auto end = offsets[bucket + 1];
@@ -41,7 +41,7 @@ namespace s3d::BudouXModel
 		}
 
 		// UW1 through UW6
-		inline constexpr std::uint16_t UWOffsets[] =
+		inline constexpr uint16 UWOffsets[] =
 		{
 			0, 0, 1, 1, 2, 2, 2, 2, 2, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 7,
 			7, 7, 8, 10, 10, 10, 10, 11, 11, 12, 12, 12, 12, 13, 13, 14, 14, 14, 14, 15, 16, 16, 16, 17,
@@ -88,7 +88,7 @@ namespace s3d::BudouXModel
 			336, 336, 337, 338, 338, 338, 338, 339, 339, 339, 339, 339, 339, 339, 339, 339, 339,
 		};
 
-		inline constexpr Entry<std::uint16_t, 6> UWRows[] =
+		inline constexpr Entry<uint16, 6> UWRows[] =
 		{
 			{ 0xFF13, { 0, 0, -28, 256, 0, 0 } },
 			{ 0x306F, { -54, -346, 1988, -1671, -333, 101 } },
@@ -432,7 +432,7 @@ namespace s3d::BudouXModel
 		};
 
 		// BW1 through BW3
-		inline constexpr std::uint16_t BWOffsets[] =
+		inline constexpr uint16 BWOffsets[] =
 		{
 			0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 5,
 			5, 7, 7, 8, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13,
@@ -479,7 +479,7 @@ namespace s3d::BudouXModel
 			405, 405, 406, 406, 407, 407, 407, 407, 408, 408, 409, 409, 409, 409, 409, 409, 409,
 		};
 
-		inline constexpr Entry<std::uint32_t, 3> BWRows[] =
+		inline constexpr Entry<uint32, 3> BWRows[] =
 		{
 			{ 0x307E308B, { 0, 0, -145 } },
 			{ 0x30014ECA, { 372, 0, 0 } },
@@ -893,7 +893,7 @@ namespace s3d::BudouXModel
 		};
 
 		// TW1 through TW4
-		inline constexpr std::uint16_t TWOffsets[] =
+		inline constexpr uint16 TWOffsets[] =
 		{
 			0, 0, 1, 2, 3, 4, 4, 4, 5, 6, 7, 7, 7, 8, 9, 10, 12, 12, 12, 12, 12, 12, 12, 12,
 			12, 12, 12, 12, 12, 15, 15, 15, 16, 16, 16, 16, 16, 18, 19, 19, 19, 19, 19, 20, 22, 23, 24, 24,
@@ -919,7 +919,7 @@ namespace s3d::BudouXModel
 			219, 221, 221, 221, 222, 222, 223, 223, 224,
 		};
 
-		inline constexpr Entry<std::uint64_t, 4> TWRows[] =
+		inline constexpr Entry<uint64, 4> TWRows[] =
 		{
 			{ 0x306B306F307E, { 0, -46, 127, 0 } },
 			{ 0x308B30533068, { 0, 0, -154, 0 } },
@@ -1149,19 +1149,19 @@ namespace s3d::BudouXModel
 	}
 
 	[[nodiscard]]
-	constexpr const std::int16_t* Lookup1(const std::uint64_t key) noexcept
+	constexpr const int16* Lookup1(const uint64 key) noexcept
 	{
 		return detail::Find<10>(key, detail::UWOffsets, detail::UWRows);
 	}
 
 	[[nodiscard]]
-	constexpr const std::int16_t* Lookup2(const std::uint64_t key) noexcept
+	constexpr const int16* Lookup2(const uint64 key) noexcept
 	{
 		return detail::Find<10>(key, detail::BWOffsets, detail::BWRows);
 	}
 
 	[[nodiscard]]
-	constexpr const std::int16_t* Lookup3(const std::uint64_t key) noexcept
+	constexpr const int16* Lookup3(const uint64 key) noexcept
 	{
 		return detail::Find<9>(key, detail::TWOffsets, detail::TWRows);
 	}

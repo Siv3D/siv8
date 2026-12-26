@@ -337,7 +337,7 @@ namespace s3d
 			{
 				if (engineAvailable)
 				{
-					SIV3D_ENGINE(Mouse)->onScroll(0, static_cast<short>(HIWORD(wParam)) / -double(WHEEL_DELTA));
+					SIV3D_ENGINE(Mouse)->onScroll(0, static_cast<int16>(HIWORD(wParam)) / -double(WHEEL_DELTA));
 				}
 		
 				return 0;
@@ -346,7 +346,7 @@ namespace s3d
 			{
 				if (engineAvailable)
 				{
-					SIV3D_ENGINE(Mouse)->onScroll(static_cast<short>(HIWORD(wParam)) / double(WHEEL_DELTA), 0);
+					SIV3D_ENGINE(Mouse)->onScroll(static_cast<int16>(HIWORD(wParam)) / double(WHEEL_DELTA), 0);
 				}
 
 				return 0;

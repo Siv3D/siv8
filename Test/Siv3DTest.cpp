@@ -158,7 +158,7 @@ int32 RunTest()
 	{
 		argv.push_back(argument.c_str());
 	}
-	if (const int result = session.applyCommandLine(static_cast<int>(argv.size()), argv.data()))
+	if (const int32 result = session.applyCommandLine(static_cast<int32>(argv.size()), argv.data()))
 	{
 		return result;
 	}

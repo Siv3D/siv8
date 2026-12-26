@@ -253,7 +253,7 @@ namespace s3d
 	{
 		KeyboardFixture fixture;
 		CHECK(KeyYen_JIS == KeyBackslash_US);
-		for (const int key : { GLFW_KEY_BACKSLASH, SIV3D_KEY_JIS_YEN })
+		for (const int32 key : { GLFW_KEY_BACKSLASH, SIV3D_KEY_JIS_YEN })
 		{
 			CAPTURE(key);
 			fixture.keys[key] = GLFW_PRESS;
@@ -296,7 +296,7 @@ namespace s3d
 	TEST_CASE("Keyboard.MacF13AndClearAliases")
 	{
 		KeyboardFixture fixture;
-		const std::pair<Input, int> bindings[] = {
+		const std::pair<Input, int32> bindings[] = {
 			{ KeyF13, GLFW_KEY_PRINT_SCREEN },
 			{ KeyClear, GLFW_KEY_NUM_LOCK },
 		};

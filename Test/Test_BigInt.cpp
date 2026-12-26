@@ -250,9 +250,9 @@ TEST_CASE("BigInt.explicit floating conversions")
 
 TEST_CASE("BigInt.divmod aliases")
 {
-	for (const int a : { 0, 7, -7 })
+	for (const int32 a : { 0, 7, -7 })
 	{
-		for (const int b : { 3, -3 })
+		for (const int32 b : { 3, -3 })
 		{
 			for (const uint32 shift : { 0u, 192u })
 			{

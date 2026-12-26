@@ -31,7 +31,7 @@ ASSERTIONS = """# include <Siv3D.hpp>
 // Report failed assertions in run.log without waiting for a dialog.
 namespace
 {
-    const int errorMode = _set_error_mode(_OUT_TO_STDERR);
+    const int32 errorMode = _set_error_mode(_OUT_TO_STDERR);
     const auto abortBehavior = _set_abort_behavior(0, _CALL_REPORTFAULT);
 }
 # endif
@@ -303,7 +303,7 @@ class RunnerTests(unittest.TestCase):
 static_assert(SIV3D_LIBRARY_BUILD_DEBUG == 0);
 void Main()
 {
-    int appChecks = 0, engineChecks = 0;
+    int32 appChecks = 0, engineChecks = 0;
     assert(++appChecks == 1);
     SIV3D_ASSERT(++engineChecks == 1);
     if ((appChecks != SIV3D_BUILD(DEBUG)) || (engineChecks != 0))
@@ -373,7 +373,7 @@ void Main()
 void Main()
 {
     assert(not Scene::GetFixedDeltaTime());
-    int count = 0;
+    int32 count = 0;
     while (System::Update())
     {
         if (System::GetCommandLineArgs().contains(U"early")) { return; }
@@ -437,7 +437,7 @@ void Main()
     assert(Scene::GetFixedDeltaTime() == (60_Hz).period());
     while (System::Update())
     {
-        const int i = (Scene::FrameCount() - 1);
+        const int32 i = (Scene::FrameCount() - 1);
         if (i == 2) { Scene::Configure(SceneConfig::Fixed({ 128, 72 })); }
         if (i == 3) { ScreenCapture::RequestCurrentFrame(); }
         if (i == 5) { Scene::Configure(SceneConfig::Fixed({ 80, 60 })); }
@@ -559,7 +559,7 @@ void Main()
     Scene::Configure(SceneConfig::Fixed({ 320, 240 }));
     while (System::Update())
     {
-        const int i = (Scene::FrameCount() - 1);
+        const int32 i = (Scene::FrameCount() - 1);
         Scene::Rect().draw((i % 2) ? Palette::Red : Palette::Blue);
         if ((i == 3) && System::GetCommandLineArgs().contains(U"delay")) { System::Sleep(5000); }
         if (i == 4) { System::Exit(23); }
@@ -587,7 +587,7 @@ void Main()
     Scene::Configure(SceneConfig::Fixed({ 320, 240 }));
     while (System::Update())
     {
-        const int i = (Scene::FrameCount() - 1);
+        const int32 i = (Scene::FrameCount() - 1);
         if (i == 77)
         {
             assert(FileSystem::IsFile(U"siv8-capture/recording.tmp.mp4"));
@@ -636,7 +636,7 @@ void Main()
     if (args.contains(U"relaunch"))
     {
         assert(not Scene::GetFixedDeltaTime());
-        for (int i = 0; i < 5; ++i) { assert(System::Update()); }
+        for (int32 i = 0; i < 5; ++i) { assert(System::Update()); }
         return;
     }
     assert(args.size() == 5);
@@ -654,7 +654,7 @@ void Main()
     constexpr Color colors[]{ Palette::Red, Palette::Lime, Palette::Blue, Palette::Magenta };
     Scene::Configure(SceneConfig::Fixed(small));
     Scene::Rect().draw(Palette::Black); // Preparation, outside frame 0
-    int i = 0;
+    int32 i = 0;
     while (System::Update())
     {
         assert((i < 4) && (Scene::FrameCount() == (i + 1)));
@@ -703,7 +703,7 @@ void Main()
         self.assertEqual(again.returncode, 0, again.stderr.decode("utf-8", "replace"))
 
     def test_run_selected_markdown_program(self):
-        (self.root / "local.hpp").write_text("constexpr int Width = 320;\n")
+        (self.root / "local.hpp").write_text("constexpr int32 Width = 320;\n")
         source = self.root / "複数 作例.md"
         target = "windows" if WINDOWS else "macos"
         source.write_text(FIRST + f"```c++ {target}" + """

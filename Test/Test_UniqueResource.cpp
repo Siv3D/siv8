@@ -15,9 +15,9 @@ namespace
 {
 	struct CountReleases
 	{
-		int* total = nullptr;
+		int32* total = nullptr;
 
-		void operator ()(const int value) const noexcept
+		void operator ()(const int32 value) const noexcept
 		{
 			if (total)
 			{
@@ -26,7 +26,7 @@ namespace
 		}
 	};
 
-	using Handle = UniqueResource<int, CountReleases>;
+	using Handle = UniqueResource<int32, CountReleases>;
 
 	static_assert(not std::is_copy_constructible_v<Handle>);
 	static_assert(not std::is_copy_assignable_v<Handle>);
@@ -40,11 +40,11 @@ TEST_CASE("UniqueResource.default_and_reset")
 {
 	struct CountCalls
 	{
-		int calls = 0;
-		void operator ()(int) noexcept { ++calls; }
+		int32 calls = 0;
+		void operator ()(int32) noexcept { ++calls; }
 	};
 
-	UniqueResource<int, CountCalls> owner;
+	UniqueResource<int32, CountCalls> owner;
 	CHECK(owner.get() == 0);
 	owner.reset();
 	CHECK(owner.get_deleter().calls == 0);
@@ -57,15 +57,15 @@ TEST_CASE("UniqueResource.default_and_reset")
 	CHECK(owner.get_deleter().calls == 2);
 
 	// A value-initialized function pointer must never be invoked by the empty owner.
-	UniqueResource<int, void(*)(int)> empty{};
+	UniqueResource<int32, void(*)(int32)> empty{};
 	CHECK(empty.get_deleter() == nullptr);
 }
 
 TEST_CASE("UniqueResource.factories_and_release")
 {
-	int total = 0;
+	int32 total = 0;
 	const CountReleases deleter{ &total };
-	const int value = 3;
+	const int32 value = 3;
 
 	{
 		const auto resource = MakeUniqueResource(value, deleter);
@@ -95,7 +95,7 @@ TEST_CASE("UniqueResource.factories_and_release")
 
 TEST_CASE("UniqueResource.move_and_replace")
 {
-	int first = 0, second = 0;
+	int32 first = 0, second = 0;
 	{
 		UniqueResource a{ 2, CountReleases{ &first } };
 		Handle b{ std::move(a) };
@@ -123,9 +123,9 @@ TEST_CASE("UniqueResource.move_and_replace")
 
 TEST_CASE("UniqueResource.pointer_access")
 {
-	struct Value { int n; };
+	struct Value { int32 n; };
 	Value value{ 1 };
-	int calls = 0;
+	int32 calls = 0;
 	auto close = [&calls](Value*) noexcept { ++calls; };
 	{
 		const auto p = MakeUniqueResourceChecked(&value, nullptr, close);
@@ -147,14 +147,14 @@ TEST_CASE("UniqueResource.move_only_resource_and_deleter")
 {
 	struct Resource
 	{
-		explicit Resource(int value) noexcept : id{ value } {}
+		explicit Resource(int32 value) noexcept : id{ value } {}
 		Resource(Resource&&) noexcept = default;
-		int id;
+		int32 id;
 	};
 
-	int total = 0;
+	int32 total = 0;
 	{
-		auto source = MakeUniqueResource(Resource{ 5 }, [factor = std::make_unique<int>(2), &total](const Resource& r) mutable noexcept
+		auto source = MakeUniqueResource(Resource{ 5 }, [factor = std::make_unique<int32>(2), &total](const Resource& r) mutable noexcept
 			{
 				total += (r.id * *factor);
 			});
@@ -180,11 +180,11 @@ TEST_CASE("UniqueResource.deleter_copy_precedes_transfer")
 				throw CopyError{};
 			}
 		}
-		void operator ()(const std::unique_ptr<int>&) const noexcept {}
+		void operator ()(const std::unique_ptr<int32>&) const noexcept {}
 	};
 
 	Deleter d;
-	auto value = std::make_unique<int>(42);
+	auto value = std::make_unique<int32>(42);
 	static_assert(not noexcept(MakeUniqueResource(std::move(value), d)));
 	d.fail = true;
 	CHECK_THROWS_AS((void)MakeUniqueResource(std::move(value), d), CopyError);

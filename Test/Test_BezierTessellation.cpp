@@ -145,7 +145,7 @@ TEST_CASE("BezierTessellation.Candidates.EndpointsAndBudget")
 		for (const auto method : { Method::Wang, Method::Density })
 			for (const uint32 budget : { 1u, 2u, 7u, 32u, 256u })
 			{
-				CAPTURE(item.name, static_cast<int>(method), budget);
+				CAPTURE(item.name, static_cast<int32>(method), budget);
 				Flatten(line, work, item.curve, method, 0.5, budget);
 				REQUIRE(not line.isEmpty());
 				CHECK(line.front() == item.curve.p[0]);
@@ -176,7 +176,7 @@ TEST_CASE("BezierTessellation.Candidates.OrdinaryError")
 		for (const auto method : { Method::Wang, Method::Density })
 			for (const double tolerance : { 0.25, 0.5, 1.0, 2.0 })
 			{
-				CAPTURE(item.name, static_cast<int>(method), tolerance);
+				CAPTURE(item.name, static_cast<int32>(method), tolerance);
 				Flatten(line, work, item.curve, method, tolerance);
 				const double error = SampledError(item.curve, line);
 				// Study acceptance margin, not a proposed public error guarantee.
@@ -217,7 +217,7 @@ TEST_CASE("BezierTessellation.GeometryStudy", "[.bezier-study]")
 			{
 				Flatten(line, work, item.curve, method, tolerance);
 				const double error = SampledError(item.curve, line);
-				std::cout << "BSTUDY\tgeometry\t" << item.name << '\t' << Names[static_cast<int>(method)] << '\t'
+				std::cout << "BSTUDY\tgeometry\t" << item.name << '\t' << Names[static_cast<int32>(method)] << '\t'
 					<< item.ordinary << '\t' << item.curve.degree << '\t' << tolerance << '\t' << line.size() - 1 << '\t'
 					<< error << '\t' << work.limited;
 				for (const float width : { 1.f, 6.f, 24.f })
@@ -239,7 +239,7 @@ TEST_CASE("BezierTessellation.GeometryStudy", "[.bezier-study]")
 				const Curve curve = AnimationCurve(animation, frame / 1000.0);
 				Flatten(line, work, curve, method, tolerance);
 				const double residual = ResidualChange(previous, previousLine, curve, line);
-				std::cout << "BSTUDY\ttemporal\t" << tolerance << '\t' << animation << '\t' << Names[static_cast<int>(method)] << '\t'
+				std::cout << "BSTUDY\ttemporal\t" << tolerance << '\t' << animation << '\t' << Names[static_cast<int32>(method)] << '\t'
 					<< frame << '\t' << line.size() - 1 << '\t' << residual << '\n';
 				previous = curve;
 				previousLine = line;
@@ -258,7 +258,7 @@ TEST_CASE("BezierTessellation.GeometryStudy", "[.bezier-study]")
 			Flatten(line, work, curve, method, 0.75);
 			const double error = SampledError(curve, line, 2048);
 			CHECK(std::isfinite(error));
-			std::cout << "BSTUDY\trandom\t" << i << '\t' << Names[static_cast<int>(method)] << '\t'
+			std::cout << "BSTUDY\trandom\t" << i << '\t' << Names[static_cast<int32>(method)] << '\t'
 				<< curve.degree << '\t' << line.size() - 1 << '\t' << error << '\n';
 		}
 	}
@@ -386,7 +386,7 @@ TEST_CASE("BezierTessellation.RasterStudy", "[.bezier-study]")
 						mass += b / 255.0;
 						changed += Abs(a - b) > 64;
 					}
-					std::cout << "BSTUDY\traster\t" << cases[index].name << '\t' << Names[static_cast<int>(method)] << '\t'
+					std::cout << "BSTUDY\traster\t" << cases[index].name << '\t' << Names[static_cast<int32>(method)] << '\t'
 						<< width << '\t' << tolerance << '\t' << difference / Max(mass, 1.0) << '\t' << changed << '\n';
 				}
 		}

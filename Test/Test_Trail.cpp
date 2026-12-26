@@ -52,12 +52,12 @@ TEST_CASE("Trail.ReuseWrappedStorageAndGrow")
 {
 	Trail trail{ 4.0 };
 	trail.reserve(4);
-	for (int i = 0; i < 11; ++i)
+	for (int32 i = 0; i < 11; ++i)
 	{
 		trail.update({ i, 0 }, 1.0);
 	}
 	REQUIRE(trail.size() == 4);
-	for (int i = 11; i < 500; ++i)
+	for (int32 i = 11; i < 500; ++i)
 	{
 		trail.add({ i, 0 });
 	}
@@ -82,7 +82,7 @@ namespace
 		const ColorF& color = Palette::White, const float rasterScale = 1.0f)
 	{
 		Mesh2D mesh;
-		int batches = 0;
+		int32 batches = 0;
 		s3d::detail::TrailMeshBuilder::Build(trail, width, color, style, true, mesh, [&](const Mesh2D& batch)
 		{
 			++batches;
@@ -190,7 +190,7 @@ TEST_CASE("Trail.SparseTailFollowsTimeBetweenRecordedPoints")
 	CHECK(fading.vertices[0].pos == Float2(20, 0));
 	CHECK(fading.vertices[0].color.w == 0);
 
-	for (int frame = 0; frame < 45; ++frame)
+	for (int32 frame = 0; frame < 45; ++frame)
 	{
 		split.update(1.0 / 60);
 	}
@@ -243,7 +243,7 @@ TEST_CASE("Trail.CornersAndReversals")
 	CHECK(reverse.vertices[2].pos == reverse.vertices[5].pos);
 	CheckWinding(reverse);
 
-	for (const int side : { -1, 1 })
+	for (const int32 side : { -1, 1 })
 	{
 		trail.clear().add({ 0, 0 }).add({ 10, 0 }).add({ 0, side });
 		const auto sharp = MakeRibbon(trail, 4);
@@ -263,7 +263,7 @@ TEST_CASE("Trail.CornersAndReversals")
 TEST_CASE("Trail.BevelOpensContinuouslyAtTheMiterLimit")
 {
 	const TrailStyle solid{ .scale = nullptr, .alpha = nullptr };
-	for (const int side : { -1, 1 })
+	for (const int32 side : { -1, 1 })
 	{
 		const auto bend = [&](const double degrees)
 		{
@@ -369,7 +369,7 @@ TEST_CASE("Trail.LargeBatchesShareOneCrossSection")
 		trail.add({ i, 0 });
 	}
 	size_t triangles = 0;
-	int batches = 0;
+	int32 batches = 0;
 	Vertex2D previous{};
 	Mesh2D mesh;
 	s3d::detail::TrailMeshBuilder::Build(trail, 8, Palette::Red, style, true, mesh,

@@ -44,7 +44,7 @@ namespace s3d
 			FtContext* context = reinterpret_cast<FtContext*>(user);
 			const auto* ends = context->outline->contours;
 			const size_t i = context->shape->contours.size();
-			const int start = (i ? (ends[i - 1] + 1) : 0);
+			const int32 start = (i ? (ends[i - 1] + 1) : 0);
 			context->contour = &context->shape->addContour();
 			// 制御点を含む点数を辺数の上限とし、配列の拡張に伴う各辺の複製を避ける。
 			context->contour->edges.reserve(static_cast<size_t>(ends[i] - start + 1));

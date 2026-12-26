@@ -42,7 +42,7 @@ namespace
 		for (size_t i = 0; i < size; ++i)
 		{
 			crc ^= (static_cast<uint32>(AsUint8(page[i])) << 24);
-			for (int bit = 0; bit < 8; ++bit)
+			for (int32 bit = 0; bit < 8; ++bit)
 			{
 				crc = ((crc << 1) ^ ((crc & 0x80000000u) ? 0x04C11DB7u : 0u));
 			}

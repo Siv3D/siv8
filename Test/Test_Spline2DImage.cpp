@@ -62,7 +62,7 @@ TEST_CASE("Spline2DImage.QualityCapsAndClosure")
 							for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 								for (const bool paint : { false, true })
 								{
-									CAPTURE(index, error, budget, width, static_cast<int>(start), static_cast<int>(end), static_cast<bool>(aa), paint);
+									CAPTURE(index, error, budget, width, static_cast<int32>(start), static_cast<int32>(end), static_cast<bool>(aa), paint);
 									Image actual{ 64, 64, background }, expected = actual;
 									WriteOutline(path, outline, expected, paint, start, end, width, ink, aa);
 									if (paint) CHECK(&path.paint(actual, start, end, width, ink, aa, error, budget) == &path);

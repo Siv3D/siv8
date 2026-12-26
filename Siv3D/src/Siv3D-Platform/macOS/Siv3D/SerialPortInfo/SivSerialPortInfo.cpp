@@ -90,7 +90,7 @@ namespace s3d
 			{
 				if (CFGetTypeID(cfType) == CFNumberGetTypeID())
 				{
-					uint16_t value = 0;
+					uint16 value = 0;
 					if (CFNumberGetValue(static_cast<CFNumberRef>(cfType), kCFNumberSInt16Type, &value))
 					{
 						result = value;

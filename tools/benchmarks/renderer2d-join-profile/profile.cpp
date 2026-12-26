@@ -59,7 +59,7 @@ namespace
 			iterations *= 2;
 		}
 		std::vector<double> samples;
-		for (int round = 0; round < 11; ++round)
+		for (int32 round = 0; round < 11; ++round)
 		{
 			const auto start = Clock::now();
 			for (size_t i = 0; i < iterations; ++i) function();
@@ -93,7 +93,7 @@ int main(int argc, char** argv)
 			for (const double width : {0.0, 0.25, 12.0, 160.0})
 				for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
 				{
-					std::cerr << "scan case " << i << " width " << width << " style " << static_cast<int>(style);
+					std::cerr << "scan case " << i << " width " << width << " style " << static_cast<int32>(style);
 					for (const auto p : points) std::cerr << " (" << p.x << "," << p.y << ")";
 					std::cerr << '\n';
 					const auto polygon = MakeBuffer(points, style, width);
@@ -103,12 +103,12 @@ int main(int argc, char** argv)
 					if (not boost::geometry::is_valid(polygon, reason))
 					{
 						++invalid;
-						std::cout << "invalid,case=" << i << ",width=" << width << ",style=" << static_cast<int>(style) << ",reason=" << reason << '\n';
+						std::cout << "invalid,case=" << i << ",width=" << width << ",style=" << static_cast<int32>(style) << ",reason=" << reason << '\n';
 					}
 					if (polygon.size() > 1)
 					{
 						++multi;
-						std::cout << "multi,case=" << i << ",width=" << width << ",style=" << static_cast<int>(style) << ",polygons=" << polygon.size() << '\n';
+						std::cout << "multi,case=" << i << ",width=" << width << ",style=" << static_cast<int32>(style) << ",polygons=" << polygon.size() << '\n';
 					}
 				}
 		}
@@ -128,7 +128,7 @@ int main(int argc, char** argv)
 			for (const Vec2 widths : {Vec2{0, 0.25}, Vec2{12, 0}, Vec2{4, 16}, Vec2{160, 8}})
 				for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
 				{
-					std::cerr << "frame case " << i << " inner " << widths.x << " outer " << widths.y << " style " << int(style) << '\n';
+					std::cerr << "frame case " << i << " inner " << widths.x << " outer " << widths.y << " style " << int32(style) << '\n';
 					const auto polygon = MakePolygonFrame(points, style, widths.x, widths.y);
 					++cases;
 					multiple += polygon.size() > 1;
@@ -136,7 +136,7 @@ int main(int argc, char** argv)
 					if (!boost::geometry::is_valid(polygon, reason))
 					{
 						++invalid;
-						std::cout << "invalid,case=" << i << ",inner=" << widths.x << ",outer=" << widths.y << ",style=" << int(style) << ",reason=" << reason << '\n';
+						std::cout << "invalid,case=" << i << ",inner=" << widths.x << ",outer=" << widths.y << ",style=" << int32(style) << ",reason=" << reason << '\n';
 					}
 				}
 		}
@@ -181,12 +181,12 @@ int main(int argc, char** argv)
 				});
 			}
 		};
-		for (const int n : {3, 4})
+		for (const int32 n : {3, 4})
 			for (const Vec2 widths : {Vec2{0, 20}, Vec2{20, 0}, Vec2{4, 16}, Vec2{16, 4}})
 			{
 				const Vec2 points[]{{40, 30}, {280, 50}, {260, 240}, {60, 220}};
 				const std::span<const Vec2> input{points, size_t(n)};
-				const std::string id = std::to_string(n) + "/" + std::to_string(int(widths.x)) + "/" + std::to_string(int(widths.y));
+				const std::string id = std::to_string(n) + "/" + std::to_string(int32(widths.x)) + "/" + std::to_string(int32(widths.y));
 				Measure(id + "/legacy", [&]
 				{
 					Vec2 shifted[4];
@@ -226,7 +226,7 @@ int main(int argc, char** argv)
 					auto points = shape;
 					if (reverse) points.reverse();
 					const auto out = MakeBuffer(points, style, 12);
-					std::cout << "shape " << shape.size() << " reverse " << reverse << " style " << static_cast<int>(style) << " polygons " << out.size() << '\n';
+					std::cout << "shape " << shape.size() << " reverse " << reverse << " style " << static_cast<int32>(style) << " polygons " << out.size() << '\n';
 					for (const auto& p : out)
 					{
 						std::cout << "holes " << p.inners().size() << " outer:";
@@ -248,13 +248,13 @@ int main(int argc, char** argv)
 		return Vertex2DBufferPointer{ vertices.data(), indices.data(), 0 };
 	};
 	const Float4 color{ 1, 0.5f, 0, 0.5f };
-	for (const int n : { 3, 4 })
+	for (const int32 n : { 3, 4 })
 		for (const double thickness : { 2.0, 20.0, 80.0 })
 		{
 			const Array<Vec2> points = (n == 3)
 				? Array<Vec2>{ { 40, 30 }, { 280, 50 }, { 120, 240 } }
 				: Array<Vec2>{ { 40, 30 }, { 280, 50 }, { 260, 240 }, { 60, 220 } };
-			const std::string id = std::to_string(n) + "/" + std::to_string(static_cast<int>(thickness));
+			const std::string id = std::to_string(n) + "/" + std::to_string(static_cast<int32>(thickness));
 			Measure(id + "/legacy-strip-array", [&]
 			{
 				const Array<Vec2> input = points;

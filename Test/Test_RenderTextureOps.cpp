@@ -643,10 +643,10 @@ TEST_CASE("RenderTextureOps.preserves_mips_and_converts_linear_color")
 		const Color expected = ColorF{ 0.25, 0.5, 0.75, 0.5 }.linearToSRGB().toColor();
 		for (const auto p : actual)
 		{
-			CHECK(std::abs(int(p.r) - expected.r) <= 1);
-			CHECK(std::abs(int(p.g) - expected.g) <= 1);
-			CHECK(std::abs(int(p.b) - expected.b) <= 1);
-			CHECK(std::abs(int(p.a) - expected.a) <= 1);
+			CHECK(std::abs(int32(p.r) - expected.r) <= 1);
+			CHECK(std::abs(int32(p.g) - expected.g) <= 1);
+			CHECK(std::abs(int32(p.b) - expected.b) <= 1);
+			CHECK(std::abs(int32(p.a) - expected.a) <= 1);
 		}
 	}
 	const RenderTexture copied{ output.size(), Palette::Red, output.format(), TextureDesc::Mipmap };

@@ -6,6 +6,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <Siv3D/Types.hpp>
 # include "ThirdParty/Catch2/catch_amalgamated.hpp"
 # include <algorithm>
 # include <cmath>
@@ -59,12 +60,12 @@ namespace s3d::Test
 	};
 
 	// Keep the repository's --test-case entry point; all other execution options use Catch2 syntax.
-	inline std::vector<std::string> CatchArguments(const int argc, const char* const* argv)
+	inline std::vector<std::string> CatchArguments(const int32 argc, const char* const* argv)
 	{
 		std::vector<std::string> result;
 		result.reserve(static_cast<size_t>(argc));
 		bool positional = false;
-		for (int i = 0; i < argc; ++i)
+		for (int32 i = 0; i < argc; ++i)
 		{
 			const std::string_view argument{ argv[i] };
 			if ((i == 0) || positional)

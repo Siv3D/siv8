@@ -51,7 +51,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		std::string URLPart(CURLU* url, const CURLUPart part, const unsigned flags = 0)
+		std::string URLPart(CURLU* url, const CURLUPart part, const uint32 flags = 0)
 		{
 			char* value = nullptr;
 			if (curl_url_get(url, part, &value, flags) != CURLUE_OK)
@@ -65,7 +65,7 @@ namespace s3d
 		[[nodiscard]]
 		Optional<CurlURL> ParseURL(const std::string& input, const bool allowHTTP, const CurlURL* base = nullptr)
 		{
-			if (input.empty() || (HeaderLimit < input.size()) || std::ranges::any_of(input, [](const unsigned char c)
+			if (input.empty() || (HeaderLimit < input.size()) || std::ranges::any_of(input, [](const uint8 c)
 				{ return (c <= 0x20) || (c == 0x7F) || (c == '\\'); }))
 			{
 				return none;
@@ -95,7 +95,7 @@ namespace s3d
 			const auto port = URLPart(url, CURLUPART_PORT, CURLU_DEFAULT_PORT);
 			if (((scheme != "https") && ((not allowHTTP) || (scheme != "http")))
 				|| host.empty() || port.empty() || (port == "0") || (not URLPart(url, CURLUPART_ZONEID).empty())
-				|| std::ranges::any_of(host, [](const unsigned char c) { return (c >= 0x7F) || (c <= 0x20); }))
+				|| std::ranges::any_of(host, [](const uint8 c) { return (c >= 0x7F) || (c <= 0x20); }))
 			{
 				return none;
 			}
@@ -112,7 +112,7 @@ namespace s3d
 		[[nodiscard]]
 		Optional<CurlURL> Redirect(const HTTPStatusCode status, const HTTPHeaders& headers, const CurlURL& base, const std::string& origin)
 		{
-			switch (static_cast<int>(status))
+			switch (static_cast<int32>(status))
 			{
 			case 301:
 			case 302:
@@ -258,7 +258,7 @@ namespace s3d
 				const auto rawName = key.toUTF8();
 				const auto name = Lower(rawName);
 				const auto bytes = value.toUTF8();
-				if ((not IsToken(name)) || std::ranges::any_of(bytes, [](const unsigned char c) { return (c < 0x20) || (c == 0x7F); }))
+				if ((not IsToken(name)) || std::ranges::any_of(bytes, [](const uint8 c) { return (c < 0x20) || (c == 0x7F); }))
 				{
 					return Code::InvalidHeader;
 				}
@@ -480,7 +480,7 @@ namespace s3d
 				}
 
 				const char* start = (line.data() + space + 1);
-				int status = 0;
+				int32 status = 0;
 				const auto parsed = std::from_chars(start, (start + 3), status);
 				if ((parsed.ptr != (start + 3)) || ((space + 4 < line.size()) && (start[3] != ' '))
 					|| (status < 100) || (599 < status) || (status == 101))

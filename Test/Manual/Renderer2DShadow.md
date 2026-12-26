@@ -51,7 +51,7 @@ void Main()
 	const ColorF muted{ 0.32, 0.39, 0.52 };
 	const ColorF blue{ 0.15, 0.27, 0.82 };
 	const ColorF paper{ 0.94, 0.96, 0.99 };
-	const auto drawLines = [](int y, Vec2 offset, double blur, ColorF tint, bool fill, Optional<ColorF> body)
+	const auto drawLines = [](int32 y, Vec2 offset, double blur, ColorF tint, bool fill, Optional<ColorF> body)
 	{
 		constexpr LineCap caps[]{ LineCap::Square, LineCap::Flat, LineCap::Round };
 		const Line lines[]{
@@ -59,10 +59,10 @@ void Main()
 			{ 1140, y - 16, 1164, y + 16 },
 			{ 1202, y + 16, 1226, y - 16 },
 		};
-		for (int i = 0; i < 3; ++i) { lines[i].drawShadow(caps[i], 16, offset, blur, 0, tint, fill); }
+		for (int32 i = 0; i < 3; ++i) { lines[i].drawShadow(caps[i], 16, offset, blur, 0, tint, fill); }
 		if (body)
 		{
-			for (int i = 0; i < 3; ++i) { lines[i].draw(caps[i], caps[i], 16, *body); }
+			for (int32 i = 0; i < 3; ++i) { lines[i].draw(caps[i], caps[i], 16, *body); }
 		}
 	};
 	double time = 0;
@@ -81,7 +81,7 @@ void Main()
 		note(U"1 / 2 / 4    Samples        Space    Pause or resume").drawAt(772, 31, muted);
 		label(static_cast<int32>(Scene::GetMSAASampleCount()), U"x MSAA").drawAt(1196, 31, blue);
 
-		const auto column = [&](int x, StringView name, StringView settings)
+		const auto column = [&](int32 x, StringView name, StringView settings)
 		{
 			label(name).drawAt(x, 92, ink);
 			note(settings).drawAt(x, 115, muted);
@@ -94,7 +94,7 @@ void Main()
 
 		for (const bool body : { false, true })
 		{
-			const int y = body ? 282 : 180;
+			const int32 y = body ? 282 : 180;
 			const Vec2 offset{ 0, body ? 6 : 0 };
 			const ColorF tint = body ? blue.withAlpha(0.55) : ink;
 			label(body ? U"With body" : U"Shadow only").draw(Anchor::MiddleLeft, 28, y - 11, ink);
@@ -106,7 +106,7 @@ void Main()
 			};
 			draw(Rect{ 236, y - 24, 128, 48 }, 24);
 			draw(RectF{ 442.25, y - 2.25, 144, 4 }, 40);
-			for (int i = -1; i <= 1; ++i) { draw(Circle{ 728 + 56 * i, y, 8 + 4 * i }, 32); }
+			for (int32 i = -1; i <= 1; ++i) { draw(Circle{ 728 + 56 * i, y, 8 + 4 * i }, 32); }
 			draw(RoundRect{ 870, y - 26, 144, 52, 24 }, 48);
 			drawLines(y, offset, 16, tint, !body, body ? Optional<ColorF>{ blue } : none);
 		}
@@ -117,7 +117,7 @@ void Main()
 		for (const bool animated : { false, true })
 		{
 			const double blur = animated ? sweep : 2.0;
-			const int y = animated ? 542 : 448;
+			const int32 y = animated ? 542 : 448;
 			label(U"Blur {:.2f}"_fmt(blur)).draw(Anchor::MiddleLeft, 28, y - 11, ink);
 			note(animated ? (paused ? U"Paused" : U"Sweep") : U"Reference").draw(Anchor::MiddleLeft, 28, y + 13, muted);
 			const auto edge = [&](const auto& shape)
@@ -137,7 +137,7 @@ void Main()
 		note(U"Additive").draw(Anchor::MiddleLeft, 28, 689);
 		Rect{ 236, 660, 128, 32 }.drawGlow(36, Palette::Magenta, pulse).draw(Palette::White);
 		RectF{ 442.25, 674, 144, 4 }.drawGlow(32, Palette::Cyan, pulse, 1).draw(Palette::White);
-		for (int i = -1; i <= 1; ++i)
+		for (int32 i = -1; i <= 1; ++i)
 		{
 			Circle{ 728 + 56 * i, 676, 8 + 4 * i }.drawGlow(40, Palette::Orange, pulse).draw(Palette::White);
 		}

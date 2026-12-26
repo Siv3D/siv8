@@ -83,10 +83,10 @@ TEST_CASE("Memory.aligned_object_lifetime")
 	SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4324)
 	struct alignas(64) Object
 	{
-		int& destroyed;
-		std::unique_ptr<int> value;
+		int32& destroyed;
+		std::unique_ptr<int32> value;
 
-		Object(int& count, std::unique_ptr<int> v)
+		Object(int32& count, std::unique_ptr<int32> v)
 			: destroyed{ count }, value{ std::move(v) }
 		{
 			if (not value)
@@ -99,8 +99,8 @@ TEST_CASE("Memory.aligned_object_lifetime")
 	};
 	SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
-	int destroyed = 0;
-	auto* p = AlignedNew<Object>(destroyed, std::make_unique<int>(42));
+	int32 destroyed = 0;
+	auto* p = AlignedNew<Object>(destroyed, std::make_unique<int32>(42));
 	CHECK(IsAligned(p, alignof(Object)));
 	CHECK(*p->value == 42);
 	CHECK(destroyed == 0);
@@ -227,13 +227,13 @@ TEST_CASE("Memory.Benchmark")
 	}
 
 	{
-		std::vector<int*> v(1024);
+		std::vector<int32*> v(1024);
 
-		Bench{}.title("vector<int*>").run("1024 * 1024", [&]()
+		Bench{}.title("vector<int32*>").run("1024 * 1024", [&]()
 			{
 				for (auto& s : v)
 				{
-					s = new int[1024];
+					s = new int32[1024];
 					doNotOptimizeAway(s);
 				}
 
@@ -247,13 +247,13 @@ TEST_CASE("Memory.Benchmark")
 	}
 
 	{
-		std::vector<int*> v(8192);
+		std::vector<int32*> v(8192);
 
-		Bench{}.title("vector<int*>").run("8192 * 256", [&]()
+		Bench{}.title("vector<int32*>").run("8192 * 256", [&]()
 			{
 				for (auto& s : v)
 				{
-					s = new int[256];
+					s = new int32[256];
 					doNotOptimizeAway(s);
 				}
 

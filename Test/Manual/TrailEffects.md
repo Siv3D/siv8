@@ -48,7 +48,7 @@ void Main()
 
 	Trail flame;
 	Trail bolt{ 240ms };
-	int flash = -1;
+	int32 flash = -1;
 
 	const auto star = Shape2D::NStar(4, 13, 4);
 	const auto seal = Shape2D::NStar(6, 133, 76), core = Shape2D::NStar(8, 29, 8);
@@ -68,7 +68,7 @@ void Main()
 
 	const auto drawTicks = [](double radius, double angle, const ColorF& color)
 	{
-		for (int j : step(60))
+		for (int32 j : step(60))
 		{
 			Circle{ 0, 0, radius }.drawArc(j * 6_deg + angle, 0.8_deg, j % 5 ? 5 : 11, 0, color);
 		}
@@ -93,11 +93,11 @@ void Main()
 			// 01  Flame
 			Ellipse{ 400, 362, 200, 26 }.draw(orange, ColorF{ 0, 0 });
 			Ellipse{ 400, 356, 121, 19 }.draw(ColorF{ 1, 0.81, 0.16 }, ColorF{ 0, 0 });
-			for (int i = -8; i <= 8; ++i)
+			for (int32 i = -8; i <= 8; ++i)
 			{
 				const double height = 300 - 22 * Abs(i) + 34 * Math::Sin(6 * t + 3.7 * i);
 				flame.clear();
-				for (int j : step(41))
+				for (int32 j : step(41))
 				{
 					const double u = j / 40.0, v = 1 - u;
 					const double wave = 22 * Math::Sin(9 * u - 7 * t + i) + 10 * Math::Cos(16 * u - 11 * t + i * 3);
@@ -108,7 +108,7 @@ void Main()
 				}
 				flame.draw(1, Palette::White, { .edgeAlpha = { 0.0, 1.0 } }).draw(0.12, orange.withAlpha(0.5));
 			}
-			for (int i : step(72))
+			for (int32 i : step(72))
 			{
 				const double u = Periodic::Sawtooth0_1(1.2 + i * 0.02, t + i * 0.73);
 				Circle{ 400 + 164 * Math::Sin(i * 7.7) + 21 * Math::Cos(i + u * 6), 366 - 318 * u, (1 - u) * 2.8 }.draw(orange);
@@ -116,19 +116,19 @@ void Main()
 
 			// 02  Lightning
 			bolt.update(dt);
-			if (const int tick = static_cast<int>(t * 9); flash != tick)
+			if (const int32 tick = static_cast<int32>(t * 9); flash != tick)
 			{
 				flash = tick;
 				DefaultRNG rng{ static_cast<uint64>(tick) };
 				const size_t base = bolt.size();
-				for (int k : step(7))
+				for (int32 k : step(7))
 				{
 					bolt.startNewSegment();
 					// The first segment joins the electrodes. Each fork starts on that segment.
 					const Vec2 start = k ? bolt[base + k * 6].pos : Vec2{ 910, 230 };
 					const Vec2 span = k ? Vec2{ Random(-105, 105, rng), k % 2 ? 114 : -114 } : Vec2{ 580, 0 };
-					const int n = k ? 12 : 42;
-					for (int i : step(n + 1))
+					const int32 n = k ? 12 : 42;
+					for (int32 i : step(n + 1))
 					{
 						const double u = static_cast<double>(i) / n;
 						const double jitter = Random(-22.0, 22.0, rng);
@@ -138,7 +138,7 @@ void Main()
 				}
 			}
 			bolt.draw(24, blue.withAlpha(0.22)).draw(8, blue).draw(3.4);
-			for (int x : { 910, 1490 })
+			for (int32 x : { 910, 1490 })
 			{
 				Circle{ x, 230, 115 }.draw(blue.withAlpha(0.48), ColorF{ 0, 0 });
 				Circle{ x, 230, 37 }.drawFrame(2, blue).drawArc(t * 5, 115_deg, 3, 2);
@@ -152,7 +152,7 @@ void Main()
 				Circle{ 0, 0, 169 }.draw(violet.withAlpha(0.22), violet.withAlpha(0.06)).drawFrame(2, violet);
 				drawTicks(165, -0.48 * t, violet);
 				Circle{ 0, 0, 138 }.drawFrame(1.5, violet);
-				for (int i : step(6))
+				for (int32 i : step(6))
 				{
 					const Transformer2D turn{ Mat3x2::Rotate(i * 60_deg - 0.48 * t) };
 					petal.draw(21, violet.withAlpha(0.55), { .edgeAlpha = { 1, 0 } })
@@ -173,7 +173,7 @@ void Main()
 				Circle{ 0, 0, 93 }.draw(mint.withAlpha(0.02), mint.withAlpha(0.1)).drawFrame(1, mint.withAlpha(0.38));
 				drawTicks(159, 0, mint.withAlpha(0.53));
 				Circle{ 0, 0, 117 }.drawFrame(3, mint.withAlpha(0.22));
-				for (int i : step(2))
+				for (int32 i : step(2))
 				{
 					const Transformer2D turn{ Mat3x2::Rotate(i * 180_deg) };
 					spin.draw(1, Palette::White, { .scale = EaseOutCubic, .endCap = LineCap::Round })
@@ -186,7 +186,7 @@ void Main()
 
 		{
 			const ScopedRenderStates2D add{ BlendState::Additive };
-			for (int i : step(4))
+			for (int32 i : step(4))
 			{
 				Ellipse{ 400 + (i % 2) * 800, 225 + (i / 2) * 450, 395, 225 }
 					.draw(colors[i].withAlpha(0.16), ColorF{ 0, 0 });
@@ -198,13 +198,13 @@ void Main()
 		Line{ 800, 26, 800, 874 }.draw(1, grid);
 		Line{ 32, 450, 1568, 450 }.draw(1, grid);
 		const StringView names[]{ U"FLAME", U"LIGHTNING", U"MAGIC CIRCLE", U"LOADING" };
-		for (int i : step(4))
+		for (int32 i : step(4))
 		{
 			const Vec2 p{ 40 + (i % 2) * 800, 28 + (i / 2) * 450 };
 			number(U"0", i + 1).draw(p + Vec2{ 0, 4 }, colors[i]);
 			label(names[i]).draw(p + Vec2{ 42, 0 }, ColorF{ U"#E1EAFB" });
 		}
-		percent(static_cast<int>(progress * 100), U"%").drawAt(1200, 675);
+		percent(static_cast<int32>(progress * 100), U"%").drawAt(1200, 675);
 	}
 }
 ```

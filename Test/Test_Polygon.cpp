@@ -908,13 +908,13 @@ TEST_CASE("Polygon.buffer.closed_line_string_order")
 	{
 		double referenceArea = 0.0;
 		for (const double shift : { 0.0, 100.0 })
-		for (const int step : { 1, -1 })
-		for (int start = 0; start < 4; ++start)
+		for (const int32 step : { 1, -1 })
+		for (int32 start = 0; start < 4; ++start)
 		{
 			CAPTURE(round, distance, shift, step, start);
 			const Vec2 offset{ shift, shift };
 			LineString ring;
-			for (int i = 0; i < 4; ++i)
+			for (int32 i = 0; i < 4; ++i)
 			{
 				ring.push_back(points[(start + step * i + 4) % 4] + offset);
 			}
@@ -933,7 +933,7 @@ TEST_CASE("Polygon.buffer.closed_line_string_order")
 			CHECK(Polygon::Validate(frame.outer(), frame.inners()) == PolygonFailureType::Ok);
 			CHECK_FALSE(frame.contains(Vec2{ -30, -10 } + offset));
 			CHECK_FALSE(frame.contains(Vec2{ 60, 40 } + offset));
-			for (int i = 0; i < 4; ++i)
+			for (int32 i = 0; i < 4; ++i)
 			{
 				CHECK(frame.contains((points[i] + points[(i + 1) % 4]) * 0.5 + offset));
 			}
@@ -985,7 +985,7 @@ TEST_CASE("Polygon.buffer.closed_line_string_thin_and_dense")
 	for (LineString ring : { LineString{ { -100, 0 }, { 100, -0.001 }, { 0, 0 }, { 100, 0.001 } },
 		LineString{ { -100, 0 }, { 0, -0.001 }, { 100, -0.001 }, { 100, 0.001 }, { 0, 0.001 } } })
 	{
-		for (int direction = 0; direction < 2; ++direction)
+		for (int32 direction = 0; direction < 2; ++direction)
 		{
 			ring.reverse();
 			for (size_t i = 0; i < ring.size(); ++i)
@@ -1067,7 +1067,7 @@ TEST_CASE("Polygon.buffer.closed_line_string_reversal_seam")
 		for (const bool round : { false, true })
 		{
 			double area = 0;
-			for (int direction = 0; direction < 2; ++direction)
+			for (int32 direction = 0; direction < 2; ++direction)
 			{
 				path.reverse();
 				for (size_t i = 0; i < path.size(); ++i)
@@ -1137,7 +1137,7 @@ TEST_CASE("Polygon.buffer.closed_line_string_crossing_seam")
 	for (const bool round : { false, true })
 	{
 		double area = 0;
-		for (int direction = 0; direction < 2; ++direction)
+		for (int32 direction = 0; direction < 2; ++direction)
 		{
 			path.reverse();
 			for (size_t i = 0; i < path.size(); ++i)

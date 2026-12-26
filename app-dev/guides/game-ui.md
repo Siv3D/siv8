@@ -117,7 +117,7 @@ void Main()
 	while (System::Update())
 	{
 		const Vec2 c = Scene::CenterF();
-		for (int i : step(30))
+		for (int32 i : step(30))
 		{
 			const Vec2 v = Vec2::Up().rotated(i * 12_deg);
 			const ColorF color = HSV{ i * 12 };

@@ -112,7 +112,7 @@ namespace
 			hb_buffer_clear_contents(buffer);
 			hb_buffer_set_direction(buffer, HB_DIRECTION_LTR);
 			hb_buffer_set_script(buffer, HB_SCRIPT_COMMON);
-			hb_buffer_add_utf32(buffer, input.data(), static_cast<int>(input.size()), 0, static_cast<int>(input.size()));
+			hb_buffer_add_utf32(buffer, input.data(), static_cast<int32>(input.size()), 0, static_cast<int32>(input.size()));
 			hb_buffer_guess_segment_properties(buffer);
 			const auto ready = Clock::now();
 			hb_shape(ref.font, buffer, nullptr, 0);
@@ -545,7 +545,7 @@ TEST_CASE("TextRendering.shaping_benchmark", "[.benchmark]")
 	for (const auto phrase : { U"あ", U"0123456789", U"AV office", U"扉を開くには\n長押ししてください。\n" })
 	{
 		const auto text = Repeat(phrase, n);
-		std::cout << fmt::format("corpus first=U+{:04X}\n", static_cast<unsigned>(text.front()));
+		std::cout << fmt::format("corpus first=U+{:04X}\n", static_cast<uint32>(text.front()));
 		Shape("hb-ft", text, false);
 		Measure("resolve", n, [&] { return font.getResolvedGlyphs(text).size(); });
 		Measure("ligatures-off", n, [&] { return font.getResolvedGlyphs(text,
@@ -761,7 +761,7 @@ TEST_CASE("TextRendering.layout_benchmark", "[.benchmark]")
 		REQUIRE(result.region.w > 0);
 		REQUIRE_FALSE(font.getTexture());
 		std::cout << fmt::format("first fits method={} us={:.3f} texture={}\n",
-			(method == FontMethod::Bitmap ? "Bitmap" : "MSDF"), elapsed, static_cast<int>(!!font.getTexture()));
+			(method == FontMethod::Bitmap ? "Bitmap" : "MSDF"), elapsed, static_cast<int32>(!!font.getTexture()));
 		for (const auto n : { 16, 4096, 65536 })
 		{
 			const auto text = Repeat(Dialogue, n);

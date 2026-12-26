@@ -156,7 +156,7 @@ void Main()
 	{
 		title(U"Terrain tile lighting").draw(28, 12);
 		note(U"2 tiles     /     81 shared vertices     /     4 octaves").draw(Anchor::TopRight, 1172, 24, accent);
-		for (const int x : { 28, 612 })
+		for (const int32 x : { 28, 612 })
 		{
 			const Panel& panel = (x == 28 ? differences : gradients);
 			label(x == 28 ? U"Height differences" : U"Analytic gradients").draw(x, 66);

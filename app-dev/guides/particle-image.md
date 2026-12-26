@@ -41,11 +41,11 @@ while (System::Update())
 
 花火 `Hanabi`、結晶 `Prism`、焚き火 `Ember`、花吹雪 `Petals`、魔法陣 `Sigil`、波面 `Current`、
 虹の彗星 `SweetComet`、クラゲ `MoonJellies` は時刻を使います。
-上の例で `fx` の型を置き換え、ループの外で `int tick = 0;` を用意します。
+上の例で `fx` の型を置き換え、ループの外で `int32 tick = 0;` を用意します。
 固定更新で `fx.update(++tick);`、描画で `fx.draw(tick / 120.0);` を呼びます。クリック処理は省きます。
 
 - `Prism` の破片と光跡だけを重ねるときは `fx.drawBurst();` を使います。
-- `Ember` は `fx.draw(tick / 120.0, pos);` で薪の位置を指定できます。炎だけなら `Ember::FlameField fire;` と `int frame = 0;` を用意し、
+- `Ember` は `fx.draw(tick / 120.0, pos);` で薪の位置を指定できます。炎だけなら `Ember::FlameField fire;` と `int32 frame = 0;` を用意し、
   60 Hz で `fire.advance(++frame);` を呼び、`fire.draw(pos);` で根元を合わせます。熱を進めた後の最初の描画で画像を更新します。
   多数の火元に同じ絵を使うときは、[炎の連番](#炎のループを作る) を一度生成して共有できます。
 

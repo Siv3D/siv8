@@ -196,7 +196,7 @@ namespace s3d
 			png_size_t rowBytes = 0;
 			int bitDepth = 0;
 			int colorType = 0;
-			int channels = 0;
+			int32 channels = 0;
 			bool isAnimated = false;
 		};
 

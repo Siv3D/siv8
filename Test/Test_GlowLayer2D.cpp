@@ -156,13 +156,13 @@ TEST_CASE("GlowLayer2D.source_and_glow_preserve_destination_alpha")
 	const RenderTexture output{ Size{ 5, 1 }, background };
 	const ScopedRenderTarget2D target{ output };
 	GlowLayer2D glow{ Size{ 1, 1 }, 0.5 };
-	int calls = 0;
+	int32 calls = 0;
 	glow.render([&]
 	{
 		++calls;
 		CHECK(Graphics2D::GetDrawingSize() == Size{ 1, 1 });
 		const ScopedRenderStates2D add{ BlendState::Additive };
-		for (int i = 0; i < 2; ++i) { Rect{ 1, 1 }.draw(ColorF{ 1, 0.5, 0, 0.125 }); }
+		for (int32 i = 0; i < 2; ++i) { Rect{ 1, 1 }.draw(ColorF{ 1, 0.5, 0, 0.125 }); }
 	}).drawGlow(16, 0);
 
 	// Additive drawing on transparent black stores light even when alpha stays zero.

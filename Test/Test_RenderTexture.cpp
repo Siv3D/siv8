@@ -101,10 +101,10 @@ TEST_CASE("RenderTexture.clear_values_and_srgb")
 		const Color expected = ((format == TextureFormat::R8G8B8A8_Unorm_SRGB) ? color.linearToSRGB().toColor() : color.toColor());
 		for (const Color pixel : image)
 		{
-			CHECK(std::abs(static_cast<int>(pixel.r) - expected.r) <= 1);
-			CHECK(std::abs(static_cast<int>(pixel.g) - expected.g) <= 1);
-			CHECK(std::abs(static_cast<int>(pixel.b) - expected.b) <= 1);
-			CHECK(std::abs(static_cast<int>(pixel.a) - expected.a) <= 1);
+			CHECK(std::abs(static_cast<int32>(pixel.r) - expected.r) <= 1);
+			CHECK(std::abs(static_cast<int32>(pixel.g) - expected.g) <= 1);
+			CHECK(std::abs(static_cast<int32>(pixel.b) - expected.b) <= 1);
+			CHECK(std::abs(static_cast<int32>(pixel.a) - expected.a) <= 1);
 		}
 	}
 	const RenderTexture hdr{ Size{ 3, 2 }, ColorF{ -2.0, 4.0, 8.0, 0.25 }, TextureFormat::R32G32B32A32_Float };
@@ -124,10 +124,10 @@ TEST_CASE("RenderTexture.mipmap_content_and_regeneration")
 	Image mip;
 	REQUIRE(texture.readAsImage(mip, 1));
 	REQUIRE(mip.size() == Size{ 4, 4 });
-	for (const Color pixel : mip) { CHECK(std::abs(static_cast<int>(pixel.r) - 128) <= 1); }
+	for (const Color pixel : mip) { CHECK(std::abs(static_cast<int32>(pixel.r) - 128) <= 1); }
 	texture.clear(Palette::Red);
 	REQUIRE(texture.readAsImage(mip, 1));
-	CHECK(std::abs(static_cast<int>(mip[0][0].r) - 128) <= 1);
+	CHECK(std::abs(static_cast<int32>(mip[0][0].r) - 128) <= 1);
 	texture.generateMips();
 	REQUIRE(texture.readAsImage(mip, 3));
 	CHECK(mip == Image{ 1, 1, Palette::Red });

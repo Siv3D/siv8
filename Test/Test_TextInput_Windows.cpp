@@ -48,7 +48,7 @@ namespace s3d
 			SKIP("No default IMM context on this desktop");
 		}
 
-		for (int i = 0; i < 3; ++i)
+		for (int32 i = 0; i < 3; ++i)
 		{
 			REQUIRE(TextInput::Stop());
 			CHECK(CurrentWindowContext(window) == nullptr);

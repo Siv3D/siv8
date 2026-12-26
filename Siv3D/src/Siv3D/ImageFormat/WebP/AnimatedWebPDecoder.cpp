@@ -407,7 +407,7 @@ namespace s3d::detail
 				config.output.is_external_memory = 1;
 				auto& rgba = config.output.u.RGBA;
 				rgba.rgba = reinterpret_cast<uint8*>(blend ? m_overlay.get() : &m_canvas[m_rect.y, m_rect.x]);
-				rgba.stride = static_cast<int>((blend ? m_rect.w : m_imageSize.x) * sizeof(Color));
+				rgba.stride = static_cast<int32>((blend ? m_rect.w : m_imageSize.x) * sizeof(Color));
 				rgba.size = (static_cast<size_t>(m_rect.h - 1) * rgba.stride + m_rect.w * sizeof(Color));
 				const auto status = ::WebPDecode(m_compressed.get(), length, &config);
 				::WebPFreeDecBuffer(&config.output);

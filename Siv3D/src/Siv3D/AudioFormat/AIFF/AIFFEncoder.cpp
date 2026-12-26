@@ -93,7 +93,7 @@ namespace s3d
 
 			// 80 ビット拡張精度。整数 Hz の最上位ビットを仮数の明示的な整数ビットに合わせる。
 			const uint32 rate = wave.sampleRate();
-			const int exponent = (std::bit_width(rate) - 1);
+			const int32 exponent = (std::bit_width(rate) - 1);
 			WriteBE(header + 28, static_cast<uint16>(16383 + exponent));
 			WriteBE(header + 30, (static_cast<uint64>(rate) << (63 - exponent)));
 

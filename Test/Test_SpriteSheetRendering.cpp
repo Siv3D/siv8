@@ -148,13 +148,13 @@ TEST_CASE("SpriteSheet.benchmark.submission", "[.benchmark]")
 	REQUIRE(System::Update());
 	auto frame = flame[0];
 	std::array<Array<int64>, 4> measurements;
-	for (int run = 0; run < 24; ++run)
+	for (int32 run = 0; run < 24; ++run)
 	{
-		for (int i = 0; i < 4; ++i)
+		for (int32 i = 0; i < 4; ++i)
 		{
 			const ScopedRenderTarget2D target{ output };
 			const ScopedRenderStates2D states{ BlendState::Default2D, SamplerState::ClampLinear };
-			const int mode = ((i + run) % 4);
+			const int32 mode = ((i + run) % 4);
 			output.clear(Palette::Black);
 			const int64 start = Time::GetNanosec();
 			switch (mode)

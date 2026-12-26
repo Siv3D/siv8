@@ -33,7 +33,7 @@ TEST_CASE("BinaryFileReader.reject_directory_and_reopen")
 		REQUIRE(writer.isOpen());
 		REQUIRE(writer.write("abc", 3) == 3);
 	}
-	for (int attempt = 0; attempt < 2; ++attempt)
+	for (int32 attempt = 0; attempt < 2; ++attempt)
 	{
 		CAPTURE(attempt);
 		REQUIRE(reader.open(path));
@@ -279,7 +279,7 @@ TEST_CASE("BinaryFileReader mixed operation model")
 	const auto next = [&state]() { state ^= (state << 13); state ^= (state >> 17); state ^= (state << 5); return state; };
 	int64 pos = 0;
 	const int64 end = static_cast<int64>(bytes.size());
-	for (int step = 0; step < 3000; ++step)
+	for (int32 step = 0; step < 3000; ++step)
 	{
 		const uint32 operation = (next() % 6);
 		const int64 at = (next() % (bytes.size() + 1));

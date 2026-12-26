@@ -28,8 +28,8 @@ namespace
 		Array<UINT> messages;
 		bool postSucceeds = true;
 		bool stopDuringDrag = false;
-		int dragCount = 0;
-		int revokeCount = 0;
+		int32 dragCount = 0;
+		int32 revokeCount = 0;
 
 		static HRESULT WINAPI Register(HWND window, IDropTarget* target)
 		{

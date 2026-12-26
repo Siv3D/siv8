@@ -835,7 +835,7 @@ namespace s3d
 
 		static constexpr value_type Lerp(value_type a, value_type b, value_type t) noexcept;
 
-		template <int AxisIndex, class Sample>
+		template <int32 AxisIndex, class Sample>
 		SIV3D_ALWAYS_INLINE
 		static Sample Interpolate(const Sample& a, const Sample& b, value_type t, value_type fade) noexcept;
 

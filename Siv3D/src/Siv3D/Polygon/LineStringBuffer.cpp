@@ -165,12 +165,12 @@ namespace s3d
 			const double radius = (distance / unit);
 			const auto toGrid = [](const Vec2 p)
 			{
-				return bp::point_data<int>{ static_cast<int>(std::round(p.x)), static_cast<int>(std::round(p.y)) };
+				return bp::point_data<int32>{ static_cast<int32>(std::round(p.x)), static_cast<int32>(std::round(p.y)) };
 			};
 
-			bp::polygon_set_data<int> bands;
+			bp::polygon_set_data<int32> bands;
 			bands.reserve(6 * ring.size());
-			Array<bp::point_data<int>> contour(Arg::reserve = (3 * ring.size()));
+			Array<bp::point_data<int32>> contour(Arg::reserve = (3 * ring.size()));
 			Array<Vec2> corner;
 
 			// どちらの向きでも進行方向の左側を作る。外角の分割数とマイター上限は通常の線と揃える。
@@ -220,7 +220,7 @@ namespace s3d
 			addSide(ring.begin(), ring.end());
 			addSide(ring.rbegin(), ring.rend());
 
-			std::vector<bp::polygon_with_holes_data<int>> polygons;
+			std::vector<bp::polygon_with_holes_data<int32>> polygons;
 			bands.get(polygons);
 			if (polygons.size() != 1)
 			{

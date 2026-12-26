@@ -44,28 +44,28 @@
 // authorization of the copyright holder.
 
 # pragma once
-# include <cstdint>
+# include <Siv3D/Types.hpp>
 
 namespace s3d::TextBoundaryData
 {
-	enum class LB : std::uint8_t
+	enum class LB : uint8
 	{
 		AI, AK, AL, AP, AS, B2, BA, BB, BK, CB, CJ, CL, CM, CP, CR, EB, EM,
 		EX, GL, H2, H3, HH, HL, HY, ID, Inseparable, IS, JL, JT, JV, LF, NL,
 		NS, NU, OP, PO, PR, QU, RI, SA, SG, SP, SY, VF, VI, WJ, XX, ZW, ZWJ,
 	};
 
-	enum class GCB : std::uint8_t
+	enum class GCB : uint8
 	{
 		Other, CR, LF, Control, Extend, SpacingMark, Prepend, ZWJ, Regional_Indicator, L, V, T, LV, LVT,
 	};
 
-	enum class InCB : std::uint8_t
+	enum class InCB : uint8
 	{
 		Other, Extend, Linker, Consonant,
 	};
 
-	enum class JoiningType : std::uint8_t
+	enum class JoiningType : uint8
 	{
 		NonJoining, Right, Left, Dual, Causing, Transparent,
 	};
@@ -318,7 +318,7 @@ namespace s3d::TextBoundaryData
 			JoiningType::Transparent,
 		};
 
-		inline constexpr std::uint8_t PageIndex[] =
+		inline constexpr uint8 PageIndex[] =
 		{
 			0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 1, 21, 22, 23, 24, 25, 26, 27, 28, 1, 29,
 			30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 1, 40, 41, 42, 43, 44, 45, 46, 47, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48,
@@ -458,7 +458,7 @@ namespace s3d::TextBoundaryData
 			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 178,
 		};
 
-		inline constexpr std::uint8_t Pages[][256] =
+		inline constexpr uint8 Pages[][256] =
 		{
 			{
 				0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -2254,7 +2254,7 @@ namespace s3d::TextBoundaryData
 
 		// Surrogate slots already contain the properties of U+FFFD.
 		[[nodiscard]]
-		constexpr std::uint8_t RecordIndex(char32_t ch) noexcept
+		constexpr uint8 RecordIndex(char32_t ch) noexcept
 		{
 			if (0x10FFFF < ch)
 			{

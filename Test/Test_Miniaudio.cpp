@@ -91,7 +91,7 @@ TEST_CASE("Miniaudio.null_backend_enumeration")
 	CHECK(context.backend == ma_backend_null);
 
 	// The null backend supplies one synthetic device in each direction.
-	for (int iteration = 0; iteration < 2; ++iteration)
+	for (int32 iteration = 0; iteration < 2; ++iteration)
 	{
 		CAPTURE(iteration);
 		ma_device_info* playbackDevices = nullptr;

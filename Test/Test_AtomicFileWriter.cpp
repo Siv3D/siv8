@@ -304,7 +304,7 @@ TEST_CASE("WriterFaults.AtomicFileWriter", "[.writer-errors]")
 	const Blob original{ "keep", 4 };
 	REQUIRE(original.save(path));
 	AtomicFileWriter file;
-	for (const int kind : { 1, 2, 3, 4 }) // Failed write, short write, flush, close.
+	for (const int32 kind : { 1, 2, 3, 4 }) // Failed write, short write, flush, close.
 	{
 		CAPTURE(kind);
 		REQUIRE(file.open(path, true));

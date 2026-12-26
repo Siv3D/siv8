@@ -118,7 +118,7 @@ void Main()
 			const double pixel = (1.0 / camera.getScale());
 			const RectF view = camera.getRegion(viewport.size).stretched(pixel);
 			const Vec2 grid = showJapan ? (japanView.scale * 5) : (worldView.scale * 30);
-			for (int i = -6; i <= 6; ++i)
+			for (int32 i = -6; i <= 6; ++i)
 			{
 				Line{ i * grid.x, view.y, i * grid.x, view.y + view.h }.draw(pixel, ColorF{ 1, 0.07 });
 				Line{ view.x, i * grid.y, view.x + view.w, i * grid.y }.draw(pixel, ColorF{ 1, 0.07 });
@@ -167,7 +167,7 @@ void Main()
 
 		Rect{ 0, 728, 1280, 72 }.draw(ink);
 		Line{ 32, 728, 1248, 728 }.draw(1, sea);
-		const auto hint = [&](int x, StringView key, StringView action)
+		const auto hint = [&](int32 x, StringView key, StringView action)
 		{
 			const RectF box = label(key).draw(Anchor::MiddleLeft, x, 764, mint);
 			label(action).draw(Anchor::MiddleLeft, box.x + box.w + 10, 764, muted);

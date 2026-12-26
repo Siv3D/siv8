@@ -2049,7 +2049,7 @@ TEST_CASE("TextFileReader.benchmark.UTF8", "[.benchmark]")
 					return file ? reusedReader.open(path)
 						: reusedReader.open(MemoryViewReader{ workload.input.data(), workload.input.size() });
 				};
-				for (int i = 0; i < 2; ++i)
+				for (int32 i = 0; i < 2; ++i)
 				{
 					REQUIRE(reopen());
 					REQUIRE(reusedReader.readAll(output32));

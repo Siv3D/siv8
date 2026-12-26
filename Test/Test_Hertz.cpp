@@ -32,7 +32,7 @@ TEST_CASE("Hertz.values_and_units")
 	static_assert(not std::is_convertible_v<Duration, Hertz>);
 	static_assert(not std::is_convertible_v<Hertz, Duration>);
 	static_assert(not std::is_constructible_v<Timer, Hertz>);
-	static_assert(CanScaleHertz<int> && CanScaleHertz<double>);
+	static_assert(CanScaleHertz<int32> && CanScaleHertz<double>);
 	static_assert(not CanScaleHertz<bool> && not CanScaleHertz<Hertz>);
 
 	static_assert(Hertz{} == 0_Hz);

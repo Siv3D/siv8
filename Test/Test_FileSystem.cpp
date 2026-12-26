@@ -43,7 +43,7 @@ namespace
 		const char* locale = std::setlocale(LC_CTYPE, nullptr);
 		REQUIRE(locale != nullptr);
 		const std::string savedLocale = locale;
-		const int savedMode = ::_configthreadlocale(_ENABLE_PER_THREAD_LOCALE);
+		const int32 savedMode = ::_configthreadlocale(_ENABLE_PER_THREAD_LOCALE);
 		REQUIRE(savedMode != -1);
 		const ScopeExit restoreLocale{ [&savedLocale, savedMode]
 			{

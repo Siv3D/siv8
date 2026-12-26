@@ -121,7 +121,7 @@ TEST_CASE("Base64Value.encodeSelfReference")
 				const std::string expectedInput = original.substr(offset, count);
 				const std::string expected = Base64Value::EncodeFromUTF8(expectedInput).getBase64();
 
-				for (int method = 0; method < 3; ++method)
+				for (int32 method = 0; method < 3; ++method)
 				{
 					CAPTURE(method);
 					std::string storage = original;

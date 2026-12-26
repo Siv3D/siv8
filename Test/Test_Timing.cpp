@@ -18,8 +18,8 @@ namespace
 	template <class... Args>
 	concept CanFade = requires (Args... args) { Timing::FadeInOut(args...); };
 
-	static_assert(not CanProgress<int, Duration> && not CanProgress<Duration, double>);
-	static_assert(not CanFade<int, Duration, Duration, Duration>);
+	static_assert(not CanProgress<int32, Duration> && not CanProgress<Duration, double>);
+	static_assert(not CanFade<int32, Duration, Duration, Duration>);
 	static_assert(not CanFade<double, Duration, double, Duration>);
 	static_assert(not CanFade<Duration, double, double, double>);
 }

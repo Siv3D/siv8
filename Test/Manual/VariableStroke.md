@@ -102,7 +102,7 @@ void Main()
 		curl.drawStroke(48, sample);
 		if (guides)
 		{
-			for (int i : step(9))
+			for (int32 i : step(9))
 			{
 				dot(arch.pointAt(i / 8.0));
 				dot(curl.pointAt(i / 8.0));

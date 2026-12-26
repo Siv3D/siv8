@@ -189,7 +189,7 @@ namespace s3d
 		dst.clear();
 		auto& buffer = w.bodyScratch;
 		int uniqueCount = 0;
-		const int count = s3d_P2GetContactBodyPairs(w.handle, buffer.data(), (buffer.size() / 2), &uniqueCount);
+		const int32 count = s3d_P2GetContactBodyPairs(w.handle, buffer.data(), (buffer.size() / 2), &uniqueCount);
 		if (count == 0)
 		{
 			return dst;
@@ -206,7 +206,7 @@ namespace s3d
 			seen.clear();
 		}
 		dst.reserve(static_cast<size_t>(count));
-		for (int i = 0; i < count; ++i)
+		for (int32 i = 0; i < count; ++i)
 		{
 			const auto* pair = (buffer.data() + 2 * static_cast<size_t>(i));
 			if (uniqueCount <= i)

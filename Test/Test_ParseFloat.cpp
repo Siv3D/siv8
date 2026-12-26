@@ -132,7 +132,7 @@ TEST_CASE("ParseFloat.rounding_modes")
 	std::fenv_t environment;
 	REQUIRE(std::fegetenv(&environment) == 0);
 	const ScopeExit restore{ [&] { std::fesetenv(&environment); } };
-	for (const int mode : { FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO })
+	for (const int32 mode : { FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO })
 	{
 		CAPTURE(mode);
 		REQUIRE(std::fesetround(mode) == 0);

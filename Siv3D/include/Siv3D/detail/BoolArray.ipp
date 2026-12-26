@@ -18,7 +18,7 @@ namespace s3d
 		struct BoolCharTraits
 		{
 			using char_type	= bool;
-			using int_type	= signed char;
+			using int_type	= int8;
 			using off_type	= size_t;
 			using pos_type	= size_t;
 
@@ -38,7 +38,7 @@ namespace s3d
 
 				if not consteval
 				{
-					std::memset(s, static_cast<unsigned char>(a), n);
+					std::memset(s, static_cast<uint8>(a), n);
 				}
 				else
 				{
@@ -165,7 +165,7 @@ namespace s3d
 
 				if not consteval
 				{
-					return static_cast<const char_type*>(std::memchr(s, static_cast<unsigned char>(a), n));
+					return static_cast<const char_type*>(std::memchr(s, static_cast<uint8>(a), n));
 				}
 				else
 				{

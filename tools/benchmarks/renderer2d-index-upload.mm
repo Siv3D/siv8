@@ -244,7 +244,7 @@ int main()
 		for (const auto axes : { Float2{ 120, 120 }, Float2{ 120, 60 }, Float2{ 120, 12 } })
 		for (const auto preset : { LineStyle::DashedFlat, LineStyle::RoundDot })
 		{
-			const std::string name = ("StyledArc_" + std::to_string(int(axes.y)) + "_" + std::to_string(int(preset.type)));
+			const std::string name = ("StyledArc_" + std::to_string(int32(axes.y)) + "_" + std::to_string(int32(preset.type)));
 			MeasureBuilder(device, name.c_str(), [&](const BufferCreatorFunc& allocate)
 			{
 				return Vertex2DBuilder::BuildArcStyled(allocate, preset(0.25), { 10, 20 }, axes.x, axes.y,
@@ -254,7 +254,7 @@ int main()
 		for (const float radius : { 0.0f, 2.0f, 20.0f, 50.0f })
 		for (const auto preset : { LineStyle::DashedFlat, LineStyle::RoundDot })
 		{
-			const std::string name = ("StyledRoundRect_" + std::to_string(int(radius)) + "_" + std::to_string(int(preset.type)));
+			const std::string name = ("StyledRoundRect_" + std::to_string(int32(radius)) + "_" + std::to_string(int32(preset.type)));
 			MeasureBuilder(device, name.c_str(), [&](const BufferCreatorFunc& allocate)
 			{
 				return Vertex2DBuilder::BuildRoundRectFrameStyled(allocate, preset(-0.5), { 13, 23, 207, 117 }, Max(radius - 3, 0.0f),
@@ -467,7 +467,7 @@ int main()
 		}
 		for (const float radius : { 1.0f, 40.0f, 1000.0f })
 		{
-			const std::string suffix = std::to_string(static_cast<int>(radius));
+			const std::string suffix = std::to_string(static_cast<int32>(radius));
 			MeasureBuilder(device, ("CircleFrame" + suffix).c_str(), [&](const BufferCreatorFunc& allocate)
 			{
 				return Vertex2DBuilder::BuildCircleFrame(allocate, { 160, 120 }, radius * 0.9f, radius * 0.2f,

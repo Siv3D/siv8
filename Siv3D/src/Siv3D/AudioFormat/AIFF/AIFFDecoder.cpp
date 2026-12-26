@@ -59,7 +59,7 @@ namespace s3d
 		static uint32 ReadSampleRate(const uint8* bytes) noexcept
 		{
 			// 80 ビット拡張精度。符号ビットを含めた指数と、仮数部の明示的な整数ビットを検査する。
-			const int exponent = (ReadBE<uint16>(bytes) - 16383);
+			const int32 exponent = (ReadBE<uint16>(bytes) - 16383);
 			const uint64 significand = ReadBE<uint64>(bytes + 2);
 			if ((exponent < 0) || (31 < exponent) || ((significand >> 63) == 0))
 			{
@@ -67,7 +67,7 @@ namespace s3d
 			}
 
 			// 小数部を残したまま範囲を検査し、整数 Hz への丸めは最後に一度だけ行う。
-			const int shift = (63 - exponent);
+			const int32 shift = (63 - exponent);
 			const uint64 hz = (significand >> shift);
 			const uint64 fraction = (significand - (hz << shift));
 			if ((hz < Wave::MinSampleRate) || (Wave::MaxSampleRate < hz) || ((hz == Wave::MaxSampleRate) && fraction))

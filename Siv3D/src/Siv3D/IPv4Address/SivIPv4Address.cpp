@@ -20,7 +20,7 @@ namespace s3d
 		{
 			std::array<uint8, 4> octets{ 0, 0, 0, 0 };
 
-			for (int part = 0; part < 4; ++part)
+			for (int32 part = 0; part < 4; ++part)
 			{
 				// 1～3 桁の数字が必須
 				if (p == end)
@@ -36,8 +36,8 @@ namespace s3d
 				}
 
 				// 読み取り
-				unsigned value = 0;
-				int digits = 0;
+				uint32 value = 0;
+				int32 digits = 0;
 
 				// leading zero 禁止（ただし "0" 単体は許容）
 				const bool leadingZero = (c0 == Char('0'));
@@ -49,7 +49,7 @@ namespace s3d
 						return none; // 4 桁以上
 					}
 
-					value = (value * 10u) + static_cast<unsigned>(*p - Char('0'));
+					value = (value * 10u) + static_cast<uint32>(*p - Char('0'));
 					++digits;
 					++p;
 				}

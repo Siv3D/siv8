@@ -28,14 +28,14 @@ namespace s3d
 			const UChar* pString = reinterpret_cast<const UChar*>(s.data());
 			const size_t stringLength = (s.size() * sizeof(char32));
 
-			const unsigned char* pStart = pString;
-			const unsigned char* pEnd = pString + stringLength;
-			const unsigned char* pRange = pEnd;
+			const uint8* pStart = pString;
+			const uint8* pEnd = pString + stringLength;
+			const uint8* pRange = pEnd;
 
 			OnigRegion* region = ::onig_region_new();
 			ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
 
-			const int r = search ? ::onig_match(regex, pString, pEnd, pStart, region, ONIG_OPTION_NONE)
+			const int32 r = search ? ::onig_match(regex, pString, pEnd, pStart, region, ONIG_OPTION_NONE)
 				: ::onig_search(regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
 
 			if (r >= 0)
@@ -72,7 +72,7 @@ namespace s3d
 		const size_t patternLength = (pattern.size() * sizeof(char32));
 
 		OnigErrorInfo error;
-		if (const int r = ::onig_new(&m_regex, pPattern, pPattern + patternLength,
+		if (const int32 r = ::onig_new(&m_regex, pPattern, pPattern + patternLength,
 			ONIG_OPTION_DEFAULT, ONIG_ENCODING_UTF32_LE, ONIG_SYNTAX_RUBY, &error);
 			r != ONIG_NORMAL)
 		{
@@ -109,13 +109,13 @@ namespace s3d
 		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
 		const size_t stringLength = (s.size() * sizeof(char32));
 
-		const unsigned char* pStart = pString;
-		const unsigned char* pEnd = pString + stringLength;
+		const uint8* pStart = pString;
+		const uint8* pEnd = pString + stringLength;
 
 		OnigRegion* region = ::onig_region_new();
 		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
 
-		const int r = ::onig_match(m_regex, pString, pEnd, pStart, region, ONIG_OPTION_NONE);
+		const int32 r = ::onig_match(m_regex, pString, pEnd, pStart, region, ONIG_OPTION_NONE);
 
 		if (0 <= r)
 		{
@@ -149,10 +149,10 @@ namespace s3d
 		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
 		const size_t stringLength = (s.size() * sizeof(char32));
 
-		const unsigned char* pStart = pString;
-		const unsigned char* pPreviousStart = pStart;
-		const unsigned char* pEnd = pString + stringLength;
-		const unsigned char* pRange = pEnd;
+		const uint8* pStart = pString;
+		const uint8* pPreviousStart = pStart;
+		const uint8* pEnd = pString + stringLength;
+		const uint8* pRange = pEnd;
 
 		OnigRegion* region = ::onig_region_new();
 		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
@@ -163,7 +163,7 @@ namespace s3d
 		{
 			Array<StringView> matches;
 
-			const int r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
+			const int32 r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
 
 			if (0 <= r)
 			{
@@ -213,14 +213,14 @@ namespace s3d
 		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
 		const size_t stringLength = (s.size() * sizeof(char32));
 
-		const unsigned char* pStart = pString;
-		const unsigned char* pEnd = pString + stringLength;
-		const unsigned char* pRange = pEnd;
+		const uint8* pStart = pString;
+		const uint8* pEnd = pString + stringLength;
+		const uint8* pRange = pEnd;
 
 		OnigRegion* region = ::onig_region_new();
 		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
 
-		const int r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
+		const int32 r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
 
 		if (0 <= r)
 		{
@@ -250,10 +250,10 @@ namespace s3d
 		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
 		const size_t stringLength = (s.size() * sizeof(char32));
 
-		const unsigned char* pStart = pString;
-		const unsigned char* pPreviousStart = pStart;
-		const unsigned char* pEnd = pString + stringLength;
-		const unsigned char* pRange = pEnd;
+		const uint8* pStart = pString;
+		const uint8* pPreviousStart = pStart;
+		const uint8* pEnd = pString + stringLength;
+		const uint8* pRange = pEnd;
 
 		OnigRegion* region = ::onig_region_new();
 		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
@@ -262,7 +262,7 @@ namespace s3d
 
 		for (;;)
 		{
-			const int r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
+			const int32 r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
 
 			if (0 <= r)
 			{
@@ -300,10 +300,10 @@ namespace s3d
 		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
 		const size_t stringLength = (s.size() * sizeof(char32));
 
-		const unsigned char* pStart = pString;
-		const unsigned char* pPreviousStart = pStart;
-		const unsigned char* pEnd = pString + stringLength;
-		const unsigned char* pRange = pEnd;
+		const uint8* pStart = pString;
+		const uint8* pPreviousStart = pStart;
+		const uint8* pEnd = pString + stringLength;
+		const uint8* pRange = pEnd;
 
 		OnigRegion* region = ::onig_region_new();
 		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
@@ -312,7 +312,7 @@ namespace s3d
 
 		for (;;)
 		{
-			const int r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
+			const int32 r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
 
 			if (0 <= r)
 			{

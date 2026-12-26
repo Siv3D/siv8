@@ -34,9 +34,9 @@ namespace
 	template <class Body, class... Args>
 	concept CanAddRectangleSensor = requires(Body&& body, Args... args) { std::forward<Body>(body).addRectSensor(args...); };
 
-	static_assert(CanAddRectangle<P2Body&, int, double> && CanAddRectangleSensor<P2Body, float, uint32>);
+	static_assert(CanAddRectangle<P2Body&, int32, double> && CanAddRectangleSensor<P2Body, float, uint32>);
 	static_assert(not CanAddRectangle<P2Body&, bool> && not CanAddRectangleSensor<P2Body, bool>);
-	static_assert(not CanAddRectangle<P2Body, int, bool> && not CanAddRectangleSensor<P2BodyRef&, bool, int>);
+	static_assert(not CanAddRectangle<P2Body, int32, bool> && not CanAddRectangleSensor<P2BodyRef&, bool, int32>);
 
 	static_assert(PartChain<P2Body&> && PartChain<P2Body>);
 	static_assert(PartChain<P2BodyRef&> && PartChain<P2BodyRef>);

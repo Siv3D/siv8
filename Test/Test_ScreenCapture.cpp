@@ -454,8 +454,8 @@ TEST_CASE("ScreenCapture.D3D11.failed_map_preserves_readback")
 	{
 		HRESULT result = E_FAIL;
 		D3D11_MAPPED_SUBRESOURCE mapped{};
-		int maps = 0;
-		int unmaps = 0;
+		int32 maps = 0;
+		int32 unmaps = 0;
 
 		HRESULT Map(ID3D11Resource*, UINT, D3D11_MAP, UINT, D3D11_MAPPED_SUBRESOURCE* out)
 		{

@@ -265,8 +265,8 @@ namespace s3d
 				width, thickness, height, thickness, width, thickness, height, thickness,
 			};
 
-			const int laps = ((end <= perimeter) ? 1 : 2);
-			for (int lap = 0; lap < laps; ++lap)
+			const int32 laps = ((end <= perimeter) ? 1 : 2);
+			for (int32 lap = 0; lap < laps; ++lap)
 			{
 				float componentBegin = (lap * perimeter);
 

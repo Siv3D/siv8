@@ -81,9 +81,9 @@ TEST_CASE("DiscreteSample.forward_iterator_distance_check")
 {
 	std::mt19937_64 rng{ 12345 };
 	DiscreteDistribution weights{ 1.0, 0.0, 0.0 };
-	const int values[] = { 10, 20, 30 };
-	int visits = 0;
-	auto range = values | std::views::filter([&](int) { ++visits; return true; });
+	const int32 values[] = { 10, 20, 30 };
+	int32 visits = 0;
+	auto range = values | std::views::filter([&](int32) { ++visits; return true; });
 	const auto first = range.begin();
 	visits = 0;
 

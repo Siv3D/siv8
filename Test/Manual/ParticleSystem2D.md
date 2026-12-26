@@ -55,7 +55,7 @@ All use a 1280 × 720 scene and a fixed 120 Hz update.
   call `update()` per tick and `draw()` per frame.
   Call `burst(pos)`, `slash(pos, angle, color)` or `show(pos, amount, heal)`
   on game events. Leave the gallery's `Trigger` functions and `Repeating` wrapper out.
-- For **1** through **8**, call `update(++tick)` starting with `int tick = 0`,
+- For **1** through **8**, call `update(++tick)` starting with `int32 tick = 0`,
   then `draw(tick / 120.0)` once per frame. Use `SweetComet` and `MoonJellies`
   as the struct names for the two multi-word titles.
 
@@ -75,10 +75,10 @@ struct Hanabi
 
 	Hanabi()
 	{
-		for (int i = 0; i <= 50; ++i) { update(i - 50); }
+		for (int32 i = 0; i <= 50; ++i) { update(i - 50); }
 	}
 
-	void update(int tick)
+	void update(int32 tick)
 	{
 		stars.update(1.0 / 120);
 		dust.update(1.0 / 120);
@@ -86,7 +86,7 @@ struct Hanabi
 		tick += 50;
 		if (tick % 71 == 0)
 		{
-			const int n = tick / 71;
+			const int32 n = tick / 71;
 			const Vec2 c = centers[n % 5];
 			const ColorF hue = (n % 3 == 0) ? gold : (n % 3 == 1) ? coral : blue;
 			blooms.add({ .pos = c, .lifeTime = 1600ms, .color = hue });
@@ -156,10 +156,10 @@ struct Prism
 	{
 		flecks.restart(171);
 		rays.restart(33);
-		for (int i = -20; i <= 0; ++i) { update(i); }
+		for (int32 i = -20; i <= 0; ++i) { update(i); }
 	}
 
-	void update(int tick)
+	void update(int32 tick)
 	{
 		tick += 20;
 		cycle = tick / 228;
@@ -202,7 +202,7 @@ struct Prism
 		const Transformer2D lean{ Mat3x2::Scale(1 + 0.09 * flash).rotated(0.19 + 0.12 * Math::Sin(t)).translated(c) };
 		const Vec2 tip{ 0, -166 }, foot{ 0, 166 };
 		const ColorF ice{ U"#BCFCFF" }, blue{ U"#277CFF" }, ink{ U"#261057" }, pink{ U"#F683EB" };
-		for (int i : step(6))
+		for (int32 i : step(6))
 		{
 			const double a = i * 60_deg + 0.72 * t;
 			const auto at = [&](double angle, double y)
@@ -248,7 +248,7 @@ struct Prism
 			Line{ a, c }.draw(3, frost, Palette::White);
 			constexpr Color spectrum[]{ Color{ 255, 27, 75 }, Color{ 255, 147, 30 }, Color{ 254, 251, 104 },
 				Color{ 38, 249, 173 }, Color{ 35, 180, 255 }, Color{ 98, 48, 255 }, Color{ 230, 52, 255 } };
-			for (int i : step(7))
+			for (int32 i : step(7))
 			{
 				const double angle = -0.46 + 0.13 * Math::Sin(t) + i * 0.091;
 				const auto color = ColorF{ spectrum[i] };
@@ -275,7 +275,7 @@ struct Ember
 	// moves more slowly than the hot gas so the flame folds as it rises.
 	struct FlameField
 	{
-		static constexpr int W = 224, H = 288;
+		static constexpr int32 W = 224, H = 288;
 		ParticleSystem2D fuel{ 48 };
 		Grid<float> heat{ Size{ W, H }, 0.0f };
 		Grid<Float2> flow{ Size{ W, 512 } };
@@ -289,11 +289,11 @@ struct Ember
 			fuel.restart(82).setEmitter(56_Hz, { .speed = 0, .direction = 0, .lifeTime = { 0.14, 0.52 },
 				.size = { 9, 26 }, .source = Line{ 42, 0, W - 42, 0 } });
 			const PerlinNoiseF noise{ 483 };
-			for (int y : step(512))
+			for (int32 y : step(512))
 			{
 				const float a = (y * Math::TwoPiF / 512);
 				const float u = 2.4f * std::cos(a), v = 2.4f * std::sin(a);
-				for (int x : step(W))
+				for (int32 x : step(W))
 				{
 					flow[y][x] = { noise.octaveSum(x * 0.033f, u, v, { 4 }),
 						noise.octaveSum(9 + x * 0.028f, u, v, { 3 }) };
@@ -302,10 +302,10 @@ struct Ember
 			const ColorGradient colors{ { 0, Color{ 0, 0 } }, { 0.11, Color{ 217, 57, 10, 18 } },
 				{ 0.27, Color{ 255, 99, 14, 76 } }, { 0.48, Color{ 255, 137, 32, 163 } },
 				{ 0.72, Color{ 255, 188, 81, 227 } }, { 1, Color{ 255, 253, 218 } } };
-			for (int i : step(256)) { palette[i] = colors(i / 255.0).premultiplied().toColor(); }
+			for (int32 i : step(256)) { palette[i] = colors(i / 255.0).premultiplied().toColor(); }
 		}
 
-		void advance(int frame)
+		void advance(int32 frame)
 		{
 			// Short-lived patches of burning fuel overlap before any color is applied.
 			fuel.update(1.0 / 60);
@@ -313,9 +313,9 @@ struct Ember
 			for (const auto& p : fuel.particles())
 			{
 				const float k = 0.44f * std::sin(float(p.progress()) * Math::PiF);
-				const int first = Max(0, int(p.pos.x - p.size / 2));
-				const int last = Min(W - 1, int(p.pos.x + p.size / 2));
-				for (int x = first; x <= last; ++x)
+				const int32 first = Max(0, int32(p.pos.x - p.size / 2));
+				const int32 last = Min(W - 1, int32(p.pos.x + p.size / 2));
+				for (int32 x = first; x <= last; ++x)
 				{
 					const float u = float((x - p.pos.x) * 2 / p.size);
 					source[x] += k * Max(0.0f, 1 - u * u);
@@ -324,11 +324,11 @@ struct Ember
 
 			const float wind = 1.54f + 2.47f * std::sin(frame * 0.073f);
 			// Every sample comes from a lower row, so the grid can be updated in place.
-			for (int y : step(H))
+			for (int32 y : step(H))
 			{
 				const Float2* air = flow[(y + 3 * frame) & 511];
 				const float h = (H - y) / float(H);
-				for (int x : step(W))
+				for (int32 x : step(W))
 				{
 					const float dx = x - W * 0.5f;
 					const float tx = x + dx * 0.015f - wind * h - air[x].x * (2.1f + 2.95f * h);
@@ -341,8 +341,8 @@ struct Ember
 					}
 					else if (0 <= tx && tx < W - 1)
 					{
-						const int i = static_cast<int>(tx), j = static_cast<int>(ty);
-						const auto sample = [&](int row) { return Math::Lerp(heat[row][i], heat[row][i + 1], tx - i); };
+						const int32 i = static_cast<int32>(tx), j = static_cast<int32>(ty);
+						const auto sample = [&](int32 row) { return Math::Lerp(heat[row][i], heat[row][i + 1], tx - i); };
 						value = Math::Lerp(sample(j), sample(j + 1), ty - j) - (0.0085f + 0.016f * h + air[x].y * 0.010f);
 					}
 					heat[y][x] = Math::Saturate(value);
@@ -355,15 +355,15 @@ struct Ember
 		{
 			if (dirty)
 			{
-				for (int y : step(H))
+				for (int32 y : step(H))
 				{
-					for (int x = 1; x < W - 1; ++x)
+					for (int32 x = 1; x < W - 1; ++x)
 					{
 						const float t = heat[y][x];
 						const float fold = Abs(heat[y][x + 1] - heat[y][x - 1]);
 						const float light = (0.75f * t + Min(t * 1.65f, fold * 1.94f)) * Math::Saturate(y * 0.019f)
 							* Math::Saturate(Min(x, W - 1 - x) * 0.06f);
-						image[y][x] = palette[static_cast<int>(255 * Math::Saturate(light))];
+						image[y][x] = palette[static_cast<int32>(255 * Math::Saturate(light))];
 					}
 				}
 				if (!texture.fill(image)) { return; }
@@ -410,10 +410,10 @@ struct Ember
 		coals.restart(83).setEmitter(18_Hz, { .speed = { 120, 316 }, .direction = { -20_deg, 32_deg },
 			.lifeTime = { 0.65, 2.1 }, .acceleration = { 43, 42 }, .size = { 0.85, 2.1 },
 			.source = Line{ -85, 0, 85, 0 } });
-		for (int i = -504; i <= 0; ++i) { update(i); }
+		for (int32 i = -504; i <= 0; ++i) { update(i); }
 	}
 
-	void update(int tick)
+	void update(int32 tick)
 	{
 		const double t = tick / 120.0;
 		const double breeze = 17 * Math::Sin(6 * t) + 12 * Math::Cos(12 * t);
@@ -431,16 +431,16 @@ struct Ember
 			.tint = { ColorF{ U"#CE7958" }, ColorF{ U"#8F92AA" } } });
 		const ColorF hot{ U"#FF651D" };
 		double flicker = 0.6;
-		for (int y = 120; y < FlameField::H; y += 8)
+		for (int32 y = 120; y < FlameField::H; y += 8)
 		{
-			for (int x = 0; x < FlameField::W; x += 8) { flicker += fire.heat[y][x] * 0.003; }
+			for (int32 x = 0; x < FlameField::W; x += 8) { flicker += fire.heat[y][x] * 0.003; }
 		}
 		Ellipse{ 0, 16, 480, 105 }.draw(hot.withAlpha(0.35 * flicker), ColorF{ 0, 0 });
 		Circle{ 0, -57, 300 * flicker }.draw(hot.withAlpha(0.29 * flicker), ColorF{ 0, 0 });
 		Ellipse{ 0, -19, 169, 82 }.draw(ColorF{ 1.0, 0.37, 0.08, 0.77 * flicker }, ColorF{ 0, 0 });
 		fire.draw({ 0, 0 });
 		Ellipse{ 0, 6, 175, 50 }.draw(ColorF{ 1, 0.67, 0.15 }, ColorF{ 1, 0.21, 0.02, 0 });
-		for (int i : step(170))
+		for (int32 i : step(170))
 		{
 			const double x = (i * 173) % 294 - 147;
 			const double y = 22 + (26 - 0.001 * x * x) * Math::Cos(i * 291);
@@ -448,7 +448,7 @@ struct Ember
 			const auto lump = cinder.resized(12 + i % 19).rotated(i * 0.84);
 			lump.drawAt(x, y, ColorF{ U"#241322" }.lerp(hot, heat * heat));
 		}
-		for (int side : { 1, -1 })
+		for (int32 side : { 1, -1 })
 		{
 			const double angle = (side > 0) ? 15_deg : -20_deg;
 			const Vec2 center{ side * 26, -5 + 7 * side };
@@ -457,7 +457,7 @@ struct Ember
 			const Vec2 end = center + Vec2{ side * 111, 0 }.rotated(angle);
 			Ellipse{ end, 14, 22 }.draw(Arg::top = ColorF{ U"#804027" }, Arg::bottom = ColorF{ U"#231320" })
 				.drawFrame(3, ColorF{ U"#24131B" });
-			for (int j : step(3))
+			for (int32 j : step(3))
 			{
 				Ellipse{ end, 3 + 3 * j, 5 + 4 * j }.drawArc(85_deg * j, 269_deg, 1, 0, ColorF{ U"#361521" });
 			}
@@ -484,7 +484,7 @@ struct Petals
 		breeze.update({ 0, -40 }, 8s);
 	}
 
-	void update(int)
+	void update(int32)
 	{
 		breeze.update({ 0, -40 }, 1.0 / 120);
 	}
@@ -517,10 +517,10 @@ struct Sigil
 			.size = { 0.65, 2.35 }, .rotation = { 0, 360_deg }, .source = Circle{ 9 }, .tag = { 0, 7 } });
 		veil.update(3.2);
 		sparks.restart(25);
-		for (int i = -192; i <= 0; ++i) { update(i); }
+		for (int32 i = -192; i <= 0; ++i) { update(i); }
 	}
 
-	void update(int tick)
+	void update(int32 tick)
 	{
 		veil.update(1.0 / 120);
 		sparks.update(1.0 / 120);
@@ -552,14 +552,14 @@ struct Sigil
 				const Vec2 pos = center + p.pos + Vec2{ 0, -r }.rotated(angle);
 				Circle{ pos, p.size * k }.draw((p.size > 1.8 ? gold : mint).withAlpha(k));
 			}
-			for (int ring : step(3))
+			for (int32 ring : step(3))
 			{
 				const double r = 100 + ring * 81;
 				Circle{ center, r }.drawFrame(1.6, mint).drawFrame(7, Pattern::Burst{
 					.primary = gold, .rayCount = 128, .rayRatio = 0.18, .center = center, .angle = a * (ring - 1) });
 				Circle{ center, r + 14 }.drawFrame(1, gold);
 			}
-			for (int i : step(8))
+			for (int32 i : step(8))
 			{
 				const double b = a + i * 45_deg;
 				const auto at = [&](double r, double d = 0) { return center + Vec2{ 0, -r }.rotated(b + d); };
@@ -602,12 +602,12 @@ struct Current
 		plankton.restart(9).setEmitter(200_Hz, { .speed = { 32, 96 }, .direction = { 20_deg, 62_deg },
 			.lifeTime = { 2.0, 5.0 }, .size = { 2, 14 }, .source = RectF{ -250, 50, 1550, 940 } }).update(5s);
 		sheet.reserve(18000);
-		for (int i = -359; i <= 0; ++i) { column(i, -i / 120.0); }
+		for (int32 i = -359; i <= 0; ++i) { column(i, -i / 120.0); }
 	}
 
-	void column(int tick, double age)
+	void column(int32 tick, double age)
 	{
-		for (int j : step(48))
+		for (int32 j : step(48))
 		{
 			const double z = j / 47.0;
 			const ColorF ink = z < 0.5 ? sea.lerp(violet, z * 2) : violet.lerp(coral, 2 * z - 1);
@@ -617,7 +617,7 @@ struct Current
 		}
 	}
 
-	void update(int tick)
+	void update(int32 tick)
 	{
 		plankton.update(1.0 / 120);
 		sheet.update(1.0 / 120);
@@ -659,7 +659,7 @@ struct SweetComet
 	{
 		constexpr SpriteSheetLayout layout{ { 96, 96 }, 4, 1, 8 };
 		Image atlas{ layout.size(), Color{ 0, 0 } };
-		const auto cell = [&](int i) { return atlas(layout.region(i)); };
+		const auto cell = [&](int32 i) { return atlas(layout.region(i)); };
 		auto jelly = ParticleImage::PaintOptions::Sticker();
 		ParticleImage::Star(cell(0), { .bulge = 0.75, .tipRoundness = 0.56 });
 		ParticleImage::Paint(cell(0), jelly);
@@ -698,10 +698,10 @@ struct SweetComet
 		glitter.restart(57).setEmitter(86_Hz, { .speed = { 340, 510 }, .direction = { -118_deg, -60_deg },
 			.lifeTime = { 0.6, 1.9 }, .size = { 32, 98 }, .source = Circle{ 104 }, .tag = { 0, 1 } });
 		arc.reserve(101);
-		for (int tick = -350; tick <= 0; ++tick) { update(tick); }
+		for (int32 tick = -350; tick <= 0; ++tick) { update(tick); }
 	}
 
-	void update(int tick)
+	void update(int32 tick)
 	{
 		const Vec2 pos = head(tick / 120.0);
 		sweets.update(pos, 1.0 / 120);
@@ -712,10 +712,10 @@ struct SweetComet
 	{
 		constexpr Color bands[]{ Color{ 255, 79, 145 }, Color{ 255, 173, 91 }, Color{ 255, 237, 139 },
 			Color{ 77, 240, 221 }, Color{ 135, 161, 255 } };
-		for (int i : step(5))
+		for (int32 i : step(5))
 		{
 			arc.clear();
-			for (int k : step(101))
+			for (int32 k : step(101))
 			{
 				arc << head(t - k * 0.025).movedBy(-k * 10.5, (i - 2) * 26.0);
 			}
@@ -726,7 +726,7 @@ struct SweetComet
 		const Transformer2D tilt{ Mat3x2::Rotate(0.17 * Math::Sin(t * 2.6)).translated(head(t)) };
 		star.drawAt(0, 0);
 		const ColorF ink{ U"#562858" };
-		for (int side : { -1, 1 })
+		for (int32 side : { -1, 1 })
 		{
 			Ellipse{ side * 43, 22, 14, 7 }.draw(ColorF{ 1, 0.31, 0.5, 0.68 });
 			const double blink = Math::Saturate(26 * (1 + Math::Cos(t * 2.8)));
@@ -758,7 +758,7 @@ struct MoonJellies
 			.lifeTime = { 3, 7 }, .size = { 6, 72 }, .source = RectF{ -30, 40, 1390, 980 } }).update(7s);
 	}
 
-	void update(int)
+	void update(int32)
 	{
 		snow.update(1.0 / 120);
 		lights.update(1.0 / 120);
@@ -772,7 +772,7 @@ struct MoonJellies
 		const double w = 109 + 10 * pulse, h = 89 - 8 * pulse;
 		const auto pearl = hue.lerp(ColorF{ 1 }, 0.55);
 		halo.resized(555).drawAt(0, 0, hue.withAlpha(0.35));
-		for (int i = -3; i <= 3; ++i)
+		for (int32 i = -3; i <= 3; ++i)
 		{
 			const auto veil = silk.loopedAt(t + (i + 4) * 0.31, 30_Hz).flipped().mirrored(i > 0);
 			const double length = 490 - 82 * Abs(i) + 24 * Math::Sin(t + i);
@@ -782,12 +782,12 @@ struct MoonJellies
 		const Ellipse bell{ 0, 0, w, h };
 		bell.drawPie(-90_deg, 180_deg, hue.withAlpha(0.09), hue.withAlpha(0.48));
 		bell.drawArc(-90_deg, 180_deg, 9, 1, hue.withAlpha(0), pearl.withAlpha(0.9));
-		for (int i : step(3))
+		for (int32 i : step(3))
 		{
 			Ellipse{ 0, 0, w * (0.24 + 0.29 * i), h }.drawArc(-90_deg, 180_deg, 7, 0, hue.withAlpha(0), pearl.withAlpha(0.19));
 		}
 		Ellipse{ 0, 0, w, 19 }.draw(hue.withAlpha(0.1), hue.withAlpha(0.54)).drawFrame(1.5, pearl);
-		for (int i : step(27))
+		for (int32 i : step(27))
 		{
 			const double a = i * 360_deg / 27;
 			const Vec2 p{ w * Math::Cos(a), 19 * Math::Sin(a) };
@@ -806,7 +806,7 @@ struct MoonJellies
 		const ColorF aqua{ U"#27F5E7" }, rose{ U"#FF5297" }, iris{ U"#855AFF" };
 		const ScopedRenderStates2D add{ BlendState::Additive };
 		halo.resized(1660, 1160).drawAt(936, -158, aqua.withAlpha(0.42));
-		for (int i : step(12))
+		for (int32 i : step(12))
 		{
 			halo.resized(56 + i * 13, 1600).rotated(0.33 + i * 0.013).drawAt(306 + 81 * i, 0,
 				aqua.withAlpha(0.05 + 0.04 * Math::Sin(t + i)));
@@ -824,7 +824,7 @@ struct MoonJellies
 struct PixelBurst
 {
 	// Work in logical pixels. A single nearest-neighbor pass enlarges the composite.
-	static constexpr int Scale = 5;
+	static constexpr int32 Scale = 5;
 	const RenderTexture pixels{ Size{ 1280 / Scale, 720 / Scale } };
 	ParticleSystem2D clouds, sparks, shocks;
 	const ColorF cream{ U"#FFF8BB" }, gold{ U"#FFCE39" }, orange{ U"#FF631A" }, red{ U"#DD2843" };
@@ -866,7 +866,7 @@ struct PixelBurst
 				const double u = p.progress(), expansion = EaseOutQuad(u);
 				const Vec2 c = p.pos;
 				Ellipse{ c, 106 * expansion, 18 * expansion }.drawFrame(2.5 * (1 - u), gold);
-				for (int i : step(15))
+				for (int32 i : step(15))
 				{
 					const Vec2 v = Vec2{ 0, -1 }.rotated(2.4 * i + c.x);
 					const Vec2 w = v.rotated90() * (11 * (1 - u));
@@ -875,7 +875,7 @@ struct PixelBurst
 				}
 			}
 			// Merge the silhouettes before painting the illuminated curls.
-			for (int pass : step(3))
+			for (int32 pass : step(3))
 			{
 				for (const auto& p : clouds.particles())
 				{
@@ -956,7 +956,7 @@ struct InkSlash
 				.color = p.color, .rotation = { 0, 360_deg }, .source = Circle{ 77 }, .tag = { 0, 7 } });
 			spray.emit(19, tip, { .speed = { 130, 975 }, .direction = { p.rotation + 5_deg, p.rotation + 175_deg },
 				.lifeTime = { 0.34, 1.12 }, .acceleration = { 0, 514 }, .size = { 0.7, 10.5 },
-				.color = (int(p.age.count() * 120 + 0.5) % 4 == 0 ? gold : p.color), .source = Circle{ 37 } });
+				.color = (int32(p.age.count() * 120 + 0.5) % 4 == 0 ? gold : p.color), .source = Circle{ 37 } });
 		}
 	}
 
@@ -1001,7 +1001,7 @@ struct Splash
 		{
 			// Pick a flight time in whole steps. Return to the same height on the last one.
 			const double speed = (i < 22 ? i * 39.0 - 410 : Random(-505.0, 505.0, rng));
-			const int ticks = Random(83, 176, rng) - int(Abs(speed) / 12);
+			const int32 ticks = Random(83, 176, rng) - int32(Abs(speed) / 12);
 			const double life = ticks * dt;
 			const Vec2 v{ speed, -gravity * life * 0.5 };
 			drops.add({ .pos = center + RandomVec2(RectF{ -52, -21, 104, 42 }, rng), .velocity = v,
@@ -1112,14 +1112,14 @@ struct CombatText
 };
 
 // Gallery only. Replace these automatic triggers with game events.
-void Trigger(PixelBurst& fx, int tick)
+void Trigger(PixelBurst& fx, int32 tick)
 {
 	constexpr Vec2 centers[]{ { 640, 395 }, { 365, 430 }, { 900, 320 }, { 600, 345 } };
 	tick += 22;
 	if (tick >= 0 && tick % 60 == 0) { fx.burst(centers[(tick / 60) % 4]); }
 }
 
-void Trigger(InkSlash& fx, int tick)
+void Trigger(InkSlash& fx, int32 tick)
 {
 	tick += 216;
 	if (tick % 90) { return; }
@@ -1128,7 +1128,7 @@ void Trigger(InkSlash& fx, int tick)
 	fx.slash({ 640, 377 }, angle, red ? fx.seal : fx.ink);
 }
 
-void Trigger(Splash& fx, int tick)
+void Trigger(Splash& fx, int32 tick)
 {
 	if ((tick + 35) % 106 == 0)
 	{
@@ -1136,11 +1136,11 @@ void Trigger(Splash& fx, int tick)
 	}
 }
 
-void Trigger(CombatText& fx, int tick)
+void Trigger(CombatText& fx, int32 tick)
 {
 	tick += 276;
 	if (tick % 46) { return; }
-	const int i = (tick / 46) % 3;
+	const int32 i = (tick / 46) % 3;
 	fx.show({ 310 + 330 * i, 490 - 90 * (i == 1) }, 128 + uint32(tick * 53 % 840), i == 1);
 }
 
@@ -1151,10 +1151,10 @@ struct Repeating
 
 	Repeating()
 	{
-		for (int i = -180; i <= 0; ++i) { update(i); }
+		for (int32 i = -180; i <= 0; ++i) { update(i); }
 	}
 
-	void update(int tick)
+	void update(int32 tick)
 	{
 		effect.update();
 		Trigger(effect, tick);
@@ -1184,20 +1184,20 @@ void Main()
 		{ KeyS, U"Splash", ColorF{ U"#081342" }, ColorF{ U"#245CAB" } },
 		{ KeyD, U"Combat Text", ColorF{ U"#241535" }, ColorF{ U"#643562" } },
 	};
-	constexpr int count = static_cast<int>(std::size(previews));
+	constexpr int32 count = static_cast<int32>(std::size(previews));
 	std::variant<Hanabi, Prism, Ember, Petals, Sigil, Current, SweetComet, MoonJellies,
 		Repeating<PixelBurst>, Repeating<InkSlash>, Repeating<Splash>, Repeating<CombatText>> scene;
 	FixedStepClock clock{ 120_Hz };
-	int index = 0, tick = 0;
+	int32 index = 0, tick = 0;
 	bool paused = false, tour = true;
 
 	while (System::Update())
 	{
 		if (KeySpace.down()) { paused = !paused; }
 		if (KeyTab.down()) { tour = !tour; }
-		int next = index;
+		int32 next = index;
 		if (tour && !paused && tick >= 720) { next = (index + 1) % count; }
-		for (int i = 0; i < count; ++i)
+		for (int32 i = 0; i < count; ++i)
 		{
 			if (previews[i].key.down()) { next = i; tour = false; }
 		}
@@ -1223,11 +1223,11 @@ void Main()
 			}
 		}
 		Window::SetTitle(U"ParticleSystem2D  /  ", previews[index].name, tour ? U"   ·   Tour" : U"", paused ? U"   ·   Paused" : U"");
-		const int steps = paused ? int(KeyRight.down()) : clock.advance().count;
+		const int32 steps = paused ? int32(KeyRight.down()) : clock.advance().count;
 		Scene::Rect().draw(Arg::top = previews[index].top, Arg::bottom = previews[index].bottom);
 		std::visit([&](auto& effect)
 		{
-			for (int i = 0; i < steps; ++i) { effect.update(++tick); }
+			for (int32 i = 0; i < steps; ++i) { effect.update(++tick); }
 			effect.draw(tick / 120.0);
 		}, scene);
 	}
@@ -1292,7 +1292,7 @@ void Main()
 	wake.setEmitter(480_Hz, { .speed = { 15, 90 }, .lifeTime = 730ms, .size = { 3, 9 },
 		.rotation = { 0_deg, 180_deg }, .angularVelocity = { -6, 6 }, .source = Circle{ 7 } });
 
-	const auto ball = [](int tick)
+	const auto ball = [](int32 tick)
 	{
 		const double t = (tick % 240) / 120.0;
 		return Vec2{ 936 - 592 * Abs(1 - t), 360 - 155 * Math::Sin(Math::Pi * t) };
@@ -1300,7 +1300,7 @@ void Main()
 
 	FixedStepClock clock{ 120_Hz };
 	uint64 seed = 7;
-	int tick = -1;
+	int32 tick = -1;
 	const auto impact = [&]
 	{
 		const Vec2 pos = ball(tick);
@@ -1334,8 +1334,8 @@ void Main()
 		}
 		else
 		{
-			const int steps = paused ? int(KeyRight.down()) : clock.advance().count;
-			for (int i = 0; i < steps; ++i)
+			const int32 steps = paused ? int32(KeyRight.down()) : clock.advance().count;
+			for (int32 i = 0; i < steps; ++i)
 			{
 				++tick;
 				const Duration dt = (120_Hz).period();
@@ -1346,25 +1346,25 @@ void Main()
 			}
 		}
 
-		const int side = (tick / 120) % 2;
+		const int32 side = (tick / 120) % 2;
 		const ColorF light = lamps[side];
 		const double pulse = EaseOutQuad((tick % 120) / 120.0);
 		Scene::Rect().draw(Pattern::PolkaDot{ ColorF{ 0.5, 0.67, 1, 0.16 }, ColorF{ 0, 0 }, 28, 0.065 });
-		for (int t : step(120))
+		for (int32 t : step(120))
 		{
 			Circle{ ball(t * 2), 1.5 }.draw(ice.withAlpha(0.23));
 		}
 		glow.render([&]
 		{
 			const ScopedRenderStates2D add{ BlendState::Additive };
-			for (int i : step(2))
+			for (int32 i : step(2))
 			{
 				const Vec2 c{ 272 + i * 736, 360 };
 				Circle{ c, 204 }.draw(lamps[i].withAlpha(0.18), ColorF{ 0, 0 });
 				Circle{ c, 83 }.drawFrame(12, Pattern::Burst{ .primary = lamps[i].withAlpha(0.4),
 					.rayCount = 48, .rayRatio = 0.16, .center = c, .angle = -tick * 0.5_deg });
 				Circle{ c, 56 }.drawFrame(4, lamps[i]).drawFrame(1);
-				for (int j : step(12))
+				for (int32 j : step(12))
 				{
 					Circle{ c, 44 }.drawArc(j * 30_deg + tick * 1.5_deg, 18_deg, 5, 0, lamps[i]);
 				}
@@ -1461,7 +1461,7 @@ struct Fields
 			.lifeTime = { 1.6, 4.6 }, .acceleration = { 0, 148 }, .size = { 0.8, 2.6 }, .source = Circle{ 14 } });
 		orbit.restart(14).setEmitter(360_Hz, { .speed = { 190, 255 }, .direction = { 75_deg, 105_deg },
 			.lifeTime = { 2.4, 3.3 }, .size = { 0.7, 1.8 }, .source = Circle{ 9 } }).setEmitterPos({ 94, 42 });
-		for (int i = 0; i < 720; ++i) { step(); }
+		for (int32 i = 0; i < 720; ++i) { step(); }
 	}
 
 	Vec2 sparkSource() const { return { 86 + 46 * std::sin(1.6 * time), 399 }; }
@@ -1522,13 +1522,13 @@ void Main()
 	while (System::Update())
 	{
 		if (KeySpace.down()) { paused = !paused; }
-		const int steps = paused ? int(KeyRight.down()) : clock.advance().count;
-		for (int i = 0; i < steps; ++i) { f.step(); }
+		const int32 steps = paused ? int32(KeyRight.down()) : clock.advance().count;
+		for (int32 i = 0; i < steps; ++i) { f.step(); }
 
 		title(U"Particle flow fields").draw(20, 13);
 		note(U"120 Hz     /     Space   ", paused ? U"Resume     /     Right   Step" : U"Pause")
 			.draw(Anchor::TopRight, 1260, 25, ColorF{ 0.71, 0.78, 0.86 });
-		const auto caption = [&](int x, StringView name, StringView rule, ColorF color)
+		const auto caption = [&](int32 x, StringView name, StringView rule, ColorF color)
 		{
 			label(name).draw(x, 66);
 			Circle{ x + 6, 576, 4 }.draw(color);

@@ -873,7 +873,7 @@ namespace s3d
 
 	std::string JSON::formatUTF8(const char32 indent, const size_t spaceCount, const EnsureAscii ensureAscii) const
 	{
-		return getConstRef().dump(static_cast<int>(spaceCount), static_cast<char>(indent), ensureAscii.getBool());
+		return getConstRef().dump(static_cast<int32>(spaceCount), static_cast<char>(indent), ensureAscii.getBool());
 	}
 
 	////////////////////////////////////////////////////////////////

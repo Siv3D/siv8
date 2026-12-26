@@ -347,7 +347,7 @@ namespace
 	{
 		const auto onWhite = [](const Color pixel)
 		{
-			const int white = (255 - pixel.a); // RGB is already premultiplied.
+			const int32 white = (255 - pixel.a); // RGB is already premultiplied.
 			return Vec3{ Min(255, pixel.r + white), Min(255, pixel.g + white), Min(255, pixel.b + white) };
 		};
 		double squaredError = 0.0;

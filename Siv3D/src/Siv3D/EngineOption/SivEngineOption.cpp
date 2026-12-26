@@ -17,7 +17,7 @@ namespace s3d
 
 	namespace Internal
 	{
-		int SetEngineOption(const EngineOption::D3D11Driver value) noexcept
+		int32 SetEngineOption(const EngineOption::D3D11Driver value) noexcept
 		{
 			g_engineOptions.d3d11Driver = value;
 			return 0;
