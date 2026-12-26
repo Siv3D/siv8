@@ -18,6 +18,7 @@
 # include <Siv3D/GLFW/GLFW.hpp>
 # include "Metal.hpp"
 # include "MetalFrameContext.hpp"
+# include "MetalPresentationTracker.hpp"
 # include "BackBuffer/MetalInternalTexture2D.hpp"
 # include "RenderPipelineState/MetalRenderPipelineState.hpp"
 # include "SamplerState/MetalSamplerState.hpp"
@@ -140,6 +141,18 @@ namespace s3d
 		NS::SharedPtr<MTL::CommandQueue> m_commandQueue;
 
 		MetalFrameContext m_frameContext;
+
+		MetalPresentationTracker m_presentations;
+
+		MetalPresentationTracker::Clock::time_point m_frameBegin;
+
+		size_t m_fixedLimit = 0;
+
+		uint32 m_displayID = 0;
+
+		double m_fixedInterval = 0.0;
+
+		bool m_measureWork = false;
 		
 		struct SceneBuffer
 		{
@@ -177,5 +190,7 @@ namespace s3d
 		void resizeBackBuffer(Size backBufferSize);
 
 		Size getBackBufferSize() const;
+
+		void updatePresentationDisplay();
 	};
 }

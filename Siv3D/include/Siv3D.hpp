@@ -625,7 +625,7 @@
 # include <Siv3D/System.hpp> // メインループの更新と終了（System::Update・Exit）、URL やファイルを開く（OpenInBrowser・LaunchFile） [ToDo]
 # include <Siv3D/UserAction.hpp> // 閉じるボタンや Esc キーなどアプリの終了条件
 # include <Siv3D/CommandLine.hpp> // コマンドライン引数の取得（System::GetCommandLineArgs）
-# include <Siv3D/EngineOption.hpp> // Windows 版の Direct3D 11 ドライバの選択（SIV3D_SET）
+# include <Siv3D/EngineOption.hpp> // 起動時の設定（SIV3D_SET）。低遅延・安定表示の選択、Windows 版の Direct3D 11 ドライバーの選択
 
 // ユーザと実行環境
 # include <Siv3D/UserInfo.hpp> // ユーザ名・言語・ロケールの取得（System::GetUserInfo）

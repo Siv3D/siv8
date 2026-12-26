@@ -69,6 +69,7 @@ namespace s3d
 		SIV3D_ASSERT(m_frameAcquired);
 		SIV3D_ASSERT(not m_commandBuffer);
 		const auto autoreleasePool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
+		m_hasIntermediateSubmission = false;
 		m_commandBuffer = NS::RetainPtr(commandQueue->commandBuffer());
 		if (not m_commandBuffer)
 		{
@@ -99,6 +100,7 @@ namespace s3d
 		SIV3D_ASSERT(next.get() != m_commandBuffer.get());
 		commit(false);
 		m_lastPartialCommandBuffer = std::move(m_commandBuffer);
+		m_hasIntermediateSubmission = true;
 		m_commandBuffer = std::move(next);
 	}
 
@@ -159,8 +161,14 @@ namespace s3d
 		{
 			LOG_ERROR("RenderTexture: Metal readback command buffer failed");
 		}
+		m_hasIntermediateSubmission = true;
 		m_commandBuffer = std::move(next);
 		return succeeded;
+	}
+
+	bool MetalFrameContext::hasIntermediateSubmission() const noexcept
+	{
+		return m_hasIntermediateSubmission;
 	}
 
 	void MetalFrameContext::cancel() noexcept

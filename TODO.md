@@ -19,6 +19,10 @@
 - **入力と再現性**。入力の変化、乱数シード、物理ステップと描画フレームの対応を記録する。長押しなど実時計を使う入力の扱いを決める。[物理ワールドの復元](docs/physics2d/design.md#更新とコールバック)に依存せず、同じ条件での再生時に得点・イベント・座標が最初にずれた箇所を特定する。
 - **比較と性能計測**。同一コマの画像差分、動画の同期再生・コマ送り、イベントへの移動を共通化する。性能は収録と別に測り、[FrameMetrics](Siv3D/include/Siv3D/FrameMetrics.hpp) の描画回数・三角形数・CPU 時間を集計する。GPU 実行時間は CPU 側の待ち時間と区別して取得方法を検討する。
 
+## フレームの表示間隔
+
+- [Metal の表示待ち](docs/renderer2d/frame-pacing.md#評価方法)を固定高リフレッシュレート、ProMotion、更新頻度の違う画面間の移動で実測する。実効周期が変わる場面と、途中送信が続いて負荷を測れない場面で低遅延への復帰を確認する。
+
 ## テキストレンダリング
 
 - **harfbuzz-gpu の調査**　[輪郭を直接描く方式](https://github.com/harfbuzz/harfbuzz/releases/tag/14.0.0)を Metal と D3D11 で試作する。字形と配置をそろえて、小さな和文や拡大・回転した文字の画質を [Bitmap・MSDF](docs/renderer2d/text-layout.md#横書きの計測と描画) と比べる。初回の準備時間、再描画時の GPU 時間、メモリ使用量を測り、[輪郭・影](docs/renderer2d/msdf-font.md#textstyle-units-and-migration)や[独自シェーダ](docs/renderer2d/msdf-font.md#mtsdf-alpha-and-custom-shaders)との両立を調べる。

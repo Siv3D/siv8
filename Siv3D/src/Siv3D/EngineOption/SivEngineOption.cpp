@@ -13,13 +13,20 @@
 
 namespace s3d
 {
-	EngineOptions g_engineOptions;
+	// 他の翻訳単位で SIV3D_SET() が実行される前に既定値を確定する。
+	constinit EngineOptions g_engineOptions;
 
 	namespace Internal
 	{
 		int32 SetEngineOption(const EngineOption::D3D11Driver value) noexcept
 		{
 			g_engineOptions.d3d11Driver = value;
+			return 0;
+		}
+
+		int32 SetEngineOption(const EngineOption::FramePacing value) noexcept
+		{
+			g_engineOptions.framePacing = value;
 			return 0;
 		}
 	}

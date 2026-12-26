@@ -10,6 +10,9 @@
 //-----------------------------------------------
 
 # include "CCursor.hpp"
+# if defined(SIV3D_METAL_PACING_BENCHMARK)
+# include <MetalPacingBenchmark.hpp>
+# endif
 # include <Siv3D/Time.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/WindowState.hpp>
@@ -46,6 +49,9 @@ namespace s3d
 			// Siv3D's GLFW cursor query returns client backing pixels, including outside
 			// the window. Desktop points must not be subtracted from these coordinates.
 			double x, y;
+			# if defined(SIV3D_METAL_PACING_BENCHMARK)
+				PacingBenchmark::SampleInput();
+			# endif
 			::glfwGetCursorPos(window, &x, &y);
 			return Math::Round(Vec2{ x, y }).asPoint();
 		}

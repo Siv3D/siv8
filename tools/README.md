@@ -36,4 +36,5 @@ The linked guides cover prerequisites, commands, and output locations.
 | [Image strokes and frames](../docs/geometry2d/image-writing.md#validation-and-measurement) | [image-stroke-profile](benchmarks/image-stroke-profile/run.sh) |
 | [Renderer2D joins](../docs/development/renderer2d-join-benchmark.md) | [renderer2d-join-profile](benchmarks/renderer2d-join-profile/run.sh) |
 | [CPU writes to upload buffers](../docs/renderer2d/README.md#measuring-cpu-writes-to-upload-buffers) | [renderer2d-index-upload.mm](benchmarks/renderer2d-index-upload.mm) |
+| [Metal input latency and presentation intervals](benchmarks/metal-frame-pacing/README.md) | [metal-frame-pacing](benchmarks/metal-frame-pacing/run.py) |
 | [Metal texture processing experiment](../docs/renderer2d/proposals/texture-processing.md) | [texture-processing-metal-bench.mm](benchmarks/texture-processing-metal-bench.mm) |

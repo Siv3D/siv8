@@ -14,11 +14,26 @@
 # include "../D3D11Diagnostics.hpp"
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/Time.hpp>
+# include <algorithm>
+# include <bit>
+# include <limits>
 
 namespace s3d
 {
 	namespace
 	{
+		constexpr uint32 MaximumFrameLatency = 2;
+
+		[[nodiscard]]
+		static bool WaitForFrameSlot(const HANDLE handle)
+		{
+			// An APC completing the alertable wait does not acquire a frame.
+			const DWORD result = ::WaitForSingleObjectEx(handle, 1000, TRUE);
+			return ((result == WAIT_OBJECT_0)
+				|| ((result == WAIT_IO_COMPLETION) && (::WaitForSingleObject(handle, 1000) == WAIT_OBJECT_0)));
+		}
+
 		[[nodiscard]]
 		static bool CheckTearingSupport(IDXGIFactory2* factory)
 		{
@@ -35,6 +50,53 @@ namespace s3d
 		}
 	}
 
+	void D3D11FramePacing::observe(const double interval, const double elapsed, const double workTime) noexcept
+	{
+		if (0.1 < elapsed)
+		{
+			// 休止やモーダル表示を負荷に含めない。
+			*this = {};
+			return;
+		}
+
+		const bool missed = ((1.5 * interval) < elapsed);
+		if (not m_relaxed)
+		{
+			m_sinceRecovery += elapsed;
+			if (m_sinceRecovery < 0.0)
+			{
+				return;
+			}
+
+			// 同じフレームの遅れと処理負荷を二重に数えない。
+			m_missHistory = ((m_missHistory << 1) | static_cast<uint32>(missed));
+			m_busyHistory = ((m_busyHistory << 1) | static_cast<uint32>((0.70 * interval) < workTime));
+			if ((2 <= std::popcount(m_missHistory)) || (4 <= std::popcount(m_busyHistory)))
+			{
+				relax();
+			}
+			return;
+		}
+
+		// 過去 32 フレームで繰り返す負荷がある間は復帰を進めない。
+		constexpr int32 HistoryLength = std::numeric_limits<uint32>::digits;
+		const bool light = ((not missed) && (workTime < (0.55 * interval)));
+		m_lightTime = (light ? (m_lightTime + elapsed) : std::max(0.0, (m_lightTime - HistoryLength * interval)));
+		if (m_recoveryTime <= m_lightTime)
+		{
+			m_busyHistory = m_missHistory = 0;
+			m_sinceRecovery = 0.0;
+			m_relaxed = false;
+		}
+	}
+
+	void D3D11FramePacing::relax() noexcept
+	{
+		// 復帰してすぐに再び遅れる場合は、次の試行までの時間を延ばす。
+		m_recoveryTime = ((m_sinceRecovery < 5.0) ? std::clamp((m_recoveryTime * 2), 1.5, 12.0) : 1.5);
+		m_lightTime = 0.0;
+		m_relaxed = true;
+	}
 
 	D3D11SwapChain::~D3D11SwapChain()
 	{
@@ -51,7 +113,8 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void D3D11SwapChain::init(const HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize)
+	void D3D11SwapChain::init(const HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize,
+		const EngineOption::FramePacing framePacing)
 	{
 		LOG_SCOPED_DEBUG("D3D11SwapChain::init()");
 
@@ -103,8 +166,9 @@ namespace s3d
 			throw InternalEngineError{ fmt::format("IDXGISwapChain1::QueryInterface(IDXGISwapChain2) failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)) };
 		}
 
-		LOG_TRACE(fmt::format("IDXGISwapChain2::SetMaximumFrameLatency({})", DefaultMaximumFrameLatency));
-		if (const HRESULT hr = swapChain2->SetMaximumFrameLatency(DefaultMaximumFrameLatency); FAILED(hr))
+		// Lowering this value at runtime may leave the extra frame queued, even on S_OK.
+		LOG_TRACE(fmt::format("IDXGISwapChain2::SetMaximumFrameLatency({})", MaximumFrameLatency));
+		if (const HRESULT hr = swapChain2->SetMaximumFrameLatency(MaximumFrameLatency); FAILED(hr))
 		{
 			throw InternalEngineError{ fmt::format("IDXGISwapChain2::SetMaximumFrameLatency() failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)) };
 		}
@@ -132,6 +196,14 @@ namespace s3d
 		D3D11DisplayFrequency frequency;
 		frequency.update(hWnd);
 		m_occludedSleepMillisec = frequency.getOccludedSleepMillisec();
+		m_interval = (1.0 / frequency.getHz());
+
+		// Acquire the first frame before the initial clear. Only reserve a second slot
+		// if DXGI makes it immediately available. Otherwise keep ordinary Smooth waits.
+		const bool acquired = WaitForFrameSlot(m_waitableObject);
+		m_reserved = (acquired && (framePacing == EngineOption::FramePacing::LowLatency)
+			&& (::WaitForSingleObject(m_waitableObject, 0) == WAIT_OBJECT_0));
+		m_adaptive = m_reserved;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -148,6 +220,7 @@ namespace s3d
 
 		if (hr == DXGI_STATUS_OCCLUDED)
 		{
+			resetTiming();
 			::Sleep(m_occludedSleepMillisec);
 			return true;
 		}
@@ -167,12 +240,106 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void D3D11SwapChain::waitForFrame()
+	void D3D11SwapChain::waitForFrame(const bool active)
 	{
-		if (m_waitableObject)
+		if (not m_waitableObject)
 		{
-			::WaitForSingleObjectEx(m_waitableObject, 1000, true);
+			return;
 		}
+
+		if (not (m_adaptive && m_vSyncEnabled && active))
+		{
+			if (not WaitForFrameSlot(m_waitableObject))
+			{
+				m_reserved = m_adaptive = false;
+			}
+			if (m_frameStart)
+			{
+				resetTiming();
+			}
+			return;
+		}
+
+		if (m_reserved && m_pacing.isRelaxed())
+		{
+			// Use the slot we already waited for. Do not signal the DXGI handle ourselves.
+			m_reserved = false;
+			m_frameStart = Time::GetMicrosec();
+			return;
+		}
+
+		const int64 beforeWait = Time::GetMicrosec();
+		if (not WaitForFrameSlot(m_waitableObject))
+		{
+			m_reserved = m_adaptive = false;
+			return;
+		}
+
+		if ((not m_reserved) && (not m_pacing.isRelaxed()))
+		{
+			// Bound the extra wait on recovery. A missed reservation must never
+			// be used to skip a later wait.
+			const DWORD result = ::WaitForSingleObject(m_waitableObject, 50);
+			m_reserved = (result == WAIT_OBJECT_0);
+			if (result == WAIT_TIMEOUT)
+			{
+				m_pacing.relax(); // Retry only after another period of sustained light work.
+			}
+			else if (not m_reserved)
+			{
+				m_adaptive = false;
+			}
+			m_frameStart = Time::GetMicrosec();
+			return;
+		}
+
+		const int64 now = Time::GetMicrosec();
+		if (++m_sampleCount == 32)
+		{
+			m_sampleCount = 0;
+			updateInterval();
+		}
+		if (m_frameStart)
+		{
+			m_pacing.observe(m_interval, ((now - m_frameStart) * 1e-6), ((beforeWait - m_frameStart) * 1e-6));
+		}
+		m_frameStart = now;
+	}
+
+	void D3D11SwapChain::updateInterval()
+	{
+		// The window can move between screens, and the compositor's cadence can
+		// differ from the monitor's. Measure refreshes, not the application's FPS.
+		DXGI_FRAME_STATISTICS stats{};
+		if (FAILED(m_swapChain1->GetFrameStatistics(&stats)))
+		{
+			m_syncTime = 0;
+			return;
+		}
+
+		const uint32 refreshes = (stats.SyncRefreshCount - m_syncRefresh);
+		if (m_syncTime && (m_syncTime < stats.SyncQPCTime.QuadPart) && refreshes)
+		{
+			LARGE_INTEGER frequency;
+			::QueryPerformanceFrequency(&frequency);
+			const double interval = (static_cast<double>(stats.SyncQPCTime.QuadPart - m_syncTime) / frequency.QuadPart / refreshes);
+			if (((1.0 / 1000) <= interval) && (interval <= (1.0 / 10))
+				&& ((interval < (0.95 * m_interval)) || ((1.05 * m_interval) < interval)))
+			{
+				m_interval = interval;
+				resetTiming();
+			}
+		}
+		m_syncRefresh = stats.SyncRefreshCount;
+		m_syncTime = stats.SyncQPCTime.QuadPart;
+	}
+
+	void D3D11SwapChain::resetTiming() noexcept
+	{
+		m_frameStart = 0;
+		m_syncTime = 0;
+		m_sampleCount = 0;
+		m_pacing = {};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -183,7 +350,11 @@ namespace s3d
 
 	void D3D11SwapChain::setVSyncEnabled(const bool enabled) noexcept
 	{
-		m_vSyncEnabled = enabled;
+		if (m_vSyncEnabled != enabled)
+		{
+			m_vSyncEnabled = enabled;
+			resetTiming();
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
