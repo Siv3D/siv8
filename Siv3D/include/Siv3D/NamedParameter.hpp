@@ -51,8 +51,12 @@ namespace s3d
 			}
 		};
 
+		// Keep the index sequence out of template argument deduction for named parameters.
 		template <class... Args>
-		using NamedArgs = NamedArgsStorage<std::index_sequence_for<Args...>, Args...>;
+		struct NamedArgs : NamedArgsStorage<std::index_sequence_for<Args...>, Args...>
+		{
+			using NamedArgsStorage<std::index_sequence_for<Args...>, Args...>::NamedArgsStorage;
+		};
 	}
 
 	////////////////////////////////////////////////////////////////

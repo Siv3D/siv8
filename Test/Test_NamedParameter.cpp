@@ -250,6 +250,15 @@ TEST_CASE("NamedParameter.geometry")
 	constexpr Arg::bottom_<ColorF> transparent = Arg::bottom(*gray, 0.0);
 	static_assert(gray->r == 0.5 && transparent->r == 0.5 && transparent->a == 0.0);
 	static_assert(not std::is_convertible_v<decltype(Arg::top = 0.5), Arg::top_<ColorF>>);
+
+	constexpr Arg::start_<ColorF> start = Arg::start(0.2, 0.2, 0.8);
+	static_assert(*start == ColorF{ 0.2, 0.2, 0.8, 1.0 });
+	static_assert(requires (double t)
+	{
+		{ Circle{ 140, 440, 80 }.drawArc(LineCap::Round, (t * 90_deg), 240_deg, 20, 20,
+			Arg::start(0.2, 0.2, 0.8), Arg::end(0.2, 1.0, 0.5)) } -> std::same_as<const Circle&>;
+		{ Circle{ 140, 440, 30 }.draw(Arg::left(0.2, 1.0, 0.5), Arg::right(0.2, 0.2, 0.8)) } -> std::same_as<const Circle&>;
+	});
 }
 
 TEST_CASE("NamedParameter.capacity and sample rate")
