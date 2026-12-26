@@ -83,7 +83,7 @@ namespace s3d
 			return{ static_cast<int32>(std::round(sceneSize.x * scale)), static_cast<int32>(std::round(sceneSize.y * scale)) };
 		}
 
-		std::pair<double, RectF> RenderState::composition() const noexcept
+		LetterboxComposition RenderState::composition() const noexcept
 		{
 			return CalculateLetterboxComposition(windowFrameBufferSize, sceneSize);
 		}
@@ -96,7 +96,7 @@ namespace s3d
 			}
 		}
 
-		std::pair<double, RectF> CalculateLetterboxComposition(const SizeF& backBufferSize, const SizeF& sceneSize)
+		LetterboxComposition CalculateLetterboxComposition(const SizeF& backBufferSize, const SizeF& sceneSize)
 		{
 			const double sx = (backBufferSize.x / sceneSize.x);
 			const double sy = (backBufferSize.y / sceneSize.y);

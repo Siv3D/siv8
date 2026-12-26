@@ -353,14 +353,14 @@ namespace s3d
 			# if SIV3D_PLATFORM(WINDOWS)
 				if (renderer)
 				{
-					const Point center = renderer->getLetterboxComposition().second.center().asPoint();
+					const Point center = renderer->getLetterboxComposition().viewRect.center().asPoint();
 					auto& buffer = renderer->getBackBuffer();
 					buffer.renderSceneToBackBuffer();
 					REQUIRE(readback.capture(buffer.getBackBufferTexture(), targetSize));
 					CHECK(readback.getImage()[center.y][center.x] == Palette::Red);
 				}
 			# else
-				const Point center = renderer->getLetterboxComposition().second.center().asPoint();
+				const Point center = renderer->getLetterboxComposition().viewRect.center().asPoint();
 				auto command = NS::RetainPtr(renderer->getFrameContext().getCommandBuffer());
 				renderer->renderSceneToBackBuffer(command.get(), target.get());
 			# endif

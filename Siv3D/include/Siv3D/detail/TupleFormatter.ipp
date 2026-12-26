@@ -25,8 +25,17 @@ namespace s3d
 
 			DebugFormatter(formatData, value);
 		}
+
+		template <class... Ts>
+		void FormatTupleElements(FormatData& formatData, const Ts&... args)
+		{
+			formatData.string.push_back(U'(');
+			bool isFirst = true;
+			(detail::FormatTupleElement(formatData, args, std::exchange(isFirst, false)), ...);
+			formatData.string.push_back(U')');
+		}
 	}
-		
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	Formatter
@@ -36,20 +45,15 @@ namespace s3d
 	template <class... Ts>
 	void Formatter(FormatData& formatData, const std::tuple<Ts...>& tuple)
 	{
-		formatData.string.push_back(U'(');
-	
 		std::apply([&formatData](const auto&... args)
 			{
-				bool isFirst = true;
-				(detail::FormatTupleElement(formatData, args, std::exchange(isFirst, false)), ...);
+				detail::FormatTupleElements(formatData, args...);
 			}, tuple);
-
-		formatData.string.push_back(U')');
 	}
 
 	template <class First, class Second>
 	void Formatter(FormatData& formatData, const std::pair<First, Second>& pair)
 	{
-		Formatter(formatData, std::tie(pair.first, pair.second));
+		detail::FormatTupleElements(formatData, pair.first, pair.second);
 	}
 }

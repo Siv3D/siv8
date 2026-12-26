@@ -28,8 +28,14 @@ namespace s3d
 {
 	namespace
 	{
+		struct EllipseParametricAngles
+		{
+			float start;
+			float sweep;
+		};
+
 		[[nodiscard]]
-		static std::pair<float, float> ToEllipseParametricAngles(const float rx, const float ry, const double startAngle, const double angle) noexcept
+		static EllipseParametricAngles ToEllipseParametricAngles(const float rx, const float ry, const double startAngle, const double angle) noexcept
 		{
 			// Rotate the ray by the sweep itself to preserve small sweeps after many turns.
 			// Scaling by (ry, rx) is equivalent to dividing by (rx, ry) for directions.

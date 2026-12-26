@@ -135,7 +135,7 @@ namespace s3d
 			const Size sceneBufferSize = m_sceneBuffers.nonMSAA.size();
 
 			if ((backBufferSize == sceneBufferSize)
-				&& (getLetterboxComposition().second == RectF{ backBufferSize }))
+				&& (getLetterboxComposition().viewRect == RectF{ backBufferSize }))
 			{
 				m_sceneBuffers.nonMSAA.copyTo(m_context, m_backBuffer);
 			}
@@ -153,7 +153,7 @@ namespace s3d
 			const Size sceneBufferSize = m_sceneBuffers.msaa.size();
 
 			if ((backBufferSize == sceneBufferSize)
-				&& (getLetterboxComposition().second == RectF{ backBufferSize }))
+				&& (getLetterboxComposition().viewRect == RectF{ backBufferSize }))
 			{
 				m_sceneBuffers.msaa.resolveTo(m_context, m_backBuffer);
 			}
@@ -235,7 +235,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::pair<double, RectF> D3D11BackBuffer::getLetterboxComposition() const noexcept
+	LetterboxComposition D3D11BackBuffer::getLetterboxComposition() const noexcept
 	{
 		return m_sceneState.composition();
 	}
@@ -307,7 +307,7 @@ namespace s3d
 	{
 		// view port
 		{
-			const auto [s, viewRect] = getLetterboxComposition();
+			const RectF viewRect = getLetterboxComposition().viewRect;
 			const D3D11_VIEWPORT viewport{
 				.TopLeftX	= static_cast<float>(viewRect.x),
 				.TopLeftY	= static_cast<float>(viewRect.y),

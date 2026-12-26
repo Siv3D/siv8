@@ -264,19 +264,20 @@ namespace s3d::detail
 			{
 				// On either side of an axis, |x|^n is concave, so its endpoint
 				// chord is a lower bound. An interval crossing the axis has bound 0.
-				const auto Chord = [&](const double lo, const double hi, const double near, const double nearPower)
+				struct ChordCoefficients { double slope, intercept; };
+				const auto Chord = [&](const double lo, const double hi, const double near, const double nearPower) -> ChordCoefficients
 				{
 					if (near == 0.0)
 					{
-						return std::pair{ 0.0, 0.0 };
+						return { 0.0, 0.0 };
 					}
 					const double far = Max(Abs(lo), Abs(hi));
 					if (near == far)
 					{
-						return std::pair{ 0.0, nearPower };
+						return { 0.0, nearPower };
 					}
 					const double slope = ((std::pow(far, shape.n) - nearPower) / (far - near));
-					return std::pair{ ((hi < 0.0) ? -slope : slope), (nearPower - slope * near) };
+					return { ((hi < 0.0) ? -slope : slope), (nearPower - slope * near) };
 				};
 				const auto [gx, bx] = Chord(lo.x, hi.x, near.x, nearPowers.x);
 				const auto [gy, by] = Chord(lo.y, hi.y, near.y, nearPowers.y);
@@ -404,6 +405,7 @@ namespace s3d::detail
 			return Result();
 		}
 
+		struct DistanceDerivatives { double slope, curvature; };
 		const double inverseN = (1.0 / shape.n);
 		if (shape.n < 2.0)
 		{
@@ -433,7 +435,7 @@ namespace s3d::detail
 				const double f = (gap.x * slope.x - gap.y * slope.y);
 				const Vec2 curvatureFactor = ((2.0 * inverseN - 1.0) * candidate + (1.0 - inverseN) * query);
 				const double derivative = (curvatureFactor.x * slope.x / t + curvatureFactor.y * slope.y / (1.0 - t));
-				return std::pair{ f, derivative };
+				return DistanceDerivatives{ f, derivative };
 			});
 			return Result();
 		}
@@ -447,6 +449,12 @@ namespace s3d::detail
 		// fractional power of sin/cos near their zeros loses spatial precision.
 		const double split = std::pow(0.5, inverseN);
 		constexpr int32 Segments = 24;
+		struct BoundarySample
+		{
+			Vec2 point;
+			DistanceDerivatives derivatives;
+		};
+
 		for (const bool transpose : { false, true })
 		{
 			const Vec2 axes = (transpose ? Vec2{ shape.b, shape.a } : shape.axes);
@@ -468,9 +476,9 @@ namespace s3d::detail
 				const double curvature = ((t == 0.0) ? 0.0 : (slope * (shape.n - 1.0) / (t * remainder)));
 				const double f = ((p.x - q.x) * width + (p.y - q.y) * slope);
 				const double derivative = (width * width + slope * slope + (p.y - q.y) * curvature);
-				return std::pair{ (transpose ? Vec2{ p.y, p.x } : p), Vec2{ f, derivative } };
+				return BoundarySample{ (transpose ? Vec2{ p.y, p.x } : p), { f, derivative } };
 			};
-			auto PointAt = [&](const double t) noexcept { return Sample(t).first; };
+			auto PointAt = [&](const double t) noexcept { return Sample(t).point; };
 			// This also retains a query lying on a numerically flat part of the boundary.
 			Update(PointAt(Clamp(((transpose ? query.y : query.x) / (axes.x * split)), 0.0, 1.0)));
 			if (bestDistanceSq == 0.0)
@@ -496,15 +504,15 @@ namespace s3d::detail
 				}
 				double lo = (static_cast<double>(Max(0, (i - 1))) / Segments);
 				double hi = (static_cast<double>(Min(Segments, (i + 1))) / Segments);
-				const double lowerSlope = Sample(lo).second.x;
-				const double upperSlope = Sample(hi).second.x;
+				const double lowerSlope = Sample(lo).derivatives.slope;
+				const double upperSlope = Sample(hi).derivatives.slope;
 				if ((lowerSlope < 0.0) && (0.0 < upperSlope))
 				{
 					RefineSuperEllipseBoundaryMinimum(lo, hi, [&](const double t) noexcept
 					{
 						const auto [candidate, derivatives] = Sample(t);
 						Update(candidate);
-						return std::pair{ derivatives.x, derivatives.y };
+						return derivatives;
 					});
 					continue;
 				}
@@ -887,8 +895,13 @@ namespace s3d::detail
 					- (p - 1) * (p - 2) * r * inverseT * inverseT)) };
 		}
 
+		struct SlopeBounds
+		{
+			double lower, upper;
+		};
+
 		[[nodiscard]]
-		std::pair<double, double> slopeBounds(const double left, const double right) const noexcept
+		SlopeBounds slopeBounds(const double left, const double right) const noexcept
 		{
 			auto Slope = [&](const double t) noexcept
 			{

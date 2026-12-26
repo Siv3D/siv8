@@ -11,9 +11,8 @@
 
 # include <algorithm>
 # include <cmath>
+# include <compare>
 # include <limits>
-# include <tuple>
-# include <utility>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/DisjointSet.hpp>
@@ -262,18 +261,24 @@ namespace s3d::detail
 				return EdgeRelation::Crossing;
 			}
 
-			const auto neighbors = [&contact](const Ring ring, const size_t index)
+			struct Neighbors
+			{
+				Vec2 previous;
+				Vec2 next;
+			};
+
+			const auto neighbors = [&contact](const Ring ring, const size_t index) -> Neighbors
 			{
 				const size_t next = Next(ring, index);
 				if (contact == ring[index])
 				{
-					return std::pair{ ring[Previous(ring, index)], ring[next] };
+					return { ring[Previous(ring, index)], ring[next] };
 				}
 				if (contact == ring[next])
 				{
-					return std::pair{ ring[index], ring[Next(ring, next)] };
+					return { ring[index], ring[Next(ring, next)] };
 				}
-				return std::pair{ ring[index], ring[next] };
+				return { ring[index], ring[next] };
 			};
 			const auto [previousA, nextA] = neighbors(ringA, indexA);
 			const auto [previousB, nextB] = neighbors(ringB, indexB);
@@ -303,26 +308,28 @@ namespace s3d::detail
 
 			struct Link
 			{
-				Vec2 point;
+				double x;
+				double y;
 				uint32 ring;
+
+				auto operator <=>(const Link&) const = default;
 			};
 
 			Array<Link> links{ Arg::reserve = (contacts.size() * 2) };
 			for (const auto& contact : contacts)
 			{
-				links.push_back({ contact.point, contact.ringA });
-				links.push_back({ contact.point, contact.ringB });
+				links.push_back({ contact.point.x, contact.point.y, contact.ringA });
+				links.push_back({ contact.point.x, contact.point.y, contact.ringB });
 			}
-
-			const auto key = [](const Link& link) { return std::tuple{ link.point.x, link.point.y, link.ring }; };
-			std::sort(links.begin(), links.end(), [&](const Link& a, const Link& b) { return (key(a) < key(b)); });
-			links.erase(std::unique(links.begin(), links.end(), [&](const Link& a, const Link& b) { return (key(a) == key(b)); }), links.end());
+			links.sort_and_unique();
 
 			// 同じ接点を共有する輪郭を順につなぐ。
 			DisjointSet<uint32> components{ ringCount };
 			for (size_t i = 1; i < links.size(); ++i)
 			{
-				if ((links[i].point == links[i - 1].point) && (not components.merge(links[i - 1].ring, links[i].ring)))
+				const Link& previous = links[i - 1];
+				const Link& current = links[i];
+				if ((previous.x == current.x) && (previous.y == current.y) && (not components.merge(previous.ring, current.ring)))
 				{
 					return true;
 				}
@@ -410,19 +417,31 @@ namespace s3d::detail
 			return PolygonFailureType::Ok;
 		}
 
+		struct RingPair
+		{
+			uint32 lower;
+			uint32 upper;
+
+			RingPair(const uint32 a, const uint32 b) noexcept
+				: lower{ Min(a, b) }
+				, upper{ Max(a, b) } {}
+
+			auto operator <=>(const RingPair&) const = default;
+		};
+
 		// 辺は交差しないため、相手に接していない穴の位置は任意の 1 頂点で決まる。
 		Array<bool> touchesOuter(rings.size(), false);
-		Array<std::pair<uint32, uint32>> touchingHoles;
+		Array<RingPair> touchingHoles;
 		for (const auto& contact : contacts)
 		{
-			const auto [first, second] = std::minmax(contact.ringA, contact.ringB);
-			if (first == 0)
+			const RingPair pair{ contact.ringA, contact.ringB };
+			if (pair.lower == 0)
 			{
-				touchesOuter[second] = true;
+				touchesOuter[pair.upper] = true;
 			}
 			else
 			{
-				touchingHoles.emplace_back(first, second);
+				touchingHoles.push_back(pair);
 			}
 		}
 		std::sort(touchingHoles.begin(), touchingHoles.end());
@@ -441,7 +460,7 @@ namespace s3d::detail
 		boxes.erase(boxes.begin());
 		const bool separated = VisitOverlaps(boxes, [&](const Edge& a, const Edge& b)
 			{
-				if (std::binary_search(touchingHoles.begin(), touchingHoles.end(), std::pair<uint32, uint32>{ std::minmax(a.ring, b.ring) }))
+				if (std::binary_search(touchingHoles.begin(), touchingHoles.end(), RingPair{ a.ring, b.ring }))
 				{
 					return true;
 				}

@@ -25,8 +25,6 @@ namespace s3d
 {
 	namespace
 	{
-		inline constexpr double Pi = 3.1415926535897932384626433832795029;
-		inline constexpr double TwoPi = (2.0 * Pi);
 		inline constexpr double DoubleEpsilon = 2.2204460492503131e-16;
 
 		using detail::ArcRegion;
@@ -57,24 +55,6 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		constexpr std::pair<double, double> ArcAngleRange(const ArcRegion region) noexcept
-		{
-			switch (region)
-			{
-			case ArcRegion::TopLeft:
-				return { Pi, (1.5 * Pi) };
-			case ArcRegion::TopRight:
-				return { (1.5 * Pi), TwoPi };
-			case ArcRegion::BottomRight:
-				return { 0.0, (0.5 * Pi) };
-			case ArcRegion::BottomLeft:
-				return { (0.5 * Pi), Pi };
-			default:
-				return { 0.0, TwoPi };
-			}
-		}
-
-		[[nodiscard]]
 		constexpr bool ArcContainsDirection(const ArcRegion region, const Vec2& direction) noexcept
 		{
 			switch (region)
@@ -95,7 +75,7 @@ namespace s3d
 		[[nodiscard]]
 		Vec2 PointAt(const CircleArc& primitive, const double t) noexcept
 		{
-			const auto [beginAngle, endAngle] = ArcAngleRange(primitive.region);
+			const auto [beginAngle, endAngle] = detail::ArcAngleRange(primitive.region);
 			const double angle = (beginAngle + (endAngle - beginAngle) * t);
 			return (primitive.circle.center
 				+ Vec2{ std::cos(angle), std::sin(angle) } * primitive.circle.r);

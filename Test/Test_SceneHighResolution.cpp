@@ -61,11 +61,13 @@ TEST_CASE("SceneHighResolution.size_and_presentation")
 		SceneMisc::RenderState state;
 		state.sceneSize = c.logical;
 		state.windowFrameBufferSize = c.framebuffer;
-		const auto [scale, rect] = state.composition();
+		const auto original = state.composition();
 		CHECK(state.renderResolution() == c.logical);
 		state.config.resolutionMode = SceneResolutionMode::Display;
 		CHECK(state.renderResolution() == c.render);
-		CHECK(state.composition() == std::pair{ scale, rect });
+		const auto [scale, rect] = state.composition();
+		CHECK(scale == original.scale);
+		CHECK(rect == original.viewRect);
 		CHECK(rect.center().epsilonEquals(c.framebuffer * 0.5, 1e-9));
 		CHECK((rect.center() - rect.pos).epsilonEquals(c.logical * (scale * 0.5), 1e-9));
 		CHECK((rect.size / scale).epsilonEquals(Vec2{ c.logical }, 1e-9));

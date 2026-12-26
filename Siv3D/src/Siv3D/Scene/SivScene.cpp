@@ -15,6 +15,7 @@
 # include "IScene.hpp"
 # include "SceneTime.hpp"
 # include "SceneStyle.hpp"
+# include "SceneUtility.hpp"
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
@@ -309,8 +310,8 @@ namespace s3d
 
 		Vec2 ClientToScene(const Vec2 pos) noexcept
 		{
-			auto [s, viewRect] = SIV3D_ENGINE(Renderer)->getLetterboxComposition();
-			return ((pos - viewRect.pos) / s);
+			const auto [scale, viewRect] = SIV3D_ENGINE(Renderer)->getLetterboxComposition();
+			return ((pos - viewRect.pos) / scale);
 		}
 	}
 }

@@ -197,7 +197,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::pair<double, RectF> CRenderer_D3D11::getLetterboxComposition() const noexcept
+	LetterboxComposition CRenderer_D3D11::getLetterboxComposition() const noexcept
 	{
 		return m_backBuffer.getLetterboxComposition();
 	}

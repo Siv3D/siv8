@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "CursorTransform.hpp"
+# include <Siv3D/Scene/SceneUtility.hpp>
 
 namespace s3d
 {
@@ -37,9 +38,9 @@ namespace s3d
 		return true;
 	}
 
-	bool CursorTransform::setBaseWindow(const std::pair<double, RectF>& letterboxComposition) noexcept
+	bool CursorTransform::setBaseWindow(const LetterboxComposition& letterboxComposition) noexcept
 	{
-		const Mat3x2 matrix = Mat3x2::Scale(letterboxComposition.first).translated(letterboxComposition.second.pos);
+		const Mat3x2 matrix = Mat3x2::Scale(letterboxComposition.scale).translated(letterboxComposition.viewRect.pos);
 		if (baseWindow == matrix)
 		{
 			return false;

@@ -121,7 +121,7 @@ namespace s3d
 		CHECK(buffer.getCaptureTexture().first == beforeResolved.Get());
 		buffer.renderSceneToBackBuffer();
 		REQUIRE(readback.capture(buffer.getBackBufferTexture(), buffer.getBackBufferSize()));
-		const Point center = buffer.getLetterboxComposition().second.center().asPoint();
+		const Point center = buffer.getLetterboxComposition().viewRect.center().asPoint();
 		CHECK(readback.getImage()[center.y][center.x] == Palette::Black);
 	}
 
@@ -199,7 +199,7 @@ namespace s3d
 		auto& buffer = renderer->getBackBuffer();
 		const Size size = buffer.getBackBufferSize();
 		Scene::Configure(SceneConfig::Fixed(size));
-		CHECK(buffer.getLetterboxComposition().second == RectF{ size });
+		CHECK(buffer.getLetterboxComposition().viewRect == RectF{ size });
 		D3D11_TEXTURE2D_DESC desc{};
 		buffer.getSceneTexture()->GetDesc(&desc);
 		REQUIRE(desc.SampleDesc.Count > 1);

@@ -9,6 +9,7 @@
 
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Cursor/CursorState.hpp"
+# include "../Siv3D/src/Siv3D/Scene/SceneUtility.hpp"
 
 TEST_CASE("CursorTransform.composition_and_round_trip")
 {

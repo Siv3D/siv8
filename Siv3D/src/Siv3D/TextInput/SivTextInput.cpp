@@ -15,6 +15,7 @@
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer/IRenderer.hpp>
+# include <Siv3D/Scene/SceneUtility.hpp>
 # include "ITextInput.hpp"
 
 namespace s3d

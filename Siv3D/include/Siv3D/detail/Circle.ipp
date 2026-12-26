@@ -422,7 +422,7 @@ namespace s3d
 
 	constexpr RectF Circle::boundingRect() const noexcept
 	{
-		return{ Arg::center(center), (r * 2) };
+		return{ Arg::center = center, (r * 2) };
 	}
 
 	////////////////////////////////////////////////////////////////

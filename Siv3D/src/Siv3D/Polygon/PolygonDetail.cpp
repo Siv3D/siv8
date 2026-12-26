@@ -913,7 +913,12 @@ namespace s3d
 			}
 		};
 
-		Array<std::pair<size_t, size_t>> batches{ { 0, changes.size() } };
+		struct Batch
+		{
+			size_t begin;
+			size_t end;
+		};
+		Array<Batch> batches{ { 0, changes.size() } };
 		bool changed = false;
 		while (not batches.isEmpty())
 		{

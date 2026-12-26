@@ -481,6 +481,27 @@ TEST_CASE("INI.section_access")
 	CHECK_THROWS_AS((void)ini[U"window"][U"missing"], Error);
 }
 
+// インデックスに欠番や重複がある場合も、インデックス順、同順位ではキー順に取得する。
+TEST_CASE("INI.propertyView")
+{
+	INISection section;
+	CHECK(section.propertyView().isEmpty());
+
+	section.items.emplace(U"b", INIItem{ .value = U"1", .index = 7 });
+	section.items.emplace(U"z", INIItem{ .value = U"2", .index = -1 });
+	section.items.emplace(U"a", INIItem{ .value = U"3", .index = 7 });
+
+	const auto properties = section.propertyView();
+	REQUIRE(properties.size() == 3u);
+	CHECK(properties[0].key == U"z");
+	CHECK(properties[0].index == -1);
+	CHECK(properties[1].key == U"a");
+	CHECK(properties[1].index == 7);
+	CHECK(properties[2].key == U"b");
+	CHECK(properties[2].index == 7);
+	CHECK(section.format() == U"z = 2\na = 3\nb = 1\n");
+}
+
 // addSection, addProperty, addGlobalProperty, remove 系 API と INIItem の代入を確認する。
 TEST_CASE("INI.modify")
 {

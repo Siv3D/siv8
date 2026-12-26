@@ -19,6 +19,7 @@ namespace s3d
 {
 	struct SceneStyle;
 	struct SceneConfig;
+	struct LetterboxComposition;
 
 	class SIV3D_NOVTABLE ISiv3DRenderer
 	{
@@ -58,7 +59,7 @@ namespace s3d
 
 		virtual const Size& getSceneBufferSize() const noexcept = 0;
 
-		virtual std::pair<double, RectF> getLetterboxComposition() const noexcept = 0;
+		virtual LetterboxComposition getLetterboxComposition() const noexcept = 0;
 
 		virtual void updateSceneSize() = 0;
 

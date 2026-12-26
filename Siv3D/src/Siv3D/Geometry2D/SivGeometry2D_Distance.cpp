@@ -11,7 +11,6 @@
 
 # include <algorithm>
 # include <array>
-# include <tuple>
 # include <variant>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/BezierCurves.hpp>
@@ -119,24 +118,6 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		constexpr std::pair<double, double> ArcAngleRange(const ArcRegion region) noexcept
-		{
-			switch (region)
-			{
-			case ArcRegion::TopLeft:
-				return { Math::Pi, (1.5 * Math::Pi) };
-			case ArcRegion::TopRight:
-				return { (1.5 * Math::Pi), (2.0 * Math::Pi) };
-			case ArcRegion::BottomRight:
-				return { 0.0, (0.5 * Math::Pi) };
-			case ArcRegion::BottomLeft:
-				return { (0.5 * Math::Pi), Math::Pi };
-			default:
-				return { 0.0, (2.0 * Math::Pi) };
-			}
-		}
-
-		[[nodiscard]]
 		constexpr bool ArcContainsDirection(const ArcRegion region, const Vec2& direction) noexcept
 		{
 			switch (region)
@@ -163,7 +144,7 @@ namespace s3d
 		[[nodiscard]]
 		Vec2 PointAt(const CircleArc& primitive, const double t) noexcept
 		{
-			const auto [beginAngle, endAngle] = ArcAngleRange(primitive.region);
+			const auto [beginAngle, endAngle] = detail::ArcAngleRange(primitive.region);
 			const double angle = (beginAngle + (endAngle - beginAngle) * t);
 			return (primitive.circle.center
 				+ Vec2{ std::cos(angle), std::sin(angle) } * primitive.circle.r);
@@ -458,6 +439,12 @@ namespace s3d
 			return result;
 		}
 
+		struct SupportSample
+		{
+			Vec2 point;
+			double derivativeY;
+		};
+
 		// Disjoint positive-area ellipses. Reflect into one quadrant and solve
 		// for the normal joining their closest points.
 		[[nodiscard]]
@@ -479,10 +466,10 @@ namespace s3d
 			{
 				const double h = std::hypot(axes.x, (axes.y * t));
 				const double k = (axes.x * (axes.y / h));
-				return std::pair{ Vec2{ (axes.x / h * axes.x), (axes.y * t / h * axes.y) }, (k * k / h) };
+				return SupportSample{ Vec2{ (axes.x / h * axes.x), (axes.y * t / h * axes.y) }, (k * k / h) };
 			};
 			Vec2 axesA = a.axes, axesB = initialAxesB;
-			const Vec2 diagonalGap = (delta - (Support(axesA, 1.0).first + Support(axesB, 1.0).first));
+			const Vec2 diagonalGap = (delta - (Support(axesA, 1.0).point + Support(axesB, 1.0).point));
 			const bool transpose = (diagonalGap.x < diagonalGap.y);
 			if (transpose)
 			{
@@ -592,7 +579,7 @@ namespace s3d
 
 			// Support point for normal (1, t^power), and its y derivative in t.
 			[[nodiscard]]
-			std::pair<Vec2, double> sample(const double t, const double normalY) const noexcept
+			SupportSample sample(const double t, const double normalY) const noexcept
 			{
 				if constexpr (IsPoint)
 				{
@@ -620,48 +607,48 @@ namespace s3d
 		// A positive-area shape with n > 1 and a disjoint convex shape or point.
 		template <class ShapeB>
 		[[nodiscard]]
-		ClosestPairCandidate ClosestDisjointConvexSuperEllipsePair(const SuperEllipse& a, const ShapeB& b) noexcept
+		ClosestPairCandidate ClosestDisjointConvexSuperEllipsePair(const SuperEllipse& a, const ShapeB& inputB) noexcept
 		{
 			constexpr bool IsPoint = std::is_same_v<ShapeB, Vec2>;
-			const auto [centerB, axesB, nB] = [&]() noexcept
+			const SuperEllipse b = [&]() noexcept
 			{
 				if constexpr (IsPoint)
 				{
-					return std::tuple{ b, Vec2{ 0, 0 }, 2.0 };
+					return SuperEllipse{ inputB, Vec2{ 0, 0 }, 2.0 };
 				}
 				else
 				{
-					return std::tuple{ b.center, b.axes, b.n };
+					return inputB;
 				}
 			}();
-			if ((a.n == 2.0) && (nB == 2.0))
+			if ((a.n == 2.0) && (b.n == 2.0))
 			{
 				if constexpr (IsPoint)
 				{
-					return ClosestDisjointEllipsePair(Ellipse{ a.center, a.axes }, b);
+					return ClosestDisjointEllipsePair(Ellipse{ a.center, a.axes }, inputB);
 				}
 				else
 				{
-					return ClosestDisjointEllipsePair(Ellipse{ a.center, a.axes }, Ellipse{ centerB, axesB });
+					return ClosestDisjointEllipsePair(Ellipse{ a.center, a.axes }, Ellipse{ b.center, b.axes });
 				}
 			}
-			Vec2 delta = (centerB - a.center);
+			Vec2 delta = (b.center - a.center);
 			const Vec2 sign{ std::copysign(1.0, delta.x), std::copysign(1.0, delta.y) };
 			delta = { Abs(delta.x), Abs(delta.y) };
 			ClosestPairCandidate result;
 			if ((delta.x == 0.0) || (delta.y == 0.0))
 			{
 				const Vec2 normal = ((delta.x == 0.0) ? Vec2{ 0, sign.y } : Vec2{ sign.x, 0 });
-				UpdateCandidate(result, (a.center + a.axes * normal), (centerB - axesB * normal));
+				UpdateCandidate(result, (a.center + a.axes * normal), (b.center - b.axes * normal));
 				return result;
 			}
 
 			// Raising t to this power keeps support positions well resolved near
 			// the axes, where an ordinary normal angle becomes too small for n > 2.
-			const double power = Max({ 1.0, (a.n - 1.0), (nB - 1.0) });
+			const double power = Max({ 1.0, (a.n - 1.0), (b.n - 1.0) });
 			ConvexSuperEllipseSupport<> p{ a.axes, a.n, power };
-			ConvexSuperEllipseSupport<IsPoint> q{ axesB, nB, power };
-			Vec2 upperA = p.sample(1.0, 1.0).first, upperB = q.sample(1.0, 1.0).first;
+			ConvexSuperEllipseSupport<IsPoint> q{ b.axes, b.n, power };
+			Vec2 upperA = p.sample(1.0, 1.0).point, upperB = q.sample(1.0, 1.0).point;
 			const Vec2 diagonalGap = (delta - upperA - upperB);
 			const bool transpose = (diagonalGap.x < diagonalGap.y);
 			if (transpose)
@@ -682,13 +669,13 @@ namespace s3d
 					std::swap(bestA.x, bestA.y);
 					std::swap(bestB.x, bestB.y);
 				}
-				UpdateCandidate(result, (a.center + sign * bestA), (centerB - sign * bestB));
+				UpdateCandidate(result, (a.center + sign * bestA), (b.center - sign * bestB));
 				return result;
 			};
 			double lower = 0.0, upper = 1.0, previousStep = 1.0;
 			double t = std::pow(Min((delta.y / delta.x), 1.0), (1.0 / power));
 			const double tolerance = ((IsPoint ? 4.0 : 16.0) * std::numeric_limits<double>::epsilon()
-				* Max({ delta.x, delta.y, a.a, a.b, axesB.x, axesB.y }));
+				* Max({ delta.x, delta.y, a.a, a.b, b.axes.x, b.axes.y }));
 			for (int32 iteration = 0; iteration < 32; ++iteration)
 			{
 				const double normalY = std::pow(t, power);
@@ -753,16 +740,20 @@ namespace s3d
 				return (axes * (transpose ? Vec2{ y, x } : Vec2{ x, y }));
 			}
 
+			struct Derivatives { double slope, curvature; };
+
 			[[nodiscard]]
-			std::pair<double, double> derivatives(const double x, const double y) const noexcept
+			Derivatives derivatives(const double x, const double y) const noexcept
 			{
 				const double slope = -std::pow((y / x), (1.0 - n));
 				return { slope, (-(1.0 - n) * slope / (x * std::pow(y, n))) };
 			}
 
+			struct ParameterRange { double lower, upper; };
+
 			// Clip the arc to the rectangle between the origin and a first-quadrant point.
 			[[nodiscard]]
-			std::pair<double, double> rangeTo(const Vec2& point, const bool transpose) const noexcept
+			ParameterRange rangeTo(const Vec2& point, const bool transpose) const noexcept
 			{
 				const Vec2 a = (transpose ? Vec2{ axes.y, axes.x } : axes);
 				const Vec2 p = (transpose ? Vec2{ point.y, point.x } : point);
@@ -912,7 +903,7 @@ namespace s3d
 				if (normal.y == 0.0) return Vec2{ b.a, 0.0 };
 				const bool transpose = (normal.x < normal.y);
 				const double t = (transpose ? (normal.x / normal.y) : (normal.y / normal.x));
-				const Vec2 point = (transpose ? swapped : direct).sample(t, t).first;
+				const Vec2 point = (transpose ? swapped : direct).sample(t, t).point;
 				return (transpose ? Vec2{ point.y, point.x } : point);
 			};
 			struct Sample
@@ -1164,7 +1155,7 @@ namespace s3d
 					const bool transpose = (Abs(normal.x) < Abs(normal.y));
 					const double t = Abs(transpose ? (normal.x / normal.y) : (normal.y / normal.x));
 					const ConvexSuperEllipseSupport<> support{ (transpose ? Vec2{ shape.b, shape.a } : shape.axes), shape.n, 1.0 };
-					Vec2 point = support.sample(t, t).first;
+					Vec2 point = support.sample(t, t).point;
 					if (transpose)
 					{
 						std::swap(point.x, point.y);
@@ -1465,7 +1456,7 @@ namespace s3d
 				if (v.y == 0.0) return (shape.a * v.x);
 				const bool transpose = (v.x < v.y);
 				const double t = (transpose ? (v.x / v.y) : (v.y / v.x));
-				Vec2 point = (transpose ? *transposedSupport : *support).sample(t, t).first;
+				Vec2 point = (transpose ? *transposedSupport : *support).sample(t, t).point;
 				if (transpose) std::swap(point.x, point.y);
 				return point.dot(v);
 			};
@@ -2923,7 +2914,7 @@ namespace s3d
 				{
 					return none;
 				}
-				const auto [point, radius] = [&]()
+				const Circle circle = [&]()
 				{
 					if constexpr (ShapeFirst)
 					{
@@ -2931,48 +2922,48 @@ namespace s3d
 						// is the clamp of the ellipse / SuperEllipse center, including for n < 1.
 						const double r = detail::GetGeometry2DEffectiveRadius(b);
 						const RectF core = detail::GetGeometry2DRoundRectCore(b, r);
-						return std::pair{ Vec2{ Clamp(shape.x, core.x, (core.x + core.w)), Clamp(shape.y, core.y, (core.y + core.h)) }, r };
+						return Circle{ Vec2{ Clamp(shape.x, core.x, (core.x + core.w)), Clamp(shape.y, core.y, (core.y + core.h)) }, r };
 					}
 					else if constexpr (PointFirst)
 					{
-						return std::pair{ Vec2{ a }, 0.0 };
+						return Circle{ Vec2{ a }, 0.0 };
 					}
 					else
 					{
-						return std::pair{ a.center, a.r };
+						return a;
 					}
 				}();
 				const auto closest = [&]() noexcept
 				{
 					if constexpr (std::is_same_v<std::decay_t<decltype(shape)>, Ellipse>)
 					{
-						auto result = ClosestDisjointEllipsePair(shape, point);
+						auto result = ClosestDisjointEllipsePair(shape, circle.center);
 						std::swap(result.pointA, result.pointB);
 						return result;
 					}
-					else return ClosestDisjointPointSuperEllipse(point, shape);
+					else return ClosestDisjointPointSuperEllipse(circle.center, shape);
 				}();
 				const double distance = std::sqrt(closest.distanceSq);
 				const bool contact = [&]() noexcept
 				{
 					if constexpr (std::is_same_v<std::decay_t<decltype(shape)>, Ellipse>)
 					{
-						return detail::EllipseDistanceWithinRadius<true>(distance, radius, Max({ shape.a, shape.b, radius }));
+						return detail::EllipseDistanceWithinRadius<true>(distance, circle.r, Max({ shape.a, shape.b, circle.r }));
 					}
-					else return (distance <= radius);
+					else return (distance <= circle.r);
 				}();
 				if (contact)
 				{
 					return ClosestPoints2D{ closest.pointB, closest.pointB, 0.0 };
 				}
-				const Vec2 onRoundedShape = (point + (closest.pointB - point) * (radius / distance));
+				const Vec2 onRoundedShape = (circle.center + (closest.pointB - circle.center) * (circle.r / distance));
 				if constexpr (ShapeFirst)
 				{
-					return ClosestPoints2D{ closest.pointB, onRoundedShape, (distance - radius) };
+					return ClosestPoints2D{ closest.pointB, onRoundedShape, (distance - circle.r) };
 				}
 				else
 				{
-					return ClosestPoints2D{ onRoundedShape, closest.pointB, (distance - radius) };
+					return ClosestPoints2D{ onRoundedShape, closest.pointB, (distance - circle.r) };
 				}
 			}
 			return none;

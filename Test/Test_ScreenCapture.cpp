@@ -17,6 +17,7 @@
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Scene/SceneStyle.hpp>
 # include <Siv3D/Scene/SceneTime.hpp>
+# include <Siv3D/Scene/SceneUtility.hpp>
 # include <Siv3D/ScreenCapture/CScreenCapture.hpp>
 
 # if SIV3D_PLATFORM(WINDOWS)
@@ -63,7 +64,7 @@ namespace
 		uint32 getSceneSampleCount() const noexcept override { return 1; }
 		const Size& getSceneSize() const noexcept override { return m_size; }
 		const Size& getSceneBufferSize() const noexcept override { return m_size; }
-		std::pair<double, RectF> getLetterboxComposition() const noexcept override { return { 1.0, RectF{ m_size } }; }
+		LetterboxComposition getLetterboxComposition() const noexcept override { return { 1.0, RectF{ m_size } }; }
 		void updateSceneSize() override {}
 		void setVSyncEnabled(bool) override {}
 		bool isVSyncEnabled() const override { return false; }

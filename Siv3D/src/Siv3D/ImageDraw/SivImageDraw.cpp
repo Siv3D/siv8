@@ -5427,6 +5427,12 @@ namespace s3d
 			}
 		};
 
+		struct ImageArrowHead
+		{
+			Vec2 tip;
+			double width;
+		};
+
 		struct ImageArrowTerminal
 		{
 			Vec2 base, tip, normal, shaftNormal;
@@ -5435,8 +5441,9 @@ namespace s3d
 		};
 
 		Optional<ImageArrowTerminal> MakeImageArrowTerminal(const std::span<const Vec2> points, const bool start,
-			const Vec2 tip, const double thickness, const double width)
+			const double thickness, const ImageArrowHead& head)
 		{
+			const auto& [tip, width] = head;
 			const Vec2 base = (start ? points.front() : points.back()), delta = (tip - base);
 			const double length = delta.length();
 			if (length == 0) return none;
@@ -5455,18 +5462,18 @@ namespace s3d
 			return result;
 		}
 
-		bool DrawImageArrow(Image& image, Array<Vec2>& points, const Vec2 endTip, const double thickness,
-			const double endWidth, const Optional<std::pair<Vec2, double>>& startHead, const LineCap startCap,
+		bool DrawImageArrow(Image& image, Array<Vec2>& points, const double thickness,
+			const ImageArrowHead& endHead, const Optional<ImageArrowHead>& startHead, const LineCap startCap,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			points.erase(std::unique(points.begin(), points.end()), points.end());
 			if (points.empty()) return false;
-			auto end = MakeImageArrowTerminal(points, false, endTip, thickness, endWidth);
+			auto end = MakeImageArrowTerminal(points, false, thickness, endHead);
 			if (!end) return false;
 			Optional<ImageArrowTerminal> start;
 			if (startHead)
 			{
-				start = MakeImageArrowTerminal(points, true, startHead->first, thickness, startHead->second);
+				start = MakeImageArrowTerminal(points, true, thickness, *startHead);
 				if (!start) return false;
 				if ((points.size() == 2) && start->project && end->project)
 				{
@@ -5520,15 +5527,15 @@ namespace s3d
 				if (!heads) return;
 				flatten(curve.subcurve(heads->start.parameter, heads->end.parameter));
 				points.front() = heads->start.base; points.back() = heads->end.base;
-				drawn = DrawImageArrow(image, points, heads->end.tip, thickness, thickness + size.x * heads->end.sizeScale,
-					std::pair{heads->start.tip, thickness + size.x * heads->start.sizeScale}, cap, color, mode, aa);
+				drawn = DrawImageArrow(image, points, thickness, { heads->end.tip, thickness + size.x * heads->end.sizeScale },
+					ImageArrowHead{ heads->start.tip, thickness + size.x * heads->start.sizeScale }, cap, color, mode, aa);
 			}
 			else
 			{
 				const auto head = detail::FindBezierArrowHead(curve, size.y);
 				if (!head) return;
 				flatten(curve.split(head->parameter).first); points.back() = head->base;
-				drawn = DrawImageArrow(image, points, head->tip, thickness, thickness + size.x * head->sizeScale, none, cap, color, mode, aa);
+				drawn = DrawImageArrow(image, points, thickness, { head->tip, thickness + size.x * head->sizeScale }, none, cap, color, mode, aa);
 			}
 			if (!drawn)
 			{
@@ -5566,9 +5573,9 @@ namespace s3d
 				detail::BezierTessellation::Append(points, work, curve, curve, error, static_cast<uint32>(budget));
 			}
 			points.front() = heads.start.base; points.back() = heads.end.base;
-			Optional<std::pair<Vec2, double>> startHead;
-			if constexpr (Double) startHead = std::pair{ heads.start.tip, thickness + size.x * heads.start.sizeScale };
-			if (!DrawImageArrow(image, points, heads.end.tip, thickness, thickness + size.x * heads.end.sizeScale, startHead, cap, color, mode, aa))
+			Optional<ImageArrowHead> startHead;
+			if constexpr (Double) startHead = ImageArrowHead{ heads.start.tip, thickness + size.x * heads.start.sizeScale };
+			if (!DrawImageArrow(image, points, thickness, { heads.end.tip, thickness + size.x * heads.end.sizeScale }, startHead, cap, color, mode, aa))
 			{
 				detail::BezierTessellation::FlattenPath(points, work, curves, false, error, static_cast<uint32>(budget), [](const auto& c) { return c; });
 				ImageDraw::LineString(image, points, thickness, color, mode, aa, cap, LineCap::Flat);
@@ -5596,7 +5603,7 @@ namespace s3d
 		{
 			if (image.isEmpty() || (thickness <= 0) || (size.x <= 0) || (size.y <= 0)) return;
 			detail::CircleArcArrow::Placement arc, shaft;
-			Optional<std::pair<Vec2, double>> startHead;
+			Optional<ImageArrowHead> startHead;
 			double width;
 			if constexpr (Double)
 			{
@@ -5606,7 +5613,7 @@ namespace s3d
 				shaft.start = p->startBase; shaft.base = p->endBase;
 				shaft.startAngle += p->headSweep; shaft.shaftSweep = arc.sweep - 2 * p->headSweep;
 				width = thickness + size.x * p->sizeScale;
-				startHead = std::pair{ arc.start, width };
+				startHead = ImageArrowHead{ arc.start, width };
 			}
 			else
 			{
@@ -5615,7 +5622,7 @@ namespace s3d
 				arc = shaft = *p; width = thickness + size.x * p->sizeScale;
 			}
 			Array<Vec2> points; ImageArcPoints(points, shaft, thickness);
-			if (!DrawImageArrow(image, points, arc.tip, thickness, width, startHead, cap, color, mode, aa))
+			if (!DrawImageArrow(image, points, thickness, { arc.tip, width }, startHead, cap, color, mode, aa))
 			{
 				arc.base = arc.tip; arc.shaftSweep = arc.sweep;
 				ImageArcPoints(points, arc, thickness);
@@ -6200,7 +6207,7 @@ namespace s3d
 			if (!head) return;
 			Array<Vec2> points;
 			detail::WriteLineStringArrowShaft(points, source, *head);
-			if (!DrawImageArrow(image, points, head->tip, thickness, thickness + size.x * head->sizeScale, none, cap, color, mode, aa))
+			if (!DrawImageArrow(image, points, thickness, { head->tip, thickness + size.x * head->sizeScale }, none, cap, color, mode, aa))
 			{
 				ImageDraw::LineString(image, source, thickness, color, mode, aa, cap, LineCap::Flat);
 			}
@@ -6213,7 +6220,8 @@ namespace s3d
 			if (!head) return;
 			Array<Vec2> points;
 			detail::WriteLineStringDoubleArrowShaft(points, source, *head);
-			if (!DrawImageArrow(image, points, head->end.tip, thickness, thickness + size.x * head->end.sizeScale, std::pair{head->start.tip, thickness + size.x * head->start.sizeScale}, LineCap::Flat, color, mode, aa))
+			if (!DrawImageArrow(image, points, thickness, { head->end.tip, thickness + size.x * head->end.sizeScale },
+				ImageArrowHead{ head->start.tip, thickness + size.x * head->start.sizeScale }, LineCap::Flat, color, mode, aa))
 			{
 				ImageDraw::LineString(image, source, thickness, color, mode, aa, LineCap::Flat, LineCap::Flat);
 			}

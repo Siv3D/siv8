@@ -152,30 +152,18 @@ namespace s3d
 
 	Array<INISection::Property> INISection::propertyView() const
 	{
-		Array<std::pair<int32, String>> sortedKeys;
+		Array<Property> result;
+		result.reserve(items.size());
 
 		for (const auto& [key, item] : items)
 		{
-			sortedKeys.emplace_back(item.index, key);
+			result.emplace_back(key, item.value, item.index);
 		}
 
-		sortedKeys.sort();
-
-		Array<Property> result;
-		result.reserve(sortedKeys.size());
-
-		for (const auto& [_, key] : sortedKeys)
+		result.sort_by([](const Property& a, const Property& b)
 		{
-			const auto it = items.find(key);
-
-			if (it == items.end())
-			{
-				continue;
-			}
-
-			const INIItem& item = it->second;
-			result.push_back(Property{ .key = key, .value = item.value, .index = item.index });
-		}
+			return ((a.index == b.index) ? (a.key < b.key) : (a.index < b.index));
+		});
 
 		return result;
 	}

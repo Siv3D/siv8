@@ -31,7 +31,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	D3D11_TEXTURE2D_DESC D3D11Texture2DDesc::makeD3D11_TEXTURE2D_DESC(const uint32 bindFlags, const D3D11_USAGE usage, const uint32 CPUAccessFlags, const std::pair<uint32, uint32>& multiSample, const uint32 miscFlags) const noexcept
+	D3D11_TEXTURE2D_DESC D3D11Texture2DDesc::makeD3D11_TEXTURE2D_DESC(const uint32 bindFlags, const D3D11_USAGE usage, const uint32 CPUAccessFlags, const DXGI_SAMPLE_DESC sampleDesc, const uint32 miscFlags) const noexcept
 	{
 		return{
 			.Width			= static_cast<uint32>(size.x),
@@ -39,7 +39,7 @@ namespace s3d
 			.MipLevels		= mipLevels,
 			.ArraySize		= 1,
 			.Format			= DXGIFormat(),
-			.SampleDesc		= { multiSample.first, multiSample.second },
+			.SampleDesc		= sampleDesc,
 			.Usage			= usage,
 			.BindFlags		= bindFlags,
 			.CPUAccessFlags	= CPUAccessFlags,

@@ -310,7 +310,7 @@ namespace s3d
 
 		MTL::RenderCommandEncoder* renderCommandEncoder = commandBuffer->renderCommandEncoder(renderPassDescriptor.get());
 		renderCommandEncoder->setRenderPipelineState(m_fullscreenTriangleRenderPipelineState);
-		const auto [s, viewRect] = getLetterboxComposition();
+		const RectF viewRect = getLetterboxComposition().viewRect;
 		const MTL::Viewport viewport = {
 			.originX = viewRect.x,
 			.originY = viewRect.y,
@@ -361,7 +361,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::pair<double, RectF> CRenderer_Metal::getLetterboxComposition() const noexcept
+	LetterboxComposition CRenderer_Metal::getLetterboxComposition() const noexcept
 	{
 		return m_sceneState.composition();
 	}
