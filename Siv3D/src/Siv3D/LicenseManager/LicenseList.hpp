@@ -446,12 +446,6 @@ MIT_LICENSE
 },
 
 {
-R"-(double-conversion)-",
-R"-(Copyright 2006-2011, the V8 project authors. All rights reserved.)-",
-BSD_3_LICENSE("Google Inc.")
-},
-
-{
 R"-(dr_mp3)-",
 R"-(Copyright 2020 David Reid)-",
 MIT_LICENSE

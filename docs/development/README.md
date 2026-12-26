@@ -407,6 +407,21 @@ rebuild only the test application by replacing the `OpenSiv3D.slnx` call with:
 - [TextFileReader benchmark](text-file-reader-benchmark.md): opt-in UTF-8
   whole-file, line, and JSON reading workloads.
 
+### Decimal formatting
+
+For [precision-based formatting](../../Siv3D/src/Siv3D/FloatFormatter/SivFloatFormatter.cpp),
+preserve rounding of the original binary value. Scaling in floating point can
+turn a value just below a decimal midpoint into an exact tie. Use the
+[regression cases](../../Test/Test_FloatFormatter.cpp) and compare both
+neighbors of odd multiples of `2^(-p-1)` at precision `p`. Plain floating-point
+`to_chars` rounds exact ties to even.
+
+When comparing implementations, time buffer conversion and the complete
+`String` operation separately. Include mixed precisions and signed zeros among
+ordinary coordinates. For MSVC x64, check the 4/5 and 18/19 digit boundaries
+before changing the integer arithmetic. A wide multiply can inline while
+general 128-bit division may call a helper.
+
 ### Morton coding
 
 Compare [Morton](../../Siv3D/include/Siv3D/detail/Morton.ipp) against the

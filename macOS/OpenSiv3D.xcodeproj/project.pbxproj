@@ -385,6 +385,7 @@
 		F90702FA2B9DAEB900383E4D /* Test_ColorF.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702BA2B9DAEB900383E4D /* Test_ColorF.cpp */; };
 		F90702FB2B9DAEB900383E4D /* Test_Concepts.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702BB2B9DAEB900383E4D /* Test_Concepts.cpp */; };
 		F90702FC2B9DAEB900383E4D /* Test_FileSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702BC2B9DAEB900383E4D /* Test_FileSystem.cpp */; };
+		BD18D61C147D49ED8EE34EBF /* Test_FloatFormatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8010DF2862BF4DBCB2D2B169 /* Test_FloatFormatter.cpp */; };
 		F90702FD2B9DAEB900383E4D /* Test_FmtExtension.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702BD2B9DAEB900383E4D /* Test_FmtExtension.cpp */; };
 		F90702FE2B9DAEB900383E4D /* Test_FunctionRef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F90702BE2B9DAEB900383E4D /* Test_FunctionRef.cpp */; };
 		2CD68F9E75C941E39B7ABC3D /* Test_HardwareTickClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9DDDA4ED8112482382AB3C16 /* Test_HardwareTickClock.cpp */; };
@@ -429,21 +430,6 @@
 		F9070AEE2B9DEB5900383E4D /* int128.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A552B9DEB5900383E4D /* int128.cc */; };
 		F9070AEF2B9DEB5900383E4D /* discrete_distribution.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A572B9DEB5900383E4D /* discrete_distribution.cc */; };
 		F9070AF02B9DEB5900383E4D /* gaussian_distribution.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A582B9DEB5900383E4D /* gaussian_distribution.cc */; };
-		F9070AF12B9DEB5900383E4D /* bignum-dtoa.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A5B2B9DEB5900383E4D /* bignum-dtoa.cc */; };
-		F9070AF22B9DEB5900383E4D /* bignum-dtoa.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A5C2B9DEB5900383E4D /* bignum-dtoa.h */; };
-		F9070AF32B9DEB5900383E4D /* bignum.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A5D2B9DEB5900383E4D /* bignum.cc */; };
-		F9070AF42B9DEB5900383E4D /* bignum.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A5E2B9DEB5900383E4D /* bignum.h */; };
-		F9070AF52B9DEB5900383E4D /* cached-powers.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A5F2B9DEB5900383E4D /* cached-powers.cc */; };
-		F9070AF62B9DEB5900383E4D /* cached-powers.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A602B9DEB5900383E4D /* cached-powers.h */; };
-		F9070AF72B9DEB5900383E4D /* diy-fp.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A612B9DEB5900383E4D /* diy-fp.h */; };
-		F9070AF82B9DEB5900383E4D /* double-to-string.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A622B9DEB5900383E4D /* double-to-string.cc */; };
-		F9070AF92B9DEB5900383E4D /* double-to-string.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A632B9DEB5900383E4D /* double-to-string.h */; };
-		F9070AFA2B9DEB5900383E4D /* fast-dtoa.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A642B9DEB5900383E4D /* fast-dtoa.cc */; };
-		F9070AFB2B9DEB5900383E4D /* fast-dtoa.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A652B9DEB5900383E4D /* fast-dtoa.h */; };
-		F9070AFC2B9DEB5900383E4D /* fixed-dtoa.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A662B9DEB5900383E4D /* fixed-dtoa.cc */; };
-		F9070AFD2B9DEB5900383E4D /* fixed-dtoa.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A672B9DEB5900383E4D /* fixed-dtoa.h */; };
-		F9070AFE2B9DEB5900383E4D /* ieee.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A682B9DEB5900383E4D /* ieee.h */; };
-		F9070AFF2B9DEB5900383E4D /* utils.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A692B9DEB5900383E4D /* utils.h */; };
 		F9070B002B9DEB5900383E4D /* fast_float.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A6B2B9DEB5900383E4D /* fast_float.h */; };
 		F9070B012B9DEB5900383E4D /* format-inl.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070A6D2B9DEB5900383E4D /* format-inl.h */; };
 		F9070B022B9DEB5900383E4D /* format.cc in Sources */ = {isa = PBXBuildFile; fileRef = F9070A6E2B9DEB5900383E4D /* format.cc */; };
@@ -3811,6 +3797,7 @@
 		F90702BA2B9DAEB900383E4D /* Test_ColorF.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ColorF.cpp; sourceTree = "<group>"; };
 		F90702BB2B9DAEB900383E4D /* Test_Concepts.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Concepts.cpp; sourceTree = "<group>"; };
 		F90702BC2B9DAEB900383E4D /* Test_FileSystem.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_FileSystem.cpp; sourceTree = "<group>"; };
+		8010DF2862BF4DBCB2D2B169 /* Test_FloatFormatter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_FloatFormatter.cpp; sourceTree = "<group>"; };
 		F90702BD2B9DAEB900383E4D /* Test_FmtExtension.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_FmtExtension.cpp; sourceTree = "<group>"; };
 		F90702BE2B9DAEB900383E4D /* Test_FunctionRef.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_FunctionRef.cpp; sourceTree = "<group>"; };
 		9DDDA4ED8112482382AB3C16 /* Test_HardwareTickClock.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_HardwareTickClock.cpp; sourceTree = "<group>"; };
@@ -3857,21 +3844,6 @@
 		F9070A552B9DEB5900383E4D /* int128.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = int128.cc; sourceTree = "<group>"; };
 		F9070A572B9DEB5900383E4D /* discrete_distribution.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = discrete_distribution.cc; sourceTree = "<group>"; };
 		F9070A582B9DEB5900383E4D /* gaussian_distribution.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = gaussian_distribution.cc; sourceTree = "<group>"; };
-		F9070A5B2B9DEB5900383E4D /* bignum-dtoa.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = "bignum-dtoa.cc"; sourceTree = "<group>"; };
-		F9070A5C2B9DEB5900383E4D /* bignum-dtoa.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "bignum-dtoa.h"; sourceTree = "<group>"; };
-		F9070A5D2B9DEB5900383E4D /* bignum.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = bignum.cc; sourceTree = "<group>"; };
-		F9070A5E2B9DEB5900383E4D /* bignum.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = bignum.h; sourceTree = "<group>"; };
-		F9070A5F2B9DEB5900383E4D /* cached-powers.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = "cached-powers.cc"; sourceTree = "<group>"; };
-		F9070A602B9DEB5900383E4D /* cached-powers.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "cached-powers.h"; sourceTree = "<group>"; };
-		F9070A612B9DEB5900383E4D /* diy-fp.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "diy-fp.h"; sourceTree = "<group>"; };
-		F9070A622B9DEB5900383E4D /* double-to-string.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = "double-to-string.cc"; sourceTree = "<group>"; };
-		F9070A632B9DEB5900383E4D /* double-to-string.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "double-to-string.h"; sourceTree = "<group>"; };
-		F9070A642B9DEB5900383E4D /* fast-dtoa.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = "fast-dtoa.cc"; sourceTree = "<group>"; };
-		F9070A652B9DEB5900383E4D /* fast-dtoa.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "fast-dtoa.h"; sourceTree = "<group>"; };
-		F9070A662B9DEB5900383E4D /* fixed-dtoa.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = "fixed-dtoa.cc"; sourceTree = "<group>"; };
-		F9070A672B9DEB5900383E4D /* fixed-dtoa.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "fixed-dtoa.h"; sourceTree = "<group>"; };
-		F9070A682B9DEB5900383E4D /* ieee.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ieee.h; sourceTree = "<group>"; };
-		F9070A692B9DEB5900383E4D /* utils.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = utils.h; sourceTree = "<group>"; };
 		F9070A6B2B9DEB5900383E4D /* fast_float.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = fast_float.h; sourceTree = "<group>"; };
 		F9070A6D2B9DEB5900383E4D /* format-inl.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "format-inl.h"; sourceTree = "<group>"; };
 		F9070A6E2B9DEB5900383E4D /* format.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = format.cc; sourceTree = "<group>"; };
@@ -7406,6 +7378,7 @@
 				F921CAFEFD7C465788673A1F /* Test_ScreenCapture.cpp */,
 				D9F895A6262A424EA4AA857C /* Test_SimpleProgressBar.cpp */,
 				99580978B650427DAAC71E10 /* Test_PlatformShaderDesc.cpp */,
+				8010DF2862BF4DBCB2D2B169 /* Test_FloatFormatter.cpp */,
 				F90702BD2B9DAEB900383E4D /* Test_FmtExtension.cpp */,
 				F93BD7E93016825E00B3542E /* Test_Format_2DShapes.cpp */,
 				F90702BE2B9DAEB900383E4D /* Test_FunctionRef.cpp */,
@@ -7908,28 +7881,6 @@
 			path = cgif;
 			sourceTree = "<group>";
 		};
-		F9070A6A2B9DEB5900383E4D /* double-conversion */ = {
-			isa = PBXGroup;
-			children = (
-				F9070A5B2B9DEB5900383E4D /* bignum-dtoa.cc */,
-				F9070A5C2B9DEB5900383E4D /* bignum-dtoa.h */,
-				F9070A5D2B9DEB5900383E4D /* bignum.cc */,
-				F9070A5E2B9DEB5900383E4D /* bignum.h */,
-				F9070A5F2B9DEB5900383E4D /* cached-powers.cc */,
-				F9070A602B9DEB5900383E4D /* cached-powers.h */,
-				F9070A612B9DEB5900383E4D /* diy-fp.h */,
-				F9070A622B9DEB5900383E4D /* double-to-string.cc */,
-				F9070A632B9DEB5900383E4D /* double-to-string.h */,
-				F9070A642B9DEB5900383E4D /* fast-dtoa.cc */,
-				F9070A652B9DEB5900383E4D /* fast-dtoa.h */,
-				F9070A662B9DEB5900383E4D /* fixed-dtoa.cc */,
-				F9070A672B9DEB5900383E4D /* fixed-dtoa.h */,
-				F9070A682B9DEB5900383E4D /* ieee.h */,
-				F9070A692B9DEB5900383E4D /* utils.h */,
-			);
-			path = "double-conversion";
-			sourceTree = "<group>";
-		};
 		F9070A6C2B9DEB5900383E4D /* fast_float */ = {
 			isa = PBXGroup;
 			children = (
@@ -7997,7 +7948,6 @@
 				F9ED45AE2CC156EC006BA10F /* boost */,
 				78D251F6E10C78F640A8E3D8 /* box2d */,
 				0177ABDFBB9C4D06864E629C /* cgif */,
-				F9070A6A2B9DEB5900383E4D /* double-conversion */,
 				F9797ED02F6DCC5D00518D26 /* dr_mp3 */,
 				F951223D2CB822D600151291 /* Earcut */,
 				F986F8B02BC806DB006A4C0F /* easyexif */,
@@ -15337,7 +15287,6 @@
 				F9070D072B9F175100383E4D /* TupleFormatter.hpp in Headers */,
 				F9528B552BB6DC2C00222F45 /* MillisecClock.hpp in Headers */,
 				F9070CAA2B9F175000383E4D /* CPUInfo.hpp in Headers */,
-				F9070AFE2B9DEB5900383E4D /* ieee.h in Headers */,
 				F98600242BCFBB53006A4C0F /* SkMatrix.h in Headers */,
 				F933ADB92E54A3DA005624D7 /* ScopedCustomShader2D.hpp in Headers */,
 				CB2DC0DE0000000000000002 /* ScopedConstantBuffer2D.hpp in Headers */,
@@ -15389,7 +15338,6 @@
 				F97202F92BEDF2D9000E21DD /* TextureFilter.hpp in Headers */,
 				F986FA9D2BCFB53B006A4C0F /* ttnameid.h in Headers */,
 				F9D41B822C56057700290998 /* Checker.hpp in Headers */,
-				F9070AF92B9DEB5900383E4D /* double-to-string.h in Headers */,
 				F9070C712B9F175000383E4D /* ParseInt.ipp in Headers */,
 				F9ED45CA2CC2B08F006BA10F /* ScreenCapture.hpp in Headers */,
 				F9070EF42B9F1C8900383E4D /* posix_thread.h in Headers */,
@@ -15554,7 +15502,6 @@
 				15E05C63F74D41AB961BC11B /* WaveTime.hpp in Headers */,
 				02AD7792DB1A4FD2A96E5900 /* WaveView.ipp in Headers */,
 				F9D41B5F2C4FCE4600290998 /* LineCap.hpp in Headers */,
-				F9070AF62B9DEB5900383E4D /* cached-powers.h in Headers */,
 				F986FA572BCFB53B006A4C0F /* svttglyf.h in Headers */,
 				F9528B5B2BB6DC6800222F45 /* MicrosecClock.ipp in Headers */,
 				F943AB2A2E2A2E4F001B4D43 /* zipf_distribution.h in Headers */,
@@ -15689,7 +15636,6 @@
 				F902E0E82E9E70B3002C6B92 /* BinaryFileReader.ipp in Headers */,
 				F902E0E92E9E70B3002C6B92 /* TextFileReader.ipp in Headers */,
 				F902E0EA2E9E70B3002C6B92 /* BinaryFileWriter.ipp in Headers */,
-				F9070AF42B9DEB5900383E4D /* bignum.h in Headers */,
 				F986FA792BCFB53B006A4C0F /* ftchapters.h in Headers */,
 				F95122572CB8239800151291 /* PolygonDetail.hpp in Headers */,
 				F90F7A142FA9DB510077F398 /* INIParseErrorCode.hpp in Headers */,
@@ -15754,7 +15700,6 @@
 				F9766B7A2C29C78800DE4107 /* BasicCamera2D.ipp in Headers */,
 				F9528C212BBF026F00222F45 /* zstd_compress_internal.h in Headers */,
 				F9528B952BBC76D300222F45 /* Step3D.hpp in Headers */,
-				F9070AF22B9DEB5900383E4D /* bignum-dtoa.h in Headers */,
 				F9070CB72B9F175000383E4D /* Error.hpp in Headers */,
 				F90F79F12FA904650077F398 /* TOML.ipp in Headers */,
 				F9CD6A192DE2274400EFA782 /* BitmapGlyph.hpp in Headers */,
@@ -15783,7 +15728,6 @@
 				33105F5E92EA4C00A15EA692 /* KeyframeTrack.hpp in Headers */,
 				F9F00A842CE06CD50097C165 /* BrowserApp.hpp in Headers */,
 				F98605C72BE4B680006A4C0F /* Input.ipp in Headers */,
-				F9070AFF2B9DEB5900383E4D /* utils.h in Headers */,
 				F9070EF62B9F1C8900383E4D /* posix_time.h in Headers */,
 				F9070CDC2B9F175100383E4D /* MonitorInfo.hpp in Headers */,
 				F9DD96632F13EFA60026DFA5 /* PoissonDiskSampler2D.hpp in Headers */,
@@ -15847,10 +15791,8 @@
 				F9070CEB2B9F175100383E4D /* ParseInt.hpp in Headers */,
 				F9712A3A2C2572C60049CC26 /* ScopedColorMul2D.hpp in Headers */,
 				F9070CE72B9F175100383E4D /* ParseBool.hpp in Headers */,
-				F9070AFD2B9DEB5900383E4D /* fixed-dtoa.h in Headers */,
 				F9D41CE72C99730500290998 /* Choice.hpp in Headers */,
 				F986F94E2BCA9CD7006A4C0F /* SVGDetail.hpp in Headers */,
-				F9070AF72B9DEB5900383E4D /* diy-fp.h in Headers */,
 				F986F8312BC7B024006A4C0F /* INI.ipp in Headers */,
 				F9070CCC2B9F175100383E4D /* Indexed.hpp in Headers */,
 				F9797EFF2F6EB70D00518D26 /* IIcon.hpp in Headers */,
@@ -17024,7 +16966,6 @@
 				F9070CB82B9F175000383E4D /* EscapedFormatter.hpp in Headers */,
 				F9528C872BC05B5B00222F45 /* CImageEncoder.hpp in Headers */,
 				F98605A42BE4887C006A4C0F /* CRegExp.hpp in Headers */,
-				F9070AFB2B9DEB5900383E4D /* fast-dtoa.h in Headers */,
 				F9528C1C2BBF026F00222F45 /* clevels.h in Headers */,
 				F9528B542BB6DC2C00222F45 /* MicrosecClock.hpp in Headers */,
 				F902E1102EA8B391002C6B92 /* IGUI.hpp in Headers */,
@@ -17552,6 +17493,7 @@
 				CF7DFF102E064F278A3F50BA /* Test_JSONSchema.cpp in Sources */,
 				F93BD7F330168A0200B3542E /* Test_JSONSerialization.cpp in Sources */,
 				F97E6DB72D7A8A1F0066E408 /* Test_RangeFormatter.cpp in Sources */,
+				BD18D61C147D49ED8EE34EBF /* Test_FloatFormatter.cpp in Sources */,
 				F90702FD2B9DAEB900383E4D /* Test_FmtExtension.cpp in Sources */,
 				F93BD7D4300FB21400B3542E /* Test_Geometry2D_IntersectsAt.cpp in Sources */,
 				F93BD7D5300FB21400B3542E /* Test_Geometry2D_IntersectsAt_MemberAvailability.cpp in Sources */,
@@ -18019,7 +17961,6 @@
 				F986F9512BCA9CEC006A4C0F /* SVGDecoder.cpp in Sources */,
 				F986F9382BC8441F006A4C0F /* utf32_le.c in Sources */,
 				F980C4212C004B5000A86B68 /* SivMSAASampleCount.cpp in Sources */,
-				F9070AFC2B9DEB5900383E4D /* fixed-dtoa.cc in Sources */,
 				F90DA06E2D1A934E0003E1E8 /* MetalTexture.mm in Sources */,
 				F90DA06F2D1A934E0003E1E8 /* CTexture_Metal.mm in Sources */,
 				F90DA0702D1A934E0003E1E8 /* MetalTexture2DDesc.cpp in Sources */,
@@ -18035,7 +17976,6 @@
 				F9528C1D2BBF026F00222F45 /* fse_compress.c in Sources */,
 				F98605E42BE50038006A4C0F /* SivInputCombination.cpp in Sources */,
 				F99BC36D2FF6048900D4ECDE /* LineStringBuffer.cpp in Sources */,
-				F9070AF82B9DEB5900383E4D /* double-to-string.cc in Sources */,
 				F9528C112BBF026F00222F45 /* pool.c in Sources */,
 				F9070DDB2B9F175E00383E4D /* SivMD5Value.cpp in Sources */,
 				F98605A32BE4887C006A4C0F /* CRegExp.cpp in Sources */,
@@ -18111,7 +18051,6 @@
 				F9766B822C29C7A700DE4107 /* SivCamera2DControl.cpp in Sources */,
 				F9070DBE2B9F175E00383E4D /* SivDayOfWeek.cpp in Sources */,
 				F9528B6E2BB7089A00222F45 /* CacheDirectory.cpp in Sources */,
-				F9070AFA2B9DEB5900383E4D /* fast-dtoa.cc in Sources */,
 				F9528BB32BBE7D3400222F45 /* SivMemoryReader.cpp in Sources */,
 				F9797F082F6EC1D000518D26 /* miniaudio.c in Sources */,
 				F731321DC7D84003B4F5ACD5 /* xcs.c in Sources */,
@@ -18285,7 +18224,6 @@
 				F9070DBF2B9F175E00383E4D /* SivDemangle.cpp in Sources */,
 				F9070DC02B9F175E00383E4D /* SivDuration.cpp in Sources */,
 				F9528C8F2BC05B5B00222F45 /* SivImageDecoder.cpp in Sources */,
-				F9070AF12B9DEB5900383E4D /* bignum-dtoa.cc in Sources */,
 				F90F7A2D2FAA3BF20077F398 /* toml11_serializer.cpp in Sources */,
 				F90F7A2E2FAA3BF20077F398 /* toml11_skip.cpp in Sources */,
 				F90F7A2F2FAA3BF20077F398 /* toml11_format.cpp in Sources */,
@@ -18404,7 +18342,6 @@
 				F9A3D00730A1000000C0DE01 /* Mesh3DOBJ.cpp in Sources */,
 				F99881D92F57399D00C8991D /* SivNetwork.cpp in Sources */,
 				F9070ED22B9F1C8900383E4D /* cocoa_init.m in Sources */,
-				F9070AF52B9DEB5900383E4D /* cached-powers.cc in Sources */,
 				F9F00A7F2CE06CA10097C165 /* SivLineString.cpp in Sources */,
 				F9C0D00130A0000100000001 /* LineStringParser.cpp in Sources */,
 				F986F9472BCA79DC006A4C0F /* SivRectF.cpp in Sources */,
@@ -18494,7 +18431,6 @@
 				F9797EBC2F6DA46100518D26 /* AACEncoder.cpp in Sources */,
 				104F636E95AB4FB6A076D75A /* M4AEncoder.cpp in Sources */,
 				F9070DEB2B9F175E00383E4D /* SystemFactory.cpp in Sources */,
-				F9070AF32B9DEB5900383E4D /* bignum.cc in Sources */,
 				F9528C4C2BBFEC2400222F45 /* SivMemoryMappedFile.cpp in Sources */,
 				F9070DCA2B9F175E00383E4D /* SivEscapedFormatter.cpp in Sources */,
 				F980C4192C0023BB00A86B68 /* MetalVertexShader.mm in Sources */,

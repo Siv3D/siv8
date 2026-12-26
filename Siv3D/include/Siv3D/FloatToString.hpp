@@ -18,7 +18,7 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	ToSting
+	//	ToString
 	//
 	////////////////////////////////////////////////////////////////
 
@@ -39,6 +39,7 @@ namespace s3d
 	/// @param decimalPlace 小数点以下の桁数
 	/// @return 文字列
 	/// @remark 小数部の末尾の 0 は削除されます。
+	/// @see @ref float_decimal_places "桁数指定時の丸めと範囲"
 	[[nodiscard]]
 	String ToString(float value, int32 decimalPlace);
 
@@ -47,6 +48,9 @@ namespace s3d
 	/// @param decimalPlace 小数点以下の桁数
 	/// @return 文字列
 	/// @remark 小数部の末尾の 0 は削除されます。
+	/// @anchor float_decimal_places
+	/// @remark 指定桁数で最も近い数に丸め、ちょうど中間なら 0 から遠い方に丸めます。例えば `ToString(-1.25, 1)` は `U"-1.3"` を返します。
+	/// `decimalPlace` が 0～100 の範囲外か、値の絶対値が `1e60` 以上の場合は、元の値を復元できる最短の有効桁を指数表記を使わずに出力します。
 	[[nodiscard]]
 	String ToString(double value, int32 decimalPlace);
 
@@ -61,6 +65,7 @@ namespace s3d
 	/// @param decimalPlace 小数点以下の桁数
 	/// @return 文字列
 	/// @remark 小数部の末尾の 0 は削除されません。
+	/// @see @ref float_decimal_places "桁数指定時の丸めと範囲"
 	[[nodiscard]]
 	String ToFixed(float value, int32 decimalPlace);
 
@@ -69,6 +74,7 @@ namespace s3d
 	/// @param decimalPlace 小数点以下の桁数
 	/// @return 文字列
 	/// @remark 小数部の末尾の 0 は削除されません。
+	/// @see @ref float_decimal_places "桁数指定時の丸めと範囲"
 	[[nodiscard]]
 	String ToFixed(double value, int32 decimalPlace);
 

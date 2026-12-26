@@ -157,6 +157,9 @@
     <ClCompile Include="..\Test\Test_StringView.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_FloatFormatter.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_FmtExtension.cpp">
       <Filter>Test</Filter>
     </ClCompile>
