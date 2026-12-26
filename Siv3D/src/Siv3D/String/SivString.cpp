@@ -719,7 +719,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::pair<String, String> String::splitAt(const size_type pos) const
+	String::SplitResult String::splitAt(const size_type pos) const
 	{
 		if (m_string.size() <= pos)
 		{

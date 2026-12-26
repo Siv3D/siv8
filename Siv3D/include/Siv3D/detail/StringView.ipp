@@ -687,7 +687,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr std::pair<StringView, StringView> StringView::splitAt(const size_type pos) const noexcept
+	constexpr StringView::SplitResult StringView::splitAt(const size_type pos) const noexcept
 	{
 		if (m_view.size() <= pos)
 		{

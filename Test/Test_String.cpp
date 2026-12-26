@@ -62,6 +62,8 @@ namespace
 	static_assert(std::same_as<decltype(String{}.append(U'a')), String>);
 	static_assert(std::same_as<decltype(String{} += U'a'), String>);
 	static_assert(std::same_as<decltype(String{} << U'a'), String>);
+	static_assert(std::same_as<decltype(String{}.splitAt(0)), String::SplitResult>);
+	static_assert(not std::is_convertible_v<String::SplitResult, std::pair<String, String>>);
 	static_assert(noexcept(std::declval<const String&>().subview()));
 	static_assert(noexcept(std::declval<String&>().pop_front()));
 	static_assert(noexcept(std::declval<String&>().pop_front_N(1)));
@@ -486,7 +488,15 @@ TEST_CASE("String.slicing_split_and_trim")
 	REQUIRE((parts.size()) == (size_t{ 3 }));
 	CHECK((parts[0].data()) == (csv.data()));
 	CHECK((parts[1].data()) == (csv.data() + 6));
-	CHECK((csv.splitAt(5)) == (std::pair<String, String>{ U"alpha", U",beta," }));
+	CHECK((csv.splitAt(5)) == (String::SplitResult{ .prefix = U"alpha", .suffix = U",beta," }));
+	CHECK((csv.splitAt(0)) == (String::SplitResult{ U"", csv }));
+	CHECK((csv.splitAt(csv.size())) == (String::SplitResult{ csv, U"" }));
+	CHECK((csv.splitAt(String::npos)) == (String::SplitResult{ csv, U"" }));
+	CHECK(String{}.splitAt(0) == String::SplitResult{});
+
+	const auto [prefix, suffix] = String{ u }.splitAt(2);
+	CHECK(prefix == U"a\U0001F600");
+	CHECK(suffix == U"bc");
 
 	const String ml = U"alpha\r\nbeta\rgamma\n";
 	const auto lines = ml.splitLines();

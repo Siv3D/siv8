@@ -45,6 +45,8 @@ namespace
 	static_assert(noexcept(std::declval<StringView>().find_first_not_of(U"a", 0, 1)));
 	static_assert(noexcept(std::declval<StringView>().find_first_not_of(U"a", 0)));
 	static_assert(noexcept(std::declval<StringView>().splitAt(0)));
+	static_assert(std::same_as<decltype(StringView{}.splitAt(0)), StringView::SplitResult>);
+	static_assert(not std::is_convertible_v<StringView::SplitResult, std::pair<StringView, StringView>>);
 	static_assert(std::same_as<decltype(std::declval<StringView>().take(0)), String>);
 	static_assert(std::same_as<decltype(std::declval<StringView>().tail(0)), String>);
 	static_assert(std::same_as<decltype(std::declval<StringView>().drop(0)), String>);
@@ -258,10 +260,11 @@ TEST_CASE("StringView.slicing_split_and_trim")
 	static_assert(sv.drop(99) == U"");
 	static_assert(sv.take_while([](char32 ch) { return ch < U'd'; }) == U"abc");
 	static_assert(sv.drop_while([](char32 ch) { return ch < U'd'; }) == U"def");
-	static_assert(sv.splitAt(0) == std::pair<StringView, StringView>{ U"", U"abcdef" });
-	static_assert(sv.splitAt(2) == std::pair<StringView, StringView>{ U"ab", U"cdef" });
-	static_assert(sv.splitAt(6) == std::pair<StringView, StringView>{ U"abcdef", U"" });
-	static_assert(sv.splitAt(99) == std::pair<StringView, StringView>{ U"abcdef", U"" });
+	static_assert(StringView{}.splitAt(0) == StringView::SplitResult{});
+	static_assert(sv.splitAt(0) == StringView::SplitResult{ U"", sv });
+	static_assert(sv.splitAt(2) == StringView::SplitResult{ .prefix = U"ab", .suffix = U"cdef" });
+	static_assert(sv.splitAt(sv.size()) == StringView::SplitResult{ sv, U"" });
+	static_assert(sv.splitAt(StringView::npos) == StringView::SplitResult{ sv, U"" });
 
 	// Default trimming removes ASCII control + space only (preserves U+3000) and returns owning String
 	const StringView padded{ U"\0 \t\r\n\u3000core\u3000\x7F\x9F ", 14 };
@@ -288,7 +291,7 @@ TEST_CASE("StringView.slicing_split_and_trim")
 	CHECK((droppedWhile) == (U",beta  "));
 
 	const StringView coreView = StringView{ owner }.substr(2, 10);
-	const auto [splitL, splitR] = coreView.splitAt(5);
+	const auto [splitL, splitR] = StringView{ owner }.substr(2, 10).splitAt(5);
 	CHECK((splitL) == (U"alpha"));
 	CHECK((splitR) == (U",beta"));
 	CHECK((splitL.data()) == (owner.data() + 2));

@@ -56,4 +56,20 @@ namespace s3d
 	{
 		detail::FormatTupleElements(formatData, pair.first, pair.second);
 	}
+
+	inline void Formatter(FormatData& formatData, const String::SplitResult& result)
+	{
+		detail::FormatTupleElements(formatData, result.prefix, result.suffix);
+	}
+
+	inline void Formatter(FormatData& formatData, const StringView::SplitResult& result)
+	{
+		detail::FormatTupleElements(formatData, result.prefix, result.suffix);
+	}
+
+	template <Concept::FloatingPoint Float>
+	void Formatter(FormatData& formatData, const SinCosResult<Float>& result)
+	{
+		detail::FormatTupleElements(formatData, result.sin, result.cos);
+	}
 }

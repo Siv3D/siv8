@@ -21,7 +21,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		constexpr std::pair<float, float> SinCos(const float angleRadians) noexcept
+		constexpr SinCosResult<float> SinCos(const float angleRadians) noexcept
 		{
 			float quotient = (Math::InvTwoPiF * angleRadians);
 
@@ -56,7 +56,7 @@ namespace s3d
 			return{ sin, cos };
 		}
 
-		constexpr std::pair<float, float> SinCos(const double angleRadians) noexcept
+		constexpr SinCosResult<float> SinCos(const double angleRadians) noexcept
 		{
 			double quotient = (Math::InvTwoPi * angleRadians);
 

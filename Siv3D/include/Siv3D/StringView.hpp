@@ -1546,12 +1546,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置で文字列を分割します。
-		/// @param pos 位置
-		/// @return 分割された前方と後方の文字列ビューのペア。pos が文字列の長さ以上の場合 `{ *this, U"" }`
+		struct SplitResult;
+
+		/// @brief 指定した位置で文字列を 2 つに分割します。
+		/// @param pos 後半の先頭位置（0 から始まる UTF-32 コード単位のインデックス）
+		/// @return 前半と後半の文字列ビュー。pos が文字列の長さ以上の場合は `{ *this, U"" }`
 		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
-		constexpr std::pair<StringView, StringView> splitAt(size_type pos) const noexcept;
+		constexpr SplitResult splitAt(size_type pos) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1917,6 +1919,20 @@ namespace s3d
 		static void ThrowRepeatLengthError();
 
 		string_view_type m_view;
+	};
+
+	/// @brief StringView::splitAt() で分割した 2 つの文字列ビュー
+	struct StringView::SplitResult
+	{
+		/// @brief 分割位置より前の文字列ビュー
+		StringView prefix;
+
+		/// @brief 分割位置から末尾までの文字列ビュー
+		StringView suffix;
+
+		/// @brief 前半と後半がそれぞれ等しいかを返します。
+		[[nodiscard]]
+		constexpr bool operator ==(const SplitResult&) const = default;
 	};
 
 	inline namespace Literals

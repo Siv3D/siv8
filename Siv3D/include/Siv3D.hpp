@@ -194,6 +194,7 @@
 
 // 数学関数と数値計算
 # include <Siv3D/MathConstants.hpp> // 円周率などの数学定数（Math::Pi）と度からラジアンへの変換（_deg）
+# include <Siv3D/SinCosResult.hpp> // 正弦と余弦をまとめた計算結果
 # include <Siv3D/Math.hpp> // 三角関数・指数・対数・丸めなどの数学関数
 # include <Siv3D/FastMath.hpp> // 正弦・余弦・逆平方根の高速近似
 # include <Siv3D/QuarterArcTable.hpp> // 4 分の 1 円弧上の単位ベクトル表

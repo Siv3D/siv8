@@ -26,3 +26,19 @@ TEST_CASE("TupleFormatter")
 	CHECK(Format(pair) == U"(\"abc\", 'あ')");
 	CHECK(Format(std::tuple{ 1, pair }) == U"(1, (\"abc\", 'あ'))");
 }
+
+TEST_CASE("TupleFormatter.splitAt")
+{
+	const String text = U"a\"\nb";
+	const StringView expected = UR"(("a\"", "\nb"))";
+	CHECK(Format(text.splitAt(2)) == expected);
+	CHECK(Format(StringView{ text }.splitAt(2)) == expected);
+	CHECK(Format(U"abc"_sv.splitAt(3)) == UR"(("abc", ""))");
+}
+
+TEST_CASE("TupleFormatter.SinCos")
+{
+	CHECK(Format(Math::SinCos(0)) == U"(0, 1)");
+	const auto result = FastMath::SinCos(0.5);
+	CHECK(Format(result) == Format(U"(", result.sin, U", ", result.cos, U")"));
+}

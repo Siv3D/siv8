@@ -505,8 +505,8 @@ namespace s3d
 				{
 					const float angle = (StartAngle + Math::TwoPiF * angularIndex / angularDivisions);
 					const auto sinCos = FastMath::SinCos(angle);
-					const float x = (radius * sinCos.second);
-					const float y = (radius * sinCos.first);
+					const float x = (radius * sinCos.cos);
+					const float y = (radius * sinCos.sin);
 					const Float2 normalizedPos{ x, y };
 
 					mesh.vertices[ringOffset + angularIndex].set(

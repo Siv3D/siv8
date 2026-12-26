@@ -539,14 +539,43 @@ TEMPLATE_TEST_CASE("Math::SinCos", "", int32, float, double, long double)
 {
 	using T = TestType;
 	using Float = std::conditional_t<Concept::Integral<T>, double, T>;
-	static_assert(std::same_as<decltype(Math::SinCos(T{})), std::pair<Float, Float>>);
+	using R = SinCosResult<Float>;
+	static_assert(std::same_as<decltype(Math::SinCos(T{})), R>);
 	static_assert(noexcept(Math::SinCos(T{})));
+	static_assert(std::is_aggregate_v<R>);
+	static_assert(not std::is_convertible_v<R, std::pair<Float, Float>>);
+	static_assert(R{ 0, 1 } == R{ 0, 1 });
+	static_assert(R{ 0, 1 } != R{ 1, 1 });
+	static_assert(R{ 0, 1 } != R{ 0, -1 });
+
 	for (const T angle : { T{ -2 }, T{ 0 }, T{ 1 }, T{ 5 } })
 	{
-		const auto [s, c] = Math::SinCos(angle);
+		const auto result = Math::SinCos(angle);
+		const auto [s, c] = result;
+		CHECK(result.sin == s);
+		CHECK(result.cos == c);
 		CHECK(s == std::sin(angle));
 		CHECK(c == std::cos(angle));
 	}
+}
+
+TEMPLATE_TEST_CASE("FastMath::SinCos", "", float, double)
+{
+	using T = TestType;
+	static_assert(std::same_as<decltype(FastMath::SinCos(T{})), SinCosResult<float>>);
+	static_assert(noexcept(FastMath::SinCos(T{})));
+	static_assert(FastMath::SinCos(T{}) == SinCosResult<float>{ 0.0f, 1.0f });
+
+	for (const T angle : { T{ -2 }, T{ 0 }, T{ 1 }, T{ 5 } })
+	{
+		const auto [s, c] = FastMath::SinCos(angle);
+		CHECK(std::abs(s - std::sin(angle)) <= 1e-6);
+		CHECK(std::abs(c - std::cos(angle)) <= 1e-6);
+	}
+
+	// Converting to float before reducing the angle would lose the quarter radian.
+	constexpr double turns = (Math::TwoPi * (1 << 20));
+	static_assert(FastMath::SinCos(turns + 0.25) == FastMath::SinCos(0.25));
 }
 
 TEMPLATE_TEST_CASE("Math::NormalizeAngle.half-open intervals", "", float, double)

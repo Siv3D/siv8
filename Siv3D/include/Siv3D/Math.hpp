@@ -17,6 +17,7 @@
 # include "Common.hpp"
 # include "Error.hpp"
 # include "MathConstants.hpp"
+# include "SinCosResult.hpp"
 # include "Utility.hpp"
 # include "BigInt.hpp"
 # include "BigFloat.hpp"
@@ -356,7 +357,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ラジアン角の正弦と余弦を `auto [s, c] = Math::SinCos(angle);` で取得できます。
-		/// @return 正弦、余弦の順のペア。浮動小数点数では入力の型、整数では double の値を返します。
+		/// @return 正弦と余弦を格納した `SinCosResult<Float>`。`Float` は浮動小数点数を渡すと入力と同じ型、整数を渡すと `double` です。
 		inline constexpr auto SinCos = detail::SinCos_impl{};
 
 		////////////////////////////////////////////////////////////////

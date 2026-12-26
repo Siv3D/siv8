@@ -567,6 +567,7 @@
 		F9070CB72B9F175000383E4D /* Error.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BDE2B9F175000383E4D /* Error.hpp */; };
 		F9070CB82B9F175000383E4D /* EscapedFormatter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BDF2B9F175000383E4D /* EscapedFormatter.hpp */; };
 		F9070CB92B9F175000383E4D /* FastMath.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BE02B9F175000383E4D /* FastMath.hpp */; };
+		50AF5AD8CF164CD2BDC58D55 /* SinCosResult.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 50AF5AD8CF164CD2BDC58D56 /* SinCosResult.hpp */; };
 		F9070CBA2B9F175000383E4D /* FileChangeAction.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BE12B9F175000383E4D /* FileChangeAction.hpp */; };
 		F9070CBB2B9F175000383E4D /* FileSystem.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BE22B9F175000383E4D /* FileSystem.hpp */; };
 		F9070CBC2B9F175000383E4D /* FloatFormatter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070BE32B9F175000383E4D /* FloatFormatter.hpp */; };
@@ -3994,6 +3995,7 @@
 		F9070BDE2B9F175000383E4D /* Error.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Error.hpp; sourceTree = "<group>"; };
 		F9070BDF2B9F175000383E4D /* EscapedFormatter.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = EscapedFormatter.hpp; sourceTree = "<group>"; };
 		F9070BE02B9F175000383E4D /* FastMath.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FastMath.hpp; sourceTree = "<group>"; };
+		50AF5AD8CF164CD2BDC58D56 /* SinCosResult.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SinCosResult.hpp; sourceTree = "<group>"; };
 		F9070BE12B9F175000383E4D /* FileChangeAction.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FileChangeAction.hpp; sourceTree = "<group>"; };
 		F9070BE22B9F175000383E4D /* FileSystem.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FileSystem.hpp; sourceTree = "<group>"; };
 		F9070BE32B9F175000383E4D /* FloatFormatter.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FloatFormatter.hpp; sourceTree = "<group>"; };
@@ -8835,6 +8837,7 @@
 				B5EACFA140224D61B0CA57D3 /* SimdFloat4.hpp */,
 				F9E5FC2B2BC15AEE0081A4F7 /* SIMDMath.hpp */,
 				F902E1092EA8B368002C6B92 /* SimpleGUI.hpp */,
+				50AF5AD8CF164CD2BDC58D56 /* SinCosResult.hpp */,
 				F9712A542C289A5C0049CC26 /* Smooth.hpp */,
 				F9070C222B9F175000383E4D /* SpecialFolder.hpp */,
 				F998815F2F40B5FD00C8991D /* Spline.hpp */,
@@ -15543,6 +15546,7 @@
 				F980C42E2C00D2B500A86B68 /* SamplerState.hpp in Headers */,
 				F986FA532BCFB53B006A4C0F /* svpsinfo.h in Headers */,
 				F9070CB92B9F175000383E4D /* FastMath.hpp in Headers */,
+				50AF5AD8CF164CD2BDC58D55 /* SinCosResult.hpp in Headers */,
 				F986055C2BD203D4006A4C0F /* muParserBase.h in Headers */,
 				F98605E82BE50394006A4C0F /* FallbackNameList.hpp in Headers */,
 				F9070CC22B9F175000383E4D /* FormatLiteral.hpp in Headers */,

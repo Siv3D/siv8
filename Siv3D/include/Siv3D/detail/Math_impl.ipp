@@ -3552,7 +3552,7 @@ namespace s3d
 				[[nodiscard]]
 				static auto operator ()(const Concept::Number auto angle) noexcept
 				{
-					return std::pair{ std::sin(angle), std::cos(angle) };
+					return SinCosResult{ std::sin(angle), std::cos(angle) };
 				}
 			};
 

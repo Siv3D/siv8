@@ -941,6 +941,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\SimpleGUI\SimpleProgressBar.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SimpleGUI\SimpleTooltip.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SimpleGUI\SimpleTooltip.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\SinCosResult.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Smooth.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SpecialFolder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Spline.hpp" />
