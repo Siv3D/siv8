@@ -17,8 +17,9 @@ provides appearance recipes for all pattern types.
 4. Compare the left and middle panels. The middle rectangle is assembled from
    three primitives and has a cyan marker at the seam. Compare pattern features
    on either side of that marker.
-5. Compare the left and right panels during translation. Both outlines move to
-   the same place, but only the left panel moves the pattern's coordinate system.
+5. Compare the left and right panels during translation. Toggle `Move origin`
+   to shift the pattern with the geometry in the right panel. Repeat with the
+   other transforms while the animation is paused.
 
 ## Expected results
 
@@ -29,9 +30,9 @@ provides appearance recipes for all pattern types.
   the pattern with its geometry in the left and middle panels. Local and camera
   modes produce the same result. Clipping to each viewport does not shift the
   pattern origin or affect the labels and neighboring panels.
-- In the right panel, the moving geometry samples different parts of a pattern
-  that stays anchored to the panel's drawing coordinates. This difference is
-  intentional: changing shape coordinates does not create a new pattern origin.
+- With `Move origin` off, the right panel moves the geometry through a pattern
+  anchored to the panel's drawing coordinates. With it on, the right panel
+  matches the left. The same nonzero offset applies in both cases.
 - Pause animation to compare individual dots, grid intersections, or triangle
   corners. Narrow features may change antialiasing under deformation; they should
   not visibly slide across the geometry in the left/middle panels.
@@ -45,19 +46,19 @@ provides appearance recipes for all pattern types.
 
 namespace
 {
-	PatternParameters MakePattern(const size_t type)
+	PatternParameters MakePattern(const size_t type, const Vec2 origin)
 	{
 		const ColorF primary{ 0.3, 0.9, 0.75 };
 		const ColorF background{ 0.08, 0.15, 0.23 };
 		const Vec2 offset{ 0.13, 0.23 };
 		switch (type)
 		{
-		case 0: return Pattern::PolkaDot{ primary, background, 24, 0.5, 17_deg, offset };
-		case 1: return Pattern::Stripe{ primary, background, 24, 0.4, 17_deg, offset };
-		case 2: return Pattern::Grid{ primary, background, 24, 0.3, 17_deg, offset };
-		case 3: return Pattern::Checker{ primary, background, 24, 1, 1, 17_deg, offset };
-		case 4: return Pattern::Triangle{ primary, background, 24, 17_deg, offset };
-		default: return Pattern::HexGrid{ primary, background, 24, 0.4, 17_deg, offset };
+		case 0: return Pattern::PolkaDot{ primary, background, 24, 0.5, 17_deg, offset, origin };
+		case 1: return Pattern::Stripe{ primary, background, 24, 0.4, 17_deg, offset, origin };
+		case 2: return Pattern::Grid{ primary, background, 24, 0.3, 17_deg, offset, origin };
+		case 3: return Pattern::Checker{ primary, background, 24, 1, 1, 17_deg, offset, origin };
+		case 4: return Pattern::Triangle{ primary, background, 24, 17_deg, offset, origin };
+		default: return Pattern::HexGrid{ primary, background, 24, 0.4, 17_deg, offset, origin };
 		}
 	}
 }
@@ -73,7 +74,7 @@ void Main()
 	const std::array<StringView, 5> modes{
 		U"Translate", U"Rotate", U"Stretch", U"Reflect", U"Shear" };
 	size_t type = 0, mode = 0;
-	bool animate = true, camera = false;
+	bool animate = true, camera = false, moveOrigin = false;
 	double time = 0.0;
 
 	while (System::Update())
@@ -106,6 +107,7 @@ void Main()
 		}
 		SimpleGUI::CheckBox(animate, U"Animate", Vec2{ 700, 110 });
 		SimpleGUI::CheckBox(camera, U"Camera", Vec2{ 840, 110 });
+		SimpleGUI::CheckBox(moveOrigin, U"Move origin", Vec2{ 740, 648 });
 		if (SimpleGUI::Button(U"Reset", Vec2{ 980, 110 }, 100.0))
 		{
 			time = 0.0;
@@ -128,7 +130,7 @@ void Main()
 		case 4: linear = Mat3x2::ShearX(0.7 * std::sin(time)); break;
 		default: break;
 		}
-		const auto pattern = MakePattern(type);
+		const auto fixed = MakePattern(type, Vec2{ 0, 0 });
 		const std::array<StringView, 3> labels{
 			U"Move drawing coordinates", U"Same, split into 3 primitives", U"Move geometry coordinates" };
 		for (int32 column = 0; column < 3; ++column)
@@ -140,6 +142,7 @@ void Main()
 				const ScopedViewport2D viewport{ x, 205, 340, 390 };
 				// Geometry translation is deliberately before the same linear transform.
 				const Vec2 geometryShift = (column == 2) ? shift : Vec2{ 0, 0 };
+				const auto pattern = ((column == 2) && moveOrigin) ? MakePattern(type, shift) : fixed;
 				const Mat3x2 matrix = ((column == 2) ? linear
 					: (Mat3x2::Translate(shift) * linear)).translated(170, 195);
 				const Transformer2D transform{ matrix, camera
@@ -157,7 +160,7 @@ void Main()
 				}
 				Circle{ Vec2{ 0, 85 } + geometryShift, 20 }.draw(pattern);
 			}
-			font(column == 2 ? U"Pattern origin stays in the panel."
+			font(column == 2 ? (moveOrigin ? U"Origin follows the geometry." : U"Pattern origin stays in the panel.")
 				: U"Pattern follows the coordinate transform.").draw(x, 610);
 		}
 		font(U"Space: pause / resume. Pattern angle and offset are fixed in this sample.")

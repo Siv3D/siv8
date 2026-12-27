@@ -15,6 +15,13 @@ galleries live in [PatternCollection.md](../../Test/Manual/PatternCollection.md)
   coordinate space share a continuous pattern: moving a shape's center moves
   geometry *through* the pattern, whereas `Transformer2D` transforms geometry
   and pattern together.
+- For `Checker`, `Grid`, `HexGrid`, `PolkaDot`, `Stripe`, and `Triangle`,
+  the material coordinates are `Rotate(-angle) * (pos - origin) / scale - offset`.
+  Use `origin` to anchor the pattern to a corner in drawing coordinates.
+  Use `offset` to slide a second layer by a fraction of a cell, even as the
+  pattern rotates or changes size. For example, a grid intersection or dot
+  center lands on `origin` with `offset = { 0.5, 0.5 }`. Both translations
+  share the existing UV transform and require no additional shader parameters.
 - `VS_Pattern` (`2d_pattern.vs` on D3D11) copies the untransformed drawing
   position into the existing `float2 uv` varying while transforming vertex clip
   position with the standard homogeneous `Mat3x3`

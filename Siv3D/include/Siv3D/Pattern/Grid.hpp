@@ -40,23 +40,18 @@ namespace s3d
 			double angle = 0.0_deg;
 
 			/// @brief 模様の軸に沿った移動量です。格子の間隔を 1 として指定します。
-			/// @remark 既定では (10, 10) に交点があります。`offset = { 0.5, 0.5 }` で原点にも交点を置けます。
+			/// @remark 既定では (10, 10) に交点があります。`offset = { 0.5, 0.5 }` で `origin` に交点を置けます。
 			Vec2 offset{ 0, 0 };
+
+			/// @brief 格子の基準点です。描画座標で指定します。
+			Vec2 origin{ 0, 0 };
 
 			/// @brief 格子模様の描画パラメータに変換します。
 			/// @return 格子線の色、幅、配置と背景色を格納した描画パラメータ
 			[[nodiscard]]
-			operator PatternParameters() const noexcept
-			{
-				return{
-					.primaryColor = primary.toFloat4(),
-					.backgroundColor = background.toFloat4(),
-					.uvTransform = Mat3x2::Rotate(-angle).scaled(1.0 / scale).translated(-offset),
-					.param0 = (static_cast<float>(thicknessScale) * 0.5f),
-					.param1 = 0.0f,
-					.type = PatternType::Grid
-				};
-			}
+			operator PatternParameters() const noexcept;
 		};
 	}
 }
+
+# include "Grid.ipp"

@@ -2790,7 +2790,10 @@
 		F9D41B642C534D8900290998 /* LinePattern.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B632C534D8900290998 /* LinePattern.hpp */; };
 		F9D41B672C534DA900290998 /* SivLinePattern.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D41B652C534DA900290998 /* SivLinePattern.cpp */; };
 		F9D41B822C56057700290998 /* Checker.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B782C56057700290998 /* Checker.hpp */; };
+		464CD56DD3EE4E1D96A25DBD /* Checker.ipp in Headers */ = {isa = PBXBuildFile; fileRef = D44DCD5E6F77436DB395EA6C /* Checker.ipp */; };
+		39A910A5D0E34ABCBE2CC833 /* Grid.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 5AAD91AD874D4D45AFFBB957 /* Grid.ipp */; };
 		F9D41B842C56057700290998 /* HexGrid.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7A2C56057700290998 /* HexGrid.hpp */; };
+		4555817173564EB1A13B93E0 /* HexGrid.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 8B316C249A794A2DABB5CFFC /* HexGrid.ipp */; };
 		F9D41B852C56057700290998 /* PatternParameters.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7B2C56057700290998 /* PatternParameters.hpp */; };
 		F9D41B862C56057700290998 /* PatternParameters.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7C2C56057700290998 /* PatternParameters.ipp */; };
 		7CBB67B7DDE64F26D9F44875 /* Weave.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 1E8E54E0B60876A02BBAF9E1 /* Weave.ipp */; };
@@ -2809,8 +2812,11 @@
 		ACE8B9A060E0D410644D780D /* Halftone.ipp in Headers */ = {isa = PBXBuildFile; fileRef = EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */; };
 		F9D41B872C56057700290998 /* PatternType.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7D2C56057700290998 /* PatternType.hpp */; };
 		F9D41B882C56057700290998 /* PolkaDot.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7E2C56057700290998 /* PolkaDot.hpp */; };
+		F45B8E121062441F96A1971B /* PolkaDot.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 27E46DA0FB0540A589F65BF9 /* PolkaDot.ipp */; };
 		F9D41B892C56057700290998 /* Stripe.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7F2C56057700290998 /* Stripe.hpp */; };
+		6E3B9440509D404693CA5D5E /* Stripe.ipp in Headers */ = {isa = PBXBuildFile; fileRef = D2DAC2A245E0472899D6B4C5 /* Stripe.ipp */; };
 		F9D41B8A2C56057700290998 /* Triangle.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B802C56057700290998 /* Triangle.hpp */; };
+		A565058965EA433486DE59DA /* Triangle.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 85D3CDE75106442386A72546 /* Triangle.ipp */; };
 		F9D41CE32C9972D800290998 /* SivGrid.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D41CE12C9972D800290998 /* SivGrid.cpp */; };
 		F9D41CE52C9972EC00290998 /* Choice.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41CE42C9972EC00290998 /* Choice.ipp */; };
 		F9D41CE72C99730500290998 /* Choice.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41CE62C99730500290998 /* Choice.hpp */; };
@@ -6326,8 +6332,11 @@
 		F9D41B632C534D8900290998 /* LinePattern.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = LinePattern.hpp; sourceTree = "<group>"; };
 		F9D41B652C534DA900290998 /* SivLinePattern.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivLinePattern.cpp; sourceTree = "<group>"; };
 		F9D41B782C56057700290998 /* Checker.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Checker.hpp; sourceTree = "<group>"; };
+		D44DCD5E6F77436DB395EA6C /* Checker.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Checker.ipp; sourceTree = "<group>"; };
 		F9D41B792C56057700290998 /* Grid.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Grid.hpp; sourceTree = "<group>"; };
+		5AAD91AD874D4D45AFFBB957 /* Grid.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Grid.ipp; sourceTree = "<group>"; };
 		F9D41B7A2C56057700290998 /* HexGrid.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = HexGrid.hpp; sourceTree = "<group>"; };
+		8B316C249A794A2DABB5CFFC /* HexGrid.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = HexGrid.ipp; sourceTree = "<group>"; };
 		F9D41B7B2C56057700290998 /* PatternParameters.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PatternParameters.hpp; sourceTree = "<group>"; };
 		F9D41B7C2C56057700290998 /* PatternParameters.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PatternParameters.ipp; sourceTree = "<group>"; };
 		1E8E54E0B60876A02BBAF9E1 /* Weave.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Weave.ipp; sourceTree = "<group>"; };
@@ -6346,8 +6355,11 @@
 		EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Halftone.ipp; sourceTree = "<group>"; };
 		F9D41B7D2C56057700290998 /* PatternType.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PatternType.hpp; sourceTree = "<group>"; };
 		F9D41B7E2C56057700290998 /* PolkaDot.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolkaDot.hpp; sourceTree = "<group>"; };
+		27E46DA0FB0540A589F65BF9 /* PolkaDot.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolkaDot.ipp; sourceTree = "<group>"; };
 		F9D41B7F2C56057700290998 /* Stripe.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Stripe.hpp; sourceTree = "<group>"; };
+		D2DAC2A245E0472899D6B4C5 /* Stripe.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Stripe.ipp; sourceTree = "<group>"; };
 		F9D41B802C56057700290998 /* Triangle.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Triangle.hpp; sourceTree = "<group>"; };
+		85D3CDE75106442386A72546 /* Triangle.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Triangle.ipp; sourceTree = "<group>"; };
 		F9D41CE12C9972D800290998 /* SivGrid.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivGrid.cpp; sourceTree = "<group>"; };
 		F9D41CE42C9972EC00290998 /* Choice.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Choice.ipp; sourceTree = "<group>"; };
 		F9D41CE62C99730500290998 /* Choice.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Choice.hpp; sourceTree = "<group>"; };
@@ -14161,8 +14173,11 @@
 			isa = PBXGroup;
 			children = (
 				F9D41B782C56057700290998 /* Checker.hpp */,
+				D44DCD5E6F77436DB395EA6C /* Checker.ipp */,
 				F9D41B792C56057700290998 /* Grid.hpp */,
+				5AAD91AD874D4D45AFFBB957 /* Grid.ipp */,
 				F9D41B7A2C56057700290998 /* HexGrid.hpp */,
+				8B316C249A794A2DABB5CFFC /* HexGrid.ipp */,
 				F9D41B7B2C56057700290998 /* PatternParameters.hpp */,
 				F9D41B7C2C56057700290998 /* PatternParameters.ipp */,
 				1E8E54E0B60876A02BBAF9E1 /* Weave.ipp */,
@@ -14181,6 +14196,7 @@
 				EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */,
 				F9D41B7D2C56057700290998 /* PatternType.hpp */,
 				F9D41B7E2C56057700290998 /* PolkaDot.hpp */,
+				27E46DA0FB0540A589F65BF9 /* PolkaDot.ipp */,
 				C94BD36A8015474EA6324EE2 /* Halftone.hpp */,
 				D845EB69276147C8B56FC102 /* Wave.hpp */,
 				E928752BE27A427C911BFA02 /* Ripple.hpp */,
@@ -14196,7 +14212,9 @@
 				325A1516A07E4D289F0843EE /* Scales.hpp */,
 				9BC76D220AF94ABA8F4BB1D1 /* PolarGrid.hpp */,
 				F9D41B7F2C56057700290998 /* Stripe.hpp */,
+				D2DAC2A245E0472899D6B4C5 /* Stripe.ipp */,
 				F9D41B802C56057700290998 /* Triangle.hpp */,
+				85D3CDE75106442386A72546 /* Triangle.ipp */,
 			);
 			path = Pattern;
 			sourceTree = "<group>";
@@ -15370,6 +15388,7 @@
 				F97202F92BEDF2D9000E21DD /* TextureFilter.hpp in Headers */,
 				F986FA9D2BCFB53B006A4C0F /* ttnameid.h in Headers */,
 				F9D41B822C56057700290998 /* Checker.hpp in Headers */,
+				464CD56DD3EE4E1D96A25DBD /* Checker.ipp in Headers */,
 				F9070C712B9F175000383E4D /* ParseInt.ipp in Headers */,
 				F9ED45CA2CC2B08F006BA10F /* ScreenCapture.hpp in Headers */,
 				F9070EF42B9F1C8900383E4D /* posix_thread.h in Headers */,
@@ -15981,6 +16000,7 @@
 				F986FA942BCFB53B006A4C0F /* ftsnames.h in Headers */,
 				F980C41E2C004B3000A86B68 /* MSAASampleCount.hpp in Headers */,
 				F9D41B882C56057700290998 /* PolkaDot.hpp in Headers */,
+				F45B8E121062441F96A1971B /* PolkaDot.ipp in Headers */,
 				C94BD36A8015474EA6324EE1 /* Halftone.hpp in Headers */,
 				E928752BE27A427C911BFA01 /* Ripple.hpp in Headers */,
 				AC39F10246D748B290BDF001 /* Weave.hpp in Headers */,
@@ -16186,6 +16206,7 @@
 				F986008D2BCFBB53006A4C0F /* SkTypeTraits.h in Headers */,
 				F9070CDF2B9F175100383E4D /* Number.hpp in Headers */,
 				F9D41B8A2C56057700290998 /* Triangle.hpp in Headers */,
+				A565058965EA433486DE59DA /* Triangle.ipp in Headers */,
 				F933AD762E54A375005624D7 /* resolve-shape-geometry.h in Headers */,
 				F933AD772E54A375005624D7 /* msdf-error-correction.h in Headers */,
 				F933AD782E54A375005624D7 /* MSDFErrorCorrection.h in Headers */,
@@ -16392,6 +16413,8 @@
 				F986FA862BCFB53B006A4C0F /* ftlcdfil.h in Headers */,
 				F98605942BE33124006A4C0F /* ICursorStyle.hpp in Headers */,
 				F9D41B842C56057700290998 /* HexGrid.hpp in Headers */,
+				4555817173564EB1A13B93E0 /* HexGrid.ipp in Headers */,
+				39A910A5D0E34ABCBE2CC833 /* Grid.ipp in Headers */,
 				F9070C402B9F175000383E4D /* AlignedAllocator.ipp in Headers */,
 				F9070CF42B9F175100383E4D /* RandomDuration.hpp in Headers */,
 				F9528C322BBF026F00222F45 /* zstd_ldm.h in Headers */,
@@ -16643,6 +16666,7 @@
 				F98600792BCFBB53006A4C0F /* SkLoadUserConfig.h in Headers */,
 				F986FA482BCFB53B006A4C0F /* svfntfmt.h in Headers */,
 				F9D41B892C56057700290998 /* Stripe.hpp in Headers */,
+				6E3B9440509D404693CA5D5E /* Stripe.ipp in Headers */,
 				4DD1F39BDF124D218F676F22 /* EarcutIndices.hpp in Headers */,
 				F951225A2CB8239800151291 /* Triangulate.hpp in Headers */,
 				39B3AD1C55BA5177BC9C80F6 /* PolygonValidation.hpp in Headers */,

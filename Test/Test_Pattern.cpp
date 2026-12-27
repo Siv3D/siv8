@@ -86,6 +86,46 @@ TEST_CASE("PatternParameters.effect_constants")
 	CHECK(constants.patternExtraParams == Float4{ 0, 0, 0, 0 });
 }
 
+TEST_CASE("Pattern.origin_and_offset")
+{
+	const Vec2 offset{ 0.375, -0.25 };
+	const auto check = [&](auto paint, const PatternType type)
+	{
+		CAPTURE(static_cast<int32>(type));
+		// The final argument of existing aggregate initializers is still in pattern units.
+		CHECK(paint.offset == offset);
+		CHECK(paint.origin == Vec2{ 0, 0 });
+		const PatternParameters original = paint;
+		CHECK(original.type == type);
+
+		for (const Vec2 origin : { Vec2{ 0, 0 }, Vec2{ -37.5, 23 } })
+		{
+			paint.origin = origin;
+			const PatternParameters packed = paint;
+			if (origin.isZero())
+			{
+				CHECK(packed.uvTransform == original.uvTransform);
+			}
+			CHECK(packed.param0 == original.param0);
+			CHECK(packed.param1 == original.param1);
+			for (const Vec2 cell : { Vec2{ 0, 0 }, Vec2{ -2, 3 }, Vec2{ 1, -4 } })
+			{
+				const Vec2 point = (origin + (cell * paint.scale).rotated(paint.angle));
+				const Vec2 uv = packed.uvTransform.transformPoint(point);
+				CHECK(uv.x == Catch::Approx(cell.x - offset.x).margin(0.00001));
+				CHECK(uv.y == Catch::Approx(cell.y - offset.y).margin(0.00001));
+			}
+		}
+	};
+
+	check(Pattern::Checker{ {}, {}, 24, 1, 0.5, 17_deg, offset }, PatternType::Checker);
+	check(Pattern::Grid{ {}, {}, 20, 0.4, -31_deg, offset }, PatternType::Grid);
+	check(Pattern::HexGrid{ {}, {}, 16, 0.5, 90_deg, offset }, PatternType::HexGrid);
+	check(Pattern::PolkaDot{ {}, {}, 24, 0.6, 17_deg, offset }, PatternType::PolkaDot);
+	check(Pattern::Stripe{ {}, {}, 20, 0.5, -31_deg, offset }, PatternType::Stripe);
+	check(Pattern::Triangle{ {}, {}, 16, 90_deg, offset }, PatternType::Triangle);
+}
+
 TEST_CASE("Pattern.halftone_packing")
 {
 	const Pattern::Halftone defaults;
@@ -1121,6 +1161,9 @@ TEST_CASE("Pattern.checker_and_polka_dot_filtering")
 			.offset = { 0.5 / 16, 0.5 / 16 } });
 		RectF{ 48, 32, 16, 16 }.draw(Pattern::PolkaDot{ .scale = 16, .radiusScale = 0.125,
 			.offset = { 1.0 / 16, 1.0 / 16 } });
+		// The dot center is half a cell from the drawing-space origin.
+		RectF{ 64, 32, 16, 16 }.draw(Pattern::PolkaDot{ .scale = 16, .radiusScale = 0.125,
+			.origin = { 65, 33 } });
 		for (const int32 x : { 120, 152 })
 		{
 			RectF{ x - 8, 40, 16, 16 }.draw(Pattern::Halftone{
@@ -1148,6 +1191,7 @@ TEST_CASE("Pattern.checker_and_polka_dot_filtering")
 		for (const int32 x : { 56, 57 })
 		{
 			CHECK(Abs(int32(frame.image[y][x].r) - 128) <= 1);
+			CHECK(Abs(int32(frame.image[y][x + 16].r) - 128) <= 1);
 		}
 	}
 }

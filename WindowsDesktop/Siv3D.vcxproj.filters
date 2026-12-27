@@ -4875,6 +4875,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\PolkaDot.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\PolkaDot.ipp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Halftone.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
@@ -4968,16 +4971,31 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Stripe.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Stripe.ipp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Grid.hpp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Grid.ipp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Checker.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Checker.ipp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Triangle.hpp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Triangle.ipp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\HexGrid.hpp">
+      <Filter>include\Siv3D\Pattern</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\HexGrid.ipp">
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Smooth.hpp">

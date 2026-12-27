@@ -44,20 +44,15 @@ namespace s3d
 			/// @remark `angle` が 0 のとき、正の値で右に移動します。`offset.y` は描画に影響しません。
 			Vec2 offset{ 0, 0 };
 
+			/// @brief 隣り合う帯の中間を通る基準点です。描画座標で指定します。
+			Vec2 origin{ 0, 0 };
+
 			/// @brief 縞模様の描画パラメータに変換します。
 			/// @return 帯の色、幅、配置と背景色を格納した描画パラメータ
 			[[nodiscard]]
-			operator PatternParameters() const noexcept
-			{
-				return{
-					.primaryColor = primary.toFloat4(),
-					.backgroundColor = background.toFloat4(),
-					.uvTransform = Mat3x2::Rotate(-angle).scaled(1.0 / scale).translated(-offset),
-					.param0 = (static_cast<float>(thicknessScale) * 0.5f),
-					.param1 = 0.0f,
-					.type = PatternType::Stripe
-				};
-			}
+			operator PatternParameters() const noexcept;
 		};
 	}
 }
+
+# include "Stripe.ipp"

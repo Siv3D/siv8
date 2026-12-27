@@ -24,21 +24,21 @@ namespace s3d
 	{
 		// Rotate and scale about a drawing-space origin, rounding only the final coefficients.
 		[[nodiscard]]
-		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invX, const double invY) noexcept
+		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invX, const double invY, const Vec2 offset = { 0, 0 }) noexcept
 		{
 			const double c = std::cos(angle);
 			const double s = std::sin(angle);
 			return{
 				static_cast<float>(c * invX), static_cast<float>(-s * invY),
 				static_cast<float>(s * invX), static_cast<float>(c * invY),
-				static_cast<float>(-(origin.x * c + origin.y * s) * invX),
-				static_cast<float>(-(-origin.x * s + origin.y * c) * invY) };
+				static_cast<float>(-(origin.x * c + origin.y * s) * invX - offset.x),
+				static_cast<float>(-(-origin.x * s + origin.y * c) * invY - offset.y) };
 		}
 
 		[[nodiscard]]
-		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invPitch) noexcept
+		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invPitch, const Vec2 offset = { 0, 0 }) noexcept
 		{
-			return MakePatternUVTransform(origin, angle, invPitch, invPitch);
+			return MakePatternUVTransform(origin, angle, invPitch, invPitch, offset);
 		}
 
 		// Keep every seed bit in finite, exactly representable floats.
@@ -53,6 +53,8 @@ namespace s3d
 	/// @pre 組み込みの模様には、各項目の範囲を満たす有限値を指定してください。
 	/// @remark ローカル・カメラ変換前の共通の描画座標を基準とし、模様も図形と同じ変換を受けます。
 	/// 図形ごとの原点は設定されません。図形の座標自体を変更する操作は、模様の原点を移動しません。
+	/// @remark `origin` と `offset` を併用できる模様では、`origin` を描画座標で指定し、
+	/// そこから模様の軸に沿って `offset` だけずらします。`offset` の 1 は `scale` と同じ長さです。
 	/// @remark 組み込みの模様は、背景色を透明にしても図形全体で計算されます。
 	/// 例えば円周上に目盛りを描くには、`Circle::drawFrame()` に `Pattern::Burst` を渡すと、枠の内側の計算を省けます。
 	/// @remark 同じ模様を多くの図形に使う場合は、`PatternParameters` に一度変換して再利用すると、

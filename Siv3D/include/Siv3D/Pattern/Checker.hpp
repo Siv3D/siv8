@@ -44,20 +44,16 @@ namespace s3d
 			/// @remark 既定の強度では、横に 1 マスずらすと 2 色が入れ替わり、2 マスで元に戻ります。
 			Vec2 offset{ 0, 0 };
 
+			/// @brief 市松模様のマスの角を合わせる描画座標です。
+			/// @remark `Pattern::Checker{ .scale = 20, .angle = angle, .origin = quad.p0 }` で、回転した長方形の角にマスを合わせられます。
+			Vec2 origin{ 0, 0 };
+
 			/// @brief 市松模様の描画パラメータに変換します。
 			/// @return 2 色と各方向の強さ、配置を格納した描画パラメータ
 			[[nodiscard]]
-			operator PatternParameters() const noexcept
-			{
-				return{
-					.primaryColor = primary.toFloat4(),
-					.backgroundColor = background.toFloat4(),
-					.uvTransform = Mat3x2::Rotate(-angle).scaled(1.0 / scale).translated(-offset),
-					.param0 = static_cast<float>(verticalIntensity),
-					.param1 = static_cast<float>(horizontalIntensity),
-					.type = PatternType::Checker
-				};
-			}
+			operator PatternParameters() const noexcept;
 		};
 	}
 }
+
+# include "Checker.ipp"

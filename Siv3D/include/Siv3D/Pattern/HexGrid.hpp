@@ -40,20 +40,15 @@ namespace s3d
 			/// @brief 模様の軸に沿った移動量です。六角形の中心間の距離を 1 として指定します。
 			Vec2 offset{ 0, 0 };
 
+			/// @brief 六角形の中心を合わせる描画座標です。
+			Vec2 origin{ 0, 0 };
+
 			/// @brief 六角形の格子模様の描画パラメータに変換します。
 			/// @return 格子線の色、太さ、配置と内側の色を格納した描画パラメータ
 			[[nodiscard]]
-			operator PatternParameters() const noexcept
-			{
-				return{
-					.primaryColor = primary.toFloat4(),
-					.backgroundColor = background.toFloat4(),
-					.uvTransform = Mat3x2::Rotate(-angle).scaled(1.0 / scale).translated(-offset),
-					.param0 = (0.5f - static_cast<float>(thicknessScale) * 0.25f),
-					.param1 = 0.0f,
-					.type = PatternType::HexGrid
-				};
-			}
+			operator PatternParameters() const noexcept;
 		};
 	}
 }
+
+# include "HexGrid.ipp"
