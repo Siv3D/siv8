@@ -22,10 +22,29 @@ namespace s3d
 		Vec2 tangent{ 0, 0 };
 	};
 
-	/// @brief Spline2D 上の位置を、始点からの距離で繰り返し求めるためのクラスです。
+	/// @brief 経路への射影結果。最近点とその接線、始点からの道のりを表します。
+	struct SplineProjection2D
+	{
+		/// @brief 最近点の区間番号とパラメータ
+		SplineLocation location;
+
+		/// @brief 経路上の最近点
+		Vec2 point{ 0, 0 };
+
+		/// @brief 指定した点から point までの距離の二乗
+		double distanceSq = 0.0;
+
+		/// @brief 選ばれた区間の進行方向を表す単位接線。微分がゼロのときはゼロベクトル。
+		Vec2 tangent{ 0, 0 };
+
+		/// @brief 経路の始点から location まで、曲線に沿って測った距離
+		double distanceAlong = 0.0;
+	};
+
+	/// @brief Spline2D 上の位置と、始点からの距離を相互に求めるためのクラスです。
 	/// 例えば速度が毎秒 120 なら、距離に 120 * Scene::DeltaTime() を加えて pointAtDistance() を呼びます。
 	/// @remark 曲線を所有するため、元の Spline2D を変更・破棄しても使い続けられます。形を変えた場合は作り直してください。
-	/// @remark 作成時に長さを計算します。位置の検索時には領域の確保や経路全体の再計算を行いません。
+	/// @remark 作成時に長さを計算します。検索時には領域の確保や経路全体の長さの再計算を行いません。
 	/// @remark 長さと距離からの位置は数値計算による近似です。描画用の折れ線の分割数には依存しません。
 	class Spline2DMeasure
 	{
@@ -99,6 +118,15 @@ namespace s3d
 		/// @remark 閉じた経路の最後の区間の t = 1 は、0 ではなく全長を返します。
 		[[nodiscard]]
 		double distanceAt(SplineLocation location) const;
+
+		/// @brief 点を経路に射影し、最近点の接線と始点からの道のりも求めます。
+		/// @param point 経路と同じ座標系で表した有限の座標
+		/// @return Spline2D::computeClosestPoint() と同じ最近点に、接線と `distanceAt(location)` を加えた結果。空の経路なら none。
+		/// @remark 例えば (0, 0) から (10, 0) への直線に (3, 2) を射影すると、`point` は (3, 0)、`distanceSq` は 4、`distanceAlong` は 3 です。
+		/// @remark 折れ目では最近点に選ばれた区間の接線を返すため、同じ道のりで sampleAtDistance() が返す向きと異なることがあります。
+		/// @remark 検索は全区間を対象にします。最近点だけが必要なら `spline().computeClosestPoint(point)` で接線と道のりの計算を省けます。
+		[[nodiscard]]
+		Optional<SplineProjection2D> project(Vec2 point) const;
 
 		/// @brief 別の計測結果と、所有する曲線を含めて交換します。
 		void swap(Spline2DMeasure& other) noexcept;

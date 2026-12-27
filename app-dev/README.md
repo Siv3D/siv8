@@ -121,7 +121,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 入力を画面に早く反映する、表示間隔の安定を優先する | [EngineOption::FramePacing](../Siv3D/include/Siv3D/EngineOption.hpp) | [カーソルに追従する円で比べる](guides/time.md#入力の反応と表示間隔) |
 | 描画と独立した固定刻みで更新し、滑らかに描く | [FixedStepClock と補間](guides/time.md#固定刻みで更新する) | [船を減速して補間を確認する](../Test/Manual/CoastalRoute.md) |
 | カメラを追従させる、向きを最短方向に回す | [一定速と減衰の使い分け](guides/time.md#入力で目標が変わるとき)・[角度差と旋回](guides/paths.md#向きを合わせる) | [旋回速度を制限した船](../Test/Manual/CoastalRoute.md) |
-| 曲線に沿って移動する、経路の脇に物を置く | [距離から位置と接線を求める](guides/paths.md) | [経路の編集と等速移動](../Test/Manual/Spline2D.md) |
+| 曲線に沿って移動する、コース上の進行距離を調べる | [距離から位置と接線を求める](guides/paths.md)・[点を経路に射影する](guides/paths.md#点から経路上の進行距離を求める) | [経路の編集と等速移動](../Test/Manual/Spline2D.md) |
 | 輪郭から多角形を作る、波打ち際やリボンを描く | [輪郭が消えるとき](guides/paths.md#輪郭が消えるとき)・[帯の両縁を動かす](guides/paths.md#帯の両縁を動かす) | [帯の分割と模様の比較](../Test/Manual/Mesh2DBand.md)・[海岸線と断面の表示](../Test/Manual/CoastalRoute.md) |
 | 筆圧を反映する、線を先細りにする | [中心線に沿って幅を変える](guides/paths.md#中心線に沿って幅を変える) | [折れ線とベジェ曲線の描き分け](../Test/Manual/VariableStroke.md) |
 | 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |

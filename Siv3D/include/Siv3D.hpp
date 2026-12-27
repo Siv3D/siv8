@@ -527,7 +527,7 @@
 // スプライン補間と経路
 # include <Siv3D/Spline.hpp> // スプライン補間（Spline::Hermite・Spline::CatmullRom）
 # include <Siv3D/Spline2D.hpp> // 通過点の列または 3 次ベジェ曲線の列から作る経路
-# include <Siv3D/Spline2DMeasure.hpp> // 経路上の距離から位置・接線を繰り返し検索（等速移動など）
+# include <Siv3D/Spline2DMeasure.hpp> // 経路上の距離から位置・接線を検索、点を経路に射影して道のりを取得
 # include <Siv3D/SplineLocation.hpp> // 区間番号と区間内のパラメータで表す経路上の位置
 # include <Siv3D/SplineClosestPoint2D.hpp> // 経路上で指定した点に最も近い位置と座標
 # include <Siv3D/CatmullRomParameterization.hpp> // Catmull–Rom 曲線の通過点間の曲がり方

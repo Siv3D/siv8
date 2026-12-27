@@ -74,6 +74,19 @@ namespace s3d
 		return (m_prefixLengths[location.segment] + detail::Bezier3DistanceAtT(curve, m_tables[location.segment], location.t));
 	}
 
+	Optional<SplineProjection2D> Spline2DMeasure::project(const Vec2 point) const
+	{
+		const auto hit = m_spline.computeClosestPoint(point);
+		if (not hit)
+		{
+			return none;
+		}
+
+		const auto [index, t] = hit->location;
+		const Vec2 tangent = m_spline.segments()[index].tangentAt(t);
+		return SplineProjection2D{ hit->location, hit->point, hit->distanceSq, tangent, distanceAt(hit->location) };
+	}
+
 	void Spline2DMeasure::swap(Spline2DMeasure& other) noexcept
 	{
 		m_spline.swap(other.m_spline);

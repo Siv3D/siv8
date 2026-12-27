@@ -12,7 +12,8 @@ and does not write output files.
 3. Drag a white knot with the left mouse button. Press U to switch between
    centripetal and uniform interpolation, and C to open or close the path.
 4. Press Space to pause movement; press R to restart from the beginning.
-5. Move the mouse near the curve and around a self-crossing to inspect projection.
+5. Move the mouse around the curve, past the first knot and near a self-crossing.
+   Watch the magenta arrow and the distance from the start.
 6. Press Q to cycle targets 0.25 / 0.5 / 1 pixel and B to switch between 256 and
    four subdivisions per Bezier interval. Hold Up/Down to zoom. G switches between
    `path.draw()` and a cached coordinate-space outline; H switches scene/display
@@ -28,8 +29,10 @@ and does not write output files.
   increments. The final gap of a closed path need not be exactly 40 units.
 - A closed path joins smoothly at the seam. On an open path, wrapping deliberately
   jumps from the last knot to the first; C changes geometry, not the movement mode.
-- The magenta marker is on the curve at a closest position to the mouse. It may
-  jump between branches near a crossing where the closest branch changes.
+- The magenta arrow points along the curve at the closest point to the mouse.
+  Following the arrow increases the displayed distance by 40 units per blue
+  marker interval. It returns to zero at the start of a closed path. Both the
+  arrow and the distance can jump when the closest branch changes at a crossing.
 - Pausing leaves the moving disk stationary. Editing rebuilds the geometry and
   measurement, so its position may change after a knot is dragged.
 
@@ -65,7 +68,6 @@ void Main()
     size_t qualityIndex = 1;
     Optional<size_t> dragged;
     double distance = 0.0;
-    Spline2D path;
     Spline2DMeasure measured;
     LineString outline;
 
@@ -86,6 +88,7 @@ void Main()
                 display ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize));
         }
         zoom = Clamp(zoom + (int32(KeyUp.pressed()) - int32(KeyDown.pressed())) * Scene::DeltaTime(), 0.5, 2.0);
+        Optional<double> distanceAlong;
         {
             const Transformer2D transform{ Mat3x2::Scale(zoom, Vec2{ 500, 350 }), TransformCursor::Yes };
             const Vec2 cursor = Cursor::PosF();
@@ -121,15 +124,15 @@ void Main()
 
             if (dirty)
             {
-                path = Spline2D::FromCatmullRom(knots,
+                measured = Spline2DMeasure{ Spline2D::FromCatmullRom(knots,
                     (closed ? CloseRing::Yes : CloseRing::No),
                     (uniform ? CatmullRomParameterization::Uniform
-                             : CatmullRomParameterization::Centripetal));
-                measured = Spline2DMeasure{ path };
+                             : CatmullRomParameterization::Centripetal)) };
                 outlineDirty = true;
                 dirty = false;
             }
 
+            const auto& path = measured.spline();
             if (outlineDirty)
             {
                 path.toLineStringAdaptive(outline, quality[qualityIndex], limited ? 4 : 256);
@@ -147,13 +150,14 @@ void Main()
             Circle{ measured.pointAtDistance(distance, DistanceMode::Wrap), 9 }
                 .draw(Palette::Orange);
 
-            if (const auto closest = path.computeClosestPoint(cursor))
-            {
-                Line{ cursor, closest->point }.draw(1, Palette::Magenta);
-                Circle{ closest->point, 5 }.draw(Palette::Magenta);
-            }
             for (const Vec2 knot : knots) { Circle{ knot, 7 }.draw(Palette::White); }
-
+            if (const auto hit = measured.project(cursor))
+            {
+                distanceAlong = hit->distanceAlong;
+                Line{ cursor, hit->point }.draw(1, ColorF{ Palette::Magenta, 0.6 });
+                Line{ hit->point, hit->point + hit->tangent * 36 }.drawArrow(3, 10, Palette::Magenta);
+                Circle{ hit->point, 5 }.draw(Palette::Magenta);
+            }
         }
 
         font(U"Drag knots | U: interpolation | C: close | Space: pause | R: restart")
@@ -162,6 +166,10 @@ void Main()
         font(closed ? U"Closed / Wrap" : U"Open / Wrap").draw(20, 72);
         font(U"Q: target={}  B: budget={}  G: {}  Up/Down: zoom={:.2f}  H: render {}"_fmt(
             quality[qualityIndex], limited ? 4 : 256, cached ? U"cached" : U"direct", zoom, Scene::RenderResolution())).draw(20, 100);
+        if (distanceAlong)
+        {
+            font(U"Distance from start  {:.1f} / {:.1f}"_fmt(*distanceAlong, measured.length())).draw(20, 652);
+        }
     }
 }
 ```

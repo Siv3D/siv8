@@ -24,6 +24,28 @@ const Vec2 inside = s.point + s.tangent.getPerpendicularCW() * 20;
 区間の接続点では[距離検索の規則](../../Siv3D/include/Siv3D/Spline2DMeasure.hpp)で接線が決まります。
 `s.tangent.isZero()` のときは前の向きを保つと、静止した区間で急に上を向きません。
 
+## 点から経路上の進行距離を求める
+
+車の位置 `pos` に最も近いコース上の点を [`route.project(pos)`](../../Siv3D/include/Siv3D/Spline2DMeasure.hpp)
+で求めます。コースを作ったときに用意した `Spline2DMeasure` を各車の更新で使い回せます。
+
+```cpp
+if (const auto hit = route.project(pos))
+{
+    progress = hit->distanceAlong;                   // 始点からの道のり
+    speedAlong = velocity.dot(hit->tangent);         // コースの進行方向の速度
+    lateral = hit->tangent.cross(pos - hit->point);  // 進行方向の右が正
+}
+```
+
+折れ目では、同じ道のりでも前後の区間で向きが変わります。最近点での向きには `hit->tangent` を使います。
+接線がゼロのときは進行方向を決められず、上の式では `speedAlong` と `lateral` がともに 0 になります。
+開いた経路の端からまっすぐ先に進むと、横方向のずれ `lateral` は 0 のままでも端点からは離れます。
+経路から距離 `r` 以内にいるかは `hit->distanceSq <= r * r` で判定できます。
+
+閉路の始点を通過すると道のりは 0 に戻ります。周回数は別に数えます。
+自己交差では、最近点が別の枝に移ると道のりも飛ぶことがあります。
+
 ## 向きを合わせる
 
 画面の右が +X、下が +Y です。角度はラジアンで、次の 2 通りはどちらも時計回りに増えます。
