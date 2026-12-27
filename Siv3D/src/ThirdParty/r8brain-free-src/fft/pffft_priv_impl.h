@@ -27,7 +27,7 @@
    Laboratory, the University Corporation for Atmospheric Research,
    nor the names of its sponsors or contributors may be used to
    endorse or promote products derived from this Software without
-   specific prior written permission.  
+   specific prior written permission.
 
    - Redistributions of source code must retain the above copyright
    notices, this list of conditions, and the disclaimer below.
@@ -66,6 +66,10 @@
 
 #ifndef M_SQRT2
   #define M_SQRT2 1.41421356237309504880  /* sqrt(2) */
+#endif
+
+#ifndef M_SQRT1_2
+  #define M_SQRT1_2 0.707106781186547524400844362104849039  /* 1/sqrt(2) */
 #endif
 
 
@@ -115,7 +119,7 @@ const char * FUNC_SIMD_ARCH(void) { return VARCH; }
 /*
   passf2 and passb2 has been merged here, fsign = -1 for passf2, +1 for passb2
 */
-static NEVER_INLINE(void) passf2_ps(int ido, int l1, const v4sf *cc, v4sf *ch, const float *wa1, float fsign) {
+static NEVER_INLINE(void) passf2_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch, const float *wa1, float fsign) {
   int k, i;
   int l1ido = l1*ido;
   if (ido <= 2) {
@@ -143,23 +147,32 @@ static NEVER_INLINE(void) passf2_ps(int ido, int l1, const v4sf *cc, v4sf *ch, c
 
 /*
   passf3 and passb3 has been merged here, fsign = -1 for passf3, +1 for passb3
+
+  The radix-3/5 twiddle constants are written as full-precision double literals
+  without an 'f' suffix, for when this file is compiled with '#define float double'.
+  In the float build, the values round to the same floats as the old suffixed literals.
+
+  ido == 2 (one complex vector per leg) is the last pass of a complex
+  transform whose Ncvec has no factor 4, which is only possible with
+  SIMD_SZ == 1. The loop then runs once per k, with the twiddles 1 and 0
+  that cffti1_ps writes for the first element of each leg.
 */
-static NEVER_INLINE(void) passf3_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
+static NEVER_INLINE(void) passf3_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch,
                                     const float *wa1, const float *wa2, float fsign) {
-  static const float taur = -0.5f;
-  float taui = 0.866025403784439f*fsign;
+  static const float taur = (float)-0.5;                     /* cos(2*pi/3)   */
+  float taui = (float)0.86602540378443864676*fsign;          /* sin(2*pi/3) = sqrt(3)/2 */
   int i, k;
   v4sf tr2, ti2, cr2, ci2, cr3, ci3, dr2, di2, dr3, di3;
   int l1ido = l1*ido;
   float wr1, wi1, wr2, wi2;
-  assert(ido > 2);
+  assert(ido >= 2);
   for (k=0; k< l1ido; k += ido, cc+= 3*ido, ch +=ido) {
     for (i=0; i<ido-1; i+=2) {
       tr2 = VADD(cc[i+ido], cc[i+2*ido]);
-      cr2 = VADD(cc[i], SVMUL(taur,tr2));
+      cr2 = SVMADD(taur, tr2, cc[i]);
       ch[i]    = VADD(cc[i], tr2);
       ti2 = VADD(cc[i+ido+1], cc[i+2*ido+1]);
-      ci2 = VADD(cc[i    +1], SVMUL(taur,ti2));
+      ci2 = SVMADD(taur, ti2, cc[i    +1]);
       ch[i+1]  = VADD(cc[i+1], ti2);
       cr3 = SVMUL(taui, VSUB(cc[i+ido], cc[i+2*ido]));
       ci3 = SVMUL(taui, VSUB(cc[i+ido+1], cc[i+2*ido+1]));
@@ -167,9 +180,9 @@ static NEVER_INLINE(void) passf3_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
       dr3 = VADD(cr2, ci3);
       di2 = VADD(ci2, cr3);
       di3 = VSUB(ci2, cr3);
-      wr1=wa1[i], wi1=fsign*wa1[i+1], wr2=wa2[i], wi2=fsign*wa2[i+1]; 
+      wr1=wa1[i]; wi1=fsign*wa1[i+1]; wr2=wa2[i]; wi2=fsign*wa2[i+1];
       VCPLXMUL(dr2, di2, LD_PS1(wr1), LD_PS1(wi1));
-      ch[i+l1ido] = dr2; 
+      ch[i+l1ido] = dr2;
       ch[i+l1ido + 1] = di2;
       VCPLXMUL(dr3, di3, LD_PS1(wr2), LD_PS1(wi2));
       ch[i+2*l1ido] = dr3;
@@ -178,7 +191,7 @@ static NEVER_INLINE(void) passf3_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
   }
 } /* passf3 */
 
-static NEVER_INLINE(void) passf4_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
+static NEVER_INLINE(void) passf4_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch,
                                     const float *wa1, const float *wa2, const float *wa3, float fsign) {
   /* isign == -1 for forward transform and +1 for backward transform */
 
@@ -201,7 +214,7 @@ static NEVER_INLINE(void) passf4_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
       ch[1*l1ido + 0] = VADD(tr1, tr4);
       ch[1*l1ido + 1] = VADD(ti1, ti4);
       ch[2*l1ido + 0] = VSUB(tr2, tr3);
-      ch[2*l1ido + 1] = VSUB(ti2, ti3);        
+      ch[2*l1ido + 1] = VSUB(ti2, ti3);
       ch[3*l1ido + 0] = VSUB(tr1, tr4);
       ch[3*l1ido + 1] = VSUB(ti1, ti4);
     }
@@ -227,14 +240,14 @@ static NEVER_INLINE(void) passf4_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
         cr4 = VSUB(tr1, tr4);
         ci2 = VADD(ti1, ti4);
         ci4 = VSUB(ti1, ti4);
-        wr1=wa1[i], wi1=fsign*wa1[i+1];
+        wr1=wa1[i]; wi1=fsign*wa1[i+1];
         VCPLXMUL(cr2, ci2, LD_PS1(wr1), LD_PS1(wi1));
-        wr2=wa2[i], wi2=fsign*wa2[i+1]; 
+        wr2=wa2[i]; wi2=fsign*wa2[i+1];
         ch[i + l1ido] = cr2;
         ch[i + l1ido + 1] = ci2;
 
         VCPLXMUL(cr3, ci3, LD_PS1(wr2), LD_PS1(wi2));
-        wr3=wa3[i], wi3=fsign*wa3[i+1]; 
+        wr3=wa3[i]; wi3=fsign*wa3[i+1];
         ch[i + 2*l1ido] = cr3;
         ch[i + 2*l1ido + 1] = ci3;
 
@@ -248,14 +261,16 @@ static NEVER_INLINE(void) passf4_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
 
 /*
   passf5 and passb5 has been merged here, fsign = -1 for passf5, +1 for passb5
+
+  ido == 2 as for passf3_ps
 */
-static NEVER_INLINE(void) passf5_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
-                                    const float *wa1, const float *wa2, 
-                                    const float *wa3, const float *wa4, float fsign) {  
-  static const float tr11 = .309016994374947f;
-  const float ti11 = .951056516295154f*fsign;
-  static const float tr12 = -.809016994374947f;
-  const float ti12 = .587785252292473f*fsign;
+static NEVER_INLINE(void) passf5_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch,
+                                    const float *wa1, const float *wa2,
+                                    const float *wa3, const float *wa4, float fsign) {
+  static const float tr11 = (float)0.30901699437494742410;   /* cos(2*pi/5) = (sqrt(5)-1)/4 */
+  const float ti11 = (float)0.95105651629515357212*fsign;    /* sin(2*pi/5) */
+  static const float tr12 = (float)-0.80901699437494742410;  /* cos(4*pi/5) = -(sqrt(5)+1)/4 */
+  const float ti12 = (float)0.58778525229247312917*fsign;    /* sin(4*pi/5) */
 
   /* Local variables */
   int i, k;
@@ -267,7 +282,7 @@ static NEVER_INLINE(void) passf5_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
 #define cc_ref(a_1,a_2) cc[(a_2-1)*ido + a_1 + 1]
 #define ch_ref(a_1,a_3) ch[(a_3-1)*l1*ido + a_1 + 1]
 
-  assert(ido > 2);
+  assert(ido >= 2);
   for (k = 0; k < l1; ++k, cc += 5*ido, ch += ido) {
     for (i = 0; i < ido-1; i += 2) {
       ti5 = VSUB(cc_ref(i  , 2), cc_ref(i  , 5));
@@ -280,14 +295,14 @@ static NEVER_INLINE(void) passf5_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
       tr3 = VADD(cc_ref(i-1, 3), cc_ref(i-1, 4));
       ch_ref(i-1, 1) = VADD(cc_ref(i-1, 1), VADD(tr2, tr3));
       ch_ref(i  , 1) = VADD(cc_ref(i  , 1), VADD(ti2, ti3));
-      cr2 = VADD(cc_ref(i-1, 1), VADD(SVMUL(tr11, tr2),SVMUL(tr12, tr3)));
-      ci2 = VADD(cc_ref(i  , 1), VADD(SVMUL(tr11, ti2),SVMUL(tr12, ti3)));
-      cr3 = VADD(cc_ref(i-1, 1), VADD(SVMUL(tr12, tr2),SVMUL(tr11, tr3)));
-      ci3 = VADD(cc_ref(i  , 1), VADD(SVMUL(tr12, ti2),SVMUL(tr11, ti3)));
-      cr5 = VADD(SVMUL(ti11, tr5), SVMUL(ti12, tr4));
-      ci5 = VADD(SVMUL(ti11, ti5), SVMUL(ti12, ti4));
-      cr4 = VSUB(SVMUL(ti12, tr5), SVMUL(ti11, tr4));
-      ci4 = VSUB(SVMUL(ti12, ti5), SVMUL(ti11, ti4));
+      cr2 = VADD(cc_ref(i-1, 1), SVMADD(tr11, tr2, SVMUL(tr12, tr3)));
+      ci2 = VADD(cc_ref(i  , 1), SVMADD(tr11, ti2, SVMUL(tr12, ti3)));
+      cr3 = VADD(cc_ref(i-1, 1), SVMADD(tr12, tr2, SVMUL(tr11, tr3)));
+      ci3 = VADD(cc_ref(i  , 1), SVMADD(tr12, ti2, SVMUL(tr11, ti3)));
+      cr5 = SVMADD(ti11, tr5, SVMUL(ti12, tr4));
+      ci5 = SVMADD(ti11, ti5, SVMUL(ti12, ti4));
+      cr4 = SVMSUB(ti11, tr4, SVMUL(ti12, tr5));
+      ci4 = SVMSUB(ti11, ti4, SVMUL(ti12, ti5));
       dr3 = VSUB(cr3, ci4);
       dr4 = VADD(cr3, ci4);
       di3 = VADD(ci3, cr4);
@@ -296,8 +311,8 @@ static NEVER_INLINE(void) passf5_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
       dr2 = VSUB(cr2, ci5);
       di5 = VSUB(ci2, cr5);
       di2 = VADD(ci2, cr5);
-      wr1=wa1[i], wi1=fsign*wa1[i+1], wr2=wa2[i], wi2=fsign*wa2[i+1]; 
-      wr3=wa3[i], wi3=fsign*wa3[i+1], wr4=wa4[i], wi4=fsign*wa4[i+1]; 
+      wr1=wa1[i]; wi1=fsign*wa1[i+1]; wr2=wa2[i]; wi2=fsign*wa2[i+1];
+      wr3=wa3[i]; wi3=fsign*wa3[i+1]; wr4=wa4[i]; wi4=fsign*wa4[i+1];
       VCPLXMUL(dr2, di2, LD_PS1(wr1), LD_PS1(wi1));
       ch_ref(i - 1, 2) = dr2;
       ch_ref(i, 2)     = di2;
@@ -316,6 +331,97 @@ static NEVER_INLINE(void) passf5_ps(int ido, int l1, const v4sf *cc, v4sf *ch,
 #undef cc_ref
 }
 
+/*
+  passf8 and passb8 merged here, fsign = -1 for passf8, +1 for passb8
+
+  Radix-8 DFT via two radix-4 DFTs:
+    even outputs from DFT-4 of (x0+x4, x1+x5, x2+x6, x3+x7)
+    odd  outputs from DFT-4 of (x0-x4, x1-x5, x2-x6, x3-x7)*W8^k
+*/
+/*
+  cffti1_ps only ever selects factor 8 when n == 8 (the Ncvec == 8,
+  N == 32 case); at the sole dispatch site below this forces ido == 2
+  and l1 == 1. This codelet is therefore specialized to that single
+  reachable shape instead of the general ido/l1 loop: the assert
+  enforces the invariant at the point of use.
+*/
+static NEVER_INLINE(void) passf8_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch, float fsign) {
+  static const float K8 = (float)M_SQRT1_2;   /* cos(pi/4) = sin(pi/4) = 1/sqrt(2) */
+  const float K8s = fsign * K8;
+  const float nK8 = -K8;
+  const float nfsign = -fsign;
+
+  assert(ido == 2 && l1 == 1);
+
+  /* Load 8 inputs: cc[leg*ido + 0] = real, cc[leg*ido + 1] = imag */
+  v4sf x0r = cc[0*ido+0], x0i = cc[0*ido+1];
+  v4sf x1r = cc[1*ido+0], x1i = cc[1*ido+1];
+  v4sf x2r = cc[2*ido+0], x2i = cc[2*ido+1];
+  v4sf x3r = cc[3*ido+0], x3i = cc[3*ido+1];
+  v4sf x4r = cc[4*ido+0], x4i = cc[4*ido+1];
+  v4sf x5r = cc[5*ido+0], x5i = cc[5*ido+1];
+  v4sf x6r = cc[6*ido+0], x6i = cc[6*ido+1];
+  v4sf x7r = cc[7*ido+0], x7i = cc[7*ido+1];
+
+  /* Step 1: sums and diffs at stride 4 */
+  v4sf s0r = VADD(x0r, x4r), s0i = VADD(x0i, x4i);
+  v4sf s1r = VADD(x1r, x5r), s1i = VADD(x1i, x5i);
+  v4sf s2r = VADD(x2r, x6r), s2i = VADD(x2i, x6i);
+  v4sf s3r = VADD(x3r, x7r), s3i = VADD(x3i, x7i);
+  v4sf d0r = VSUB(x0r, x4r), d0i = VSUB(x0i, x4i);
+  v4sf d1r = VSUB(x1r, x5r), d1i = VSUB(x1i, x5i);
+  v4sf d2r = VSUB(x2r, x6r), d2i = VSUB(x2i, x6i);
+  v4sf d3r = VSUB(x3r, x7r), d3i = VSUB(x3i, x7i);
+
+  /* Step 2: twiddle diffs by W8^k */
+  /* d0 *= W8^0 = 1 (no-op) */
+  /* d1 *= W8^1: VCPLXMUL with (K8, fsign*K8) */
+  VCPLXMUL(d1r, d1i, LD_PS1(K8), LD_PS1(K8s));
+  /* d2 *= W8^2 = -j rotation */
+  { v4sf tr = VMUL(LD_PS1(nfsign), d2i);
+    v4sf ti = VMUL(LD_PS1(fsign), d2r);
+    d2r = tr; d2i = ti; }
+  /* d3 *= W8^3: VCPLXMUL with (-K8, fsign*K8) */
+  VCPLXMUL(d3r, d3i, LD_PS1(nK8), LD_PS1(K8s));
+
+  /* Step 3: DFT-4 on sums -> even outputs (0,2,4,6) */
+  {
+    v4sf t1r = VSUB(s0r, s2r), t1i = VSUB(s0i, s2i);
+    v4sf t2r = VADD(s0r, s2r), t2i = VADD(s0i, s2i);
+    v4sf t4i = VMUL(VSUB(s1r, s3r), LD_PS1(fsign));
+    v4sf t4r = VMUL(VSUB(s3i, s1i), LD_PS1(fsign));
+    v4sf t3r = VADD(s1r, s3r), t3i = VADD(s1i, s3i);
+
+    ch[0*ido + 0] = VADD(t2r, t3r);
+    ch[0*ido + 1] = VADD(t2i, t3i);
+    ch[2*ido + 0] = VADD(t1r, t4r);
+    ch[2*ido + 1] = VADD(t1i, t4i);
+    ch[4*ido + 0] = VSUB(t2r, t3r);
+    ch[4*ido + 1] = VSUB(t2i, t3i);
+    ch[6*ido + 0] = VSUB(t1r, t4r);
+    ch[6*ido + 1] = VSUB(t1i, t4i);
+  }
+
+  /* Step 4: DFT-4 on diffs -> odd outputs (1,3,5,7) */
+  {
+    v4sf t1r = VSUB(d0r, d2r), t1i = VSUB(d0i, d2i);
+    v4sf t2r = VADD(d0r, d2r), t2i = VADD(d0i, d2i);
+    v4sf t4i = VMUL(VSUB(d1r, d3r), LD_PS1(fsign));
+    v4sf t4r = VMUL(VSUB(d3i, d1i), LD_PS1(fsign));
+    v4sf t3r = VADD(d1r, d3r), t3i = VADD(d1i, d3i);
+
+    ch[1*ido + 0] = VADD(t2r, t3r);
+    ch[1*ido + 1] = VADD(t2i, t3i);
+    ch[3*ido + 0] = VADD(t1r, t4r);
+    ch[3*ido + 1] = VADD(t1i, t4i);
+    ch[5*ido + 0] = VSUB(t2r, t3r);
+    ch[5*ido + 1] = VSUB(t2i, t3i);
+    ch[7*ido + 0] = VSUB(t1r, t4r);
+    ch[7*ido + 1] = VSUB(t1i, t4i);
+  }
+} /* passf8 */
+
+
 static NEVER_INLINE(void) radf2_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch, const float *wa1) {
   static const float minus_one = -1.f;
   int i, k, l1ido = l1*ido;
@@ -330,7 +436,7 @@ static NEVER_INLINE(void) radf2_ps(int ido, int l1, const v4sf * RESTRICT cc, v4
       for (i=2; i<ido; i+=2) {
         v4sf tr2 = cc[i - 1 + k + l1ido], ti2 = cc[i + k + l1ido];
         v4sf br = cc[i - 1 + k], bi = cc[i + k];
-        VCPLXMULCONJ(tr2, ti2, LD_PS1(wa1[i - 2]), LD_PS1(wa1[i - 1])); 
+        VCPLXMULCONJ(tr2, ti2, LD_PS1(wa1[i - 2]), LD_PS1(wa1[i - 1]));
         ch[i + 2*k] = VADD(bi, ti2);
         ch[2*(k+ido) - i] = VSUB(ti2, bi);
         ch[i - 1 + 2*k] = VADD(br, tr2);
@@ -346,7 +452,7 @@ static NEVER_INLINE(void) radf2_ps(int ido, int l1, const v4sf * RESTRICT cc, v4
 } /* radf2 */
 
 
-static NEVER_INLINE(void) radb2_ps(int ido, int l1, const v4sf *cc, v4sf *ch, const float *wa1) {
+static NEVER_INLINE(void) radb2_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch, const float *wa1) {
   static const float minus_two=-2;
   int i, k, l1ido = l1*ido;
   v4sf a,b,c,d, tr2, ti2;
@@ -379,19 +485,43 @@ static NEVER_INLINE(void) radb2_ps(int ido, int l1, const v4sf *cc, v4sf *ch, co
   }
 } /* radb2 */
 
-static void radf3_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch,
+static NEVER_INLINE(void) radf3_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch,
                      const float *wa1, const float *wa2) {
-  static const float taur = -0.5f;
-  static const float taui = 0.866025403784439f;
+  static const float taur = (float)-0.5;                     /* cos(2*pi/3)   */
+  static const float taui = (float)0.86602540378443864676;   /* sin(2*pi/3) = sqrt(3)/2 */
   int i, k, ic;
   v4sf ci2, di2, di3, cr2, dr2, dr3, ti2, ti3, tr2, tr3, wr1, wi1, wr2, wi2;
   for (k=0; k<l1; k++) {
     cr2 = VADD(cc[(k + l1)*ido], cc[(k + 2*l1)*ido]);
     ch[3*k*ido] = VADD(cc[k*ido], cr2);
     ch[(3*k+2)*ido] = SVMUL(taui, VSUB(cc[(k + l1*2)*ido], cc[(k + l1)*ido]));
-    ch[ido-1 + (3*k + 1)*ido] = VADD(cc[k*ido], SVMUL(taur, cr2));
+    ch[ido-1 + (3*k + 1)*ido] = SVMADD(taur, cr2, cc[k*ido]);
   }
   if (ido == 1) return;
+  if (ido == 3) {
+    /* Fast path: inner loop executes exactly once with i=2, ic=1 */
+    wr1 = LD_PS1(wa1[0]); wi1 = LD_PS1(wa1[1]);
+    wr2 = LD_PS1(wa2[0]); wi2 = LD_PS1(wa2[1]);
+    for (k=0; k<l1; k++) {
+      dr2 = cc[1 + (k + l1)*ido]; di2 = cc[2 + (k + l1)*ido];
+      VCPLXMULCONJ(dr2, di2, wr1, wi1);
+      dr3 = cc[1 + (k + l1*2)*ido]; di3 = cc[2 + (k + l1*2)*ido];
+      VCPLXMULCONJ(dr3, di3, wr2, wi2);
+      cr2 = VADD(dr2, dr3);
+      ci2 = VADD(di2, di3);
+      ch[1 + 3*k*ido] = VADD(cc[1 + k*ido], cr2);
+      ch[2 + 3*k*ido] = VADD(cc[2 + k*ido], ci2);
+      tr2 = SVMADD(taur, cr2, cc[1 + k*ido]);
+      ti2 = SVMADD(taur, ci2, cc[2 + k*ido]);
+      tr3 = SVMUL(taui, VSUB(di2, di3));
+      ti3 = SVMUL(taui, VSUB(dr3, dr2));
+      ch[1 + (3*k + 2)*ido] = VADD(tr2, tr3);
+      ch[0 + (3*k + 1)*ido] = VSUB(tr2, tr3);
+      ch[2 + (3*k + 2)*ido] = VADD(ti2, ti3);
+      ch[1 + (3*k + 1)*ido] = VSUB(ti3, ti2);
+    }
+    return;
+  }
   for (k=0; k<l1; k++) {
     for (i=2; i<ido; i+=2) {
       ic = ido - i;
@@ -402,13 +532,13 @@ static void radf3_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT 
       wr2 = LD_PS1(wa2[i - 2]); wi2 = LD_PS1(wa2[i - 1]);
       dr3 = cc[i - 1 + (k + l1*2)*ido]; di3 = cc[i + (k + l1*2)*ido];
       VCPLXMULCONJ(dr3, di3, wr2, wi2);
-        
+
       cr2 = VADD(dr2, dr3);
       ci2 = VADD(di2, di3);
       ch[i - 1 + 3*k*ido] = VADD(cc[i - 1 + k*ido], cr2);
       ch[i + 3*k*ido] = VADD(cc[i + k*ido], ci2);
-      tr2 = VADD(cc[i - 1 + k*ido], SVMUL(taur, cr2));
-      ti2 = VADD(cc[i + k*ido], SVMUL(taur, ci2));
+      tr2 = SVMADD(taur, cr2, cc[i - 1 + k*ido]);
+      ti2 = SVMADD(taur, ci2, cc[i + k*ido]);
       tr3 = SVMUL(taui, VSUB(di2, di3));
       ti3 = SVMUL(taui, VSUB(dr3, dr2));
       ch[i - 1 + (3*k + 2)*ido] = VADD(tr2, tr3);
@@ -420,31 +550,57 @@ static void radf3_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT 
 } /* radf3 */
 
 
-static void radb3_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf *RESTRICT ch,
+static NEVER_INLINE(void) radb3_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf *RESTRICT ch,
                      const float *wa1, const float *wa2)
 {
-  static const float taur = -0.5f;
-  static const float taui = 0.866025403784439f;
-  static const float taui_2 = 0.866025403784439f*2;
+  static const float taur = (float)-0.5;                     /* cos(2*pi/3)   */
+  static const float taui = (float)0.86602540378443864676;   /* sin(2*pi/3) = sqrt(3)/2 */
+  static const float taui_2 = (float)1.7320508075688772935;  /* 2*sin(2*pi/3) = sqrt(3) */
   int i, k, ic;
   v4sf ci2, ci3, di2, di3, cr2, cr3, dr2, dr3, ti2, tr2;
   for (k=0; k<l1; k++) {
     tr2 = cc[ido-1 + (3*k + 1)*ido]; tr2 = VADD(tr2,tr2);
-    cr2 = VMADD(LD_PS1(taur), tr2, cc[3*k*ido]);
+    cr2 = SVMADD(taur, tr2, cc[3*k*ido]);
     ch[k*ido] = VADD(cc[3*k*ido], tr2);
     ci3 = SVMUL(taui_2, cc[(3*k + 2)*ido]);
     ch[(k + l1)*ido] = VSUB(cr2, ci3);
     ch[(k + 2*l1)*ido] = VADD(cr2, ci3);
   }
   if (ido == 1) return;
+  if (ido == 3) {
+    /* Fast path: inner loop executes exactly once with i=2, ic=1 */
+    v4sf wa1_r = LD_PS1(wa1[0]), wa1_i = LD_PS1(wa1[1]);
+    v4sf wa2_r = LD_PS1(wa2[0]), wa2_i = LD_PS1(wa2[1]);
+    for (k=0; k<l1; k++) {
+      tr2 = VADD(cc[1 + (3*k + 2)*ido], cc[0 + (3*k + 1)*ido]);
+      cr2 = SVMADD(taur, tr2, cc[1 + 3*k*ido]);
+      ch[1 + k*ido] = VADD(cc[1 + 3*k*ido], tr2);
+      ti2 = VSUB(cc[2 + (3*k + 2)*ido], cc[1 + (3*k + 1)*ido]);
+      ci2 = SVMADD(taur, ti2, cc[2 + 3*k*ido]);
+      ch[2 + k*ido] = VADD(cc[2 + 3*k*ido], ti2);
+      cr3 = SVMUL(taui, VSUB(cc[1 + (3*k + 2)*ido], cc[0 + (3*k + 1)*ido]));
+      ci3 = SVMUL(taui, VADD(cc[2 + (3*k + 2)*ido], cc[1 + (3*k + 1)*ido]));
+      dr2 = VSUB(cr2, ci3);
+      dr3 = VADD(cr2, ci3);
+      di2 = VADD(ci2, cr3);
+      di3 = VSUB(ci2, cr3);
+      VCPLXMUL(dr2, di2, wa1_r, wa1_i);
+      ch[1 + (k + l1)*ido] = dr2;
+      ch[2 + (k + l1)*ido] = di2;
+      VCPLXMUL(dr3, di3, wa2_r, wa2_i);
+      ch[1 + (k + 2*l1)*ido] = dr3;
+      ch[2 + (k + 2*l1)*ido] = di3;
+    }
+    return;
+  }
   for (k=0; k<l1; k++) {
     for (i=2; i<ido; i+=2) {
       ic = ido - i;
       tr2 = VADD(cc[i - 1 + (3*k + 2)*ido], cc[ic - 1 + (3*k + 1)*ido]);
-      cr2 = VMADD(LD_PS1(taur), tr2, cc[i - 1 + 3*k*ido]);
+      cr2 = SVMADD(taur, tr2, cc[i - 1 + 3*k*ido]);
       ch[i - 1 + k*ido] = VADD(cc[i - 1 + 3*k*ido], tr2);
       ti2 = VSUB(cc[i + (3*k + 2)*ido], cc[ic + (3*k + 1)*ido]);
-      ci2 = VMADD(LD_PS1(taur), ti2, cc[i + 3*k*ido]);
+      ci2 = SVMADD(taur, ti2, cc[i + 3*k*ido]);
       ch[i + k*ido] = VADD(cc[i + 3*k*ido], ti2);
       cr3 = SVMUL(taui, VSUB(cc[i - 1 + (3*k + 2)*ido], cc[ic - 1 + (3*k + 1)*ido]));
       ci3 = SVMUL(taui, VADD(cc[i + (3*k + 2)*ido], cc[ic + (3*k + 1)*ido]));
@@ -465,10 +621,10 @@ static void radb3_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf *RESTRICT ch
 static NEVER_INLINE(void) radf4_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf * RESTRICT ch,
                                    const float * RESTRICT wa1, const float * RESTRICT wa2, const float * RESTRICT wa3)
 {
-  static const float minus_hsqt2 = (float)-0.7071067811865475;
+  static const float minus_hsqt2 = (float)-M_SQRT1_2;  /* -sin(pi/4) = -1/sqrt(2) */
   int i, k, l1ido = l1*ido;
   {
-    const v4sf *RESTRICT cc_ = cc, * RESTRICT cc_end = cc + l1ido; 
+    const v4sf *RESTRICT cc_ = cc, * RESTRICT cc_end = cc + l1ido;
     v4sf * RESTRICT ch_ = ch;
     while (cc < cc_end) {
       /* this loop represents between 25% and 40% of total radf4_ps cost ! */
@@ -485,6 +641,45 @@ static NEVER_INLINE(void) radf4_ps(int ido, int l1, const v4sf *RESTRICT cc, v4s
     cc = cc_; ch = ch_;
   }
   if (ido < 2) return;
+  if (ido == 3) {
+    /* Fast path: inner loop executes exactly once with i=2, ic=ido-i=1 */
+    v4sf wr, wi, cr2, ci2, cr3, ci3, cr4, ci4;
+    v4sf tr1, ti1, tr2, ti2, tr3, ti3, tr4, ti4;
+    for (k = 0; k < l1ido; k += ido) {
+      cr2 = cc[1 + k + 1*l1ido];
+      ci2 = cc[1 + k + 1*l1ido + 1];
+      wr = LD_PS1(wa1[0]); wi = LD_PS1(wa1[1]);
+      VCPLXMULCONJ(cr2, ci2, wr, wi);
+
+      cr3 = cc[1 + k + 2*l1ido];
+      ci3 = cc[1 + k + 2*l1ido + 1];
+      wr = LD_PS1(wa2[0]); wi = LD_PS1(wa2[1]);
+      VCPLXMULCONJ(cr3, ci3, wr, wi);
+
+      cr4 = cc[1 + k + 3*l1ido];
+      ci4 = cc[1 + k + 3*l1ido + 1];
+      wr = LD_PS1(wa3[0]); wi = LD_PS1(wa3[1]);
+      VCPLXMULCONJ(cr4, ci4, wr, wi);
+
+      tr1 = VADD(cr2, cr4);
+      tr4 = VSUB(cr4, cr2);
+      tr2 = VADD(cc[1 + k], cr3);
+      tr3 = VSUB(cc[1 + k], cr3);
+      ch[1 + 4*k] = VADD(tr1, tr2);
+      ch[0 + 4*k + 3*ido] = VSUB(tr2, tr1);
+      ti1 = VADD(ci2, ci4);
+      ti4 = VSUB(ci2, ci4);
+      ch[1 + 4*k + 2*ido] = VADD(ti4, tr3);
+      ch[0 + 4*k + 1*ido] = VSUB(tr3, ti4);
+      ti2 = VADD(cc[1 + k + 1], ci3);
+      ti3 = VSUB(cc[1 + k + 1], ci3);
+      ch[2 + 4*k] = VADD(ti1, ti2);
+      ch[1 + 4*k + 3*ido] = VSUB(ti1, ti2);
+      ch[2 + 4*k + 2*ido] = VADD(tr4, ti3);
+      ch[1 + 4*k + 1*ido] = VSUB(tr4, ti3);
+    }
+    return;
+  }
   if (ido != 2) {
     for (k = 0; k < l1ido; k += ido) {
       const v4sf * RESTRICT pc = (v4sf*)(cc + 1 + k);
@@ -501,20 +696,20 @@ static NEVER_INLINE(void) radf4_ps(int ido, int l1, const v4sf *RESTRICT cc, v4s
 
         cr3 = pc[2*l1ido+0];
         ci3 = pc[2*l1ido+1];
-        wr = LD_PS1(wa2[i-2]); 
+        wr = LD_PS1(wa2[i-2]);
         wi = LD_PS1(wa2[i-1]);
         VCPLXMULCONJ(cr3, ci3, wr, wi);
 
         cr4 = pc[3*l1ido];
         ci4 = pc[3*l1ido+1];
-        wr = LD_PS1(wa3[i-2]); 
+        wr = LD_PS1(wa3[i-2]);
         wi = LD_PS1(wa3[i-1]);
         VCPLXMULCONJ(cr4, ci4, wr, wi);
 
         /* at this point, on SSE, five of "cr2 cr3 cr4 ci2 ci3 ci4" should be loaded in registers */
 
         tr1 = VADD(cr2,cr4);
-        tr4 = VSUB(cr4,cr2); 
+        tr4 = VSUB(cr4,cr2);
         tr2 = VADD(pc[0],cr3);
         tr3 = VSUB(pc[0],cr3);
         ch[i - 1 + 4*k] = VADD(tr1,tr2);
@@ -540,8 +735,8 @@ static NEVER_INLINE(void) radf4_ps(int ido, int l1, const v4sf *RESTRICT cc, v4s
     v4sf tr1 = SVMUL(minus_hsqt2, VSUB(b, a));
     ch[ido-1 + 4*k] = VADD(tr1, c);
     ch[ido-1 + 4*k + 2*ido] = VSUB(c, tr1);
-    ch[4*k + 1*ido] = VSUB(ti1, d); 
-    ch[4*k + 3*ido] = VADD(ti1, d); 
+    ch[4*k + 1*ido] = VSUB(ti1, d);
+    ch[4*k + 3*ido] = VADD(ti1, d);
   }
 } /* radf4 */
 
@@ -549,12 +744,12 @@ static NEVER_INLINE(void) radf4_ps(int ido, int l1, const v4sf *RESTRICT cc, v4s
 static NEVER_INLINE(void) radb4_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch,
                                    const float * RESTRICT wa1, const float * RESTRICT wa2, const float *RESTRICT wa3)
 {
-  static const float minus_sqrt2 = (float)-1.414213562373095;
+  static const float minus_sqrt2 = (float)-M_SQRT2;     /* -2*sin(pi/4) = -sqrt(2) */
   static const float two = 2.f;
   int i, k, l1ido = l1*ido;
   v4sf ci2, ci3, ci4, cr2, cr3, cr4, ti1, ti2, ti3, ti4, tr1, tr2, tr3, tr4;
   {
-    const v4sf *RESTRICT cc_ = cc, * RESTRICT ch_end = ch + l1ido; 
+    const v4sf *RESTRICT cc_ = cc, * RESTRICT ch_end = ch + l1ido;
     v4sf *ch_ = ch;
     while (ch < ch_end) {
       v4sf a = cc[0], b = cc[4*ido-1];
@@ -567,12 +762,49 @@ static NEVER_INLINE(void) radb4_ps(int ido, int l1, const v4sf * RESTRICT cc, v4
       ch[2*l1ido] = VSUB(tr2, tr3);
       ch[1*l1ido] = VSUB(tr1, tr4);
       ch[3*l1ido] = VADD(tr1, tr4);
-      
+
       cc += 4*ido; ch += ido;
     }
     cc = cc_; ch = ch_;
   }
   if (ido < 2) return;
+  if (ido == 3) {
+    /* Fast path: inner loop executes exactly once with i=2, ic=ido-i=1 */
+    v4sf wa1_r = LD_PS1(wa1[0]), wa1_i = LD_PS1(wa1[1]);
+    v4sf wa2_r = LD_PS1(wa2[0]), wa2_i = LD_PS1(wa2[1]);
+    v4sf wa3_r = LD_PS1(wa3[0]), wa3_i = LD_PS1(wa3[1]);
+    for (k = 0; k < l1ido; k += ido) {
+      tr1 = VSUB(cc[1 + 4*k], cc[9 + 4*k]);
+      tr2 = VADD(cc[1 + 4*k], cc[9 + 4*k]);
+      ti4 = VSUB(cc[7 + 4*k], cc[3 + 4*k]);
+      tr3 = VADD(cc[7 + 4*k], cc[3 + 4*k]);
+      ch[k + 1] = VADD(tr2, tr3);
+      cr3 = VSUB(tr2, tr3);
+
+      ti3 = VSUB(cc[8 + 4*k], cc[4 + 4*k]);
+      tr4 = VADD(cc[8 + 4*k], cc[4 + 4*k]);
+      cr2 = VSUB(tr1, tr4);
+      cr4 = VADD(tr1, tr4);
+
+      ti1 = VADD(cc[2 + 4*k], cc[10 + 4*k]);
+      ti2 = VSUB(cc[2 + 4*k], cc[10 + 4*k]);
+
+      ch[k + 2] = VADD(ti2, ti3);
+      ci3 = VSUB(ti2, ti3);
+      ci2 = VADD(ti1, ti4);
+      ci4 = VSUB(ti1, ti4);
+      VCPLXMUL(cr2, ci2, wa1_r, wa1_i);
+      ch[k + 1 + l1ido] = cr2;
+      ch[k + 2 + l1ido] = ci2;
+      VCPLXMUL(cr3, ci3, wa2_r, wa2_i);
+      ch[k + 1 + 2*l1ido] = cr3;
+      ch[k + 2 + 2*l1ido] = ci3;
+      VCPLXMUL(cr4, ci4, wa3_r, wa3_i);
+      ch[k + 1 + 3*l1ido] = cr4;
+      ch[k + 2 + 3*l1ido] = ci4;
+    }
+    return;
+  }
   if (ido != 2) {
     for (k = 0; k < l1ido; k += ido) {
       const v4sf * RESTRICT pc = (v4sf*)(cc - 1 + 4*k);
@@ -626,13 +858,13 @@ static NEVER_INLINE(void) radb4_ps(int ido, int l1, const v4sf * RESTRICT cc, v4
   }
 } /* radb4 */
 
-static void radf5_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch, 
+static NEVER_INLINE(void) radf5_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT ch,
                      const float *wa1, const float *wa2, const float *wa3, const float *wa4)
 {
-  static const float tr11 = .309016994374947f;
-  static const float ti11 = .951056516295154f;
-  static const float tr12 = -.809016994374947f;
-  static const float ti12 = .587785252292473f;
+  static const float tr11 = (float)0.30901699437494742410;   /* cos(2*pi/5) = (sqrt(5)-1)/4 */
+  static const float ti11 = (float)0.95105651629515357212;   /* sin(2*pi/5) */
+  static const float tr12 = (float)-0.80901699437494742410;  /* cos(4*pi/5) = -(sqrt(5)+1)/4 */
+  static const float ti12 = (float)0.58778525229247312917;   /* sin(4*pi/5) */
 
   /* System generated locals */
   int cc_offset, ch_offset;
@@ -660,10 +892,10 @@ static void radf5_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT 
     cr3 = VADD(cc_ref(1, k, 4), cc_ref(1, k, 3));
     ci4 = VSUB(cc_ref(1, k, 4), cc_ref(1, k, 3));
     ch_ref(1, 1, k) = VADD(cc_ref(1, k, 1), VADD(cr2, cr3));
-    ch_ref(ido, 2, k) = VADD(cc_ref(1, k, 1), VADD(SVMUL(tr11, cr2), SVMUL(tr12, cr3)));
-    ch_ref(1, 3, k) = VADD(SVMUL(ti11, ci5), SVMUL(ti12, ci4));
-    ch_ref(ido, 4, k) = VADD(cc_ref(1, k, 1), VADD(SVMUL(tr12, cr2), SVMUL(tr11, cr3)));
-    ch_ref(1, 5, k) = VSUB(SVMUL(ti12, ci5), SVMUL(ti11, ci4));
+    ch_ref(ido, 2, k) = VADD(cc_ref(1, k, 1), SVMADD(tr11, cr2, SVMUL(tr12, cr3)));
+    ch_ref(1, 3, k) = SVMADD(ti11, ci5, SVMUL(ti12, ci4));
+    ch_ref(ido, 4, k) = VADD(cc_ref(1, k, 1), SVMADD(tr12, cr2, SVMUL(tr11, cr3)));
+    ch_ref(1, 5, k) = SVMSUB(ti11, ci4, SVMUL(ti12, ci5));
     /* printf("pffft: radf5, k=%d ch_ref=%f, ci4=%f\n", k, ch_ref(1, 5, k), ci4); */
   }
   if (ido == 1) {
@@ -691,14 +923,14 @@ static void radf5_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT 
       ci3 = VADD(di3, di4);
       ch_ref(i - 1, 1, k) = VADD(cc_ref(i - 1, k, 1), VADD(cr2, cr3));
       ch_ref(i, 1, k) = VSUB(cc_ref(i, k, 1), VADD(ci2, ci3));
-      tr2 = VADD(cc_ref(i - 1, k, 1), VADD(SVMUL(tr11, cr2), SVMUL(tr12, cr3)));
-      ti2 = VSUB(cc_ref(i, k, 1), VADD(SVMUL(tr11, ci2), SVMUL(tr12, ci3)));
-      tr3 = VADD(cc_ref(i - 1, k, 1), VADD(SVMUL(tr12, cr2), SVMUL(tr11, cr3)));
-      ti3 = VSUB(cc_ref(i, k, 1), VADD(SVMUL(tr12, ci2), SVMUL(tr11, ci3)));
-      tr5 = VADD(SVMUL(ti11, cr5), SVMUL(ti12, cr4));
-      ti5 = VADD(SVMUL(ti11, ci5), SVMUL(ti12, ci4));
-      tr4 = VSUB(SVMUL(ti12, cr5), SVMUL(ti11, cr4));
-      ti4 = VSUB(SVMUL(ti12, ci5), SVMUL(ti11, ci4));
+      tr2 = VADD(cc_ref(i - 1, k, 1), SVMADD(tr11, cr2, SVMUL(tr12, cr3)));
+      ti2 = VSUB(cc_ref(i, k, 1), SVMADD(tr11, ci2, SVMUL(tr12, ci3)));
+      tr3 = VADD(cc_ref(i - 1, k, 1), SVMADD(tr12, cr2, SVMUL(tr11, cr3)));
+      ti3 = VSUB(cc_ref(i, k, 1), SVMADD(tr12, ci2, SVMUL(tr11, ci3)));
+      tr5 = SVMADD(ti11, cr5, SVMUL(ti12, cr4));
+      ti5 = SVMADD(ti11, ci5, SVMUL(ti12, ci4));
+      tr4 = SVMSUB(ti11, cr4, SVMUL(ti12, cr5));
+      ti4 = SVMSUB(ti11, ci4, SVMUL(ti12, ci5));
       ch_ref(i - 1, 3, k) = VSUB(tr2, tr5);
       ch_ref(ic - 1, 2, k) = VADD(tr2, tr5);
       ch_ref(i, 3, k) = VADD(ti2, ti5);
@@ -713,13 +945,13 @@ static void radf5_ps(int ido, int l1, const v4sf * RESTRICT cc, v4sf * RESTRICT 
 #undef ch_ref
 } /* radf5 */
 
-static void radb5_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf *RESTRICT ch, 
+static NEVER_INLINE(void) radb5_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf *RESTRICT ch,
                   const float *wa1, const float *wa2, const float *wa3, const float *wa4)
 {
-  static const float tr11 = .309016994374947f;
-  static const float ti11 = .951056516295154f;
-  static const float tr12 = -.809016994374947f;
-  static const float ti12 = .587785252292473f;
+  static const float tr11 = (float)0.30901699437494742410;   /* cos(2*pi/5) = (sqrt(5)-1)/4 */
+  static const float ti11 = (float)0.95105651629515357212;   /* sin(2*pi/5) */
+  static const float tr12 = (float)-0.80901699437494742410;  /* cos(4*pi/5) = -(sqrt(5)+1)/4 */
+  static const float ti12 = (float)0.58778525229247312917;   /* sin(4*pi/5) */
 
   int cc_offset, ch_offset;
 
@@ -745,10 +977,10 @@ static void radb5_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf *RESTRICT ch
     tr2 = VADD(cc_ref(ido, 2, k), cc_ref(ido, 2, k));
     tr3 = VADD(cc_ref(ido, 4, k), cc_ref(ido, 4, k));
     ch_ref(1, k, 1) = VADD(cc_ref(1, 1, k), VADD(tr2, tr3));
-    cr2 = VADD(cc_ref(1, 1, k), VADD(SVMUL(tr11, tr2), SVMUL(tr12, tr3)));
-    cr3 = VADD(cc_ref(1, 1, k), VADD(SVMUL(tr12, tr2), SVMUL(tr11, tr3)));
-    ci5 = VADD(SVMUL(ti11, ti5), SVMUL(ti12, ti4));
-    ci4 = VSUB(SVMUL(ti12, ti5), SVMUL(ti11, ti4));
+    cr2 = VADD(cc_ref(1, 1, k), SVMADD(tr11, tr2, SVMUL(tr12, tr3)));
+    cr3 = VADD(cc_ref(1, 1, k), SVMADD(tr12, tr2, SVMUL(tr11, tr3)));
+    ci5 = SVMADD(ti11, ti5, SVMUL(ti12, ti4));
+    ci4 = SVMSUB(ti11, ti4, SVMUL(ti12, ti5));
     ch_ref(1, k, 2) = VSUB(cr2, ci5);
     ch_ref(1, k, 3) = VSUB(cr3, ci4);
     ch_ref(1, k, 4) = VADD(cr3, ci4);
@@ -771,14 +1003,14 @@ static void radb5_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf *RESTRICT ch
       tr3 = VADD(cc_ref(i-1, 5, k), cc_ref(ic-1, 4, k));
       ch_ref(i - 1, k, 1) = VADD(cc_ref(i-1, 1, k), VADD(tr2, tr3));
       ch_ref(i, k, 1) = VADD(cc_ref(i, 1, k), VADD(ti2, ti3));
-      cr2 = VADD(cc_ref(i-1, 1, k), VADD(SVMUL(tr11, tr2), SVMUL(tr12, tr3)));
-      ci2 = VADD(cc_ref(i  , 1, k), VADD(SVMUL(tr11, ti2), SVMUL(tr12, ti3)));
-      cr3 = VADD(cc_ref(i-1, 1, k), VADD(SVMUL(tr12, tr2), SVMUL(tr11, tr3)));
-      ci3 = VADD(cc_ref(i  , 1, k), VADD(SVMUL(tr12, ti2), SVMUL(tr11, ti3)));
-      cr5 = VADD(SVMUL(ti11, tr5), SVMUL(ti12, tr4));
-      ci5 = VADD(SVMUL(ti11, ti5), SVMUL(ti12, ti4));
-      cr4 = VSUB(SVMUL(ti12, tr5), SVMUL(ti11, tr4));
-      ci4 = VSUB(SVMUL(ti12, ti5), SVMUL(ti11, ti4));
+      cr2 = VADD(cc_ref(i-1, 1, k), SVMADD(tr11, tr2, SVMUL(tr12, tr3)));
+      ci2 = VADD(cc_ref(i  , 1, k), SVMADD(tr11, ti2, SVMUL(tr12, ti3)));
+      cr3 = VADD(cc_ref(i-1, 1, k), SVMADD(tr12, tr2, SVMUL(tr11, tr3)));
+      ci3 = VADD(cc_ref(i  , 1, k), SVMADD(tr12, ti2, SVMUL(tr11, ti3)));
+      cr5 = SVMADD(ti11, tr5, SVMUL(ti12, tr4));
+      ci5 = SVMADD(ti11, ti5, SVMUL(ti12, ti4));
+      cr4 = SVMSUB(ti11, tr4, SVMUL(ti12, tr5));
+      ci4 = SVMSUB(ti11, ti4, SVMUL(ti12, ti5));
       dr3 = VSUB(cr3, ci4);
       dr4 = VADD(cr3, ci4);
       di3 = VADD(ci3, cr4);
@@ -802,8 +1034,8 @@ static void radb5_ps(int ido, int l1, const v4sf *RESTRICT cc, v4sf *RESTRICT ch
 #undef ch_ref
 } /* radb5 */
 
-static NEVER_INLINE(v4sf *) rfftf1_ps(int n, const v4sf *input_readonly, v4sf *work1, v4sf *work2, 
-                                      const float *wa, const int *ifac) {  
+static NEVER_INLINE(v4sf *) rfftf1_ps(int n, const v4sf *input_readonly, v4sf *work1, v4sf *work2,
+                                      const float *wa, const int *ifac) {
   v4sf *in  = (v4sf*)input_readonly;
   v4sf *out = (in == work2 ? work1 : work2);
   int nf = ifac[1], k1;
@@ -849,8 +1081,8 @@ static NEVER_INLINE(v4sf *) rfftf1_ps(int n, const v4sf *input_readonly, v4sf *w
   return in; /* this is in fact the output .. */
 } /* rfftf1 */
 
-static NEVER_INLINE(v4sf *) rfftb1_ps(int n, const v4sf *input_readonly, v4sf *work1, v4sf *work2, 
-                                      const float *wa, const int *ifac) {  
+static NEVER_INLINE(v4sf *) rfftb1_ps(int n, const v4sf *input_readonly, v4sf *work1, v4sf *work2,
+                                      const float *wa, const int *ifac) {
   v4sf *in  = (v4sf*)input_readonly;
   v4sf *out = (in == work2 ? work1 : work2);
   int nf = ifac[1], k1;
@@ -896,6 +1128,7 @@ static NEVER_INLINE(v4sf *) rfftb1_ps(int n, const v4sf *input_readonly, v4sf *w
   return in; /* this is in fact the output .. */
 }
 
+#define IFAC_MAX_SIZE 25 /* max number of integer factors for the decomposition, +2 */
 static int decompose(int n, int *ifac, const int *ntryh) {
   int nl = n, nf = 0, i, j = 0;
   for (j=0; ntryh[j]; ++j) {
@@ -904,6 +1137,7 @@ static int decompose(int n, int *ifac, const int *ntryh) {
       int nq = nl / ntry;
       int nr = nl - ntry * nq;
       if (nr == 0) {
+        assert(2 + nf < IFAC_MAX_SIZE);
         ifac[2+nf++] = ntry;
         nl = nq;
         if (ntry == 2 && nf != 1) {
@@ -917,7 +1151,7 @@ static int decompose(int n, int *ifac, const int *ntryh) {
     }
   }
   ifac[0] = n;
-  ifac[1] = nf;  
+  ifac[1] = nf;
   return nf;
 }
 
@@ -958,10 +1192,24 @@ static void rffti1_ps(int n, float *wa, int *ifac)
 
 static void cffti1_ps(int n, float *wa, int *ifac)
 {
-  static const int ntryh[] = { 5,3,4,2,0 };
+  static const int ntryh_large[] = { 5,3,8,4,2,0 };
+  static const int ntryh_default[] = { 5,3,4,2,0 };
+  /* Use the radix-8 codelet only for the single-pass Ncvec==8 case (N=32
+     complex), where a single dedicated pass is guaranteed. Measured on
+     Mac/arm64, Android/arm64-v8a and iPhone/arm64 (20-rep sustained,
+     Mann-Whitney U + Hodges-Lehmann shift): Ncvec==8 is a clear win
+     (-2% to -21%) on every platform/precision; Ncvec==16 regressed
+     double precision by +4% to +6% on every platform even when
+     restricted-in, and was mixed-to-negative for float, so it was
+     excluded and the radix-16 codelet (passf16_ps) removed entirely --
+     it would otherwise be unreachable at every N. Larger multi-pass
+     sizes regress severely (+15% to +27% at N=16384) if this gate is
+     lifted; see git history for the controlled A/B data. */
+  const int *ntryh = (n == 8) ? ntryh_large : ntryh_default;
   int k1, j, ii;
 
   int nf = decompose(n,ifac,ntryh);
+
   float argh = (2*(float)M_PI) / n;
   int i = 1;
   int l1 = 1;
@@ -985,7 +1233,7 @@ static void cffti1_ps(int n, float *wa, int *ifac)
         wa[i-1] = FUNC_COS(fi*argld);
         wa[i] = FUNC_SIN(fi*argld);
       }
-      if (ip > 5) {
+      if (ip > 16) {
         wa[i1-1] = wa[i-1];
         wa[i1] = wa[i];
       }
@@ -997,7 +1245,7 @@ static void cffti1_ps(int n, float *wa, int *ifac)
 
 static v4sf *cfftf1_ps(int n, const v4sf *input_readonly, v4sf *work1, v4sf *work2, const float *wa, const int *ifac, int isign) {
   v4sf *in  = (v4sf*)input_readonly;
-  v4sf *out = (in == work2 ? work1 : work2); 
+  v4sf *out = (in == work2 ? work1 : work2);
   int nf = ifac[1], k1;
   int l1 = 1;
   int iw = 0;
@@ -1008,6 +1256,9 @@ static v4sf *cfftf1_ps(int n, const v4sf *input_readonly, v4sf *work1, v4sf *wor
     int ido = n / l2;
     int idot = ido + ido;
     switch (ip) {
+      case 8: {
+        passf8_ps(idot, l1, in, out, isign);
+      } break;
       case 5: {
         int ix2 = iw + idot;
         int ix3 = ix2 + idot;
@@ -1045,7 +1296,8 @@ static v4sf *cfftf1_ps(int n, const v4sf *input_readonly, v4sf *work1, v4sf *wor
 struct SETUP_STRUCT {
   int     N;
   int     Ncvec;  /* nb of complex simd vectors (N/4 if PFFFT_COMPLEX, N/8 if PFFFT_REAL) */
-  int ifac[15];
+  /* hold the decomposition into small integers of N */
+  int ifac[IFAC_MAX_SIZE]; /* N, number of factors, factors (admitted values: 2, 3, 4, 5 or 8) */
   pffft_transform_t transform;
   v4sf *data;     /* allocated room for twiddle coefs */
   float *e;       /* points into 'data', N/4*3 elements */
@@ -1055,42 +1307,45 @@ struct SETUP_STRUCT {
 SETUP_STRUCT *FUNC_NEW_SETUP(int N, pffft_transform_t transform) {
   SETUP_STRUCT *s = 0;
   int k, m;
-  /* unfortunately, the fft size must be a multiple of 16 for complex FFTs 
+  /* validate N for negative values or potential int overflow */
+  if (N < 0) {
+    return s;
+  }
+  if (N > (1<<26)) {
+    /* higher values of N will make you enter in the integer overflow world... */
+    assert(0);
+    return s;
+  }
+  /* unfortunately, the fft size must be a multiple of 16 for complex FFTs
      and 32 for real FFTs -- a lot of stuff would need to be rewritten to
      handle other cases (or maybe just switch to a scalar fft, I don't know..) */
   if (transform == PFFFT_REAL)    { if ((N%(2*SIMD_SZ*SIMD_SZ)) || N<=0) return s; }
   if (transform == PFFFT_COMPLEX) { if ((N%(  SIMD_SZ*SIMD_SZ)) || N<=0) return s; }
   s = (SETUP_STRUCT*)malloc(sizeof(SETUP_STRUCT));
+  if (!s) return 0;
   /* assert((N % 32) == 0); */
   s->N = N;
-  s->transform = transform;  
+  s->transform = transform;
   /* nb of complex simd vectors */
   s->Ncvec = (transform == PFFFT_REAL ? N/2 : N)/SIMD_SZ;
   s->data = (v4sf*)FUNC_ALIGNED_MALLOC(2*s->Ncvec * sizeof(v4sf));
+  if (!s->data) { free(s); return 0; }
   s->e = (float*)s->data;
-  s->twiddle = (float*)(s->data + (2*s->Ncvec*(SIMD_SZ-1))/SIMD_SZ);  
+  s->twiddle = (float*)(s->data + (2*s->Ncvec*(SIMD_SZ-1))/SIMD_SZ);
+
+  for (k=0; k < s->Ncvec; ++k) {
+    int i = k/SIMD_SZ;
+    int j = k%SIMD_SZ;
+    for (m=0; m < SIMD_SZ-1; ++m) {
+      float A = -2*(float)M_PI*(m+1)*k / N;
+      s->e[(2*(i*3 + m) + 0) * SIMD_SZ + j] = FUNC_COS(A);
+      s->e[(2*(i*3 + m) + 1) * SIMD_SZ + j] = FUNC_SIN(A);
+    }
+  }
 
   if (transform == PFFFT_REAL) {
-    for (k=0; k < s->Ncvec; ++k) {
-      int i = k/SIMD_SZ;
-      int j = k%SIMD_SZ;
-      for (m=0; m < SIMD_SZ-1; ++m) {
-        float A = -2*(float)M_PI*(m+1)*k / N;
-        s->e[(2*(i*3 + m) + 0) * SIMD_SZ + j] = FUNC_COS(A);
-        s->e[(2*(i*3 + m) + 1) * SIMD_SZ + j] = FUNC_SIN(A);
-      }
-    }
     rffti1_ps(N/SIMD_SZ, s->twiddle, s->ifac);
   } else {
-    for (k=0; k < s->Ncvec; ++k) {
-      int i = k/SIMD_SZ;
-      int j = k%SIMD_SZ;
-      for (m=0; m < SIMD_SZ-1; ++m) {
-        float A = -2*(float)M_PI*(m+1)*k / N;
-        s->e[(2*(i*3 + m) + 0)*SIMD_SZ + j] = FUNC_COS(A);
-        s->e[(2*(i*3 + m) + 1)*SIMD_SZ + j] = FUNC_SIN(A);
-      }
-    }
     cffti1_ps(N/SIMD_SZ, s->twiddle, s->ifac);
   }
 
@@ -1118,7 +1373,7 @@ static void reversed_copy(int N, const v4sf *in, int in_stride, v4sf *out) {
   v4sf g0, g1;
   int k;
   INTERLEAVE2(in[0], in[1], g0, g1); in += in_stride;
-  
+
   *--out = VSWAPHL(g0, g1); /* [g0l, g0h], [g1l g1h] -> [g1l, g0h] */
   for (k=1; k < N; ++k) {
     v4sf h0, h1;
@@ -1147,13 +1402,13 @@ static void unreversed_copy(int N, const v4sf *in, v4sf *out, int out_stride) {
   UNINTERLEAVE2(h0, g1, out[0], out[1]);
 }
 
-void FUNC_ZREORDER(SETUP_STRUCT *setup, const float *in, float *out, pffft_direction_t direction) {
+void FUNC_ZREORDER(const SETUP_STRUCT *setup, const float *in, float *out, pffft_direction_t direction) {
   int k, N = setup->N, Ncvec = setup->Ncvec;
   const v4sf *vin = (const v4sf*)in;
   v4sf *vout = (v4sf*)out;
   assert(in != out);
   if (setup->transform == PFFFT_REAL) {
-    int k, dk = N/32;
+    int dk = N/32;
     if (direction == PFFFT_FORWARD) {
       for (k=0; k < dk; ++k) {
         INTERLEAVE2(vin[k*8 + 0], vin[k*8 + 1], vout[2*(0*dk + k) + 0], vout[2*(0*dk + k) + 1]);
@@ -1171,12 +1426,12 @@ void FUNC_ZREORDER(SETUP_STRUCT *setup, const float *in, float *out, pffft_direc
     }
   } else {
     if (direction == PFFFT_FORWARD) {
-      for (k=0; k < Ncvec; ++k) { 
+      for (k=0; k < Ncvec; ++k) {
         int kk = (k/4) + (k%4)*(Ncvec/4);
         INTERLEAVE2(vin[k*2], vin[k*2+1], vout[kk*2], vout[kk*2+1]);
       }
     } else {
-      for (k=0; k < Ncvec; ++k) { 
+      for (k=0; k < Ncvec; ++k) {
         int kk = (k/4) + (k%4)*(Ncvec/4);
         UNINTERLEAVE2(vin[kk*2], vin[kk*2+1], vout[k*2], vout[k*2+1]);
       }
@@ -1189,7 +1444,7 @@ void FUNC_CPLX_FINALIZE(int Ncvec, const v4sf *in, v4sf *out, const v4sf *e) {
   v4sf r0, i0, r1, i1, r2, i2, r3, i3;
   v4sf sr0, dr0, sr1, dr1, si0, di0, si1, di1;
   assert(in != out);
-  for (k=0; k < dk; ++k) {    
+  for (k=0; k < dk; ++k) {
     r0 = in[8*k+0]; i0 = in[8*k+1];
     r1 = in[8*k+2]; i1 = in[8*k+3];
     r2 = in[8*k+4]; i2 = in[8*k+5];
@@ -1207,7 +1462,7 @@ void FUNC_CPLX_FINALIZE(int Ncvec, const v4sf *in, v4sf *out, const v4sf *e) {
 
     /*
       transformation for each column is:
-      
+
       [1   1   1   1   0   0   0   0]   [r0]
       [1   0  -1   0   0  -1   0   1]   [r1]
       [1  -1   1  -1   0   0   0   0]   [r2]
@@ -1215,14 +1470,14 @@ void FUNC_CPLX_FINALIZE(int Ncvec, const v4sf *in, v4sf *out, const v4sf *e) {
       [0   0   0   0   1   1   1   1] * [i0]
       [0   1   0  -1   1   0  -1   0]   [i1]
       [0   0   0   0   1  -1   1  -1]   [i2]
-      [0  -1   0   1   1   0  -1   0]   [i3]    
+      [0  -1   0   1   1   0  -1   0]   [i3]
     */
-    
+
     r0 = VADD(sr0, sr1); i0 = VADD(si0, si1);
     r1 = VADD(dr0, di1); i1 = VSUB(di0, dr1);
     r2 = VSUB(sr0, sr1); i2 = VSUB(si0, si1);
     r3 = VSUB(dr0, di1); i3 = VADD(di0, dr1);
-  
+
     *out++ = r0; *out++ = i0; *out++ = r1; *out++ = i1;
     *out++ = r2; *out++ = i2; *out++ = r3; *out++ = i3;
   }
@@ -1233,7 +1488,7 @@ void FUNC_CPLX_PREPROCESS(int Ncvec, const v4sf *in, v4sf *out, const v4sf *e) {
   v4sf r0, i0, r1, i1, r2, i2, r3, i3;
   v4sf sr0, dr0, sr1, dr1, si0, di0, si1, di1;
   assert(in != out);
-  for (k=0; k < dk; ++k) {    
+  for (k=0; k < dk; ++k) {
     r0 = in[8*k+0]; i0 = in[8*k+1];
     r1 = in[8*k+2]; i1 = in[8*k+3];
     r2 = in[8*k+4]; i2 = in[8*k+5];
@@ -1270,7 +1525,7 @@ static ALWAYS_INLINE(void) FUNC_REAL_FINALIZE_4X4(const v4sf *in0, const v4sf *i
   r1 = *in++; i1 = *in++; r2 = *in++; i2 = *in++; r3 = *in++; i3 = *in++;
   VTRANSPOSE4(r0,r1,r2,r3);
   VTRANSPOSE4(i0,i1,i2,i3);
- 
+
   /*
     transformation for each column is:
 
@@ -1281,9 +1536,9 @@ static ALWAYS_INLINE(void) FUNC_REAL_FINALIZE_4X4(const v4sf *in0, const v4sf *i
     [0   0   0   0   1   1   1   1] * [i0]
     [0  -1   0   1  -1   0   1   0]   [i1]
     [0  -1   0   1   1   0  -1   0]   [i2]
-    [0   0   0   0  -1   1  -1   1]   [i3]    
+    [0   0   0   0  -1   1  -1   1]   [i3]
   */
-  
+
   /* cerr << "matrix initial, before e , REAL:\n 1: " << r0 << "\n 1: " << r1 << "\n 1: " << r2 << "\n 1: " << r3 << "\n"; */
   /* cerr << "matrix initial, before e, IMAG :\n 1: " << i0 << "\n 1: " << i1 << "\n 1: " << i2 << "\n 1: " << i3 << "\n"; */
 
@@ -1294,9 +1549,9 @@ static ALWAYS_INLINE(void) FUNC_REAL_FINALIZE_4X4(const v4sf *in0, const v4sf *i
   /* cerr << "matrix initial, real part:\n 1: " << r0 << "\n 1: " << r1 << "\n 1: " << r2 << "\n 1: " << r3 << "\n"; */
   /* cerr << "matrix initial, imag part:\n 1: " << i0 << "\n 1: " << i1 << "\n 1: " << i2 << "\n 1: " << i3 << "\n"; */
 
-  sr0 = VADD(r0,r2); dr0 = VSUB(r0,r2); 
+  sr0 = VADD(r0,r2); dr0 = VSUB(r0,r2);
   sr1 = VADD(r1,r3); dr1 = VSUB(r3,r1);
-  si0 = VADD(i0,i2); di0 = VSUB(i0,i2); 
+  si0 = VADD(i0,i2); di0 = VSUB(i0,i2);
   si1 = VADD(i1,i3); di1 = VSUB(i3,i1);
 
   r0 = VADD(sr0, sr1);
@@ -1326,7 +1581,7 @@ static NEVER_INLINE(void) FUNC_REAL_FINALIZE(int Ncvec, const v4sf *in, v4sf *ou
   v4sf_union cr, ci, *uout = (v4sf_union*)out;
   v4sf save = in[7], zero=VZERO();
   float xr0, xi0, xr1, xi1, xr2, xi2, xr3, xi3;
-  static const float s = (float)M_SQRT2/2;
+  static const float s = (float)(M_SQRT1_2);
 
   cr.v = in[0]; ci.v = in[Ncvec*2-1];
   assert(in != out);
@@ -1352,7 +1607,7 @@ static NEVER_INLINE(void) FUNC_REAL_FINALIZE(int Ncvec, const v4sf *in, v4sf *ou
   xr1= ci.f[0] + s*(ci.f[1]-ci.f[3]);        uout[2].f[0] = xr1;
   xi1=-ci.f[2] - s*(ci.f[1]+ci.f[3]);        uout[3].f[0] = xi1;
   xr3= ci.f[0] - s*(ci.f[1]-ci.f[3]);        uout[6].f[0] = xr3;
-  xi3= ci.f[2] - s*(ci.f[1]+ci.f[3]);        uout[7].f[0] = xi3; 
+  xi3= ci.f[2] - s*(ci.f[1]+ci.f[3]);        uout[7].f[0] = xi3;
 
   for (k=1; k < dk; ++k) {
     v4sf save_next = in[8*k+7];
@@ -1363,7 +1618,7 @@ static NEVER_INLINE(void) FUNC_REAL_FINALIZE(int Ncvec, const v4sf *in, v4sf *ou
 
 }
 
-static ALWAYS_INLINE(void) FUNC_REAL_PREPROCESS_4X4(const v4sf *in, 
+static ALWAYS_INLINE(void) FUNC_REAL_PREPROCESS_4X4(const v4sf *in,
                                              const v4sf *e, v4sf *out, int first) {
   v4sf r0=in[0], i0=in[1], r1=in[2], i1=in[3], r2=in[4], i2=in[5], r3=in[6], i3=in[7];
   /*
@@ -1376,12 +1631,12 @@ static ALWAYS_INLINE(void) FUNC_REAL_PREPROCESS_4X4(const v4sf *in,
     [0   0   0   0   1  -1   1  -1] * [i0]
     [0  -1   1   0   1   0   0   1]   [i1]
     [0   0   0   0   1   1  -1  -1]   [i2]
-    [0   1  -1   0   1   0   0   1]   [i3]    
+    [0   1  -1   0   1   0   0   1]   [i3]
   */
 
-  v4sf sr0 = VADD(r0,r3), dr0 = VSUB(r0,r3); 
+  v4sf sr0 = VADD(r0,r3), dr0 = VSUB(r0,r3);
   v4sf sr1 = VADD(r1,r2), dr1 = VSUB(r1,r2);
-  v4sf si0 = VADD(i0,i3), di0 = VSUB(i0,i3); 
+  v4sf si0 = VADD(i0,i3), di0 = VSUB(i0,i3);
   v4sf si1 = VADD(i1,i2), di1 = VSUB(i1,i2);
 
   r0 = VADD(sr0, sr1);
@@ -1439,7 +1694,7 @@ static NEVER_INLINE(void) FUNC_REAL_PREPROCESS(int Ncvec, const v4sf *in, v4sf *
     [ci2] [0   0   0   0   0  -2   0   2]
     [ci3] [0  -s   0   s   0  -s   0  -s]
   */
-  for (k=1; k < dk; ++k) {    
+  for (k=1; k < dk; ++k) {
     FUNC_REAL_PREPROCESS_4X4(in+8*k, e + k*6, out-1+k*8, 0);
   }
 
@@ -1454,7 +1709,7 @@ static NEVER_INLINE(void) FUNC_REAL_PREPROCESS(int Ncvec, const v4sf *in, v4sf *
 }
 
 
-void FUNC_TRANSFORM_INTERNAL(SETUP_STRUCT *setup, const float *finput, float *foutput, v4sf *scratch,
+void FUNC_TRANSFORM_INTERNAL(const SETUP_STRUCT *setup, const float *finput, float *foutput, v4sf *scratch,
                              pffft_direction_t direction, int ordered) {
   int k, Ncvec   = setup->Ncvec;
   int nf_odd = (setup->ifac[1] & 1);
@@ -1473,16 +1728,16 @@ void FUNC_TRANSFORM_INTERNAL(SETUP_STRUCT *setup, const float *finput, float *fo
   /* assert(finput != foutput); */
   if (direction == PFFFT_FORWARD) {
     ib = !ib;
-    if (setup->transform == PFFFT_REAL) { 
+    if (setup->transform == PFFFT_REAL) {
       ib = (rfftf1_ps(Ncvec*2, vinput, buff[ib], buff[!ib],
-                      setup->twiddle, &setup->ifac[0]) == buff[0] ? 0 : 1);      
+                      setup->twiddle, &setup->ifac[0]) == buff[0] ? 0 : 1);
       FUNC_REAL_FINALIZE(Ncvec, buff[ib], buff[!ib], (v4sf*)setup->e);
     } else {
       v4sf *tmp = buff[ib];
       for (k=0; k < Ncvec; ++k) {
         UNINTERLEAVE2(vinput[k*2], vinput[k*2+1], tmp[k*2], tmp[k*2+1]);
       }
-      ib = (cfftf1_ps(Ncvec, buff[ib], buff[!ib], buff[ib], 
+      ib = (cfftf1_ps(Ncvec, buff[ib], buff[!ib], buff[ib],
                       setup->twiddle, &setup->ifac[0], -1) == buff[0] ? 0 : 1);
       FUNC_CPLX_FINALIZE(Ncvec, buff[ib], buff[!ib], (v4sf*)setup->e);
     }
@@ -1490,7 +1745,7 @@ void FUNC_TRANSFORM_INTERNAL(SETUP_STRUCT *setup, const float *finput, float *fo
       FUNC_ZREORDER(setup, (float*)buff[!ib], (float*)buff[ib], PFFFT_FORWARD);
     } else ib = !ib;
   } else {
-    if (vinput == buff[ib]) { 
+    if (vinput == buff[ib]) {
       ib = !ib; /* may happen when finput == foutput */
     }
     if (ordered) {
@@ -1499,18 +1754,18 @@ void FUNC_TRANSFORM_INTERNAL(SETUP_STRUCT *setup, const float *finput, float *fo
     }
     if (setup->transform == PFFFT_REAL) {
       FUNC_REAL_PREPROCESS(Ncvec, vinput, buff[ib], (v4sf*)setup->e);
-      ib = (rfftb1_ps(Ncvec*2, buff[ib], buff[0], buff[1], 
+      ib = (rfftb1_ps(Ncvec*2, buff[ib], buff[0], buff[1],
                       setup->twiddle, &setup->ifac[0]) == buff[0] ? 0 : 1);
     } else {
       FUNC_CPLX_PREPROCESS(Ncvec, vinput, buff[ib], (v4sf*)setup->e);
-      ib = (cfftf1_ps(Ncvec, buff[ib], buff[0], buff[1], 
+      ib = (cfftf1_ps(Ncvec, buff[ib], buff[0], buff[1],
                       setup->twiddle, &setup->ifac[0], +1) == buff[0] ? 0 : 1);
       for (k=0; k < Ncvec; ++k) {
         INTERLEAVE2(buff[ib][k*2], buff[ib][k*2+1], buff[ib][k*2], buff[ib][k*2+1]);
       }
     }
   }
-  
+
   if (buff[ib] != voutput) {
     /* extra copy required -- this situation should only happen when finput == foutput */
     assert(finput==foutput);
@@ -1523,11 +1778,11 @@ void FUNC_TRANSFORM_INTERNAL(SETUP_STRUCT *setup, const float *finput, float *fo
   assert(buff[ib] == voutput);
 }
 
-void FUNC_ZCONVOLVE_ACCUMULATE(SETUP_STRUCT *s, const float *a, const float *b, float *ab, float scaling) {
+void FUNC_ZCONVOLVE_ACCUMULATE(const SETUP_STRUCT *s, const float *a, const float *b, float *ab, float scaling) {
   int Ncvec = s->Ncvec;
-  const v4sf * RESTRICT va = (const v4sf*)a;
-  const v4sf * RESTRICT vb = (const v4sf*)b;
-  v4sf * RESTRICT vab = (v4sf*)ab;
+  const v4sf *va = (const v4sf*)a;
+  const v4sf *vb = (const v4sf*)b;
+  v4sf *vab = (v4sf*)ab;
 
 #ifdef __arm__
   __builtin_prefetch(va);
@@ -1542,65 +1797,20 @@ void FUNC_ZCONVOLVE_ACCUMULATE(SETUP_STRUCT *s, const float *a, const float *b, 
   __builtin_prefetch(va+6);
   __builtin_prefetch(vb+6);
   __builtin_prefetch(vab+6);
-# ifndef __clang__
-#   define ZCONVOLVE_USING_INLINE_NEON_ASM
-# endif
 #endif
 
-  float ar, ai, br, bi, abr, abi;
-#ifndef ZCONVOLVE_USING_INLINE_ASM
+  float ar0, ai0, br0, bi0, abr0, abi0;
   v4sf vscal = LD_PS1(scaling);
   int i;
-#endif
 
   assert(VALIGNED(a) && VALIGNED(b) && VALIGNED(ab));
-  ar = ((v4sf_union*)va)[0].f[0];
-  ai = ((v4sf_union*)va)[1].f[0];
-  br = ((v4sf_union*)vb)[0].f[0];
-  bi = ((v4sf_union*)vb)[1].f[0];
-  abr = ((v4sf_union*)vab)[0].f[0];
-  abi = ((v4sf_union*)vab)[1].f[0];
- 
-#ifdef ZCONVOLVE_USING_INLINE_ASM
-  /* inline asm version, unfortunately miscompiled by clang 3.2,
-   * at least on ubuntu.. so this will be restricted to gcc */
-  const float *a_ = a, *b_ = b; float *ab_ = ab;
-  int N = Ncvec;
-  asm volatile("mov         r8, %2                  \n"
-               "vdup.f32    q15, %4                 \n"
-               "1:                                  \n"
-               "pld         [%0,#64]                \n"
-               "pld         [%1,#64]                \n"
-               "pld         [%2,#64]                \n"
-               "pld         [%0,#96]                \n"
-               "pld         [%1,#96]                \n"
-               "pld         [%2,#96]                \n"
-               "vld1.f32    {q0,q1},   [%0,:128]!         \n"
-               "vld1.f32    {q4,q5},   [%1,:128]!         \n"
-               "vld1.f32    {q2,q3},   [%0,:128]!         \n"
-               "vld1.f32    {q6,q7},   [%1,:128]!         \n"
-               "vld1.f32    {q8,q9},   [r8,:128]!          \n"
-               
-               "vmul.f32    q10, q0, q4             \n"
-               "vmul.f32    q11, q0, q5             \n"
-               "vmul.f32    q12, q2, q6             \n" 
-               "vmul.f32    q13, q2, q7             \n"                 
-               "vmls.f32    q10, q1, q5             \n"
-               "vmla.f32    q11, q1, q4             \n"
-               "vld1.f32    {q0,q1}, [r8,:128]!     \n"
-               "vmls.f32    q12, q3, q7             \n"
-               "vmla.f32    q13, q3, q6             \n"
-               "vmla.f32    q8, q10, q15            \n"
-               "vmla.f32    q9, q11, q15            \n"
-               "vmla.f32    q0, q12, q15            \n"
-               "vmla.f32    q1, q13, q15            \n"
-               "vst1.f32    {q8,q9},[%2,:128]!    \n"
-               "vst1.f32    {q0,q1},[%2,:128]!    \n"
-               "subs        %3, #2                  \n"
-               "bne         1b                      \n"
-               : "+r"(a_), "+r"(b_), "+r"(ab_), "+r"(N) : "r"(scaling) : "r8", "q0","q1","q2","q3","q4","q5","q6","q7","q8","q9", "q10","q11","q12","q13","q15","memory");
-#else
-  /* default routine, works fine for non-arm cpus with current compilers */
+  ar0 = ((v4sf_union*)va)[0].f[0];
+  ai0 = ((v4sf_union*)va)[1].f[0];
+  br0 = ((v4sf_union*)vb)[0].f[0];
+  bi0 = ((v4sf_union*)vb)[1].f[0];
+  abr0 = ((v4sf_union*)vab)[0].f[0];
+  abi0 = ((v4sf_union*)vab)[1].f[0];
+
   for (i=0; i < Ncvec; i += 2) {
     v4sf ar, ai, br, bi;
     ar = va[2*i+0]; ai = va[2*i+1];
@@ -1614,18 +1824,17 @@ void FUNC_ZCONVOLVE_ACCUMULATE(SETUP_STRUCT *s, const float *a, const float *b, 
     vab[2*i+2] = VMADD(ar, vscal, vab[2*i+2]);
     vab[2*i+3] = VMADD(ai, vscal, vab[2*i+3]);
   }
-#endif
   if (s->transform == PFFFT_REAL) {
-    ((v4sf_union*)vab)[0].f[0] = abr + ar*br*scaling;
-    ((v4sf_union*)vab)[1].f[0] = abi + ai*bi*scaling;
+    ((v4sf_union*)vab)[0].f[0] = abr0 + ar0*br0*scaling;
+    ((v4sf_union*)vab)[1].f[0] = abi0 + ai0*bi0*scaling;
   }
 }
 
-void FUNC_ZCONVOLVE_NO_ACCU(SETUP_STRUCT *s, const float *a, const float *b, float *ab, float scaling) {
+void FUNC_ZCONVOLVE_SCALE(const SETUP_STRUCT *s, const float *a, const float *b, float *ab, float scaling) {
   v4sf vscal = LD_PS1(scaling);
-  const v4sf * RESTRICT va = (const v4sf*)a;
-  const v4sf * RESTRICT vb = (const v4sf*)b;
-  v4sf * RESTRICT vab = (v4sf*)ab;
+  const v4sf *va = (const v4sf*)a;
+  const v4sf *vb = (const v4sf*)b;
+  v4sf *vab = (v4sf*)ab;
   float sar, sai, sbr, sbi;
   const int NcvecMulTwo = 2*s->Ncvec;  /* int Ncvec = s->Ncvec; */
   int k; /* was i -- but always used "2*i" - except at for() */
@@ -1643,9 +1852,6 @@ void FUNC_ZCONVOLVE_NO_ACCU(SETUP_STRUCT *s, const float *a, const float *b, flo
   __builtin_prefetch(va+6);
   __builtin_prefetch(vb+6);
   __builtin_prefetch(vab+6);
-# ifndef __clang__
-#   define ZCONVOLVE_USING_INLINE_NEON_ASM
-# endif
 #endif
 
   assert(VALIGNED(a) && VALIGNED(b) && VALIGNED(ab));
@@ -1676,12 +1882,135 @@ void FUNC_ZCONVOLVE_NO_ACCU(SETUP_STRUCT *s, const float *a, const float *b, flo
 }
 
 
+void FUNC_ZCONVOLVE(const SETUP_STRUCT *s, const float *a, const float *b, float *ab) {
+  const v4sf *va = (const v4sf*)a;
+  const v4sf *vb = (const v4sf*)b;
+  v4sf *vab = (v4sf*)ab;
+  float sar, sai, sbr, sbi;
+  const int NcvecMulTwo = 2*s->Ncvec;  /* int Ncvec = s->Ncvec; */
+  int k; /* was i -- but always used "2*i" - except at for() */
+
+#ifdef __arm__
+  __builtin_prefetch(va);
+  __builtin_prefetch(vb);
+  __builtin_prefetch(vab);
+  __builtin_prefetch(va+2);
+  __builtin_prefetch(vb+2);
+  __builtin_prefetch(vab+2);
+  __builtin_prefetch(va+4);
+  __builtin_prefetch(vb+4);
+  __builtin_prefetch(vab+4);
+  __builtin_prefetch(va+6);
+  __builtin_prefetch(vb+6);
+  __builtin_prefetch(vab+6);
+#endif
+
+  assert(VALIGNED(a) && VALIGNED(b) && VALIGNED(ab));
+  sar = ((v4sf_union*)va)[0].f[0];
+  sai = ((v4sf_union*)va)[1].f[0];
+  sbr = ((v4sf_union*)vb)[0].f[0];
+  sbi = ((v4sf_union*)vb)[1].f[0];
+
+  /* default routine, works fine for non-arm cpus with current compilers */
+  for (k=0; k < NcvecMulTwo; k += 4) {
+    v4sf var, vai, vbr, vbi;
+    var = va[k+0]; vai = va[k+1];
+    vbr = vb[k+0]; vbi = vb[k+1];
+    VCPLXMUL(var, vai, vbr, vbi);
+    vab[k+0] = var;
+    vab[k+1] = vai;
+    var = va[k+2]; vai = va[k+3];
+    vbr = vb[k+2]; vbi = vb[k+3];
+    VCPLXMUL(var, vai, vbr, vbi);
+    vab[k+2] = var;
+    vab[k+3] = vai;
+  }
+
+  if (s->transform == PFFFT_REAL) {
+    ((v4sf_union*)vab)[0].f[0] = sar*sbr;
+    ((v4sf_union*)vab)[1].f[0] = sai*sbi;
+  }
+}
+
+
+int FUNC_ZCONVERT_ZP(const SETUP_STRUCT *s, const float *in, float *out, float scaling) {
+  int j, nv = s->Ncvec * 2;  /* number of simd vectors: alternating real/imag vector pairs */
+  /* no RESTRICT: in may alias out by contract */
+  const v4sf *vin = (const v4sf*)in;
+  v4sf *vout = (v4sf*)out;
+  const float nscaling = scaling / (float)s->N;  /* unit-gain normalization */
+  v4sf vs = LD_PS1(nscaling);
+  if (s->transform != PFFFT_REAL) return -1;
+  assert(VALIGNED(in) && VALIGNED(out));
+  /*
+    unordered forward REAL layout: even-indexed vectors hold the real
+    parts of 4 coefficients each, odd-indexed vectors their imaginary
+    parts -- except the very first odd lane, which packs the real
+    Nyquist coefficient F(N/2) next to F(0) in vector 0 (same packing
+    that pffft_zconvolve_accumulate() treats component-wise).
+    Zero-phase form: keep/scale the real vectors, zero the imag
+    vectors, keep/scale the Nyquist lane.
+
+    The conversion applies a 1/N factor (times 'scaling'): with
+    scaling == 1, transform(x, FORWARD) -> zconvolve_zp() ->
+    transform(.., BACKWARD) yields the circular convolution of x
+    with the filter at unit gain. */
+  vout[0] = VMUL(vin[0], vs);
+  {
+    /* latch the scaled Nyquist coefficient before zeroing: with
+       in == out the vector store below would destroy vin[1].f[0] */
+    const float nyquist = ((const v4sf_union*)vin)[1].f[0] * nscaling;
+    const v4sf vz = VZERO();
+    vout[1] = vz;
+    ((v4sf_union*)vout)[1].f[0] = nyquist;
+    for (j = 2; j < nv; j += 2) {
+      vout[j] = VMUL(vin[j], vs);
+      vout[j+1] = vz;
+    }
+  }
+  return 0;
+}
+
+int FUNC_ZCONVOLVE_ZP(const SETUP_STRUCT *s, const float *x, const float *hzp, float *ab) {
+  int j, np = s->Ncvec;  /* number of real/imag vector pairs */
+  /* no RESTRICT: any pair of pointers may alias by contract */
+  const v4sf *vx = (const v4sf*)x;
+  const v4sf *vh = (const v4sf*)hzp;
+  v4sf *vab = (v4sf*)ab;
+  if (s->transform != PFFFT_REAL) return -1;
+  assert(VALIGNED(x) && VALIGNED(hzp) && VALIGNED(ab));
+  /*
+    with a zero-phase filter (imag vectors all zero):
+    Y_re = X_re * H_re   and   Y_im = X_im * H_re.
+    The first two vectors additionally carry the real DC and Nyquist
+    coefficients in their f[0] lanes (see FUNC_ZCONVERT_ZP), so that
+    pair is finished scalar-wise, component-wise, exactly like
+    FUNC_ZCONVOLVE_ACCUMULATE() does. */
+  {
+    /* note: the Nyquist product reads hv1.f[0], not hv0.f[0] */
+    v4sf_union xv1, hv0, hv1;
+    xv1.v = vx[1];
+    hv0.v = vh[0]; hv1.v = vh[1];
+    vab[0] = VMUL(vx[0], vh[0]);
+    ((v4sf_union*)vab)[1].f[0] = xv1.f[0] * hv1.f[0];
+    ((v4sf_union*)vab)[1].f[1] = xv1.f[1] * hv0.f[1];
+    ((v4sf_union*)vab)[1].f[2] = xv1.f[2] * hv0.f[2];
+    ((v4sf_union*)vab)[1].f[3] = xv1.f[3] * hv0.f[3];
+  }
+  for (j = 1; j < np; ++j) {
+    v4sf hr = vh[2*j];
+    vab[2*j] = VMUL(vx[2*j], hr);
+    vab[2*j+1] = VMUL(vx[2*j+1], hr);
+  }
+  return 0;
+}
+
 #else  /* #if ( SIMD_SZ == 4 )   * !defined(PFFFT_SIMD_DISABLE) */
 
 /* standard routine using scalar floats, without SIMD stuff. */
 
 #define pffft_zreorder_nosimd FUNC_ZREORDER
-void pffft_zreorder_nosimd(SETUP_STRUCT *setup, const float *in, float *out, pffft_direction_t direction) {
+void pffft_zreorder_nosimd(const SETUP_STRUCT *setup, const float *in, float *out, pffft_direction_t direction) {
   int k, N = setup->N;
   if (setup->transform == PFFFT_COMPLEX) {
     for (k=0; k < 2*N; ++k) out[k] = in[k];
@@ -1689,19 +2018,19 @@ void pffft_zreorder_nosimd(SETUP_STRUCT *setup, const float *in, float *out, pff
   }
   else if (direction == PFFFT_FORWARD) {
     float x_N = in[N-1];
-    for (k=N-1; k > 1; --k) out[k] = in[k-1]; 
+    for (k=N-1; k > 1; --k) out[k] = in[k-1];
     out[0] = in[0];
     out[1] = x_N;
   } else {
     float x_N = in[1];
-    for (k=1; k < N-1; ++k) out[k] = in[k+1]; 
+    for (k=1; k < N-1; ++k) out[k] = in[k+1];
     out[0] = in[0];
     out[N-1] = x_N;
   }
 }
 
 #define pffft_transform_internal_nosimd FUNC_TRANSFORM_INTERNAL
-void pffft_transform_internal_nosimd(SETUP_STRUCT *setup, const float *input, float *output, float *scratch,
+void pffft_transform_internal_nosimd(const SETUP_STRUCT *setup, const float *input, float *output, float *scratch,
                                     pffft_direction_t direction, int ordered) {
   int Ncvec   = setup->Ncvec;
   int nf_odd = (setup->ifac[1] & 1);
@@ -1720,27 +2049,27 @@ void pffft_transform_internal_nosimd(SETUP_STRUCT *setup, const float *input, fl
   if (direction == PFFFT_FORWARD) {
     if (setup->transform == PFFFT_REAL) {
       ib = (rfftf1_ps(Ncvec*2, input, buff[ib], buff[!ib],
-                      setup->twiddle, &setup->ifac[0]) == buff[0] ? 0 : 1);      
+                      setup->twiddle, &setup->ifac[0]) == buff[0] ? 0 : 1);
     } else {
-      ib = (cfftf1_ps(Ncvec, input, buff[ib], buff[!ib], 
+      ib = (cfftf1_ps(Ncvec, input, buff[ib], buff[!ib],
                       setup->twiddle, &setup->ifac[0], -1) == buff[0] ? 0 : 1);
     }
     if (ordered) {
       FUNC_ZREORDER(setup, buff[ib], buff[!ib], PFFFT_FORWARD); ib = !ib;
     }
-  } else {    
-    if (input == buff[ib]) { 
+  } else {
+    if (input == buff[ib]) {
       ib = !ib; /* may happen when finput == foutput */
     }
     if (ordered) {
-      FUNC_ZREORDER(setup, input, buff[!ib], PFFFT_BACKWARD); 
+      FUNC_ZREORDER(setup, input, buff[!ib], PFFFT_BACKWARD);
       input = buff[!ib];
     }
     if (setup->transform == PFFFT_REAL) {
-      ib = (rfftb1_ps(Ncvec*2, input, buff[ib], buff[!ib], 
+      ib = (rfftb1_ps(Ncvec*2, input, buff[ib], buff[!ib],
                       setup->twiddle, &setup->ifac[0]) == buff[0] ? 0 : 1);
     } else {
-      ib = (cfftf1_ps(Ncvec, input, buff[ib], buff[!ib], 
+      ib = (cfftf1_ps(Ncvec, input, buff[ib], buff[!ib],
                       setup->twiddle, &setup->ifac[0], +1) == buff[0] ? 0 : 1);
     }
   }
@@ -1758,7 +2087,7 @@ void pffft_transform_internal_nosimd(SETUP_STRUCT *setup, const float *input, fl
 }
 
 #define pffft_zconvolve_accumulate_nosimd FUNC_ZCONVOLVE_ACCUMULATE
-void pffft_zconvolve_accumulate_nosimd(SETUP_STRUCT *s, const float *a, const float *b,
+void pffft_zconvolve_accumulate_nosimd(const SETUP_STRUCT *s, const float *a, const float *b,
                                        float *ab, float scaling) {
   int NcvecMulTwo = 2*s->Ncvec;  /* int Ncvec = s->Ncvec; */
   int k; /* was i -- but always used "2*i" - except at for() */
@@ -1779,16 +2108,16 @@ void pffft_zconvolve_accumulate_nosimd(SETUP_STRUCT *s, const float *a, const fl
   }
 }
 
-#define pffft_zconvolve_no_accu_nosimd FUNC_ZCONVOLVE_NO_ACCU
-void pffft_zconvolve_no_accu_nosimd(SETUP_STRUCT *s, const float *a, const float *b,
+#define pffft_zconvolve_scale_nosimd FUNC_ZCONVOLVE_SCALE
+void pffft_zconvolve_scale_nosimd(const SETUP_STRUCT *s, const float *a, const float *b,
                                     float *ab, float scaling) {
   int NcvecMulTwo = 2*s->Ncvec;  /* int Ncvec = s->Ncvec; */
   int k; /* was i -- but always used "2*i" - except at for() */
 
   if (s->transform == PFFFT_REAL) {
     /* take care of the fftpack ordering */
-    ab[0] += a[0]*b[0]*scaling;
-    ab[NcvecMulTwo-1] += a[NcvecMulTwo-1]*b[NcvecMulTwo-1]*scaling;
+    ab[0] = a[0]*b[0]*scaling;
+    ab[NcvecMulTwo-1] = a[NcvecMulTwo-1]*b[NcvecMulTwo-1]*scaling;
     ++ab; ++a; ++b; NcvecMulTwo -= 2;
   }
   for (k=0; k < NcvecMulTwo; k += 2) {
@@ -1802,14 +2131,65 @@ void pffft_zconvolve_no_accu_nosimd(SETUP_STRUCT *s, const float *a, const float
 }
 
 
+#define pffft_zconvolve_nosimd FUNC_ZCONVOLVE
+void pffft_zconvolve_nosimd(const SETUP_STRUCT *s, const float *a, const float *b,
+                            float *ab) {
+  int NcvecMulTwo = 2*s->Ncvec;  /* int Ncvec = s->Ncvec; */
+  int k; /* was i -- but always used "2*i" - except at for() */
+
+  if (s->transform == PFFFT_REAL) {
+    /* take care of the fftpack ordering */
+    ab[0] = a[0]*b[0];
+    ab[NcvecMulTwo-1] = a[NcvecMulTwo-1]*b[NcvecMulTwo-1];
+    ++ab; ++a; ++b; NcvecMulTwo -= 2;
+  }
+  for (k=0; k < NcvecMulTwo; k += 2) {
+    float ar, ai, br, bi;
+    ar = a[k+0]; ai = a[k+1];
+    br = b[k+0]; bi = b[k+1];
+    VCPLXMUL(ar, ai, br, bi);
+    ab[k+0] = ar;
+    ab[k+1] = ai;
+  }
+}
+
+
+#define pffft_zconvert_zp_nosimd FUNC_ZCONVERT_ZP
+int pffft_zconvert_zp_nosimd(const SETUP_STRUCT *s, const float *in, float *out, float scaling) {
+  int k, N2 = s->Ncvec * 2;
+  float nscaling = scaling / (float)s->N;  /* unit-gain normalization */
+  if (s->transform != PFFFT_REAL) return -1;
+  out[0] = in[0] * nscaling;
+  out[N2-1] = in[N2-1] * nscaling;
+  for (k = 1; k < N2-1; k += 2) {
+    out[k] = in[k] * nscaling;
+    out[k+1] = 0.f;
+  }
+  return 0;
+}
+
+#define pffft_zconvolve_zp_nosimd FUNC_ZCONVOLVE_ZP
+int pffft_zconvolve_zp_nosimd(const SETUP_STRUCT *s, const float *x, const float *hzp, float *ab) {
+  int k, N2 = s->Ncvec * 2;
+  if (s->transform != PFFFT_REAL) return -1;
+  ab[0] = x[0] * hzp[0];
+  ab[N2-1] = x[N2-1] * hzp[N2-1];
+  for (k = 1; k < N2-1; k += 2) {
+    float hr = hzp[k];
+    ab[k] = x[k] * hr;
+    ab[k+1] = x[k+1] * hr;
+  }
+  return 0;
+}
+
 #endif /* #if ( SIMD_SZ == 4 )    * !defined(PFFFT_SIMD_DISABLE) */
 
 
-void FUNC_TRANSFORM_UNORDRD(SETUP_STRUCT *setup, const float *input, float *output, float *work, pffft_direction_t direction) {
+void FUNC_TRANSFORM_UNORDRD(const SETUP_STRUCT *setup, const float *input, float *output, float *work, pffft_direction_t direction) {
   FUNC_TRANSFORM_INTERNAL(setup, input, output, (v4sf*)work, direction, 0);
 }
 
-void FUNC_TRANSFORM_ORDERED(SETUP_STRUCT *setup, const float *input, float *output, float *work, pffft_direction_t direction) {
+void FUNC_TRANSFORM_ORDERED(const SETUP_STRUCT *setup, const float *input, float *output, float *work, pffft_direction_t direction) {
   FUNC_TRANSFORM_INTERNAL(setup, input, output, (v4sf*)work, direction, 1);
 }
 
@@ -1819,9 +2199,9 @@ void FUNC_TRANSFORM_ORDERED(SETUP_STRUCT *setup, const float *input, float *outp
 #define assertv4(v,f0,f1,f2,f3) assert(v.f[0] == (f0) && v.f[1] == (f1) && v.f[2] == (f2) && v.f[3] == (f3))
 
 /* detect bugs with the vector support macros */
-void FUNC_VALIDATE_SIMD_A(void) {
+PFFFT_EXPORT void FUNC_VALIDATE_SIMD_A(void) {
   float f[16] = { 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 };
-  v4sf_union a0, a1, a2, a3, t, u; 
+  v4sf_union a0, a1, a2, a3, t, u;
   memcpy(a0.f, f, 4*sizeof(float));
   memcpy(a1.f, f+4, 4*sizeof(float));
   memcpy(a2.f, f+8, 4*sizeof(float));
@@ -1850,9 +2230,9 @@ void FUNC_VALIDATE_SIMD_A(void) {
   printf("VSWAPHL(4:7,8:11)=[%2g %2g %2g %2g]\n", t.f[0], t.f[1], t.f[2], t.f[3]);
   assertv4(t, 8, 9, 6, 7);
   VTRANSPOSE4(a0.v, a1.v, a2.v, a3.v);
-  printf("VTRANSPOSE4(0:3,4:7,8:11,12:15)=[%2g %2g %2g %2g] [%2g %2g %2g %2g] [%2g %2g %2g %2g] [%2g %2g %2g %2g]\n", 
-         a0.f[0], a0.f[1], a0.f[2], a0.f[3], a1.f[0], a1.f[1], a1.f[2], a1.f[3], 
-         a2.f[0], a2.f[1], a2.f[2], a2.f[3], a3.f[0], a3.f[1], a3.f[2], a3.f[3]); 
+  printf("VTRANSPOSE4(0:3,4:7,8:11,12:15)=[%2g %2g %2g %2g] [%2g %2g %2g %2g] [%2g %2g %2g %2g] [%2g %2g %2g %2g]\n",
+         a0.f[0], a0.f[1], a0.f[2], a0.f[3], a1.f[0], a1.f[1], a1.f[2], a1.f[3],
+         a2.f[0], a2.f[1], a2.f[2], a2.f[3], a3.f[0], a3.f[1], a3.f[2], a3.f[3]);
   assertv4(a0, 0, 4, 8, 12); assertv4(a1, 1, 5, 9, 13); assertv4(a2, 2, 6, 10, 14); assertv4(a3, 3, 7, 11, 15);
 }
 
@@ -1878,7 +2258,7 @@ static void pffft_assert4(  vsfscalar v0, vsfscalar v1, vsfscalar v2, vsfscalar 
 #define PFFFT_ASSERT4( V, a, b, c, d, FUNCTXT )  pffft_assert4( (V).f[0], (V).f[1], (V).f[2], (V).f[3], a, b, c, d, FUNCTXT, &numErrs, __FILE__, __LINE__ )
 
 
-int FUNC_VALIDATE_SIMD_EX(FILE * DbgOut)
+PFFFT_EXPORT int FUNC_VALIDATE_SIMD_EX(FILE * DbgOut)
 {
   int numErrs = 0;
 
@@ -1950,7 +2330,7 @@ int FUNC_VALIDATE_SIMD_EX(FILE * DbgOut)
         fprintf(DbgOut, "}\n" );
       }
       //PFFFT_ASSERT4( C, 32.0F, 34.0F, 36.0F, 38.0F, "VADD(): Out C" );
-      
+
       if ( numAligned >= 1 && numUnaligned >= 4 )
         break;
     }
@@ -1958,7 +2338,9 @@ int FUNC_VALIDATE_SIMD_EX(FILE * DbgOut)
       fprintf(stderr, "VALIGNED() should have found at least 1 occurence!");
       ++numErrs;
     }
-    if ( numUnaligned < 4 ) {
+    /* backends without alignment requirements (NEON/WASM float) may accept
+       every float address -- then there is no unaligned path to exercise */
+    if ( numUnaligned < 4 && !(VALIGNED(&a[1]) && VALIGNED(&a[2]) && VALIGNED(&a[3])) ) {
       fprintf(stderr, "!VALIGNED() should have found at least 4 occurences!");
       ++numErrs;
     }
@@ -2218,14 +2600,13 @@ int FUNC_VALIDATE_SIMD_EX(FILE * DbgOut)
 
 #else  /* if ( SIMD_SZ == 4 ) */
 
-void FUNC_VALIDATE_SIMD_A()
+PFFFT_EXPORT void FUNC_VALIDATE_SIMD_A()
 {
 }
 
-int FUNC_VALIDATE_SIMD_EX(FILE * DbgOut)
+PFFFT_EXPORT int FUNC_VALIDATE_SIMD_EX(FILE * DbgOut)
 {
   return -1;
 }
 
 #endif  /* end if ( SIMD_SZ == 4 ) */
-

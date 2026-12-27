@@ -1,4 +1,4 @@
-/* Copyright (c) 2013  Julien Pommier ( pommier@modartt.com ) 
+/* Copyright (c) 2013  Julien Pommier ( pommier@modartt.com )
 
    Based on original fortran 77 code from FFTPACKv4 from NETLIB,
    authored by Dr Paul Swarztrauber of NCAR, in 1985.
@@ -24,7 +24,7 @@
    Laboratory, the University Corporation for Atmospheric Research,
    nor the names of its sponsors or contributors may be used to
    endorse or promote products derived from this Software without
-   specific prior written permission.  
+   specific prior written permission.
 
    - Redistributions of source code must retain the above copyright
    notices, this list of conditions, and the disclaimer below.
@@ -56,11 +56,11 @@
    This is basically an adaptation of the single precision fftpack
    (v4) as found on netlib taking advantage of SIMD instruction found
    on cpus such as intel x86 (SSE1), powerpc (Altivec), and arm (NEON).
-   
-   For architectures where no SIMD instruction is available, the code
-   falls back to a scalar version.  
 
-   Restrictions: 
+   For architectures where no SIMD instruction is available, the code
+   falls back to a scalar version.
+
+   Restrictions:
 
    - 1D transforms only, with 64-bit double precision.
 
@@ -72,7 +72,7 @@
    - all (double*) pointers in the functions below are expected to
    have an "simd-compatible" alignment, that is 32 bytes on x86 and
    powerpc CPUs.
-  
+
    You can allocate such buffers with the functions
    pffft_aligned_malloc / pffft_aligned_free (or with stuff like
    posix_memalign..)
@@ -84,13 +84,39 @@
 
 #include <stddef.h> /* for size_t */
 
+#ifndef PFFFT_EXPORT
+  #ifdef PFFFT_STATIC_DEFINE
+    #define PFFFT_EXPORT
+  #elif defined(_WIN32) || defined(__CYGWIN__)
+    #ifdef PFFFT_EXPORTS
+      #define PFFFT_EXPORT __declspec(dllexport)
+    #else
+      #define PFFFT_EXPORT __declspec(dllimport)
+    #endif
+  #elif defined(PFFFT_EXPORTS) && (defined(__GNUC__) || defined(__clang__))
+    #define PFFFT_EXPORT __attribute__((visibility("default")))
+  #else
+    #define PFFFT_EXPORT
+  #endif
+#endif
+
+#ifndef PFFFT_DEPRECATED
+  #if defined(__GNUC__) || defined(__clang__)
+    #define PFFFT_DEPRECATED __attribute__((deprecated))
+  #elif defined(_MSC_VER)
+    #define PFFFT_DEPRECATED __declspec(deprecated)
+  #else
+    #define PFFFT_DEPRECATED
+  #endif
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
   /* opaque struct holding internal stuff (precomputed twiddle factors)
      this struct can be shared by many threads as it contains only
-     read-only data.  
+     read-only data.
   */
   typedef struct PFFFTD_Setup PFFFTD_Setup;
 
@@ -99,7 +125,7 @@ extern "C" {
 
   /* direction of the transform */
   typedef enum { PFFFT_FORWARD, PFFFT_BACKWARD } pffft_direction_t;
-  
+
   /* type of transform */
   typedef enum { PFFFT_REAL, PFFFT_COMPLEX } pffft_transform_t;
 
@@ -108,11 +134,11 @@ extern "C" {
   /*
     prepare for performing transforms of size N -- the returned
     PFFFTD_Setup structure is read-only so it can safely be shared by
-    multiple concurrent threads. 
+    multiple concurrent threads.
   */
-  PFFFTD_Setup *pffftd_new_setup(int N, pffft_transform_t transform);
-  void pffftd_destroy_setup(PFFFTD_Setup *);
-  /* 
+  PFFFT_EXPORT PFFFTD_Setup *pffftd_new_setup(int N, pffft_transform_t transform);
+  PFFFT_EXPORT void pffftd_destroy_setup(PFFFTD_Setup *);
+  /*
      Perform a Fourier transform , The z-domain data is stored in the
      most efficient order for transforming it back, or using it for
      convolution. If you need to have its content sorted in the
@@ -122,7 +148,7 @@ extern "C" {
 
      Transforms are not scaled: PFFFT_BACKWARD(PFFFT_FORWARD(x)) = N*x.
      Typically you will want to scale the backward transform by 1/N.
-     
+
      The 'work' pointer should point to an area of N (2*N for complex
      fft) doubles, properly aligned. If 'work' is NULL, then stack will
      be used instead (this is probably the best strategy for small
@@ -132,46 +158,46 @@ extern "C" {
 
      input and output may alias.
   */
-  void pffftd_transform(PFFFTD_Setup *setup, const double *input, double *output, double *work, pffft_direction_t direction);
+  PFFFT_EXPORT void pffftd_transform(const PFFFTD_Setup *setup, const double *input, double *output, double *work, pffft_direction_t direction);
 
-  /* 
+  /*
      Similar to pffft_transform, but makes sure that the output is
      ordered as expected (interleaved complex numbers).  This is
      similar to calling pffft_transform and then pffft_zreorder.
-     
+
      input and output may alias.
   */
-  void pffftd_transform_ordered(PFFFTD_Setup *setup, const double *input, double *output, double *work, pffft_direction_t direction);
+  PFFFT_EXPORT void pffftd_transform_ordered(const PFFFTD_Setup *setup, const double *input, double *output, double *work, pffft_direction_t direction);
 
-  /* 
+  /*
      call pffft_zreorder(.., PFFFT_FORWARD) after pffft_transform(...,
      PFFFT_FORWARD) if you want to have the frequency components in
      the correct "canonical" order, as interleaved complex numbers.
-     
+
      (for real transforms, both 0-frequency and half frequency
      components, which are real, are assembled in the first entry as
      F(0)+i*F(n/2+1). Note that the original fftpack did place
      F(n/2+1) at the end of the arrays).
-     
+
      input and output should not alias.
   */
-  void pffftd_zreorder(PFFFTD_Setup *setup, const double *input, double *output, pffft_direction_t direction);
+  PFFFT_EXPORT void pffftd_zreorder(const PFFFTD_Setup *setup, const double *input, double *output, pffft_direction_t direction);
 
-  /* 
+  /*
      Perform a multiplication of the frequency components of dft_a and
      dft_b and accumulate them into dft_ab. The arrays should have
      been obtained with pffft_transform(.., PFFFT_FORWARD) and should
      *not* have been reordered with pffft_zreorder (otherwise just
      perform the operation yourself as the dft coefs are stored as
      interleaved complex numbers).
-     
+
      the operation performed is: dft_ab += (dft_a * fdt_b)*scaling
-     
+
      The dft_a, dft_b and dft_ab pointers may alias.
   */
-  void pffftd_zconvolve_accumulate(PFFFTD_Setup *setup, const double *dft_a, const double *dft_b, double *dft_ab, double scaling);
+  PFFFT_EXPORT void pffftd_zconvolve_accumulate(const PFFFTD_Setup *setup, const double *dft_a, const double *dft_b, double *dft_ab, double scaling);
 
-  /* 
+  /*
      Perform a multiplication of the frequency components of dft_a and
      dft_b and put result in dft_ab. The arrays should have
      been obtained with pffft_transform(.., PFFFT_FORWARD) and should
@@ -183,27 +209,87 @@ extern "C" {
 
      The dft_a, dft_b and dft_ab pointers may alias.
   */
-  void pffftd_zconvolve_no_accu(PFFFTD_Setup *setup, const double *dft_a, const double *dft_b, double*dft_ab, double scaling);
+  PFFFT_EXPORT void pffftd_zconvolve_scale(const PFFFTD_Setup *setup, const double *dft_a, const double *dft_b, double *dft_ab, double scaling);
+
+  /*
+     Perform a multiplication of the frequency components of dft_a and
+     dft_b and put result in dft_ab, without accumulation and without
+     scaling. The arrays should have been obtained with
+     pffft_transform(.., PFFFT_FORWARD) and should *not* have been
+     reordered with pffft_zreorder (otherwise just perform the operation
+     yourself as the dft coefs are stored as interleaved complex numbers).
+
+     the operation performed is: dft_ab = dft_a * dft_b
+
+     The dft_a, dft_b and dft_ab pointers may alias.
+  */
+  PFFFT_EXPORT void pffftd_zconvolve(const PFFFTD_Setup *setup, const double *dft_a, const double *dft_b, double *dft_ab);
+
+  /*
+     Convert an unordered PFFFT_REAL forward-transform result (as
+     produced by pffftd_transform(.., PFFFT_FORWARD)) into "zero-phase"
+     form: imaginary vector lanes are zeroed, real lanes are multiplied
+     by 'scaling' and normalized by 1/N. Useful for linear-phase FIR
+     filters whose impulse response is centered at t = 0 with the
+     left-hand taps wrapped around to the end of the transform block:
+     their spectrum has no imaginary components. 'in' may alias 'out'.
+
+     With scaling == 1 the pipeline pffftd_transform(x, FORWARD) ->
+     pffftd_zconvolve_zp() -> pffftd_transform(.., BACKWARD) yields
+     the circular convolution of x with the filter at unit gain.
+     'scaling' specifies an additional gain on top of that.
+
+     Layout caveat: the unordered REAL layout packs the two real-valued
+     boundary coefficients F(0) and F(N/2) into the first lanes of the
+     first two vectors, where F(N/2) occupies an otherwise-imaginary
+     lane. pffftd_zconvert_zp() keeps that lane (scaled), so the output
+     is NOT a plain spectrum: multiply it only with pffftd_zconvolve_zp(),
+     never with pffftd_zconvolve_scale() or pffftd_zconvolve(), which
+     would cross-multiply the DC and Nyquist lanes.
+
+     Returns 0 on success, nonzero if setup was not created for
+     PFFFT_REAL.
+  */
+  PFFFT_EXPORT int pffftd_zconvert_zp(const PFFFTD_Setup *setup, const double *in, double *out, double scaling);
+
+  /*
+     Frequency-domain multiply of an unordered PFFFT_REAL forward
+     spectrum dft_x with a zero-phase filter spectrum dft_hzp produced
+     by pffftd_zconvert_zp(): dft_ab = dft_x * dft_hzp. No accumulation.
+     With a filter converted using scaling == 1, the pipeline
+     pffftd_transform(x, FORWARD) -> zconvolve_zp() ->
+     pffftd_transform(.., BACKWARD) yields the circular convolution at
+     unit gain. All pointers may alias.
+
+     Returns 0 on success, nonzero if setup was not created for
+     PFFFT_REAL.
+  */
+  PFFFT_EXPORT int pffftd_zconvolve_zp(const PFFFTD_Setup *setup, const double *dft_x, const double *dft_hzp, double *dft_ab);
+
+  /*
+     deprecated synonym for pffftd_zconvolve_scale()
+  */
+  PFFFT_EXPORT void PFFFT_DEPRECATED pffftd_zconvolve_no_accu(const PFFFTD_Setup *setup, const double *dft_a, const double *dft_b, double *dft_ab, double scaling);
 
   /* return 4 or 1 wether support AVX instructions was enabled when building pffft-double.c */
-  int pffftd_simd_size();
+  PFFFT_EXPORT int pffftd_simd_size();
 
   /* return string identifier of used architecture (AVX/..) */
-  const char * pffftd_simd_arch();
+  PFFFT_EXPORT const char * pffftd_simd_arch();
 
   /* simple helper to get minimum possible fft size */
-  int pffftd_min_fft_size(pffft_transform_t transform);
+  PFFFT_EXPORT int pffftd_min_fft_size(pffft_transform_t transform);
 
   /* simple helper to determine size N is valid
      - factorizable to pffft_min_fft_size() with factors 2, 3, 5
   */
-  int pffftd_is_valid_size(int N, pffft_transform_t cplx);
+  PFFFT_EXPORT int pffftd_is_valid_size(int N, pffft_transform_t cplx);
 
   /* determine nearest valid transform size  (by brute-force testing)
      - factorizable to pffft_min_fft_size() with factors 2, 3, 5.
      higher: bool-flag to find nearest higher value; else lower.
   */
-  int pffftd_nearest_transform_size(int N, pffft_transform_t cplx, int higher);
+  PFFFT_EXPORT int pffftd_nearest_transform_size(int N, pffft_transform_t cplx, int higher);
 
 
   /* following functions are identical to the pffft_ functions - both declared */
@@ -211,26 +297,25 @@ extern "C" {
   /* simple helper to determine next power of 2
      - without inexact/rounding floating point operations
   */
-  int pffftd_next_power_of_two(int N);
-  int pffft_next_power_of_two(int N);
+  PFFFT_EXPORT int pffftd_next_power_of_two(int N);
+  PFFFT_EXPORT int pffft_next_power_of_two(int N);
 
   /* simple helper to determine if power of 2 - returns bool */
-  int pffftd_is_power_of_two(int N);
-  int pffft_is_power_of_two(int N);
+  PFFFT_EXPORT int pffftd_is_power_of_two(int N);
+  PFFFT_EXPORT int pffft_is_power_of_two(int N);
 
   /*
     the double buffers must have the correct alignment (32-byte boundary
     on intel and powerpc). This function may be used to obtain such
-    correctly aligned buffers.  
+    correctly aligned buffers.
   */
-  void *pffftd_aligned_malloc(size_t nb_bytes);
-  void *pffft_aligned_malloc(size_t nb_bytes);
-  void pffftd_aligned_free(void *);
-  void pffft_aligned_free(void *);
+  PFFFT_EXPORT void *pffftd_aligned_malloc(size_t nb_bytes);
+  PFFFT_EXPORT void *pffft_aligned_malloc(size_t nb_bytes);
+  PFFFT_EXPORT void pffftd_aligned_free(void *);
+  PFFFT_EXPORT void pffft_aligned_free(void *);
 
 #ifdef __cplusplus
 }
 #endif
 
 #endif /* PFFFT_DOUBLE_H */
-

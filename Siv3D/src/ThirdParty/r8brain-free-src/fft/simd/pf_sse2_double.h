@@ -36,21 +36,11 @@
 #ifndef PF_SSE2_DBL_H
 #define PF_SSE2_DBL_H
 
-//detect sse2 support under MSVC
-#if defined ( _M_IX86_FP )
-#  if _M_IX86_FP == 2
-#    if !defined(__SSE2__)
-#      define __SSE2__
-#    endif
-#  endif
-#endif
-
 /*
   SSE2 64bit support macros
 */
-#if !defined(SIMD_SZ) && !defined(PFFFT_SIMD_DISABLE) && (defined( __SSE4_2__ ) |  defined( __SSE4_1__ ) || defined( __SSE3__ ) || defined( __SSE2__ ) || defined ( __x86_64__ ) || defined( _M_AMD64 ) || defined( _M_X64 ) || defined( __amd64 ))
-#pragma message (__FILE__ ": SSE2 double macros are defined" )
-
+#include "pf_fma_x86.h" /* PFFFT_X86_HAVE_SSE2 */
+#if !defined(SIMD_SZ) && !defined(PFFFT_SIMD_DISABLE) && defined(PFFFT_X86_HAVE_SSE2)
 #include <emmintrin.h>
 
 typedef struct {
@@ -143,6 +133,7 @@ FORCE_INLINE m256d mm256_loadu_pd (double const * mem_addr)
 #  define VMUL(a,b) mm256_mul_pd(a,b)
 #  define VADD(a,b) mm256_add_pd(a,b)
 #  define VMADD(a,b,c) mm256_add_pd(mm256_mul_pd(a,b), c)
+#  define VMSUB(a,b,c) mm256_sub_pd(c, mm256_mul_pd(a,b))
 #  define VSUB(a,b) mm256_sub_pd(a,b)
 #  define LD_PS1(p) mm256_set1_pd(p)
 #  define VLOAD_UNALIGNED(ptr)  mm256_loadu_pd(ptr)

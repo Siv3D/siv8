@@ -1747,15 +1747,6 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\oscpack\osc\OscPrintReceivedElements.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\oscpack\osc\OscReceivedElements.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\oscpack\osc\OscTypes.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\pffft.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\pffft_double.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\pffft_priv_impl.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_avx_double.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_double.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_neon_double.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_neon_double_from_avx.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_scalar_double.h" />
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_sse2_double.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\plutovg\plutovg-ft-math.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\plutovg\plutovg-ft-raster.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\plutovg\plutovg-ft-stroker.h" />
@@ -1778,6 +1769,25 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPSincFilterGen.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\r8bbase.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\r8bconf.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft_double.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft_priv_impl.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_altivec_float.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_avx_double.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_double.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_float.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_fma_x86.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_helium_float.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_neon_double.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_neon_float.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_rvv_double.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_rvv_float.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_scalar_double.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_scalar_float.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_sse1_float.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_sse2_double.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_wasm_double.h" />
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_wasm_float.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\rapidhash\rapidhash.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\rectpack2D\best_bin_finder.h" />
     <ClInclude Include="..\Siv3D\src\ThirdParty\rectpack2D\empty_spaces.h" />
@@ -2931,8 +2941,6 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\oscpack\osc\OscPrintReceivedElements.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\oscpack\osc\OscReceivedElements.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\oscpack\osc\OscTypes.cpp" />
-    <ClCompile Include="..\Siv3D\src\ThirdParty\PFFFT\pffft.c" />
-    <ClCompile Include="..\Siv3D\src\ThirdParty\PFFFT\pffft_double.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\plutovg\plutovg-blend.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\plutovg\plutovg-canvas.c" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\plutovg\plutovg-font.c" />
@@ -2947,6 +2955,12 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\qrcodegen\qrcodegen.c">
       <LanguageStandard_C>stdc17</LanguageStandard_C>
       <WarningLevel>Level2</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft_common.c">
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft_double.c">
+      <LanguageStandard_C>stdc17</LanguageStandard_C>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\serial_cpp\impl\win.cc" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\serial_cpp\serial.cc" />
@@ -3490,6 +3504,7 @@
     <None Include="..\Siv3D\src\ThirdParty\expat\xmltok_ns.c" />
     <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPHBDownsampler.inc" />
     <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPHBUpsampler.inc" />
+    <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft.c" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\Siv3D\include\ThirdParty\libcpprime\internal\IsPrimeBases32.txt" />
@@ -3561,7 +3576,7 @@
     <ClCompile>
       <WarningLevel>Level4</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_LIB;_ENABLE_EXTENDED_ALIGNED_STORAGE;SIV3D_LIBRARY_BUILD;_CRT_SECURE_NO_WARNINGS;_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING;_SILENCE_CXX23_DENORM_DEPRECATION_WARNING;BOOST_PROCESS_USE_STD_FS;ZSTD_MULTITHREAD;ONIG_STATIC;MUPARSER_STATIC;SK_RELEASE;LUNASVG_BUILD_STATIC;OSC_HOST_LITTLE_ENDIAN;R8B_PFFFT_DOUBLE;TOML11_COMPILE_SOURCES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;_LIB;_ENABLE_EXTENDED_ALIGNED_STORAGE;SIV3D_LIBRARY_BUILD;_CRT_SECURE_NO_WARNINGS;_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING;_SILENCE_CXX23_DENORM_DEPRECATION_WARNING;BOOST_PROCESS_USE_STD_FS;ZSTD_MULTITHREAD;ONIG_STATIC;MUPARSER_STATIC;SK_RELEASE;LUNASVG_BUILD_STATIC;OSC_HOST_LITTLE_ENDIAN;R8B_PFFFT_DOUBLE;PFFFT_STATIC_DEFINE;TOML11_COMPILE_SOURCES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpplatest</LanguageStandard>
       <DebugInformationFormat Condition="'$(Siv3DEngineSymbols)'!='true'">None</DebugInformationFormat>
@@ -3581,7 +3596,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_LIB;_ENABLE_EXTENDED_ALIGNED_STORAGE;SIV3D_LIBRARY_BUILD;_CRT_SECURE_NO_WARNINGS;_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING;_SILENCE_CXX23_DENORM_DEPRECATION_WARNING;BOOST_PROCESS_USE_STD_FS;ZSTD_MULTITHREAD;ONIG_STATIC;MUPARSER_STATIC;SK_RELEASE;LUNASVG_BUILD_STATIC;OSC_HOST_LITTLE_ENDIAN;R8B_PFFFT_DOUBLE;TOML11_COMPILE_SOURCES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;_LIB;_ENABLE_EXTENDED_ALIGNED_STORAGE;SIV3D_LIBRARY_BUILD;_CRT_SECURE_NO_WARNINGS;_SILENCE_CXX23_ALIGNED_STORAGE_DEPRECATION_WARNING;_SILENCE_CXX23_DENORM_DEPRECATION_WARNING;BOOST_PROCESS_USE_STD_FS;ZSTD_MULTITHREAD;ONIG_STATIC;MUPARSER_STATIC;SK_RELEASE;LUNASVG_BUILD_STATIC;OSC_HOST_LITTLE_ENDIAN;R8B_PFFFT_DOUBLE;PFFFT_STATIC_DEFINE;TOML11_COMPILE_SOURCES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpplatest</LanguageStandard>
       <DebugInformationFormat>None</DebugInformationFormat>

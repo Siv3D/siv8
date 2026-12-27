@@ -62,6 +62,37 @@ TEST_CASE("WaveProcessing.Resample.short_and_fractional_lengths")
 	CHECK(WaveProcessing::Resample(Wave{ 1'000, Arg::sampleRate = 48'000 }, 44'100).size() == 919);
 }
 
+TEST_CASE("WaveProcessing.Resample.sample_rate_limits")
+{
+	constexpr uint32 Ratio = (Wave::MaxSampleRate / Wave::MinSampleRate);
+	Wave src{ 64, Arg::sampleRate = Wave::MinSampleRate };
+	src[32].left = 1.0f;
+	const Wave up = WaveProcessing::Resample(src, Wave::MaxSampleRate);
+	REQUIRE(up.size() == (src.size() * Ratio));
+	CHECK(up.sampleRate() == Wave::MaxSampleRate);
+	CHECK(up[32 * Ratio].left > 0.9f);
+
+	const Wave down = WaveProcessing::Resample(up, Wave::MinSampleRate);
+	REQUIRE(down.size() == src.size());
+	CHECK(down.sampleRate() == Wave::MinSampleRate);
+	CHECK(down[32].left > 0.9f);
+	CHECK(std::ranges::all_of(down, [](const auto frame) { return std::isfinite(frame.left) && (frame.right == 0.0f); }));
+}
+
+TEST_CASE("WaveProcessing.Resample.impulses_across_block_boundary")
+{
+	// 2 倍への変換では、入力 4,096 フレームごとにブロックが切り替わる。
+	Wave src{ 8'192, Arg::sampleRate = 24'000 };
+	src[4'095].left = 1.0f;
+	src[4'096].right = -1.0f;
+	const Wave result = WaveProcessing::Resample(src, 48'000);
+	REQUIRE(result.size() == 16'384);
+	CHECK(result[8'190].left > 0.9f);
+	CHECK(std::abs(result[8'190].right) < 0.05f);
+	CHECK(result[8'192].right < -0.9f);
+	CHECK(std::abs(result[8'192].left) < 0.05f);
+}
+
 TEST_CASE("WaveProcessing.Resample.tail_and_aliasing")
 {
 	Wave src{ 8'194, Arg::sampleRate = 24'000 };
@@ -84,28 +115,41 @@ TEST_CASE("WaveProcessing.Resample.tail_and_aliasing")
 
 TEST_CASE("WaveProcessing.Resample.passband_and_alias_rejection")
 {
-	// 480 Hz は残り、12 kHz は変換先のナイキスト周波数を超える。
-	constexpr double Tau = (2.0 * std::numbers::pi);
-	Wave src{ 24'000, Arg::sampleRate = 48'000 };
-	for (size_t i = 0; i < src.size(); ++i)
+	// 右の 12 kHz は変換先のナイキスト周波数以上なら抑制される。
+	// ちょうどナイキスト周波数でもゼロにならない余弦波を使う。
+	const auto checkSignal = [](const uint32 from, const uint32 to, const double leftHz)
 	{
-		const double time = (static_cast<double>(i) / src.sampleRate());
-		src[i].set(static_cast<float>(std::sin(Tau * 480 * time)), static_cast<float>(std::sin(Tau * 12'000 * time)));
-	}
+		CAPTURE(from, to, leftHz);
+		constexpr double Tau = (2.0 * std::numbers::pi);
+		constexpr double RightHz = 12'000;
+		Wave src{ (from / 2), Arg::sampleRate = from };
+		for (size_t i = 0; i < src.size(); ++i)
+		{
+			const double time = (static_cast<double>(i) / from);
+			src[i].set(static_cast<float>(std::sin(Tau * leftHz * time)), static_cast<float>(std::cos(Tau * RightHz * time)));
+		}
 
-	const Wave result = WaveProcessing::Resample(src, 16'000);
-	REQUIRE(result.size() == 8'000);
-	CHECK(result.duration() == src.duration());
+		const Wave result = WaveProcessing::Resample(src, to);
+		REQUIRE(result.size() == (to / 2));
+		CHECK(result.duration() == src.duration());
 
-	// 両端の過渡応答を除いて、複数ブロックにまたがる信号を確認する。
-	double maxError = 0.0;
-	float rightPeak = 0.0f;
-	for (size_t i = 1'000; i < 7'000; ++i)
-	{
-		const double expected = std::sin(Tau * 480 * static_cast<double>(i) / result.sampleRate());
-		maxError = Max(maxError, std::abs(result[i].left - expected));
-		rightPeak = Max(rightPeak, std::abs(result[i].right));
-	}
-	CHECK(maxError < 0.001);
-	CHECK(rightPeak < 0.001f);
+		// 両端の過渡応答を除いて、複数ブロックにまたがる信号を確認する。
+		double leftError = 0.0;
+		double rightError = 0.0;
+		for (size_t i = 1'000; i < (result.size() - 1'000); ++i)
+		{
+			const double time = (static_cast<double>(i) / to);
+			const double right = ((RightHz < (to / 2)) ? std::cos(Tau * RightHz * time) : 0.0);
+			leftError = Max(leftError, std::abs(result[i].left - std::sin(Tau * leftHz * time)));
+			rightError = Max(rightError, std::abs(result[i].right - right));
+		}
+		CHECK(leftError < 0.001);
+		CHECK(rightError < 0.001);
+	};
+
+	checkSignal(48'000, 16'000, 480);
+	// 低域の FFT ビンがナイキスト成分で上書きされると、23.4375 Hz の正弦波が崩れる。
+	checkSignal(48'000, 24'000, 23.4375);
+	checkSignal(44'100, 48'000, 480);
+	checkSignal(48'000, 44'100, 480);
 }

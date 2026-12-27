@@ -836,6 +836,36 @@ change iteration counts or keep a case running indefinitely.
   a fixed mask so that a change to automatic scoring does not invalidate them.
   For migration details see [QR コードの生成](../image/README.md#qr-コードの生成).
 
+## r8brain-free-src and PFFFT
+
+Keep the two versions in [ThirdParty.md](../../ThirdParty.md) independent.
+Update the root `.h` and `.inc` files in [r8brain-free-src](../../Siv3D/src/ThirdParty/r8brain-free-src)
+from the [r8brain tag](https://github.com/avaneev/r8brain-free-src/tree/7.7).
+Preserve its relative includes. Populate [fft/](../../Siv3D/src/ThirdParty/r8brain-free-src/fft)
+separately from the [PFFFT release](https://github.com/marton78/pffft/releases/tag/v1.3.2).
+Copy `pffft.h` and `pffft_double.h` from `include/pffft/`, and `pffft.c`,
+`pffft_double.c`, `pffft_common.c`, `pffft_priv_impl.h` and `simd/` from `src/`.
+Check the individual SIMD notices, especially the distinct redistribution
+terms in `pf_fma_x86.h`.
+
+Build `pffft_double.c` and `pffft_common.c` with `PFFFT_STATIC_DEFINE` and
+`R8B_PFFFT_DOUBLE` set for the engine. The common source includes `pffft.h`.
+Keep the single-precision transform source out of the build until a caller
+needs it. Xcode suppresses `-Wstrict-prototypes` only on `pffft_double.c`
+for the two SIMD queries declared with empty parameter lists in the C header.
+When updating in stages, upgrade PFFFT first. r8brain 7.7 uses the unordered
+transform and zero-phase convolution functions.
+
+Check that `pffftd_simd_size()` returns 4 on Apple Silicon (NEON) and
+Windows x64 (SSE2 or AVX). In r8brain 7.7, `CDSPRealFFT::setBinNyquist()`
+writes element 4 of an unordered real spectrum. Scalar PFFFT stores the
+Nyquist coefficient at the end, so falling back to scalar can corrupt a
+low-frequency bin during downsampling. Run
+[`WaveProcessing.Resample.*`](../../Test/Test_WaveResample.cpp) on both hosts.
+For performance comparisons, time complete stereo conversions including
+filter setup and tail processing, separating the first call from repeated
+calls with cached filters.
+
 ## simdutf
 
 - **Location & callers**: Official `simdutf.h` and `simdutf.cpp` amalgamations in

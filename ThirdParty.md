@@ -60,11 +60,10 @@ Name | Version
 [Oxanium ExtraBold](https://fonts.google.com/specimen/Oxanium) | Version 2.000
 [pcg-cpp](https://github.com/imneme/pcg-cpp) | 
 [PDFium](https://pdfium.googlesource.com/pdfium/) | 
-[PFFFT](https://bitbucket.org/jpommier/pffft/src/master/) | 
-[PFFFT DOUBLE](https://github.com/marton78/pffft) | 
+[PFFFT](https://github.com/marton78/pffft) | v1.3.2
 [plutovg](https://github.com/sammycage/plutovg) | 
 [QR Code generator library](https://github.com/nayuki/QR-Code-generator) | v1.8.0
-[r8brain-free-src](https://github.com/avaneev/r8brain-free-src) | 7.1
+[r8brain-free-src](https://github.com/avaneev/r8brain-free-src) | 7.7
 [rapidhash](https://github.com/Nicoshev/rapidhash) | v1.0
 [rectpack2D](https://github.com/TeamHypersomnia/rectpack2D) | 
 [serial_cpp](https://github.com/gbionics/serial_cpp) | 

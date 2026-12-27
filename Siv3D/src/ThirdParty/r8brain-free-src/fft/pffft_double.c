@@ -27,7 +27,7 @@
    Laboratory, the University Corporation for Atmospheric Research,
    nor the names of its sponsors or contributors may be used to
    endorse or promote products derived from this Software without
-   specific prior written permission.  
+   specific prior written permission.
 
    - Redistributions of source code must retain the above copyright
    notices, this list of conditions, and the disclaimer below.
@@ -75,10 +75,6 @@
 #    define _USE_MATH_DEFINES
 #  endif
 #  include <malloc.h>
-#elif defined(__MINGW32__) || defined(__MINGW64__)
-#  include <malloc.h>
-#else
-#  include <alloca.h>
 #endif
 
 #include <stdlib.h>
@@ -96,7 +92,10 @@
 #  define ALWAYS_INLINE(return_type) __forceinline return_type
 #  define NEVER_INLINE(return_type) __declspec(noinline) return_type
 #  define RESTRICT __restrict
-#  define VLA_ARRAY_ON_STACK(type__, varname__, size__) type__ *varname__ = (type__*)_alloca(size__ * sizeof(type__))
+/* _alloca aligns to 16 bytes only: AVX vectors (32 bytes) need more, and clang-cl
+   loads them with instructions that fault where they are not aligned */
+#  define VLA_ARRAY_ON_STACK(type__, varname__, size__) type__ *varname__ = \
+     (type__*)(((uintptr_t)_alloca((size__) * sizeof(type__) + 64) + 63) & ~(uintptr_t)63)
 #endif
 
 
@@ -104,10 +103,10 @@
 #pragma warning( disable : 4244 4305 4204 4456 )
 #endif
 
-/* 
+/*
    vector support macros: the rest of the code is independant of
    AVX -- adding support for other platforms with 4-element
-   vectors should be limited to these macros 
+   vectors should be limited to these macros
 */
 #include "simd/pf_double.h"
 
@@ -120,7 +119,10 @@
 #define FUNC_TRANSFORM_ORDERED     pffftd_transform_ordered
 #define FUNC_ZREORDER              pffftd_zreorder
 #define FUNC_ZCONVOLVE_ACCUMULATE  pffftd_zconvolve_accumulate
-#define FUNC_ZCONVOLVE_NO_ACCU     pffftd_zconvolve_no_accu
+#define FUNC_ZCONVOLVE              pffftd_zconvolve
+#define FUNC_ZCONVERT_ZP            pffftd_zconvert_zp
+#define FUNC_ZCONVOLVE_ZP           pffftd_zconvolve_zp
+#define FUNC_ZCONVOLVE_SCALE       pffftd_zconvolve_scale
 
 #define FUNC_ALIGNED_MALLOC        pffftd_aligned_malloc
 #define FUNC_ALIGNED_FREE          pffftd_aligned_free
@@ -146,48 +148,9 @@
 
 #include "pffft_priv_impl.h"
 
-/* moved from "pffft_common.c" */
 
-/* SSE and co like 16-bytes aligned pointers
- * with a 64-byte alignment, we are even aligned on L2 cache lines... */
-#define MALLOC_V4SF_ALIGNMENT 64
 
-static void * Valigned_malloc(size_t nb_bytes) {
-  void *p, *p0 = malloc(nb_bytes + MALLOC_V4SF_ALIGNMENT);
-  if (!p0) return (void *) 0;
-  p = (void *) (((uintptr_t) p0 + MALLOC_V4SF_ALIGNMENT) & (~((uintptr_t) (MALLOC_V4SF_ALIGNMENT-1))));
-  *((void **) p - 1) = p0;
-  return p;
+/* deprecated synonym for pffftd_zconvolve_scale() -- kept for ABI compatibility */
+void pffftd_zconvolve_no_accu(const PFFFTD_Setup *setup, const double *dft_a, const double *dft_b, double *dft_ab, double scaling) {
+  pffftd_zconvolve_scale(setup, dft_a, dft_b, dft_ab, scaling);
 }
-
-static void Valigned_free(void *p) {
-  if (p) free(*((void **) p - 1));
-}
-
-
-static int next_power_of_two(int N) {
-  /* https://graphics.stanford.edu/~seander/bithacks.html#RoundUpPowerOf2 */
-  /* compute the next highest power of 2 of 32-bit v */
-  unsigned v = N;
-  v--;
-  v |= v >> 1;
-  v |= v >> 2;
-  v |= v >> 4;
-  v |= v >> 8;
-  v |= v >> 16;
-  v++;
-  return v;
-}
-
-static int is_power_of_two(int N) {
-  /* https://graphics.stanford.edu/~seander/bithacks.html#DetermineIfPowerOf2 */
-  int f = N && !(N & (N - 1));
-  return f;
-}
-
-
-
-void *pffftd_aligned_malloc(size_t nb_bytes) { return Valigned_malloc(nb_bytes); }
-void pffftd_aligned_free(void *p) { Valigned_free(p); }
-int pffftd_next_power_of_two(int N) { return next_power_of_two(N); }
-int pffftd_is_power_of_two(int N) { return is_power_of_two(N); }

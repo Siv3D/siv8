@@ -39,8 +39,6 @@
 */
 
 #if !defined(SIMD_SZ) && defined(PFFFT_SCALVEC_ENABLED)
-#pragma message( __FILE__ ": double SCALAR4 macros are defined" )
-
 typedef struct {
   vsfscalar a;
   vsfscalar b;
@@ -75,6 +73,11 @@ typedef union v4sf_union {
 
   static ALWAYS_INLINE(v4sf) VMADD(v4sf A, v4sf B, v4sf C) {
     v4sf r = { A.a * B.a + C.a, A.b * B.b + C.b, A.c * B.c + C.c, A.d * B.d + C.d };
+    return r;
+  }
+
+  static ALWAYS_INLINE(v4sf) VMSUB(v4sf A, v4sf B, v4sf C) {
+    v4sf r = { C.a - A.a * B.a, C.b - A.b * B.b, C.c - A.c * B.c, C.d - A.d * B.d };
     return r;
   }
 
@@ -148,13 +151,10 @@ typedef union v4sf_union {
     return r;
   }
 
-#else
-/* #pragma message( __FILE__ ": double SCALAR4 macros are not defined" ) */
 #endif
 
 
 #if !defined(SIMD_SZ)
-#pragma message( __FILE__ ": float SCALAR1 macros are defined" )
 typedef vsfscalar v4sf;
 
 #  define SIMD_SZ 1
@@ -170,16 +170,14 @@ typedef union v4sf_union {
 #  define VMUL(a,b) ((a)*(b))
 #  define VADD(a,b) ((a)+(b))
 #  define VMADD(a,b,c) ((a)*(b)+(c))
+#  define VMSUB(a,b,c) ((c)-(a)*(b))
 #  define VSUB(a,b) ((a)-(b))
 #  define LD_PS1(p) (p)
 #  define VLOAD_UNALIGNED(ptr)  (*(ptr))
 #  define VLOAD_ALIGNED(ptr)    (*(ptr))
 #  define VALIGNED(ptr) ((((uintptr_t)(ptr)) & (sizeof(vsfscalar)-1) ) == 0)
 
-#else
-/* #pragma message( __FILE__ ": double SCALAR1 macros are not defined" ) */
 #endif
 
 
 #endif /* PF_SCAL_DBL_H */
-

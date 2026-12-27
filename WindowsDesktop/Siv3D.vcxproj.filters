@@ -1405,10 +1405,10 @@
     <Filter Include="src\ThirdParty\r8brain-free-src">
       <UniqueIdentifier>{e9361196-e2f3-496a-ae45-e44552f330d3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\ThirdParty\PFFFT">
+    <Filter Include="src\ThirdParty\r8brain-free-src\fft">
       <UniqueIdentifier>{58ca6053-74d0-4386-baa1-5175f34cb993}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\ThirdParty\PFFFT\simd">
+    <Filter Include="src\ThirdParty\r8brain-free-src\fft\simd">
       <UniqueIdentifier>{437bc5e1-1c07-492b-8f4b-b44c19c8619d}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Dialog">
@@ -6618,32 +6618,62 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPRealFFT.h">
       <Filter>src\ThirdParty\r8brain-free-src</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\pffft.h">
-      <Filter>src\ThirdParty\PFFFT</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\pffft_double.h">
-      <Filter>src\ThirdParty\PFFFT</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft_double.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\pffft_priv_impl.h">
-      <Filter>src\ThirdParty\PFFFT</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft_priv_impl.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_avx_double.h">
-      <Filter>src\ThirdParty\PFFFT\simd</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_altivec_float.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_double.h">
-      <Filter>src\ThirdParty\PFFFT\simd</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_avx_double.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_neon_double.h">
-      <Filter>src\ThirdParty\PFFFT\simd</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_double.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_neon_double_from_avx.h">
-      <Filter>src\ThirdParty\PFFFT\simd</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_float.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_scalar_double.h">
-      <Filter>src\ThirdParty\PFFFT\simd</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_fma_x86.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\PFFFT\simd\pf_sse2_double.h">
-      <Filter>src\ThirdParty\PFFFT\simd</Filter>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_helium_float.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_neon_double.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_neon_float.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_rvv_double.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_rvv_float.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_scalar_double.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_scalar_float.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_sse1_float.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_sse2_double.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_wasm_double.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\simd\pf_wasm_float.h">
+      <Filter>src\ThirdParty\r8brain-free-src\fft\simd</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder\CMediaTranscoder.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\MediaTranscoder</Filter>
@@ -9788,11 +9818,11 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\WaveProcessing\SivWaveProcessing.cpp">
       <Filter>src\Siv3D\WaveProcessing</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\PFFFT\pffft.c">
-      <Filter>src\ThirdParty\PFFFT</Filter>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft_common.c">
+      <Filter>src\ThirdParty\r8brain-free-src\fft</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\PFFFT\pffft_double.c">
-      <Filter>src\ThirdParty\PFFFT</Filter>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft_double.c">
+      <Filter>src\ThirdParty\r8brain-free-src\fft</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Dialog\SivDialog.cpp">
       <Filter>src\Siv3D\Dialog</Filter>
@@ -10263,6 +10293,9 @@
     </None>
     <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\CDSPHBUpsampler.inc">
       <Filter>src\ThirdParty\r8brain-free-src</Filter>
+    </None>
+    <None Include="..\Siv3D\src\ThirdParty\r8brain-free-src\fft\pffft.c">
+      <Filter>src\ThirdParty\r8brain-free-src\fft</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

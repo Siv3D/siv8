@@ -34,7 +34,8 @@ uses one filter per channel for the whole selection. Feed zeros past the end
 to recover the delayed output and stop at the calculated frame count. A live
 stream must keep filter state across callbacks. Calling the offline function
 for each block would repeatedly introduce edges and round each block separately.
-See the [length and signal tests](../../Test/Test_WaveResample.cpp).
+See the [length and signal tests](../../Test/Test_WaveResample.cpp) and
+[r8brain and PFFFT update notes](../development/third-party.md#r8brain-free-src-and-pffft).
 
 The [miniaudio tests](../../Test/Test_Miniaudio.cpp) exercise the buffer
 boundary without opening physical devices. Keep the owning wave alive and

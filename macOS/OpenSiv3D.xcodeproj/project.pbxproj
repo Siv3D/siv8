@@ -1716,7 +1716,17 @@
 		F9797E8A2F667E9900518D26 /* r8bbase.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E812F667E9900518D26 /* r8bbase.h */; };
 		F9797E8B2F667E9900518D26 /* pffft_double.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E722F667E9900518D26 /* pffft_double.h */; };
 		F9797E8C2F667E9900518D26 /* r8bconf.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E822F667E9900518D26 /* r8bconf.h */; };
-		F9797E8D2F667E9900518D26 /* pf_neon_double_from_avx.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E6C2F667E9900518D26 /* pf_neon_double_from_avx.h */; };
+		FAC1313ED9EC0C9BEB23F645 /* pf_altivec_float.h in Headers */ = {isa = PBXBuildFile; fileRef = 796961E78BEEED7318F8C398 /* pf_altivec_float.h */; };
+		3915E09A1C8DFEEA7563C774 /* pf_float.h in Headers */ = {isa = PBXBuildFile; fileRef = 7D53444F3D1E3F08D14399BB /* pf_float.h */; };
+		834076A19BF485D5D2DAD2FB /* pf_fma_x86.h in Headers */ = {isa = PBXBuildFile; fileRef = 714A273F089EDE22303B96CA /* pf_fma_x86.h */; };
+		197E446359443A2793203483 /* pf_helium_float.h in Headers */ = {isa = PBXBuildFile; fileRef = B1F806BEB230650C3507114E /* pf_helium_float.h */; };
+		96ED7817E0FABC4C5AEBCE76 /* pf_neon_float.h in Headers */ = {isa = PBXBuildFile; fileRef = 72AF327F81EB609B51B82097 /* pf_neon_float.h */; };
+		CB63DF15872268ED8FD418AD /* pf_rvv_double.h in Headers */ = {isa = PBXBuildFile; fileRef = 5F2FC75A3ECE81AD0584B386 /* pf_rvv_double.h */; };
+		4DE208A72B9C2B956FC549F6 /* pf_rvv_float.h in Headers */ = {isa = PBXBuildFile; fileRef = 91E8251C63EF02CE5D0E34E9 /* pf_rvv_float.h */; };
+		F515EC12D7A78F864EA74A53 /* pf_scalar_float.h in Headers */ = {isa = PBXBuildFile; fileRef = FB19F327C4D8C2BE7AC79301 /* pf_scalar_float.h */; };
+		7F62C279FFE1DBE393DC9903 /* pf_sse1_float.h in Headers */ = {isa = PBXBuildFile; fileRef = E091D5BC23CD28422712ABC7 /* pf_sse1_float.h */; };
+		39E5D21CDF3D3AB1F2AC5830 /* pf_wasm_double.h in Headers */ = {isa = PBXBuildFile; fileRef = 0E50554A67863D25AF114084 /* pf_wasm_double.h */; };
+		D338F16449BABBC69D3CB9CF /* pf_wasm_float.h in Headers */ = {isa = PBXBuildFile; fileRef = 06E94E21E987DCB57988D5B1 /* pf_wasm_float.h */; };
 		F9797E8E2F667E9900518D26 /* CDSPFIRFilter.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E772F667E9900518D26 /* CDSPFIRFilter.h */; };
 		F9797E8F2F667E9900518D26 /* pffft_priv_impl.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E742F667E9900518D26 /* pffft_priv_impl.h */; };
 		F9797E902F667E9900518D26 /* CDSPProcessor.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E7D2F667E9900518D26 /* CDSPProcessor.h */; };
@@ -1727,10 +1737,10 @@
 		F9797E952F667E9900518D26 /* pf_sse2_double.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E6E2F667E9900518D26 /* pf_sse2_double.h */; };
 		F9797E962F667E9900518D26 /* CDSPSincFilterGen.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E802F667E9900518D26 /* CDSPSincFilterGen.h */; };
 		F9797E972F667E9900518D26 /* pf_scalar_double.h in Headers */ = {isa = PBXBuildFile; fileRef = F9797E6D2F667E9900518D26 /* pf_scalar_double.h */; };
-		F9797E982F667E9900518D26 /* CDSPHBDownsampler.inc in Sources */ = {isa = PBXBuildFile; fileRef = F9797E7A2F667E9900518D26 /* CDSPHBDownsampler.inc */; };
-		F9797E992F667E9900518D26 /* pffft.c in Sources */ = {isa = PBXBuildFile; fileRef = F9797E712F667E9900518D26 /* pffft.c */; };
-		F9797E9A2F667E9900518D26 /* pffft_double.c in Sources */ = {isa = PBXBuildFile; fileRef = F9797E732F667E9900518D26 /* pffft_double.c */; };
-		F9797E9B2F667E9900518D26 /* CDSPHBUpsampler.inc in Sources */ = {isa = PBXBuildFile; fileRef = F9797E7C2F667E9900518D26 /* CDSPHBUpsampler.inc */; };
+		F9797E982F667E9900518D26 /* CDSPHBDownsampler.inc in Headers */ = {isa = PBXBuildFile; fileRef = F9797E7A2F667E9900518D26 /* CDSPHBDownsampler.inc */; };
+		F9797E992F667E9900518D26 /* pffft_common.c in Sources */ = {isa = PBXBuildFile; fileRef = 152191240428723A1CFCB5F6 /* pffft_common.c */; };
+		F9797E9A2F667E9900518D26 /* pffft_double.c in Sources */ = {isa = PBXBuildFile; fileRef = F9797E732F667E9900518D26 /* pffft_double.c */; settings = {COMPILER_FLAGS = "-Wno-strict-prototypes"; }; };
+		F9797E9B2F667E9900518D26 /* CDSPHBUpsampler.inc in Headers */ = {isa = PBXBuildFile; fileRef = F9797E7C2F667E9900518D26 /* CDSPHBUpsampler.inc */; };
 		F9797E9E2F667EC600518D26 /* SivDialog.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E9C2F667EC600518D26 /* SivDialog.cpp */; };
 		F9797EA62F667ED800518D26 /* IMediaTranscoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EA12F667ED800518D26 /* IMediaTranscoder.hpp */; };
 		F9797EA72F667ED800518D26 /* SivMP3Quality.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797EA42F667ED800518D26 /* SivMP3Quality.cpp */; };
@@ -5225,11 +5235,22 @@
 		F9797E692F667E9900518D26 /* pf_avx_double.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_avx_double.h; sourceTree = "<group>"; };
 		F9797E6A2F667E9900518D26 /* pf_double.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_double.h; sourceTree = "<group>"; };
 		F9797E6B2F667E9900518D26 /* pf_neon_double.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_neon_double.h; sourceTree = "<group>"; };
-		F9797E6C2F667E9900518D26 /* pf_neon_double_from_avx.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_neon_double_from_avx.h; sourceTree = "<group>"; };
+		796961E78BEEED7318F8C398 /* pf_altivec_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_altivec_float.h; sourceTree = "<group>"; };
+		7D53444F3D1E3F08D14399BB /* pf_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_float.h; sourceTree = "<group>"; };
+		714A273F089EDE22303B96CA /* pf_fma_x86.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_fma_x86.h; sourceTree = "<group>"; };
+		B1F806BEB230650C3507114E /* pf_helium_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_helium_float.h; sourceTree = "<group>"; };
+		72AF327F81EB609B51B82097 /* pf_neon_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_neon_float.h; sourceTree = "<group>"; };
+		5F2FC75A3ECE81AD0584B386 /* pf_rvv_double.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_rvv_double.h; sourceTree = "<group>"; };
+		91E8251C63EF02CE5D0E34E9 /* pf_rvv_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_rvv_float.h; sourceTree = "<group>"; };
+		FB19F327C4D8C2BE7AC79301 /* pf_scalar_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_scalar_float.h; sourceTree = "<group>"; };
+		E091D5BC23CD28422712ABC7 /* pf_sse1_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_sse1_float.h; sourceTree = "<group>"; };
+		0E50554A67863D25AF114084 /* pf_wasm_double.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_wasm_double.h; sourceTree = "<group>"; };
+		06E94E21E987DCB57988D5B1 /* pf_wasm_float.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_wasm_float.h; sourceTree = "<group>"; };
 		F9797E6D2F667E9900518D26 /* pf_scalar_double.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_scalar_double.h; sourceTree = "<group>"; };
 		F9797E6E2F667E9900518D26 /* pf_sse2_double.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pf_sse2_double.h; sourceTree = "<group>"; };
 		F9797E702F667E9900518D26 /* pffft.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pffft.h; sourceTree = "<group>"; };
 		F9797E712F667E9900518D26 /* pffft.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pffft.c; sourceTree = "<group>"; };
+		152191240428723A1CFCB5F6 /* pffft_common.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pffft_common.c; sourceTree = "<group>"; };
 		F9797E722F667E9900518D26 /* pffft_double.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pffft_double.h; sourceTree = "<group>"; };
 		F9797E732F667E9900518D26 /* pffft_double.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pffft_double.c; sourceTree = "<group>"; };
 		F9797E742F667E9900518D26 /* pffft_priv_impl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pffft_priv_impl.h; sourceTree = "<group>"; };
@@ -7965,7 +7986,6 @@
 				F98605582BD203D4006A4C0F /* muparser */,
 				F986F8FC2BC8441F006A4C0F /* Oniguruma */,
 				F99882232F58093E00C8991D /* oscpack */,
-				F9797E752F667E9900518D26 /* PFFFT */,
 				F9797F692FA73DBB00518D26 /* plutovg */,
 				F807DEC97050415D86DFCB5E /* qrcodegen */,
 				F97204172BF0A25B000E21DD /* QuartzCore */,
@@ -11948,32 +11968,44 @@
 		F9797E6F2F667E9900518D26 /* simd */ = {
 			isa = PBXGroup;
 			children = (
+				796961E78BEEED7318F8C398 /* pf_altivec_float.h */,
 				F9797E692F667E9900518D26 /* pf_avx_double.h */,
 				F9797E6A2F667E9900518D26 /* pf_double.h */,
+				7D53444F3D1E3F08D14399BB /* pf_float.h */,
+				714A273F089EDE22303B96CA /* pf_fma_x86.h */,
+				B1F806BEB230650C3507114E /* pf_helium_float.h */,
 				F9797E6B2F667E9900518D26 /* pf_neon_double.h */,
-				F9797E6C2F667E9900518D26 /* pf_neon_double_from_avx.h */,
+				72AF327F81EB609B51B82097 /* pf_neon_float.h */,
+				5F2FC75A3ECE81AD0584B386 /* pf_rvv_double.h */,
+				91E8251C63EF02CE5D0E34E9 /* pf_rvv_float.h */,
 				F9797E6D2F667E9900518D26 /* pf_scalar_double.h */,
+				FB19F327C4D8C2BE7AC79301 /* pf_scalar_float.h */,
+				E091D5BC23CD28422712ABC7 /* pf_sse1_float.h */,
 				F9797E6E2F667E9900518D26 /* pf_sse2_double.h */,
+				0E50554A67863D25AF114084 /* pf_wasm_double.h */,
+				06E94E21E987DCB57988D5B1 /* pf_wasm_float.h */,
 			);
 			path = simd;
 			sourceTree = "<group>";
 		};
-		F9797E752F667E9900518D26 /* PFFFT */ = {
+		F9797E752F667E9900518D26 /* fft */ = {
 			isa = PBXGroup;
 			children = (
 				F9797E6F2F667E9900518D26 /* simd */,
 				F9797E702F667E9900518D26 /* pffft.h */,
 				F9797E712F667E9900518D26 /* pffft.c */,
+				152191240428723A1CFCB5F6 /* pffft_common.c */,
 				F9797E722F667E9900518D26 /* pffft_double.h */,
 				F9797E732F667E9900518D26 /* pffft_double.c */,
 				F9797E742F667E9900518D26 /* pffft_priv_impl.h */,
 			);
-			path = PFFFT;
+			path = fft;
 			sourceTree = "<group>";
 		};
 		F9797E832F667E9900518D26 /* r8brain-free-src */ = {
 			isa = PBXGroup;
 			children = (
+				F9797E752F667E9900518D26 /* fft */,
 				F9797E762F667E9900518D26 /* CDSPBlockConvolver.h */,
 				F9797E772F667E9900518D26 /* CDSPFIRFilter.h */,
 				F9797E782F667E9900518D26 /* CDSPFracInterpolator.h */,
@@ -16427,6 +16459,7 @@
 				A5D4F48030A5000000000001 /* Spherical.hpp in Headers */,
 				A5D4F49030A5000000000001 /* Spherical.ipp in Headers */,
 				F9797E842F667E9900518D26 /* CDSPHBDownsampler.h in Headers */,
+				F9797E982F667E9900518D26 /* CDSPHBDownsampler.inc in Headers */,
 				F9797E852F667E9900518D26 /* pf_avx_double.h in Headers */,
 				F9797E862F667E9900518D26 /* pf_neon_double.h in Headers */,
 				F9797E872F667E9900518D26 /* CDSPBlockConvolver.h in Headers */,
@@ -16435,11 +16468,22 @@
 				F9797E8A2F667E9900518D26 /* r8bbase.h in Headers */,
 				F9797E8B2F667E9900518D26 /* pffft_double.h in Headers */,
 				F9797E8C2F667E9900518D26 /* r8bconf.h in Headers */,
-				F9797E8D2F667E9900518D26 /* pf_neon_double_from_avx.h in Headers */,
+				FAC1313ED9EC0C9BEB23F645 /* pf_altivec_float.h in Headers */,
+				3915E09A1C8DFEEA7563C774 /* pf_float.h in Headers */,
+				834076A19BF485D5D2DAD2FB /* pf_fma_x86.h in Headers */,
+				197E446359443A2793203483 /* pf_helium_float.h in Headers */,
+				96ED7817E0FABC4C5AEBCE76 /* pf_neon_float.h in Headers */,
+				CB63DF15872268ED8FD418AD /* pf_rvv_double.h in Headers */,
+				4DE208A72B9C2B956FC549F6 /* pf_rvv_float.h in Headers */,
+				F515EC12D7A78F864EA74A53 /* pf_scalar_float.h in Headers */,
+				7F62C279FFE1DBE393DC9903 /* pf_sse1_float.h in Headers */,
+				39E5D21CDF3D3AB1F2AC5830 /* pf_wasm_double.h in Headers */,
+				D338F16449BABBC69D3CB9CF /* pf_wasm_float.h in Headers */,
 				F9797E8E2F667E9900518D26 /* CDSPFIRFilter.h in Headers */,
 				F9797E8F2F667E9900518D26 /* pffft_priv_impl.h in Headers */,
 				F9797E902F667E9900518D26 /* CDSPProcessor.h in Headers */,
 				F9797E912F667E9900518D26 /* CDSPHBUpsampler.h in Headers */,
+				F9797E9B2F667E9900518D26 /* CDSPHBUpsampler.inc in Headers */,
 				F9797E922F667E9900518D26 /* CDSPRealFFT.h in Headers */,
 				F9797E932F667E9900518D26 /* CDSPResampler.h in Headers */,
 				F9797E942F667E9900518D26 /* pf_double.h in Headers */,
@@ -18039,10 +18083,8 @@
 				F9070F302B9F252E00383E4D /* null_init.c in Sources */,
 				F95122582CB8239800151291 /* SivPolygon.cpp in Sources */,
 				F9528C312BBF026F00222F45 /* zstd_ldm.c in Sources */,
-				F9797E982F667E9900518D26 /* CDSPHBDownsampler.inc in Sources */,
-				F9797E992F667E9900518D26 /* pffft.c in Sources */,
+				F9797E992F667E9900518D26 /* pffft_common.c in Sources */,
 				F9797E9A2F667E9900518D26 /* pffft_double.c in Sources */,
-				F9797E9B2F667E9900518D26 /* CDSPHBUpsampler.inc in Sources */,
 				F9070E562B9F176B00383E4D /* SivTime.cpp in Sources */,
 				F9F00A522CD2995D0097C165 /* SivCurveQuality.cpp in Sources */,
 				F9070DCB2B9F175E00383E4D /* SivFileChangeAction.cpp in Sources */,
@@ -18839,6 +18881,7 @@
 					_GLFW_COCOA,
 					ZSTD_MULTITHREAD,
 					SK_RELEASE,
+					PFFFT_STATIC_DEFINE,
 					R8B_PFFFT_DOUBLE,
 					TOML11_COMPILE_SOURCES,
 				);
@@ -18919,6 +18962,7 @@
 					_GLFW_COCOA,
 					ZSTD_MULTITHREAD,
 					SK_RELEASE,
+					PFFFT_STATIC_DEFINE,
 					R8B_PFFFT_DOUBLE,
 					TOML11_COMPILE_SOURCES,
 				);
