@@ -1107,7 +1107,7 @@
 # include <Siv3D/TextDrawOptions.hpp> // 矩形内でのテキストの文字サイズ・折り返し・省略の設定
 # include <Siv3D/TextDrawResult.hpp> // 矩形内でのテキストの描画結果・配置領域・省略範囲
 # include <Siv3D/TextIcon.hpp> // 文字に合わせて配置するアイコン画像・素材の差し替え
-# include <Siv3D/RichText.hpp> // 書体・サイズ・色の異なる文字列とアイコンの連結
+# include <Siv3D/RichText.hpp> // 書体・サイズ・色の異なる文字列とアイコンの連結、背景色・下線・取り消し線
 # include <Siv3D/TextLine.hpp> // 横書き 1 行の字形と位置の取得・計測・描画
 # include <Siv3D/TextLayout.hpp> // 複数行のテキストの折り返し・配置・計測・描画
 # include <Siv3D/TextLayoutResult.hpp> // テキストの矩形内配置の計測結果

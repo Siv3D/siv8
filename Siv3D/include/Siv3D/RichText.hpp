@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "Colors.hpp"
 # include "Concepts.hpp"
 # include "Font.hpp"
 # include "TextBoundary.hpp"
@@ -59,7 +60,57 @@ namespace s3d
 		}
 	}
 
+	/// @brief リッチテキストの下線または取り消し線の指定
+	/// @remark `true` で文字と同じ色、`Palette::Red` などの色で文字とは別の色を指定できます。
+	class TextDecoration
+	{
+	public:
+
+		/// @brief 線なしの指定を作成します。
+		[[nodiscard]]
+		constexpr TextDecoration() = default;
+
+		/// @brief 文字色で線を引くかを指定します。
+		/// @param enabled true なら文字色に従い、false なら線を引きません。
+		[[nodiscard]]
+		constexpr TextDecoration(Concept::ExactlyBool auto enabled) noexcept;
+
+		/// @brief 線の色を指定します。アルファが 0 なら線を引きません。
+		[[nodiscard]]
+		constexpr TextDecoration(Color color) noexcept;
+
+		/// @brief Color に変換して線の色を指定します。各成分は 8 ビットに丸められます。
+		[[nodiscard]]
+		constexpr TextDecoration(const ColorF& color) noexcept;
+
+		/// @brief 線を引く設定かを返します。
+		[[nodiscard]]
+		constexpr explicit operator bool() const noexcept;
+
+		/// @brief 文字色に従う設定かを返します。
+		[[nodiscard]]
+		constexpr bool usesTextColor() const noexcept;
+
+		/// @brief 描画時の線の色を返します。
+		/// @param textColor 描画時のアルファを適用済みの区間の文字色
+		/// @param alpha 明示した線色のアルファに掛ける描画時のアルファ
+		/// @return 文字色に従う場合は textColor、線なしの場合は透明な黒、それ以外は alpha を適用した線色
+		[[nodiscard]]
+		constexpr ColorF resolve(const ColorF& textColor, double alpha) const noexcept;
+
+		[[nodiscard]]
+		friend constexpr bool operator ==(TextDecoration, TextDecoration) = default;
+
+	private:
+
+		Color m_color{ 0, 0 };
+
+		bool m_usesTextColor = false;
+	};
+
 	/// @brief 文字列や画像を追加する区間の書式
+	/// @remark 背景は文字や画像の後ろ、下線と取り消し線はその手前に描きます。明示した線色と背景色には描画時のアルファだけを掛けます。
+	/// 装飾は空白やタブも含み、改行や自動で付く省略記号には付きません。合字や結合文字には先頭の装飾を使います。
 	struct TextSpanStyle
 	{
 		/// @brief 使用する書体。省略すると行の主書体を使用します。
@@ -83,6 +134,15 @@ namespace s3d
 
 		/// @brief この区間内では自動改行しません。隣り合う true の区間はまとめて扱い、明示的な改行は維持します。
 		bool noBreak = false;
+
+		/// @brief 下線。縦書きでは列の右側に引きます。
+		TextDecoration underline;
+
+		/// @brief 取り消し線。下線と併用できます。
+		TextDecoration strikethrough;
+
+		/// @brief 行の高さ（縦書きでは列の幅）に合わせた背景色。アルファが 0 なら背景を描きません。
+		Color backgroundColor{ 0, 0 };
 	};
 
 	/// @brief 原文と書式を対応付ける区間
@@ -102,7 +162,7 @@ namespace s3d
 	/// @remark 既定の書式は追加のたびに適用されます。直前の区間の書式は引き継ぎません。
 	/// @remark 原文や区間を参照するときは変数に保持してください。追加後は文字や区間の要素への参照を取得し直してください。
 	/// @code
-	/// const TextSpanStyle accent{ .font = bold, .size = 1.5_em, .color = Palette::Orange };
+	/// const TextSpanStyle accent{ .font = bold, .size = 1.5_em, .color = Palette::Orange, .underline = true };
 	/// const RichText text = RichText{}.append(U"扉を").append(U"開く", accent);
 	/// const TextLine line{ font, text };
 	/// @endcode
@@ -128,7 +188,7 @@ namespace s3d
 
 		/// @brief 画像を末尾に追加します。空の画像は無視します。
 		/// @param icon 追加する画像。素材を共有します。
-		/// @param style 画像に適用する文字サイズと色
+		/// @param style 画像に適用する文字サイズ、色、装飾、改行の指定
 		/// @return *this
 		RichText& append(const TextIcon& icon, const TextSpanStyle& style = {}) & SIV3D_LIFETIMEBOUND;
 

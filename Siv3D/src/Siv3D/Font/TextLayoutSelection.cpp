@@ -499,7 +499,7 @@ namespace s3d
 
 		const auto prefix = ResolvePrefix(*this, ranges[graphemeCount].begin);
 		return ((prefix.runCount == 0) || SIV3D_ENGINE(Font)->drawTextLines(m_runs.subspan(0, prefix.runCount),
-			m_glyphs.subspan(0, prefix.glyphCount), m_lines, pos, color, nullptr, readingDirection()));
+			m_glyphs, m_lines, pos, color, nullptr, readingDirection(), prefix.glyphCount));
 	}
 
 	bool TextLayout::drawUntil(const TextPosition until, const Vec2 pos, const ColorF& color) const

@@ -1054,6 +1054,114 @@ TEST_CASE("TextLayout.body_and_span_colors")
 	}
 }
 
+TEST_CASE("TextLayout.span_backgrounds")
+{
+	REQUIRE(System::Update());
+	const Font font{ 24, Typeface::CJK_Regular_JP };
+	const Vec2 pos{ 8, 8 };
+	const ColorF body{ 0, 0, 1, 0.5 };
+	const auto message = [](const Color background)
+	{
+		return RichText{}.append(U"あ", { .color = Palette::White, .backgroundColor = background })
+			.append(U"いうえ", { .color = ColorF{ 0, 1, 0, 0.4 }, .backgroundColor = background })
+			.append(U"お", { .backgroundColor = Color{ 255, 0 } });
+	};
+	const auto text = message(Color{ Palette::Red, 102 });
+	const auto plain = message(Color{ 0, 0 });
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		CAPTURE(direction);
+		const bool vertical = (direction == ReadingDirection::TopToBottom);
+		const TextLayoutOptions options{ .width = (vertical ? 160 : 52), .height = (vertical ? 52 : 160),
+			.lineGap = 6, .characterSpacing = 4, .lineHeightScale = 1.2, .direction = direction };
+		TextLayout layout{ font, text, options }, reference{ font, plain, options };
+		REQUIRE(layout.lines().size() == 3);
+		const auto check = [&](const size_t count)
+		{
+			CAPTURE(count);
+			CHECK(layout.region() == reference.region());
+			// One rectangle per visible line, even at the boundary between different text colors.
+			const auto expected = RenderLayout([&]
+			{
+				for (const auto& box : reference(pos).selectionRects({ 0, Min(count, size_t{ 4 }) }))
+				{
+					box.draw(ColorF{ 1, 0, 0, 0.2 });
+				}
+				REQUIRE(reference.drawGraphemes(count, pos, body));
+			});
+			CHECK(RenderLayout([&] { REQUIRE(layout.drawGraphemes(count, pos, body)); }) == expected);
+		};
+		check(3);
+		check(5);
+		auto limits = layout.constraints();
+		limits.maxLines = 1;
+		REQUIRE(layout.reflow(limits));
+		REQUIRE(reference.reflow(limits));
+		REQUIRE(layout.lines().size() == 1);
+		REQUIRE(layout.lines().front().ellipsis);
+		check(5);
+	}
+
+	const TextLine line{ font, text };
+	const TextLayout paragraph{ font, text };
+	CHECK(RenderLayout([&] { REQUIRE(line.drawBase(pos.movedBy(0, line.ascender()), body)); })
+		== RenderLayout([&] { REQUIRE(paragraph.draw(pos, body)); }));
+
+	const Image image{ 8, 8, Palette::Skyblue };
+	const TextIcon icon{ image };
+	const TextSpanStyle style{ .backgroundColor = Palette::Gold };
+	const auto mixed = RichText{}.append(U"\t", style).append(icon, style).append(U"\nA");
+	const TextLayout control{ font, RichText{}.append(U"\t").append(icon).append(U"\nA") };
+	const auto expected = RenderLayout([&]
+	{
+		for (const auto& rect : control(pos).selectionRects({ 0, 2 }))
+		{
+			rect.draw(Palette::Gold);
+		}
+		REQUIRE(control.draw(pos));
+	});
+	CHECK(RenderLayout([&] { REQUIRE(font(mixed).draw(RectF{ pos, 180, 180 }).fits()); }) == expected);
+}
+
+TEST_CASE("TextLayout.span_lines")
+{
+	static_assert(not TextDecoration{});
+	static_assert(TextDecoration{ Color{ 255, 0 } } == TextDecoration{ false });
+	static_assert(TextDecoration{ true }.usesTextColor());
+	static_assert(TextDecoration{ ColorF{ 1, 0, 0, 0.5 } } == TextDecoration{ Color{ Palette::Red, 128 } });
+
+	REQUIRE(System::Update());
+	const Font font{ 40, Typeface::CJK_Regular_JP };
+	const Vec2 pos{ 8, 8 };
+	const ColorF body{ 0, 0, 1, 0.4 };
+	// Full-width spaces isolate the lines from the glyphs.
+	RichText text;
+	text.append(U"　", { .color = ColorF{ 0, 1, 0, 0.5 }, .underline = true, .strikethrough = Palette::Red })
+		.append(U"　", { .size = 1.5_em, .underline = true });
+	const TextLayout layout{ font, text };
+	REQUIRE(layout.lines().size() == 1);
+	const Image all = RenderLayout([&] { REQUIRE(layout.draw(pos, body)); });
+	const Image first = RenderLayout([&] { REQUIRE(layout.drawGraphemes(1, pos, body)); });
+	const Rect left{ 0, 0, 48, all.height() };
+	CHECK(ImageProcessing::Clipped(first, left) == ImageProcessing::Clipped(all, left));
+	CHECK(RenderLayout([&] { font(text).draw(pos, body); }) == all);
+
+	const double baseline = (pos.y + layout.lines().front().baseline.y);
+	bool crossed = false, underlined = false;
+	for (int32 y = 0; y < all.height(); ++y)
+	{
+		const Color a = all[Point{ 28, y }], b = all[Point{ 78, y }];
+		crossed |= ((y < baseline) && (a == Color{ 102, 0, 0 }) && (b == Palette::Black));
+		underlined |= ((y > baseline) && (a == Color{ 0, 51, 0 }) && (b == Color{ 0, 0, 102 }));
+	}
+	CHECK(crossed);
+	CHECK(underlined);
+	const auto ps = Font::GetPixelShader(FontMethod::MSDF);
+	const ScopedCustomShader2D custom{ ps };
+	CHECK(RenderLayout([&] { REQUIRE(layout.draw(pos, body)); }) == all);
+	CHECK(Graphics2D::GetCustomPixelShader() == ps);
+}
+
 TEST_CASE("TextLayout.inline_object_and_drawing")
 {
 	using enum TextLineBreak;

@@ -407,7 +407,7 @@ TEST_CASE("TextLine.atlas_failure_and_retry")
 	const Font font{ FontMethod::MSDF, 16, Typeface::Regular };
 	REQUIRE(font);
 	REQUIRE(font.preload(U"A"));
-	const TextLine line{ font, U"AB" };
+	const TextLine line{ font, RichText{}.append(U"AB", { .underline = true, .backgroundColor = Palette::Red }) };
 	REQUIRE(line);
 	const RenderTexture canvas{ Size{ 80, 48 }, Palette::Black };
 	REQUIRE(canvas);
@@ -504,7 +504,8 @@ TEST_CASE("TextLine.rtl_absolute_ranges_and_fallback")
 	const Font fallback{ 32, Typeface::Regular };
 	REQUIRE(primary.addFallback(fallback));
 	RichText message;
-	message.append(U"Aあ", { .color = Palette::Orange }).append(U"いB", { .color = Palette::Blue });
+	message.append(U"Aあ", { .color = Palette::Orange, .underline = true })
+		.append(U"いB", { .color = Palette::Blue, .backgroundColor = Palette::Gold });
 	const TextLine line{ primary, message, { .direction = ReadingDirection::RightToLeft } };
 	REQUIRE(line);
 	REQUIRE(line.glyphs().size() == 4);
@@ -514,6 +515,8 @@ TEST_CASE("TextLine.rtl_absolute_ranges_and_fallback")
 		const auto& run = line.runs()[i];
 		CHECK(run.font == ((i == 0 || i == 3) ? primary : fallback));
 		CHECK(run.color == ColorF{ i < 2 ? Palette::Blue : Palette::Orange });
+		CHECK(run.underline.usesTextColor() == (i >= 2));
+		CHECK(run.backgroundColor == (i < 2 ? Palette::Gold : Color{ 0, 0 }));
 		CHECK(line.glyphs()[i].source == TextRange{ 3 - i, 4 - i });
 		CHECK(line.glyphs()[i].glyphIndex == run.font.getGlyphIndex(message.text()[3 - i]));
 	}

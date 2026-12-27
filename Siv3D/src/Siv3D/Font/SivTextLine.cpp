@@ -75,7 +75,7 @@ namespace s3d
 			return (((U'\n' <= ch) && (ch <= U'\r')) || (ch == U'\x85') || (ch == U'\u2028') || (ch == U'\u2029'));
 		}
 
-		// 形を変える書式と色の境界は別々に記録する。先頭の共通文字は後続の文字体系に含める。
+		// 字形を変える書式と、色・装飾の境界は別々に記録する。先頭の共通文字は後続の文字体系に含める。
 		struct Segment
 		{
 			TextRange source;
@@ -90,8 +90,15 @@ namespace s3d
 		struct Paint
 		{
 			size_t begin;
-			Optional<ColorF> color;
+			const TextSpanStyle* style;
 		};
+
+		[[nodiscard]]
+		bool SamePaint(const TextSpanStyle& a, const TextSpanStyle& b) noexcept
+		{
+			return ((a.color == b.color) && (a.underline == b.underline)
+				&& (a.strikethrough == b.strikethrough) && (a.backgroundColor == b.backgroundColor));
+		}
 
 		// 長い行でも文字体系を混ぜず、同じ書体、サイズ、言語の短い区間をまとめて形成する。
 		// 原文とは異なる隣接関係になるため、切り離せると確認できた区間だけを採用する。
@@ -350,10 +357,7 @@ namespace s3d
 						return false;
 					}
 					lang = (style.language.isEmpty() ? language : Language(style.language));
-					if (paints.isEmpty() || (paints.back().color != style.color))
-					{
-						paints.push_back({ range.begin, style.color });
-					}
+					paints.push_back({ range.begin, &style });
 				}
 
 				const char32 ch = text[range.begin];
@@ -546,7 +550,7 @@ namespace s3d
 		}
 
 		size_t paint = ((rtl && paints) ? (paints.size() - 1) : 0);
-		const auto colorAt = [&](const size_t index) -> const Optional<ColorF>&
+		const auto paintAt = [&](const size_t index) -> const TextSpanStyle&
 		{
 			if (rtl)
 			{
@@ -562,7 +566,7 @@ namespace s3d
 					++paint;
 				}
 			}
-			return paints[paint].color;
+			return *paints[paint].style;
 		};
 
 		Vec2 pen{ 0, 0 };
@@ -622,8 +626,9 @@ namespace s3d
 				{
 					runExtents->push_back(extents);
 				}
-				runs.push_back({ range, glyphs.size(), 0, *segment.font, fontSize, colorAt(range.begin),
-					(segment.icon ? *segment.icon : TextIcon{}), pen, advance });
+				const auto& style = paintAt(range.begin);
+				runs.push_back({ range, glyphs.size(), 0, *segment.font, fontSize, style.color,
+					(segment.icon ? *segment.icon : TextIcon{}), pen, advance, style.underline, style.strikethrough, style.backgroundColor });
 				pen += advance;
 				continue;
 			}
@@ -652,10 +657,12 @@ namespace s3d
 					face = (fontIndex ? &getFallbackFont(segment.font->id(), fontIndex) : segment.font);
 				}
 
-				// 合字や結合列の全グリフに、原文上の先頭の色を適用する。
-				const auto& color = colorAt(glyph.source.begin);
+				// 合字や結合列には先頭の色と装飾を使う。書式の比較は区間が変わったときだけ行う。
+				const size_t previousPaint = paint;
+				const auto& style = paintAt(glyph.source.begin);
 				if (runs.isEmpty() || (runs.back().glyphCount == 0) || (runs.back().font.id() != face->id())
-					|| (runs.back().size != fontSize) || (runs.back().color != color) || splitRun)
+					|| (runs.back().size != fontSize) || splitRun
+					|| ((previousPaint != paint) && (not SamePaint(*paints[previousPaint].style, style))))
 				{
 					// 代替書体に切り替わっても、位置指定の縦書きと同じく列の中心を動かさない。
 					const auto extents = fontExtents(((fontIndex && (not vertical)) ? getInfo(face->id()) : data->getInfo()), fontSize);
@@ -665,7 +672,8 @@ namespace s3d
 						runExtents->push_back(extents);
 					}
 					splitRun = false;
-					runs.push_back({ glyph.source, glyphs.size(), 0, *face, fontSize, color, {}, pen, { 0, 0 } });
+					runs.push_back({ glyph.source, glyphs.size(), 0, *face, fontSize, style.color, {}, pen, { 0, 0 },
+						style.underline, style.strikethrough, style.backgroundColor });
 				}
 
 				auto& run = runs.back();
@@ -795,6 +803,8 @@ namespace s3d
 
 	bool TextLine::drawBase(const Vec2 pos, const ColorF& color) const
 	{
-		return (m_valid && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, {}, pos, color));
+		const TextLayoutLine line{ { 0, m_text.size() }, TextLineBreak::EndOfText, { 0, 0 }, m_width,
+			m_ascender, m_descender, 0, m_runs.size(), false, height() };
+		return (m_valid && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, { &line, 1 }, pos, color));
 	}
 }

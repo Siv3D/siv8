@@ -206,7 +206,7 @@ namespace s3d
 
 		bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
 			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader,
-			ReadingDirection direction) override;
+			ReadingDirection direction, size_t visibleGlyphCount) override;
 
 		[[nodiscard]]
 		bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) override;
@@ -379,5 +379,15 @@ namespace s3d
 
 		// 1 行の描画中だけ有効な参照。色や書体の切り替えが多い行でも作業領域を再利用する。
 		Array<RunFont> m_runFonts;
+
+		struct DecorationLayers
+		{
+			bool background = false;
+			bool underline = false;
+			bool strikethrough = false;
+		};
+
+		[[nodiscard]]
+		bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs, DecorationLayers& layers);
 	};
 }

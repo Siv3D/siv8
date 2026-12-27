@@ -17,6 +17,7 @@
 # include <Siv3D/ITextEffect.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Optional.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp>
 # include <Siv3D/TextLayout.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -47,6 +48,90 @@ namespace s3d
 		std::span<const TextLineGlyph> VisibleGlyphs(const std::span<const TextLineGlyph> glyphs, const TextLineRun& run)
 		{
 			return glyphs.subspan(run.firstGlyph, Min(run.glyphCount, (glyphs.size() - run.firstGlyph)));
+		}
+
+		[[nodiscard]]
+		ColorF RunColor(const TextLineRun& run, const ColorF& color) noexcept
+		{
+			return (run.color ? ColorF{ *run.color, (run.color->a * color.a) } : color);
+		}
+
+		enum class DecorationLayer : uint8
+		{
+			Background,
+			Underline,
+			Strikethrough,
+		};
+
+		[[nodiscard]]
+		ColorF DecorationColor(const DecorationLayer layer, const TextLineRun& run, const ColorF& color) noexcept
+		{
+			if (layer == DecorationLayer::Background)
+			{
+				const Color bg = run.backgroundColor;
+				return ColorF{ bg, ((bg.a / 255.0) * color.a) };
+			}
+
+			const auto& line = ((layer == DecorationLayer::Underline) ? run.underline : run.strikethrough);
+			return line.resolve(RunColor(run, color), color.a);
+		}
+
+		// 隣接区間を行ごとにまとめ、半透明の装飾にも継ぎ目を作らない。
+		void DrawDecorations(const DecorationLayer layer, const std::span<const TextLineRun> runs,
+			const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const bool vertical,
+			const double visibleEnd)
+		{
+			auto* renderer = SIV3D_ENGINE(Renderer2D);
+			const auto axis = (vertical ? &Vec2::y : &Vec2::x);
+			for (const auto& line : lines)
+			{
+				if (runs.size() <= line.firstRun)
+				{
+					break;
+				}
+
+				const Vec2 baseline = (pos + line.baseline);
+				const size_t end = Min((line.firstRun + line.runCount), runs.size());
+				for (size_t i = line.firstRun; i < end;)
+				{
+					const auto& run = runs[i++];
+					const ColorF fill = DecorationColor(layer, run, color);
+					if (fill.a == 0)
+					{
+						continue;
+					}
+					while ((i < end) && ((layer != DecorationLayer::Strikethrough) || (runs[i].size == run.size))
+						&& (DecorationColor(layer, runs[i], color) == fill))
+					{
+						++i;
+					}
+
+					const double begin = (baseline.*axis + run.pen.*axis);
+					const auto& last = runs[i - 1];
+					const double stop = (baseline.*axis + ((i == runs.size()) ? visibleEnd : (last.pen.*axis + last.advance.*axis)));
+					if (stop <= begin)
+					{
+						continue;
+					}
+
+					double low = (vertical ? (baseline.x - line.descender) : (baseline.y - line.ascender));
+					double high = (vertical ? (baseline.x + line.ascender) : (baseline.y + line.descender));
+					if (layer != DecorationLayer::Background)
+					{
+						// 下線は行の寸法から決め、混植や文字送りで動かさない。取り消し線は各区間の文字の中央を通す。
+						const bool underline = (layer == DecorationLayer::Underline);
+						const double size = (underline ? (line.ascender * (vertical ? 1.5 : 1.0)) : run.size);
+						const double half = Max(0.5, (size * 0.04));
+						const double center = (vertical
+							? (baseline.x + (underline ? (line.ascender * 0.87) : 0.0))
+							: (baseline.y + (underline ? (size * 0.14) : (-size * 0.35))));
+						low = (center - half);
+						high = (center + half);
+					}
+					const FloatRect rect = (vertical ? FloatRect{ low, begin, high, stop } : FloatRect{ begin, low, stop, high });
+					renderer->addRect(rect, fill.toFloat4());
+				}
+			}
 		}
 
 		// 結合記号も同じ上下端を使う。次のクラスタのペン位置には字間が入るので、末尾の字形の送りから下端を求める。
@@ -310,6 +395,12 @@ namespace s3d
 
 	bool CFont::prepareTextRuns(const std::span<const TextLineRun> runs, const std::span<const TextLineGlyph> glyphs)
 	{
+		DecorationLayers layers;
+		return prepareTextRuns(runs, glyphs, layers);
+	}
+
+	bool CFont::prepareTextRuns(const std::span<const TextLineRun> runs, const std::span<const TextLineGlyph> glyphs, DecorationLayers& layers)
+	{
 		auto& fonts = m_runFonts;
 		fonts.clear();
 		fonts.reserve(runs.size());
@@ -318,6 +409,9 @@ namespace s3d
 		// 同じ書体が離れた区間にも現れる。全区間の字形を揃えてからアトラスを転送する。
 		for (const auto& run : runs)
 		{
+			layers.background |= (run.backgroundColor.a != 0);
+			layers.underline |= static_cast<bool>(run.underline);
+			layers.strikethrough |= static_cast<bool>(run.strikethrough);
 			if (run.glyphCount == 0)
 			{
 				fonts.push_back({});
@@ -380,21 +474,51 @@ namespace s3d
 		return true;
 	}
 
-	bool CFont::drawTextLines(const std::span<const TextLineRun> allRuns, const std::span<const TextLineGlyph> glyphs,
+	bool CFont::drawTextLines(const std::span<const TextLineRun> allRuns, const std::span<const TextLineGlyph> allGlyphs,
 		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const PixelShader* msdfShader,
-		const ReadingDirection direction)
+		const ReadingDirection direction, const size_t visibleGlyphCount)
 	{
 		// Print は画面に残った行だけを渡す。区間と字形の添字は元の段落のまま参照する。
 		const size_t firstRun = (lines.empty() ? 0 : lines.front().firstRun);
 		const auto runs = allRuns.subspan(firstRun);
-		if (not prepareTextRuns(runs, glyphs))
+		const auto glyphs = allGlyphs.first(Min(visibleGlyphCount, allGlyphs.size()));
+		DecorationLayers layers;
+		if (not prepareTextRuns(runs, glyphs, layers))
 		{
 			return false;
 		}
 
+		const bool vertical = (direction == ReadingDirection::TopToBottom);
+		Optional<PixelShader> previousPS;
+		const ScopeExit restore{ [&]
+		{
+			if (previousPS)
+			{
+				Graphics2D::Internal::SetCustomPixelShader(previousPS);
+			}
+		} };
+		double visibleEnd = 0;
+		if (layers.background || layers.underline || layers.strikethrough)
+		{
+			// 背景と線は標準の図形シェーダーを使う。
+			previousPS = Graphics2D::GetCustomPixelShader();
+			if (previousPS)
+			{
+				Graphics2D::Internal::SetCustomPixelShader(none);
+			}
+			// 最後の区間内で止まるときは、縦書きでも字間を含む次のクラスタの位置まで塗る。
+			const auto& last = runs.back();
+			const auto end = ((glyphs.size() < (last.firstGlyph + last.glyphCount))
+				? allGlyphs[glyphs.size()].pen : (last.pen + last.advance));
+			visibleEnd = (vertical ? end.y : end.x);
+			if (layers.background)
+			{
+				DrawDecorations(DecorationLayer::Background, allRuns, lines, pos, color, vertical, visibleEnd);
+			}
+		}
+
 		Optional<ScopedCustomShader2D> shader;
 		const PixelShader* active = nullptr;
-		const bool vertical = (direction == ReadingDirection::TopToBottom);
 		Vec2 baseline = pos;
 		size_t nextLine = 0;
 		for (size_t i = 0; i < runs.size(); ++i)
@@ -421,7 +545,7 @@ namespace s3d
 			}
 
 			// RGB は区間の指定を優先し、描画時のアルファで本文と強調部分を一緒にフェードする。
-			const ColorF runColor = (run.color ? ColorF{ *run.color, (run.color->a * color.a) } : color);
+			const ColorF runColor = RunColor(run, color);
 			if (run.icon)
 			{
 				Vec2 origin = (baseline + run.pen);
@@ -439,6 +563,15 @@ namespace s3d
 			}
 		}
 
+		shader.reset();
+		if (layers.underline)
+		{
+			DrawDecorations(DecorationLayer::Underline, allRuns, lines, pos, color, vertical, visibleEnd);
+		}
+		if (layers.strikethrough)
+		{
+			DrawDecorations(DecorationLayer::Strikethrough, allRuns, lines, pos, color, vertical, visibleEnd);
+		}
 		return true;
 	}
 }

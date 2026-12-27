@@ -43,4 +43,28 @@ namespace s3d
 			}
 		}
 	}
+
+	constexpr TextDecoration::TextDecoration(const Concept::ExactlyBool auto enabled) noexcept
+		: m_usesTextColor{ enabled } {}
+
+	constexpr TextDecoration::TextDecoration(const Color color) noexcept
+		: m_color{ color.a ? color : Color{ 0, 0 } } {}
+
+	constexpr TextDecoration::TextDecoration(const ColorF& color) noexcept
+		: TextDecoration{ Color{ color } } {}
+
+	constexpr TextDecoration::operator bool() const noexcept
+	{
+		return (m_usesTextColor || (m_color.a != 0));
+	}
+
+	constexpr bool TextDecoration::usesTextColor() const noexcept
+	{
+		return m_usesTextColor;
+	}
+
+	constexpr ColorF TextDecoration::resolve(const ColorF& textColor, const double alpha) const noexcept
+	{
+		return (m_usesTextColor ? textColor : ColorF{ m_color, ((m_color.a / 255.0) * alpha) });
+	}
 }

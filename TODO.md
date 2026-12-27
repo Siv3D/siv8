@@ -31,7 +31,26 @@
 - **台本のマークアップ**は初回公開と切り離して[将来の候補](docs/renderer2d/proposals/text-rendering.md#台本と書式)とする。まず[会話文の作例](Test/Manual/RichTextLayout.md)を題材に、台本の読み込み時に `RichText` を組み立てる方法と `append()` で直接書く方法を比べる。プレイヤー名などの挿入値は文字どおりに扱い、台本上のエラー位置と選択・文字送りに使う本文位置を区別する。
 - [段落内の双方向処理](docs/renderer2d/proposals/text-rendering.md#段落内の双方向処理)は初回公開と独立して、SheenBidi の試作を実際の書記素分割、複数書体、アイコン、幅変更と組み合わせて検証する。追加の保持量と配布条件を調べる。
 - **[縦書きの拡張](docs/renderer2d/proposals/vertical-text-layout.md)**　書式付きラベルの読み方向、可変枠の高さ指定、縦中横と欧文の自動回転を検討する。
-- [区間別の効果](docs/renderer2d/proposals/text-rendering.md#台本と書式)、[ルビ](docs/renderer2d/proposals/text-rendering.md#組版と編集) は具体的な作例から個別に検討する。言語は引き続き [BCP 47 タグ](docs/renderer2d/text-line.md#字形を決める境界と色を決める境界)で指定し、`TextLanguage` の定数化は必要な範囲が明確になるまで保留する。
+- [区間別の独自効果](docs/renderer2d/proposals/text-rendering.md#台本と書式)、[ルビ](docs/renderer2d/proposals/text-rendering.md#組版と編集) は具体的な作例から個別に検討する。言語は引き続き [BCP 47 タグ](docs/renderer2d/text-line.md#字形を決める境界と色を決める境界)で指定し、`TextLanguage` の定数化は必要な範囲が明確になるまで保留する。
+
+### RichText の書式
+
+[背景色・下線・取り消し線](docs/renderer2d/text-line.md#背景色下線取り消し線)と組み合わせられるように、[価格表示と縦書きの作例](Test/Manual/RichTextDecoration.md)を使って次の順で確認する。
+
+- [ ] **全体の TextStyle**　位置・矩形指定で本文に輪郭や影を付ける。区間色、画像、装飾が保たれ、計測と描画が一致することを確認する。
+- [ ] **区間別の TextStyle**　[全体指定を一部だけ上書き](docs/renderer2d/proposals/text-rendering.md#全体と区間の-textstyle)できるようにする。折り返し後も指定が続き、区間を抜けると全体の効果に戻ることを確認する。
+
+**仕上げの確認。** 基本表示ができた項目から[文字・線・影を分けた比較と合成結果](docs/renderer2d/README.md#comparing-2d-effects)で確認する。線への効果は[文字への適用後に試す](docs/renderer2d/proposals/text-rendering.md#textstyle-対応時の線の扱い)。
+
+- [ ] **線幅と位置**　小さい文字や小数座標での移動で線が消えたりちらついたりしないか確認する。下線と英字の下端、取り消し線と数字の重なりを見比べる。
+- [ ] **混植と縦書き**　大小の文字、代替書体、画像、タブを並べ、線の段差や途切れを解消する。縦書きでは列の右側の下線と、隣の列との間隔を確認する。
+- [ ] **輪郭**　太い内縁でも線の塗りが残り、取り消し線の輪郭で本文が読みにくくならないようにする。区間の途中に余分な縁が出ないか確認する。
+- [ ] **影**　硬い影とぼかした影の位置、線端、濃さを本文と比較する。短い線、半透明の影色、全体のフェード、区間の継ぎ目で影のはみ出しや二重描画を調べる。
+
+**書式の追加と切り離す変更**
+
+- [ ] **文字色の移行**　`Optional<Color>` への移行は独立して行う。[`style.color->a` の単位](docs/renderer2d/proposals/text-rendering.md#文字色と装飾色)、`none`、明示的な透明色、描画時のアルファ乗算を確認し、[移行案内](docs/renderer2d/text-layout.md#テキスト描画-api-の移行)を更新する。
+- [ ] **保持量**　[言語タグ](docs/renderer2d/proposals/text-rendering.md#区間ごとの言語)、[空の書体と配置後の保持量](docs/renderer2d/proposals/text-rendering.md#保持量と残る確認項目)は、5 機能を組み合わせた使用例で必要性を再評価する。
 
 ## Windows のテスト実行
 

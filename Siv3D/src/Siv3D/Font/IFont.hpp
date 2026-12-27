@@ -212,7 +212,7 @@ namespace s3d
 
 		virtual bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
 			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader = nullptr,
-			ReadingDirection direction = ReadingDirection::LeftToRight) = 0;
+			ReadingDirection direction = ReadingDirection::LeftToRight, size_t visibleGlyphCount = std::dynamic_extent) = 0;
 
 		[[nodiscard]]
 		virtual bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) = 0;

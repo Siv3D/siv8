@@ -48,7 +48,7 @@ label.draw(largeArea, { .size = 40 });
 
 言語には BCP 47 のタグを指定する。例えば日本語なら `U"ja"`、地域を明示するなら `U"ja-JP"`。同梱の Noto Sans CJK SC と TC では「骨」に `ja`、`ja-JP`、`ja-jp` のどれを渡しても、その書体の既定字形から日本語の字形に切り替わる。空指定では環境の既定言語を使うため、[書体の既定字形との比較](../../Test/Test_TextLine.cpp)には言語置換前の字形を使う。
 
-色だけが変わる場合は一緒に字形形成する。色の境界をまたぐ合字は先頭の色になる。`EnableLigatures::No` は liga・dlig・clig を無効にする。`Font::getResolvedGlyphs()` などの直接照会でも必須合字 rlig と文脈依存の calt は残すので、文字ごとに別々の字形を得られるとは限らない。
+色や装飾だけが変わる場合は一緒に字形形成する。書式の境界をまたぐ合字には先頭の色と装飾を使う。`EnableLigatures::No` は liga・dlig・clig を無効にする。`Font::getResolvedGlyphs()` などの直接照会でも必須合字 rlig と文脈依存の calt は残すので、文字ごとに別々の字形を得られるとは限らない。
 
 [書体の解決](../../Siv3D/src/Siv3D/Font/FontData.cpp)では、欠字を含むクラスタを代替先で処理する。周辺の原文も HarfBuzz に渡し、RTL でもクラスタの末尾を論理順で復元する。すべての候補に字形がなければ主書体の欠字を残す。主書体に単色の字形がある時に絵文字用の書体を優先する機能はない。確実にカラー絵文字にしたい区間には書体を明示する。
 
@@ -67,6 +67,24 @@ label.draw(area, ColorF{ Palette::Black, 0.5 });
 未指定と明示した白を[描画区間](../../Siv3D/include/Siv3D/TextLine.hpp)まで区別し、[描画時](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)に区間ごとに色を決める。色だけの変更で字形形成や折り返しをやり直す必要はない。自動で付ける「…」は本文色で描く。原文中の「…」には周囲の文字と同様に色を指定できる。
 
 本文色のアルファは全区間に乗算する。カラー絵文字と着色しない画像は元の RGB を保つ。画像も含めて全体に色を乗算する場合は [ScopedColorMul2D](../../Siv3D/include/Siv3D/ScopedColorMul2D.hpp) を使う。[会話枠の作例](../../Test/Manual/RichTextLayout.md)では本文色と透明度を別々に変えられる。
+
+### 背景色・下線・取り消し線
+
+[文具店の作例](../../Test/Manual/RichTextDecoration.md)では、旧価格に取り消し線を引き、新価格を下線と背景で強調する。単位だけ文字サイズを変えても下線と背景がつながる。
+
+```cpp
+RichText offer;
+offer.append(U"1,200 円", { .strikethrough = Palette::Red })
+     .append(U" → ")
+     .append(U"800 円", { .color = Palette::Black, .underline = true, .backgroundColor = Palette::Gold });
+font(offer).draw(Vec2{ 40, 60 });
+```
+
+[TextSpanStyle](../../Siv3D/include/Siv3D/RichText.hpp) の `underline` と `strikethrough` は `true` で区間の文字色に従う。明示した線色と背景色には本文色のアルファだけを掛ける。線の塗りは文字や画像の手前に描く。横書きの下線は基線の下、縦書きでは列の右にそろえる。取り消し線は区間の文字サイズに合わせ、縦書きでは列の中央を通す。
+
+背景は行高または列幅全体を覆い、追加の `lineGap` は空ける。空白、タブ、画像の送りも装飾に含める。改行と自動で付ける「…」には付けない。選択やホバー中だけの強調には [selectionRects()](#本文中の語にリンクを付ける) が使える。
+
+[描画処理](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)では字形の準備後に、表示中の行ごとに隣接する同じ塗りの範囲をまとめる。文字送りの途中では最後の区間を次のクラスタのペン位置で切る。特に縦書きでは字形の送りに字間を含まないため、この位置が必要になる。装飾で計測領域や当たり判定は変わらない。
 
 ### 右から左に読む文字の連結
 
@@ -203,7 +221,7 @@ layout.reflow(limits);
 
 ## 原文から拡張するための情報
 
-`spans()` と `graphemes()` は非表示部分まで含む原文順、`lines()`、`runs()`、`glyphs()` は表示中の配置。書式区間は描画時に結合されることも複数行に分かれることもある。将来のリンクや装飾は原文範囲と対応付け、再配置後の描画区間番号に依存しないようにする。
+`spans()` と `graphemes()` は非表示部分まで含む原文順、`lines()`、`runs()`、`glyphs()` は表示中の配置。書式区間は描画時に結合されることも複数行に分かれることもある。リンクは原文範囲と対応付け、再配置後の描画区間番号に依存しないようにする。
 
 [段落の回帰試験](../../Test/Test_TextLayout.cpp)では、本文と省略記号の範囲、禁則、文節、合字の再形成、タブ、画像の差し替え、異なる書体を含む段落と個別行の描画結果を照合する。
 

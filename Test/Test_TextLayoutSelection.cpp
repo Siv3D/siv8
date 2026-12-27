@@ -789,6 +789,15 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	CHECK(mark == render(layout, 11, true));
 	CHECK(all == render(layout, 99, true));
 
+	// Decorating only the first f covers the entire ffi ligature when it becomes visible.
+	const TextSpanStyle accent{ .underline = true, .backgroundColor = Palette::Red };
+	const TextLayout split{ font, RichText{}.append(U"o").append(U"f", accent).append(U"fice") };
+	const TextLayout whole{ font, RichText{}.append(U"o").append(U"ffi", accent).append(U"ce") };
+	REQUIRE(split.glyphs().size() == 4);
+	CHECK(render(split, 3) == o);
+	CHECK(render(split, 4) != render(layout, 4));
+	CHECK(render(split, 4) == render(whole, 4));
+
 	const auto placed = layout(origin);
 	CHECK(all == capture([&] { return placed.draw(); }));
 	CHECK(withButton == capture([&] { return placed.drawGraphemes(8); }));
