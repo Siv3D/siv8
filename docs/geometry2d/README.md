@@ -11,6 +11,8 @@ Public contracts live in the headers, including
   `RoundRect` frames, perimeter period fitting, and corner/seam limits.
 - [Spline paths](splines.md): `Spline2D` and `Spline2DMeasure` ownership,
   arc-length inversion, and outline caching.
+- [Spline projection proposal](proposals/spline-projection.md) considers how
+  to return the tangent and arc length at the chosen closest point.
 - [Bezier and Spline drawing](bezier-drawing.md): density tessellation, curved
   and double-headed arrows, algorithm tradeoffs, and spline integration costs.
 - [Variable-width strokes](#variable-width-strokes) on open polylines and
