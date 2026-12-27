@@ -93,11 +93,26 @@ namespace s3d
 			const TextSpanStyle* style;
 		};
 
+		// 字間と行高倍率は区間ごとの描画に使わない。未指定（継承）と明示的な Default は区別する。
+		[[nodiscard]]
+		bool SameEffect(const Optional<TextStyle>& a, const Optional<TextStyle>& b) noexcept
+		{
+			if ((not a) || (not b))
+			{
+				return (a.has_value() == b.has_value());
+			}
+
+			return ((a->type == b->type) && (a->innerThickness == b->innerThickness) && (a->outerThickness == b->outerThickness)
+				&& (a->shadowOffset == b->shadowOffset) && (a->outlineColor == b->outlineColor) && (a->shadowColor == b->shadowColor)
+				&& (a->glow == b->glow) && (a->radius == b->radius));
+		}
+
 		[[nodiscard]]
 		bool SamePaint(const TextSpanStyle& a, const TextSpanStyle& b) noexcept
 		{
 			return ((a.color == b.color) && (a.underline == b.underline)
-				&& (a.strikethrough == b.strikethrough) && (a.backgroundColor == b.backgroundColor));
+				&& (a.strikethrough == b.strikethrough) && (a.backgroundColor == b.backgroundColor)
+				&& SameEffect(a.textStyle, b.textStyle));
 		}
 
 		// 長い行でも文字体系を混ぜず、同じ書体、サイズ、言語の短い区間をまとめて形成する。
@@ -628,7 +643,7 @@ namespace s3d
 				}
 				const auto& style = paintAt(range.begin);
 				runs.push_back({ range, glyphs.size(), 0, *segment.font, fontSize, style.color,
-					(segment.icon ? *segment.icon : TextIcon{}), pen, advance, style.underline, style.strikethrough, style.backgroundColor });
+					(segment.icon ? *segment.icon : TextIcon{}), pen, advance, style.underline, style.strikethrough, style.backgroundColor, none });
 				pen += advance;
 				continue;
 			}
@@ -673,7 +688,7 @@ namespace s3d
 					}
 					splitRun = false;
 					runs.push_back({ glyph.source, glyphs.size(), 0, *face, fontSize, style.color, {}, pen, { 0, 0 },
-						style.underline, style.strikethrough, style.backgroundColor });
+						style.underline, style.strikethrough, style.backgroundColor, style.textStyle });
 				}
 
 				auto& run = runs.back();

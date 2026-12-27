@@ -48,7 +48,7 @@ label.draw(largeArea, { .size = 40 });
 
 言語には BCP 47 のタグを指定する。例えば日本語なら `U"ja"`、地域を明示するなら `U"ja-JP"`。同梱の Noto Sans CJK SC と TC では「骨」に `ja`、`ja-JP`、`ja-jp` のどれを渡しても、その書体の既定字形から日本語の字形に切り替わる。空指定では環境の既定言語を使うため、[書体の既定字形との比較](../../Test/Test_TextLine.cpp)には言語置換前の字形を使う。
 
-色や装飾だけが変わる場合は一緒に字形形成する。書式の境界をまたぐ合字には先頭の色と装飾を使う。`EnableLigatures::No` は liga・dlig・clig を無効にする。`Font::getResolvedGlyphs()` などの直接照会でも必須合字 rlig と文脈依存の calt は残すので、文字ごとに別々の字形を得られるとは限らない。
+色・装飾・[文字の描画効果](#区間別の-textstyle)だけが変わる場合は一緒に字形形成する。書式の境界をまたぐ合字には先頭の指定を使う。`EnableLigatures::No` は liga・dlig・clig を無効にする。`Font::getResolvedGlyphs()` などの直接照会でも必須合字 rlig と文脈依存の calt は残すので、文字ごとに別々の字形を得られるとは限らない。
 
 [書体の解決](../../Siv3D/src/Siv3D/Font/FontData.cpp)では、欠字を含むクラスタを代替先で処理する。周辺の原文も HarfBuzz に渡し、RTL でもクラスタの末尾を論理順で復元する。すべての候補に字形がなければ主書体の欠字を残す。主書体に単色の字形がある時に絵文字用の書体を優先する機能はない。確実にカラー絵文字にしたい区間には書体を明示する。
 
@@ -108,6 +108,24 @@ if (label.fits(style, area).fits)
 [ラベル](#ラベルの配置と再利用)では `region(style, pos)` や `fits(style, area)` に描画と同じスタイルを渡すと、字間と行高倍率を反映した領域を取得できる。輪郭や影のはみ出しは含まない。効果だけ変える場合は同じ配置を再利用する。
 
 [TextLine](../../Siv3D/include/Siv3D/TextLine.hpp) や [TextLayout](../../Siv3D/include/Siv3D/TextLayout.hpp) では、配置時に決めた字間と行高を保つ。`layout.drawGraphemes(style, count, pos)` のように[文字送り](#位置照会と文字送り)の途中で効果を変えても、改行位置や選択範囲は動かない。
+
+### 区間別の TextStyle
+
+[TextSpanStyle::textStyle](../../Siv3D/include/Siv3D/RichText.hpp) で一部の文字の効果を置き換えられる。次の例では「本日限定」と「円」は描画時の輪郭を継承し、「800」には影だけを付け、「（税込）」は効果を外す。
+
+```cpp
+const Font font{ FontMethod::MSDF, 36, 6, Typeface::Bold };
+RichText offer;
+offer.append(U"本日限定　")
+     .append(U"800", { .color = Palette::Orange, .textStyle = TextStyle::Shadow({ 4, 6 }) })
+     .append(U" 円")
+     .append(U"（税込）", { .textStyle = TextStyle::Default() });
+font(offer).draw(TextStyle::Outline(0, 4), Vec2{ 40, 60 });
+```
+
+区間の効果は折り返した先にも続く。自動で付いた「…」は全体の効果を使う。区間の `characterSpacing` と `lineHeightScale` は無視する。[文具店の作例](../../Test/Manual/RichTextDecoration.md)では **P** キーで区間指定の有無を、**S** キーで全体の効果を切り替えられる。
+
+[描画区間](../../Siv3D/include/Siv3D/TextLine.hpp)には継承と明示的な `Default()` を区別して保存する。全体の効果は描画ごとに変えられるため、どちらも標準の表示になる場合でも区間を分ける。同じ書体と輪郭シェーダーが続いても色や太さだけ変わることがある。[描画処理](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)は書体の基本サイズと適用するスタイルの参照先を調べ、どちらかが変わると MSDF の定数を更新する。
 
 ### 右から左に読む文字の連結
 

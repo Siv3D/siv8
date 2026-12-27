@@ -542,7 +542,7 @@ namespace s3d
 				const size_t end = Min(lastGlyph, (src.firstGlyph + src.glyphCount));
 				const Vec2 origin = pen;
 				dst.m_runs.push_back({ range, dst.m_glyphs.size(), (end - start), src.font, src.size, src.color, src.icon, origin, {},
-					src.underline, src.strikethrough, src.backgroundColor });
+					src.underline, src.strikethrough, src.backgroundColor, src.textStyle });
 				if (src.glyphCount == 0)
 				{
 					if (src.icon)

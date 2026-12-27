@@ -184,17 +184,54 @@ TEST_CASE("TextLine.ligature_across_equivalent_span_sizes")
 	CHECK(line.glyphs()[1].source == TextRange{ 1, 4 });
 }
 
+TEST_CASE("TextLine.span_text_style_preserves_shaping")
+{
+	constexpr auto face = Typeface::CJK_Regular_JP;
+	const Font font{ FontMethod::Bitmap, 40, face };
+	constexpr auto outline = TextStyle::Outline(3, Palette::Red);
+	auto spaced = outline;
+	spaced.characterSpacing = 9;
+	spaced.lineHeightScale = 2;
+	const RichText word = RichText{}
+		.append(U"o", { .textStyle = spaced })
+		.append(U"f", { .textStyle = outline })
+		.append(U"fi", { .textStyle = TextStyle::Default() })
+		.append(U"c", { .textStyle = TextStyle::Outline(3, Palette::Blue) })
+		.append(U"e")
+		.append(U"s", { .textStyle = TextStyle::Default() });
+	const TextLine line{ font, word, { .language = U"en" } };
+	CheckShaping(line, face, { { 7, HB_SCRIPT_LATIN } });
+	CHECK(line.height() == TextLine{ font, U"offices" }.height());
+	REQUIRE(line.glyphs().size() == 5);
+	CHECK(line.glyphs()[1].source == TextRange{ 1, 4 });
+
+	const auto& runs = line.runs();
+	REQUIRE(runs.size() == 4);
+	CHECK(runs[0].source == TextRange{ 0, 4 });
+	REQUIRE(runs[0].textStyle);
+	CHECK(runs[0].textStyle->type == TextStyle::Type::Outline);
+	CHECK(runs[1].source == TextRange{ 4, 5 });
+	REQUIRE(runs[1].textStyle);
+	CHECK(runs[1].textStyle->type == TextStyle::Type::Outline);
+	CHECK_FALSE(runs[2].textStyle);
+	REQUIRE(runs[3].textStyle);
+	CHECK(runs[3].textStyle->type == TextStyle::Type::Default);
+}
+
 TEST_CASE("TextLine.positioned_mark_in_one_grapheme")
 {
 	const Font font{ FontMethod::Bitmap, 40, Typeface::Oxanium_ExtraBold };
 	RichText text;
-	text.append(U"t", { .color = Palette::Orange }).append(U"\u0301", { .color = Palette::Blue });
+	text.append(U"t", { .color = Palette::Orange, .textStyle = TextStyle::Shadow({ 1, 1 }) })
+		.append(U"\u0301", { .color = Palette::Blue, .textStyle = TextStyle::Default() });
 	const TextLine line{ font, text, { .language = U"en" } };
 	CheckShaping(line, Typeface::Oxanium_ExtraBold, { { 2, HB_SCRIPT_LATIN } });
 	REQUIRE(line.glyphs().size() == 2);
 	CHECK(line.graphemes() == Array<TextRange>{ { 0, 2 } });
 	REQUIRE(line.runs().size() == 1);
 	CHECK(line.runs().front().color == ColorF{ Palette::Orange });
+	REQUIRE(line.runs().front().textStyle);
+	CHECK(line.runs().front().textStyle->type == TextStyle::Type::Shadow);
 	CHECK(line.glyphs()[0].source == TextRange{ 0, 2 });
 	const auto& mark = line.glyphs()[1];
 	CHECK(mark.source == TextRange{ 0, 2 });
@@ -504,7 +541,7 @@ TEST_CASE("TextLine.rtl_absolute_ranges_and_fallback")
 	const Font fallback{ 32, Typeface::Regular };
 	REQUIRE(primary.addFallback(fallback));
 	RichText message;
-	message.append(U"Aあ", { .color = Palette::Orange, .underline = true })
+	message.append(U"Aあ", { .color = Palette::Orange, .underline = true, .textStyle = TextStyle::Outline(3) })
 		.append(U"いB", { .color = Palette::Blue, .backgroundColor = Palette::Gold });
 	const TextLine line{ primary, message, { .direction = ReadingDirection::RightToLeft } };
 	REQUIRE(line);
@@ -516,6 +553,7 @@ TEST_CASE("TextLine.rtl_absolute_ranges_and_fallback")
 		CHECK(run.font == ((i == 0 || i == 3) ? primary : fallback));
 		CHECK(run.color == ColorF{ i < 2 ? Palette::Blue : Palette::Orange });
 		CHECK(run.underline.usesTextColor() == (i >= 2));
+		CHECK(static_cast<bool>(run.textStyle) == (i >= 2));
 		CHECK(run.backgroundColor == (i < 2 ? Palette::Gold : Color{ 0, 0 }));
 		CHECK(line.glyphs()[i].source == TextRange{ 3 - i, 4 - i });
 		CHECK(line.glyphs()[i].glyphIndex == run.font.getGlyphIndex(message.text()[3 - i]));

@@ -946,6 +946,49 @@ TEST_CASE("TextLayout.rich_style_mixed_runs")
 	CHECK(RenderLayout([&] { label.draw(area.pos, body); }) != expected);
 }
 
+TEST_CASE("TextLayout.span_style_wrap_and_ellipsis")
+{
+	REQUIRE(System::Update());
+	const Font font{ FontMethod::MSDF, 32, 8, Typeface::CJK_Regular_JP };
+	const auto base = TextStyle::Outline(0, 4, Palette::Gold);
+	const auto shadow = TextStyle::Shadow({ 4, 6 }, Palette::Red);
+	auto accent = shadow;
+	accent.characterSpacing = 8;
+	accent.lineHeightScale = 1.5;
+	const auto text = RichText{}.append(U"あ").append(U"いうえお", { .textStyle = accent }).append(U"か");
+	const auto label = font(text);
+	const Vec2 pos{ 12, 16 };
+	const double em = font(U"あ").region().w;
+	const RectF area{ pos, (3 * em), (2 * font.height()) };
+	const Vec2 next = pos.movedBy(0, font.height());
+	CHECK(label.region(pos) == font(text.text()).region(pos));
+	CHECK(label.fits(base, area).fits);
+	const Image wrapped = RenderLayout([&]
+	{
+		font(U"あ").draw(base, pos);
+		font(U"いう").draw(shadow, pos.movedBy(em, 0));
+		font(U"えお").draw(shadow, next);
+		font(U"か").draw(base, next.movedBy((2 * em), 0));
+	});
+	CHECK(RenderLayout([&] { REQUIRE(label.draw(base, area).fits()); }) == wrapped);
+
+	// The generated marker takes the drawing style, even when the omitted range starts inside the accent.
+	const RectF shortArea{ pos, (2 * em + font(U"…").region().w), font.height() };
+	const Image shortened = RenderLayout([&]
+	{
+		font(U"あ").draw(base, pos);
+		font(U"い").draw(shadow, pos.movedBy(em, 0));
+		font(U"…").draw(base, pos.movedBy((2 * em), 0));
+	});
+	CHECK(RenderLayout([&]
+	{
+		const auto result = label.draw(base, shortArea);
+		REQUIRE(result.isTruncated());
+		CHECK(result.omittedRange == TextRange{ 2, 6 });
+	}) == shortened);
+	CHECK(RenderLayout([&] { REQUIRE(label.draw(base, area).fits()); }) == wrapped);
+}
+
 TEST_CASE("TextLayout.retained_relative_span_size")
 {
 	REQUIRE(System::Update());

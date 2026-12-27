@@ -35,9 +35,7 @@
 
 ### RichText の書式
 
-- [ ] **区間別の TextStyle**　[全体の効果](docs/renderer2d/text-line.md#richtext-全体の-textstyle)を[一部だけ上書き](docs/renderer2d/proposals/text-rendering.md#区間別の-textstyle)できるようにする。[価格表示と縦書きの作例](Test/Manual/RichTextDecoration.md)で、折り返し後も指定が続き、区間を抜けると全体の効果に戻ることを確認する。
-
-**仕上げの確認。** 基本表示ができた項目から[文字・線・影を分けた比較と合成結果](docs/renderer2d/README.md#comparing-2d-effects)で確認する。線への効果は[文字への適用後に試す](docs/renderer2d/proposals/text-rendering.md#textstyle-対応時の線の扱い)。
+[価格表示と縦書きの作例](Test/Manual/RichTextDecoration.md)で、[全体と区間の効果](docs/renderer2d/text-line.md#区間別の-textstyle)を[下線・取り消し線にも適用する案](docs/renderer2d/proposals/text-rendering.md#textstyle-対応時の線の扱い)を試す。[文字・線・影を分けた比較と合成結果](docs/renderer2d/README.md#comparing-2d-effects)で確認する。
 
 - [ ] **線幅と位置**　小さい文字や小数座標での移動で線が消えたりちらついたりしないか確認する。下線と英字の下端、取り消し線と数字の重なりを見比べる。
 - [ ] **混植と縦書き**　大小の文字、代替書体、画像、タブを並べ、線の段差や途切れを解消する。縦書きでは列の右側の下線と、隣の列との間隔を確認する。

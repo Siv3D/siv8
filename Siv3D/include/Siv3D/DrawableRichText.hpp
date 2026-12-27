@@ -92,6 +92,7 @@ namespace s3d
 		/// @param color 本文色。アルファは全区間に乗算します。
 		/// @return 配置領域。配置または描画に失敗した場合は空の矩形
 		/// @remark 輪郭・影・発光は MSDF の文字に適用し、配置領域には含めません。
+		/// TextSpanStyle::textStyle を指定した区間はその効果を優先します。
 		/// 区間色は維持し、画像、背景、下線、取り消し線には効果を付けません。
 		RectF draw(const std::same_as<TextStyle> auto& style, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 

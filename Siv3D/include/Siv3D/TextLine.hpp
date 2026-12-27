@@ -93,6 +93,10 @@ namespace s3d
 
 		/// @brief 区間の背景色。アルファが 0 なら背景を描きません。
 		Color backgroundColor{ 0, 0 };
+
+		/// @brief 区間の文字の描画効果。none なら描画時の TextStyle を使います。
+		/// @see TextSpanStyle::textStyle
+		Optional<TextStyle> textStyle;
 	};
 
 	/// @brief 書式や画像を含む 1 行のテキストを配置し、計測と描画に再利用します。
@@ -220,7 +224,8 @@ namespace s3d
 		/// @param color 本文色。アルファは全区間に乗算します。
 		/// @return draw() と同じ成否
 		/// @anchor prepared_text_style
-		/// @remark 輪郭・影・発光は MSDF の文字が対象です。画像、背景、下線、取り消し線には効果を付けません。
+		/// @remark 輪郭・影・発光は MSDF の文字が対象です。TextSpanStyle::textStyle を指定した区間はその効果を優先します。
+		/// 画像、背景、下線、取り消し線には効果を付けません。
 		/// カスタムシェーダーは通常の文字とカラー絵文字でそれぞれ TextStyle の指定に従います。
 		bool draw(const std::same_as<TextStyle> auto& style, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 

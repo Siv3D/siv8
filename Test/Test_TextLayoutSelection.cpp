@@ -875,3 +875,28 @@ TEST_CASE("TextLayoutSelection.styled_vertical_reveal")
 	CHECK(CaptureReveal([&] { return placed.draw(style, Palette::Blue); }) == full);
 	CHECK(CaptureReveal([&] { return placed.draw(); }) != full);
 }
+
+TEST_CASE("TextLayoutSelection.vertical_reveal_across_styled_span")
+{
+	REQUIRE(System::Update());
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	const Font font{ FontMethod::MSDF, 32, 8, Typeface::CJK_Regular_JP };
+	const auto shadow = TextStyle::Shadow({ 5, 5 }, Palette::Red);
+	auto accent = shadow;
+	accent.characterSpacing = 12;
+	accent.lineHeightScale = 2;
+	const auto text = RichText{}.append(U"あ").append(U"いうえ", { .textStyle = accent });
+	const double em = font(vertical, U"あ").region().h;
+	const TextLayout layout{ font, text, { .height = (2 * em), .direction = vertical } };
+	REQUIRE(layout.lines().size() == 2);
+	const Vec2 origin{ 12, 8 };
+	const Vec2 right = origin.movedBy(font.height(), 0);
+	// The shadow continues after the wrap, stopping halfway through the second column.
+	const Image expected = CaptureReveal([&]
+	{
+		font(vertical, U"あ").draw(Anchor::TopLeft, right);
+		font(vertical, U"い").draw(shadow, Anchor::TopLeft, right.movedBy(0, em));
+		return font(vertical, U"う").draw(shadow, Anchor::TopLeft, origin);
+	});
+	CHECK(CaptureReveal([&] { return layout.drawGraphemes(3, origin); }) == expected);
+}

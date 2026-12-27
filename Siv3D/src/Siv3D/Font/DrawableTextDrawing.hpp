@@ -40,23 +40,20 @@ namespace s3d
 	{
 	public:
 
-		explicit TextShaderState(const TextStyle& style) noexcept
-			: m_style{ style } {}
-
 		~TextShaderState();
 
 		[[nodiscard]]
-		GlyphShader select(const FontFaceInfo& info) const;
+		static GlyphShader Select(const FontFaceInfo& info, const TextStyle& style);
 
-		void bind(GlyphShader shader);
+		void bind(GlyphShader shader, const TextStyle& style);
 
 		void reset();
 
 	private:
 
-		const TextStyle& m_style;
 		Optional<ScopedCustomShader2D> m_shader;
 		const PixelShader* m_activeShader = nullptr;
+		const TextStyle* m_msdfStyle = nullptr;
 		const TextShaderState* m_previousMSDF = nullptr;
 		int32 m_msdfBaseSize = 0;
 	};
@@ -105,6 +102,7 @@ namespace s3d
 
 		Face m_primary;
 		Array<Face> m_fallbacks;
+		const TextStyle& m_style;
 		const ITextEffect& m_effect;
 		double m_size;
 		ReadingDirection m_direction;

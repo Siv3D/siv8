@@ -567,6 +567,44 @@ TEST_CASE("MSDFFont.prepared_line_custom_shaders")
 	}
 }
 
+TEST_CASE("MSDFFont.span_style_switches")
+{
+	const Font font{ FontMethod::MSDF, 32, 8, Typeface::CJK_Regular_JP };
+	const auto red = TextStyle::Outline(0, 5, Palette::Red);
+	const auto blue = TextStyle::Outline(0, 5, Palette::Blue);
+	const auto custom = TextStyle::CustomTextFontShader();
+	const Image square{ 8, 8, Palette::Green };
+	const TextIcon icon{ square };
+	RichText text;
+	// The first three glyphs use the same shader and base size. Only the outline color changes.
+	text.append(U"あ").append(U"い", { .textStyle = blue }).append(U"う")
+		.append(U"え", { .textStyle = TextStyle::Default() }).append(U"お", { .textStyle = custom })
+		.append(icon, { .strikethrough = Palette::Gold, .textStyle = blue });
+	const TextLine line{ font, text };
+	const Vec2 base{ 12, 60 };
+	constexpr Size size{ 224, 96 };
+	const auto& ps = SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Shape2D);
+	const Image expected = RenderMSDF(size, [&]
+	{
+		font(U"あ").drawBase(red, base);
+		font(U"い").drawBase(blue, base.movedBy(32, 0));
+		font(U"う").drawBase(red, base.movedBy(64, 0));
+		font(U"え").drawBase(base.movedBy(96, 0));
+		{
+			const ScopedCustomShader2D shader{ ps };
+			font(U"お").drawBase(custom, base.movedBy(128, 0));
+		}
+		font(RichText{}.append(icon, { .strikethrough = Palette::Gold })).drawBase(base.movedBy(160, 0));
+	});
+	const Image actual = RenderMSDF(size, [&]
+	{
+		const ScopedCustomShader2D shader{ ps };
+		REQUIRE(line.drawBase(red, base));
+		CHECK(Graphics2D::GetCustomPixelShader() == ps);
+	});
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(expected));
+}
+
 TEST_CASE("MSDFFont.paragraph_effect_preserves_outer_layout")
 {
 	const Font font{ FontMethod::MSDF, 36, 8, Typeface::Regular };

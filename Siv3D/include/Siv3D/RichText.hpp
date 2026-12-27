@@ -143,6 +143,12 @@ namespace s3d
 
 		/// @brief 行の高さ（縦書きでは列の幅）に合わせた背景色。アルファが 0 なら背景を描きません。
 		Color backgroundColor{ 0, 0 };
+
+		/// @brief この区間の文字の描画効果。省略すると描画時の TextStyle を継承します。
+		/// @remark 指定すると全体の効果を置き換えます。TextStyle::Default() でこの区間だけ効果を外せます。
+		/// 区間の characterSpacing と lineHeightScale は配置に影響しません。画像、背景、下線、取り消し線には適用しません。
+		/// 合字や結合文字には先頭の指定を使い、自動で付く省略記号には全体の効果を使います。
+		Optional<TextStyle> textStyle;
 	};
 
 	/// @brief 原文と書式を対応付ける区間
@@ -162,7 +168,7 @@ namespace s3d
 	/// @remark 既定の書式は追加のたびに適用されます。直前の区間の書式は引き継ぎません。
 	/// @remark 原文や区間を参照するときは変数に保持してください。追加後は文字や区間の要素への参照を取得し直してください。
 	/// @code
-	/// const TextSpanStyle accent{ .font = bold, .size = 1.5_em, .color = Palette::Orange, .underline = true };
+	/// const TextSpanStyle accent{ .font = bold, .size = 1.5_em, .color = Palette::Orange, .underline = true, .textStyle = TextStyle::Outline(4) };
 	/// const RichText text = RichText{}.append(U"扉を").append(U"開く", accent);
 	/// const TextLine line{ font, text };
 	/// @endcode

@@ -1,7 +1,7 @@
 # Seaside stationery
 
-Check how a whole-text style combines with span backgrounds, underlines
-and strikethroughs on a shop flyer.
+Check how individual spans inherit, replace or clear a whole-text style
+on a shop flyer with backgrounds, underlines and strikethroughs.
 The offer uses a retained label, the description reveals a paragraph and the
 tear-off slip shows the same decorations in vertical text.
 
@@ -11,11 +11,13 @@ tear-off slip shows the same decorations in vertical text.
    two stages of the reveal, run
    `python3 app-dev/run.py Test/Manual/RichTextDecoration.md --fixed-fps 60 --capture 0,90,180`
    from the repository root. Use `python` on Windows.
-2. Press **Space** to replay or finish the reveal. Press **W** during the
-   reveal to switch between wide and narrow paragraphs.
-3. Press **S** to cycle through plain text, a gold outline, a soft blue
-   shadow and a white rounded outline with a teal shadow. The lower-right
-   caption names the selected style.
+2. Press **P** to switch the span styles off and on. The flyer starts
+   with a gold outline and the span styles enabled. Press **S** to cycle
+   the whole-text style through a soft blue shadow, a white rounded
+   outline with a teal shadow, plain text and the gold outline.
+3. Press **Space** to replay or finish the reveal. Press **W** during the
+   reveal to switch between wide and narrow paragraphs. Try **P** as
+   the highlighted phrase crosses a line break.
 4. Hold **F** to fade the decorated text. Check the edges of the highlights
    at both widths and at both opacities.
 
@@ -34,11 +36,16 @@ tear-off slip shows the same decorations in vertical text.
 - Read the slip from right to left. The old date has a red strike through
   the centre and an underline on the right. The new date has a teal
   underline on the right. Both highlights fill the column width.
-- The selected style affects the letters and numerals in the price,
-  description and vertical slip, including the larger bold words. Switching
-  styles preserves the text colours and line breaks. The backgrounds and
-  rules keep their original edges. Check for clipped shadows around 800
-  and 白い灯台. The shop name, title and stamp stay plain.
+- With span styles off, the whole-text style applies throughout the
+  price, description and vertical slip. The shop name, title and stamp
+  stay plain.
+- With span styles on, 800 and 七月末 keep a white rounded outline and
+  teal shadow. The smaller 円 and the text after 七月末 follow **S**.
+  The bold 白い灯台 stays plain even when the rest of the flyer has a
+  gold outline. The soft blue shadow on と波打ち際を歩く小鳥たち continues
+  onto the next line. The whole-text style resumes at を描きました。
+- Neither switch changes the reveal position, text colours or line breaks.
+  The backgrounds, underlines and strikes keep their original edges.
 - Holding **F** fades the text, its lines and its highlights together.
   The surrounding paper and the shop name stay the same.
 
@@ -64,7 +71,8 @@ void Main()
 	const auto shop = small(U"潮風文具店");
 	const auto title = bold(U"海辺のレターセット");
 	const auto stamp = small(U"延長");
-	const auto keys = small(U"Space   文字送り・全文表示　　 W   行幅　　 F   半透明　　 S   効果を切り替え");
+	const auto keys = small(U"Space   文字送り　　 W   行幅　　 F   半透明　　 S   全体　　 P   区間");
+	const auto spansOn = small(U"区間 ON"), spansOff = small(U"区間 OFF");
 
 	struct Preset
 	{
@@ -72,50 +80,81 @@ void Main()
 		DrawableText caption;
 	};
 	const ColorF gold{ U"#F9BE56" };
+	const auto soft = TextStyle::SoftShadow({ 4, 7 }, 5, ink.withAlpha(0.55));
+	const auto raised = TextStyle::RoundOutlineShadow(0, 4, Palette::White, { 4, 7 }, sea.withAlpha(0.55));
 	const std::array presets{
 		Preset{ TextStyle::Default(), small(U"標準") },
 		Preset{ TextStyle::Outline(0, 3.5, gold), small(U"輪郭") },
-		Preset{ TextStyle::SoftShadow({ 4, 7 }, 5, ink.withAlpha(0.55)), small(U"柔らかい影") },
-		Preset{ TextStyle::RoundOutlineShadow(0, 4, Palette::White, { 4, 7 }, sea.withAlpha(0.55)), small(U"丸い輪郭と影") },
+		Preset{ soft, small(U"柔らかい影") },
+		Preset{ raised, small(U"丸い輪郭と影") },
 	};
-	size_t mode = 0;
+	size_t mode = 1;
+	bool spanStyles = true;
 
-	RichText offer;
-	offer.append(U"1,200 円", { .strikethrough = red })
-		.append(U"　→　")
-		.append(U"800", { .font = bold, .size = 44, .color = teal, .underline = true, .backgroundColor = yellow })
-		.append(U" 円", { .color = teal, .underline = true, .backgroundColor = yellow })
-		.append(U"  （税込）", { .size = 19 });
-	const auto price = body(offer);
-
-	RichText message;
-	message.append(U"波の音が聞こえる町の")
-		.append(U"白い灯台", { .font = bold, .size = 34, .color = teal, .underline = true, .backgroundColor = blue })
-		.append(U"と波打ち際を歩く小鳥たち", { .underline = true, .backgroundColor = blue })
-		.append(U"を描きました。\n便箋十枚と封筒五枚のセットです。");
+	struct Flyer
+	{
+		DrawableRichText price;
+		TextLayout description;
+		TextLayout slip;
+	};
 	constexpr int32 wide = 624, narrow = 248;
-	TextLayout description{ body, message, { .width = wide, .maxLines = 3, .lineGap = 9 } };
+	const auto makeFlyer = [&](bool overrides)
+	{
+		// An empty option inherits the style passed to draw(). Default clears it.
+		Optional<TextStyle> accent, shadow, plain;
+		if (overrides)
+		{
+			accent = raised;
+			shadow = soft;
+			plain = TextStyle::Default();
+		}
 
-	RichText dates;
-	dates.append(U"受付は")
-		.append(U"六月末", { .underline = true, .strikethrough = red, .backgroundColor = yellow })
-		.append(U"まで\n")
-		.append(U"七月末", { .color = teal, .underline = true, .backgroundColor = blue })
-		.append(U"まで延長");
-	const TextLayout slip{ body, dates, { .size = 32, .lineGap = 18, .direction = ReadingDirection::TopToBottom } };
-	if (not description || not slip) { return; }
+		RichText offer;
+		offer.append(U"1,200 円", { .strikethrough = red })
+			.append(U"　→　")
+			.append(U"800", { .font = bold, .size = 44, .color = teal,
+				.underline = true, .backgroundColor = yellow, .textStyle = accent })
+			.append(U" 円", { .color = teal, .underline = true, .backgroundColor = yellow })
+			.append(U"  （税込）", { .size = 19 });
 
-	const double length = static_cast<double>(description.graphemes().size());
+		RichText message;
+		message.append(U"波の音が聞こえる町の")
+			.append(U"白い灯台", { .font = bold, .size = 34, .color = teal,
+				.underline = true, .backgroundColor = blue, .textStyle = plain })
+			.append(U"と波打ち際を歩く小鳥たち", { .underline = true, .backgroundColor = blue, .textStyle = shadow })
+			.append(U"を描きました。\n便箋十枚と封筒五枚のセットです。");
+
+		RichText dates;
+		dates.append(U"受付は")
+			.append(U"六月末", { .underline = true, .strikethrough = red, .backgroundColor = yellow })
+			.append(U"まで\n")
+			.append(U"七月末", { .color = teal, .underline = true, .backgroundColor = blue, .textStyle = accent })
+			.append(U"まで延長");
+
+		return Flyer{
+			body(offer),
+			TextLayout{ body, message, { .width = wide, .maxLines = 3, .lineGap = 9 } },
+			TextLayout{ body, dates, { .size = 32, .lineGap = 18, .direction = ReadingDirection::TopToBottom } },
+		};
+	};
+	auto global = makeFlyer(false);
+	auto local = makeFlyer(true);
+	if (not global.description || not global.slip || not local.description || not local.slip) { return; }
+
+	const double length = static_cast<double>(global.description.graphemes().size());
 	double visible = -8; // Show the finished flyer briefly before the first replay.
 	bool compact = false;
 	while (System::Update())
 	{
 		if (KeyS.down()) { mode = (mode + 1) % presets.size(); }
+		if (KeyP.down()) { spanStyles = not spanStyles; }
 		const auto& [style, caption] = presets[mode];
+		const auto& [price, description, slip] = (spanStyles ? local : global);
 		if (KeyW.down())
 		{
 			compact = not compact;
-			if (not description.setWidthLimit(compact ? narrow : wide)) { return; }
+			const int32 width = (compact ? narrow : wide);
+			if (not global.description.setWidthLimit(width) || not local.description.setWidthLimit(width)) { return; }
 		}
 		if (KeySpace.down())
 		{
@@ -151,7 +190,8 @@ void Main()
 		Circle{ 907, 483, 33 }.drawFrame(1, red);
 		stamp.drawAt(907, 483, red);
 		keys.draw(Anchor::MiddleLeft, 54, 628, paper);
-		caption.draw(Anchor::MiddleRight, 1026, 628, gold);
+		caption.draw(Anchor::MiddleRight, 880, 628, gold);
+		(spanStyles ? spansOn : spansOff).draw(Anchor::MiddleRight, 1026, 628, paper);
 	}
 }
 ```
