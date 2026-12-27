@@ -204,11 +204,16 @@ TEST_CASE("Trail.RebuildOnlyChangesTheExpiredEnvelope")
 	Trail trail{ 1s };
 	trail.add({ 0, 0 }, Palette::White, 4).update(500ms).add({ 100, 0 }, Palette::White, 0).update(875ms);
 	REQUIRE(trail.size() == 1);
-	const TrailStyle solid{ .scale = nullptr, .alpha = nullptr };
+	const TrailStyle solid{ .scale = nullptr, .alpha = nullptr, .maxScale = 1 };
 	const Culling2D left{ RectF{ 0, -1, 5, 2 } };
 	const auto before = GetBounds(trail, left, 1, solid);
 	REQUIRE(before.size() == 1);
 	CHECK(before[0].status == TrailBoundsStatus::RebuildToCull);
+	const TrailStyle tiled{ .scale = [](double) { return 3.0; }, .maxScale = 3, .tileLength = 16 };
+	const auto scaled = GetBounds(trail, left, 1, tiled);
+	REQUIRE(scaled.size() == 1);
+	CHECK(scaled[0].current.bottomY() == Catch::Approx(12).margin(1e-4));
+	CHECK(scaled[0].rebuilt.bottomY() == Catch::Approx(3).margin(1e-4));
 	CHECK_FALSE(MakeRibbon(trail, 1, solid, Palette::White, 1, left).isEmpty());
 	CHECK(&trail.rebuildBounds() == &trail);
 	const auto after = GetBounds(trail, left, 1, solid);
@@ -231,14 +236,14 @@ TEST_CASE("Trail.RebuildOnlyChangesTheExpiredEnvelope")
 
 	// Culling the oldest segment must not transfer its tail or UV phase to the next.
 	trail.startNewSegment().add({ -4, 0 }).add({ 4, 0 }).reserve(100);
-	const auto next = MakeRibbon(trail, 1, { .tileLength = 16 }, Palette::White, 1, left);
+	const auto next = MakeRibbon(trail, 1, tiled, Palette::White, 1, left);
 	REQUIRE(next.vertices.size() == 4);
 	CHECK(next.vertices[0].pos.x == -4);
 	CHECK(next.vertices[0].tex.x == 0);
 	CHECK(next.vertices[2].tex.x == 0.5f);
 	Trail reference{ 2s };
 	reference.add({ -4, 0 }).add({ 4, 0 });
-	const auto expected = MakeRibbon(reference, 1, { .tileLength = 16 });
+	const auto expected = MakeRibbon(reference, 1, tiled);
 	REQUIRE(next.vertices.size() == expected.vertices.size());
 	REQUIRE(next.indices.size() == expected.indices.size());
 	for (size_t i = 0; i < next.vertices.size(); ++i)
@@ -304,7 +309,41 @@ TEST_CASE("Trail.CullingSizesTheMeshForRetainedSegments")
 	CHECK(mesh.vertices[2].pos == Float2(12, -1));
 }
 
-TEST_CASE("Trail.CullingPreservesCurveCalls")
+TEST_CASE("Trail.MaxScaleOnlyExpandsTheCullingBounds")
+{
+	Trail trail;
+	trail.add({ 0, 0 }).add({ 10, 0 }, Palette::White, 2);
+	const Culling2D view{ RectF{ 5, 9, 1, 1 } };
+	CHECK(TrailStyle{}.maxScale == 2.0);
+	// The default margin is 3 (draw width) * 2 (point width) * 2, even for a constant scale.
+	for (const auto& style : { TrailStyle{}, TrailStyle{ .scale = nullptr } })
+	{
+		const auto bounds = GetBounds(trail, view, 3, style);
+		REQUIRE(bounds.size() == 1);
+		CHECK(bounds[0].status == TrailBoundsStatus::Retained);
+		CHECK(bounds[0].current.bottomY() == Catch::Approx(12).margin(1e-4));
+		const auto mesh = MakeRibbon(trail, 3, style, Palette::White, 1, view);
+		REQUIRE(mesh.vertices.size() == 4);
+		CHECK(mesh.vertices[2].pos.y == -3);
+	}
+	CHECK(MakeRibbon(trail, 3, { .scale = nullptr, .maxScale = 1 }, Palette::White, 1, view).isEmpty());
+
+	const TrailStyle wide{ .scale = [](double) { return 3.5; }, .maxScale = 3.5 };
+	const Culling2D outer{ RectF{ 5, 20, 1, 1 } };
+	const auto bounds = GetBounds(trail, outer, 3, wide);
+	REQUIRE(bounds.size() == 1);
+	CHECK(bounds[0].status == TrailBoundsStatus::Retained);
+	CHECK(bounds[0].current.bottomY() == Catch::Approx(21).margin(1e-4));
+	const auto mesh = MakeRibbon(trail, 3, wide, Palette::White, 1, outer);
+	REQUIRE(mesh.vertices.size() == 4);
+	CHECK(mesh.vertices[2].pos.y == -10.5f);
+	// With culling disabled the default estimate cannot limit the actual curve.
+	const auto full = MakeRibbon(trail, 3, { .scale = wide.scale });
+	REQUIRE(full.vertices.size() == 4);
+	CHECK(full.vertices[2].pos == mesh.vertices[2].pos);
+}
+
+TEST_CASE("Trail.CullingSkipsCurveCallsForExcludedSegments")
 {
 	Trail trail{ 1s };
 	trail.add({ 0, 0 }).update(500ms).add({ 1, 0 }).startNewSegment().add({ 20, 0 }).add({ 24, 0 });
@@ -315,21 +354,28 @@ TEST_CASE("Trail.CullingPreservesCurveCalls")
 		.scale = [](double t) { calls << t; return 2.0; },
 		.alpha = [](double t) { calls << -t; return 1.0; }
 	};
-	const auto debug = GetBounds(trail, distant, 1, custom);
+	const Culling2D first{ RectF{ 0, 1.5, 1, 1 } };
+	const auto debug = GetBounds(trail, first, 1, custom);
 	REQUIRE(debug.size() == 2);
-	CHECK(debug[0].status == TrailBoundsStatus::Unchecked);
+	CHECK(debug[0].status == TrailBoundsStatus::Retained);
+	CHECK(debug[1].status == TrailBoundsStatus::Culled);
+	const auto disabled = GetBounds(trail, {}, 1, custom);
+	REQUIRE(disabled.size() == 2);
+	CHECK(disabled[0].status == TrailBoundsStatus::Unchecked);
+	CHECK(disabled[0].current == debug[0].current);
 	const Culling2D emptyView{ RectF{ 0, 0, 0, 10 } };
 	const auto excluded = GetBounds(trail, emptyView, 1, custom);
 	REQUIRE(excluded.size() == 2);
 	CHECK(excluded[0].status == TrailBoundsStatus::Culled);
 	CHECK(MakeRibbon(trail, 1, custom, Palette::White, 1, emptyView).isEmpty());
+	CHECK(MakeRibbon(trail, 1, custom, Palette::White, 1, distant).isEmpty());
+	CHECK(MakeRibbon(trail, 1, { .alpha = custom.alpha }, Palette::White, 1, distant).isEmpty());
 	CHECK(calls.empty());
-	CHECK(MakeRibbon(trail, 1, custom, Palette::White, 1, distant).vertices.size() == 8);
-	CHECK(calls == Array<double>{ 0.5, -0.5, 1, -1, 1, -1, 1, -1 });
+	CHECK(MakeRibbon(trail, 1, custom, Palette::White, 1, first).vertices.size() == 4);
+	CHECK(calls == Array<double>{ 0.5, -0.5, 1, -1 });
 	calls.clear();
-	CHECK(MakeRibbon(trail, 1, { .alpha = custom.alpha }, Palette::White, 1, distant).vertices.size() == 8);
-	CHECK(calls == Array<double>{ -0.5, -1, -1, -1 });
-	CHECK(MakeRibbon(trail, 1, { .alpha = EaseOutQuad }, Palette::White, 1, distant).isEmpty());
+	CHECK(MakeRibbon(trail, 1, custom).vertices.size() == 8);
+	CHECK(calls == Array<double>{ 0.5, -0.5, 1, -1, 1, -1, 1, -1 });
 }
 
 TEST_CASE("Trail.BoundsContainFloatVertices")
@@ -339,7 +385,7 @@ TEST_CASE("Trail.BoundsContainFloatVertices")
 		const Culling2D view{ RectF{ -10, -10, 20, 20 } };
 		for (const auto cap : { LineCap::Flat, LineCap::Square, LineCap::Round })
 		{
-			const TrailStyle style{ .scale = nullptr, .startCap = cap, .endCap = cap };
+			const TrailStyle style{ .scale = nullptr, .maxScale = 1, .startCap = cap, .endCap = cap };
 			const auto mesh = MakeRibbon(trail, width, style);
 			REQUIRE_FALSE(mesh.isEmpty());
 			const auto bounds = GetBounds(trail, view, width, style);
@@ -688,7 +734,7 @@ TEST_CASE("Trail.CameraBoundaryMatchesFullDraw")
 			const ScopedRenderTarget2D target{ output };
 			const ScopedCullingRect2D culling{ rect };
 			const Transformer2D transform{ camera.getMat3x2(output.size()), Transformer2D::Target::SetCamera };
-			trail.draw(0.18, Palette::White, { .scale = nullptr });
+			trail.draw(0.18, Palette::White, { .scale = nullptr, .maxScale = 1 });
 		}
 		Image pixels;
 		REQUIRE(output.readAsImage(pixels));

@@ -172,11 +172,13 @@ TEST_CASE("Graphics2DCulling.debug_frames_survive_rejection_and_preserve_scope")
 		const ScopedCullingRect2D culling{ view };
 		CHECK(&trail.draw(10).drawBounds(10) == &trail);
 		CHECK(Graphics2D::GetCullingRect() == view);
-		CHECK(Graphics2D::IsCulled(RectF{ 50, 50, 58, 20 }));
+		CHECK(Graphics2D::IsCulled(RectF{ 40, 40, 78, 40 }));
 	}
 	Image image;
 	REQUIRE(texture.readAsImage(image));
-	CHECK(image[50][80] != Palette::Black);
+	// The frame includes the default maxScale of 2 even though no ribbon was drawn.
+	CHECK(image[40][80] != Palette::Black);
+	CHECK(image[50][80] == Palette::Black);
 	CHECK(image[60][80] == Palette::Black);
 }
 

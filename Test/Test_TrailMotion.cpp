@@ -51,7 +51,7 @@ TEST_CASE("TrailMotion.rebuild_updates_culling_and_preserves_sampling_phase")
 	{
 		const ScopedRenderTarget2D target{ output };
 		const ScopedCullingRect2D culling{ RectF{ 0, 0, 2, 24 } };
-		const TrailStyle solid{ .scale = nullptr, .alpha = nullptr };
+		const TrailStyle solid{ .scale = nullptr, .alpha = nullptr, .maxScale = 1 };
 		motion.draw(4, Palette::White, solid);
 		const Transformer2D transform{ Mat3x2::Translate(0, 10) };
 		motion.rebuildBounds().draw(4, Palette::White, solid);

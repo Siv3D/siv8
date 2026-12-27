@@ -315,17 +315,6 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		bool CanCull(const TrailStyle& style) noexcept
-		{
-			// Preserve the evaluation order and call count of user functions.
-			const auto known = [](double (*f)(double))
-			{
-				return ((not f) || (f == EaseInQuad) || (f == EaseOutQuad));
-			};
-			return (known(style.scale) && known(style.alpha));
-		}
-
-		[[nodiscard]]
 		bool IsCulled(const detail::Culling2D& culling, const FloatRect& b) noexcept
 		{
 			return culling.isCulled(b.left, b.top, b.right, b.bottom);
@@ -343,8 +332,13 @@ namespace s3d
 	struct detail::TrailMeshBuilder::Segments
 	{
 		const Trail& trail;
-		const double width;
+		const double scaledWidth;
 		const Optional<Trail::Entry> tail;
+
+		Segments(const Trail& source, const double width, const TrailStyle& style) noexcept
+			: trail{ source }
+			, scaledWidth{ width * style.maxScale }
+			, tail{ source.interpolatedTail() } {}
 
 		[[nodiscard]]
 		size_t count(const size_t index) const noexcept
@@ -395,7 +389,7 @@ namespace s3d
 
 			// Joins can reach two radii. Leave room for cancellation at the
 			// bevel threshold, then enclose the final Float2 vertex positions.
-			const double pad = (width * maxWidth);
+			const double pad = (scaledWidth * maxWidth);
 			const double margin = ((0.0 < pad) ? std::nextafter(static_cast<float>(pad), Infinity) : 0.0);
 			return Enclose(box, margin);
 		}
@@ -408,8 +402,7 @@ namespace s3d
 		{
 			return;
 		}
-		const bool bounded = CanCull(style);
-		const Segments segments{ trail, (bounded ? width : 0.0), trail.interpolatedTail() };
+		const Segments segments{ trail, width, style };
 		for (size_t i = trail.m_oldest; i <= trail.m_closed.size(); ++i)
 		{
 			if (segments.count(i) < 2)
@@ -419,7 +412,7 @@ namespace s3d
 			const auto current = segments.bounds(i);
 			const auto rebuilt = ((i == trail.m_oldest) ? segments.rebuilt() : current);
 			TrailBoundsStatus status = TrailBoundsStatus::Unchecked;
-			if (culling.isEmpty() || (bounded && culling.isEnabled()))
+			if (culling.isEnabled())
 			{
 				if (IsCulled(culling, current))
 				{
@@ -447,10 +440,10 @@ namespace s3d
 			return;
 		}
 
-		const Segments segments{ trail, width, trail.interpolatedTail() };
+		const Segments segments{ trail, width, style };
 		size_t visibleCount = pointCount;
 		bool mixed = false;
-		if (culling.isEnabled() && CanCull(style))
+		if (culling.isEnabled())
 		{
 			// Size the reusable working mesh for the retained strips only.
 			for (size_t i = trail.m_oldest; i <= trail.m_closed.size(); ++i)

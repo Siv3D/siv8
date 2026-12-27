@@ -58,7 +58,7 @@
 ```cpp
 const ScopedCullingRect2D culling{ Scene::Rect() };
 const auto transformer = camera.createTransformer();
-const TrailStyle style{ .scale = nullptr, .alpha = EaseOutQuad };
+const TrailStyle style{ .scale = EaseOutExpo, .alpha = EaseOutCubic, .maxScale = 1.0 };
 trail.draw(12, Palette::Cyan, style);
 if (debug)
 {
@@ -66,9 +66,13 @@ if (debug)
 }
 ```
 
-`scale` と `alpha` がそれぞれ `nullptr`、`EaseInQuad`、`EaseOutQuad` のいずれかなら、
-幅の上限を使って判定できる。それ以外はユーザー関数の呼び出し回数と順序も保つため全区間を描く。
-明示的に空のカリング矩形を設定したときは、どのスタイルでも関数の評価と帯の生成を省く。
+`TrailStyle::maxScale` は残り寿命の全範囲で幅の倍率を覆う値にする。既定値は 2.0。
+上の例のように倍率が 1 を超えなければ、1.0 にすると判定範囲が狭くなる。
+逆に `.scale = [](double t) { return (4.0 * t); }` なら `.maxScale = 4.0` と指定する。
+この値で描画幅を制限しないため、過小な値を指定すると見える帯まで除外するおそれがある。
+
+不透明度は判定に影響しない。独自関数を使う場合も、除外した区間では `scale` と `alpha` の両方の
+評価を省く。関数の呼び出し回数に依存する状態の更新は描画から分離する。
 残る区間の点数から作業メッシュを準備し、除外した区間は点数だけ読み飛ばす。
 無効時は判定を省き、全区間が残る場合は二度目の交差判定を省く。
 
@@ -84,10 +88,11 @@ if (debug)
 | ○ | 再計算しても描画対象に残る |
 | △ | 今再計算すれば省ける |
 | × | 既に除外できている。明示的な空範囲も含む |
-| ＝ | 無効または判定見送り。対象外の関数では中心線の範囲だけを示す |
+| ＝ | カリングが無効、または現在の描画変換などにより判定を見送った |
 
 [Infinity Rally](../../Test/Manual/Trail.md) では **B** で画面より小さいカリング矩形を表示し、
-**Space** で再計算の前後を比較できる。△ が続くときは `trail.rebuildBounds()` を試す。
+**Space** で再計算の前後を、**M** で `maxScale` を 2 から 1 にしたときの判定を比較できる。
+△ が続くときは `trail.rebuildBounds()` を試す。
 `TrailMotion` では `motion.getTrail().drawBounds(12, style)` で観察し、`motion.rebuildBounds()` で更新する。
 再構築を毎フレーム行う必要はない。△ が出ない場合、今再計算しても描く区間は減らない。
 
@@ -105,7 +110,7 @@ if (debug)
 
 保持するのは中心線の四辺、最大幅、点数。最新点は静止中に幅を変更できるため、次の点を加えるまで
 最大幅に確定しない。描画時に最新点の現在幅と、寿命境界で補間した尾の位置・幅を含める。
-接合部は中心から半幅の 2 倍まで張り出すため、最大の全幅を余白にする。
+接合部は中心から半幅の 2 倍まで張り出すため、点の最大幅に描画時の幅倍率と `maxScale` を掛けた全幅を余白にする。
 120 度付近の接合での相殺を考慮して余白を float の正方向へ 1 段広げ、double で加減した四辺も
 外向きに丸める。これにより、最終的に `Vertex2D::pos` が float に丸められる分も含める。
 [頂点包含、寿命、境界の画像比較](../../Test/Test_Trail.cpp)を参照。
