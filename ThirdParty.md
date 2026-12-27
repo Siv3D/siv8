@@ -79,7 +79,7 @@ Name | Version
 [Wuffs](https://github.com/google/wuffs) | 0.4.0-alpha.13
 [wyhash](https://github.com/wangyi-fudan/wyhash) | 
 [Xoshiro-cpp](https://github.com/Reputeless/Xoshiro-cpp) | v1.1
-[xxHash](https://github.com/Cyan4973/xxHash) | v0.8.2
+[xxHash](https://github.com/Cyan4973/xxHash) | v0.8.4
 [zlib](https://zlib.net/) | 1.4
 [Zstandard](https://github.com/meta/zstd) | v1.6.0
 

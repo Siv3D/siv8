@@ -961,6 +961,28 @@ bold Japanese text with overlapping strokes when changing the adapter.
   `--test-case=GIFDecoder,PNGDecoder animated image info,*AnimatedImage*`
   ([Test_AnimatedImage.cpp](../../Test/Test_AnimatedImage.cpp)).
 
+## xxHash
+
+Keep [xxhash.h](../../Siv3D/src/ThirdParty/xxHash/xxhash.h) unmodified.
+[SivHash.cpp](../../Siv3D/src/Siv3D/Hash/SivHash.cpp) builds the one-shot
+XXH3 implementation with the `SIV3D_` prefix. Update the private copy in
+[Zstandard](#zstandard) only with Zstandard itself. Use the bundled header's
+BSD notice in `LicenseList.hpp`. In v0.8.4 its copyright year and disclaimer
+differ from the [repository license](https://github.com/Cyan4973/xxHash/blob/v0.8.4/LICENSE).
+
+Before shipping a GCC build, run the [hash tests](../../Test/Test_Hash.cpp)
+(`--test-case=Hash.xxHash*`) with the target's Release optimization and CPU flags.
+
+- On x86-64, v0.8.4 includes the [strict-aliasing fix](https://github.com/Cyan4973/xxHash/pull/1013)
+  for unaligned reads that GCC could miscompile.
+- On AArch64, v0.8.4 [prefers NEON over SVE](https://github.com/Cyan4973/xxHash/releases/tag/v0.8.4)
+  when both are enabled. The GCC NEON path has a [misaligned vector load](https://github.com/Cyan4973/xxHash/issues/1198)
+  for inputs longer than 240 bytes, also present in v0.8.2. Apple Clang
+  uses a different load. Check whether the selected release includes
+  the fix proposed in [PR #1199](https://github.com/Cyan4973/xxHash/pull/1199). Repeat
+  the tests with `-fsanitize=undefined -fno-sanitize-recover=undefined`
+  on the engine and test executable and require no alignment diagnostics.
+
 ## zlib
 
 Build the [official 1.4 tarball](https://zlib.net/fossils/zlib-1.4.tar.gz)
