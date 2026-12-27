@@ -1032,6 +1032,7 @@
 # include <Siv3D/ScopedColorMul2D.hpp> // 描画色と不透明度を一括で乗算
 # include <Siv3D/ScopedColorAdd2D.hpp> // 描画色に加算する色
 # include <Siv3D/ScopedScissorRect2D.hpp> // 矩形で描画をクリッピング（シザー）
+# include <Siv3D/ScopedCullingRect2D.hpp> // 指定範囲の外にある描画を省く（カリング）
 # include <Siv3D/ScopedViewport2D.hpp> // 描画の原点と描画範囲を変更（ビューポート）
 # include <Siv3D/ScopedRenderTarget2D.hpp> // 描画先をレンダーテクスチャなどに切り替え
 # include <Siv3D/Transformer2D.hpp> // 描画とカーソルの座標変換（移動・回転・拡大縮小）

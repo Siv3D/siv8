@@ -58,8 +58,9 @@ draw -> Graphics2D::Flush() -> target.resolve() [-> target.generateMips()] -> sa
   target's pixel size; `Scene` display-resolution scaling is disabled while
   `Local`, `Camera`, and `QuadWarp` apply. Re-entering the identical ordered
   target set can keep pending draws batched (so nested scopes for the same
-  target do **not** replace `Graphics2D::Flush()` before `resolve()`). Scopes
-  restore target set and viewport even on encoding failure (logging rather than
+  target do **not** replace `Graphics2D::Flush()` before `resolve()`). Even
+  then the scope starts with the full viewport and [culling](culling.md) disabled.
+  Scopes restore target set, viewport and culling rectangle even on encoding failure (logging rather than
   masking if exiting during exception unwinding) and may span frame boundaries.
 - **Feedback rules**: Sampling any active single-sample output (including via
   copied handles, `TextureRegion`, or MRT slots) throws `Error` before geometry

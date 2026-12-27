@@ -31,6 +31,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [Shape shadows and glows](#shape-shadows) |
   [Vertex-ID triangles](draw-triangles.md) |
   [ScopedQuadWarp2D](quad-warp.md) |
+  [Scoped 2D culling](culling.md) |
   [Color scopes](color-scopes.md) |
   [Triangle/Quad GPU joins](gpu-joins.md)
 - **Shaders & patterns** [Built-in shader registration](patterns.md#backend-shader-maintenance) |

@@ -769,6 +769,17 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	getCullingRect, setCullingRect
+		//
+		////////////////////////////////////////////////////////////////
+
+		[[nodiscard]]
+		const Optional<RectF>& getCullingRect() const noexcept { return m_cullingRect; }
+
+		void setCullingRect(const Optional<RectF>& rect) noexcept { m_cullingRect = rect; }
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	getViewport, setViewport
 		//
 		////////////////////////////////////////////////////////////////
@@ -915,6 +926,9 @@ namespace s3d
 		Array<Vertex2D> m_shadowVertices;
 
 	private:
+
+		// Used only when preparing CPU geometry. No renderer command or batch boundary.
+		Optional<RectF> m_cullingRect;
 
 		Optional<Texture> m_shadowTexture;
 

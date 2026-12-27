@@ -11,11 +11,13 @@
 
 # include <Siv3D/ScopedViewport2D.hpp>
 # include <Siv3D/Graphics2D.hpp>
+# include <utility>
 
 namespace s3d
 {
 	ScopedViewport2D::ScopedViewport2D(const Optional<Rect>& viewport)
-		: m_oldViewport{ Graphics2D::GetViewport() }
+		: m_oldViewport{ std::in_place, Graphics2D::GetViewport() }
+		, m_culling{ none }
 	{
 		Graphics2D::Internal::SetViewport(viewport);
 	}
@@ -39,9 +41,8 @@ namespace s3d
 		: ScopedViewport2D{ Rect{ pos, size } } {}
 
 	ScopedViewport2D::ScopedViewport2D(ScopedViewport2D&& other) noexcept
-	{
-		m_oldViewport = std::exchange(other.m_oldViewport, none);
-	}
+		: m_oldViewport{ std::exchange(other.m_oldViewport, none) }
+		, m_culling{ std::move(other.m_culling) } {}
 
 	ScopedViewport2D::~ScopedViewport2D()
 	{
@@ -51,8 +52,4 @@ namespace s3d
 		}
 	}
 
-	void ScopedViewport2D::clear() noexcept
-	{
-		m_oldViewport.reset();
-	}
 }

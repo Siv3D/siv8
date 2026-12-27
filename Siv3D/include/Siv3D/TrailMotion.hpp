@@ -30,7 +30,7 @@ namespace s3d
 	{
 	public:
 
-		/// @brief 生成する点。pos は中心からの相対位置です。
+		/// @brief 生成する点。pos は中心からの相対位置です。色は Trail::add() と同じ精度で記録します。
 		using Sample = Trail::Point;
 
 		/// @brief 1 回の update() で生成する点の数の上限
@@ -101,7 +101,7 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	update / clear / restart
+		//	update / clear / restart / rebuildBounds
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -126,6 +126,11 @@ namespace s3d
 		/// @brief 軌跡を消去し、時刻を 0 に戻します。設定や生成関数の内部状態は保持します。
 		/// @return `*this`
 		TrailMotion& restart() noexcept;
+
+		/// @brief 記録した軌跡のカリング用の範囲を再計算します。
+		/// @return `*this`
+		/// @see Trail::rebuildBounds(), Trail::drawBounds()
+		TrailMotion& rebuildBounds() noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//

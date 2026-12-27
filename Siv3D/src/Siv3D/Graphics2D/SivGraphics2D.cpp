@@ -13,7 +13,9 @@
 # include <limits>
 # include <Siv3D/Graphics.hpp>
 # include <Siv3D/Error.hpp>
+# include <Siv3D/Mat3x3.hpp>
 # include <Siv3D/TextStyle.hpp>
+# include <Siv3D/Renderer2D/Culling2D.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
@@ -40,6 +42,43 @@ namespace s3d
 		{
 			throw Error{ "PSSampler index out of range" };
 		}
+	}
+
+	detail::Culling2D detail::Culling2D::Current()
+	{
+		auto* const renderer = SIV3D_ENGINE(Renderer2D);
+		const auto& rect = renderer->getCullingRect();
+		if (not rect)
+		{
+			return {};
+		}
+
+		if ((rect->w <= 0.0) || (rect->h <= 0.0))
+		{
+			return Culling2D{ *rect };
+		}
+
+		if ((renderer->getQuadWarpTransform() != Mat3x3::Identity()) || renderer->getCustomVS())
+		{
+			return {};
+		}
+
+		// The viewport only affects the rounding allowance. Its origin is
+		// outside the logical coordinate system used for culling.
+		const Mat3x2 transform = (renderer->getLocalTransform() * renderer->getCameraTransform());
+		return Culling2D{ *rect, transform, LogicalViewportSize() };
+	}
+
+	SizeF detail::Culling2D::LogicalViewportSize()
+	{
+		auto* const renderer = SIV3D_ENGINE(Renderer2D);
+		if (const auto viewport = renderer->getViewport())
+		{
+			const Float2 scale = renderer->getSceneScale();
+			return{ (static_cast<double>(viewport->w) / scale.x), (static_cast<double>(viewport->h) / scale.y) };
+		}
+
+		return SizeF{ Graphics2D::GetDrawingSize() };
 	}
 
 	namespace Graphics2D
@@ -174,6 +213,22 @@ namespace s3d
 		Optional<Rect> GetScissorRect()
 		{
 			return SIV3D_ENGINE(Renderer2D)->getScissorRect();
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	GetCullingRect, IsCulled
+		//
+		////////////////////////////////////////////////////////////////
+
+		Optional<RectF> GetCullingRect()
+		{
+			return SIV3D_ENGINE(Renderer2D)->getCullingRect();
+		}
+
+		bool IsCulled(const RectF& bounds)
+		{
+			return detail::Culling2D::Current().isCulled(bounds.x, bounds.y, (bounds.x + bounds.w), (bounds.y + bounds.h));
 		}
 
 		////////////////////////////////////////////////////////////////

@@ -856,6 +856,9 @@
     <Filter Include="src\Siv3D\Graphics2D">
       <UniqueIdentifier>{e677cec5-e363-4ad0-b663-6d01e860c84a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\ScopedCullingRect2D">
+      <UniqueIdentifier>{128d8dbe-f680-4d81-a9d4-48faf14514e2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\ScopedScissorRect2D">
       <UniqueIdentifier>{6eca0fdb-26a4-4d92-9ce8-877c2d6a62f8}</UniqueIdentifier>
     </Filter>
@@ -4605,6 +4608,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DStateUpdate.hpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Culling2D.hpp">
+      <Filter>src\Siv3D\Renderer2D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer2D\Renderer2DTransformState.hpp">
       <Filter>src\Siv3D\Renderer2D</Filter>
     </ClInclude>
@@ -4730,6 +4736,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ScopedConstantBuffer2D.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ScopedCullingRect2D.hpp">
+      <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\ScopedScissorRect2D.hpp">
       <Filter>include\Siv3D</Filter>
@@ -8948,6 +8957,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Graphics2D\SivGraphics2D.cpp">
       <Filter>src\Siv3D\Graphics2D</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ScopedCullingRect2D\SivScopedCullingRect2D.cpp">
+      <Filter>src\Siv3D\ScopedCullingRect2D</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ScopedScissorRect2D\SivScopedScissorRect2D.cpp">
       <Filter>src\Siv3D\ScopedScissorRect2D</Filter>
     </ClCompile>
@@ -8973,6 +8985,9 @@
       <Filter>src\Siv3D\Stroke</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Trail\SivTrail.cpp">
+      <Filter>src\Siv3D\Trail</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Trail\SivTrailBounds.cpp">
       <Filter>src\Siv3D\Trail</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\TrailMotion\SivTrailMotion.cpp">

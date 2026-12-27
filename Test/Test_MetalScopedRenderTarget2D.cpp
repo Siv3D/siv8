@@ -69,6 +69,7 @@ namespace s3d
 		const std::array<ColorRenderTarget, 2> targets{ a, b };
 		const ScopedRenderTarget2D outer{ targets };
 		const ScopedViewport2D viewport{ Rect{ 1, 2, 4, 4 } };
+		const ScopedCullingRect2D culling{ RectF{ 0, 0, 4, 4 } };
 		Rect{ 8, 8 }.draw();
 		{
 			EncoderFailure failure{ *renderer };
@@ -82,6 +83,7 @@ namespace s3d
 			CHECK(failure.attempts == 0);
 			CHECK_THROWS_AS((ScopedRenderTarget2D{ c, d }), InternalEngineError);
 			CHECK(failure.attempts == 1);
+			CHECK(Graphics2D::GetCullingRect() == RectF{ 0, 0, 4, 4 });
 		}
 		for (const bool unwind : { false, true })
 		{
@@ -122,6 +124,7 @@ namespace s3d
 		const std::array<ColorRenderTarget, 2> targets{ a, b };
 		const ScopedRenderTarget2D outer{ targets };
 		const ScopedViewport2D viewport{ Rect{ 1, 2, 4, 4 } };
+		const ScopedCullingRect2D culling{ RectF{ 0, 0, 4, 4 } };
 		Rect{ 8, 8 }.draw();
 		{
 			EncoderFailure failure{ *renderer };
@@ -131,6 +134,7 @@ namespace s3d
 			CHECK(failure.attempts == 0); // Invalid sets and identical sets do not flush.
 			CHECK_THROWS_AS((ScopedRenderTarget2D{ c, d }), InternalEngineError);
 			CHECK(failure.attempts == 1);
+			CHECK(Graphics2D::GetCullingRect() == RectF{ 0, 0, 4, 4 });
 		}
 		for (const bool unwind : { false, true })
 		{
@@ -139,6 +143,7 @@ namespace s3d
 			try
 			{
 				const ScopedRenderTarget2D inner{ c, d };
+				CHECK_FALSE(Graphics2D::GetCullingRect());
 				b.draw(); // Cache a valid input before restoring the outer MRT.
 				if (unwind) { throw Error{ "original MRT scope failure" }; }
 			}
@@ -154,6 +159,7 @@ namespace s3d
 			CHECK(actual.colors[0]->id() == a.id());
 			CHECK(actual.colors[1]->id() == b.id());
 			CHECK(Graphics2D::GetViewport() == Rect{ 1, 2, 4, 4 });
+			CHECK(Graphics2D::GetCullingRect() == RectF{ 0, 0, 4, 4 });
 			CHECK_THROWS_AS(b.draw(), Error);
 		}
 	}
@@ -169,6 +175,7 @@ namespace s3d
 		const RenderTexture a{ Size{ 8, 8 }, Palette::Black }, b{ Size{ 4, 4 }, Palette::Black };
 		const ScopedRenderTarget2D outer{ a };
 		const ScopedViewport2D outerViewport{ Rect{ 0, 0, 8, 8 } };
+		const ScopedCullingRect2D culling{ RectF{ 0, 0, 8, 8 } };
 		Rect{ 8, 8 }.draw(Palette::Red);
 		{
 			EncoderFailure failure{ *renderer };
@@ -177,6 +184,7 @@ namespace s3d
 			CHECK_THROWS_AS(a.draw(), Error);
 			CHECK(SIV3D_ENGINE(Renderer2D)->getRenderTarget()->id() == a.id());
 			CHECK(Graphics2D::GetViewport() == Rect{ 0, 0, 8, 8 });
+			CHECK(Graphics2D::GetCullingRect() == RectF{ 0, 0, 8, 8 });
 		}
 		// Failing on destruction must restore the outer state before propagating.
 		{
@@ -190,6 +198,7 @@ namespace s3d
 			CHECK_THROWS_AS(a.draw(), Error);
 			CHECK(SIV3D_ENGINE(Renderer2D)->getRenderTarget()->id() == a.id());
 			CHECK(Graphics2D::GetViewport() == Rect{ 0, 0, 8, 8 });
+			CHECK(Graphics2D::GetCullingRect() == RectF{ 0, 0, 8, 8 });
 		}
 		// A second failure during stack unwinding preserves the original exception.
 		{

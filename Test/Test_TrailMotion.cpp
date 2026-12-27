@@ -37,6 +37,34 @@ TEST_CASE("TrailMotion.records_samples_and_ages_between_ticks")
 	CHECK(trail.isEmpty());
 }
 
+TEST_CASE("TrailMotion.rebuild_updates_culling_and_preserves_sampling_phase")
+{
+	TrailMotion motion{ 1s, 4_Hz };
+	motion.setPositionFunction([](double t) { return Vec2{ (64 * t - 16), 8 }; }).update(1.375);
+	const auto& trail = motion.getTrail();
+	REQUIRE(trail.size() == 4);
+	CHECK(trail.front().pos.x == 16);
+	CHECK(trail.remainingLife(0) == 0.125);
+
+	// The first sample at x = 0 has expired. Only the old bounds still intersect the strip.
+	const RenderTexture output{ Size{ 80, 24 }, Palette::Black };
+	{
+		const ScopedRenderTarget2D target{ output };
+		const ScopedCullingRect2D culling{ RectF{ 0, 0, 2, 24 } };
+		const TrailStyle solid{ .scale = nullptr, .alpha = nullptr };
+		motion.draw(4, Palette::White, solid);
+		const Transformer2D transform{ Mat3x2::Translate(0, 10) };
+		motion.rebuildBounds().draw(4, Palette::White, solid);
+	}
+	Image pixels;
+	REQUIRE(output.readAsImage(pixels));
+	CHECK(pixels[8][32] == Palette::White);
+	CHECK(pixels[18][32] == Palette::Black);
+	motion.update(125ms);
+	REQUIRE(trail.size() == 4);
+	CHECK(trail.back().pos.x == 80);
+}
+
 TEST_CASE("TrailMotion.clear_keeps_phase_and_restart_keeps_callable")
 {
 	TrailMotion motion;

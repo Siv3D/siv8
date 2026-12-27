@@ -23,7 +23,7 @@ Public contracts live in the headers, including
 - [Crescents, lenses, and teardrops](circular-shapes.md): direct `Circle` fills,
   `Shape2D` builders, and cancellation-free boundary construction.
 - [Trail and TrailMotion](trail.md) covers time-based samples, variable-width
-  joins, and texture coordinates along a moving path. See the
+  joins, texture coordinates and [segment culling](trail.md#区間カリングと再構築). See the
   [effect gallery](../../Test/Manual/TrailEffects.md) for layered trails and
   [Infinity Rally](../../Test/Manual/Trail.md) for interactive checks.
 - [Drawing extension proposals](proposals/drawing-extensions.md) covers unadopted

@@ -69,6 +69,12 @@ namespace s3d
 		return clear();
 	}
 
+	inline TrailMotion& TrailMotion::rebuildBounds() noexcept
+	{
+		m_trail.rebuildBounds();
+		return *this;
+	}
+
 	inline const TrailMotion& TrailMotion::draw(const double width, const ColorF& color, const TrailStyle& style) const
 	{
 		m_trail.draw(width, color, style);
