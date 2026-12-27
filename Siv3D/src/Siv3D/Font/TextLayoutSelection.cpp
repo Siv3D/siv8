@@ -483,6 +483,11 @@ namespace s3d
 
 	bool TextLayout::drawGraphemes(const size_t graphemeCount, const Vec2 pos, const ColorF& color) const
 	{
+		return drawGraphemesImpl(graphemeCount, pos, color, nullptr);
+	}
+
+	bool TextLayout::drawGraphemesImpl(const size_t graphemeCount, const Vec2 pos, const ColorF& color, const TextStyle* const style) const
+	{
 		if (not m_prepared)
 		{
 			return false;
@@ -494,12 +499,12 @@ namespace s3d
 		const auto& ranges = graphemes();
 		if (ranges.size() <= graphemeCount)
 		{
-			return draw(pos, color);
+			return drawImpl(pos, color, style);
 		}
 
 		const auto prefix = ResolvePrefix(*this, ranges[graphemeCount].begin);
 		return ((prefix.runCount == 0) || SIV3D_ENGINE(Font)->drawTextLines(m_runs.subspan(0, prefix.runCount),
-			m_glyphs, m_lines, pos, color, nullptr, readingDirection(), prefix.glyphCount));
+			m_glyphs, m_lines, pos, color, { .style = style, .direction = readingDirection(), .visibleGlyphCount = prefix.glyphCount }));
 	}
 
 	bool TextLayout::drawUntil(const TextPosition until, const Vec2 pos, const ColorF& color) const

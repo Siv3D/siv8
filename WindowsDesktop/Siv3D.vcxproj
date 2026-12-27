@@ -150,6 +150,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Spherical.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ConstantBuffer.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\CSV.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\DrawableRichText.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\DrawableText.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Easing.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\EffectGroup.ipp" />
@@ -230,6 +231,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextLayout.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\RichText.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextLayoutResult.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextLine.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextStyle.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SceneConfig.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Texture.ipp" />

@@ -152,37 +152,66 @@ namespace s3d
 		: m_font{ font }
 		, m_text{ std::move(text) } {}
 
-	const TextLayout& DrawableRichText::unboundedLayout() const
+	// 位置指定では字間と行高倍率だけが配置を変える。コピーしたラベルの配置は上書きしない。
+	struct DrawableRichText::UnboundedLayout
 	{
-		if (not m_unbounded)
+		double characterSpacing;
+		double lineHeightScale;
+		TextLayout layout;
+
+		UnboundedLayout(const Font& font, const RichText& text, const TextStyle& style)
+			: characterSpacing{ style.characterSpacing }
+			, lineHeightScale{ style.lineHeightScale }
+			, layout{ font, text, { .overflow = TextOverflow::Stop, .characterSpacing = characterSpacing, .lineHeightScale = lineHeightScale } } {}
+	};
+
+	RectF DrawableRichText::place(const TextStyle& style, Vec2 pos, const Origin origin, const ColorF* const color) const
+	{
+		if ((not m_unbounded) || (m_unbounded->characterSpacing != style.characterSpacing)
+			|| (m_unbounded->lineHeightScale != style.lineHeightScale))
 		{
-			m_unbounded = std::make_shared<TextLayout>(m_font, m_text, TextLayoutOptions{ .overflow = TextOverflow::Stop });
+			m_unbounded = std::make_shared<UnboundedLayout>(m_font, m_text, style);
 		}
-		return *m_unbounded;
+
+		const auto& layout = m_unbounded->layout;
+		if (not layout)
+		{
+			return{};
+		}
+		if (origin == Origin::Center)
+		{
+			pos -= (layout.region().size * 0.5);
+		}
+		else if (origin == Origin::Baseline)
+		{
+			if (layout.lines().isEmpty())
+			{
+				return{};
+			}
+			pos -= layout.lines().front().baseline;
+		}
+
+		return ((not color) || layout.draw(style, pos, *color)) ? layout.region(pos) : RectF{};
 	}
 
 	RectF DrawableRichText::region(const Vec2 pos) const
 	{
-		const auto& layout = unboundedLayout();
-		return (layout ? layout.region(pos) : RectF{});
+		return region(TextStyle::Default(), pos);
 	}
 
 	RectF DrawableRichText::regionAt(const Vec2 pos) const
 	{
-		const auto& layout = unboundedLayout();
-		return (layout ? RectF{ Anchor::Center, pos, layout.region().size } : RectF{});
+		return regionAt(TextStyle::Default(), pos);
 	}
 
 	RectF DrawableRichText::regionBase(const Vec2 pos) const
 	{
-		const auto& layout = unboundedLayout();
-		return (layout.lines() ? layout.region(pos - layout.lines().front().baseline) : RectF{});
+		return regionBase(TextStyle::Default(), pos);
 	}
 
 	RectF DrawableRichText::draw(const Vec2 pos, const ColorF& color) const
 	{
-		const auto& layout = unboundedLayout();
-		return (layout.draw(pos, color) ? layout.region(pos) : RectF{});
+		return draw(TextStyle::Default(), pos, color);
 	}
 
 	RectF DrawableRichText::draw(const double x, const double y, const ColorF& color) const
@@ -190,14 +219,19 @@ namespace s3d
 		return draw(Vec2{ x, y }, color);
 	}
 
+	RectF DrawableRichText::draw(const TextStyle& style, const double x, const double y, const ColorF& color) const
+	{
+		return draw(style, Vec2{ x, y }, color);
+	}
+
 	RectF DrawableRichText::drawAt(const Vec2 pos, const ColorF& color) const
 	{
-		return draw(regionAt(pos).pos, color);
+		return drawAt(TextStyle::Default(), pos, color);
 	}
 
 	RectF DrawableRichText::drawBase(const Vec2 pos, const ColorF& color) const
 	{
-		return draw(regionBase(pos).pos, color);
+		return drawBase(TextStyle::Default(), pos, color);
 	}
 
 	TextDrawResult DrawableRichText::draw(const RectF& area, const ColorF& color) const
@@ -207,13 +241,25 @@ namespace s3d
 
 	TextDrawResult DrawableRichText::draw(const RectF& area, const TextDrawOptions& options, const ColorF& color) const
 	{
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options);
-		return detail::LabelLayout::Draw(layout, area.pos, color);
+		return draw(TextStyle::Default(), area, options, color);
+	}
+
+	TextDrawResult DrawableRichText::draw(const TextStyle& style, const RectF& area, const TextDrawOptions& options, const ColorF& color) const
+	{
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options,
+			EnableLigatures::Yes, style.characterSpacing, style.lineHeightScale);
+		return (layout.draw(style, area.pos, color) ? detail::LabelLayout::Result(layout, area.pos) : TextDrawResult{});
 	}
 
 	TextLayoutResult DrawableRichText::fits(const RectF& area, const TextDrawOptions& options) const
 	{
-		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options);
+		return fits(TextStyle::Default(), area, options);
+	}
+
+	TextLayoutResult DrawableRichText::fits(const TextStyle& style, const RectF& area, const TextDrawOptions& options) const
+	{
+		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options,
+			EnableLigatures::Yes, style.characterSpacing, style.lineHeightScale);
 		return detail::LabelLayout::Measure(layout, area.pos);
 	}
 

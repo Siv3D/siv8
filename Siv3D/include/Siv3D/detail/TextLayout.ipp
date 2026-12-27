@@ -13,6 +13,21 @@
 
 namespace s3d
 {
+	inline bool TextLayout::draw(const std::same_as<TextStyle> auto& style, const Vec2 pos, const ColorF& color) const
+	{
+		return drawImpl(pos, color, &style);
+	}
+
+	inline bool TextLayout::drawGraphemes(const std::same_as<TextStyle> auto& style, const size_t graphemeCount, const Vec2 pos, const ColorF& color) const
+	{
+		return drawGraphemesImpl(graphemeCount, pos, color, &style);
+	}
+
+	inline bool TextLayout::drawUntil(const std::same_as<TextStyle> auto& style, const TextPosition until, const Vec2 pos, const ColorF& color) const
+	{
+		return drawGraphemesImpl(graphemeCountBefore(until), pos, color, &style);
+	}
+
 	inline PlacedTextLayout TextLayout::operator ()(const Vec2 origin) const& noexcept
 	{
 		return PlacedTextLayout{ *this, origin };
@@ -72,5 +87,20 @@ namespace s3d
 	inline bool PlacedTextLayout::drawUntil(const TextPosition until, const ColorF& color) const
 	{
 		return m_layout->drawUntil(until, m_origin, color);
+	}
+
+	inline bool PlacedTextLayout::draw(const std::same_as<TextStyle> auto& style, const ColorF& color) const
+	{
+		return m_layout->draw(style, m_origin, color);
+	}
+
+	inline bool PlacedTextLayout::drawGraphemes(const std::same_as<TextStyle> auto& style, const size_t graphemeCount, const ColorF& color) const
+	{
+		return m_layout->drawGraphemes(style, graphemeCount, m_origin, color);
+	}
+
+	inline bool PlacedTextLayout::drawUntil(const std::same_as<TextStyle> auto& style, const TextPosition until, const ColorF& color) const
+	{
+		return m_layout->drawUntil(style, until, m_origin, color);
 	}
 }

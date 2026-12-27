@@ -360,7 +360,7 @@ namespace s3d
 				if (line->runs())
 				{
 					const Vec2 baseline{ pos.x, (pos.y + line->ascender()) };
-					SIV3D_ENGINE(Font)->drawTextLines(line->runs(), line->glyphs(), {}, baseline, Palette::White, &m_font->ps);
+					SIV3D_ENGINE(Font)->drawTextLines(line->runs(), line->glyphs(), {}, baseline, Palette::White, { .msdfShader = &m_font->ps });
 				}
 				pos.y += line->height();
 				continue;
@@ -374,7 +374,7 @@ namespace s3d
 			}
 			if (layout.runs())
 			{
-				SIV3D_ENGINE(Font)->drawTextLines(layout.runs(), layout.glyphs(), lines, pos, Palette::White, &m_font->ps);
+				SIV3D_ENGINE(Font)->drawTextLines(layout.runs(), layout.glyphs(), lines, pos, Palette::White, { .msdfShader = &m_font->ps });
 			}
 			pos.y += layout.height();
 		}

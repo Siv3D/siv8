@@ -205,8 +205,7 @@ namespace s3d
 		bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs) override;
 
 		bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
-			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader,
-			ReadingDirection direction, size_t visibleGlyphCount) override;
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const TextLineDrawOptions& options) override;
 
 		[[nodiscard]]
 		bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) override;

@@ -1139,6 +1139,7 @@
 		8D497623B2A342B8A15289DB /* DrawableRichText.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 022E26F59BA14C3DA37CB94E /* DrawableRichText.hpp */; };
 		F943AAC82E2A099E001B4D43 /* DrawableText.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAC72E2A099E001B4D43 /* DrawableText.hpp */; };
 		F943AACB2E2A09BB001B4D43 /* SivDrawableText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F943AAC92E2A09BB001B4D43 /* SivDrawableText.cpp */; };
+		7B1F64B98875423A94D47552 /* DrawableRichText.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 18BF61F149804B15A472C19C /* DrawableRichText.ipp */; };
 		F943AACD2E2A09E5001B4D43 /* DrawableText.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F943AACC2E2A09E5001B4D43 /* DrawableText.ipp */; };
 		F943AAD82E2A0A14001B4D43 /* GlyphCacheCommon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAD02E2A0A14001B4D43 /* GlyphCacheCommon.hpp */; };
 		F943AADB2E2A0A14001B4D43 /* GlyphCacheManager.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F943AAD22E2A0A14001B4D43 /* GlyphCacheManager.hpp */; };
@@ -1796,6 +1797,7 @@
 		AFF768F5C4AB492A96F148A0 /* TextLayout.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 0BD49D067304453E937A3D6A /* TextLayout.ipp */; };
 		0B858A0815A34FECAA9715C4 /* RichText.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 26951A474BFE494CA48987FF /* RichText.ipp */; };
 		F9797EF82F6EB6E800518D26 /* TextLayoutResult.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF62F6EB6E800518D26 /* TextLayoutResult.ipp */; };
+		B784D5263DB0477E991E8BBE /* TextLine.ipp in Headers */ = {isa = PBXBuildFile; fileRef = BCFFB2CFE18A42C98D3D5820 /* TextLine.ipp */; };
 		F9797EFF2F6EB70D00518D26 /* IIcon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EFC2F6EB70D00518D26 /* IIcon.hpp */; };
 		F9797F002F6EB70D00518D26 /* CIcon.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797EF92F6EB70D00518D26 /* CIcon.hpp */; };
 		F9797F012F6EB70D00518D26 /* CIcon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797EFA2F6EB70D00518D26 /* CIcon.cpp */; };
@@ -4643,6 +4645,7 @@
 		022E26F59BA14C3DA37CB94E /* DrawableRichText.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableRichText.hpp; sourceTree = "<group>"; };
 		F943AAC72E2A099E001B4D43 /* DrawableText.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableText.hpp; sourceTree = "<group>"; };
 		F943AAC92E2A09BB001B4D43 /* SivDrawableText.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivDrawableText.cpp; sourceTree = "<group>"; };
+		18BF61F149804B15A472C19C /* DrawableRichText.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableRichText.ipp; sourceTree = "<group>"; };
 		F943AACC2E2A09E5001B4D43 /* DrawableText.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DrawableText.ipp; sourceTree = "<group>"; };
 		F943AAD02E2A0A14001B4D43 /* GlyphCacheCommon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlyphCacheCommon.hpp; sourceTree = "<group>"; };
 		F943AAD12E2A0A14001B4D43 /* GlyphCacheCommon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GlyphCacheCommon.cpp; sourceTree = "<group>"; };
@@ -5333,6 +5336,7 @@
 		0BD49D067304453E937A3D6A /* TextLayout.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayout.ipp; sourceTree = "<group>"; };
 		26951A474BFE494CA48987FF /* RichText.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RichText.ipp; sourceTree = "<group>"; };
 		F9797EF62F6EB6E800518D26 /* TextLayoutResult.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLayoutResult.ipp; sourceTree = "<group>"; };
+		BCFFB2CFE18A42C98D3D5820 /* TextLine.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextLine.ipp; sourceTree = "<group>"; };
 		F9797EF92F6EB70D00518D26 /* CIcon.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CIcon.hpp; sourceTree = "<group>"; };
 		F9797EFA2F6EB70D00518D26 /* CIcon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CIcon.cpp; sourceTree = "<group>"; };
 		F9797EFB2F6EB70D00518D26 /* IconFactory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = IconFactory.cpp; sourceTree = "<group>"; };
@@ -8129,6 +8133,7 @@
 				F980C45F2C01B22900A86B68 /* DepthStencilStateBuilder.ipp */,
 				F9070B742B9F175000383E4D /* DiscreteDistribution.ipp */,
 				F9070B752B9F175000383E4D /* DisjointSet.ipp */,
+				18BF61F149804B15A472C19C /* DrawableRichText.ipp */,
 				F943AACC2E2A09E5001B4D43 /* DrawableText.ipp */,
 				F9070B762B9F175000383E4D /* Duration.ipp */,
 				F9E7942D2C12B87A002615BA /* Easing.ipp */,
@@ -8306,6 +8311,7 @@
 				F902E0E52E9E70B3002C6B92 /* TextFileReader.ipp */,
 				F902E0E62E9E70B3002C6B92 /* TextFileWriter.ipp */,
 				F9797EF62F6EB6E800518D26 /* TextLayoutResult.ipp */,
+				BCFFB2CFE18A42C98D3D5820 /* TextLine.ipp */,
 				F943AAE72E2A0A73001B4D43 /* TextStyle.ipp */,
 				B3F60D9574A844F08D6F4F06 /* SceneConfig.ipp */,
 				F90DA04E2D1A91AB0003E1E8 /* Texture.ipp */,
@@ -15939,6 +15945,7 @@
 				CEC0C50F29FF4B4898D6C68B /* Morton.ipp in Headers */,
 				F9DD96292F03C2280026DFA5 /* MultiPolygon.ipp in Headers */,
 				F9797E182F62AFEC00518D26 /* FontOptions.hpp in Headers */,
+				7B1F64B98875423A94D47552 /* DrawableRichText.ipp in Headers */,
 				F943AACD2E2A09E5001B4D43 /* DrawableText.ipp in Headers */,
 				F9528C6D2BC05B1A00222F45 /* ImageDecoder.ipp in Headers */,
 				F9FD0BB22D1DA6CC00A584CE /* Mat3x3.ipp in Headers */,
@@ -17024,6 +17031,7 @@
 				AFF768F5C4AB492A96F148A0 /* TextLayout.ipp in Headers */,
 				0B858A0815A34FECAA9715C4 /* RichText.ipp in Headers */,
 				F9797EF82F6EB6E800518D26 /* TextLayoutResult.ipp in Headers */,
+				B784D5263DB0477E991E8BBE /* TextLine.ipp in Headers */,
 				F9070C502B9F175000383E4D /* DiscreteDistribution.ipp in Headers */,
 				F98603212BCFBB54006A4C0F /* SkPathOpsCurve.h in Headers */,
 				F9070C692B9F175000383E4D /* MapFormatter.ipp in Headers */,

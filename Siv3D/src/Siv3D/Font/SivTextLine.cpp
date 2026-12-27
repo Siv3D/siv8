@@ -803,8 +803,13 @@ namespace s3d
 
 	bool TextLine::drawBase(const Vec2 pos, const ColorF& color) const
 	{
+		return drawBaseImpl(pos, color, nullptr);
+	}
+
+	bool TextLine::drawBaseImpl(const Vec2 pos, const ColorF& color, const TextStyle* const style) const
+	{
 		const TextLayoutLine line{ { 0, m_text.size() }, TextLineBreak::EndOfText, { 0, 0 }, m_width,
 			m_ascender, m_descender, 0, m_runs.size(), false, height() };
-		return (m_valid && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, { &line, 1 }, pos, color));
+		return (m_valid && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, { &line, 1 }, pos, color, { .style = style }));
 	}
 }

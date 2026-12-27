@@ -35,10 +35,7 @@
 
 ### RichText の書式
 
-[背景色・下線・取り消し線](docs/renderer2d/text-line.md#背景色下線取り消し線)と組み合わせられるように、[価格表示と縦書きの作例](Test/Manual/RichTextDecoration.md)を使って次の順で確認する。
-
-- [ ] **全体の TextStyle**　位置・矩形指定で本文に輪郭や影を付ける。区間色、画像、装飾が保たれ、計測と描画が一致することを確認する。
-- [ ] **区間別の TextStyle**　[全体指定を一部だけ上書き](docs/renderer2d/proposals/text-rendering.md#全体と区間の-textstyle)できるようにする。折り返し後も指定が続き、区間を抜けると全体の効果に戻ることを確認する。
+- [ ] **区間別の TextStyle**　[全体の効果](docs/renderer2d/text-line.md#richtext-全体の-textstyle)を[一部だけ上書き](docs/renderer2d/proposals/text-rendering.md#区間別の-textstyle)できるようにする。[価格表示と縦書きの作例](Test/Manual/RichTextDecoration.md)で、折り返し後も指定が続き、区間を抜けると全体の効果に戻ることを確認する。
 
 **仕上げの確認。** 基本表示ができた項目から[文字・線・影を分けた比較と合成結果](docs/renderer2d/README.md#comparing-2d-effects)で確認する。線への効果は[文字への適用後に試す](docs/renderer2d/proposals/text-rendering.md#textstyle-対応時の線の扱い)。
 

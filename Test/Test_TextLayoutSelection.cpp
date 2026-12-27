@@ -713,6 +713,27 @@ TEST_CASE("TextLayoutSelection.font_ligature_carets")
 
 # endif
 
+namespace
+{
+	Image CaptureReveal(const auto& draw)
+	{
+		const RenderTexture canvas{ Size{ 200, 160 }, Palette::Black };
+		REQUIRE(canvas);
+		const ScopedRenderTarget2D target{ canvas };
+		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
+		const ScopedScissorRect2D scissor{ none };
+		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
+		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
+		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
+		REQUIRE(draw());
+		Image pixels;
+		REQUIRE(canvas.readAsImage(pixels));
+		return pixels;
+	}
+}
+
 TEST_CASE("TextLayoutSelection.reveal_graphemes")
 {
 	CHECK_FALSE(TextLayout{}.drawGraphemes(0));
@@ -733,27 +754,10 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	REQUIRE(layout.glyphs()[1].source == TextRange{ 1, 4 });
 
 	REQUIRE(System::Update());
-	const auto capture = [](const auto& draw)
-	{
-		const RenderTexture canvas{ Size{ 200, 160 }, Palette::Black };
-		REQUIRE(canvas);
-		const ScopedRenderTarget2D target{ canvas };
-		const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
-		const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
-		const ScopedQuadWarp2D warp{ Mat3x3::Identity(), ScopedQuadWarp2D::Target::Set };
-		const ScopedScissorRect2D scissor{ none };
-		const ScopedColorMul2D mul{ 1.0, ScopedColorMul2D::Target::Set };
-		const ScopedColorAdd2D add{ 0.0, ScopedColorAdd2D::Target::Set };
-		const ScopedRenderStates2D states{ BlendState::Default2D, RasterizerState::Default2D, SamplerState::ClampLinear };
-		REQUIRE(draw());
-		Image pixels;
-		REQUIRE(canvas.readAsImage(pixels));
-		return pixels;
-	};
 	const Vec2 origin{ 8, 8 };
 	const auto render = [&](const TextLayout& input, const Optional<size_t> length, const bool byPosition = false)
 	{
-		return capture([&]
+		return CaptureReveal([&]
 		{
 			if (byPosition)
 			{
@@ -799,12 +803,12 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	CHECK(render(split, 4) == render(whole, 4));
 
 	const auto placed = layout(origin);
-	CHECK(all == capture([&] { return placed.draw(); }));
-	CHECK(withButton == capture([&] { return placed.drawGraphemes(8); }));
-	CHECK(mark == capture([&] { return placed.drawUntil({ 11 }); }));
+	CHECK(all == CaptureReveal([&] { return placed.draw(); }));
+	CHECK(withButton == CaptureReveal([&] { return placed.drawGraphemes(8); }));
+	CHECK(mark == CaptureReveal([&] { return placed.drawUntil({ 11 }); }));
 	const ColorF color{ 0.5, 0.7, 0.9 };
-	CHECK(capture([&] { return layout.draw(origin, color); }) == capture([&] { return placed.draw(color); }));
-	CHECK(capture([&] { return layout.drawGraphemes(8, origin, color); }) == capture([&] { return placed.drawUntil({ 10 }, color); }));
+	CHECK(CaptureReveal([&] { return layout.draw(origin, color); }) == CaptureReveal([&] { return placed.draw(color); }));
+	CHECK(CaptureReveal([&] { return layout.drawGraphemes(8, origin, color); }) == CaptureReveal([&] { return placed.drawUntil({ 10 }, color); }));
 
 	const TextLayout truncated{ font, U"あいうえ", { .width = 64, .maxLines = 1 } };
 	REQUIRE(truncated.omittedRange() == TextRange{ 1, 4 });
@@ -818,7 +822,7 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	const TextLayout firstColumn{ font, U"あい", { .direction = vertical } };
 	const TextLayout partial{ font, U"あい\nか\u3099", { .direction = vertical } };
 	REQUIRE(columns.lines().size() == 2);
-	CHECK(render(columns, 2) == capture([&] { return firstColumn.draw(origin.movedBy(firstColumn.width(), 0)); }));
+	CHECK(render(columns, 2) == CaptureReveal([&] { return firstColumn.draw(origin.movedBy(firstColumn.width(), 0)); }));
 	CHECK(render(columns, 2) == render(columns, 4, true));
 	CHECK(render(columns, 5, true) == render(partial, none));
 	CHECK(render(columns, 4) == render(partial, none));
@@ -835,4 +839,39 @@ TEST_CASE("TextLayoutSelection.reveal_graphemes")
 	CHECK(shortened.caretRect(marker->position) == RectF{ 0, 32, shortened.width(), 1 });
 	CHECK(shortened.selectionRects({ 0, 4 }) == Array<RectF>{ { 0, 0, shortened.width(), 32 } });
 	CHECK(shortened.selectedText({ 0, 4 }) == shortened.text());
+}
+
+TEST_CASE("TextLayoutSelection.styled_vertical_reveal")
+{
+	REQUIRE(System::Update());
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	const Font font{ FontMethod::MSDF, 32, 8, Typeface::CJK_Regular_JP };
+	const Vec2 origin{ 12, 8 };
+	const auto text = RichText{}.append(U"あい\nうえお", { .color = Palette::Orange });
+	const TextLayout layout{ font, text, { .characterSpacing = 3, .lineHeightScale = 1.25, .direction = vertical } };
+	REQUIRE(layout.lines().size() == 2);
+	const auto placed = layout(origin);
+	auto prepared = TextStyle::Outline(0, 5, Palette::Red);
+	prepared.characterSpacing = 3;
+	prepared.lineHeightScale = 1.25;
+	const auto reference = [&](const StringView source)
+	{
+		return CaptureReveal([&] { return font(vertical, source).draw(prepared, Anchor::TopLeft, origin, Palette::Orange); });
+	};
+	const Image partial = reference(U"あい\nうえ");
+	const Image full = reference(text.text());
+	CHECK(partial != full);
+
+	// Only the paint changes at draw time. The last visible glyph is inside the second column's run.
+	auto style = prepared;
+	style.characterSpacing = 12;
+	style.lineHeightScale = 2;
+	const TextPosition end{ 5 };
+	CHECK(CaptureReveal([&] { return layout.drawGraphemes(style, 5, origin, Palette::Blue); }) == partial);
+	CHECK(CaptureReveal([&] { return layout.drawUntil(style, end, origin, Palette::Blue); }) == partial);
+	CHECK(CaptureReveal([&] { return placed.drawGraphemes(style, 5, Palette::Blue); }) == partial);
+	CHECK(CaptureReveal([&] { return placed.drawUntil(style, end, Palette::Blue); }) == partial);
+	CHECK(CaptureReveal([&] { return layout.draw(style, origin, Palette::Blue); }) == full);
+	CHECK(CaptureReveal([&] { return placed.draw(style, Palette::Blue); }) == full);
+	CHECK(CaptureReveal([&] { return placed.draw(); }) != full);
 }

@@ -86,6 +86,29 @@ font(offer).draw(Vec2{ 40, 60 });
 
 [描画処理](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)では字形の準備後に、表示中の行ごとに隣接する同じ塗りの範囲をまとめる。文字送りの途中では最後の区間を次のクラスタのペン位置で切る。特に縦書きでは字形の送りに字間を含まないため、この位置が必要になる。装飾で計測領域や当たり判定は変わらない。
 
+### RichText 全体の TextStyle
+
+区間の色やサイズを保ったまま、[TextStyle](../../Siv3D/include/Siv3D/TextStyle.hpp) で MSDF の文字に輪郭・影・発光を付けられる。[文具店の作例](../../Test/Manual/RichTextDecoration.md)では **S** キーで価格、説明文、縦書きの半券の効果を切り替える。画像、カラー絵文字、背景、下線、取り消し線には文字の効果が付かない。
+
+```cpp
+const Font font{ FontMethod::MSDF, 36, 6, Typeface::Bold };
+RichText offer;
+offer.append(U"本日限定　").append(U"800 円", { .color = Palette::Orange, .underline = true });
+const auto label = font(offer);
+const auto style = TextStyle::Outline(0, 4, Palette::Black);
+const RectF area{ 40, 120, 360, 80 };
+
+label.draw(style, Vec2{ 40, 40 });
+if (label.fits(style, area).fits)
+{
+    label.draw(style, area);
+}
+```
+
+[ラベル](#ラベルの配置と再利用)では `region(style, pos)` や `fits(style, area)` に描画と同じスタイルを渡すと、字間と行高倍率を反映した領域を取得できる。輪郭や影のはみ出しは含まない。効果だけ変える場合は同じ配置を再利用する。
+
+[TextLine](../../Siv3D/include/Siv3D/TextLine.hpp) や [TextLayout](../../Siv3D/include/Siv3D/TextLayout.hpp) では、配置時に決めた字間と行高を保つ。`layout.drawGraphemes(style, count, pos)` のように[文字送り](#位置照会と文字送り)の途中で効果を変えても、改行位置や選択範囲は動かない。
+
 ### 右から左に読む文字の連結
 
 RTL の区間に欠字があれば、[Unicode の連結規則](https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-9/)に沿って、主書体のクラスタをまたいで連結する範囲を求める。連結形が既に崩れた主書体の出力では、HarfBuzz の分割フラグが立たないことがある。[Unicode 17 の連結属性](text-boundaries.md#unicode-データの更新)を原文から引くと、母音記号を越えた接続と、ZWNJ や空白による切れ目を区別できる。

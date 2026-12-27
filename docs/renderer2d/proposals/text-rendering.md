@@ -76,19 +76,11 @@ Apple M2、Clang `-Os` で `U"🔑 Score 12 (אבג) سلام 34 円 "` を 65,5
 
 ## RichText の区間装飾
 
-[背景色・下線・取り消し線](../text-line.md#背景色下線取り消し線)を使った[価格と会話文の作例](../../../Test/Manual/RichTextDecoration.md)で、次の 2 段階を検討する。輪郭や影を追加しても、位置・矩形指定や[文字送り](../text-line.md#位置照会と文字送り)で装飾の範囲を保つ。確認項目は [TODO](../../../TODO.md#richtext-の書式) にまとめる。
+[価格と縦書きの作例](../../../Test/Manual/RichTextDecoration.md)で、[全体の効果](../text-line.md#richtext-全体の-textstyle)と[背景色・下線・取り消し線](../text-line.md#背景色下線取り消し線)を組み合わせている。区間別の効果を追加したときも、位置・矩形指定や[文字送り](../text-line.md#位置照会と文字送り)で装飾の範囲を保つ。確認項目は [TODO](../../../TODO.md#richtext-の書式) にまとめる。
 
-### 全体と区間の TextStyle
+### 区間別の TextStyle
 
-まずラベル全体の効果に対応し、続いて区間指定を加える。以下は呼び出し案で、区間のメンバ名と格納方法は未定。
-
-| 使い方 | 呼び出し案 |
-|---|---|
-| ラベル全体に輪郭を付ける | `font(offer).draw(TextStyle::Outline(4), pos)` |
-| 同じラベルを枠内で使い回す | `label.fits(style, area)` と `label.draw(style, area)` |
-| ある語だけ影に切り替える | `message.append(U"黄金の鍵", { .underline = true, .textStyle = TextStyle::Shadow(Vec2{ 3, 3 }) })` |
-
-**全体指定。** [通常文の引数順](../../../Siv3D/include/Siv3D/DrawableText.hpp)に合わせる。ラベル全体の字間と行高倍率は[計測と描画で同じ値](../text-layout.md#矩形のスタイルと効果)を使う。配置済みの行や段落では確定した字間と行高を保つ。通常文の矩形用描画は画像や区間色を扱わないため、[書式付きの描画](../../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)で文字の効果を切り替え、画像、カラー絵文字、区間のアルファ、描画後のシェーダーの復元を確認する。
+全体に輪郭を付けて、ある語だけ影に切り替える呼び出し案は `message.append(U"黄金の鍵", { .underline = true, .textStyle = TextStyle::Shadow(Vec2{ 3, 3 }) })`。区間のメンバ名と格納方法は未定。
 
 **区間指定。** 最初に試す規則は、指定なしなら全体の効果を継承し、指定があればその区間の効果で置き換える。`TextStyle::Default()` で一部だけ効果を外せるかも同じ例で確認する。区間ごとの字間・行高変更、効果の部分的な合成、独自の `ITextEffect` は別途検討する。
 

@@ -28,6 +28,14 @@ namespace
 	static_assert(std::same_as<decltype(RichText{}.append(U"A")), RichText>);
 	static_assert(std::same_as<decltype(RichText{}.append(TextIcon{})), RichText>);
 
+	static_assert(requires(const DrawableRichText& label, const TextStyle& style)
+	{
+		{ label.draw(style, { 40.0, 60.0 }) } -> std::same_as<RectF>;
+		{ label.draw(style, { 40, 60 }, Palette::Black) } -> std::same_as<RectF>;
+		{ label.draw(style, Rect{ 40, 60 }) } -> std::same_as<TextDrawResult>;
+		{ label.fits({}, {}) } -> std::same_as<TextLayoutResult>;
+	});
+
 	Image RenderLayout(const auto& draw)
 	{
 		const RenderTexture canvas{ Size{ 192, 192 }, Palette::Black };
@@ -853,6 +861,89 @@ TEST_CASE("TextLayout.retained_plain_and_rich_labels")
 	CHECK(vertical.draw(area).region == measured.region);
 	CHECK(vertical.draw(TextStyle::Default(), area).fits());
 	CHECK(vertical.fits(TextStyle::Default(), area).region == measured.region);
+}
+
+TEST_CASE("TextLayout.rich_label_style")
+{
+	REQUIRE(System::Update());
+	const Font font{ FontMethod::MSDF, 32, 8, Typeface::CJK_Regular_JP };
+	const String text = U"あいうえ";
+	const auto plain = font(text);
+	const auto label = font(RichText{}.append(text));
+	const RectF area{ 12, 16, 96, 144 };
+	const TextDrawOptions options{ .size = 24, .maxLines = 1 };
+	const ColorF ink{ 0.6, 0.8, 1, 0.75 };
+	const auto outline = TextStyle::Outline(0, 4, Palette::Orange);
+	auto spaced = TextStyle::Shadow(Vec2{ 4, 5 }, Palette::Red);
+	spaced.characterSpacing = 4;
+	auto tall = spaced;
+	tall.lineHeightScale = 1.25;
+
+	// Change only the effect, then the spacing and height independently on the same label.
+	for (const auto& style : { TextStyle::Default(), outline, spaced, tall, outline })
+	{
+		CAPTURE(style.type, style.characterSpacing, style.lineHeightScale);
+		const auto measured = label.fits(style, area, options);
+		CHECK(measured.fits == (style.characterSpacing == 0));
+		CHECK(measured.region == plain.fits(style, area, options).region);
+		CHECK(label.region(style, area.pos) == plain.region(style, 32, area.pos));
+		TextDrawResult expected;
+		const Image pixels = RenderLayout([&] { expected = plain.draw(style, area, options, ink); });
+		const Image actual = RenderLayout([&]
+		{
+			const auto result = label.draw(style, area, options, ink);
+			REQUIRE(result.succeeded());
+			CHECK(result.region == measured.region);
+			CHECK(result.status == expected.status);
+			CHECK(result.omittedRange == expected.omittedRange);
+		});
+		CHECK(actual == pixels);
+	}
+
+	const Vec2 pos = area.pos;
+	const RectF bounds = label.region(tall, pos);
+	const Vec2 base = pos.movedBy(0, font.ascender());
+	CHECK(label.regionAt(tall, bounds.center()) == bounds);
+	CHECK(label.regionBase(tall, base) == bounds);
+	const Image expected = RenderLayout([&] { plain.draw(tall, pos, ink); });
+	CHECK(RenderLayout([&] { CHECK(label.draw(tall, pos, ink) == bounds); }) == expected);
+	CHECK(RenderLayout([&] { CHECK(label.draw(tall, pos.x, pos.y, ink) == bounds); }) == expected);
+	CHECK(RenderLayout([&] { CHECK(label.drawAt(tall, bounds.center(), ink) == bounds); }) == expected);
+	CHECK(RenderLayout([&] { CHECK(label.drawBase(tall, base, ink) == bounds); }) == expected);
+	CHECK(label.region(pos) == plain.region(pos));
+}
+
+TEST_CASE("TextLayout.rich_style_mixed_runs")
+{
+	REQUIRE(System::Update());
+	const Font font{ FontMethod::MSDF, 32, 8, Typeface::CJK_Regular_JP };
+	const Font other{ FontMethod::MSDF, 64, 8, Typeface::CJK_Regular_JP };
+	const Image image{ 8, 8, Palette::Blue };
+	const TextIcon icon{ image, U"key", { .height = 0.5, .advance = 1.25 } };
+	const TextSpanStyle badge{ .underline = Palette::Gold, .backgroundColor = Color{ Palette::Green, 128 } };
+	const ColorF accent{ Palette::Orange, 0.5 }, body{ Palette::Skyblue, 0.8 };
+	const auto text = RichText{}.append(U"あ").append(U"い", { .font = other, .size = 24, .color = accent })
+		.append(icon, badge).append(U"う");
+	const auto label = font(text);
+	const RectF area{ 16, 20, 160, 128 };
+	const Vec2 base = area.pos.movedBy(0, font.ascender());
+	const auto style = TextStyle::OutlineShadow(0, 3, Palette::Red, Vec2{ 3, 4 }, Palette::White);
+	REQUIRE(label.fits(style, area).fits);
+	CHECK(label.fits(style, area).region == label.region(area.pos));
+	CHECK_FALSE(font.getTexture());
+	CHECK_FALSE(other.getTexture());
+
+	// Each MSDF face uses its own base size. The inline image and decorations keep their normal colors.
+	const Image expected = RenderLayout([&]
+	{
+		font(U"あ").drawBase(style, base, body);
+		other(U"い").drawBase(style, 24, base.movedBy(32, 0), ColorF{ accent, (accent.a * body.a) });
+		font(RichText{}.append(icon, badge)).drawBase(base.movedBy(56, 0), body);
+		font(U"う").drawBase(style, base.movedBy(96, 0), body);
+	});
+	CHECK(RenderLayout([&] { REQUIRE(label.draw(style, area, body).fits()); }) == expected);
+	CHECK(RenderLayout([&] { label.draw(style, area.pos, body); }) == expected);
+	CHECK(RenderLayout([&] { label.draw(area.pos, body); }) != expected);
 }
 
 TEST_CASE("TextLayout.retained_relative_span_size")

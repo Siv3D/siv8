@@ -5712,6 +5712,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\DrawableText.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\DrawableRichText.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\DrawableText.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
@@ -6814,6 +6817,9 @@
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextLayoutResult.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextLine.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\ThirdParty\miniaudio\miniaudio.h">

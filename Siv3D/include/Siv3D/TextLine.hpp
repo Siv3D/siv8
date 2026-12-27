@@ -214,6 +214,20 @@ namespace s3d
 		/// @return draw() と同じ成否
 		bool drawBase(Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 配置を保って行の文字全体に TextStyle を適用します。
+		/// @param style 文字の描画効果。字間と行高倍率は配置済みの行には反映しません。
+		/// @param pos 行の左上
+		/// @param color 本文色。アルファは全区間に乗算します。
+		/// @return draw() と同じ成否
+		/// @anchor prepared_text_style
+		/// @remark 輪郭・影・発光は MSDF の文字が対象です。画像、背景、下線、取り消し線には効果を付けません。
+		/// カスタムシェーダーは通常の文字とカラー絵文字でそれぞれ TextStyle の指定に従います。
+		bool draw(const std::same_as<TextStyle> auto& style, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+
+		/// @brief ベースラインを指定し、配置を保って行の文字全体に TextStyle を適用します。
+		/// @see @ref prepared_text_style "配置済みの文字のスタイル"
+		bool drawBase(const std::same_as<TextStyle> auto& style, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+
 	private:
 
 		friend class CFont;
@@ -227,5 +241,9 @@ namespace s3d
 		double m_ascender = 0;
 		double m_descender = 0;
 		bool m_valid = false;
+
+		bool drawBaseImpl(Vec2 pos, const ColorF& color, const TextStyle* style) const;
 	};
 }
+
+# include "detail/TextLine.ipp"

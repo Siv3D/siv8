@@ -1,6 +1,7 @@
 # Seaside stationery
 
-Check span backgrounds, underlines and strikethroughs on a shop flyer.
+Check how a whole-text style combines with span backgrounds, underlines
+and strikethroughs on a shop flyer.
 The offer uses a retained label, the description reveals a paragraph and the
 tear-off slip shows the same decorations in vertical text.
 
@@ -12,7 +13,10 @@ tear-off slip shows the same decorations in vertical text.
    from the repository root. Use `python` on Windows.
 2. Press **Space** to replay or finish the reveal. Press **W** during the
    reveal to switch between wide and narrow paragraphs.
-3. Hold **F** to fade the decorated text. Check the edges of the highlights
+3. Press **S** to cycle through plain text, a gold outline, a soft blue
+   shadow and a white rounded outline with a teal shadow. The lower-right
+   caption names the selected style.
+4. Hold **F** to fade the decorated text. Check the edges of the highlights
    at both widths and at both opacities.
 
 ## Expected results
@@ -30,6 +34,11 @@ tear-off slip shows the same decorations in vertical text.
 - Read the slip from right to left. The old date has a red strike through
   the centre and an underline on the right. The new date has a teal
   underline on the right. Both highlights fill the column width.
+- The selected style affects the letters and numerals in the price,
+  description and vertical slip, including the larger bold words. Switching
+  styles preserves the text colours and line breaks. The backgrounds and
+  rules keep their original edges. Check for clipped shadows around 800
+  and 白い灯台. The shop name, title and stamp stay plain.
 - Holding **F** fades the text, its lines and its highlights together.
   The surrounding paper and the shop name stay the same.
 
@@ -37,6 +46,7 @@ tear-off slip shows the same decorations in vertical text.
 
 ```cpp
 # include <Siv3D.hpp>
+# include <array>
 
 void Main()
 {
@@ -47,13 +57,28 @@ void Main()
 	const Color yellow{ 255, 196, 35, 116 }, blue{ 81, 192, 219, 78 };
 	Scene::SetBackground(sea);
 
-	const Font body{ FontMethod::MSDF, 28 };
-	const Font bold{ FontMethod::MSDF, 42, Typeface::Bold };
+	// Leave room in the glyph atlas for the offset and the blur.
+	const Font body{ FontMethod::MSDF, 28, 7 };
+	const Font bold{ FontMethod::MSDF, 42, 7, Typeface::Bold };
 	const Font small{ 19, Typeface::Bold };
 	const auto shop = small(U"潮風文具店");
 	const auto title = bold(U"海辺のレターセット");
 	const auto stamp = small(U"延長");
-	const auto keys = small(U"Space   文字送り・全文表示　　 W   行幅の切り替え　　 F   半透明");
+	const auto keys = small(U"Space   文字送り・全文表示　　 W   行幅　　 F   半透明　　 S   効果を切り替え");
+
+	struct Preset
+	{
+		TextStyle style;
+		DrawableText caption;
+	};
+	const ColorF gold{ U"#F9BE56" };
+	const std::array presets{
+		Preset{ TextStyle::Default(), small(U"標準") },
+		Preset{ TextStyle::Outline(0, 3.5, gold), small(U"輪郭") },
+		Preset{ TextStyle::SoftShadow({ 4, 7 }, 5, ink.withAlpha(0.55)), small(U"柔らかい影") },
+		Preset{ TextStyle::RoundOutlineShadow(0, 4, Palette::White, { 4, 7 }, sea.withAlpha(0.55)), small(U"丸い輪郭と影") },
+	};
+	size_t mode = 0;
 
 	RichText offer;
 	offer.append(U"1,200 円", { .strikethrough = red })
@@ -85,6 +110,8 @@ void Main()
 	bool compact = false;
 	while (System::Update())
 	{
+		if (KeyS.down()) { mode = (mode + 1) % presets.size(); }
+		const auto& [style, caption] = presets[mode];
 		if (KeyW.down())
 		{
 			compact = not compact;
@@ -116,14 +143,15 @@ void Main()
 		shop.draw(Anchor::MiddleLeft, 155, 101, teal);
 		Line{ 104, 138, 730, 138 }.draw(2, sea.withAlpha(0.18));
 		title.drawBase(104, 208, ink);
-		price.drawBase(Vec2{ 104, 287 }, colour);
-		description.drawGraphemes(count, Vec2{ 104, 346 }, colour);
+		price.drawBase(style, Vec2{ 104, 287 }, colour);
+		description.drawGraphemes(style, count, Vec2{ 104, 346 }, colour);
 
-		slip.draw(Vec2{ 907 - slip.width() / 2, 110 }, colour);
+		slip.draw(style, Vec2{ 907 - slip.width() / 2, 110 }, colour);
 		Circle{ 907, 483, 38 }.drawFrame(2, red);
 		Circle{ 907, 483, 33 }.drawFrame(1, red);
 		stamp.drawAt(907, 483, red);
-		keys.drawAt(540, 628, paper);
+		keys.draw(Anchor::MiddleLeft, 54, 628, paper);
+		caption.draw(Anchor::MiddleRight, 1026, 628, gold);
 	}
 }
 ```

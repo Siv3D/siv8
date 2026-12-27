@@ -411,6 +411,14 @@ namespace s3d
 		/// @return 描画できた場合は true。無効な配置や字形画像の準備に失敗した場合は false
 		bool draw(Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 配置を保って段落の文字全体に TextStyle を適用します。
+		/// @param style 文字の描画効果。字間と行高倍率には構築時の TextLayoutOptions を使います。
+		/// @param pos 配置領域の左上
+		/// @param color 本文色。アルファは全区間に乗算します。
+		/// @return draw() と同じ成否
+		/// @see @ref prepared_text_style "配置済みの文字のスタイル"
+		bool draw(const std::same_as<TextStyle> auto& style, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+
 		/// @brief 配置と行末を保ったまま先頭から指定した書記素数までを描画します。
 		/// @param graphemeCount 原文の先頭から数える書記素数。挿入画像と CRLF もそれぞれ 1 個です。
 		/// @param pos 配置領域の左上
@@ -420,6 +428,10 @@ namespace s3d
 		/// 0 なら何も描かず、graphemes().size() 以上なら draw() と同じ表示になります。
 		bool drawGraphemes(size_t graphemeCount, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
+		/// @brief 配置を保って指定した書記素数までの文字に TextStyle を適用して描画します。
+		/// @see @ref prepared_text_style "配置済みの文字のスタイル"
+		bool drawGraphemes(const std::same_as<TextStyle> auto& style, size_t graphemeCount, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+
 		/// @brief 配置と行末を保ったまま先頭から原文の指定位置の手前までを描画します。
 		/// @param until 原文上の位置。折り返し位置でのキャレットの向きは表示に影響しません。
 		/// @param pos 配置領域の左上
@@ -427,6 +439,10 @@ namespace s3d
 		/// @return draw() と同じ成否
 		/// @remark `drawGraphemes(graphemeCountBefore(until), pos, color)` と同じ表示です。
 		bool drawUntil(TextPosition until, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
+
+		/// @brief 配置を保って原文の until の手前までの文字に TextStyle を適用して描画します。
+		/// @see @ref prepared_text_style "配置済みの文字のスタイル"
+		bool drawUntil(const std::same_as<TextStyle> auto& style, TextPosition until, Vec2 pos = Vec2{ 0, 0 }, const ColorF& color = Palette::White) const;
 
 	private:
 
@@ -448,6 +464,10 @@ namespace s3d
 		void init(const Font& font, StringView text, Array<TextSpan> spans, const TextLayoutOptions& options);
 
 		bool arrange(const TextLayoutConstraints& limits);
+
+		bool drawImpl(Vec2 pos, const ColorF& color, const TextStyle* style) const;
+
+		bool drawGraphemesImpl(size_t graphemeCount, Vec2 pos, const ColorF& color, const TextStyle* style) const;
 
 		void selectionRectsAt(TextRange range, Array<RectF>& dst, Vec2 origin) const;
 	};
@@ -492,13 +512,25 @@ namespace s3d
 		/// @see TextLayout::draw()
 		bool draw(const ColorF& color = Palette::White) const;
 
+		/// @brief 指定位置で TextStyle を適用して描画します。
+		/// @see TextLayout::draw()
+		bool draw(const std::same_as<TextStyle> auto& style, const ColorF& color = Palette::White) const;
+
 		/// @brief 指定位置で先頭から指定した書記素数までを描画します。
 		/// @see TextLayout::drawGraphemes()
 		bool drawGraphemes(size_t graphemeCount, const ColorF& color = Palette::White) const;
 
+		/// @brief 指定位置で TextStyle を適用して描画します。
+		/// @see TextLayout::drawGraphemes()
+		bool drawGraphemes(const std::same_as<TextStyle> auto& style, size_t graphemeCount, const ColorF& color = Palette::White) const;
+
 		/// @brief 指定位置で先頭から原文上の until の手前までを描画します。
 		/// @see TextLayout::drawUntil()
 		bool drawUntil(TextPosition until, const ColorF& color = Palette::White) const;
+
+		/// @brief 指定位置で TextStyle を適用して描画します。
+		/// @see TextLayout::drawUntil()
+		bool drawUntil(const std::same_as<TextStyle> auto& style, TextPosition until, const ColorF& color = Palette::White) const;
 
 	private:
 

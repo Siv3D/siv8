@@ -36,6 +36,14 @@ namespace s3d
 	class TextLayout;
 	class PixelShader;
 
+	struct TextLineDrawOptions
+	{
+		const TextStyle* style = nullptr;
+		const PixelShader* msdfShader = nullptr; // Print 用
+		ReadingDirection direction = ReadingDirection::LeftToRight;
+		size_t visibleGlyphCount = std::dynamic_extent;
+	};
+
 	class SIV3D_NOVTABLE ISiv3DFont
 	{
 	public:
@@ -211,8 +219,7 @@ namespace s3d
 		virtual bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs) = 0;
 
 		virtual bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
-			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const PixelShader* msdfShader = nullptr,
-			ReadingDirection direction = ReadingDirection::LeftToRight, size_t visibleGlyphCount = std::dynamic_extent) = 0;
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const TextLineDrawOptions& options = {}) = 0;
 
 		[[nodiscard]]
 		virtual bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) = 0;

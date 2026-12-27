@@ -48,9 +48,11 @@
 
 字形だけを取り出すときは `font.getResolvedGlyphs(text, { .direction = rtl, .ligatures = EnableLigatures::No })` のように指定する。`getGlyphs()`、`generatePolygonGlyphs()`、`preload()` も同じ `GlyphOptions` を第 2 引数に取り、`generateOutlineGlyphs()` では `CloseRing` の後に置く。主書体の字形だけを調べるときは `font.getResolvedGlyphs(text, {}, EnableFontFallback::No)` が使える。制御文字は UTF-32 の要素ごとに 1 件あり、画像・輪郭・多角形は空になる。画像生成を伴う取得は描画に必要なときだけ行う。
 
-位置指定では同じラベルを異なるサイズや字間で使う場合、位置や色を変える場合も字形形成を繰り返さない。行の高さと基線は主書体が基準。代替書体、カーニング、結合記号の位置補正を[効果付き描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)と[輪郭・多角形](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で共有する。画像の余白は幅に含めない。描画時に表示する字形を担当書体ごとに準備するので、計測後も `font.getTexture()` は空のことがある。
+通常文の位置指定では同じラベルを異なるサイズや字間で使う場合、位置や色を変える場合も字形形成を繰り返さない。行の高さと基線は主書体が基準。代替書体、カーニング、結合記号の位置補正を[効果付き描画](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp)と[輪郭・多角形](../../Siv3D/src/Siv3D/DrawableText/SivDrawableText.cpp)で共有する。画像の余白は幅に含めない。描画時に表示する字形を担当書体ごとに準備するので、計測後も `font.getTexture()` は空のことがある。
 
-矩形版はすべて [TextLayout の段落配置](text-line.md#ラベルの配置と再利用)を使う。明示的な RTL は描画せず失敗を返す。通常文の `draw(style, area, options, effect)` でも禁則・文節境界・行数上限・省略を指定できる。同じ `style` と `options` を `fits(style, area, options)` に渡すと描画前に計測できる。位置指定では LF が改行、段落では単独 CR も改行になる。
+[RichText のラベル](text-line.md#richtext-全体の-textstyle)では位置指定にも段落配置を使う。明示改行だけで組んだ直近の配置を保持し、字間か行高倍率が変わると新しく組み直す。輪郭や影を切り替えるときは[通常文と共通のシェーダー管理](../../Siv3D/src/Siv3D/Font/DrawableTextDrawing.hpp)を使い、区間ごとの書体の基本サイズに合わせて MSDF の定数を更新する。
+
+矩形版はすべて [TextLayout の段落配置](text-line.md#ラベルの配置と再利用)を使う。明示的な RTL は描画せず失敗を返す。通常文の `draw(style, area, options, effect)` でも禁則・文節境界・行数上限・省略を指定できる。同じ `style` と `options` を `fits(style, area, options)` に渡すと描画前に計測できる。通常文の位置指定では LF が改行、段落では単独 CR も改行になる。
 
 ### グリフの生成と再利用
 

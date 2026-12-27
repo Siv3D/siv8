@@ -494,10 +494,18 @@ TEST_CASE("MSDFFont.nested_effect_restores_style")
 	{
 		DrawableText other;
 		TextStyle style;
+		const TextLine* prepared = nullptr;
 
 		void draw(const TextureRegion& region, const GlyphContext& context) const override
 		{
-			other.draw(style, 96, 12);
+			if (prepared)
+			{
+				REQUIRE(prepared->draw(style, Vec2{ 96, 12 }));
+			}
+			else
+			{
+				other.draw(style, 96, 12);
+			}
 			region.draw(context.pos);
 		}
 	};
@@ -513,6 +521,50 @@ TEST_CASE("MSDFFont.nested_effect_restores_style")
 	});
 	const Image actual = RenderMSDF(size, [&] { label.draw(outerStyle, 12, 12, effect); });
 	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+
+	const TextLine prepared{ inner, U"B" };
+	effect.prepared = &prepared;
+	const Image nested = RenderMSDF(size, [&] { label.draw(outerStyle, 12, 12, effect); });
+	CHECK_THAT(nested, s3d::ImageDrawingTest::ImageEquals(reference));
+}
+
+TEST_CASE("MSDFFont.prepared_line_custom_shaders")
+{
+	if (not Font::IsAvailable(Typeface::ColorEmoji))
+	{
+		return;
+	}
+	const Font font{ FontMethod::MSDF, 40, Typeface::Regular };
+	REQUIRE(font.addFallback(Font{ 32, Typeface::ColorEmoji }));
+	const Image blue{ 8, 8, Palette::Blue };
+	const TextIcon icon{ blue, U"button" };
+	const TextLine line{ font, RichText{}.append(U"A🌙B").append(icon, { .backgroundColor = Palette::Red }) };
+	REQUIRE(line.runs().size() == 4);
+	const auto& button = line.runs().back();
+	const Vec2 base{ 12, 64 };
+	constexpr Size size{ 224, 96 };
+	// Shape2D paints the entire quad. Only the selected kind of glyph should lose its texture.
+	const auto& custom = SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Shape2D);
+	for (const auto& style : { TextStyle::CustomTextFontShader(), TextStyle::CustomColorFontShader() })
+	{
+		CAPTURE(style.type);
+		const Image expected = RenderMSDF(size, [&]
+		{
+			RectF{ base.x + button.pen.x, base.y - line.ascender(), button.advance.x, line.height() }.draw(Palette::Red);
+			{
+				const ScopedCustomShader2D shader{ custom };
+				font(U"A🌙B").drawBase(style, base, Palette::Green);
+			}
+			icon.drawBase(button.size, (base + button.pen), Palette::Green);
+		});
+		const Image actual = RenderMSDF(size, [&]
+		{
+			const ScopedCustomShader2D shader{ custom };
+			REQUIRE(line.drawBase(style, base, Palette::Green));
+			CHECK(Graphics2D::GetCustomPixelShader() == custom);
+		});
+		CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(expected));
+	}
 }
 
 TEST_CASE("MSDFFont.paragraph_effect_preserves_outer_layout")

@@ -22,11 +22,44 @@ namespace s3d
 {
 	class FontData;
 	class GlyphCacheManager;
+	struct FontFaceInfo;
 	struct ITextEffect;
 	struct ResolvedGlyph;
 	struct TextStyle;
 	struct TextLineGlyph;
 	struct TextRange;
+
+	struct GlyphShader
+	{
+		const PixelShader* ps = nullptr;
+		int32 msdfBaseSize = 0;
+	};
+
+	// 通常文と書式付きの描画で、書体の切り替えと入れ子の効果からの復帰を共有する。
+	class TextShaderState
+	{
+	public:
+
+		explicit TextShaderState(const TextStyle& style) noexcept
+			: m_style{ style } {}
+
+		~TextShaderState();
+
+		[[nodiscard]]
+		GlyphShader select(const FontFaceInfo& info) const;
+
+		void bind(GlyphShader shader);
+
+		void reset();
+
+	private:
+
+		const TextStyle& m_style;
+		Optional<ScopedCustomShader2D> m_shader;
+		const PixelShader* m_activeShader = nullptr;
+		const TextShaderState* m_previousMSDF = nullptr;
+		int32 m_msdfBaseSize = 0;
+	};
 
 	// 描画 1 回分の状態。表示する字形を cache し、upload に成功してから順に draw する。
 	class DrawableTextDrawing
@@ -35,8 +68,6 @@ namespace s3d
 
 		DrawableTextDrawing(FontData& primary, const TextStyle& style, double size, const ITextEffect& effect,
 			ReadingDirection direction, int32 totalGlyphCount);
-
-		~DrawableTextDrawing();
 
 		[[nodiscard]]
 		bool cache(const ResolvedGlyph& glyph);
@@ -57,13 +88,12 @@ namespace s3d
 		{
 			FontData* data = nullptr;
 			GlyphCacheManager* atlas = nullptr;
-			const PixelShader* shader = nullptr;
+			GlyphShader shader;
 			Optional<TextureRegion> region;
 			Vec2 invSize{};
 			double scale = 1.0;
 			double height = 0.0;
 			double ascender = 0.0;
-			int32 msdfBaseSize = 0;
 			bool snap = false;
 			bool color = false;
 			bool verticalCOLRv1 = false;
@@ -75,14 +105,10 @@ namespace s3d
 
 		Face m_primary;
 		Array<Face> m_fallbacks;
-		const TextStyle& m_style;
 		const ITextEffect& m_effect;
 		double m_size;
 		ReadingDirection m_direction;
 		int32 m_totalGlyphCount;
-		Optional<ScopedCustomShader2D> m_shader;
-		const PixelShader* m_activeShader = nullptr;
-		const DrawableTextDrawing* m_previousMSDF = nullptr;
-		int32 m_msdfBaseSize = 0;
+		TextShaderState m_shaders;
 	};
 }

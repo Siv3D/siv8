@@ -1102,6 +1102,12 @@ namespace s3d
 
 	bool TextLayout::draw(const Vec2 pos, const ColorF& color) const
 	{
-		return (m_prepared && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, m_lines, pos, color, nullptr, readingDirection()));
+		return drawImpl(pos, color, nullptr);
+	}
+
+	bool TextLayout::drawImpl(const Vec2 pos, const ColorF& color, const TextStyle* const style) const
+	{
+		return (m_prepared && SIV3D_ENGINE(Font)->drawTextLines(m_runs, m_glyphs, m_lines, pos, color,
+			{ .style = style, .direction = readingDirection() }));
 	}
 }

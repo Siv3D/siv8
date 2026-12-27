@@ -41,7 +41,7 @@ namespace s3d
 		}
 
 		// エフェクトから別の DrawableText を描く場合、シェーダの復元だけでは外側の定数は戻らない。
-		thread_local const DrawableTextDrawing* ActiveMSDFDrawing = nullptr;
+		thread_local const TextShaderState* ActiveMSDFDrawing = nullptr;
 
 		// 文字送りでは末尾の区間の途中までが渡される。準備と描画に同じ字形列を使う。
 		[[nodiscard]]
@@ -208,20 +208,69 @@ namespace s3d
 
 	DrawableTextDrawing::DrawableTextDrawing(FontData& primary, const TextStyle& style, const double size, const ITextEffect& effect,
 		const ReadingDirection direction, const int32 totalGlyphCount)
-		: m_style{ style }
-		, m_effect{ effect }
+		: m_effect{ effect }
 		, m_size{ size }
 		, m_direction{ direction }
 		, m_totalGlyphCount{ totalGlyphCount }
+		, m_shaders{ style }
 	{
 		m_primary.data = &primary;
 	}
 
-	DrawableTextDrawing::~DrawableTextDrawing()
+	TextShaderState::~TextShaderState()
 	{
+		reset();
+	}
+
+	GlyphShader TextShaderState::select(const FontFaceInfo& info) const
+	{
+		GlyphShader shader;
+		const auto custom = (info.properties.hasColor ? TextStyle::Type::CustomColorFontShader : TextStyle::Type::CustomTextFontShader);
+		if (m_style.type != custom)
+		{
+			shader.ps = &SIV3D_ENGINE(Font)->getFontShader(info.renderingMethod, m_style.type);
+		}
+		if ((info.renderingMethod == FontMethod::MSDF) && (not info.properties.hasColor) && (m_style.type != TextStyle::Type::Default))
+		{
+			shader.msdfBaseSize = info.baseSize;
+		}
+		return shader;
+	}
+
+	void TextShaderState::bind(const GlyphShader shader)
+	{
+		if (shader.ps != m_activeShader)
+		{
+			if (shader.ps)
+			{
+				m_shader.emplace(*shader.ps);
+			}
+			else
+			{
+				m_shader.reset(); // 呼び出し側のカスタムシェーダに戻す
+			}
+			m_activeShader = shader.ps;
+		}
+		if (shader.msdfBaseSize && (shader.msdfBaseSize != m_msdfBaseSize))
+		{
+			if (not m_msdfBaseSize)
+			{
+				m_previousMSDF = ActiveMSDFDrawing;
+				ActiveMSDFDrawing = this;
+			}
+			m_msdfBaseSize = shader.msdfBaseSize;
+			Graphics2D::SetMSDFParameters(m_style, m_msdfBaseSize);
+		}
+	}
+
+	void TextShaderState::reset()
+	{
+		m_shader.reset();
+		m_activeShader = nullptr;
 		if (m_msdfBaseSize)
 		{
 			ActiveMSDFDrawing = m_previousMSDF;
+			m_msdfBaseSize = 0;
 			if (m_previousMSDF)
 			{
 				Graphics2D::SetMSDFParameters(m_previousMSDF->m_style, m_previousMSDF->m_msdfBaseSize);
@@ -266,15 +315,7 @@ namespace s3d
 		face.snap = ((info.renderingMethod == FontMethod::Bitmap) && (m_size == info.baseSize));
 		face.color = info.properties.hasColor;
 		face.verticalCOLRv1 = ((m_direction == ReadingDirection::TopToBottom) && info.properties.isCOLRv1);
-		const auto custom = (face.color ? TextStyle::Type::CustomColorFontShader : TextStyle::Type::CustomTextFontShader);
-		if (m_style.type != custom)
-		{
-			face.shader = &SIV3D_ENGINE(Font)->getFontShader(info.renderingMethod, m_style.type);
-		}
-		if ((info.renderingMethod == FontMethod::MSDF) && (not face.color) && (m_style.type != TextStyle::Type::Default))
-		{
-			face.msdfBaseSize = info.baseSize;
-		}
+		face.shader = m_shaders.select(info);
 	}
 
 	bool DrawableTextDrawing::upload()
@@ -348,28 +389,7 @@ namespace s3d
 	void DrawableTextDrawing::drawGlyph(Face& face, const GlyphIndex glyphIndex, const int32 index, const TextRange source,
 		Vec2 origin, const double top, const double bottom)
 	{
-		if (face.shader != m_activeShader)
-		{
-			if (face.shader)
-			{
-				m_shader.emplace(*face.shader);
-			}
-			else
-			{
-				m_shader.reset(); // 呼び出し側のカスタムシェーダに戻す
-			}
-			m_activeShader = face.shader;
-		}
-		if (face.msdfBaseSize && (face.msdfBaseSize != m_msdfBaseSize))
-		{
-			if (not m_msdfBaseSize)
-			{
-				m_previousMSDF = ActiveMSDFDrawing;
-				ActiveMSDFDrawing = this;
-			}
-			m_msdfBaseSize = face.msdfBaseSize;
-			Graphics2D::SetMSDFParameters(m_style, m_msdfBaseSize);
-		}
+		m_shaders.bind(face.shader);
 
 		const auto& cached = face.atlas->get(glyphIndex, Horizontal);
 		auto& region = *face.region;
@@ -475,20 +495,19 @@ namespace s3d
 	}
 
 	bool CFont::drawTextLines(const std::span<const TextLineRun> allRuns, const std::span<const TextLineGlyph> allGlyphs,
-		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const PixelShader* msdfShader,
-		const ReadingDirection direction, const size_t visibleGlyphCount)
+		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const TextLineDrawOptions& options)
 	{
 		// Print は画面に残った行だけを渡す。区間と字形の添字は元の段落のまま参照する。
 		const size_t firstRun = (lines.empty() ? 0 : lines.front().firstRun);
 		const auto runs = allRuns.subspan(firstRun);
-		const auto glyphs = allGlyphs.first(Min(visibleGlyphCount, allGlyphs.size()));
+		const auto glyphs = allGlyphs.first(Min(options.visibleGlyphCount, allGlyphs.size()));
 		DecorationLayers layers;
 		if (not prepareTextRuns(runs, glyphs, layers))
 		{
 			return false;
 		}
 
-		const bool vertical = (direction == ReadingDirection::TopToBottom);
+		const bool vertical = (options.direction == ReadingDirection::TopToBottom);
 		Optional<PixelShader> previousPS;
 		const ScopeExit restore{ [&]
 		{
@@ -517,8 +536,9 @@ namespace s3d
 			}
 		}
 
-		Optional<ScopedCustomShader2D> shader;
-		const PixelShader* active = nullptr;
+		static constexpr TextStyle DefaultStyle{};
+		const auto& style = (options.style ? *options.style : DefaultStyle);
+		TextShaderState shaders{ style };
 		Vec2 baseline = pos;
 		size_t nextLine = 0;
 		for (size_t i = 0; i < runs.size(); ++i)
@@ -535,14 +555,23 @@ namespace s3d
 				continue;
 			}
 
-			const FontMethod method = (font.info ? font.info->renderingMethod : FontMethod::Bitmap);
-			const auto& ps = ((msdfShader && (method == FontMethod::MSDF)) ? *msdfShader
-				: m_shader->getFontShader(method, TextStyle::Type::Default));
-			if (active != &ps)
+			GlyphShader shader;
+			if (font.info && (style.type != TextStyle::Type::Default))
 			{
-				shader.emplace(ps);
-				active = &ps;
+				shader = shaders.select(*font.info);
+				// 装飾用に解除していた呼び出し側のシェーダーは、指定した種類の文字だけに適用する。
+				if ((not shader.ps) && previousPS)
+				{
+					shader.ps = &*previousPS;
+				}
 			}
+			else
+			{
+				const FontMethod method = (font.info ? font.info->renderingMethod : FontMethod::Bitmap);
+				shader.ps = ((options.msdfShader && (method == FontMethod::MSDF)) ? options.msdfShader
+					: &m_shader->getFontShader(method, TextStyle::Type::Default));
+			}
+			shaders.bind(shader);
 
 			// RGB は区間の指定を優先し、描画時のアルファで本文と強調部分を一緒にフェードする。
 			const ColorF runColor = RunColor(run, color);
@@ -563,7 +592,7 @@ namespace s3d
 			}
 		}
 
-		shader.reset();
+		shaders.reset();
 		if (layers.underline)
 		{
 			DrawDecorations(DecorationLayer::Underline, allRuns, lines, pos, color, vertical, visibleEnd);
