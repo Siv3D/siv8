@@ -12,11 +12,6 @@
 
 namespace
 {
-	Bezier3 Straight(const Vec2 a, const Vec2 b)
-	{
-		return Bezier3::FromHermite(a, (b - a), b, (b - a));
-	}
-
 	void CheckPoint(const Vec2 actual, const Vec2 expected, const double error = 1e-7)
 	{
 		CHECK(actual.distanceFrom(expected) <= error);
@@ -73,9 +68,9 @@ TEST_CASE("Spline2D.EmptyAndInvalidInput")
 	CHECK(Spline2D::FromCatmullRom(same).isEmpty());
 	CHECK_THROWS_AS(Spline2D::FromCatmullRom(same, CloseRing::Yes), std::invalid_argument);
 	CHECK_THROWS_AS(Spline2D::FromCatmullRom({}, CloseRing::Yes), std::invalid_argument);
-	const Array<Bezier3> disconnected{ Straight({ 0, 0 }, { 1, 0 }), Straight({ 2, 0 }, { 3, 0 }) };
+	const Array<Bezier3> disconnected{ Bezier3::FromLine({ 0, 0 }, { 1, 0 }), Bezier3::FromLine({ 2, 0 }, { 3, 0 }) };
 	CHECK_THROWS_AS(Spline2D::FromBezierSegments(disconnected), std::invalid_argument);
-	const Array<Bezier3> open{ Straight({ 0, 0 }, { 1, 0 }) };
+	const Array<Bezier3> open{ Bezier3::FromLine({ 0, 0 }, { 1, 0 }) };
 	CHECK_THROWS_AS(Spline2D::FromBezierSegments(open, CloseRing::Yes), std::invalid_argument);
 	LineString output{ { 9, 8 }, { 7, 6 } };
 	const LineString saved = output;
@@ -141,7 +136,7 @@ TEST_CASE("Spline2D.CatmullRom.ClosedAndRepeatedKnots")
 
 TEST_CASE("Spline2D.ClosestBoundsAndReverse")
 {
-	const Array<Bezier3> curves{ Straight({ 0, 0 }, { 10, 0 }), Straight({ 10, 0 }, { 10, 20 }) };
+	const Array<Bezier3> curves{ Bezier3::FromLine({ 0, 0 }, { 10, 0 }), Bezier3::FromLine({ 10, 0 }, { 10, 20 }) };
 	const auto spline = Spline2D::FromBezierSegments(curves);
 	const Optional<SplineClosestPoint2D> nearest = spline.computeClosestPoint({ 13, 7 });
 	REQUIRE(nearest);
@@ -224,8 +219,8 @@ TEST_CASE("Spline2D.FlatteningAndStorageReuse")
 TEST_CASE("Spline2DMeasure.DistanceModesAndZeroLengthSegments")
 {
 	const Array<Bezier3> curves{
-		Straight({ 0, 0 }, { 0, 0 }), Straight({ 0, 0 }, { 10, 0 }),
-		Straight({ 10, 0 }, { 10, 0 }), Straight({ 10, 0 }, { 110, 0 }), Straight({ 110, 0 }, { 110, 0 })
+		Bezier3::FromLine({ 0, 0 }, { 0, 0 }), Bezier3::FromLine({ 0, 0 }, { 10, 0 }),
+		Bezier3::FromLine({ 10, 0 }, { 10, 0 }), Bezier3::FromLine({ 10, 0 }, { 110, 0 }), Bezier3::FromLine({ 110, 0 }, { 110, 0 })
 	};
 	const Spline2DMeasure measure{ Spline2D::FromBezierSegments(curves) };
 	CHECK(Abs(measure.length() - 110) < 1e-10);
@@ -247,7 +242,7 @@ TEST_CASE("Spline2DMeasure.DistanceModesAndZeroLengthSegments")
 	CHECK(measure.locationAtDistance(-std::numeric_limits<double>::epsilon(), DistanceMode::Wrap) == SplineLocation{ 0, 0 });
 	CHECK_THROWS_AS(measure.distanceAt({ 5, 0 }), std::out_of_range);
 
-	const Array<Bezier3> constant{ Straight({ 7, 9 }, { 7, 9 }) };
+	const Array<Bezier3> constant{ Bezier3::FromLine({ 7, 9 }, { 7, 9 }) };
 	const Spline2DMeasure zero{ Spline2D::FromBezierSegments(constant, CloseRing::Yes) };
 	CHECK(zero.length() == 0);
 	CHECK(not zero.isEmpty());
@@ -268,7 +263,7 @@ TEST_CASE("Spline2DMeasure.DistanceModesAndZeroLengthSegments")
 TEST_CASE("Spline2DMeasure.SampleAtDistance")
 {
 	const Array<Bezier3> curves{
-		Straight({ 0, 0 }, { 10, 0 }), Straight({ 10, 0 }, { 10, 0 }), Straight({ 10, 0 }, { 10, 20 })
+		Bezier3::FromLine({ 0, 0 }, { 10, 0 }), Bezier3::FromLine({ 10, 0 }, { 10, 0 }), Bezier3::FromLine({ 10, 0 }, { 10, 20 })
 	};
 	const Spline2DMeasure path{ Spline2D::FromBezierSegments(curves) };
 	const auto corner = path.sampleAtDistance(path.distanceAt({ 0, 1 }));
@@ -278,7 +273,7 @@ TEST_CASE("Spline2DMeasure.SampleAtDistance")
 	CheckPoint(path.sampleAtDistance(-5, DistanceMode::Wrap).point, { 10, 15 });
 	CheckPoint(path.sampleAtDistance(path.length(), DistanceMode::Wrap).tangent, { 1, 0 });
 
-	const Array<Bezier3> constant{ Straight({ 7, 9 }, { 7, 9 }) };
+	const Array<Bezier3> constant{ Bezier3::FromLine({ 7, 9 }, { 7, 9 }) };
 	const Spline2DMeasure zero{ Spline2D::FromBezierSegments(constant) };
 	CHECK(zero.sampleAtDistance(1).tangent.isZero());
 	CHECK_THROWS_AS(Spline2DMeasure{}.sampleAtDistance(0), std::out_of_range);

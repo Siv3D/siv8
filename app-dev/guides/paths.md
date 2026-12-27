@@ -4,6 +4,10 @@
 [`sampleAtDistance()`](../../Siv3D/include/Siv3D/Spline2DMeasure.hpp) を使います。
 [経路の編集](../../Test/Manual/Spline2D.md)と[島を周回する船](../../Test/Manual/CoastalRoute.md)で試せます。
 
+直線とカーブをつなぐときは、直線部分を [`Bezier3::FromLine(a, b)`](../../Siv3D/include/Siv3D/Bezier3.hpp)
+で作り、カーブと一緒に `Spline2D::FromBezierSegments()` に渡します。
+直線上では `t = 0.25` が始点から 1/4 の位置になります。
+
 ## 距離から位置と接線を求める
 
 `Spline2DMeasure` は経路を所有します。経路を作ったときと編集したときに準備し、移動中は使い回します。

@@ -406,8 +406,8 @@ TEST_CASE("ImageShapeExtensions.arrow_fallback_and_short_heads", "[Image][Geomet
 {
 	const Bezier2 curve{{10,50},{10,5},{75,50}};
 	const LineString elbow{{10,20},{60,20},{60,27.5}};
-	const auto straight = [](Vec2 a, Vec2 b) { return Bezier3::FromHermite(a,b-a,b,b-a); };
-	const auto spline = Spline2D::FromBezierSegments(Array<Bezier3>{straight(elbow[0],elbow[1]),straight(elbow[1],elbow[2])});
+	const auto spline = Spline2D::FromBezierSegments(Array<Bezier3>{
+		Bezier3::FromLine(elbow[0], elbow[1]), Bezier3::FromLine(elbow[1], elbow[2]) });
 	const auto check = [&](const auto& shape, double headLength)
 	{
 		for (const auto aa : {EnableAntialiasing::No,EnableAntialiasing::Yes})

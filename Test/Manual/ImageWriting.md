@@ -195,22 +195,18 @@ void Main()
 		if (kind == 3) return Line{ -4.25, 30.75, 160.25, 96.75 };
 		return Line{ 96.25, 64.75, 96.25, 64.75 };
 	};
-	const auto straight = [](const Vec2 a, const Vec2 b)
-	{
-		return Bezier3::FromHermite(a, b - a, b, b - a);
-	};
 	const Array<Vec2> splineKnots{ { 24.25, 90.75 }, { 60.25, 24.75 }, { 120.25, 96.75 }, { 168.25, 36.75 } };
 	const Array<Spline2D> splines{
 		Spline2D::FromCatmullRom(splineKnots),
 		Spline2D::FromCatmullRom(splineKnots, CloseRing::Yes),
 		Spline2D::FromBezierSegments(Array<Bezier3>{
-			straight({ 30.25, 30.75 }, { 160.25, 96.75 }),
-			straight({ 160.25, 96.75 }, { 160.25, 96.75 }),
-			straight({ 160.25, 96.75 }, { 30.25, 96.75 }),
-			straight({ 30.25, 96.75 }, { 160.25, 30.75 }),
-			straight({ 160.25, 30.75 }, { 30.25, 30.75 }) }, CloseRing::Yes),
+			Bezier3::FromLine({ 30.25, 30.75 }, { 160.25, 96.75 }),
+			Bezier3::FromLine({ 160.25, 96.75 }, { 160.25, 96.75 }),
+			Bezier3::FromLine({ 160.25, 96.75 }, { 30.25, 96.75 }),
+			Bezier3::FromLine({ 30.25, 96.75 }, { 160.25, 30.75 }),
+			Bezier3::FromLine({ 160.25, 30.75 }, { 30.25, 30.75 }) }, CloseRing::Yes),
 		Spline2D::FromCatmullRom(Array<Vec2>{ { -12.25, 24.75 }, { 40.25, 100.75 }, { 100.25, 16.75 }, { 200.25, 90.75 } }),
-		Spline2D::FromBezierSegments(Array<Bezier3>{ straight({ 96.25, 64.75 }, { 96.25, 64.75 }) }) };
+		Spline2D::FromBezierSegments(Array<Bezier3>{ Bezier3::FromLine({ 96.25, 64.75 }, { 96.25, 64.75 }) }) };
 	const Array<Quad> frameQuads{
 		Quad{ -8.25, 18.75, 164.25, 28.75, 172.25, 106.75, 20.25, 100.75 },
 		Quad{ 24.25, 18.75, 168.25, 24.75, 84.25, 58.75, 40.25, 110.75 },
