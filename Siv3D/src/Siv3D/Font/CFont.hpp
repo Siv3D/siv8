@@ -21,6 +21,20 @@ namespace s3d
 {
 	class GlyphCacheManager;
 
+	// 装飾のある区間だけを行・列の進行方向に並べる。文字の前後で同じ位置を使う。
+	struct TextDecorationLine
+	{
+		double begin, end, center, half;
+		Float4 fill;
+		bool joined;
+		bool rounded = false;
+		double inner = 0, outer = 0;
+		Float4 outline{ 0, 0, 0, 0 };
+		Float4 shadow{ 0, 0, 0, 0 };
+		Vec2 offset{ 0, 0 };
+		double blur = 0;
+	};
+
 	class CFont final : public ISiv3DFont
 	{
 	public:
@@ -379,6 +393,8 @@ namespace s3d
 		// 1 行の描画中だけ有効な参照。色や書体の切り替えが多い行でも作業領域を再利用する。
 		Array<RunFont> m_runFonts;
 
+		Array<TextDecorationLine> m_decorationLines;
+
 		struct DecorationLayers
 		{
 			bool background = false;
@@ -388,5 +404,8 @@ namespace s3d
 
 		[[nodiscard]]
 		bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs, DecorationLayers& layers);
+
+		void drawDecorationEffects(std::span<const TextLineRun> runs, std::span<const TextLayoutLine> lines, Vec2 pos,
+			const ColorF& color, bool vertical, double visibleEnd, const TextStyle& baseStyle, const DecorationLayers& layers);
 	};
 }

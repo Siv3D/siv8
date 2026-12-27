@@ -900,3 +900,60 @@ TEST_CASE("TextLayoutSelection.vertical_reveal_across_styled_span")
 	});
 	CHECK(CaptureReveal([&] { return layout.drawGraphemes(3, origin); }) == expected);
 }
+
+TEST_CASE("TextLayoutSelection.vertical_decoration_effects")
+{
+	REQUIRE(System::Update());
+	constexpr auto vertical = ReadingDirection::TopToBottom;
+	const Font font{ FontMethod::MSDF, 40, 8, Typeface::CJK_Regular_JP };
+	const TextLayoutOptions options{ .height = (3 * font(vertical, U"　").region().h), .direction = vertical };
+	const Vec2 origin{ 12, 12 };
+	const ColorF ink{ 0, 1, 0, 0.4 };
+	const auto style = TextStyle::OutlineShadow(0, 7.5, Palette::Red, { -25, 0 }, ColorF{ Palette::Blue, 0.5 });
+	const TextSpanStyle lines{ .underline = true, .strikethrough = true };
+	auto accent = lines, clear = lines;
+	accent.textStyle = TextStyle::OutlineShadow(0, 7.5, Palette::Blue, { -25, 0 }, ColorF{ Palette::Red, 0.5 });
+	clear.textStyle = TextStyle::Default();
+	// Keep the sampled cells blank and give the paragraph a break opportunity between the kana.
+	const auto text = RichText{}.append(U"　", lines).append(U"　あい　", accent).append(U"　", clear);
+	const TextLayout layout{ font, text, options };
+	REQUIRE(layout.lines().size() == 2);
+	REQUIRE(layout.lines().front().source == TextRange{ 0, 3 });
+	const auto placed = layout(origin);
+	const Image full = CaptureReveal([&] { return placed.draw(style, ink); });
+	const TextLayout shorter{ font, RichText{}.append(U"　", lines).append(U"　あい", accent), options };
+	CHECK(CaptureReveal([&] { return placed.drawGraphemes(style, 4, ink); })
+		== CaptureReveal([&] { return shorter.draw(style, origin, ink); }));
+
+	// Locate each stroke on a plain row. At 40 px the outline extends 3 px and the shadow shifts 10 px left.
+	const TextLayout control{ font, RichText{}.append(text.text(), lines), options };
+	const Image plain = CaptureReveal([&] { return control.draw(origin, ink); });
+	const auto check = [&](const size_t index, const Color outline, const Color shadow)
+	{
+		CAPTURE(index);
+		const auto cells = placed.selectionRects({ index, index + 1 });
+		REQUIRE(cells.size() == 1);
+		const auto& cell = cells.front();
+		const int32 y = cell.center().asPoint().y;
+		const int32 split = static_cast<int32>(cell.x + cell.w * 0.75);
+		for (const bool underline : { false, true })
+		{
+			CAPTURE(underline);
+			int32 x = (underline ? split : static_cast<int32>(cell.x));
+			const int32 end = (underline ? static_cast<int32>(cell.rightX()) : split);
+			while ((x < end) && (plain[Point{ x, y }].g == 0))
+			{
+				++x;
+			}
+			REQUIRE(x < end);
+			const Point center{ x + 1, y };
+			CHECK(full[center].g == 102);
+			CHECK(full[Point{ x - 2, y }] == outline);
+			CHECK(full[center.movedBy(-10, 0)] == shadow);
+		}
+	};
+	check(0, Color{ 102, 0, 0 }, Color{ 0, 0, 51 });
+	check(1, Color{ 0, 0, 102 }, Color{ 51, 0, 0 });
+	check(4, Color{ 0, 0, 102 }, Color{ 51, 0, 0 });
+	check(5, Palette::Black, Palette::Black);
+}

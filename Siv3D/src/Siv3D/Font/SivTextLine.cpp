@@ -643,7 +643,7 @@ namespace s3d
 				}
 				const auto& style = paintAt(range.begin);
 				runs.push_back({ range, glyphs.size(), 0, *segment.font, fontSize, style.color,
-					(segment.icon ? *segment.icon : TextIcon{}), pen, advance, style.underline, style.strikethrough, style.backgroundColor, none });
+					(segment.icon ? *segment.icon : TextIcon{}), pen, advance, style.underline, style.strikethrough, style.backgroundColor, style.textStyle });
 				pen += advance;
 				continue;
 			}

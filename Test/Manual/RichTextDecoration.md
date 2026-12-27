@@ -1,7 +1,7 @@
 # Seaside stationery
 
-Check how individual spans inherit, replace or clear a whole-text style
-on a shop flyer with backgrounds, underlines and strikethroughs.
+Check how a span's outline and shadow carry through to its underline and
+strikethrough on a shop flyer.
 The offer uses a retained label, the description reveals a paragraph and the
 tear-off slip shows the same decorations in vertical text.
 
@@ -13,19 +13,23 @@ tear-off slip shows the same decorations in vertical text.
    from the repository root. Use `python` on Windows.
 2. Press **P** to switch the span styles off and on. The flyer starts
    with a gold outline and the span styles enabled. Press **S** to cycle
-   the whole-text style through a soft blue shadow, a white rounded
-   outline with a teal shadow, plain text and the gold outline.
+   the whole-text style. Watch the underline at the join between 800
+   and 円 as the letters and lines change together.
 3. Press **Space** to replay or finish the reveal. Press **W** during the
    reveal to switch between wide and narrow paragraphs. Try **P** as
    the highlighted phrase crosses a line break.
-4. Hold **F** to fade the decorated text. Check the edges of the highlights
+4. With span styles off, press **S** until the footer shows 太い内縁
+   (thick inner outline). Inspect the two red strikes. Press **S** once
+   for 白い縁取りと影 (white outline and hard shadow), then once more
+   for 標準 (plain text).
+5. Hold **F** to fade the decorated text. Check the edges of the highlights
    at both widths and at both opacities.
 
 ## Expected results
 
 - The old price has a red strike. The new price and its smaller unit share
   a single translucent yellow background and a level teal underline.
-  Look for a clean join between the two sizes with no gap or dark seam.
+  Check the yellow background for a gap or dark seam between the two sizes.
 - The blue highlight behind 白い灯台 and the words that follow wraps with
   the text. It fills the height of each line and leaves the extra line gap
   clear. Each underline follows its text colour.
@@ -36,16 +40,21 @@ tear-off slip shows the same decorations in vertical text.
 - Read the slip from right to left. The old date has a red strike through
   the centre and an underline on the right. The new date has a teal
   underline on the right. Both highlights fill the column width.
-- With span styles off, the whole-text style applies throughout the
-  price, description and vertical slip. The shop name, title and stamp
-  stay plain.
-- With span styles on, 800 and 七月末 keep a white rounded outline and
-  teal shadow. The smaller 円 and the text after 七月末 follow **S**.
-  The bold 白い灯台 stays plain even when the rest of the flyer has a
-  gold outline. The soft blue shadow on と波打ち際を歩く小鳥たち continues
-  onto the next line. The whole-text style resumes at を描きました。
-- Neither switch changes the reveal position, text colours or line breaks.
-  The backgrounds, underlines and strikes keep their original edges.
+- With span styles off, the whole-text style applies to letters, underlines
+  and strikes throughout the price, description and vertical slip. The
+  shop name, title and stamp stay plain.
+- With span styles on, 800 and 七月末 keep their white outline and teal
+  shadow, including on their underlines. The smaller 円 and its underline
+  follow **S**. The bold 白い灯台 and its underline stay plain. The soft
+  blue shadow on と波打ち際を歩く小鳥たち and its underline continues on
+  the next line. At the wide setting the whole-text style resumes at を描きました。
+- With the thick inner outline, the red centres of the strikes across
+  1,200 円 and 六月末 remain visible over the letters. The white outline
+  and hard shadow preset casts a distinct shadow down and right on both
+  horizontal and vertical lines. The outlines and shadows of the lines sit
+  behind the letters, above the highlights. The line fills stay in front.
+- Switching styles preserves the reveal position, text colours and line
+  breaks. The rectangular highlights never pick up an outline or shadow.
 - Holding **F** fades the text, its lines and its highlights together.
   The surrounding paper and the shop name stay the same.
 
@@ -87,6 +96,8 @@ void Main()
 		Preset{ TextStyle::Outline(0, 3.5, gold), small(U"輪郭") },
 		Preset{ soft, small(U"柔らかい影") },
 		Preset{ raised, small(U"丸い輪郭と影") },
+		Preset{ TextStyle::Outline(4, 2, ink), small(U"太い内縁") },
+		Preset{ TextStyle::OutlineShadow(0, 3, Palette::White, { 9, 10 }, sea.withAlpha(0.5)), small(U"白い縁取りと影") },
 	};
 	size_t mode = 1;
 	bool spanStyles = true;
@@ -162,7 +173,6 @@ void Main()
 		}
 		const size_t count = static_cast<size_t>((visible < 0) ? length : visible);
 		visible = Min(length, visible + Scene::DeltaTime() * 16);
-		const ColorF colour = ink.withAlpha(KeyF.pressed() ? 0.5 : 1.0);
 
 		// Postcard and perforated slip.
 		Rect{ 54, 48, 972, 532 }.draw(paper);
@@ -182,10 +192,12 @@ void Main()
 		shop.draw(Anchor::MiddleLeft, 155, 101, teal);
 		Line{ 104, 138, 730, 138 }.draw(2, sea.withAlpha(0.18));
 		title.drawBase(104, 208, ink);
-		price.drawBase(style, Vec2{ 104, 287 }, colour);
-		description.drawGraphemes(style, count, Vec2{ 104, 346 }, colour);
-
-		slip.draw(style, Vec2{ 907 - slip.width() / 2, 110 }, colour);
+		{
+			const ScopedColorMul2D fade{ 1.0, (KeyF.pressed() ? 0.5 : 1.0) };
+			price.drawBase(style, Vec2{ 104, 287 }, ink);
+			description.drawGraphemes(style, count, Vec2{ 104, 346 }, ink);
+			slip.draw(style, Vec2{ 907 - slip.width() / 2, 110 }, ink);
+		}
 		Circle{ 907, 483, 38 }.drawFrame(2, red);
 		Circle{ 907, 483, 33 }.drawFrame(1, red);
 		stamp.drawAt(907, 483, red);

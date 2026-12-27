@@ -586,6 +586,10 @@ TEST_CASE("MSDFFont.span_style_switches")
 	const auto& ps = SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Shape2D);
 	const Image expected = RenderMSDF(size, [&]
 	{
+		// Only the outline goes behind the preceding glyph's custom quad.
+		const Vec2 button = base.movedBy(160, 0);
+		const RectF strike{ button.x, (button.y - 32 * 0.39), icon.advance(32), (32 * 0.08) };
+		strike.drawFrame(0, (32 * 0.05), Palette::Blue);
 		font(U"あ").drawBase(red, base);
 		font(U"い").drawBase(blue, base.movedBy(32, 0));
 		font(U"う").drawBase(red, base.movedBy(64, 0));
@@ -594,7 +598,8 @@ TEST_CASE("MSDFFont.span_style_switches")
 			const ScopedCustomShader2D shader{ ps };
 			font(U"お").drawBase(custom, base.movedBy(128, 0));
 		}
-		font(RichText{}.append(icon, { .strikethrough = Palette::Gold })).drawBase(base.movedBy(160, 0));
+		icon.drawBase(32, button);
+		strike.draw(Palette::Gold);
 	});
 	const Image actual = RenderMSDF(size, [&]
 	{

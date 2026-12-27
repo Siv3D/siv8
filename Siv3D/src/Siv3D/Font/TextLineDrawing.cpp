@@ -15,6 +15,7 @@
 # include <Siv3D/GlyphContext.hpp>
 # include <Siv3D/Graphics2D.hpp>
 # include <Siv3D/ITextEffect.hpp>
+# include <Siv3D/Line.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/ScopeExit.hpp>
@@ -56,82 +57,169 @@ namespace s3d
 			return (run.color ? ColorF{ *run.color, (run.color->a * color.a) } : color);
 		}
 
-		enum class DecorationLayer : uint8
-		{
-			Background,
-			Underline,
-			Strikethrough,
-		};
-
+		// 線の塗りと同じ透明度で効果をフェードする。図形 API は乗算前の色を受け取る。
 		[[nodiscard]]
-		ColorF DecorationColor(const DecorationLayer layer, const TextLineRun& run, const ColorF& color) noexcept
+		Float4 LineColor(const Float4& pma, const float alpha)
 		{
-			if (layer == DecorationLayer::Background)
-			{
-				const Color bg = run.backgroundColor;
-				return ColorF{ bg, ((bg.a / 255.0) * color.a) };
-			}
-
-			const auto& line = ((layer == DecorationLayer::Underline) ? run.underline : run.strikethrough);
-			return line.resolve(RunColor(run, color), color.a);
+			const auto color = ColorF{ Vec4{ pma } }.unpremultiplied();
+			return color.withAlpha(color.a * alpha).toFloat4();
 		}
 
-		// 隣接区間を行ごとにまとめ、半透明の装飾にも継ぎ目を作らない。
-		void DrawDecorations(const DecorationLayer layer, const std::span<const TextLineRun> runs,
-			const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const bool vertical,
-			const double visibleEnd)
+		void SetLineEffects(TextDecorationLine& stroke, const TextStyle& style, const double size, const int32 baseSize)
 		{
-			auto* renderer = SIV3D_ENGINE(Renderer2D);
-			const auto axis = (vertical ? &Vec2::y : &Vec2::x);
-			for (const auto& line : lines)
+			using enum TextStyle::Type;
+			const auto type = style.type;
+			const double unit = (size * 0.01);
+			stroke.rounded = ((type == RoundOutline) || (type == RoundOutlineShadow));
+			if (stroke.rounded || (type == Outline) || (type == OutlineShadow))
 			{
-				if (runs.size() <= line.firstRun)
+				// 太い内縁でも、元の線幅の半分か 1 px の大きい方を塗りに残す。
+				const double limit = (stroke.half - Max(0.5, stroke.half * 0.5));
+				stroke.inner = Clamp((style.innerThickness * unit), 0.0, limit);
+				stroke.outer = Clamp((style.outerThickness * unit), 0.0, ((stroke.rounded ? 16.0 : 8.0) * size / baseSize));
+				stroke.outline = LineColor(style.outlineColor, stroke.fill.w);
+			}
+			if ((type == Shadow) || (type == SoftShadow) || (type == OutlineShadow) || (type == RoundOutlineShadow))
+			{
+				stroke.shadow = LineColor(style.shadowColor, stroke.fill.w);
+				stroke.offset = (Vec2{ style.shadowOffset } * unit);
+				if (type == SoftShadow)
 				{
-					break;
-				}
-
-				const Vec2 baseline = (pos + line.baseline);
-				const size_t end = Min((line.firstRun + line.runCount), runs.size());
-				for (size_t i = line.firstRun; i < end;)
-				{
-					const auto& run = runs[i++];
-					const ColorF fill = DecorationColor(layer, run, color);
-					if (fill.a == 0)
-					{
-						continue;
-					}
-					while ((i < end) && ((layer != DecorationLayer::Strikethrough) || (runs[i].size == run.size))
-						&& (DecorationColor(layer, runs[i], color) == fill))
-					{
-						++i;
-					}
-
-					const double begin = (baseline.*axis + run.pen.*axis);
-					const auto& last = runs[i - 1];
-					const double stop = (baseline.*axis + ((i == runs.size()) ? visibleEnd : (last.pen.*axis + last.advance.*axis)));
-					if (stop <= begin)
-					{
-						continue;
-					}
-
-					double low = (vertical ? (baseline.x - line.descender) : (baseline.y - line.ascender));
-					double high = (vertical ? (baseline.x + line.ascender) : (baseline.y + line.descender));
-					if (layer != DecorationLayer::Background)
-					{
-						// 下線は行の寸法から決め、混植や文字送りで動かさない。取り消し線は各区間の文字の中央を通す。
-						const bool underline = (layer == DecorationLayer::Underline);
-						const double size = (underline ? (line.ascender * (vertical ? 1.5 : 1.0)) : run.size);
-						const double half = Max(0.5, (size * 0.04));
-						const double center = (vertical
-							? (baseline.x + (underline ? (line.ascender * 0.87) : 0.0))
-							: (baseline.y + (underline ? (size * 0.14) : (-size * 0.35))));
-						low = (center - half);
-						high = (center + half);
-					}
-					const FloatRect rect = (vertical ? FloatRect{ low, begin, high, stop } : FloatRect{ begin, low, stop, high });
-					renderer->addRect(rect, fill.toFloat4());
+					// MSDF の半径は基本サイズで最大 8 テクセル。図形のぼかし幅に換算する。
+					stroke.blur = (Clamp((style.radius * unit), 0.0, (8.0 * size / baseSize)) * 2.5);
 				}
 			}
+		}
+
+		// 塗りの色が変わっても影や輪郭の条件が一致すれば、両端以外に縁やぼかしを作らない。
+		void VisitStrokes(const Array<TextDecorationLine>& strokes, const auto& same, const auto& draw)
+		{
+			for (size_t i = 0; i < strokes.size();)
+			{
+				const auto& stroke = strokes[i++];
+				while ((i < strokes.size()) && strokes[i].joined && same(stroke, strokes[i]))
+				{
+					++i;
+				}
+				draw(stroke, strokes[i - 1].end, ((i < strokes.size()) && strokes[i].joined));
+			}
+		}
+
+		// 連続する線の内側では、終端の縁取りも端の丸みも付けない。
+		[[nodiscard]]
+		FloatRect StrokeRect(const TextDecorationLine& s, const double end, const bool next, const bool vertical, const double spread)
+		{
+			// 短い線では両端の内縁を狭めて、長さも 1 px まで残す。
+			const double maxInset = Max(0.0, ((end - s.begin - 1.0) * 0.5));
+			const double extension = Max(spread, -maxInset);
+			const double from = (s.begin - (s.joined ? 0 : extension));
+			const double to = (end + (next ? 0 : extension));
+			const double half = (s.half + spread);
+			return (vertical ? FloatRect{ (s.center - half), from, (s.center + half), to }
+				: FloatRect{ from, (s.center - half), to, (s.center + half) });
+		}
+
+		[[nodiscard]]
+		std::array<float, 4> StrokeRadii(const TextDecorationLine& s, const bool next, const bool vertical)
+		{
+			const float r = (s.rounded ? static_cast<float>(s.outer) : 0.0f);
+			const float a = (s.joined ? 0.0f : r);
+			const float b = (next ? 0.0f : r);
+			return (vertical ? std::array{ a, a, b, b } : std::array{ a, b, b, a });
+		}
+
+		// 硬い影は元の矩形からはみ出す部分だけ描く。半透明の塗りの下に影を重ねない。
+		void DrawSharpShadow(const FloatRect& rect, FloatRect moved, const Float4& color)
+		{
+			auto* renderer = SIV3D_ENGINE(Renderer2D);
+			if ((moved.right <= rect.left) || (rect.right <= moved.left) || (moved.bottom <= rect.top) || (rect.bottom <= moved.top))
+			{
+				renderer->addRect(moved, color);
+				return;
+			}
+
+			if (moved.top < rect.top)
+			{
+				renderer->addRect({ moved.left, moved.top, moved.right, rect.top }, color);
+				moved.top = rect.top;
+			}
+			else if (rect.bottom < moved.bottom)
+			{
+				renderer->addRect({ moved.left, rect.bottom, moved.right, moved.bottom }, color);
+				moved.bottom = rect.bottom;
+			}
+			if (moved.left < rect.left)
+			{
+				renderer->addRect({ moved.left, moved.top, rect.left, moved.bottom }, color);
+			}
+			else if (rect.right < moved.right)
+			{
+				renderer->addRect({ rect.right, moved.top, moved.right, moved.bottom }, color);
+			}
+		}
+
+		void DrawLineShadows(const Array<TextDecorationLine>& strokes, const bool vertical)
+		{
+			VisitStrokes(strokes, [](const auto& a, const auto& b)
+			{
+				return ((a.shadow == b.shadow) && (a.offset == b.offset) && (a.blur == b.blur)
+					&& (a.outer == b.outer) && (a.rounded == b.rounded));
+			}, [vertical](const TextDecorationLine& s, const double end, const bool next)
+			{
+				if (s.shadow.w == 0)
+				{
+					return;
+				}
+				if (s.blur > 0)
+				{
+					const Line line = (vertical ? Line{ s.center, s.begin, s.center, end } : Line{ s.begin, s.center, end, s.center });
+					line.drawShadow(LineCap::Flat, (2 * s.half), s.offset, s.blur, 0, ColorF{ Vec4{ s.shadow } });
+					return;
+				}
+				if (s.offset.isZero())
+				{
+					return;
+				}
+				const auto rect = StrokeRect(s, end, next, vertical, s.outer);
+				const FloatRect moved{ (rect.left + s.offset.x), (rect.top + s.offset.y), (rect.right + s.offset.x), (rect.bottom + s.offset.y) };
+				if (s.rounded && (s.outer > 0))
+				{
+					SIV3D_ENGINE(Renderer2D)->addRoundRect(moved, StrokeRadii(s, next, vertical), s.shadow);
+				}
+				else
+				{
+					DrawSharpShadow(rect, moved, s.shadow);
+				}
+			});
+		}
+
+		void DrawLineOutlines(const Array<TextDecorationLine>& strokes, const bool vertical)
+		{
+			VisitStrokes(strokes, [](const auto& a, const auto& b)
+			{
+				return ((a.outline == b.outline) && (a.inner == b.inner) && (a.outer == b.outer) && (a.rounded == b.rounded));
+			}, [vertical](const TextDecorationLine& s, const double end, const bool next)
+			{
+				if ((s.outline.w == 0) || ((s.inner + s.outer) == 0))
+				{
+					return;
+				}
+				const auto inner = StrokeRect(s, end, next, vertical, -s.inner);
+				const auto outer = StrokeRect(s, end, next, vertical, s.outer);
+				SIV3D_ENGINE(Renderer2D)->addRoundRectFrame(inner, {}, outer, StrokeRadii(s, next, vertical), s.outline);
+			});
+		}
+
+		void DrawLineFills(const Array<TextDecorationLine>& strokes, const bool vertical)
+		{
+			auto* renderer = SIV3D_ENGINE(Renderer2D);
+			VisitStrokes(strokes, [](const auto& a, const auto& b)
+			{
+				return ((a.fill == b.fill) && (a.inner == b.inner));
+			}, [=](const TextDecorationLine& s, const double end, const bool next)
+			{
+				renderer->addRect(StrokeRect(s, end, next, vertical, -s.inner), s.fill);
+			});
 		}
 
 		// 結合記号も同じ上下端を使う。次のクラスタのペン位置には字間が入るので、末尾の字形の送りから下端を求める。
@@ -496,6 +584,121 @@ namespace s3d
 		return true;
 	}
 
+	// 行ごとに背景と線の範囲を確定する。半透明の背景は書式の境界をまたいでまとめる。
+	void CFont::drawDecorationEffects(const std::span<const TextLineRun> runs,
+		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const bool vertical,
+		const double visibleEnd, const TextStyle& baseStyle, const DecorationLayers& layers)
+	{
+		auto* renderer = SIV3D_ENGINE(Renderer2D);
+		auto& strokes = m_decorationLines;
+		strokes.clear();
+		bool shadow = false, outline = false;
+		const auto axis = (vertical ? &Vec2::y : &Vec2::x);
+		const size_t firstRun = (lines.empty() ? 0 : lines.front().firstRun);
+		for (const auto& line : lines)
+		{
+			if (runs.size() <= line.firstRun)
+			{
+				break;
+			}
+
+			const Vec2 baseline = (pos + line.baseline);
+			const size_t end = Min((line.firstRun + line.runCount), runs.size());
+			const auto stop = [&](const size_t i)
+			{
+				const auto& last = runs[i - 1];
+				return (baseline.*axis + ((i == runs.size()) ? visibleEnd : (last.pen.*axis + last.advance.*axis)));
+			};
+			if (layers.background)
+			{
+				const double low = (vertical ? (baseline.x - line.descender) : (baseline.y - line.ascender));
+				const double high = (vertical ? (baseline.x + line.ascender) : (baseline.y + line.descender));
+				for (size_t i = line.firstRun; i < end;)
+				{
+					const auto& run = runs[i++];
+					const Color bg = run.backgroundColor;
+					if ((bg.a == 0) || (color.a == 0))
+					{
+						continue;
+					}
+					while ((i < end) && (runs[i].backgroundColor == bg))
+					{
+						++i;
+					}
+					const double begin = (baseline.*axis + run.pen.*axis);
+					const double last = stop(i);
+					if (begin < last)
+					{
+						const FloatRect rect = (vertical ? FloatRect{ low, begin, high, last } : FloatRect{ begin, low, last, high });
+						renderer->addRect(rect, ColorF{ bg, ((bg.a / 255.0) * color.a) }.toFloat4());
+					}
+				}
+			}
+
+			const auto collect = [&](const bool underline)
+			{
+				bool previous = false;
+				size_t start = line.firstRun;
+				for (size_t i = line.firstRun; i < end; ++i)
+				{
+					const auto& run = runs[i];
+					const auto& decoration = (underline ? run.underline : run.strikethrough);
+					const double begin = (baseline.*axis + run.pen.*axis);
+					const double last = stop(i + 1);
+					if (last <= begin)
+					{
+						continue;
+					}
+					const auto fill = decoration.resolve(RunColor(run, color), color.a);
+					if (fill.a == 0)
+					{
+						previous = false;
+						continue;
+					}
+
+					// 下線は行にそろえ、取り消し線は各区間の文字の中央を通す。
+					const double size = (underline ? (line.ascender * (vertical ? 1.5 : 1.0)) : run.size);
+					const double half = Max(0.5, (size * 0.04));
+					const double center = (vertical
+						? (baseline.x + (underline ? (line.ascender * 0.87) : 0.0))
+						: (baseline.y + (underline ? (size * 0.14) : (-size * 0.35))));
+					const bool joined = (previous && (strokes.back().center == center) && (strokes.back().half == half));
+					// 混植でも同じ下線の影に段差を作らず、文字送りの途中で基準を変えない。
+					if (not joined)
+					{
+						start = i;
+					}
+					auto& stroke = strokes.emplace_back(begin, last, center, half, fill.toFloat4(), joined);
+					const auto& style = (run.textStyle ? *run.textStyle : baseStyle);
+					if (style.type != TextStyle::Type::Default)
+					{
+						const auto* info = m_runFonts[start - firstRun].info;
+						SetLineEffects(stroke, style, runs[start].size, (info ? info->baseSize : runs[start].font.baseSize()));
+						shadow |= (stroke.shadow.w != 0);
+						outline |= (stroke.outline.w != 0);
+					}
+					previous = true;
+				}
+			};
+			if (layers.underline)
+			{
+				collect(true);
+			}
+			if (layers.strikethrough)
+			{
+				collect(false);
+			}
+		}
+		if (shadow)
+		{
+			DrawLineShadows(strokes, vertical);
+		}
+		if (outline)
+		{
+			DrawLineOutlines(strokes, vertical);
+		}
+	}
+
 	bool CFont::drawTextLines(const std::span<const TextLineRun> allRuns, const std::span<const TextLineGlyph> allGlyphs,
 		const std::span<const TextLayoutLine> lines, const Vec2 pos, const ColorF& color, const TextLineDrawOptions& options)
 	{
@@ -518,8 +721,10 @@ namespace s3d
 				Graphics2D::Internal::SetCustomPixelShader(previousPS);
 			}
 		} };
-		double visibleEnd = 0;
-		if (layers.background || layers.underline || layers.strikethrough)
+		static constexpr TextStyle DefaultStyle{};
+		const auto& baseStyle = (options.style ? *options.style : DefaultStyle);
+		const bool hasLines = (layers.underline || layers.strikethrough);
+		if (layers.background || hasLines)
 		{
 			// 背景と線は標準の図形シェーダーを使う。
 			previousPS = Graphics2D::GetCustomPixelShader();
@@ -531,15 +736,9 @@ namespace s3d
 			const auto& last = runs.back();
 			const auto end = ((glyphs.size() < (last.firstGlyph + last.glyphCount))
 				? allGlyphs[glyphs.size()].pen : (last.pen + last.advance));
-			visibleEnd = (vertical ? end.y : end.x);
-			if (layers.background)
-			{
-				DrawDecorations(DecorationLayer::Background, allRuns, lines, pos, color, vertical, visibleEnd);
-			}
+			drawDecorationEffects(allRuns, lines, pos, color, vertical, (vertical ? end.y : end.x), baseStyle, layers);
 		}
 
-		static constexpr TextStyle DefaultStyle{};
-		const auto& baseStyle = (options.style ? *options.style : DefaultStyle);
 		TextShaderState shaders;
 		Vec2 baseline = pos;
 		size_t nextLine = 0;
@@ -596,13 +795,9 @@ namespace s3d
 		}
 
 		shaders.reset();
-		if (layers.underline)
+		if (hasLines)
 		{
-			DrawDecorations(DecorationLayer::Underline, allRuns, lines, pos, color, vertical, visibleEnd);
-		}
-		if (layers.strikethrough)
-		{
-			DrawDecorations(DecorationLayer::Strikethrough, allRuns, lines, pos, color, vertical, visibleEnd);
+			DrawLineFills(m_decorationLines, vertical);
 		}
 		return true;
 	}

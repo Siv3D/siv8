@@ -933,12 +933,12 @@ TEST_CASE("TextLayout.rich_style_mixed_runs")
 	CHECK_FALSE(font.getTexture());
 	CHECK_FALSE(other.getTexture());
 
-	// Each MSDF face uses its own base size. The inline image and decorations keep their normal colors.
+	// Each MSDF face uses its own base size. The line on the icon also inherits the style.
 	const Image expected = RenderLayout([&]
 	{
 		font(U"あ").drawBase(style, base, body);
 		other(U"い").drawBase(style, 24, base.movedBy(32, 0), ColorF{ accent, (accent.a * body.a) });
-		font(RichText{}.append(icon, badge)).drawBase(base.movedBy(56, 0), body);
+		font(RichText{}.append(icon, badge)).drawBase(style, base.movedBy(56, 0), body);
 		font(U"う").drawBase(style, base.movedBy(96, 0), body);
 	});
 	CHECK(RenderLayout([&] { REQUIRE(label.draw(style, area, body).fits()); }) == expected);
@@ -1294,6 +1294,59 @@ TEST_CASE("TextLayout.span_lines")
 	const ScopedCustomShader2D custom{ ps };
 	CHECK(RenderLayout([&] { REQUIRE(layout.draw(pos, body)); }) == all);
 	CHECK(Graphics2D::GetCustomPixelShader() == ps);
+}
+
+TEST_CASE("TextLayout.decoration_effects")
+{
+	REQUIRE(System::Update());
+	const Font font{ FontMethod::MSDF, 40, 8, Typeface::CJK_Regular_JP };
+	const Vec2 base{ 20, 80 };
+	const ColorF ink{ 0, 1, 0, 0.4 };
+	const TextLine strike{ font, RichText{}.append(U"　　", { .strikethrough = true }) };
+	const auto render = [&](const TextLine& line, const TextStyle& style)
+	{
+		return RenderLayout([&] { REQUIRE(line.drawBase(style, base, ink)); });
+	};
+
+	// A 40 px em puts the middle of the strike at y = 66. A hard shadow only covers the exposed part.
+	const ColorF shadow{ Palette::Red, 0.5 };
+	const Image hard = render(strike, TextStyle::Shadow({ 5, 2.5 }, shadow));
+	CHECK(hard[Point{ 40, 66 }] == Color{ 0, 102, 0 });
+	CHECK(hard[Point{ 40, 68 }] == Color{ 51, 0, 0 });
+	CHECK(hard[Point{ 101, 66 }] == Color{ 51, 0, 0 });
+	CHECK(hard == render(strike, TextStyle::SoftShadow({ 5, 2.5 }, 0, shadow)));
+	CHECK(render(strike, TextStyle::Shadow({ 0, 0 }, shadow)) == render(strike, TextStyle::Default()));
+
+	// A tab has an advance but no glyphs. Its own style still replaces the global one.
+	const TextLine tab{ font, RichText{}.append(U"\t", { .strikethrough = true, .textStyle = TextStyle::Shadow({ 0, 15 }, shadow) }) };
+	REQUIRE(tab.width() > 0);
+	const Image tabPixels = render(tab, TextStyle::Outline(0, 5, Palette::Blue));
+	CHECK(tabPixels[Point{ 20, 72 }] == Color{ 51, 0, 0 });
+	CHECK(tabPixels[Point{ 20, 63 }] == Palette::Black);
+
+	// The requested inner outline is wider than the stroke itself.
+	const Image thick = render(strike, TextStyle::Outline(8, 4, Palette::Red));
+	CHECK(thick[Point{ 40, 66 }] == Color{ 0, 102, 0 });
+	CHECK(thick[Point{ 40, 64 }] == Color{ 102, 0, 0 });
+	const auto soft = TextStyle::SoftShadow({ 5, 15 }, 5, shadow);
+	CHECK(render(strike, soft) == RenderLayout([&]
+	{
+		Line{ 20, 66, 100, 66 }.drawShadow(LineCap::Flat, 3.2, { 2, 6 }, 5, 0, ColorF{ Palette::Red, 0.2 });
+		RectF{ 20, 64.4, 80, 3.2 }.draw(ink);
+	}));
+
+	// Both underlines span 80 px. Splitting the text must not leave a cap, seam or step at x = 60.
+	const TextLine whole{ font, RichText{}.append(U"　　", { .underline = Palette::Gold }) };
+	const TextLine split{ font, RichText{}.append(U"　", { .underline = Palette::Gold })
+		.append(U"　　", { .size = 20, .color = Palette::Blue, .underline = Palette::Gold }) };
+	REQUIRE(split.runs().size() == 2);
+	const auto square = TextStyle::OutlineShadow(0, 10, Palette::Blue, { 8, 10 }, shadow);
+	const auto round = TextStyle::RoundOutlineShadow(0, 10, Palette::Blue, { 8, 10 }, shadow);
+	CHECK(render(whole, square) != render(whole, round));
+	for (const auto& style : { square, round, soft })
+	{
+		CHECK(render(whole, style) == render(split, style));
+	}
 }
 
 TEST_CASE("TextLayout.inline_object_and_drawing")
