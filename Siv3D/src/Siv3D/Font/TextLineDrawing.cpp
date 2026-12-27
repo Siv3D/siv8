@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <cmath>
 # include <span>
 # include <Siv3D/FloatQuad.hpp>
 # include <Siv3D/FloatRect.hpp>
@@ -33,6 +34,9 @@ namespace s3d
 	{
 		// 縦書きも HarfBuzz の位置補正は横書きの字形原点を指す。縦用のベアリングを二重に加えない。
 		constexpr ReadingDirection Horizontal = ReadingDirection::LeftToRight;
+
+		// MSDF の影の半径から Line::drawShadow() のぼかし幅への換算係数。
+		constexpr double ShadowBlurScale = 2.5;
 
 		[[nodiscard]]
 		Vec2 GlyphPosition(const GlyphCache& glyph, const Vec2 baseline, const double scale, const bool snap)
@@ -86,7 +90,7 @@ namespace s3d
 				if (type == SoftShadow)
 				{
 					// MSDF の半径は基本サイズで最大 8 テクセル。図形のぼかし幅に換算する。
-					stroke.blur = (Clamp((style.radius * unit), 0.0, (8.0 * size / baseSize)) * 2.5);
+					stroke.blur = (Clamp((style.radius * unit), 0.0, (8.0 * size / baseSize)) * ShadowBlurScale);
 				}
 			}
 		}
@@ -126,6 +130,39 @@ namespace s3d
 			const float a = (s.joined ? 0.0f : r);
 			const float b = (next ? 0.0f : r);
 			return (vertical ? std::array{ a, a, b, b } : std::array{ a, b, b, a });
+		}
+
+		// 丸い影も線との共通部分を抜く。移動量が 0 をまたいでも半透明の線の色を変えない。
+		void DrawRoundShadow(const FloatRect& rect, const FloatRect& moved, const std::array<float, 4>& radii, const Float4& color)
+		{
+			auto* renderer = SIV3D_ENGINE(Renderer2D);
+			FloatRect overlap{ Max(rect.left, moved.left), Max(rect.top, moved.top),
+				Min(rect.right, moved.right), Min(rect.bottom, moved.bottom) };
+
+			// 共通部分を角丸矩形で近似する。丸みが収まらない場合は直交する辺も縮める。
+			// 隣の区間に接する辺は直線のままなので、縮めずに境界にそろえる。
+			const bool left = ((radii[0] + radii[3]) > 0);
+			const bool right = ((radii[1] + radii[2]) > 0);
+			const bool top = ((radii[0] + radii[1]) > 0);
+			const bool bottom = ((radii[2] + radii[3]) > 0);
+			const float radius = Max(radii[0], radii[2]);
+			const float dx = Max(0.0f, (radius - (overlap.bottom - overlap.top) * ((top && bottom) ? 0.5f : 1.0f)));
+			const float dy = Max(0.0f, (radius - (overlap.right - overlap.left) * ((left && right) ? 0.5f : 1.0f)));
+			if (radius <= (dx + dy))
+			{
+				renderer->addRoundRect(moved, radii, color);
+				return;
+			}
+			overlap.left += (left ? dx : 0.0f);
+			overlap.right -= (right ? dx : 0.0f);
+			overlap.top += (top ? dy : 0.0f);
+			overlap.bottom -= (bottom ? dy : 0.0f);
+			auto inner = radii;
+			for (auto& r : inner)
+			{
+				r = Max(0.0f, (r - (dx + dy)));
+			}
+			renderer->addRoundRectFrame(overlap, inner, moved, radii, color);
 		}
 
 		// 硬い影は元の矩形からはみ出す部分だけ描く。半透明の塗りの下に影を重ねない。
@@ -170,11 +207,27 @@ namespace s3d
 				{
 					return;
 				}
+				Float4 sharp = s.shadow;
 				if (s.blur > 0)
 				{
+					// MSDF と同様、画面上の半径が 1 px に達するまでは硬い影から連続的に切り替える。
+					const double t = (s.blur * SIV3D_ENGINE(Renderer2D)->getRasterScaling() / ShadowBlurScale);
+					ColorF soft{ Vec4{ s.shadow } };
+					if (t < 1.0)
+					{
+						// 影が重なる部分で合成後のアルファを保つ。両方のアルファの和を x として
+						// x - t(1 - t)x² = 元のアルファ を解く。
+						const double discriminant = Max(0.0, (1 - 4 * soft.a * t * (1 - t)));
+						const double sum = (2 * soft.a / (1 + std::sqrt(discriminant)));
+						soft.a = (sum * t);
+						sharp.w = static_cast<float>(sum * (1 - t));
+					}
 					const Line line = (vertical ? Line{ s.center, s.begin, s.center, end } : Line{ s.begin, s.center, end, s.center });
-					line.drawShadow(LineCap::Flat, (2 * s.half), s.offset, s.blur, 0, ColorF{ Vec4{ s.shadow } });
-					return;
+					line.drawShadow(LineCap::Flat, (2 * s.half), s.offset, s.blur, 0, soft);
+					if (1.0 <= t)
+					{
+						return;
+					}
 				}
 				if (s.offset.isZero())
 				{
@@ -182,13 +235,13 @@ namespace s3d
 				}
 				const auto rect = StrokeRect(s, end, next, vertical, s.outer);
 				const FloatRect moved{ (rect.left + s.offset.x), (rect.top + s.offset.y), (rect.right + s.offset.x), (rect.bottom + s.offset.y) };
-				if (s.rounded && (s.outer > 0))
+				if (s.rounded && (s.outer > 0) && (not (s.joined && next)))
 				{
-					SIV3D_ENGINE(Renderer2D)->addRoundRect(moved, StrokeRadii(s, next, vertical), s.shadow);
+					DrawRoundShadow(rect, moved, StrokeRadii(s, next, vertical), sharp);
 				}
 				else
 				{
-					DrawSharpShadow(rect, moved, s.shadow);
+					DrawSharpShadow(rect, moved, sharp);
 				}
 			});
 		}

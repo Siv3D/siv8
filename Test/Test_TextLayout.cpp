@@ -1317,6 +1317,25 @@ TEST_CASE("TextLayout.decoration_effects")
 	CHECK(hard == render(strike, TextStyle::SoftShadow({ 5, 2.5 }, 0, shadow)));
 	CHECK(render(strike, TextStyle::Shadow({ 0, 0 }, shadow)) == render(strike, TextStyle::Default()));
 
+	// A subpixel change in offset or blur must not tint the entire translucent stroke.
+	for (const double shift : { -0.1, 0.0, 0.1, 5.0, 12.5, 20.0 })
+	{
+		CAPTURE(shift);
+		const auto style = TextStyle::RoundOutlineShadow(0, 5, Palette::Blue, { shift, shift }, shadow);
+		const Image pixels = render(strike, style);
+		CHECK(pixels[Point{ 40, 66 }] == Color{ 0, 102, 0 });
+		CHECK(pixels[Point{ 40, 69 }] == Color{ 0, 0, 102 });
+		if (5 <= shift)
+		{
+			CHECK(pixels[Point{ 40, 68 + static_cast<int32>(shift * 0.4) }] == Color{ 51, 0, 0 });
+		}
+	}
+	const Image nearZero = render(strike, TextStyle::SoftShadow({ 5, 2.5 }, 0.1, shadow));
+	CHECK(nearZero[Point{ 40, 66 }].r <= 2);
+	CHECK(nearZero[Point{ 40, 68 }].r >= 49);
+	const Image halfway = render(strike, TextStyle::SoftShadow({ 0, 10 }, 1.25, Palette::Red));
+	CHECK(Abs(halfway[Point{ 40, 70 }].r - 102) <= 1);
+
 	// A tab has an advance but no glyphs. Its own style still replaces the global one.
 	const TextLine tab{ font, RichText{}.append(U"\t", { .strikethrough = true, .textStyle = TextStyle::Shadow({ 0, 15 }, shadow) }) };
 	REQUIRE(tab.width() > 0);
