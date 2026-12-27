@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include <Siv3D.hpp>
+# include "../Siv3D/src/Siv3D/AssetMonitor/CAssetMonitor.hpp"
+# include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 
 # define ANKERL_NANOBENCH_IMPLEMENT
 # include "ThirdParty/nanobench/nanobench.h"
@@ -24,7 +26,24 @@
 namespace
 {
 	FilePath g_outputDirectory;
+
+	// Unrelated tests create and release their own assets. Keep W100 active within
+	// each test without treating consecutive tests as frames of one application.
+	struct IsolateAssetMonitor final : Catch::EventListenerBase
+	{
+		using EventListenerBase::EventListenerBase;
+
+		s3d::CAssetMonitor& monitor = *static_cast<s3d::CAssetMonitor*>(SIV3D_ENGINE(AssetMonitor));
+		const s3d::CAssetMonitor initial = monitor;
+
+		void testCaseEnded(const Catch::TestCaseStats&) override
+		{
+			monitor = initial;
+		}
+	};
 }
+
+CATCH_REGISTER_LISTENER(IsolateAssetMonitor)
 
 FilePath s3d::Test::OutputPath(const FilePathView relativePath)
 {

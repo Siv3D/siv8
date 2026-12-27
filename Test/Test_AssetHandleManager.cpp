@@ -7,7 +7,6 @@
 
 # include "Siv3DTest.hpp"
 # include <Siv3D/AssetHandleManager/AssetHandleManager.hpp>
-# include <Siv3D/AssetMonitor/CAssetMonitor.hpp>
 
 namespace s3d::Test
 {
@@ -46,18 +45,10 @@ namespace
 		int32 value = 0;
 		std::shared_ptr<int32> lifetime;
 	};
-
-	struct MonitorState
-	{
-		s3d::CAssetMonitor& monitor = *static_cast<s3d::CAssetMonitor*>(SIV3D_ENGINE(AssetMonitor));
-		const s3d::CAssetMonitor saved = monitor;
-		~MonitorState() { monitor = saved; }
-	};
 }
 
 TEMPLATE_TEST_CASE("AssetHandleManager.exhaustion_and_last_free_id", "", SmallID, ByteID)
 {
-	const MonitorState restore;
 	for (const bool withNull : { false, true })
 	{
 		CAPTURE(withNull, TestType::InvalidID);
@@ -105,7 +96,6 @@ TEMPLATE_TEST_CASE("AssetHandleManager.exhaustion_and_last_free_id", "", SmallID
 
 TEST_CASE("AssetHandleManager.reuse_wraps_to_free_ids_before_cursor")
 {
-	const MonitorState restore;
 	AssetHandleManager<SmallID, int32> manager{ "TestAsset" };
 	manager.setNullData(std::make_unique<int32>(-1));
 	for (uint8 i = 1; i < SmallID::InvalidID; ++i)
@@ -130,7 +120,6 @@ TEST_CASE("AssetHandleManager.reuse_wraps_to_free_ids_before_cursor")
 
 TEST_CASE("AssetHandleManager.uses_monotonic_ids_until_first_wrap")
 {
-	const MonitorState restore;
 	AssetHandleManager<SmallID, int32> manager{ "TestAsset" };
 	REQUIRE(manager.add(std::make_unique<int32>(1)).value() == 1);
 	manager.erase(SmallID{ 1 });

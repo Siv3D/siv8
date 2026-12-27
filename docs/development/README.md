@@ -646,6 +646,11 @@ Prefer in-memory checks unless testing file I/O; restore any modified process
 state; configure via explicit arguments rather than ambient environment
 variables.
 
+The [test runner](../../Test/Siv3DTest.cpp) restores the asset monitor's initial
+state after each Catch2 test case. This keeps the repeated asset creation warning
+(W100) active within a case and prevents unrelated tests from accumulating
+30 consecutive frames of asset creation and release.
+
 [RunTest](../../Test/Siv3DTest.cpp) requires the working directory to be
 `macOS/App/` or `WindowsDesktop/App/` and clears `Test/output/` before and after
 the session (run only one engine suite per checkout). Keep `Test/data/`
