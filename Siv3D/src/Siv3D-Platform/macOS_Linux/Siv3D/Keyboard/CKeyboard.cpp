@@ -256,8 +256,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CKeyboard::update()
+	void CKeyboard::update(const AutomationInput* playback)
 	{
+		if (playback)
+		{
+			UpdateFromAutomation(*playback, m_states, m_allInputs);
+			return;
+		}
+
 		if (not m_window)
 		{
 			return;

@@ -123,6 +123,11 @@ namespace s3d
 		SIV3D_ENGINE(Notifications)->init();
 
 		SIV3D_ENGINE(AppAutomation)->init();
+		if (const auto* input = SIV3D_ENGINE(AppAutomation)->getInput())
+		{
+			// Do not expose the initial desktop sample to Main() before frame 0.
+			SIV3D_ENGINE(Cursor)->update(input);
+		}
 
 		LOG_INFO("✅ Siv3D engine has initialized");
 	}
@@ -215,13 +220,14 @@ namespace s3d
 			SIV3D_ENGINE(Window)->update();
 			SIV3D_ENGINE(Scene)->update();
 			SIV3D_ENGINE(Renderer)->beginFrame();
-			SIV3D_ENGINE(Cursor)->update();
+			const auto* input = SIV3D_ENGINE(AppAutomation)->getInput();
+			SIV3D_ENGINE(Cursor)->update(input);
 			SIV3D_ENGINE(CursorStyle)->update();
 			// Sample physical keys after draining text so an Esc that closes
 			// editing is already covered by this frame's keyboard ownership.
 			SIV3D_ENGINE(TextInput)->update();
-			SIV3D_ENGINE(Keyboard)->update();
-			SIV3D_ENGINE(Mouse)->update();
+			SIV3D_ENGINE(Keyboard)->update(input);
+			SIV3D_ENGINE(Mouse)->update(input);
 			SIV3D_ENGINE(Pentablet)->update();
 			SIV3D_ENGINE(LicenseManager)->update();
 			SIV3D_ENGINE(DragDrop)->update();

@@ -57,8 +57,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CMouse::update()
+	void CMouse::update(const AutomationInput* playback)
 	{
+		if (playback)
+		{
+			m_wheel.wheel = UpdateFromAutomation(*playback, m_mouseButton.states, m_mouseButton.allInputs);
+			std::lock_guard lock{ m_wheel.mutex };
+			m_wheel.wheelInternal = Vec2::Zero();
+			return;
+		}
+
 		// マウスボタンの状態を更新
 		{
 			const auto keyboard = SIV3D_ENGINE(Keyboard);

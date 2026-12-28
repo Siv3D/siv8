@@ -56,6 +56,20 @@ TEST_CASE("AppAutomation.invalid_plan_stops_before_the_first_frame")
 		R"({"version":2,"frames":2,"fixedFPS":60,"capture":[],"record":{"start":1,"count":2,"format":"png"}})",
 		R"({"version":2,"frames":2,"fixedFPS":60,"capture":[],"record":{"start":0,"count":1,"format":"gif"}})",
 		R"({"version":2,"frames":2147483647,"fixedFPS":60,"capture":[],"record":{"start":2147483646,"count":2,"format":"png"}})",
+		R"({"version":1,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"keys":[]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[]})",
+		R"({"version":3,"frames":1,"capture":[],"input":[{"frame":0,"keys":[65]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"key":[65]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":1,"keys":[65]}]})",
+		R"({"version":3,"frames":2,"fixedFPS":60,"capture":[],"input":[{"frame":0,"keys":[65]},{"frame":0,"keys":[]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"keys":[256]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"buttons":[3]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"buttons":[0,0]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"cursor":[42]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"cursor":[0,-32768]}]})",
+		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"wheel":true}]})",
 		// The engine test binary has no video backend linked.
 		R"({"version":2,"frames":1,"fixedFPS":60,"capture":[],"record":{"start":0,"count":1,"format":"mp4"}})" })
 	{
@@ -66,9 +80,53 @@ TEST_CASE("AppAutomation.invalid_plan_stops_before_the_first_frame")
 		automation.init(directory, scene, *SIV3D_ENGINE(Renderer));
 		CHECK_FALSE(FileSystem::Exists(path));
 		CHECK_FALSE(scene.getFixedDeltaTime());
+		CHECK_FALSE(automation.getInput());
 		CHECK(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Stop);
 		CHECK_FALSE(FileSystem::Exists(directory + U"result.json"));
 	}
+}
+
+TEST_CASE("AppAutomation.sparse_input_uses_the_upcoming_frame")
+{
+	const FilePath directory = WritePlan(U"replay", R"({
+		"version":3, "frames":5, "fixedFPS":60, "capture":[],
+		"input":[
+			{"frame":1, "keys":[160], "buttons":[1,2], "cursor":[70.125,-2.5], "wheel":-2},
+			{"frame":3, "keys":[161], "buttons":[]},
+			{"frame":4, "keys":[], "buttons":[1], "cursor":[0,0]}
+		]})");
+	SceneTime scene;
+	CAppAutomation automation;
+	automation.init(directory, scene, *SIV3D_ENGINE(Renderer));
+	const auto* input = automation.getInput();
+	REQUIRE(input);
+	for (int32 i = 0; i < 5; ++i)
+	{
+		CAPTURE(i);
+		REQUIRE(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Continue);
+		CHECK(input->frame == i);
+		CHECK(input->fixedFPS == 60);
+		CHECK(input->keys[KeyLShift.code()] == ((i == 1) || (i == 2)));
+		CHECK(input->keys[KeyRShift.code()] == (i == 3));
+		// Holding the other side does not restart the combined modifier.
+		CHECK(input->keys[KeyShift.code()] == ((1 <= i) && (i < 4)));
+		CHECK(input->keyDownFrame[KeyShift.code()] == ((i == 0) ? 0 : 1));
+		CHECK(input->buttons[1] == ((i == 1) || (i == 2) || (i == 4)));
+		CHECK(input->buttons[2] == ((i == 1) || (i == 2)));
+		CHECK(input->buttonDownFrame[1] == ((i == 4) ? 4 : ((i == 0) ? 0 : 1)));
+		CHECK(input->cursor == (((1 <= i) && (i < 4)) ? Vec2{ 70.125, -2.5 } : Vec2::Zero()));
+		CHECK(input->wheel == ((i == 1) ? -2 : 0));
+		scene.update(i * 100);
+	}
+	CHECK(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Stop);
+	const JSON result = JSON::Load(directory + U"result.json");
+	CHECK(result["version"].get<int32>() == 3);
+	CHECK(result["completedFrames"].get<int32>() == 5);
+
+	SceneTime next;
+	CAppAutomation relaunch;
+	relaunch.init(directory, next, *SIV3D_ENGINE(Renderer));
+	CHECK_FALSE(relaunch.getInput());
 }
 
 TEST_CASE("AppAutomation.one_shot_plan_and_exact_frame_times")
@@ -167,6 +225,34 @@ TEST_CASE("AppAutomation.cannot_publish_result")
 	REQUIRE(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Continue);
 	scene.update(0);
 	CHECK(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Stop);
+	CHECK_FALSE(FileSystem::Exists(directory + U"result.json"));
+}
+
+// Run alone in a fresh process on each renderer.
+TEST_CASE("Shutdown.automation_replays_user_actions", "[.shutdown]")
+{
+	REQUIRE(Scene::FrameCount() == 0);
+	const FilePath directory = WritePlan(U"actions", R"({
+		"version":3, "frames":4, "fixedFPS":60, "capture":[],
+		"input":[{"frame":0,"keys":[65],"buttons":[1,2]}, {"frame":1,"keys":[27],"buttons":[]}]
+	})");
+	auto& automation = static_cast<CAppAutomation&>(*SIV3D_ENGINE(AppAutomation));
+	automation.init(directory, SIV3D_ENGINE(Scene)->getSceneTime(), *SIV3D_ENGINE(Renderer));
+	REQUIRE(System::Update());
+	CHECK(KeyA.down());
+	CHECK(MouseR.down());
+	CHECK(MouseM.down());
+	KeyA.clearInput();
+	CHECK_FALSE(KeyA.pressed());
+	REQUIRE(System::Update());
+	CHECK(System::GetUserActions() & UserAction::AnyKeyDown);
+	CHECK(System::GetUserActions() & UserAction::MouseButtonDown);
+	CHECK(KeyA.up());
+	CHECK(MouseR.up());
+	CHECK(MouseM.up());
+	CHECK(KeyEscape.down());
+	CHECK_FALSE(System::Update());
+	CHECK(System::GetUserActions() & UserAction::EscapeKeyDown);
 	CHECK_FALSE(FileSystem::Exists(directory + U"result.json"));
 }
 

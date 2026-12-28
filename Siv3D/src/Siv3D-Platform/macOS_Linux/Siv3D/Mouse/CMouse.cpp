@@ -73,8 +73,17 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CMouse::update()
+	void CMouse::update(const AutomationInput* playback)
 	{
+		if (playback)
+		{
+			m_wheel = UpdateFromAutomation(*playback, m_mouseButton.states, m_mouseButton.allInputs);
+			const std::scoped_lock lock{ m_mouseButtonMutex, m_wheelMutex };
+			m_internalMouseButtonStates.fill(MouseButtonState::Released);
+			m_wheelInternal = Vec2::Zero();
+			return;
+		}
+
 		// マウスボタンの状態を更新
 		{
 			std::lock_guard lock{ m_mouseButtonMutex };

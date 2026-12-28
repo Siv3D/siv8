@@ -28,7 +28,7 @@ namespace s3d
 
 		void init() override;
 
-		void update() override;
+		void update(const AutomationInput* input = nullptr) override;
 
 		void updateBaseWindowTransform() override;
 

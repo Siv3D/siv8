@@ -75,7 +75,7 @@ namespace s3d
 
 		void init() override;
 
-		void update() override;
+		void update(const AutomationInput* playback = nullptr) override;
 
 		// HWND thread, while the engine thread waits for the dialog.
 		void onDialogClosed() noexcept;

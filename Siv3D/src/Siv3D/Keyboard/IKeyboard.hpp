@@ -10,12 +10,14 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Input.hpp>
 
 namespace s3d
 {
+	struct AutomationInput;
 	struct InputState;
 
 	class SIV3D_NOVTABLE ISiv3DKeyboard
@@ -29,7 +31,7 @@ namespace s3d
 
 		virtual void init() = 0;
 
-		virtual void update() = 0;
+		virtual void update(const AutomationInput* playback = nullptr) = 0;
 
 		virtual InputState& getInputState(uint32 index) noexcept = 0;
 
@@ -38,5 +40,9 @@ namespace s3d
 		virtual const Array<Input>& getAllInput() const noexcept = 0;
 
 		//virtual Array<KeyEvent> getEvents() const noexcept = 0;
+
+	protected:
+
+		static void UpdateFromAutomation(const AutomationInput& input, std::span<InputState> states, Array<Input>& allInputs);
 	};
 }

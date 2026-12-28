@@ -31,8 +31,8 @@ HOST = {"darwin": "macos", "win32": "windows"}.get(sys.platform)
 PROJECT = MAC / "OpenSiv3D.xcodeproj"
 APP_NAME = "Siv3D-Sample"
 MIN_OS = "14.6"
-# Version 2 adds recording plans and the video writer registration hook.
-ENGINE_CACHE_VERSION = b"2\n"
+# Version 3 adds fixed-frame input playback, with or without recording.
+ENGINE_CACHE_VERSION = b"3\n"
 MAX_FRAMES = 2**31 - 1
 
 
@@ -55,7 +55,59 @@ def recording_frames(duration, fps):
     return count
 
 
-def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, start_frame=None):
+def input_updates(path, frames):
+    """Validate sparse scene-space samples and translate names to Siv3D input codes."""
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("Duplicate input field")
+        return fields
+
+    def number(value):
+        return type(value) in (int, float) and -32767 <= value <= 32767
+
+    updates = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
+    if not isinstance(updates, list) or not updates:
+        raise ValueError("Expected a non-empty array of input updates")
+
+    # Use the same names and layout aliases as the app, independent of the host keyboard.
+    header = (check.INCLUDE / "Siv3D/Keyboard.hpp").read_text(encoding="utf-8")
+    pattern = r"^\s*inline constexpr Input Key(\w+)\s*\{\s*InputDeviceType::Keyboard,\s*(0x[\da-fA-F]+)\s*\}"
+    keys = {name: int(code, 16) for name, code in re.findall(pattern, header, re.MULTILINE)}
+    buttons = {"Left": 0, "Right": 1, "Middle": 2}
+    previous = -1
+    for index, update in enumerate(updates):
+        if not isinstance(update, dict) or len(update) < 2 or update.keys() - {
+                "frame", "keys", "buttons", "cursor", "wheel"}:
+            raise ValueError(f"Expected frame and one or more known input fields at index {index}")
+        frame = update.get("frame")
+        if type(frame) is not int or not previous < frame < frames:
+            raise ValueError(f"Input frame at index {index} must be an integer after {previous} and before {frames}")
+        previous = frame
+        for field, table in (("keys", keys), ("buttons", buttons)):
+            if field in update:
+                names = update[field]
+                if not isinstance(names, list):
+                    raise ValueError(f"Expected an array of {field} at frame {frame}")
+                codes = []
+                for name in names:
+                    if not isinstance(name, str) or name not in table:
+                        raise ValueError(f"Unknown entry in {field} at frame {frame}: {name!r}")
+                    codes.append(table[name])
+                if len(set(codes)) != len(codes):
+                    raise ValueError(f"Duplicate input in {field} at frame {frame}")
+                update[field] = codes
+        if "cursor" in update:
+            cursor = update["cursor"]
+            if not isinstance(cursor, list) or len(cursor) != 2 or not all(map(number, cursor)):
+                raise ValueError(f"Expected cursor [x, y] in range ±32767 at frame {frame}")
+        if "wheel" in update and not number(update["wheel"]):
+            raise ValueError(f"Expected wheel in range ±32767 at frame {frame}")
+    return updates
+
+
+def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, start_frame=None,
+               input_path=None):
     """Normalize the runner's finite execution options before building anything."""
     def integer(option, text, minimum=1, maximum=MAX_FRAMES):
         if re.fullmatch("[0-9]+", text):
@@ -67,6 +119,8 @@ def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, s
     if record is None and (record_format is not None or start_frame is not None):
         raise ValueError("--format and --start-frame require --record")
     if frames is None and capture is None and record is None:
+        if input_path is not None:
+            raise ValueError("--input requires --frames, --capture or --record")
         if fixed_fps is not None:
             raise ValueError("--fixed-fps requires --frames, --capture or --record")
         return None
@@ -89,6 +143,14 @@ def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, s
     plan["frames"] = integer("--frames", frames) if frames is not None else required
     if plan["frames"] < required:
         raise ValueError(f"--frames must be at least {required} to cover all requested frames")
+    if input_path is not None:
+        if "fixedFPS" not in plan:
+            raise ValueError("--input requires --fixed-fps or --record")
+        plan["version"] = 3
+        try:
+            plan["input"] = input_updates(input_path, plan["frames"])
+        except ValueError as error:
+            raise ValueError(f"--input {input_path}: {error}") from error
     return plan
 
 
@@ -580,6 +642,11 @@ def verify_result(directory, plan):
             if plan["record"]["format"] == "png":
                 continue  # Already checked as part of the sequence.
         verify_png(directory / name, size)
+    if "firstUnfocusedFrame" in result:
+        frame = result["firstUnfocusedFrame"]
+        if "input" not in plan or type(frame) is not int or not 0 <= frame < plan["frames"]:
+            raise ValueError("Invalid firstUnfocusedFrame in result.json")
+        return frame
 
 
 def launch_with_plan(binary, output, arguments, timeout, plan):
@@ -598,11 +665,14 @@ def launch_with_plan(binary, output, arguments, timeout, plan):
                 (directory / "recording.tmp.mp4").unlink(missing_ok=True)
         if status:
             return status
-        verify_result(directory, plan)
+        unfocused = verify_result(directory, plan)
     except (OSError, ValueError) as error:
         print(f"Frame run failed: {error}. See {output / 'run.log'}", file=sys.stderr)
         return status or 1
     print(f"Completed {plan['frames']} frames. Result: {directory / 'result.json'}")
+    if unfocused is not None:
+        print(f"Warning: the window was unfocused at frame {unfocused}. "
+              "Input playback continued, but focus-dependent app behavior may differ.", file=sys.stderr)
     if "record" in plan:
         recording = plan["record"]
         path = directory / "recording.mp4" if recording["format"] == "mp4" else directory
@@ -631,6 +701,9 @@ def main():
     parser.add_argument("--fixed-fps", metavar="F",
                         help="advance app time by 1/F seconds per frame after frame 0 "
                              "(positive integer, default 60 for --record)")
+    parser.add_argument("--input", type=Path, metavar="PATH",
+                        help="play a JSON array of key, button, cursor and wheel updates at fixed FPS. "
+                             "Frame numbers start at 0 even with --start-frame")
     parser.add_argument("--no-pch", action="store_true", help="compile without a precompiled header")
     parser.add_argument("--reuse-engine", action="store_true",
                         help="reuse a previous engine build without checking for engine changes")
@@ -645,7 +718,7 @@ def main():
         parser.error("--timeout must be a positive, finite number")
     try:
         plan = frame_plan(args.frames, args.fixed_fps, args.capture, record=args.record,
-                          record_format=args.record_format, start_frame=args.start_frame)
+                          record_format=args.record_format, start_frame=args.start_frame, input_path=args.input)
         if args.build_only and (args.timeout is not None or forwarded or plan is not None):
             parser.error("App arguments, --timeout and frame options require a launch.")
         program = select_program(args.source, args.program)

@@ -13,6 +13,7 @@
 # include <Siv3D/Time.hpp>
 # include <Siv3D/WindowState.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/AppAutomation/IAppAutomation.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Scene/SceneUtility.hpp>
@@ -112,17 +113,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CCursor::update()
+	void CCursor::update(const AutomationInput* input)
 	{
-		restoreClipping();
-
+		// The window thread can still enqueue physical samples during playback.
 		m_highTemporalResolutionCursor.update();
+		m_transform.setBaseWindow(SIV3D_ENGINE(Renderer)->getLetterboxComposition());
 
+		if (input)
 		{
-			m_transform.setBaseWindow(SIV3D_ENGINE(Renderer)->getLetterboxComposition());
+			POINT origin{};
+			::ClientToScreen(m_hWnd, &origin);
+			m_state.advanceScene(input->cursor, (input->frame == 0), m_transform, Point{ origin.x, origin.y }, 1.0);
 		}
-
+		else
 		{
+			restoreClipping();
 			Point screenPos;
 
 			if (false/*const auto touchPos = static_cast<CMouse*>(SIV3D_ENGINE(Mouse))->getPrimaryTouchPos()*/)
@@ -139,9 +144,9 @@ namespace s3d
 			updateHighTemporalResolutionCursorPos(rawClientPos);
 			
 			m_state.advanceRaw(screenPos, rawClientPos);
-			m_state.refreshTransformed(m_transform);
 		}
 
+		m_state.refreshTransformed(m_transform);
 		m_captured = false;
 	}
 
@@ -172,6 +177,11 @@ namespace s3d
 
 	Array<std::pair<int64, Point>> CCursor::getHighTemporalResolutionCursorPos() const
 	{
+		if (m_state.isReplaying())
+		{
+			return{};
+		}
+
 		return m_highTemporalResolutionCursor.get();
 	}
 
@@ -183,6 +193,11 @@ namespace s3d
 
 	void CCursor::setPos(const Point pos)
 	{
+		if (m_state.isReplaying())
+		{
+			return;
+		}
+
 		const Vec2 rawPos = m_transform.all.transformPoint(Vec2{ pos });
 		POINT point{ static_cast<int32>(rawPos.x), static_cast<int32>(rawPos.y) };
 		
@@ -272,7 +287,7 @@ namespace s3d
 
 	void CCursor::clipToWindow(const bool clip)
 	{
-		if (clip == m_clippedToWindow)
+		if (m_state.isReplaying() || (clip == m_clippedToWindow))
 		{
 			return;
 		}

@@ -636,8 +636,9 @@ Run the hidden [System exit tests](../../Test/Test_SystemExit.cpp) one at a
 time in fresh processes. Each stops the engine permanently. Use the host's
 focused runner with the exact test name, for example
 `--test-case=Shutdown.explicit_exit_captures_final_frame`. Run the
-[automation shutdown case](../../Test/Test_AppAutomation.cpp) separately with
-`--test-case=Shutdown.automation_captures_final_frame` on each renderer. The ordinary
+[automation shutdown cases](../../Test/Test_AppAutomation.cpp) separately with
+`--test-case=Shutdown.automation_captures_final_frame` and
+`--test-case=Shutdown.automation_replays_user_actions` on each renderer. The ordinary
 suite exercises termination trigger selection without stopping the engine.
 
 ## Test output and configuration

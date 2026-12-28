@@ -16,13 +16,16 @@
 # include <Siv3D/Image.hpp>
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
 # include <Siv3D/JSON.hpp>
+# include <Siv3D/Keyboard.hpp>
 # include <Siv3D/Time.hpp>
 # include <Siv3D/Unicode.hpp>
+# include <Siv3D/WindowState.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Scene/IScene.hpp>
 # include <Siv3D/Scene/SceneTime.hpp>
 # include <Siv3D/ScreenCapture/IScreenCapture.hpp>
+# include <Siv3D/Window/IWindow.hpp>
 
 namespace s3d
 {
@@ -44,12 +47,61 @@ namespace s3d
 			}
 		};
 
+		// Only frames with edits need storage. Hold the complete sets as of each edit.
+		struct InputChange
+		{
+			int32 frame = 0;
+			std::bitset<256> keys;
+			std::bitset<3> buttons;
+			Vec2 cursor{ 0, 0 };
+			double wheel = 0;
+		};
+
+		struct Playback
+		{
+			Array<InputChange> changes;
+			size_t next = 0;
+			AutomationInput input;
+			Optional<int32> firstUnfocusedFrame;
+
+			void prepare(const int32 frame)
+			{
+				input.frame = frame;
+				input.wheel = 0;
+				if ((next == changes.size()) || (changes[next].frame != frame))
+				{
+					return;
+				}
+
+				const InputChange& change = changes[next++];
+				const auto apply = [frame](auto& held, const auto& requested, auto& downFrame)
+				{
+					const auto newlyPressed = (requested & ~held);
+					if (newlyPressed.any())
+					{
+						for (size_t i = 0; i < newlyPressed.size(); ++i)
+						{
+							if (newlyPressed[i]) { downFrame[i] = frame; }
+						}
+					}
+					held = requested;
+				};
+
+				apply(input.keys, change.keys, input.keyDownFrame);
+				apply(input.buttons, change.buttons, input.buttonDownFrame);
+				input.cursor = change.cursor;
+				input.wheel = change.wheel;
+			}
+		};
+
 		struct Plan
 		{
+			int32 version = 0;
 			int32 frames = 0;
 			int32 fixedFPS = 0;
 			Array<int32> capture;
 			RecordingRange record;
+			std::unique_ptr<Playback> playback;
 		};
 
 		[[nodiscard]]
@@ -67,6 +119,108 @@ namespace s3d
 			throw Error{ "Expected a non-negative 32-bit integer in plan.json" };
 		}
 
+		void ReadCodes(const JSON& values, auto& codes)
+		{
+			if (not values.isArray())
+			{
+				throw Error{ "Expected a list of input codes" };
+			}
+
+			codes.reset();
+			for (const auto& value : values.arrayView())
+			{
+				const size_t code = ReadInteger(value);
+				if ((codes.size() <= code) || codes[code])
+				{
+					throw Error{ "Invalid or duplicate input code" };
+				}
+				codes.set(code);
+			}
+		}
+
+		[[nodiscard]]
+		double ReadInputValue(const JSON& value)
+		{
+			if (value.isNumber())
+			{
+				const double number = value.get<double>();
+				if (InRange(number, -32767.0, 32767.0))
+				{
+					return number;
+				}
+			}
+			throw Error{ "Invalid cursor coordinate or wheel amount" };
+		}
+
+		[[nodiscard]]
+		std::unique_ptr<Playback> ReadPlayback(const JSON& values, const int32 frames, const int32 fixedFPS)
+		{
+			if ((not fixedFPS) || (not values.isArray()) || (values.size() == 0))
+			{
+				throw Error{ "Playback requires fixedFPS and a non-empty input array" };
+			}
+
+			auto playback = std::make_unique<Playback>();
+			playback->input.fixedFPS = fixedFPS;
+			playback->changes.reserve(values.size());
+			InputChange change;
+			for (const auto& item : values.arrayView())
+			{
+				if ((not item.isObject()) || (not item.contains("frame")))
+				{
+					throw Error{ "Expected an input change with a frame number" };
+				}
+				const int32 frame = ReadInteger(item["frame"]);
+				if ((frames <= frame) || (playback->changes && (frame <= change.frame)))
+				{
+					throw Error{ "Input frames must be strictly increasing and less than frames" };
+				}
+
+				change.frame = frame;
+				change.wheel = 0;
+				size_t fields = 1;
+				if (item.contains("keys"))
+				{
+					ReadCodes(item["keys"], change.keys);
+					const auto combine = [&](const Input either, const Input left, const Input right)
+					{
+						if (change.keys[left.code()] || change.keys[right.code()]) { change.keys.set(either.code()); }
+					};
+					combine(KeyShift, KeyLShift, KeyRShift);
+					combine(KeyControl, KeyLControl, KeyRControl);
+					combine(KeyAlt, KeyLAlt, KeyRAlt);
+					combine(KeyCommand, KeyLeftCommand, KeyRightCommand);
+					++fields;
+				}
+				if (item.contains("buttons"))
+				{
+					ReadCodes(item["buttons"], change.buttons);
+					++fields;
+				}
+				if (item.contains("cursor"))
+				{
+					const JSON cursor = item["cursor"];
+					if ((not cursor.isArray()) || (cursor.size() != 2))
+					{
+						throw Error{ "Expected a cursor position [x, y]" };
+					}
+					change.cursor = Vec2{ ReadInputValue(cursor[0]), ReadInputValue(cursor[1]) };
+					++fields;
+				}
+				if (item.contains("wheel"))
+				{
+					change.wheel = ReadInputValue(item["wheel"]);
+					++fields;
+				}
+				if ((fields == 1) || (fields != item.size()))
+				{
+					throw Error{ "Empty input change or unknown input field" };
+				}
+				playback->changes.push_back(change);
+			}
+			return playback;
+		}
+
 		[[nodiscard]]
 		Plan LoadPlan(const FilePathView path)
 		{
@@ -77,13 +231,15 @@ namespace s3d
 			}
 
 			const bool recording = json.contains("record");
-			if ((not json.isObject()) || (not json.contains("version")) || (ReadInteger(json["version"]) != (recording ? 2 : 1))
+			const int32 version = (json.contains("input") ? 3 : (recording ? 2 : 1));
+			if ((not json.isObject()) || (not json.contains("version")) || (ReadInteger(json["version"]) != version)
 				|| (not json.contains("frames")) || (not json.contains("capture")) || (not json["capture"].isArray()))
 			{
 				throw Error{ "Invalid or unsupported plan.json" };
 			}
 
 			Plan plan;
+			plan.version = version;
 			plan.frames = ReadInteger(json["frames"]);
 			if (plan.frames == 0)
 			{
@@ -97,6 +253,11 @@ namespace s3d
 				{
 					throw Error{ "fixedFPS must be positive" };
 				}
+			}
+
+			if (json.contains("input"))
+			{
+				plan.playback = ReadPlayback(json["input"], plan.frames, plan.fixedFPS);
 			}
 
 			if (recording)
@@ -384,6 +545,11 @@ namespace s3d
 			const int32 completed = scene.getFrameCount();
 			// 初回の present は Main のループに入る前の準備描画。
 			const int32 frame = (completed - 1);
+			if (plan.playback && (0 <= frame) && (not plan.playback->firstUnfocusedFrame)
+				&& (not SIV3D_ENGINE(Window)->getState().focused))
+			{
+				plan.playback->firstUnfocusedFrame = frame;
+			}
 			const bool snapshot = ((captures.size() < plan.capture.size()) && (plan.capture[captures.size()] == frame));
 			const bool record = plan.record.contains(frame);
 			if (snapshot || record)
@@ -394,9 +560,13 @@ namespace s3d
 			if (completed == plan.frames)
 			{
 				JSON result;
-				result["version"] = (plan.record.count ? 2 : 1);
+				result["version"] = plan.version;
 				result["completedFrames"] = completed;
 				result["captures"] = std::move(captures);
+				if (plan.playback && plan.playback->firstUnfocusedFrame)
+				{
+					result["firstUnfocusedFrame"] = *plan.playback->firstUnfocusedFrame;
+				}
 				if (plan.record.count)
 				{
 					result["record"] = recording.publish(plan, directory);
@@ -411,6 +581,10 @@ namespace s3d
 			}
 
 			checkStep(completed);
+			if (plan.playback)
+			{
+				plan.playback->prepare(completed);
+			}
 			if (plan.record.count && (completed == plan.record.start))
 			{
 				recording.begin = Time::GetNanosec();
@@ -446,6 +620,7 @@ namespace s3d
 			return;
 		}
 
+		m_input = nullptr;
 		m_session = std::make_unique<Session>(FilePath{ directory }, scene, renderer);
 		try
 		{
@@ -458,6 +633,10 @@ namespace s3d
 			if (m_session->plan.fixedFPS)
 			{
 				scene.setFixedDeltaTime(Hertz{ m_session->plan.fixedFPS });
+			}
+			if (m_session->plan.playback)
+			{
+				m_input = &m_session->plan.playback->input;
 			}
 		}
 		catch (const std::exception& e)

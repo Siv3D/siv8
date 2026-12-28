@@ -195,6 +195,70 @@ TEST_CASE("CursorTransform.point_conversion_keeps_sub_float_precision")
 	CHECK(state.point.delta == Point{ 1, -1 });
 }
 
+TEST_CASE("CursorTransform.replay_preserves_subpixel_scene_samples")
+{
+	CursorTransform transform;
+	transform.setBaseWindow({ 0.625, RectF{ 41, 23.75, 800, 600 } });
+	CursorState state;
+	state.advanceRaw({ 300, 300 }, { 200, 200 });
+	const Vec2 first{ 100.25, -6.375 };
+	const Vec2 second{ 100.75, -6.125 };
+	const Point origin{ -120, 100 };
+	state.advanceScene(first, true, transform, origin, 2.0);
+	state.refreshTransformed(transform);
+	CHECK(state.isReplaying());
+	CHECK(state.raw.current == Point{ 104, 20 });
+	CHECK(state.screen.current == Point{ -68, 110 });
+	CHECK(state.vec2.current == first);
+	CHECK(state.vec2.previous == first);
+	CHECK(state.vec2.delta == Vec2::Zero());
+	CHECK(state.raw.delta == Point::Zero());
+	CHECK(state.screen.delta == Point::Zero());
+
+	// The same backing pixel can represent two distinct positions.
+	state.advanceScene(second, false, transform, origin, 2.0);
+	state.refreshTransformed(transform);
+	CHECK(state.raw.delta == Point::Zero());
+	CHECK(state.vec2.delta == Vec2{ 0.5, 0.25 });
+	transform.setBaseWindow({ 1.3, RectF{ 0, 5, 832, 624 } });
+	state.refreshTransformed(transform);
+	CHECK(state.vec2.previous == first);
+	CHECK(state.vec2.current == second);
+
+	transform.setLocal(Mat3x2::Scale(2));
+	transform.setCamera(Mat3x2::Translate(0.25, -0.125));
+	state.refreshTransformed(transform);
+	CHECK(state.vec2.previous == Vec2{ 50.0, -3.125 });
+	CHECK(state.vec2.current == Vec2{ 50.25, -3.0 });
+	CHECK(state.vec2.delta == Vec2{ 0.25, 0.125 });
+}
+
+TEST_CASE("CursorTransform.replay_tracks_samples_while_transform_is_singular")
+{
+	CursorTransform transform;
+	CursorState state;
+	state.advanceScene({ 10, 15 }, true, transform, Point::Zero(), 1.0);
+	state.refreshTransformed(transform);
+	transform.setCamera(Mat3x2::Scale(0));
+	for (const Vec2 pos : { Vec2{ 12, 17 }, Vec2{ 13, 22 } })
+	{
+		state.advanceScene(pos, false, transform, Point::Zero(), 1.0);
+		state.refreshTransformed(transform);
+		CHECK(state.vec2.current == Vec2{ 10, 15 });
+		CHECK(state.vec2.delta == Vec2::Zero());
+	}
+
+	transform.setCamera(Mat3x2::Identity());
+	state.refreshTransformed(transform);
+	CHECK(state.vec2.previous == Vec2{ 12, 17 });
+	CHECK(state.vec2.current == Vec2{ 13, 22 });
+	CHECK(state.point.delta == Point{ 1, 5 });
+	state.advanceRaw({ 20, 30 }, { 7, 8 });
+	state.refreshTransformed(transform);
+	CHECK_FALSE(state.isReplaying());
+	CHECK(state.vec2.current == Vec2{ 7, 8 });
+}
+
 TEST_CASE("CursorTransform.initial_window_scale")
 {
 	CursorTransform transform;

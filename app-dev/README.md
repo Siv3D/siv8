@@ -85,6 +85,30 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 ゲーム中のイベントを条件に撮影する場合は、[アプリから画面取得と終了を予約する方法](guides/time.md#描画速度に左右されずに収録する)を使います。
 
+### キーとマウスの操作を再生する
+
+[Trail の作例](../Test/Manual/Trail.md)で、星を止めたまま左ドラッグで山形の線を描きます。次の内容を UTF-8 の `input.json` に保存します。
+
+```json
+[
+  { "frame": 0, "keys": ["Space"], "cursor": [350, 380], "buttons": ["Left"] },
+  { "frame": 1, "cursor": [500, 180] },
+  { "frame": 2, "cursor": [650, 380] },
+  { "frame": 3, "buttons": [], "keys": [] }
+]
+```
+
+```sh
+python app-dev/run.py Test/Manual/Trail.md --fixed-fps 60 --input input.json --capture 0,2,3
+```
+
+- `frame` は撮影と同じ 0 始まりで、変更のあるコマだけを昇順に書きます。1 コマ分の変更は 1 項目にまとめます。`--frames`、`--capture`、`--record` のいずれかで最後の入力を含む長さを指定します。`--fixed-fps` は録画時のみ省略できます。
+- `keys` は [Key 定数](../Siv3D/include/Siv3D/Keyboard.hpp)から先頭の `Key` を除いた名前、`buttons` は `Left`、`Right`、`Middle` です。各リストにはその時点で押しているものをすべて書きます。省略すれば保持し、`[]` で離します。押下時間はコマ数と FPS で決まります。
+- `cursor` はカメラやローカル変換を適用する前のシーン座標 `[x, y]` です。初期位置は `[0, 0]`、最初の移動量はゼロです。次の指定まで補間せずに位置を保ちます。`"wheel": -2` はそのコマだけ `Mouse::Wheel()` に反映されます。座標とホイールは −32767〜32767 の小数も指定できます。
+
+再生中、キー・ボタン・カーソル・ホイールの通常の照会には指定した入力だけを使います。OS のポインターは動かさず、`Cursor::SetPos()` と `Cursor::ClipToWindow()` は無効で、`Cursor::GetBuffer()` は空です。
+文字入力や IME、OS のダイアログ、ウィンドウのフォーカスや閉じる操作は実環境に従います。フォーカスが外れた場合、完了時に最初の該当コマを表示します。Esc などによる終了条件はアプリの設定どおりです。
+
 ### 動画または連番 PNG を収録する
 
 `--record 15s` で 15 秒分のデモを 60 fps の無音 MP4（H.264）に収録できます。
@@ -113,6 +137,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | やりたいこと | 最初に見るところ | 動かして確かめる |
 |---|---|---|
 | 起動時にウィンドウを画面内に収める | [`Window::ResizeToFit(size)`](../Siv3D/include/Siv3D/Window.hpp) は外枠も含めて作業領域に収まるように、必要なときだけ縮小して中央に配置する | ゲームの解像度を保つには [`Scene::Configure(SceneConfig::Fixed(size))`](../Siv3D/include/Siv3D/SceneConfig.hpp) を先に呼ぶ |
+| 同じ操作を繰り返して結果を撮影する | [キーとマウスの操作を再生する](#キーとマウスの操作を再生する) | [Trail](../Test/Manual/Trail.md) を `--input` で自動操作する |
 | 設定やセーブデータを読み書きする | [JSON の読み取りと編集](guides/json.md) | [省略可能なキーと配列](guides/json.md#配列から必要な値を取り出す)・[座標の保存と読み込み](guides/json.md#座標の配列を保存して読み込む) |
 | HTTP で JSON を送受信する、ファイルをダウンロードする | [SimpleHTTP と v0.6 からの移行](guides/http.md) | [フレームを止めずに JSON を読む](guides/http.md#フレームを止めずに-json-を読む) |
 | 日本地図や世界地図を描く | [GeoJSON の読み込みと変換](guides/json.md#geojson-の地図を描く) | [地図の切り替え・ズーム・選択](../Test/Manual/GeoJSON.md) |
