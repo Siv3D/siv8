@@ -173,6 +173,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 円・長方形・角丸長方形・線分に影を付ける | [`drawShadow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[線端の選び方](guides/shadow-and-glow.md#線分の影) | [影だけの描画と本体を重ねた結果](../Test/Manual/Renderer2DShadow.md) |
 | 円・長方形・角丸長方形・線分を光らせる | [`drawGlow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[光の強さと広がり](guides/shadow-and-glow.md#図形の光彩)・[重なりと描画順](guides/shadow-and-glow.md#重なりと描画順) | [弾・レーザー・ボタンの光彩](../Test/Manual/Renderer2DShadow.md) |
 | 図形・文字・テクスチャにまとめて影や光彩を付ける | [ShadowLayer2D と GlowLayer2D の使い分け](guides/shadow-and-glow.md)・[品質の選び方](guides/shadow-and-glow.md#品質の選び方) | [同じアイコンに影と光彩を付ける](guides/shadow-and-glow.md#同じアイコンに影と光彩を付ける) |
+| 重なった図形や文字をまとめてフェードする | [Layer2D](../Siv3D/include/Siv3D/Layer2D.hpp) に `layer.render(paint);` で記録し、`layer.draw(pos, opacity);` で合成する。図柄が変わったときだけ記録し直す | [個別に透過した円と、全体を透過した円を比べる](../Test/Manual/Layer2D.md) |
 | 光る軌跡を描く | [Trail と TrailMotion](../Test/Manual/Trail.md) | [炎・稲妻・魔法陣・ローディング](../Test/Manual/TrailEffects.md) |
 | 描画結果の一部をぼかす、同じ画像内でスクロールする | [RenderTextureOps の領域指定と Workspace](../Siv3D/include/Siv3D/RenderTextureOps.hpp) | [ぼかしの比較と CopyWithin で流す履歴](../Test/Manual/RenderTextureOps.md) |
 | 透明な RenderTexture に図形のアルファも残す | [BlendState](../Siv3D/include/Siv3D/BlendState.hpp) の `Default2D` は描画先のアルファを保つ。描画中は `ScopedRenderStates2D blend{ BlendState::Default2D.sourceAlpha(BlendFactor::One).destinationAlpha(BlendFactor::OneMinusSourceAlpha) };` を使う | [煙を透明な描画先に記録する](../Test/Manual/ParticleSystem2D.md#particle-studies) |

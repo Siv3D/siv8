@@ -118,3 +118,4 @@ void Main()
 - `ShadowLayer2D` はアルファを記録する。光彩の加算描画は描画先のアルファを変えないため、記録時は初期ブレンドのまま本体を描く。
 - どちらの `render()` も外側の座標変換、色、クリッピング、カスタムシェーダを一時解除する。記録用の変換はコールバック内で行い、図柄全体の移動は合成時に行う。
 - 配置には `shadow.size()` や `glow.size()` が返す論理サイズを使う。記録中の `Graphics2D::GetDrawingSize()` は内部画像のサイズを返す。
+- 本体を [Layer2D](../../Siv3D/include/Siv3D/Layer2D.hpp) に記録した場合は、合成先に `shadow.drawShadow(offset);` で影を描き、その上に `layer.draw();` で本体を重ねる。`ShadowLayer2D::drawShadow()` は描画先のアルファを保つため、透明なレイヤーに黒い影だけを描いても影が残らない。

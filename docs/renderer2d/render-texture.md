@@ -72,6 +72,28 @@ draw -> Graphics2D::Flush() -> target.resolve() [-> target.generateMips()] -> sa
   `[[color(0..7)]]`). Standard engine shaders write slot `0` only; custom pixel
   shaders must write every bound output on all fragment-producing paths.
 
+## Layer2D
+
+[Layer2D](../../Siv3D/include/Siv3D/Layer2D.hpp) records premultiplied color
+and source-over alpha on transparent black. For a stored pixel `(C, A)` and
+opacity `f`, the standard texture shader with `ColorF{ 1.0, f }` supplies
+`(f C, f A)` to blending. Multiplying the tint's RGB by `f` as well would
+darken the artwork twice. Keep the destination's blend at composition so a
+parent layer records coverage and a default scene draw preserves its alpha.
+
+[Layer capture](../../Siv3D/src/Siv3D/Renderer2D/ScopedLayerState.hpp)
+isolates transforms, color and clipping. [ShadowLayer2D](render-texture-ops.md#shadowlayer2d)
+uses the same blend to retain coverage. [GlowLayer2D](render-texture-ops.md#glowlayer2d)
+can retain additive light with zero alpha. Its floating-point source and the
+blur-dependent size of a shadow mask make these images distinct.
+
+At integer placement and unit scale, compare the [finished group](../../Test/Manual/Layer2D.md)
+against direct drawing with matching MSAA over a uniform background.
+At half opacity, expect the midpoint between that result and the background
+in the blending color space, including at partially covered edges. For
+transformed draws, account for resampling the resolved image. The
+[pixel tests](../../Test/Test_Layer2D.cpp) exercise both nested and final composition.
+
 ## Backend execution notes
 
 - **Feedback cache**: Target switches record active single-sample output texture

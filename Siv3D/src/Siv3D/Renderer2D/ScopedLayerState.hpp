@@ -20,14 +20,35 @@
 
 namespace s3d::detail
 {
+	// Default2D retains destination alpha. Color layers and shadow masks also need source-over alpha.
+	inline constexpr BlendState LayerCaptureBlend = BlendState::Default2D
+		.sourceAlpha(BlendFactor::One).destinationAlpha(BlendFactor::OneMinusSourceAlpha);
+
+	struct ScopedLayerShaders
+	{
+		const Optional<VertexShader> vs = Graphics2D::GetCustomVertexShader();
+		const Optional<PixelShader> ps = Graphics2D::GetCustomPixelShader();
+
+		ScopedLayerShaders()
+		{
+			if (vs) { Graphics2D::Internal::SetCustomVertexShader(none); }
+			if (ps) { Graphics2D::Internal::SetCustomPixelShader(none); }
+		}
+
+		~ScopedLayerShaders()
+		{
+			if (ps) { Graphics2D::Internal::SetCustomPixelShader(ps); }
+			if (vs) { Graphics2D::Internal::SetCustomVertexShader(vs); }
+		}
+	};
+
 	// Keep slot 0 and the optional shaders on the stack, without constructing empty shader assets.
 	struct ScopedLayerState
 	{
 		const ScopedColorAdd2D colorAdd;
 		const ScopedRenderStates2D states;
 		const SamplerState sampler = Graphics2D::GetPSSamplerState();
-		const Optional<VertexShader> vs = Graphics2D::GetCustomVertexShader();
-		const Optional<PixelShader> ps = Graphics2D::GetCustomPixelShader();
+		const ScopedLayerShaders shaders{};
 
 		explicit ScopedLayerState(const BlendState& blend, const Float3& add = Float3::Zero(),
 			const SamplerState& sampling = SamplerState::ClampLinear)
@@ -35,14 +56,10 @@ namespace s3d::detail
 			, states{ blend, RasterizerState::Default2D }
 		{
 			Graphics2D::Internal::SetPSSamplerState(0, sampling);
-			if (vs) { Graphics2D::Internal::SetCustomVertexShader(none); }
-			if (ps) { Graphics2D::Internal::SetCustomPixelShader(none); }
 		}
 
 		~ScopedLayerState()
 		{
-			if (ps) { Graphics2D::Internal::SetCustomPixelShader(ps); }
-			if (vs) { Graphics2D::Internal::SetCustomVertexShader(vs); }
 			Graphics2D::Internal::SetPSSamplerState(0, sampler);
 		}
 	};

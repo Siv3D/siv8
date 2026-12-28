@@ -313,6 +313,9 @@
     <ClCompile Include="..\Test\Test_RenderTextureOps.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_Layer2D.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_GlowLayer2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>

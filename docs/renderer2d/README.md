@@ -23,6 +23,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [State changes and resource lifetime](#state-update-coalescing-and-transforms)
 - **Resources & targets** [DynamicTexture](dynamic-texture.md) |
   [RenderTexture, MSRenderTexture & MRT](render-texture.md) |
+  [Layer2D](render-texture.md#layer2d) |
   [RenderTextureOps](render-texture-ops.md) |
   [GlowLayer2D](render-texture-ops.md#glowlayer2d) |
   [ShadowLayer2D](render-texture-ops.md#shadowlayer2d) |

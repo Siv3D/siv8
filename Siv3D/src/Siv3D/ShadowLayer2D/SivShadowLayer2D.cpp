@@ -25,9 +25,6 @@ namespace s3d
 {
 	namespace
 	{
-		// Default2D preserves destination alpha. A mask instead needs source-over coverage.
-		constexpr BlendState CaptureBlend = BlendState::Default2D
-			.sourceAlpha(BlendFactor::One).destinationAlpha(BlendFactor::OneMinusSourceAlpha);
 		constexpr BlendState SumBlend = BlendState::Additive
 			.sourceAlpha(BlendFactor::One).destinationAlpha(BlendFactor::One);
 
@@ -196,7 +193,7 @@ namespace s3d
 			{
 				const ScopedRenderTarget2D target{ m_mask };
 				const ScopedViewport2D viewport{ maskSize };
-				const detail::ScopedLayerCapture capture{ CaptureBlend, Mat3x2::Scale(1.0 / plan.pitch) };
+				const detail::ScopedLayerCapture capture{ detail::LayerCaptureBlend, Mat3x2::Scale(1.0 / plan.pitch) };
 				m_mask.clear(ColorF{ 0, 0 });
 				paint();
 			}

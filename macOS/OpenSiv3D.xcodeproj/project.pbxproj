@@ -204,6 +204,7 @@
 		940898F6F8B041319D4E83B1 /* Test_TextureMipmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9AA22171C46646819724F84E /* Test_TextureMipmap.cpp */; };
 		F797200852004707ABAC76F9 /* Test_TextureFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */; };
 		9866E15B8ACCAAB46715EE65 /* Test_RenderTextureOps.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */; };
+		E7BCF0D0C8794DAC946FD7E2 /* Test_Layer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84E1F46705D640D089EADC51 /* Test_Layer2D.cpp */; };
 		8762279CB5EB4836AD53DB00 /* Test_GlowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */; };
 		09C553F439344194802DB3A1 /* Test_ShadowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 26014520C1974FF1A4138922 /* Test_ShadowLayer2D.cpp */; };
 		232047603BF909E869474375 /* Test_ScopedRenderStates2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */; };
@@ -2735,6 +2736,7 @@
 		F9B7D9EC2D8C71ED002ABACE /* DynamicTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */; };
 		62CDD03D73C8430B93C25E1C /* RenderTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6BF181CCAB1545EE86787899 /* RenderTexture.hpp */; };
 		FFAC07C6388D56696B688F1D /* RenderTextureOps.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */; };
+		0694A1A4B13246429EE0ADD8 /* Layer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 36A74C5ED49F49D5A547D6EB /* Layer2D.hpp */; };
 		C515528707CF4302A14E6ADF /* GlowQuality.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 8D99960B16B343DD9B8B698D /* GlowQuality.hpp */; };
 		33762A60D33A40EB83DE2376 /* GlowLayer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */; };
 		05D883F98F7346D8A1E1B32F /* ShadowQuality.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 98A84C5673F241F69A8ACF73 /* ShadowQuality.hpp */; };
@@ -2749,6 +2751,7 @@
 		F9B7D9F32D8C722A002ABACE /* SivDynamicTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9B7D9F12D8C722A002ABACE /* SivDynamicTexture.cpp */; };
 		73AC8946A3FD4939B964ADD8 /* SivRenderTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3FAC2151B3184E1889C6968A /* SivRenderTexture.cpp */; };
 		62080568B63567A772068E29 /* SivRenderTextureOps.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E174AA1F2717B79785B281E /* SivRenderTextureOps.cpp */; };
+		6A5DF021E31A403799177835 /* SivLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 41160C4A99644314B9990A18 /* SivLayer2D.cpp */; };
 		DDC2E8314F504D65BBAC3FE4 /* SivGlowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BAD0C9A558774B36B74201D1 /* SivGlowLayer2D.cpp */; };
 		9B3EC3EAA00D49B1A7A4B631 /* SivShadowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 969C663724FB42B08333C69D /* SivShadowLayer2D.cpp */; };
 		827745B4FE97506EEFD6F7DD /* TextureProcessing.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FC917DDDE827453A3426D1DE /* TextureProcessing.hpp */; };
@@ -3637,6 +3640,7 @@
 		9AA22171C46646819724F84E /* Test_TextureMipmap.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureMipmap.cpp; sourceTree = "<group>"; };
 		08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TextureFormat.cpp; sourceTree = "<group>"; };
 		36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_RenderTextureOps.cpp; sourceTree = "<group>"; };
+		84E1F46705D640D089EADC51 /* Test_Layer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Layer2D.cpp; sourceTree = "<group>"; };
 		751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_GlowLayer2D.cpp; sourceTree = "<group>"; };
 		26014520C1974FF1A4138922 /* Test_ShadowLayer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ShadowLayer2D.cpp; sourceTree = "<group>"; };
 		B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedRenderStates2D.cpp; sourceTree = "<group>"; };
@@ -6281,6 +6285,7 @@
 		F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DynamicTexture.hpp; sourceTree = "<group>"; };
 		6BF181CCAB1545EE86787899 /* RenderTexture.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderTexture.hpp; sourceTree = "<group>"; };
 		7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RenderTextureOps.hpp; sourceTree = "<group>"; };
+		36A74C5ED49F49D5A547D6EB /* Layer2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Layer2D.hpp; sourceTree = "<group>"; };
 		8D99960B16B343DD9B8B698D /* GlowQuality.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlowQuality.hpp; sourceTree = "<group>"; };
 		CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GlowLayer2D.hpp; sourceTree = "<group>"; };
 		98A84C5673F241F69A8ACF73 /* ShadowQuality.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ShadowQuality.hpp; sourceTree = "<group>"; };
@@ -6295,6 +6300,7 @@
 		F9B7D9F12D8C722A002ABACE /* SivDynamicTexture.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivDynamicTexture.cpp; sourceTree = "<group>"; };
 		3FAC2151B3184E1889C6968A /* SivRenderTexture.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivRenderTexture.cpp; sourceTree = "<group>"; };
 		8E174AA1F2717B79785B281E /* SivRenderTextureOps.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivRenderTextureOps.cpp; sourceTree = "<group>"; };
+		41160C4A99644314B9990A18 /* SivLayer2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivLayer2D.cpp; sourceTree = "<group>"; };
 		BAD0C9A558774B36B74201D1 /* SivGlowLayer2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivGlowLayer2D.cpp; sourceTree = "<group>"; };
 		969C663724FB42B08333C69D /* SivShadowLayer2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivShadowLayer2D.cpp; sourceTree = "<group>"; };
 		FC917DDDE827453A3426D1DE /* TextureProcessing.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextureProcessing.hpp; sourceTree = "<group>"; };
@@ -7467,6 +7473,7 @@
 				9AA22171C46646819724F84E /* Test_TextureMipmap.cpp */,
 				08AC54D278074C90A19D5F74 /* Test_TextureFormat.cpp */,
 				36C0084C037AF5AB91390529 /* Test_RenderTextureOps.cpp */,
+				84E1F46705D640D089EADC51 /* Test_Layer2D.cpp */,
 				751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */,
 				26014520C1974FF1A4138922 /* Test_ShadowLayer2D.cpp */,
 				B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */,
@@ -8498,6 +8505,7 @@
 				F9B7D9EB2D8C71ED002ABACE /* DynamicTexture.hpp */,
 				6BF181CCAB1545EE86787899 /* RenderTexture.hpp */,
 				7748E34BBF67C8A96A7F3222 /* RenderTextureOps.hpp */,
+				36A74C5ED49F49D5A547D6EB /* Layer2D.hpp */,
 				8D99960B16B343DD9B8B698D /* GlowQuality.hpp */,
 				CF50C65CA2C94A3C8C8EA5D1 /* GlowLayer2D.hpp */,
 				98A84C5673F241F69A8ACF73 /* ShadowQuality.hpp */,
@@ -9528,6 +9536,7 @@
 				F9B7D9F22D8C722A002ABACE /* DynamicTexture */,
 				3F4FF86610F34B3BBB6AD875 /* RenderTexture */,
 				F31BD438F3EC186A56A27518 /* RenderTextureOps */,
+				5C1B734D8B2D47F587A681C5 /* Layer2D */,
 				04DA554014B54813BA760E83 /* GlowLayer2D */,
 				984FF8CF2AAC434C91496B28 /* ShadowLayer2D */,
 				28946E57451644B69B157F38 /* MSRenderTexture */,
@@ -14078,6 +14087,14 @@
 			path = RenderTextureOps;
 			sourceTree = "<group>";
 		};
+		5C1B734D8B2D47F587A681C5 /* Layer2D */ = {
+			isa = PBXGroup;
+			children = (
+				41160C4A99644314B9990A18 /* SivLayer2D.cpp */,
+			);
+			path = Layer2D;
+			sourceTree = "<group>";
+		};
 		04DA554014B54813BA760E83 /* GlowLayer2D */ = {
 			isa = PBXGroup;
 			children = (
@@ -17098,6 +17115,7 @@
 				62CDD03D73C8430B93C25E1C /* RenderTexture.hpp in Headers */,
 				827745B4FE97506EEFD6F7DD /* TextureProcessing.hpp in Headers */,
 				FFAC07C6388D56696B688F1D /* RenderTextureOps.hpp in Headers */,
+				0694A1A4B13246429EE0ADD8 /* Layer2D.hpp in Headers */,
 				C515528707CF4302A14E6ADF /* GlowQuality.hpp in Headers */,
 				33762A60D33A40EB83DE2376 /* GlowLayer2D.hpp in Headers */,
 				05D883F98F7346D8A1E1B32F /* ShadowQuality.hpp in Headers */,
@@ -17658,6 +17676,7 @@
 				940898F6F8B041319D4E83B1 /* Test_TextureMipmap.cpp in Sources */,
 				F797200852004707ABAC76F9 /* Test_TextureFormat.cpp in Sources */,
 				9866E15B8ACCAAB46715EE65 /* Test_RenderTextureOps.cpp in Sources */,
+				E7BCF0D0C8794DAC946FD7E2 /* Test_Layer2D.cpp in Sources */,
 				8762279CB5EB4836AD53DB00 /* Test_GlowLayer2D.cpp in Sources */,
 				09C553F439344194802DB3A1 /* Test_ShadowLayer2D.cpp in Sources */,
 				232047603BF909E869474375 /* Test_ScopedRenderStates2D.cpp in Sources */,
@@ -17962,6 +17981,7 @@
 				F9B7D9F32D8C722A002ABACE /* SivDynamicTexture.cpp in Sources */,
 				73AC8946A3FD4939B964ADD8 /* SivRenderTexture.cpp in Sources */,
 				62080568B63567A772068E29 /* SivRenderTextureOps.cpp in Sources */,
+				6A5DF021E31A403799177835 /* SivLayer2D.cpp in Sources */,
 				DDC2E8314F504D65BBAC3FE4 /* SivGlowLayer2D.cpp in Sources */,
 				9B3EC3EAA00D49B1A7A4B631 /* SivShadowLayer2D.cpp in Sources */,
 				6506891B26B14C69BD2AE04B /* SivMSRenderTexture.cpp in Sources */,

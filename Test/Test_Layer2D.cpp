@@ -1,0 +1,172 @@
+//-----------------------------------------------
+// This file is part of the Siv3D Engine.
+// Copyright (c) 2008-2026 Ryo Suzuki
+// Copyright (c) 2016-2026 OpenSiv3D Project
+// Licensed under the MIT License.
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+# include "ImageDrawingTestHelper.hpp"
+# include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
+# include "../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp"
+# include <algorithm>
+# include <limits>
+
+namespace
+{
+	Image Read(const RenderTexture& output)
+	{
+		Image image;
+		REQUIRE(output.readAsImage(image));
+		return image;
+	}
+}
+
+TEST_CASE("Layer2D.overlap_fades_once_and_retains_msaa_coverage")
+{
+	constexpr Size size{ 24, 16 };
+	constexpr Color background{ 0, 0, 64, 91 };
+	const auto paint = []
+	{
+		Circle{ 8, 8, 6 }.draw(Palette::White);
+		Circle{ 16, 8, 6 }.draw(Palette::White);
+	};
+	const MSRenderTexture direct{ size, background, Scene::DefaultMSAASampleCount };
+	{
+		const ScopedRenderTarget2D target{ direct };
+		paint();
+	}
+	direct.resolve();
+	Image full;
+	REQUIRE(direct.readAsImage(full));
+	REQUIRE(std::any_of(full.begin(), full.end(), [](Color c) { return (0 < c.r) && (c.r < 255); }));
+
+	Layer2D layer{ size };
+	CHECK(layer.getMSAASampleCount() == Scene::DefaultMSAASampleCount);
+	int32 calls = 0;
+	layer.render([&] { ++calls; paint(); });
+	const RenderTexture output{ size };
+	for (const double opacity : { 0.0, 0.5, 1.0 })
+	{
+		CAPTURE(opacity);
+		const ScopedRenderTarget2D target{ output.clear(background) };
+		layer.draw(opacity);
+		// The overlap and either circle alone must both reach 50% red at half opacity.
+		Image expected = full;
+		for (auto& pixel : expected) { pixel = background.lerp(pixel, opacity); }
+		CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
+	}
+	CHECK(calls == 1);
+}
+
+TEST_CASE("Layer2D.nested_layers_accumulate_premultiplied_color_and_alpha")
+{
+	constexpr Size size{ 4, 1 };
+	Layer2D child{ size, MSAASampleCount::NoMSAA }, parent{ size };
+	const RenderTexture output{ size, Palette::Blue };
+	const ScopedRenderTarget2D target{ output };
+	parent.render([&]
+	{
+		child.render([]
+		{
+			Rect{ 0, 0, 2, 1 }.draw(ColorF{ 1, 0, 0, 0.5 });
+			Rect{ 1, 0, 2, 1 }.draw(ColorF{ 0, 1, 0, 0.5 });
+		}).draw(0.5);
+	}).draw();
+
+	// The overlap starts at (0.25, 0.5, 0, 0.75). Half opacity leaves 5/8 of the blue.
+	Image expected{ size, Palette::Blue };
+	expected[0][0] = Color{ 64, 0, 191 };
+	expected[0][1] = Color{ 32, 64, 159 };
+	expected[0][2] = Color{ 0, 64, 191 };
+	CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
+}
+
+TEST_CASE("Layer2D.isolates_paint_and_restores_state_after_failure")
+{
+	constexpr Color background{ 0, 0, 128 };
+	const RenderTexture output{ Size{ 16, 8 }, background };
+	const ScopedRenderTarget2D target{ output };
+	const ScopedViewport2D viewport{ 1, 1, 14, 7 };
+	const ScopedScissorRect2D clip{ 2, 3, 12, 5 };
+	const Transformer2D local{ Mat3x2::Translate(2, 0) };
+	const Transformer2D camera{ Mat3x2::Translate(0, 1), Transformer2D::Target::SetCamera };
+	const ScopedQuadWarp2D warp{ Mat3x3{ Mat3x2::Translate(1, 0) } };
+	const ScopedColorMul2D mul{ 0.5, 1, 1, 0.5 };
+	const ScopedColorAdd2D add{ 0.25 };
+	const ScopedRenderStates2D states{ BlendState::Additive, RasterizerState::WireframeCullNone, SamplerState::ClampNearest };
+	const auto& engine = *SIV3D_ENGINE(EngineShader);
+	const ScopedCustomShader2D shaders{ engine.getVS(EngineVS::Pattern2D), engine.getPS(EnginePS::Shape2D) };
+	const auto checkOuter = [&]
+	{
+		CHECK(Graphics2D::GetDrawingSize() == output.size());
+		CHECK(Graphics2D::GetViewport() == Rect{ 1, 1, 14, 7 });
+		CHECK(Graphics2D::GetScissorRect() == Rect{ 2, 3, 12, 5 });
+		CHECK(Graphics2D::GetBlendState() == BlendState::Additive);
+		CHECK(Graphics2D::GetRasterizerState() == RasterizerState::WireframeCullNone);
+		CHECK(Graphics2D::GetPSSamplerState() == SamplerState::ClampNearest);
+		CHECK(Graphics2D::GetColorMul() == Float4{ 0.5f, 1, 1, 0.5f });
+		CHECK(Graphics2D::GetColorAdd() == Float3::All(0.25f));
+		CHECK(Graphics2D::GetCustomVertexShader() == engine.getVS(EngineVS::Pattern2D));
+		CHECK(Graphics2D::GetCustomPixelShader() == engine.getPS(EnginePS::Shape2D));
+	};
+
+	Layer2D layer{ Size{ 8, 4 } };
+	layer.render([] { Rect{ 8, 4 }.draw(); });
+	struct Interrupted {};
+	CHECK_THROWS_AS(layer.render([] { Rect{ 8, 4 }.draw(); throw Interrupted{}; }), Interrupted);
+	checkOuter();
+	layer.draw(); // Neither the previous recording nor the interrupted one should appear.
+	layer.render([&]
+	{
+		CHECK(Graphics2D::GetDrawingSize() == layer.size());
+		CHECK_FALSE(Graphics2D::GetScissorRect());
+		CHECK_FALSE(Graphics2D::GetCustomVertexShader());
+		CHECK_FALSE(Graphics2D::GetCustomPixelShader());
+		CHECK_THROWS_AS(layer.render([] {}), Error);
+		CHECK_THROWS_AS(layer.draw(), Error);
+		CHECK_THROWS_AS(layer.resize({ 1, 1 }), Error);
+		Rect{ 8, 4 }.draw(Palette::Red);
+	}).draw({ 1, 0 }, 0.5);
+	checkOuter();
+	// The three translations, draw position and viewport place the layer at (5, 2) before clipping.
+	Image expected{ output.size(), background };
+	Rect{ 5, 3, 8, 3 }.overwrite(expected, Color{ 48, 16, 144 });
+	CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
+}
+
+TEST_CASE("Layer2D.repainting_move_resize_and_invalid_arguments")
+{
+	static_assert(not std::is_copy_constructible_v<Layer2D>);
+	constexpr Size size{ 2, 1 };
+	CHECK_THROWS_AS((void)(Layer2D{ Size{ 0, 1 } }), Error);
+	CHECK_THROWS_AS((void)(Layer2D{ size, static_cast<MSAASampleCount>(3) }), Error);
+	const RenderTexture output{ Size{ 8, 1 }, Palette::Black };
+	const ScopedRenderTarget2D target{ output };
+	const ScopedRenderStates2D opaque{ BlendState::Opaque };
+	Layer2D layer{ size, MSAASampleCount::NoMSAA };
+	layer.draw({ 6, 0 });
+	layer.render([] { Rect{ 2, 1 }.draw(Palette::Red); });
+	Layer2D moved{ std::move(layer) };
+	CHECK(layer.size() == Size{ 0, 0 });
+	CHECK(layer.getMSAASampleCount() == MSAASampleCount::NoMSAA);
+	CHECK(moved.getMSAASampleCount() == MSAASampleCount::NoMSAA);
+	CHECK_THROWS_AS(moved.draw(-0.1), Error);
+	CHECK_THROWS_AS(moved.draw({ 0, 0 }, 1.1), Error);
+	CHECK_THROWS_AS(moved.draw(std::numeric_limits<double>::quiet_NaN()), Error);
+	CHECK_THROWS_AS(moved.resize({ 1, -1 }), Error);
+	CHECK_THROWS_AS(moved.resize({ 16385, 1 }), Error);
+	moved.resize(size);
+	moved.draw().draw(0); // Zero opacity skips even an opaque write.
+	moved.render([] { Rect{ 1, 0, 1, 1 }.draw(Palette::Blue); }).draw({ 2, 0 });
+	moved.resize({ 3, 1 });
+	CHECK(moved.size() == Size{ 3, 1 });
+	moved.draw({ 4, 0 });
+
+	Image expected{ output.size(), Palette::Black };
+	expected[0][0] = Palette::Red;
+	expected[0][1] = Palette::Red;
+	expected[0][2] = Color{ 0, 0 };
+	expected[0][3] = Palette::Blue;
+	CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected));
+}
