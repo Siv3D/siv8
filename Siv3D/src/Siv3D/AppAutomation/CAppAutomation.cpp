@@ -17,6 +17,8 @@
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
 # include <Siv3D/JSON.hpp>
 # include <Siv3D/Keyboard.hpp>
+# include <Siv3D/Optional.hpp>
+# include <Siv3D/Random.hpp>
 # include <Siv3D/Time.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/WindowState.hpp>
@@ -99,6 +101,7 @@ namespace s3d
 			int32 version = 0;
 			int32 frames = 0;
 			int32 fixedFPS = 0;
+			Optional<uint64> seed;
 			Array<int32> capture;
 			RecordingRange record;
 			std::unique_ptr<Playback> playback;
@@ -231,7 +234,9 @@ namespace s3d
 			}
 
 			const bool recording = json.contains("record");
-			const int32 version = (json.contains("input") ? 3 : (recording ? 2 : 1));
+			const bool replaying = json.contains("input");
+			const bool seeded = json.contains("seed");
+			const int32 version = (seeded ? 4 : (replaying ? 3 : (recording ? 2 : 1)));
 			if ((not json.isObject()) || (not json.contains("version")) || (ReadInteger(json["version"]) != version)
 				|| (not json.contains("frames")) || (not json.contains("capture")) || (not json["capture"].isArray()))
 			{
@@ -255,7 +260,16 @@ namespace s3d
 				}
 			}
 
-			if (json.contains("input"))
+			if (seeded)
+			{
+				if (not json["seed"].isUint())
+				{
+					throw Error{ "seed must be an unsigned 64-bit integer" };
+				}
+				plan.seed = json["seed"].get<uint64>();
+			}
+
+			if (replaying)
 			{
 				plan.playback = ReadPlayback(json["input"], plan.frames, plan.fixedFPS);
 			}
@@ -563,6 +577,10 @@ namespace s3d
 				result["version"] = plan.version;
 				result["completedFrames"] = completed;
 				result["captures"] = std::move(captures);
+				if (plan.seed)
+				{
+					result["seed"] = *plan.seed;
+				}
 				if (plan.playback && plan.playback->firstUnfocusedFrame)
 				{
 					result["firstUnfocusedFrame"] = *plan.playback->firstUnfocusedFrame;
@@ -637,6 +655,11 @@ namespace s3d
 			if (m_session->plan.playback)
 			{
 				m_input = &m_session->plan.playback->input;
+			}
+			// Apply the validated plan once on the thread that will enter Main().
+			if (m_session->plan.seed)
+			{
+				Reseed(uint64{ *m_session->plan.seed });
 			}
 		}
 		catch (const std::exception& e)

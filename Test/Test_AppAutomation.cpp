@@ -33,6 +33,8 @@ namespace
 
 TEST_CASE("AppAutomation.invalid_plan_stops_before_the_first_frame")
 {
+	const DefaultRNG saved = GetDefaultRNG();
+	const ScopeExit restore = [&] { GetDefaultRNG() = saved; };
 	const FilePath directory = Test::OutputPath(U"automation/invalid/");
 	REQUIRE(FileSystem::CreateDirectories(directory));
 	const FilePath path = directory + U"plan.json";
@@ -70,6 +72,15 @@ TEST_CASE("AppAutomation.invalid_plan_stops_before_the_first_frame")
 		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"cursor":[42]}]})",
 		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"cursor":[0,-32768]}]})",
 		R"({"version":3,"frames":1,"fixedFPS":60,"capture":[],"input":[{"frame":0,"wheel":true}]})",
+		R"({"version":1,"frames":1,"capture":[],"seed":0})",
+		R"({"version":4,"frames":1,"capture":[]})",
+		R"({"version":4,"frames":1,"capture":[],"seed":-1})",
+		R"({"version":4,"frames":1,"capture":[],"seed":18446744073709551616})",
+		R"({"version":4,"frames":1,"capture":[],"seed":1.0})",
+		R"({"version":4,"frames":1,"capture":[],"seed":true})",
+		R"({"version":4,"frames":1,"capture":[],"seed":"42"})",
+		// A valid seed must have no effect if another field fails validation.
+		R"({"version":4,"frames":1,"fixedFPS":60,"capture":[1],"seed":42})",
 		// The engine test binary has no video backend linked.
 		R"({"version":2,"frames":1,"fixedFPS":60,"capture":[],"record":{"start":0,"count":1,"format":"mp4"}})" })
 	{
@@ -77,12 +88,53 @@ TEST_CASE("AppAutomation.invalid_plan_stops_before_the_first_frame")
 		REQUIRE((Blob{ text.data(), text.size() }.save(path)));
 		SceneTime scene;
 		CAppAutomation automation;
+		const DefaultRNG before = GetDefaultRNG();
 		automation.init(directory, scene, *SIV3D_ENGINE(Renderer));
+		CHECK(GetDefaultRNG() == before);
 		CHECK_FALSE(FileSystem::Exists(path));
 		CHECK_FALSE(scene.getFixedDeltaTime());
 		CHECK_FALSE(automation.getInput());
 		CHECK(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Stop);
 		CHECK_FALSE(FileSystem::Exists(directory + U"result.json"));
+	}
+}
+
+TEST_CASE("AppAutomation.seed_applies_once_and_round_trips")
+{
+	const DefaultRNG saved = GetDefaultRNG();
+	const ScopeExit restore = [&] { GetDefaultRNG() = saved; };
+	for (const uint64 seed : { uint64{ 0 }, uint64{ 9007199254740993ULL }, std::numeric_limits<uint64>::max() })
+	{
+		CAPTURE(seed);
+		const FilePath directory = WritePlan(U"seed-{}"_fmt(seed),
+			R"({"version":4,"frames":2,"capture":[],"seed":)" + std::to_string(seed) + "}");
+		SceneTime scene;
+		CAppAutomation automation;
+		automation.init(directory, scene, *SIV3D_ENGINE(Renderer));
+		CHECK_FALSE(scene.getFixedDeltaTime());
+		DefaultRNG expected{ seed };
+		CHECK(GetDefaultRNG() == expected);
+		CHECK(Random() == Random(expected));
+		REQUIRE(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Continue);
+		scene.update(0);
+		CHECK(Random(1, 6) == Random(1, 6, expected));
+
+		// An explicit application seed takes precedence from this point on.
+		Reseed(uint64{ 7 });
+		REQUIRE(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Continue);
+		scene.update(1);
+		CHECK(GetDefaultRNG() == DefaultRNG{ uint64{ 7 } });
+		CHECK(automation.onFrameBoundary(NoCapture, false) == AutomationAction::Stop);
+		const JSON result = JSON::Load(directory + U"result.json");
+		CHECK(result["version"].get<int32>() == 4);
+		REQUIRE(result["seed"].isUint());
+		CHECK(result["seed"].get<uint64>() == seed);
+
+		SceneTime next;
+		CAppAutomation relaunch;
+		const DefaultRNG before = GetDefaultRNG();
+		relaunch.init(directory, next, *SIV3D_ENGINE(Renderer));
+		CHECK(GetDefaultRNG() == before);
 	}
 }
 
@@ -134,7 +186,9 @@ TEST_CASE("AppAutomation.one_shot_plan_and_exact_frame_times")
 	const FilePath directory = WritePlan(U"fixed", R"({"version":1,"frames":900,"fixedFPS":60,"capture":[]})");
 	SceneTime scene;
 	CAppAutomation automation;
+	const DefaultRNG before = GetDefaultRNG();
 	automation.init(directory, scene, *SIV3D_ENGINE(Renderer));
+	CHECK(GetDefaultRNG() == before);
 	REQUIRE(scene.getFixedDeltaTime() == Duration{ 1.0 / 60 });
 	scene.setFixedDeltaTime(Duration{ 1.0 / 60 });
 	for (int32 i = 0; i < 900; ++i)

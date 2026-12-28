@@ -214,7 +214,8 @@ if ((Scene::FrameCount() - 1) == 60)
 次の `System::Update()` が描画と画像取得を済ませて false を返すまで、`break` や `return` を使わない。
 コマ数をアプリ側で数えるなら `for (size_t i = 0; System::Update() && i < count; ++i)` の順にする。
 `i < count` を先に判定すると、最終コマを描いた直後にループを抜け、最後の画像が保存されないことがある。
-固定刻みはシーンとアプリの時計の両方に効く。キーの押下時間、乱数、`RealtimeStopwatch` や `RealtimeTimer` の実時間は固定しない。
+固定刻みはシーンとアプリの時計の両方に効く。`RealtimeStopwatch` や `RealtimeTimer` は実時間で進む。
+実行ツールでキーの押下時間も揃えるには [`--input`](../README.md#キーとマウスの操作を再生する)、既定の乱数列も揃えるには [`--seed`](../README.md#乱数シードを固定する) を併用する。
 
 ## アニメーション画像の保存と変換
 

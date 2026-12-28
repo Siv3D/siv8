@@ -85,6 +85,19 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 ゲーム中のイベントを条件に撮影する場合は、[アプリから画面取得と終了を予約する方法](guides/time.md#描画速度に左右されずに収録する)を使います。
 
+### 乱数シードを固定する
+
+サイコロの出目やカードの配り方を再現したいときは、同じ `--seed` を指定して起動します。
+
+```sh
+python app-dev/run.py path/to/Main.cpp --seed 42 --frames 120
+python app-dev/run.py path/to/Main.cpp --seed 42 --fixed-fps 60 --input input.json --capture 0,60,120
+```
+
+- シードは 0〜18446744073709551615 の符号なし 10 進整数です。`--frames`、`--capture`、`--record` のいずれかと併用します。指定した値は `siv8-capture/result.json` の `seed` に残ります。
+- `Main()` を実行するスレッドの `GetDefaultRNG()` を、`Main()` に入る前に 1 回だけ初期化します。同じ環境で `Random()` などを同じ順に呼べば、同じ乱数列を得られます。アプリが `Reseed()` を呼ぶと、以降はその設定が有効です。
+- 起動前の静的初期化、別スレッドの乱数、独自の乱数生成器、実時間、セーブデータは対象外です。2 番目の例では、時刻の進み方と[キーやマウスの操作](#キーとマウスの操作を再生する)も揃えています。
+
 ### キーとマウスの操作を再生する
 
 [Trail の作例](../Test/Manual/Trail.md)で、星を止めたまま左ドラッグで山形の線を描きます。次の内容を UTF-8 の `input.json` に保存します。
@@ -126,7 +139,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 - 秒数は `1.5s` のように小数も指定でき、端数は 1 コマ単位で切り上げます。正確なコマ数には `900f` のように整数と `f` を使います。`--frames` を併用する場合は、準備と撮影・録画の全区間を含む総コマ数を指定します。
 - 録画には収録開始時の [Scene::RenderResolution()](../Siv3D/include/Siv3D/Scene.hpp) を使います。区間内で解像度を変えると停止します。MP4 では幅と高さを偶数にしてください。アルファを残すには PNG を使います。
 - Windows の MP4 出力には Media Foundation の H.264 エンコーダーが必要です。利用できない場合は `run.log` に診断を残して失敗します。連番 PNG に切り替えるには `--format png` を指定します。
-- 収録が実時間より遅くても、各コマを順番に書き出します。ポーズ中も動画の時刻は進みます。入力や乱数は固定されません。
+- 収録が実時間より遅くても、各コマを順番に書き出します。ポーズ中も動画の時刻は進みます。入力を揃えるには `--input`、乱数を揃えるには [`--seed`](#乱数シードを固定する) を併用します。
   `--timeout` は書き出しと検証を含む実時間に対する制限です。動画の長さより十分に長く設定してください。
 
 完了後は `siv8-capture/result.json` の `record` で開始番号・コマ数・fps・解像度を確認できます。

@@ -31,8 +31,8 @@ HOST = {"darwin": "macos", "win32": "windows"}.get(sys.platform)
 PROJECT = MAC / "OpenSiv3D.xcodeproj"
 APP_NAME = "Siv3D-Sample"
 MIN_OS = "14.6"
-# Version 3 adds fixed-frame input playback, with or without recording.
-ENGINE_CACHE_VERSION = b"3\n"
+# Version 4 seeds the default RNG on the thread that runs Main().
+ENGINE_CACHE_VERSION = b"4\n"
 MAX_FRAMES = 2**31 - 1
 
 
@@ -107,7 +107,7 @@ def input_updates(path, frames):
 
 
 def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, start_frame=None,
-               input_path=None):
+               input_path=None, seed=None):
     """Normalize the runner's finite execution options before building anything."""
     def integer(option, text, minimum=1, maximum=MAX_FRAMES):
         if re.fullmatch("[0-9]+", text):
@@ -119,6 +119,8 @@ def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, s
     if record is None and (record_format is not None or start_frame is not None):
         raise ValueError("--format and --start-frame require --record")
     if frames is None and capture is None and record is None:
+        if seed is not None:
+            raise ValueError("--seed requires --frames, --capture or --record")
         if input_path is not None:
             raise ValueError("--input requires --frames, --capture or --record")
         if fixed_fps is not None:
@@ -151,6 +153,9 @@ def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, s
             plan["input"] = input_updates(input_path, plan["frames"])
         except ValueError as error:
             raise ValueError(f"--input {input_path}: {error}") from error
+    if seed is not None:
+        plan["version"] = 4
+        plan["seed"] = integer("--seed", seed, 0, 2**64 - 1)
     return plan
 
 
@@ -618,6 +623,9 @@ def verify_result(directory, plan):
     if (not isinstance(result, dict) or type(result.get("version")) is not int
             or result["version"] != plan["version"]):
         raise ValueError("Invalid result.json version")
+    if "seed" in plan or "seed" in result:
+        if type(result.get("seed")) is not int or result["seed"] != plan.get("seed"):
+            raise ValueError("The seed in result.json does not match the plan")
     if (type(result.get("completedFrames")) is not int
             or result["completedFrames"] != plan["frames"]):
         raise ValueError(f"Expected {plan['frames']} completed frames in result.json")
@@ -704,6 +712,9 @@ def main():
     parser.add_argument("--input", type=Path, metavar="PATH",
                         help="play a JSON array of key, button, cursor and wheel updates at fixed FPS. "
                              "Frame numbers start at 0 even with --start-frame")
+    parser.add_argument("--seed", metavar="N",
+                        help="seed the default RNG on the thread running Main() with an unsigned 64-bit "
+                             "decimal integer. Requires --frames, --capture or --record")
     parser.add_argument("--no-pch", action="store_true", help="compile without a precompiled header")
     parser.add_argument("--reuse-engine", action="store_true",
                         help="reuse a previous engine build without checking for engine changes")
@@ -718,7 +729,8 @@ def main():
         parser.error("--timeout must be a positive, finite number")
     try:
         plan = frame_plan(args.frames, args.fixed_fps, args.capture, record=args.record,
-                          record_format=args.record_format, start_frame=args.start_frame, input_path=args.input)
+                          record_format=args.record_format, start_frame=args.start_frame,
+                          input_path=args.input, seed=args.seed)
         if args.build_only and (args.timeout is not None or forwarded or plan is not None):
             parser.error("App arguments, --timeout and frame options require a launch.")
         program = select_program(args.source, args.program)
