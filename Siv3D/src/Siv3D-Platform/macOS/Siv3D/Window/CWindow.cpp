@@ -360,14 +360,14 @@ namespace s3d
 			return false;
 		}
 
-		if (not resizeByVirtualSize(target))
-		{
-			return false;
-		}
-
-		const Point pos = (area.pos + (area.size - m_state.bounds.size) / 2);
-		setPos(pos);
-		return ((m_state.virtualSize == target) && (m_state.bounds.pos == pos) && area.contains(m_state.bounds));
+		// GLFW applies a windowed content rect in one AppKit frame change. Growing at
+		// the old origin first could switch screens and change the backing scale.
+		const Size outer = (target + frame);
+		const Rect bounds{ (area.pos + (area.size - outer) / 2), outer };
+		::glfwSetWindowMonitor(m_glfwWindow, nullptr, bounds.x, (bounds.y + m_state.titleBarHeight),
+			target.x, target.y, GLFW_DONT_CARE);
+		updateState();
+		return ((m_state.virtualSize == target) && (m_state.bounds == bounds));
 	}
 
 	////////////////////////////////////////////////////////////////

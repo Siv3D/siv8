@@ -175,6 +175,49 @@ namespace s3d
 		if (not mixedDPI) { Catch::cout() << "No attached mixed-DPI pair; physical scale transition not exercised.\n"; }
 	}
 
+	TEST_CASE("WindowMacOS.resize_to_fit_keeps_screen", "[.screen-coordinates][.window-ui]")
+	{
+		REQUIRE(System::Update());
+		REQUIRE_FALSE(Window::GetState().fullscreen);
+		const auto monitors = System::EnumerateMonitors();
+		if (monitors.size() < 2)
+		{
+			SKIP("Checking for a transient screen change requires two attached displays.");
+		}
+
+		const RestoreWindowAndScene restore;
+		Window::SetStyle(WindowStyle::Sizable);
+		NSWindow* native = ::glfwGetCocoaWindow(MainWindow());
+		for (size_t i = 0; i < monitors.size(); ++i)
+		{
+			for (const bool bottomLeft : { true, false })
+			{
+				REQUIRE(Window::Resize(320, 200));
+				REQUIRE(Window::CenterToScreen(i));
+				const Rect area = System::GetCurrentMonitor().workArea;
+				const Size spare = (area.size - Window::GetState().bounds.size);
+				const Point pos = (area.pos + (bottomLeft ? Point{ 0, spare.y } : Point{ spare.x, 0 }));
+				CAPTURE(i, area, pos);
+				Window::SetPos(pos);
+				REQUIRE(System::GetCurrentMonitorIndex() == i);
+
+				// Growing at the old origin can switch screens and back before the call returns.
+				NSScreen* original = native.screen;
+				__block bool leftScreen = false;
+				id observer = [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidChangeScreenNotification
+					object:native queue:nil usingBlock:^(NSNotification*)
+					{
+						leftScreen |= (native.screen != original);
+					}];
+				const ScopeExit removeObserver{ [=] { [NSNotificationCenter.defaultCenter removeObserver:observer]; } };
+				REQUIRE(Window::ResizeToFit(1280, 800));
+				CHECK_FALSE(leftScreen);
+				CHECK(System::GetCurrentMonitorIndex() == i);
+				Test::UpdateWithPause();
+			}
+		}
+	}
+
 	TEST_CASE("MessageBox.macOS.fullscreen_modal_return", "[.fullscreen][.window-ui]")
 	{
 		REQUIRE(System::Update());

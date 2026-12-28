@@ -54,11 +54,15 @@ conversion and cross-DPI centering):
 `Window::ResizeToFit()` checks the final placement as well as the client size.
 Keep the calculation in the current monitor's desktop units. Subtract the
 visible frame from the work area before converting the available space to
-virtual units. On Windows, use the same pixel rounding as a native resize and
-apply position and size together. Growing a window at its old position near a
-screen edge can switch monitors and change the DPI mid-operation. On macOS,
-the work area and client size are both in points. Only the framebuffer minimum
-needs the backing scale.
+virtual units. On Windows, use the same pixel rounding as a native resize.
+On macOS, the work area and client size are both in points. Only the
+framebuffer minimum needs the backing scale.
+
+Apply position and size together on both platforms. Growing a window at its
+old position near a screen edge can switch monitors and change the DPI even
+when the final placement is correct. On macOS, passing a null monitor to
+`glfwSetWindowMonitor` for a windowed window applies the client rectangle in
+one AppKit frame change. Add the title-bar height to the outer top coordinate.
 
 ## Fullscreen
 
@@ -214,6 +218,8 @@ pixels and window placement after leaving fullscreen.
 - Run [`WindowSceneSync.resize_to_fit`](../../Test/Test_WindowSceneSync.cpp)
   alone to exercise startup before the first frame. Include
   `WindowSceneSync.resize_to_fit_from_screen_edge` in mixed-DPI UI runs.
+  On macOS also run [`WindowMacOS.resize_to_fit_keeps_screen`](../../Test/Test_WindowMacOS.cpp)
+  to catch transient screen changes during the call.
 - In [WindowSceneTestHelper.hpp](../../Test/WindowSceneTestHelper.hpp), preserve
   the distinction between `PauseForWindowTransition()` (`500` ms sleep without
   frame advance) and `UpdateWithPause()` (one asserted `System::Update()` plus
