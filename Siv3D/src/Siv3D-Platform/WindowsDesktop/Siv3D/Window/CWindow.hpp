@@ -62,6 +62,8 @@ namespace s3d
 
 		bool resizeByVirtualSize(Size virtualSize) override;
 
+		bool resizeToFit(Size virtualSize) override;
+
 		bool resizeByFrameBufferSize(Size frameBufferSize) override;
 
 		void setMinimumFrameBufferSize(Size size) override;
@@ -189,7 +191,7 @@ namespace s3d
 
 		void setPosOnWindowThread(Point pos);
 
-		bool resizeOnWindowThread(Size size, bool virtualSize);
+		bool resizeOnWindowThread(Size newFrameBufferSize, Optional<Point> pos = none);
 
 		bool setFullscreenOnWindowThread(bool fullscreen, size_t monitorIndex, const WindowsMonitor::Functions& functions);
 

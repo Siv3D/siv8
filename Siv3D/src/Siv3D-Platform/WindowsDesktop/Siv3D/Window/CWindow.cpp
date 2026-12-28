@@ -19,6 +19,7 @@
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/UserAction/IUserAction.hpp>
 # include <Siv3D/Window.hpp>
+# include <Siv3D/Window/WindowUtility.hpp>
 # include <Siv3D/Console/IConsole.hpp>
 # include <Siv3D/UserAction.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -371,6 +372,52 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	resizeToFit
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool CWindow::resizeToFit(const Size virtualSize)
+	{
+		bool fitted = false;
+		applyWindowChange([&]
+		{
+			if (m_osState.fullscreen || m_osState.maximized || m_osState.minimized)
+			{
+				return;
+			}
+
+			MONITORINFO monitor{};
+			monitor.cbSize = sizeof(monitor);
+			if (not ::GetMonitorInfoW(::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTOPRIMARY), &monitor))
+			{
+				return;
+			}
+
+			const Rect area = ToRect(monitor.rcWork);
+			const Size frame = (m_osState.bounds.size - m_osState.frameBufferSize);
+			if ((frame.x < 0) || (frame.y < 0))
+			{
+				return;
+			}
+
+			const Size target = WindowMisc::FitVirtualSize(virtualSize, (area.size - frame), m_osState.scaling);
+			if (target.isZero())
+			{
+				return;
+			}
+
+			// Move and resize together. Resizing at the old origin could switch to another monitor's DPI.
+			const Size pixels = Math::Round(target * m_osState.scaling).asPoint();
+			const Size outer = (frame + pixels);
+			const Rect bounds{ (area.pos + (area.size - outer) / 2), outer };
+			fitted = (resizeOnWindowThread(pixels, bounds.pos)
+				&& (m_osState.virtualSize == target) && (m_osState.bounds == bounds));
+		});
+		return fitted;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	resizeByFrameBufferSize
 	//
 	////////////////////////////////////////////////////////////////
@@ -403,14 +450,15 @@ namespace s3d
 		if (getState().maximized) { restore(); }
 
 		bool resized = false;
-		applyWindowChange([&] { resized = resizeOnWindowThread(size, virtualSize); });
+		applyWindowChange([&]
+		{
+			resized = resizeOnWindowThread(virtualSize ? Math::Round(size * m_osState.scaling).asPoint() : size);
+		});
 		return resized;
 	}
 
-	bool CWindow::resizeOnWindowThread(const Size size, const bool virtualSize)
+	bool CWindow::resizeOnWindowThread(const Size newFrameBufferSize, const Optional<Point> pos)
 	{
-		const Size newFrameBufferSize = (virtualSize ? Math::Round(size * m_osState.scaling).asPoint() : size);
-
 		if ((newFrameBufferSize.x < m_osState.minFrameBufferSize.x)
 			|| (newFrameBufferSize.y < m_osState.minFrameBufferSize.y))
 		{
@@ -419,11 +467,14 @@ namespace s3d
 		}
 
 		const uint32 windowStyleFlags = WindowMisc::GetWindowStyleFlags(m_osState.style);
-		const Rect windowRect = WindowMisc::AdjustWindowRect(m_hWnd, m_user32.pAdjustWindowRectExForDpi, m_dpi,
+		Rect windowRect = WindowMisc::AdjustWindowRect(m_hWnd, m_user32.pAdjustWindowRectExForDpi, m_dpi,
 			Point{ 0, 0 }, newFrameBufferSize, windowStyleFlags);
 
-		constexpr uint32 Flags = (SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
-		setWindowPos(windowRect, Flags);
+		if (pos)
+		{
+			windowRect.pos = getNativeWindowPos(*pos);
+		}
+		setWindowPos(windowRect, ((pos ? 0 : SWP_NOMOVE) | SWP_NOACTIVATE | SWP_NOZORDER));
 
 		::ShowWindow(m_hWnd, SW_NORMAL);
 

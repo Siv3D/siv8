@@ -55,6 +55,8 @@ namespace s3d
 
 		bool resizeByVirtualSize(Size virtualSize) override;
 
+		bool resizeToFit(Size virtualSize) override;
+
 		bool resizeByFrameBufferSize(Size frameBufferSize) override;
 
 		void setMinimumFrameBufferSize(Size size) override;

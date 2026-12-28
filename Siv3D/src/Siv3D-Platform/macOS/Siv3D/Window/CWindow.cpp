@@ -14,6 +14,7 @@
 # include <Siv3D/Math.hpp>
 # include <Siv3D/UserAction/IUserAction.hpp>
 # include <Siv3D/Window.hpp>
+# include <Siv3D/Window/WindowUtility.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
@@ -324,6 +325,49 @@ namespace s3d
 		updateState();
 		
 		return true;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	resizeToFit
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool CWindow::resizeToFit(const Size virtualSize)
+	{
+		updateState();
+		if (m_state.fullscreen || m_state.maximized || m_state.minimized)
+		{
+			return false;
+		}
+
+		Rect area;
+		try
+		{
+			area = System::GetCurrentMonitor().workArea;
+		}
+		catch (const Error&)
+		{
+			return false;
+		}
+
+		// Only the framebuffer minimum is in backing pixels. Desktop geometry stays in points.
+		const Size frame = (m_state.bounds.size - m_state.virtualSize);
+		const Size target = WindowMisc::FitVirtualSize(virtualSize, (area.size - frame), 1.0);
+		const Size pixels = Math::Round(target * m_state.scaling).asPoint();
+		if (target.isZero() || (pixels.x < m_state.minFrameBufferSize.x) || (pixels.y < m_state.minFrameBufferSize.y))
+		{
+			return false;
+		}
+
+		if (not resizeByVirtualSize(target))
+		{
+			return false;
+		}
+
+		const Point pos = (area.pos + (area.size - m_state.bounds.size) / 2);
+		setPos(pos);
+		return ((m_state.virtualSize == target) && (m_state.bounds.pos == pos) && area.contains(m_state.bounds));
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -11,6 +11,7 @@
 # include "WindowSceneTestHelper.hpp"
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Window/IWindow.hpp>
+# include <Siv3D/Window/WindowUtility.hpp>
 # if SIV3D_PLATFORM(WINDOWS)
 # include "D3D11TestHelper.hpp"
 # elif SIV3D_PLATFORM(MACOS)
@@ -115,6 +116,94 @@ namespace s3d
 		}
 	}
 
+	TEST_CASE("WindowSceneSync.fit_virtual_size")
+	{
+		using WindowMisc::FitVirtualSize;
+		CHECK(FitVirtualSize({ 1280, 800 }, { 1920, 1080 }, 1.0) == Size{ 1280, 800 });
+		CHECK(FitVirtualSize({ 1440, 900 }, { 1600, 1150 }, 1.25) == Size{ 1280, 800 });
+		CHECK(FitVirtualSize({ 1001, 600 }, { 1000, 460 }, 1.0) == Size{ 767, 460 });
+
+		// A fractional pixel may round down and fit, or round up beyond the work area.
+		CHECK(FitVirtualSize({ 1280, 800 }, { 1001, 1000 }, 1.25) == Size{ 801, 501 });
+		CHECK(FitVirtualSize({ 1344, 896 }, { 1920, 1000 }, 1.5) == Size{ 999, 666 });
+		CHECK(FitVirtualSize({ 1280, 800 }, { 1, 800 }, 1.5) == Size{ 0, 0 });
+		CHECK(FitVirtualSize({ 1280, 800 }, { 800, 0 }, 1.0) == Size{ 0, 0 });
+	}
+
+	TEST_CASE("WindowSceneSync.resize_to_fit")
+	{
+		// Run alone to fit the initially hidden HWND before the first frame.
+		REQUIRE_FALSE(Window::GetState().fullscreen);
+		const RestoreWindowAndScene restore;
+		const auto config = SceneConfig::Fixed({ 400, 800 });
+		Scene::Configure(config);
+		const Rect area = System::GetCurrentMonitor().workArea;
+		const bool success = Window::ResizeToFit({ 4096, 8192 });
+		const auto fitted = Window::GetState();
+		CAPTURE(area, restore.window.bounds, restore.window.frameBufferSize, fitted.bounds, fitted.virtualSize, fitted.scaling);
+		REQUIRE(success);
+		CHECK(area.contains(fitted.bounds));
+		CHECK(fitted.bounds.pos == (area.pos + (area.size - fitted.bounds.size) / 2));
+		CHECK(Abs(2 * fitted.virtualSize.x - fitted.virtualSize.y) <= 1);
+		const Size spare = (area.size - fitted.bounds.size);
+		CHECK(((fitted.virtualSize == Size{ 4096, 8192 }) || (Min(spare.x, spare.y) <= 2 * fitted.scaling)));
+		CheckPresentation(config);
+		REQUIRE(System::Update());
+		CHECK(Window::GetState().bounds == fitted.bounds);
+		CheckPresentation(config);
+
+		Window::SetStyle(WindowStyle::Sizable);
+		const auto follow = SceneConfig::Window();
+		Scene::Configure(follow);
+		REQUIRE(Window::ResizeToFit(320, 200));
+		const auto centered = Window::GetState();
+		CHECK(centered.virtualSize == Size{ 320, 200 });
+		CheckPresentation(follow);
+		Window::SetPos(centered.bounds.pos + Point{ 11, 7 });
+		REQUIRE(Window::ResizeToFit(centered.virtualSize));
+		CHECK(Window::GetState().bounds == centered.bounds);
+
+		Window::SetMinimumFrameBufferSize(centered.frameBufferSize);
+		CHECK_FALSE(Window::ResizeToFit(160, 100));
+		CHECK_THROWS_AS(Window::ResizeToFit({ 0, 200 }), Error);
+		CHECK_THROWS_AS(Window::ResizeToFit(320, 8193), Error);
+		CHECK(Window::GetState().bounds == centered.bounds);
+		CheckPresentation(follow);
+	}
+
+	TEST_CASE("WindowSceneSync.resize_to_fit_from_screen_edge", "[.screen-coordinates][.window-ui]")
+	{
+		REQUIRE(System::Update());
+		REQUIRE_FALSE(Window::GetState().fullscreen);
+		const RestoreWindowAndScene restore;
+		const auto config = SceneConfig::Fixed({ 1280, 800 });
+		Scene::Configure(config);
+		const auto monitors = System::EnumerateMonitors();
+		REQUIRE_FALSE(monitors.isEmpty());
+		for (size_t i = 0; i < monitors.size(); ++i)
+		{
+			for (const auto style : { WindowStyle::Sizable, WindowStyle::Frameless })
+			{
+				Window::SetStyle(style);
+				REQUIRE(Window::Resize(320, 200));
+				REQUIRE(Window::CenterToScreen(i));
+				const Rect area = System::GetCurrentMonitor().workArea;
+				const auto& window = Window::GetState();
+				// Growing at this origin first could move the window to another display.
+				Window::SetPos(area.pos + (area.size - window.bounds.size));
+				CAPTURE(i, style, area, window.scaling);
+				REQUIRE(Window::ResizeToFit(8192, 5120));
+				CHECK(System::GetCurrentMonitorIndex() == i);
+				CHECK(area.contains(window.bounds));
+				CHECK(window.bounds.pos == (area.pos + (area.size - window.bounds.size) / 2));
+				CHECK(Abs(5 * window.virtualSize.x - 8 * window.virtualSize.y) <= 4);
+				CheckPresentation(config);
+				Test::UpdateWithPause();
+				CHECK(area.contains(window.bounds));
+			}
+		}
+	}
+
 	TEST_CASE("WindowSceneSync.maximize_restore_and_minimize", "[.window-ui]")
 	{
 		REQUIRE(System::Update());
@@ -130,6 +219,9 @@ namespace s3d
 			CheckPresentation(config);
 			Test::PauseForWindowTransition();
 			REQUIRE(System::Update());
+			REQUIRE(Window::GetState().maximized);
+			CHECK_FALSE(Window::ResizeToFit(320, 240));
+			CHECK(Window::GetState().maximized);
 			CheckPresentation(config);
 			Window::Restore();
 			CheckPresentation(config);
@@ -143,6 +235,7 @@ namespace s3d
 		CHECK(Scene::Size() == scene);
 		CHECK(Scene::RenderResolution() == resolution);
 		WaitForMinimized(true);
+		CHECK_FALSE(Window::ResizeToFit(320, 240));
 		CHECK(Window::GetState().minimized);
 		CHECK(Scene::GetConfig() == config);
 		CHECK(Scene::Size() == scene);
@@ -373,6 +466,8 @@ namespace s3d
 		REQUIRE(System::Update());
 		REQUIRE(Window::GetState().fullscreen);
 		const auto fullscreen = Window::GetState();
+		CHECK_FALSE(Window::ResizeToFit(320, 240));
+		CHECK(Window::GetState().fullscreen);
 		Window::SetFullscreen(true, System::GetCurrentMonitorIndex());
 		CHECK(Window::GetState().bounds == fullscreen.bounds);
 		CHECK(Window::GetState().frameBufferSize == fullscreen.frameBufferSize);

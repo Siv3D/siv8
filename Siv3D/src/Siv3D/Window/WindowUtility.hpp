@@ -11,9 +11,14 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/Point.hpp>
 
 namespace s3d::WindowMisc
 {
+	// available is the work area minus the visible frame, in desktop units.
+	[[nodiscard]]
+	Size FitVirtualSize(Size requested, Size available, double desktopScale) noexcept;
+
 	// Native centering only; the public Window operation applies Scene afterward.
 	bool CenterWindowOnCurrentScreen();
 

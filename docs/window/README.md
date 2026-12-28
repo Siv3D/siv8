@@ -49,6 +49,17 @@ conversion and cross-DPI centering):
   [Scene resource updates](../renderer2d/scene-high-resolution.md#rendering-design)
   for buffer reuse and pending/executed draws.
 
+## Fitting a window to the work area
+
+`Window::ResizeToFit()` checks the final placement as well as the client size.
+Keep the calculation in the current monitor's desktop units. Subtract the
+visible frame from the work area before converting the available space to
+virtual units. On Windows, use the same pixel rounding as a native resize and
+apply position and size together. Growing a window at its old position near a
+screen edge can switch monitors and change the DPI mid-operation. On macOS,
+the work area and client size are both in points. Only the framebuffer minimum
+needs the backing scale.
+
 ## Fullscreen
 
 - **Desktop-preserving borderless fullscreen**: `Window::SetFullscreen()` covers
@@ -59,8 +70,9 @@ conversion and cross-DPI centering):
 - **Monitor transfer & resize exit**: Calling `SetFullscreen(true, monitorIndex)`
   while already fullscreen moves directly to that display (without passing
   through windowed mode) while preserving the original windowed restore
-  rectangle. Calling `Resize*()` with a changed size exits fullscreen and
-  sizes the restored window using its target monitor's scale.
+  rectangle. Calling `Resize()`, `ResizeVirtual()` or `ResizeActual()` with a
+  changed size exits fullscreen and sizes the restored window using its target
+  monitor's scale. `ResizeToFit()` leaves fullscreen intact.
 - **macOS display removal**: Restore the saved client size and position in
   points before [GLFW removes the monitor](../development/glfw.md#behavioral-invariants).
   Use AppKit's live screens since the GLFW list still includes the disconnected
@@ -199,6 +211,9 @@ pixels and window placement after leaving fullscreen.
   and [validation evidence](../development/README.md#validation-evidence)); run
   `ScreenCoordinates.Windows.initial_placement` alone in a fresh process to test
   pre-first-frame hidden-HWND placement.
+- Run [`WindowSceneSync.resize_to_fit`](../../Test/Test_WindowSceneSync.cpp)
+  alone to exercise startup before the first frame. Include
+  `WindowSceneSync.resize_to_fit_from_screen_edge` in mixed-DPI UI runs.
 - In [WindowSceneTestHelper.hpp](../../Test/WindowSceneTestHelper.hpp), preserve
   the distinction between `PauseForWindowTransition()` (`500` ms sleep without
   frame advance) and `UpdateWithPause()` (one asserted `System::Update()` plus
