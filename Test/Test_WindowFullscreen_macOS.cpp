@@ -337,11 +337,12 @@ namespace s3d
 		{
 			for (size_t target = 0; target < desktop.monitors.size(); ++target)
 			{
-				for (int32 api = 0; api < 3; ++api)
+				for (const auto& [style, unit] : {
+					std::pair{ WindowStyle::Fixed, Test::WindowSizeUnit::Virtual },
+					std::pair{ WindowStyle::Sizable, Test::WindowSizeUnit::Virtual },
+					std::pair{ WindowStyle::Frameless, Test::WindowSizeUnit::FrameBuffer } })
 				{
-					CAPTURE(source, target, api);
-					const WindowStyle style = (api == 0) ? WindowStyle::Fixed
-						: ((api == 1) ? WindowStyle::Sizable : WindowStyle::Frameless);
+					CAPTURE(source, target, style, unit);
 					Window::SetStyle(style);
 					REQUIRE(Window::Resize(600, 400, CenterWindow::No));
 					REQUIRE(Window::CenterToScreen(source));
@@ -351,25 +352,22 @@ namespace s3d
 					REQUIRE(Window::GetState().fullscreen);
 					const auto full = Window::GetState();
 					CHECK(Window::Resize(full.virtualSize, CenterWindow::No));
-					CHECK(Window::ResizeVirtual(full.virtualSize, CenterWindow::No));
-					CHECK(Window::ResizeActual(full.frameBufferSize, CenterWindow::No));
+					CHECK(Window::ResizePixels(full.frameBufferSize, CenterWindow::No));
 					CHECK(Window::GetState().fullscreen);
 					CHECK_THROWS_AS(Window::Resize(0, 400, CenterWindow::No), Error);
-					CHECK_THROWS_AS(Window::ResizeActual(8193, 400, CenterWindow::No), Error);
+					CHECK_THROWS_AS(Window::ResizePixels(8193, 400, CenterWindow::No), Error);
 					CHECK(Window::GetState().bounds == full.bounds);
 					desktop.check();
 
 					const Size requested{ 640, 420 };
-					if (api == 0) { REQUIRE(Window::Resize(requested, CenterWindow::No)); }
-					else if (api == 1) { REQUIRE(Window::ResizeVirtual(requested, CenterWindow::No)); }
-					else { REQUIRE(Window::ResizeActual(requested, CenterWindow::No)); }
+					REQUIRE(Test::ResizeWindow(requested, unit));
 					Test::PauseForWindowTransition();
 					REQUIRE_FALSE(Window::GetState().fullscreen);
 					CHECK(Window::GetStyle() == style);
 					CHECK(System::GetCurrentMonitorIndex() == source);
 					CHECK(Window::GetState().scaling == windowed.scaling);
 					CHECK(Window::GetState().bounds.pos == windowed.bounds.pos);
-					if (api == 2) { CHECK(Window::GetState().frameBufferSize == requested); }
+					if (unit == Test::WindowSizeUnit::FrameBuffer) { CHECK(Window::GetState().frameBufferSize == requested); }
 					else { CHECK(Window::GetState().virtualSize == requested); }
 					CheckPresentation(SceneSizeMode::Fixed, true, TextureFilter::Nearest);
 					Test::UpdateWithPause();

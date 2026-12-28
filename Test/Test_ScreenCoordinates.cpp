@@ -368,8 +368,6 @@ namespace s3d
 		Window::SetMinimumFrameBufferSize({ 1, 1 });
 		const auto monitors = System::EnumerateMonitors();
 		REQUIRE_FALSE(monitors.isEmpty());
-		using ResizeFunction = bool (*)(Size, CenterWindow);
-		const ResizeFunction resize[] = { Window::Resize, Window::ResizeVirtual, Window::ResizeActual };
 		for (const auto style : { WindowStyle::Fixed, WindowStyle::Sizable, WindowStyle::Frameless })
 		{
 			Window::SetStyle(style);
@@ -381,12 +379,14 @@ namespace s3d
 				const Point native = NativeWindowRect().pos;
 				for (int32 repeat = 0; repeat < 4; ++repeat)
 				{
-					for (int32 api = 0; api < 3; ++api)
+					const Size base{ 500 + 13 * (repeat % 2), 350 + 7 * (repeat % 2) };
+					for (const auto unit : { Test::WindowSizeUnit::Virtual, Test::WindowSizeUnit::FrameBuffer })
 					{
-						CAPTURE(repeat, api);
-						const Size requested{ 500 + 13 * (repeat % 2) + api, 350 + 7 * (repeat % 2) + api };
-						REQUIRE(resize[api](requested, CenterWindow::No));
-						CHECK((api == 2 ? Window::GetState().frameBufferSize : Window::GetState().virtualSize) == requested);
+						CAPTURE(repeat, unit);
+						const bool pixels = (unit == Test::WindowSizeUnit::FrameBuffer);
+						const Size requested = (pixels ? (base + Size{ 1, 1 }) : base);
+						REQUIRE(Test::ResizeWindow(requested, unit));
+						CHECK((pixels ? Window::GetState().frameBufferSize : Window::GetState().virtualSize) == requested);
 						CHECK(NativeWindowRect().pos == native);
 						CheckVisibleFrame(visible);
 					}

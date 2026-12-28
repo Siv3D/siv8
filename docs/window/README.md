@@ -13,8 +13,8 @@ reset rather than divided by `2`). On Windows, desktop **pixels** are used.
 | `MonitorInfo::displayRect` / `workArea` | Desktop points | Desktop pixels |
 | `WindowState::frameThickness` / `titleBarHeight` | Points | Pixels |
 | `Cursor::ScreenPos()` / `ScreenPreviousPos()` / `ScreenDelta()` | Desktop points | Desktop pixels |
-| `WindowState::virtualSize` | Client points | Client size before desktop scaling |
-| `WindowState::frameBufferSize`, `Cursor::PosRaw()` | Client backing pixels | Client pixels |
+| `Window::Resize()`, `Window::ResizeToFit()`, `WindowState::virtualSize` | Client points | Client size before desktop scaling |
+| `Window::ResizePixels()`, `WindowState::frameBufferSize`, `Cursor::PosRaw()` | Client backing pixels | Client pixels |
 | `Window::SetMinimumFrameBufferSize()`, `WindowState::minFrameBufferSize` | Client backing pixels (rounded up to whole points per display scale) | Client pixels |
 | `Scene::Size()`, `Cursor::PosF()`, shape hit testing | Scene/user coordinates | Scene/user coordinates |
 | `Scene::RenderResolution()`, `ScreenCapture` dimensions | Render-target pixels | Render-target pixels |
@@ -74,7 +74,7 @@ one AppKit frame change. Add the title-bar height to the outer top coordinate.
 - **Monitor transfer & resize exit**: Calling `SetFullscreen(true, monitorIndex)`
   while already fullscreen moves directly to that display (without passing
   through windowed mode) while preserving the original windowed restore
-  rectangle. Calling `Resize()`, `ResizeVirtual()` or `ResizeActual()` with a
+  rectangle. Calling `Resize()` or `ResizePixels()` with a
   changed size exits fullscreen and sizes the restored window using its target
   monitor's scale. `ResizeToFit()` leaves fullscreen intact.
 - **macOS display removal**: Restore the saved client size and position in

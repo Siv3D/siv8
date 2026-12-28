@@ -150,6 +150,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | やりたいこと | 最初に見るところ | 動かして確かめる |
 |---|---|---|
 | 起動時にウィンドウを画面内に収める | [`Window::ResizeToFit(size)`](../Siv3D/include/Siv3D/Window.hpp) は外枠も含めて作業領域に収まるように、必要なときだけ縮小して中央に配置する | ゲームの解像度を保つには [`Scene::Configure(SceneConfig::Fixed(size))`](../Siv3D/include/Siv3D/SceneConfig.hpp) を先に呼ぶ |
+| ウィンドウのクライアントサイズを指定する | [`Window::Resize(size)` は DPI 倍率を除いた仮想サイズ、`Window::ResizePixels(size)` は実ピクセル数](../Siv3D/include/Siv3D/Window.hpp)で指定する | [画面倍率の異なる環境で比較する作例](../Test/Manual/SceneHighResolution.md)で 7 と 9 を押し、`virtualSize` と `frameBufferSize` を見比べる |
 | 同じ操作を繰り返して結果を撮影する | [キーとマウスの操作を再生する](#キーとマウスの操作を再生する) | [Trail](../Test/Manual/Trail.md) を `--input` で自動操作する |
 | 設定やセーブデータを読み書きする | [JSON の読み取りと編集](guides/json.md) | [省略可能なキーと配列](guides/json.md#配列から必要な値を取り出す)・[座標の保存と読み込み](guides/json.md#座標の配列を保存して読み込む) |
 | HTTP で JSON を送受信する、ファイルをダウンロードする | [SimpleHTTP と v0.6 からの移行](guides/http.md) | [フレームを止めずに JSON を読む](guides/http.md#フレームを止めずに-json-を読む) |

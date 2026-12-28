@@ -189,12 +189,23 @@ namespace s3d
 
 		bool Resize(const Size size, const CenterWindow centerWindow)
 		{
-			return ResizeVirtual(size, centerWindow);
+			if ((not InRange(size.x, 1, 8192)) || (not InRange(size.y, 1, 8192)))
+			{
+				throw Error{ "Window::Resize(): width and height must be in the range [1, 8192]" };
+			}
+
+			const bool resized = SIV3D_ENGINE(Window)->resizeByVirtualSize(size);
+			if (resized && centerWindow)
+			{
+				WindowMisc::CenterWindowOnCurrentScreen();
+			}
+			SIV3D_ENGINE(Renderer)->updateSceneSize();
+			return resized;
 		}
 
 		bool Resize(const int32 width, const int32 height, const CenterWindow centerWindow)
 		{
-			return ResizeVirtual(Size{ width, height }, centerWindow);
+			return Resize(Size{ width, height }, centerWindow);
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -222,44 +233,15 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	ResizeVirtual
+		//	ResizePixels
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool ResizeVirtual(const Size size, const CenterWindow centerWindow)
+		bool ResizePixels(const Size size, const CenterWindow centerWindow)
 		{
-			if ((not InRange(size.x, 1, 8192))
-				|| (not InRange(size.y, 1, 8192)))
+			if ((not InRange(size.x, 1, 8192)) || (not InRange(size.y, 1, 8192)))
 			{
-				throw Error{ "Window::ResizeVirtual(): width and height must be in the range [1, 8192]" };
-			}
-
-			const bool resized = SIV3D_ENGINE(Window)->resizeByVirtualSize(size);
-			if (resized && centerWindow)
-			{
-				WindowMisc::CenterWindowOnCurrentScreen();
-			}
-			SIV3D_ENGINE(Renderer)->updateSceneSize();
-			return resized;
-		}
-
-		bool ResizeVirtual(const int32 width, const int32 height, const CenterWindow centerWindow)
-		{
-			return ResizeVirtual(Size{ width, height }, centerWindow);
-		}
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	ResizeActual
-		//
-		////////////////////////////////////////////////////////////////
-
-		bool ResizeActual(const Size size, const CenterWindow centerWindow)
-		{
-			if ((not InRange(size.x, 1, 8192))
-				|| (not InRange(size.y, 1, 8192)))
-			{
-				throw Error{ "Window::ResizeActual(): width and height must be in the range [1, 8192]" };
+				throw Error{ "Window::ResizePixels(): width and height must be in the range [1, 8192]" };
 			}
 
 			const bool resized = SIV3D_ENGINE(Window)->resizeByFrameBufferSize(size);
@@ -271,9 +253,9 @@ namespace s3d
 			return resized;
 		}
 
-		bool ResizeActual(const int32 width, const int32 height, const CenterWindow centerWindow)
+		bool ResizePixels(const int32 width, const int32 height, const CenterWindow centerWindow)
 		{
-			return ResizeActual(Size{ width, height }, centerWindow);
+			return ResizePixels(Size{ width, height }, centerWindow);
 		}
 
 		////////////////////////////////////////////////////////////////

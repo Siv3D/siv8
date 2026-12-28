@@ -164,7 +164,7 @@ namespace s3d
 		const RestoreWindow restore;
 		Window::Restore();
 		Window::SetStyle(WindowStyle::Sizable);
-		REQUIRE(Window::ResizeActual(610, 410, CenterWindow::No));
+		REQUIRE(Window::ResizePixels(610, 410, CenterWindow::No));
 		const auto& reference = Window::GetState();
 		const WindowState before = reference;
 		const auto* address = &reference;
@@ -226,7 +226,7 @@ namespace s3d
 		const RestoreWindow restore;
 		Window::Restore();
 		Window::SetStyle(WindowStyle::Sizable);
-		REQUIRE(Window::ResizeActual(620, 420, CenterWindow::No));
+		REQUIRE(Window::ResizePixels(620, 420, CenterWindow::No));
 		bool nestedRan = false, ranInsideOuter = false;
 		WindowThreadCommand nested{ [](void* context) { *static_cast<bool*>(context) = true; }, &nestedRan, {} };
 		NativeCommand([&]
@@ -249,7 +249,7 @@ namespace s3d
 		CHECK(Window::GetState().frameBufferSize == Size{ 620, 420 });
 		// Exceptions stay on the initiating thread and do not poison later operations.
 		CHECK_THROWS_AS(NativeCommand([] { throw std::runtime_error{ "native command" }; }), std::runtime_error);
-		REQUIRE(Window::ResizeActual(630, 430, CenterWindow::No));
+		REQUIRE(Window::ResizePixels(630, 430, CenterWindow::No));
 		CheckNativeGeometry();
 	}
 
@@ -261,18 +261,17 @@ namespace s3d
 		Window::Restore();
 		Window::SetMinimumFrameBufferSize({ 1, 1 });
 		const auto* address = &Window::GetState();
-		using ResizeFunction = bool (*)(Size, CenterWindow);
-		const ResizeFunction resizeFunctions[] = { Window::Resize, Window::ResizeVirtual, Window::ResizeActual };
 		for (const auto style : { WindowStyle::Fixed, WindowStyle::Sizable, WindowStyle::Frameless })
 		{
 			Window::SetStyle(style);
 			CHECK(Window::GetStyle() == style);
-			for (int32 i = 0; i < 3; ++i)
+			for (const auto unit : { Test::WindowSizeUnit::Virtual, Test::WindowSizeUnit::FrameBuffer })
 			{
-				CAPTURE(style, i);
-				const Size requested{ 500 + 10 * i, 350 + 10 * i };
-				REQUIRE(resizeFunctions[i](requested, CenterWindow::No));
-				CHECK((i == 2 ? Window::GetState().frameBufferSize : Window::GetState().virtualSize) == requested);
+				CAPTURE(style, unit);
+				const bool pixels = (unit == Test::WindowSizeUnit::FrameBuffer);
+				const Size requested = (pixels ? Size{ 520, 370 } : Size{ 500, 350 });
+				REQUIRE(Test::ResizeWindow(requested, unit));
+				CHECK((pixels ? Window::GetState().frameBufferSize : Window::GetState().virtualSize) == requested);
 				CheckNativeGeometry();
 				const auto immediate = Window::GetState();
 				REQUIRE(System::Update());

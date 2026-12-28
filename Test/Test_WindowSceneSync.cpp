@@ -100,8 +100,8 @@ namespace s3d
 			Scene::Configure(config);
 			const Size requested{ 640 + step * 2, 480 + step * 2 };
 			if ((step % 3) == 0) { REQUIRE(Window::Resize(requested)); }
-			else if ((step % 3) == 1) { REQUIRE(Window::ResizeVirtual(requested, CenterWindow::No)); }
-			else { REQUIRE(Window::ResizeActual(requested, CenterWindow::No)); }
+			else if ((step % 3) == 1) { REQUIRE(Window::Resize(requested.x, requested.y, CenterWindow::No)); }
+			else { REQUIRE(Window::ResizePixels(requested, CenterWindow::No)); }
 			CheckPresentation(config);
 			Window::SetPos(Window::GetPos() + Point{ 13, 7 });
 			CheckPresentation(config);
@@ -284,14 +284,15 @@ namespace s3d
 		const auto config = Scene::GetConfig();
 		const Size scene = Scene::Size(), resolution = Scene::RenderResolution();
 		const auto cursor = Cursor::GetBaseWindowTransform();
-		using ResizeFunction = bool(*)(Size, CenterWindow);
-		const ResizeFunction functions[] = { Window::Resize, Window::ResizeVirtual, Window::ResizeActual };
-		for (int32 api = 0; api < 3; ++api)
+		CHECK_THROWS_WITH(Window::Resize(0, 400), Catch::Matchers::StartsWith("Window::Resize()"));
+		CHECK_THROWS_WITH(Window::ResizePixels(600, 8193), Catch::Matchers::StartsWith("Window::ResizePixels()"));
+		for (const auto unit : { Test::WindowSizeUnit::Virtual, Test::WindowSizeUnit::FrameBuffer })
 		{
+			CAPTURE(unit);
 			for (const Size invalid : { Size{ 0, 400 }, Size{ 600, -1 }, Size{ 8193, 400 }, Size{ 600, 8193 } })
 			{
-				CAPTURE(api, invalid);
-				CHECK_THROWS_AS(functions[api](invalid, CenterWindow::Yes), Error);
+				CAPTURE(invalid);
+				CHECK_THROWS_AS(Test::ResizeWindow(invalid, unit, CenterWindow::Yes), Error);
 				CHECK(Window::GetState().bounds == window.bounds);
 				CHECK(Window::GetState().frameBufferSize == window.frameBufferSize);
 				CHECK(Window::GetState().fullscreen == window.fullscreen);
@@ -300,7 +301,8 @@ namespace s3d
 				CHECK(Scene::RenderResolution() == resolution);
 				CHECK(Cursor::GetBaseWindowTransform() == cursor);
 			}
-			REQUIRE(functions[api]((api == 2) ? window.frameBufferSize : window.virtualSize, CenterWindow::No));
+			const Size current = (unit == Test::WindowSizeUnit::Virtual) ? window.virtualSize : window.frameBufferSize;
+			REQUIRE(Test::ResizeWindow(current, unit));
 			CHECK(Window::GetState().bounds == window.bounds);
 		}
 		Window::SetPos(window.bounds.pos + Point{ 17, 11 });
