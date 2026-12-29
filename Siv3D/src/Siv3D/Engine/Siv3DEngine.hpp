@@ -53,7 +53,6 @@ namespace s3d
 	class ISiv3DIcon;
 	class ISiv3DGUI;
 	class ISiv3DPrint;
-	class ISiv3DEffectGroup;
 	class ISiv3DTextToSpeech;
 	class ISiv3DNativeShare;
 	class ISiv3DNotifications;
@@ -104,7 +103,6 @@ namespace s3d
 		Siv3DComponent<ISiv3DIcon> m_icon;
 		Siv3DComponent<ISiv3DGUI> m_gui;
 		Siv3DComponent<ISiv3DPrint> m_print;
-		Siv3DComponent<ISiv3DEffectGroup> m_effectGroup;
 		Siv3DComponent<ISiv3DTextToSpeech> m_textToSpeech;
 		Siv3DComponent<ISiv3DNativeShare> m_nativeShare;
 		Siv3DComponent<ISiv3DNotifications> m_notifications;
@@ -165,7 +163,6 @@ namespace s3d
 		[[nodiscard]] static ISiv3DIcon* GetIcon() noexcept { return pEngine->m_icon.get(); }
 		[[nodiscard]] static ISiv3DGUI* GetGUI() noexcept { return pEngine->m_gui.get(); }
 		[[nodiscard]] static ISiv3DPrint* GetPrint() noexcept { return pEngine->m_print.get(); }
-		[[nodiscard]] static ISiv3DEffectGroup* GetEffectGroup() noexcept { return pEngine->m_effectGroup.get(); }
 		[[nodiscard]] static ISiv3DTextToSpeech* GetTextToSpeech() noexcept { return pEngine->m_textToSpeech.get(); }
 		[[nodiscard]] static ISiv3DNativeShare* GetNativeShare() noexcept { return pEngine->m_nativeShare.get(); }
 		[[nodiscard]] static ISiv3DNotifications* GetNotifications() noexcept { return pEngine->m_notifications.get(); }

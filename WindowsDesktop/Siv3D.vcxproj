@@ -1270,9 +1270,6 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Cursor\HighTemporalResolutionCursor.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Cursor\ICursor.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\DragDrop\IDragDrop.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupData.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\IEffectGroup.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Emoji\CEmoji.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Emoji\IEmoji.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\EngineOption\EngineOptions.hpp" />
@@ -2233,9 +2230,6 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ShadowLayer2D\SivShadowLayer2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\MSRenderTexture\SivMSRenderTexture.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ColorRenderTarget\SivColorRenderTarget.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupData.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupFactory.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\SivEffectGroup.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Ellipse\SivEllipse.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Emoji\CEmoji.cpp" />

@@ -104,14 +104,18 @@ Box2D の刻みは従来の `1.0f / 整数Hz` と同じ単精度で生成時に�
 
 ## EffectGroup の時間と描画
 
-[EffectGroup](../../Siv3D/include/Siv3D/EffectGroup.hpp) は呼び出しごとに渡された時間を使う。
-以前の siv8 のように `System::Update()` で実時間を積算しない。省略時は [Scene](../../Siv3D/include/Siv3D/Scene.hpp) の上限付きの経過時間になり、
-呼ばなかったフレーム分は持ち越さない。同じフレームで `update()` を 2 回呼ぶと 2 回分進む。
-停止や倍率の変更は次に時間を渡すときから効く。コピーしたハンドル間でもこの時間を共有する。
+[EffectGroup](../../Siv3D/include/Siv3D/EffectGroup.hpp) は `advance()` と `update()` に渡した時間だけ進む。
+引数なしの `update()` は [Scene::DeltaTime()](../../Siv3D/include/Siv3D/Scene.hpp) を使う。
+呼ばなかったフレーム分は持ち越さず、同じフレームで 2 回呼ぶと 2 回分進む。
+停止や倍率の変更は次に時間を渡すときから効く。
+
+コピー先と経過時間、設定、登録中のエフェクトを共有する。
+コールバックで変数を差し替えても、その回の更新は開始時のグループで最後まで行う。
+互いのグループを値でキャプチャした場合は、最後の変数を手放す前に `clear()` で循環参照を切る。
 
 固定更新で描画直前に全ステップの時間をまとめて渡すと、途中で発生した演出の時刻が失われる。
 各ステップで `advance(dt)` した分は次の実行まで積算し、ステップ数が 0 でも自動で時間を補わない。
-[EffectGroupData](../../Siv3D/src/Siv3D/EffectGroup/EffectGroupData.cpp) では全件走査を実行時にまとめるため、追加前の積算分を差し引く。
+[EffectGroup::add()](../../Siv3D/src/Siv3D/EffectGroup/SivEffectGroup.cpp) では全件走査を実行時にまとめるため、追加前の積算分を差し引く。
 この補正は最大継続時間と初期経過時間を比較した後に行う。
 
 `update(0s)` も [IEffect::update](../../Siv3D/include/Siv3D/IEffect.hpp) の副作用と終了判定を伴うため、経過時間が 0 のときに実行を省略できない。

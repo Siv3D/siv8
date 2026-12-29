@@ -49,7 +49,6 @@
 # include <Siv3D/Icon/IIcon.hpp>
 # include <Siv3D/GUI/IGUI.hpp>
 # include <Siv3D/Print/IPrint.hpp>
-# include <Siv3D/EffectGroup/IEffectGroup.hpp>
 # include <Siv3D/TextToSpeech/ITextToSpeech.hpp>
 # include <Siv3D/NativeShare/INativeShare.hpp>
 # include <Siv3D/Notifications/INotifications.hpp>
@@ -80,7 +79,6 @@ namespace s3d
 		m_notifications.release();
 		m_nativeShare.release();
 		m_textToSpeech.release();
-		m_effectGroup.release();
 		m_print.release();
 		m_gui.release();
 		m_icon.release();

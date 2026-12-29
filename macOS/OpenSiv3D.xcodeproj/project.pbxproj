@@ -2847,13 +2847,7 @@
 		F9DD96332F0965700026DFA5 /* EffectGroup.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96322F0965700026DFA5 /* EffectGroup.hpp */; };
 		F9DD96352F0965890026DFA5 /* IEffect.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96342F0965890026DFA5 /* IEffect.hpp */; };
 		F9DD96372F0965A30026DFA5 /* IEffect.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96362F0965A30026DFA5 /* IEffect.ipp */; };
-		F9DD96402F0965C60026DFA5 /* IEffectGroup.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD963D2F0965C60026DFA5 /* IEffectGroup.hpp */; };
-		F9DD96412F0965C60026DFA5 /* EffectGroupData.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD963A2F0965C60026DFA5 /* EffectGroupData.hpp */; };
-		F9DD96422F0965C60026DFA5 /* CEffectGroup.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD96382F0965C60026DFA5 /* CEffectGroup.hpp */; };
-		F9DD96432F0965C60026DFA5 /* CEffectGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD96392F0965C60026DFA5 /* CEffectGroup.cpp */; };
 		F9DD96442F0965C60026DFA5 /* SivEffectGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD963E2F0965C60026DFA5 /* SivEffectGroup.cpp */; };
-		F9DD96452F0965C60026DFA5 /* EffectGroupFactory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD963C2F0965C60026DFA5 /* EffectGroupFactory.cpp */; };
-		F9DD96462F0965C60026DFA5 /* EffectGroupData.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD963B2F0965C60026DFA5 /* EffectGroupData.cpp */; };
 		F9DD964B2F0965D00026DFA5 /* SivTwitter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD96492F0965D00026DFA5 /* SivTwitter.cpp */; };
 		F9DD964C2F0965D00026DFA5 /* SivPercentEncode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9DD96472F0965D00026DFA5 /* SivPercentEncode.cpp */; };
 		F9DD964E2F0965EE0026DFA5 /* EffectGroup.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9DD964D2F0965EE0026DFA5 /* EffectGroup.ipp */; };
@@ -6397,12 +6391,6 @@
 		F9DD96322F0965700026DFA5 /* EffectGroup.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = EffectGroup.hpp; sourceTree = "<group>"; };
 		F9DD96342F0965890026DFA5 /* IEffect.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IEffect.hpp; sourceTree = "<group>"; };
 		F9DD96362F0965A30026DFA5 /* IEffect.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IEffect.ipp; sourceTree = "<group>"; };
-		F9DD96382F0965C60026DFA5 /* CEffectGroup.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CEffectGroup.hpp; sourceTree = "<group>"; };
-		F9DD96392F0965C60026DFA5 /* CEffectGroup.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CEffectGroup.cpp; sourceTree = "<group>"; };
-		F9DD963A2F0965C60026DFA5 /* EffectGroupData.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = EffectGroupData.hpp; sourceTree = "<group>"; };
-		F9DD963B2F0965C60026DFA5 /* EffectGroupData.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EffectGroupData.cpp; sourceTree = "<group>"; };
-		F9DD963C2F0965C60026DFA5 /* EffectGroupFactory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EffectGroupFactory.cpp; sourceTree = "<group>"; };
-		F9DD963D2F0965C60026DFA5 /* IEffectGroup.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IEffectGroup.hpp; sourceTree = "<group>"; };
 		F9DD963E2F0965C60026DFA5 /* SivEffectGroup.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivEffectGroup.cpp; sourceTree = "<group>"; };
 		F9DD96472F0965D00026DFA5 /* SivPercentEncode.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivPercentEncode.cpp; sourceTree = "<group>"; };
 		F9DD96492F0965D00026DFA5 /* SivTwitter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTwitter.cpp; sourceTree = "<group>"; };
@@ -14283,12 +14271,6 @@
 		F9DD963F2F0965C60026DFA5 /* EffectGroup */ = {
 			isa = PBXGroup;
 			children = (
-				F9DD96382F0965C60026DFA5 /* CEffectGroup.hpp */,
-				F9DD96392F0965C60026DFA5 /* CEffectGroup.cpp */,
-				F9DD963A2F0965C60026DFA5 /* EffectGroupData.hpp */,
-				F9DD963B2F0965C60026DFA5 /* EffectGroupData.cpp */,
-				F9DD963C2F0965C60026DFA5 /* EffectGroupFactory.cpp */,
-				F9DD963D2F0965C60026DFA5 /* IEffectGroup.hpp */,
 				F9DD963E2F0965C60026DFA5 /* SivEffectGroup.cpp */,
 			);
 			path = EffectGroup;
@@ -16838,9 +16820,6 @@
 				F9070CC52B9F175000383E4D /* FunctionRef.hpp in Headers */,
 				F986FFFA2BCFBB53006A4C0F /* SkUserConfig.h in Headers */,
 				F9E5FCD22BC3AD410081A4F7 /* JSON.hpp in Headers */,
-				F9DD96402F0965C60026DFA5 /* IEffectGroup.hpp in Headers */,
-				F9DD96412F0965C60026DFA5 /* EffectGroupData.hpp in Headers */,
-				F9DD96422F0965C60026DFA5 /* CEffectGroup.hpp in Headers */,
 				F907075B2B9DAEC900383E4D /* Siv3D.hpp in Headers */,
 				F986057C2BDA7DFC006A4C0F /* CursorState.hpp in Headers */,
 				D43EBF13363942A8A26CD5B3 /* GeoJSON.ipp in Headers */,
@@ -18011,10 +17990,7 @@
 				F90F7A0E2FA9B7DF0077F398 /* SivCSV.cpp in Sources */,
 				F986F9292BC8441F006A4C0F /* st.c in Sources */,
 				F980C4732C01B4B600A86B68 /* SivDepthStencilStateBuilder.cpp in Sources */,
-				F9DD96432F0965C60026DFA5 /* CEffectGroup.cpp in Sources */,
 				F9DD96442F0965C60026DFA5 /* SivEffectGroup.cpp in Sources */,
-				F9DD96452F0965C60026DFA5 /* EffectGroupFactory.cpp in Sources */,
-				F9DD96462F0965C60026DFA5 /* EffectGroupData.cpp in Sources */,
 				F9070F362B9F252E00383E4D /* null_joystick.c in Sources */,
 				F9528C842BC05B5B00222F45 /* BMPEncoder.cpp in Sources */,
 				F9070E932B9F183100383E4D /* SivSystem_macOS.mm in Sources */,

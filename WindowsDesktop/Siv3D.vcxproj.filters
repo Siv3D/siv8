@@ -6111,15 +6111,6 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IEffect.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.hpp">
-      <Filter>src\Siv3D\EffectGroup</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\IEffectGroup.hpp">
-      <Filter>src\Siv3D\EffectGroup</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupData.hpp">
-      <Filter>src\Siv3D\EffectGroup</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\EffectGroup.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
@@ -9568,15 +9559,6 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Geometry2D\SivGeometry2D_Distance.cpp">
       <Filter>src\Siv3D\Geometry2D</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\CEffectGroup.cpp">
-      <Filter>src\Siv3D\EffectGroup</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupFactory.cpp">
-      <Filter>src\Siv3D\EffectGroup</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\EffectGroupData.cpp">
-      <Filter>src\Siv3D\EffectGroup</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\EffectGroup\SivEffectGroup.cpp">
       <Filter>src\Siv3D\EffectGroup</Filter>
