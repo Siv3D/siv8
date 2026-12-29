@@ -34,6 +34,8 @@ description: >-
    step and reuse the result across drawing passes. Check the
    [time guide](../../../app-dev/guides/time.md) for animation and the
    [physics guide](../../../app-dev/guides/physics2d.md) for fixed steps and contacts.
+   If no aspect ratio is specified, consider 16:9 when it suits the game.
+   This makes it easier to use gameplay footage directly in a widescreen trailer.
    For [particle effects](../../../app-dev/guides/particle-image.md#作例をゲームに組み込む),
    adapt one self-contained effect to the game's events and clock. Check the
    result at gameplay size over both light and dark backgrounds.
